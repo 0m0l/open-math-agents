@@ -1,83 +1,58 @@
 import OMAStatements.S_mo_322052
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.Prod
 
-open Set Filter Topology MeasureTheory intervalIntegral
+open OMA.S_mo_322052
+open Filter Set Topology MeasureTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_322052.main := by
-  intro L u ux uxx ut gR gL hL hu_cont hut_cont huxx_cont hgR_cont hgL_cont
-    hut huxx hpde hu0 hbc
-  let M : ℝ → ℝ := fun t => ∫ x in (0 : ℝ)..L, u t x
-  -- Step 1: M'(t) = gR(t) - gL(t) via Leibniz rule + spatial FTC
-  have hM_deriv : ∀ t : ℝ, HasDerivAt M (gR t - gL t) t := by
-    intro t
-    have hcomp : IsCompact (Icc (t - 1) (t + 1) ×ˢ Icc (0 : ℝ) L) :=
-      isCompact_Icc.prod isCompact_Icc
-    obtain ⟨C, hC⟩ := hcomp.exists_bound_of_continuousOn hut_cont.continuousOn
-    have hs : Icc (t - 1) (t + 1) ∈ 𝓝 t := Icc_mem_nhds (by linarith) (by linarith)
-    have hleib := (intervalIntegral.hasDerivAt_integral_of_dominated_loc_of_deriv_le
-      (F := u) (F' := ut) (bound := fun _ => C) (μ := volume) (a := (0 : ℝ)) (b := L)
-      hs
-      (Filter.Eventually.of_forall fun s =>
-        (hu_cont.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable)
-      ((hu_cont.comp (continuous_const.prodMk continuous_id)).intervalIntegrable 0 L)
-      ((hut_cont.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable)
-      (Filter.Eventually.of_forall fun x hx s hs' => by
-        have hx' : x ∈ Icc (0 : ℝ) L := by
-          rw [uIoc_of_le (le_of_lt hL)] at hx
-          exact ⟨le_of_lt hx.1, hx.2⟩
-        exact hC (s, x) ⟨hs', hx'⟩)
-      (continuous_const.intervalIntegrable 0 L)
-      (Filter.Eventually.of_forall fun x _ s _ => hut s x)).2
-    have hftc : (∫ x in (0 : ℝ)..L, ut t x) = gR t - gL t := by
-      have hrew : (fun x => ut t x) = fun x => uxx t x := funext (hpde t)
-      rw [hrew, intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun x _ => huxx t x) ((huxx_cont t).intervalIntegrable 0 L),
-        (hbc t).1, (hbc t).2]
-    rwa [hftc] at hleib
-  -- Step 2: Conservation law M(t) = ∫_0^t (gR(s) - gL(s)) ds
-  have hcons : ∀ t : ℝ, M t = ∫ s in (0 : ℝ)..t, (gR s - gL s) := by
-    intro t
-    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := t)
-      (f := M) (f' := fun s => gR s - gL s)
-      (fun s _ => hM_deriv s)
-      ((hgR_cont.sub hgL_cont).intervalIntegrable 0 t)
-    have hM0 : M 0 = 0 := by simp [M, hu0]
-    rw [hM0, sub_zero] at hftc
-    exact hftc.symm
-  refine ⟨hcons, ?_, ?_⟩
-  · -- Step 3: Necessary boundedness condition
-    intro C hC t ht
-    rw [← hcons t]
-    have hcont : Continuous (fun x => u t x) :=
-      hu_cont.comp (continuous_const.prodMk continuous_id)
-    have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := L)
-      (f := fun x => u t x) (C := C)
-      (fun x hx => by
-        rw [uIoc_of_le (le_of_lt hL)] at hx
-        simpa [Real.norm_eq_abs] using hC t ht x ⟨le_of_lt hx.1, hx.2⟩)
-    simpa [M, Real.norm_eq_abs, abs_of_pos hL] using hnorm
-  · -- Step 4: Necessary convergence condition
-    intro c hunif
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    have hε' : 0 < ε / (2 * L) := by positivity
-    obtain ⟨T, hT⟩ := hunif (ε / (2 * L)) hε'
+  intro L u ux uxx ut gR gL hL hu hut huxx _ _ htime hspace heq hzero hflux
+  have hu_slice (t : ℝ) : Continuous (u t) :=
+    hu.comp (continuous_const.prodMk continuous_id)
+  have ht_slice (x : ℝ) : Continuous (fun s => ut s x) :=
+    hut.comp (continuous_id.prodMk continuous_const)
+  have hmass (t : ℝ) : (∫ x in (0 : ℝ)..L, u t x) =
+      ∫ s in (0 : ℝ)..t, (gR s - gL s) := by
+    have htime_int (x : ℝ) : (∫ s in (0 : ℝ)..t, ut s x) = u t x := by
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (fun s _ => htime s x) ((ht_slice x).intervalIntegrable _ _), hzero, sub_zero]
+    have hspace_int (s : ℝ) : (∫ x in (0 : ℝ)..L, ut s x) = gR s - gL s := by
+      simp_rw [heq s]
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (fun x _ => hspace s x) ((huxx s).intervalIntegrable _ _),
+        (hflux s).1, (hflux s).2]
+    have hrect : IntegrableOn (Function.uncurry ut) (uIoc 0 t ×ˢ uIoc 0 L) :=
+      (hut.continuousOn.integrableOn_compact
+        (isCompact_uIcc.prod isCompact_uIcc)).mono_set
+        (Set.prod_mono uIoc_subset_uIcc uIoc_subset_uIcc)
+    calc
+      (∫ x in (0 : ℝ)..L, u t x) =
+          ∫ x in (0 : ℝ)..L, (∫ s in (0 : ℝ)..t, ut s x) :=
+        intervalIntegral.integral_congr fun x _ => (htime_int x).symm
+      _ = ∫ s in (0 : ℝ)..t, (∫ x in (0 : ℝ)..L, ut s x) :=
+        (intervalIntegral_intervalIntegral_swap hrect).symm
+      _ = ∫ s in (0 : ℝ)..t, (gR s - gL s) :=
+        intervalIntegral.integral_congr fun s _ => hspace_int s
+  have bound (f : ℝ → ℝ) (C : ℝ) (hf : ∀ x ∈ Icc (0 : ℝ) L, |f x| ≤ C) :
+      |∫ x in (0 : ℝ)..L, f x| ≤ C * L := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const
+      (f := f) (a := 0) (b := L) (C := C) fun x hx =>
+        (Real.norm_eq_abs (f x)).symm ▸ hf x (by
+          simpa only [uIcc_of_le hL.le] using uIoc_subset_uIcc hx)
+    simpa only [Real.norm_eq_abs, sub_zero, abs_of_pos hL] using h
+  refine ⟨hmass, ?_, ?_⟩
+  · intro C hC t ht
+    rw [← hmass]
+    exact bound (u t) C (hC t ht)
+  · intro c hc
+    refine Metric.tendsto_nhds.2 fun ε hε => eventually_atTop.2 ?_
+    obtain ⟨T, hT⟩ := hc ((ε / 2) / L) (div_pos (half_pos hε) hL)
     refine ⟨T, fun t ht => ?_⟩
-    rw [Real.dist_eq, ← hcons t]
-    have hc_int : c * L = ∫ _ in (0 : ℝ)..L, c := by
-      simp [intervalIntegral.integral_const, mul_comm]
-    have hcont : Continuous (fun x => u t x) :=
-      hu_cont.comp (continuous_const.prodMk continuous_id)
-    rw [hc_int, ← intervalIntegral.integral_sub (hcont.intervalIntegrable 0 L)
-      (continuous_const.intervalIntegrable 0 L)]
-    have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := L)
-      (f := fun x => u t x - c) (C := ε / (2 * L))
-      (fun x hx => by
-        rw [uIoc_of_le (le_of_lt hL)] at hx
-        simpa [Real.norm_eq_abs] using hT t ht x ⟨le_of_lt hx.1, hx.2⟩)
-    simp only [Real.norm_eq_abs, sub_zero, abs_of_pos hL] at hnorm
-    have hcalc : ε / (2 * L) * L = ε / 2 := by
-      have hLne : L ≠ 0 := ne_of_gt hL
-      field_simp [hLne]
-    linarith
+    rw [Real.dist_eq, ← hmass]
+    have hconst : (∫ _ in (0 : ℝ)..L, c) = c * L := by
+      rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm]
+    rw [← hconst, ← intervalIntegral.integral_sub
+      ((hu_slice t).intervalIntegrable _ _) (continuous_const.intervalIntegrable _ _)]
+    exact (bound _ _ (hT t ht)).trans_lt (by
+      rw [div_mul_cancel₀ _ hL.ne']
+      exact half_lt_self hε)

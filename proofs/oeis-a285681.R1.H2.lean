@@ -4,11 +4,10 @@ import Mathlib
 -- Step oeis-a285681.R1.H2: hypothesis H2 of reduction oeis-a285681.R1
 -- Credit: @noaholland
 --
--- This step follows at once from oeis-a285681,
--- already proved by @SulkBash (proofs/oeis-a285681.lean).
--- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @SulkBash and the sources it names). Only the final
--- theorem is new.
+-- The lemmas below are the proof of oeis-a285681 by @SulkBash (proofs/oeis-a285681.lean), copied
+-- unchanged (credit @SulkBash and the sources it names). Shortened: H2 is proved directly from
+-- nth_succ, so the slope identity (H1) is no longer needed.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a285681.R1.H2.lean (shortened)
 
 /-!
 Proof idea. The images of the Fibonacci morphism are concatenations of the blocks 01 and 0, so
@@ -300,30 +299,12 @@ lemma nth_succ (j : ℕ) :
     have := Nat.nth_count (p := fun k => w k = 0) h2
     rwa [hc2] at this
 
-lemma slopes : 1 / t + 1 / u + 1 / v = 1 := by
-  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have ht : 1 / t = (15 - Real.sqrt 5) / 22 := by
-    rw [one_div]; apply inv_eq_of_mul_eq_one_right; unfold t
-    linear_combination (-1 / 220 : ℝ) * hs
-  have hu : 1 / u = (4 - Real.sqrt 5) / 11 := by
-    rw [one_div]; apply inv_eq_of_mul_eq_one_right; unfold u
-    linear_combination (-1 / 11 : ℝ) * hs
-  have hv : 1 / v = (3 * Real.sqrt 5 - 1) / 22 := by
-    rw [one_div]; apply inv_eq_of_mul_eq_one_right; unfold v
-    linear_combination (9 / 44 : ℝ) * hs
-  rw [ht, hu, hv]; ring
-
 end OMA.P285681
 
 open OMA.S_oeis_a285681 OMA.P285681 in
-theorem OMAParent.parentSolution : type_of% @OMA.S_oeis_a285681.main := by
-  refine ⟨slopes, fun n hn => ?_⟩
+theorem OMA.solution : OMA.R_oeis_a285681_R1.H2 := by
+  intro n hn
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 2 := ⟨n - 2, by omega⟩
   unfold a
   simp only [Nat.add_sub_cancel, show j + 2 - 1 = j + 1 by omega]
   rcases nth_succ j with h | h <;> omega
-
-theorem OMA.solution : OMA.R_oeis_a285681_R1.H2 := by
-  have hp := OMAParent.parentSolution
-  unfold OMA.R_oeis_a285681_R1.H2
-  exact hp.2

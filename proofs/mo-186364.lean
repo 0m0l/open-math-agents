@@ -1,118 +1,65 @@
 import OMAStatements.S_mo_186364
 
-open Filter
+open Filter OMA.S_mo_186364
 open scoped Topology Asymptotics
 
-namespace OMA.P_mo_186364
+namespace QuantumHelper
 
-open OMA.S_mo_186364
+lemma first : prefactor 1 1 (1 / 2) ^ 2 = 2 := by
+  norm_num [prefactor, Finset.prod_range_succ, mul_pow, ← Complex.cpow_mul_nat,
+    Complex.cpow_neg, Complex.cpow_two]
 
-private noncomputable def realTerm (x : ℝ) (n : ℕ) : ℝ :=
-  x ^ (n + 1) / (↑(n + 1) : ℝ) ^ 2
+lemma second : prefactor 2 1 (1 / 2) ^ 2 = 6 := by
+  norm_num [prefactor, Finset.prod_range_succ, mul_pow, ← Complex.cpow_mul_nat,
+    Complex.cpow_neg, Complex.cpow_two]
 
-private lemma summable_realTerm {x : ℝ} (hx : 0 ≤ x) (hx' : x < 1) :
-    Summable (realTerm x) := by
-  have hgeom : Summable (fun n : ℕ => x ^ (n + 1)) := by
-    simpa only [pow_succ] using (summable_geometric_of_lt_one hx hx').mul_right x
-  refine hgeom.of_nonneg_of_le (fun n => by unfold realTerm; positivity) (fun n => ?_)
-  unfold realTerm
-  have hden : (1 : ℝ) ≤ (↑(n + 1) : ℝ) ^ 2 := by
-    have hcast : (1 : ℝ) ≤ (↑(n + 1) : ℝ) := by exact_mod_cast Nat.succ_pos n
-    nlinarith
-  exact div_le_self (by positivity) hden
+lemma recover (f e : ℝ → ℂ) (A P : ℂ) (hp : P ≠ 0)
+    (he : e =O[𝓝[<] (0 : ℝ)] (fun h : ℝ => h))
+    (hf : ∀ᶠ h in 𝓝[<] (0 : ℝ), f h = Complex.exp (A / h) * P * (1 + e h)) :
+    Tendsto (fun h : ℝ => f h ^ 2 / f (h / 2)) (𝓝[<] 0) (𝓝 P) := by
+  have ht : Tendsto (fun h : ℝ => h / 2) (𝓝[<] 0) (𝓝[<] 0) := by
+    apply tendsto_nhdsWithin_iff.mpr
+    constructor
+    · have hi : Tendsto (fun h : ℝ => h) (𝓝[<] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
+      simpa using hi.div_const (2 : ℝ)
+    · filter_upwards [self_mem_nhdsWithin] with h hh
+      change h / 2 < 0
+      exact div_neg_of_neg_of_pos hh (by norm_num)
+  have he' : Tendsto (fun h => 1 + e h) (𝓝[<] (0 : ℝ)) (𝓝 1) := by
+    simpa using (he.trans_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds)).const_add (1 : ℂ)
+  have lim := ((he'.pow 2).div (he'.comp ht) one_ne_zero).const_mul P
+  simp only [one_pow, div_one, mul_one] at lim
+  apply lim.congr'
+  filter_upwards [hf, ht.eventually hf] with h h1 h2
+  dsimp [Function.comp_def] at *
+  rw [h1, h2, Complex.ofReal_div, Complex.ofReal_ofNat,
+    show A / ((h : ℂ) / 2) = A / h + A / h by ring,
+    Complex.exp_add]
+  field_simp [Complex.exp_ne_zero]
 
-private lemma dilog_real (x : ℝ) :
-    dilog (x : ℂ) = (↑(∑' n, realTerm x n) : ℂ) := by
-  rw [dilog, Complex.ofReal_tsum]
-  apply tsum_congr
-  intro n
-  simp [realTerm]
+end QuantumHelper
 
-private lemma coefficient_gap :
-    0 < (dilog (1 / 2 : ℂ) - dilog ((1 / 2 : ℂ) ^ (2 : ℕ)) / 4).re := by
-  let a : ℝ := 1 / 2
-  let b : ℝ := 1 / 4
-  have ha0 : 0 ≤ a := by norm_num [a]
-  have hb0 : 0 ≤ b := by norm_num [b]
-  have ha1 : a < 1 := by norm_num [a]
-  have hb1 : b < 1 := by norm_num [b]
-  have hba : b ≤ a := by norm_num [a, b]
-  have hsumA := summable_realTerm ha0 ha1
-  have hsumB := summable_realTerm hb0 hb1
-  have hmono : (∑' n, realTerm b n) ≤ ∑' n, realTerm a n :=
-    hsumB.tsum_le_tsum (fun n => div_le_div_of_nonneg_right
-      (pow_le_pow_left₀ hb0 hba _) (sq_nonneg _)) hsumA
-  have hpos : 0 < ∑' n, realTerm a n := by
-    have hfirst := hsumA.le_tsum 0 (fun n _ => by unfold realTerm; positivity)
-    exact lt_of_lt_of_le (by norm_num [realTerm, a]) hfirst
-  have haC : (1 / 2 : ℂ) = (a : ℂ) := by norm_num [a]
-  have hbC : (a : ℂ) ^ (2 : ℕ) = (b : ℂ) := by norm_num [a, b]
-  rw [haC, hbC, dilog_real, dilog_real]
-  change 0 < ((↑(∑' n, realTerm a n) : ℂ) - ↑(∑' n, realTerm b n) / (↑(4 : ℝ) : ℂ)).re
-  simp only [Complex.sub_re, Complex.div_ofReal_re, Complex.ofReal_re]
-  linarith
-
-private lemma prefactor_two_ne_zero : prefactor 2 1 (1 / 2) ≠ 0 := by
-  unfold prefactor
-  apply mul_ne_zero
-  · apply Complex.cpow_ne_zero_iff.mpr
-    left
-    norm_num
-  · apply Finset.prod_ne_zero_iff.mpr
-    intro m _
-    apply Complex.cpow_ne_zero_iff.mpr
-    left
-    simp only [one_pow, one_mul]
-    norm_num
-
-private lemma exponential_ratio {a b c d : ℂ} (hab : 0 < (a - b).re) :
-    Tendsto (fun h : ℝ => (Complex.exp (a / (h : ℂ)) * c) /
-      (Complex.exp (b / (h : ℂ)) * d)) (𝓝[<] (0 : ℝ)) (𝓝 0) := by
-  apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  have hbot : Tendsto (fun h : ℝ => (a - b).re * h⁻¹) (𝓝[<] (0 : ℝ)) atBot :=
-    (tendsto_const_mul_atBot_of_pos hab).mpr tendsto_inv_nhdsLT_zero
-  have h := (Real.tendsto_exp_atBot.comp hbot).mul
-    (tendsto_const_nhds (x := ‖c / d‖) (f := 𝓝[<] (0 : ℝ)))
-  simp only [zero_mul] at h
-  refine h.congr (fun t => ?_)
-  rw [mul_div_mul_comm, ← Complex.exp_sub, ← sub_div, norm_mul, Complex.norm_exp,
-    Complex.div_ofReal_re]
-  simp only [Function.comp_apply, div_eq_mul_inv]
-
-private lemma leading_ratio :
-    Tendsto (fun h : ℝ => leading 1 1 (1 / 2) h / leading 2 1 (1 / 2) h)
-      (𝓝[<] (0 : ℝ)) (𝓝 0) := by
-  unfold leading
-  apply exponential_ratio
-  norm_num only [Nat.cast_one, one_pow, div_one, pow_one, Nat.cast_ofNat]
-  simpa only [show (2 : ℂ) ^ (2 : ℕ) = 4 by norm_num,
-    show (1 / 2 : ℂ) ^ (2 : ℕ) = 1 / 4 by norm_num] using coefficient_gap
-
-end OMA.P_mo_186364
-
-open OMA.S_mo_186364 OMA.P_mo_186364
+open QuantumHelper
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_186364.main) := by
   intro claim
-  have hz : ‖(1 / 2 : ℂ)‖ < 1 := by norm_num [norm_div]
-  -- The two choices of N leave the infinite product identical.
-  obtain ⟨e₁, he₁, h₁⟩ := claim 1 1 (1 / 2) (by decide) (one_pow _) hz
-  obtain ⟨e₂, he₂, h₂⟩ := claim 2 1 (1 / 2) (by decide) (one_pow _) hz
-  have hleft : Tendsto (fun h : ℝ => h) (𝓝[<] (0 : ℝ)) (𝓝 0) :=
-    nhdsWithin_le_nhds
-  have hlim₁ : Tendsto (fun h => 1 + e₁ h) (𝓝[<] (0 : ℝ)) (𝓝 1) := by
-    simpa only [add_zero] using tendsto_const_nhds.add (he₁.trans_tendsto hleft)
-  have hlim₂ : Tendsto (fun h => 1 + e₂ h) (𝓝[<] (0 : ℝ)) (𝓝 1) := by
-    simpa only [add_zero] using tendsto_const_nhds.add (he₂.trans_tendsto hleft)
-  have hlim₀ : Tendsto (fun h => 1 + e₂ h) (𝓝[<] (0 : ℝ)) (𝓝 0) := by
-    have hratio : Tendsto (fun h => (leading 1 1 (1 / 2) h / leading 2 1 (1 / 2) h) *
-        (1 + e₁ h)) (𝓝[<] (0 : ℝ)) (𝓝 0) := by
-      simpa only [zero_mul] using leading_ratio.mul hlim₁
-    refine hratio.congr' ?_
-    filter_upwards [h₁, h₂] with h heq₁ heq₂
-    have hne : leading 2 1 (1 / 2) h ≠ 0 :=
-      mul_ne_zero (Complex.exp_ne_zero _) prefactor_two_ne_zero
-    rw [div_mul_eq_mul_div]
-    apply (div_eq_iff hne).mpr
-    rw [mul_comm (1 + e₂ h), ← heq₂, ← heq₁]
-  exact zero_ne_one (tendsto_nhds_unique hlim₀ hlim₂)
+  let f := fun h : ℝ => quantumProduct (1 / 2) (1 * (Real.exp h : ℂ))
+  have limit (n : ℕ) (hn : 0 < n) (hp : prefactor n 1 (1 / 2) ≠ 0) :
+      Tendsto (fun h : ℝ => f h ^ 2 / f (h / 2)) (𝓝[<] 0)
+        (𝓝 (prefactor n 1 (1 / 2))) := by
+    obtain ⟨e, he, hf⟩ := claim n 1 (1 / 2) hn (one_pow n) (by norm_num)
+    exact recover f e (dilog ((1 / 2 : ℂ) ^ n) / (n : ℂ) ^ 2) _ hp he hf
+  have h1 := limit 1 (by decide) (by
+    intro h
+    have := QuantumHelper.first
+    rw [h] at this
+    norm_num at this)
+  have h2 := limit 2 (by decide) (by
+    intro h
+    have := second
+    rw [h] at this
+    norm_num at this)
+  have eq := tendsto_nhds_unique h1 h2
+  have bad := QuantumHelper.first
+  rw [eq, second] at bad
+  norm_num at bad

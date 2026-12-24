@@ -1,203 +1,149 @@
 import OMAStatements.S_mo_163492
 
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite OMA.S_mo_163492
+open OMA.S_mo_163492
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+
+namespace OMA.P_mo_163492
+
 universe u
 
-namespace ChartProof
+lemma arrowQC (X : EtaleGroupoid.{u}) : QuasiCompact X.src ∧ QuasiCompact X.tgt := by
+  let d := pullback.lift X.src X.tgt X.over_base
+  have : IsProper d := X.separated
+  have : QuasiCompact X.base := X.finiteType.2
+  constructor
+  · simpa only [d, pullback.lift_fst] using (inferInstance : QuasiCompact (d ≫ pullback.fst X.base X.base))
+  · simpa only [d, pullback.lift_snd] using (inferInstance : QuasiCompact (d ≫ pullback.snd X.base X.base))
 
-lemma specSections {K : Type u} [Field K] {A : CommRingCat.{u}}
-    (f : CommRingCat.of K ⟶ A) (hf : Etale (Spec.map f)) :
-    Finite {x : Spec (.of K) ⟶ Spec A // x ≫ Spec.map f = 𝟙 _} := by
-  let : Algebra K A := f.hom.toAlgebra
-  have : Algebra.Etale K A := (HasRingHomProperty.Spec_iff (P := @Etale)).mp hf
-  have := Algebra.FormallyUnramified.finite_of_free K A
-  let F : {x : Spec (.of K) ⟶ Spec A // x ≫ Spec.map f = 𝟙 _} → (A →ₐ[K] K) :=
-    fun x => ⟨(Spec.preimage x.val).hom, by
-      have h := x.property
-      rw [← Spec.map_preimage x.val, ← Spec.map_comp] at h
-      have e : f ≫ Spec.preimage x.val = 𝟙 _ := Spec.map_injective (h.trans (Spec.map_id _).symm)
-      exact DFunLike.congr_fun (CommRingCat.hom_ext_iff.mp e)⟩
-  apply Finite.of_injective F
-  intro x y h
+lemma finiteEtale {U V : Scheme.{u}} (f : U ⟶ V)
+    [Etale f] [QuasiCompact f] {K : Type u} [Field K] [IsAlgClosed K]
+    (y : Spec (CommRingCat.of K) ⟶ V) :
+    Finite {x : Spec (CommRingCat.of K) ⟶ U // x ≫ f = y} := by
+  let S := Spec (CommRingCat.of K)
+  let p : pullback f y ⟶ S := pullback.snd f y
+  have : Etale p := inferInstanceAs (Etale (pullback.snd f y))
+  have : LocallyQuasiFinite p := by
+    constructor
+    intro A hA B hB e
+    have h := p.etale_appLE hA hB e
+    algebraize [(p.appLE A B e).hom]
+    exact RingHom.quasiFinite_algebraMap.mpr inferInstance
+  have : QuasiCompact p := inferInstanceAs (QuasiCompact (pullback.snd f y))
+  let k : S := IsLocalRing.closedPoint K
+  have hfin := p.finite_preimage_singleton k
+  have : Finite (pullback f y : Scheme) := by
+    have he : p ⁻¹' {k} = Set.univ := by
+      ext z
+      simp [Subsingleton.elim (p z) k]
+    exact Set.finite_univ_iff.mp (he ▸ hfin)
+  let liftPoint (x : {x : S ⟶ U // x ≫ f = y}) :
+      {z : S ⟶ pullback f y // z ≫ p = 𝟙 S} :=
+    ⟨pullback.lift x.1 (𝟙 S) (by simpa using x.2), by exact pullback.lift_snd _ _ _⟩
+  have : Finite {z : S ⟶ pullback f y // z ≫ p = 𝟙 S} :=
+    Finite.of_equiv _ (pointEquivClosedPoint p).symm
+  apply Finite.of_injective liftPoint
+  intro a b hab
   apply Subtype.ext
-  rw [← Spec.map_preimage x.val, ← Spec.map_preimage y.val]
-  congr 1
-  exact CommRingCat.hom_ext (congrArg AlgHom.toRingHom h)
+  simpa only [liftPoint, pullback.lift_fst] using congrArg (fun z => z.val ≫ pullback.fst f y) hab
 
-lemma affSections {K : Type u} [Field K] {X : Scheme.{u}} [IsAffine X]
-    (p : X ⟶ Spec (.of K)) [Etale p] :
-    Finite {x : Spec (.of K) ⟶ X // x ≫ p = 𝟙 _} := by
-  have h := specSections (Spec.preimage (X.isoSpec.inv ≫ p)) (by
-    rw [Spec.map_preimage]
-    infer_instance)
-  rw [Spec.map_preimage] at h
-  exact Finite.of_injective (fun x => (⟨x.val ≫ X.isoSpec.hom, by
-    simp [x.property]⟩ :
-    {z : Spec (.of K) ⟶ _ // z ≫ X.isoSpec.inv ≫ p = 𝟙 _}))
-    (fun x y e => Subtype.ext ((cancel_mono X.isoSpec.hom).mp (congrArg Subtype.val e)))
+lemma pointSurj {U : Scheme.{u}} {P : SchemePresheaf.{u}}
+    (a : SchemeYoneda.obj U ⟶ P) [Presheaf.IsLocallySurjective Scheme.etaleTopology a]
+    (K : Type u) [Field K] [IsAlgClosed K] :
+    Function.Surjective (a.app (op (Spec (CommRingCat.of K)))) := by
+  let S := Spec (CommRingCat.of K)
+  intro s
+  obtain ⟨V, v, ⟨t, ht⟩, l, hl⟩ := (Scheme.geometricFiber K).jointly_surjective _
+    (Presheaf.imageSieve_mem Scheme.etaleTopology a s) (𝟙 S)
+  change S ⟶ V at l
+  change V ⟶ S at v
+  change l ≫ v = 𝟙 S at hl
+  refine ⟨l ≫ t, ?_⟩
+  change a.app (op V) t = P.map v.op s at ht
+  change a.app (op S) ((SchemeYoneda.obj U).map l.op t) = s
+  rw [NatTrans.naturality_apply, ht, ← Functor.map_comp_apply, ← op_comp, hl, op_id]
+  exact P.map_id_apply _ _
 
-lemma sections {K : Type u} [Field K] {X : Scheme.{u}}
-    (p : X ⟶ Spec (.of K)) [Etale p] [QuasiCompact p] :
-    Finite {x : Spec (.of K) ⟶ X // x ≫ p = 𝟙 _} := by
-  have := QuasiCompact.compactSpace_of_compactSpace p
-  let C := X.affineCover.finiteSubcover
-  have h (i : C.I₀) := affSections (C.f i ≫ p)
-  apply Finite.of_surjective (fun z : Σ i : C.I₀,
-      {x : Spec (.of K) ⟶ C.X i // x ≫ C.f i ≫ p = 𝟙 _} =>
-    (⟨z.2.val ≫ C.f z.1, by rw [Category.assoc]; exact z.2.property⟩ :
-      {x : Spec (.of K) ⟶ X // x ≫ p = 𝟙 _}))
-  intro x
-  obtain ⟨i, a, ha⟩ := C.exists_eq (x.val default)
-  have hr : Set.range x.val ⊆ Set.range (C.f i) := by
-    rintro _ ⟨b, rfl⟩
-    exact ⟨a, ha.trans (congrArg x.val (Subsingleton.elim _ _))⟩
-  exact ⟨⟨i, IsOpenImmersion.lift (C.f i) x.val hr, by
-    rw [← Category.assoc, IsOpenImmersion.lift_fac, x.property]⟩,
-    Subtype.ext (IsOpenImmersion.lift_fac _ _ _)⟩
-
-lemma fibers {K : Type u} [Field K] {X Y : Scheme.{u}}
-    (p : X ⟶ Y) [Etale p] [QuasiCompact p] (y : Spec (.of K) ⟶ Y) :
-    Finite {x : Spec (.of K) ⟶ X // x ≫ p = y} := by
-  have := sections (pullback.snd p y)
-  apply Finite.of_surjective (fun z : {z : Spec (.of K) ⟶ pullback p y //
-      z ≫ pullback.snd p y = 𝟙 _} =>
-    (⟨z.val ≫ pullback.fst p y, by
-      rw [Category.assoc, pullback.condition, ← Category.assoc, z.property, Category.id_comp]⟩ :
-      {x : Spec (.of K) ⟶ X // x ≫ p = y}))
-  intro x
-  exact ⟨⟨pullback.lift x.val (𝟙 _) (by simp [x.property]), pullback.lift_snd ..⟩,
-    Subtype.ext (pullback.lift_fst ..)⟩
-
-lemma atlasSurj {K : Type u} [Field K] [IsAlgClosed K] {U : Scheme.{u}}
-    {P : SchemePresheaf.{u}} {a : SchemeYoneda.obj U ⟶ P} (ha : AlgebraicSpaceAtlas a) :
-    Function.Surjective (a.app (op (Spec (.of K)))) := by
-  intro z
-  have h := ha.2.imageSieve_mem z
-  obtain ⟨V, i, ⟨t, ht⟩, j, hj⟩ := (Scheme.geometricFiber K).jointly_surjective _ h (𝟙 _)
-  change Spec (.of K) ⟶ V at j
-  change j ≫ i = 𝟙 _ at hj
-  refine ⟨(SchemeYoneda.obj U).map j.op t, ?_⟩
-  rw [a.naturality_apply, ht, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, hj]
-  simp
-
-lemma chart (X : EtaleGroupoid.{u}) : CompactSpace X.U ∧ QuasiSeparatedSpace X.U := by
-  have := X.finiteType.1
-  have := X.finiteType.2
-  have := QuasiCompact.compactSpace_of_compactSpace X.base
-  have : IsNoetherian X.U := { __ := LocallyOfFiniteType.isLocallyNoetherian X.base }
-  exact ⟨inferInstance, inferInstance⟩
-
-lemma qcSrc (X : EtaleGroupoid.{u}) : QuasiCompact X.src := by
-  have := X.finiteType.2
-  have := X.separated
-  have h : QuasiCompact (pullback.lift X.src X.tgt X.over_base ≫
-      pullback.fst X.base X.base) := by infer_instance
-  simpa only [pullback.lift_fst] using h
-
-lemma qcTgt (X : EtaleGroupoid.{u}) : QuasiCompact X.tgt := by
-  have := X.finiteType.2
-  have := X.separated
-  have h : QuasiCompact (pullback.lift X.src X.tgt X.over_base ≫
-      pullback.snd X.base X.base) := by infer_instance
-  simpa only [pullback.lift_snd] using h
-
-lemma coarse {M N : AlgebraicSpace.{u}} {g : M.presheaf ⟶ N.presheaf}
-    (hg : SpaceQuasiFinite g) {K : Type u} [Field K] [IsAlgClosed K]
-    (y : N.presheaf.obj (op (Spec (.of K)))) :
-    Finite {x : M.presheaf.obj (op (Spec (.of K))) // g.app _ x = y} := by
-  let T := Spec (.of K)
-  let b : SchemeYoneda.obj T ⟶ N.presheaf := yonedaEquiv.symm y
-  obtain ⟨U, a, ha, p, hp, _, _, hf⟩ := hg T b
-  have := hf K (𝟙 T)
-  let F : (T ⟶ U) → M.presheaf.obj (op T) :=
-    fun t => (pullback.fst g b).app _ (a.app _ t)
-  suffices h : Set.Finite {x : M.presheaf.obj (op T) | g.app _ x = y} from h
-  apply (Set.finite_range (fun t : {t : T ⟶ U // t ≫ p = 𝟙 T} => F t.val)).subset
-  intro x hx
-  change g.app _ x = y at hx
-  let c : SchemeYoneda.obj T ⟶ M.presheaf := yonedaEquiv.symm x
-  have hc : c ≫ g = 𝟙 _ ≫ b := by
-    rw [Category.id_comp]
+lemma finiteCoarse {M N : AlgebraicSpace.{u}} (g : M.presheaf ⟶ N.presheaf)
+    (hg : SpaceQuasiFinite g) (K : Type u) [Field K] [IsAlgClosed K]
+    (n : N.presheaf.obj (op (Spec (CommRingCat.of K)))) :
+    Finite {m // g.app (op (Spec (CommRingCat.of K))) m = n} := by
+  let S := Spec (CommRingCat.of K)
+  let y : SchemeYoneda.obj S ⟶ N.presheaf := yonedaEquiv.symm n
+  obtain ⟨U, a, ha, p, hp, hpf⟩ := hg S y
+  have := ha.2
+  have := hpf.2.2 K (𝟙 S)
+  let send (x : {x : S ⟶ U // x ≫ p = 𝟙 S}) : {m // g.app (op S) m = n} :=
+    ⟨yonedaEquiv (yoneda.map x.1 ≫ a ≫ pullback.fst g y), by
+      rw [← yonedaEquiv_comp]
+      simp only [Category.assoc, pullback.condition]
+      rw [← Category.assoc a, ← hp, ← Category.assoc, ← Functor.map_comp, x.2]
+      rw [yoneda.map_id, Category.id_comp]
+      exact Equiv.apply_symm_apply yonedaEquiv n⟩
+  apply Finite.of_surjective send
+  intro m
+  have hm : yonedaEquiv.symm m.1 ≫ g = y := by
+    rw [yonedaEquiv_symm_naturality_right, m.2]
+  let b := pullback.lift (yonedaEquiv.symm m.1) (𝟙 (yoneda.obj S)) (by simpa using hm)
+  obtain ⟨x, hx⟩ := pointSurj a K (yonedaEquiv b)
+  have hxb : yoneda.map x ≫ a = b := by
     apply yonedaEquiv.injective
-    change g.app _ (yonedaEquiv c) = yonedaEquiv b
-    simpa [c, b] using hx
-  let d := pullback.lift c (𝟙 _) hc
-  obtain ⟨t, ht⟩ := atlasSurj (K := K) ha (yonedaEquiv d)
-  have he : t ≫ p = 𝟙 T := by
-    have e := congrArg (fun m : SchemeYoneda.obj U ⟶ SchemeYoneda.obj T =>
-      m.app (op (Spec (.of K))) t) hp
-    change t ≫ p = (pullback.snd g b).app _ (a.app _ t) at e
-    rw [ht] at e
-    exact e.trans (congrArg (fun m : SchemeYoneda.obj T ⟶ SchemeYoneda.obj T =>
-      m.app (op T) (𝟙 T)) (show d ≫ pullback.snd g b = 𝟙 _ from pullback.lift_snd ..))
-  refine ⟨⟨t, he⟩, ?_⟩
-  change (pullback.fst g b).app _ (a.app _ t) = x
-  rw [ht]
-  change yonedaEquiv (d ≫ pullback.fst g b) = x
-  rw [show d ≫ pullback.fst g b = c from pullback.lift_fst ..]
-  exact yonedaEquiv.apply_symm_apply x
+    simpa only [yonedaEquiv_comp, yonedaEquiv_yoneda_map] using hx
+  have hxp : x ≫ p = 𝟙 S := by
+    apply yoneda.map_injective
+    rw [Functor.map_comp, hp, ← Category.assoc, hxb, pullback.lift_snd]
+    exact (yoneda.map_id S).symm
+  refine ⟨⟨x, hxp⟩, Subtype.ext ?_⟩
+  change yonedaEquiv (yoneda.map x ≫ a ≫ pullback.fst g y) = m.1
+  rw [← Category.assoc, hxb, pullback.lift_fst, Equiv.apply_symm_apply]
 
-lemma qFiber (X : EtaleGroupoid.{u}) {M : AlgebraicSpace.{u}}
-    {q : SchemeYoneda.obj X.U ⟶ M.presheaf} (h : IsCoarse X M q)
-    {K : Type u} [Field K] [IsAlgClosed K] (m : M.presheaf.obj (op (Spec (.of K)))) :
-    Finite {x : Spec (.of K) ⟶ X.U // q.app _ x = m} := by
-  obtain ⟨x, hx⟩ := (h.2.2 K).1 m
-  change Spec (.of K) ⟶ X.U at x
-  have := qcSrc X
-  have := X.src_etale
-  have := fibers X.src x
-  suffices hs : Set.Finite {y : Spec (.of K) ⟶ X.U | q.app _ y = m} from hs
-  apply (Set.finite_range (fun r : {r : Spec (.of K) ⟶ X.R // r ≫ X.src = x} =>
-    r.val ≫ X.tgt)).subset
-  intro y hy
-  obtain ⟨r, hr, hr'⟩ := ((h.2.2 K).2 x y).mp (hx.trans (Eq.symm hy))
-  exact ⟨⟨r, hr⟩, hr'⟩
+end OMA.P_mo_163492
 
-end ChartProof
-
-open ChartProof
+open OMA.P_mo_163492
 
 theorem OMA.solution : type_of% @OMA.S_mo_163492.main := by
+  classical
   intro X Y f M N qX qY g hX hY induced hg
-  have := X.finiteType.1
-  have := Y.finiteType.1
-  have hcomp : LocallyOfFiniteType (f.obj ≫ Y.base) := by
-    rw [f.over_base]
-    infer_instance
-  have := locallyOfFiniteType_of_comp f.obj Y.base
-  have := Y.src_etale
-  have := Y.tgt_etale
-  have := qcSrc Y
-  have := qcTgt Y
-  have := (chart X).1
-  have := (chart Y).2
-  have : QuasiCompact f.obj := by infer_instance
-  refine ⟨by infer_instance, by infer_instance, ?_⟩
+  have : Etale X.src := X.src_etale
+  have : Etale Y.src := Y.src_etale
+  have : Etale Y.tgt := Y.tgt_etale
+  have : QuasiCompact X.src := (arrowQC X).1
+  have : QuasiCompact Y.tgt := (arrowQC Y).2
+  have : LocallyOfFiniteType X.base := X.finiteType.1
+  have : QuasiCompact X.base := X.finiteType.2
+  have : CompactSpace X.U := QuasiCompact.compactSpace_of_compactSpace X.base
+  have : IsLocallyNoetherian X.U := LocallyOfFiniteType.isLocallyNoetherian X.base
+  have : IsNoetherian X.U := {}
+  have : LocallyOfFiniteType (f.obj ≫ Y.base) := f.over_base ▸ X.finiteType.1
+  have : LocallyOfFiniteType f.obj := locallyOfFiniteType_of_comp f.obj Y.base
+  have : QuasiCompact f.obj := inferInstance
+  refine ⟨inferInstance, inferInstance, ?_⟩
   intro K _ _ y
-  let T := Spec (.of K)
-  let m := qY.app (op T) y
-  let B := {z : M.presheaf.obj (op T) // g.app _ z = m}
-  have hb : Finite B := coarse hg m
-  have hx (b : B) : Finite {x : T ⟶ X.U // qX.app _ x = b.val} := qFiber X hX b.val
-  have hr := fibers Y.tgt y
-  let D := {w : T ⟶ pullback f.obj Y.src //
-    w ≫ pullback.snd f.obj Y.src ≫ Y.tgt = y}
-  let x (w : D) := w.val ≫ pullback.fst f.obj Y.src
-  let r (w : D) := w.val ≫ pullback.snd f.obj Y.src
-  have rt (w : D) : r w ≫ Y.tgt = y := (Category.assoc ..).trans w.property
-  have eq (w : D) : g.app _ (qX.app (op T) (x w)) = m := by
-    have e := congrArg (fun a : SchemeYoneda.obj X.U ⟶ N.presheaf =>
-      a.app (op T) (x w)) induced
-    change g.app _ (qX.app (op T) (x w)) = qY.app _ (x w ≫ f.obj) at e
-    apply e.trans
-    apply ((hY.2.2 K).2 (x w ≫ f.obj) y).mpr
-    exact ⟨r w, by simp only [x, r, Category.assoc, pullback.condition], rt w⟩
-  let F : D → (Σ b : B, {a : T ⟶ X.U // qX.app _ a = b.val}) ×
-      {s : T ⟶ Y.R // s ≫ Y.tgt = y} :=
-    fun w => (⟨⟨_, eq w⟩, x w, rfl⟩, ⟨r w, rt w⟩)
-  apply Finite.of_injective F
-  intro v w e
+  let S := Spec (CommRingCat.of K)
+  let n := qY.app (op S) y
+  let B := {m // g.app (op S) m = n}
+  have : Finite B := finiteCoarse g hg K n
+  let x₀ (m : B) := ((hX.2.2 K).1 m.1).choose
+  have hx₀ (m : B) : qX.app (op S) (x₀ m) = m.1 := ((hX.2.2 K).1 m.1).choose_spec
+  have (m : B) : Finite {r : S ⟶ X.R // r ≫ X.src = x₀ m} := finiteEtale X.src (x₀ m)
+  have : Finite {r : S ⟶ Y.R // r ≫ Y.tgt = y} := finiteEtale Y.tgt y
+  let P := pullback f.obj Y.src
+  let A := {z : S ⟶ P // z ≫ pullback.snd f.obj Y.src ≫ Y.tgt = y}
+  have hm (z : A) : g.app (op S) (qX.app (op S) (z.1 ≫ pullback.fst _ _)) = n := by
+    have hi (x : S ⟶ X.U) : g.app (op S) (qX.app (op S) x) = qY.app (op S) (x ≫ f.obj) :=
+      congrArg (fun a => a.app (op S) x) induced
+    have he (r : S ⟶ Y.R) : qY.app (op S) (r ≫ Y.src) = qY.app (op S) (r ≫ Y.tgt) :=
+      congrArg (fun a => a.app (op S) r) hY.1
+    rw [hi, Category.assoc, pullback.condition, ← Category.assoc, he, Category.assoc, z.2]
+  let m (z : A) : B := ⟨_, hm z⟩
+  have hr (z : A) := ((hX.2.2 K).2 (x₀ (m z)) (z.1 ≫ pullback.fst _ _)).mp (hx₀ (m z))
+  let enc (z : A) :
+      (Σ b : B, {r : S ⟶ X.R // r ≫ X.src = x₀ b}) × {r : S ⟶ Y.R // r ≫ Y.tgt = y} :=
+    (⟨m z, ⟨(hr z).choose, (hr z).choose_spec.1⟩⟩,
+      ⟨z.1 ≫ pullback.snd _ _, by simpa only [Category.assoc] using z.2⟩)
+  apply Finite.of_injective enc
+  intro z w h
   apply Subtype.ext
   apply pullback.hom_ext
-  · exact congrArg (fun z => z.1.2.val) e
-  · exact congrArg (fun z => z.2.val) e
+  · have hh := congrArg (fun t => t.1.2.val ≫ X.tgt) h
+    exact (hr z).choose_spec.2.symm.trans (hh.trans (hr w).choose_spec.2)
+  · exact congrArg (fun t => t.2.val) h

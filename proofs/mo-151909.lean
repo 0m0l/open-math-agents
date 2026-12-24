@@ -1,24 +1,18 @@
 import OMAStatements.S_mo_151909
-import Mathlib.Analysis.InnerProductSpace.Dual
+
+open OMA.S_mo_151909
 
 theorem OMA.solution : type_of% @OMA.S_mo_151909.main := by
   intro E _ _ _ H _ Ψ
-  let k : H := (InnerProductSpace.toDual ℂ H).symm Ψ
-  refine ⟨k, ⟨?_, ?_⟩, ?_⟩
+  let k := (InnerProductSpace.toDual ℂ H).symm Ψ
+  have hrep (f : H) : Ψ f = @inner ℂ _ _ k f :=
+    InnerProductSpace.toDual_symm_apply.symm
+  refine ⟨k, ⟨hrep, ?_⟩, ?_⟩
   · intro f
-    simpa [k] using ((InnerProductSpace.toDual ℂ H).apply_symm_apply Ψ) ▸ rfl
-  · intro f
-    have hrep : Ψ ⟨H.starProjection f, H.starProjection_apply_mem f⟩ =
-        @inner ℂ _ _ k ⟨H.starProjection f, H.starProjection_apply_mem f⟩ := by
-      simpa [k] using ((InnerProductSpace.toDual ℂ H).apply_symm_apply Ψ) ▸ rfl
     rw [hrep]
-    change @inner ℂ E _ (k : E) (H.starProjection f) = @inner ℂ E _ (k : E) f
-    rw [← Submodule.inner_starProjection_left_eq_right H (k : E) f,
-      Submodule.starProjection_eq_self_iff.mpr k.2]
-  · intro k' ⟨hk', _⟩
+    exact Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left (K := H) k f
+  · intro y hy
     apply (InnerProductSpace.toDual ℂ H).injective
-    ext f
-    have h1 : (InnerProductSpace.toDual ℂ H) k' f = Ψ f := (hk' f).symm
-    have h2 : (InnerProductSpace.toDual ℂ H) k f = Ψ f := by
-      simp [k]
-    exact h1.trans h2.symm
+    apply ContinuousLinearMap.ext
+    intro f
+    simpa only [InnerProductSpace.toDual_apply_apply] using (hy.1 f).symm.trans (hrep f)

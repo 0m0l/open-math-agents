@@ -1,104 +1,76 @@
 import OMAStatements.S_mo_483253
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib
 
+-- Problem: mo-483253
+-- Upstream: https://mathoverflow.net/questions/483253
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_483253
 open OMA.S_mo_483253
-
-namespace DualProjection
 
 variable {X Y : Type} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
-lemma transfer (b : X →ₗ[ℝ] Module.Dual ℝ Y)
-    (sep : ∀ x z, (∀ y, b x y = b z y) → x = z)
-    (S : Submodule ℝ X) (T : Submodule ℝ Y)
-    (hS : ¬ FiniteDimensional ℝ S)
-    (h : ∀ y : Y, ∃ t : T, ∀ x : S, b x t = b x y) :
-    ¬ FiniteDimensional ℝ T := by
-  intro hT
-  let f : S →ₗ[ℝ] Module.Dual ℝ T :=
-    { toFun := fun x => (b x).comp T.subtype
+lemma finite_of_pairing (e : Y ≃L[ℝ] StrongDual ℝ X)
+    (U : Submodule ℝ X) (V : Submodule ℝ Y) [FiniteDimensional ℝ V]
+    (h : ∀ x : U, (∀ y : V, e y x = 0) → ∀ y : Y, e y x = 0) :
+    FiniteDimensional ℝ U := by
+  let B : V →ₗ[ℝ] U →ₗ[ℝ] ℝ :=
+    { toFun := fun y => (e y).toLinearMap.comp U.subtype
       map_add' := by intros; ext; simp
       map_smul' := by intros; ext; simp }
-  apply hS
-  apply FiniteDimensional.of_injective f
-  intro x z hx
+  apply FiniteDimensional.of_injective B.flip
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro x hx
   apply Subtype.ext
-  apply sep
-  intro y
-  obtain ⟨t, ht⟩ := h y
-  rw [← ht x, ← ht z]
-  exact DFunLike.congr_fun hx t
+  apply SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ)
+  intro f
+  obtain ⟨y, rfl⟩ := e.surjective f
+  exact h x (fun z => LinearMap.congr_fun hx z) y
 
-lemma project (P : X →L[ℝ] X) (Q : Y →L[ℝ] Y)
-    (b : X →ₗ[ℝ] Module.Dual ℝ Y)
-    (sep : ∀ x z, (∀ y, b x y = b z y) → x = z)
-    (adj : ∀ x y, b x (Q y) = b (P x) y)
-    (hp : P.comp P = P) (hq : Q.comp Q = Q)
-    (hr : ¬ FiniteDimensional ℝ (LinearMap.range P.toLinearMap))
-    (hk : ¬ FiniteDimensional ℝ (LinearMap.ker P.toLinearMap)) :
+lemma transfer (e : Y ≃L[ℝ] StrongDual ℝ X) (h : Decomposable X) :
     Decomposable Y := by
-  have p (x : X) : P (P x) = P x := DFunLike.congr_fun hp x
-  have q (y : Y) : Q (Q y) = Q y := DFunLike.congr_fun hq y
-  refine ⟨Q, hq, transfer b sep _ _ hr ?_, transfer b sep _ _ hk ?_⟩
-  · intro y
-    refine ⟨⟨Q y, y, rfl⟩, ?_⟩
-    rintro ⟨_, x, rfl⟩
-    change b (P x) (Q y) = b (P x) y
-    rw [adj, p]
-  · intro y
-    refine ⟨⟨y - Q y, ?_⟩, ?_⟩
-    · change Q (y - Q y) = 0
-      rw [map_sub, q, sub_self]
-    · intro x
-      have hx : P x = 0 := x.property
-      change b x (y - Q y) = b x y
-      rw [map_sub, adj, hx, map_zero, LinearMap.zero_apply, sub_zero]
+  obtain ⟨P, hp, hr, hk⟩ := h
+  let D : StrongDual ℝ X →L[ℝ] StrongDual ℝ X := ContinuousLinearMap.precomp ℝ P
+  let Q := e.symm.toContinuousLinearMap.comp (D.comp e.toContinuousLinearMap)
+  have he (y : Y) : e (Q y) = (e y).comp P := e.apply_symm_apply (D (e y))
+  have hi (x : X) : P (P x) = P x := DFunLike.congr_fun hp x
+  have hq : Q.comp Q = Q := by
+    apply ContinuousLinearMap.ext
+    intro y
+    apply e.injective
+    change e (Q (Q y)) = e (Q y)
+    rw [he, he]
+    ext x
+    simp only [ContinuousLinearMap.comp_apply, hi]
+  refine ⟨Q, hq, ?_, ?_⟩
+  · intro hf
+    apply hr
+    apply finite_of_pairing e _ (LinearMap.range Q.toLinearMap)
+    intro x hx y
+    have fix : P x = x := by
+      obtain ⟨z, hz⟩ := x.property
+      change P z = x at hz
+      rw [← hz, hi]
+    have hz : e (Q y) x = 0 := hx ⟨Q y, y, rfl⟩
+    rwa [he, ContinuousLinearMap.comp_apply, fix] at hz
+  · intro hf
+    apply hk
+    apply finite_of_pairing e _ (LinearMap.ker Q.toLinearMap)
+    intro x hx y
+    have hy : Q (y - Q y) = 0 := by
+      rw [map_sub, show Q (Q y) = Q y from DFunLike.congr_fun hq y, sub_self]
+    have hz : e (y - Q y) x = 0 := hx ⟨y - Q y, hy⟩
+    have hx0 : P x = 0 := x.property
+    simpa only [map_sub, sub_apply, he,
+      ContinuousLinearMap.comp_apply, hx0, map_zero, sub_zero] using hz
 
-noncomputable def transpose (P : X →L[ℝ] X) :
-    StrongDual ℝ X →L[ℝ] StrongDual ℝ X :=
-  (ContinuousLinearMap.compL ℝ X X ℝ).flip P
-
-end DualProjection
-
-open DualProjection
+end OMA.Aux_mo_483253
 
 theorem OMA.solution : type_of% @OMA.S_mo_483253.main := by
   intro X _ _ hs
-  let e := LinearIsometryEquiv.ofSurjective
-    (NormedSpace.inclusionInDoubleDualLi ℝ (E := X)) hs
-  constructor
-  · rintro ⟨P, hp, hr, hk⟩
-    let b : X →ₗ[ℝ] Module.Dual ℝ (StrongDual ℝ X) :=
-      { toFun := fun x => (e x).toLinearMap
-        map_add' := by intros; ext; simp
-        map_smul' := by intros; ext; simp }
-    refine project P (transpose P) b ?_ (fun _ _ => rfl) hp ?_ hr hk
-    · intro x z h
-      apply e.injective
-      exact ContinuousLinearMap.ext h
-    · apply ContinuousLinearMap.ext
-      intro f
-      apply ContinuousLinearMap.ext
-      intro x
-      change f (P (P x)) = f (P x)
-      exact congrArg f (DFunLike.congr_fun hp x)
-  · rintro ⟨P, hp, hr, hk⟩
-    let b : StrongDual ℝ X →ₗ[ℝ] Module.Dual ℝ X :=
-      { toFun := fun f => f.toLinearMap
-        map_add' := by intros; rfl
-        map_smul' := by intros; rfl }
-    let Q := e.symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
-      ((transpose P).comp e.toContinuousLinearEquiv.toContinuousLinearMap)
-    have hQ (x : X) : e (Q x) = transpose P (e x) :=
-      e.apply_symm_apply _
-    have adj (f : StrongDual ℝ X) (x : X) : f (Q x) = P f x :=
-      DFunLike.congr_fun (hQ x) f
-    refine project P Q b (fun _ _ h => ContinuousLinearMap.ext h) adj hp ?_ hr hk
-    apply ContinuousLinearMap.ext
-    intro x
-    apply e.injective
-    apply ContinuousLinearMap.ext
-    intro f
-    change f (Q (Q x)) = f (Q x)
-    rw [adj, adj, adj]
-    exact DFunLike.congr_fun (DFunLike.congr_fun hp f) x
+  exact ⟨OMA.Aux_mo_483253.transfer (ContinuousLinearEquiv.refl ℝ (StrongDual ℝ X)),
+    OMA.Aux_mo_483253.transfer
+      (LinearIsometryEquiv.ofSurjective _ hs).toContinuousLinearEquiv⟩

@@ -1,1351 +1,605 @@
 import OMAStatements.S_mo_262804
+import Mathlib
 
-namespace OMA.P_mo_262804
-
+namespace OMA.W2659
 open OMA.S_mo_262804
 
-noncomputable section
+theorem mem_inertia {R S : Type} [CommRing R] [CommRing S] [Algebra R S] (𝔓 : Ideal S)
+    (σ : decompGroup R S 𝔓) : σ ∈ inertiaGroup R S 𝔓 ↔ ∀ s : S, σ.1 s - s ∈ 𝔓 := Iff.rfl
 
-private lemma part1 (R S : Type) [CommRing R] [CommRing S] [Algebra R S] (𝔓 : Ideal S) :
+theorem red_apply {R S : Type} [CommRing R] [CommRing S] [Algebra R S] (𝔓 : Ideal S)
+    (σ : decompGroup R S 𝔓) (s : S) :
+    redHom (R := R) 𝔓 σ (Ideal.Quotient.mk 𝔓 s) = Ideal.Quotient.mk 𝔓 (σ.1 s) := rfl
+
+theorem q1 (R S : Type) [CommRing R] [CommRing S] [Algebra R S] (𝔓 : Ideal S) :
     (redHom (R := R) 𝔓).ker = inertiaGroup R S 𝔓 := by
   ext σ
-  simp only [MonoidHom.mem_ker, RingEquiv.ext_iff]
+  rw [MonoidHom.mem_ker, mem_inertia]
   constructor
   · intro h s
-    have hs := h (Ideal.Quotient.mk 𝔓 s)
-    change Ideal.Quotient.mk 𝔓 (σ.1 s) = Ideal.Quotient.mk 𝔓 s at hs
-    rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem] at hs
-    exact hs
-  · intro h x
-    refine Quotient.inductionOn x fun s => ?_
-    change Ideal.Quotient.mk 𝔓 (σ.1 s) = Ideal.Quotient.mk 𝔓 s
-    rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-    exact h s
+    have h2 : redHom (R := R) 𝔓 σ (Ideal.Quotient.mk 𝔓 s) = Ideal.Quotient.mk 𝔓 s := by
+      rw [h]; rfl
+    rw [red_apply] at h2
+    exact Ideal.Quotient.eq.mp h2
+  · intro h
+    ext x
+    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
+    show redHom (R := R) 𝔓 σ (Ideal.Quotient.mk 𝔓 s) = Ideal.Quotient.mk 𝔓 s
+    rw [red_apply]
+    exact Ideal.Quotient.eq.mpr (h s)
 
-private lemma part2 (R S : Type) [CommRing R] [CommRing S] [Algebra R S] (𝔓 : Ideal S)
-    (roots : Finset S)
-    (hpres : ∀ σ : decompGroup R S 𝔓, ∀ α ∈ roots, σ.1 α ∈ roots)
-    (hfaith : ∀ σ : decompGroup R S 𝔓, (∀ α ∈ roots, σ.1 α = α) → σ = 1)
-    (hinj : Set.InjOn (Ideal.Quotient.mk 𝔓) (roots : Set S)) :
-    (∀ σ ∈ inertiaGroup R S 𝔓, σ = 1) ∧
-    Function.Injective (redHom (R := R) 𝔓) ∧
-    (∀ σ : decompGroup R S 𝔓, ∀ α : S,
-      Ideal.Quotient.mk 𝔓 (σ.1 α) = redHom (R := R) 𝔓 σ (Ideal.Quotient.mk 𝔓 α)) := by
-  have htriv : ∀ σ ∈ inertiaGroup R S 𝔓, σ = 1 := by
+theorem q2 (R S : Type) [CommRing R] [CommRing S] [Algebra R S] (𝔓 : Ideal S)
+      (roots : Finset S)
+      (hstab : ∀ σ : decompGroup R S 𝔓, ∀ α ∈ roots, σ.1 α ∈ roots)
+      (hf : ∀ σ : decompGroup R S 𝔓, (∀ α ∈ roots, σ.1 α = α) → σ = 1)
+      (hinj : Set.InjOn (Ideal.Quotient.mk 𝔓) (roots : Set S)) :
+      (∀ σ ∈ inertiaGroup R S 𝔓, σ = 1) ∧
+      Function.Injective (redHom (R := R) 𝔓) ∧
+      (∀ σ : decompGroup R S 𝔓, ∀ α : S,
+        Ideal.Quotient.mk 𝔓 (σ.1 α) = redHom (R := R) 𝔓 σ (Ideal.Quotient.mk 𝔓 α)) := by
+  have h1 : ∀ σ ∈ inertiaGroup R S 𝔓, σ = 1 := by
     intro σ hσ
-    apply hfaith σ
+    apply hf
     intro α hα
-    apply hinj (hpres σ α hα) hα
-    rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
-    exact hσ α
-  refine ⟨htriv, ?_, fun _ _ => rfl⟩
-  rw [← MonoidHom.ker_eq_bot_iff, part1]
-  ext σ
-  simp only [Subgroup.mem_bot]
-  exact ⟨htriv σ, fun h => h ▸ (inertiaGroup R S 𝔓).one_mem⟩
+    exact hinj (hstab σ α hα) hα (Ideal.Quotient.eq.mpr (hσ α))
+  refine ⟨h1, ?_, fun σ α => rfl⟩
+  rw [injective_iff_map_eq_one]
+  intro σ h
+  apply h1
+  rw [← q1]
+  exact h
 
-private lemma zpow_smul_mod {G α : Type*} [Group G] [MulAction G α]
-    (τ : G) (x : α) (d : ℕ) (hd : 0 < d) (hfix : (τ ^ d) • x = x) :
-    ∀ k : ℤ, (τ ^ k) • x = (τ ^ (k % (d : ℤ)).toNat) • x := by
-  have hmul : ∀ q : ℤ, (τ ^ ((d : ℤ) * q)) • x = x := by
-    intro q
-    rw [zpow_mul, zpow_natCast]
-    induction q using Int.induction_on with
-    | zero => simp
-    | succ n ih =>
-      rw [zpow_add, zpow_one, mul_smul, hfix]
-      exact ih
-    | pred n ih =>
-      rw [zpow_sub, zpow_one, mul_smul]
-      have hinv : (τ ^ d)⁻¹ • x = x := by
-        calc (τ ^ d)⁻¹ • x = (τ ^ d)⁻¹ • ((τ ^ d) • x) := by rw [hfix]
-          _ = x := inv_smul_smul _ _
-      rw [hinv]
-      exact ih
-  intro k
-  have hdiv : (d : ℤ) * (k / (d : ℤ)) + k % (d : ℤ) = k := Int.mul_ediv_add_emod k (d : ℤ)
-  have hrem_nn : 0 ≤ k % (d : ℤ) := Int.emod_nonneg k (by omega)
-  have hcast : ((k % (d : ℤ)).toNat : ℤ) = k % (d : ℤ) := Int.toNat_of_nonneg hrem_nn
-  calc (τ ^ k) • x = (τ ^ ((d : ℤ) * (k / (d : ℤ)) + k % (d : ℤ))) • x := by rw [hdiv]
-    _ = (τ ^ (k % (d : ℤ)) * τ ^ ((d : ℤ) * (k / (d : ℤ)))) • x := by
-        rw [add_comm, zpow_add]
-    _ = (τ ^ (k % (d : ℤ))) • ((τ ^ ((d : ℤ) * (k / (d : ℤ)))) • x) := mul_smul _ _ _
-    _ = (τ ^ (k % (d : ℤ))) • x := by rw [hmul]
-    _ = (τ ^ (k % (d : ℤ)).toNat) • x := by rw [← zpow_natCast, hcast]
-
-private lemma part3 (G α : Type) [Group G] [MulAction G α] (τ : G)
+theorem per {G α : Type} [Group G] [MulAction G α] (τ : G)
     (hgen : ∀ g : G, ∃ k : ℤ, τ ^ k = g) (B : Finset α)
-    (hpres : ∀ g : G, ∀ x ∈ B, g • x ∈ B)
-    (htrans : ∀ x ∈ B, ∀ y ∈ B, ∃ g : G, g • x = y) :
-    IsSingleCycle B.card τ B := by
-  by_cases hB : B.Nonempty
-  · obtain ⟨x0, hx0⟩ := hB
-    have hex : ∃ d : ℕ, 0 < d ∧ (τ ^ d) • x0 = x0 := by
-      let f : Fin (B.card + 1) → B := fun i => ⟨(τ ^ i.val) • x0, hpres _ x0 hx0⟩
-      have hnotinj : ¬ Function.Injective f := by
-        intro hinj
-        have hle := Fintype.card_le_of_injective f hinj
-        simp only [Fintype.card_fin, Fintype.card_coe] at hle
-        omega
-      rw [Function.Injective] at hnotinj
-      simp only [not_forall, exists_prop] at hnotinj
-      obtain ⟨i, j, hfeq, hij⟩ := hnotinj
-      have heq : (τ ^ i.val) • x0 = (τ ^ j.val) • x0 := congrArg Subtype.val hfeq
-      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hlt
-      · refine ⟨j.val - i.val, by omega, ?_⟩
-        have h1 : (τ ^ i.val) • ((τ ^ (j.val - i.val)) • x0) = (τ ^ i.val) • x0 := by
-          rw [← mul_smul, ← pow_add, Nat.add_sub_of_le (le_of_lt hlt), ← heq]
-        exact (MulAction.injective (τ ^ i.val)) h1
-      · refine ⟨i.val - j.val, by omega, ?_⟩
-        have h1 : (τ ^ j.val) • ((τ ^ (i.val - j.val)) • x0) = (τ ^ j.val) • x0 := by
-          rw [← mul_smul, ← pow_add, Nat.add_sub_of_le (le_of_lt hlt), heq]
-        exact (MulAction.injective (τ ^ j.val)) h1
-    classical
-    let d := Nat.find hex
-    have hd_spec : 0 < d ∧ (τ ^ d) • x0 = x0 := Nat.find_spec hex
-    have hd_min : ∀ t : ℕ, 0 < t → t < d → (τ ^ t) • x0 ≠ x0 := by
-      intro t ht0 htd hfix
-      exact Nat.find_min hex htd ⟨ht0, hfix⟩
-    have himg : Finset.image (fun t : Fin d => (τ ^ t.val) • x0) Finset.univ = B := by
-      ext y
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨t, rfl⟩
-        exact hpres _ x0 hx0
-      · intro hy
-        obtain ⟨g, rfl⟩ := htrans x0 hx0 y hy
-        obtain ⟨k, rfl⟩ := hgen g
-        have hmod := zpow_smul_mod τ x0 d hd_spec.1 hd_spec.2 k
-        have hlt : (k % (d : ℤ)).toNat < d := by
-          have h1 := Int.emod_lt_of_pos k (by omega : (0 : ℤ) < d)
-          omega
-        exact ⟨⟨(k % (d : ℤ)).toNat, hlt⟩, hmod.symm⟩
-    have hcard : B.card = d := by
-      rw [← himg, Finset.card_image_of_injective]
-      · simp
-      · intro a b hab
-        dsimp only at hab
-        by_contra hne
-        rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-        · have hfix : (τ ^ (b.val - a.val)) • x0 = x0 := by
-            apply MulAction.injective (τ ^ a.val)
-            dsimp only
-            rw [← mul_smul, ← pow_add, Nat.add_sub_of_le (le_of_lt hlt), ← hab]
-          exact hd_min (b.val - a.val) (by omega) (by omega) hfix
-        · have hfix : (τ ^ (a.val - b.val)) • x0 = x0 := by
-            apply MulAction.injective (τ ^ b.val)
-            dsimp only
-            rw [← mul_smul, ← pow_add, Nat.add_sub_of_le (le_of_lt hlt), hab]
-          exact hd_min (a.val - b.val) (by omega) (by omega) hfix
-    have hcomm : ∀ g : G, ∀ t : ℕ, (τ ^ t) * g = g * (τ ^ t) := by
-      intro g t
-      obtain ⟨k, rfl⟩ := hgen g
-      rw [← zpow_natCast, ← zpow_add, add_comm, zpow_add]
-    have hfix_iff : ∀ x ∈ B, ∀ t : ℕ, (τ ^ t) • x = x ↔ (τ ^ t) • x0 = x0 := by
-      intro x hx t
-      obtain ⟨g, rfl⟩ := htrans x0 hx0 x hx
-      rw [← mul_smul, hcomm g t, mul_smul]
-      exact ⟨fun h => MulAction.injective g h, fun h => congrArg (g • ·) h⟩
-    refine ⟨rfl, ?_, ?_, ?_⟩
-    · intro x hx
-      rw [hcard, hfix_iff x hx]
-      exact hd_spec.2
-    · intro x hx t ht0 htd
-      rw [hcard] at htd
-      rw [ne_eq, hfix_iff x hx]
-      exact hd_min t ht0 htd
-    · intro x hx y hy
-      obtain ⟨g, rfl⟩ := htrans x hx y hy
-      obtain ⟨k, rfl⟩ := hgen g
-      have hfix_x : (τ ^ d) • x = x := (hfix_iff x hx d).mpr hd_spec.2
-      have hmod := zpow_smul_mod τ x d hd_spec.1 hfix_x k
-      have hlt : (k % (d : ℤ)).toNat < d := by
-        have h1 := Int.emod_lt_of_pos k (by omega : (0 : ℤ) < d)
-        omega
-      exact ⟨(k % (d : ℤ)).toNat, hcard ▸ hlt, hmod.symm⟩
-  · rw [Finset.not_nonempty_iff_eq_empty] at hB
-    subst hB
-    refine ⟨rfl, by simp, by simp, by simp⟩
-
-private lemma rat_ne_sq_2 (r : ℚ) : r ^ 2 ≠ 2 := by
-  intro h
-  have h1 : (r.num : ℚ) ^ 2 = 2 * (r.den : ℚ) ^ 2 := by
-    have hr := Rat.num_div_den r
-    rw [← hr, div_pow] at h
-    have hden : (r.den : ℚ) ^ 2 ≠ 0 := pow_ne_zero 2 (Nat.cast_ne_zero.mpr r.den_nz)
-    field_simp at h
-    linarith
-  have hz : r.num ^ 2 = 2 * (r.den : ℤ) ^ 2 := by exact_mod_cast h1
-  have hn : r.num.natAbs ^ 2 = 2 * r.den ^ 2 := by
-    have := congrArg Int.natAbs hz
-    simpa [Int.natAbs_pow, Int.natAbs_mul] using this
-  have hdvd : 2 ∣ r.num.natAbs := by
-    have h2 : 2 ∣ r.num.natAbs ^ 2 := ⟨r.den ^ 2, hn⟩
-    exact Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2
-  obtain ⟨k, hk⟩ := hdvd
-  rw [hk] at hn
-  have hden2 : 2 ∣ r.den := by
-    have h2 : 2 ∣ r.den ^ 2 := ⟨k ^ 2, by nlinarith⟩
-    exact Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2
-  have hcop : Nat.Coprime r.num.natAbs r.den := r.reduced
-  have h21 : 2 ∣ 1 := hcop ▸ Nat.dvd_gcd (hk ▸ dvd_mul_right 2 k) hden2
-  omega
-
-private lemma rat_ne_sq_3 (r : ℚ) : r ^ 2 ≠ 3 := by
-  intro h
-  have h1 : (r.num : ℚ) ^ 2 = 3 * (r.den : ℚ) ^ 2 := by
-    have hr := Rat.num_div_den r
-    rw [← hr, div_pow] at h
-    have hden : (r.den : ℚ) ^ 2 ≠ 0 := pow_ne_zero 2 (Nat.cast_ne_zero.mpr r.den_nz)
-    field_simp at h
-    linarith
-  have hz : r.num ^ 2 = 3 * (r.den : ℤ) ^ 2 := by exact_mod_cast h1
-  have hn : r.num.natAbs ^ 2 = 3 * r.den ^ 2 := by
-    have := congrArg Int.natAbs hz
-    simpa [Int.natAbs_pow, Int.natAbs_mul] using this
-  have h3p : Nat.Prime 3 := by decide
-  have hdvd : 3 ∣ r.num.natAbs := h3p.dvd_of_dvd_pow ⟨r.den ^ 2, hn⟩
-  obtain ⟨k, hk⟩ := hdvd
-  rw [hk] at hn
-  have hden3 : 3 ∣ r.den := by
-    have hsq : 3 * (3 * k ^ 2) = 3 * r.den ^ 2 := by rw [← hn]; ring
-    have h2 : 3 ∣ r.den ^ 2 := ⟨k ^ 2, by omega⟩
-    exact h3p.dvd_of_dvd_pow h2
-  have h31 : 3 ∣ 1 := r.reduced ▸ Nat.dvd_gcd (hk ▸ dvd_mul_right 3 k) hden3
-  omega
-
-private lemma rat_ne_sq_6 (r : ℚ) : r ^ 2 ≠ 6 := by
-  intro h
-  have h1 : (r.num : ℚ) ^ 2 = 6 * (r.den : ℚ) ^ 2 := by
-    have hr := Rat.num_div_den r
-    rw [← hr, div_pow] at h
-    have hden : (r.den : ℚ) ^ 2 ≠ 0 := pow_ne_zero 2 (Nat.cast_ne_zero.mpr r.den_nz)
-    field_simp at h
-    linarith
-  have hz : r.num ^ 2 = 6 * (r.den : ℤ) ^ 2 := by exact_mod_cast h1
-  have hn : r.num.natAbs ^ 2 = 6 * r.den ^ 2 := by
-    have := congrArg Int.natAbs hz
-    simpa [Int.natAbs_pow, Int.natAbs_mul] using this
-  have hdvd : 2 ∣ r.num.natAbs := Nat.prime_two.dvd_of_dvd_pow ⟨3 * r.den ^ 2, by rw [hn]; ring⟩
-  obtain ⟨k, hk⟩ := hdvd
-  rw [hk] at hn
-  have hden2 : 2 ∣ r.den := by
-    have hsq : 2 * (2 * k ^ 2) = 2 * (3 * r.den ^ 2) := by
-      rw [show 2 * (3 * r.den ^ 2) = 6 * r.den ^ 2 by ring, ← hn]; ring
-    have h2 : 2 ∣ 3 * r.den ^ 2 := ⟨k ^ 2, mul_left_cancel₀ (by decide : 2 ≠ 0) hsq.symm⟩
-    have h3 : 2 ∣ r.den ^ 2 := (Nat.Coprime.dvd_of_dvd_mul_left (by decide : Nat.Coprime 2 3) h2)
-    exact Nat.prime_two.dvd_of_dvd_pow h3
-  have h21 : 2 ∣ 1 := r.reduced ▸ Nat.dvd_gcd (hk ▸ dvd_mul_right 2 k) hden2
-  omega
-
-private lemma q4_no_rat_root (r : ℚ) : r ^ 4 - 10 * r ^ 2 + 1 ≠ 0 := by
-  intro h
-  have hsq : (r ^ 2 - 5) ^ 2 = 24 := by linarith [show (r ^ 2 - 5) ^ 2 - 24 = r ^ 4 - 10 * r ^ 2 + 1 by ring]
-  have h6 : ((r ^ 2 - 5) / 2) ^ 2 = 6 := by linarith
-  exact rat_ne_sq_6 ((r ^ 2 - 5) / 2) h6
-
-private def q4Poly : Polynomial ℚ :=
-  Polynomial.X ^ 4 - Polynomial.C 10 * Polynomial.X ^ 2 + 1
-
-private lemma q4Poly_natDegree : q4Poly.natDegree = 4 := by
-  unfold q4Poly
-  have h1 : (Polynomial.X ^ 4 - Polynomial.C (10 : ℚ) * Polynomial.X ^ 2 : Polynomial ℚ).natDegree = 4 := by
-    rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt]
-    · simp
-    · simp only [Polynomial.natDegree_X_pow]
-      have hle : (Polynomial.C (10 : ℚ) * Polynomial.X ^ 2).natDegree ≤ 2 := by
-        calc (Polynomial.C (10 : ℚ) * Polynomial.X ^ 2).natDegree
-            ≤ (Polynomial.C (10 : ℚ)).natDegree + (Polynomial.X ^ 2).natDegree :=
-              Polynomial.natDegree_mul_le
-          _ = 2 := by simp
-      omega
-  rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
-  · exact h1
-  · rw [h1]; simp
-
-private lemma q4Poly_monic : q4Poly.Monic := by
-  rw [Polynomial.Monic, Polynomial.leadingCoeff, q4Poly_natDegree]
-  simp [q4Poly, Polynomial.coeff_one]
-
-private lemma q4Poly_irreducible : Irreducible q4Poly := by
-  refine ⟨?_, ?_⟩
-  · intro hu
-    have hd := Polynomial.natDegree_eq_zero_of_isUnit hu
-    rw [q4Poly_natDegree] at hd
-    omega
-  · intro a b hab
-    by_contra hnot
-    rw [not_or] at hnot
-    rcases hnot with ⟨ha, hb⟩
-    have ha0 : a ≠ 0 := by
-      intro h; rw [h, zero_mul] at hab; exact q4Poly_monic.ne_zero hab
-    have hb0 : b ≠ 0 := by
-      intro h; rw [h, mul_zero] at hab; exact q4Poly_monic.ne_zero hab
-    have hdeg_sum : a.natDegree + b.natDegree = 4 := by
-      rw [← Polynomial.natDegree_mul ha0 hb0, ← hab, q4Poly_natDegree]
-    have ha_pos : 1 ≤ a.natDegree := by
-      by_contra hlt
-      have hd0 : a.natDegree = 0 := by omega
-      have haeq := Polynomial.eq_C_of_natDegree_eq_zero hd0
-      have hc0 : a.coeff 0 ≠ 0 := by
-        intro hc; rw [hc, map_zero] at haeq; exact ha0 haeq
-      exact ha (haeq ▸ Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
-    have hb_pos : 1 ≤ b.natDegree := by
-      by_contra hlt
-      have hd0 : b.natDegree = 0 := by omega
-      have hbeq := Polynomial.eq_C_of_natDegree_eq_zero hd0
-      have hc0 : b.coeff 0 ≠ 0 := by
-        intro hc; rw [hc, map_zero] at hbeq; exact hb0 hbeq
-      exact hb (hbeq ▸ Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc0))
-    have hno_lin : ∀ p : Polynomial ℚ, p.natDegree = 1 → (∃ q, q4Poly = p * q) → False := by
-      intro p hp ⟨q, hpq⟩
-      have hlc : p.coeff 1 ≠ 0 := by
-        rw [← hp]; exact Polynomial.leadingCoeff_ne_zero.mpr (by intro h; simp [h] at hp)
-      let r : ℚ := -p.coeff 0 / p.coeff 1
-      have hpeval : p.eval r = 0 := by
-        have hpeq : p = Polynomial.C (p.coeff 1) * Polynomial.X + Polynomial.C (p.coeff 0) := by
-          ext k
-          rcases k with _ | _ | k
-          · simp
-          · simp
-          · have hgt : p.natDegree < k + 2 := by omega
-            simp [Polynomial.coeff_eq_zero_of_natDegree_lt hgt]
-        rw [hpeq]
-        simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, r]
-        field_simp
-        ring
-      have hq4eval : q4Poly.eval r = 0 := by
-        rw [hpq, Polynomial.eval_mul, hpeval, zero_mul]
-      have hq4val : q4Poly.eval r = r ^ 4 - 10 * r ^ 2 + 1 := by simp [q4Poly]
-      exact q4_no_rat_root r (hq4val ▸ hq4eval)
-    have hcases : a.natDegree = 1 ∨ b.natDegree = 1 ∨ (a.natDegree = 2 ∧ b.natDegree = 2) := by
-      omega
-    rcases hcases with ha1 | hb1 | ⟨ha2, hb2⟩
-    · exact hno_lin a ha1 ⟨b, hab⟩
-    · exact hno_lin b hb1 ⟨a, mul_comm a b ▸ hab⟩
-    · let c := a.leadingCoeff
-      have hc0 : c ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr ha0
-      let a' := Polynomial.C c⁻¹ * a
-      let b' := Polynomial.C c * b
-      have hab' : a' * b' = q4Poly := by
-        dsimp only [a', b']
-        have h1 : Polynomial.C c⁻¹ * a * (Polynomial.C c * b) =
-            Polynomial.C (c⁻¹ * c) * (a * b) := by
-          rw [map_mul]; ring
-        rw [h1, inv_mul_cancel₀ hc0, map_one, one_mul, hab]
-      have ha'2 : a'.natDegree = 2 := by
-        rw [Polynomial.natDegree_C_mul (inv_ne_zero hc0), ha2]
-      have hb'2 : b'.natDegree = 2 := by
-        rw [Polynomial.natDegree_C_mul hc0, hb2]
-      have ha'lc : a'.coeff 2 = 1 := by
-        dsimp only [a']
-        rw [Polynomial.coeff_C_mul]
-        have : a.coeff 2 = c := by rw [← ha2]; rfl
-        rw [this, inv_mul_cancel₀ hc0]
-      have hb'lc : b'.coeff 2 = 1 := by
-        have hlc4 : (a' * b').coeff 4 = 1 := by rw [hab']; simp [q4Poly, Polynomial.coeff_one]
-        have hmul4 : (a' * b').coeff (a'.natDegree + b'.natDegree) =
-            a'.leadingCoeff * b'.leadingCoeff := Polynomial.coeff_mul_degree_add_degree a' b'
-        rw [ha'2, hb'2] at hmul4
-        rw [Polynomial.leadingCoeff, Polynomial.leadingCoeff, ha'2, hb'2, ha'lc, one_mul] at hmul4
-        rw [← hmul4]
-        exact hlc4
-      let c1 := a'.coeff 1
-      let c0 := a'.coeff 0
-      let d1 := b'.coeff 1
-      let d0 := b'.coeff 0
-      have ha'eq : a' = Polynomial.X ^ 2 + Polynomial.C c1 * Polynomial.X + Polynomial.C c0 := by
-        ext k
-        rcases k with _ | _ | _ | k
-        · simp [c0]
-        · simp [c1]
-        · simp [ha'lc]
-        · have hgt : a'.natDegree < k + 3 := by omega
-          simp [Polynomial.coeff_eq_zero_of_natDegree_lt hgt]
-      have hb'eq : b' = Polynomial.X ^ 2 + Polynomial.C d1 * Polynomial.X + Polynomial.C d0 := by
-        ext k
-        rcases k with _ | _ | _ | k
-        · simp [d0]
-        · simp [d1]
-        · simp [hb'lc]
-        · have hgt : b'.natDegree < k + 3 := by omega
-          simp [Polynomial.coeff_eq_zero_of_natDegree_lt hgt]
-      have hprod : a' * b' =
-          Polynomial.X ^ 4 + Polynomial.C (c1 + d1) * Polynomial.X ^ 3 +
-          Polynomial.C (c0 + d0 + c1 * d1) * Polynomial.X ^ 2 +
-          Polynomial.C (c1 * d0 + c0 * d1) * Polynomial.X + Polynomial.C (c0 * d0) := by
-        rw [ha'eq, hb'eq]
-        simp only [map_add, map_mul]
-        ring
-      have hprod_eq : Polynomial.X ^ 4 + Polynomial.C (c1 + d1) * Polynomial.X ^ 3 +
-          Polynomial.C (c0 + d0 + c1 * d1) * Polynomial.X ^ 2 +
-          Polynomial.C (c1 * d0 + c0 * d1) * Polynomial.X + Polynomial.C (c0 * d0) = q4Poly :=
-        hprod.symm.trans hab'
-      have h3 : c1 + d1 = 0 := by
-        have h := congrArg (fun p : Polynomial ℚ => p.coeff 3) hprod_eq
-        simp only [q4Poly, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
-          Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_C, Polynomial.coeff_one] at h
-        norm_num at h
-        linarith
-      have h2 : c0 + d0 + c1 * d1 = -10 := by
-        have h := congrArg (fun p : Polynomial ℚ => p.coeff 2) hprod_eq
-        simp only [q4Poly, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
-          Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_C, Polynomial.coeff_one] at h
-        norm_num at h
-        linarith
-      have h1 : c1 * d0 + c0 * d1 = 0 := by
-        have h := congrArg (fun p : Polynomial ℚ => p.coeff 1) hprod_eq
-        simp only [q4Poly, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
-          Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_C, Polynomial.coeff_one] at h
-        norm_num at h
-        linarith
-      have h0 : c0 * d0 = 1 := by
-        have h := congrArg (fun p : Polynomial ℚ => p.coeff 0) hprod_eq
-        simp only [q4Poly, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
-          Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_C, Polynomial.coeff_one] at h
-        norm_num at h
-        linarith
-      have hd1 : d1 = -c1 := by linarith
-      rw [hd1] at h1 h2
-      have hfac : c1 * (d0 - c0) = 0 := by linarith
-      rcases mul_eq_zero.mp hfac with hc1 | hdc
-      · rw [hc1] at h2
-        have hsq : ((c0 + 5) / 2) ^ 2 = 6 := by
-          have : c0 ^ 2 + 10 * c0 + 1 = 0 := by
-            have : d0 = -10 - c0 := by linarith
-            rw [this] at h0
-            linarith
-          linarith
-        exact rat_ne_sq_6 ((c0 + 5) / 2) hsq
-      · have hd0 : d0 = c0 := by linarith
-        rw [hd0] at h0 h2
-        have hc0sq : (c0 - 1) * (c0 + 1) = 0 := by linarith
-        rcases mul_eq_zero.mp hc0sq with hpos | hneg
-        · have hc01 : c0 = 1 := by linarith
-          rw [hc01] at h2
-          exact rat_ne_sq_3 (c1 / 2) (by linarith)
-        · have hc0m1 : c0 = -1 := by linarith
-          rw [hc0m1] at h2
-          exact rat_ne_sq_2 (c1 / 2) (by linarith)
-
-private def eval0Hom (k : Type) [Field k] :
-    (Polynomial k ⧸ Ideal.span ({Polynomial.X} : Set (Polynomial k))) →+* k :=
-  Ideal.Quotient.lift (Ideal.span ({Polynomial.X} : Set (Polynomial k))) (Polynomial.evalRingHom 0)
-    (fun p hp => by
-      rw [Ideal.mem_span_singleton] at hp
-      obtain ⟨q, rfl⟩ := hp
-      simp)
-
-private def eval0Equiv (k : Type) [Field k] :
-    (Polynomial k ⧸ Ideal.span ({Polynomial.X} : Set (Polynomial k))) ≃+* k where
-  toFun := eval0Hom k
-  invFun := fun c => Ideal.Quotient.mk _ (Polynomial.C c)
-  left_inv x := by
-    refine Quotient.inductionOn x fun p => ?_
-    change Ideal.Quotient.mk _ (Polynomial.C (p.eval 0)) = Ideal.Quotient.mk _ p
-    rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-    have hdvd : Polynomial.X - Polynomial.C 0 ∣ p - Polynomial.C (p.eval 0) :=
-      Polynomial.dvd_iff_isRoot.mpr (by simp)
-    simp only [map_zero, sub_zero] at hdvd
-    obtain ⟨q, hq⟩ := hdvd
-    exact ⟨-q, by rw [mul_neg, ← hq, neg_sub]⟩
-  right_inv c := by simp [eval0Hom]
-  map_mul' := (eval0Hom k).map_mul
-  map_add' := (eval0Hom k).map_add
-
-private structure Biquad (A : Type) where
-  c0 : A
-  c1 : A
-  c2 : A
-  c3 : A
-
-private lemma biquad_ext {A : Type} {x y : Biquad A}
-    (h0 : x.c0 = y.c0) (h1 : x.c1 = y.c1) (h2 : x.c2 = y.c2) (h3 : x.c3 = y.c3) : x = y := by
-  cases x; cases y; simp_all
-
-private instance {A : Type} [CommRing A] : Zero (Biquad A) := ⟨⟨0, 0, 0, 0⟩⟩
-private instance {A : Type} [CommRing A] : One (Biquad A) := ⟨⟨1, 0, 0, 0⟩⟩
-private instance {A : Type} [CommRing A] : Add (Biquad A) :=
-  ⟨fun x y => ⟨x.c0 + y.c0, x.c1 + y.c1, x.c2 + y.c2, x.c3 + y.c3⟩⟩
-private instance {A : Type} [CommRing A] : Neg (Biquad A) :=
-  ⟨fun x => ⟨-x.c0, -x.c1, -x.c2, -x.c3⟩⟩
-private instance {A : Type} [CommRing A] : Sub (Biquad A) :=
-  ⟨fun x y => ⟨x.c0 - y.c0, x.c1 - y.c1, x.c2 - y.c2, x.c3 - y.c3⟩⟩
-private instance {A : Type} [CommRing A] : Mul (Biquad A) :=
-  ⟨fun x y =>
-    ⟨x.c0 * y.c0 + 2 * x.c1 * y.c1 + 3 * x.c2 * y.c2 + 6 * x.c3 * y.c3,
-     x.c0 * y.c1 + x.c1 * y.c0 + 3 * x.c2 * y.c3 + 3 * x.c3 * y.c2,
-     x.c0 * y.c2 + x.c2 * y.c0 + 2 * x.c1 * y.c3 + 2 * x.c3 * y.c1,
-     x.c0 * y.c3 + x.c3 * y.c0 + x.c1 * y.c2 + x.c2 * y.c1⟩⟩
-
-private lemma biquad_zero_c0 {A : Type} [CommRing A] : (0 : Biquad A).c0 = 0 := rfl
-private lemma biquad_zero_c1 {A : Type} [CommRing A] : (0 : Biquad A).c1 = 0 := rfl
-private lemma biquad_zero_c2 {A : Type} [CommRing A] : (0 : Biquad A).c2 = 0 := rfl
-private lemma biquad_zero_c3 {A : Type} [CommRing A] : (0 : Biquad A).c3 = 0 := rfl
-private lemma biquad_one_c0 {A : Type} [CommRing A] : (1 : Biquad A).c0 = 1 := rfl
-private lemma biquad_one_c1 {A : Type} [CommRing A] : (1 : Biquad A).c1 = 0 := rfl
-private lemma biquad_one_c2 {A : Type} [CommRing A] : (1 : Biquad A).c2 = 0 := rfl
-private lemma biquad_one_c3 {A : Type} [CommRing A] : (1 : Biquad A).c3 = 0 := rfl
-private lemma biquad_add_c0 {A : Type} [CommRing A] (x y : Biquad A) : (x + y).c0 = x.c0 + y.c0 := rfl
-private lemma biquad_add_c1 {A : Type} [CommRing A] (x y : Biquad A) : (x + y).c1 = x.c1 + y.c1 := rfl
-private lemma biquad_add_c2 {A : Type} [CommRing A] (x y : Biquad A) : (x + y).c2 = x.c2 + y.c2 := rfl
-private lemma biquad_add_c3 {A : Type} [CommRing A] (x y : Biquad A) : (x + y).c3 = x.c3 + y.c3 := rfl
-private lemma biquad_neg_c0 {A : Type} [CommRing A] (x : Biquad A) : (-x).c0 = -x.c0 := rfl
-private lemma biquad_neg_c1 {A : Type} [CommRing A] (x : Biquad A) : (-x).c1 = -x.c1 := rfl
-private lemma biquad_neg_c2 {A : Type} [CommRing A] (x : Biquad A) : (-x).c2 = -x.c2 := rfl
-private lemma biquad_neg_c3 {A : Type} [CommRing A] (x : Biquad A) : (-x).c3 = -x.c3 := rfl
-private lemma biquad_sub_c0 {A : Type} [CommRing A] (x y : Biquad A) : (x - y).c0 = x.c0 - y.c0 := rfl
-private lemma biquad_sub_c1 {A : Type} [CommRing A] (x y : Biquad A) : (x - y).c1 = x.c1 - y.c1 := rfl
-private lemma biquad_sub_c2 {A : Type} [CommRing A] (x y : Biquad A) : (x - y).c2 = x.c2 - y.c2 := rfl
-private lemma biquad_sub_c3 {A : Type} [CommRing A] (x y : Biquad A) : (x - y).c3 = x.c3 - y.c3 := rfl
-private lemma biquad_mul_c0 {A : Type} [CommRing A] (x y : Biquad A) :
-    (x * y).c0 = x.c0 * y.c0 + 2 * x.c1 * y.c1 + 3 * x.c2 * y.c2 + 6 * x.c3 * y.c3 := rfl
-private lemma biquad_mul_c1 {A : Type} [CommRing A] (x y : Biquad A) :
-    (x * y).c1 = x.c0 * y.c1 + x.c1 * y.c0 + 3 * x.c2 * y.c3 + 3 * x.c3 * y.c2 := rfl
-private lemma biquad_mul_c2 {A : Type} [CommRing A] (x y : Biquad A) :
-    (x * y).c2 = x.c0 * y.c2 + x.c2 * y.c0 + 2 * x.c1 * y.c3 + 2 * x.c3 * y.c1 := rfl
-private lemma biquad_mul_c3 {A : Type} [CommRing A] (x y : Biquad A) :
-    (x * y).c3 = x.c0 * y.c3 + x.c3 * y.c0 + x.c1 * y.c2 + x.c2 * y.c1 := rfl
-
-private instance {A : Type} [CommRing A] : CommRing (Biquad A) :=
-  { (inferInstance : Zero (Biquad A)), (inferInstance : One (Biquad A)),
-    (inferInstance : Add (Biquad A)), (inferInstance : Neg (Biquad A)),
-    (inferInstance : Sub (Biquad A)), (inferInstance : Mul (Biquad A)) with
-    nsmul := nsmulRec
-    zsmul := zsmulRec
-    add_assoc := fun a b c => biquad_ext (add_assoc _ _ _) (add_assoc _ _ _) (add_assoc _ _ _) (add_assoc _ _ _)
-    zero_add := fun a => biquad_ext (zero_add _) (zero_add _) (zero_add _) (zero_add _)
-    add_zero := fun a => biquad_ext (add_zero _) (add_zero _) (add_zero _) (add_zero _)
-    neg_add_cancel := fun a => biquad_ext (neg_add_cancel _) (neg_add_cancel _) (neg_add_cancel _) (neg_add_cancel _)
-    add_comm := fun a b => biquad_ext (add_comm _ _) (add_comm _ _) (add_comm _ _) (add_comm _ _)
-    sub_eq_add_neg := fun a b => biquad_ext (sub_eq_add_neg _ _) (sub_eq_add_neg _ _) (sub_eq_add_neg _ _) (sub_eq_add_neg _ _)
-    left_distrib := fun a b c => biquad_ext
-      (by simp only [biquad_mul_c0, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-      (by simp only [biquad_mul_c1, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-      (by simp only [biquad_mul_c2, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-      (by simp only [biquad_mul_c3, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-    right_distrib := fun a b c => biquad_ext
-      (by simp only [biquad_mul_c0, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-      (by simp only [biquad_mul_c1, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-      (by simp only [biquad_mul_c2, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-      (by simp only [biquad_mul_c3, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3]; ring)
-    zero_mul := fun a => biquad_ext
-      (by simp only [biquad_mul_c0, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-      (by simp only [biquad_mul_c1, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-      (by simp only [biquad_mul_c2, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-      (by simp only [biquad_mul_c3, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-    mul_zero := fun a => biquad_ext
-      (by simp only [biquad_mul_c0, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-      (by simp only [biquad_mul_c1, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-      (by simp only [biquad_mul_c2, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-      (by simp only [biquad_mul_c3, biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]; ring)
-    mul_assoc := fun a b c => biquad_ext
-      (by simp only [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3]; ring)
-      (by simp only [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3]; ring)
-      (by simp only [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3]; ring)
-      (by simp only [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3]; ring)
-    one_mul := fun a => biquad_ext
-      (by simp only [biquad_mul_c0, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-      (by simp only [biquad_mul_c1, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-      (by simp only [biquad_mul_c2, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-      (by simp only [biquad_mul_c3, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-    mul_one := fun a => biquad_ext
-      (by simp only [biquad_mul_c0, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-      (by simp only [biquad_mul_c1, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-      (by simp only [biquad_mul_c2, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-      (by simp only [biquad_mul_c3, biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]; ring)
-    mul_comm := fun a b => biquad_ext
-      (by simp only [biquad_mul_c0]; ring)
-      (by simp only [biquad_mul_c1]; ring)
-      (by simp only [biquad_mul_c2]; ring)
-      (by simp only [biquad_mul_c3]; ring) }
-
-private def biquadC {A : Type} [CommRing A] : A →+* Biquad A where
-  toFun a := ⟨a, 0, 0, 0⟩
-  map_one' := rfl
-  map_mul' a b := biquad_ext (by simp [biquad_mul_c0]) (by simp [biquad_mul_c1])
-    (by simp [biquad_mul_c2]) (by simp [biquad_mul_c3])
-  map_zero' := rfl
-  map_add' a b := biquad_ext rfl (by simp [biquad_add_c1])
-    (by simp [biquad_add_c2]) (by simp [biquad_add_c3])
-
-private instance {A : Type} [CommRing A] : Algebra A (Biquad A) :=
-  RingHom.toAlgebra biquadC
-
-private lemma biquad_algebraMap {A : Type} [CommRing A] (a : A) :
-    algebraMap A (Biquad A) a = biquadC a := rfl
-
-private lemma biquadRat_norm_ne_zero (x : Biquad ℚ) (hx : x ≠ 0) :
-    let p := x.c0 ^ 2 - 2 * x.c1 ^ 2 + 3 * x.c2 ^ 2 - 6 * x.c3 ^ 2
-    let q := 2 * (x.c0 * x.c2 - 2 * x.c1 * x.c3)
-    p ^ 2 - 3 * q ^ 2 ≠ 0 := by
-  intro p q h
-  have hq0 : q = 0 := by
-    by_contra hq
-    exact rat_ne_sq_3 (p / q) (by field_simp; linarith)
-  have hp0 : p = 0 := by
-    rw [hq0] at h
-    nlinarith
-  have h1 : x.c0 * x.c2 = 2 * x.c1 * x.c3 := by dsimp only [q] at hq0; linarith
-  have h2 : x.c0 ^ 2 - 2 * x.c1 ^ 2 + 3 * x.c2 ^ 2 - 6 * x.c3 ^ 2 = 0 := hp0
-  have hfac : (x.c0 ^ 2 - 2 * x.c1 ^ 2) * (x.c0 ^ 2 - 6 * x.c3 ^ 2) = 0 := by
-    have hmul : x.c0 ^ 2 * (x.c0 ^ 2 - 2 * x.c1 ^ 2 + 3 * x.c2 ^ 2 - 6 * x.c3 ^ 2) = 0 := by
-      rw [h2, mul_zero]
-    have hsq : x.c0 ^ 2 * x.c2 ^ 2 = 4 * x.c1 ^ 2 * x.c3 ^ 2 := by
-      have := congrArg (· ^ 2) h1
-      linarith
-    have hmul_eq : (x.c0 ^ 2 - 2 * x.c1 ^ 2) * (x.c0 ^ 2 - 6 * x.c3 ^ 2) =
-        x.c0 ^ 2 * (x.c0 ^ 2 - 2 * x.c1 ^ 2 + 3 * x.c2 ^ 2 - 6 * x.c3 ^ 2) -
-        3 * (x.c0 ^ 2 * x.c2 ^ 2 - 4 * x.c1 ^ 2 * x.c3 ^ 2) := by ring
-    rw [hmul_eq, hmul, sub_eq_zero.mpr hsq, mul_zero, sub_zero]
-  rcases mul_eq_zero.mp hfac with h01 | h03
-  · have hc1 : x.c1 = 0 := by
-      by_contra hc1
-      exact rat_ne_sq_2 (x.c0 / x.c1) (by field_simp; linarith)
-    have hc0 : x.c0 = 0 := by rw [hc1] at h01; nlinarith
-    rw [hc0, hc1] at h2
-    have hc3 : x.c3 = 0 := by
-      by_contra hc3
-      exact rat_ne_sq_2 (x.c2 / x.c3) (by field_simp; linarith)
-    have hc2 : x.c2 = 0 := by rw [hc3] at h2; nlinarith
-    exact hx (biquad_ext hc0 hc1 hc2 hc3)
-  · have hc3 : x.c3 = 0 := by
-      by_contra hc3
-      exact rat_ne_sq_6 (x.c0 / x.c3) (by field_simp; linarith)
-    have hc0 : x.c0 = 0 := by rw [hc3] at h03; nlinarith
-    rw [hc0, hc3] at h2
-    have hc2 : x.c2 = 0 := by
-      by_contra hc2
-      exact rat_ne_sq_6 (2 * x.c1 / x.c2) (by field_simp; linarith)
-    have hc1 : x.c1 = 0 := by rw [hc2] at h2; nlinarith
-    exact hx (biquad_ext hc0 hc1 hc2 hc3)
-
-private lemma biquadRat_exists_inv (x : Biquad ℚ) (hx : x ≠ 0) : ∃ y : Biquad ℚ, x * y = 1 := by
-  let p := x.c0 ^ 2 - 2 * x.c1 ^ 2 + 3 * x.c2 ^ 2 - 6 * x.c3 ^ 2
-  let q := 2 * (x.c0 * x.c2 - 2 * x.c1 * x.c3)
-  let N := p ^ 2 - 3 * q ^ 2
-  have hN : N ≠ 0 := biquadRat_norm_ne_zero x hx
-  let y1 : Biquad ℚ := ⟨x.c0, -x.c1, x.c2, -x.c3⟩
-  let y2 : Biquad ℚ := ⟨p, 0, -q, 0⟩
-  have hxy1 : x * y1 = ⟨p, 0, q, 0⟩ := by
-    apply biquad_ext <;>
-      (simp only [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, y1, p, q]; ring)
-  have hxy : x * (y1 * y2) = ⟨N, 0, 0, 0⟩ := by
-    rw [← mul_assoc, hxy1]
-    apply biquad_ext <;>
-      (simp only [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, y2, N]; ring)
-  refine ⟨⟨N⁻¹, 0, 0, 0⟩ * (y1 * y2), ?_⟩
-  rw [mul_left_comm, hxy]
-  apply biquad_ext <;>
-    simp [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3,
-      biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3, inv_mul_cancel₀ hN]
-
-private instance : Nontrivial (Biquad ℚ) :=
-  ⟨⟨1, 0, fun h => by have := congrArg Biquad.c0 h; norm_num [biquad_one_c0, biquad_zero_c0] at this⟩⟩
-
-private instance : NoZeroDivisors (Biquad ℚ) where
-  eq_zero_or_eq_zero_of_mul_eq_zero {a b} hab := by
-    by_contra h
-    rw [not_or] at h
-    obtain ⟨y, hy⟩ := biquadRat_exists_inv a h.1
-    have hb0 : b = 0 := by
-      calc b = 1 * b := (one_mul b).symm
-        _ = (a * y) * b := by rw [hy]
-        _ = y * (a * b) := by ring
-        _ = 0 := by rw [hab, mul_zero]
-    exact h.2 hb0
-
-private instance : IsDomain (Biquad ℚ) := NoZeroDivisors.to_isDomain (Biquad ℚ)
-
-private def biquadPolyHom : Biquad (Polynomial ℚ) →+* Polynomial (Biquad ℚ) where
-  toFun x :=
-    x.c0.map biquadC +
-    x.c1.map biquadC * Polynomial.C ⟨0, 1, 0, 0⟩ +
-    x.c2.map biquadC * Polynomial.C ⟨0, 0, 1, 0⟩ +
-    x.c3.map biquadC * Polynomial.C ⟨0, 0, 0, 1⟩
-  map_one' := by
-    simp [biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3]
-  map_zero' := by
-    simp [biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3]
-  map_add' x y := by
-    simp only [biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3, Polynomial.map_add]
-    ring
-  map_mul' x y := by
-    let U : Polynomial (Biquad ℚ) := Polynomial.C ⟨0, 1, 0, 0⟩
-    let V : Polynomial (Biquad ℚ) := Polynomial.C ⟨0, 0, 1, 0⟩
-    have hUV : Polynomial.C (⟨0, 0, 0, 1⟩ : Biquad ℚ) = U * V := by
-      rw [← map_mul]; congr 1
-      apply biquad_ext <;> simp [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3]
-    have hU2 : U * U = 2 := by
-      rw [← map_mul, ← map_ofNat Polynomial.C 2]; congr 1
-      rw [← map_ofNat biquadC 2]
-      apply biquad_ext <;> simp [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquadC]
-    have hV2 : V * V = 3 := by
-      rw [← map_mul, ← map_ofNat Polynomial.C 3]; congr 1
-      rw [← map_ofNat biquadC 3]
-      apply biquad_ext <;> simp [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquadC]
-    change (x * y).c0.map biquadC + (x * y).c1.map biquadC * U +
-      (x * y).c2.map biquadC * V + (x * y).c3.map biquadC * Polynomial.C ⟨0, 0, 0, 1⟩ =
-      (x.c0.map biquadC + x.c1.map biquadC * U + x.c2.map biquadC * V +
-        x.c3.map biquadC * Polynomial.C ⟨0, 0, 0, 1⟩) *
-      (y.c0.map biquadC + y.c1.map biquadC * U + y.c2.map biquadC * V +
-        y.c3.map biquadC * Polynomial.C ⟨0, 0, 0, 1⟩)
-    rw [hUV]
-    simp only [biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3,
-      Polynomial.map_add, Polynomial.map_mul, Polynomial.map_ofNat]
-    have hU2' : U ^ 2 = 2 := by rw [sq, hU2]
-    have hV2' : V ^ 2 = 3 := by rw [sq, hV2]
-    calc _ = (x.c0.map biquadC * y.c0.map biquadC + x.c1.map biquadC * y.c1.map biquadC * U ^ 2 +
-              x.c2.map biquadC * y.c2.map biquadC * V ^ 2 +
-              x.c3.map biquadC * y.c3.map biquadC * (U ^ 2 * V ^ 2)) +
-             (x.c0.map biquadC * y.c1.map biquadC + x.c1.map biquadC * y.c0.map biquadC +
-              x.c2.map biquadC * y.c3.map biquadC * V ^ 2 +
-              x.c3.map biquadC * y.c2.map biquadC * V ^ 2) * U +
-             (x.c0.map biquadC * y.c2.map biquadC + x.c2.map biquadC * y.c0.map biquadC +
-              x.c1.map biquadC * y.c3.map biquadC * U ^ 2 +
-              x.c3.map biquadC * y.c1.map biquadC * U ^ 2) * V +
-             (x.c0.map biquadC * y.c3.map biquadC + x.c3.map biquadC * y.c0.map biquadC +
-              x.c1.map biquadC * y.c2.map biquadC + x.c2.map biquadC * y.c1.map biquadC) * (U * V) := by
-          rw [hU2', hV2']; ring
-      _ = _ := by ring
-
-private lemma biquadPolyHom_injective : Function.Injective biquadPolyHom := by
-  intro x y hxy
-  apply biquad_ext <;>
-  · ext n
-    have h := congrArg (fun p : Polynomial (Biquad ℚ) => p.coeff n) hxy
-    simp only [biquadPolyHom, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
-      Polynomial.coeff_add, Polynomial.coeff_mul_C, Polynomial.coeff_map] at h
-    first
-      | (have hc := congrArg Biquad.c0 h
-         simpa [biquadC, biquad_add_c0, biquad_mul_c0] using hc)
-      | (have hc := congrArg Biquad.c1 h
-         simpa [biquadC, biquad_add_c1, biquad_mul_c1] using hc)
-      | (have hc := congrArg Biquad.c2 h
-         simpa [biquadC, biquad_add_c2, biquad_mul_c2] using hc)
-      | (have hc := congrArg Biquad.c3 h
-         simpa [biquadC, biquad_add_c3, biquad_mul_c3] using hc)
-
-private instance : IsDomain (Biquad (Polynomial ℚ)) :=
-  Function.Injective.isDomain biquadPolyHom biquadPolyHom_injective
-
-private def eval0Biquad : Biquad (Polynomial ℚ) →+* Biquad ℚ where
-  toFun x := ⟨x.c0.eval 0, x.c1.eval 0, x.c2.eval 0, x.c3.eval 0⟩
-  map_one' := biquad_ext (by simp [biquad_one_c0]) (by simp [biquad_one_c1])
-    (by simp [biquad_one_c2]) (by simp [biquad_one_c3])
-  map_mul' x y := biquad_ext (by simp [biquad_mul_c0]) (by simp [biquad_mul_c1])
-    (by simp [biquad_mul_c2]) (by simp [biquad_mul_c3])
-  map_zero' := biquad_ext (by simp [biquad_zero_c0]) (by simp [biquad_zero_c1])
-    (by simp [biquad_zero_c2]) (by simp [biquad_zero_c3])
-  map_add' x y := biquad_ext (by simp [biquad_add_c0]) (by simp [biquad_add_c1])
-    (by simp [biquad_add_c2]) (by simp [biquad_add_c3])
-
-private lemma eval0Biquad_ker_isMaximal : (RingHom.ker eval0Biquad).IsMaximal := by
-  rw [Ideal.isMaximal_iff]
-  refine ⟨?_, ?_⟩
-  · intro h1
-    rw [RingHom.mem_ker, map_one] at h1
-    have := congrArg Biquad.c0 h1
-    norm_num [biquad_one_c0, biquad_zero_c0] at this
-  · intro J x hle hxker hxJ
-    have hx0 : eval0Biquad x ≠ 0 := by simpa [RingHom.mem_ker] using hxker
-    obtain ⟨y, hy⟩ := biquadRat_exists_inv (eval0Biquad x) hx0
-    let yP : Biquad (Polynomial ℚ) := ⟨Polynomial.C y.c0, Polynomial.C y.c1, Polynomial.C y.c2, Polynomial.C y.c3⟩
-    have hyP : eval0Biquad yP = y := biquad_ext (by simp [yP, eval0Biquad]) (by simp [yP, eval0Biquad])
-      (by simp [yP, eval0Biquad]) (by simp [yP, eval0Biquad])
-    have hdiff : 1 - x * yP ∈ RingHom.ker eval0Biquad := by
-      rw [RingHom.mem_ker, map_sub, map_one, map_mul, hyP, hy, sub_self]
-    have h1J : (1 - x * yP) + x * yP ∈ J := J.add_mem (hle hdiff) (J.mul_mem_right yP hxJ)
-    simpa using h1J
-
-private lemma part4 :
-    let 𝔭 : Ideal (Polynomial ℚ) := Ideal.span {Polynomial.X};
-    Irreducible (biquadPoly.map (Ideal.Quotient.mk 𝔭)) ∧
-    (biquadPoly.map (Ideal.Quotient.mk 𝔭)).natDegree = 4 ∧
-    ∃ (S : Type) (_ : CommRing S) (_ : IsDomain S) (_ : Algebra (Polynomial ℚ) S)
-      (𝔓 : Ideal S) (_ : 𝔓.IsMaximal) (roots : Finset S),
-      Ideal.comap (algebraMap (Polynomial ℚ) S) 𝔓 = 𝔭 ∧
-      roots.card = 4 ∧
-      (∀ α ∈ roots, Polynomial.aeval α biquadPoly = 0) ∧
-      Set.InjOn (Ideal.Quotient.mk 𝔓) (roots : Set S) ∧
-      (∀ σ : decompGroup (Polynomial ℚ) S 𝔓, ∀ α ∈ roots, σ.1 α ∈ roots) ∧
-      (∀ α ∈ roots, ∀ β ∈ roots,
-        ∃ σ : decompGroup (Polynomial ℚ) S 𝔓, σ.1 α = β) ∧
-      (∀ σ : decompGroup (Polynomial ℚ) S 𝔓, σ * σ = 1) ∧
-      ¬ IsCyclic (decompGroup (Polynomial ℚ) S 𝔓) ∧
-      (∀ σ : decompGroup (Polynomial ℚ) S 𝔓,
-        ¬ ∃ α ∈ roots, σ.1 (σ.1 α) ≠ α) := by
-  intro 𝔭
-  have hmap : (biquadPoly.map (Ideal.Quotient.mk 𝔭)).map (eval0Equiv ℚ).toRingHom = q4Poly := by
-    rw [Polynomial.map_map]
-    unfold biquadPoly q4Poly
-    simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
-      Polynomial.map_X, Polynomial.map_C, Polynomial.map_one, RingHom.comp_apply]
-    have h10 : (eval0Equiv ℚ).toRingHom (Ideal.Quotient.mk 𝔭 (10 : Polynomial ℚ)) = 10 := by
-      rw [map_ofNat, map_ofNat]
-    rw [h10]
-  have hirr : Irreducible (biquadPoly.map (Ideal.Quotient.mk 𝔭)) := by
-    refine ⟨?_, ?_⟩
-    · intro hu
-      exact q4Poly_irreducible.1 (hmap ▸ hu.map (Polynomial.mapRingHom (eval0Equiv ℚ).toRingHom))
-    · intro a b hab
-      have hq : q4Poly = a.map (eval0Equiv ℚ).toRingHom * b.map (eval0Equiv ℚ).toRingHom := by
-        rw [← hmap, hab, Polynomial.map_mul]
-      have hback : ∀ p : Polynomial (Polynomial ℚ ⧸ 𝔭),
-          (p.map (eval0Equiv ℚ).toRingHom).map (eval0Equiv ℚ).symm.toRingHom = p := by
-        intro p
-        rw [Polynomial.map_map]
-        have hcomp : (eval0Equiv ℚ).symm.toRingHom.comp (eval0Equiv ℚ).toRingHom = RingHom.id _ := by
-          apply RingHom.ext; intro x; exact (eval0Equiv ℚ).symm_apply_apply x
-        rw [hcomp, Polynomial.map_id]
-      rcases q4Poly_irreducible.2 hq with ha | hb
-      · left; exact hback a ▸ ha.map (Polynomial.mapRingHom (eval0Equiv ℚ).symm.toRingHom)
-      · right; exact hback b ▸ hb.map (Polynomial.mapRingHom (eval0Equiv ℚ).symm.toRingHom)
-  have hdeg : (biquadPoly.map (Ideal.Quotient.mk 𝔭)).natDegree = 4 := by
-    have hmap' : (biquadPoly.map (Ideal.Quotient.mk 𝔭)).map (eval0Equiv ℚ).toRingHom = q4Poly := hmap
-    have hinj_e : Function.Injective (eval0Equiv ℚ).toRingHom := (eval0Equiv ℚ).injective
-    rw [← Polynomial.natDegree_map_eq_of_injective hinj_e, hmap', q4Poly_natDegree]
-  refine ⟨hirr, hdeg, ?_⟩
+    (hstab : ∀ g : G, ∀ x ∈ B, g • x ∈ B)
+    (htr : ∀ x ∈ B, ∀ y ∈ B, ∃ g : G, g • x = y) (x : α) (hx : x ∈ B) :
+    MulAction.period τ x = B.card := by
   classical
-  let 𝔓 : Ideal (Biquad (Polynomial ℚ)) := RingHom.ker eval0Biquad
-  have : 𝔓.IsMaximal := eval0Biquad_ker_isMaximal
-  let r1 : Biquad (Polynomial ℚ) := ⟨0, 1, 1, 0⟩
-  let r2 : Biquad (Polynomial ℚ) := ⟨0, 1, -1, 0⟩
-  let r3 : Biquad (Polynomial ℚ) := ⟨0, -1, 1, 0⟩
-  let r4 : Biquad (Polynomial ℚ) := ⟨0, -1, -1, 0⟩
-  let roots : Finset (Biquad (Polynomial ℚ)) := {r1, r2, r3, r4}
-  have hcomap : Ideal.comap (algebraMap (Polynomial ℚ) (Biquad (Polynomial ℚ))) 𝔓 = 𝔭 := by
-    ext p
-    simp only [Ideal.mem_comap, 𝔓, RingHom.mem_ker, 𝔭, Ideal.mem_span_singleton]
+  have hpos : 0 < MulAction.period τ x := by
+    obtain ⟨s, t, hne, hst⟩ := Finite.exists_ne_map_eq_of_infinite
+      (fun t : ℕ => (⟨τ ^ t • x, hstab _ x hx⟩ : {y // y ∈ B}))
+    have hst' : τ ^ s • x = τ ^ t • x := congrArg Subtype.val hst
+    have aux : ∀ s t : ℕ, s < t → τ ^ s • x = τ ^ t • x → 0 < MulAction.period τ x := by
+      intro s t hlt h
+      apply MulAction.period_pos_of_fixed (n := t - s) (by omega)
+      have : t = s + (t - s) := by omega
+      rw [this, pow_add, mul_smul] at h
+      exact (smul_left_cancel _ h).symm
+    rcases lt_or_gt_of_ne hne with h | h
+    · exact aux s t h hst'
+    · exact aux t s h hst'.symm
+  have hposZ : (0 : ℤ) < (MulAction.period τ x : ℤ) := by exact_mod_cast hpos
+  have himg : B = (Finset.range (MulAction.period τ x)).image (fun t => τ ^ t • x) := by
+    ext y
+    simp only [Finset.mem_image, Finset.mem_range]
     constructor
-    · intro hp
-      have h0 : p.eval 0 = 0 := congrArg Biquad.c0 hp
-      have hdvd := Polynomial.dvd_iff_isRoot.mpr h0
-      simpa using hdvd
-    · rintro ⟨q, rfl⟩
-      exact biquad_ext (by simp [eval0Biquad, biquad_algebraMap, biquadC, biquad_zero_c0])
-        (by simp [eval0Biquad, biquad_algebraMap, biquadC, biquad_zero_c1])
-        (by simp [eval0Biquad, biquad_algebraMap, biquadC, biquad_zero_c2])
-        (by simp [eval0Biquad, biquad_algebraMap, biquadC, biquad_zero_c3])
-  have h12 : r1 ≠ r2 := fun h => by have := congrArg Biquad.c2 h; norm_num at this
-  have h13 : r1 ≠ r3 := fun h => by have := congrArg Biquad.c1 h; norm_num at this
-  have h14 : r1 ≠ r4 := fun h => by have := congrArg Biquad.c1 h; norm_num at this
-  have h23 : r2 ≠ r3 := fun h => by have := congrArg Biquad.c1 h; norm_num at this
-  have h24 : r2 ≠ r4 := fun h => by have := congrArg Biquad.c1 h; norm_num at this
-  have h34 : r3 ≠ r4 := fun h => by have := congrArg Biquad.c2 h; norm_num at this
-  have hcard : roots.card = 4 := by
-    simp [roots, h12, h13, h14, h23, h24, h34]
-  have hroots_eq : ∀ α ∈ roots, Polynomial.aeval α biquadPoly = 0 := by
-    have hgen : ∀ (s1 s2 : Polynomial ℚ), s1 * s1 = 1 → s2 * s2 = 1 →
-        Polynomial.aeval (⟨0, s1, s2, 0⟩ : Biquad (Polynomial ℚ)) biquadPoly = 0 := by
-      intro s1 s2 hs1 hs2
-      let α : Biquad (Polynomial ℚ) := ⟨0, s1, s2, 0⟩
-      have hα2 : α ^ 2 = ⟨5, 0, 0, 2 * s1 * s2⟩ := by
-        rw [sq]
-        apply biquad_ext
-        · simp only [biquad_mul_c0, α, mul_zero, zero_add, add_zero]
-          calc 2 * s1 * s1 + 3 * s2 * s2 = 2 * (s1 * s1) + 3 * (s2 * s2) := by ring
-            _ = 2 * 1 + 3 * 1 := by rw [hs1, hs2]
-            _ = 5 := by ring
-        · simp [biquad_mul_c1, α]
-        · simp [biquad_mul_c2, α]
-        · simp only [biquad_mul_c3, α, mul_zero, zero_add, add_zero]; ring
-      have hα4 : α ^ 4 = ⟨49, 0, 0, 20 * s1 * s2⟩ := by
-        rw [show (4 : ℕ) = 2 + 2 from rfl, pow_add, hα2]
-        apply biquad_ext
-        · simp only [biquad_mul_c0, mul_zero, add_zero]
-          calc 5 * 5 + 6 * (2 * s1 * s2) * (2 * s1 * s2)
-              = 25 + 24 * (s1 * s1) * (s2 * s2) := by ring
-            _ = 25 + 24 * 1 * 1 := by rw [hs1, hs2]
-            _ = 49 := by ring
-        · simp [biquad_mul_c1]
-        · simp [biquad_mul_c2]
-        · simp only [biquad_mul_c3, mul_zero, add_zero]; ring
-      unfold biquadPoly
-      simp only [map_add, map_sub, map_mul, map_pow, map_one, Polynomial.aeval_X,
-        Polynomial.aeval_C]
-      change α ^ 4 - algebraMap (Polynomial ℚ) (Biquad (Polynomial ℚ)) 10 * α ^ 2 + 1 = 0
-      rw [hα4, hα2]
-      apply biquad_ext <;>
-        (simp only [biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3,
-          biquad_sub_c0, biquad_sub_c1, biquad_sub_c2, biquad_sub_c3,
-          biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3,
-          biquad_one_c0, biquad_one_c1, biquad_one_c2, biquad_one_c3,
-          biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3,
-          biquad_algebraMap, biquadC, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]; ring)
-    intro α hα
-    simp only [roots, Finset.mem_insert, Finset.mem_singleton] at hα
-    rcases hα with rfl | rfl | rfl | rfl
-    · exact hgen 1 1 (by ring) (by ring)
-    · exact hgen 1 (-1) (by ring) (by ring)
-    · exact hgen (-1) 1 (by ring) (by ring)
-    · exact hgen (-1) (-1) (by ring) (by ring)
-  have hinj : Set.InjOn (Ideal.Quotient.mk 𝔓) (roots : Set (Biquad (Polynomial ℚ))) := by
-    intro a ha b hb hab
-    rw [← sub_eq_zero, ← map_sub, Ideal.Quotient.eq_zero_iff_mem] at hab
-    have hker : eval0Biquad a = eval0Biquad b := sub_eq_zero.mp (map_sub eval0Biquad a b ▸ hab)
-    simp only [Finset.mem_coe, roots, Finset.mem_insert, Finset.mem_singleton] at ha hb
-    rcases ha with rfl | rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl
-    all_goals first
-      | rfl
-      | (exfalso; have := congrArg Biquad.c1 hker; simp [eval0Biquad, r1, r2, r3, r4] at this; norm_num at this; done)
-      | (exfalso; have := congrArg Biquad.c2 hker; simp [eval0Biquad, r1, r2, r3, r4] at this; norm_num at this)
-  let σu_ae : Biquad (Polynomial ℚ) ≃ₐ[Polynomial ℚ] Biquad (Polynomial ℚ) :=
-    { toFun := fun x => ⟨x.c0, -x.c1, x.c2, -x.c3⟩
-      invFun := fun x => ⟨x.c0, -x.c1, x.c2, -x.c3⟩
-      left_inv := fun x => biquad_ext rfl (neg_neg _) rfl (neg_neg _)
-      right_inv := fun x => biquad_ext rfl (neg_neg _) rfl (neg_neg _)
-      map_mul' := fun x y => biquad_ext (by simp only [biquad_mul_c0]; ring)
-        (by simp only [biquad_mul_c1]; ring) (by simp only [biquad_mul_c2]; ring)
-        (by simp only [biquad_mul_c3]; ring)
-      map_add' := fun x y => biquad_ext rfl (by simp only [biquad_add_c1]; ring) rfl
-        (by simp only [biquad_add_c3]; ring)
-      commutes' := fun p => biquad_ext rfl (by simp [biquad_algebraMap, biquadC]) rfl
-        (by simp [biquad_algebraMap, biquadC]) }
-  let σv_ae : Biquad (Polynomial ℚ) ≃ₐ[Polynomial ℚ] Biquad (Polynomial ℚ) :=
-    { toFun := fun x => ⟨x.c0, x.c1, -x.c2, -x.c3⟩
-      invFun := fun x => ⟨x.c0, x.c1, -x.c2, -x.c3⟩
-      left_inv := fun x => biquad_ext rfl rfl (neg_neg _) (neg_neg _)
-      right_inv := fun x => biquad_ext rfl rfl (neg_neg _) (neg_neg _)
-      map_mul' := fun x y => biquad_ext (by simp only [biquad_mul_c0]; ring)
-        (by simp only [biquad_mul_c1]; ring) (by simp only [biquad_mul_c2]; ring)
-        (by simp only [biquad_mul_c3]; ring)
-      map_add' := fun x y => biquad_ext rfl rfl (by simp only [biquad_add_c2]; ring)
-        (by simp only [biquad_add_c3]; ring)
-      commutes' := fun p => biquad_ext rfl rfl (by simp [biquad_algebraMap, biquadC])
-        (by simp [biquad_algebraMap, biquadC]) }
-  let σu : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓 :=
-    ⟨σu_ae, fun x => by
-      simp only [𝔓, RingHom.mem_ker, eval0Biquad, RingHom.coe_mk, MonoidHom.coe_mk,
-        OneHom.coe_mk, σu_ae, AlgEquiv.coe_mk, Equiv.coe_fn_mk, Polynomial.eval_neg]
-      constructor <;> intro h <;>
-      · have h0 := congrArg Biquad.c0 h
-        have h1 := congrArg Biquad.c1 h
-        have h2 := congrArg Biquad.c2 h
-        have h3 := congrArg Biquad.c3 h
-        simp only [biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3] at h0 h1 h2 h3
-        apply biquad_ext <;>
-          simp only [biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3] <;> linarith⟩
-  let σv : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓 :=
-    ⟨σv_ae, fun x => by
-      simp only [𝔓, RingHom.mem_ker, eval0Biquad, RingHom.coe_mk, MonoidHom.coe_mk,
-        OneHom.coe_mk, σv_ae, AlgEquiv.coe_mk, Equiv.coe_fn_mk, Polynomial.eval_neg]
-      constructor <;> intro h <;>
-      · have h0 := congrArg Biquad.c0 h
-        have h1 := congrArg Biquad.c1 h
-        have h2 := congrArg Biquad.c2 h
-        have h3 := congrArg Biquad.c3 h
-        simp only [biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3] at h0 h1 h2 h3
-        apply biquad_ext <;>
-          simp only [biquad_zero_c0, biquad_zero_c1, biquad_zero_c2, biquad_zero_c3] <;> linarith⟩
-  have hchar : ∀ σ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓,
-      σ = 1 ∨ σ = σu ∨ σ = σv ∨ σ = σu * σv := by
-    intro σ
-    let u : Biquad (Polynomial ℚ) := ⟨0, 1, 0, 0⟩
-    let v : Biquad (Polynomial ℚ) := ⟨0, 0, 1, 0⟩
-    have hu2 : u * u = algebraMap (Polynomial ℚ) (Biquad (Polynomial ℚ)) 2 := by
-      apply biquad_ext <;> simp [u, biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquad_algebraMap, biquadC]
-    have hv2 : v * v = algebraMap (Polynomial ℚ) (Biquad (Polynomial ℚ)) 3 := by
-      apply biquad_ext <;> simp [v, biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquad_algebraMap, biquadC]
-    have hsu2 : σ.1 u * σ.1 u = u * u := by
-      rw [← map_mul, hu2, σ.1.commutes]
-    have hsv2 : σ.1 v * σ.1 v = v * v := by
-      rw [← map_mul, hv2, σ.1.commutes]
-    have hsu : σ.1 u = u ∨ σ.1 u = -u := by
-      have h0 : (σ.1 u - u) * (σ.1 u + u) = 0 := by
-        calc (σ.1 u - u) * (σ.1 u + u) = σ.1 u * σ.1 u - u * u := by ring
-          _ = 0 := sub_eq_zero.mpr hsu2
-      rcases mul_eq_zero.mp h0 with h | h
-      · left; exact sub_eq_zero.mp h
-      · right; exact eq_neg_of_add_eq_zero_left h
-    have hsv : σ.1 v = v ∨ σ.1 v = -v := by
-      have h0 : (σ.1 v - v) * (σ.1 v + v) = 0 := by
-        calc (σ.1 v - v) * (σ.1 v + v) = σ.1 v * σ.1 v - v * v := by ring
-          _ = 0 := sub_eq_zero.mpr hsv2
-      rcases mul_eq_zero.mp h0 with h | h
-      · left; exact sub_eq_zero.mp h
-      · right; exact eq_neg_of_add_eq_zero_left h
-    have hdecomp : ∀ x : Biquad (Polynomial ℚ),
-        x = algebraMap _ _ x.c0 + algebraMap _ _ x.c1 * u +
-          algebraMap _ _ x.c2 * v + algebraMap _ _ x.c3 * (u * v) := by
-      intro x
-      apply biquad_ext <;> simp [u, v, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3, biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquad_algebraMap, biquadC]
-    rcases hsu with hsu | hsu <;> rcases hsv with hsv | hsv
-    · left; apply Subtype.ext; ext x
-      conv_lhs => rw [hdecomp x]
-      simp only [map_add, map_mul, AlgEquiv.commutes, hsu, hsv]
-      exact (hdecomp x).symm
-    · right; right; left; apply Subtype.ext; ext x
-      conv_lhs => rw [hdecomp x]
-      simp only [map_add, map_mul, AlgEquiv.commutes, hsu, hsv]
-      apply biquad_ext <;> simp [u, v, σv, σv_ae, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3, biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquad_neg_c0, biquad_neg_c1, biquad_neg_c2, biquad_neg_c3, biquad_algebraMap, biquadC]
-    · right; left; apply Subtype.ext; ext x
-      conv_lhs => rw [hdecomp x]
-      simp only [map_add, map_mul, AlgEquiv.commutes, hsu, hsv]
-      apply biquad_ext <;> simp [u, v, σu, σu_ae, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3, biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquad_neg_c0, biquad_neg_c1, biquad_neg_c2, biquad_neg_c3, biquad_algebraMap, biquadC]
-    · right; right; right; apply Subtype.ext; ext x
-      conv_lhs => rw [hdecomp x]
-      simp only [map_add, map_mul, AlgEquiv.commutes, hsu, hsv]
-      apply biquad_ext <;> simp [u, v, σu, σu_ae, σv, σv_ae, biquad_add_c0, biquad_add_c1, biquad_add_c2, biquad_add_c3, biquad_mul_c0, biquad_mul_c1, biquad_mul_c2, biquad_mul_c3, biquad_neg_c0, biquad_neg_c1, biquad_neg_c2, biquad_neg_c3, biquad_algebraMap, biquadC]
-  have hsq : ∀ σ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓, σ * σ = 1 := by
-    intro σ
-    rcases hchar σ with rfl | rfl | rfl | rfl
-    · simp
-    · apply Subtype.ext; ext x; apply biquad_ext <;> simp [σu, σu_ae]
-    · apply Subtype.ext; ext x; apply biquad_ext <;> simp [σv, σv_ae]
-    · apply Subtype.ext; ext x; apply biquad_ext <;> simp [σu, σu_ae, σv, σv_ae]
-  have hpres : ∀ σ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓,
-      ∀ α ∈ roots, σ.1 α ∈ roots := by
-    intro σ α hα
-    simp only [roots, Finset.mem_insert, Finset.mem_singleton] at hα ⊢
-    rcases hchar σ with rfl | rfl | rfl | rfl <;> rcases hα with rfl | rfl | rfl | rfl
-    all_goals simp [σu, σu_ae, σv, σv_ae, r1, r2, r3, r4]
-  have htrans : ∀ α ∈ roots, ∀ β ∈ roots,
-      ∃ σ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓, σ.1 α = β := by
-    intro α hα β hβ
-    simp only [roots, Finset.mem_insert, Finset.mem_singleton] at hα hβ
-    rcases hα with rfl | rfl | rfl | rfl <;> rcases hβ with rfl | rfl | rfl | rfl
-    · exact ⟨1, rfl⟩
-    · exact ⟨σv, biquad_ext rfl rfl (by simp [σv, σv_ae, r1, r2]) rfl⟩
-    · exact ⟨σu, biquad_ext rfl (by simp [σu, σu_ae, r1, r3]) rfl rfl⟩
-    · exact ⟨σu * σv, biquad_ext rfl (by simp [σu, σu_ae, σv, σv_ae, r1, r4])
-        (by simp [σu, σu_ae, σv, σv_ae, r1, r4]) rfl⟩
-    · exact ⟨σv, biquad_ext rfl rfl (by simp [σv, σv_ae, r1, r2]) rfl⟩
-    · exact ⟨1, rfl⟩
-    · exact ⟨σu * σv, biquad_ext rfl (by simp [σu, σu_ae, σv, σv_ae, r2, r3])
-        (by simp [σu, σu_ae, σv, σv_ae, r2, r3]) rfl⟩
-    · exact ⟨σu, biquad_ext rfl (by simp [σu, σu_ae, r2, r4]) rfl rfl⟩
-    · exact ⟨σu, biquad_ext rfl (by simp [σu, σu_ae, r1, r3]) rfl rfl⟩
-    · exact ⟨σu * σv, biquad_ext rfl (by simp [σu, σu_ae, σv, σv_ae, r2, r3])
-        (by simp [σu, σu_ae, σv, σv_ae, r2, r3]) rfl⟩
-    · exact ⟨1, rfl⟩
-    · exact ⟨σv, biquad_ext rfl rfl (by simp [σv, σv_ae, r3, r4]) rfl⟩
-    · exact ⟨σu * σv, biquad_ext rfl (by simp [σu, σu_ae, σv, σv_ae, r1, r4])
-        (by simp [σu, σu_ae, σv, σv_ae, r1, r4]) rfl⟩
-    · exact ⟨σu, biquad_ext rfl (by simp [σu, σu_ae, r2, r4]) rfl rfl⟩
-    · exact ⟨σv, biquad_ext rfl rfl (by simp [σv, σv_ae, r3, r4]) rfl⟩
-    · exact ⟨1, rfl⟩
-  have hnotcyc : ¬ IsCyclic (decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓) := by
-    rintro ⟨⟨g, hg⟩⟩
-    have hgpow : ∀ k : ℤ, g ^ k = 1 ∨ g ^ k = g := by
-      intro k
-      have hsqg : g ^ (2 : ℤ) = 1 := by rw [zpow_two]; exact hsq g
-      have h2 : (2 : ℤ) * (k / 2) + k % 2 = k := Int.mul_ediv_add_emod k 2
-      rw [← h2, zpow_add, zpow_mul, hsqg, one_zpow, one_mul]
-      have hmod : k % 2 = 0 ∨ k % 2 = 1 := by omega
-      rcases hmod with h0 | h1
-      · left; rw [h0, zpow_zero]
-      · right; rw [h1, zpow_one]
-    have hσu_ne1 : σu ≠ 1 := by
-      intro h
-      have h1 := congrArg (fun τ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓 =>
-        (τ.1 r1).c1.eval 0) h
-      norm_num [σu, σu_ae, r1] at h1
-    have hσv_ne1 : σv ≠ 1 := by
-      intro h
-      have h1 := congrArg (fun τ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓 =>
-        (τ.1 r1).c2.eval 0) h
-      norm_num [σv, σv_ae, r1] at h1
-    have hσu_nev : σu ≠ σv := by
-      intro h
-      have h1 := congrArg (fun τ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓 =>
-        (τ.1 r1).c1.eval 0) h
-      norm_num [σu, σu_ae, σv, σv_ae, r1] at h1
-    obtain ⟨ku, hku⟩ := hg σu
-    obtain ⟨kv, hkv⟩ := hg σv
-    dsimp only at hku hkv
-    have hgu : g = σu := by
-      rcases hgpow ku with h0 | h1
-      · exact absurd (h0.symm.trans hku).symm hσu_ne1
-      · exact h1.symm.trans hku
-    have hgv : g = σv := by
-      rcases hgpow kv with h0 | h1
-      · exact absurd (h0.symm.trans hkv).symm hσv_ne1
-      · exact h1.symm.trans hkv
-    exact hσu_nev (hgu.symm.trans hgv)
-  refine ⟨Biquad (Polynomial ℚ), inferInstance, inferInstance, inferInstance, 𝔓, inferInstance,
-    roots, hcomap, hcard, hroots_eq, hinj, hpres, htrans, hsq, hnotcyc, ?_⟩
-  intro σ ⟨α, _, hne⟩
-  have h1 : σ.1 (σ.1 α) = α := by
-    have := congrArg (fun τ : decompGroup (Polynomial ℚ) (Biquad (Polynomial ℚ)) 𝔓 => τ.1 α)
-      (hsq σ)
-    exact this
-  exact hne h1
-
-private lemma part5 (R S : Type) [CommRing R] [CommRing S] [Algebra R S]
-    (𝔓 : Ideal S) [𝔓.IsMaximal] [Finite (inertiaGroup R S 𝔓)]
-    (χ : inertiaGroup R S 𝔓 →* (S ⧸ 𝔓)ˣ) (hχ : Function.Injective χ) :
-    IsCyclic (inertiaGroup R S 𝔓) := by
-  have : Field (S ⧸ 𝔓) := Ideal.Quotient.field 𝔓
-  exact isCyclic_of_injective_ringHom ((Units.coeHom (S ⧸ 𝔓)).comp χ)
-    (Units.val_injective.comp hχ)
-
-private lemma part6 (I α : Type) [Group I] [Finite I] [MulAction I α]
-    (τ : I) (hgen : ∀ g : I, ∃ k : ℤ, τ ^ k = g)
-    (m : ℕ) (d e : Fin m → ℕ)
-    (B : (i : Fin m) → Fin (d i) → Finset α)
-    (hd : ∀ i, 1 ≤ d i) (he : ∀ i, 1 ≤ e i)
-    (hcard : ∀ i j, (B i j).card = e i)
-    (hpres : ∀ i j, ∀ g : I, ∀ x ∈ B i j, g • x ∈ B i j)
-    (htrans : ∀ i j, ∀ x ∈ B i j, ∀ y ∈ B i j, ∃ g : I, g • x = y)
-    (hfaith : ∀ g : I, (∀ i j, ∀ x ∈ B i j, g • x = x) → g = 1) :
-    (∀ i j, IsSingleCycle (e i) τ (B i j)) ∧
-    Nat.card I = Finset.univ.lcm e := by
-  have hcyc : ∀ i j, IsSingleCycle (e i) τ (B i j) := fun i j =>
-    hcard i j ▸ part3 I α τ hgen (B i j) (hpres i j) (htrans i j)
-  refine ⟨hcyc, ?_⟩
-  let L := Finset.univ.lcm e
-  have hord_eq : Nat.card I = orderOf τ := by
-    rw [← orderOf_eq_card_of_forall_mem_zpowers]
-    intro g
-    obtain ⟨k, rfl⟩ := hgen g
-    exact ⟨k, rfl⟩
-  rw [hord_eq]
-  have hdvd1 : orderOf τ ∣ L := by
-    rw [orderOf_dvd_iff_pow_eq_one]
-    apply hfaith
-    intro i j x hx
-    have heL : e i ∣ L := Finset.dvd_lcm (Finset.mem_univ i)
-    obtain ⟨q, hq⟩ := heL
-    rw [hq, pow_mul]
-    clear hq
-    induction q with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_smul, ih, (hcyc i j).2.1 x hx]
-  have hdvd2 : L ∣ orderOf τ := by
-    apply Finset.lcm_dvd
-    intro i _
-    let j0 : Fin (d i) := ⟨0, hd i⟩
-    have hne : (B i j0).Nonempty := Finset.card_pos.mp (by rw [hcard]; exact he i)
-    obtain ⟨x, hx⟩ := hne
-    have hfix : (τ ^ orderOf τ) • x = x := by rw [pow_orderOf_eq_one, one_smul]
-    have hmod : (τ ^ (orderOf τ % e i)) • x = x := by
-      have hm := zpow_smul_mod τ x (e i) (he i) ((hcyc i j0).2.1 x hx) (orderOf τ : ℤ)
-      rw [zpow_natCast] at hm
-      have hcast : ((orderOf τ : ℤ) % (e i : ℤ)).toNat = orderOf τ % e i := by
-        rw [← Int.natCast_emod, Int.toNat_natCast]
-      rw [hcast] at hm
-      exact hm.symm.trans hfix
-    have hlt : orderOf τ % e i < e i := Nat.mod_lt _ (he i)
-    by_contra hndvd
-    have hpos : 0 < orderOf τ % e i := Nat.pos_of_ne_zero (fun h => hndvd (Nat.dvd_of_mod_eq_zero h))
-    exact (hcyc i j0).2.2.1 x hx (orderOf τ % e i) hpos hlt hmod
-  exact Nat.dvd_antisymm hdvd1 hdvd2
-
-private lemma part7 (k : Type) [Field k] (e : ℕ) (ζ : k)
-    (he : 1 ≤ e) (hζe : ζ ^ e = 1) (hζprim : ∀ t : ℕ, 0 < t → t < e → ζ ^ t ≠ 1) :
-    ∃ (S : Type) (_ : CommRing S) (_ : IsDomain S) (_ : Algebra (Polynomial k) S)
-      (𝔓 : Ideal S) (_ : 𝔓.IsMaximal) (roots : Finset S)
-      (τ : inertiaGroup (Polynomial k) S 𝔓),
-      Ideal.comap (algebraMap (Polynomial k) S) 𝔓 = Ideal.span {Polynomial.X} ∧
-      roots.card = e ∧
-      (∀ α ∈ roots, Polynomial.aeval α
-        (Polynomial.X ^ e - Polynomial.C (Polynomial.X : Polynomial k)) = 0) ∧
-      (∀ x ∈ roots, (τ.1.1 ^ e) x = x) ∧
-      (∀ x ∈ roots, ∀ t : ℕ, 0 < t → t < e → (τ.1.1 ^ t) x ≠ x) ∧
-      (∀ x ∈ roots, ∀ y ∈ roots, ∃ t : ℕ, t < e ∧ (τ.1.1 ^ t) x = y) := by
-  classical
-  let : Algebra (Polynomial k) (Polynomial k) :=
-    RingHom.toAlgebra (Polynomial.eval₂RingHom Polynomial.C (Polynomial.X ^ e))
-  let 𝔓 : Ideal (Polynomial k) := Ideal.span {Polynomial.X}
-  have h𝔓max : 𝔓.IsMaximal := by
-    have hker : RingHom.ker (Polynomial.evalRingHom (0 : k)) = 𝔓 := by
-      ext p
-      simp only [RingHom.mem_ker, Polynomial.coe_evalRingHom, 𝔓, Ideal.mem_span_singleton]
-      constructor
-      · intro h
-        have hdvd := Polynomial.dvd_iff_isRoot.mpr h
-        simpa using hdvd
-      · rintro ⟨q, rfl⟩; simp
-    rw [← hker]
-    exact RingHom.ker_isMaximal_of_surjective _ (fun c => ⟨Polynomial.C c, by simp⟩)
-  have hcomap : Ideal.comap (algebraMap (Polynomial k) (Polynomial k)) 𝔓 =
-      Ideal.span {Polynomial.X} := by
-    ext p
-    simp only [Ideal.mem_comap, 𝔓, Ideal.mem_span_singleton]
-    have heval0 : (algebraMap (Polynomial k) (Polynomial k) p).eval 0 = p.eval 0 := by
-      change (Polynomial.eval₂ Polynomial.C (Polynomial.X ^ e) p).eval 0 = p.eval 0
-      induction p using Polynomial.induction_on' with
-      | add p1 p2 h1 h2 => simp [Polynomial.eval₂_add, Polynomial.eval_add, h1, h2]
-      | monomial n c =>
-        simp only [Polynomial.eval₂_monomial, Polynomial.eval_mul, Polynomial.eval_C,
-          Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_monomial]
-        cases n with
-        | zero => simp
-        | succ m =>
-          rw [zero_pow (by omega : e ≠ 0), zero_pow (Nat.succ_ne_zero m)]
-    constructor
-    · rintro ⟨q, hq⟩
-      have h0 : p.eval 0 = 0 := by
-        rw [← heval0, hq, Polynomial.eval_mul, Polynomial.eval_X, zero_mul]
-      simpa using Polynomial.dvd_iff_isRoot.mpr h0
-    · rintro ⟨q, rfl⟩
-      have h0 : (algebraMap (Polynomial k) (Polynomial k) (Polynomial.X * q)).eval 0 = 0 := by
-        rw [heval0]; simp
-      simpa using Polynomial.dvd_iff_isRoot.mpr h0
-  have hζne0 : ζ ≠ 0 := by
-    intro h
-    rw [h, zero_pow (by omega : e ≠ 0)] at hζe
-    exact zero_ne_one hζe
-  let τ_hom : Polynomial k →+* Polynomial k :=
-    Polynomial.eval₂RingHom Polynomial.C (Polynomial.C ζ * Polynomial.X)
-  let τ_inv : Polynomial k →+* Polynomial k :=
-    Polynomial.eval₂RingHom Polynomial.C (Polynomial.C ζ⁻¹ * Polynomial.X)
-  have hτ_comp : ∀ (a b : k) (p : Polynomial k),
-      Polynomial.eval₂RingHom Polynomial.C (Polynomial.C a * Polynomial.X)
-        (Polynomial.eval₂RingHom Polynomial.C (Polynomial.C b * Polynomial.X) p) =
-      Polynomial.eval₂RingHom Polynomial.C (Polynomial.C (a * b) * Polynomial.X) p := by
-    intro a b p
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq =>
-      simp only [map_add]
-      rw [hp, hq]
-    | monomial n c =>
-      simp only [Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial, Polynomial.eval₂_mul,
-        Polynomial.eval₂_pow, Polynomial.eval₂_C, Polynomial.eval₂_X, mul_pow]
-      have h1 : Polynomial.C c * (Polynomial.C b ^ n * (Polynomial.C a ^ n * Polynomial.X ^ n)) =
-          (Polynomial.C c * Polynomial.C b ^ n * Polynomial.C a ^ n) * Polynomial.X ^ n := by ring
-      have h2 : Polynomial.C c * (Polynomial.C (a * b) ^ n * Polynomial.X ^ n) =
-          (Polynomial.C c * Polynomial.C (a * b) ^ n) * Polynomial.X ^ n := by ring
-      rw [h1, h2]
-      congr 1
-      simp only [← map_pow, ← map_mul]
-      congr 1
-      ring
-  let τ_ae : Polynomial k ≃ₐ[Polynomial k] Polynomial k :=
-    { toFun := τ_hom
-      invFun := τ_inv
-      left_inv := fun p => by
-        change Polynomial.eval₂RingHom Polynomial.C (Polynomial.C ζ⁻¹ * Polynomial.X)
-          (Polynomial.eval₂RingHom Polynomial.C (Polynomial.C ζ * Polynomial.X) p) = p
-        rw [hτ_comp, inv_mul_cancel₀ hζne0, map_one, one_mul]
-        exact Polynomial.eval₂_C_X
-      right_inv := fun p => by
-        change Polynomial.eval₂RingHom Polynomial.C (Polynomial.C ζ * Polynomial.X)
-          (Polynomial.eval₂RingHom Polynomial.C (Polynomial.C ζ⁻¹ * Polynomial.X) p) = p
-        rw [hτ_comp, mul_inv_cancel₀ hζne0, map_one, one_mul]
-        exact Polynomial.eval₂_C_X
-      map_mul' := τ_hom.map_mul
-      map_add' := τ_hom.map_add
-      commutes' := fun p => by
-        change τ_hom (Polynomial.eval₂RingHom Polynomial.C (Polynomial.X ^ e) p) =
-          Polynomial.eval₂RingHom Polynomial.C (Polynomial.X ^ e) p
-        induction p using Polynomial.induction_on' with
-        | add p1 p2 h1 h2 =>
-          simp only [map_add]
-          rw [h1, h2]
-        | monomial n c =>
-          simp only [τ_hom, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_monomial,
-            Polynomial.eval₂_mul, Polynomial.eval₂_pow, Polynomial.eval₂_C, Polynomial.eval₂_X,
-            mul_pow, ← map_pow, hζe, map_one, one_mul] }
-  have hτ_eval0 : ∀ p : Polynomial k, (τ_ae p).eval 0 = p.eval 0 := by
-    intro p
-    change (Polynomial.eval₂ Polynomial.C (Polynomial.C ζ * Polynomial.X) p).eval 0 = p.eval 0
-    induction p using Polynomial.induction_on' with
-    | add p1 p2 h1 h2 => simp [Polynomial.eval₂_add, Polynomial.eval_add, h1, h2]
-    | monomial n c =>
-      simp only [Polynomial.eval₂_monomial, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_monomial]
-      cases n with
-      | zero => simp
-      | succ m =>
-        rw [mul_zero, zero_pow (Nat.succ_ne_zero m)]
-  let τD : decompGroup (Polynomial k) (Polynomial k) 𝔓 :=
-    ⟨τ_ae, fun p => by
-      simp only [𝔓, Ideal.mem_span_singleton]
-      constructor
-      · rintro ⟨q, rfl⟩
-        have h0 : (τ_ae (Polynomial.X * q)).eval 0 = 0 := by rw [hτ_eval0]; simp
-        simpa using Polynomial.dvd_iff_isRoot.mpr h0
-      · rintro ⟨q, hq⟩
-        have h0 : p.eval 0 = 0 := by rw [← hτ_eval0, hq]; simp
-        simpa using Polynomial.dvd_iff_isRoot.mpr h0⟩
-  let τ : inertiaGroup (Polynomial k) (Polynomial k) 𝔓 :=
-    ⟨τD, fun p => by
-      change τ_ae p - p ∈ 𝔓
-      simp only [𝔓, Ideal.mem_span_singleton]
-      have h0 : (τ_ae p - p).eval 0 = 0 := by rw [Polynomial.eval_sub, hτ_eval0, sub_self]
-      simpa using Polynomial.dvd_iff_isRoot.mpr h0⟩
-  let roots : Finset (Polynomial k) :=
-    Finset.univ.image (fun j : Fin e => Polynomial.C (ζ ^ j.val) * Polynomial.X)
-  have hroots_inj : Function.Injective (fun j : Fin e => Polynomial.C (ζ ^ j.val) * Polynomial.X) := by
-    intro a b hab
-    have hc := congrArg (fun p : Polynomial k => p.coeff 1) hab
-    simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_one, mul_one] at hc
+    · intro hy
+      obtain ⟨g, rfl⟩ := htr x hx y hy
+      obtain ⟨k, rfl⟩ := hgen g
+      have h1 := Int.emod_lt_of_pos k hposZ
+      have h2 := Int.emod_nonneg k hposZ.ne'
+      refine ⟨(k % (MulAction.period τ x : ℤ)).toNat, by omega, ?_⟩
+      rw [← zpow_natCast, Int.toNat_of_nonneg h2, MulAction.zpow_mod_period_smul]
+    · rintro ⟨t, _, rfl⟩
+      exact hstab _ x hx
+  have hinj : Set.InjOn (fun t => τ ^ t • x) (Finset.range (MulAction.period τ x) : Set ℕ) := by
+    intro s hs t ht hst
+    simp only [Finset.coe_range, Set.mem_Iio] at hs ht
     by_contra hne
-    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-    · have h1 : ζ ^ (b.val - a.val) = 1 := by
-        apply mul_left_cancel₀ (pow_ne_zero a.val hζne0)
-        rw [← pow_add, Nat.add_sub_of_le (le_of_lt hlt), mul_one, hc]
-      exact hζprim (b.val - a.val) (by omega) (by omega) h1
-    · have h1 : ζ ^ (a.val - b.val) = 1 := by
-        apply mul_left_cancel₀ (pow_ne_zero b.val hζne0)
-        rw [← pow_add, Nat.add_sub_of_le (le_of_lt hlt), mul_one, ← hc]
-      exact hζprim (a.val - b.val) (by omega) (by omega) h1
-  have hcard : roots.card = e := by
-    rw [Finset.card_image_of_injective _ hroots_inj]
-    simp
-  have hpow : ∀ (t : ℕ) (c : k), (τ.1.1 ^ t) (Polynomial.C c * Polynomial.X) =
-      Polynomial.C (ζ ^ t * c) * Polynomial.X := by
-    intro t c
-    induction t with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', AlgEquiv.mul_apply, ih]
-      change Polynomial.eval₂RingHom Polynomial.C (Polynomial.C ζ * Polynomial.X)
-        (Polynomial.C (ζ ^ n * c) * Polynomial.X) = _
-      simp only [Polynomial.coe_eval₂RingHom, map_mul, Polynomial.eval₂_C,
-        Polynomial.eval₂_X, pow_succ']
-      ring
-  refine ⟨Polynomial k, inferInstance, inferInstance, inferInstance, 𝔓, h𝔓max, roots, τ,
-    hcomap, hcard, ?_, ?_, ?_, ?_⟩
-  · intro α hα
-    simp only [roots, Finset.mem_image, Finset.mem_univ, true_and] at hα
-    obtain ⟨j, rfl⟩ := hα
-    rw [map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C, mul_pow, ← map_pow]
-    have hje : (ζ ^ j.val) ^ e = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζe, one_pow]
-    rw [hje, map_one, one_mul]
-    change Polynomial.X ^ e - Polynomial.eval₂ Polynomial.C (Polynomial.X ^ e) Polynomial.X = 0
-    simp
+    have aux : ∀ s t : ℕ, s < t → t < MulAction.period τ x → τ ^ s • x = τ ^ t • x → False := by
+      intro s t hlt ht h
+      have : t = s + (t - s) := by omega
+      rw [this, pow_add, mul_smul] at h
+      have h' := (smul_left_cancel _ h).symm
+      rw [MulAction.pow_smul_eq_iff_period_dvd] at h'
+      have := Nat.le_of_dvd (by omega) h'
+      omega
+    rcases lt_or_gt_of_ne hne with h | h
+    · exact aux s t h ht hst
+    · exact aux t s h hs hst.symm
+  have hc := Finset.card_image_of_injOn hinj
+  rw [← himg, Finset.card_range] at hc
+  exact hc.symm
+
+theorem cyc {G α : Type} [Group G] [MulAction G α] (τ : G)
+    (hgen : ∀ g : G, ∃ k : ℤ, τ ^ k = g) (B : Finset α)
+    (hstab : ∀ g : G, ∀ x ∈ B, g • x ∈ B)
+    (htr : ∀ x ∈ B, ∀ y ∈ B, ∃ g : G, g • x = y) : IsSingleCycle B.card τ B := by
+  have hp := per τ hgen B hstab htr
+  refine ⟨rfl, ?_, ?_, ?_⟩
   · intro x hx
-    simp only [roots, Finset.mem_image, Finset.mem_univ, true_and] at hx
-    obtain ⟨j, rfl⟩ := hx
-    rw [hpow, hζe, one_mul]
-  · intro x hx t ht0 hte
-    simp only [roots, Finset.mem_image, Finset.mem_univ, true_and] at hx
-    obtain ⟨j, rfl⟩ := hx
-    rw [hpow]
-    intro heq
-    have hc := congrArg (fun p : Polynomial k => p.coeff 1) heq
-    simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_one, mul_one] at hc
-    have h1 : ζ ^ t = 1 := by
-      apply mul_right_cancel₀ (pow_ne_zero j.val hζne0)
-      rw [one_mul]
-      exact hc
-    exact hζprim t ht0 hte h1
+    rw [← hp x hx]
+    exact MulAction.pow_period_smul τ x
+  · intro x hx t ht0 ht h
+    rw [MulAction.pow_smul_eq_iff_period_dvd, hp x hx] at h
+    have := Nat.le_of_dvd ht0 h
+    omega
   · intro x hx y hy
-    simp only [roots, Finset.mem_image, Finset.mem_univ, true_and] at hx hy
-    obtain ⟨jx, rfl⟩ := hx
-    obtain ⟨jy, rfl⟩ := hy
-    let t := (jy.val + e - jx.val) % e
-    refine ⟨t, Nat.mod_lt _ (by omega), ?_⟩
-    rw [hpow]
-    congr 2
-    have hsum : (t + jx.val) % e = jy.val := by
-      have h1 : (jy.val + e - jx.val + jx.val) % e = jy.val := by
-        rw [Nat.sub_add_cancel (by omega : jx.val ≤ jy.val + e), Nat.add_mod_right,
-          Nat.mod_eq_of_lt jy.isLt]
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      exact h1
-    rw [← pow_add, ← Nat.div_add_mod (t + jx.val) e, pow_add, pow_mul, hζe, one_pow, one_mul, hsum]
+    obtain ⟨g, rfl⟩ := htr x hx y hy
+    obtain ⟨k, rfl⟩ := hgen g
+    have hpos : 0 < B.card := Finset.card_pos.mpr ⟨x, hx⟩
+    have hposZ : (0 : ℤ) < (B.card : ℤ) := by exact_mod_cast hpos
+    have h1 := Int.emod_lt_of_pos k hposZ
+    have h2 := Int.emod_nonneg k hposZ.ne'
+    refine ⟨(k % (B.card : ℤ)).toNat, by omega, ?_⟩
+    rw [← zpow_natCast, Int.toNat_of_nonneg h2, ← hp x hx, MulAction.zpow_mod_period_smul]
 
-private theorem main_proved : type_of% @OMA.S_mo_262804.main :=
-  ⟨part1, part2, part3, part4, part5, part6, part7⟩
+theorem q5 (R S : Type) [CommRing R] [CommRing S] [Algebra R S]
+      (𝔓 : Ideal S) [𝔓.IsMaximal] [Finite (inertiaGroup R S 𝔓)]
+      (χ : inertiaGroup R S 𝔓 →* (S ⧸ 𝔓)ˣ) (hχ : Function.Injective χ) :
+      IsCyclic (inertiaGroup R S 𝔓) :=
+  isCyclic_of_subgroup_isDomain ((Units.coeHom (S ⧸ 𝔓)).comp χ)
+    (by intro x y h; exact hχ (Units.ext h))
 
-end
+theorem q6 (I α : Type) [Group I] [Finite I] [MulAction I α] (τ : I)
+      (hgen : ∀ g : I, ∃ k : ℤ, τ ^ k = g)
+      (m : ℕ) (d e : Fin m → ℕ) (B : (i : Fin m) → Fin (d i) → Finset α)
+      (hd : ∀ i, 1 ≤ d i) (he : ∀ i, 1 ≤ e i) (hc : ∀ i j, (B i j).card = e i)
+      (hstab : ∀ i j, ∀ g : I, ∀ x ∈ B i j, g • x ∈ B i j)
+      (htr : ∀ i j, ∀ x ∈ B i j, ∀ y ∈ B i j, ∃ g : I, g • x = y)
+      (hf : ∀ g : I, (∀ i j, ∀ x ∈ B i j, g • x = x) → g = 1) :
+      (∀ i j, IsSingleCycle (e i) τ (B i j)) ∧ Nat.card I = Finset.univ.lcm e := by
+  have hp : ∀ i j, ∀ x ∈ B i j, MulAction.period τ x = e i := fun i j x hx => by
+    rw [← hc i j]; exact per τ hgen (B i j) (fun g => hstab i j g) (htr i j) x hx
+  refine ⟨fun i j => by
+    rw [← hc i j]; exact cyc τ hgen (B i j) (fun g => hstab i j g) (htr i j), ?_⟩
+  have hcard : orderOf τ = Nat.card I :=
+    orderOf_eq_card_of_forall_mem_zpowers (fun g => Subgroup.mem_zpowers_iff.mpr (hgen g))
+  rw [← hcard]
+  apply Nat.dvd_antisymm
+  · apply orderOf_dvd_of_pow_eq_one
+    apply hf
+    intro i j x hx
+    rw [MulAction.pow_smul_eq_iff_period_dvd, hp i j x hx]
+    exact Finset.dvd_lcm (Finset.mem_univ i)
+  · apply Finset.lcm_dvd
+    intro i _
+    have hne : (B i ⟨0, hd i⟩).Nonempty := Finset.card_pos.mp (by rw [hc]; exact he i)
+    obtain ⟨x, hx⟩ := hne
+    rw [← hp i _ x hx, ← MulAction.pow_smul_eq_iff_period_dvd, pow_orderOf_eq_one, one_smul]
 
-end OMA.P_mo_262804
+open Polynomial in
+theorem q7 (k : Type) [Field k] (e : ℕ) (ζ : k) (he : 1 ≤ e) (hζ : ζ ^ e = 1)
+    (hprim : ∀ t : ℕ, 0 < t → t < e → ζ ^ t ≠ 1) :
+      ∃ (S : Type) (_ : CommRing S) (_ : IsDomain S) (_ : Algebra (Polynomial k) S)
+        (𝔓 : Ideal S) (_ : 𝔓.IsMaximal) (roots : Finset S)
+        (τ : inertiaGroup (Polynomial k) S 𝔓),
+        Ideal.comap (algebraMap (Polynomial k) S) 𝔓 = Ideal.span {Polynomial.X} ∧
+        roots.card = e ∧
+        (∀ α ∈ roots, Polynomial.aeval α
+          (Polynomial.X ^ e - Polynomial.C (Polynomial.X : Polynomial k)) = 0) ∧
+        (∀ x ∈ roots, (τ.1.1 ^ e) x = x) ∧
+        (∀ x ∈ roots, ∀ t : ℕ, 0 < t → t < e → (τ.1.1 ^ t) x ≠ x) ∧
+        (∀ x ∈ roots, ∀ y ∈ roots, ∃ t : ℕ, t < e ∧ (τ.1.1 ^ t) x = y) := by
+  classical
+  have hζ0 : ζ ≠ 0 := by
+    rintro rfl
+    rw [zero_pow (by omega)] at hζ
+    exact zero_ne_one hζ
+  letI alg : Algebra k[X] k[X] := (compRingHom (X ^ e : k[X])).toAlgebra
+  have halg : ∀ p : k[X], algebraMap k[X] k[X] p = p.comp (X ^ e) := fun p => rfl
+  have hmem : ∀ p : k[X], p ∈ Ideal.span {(X : k[X])} ↔ p.eval 0 = 0 := by
+    intro p
+    rw [Ideal.mem_span_singleton, X_dvd_iff, coeff_zero_eq_eval_zero]
+  have hmax : (Ideal.span {(X : k[X])}).IsMaximal :=
+    PrincipalIdealRing.isMaximal_of_irreducible irreducible_X
+  let re : k[X] ≃+* k[X] :=
+    { toFun := fun p => p.comp (C ζ * X)
+      invFun := fun p => p.comp (C ζ⁻¹ * X)
+      left_inv := fun p => by
+        show (p.comp (C ζ * X)).comp (C ζ⁻¹ * X) = p
+        rw [comp_assoc]
+        simp only [mul_comp, C_comp, X_comp]
+        rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hζ0, C_1, one_mul, comp_X]
+      right_inv := fun p => by
+        show (p.comp (C ζ⁻¹ * X)).comp (C ζ * X) = p
+        rw [comp_assoc]
+        simp only [mul_comp, C_comp, X_comp]
+        rw [← mul_assoc, ← C_mul, inv_mul_cancel₀ hζ0, C_1, one_mul, comp_X]
+      map_mul' := fun p q => mul_comp p q _
+      map_add' := fun p q => add_comp }
+  have hre : ∀ p, re p = p.comp (C ζ * X) := fun p => rfl
+  let σ : k[X] ≃ₐ[k[X]] k[X] := AlgEquiv.ofRingEquiv (f := re) (fun p => by
+    rw [halg, hre, comp_assoc]
+    congr 1
+    simp only [pow_comp, X_comp, mul_pow, ← C_pow, hζ, C_1, one_mul])
+  have hσ : ∀ p, σ p = p.comp (C ζ * X) := fun p => rfl
+  have hσD : σ ∈ decompGroup k[X] k[X] (Ideal.span {(X : k[X])}) := by
+    intro p
+    rw [hmem, hmem, hσ, eval_comp]
+    simp
+  have hσI : (⟨σ, hσD⟩ : decompGroup k[X] k[X] (Ideal.span {(X : k[X])})) ∈
+      inertiaGroup k[X] k[X] (Ideal.span {(X : k[X])}) := by
+    intro s
+    show σ s - s ∈ _
+    rw [hmem, hσ, eval_sub, eval_comp]
+    simp
+  have hpow : ∀ (t : ℕ) (c : k), (σ ^ t) (C c * X) = C (c * ζ ^ t) * X := by
+    intro t
+    induction t with
+    | zero => intro c; simp
+    | succ t ih =>
+      intro c
+      have h1 : σ (C c * X) = C (c * ζ) * X := by
+        rw [hσ]
+        simp only [mul_comp, C_comp, X_comp]
+        rw [← mul_assoc, ← C_mul]
+      rw [pow_succ, AlgEquiv.mul_apply, h1, ih]
+      congr 2
+      ring
+  have hCX : ∀ c c' : k, C c * X = C c' * (X : k[X]) → c = c' := by
+    intro c c' h
+    have := congrArg (fun p => coeff p 1) h
+    simpa using this
+  have hmod : ∀ n, ζ ^ (n % e) = ζ ^ n := by
+    intro n
+    conv_rhs => rw [← Nat.mod_add_div n e, pow_add, pow_mul, hζ, one_pow, mul_one]
+  have hinj' : ∀ i j, i < j → j < e → ζ ^ i = ζ ^ j → False := by
+    intro i j hij hj h
+    have hj' : j = i + (j - i) := by omega
+    rw [hj', pow_add] at h
+    have h2 := mul_left_cancel₀ (pow_ne_zero i hζ0) ((mul_one _).trans h)
+    exact hprim (j - i) (by omega) (by omega) h2.symm
+  refine ⟨k[X], inferInstance, inferInstance, alg, Ideal.span {X}, hmax,
+    (Finset.range e).image (fun i => C (ζ ^ i) * X), ⟨⟨σ, hσD⟩, hσI⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · ext p
+    rw [Ideal.mem_comap, hmem, hmem, halg, eval_comp]
+    simp [zero_pow (by omega : e ≠ 0)]
+  · rw [Finset.card_image_of_injOn, Finset.card_range]
+    intro i hi j hj h
+    simp only [Finset.coe_range, Set.mem_Iio] at hi hj
+    have h' := hCX _ _ h
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hlt
+    · exact hinj' i j hlt hj h'
+    · exact hinj' j i hlt hi h'.symm
+  · intro α hα
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hα
+    rw [map_sub, map_pow, aeval_X, aeval_C, halg, X_comp, mul_pow, ← C_pow, ← pow_mul,
+      mul_comm i e, pow_mul, hζ, one_pow, C_1, one_mul, sub_self]
+  · intro x hx
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+    show (σ ^ e) (C (ζ ^ i) * X) = _
+    rw [hpow, hζ, mul_one]
+  · intro x hx t ht0 ht h
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+    have h' : (σ ^ t) (C (ζ ^ i) * X) = C (ζ ^ i) * X := h
+    rw [hpow] at h'
+    have h2 := mul_left_cancel₀ (pow_ne_zero i hζ0) ((hCX _ _ h').trans (mul_one _).symm)
+    exact hprim t ht0 ht h2
+  · intro x hx y hy
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hy
+    rw [Finset.mem_range] at hi hj
+    refine ⟨(j + e - i) % e, Nat.mod_lt _ (by omega), ?_⟩
+    show (σ ^ ((j + e - i) % e)) (C (ζ ^ i) * X) = _
+    rw [hpow, hmod, ← pow_add, show i + (j + e - i) = j + e by omega, pow_add, hζ, mul_one]
 
+theorem nsq_aux (n : ℕ) (hn : ∀ r ≤ n, r * r ≠ n) : ¬ IsSquare n := by
+  rintro ⟨r, hr⟩
+  exact hn r (by nlinarith) hr.symm
+
+theorem noRatSq (n : ℕ) (hn : ¬ IsSquare n) (q : ℚ) (hq : q ^ 2 = n) : False := by
+  have h := irrational_sqrt_natCast_iff.mpr hn
+  have h2 : (q : ℝ) ^ 2 = n := by exact_mod_cast hq
+  have h3 : √(n : ℝ) = |(q : ℝ)| := by
+    rw [← h2, Real.sqrt_sq_eq_abs]
+  rw [h3, ← Rat.cast_abs] at h
+  exact h ⟨_, rfl⟩
+
+theorem exists_moves {E : Type} [Field E] [Algebra ℚ E] [IsGalois ℚ E] [FiniteDimensional ℚ E]
+    (n : ℕ) (hn : ¬ IsSquare n) (x : E) (hx : x ^ 2 = n) : ∃ σ : E ≃ₐ[ℚ] E, σ x ≠ x := by
+  by_contra h
+  simp only [not_exists, not_not] at h
+  have hm := (IsGalois.mem_bot_iff_fixed x).mpr h
+  rw [IntermediateField.mem_bot] at hm
+  obtain ⟨q, rfl⟩ := hm
+  apply noRatSq n hn q
+  apply (algebraMap ℚ E).injective
+  simpa using hx
+
+open Polynomial in
+noncomputable abbrev F0 : ℚ[X] := (X ^ 2 - C 2) * (X ^ 2 - C 3)
+
+abbrev NN : Type := F0.SplittingField
+
+theorem galNN : IsGalois ℚ NN := by
+  have : Normal ℚ NN := Polynomial.SplittingField.instNormal F0
+  exact ⟨⟩
+
+open Polynomial in
+theorem exab : ∃ a b : NN, a ^ 2 = 2 ∧ b ^ 2 = 3 := by
+  have hspl : Splits (F0.map (algebraMap ℚ NN)) := SplittingField.splits F0
+  have hf0 : F0.map (algebraMap ℚ NN) ≠ 0 := by
+    rw [Ne, Polynomial.map_eq_zero]
+    exact mul_ne_zero (X_pow_sub_C_ne_zero (by norm_num) _) (X_pow_sub_C_ne_zero (by norm_num) _)
+  have root : ∀ c : ℚ, (X ^ 2 - C c) ∣ F0 → ∃ x : NN, x ^ 2 = algebraMap ℚ NN c := by
+    intro c hc
+    have hs : Splits ((X ^ 2 - C c).map (algebraMap ℚ NN)) :=
+      hspl.of_dvd hf0 (Polynomial.map_dvd _ hc)
+    obtain ⟨x, hx⟩ := hs.exists_eval_eq_zero (by
+      rw [degree_map]; rw [degree_X_pow_sub_C (by norm_num)]; norm_num)
+    exact ⟨x, by simpa [sub_eq_zero] using hx⟩
+  obtain ⟨a, ha⟩ := root 2 (dvd_mul_right _ _)
+  obtain ⟨b, hb⟩ := root 3 (dvd_mul_left _ _)
+  exact ⟨a, b, by simpa using ha, by simpa using hb⟩
+
+open Polynomial in
+theorem fixAB (a b : NN) (ha : a ^ 2 = 2) (hb : b ^ 2 = 3) (φ : NN →+* NN)
+    (h1 : φ a = a) (h2 : φ b = b) : ∀ x, φ x = x := by
+  have hadj := Polynomial.SplittingField.adjoin_rootSet F0
+  have key : φ.toRatAlgHom = AlgHom.id ℚ NN := by
+    apply AlgHom.ext_of_adjoin_eq_top hadj
+    intro x hx
+    rw [mem_rootSet] at hx
+    have hx2 := hx.2
+    simp only [F0, map_mul, map_sub, map_pow, aeval_X, aeval_C, mul_eq_zero, sub_eq_zero] at hx2
+    show φ x = x
+    rcases hx2 with h | h
+    · have h' : x ^ 2 = a ^ 2 := by rw [h, ha]; simp
+      rcases sq_eq_sq_iff_eq_or_eq_neg.mp h' with rfl | rfl
+      · exact h1
+      · rw [map_neg, h1]
+    · have h' : x ^ 2 = b ^ 2 := by rw [h, hb]; simp
+      rcases sq_eq_sq_iff_eq_or_eq_neg.mp h' with rfl | rfl
+      · exact h2
+      · rw [map_neg, h2]
+  intro x
+  exact DFunLike.congr_fun key x
+
+theorem existsAB (a b : NN) (ha : a ^ 2 = 2) (hb : b ^ 2 = 3) :
+    ∃ A B : NN ≃ₐ[ℚ] NN, A a = -a ∧ A b = b ∧ B a = a ∧ B b = -b := by
+  haveI := galNN
+  have n2 : ¬ IsSquare 2 := nsq_aux _ (by intro r hr; interval_cases r <;> omega)
+  have n3 : ¬ IsSquare 3 := nsq_aux _ (by intro r hr; interval_cases r <;> omega)
+  have n6 : ¬ IsSquare 6 := nsq_aux _ (by intro r hr; interval_cases r <;> omega)
+  have ga : ∀ g : NN ≃ₐ[ℚ] NN, g a = a ∨ g a = -a := fun g =>
+    sq_eq_sq_iff_eq_or_eq_neg.mp (by rw [← map_pow, ha, map_ofNat])
+  have gb : ∀ g : NN ≃ₐ[ℚ] NN, g b = b ∨ g b = -b := fun g =>
+    sq_eq_sq_iff_eq_or_eq_neg.mp (by rw [← map_pow, hb, map_ofNat])
+  have hab : (a * b) ^ 2 = ((6 : ℕ) : NN) := by
+    rw [mul_pow, ha, hb]; norm_num
+  have hab0 : a * b ≠ 0 := by
+    intro h0; rw [h0] at hab; norm_num at hab
+  obtain ⟨s1, hs1⟩ := exists_moves 2 n2 a (by rw [ha]; norm_num)
+  obtain ⟨s2, hs2⟩ := exists_moves 3 n3 b (by rw [hb]; norm_num)
+  obtain ⟨s3, hs3⟩ := exists_moves 6 n6 (a * b) hab
+  have e1 : s1 a = -a := (ga s1).resolve_left hs1
+  have e2 : s2 b = -b := (gb s2).resolve_left hs2
+  rcases ga s3 with h3a | h3a <;> rcases gb s3 with h3b | h3b
+  · exact absurd (by rw [map_mul, h3a, h3b]) hs3
+  · -- s3 = B
+    rcases gb s1 with h1b | h1b
+    · exact ⟨s1, s3, e1, h1b, h3a, h3b⟩
+    · exact ⟨s1 * s3, s3, by rw [AlgEquiv.mul_apply, h3a, e1],
+        by rw [AlgEquiv.mul_apply, h3b, map_neg, h1b, neg_neg], h3a, h3b⟩
+  · -- s3 = A
+    rcases ga s2 with h2a | h2a
+    · exact ⟨s3, s2, h3a, h3b, h2a, e2⟩
+    · exact ⟨s3, s3 * s2, h3a, h3b, by rw [AlgEquiv.mul_apply, h2a, map_neg, h3a, neg_neg],
+        by rw [AlgEquiv.mul_apply, e2, map_neg, h3b]⟩
+  · exact absurd (by rw [map_mul, h3a, h3b, neg_mul_neg]) hs3
+
+theorem quart (x y : NN) (hx : x ^ 2 = 2) (hy : y ^ 2 = 3) :
+    (x + y) ^ 4 - 10 * (x + y) ^ 2 + 1 = 0 := by
+  have h2 : (x + y) ^ 2 = 5 + 2 * x * y := by linear_combination hx + hy
+  linear_combination ((x + y) ^ 2 + 2 * x * y - 5) * h2 + 4 * x ^ 2 * hy + 12 * hx
+
+open Polynomial in
+theorem q4 : (let 𝔭 : Ideal (Polynomial ℚ) := Ideal.span {Polynomial.X};
+      Irreducible (biquadPoly.map (Ideal.Quotient.mk 𝔭)) ∧
+      (biquadPoly.map (Ideal.Quotient.mk 𝔭)).natDegree = 4 ∧
+      ∃ (S : Type) (_ : CommRing S) (_ : IsDomain S) (_ : Algebra (Polynomial ℚ) S)
+        (𝔓 : Ideal S) (_ : 𝔓.IsMaximal) (roots : Finset S),
+        Ideal.comap (algebraMap (Polynomial ℚ) S) 𝔓 = 𝔭 ∧
+        roots.card = 4 ∧
+        (∀ α ∈ roots, Polynomial.aeval α biquadPoly = 0) ∧
+        Set.InjOn (Ideal.Quotient.mk 𝔓) (roots : Set S) ∧
+        (∀ σ : decompGroup (Polynomial ℚ) S 𝔓, ∀ α ∈ roots, σ.1 α ∈ roots) ∧
+        (∀ α ∈ roots, ∀ β ∈ roots,
+          ∃ σ : decompGroup (Polynomial ℚ) S 𝔓, σ.1 α = β) ∧
+        (∀ σ : decompGroup (Polynomial ℚ) S 𝔓, σ * σ = 1) ∧
+        ¬ IsCyclic (decompGroup (Polynomial ℚ) S 𝔓) ∧
+        (∀ σ : decompGroup (Polynomial ℚ) S 𝔓,
+          ¬ ∃ α ∈ roots, σ.1 (σ.1 α) ≠ α)) := by
+  classical
+  intro 𝔭
+  obtain ⟨a, b, ha, hb⟩ := exab
+  obtain ⟨A, B, hAa, hAb, hBa, hBb⟩ := existsAB a b ha hb
+  have ha0 : a ≠ 0 := by
+    intro h; rw [h] at ha; norm_num at ha
+  have hb0 : b ≠ 0 := by
+    intro h; rw [h] at hb; norm_num at hb
+  have hab1 : a ≠ b := by
+    intro h; rw [h, hb] at ha; norm_num at ha
+  have hab2 : a ≠ -b := by
+    intro h; rw [h, neg_sq, hb] at ha; norm_num at ha
+  have d1 : a + b ≠ a + -b := fun h => hb0 (by linear_combination (1 / 2 : NN) * h)
+  have d2 : a + b ≠ -a + b := fun h => ha0 (by linear_combination (1 / 2 : NN) * h)
+  have d3 : a + b ≠ -a + -b := fun h => hab2 (by linear_combination (1 / 2 : NN) * h)
+  have d4 : a + -b ≠ -a + b := fun h => hab1 (by linear_combination (1 / 2 : NN) * h)
+  have d5 : a + -b ≠ -a + -b := fun h => ha0 (by linear_combination (1 / 2 : NN) * h)
+  have d6 : -a + b ≠ -a + -b := fun h => hb0 (by linear_combination (1 / 2 : NN) * h)
+  have hna : -a ≠ a := fun h => ha0 (by linear_combination (-1 / 2 : NN) * h)
+  have hnb : -b ≠ b := fun h => hb0 (by linear_combination (-1 / 2 : NN) * h)
+  have hma : (-a) ^ 2 = 2 := by rw [neg_sq]; exact ha
+  have hmb : (-b) ^ 2 = 3 := by rw [neg_sq]; exact hb
+  let roots : Finset NN := {a + b, a + -b, -a + b, -a + -b}
+  have hroots : ∀ x, x ∈ roots ↔ x = a + b ∨ x = a + -b ∨ x = -a + b ∨ x = -a + -b := by
+    intro x
+    simp only [roots, Finset.mem_insert, Finset.mem_singleton]
+  have hcard : roots.card = 4 := by
+    simp only [roots]
+    rw [Finset.card_insert_of_notMem (by
+        simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨d1, d2, d3⟩),
+      Finset.card_insert_of_notMem (by
+        simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨d4, d5⟩),
+      Finset.card_insert_of_notMem (by
+        simp only [Finset.mem_singleton]; exact d6), Finset.card_singleton]
+  have hrepG : ∀ β ∈ roots, ∃ g : NN ≃ₐ[ℚ] NN, g (a + b) = β := by
+    intro β hβ
+    rw [hroots] at hβ
+    rcases hβ with rfl | rfl | rfl | rfl
+    · exact ⟨1, rfl⟩
+    · exact ⟨B, by rw [map_add, hBa, hBb]⟩
+    · exact ⟨A, by rw [map_add, hAa, hAb]⟩
+    · exact ⟨A * B, by rw [AlgEquiv.mul_apply, map_add, hBa, hBb, map_add, map_neg, hAa, hAb]⟩
+  -- irreducibility over ℚ
+  let q : ℚ[X] := X ^ 4 - C 10 * X ^ 2 + 1
+  have hqdeg : q.natDegree = 4 := by
+    simp only [q]; compute_degree!
+  have hqmonic : q.Monic := by
+    simp only [q]; monicity!
+  have hint : IsIntegral ℚ (a + b) := Algebra.IsIntegral.isIntegral _
+  have hqroot : aeval (a + b) q = 0 := by
+    have e : aeval (a + b) q = (a + b) ^ 4 - 10 * (a + b) ^ 2 + 1 := by
+      simp [q]
+    rw [e]; exact quart a b ha hb
+  have hsub : roots.val ⊆ ((minpoly ℚ (a + b)).map (algebraMap ℚ NN)).roots := by
+    intro β hβ
+    rw [Finset.mem_val] at hβ
+    obtain ⟨g, rfl⟩ := hrepG β hβ
+    show g (a + b) ∈ (minpoly ℚ (a + b)).aroots NN
+    rw [mem_aroots]
+    refine ⟨minpoly.ne_zero hint, ?_⟩
+    show aeval ((g : NN →ₐ[ℚ] NN) (a + b)) (minpoly ℚ (a + b)) = 0
+    rw [aeval_algHom_apply, minpoly.aeval, map_zero]
+  have hdegm : 4 ≤ (minpoly ℚ (a + b)).natDegree := by
+    have := card_le_degree_of_subset_roots hsub
+    rw [hcard, natDegree_map] at this
+    exact this
+  have hqm : q = minpoly ℚ (a + b) :=
+    eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic hint) hqmonic (minpoly.dvd ℚ _ hqroot)
+      (by rw [hqdeg]; exact hdegm)
+  have hqirr : Irreducible q := by rw [hqm]; exact minpoly.irreducible hint
+  -- transport to the quotient
+  have hmem : ∀ p : ℚ[X], p ∈ 𝔭 ↔ p.eval 0 = 0 := by
+    intro p
+    rw [Ideal.mem_span_singleton, X_dvd_iff, coeff_zero_eq_eval_zero]
+  let e0 : (ℚ[X] ⧸ 𝔭) →+* ℚ := Ideal.Quotient.lift 𝔭 (evalRingHom 0) (fun p hp => (hmem p).mp hp)
+  let j0 : ℚ →+* (ℚ[X] ⧸ 𝔭) := (Ideal.Quotient.mk 𝔭).comp C
+  have he0 : ∀ p : ℚ[X], e0 (Ideal.Quotient.mk 𝔭 p) = p.eval 0 := fun p => rfl
+  let re : (ℚ[X] ⧸ 𝔭) ≃+* ℚ :=
+    { toFun := e0
+      invFun := j0
+      left_inv := fun x => by
+        obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+        rw [he0]
+        show Ideal.Quotient.mk 𝔭 (C (p.eval 0)) = Ideal.Quotient.mk 𝔭 p
+        rw [Ideal.Quotient.eq, hmem]
+        simp
+      right_inv := fun c => by
+        show e0 (Ideal.Quotient.mk 𝔭 (C c)) = c
+        rw [he0]; simp
+      map_mul' := e0.map_mul
+      map_add' := e0.map_add }
+  have hmapq : (biquadPoly.map (Ideal.Quotient.mk 𝔭)).map (re : (ℚ[X] ⧸ 𝔭) →+* ℚ) = q := by
+    rw [Polynomial.map_map]
+    have h10 : ((re : (ℚ[X] ⧸ 𝔭) →+* ℚ).comp (Ideal.Quotient.mk 𝔭)) (10 : ℚ[X]) = 10 :=
+      map_ofNat _ 10
+    simp only [biquadPoly, q, Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul,
+      Polynomial.map_pow, Polynomial.map_X, Polynomial.map_C, Polynomial.map_one, h10]
+  refine ⟨?_, ?_, ?_⟩
+  · have h := (MulEquiv.irreducible_iff (Polynomial.mapEquiv re)
+      (x := biquadPoly.map (Ideal.Quotient.mk 𝔭))).mp (by
+        show Irreducible ((biquadPoly.map (Ideal.Quotient.mk 𝔭)).map (re : (ℚ[X] ⧸ 𝔭) →+* ℚ))
+        rw [hmapq]; exact hqirr)
+    exact h
+  · rw [← natDegree_map_eq_of_injective (f := (re : (ℚ[X] ⧸ 𝔭) →+* ℚ)) re.injective, hmapq, hqdeg]
+  · letI alg : Algebra ℚ[X] NN := ((algebraMap ℚ NN).comp (evalRingHom 0)).toAlgebra
+    have halg : ∀ p : ℚ[X], algebraMap ℚ[X] NN p = algebraMap ℚ NN (p.eval 0) := fun p => rfl
+    have hD : ∀ (σ : NN ≃ₐ[ℚ[X]] NN), σ ∈ decompGroup ℚ[X] NN ⊥ := by
+      intro σ x
+      rw [Ideal.mem_bot, Ideal.mem_bot]
+      exact (map_eq_zero_iff σ σ.injective).symm
+    let conv : (NN ≃ₐ[ℚ] NN) → decompGroup ℚ[X] NN ⊥ := fun g =>
+      ⟨AlgEquiv.ofRingEquiv (f := g.toRingEquiv) (fun p => g.commutes (p.eval 0)), hD _⟩
+    have hconv : ∀ g x, (conv g).1 x = g x := fun g x => rfl
+    have hDa : ∀ σ : decompGroup ℚ[X] NN ⊥, σ.1 a = a ∨ σ.1 a = -a := fun σ =>
+      sq_eq_sq_iff_eq_or_eq_neg.mp (by rw [← map_pow, ha, map_ofNat])
+    have hDb : ∀ σ : decompGroup ℚ[X] NN ⊥, σ.1 b = b ∨ σ.1 b = -b := fun σ =>
+      sq_eq_sq_iff_eq_or_eq_neg.mp (by rw [← map_pow, hb, map_ofNat])
+    have hinvol : ∀ (σ : decompGroup ℚ[X] NN ⊥) (x : NN), σ.1 (σ.1 x) = x := by
+      intro σ
+      apply fixAB a b ha hb ((σ.1 : NN →+* NN).comp (σ.1 : NN →+* NN))
+      · show σ.1 (σ.1 a) = a
+        rcases hDa σ with h | h
+        · rw [h, h]
+        · rw [h, map_neg, h, neg_neg]
+      · show σ.1 (σ.1 b) = b
+        rcases hDb σ with h | h
+        · rw [h, h]
+        · rw [h, map_neg, h, neg_neg]
+    have hsq : ∀ σ : decompGroup ℚ[X] NN ⊥, σ * σ = 1 := by
+      intro σ
+      apply Subtype.ext
+      apply AlgEquiv.ext
+      intro x
+      exact hinvol σ x
+    refine ⟨NN, inferInstance, inferInstance, alg, ⊥, Ideal.bot_isMaximal, roots, ?_, hcard,
+      ?_, ?_, ?_, ?_, hsq, ?_, fun σ ⟨α, _, h⟩ => h (hinvol σ α)⟩
+    · ext p
+      rw [Ideal.mem_comap, Ideal.mem_bot, hmem, halg]
+      exact map_eq_zero_iff _ (algebraMap ℚ NN).injective
+    · have hq : ∀ x y : NN, x ^ 2 = 2 → y ^ 2 = 3 → aeval (x + y) biquadPoly = 0 := by
+        intro x y hx hy
+        have h10 : algebraMap ℚ[X] NN 10 = 10 := map_ofNat _ 10
+        have e : aeval (x + y) biquadPoly = (x + y) ^ 4 - 10 * (x + y) ^ 2 + 1 := by
+          simp only [biquadPoly, map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C, map_one,
+            h10]
+        rw [e]; exact quart x y hx hy
+      intro α hα
+      rw [hroots] at hα
+      rcases hα with rfl | rfl | rfl | rfl
+      · exact hq _ _ ha hb
+      · exact hq _ _ ha hmb
+      · exact hq _ _ hma hb
+      · exact hq _ _ hma hmb
+    · intro x _ y _ h
+      have h2 := Ideal.Quotient.eq.mp h
+      rw [Ideal.mem_bot, sub_eq_zero] at h2
+      exact h2
+    · intro σ α hα
+      rw [hroots] at hα
+      rw [hroots]
+      rcases hα with rfl | rfl | rfl | rfl <;> rcases hDa σ with h1 | h1 <;>
+        rcases hDb σ with h2 | h2 <;> simp [map_add, map_neg, h1, h2]
+    · have hrep : ∀ β ∈ roots, ∃ σ : decompGroup ℚ[X] NN ⊥, σ.1 (a + b) = β := by
+        intro β hβ
+        obtain ⟨g, hg⟩ := hrepG β hβ
+        exact ⟨conv g, hg⟩
+      intro α hα β hβ
+      obtain ⟨s, rfl⟩ := hrep α hα
+      obtain ⟨t, rfl⟩ := hrep β hβ
+      refine ⟨t * s, ?_⟩
+      show t.1 (s.1 (s.1 (a + b))) = _
+      rw [hinvol]
+    · intro hc
+      obtain ⟨g, hg⟩ := hc.exists_generator
+      have h12 : ∀ x : decompGroup ℚ[X] NN ⊥, x = 1 ∨ x = g := by
+        intro x
+        obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg x)
+        rcases Int.even_or_odd' k with ⟨m, rfl | rfl⟩
+        · left
+          rw [zpow_mul, zpow_two, hsq, one_zpow]
+        · right
+          rw [zpow_add, zpow_mul, zpow_two, hsq, one_zpow, one_mul, zpow_one]
+      have hA1 : conv A ≠ 1 := fun h => hna (by
+        have := congrArg (fun s : decompGroup ℚ[X] NN ⊥ => s.1 a) h
+        simpa [hconv, hAa] using this)
+      have hB1 : conv B ≠ 1 := fun h => hnb (by
+        have := congrArg (fun s : decompGroup ℚ[X] NN ⊥ => s.1 b) h
+        simpa [hconv, hBb] using this)
+      have hAB : conv A ≠ conv B := fun h => hna (by
+        have := congrArg (fun s : decompGroup ℚ[X] NN ⊥ => s.1 a) h
+        simpa [hconv, hAa, hBa] using this)
+      have e1 := (h12 (conv A)).resolve_left hA1
+      have e2 := (h12 (conv B)).resolve_left hB1
+      exact hAB (e1.trans e2.symm)
+
+end OMA.W2659
+
+open OMA.S_mo_262804 OMA.W2659 in
 theorem OMA.solution : type_of% @OMA.S_mo_262804.main :=
-  OMA.P_mo_262804.main_proved
+  ⟨q1, q2, fun G α _ _ τ hgen B hstab htr => cyc τ hgen B hstab htr, q4,
+    fun R S _ _ _ 𝔓 _ _ χ hχ => q5 R S 𝔓 χ hχ, q6, q7⟩

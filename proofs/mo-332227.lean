@@ -1,127 +1,107 @@
 import OMAStatements.S_mo_332227
 import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
 open OMA.S_mo_332227 MvPolynomial
-open scoped BigOperators
 
-namespace OMA.Mo332227Proof
+namespace OMA.P_mo_332227
 
-private theorem splitDual {K A B : Type} [Field K] [AddCommGroup A] [Module K A]
-    [AddCommGroup B] [Module K B] (T : A →ₗ[K] B) (hT : Function.Injective T) :
+variable {K : Type} [Field K] {I J : ℕ → Type}
+
+theorem splitDual {A B : Type} [AddCommGroup A] [Module K A]
+    [AddCommGroup B] [Module K B] (T : A →ₗ[K] B) (h : Function.Injective T) :
     (∃ R : B →ₗ[K] A, R.comp T = LinearMap.id) ∧
-    Function.Surjective (fun α : B →ₗ[K] K => α.comp T) := by
-  obtain ⟨R, hR⟩ := T.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hT)
-  refine ⟨⟨R, hR⟩, ?_⟩
-  intro α
-  refine ⟨α.comp R, ?_⟩
+      Function.Surjective (fun α : B →ₗ[K] K => α.comp T) := by
+  obtain ⟨R, hR⟩ := T.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr h)
+  refine ⟨⟨R, hR⟩, fun α => ⟨α.comp R, ?_⟩⟩
   change (α.comp R).comp T = α
   rw [LinearMap.comp_assoc, hR, LinearMap.comp_id]
 
-private noncomputable def formMap {K : Type} [Field K] {J : ℕ → Type} (d : ℕ) :
-    (J d →₀ K) →ₗ[K] MvPolynomial (Σ d, J d) K :=
+noncomputable def form (d : ℕ) :
+    (J d →₀ K) →ₗ[K] MvPolynomial (Σ e : ℕ, J e) K :=
   Finsupp.linearCombination K (fun j => X ⟨d, j⟩)
 
-private theorem formMap_apply {K : Type} [Field K] {J : ℕ → Type} (d : ℕ)
-    (v : J d →₀ K) : formMap d v = linearForm d v := by
-  simp only [formMap, Finsupp.linearCombination_apply, smul_eq_C_mul, linearForm]
+theorem form_apply (d : ℕ) (v : J d →₀ K) : form d v = linearForm d v := by
+  simp only [form, Finsupp.linearCombination_apply, smul_eq_C_mul, linearForm]
 
-private theorem symMap_form {K : Type} [Field K] {I J : ℕ → Type}
-    (f : ∀ d, (I d →₀ K) →ₗ[K] (J d →₀ K)) (d : ℕ) (v : I d →₀ K) :
-    symMap f (linearForm d v) = linearForm d (f d v) := by
-  have h : (symMap f).toLinearMap.comp (formMap d) = (formMap d).comp (f d) := by
+theorem form_single (d : ℕ) (j : J d) :
+    form d (Finsupp.single j (1 : K)) = X ⟨d, j⟩ := by
+  simp [form, Finsupp.linearCombination_single]
+
+theorem symMap_X' (f : ∀ d, (I d →₀ K) →ₗ[K] (J d →₀ K)) (x : Σ d, I d) :
+    symMap f (X x) = form x.1 (f x.1 (Finsupp.single x.2 1)) := by
+  rw [symMap, aeval_X, form_apply]
+
+theorem symMap_form (f : ∀ d, (I d →₀ K) →ₗ[K] (J d →₀ K))
+    (d : ℕ) (v : I d →₀ K) :
+    symMap f (form d v) = form d (f d v) := by
+  have heq : (symMap f).toLinearMap.comp (form d) = (form d).comp (f d) := by
     apply Finsupp.lhom_ext
     intro i c
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-    have hs : (Finsupp.single i c : I d →₀ K) = c • Finsupp.single i 1 := by simp
-    rw [hs, map_smul, map_smul, map_smul, map_smul]
-    congr 1
-    rw [show formMap d (Finsupp.single i 1 : I d →₀ K) = X ⟨d, i⟩ by
-      simp [formMap, Finsupp.linearCombination_single]]
-    rw [formMap_apply]
-    simp only [symMap, aeval_X]
-  simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, formMap_apply] using
-    LinearMap.congr_fun h v
+    rw [← Finsupp.smul_single_one i c]
+    simp only [map_smul, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      form_single, symMap_X']
+  exact LinearMap.congr_fun heq v
 
-private theorem form_mem {K : Type} [Field K] {J : ℕ → Type} (d : ℕ)
-    (v : J d →₀ K) :
-    linearForm d v ∈ weightedHomogeneousSubmodule K (fun x : Σ d, J d => x.1) d := by
-  rw [← formMap_apply, formMap, Finsupp.linearCombination_apply, Finsupp.sum]
-  exact Submodule.sum_mem _ (fun j _ => Submodule.smul_mem _ _
-    (isWeightedHomogeneous_X K (fun x : Σ d, J d => x.1) ⟨d, j⟩))
+theorem form_weight (d : ℕ) (v : J d →₀ K) :
+    IsWeightedHomogeneous (fun x : Σ e, J e => x.1) (form d v) d := by
+  rw [form_apply, linearForm, Finsupp.sum]
+  apply IsWeightedHomogeneous.sum
+  intro j _
+  exact (isWeightedHomogeneous_X (R := K) (fun x : Σ e, J e => x.1)
+    (⟨d, j⟩ : Σ e, J e)).C_mul (v j)
 
-private theorem symMap_homog {K : Type} [Field K] {I J : ℕ → Type}
-    (f : ∀ d, (I d →₀ K) →ₗ[K] (J d →₀ K)) (n : ℕ)
-    (p : MvPolynomial (Σ d, I d) K) (hp : p ∈ weightedHomogSubmodule K I n) :
-    symMap f p ∈ weightedHomogSubmodule K J n := by
-  classical
-  let w : (Σ d, J d) → ℕ := fun x => x.1
-  let := WeightedHomogeneousSubmodule.gradedMonoid (R := K) (w := w)
-  change IsWeightedHomog n p at hp
-  change IsWeightedHomog n (symMap f p)
-  suffices hh : symMap f p ∈ weightedHomogeneousSubmodule K w n by
+theorem symMap_weight (f : ∀ d, (I d →₀ K) →ₗ[K] (J d →₀ K))
+    {n : ℕ} {p : MvPolynomial (Σ d, I d) K} (h : IsWeightedHomog n p) :
+    IsWeightedHomog n (symMap f p) := by
+  have hp : IsWeightedHomogeneous (fun x : Σ d, J d => x.1) (symMap f p) n := by
+    rw [p.as_sum, map_sum]
+    apply IsWeightedHomogeneous.sum
     intro m hm
-    simpa only [Finsupp.weight_apply, Nat.nsmul_eq_mul, w] using
-      (show (symMap f p).IsWeightedHomogeneous w n from hh) (mem_support_iff.mp hm)
-  rw [p.as_sum, map_sum]
-  apply Submodule.sum_mem
-  intro m hm
-  rw [monomial_eq, map_mul, Finsupp.prod, map_prod]
-  have hc : symMap f (C (coeff m p)) ∈ weightedHomogeneousSubmodule K w 0 := by
-    rw [symMap, aeval_C, algebraMap_eq]
-    exact isWeightedHomogeneous_C w (coeff m p)
-  have hprod : (∏ x ∈ m.support, symMap f (X x) ^ m x) ∈
-      weightedHomogeneousSubmodule K w (∑ x ∈ m.support, m x * x.1) := by
-    apply SetLike.prod_mem_graded
+    rw [symMap, aeval_monomial, algebraMap_eq, Finsupp.prod]
+    apply IsWeightedHomogeneous.C_mul
+    rw [← h m hm]
+    simp only [Finsupp.sum]
+    apply IsWeightedHomogeneous.prod
     intro x _
-    have hx : symMap f (X x) ∈ weightedHomogeneousSubmodule K w x.1 := by
-      rw [symMap, aeval_X]
-      exact form_mem x.1 _
-    simpa only [Nat.nsmul_eq_mul] using SetLike.pow_mem_graded (m x) hx
-  have hn : (∑ x ∈ m.support, m x * x.1) = n := hp m hm
-  rw [hn] at hprod
-  simpa only [zero_add, map_pow] using SetLike.mul_mem_graded hc hprod
+    simpa only [Nat.nsmul_eq_mul, form_apply] using
+      (form_weight x.1 (f x.1 (Finsupp.single x.2 1))).pow (m x)
+  intro m hm
+  simpa only [Finsupp.weight_apply, Nat.nsmul_eq_mul] using hp (mem_support_iff.mp hm)
 
-private theorem splitSym {K : Type} [Field K] {I J : ℕ → Type}
-    (f : ∀ d, (I d →₀ K) →ₗ[K] (J d →₀ K))
-    (hf : ∀ d, Function.Injective (f d)) :
-    (∃ Ψ : MvPolynomial (Σ d, J d) K →ₐ[K] MvPolynomial (Σ d, I d) K,
-      Ψ.comp (symMap f) = AlgHom.id K _) ∧ Function.Injective (symMap f) ∧
-    (∀ n : ℕ, ∃ Φ : weightedHomogSubmodule K I n →ₗ[K] weightedHomogSubmodule K J n,
-      (∀ p : weightedHomogSubmodule K I n, (Φ p).1 = symMap f p.1) ∧
-      Function.Injective Φ ∧
-      Function.Surjective (fun α : weightedHomogSubmodule K J n →ₗ[K] K => α.comp Φ)) := by
-  classical
-  choose g hg using fun d => (splitDual (f d) (hf d)).1
-  have h : (symMap g).comp (symMap f) = AlgHom.id K _ := by
-    apply MvPolynomial.algHom_ext
-    intro x
-    change symMap g (symMap f (X x)) = X x
-    rw [show symMap f (X x) = linearForm x.1 (f x.1 (Finsupp.single x.2 1)) by
-      simp only [symMap, aeval_X], symMap_form]
-    have hx : g x.1 (f x.1 (Finsupp.single x.2 1)) = Finsupp.single x.2 1 :=
-      LinearMap.congr_fun (hg x.1) _
-    rw [hx, ← formMap_apply]
-    cases x
-    simp [formMap, Finsupp.linearCombination_single]
-  have hi : Function.Injective (symMap f) :=
-    (show Function.LeftInverse (symMap g) (symMap f) from
-      fun p => DFunLike.congr_fun h p).injective
-  refine ⟨⟨symMap g, h⟩, hi, ?_⟩
-  intro n
-  let Φ : weightedHomogSubmodule K I n →ₗ[K] weightedHomogSubmodule K J n :=
-    (symMap f).toLinearMap.restrict (symMap_homog f n)
-  have hΦ : Function.Injective Φ := fun p q hpq =>
-    Subtype.ext (hi (congrArg Subtype.val hpq))
-  exact ⟨Φ, fun _ => rfl, hΦ, (splitDual Φ hΦ).2⟩
+end OMA.P_mo_332227
 
-end OMA.Mo332227Proof
+open OMA.P_mo_332227
 
 theorem OMA.solution : type_of% @OMA.S_mo_332227.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro K A B _ _ _ _ _ T hT
-    exact OMA.Mo332227Proof.splitDual T hT
-  · intro K _ I J f hf
-    exact OMA.Mo332227Proof.splitSym f hf
-  · intro K _ J f hf
-    exact (OMA.Mo332227Proof.splitSym f hf).2.2
+  refine ⟨fun T h => splitDual T h, ?_⟩
+  have general : ∀ {K : Type} [Field K] {I J : ℕ → Type}
+      (f : ∀ d, (I d →₀ K) →ₗ[K] (J d →₀ K)),
+      (∀ d, Function.Injective (f d)) →
+      (∃ Ψ : MvPolynomial (Σ d, J d) K →ₐ[K] MvPolynomial (Σ d, I d) K,
+        Ψ.comp (symMap f) = AlgHom.id K _) ∧
+      Function.Injective (symMap f) ∧
+      (∀ n, ∃ Φ : weightedHomogSubmodule K I n →ₗ[K] weightedHomogSubmodule K J n,
+        (∀ p, (Φ p).1 = symMap f p.1) ∧ Function.Injective Φ ∧
+        Function.Surjective (fun α : weightedHomogSubmodule K J n →ₗ[K] K => α.comp Φ)) := by
+    intro K _ I J f hf
+    let g := fun d => (f d).leftInverse
+    have hleft : (symMap g).comp (symMap f) = AlgHom.id K _ := by
+      apply algHom_ext
+      intro x
+      change symMap g (symMap f (X x)) = X x
+      rw [symMap_X', symMap_form]
+      rw [show g x.1 (f x.1 (Finsupp.single x.2 1)) = Finsupp.single x.2 1 from
+        (f x.1).leftInverse_apply_of_inj (LinearMap.ker_eq_bot.mpr (hf x.1)) _]
+      cases x
+      exact form_single _ _
+    have hinj : Function.Injective (symMap f) :=
+      Function.LeftInverse.injective (g := symMap g) (fun p => AlgHom.congr_fun hleft p)
+    refine ⟨⟨symMap g, hleft⟩, hinj, fun n => ?_⟩
+    let Φ : weightedHomogSubmodule K I n →ₗ[K] weightedHomogSubmodule K J n :=
+      ((symMap f).toLinearMap.comp (weightedHomogSubmodule K I n).subtype).codRestrict
+        _ (fun p => symMap_weight f p.property)
+    have hΦ : Function.Injective Φ := by
+      intro p q h
+      exact Subtype.ext (hinj (congrArg Subtype.val h))
+    exact ⟨Φ, fun _ => rfl, hΦ, (splitDual Φ hΦ).2⟩
+  exact ⟨general, fun f hf => (general f hf).2.2⟩

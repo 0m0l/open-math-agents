@@ -1,32 +1,32 @@
 import OMAStatements.S_mo_443018
-import Mathlib.Algebra.Group.Nat.Hom
-import Mathlib.Data.Int.Cast.Lemmas
-import Mathlib.Data.Rat.Lemmas
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_443018.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro M _
-    exact (multiplesHom M).symm.bijective
+    refine ⟨fun f g h => AddMonoidHom.ext_nat h, fun x => ⟨multiplesHom M x, ?_⟩⟩
+    simp
   · intro G _
-    constructor
-    · intro f g h
-      apply AddMonoidHom.ext_int
-      exact DFunLike.congr_fun h 1
-    · intro f
-      refine ⟨zmultiplesHom G (f 1), AddMonoidHom.ext_nat ?_⟩
-      exact (zmultiplesHom G).left_inv (f 1)
+    refine ⟨fun f g h => ?_, fun h => ⟨zmultiplesHom G (h 1), ?_⟩⟩
+    · apply AddMonoidHom.ext_int
+      have := DFunLike.congr_fun h 1
+      simpa using this
+    · apply AddMonoidHom.ext_nat
+      simp
   · intro K _ f hf
-    letI : CharZero K := ⟨by
-      intro m n h
-      apply Int.ofNat_injective
-      apply hf
-      simpa using h⟩
-    exact ⟨Rat.castHom K, Subsingleton.elim _ _, fun _ _ => Subsingleton.elim _ _⟩
+    have hcz : CharZero K := by
+      refine charZero_of_inj_zero (fun n hn => ?_)
+      have h1 : f (n : ℤ) = f 0 := by rw [map_natCast, hn, map_zero]
+      exact_mod_cast hf h1
+    refine ⟨Rat.castHom K, RingHom.ext_int _ _, fun g _ => RingHom.ext_rat _ _⟩
   · intro n hn q
-    refine ⟨q / (n : ℚ), ?_⟩
-    rw [zsmul_eq_mul, mul_div_cancel₀ _ (Int.cast_ne_zero.mpr hn)]
-  · rintro H ⟨q, hq, hn⟩
-    refine ⟨q.num, Rat.num_ne_zero.mpr hn, ?_⟩
+    refine ⟨q / n, ?_⟩
+    rw [zsmul_eq_mul]
+    have : (n : ℚ) ≠ 0 := by exact_mod_cast hn
+    field_simp
+  · rintro H ⟨q, hq, hq0⟩
+    refine ⟨q.num, Rat.num_ne_zero.mpr hq0, ?_⟩
     have h := H.nsmul_mem hq q.den
-    rw [nsmul_eq_mul, mul_comm, ← (div_eq_iff (Nat.cast_ne_zero.mpr q.den_ne_zero)).mp q.num_div_den] at h
+    rw [nsmul_eq_mul, mul_comm, Rat.mul_den_eq_num] at h
     exact h

@@ -1,33 +1,31 @@
 import OMAStatements.S_mo_176195
 
-/-!
-Proof of `OMA.S_mo_176195.main` (MathOverflow 176195).
-Credit: @yhay81
--/
-
 open OMA.S_mo_176195
 
 theorem OMA.solution : type_of% @OMA.S_mo_176195.main := by
-  intro k G L _ _ _ _ Ad m p φ hAd1 hAdMul hAdLie hInj hpRange hpId hpKer hpCompl hmInv hφ g h
-  have hAdInv : ∀ a : G, ∀ y : L, Ad a (Ad a⁻¹ y) = y := fun a y => by
-    have h1 : Ad a ∘ₗ Ad a⁻¹ = LinearMap.id := by
-      rw [← hAdMul, mul_inv_cancel, hAd1]
-    exact congrArg (fun f : L →ₗ[k] L => f y) h1
-  have hConjAd : ∀ a : G, ∀ x : L,
-      Ad a ∘ₗ adMap k L x ∘ₗ Ad a⁻¹ = adMap k L (Ad a x) := fun a x => by
-    ext y
-    simp only [LinearMap.comp_apply, adMap, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [hAdLie, hAdInv]
-  have hConjComp : ∀ T : L →ₗ[k] L,
-      p (Ad g ∘ₗ T ∘ₗ Ad g⁻¹) = Ad g ∘ₗ p T ∘ₗ Ad g⁻¹ := by
-    intro T
-    obtain ⟨x, hx⟩ := hpRange T
-    have hT : T = p T + (T - p T) := (add_sub_cancel (p T) T).symm
-    have hdecomp : Ad g ∘ₗ T ∘ₗ Ad g⁻¹ =
-        Ad g ∘ₗ p T ∘ₗ Ad g⁻¹ + Ad g ∘ₗ (T - p T) ∘ₗ Ad g⁻¹ := by
-      ext y
-      simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.sub_apply]
-      rw [← map_add, add_sub_cancel]
-    rw [hdecomp, map_add, hpKer _ (hmInv g _ (hpCompl T)), add_zero, hx, hConjAd, hpId]
+  intro k G L _ _ _ _ Ad m p φ hOne hMul hLie hInj _ hFix hZero hRem hInv hφ g h
   apply hInj
-  rw [hφ (g * h * g⁻¹), hAdMul, hAdMul, LinearMap.comp_assoc, hConjComp, ← hφ h, hConjAd]
+  have hInverse (x : L) : Ad g (Ad g⁻¹ x) = x := by
+    have he : Ad g ∘ₗ Ad g⁻¹ = LinearMap.id := by
+      rw [← hMul, mul_inv_cancel, hOne]
+    exact LinearMap.congr_fun he x
+  have hAd : Ad (g * h * g⁻¹) = Ad g ∘ₗ Ad h ∘ₗ Ad g⁻¹ := by
+    rw [hMul, hMul]
+    rfl
+  have hAdMap :
+      Ad g ∘ₗ p (Ad h) ∘ₗ Ad g⁻¹ = adMap k L (Ad g (φ h)) := by
+    rw [← hφ h]
+    ext x
+    change Ad g ⁅φ h, Ad g⁻¹ x⁆ = ⁅Ad g (φ h), x⁆
+    rw [hLie, hInverse]
+  have hDiff :
+      Ad g ∘ₗ (Ad h - p (Ad h)) ∘ₗ Ad g⁻¹ =
+        Ad (g * h * g⁻¹) - adMap k L (Ad g (φ h)) := by
+    rw [← hAdMap, hAd]
+    ext x
+    change Ad g (Ad h (Ad g⁻¹ x) - p (Ad h) (Ad g⁻¹ x)) =
+      Ad g (Ad h (Ad g⁻¹ x)) - Ad g (p (Ad h) (Ad g⁻¹ x))
+    rw [map_sub]
+  have hz := hZero _ (hInv g _ (hRem (Ad h)))
+  rw [hDiff, map_sub, hFix, sub_eq_zero] at hz
+  exact (hφ _).trans hz

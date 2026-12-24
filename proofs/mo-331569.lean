@@ -3,359 +3,248 @@ import Mathlib
 
 open OMA.S_mo_331569
 
-namespace OMA.Mo331569Aux
+namespace OMA.P_mo_331569
 
-private def slope (a b : ℚ) : ℚ := -a / b
+theorem collide {m : ℕ} {α : Type} [Fintype α] (f : Fin m → α)
+    (h : Fintype.card α < m) : ∃ i j, i ≠ j ∧ f i = f j := by
+  by_contra! H
+  have := Fintype.card_le_of_injective f (fun i j he => by by_contra hn; exact H i j hn he)
+  simp only [Fintype.card_fin] at this
+  omega
 
-private def height (c b : ℚ) : ℚ := c / b
+def residual (a b c : ℚ) (p : ℚ × ℚ) : ℚ := a / b * p.1 + p.2 - c / b
+def side (b : ℚ) (s : Bool) : Bool := if 0 < b then s else !s
 
-private def side (b : ℚ) (s : Bool) : Bool := if 0 < b then s else !s
-
-private def graph (V : ℚ × ℚ → Prop) (m t : ℚ) (s : Bool) : Prop :=
-  (∃ p, V p ∧ p.2 = m * p.1 + t) ∧
-  ∀ p, V p → if s then p.2 ≤ m * p.1 + t else m * p.1 + t ≤ p.2
-
-private theorem factor (a b c : ℚ) (hb : b ≠ 0) (p : ℚ × ℚ) :
-    eval2 a b c p = b * (p.2 - (slope a b * p.1 + height c b)) := by
-  unfold eval2 slope height
+theorem scale {a b c : ℚ} (hb : b ≠ 0) (p : ℚ × ℚ) :
+    eval2 a b c p = b * residual a b c p := by
+  unfold eval2 residual
   field_simp
-  ring
+  <;> ring
 
-private theorem zero_graph (a b c : ℚ) (hb : b ≠ 0) (p : ℚ × ℚ) :
-    eval2 a b c p = 0 ↔ p.2 = slope a b * p.1 + height c b := by
-  rw [factor a b c hb, mul_eq_zero_iff_left hb, sub_eq_zero]
-
-private theorem tangent_graph {V : ℚ × ℚ → Prop} {a b c : ℚ} {s : Bool}
+theorem normalize {V : ℚ × ℚ → Prop} {a b c : ℚ} {s : Bool}
     (hb : b ≠ 0) (h : IsTangent2 V a b c s) :
-    graph V (slope a b) (height c b) (side b s) := by
-  obtain ⟨_, ⟨p, hp, hz⟩, hs⟩ := h
-  refine ⟨⟨p, hp, (zero_graph a b c hb p).1 hz⟩, ?_⟩
-  intro q hq
-  have H := hs q hq
-  rw [factor a b c hb] at H
-  rcases lt_or_gt_of_ne hb with hn | hp
-  · have hn' : ¬ 0 < b := not_lt_of_ge hn.le
-    cases s <;> simp [side, hn'] at H ⊢
-    · by_contra! hbad
-      have hh := mul_pos_of_neg_of_neg hn (sub_neg.mpr hbad)
-      linarith
-    · by_contra! hbad
-      have hh := mul_neg_of_neg_of_pos hn (sub_pos.mpr hbad)
-      linarith
-  · cases s <;> simp [side, hp] at H ⊢
-    · by_contra! hbad
-      have hh := mul_neg_of_pos_of_neg hp (sub_neg.mpr hbad)
-      linarith
-    · by_contra! hbad
-      have hh := mul_pos hp (sub_pos.mpr hbad)
-      linarith
+    (∃ p, V p ∧ residual a b c p = 0) ∧
+    (∀ p, V p → if side b s then residual a b c p ≤ 0 else 0 ≤ residual a b c p) := by
+  refine ⟨?_, fun p hp => ?_⟩
+  · obtain ⟨p, hp, hz⟩ := h.2.1
+    exact ⟨p, hp, (mul_eq_zero.mp ((scale hb p).symm.trans hz)).resolve_left hb⟩
+  have H := h.2.2 p hp
+  rw [scale hb p] at H
+  rcases lt_or_gt_of_ne hb with hn | hp'
+  · cases s <;> simp_all [side, hn.not_gt, mul_nonpos_iff, mul_nonneg_iff, hn.not_ge]
+  · cases s <;> simp_all [side, hp', mul_nonpos_iff, mul_nonneg_iff, hp'.not_ge]
 
-private theorem graph_compare {V : ℚ × ℚ → Prop} {m t m' t' : ℚ} {s : Bool}
-    (g : graph V m t s) (g' : graph V m' t' s) :
-    ∃ p, V p ∧ m * p.1 + t ≤ m' * p.1 + t' := by
-  obtain ⟨⟨p, hp, ep⟩, h⟩ := g
-  obtain ⟨⟨q, hq, eq⟩, h'⟩ := g'
-  cases s
-  · exact ⟨q, hq, eq ▸ h q hq⟩
-  · exact ⟨p, hp, ep ▸ h' p hp⟩
+theorem bracket {V : ℚ × ℚ → Prop} {a b c A B C : ℚ} {s t : Bool}
+    (hb : b ≠ 0) (hB : B ≠ 0) (hs : side b s = side B t)
+    (h : IsTangent2 V a b c s) (H : IsTangent2 V A B C t) :
+    (∃ p, V p ∧ (a/b - A/B) * p.1 - (c/b - C/B) ≤ 0) ∧
+    (∃ p, V p ∧ 0 ≤ (a/b - A/B) * p.1 - (c/b - C/B)) := by
+  obtain ⟨⟨p, hp, hz⟩, hl⟩ := normalize hb h
+  obtain ⟨⟨q, hq, hw⟩, hr⟩ := normalize hB H
+  have hq' := hl q hq
+  have hp' := hr p hp
+  rw [← hs] at hp'
+  simp only [residual] at hz hw hq' hp'
+  cases e : side b s <;> simp [e] at hq' hp'
+  · exact ⟨⟨p, hp, by linarith⟩, ⟨q, hq, by linarith⟩⟩
+  · exact ⟨⟨q, hq, by linarith⟩, ⟨p, hp, by linarith⟩⟩
 
-private theorem slope_le {m t m' t' x y : ℚ} (hxy : x < y)
-    (hx : m * x + t ≤ m' * x + t') (hy : m' * y + t' ≤ m * y + t) :
-    m' ≤ m := by
-  by_contra! h
-  nlinarith [mul_pos (sub_pos.mpr h) (sub_pos.mpr hxy)]
+theorem normalizedLine {a b c A B C : ℚ} (hb : b ≠ 0) (hB : B ≠ 0)
+    (ha : a / b = A / B) (hc : c / b = C / B) (p : ℚ × ℚ) :
+    eval2 a b c p = 0 ↔ eval2 A B C p = 0 := by
+  rw [scale hb, scale hB]
+  simp [hb, hB, residual, ha, hc]
 
-private theorem graph_unique {U V : ℚ × ℚ → Prop} {m t m' t' : ℚ} {s r : Bool}
-    (sep : ∀ p, U p → ∀ q, V q → p.1 < q.1)
-    (gu : graph U m t s) (gu' : graph U m' t' s)
-    (gv : graph V m t r) (gv' : graph V m' t' r) :
-    m = m' ∧ t = t' := by
-  obtain ⟨p, hp, ep⟩ := graph_compare gu gu'
-  obtain ⟨p', hp', ep'⟩ := graph_compare gu' gu
-  obtain ⟨q, hq, eq⟩ := graph_compare gv gv'
-  obtain ⟨q', hq', eq'⟩ := graph_compare gv' gv
-  have hm := le_antisymm (slope_le (sep p' hp' q hq) ep' eq)
-    (slope_le (sep p hp q' hq') ep eq')
-  subst m'
-  exact ⟨rfl, by linarith⟩
-
-private theorem origin_graph (m : ℚ) (s : Bool) :
-    graph (fun p : ℚ × ℚ => p = (0, 0)) m 0 s := by
-  constructor
-  · exact ⟨(0, 0), rfl, by simp⟩
-  · rintro p rfl
-    cases s <;> simp
-
-private def quad (i k : ℕ) : ℚ := ((k : ℚ) - i) * ((k : ℚ) - (i + 1))
-
-private theorem quad_nonneg (i k : ℕ) : 0 ≤ quad i k := by
-  unfold quad
-  by_cases h : k ≤ i
-  · have hq : (k : ℚ) ≤ i := by exact_mod_cast h
-    exact mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
-  · have h' : (i + 1 : ℕ) ≤ k := by omega
-    have hq : (i : ℚ) + 1 ≤ k := by exact_mod_cast h'
-    exact mul_nonneg (by linarith) (by linarith)
-
-private theorem quad_zero (i k : ℕ) : quad i k = 0 ↔ k = i ∨ k = i + 1 := by
-  unfold quad
-  rw [mul_eq_zero, sub_eq_zero, sub_eq_zero]
-  norm_cast
-
-private theorem eval_v3 (i k : ℕ) :
-    eval3 (plane3 i).1 (plane3 i).2.1 (plane3 i).2.2.1 (plane3 i).2.2.2 (v3 k) =
-      quad i k := by
-  simp [eval3, plane3, v3, quad]
-  ring
-
-private theorem eval_w3 (i k : ℕ) :
-    eval3 (plane3 i).1 (plane3 i).2.1 (plane3 i).2.2.1 (plane3 i).2.2.2 (w3 k) =
-      quad i k := by
-  simp [eval3, plane3, w3, quad]
-  ring
-
-private def weight (i : ℕ) : ℚ := ((i : ℚ) + 1) * ((i : ℚ) + 2)
-
-private theorem weight_pos (i : ℕ) : 0 < weight i := by
-  unfold weight
-  positivity
-
-private theorem eval_v4 (i j k : ℕ) :
-    eval4 (hyper4 i j).1.1 (hyper4 i j).1.2 (hyper4 i j).2.1.1
-      (hyper4 i j).2.1.2 (hyper4 i j).2.2 (v4 k) = weight j * quad i k := by
-  simp [eval4, hyper4, v4, quad, weight]
-  ring
-
-private theorem eval_w4 (i j k : ℕ) :
-    eval4 (hyper4 i j).1.1 (hyper4 i j).1.2 (hyper4 i j).2.1.1
-      (hyper4 i j).2.1.2 (hyper4 i j).2.2 (w4 k) = weight i * quad j k := by
-  simp [eval4, hyper4, w4, quad, weight]
-  ring
-
-private theorem pick {n : ℕ} (i j : Fin (n - 1)) (h : i ≠ j) :
-    ∃ k : Fin n, quad i.val k.val = 0 ∧ quad j.val k.val ≠ 0 := by
-  have hi := i.isLt
-  have hj := j.isLt
-  have hij : i.val ≠ j.val := fun he => h (Fin.ext he)
-  by_cases hlt : i.val < j.val
-  · refine ⟨⟨i.val, by omega⟩, (quad_zero _ _).2 (Or.inl rfl), ?_⟩
-    change quad j.val i.val ≠ 0
-    rw [Ne, quad_zero]
-    omega
-  · refine ⟨⟨i.val + 1, by omega⟩, (quad_zero _ _).2 (Or.inr rfl), ?_⟩
-    change quad j.val (i.val + 1) ≠ 0
-    rw [Ne, quad_zero]
-    omega
-
-private theorem adjacent {a b : ℚ} {i : ℕ}
-    (ha : a = (i : ℚ) + 1) (hb : b = ((i + 1 : ℕ) : ℚ) + 1) : a ≠ b := by
-  push_cast at hb
-  linarith
-
-private theorem dot_sub {d : ℕ} (u v w : Fin d → ℚ) :
+theorem dotSub {d : ℕ} (u v w : Fin d → ℚ) :
     dot u (fun i => v i - w i) = dot u v - dot u w := by
   induction d with
   | zero => simp [dot]
-  | succ d ih =>
-    simp only [dot]
-    rw [ih]
-    ring
+  | succ d ih => simp only [dot, ih]; ring
 
-private theorem vertical_impossible {U V : ℚ × ℚ → Prop} {a b c : ℚ} {s r : Bool}
-    (hu : ∀ p, U p → p.1 < 0) (hv : ∀ p, V p → 0 < p.1)
-    (h : IsBitangent2 U V a b c s r) : b ≠ 0 := by
-  rintro rfl
-  obtain ⟨⟨hn, ⟨p, hp, ep⟩, _⟩, ⟨_, ⟨q, hq, eq⟩, _⟩⟩ := h
-  have ha : a ≠ 0 := hn.resolve_right (by simp)
-  have he : a * (p.1 - q.1) = 0 := by
-    simp [eval2] at ep eq
-    linear_combination ep - eq
-  exact (sub_ne_zero.mpr ((hu p hp).trans (hv q hq)).ne)
-    ((mul_eq_zero_iff_left ha).1 he)
+def parabola (i k : ℕ) : ℚ := ((k : ℚ) - i) * ((k : ℚ) - (i + 1 : ℕ))
 
-end OMA.Mo331569Aux
+theorem parabolaNonneg (i k : ℕ) : 0 ≤ parabola i k := by
+  unfold parabola
+  by_cases h : k ≤ i
+  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (by exact_mod_cast h))
+      (sub_nonpos.mpr (by exact_mod_cast show k ≤ i + 1 by omega))
+  · exact mul_nonneg (sub_nonneg.mpr (by exact_mod_cast show i ≤ k by omega))
+      (sub_nonneg.mpr (by exact_mod_cast show i + 1 ≤ k by omega))
 
-open OMA.Mo331569Aux
+theorem parabolaZero (i k : ℕ) : parabola i k = 0 ↔ k = i ∨ k = i + 1 := by
+  simp only [parabola, mul_eq_zero, sub_eq_zero, Nat.cast_inj]
 
+theorem parabolaDiff {n : ℕ} (i j : Fin (n - 1)) (h : i ≠ j) :
+    ∃ k : Fin n, ¬ (parabola i k = 0 ↔ parabola j k = 0) := by
+  have hi := i.isLt
+  have hj := j.isLt
+  have hne : i.val ≠ j.val := fun he => h (Fin.ext he)
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · exact ⟨⟨i, by omega⟩, by
+      simp only [parabolaZero]
+      change ¬ ((True ∨ i.val = i.val + 1) ↔ (i.val = j.val ∨ i.val = j.val + 1))
+      intro h
+      rcases h.mp (Or.inl trivial) with he | he <;> omega⟩
+  · exact ⟨⟨j, by omega⟩, by
+      simp only [parabolaZero]
+      change ¬ ((j.val = i.val ∨ j.val = i.val + 1) ↔ (True ∨ j.val = j.val + 1))
+      intro h
+      rcases h.mpr (Or.inl trivial) with he | he <;> omega⟩
+
+theorem vThree (i k : ℕ) :
+    eval3 (plane3 i).1 (plane3 i).2.1 (plane3 i).2.2.1 (plane3 i).2.2.2 (v3 k) =
+      parabola i k := by
+  simp only [eval3, plane3, v3, parabola, Nat.cast_add, Nat.cast_one]
+  ring
+
+theorem wThree (i k : ℕ) :
+    eval3 (plane3 i).1 (plane3 i).2.1 (plane3 i).2.2.1 (plane3 i).2.2.2 (w3 k) =
+      parabola i k := by
+  simp only [eval3, plane3, w3, parabola, Nat.cast_add, Nat.cast_one]
+  ring
+
+def factor (i : ℕ) : ℚ := ((i : ℚ) + 1) * ((i : ℚ) + 2)
+
+theorem factorPos (i : ℕ) : 0 < factor i := by unfold factor; positivity
+
+theorem vFour (i j k : ℕ) :
+    eval4 (hyper4 i j).1.1 (hyper4 i j).1.2 (hyper4 i j).2.1.1
+      (hyper4 i j).2.1.2 (hyper4 i j).2.2 (v4 k) = factor j * parabola i k := by
+  simp only [eval4, hyper4, v4, factor, parabola, Nat.cast_add, Nat.cast_one]
+  ring
+
+theorem wFour (i j k : ℕ) :
+    eval4 (hyper4 i j).1.1 (hyper4 i j).1.2 (hyper4 i j).2.1.1
+      (hyper4 i j).2.1.2 (hyper4 i j).2.2 (w4 k) = factor i * parabola j k := by
+  simp only [eval4, hyper4, w4, factor, parabola, Nat.cast_add, Nat.cast_one]
+  ring
+
+end OMA.P_mo_331569
+
+open OMA.P_mo_331569
+
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_331569.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro U V hu hv L S h
-    let C : Fin 5 → Bool × Bool := fun i =>
-      (side (L i).2.1 (S i).1, side (L i).2.1 (S i).2)
-    obtain ⟨i, j, hij, hc⟩ := Fintype.exists_ne_map_eq_of_card_lt C (by decide)
-    have h₁ := vertical_impossible hu hv (h i)
-    have h₂ := vertical_impossible hu hv (h j)
-    have hs := congrArg Prod.fst hc
-    have hr := congrArg Prod.snd hc
-    change side (L i).2.1 (S i).1 = side (L j).2.1 (S j).1 at hs
-    change side (L i).2.1 (S i).2 = side (L j).2.1 (S j).2 at hr
-    obtain ⟨hm, ht⟩ := graph_unique (fun p hp q hq => (hu p hp).trans (hv q hq))
-      (tangent_graph h₁ (h i).1) (hs ▸ tangent_graph h₂ (h j).1)
-      (tangent_graph h₁ (h i).2) (hr ▸ tangent_graph h₂ (h j).2)
-    refine ⟨i, j, hij, fun p => ?_⟩
-    rw [zero_graph _ _ _ h₁, zero_graph _ _ _ h₂, hm, ht]
+  · intro V W hV hW L S H
+    have hb (i : Fin 5) : (L i).2.1 ≠ 0 := by
+      intro hz
+      obtain ⟨p, hp, he⟩ := (H i).1.2.1
+      obtain ⟨q, hq, hf⟩ := (H i).2.2.1
+      have ha := (H i).1.1.resolve_right (not_not_intro hz)
+      have hn : p.1 - q.1 ≠ 0 := by have := hV p hp; have := hW q hq; linarith
+      simp [eval2, hz] at he hf
+      exact (mul_ne_zero ha hn) (by rw [mul_sub]; linarith)
+    let f (i : Fin 5) := (side (L i).2.1 (S i).1, side (L i).2.1 (S i).2)
+    obtain ⟨i, j, hij, he⟩ := collide f (by decide)
+    obtain ⟨⟨p, hp, hpl⟩, ⟨q, hq, hqr⟩⟩ :=
+      bracket (hb i) (hb j) (congrArg Prod.fst he) (H i).1 (H j).1
+    obtain ⟨⟨r, hr, hrl⟩, ⟨s, hs, hsr⟩⟩ :=
+      bracket (hb i) (hb j) (congrArg Prod.snd he) (H i).2 (H j).2
+    have hm : (L i).1 / (L i).2.1 - (L j).1 / (L j).2.1 = 0 := by
+      by_contra hn
+      rcases lt_or_gt_of_ne hn with hl | hg
+      · linarith [mul_pos_of_neg_of_neg hl (hV p hp), mul_neg_of_neg_of_pos hl (hW s hs)]
+      · linarith [mul_neg_of_pos_of_neg hg (hV q hq), mul_pos hg (hW r hr)]
+    have ha := sub_eq_zero.mp hm
+    rw [ha, sub_self, zero_mul] at hpl hqr
+    exact ⟨i, j, hij, normalizedLine (hb i) (hb j) ha (by linarith)⟩
   · refine ⟨?_, ?_, ?_, ?_⟩
-    · intro p hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
-    · intro p hp
-      rcases hp with rfl | rfl | rfl | rfl <;> decide
+    · rintro p (rfl | rfl | rfl | rfl) <;> norm_num
+    · rintro p (rfl | rfl | rfl | rfl) <;> norm_num
     · intro i
-      fin_cases i <;> constructor <;> refine ⟨?_, ?_, ?_⟩
+      fin_cases i <;>
+        norm_num [squareBitangent, squareBitangentSide, IsBitangent2, IsTangent2,
+          leftSquare, rightSquare, eval2, or_and_right, exists_or, or_imp, forall_and]
+    · intro i j hij
+      fin_cases i <;> fin_cases j <;> try exact (hij rfl).elim
       all_goals
         first
-        | solve | norm_num [squareBitangent]
-        | (intro p hp
-           rcases hp with rfl | rfl | rfl | rfl <;>
-             norm_num [squareBitangent, squareBitangentSide, eval2])
-        | (refine ⟨(-2, 0), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(-1, 0), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(-1, 1), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(-2, 1), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(1, 0), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(2, 0), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(2, 1), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(1, 1), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-    · intro i j h
-      fin_cases i <;> fin_cases j
-      all_goals
-        first
-        | exact (h rfl).elim
-        | (refine ⟨(-2, 0), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(-1, 0), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(-1, 1), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-        | (refine ⟨(-2, 1), ?_, ?_⟩ <;> (solve | norm_num [leftSquare, rightSquare, squareBitangent, eval2, Prod.mk.injEq]))
-  · intro d U V u
+        | refine ⟨(-2, 0), ?_, ?_⟩ <;> norm_num [leftSquare, squareBitangent, eval2] <;> done
+        | refine ⟨(-1, 0), ?_, ?_⟩ <;> norm_num [leftSquare, squareBitangent, eval2] <;> done
+        | refine ⟨(-1, 1), ?_, ?_⟩ <;> norm_num [leftSquare, squareBitangent, eval2] <;> done
+        | refine ⟨(-2, 1), ?_, ?_⟩ <;> norm_num [leftSquare, squareBitangent, eval2] <;> done
+  · intro d V W u
+    simp only [IsInnerBitangent, SupportsMinkowskiDiffAtZero, dotSub]
     constructor
-    · rintro ⟨c, hn, ⟨v, hv, ev⟩, hu, ⟨w, hw, ew⟩, hl⟩
-      refine ⟨hn, ⟨v, w, hv, hw, by rw [dot_sub, ev, ew, sub_self]⟩, ?_⟩
-      intro p q hp hq
-      rw [dot_sub]
-      exact sub_nonpos.mpr ((hu p hp).trans (hl q hq))
-    · rintro ⟨hn, ⟨v, w, hv, hw, he⟩, hs⟩
-      have heq : dot u v = dot u w := by rwa [dot_sub, sub_eq_zero] at he
-      refine ⟨dot u v, hn, ⟨v, hv, rfl⟩, ?_, ⟨w, hw, heq.symm⟩, ?_⟩
-      · intro p hp
-        rw [heq]
-        have h := hs p w hp hw
-        rwa [dot_sub, sub_nonpos] at h
-      · intro q hq
-        have h := hs v q hv hq
-        rwa [dot_sub, sub_nonpos] at h
+    · rintro ⟨c, h, ⟨v, hv, he⟩, hl, ⟨w, hw, hf⟩, hr⟩
+      exact ⟨h, ⟨v, w, hv, hw, by linarith⟩, fun x y hx hy => by linarith [hl x hx, hr y hy]⟩
+    · rintro ⟨h, ⟨v, w, hv, hw, he⟩, hl⟩
+      exact ⟨dot u v, h, ⟨v, hv, rfl⟩, fun x hx => by linarith [hl x w hx hw],
+        ⟨w, hw, by linarith⟩, fun y hy => by linarith [hl v y hv hy]⟩
   · intro n hn
-    dsimp only
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rintro p ⟨k, rfl⟩
-      rfl
-    · rintro p ⟨k, rfl⟩
-      rfl
+    · rintro p ⟨k, rfl⟩; rfl
+    · rintro p ⟨k, rfl⟩; rfl
     · intro i
       have hi := i.isLt
-      let k : Fin n := ⟨i.val, by omega⟩
-      have h₀ := (quad_zero i.val i.val).2 (Or.inl rfl)
-      have h₁ := (quad_zero i.val (i.val + 1)).2 (Or.inr rfl)
-      have ev₀ := (eval_v3 i.val i.val).trans h₀
-      have ev₁ := (eval_v3 i.val (i.val + 1)).trans h₁
-      have ew₀ := (eval_w3 i.val i.val).trans h₀
-      have ew₁ := (eval_w3 i.val (i.val + 1)).trans h₁
-      refine ⟨?_, ?_, ev₀, ev₁, ew₀, ew₁, ?_, ?_⟩
-      · refine ⟨Or.inr (Or.inl one_ne_zero), ⟨v3 i.val, ⟨k, rfl⟩, ev₀⟩, ?_⟩
-        rintro p ⟨l, rfl⟩
-        exact (eval_v3 i.val l.val).symm ▸ quad_nonneg i.val l.val
-      · refine ⟨Or.inr (Or.inl one_ne_zero), ⟨w3 i.val, ⟨k, rfl⟩, ew₀⟩, ?_⟩
-        rintro p ⟨l, rfl⟩
-        exact (eval_w3 i.val l.val).symm ▸ quad_nonneg i.val l.val
-      · exact fun he => adjacent (i := i.val) rfl rfl (congrArg Prod.fst he)
-      · exact fun he => adjacent (i := i.val) rfl rfl (congrArg Prod.fst he)
-    · intro i j hij
-      obtain ⟨k, hi, hj⟩ := pick i j hij
-      refine ⟨v3 k.val, ⟨k, rfl⟩, ?_⟩
-      rw [eval_v3, eval_v3]
-      exact fun he => hj (he.mp hi)
-  · intro W hw P S h
-    let V : ℚ × ℚ → Prop := fun p => ∃ z, W (p.1, p.2, z)
-    have ht (i : Fin 3) : IsTangent2 V (P i).1 (P i).2 0 (S i) := by
-      obtain ⟨hn, ⟨p, hp, ep⟩, hs⟩ := h i
-      refine ⟨?_, ⟨(p.1, p.2.1), ⟨p.2.2, ?_⟩, ?_⟩, ?_⟩
-      · simpa using hn
-      · simpa only [Prod.mk.eta] using hp
-      · simpa [eval3, eval2] using ep
-      · rintro q ⟨z, hz⟩
-        simpa [eval3, eval2] using hs (q.1, q.2, z) hz
+      have hv : parabola i i = 0 := (parabolaZero _ _).mpr (.inl rfl)
+      have hw : parabola i (i.val + 1) = 0 := (parabolaZero _ _).mpr (.inr rfl)
+      refine ⟨?_, ?_, (vThree _ _).trans hv, (vThree _ _).trans hw,
+        (wThree _ _).trans hv, (wThree _ _).trans hw, ?_, ?_⟩
+      · exact ⟨Or.inr (Or.inl one_ne_zero), ⟨v3 i, ⟨⟨i, by omega⟩, rfl⟩, (vThree _ _).trans hv⟩,
+          fun _ ⟨k, hk⟩ => hk.symm ▸ by rw [vThree]; exact parabolaNonneg _ _⟩
+      · exact ⟨Or.inr (Or.inl one_ne_zero), ⟨w3 i, ⟨⟨i, by omega⟩, rfl⟩, (wThree _ _).trans hv⟩,
+          fun _ ⟨k, hk⟩ => hk.symm ▸ by rw [wThree]; exact parabolaNonneg _ _⟩
+      · intro h; have := congrArg Prod.fst h; simp [v3] at this
+      · intro h; have := congrArg Prod.fst h; simp [w3] at this
+    · intro i j h
+      obtain ⟨k, hk⟩ := parabolaDiff i j h
+      exact ⟨v3 k, ⟨k, rfl⟩, by simpa only [vThree] using hk⟩
+  · intro W hW P S H
+    let V (p : ℚ × ℚ) := ∃ z, W (p.1, p.2, z)
+    have T (i : Fin 3) : IsTangent2 V (P i).1 (P i).2 0 (S i) := by
+      obtain ⟨h, ⟨⟨x, y, z⟩, hp, he⟩, hh⟩ := H i
+      refine ⟨by simpa using h, ⟨(x,y), ⟨z,hp⟩, by simpa [eval2, eval3] using he⟩, ?_⟩
+      rintro ⟨x,y⟩ ⟨z,hz⟩
+      simpa [eval2, eval3] using hh (x,y,z) hz
     have hb (i : Fin 3) : (P i).2 ≠ 0 := by
       intro hz
-      obtain ⟨hn, ⟨p, hp, ep⟩, _⟩ := ht i
-      obtain ⟨z, hz'⟩ := hp
-      have hx : p.1 ≠ 0 := (hw _ hz').ne'
-      have ha := hn.resolve_right (fun hne => hne hz)
-      simp [eval2, hz, ha, hx] at ep
-    let C : Fin 3 → Bool := fun i => side (P i).2 (S i)
-    obtain ⟨i, j, hij, hc⟩ := Fintype.exists_ne_map_eq_of_card_lt C (by decide)
-    change side (P i).2 (S i) = side (P j).2 (S j) at hc
-    have gh (k : Fin 3) : graph V (slope (P k).1 (P k).2) 0 (side (P k).2 (S k)) := by
-      simpa [height] using tangent_graph (hb k) (ht k)
-    have hm := (graph_unique (U := fun p => p = (0, 0))
-      (s := true)
-      (by rintro p rfl q ⟨z, hz⟩; exact hw _ hz)
-      (origin_graph _ _) (origin_graph _ _) (gh i) (hc ▸ gh j)).1
-    refine ⟨i, j, hij, fun p => ?_⟩
-    have he (k : Fin 3) :
-        eval3 (P k).1 (P k).2 0 0 p = 0 ↔
-          p.2.1 = slope (P k).1 (P k).2 * p.1 := by
-      simpa [eval3, eval2, height] using
-        zero_graph (P k).1 (P k).2 0 (hb k) (p.1, p.2.1)
-    rw [he i, he j, hm]
-  · intro U V p q r hpq hpr hqr hp hq hr
-    rcases hp with hp | hp <;> rcases hq with hq | hq <;> rcases hr with hr | hr
-    · exact Or.inl ⟨p, q, hpq, hp, hq, Or.inl rfl, Or.inr (Or.inl rfl)⟩
-    · exact Or.inl ⟨p, q, hpq, hp, hq, Or.inl rfl, Or.inr (Or.inl rfl)⟩
-    · exact Or.inl ⟨p, r, hpr, hp, hr, Or.inl rfl, Or.inr (Or.inr rfl)⟩
-    · exact Or.inr ⟨q, r, hqr, hq, hr, Or.inr (Or.inl rfl), Or.inr (Or.inr rfl)⟩
-    · exact Or.inl ⟨q, r, hqr, hq, hr, Or.inr (Or.inl rfl), Or.inr (Or.inr rfl)⟩
-    · exact Or.inr ⟨p, r, hpr, hp, hr, Or.inl rfl, Or.inr (Or.inr rfl)⟩
-    · exact Or.inr ⟨p, q, hpq, hp, hq, Or.inl rfl, Or.inr (Or.inl rfl)⟩
-    · exact Or.inr ⟨p, q, hpq, hp, hq, Or.inl rfl, Or.inr (Or.inl rfl)⟩
+      obtain ⟨p, ⟨z, hp⟩, he⟩ := (T i).2.1
+      exact (mul_ne_zero ((T i).1.resolve_right (not_not_intro hz)) (hW _ hp).ne')
+        (by simpa [eval2, hz] using he)
+    obtain ⟨i, j, hij, he⟩ := collide (fun i => side (P i).2 (S i)) (by decide)
+    obtain ⟨⟨p, ⟨z, hp⟩, hl⟩, ⟨q, ⟨w, hq⟩, hr⟩⟩ :=
+      bracket (hb i) (hb j) he (T i) (T j)
+    simp only [zero_div, sub_self, sub_zero] at hl hr
+    have ha := sub_eq_zero.mp (le_antisymm (nonpos_of_mul_nonpos_left hl (hW _ hp))
+      (nonneg_of_mul_nonneg_left hr (hW _ hq)))
+    exact ⟨i, j, hij, fun p => by
+      simpa [eval2, eval3] using normalizedLine (c := 0) (C := 0) (hb i) (hb j) ha (by simp) (p.1,p.2.1)⟩
+  · intro V W x y z hxy hxz hyz hx hy hz
+    rcases hx with hx | hx <;> rcases hy with hy | hy <;> rcases hz with hz | hz
+    all_goals
+      first
+      | exact Or.inl ⟨x, y, hxy, hx, hy, .inl rfl, .inr (.inl rfl)⟩
+      | exact Or.inl ⟨x, z, hxz, hx, hz, .inl rfl, .inr (.inr rfl)⟩
+      | exact Or.inl ⟨y, z, hyz, hy, hz, .inr (.inl rfl), .inr (.inr rfl)⟩
+      | exact Or.inr ⟨x, y, hxy, hx, hy, .inl rfl, .inr (.inl rfl)⟩
+      | exact Or.inr ⟨x, z, hxz, hx, hz, .inl rfl, .inr (.inr rfl)⟩
+      | exact Or.inr ⟨y, z, hyz, hy, hz, .inr (.inl rfl), .inr (.inr rfl)⟩
   · intro n hn
-    dsimp only
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rintro p ⟨k, rfl⟩
-      change 1 ≤ (k.val : ℚ) + 1
-      exact le_add_of_nonneg_left (Nat.cast_nonneg _)
-    · rintro p ⟨k, rfl⟩
-      rfl
+    · rintro p ⟨k, rfl⟩; simp [v4]
+    · rintro p ⟨k, rfl⟩; rfl
     · intro i j
       have hi := i.isLt
       have hj := j.isLt
-      let k : Fin n := ⟨i.val, by omega⟩
-      let l : Fin n := ⟨j.val, by omega⟩
-      have ev₀ := (eval_v4 i.val j.val i.val).trans
-        (mul_eq_zero_of_right _ ((quad_zero _ _).2 (Or.inl rfl)))
-      have ev₁ := (eval_v4 i.val j.val (i.val + 1)).trans
-        (mul_eq_zero_of_right _ ((quad_zero _ _).2 (Or.inr rfl)))
-      have ew₀ := (eval_w4 i.val j.val j.val).trans
-        (mul_eq_zero_of_right _ ((quad_zero _ _).2 (Or.inl rfl)))
-      have ew₁ := (eval_w4 i.val j.val (j.val + 1)).trans
-        (mul_eq_zero_of_right _ ((quad_zero _ _).2 (Or.inr rfl)))
-      have hh : (hyper4 i.val j.val).1.2 ≠ 0 := (weight_pos j.val).ne'
-      refine ⟨?_, ?_, ev₀, ev₁, ew₀, ew₁, ?_, ?_⟩
-      · refine ⟨Or.inr (Or.inl hh), ⟨v4 i.val, ⟨k, rfl⟩, ev₀⟩, ?_⟩
-        rintro p ⟨k', rfl⟩
-        exact (eval_v4 i.val j.val k'.val).symm ▸
-          mul_nonneg (weight_pos j.val).le (quad_nonneg i.val k'.val)
-      · refine ⟨Or.inr (Or.inl hh), ⟨w4 j.val, ⟨l, rfl⟩, ew₀⟩, ?_⟩
-        rintro p ⟨l', rfl⟩
-        exact (eval_w4 i.val j.val l'.val).symm ▸
-          mul_nonneg (weight_pos i.val).le (quad_nonneg j.val l'.val)
-      · exact fun he => adjacent (i := i.val) rfl rfl (congrArg (fun p => p.1.1) he)
-      · exact fun he => adjacent (i := j.val) rfl rfl (congrArg (fun p => p.2.1) he)
-    · intro i j i' j' h
+      have vi : parabola i i = 0 := (parabolaZero _ _).mpr (.inl rfl)
+      have vnext : parabola i (i.val+1) = 0 := (parabolaZero _ _).mpr (.inr rfl)
+      have wj : parabola j j = 0 := (parabolaZero _ _).mpr (.inl rfl)
+      have wnext : parabola j (j.val+1) = 0 := (parabolaZero _ _).mpr (.inr rfl)
+      refine ⟨?_, ?_, by rw [vFour, vi, mul_zero], by rw [vFour, vnext, mul_zero],
+        by rw [wFour, wj, mul_zero], by rw [wFour, wnext, mul_zero], ?_, ?_⟩
+      · refine ⟨Or.inr (Or.inl (factorPos j).ne'), ⟨v4 i, ⟨⟨i, by omega⟩, rfl⟩, ?_⟩, ?_⟩
+        · rw [vFour, vi, mul_zero]
+        · rintro _ ⟨k, rfl⟩; rw [vFour]; exact mul_nonneg (factorPos _).le (parabolaNonneg _ _)
+      · refine ⟨Or.inr (Or.inl (factorPos j).ne'), ⟨w4 j, ⟨⟨j, by omega⟩, rfl⟩, ?_⟩, ?_⟩
+        · rw [wFour, wj, mul_zero]
+        · rintro _ ⟨k, rfl⟩; rw [wFour]; exact mul_nonneg (factorPos _).le (parabolaNonneg _ _)
+      · intro h; have := congrArg (fun p => p.1.1) h; simp [v4] at this
+      · intro h; have := congrArg (fun p => p.2.1) h; simp [w4] at this
+    · intro i j I J h
       rcases h with hi | hj
-      · obtain ⟨k, h₀, h₁⟩ := pick i i' hi
-        refine ⟨v4 k.val, Or.inl ⟨k, rfl⟩, ?_⟩
-        rw [eval_v4, eval_v4, mul_eq_zero_iff_left (weight_pos j.val).ne',
-          mul_eq_zero_iff_left (weight_pos j'.val).ne']
-        exact fun he => h₁ (he.mp h₀)
-      · obtain ⟨k, h₀, h₁⟩ := pick j j' hj
-        refine ⟨w4 k.val, Or.inr ⟨k, rfl⟩, ?_⟩
-        rw [eval_w4, eval_w4, mul_eq_zero_iff_left (weight_pos i.val).ne',
-          mul_eq_zero_iff_left (weight_pos i'.val).ne']
-        exact fun he => h₁ (he.mp h₀)
+      · obtain ⟨k, hk⟩ := parabolaDiff i I hi
+        exact ⟨v4 k, .inl ⟨k, rfl⟩, by simpa [vFour, (factorPos _).ne'] using hk⟩
+      · obtain ⟨k, hk⟩ := parabolaDiff j J hj
+        exact ⟨w4 k, .inr ⟨k, rfl⟩, by simpa [wFour, (factorPos _).ne'] using hk⟩

@@ -1093,7 +1093,9 @@ for l in lines:
 
 if target.get("decl"):
     d = re.escape(target["decl"])
-    if any(re.search(r"(?<![\w.])" + d + r"(?![\w.])", re.sub(r"type_of%\s*@" + d, "", c)) for c in (code, split_tokens(code))):
+    # A prime continues main, but after an escaped name (e.g. «167»'' s) it starts a new token.
+    end = r"(?![\w.])" if d.endswith("»") else r"(?![\w.'])"
+    if any(re.search(r"(?<![\w.])" + d + end, re.sub(r"type_of%\s*@" + d, "", c)) for c in (code, split_tokens(code))):
         errors.append(f"the file must not use the upstream declaration {target['decl']} itself")
 
 # ---- per kind ----------------------------------------------------------------------------------

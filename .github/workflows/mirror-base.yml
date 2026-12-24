@@ -19,7 +19,7 @@ jobs:
   base:
     if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (github.event_name == 'workflow_dispatch' || vars.OMA_MIRROR_URL != '' || vars.OMA_PUBLISHER_MIRROR_URL != '') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 355
     env:
       WS: /mnt/oma/ws
       GIT_TERMINAL_PROMPT: '0'
@@ -58,16 +58,44 @@ jobs:
           python3 -I tools/mirror_artifact.py workspace /mnt/oma/mirror-artifact-job "$RUNNER_TEMP/oma-mirror-artifact" >> "$GITHUB_OUTPUT"
       - name: Build a base artifact without R2 credentials
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.store == 'artifact' }}
+        id: artifact_build
+        timeout-minutes: 165
         env:
           OMA_MIRROR_STATE: ${{ steps.artifact_disk.outputs.root }}/state
           OMA_MIRROR_GITHUB_TOKEN: ${{ github.token }}
           OMA_MIRROR_STORE: dir
+          OMA_MIRROR_BASE_PHASE: build
           OMA_MIRROR_EPHEMERAL_BASE: '1'
           OMA_MIRROR_SHORT_FETCH_RETRY: '1'
           OMA_MIRROR_OUT: ${{ steps.artifact_disk.outputs.root }}/artifact
+        run: |
+          bash tools/mirror_snapshot.sh --base
+          if [[ -f "$OMA_MIRROR_STATE/unchecked/base.bundle" && -f "$OMA_MIRROR_STATE/unchecked/unchecked.json" ]]; then
+            echo 'unchecked=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the unchecked base checkpoint
+        if: ${{ always() && steps.artifact_build.outputs.unchecked == 'true' }}
+        timeout-minutes: 10
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mirror-base-unchecked
+          path: ${{ steps.artifact_disk.outputs.root }}/state/unchecked/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+      - name: Check the base artifact without R2 credentials
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.store == 'artifact' }}
+        id: artifact_check
+        timeout-minutes: 165
+        env:
+          OMA_MIRROR_STATE: ${{ steps.artifact_disk.outputs.root }}/state
+          OMA_MIRROR_STORE: dir
+          OMA_MIRROR_BASE_PHASE: check
+          OMA_MIRROR_OUT: ${{ steps.artifact_disk.outputs.root }}/artifact
         run: bash tools/mirror_snapshot.sh --base
       - name: Save the verified base and manifest
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.store == 'artifact' }}
+        if: ${{ success() && steps.artifact_check.outcome == 'success' }}
+        timeout-minutes: 10
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mirror-base

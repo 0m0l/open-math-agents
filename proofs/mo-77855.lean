@@ -1,146 +1,120 @@
 import OMAStatements.S_mo_77855
-import Mathlib.Data.Nat.Bitwise
+import Mathlib
 
+-- Problem: mo-77855
+-- Upstream: https://mathoverflow.net/questions/77855
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_77855
 open OMA.S_mo_77855
 
-namespace OMA.P_mo_77855
+lemma bitLt {y x : Nat} (h : memHF y x = true) : y < x := by
+  by_contra! hle
+  exact Bool.false_ne_true ((Nat.testBit_lt_two_pow
+    (lt_of_le_of_lt hle (Nat.lt_two_pow_self (n := y)))).symm.trans h)
 
-lemma member_lt {y x : Nat} (h : memHF y x = true) : y < x := by
-  by_contra hn
-  have hb := Nat.testBit_lt_two_pow (Nat.lt_of_le_of_lt (Nat.le_of_not_gt hn)
-    (Nat.lt_two_pow_self (n := y)))
-  change x.testBit y = true at h
-  rw [hb] at h
-  contradiction
-
-lemma rank_aux_ge (x k y : Nat) (hy : y < k) (hm : memHF y x = true) :
-    rankHF y + 1 ≤ rankHFAux x k (fun j _ => rankHF j) := by
-  induction k with
-  | zero => omega
-  | succ k ih =>
+lemma strictRank (y x : Nat) (h : memHF y x = true) : rankHF y < rankHF x := by
+  have aux (k : Nat) (hk : y < k) :
+      rankHF y < rankHFAux x k (fun j _ => rankHF j) := by
+    induction k with
+    | zero => omega
+    | succ k ih =>
       rw [rankHFAux]
-      by_cases he : y = k
-      · subst y
-        simp only [hm, if_true]
-        exact Nat.le_max_right _ _
-      · have h := ih (by omega)
+      by_cases e : y = k
+      · subst k
+        simp only [h, if_true, Nat.max_def]
+        split <;> omega
+      · have := ih (by omega)
+        simp only [Nat.max_def]
         split
-        · exact h.trans (Nat.le_max_left _ _)
-        · exact h
+        · split <;> omega
+        · exact this
+  conv => rhs; rw [rankHF]
+  exact aux x (bitLt h)
 
-lemma rank_lt (y x : Nat) (hm : memHF y x = true) : rankHF y < rankHF x := by
-  rw [rankHF.eq_def x]
-  exact rank_aux_ge x x y (member_lt hm) hm
-
-lemma rank_bound (r x : Nat) (hx : rankHF x ≤ r) : x < rankBound r := by
+lemma bound (r x : Nat) (h : rankHF x ≤ r) : x < rankBound r := by
   induction r generalizing x with
   | zero =>
-      change x < 1
-      apply Nat.lt_pow_two_of_testBit (n := 0)
-      intro i _
-      cases hb : memHF i x with
-      | false => exact hb
-      | true => have := rank_lt i x hb; omega
+    by_cases e : x = 0
+    · simp [e, rankBound]
+    have := strictRank _ x (Nat.testBit_log2 e)
+    omega
   | succ r ih =>
-      change x < 2 ^ rankBound r
-      apply Nat.lt_pow_two_of_testBit
-      intro i hi
-      cases hb : memHF i x with
-      | false => exact hb
-      | true =>
-          have h := rank_lt i x hb
-          have := ih i (by omega)
-          omega
+    rw [rankBound]
+    apply Nat.lt_pow_two_of_testBit
+    intro i hi
+    cases e : x.testBit i with
+    | false => rfl
+    | true =>
+      have := strictRank i x e
+      exact False.elim (Nat.not_lt_of_ge hi (ih i (by omega)))
 
-lemma bounded_union (C : Nat → Prop) (f : Nat → Nat) (k : Nat)
-    (h : ∀ b < k, isSmall (fun a => C a ∧ f a = b)) :
-    isSmall (fun a => C a ∧ f a < k) := by
-  induction k with
-  | zero => exact ⟨0, fun _ ha => False.elim (Nat.not_lt_zero _ ha.2)⟩
-  | succ k ih =>
-      obtain ⟨n, hn⟩ := ih (fun b hb => h b (by omega))
-      obtain ⟨m, hm⟩ := h k (Nat.lt_succ_self k)
-      refine ⟨n + m, fun a ha => ?_⟩
-      by_cases he : f a = k
-      · have := hm a ⟨ha.1, he⟩
-        omega
-      · have hfa := ha.2
-        have := hn a ⟨ha.1, by omega⟩
-        omega
+end OMA.Aux_mo_77855
 
-lemma least_nat (em : ∀ P : Prop, P ∨ ¬ P) (P : Nat → Prop) (n : Nat)
-    (hn : P n) : ∃ m, P m ∧ ∀ k, P k → m ≤ k := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-      rcases em (∃ k < n, P k) with ⟨k, hk, hp⟩ | h
-      · exact ih k hk hp
-      · refine ⟨n, hn, fun k hk => ?_⟩
-        by_contra hnle
-        exact h ⟨k, Nat.lt_of_not_ge hnle, hk⟩
-
-lemma rank_zero_lt_one : rankHF 0 < rankHF 1 := by
-  exact rank_lt 0 1 rfl
-
-end OMA.P_mo_77855
-
-open OMA.P_mo_77855
+open OMA.S_mo_77855 OMA.Aux_mo_77855
 
 theorem OMA.solution : type_of% @OMA.S_mo_77855.main := by
-  refine ⟨⟨rank_lt, rank_bound⟩, ?_, ?_, ?_, ?_⟩
-  · intro bSet C f hmap
+  have lower : rankHF 0 < rankHF 1 := strictRank 0 1 (by rfl)
+  refine ⟨⟨strictRank, bound⟩, ?_, ⟨?_, ?_⟩, ?_, ?_⟩
+  · intro s C f maps
     constructor
-    · rintro ⟨n, hn⟩ b _
-      exact ⟨n, fun a ha => hn a ha.1⟩
-    · intro hf
-      obtain ⟨n, hn⟩ := bounded_union C f bSet (fun b _ => by
-        cases hb : memHF b bSet with
-        | true => exact hf b hb
-        | false =>
-            refine ⟨0, fun a ha => ?_⟩
-            have hm := hmap a ha.1
-            rw [ha.2, hb] at hm
-            contradiction)
-      exact ⟨n, fun a ha => hn a ⟨ha, member_lt (hmap a ha)⟩⟩
-  · constructor
-    · intro em A B f hs
-      have pick (b : Nat) (hb : B b) : ∃ a, scottSub A f a ∧ f a = b := by
-        obtain ⟨a, ha, he⟩ := hs b hb
-        obtain ⟨_, ⟨c, hc, hce, hr⟩, hmin⟩ :=
-          least_nat em (fun n => ∃ c, A c ∧ f c = b ∧ rankHF c = n)
-            (rankHF a) ⟨a, ha, he, rfl⟩
-        refine ⟨c, ⟨hc, fun d hd hde => ?_⟩, hce⟩
-        rw [hr]
-        exact hmin _ ⟨d, hd, hde.trans hce, rfl⟩
-      refine ⟨pick, fun b hb => ?_⟩
-      obtain ⟨a, ha, he⟩ := pick b hb
-      refine ⟨rankBound (rankHF a), fun c hc => rank_bound _ _ ?_⟩
-      exact hc.1.2 a ha.1 (he.trans hc.2.symm)
-    · intro h P
-      let A : Nat → Prop := fun a => a = 1 ∨ (a = 0 ∧ P)
-      obtain ⟨a, ha, _⟩ :=
-        (h A (fun b => b = 0) (fun _ => 0) (fun _ hb => ⟨1, Or.inl rfl, hb.symm⟩)).1 0 rfl
-      rcases ha.1 with h1 | ⟨_, hp⟩
-      · refine Or.inr (fun hp => ?_)
-        have hle := ha.2 0 (Or.inr ⟨rfl, hp⟩) rfl
-        rw [h1] at hle
-        exact (Nat.not_lt_of_ge hle) rank_zero_lt_one
-      · exact Or.inl hp
-  · refine ⟨fun w a => a = 1 ∨ (w = true ∧ a = 0),
-      fun _ b => b = 0, fun _ => 0, ?_, ?_, rfl, ?_⟩
-    · intro w w' a hw ha
-      rcases ha with h1 | ⟨ht, h0⟩
-      · exact Or.inl h1
-      · rcases hw with hf | ht'
-        · simp [ht] at hf
-        · exact Or.inr ⟨ht', h0⟩
-    · intro w b hb
-      exact ⟨1, Or.inl rfl, hb.symm⟩
-    · intro a ha
-      rcases ha.1 with h1 | ⟨hf, _⟩
-      · have hle := ha.2 true (Or.inl rfl) 0 (Or.inr ⟨rfl, rfl⟩) rfl
-        rw [h1] at hle
-        exact (Nat.not_lt_of_ge hle) rank_zero_lt_one
-      · contradiction
+    · rintro ⟨N, hN⟩ b _
+      exact ⟨N, fun a ha => hN a ha.1⟩
+    · intro fibers
+      have aux (k : Nat) : ∃ N : Nat, ∀ a, C a → f a < k → a < N := by
+        induction k with
+        | zero => exact ⟨0, fun a _ h => False.elim (Nat.not_lt_zero _ h)⟩
+        | succ k ih =>
+          obtain ⟨N, hN⟩ := ih
+          by_cases hk : memHF k s = true
+          · obtain ⟨M, hM⟩ := fibers k hk
+            refine ⟨max N M, ?_⟩
+            intro a ha h
+            by_cases e : f a = k
+            · exact lt_of_lt_of_le (hM a ⟨ha, e⟩) (le_max_right _ _)
+            · exact lt_of_lt_of_le (hN a ha (by omega)) (le_max_left _ _)
+          · refine ⟨N, ?_⟩
+            intro a ha h
+            have ne : f a ≠ k := fun e => hk (e ▸ maps a ha)
+            exact hN a ha (by omega)
+      obtain ⟨N, hN⟩ := aux s
+      exact ⟨N, fun a ha => hN a ha (bitLt (maps a ha))⟩
+  · intro em A B f onto
+    constructor
+    · intro b hb
+      let p := fun n => ∃ a, A a ∧ f a = b ∧ rankHF a = n
+      let : DecidablePred p := fun n => Classical.choice
+        (show Nonempty (Decidable (p n)) from
+          (em (p n)).elim (fun h => ⟨isTrue h⟩) (fun h => ⟨isFalse h⟩))
+      obtain ⟨x, hx, ex⟩ := onto b hb
+      have hp : ∃ n, p n := ⟨_, x, hx, ex, rfl⟩
+      obtain ⟨a, ha, ea, ra⟩ := Nat.find_spec hp
+      refine ⟨a, ⟨ha, ?_⟩, ea⟩
+      intro y hy ey
+      rw [ra]
+      exact Nat.find_min' hp ⟨y, hy, ey.trans ea, rfl⟩
+    · intro b hb
+      obtain ⟨x, hx, ex⟩ := onto b hb
+      exact ⟨rankBound (rankHF x), fun a ha =>
+        bound _ a (ha.1.2 x hx (ex.trans ha.2.symm))⟩
+  · intro collect P
+    obtain ⟨a, ⟨ha, least⟩, _⟩ :=
+      (collect (fun x => x = 1 ∨ P) (fun b => b = 0) (fun _ => 0)
+        (fun b hb => ⟨1, Or.inl rfl, hb.symm⟩)).1 0 rfl
+    rcases ha with rfl | hp
+    · exact Or.inr fun hp => lower.not_ge (least 0 (Or.inr hp) rfl)
+    · exact Or.inl hp
+  · refine ⟨fun w a => a = 1 ∨ w = true, fun _ b => b = 0, fun _ => 0,
+      ?_, fun _ _ hb => ⟨1, Or.inl rfl, hb.symm⟩, rfl, ?_⟩
+    · intro w v a h ha
+      unfold kripkeLe at h
+      grind
+    · rintro a ⟨ha, least⟩
+      have e : a = 1 := by simpa using ha
+      subst a
+      exact lower.not_ge (least true (Or.inl rfl) 0 (Or.inr rfl) rfl)
   · intro z h
     have := h (z - 1)
     omega

@@ -1,336 +1,259 @@
 import OMAStatements.S_mo_459135
 import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
-import Mathlib.Tactic
 
 open MeasureTheory Set
-open scoped ENNReal
+open OMA.S_mo_459135
 
-namespace OMA.TransportProof
+namespace OMA.P_mo_459135
+
+variable {X : Type*} [MeasurableSpace X]
+
+def Costs (a b : Measure X) (f : X × X → ℝ) : Set ℝ :=
+  {c | ∃ γ : Measure (X × X), γ.map Prod.fst = a ∧ γ.map Prod.snd = b ∧ c = ∫ p, f p ∂γ}
+
+lemma costs_nonempty (a b : Measure X) [IsProbabilityMeasure a] [IsProbabilityMeasure b]
+    (f : X × X → ℝ) : (Costs a b f).Nonempty :=
+  ⟨_, a.prod b, by simp, by simp, rfl⟩
+
+lemma costs_bdd {a b : Measure X} {f : X × X → ℝ} (hf : ∀ p, 0 ≤ f p) :
+    BddBelow (Costs a b f) := by
+  refine ⟨0, ?_⟩
+  rintro c ⟨γ, _, _, rfl⟩
+  exact integral_nonneg hf
+
+lemma costs_iso {a b : Measure X} {f g : X × X → ℝ} (e : ℝ ≃o ℝ)
+    (h : ∀ γ : Measure (X × X), γ.map Prod.fst = a → γ.map Prod.snd = b →
+      (∫ p, g p ∂γ) = e (∫ p, f p ∂γ)) :
+    Costs a b g = e '' Costs a b f := by
+  ext c
+  constructor
+  · rintro ⟨γ, h₁, h₂, rfl⟩
+    exact ⟨_, ⟨γ, h₁, h₂, rfl⟩, (h γ h₁ h₂).symm⟩
+  · rintro ⟨_, ⟨γ, h₁, h₂, rfl⟩, rfl⟩
+    exact ⟨γ, h₁, h₂, (h γ h₁ h₂).symm⟩
+
+lemma costs_le {a b : Measure X} {f g : X × X → ℝ}
+    (hb : BddBelow (Costs a b f)) (hn : (Costs a b g).Nonempty)
+    (h : ∀ γ : Measure (X × X), γ.map Prod.fst = a → γ.map Prod.snd = b →
+      (∫ p, f p ∂γ) ≤ ∫ p, g p ∂γ) : sInf (Costs a b f) ≤ sInf (Costs a b g) := by
+  apply le_csInf hn
+  rintro c ⟨γ, h₁, h₂, rfl⟩
+  exact (csInf_le hb ⟨γ, h₁, h₂, rfl⟩).trans (h γ h₁ h₂)
+
+lemma coupling_int [TopologicalSpace X] [T2Space X] [SecondCountableTopology X] [BorelSpace X]
+    {a b : Measure X} [IsProbabilityMeasure a] {K : Set X} (hK : IsCompact K)
+    (ha : a Kᶜ = 0) (hb : b Kᶜ = 0) {γ : Measure (X × X)}
+    (h₁ : γ.map Prod.fst = a) (h₂ : γ.map Prod.snd = b)
+    {f : X × X → ℝ} (hf : Continuous f) : Integrable f γ := by
+  letI : IsProbabilityMeasure (γ.map Prod.fst) := h₁ ▸ inferInstance
+  letI : IsProbabilityMeasure γ := Measure.isProbabilityMeasure_of_map Prod.fst
+  have hfst : ∀ᵐ p ∂γ, p.1 ∈ K :=
+    (ae_map_iff measurable_fst.aemeasurable hK.measurableSet).mp (h₁.symm ▸ ha)
+  have hsnd : ∀ᵐ p ∂γ, p.2 ∈ K :=
+    (ae_map_iff measurable_snd.aemeasurable hK.measurableSet).mp (h₂.symm ▸ hb)
+  have hmem : ∀ᵐ p ∂γ, p ∈ K ×ˢ K := hfst.and hsnd
+  have hi := hf.continuousOn.integrableOn_compact (μ := γ) (hK.prod hK)
+  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hmem] at hi
+
+lemma costs_push {a b : Measure X} {f : X × X → ℝ} {T S : X → X}
+    (hT : Measurable T) (hS : Measurable S) (hl : Function.LeftInverse S T)
+    (hr : Function.RightInverse S T) (hf : Measurable f) :
+    Costs (a.map T) b f = Costs a b (fun p => f (T p.1, p.2)) := by
+  have push (U : X → X) (hU : Measurable U) (γ : Measure (X × X)) :
+      let P : X × X → X × X := fun p => (U p.1, p.2)
+      ((γ.map P).map Prod.fst = (γ.map Prod.fst).map U) ∧
+      ((γ.map P).map Prod.snd = γ.map Prod.snd) ∧
+      (∫ p, f p ∂(γ.map P)) = ∫ p, f (U p.1, p.2) ∂γ := by
+    dsimp only
+    have hp : Measurable (fun p : X × X => (U p.1, p.2)) := by fun_prop
+    exact ⟨by rw [Measure.map_map measurable_fst hp, Measure.map_map hU measurable_fst]; rfl,
+      by rw [Measure.map_map measurable_snd hp]; rfl,
+      integral_map hp.aemeasurable hf.aestronglyMeasurable⟩
+  ext c
+  constructor
+  · rintro ⟨γ, h₁, h₂, rfl⟩
+    let P : X × X → X × X := fun p => (S p.1, p.2)
+    have hp : Measurable P := by dsimp [P]; fun_prop
+    obtain ⟨j₁, j₂, _⟩ := push S hS γ
+    refine ⟨γ.map P, j₁.trans ?_, j₂.trans h₂, ?_⟩
+    · rw [h₁, Measure.map_map hS hT, show S ∘ T = id from funext hl, Measure.map_id]
+    · have hft : Measurable (fun p : X × X => f (T p.1, p.2)) := by fun_prop
+      rw [integral_map hp.aemeasurable hft.aestronglyMeasurable]
+      simp [P, hr.eq]
+  · rintro ⟨γ, h₁, h₂, rfl⟩
+    obtain ⟨j₁, j₂, j₃⟩ := push T hT γ
+    exact ⟨γ.map (fun p => (T p.1, p.2)), j₁.trans (congrArg (Measure.map T) h₁),
+      j₂.trans h₂, j₃.symm⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-private def gap (u v : E → ℝ) (x y : E) : ℝ :=
-  2 * (u x + v y - inner ℝ x y)
-
-private noncomputable def model (u : E → ℝ) (T : E → E) (k : ℝ) (x z : E) : ℝ :=
-  u x + inner ℝ (T x) (z - x) + (k / 2) * ‖z - x‖ ^ 2
-
-private theorem quadratic_eq (k : ℝ) (hk : k ≠ 0) (w : E) :
-    2 * inner ℝ ((1 / k) • w) w - k * ‖(1 / k) • w‖ ^ 2 = ‖w‖ ^ 2 / k := by
-  rw [real_inner_smul_left, real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs,
-    mul_pow, sq_abs]
-  field_simp
-  ring
-
-private theorem quadratic_le (k : ℝ) (hk : 0 < k) (v w : E) :
-    2 * inner ℝ v w - k * ‖v‖ ^ 2 ≤ ‖w‖ ^ 2 / k := by
-  apply (le_div_iff₀ hk).2
-  have hn := sq_nonneg ‖k • v - w‖
-  rw [norm_sub_sq_real, norm_smul, Real.norm_eq_abs, abs_of_pos hk,
-    real_inner_smul_left] at hn
-  nlinarith only [hn]
-
-private theorem gap_at {u v : E → ℝ} {T : E → E}
-    (heq : ∀ z, u z + v (T z) = inner ℝ z (T z)) (x z : E) :
-    gap u v x (T z) = 2 * (u x - u z - inner ℝ (T z) (x - z)) := by
-  rw [gap, inner_sub_right, real_inner_comm x (T z), real_inner_comm z (T z)]
-  linarith only [heq z]
-
-private theorem gap_bounds {u v : E → ℝ} {T : E → E} {m L : ℝ}
-    (hm : 0 < m) (hL : 0 < L) (hs : Function.Surjective T)
-    (hd : ∀ x y, inner ℝ x y ≤ u x + v y)
-    (heq : ∀ z, u z + v (T z) = inner ℝ z (T z))
-    (hlo : ∀ x z, model u T m x z ≤ u z)
-    (hhi : ∀ x z, u z ≤ model u T L x z) :
-    (∀ x y, ‖y - T x‖ ^ 2 / L ≤ gap u v x y) ∧
-    (∀ x y, gap u v x y ≤ ‖y - T x‖ ^ 2 / m) := by
+lemma gap_bounds (u v : E → ℝ) (T : E → E) (m L : ℝ) (hm : 0 < m) (hL : 0 < L)
+    (hs : Function.Surjective T) (he : ∀ x, u x + v (T x) = inner ℝ x (T x))
+    (hn : ∀ x y, 0 ≤ 2 * (u x + v y - inner ℝ x y))
+    (hl : ∀ x z, u x + inner ℝ (T x) (z-x) + (m/2)*‖z-x‖^2 ≤ u z)
+    (hu : ∀ x z, u z ≤ u x + inner ℝ (T x) (z-x) + (L/2)*‖z-x‖^2) (x y : E) :
+    (1/L)*‖y-T x‖^2 ≤ 2*(u x + v y - inner ℝ x y) ∧
+      2*(u x + v y - inner ℝ x y) ≤ (1/m)*‖y-T x‖^2 := by
+  have diff (z : E) : inner ℝ z y - inner ℝ x y - inner ℝ (T x) (z-x) =
+      inner ℝ (y-T x) (z-x) := by
+    rw [inner_sub_left, real_inner_comm (z-x) y, inner_sub_left]
+  have scale (c : ℝ) (hc : 0 < c) :
+      ‖c⁻¹ • (y-T x)‖^2 = (c⁻¹)^2 * ‖y-T x‖^2 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hc), mul_pow]
   constructor
-  · intro x y
-    let a : E := (1 / L) • (y - T x)
-    have h₁ := hd (x + a) y
-    have h₂ := hhi x (x + a)
-    simp only [model, add_sub_cancel_left] at h₂
-    rw [inner_add_left] at h₁
-    rw [← quadratic_eq L hL.ne' (y - T x)]
-    change 2 * inner ℝ a (y - T x) - L * ‖a‖ ^ 2 ≤ gap u v x y
-    rw [inner_sub_right, ← real_inner_comm a (T x), gap]
-    linarith only [h₁, h₂]
-  · intro x y
-    obtain ⟨z, rfl⟩ := hs y
-    have h₁ := hlo x z
-    have h₂ := heq z
-    have h₃ := quadratic_le m hm (z - x) (T z - T x)
-    rw [inner_sub_right, inner_sub_left, inner_sub_left,
-      ← real_inner_comm x (T x), ← real_inner_comm z (T x)] at h₃
-    unfold model at h₁
-    rw [inner_sub_right] at h₁
-    unfold gap
-    linarith only [h₁, h₂, h₃]
+  · let z := x + L⁻¹ • (y-T x)
+    have hz : z-x = L⁻¹ • (y-T x) := add_sub_cancel_left x _
+    have hd := diff z
+    simp only [hz, real_inner_smul_right, real_inner_self_eq_norm_sq] at hd
+    have h := hu x z
+    simp only [hz, scale L hL, real_inner_smul_right] at h
+    have hLi : L * L⁻¹ = 1 := mul_inv_cancel₀ hL.ne'
+    have hcoef : L * (L⁻¹)^2 = L⁻¹ := by
+      rw [pow_two, ← mul_assoc, hLi, one_mul]
+    rw [one_div]
+    linear_combination hn z y + 2 * h - 2 * hd + hcoef * ‖y-T x‖^2
+  · obtain ⟨z, rfl⟩ := hs y
+    have hd := diff z
+    have h := hl x z
+    have hsq := sq_nonneg ‖(z-x) - m⁻¹ • (T z-T x)‖
+    rw [norm_sub_sq_real, real_inner_smul_right, real_inner_comm (T z-T x) (z-x), scale m hm] at hsq
+    have hmi : m * m⁻¹ = 1 := mul_inv_cancel₀ hm.ne'
+    have hcoef : m * (m⁻¹)^2 = m⁻¹ := by
+      rw [pow_two, ← mul_assoc, hmi, one_mul]
+    rw [one_div]
+    linear_combination m * hsq + 2 * h + 2 * he z + 2 * hd -
+      2 * hmi * inner ℝ (T z-T x) (z-x) + hcoef * ‖T z-T x‖^2
 
-private theorem controlled {u v : E → ℝ} {T : E → E} {m L : ℝ}
-    (hm : 0 < m) (hL : 0 < L)
-    (heq : ∀ z, u z + v (T z) = inner ℝ z (T z))
-    (hlo : ∀ x z, model u T m x z ≤ u z)
-    (hhi : ∀ x z, u z ≤ model u T L x z)
-    (h₁ : ∀ x y, ‖y - T x‖ ^ 2 / L ≤ gap u v x y)
-    (h₂ : ∀ x y, gap u v x y ≤ ‖y - T x‖ ^ 2 / m) :
-    (∀ x z, dist (T x) (T z) ≤ L * dist x z) ∧
-    (∀ x z, dist x z ≤ (1 / m) * dist (T x) (T z)) := by
-  constructor
-  · intro z x
-    have h := hhi z x
-    unfold model at h
-    have hg : gap u v x (T z) ≤ L * ‖x - z‖ ^ 2 := by
-      rw [gap_at heq]
-      linarith only [h]
-    have hsq := (div_le_iff₀ hL).1 (h₁ x (T z))
-    rw [dist_eq_norm, dist_eq_norm z x, norm_sub_rev z x]
-    apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hL.le (norm_nonneg _))).1
-    calc
-      ‖T z - T x‖ ^ 2 ≤ gap u v x (T z) * L := hsq
-      _ ≤ (L * ‖x - z‖) ^ 2 := by
-        simpa [mul_pow, pow_two, mul_assoc, mul_left_comm, mul_comm] using
-          mul_le_mul_of_nonneg_right hg hL.le
-  · intro x z
-    have h := hlo z x
-    unfold model at h
-    have hg : m * ‖x - z‖ ^ 2 ≤ gap u v x (T z) := by
-      rw [gap_at heq]
-      linarith only [h]
-    have hsq := (le_div_iff₀ hm).1 (hg.trans (h₂ x (T z)))
-    have hnorm : m * ‖x - z‖ ≤ ‖T z - T x‖ := by
-      apply (sq_le_sq₀ (mul_nonneg hm.le (norm_nonneg _)) (norm_nonneg _)).1
-      simpa [mul_pow, pow_two, mul_assoc, mul_left_comm, mul_comm] using hsq
-    rw [dist_eq_norm, dist_eq_norm (T x) (T z), norm_sub_rev (T x) (T z),
-      one_div_mul_eq_div]
-    exact (le_div_iff₀ hm).2 (by simpa [mul_comm] using hnorm)
+lemma norm_le_of_sq {a b : ℝ} (hb : 0 ≤ b) (h : a^2 ≤ b^2) : a ≤ b := by
+  by_contra! hn
+  nlinarith [mul_pos (sub_pos.mpr hn) (show 0 < a+b by linarith)]
 
-section Measure
+end OMA.P_mo_459135
 
-variable [MeasurableSpace E]
+open OMA.P_mo_459135
 
-private def Plan (α β : Measure E) (γ : Measure (E × E)) : Prop :=
-  γ.map Prod.fst = α ∧ γ.map Prod.snd = β
-
-private def values (α β : Measure E) (c : E × E → ℝ) : Set ℝ :=
-  {r | ∃ γ, Plan α β γ ∧ r = ∫ p, c p ∂γ}
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-private theorem values_nonempty (α β : Measure E)
-    [IsProbabilityMeasure α] [IsProbabilityMeasure β] (c : E × E → ℝ) :
-    (values α β c).Nonempty :=
-  ⟨_, α.prod β, ⟨by simp, by simp⟩, rfl⟩
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-private theorem values_bdd (α β : Measure E) (c : E × E → ℝ)
-    (hc : ∀ p, 0 ≤ c p) : BddBelow (values α β c) := by
-  refine ⟨0, ?_⟩
-  rintro r ⟨γ, _, rfl⟩
-  exact integral_nonneg hc
-
-private theorem inf_le_affine {s t : Set ℝ} (hs : BddBelow s) (ht : t.Nonempty)
-    {a : ℝ} (ha : 0 < a) (b : ℝ)
-    (h : ∀ y ∈ t, ∃ x ∈ s, x ≤ a * y + b) :
-    sInf s ≤ a * sInf t + b := by
-  have hh : (sInf s - b) / a ≤ sInf t := by
-    apply le_csInf ht
-    intro y hy
-    obtain ⟨x, hx, hxy⟩ := h y hy
-    apply (div_le_iff₀ ha).2
-    have := csInf_le hs hx
-    linarith only [this, hxy]
-  have := (div_le_iff₀ ha).1 hh
-  linarith only [this]
-
-variable [BorelSpace E] [SecondCountableTopology E] in
-omit [InnerProductSpace ℝ E] in
-private theorem plan_integrable {α β : Measure E} [IsProbabilityMeasure α]
-    {Ω : Set E} (hΩ : IsCompact Ω) (hα : α Ωᶜ = 0) (hβ : β Ωᶜ = 0)
-    {γ : Measure (E × E)} (hγ : Plan α β γ)
-    {f : E × E → ℝ} (hf : Continuous f) : Integrable f γ := by
-  let : IsProbabilityMeasure γ := ⟨by
-    rw [← Set.preimage_univ (f := @Prod.fst E E),
-      ← Measure.map_apply measurable_fst MeasurableSet.univ, hγ.1]
-    simp⟩
-  have hfst : ∀ᵐ p ∂γ, p.1 ∈ Ω := by
-    change Prod.fst ⁻¹' Ω ∈ ae γ
-    rw [mem_ae_iff, ← preimage_compl,
-      ← Measure.map_apply measurable_fst hΩ.isClosed.measurableSet.compl, hγ.1]
-    exact hα
-  have hsnd : ∀ᵐ p ∂γ, p.2 ∈ Ω := by
-    change Prod.snd ⁻¹' Ω ∈ ae γ
-    rw [mem_ae_iff, ← preimage_compl,
-      ← Measure.map_apply measurable_snd hΩ.isClosed.measurableSet.compl, hγ.2]
-    exact hβ
-  have hmem : ∀ᵐ p ∂γ, p ∈ Ω ×ˢ Ω := hfst.and hsnd
-  have hi := hf.continuousOn.integrableOn_compact (μ := γ) (hΩ.prod hΩ)
-  rw [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hmem] at hi
-  exact hi
-
-private def liftFirst (f : E → E) (p : E × E) : E × E := (f p.1, p.2)
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-private theorem measurable_liftFirst {f : E → E} (hf : Measurable f) :
-    Measurable (liftFirst f) :=
-  (hf.comp measurable_fst).prodMk measurable_snd
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] in
-private theorem plan_map {α β : Measure E} {γ : Measure (E × E)}
-    (hγ : Plan α β γ) {f : E → E} (hf : Measurable f) :
-    Plan (α.map f) β (γ.map (liftFirst f)) := by
-  constructor
-  · rw [Measure.map_map measurable_fst (measurable_liftFirst hf),
-      ← hγ.1, Measure.map_map hf measurable_fst]
-    rfl
-  · rw [Measure.map_map measurable_snd (measurable_liftFirst hf)]
-    exact hγ.2
-
-variable [BorelSpace E] [SecondCountableTopology E] in
-omit [InnerProductSpace ℝ E] in
-private theorem values_map (α β : Measure E) {f g : E → E}
-    (hf : Measurable f) (hg : Measurable g)
-    (hgf : Function.LeftInverse g f) (hfg : Function.RightInverse g f)
-    {c : E × E → ℝ} (hc : Continuous c) :
-    values (α.map f) β c = values α β (c ∘ liftFirst f) := by
-  have hm := measurable_liftFirst hf
-  have hn := measurable_liftFirst hg
-  have hmap (γ : Measure (E × E)) :
-      (∫ p, c p ∂(γ.map (liftFirst f))) = ∫ p, c (liftFirst f p) ∂γ :=
-    integral_map hm.aemeasurable hc.aestronglyMeasurable
-  ext r
-  constructor
-  · rintro ⟨γ, hγ, rfl⟩
-    have ha : (α.map f).map g = α := by
-      rw [Measure.map_map hg hf, show g ∘ f = id from funext hgf, Measure.map_id]
-    have hb : (γ.map (liftFirst g)).map (liftFirst f) = γ := by
-      rw [Measure.map_map hm hn, show liftFirst f ∘ liftFirst g = id from
-        funext (fun p => Prod.ext (hfg p.1) rfl), Measure.map_id]
-    refine ⟨γ.map (liftFirst g), ha ▸ plan_map hγ hg, ?_⟩
-    change (∫ p, c p ∂γ) = ∫ p, c (liftFirst f p) ∂(γ.map (liftFirst g))
-    rw [← hmap, hb]
-  · rintro ⟨γ, hγ, rfl⟩
-    exact ⟨γ.map (liftFirst f), plan_map hγ hf, (hmap γ).symm⟩
-
-end Measure
-
-end OMA.TransportProof
-
-open OMA.TransportProof
-
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_459135.main := by
   classical
-  intro d _ _ Ω hΩ μ μ' ν _ _ _ _ hμ' hν φ ψ hφ hψ hdual hopt
-  let E := EuclideanSpace ℝ (Fin d)
-  let c : E × E → ℝ := fun p => ‖p.1 - p.2‖ ^ 2
-  let r : E × E → ℝ := fun p => c p - φ p.1 - ψ p.2
-  let b := (∫ x, φ x ∂μ') + (∫ y, ψ y ∂ν)
-  let D := sInf (values μ' ν c) - sInf (values μ ν c) -
-    ((∫ x, φ x ∂μ') - (∫ x, φ x ∂μ))
-  simp only [← and_assoc] at hopt ⊢
-  change sInf (values μ ν c) = (∫ x, φ x ∂μ) + (∫ y, ψ y ∂ν) at hopt
-  change (D = sInf (values μ' ν r) ∧ 0 ≤ D) ∧ _
-  have hc : Continuous c := by dsimp [c]; fun_prop
-  have hr : Continuous r := by dsimp [r]; fun_prop
-  have hr0 (p : E × E) : 0 ≤ r p := by
-    change 0 ≤ ‖p.1 - p.2‖ ^ 2 - φ p.1 - ψ p.2
-    linarith only [hdual p.1 p.2]
-  have hC := values_bdd μ' ν c (fun p => sq_nonneg ‖p.1 - p.2‖)
-  have hR := values_bdd μ' ν r hr0
-  have hCn := values_nonempty μ' ν c
-  have hRn := values_nonempty μ' ν r
-  have hi {γ : Measure (E × E)} (hγ : Plan μ' ν γ)
-      {f : E × E → ℝ} (hf : Continuous f) : Integrable f γ :=
-    plan_integrable hΩ hμ' hν hγ hf
-  have shift {γ : Measure (E × E)} (hγ : Plan μ' ν γ) :
-      (∫ p, r p ∂γ) = (∫ p, c p ∂γ) - b := by
-    have h₁ := hi hγ hc
-    have h₂ : Integrable (fun p : E × E => φ p.1) γ := hi hγ (by fun_prop)
-    have h₃ : Integrable (fun p : E × E => ψ p.2) γ := hi hγ (by fun_prop)
-    have e₁ : (∫ p : E × E, φ p.1 ∂γ) = ∫ x, φ x ∂μ' := by
-      rw [← hγ.1, integral_map measurable_fst.aemeasurable hφ.aestronglyMeasurable]
-    have e₂ : (∫ p : E × E, ψ p.2 ∂γ) = ∫ y, ψ y ∂ν := by
-      rw [← hγ.2, integral_map measurable_snd.aemeasurable hψ.aestronglyMeasurable]
-    have e₃ : (∫ p, c p - φ p.1 ∂γ) =
-        (∫ p, c p ∂γ) - (∫ p, φ p.1 ∂γ) := integral_sub h₁ h₂
-    have e₄ : (∫ p, r p ∂γ) =
-        (∫ p, c p - φ p.1 ∂γ) - (∫ p, ψ p.2 ∂γ) := integral_sub (h₁.sub h₂) h₃
-    rw [e₄, e₃, e₁, e₂]
-    dsimp [b]
+  intro d _ _ K hK a b n _ _ _ ha hb hn φ ψ hφ hψ hd ho
+  let q : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) → ℝ :=
+    fun p => ‖p.1-p.2‖^2
+  let g := fun p => q p - φ p.1 - ψ p.2
+  let B := (∫ x, φ x ∂b) + ∫ y, ψ y ∂n
+  have hq : ∀ p, 0 ≤ q p := fun p => sq_nonneg _
+  have hg : ∀ p, 0 ≤ g p := fun p => by dsimp [g, q]; linarith [hd p.1 p.2]
+  have cq : Continuous q := by dsimp [q]; fun_prop
+  have cg : Continuous g := by dsimp [g]; fun_prop
+  have shift : sInf (Costs b n g) = sInf (Costs b n q) - B := by
+    let e := OrderIso.addRight (-B)
+    rw [costs_iso e, ← e.map_csInf' (costs_nonempty b n q) (costs_bdd hq)]
+    · change _ + -B = _ - B
+      ring
+    · intro γ j₁ j₂
+      have i (f : _ → ℝ) (hf : Continuous f) :=
+        coupling_int hK hb hn j₁ j₂ hf
+      let f₁ : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) → ℝ := φ ∘ Prod.fst
+      let f₂ : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) → ℝ := ψ ∘ Prod.snd
+      have hf := i f₁ (hφ.comp continuous_fst)
+      have hs := i f₂ (hψ.comp continuous_snd)
+      change (∫ p, (q - f₁ : _ → ℝ) p - f₂ p ∂γ) = _
+      have jf : (∫ x, φ x ∂(γ.map Prod.fst)) = ∫ p, f₁ p ∂γ :=
+        integral_map measurable_fst.aemeasurable hφ.aestronglyMeasurable
+      have js : (∫ x, ψ x ∂(γ.map Prod.snd)) = ∫ p, f₂ p ∂γ :=
+        integral_map measurable_snd.aemeasurable hψ.aestronglyMeasurable
+      have jq : (∫ p, (q - f₁ : _ → ℝ) p ∂γ) = (∫ p, q p ∂γ) - ∫ p, f₁ p ∂γ :=
+        integral_sub (i q cq) hf
+      rw [integral_sub ((i q cq).sub hf) hs, jq, ← jf, ← js, j₁, j₂]
+      change _ = _ + -B
+      dsimp [B]
+      ring
+  let D0 := sInf (Costs b n q) - sInf (Costs a n q) -
+    ((∫ x, φ x ∂b) - ∫ x, φ x ∂a)
+  change (D0 = sInf (Costs b n g) ∧ 0 ≤ D0) ∧ _
+  change sInf (Costs a n q) = _ at ho
+  have eqD : D0 = sInf (Costs b n g) := by
+    dsimp only [D0]
+    rw [ho, shift]
+    dsimp [B]
     ring
-  have hD : D = sInf (values μ' ν r) := by
-    have h₁ := inf_le_affine hR hCn zero_lt_one (-b) (by
-      rintro y ⟨γ, hγ, rfl⟩
-      exact ⟨_, ⟨γ, hγ, rfl⟩, by linarith only [shift hγ]⟩)
-    have h₂ := inf_le_affine hC hRn zero_lt_one b (by
-      rintro y ⟨γ, hγ, rfl⟩
-      exact ⟨_, ⟨γ, hγ, rfl⟩, by linarith only [shift hγ]⟩)
-    dsimp [D]
-    rw [hopt]
-    dsimp [b] at h₁ h₂
-    linarith only [h₁, h₂]
-  refine ⟨⟨hD, hD.symm ▸ le_csInf hRn (fun _ ⟨γ, _, e⟩ => e.symm ▸ integral_nonneg hr0)⟩, ?_⟩
-  intro T m L hm hL hs heq hlo hhi
-  let u : E → ℝ := fun x => (1 / 2 : ℝ) * ‖x‖ ^ 2 - (1 / 2 : ℝ) * φ x
-  let v : E → ℝ := fun y => (1 / 2 : ℝ) * ‖y‖ ^ 2 - (1 / 2 : ℝ) * ψ y
-  have er (x y : E) : r (x, y) = gap u v x y := by
-    change ‖x - y‖ ^ 2 - φ x - ψ y = _
+  refine ⟨⟨eqD, eqD.symm ▸ Real.sInf_nonneg ?_⟩, ?_⟩
+  · rintro c ⟨γ, _, _, rfl⟩
+    exact integral_nonneg hg
+  intro T m L hm hL hs he hl hu
+  let u := fun x => (1/2 : ℝ)*‖x‖^2 - (1/2 : ℝ)*φ x
+  let v := fun y => (1/2 : ℝ)*‖y‖^2 - (1/2 : ℝ)*ψ y
+  change (∀ x, u x + v (T x) = inner ℝ x (T x)) at he
+  change (∀ x z, u x + inner ℝ (T x) (z-x) + (m/2)*‖z-x‖^2 ≤ u z) at hl
+  change (∀ x z, u z ≤ u x + inner ℝ (T x) (z-x) + (L/2)*‖z-x‖^2) at hu
+  have gap (x y) : g (x,y) = 2*(u x + v y - inner ℝ x y) := by
+    dsimp [g, q, u, v]
     rw [norm_sub_sq_real]
-    dsimp [gap, u, v]
     ring
-  have hd (x y : E) : inner ℝ x y ≤ u x + v y := by
-    have h := hr0 (x, y)
-    rw [er, gap] at h
-    linarith only [h]
-  have he : ∀ z, u z + v (T z) = inner ℝ z (T z) := heq
-  have hl : ∀ x z, model u T m x z ≤ u z := hlo
-  have hh : ∀ x z, u z ≤ model u T L x z := hhi
-  obtain ⟨lower, upper⟩ := gap_bounds hm hL hs hd he hl hh
-  obtain ⟨hT, hInv⟩ := controlled hm hL he hl hh lower upper
-  have hTc : Continuous T :=
-    (LipschitzWith.of_dist_le_mul (K := ⟨L, hL.le⟩) hT).continuous
-  have hTi : Function.Injective T := by
-    intro x z hxz
-    apply dist_le_zero.mp
-    simpa [hxz] using hInv x z
-  let e : E ≃ E := Equiv.ofBijective T ⟨hTi, hs⟩
-  have hgf : Function.LeftInverse e.symm T := e.left_inv
-  have hfg : Function.RightInverse e.symm T := e.right_inv
-  have hgc : Continuous e.symm := by
-    apply (LipschitzWith.of_dist_le_mul (K := ⟨1 / m, by positivity⟩) ?_).continuous
-    intro x y
-    change dist (e.symm x) (e.symm y) ≤ (1 / m) * dist x y
-    simpa only [hfg x, hfg y] using hInv (e.symm x) (e.symm y)
-  let k := c ∘ liftFirst T
-  have hk : Continuous k := by
-    apply hc.comp
-    exact (hTc.comp continuous_fst).prodMk continuous_snd
-  have hK := values_bdd μ' ν k (fun p => sq_nonneg ‖T p.1 - p.2‖)
-  have hKn := values_nonempty μ' ν k
-  change (1 / L) * sInf (values (μ'.map T) ν c) ≤ D ∧
-    D ≤ (1 / m) * sInf (values (μ'.map T) ν c)
-  rw [hD, values_map μ' ν hTc.measurable hgc.measurable hgf hfg hc]
-  have lower_int {γ : Measure (E × E)} (hγ : Plan μ' ν γ) :
-      (∫ p, k p ∂γ) ≤ L * (∫ p, r p ∂γ) := by
-    rw [← integral_const_mul]
-    refine integral_mono (hi hγ hk) ((hi hγ hr).const_mul L) (fun p => ?_)
-    change ‖T p.1 - p.2‖ ^ 2 ≤ L * r p
-    rw [er p.1 p.2, norm_sub_rev (T p.1) p.2, mul_comm L]
-    exact (div_le_iff₀ hL).1 (lower p.1 p.2)
-  have upper_int {γ : Measure (E × E)} (hγ : Plan μ' ν γ) :
-      (∫ p, r p ∂γ) ≤ (1 / m) * (∫ p, k p ∂γ) := by
-    rw [← integral_const_mul]
-    refine integral_mono (hi hγ hr) ((hi hγ hk).const_mul _) (fun p => ?_)
-    change r p ≤ (1 / m) * ‖T p.1 - p.2‖ ^ 2
-    rw [er p.1 p.2, norm_sub_rev (T p.1) p.2, one_div_mul_eq_div]
-    exact upper p.1 p.2
+  have bounds (x y) := gap_bounds u v T m L hm hL hs he
+    (fun x y => (gap x y) ▸ hg (x,y)) hl hu x y
+  simp_rw [← gap] at bounds
+  have gapT (x z) : g (x,T z) = 2*(u x - u z - inner ℝ (T z) (x-z)) := by
+    rw [gap, inner_sub_right, real_inner_comm x (T z), real_inner_comm z (T z)]
+    linarith [he z]
+  have primal (x z) : m*‖x-z‖^2 ≤ g (x,T z) ∧ g (x,T z) ≤ L*‖x-z‖^2 := by
+    rw [gapT]
+    exact ⟨by linear_combination 2 * hl z x, by linear_combination 2 * hu z x⟩
+  have distT (x z) : ‖T z-T x‖ ≤ L*‖x-z‖ := by
+    apply norm_le_of_sq (mul_nonneg hL.le (norm_nonneg _))
+    rw [mul_pow]
+    have h := (bounds x (T z)).1.trans (primal x z).2
+    rw [one_div, inv_mul_eq_div, div_le_iff₀ hL] at h
+    nlinarith only [h]
+  have distS (x z) : ‖x-z‖ ≤ (1/m)*‖T z-T x‖ := by
+    apply norm_le_of_sq (mul_nonneg (by positivity) (norm_nonneg _))
+    rw [mul_pow]
+    have h := (primal x z).1.trans (bounds x (T z)).2
+    rw [one_div, inv_mul_eq_div, le_div_iff₀ hm] at h
+    rw [div_pow, one_pow, one_div_mul_eq_div, le_div_iff₀ (sq_pos_of_pos hm)]
+    nlinarith only [h]
+  have hT : Continuous T := by
+    apply (LipschitzWith.of_dist_le_mul (K := ⟨L, hL.le⟩) _).continuous
+    intro x z
+    change ‖T x-T z‖ ≤ L*‖x-z‖
+    rw [norm_sub_rev (T x)]
+    exact distT x z
+  have inj : Function.Injective T := by
+    intro x z h
+    have hh := distS x z
+    rw [h, sub_self, norm_zero, mul_zero] at hh
+    exact sub_eq_zero.mp (norm_eq_zero.mp (le_antisymm hh (norm_nonneg _)))
+  let S := Function.invFun T
+  have hr : Function.RightInverse S T := Function.rightInverse_invFun hs
+  have hlS : Function.LeftInverse S T := Function.leftInverse_invFun inj
+  have hS : Continuous S := by
+    apply (LipschitzWith.of_dist_le_mul (K := ⟨1/m, by positivity⟩) _).continuous
+    intro x z
+    change ‖S x-S z‖ ≤ (1/m)*‖x-z‖
+    simpa only [hr.eq, norm_sub_rev z x] using distS (S x) (S z)
+  let w : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) → ℝ := fun p => q (T p.1, p.2)
+  have cw : Continuous w := by dsimp [w]; fun_prop
+  have pw : ∀ p, 0 ≤ w p := fun p => hq _
+  have wEq : Costs (b.map T) n q = Costs b n w :=
+    costs_push hT.measurable hS.measurable hlS hr cq.measurable
+  change (1/L) * sInf (Costs (b.map T) n q) ≤ D0 ∧ D0 ≤ (1/m)*sInf (Costs (b.map T) n q)
+  rw [wEq, eqD]
+  have scale (k : ℝ) (hk : 0 < k) :
+      k * sInf (Costs b n w) = sInf (Costs b n (fun p => k*w p)) := by
+    let e := OrderIso.mulLeft₀ k hk
+    have hscale : Costs b n (fun p => k*w p) = e '' Costs b n w :=
+      costs_iso e (fun γ _ _ => integral_const_mul k w)
+    exact (e.map_csInf' (costs_nonempty b n w) (costs_bdd pw)).trans
+      (congrArg sInf hscale.symm)
+  rw [scale (1/L) (by positivity), scale (1/m) (by positivity)]
+  have point (p : _) : (1/L)*w p ≤ g p ∧ g p ≤ (1/m)*w p := by
+    simpa only [w, q, norm_sub_rev p.2] using bounds p.1 p.2
   constructor
-  · have h := inf_le_affine hK hRn hL 0 (by
-      rintro _ ⟨γ, hγ, rfl⟩
-      exact ⟨_, ⟨γ, hγ, rfl⟩, by simpa only [add_zero] using lower_int hγ⟩)
-    rw [one_div_mul_eq_div]
-    exact (div_le_iff₀ hL).2 (by simpa only [add_zero, mul_comm L] using h)
-  · have h := inf_le_affine hR hKn (one_div_pos.mpr hm) 0 (by
-      rintro _ ⟨γ, hγ, rfl⟩
-      exact ⟨_, ⟨γ, hγ, rfl⟩, by simpa only [add_zero] using upper_int hγ⟩)
-    simpa only [add_zero] using h
+  · apply costs_le (costs_bdd (fun p => mul_nonneg (by positivity) (pw p))) (costs_nonempty b n g)
+    intro γ j₁ j₂
+    refine integral_mono (coupling_int hK hb hn j₁ j₂ (continuous_const.mul cw))
+      (coupling_int hK hb hn j₁ j₂ cg) (fun p => (point p).1)
+  · apply costs_le (costs_bdd hg) (costs_nonempty b n _)
+    intro γ j₁ j₂
+    refine integral_mono (coupling_int hK hb hn j₁ j₂ cg)
+      (coupling_int hK hb hn j₁ j₂ (continuous_const.mul cw)) (fun p => (point p).2)

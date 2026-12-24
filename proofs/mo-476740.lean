@@ -1,443 +1,347 @@
 import OMAStatements.S_mo_476740
+import Mathlib
 
--- Crux: For every simplicial set A and every Kan fibration p : A ⟶ Δ[1],
--- if A has a vertex, then there exists a simplicial map s : Δ[1] ⟶ A
--- such that s ≫ p = 𝟙 Δ[1].
+namespace OMA.W2596
 
-open CategoryTheory CategoryTheory.Limits MorphismProperty Simplicial Opposite
+open CategoryTheory CategoryTheory.Limits MorphismProperty Simplicial SSet Opposite
 open OMA.S_mo_476740
+open SSet.modelCategoryQuillen
 
 universe u v
 
-private lemma sectionOfInterval {A : SSet.{u}} (p : A ⟶ Δ[1])
-    (hp : kanFibrations p) (hA : A.Nonempty) :
-    ∃ s : Δ[1] ⟶ A, s ≫ p = 𝟙 _ := by
-  obtain ⟨a⟩ := hA
-  let i := SSet.stdSimplex.obj₀Equiv (p.app _ a)
-  have hi : SSet.stdSimplex.obj₀Equiv.symm i = p.app _ a :=
-    Equiv.symm_apply_apply _ _
-  have hs : CommSq (SSet.const a) (SSet.horn 1 i).ι p (𝟙 Δ[1]) := by
-    constructor
-    apply SSet.horn.hom_ext
-    intro j hj
-    have he : ∀ (a b : Fin 2), b ≠ a →
-        SSet.stdSimplex.δ b = (SSet.const (SSet.stdSimplex.obj₀Equiv.symm a) :
-          (Δ[0] : SSet.{u}) ⟶ Δ[1]) := by
-      intro a b
-      fin_cases a <;> fin_cases b <;> intro h
-      · exact (h rfl).elim
-      · exact SSet.stdSimplex.δ_one_eq_const
-      · exact SSet.stdSimplex.δ_zero_eq_const
-      · exact (h rfl).elim
-    have hc : SSet.stdSimplex.δ j = (SSet.const (p.app _ a) : Δ[0] ⟶ Δ[1]) :=
-      hi ▸ he i j hj
-    have hh := congrArg SSet.yonedaEquiv (show
-        SSet.horn.ι i j hj ≫ SSet.const a ≫ p =
-          SSet.horn.ι i j hj ≫ (SSet.horn 1 i).ι ≫ 𝟙 Δ[1] by
-          simp [hc])
-    simpa only [← Category.assoc, SSet.yonedaEquiv_comp, SSet.horn.yonedaEquiv_ι, SSet.comp_app,
-      types_comp_apply] using hh
-  letI := hp _ (SSet.modelCategoryQuillen.horn_ι_mem_J 1 i)
-  exact ⟨hs.lift, hs.fac_right⟩
+lemma emp_of_hom {W E : SSet.{u}} (f : W ⟶ E) (h : ¬ E.Nonempty) : ¬ W.Nonempty :=
+  fun _ => h (nonempty_of_hom f)
 
-private lemma hornNonempty (n : ℕ) (i : Fin (n + 2)) :
-    (SSet.horn.{u} (n + 1) i : SSet.{u}).Nonempty := by
-  obtain ⟨j, hj⟩ := exists_ne i
-  letI : (Δ[n] : SSet.{u}).Nonempty := inferInstance
-  exact SSet.nonempty_of_hom (SSet.horn.ι i j hj)
+lemma fib_of_emp {E T : SSet.{u}} (f : E ⟶ T) (h : ¬ E.Nonempty) : kanFibrations f := by
+  intro A B i hi
+  simp only [modelCategoryQuillen.J, iSup_iff] at hi
+  obtain ⟨n, ⟨j⟩⟩ := hi
+  refine ⟨fun {t b} sq => ?_⟩
+  exfalso
+  obtain ⟨k, hk⟩ : ∃ k : Fin (n + 2), k ≠ j := exists_ne j
+  exact h (nonempty_of_hom (horn.ι j k hk ≫ t))
 
-private lemma emptyFib {A B : SSet.{u}} (p : A ⟶ B) (hA : ¬ A.Nonempty) :
-    kanFibrations p := by
-  intro U V j hj
-  simp only [SSet.modelCategoryQuillen.J, iSup_iff] at hj
-  obtain ⟨n, ⟨i⟩⟩ := hj
+lemma tfib_of_emp {W E : SSet.{u}} (f : W ⟶ E) (h : ¬ E.Nonempty) :
+    kanTrivialFibrations f := by
+  intro A B i hi
+  obtain ⟨n⟩ := hi
+  refine ⟨fun {t b} sq => ?_⟩
+  exfalso
+  exact h (nonempty_of_hom b)
+
+lemma tfib_id (A : SSet.{u}) : kanTrivialFibrations (𝟙 A) := rlp_of_isIso _ _
+
+lemma weak_of_anodyne {A B : SSet.{u}} (i : A ⟶ B) (hi : modelCategoryQuillen.J.rlp.llp i) :
+    kanWeakEquivalences i := ⟨B, i, 𝟙 B, by simp, hi, tfib_id B⟩
+
+lemma weak_of_emp {W E : SSet.{u}} (f : W ⟶ E) (h : ¬ E.Nonempty) :
+    kanWeakEquivalences f :=
+  ⟨W, 𝟙 W, f, by simp, llp_of_isIso _ _, tfib_of_emp f h⟩
+
+lemma bd0_emp : ¬ ((∂Δ[0] : SSet.{u})).Nonempty := by
+  rintro ⟨x⟩
+  have hx := x.2
+  simp [boundary_zero] at hx
+
+lemma emp_of_weak {Y W : SSet.{u}} (f : Y ⟶ W) (hY : ¬ Y.Nonempty)
+    (hf : kanWeakEquivalences f) : ¬ W.Nonempty := by
+  obtain ⟨M, i, p, rfl, hi, hp⟩ := hf
+  have hM : ¬ M.Nonempty := by
+    have := hi (terminal.from Y) (fib_of_emp _ hY)
+    have sq : CommSq (𝟙 Y) i (terminal.from Y) (terminal.from M) := ⟨by simp⟩
+    exact emp_of_hom sq.lift hY
+  rintro ⟨w⟩
+  have := hp _ (modelCategoryQuillen.boundary_ι_mem_I 0)
+  have sq : CommSq ((isInitialOfNotNonempty bd0_emp).to M) (boundary.{u} 0).ι p
+      (yonedaEquiv.symm w) := ⟨boundary.hom_ext₀⟩
+  exact hM (nonempty_of_hom sq.lift)
+
+lemma fib_of_sub {E T : SSet.{u}} (f : E ⟶ T) (hE : ∀ n, Subsingleton (E.obj n))
+    (hT : ∀ n, Subsingleton (T.obj n)) : kanFibrations f := by
+  intro A B i hi
+  simp only [modelCategoryQuillen.J, iSup_iff] at hi
+  obtain ⟨n, ⟨j⟩⟩ := hi
+  refine ⟨fun {t b} sq => ?_⟩
+  obtain ⟨k, hk⟩ : ∃ k : Fin (n + 2), k ≠ j := exists_ne j
+  have hne : E.Nonempty := nonempty_of_hom (horn.ι j k hk ≫ t)
+  obtain ⟨e⟩ : Nonempty (E.obj (op ⦋n + 1⦌)) := inferInstance
+  refine ⟨⟨⟨yonedaEquiv.symm e, ?_, ?_⟩⟩⟩
+  · ext m x
+    exact (hE m).elim _ _
+  · ext m x
+    exact (hT m).elim _ _
+
+lemma sect {E : SSet.{u}} (p : E ⟶ Δ[1]) (hp : kanFibrations p) (hE : E.Nonempty) :
+    ∃ s : Δ[1] ⟶ E, s ≫ p = 𝟙 _ := by
+  obtain ⟨e⟩ := hE
+  have : HomotopicalAlgebra.Fibration p := (modelCategoryQuillen.fibration_iff p).2 hp
+  have hc : (SSet.const e : Δ[0] ⟶ E) ≫ p = SSet.const (p.app _ e) := by simp
+  obtain ⟨k, hk⟩ : ∃ k, p.app _ e = stdSimplex.obj₀Equiv.symm k :=
+    ⟨stdSimplex.obj₀Equiv (p.app _ e), (Equiv.symm_apply_apply _ _).symm⟩
+  rw [hk] at hc
+  have key : ∃ i : Fin 2, ∀ j, j ≠ i → (SSet.const e : Δ[0] ⟶ E) ≫ p = stdSimplex.δ j ≫ 𝟙 _ := by
+    fin_cases k
+    · refine ⟨0, fun j hj => ?_⟩
+      obtain rfl : j = 1 := by omega
+      rw [hc, Category.comp_id, stdSimplex.δ_one_eq_const]; rfl
+    · refine ⟨1, fun j hj => ?_⟩
+      obtain rfl : j = 0 := by omega
+      rw [hc, Category.comp_id, stdSimplex.δ_zero_eq_const]; rfl
+  obtain ⟨i, hi⟩ := key
+  have hf : horn.IsCompatible (i := i) (fun j _ => (SSet.const e : Δ[0] ⟶ E)) := trivial
+  obtain ⟨φ, -, h2⟩ := hf.exists_lift p (𝟙 _) hi
+  exact ⟨φ, h2⟩
+
+abbrev C0 : Type u := Discrete PUnit.{u+1}
+
+noncomputable abbrev X0 : SimplicialPresheaf.{u} C0.{u} := (Functor.const _).obj Δ[1]
+
+abbrev DD : Type u := (Elements X0.{u})ᵒᵖ
+
+abbrev pt : C0.{u}ᵒᵖ := op ⟨PUnit.unit⟩
+
+abbrev sF : MorphismProperty (Over X0.{u}) :=
+  (kanFibrations.functorCategory C0.{u}ᵒᵖ).inverseImage (Over.forget X0)
+abbrev sT : MorphismProperty (Over X0.{u}) :=
+  (kanTrivialFibrations.functorCategory C0.{u}ᵒᵖ).inverseImage (Over.forget X0)
+abbrev sW : MorphismProperty (Over X0.{u}) :=
+  (kanWeakEquivalences.functorCategory C0.{u}ᵒᵖ).inverseImage (Over.forget X0)
+abbrev eF : MorphismProperty (DD.{u} ⥤ SSet.{max u v}) := kanFibrations.{max u v}.functorCategory DD.{u}
+abbrev eT : MorphismProperty (DD.{u} ⥤ SSet.{max u v}) := kanTrivialFibrations.{max u v}.functorCategory DD.{u}
+abbrev eW : MorphismProperty (DD.{u} ⥤ SSet.{max u v}) := kanWeakEquivalences.{max u v}.functorCategory DD.{u}
+
+noncomputable def OS : Over X0.{u} :=
+  Over.mk ((Functor.const _).map ((isInitialOfNotNonempty bd0_emp).to Δ[1]) :
+    (Functor.const C0.{u}ᵒᵖ).obj (∂Δ[0] : SSet.{u}) ⟶ X0)
+
+lemma bot_S_emp (c : C0.{u}ᵒᵖ) : ¬ ((⊥_ (Over X0.{u})).left.obj c).Nonempty :=
+  emp_of_hom ((initial.to OS.{u}).left.app c) bd0_emp
+
+lemma bot_D_emp (x : DD.{u}) : ¬ ((⊥_ (DD.{u} ⥤ SSet.{max u v})).obj x).Nonempty :=
+  emp_of_hom ((initial.to ((Functor.const DD.{u}).obj (∂Δ[0] : SSet.{max u v}))).app x) bd0_emp
+
+lemma isIso_hom_of_terminal {T : Over X0.{u}} (hT : IsTerminal T) : IsIso T.hom := by
+  have e := hT.uniqueUpToIso Over.mkIdTerminal
+  have h : T.hom = e.hom.left := by
+    have := CategoryTheory.Over.w e.hom
+    simpa using this.symm
+  rw [h]
+  exact inferInstanceAs (IsIso ((Over.forget X0).map e.hom))
+
+lemma fib_hom_iff {Z T : Over X0.{u}} (hT : IsTerminal T) (g : Z ⟶ T) (c : C0.{u}ᵒᵖ) :
+    kanFibrations (g.left.app c) ↔ kanFibrations (Z.hom.app c) := by
+  have := isIso_hom_of_terminal hT
+  have h : Z.hom.app c = g.left.app c ≫ T.hom.app c := by
+    rw [← NatTrans.comp_app, CategoryTheory.Over.w]
+  have h' : g.left.app c = Z.hom.app c ≫ inv (T.hom.app c) := by simp [h]
   constructor
-  intro a b sq
-  letI := hornNonempty n i
-  exact (hA (SSet.nonempty_of_hom a)).elim
+  · intro hg
+    rw [h]
+    exact MorphismProperty.comp_mem (W := modelCategoryQuillen.J.rlp) _ _ hg (rlp_of_isIso _ _)
+  · intro hg
+    rw [h']
+    exact MorphismProperty.comp_mem (W := modelCategoryQuillen.J.rlp) _ _ hg (rlp_of_isIso _ _)
 
-private lemma initialEmpty {A : SSet.{u}} (hA : IsInitial A) : ¬ A.Nonempty := by
-  intro h
-  letI : A.Nonempty := h
-  let E : SSet.{u} := (Functor.const _).obj PEmpty
-  obtain ⟨e⟩ := SSet.nonempty_of_hom (hA.to E)
-  exact PEmpty.elim e
-
-private lemma weakNonempty {A B : SSet.{u}} {f : A ⟶ B} (hf : kanWeakEquivalences f)
-    (hB : B.Nonempty) : A.Nonempty := by
-  classical
-  obtain ⟨M, i, p, _, hi, hp⟩ := hf
-  obtain ⟨b⟩ := hB
-  have hb : IsInitial (SSet.boundary.{u} 0 : SSet.{u}) := by
-    apply SSet.isInitialOfNotNonempty
-    rintro ⟨⟨x, hx⟩⟩
-    simpa using hx
-  let sq : CommSq (hb.to M) (SSet.boundary 0).ι p (SSet.const b) :=
-    ⟨hb.hom_ext _ _⟩
-  letI := hp _ (SSet.modelCategoryQuillen.boundary_ι_mem_I 0)
-  have hm : M.Nonempty := ⟨SSet.yonedaEquiv sq.lift⟩
-  by_contra hA
-  let s : CommSq (𝟙 A) i (terminal.from A) (terminal.from M) :=
-    ⟨terminalIsTerminal.hom_ext _ _⟩
-  letI := hi _ (emptyFib (terminal.from A) hA)
-  letI := hm
-  exact hA (SSet.nonempty_of_hom s.lift)
-
-private lemma weakOfAnodyne {A B : SSet.{u}} {f : A ⟶ B}
-    (hf : kanFibrations.llp f) : kanWeakEquivalences f :=
-  ⟨B, f, 𝟙 B, Category.comp_id _, hf, rlp_of_isIso _ _⟩
-
-private lemma weakOfIso {A B : SSet.{u}} (f : A ⟶ B) [IsIso f] : kanWeakEquivalences f :=
-  weakOfAnodyne (llp_of_isIso _ _)
-
-private abbrev Point := Discrete PUnit.{u + 1}
-
-private abbrev point : Point.{u}ᵒᵖ := op (Discrete.mk PUnit.unit)
-
-private abbrev interval : SimplicialPresheaf.{u} Point.{u} :=
-  (Functor.const _).obj (Δ[1] : SSet.{u})
-
-private abbrev Slice := Over (interval.{u})
-
-private abbrev Index := (Elements interval.{u})ᵒᵖ
-
-private abbrev Diagrams := Index.{u} ⥤ SSet.{max u v}
-
-private abbrev sliceFib : MorphismProperty Slice.{u} :=
-  (kanFibrations.functorCategory _).inverseImage (Over.forget _)
-
-private abbrev sliceTrivialFib : MorphismProperty Slice.{u} :=
-  (kanTrivialFibrations.functorCategory _).inverseImage (Over.forget _)
-
-private abbrev sliceWeak : MorphismProperty Slice.{u} :=
-  (kanWeakEquivalences.functorCategory _).inverseImage (Over.forget _)
-
-private def pointMap {F G : SimplicialPresheaf.{u} Point.{u}}
-    (f : F.obj point ⟶ G.obj point) : F ⟶ G where
-  app j := (F.map (eqToHom (Subsingleton.elim j point))) ≫ f ≫
-    (G.map (eqToHom (Subsingleton.elim point j)))
-  naturality j k h := by
-    obtain rfl : j = point := Subsingleton.elim _ _
-    obtain rfl : k = point := Subsingleton.elim _ _
-    obtain rfl : h = 𝟙 point := Subsingleton.elim _ _
+lemma sectS (Z : Over X0.{u}) (hZ : kanFibrations (Z.hom.app pt))
+    (hne : (Z.left.obj pt).Nonempty) : Nonempty (Over.mk (𝟙 X0.{u}) ⟶ Z) := by
+  obtain ⟨s, hs⟩ := sect (Z.hom.app pt) hZ hne
+  refine ⟨Over.homMk { app := fun c => s, naturality := ?_ } ?_⟩
+  · rintro ⟨⟨⟨⟩⟩⟩ ⟨⟨⟨⟩⟩⟩ f
+    obtain rfl : f = 𝟙 _ := Subsingleton.elim _ _
     simp
+  · ext c : 2
+    exact hs
 
-private lemma pointMap_app {F G : SimplicialPresheaf.{u} Point.{u}}
-    (f : F.obj point ⟶ G.obj point) : (pointMap f).app point = f := by
-  simp [pointMap]
+noncomputable abbrev PP : (SimplexCategory × C0.{u})ᵒᵖ ⥤ Type u :=
+  (prodOpEquiv (D := C0.{u}) SimplexCategory).functor ⋙ Functor.uncurry.obj X0.{u}.flip
 
-private lemma pointExt {F G : SimplicialPresheaf.{u} Point.{u}} {f g : F ⟶ G}
-    (h : f.app point = g.app point) : f = g := by
-  apply NatTrans.ext
-  funext j
-  obtain rfl : j = point := Subsingleton.elim _ _
-  exact h
+abbrev w0 : (SimplexCategory × C0.{u})ᵒᵖ := op (⦋0⦌, ⟨PUnit.unit⟩)
 
-private lemma sliceInitialEmpty :
-    ¬ ((⊥_ Slice.{u}).left.obj point).Nonempty :=
-  initialEmpty (initialIsInitial.isInitialObj
-    (Over.forget interval.{u} ⋙ (evaluation _ _).obj point) _)
+noncomputable def vv (i : Fin 2) : DD.{u} :=
+  op (op ⟨w0, (stdSimplex.obj₀Equiv.symm i : (Δ[1] : SSet.{u}) _⦋0⦌)⟩)
 
-private lemma cofibrantSlice (U : Slice.{u}) :
-    sliceTrivialFib.llp (initial.to U) := by
-  intro A B g hg
-  constructor
-  intro a b sq
-  let ev : Slice.{u} ⥤ SSet.{u} := Over.forget interval ⋙ (evaluation _ _).obj point
-  have hinit : IsInitial (ev.obj (⊥_ Slice.{u})) :=
-    initialIsInitial.isInitialObj ev _
-  have hmono : Mono (ev.map (initial.to U)) := hinit.mono_from _
-  have ht := hg point
-  change SSet.modelCategoryQuillen.I.rlp (ev.map g) at ht
-  rw [← SSet.rlp_monomorphisms] at ht
-  letI := ht _ hmono
-  let sq' : CommSq (ev.map a) (ev.map (initial.to U)) (ev.map g) (ev.map b) :=
-    ⟨by simpa only [← Functor.map_comp] using congrArg ev.map sq.w⟩
-  have hright : pointMap sq'.lift ≫ g.left = b.left := by
-    apply pointExt
-    change (pointMap sq'.lift).app point ≫ g.left.app point = b.left.app point
-    rw [pointMap_app]
-    exact sq'.fac_right
-  have hl : pointMap sq'.lift ≫ A.hom = U.hom := by
-    have he := congrArg (fun t : U.left ⟶ B.left => t ≫ B.hom) hright
-    have hg' := congrArg (fun t : A.left ⟶ interval.{u} => pointMap sq'.lift ≫ t)
-      (Over.w g).symm
-    exact hg'.trans ((Category.assoc (pointMap sq'.lift) g.left B.hom).symm.trans
-      (he.trans (Over.w b)))
-  let l : U ⟶ A := Over.homMk (pointMap sq'.lift) hl
-  exact CommSq.HasLift.mk' {
-    l := l
-    fac_left := initialIsInitial.hom_ext _ _
-    fac_right := Over.OverMorphism.ext hright }
-
-private lemma sliceTerminalFib {U : Slice.{u}} :
-    sliceFib (terminal.from U) ↔ kanFibrations (U.hom.app point) := by
-  let T : Slice.{u} := Over.mk (𝟙 interval)
-  let e : T ≅ ⊤_ Slice.{u} := Over.mkIdTerminal.uniqueUpToIso terminalIsTerminal
-  have h : terminal.from U = Over.mkIdTerminal.from U ≫ e.hom :=
-    terminalIsTerminal.hom_ext _ _
-  letI : (kanFibrations : MorphismProperty SSet.{u}).RespectsIso := by
-    unfold kanFibrations
-    infer_instance
-  constructor
-  · intro hf
-    have hh := hf point
-    change kanFibrations ((terminal.from U).left.app point) at hh
-    rw [h, Over.comp_left, NatTrans.comp_app, Over.mkIdTerminal_from_left] at hh
-    let ev : Slice.{u} ⥤ SSet.{u} := Over.forget interval ⋙ (evaluation _ _).obj point
-    letI : IsIso (e.hom.left.app point) := ev.map_isIso e.hom
-    exact (kanFibrations.cancel_right_of_respectsIso _ _).mp hh
-  · intro hf j
-    obtain rfl : j = point := Subsingleton.elim _ _
-    change kanFibrations ((terminal.from U).left.app point)
-    rw [h, Over.comp_left, NatTrans.comp_app, Over.mkIdTerminal_from_left]
-    let ev : Slice.{u} ⥤ SSet.{u} := Over.forget interval ⋙ (evaluation _ _).obj point
-    letI : IsIso (e.hom.left.app point) := ev.map_isIso e.hom
-    exact (kanFibrations.cancel_right_of_respectsIso _ _).mpr hf
-
-private lemma sliceSectionOrEmpty (U : Slice.{u}) (hf : sliceFib (terminal.from U)) :
-    Nonempty ((⊤_ Slice.{u}) ⟶ U) ∨ Nonempty (U ⟶ ⊥_ Slice.{u}) := by
-  by_cases h : (U.left.obj point).Nonempty
-  · left
-    obtain ⟨s, hs⟩ := sectionOfInterval _ (sliceTerminalFib.mp hf) h
-    let T : Slice.{u} := Over.mk (𝟙 interval)
-    let f : T ⟶ U := Over.homMk (pointMap s) (by
-      apply pointExt
-      change (pointMap s).app point ≫ U.hom.app point = 𝟙 _
-      rw [pointMap_app]
-      exact hs)
-    exact ⟨Over.mkIdTerminal.from _ ≫ f⟩
-  · right
-    have hi := SSet.isInitialOfNotNonempty h
-    let f : U.left ⟶ (⊥_ Slice.{u}).left := pointMap (hi.to _)
-    exact ⟨Over.homMk f (pointExt (hi.hom_ext _ _))⟩
-
-private lemma sliceReplacement (U : Slice.{u}) :
-    ∃ (V : Slice.{u}) (f : U ⟶ V), sliceWeak f ∧ sliceFib (terminal.from V) := by
-  let d := factorizationData (W₁ := SSet.modelCategoryQuillen.J.rlp.llp)
-    (W₂ := SSet.modelCategoryQuillen.J.rlp) (U.hom.app point)
-  let V : Slice.{u} := Over.mk ((Functor.const _).map d.p)
-  let w : U.left ⟶ V.left := pointMap d.i
-  have hw : w ≫ V.hom = U.hom := by
-    apply pointExt
-    change (pointMap (F := U.left) (G := V.left) d.i).app point ≫ d.p = U.hom.app point
-    rw [pointMap_app]
-    exact d.fac
-  let f : U ⟶ V := Over.homMk w hw
-  refine ⟨V, f, ?_, sliceTerminalFib.mpr d.hp⟩
-  intro j
-  obtain rfl : j = point := Subsingleton.elim _ _
-  change kanWeakEquivalences (w.app point)
-  change kanWeakEquivalences ((pointMap (F := U.left) (G := V.left) d.i).app point)
-  rw [pointMap_app]
-  exact weakOfAnodyne d.hi
-
-private abbrev vertex (i : Fin 2) : Index.{u} :=
-  op (op ⟨op (⦋0⦌, point.unop), SSet.stdSimplex.obj₀Equiv.symm i⟩)
-
-private lemma noEndpointArrow (f : vertex.{u} 0 ⟶ vertex 1) : False := by
-  have hh : f.unop.unop.val.unop.1 = 𝟙 ⦋0⦌ := Subsingleton.elim _ _
-  have he := f.unop.unop.property
-  change (Δ[1] : SSet.{u}).map f.unop.unop.val.unop.1.op
-    (SSet.stdSimplex.obj₀Equiv.symm (0 : Fin 2)) = SSet.stdSimplex.obj₀Equiv.symm 1 at he
-  rw [hh, op_id, CategoryTheory.Functor.map_id] at he
-  exact (by decide : (0 : Fin 2) ≠ 1) (SSet.stdSimplex.obj₀Equiv.symm.injective he)
-
-private lemma subsingletonEndpointArrow (j : Index.{u}) :
-    Subsingleton (vertex 0 ⟶ j) := by
-  constructor
-  intro f g
+lemma w0_ext {y : (SimplexCategory × C0.{u})ᵒᵖ} (f g : w0 ⟶ y) : f = g := by
   apply Quiver.Hom.unop_inj
-  apply Quiver.Hom.unop_inj
-  apply Subtype.ext
-  apply Quiver.Hom.unop_inj
-  exact Prod.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  apply Prod.hom_ext
+  · exact SimplexCategory.isTerminalZero.hom_ext _ _
+  · exact Subsingleton.elim _ _
 
--- The endpoint diagram is supported where the first endpoint has an arrow.
-private abbrev witness : Diagrams.{u,v} :=
-  coyoneda.obj (op (vertex 0)) ⋙ uliftFunctor.{v,u} ⋙ Functor.const _
+lemma disj (x : DD.{u}) (a : vv 0 ⟶ x) (b : vv 1 ⟶ x) : False := by
+  obtain ⟨⟨⟨y, s⟩⟩⟩ := x
+  obtain ⟨f, hf⟩ := a.unop.unop
+  obtain ⟨f', hf'⟩ := b.unop.unop
+  obtain rfl : f = f' := w0_ext _ _
+  obtain ⟨⟨n, ⟨⟨⟩⟩⟩⟩ := y
+  let g : (op (n, (⟨PUnit.unit⟩ : C0.{u})) : (SimplexCategory × C0.{u})ᵒᵖ) ⟶ w0 :=
+    Quiver.Hom.op (Prod.mkHom (SimplexCategory.const ⦋0⦌ n 0) (𝟙 _))
+  have hfg : f ≫ g = 𝟙 _ := w0_ext _ _
+  have e := hf.trans hf'.symm
+  have e2 := congrArg (PP.{u}.map g) e
+  simp only [← Functor.map_comp_apply, hfg] at e2
+  have := stdSimplex.obj₀Equiv.symm.injective e2
+  exact absurd this (by decide)
 
-private lemma witnessHasVertex : (witness.{u,v}.obj (vertex 0)).Nonempty := ⟨⟨𝟙 _⟩⟩
+noncomputable def TT (i : Fin 2) : DD.{u} ⥤ Type (max u v) where
+  obj x := ULift.{max u v} (PLift (Nonempty (vv i ⟶ x)))
+  map f := ↾fun a => ⟨⟨a.down.down.map (fun g => g ≫ f)⟩⟩
 
-private lemma witnessMissingVertex : ¬ (witness.{u,v}.obj (vertex 1)).Nonempty :=
-  fun ⟨a⟩ => noEndpointArrow a.down
+noncomputable def ZZ (i : Fin 2) : DD.{u} ⥤ SSet.{max u v} :=
+  TT i ⋙ (Functor.const SimplexCategoryᵒᵖ)
 
-private lemma fibrantWitness :
-    (kanFibrations.{max u v}.functorCategory Index.{u}) (terminal.from witness.{u,v}) := by
-  intro j
-  have ht : IsTerminal ((⊤_ Diagrams.{u,v}).obj j) :=
-    terminalIsTerminal.isTerminalObj ((evaluation _ _).obj j) _
-  intro A B f hf
-  simp only [SSet.modelCategoryQuillen.J, iSup_iff] at hf
-  obtain ⟨n, ⟨i⟩⟩ := hf
-  constructor
-  intro a b sq
-  letI := hornNonempty n i
-  obtain ⟨x⟩ := SSet.nonempty_of_hom a
-  letI : Subsingleton (vertex.{u} 0 ⟶ j) := subsingletonEndpointArrow j
-  letI (k : SimplexCategoryᵒᵖ) : Subsingleton ((witness.{u,v}.obj j).obj k) :=
-    inferInstanceAs (Subsingleton (ULift.{v} (vertex.{u} 0 ⟶ j)))
-  exact CommSq.HasLift.mk' {
-    l := SSet.const x
-    fac_left := by
-      ext k y
-      exact Subsingleton.elim _ _
-    fac_right := ht.hom_ext _ _ }
+lemma ZZ_sub (i : Fin 2) (x : DD.{u}) (n) : Subsingleton (((ZZ.{u, v} i).obj x).obj n) :=
+  inferInstanceAs (Subsingleton (ULift.{max u v} (PLift (Nonempty (vv i ⟶ x)))))
 
-private instance indexCoproducts (a b : Index.{u}) :
-    HasCoproductsOfShape (a ⟶ b) SSet.{max u v} :=
-  letI : Small.{max u v} (a ⟶ b) := small_lift.{u,v} (a ⟶ b)
-  hasCoproductsOfShape_of_small (C := SSet.{max u v}) (a ⟶ b)
+lemma ZZ_ne (i : Fin 2) : ((ZZ.{u, v} i).obj (vv i)).Nonempty := ⟨⟨⟨⟨𝟙 _⟩⟩⟩⟩
 
--- The free diagram on a vertex at the same endpoint supplies a cofibrant test object.
-private noncomputable abbrev generator : Diagrams.{u,v} :=
-  (evaluationLeftAdjoint SSet.{max u v} (vertex.{u} 0)).obj (Δ[0] : SSet.{max u v})
+lemma ZZ_disj (x : DD.{u}) : ¬ ((ZZ.{u, v} 0).obj x).Nonempty ∨ ¬ ((ZZ.{u, v} 1).obj x).Nonempty := by
+  by_contra h
+  obtain ⟨h0, h1⟩ := not_or.1 h
+  obtain ⟨⟨⟨⟨a⟩⟩⟩⟩ := not_not.1 h0
+  obtain ⟨⟨⟨⟨b⟩⟩⟩⟩ := not_not.1 h1
+  exact disj x a b
 
-private lemma cofibrantGenerator :
-    (kanTrivialFibrations.{max u v}.functorCategory Index.{u}).llp (initial.to generator.{u,v}) := by
-  let F := evaluationLeftAdjoint SSet.{max u v} (vertex.{u} 0)
-  let adj := evaluationAdjunctionRight SSet.{max u v} (vertex.{u} 0)
-  letI := adj.isLeftAdjoint
-  intro A B g hg
-  have hi : IsInitial (F.obj (⊥_ SSet.{max u v})) :=
-    initialIsInitial.isInitialObj F _
-  let e := initialIsInitial.uniqueUpToIso hi
-  have h : initial.to generator.{u,v} = e.hom ≫ F.map (initial.to (Δ[0] : SSet.{max u v})) :=
-    initialIsInitial.hom_ext _ _
-  rw [h]
-  haveI : HasLiftingProperty (F.map (initial.to (Δ[0] : SSet.{max u v}))) g := by
-    apply (adj.hasLiftingProperty_iff _ _).mpr
-    have ht := hg (vertex 0)
-    change SSet.modelCategoryQuillen.I.rlp _ at ht
-    rw [← SSet.rlp_monomorphisms] at ht
-    exact ht _ (show Mono (initial.to (Δ[0] : SSet.{max u v})) by infer_instance)
-  infer_instance
+lemma top_sub (x : DD.{u}) (n) : Subsingleton (((⊤_ (DD.{u} ⥤ SSet.{max u v})).obj x).obj n) := by
+  have hT : IsTerminal ((⊤_ (DD.{u} ⥤ SSet.{max u v})).obj x) :=
+    IsTerminal.isTerminalObj ((evaluation _ _).obj x) _ terminalIsTerminal
+  obtain ⟨n⟩ := n
+  induction n using SimplexCategory.rec with | _ n => ?_
+  refine ⟨fun a b => ?_⟩
+  have := hT.hom_ext (yonedaEquiv.symm a) (yonedaEquiv.symm b)
+  exact yonedaEquiv.symm.injective this
 
-private lemma generatorHasVertex : (generator.{u,v}.obj (vertex 0)).Nonempty := by
-  letI : (Δ[0] : SSet.{max u v}).Nonempty := inferInstance
-  exact SSet.nonempty_of_hom (Sigma.ι (fun _ : vertex.{u} 0 ⟶ vertex 0 => (Δ[0] : SSet.{max u v})) (𝟙 _))
+lemma ZZ_fib (i : Fin 2) : eF.{u, v} (terminal.from (ZZ.{u, v} i)) :=
+  fun x => fib_of_sub _ (ZZ_sub i x) (top_sub x)
 
-private lemma generatorMissingVertex : ¬ (generator.{u,v}.obj (vertex 1)).Nonempty := by
-  let adj := evaluationAdjunctionRight SSet.{max u v} (vertex.{u} 0)
-  let f : generator.{u,v} ⟶ witness :=
-    (adj.homEquiv _ _).symm (SSet.yonedaEquiv.symm ⟨𝟙 _⟩)
+
+theorem dir1 (L : Over X0.{u} ⥤ (DD.{u} ⥤ SSet.{max u v})) (R : (DD.{u} ⥤ SSet.{max u v}) ⥤ Over X0.{u})
+    (adj : L ⊣ R)
+    (h1 : ∀ ⦃Y Z : DD.{u} ⥤ SSet.{max u v}⦄ (g : Y ⟶ Z), eF g → sF (R.map g))
+    (h3 : ∀ ⦃Y : Over X0.{u}⦄ ⦃Z : DD.{u} ⥤ SSet.{max u v}⦄, sT.llp (initial.to Y) →
+      eF (terminal.from Z) → ∀ f : L.obj Y ⟶ Z, eW f ↔ sW (adj.homEquiv Y Z f)) : False := by
+  have cof : sT.llp (initial.to (⊥_ (Over X0.{u}))) := by
+    rw [show initial.to (⊥_ (Over X0.{u})) = 𝟙 _ from Subsingleton.elim _ _]
+    exact llp_of_isIso _ _
+  have α : ∀ Z : DD.{u} ⥤ SSet.{max u v}, eF (terminal.from Z) → (∀ x, ¬ (Z.obj x).Nonempty) →
+      ¬ ((R.obj Z).left.obj pt).Nonempty := by
+    intro Z hZ hemp
+    have := (h3 cof hZ ((adj.homEquiv _ _).symm (initial.to (R.obj Z)))).1
+      (fun x => weak_of_emp _ (hemp x))
+    rw [Equiv.apply_symm_apply] at this
+    exact emp_of_weak _ (bot_S_emp pt) (this pt)
+  have β : ∀ Z : DD.{u} ⥤ SSet.{max u v}, eF (terminal.from Z) →
+      ¬ ((R.obj Z).left.obj pt).Nonempty → ∀ x, ¬ (Z.obj x).Nonempty := by
+    intro Z hZ hR x
+    have hw := (h3 cof hZ ((adj.homEquiv _ _).symm (initial.to (R.obj Z)))).2 (by
+      rw [Equiv.apply_symm_apply]
+      rintro ⟨⟨⟨⟩⟩⟩
+      exact weak_of_emp _ hR)
+    have hL : ¬ ((L.obj (⊥_ (Over X0.{u}))).obj x).Nonempty :=
+      emp_of_hom (((adj.homEquiv _ _).symm (initial.to
+        (R.obj ((Functor.const DD.{u}).obj (∂Δ[0] : SSet.{max u v}))))).app x) bd0_emp
+    exact emp_of_weak _ hL (hw x)
+  have : PreservesLimitsOfSize.{0, 0} R := adj.rightAdjoint_preservesLimits
+  have hT : IsTerminal (R.obj (⊤_ (DD.{u} ⥤ SSet.{max u v}))) :=
+    IsTerminal.isTerminalObj R _ terminalIsTerminal
+  have key : ∀ i : Fin 2, Nonempty (Over.mk (𝟙 X0.{u}) ⟶ R.obj (ZZ.{u, v} i)) := by
+    intro i
+    apply sectS
+    · exact (fib_hom_iff hT (R.map (terminal.from (ZZ.{u, v} i))) pt).1 (h1 _ (ZZ_fib.{u, v} i) pt)
+    · by_contra hne
+      exact β _ (ZZ_fib.{u, v} i) hne (vv i) (ZZ_ne.{u, v} i)
+  obtain ⟨s0⟩ := key 0
+  obtain ⟨s1⟩ := key 1
+  have hL1 : ∀ x, ¬ ((L.obj (Over.mk (𝟙 X0.{u}))).obj x).Nonempty := by
+    intro x
+    rcases ZZ_disj.{u, v} x with h | h
+    · exact emp_of_hom (((adj.homEquiv _ _).symm s0).app x) h
+    · exact emp_of_hom (((adj.homEquiv _ _).symm s1).app x) h
+  have hR := α _ (fun x => fib_of_emp _ (hL1 x)) hL1
+  have := emp_of_hom ((adj.unit.app (Over.mk (𝟙 X0.{u}))).left.app pt) hR
+  exact this (inferInstanceAs ((Δ[1] : SSet.{u}).Nonempty))
+
+noncomputable abbrev Y0 : DD.{u} ⥤ SSet.{max u v} :=
+  (evaluationLeftAdjoint SSet.{max u v} (vv.{u} 0)).obj Δ[0]
+
+lemma Y0_cof : eT.{u, v}.llp (initial.to Y0.{u, v}) := by
+  intro E W q hq
+  have h0 : HasLiftingProperty (boundary.{max u v} 0).ι (((evaluation _ _).obj (vv 0)).map q) :=
+    hq (vv 0) _ (boundary_ι_mem_I 0)
+  have h1 := ((evaluationAdjunctionRight SSet.{max u v} (vv.{u} 0)).hasLiftingProperty_iff _ _).2 h0
+  refine ⟨fun {t b} sq => ?_⟩
+  have sq' : CommSq (((evaluationAdjunctionRight SSet.{max u v} (vv.{u} 0)).homEquiv _ _).symm
+      ((isInitialOfNotNonempty bd0_emp).to _))
+      ((evaluationLeftAdjoint SSet.{max u v} (vv.{u} 0)).map (boundary.{max u v} 0).ι) q b :=
+    ⟨by
+      apply ((evaluationAdjunctionRight SSet.{max u v} (vv.{u} 0)).homEquiv _ _).injective
+      exact (isInitialOfNotNonempty bd0_emp).hom_ext _ _⟩
+  exact ⟨⟨⟨sq'.lift, Subsingleton.elim _ _, sq'.fac_right⟩⟩⟩
+
+lemma Y0_ne : (Y0.{u, v}.obj (vv 0)).Nonempty :=
+  nonempty_of_hom (Sigma.ι (fun _ : vv.{u} 0 ⟶ vv 0 => (Δ[0] : SSet.{max u v})) (𝟙 _))
+
+lemma Y0_emp : ¬ (Y0.{u, v}.obj (vv 1)).Nonempty :=
+  emp_of_hom (Sigma.desc (fun g : vv.{u} 0 ⟶ vv 1 => (disj _ g (𝟙 _)).elim) :
+    (∐ fun _ : vv.{u} 0 ⟶ vv 1 => (Δ[0] : SSet.{max u v})) ⟶ (∂Δ[0] : SSet.{max u v})) bd0_emp
+
+theorem dir2 (L : (DD.{u} ⥤ SSet.{max u v}) ⥤ Over X0.{u}) (R : Over X0.{u} ⥤ (DD.{u} ⥤ SSet.{max u v}))
+    (adj : L ⊣ R)
+    (h3 : ∀ ⦃Y : DD.{u} ⥤ SSet.{max u v}⦄ ⦃Z : Over X0.{u}⦄, eT.llp (initial.to Y) →
+      sF (terminal.from Z) → ∀ f : L.obj Y ⟶ Z, sW f ↔ eW (adj.homEquiv Y Z f)) : False := by
+  have cofb : eT.llp (initial.to (⊥_ (DD.{u} ⥤ SSet.{max u v}))) := by
+    rw [show initial.to (⊥_ (DD.{u} ⥤ SSet.{max u v})) = 𝟙 _ from Subsingleton.elim _ _]
+    exact llp_of_isIso _ _
+  have α : ∀ Z : Over X0.{u}, sF (terminal.from Z) → ¬ (Z.left.obj pt).Nonempty →
+      ∀ x, ¬ ((R.obj Z).obj x).Nonempty := by
+    intro Z hZ hemp x
+    have := (h3 cofb hZ ((adj.homEquiv _ _).symm (initial.to (R.obj Z)))).1 (by
+      rintro ⟨⟨⟨⟩⟩⟩
+      exact weak_of_emp _ hemp)
+    rw [Equiv.apply_symm_apply] at this
+    exact emp_of_weak _ (bot_D_emp x) (this x)
+  let LY := L.obj Y0.{u, v}
+  let fd := MorphismProperty.factorizationData (modelCategoryQuillen.J.{u}.rlp.llp)
+    (modelCategoryQuillen.J.{u}.rlp) (LY.hom.app pt)
+  let M : C0.{u}ᵒᵖ ⥤ SSet.{u} := (Functor.const _).obj fd.Z
+  let ι : LY.left ⟶ M :=
+    { app := fun c => fd.i
+      naturality := by
+        rintro ⟨⟨⟨⟩⟩⟩ ⟨⟨⟨⟩⟩⟩ f
+        obtain rfl : f = 𝟙 _ := Subsingleton.elim _ _
+        simp }
+  let π : M ⟶ X0.{u} := (Functor.const _).map fd.p
+  let Z : Over X0.{u} := Over.mk π
+  let φ : LY ⟶ Z := Over.homMk ι (by
+    ext c : 2
+    exact fd.fac)
+  have hZf : sF (terminal.from Z) := by
+    rintro ⟨⟨⟨⟩⟩⟩
+    exact (fib_hom_iff terminalIsTerminal _ _).2 fd.hp
+  have hφ : sW φ := by
+    rintro ⟨⟨⟨⟩⟩⟩
+    exact weak_of_anodyne _ fd.hi
+  have hψ := (h3 Y0_cof hZf φ).1 hφ
+  have h1 : ¬ ((R.obj Z).obj (vv 1)).Nonempty := emp_of_weak _ Y0_emp (hψ (vv 1))
+  have h0 : ((R.obj Z).obj (vv 0)).Nonempty :=
+    haveI := Y0_ne.{u, v}
+    nonempty_of_hom ((adj.homEquiv _ _ φ).app (vv 0))
+  by_cases hne : (Z.left.obj pt).Nonempty
+  · obtain ⟨s⟩ := sectS Z fd.hp hne
+    let K : DD.{u} ⥤ SSet.{max u v} := (Functor.const _).obj Δ[0]
+    let g : L.obj K ⟶ Over.mk (𝟙 X0.{u}) := Over.homMk (L.obj K).hom (by simp)
+    have : (K.obj (vv 1)).Nonempty := inferInstanceAs ((Δ[0] : SSet.{max u v}).Nonempty)
+    have h2 : ((R.obj (Over.mk (𝟙 X0.{u}))).obj (vv 1)).Nonempty :=
+      nonempty_of_hom ((adj.homEquiv _ _ g).app (vv 1))
+    exact h1 (nonempty_of_hom ((R.map s).app (vv 1)))
+  · exact α Z hZf hne (vv 0) h0
+
+theorem aux.{w, w'} : ¬ (type_of% @OMA.S_mo_476740.main.{w, w'}) := by
   intro h
-  letI := h
-  exact witnessMissingVertex (SSet.nonempty_of_hom (f.app (vertex 1)))
+  rcases h C0.{w} X0.{w} with ⟨L, R, adj, h1, -, h3⟩ | ⟨L, R, adj, -, -, h3⟩
+  · exact dir1.{w, w'} L R adj h1 h3
+  · exact dir2.{w, w'} L R adj h3
 
-private lemma terminalDiagramVertex (j : Index.{u}) : ((⊤_ Diagrams.{u,v}).obj j).Nonempty := by
-  have ht : IsTerminal ((⊤_ Diagrams.{u,v}).obj j) :=
-    terminalIsTerminal.isTerminalObj ((evaluation _ _).obj j) _
-  letI : (Δ[0] : SSet.{max u v}).Nonempty := inferInstance
-  exact SSet.nonempty_of_hom (ht.from (Δ[0] : SSet.{max u v}))
 
-private lemma initialDiagramEmpty (j : Index.{u}) : ¬ ((⊥_ Diagrams.{u,v}).obj j).Nonempty :=
-  initialEmpty (initialIsInitial.isInitialObj ((evaluation _ _).obj j) _)
+end OMA.W2596
 
-private lemma cofibrantInitial {D : Type*} [Category* D] [HasInitial D]
-    (T : MorphismProperty D) : T.llp (initial.to (⊥_ D)) := by
-  rw [initialIsInitial.hom_ext (initial.to (⊥_ D)) (𝟙 _)]
-  exact llp_of_isIso _ _
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_476740.main) := OMA.W2596.aux
 
-private lemma sliceWeakOfIso {U V : Slice.{u}} (f : U ⟶ V) [IsIso f] : sliceWeak f := by
-  intro j
-  let ev : Slice.{u} ⥤ SSet.{u} := Over.forget interval ⋙ (evaluation _ _).obj j
-  exact weakOfIso (ev.map f)
-
-private lemma sliceWeakToEmpty {U : Slice.{u}} (t : U ⟶ ⊥_ Slice.{u})
-    (f : ⊥_ Slice.{u} ⟶ U) : sliceWeak f := by
-  have hU : ¬ (U.left.obj point).Nonempty := by
-    intro h
-    letI := h
-    exact sliceInitialEmpty (SSet.nonempty_of_hom (t.left.app point))
-  intro j
-  obtain rfl : j = point := Subsingleton.elim _ _
-  let e := (SSet.isInitialOfNotNonempty sliceInitialEmpty).uniqueUpToIso
-    (SSet.isInitialOfNotNonempty hU)
-  have h : f.left.app point = e.hom := (SSet.isInitialOfNotNonempty sliceInitialEmpty).hom_ext _ _
-  change kanWeakEquivalences (f.left.app point)
-  rw [h]
-  exact weakOfIso e.hom
-
-private lemma noIntervalEquivalence :
-    ¬ (admitsQuillenEquivalence sliceFib.{u} sliceTrivialFib.{u} sliceWeak.{u}
-          (kanFibrations.{max u v}.functorCategory Index.{u})
-          (kanTrivialFibrations.{max u v}.functorCategory Index.{u})
-          (kanWeakEquivalences.{max u v}.functorCategory Index.{u}) ∨
-        admitsQuillenEquivalence
-          (kanFibrations.{max u v}.functorCategory Index.{u})
-          (kanTrivialFibrations.{max u v}.functorCategory Index.{u})
-          (kanWeakEquivalences.{max u v}.functorCategory Index.{u})
-          sliceFib.{u} sliceTrivialFib.{u} sliceWeak.{u}) := by
-  classical
-  intro h
-  rcases h with h | h
-  · obtain ⟨L, R, adj, hFib, _, hEq⟩ := h
-    letI := adj.isLeftAdjoint
-    letI := adj.isRightAdjoint
-    have hT : IsTerminal (R.obj (⊤_ Diagrams.{u,v})) :=
-      terminalIsTerminal.isTerminalObj R _
-    let e := hT.uniqueUpToIso (terminalIsTerminal (C := Slice.{u}))
-    have hRf : sliceFib (terminal.from (R.obj witness.{u,v})) := by
-      have hf := hFib (terminal.from witness.{u,v}) fibrantWitness
-      have he : terminal.from (R.obj witness.{u,v}) = R.map (terminal.from witness.{u,v}) ≫ e.hom :=
-        terminalIsTerminal.hom_ext _ _
-      rw [he]
-      intro j
-      let ev : Slice.{u} ⥤ SSet.{u} := Over.forget interval ⋙ (evaluation _ _).obj j
-      change kanFibrations (ev.map (R.map (terminal.from witness.{u,v}) ≫ e.hom))
-      rw [ev.map_comp]
-      exact RespectsIso.postcomp SSet.modelCategoryQuillen.J.rlp _ _ (hf j)
-    rcases sliceSectionOrEmpty (R.obj witness.{u,v}) hRf with hs | ht
-    · obtain ⟨s⟩ := hs
-      let f := terminal.from (L.obj (⊤_ Slice.{u}))
-      have hTrans : adj.homEquiv _ _ f = e.inv := hT.hom_ext _ _
-      have hft : (kanFibrations.{max u v}.functorCategory Index.{u})
-          (terminal.from (⊤_ Diagrams.{u,v})) := by
-        rw [terminalIsTerminal.hom_ext (terminal.from (⊤_ Diagrams.{u,v})) (𝟙 _)]
-        intro j
-        change SSet.modelCategoryQuillen.J.rlp (𝟙 ((⊤_ Diagrams.{u,v}).obj j))
-        exact rlp_of_isIso _ _
-      have hRight : sliceWeak (adj.homEquiv _ _ f) := by
-        rw [hTrans]
-        exact sliceWeakOfIso e.inv
-      have hWeak : (kanWeakEquivalences.{max u v}.functorCategory Index.{u}) f :=
-        (hEq (cofibrantSlice _) hft f).mpr hRight
-      let a := (adj.homEquiv (⊤_ Slice.{u}) witness.{u,v}).symm s
-      letI := weakNonempty (hWeak (vertex 1)) (terminalDiagramVertex (vertex 1))
-      exact witnessMissingVertex (SSet.nonempty_of_hom (a.app (vertex 1)))
-    · obtain ⟨t⟩ := ht
-      let f := (initialIsInitial.isInitialObj L _).to witness.{u,v}
-      have hWeak := (hEq (cofibrantInitial sliceTrivialFib.{u}) fibrantWitness f).mpr
-        (sliceWeakToEmpty t (adj.homEquiv _ _ f))
-      have hNonempty := weakNonempty (hWeak (vertex 0)) witnessHasVertex
-      exact initialEmpty (initialIsInitial.isInitialObj
-        (L ⋙ (evaluation Index.{u} SSet.{max u v}).obj (vertex 0)) _) hNonempty
-  · obtain ⟨L, R, adj, _, _, hEq⟩ := h
-    letI := adj.isLeftAdjoint
-    letI := adj.isRightAdjoint
-    obtain ⟨V, f, hf, hV⟩ := sliceReplacement (L.obj generator.{u,v})
-    let g := adj.homEquiv _ _ f
-    have hg := (hEq cofibrantGenerator hV f).mp hf
-    rcases sliceSectionOrEmpty V hV with hs | ht
-    · obtain ⟨s⟩ := hs
-      have hT : IsTerminal (R.obj (⊤_ Slice.{u})) :=
-        terminalIsTerminal.isTerminalObj R _
-      let a := hT.from (⊤_ Diagrams.{u,v}) ≫ R.map s
-      letI := terminalDiagramVertex (vertex 1)
-      exact generatorMissingVertex (weakNonempty (hg (vertex 1))
-        (SSet.nonempty_of_hom (a.app (vertex 1))))
-    · obtain ⟨t⟩ := ht
-      have hI : sliceFib (terminal.from (⊥_ Slice.{u})) :=
-        sliceTerminalFib.mpr (emptyFib _ sliceInitialEmpty)
-      let a := ((initialIsInitial.isInitialObj L _).uniqueUpToIso
-        (initialIsInitial (C := Slice.{u}))).hom
-      have ha := (hEq (cofibrantInitial (kanTrivialFibrations.{max u v}.functorCategory Index.{u})) hI a).mp
-        (sliceWeakOfIso a)
-      letI := generatorHasVertex
-      have hh := SSet.nonempty_of_hom ((g ≫ R.map t).app (vertex 0))
-      exact initialDiagramEmpty (vertex 0) (weakNonempty (ha (vertex 0)) hh)
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_476740.main) := by
-  intro h
-  exact noIntervalEquivalence (h Point interval)

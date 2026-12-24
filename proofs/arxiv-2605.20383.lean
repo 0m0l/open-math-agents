@@ -1,602 +1,562 @@
 import OMAStatements.S_arxiv_2605_20383
-import Mathlib
 
-section
 open OMA.S_arxiv_2605_20383
-namespace Astra260520383
 
-def swapInt (z : ℤ) := if z%2=0 then z+1 else z-1
+namespace AffineCounterexample
 
-theorem swap_twice (z : ℤ) : swapInt (swapInt z)=z := by
-  unfold swapInt;split_ifs <;> omega
+def swap (a : ℤ) : ℤ := if a % 2 = 0 then a + 1 else a - 1
 
-def swap : AffinePermutation 2 where
-  perm := ⟨swapInt,swapInt,swap_twice,swap_twice⟩
-  periodic := by intro z;change swapInt (z+2)=swapInt z+2;unfold swapInt;split_ifs <;> omega
+lemma swap_swap (a : ℤ) : swap (swap a) = a := by
+  unfold swap
+  split <;> split <;> omega
 
-def layer (z : ℤ) := z/2
-def residue (z : ℤ) : Fin 2 := ⟨(z%2).toNat,by omega⟩
-def coord (t : ℤ) (r : Fin 2) : ℤ := 2*t+r.val
-
-theorem coord_layer (t : ℤ) (r : Fin 2) : layer (coord t r)=t := by
-  unfold layer coord;omega
-
-theorem coord_residue (t : ℤ) (r : Fin 2) : residue (coord t r)=r := by
-  apply Fin.ext;unfold residue coord;simp only;omega
-
-theorem coord_recover (x : ℤ) : coord (layer x) (residue x)=x := by
-  unfold coord layer residue;simp only;omega
-
-theorem strict_iff (a b : ℤ) : (a<b ∧ swap.perm a<swap.perm b) ↔ layer a<layer b := by
-  change (a<b ∧ swapInt a<swapInt b) ↔ a/2<b/2
-  unfold swapInt;split_ifs <;> omega
-
-def adjacent (η : CommonRadical swap) : Matrix (Fin 2) (Fin 2) ℂ :=
-  fun a b=>η.entry (a.val:ℤ) (2+(b.val:ℤ))
-
-theorem displace : displacementBound swap=2 := by decide +kernel
-
-theorem window_mem (d : ℕ) (x : ℤ) :
-    x∈quotientIndices swap (2*(d:ℤ)) 0 ↔ 1≤x ∧ (x<2*(d:ℤ) ∨ x=2*(d:ℤ)+1) := by
-  simp only [quotientIndices,displace,Finset.mem_filter,Finset.mem_Icc,zero_add]
-  change (1≤x ∧ x≤2*(d:ℤ)+2) ∧ swapInt x≤2*(d:ℤ) ↔ _
-  unfold swapInt;split_ifs <;> omega
-
-abbrev Window (d : ℕ) := ↥(quotientIndices swap (2*(d:ℤ)) 0)
-
-theorem window_layers {d : ℕ} (a : Window d) : 0≤layer a.val ∧ layer a.val≤(d:ℤ) := by
-  have h:=(window_mem _ _).mp a.property
-  unfold layer;omega
-
-theorem first_residue {d : ℕ} (a : Window d) (h : layer a.val=0) : residue a.val=1 := by
-  have m:=(window_mem _ _).mp a.property
-  apply Fin.ext;unfold layer at h;unfold residue;simp only;omega
-
-theorem last_residue {d : ℕ} (a : Window d) (h : layer a.val=(d:ℤ)) : residue a.val=1 := by
-  have m:=(window_mem _ _).mp a.property
-  apply Fin.ext;unfold layer at h;unfold residue;simp only;omega
-
-def inside {d : ℕ} (t : ℤ) (hp : 0<t) (ht : t<(d:ℤ)) (r : Fin 2) : Window d :=
-  ⟨coord t r,(window_mem _ _).mpr ⟨by unfold coord;omega,Or.inl (by unfold coord;omega)⟩⟩
-
-theorem translate_entry (η : CommonRadical swap) (a b t : ℤ) :
-    η.entry (a+2*t) (b+2*t)=η.entry a b := by
-  induction t using Int.induction_on with
-  | zero => simp
-  | succ t ih =>
-    rw [show a+2*(t+1)=(a+2*t)+2 by ring,show b+2*(t+1)=(b+2*t)+2 by ring]
-    exact (η.periodic _ _).trans ih
-  | pred t ih =>
-    let u : ℤ := -(t:ℤ)
-    have p:=η.periodic (a+2*(u-1)) (b+2*(u-1))
-    change η.entry (a+2*(u-1)+2) (b+2*(u-1)+2)=_ at p
-    rw [show a+2*(u-1)+2=a+2*u by ring,show b+2*(u-1)+2=b+2*u by ring] at p
-    simpa [u,Int.negSucc_eq,sub_eq_add_neg,neg_add_rev,add_comm,add_left_comm,add_assoc] using p.symm.trans ih
-
-theorem adjacent_entry (η : CommonRadical swap) {a b : ℤ} (h : layer b=layer a+1) :
-    η.entry a b=adjacent η (residue a) (residue b) := by
-  have ea:=coord_recover a
-  have eb:=coord_recover b
-  unfold coord at ea eb
-  rw [h] at eb
-  have ha : a=(residue a).val+2*layer a := by omega
-  have hb : b=(2+(residue b).val)+2*layer a := by omega
-  exact (congrArg₂ η.entry ha hb).trans (translate_entry η _ _ _)
-
-end Astra260520383
-end
-
-section
-open OMA.S_arxiv_2605_20383 Set Filter Polynomial
-namespace Astra260520383
-theorem polynomial_eventual {p : ℂ[X]} (h : p≠0) : ∀ᶠ z in cofinite,p.eval z≠0 := by
-  filter_upwards [p.roots.toFinset.eventually_cofinite_notMem] with z hz
-  exact fun he => hz (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots h).mpr he))
-
-theorem open_on_line {n : ℕ} {w : AffinePermutation n} (line : ℂ → CommonRadical w)
-    (pol : ℤ×ℤ→ℂ[X]) (ev : ∀z a, (pol a).eval z=(line z).entry a.1 a.2)
-    {U : Set (CommonRadical w)} (hu : @IsOpen _ (coefficientZariski w) U) :
-    ∀ {x : ℂ},line x∈U → ∀ᶠ z in cofinite,line z∈U := by
-  change TopologicalSpace.GenerateOpen _ U at hu
-  induction hu with
-  | basic T ht =>
-    obtain ⟨p,rfl⟩ := ht
-    let q : ℂ[X] := MvPolynomial.eval₂ Polynomial.C pol p
-    have eq (z : ℂ) : q.eval z=MvPolynomial.eval (fun a : ℤ×ℤ => (line z).entry a.1 a.2) p := by
-      rw [show q=MvPolynomial.eval₂ Polynomial.C pol p by rfl,MvPolynomial.polynomial_eval_eval₂]
-      have h : (Polynomial.evalRingHom z).comp (Polynomial.C (R:=ℂ))=RingHom.id ℂ := by ext;simp
-      simp_rw [ev];rw [h];rfl
-    intro x hx
-    change MvPolynomial.eval _ p≠0 at hx
-    have non : q≠0 := by intro hz;rw [←eq,hz,Polynomial.eval_zero] at hx;exact hx rfl
-    filter_upwards [polynomial_eventual non] with z hz
-    exact (eq z) ▸ hz
-  | univ => simp
-  | inter s t _ _ hs ht => intro x hx;exact (hs hx.1).and (ht hx.2)
-  | sUnion s _ ih =>
-    rintro x ⟨v,hv,hx⟩
-    filter_upwards [ih v hv hx] with z hz using mem_sUnion_of_mem hz hv
-end Astra260520383
-end
-
-section
-open OMA.S_arxiv_2605_20383
-namespace Astra260520383
-
-theorem shift_layer (x : ℤ) : layer (x+2)=layer x+1 := by unfold layer;omega
-theorem shift_residue (x : ℤ) : residue (x+2)=residue x := by
-  apply Fin.ext;unfold residue;simp only;omega
-
-def perturb (η : CommonRadical swap) (D : Matrix (Fin 2) (Fin 2) ℂ) (z : ℂ) : CommonRadical swap where
-  entry a b := η.entry a b + z*(if layer b=layer a+1 then D (residue a) (residue b) else 0)
+def w : AffinePermutation 2 where
+  perm := ⟨swap, swap, swap_swap, swap_swap⟩
   periodic := by
-    intro a b
-    change η.entry (a+2) (b+2)+z*(if layer (b+2)=layer (a+2)+1 then D (residue (a+2)) (residue (b+2)) else 0)=_
-    have hp : η.entry (a+2) (b+2)=η.entry a b:=η.periodic a b
-    simp only [hp,shift_layer,shift_residue,add_left_inj]
-  supported := by
-    intro a b h
-    have ne : layer b≠layer a+1 := fun e=>h ((strict_iff a b).mpr (by omega))
-    rw [η.supported a b h,if_neg ne,mul_zero,add_zero]
+    intro k
+    change swap (k + 2) = swap k + 2
+    unfold swap
+    split <;> split <;> omega
 
-theorem perturb_entry (η : CommonRadical swap) (D : Matrix (Fin 2) (Fin 2) ℂ) (z : ℂ) (a b : ℤ) :
-    (perturb η D z).entry a b = η.entry a b+z*(if layer b=layer a+1 then D (residue a) (residue b) else 0) := rfl
+lemma bound : displacementBound w = 2 := by decide
 
-theorem perturb_zero (η : CommonRadical swap) (D : Matrix (Fin 2) (Fin 2) ℂ) :
-    perturb η D 0=η := by
-  cases η with
-  | mk f h p =>
-    unfold perturb
-    congr 1
-    funext a b; simp
+noncomputable abbrev idx (m : ℕ) := quotientIndices w (2 * (m : ℤ)) 0
 
-theorem adjacent_perturb (η : CommonRadical swap) (D : Matrix (Fin 2) (Fin 2) ℂ) (z : ℂ) :
-    adjacent (perturb η D z)=adjacent η+z • D := by
-  ext a b
-  have ha : (a.val:ℤ)=coord 0 a := by simp [coord]
-  have hb : 2+(b.val:ℤ)=coord 1 b := by simp [coord]
-  simp only [adjacent,perturb_entry,ha,hb,coord_layer,coord_residue,zero_add,if_true,
-    Matrix.add_apply,Matrix.smul_apply,smul_eq_mul]
+lemma idx_mem (m : ℕ) (a : ℤ) :
+    a ∈ idx m ↔ 1 ≤ a ∧ a ≤ 2 * (m : ℤ) + 1 ∧ a ≠ 2 * (m : ℤ) := by
+  unfold idx quotientIndices
+  simp only [Finset.mem_filter, Finset.mem_Icc, bound, zero_add]
+  change (1 ≤ a ∧ a ≤ 2 * (m : ℤ) + 2) ∧ swap a ≤ 2 * (m : ℤ) ↔ _
+  unfold swap
+  split <;> omega
 
-end Astra260520383
-end
+def phase (a : ℤ) : Fin 2 := if a % 2 = 0 then 0 else 1
 
-section
-open Filter Set Polynomial OMA.S_arxiv_2605_20383
-namespace Astra260520383
-theorem perturb_usually {U : Set (CommonRadical swap)} (h : @IsOpen _ (coefficientZariski swap) U)
-    {η : CommonRadical swap} (inside : η∈U) (D : Matrix (Fin 2) (Fin 2) ℂ) :
-    ∀ᶠ x in cofinite,perturb η D x∈U := by
-  let pol (ab : ℤ×ℤ) : ℂ[X] := C (η.entry ab.1 ab.2)+X*C (if layer ab.2=layer ab.1+1 then D (residue ab.1) (residue ab.2) else 0)
-  apply open_on_line (perturb η D) pol (fun z ab => by simp only [pol,Polynomial.eval_add,Polynomial.eval_mul,Polynomial.eval_X,Polynomial.eval_C,perturb_entry]) h (x:=0)
-  rwa [perturb_zero]
-def disc (B : Matrix (Fin 2) (Fin 2) ℂ) := (B 0 0-B 1 1)^2+4*B 0 1*B 1 0
-def transversal : Matrix (Fin 2) (Fin 2) ℂ := !![0,1;1,0]
-theorem good_matrix {U : Set (CommonRadical swap)} (h : @IsOpen _ (coefficientZariski swap) U)
-    {η : CommonRadical swap} (inside : η∈U) :
-    ∃ μ∈U,(adjacent μ) 0 1≠0 ∧ (adjacent μ) 1 0≠0 ∧ disc (adjacent μ)≠0 := by
-  let B:=adjacent η
-  let p : ℂ[X] := C ((B 0 0-B 1 1)^2)+C 4*(C (B 0 1)+X)*(C (B 1 0)+X)
-  have nz : p≠0 := by
-    intro e
-    have t:=congrArg (fun f : ℂ[X] => f.coeff 2) e
-    let h := (B 0 0-B 1 1)^2
-    change (C h+C 4*(C (B 0 1)+X)*(C (B 1 0)+X)).coeff 2=(0:ℂ[X]).coeff 2 at t
-    generalize hh : h=v at t
-    simp only [add_mul,mul_add,mul_assoc] at t
-    norm_num [Polynomial.coeff_X_mul,Polynomial.coeff_C_mul,Polynomial.coeff_mul_X,Polynomial.coeff_C] at t
-  have ub := (perturb_usually h inside transversal).and (polynomial_eventual nz)
-  obtain ⟨x,⟨hu,hx⟩,hb,hc⟩:= (ub.and ((eventually_cofinite_ne (-(B 0 1))).and
-    (eventually_cofinite_ne (-(B 1 0))))).exists
-  refine ⟨perturb η transversal x,hu,?_⟩
-  rw [adjacent_perturb]
-  have e1 : B 0 1+x≠0 := fun eq => hb (by linear_combination eq)
-  have e2 : B 1 0+x≠0 := fun eq => hc (by linear_combination eq)
-  have e3 : (B 0 0-B 1 1)^2+4*(B 0 1+x)*(B 1 0+x)≠0 := by simpa [p] using hx
-  simpa [disc,Matrix.add_apply,Matrix.smul_apply,transversal,smul_eq_mul,B] using And.intro e1 (And.intro e2 e3)
-end Astra260520383
-end
+lemma phase_even (a : ℤ) : phase (2 * a) = 0 := by
+  unfold phase
+  split <;> omega
 
-section
-open Filter Topology
-namespace Astra260520383
-theorem shifted_powers (s t a : ℂ) (sep : s≠t) (ha : a≠0) (hb : a≠1) :
-    ∃ shift : ℕ→ℂ, Tendsto shift atTop cofinite ∧ ∀n,
-      a*(s+shift n)^(n+1)+(1-a)*(t+shift n)^(n+1)=0 := by
-  let c := (a-1)/a
-  have c0 : c≠0 := div_ne_zero (sub_ne_zero.mpr hb) ha
-  have c1 : c≠1 := by
-    intro eq
-    have h : a-1=a := (div_eq_one_iff_eq ha).mp eq
-    exact one_ne_zero (show (1:ℂ)=0 by linear_combination -h)
-  let z (n : ℕ) := Complex.exp (Complex.log c / (n+1:ℕ))
-  have roots (n : ℕ) : z n^(n+1)=c := by
-    dsimp only [z]
-    rw [←Complex.exp_nat_mul,show ((n+1:ℕ):ℂ)*(Complex.log c/(n+1:ℕ))=Complex.log c by
-      field_simp];exact Complex.exp_log c0
-  have z1 (n : ℕ) : z n≠1 := by intro eq;have h:=roots n;rw [eq,one_pow] at h;exact c1 h.symm
-  have lim : Tendsto z atTop (𝓝 1) := by
-    have t₁ := (tendsto_const_div_atTop_nhds_zero_nat (Complex.log c)).comp (tendsto_add_atTop_nat 1)
-    simpa [z,Function.comp_def] using Complex.continuous_exp.continuousAt.tendsto.comp t₁
-  have avoid (v : ℂ) : ∀ᶠ n in atTop,z n≠v := by
-    by_cases h : v=1
-    · subst v;exact Eventually.of_forall z1
-    · exact lim.eventually (eventually_ne_nhds (Ne.symm h))
-  let shift (n : ℕ) := (s-z n*t)/(z n-1)
-  have same (n : ℕ) : s+shift n=z n*(t+shift n) := by
-    dsimp [shift];field_simp [sub_ne_zero.mpr (z1 n)];ring
-  refine ⟨shift,?_,?_⟩
-  · apply Filter.le_cofinite_iff_eventually_ne.mpr
-    intro v;rw [Filter.eventually_map]
-    by_cases e : t+v=0
-    · filter_upwards [] with n
-      intro eq;have p:=same n;rw [eq,e,mul_zero] at p
-      exact sep (by linear_combination p-e)
-    · filter_upwards [avoid ((s+v)/(t+v))] with n hn
-      intro eq;apply hn;apply (eq_div_iff e).mpr;simpa [eq] using (same n).symm
-  · intro n;rw [same,mul_pow,roots]
-    dsimp [c];field_simp [ha];ring
-end Astra260520383
-end
+lemma phase_odd (a : ℤ) : phase (2 * a + 1) = 1 := by
+  unfold phase
+  split <;> omega
 
-section
-namespace Astra260520383
+lemma coord (a : ℤ) : a = 2 * (a / 2) + (phase a : ℕ) := by
+  unfold phase
+  split <;> simp <;> omega
 
-private theorem diagonal_power (B : Matrix (Fin 2) (Fin 2) ℂ) (s t x : ℂ)
-    (sum : B 0 0=s+t-B 1 1) (prod : B 1 0 * B 0 1=(s-B 1 1)*(B 1 1-t)) (d : ℕ) :
-    let M := B+x • (1 : Matrix (Fin 2) (Fin 2) ℂ)
-    (s-t)*(M^d) 1 0 = B 1 0*((s+x)^d-(t+x)^d) ∧
-    (s-t)*(M^d) 1 1 = (B 1 1-t)*(s+x)^d+(s-B 1 1)*(t+x)^d := by
-  let M := B+x • (1 : Matrix (Fin 2) (Fin 2) ℂ)
-  change (s-t)*(M^d) 1 0 = _ ∧ (s-t)*(M^d) 1 1 = _
-  have m00 : M 0 0=B 0 0 + x := by simp [M]
-  have m01 : M 0 1=B 0 1 := by simp [M]
-  have m10 : M 1 0=B 1 0 := by simp [M]
-  have m11 : M 1 1=B 1 1+x := by simp [M]
-  induction d with
+lemma supported (η : CommonRadical w) (a b : ℤ) (h : b / 2 ≤ a / 2) :
+    η.entry a b = 0 := by
+  apply η.supported
+  change ¬ (a < b ∧ swap a < swap b)
+  unfold swap
+  split <;> split <;> omega
+
+lemma periodic_mul (η : CommonRadical w) (a b k : ℤ) :
+    η.entry (a + 2 * k) (b + 2 * k) = η.entry a b := by
+  induction k using Int.induction_on with
   | zero => simp
+  | succ k ih =>
+    rw [show a + 2 * (↑k + 1 : ℤ) = a + 2 * k + 2 by push_cast; ring,
+        show b + 2 * (↑k + 1 : ℤ) = b + 2 * k + 2 by push_cast; ring]
+    exact (η.periodic _ _).trans ih
+  | pred k ih =>
+    have hh := η.periodic (a + 2 * (-↑k - 1)) (b + 2 * (-↑k - 1))
+    change η.entry (a + 2 * (-↑k - 1) + 2) (b + 2 * (-↑k - 1) + 2) = _ at hh
+    rw [show a + 2 * (-↑k - 1) + 2 = a + 2 * -↑k by ring,
+        show b + 2 * (-↑k - 1) + 2 = b + 2 * -↑k by ring] at hh
+    exact hh.symm.trans ih
+
+abbrev transfer (η : CommonRadical w) : Matrix (Fin 2) (Fin 2) ℂ :=
+  fun p q => η.entry (p : ℕ) (2 + (q : ℕ))
+
+lemma transfer_entry (η : CommonRadical w) (a b : ℤ) (h : b / 2 = a / 2 + 1) :
+    η.entry a b = transfer η (phase a) (phase b) := by
+  change η.entry a b = η.entry (phase a : ℕ) (2 + (phase b : ℕ))
+  rw [← periodic_mul η (phase a : ℕ) (2 + (phase b : ℕ)) (a / 2)]
+  congr 1 <;> linarith only [coord a, coord b, h]
+
+noncomputable abbrev mat (η : CommonRadical w) (m : ℕ) : Matrix (idx m) (idx m) ℂ :=
+  quotientMatrix η (2 * (m : ℤ)) 0
+lemma entry_pow (η : CommonRadical w) (m : ℕ) :
+    ∀ d : ℕ, 0 < d → ∀ a b : idx m,
+      (((b : ℤ) / 2 - (a : ℤ) / 2 < d) → (mat η m ^ d) a b = 0) ∧
+      (((b : ℤ) / 2 - (a : ℤ) / 2 = d) →
+        (mat η m ^ d) a b = (transfer η ^ d) (phase a) (phase b)) := by
+  classical
+  intro d
+  induction d with
+  | zero => omega
   | succ d ih =>
-    rw [pow_succ M, pow_succ (s+x),pow_succ (t+x)]
-    simp only [Matrix.mul_apply, Fin.sum_univ_two,m00,m10,m01,m11]
+    by_cases hz : d = 0
+    · subst d
+      intro _ a b
+      simp only [Nat.zero_add, pow_one, Nat.cast_one]
+      exact ⟨fun h => supported η a b (by omega),
+        fun h => transfer_entry η a b (by omega)⟩
+    intro _ a b
+    have ha := (idx_mem m a).mp a.property
+    have hb := (idx_mem m b).mp b.property
+    rw [pow_succ', Matrix.mul_apply]
     constructor
-    · calc
-        _ = ((s-t)*(M^d) 1 0)*(B 0 0+x) + ((s-t)*(M^d) 1 1)*(B 1 0) := by ring
-        _ = _ := by rw [ih.1, ih.2, sum]; ring
-    · calc
-        _ = ((s-t)*(M^d) 1 0)*(B 0 1) + ((s-t)*(M^d) 1 1)*(B 1 1+x) := by ring
-        _ = _ := by rw [ih.1,ih.2]; linear_combination ((s+x)^d-(t+x)^d)*prod
+    · intro hab
+      apply Finset.sum_eq_zero
+      intro c _
+      by_cases hc : (c : ℤ) / 2 ≤ (a : ℤ) / 2
+      · exact mul_eq_zero_of_left (supported η a c hc) _
+      · exact mul_eq_zero_of_right _ ((ih (by omega) c b).1 (by omega))
+    · intro hab
+      rw [pow_succ', Matrix.mul_apply, Fin.sum_univ_two]
+      let k : ℤ := (a : ℤ) / 2 + 1
+      have hk : 1 ≤ k ∧ k < (m : ℤ) := by dsimp [k]; omega
+      let c₀ : idx m := ⟨2 * k, (idx_mem m _).2 (by omega)⟩
+      let c₁ : idx m := ⟨2 * k + 1, (idx_mem m _).2 (by omega)⟩
+      have hc₀ : (c₀ : ℤ) / 2 = k := by dsimp [c₀]; omega
+      have hc₁ : (c₁ : ℤ) / 2 = k := by dsimp [c₁]; omega
+      have hne : c₀ ≠ c₁ := by
+        intro h
+        have := congrArg Subtype.val h
+        dsimp [c₀, c₁] at this
+        omega
+      let f := fun c : idx m => mat η m a c * (mat η m ^ d) c b
+      change ∑ c, f c = _
+      calc
+        ∑ c, f c = ∑ c ∈ ({c₀, c₁} : Finset (idx m)), f c := by
+          symm
+          apply Finset.sum_subset (Finset.subset_univ _)
+          intro c _ hc
+          have hck : (c : ℤ) / 2 ≠ k := by
+            intro he
+            apply hc
+            simp only [Finset.mem_insert, Finset.mem_singleton]
+            have hh : (c : ℤ) = 2 * k ∨ (c : ℤ) = 2 * k + 1 := by omega
+            exact hh.elim (fun h => Or.inl (Subtype.ext h)) (fun h => Or.inr (Subtype.ext h))
+          by_cases h : (c : ℤ) / 2 ≤ (a : ℤ) / 2
+          · exact mul_eq_zero_of_left (supported η a c h) _
+          · exact mul_eq_zero_of_right _ ((ih (by omega) c b).1 (by dsimp [k] at hck; omega))
+        _ = _ := by
+          rw [Finset.sum_pair hne]
+          dsimp [f]
+          change η.entry a c₀ * (mat η m ^ d) c₀ b +
+            η.entry a c₁ * (mat η m ^ d) c₁ b = _
+          rw [transfer_entry η a c₀ (by dsimp [k] at hc₀; omega),
+              transfer_entry η a c₁ (by dsimp [k] at hc₁; omega),
+              (ih (by omega) c₀ b).2 (by dsimp [k] at hc₀; omega),
+              (ih (by omega) c₁ b).2 (by dsimp [k] at hc₁; omega)]
+          change _ = _
+          simp only [c₀, c₁, phase_even, phase_odd]
 
-theorem spectral_shift (B : Matrix (Fin 2) (Fin 2) ℂ)
-    (h01 : B 0 1≠0) (h10 : B 1 0≠0)
-    (hdisc : (B 0 0 - B 1 1)^2+4*B 0 1*B 1 0 ≠ 0) :
-    ∃ s t a : ℂ, s≠t ∧ a≠0 ∧ a≠1 ∧
-      ∀ (x : ℂ) (d : ℕ), ((B+x • (1 : Matrix (Fin 2) (Fin 2) ℂ))^d) 1 1 =
-        a*(s+x)^d + (1-a)*(t+x)^d := by
-  obtain ⟨q,hq⟩ := IsAlgClosed.exists_pow_nat_eq ((B 0 0-B 1 1)^2+4*B 0 1*B 1 0) (by decide : 0 < 2)
-  have hqn : q≠0 := by intro h; apply hdisc; rw [←hq,h]; norm_num
-  let s := (B 0 0+B 1 1+q)/2
-  let t := (B 0 0+B 1 1-q)/2
-  have hst : s-t=q := by dsimp [s,t]; ring
-  have hn : s-t≠0 := hst ▸ hqn
-  have sum : B 0 0 = s+t-B 1 1 := by dsimp [s,t]; ring
-  have prod : B 1 0 * B 0 1=(s-B 1 1)*(B 1 1-t) := by
-    dsimp [s,t]
-    linear_combination -hq/4
-  have h1 : s-B 1 1 ≠ 0 := by intro e; rw [e,zero_mul] at prod; exact (mul_ne_zero h10 h01) prod
-  have h2 : B 1 1-t ≠ 0 := by intro e; rw [e,mul_zero] at prod; exact (mul_ne_zero h10 h01) prod
-  let a := (B 1 1-t)/(s-t)
-  have ha : a*(s-t)=B 1 1-t := div_mul_cancel₀ _ hn
-  have hb : (1-a)*(s-t)=s-B 1 1 := by linear_combination -ha
-  refine ⟨s,t,a,sub_ne_zero.mp hn,div_ne_zero h2 hn,?_,?_⟩
-  · intro e
-    rw [e,sub_self,zero_mul] at hb
-    exact h1 hb.symm
-  · intro x d
-    apply mul_left_cancel₀ hn
-    calc
-      _ = (B 1 1-t)*(s+x)^d+(s-B 1 1)*(t+x)^d := (diagonal_power B s t x sum prod d).2
-      _ = _ := by rw [←ha,←hb]; ring
-
-end Astra260520383
-end
-
-section
-open OMA.S_arxiv_2605_20383 Finset
-namespace Astra260520383
-
-noncomputable def mat (η : CommonRadical swap) (d : ℕ) : Matrix (Window d) (Window d) ℂ :=
-  quotientMatrix η (2*(d:ℤ)) 0
-
-theorem mat_lower (η : CommonRadical swap) {d : ℕ} (a b : Window d)
-    (h : layer b.val≤layer a.val) : mat η d a b=0 :=
-  η.supported _ _ (fun w=> (not_lt_of_ge h) ((strict_iff _ _).mp w))
-
-theorem short_power (η : CommonRadical swap) {d : ℕ} (k : ℕ) (a b : Window d)
-    (h : layer b.val < layer a.val+(k:ℤ)) : (mat η d ^ k) a b=0 := by
-  classical
-  induction k generalizing a b with
-  | zero =>
-    have ne : a≠b := by rintro rfl;omega
-    simp [Matrix.one_apply,ne]
-  | succ k ih =>
-    rw [pow_succ,Matrix.mul_apply]
-    apply Finset.sum_eq_zero
-    intro z hz
-    by_cases e : layer z.val < layer a.val+(k:ℤ)
-    · rw [ih _ _ e,zero_mul]
-    · rw [mat_lower _ _ _ (by push_cast at h;omega),mul_zero]
-
-theorem border_power (η : CommonRadical swap) {d : ℕ} (k : ℕ) (a b : Window d)
-    (h : layer b.val=layer a.val+((k+1:ℕ):ℤ)) :
-    (mat η d ^ (k+1)) a b=(adjacent η ^ (k+1)) (residue a.val) (residue b.val) := by
-  classical
-  induction k generalizing a b with
-  | zero => simpa [mat,quotientMatrix] using adjacent_entry η (by simpa using h)
-  | succ k ih =>
-    let mid:=layer a.val+((k+1:ℕ):ℤ)
-    have hp : 0 < mid := by have:=window_layers a;dsimp [mid];omega
-    have hu : mid < (d:ℤ) := by have:=window_layers b;dsimp [mid];omega
-    let x:=inside mid hp hu (0 : Fin 2)
-    let y:=inside mid hp hu (1 : Fin 2)
-    have lx : layer x.val=mid := coord_layer .. 
-    have ly : layer y.val=mid := coord_layer ..
-    have rx : residue x.val=0 := coord_residue ..
-    have ry : residue y.val=1 := coord_residue ..
-    have xy : x≠y := by intro e;rw [e,ry] at rx;exact (by decide : (1:Fin 2)≠0) rx
-    rw [pow_succ (mat η d) (k+1),Matrix.mul_apply]
-    have supp (z : Window d) (hz : z∉({x,y} : Finset (Window d))) :
-        (mat η d ^ (k+1)) a z * mat η d z b=0 := by
-      by_cases lo : layer z.val < mid
-      · rw [short_power _ _ _ _ lo,zero_mul]
-      by_cases hi : mid < layer z.val
-      · rw [mat_lower _ _ _ (by dsimp [mid] at hi;omega),mul_zero]
-      have eq : layer z.val=mid := by omega
-      have rr : residue z.val=0 ∨ residue z.val=1 := by omega
-      rcases rr with r|r
-      · apply (hz (Finset.mem_insert.mpr (Or.inl ?_))).elim
-        apply Subtype.ext
-        change z.val=coord mid 0
-        exact (coord_recover z.val).symm.trans (by rw [eq,r])
-      · apply (hz (Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr ?_)))).elim
-        apply Subtype.ext
-        change z.val=coord mid 1
-        exact (coord_recover z.val).symm.trans (by rw [eq,r])
-    rw [←Finset.sum_subset (Finset.subset_univ ({x,y} : Finset (Window d))) (fun z _ hz=>supp z hz)]
-    rw [Finset.sum_pair xy,ih a x lx,ih a y ly,rx,ry,pow_succ (adjacent η) (k+1),Matrix.mul_apply,Fin.sum_univ_two]
-    have ax : mat η d x b=adjacent η 0 (residue b.val) := by
-      change η.entry x.val b.val=_
-      rw [adjacent_entry η (by dsimp [mid] at lx;omega),rx]
-    have ay : mat η d y b=adjacent η 1 (residue b.val) := by
-      change η.entry y.val b.val=_
-      rw [adjacent_entry η (by dsimp [mid] at ly;omega),ry]
-    rw [ax,ay]
-
-theorem window_vanish (η : CommonRadical swap) (d : ℕ) (hd : (adjacent η ^ d) 1 1=0) :
-    ((quotientMatrix η (2*(d:ℤ)) 0) ^ d).rank=0 := by
-  classical
-  change (mat η d ^ d).rank=0
-  have vanish : mat η d ^ d=0 := by
-    ext a b
-    change (mat η d^d) a b=0
-    have ha:=window_layers a
-    have hb:=window_layers b
-    by_cases lt : layer b.val<layer a.val+(d:ℤ)
-    · exact short_power _ _ _ _ lt
-    have first : layer a.val=0 := by omega
-    have last : layer b.val=(d:ℤ) := by omega
-    cases d with
-    | zero => simp at hd
-    | succ m => rw [border_power _ m _ _ (by omega),first_residue a first,last_residue b last,hd]
-  rw [vanish,Matrix.rank_zero]
-
-end Astra260520383
-end
-
-section
-open OMA.S_arxiv_2605_20383
-namespace Astra260520383
-
-def blockIndices : ℕ → List ℤ
+lemma mat_pow_zero (η : CommonRadical w) (m : ℕ) (hm : 0 < m)
+    (h : (transfer η ^ m) 1 1 = 0) : mat η m ^ m = 0 := by
+  ext a b
+  have ha := (idx_mem m a).mp a.property
+  have hb := (idx_mem m b).mp b.property
+  by_cases hh : (b : ℤ) / 2 - (a : ℤ) / 2 < (m : ℤ)
+  · exact (entry_pow η m m hm a b).1 hh
+  have he : (b : ℤ) / 2 - (a : ℤ) / 2 = (m : ℤ) := by omega
+  have aa : (a : ℤ) = 2 * (0 : ℤ) + 1 := by omega
+  have bb : (b : ℤ) = 2 * (m : ℤ) + 1 := by omega
+  rw [(entry_pow η m m hm a b).2 he, aa, bb, phase_odd, phase_odd, h]
+  rfl
+def pre : ℕ → List ℤ
   | 0 => [1]
-  | k+1 => blockIndices k ++ [2*(k:ℤ)+2,2*(k:ℤ)+3]
+  | m + 1 => pre m ++ [2 * (m + 1 : ℤ), 2 * (m + 1 : ℤ) + 1]
 
-def blockWord : ℕ → List ℤ
-  | 0 => [0]
-  | k+1 => blockWord k ++ [2*(k:ℤ)+3,2*(k:ℤ)+2]
+lemma pre_mem (m : ℕ) (a : ℤ) : a ∈ pre m ↔ 1 ≤ a ∧ a ≤ 2 * (m : ℤ) + 1 := by
+  induction m with
+  | zero => simp [pre]; omega
+  | succ m ih => simp [pre, ih]; omega
 
-def upperRow : ℕ → List ℤ
-  | 0 => [0]
-  | k+1 => upperRow k ++ [2*(k:ℤ)+2]
-
-def lowerRow : ℕ → List ℤ
-  | 0 => []
-  | k+1 => lowerRow k ++ [2*(k:ℤ)+3]
-
-def lowerRows (k : ℕ) := if k=0 then [] else [lowerRow k]
-
-theorem mem_blockIndices (k : ℕ) (x : ℤ) : x ∈ blockIndices k ↔ 1≤x ∧ x≤2*(k:ℤ)+1 := by
-  induction k with
-  | zero => simp [blockIndices]; omega
-  | succ k ih => simp [blockIndices,ih]; omega
-
-theorem sorted_blockIndices (k : ℕ) : (blockIndices k).Pairwise (· < ·) := by
-  induction k with
-  | zero => simp [blockIndices]
-  | succ k ih =>
-    rw [blockIndices,List.pairwise_append]
-    refine ⟨ih,?_,?_⟩
-    · simp
-    · intro x hx y hy
-      have := (mem_blockIndices k x).mp hx
-      simp at hy
-      omega
-
-theorem upper_bound (k : ℕ) (x : ℤ) (hx : x∈upperRow k) : x≤2*(k:ℤ) := by
-  induction k with
-  | zero => simp [upperRow] at hx; omega
-  | succ k ih =>
-    simp [upperRow] at hx
-    rcases hx with h|h
-    · have := ih h; omega
-    · omega
-
-theorem lower_bound (k : ℕ) (x : ℤ) (hx : x∈lowerRow k) : x≤2*(k:ℤ)+1 := by
-  induction k with
-  | zero => simp [lowerRow] at hx
-  | succ k ih =>
-    simp [lowerRow] at hx
-    rcases hx with h|h
-    · have := ih h; omega
-    · omega
-
-@[simp] theorem upper_length (k : ℕ) : (upperRow k).length=k+1 := by
-  induction k <;> simp_all [upperRow]
-@[simp] theorem lower_length (k : ℕ) : (lowerRow k).length=k := by
-  induction k <;> simp_all [lowerRow]
-
-theorem bump_prefix (x : ℤ) (l tail : List ℤ) (h : ∀ z∈l,z≤x) :
-    bumpRow x (l++tail) = (l ++ (bumpRow x tail).1, (bumpRow x tail).2) := by
-  induction l with
-  | nil => simp
-  | cons y ys ih =>
-    have hy : ¬x<y := not_lt.mpr (h y (by simp))
-    simp [bumpRow,hy,ih (fun z hz => h z (by simp [hz]))]
-
-theorem bump_append (x : ℤ) (l : List ℤ) (h : ∀ z∈l,z≤x) :
-    bumpRow x l = (l++[x],none) := by simpa [bumpRow] using bump_prefix x l [] h
-
-theorem append_lower (k : ℕ) : rowInsert (lowerRows k) (2*(k:ℤ)+3) = lowerRows (k+1) := by
-  cases k with
-  | zero => decide
-  | succ k =>
-    change rowInsert [lowerRow (k+1)] _ = [lowerRow (k+1)++[_]]
-    rw [rowInsert,bump_append]
-    intro z hz
-    have := lower_bound (k+1) z hz
+lemma pre_sorted (m : ℕ) : (pre m).Pairwise (· < ·) := by
+  induction m with
+  | zero => simp [pre]
+  | succ m ih =>
+    rw [pre, List.pairwise_append]
+    refine ⟨ih, by simp, ?_⟩
+    intro a ha b hb
+    have := (pre_mem _ _).mp ha
+    simp at hb
     omega
 
-theorem block_tableau (k : ℕ) : (blockWord k).foldl rowInsert [] = upperRow k :: lowerRows k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [blockWord,List.foldl_append,ih]
-    simp only [List.foldl_cons,List.foldl_nil]
-    have h1 (z : ℤ) (hz : z∈upperRow k) : z≤2*(k:ℤ)+3 := by have := upper_bound k z hz; omega
-    have h2 (z : ℤ) (hz : z∈upperRow k) : z≤2*(k:ℤ)+2 := by have := upper_bound k z hz; omega
-    rw [rowInsert,bump_append _ _ h1]
-    change rowInsert ((upperRow k ++ [2*(k:ℤ)+3]) :: lowerRows k) (2*(k:ℤ)+2) = _
-    rw [rowInsert, bump_prefix _ _ _ h2]
-    simp [bumpRow,show 2*(k:ℤ)+2<2*(k:ℤ)+3 by omega,append_lower,upperRow]
+lemma sorted_unique (a b : List ℤ) (ha : a.Pairwise (· < ·))
+    (hb : b.Pairwise (· < ·)) (h : ∀ x, x ∈ a ↔ x ∈ b) : a = b := by
+  induction a generalizing b with
+  | nil =>
+    cases b with
+    | nil => rfl
+    | cons y ys => have := (h y).2 (by simp); simp at this
+  | cons x xs ih =>
+    cases b with
+    | nil => have := (h x).1 (by simp); simp at this
+    | cons y ys =>
+      have hx := (h x).1 (by simp)
+      have hy := (h y).2 (by simp)
+      simp only [List.mem_cons] at hx hy
+      have hh : x = y := by
+        rcases hx with hh | hh
+        · exact hh
+        rcases hy with he | he
+        · exact he.symm
+        exact (lt_asymm ((List.pairwise_cons.mp ha).1 _ he)
+          ((List.pairwise_cons.mp hb).1 _ hh)).elim
+      subst y
+      congr 1
+      apply ih _ (List.pairwise_cons.mp ha).2 (List.pairwise_cons.mp hb).2
+      intro z
+      by_cases hz : z = x
+      · subst z
+        exact iff_of_false (fun hz => (lt_irrefl _ ((List.pairwise_cons.mp ha).1 _ hz)))
+          (fun hz => (lt_irrefl _ ((List.pairwise_cons.mp hb).1 _ hz)))
+      · simpa only [List.mem_cons, hz, false_or] using h z
 
-theorem final_tableau (k : ℕ) :
-    (blockWord k ++ [2*(k:ℤ)+2]).foldl rowInsert [] = upperRow (k+1) :: lowerRows k := by
-  rw [List.foldl_append,block_tableau]
-  simp only [List.foldl_cons,List.foldl_nil,rowInsert]
-  rw [bump_append]
-  · rfl
-  · intro z hz; have := upper_bound k z hz; omega
+lemma sort_idx (m : ℕ) :
+    (idx (m+1)).sort (· ≤ ·) = pre m ++ [2 * (m + 1 : ℤ) + 1] := by
+  let l := pre m ++ [2 * (m + 1 : ℤ) + 1]
+  have hs : l.Pairwise (· < ·) := by
+    rw [show l = pre m ++ [2 * (m + 1 : ℤ) + 1] by rfl, List.pairwise_append]
+    refine ⟨pre_sorted m, by simp, ?_⟩
+    intro a ha b hb
+    have := (pre_mem _ _).mp ha
+    simp at hb
+    omega
+  have he : l.toFinset = idx (m+1) := by
+    ext a
+    simp [l, pre_mem, idx_mem]
+    omega
+  apply sorted_unique
+  · have hh := Finset.pairwise_sort (idx (m+1)) (· ≤ ·)
+    have hn := Finset.sort_nodup (idx (m+1)) (· ≤ ·)
+    exact (hh.and hn).imp fun h => lt_of_le_of_ne h.1 h.2
+  · exact hs
+  · intro a
+    rw [Finset.mem_sort, ← he, List.mem_toFinset]
 
-end Astra260520383
-end
+lemma bump_append (x : ℤ) (r s : List ℤ) (h : ∀ a ∈ r, a < x) :
+    bumpRow x (r ++ s) = (r ++ (bumpRow x s).1, (bumpRow x s).2) := by
+  induction r with
+  | nil => simp
+  | cons a r ih =>
+    have hh := h a (by simp)
+    simp [bumpRow, show ¬ x < a by omega, ih (fun b hb => h b (by simp [hb]))]
 
-section
-open OMA.S_arxiv_2605_20383
-namespace Astra260520383
+lemma swap_even (k : ℤ) : swap (2 * k) = 2 * k + 1 := by
+  unfold swap
+  split <;> omega
 
-def windowList : ℕ → List ℤ
-  | 0 => [1]
-  | k+1 => blockIndices k ++ [2*(k:ℤ)+3]
+lemma swap_odd (k : ℤ) : swap (2 * k + 1) = 2 * k := by
+  unfold swap
+  split <;> omega
 
-theorem window_sorted (d : ℕ) :
-    (quotientIndices swap (2*(d:ℤ)) 0).sort (· ≤ ·) = windowList d := by
-  apply (quotientIndices swap (2*(d:ℤ)) 0).sortedLT_sort.eq_of_mem_iff
-  · cases d with
-    | zero => apply List.Pairwise.sortedLT; simp [windowList]
-    | succ k =>
-      apply List.Pairwise.sortedLT
-      rw [windowList,List.pairwise_append]
-      refine ⟨sorted_blockIndices k,by simp,?_⟩
-      intro x hx y hy
-      have h := (mem_blockIndices _ _).mp hx
-      simp at hy
-      omega
-  · intro x
-    rw [Finset.mem_sort,window_mem]
-    cases d with
-    | zero => simp [windowList]; omega
-    | succ k => simp [windowList,mem_blockIndices]; omega
+lemma prefix_table (m : ℕ) :
+    ∃ r rs, ((pre m).map swap).foldl rowInsert [] = r :: rs ∧
+      r.length = m+1 ∧ ∀ a ∈ r, a ≤ 2 * (m : ℤ) := by
+  induction m with
+  | zero => exact ⟨[0], [], rfl, rfl, by simp⟩
+  | succ m ih =>
+    obtain ⟨r, rs, hh, hl, hr⟩ := ih
+    let x : ℤ := 2 * (m + 1 : ℤ)
+    have h₁ := bump_append (x+1) r [] (fun a ha => by have := hr a ha; dsimp [x]; omega)
+    have h₂ := bump_append x r [x+1] (fun a ha => by have := hr a ha; dsimp [x]; omega)
+    simp [bumpRow] at h₁
+    simp [bumpRow] at h₂
+    refine ⟨r ++ [x], rowInsert rs (x+1), ?_, by simp [hl], ?_⟩
+    · simp only [pre, List.map_append, List.foldl_append, hh, List.map_cons, List.map_nil,
+        swap_even, swap_odd, List.foldl_cons, List.foldl_nil]
+      change rowInsert (rowInsert (r :: rs) (x+1)) x = _
+      simp only [rowInsert, h₁, h₂]
+    · intro a ha
+      simp only [List.mem_append, List.mem_singleton] at ha
+      rcases ha with ha | rfl
+      · have := hr a ha
+        omega
+      · simp [x]
 
-theorem block_values (k : ℕ) : (blockIndices k).map swap.perm = blockWord k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [blockIndices,blockWord,List.map_append,ih]
-    have h1 : swap.perm (2*(k:ℤ)+2) = 2*(k:ℤ)+3 := by
-      change swapInt _=_
-      unfold swapInt
-      split_ifs <;> omega
-    have h2 : swap.perm (2*(k:ℤ)+3) = 2*(k:ℤ)+2 := by
-      change swapInt _=_
-      unfold swapInt
-      split_ifs <;> omega
-    simp [h1,h2]
+lemma growth_pos (m : ℕ) (hm : 0 < m) :
+    0 < ((growthPartition w (2 * (m : ℤ)) 0).map (fun row => row - m)).sum := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
+  obtain ⟨r, rs, hh, hl, hr⟩ := prefix_table m
+  let x : ℤ := 2 * (m + 1 : ℤ)
+  have he := bump_append x r [] (fun a ha => by have := hr a ha; dsimp [x]; omega)
+  simp [bumpRow] at he
+  unfold growthPartition
+  change 0 < ((((idx (m+1)).sort (· ≤ ·)).map swap).foldl rowInsert [] |>.map List.length |>.map
+    (fun row => row - (m+1))).sum
+  rw [sort_idx]
+  simp only [List.map_append, List.foldl_append, hh, List.map_cons, List.map_nil,
+    swap_odd, List.foldl_cons, List.foldl_nil]
+  change 0 < (((rowInsert (r :: rs) x).map List.length).map _).sum
+  simp [rowInsert, he, hl]
+abbrev Two := Matrix (Fin 2) (Fin 2) ℂ
 
-theorem window_values (k : ℕ) :
-    ((quotientIndices swap (2*((k+1:ℕ):ℤ)) 0).sort (· ≤ ·)).map swap.perm =
-      blockWord k ++ [2*(k:ℤ)+2] := by
-  rw [window_sorted,windowList,List.map_append,block_values]
-  have h : swap.perm (2*(k:ℤ)+3) = 2*(k:ℤ)+2 := by
-    change swapInt _=_
-    unfold swapInt
-    split_ifs <;> omega
-  simp [h]
+def replaceTransfer (η : CommonRadical w) (A : Two) : CommonRadical w where
+  entry a b := if b / 2 = a / 2 + 1 then A (phase a) (phase b) else η.entry a b
+  periodic a b := by
+    have hh (t : ℤ) : phase (t + 2) = phase t := by
+      unfold phase
+      split <;> split <;> omega
+    have hp := η.periodic a b
+    change η.entry (a+2) (b+2) = η.entry a b at hp
+    change (if (b + 2) / 2 = (a + 2) / 2 + 1 then
+      A (phase (a+2)) (phase (b+2)) else η.entry (a+2) (b+2)) = _
+    simp only [show (b+2)/2 = b/2+1 by omega, show (a+2)/2 = a/2+1 by omega,
+      hh, hp, add_left_inj]
+  supported a b h := by
+    have hn : b / 2 ≠ a / 2 + 1 := by
+      intro he
+      apply h
+      change a < b ∧ swap a < swap b
+      unfold swap
+      split <;> split <;> omega
+    simp [hn, η.supported _ _ h]
 
-theorem window_shape_zero : growthPartition swap 0 0 = [1] := by
-  change growthPartition swap (2*((0:ℕ):ℤ)) 0 = _
-  rw [growthPartition,window_sorted]
-  rfl
+lemma transfer_replace (η : CommonRadical w) (A : Two) :
+    transfer (replaceTransfer η A) = A := by
+  ext p q
+  fin_cases p <;> fin_cases q <;> rfl
 
-theorem window_shape_succ (k : ℕ) :
-    growthPartition swap (2*((k+1:ℕ):ℤ)) 0 =
-      (k+2) :: (if k=0 then [] else [k]) := by
-  rw [growthPartition,window_values,final_tableau]
-  by_cases hk : k=0 <;> simp [lowerRows,hk]
+lemma replace_self (η : CommonRadical w) : replaceTransfer η (transfer η) = η := by
+  cases η with
+  | mk entry per supp =>
+    unfold replaceTransfer
+    congr 1
+    funext a b
+    change (if b/2 = a/2+1 then _ else _) = _
+    split
+    · symm
+      exact transfer_entry ⟨entry, per, supp⟩ a b (by assumption)
+    · rfl
 
-theorem window_rhs (d : ℕ) :
-    ((growthPartition swap (2*(d:ℤ)) 0).map (fun row => row-d)).sum = 1 := by
-  cases d with
-  | zero => simp [window_shape_zero]
-  | succ k =>
-    rw [window_shape_succ]
-    by_cases hk : k=0 <;> simp [hk]
+abbrev line (η : CommonRadical w) (A B : Two) (x : ℂ) :=
+  replaceTransfer η (A + x • B)
 
-theorem window_positive (d : ℕ) :
-    0 < ((growthPartition swap (2*(d:ℤ)) 0).map (fun row => row-d)).sum := by
-  rw [window_rhs]
-  decide
+lemma finite_zeros (p : Polynomial ℂ) (hp : p ≠ 0) :
+    {x : ℂ | p.eval x = 0}.Finite := by
+  classical
+  convert p.roots.toFinset.finite_toSet using 1
+  ext x
+  simp [Polynomial.mem_roots hp, Polynomial.IsRoot]
 
-end Astra260520383
-end
+lemma line_open (η : CommonRadical w) (A B : Two) {U : Set (CommonRadical w)}
+    (hU : @IsOpen _ (coefficientZariski w) U) (x : ℂ) (hx : line η A B x ∈ U) :
+    {y : ℂ | line η A B y ∉ U}.Finite := by
+  classical
+  change TopologicalSpace.GenerateOpen _ U at hU
+  induction hU with
+  | basic s hs =>
+    obtain ⟨p, rfl⟩ := hs
+    let f : (ℤ × ℤ) → Polynomial ℂ := fun ab =>
+      if ab.2 / 2 = ab.1 / 2 + 1 then
+        Polynomial.C (A (phase ab.1) (phase ab.2)) +
+          Polynomial.C (B (phase ab.1) (phase ab.2)) * Polynomial.X
+      else Polynomial.C (η.entry ab.1 ab.2)
+    let q := MvPolynomial.eval₂Hom Polynomial.C f p
+    have he (y : ℂ) : q.eval y =
+        MvPolynomial.eval (fun ab => (line η A B y).entry ab.1 ab.2) p := by
+      have hf (ab : ℤ × ℤ) :
+          (f ab).eval y = (line η A B y).entry ab.1 ab.2 := by
+        by_cases h : ab.2 / 2 = ab.1 / 2 + 1
+        · simp [f, replaceTransfer, h, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] <;> ring
+        · simp [f, replaceTransfer, h]
+      change ((Polynomial.evalRingHom y).comp
+        (MvPolynomial.eval₂Hom Polynomial.C f)) p = _
+      rw [MvPolynomial.comp_eval₂Hom]
+      apply DFunLike.congr_fun
+      apply MvPolynomial.ringHom_ext
+      · intro c
+        simp
+      · intro ab
+        simpa using hf ab
+    have hn : q ≠ 0 := by
+      intro h
+      apply hx
+      rw [← he, h, Polynomial.eval_zero]
+    apply (finite_zeros q hn).subset
+    intro y hy
+    change q.eval y = 0
+    rw [he]
+    exact not_ne_iff.mp hy
+  | univ => simp
+  | inter s t hs ht ihs iht =>
+    exact ((ihs hx.1).union (iht hx.2)).subset (by
+      intro y hy
+      exact not_and_or.mp hy)
+  | sUnion S hS ih =>
+    obtain ⟨s, hs, hxs⟩ := hx
+    exact (ih s hs hxs).subset (fun y hy hy' => hy ⟨s, hs, hy'⟩)
 
-section
-open OMA.S_arxiv_2605_20383 Filter
-namespace Astra260520383
-theorem impossible : ¬ ∃ (U : Set (CommonRadical swap)), U.Nonempty ∧ @IsOpen _ (coefficientZariski swap) U ∧
-    ∀ η∈U, ∀ i j : ℤ, ∀ d : ℕ, ((quotientMatrix η i j)^d).rank=
-      ((growthPartition swap i j).map (fun row=>row-d)).sum := by
-  rintro ⟨U,⟨ν,hν⟩,op,correct⟩
-  obtain ⟨η,hη,h01,h10,hd⟩:=good_matrix op hν
-  obtain ⟨s,t,a,st,a0,a1,formula⟩:=spectral_shift (adjacent η) h01 h10 hd
-  obtain ⟨shift,large,zeros⟩:=shifted_powers s t a st a0 a1
-  obtain ⟨n,inside⟩:=(large.eventually (perturb_usually op hη (1 : Matrix (Fin 2) (Fin 2) ℂ))).exists
-  let μ:=perturb η (1 : Matrix (Fin 2) (Fin 2) ℂ) (shift n)
-  have zero : (adjacent μ^(n+1)) 1 1=0 := by rw [show adjacent μ=_ by exact adjacent_perturb ..,formula,zeros]
-  have conflict:=correct μ inside (2*((n+1:ℕ):ℤ)) 0 (n+1)
-  rw [window_vanish μ _ zero] at conflict
-  exact (window_positive _).ne' conflict.symm
-end Astra260520383
-end
+def good (A : Two) : ℂ :=
+  A 0 1 * A 1 0 * (A 0 0 * A 1 1 - A 0 1 * A 1 0) *
+    ((A 0 0 - A 1 1)^2 + 4 * A 0 1 * A 1 0)
+
+def testMatrix : Two := !![0, 1; 1, 0]
+
+lemma choose_good {U : Set (CommonRadical w)} (hU : @IsOpen _ (coefficientZariski w) U)
+    (η : CommonRadical w) (hη : η ∈ U) : ∃ η' ∈ U, good (transfer η') ≠ 0 := by
+  let A := transfer η
+  let B := testMatrix - A
+  have hx0 : line η A B 0 ∈ U := by
+    change replaceTransfer η (A + (0:ℂ) • B) ∈ U
+    rwa [zero_smul, add_zero, replace_self]
+  have ht := line_open η A B hU 0 hx0
+  let a := fun p q => Polynomial.C (A p q) + Polynomial.C (B p q) * Polynomial.X
+  let p := a 0 1 * a 1 0 * (a 0 0 * a 1 1 - a 0 1 * a 1 0) *
+    ((a 0 0 - a 1 1)^2 + 4 * a 0 1 * a 1 0)
+  have he (x : ℂ) : p.eval x = good (A + x • B) := by
+    simp [p, a, good, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] <;> ring
+  have hp : p ≠ 0 := by
+    intro h
+    have hh := he 1
+    rw [h, Polynomial.eval_zero, one_smul, show A + B = testMatrix by dsimp [B]; abel] at hh
+    norm_num [good, testMatrix, Matrix.cons_val_zero, Matrix.cons_val_one] at hh
+  obtain ⟨x, hx⟩ := (ht.union (finite_zeros p hp)).exists_notMem
+  simp only [Set.mem_union, Set.mem_setOf_eq, not_or, not_not] at hx
+  exact ⟨line η A B x, hx.1, by rw [transfer_replace, ← he]; exact hx.2⟩
+lemma projectors (A : Two) (hA : good A ≠ 0) :
+    ∃ (P Q : Two) (u v : ℂ), A = u • P + v • Q ∧
+      P * P = P ∧ Q * Q = Q ∧ P * Q = 0 ∧ Q * P = 0 ∧
+      P 1 1 ≠ 0 ∧ Q 1 1 ≠ 0 ∧ v ≠ 0 := by
+  let a := A 0 0
+  let b := A 0 1
+  let c := A 1 0
+  let d := A 1 1
+  let D := (a-d)^2 + 4*b*c
+  have hn : b * c * (a*d-b*c) * D ≠ 0 := hA
+  have hbc : b*c ≠ 0 := fun h => hn (by rw [h]; simp)
+  have hdet : a*d-b*c ≠ 0 := fun h => hn (by rw [h]; simp)
+  have hD : D ≠ 0 := fun h => hn (by rw [h]; simp)
+  obtain ⟨δ, hδ⟩ : ∃ δ : ℂ, δ ^ 2 = D := by
+    exact IsAlgClosed.exists_pow_nat_eq D (by decide : 0 < 2)
+  have hδn : δ ≠ 0 := fun h => hD (by rw [← hδ, h]; norm_num)
+  let u := (a+d+δ)/2
+  let v := (a+d-δ)/2
+  have htrace : u+v=a+d := by dsimp [u,v]; ring
+  have hprod : u*v=a*d-b*c := by
+    dsimp [u,v]
+    change δ ^ 2 = (a-d)^2 + 4*b*c at hδ
+    linear_combination -hδ / 4
+  have huv : u-v ≠ 0 := by
+    rw [show u-v=δ by dsimp [u,v]; ring]
+    exact hδn
+  have hv : v ≠ 0 := fun h => hdet (by rw [← hprod,h,mul_zero])
+  have hdv : d ≠ v := by
+    intro h
+    apply hbc
+    linear_combination hprod - v*htrace + (a-v)*h
+  have hdu : d ≠ u := by
+    intro h
+    apply hbc
+    linear_combination hprod - u*htrace + (a-u)*h
+  let N := A - v • (1 : Two)
+  have hN : N * N = (u-v) • N := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [N, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply, Matrix.sub_apply,
+        Matrix.smul_apply, smul_eq_mul] <;>
+      change _ = _ 
+    · change (a-v)*(a-v)+b*c = (u-v)*(a-v)
+      linear_combination hprod - a*htrace
+    · change (a-v)*b+b*(d-v) = (u-v)*b
+      linear_combination -b*htrace
+    · change c*(a-v)+(d-v)*c = (u-v)*c
+      linear_combination -c*htrace
+    · change c*b+(d-v)*(d-v) = (u-v)*(d-v)
+      linear_combination hprod - d*htrace
+  let P := (u-v)⁻¹ • N
+  let Q : Two := 1-P
+  have hPN : (u-v) • P = N := by simp [P, smul_smul, huv]
+  have hPP : P * P = P := by
+    dsimp [P]
+    rw [Matrix.smul_mul, Matrix.mul_smul, hN, smul_smul ((u-v)⁻¹) (u-v), inv_mul_cancel₀ huv, one_smul]
+  have hPQ : P*Q = 0 := by simp [Q, mul_sub, hPP]
+  have hQP : Q*P = 0 := by simp [Q, sub_mul, hPP]
+  have hQQ : Q*Q = Q := by rw [show Q*Q = Q*1-Q*P by simp [Q, mul_sub], mul_one, hQP, sub_zero]
+  have hdec : A = u • P + v • Q := by
+    calc
+      A = N + v • (1 : Two) := by simp [N]
+      _ = (u-v) • P + v • (1 : Two) := by rw [hPN]
+      _ = _ := by simp only [Q, sub_smul, smul_sub]; abel
+  have hp11 : P 1 1 = (u-v)⁻¹ * (d-v) := by
+    simp [P, N, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul, d]
+  have hq11 : Q 1 1 = (u-v)⁻¹ * (u-d) := by
+    simp [Q, Matrix.sub_apply, hp11]
+    field_simp [huv]
+    ring
+  exact ⟨P,Q,u,v,hdec,hPP,hQQ,hPQ,hQP,by simp [hp11, huv, sub_ne_zero.mpr hdv],
+    by simp [hq11, huv, sub_ne_zero.mpr hdu.symm],hv⟩
+
+lemma project_pow (P Q : Two) (hPP : P*P=P) (hQQ : Q*Q=Q)
+    (hPQ : P*Q=0) (hQP : Q*P=0) (x v : ℂ) (m : ℕ) (hm : 0 < m) :
+    (x • P + v • Q)^m = x^m • P + v^m • Q := by
+  induction m with
+  | zero => omega
+  | succ m ih =>
+    by_cases hz : m = 0
+    · subst m
+      simp
+    rw [pow_succ, ih (by omega), add_mul, mul_add, mul_add, pow_succ, pow_succ]
+    simp [smul_smul, hPP, hQQ, hPQ, hQP, mul_comm x, mul_comm v]
+lemma bad_parameter (P Q : Two) (hPP : P*P=P) (hQQ : Q*Q=Q)
+    (hPQ : P*Q=0) (hQP : Q*P=0) (hp : P 1 1 ≠ 0) (hq : Q 1 1 ≠ 0)
+    (v : ℂ) (hv : v ≠ 0) (F : Set ℂ) (hF : F.Finite) :
+    ∃ (x : ℂ) (m : ℕ), x ∉ F ∧ 0 < m ∧ ((x • P + v • Q)^m) 1 1 = 0 := by
+  classical
+  let m := hF.toFinset.card + 1
+  have hm : 0 < m := by dsimp [m]; omega
+  let z : ℂ := -(v^m * Q 1 1) / P 1 1
+  have hz : z ≠ 0 := by
+    exact div_ne_zero (neg_ne_zero.mpr (mul_ne_zero (pow_ne_zero _ hv) hq)) hp
+  let p : Polynomial ℂ := Polynomial.X ^ m - Polynomial.C z
+  have hd : p.natDegree = m := Polynomial.natDegree_X_pow_sub_C
+  have hpn : p ≠ 0 := by
+    intro h
+    rw [h, Polynomial.natDegree_zero] at hd
+    omega
+  have hpsep : p.Separable :=
+    Polynomial.separable_X_pow_sub_C z (by exact_mod_cast (Nat.ne_of_gt hm)) hz
+  have hc : p.roots.toFinset.card = m := by
+    rw [Multiset.toFinset_card_of_nodup (Polynomial.nodup_roots hpsep),
+      IsAlgClosed.card_roots_eq_natDegree, hd]
+  have hx : ∃ x ∈ p.roots.toFinset, x ∉ hF.toFinset := by
+    by_contra! h
+    have := Finset.card_le_card h
+    rw [hc] at this
+    dsimp [m] at this
+    omega
+  obtain ⟨x, hxr, hxf⟩ := hx
+  have he := (Polynomial.mem_roots hpn).mp (Multiset.mem_toFinset.mp hxr)
+  have he' : x^m = z := by
+    apply sub_eq_zero.mp
+    simpa [p, Polynomial.IsRoot] using he
+  refine ⟨x, m, by simpa using hxf, hm, ?_⟩
+  rw [project_pow P Q hPP hQQ hPQ hQP x v m hm]
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, he']
+  dsimp [z]
+  field_simp [hp]
+  <;> ring
+
+end AffineCounterexample
+
+open AffineCounterexample
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2605_20383.main) := by
-  intro universal
-  exact Astra260520383.impossible (universal 2 (by decide) Astra260520383.swap)
+  classical
+  intro h
+  obtain ⟨U, ⟨η, hη⟩, hU, hgood⟩ := h 2 (by decide) AffineCounterexample.w
+  obtain ⟨η', hη', hA⟩ := choose_good hU η hη
+  obtain ⟨P,Q,u,v,hdec,hPP,hQQ,hPQ,hQP,hp,hq,hv⟩ := projectors _ hA
+  have hu : line η' (v • Q) P u ∈ U := by
+    change replaceTransfer η' (v • Q + u • P) ∈ U
+    rwa [add_comm, ← hdec, replace_self]
+  have hF := line_open η' (v • Q) P hU u hu
+  obtain ⟨x,m,hx,hm,he⟩ := bad_parameter P Q hPP hQQ hPQ hQP hp hq v hv _ hF
+  let ζ := line η' (v • Q) P x
+  have hζ : ζ ∈ U := by simpa [ζ] using hx
+  have hzero : mat ζ m ^ m = 0 := by
+    apply mat_pow_zero ζ m hm
+    change (transfer (replaceTransfer η' (v • Q + x • P)) ^ m) 1 1 = 0
+    rw [transfer_replace, add_comm]
+    exact he
+  have hr := hgood ζ hζ (2 * (m:ℤ)) 0 m
+  change (mat ζ m ^ m).rank = _ at hr
+  rw [hzero, Matrix.rank_zero] at hr
+  have := growth_pos m hm
+  omega

@@ -1,1317 +1,1018 @@
 import OMAStatements.S_mo_145454
+import Mathlib
 
-namespace OMA.P_mo_145454
+-- Credit: @pankajarm
+
+namespace OMA.X145
 
 open OMA.S_mo_145454
 
-/-! ### Section 1: `AddCommGroup` Structure and Universal Property of `PresGroup R` -/
+section Infra
 
-private def negSum {α : Type*} (l : FormalSum α) : FormalSum α :=
-  (l.map (fun p => (!p.1, p.2))).reverse
+variable {α : Type*} {R : FormalSum α → FormalSum α → Prop}
 
-private theorem negSum_append {α : Type*} (x y : FormalSum α) :
-    negSum (x ++ y) = negSum y ++ negSum x := by
-  simp [negSum]
+def xmk (R : FormalSum α → FormalSum α → Prop) (l : FormalSum α) : PresGroup R := Quot.mk _ l
 
-private theorem rel_add_neg_bool {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (s : Bool) (a : α) : RelClosure R [(s, a), (!s, a)] [] := by
-  cases s with
-  | true => exact RelClosure.add_neg a
-  | false =>
-      exact RelClosure.trans (RelClosure.add_comm [(false, a)] [(true, a)]) (RelClosure.add_neg a)
+theorem xmk_append (l m : FormalSum α) :
+    xmk R (l ++ m) = PresGroup.add (xmk R l) (xmk R m) := rfl
 
-private theorem rel_append_negSum {α : Type*} {R : FormalSum α → FormalSum α → Prop} :
-    ∀ x : FormalSum α, RelClosure R (x ++ negSum x) []
-  | [] => RelClosure.refl []
-  | (s, a) :: t => by
-      have h1 : ((s, a) :: t) ++ negSum ((s, a) :: t) =
-          [(s, a)] ++ (t ++ negSum t) ++ [(!s, a)] := by
-        simp [negSum]
-      rw [h1]
-      have hmid : RelClosure R ([(s, a)] ++ (t ++ negSum t) ++ [(!s, a)])
-          ([(s, a)] ++ [] ++ [(!s, a)]) :=
-        RelClosure.add_congr
-          (RelClosure.add_congr (RelClosure.refl _) (rel_append_negSum t))
-          (RelClosure.refl _)
-      have hsimp : [(s, a)] ++ ([] : FormalSum α) ++ [(!s, a)] = [(s, a), (!s, a)] := rfl
-      rw [hsimp] at hmid
-      exact RelClosure.trans hmid (rel_add_neg_bool s a)
+theorem xmk_cons (a : Bool × α) (m : FormalSum α) :
+    xmk R (a :: m) = PresGroup.add (xmk R [a]) (xmk R m) := rfl
 
-private theorem rel_negSum_congr {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    {x y : FormalSum α} (h : RelClosure R x y) : RelClosure R (negSum x) (negSum y) := by
-  have h1 : RelClosure R (negSum x) (negSum x ++ (y ++ negSum y)) := by
-    have h0 : RelClosure R (negSum x ++ []) (negSum x ++ (y ++ negSum y)) :=
-      RelClosure.add_congr (RelClosure.refl _) (RelClosure.symm (rel_append_negSum y))
-    simpa using h0
-  have h2 : RelClosure R (negSum x ++ (y ++ negSum y)) ((negSum x ++ y) ++ negSum y) := by
-    rw [List.append_assoc]; exact RelClosure.refl _
-  have h3 : RelClosure R ((negSum x ++ y) ++ negSum y) ((x ++ negSum x) ++ negSum y) :=
-    RelClosure.add_congr
-      (RelClosure.trans (RelClosure.add_comm _ _)
-        (RelClosure.add_congr (RelClosure.symm h) (RelClosure.refl _)))
-      (RelClosure.refl _)
-  have h4 : RelClosure R ((x ++ negSum x) ++ negSum y) (negSum y) := by
-    have h0 : RelClosure R ((x ++ negSum x) ++ negSum y) ([] ++ negSum y) :=
-      RelClosure.add_congr (rel_append_negSum x) (RelClosure.refl (negSum y))
-    simpa using h0
-  exact RelClosure.trans h1 (RelClosure.trans h2 (RelClosure.trans h3 h4))
-
-private def presNeg {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (x : PresGroup R) : PresGroup R :=
-  Quot.liftOn x (fun l => Quot.mk (RelClosure R) (negSum l))
-    (fun _ _ h => Quot.sound (rel_negSum_congr h))
-
-private theorem pres_add_assoc {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (x y z : PresGroup R) :
+theorem xadd_assoc (x y z : PresGroup R) :
     PresGroup.add (PresGroup.add x y) z = PresGroup.add x (PresGroup.add y z) := by
-  induction x using Quot.ind with
-  | _ a =>
-    induction y using Quot.ind with
-    | _ b =>
-      induction z using Quot.ind with
-      | _ c =>
-        change Quot.mk (RelClosure R) ((a ++ b) ++ c) = Quot.mk (RelClosure R) (a ++ (b ++ c))
-        rw [List.append_assoc]
+  induction x using Quot.ind; induction y using Quot.ind; induction z using Quot.ind
+  exact congrArg (Quot.mk _) (List.append_assoc _ _ _)
 
-private theorem pres_zero_add {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (x : PresGroup R) : PresGroup.add PresGroup.zero x = x := by
-  induction x using Quot.ind with
-  | _ a => rfl
+theorem xadd_comm (x y : PresGroup R) : PresGroup.add x y = PresGroup.add y x := by
+  induction x using Quot.ind; induction y using Quot.ind
+  exact Quot.sound (RelClosure.add_comm _ _)
 
-private theorem pres_add_zero {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (x : PresGroup R) : PresGroup.add x PresGroup.zero = x := by
-  induction x using Quot.ind with
-  | _ a =>
-    change Quot.mk (RelClosure R) (a ++ []) = Quot.mk (RelClosure R) a
-    simp
+theorem xzero_add (x : PresGroup R) : PresGroup.add PresGroup.zero x = x := by
+  induction x using Quot.ind; rfl
 
-private theorem pres_add_comm {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (x y : PresGroup R) : PresGroup.add x y = PresGroup.add y x := by
-  induction x using Quot.ind with
-  | _ a =>
-    induction y using Quot.ind with
-    | _ b => exact Quot.sound (RelClosure.add_comm a b)
+theorem xadd_zero (x : PresGroup R) : PresGroup.add x PresGroup.zero = x := by
+  induction x using Quot.ind
+  exact congrArg (Quot.mk _) (List.append_nil _)
 
-private theorem pres_neg_add_cancel {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (x : PresGroup R) : PresGroup.add (presNeg x) x = PresGroup.zero := by
-  induction x using Quot.ind with
-  | _ a =>
-    exact Quot.sound (RelClosure.trans (RelClosure.add_comm (negSum a) a) (rel_append_negSum a))
+def xflip (l : FormalSum α) : FormalSum α := l.map (fun p => (!p.1, p.2))
 
-private instance instZeroPresGroup {α : Type*} {R : FormalSum α → FormalSum α → Prop} :
-    Zero (PresGroup R) := ⟨PresGroup.zero⟩
+theorem xflip_cancel (l : FormalSum α) :
+    PresGroup.add (xmk R (xflip l)) (xmk R l) = PresGroup.zero := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    have h1 : xmk R (xflip (a :: t)) = PresGroup.add (xmk R [(!a.1, a.2)]) (xmk R (xflip t)) := rfl
+    have h2 : PresGroup.add (xmk R [(!a.1, a.2)]) (xmk R [a]) = (PresGroup.zero : PresGroup R) := by
+      obtain ⟨b, x⟩ := a
+      cases b
+      · exact Quot.sound (RelClosure.add_neg x)
+      · exact Quot.sound (RelClosure.trans (RelClosure.add_comm _ _) (RelClosure.add_neg x))
+    rw [h1, xmk_cons a t]
+    calc PresGroup.add (PresGroup.add (xmk R [(!a.1, a.2)]) (xmk R (xflip t)))
+          (PresGroup.add (xmk R [a]) (xmk R t))
+        = PresGroup.add (PresGroup.add (xmk R [(!a.1, a.2)]) (xmk R [a]))
+            (PresGroup.add (xmk R (xflip t)) (xmk R t)) := by
+          rw [xadd_assoc, xadd_assoc]; congr 1
+          rw [← xadd_assoc, ← xadd_assoc, xadd_comm (xmk R (xflip t)) (xmk R [a])]
+      _ = PresGroup.zero := by rw [h2, ih]; rfl
 
-private instance instAddPresGroup {α : Type*} {R : FormalSum α → FormalSum α → Prop} :
-    Add (PresGroup R) := ⟨PresGroup.add⟩
+theorem xflip_wd {x y : FormalSum α} (h : RelClosure R x y) :
+    xmk R (xflip x) = xmk R (xflip y) := by
+  have hx := xflip_cancel (R := R) x
+  have hy := xflip_cancel (R := R) y
+  have e : xmk R x = xmk R y := Quot.sound h
+  calc xmk R (xflip x) = PresGroup.add (xmk R (xflip x)) PresGroup.zero := (xadd_zero _).symm
+    _ = PresGroup.add (xmk R (xflip x)) (PresGroup.add (xmk R y) (xmk R (xflip y))) := by
+        rw [xadd_comm (xmk R y), hy]
+    _ = PresGroup.add (PresGroup.add (xmk R (xflip x)) (xmk R x)) (xmk R (xflip y)) := by
+        rw [xadd_assoc, e]
+    _ = xmk R (xflip y) := by rw [hx, xzero_add]
 
-private instance instNegPresGroup {α : Type*} {R : FormalSum α → FormalSum α → Prop} :
-    Neg (PresGroup R) := ⟨presNeg⟩
+def xneg (x : PresGroup R) : PresGroup R :=
+  Quot.lift (fun l => xmk R (xflip l)) (fun _ _ h => xflip_wd h) x
 
-private instance instAddCommGroupPresGroup {α : Type*} {R : FormalSum α → FormalSum α → Prop} :
-    AddCommGroup (PresGroup R) where
-  add_assoc := pres_add_assoc
-  zero_add := pres_zero_add
-  add_zero := pres_add_zero
-  add_comm := pres_add_comm
-  neg_add_cancel := pres_neg_add_cancel
+instance xinstZ : Zero (PresGroup R) := ⟨PresGroup.zero⟩
+instance xinstA : Add (PresGroup R) := ⟨PresGroup.add⟩
+instance xinstN : Neg (PresGroup R) := ⟨xneg⟩
+
+instance xinst : AddCommGroup (PresGroup R) where
+  add_assoc := xadd_assoc
+  zero_add := xzero_add
+  add_zero := xadd_zero
+  add_comm := xadd_comm
   nsmul := nsmulRec
   zsmul := zsmulRec
-  nsmul_zero := fun _ => rfl
-  nsmul_succ := fun _ _ => rfl
-  zsmul_zero' := fun _ => rfl
-  zsmul_succ' := fun _ _ => rfl
-  zsmul_neg' := fun _ _ => rfl
+  nsmul_zero _ := rfl
+  nsmul_succ _ _ := rfl
+  zsmul_zero' _ := rfl
+  zsmul_succ' _ _ := rfl
+  zsmul_neg' _ _ := rfl
+  neg_add_cancel x := by
+    induction x using Quot.ind
+    exact xflip_cancel _
 
-private def evalSum {α A : Type*} [AddCommGroup A] (φ : α → A) : FormalSum α → A
-  | [] => 0
-  | (true, a) :: t => φ a + evalSum φ t
-  | (false, a) :: t => -φ a + evalSum φ t
+theorem xadd_def (x y : PresGroup R) : x + y = PresGroup.add x y := rfl
+theorem xzero_def : (0 : PresGroup R) = PresGroup.zero := rfl
 
-private theorem evalSum_append {α A : Type*} [AddCommGroup A] (φ : α → A) :
-    ∀ x y : FormalSum α, evalSum φ (x ++ y) = evalSum φ x + evalSum φ y
-  | [], y => by simp [evalSum]
-  | (true, a) :: t, y => by simp [evalSum, evalSum_append φ t y, add_assoc]
-  | (false, a) :: t, y => by simp [evalSum, evalSum_append φ t y, add_assoc]
+theorem xmk_cons' (a : Bool × α) (m : FormalSum α) :
+    xmk R (a :: m) = xmk R [a] + xmk R m := rfl
 
-private theorem evalSum_relClosure {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} (φ : α → A)
-    (hR : ∀ x y, R x y → evalSum φ x = evalSum φ y)
-    {x y : FormalSum α} (h : RelClosure R x y) : evalSum φ x = evalSum φ y := by
+theorem xmk_true (x : α) : xmk R [(true, x)] = PresGroup.of x := rfl
+
+theorem xmk_false (x : α) : xmk R [(false, x)] = -(PresGroup.of x : PresGroup R) := rfl
+
+theorem xmk_nil : xmk R [] = (0 : PresGroup R) := rfl
+
+/-- Extensionality for homomorphisms out of a presented group. -/
+theorem xext {A : Type*} [AddCommGroup A] (f g : PresGroup R →+ A)
+    (h : ∀ x : α, f (PresGroup.of x) = g (PresGroup.of x)) : f = g := by
+  ext y
+  induction y using Quot.ind with
+  | mk l =>
+    show f (xmk R l) = g (xmk R l)
+    induction l with
+    | nil => rw [xmk_nil, map_zero, map_zero]
+    | cons a t ih =>
+      rw [xmk_cons', map_add, map_add, ih]
+      obtain ⟨b, x⟩ := a
+      cases b
+      · rw [xmk_false, map_neg, map_neg, h]
+      · rw [xmk_true, h]
+
+def xev {A : Type*} [AddCommGroup A] (F : α → A) (l : FormalSum α) : A :=
+  (l.map (fun p => if p.1 then F p.2 else -F p.2)).sum
+
+theorem xev_append {A : Type*} [AddCommGroup A] (F : α → A) (l m : FormalSum α) :
+    xev F (l ++ m) = xev F l + xev F m := by
+  simp [xev, List.map_append, List.sum_append]
+
+theorem xev_wd {A : Type*} [AddCommGroup A] (F : α → A)
+    (hR : ∀ x y, R x y → xev F x = xev F y) {x y : FormalSum α} (h : RelClosure R x y) :
+    xev F x = xev F y := by
   induction h with
-  | refl _ => rfl
+  | refl => rfl
   | symm _ ih => exact ih.symm
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
-  | rel hr => exact hR _ _ hr
-  | add_congr _ _ ih1 ih2 => rw [evalSum_append, evalSum_append, ih1, ih2]
-  | add_comm a b => rw [evalSum_append, evalSum_append, add_comm]
-  | add_neg a => simp [evalSum]
+  | rel h => exact hR _ _ h
+  | add_congr _ _ ih1 ih2 => rw [xev_append, xev_append, ih1, ih2]
+  | add_comm x y => rw [xev_append, xev_append, add_comm]
+  | add_neg x => simp [xev]
 
-private def presLift {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} (φ : α → A)
-    (hR : ∀ x y, R x y → evalSum φ x = evalSum φ y) : PresGroup R → A :=
-  Quot.lift (evalSum φ) (fun _ _ h => evalSum_relClosure φ hR h)
+def xlift {A : Type*} [AddCommGroup A] (F : α → A)
+    (hR : ∀ x y, R x y → xev F x = xev F y) : PresGroup R →+ A where
+  toFun := Quot.lift (xev F) (fun _ _ h => xev_wd F hR h)
+  map_zero' := rfl
+  map_add' x y := by
+    induction x using Quot.ind; induction y using Quot.ind
+    exact xev_append F _ _
 
-private theorem presLift_isHom {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} (φ : α → A)
-    (hR : ∀ x y, R x y → evalSum φ x = evalSum φ y) :
-    IsPresHom (presLift φ hR) := by
-  refine ⟨rfl, fun x y => ?_⟩
-  induction x using Quot.ind with
-  | _ a =>
-    induction y using Quot.ind with
-    | _ b => exact evalSum_append φ a b
+theorem xlift_of {A : Type*} [AddCommGroup A] (F : α → A)
+    (hR : ∀ x y, R x y → xev F x = xev F y) (x : α) :
+    xlift F hR (PresGroup.of x) = F x := by
+  show xev F [(true, x)] = F x
+  simp [xev]
 
-private theorem presLift_of {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} (φ : α → A)
-    (hR : ∀ x y, R x y → evalSum φ x = evalSum φ y) (a : α) :
-    presLift φ hR (PresGroup.of a) = φ a := by
-  change φ a + 0 = φ a
-  exact add_zero (φ a)
+theorem xlift_mk {A : Type*} [AddCommGroup A] (F : α → A)
+    (hR : ∀ x y, R x y → xev F x = xev F y) (l : FormalSum α) :
+    xlift F hR (xmk R l) = xev F l := rfl
 
-private theorem isPresHom_zero {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} {f : PresGroup R → A}
-    (hf : IsPresHom f) : f 0 = 0 := hf.1
-
-private theorem isPresHom_add {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} {f : PresGroup R → A}
-    (hf : IsPresHom f) (x y : PresGroup R) : f (x + y) = f x + f y := hf.2 x y
-
-private theorem isPresHom_neg {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} {f : PresGroup R → A}
-    (hf : IsPresHom f) (x : PresGroup R) : f (-x) = -f x := by
-  have h0 : f (-x) + f x = 0 := by
-    rw [← hf.2 (-x) x]
-    change f (PresGroup.add (presNeg x) x) = 0
-    rw [pres_neg_add_cancel, hf.1]
-  exact eq_neg_of_add_eq_zero_left h0
-
-private def presMk {α : Type*} {R : FormalSum α → FormalSum α → Prop}
-    (l : FormalSum α) : PresGroup R := Quot.mk (RelClosure R) l
-
-private theorem isPresHom_ext {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} {f g : PresGroup R → A}
-    (hf : IsPresHom f) (hg : IsPresHom g)
-    (heq : ∀ a : α, f (PresGroup.of a) = g (PresGroup.of a)) : f = g := by
-  funext x
-  induction x using Quot.ind with
-  | _ l =>
-  change f (presMk l) = g (presMk l)
+theorem xev_hom {A : Type*} [AddCommGroup A] (f : PresGroup R →+ A) (l : FormalSum α) :
+    xev (fun x => f (PresGroup.of x)) l = f (xmk R l) := by
   induction l with
-  | nil => exact hf.1.trans hg.1.symm
-  | cons p t ih =>
-      rcases p with ⟨s, a⟩
-      have hsplit : (presMk ((s, a) :: t) : PresGroup R) =
-          PresGroup.add (presMk [(s, a)]) (presMk t) := rfl
-      rw [hsplit, hf.2, hg.2, ih]
-      congr 1
-      cases s with
-      | true => exact heq a
-      | false =>
-          have hneg : (presMk [(false, a)] : PresGroup R) = -(PresGroup.of a) := rfl
-          rw [hneg, isPresHom_neg hf, isPresHom_neg hg, heq a]
+  | nil => simp [xev, xmk_nil]
+  | cons a t ih =>
+    rw [xmk_cons', map_add, ← ih]
+    obtain ⟨b, x⟩ := a
+    cases b
+    · rw [xmk_false, map_neg]; simp [xev]
+    · rw [xmk_true]; simp [xev]
 
-private theorem isPresHom_zsmul {α A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} {f : PresGroup R → A}
-    (hf : IsPresHom f) (z : ℤ) (x : PresGroup R) : f (z • x) = z • f x := by
-  have hnat : ∀ n : ℕ, f (n • x) = n • f x := by
-    intro n
-    induction n with
-    | zero => rw [zero_nsmul, zero_nsmul]; exact hf.1
-    | succ n ih =>
-        rw [succ_nsmul, succ_nsmul, ← ih]
-        exact hf.2 (n • x) x
-  cases z with
-  | ofNat n => simpa using hnat n
-  | negSucc n =>
-      rw [negSucc_zsmul, negSucc_zsmul, isPresHom_neg hf, hnat (n + 1)]
+theorem xev_single {A : Type*} [AddCommGroup A] (F : α → A) (x : α) :
+    xev F [(true, x)] = F x := by simp [xev]
 
-private theorem isPresMap_iff_isPresHom {α β : Type*}
-    {R : FormalSum α → FormalSum α → Prop} {S : FormalSum β → FormalSum β → Prop}
-    (f : PresGroup R → PresGroup S) : IsPresMap f ↔ IsPresHom f := Iff.rfl
+def xhom {A : Type*} [AddCommGroup A] (f : PresGroup R → A) (hf : IsPresHom f) :
+    PresGroup R →+ A := AddMonoidHom.mk' f hf.2
 
-private theorem isPresHom_comp {α β A : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} {S : FormalSum β → FormalSum β → Prop}
-    {f : PresGroup R → PresGroup S} {g : PresGroup S → A}
-    (hf : IsPresMap f) (hg : IsPresHom g) : IsPresHom (fun x => g (f x)) :=
-  ⟨by dsimp only; rw [hf.1, hg.1], fun x y => by dsimp only; rw [hf.2, hg.2]⟩
+theorem xhom_isPres {A : Type*} [AddCommGroup A] (f : PresGroup R →+ A) :
+    IsPresHom (⇑f) := ⟨map_zero f, fun x y => map_add f x y⟩
 
-private theorem isPresMap_comp {α β γ : Type*}
-    {R : FormalSum α → FormalSum α → Prop} {S : FormalSum β → FormalSum β → Prop}
-    {T : FormalSum γ → FormalSum γ → Prop}
-    {f : PresGroup R → PresGroup S} {g : PresGroup S → PresGroup T}
-    (hf : IsPresMap f) (hg : IsPresMap g) : IsPresMap (fun x => g (f x)) :=
-  isPresHom_comp hf hg
+theorem xmap_isPres {β : Type*} {S : FormalSum β → FormalSum β → Prop}
+    (f : PresGroup R →+ PresGroup S) : IsPresMap (⇑f) := ⟨map_zero f, fun x y => map_add f x y⟩
 
-private theorem isPresMap_id {α : Type*} {R : FormalSum α → FormalSum α → Prop} :
-    IsPresMap (id : PresGroup R → PresGroup R) :=
-  ⟨rfl, fun _ _ => rfl⟩
+/-- Map between presented groups induced by the identity on generators. -/
+def xid {S : FormalSum α → FormalSum α → Prop}
+    (h : ∀ x y, R x y → xmk S x = xmk S y) : PresGroup R →+ PresGroup S :=
+  xlift (fun x => (PresGroup.of x : PresGroup S))
+    (fun x y hxy =>
+      (xev_hom (AddMonoidHom.id (PresGroup S)) x).trans
+        ((h x y hxy).trans (xev_hom (AddMonoidHom.id (PresGroup S)) y).symm))
 
-private theorem isPresHom_finset_sum {α A ι : Type*} [AddCommGroup A]
-    {R : FormalSum α → FormalSum α → Prop} {f : PresGroup R → A}
-    (hf : IsPresHom f) (s : Finset ι) (g : ι → PresGroup R) :
-    f (∑ i ∈ s, g i) = ∑ i ∈ s, f (g i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact hf.1
-  | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
-      exact hf.2 (g a) (∑ i ∈ s, g i)
+theorem xid_mk {S : FormalSum α → FormalSum α → Prop}
+    (h : ∀ x y, R x y → xmk S x = xmk S y) (l : FormalSum α) : xid h (xmk R l) = xmk S l := by
+  rw [xid, xlift_mk]; exact xev_hom (AddMonoidHom.id _) l
 
-/-! ### Section 2: Part 1 — Abstract Valuation Group $E(S)$ and Cokernel $\mathcal{P}(S, L)$ -/
+theorem xid_of {S : FormalSum α → FormalSum α → Prop}
+    (h : ∀ x y, R x y → xmk S x = xmk S y) (x : α) :
+    xid h (PresGroup.of x) = PresGroup.of x := xid_mk h [(true, x)]
 
-private theorem part1A_universal {P A : Type*} [AddCommGroup A]
-    (S : PolytopeSystem P) (φ : P → A) (hφ : IsValuation S φ) :
-    ∃! f : EGroup S → A, IsPresHom f ∧ ∀ x : P, f (PresGroup.of x) = φ x := by
-  have hR : ∀ x y, ValuationRel S x y → evalSum φ x = evalSum φ y := by
-    intro x y hr
-    cases hr with
-    | cong hc => simp [evalSum, hφ.2.1 _ _ hc]
-    | incl_excl hu hi =>
-        simp only [evalSum, add_zero]
-        rw [hφ.2.2 _ _ _ _ hu hi, sub_eq_add_neg, add_assoc]
-    | empty => simp [evalSum, hφ.1]
-  refine ⟨presLift φ hR, ⟨presLift_isHom φ hR, presLift_of φ hR⟩, ?_⟩
-  intro g ⟨hg_hom, hg_of⟩
-  exact isPresHom_ext hg_hom (presLift_isHom φ hR) (fun a => by rw [hg_of, presLift_of])
+theorem xid_surj {S : FormalSum α → FormalSum α → Prop}
+    (h : ∀ x y, R x y → xmk S x = xmk S y) : Function.Surjective (xid h) := by
+  intro y; induction y using Quot.ind with
+  | mk l => exact ⟨xmk R l, xid_mk h l⟩
 
-private theorem part1B_cokernel {P A : Type*} [AddCommGroup A]
-    (S : PolytopeSystem P) (Lower : P → Prop) :
-    ∃ π : EGroup S → PGroup S Lower,
-      IsPresMap π ∧
-      (∀ x : P, π (PresGroup.of x) = PresGroup.of x) ∧
-      (∀ f : EGroup S → A, IsPresHom f →
-        ((∀ x : P, Lower x → f (PresGroup.of x) = 0) ↔
-         ∃! g : PGroup S Lower → A, IsPresHom g ∧ ∀ y : EGroup S, g (π y) = f y)) := by
-  have hRπ : ∀ x y, ValuationRel S x y →
-      evalSum (PresGroup.of : P → PGroup S Lower) x =
-      evalSum (PresGroup.of : P → PGroup S Lower) y := by
-    intro x y hr
-    cases hr with
-    | cong hc =>
-        simp only [evalSum, add_zero]
-        exact Quot.sound (RelClosure.rel (ScissorsRel.base (ValuationRel.cong hc)))
-    | incl_excl hu hi =>
-        simp only [evalSum, add_zero]
-        exact Quot.sound (RelClosure.rel (ScissorsRel.base (ValuationRel.incl_excl hu hi)))
-    | empty =>
-        simp only [evalSum, add_zero]
-        exact Quot.sound (RelClosure.rel (ScissorsRel.base ValuationRel.empty))
-  let π : EGroup S → PGroup S Lower := presLift (PresGroup.of : P → PGroup S Lower) hRπ
-  refine ⟨π, presLift_isHom _ hRπ, presLift_of _ hRπ, ?_⟩
+end Infra
+
+end OMA.X145
+
+namespace OMA.X145
+
+open OMA.S_mo_145454
+
+theorem x_part1A : ∀ (P A : Type*) [AddCommGroup A] (S : PolytopeSystem P) (φ : P → A),
+      IsValuation S φ →
+      ∃! f : EGroup S → A, IsPresHom f ∧ ∀ x : P, f (PresGroup.of x) = φ x := by
+  intro P A _ S φ hv
+  have hR : ∀ x y, ValuationRel S x y → xev φ x = xev φ y := by
+    intro x y h
+    cases h with
+    | cong h => simp [xev, hv.2.1 _ _ h]
+    | incl_excl h1 h2 => simp [xev, hv.2.2 _ _ _ _ h1 h2]; abel
+    | empty => simp [xev, hv.1]
+  refine ⟨xlift φ hR, ⟨xhom_isPres _, xlift_of φ hR⟩, ?_⟩
+  rintro g ⟨hg, hgen⟩
+  have := xext (xhom g hg) (xlift φ hR) (fun x => by
+    rw [xlift_of]; exact hgen x)
+  exact funext fun y => DFunLike.congr_fun this y
+
+theorem x_part1B : ∀ (P A : Type*) [AddCommGroup A] (S : PolytopeSystem P) (Lower : P → Prop),
+      ∃ π : EGroup S → PGroup S Lower,
+        IsPresMap π ∧
+        (∀ x : P, π (PresGroup.of x) = PresGroup.of x) ∧
+        (∀ f : EGroup S → A, IsPresHom f →
+          ((∀ x : P, Lower x → f (PresGroup.of x) = 0) ↔
+           ∃! g : PGroup S Lower → A, IsPresHom g ∧ ∀ y : EGroup S, g (π y) = f y)) := by
+  intro P A _ S Lower
+  have hπ : ∀ x y, ValuationRel S x y → xmk (ScissorsRel S Lower) x = xmk _ y :=
+    fun x y h => Quot.sound (RelClosure.rel (ScissorsRel.base h))
+  refine ⟨xid hπ, xmap_isPres _, xid_of hπ, ?_⟩
   intro f hf
   constructor
-  · intro hlow
-    let φ : P → A := fun x => f (PresGroup.of x)
-    have hRf : ∀ x y, ScissorsRel S Lower x y → evalSum φ x = evalSum φ y := by
-      intro x y hr
-      cases hr with
-      | base hb =>
-          have heq : (presMk x : EGroup S) = presMk y := Quot.sound (RelClosure.rel hb)
-          have hfeval : ∀ l : FormalSum P, evalSum φ l = f (presMk l) := by
-            intro l
-            induction l with
-            | nil => exact hf.1.symm
-            | cons p t ih =>
-                rcases p with ⟨s, a⟩
-                have hsp : (presMk ((s, a) :: t) : EGroup S) =
-                    PresGroup.add (presMk [(s, a)]) (presMk t) := rfl
-                rw [hsp, hf.2, ← ih]
-                cases s with
-                | true => rfl
-                | false =>
-                    change -f (PresGroup.of a) + evalSum φ t = f (-(PresGroup.of a)) + evalSum φ t
-                    rw [isPresHom_neg hf]
-          rw [hfeval x, hfeval y, heq]
-      | lower hl =>
-          simp only [evalSum, add_zero, φ, hlow _ hl]
-    refine ⟨presLift φ hRf, ⟨presLift_isHom φ hRf, ?_⟩, ?_⟩
-    · intro y
-      have hcomp := isPresHom_comp (presLift_isHom _ hRπ) (presLift_isHom φ hRf)
-      exact congrFun (isPresHom_ext hcomp hf (fun a => by
-        dsimp only [π, φ]; rw [presLift_of, presLift_of])) y
-    · intro g ⟨hg_hom, hg_eq⟩
-      exact isPresHom_ext hg_hom (presLift_isHom φ hRf) (fun a => by
-        rw [presLift_of]; dsimp only [φ]; rw [← hg_eq (PresGroup.of a)]; dsimp only [π]; rw [presLift_of])
-  · intro ⟨g, ⟨hg_hom, hg_eq⟩, _⟩ x hx
-    rw [← hg_eq (PresGroup.of x)]; dsimp only [π]; rw [presLift_of]
-    have h0 : (PresGroup.of x : PGroup S Lower) = PresGroup.zero :=
+  · intro hL
+    have hR : ∀ x y, ScissorsRel S Lower x y →
+        xev (fun p => f (PresGroup.of p)) x = xev (fun p => f (PresGroup.of p)) y := by
+      intro x y h
+      cases h with
+      | base h =>
+        exact (xev_hom (xhom f hf) x).trans
+          ((congrArg f (Quot.sound (RelClosure.rel h))).trans (xev_hom (xhom f hf) y).symm)
+      | lower h => simp [xev, hL _ h]
+    have hcomp : (xlift _ hR).comp (xid hπ) = xhom f hf := xext _ _ (fun x => by
+      rw [AddMonoidHom.comp_apply, xid_of, xlift_of]; rfl)
+    refine ⟨xlift _ hR, ⟨xhom_isPres _, fun y => DFunLike.congr_fun hcomp y⟩, ?_⟩
+    rintro g' ⟨hg', hg'π⟩
+    have : xhom g' hg' = xlift _ hR := xext _ _ (fun x => by
+      show g' (PresGroup.of x) = _
+      rw [xlift_of, ← hg'π, xid_of])
+    exact funext fun y => DFunLike.congr_fun this y
+  · rintro ⟨g, ⟨hg, hgπ⟩, _⟩ x hx
+    rw [← hgπ, xid_of]
+    have : (PresGroup.of x : PGroup S Lower) = PresGroup.zero :=
       Quot.sound (RelClosure.rel (ScissorsRel.lower hx))
-    rw [h0, hg_hom.1]
+    rw [this]; exact hg.1
 
-/-! ### Section 3: Part 2 — Classifications $E_0(K) \cong \mathbb{Z}$, $E_1(K) \cong \mathbb{Z} \times K$, $\mathcal{P}_1(K) \cong K$ -/
+section Boxes
 
-private theorem part2A_E0 {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] :
-    ∃ χ : EBox K 0 → ℤ,
-      IsPresHom χ ∧ Function.Bijective χ ∧
-      ∀ b : Box K 0, χ (PresGroup.of b) = 1 := by
-  have hR : ∀ x y, BoxRel K 0 x y →
-      evalSum (fun _ : Box K 0 => (1 : ℤ)) x = evalSum (fun _ : Box K 0 => (1 : ℤ)) y := by
-    intro x y hr
-    cases hr with
-    | perm _ _ => rfl
-    | cut _ i _ _ => exact i.elim0
-  let χ : EBox K 0 → ℤ := presLift (fun _ : Box K 0 => (1 : ℤ)) hR
-  let pt0 : Box K 0 := fun i => i.elim0
-  let ψ : ℤ → EBox K 0 := fun z => z • PresGroup.of pt0
-  have hχ_hom : IsPresHom χ := presLift_isHom _ hR
-  have hψ_hom : ∀ z1 z2 : ℤ, ψ (z1 + z2) = ψ z1 + ψ z2 := fun z1 z2 => add_zsmul _ z1 z2
-  have hleft : ∀ x : EBox K 0, ψ (χ x) = x := by
-    have hcomp : IsPresHom (fun x => ψ (χ x)) :=
-      ⟨by dsimp only; rw [hχ_hom.1]; rfl, fun x y => by dsimp only; rw [hχ_hom.2, hψ_hom]⟩
-    exact congrFun (isPresHom_ext hcomp isPresMap_id (fun b => by
-      have hb : b = pt0 := funext (fun i => i.elim0)
-      subst hb
-      simp [ψ, χ, presLift_of]))
-  have hright : ∀ z : ℤ, χ (ψ z) = z := by
-    intro z
-    simp [ψ, isPresHom_zsmul hχ_hom, χ, presLift_of]
-  refine ⟨χ, hχ_hom, ⟨Function.LeftInverse.injective hleft, Function.RightInverse.surjective hright⟩,
-    fun b => presLift_of _ hR b⟩
+variable {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
 
-private def box1 {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    (x : K) (hx : 0 ≤ x) : Box K 1 :=
-  fun _ => ⟨x, hx⟩
-
-private theorem box1_eq {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    (b : Box K 1) : b = box1 (b 0).1 (b 0).2 := by
-  funext i
-  have hi : i = 0 := Fin.eq_zero i
-  subst hi; rfl
-
-private theorem part2B_E1_P1 {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] :
-    (∃ Φ : EBox K 1 → ℤ × K,
-      IsPresHom Φ ∧ Function.Bijective Φ ∧
-      ∀ b : Box K 1, Φ (PresGroup.of b) = (1, (b 0).1)) ∧
-    (∃ L : PBox K 1 → K,
-      IsPresHom L ∧ Function.Bijective L ∧
-      ∀ b : Box K 1, L (PresGroup.of b) = (b 0).1) := by
-  -- Part E1 ~= Z x K
-  have hR1 : ∀ x y, BoxRel K 1 x y →
-      evalSum (fun b : Box K 1 => ((1 : ℤ), (b 0).1)) x =
-      evalSum (fun b : Box K 1 => ((1 : ℤ), (b 0).1)) y := by
-    intro x y hr
-    cases hr with
-    | perm b σ =>
-        simp only [evalSum, add_zero, Function.comp_apply, Prod.mk.injEq, true_and]
-        have h0 : σ 0 = 0 := Fin.eq_zero (σ 0)
-        rw [h0]
-    | cut b i a c =>
-        have hi : i = 0 := Fin.eq_zero i
-        subst hi
-        simp only [evalSum, add_zero, Function.update_self, Prod.mk_add_mk, Prod.neg_mk,
-          Prod.mk.injEq]
-        exact ⟨by decide, by simp⟩
-  let Φ : EBox K 1 → ℤ × K := presLift (fun b : Box K 1 => ((1 : ℤ), (b 0).1)) hR1
-  have hΦ_hom : IsPresHom Φ := presLift_isHom _ hR1
-  let pt : EBox K 1 := PresGroup.of (box1 (0 : K) le_rfl)
-  let seg : ∀ (t : K), 0 ≤ t → EBox K 1 := fun t ht => PresGroup.of (box1 t ht) - pt
-  have hseg_zero : seg 0 le_rfl = 0 := sub_self pt
-  have hseg_add : ∀ (a c : K) (ha : 0 ≤ a) (hc : 0 ≤ c),
-      seg (a + c) (add_nonneg ha hc) = seg a ha + seg c hc := by
-    intro a c ha hc
-    have hcut : (PresGroup.of (box1 (a + c) (add_nonneg ha hc)) : EBox K 1) =
-        PresGroup.of (box1 a ha) + PresGroup.of (box1 c hc) - pt := by
-      have hr := BoxRel.cut (box1 (0 : K) le_rfl) 0 ⟨a, ha⟩ ⟨c, hc⟩
-      have hupd : ∀ (x : K) (hx : 0 ≤ x),
-          Function.update (box1 (0 : K) le_rfl) 0 ⟨x, hx⟩ = box1 x hx := by
-        intro x hx; funext i; rw [Fin.eq_zero i]; simp [box1]
-      rw [hupd (a + c) (add_nonneg ha hc), hupd a ha, hupd c hc, hupd 0 le_rfl] at hr
-      have hq : (PresGroup.of (box1 (a + c) (add_nonneg ha hc)) : EBox K 1) =
-          PresGroup.of (box1 a ha) + (PresGroup.of (box1 c hc) + -pt) := Quot.sound (RelClosure.rel hr)
-      rw [hq, ← add_assoc, ← sub_eq_add_neg]
-    simp only [seg, hcut, sub_eq_add_neg]
-    ac_rfl
-  let openSeg : K → EBox K 1 := fun t =>
-    if h : 0 ≤ t then seg t h else -(seg (-t) (neg_nonneg.mpr (le_of_not_ge h)))
-  have hopenSeg_nonneg : ∀ (t : K) (ht : 0 ≤ t), openSeg t = seg t ht := fun t ht => dif_pos ht
-  have hopenSeg_neg : ∀ t : K, openSeg (-t) = -openSeg t := by
-    intro t
-    by_cases ht : 0 ≤ t
-    · by_cases ht0 : t = 0
-      · subst ht0; simp [openSeg, hseg_zero]
-      · have hneg : ¬ (0 ≤ -t) := by
-          intro hle
-          have h1 : t = 0 := le_antisymm (neg_nonneg.mp hle) ht
-          exact ht0 h1
-        simp only [openSeg, dif_pos ht, dif_neg hneg, neg_neg]
-    · have hneg : 0 ≤ -t := neg_nonneg.mpr (le_of_not_ge ht)
-      simp only [openSeg, dif_pos hneg, dif_neg ht, neg_neg]
-  have hopenSeg_add_nonneg : ∀ (a b : K), 0 ≤ a → openSeg (a + b) = openSeg a + openSeg b := by
-    intro a b ha
-    by_cases hb : 0 ≤ b
-    · rw [hopenSeg_nonneg (a + b) (add_nonneg ha hb), hopenSeg_nonneg a ha,
-          hopenSeg_nonneg b hb, hseg_add]
-    · have hnb : 0 ≤ -b := neg_nonneg.mpr (le_of_not_ge hb)
-      by_cases hab : 0 ≤ a + b
-      · have h1 : seg a ha = seg (a + b) hab + seg (-b) hnb := by
-          have := hseg_add (a + b) (-b) hab hnb
-          simpa [add_neg_cancel_right] using this
-        rw [hopenSeg_nonneg (a + b) hab, hopenSeg_nonneg a ha,
-            show openSeg b = -seg (-b) hnb from by simp only [openSeg, dif_neg hb], h1]
-        exact (add_neg_cancel_right _ _).symm
-      · have hnab : 0 ≤ -(a + b) := neg_nonneg.mpr (le_of_not_ge hab)
-        have h1 : seg (-b) hnb = seg a ha + seg (-(a + b)) hnab := by
-          have := hseg_add a (-(a + b)) ha hnab
-          have heq : a + -(a + b) = -b := by rw [neg_add, ← add_assoc, add_neg_cancel, zero_add]
-          simpa [heq] using this
-        rw [show openSeg (a + b) = -seg (-(a + b)) hnab from by simp only [openSeg, dif_neg hab],
-            hopenSeg_nonneg a ha,
-            show openSeg b = -seg (-b) hnb from by simp only [openSeg, dif_neg hb], h1]
-        have htmp : ∀ x y : EBox K 1, -y = x + -(x + y) := fun x y => by
-          rw [neg_add, ← add_assoc, add_neg_cancel, zero_add]
-        exact htmp _ _
-  have hopenSeg_add : ∀ a b : K, openSeg (a + b) = openSeg a + openSeg b := by
-    intro a b
-    by_cases ha : 0 ≤ a
-    · exact hopenSeg_add_nonneg a b ha
-    · have hna : 0 ≤ -a := neg_nonneg.mpr (le_of_not_ge ha)
-      have h1 := hopenSeg_add_nonneg (-a) (-b) hna
-      rw [show -a + -b = -(a + b) from (neg_add a b).symm, hopenSeg_neg, hopenSeg_neg,
-          hopenSeg_neg] at h1
-      have h2 := congrArg Neg.neg h1
-      simpa [neg_add, add_comm] using h2
-  let Ψ : ℤ × K → EBox K 1 := fun p => p.1 • pt + openSeg p.2
-  have hΨ_hom : ∀ p q : ℤ × K, Ψ (p + q) = Ψ p + Ψ q := by
-    intro p q
-    simp only [Ψ, Prod.fst_add, Prod.snd_add, add_zsmul, hopenSeg_add]
-    ac_rfl
-  have hleft1 : ∀ x : EBox K 1, Ψ (Φ x) = x := by
-    have hcomp : IsPresHom (fun x => Ψ (Φ x)) :=
-      ⟨by dsimp only; rw [hΦ_hom.1]; simp [Ψ, openSeg, hseg_zero],
-       fun x y => by dsimp only; rw [hΦ_hom.2, hΨ_hom]⟩
-    exact congrFun (isPresHom_ext hcomp isPresMap_id (fun b => by
-      simp only [Ψ, Φ, presLift_of, one_zsmul, hopenSeg_nonneg (b 0).1 (b 0).2, seg,
-        add_sub_cancel, ← box1_eq]))
-  have hΦ_openSeg : ∀ t : K, Φ (openSeg t) = (0, t) := by
-    intro t
-    by_cases ht : 0 ≤ t
-    · rw [hopenSeg_nonneg t ht]
-      dsimp only [seg]
-      rw [sub_eq_add_neg, isPresHom_add hΦ_hom, isPresHom_neg hΦ_hom]
-      simp only [Φ, presLift_of, pt, box1, Prod.neg_mk, Prod.mk_add_mk, add_neg_cancel,
-        neg_zero, add_zero]
-    · have hnt : 0 ≤ -t := neg_nonneg.mpr (le_of_not_ge ht)
-      rw [show openSeg t = -seg (-t) hnt from by simp only [openSeg, dif_neg ht],
-          isPresHom_neg hΦ_hom]
-      dsimp only [seg]
-      rw [sub_eq_add_neg, isPresHom_add hΦ_hom, isPresHom_neg hΦ_hom]
-      simp only [Φ, presLift_of, pt, box1, Prod.neg_mk, Prod.mk_add_mk, add_neg_cancel,
-        neg_zero, add_zero, neg_neg]
-  have hright1 : ∀ p : ℤ × K, Φ (Ψ p) = p := by
-    intro p
-    rcases p with ⟨z, t⟩
-    dsimp only [Ψ]
-    rw [isPresHom_add hΦ_hom, isPresHom_zsmul hΦ_hom, hΦ_openSeg]
-    simp [Φ, presLift_of, pt, box1, Prod.smul_mk]
-  -- Part P1 ~= K
-  have hRP : ∀ x y, BoxScissorsRel K 1 x y →
-      evalSum (fun b : Box K 1 => (b 0).1) x = evalSum (fun b : Box K 1 => (b 0).1) y := by
-    intro x y hr
-    cases hr with
-    | base hb =>
-        cases hb with
-        | perm b σ =>
-            simp only [evalSum, add_zero, Function.comp_apply]
-            rw [Fin.eq_zero (σ 0)]
-        | cut b i a c =>
-            rw [Fin.eq_zero i]
-            simp [evalSum]
-    | degen hd =>
-        rcases hd with ⟨i, hi⟩
-        rw [Fin.eq_zero i] at hi
-        simp [evalSum, hi]
-  let L : PBox K 1 → K := presLift (fun b : Box K 1 => (b 0).1) hRP
-  have hL_hom : IsPresHom L := presLift_isHom _ hRP
-  let π1 : EBox K 1 → PBox K 1 :=
-    presLift (PresGroup.of : Box K 1 → PBox K 1) (fun _ _ hr => by
-      cases hr with
-      | perm b σ =>
-          simp only [evalSum, add_zero]
-          exact Quot.sound (RelClosure.rel (BoxScissorsRel.base (BoxRel.perm b σ)))
-      | cut b i a c =>
-          simp only [evalSum, add_zero]
-          exact Quot.sound (RelClosure.rel (BoxScissorsRel.base (BoxRel.cut b i a c))))
-  have hπ1_hom : IsPresMap π1 := presLift_isHom _ _
-  have hπ1_pt : π1 pt = 0 := by
-    simp only [π1, pt, presLift_of]
-    exact Quot.sound (RelClosure.rel (BoxScissorsRel.degen ⟨0, rfl⟩))
-  let ΨP : K → PBox K 1 := fun t => π1 (openSeg t)
-  have hΨP_hom : ∀ a b : K, ΨP (a + b) = ΨP a + ΨP b := fun a b => by
-    dsimp only [ΨP]
-    rw [hopenSeg_add, isPresHom_add hπ1_hom]
-  have hleftP : ∀ x : PBox K 1, ΨP (L x) = x := by
-    have hcomp : IsPresHom (fun x => ΨP (L x)) :=
-      ⟨by dsimp only [ΨP]; rw [hL_hom.1, hopenSeg_nonneg 0 le_rfl, hseg_zero, isPresHom_zero hπ1_hom],
-       fun x y => by dsimp only; rw [hL_hom.2, hΨP_hom]⟩
-    exact congrFun (isPresHom_ext hcomp isPresMap_id (fun b => by
-      dsimp only [ΨP]
-      rw [show L (PresGroup.of b) = (b 0).1 from presLift_of _ hRP b,
-          hopenSeg_nonneg (b 0).1 (b 0).2]
-      dsimp only [seg]
-      rw [sub_eq_add_neg, isPresHom_add hπ1_hom, isPresHom_neg hπ1_hom, hπ1_pt,
-          neg_zero, add_zero, ← box1_eq]
-      exact presLift_of _ _ b))
-  have hrightP : ∀ t : K, L (ΨP t) = t := by
-    intro t
-    have hLπ : ∀ y : EBox K 1, L (π1 y) = (Φ y).2 := by
-      have hcomp1 := isPresHom_comp hπ1_hom hL_hom
-      have hcomp2 : IsPresHom (fun y => (Φ y).2) :=
-        ⟨by simp [hΦ_hom.1], fun a b => by simp [hΦ_hom.2]⟩
-      exact congrFun (isPresHom_ext hcomp1 hcomp2 (fun b => by
-        simp [π1, L, Φ, presLift_of]))
-    rw [show ΨP t = π1 (openSeg t) from rfl, hLπ, hΦ_openSeg]
-  exact ⟨⟨Φ, hΦ_hom,
-          ⟨Function.LeftInverse.injective hleft1, Function.RightInverse.surjective hright1⟩,
-          fun b => presLift_of _ hR1 b⟩,
-         ⟨L, hL_hom,
-          ⟨Function.LeftInverse.injective hleftP, Function.RightInverse.surjective hrightP⟩,
-          fun b => presLift_of _ hRP b⟩⟩
-
-/-! ### Section 4: Part 3A — Hadwiger Intrinsic Volumes $V_0, \dots, V_n$ and $n$-Volume -/
-
-private theorem card_filter_comp_perm {n : ℕ} (S : Fin n → Bool) (σ : Equiv.Perm (Fin n)) :
-    (Finset.univ.filter (fun i : Fin n => S (σ i) = true)).card =
-    (Finset.univ.filter (fun i : Fin n => S i = true)).card := by
-  refine Finset.card_bij (fun i _ => σ i) ?_ ?_ ?_
-  · intro i hi
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-    exact hi
-  · intro i1 _ i2 _ h; exact σ.injective h
-  · intro j hj
-    refine ⟨σ.symm j, ?_, σ.apply_symm_apply j⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
-    simpa using hj
-
-private theorem elemSymm_perm {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {n : ℕ} (k : ℕ) (b : Box K n) (σ : Equiv.Perm (Fin n)) :
-    elemSymm k (b ∘ σ) = elemSymm k b := by
-  unfold elemSymm
-  let e : (Fin n → Bool) ≃ (Fin n → Bool) := Equiv.arrowCongr σ (Equiv.refl Bool)
-  refine Fintype.sum_equiv e _ _ (fun S => ?_)
-  have heS : ∀ i : Fin n, e S (σ i) = S i := fun i => by simp [e]
-  have hcard : (Finset.univ.filter (fun i : Fin n => S i = true)).card =
-      (Finset.univ.filter (fun i : Fin n => e S i = true)).card := by
-    rw [← card_filter_comp_perm (e S) σ]
-    congr 1; ext i; simp [heS]
-  rw [hcard]
-  split_ifs
-  · refine Fintype.prod_equiv σ _ _ (fun i => ?_)
-    simp [heS]
-  · rfl
-
-private theorem prod_update_affine {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {n : ℕ} (S : Fin n → Bool) (b : Box K n) (i : Fin n) (a c : {x : K // 0 ≤ x}) :
-    (∏ j : Fin n, if S j then (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩ j).1 else 1) =
-    (∏ j : Fin n, if S j then (Function.update b i a j).1 else 1) +
-    (∏ j : Fin n, if S j then (Function.update b i c j).1 else 1) -
-    (∏ j : Fin n, if S j then (Function.update b i ⟨0, le_rfl⟩ j).1 else 1) := by
-  have hsplit : ∀ (t : {x : K // 0 ≤ x}),
-      (∏ j : Fin n, if S j then (Function.update b i t j).1 else 1) =
-      (if S i then t.1 else 1) *
-        ∏ j ∈ Finset.univ.erase i, if S j then (b j).1 else 1 := by
-    intro t
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i), Function.update_self]
-    congr 1
-    refine Finset.prod_congr rfl (fun j hj => ?_)
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-  rw [hsplit ⟨a.1 + c.1, add_nonneg a.2 c.2⟩, hsplit a, hsplit c, hsplit ⟨0, le_rfl⟩]
-  cases hSi : S i with
-  | false => simp
-  | true => simp [add_mul]
-
-private theorem elemSymm_cut {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {n : ℕ} (k : ℕ) (b : Box K n) (i : Fin n) (a c : {x : K // 0 ≤ x}) :
-    elemSymm k (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
-    elemSymm k (Function.update b i a) +
-    elemSymm k (Function.update b i c) -
-    elemSymm k (Function.update b i ⟨0, le_rfl⟩) := by
-  unfold elemSymm
-  rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl (fun S _ => ?_)
-  split_ifs
-  · exact prod_update_affine S b i a c
-  · simp
-
-private def countBool (n j k : ℕ) : ℕ :=
-  (Finset.univ.filter (fun S : Fin n → Bool =>
-    (Finset.univ.filter (fun i : Fin n => S i = true)).card = k ∧
-    ∀ i : Fin n, S i = true → i.1 < j)).card
-
-private theorem elemSymm_unitCube_eq_count {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    (n j k : ℕ) : elemSymm k (unitCube (K := K) n j) = (countBool n j k : K) := by
-  unfold elemSymm countBool
-  have hterm : ∀ S : Fin n → Bool,
-      (if (Finset.univ.filter (fun i : Fin n => S i = true)).card = k
-       then ∏ i : Fin n, if S i then (unitCube (K := K) n j i).1 else 1
-       else 0) =
-      if (Finset.univ.filter (fun i : Fin n => S i = true)).card = k ∧
-         ∀ i : Fin n, S i = true → i.1 < j
-      then (1 : K) else 0 := by
-    intro S
-    by_cases hc : (Finset.univ.filter (fun i : Fin n => S i = true)).card = k
-    · by_cases hsupp : ∀ i : Fin n, S i = true → i.1 < j
-      · rw [if_pos hc, if_pos ⟨hc, hsupp⟩]
-        refine Finset.prod_eq_one (fun i _ => ?_)
-        cases hSi : S i with
-        | false => rfl
-        | true => simp [unitCube, hsupp i hSi]
-      · rw [if_pos hc, if_neg (fun h => hsupp h.2)]
-        push Not at hsupp
-        obtain ⟨i0, hi0S, hi0j⟩ := hsupp
-        rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i0)]
-        have hnot : ¬ (i0.1 < j) := not_lt.mpr hi0j
-        simp [hi0S, unitCube, hnot]
-    · rw [if_neg hc, if_neg (fun h => hc h.1)]
-  simp_rw [hterm]
-  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
-
-private theorem card_filter_snoc {n : ℕ} (T : Fin n → Bool) (b : Bool) :
-    (Finset.univ.filter (fun i : Fin (n + 1) => Fin.snoc (α := fun _ => Bool) T b i = true)).card =
-    (Finset.univ.filter (fun i : Fin n => T i = true)).card + (if b = true then 1 else 0) := by
-  have huniv : (Finset.univ : Finset (Fin (n + 1))) =
-      insert (Fin.last n) (Finset.univ.image Fin.castSucc) := by
-    ext i
-    simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_image, true_and, true_iff]
-    refine Fin.lastCases (Or.inl rfl) (fun k => Or.inr ⟨k, rfl⟩) i
-  have hnotmem : Fin.last n ∉ Finset.univ.image (Fin.castSucc : Fin n → Fin (n + 1)) := by
-    simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-    exact fun k hk => Fin.castSucc_ne_last k hk
-  have himg : (Finset.filter (fun i : Fin (n + 1) => Fin.snoc (α := fun _ => Bool) T b i = true)
-        (Finset.univ.image Fin.castSucc)).card =
-      (Finset.univ.filter (fun i : Fin n => T i = true)).card := by
-    rw [Finset.filter_image, Finset.card_image_of_injective _ (Fin.castSucc_injective n)]
-    congr 1; ext i; simp [Fin.snoc_castSucc]
-  rw [huniv, Finset.filter_insert]
-  simp only [Fin.snoc_last]
-  by_cases hb : b = true
-  · rw [if_pos hb, if_pos hb]
-    have hnm : Fin.last n ∉ Finset.filter (fun i : Fin (n + 1) => Fin.snoc (α := fun _ => Bool) T b i = true)
-        (Finset.univ.image Fin.castSucc) := fun hm => hnotmem (Finset.mem_of_mem_filter _ hm)
-    rw [Finset.card_insert_of_notMem hnm, himg]
-  · rw [if_neg hb, if_neg hb, add_zero, himg]
-
-private theorem countBool_eq_choose :
-    ∀ (n j k : ℕ), j ≤ n → countBool n j k = Nat.choose j k
-  | 0, j, k, hj => by
-      have hj0 : j = 0 := Nat.eq_zero_of_le_zero hj
-      subst hj0
-      unfold countBool
-      cases k with
-      | zero =>
-          have h1 : (Finset.univ.filter (fun S : Fin 0 → Bool =>
-              (Finset.univ.filter (fun i : Fin 0 => S i = true)).card = 0 ∧
-              ∀ i : Fin 0, S i = true → i.1 < 0)) = Finset.univ := by
-            ext S; simp
-          rw [h1, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, pow_zero]
-          rfl
-      | succ k =>
-          have h0 : (Finset.univ.filter (fun S : Fin 0 → Bool =>
-              (Finset.univ.filter (fun i : Fin 0 => S i = true)).card = k + 1 ∧
-              ∀ i : Fin 0, S i = true → i.1 < 0)) = ∅ := by
-            ext S; simp
-          rw [h0, Finset.card_empty]
-          rfl
-  | n + 1, j, k, hj => by
-      let P : (Fin (n + 1) → Bool) → Prop := fun S =>
-        (Finset.univ.filter (fun i : Fin (n + 1) => S i = true)).card = k ∧
-        ∀ i : Fin (n + 1), S i = true → i.1 < j
-      have hcard_split : countBool (n + 1) j k =
-          (Finset.univ.filter (fun T : Fin n → Bool => P (Fin.snoc T false))).card +
-          (Finset.univ.filter (fun T : Fin n → Bool => P (Fin.snoc T true))).card := by
-        unfold countBool
-        have hdisj : Disjoint
-            (Finset.univ.filter (fun S : Fin (n + 1) → Bool => P S ∧ S (Fin.last n) = false))
-            (Finset.univ.filter (fun S : Fin (n + 1) → Bool => P S ∧ S (Fin.last n) = true)) := by
-          rw [Finset.disjoint_filter]
-          intro S _ h1 h2; rw [h1.2] at h2; cases h2.2
-        have hunion : Finset.univ.filter P =
-            Finset.univ.filter (fun S : Fin (n + 1) → Bool => P S ∧ S (Fin.last n) = false) ∪
-            Finset.univ.filter (fun S : Fin (n + 1) → Bool => P S ∧ S (Fin.last n) = true) := by
-          ext S
-          simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-          cases hlast : S (Fin.last n) <;> simp
-        rw [show (Finset.univ.filter fun S : Fin (n + 1) → Bool =>
-              (Finset.univ.filter fun i => S i = true).card = k ∧ ∀ i, S i = true → i.1 < j) =
-            Finset.univ.filter P from rfl, hunion, Finset.card_union_of_disjoint hdisj]
-        congr 1
-        · refine Finset.card_bij (fun S _ => Fin.init S) ?_ ?_ ?_
-          · intro S hS
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
-            have hsnoc : Fin.snoc (Fin.init S) false = S := by
-              rw [← hS.2]; exact Fin.snoc_init_self S
-            rw [hsnoc]; exact hS.1
-          · intro S1 hS1 S2 hS2 hinit
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS1 hS2
-            have h1 := Fin.snoc_init_self S1
-            have h2 := Fin.snoc_init_self S2
-            rw [← h1, ← h2, hinit, hS1.2, hS2.2]
-          · intro T hT
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT
-            refine ⟨Fin.snoc T false, ?_, by simp⟩
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨hT, by simp⟩
-        · refine Finset.card_bij (fun S _ => Fin.init S) ?_ ?_ ?_
-          · intro S hS
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
-            have hsnoc : Fin.snoc (Fin.init S) true = S := by
-              rw [← hS.2]; exact Fin.snoc_init_self S
-            rw [hsnoc]; exact hS.1
-          · intro S1 hS1 S2 hS2 hinit
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hS1 hS2
-            have h1 := Fin.snoc_init_self S1
-            have h2 := Fin.snoc_init_self S2
-            rw [← h1, ← h2, hinit, hS1.2, hS2.2]
-          · intro T hT
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hT
-            refine ⟨Fin.snoc T true, ?_, by simp⟩
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨hT, by simp⟩
-      have hfalse_eq : (Finset.univ.filter (fun T : Fin n → Bool => P (Fin.snoc T false))).card =
-          countBool n (min j n) k := by
-        unfold countBool
-        congr 1; ext T
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, P, card_filter_snoc,
-          Bool.false_eq_true, ↓reduceIte, add_zero]
-        constructor
-        · intro ⟨hc, hs⟩
-          refine ⟨hc, fun i hi => lt_min ?_ i.2⟩
-          have := hs i.castSucc (by simpa [Fin.snoc_castSucc] using hi)
-          exact this
-        · intro ⟨hc, hs⟩
-          refine ⟨hc, fun i hi => ?_⟩
-          refine Fin.lastCases ?_ ?_ i hi
-          · intro hlast; simp [Fin.snoc_last] at hlast
-          · intro i' hi'
-            simp only [Fin.snoc_castSucc] at hi'
-            exact lt_of_lt_of_le (hs i' hi') (min_le_left j n)
-      by_cases hjn : j ≤ n
-      · have htrue_zero :
-            (Finset.univ.filter (fun T : Fin n → Bool => P (Fin.snoc T true))).card = 0 := by
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-          intro T _ hP
-          have hlt := hP.2 (Fin.last n) (by simp)
-          simp only [Fin.val_last] at hlt
-          omega
-        rw [hcard_split, hfalse_eq, htrue_zero, add_zero, Nat.min_eq_left hjn]
-        exact countBool_eq_choose n j k hjn
-      · have hj_eq : j = n + 1 := by omega
-        subst hj_eq
-        rw [hcard_split, hfalse_eq, Nat.min_eq_right (Nat.le_succ n),
-            countBool_eq_choose n n k le_rfl]
-        cases k with
-        | zero =>
-            have htrue_zero :
-                (Finset.univ.filter (fun T : Fin n → Bool => P (Fin.snoc T true))).card = 0 := by
-              rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-              intro T _ hP
-              have hc := hP.1
-              rw [card_filter_snoc] at hc
-              simp at hc
-            rw [htrue_zero, add_zero]
-            simp
-        | succ k' =>
-            have htrue_eq :
-                (Finset.univ.filter (fun T : Fin n → Bool => P (Fin.snoc T true))).card =
-                countBool n n k' := by
-              unfold countBool
-              congr 1; ext T
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and, P, card_filter_snoc,
-                ↓reduceIte, Nat.add_right_cancel_iff]
-              constructor
-              · intro ⟨hc, _⟩; exact ⟨hc, fun i _ => i.2⟩
-              · intro ⟨hc, _⟩; exact ⟨hc, fun i _ => i.2⟩
-            rw [htrue_eq, countBool_eq_choose n n k' le_rfl, Nat.choose_succ_succ, add_comm]
-
-private theorem part3A_hadwiger {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] (n : ℕ) :
-    (∀ k : ℕ, ∃ V : EBox K n → K,
-      IsPresHom V ∧
-      (∀ b : Box K n, V (PresGroup.of b) = elemSymm k b) ∧
-      (∀ j : ℕ, j ≤ n → V (PresGroup.of (unitCube n j)) = (Nat.choose j k : K))) ∧
-    (∃ Vol : PBox K n → K,
-      IsPresHom Vol ∧
-      ∀ b : Box K n, Vol (PresGroup.of b) = ∏ i : Fin n, (b i).1) := by
-  constructor
-  · intro k
-    have hR : ∀ x y, BoxRel K n x y →
-        evalSum (elemSymm (K := K) k) x = evalSum (elemSymm (K := K) k) y := by
-      intro x y hr
-      cases hr with
-      | perm b σ => simp [evalSum, elemSymm_perm]
-      | cut b i a c =>
-          simp only [evalSum, add_zero]
-          rw [elemSymm_cut, sub_eq_add_neg, add_assoc]
-    refine ⟨presLift (elemSymm k) hR, presLift_isHom _ hR, presLift_of _ hR, ?_⟩
-    intro j hj
-    rw [presLift_of, elemSymm_unitCube_eq_count, countBool_eq_choose n j k hj]
-  · have hR : ∀ x y, BoxScissorsRel K n x y →
-        evalSum (fun b : Box K n => ∏ i : Fin n, (b i).1) x =
-        evalSum (fun b : Box K n => ∏ i : Fin n, (b i).1) y := by
-      intro x y hr
-      cases hr with
-      | base hb =>
-          cases hb with
-          | perm b σ =>
-              simp only [evalSum, add_zero, Function.comp_apply]
-              exact Fintype.prod_equiv σ _ _ (fun _ => rfl)
-          | cut b i a c =>
-              simp only [evalSum, add_zero]
-              have hsp := prod_update_affine (fun _ : Fin n => true) b i a c
-              simp only [↓reduceIte] at hsp
-              rw [hsp, sub_eq_add_neg, add_assoc]
-      | degen hd =>
-          rcases hd with ⟨i, hi⟩
-          simp only [evalSum, add_zero]
-          rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), hi, zero_mul]
-    exact ⟨presLift _ hR, presLift_isHom _ hR, presLift_of _ hR⟩
-
-/-! ### Section 5: Part 3B — Inclusion-Exclusion Retraction and Split Exact Sequence -/
-
-private def zeroMask {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {m : ℕ}
-    (b : Box K m) (S : Fin m → Bool) : Box K m :=
-  fun i => if S i then ⟨0, le_rfl⟩ else b i
-
-private theorem ebox_perm_eq {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {m : ℕ} (b : Box K m) (σ : Equiv.Perm (Fin m)) :
-    (PresGroup.of (b ∘ σ) : EBox K m) = PresGroup.of b :=
+theorem x_perm {n : ℕ} (b : Box K n) (σ : Equiv.Perm (Fin n)) :
+    (PresGroup.of (b ∘ σ) : EBox K n) = PresGroup.of b :=
   Quot.sound (RelClosure.rel (BoxRel.perm b σ))
 
-private theorem ebox_drop_zero_indep {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {n : ℕ} (b : Box K (n + 1)) (i j : Fin (n + 1))
-    (hi : (b i).1 = 0) (hj : (b j).1 = 0) :
-    (PresGroup.of (b ∘ i.succAbove) : EBox K n) = PresGroup.of (b ∘ j.succAbove) := by
-  let e1 : {x : Fin (n + 1) // x ≠ i} ≃ Fin n :=
-    (Equiv.ofBijective (fun k : Fin n => (⟨i.succAbove k, Fin.succAbove_ne i k⟩ : {x // x ≠ i}))
-      ⟨fun a b h => Fin.succAbove_right_injective (congrArg Subtype.val h),
-       fun ⟨x, hx⟩ => by
-         obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq hx
-         exact ⟨k, Subtype.ext hk⟩⟩).symm
-  let e2 : {x : Fin (n + 1) // x ≠ j} ≃ Fin n :=
-    (Equiv.ofBijective (fun k : Fin n => (⟨j.succAbove k, Fin.succAbove_ne j k⟩ : {x // x ≠ j}))
-      ⟨fun a b h => Fin.succAbove_right_injective (congrArg Subtype.val h),
-       fun ⟨x, hx⟩ => by
-         obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq hx
-         exact ⟨k, Subtype.ext hk⟩⟩).symm
-  let sw : {x : Fin (n + 1) // x ≠ i} ≃ {x : Fin (n + 1) // x ≠ j} :=
-    { toFun := fun ⟨x, hx⟩ => ⟨Equiv.swap i j x, fun h => hx (by
-        have := congrArg (Equiv.swap i j) h
-        simpa using this)⟩
-      invFun := fun ⟨x, hx⟩ => ⟨Equiv.swap i j x, fun h => hx (by
-        have := congrArg (Equiv.swap i j) h
-        simpa using this)⟩
-      left_inv := fun ⟨x, _⟩ => Subtype.ext (Equiv.swap_apply_self i j x)
-      right_inv := fun ⟨x, _⟩ => Subtype.ext (Equiv.swap_apply_self i j x) }
-  let σ : Equiv.Perm (Fin n) := e1.symm.trans (sw.trans e2)
-  have hcomp : (b ∘ j.succAbove) ∘ σ = b ∘ i.succAbove := by
-    funext k
-    have h1 : j.succAbove (σ k) = Equiv.swap i j (i.succAbove k) := by
-      have he2 : ∀ y : {x : Fin (n + 1) // x ≠ j}, j.succAbove (e2 y) = y.1 := fun y => by
-        have := e2.symm_apply_apply y
-        exact congrArg Subtype.val this
-      have he1 : (e1.symm k).1 = i.succAbove k := rfl
-      simpa [σ, sw, he1] using he2 (sw (e1.symm k))
-    simp only [Function.comp_apply, h1]
-    by_cases hkj : i.succAbove k = j
-    · rw [hkj, Equiv.swap_apply_right]
-      exact Subtype.ext (hi.trans hj.symm)
-    · have hki : i.succAbove k ≠ i := Fin.succAbove_ne i k
-      rw [Equiv.swap_apply_of_ne_of_ne hki hkj]
-  rw [← hcomp]
-  exact ebox_perm_eq (b ∘ j.succAbove) σ
+theorem x_cut {n : ℕ} (b : Box K n) (i : Fin n) (a c : {x : K // 0 ≤ x}) :
+    (PresGroup.of (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) : EBox K n) =
+      PresGroup.of (Function.update b i a) + PresGroup.of (Function.update b i c)
+        - PresGroup.of (Function.update b i ⟨0, le_rfl⟩) := by
+  have h : (PresGroup.of (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) : EBox K n) =
+      PresGroup.of (Function.update b i a) + (PresGroup.of (Function.update b i c) +
+        (-PresGroup.of (Function.update b i ⟨0, le_rfl⟩) + 0)) :=
+    Quot.sound (RelClosure.rel (BoxRel.cut b i a c))
+  rw [h]; abel
 
-private theorem embedBox_comp_perm {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {n : ℕ} (b : Box K n) (σ : Equiv.Perm (Fin n)) :
-    (PresGroup.of (embedBox (b ∘ σ)) : EBox K (n + 1)) = PresGroup.of (embedBox b) := by
-  let τ : Equiv.Perm (Fin (n + 1)) :=
-    { toFun := Fin.lastCases (Fin.last n) (fun i => (σ i).castSucc)
-      invFun := Fin.lastCases (Fin.last n) (fun i => (σ.symm i).castSucc)
-      left_inv := Fin.lastCases (by simp) (fun i => by simp)
-      right_inv := Fin.lastCases (by simp) (fun i => by simp) }
-  have hcomp : embedBox b ∘ τ = embedBox (b ∘ σ) := by
-    funext i
-    refine Fin.lastCases ?_ ?_ i
-    · simp [τ, embedBox]
-    · intro k; simp [τ, embedBox]
-  rw [← hcomp]
-  exact ebox_perm_eq (embedBox b) τ
+theorem x_permP {n : ℕ} (b : Box K n) (σ : Equiv.Perm (Fin n)) :
+    (PresGroup.of (b ∘ σ) : PBox K n) = PresGroup.of b :=
+  Quot.sound (RelClosure.rel (BoxScissorsRel.base (BoxRel.perm b σ)))
 
-private theorem embedBox_update {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {n : ℕ} (b : Box K n) (i : Fin n) (t : {x : K // 0 ≤ x}) :
-    embedBox (Function.update b i t) = Function.update (embedBox b) i.castSucc t := by
+theorem x_cutP {n : ℕ} (b : Box K n) (i : Fin n) (a c : {x : K // 0 ≤ x}) :
+    (PresGroup.of (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) : PBox K n) =
+      PresGroup.of (Function.update b i a) + PresGroup.of (Function.update b i c)
+        - PresGroup.of (Function.update b i ⟨0, le_rfl⟩) := by
+  have h : (PresGroup.of (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) : PBox K n) =
+      PresGroup.of (Function.update b i a) + (PresGroup.of (Function.update b i c) +
+        (-PresGroup.of (Function.update b i ⟨0, le_rfl⟩) + 0)) :=
+    Quot.sound (RelClosure.rel (BoxScissorsRel.base (BoxRel.cut b i a c)))
+  rw [h]; abel
+
+theorem x_degenP {n : ℕ} (b : Box K n) (hb : b.IsDegenerate) :
+    (PresGroup.of b : PBox K n) = 0 :=
+  Quot.sound (RelClosure.rel (BoxScissorsRel.degen hb))
+
+/-- The projection `E_n → P_n`. -/
+def xpi (n : ℕ) : EBox K n →+ PBox K n :=
+  xid (fun x y h => Quot.sound (RelClosure.rel (BoxScissorsRel.base h)))
+
+theorem xpi_of {n : ℕ} (b : Box K n) : xpi n (PresGroup.of b) = PresGroup.of b := xid_of _ b
+
+/-- Lifting a function on boxes respecting permutations and cuts to `E_n`. -/
+def xboxLift {A : Type*} [AddCommGroup A] {n : ℕ} (F : Box K n → A)
+    (hp : ∀ b (σ : Equiv.Perm (Fin n)), F (b ∘ σ) = F b)
+    (hc : ∀ b i a c, F (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
+      F (Function.update b i a) + F (Function.update b i c)
+        - F (Function.update b i ⟨0, le_rfl⟩)) : EBox K n →+ A :=
+  xlift F (fun x y h => by
+    cases h with
+    | perm b σ => simp [xev, hp]
+    | cut b i a c => simp [xev, hc]; abel)
+
+theorem xboxLift_of {A : Type*} [AddCommGroup A] {n : ℕ} (F : Box K n → A) hp hc (b : Box K n) :
+    xboxLift (A := A) F hp hc (PresGroup.of b) = F b := xlift_of _ _ b
+
+def xboxLiftP {A : Type*} [AddCommGroup A] {n : ℕ} (F : Box K n → A)
+    (hp : ∀ b (σ : Equiv.Perm (Fin n)), F (b ∘ σ) = F b)
+    (hc : ∀ b i a c, F (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
+      F (Function.update b i a) + F (Function.update b i c)
+        - F (Function.update b i ⟨0, le_rfl⟩))
+    (hd : ∀ b : Box K n, b.IsDegenerate → F b = 0) : PBox K n →+ A :=
+  xlift F (fun x y h => by
+    cases h with
+    | base h =>
+      cases h with
+      | perm b σ => simp [xev, hp]
+      | cut b i a c => simp [xev, hc]; abel
+    | degen h => simp [xev, hd _ h])
+
+theorem xboxLiftP_of {A : Type*} [AddCommGroup A] {n : ℕ} (F : Box K n → A) hp hc hd
+    (b : Box K n) : xboxLiftP (A := A) F hp hc hd (PresGroup.of b) = F b := xlift_of _ _ b
+
+theorem x_part2A : ∃ χ : EBox K 0 → ℤ,
+        IsPresHom χ ∧ Function.Bijective χ ∧
+        ∀ b : Box K 0, χ (PresGroup.of b) = 1 := by
+  let χ : EBox K 0 →+ ℤ := xboxLift (fun _ => (1 : ℤ)) (fun _ _ => rfl)
+    (fun _ i => i.elim0)
+  let b0 : Box K 0 := fun i => i.elim0
+  let ψ : ℤ →+ EBox K 0 := zmultiplesHom _ (PresGroup.of b0)
+  have h1 : ψ.comp χ = AddMonoidHom.id _ := xext _ _ (fun b => by
+    have : b = b0 := funext fun i => i.elim0
+    subst this
+    simp [ψ, χ, xboxLift_of])
+  have h2 : ∀ k, χ (ψ k) = k := fun k => by
+    simp [ψ, χ, xboxLift_of]
+  refine ⟨χ, xhom_isPres χ, ?_, fun b => xboxLift_of _ _ _ b⟩
+  refine Function.bijective_iff_has_inverse.mpr ⟨ψ, fun x => ?_, h2⟩
+  exact DFunLike.congr_fun h1 x
+
+end Boxes
+
+end OMA.X145
+
+namespace OMA.X145
+
+open OMA.S_mo_145454
+
+section Dim1
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+
+def xbx (t : {x : K // 0 ≤ x}) : Box K 1 := fun _ => t
+
+theorem xbx_eq (b : Box K 1) : b = xbx (b 0) := funext fun i => by
+  rw [Subsingleton.elim i 0]; rfl
+
+theorem xupd1 (b : Box K 1) (i : Fin 1) (v : {x : K // 0 ≤ x}) :
+    Function.update b i v = xbx v := funext fun j => by
+  rw [Subsingleton.elim j i]; simp [xbx]
+
+def xz : {x : K // 0 ≤ x} := ⟨0, le_rfl⟩
+
+def xPhi : EBox K 1 →+ ℤ × K :=
+  xboxLift (fun b => ((1 : ℤ), (b 0).1))
+    (fun b σ => by simp [Subsingleton.elim (σ 0) 0])
+    (fun b i a c => by
+      rw [xupd1, xupd1, xupd1, xupd1]
+      ext <;> simp [xbx])
+
+theorem xPhi_of (b : Box K 1) : xPhi (PresGroup.of b) = ((1 : ℤ), (b 0).1) :=
+  xboxLift_of _ _ _ b
+
+def xh (t : {x : K // 0 ≤ x}) : EBox K 1 := PresGroup.of (xbx t) - PresGroup.of (xbx xz)
+
+theorem xh_add (a c : {x : K // 0 ≤ x}) :
+    xh ⟨a.1 + c.1, add_nonneg a.2 c.2⟩ = xh a + xh c := by
+  have := x_cut (xbx xz) 0 a c
+  rw [xupd1, xupd1, xupd1, xupd1] at this
+  unfold xh; rw [this]; unfold xz; abel
+
+theorem xh_zero : xh (xz : {x : K // 0 ≤ x}) = 0 := sub_self _
+
+theorem xh_congr {a b : {x : K // 0 ≤ x}} (h : a.1 = b.1) : xh a = xh b := by
+  rw [Subtype.ext h]
+
+def xpos (t : K) : {x : K // 0 ≤ x} := ⟨max t 0, le_max_right _ _⟩
+def xneg' (t : K) : {x : K // 0 ≤ x} := ⟨max (-t) 0, le_max_right _ _⟩
+
+theorem xpos_neg (t : K) : max t 0 - max (-t) 0 = t := by
+  rcases le_total t 0 with h | h
+  · rw [max_eq_right h, max_eq_left (by linarith)]; ring
+  · rw [max_eq_left h, max_eq_right (by linarith)]; ring
+
+def xg (t : K) : EBox K 1 := xh (xpos t) - xh (xneg' t)
+
+theorem xg_add (t u : K) : xg (t + u) = xg t + xg u := by
+  have e : xh (xpos (t + u)) + xh (xneg' t) + xh (xneg' u) =
+      xh (xpos t) + xh (xpos u) + xh (xneg' (t + u)) := by
+    rw [← xh_add, ← xh_add, ← xh_add, ← xh_add]
+    apply xh_congr
+    simp only [xpos, xneg']
+    have h1 := xpos_neg (t + u); have h2 := xpos_neg t; have h3 := xpos_neg u
+    linarith
+  unfold xg
+  rw [sub_eq_iff_eq_add]
+  have : xh (xpos (t + u)) = xh (xpos t) + xh (xpos u) + xh (xneg' (t + u))
+      - xh (xneg' t) - xh (xneg' u) := by rw [← e]; abel
+  rw [this]; abel
+
+def xG : K →+ EBox K 1 := AddMonoidHom.mk' xg xg_add
+
+def xPsi : ℤ × K →+ EBox K 1 :=
+  (zmultiplesHom _ (PresGroup.of (xbx (xz : {x : K // 0 ≤ x})))).coprod xG
+
+theorem xg_nonneg (s : {x : K // 0 ≤ x}) : xg s.1 = xh s := by
+  unfold xg
+  have h1 : xh (xpos s.1) = xh s := xh_congr (by simp [xpos, max_eq_left s.2])
+  have h2 : xh (xneg' s.1) = xh xz := xh_congr (by simp [xneg', xz]; linarith [s.2])
+  rw [h1, h2, xh_zero, sub_zero]
+
+theorem xPhi_h (s : {x : K // 0 ≤ x}) : xPhi (xh s) = (0, s.1) := by
+  unfold xh; rw [map_sub, xPhi_of, xPhi_of]; ext <;> simp [xbx, xz]
+
+theorem xPhi_g (t : K) : xPhi (xg t) = (0, t) := by
+  unfold xg; rw [map_sub, xPhi_h, xPhi_h]
+  ext
+  · simp
+  · simp only [Prod.snd_sub, xpos, xneg']; exact xpos_neg t
+
+theorem xPsi_Phi : xPsi.comp xPhi = AddMonoidHom.id (EBox K 1) := xext _ _ (fun b => by
+  rw [AddMonoidHom.comp_apply, xPhi_of]
+  simp only [xPsi, AddMonoidHom.coprod_apply, zmultiplesHom_apply, one_smul, AddMonoidHom.id_apply]
+  show _ + xg (b 0).1 = _
+  rw [xg_nonneg, xh, ← xbx_eq]; abel)
+
+theorem xPhi_Psi (p : ℤ × K) : xPhi (xPsi p) = p := by
+  obtain ⟨k, t⟩ := p
+  simp only [xPsi, AddMonoidHom.coprod_apply, zmultiplesHom_apply, map_add, map_zsmul]
+  show _ + xPhi (xg t) = _
+  rw [xPhi_g, xPhi_of]
+  ext <;> simp [xbx, xz]
+
+def xLP : PBox K 1 →+ K :=
+  xboxLiftP (fun b => (b 0).1)
+    (fun b σ => by simp [Subsingleton.elim (σ 0) 0])
+    (fun b i a c => by
+      rw [xupd1, xupd1, xupd1, xupd1]; simp [xbx])
+    (fun b ⟨i, hi⟩ => by rw [Subsingleton.elim i 0] at hi; exact hi)
+
+theorem xLP_of (b : Box K 1) : xLP (PresGroup.of b) = (b 0).1 := xboxLiftP_of _ _ _ _ b
+
+theorem xLP_pi (y : EBox K 1) : xLP (xpi 1 y) = (xPhi y).2 := by
+  have : xLP.comp (xpi 1) = (AddMonoidHom.snd ℤ K).comp xPhi := xext _ _ (fun b => by
+    simp only [AddMonoidHom.comp_apply, xpi_of, xLP_of, xPhi_of]; rfl)
+  exact DFunLike.congr_fun this y
+
+theorem x_part2B : (∃ Φ : EBox K 1 → ℤ × K,
+        IsPresHom Φ ∧ Function.Bijective Φ ∧
+        ∀ b : Box K 1, Φ (PresGroup.of b) = (1, (b 0).1)) ∧
+      (∃ L : PBox K 1 → K,
+        IsPresHom L ∧ Function.Bijective L ∧
+        ∀ b : Box K 1, L (PresGroup.of b) = (b 0).1) := by
+  refine ⟨⟨xPhi, xhom_isPres _, ?_, xPhi_of⟩, ⟨xLP, xhom_isPres _, ?_, xLP_of⟩⟩
+  · exact Function.bijective_iff_has_inverse.mpr
+      ⟨xPsi, fun y => DFunLike.congr_fun xPsi_Phi y, xPhi_Psi⟩
+  · refine Function.bijective_iff_has_inverse.mpr ⟨fun t => xpi 1 (xg t), ?_, ?_⟩
+    · have : (xpi 1).comp ((xG (K := K)).comp xLP) = AddMonoidHom.id (PBox K 1) :=
+        xext _ _ (fun b => by
+        show xpi 1 (xg (xLP (PresGroup.of b))) = PresGroup.of b
+        rw [xLP_of, xg_nonneg, xh, map_sub, xpi_of, xpi_of, ← xbx_eq,
+          x_degenP (xbx (xz : {x : K // 0 ≤ x})) ⟨0, rfl⟩, sub_zero])
+      exact fun y => DFunLike.congr_fun this y
+    · intro t
+      show xLP (xpi 1 (xg t)) = t
+      rw [xLP_pi, xPhi_g]
+
+end Dim1
+
+end OMA.X145
+
+namespace OMA.X145
+
+open OMA.S_mo_145454 Finset
+
+section Dim3A
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+
+theorem x_prod_upd {n : ℕ} (b : Box K n) (i : Fin n) (v : {x : K // 0 ≤ x})
+    (h : Fin n → {x : K // 0 ≤ x} → K) :
+    ∏ j, h j (Function.update b i v j) = h i v * ∏ j ∈ univ.erase i, h j (b j) := by
+  rw [← Finset.mul_prod_erase univ _ (mem_univ i)]
+  simp only [Function.update_self]
+  congr 1
+  apply prod_congr rfl
+  intro j hj
+  rw [Function.update_of_ne (ne_of_mem_erase hj)]
+
+theorem x_elem_upd {n : ℕ} (k : ℕ) (b : Box K n) (i : Fin n) (v : {x : K // 0 ≤ x}) :
+    elemSymm k (Function.update b i v) =
+      ∑ S : Fin n → Bool, if (univ.filter (fun j : Fin n => S j = true)).card = k
+        then (if S i then v.1 else 1) * ∏ j ∈ univ.erase i, (if S j then (b j).1 else 1)
+        else 0 := by
+  unfold elemSymm
+  apply sum_congr rfl
+  intro S _
+  by_cases h : (univ.filter (fun j : Fin n => S j = true)).card = k
+  · rw [if_pos h, if_pos h]; exact x_prod_upd b i v (fun j w => if S j then w.1 else 1)
+  · rw [if_neg h, if_neg h]
+
+theorem x_elem_cut {n : ℕ} (k : ℕ) (b : Box K n) (i : Fin n) (a c : {x : K // 0 ≤ x}) :
+    elemSymm k (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
+      elemSymm k (Function.update b i a) + elemSymm k (Function.update b i c)
+        - elemSymm k (Function.update b i ⟨0, le_rfl⟩) := by
+  rw [x_elem_upd, x_elem_upd, x_elem_upd, x_elem_upd, ← sum_add_distrib, ← sum_sub_distrib]
+  apply sum_congr rfl
+  intro S _
+  split_ifs <;> ring
+
+theorem x_card_perm {n : ℕ} (S : Fin n → Bool) (σ : Equiv.Perm (Fin n)) :
+    (univ.filter (fun j : Fin n => S (σ.symm j) = true)).card =
+      (univ.filter (fun j : Fin n => S j = true)).card := by
+  apply Finset.card_nbij' (fun j => σ.symm j) (fun j => σ j)
+  · intro j hj; simpa using hj
+  · intro j hj; simpa using hj
+  · intro j _; simp
+  · intro j _; simp
+
+theorem x_elem_perm {n : ℕ} (k : ℕ) (b : Box K n) (σ : Equiv.Perm (Fin n)) :
+    elemSymm k (b ∘ σ) = elemSymm k b := by
+  unfold elemSymm
+  refine Fintype.sum_equiv (σ.arrowCongr (Equiv.refl Bool)) _ _ (fun S => ?_)
+  simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.comp_apply, id]
+  rw [x_card_perm]
+  congr 1
+  exact (Equiv.prod_comp σ (fun i => if S (σ.symm i) then (b i).1 else 1)).symm.trans
+    (by simp) |>.symm
+
+theorem x_cube_term {n : ℕ} (j : ℕ) (S : Fin n → Bool) :
+    (∏ i : Fin n, if S i then ((unitCube n j : Box K n) i).1 else 1) =
+      if (∀ i, S i = true → i.1 < j) then 1 else 0 := by
+  split_ifs with h
+  · apply prod_eq_one
+    intro i _
+    by_cases hs : S i = true
+    · simp [hs, unitCube, h i hs]
+    · simp [hs]
+  · push Not at h
+    obtain ⟨i, hs, hi⟩ := h
+    apply prod_eq_zero (mem_univ i)
+    simp [hs, unitCube, not_lt.mpr hi]
+
+theorem x_cube_count {n : ℕ} (j k : ℕ) (hj : j ≤ n) :
+    (univ.filter (fun S : Fin n → Bool =>
+      (univ.filter (fun i => S i = true)).card = k ∧ ∀ i, S i = true → i.1 < j)).card =
+      Nat.choose j k := by
+  have hA : (univ.filter (fun i : Fin n => i.1 < j)).card = j := by
+    have := Fin.card_filter_val_lt (n := n) (m := j)
+    rw [this]; omega
+  rw [show Nat.choose j k = ((univ.filter (fun i : Fin n => i.1 < j)).powersetCard k).card by
+    rw [Finset.card_powersetCard, hA]]
+  apply Finset.card_nbij' (fun S => univ.filter (fun i => S i = true))
+    (fun T => fun i => decide (i ∈ T))
+  · intro S hS
+    simp only [Finset.mem_coe, mem_filter, mem_univ, true_and] at hS
+    simp only [Finset.mem_coe, mem_powersetCard]
+    refine ⟨?_, hS.1⟩
+    intro i hi; simp only [mem_filter, mem_univ, true_and] at hi ⊢; exact hS.2 i hi
+  · intro T hT
+    simp only [Finset.mem_coe, mem_powersetCard] at hT
+    simp only [Finset.mem_coe, mem_filter, mem_univ, true_and, decide_eq_true_eq]
+    refine ⟨?_, ?_⟩
+    · rw [← hT.2]; congr 1; ext i; simp
+    · intro i hi; have := hT.1 hi; simpa using this
+  · intro S _; funext i; simp
+  · intro T _; ext i; simp
+
+theorem x_elem_cube {n : ℕ} (k j : ℕ) (hj : j ≤ n) :
+    elemSymm k (unitCube n j : Box K n) = (Nat.choose j k : K) := by
+  unfold elemSymm
+  simp_rw [x_cube_term]
+  rw [← x_cube_count j k hj, Finset.card_filter, Nat.cast_sum]
+  apply sum_congr rfl
+  intro S _
+  by_cases h1 : (univ.filter (fun i => S i = true)).card = k <;>
+    by_cases h2 : ∀ i, S i = true → i.1 < j <;> simp [h1, h2]
+
+def xV (n k : ℕ) : EBox K n →+ K :=
+  xboxLift (elemSymm k) (fun b σ => x_elem_perm k b σ) (fun b i a c => x_elem_cut k b i a c)
+
+def xVol (n : ℕ) : PBox K n →+ K :=
+  xboxLiftP (fun b => ∏ i : Fin n, (b i).1)
+    (fun b σ => Equiv.prod_comp σ (fun i => (b i).1))
+    (fun b i a c => by
+      rw [x_prod_upd b i _ (fun _ w => w.1), x_prod_upd b i _ (fun _ w => w.1),
+        x_prod_upd b i _ (fun _ w => w.1), x_prod_upd b i _ (fun _ w => w.1)]
+      ring)
+    (fun b ⟨i, hi⟩ => prod_eq_zero (mem_univ i) hi)
+
+theorem x_part3A (n : ℕ) :
+      (∀ k : ℕ, ∃ V : EBox K n → K,
+        IsPresHom V ∧
+        (∀ b : Box K n, V (PresGroup.of b) = elemSymm k b) ∧
+        (∀ j : ℕ, j ≤ n → V (PresGroup.of (unitCube n j)) = (Nat.choose j k : K))) ∧
+      (∃ Vol : PBox K n → K,
+        IsPresHom Vol ∧
+        ∀ b : Box K n, Vol (PresGroup.of b) = ∏ i : Fin n, (b i).1) := by
+  refine ⟨fun k => ⟨xV n k, xhom_isPres _, fun b => xboxLift_of _ _ _ b, fun j hj => ?_⟩,
+    ⟨xVol n, xhom_isPres _, fun b => xboxLiftP_of _ _ _ _ b⟩⟩
+  rw [xV, xboxLift_of]; exact x_elem_cube k j hj
+
+end Dim3A
+
+end OMA.X145
+
+namespace OMA.X145
+
+open OMA.S_mo_145454 Finset
+
+section Sorting
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+
+def xms {m : ℕ} (f : Box K m) : Multiset {x : K // 0 ≤ x} := Finset.univ.val.map f
+
+def x0 : {x : K // 0 ≤ x} := ⟨0, le_rfl⟩
+
+theorem x_of_ms {m : ℕ} (f g : Box K m) (h : xms f = xms g) :
+    (PresGroup.of f : EBox K m) = PresGroup.of g := by
+  have hf := x_perm f (Tuple.sort f)
+  have hg := x_perm g (Tuple.sort g)
+  have e : f ∘ Tuple.sort f = g ∘ Tuple.sort g := by
+    apply List.ofFn_injective
+    apply List.Perm.eq_of_sortedLE ((Tuple.monotone_sort f).sortedLE_ofFn)
+      ((Tuple.monotone_sort g).sortedLE_ofFn)
+    have h1 := (Tuple.sort f).ofFn_comp_perm f
+    have h2 := (Tuple.sort g).ofFn_comp_perm g
+    unfold xms at h
+    rw [Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at h
+    exact h1.trans (h.trans h2.symm)
+  rw [← hf, ← hg, e]
+
+theorem x_ms_perm {m : ℕ} (f : Box K m) (σ : Equiv.Perm (Fin m)) : xms (f ∘ σ) = xms f := by
+  unfold xms
+  rw [Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe]
+  exact σ.ofFn_comp_perm f
+
+theorem x_ms_removeNth {m : ℕ} (f : Box K (m + 1)) (j : Fin (m + 1)) :
+    xms f = f j ::ₘ xms (Fin.removeNth j f) := by
+  unfold xms
+  rw [Fin.univ_succAbove m j, Finset.cons_val, Multiset.map_cons, Finset.map_val,
+    Multiset.map_map]
+  rfl
+
+theorem x_ms_snoc {m : ℕ} (f : Box K m) (v : {x : K // 0 ≤ x}) :
+    xms (Fin.snoc f v : Box K (m + 1)) = v ::ₘ xms f := by
+  rw [x_ms_removeNth _ (Fin.last m), Fin.snoc_last, Fin.removeNth_last, Fin.init_snoc]
+
+def xcanon {m : ℕ} (f : Box K m) : Box K m := f ∘ Tuple.sort f
+
+theorem x_ms_canon {m : ℕ} (f : Box K m) : xms (xcanon f) = xms f := x_ms_perm f _
+
+/-- Drop the smallest side (a zero side, when one exists). -/
+def xTheta {n : ℕ} (B : Box K (n + 1)) : EBox K n := PresGroup.of (Fin.tail (xcanon B))
+
+theorem x_canon_zero {n : ℕ} (B : Box K (n + 1)) (j : Fin (n + 1)) (hj : (B j).1 = 0) :
+    xcanon B 0 = x0 := by
+  have hmono : Monotone (xcanon B) := Tuple.monotone_sort B
+  have : xcanon B ((Tuple.sort B).symm j) = B j := by simp [xcanon]
+  apply le_antisymm
+  · rw [show (x0 : {x : K // 0 ≤ x}) = B j from Subtype.ext hj.symm, ← this]
+    exact hmono (Fin.zero_le _)
+  · exact (xcanon B 0).2
+
+theorem x_ms_tail {n : ℕ} (B : Box K (n + 1)) (j : Fin (n + 1)) (hj : (B j).1 = 0) :
+    xms (Fin.tail (xcanon B)) = xms (Fin.removeNth j B) := by
+  have h1 := x_ms_removeNth (xcanon B) 0
+  rw [x_ms_canon, x_canon_zero B j hj, Fin.removeNth_zero] at h1
+  have h2 := x_ms_removeNth B j
+  rw [show B j = x0 from Subtype.ext hj] at h2
+  rw [h1] at h2
+  exact (Multiset.cons_inj_right _).mp h2
+
+theorem x_Theta_eq {n : ℕ} (B : Box K (n + 1)) (j : Fin (n + 1)) (hj : (B j).1 = 0) :
+    xTheta B = PresGroup.of (Fin.removeNth j B) := x_of_ms _ _ (x_ms_tail B j hj)
+
+theorem x_Theta_perm {n : ℕ} (B : Box K (n + 1)) (σ : Equiv.Perm (Fin (n + 1))) :
+    xTheta (B ∘ σ) = xTheta B := by
+  unfold xTheta xcanon
+  rw [Tuple.comp_perm_comp_sort_eq_comp_sort]
+
+theorem x_embed_Theta {n : ℕ} (B : Box K (n + 1)) (j : Fin (n + 1)) (hj : (B j).1 = 0) :
+    (PresGroup.of (embedBox (Fin.removeNth j B)) : EBox K (n + 1)) = PresGroup.of B := by
+  apply x_of_ms
+  unfold embedBox
+  rw [x_ms_snoc, x_ms_removeNth B j, show B j = x0 from Subtype.ext hj]
+  rfl
+
+end Sorting
+
+end OMA.X145
+
+namespace OMA.X145
+
+open OMA.S_mo_145454 Finset
+
+section Split
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+
+def xres {m : ℕ} (B : Box K m) (T : Finset (Fin m)) : Box K m :=
+  fun i => if i ∈ T then B i else x0
+
+def xeps (n : ℕ) (T : Finset (Fin (n + 1))) : ℤ := (-1) ^ ((n + 1) + T.card)
+
+theorem x_res_perm {m : ℕ} (B : Box K m) (σ : Equiv.Perm (Fin m)) (T : Finset (Fin m)) :
+    xres (B ∘ σ) T = (xres B (σ.finsetCongr T)) ∘ σ := by
+  funext i
+  simp [xres, Equiv.finsetCongr_apply]
+
+theorem x_res_upd_mem {m : ℕ} (B : Box K m) (T : Finset (Fin m)) (i : Fin m) (hi : i ∈ T)
+    (v : {x : K // 0 ≤ x}) : xres (Function.update B i v) T = Function.update (xres B T) i v := by
   funext j
-  refine Fin.lastCases ?_ ?_ j
-  · simp [embedBox, Fin.ne_of_gt (Fin.castSucc_lt_last i)]
-  · intro k
-    by_cases h : k = i
-    · subst h; simp [embedBox]
-    · have hc : k.castSucc ≠ i.castSucc := fun hc => h (Fin.castSucc_inj.mp hc)
-      simp [embedBox, h, hc]
+  by_cases h : j = i
+  · subst h; simp [xres, hi]
+  · simp [xres, Function.update_of_ne h]
 
-private noncomputable def dropZeroBox {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {n : ℕ}
-    (b : Box K (n + 1)) (S : Fin (n + 1) → Bool) (h : ∃ i, S i = true) : Box K n :=
-  zeroMask b S ∘ (Classical.choose h).succAbove
+theorem x_res_upd_not {m : ℕ} (B : Box K m) (T : Finset (Fin m)) (i : Fin m) (hi : i ∉ T)
+    (v : {x : K // 0 ≤ x}) : xres (Function.update B i v) T = xres B T := by
+  funext j
+  by_cases h : j = i
+  · subst h; simp [xres, hi]
+  · simp [xres, Function.update_of_ne h]
 
-private theorem dropZeroBox_eq_any {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {n : ℕ}
-    (b : Box K (n + 1)) (S : Fin (n + 1) → Bool) (h : ∃ i, S i = true)
-    (j : Fin (n + 1)) (hj : S j = true) :
-    (PresGroup.of (dropZeroBox b S h) : EBox K n) = PresGroup.of (zeroMask b S ∘ j.succAbove) :=
-  ebox_drop_zero_indep (zeroMask b S) (Classical.choose h) j
-    (by simp [zeroMask, Classical.choose_spec h]) (by simp [zeroMask, hj])
+theorem x_res_univ {m : ℕ} (B : Box K m) : xres B univ = B := by
+  funext j; simp [xres]
 
-private def maskSign {m : ℕ} (S : Fin m → Bool) : ℤ :=
-  if (Finset.univ.filter (fun i : Fin m => S i = true)).card % 2 = 1 then 1 else -1
+theorem x_res_zero {m : ℕ} (B : Box K m) (T : Finset (Fin m)) (hT : T ≠ univ) :
+    ∃ j, j ∉ T ∧ (xres B T j).1 = 0 := by
+  obtain ⟨j, hj⟩ : ∃ j, j ∉ T := by
+    by_contra h; push Not at h; exact hT (eq_univ_of_forall h)
+  exact ⟨j, hj, by simp [xres, hj, x0]⟩
 
-private theorem maskSign_perm {m : ℕ} (S : Fin m → Bool) (σ : Equiv.Perm (Fin m)) :
-    maskSign (S ∘ σ) = maskSign S := by
-  simp only [maskSign, Function.comp_apply, card_filter_comp_perm]
+theorem x_eps_insert {n : ℕ} (T : Finset (Fin (n + 1))) (i : Fin (n + 1)) (hi : i ∉ T) :
+    xeps n (insert i T) = -xeps n T := by
+  unfold xeps; rw [card_insert_of_notMem hi, ← add_assoc, pow_succ]; ring
 
-private noncomputable def retractGen {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {n : ℕ}
-    (b : Box K (n + 1)) : EBox K n :=
-  ∑ S : Fin (n + 1) → Bool,
-    if h : ∃ i, S i = true then maskSign S • PresGroup.of (dropZeroBox b S h) else 0
+theorem x_eps_univ (n : ℕ) : xeps n univ = 1 := by
+  unfold xeps; rw [card_univ, Fintype.card_fin]; exact Even.neg_one_pow ⟨n + 1, rfl⟩
 
-private theorem retractGen_perm {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {n : ℕ}
-    (b : Box K (n + 1)) (σ : Equiv.Perm (Fin (n + 1))) :
-    retractGen (b ∘ σ) = retractGen b := by
-  unfold retractGen
-  let e : (Fin (n + 1) → Bool) ≃ (Fin (n + 1) → Bool) := Equiv.arrowCongr σ (Equiv.refl Bool)
-  refine Fintype.sum_equiv e _ _ (fun S => ?_)
-  have heS : ∀ i, e S (σ i) = S i := fun i => by simp [e]
-  have heS_comp : e S ∘ σ = S := funext heS
-  by_cases hS : ∃ i, S i = true
-  · have he : ∃ j, e S j = true := by
-      rcases hS with ⟨i, hi⟩
-      exact ⟨σ i, by rw [heS, hi]⟩
-    rw [dif_pos hS, dif_pos he]
-    have hsign : maskSign S = maskSign (e S) :=
-      (congrArg maskSign heS_comp.symm).trans (maskSign_perm (e S) σ)
-    rw [hsign]
-    congr 1
-    let i0 := Classical.choose hS
-    have hi0 : S i0 = true := Classical.choose_spec hS
-    have hji0 : e S (σ i0) = true := by rw [heS, hi0]
-    rw [dropZeroBox_eq_any b (e S) he (σ i0) hji0]
-    -- Show zeroMask (b ∘ σ) S ∘ i0.succAbove is a permutation of zeroMask b (e S) ∘ (σ i0).succAbove
-    let e1 : {x : Fin (n + 1) // x ≠ i0} ≃ Fin n :=
-      (Equiv.ofBijective (fun k : Fin n => (⟨i0.succAbove k, Fin.succAbove_ne i0 k⟩ : {x // x ≠ i0}))
-        ⟨fun a b h => Fin.succAbove_right_injective (congrArg Subtype.val h),
-         fun ⟨x, hx⟩ => by
-           obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq hx
-           exact ⟨k, Subtype.ext hk⟩⟩).symm
-    let e2 : {x : Fin (n + 1) // x ≠ σ i0} ≃ Fin n :=
-      (Equiv.ofBijective (fun k : Fin n => (⟨(σ i0).succAbove k, Fin.succAbove_ne (σ i0) k⟩ : {x // x ≠ σ i0}))
-        ⟨fun a b h => Fin.succAbove_right_injective (congrArg Subtype.val h),
-         fun ⟨x, hx⟩ => by
-           obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq hx
-           exact ⟨k, Subtype.ext hk⟩⟩).symm
-    let eσ : {x : Fin (n + 1) // x ≠ i0} ≃ {x : Fin (n + 1) // x ≠ σ i0} :=
-      { toFun := fun ⟨x, hx⟩ => ⟨σ x, fun h => hx (σ.injective h)⟩
-        invFun := fun ⟨x, hx⟩ => ⟨σ.symm x, fun h => hx (by rw [← h, σ.apply_symm_apply])⟩
-        left_inv := fun ⟨x, _⟩ => Subtype.ext (σ.symm_apply_apply x)
-        right_inv := fun ⟨x, _⟩ => Subtype.ext (σ.apply_symm_apply x) }
-    let τ : Equiv.Perm (Fin n) := e1.symm.trans (eσ.trans e2)
-    have hcomp : (zeroMask b (e S) ∘ (σ i0).succAbove) ∘ τ =
-        dropZeroBox (b ∘ σ) S hS := by
-      funext k
-      have h1 : (σ i0).succAbove (τ k) = σ (i0.succAbove k) := by
-        have he2 : ∀ y : {x : Fin (n + 1) // x ≠ σ i0}, (σ i0).succAbove (e2 y) = y.1 := fun y =>
-          congrArg Subtype.val (e2.symm_apply_apply y)
-        exact he2 (eσ (e1.symm k))
-      simp only [Function.comp_apply, h1, dropZeroBox, zeroMask, heS, i0]
-    rw [← hcomp]
-    exact ebox_perm_eq _ τ
-  · have hne : ¬ ∃ j, e S j = true := by
-      intro ⟨j, hj⟩
-      exact hS ⟨σ.symm j, by rw [← heS, σ.apply_symm_apply, hj]⟩
-    rw [dif_neg hS, dif_neg hne]
+theorem x_sum_split {m : ℕ} {M : Type*} [AddCommMonoid M] (i : Fin m)
+    (F : Finset (Fin m) → M) :
+    ∑ T, F T = ∑ t ∈ (univ.erase i).powerset, (F t + F (insert i t)) := by
+  rw [← powerset_univ, ← insert_erase (mem_univ i), sum_powerset_insert (notMem_erase i _),
+    sum_add_distrib, insert_erase (mem_univ i)]
 
-private theorem retractGen_cut {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {n : ℕ}
-    (b : Box K (n + 1)) (i : Fin (n + 1)) (a c : {x : K // 0 ≤ x}) :
-    retractGen (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
-    retractGen (Function.update b i a) +
-    retractGen (Function.update b i c) -
-    retractGen (Function.update b i ⟨0, le_rfl⟩) := by
-  unfold retractGen
-  rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl (fun S _ => ?_)
-  by_cases hS : ∃ j, S j = true
-  · simp only [dif_pos hS]
-    by_cases hSi : S i = true
-    · have hconst : ∀ t : {x : K // 0 ≤ x},
-          dropZeroBox (Function.update b i t) S hS = dropZeroBox b S hS := by
-        intro t; funext k
-        simp only [dropZeroBox, Function.comp_apply, zeroMask]
-        by_cases hki : (Classical.choose hS).succAbove k = i
-        · rw [hki, hSi]; rfl
-        · rw [Function.update_of_ne hki]
-      rw [hconst, hconst, hconst, hconst]
-      exact (add_sub_cancel_right _ _).symm
-    · have hne : i ≠ Classical.choose hS := fun heq => by
-        subst heq; exact hSi (Classical.choose_spec hS)
-      obtain ⟨k0, hk0⟩ := Fin.exists_succAbove_eq hne
-      have hupd : ∀ t : {x : K // 0 ≤ x},
-          dropZeroBox (Function.update b i t) S hS =
-          Function.update (dropZeroBox b S hS) k0 t := by
-        intro t; funext k
-        by_cases hk : k = k0
-        · subst hk
-          simp only [dropZeroBox, Function.comp_apply, zeroMask, hk0, if_neg hSi,
-            Function.update_self]
-        · have hne' : (Classical.choose hS).succAbove k ≠ i := by
-            rw [← hk0]; intro h; exact hk (Fin.succAbove_right_injective h)
-          simp [dropZeroBox, zeroMask, hk, hne']
-      rw [hupd, hupd, hupd, hupd]
-      have hcut : (PresGroup.of (Function.update (dropZeroBox b S hS) k0
-            ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) : EBox K n) =
-          PresGroup.of (Function.update (dropZeroBox b S hS) k0 a) +
-          PresGroup.of (Function.update (dropZeroBox b S hS) k0 c) -
-          PresGroup.of (Function.update (dropZeroBox b S hS) k0 ⟨0, le_rfl⟩) := by
-        have hq : (PresGroup.of (Function.update (dropZeroBox b S hS) k0
-              ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) : EBox K n) =
-            PresGroup.of (Function.update (dropZeroBox b S hS) k0 a) +
-            (PresGroup.of (Function.update (dropZeroBox b S hS) k0 c) +
-             -PresGroup.of (Function.update (dropZeroBox b S hS) k0 ⟨0, le_rfl⟩)) :=
-          Quot.sound (RelClosure.rel (BoxRel.cut (dropZeroBox b S hS) k0 a c))
-        rw [hq, ← add_assoc, ← sub_eq_add_neg]
-      rw [hcut, sub_eq_add_neg, zsmul_add, zsmul_add, zsmul_neg, ← sub_eq_add_neg]
-  · simp [dif_neg hS]
+theorem x_sum_perm {m : ℕ} {M : Type*} [AddCommMonoid M] (σ : Equiv.Perm (Fin m))
+    (F : Finset (Fin m) → M) : ∑ T, F (σ.finsetCongr T) = ∑ T, F T :=
+  Equiv.sum_comp _ F
 
-private theorem retractGen_embedBox {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {n : ℕ}
-    (b : Box K n) : retractGen (embedBox b) = PresGroup.of b := by
-  unfold retractGen
-  let f : (Fin (n + 1) → Bool) → EBox K n := fun S =>
-    if h : ∃ i, S i = true then maskSign S • PresGroup.of (dropZeroBox (embedBox b) S h) else 0
-  change ∑ S : Fin (n + 1) → Bool, f S = PresGroup.of b
-  -- Split sum by S (Fin.last n) = false vs true via Fin.snoc equivalence
-  let e : (Fin n → Bool) × Bool ≃ (Fin (n + 1) → Bool) :=
-    { toFun := fun p => Fin.snoc p.1 p.2
-      invFun := fun S => (Fin.init S, S (Fin.last n))
-      left_inv := fun ⟨T, c⟩ => Prod.ext (by simp) (by simp)
-      right_inv := fun S => Fin.snoc_init_self S }
-  rw [← Fintype.sum_equiv e (fun p => f (e p)) f (fun _ => rfl)]
-  rw [Fintype.sum_prod_type]
-  have hpair : ∀ T : Fin n → Bool,
-      (∑ c : Bool, f (Fin.snoc T c)) = if (∀ i : Fin n, T i = false) then PresGroup.of b else 0 := by
-    intro T
-    rw [Fintype.sum_bool]
-    by_cases hT : ∀ i : Fin n, T i = false
-    · have hf_false : f (Fin.snoc T false) = 0 := by
-        have hnone : ¬ ∃ i : Fin (n + 1), Fin.snoc (α := fun _ => Bool) T false i = true := by
-          intro ⟨i, hi⟩
-          refine Fin.lastCases ?_ ?_ i hi
-          · intro h; simp [Fin.snoc_last] at h
-          · intro k hk; simp [Fin.snoc_castSucc, hT k] at hk
-        simp [f, dif_neg hnone]
-      have htrue_ex : ∃ i : Fin (n + 1), Fin.snoc (α := fun _ => Bool) T true i = true :=
-        ⟨Fin.last n, by simp⟩
-      have hcard1 : (Finset.univ.filter (fun i : Fin (n + 1) => Fin.snoc (α := fun _ => Bool) T true i = true)).card = 1 := by
-        rw [card_filter_snoc]
-        have h0 : (Finset.univ.filter (fun i : Fin n => T i = true)).card = 0 := by
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-          intro i _; simp [hT i]
-        simp [h0]
-      have hsign1 : maskSign (Fin.snoc T true) = 1 := by simp [maskSign, hcard1]
-      have hdrop : (PresGroup.of (dropZeroBox (embedBox b) (Fin.snoc (α := fun _ => Bool) T true) htrue_ex) : EBox K n) =
-          PresGroup.of b := by
-        rw [dropZeroBox_eq_any (embedBox b) (Fin.snoc (α := fun _ => Bool) T true) htrue_ex (Fin.last n) (by simp)]
-        congr 1; funext k
-        simp [zeroMask, Fin.succAbove_last, Fin.snoc_castSucc, hT k, embedBox]
-      rw [if_pos hT, hf_false, add_zero]
-      simp only [f, dif_pos htrue_ex, hsign1, one_zsmul, hdrop]
-    · push Not at hT
-      obtain ⟨i0, hi0⟩ := hT
-      have hi0t : T i0 = true := by cases h : T i0 with | true => rfl | false => exact False.elim (hi0 h)
-      have hExF : ∃ i : Fin (n + 1), Fin.snoc (α := fun _ => Bool) T false i = true :=
-        ⟨i0.castSucc, by simp [Fin.snoc_castSucc, hi0t]⟩
-      have hExT : ∃ i : Fin (n + 1), Fin.snoc (α := fun _ => Bool) T true i = true :=
-        ⟨i0.castSucc, by simp [Fin.snoc_castSucc, hi0t]⟩
-      have hzm : zeroMask (embedBox b) (Fin.snoc T true) =
-          zeroMask (embedBox b) (Fin.snoc T false) := by
-        funext i
-        refine Fin.lastCases ?_ ?_ i
-        · simp [zeroMask, embedBox, Fin.snoc_last]
-        · intro k; simp [zeroMask, Fin.snoc_castSucc]
-      have hdrop_eq : (PresGroup.of (dropZeroBox (embedBox b) (Fin.snoc T true) hExT) : EBox K n) =
-          PresGroup.of (dropZeroBox (embedBox b) (Fin.snoc T false) hExF) := by
-        rw [dropZeroBox_eq_any _ _ hExT i0.castSucc (by simp [Fin.snoc_castSucc, hi0t]),
-            dropZeroBox_eq_any _ _ hExF i0.castSucc (by simp [Fin.snoc_castSucc, hi0t]), hzm]
-      have hsign_neg : maskSign (Fin.snoc (α := fun _ => Bool) T true) =
-          -maskSign (Fin.snoc (α := fun _ => Bool) T false) := by
-        unfold maskSign
-        rw [card_filter_snoc, card_filter_snoc]
-        simp only [↓reduceIte, Bool.false_eq_true, add_zero]
-        set c := (Finset.univ.filter (fun i : Fin n => T i = true)).card
-        have hmod : c % 2 = 0 ∨ c % 2 = 1 := Nat.mod_two_eq_zero_or_one c
-        rcases hmod with h0 | h1
-        · have h1' : (c + 1) % 2 = 1 := by omega
-          simp [h0, h1']
-        · have h0' : (c + 1) % 2 = 0 := by omega
-          simp [h0', h1]
-      have hnotAll : ¬ (∀ i : Fin n, T i = false) := fun h => hi0 (h i0)
-      rw [if_neg hnotAll]
-      simp only [f, dif_pos hExT, dif_pos hExF, hdrop_eq, hsign_neg, neg_zsmul, neg_add_cancel]
-  simp_rw [show ∀ T : Fin n → Bool, (∑ c : Bool, f (e (T, c))) =
-      if (∀ i : Fin n, T i = false) then PresGroup.of b else 0 from hpair]
-  have huniq : Finset.univ.filter (fun T : Fin n → Bool => ∀ i : Fin n, T i = false) =
-      {fun _ => false} := by
-    ext T
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    exact ⟨fun h => funext h, fun h i => by rw [h]⟩
-  rw [← Finset.sum_filter, huniq, Finset.sum_singleton]
+theorem x_congr_univ {m : ℕ} (σ : Equiv.Perm (Fin m)) (T : Finset (Fin m)) :
+    σ.finsetCongr T = univ ↔ T = univ := by
+  constructor
+  · intro h
+    have := congrArg σ.finsetCongr.symm h
+    rw [Equiv.symm_apply_apply] at this
+    rw [this]; ext; simp
+  · rintro rfl; ext; simp
 
-private theorem part3B_split_exact {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    (n : ℕ) :
-    ∃ (ι : EBox K n → EBox K (n + 1))
-      (r : EBox K (n + 1) → EBox K n)
-      (π : EBox K (n + 1) → PBox K (n + 1))
-      (σ : PBox K (n + 1) → EBox K (n + 1)),
-      IsPresMap ι ∧ IsPresMap r ∧ IsPresMap π ∧ IsPresMap σ ∧
-      (∀ b : Box K n, ι (PresGroup.of b) = PresGroup.of (embedBox b)) ∧
-      (∀ b : Box K (n + 1), π (PresGroup.of b) = PresGroup.of b) ∧
-      (∀ x : EBox K n, r (ι x) = x) ∧
-      (∀ z : PBox K (n + 1), π (σ z) = z) ∧
-      (∀ y : EBox K (n + 1), PresGroup.add (ι (r y)) (σ (π y)) = y) ∧
-      (∀ y : EBox K (n + 1), π y = PresGroup.zero ↔ ∃ x : EBox K n, ι x = y) := by
-  -- 1. Embedding ι
-  have hRι : ∀ x y, BoxRel K n x y →
-      evalSum (fun b : Box K n => (PresGroup.of (embedBox b) : EBox K (n + 1))) x =
-      evalSum (fun b : Box K n => (PresGroup.of (embedBox b) : EBox K (n + 1))) y := by
-    intro x y hr
-    cases hr with
-    | perm b σ =>
-        simp only [evalSum, add_zero]
-        exact embedBox_comp_perm b σ
-    | cut b i a c =>
-        simp only [evalSum, add_zero, embedBox_update]
-        exact Quot.sound (RelClosure.rel (BoxRel.cut (embedBox b) i.castSucc a c))
-  let ι : EBox K n → EBox K (n + 1) := presLift _ hRι
-  have hι_hom : IsPresMap ι := presLift_isHom _ hRι
-  -- 2. Retraction r
-  have hRr : ∀ x y, BoxRel K (n + 1) x y →
-      evalSum (retractGen (K := K) (n := n)) x =
-      evalSum (retractGen (K := K) (n := n)) y := by
-    intro x y hr
-    cases hr with
-    | perm b σ => simp only [evalSum, add_zero]; exact retractGen_perm b σ
-    | cut b i a c =>
-        simp only [evalSum, add_zero]
-        rw [retractGen_cut, sub_eq_add_neg, add_assoc]
-  let r : EBox K (n + 1) → EBox K n := presLift retractGen hRr
-  have hr_hom : IsPresMap r := presLift_isHom _ hRr
-  have hrι : ∀ x : EBox K n, r (ι x) = x :=
-    congrFun (isPresHom_ext (isPresMap_comp hι_hom hr_hom) isPresMap_id (fun b => by
-      simp only [ι, r, presLift_of, retractGen_embedBox]))
-  -- 3. Projection π
-  have hRπ : ∀ x y, BoxRel K (n + 1) x y →
-      evalSum (PresGroup.of : Box K (n + 1) → PBox K (n + 1)) x =
-      evalSum (PresGroup.of : Box K (n + 1) → PBox K (n + 1)) y := by
-    intro x y hr
-    cases hr with
-    | perm b σ =>
-        simp only [evalSum, add_zero]
-        exact Quot.sound (RelClosure.rel (BoxScissorsRel.base (BoxRel.perm b σ)))
-    | cut b i a c =>
-        simp only [evalSum, add_zero]
-        exact Quot.sound (RelClosure.rel (BoxScissorsRel.base (BoxRel.cut b i a c)))
-  let π : EBox K (n + 1) → PBox K (n + 1) := presLift _ hRπ
-  have hπ_hom : IsPresMap π := presLift_isHom _ hRπ
-  have hπι : ∀ x : EBox K n, π (ι x) = 0 := by
-    have hzero : IsPresHom (fun _ : EBox K n => (0 : PBox K (n + 1))) :=
-      ⟨rfl, fun _ _ => (add_zero 0).symm⟩
-    exact congrFun (isPresHom_ext (isPresMap_comp hι_hom hπ_hom) hzero (fun b => by
-      simp only [ι, π, presLift_of]
-      exact Quot.sound (RelClosure.rel (BoxScissorsRel.degen ⟨Fin.last n, by simp [embedBox]⟩))))
-  -- 4. Splitting section σ induced by y ↦ y - ι (r y)
-  let diffMap : EBox K (n + 1) → EBox K (n + 1) := fun y => y - ι (r y)
-  have hdiff_hom : IsPresHom diffMap := by
-    refine ⟨by simp [diffMap, hr_hom.1, hι_hom.1], fun a b => ?_⟩
-    change (a + b) - ι (r (PresGroup.add a b)) = (a - ι (r a)) + (b - ι (r b))
-    rw [hr_hom.2, hι_hom.2]
-    change (a + b) - (ι (r a) + ι (r b)) = (a - ι (r a)) + (b - ι (r b))
-    simp only [sub_eq_add_neg, neg_add]
-    ac_rfl
-  have hdiff_degen : ∀ b : Box K (n + 1), b.IsDegenerate → diffMap (PresGroup.of b) = 0 := by
-    intro b ⟨i, hi⟩
-    let τ : Equiv.Perm (Fin (n + 1)) := Equiv.swap i (Fin.last n)
-    let b' : Box K n := fun k => (b ∘ τ) k.castSucc
-    have hemb : embedBox b' = b ∘ τ := by
+theorem x_card_congr {m : ℕ} (σ : Equiv.Perm (Fin m)) (T : Finset (Fin m)) :
+    (σ.finsetCongr T).card = T.card := by simp
+
+def xiota (n : ℕ) : EBox K n →+ EBox K (n + 1) :=
+  xboxLift (fun b => PresGroup.of (embedBox b))
+    (fun b σ => by
+      apply x_of_ms; unfold embedBox; rw [x_ms_snoc, x_ms_snoc, x_ms_perm])
+    (fun b i a c => by
+      simp only [embedBox, Fin.snoc_update]
+      exact x_cut _ _ a c)
+
+theorem xiota_of {n : ℕ} (b : Box K n) : xiota n (PresGroup.of b) = PresGroup.of (embedBox b) :=
+  xboxLift_of _ _ _ b
+
+def xsigF {n : ℕ} (b : Box K (n + 1)) : EBox K (n + 1) :=
+  ∑ T, xeps n T • PresGroup.of (xres b T)
+
+theorem xsigF_perm {n : ℕ} (b : Box K (n + 1)) (σ : Equiv.Perm (Fin (n + 1))) :
+    xsigF (b ∘ σ) = xsigF b := by
+  unfold xsigF
+  simp_rw [x_res_perm, x_perm]
+  rw [← x_sum_perm σ (fun T => xeps n T • (PresGroup.of (xres b T) : EBox K (n + 1)))]
+  apply sum_congr rfl; intro T _
+  unfold xeps; rw [x_card_congr]
+
+theorem xsigF_cut {n : ℕ} (b : Box K (n + 1)) (i : Fin (n + 1)) (a c : {x : K // 0 ≤ x}) :
+    xsigF (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
+      xsigF (Function.update b i a) + xsigF (Function.update b i c)
+        - xsigF (Function.update b i ⟨0, le_rfl⟩) := by
+  unfold xsigF
+  rw [← sum_add_distrib, ← sum_sub_distrib]
+  apply sum_congr rfl; intro T _
+  by_cases hi : i ∈ T
+  · rw [x_res_upd_mem _ _ _ hi, x_res_upd_mem _ _ _ hi, x_res_upd_mem _ _ _ hi,
+      x_res_upd_mem _ _ _ hi, x_cut, smul_sub, smul_add]
+  · rw [x_res_upd_not _ _ _ hi, x_res_upd_not _ _ _ hi, x_res_upd_not _ _ _ hi,
+      x_res_upd_not _ _ _ hi]
+    abel
+
+theorem xsigF_degen {n : ℕ} (b : Box K (n + 1)) (hb : b.IsDegenerate) : xsigF b = 0 := by
+  obtain ⟨i, hi⟩ := hb
+  unfold xsigF
+  rw [x_sum_split i]
+  apply sum_eq_zero
+  intro t ht
+  have hit : i ∉ t := fun h => by
+    have := mem_powerset.mp ht h; simp at this
+  have e : xres b (insert i t) = xres b t := by
+    funext j
+    by_cases h : j = i
+    · subst h; simp [xres, hit, x0]; exact Subtype.ext hi
+    · simp [xres, h]
+  rw [e, x_eps_insert t i hit, neg_smul, add_neg_cancel]
+
+def xsig (n : ℕ) : PBox K (n + 1) →+ EBox K (n + 1) :=
+  xboxLiftP xsigF xsigF_perm xsigF_cut xsigF_degen
+
+theorem xsig_of {n : ℕ} (b : Box K (n + 1)) : xsig n (PresGroup.of b) = xsigF b :=
+  xboxLiftP_of _ _ _ _ b
+
+def xrF {n : ℕ} (b : Box K (n + 1)) : EBox K n :=
+  -∑ T, if T = univ then 0 else xeps n T • xTheta (xres b T)
+
+theorem xrF_perm {n : ℕ} (b : Box K (n + 1)) (σ : Equiv.Perm (Fin (n + 1))) :
+    xrF (b ∘ σ) = xrF b := by
+  unfold xrF
+  simp_rw [x_res_perm, x_Theta_perm]
+  rw [← x_sum_perm σ (fun T => if T = univ then (0 : EBox K n) else
+    xeps n T • xTheta (xres b T))]
+  congr 1
+  apply sum_congr rfl; intro T _
+  unfold xeps; rw [x_card_congr]; simp only [x_congr_univ]
+
+theorem x_Theta_cut {n : ℕ} (R : Box K (n + 1)) (i j : Fin (n + 1)) (hij : j ≠ i)
+    (hj : (R j).1 = 0) (a c : {x : K // 0 ≤ x}) :
+    xTheta (Function.update R i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
+      xTheta (Function.update R i a) + xTheta (Function.update R i c)
+        - xTheta (Function.update R i ⟨0, le_rfl⟩) := by
+  have hz : ∀ v, (Function.update R i v j).1 = 0 := fun v => by
+    rw [Function.update_of_ne hij]; exact hj
+  obtain ⟨i', hi'⟩ := Fin.exists_succAbove_eq (Ne.symm hij)
+  rw [x_Theta_eq _ j (hz _), x_Theta_eq _ j (hz _), x_Theta_eq _ j (hz _), x_Theta_eq _ j (hz _)]
+  subst hi'
+  rw [Fin.removeNth_update_succAbove, Fin.removeNth_update_succAbove,
+    Fin.removeNth_update_succAbove, Fin.removeNth_update_succAbove]
+  exact x_cut _ _ a c
+
+theorem xrF_cut {n : ℕ} (b : Box K (n + 1)) (i : Fin (n + 1)) (a c : {x : K // 0 ≤ x}) :
+    xrF (Function.update b i ⟨a.1 + c.1, add_nonneg a.2 c.2⟩) =
+      xrF (Function.update b i a) + xrF (Function.update b i c)
+        - xrF (Function.update b i ⟨0, le_rfl⟩) := by
+  unfold xrF
+  rw [← neg_add, ← neg_sub', ← sum_add_distrib, ← sum_sub_distrib]
+  congr 1
+  apply sum_congr rfl; intro T _
+  by_cases hT : T = univ
+  · simp [hT]
+  · simp only [hT, if_false]
+    by_cases hi : i ∈ T
+    · rw [x_res_upd_mem _ _ _ hi, x_res_upd_mem _ _ _ hi, x_res_upd_mem _ _ _ hi,
+        x_res_upd_mem _ _ _ hi]
+      obtain ⟨j, hjT, hj⟩ := x_res_zero b T hT
+      have hij : j ≠ i := fun h => hjT (h ▸ hi)
+      rw [x_Theta_cut _ i j hij hj, smul_sub, smul_add]
+    · rw [x_res_upd_not _ _ _ hi, x_res_upd_not _ _ _ hi, x_res_upd_not _ _ _ hi,
+        x_res_upd_not _ _ _ hi]
+      abel
+
+def xr (n : ℕ) : EBox K (n + 1) →+ EBox K n := xboxLift xrF xrF_perm xrF_cut
+
+theorem xr_of {n : ℕ} (b : Box K (n + 1)) : xr n (PresGroup.of b) = xrF b := xboxLift_of _ _ _ b
+
+end Split
+
+end OMA.X145
+
+namespace OMA.X145
+
+open OMA.S_mo_145454 Finset
+
+section Final
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+
+theorem x_r_iota {n : ℕ} (b : Box K n) : xr n (xiota n (PresGroup.of b)) = PresGroup.of b := by
+  rw [xiota_of, xr_of]
+  set B : Box K (n + 1) := embedBox b with hB
+  have hBl : (B (Fin.last n)).1 = 0 := by simp [hB, embedBox]
+  unfold xrF
+  rw [x_sum_split (Fin.last n)]
+  have key : ∀ t ∈ (univ.erase (Fin.last n)).powerset,
+      ((if t = univ then (0 : EBox K n) else xeps n t • xTheta (xres B t)) +
+        (if insert (Fin.last n) t = univ then 0 else
+          xeps n (insert (Fin.last n) t) • xTheta (xres B (insert (Fin.last n) t)))) =
+      if t = univ.erase (Fin.last n) then xeps n t • xTheta (xres B t) else 0 := by
+    intro t ht
+    have hlt : Fin.last n ∉ t := fun h => by
+      have := mem_powerset.mp ht h; simp at this
+    have htu : t ≠ univ := fun h => hlt (h ▸ mem_univ _)
+    have e : xres B (insert (Fin.last n) t) = xres B t := by
       funext j
-      refine Fin.lastCases ?_ ?_ j
-      · simp only [embedBox, Fin.snoc_last, Function.comp_apply, τ, Equiv.swap_apply_right]
-        exact Subtype.ext hi.symm
-      · intro k; simp [embedBox, b']
-    have hof : (PresGroup.of b : EBox K (n + 1)) = ι (PresGroup.of b') := by
-      rw [show ι (PresGroup.of b') = PresGroup.of (embedBox b') from presLift_of _ hRι b',
-          hemb, ebox_perm_eq]
-    simp only [diffMap, hof, hrι, sub_self]
-  have hRσ : ∀ x y, BoxScissorsRel K (n + 1) x y →
-      evalSum (fun b => diffMap (PresGroup.of b)) x =
-      evalSum (fun b => diffMap (PresGroup.of b)) y := by
-    intro x y hr
-    cases hr with
-    | base hb =>
-        have hq : (presMk x : EBox K (n + 1)) = presMk y := Quot.sound (RelClosure.rel hb)
-        have hev : ∀ l : FormalSum (Box K (n + 1)),
-            evalSum (fun b => diffMap (PresGroup.of b)) l =
-            diffMap (presMk l) := by
-          intro l
-          induction l with
-          | nil => exact hdiff_hom.1.symm
-          | cons p t ih =>
-              rcases p with ⟨s, a⟩
-              have hsp : (presMk ((s, a) :: t) : EBox K (n + 1)) =
-                  PresGroup.add (presMk [(s, a)]) (presMk t) := rfl
-              rw [hsp, hdiff_hom.2, ← ih]
-              cases s with
-              | true => rfl
-              | false =>
-                  change -diffMap (PresGroup.of a) + _ = diffMap (-(PresGroup.of a)) + _
-                  rw [isPresHom_neg hdiff_hom]
-        rw [hev x, hev y, hq]
-    | degen hd =>
-        simp only [evalSum, add_zero, hdiff_degen _ hd]
-  let σ : PBox K (n + 1) → EBox K (n + 1) := presLift _ hRσ
-  have hσ_hom : IsPresMap σ := presLift_isHom _ hRσ
-  have hσπ : ∀ y : EBox K (n + 1), σ (π y) = diffMap y :=
-    congrFun (isPresHom_ext (isPresMap_comp hπ_hom hσ_hom) hdiff_hom (fun b => by
-      simp [π, σ, presLift_of]))
-  have hπσ : ∀ z : PBox K (n + 1), π (σ z) = z :=
-    congrFun (isPresHom_ext (isPresMap_comp hσ_hom hπ_hom) isPresMap_id (fun b => by
-      rw [show σ (PresGroup.of b) = diffMap (PresGroup.of b) from presLift_of _ hRσ b]
-      change π (PresGroup.of b + -(ι (r (PresGroup.of b)))) = PresGroup.of b
-      rw [isPresHom_add hπ_hom, isPresHom_neg hπ_hom, hπι, neg_zero, add_zero]
-      exact presLift_of _ hRπ b))
-  have hdecomp : ∀ y : EBox K (n + 1), PresGroup.add (ι (r y)) (σ (π y)) = y := by
-    intro y
-    change ι (r y) + σ (π y) = y
-    rw [hσπ, show diffMap y = y - ι (r y) from rfl, add_sub_cancel]
-  have hexact : ∀ y : EBox K (n + 1), π y = PresGroup.zero ↔ ∃ x : EBox K n, ι x = y := by
-    intro y
-    constructor
-    · intro h0
-      refine ⟨r y, ?_⟩
-      have h1 := hdecomp y
-      rw [h0, hσ_hom.1] at h1
-      simpa [pres_add_zero] using h1
-    · intro ⟨x, hx⟩
-      rw [← hx]
-      exact hπι x
-  exact ⟨ι, r, π, σ, hι_hom, hr_hom, hπ_hom, hσ_hom,
-    presLift_of _ hRι, presLift_of _ hRπ, hrι, hπσ, hdecomp, hexact⟩
+      by_cases h : j = Fin.last n
+      · subst h; simp [xres, hlt, x0]; exact Subtype.ext hBl
+      · simp [xres, h]
+    have hiff : insert (Fin.last n) t = univ ↔ t = univ.erase (Fin.last n) := by
+      constructor
+      · intro h; rw [← h, erase_insert hlt]
+      · intro h; rw [h, insert_erase (mem_univ _)]
+    rw [e, x_eps_insert t _ hlt, if_neg htu]
+    by_cases h : t = univ.erase (Fin.last n)
+    · rw [if_pos (hiff.mpr h), if_pos h, add_zero]
+    · rw [if_neg (fun h' => h (hiff.mp h')), if_neg h, neg_smul, add_neg_cancel]
+  rw [sum_congr rfl key, sum_ite_eq' _ _ _, if_pos (mem_powerset_self _)]
+  have hres : xres B (univ.erase (Fin.last n)) = B := by
+    funext j
+    by_cases h : j = Fin.last n
+    · subst h; simp [xres, x0]; exact (Subtype.ext hBl).symm
+    · simp [xres, h]
+  have heps : xeps n (univ.erase (Fin.last n)) = -1 := by
+    unfold xeps
+    rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin, Nat.add_sub_cancel]
+    exact Odd.neg_one_pow ⟨n, by ring⟩
+  rw [hres, heps, x_Theta_eq B (Fin.last n) hBl, Fin.removeNth_last, hB, embedBox,
+    Fin.init_snoc, neg_smul, one_smul, neg_neg]
 
-end OMA.P_mo_145454
+theorem x_pi_sig {n : ℕ} (b : Box K (n + 1)) :
+    xpi (n + 1) (xsig n (PresGroup.of b)) = PresGroup.of b := by
+  rw [xsig_of, xsigF, map_sum]
+  rw [sum_eq_single univ]
+  · rw [map_zsmul, x_eps_univ, one_smul, x_res_univ, xpi_of]
+  · intro T _ hT
+    obtain ⟨j, _, hj⟩ := x_res_zero b T hT
+    rw [map_zsmul, xpi_of, x_degenP _ ⟨j, hj⟩, smul_zero]
+  · intro h; exact absurd (mem_univ _) h
 
-open OMA.S_mo_145454 in
-theorem OMA.solution : type_of% @OMA.S_mo_145454.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro P A _ S φ hφ
-    exact OMA.P_mo_145454.part1A_universal S φ hφ
-  · intro P A _ S Lower
-    exact OMA.P_mo_145454.part1B_cokernel S Lower
-  · intro K _ _ _
-    exact OMA.P_mo_145454.part2A_E0
-  · intro K _ _ _
-    exact OMA.P_mo_145454.part2B_E1_P1
-  · intro K _ _ _ n
-    exact OMA.P_mo_145454.part3A_hadwiger n
-  · intro K _ _ _ n
-    exact OMA.P_mo_145454.part3B_split_exact n
+theorem x_iota_r_sig {n : ℕ} (b : Box K (n + 1)) :
+    xiota n (xr n (PresGroup.of b)) + xsig n (xpi (n + 1) (PresGroup.of b)) =
+      PresGroup.of b := by
+  rw [xr_of, xpi_of, xsig_of, xrF, xsigF, map_neg, map_sum, neg_add_eq_sub, ← sum_sub_distrib]
+  have key : ∀ T ∈ (univ : Finset (Finset (Fin (n + 1)))),
+      xeps n T • (PresGroup.of (xres b T) : EBox K (n + 1)) -
+        xiota n (if T = univ then 0 else xeps n T • xTheta (xres b T)) =
+      if T = univ then xeps n T • PresGroup.of (xres b T) else 0 := by
+    intro T _
+    by_cases hT : T = univ
+    · rw [if_pos hT, if_pos hT, map_zero, sub_zero]
+    · rw [if_neg hT, if_neg hT, map_zsmul]
+      obtain ⟨j, _, hj⟩ := x_res_zero b T hT
+      rw [x_Theta_eq _ j hj, xiota_of, x_embed_Theta _ j hj, sub_self]
+  rw [sum_congr rfl key, sum_ite_eq' _ _ _, if_pos (mem_univ _), x_eps_univ, one_smul,
+    x_res_univ]
+
+theorem x_pi_iota {n : ℕ} (b : Box K n) : xpi (n + 1) (xiota n (PresGroup.of b)) = 0 := by
+  rw [xiota_of, xpi_of]
+  exact x_degenP _ ⟨Fin.last n, by simp [embedBox]⟩
+
+theorem x_part3B (n : ℕ) :
+      ∃ (ι : EBox K n → EBox K (n + 1))
+        (r : EBox K (n + 1) → EBox K n)
+        (π : EBox K (n + 1) → PBox K (n + 1))
+        (σ : PBox K (n + 1) → EBox K (n + 1)),
+        IsPresMap ι ∧ IsPresMap r ∧ IsPresMap π ∧ IsPresMap σ ∧
+        (∀ b : Box K n, ι (PresGroup.of b) = PresGroup.of (embedBox b)) ∧
+        (∀ b : Box K (n + 1), π (PresGroup.of b) = PresGroup.of b) ∧
+        (∀ x : EBox K n, r (ι x) = x) ∧
+        (∀ z : PBox K (n + 1), π (σ z) = z) ∧
+        (∀ y : EBox K (n + 1), PresGroup.add (ι (r y)) (σ (π y)) = y) ∧
+        (∀ y : EBox K (n + 1), π y = PresGroup.zero ↔ ∃ x : EBox K n, ι x = y) := by
+  have h1 : (xr n).comp (xiota n) = AddMonoidHom.id (EBox K n) := xext _ _ (fun b => x_r_iota b)
+  have h2 : (xpi (n + 1)).comp (xsig n) = AddMonoidHom.id (PBox K (n + 1)) :=
+    xext _ _ (fun b => x_pi_sig b)
+  have h3 : (xiota n).comp (xr n) + (xsig n).comp (xpi (n + 1)) =
+      AddMonoidHom.id (EBox K (n + 1)) := xext _ _ (fun b => x_iota_r_sig b)
+  have h4 : (xpi (n + 1)).comp (xiota n) = (0 : EBox K n →+ PBox K (n + 1)) := xext _ _ (fun b => x_pi_iota b)
+  have e3 : ∀ y, xiota n (xr n y) + xsig n (xpi (n + 1) y) = y := fun y =>
+    DFunLike.congr_fun h3 y
+  refine ⟨xiota n, xr n, xpi (n + 1), xsig n, xmap_isPres _, xmap_isPres _, xmap_isPres _,
+    xmap_isPres _, xiota_of, xpi_of, fun x => DFunLike.congr_fun h1 x,
+    fun z => DFunLike.congr_fun h2 z, e3, fun y => ⟨fun hy => ?_, ?_⟩⟩
+  · refine ⟨xr n y, ?_⟩
+    have := e3 y
+    rw [show xpi (n + 1) y = 0 from hy, map_zero, add_zero] at this
+    exact this
+  · rintro ⟨x, rfl⟩
+    exact DFunLike.congr_fun h4 x
+
+end Final
+
+theorem x_all : type_of% @OMA.S_mo_145454.main :=
+  ⟨x_part1A, x_part1B, fun _ _ _ _ => x_part2A, fun _ _ _ _ => x_part2B,
+    fun _ _ _ _ n => x_part3A n, fun _ _ _ _ n => x_part3B n⟩
+
+end OMA.X145
+
+theorem OMA.solution : type_of% @OMA.S_mo_145454.main := OMA.X145.x_all

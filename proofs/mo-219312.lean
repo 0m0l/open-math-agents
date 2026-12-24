@@ -1,72 +1,44 @@
 import OMAStatements.S_mo_219312
-import Mathlib.Algebra.BigOperators.Module
-import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Basis.Defs
-import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.Algebra.Module.BigOperators
+import Mathlib.LinearAlgebra.Matrix.Invertible
 
-open TensorProduct
+open OMA.S_mo_219312
 
 theorem OMA.solution : type_of% @OMA.S_mo_219312.main := by
   intro k V ι _ _ _ _ _ b B G hG _ A
-  have hcontract_tmul : ∀ (v x y : V),
-      OMA.S_mo_219312.contractRight B v (x ⊗ₜ[k] y) = B y v • x :=
-    fun _ _ _ => rfl
-  have hcontract_basis : ∀ (r : ι),
-      OMA.S_mo_219312.contractRight B (b r) (OMA.S_mo_219312.diagTensor b A) =
-        ∑ i : ι, (A * G) i r • b i := by
-    intro r
-    unfold OMA.S_mo_219312.diagTensor
-    rw [map_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [map_sum]
-    have hinner :
-        (∑ j : ι, OMA.S_mo_219312.contractRight B (b r) (A i j • (b i ⊗ₜ[k] b j))) =
-        ∑ j : ι, (A i j * G j r) • b i := by
-      apply Finset.sum_congr rfl
-      intro j _
-      rw [map_smul, hcontract_tmul, smul_smul, ← hG j r]
-    rw [hinner]
-    exact (map_sum (LinearMap.smulRight (LinearMap.id : k →ₗ[k] k) (b i))
-      (fun j => A i j * G j r) Finset.univ).symm
+  let F : V →ₗ[k] V :=
+    ∑ i : ι, ∑ j : ι, A i j • (B (b j)).smulRight (b i)
+  have htmul (v x y : V) :
+      contractRight B v (TensorProduct.tmul k x y) = B y v • x := by
+    unfold contractRight
+    rw [TensorProduct.lift.tmul]
+    rfl
+  have hF (v : V) : contractRight B v (diagTensor b A) = F v := by
+    simp only [diagTensor, map_sum, LinearMap.map_smul, htmul, F,
+      LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.smulRight_apply]
+  have hb (l : ι) : F (b l) = b.equivFun.symm (fun i => (A * G) i l) := by
+    simp only [F, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.smulRight_apply,
+      smul_smul, Module.Basis.equivFun_symm_apply, Matrix.mul_apply, ← hG, Finset.sum_smul]
   constructor
-  · intro hv
-    have hAG : A * G = 1 := by
-      ext i r
-      have hbr := hv (b r)
-      rw [hcontract_basis r] at hbr
-      have hrepr := congrArg (fun x => b.repr x i) hbr
-      simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finsupp.coe_smul,
-        Finset.sum_apply, Pi.smul_apply, Module.Basis.repr_self, Finsupp.single_apply,
-        smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-        ↓reduceIte] at hrepr
-      rw [Matrix.one_apply]
-      simpa [eq_comm] using hrepr
-    calc A = A * (G * ⅟G) := by rw [mul_invOf_self, Matrix.mul_one]
-      _ = (A * G) * ⅟G := by rw [Matrix.mul_assoc]
-      _ = 1 * ⅟G := by rw [hAG]
-      _ = ⅟G := Matrix.one_mul _
-  · rintro rfl v
-    have hbasis_eq : ∀ r : ι,
-        OMA.S_mo_219312.contractRight B (b r) (OMA.S_mo_219312.diagTensor b (⅟G)) = b r := by
-      intro r
-      rw [hcontract_basis r, invOf_mul_self]
-      simp [Matrix.one_apply]
-    let f : V →ₗ[k] V :=
-      { toFun := fun w => OMA.S_mo_219312.contractRight B w (OMA.S_mo_219312.diagTensor b (⅟G))
-        map_add' := fun w₁ w₂ => by
-          unfold OMA.S_mo_219312.diagTensor
-          simp only [map_sum, map_smul, hcontract_tmul, map_add, add_smul, smul_add,
-            Finset.sum_add_distrib]
-        map_smul' := fun c w => by
-          unfold OMA.S_mo_219312.diagTensor
-          simp only [map_sum, map_smul, hcontract_tmul, RingHom.id_apply, smul_eq_mul,
-            Finset.smul_sum, smul_smul]
-          apply Finset.sum_congr rfl
-          intro i _
-          apply Finset.sum_congr rfl
-          intro j _
-          congr 1
-          exact mul_left_comm _ _ _ }
-    have hfid : f = LinearMap.id := b.ext hbasis_eq
-    exact LinearMap.congr_fun hfid v
+  · intro h
+    apply (invOf_eq_left_inv (a := G) (b := A) ?_).symm
+    ext i l
+    have hv := (hF (b l)).symm.trans (h (b l))
+    rw [hb] at hv
+    have hc := congrArg (fun v => b.equivFun v i) hv
+    simpa only [LinearEquiv.apply_symm_apply, Module.Basis.equivFun_self, Matrix.one_apply,
+      eq_comm (a := l) (b := i)] using hc
+  · intro h
+    have hAG : A * G = 1 := h.symm ▸ invOf_mul_self G
+    have hid : F = LinearMap.id := by
+      apply b.ext
+      intro l
+      rw [hb, hAG]
+      change b.equivFun.symm (fun i => (1 : Matrix ι ι k) i l) = b l
+      apply b.equivFun.injective
+      funext i
+      simp only [LinearEquiv.apply_symm_apply, Matrix.one_apply, Module.Basis.equivFun_self,
+        eq_comm (a := i) (b := l)]
+    intro v
+    rw [hF, hid]
+    rfl

@@ -1,669 +1,512 @@
 import OMAReductions.R_opg_p_vs_np_R9
-import Mathlib
 
-open Computability Turing StateTransition
+-- Credit: @mcmorrod-web
 
-namespace OMA.R_opg_p_vs_np_R9.H3Proof
+/-!
+Proof of `OMA.R_opg_p_vs_np_R9.H3`: given a polynomial-time decider `D`, a target Boolean `b`, and
+a fixed bitstring `a`, the function `fun x => if D x = b then a else x` is computable in polynomial
+time by a `FinTM2`.
 
-private inductive K' (K : Type)
-  | orig (k : K)
-  | backup
-  | out
-  deriving DecidableEq
+Construction: host stacks `io = .inl false` (both `k₀` and `k₁`) and `bak = .inl true` sit
+alongside the callee stacks `.inr k` of `D`'s machine `M`.
+1. `lRev1`: move `x` from `io` to `bak` (reversed) in `|x| + 1` steps.
+2. `lRev2`: move `bak` back to `io` (restoring `x`) while also copying `x` (via
+   `M.inputAlphabet.invFun`) onto `.inr M.tm.k₀` in `|x| + 1` steps.
+3. Run embedded `M` on `.inr` stacks in `≤ M.time.eval |x|` steps, leaving `io = x` untouched.
+4. `lFinish`: pop `M`'s single-bit output from `.inr M.tm.k₁` (clearing all callee stacks); if
+   `D x ≠ b`, halt immediately with `io = x`; if `D x = b`, jump to `lClear`.
+5. `lClear`: empty `io` in `|x| + 1` steps, then push `a` onto `io` and halt.
+Total time bound: `M.time + 3 * X + 4`.
+-/
 
-private def K'Equiv (K : Type) : K' K ≃ K ⊕ Bool where
-  toFun
-    | .orig k => Sum.inl k
-    | .backup => Sum.inr false
-    | .out => Sum.inr true
-  invFun
-    | Sum.inl k => .orig k
-    | Sum.inr false => .backup
-    | Sum.inr true => .out
-  left_inv := fun k => by cases k <;> rfl
-  right_inv := fun s => by
-    rcases s with k | b
-    · rfl
-    · cases b <;> rfl
+namespace OMA.P_opg_p_vs_np_R9_H3
 
-private instance instFintypeK' {K : Type} [Fintype K] : Fintype (K' K) :=
-  Fintype.ofEquiv (K ⊕ Bool) (K'Equiv K).symm
+open Computability OMA.S_opg_p_vs_np StateTransition Turing
 
-private inductive Λ' (Λ : Type)
-  | orig (l : Λ)
-  | copyToBackup
-  | restoreInput
-  | post
-  | drainBackup
-  | copyOut
-  deriving DecidableEq
+private lemma iterate_bind_none {σ : Type*} (f : σ → Option σ) :
+    ∀ n : ℕ, (flip bind f)^[n] none = none
+  | 0 => rfl
+  | n + 1 => by
+      rw [Function.iterate_succ_apply]
+      exact iterate_bind_none f n
 
-private def Λ'Equiv (Λ : Type) : Λ' Λ ≃ Λ ⊕ Fin 5 where
-  toFun
-    | .orig l => Sum.inl l
-    | .copyToBackup => Sum.inr 0
-    | .restoreInput => Sum.inr 1
-    | .post => Sum.inr 2
-    | .drainBackup => Sum.inr 3
-    | .copyOut => Sum.inr 4
-  invFun
-    | Sum.inl l => .orig l
-    | Sum.inr 0 => .copyToBackup
-    | Sum.inr 1 => .restoreInput
-    | Sum.inr 2 => .post
-    | Sum.inr 3 => .drainBackup
-    | Sum.inr 4 => .copyOut
-  left_inv := fun l => by cases l <;> rfl
-  right_inv := fun s => by
-    rcases s with l | i
-    · rfl
-    · fin_cases i <;> rfl
+private lemma iterate_bind_trans {α : Type*} {f : α → Option α} {a b c : α} {m n : ℕ}
+    (hm : (flip bind f)^[m] (some a) = some b)
+    (hn : (flip bind f)^[n] (some b) = some c) :
+    (flip bind f)^[m + n] (some a) = some c := by
+  rw [Nat.add_comm, Function.iterate_add_apply, hm, hn]
 
-private instance instFintypeΛ' {Λ : Type} [Fintype Λ] : Fintype (Λ' Λ) :=
-  Fintype.ofEquiv (Λ ⊕ Fin 5) (Λ'Equiv Λ).symm
-
-private def pushList {K : Type} {Γ : K → Type} {Λ σ : Type} (k : K) :
-    List (Γ k) → TM2.Stmt Γ Λ σ → TM2.Stmt Γ Λ σ
+private def pushList {K : Type*} {Γ : K → Type*} {Λ σ : Type*}
+    (k : K) : List (Γ k) → TM2.Stmt Γ Λ σ → TM2.Stmt Γ Λ σ
   | [], q => q
-  | x :: xs, q => TM2.Stmt.push k (fun _ => x) (pushList k xs q)
+  | c :: cs, q => pushList k cs (.push k (fun _ => c) q)
 
-private lemma stepAux_pushList {K : Type} [DecidableEq K] {Γ : K → Type} {Λ σ : Type}
-    (k : K) (l : List (Γ k)) (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ i, List (Γ i)) :
+private lemma stepAux_pushList {K : Type*} [DecidableEq K] {Γ : K → Type*} {Λ σ : Type*}
+    (k : K) (l : List (Γ k)) (q : TM2.Stmt Γ Λ σ) (v : σ) (S : ∀ k', List (Γ k')) :
     TM2.stepAux (pushList k l q) v S =
-      TM2.stepAux q v (Function.update S k (l.reverse ++ S k)) := by
-  induction l generalizing S with
+      TM2.stepAux q v (Function.update S k (l ++ S k)) := by
+  induction l generalizing q with
   | nil =>
-    simp [pushList, Function.update_eq_self]
-  | cons x xs ih =>
-    simp only [pushList, TM2.stepAux, ih, Function.update_self, Function.update_idem,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
+      simp [pushList]
+  | cons c cs ih =>
+      simp only [pushList]
+      rw [ih (.push k (fun _ => c) q)]
+      simp [TM2.stepAux]
 
-private abbrev liftΓ (tm : FinTM2) : K' tm.K → Type
-  | .orig k => tm.Γ k
-  | .backup => Bool
-  | .out => Bool
+private abbrev H3Γ (tm : FinTM2) : Bool ⊕ tm.K → Type
+  | .inl _ => Bool
+  | .inr k => tm.Γ k
 
-private def liftStmt (tm : FinTM2) :
-    TM2.Stmt tm.Γ tm.Λ tm.σ → TM2.Stmt (liftΓ tm) (Λ' tm.Λ) (tm.σ × Option Bool)
-  | .push k f q => .push (.orig k) (fun s => f s.1) (liftStmt tm q)
-  | .peek k f q => .peek (.orig k) (fun s o => (f s.1 o, s.2)) (liftStmt tm q)
-  | .pop k f q => .pop (.orig k) (fun s o => (f s.1 o, s.2)) (liftStmt tm q)
-  | .load a q => .load (fun s => (a s.1, s.2)) (liftStmt tm q)
-  | .branch f q₁ q₂ => .branch (fun s => f s.1) (liftStmt tm q₁) (liftStmt tm q₂)
-  | .goto f => .goto (fun s => .orig (f s.1))
-  | .halt => .goto (fun _ => .post)
+private def mkStk {tm : FinTM2} (io bak : List Bool)
+    (S_M : ∀ k : tm.K, List (tm.Γ k)) : ∀ k : Bool ⊕ tm.K, List (H3Γ tm k)
+  | .inl false => io
+  | .inl true => bak
+  | .inr k => S_M k
 
-private def liftStk (tm : FinTM2) (bak out : List Bool) (S : ∀ k, List (tm.Γ k)) :
-    ∀ k', List (liftΓ tm k')
-  | .orig k => S k
-  | .backup => bak
-  | .out => out
+private lemma update_mkStk_io {tm : FinTM2} (io io' bak : List Bool)
+    (S_M : ∀ k : tm.K, List (tm.Γ k)) :
+    Function.update (mkStk io bak S_M) (.inl false) io' = mkStk io' bak S_M := by
+  funext x
+  cases x with
+  | inl b => cases b <;> simp [mkStk, Function.update]
+  | inr k => simp [mkStk, Function.update]
 
-private lemma update_liftStk_orig (tm : FinTM2) (bak out : List Bool) (S : ∀ k, List (tm.Γ k))
-    (k : tm.K) (xs : List (tm.Γ k)) :
-    Function.update (liftStk tm bak out S) (.orig k) xs =
-      liftStk tm bak out (Function.update S k xs) := by
-  funext k'
-  cases k' with
-  | backup =>
-    rw [Function.update_of_ne (by simp)]
-    rfl
-  | out =>
-    rw [Function.update_of_ne (by simp)]
-    rfl
-  | orig j =>
-    by_cases h : j = k
-    · subst h
-      rw [Function.update_self]
-      dsimp only [liftStk]
-      rw [Function.update_self]
-    · rw [Function.update_of_ne (by simp [h])]
-      dsimp only [liftStk]
-      rw [Function.update_of_ne h]
+private lemma update_mkStk_bak {tm : FinTM2} (io bak bak' : List Bool)
+    (S_M : ∀ k : tm.K, List (tm.Γ k)) :
+    Function.update (mkStk io bak S_M) (.inl true) bak' = mkStk io bak' S_M := by
+  funext x
+  cases x with
+  | inl b => cases b <;> simp [mkStk, Function.update]
+  | inr k => simp [mkStk, Function.update]
 
-private lemma update_liftStk_backup (tm : FinTM2) (bak out bak' : List Bool)
-    (S : ∀ k, List (tm.Γ k)) :
-    Function.update (liftStk tm bak out S) .backup bak' =
-      liftStk tm bak' out S := by
-  funext k'
-  cases k' with
-  | orig j =>
-    rw [Function.update_of_ne (by simp)]
-    rfl
-  | backup =>
-    rw [Function.update_self]
-    rfl
-  | out =>
-    rw [Function.update_of_ne (by simp)]
-    rfl
+private lemma update_mkStk_inr {tm : FinTM2} (io bak : List Bool)
+    (S_M : ∀ k : tm.K, List (tm.Γ k)) (k : tm.K) (l : List (tm.Γ k)) :
+    Function.update (mkStk io bak S_M) (.inr k) l =
+      mkStk io bak (Function.update S_M k l) := by
+  funext x
+  cases x with
+  | inl b => cases b <;> simp [mkStk, Function.update]
+  | inr k' =>
+      by_cases h : k' = k
+      · subst h; simp [mkStk, Function.update]
+      · simp [mkStk, Function.update, h]
 
-private lemma update_liftStk_out (tm : FinTM2) (bak out out' : List Bool)
-    (S : ∀ k, List (tm.Γ k)) :
-    Function.update (liftStk tm bak out S) .out out' =
-      liftStk tm bak out' S := by
-  funext k'
-  cases k' with
-  | orig j =>
-    rw [Function.update_of_ne (by simp)]
-    rfl
-  | backup =>
-    rw [Function.update_of_ne (by simp)]
-    rfl
-  | out =>
-    rw [Function.update_self]
-    rfl
+private def embedStmt {tm : FinTM2} :
+    TM2.Stmt tm.Γ tm.Λ tm.σ → TM2.Stmt (H3Γ tm) (Fin 4 ⊕ tm.Λ) (Option Bool × tm.σ)
+  | .push k f q => .push (.inr k) (fun s => f s.2) (embedStmt q)
+  | .peek k f q => .peek (.inr k) (fun s o => (s.1, f s.2 o)) (embedStmt q)
+  | .pop k f q => .pop (.inr k) (fun s o => (s.1, f s.2 o)) (embedStmt q)
+  | .load f q => .load (fun s => (s.1, f s.2)) (embedStmt q)
+  | .branch f q₁ q₂ => .branch (fun s => f s.2) (embedStmt q₁) (embedStmt q₂)
+  | .goto f => .goto (fun s => .inr (f s.2))
+  | .halt => .goto (fun _ => .inl 2)
 
-private def copyToBackupStmt {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D) :
-    TM2.Stmt (liftΓ c.tm) (Λ' c.tm.Λ) (c.tm.σ × Option Bool) :=
-  TM2.Stmt.pop (.orig c.tm.k₀) (fun s o => (s.1, o.map c.inputAlphabet))
-    (TM2.Stmt.branch (fun s => s.2.isSome)
-      (TM2.Stmt.push .backup (fun s => s.2.getD false)
-        (TM2.Stmt.push .out (fun s => s.2.getD false)
-          (TM2.Stmt.goto (fun _ => .copyToBackup))))
-      (TM2.Stmt.goto (fun _ => .restoreInput)))
-
-private def restoreInputStmt {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D) :
-    TM2.Stmt (liftΓ c.tm) (Λ' c.tm.Λ) (c.tm.σ × Option Bool) :=
-  TM2.Stmt.pop .out (fun s o => (s.1, o))
-    (TM2.Stmt.branch (fun s => s.2.isSome)
-      (TM2.Stmt.push (.orig c.tm.k₀) (fun s => c.inputAlphabet.invFun (s.2.getD false))
-        (TM2.Stmt.goto (fun _ => .restoreInput)))
-      (TM2.Stmt.load (fun _ => (c.tm.initialState, none))
-        (TM2.Stmt.goto (fun _ => .orig c.tm.main))))
-
-private def postStmt {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D)
-    (b : Bool) : TM2.Stmt (liftΓ c.tm) (Λ' c.tm.Λ) (c.tm.σ × Option Bool) :=
-  TM2.Stmt.pop (.orig c.tm.k₁) (fun s o => (s.1, o.map c.outputAlphabet))
-    (TM2.Stmt.branch (fun s => s.2 == some b)
-      (TM2.Stmt.goto (fun _ => .drainBackup))
-      (TM2.Stmt.goto (fun _ => .copyOut)))
-
-private def drainBackupStmt {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D)
-    (a : List Bool) : TM2.Stmt (liftΓ c.tm) (Λ' c.tm.Λ) (c.tm.σ × Option Bool) :=
-  TM2.Stmt.pop .backup (fun s o => (s.1, o))
-    (TM2.Stmt.branch (fun s => s.2.isSome)
-      (TM2.Stmt.goto (fun _ => .drainBackup))
-      (pushList .out a.reverse
-        (TM2.Stmt.load (fun _ => (c.tm.initialState, none)) TM2.Stmt.halt)))
-
-private def copyOutStmt {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D) :
-    TM2.Stmt (liftΓ c.tm) (Λ' c.tm.Λ) (c.tm.σ × Option Bool) :=
-  TM2.Stmt.pop .backup (fun s o => (s.1, o))
-    (TM2.Stmt.branch (fun s => s.2.isSome)
-      (TM2.Stmt.push .out (fun s => s.2.getD false)
-        (TM2.Stmt.goto (fun _ => .copyOut)))
-      (TM2.Stmt.load (fun _ => (c.tm.initialState, none)) TM2.Stmt.halt))
-
-private abbrev wrapTM {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D)
-    (b : Bool) (a : List Bool) : FinTM2 where
-  K := K' c.tm.K
-  kDecidableEq := inferInstance
-  kFin := @instFintypeK' c.tm.K c.tm.kFin
-  k₀ := .orig c.tm.k₀
-  k₁ := .out
-  Γ := liftΓ c.tm
-  Λ := Λ' c.tm.Λ
-  main := .copyToBackup
-  ΛFin := @instFintypeΛ' c.tm.Λ c.tm.ΛFin
-  σ := c.tm.σ × Option Bool
-  initialState := (c.tm.initialState, none)
-  σFin := @instFintypeProd c.tm.σ (Option Bool) c.tm.σFin inferInstance
-  Γk₀Fin := c.tm.Γk₀Fin
-  m
-    | .orig l => liftStmt c.tm (c.tm.m l)
-    | .copyToBackup => copyToBackupStmt c
-    | .restoreInput => restoreInputStmt c
-    | .post => postStmt c b
-    | .drainBackup => drainBackupStmt c a
-    | .copyOut => copyOutStmt c
-
-private def mkCfg {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D)
-    (b : Bool) (a : List Bool) (l : Option (Λ' c.tm.Λ)) (v : c.tm.σ × Option Bool)
-    (stk : ∀ k', List (liftΓ c.tm k')) : (wrapTM c b a).Cfg :=
-  ⟨l, v, stk⟩
-
-private def liftCfg {D : List Bool → Bool} (c : TM2ComputableInPolyTime id encodeBool D)
-    (b : Bool) (a : List Bool) (bak : List Bool) (cfg : c.tm.Cfg) : (wrapTM c b a).Cfg where
-  l := some (cfg.l.elim .post .orig)
-  var := (cfg.var, none)
-  stk := liftStk c.tm bak [] cfg.stk
-
-private lemma stepAux_liftStmt {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak : List Bool) (q : TM2.Stmt c.tm.Γ c.tm.Λ c.tm.σ)
-    (v : c.tm.σ) (S : ∀ k, List (c.tm.Γ k)) :
-    TM2.stepAux (liftStmt c.tm q) (v, none) (liftStk c.tm bak [] S) =
-      liftCfg c b a bak (TM2.stepAux q v S) := by
-  induction q generalizing v S with
+private lemma stepAux_embedStmt {tm : FinTM2}
+    (q : TM2.Stmt tm.Γ tm.Λ tm.σ) (vH : Option Bool) (vM : tm.σ)
+    (io bak : List Bool) (S_M : ∀ k : tm.K, List (tm.Γ k)) :
+    let r := TM2.stepAux q vM S_M
+    TM2.stepAux (embedStmt q) (vH, vM) (mkStk io bak S_M) =
+      ⟨some (r.l.elim (.inl 2) .inr), (vH, r.var), mkStk io bak r.stk⟩ := by
+  induction q generalizing vM S_M with
   | push k f q ih =>
-    simp only [liftStmt, TM2.stepAux, liftStk]
-    rw [update_liftStk_orig]
-    exact ih v (Function.update S k (f v :: S k))
+      simp only [embedStmt, TM2.stepAux, mkStk]
+      erw [update_mkStk_inr]
+      exact ih vM (Function.update S_M k (f vM :: S_M k))
   | peek k f q ih =>
-    simp only [liftStmt, TM2.stepAux, liftStk]
-    exact ih (f v (S k).head?) S
+      simp only [embedStmt, TM2.stepAux, mkStk]
+      exact ih (f vM (S_M k).head?) S_M
   | pop k f q ih =>
-    simp only [liftStmt, TM2.stepAux, liftStk]
-    rw [update_liftStk_orig]
-    exact ih (f v (S k).head?) (Function.update S k (S k).tail)
+      simp only [embedStmt, TM2.stepAux, mkStk]
+      erw [update_mkStk_inr]
+      exact ih (f vM (S_M k).head?) (Function.update S_M k (S_M k).tail)
   | load f q ih =>
-    simp only [liftStmt, TM2.stepAux]
-    exact ih (f v) S
+      simp only [embedStmt, TM2.stepAux]
+      exact ih (f vM) S_M
   | branch f q₁ q₂ ih₁ ih₂ =>
-    simp only [liftStmt, TM2.stepAux]
-    cases hf : f v
-    · exact ih₂ v S
-    · exact ih₁ v S
+      simp only [embedStmt, TM2.stepAux]
+      cases f vM
+      · exact ih₂ vM S_M
+      · exact ih₁ vM S_M
   | goto f =>
-    rfl
+      simp [embedStmt, TM2.stepAux]
   | halt =>
-    rfl
+      simp [embedStmt, TM2.stepAux]
 
-private lemma step_liftCfg {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak : List Bool) {cfg cfg' : c.tm.Cfg} (h : c.tm.step cfg = some cfg') :
-    (wrapTM c b a).step (liftCfg c b a bak cfg) = some (liftCfg c b a bak cfg') := by
-  cases cfg with
-  | mk l v S =>
-    cases l with
-    | none => simp [FinTM2.step, TM2.step] at h
-    | some l =>
-      simp only [FinTM2.step, TM2.step] at h
-      cases h
-      exact congrArg some (stepAux_liftStmt c b a bak (c.tm.m l) v S)
-
-private lemma iterate_flip_bind_none {α : Type*} (f : α → Option α) (n : ℕ) :
-    (flip bind f)^[n] none = none := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [Function.iterate_succ_apply]; exact ih
-
-private lemma flip_bind_some {α : Type*} (f : α → Option α) (x : α) :
-    flip bind f (some x) = f x := rfl
-
-private lemma iterate_add_apply_bind {α : Type*} (f : α → Option α) (m n : ℕ)
-    {x y z : α}
-    (h1 : (flip bind f)^[m] (some x) = some y)
-    (h2 : (flip bind f)^[n] (some y) = some z) :
-    (flip bind f)^[m + n] (some x) = some z := by
-  rw [Nat.add_comm, Function.iterate_add_apply, h1, h2]
-
-private lemma iterate_liftCfg {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak : List Bool) (n : ℕ) {cfg cfg' : c.tm.Cfg}
-    (h : (flip bind c.tm.step)^[n] (some cfg) = some cfg') :
-    (flip bind (wrapTM c b a).step)^[n] (some (liftCfg c b a bak cfg)) =
-      some (liftCfg c b a bak cfg') := by
-  induction n generalizing cfg with
+private lemma iterate_step_embed {tm : FinTM2}
+    (m_host : Fin 4 ⊕ tm.Λ → TM2.Stmt (H3Γ tm) (Fin 4 ⊕ tm.Λ) (Option Bool × tm.σ))
+    (hm : ∀ l : tm.Λ, m_host (.inr l) = embedStmt (tm.m l))
+    (vH : Option Bool) (io bak : List Bool) :
+    ∀ (steps : ℕ) (l : tm.Λ) (vM vM' : tm.σ) (S_M S_M' : ∀ k : tm.K, List (tm.Γ k)),
+      (flip bind tm.step)^[steps] (some ⟨some l, vM, S_M⟩) = some ⟨none, vM', S_M'⟩ →
+      (flip bind (TM2.step m_host))^[steps]
+          (some ⟨some (.inr l), (vH, vM), mkStk io bak S_M⟩) =
+        some ⟨some (.inl 2), (vH, vM'), mkStk io bak S_M'⟩ := by
+  intro steps
+  induction steps with
   | zero =>
-    simp only [Function.iterate_zero, id_eq, Option.some.injEq] at h ⊢
-    rw [h]
-  | succ n ih =>
-    rw [Function.iterate_succ_apply] at h ⊢
-    change (flip bind c.tm.step)^[n] (c.tm.step cfg) = some cfg' at h
-    cases hstep : c.tm.step cfg with
-    | none =>
-      rw [hstep, iterate_flip_bind_none] at h
+      intro l vM vM' S_M S_M' h
+      simp only [Function.iterate_zero_apply] at h
       cases h
-    | some cfg₁ =>
-      rw [hstep] at h
-      change (flip bind (wrapTM c b a).step)^[n]
-        ((wrapTM c b a).step (liftCfg c b a bak cfg)) = _
-      rw [step_liftCfg c b a bak hstep]
-      exact ih h
+  | succ steps ih =>
+      intro l vM vM' S_M S_M' h
+      rw [Function.iterate_succ_apply] at h ⊢
+      change (flip bind tm.step)^[steps] (tm.step ⟨some l, vM, S_M⟩) = _ at h
+      change (flip bind (TM2.step m_host))^[steps]
+        (TM2.step m_host ⟨some (.inr l), (vH, vM), mkStk io bak S_M⟩) = _
+      have hMstep : tm.step ⟨some l, vM, S_M⟩ = some (TM2.stepAux (tm.m l) vM S_M) := rfl
+      have hHstep : TM2.step m_host ⟨some (.inr l), (vH, vM), mkStk io bak S_M⟩ =
+          some (TM2.stepAux (embedStmt (tm.m l)) (vH, vM) (mkStk io bak S_M)) := by
+        simp [TM2.step, hm]
+      rw [hMstep] at h
+      rw [hHstep, stepAux_embedStmt (tm.m l) vH vM io bak S_M]
+      rcases hr : TM2.stepAux (tm.m l) vM S_M with ⟨rl, rv, rs⟩
+      rw [hr] at h
+      cases rl with
+      | none =>
+          cases steps with
+          | zero =>
+              simp only [Function.iterate_zero_apply, Option.some.injEq] at h ⊢
+              rcases h with ⟨⟩
+              rfl
+          | succ steps' =>
+              change (flip bind tm.step)^[steps'] (tm.step ⟨none, rv, rs⟩) = _ at h
+              have hnone : tm.step ⟨none, rv, rs⟩ = none := rfl
+              rw [hnone, iterate_bind_none] at h
+              nomatch h
+      | some l' =>
+          exact ih l' rv vM' rs S_M' h
 
-private def inputStk (tm : FinTM2) (s : List (tm.Γ tm.k₀)) : ∀ k, List (tm.Γ k) :=
-  fun k => if h : k = tm.k₀ then h ▸ s else []
+private def h3Prog {D : List Bool → Bool} (M : TM2ComputableInPolyTime id encodeBool D)
+    (b : Bool) (a : List Bool) :
+    Fin 4 ⊕ M.tm.Λ → TM2.Stmt (H3Γ M.tm) (Fin 4 ⊕ M.tm.Λ) (Option Bool × M.tm.σ)
+  | .inr l => embedStmt (M.tm.m l)
+  | .inl 0 =>
+      .pop (.inl false) (fun s o => (o, s.2))
+        (.branch (fun s => s.1.isSome)
+          (.push (.inl true) (fun s => s.1.getD false)
+            (.load (fun s => (none, s.2)) (.goto (fun _ => .inl 0))))
+          (.load (fun s => (none, s.2)) (.goto (fun _ => .inl 1))))
+  | .inl 1 =>
+      .pop (.inl true) (fun s o => (o, s.2))
+        (.branch (fun s => s.1.isSome)
+          (.push (.inl false) (fun s => s.1.getD false)
+            (.push (.inr M.tm.k₀) (fun s => M.inputAlphabet.invFun (s.1.getD false))
+              (.load (fun s => (none, s.2)) (.goto (fun _ => .inl 1)))))
+          (.load (fun s => (none, s.2)) (.goto (fun _ => .inr M.tm.main))))
+  | .inl 2 =>
+      .pop (.inr M.tm.k₁) (fun s o => (o.map M.outputAlphabet, s.2))
+        (.branch (fun s => s.1 == some b)
+          (.load (fun s => (none, s.2)) (.goto (fun _ => .inl 3)))
+          (.load (fun s => (none, s.2)) .halt))
+  | .inl 3 =>
+      .pop (.inl false) (fun s o => (o, s.2))
+        (.branch (fun s => s.1.isSome)
+          (.load (fun s => (none, s.2)) (.goto (fun _ => .inl 3)))
+          (.load (fun s => (none, s.2)) (pushList (.inl false) a .halt)))
 
-private lemma inputStk_self (tm : FinTM2) (s : List (tm.Γ tm.k₀)) :
-    inputStk tm s tm.k₀ = s := by
-  dsimp only [inputStk]
-  rw [dif_pos rfl]
+private def h3TM {D : List Bool → Bool} (M : TM2ComputableInPolyTime id encodeBool D)
+    (b : Bool) (a : List Bool) : FinTM2 :=
+  letI : Fintype M.tm.K := M.tm.kFin
+  letI : Fintype M.tm.Λ := M.tm.ΛFin
+  letI : Fintype M.tm.σ := M.tm.σFin
+  { K := Bool ⊕ M.tm.K
+    k₀ := .inl false
+    k₁ := .inl false
+    Γ := H3Γ M.tm
+    Λ := Fin 4 ⊕ M.tm.Λ
+    main := .inl 0
+    σ := Option Bool × M.tm.σ
+    initialState := (none, M.tm.initialState)
+    Γk₀Fin := inferInstanceAs (Fintype Bool)
+    m := h3Prog M b a }
 
-private lemma update_inputStk_self (tm : FinTM2) (s s' : List (tm.Γ tm.k₀)) :
-    Function.update (inputStk tm s) tm.k₀ s' = inputStk tm s' := by
+private lemma initList_h3TM {D : List Bool → Bool} (M : TM2ComputableInPolyTime id encodeBool D)
+    (b : Bool) (a x : List Bool) :
+    initList (h3TM M b a) x =
+      ⟨some (.inl 0), (none, M.tm.initialState), mkStk x [] (fun _ => [])⟩ := by
+  unfold initList
+  dsimp only [h3TM]
+  congr 1
   funext k
-  by_cases h : k = tm.k₀
-  · subst h
-    rw [Function.update_self, inputStk_self]
-  · rw [Function.update_of_ne h]
-    dsimp only [inputStk]
-    rw [dif_neg h, dif_neg h]
+  cases k with
+  | inl c => cases c <;> simp [mkStk] <;> rfl
+  | inr k' => simp [mkStk]
 
-private lemma inputStk_nil (tm : FinTM2) :
-    inputStk tm [] = (fun _ => []) := by
+private lemma haltList_h3TM {D : List Bool → Bool} (M : TM2ComputableInPolyTime id encodeBool D)
+    (b : Bool) (a res : List Bool) :
+    haltList (h3TM M b a) res =
+      ⟨none, (none, M.tm.initialState), mkStk res [] (fun _ => [])⟩ := by
+  unfold haltList
+  dsimp only [h3TM]
+  congr 1
   funext k
-  dsimp only [inputStk]
+  cases k with
+  | inl c => cases c <;> simp [mkStk] <;> rfl
+  | inr k' => simp [mkStk]
+
+private lemma initList_nil_stk (tm : FinTM2) :
+    (initList tm []).stk = fun _ => [] := by
+  funext k
+  unfold initList
+  dsimp only
   split_ifs with h
   · subst h; rfl
   · rfl
 
-private lemma initList_wrapTM {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (s : List (c.tm.Γ c.tm.k₀)) :
-    initList (wrapTM c b a) s =
-      mkCfg c b a (some .copyToBackup) (c.tm.initialState, none)
-        (liftStk c.tm [] [] (inputStk c.tm s)) := by
-  simp only [initList, mkCfg]
-  congr 1
-  funext k'
-  cases k' with
-  | backup => rfl
-  | out => rfl
-  | orig k =>
-    by_cases hk : k = c.tm.k₀
-    · subst hk
-      dsimp only [liftStk, inputStk]
-      rw [dif_pos rfl, dif_pos rfl]
-      rfl
-    · dsimp only [liftStk, inputStk]
-      rw [dif_neg (by simp [hk]), dif_neg hk]
+private lemma update_initList_stk {tm : FinTM2} (l : List (tm.Γ tm.k₀)) (g : tm.Γ tm.k₀) :
+    Function.update (initList tm l).stk tm.k₀ (g :: (initList tm l).stk tm.k₀) =
+      (initList tm (g :: l)).stk := by
+  funext k
+  by_cases hk : k = tm.k₀
+  · subst hk; simp [initList, Function.update]
+  · simp [initList, Function.update, hk]
 
-private lemma initList_orig_eq {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak : List Bool) (s : List (c.tm.Γ c.tm.k₀)) :
-    liftCfg c b a bak (initList c.tm s) =
-      mkCfg c b a (some (.orig c.tm.main)) (c.tm.initialState, none)
-        (liftStk c.tm bak [] (inputStk c.tm s)) := by
-  simp only [liftCfg, initList, mkCfg]
-  congr 1
-  funext k'
-  cases k' with
-  | backup => rfl
-  | out => rfl
-  | orig k =>
-    by_cases hk : k = c.tm.k₀
-    · subst hk
-      dsimp only [liftStk, inputStk]
-      rw [dif_pos rfl, dif_pos rfl]
-      rfl
-    · dsimp only [liftStk, inputStk]
-      rw [dif_neg hk, dif_neg hk]
+private lemma clear_haltList_stk {tm : FinTM2} (g : tm.Γ tm.k₁) :
+    Function.update (haltList tm [g]).stk tm.k₁ ((haltList tm [g]).stk tm.k₁).tail =
+      fun _ => [] := by
+  funext k
+  by_cases hk : k = tm.k₁
+  · subst hk; simp [haltList, Function.update]
+  · simp [haltList, Function.update, hk]
 
-private lemma iterate_copyToBackup {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (rem acc : List Bool) (v : Option Bool) :
-    (flip bind (wrapTM c b a).step)^[rem.length + 1]
-      (some (mkCfg c b a (some .copyToBackup) (c.tm.initialState, v)
-        (liftStk c.tm acc acc (inputStk c.tm (rem.map c.inputAlphabet.invFun))))) =
-      some (mkCfg c b a (some .restoreInput) (c.tm.initialState, none)
-        (liftStk c.tm (rem.reverse ++ acc) (rem.reverse ++ acc) (fun _ => []))) := by
-  induction rem generalizing acc v with
+private lemma phase_rev1 {D : List Bool → Bool} (M : TM2ComputableInPolyTime id encodeBool D)
+    (b : Bool) (a : List Bool) (vM : M.tm.σ) (S_M : ∀ k : M.tm.K, List (M.tm.Γ k)) :
+    ∀ (xs acc : List Bool),
+      (flip bind (h3TM M b a).step)^[xs.length + 1]
+          (some ⟨some (.inl 0), (none, vM), mkStk xs acc S_M⟩) =
+        some ⟨some (.inl 1), (none, vM), mkStk [] (xs.reverse ++ acc) S_M⟩ := by
+  intro xs
+  induction xs with
   | nil =>
-    simp only [List.length_nil, Nat.zero_add, Function.iterate_one, flip_bind_some,
-      List.map_nil, List.reverse_nil, List.nil_append]
-    change some (TM2.stepAux (copyToBackupStmt c) (c.tm.initialState, v)
-      (liftStk c.tm acc acc (inputStk c.tm []))) = _
-    congr 1
-    simp only [copyToBackupStmt, TM2.stepAux, liftStk, inputStk_self, List.head?_nil,
-      Option.map_none, Option.isSome_none, Bool.cond_false, List.tail_nil]
-    rw [update_liftStk_orig, update_inputStk_self, inputStk_nil]
-    rfl
-  | cons hd tl ih =>
-    rw [List.length_cons, Nat.add_right_comm, Function.iterate_succ_apply, flip_bind_some]
-    have hstep :
-        (wrapTM c b a).step
-          (mkCfg c b a (some .copyToBackup) (c.tm.initialState, v)
-            (liftStk c.tm acc acc
-              (inputStk c.tm ((hd :: tl).map c.inputAlphabet.invFun)))) =
-          some (mkCfg c b a (some .copyToBackup) (c.tm.initialState, some hd)
-            (liftStk c.tm (hd :: acc) (hd :: acc)
-              (inputStk c.tm (tl.map c.inputAlphabet.invFun)))) := by
-      change some (TM2.stepAux (copyToBackupStmt c) (c.tm.initialState, v)
-        (liftStk c.tm acc acc (inputStk c.tm (c.inputAlphabet.invFun hd :: tl.map c.inputAlphabet.invFun)))) = _
+      intro acc
+      change (h3TM M b a).step ⟨some (.inl 0), (none, vM), mkStk [] acc S_M⟩ = _
+      change some (TM2.stepAux (h3Prog M b a (.inl 0)) (none, vM) (mkStk [] acc S_M)) = _
       congr 1
-      simp only [copyToBackupStmt, TM2.stepAux, liftStk, inputStk_self, List.head?_cons,
-        Option.map_some, Option.isSome_some, Bool.cond_true, Option.getD_some, List.tail_cons]
-      have hhd : c.inputAlphabet (c.inputAlphabet.invFun hd) = hd := c.inputAlphabet.right_inv hd
-      rw [hhd, update_liftStk_orig, update_inputStk_self, update_liftStk_backup, update_liftStk_out]
+      simp only [h3Prog, TM2.stepAux, mkStk, List.head?_nil, List.tail_nil,
+        Option.isSome_none, cond_false, List.reverse_nil, List.nil_append]
+      erw [update_mkStk_io]
       rfl
-    rw [hstep]
-    simpa [List.reverse_cons, List.append_assoc] using ih (hd :: acc) (some hd)
+  | cons c cs ih =>
+      intro acc
+      simp only [List.length_cons]
+      rw [Function.iterate_succ_apply]
+      have hstep : (h3TM M b a).step ⟨some (.inl 0), (none, vM), mkStk (c :: cs) acc S_M⟩ =
+          some ⟨some (.inl 0), (none, vM), mkStk cs (c :: acc) S_M⟩ := by
+        change some (TM2.stepAux (h3Prog M b a (.inl 0)) (none, vM) (mkStk (c :: cs) acc S_M)) = _
+        congr 1
+        simp only [h3Prog, TM2.stepAux, mkStk, List.head?_cons, List.tail_cons,
+          Option.isSome_some, cond_true, Option.getD_some]
+        erw [update_mkStk_io]
+        simp only [mkStk]
+        erw [update_mkStk_bak]
+        rfl
+      change (flip bind (h3TM M b a).step)^[cs.length + 1]
+        ((h3TM M b a).step ⟨some (.inl 0), (none, vM), mkStk (c :: cs) acc S_M⟩) = _
+      rw [hstep]
+      simpa [List.reverse_cons] using ih (c :: acc)
 
-private lemma iterate_restoreInput {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak rem acc : List Bool) (v : Option Bool) :
-    (flip bind (wrapTM c b a).step)^[rem.length + 1]
-      (some (mkCfg c b a (some .restoreInput) (c.tm.initialState, v)
-        (liftStk c.tm bak rem (inputStk c.tm (acc.map c.inputAlphabet.invFun))))) =
-      some (mkCfg c b a (some (.orig c.tm.main)) (c.tm.initialState, none)
-        (liftStk c.tm bak []
-          (inputStk c.tm ((rem.reverse ++ acc).map c.inputAlphabet.invFun)))) := by
-  induction rem generalizing acc v with
+private lemma phase_rev2 {D : List Bool → Bool} (M : TM2ComputableInPolyTime id encodeBool D)
+    (b : Bool) (a : List Bool) (vM : M.tm.σ) :
+    ∀ (bak io : List Bool) (accM : List (M.tm.Γ M.tm.k₀)),
+      (flip bind (h3TM M b a).step)^[bak.length + 1]
+          (some ⟨some (.inl 1), (none, vM), mkStk io bak (initList M.tm accM).stk⟩) =
+        some ⟨some (.inr M.tm.main), (none, vM),
+          mkStk (bak.reverse ++ io) []
+            (initList M.tm ((bak.map M.inputAlphabet.invFun).reverse ++ accM)).stk⟩ := by
+  intro bak
+  induction bak with
   | nil =>
-    simp only [List.length_nil, Nat.zero_add, Function.iterate_one, flip_bind_some,
-      List.reverse_nil, List.nil_append]
-    change some (TM2.stepAux (restoreInputStmt c) (c.tm.initialState, v)
-      (liftStk c.tm bak [] (inputStk c.tm (acc.map c.inputAlphabet.invFun)))) = _
-    congr 1
-    simp only [restoreInputStmt, TM2.stepAux, liftStk, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil]
-    rw [update_liftStk_out]
-    rfl
-  | cons hd tl ih =>
-    rw [List.length_cons, Nat.add_right_comm, Function.iterate_succ_apply, flip_bind_some]
-    have hstep :
-        (wrapTM c b a).step
-          (mkCfg c b a (some .restoreInput) (c.tm.initialState, v)
-            (liftStk c.tm bak (hd :: tl) (inputStk c.tm (acc.map c.inputAlphabet.invFun)))) =
-          some (mkCfg c b a (some .restoreInput) (c.tm.initialState, some hd)
-            (liftStk c.tm bak tl
-              (inputStk c.tm ((hd :: acc).map c.inputAlphabet.invFun)))) := by
-      change some (TM2.stepAux (restoreInputStmt c) (c.tm.initialState, v)
-        (liftStk c.tm bak (hd :: tl) (inputStk c.tm (acc.map c.inputAlphabet.invFun)))) = _
+      intro io accM
+      change (h3TM M b a).step
+        ⟨some (.inl 1), (none, vM), mkStk io [] (initList M.tm accM).stk⟩ = _
+      change some (TM2.stepAux (h3Prog M b a (.inl 1)) (none, vM)
+        (mkStk io [] (initList M.tm accM).stk)) = _
       congr 1
-      simp only [restoreInputStmt, TM2.stepAux, liftStk, List.head?_cons, Option.isSome_some,
-        Bool.cond_true, Option.getD_some, List.tail_cons, List.map_cons]
-      rw [update_liftStk_out, update_liftStk_orig]
-      simp only [liftStk, inputStk_self, update_inputStk_self]
+      simp only [h3Prog, TM2.stepAux, mkStk, List.head?_nil, List.tail_nil,
+        Option.isSome_none, cond_false, List.map_nil, List.reverse_nil, List.nil_append]
+      erw [update_mkStk_bak]
       rfl
-    rw [hstep]
-    simpa [List.reverse_cons, List.append_assoc] using ih (hd :: acc) (some hd)
+  | cons c cs ih =>
+      intro io accM
+      simp only [List.length_cons]
+      rw [Function.iterate_succ_apply]
+      have hstep : (h3TM M b a).step
+          ⟨some (.inl 1), (none, vM), mkStk io (c :: cs) (initList M.tm accM).stk⟩ =
+          some ⟨some (.inl 1), (none, vM),
+            mkStk (c :: io) cs (initList M.tm (M.inputAlphabet.invFun c :: accM)).stk⟩ := by
+        change some (TM2.stepAux (h3Prog M b a (.inl 1)) (none, vM)
+          (mkStk io (c :: cs) (initList M.tm accM).stk)) = _
+        congr 1
+        simp only [h3Prog, TM2.stepAux, mkStk, List.head?_cons, List.tail_cons,
+          Option.isSome_some, cond_true, Option.getD_some]
+        erw [update_mkStk_bak]
+        simp only [mkStk]
+        erw [update_mkStk_io]
+        simp only [mkStk]
+        erw [update_mkStk_inr]
+        rw [update_initList_stk]
+        rfl
+      change (flip bind (h3TM M b a).step)^[cs.length + 1]
+        ((h3TM M b a).step
+          ⟨some (.inl 1), (none, vM), mkStk io (c :: cs) (initList M.tm accM).stk⟩) = _
+      rw [hstep]
+      simpa [List.map_cons, List.reverse_cons] using ih (c :: io) (M.inputAlphabet.invFun c :: accM)
 
-private lemma haltList_stk_self (tm : FinTM2) (s : List (tm.Γ tm.k₁)) :
-    (haltList tm s).stk tm.k₁ = s := by
-  dsimp only [haltList]
-  rw [dif_pos rfl]
-  rfl
-
-private lemma haltList_stk_ne (tm : FinTM2) (s : List (tm.Γ tm.k₁)) {k : tm.K} (hk : k ≠ tm.k₁) :
-    (haltList tm s).stk k = [] := by
-  dsimp only [haltList]
-  rw [dif_neg hk]
-
-private lemma step_post {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak : List Bool) (r : Bool) :
-    (wrapTM c b a).step (liftCfg c b a bak (haltList c.tm [c.outputAlphabet.invFun r])) =
-      some (mkCfg c b a (some (if r = b then .drainBackup else .copyOut))
-        (c.tm.initialState, some r)
-        (liftStk c.tm bak [] (fun _ => []))) := by
-  change some (TM2.stepAux (postStmt c b) (c.tm.initialState, none)
-    (liftStk c.tm bak [] (haltList c.tm [c.outputAlphabet.invFun r]).stk)) = _
-  congr 1
-  simp only [postStmt, TM2.stepAux, liftStk, haltList_stk_self, List.head?_cons, Option.map_some,
-    List.tail_cons]
-  have hr : c.outputAlphabet (c.outputAlphabet.invFun r) = r := c.outputAlphabet.right_inv r
-  rw [hr]
-  have hempty :
-      Function.update (liftStk c.tm bak [] (haltList c.tm [c.outputAlphabet.invFun r]).stk)
-        (.orig c.tm.k₁) [] = liftStk c.tm bak [] (fun _ => []) := by
-    rw [update_liftStk_orig]
-    congr 1
-    funext k
-    by_cases hk : k = c.tm.k₁
-    · subst hk; rw [Function.update_self]
-    · rw [Function.update_of_ne hk]; exact haltList_stk_ne c.tm _ hk
-  rw [hempty]
-  by_cases hrb : r = b
-  · subst hrb
-    simp [mkCfg]
-  · have hne : ((some r == some b) : Bool) = false := by
-      simp [hrb]
-    simp [hrb, hne, mkCfg]
-
-private lemma liftStk_out_eq_haltList {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (out : List Bool) :
-    mkCfg c b a none (c.tm.initialState, none) (liftStk c.tm [] out (fun _ => [])) =
-      haltList (wrapTM c b a) out := by
-  dsimp only [haltList, mkCfg]
-  congr 1
-  funext k'
-  cases k' with
-  | orig k =>
-    rw [dif_neg (by simp)]
-    rfl
-  | backup =>
-    rw [dif_neg (by simp)]
-    rfl
-  | out =>
-    rw [dif_pos rfl]
-    rfl
-
-private lemma iterate_drainBackup {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak : List Bool) (v : Option Bool) :
-    (flip bind (wrapTM c b a).step)^[bak.length + 1]
-      (some (mkCfg c b a (some .drainBackup) (c.tm.initialState, v)
-        (liftStk c.tm bak [] (fun _ => [])))) =
-      some (haltList (wrapTM c b a) a) := by
-  induction bak generalizing v with
+private lemma phase_clear {D : List Bool → Bool} (M : TM2ComputableInPolyTime id encodeBool D)
+    (b : Bool) (a : List Bool) (vM : M.tm.σ) :
+    ∀ (xs : List Bool),
+      (flip bind (h3TM M b a).step)^[xs.length + 1]
+          (some ⟨some (.inl 3), (none, vM), mkStk xs [] (fun _ => [])⟩) =
+        some ⟨none, (none, vM), mkStk a [] (fun _ => [])⟩ := by
+  intro xs
+  induction xs with
   | nil =>
-    simp only [List.length_nil, Nat.zero_add, Function.iterate_one, flip_bind_some]
-    change some (TM2.stepAux (drainBackupStmt c a) (c.tm.initialState, v)
-      (liftStk c.tm [] [] (fun _ => []))) = _
-    congr 1
-    simp only [drainBackupStmt, TM2.stepAux, liftStk, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil, stepAux_pushList, List.reverse_reverse]
-    rw [update_liftStk_backup, update_liftStk_out]
-    simp only [liftStk, List.append_nil]
-    exact liftStk_out_eq_haltList c b a a
-  | cons hd tl ih =>
-    rw [List.length_cons, Nat.add_right_comm, Function.iterate_succ_apply, flip_bind_some]
-    have hstep :
-        (wrapTM c b a).step
-          (mkCfg c b a (some .drainBackup) (c.tm.initialState, v)
-            (liftStk c.tm (hd :: tl) [] (fun _ => []))) =
-          some (mkCfg c b a (some .drainBackup) (c.tm.initialState, some hd)
-            (liftStk c.tm tl [] (fun _ => []))) := by
-      change some (TM2.stepAux (drainBackupStmt c a) (c.tm.initialState, v)
-        (liftStk c.tm (hd :: tl) [] (fun _ => []))) = _
+      change (h3TM M b a).step ⟨some (.inl 3), (none, vM), mkStk [] [] (fun _ => [])⟩ = _
+      change some (TM2.stepAux (h3Prog M b a (.inl 3)) (none, vM)
+        (mkStk [] [] (fun _ => []))) = _
       congr 1
-      simp only [drainBackupStmt, TM2.stepAux, liftStk, List.head?_cons, Option.isSome_some,
-        Bool.cond_true, List.tail_cons]
-      rw [update_liftStk_backup]
+      simp only [h3Prog, TM2.stepAux, mkStk, List.head?_nil, List.tail_nil,
+        Option.isSome_none, cond_false]
+      erw [update_mkStk_io]
+      rw [stepAux_pushList]
+      simp only [TM2.stepAux, mkStk, List.append_nil]
+      erw [update_mkStk_io]
       rfl
-    rw [hstep]
-    exact ih (some hd)
+  | cons c cs ih =>
+      simp only [List.length_cons]
+      rw [Function.iterate_succ_apply]
+      have hstep : (h3TM M b a).step
+          ⟨some (.inl 3), (none, vM), mkStk (c :: cs) [] (fun _ => [])⟩ =
+          some ⟨some (.inl 3), (none, vM), mkStk cs [] (fun _ => [])⟩ := by
+        change some (TM2.stepAux (h3Prog M b a (.inl 3)) (none, vM)
+          (mkStk (c :: cs) [] (fun _ => []))) = _
+        congr 1
+        simp only [h3Prog, TM2.stepAux, mkStk, List.head?_cons, List.tail_cons,
+          Option.isSome_some, cond_true]
+        erw [update_mkStk_io]
+        rfl
+      change (flip bind (h3TM M b a).step)^[cs.length + 1]
+        ((h3TM M b a).step ⟨some (.inl 3), (none, vM), mkStk (c :: cs) [] (fun _ => [])⟩) = _
+      rw [hstep]
+      exact ih
 
-private lemma iterate_copyOut {D : List Bool → Bool}
-    (c : TM2ComputableInPolyTime id encodeBool D) (b : Bool) (a : List Bool)
-    (bak out : List Bool) (v : Option Bool) :
-    (flip bind (wrapTM c b a).step)^[bak.length + 1]
-      (some (mkCfg c b a (some .copyOut) (c.tm.initialState, v)
-        (liftStk c.tm bak out (fun _ => [])))) =
-      some (haltList (wrapTM c b a) (bak.reverse ++ out)) := by
-  induction bak generalizing out v with
-  | nil =>
-    simp only [List.length_nil, Nat.zero_add, Function.iterate_one, flip_bind_some,
-      List.reverse_nil, List.nil_append]
-    change some (TM2.stepAux (copyOutStmt c) (c.tm.initialState, v)
-      (liftStk c.tm [] out (fun _ => []))) = _
-    congr 1
-    simp only [copyOutStmt, TM2.stepAux, liftStk, List.head?_nil, Option.isSome_none,
-      Bool.cond_false, List.tail_nil]
-    rw [update_liftStk_backup]
-    exact liftStk_out_eq_haltList c b a out
-  | cons hd tl ih =>
-    rw [List.length_cons, Nat.add_right_comm, Function.iterate_succ_apply, flip_bind_some]
-    have hstep :
-        (wrapTM c b a).step
-          (mkCfg c b a (some .copyOut) (c.tm.initialState, v)
-            (liftStk c.tm (hd :: tl) out (fun _ => []))) =
-          some (mkCfg c b a (some .copyOut) (c.tm.initialState, some hd)
-            (liftStk c.tm tl (hd :: out) (fun _ => []))) := by
-      change some (TM2.stepAux (copyOutStmt c) (c.tm.initialState, v)
-        (liftStk c.tm (hd :: tl) out (fun _ => []))) = _
+theorem proof_H3 : OMA.R_opg_p_vs_np_R9.H3 := by
+  rintro D ⟨M⟩ b a
+  let timePoly : Polynomial ℕ := M.time + Polynomial.C 3 * Polynomial.X + Polynomial.C 4
+  refine ⟨⟨⟨h3TM M b a, Equiv.refl Bool, Equiv.refl Bool⟩, timePoly, fun x => ?_⟩⟩
+  have h1 : (flip bind (h3TM M b a).step)^[x.length + 1]
+      (some (initList (h3TM M b a) x)) =
+      some ⟨some (.inl 1), (none, M.tm.initialState),
+        mkStk [] x.reverse (initList M.tm []).stk⟩ := by
+    refine (congrArg (fun c => (flip bind (h3TM M b a).step)^[x.length + 1] (some c))
+      (initList_h3TM M b a x)).trans ?_
+    rw [initList_nil_stk]
+    simpa [List.append_nil] using
+      phase_rev1 M b a M.tm.initialState (fun _ => []) x []
+  have h2 : (flip bind (h3TM M b a).step)^[x.length + 1]
+      (some ⟨some (.inl 1), (none, M.tm.initialState),
+        mkStk [] x.reverse (initList M.tm []).stk⟩) =
+      some ⟨some (.inr M.tm.main), (none, M.tm.initialState),
+        mkStk x [] (initList M.tm (x.map M.inputAlphabet.invFun)).stk⟩ := by
+    have h2' := phase_rev2 M b a M.tm.initialState x.reverse [] []
+    simpa [List.length_reverse, List.append_nil, List.map_reverse] using h2'
+  have hM := M.outputsFun x
+  have hMsteps : (flip bind M.tm.step)^[hM.steps]
+      (some ⟨some M.tm.main, M.tm.initialState,
+        (initList M.tm (x.map M.inputAlphabet.invFun)).stk⟩) =
+      some ⟨none, M.tm.initialState,
+        (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk⟩ := by
+    simpa [Computability.encodeBool, initList, haltList] using hM.evals_in_steps
+  have h3 : (flip bind (h3TM M b a).step)^[hM.steps]
+      (some ⟨some (.inr M.tm.main), (none, M.tm.initialState),
+        mkStk x [] (initList M.tm (x.map M.inputAlphabet.invFun)).stk⟩) =
+      some ⟨some (.inl 2), (none, M.tm.initialState),
+        mkStk x [] (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk⟩ :=
+    iterate_step_embed (h3Prog M b a) (fun _ => rfl) none x [] hM.steps
+      M.tm.main M.tm.initialState M.tm.initialState
+      (initList M.tm (x.map M.inputAlphabet.invFun)).stk
+      (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk hMsteps
+  have h123 := iterate_bind_trans (iterate_bind_trans h1 h2) h3
+  have htime : timePoly.eval x.length = M.time.eval x.length + 3 * x.length + 4 := by
+    simp [timePoly]
+  have hMle : hM.steps ≤ M.time.eval x.length := hM.steps_le_m
+  by_cases hDb : D x = b
+  · have h4 : (flip bind (h3TM M b a).step)^[1]
+        (some ⟨some (.inl 2), (none, M.tm.initialState),
+          mkStk x [] (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk⟩) =
+        some ⟨some (.inl 3), (none, M.tm.initialState), mkStk x [] (fun _ => [])⟩ := by
+      change (h3TM M b a).step ⟨some (.inl 2), (none, M.tm.initialState),
+        mkStk x [] (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk⟩ = _
+      change some (TM2.stepAux (h3Prog M b a (.inl 2)) (none, M.tm.initialState)
+        (mkStk x [] (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk)) = _
       congr 1
-      simp only [copyOutStmt, TM2.stepAux, liftStk, List.head?_cons, Option.isSome_some,
-        Bool.cond_true, Option.getD_some, List.tail_cons]
-      rw [update_liftStk_backup, update_liftStk_out]
+      simp only [h3Prog, TM2.stepAux, mkStk]
+      have hhead : ((haltList M.tm [M.outputAlphabet.invFun (D x)]).stk M.tm.k₁).head? =
+          some (M.outputAlphabet.invFun (D x)) := by
+        simp [haltList]
+      erw [hhead]
+      have hinv : M.outputAlphabet (M.outputAlphabet.invFun (D x)) = D x :=
+        M.outputAlphabet.right_inv (D x)
+      simp only [Option.map_some]
+      rw [hinv, hDb]
+      simp only [beq_self_eq_true, cond_true]
+      erw [update_mkStk_inr]
+      erw [clear_haltList_stk]
       rfl
-    rw [hstep]
-    simpa [List.reverse_cons, List.append_assoc] using ih (hd :: out) (some hd)
+    have h5 : (flip bind (h3TM M b a).step)^[x.length + 1]
+        (some ⟨some (.inl 3), (none, M.tm.initialState), mkStk x [] (fun _ => [])⟩) =
+        some (haltList (h3TM M b a) a) :=
+      (phase_clear M b a M.tm.initialState x).trans
+        (congrArg some (haltList_h3TM M b a a).symm)
+    exact
+      { steps := x.length + 1 + (x.length + 1) + hM.steps + 1 + (x.length + 1)
+        evals_in_steps := by
+          change (flip bind (h3TM M b a).step)^[x.length + 1 + (x.length + 1) + hM.steps + 1 + (x.length + 1)]
+              (some (initList (h3TM M b a) (List.map id x))) =
+            some (haltList (h3TM M b a) (List.map id (if D x = b then a else x)))
+          erw [List.map_id, List.map_id]
+          simp only [hDb, ↓reduceIte]
+          exact iterate_bind_trans (iterate_bind_trans h123 h4) h5
+        steps_le_m := by
+          simp only [id_eq, htime]
+          omega }
+  · have h4 : (flip bind (h3TM M b a).step)^[1]
+        (some ⟨some (.inl 2), (none, M.tm.initialState),
+          mkStk x [] (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk⟩) =
+        some (haltList (h3TM M b a) x) := by
+      refine Eq.trans ?_ (congrArg some (haltList_h3TM M b a x).symm)
+      change (h3TM M b a).step ⟨some (.inl 2), (none, M.tm.initialState),
+        mkStk x [] (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk⟩ = _
+      change some (TM2.stepAux (h3Prog M b a (.inl 2)) (none, M.tm.initialState)
+        (mkStk x [] (haltList M.tm [M.outputAlphabet.invFun (D x)]).stk)) = _
+      congr 1
+      simp only [h3Prog, TM2.stepAux, mkStk]
+      have hhead : ((haltList M.tm [M.outputAlphabet.invFun (D x)]).stk M.tm.k₁).head? =
+          some (M.outputAlphabet.invFun (D x)) := by
+        simp [haltList]
+      erw [hhead]
+      have hinv : M.outputAlphabet (M.outputAlphabet.invFun (D x)) = D x :=
+        M.outputAlphabet.right_inv (D x)
+      have hne : (some (D x) == some b) = false := by
+        simp [hDb]
+      simp only [Option.map_some, hinv, hne, cond_false]
+      erw [update_mkStk_inr]
+      erw [clear_haltList_stk]
+      rfl
+    exact
+      { steps := x.length + 1 + (x.length + 1) + hM.steps + 1
+        evals_in_steps := by
+          change (flip bind (h3TM M b a).step)^[x.length + 1 + (x.length + 1) + hM.steps + 1]
+              (some (initList (h3TM M b a) (List.map id x))) =
+            some (haltList (h3TM M b a) (List.map id (if D x = b then a else x)))
+          erw [List.map_id, List.map_id]
+          simp only [hDb, ↓reduceIte]
+          exact iterate_bind_trans h123 h4
+        steps_le_m := by
+          simp only [id_eq, htime]
+          omega }
 
-end OMA.R_opg_p_vs_np_R9.H3Proof
+end OMA.P_opg_p_vs_np_R9_H3
 
-theorem OMA.solution : OMA.R_opg_p_vs_np_R9.H3 := by
-  intro D ⟨c⟩ b a
-  refine ⟨{
-    tm := OMA.R_opg_p_vs_np_R9.H3Proof.wrapTM c b a
-    inputAlphabet := c.inputAlphabet
-    outputAlphabet := Equiv.refl Bool
-    time := c.time + Polynomial.C 3 * Polynomial.X + Polynomial.C 4
-    outputsFun := fun x => ?_
-  }⟩
-  have hrun : EvalsToInTime c.tm.step
-      (initList c.tm (List.map c.inputAlphabet.invFun (id x)))
-      (Option.map (haltList c.tm) (some (List.map c.outputAlphabet.invFun (encodeBool (D x)))))
-      (c.time.eval (id x).length) := c.outputsFun x
-  refine {
-    steps := (x.length + 1) + (x.length + 1) + hrun.steps + 1 + (x.length + 1)
-    evals_in_steps := ?_
-    steps_le_m := ?_
-  }
-  · have hA :
-        (flip bind (OMA.R_opg_p_vs_np_R9.H3Proof.wrapTM c b a).step)^[x.length + 1]
-          (some (initList (OMA.R_opg_p_vs_np_R9.H3Proof.wrapTM c b a)
-            (List.map c.inputAlphabet.invFun x))) =
-          some (OMA.R_opg_p_vs_np_R9.H3Proof.mkCfg c b a (some .restoreInput)
-            (c.tm.initialState, none)
-            (OMA.R_opg_p_vs_np_R9.H3Proof.liftStk c.tm x.reverse x.reverse (fun _ => []))) := by
-      rw [OMA.R_opg_p_vs_np_R9.H3Proof.initList_wrapTM]
-      simpa using OMA.R_opg_p_vs_np_R9.H3Proof.iterate_copyToBackup c b a x [] none
-    have hB :
-        (flip bind (OMA.R_opg_p_vs_np_R9.H3Proof.wrapTM c b a).step)^[x.length + 1]
-          (some (OMA.R_opg_p_vs_np_R9.H3Proof.mkCfg c b a (some .restoreInput)
-            (c.tm.initialState, none)
-            (OMA.R_opg_p_vs_np_R9.H3Proof.liftStk c.tm x.reverse x.reverse (fun _ => [])))) =
-          some (OMA.R_opg_p_vs_np_R9.H3Proof.liftCfg c b a x.reverse
-            (initList c.tm (List.map c.inputAlphabet.invFun x))) := by
-      rw [OMA.R_opg_p_vs_np_R9.H3Proof.initList_orig_eq]
-      have h := OMA.R_opg_p_vs_np_R9.H3Proof.iterate_restoreInput c b a x.reverse x.reverse [] none
-      simpa [OMA.R_opg_p_vs_np_R9.H3Proof.inputStk_nil] using h
-    have hAB := OMA.R_opg_p_vs_np_R9.H3Proof.iterate_add_apply_bind _ _ _ hA hB
-    have hSim := OMA.R_opg_p_vs_np_R9.H3Proof.iterate_liftCfg c b a x.reverse
-      hrun.steps hrun.evals_in_steps
-    have hABSim := OMA.R_opg_p_vs_np_R9.H3Proof.iterate_add_apply_bind _ _ _ hAB hSim
-    have hPost :
-        (flip bind (OMA.R_opg_p_vs_np_R9.H3Proof.wrapTM c b a).step)^[1]
-          (some (OMA.R_opg_p_vs_np_R9.H3Proof.liftCfg c b a x.reverse
-            (haltList c.tm (List.map c.outputAlphabet.invFun (encodeBool (D x)))))) =
-          some (OMA.R_opg_p_vs_np_R9.H3Proof.mkCfg c b a
-            (some (if D x = b then .drainBackup else .copyOut))
-            (c.tm.initialState, some (D x))
-            (OMA.R_opg_p_vs_np_R9.H3Proof.liftStk c.tm x.reverse [] (fun _ => []))) := by
-      simp only [Function.iterate_one, OMA.R_opg_p_vs_np_R9.H3Proof.flip_bind_some]
-      exact OMA.R_opg_p_vs_np_R9.H3Proof.step_post c b a x.reverse (D x)
-    have hABSimPost := OMA.R_opg_p_vs_np_R9.H3Proof.iterate_add_apply_bind _ _ _ hABSim hPost
-    have hFinish :
-        (flip bind (OMA.R_opg_p_vs_np_R9.H3Proof.wrapTM c b a).step)^[x.length + 1]
-          (some (OMA.R_opg_p_vs_np_R9.H3Proof.mkCfg c b a
-            (some (if D x = b then .drainBackup else .copyOut))
-            (c.tm.initialState, some (D x))
-            (OMA.R_opg_p_vs_np_R9.H3Proof.liftStk c.tm x.reverse [] (fun _ => [])))) =
-          some (haltList (OMA.R_opg_p_vs_np_R9.H3Proof.wrapTM c b a)
-            (if D x = b then a else x)) := by
-      by_cases hDb : D x = b
-      · simp only [hDb, ↓reduceIte]
-        simpa using OMA.R_opg_p_vs_np_R9.H3Proof.iterate_drainBackup c b a x.reverse (some b)
-      · simp only [hDb, ↓reduceIte]
-        simpa using OMA.R_opg_p_vs_np_R9.H3Proof.iterate_copyOut c b a x.reverse [] (some (D x))
-    have hAll := OMA.R_opg_p_vs_np_R9.H3Proof.iterate_add_apply_bind _ _ _ hABSimPost hFinish
-    simpa [List.map_id] using hAll
-  · have hle := hrun.steps_le_m
-    dsimp only [id_eq] at hle
-    simp only [id_eq, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C,
-      Polynomial.eval_X]
-    omega
+theorem OMA.solution : OMA.R_opg_p_vs_np_R9.H3 :=
+  OMA.P_opg_p_vs_np_R9_H3.proof_H3

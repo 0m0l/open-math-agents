@@ -1,329 +1,184 @@
 import OMAStatements.S_mo_409826
-
-namespace OMA_mo_409826_Proof
+import Mathlib.Algebra.Ring.MinimalAxioms
+import Mathlib.Algebra.Ring.Basic
 
 open OMA.S_mo_409826
 
-/-! ### Part 1: Group Factorization Criterion -/
+namespace Nearby
 
-private theorem grp_mul_right_inv (G : GroupData) (a : G.Carrier) : G.mul a (G.inv a) = G.one := by
-  have h1 : G.mul (G.inv (G.mul a (G.inv a))) (G.mul a (G.inv a)) = G.one :=
-    G.mul_left_inv _
-  have h2 : G.mul (G.mul a (G.inv a)) (G.mul a (G.inv a)) = G.mul a (G.inv a) := by
-    rw [G.mul_assoc, ← G.mul_assoc (G.inv a), G.mul_left_inv, G.one_mul]
-  have h3 := congrArg (fun x => G.mul (G.inv (G.mul a (G.inv a))) x) h2
-  rw [← G.mul_assoc, h1, G.one_mul] at h3
-  exact h3
+lemma cancel (G : GroupData) (x y z : G.Carrier)
+    (h : G.mul x y = G.mul x z) : y = z := by
+  have e := congrArg (G.mul (G.inv x)) h
+  simpa only [← G.mul_assoc, G.mul_left_inv, G.one_mul] using e
 
-private theorem grp_mul_one (G : GroupData) (a : G.Carrier) : G.mul a G.one = a := by
-  rw [← G.mul_left_inv a, ← G.mul_assoc, grp_mul_right_inv, G.one_mul]
+lemma mapOne {G H : GroupData} (f : GroupHom G H) : f.toFun G.one = H.one := by
+  have h := f.map_mul G.one G.one
+  rw [G.one_mul] at h
+  have r (x : H.Carrier) : H.mul x H.one = x := by
+    apply cancel H (H.inv x)
+    rw [← H.mul_assoc, H.mul_left_inv, H.one_mul]
+  apply cancel H (f.toFun G.one)
+  rw [r, ← h]
 
-private theorem grp_hom_one {G H : GroupData} (f : GroupHom G H) : f.toFun G.one = H.one := by
-  have h : H.mul (f.toFun G.one) (f.toFun G.one) = f.toFun G.one := by
-    rw [← f.map_mul, G.one_mul]
-  have h2 := congrArg (fun x => H.mul (H.inv (f.toFun G.one)) x) h
-  rw [← H.mul_assoc, H.mul_left_inv, H.one_mul] at h2
-  exact h2
-
-private theorem grp_hom_inv {G H : GroupData} (f : GroupHom G H) (a : G.Carrier) :
-    f.toFun (G.inv a) = H.inv (f.toFun a) := by
-  have h : H.mul (f.toFun (G.inv a)) (f.toFun a) = H.one := by
-    rw [← f.map_mul, G.mul_left_inv, grp_hom_one]
-  have h2 := congrArg (fun x => H.mul x (H.inv (f.toFun a))) h
-  rw [H.mul_assoc, grp_mul_right_inv, grp_mul_one, H.one_mul] at h2
-  exact h2
-
-private theorem part1 (S : ExactSeqWithSec) (H : GroupData) (ρ : GroupHom S.G H) :
-    (FactorsThrough S.π ρ ↔ ∀ k : S.K.Carrier, ρ.toFun (S.ι.toFun k) = H.one) ∧
-    (∀ (sp : InertiaKernelSplit S),
-      FactorsThrough S.π ρ ↔
-        (∀ p : sp.P.Carrier, ρ.toFun (S.ι.toFun (sp.embP.toFun p)) = H.one) ∧
-        (∀ t : sp.Tprim.Carrier, ρ.toFun (S.ι.toFun (sp.embT.toFun t)) = H.one)) := by
-  have hcrit : FactorsThrough S.π ρ ↔ ∀ k : S.K.Carrier, ρ.toFun (S.ι.toFun k) = H.one := by
-    constructor
-    · rintro ⟨ρbar, hρbar⟩ k
-      rw [← hρbar (S.ι.toFun k), S.π_ι, grp_hom_one]
-    · intro hker
-      have hsame : ∀ g1 g2 : S.G.Carrier, S.π.toFun g1 = S.π.toFun g2 → ρ.toFun g1 = ρ.toFun g2 := by
-        intro g1 g2 hπ
-        have h1 : S.π.toFun (S.G.mul g1 (S.G.inv g2)) = S.Q.one := by
-          rw [S.π.map_mul, grp_hom_inv, hπ, grp_mul_right_inv]
-        obtain ⟨k, hk⟩ := S.exact _ h1
-        have h2 : H.mul (ρ.toFun g1) (H.inv (ρ.toFun g2)) = H.one := by
-          rw [← grp_hom_inv, ← ρ.map_mul, ← hk, hker k]
-        have h3 := congrArg (fun x => H.mul x (ρ.toFun g2)) h2
-        rw [H.mul_assoc, H.mul_left_inv, grp_mul_one, H.one_mul] at h3
-        exact h3
-      refine ⟨⟨fun q => ρ.toFun (S.sec q), fun q1 q2 => ?_⟩, fun g => ?_⟩
-      · rw [← ρ.map_mul]
-        apply hsame
-        rw [S.π_sec, S.π.map_mul, S.π_sec, S.π_sec]
-      · apply hsame
-        exact S.π_sec (S.π.toFun g)
-  refine ⟨hcrit, fun sp => ?_⟩
-  rw [hcrit]
+lemma criterion (S : ExactSeqWithSec) (H : GroupData) (ρ : GroupHom S.G H) :
+    FactorsThrough S.π ρ ↔ ∀ k, ρ.toFun (S.ι.toFun k) = H.one := by
   constructor
-  · intro h
-    exact ⟨fun p => h (sp.embP.toFun p), fun t => h (sp.embT.toFun t)⟩
-  · rintro ⟨hP, hT⟩ k
-    obtain ⟨p, t, rfl⟩ := sp.gen k
-    rw [S.ι.map_mul, ρ.map_mul, hP p, hT t, H.one_mul]
+  · rintro ⟨f, hf⟩ k
+    rw [← hf, S.π_ι, mapOne]
+  intro hk
+  have same (x y : S.G.Carrier) (e : S.π.toFun x = S.π.toFun y) :
+      ρ.toFun x = ρ.toFun y := by
+    have h : S.π.toFun (S.G.mul (S.G.inv x) y) = S.Q.one := by
+      rw [S.π.map_mul, ← e, ← S.π.map_mul, S.G.mul_left_inv, mapOne]
+    obtain ⟨k, r⟩ := S.exact _ h
+    apply cancel H (ρ.toFun (S.G.inv x))
+    rw [← ρ.map_mul, ← ρ.map_mul, S.G.mul_left_inv, mapOne, ← r, hk]
+  refine ⟨⟨fun q => ρ.toFun (S.sec q), ?_⟩, fun g => same _ _ (S.π_sec _)⟩
+  intro x y
+  rw [← ρ.map_mul]
+  apply same
+  rw [S.π_sec, S.π.map_mul, S.π_sec, S.π_sec]
 
-/-! ### Part 2: Unipotent + Finite-Order Vanishing in Characteristic 0 -/
+lemma nz (E : CharZeroFieldData) (n : Nat) (hn : 0 < n) : natCastF E n ≠ E.zero := by
+  have eq : natCastF E n = Nat.rec E.zero (fun _ x => E.add x E.one) n := by
+    clear hn
+    induction n with
+    | zero => rfl
+    | succ n ih => exact congrArg (fun x => E.add x E.one) ih
+  rw [eq]
+  exact E.char_zero n hn
 
-private theorem alg_add_zero {E : CharZeroFieldData} (A : UnitalEAlg E) (x : A.Carrier) :
-    A.add x A.zero = x := by
-  rw [A.add_comm, A.zero_add]
+local instance algRing {E : CharZeroFieldData} (A : UnitalEAlg E) : Ring A.Carrier :=
+  letI : Add A.Carrier := ⟨A.add⟩
+  letI : Mul A.Carrier := ⟨A.mul⟩
+  letI : Neg A.Carrier := ⟨A.neg⟩
+  letI : Zero A.Carrier := ⟨A.zero⟩
+  letI : One A.Carrier := ⟨A.one⟩
+  Ring.ofMinimalAxioms A.add_assoc A.zero_add A.add_left_neg A.mul_assoc
+    A.one_mul A.mul_one A.left_distrib A.right_distrib
 
-private theorem alg_add_right_neg {E : CharZeroFieldData} (A : UnitalEAlg E) (x : A.Carrier) :
-    A.add x (A.neg x) = A.zero := by
-  rw [A.add_comm, A.add_left_neg]
+lemma vanish (E : CharZeroFieldData) (A : UnitalEAlg E) (T : A.Carrier) (m N : Nat)
+    (hm : 0 < m) (ht : algPow A T m = A.one)
+    (hn : algPow A (A.add T (A.neg A.one)) N = A.zero) : T = A.one := by
+  let D := T - 1
+  have pow (x : A.Carrier) (n : Nat) : algPow A x n = x ^ n := by
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [algPow, ih, pow_succ']
+      rfl
+  rw [pow] at ht hn
+  change T ^ m = 1 at ht
+  change D ^ N = 0 at hn
+  have sz (r : E.Carrier) : A.smul r 0 = 0 := by
+    have e : A.smul r (0 + 0) = A.smul r 0 + A.smul r 0 := A.smul_add _ _ _
+    rw [add_zero] at e
+    exact add_left_cancel (e.symm.trans (add_zero _).symm)
+  have step (x : A.Carrier) (h : D * (D * x) = 0) : D * x = 0 := by
+    let y := D * x
+    have hy : T * y = y := by
+      change (T - 1) * y = 0 at h
+      rwa [sub_mul, one_mul, sub_eq_zero] at h
+    have hx : T * x = x + y := by
+      dsimp [y, D]
+      rw [sub_mul, one_mul, add_comm, sub_add_cancel]
+    have iter (n : Nat) : T ^ n * x = x + A.smul (natCastF E n) y := by
+      induction n with
+      | zero =>
+        have e : A.smul (E.add E.zero E.zero) y = A.smul E.zero y + A.smul E.zero y :=
+          A.add_smul _ _ _
+        rw [E.zero_add] at e
+        have ez : A.smul E.zero y = 0 := add_left_cancel (e.symm.trans (add_zero _).symm)
+        rw [pow_zero, one_mul, natCastF, ez, add_zero]
+      | succ n ih =>
+        have e (r : E.Carrier) : T * A.smul r y = A.smul r (T * y) :=
+          A.smul_mul_right _ _ _
+        rw [pow_succ', mul_assoc, ih, mul_add, e, hy, hx, natCastF, A.add_smul,
+          A.one_smul, add_assoc, add_comm y]
+        rfl
+    have e := iter m
+    rw [ht, one_mul] at e
+    have ey : A.smul (natCastF E m) y = 0 := add_left_cancel (e.symm.trans (add_zero _).symm)
+    have ei := E.mul_inv_cancel _ (nz E m hm)
+    rw [E.mul_comm] at ei
+    change y = 0
+    exact (A.one_smul y).symm.trans (by rw [← ei, A.mul_smul, ey, sz])
+  have hd : D = 0 := by
+    induction N with
+    | zero =>
+      rw [pow_zero] at hn
+      exact (mul_one D).symm.trans (by rw [hn, mul_zero])
+    | succ n ih =>
+      cases n with
+      | zero => simpa using hn
+      | succ k =>
+        apply ih
+        rw [pow_succ']
+        apply step
+        rwa [pow_succ', pow_succ'] at hn
+  exact sub_eq_zero.mp hd
 
-private theorem alg_eq_of_add_neg_zero {E : CharZeroFieldData} (A : UnitalEAlg E) {x y : A.Carrier}
-    (h : A.add x (A.neg y) = A.zero) : x = y := by
-  have h1 := congrArg (fun t => A.add t y) h
-  rw [A.add_assoc, A.add_left_neg, alg_add_zero, A.zero_add] at h1
-  exact h1
+local instance fieldRing (E : CharZeroFieldData) : Ring E.Carrier :=
+  letI : Add E.Carrier := ⟨E.add⟩
+  letI : Mul E.Carrier := ⟨E.mul⟩
+  letI : Neg E.Carrier := ⟨E.neg⟩
+  letI : Zero E.Carrier := ⟨E.zero⟩
+  letI : One E.Carrier := ⟨E.one⟩
+  Ring.ofMinimalAxioms E.add_assoc E.zero_add E.add_left_neg E.mul_assoc
+    E.one_mul (fun a => (E.mul_comm _ _).trans (E.one_mul a)) E.left_distrib
+    (by intro a b c; change E.mul (E.add a b) c = E.add (E.mul a c) (E.mul b c)
+        rw [E.mul_comm, E.left_distrib, E.mul_comm c a, E.mul_comm c b])
 
-private theorem alg_zero_mul {E : CharZeroFieldData} (A : UnitalEAlg E) (x : A.Carrier) :
-    A.mul A.zero x = A.zero := by
-  have h : A.add (A.mul A.zero x) (A.mul A.zero x) = A.add (A.mul A.zero x) A.zero := by
-    rw [← A.right_distrib, A.zero_add, alg_add_zero]
-  have h2 := congrArg (fun t => A.add (A.neg (A.mul A.zero x)) t) h
-  rw [← A.add_assoc, ← A.add_assoc, A.add_left_neg, A.zero_add, A.zero_add] at h2
-  exact h2
+lemma tauPow (E : CharZeroFieldData) (n : Nat) :
+    mat2Pow (tateTau E) n = ⟨E.one, natCastF E n, E.zero, E.one⟩ := by
+  have az (x) : E.add x E.zero = x := add_zero (x : E.Carrier)
+  have zm (x) : E.mul E.zero x = E.zero := zero_mul (x : E.Carrier)
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [mat2Pow, ih]
+    simp only [mat2Mul, tateTau, natCastF, E.one_mul, zm, az, E.zero_add]
 
-private theorem alg_mul_zero {E : CharZeroFieldData} (A : UnitalEAlg E) (x : A.Carrier) :
-    A.mul x A.zero = A.zero := by
-  have h : A.add (A.mul x A.zero) (A.mul x A.zero) = A.add (A.mul x A.zero) A.zero := by
-    rw [← A.left_distrib, A.zero_add, alg_add_zero]
-  have h2 := congrArg (fun t => A.add (A.neg (A.mul x A.zero)) t) h
-  rw [← A.add_assoc, ← A.add_assoc, A.add_left_neg, A.zero_add, A.zero_add] at h2
-  exact h2
+end Nearby
 
-private theorem alg_zero_smul {E : CharZeroFieldData} (A : UnitalEAlg E) (x : A.Carrier) :
-    A.smul E.zero x = A.zero := by
-  have h : A.add (A.smul E.zero x) (A.smul E.zero x) = A.add (A.smul E.zero x) A.zero := by
-    rw [← A.add_smul, E.zero_add, alg_add_zero]
-  have h2 := congrArg (fun t => A.add (A.neg (A.smul E.zero x)) t) h
-  rw [← A.add_assoc, ← A.add_assoc, A.add_left_neg, A.zero_add, A.zero_add] at h2
-  exact h2
+open Nearby
 
-private theorem alg_smul_zero {E : CharZeroFieldData} (A : UnitalEAlg E) (r : E.Carrier) :
-    A.smul r A.zero = A.zero := by
-  have h : A.add (A.smul r A.zero) (A.smul r A.zero) = A.add (A.smul r A.zero) A.zero := by
-    rw [← A.smul_add, A.zero_add, alg_add_zero]
-  have h2 := congrArg (fun t => A.add (A.neg (A.smul r A.zero)) t) h
-  rw [← A.add_assoc, ← A.add_assoc, A.add_left_neg, A.zero_add, A.zero_add] at h2
-  exact h2
-
-private theorem alg_mul_neg {E : CharZeroFieldData} (A : UnitalEAlg E) (x y : A.Carrier) :
-    A.mul x (A.neg y) = A.neg (A.mul x y) := by
-  have h : A.add (A.mul x (A.neg y)) (A.mul x y) = A.zero := by
-    rw [← A.left_distrib, A.add_left_neg, alg_mul_zero]
-  have h2 := congrArg (fun t => A.add t (A.neg (A.mul x y))) h
-  rw [A.add_assoc, alg_add_right_neg, alg_add_zero, A.zero_add] at h2
-  exact h2
-
-private theorem algPow_mul_comm {E : CharZeroFieldData} (A : UnitalEAlg E) (a : A.Carrier) :
-    ∀ n : Nat, A.mul (algPow A a n) a = A.mul a (algPow A a n)
-  | 0 => by dsimp only [algPow]; rw [A.one_mul, A.mul_one]
-  | n + 1 => by dsimp only [algPow]; rw [A.mul_assoc, algPow_mul_comm A a n]
-
-private def geomSum {E : CharZeroFieldData} (A : UnitalEAlg E) (T : A.Carrier) : Nat → A.Carrier
-  | 0 => A.zero
-  | m + 1 => A.add (geomSum A T m) (algPow A T m)
-
-private theorem geomSum_mul_sub_one {E : CharZeroFieldData} (A : UnitalEAlg E) (T : A.Carrier) :
-    ∀ m : Nat, A.mul (geomSum A T m) (A.add T (A.neg A.one)) = A.add (algPow A T m) (A.neg A.one)
-  | 0 => by
-    dsimp only [geomSum, algPow]
-    rw [alg_zero_mul, alg_add_right_neg]
-  | m + 1 => by
-    dsimp only [geomSum]
-    rw [A.right_distrib, geomSum_mul_sub_one A T m]
-    rw [A.left_distrib, alg_mul_neg, A.mul_one, algPow_mul_comm]
-    change A.add (A.add (algPow A T m) (A.neg A.one)) (A.add (algPow A T (m + 1)) (A.neg (algPow A T m))) =
-      A.add (algPow A T (m + 1)) (A.neg A.one)
-    rw [A.add_comm (algPow A T m) (A.neg A.one), A.add_assoc,
-      ← A.add_assoc (algPow A T m), A.add_comm (algPow A T m) (algPow A T (m + 1)),
-      A.add_assoc (algPow A T (m + 1)), alg_add_right_neg, alg_add_zero, A.add_comm]
-
-private theorem algPow_fix_of_mul_zero {E : CharZeroFieldData} (A : UnitalEAlg E) (T y : A.Carrier)
-    (hxy : A.mul (A.add T (A.neg A.one)) y = A.zero) :
-    ∀ j : Nat, A.mul (algPow A T j) y = y
-  | 0 => A.one_mul y
-  | j + 1 => by
-    dsimp only [algPow]
-    rw [A.mul_assoc, algPow_fix_of_mul_zero A T y hxy j]
-    have hT : A.add (A.mul T y) (A.neg y) = A.zero := by
-      have hneg1 : A.mul (A.neg A.one) y = A.neg y := by
-        have h : A.add (A.mul (A.neg A.one) y) y = A.zero := by
-          conv => lhs; rhs; rw [← A.one_mul y]
-          rw [← A.right_distrib, A.add_left_neg, alg_zero_mul]
-        have h2 := congrArg (fun t => A.add t (A.neg y)) h
-        rw [A.add_assoc, alg_add_right_neg, alg_add_zero, A.zero_add] at h2
-        exact h2
-      rw [← hneg1, ← A.right_distrib]
-      exact hxy
-    exact alg_eq_of_add_neg_zero A hT
-
-private theorem geomSum_mul_fix {E : CharZeroFieldData} (A : UnitalEAlg E) (T y : A.Carrier)
-    (hxy : A.mul (A.add T (A.neg A.one)) y = A.zero) :
-    ∀ m : Nat, A.mul (geomSum A T m) y = A.smul (natCastF E m) y
-  | 0 => by
-    dsimp only [geomSum, natCastF]
-    rw [alg_zero_mul, alg_zero_smul]
-  | m + 1 => by
-    dsimp only [geomSum, natCastF]
-    rw [A.right_distrib, geomSum_mul_fix A T y hxy m, algPow_fix_of_mul_zero A T y hxy m,
-      A.add_smul, A.one_smul]
-
-private theorem natCastF_eq_rec (E : CharZeroFieldData) :
-    ∀ m : Nat, natCastF E m = Nat.rec E.zero (fun _ acc => E.add acc E.one) m
-  | 0 => rfl
-  | m + 1 => by dsimp only [natCastF]; rw [natCastF_eq_rec E m]
-
-private theorem natCastF_ne_zero (E : CharZeroFieldData) (m : Nat) (hm : 0 < m) :
-    natCastF E m ≠ E.zero := by
-  rw [natCastF_eq_rec]
-  exact E.char_zero m hm
-
-private theorem part2 (E : CharZeroFieldData) (A : UnitalEAlg E) (T : A.Carrier) (m : Nat)
-    (hm : 0 < m) (hTm : algPow A T m = A.one) :
-    ∀ N : Nat, algPow A (A.add T (A.neg A.one)) N = A.zero → T = A.one
-  | 0, h0 => by
-    dsimp only [algPow] at h0
-    have hT0 : T = A.zero := by rw [← A.mul_one T, h0, alg_mul_zero]
-    rw [hT0, h0]
-  | 1, h1 => by
-    dsimp only [algPow] at h1
-    rw [A.mul_one] at h1
-    exact alg_eq_of_add_neg_zero A h1
-  | k + 2, hk2 => by
-    apply part2 E A T m hm hTm (k + 1)
-    let X := A.add T (A.neg A.one)
-    have hXk1 : A.mul X (algPow A X (k + 1)) = A.zero := hk2
-    have hsmul : A.smul (natCastF E m) (algPow A X (k + 1)) = A.zero := by
-      rw [← geomSum_mul_fix A T (algPow A X (k + 1)) hXk1 m]
-      change A.mul (geomSum A T m) (A.mul X (algPow A X k)) = A.zero
-      rw [← A.mul_assoc, geomSum_mul_sub_one A T m, hTm, alg_add_right_neg, alg_zero_mul]
-    have hne := natCastF_ne_zero E m hm
-    have hcancel := congrArg (fun t => A.smul (E.inv (natCastF E m)) t) hsmul
-    rw [← A.mul_smul, E.mul_comm, E.mul_inv_cancel _ hne, A.one_smul, alg_smul_zero] at hcancel
-    exact hcancel
-
-/-! ### Part 3: Concrete Semistable Frobenius-Monodromy Witness -/
-
-private theorem fld_add_zero (E : CharZeroFieldData) (a : E.Carrier) : E.add a E.zero = a := by
-  rw [E.add_comm, E.zero_add]
-
-private theorem fld_mul_one (E : CharZeroFieldData) (a : E.Carrier) : E.mul a E.one = a := by
-  rw [E.mul_comm, E.one_mul]
-
-private theorem fld_zero_mul (E : CharZeroFieldData) (a : E.Carrier) : E.mul E.zero a = E.zero := by
-  have h : E.add (E.mul a E.zero) (E.mul a E.zero) = E.add (E.mul a E.zero) E.zero := by
-    rw [← E.left_distrib, E.zero_add, fld_add_zero]
-  have h2 := congrArg (fun t => E.add (E.neg (E.mul a E.zero)) t) h
-  rw [← E.add_assoc, ← E.add_assoc, E.add_left_neg, E.zero_add, E.zero_add] at h2
-  rw [E.mul_comm]
-  exact h2
-
-private theorem fld_mul_zero (E : CharZeroFieldData) (a : E.Carrier) : E.mul a E.zero = E.zero := by
-  rw [E.mul_comm, fld_zero_mul]
-
-private theorem fld_add_right_neg (E : CharZeroFieldData) (a : E.Carrier) : E.add a (E.neg a) = E.zero := by
-  rw [E.add_comm, E.add_left_neg]
-
-private theorem fld_neg_zero (E : CharZeroFieldData) : E.neg E.zero = E.zero := by
-  have h := E.add_left_neg E.zero
-  rw [fld_add_zero] at h
-  exact h
-
-private theorem fld_mul_neg (E : CharZeroFieldData) (a b : E.Carrier) :
-    E.mul a (E.neg b) = E.neg (E.mul a b) := by
-  have h : E.add (E.mul a (E.neg b)) (E.mul a b) = E.zero := by
-    rw [← E.left_distrib, E.add_left_neg, fld_mul_zero]
-  have h2 := congrArg (fun t => E.add t (E.neg (E.mul a b))) h
-  rw [E.add_assoc, fld_add_right_neg, fld_add_zero, E.zero_add] at h2
-  exact h2
-
-private theorem fld_neg_mul (E : CharZeroFieldData) (a b : E.Carrier) :
-    E.mul (E.neg a) b = E.neg (E.mul a b) := by
-  rw [E.mul_comm, fld_mul_neg, E.mul_comm]
-
-private theorem fld_neg_neg (E : CharZeroFieldData) (a : E.Carrier) : E.neg (E.neg a) = a := by
-  have h := E.add_left_neg (E.neg a)
-  have h2 := congrArg (fun t => E.add t a) h
-  rw [E.add_assoc, E.add_left_neg, fld_add_zero, E.zero_add] at h2
-  exact h2
-
-private theorem tateTau_pow (E : CharZeroFieldData) :
-    ∀ q : Nat, mat2Pow (tateTau E) q = ⟨E.one, natCastF E q, E.zero, E.one⟩
-  | 0 => rfl
-  | q + 1 => by
-    dsimp only [mat2Pow]
-    rw [tateTau_pow E q]
-    dsimp only [tateTau, mat2Mul, natCastF]
-    congr 1
-    · rw [E.one_mul, fld_mul_zero, fld_add_zero]
-    · rw [E.one_mul, E.one_mul]
-    · rw [fld_zero_mul, fld_mul_zero, E.zero_add]
-    · rw [fld_zero_mul, E.one_mul, E.zero_add]
-
-private theorem part3 (E : CharZeroFieldData) (q : Nat) (hq : 0 < q) :
-    mat2Mul (tatePhi E q) (tatePhiInv E q) = mat2One E ∧
-    mat2Mul (tatePhiInv E q) (tatePhi E q) = mat2One E ∧
-    mat2Mul (mat2Mul (tatePhi E q) (tateTau E)) (tatePhiInv E q) = mat2Pow (tateTau E) q ∧
-    mat2Pow (mat2Add (tateTau E) (mat2Neg (mat2One E))) 2 = mat2Zero E ∧
-    tateTau E ≠ mat2One E := by
-  have hq0 := natCastF_ne_zero E q hq
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · dsimp only [mat2Mul, tatePhi, tatePhiInv, mat2One]
-    congr 1
-    · rw [E.mul_inv_cancel _ hq0, fld_zero_mul, fld_add_zero]
-    · rw [fld_mul_zero, fld_zero_mul, E.zero_add]
-    · rw [fld_zero_mul, fld_mul_zero, E.zero_add]
-    · rw [fld_zero_mul, E.one_mul, E.zero_add]
-  · dsimp only [mat2Mul, tatePhi, tatePhiInv, mat2One]
-    congr 1
-    · rw [E.mul_comm, E.mul_inv_cancel _ hq0, fld_zero_mul, fld_add_zero]
-    · rw [fld_mul_zero, fld_zero_mul, E.zero_add]
-    · rw [fld_zero_mul, fld_mul_zero, E.zero_add]
-    · rw [fld_zero_mul, E.one_mul, E.zero_add]
-  · rw [tateTau_pow E q]
-    dsimp only [mat2Mul, tatePhi, tateTau, tatePhiInv]
-    congr 1 <;> simp only [E.zero_add, fld_add_zero, E.one_mul, fld_mul_one, fld_zero_mul, fld_mul_zero, E.mul_inv_cancel _ hq0]
-  · dsimp only [mat2Pow, mat2Mul, mat2Add, mat2Neg, tateTau, mat2One, mat2Zero]
-    congr 1 <;> simp only [E.zero_add, fld_add_zero, E.one_mul, fld_mul_one, fld_zero_mul, fld_mul_zero, fld_neg_zero, fld_add_right_neg]
-  · intro h
-    have hb := congrArg Mat2.b h
-    exact E.zero_ne_one hb.symm
-
-/-! ### Part 4: Sharpness Counterexamples -/
-
-private theorem part4 :
-    ¬ FactorsThrough kummerProj3 kummerChar ∧
-    (∀ E : CharZeroFieldData,
-      mat2Pow (wildMat3 E) 3 = mat2One E ∧ wildMat3 E ≠ mat2One E) := by
-  refine ⟨?_, fun E => ⟨?_, ?_⟩⟩
-  · rintro ⟨ρbar, hρbar⟩
-    have h0 := hρbar (false, ⟨0, by decide⟩)
-    have h1 := hρbar (true, ⟨0, by decide⟩)
-    dsimp only [kummerProj3, kummerChar] at h0 h1
-    rw [h0] at h1
-    exact Bool.noConfusion h1
-  · dsimp only [mat2Pow, mat2Mul, wildMat3, mat2One]
-    congr 1 <;> simp only [E.zero_add, fld_add_zero, E.one_mul, fld_mul_one, fld_zero_mul, fld_mul_zero,
-      fld_neg_zero, fld_mul_neg, fld_neg_mul, fld_neg_neg, E.add_left_neg, fld_add_right_neg]
-  · intro h
-    have ha := congrArg Mat2.a h
-    exact E.zero_ne_one ha
-
-end OMA_mo_409826_Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_409826.main :=
-  ⟨OMA_mo_409826_Proof.part1,
-   fun E A T m N hm hTm hXN => OMA_mo_409826_Proof.part2 E A T m hm hTm N hXN,
-   OMA_mo_409826_Proof.part3,
-   OMA_mo_409826_Proof.part4⟩
+theorem OMA.solution : type_of% @OMA.S_mo_409826.main := by
+  refine ⟨?_, vanish, ?_, ?_, ?_⟩
+  · intro S H ρ
+    refine ⟨criterion S H ρ, ?_⟩
+    intro sp
+    rw [criterion]
+    constructor
+    · exact fun h => ⟨fun p => h _, fun t => h _⟩
+    rintro ⟨hp, ht⟩ k
+    obtain ⟨p, t, e⟩ := sp.gen k
+    rw [e, S.ι.map_mul, ρ.map_mul, hp, ht, H.one_mul]
+  · intro E q hq
+    letI := fieldRing E
+    have az (x) : E.add x E.zero = x := add_zero (x : E.Carrier)
+    have zm (x) : E.mul E.zero x = E.zero := zero_mul (x : E.Carrier)
+    have mz (x) : E.mul x E.zero = E.zero := mul_zero (x : E.Carrier)
+    have mo (x) : E.mul x E.one = x := mul_one (x : E.Carrier)
+    have an (x) : E.add x (E.neg x) = E.zero := add_neg_cancel (x : E.Carrier)
+    have n0 : E.neg E.zero = E.zero := neg_zero (G := E.Carrier)
+    have hi := E.mul_inv_cancel _ (nz E q hq)
+    have hj := (E.mul_comm _ _).trans hi
+    rw [tauPow]
+    refine ⟨?_, ?_, ?_, ?_, fun h => E.zero_ne_one (congrArg Mat2.b h).symm⟩ <;>
+      simp only [tatePhi, tatePhiInv, tateTau, mat2Pow, mat2Mul, mat2Add, mat2Neg,
+        mat2One, mat2Zero, hi, hj, zm, mz, mo, E.one_mul, n0, an, E.zero_add, az]
+  · rintro ⟨f, hf⟩
+    have e : false = true := (hf (false, 0)).symm.trans (hf (true, 0))
+    cases e
+  · intro E
+    letI := fieldRing E
+    have az (x) : E.add x E.zero = x := add_zero (x : E.Carrier)
+    have zm (x) : E.mul E.zero x = E.zero := zero_mul (x : E.Carrier)
+    have mz (x) : E.mul x E.zero = E.zero := mul_zero (x : E.Carrier)
+    have mo (x) : E.mul x E.one = x := mul_one (x : E.Carrier)
+    have nn : E.mul (E.neg E.one) (E.neg E.one) = E.one :=
+      (neg_mul_neg (1 : E.Carrier) 1).trans (one_mul _)
+    refine ⟨?_, fun h => E.zero_ne_one (congrArg Mat2.a h)⟩
+    simp only [wildMat3, mat2Pow, mat2One, mat2Mul, nn, E.add_left_neg,
+      E.one_mul, mo, zm, mz, az, E.zero_add]

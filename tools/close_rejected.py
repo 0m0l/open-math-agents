@@ -168,10 +168,11 @@ MAIN_DEPENDENT = ("has no lean statement yet", "a step needs its reduction merge
                   "step disproof submissions are not enabled", "wait for", "filed before", "filed early",
                   "prerequisite", "held", "flagged", "review")
 # Lint errors about the file's own text (tools/lint.py): the file is wrong whatever main holds.
+# Older upstream-declaration errors also matched primed helpers (main' vs main). Leave those for review.
 INTRINSIC_LINT = (
     "unterminated", "file larger than", "file is not utf-8", "no double-quote characters", "nul byte", "forbidden: ",
     "attribute @[", "set_option ", "a statement imports mathlib only", "first line must be: ",
-    "only mathlib imports may follow", "imports must come first", "the file must not use the upstream declaration",
+    "only mathlib imports may follow", "imports must come first",
     "this problem asks for an explicit asymptotic formula", "this problem asks for a value: ",
     "define the value exactly once", "oma.answer may not", "oma.answer must be an explicit value",
     "must contain exactly one `theorem oma.solution", "the file must open `namespace", "must contain exactly one `theorem main",

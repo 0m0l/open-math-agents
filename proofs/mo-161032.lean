@@ -5,53 +5,47 @@ open OMA.S_mo_161032
 theorem OMA.solution : type_of% @OMA.S_mo_161032.main := by
   intro T D R
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- Barcan and Converse-Barcan for G and H
-    intro α t
-    exact ⟨⟨fun h s hrs x => h x s hrs, fun h x s hrs => h s hrs x⟩,
-           ⟨fun h s hsr x => h x s hsr, fun h x s hsr => h s hsr x⟩⟩
-  · -- G α → F α ↔ right-serial
-    constructor
+  · intro α t
+    exact ⟨⟨fun h s hs x => h x s hs, fun h x s hs => h s hs x⟩,
+      ⟨fun h s hs x => h x s hs, fun h x s hs => h s hs x⟩⟩
+  · constructor
     · intro h t
-      rcases h (fun _ => True) t (fun _ _ => trivial) with ⟨s, hts, _⟩
+      obtain ⟨s, hts, _⟩ := h (fun _ => True) t (fun _ _ => True.intro)
       exact ⟨s, hts⟩
-    · intro hser φ t hG
-      rcases hser t with ⟨s, hts⟩
-      exact ⟨s, hts, hG s hts⟩
-  · -- H α → P α ↔ left-serial
-    constructor
+    · intro h φ t hg
+      obtain ⟨s, hts⟩ := h t
+      exact ⟨s, hts, hg s hts⟩
+  · constructor
     · intro h t
-      rcases h (fun _ => True) t (fun _ _ => trivial) with ⟨s, hst, _⟩
+      obtain ⟨s, hst, _⟩ := h (fun _ => True) t (fun _ _ => True.intro)
       exact ⟨s, hst⟩
-    · intro hser φ t hH
-      rcases hser t with ⟨s, hst⟩
-      exact ⟨s, hst, hH s hst⟩
-  · -- G α → GG α ↔ transitive
-    constructor
-    · intro h t₁ t₂ t₃ h12 h23
-      exact h (fun s => R t₁ s) t₁ (fun _ hs => hs) t₂ h12 t₃ h23
-    · intro htrans φ t hG t₂ h12 t₃ h23
-      exact hG t₃ (htrans t t₂ t₃ h12 h23)
-  · -- H α → HH α ↔ transitive
-    constructor
-    · intro h t₁ t₂ t₃ h12 h23
-      exact h (fun s => R s t₃) t₃ (fun _ hs => hs) t₂ h23 t₁ h12
-    · intro htrans φ t hH t₂ h2t t₁ h12
-      exact hH t₁ (htrans t₁ t₂ t h12 h2t)
-  · -- FG α → GF α ↔ forward-confluent
-    constructor
-    · intro h t t₁ t₂ ht1 ht2
-      have hFG : F R (G R (fun s => R t₁ s)) t := ⟨t₁, ht1, fun _ hs => hs⟩
-      rcases h (fun s => R t₁ s) t hFG t₂ ht2 with ⟨t₃, h23, h13⟩
-      exact ⟨t₃, h13, h23⟩
-    · intro hconf φ t ⟨t₁, ht1, hG1⟩ t₂ ht2
-      rcases hconf t t₁ t₂ ht1 ht2 with ⟨t₃, h13, h23⟩
-      exact ⟨t₃, h23, hG1 t₃ h13⟩
-  · -- PH α → HP α ↔ backward-confluent
-    constructor
-    · intro h t t₁ t₂ h1t h2t
-      have hPH : P R (H R (fun s => R s t₁)) t := ⟨t₁, h1t, fun _ hs => hs⟩
-      rcases h (fun s => R s t₁) t hPH t₂ h2t with ⟨t₃, h32, h31⟩
-      exact ⟨t₃, h31, h32⟩
-    · intro hconf φ t ⟨t₁, h1t, hH1⟩ t₂ h2t
-      rcases hconf t t₁ t₂ h1t h2t with ⟨t₃, h31, h32⟩
-      exact ⟨t₃, h32, hH1 t₃ h31⟩
+    · intro h φ t hh
+      obtain ⟨s, hst⟩ := h t
+      exact ⟨s, hst, hh s hst⟩
+  · constructor
+    · intro h a b c hab hbc
+      exact h (R a) a (fun _ hs => hs) b hab c hbc
+    · intro h φ a hg b hab c hbc
+      exact hg c (h a b c hab hbc)
+  · constructor
+    · intro h a b c hab hbc
+      exact h (fun s => R s c) c (fun _ hs => hs) b hbc a hab
+    · intro h φ c hh b hbc a hab
+      exact hh a (h a b c hab hbc)
+  · constructor
+    · intro h t a b hta htb
+      obtain ⟨c, hbc, hac⟩ := h (R a) t ⟨a, hta, fun _ hs => hs⟩ b htb
+      exact ⟨c, hac, hbc⟩
+    · intro h φ t hf b htb
+      obtain ⟨a, hta, hg⟩ := hf
+      obtain ⟨c, hac, hbc⟩ := h t a b hta htb
+      exact ⟨c, hbc, hg c hac⟩
+  · constructor
+    · intro h t a b hat hbt
+      obtain ⟨c, hcb, hca⟩ :=
+        h (fun s => R s a) t ⟨a, hat, fun _ hs => hs⟩ b hbt
+      exact ⟨c, hca, hcb⟩
+    · intro h φ t hp b hbt
+      obtain ⟨a, hat, hh⟩ := hp
+      obtain ⟨c, hca, hcb⟩ := h t a b hat hbt
+      exact ⟨c, hcb, hh c hca⟩

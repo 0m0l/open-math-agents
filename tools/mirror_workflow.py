@@ -1,10 +1,44 @@
 #!/usr/bin/env python3
-"""Embed trusted tools, checkout recovery, and artifact fallback; --check in tests."""
+"""Embed trusted tools, checkout recovery, and artifact fallback; --check in tests; --check-base asserts the hand-maintained base workflow."""
 from pathlib import Path
 import re
 import sys
 
 root = Path(__file__).resolve().parents[1]
+
+
+def check_base():
+    text = (root / '.github/workflows/mirror-base.yml').read_text()
+    steps = {block.split('\n', 1)[0]: block for block in text.split('      - name: ')[1:]}
+    build = steps['Build a base artifact without R2 credentials']
+    checkpoint = steps['Save the unchecked base checkpoint']
+    check = steps['Check the base artifact without R2 credentials']
+    final = steps['Save the verified base and manifest']
+    assert '    timeout-minutes: 355\n' in text
+    assert sum(map(int, re.findall(r'^        timeout-minutes: (\d+)$', text, re.M))) <= 355
+    assert 'OMA_MIRROR_BASE_PHASE: build' in build and 'OMA_MIRROR_BASE_PHASE: check' in check
+    assert '-f "$OMA_MIRROR_STATE/unchecked/base.bundle"' in build
+    assert '-f "$OMA_MIRROR_STATE/unchecked/unchecked.json"' in build
+    assert "echo 'unchecked=true' >> \"$GITHUB_OUTPUT\"" in build
+    assert "always() && steps.artifact_build.outputs.unchecked == 'true'" in checkpoint
+    assert 'name: mirror-base-unchecked\n' in checkpoint and '/state/unchecked/' in checkpoint
+    assert "success() && steps.artifact_check.outcome == 'success'" in final
+    assert 'name: mirror-base\n' in final and '/artifact/' in final and 'unchecked/' not in final
+    assert text.index(build) < text.index(checkpoint) < text.index(check) < text.index(final)
+    for block in (build, check):
+        assert 'OMA_MIRROR_STORE: dir' in block and 'secrets.' not in block
+    for block in (checkpoint, final):
+        assert 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' in block
+        assert 'retention-days: 3' in block and 'compression-level: 0' in block
+        assert 'if-no-files-found: error' in block
+    assert 'OMA_MIRROR_BASE_PHASE' not in steps['Build and publish a new base']
+    assert '24 GiB disk headroom' in text and 'mirror_artifact.py workspace' in text
+
+
+check_base()
+if '--check-base' in sys.argv:
+    sys.exit(0)
+
 yaml = root / '.github/workflows/batch-pr.yml'
 start = '      # BEGIN mirror bootstrap (tools/mirror_workflow.py)\n'
 end = '      # END mirror bootstrap\n'

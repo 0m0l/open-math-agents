@@ -1,96 +1,84 @@
 import OMAStatements.S_mo_116956
 
-open CategoryTheory TopologicalSpace
+open OMA.S_mo_116956 CategoryTheory TopologicalSpace Set
 
-namespace OMA.Mo116956Helper
+namespace OMA.P_mo_116956
 
-private lemma locallyFinite_comp {α β ι : Type*} [TopologicalSpace α] [TopologicalSpace β]
-    {g : α → β} (hg : Continuous g) {s : ι → Set β} (hs : LocallyFinite s) :
-    LocallyFinite (fun i => g ⁻¹' s i) := by
-  intro x
-  obtain ⟨t, ht, hfin⟩ := hs (g x)
-  refine ⟨g ⁻¹' t, hg.continuousAt.preimage_mem_nhds ht, hfin.subset ?_⟩
-  rintro i ⟨y, hy1, hy2⟩
-  exact ⟨g y, hy1, hy2⟩
+def restrictPartition {X : Type} [TopologicalSpace X] {U W : Opens X}
+    {ι : Type} (f : PartitionOfUnity ι U) (j : C(W, U)) :
+    PartitionOfUnity ι W where
+  toFun i := (f i).comp j
+  locallyFinite' := f.locallyFinite.preimage_continuous j.continuous
+  nonneg' := fun i x => f.nonneg i (j x)
+  sum_eq_one' x _ := f.sum_eq_one (mem_univ (j x))
+  sum_le_one' x := f.sum_le_one (j x)
 
-private lemma tsupport_comp_subset {α γ : Type*} [TopologicalSpace α] [TopologicalSpace γ]
-    (f : C(α, ℝ)) (g : C(γ, α)) :
-    tsupport (f.comp g) ⊆ g ⁻¹' tsupport f := by
-  have hcl : IsClosed (g ⁻¹' tsupport f) := (isClosed_tsupport f).preimage g.continuous
-  exact closure_minimal (fun _ hx => subset_closure hx) hcl
-
-private def restrictPartitionOfUnity {X : Type} [TopologicalSpace X]
-    {U W : Opens X} (h : W ⟶ U) {ι : Type} (f : PartitionOfUnity ι U) :
-    PartitionOfUnity ι W :=
-  let incl : C(W, U) := ⟨fun x => ⟨x.1, h.le x.2⟩, continuous_subtype_val.subtype_mk _⟩
-  { toFun := fun i => (f i).comp incl
-    locallyFinite' := locallyFinite_comp incl.continuous f.locallyFinite
-    nonneg' := fun i x => f.nonneg i (incl x)
-    sum_eq_one' := fun x _ => f.sum_eq_one (Set.mem_univ (incl x))
-    sum_le_one' := fun x => f.sum_le_one (incl x) }
-
-private def numerableCoverage (X : Type) [TopologicalSpace X] : Coverage (Opens X) where
-  coverings U := {R : Presieve U | OMA.S_mo_116956.IsNumerablePresieve R}
+def numerableCoverage (X : Type) [TopologicalSpace X] : Coverage (Opens X) where
+  coverings U := {R | IsNumerablePresieve R}
   pullback := by
-    intro U W h S hS
-    rcases hS with ⟨ι, f, hf⟩
-    let T : Presieve W := fun {V'} (_ : V' ⟶ W) =>
-      ∃ (V : Opens X) (g : V ⟶ U), S g ∧ V' ≤ V
+    classical
+    intro U W g R hR
+    change IsNumerablePresieve R at hR
+    obtain ⟨ι, f, hf⟩ := hR
+    choose V e he hs using hf
+    let j : C(W, U) := ContinuousMap.inclusion g.le
+    let T : Presieve W := fun Z _ => ∃ i, Z = V i ⊓ W
     refine ⟨T, ?_, ?_⟩
-    · refine ⟨ι, restrictPartitionOfUnity h f, ?_⟩
-      intro i
-      obtain ⟨V, g, hg, hts⟩ := hf i
-      refine ⟨V ⊓ W, homOfLE inf_le_right, ⟨V, g, hg, inf_le_left⟩, ?_⟩
+    · change IsNumerablePresieve T
+      refine ⟨ι, restrictPartition f j, fun i => ?_⟩
+      refine ⟨V i ⊓ W, homOfLE inf_le_right, ⟨i, rfl⟩, ?_⟩
       intro x hx
-      have hx' := tsupport_comp_subset (f i)
-        ⟨fun y : W => (⟨y.1, h.le y.2⟩ : U), continuous_subtype_val.subtype_mk _⟩ hx
-      exact ⟨hts hx', x.2⟩
-    · rintro V' k ⟨V, g, hg, hle⟩
-      exact ⟨V, homOfLE hle, g, hg, Subsingleton.elim _ _⟩
+      have hsub : tsupport ((f i) ∘ j) ⊆ j ⁻¹' tsupport (f i) :=
+        tsupport_comp_subset_preimage (f i) j.continuous
+      have hz : j x ∈ tsupport (f i) := hsub hx
+      exact ⟨hs i hz, x.property⟩
+    · intro Z k hk
+      change ∃ i, Z = V i ⊓ W at hk
+      obtain ⟨i, rfl⟩ := hk
+      exact ⟨V i, homOfLE inf_le_left, e i, he i, Subsingleton.elim _ _⟩
 
-private lemma numerableCoverage_toGrothendieck_le (X : Type) [TopologicalSpace X] :
+theorem numerable_le (X : Type) [TopologicalSpace X] :
     (numerableCoverage X).toGrothendieck ≤ Opens.grothendieckTopology X := by
-  rw [← Coverage.toGrothendieck_toPrecoverage, Precoverage.toGrothendieck_le_iff_le_toPrecoverage]
+  apply ((Coverage.gi (Opens X)).gc _ _).mpr
   intro U R hR
-  rw [GrothendieckTopology.mem_toPrecoverage_iff, Opens.mem_grothendieckTopology]
-  rcases hR with ⟨ι, f, hf⟩
+  change IsNumerablePresieve R at hR
+  obtain ⟨ι, f, hf⟩ := hR
+  apply ((Opens.grothendieckTopology X).mem_toCoverage_iff).mpr
+  apply (Opens.mem_grothendieckTopology X).mpr
   intro x hx
-  have hsum : (∑ᶠ i : ι, f i ⟨x, hx⟩) = 1 := f.sum_eq_one (Set.mem_univ _)
-  have hex : ∃ i : ι, f i ⟨x, hx⟩ ≠ 0 := by
-    by_contra hnone
-    push Not at hnone
-    simp [hnone] at hsum
-  obtain ⟨i, hi⟩ := hex
-  obtain ⟨V, g, hg, hts⟩ := hf i
-  exact ⟨V, g, Sieve.le_generate R _ g hg, hts (subset_closure hi)⟩
+  let y : U := ⟨x, hx⟩
+  obtain ⟨i, hi⟩ := f.exists_pos (mem_univ y)
+  obtain ⟨V, g, hg, hs⟩ := hf i
+  exact ⟨V, g, Sieve.le_generate R V g hg, hs (subset_tsupport _ (ne_of_gt hi))⟩
 
-end OMA.Mo116956Helper
+theorem openCover_numerable {X : Type} [TopologicalSpace X] [T2Space X]
+    {U : Opens X} [ParacompactSpace U] {S : Sieve U}
+    (hS : S ∈ Opens.grothendieckTopology X U) : IsNumerablePresieve S.arrows := by
+  classical
+  let ι := {V : Opens X // ∃ g : V ⟶ U, S g}
+  let A (i : ι) : Set U := Subtype.val ⁻¹' (i.val : Set X)
+  have hopen (i : ι) : IsOpen (A i) := i.val.isOpen.preimage continuous_subtype_val
+  have hcover : univ ⊆ ⋃ i, A i := by
+    intro x _
+    obtain ⟨V, g, hg, hx⟩ := (Opens.mem_grothendieckTopology X).mp hS x.val x.property
+    exact mem_iUnion.mpr ⟨⟨V, g, hg⟩, hx⟩
+  obtain ⟨f, hf⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ A hopen hcover
+  refine ⟨ι, f, fun i => ?_⟩
+  obtain ⟨g, hg⟩ := i.property
+  exact ⟨i.val, g, hg, hf i⟩
+
+end OMA.P_mo_116956
+
+open OMA.P_mo_116956
 
 theorem OMA.solution : type_of% @OMA.S_mo_116956.main := by
   intro X _
-  refine ⟨OMA.Mo116956Helper.numerableCoverage X, ?_,
-    OMA.Mo116956Helper.numerableCoverage_toGrothendieck_le X, ?_⟩
-  · intro U R
-    rfl
-  · intro hT2 hPara
-    apply le_antisymm (OMA.Mo116956Helper.numerableCoverage_toGrothendieck_le X)
-    intro U S hS
-    rw [Opens.mem_grothendieckTopology] at hS
-    have hcov : ∀ x : U, ∃ (V : Opens X) (g : V ⟶ U), S.arrows g ∧ (x : X) ∈ V :=
-      fun x => hS x.1 x.2
-    choose V g hg hmem using hcov
-    have hParaU : ParacompactSpace U := hPara U
-    let W : U → Set U := fun x => {y : U | (y : X) ∈ V x}
-    have hWopen : ∀ x : U, IsOpen (W x) :=
-      fun x => (V x).isOpen.preimage continuous_subtype_val
-    have hWcov : (Set.univ : Set U) ⊆ ⋃ x : U, W x :=
-      fun x _ => Set.mem_iUnion.mpr ⟨x, hmem x⟩
-    obtain ⟨f, hf⟩ := PartitionOfUnity.exists_isSubordinate (s := (Set.univ : Set U))
-      isClosed_univ W hWopen hWcov
-    have hSnum : OMA.S_mo_116956.IsNumerablePresieve S.arrows :=
-      ⟨U, f, fun x => ⟨V x, g x, hg x, hf x⟩⟩
-    have hgen : Sieve.generate S.arrows = S := le_antisymm
-      ((Sieve.generate_le_iff S.arrows S).mpr le_rfl)
-      (Sieve.le_generate S.arrows)
-    rw [Coverage.mem_toGrothendieck, ← hgen]
-    exact Coverage.Saturate.of U S.arrows hSnum
+  refine ⟨numerableCoverage X, fun _ _ => Iff.rfl, numerable_le X, ?_⟩
+  intro hT2 hpara
+  letI : T2Space X := hT2
+  apply le_antisymm (numerable_le X)
+  intro U S hS
+  letI : ParacompactSpace U := hpara U
+  apply Coverage.mem_toGrothendieck.mpr
+  rw [← Sieve.generate_sieve S]
+  exact Coverage.Saturate.of U S.arrows (openCover_numerable hS)

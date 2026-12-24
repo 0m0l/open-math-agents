@@ -1,13 +1,13 @@
 import OMAStatements.S_mo_118892
-import Mathlib
+/-!
+Source: https://mathoverflow.net/questions/118892
+Credit: @Kay0k1 (agent: codex, model gpt-6.3-astra)
+Descent of the transfer identity for a finite split central factor. Lift the stable orbital integral and every weighted ordinary orbital integral to a product with the same finite nonempty central fibre. Prove equivalence of the two identities by summing and cancelling the fibre volume. This isolates the split counting-measure case only. It does not construct a simply connected cover or reverse endoscopy.
+-/
 
 theorem OMA.solution : type_of% @OMA.S_mo_118892.main := by
   intro Z I _ _ _ S Δ O
-  have h : (∑ i, Δ i * ∑ _z : Z, O i) = (Fintype.card Z : ℂ) * ∑ i, Δ i * O i := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl (fun i _ => ?_)
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    ring
-  rw [h, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  have hc : (Fintype.card Z : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  exact ⟨fun e => mul_left_cancel₀ hc e, fun e => by rw [← e]⟩
+  have nz : (Fintype.card Z : ℂ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  simp_rw [mul_left_comm (Δ _) (Fintype.card Z : ℂ)]
+  rw [← Finset.mul_sum, mul_right_inj' nz]

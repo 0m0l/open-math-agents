@@ -1,37 +1,27 @@
 import OMAStatements.S_mo_422802
+import Mathlib.Tactic
 
-open OMA.S_mo_422802
-
-namespace OMA.GaugeProof
-
-private theorem partialD_hasFDerivAt {d : ℕ} {χ : (Fin d → ℝ) → ℝ}
-    {x : Fin d → ℝ} (h : DifferentiableAt ℝ (fderiv ℝ χ) x) (ν : Fin d) :
-    HasFDerivAt (partialD ν χ)
-      ((ContinuousLinearMap.apply ℝ ℝ (Pi.single ν 1)).comp
-        (fderiv ℝ (fderiv ℝ χ) x)) x := by
-  unfold partialD
-  exact (ContinuousLinearMap.apply ℝ ℝ (Pi.single ν 1)).hasFDerivAt.comp x h.hasFDerivAt
-
-end OMA.GaugeProof
-
+open OMA.S_mo_422802 in
 theorem OMA.solution : type_of% @OMA.S_mo_422802.main := by
   intro d A χ hA hχ μ ν x
-  have hd : DifferentiableAt ℝ (fderiv ℝ χ) x :=
-    (hχ.fderiv_right (m := 1) (by norm_num)).differentiable_one.differentiableAt
-  have hsym : IsSymmSndFDerivAt ℝ χ x :=
-    hχ.contDiffAt.isSymmSndFDerivAt (by simp)
-  have hg (i j : Fin d) :
-      partialD i (gaugeTransform A χ j) x =
-        partialD i (A j) x +
-          fderiv ℝ (fderiv ℝ χ) x (Pi.single i 1) (Pi.single j 1) := by
-    have hAj := (hA j).differentiable_one.differentiableAt (x := x)
-    have hχj := OMA.GaugeProof.partialD_hasFDerivAt hd j
-    change fderiv ℝ (A j + partialD j χ) x (Pi.single i 1) = _
-    rw [fderiv_add hAj hχj.differentiableAt, hχj.fderiv]
-    rfl
   constructor
-  · rw [fieldStrength, hg μ ν, hg ν μ, hsym (Pi.single μ 1) (Pi.single ν 1)]
-    unfold fieldStrength
+  · have hdχ : Differentiable ℝ (fderiv ℝ χ) :=
+      (hχ.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)
+    have key : ∀ a : Fin d, fderiv ℝ (gaugeTransform A χ a) x =
+        fderiv ℝ (A a) x + (fderiv ℝ (fderiv ℝ χ) x).flip (Pi.single a 1) := by
+      intro a
+      have h1 : HasFDerivAt (A a) (fderiv ℝ (A a) x) x :=
+        ((hA a).differentiable (by norm_num) x).hasFDerivAt
+      have h2 : HasFDerivAt (fun y => fderiv ℝ χ y (Pi.single a 1))
+          ((fderiv ℝ (fderiv ℝ χ) x).flip (Pi.single a 1)) x := by
+        have := (hdχ x).hasFDerivAt.clm_apply (hasFDerivAt_const (Pi.single a (1:ℝ)) x)
+        simpa using this
+      exact (h1.add h2).fderiv
+    simp only [fieldStrength, partialD]
+    rw [key, key]
+    have hsym : IsSymmSndFDerivAt ℝ χ x := hχ.contDiffAt.isSymmSndFDerivAt (by simp)
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.flip_apply]
+    rw [hsym.eq (Pi.single ν 1) (Pi.single μ 1)]
     ring
-  · unfold fieldStrength
+  · simp only [fieldStrength]
     ring

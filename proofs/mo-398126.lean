@@ -1,26 +1,21 @@
 import OMAStatements.S_mo_398126
 
+open OMA.S_mo_398126
+open Filter Topology
+
 theorem OMA.solution : type_of% @OMA.S_mo_398126.main := by
-  intro n hn ℳ 𝒜 hpos rescale p hcrit
-  obtain ⟨ε, γ, hε, hγ0, hscale⟩ := rescale p
-  have h0 : HasDerivAt (𝒜 ∘ γ) 0 0 := hcrit ε γ hε hγ0
-  have hlin : HasDerivAt (fun t : ℝ => -(n : ℝ) / 2 * t) (-(n : ℝ) / 2) 0 := by
-    simpa using (hasDerivAt_id (0 : ℝ)).const_mul (-(n : ℝ) / 2)
-  have hexp : HasDerivAt (fun t : ℝ => Real.exp (-(n : ℝ) / 2 * t))
-      (Real.exp (-(n : ℝ) / 2 * 0) * (-(n : ℝ) / 2)) 0 :=
-    hlin.exp
-  have hmul : HasDerivAt (fun t : ℝ => Real.exp (-(n : ℝ) / 2 * t) * 𝒜 p)
-      ((-(n : ℝ) / 2) * 𝒜 p) 0 := by
-    simpa using hexp.mul_const (𝒜 p)
-  have heq : (𝒜 ∘ γ) =ᶠ[nhds 0] (fun t : ℝ => Real.exp (-(n : ℝ) / 2 * t) * 𝒜 p) := by
-    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hε] with t ht
-    have habs : |t| < ε := by
-      simpa [Real.dist_eq] using ht
-    exact hscale t habs
-  have h1 : HasDerivAt (𝒜 ∘ γ) ((-(n : ℝ) / 2) * 𝒜 p) 0 := hmul.congr_of_eventuallyEq heq
-  have hzero : (-(n : ℝ) / 2) * 𝒜 p = 0 := h1.unique h0
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
-  have hneg : -(n : ℝ) / 2 * 𝒜 p < 0 := by
-    have hA : 0 < 𝒜 p := hpos p
-    nlinarith
-  linarith
+  intro n hn M A hpos rescale p hcrit
+  obtain ⟨ε, γ, hε, hγ, hscale⟩ := rescale p
+  let k : ℝ := -(n : ℝ) / 2
+  have hlin : HasDerivAt (fun t : ℝ => k * t) k 0 := by
+    simpa only [mul_one] using (hasDerivAt_id' (0 : ℝ)).const_mul k
+  have hd : HasDerivAt (fun t : ℝ => Real.exp (k * t) * A p) (k * A p) 0 := by
+    simpa only [mul_zero, Real.exp_zero, one_mul] using hlin.exp.mul_const (A p)
+  have heq : (A ∘ γ) =ᶠ[𝓝 (0 : ℝ)] (fun t => Real.exp (k * t) * A p) := by
+    apply Metric.eventually_nhds_iff_ball.mpr
+    refine ⟨ε, hε, fun t ht => hscale t ?_⟩
+    simpa only [Metric.mem_ball, Real.dist_eq, sub_zero] using ht
+  have hz := (hd.congr_of_eventuallyEq heq).unique (hcrit ε γ hε hγ)
+  have hn' : (0 : ℝ) < n := by exact_mod_cast (show 0 < n from hn)
+  have hk : k < 0 := div_neg_of_neg_of_pos (neg_neg_of_pos hn') (by norm_num)
+  exact (ne_of_lt (mul_neg_of_neg_of_pos hk (hpos p))) hz

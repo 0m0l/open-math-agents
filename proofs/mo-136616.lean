@@ -1,41 +1,39 @@
 import OMAStatements.S_mo_136616
+import Mathlib.Tactic
+
+lemma w6_sq_zero_136616 {k : Type} [Field k] (x : DualNumber k) (hx : x * x = 0) :
+    x = (x.snd) • DualNumber.eps := by
+  have h1 : x.fst * x.fst = 0 := by
+    have := congrArg TrivSqZeroExt.fst hx
+    simpa using this
+  have h2 : x.fst = 0 := mul_self_eq_zero.mp h1
+  ext <;> simp [h2]
+
+noncomputable def w6_endEquiv_136616 (k : Type) [Field k] :
+    (DualNumber k →ₐ[k] DualNumber k) ≃ k where
+  toFun f := (f DualNumber.eps).snd
+  invFun b := DualNumber.lift ⟨(Algebra.ofId k (DualNumber k), b • DualNumber.eps),
+    by ext <;> simp, fun _ => Commute.all _ _⟩
+  left_inv f := by
+    apply DualNumber.algHom_ext
+    rw [DualNumber.lift_apply_eps]
+    have hff : f DualNumber.eps * f DualNumber.eps = 0 := by
+      rw [← map_mul, DualNumber.eps_mul_eps, map_zero]
+    exact (w6_sq_zero_136616 _ hff).symm
+  right_inv b := by
+    simp
 
 theorem OMA.solution : type_of% @OMA.S_mo_136616.main := by
   intro k _
-  have hkill : ∀ (S : Type) [CommRing S] [Algebra k S] [IsReduced S]
-      (f : DualNumber k →ₐ[k] S),
-      f DualNumber.eps = 0 ∧
-      f = (Algebra.ofId k S).comp (TrivSqZeroExt.fstHom k k k) := by
-    intro S _ _ _ f
-    have heps0 : f DualNumber.eps = 0 := by
-      apply IsReduced.eq_zero (f DualNumber.eps)
-      refine ⟨2, ?_⟩
-      rw [pow_two, ← map_mul, DualNumber.eps_mul_eps, map_zero]
-    refine ⟨heps0, ?_⟩
+  refine ⟨?_, inferInstance, ⟨w6_endEquiv_136616 k⟩, ?_⟩
+  · intro S _ _ _ f
+    have h : f DualNumber.eps * f DualNumber.eps = 0 := by
+      rw [← map_mul, DualNumber.eps_mul_eps, map_zero]
+    have h0 : f DualNumber.eps = 0 := IsReduced.eq_zero _ ⟨2, by rw [pow_two]; exact h⟩
+    refine ⟨h0, ?_⟩
     apply DualNumber.algHom_ext
-    simp [heps0]
-  have hsub : Subsingleton (k →ₐ[k] DualNumber k) := ⟨fun f g => by ext⟩
-  have hequiv : (DualNumber k →ₐ[k] DualNumber k) ≃ k :=
-    { toFun := fun f => (f DualNumber.eps).snd
-      invFun := fun c => DualNumber.lift ⟨(Algebra.ofId k (DualNumber k), c • DualNumber.eps),
-        ⟨by rw [smul_mul_smul_comm, DualNumber.eps_mul_eps, smul_zero],
-         fun _ => Commute.all _ _⟩⟩
-      left_inv := fun f => by
-        apply DualNumber.algHom_ext
-        have hf_sq : f DualNumber.eps * f DualNumber.eps = 0 := by
-          rw [← map_mul, DualNumber.eps_mul_eps, map_zero]
-        have hf_fst : (f DualNumber.eps).fst = 0 := by
-          have h1 : (f DualNumber.eps).fst * (f DualNumber.eps).fst = 0 := by
-            simpa using congrArg TrivSqZeroExt.fst hf_sq
-          exact mul_self_eq_zero.mp h1
-        apply TrivSqZeroExt.ext
-        · simp [hf_fst]
-        · simp
-      right_inv := fun c => by simp }
-  refine ⟨hkill, hsub, ⟨hequiv⟩, ?_⟩
-  rintro ⟨e⟩
-  have h01 : (0 : k) ≠ 1 := zero_ne_one
-  apply h01
-  have hsub2 : Subsingleton (DualNumber k →ₐ[k] DualNumber k) := e.symm.injective.subsingleton
-  have hsubk : Subsingleton k := hequiv.symm.injective.subsingleton
-  exact Subsingleton.elim 0 1
+    rw [h0]
+    simp
+  · rintro ⟨e⟩
+    have : Subsingleton k := (e.trans (w6_endEquiv_136616 k)).symm.subsingleton
+    exact zero_ne_one (Subsingleton.elim (0 : k) 1)

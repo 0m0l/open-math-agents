@@ -1,1290 +1,761 @@
 import OMAStatements.S_mo_488125
+import Mathlib
 
 open OMA.S_mo_488125
 
-namespace OMA_mo_488125_Proof
+namespace OMA.P_mo_488125
 
-/-! ### Section 1: `Sign` Algebra, `List` / `FinPerm` / `cycleCount` Lemmas -/
+-- Sign arithmetic via `ZMod 2`
 
-private theorem sign_mul_pos (s : Sign) : s.mul .pos = s := by cases s <;> rfl
-private theorem sign_pos_mul (s : Sign) : Sign.pos.mul s = s := rfl
-private theorem sign_mul_self (s : Sign) : s.mul s = .pos := by cases s <;> rfl
-private theorem sign_mul_comm (a b : Sign) : a.mul b = b.mul a := by cases a <;> cases b <;> rfl
-private theorem sign_mul_assoc (a b c : Sign) : (a.mul b).mul c = a.mul (b.mul c) := by
-  cases a <;> cases b <;> cases c <;> rfl
+def toZ : Sign → ZMod 2
+  | .pos => 0
+  | .neg => 1
 
-private theorem list_nodup_length_le {α : Type} [DecidableEq α] {l₁ l₂ : List α}
-    (hnd : l₁.Nodup) (hsub : ∀ x ∈ l₁, x ∈ l₂) : l₁.length ≤ l₂.length := by
-  induction l₁ generalizing l₂ with
-  | nil => exact Nat.zero_le _
-  | cons a l₁' ih =>
-    have ha : a ∈ l₂ := hsub a (List.Mem.head _)
-    have hnd' : l₁'.Nodup := (List.nodup_cons.mp hnd).2
-    have hna : a ∉ l₁' := (List.nodup_cons.mp hnd).1
-    have hsub' : ∀ x ∈ l₁', x ∈ l₂.erase a := by
-      intro x hx
-      have hne : x ≠ a := fun h => hna (h ▸ hx)
-      exact List.mem_erase_of_ne hne |>.mpr (hsub x (List.Mem.tail _ hx))
-    have hle := ih hnd' hsub'
-    have her : (l₂.erase a).length + 1 = l₂.length := by
-      have := List.length_erase_of_mem ha
-      have hpos : 0 < l₂.length := List.length_pos_of_mem ha
-      omega
-    simp only [List.length_cons]
-    omega
+theorem toZ_mul (a b : Sign) : toZ (a.mul b) = toZ a + toZ b := by
+  cases a <;> cases b <;> decide
 
-private theorem list_nodup_fin_length_le {n : Nat} {l : List (Fin n)} (hnd : l.Nodup) :
-    l.length ≤ n := by
-  have := list_nodup_length_le hnd (fun x _ => List.mem_finRange x)
-  simpa [List.length_finRange] using this
+theorem toZ_eq_zero (a : Sign) : toZ a = 0 ↔ a = .pos := by
+  cases a <;> decide
 
-private theorem iterateN_add {α : Type} (f : α → α) (a b : Nat) (x : α) :
-    iterateN f (a + b) x = iterateN f a (iterateN f b x) := by
-  induction a with
-  | zero => simp [iterateN]
-  | succ a' ih =>
-    rw [Nat.succ_add]
-    simp only [iterateN, ih]
+theorem toZ_foldl {α : Type} (g : α → Sign) (l : List α) (a : Sign) :
+    toZ (l.foldl (fun acc st => acc.mul (g st)) a) =
+      toZ a + (l.map (fun st => toZ (g st))).sum := by
+  induction l generalizing a with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih, toZ_mul]
+    ring
 
-private theorem iterateN_comm {α : Type} (f : α → α) (k : Nat) (x : α) :
-    iterateN f k (f x) = f (iterateN f k x) := by
+theorem twist_cocycle (X : CombinatorialTwoComplex) (w : Fin X.numEdges → Sign)
+    (ε : Fin X.numVerts → Sign) (f : Fin X.numFaces) (hf : faceSignProd X w f = .pos) :
+    faceSignProd X (fun e => ((ε (X.src e)).mul (w e)).mul (ε (X.tgt e))) f = .pos := by
+  rw [← toZ_eq_zero] at hf ⊢
+  unfold faceSignProd at hf ⊢
+  rw [toZ_foldl] at hf ⊢
+  have hstep : ∀ st : Fin X.numEdges × Sign,
+      toZ (((ε (X.src st.1)).mul (w st.1)).mul (ε (X.tgt st.1))) =
+        toZ (w st.1) + (toZ (ε (edgeEnd X.src X.tgt st.1 st.2)) +
+          toZ (ε (edgeEnd X.src X.tgt st.1 st.2.flip))) := by
+    rintro ⟨e, s⟩
+    cases s <;> simp only [toZ_mul, edgeEnd, Sign.flip] <;> ring
+  simp only [hstep]
+  rw [List.sum_map_add, List.sum_map_add]
+  have hrot : (X.faceSteps f).map (fun st => toZ (ε (edgeEnd X.src X.tgt st.1 st.2.flip))) =
+      ((X.faceSteps f).map (fun st => toZ (ε (edgeEnd X.src X.tgt st.1 st.2)))).rotate 1 := by
+    apply List.ext_getElem
+    · simp
+    · intro k h1 h2
+      rw [List.getElem_rotate]
+      simp only [List.getElem_map, List.length_map]
+      have hk : k < (X.faceSteps f).length := by simpa using h1
+      have := X.face_closed f ⟨k, hk⟩
+      simp only at this
+      rw [this]
+  rw [hrot, (List.rotate_perm _ 1).sum_eq]
+  have h2 : ∀ x : ZMod 2, x + x = 0 := by decide
+  rw [h2, add_zero]
+  exact hf
+
+-- Permutations and cycle counts
+
+def toPerm {n : Nat} (π : FinPerm n) : Equiv.Perm (Fin n) :=
+  ⟨π.toFun, π.invFun, π.left_inv, π.right_inv⟩
+
+theorem iterateN_eq_pow {n : Nat} (σ : Equiv.Perm (Fin n)) (f : Fin n → Fin n)
+    (hf : ∀ y, f y = σ y) (k : Nat) (x : Fin n) : iterateN f k x = (σ ^ k) x := by
   induction k with
   | zero => rfl
-  | succ k' ih => simp only [iterateN, ih]
+  | succ k ih =>
+    rw [pow_succ', Equiv.Perm.mul_apply, ← ih]
+    exact hf _
 
-private theorem finPerm_inv_iterate {n : Nat} (π : FinPerm n) (k : Nat) (x : Fin n) :
-    iterateN π.invFun k (iterateN π.toFun k x) = x := by
-  induction k with
-  | zero => rfl
-  | succ k' ih =>
-    simp only [iterateN]
-    rw [← iterateN_comm π.invFun, π.left_inv, ih]
+theorem sameCycle_lt {n : Nat} (σ : Equiv.Perm (Fin n)) (x y : Fin n) (h : σ.SameCycle x y) :
+    ∃ i < n, (σ ^ i) x = y := by
+  classical
+  by_cases hx : σ x = x
+  · obtain ⟨i, hi⟩ := h.exists_nat_pow_eq
+    rw [Equiv.Perm.pow_apply_eq_self_of_apply_eq_self hx] at hi
+    exact ⟨0, by have := x.isLt; omega, by simpa using hi⟩
+  · have hx' : x ∈ σ.support := Equiv.Perm.mem_support.mpr hx
+    obtain ⟨i, hi, hxy⟩ := h.exists_pow_eq_of_mem_support hx'
+    refine ⟨i, lt_of_lt_of_le hi ?_, hxy⟩
+    exact (Finset.card_le_univ _).trans (by simp)
 
-private theorem finPerm_to_iterate {n : Nat} (π : FinPerm n) (k : Nat) (x : Fin n) :
-    iterateN π.toFun k (iterateN π.invFun k x) = x := by
-  induction k with
-  | zero => rfl
-  | succ k' ih =>
-    simp only [iterateN]
-    rw [← iterateN_comm π.toFun, π.right_inv, ih]
-
-private theorem finPerm_injective {n : Nat} (π : FinPerm n) {x y : Fin n}
-    (h : π.toFun x = π.toFun y) : x = y := by
-  have := congrArg π.invFun h
-  rwa [π.left_inv, π.left_inv] at this
-
-private theorem finPerm_iterate_inj {n : Nat} (π : FinPerm n) (k : Nat) {x y : Fin n}
-    (h : iterateN π.toFun k x = iterateN π.toFun k y) : x = y := by
-  have := congrArg (iterateN π.invFun k) h
-  rwa [finPerm_inv_iterate, finPerm_inv_iterate] at this
-
-/-- Every element of `Fin n` returns to itself under `π` within `1 .. n` steps. -/
-private theorem finPerm_period {n : Nat} (π : FinPerm n) (x : Fin n) :
-    ∃ p : Nat, 1 ≤ p ∧ p ≤ n ∧ iterateN π.toFun p x = x := by
-  -- Pigeonhole on the list `[x, π x, ..., π^n x]` of length `n + 1` in `Fin n`
-  have hnot_nd : ¬ ((List.range (n + 1)).map (fun k => iterateN π.toFun k x)).Nodup := by
-    intro hnd
-    have hle := list_nodup_fin_length_le hnd
-    simp at hle
-    omega
-  -- Extract indices `i < j ≤ n` with `π^i x = π^j x`
-  have hex : ∃ i j : Nat, i < j ∧ j ≤ n ∧ iterateN π.toFun i x = iterateN π.toFun j x := by
-    have haux : ∀ (m : Nat),
-        ¬ ((List.range m).map (fun k => iterateN π.toFun k x)).Nodup →
-        ∃ i j, i < j ∧ j < m ∧ iterateN π.toFun i x = iterateN π.toFun j x := by
-      intro m
-      induction m with
-      | zero => intro h; exact False.elim (h List.nodup_nil)
-      | succ m' ih =>
-        intro h
-        rw [List.range_succ, List.map_append, List.map_singleton, List.nodup_append] at h
-        by_cases h1 : ((List.range m').map (fun k => iterateN π.toFun k x)).Nodup
-        · have hmem : iterateN π.toFun m' x ∈ (List.range m').map (fun k => iterateN π.toFun k x) := by
-            apply Classical.byContradiction
-            intro hnm
-            apply h
-            refine ⟨h1, List.nodup_cons.mpr ⟨by simp, List.nodup_nil⟩, ?_⟩
-            intro a ha b hb
-            rw [List.mem_singleton.mp hb]
-            intro heq; exact hnm (heq ▸ ha)
-          obtain ⟨i, hi, heq⟩ := List.mem_map.mp hmem
-          exact ⟨i, m', List.mem_range.mp hi, Nat.lt_succ_self m', heq⟩
-        · obtain ⟨i, j, hij, hjm, heq⟩ := ih h1
-          exact ⟨i, j, hij, Nat.lt_succ_of_lt hjm, heq⟩
-    obtain ⟨i, j, hij, hjn, heq⟩ := haux (n + 1) hnot_nd
-    exact ⟨i, j, hij, Nat.lt_succ_iff.mp hjn, heq⟩
-  obtain ⟨i, j, hij, hjn, heq⟩ := hex
-  refine ⟨j - i, by omega, by omega, ?_⟩
-  have hj : j = i + (j - i) := by omega
-  rw [hj, iterateN_add] at heq
-  exact (finPerm_iterate_inj π i heq).symm
-
-/-- Any iterate `π^m x` equals `π^k x` for some `k < n`. -/
-private theorem finPerm_iterate_mod {n : Nat} (π : FinPerm n) (x : Fin n) (m : Nat) :
-    ∃ k : Fin n, iterateN π.toFun m x = iterateN π.toFun k.val x := by
-  obtain ⟨p, hp1, hpn, hper⟩ := finPerm_period π x
-  have hmod : ∀ q r, iterateN π.toFun (q * p + r) x = iterateN π.toFun r x := by
-    intro q r
-    induction q with
-    | zero => simp
-    | succ q' ih =>
-      rw [Nat.succ_mul, Nat.add_right_comm, iterateN_add, hper, ih]
-  have hdiv : m = (m / p) * p + m % p := by
-    have := Nat.div_add_mod m p; rw [Nat.mul_comm]; omega
-  refine ⟨⟨m % p, Nat.lt_of_lt_of_le (Nat.mod_lt m (by omega)) hpn⟩, ?_⟩
-  have hres := hmod (m / p) (m % p)
-  rwa [← hdiv] at hres
-
-private theorem isOrbitMin_iff_forall {n : Nat} (π : FinPerm n) (x : Fin n) :
-    isOrbitMin π.toFun x = true ↔ ∀ m : Nat, x.val ≤ (iterateN π.toFun m x).val := by
+theorem isOrbitMin_iff {n : Nat} (σ : Equiv.Perm (Fin n)) (x : Fin n) :
+    isOrbitMin (⇑σ) x = true ↔ ∀ y, σ.SameCycle x y → x ≤ y := by
   unfold isOrbitMin
   rw [List.all_eq_true]
   constructor
-  · intro h m
-    obtain ⟨k, hk⟩ := finPerm_iterate_mod π x m
-    rw [hk]
-    exact of_decide_eq_true (h k (List.mem_finRange k))
+  · intro h y hxy
+    obtain ⟨i, hi, rfl⟩ := sameCycle_lt σ x y hxy
+    have := h ⟨i, hi⟩ (List.mem_finRange _)
+    rw [decide_eq_true_iff, iterateN_eq_pow σ σ (fun _ => rfl)] at this
+    exact Fin.le_def.mpr this
   · intro h k _
-    exact decide_eq_true (h k.val)
+    rw [decide_eq_true_iff, iterateN_eq_pow σ σ (fun _ => rfl)]
+    exact Fin.le_def.mp (h _ (Equiv.Perm.sameCycle_pow_right.mpr (Equiv.Perm.SameCycle.refl _ _)))
 
-private theorem finPerm_inv_orbit_mem {n : Nat} (π : FinPerm n) (x : Fin n) (m : Nat) :
-    ∃ k : Nat, iterateN π.invFun m x = iterateN π.toFun k x := by
-  obtain ⟨p, hp1, _, hper⟩ := finPerm_period π x
-  induction m with
-  | zero => exact ⟨0, rfl⟩
-  | succ m' ih =>
-    obtain ⟨k, hk⟩ := ih
-    simp only [iterateN, hk]
-    refine ⟨p - 1 + k, ?_⟩
-    have h1 : iterateN π.toFun (p - 1 + k) x = iterateN π.toFun (p - 1) (iterateN π.toFun k x) :=
-      iterateN_add π.toFun (p - 1) k x
-    rw [h1]
-    apply finPerm_injective π
-    rw [π.right_inv]
-    have h2 : π.toFun (iterateN π.toFun (p - 1) (iterateN π.toFun k x)) =
-        iterateN π.toFun p (iterateN π.toFun k x) := by
-      have hp : p = (p - 1) + 1 := by omega
-      rw [hp]; rfl
-    rw [h2, ← iterateN_add, Nat.add_comm, iterateN_add, hper]
+theorem length_filter_finRange {n : Nat} (p : Fin n → Bool) :
+    ((List.finRange n).filter p).length = (Finset.univ.filter (fun x => p x = true)).card := by
+  rw [← List.toFinset_card_of_nodup ((List.nodup_finRange n).filter _), List.toFinset_filter,
+    List.toFinset_finRange]
 
-private theorem cycleCount_inv {n : Nat} (π : FinPerm n) :
-    cycleCount π.invFun = cycleCount π.toFun := by
+theorem cycleCount_eq {n : Nat} (σ : Equiv.Perm (Fin n)) :
+    cycleCount (⇑σ) = Nat.card (Quotient (Equiv.Perm.SameCycle.setoid σ)) := by
+  classical
   unfold cycleCount
-  congr 1
-  apply List.filter_congr
-  intro x _
-  let πInv : FinPerm n := ⟨π.invFun, π.toFun, π.right_inv, π.left_inv⟩
-  have hiff : isOrbitMin π.invFun x = true ↔ isOrbitMin π.toFun x = true := by
-    rw [isOrbitMin_iff_forall πInv x, isOrbitMin_iff_forall π x]
-    constructor
-    · intro h m
-      obtain ⟨k, hk⟩ := finPerm_inv_orbit_mem πInv x m
-      rw [hk]; exact h k
-    · intro h m
-      obtain ⟨k, hk⟩ := finPerm_inv_orbit_mem π x m
-      rw [hk]; exact h k
-  cases h1 : isOrbitMin π.invFun x <;> cases h2 : isOrbitMin π.toFun x <;> simp_all
+  rw [length_filter_finRange, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
+  apply Nat.card_eq_of_bijective
+    (fun x => (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) x.1))
+  constructor
+  · rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
+    have hs : σ.SameCycle x y := Quotient.exact hxy
+    rw [isOrbitMin_iff] at hx hy
+    exact Subtype.ext (le_antisymm (hx y hs) (hy x hs.symm))
+  · intro q
+    induction q using Quotient.inductionOn with
+    | h z =>
+    let s := Finset.univ.filter (fun y => σ.SameCycle z y)
+    have hne : s.Nonempty := ⟨z, by simp only [s, Finset.mem_filter, Finset.mem_univ, true_and]; exact Equiv.Perm.SameCycle.refl _ _⟩
+    have hm := Finset.min'_mem s hne
+    simp only [s, Finset.mem_filter, Finset.mem_univ, true_and] at hm
+    refine ⟨⟨s.min' hne, ?_⟩, ?_⟩
+    · rw [isOrbitMin_iff]
+      intro y hy
+      apply Finset.min'_le
+      simp only [s, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact hm.trans hy
+    · apply Quotient.sound
+      exact hm.symm
 
-private theorem list_nodup_map_on {α β : Type} {f : α → β} {l : List α}
-    (hinj : ∀ x ∈ l, ∀ y ∈ l, f x = f y → x = y) (hnd : l.Nodup) : (l.map f).Nodup := by
-  induction l with
-  | nil => exact List.nodup_nil
-  | cons a t ih =>
-    rw [List.map_cons, List.nodup_cons]
-    refine ⟨?_, ih (fun x hx y hy h => hinj x (List.Mem.tail _ hx) y (List.Mem.tail _ hy) h) (List.nodup_cons.mp hnd).2⟩
-    intro hmem
-    obtain ⟨b, hb, hfb⟩ := List.mem_map.mp hmem
-    have hab := hinj b (List.Mem.tail _ hb) a (List.Mem.head _) hfb
-    exact (List.nodup_cons.mp hnd).1 (hab ▸ hb)
+theorem cycleCount_conj {n : Nat} (σ g : Equiv.Perm (Fin n)) :
+    cycleCount ⇑(g * σ * g⁻¹) = cycleCount ⇑σ := by
+  rw [cycleCount_eq, cycleCount_eq]
+  apply Nat.card_congr
+  symm
+  exact Quotient.congr g (fun a b => by
+    show σ.SameCycle a b ↔ (g * σ * g⁻¹).SameCycle (g a) (g b)
+    simp [Equiv.Perm.sameCycle_conj])
 
-private theorem list_nodup_flatMap {α β : Type} {f : α → List β} {l : List α}
-    (h1 : ∀ x ∈ l, (f x).Nodup)
-    (h2 : l.Pairwise (fun x y => ∀ a ∈ f x, a ∉ f y)) : (l.flatMap f).Nodup := by
-  induction l with
-  | nil => exact List.nodup_nil
-  | cons a t ih =>
-    rw [List.flatMap_cons, List.nodup_append]
-    refine ⟨h1 a (List.Mem.head _),
-      ih (fun x hx => h1 x (List.Mem.tail _ hx)) (List.pairwise_cons.mp h2).2, ?_⟩
-    intro b hb c hc hbc
-    subst hbc
-    obtain ⟨y, hy, hby⟩ := List.mem_flatMap.mp hc
-    exact (List.pairwise_cons.mp h2).1 y hy b hb hby
+theorem cycleCount_inv {n : Nat} (σ : Equiv.Perm (Fin n)) :
+    cycleCount ⇑(σ⁻¹) = cycleCount ⇑σ := by
+  rw [cycleCount_eq, cycleCount_eq]
+  apply Nat.card_congr
+  exact Quotient.congr (Equiv.refl _) (fun a b => by
+    show σ⁻¹.SameCycle a b ↔ σ.SameCycle a b
+    exact Equiv.Perm.sameCycle_inv)
 
-private theorem cycleCount_conj {n : Nat} (π g : FinPerm n) :
-    cycleCount (fun x => g.toFun (π.toFun (g.invFun x))) = cycleCount π.toFun := by
-  let σ : FinPerm n := ⟨fun x => g.toFun (π.toFun (g.invFun x)),
-    fun x => g.toFun (π.invFun (g.invFun x)),
-    fun x => by simp [g.left_inv, π.left_inv, g.right_inv],
-    fun x => by simp [g.left_inv, π.right_inv, g.right_inv]⟩
-  have hiter : ∀ k x, iterateN σ.toFun k (g.toFun x) = g.toFun (iterateN π.toFun k x) := by
-    intro k x
-    induction k with
-    | zero => rfl
-    | succ k' ih => simp only [iterateN, ih, σ, g.left_inv]
-  -- Every `x` has an orbit minimum `orbitMin π x`
-  have hexMin : ∀ (τ : FinPerm n) (x : Fin n),
-      ∃ y : Fin n, isOrbitMin τ.toFun y = true ∧ ∃ k : Nat, iterateN τ.toFun k x = y := by
-    intro τ x
-    -- Take the minimum val in the finite list `(List.finRange n).map (fun k => iterateN τ.toFun k.val x)`
-    have haux : ∀ (l : List (Fin n)), l ≠ [] → ∃ y ∈ l, ∀ z ∈ l, y.val ≤ z.val := by
-      intro l
-      induction l with
-      | nil => intro h; exact False.elim (h rfl)
-      | cons a l' ih =>
-        intro _
-        cases l' with
-        | nil => exact ⟨a, List.Mem.head _, fun z hz => by rw [List.mem_singleton.mp hz]; exact Nat.le_refl _⟩
-        | cons b l'' =>
-          obtain ⟨y, hy, hmin⟩ := ih (by simp)
-          by_cases hle : a.val ≤ y.val
-          · exact ⟨a, List.Mem.head _, fun z hz => by
-              rcases List.mem_cons.mp hz with rfl | hz'
-              · exact Nat.le_refl _
-              · exact Nat.le_trans hle (hmin z hz')⟩
-          · exact ⟨y, List.Mem.tail _ hy, fun z hz => by
-              rcases List.mem_cons.mp hz with rfl | hz'
-              · omega
-              · exact hmin z hz'⟩
-    have hne : ((List.finRange n).map (fun k => iterateN τ.toFun k.val x)) ≠ [] := by
-      intro h
-      have hlen := congrArg List.length h
-      simp only [List.length_map, List.length_finRange, List.length_nil] at hlen
-      have := x.isLt; omega
-    obtain ⟨y, hy, hmin⟩ := haux _ hne
-    obtain ⟨k, _, rfl⟩ := List.mem_map.mp hy
-    refine ⟨iterateN τ.toFun k.val x, ?_, k.val, rfl⟩
-    rw [isOrbitMin_iff_forall τ]
-    intro m
-    rw [← iterateN_add]
-    obtain ⟨k', hk'⟩ := finPerm_iterate_mod τ x (m + k.val)
-    rw [hk']
-    exact hmin _ (List.mem_map.mpr ⟨k', List.mem_finRange k', rfl⟩)
-  -- Helper: two orbit minima in the same orbit are equal
-  have horb_min_uniq : ∀ (τ : FinPerm n) {x y : Fin n},
-      isOrbitMin τ.toFun x = true → isOrbitMin τ.toFun y = true →
-      (∃ k, iterateN τ.toFun k x = y) → x = y := by
-    intro τ x y hx hy ⟨k, hk⟩
-    have h1 : x.val ≤ y.val := by
-      rw [← hk]; exact (isOrbitMin_iff_forall τ x).mp hx k
-    have h2 : y.val ≤ x.val := by
-      obtain ⟨m, hm⟩ := finPerm_inv_orbit_mem τ y k
-      have hback : iterateN τ.invFun k y = x := by rw [← hk, finPerm_inv_iterate]
-      rw [← hback, hm]
-      exact (isOrbitMin_iff_forall τ y).mp hy m
-    exact Fin.ext (Nat.le_antisymm h1 h2)
-  -- Build injections in both directions between the filtered lists
-  have hle1 : cycleCount π.toFun ≤ cycleCount σ.toFun := by
-    let minsπ := (List.finRange n).filter (isOrbitMin π.toFun)
-    let minsσ := (List.finRange n).filter (isOrbitMin σ.toFun)
-    let f : Fin n → Fin n := fun x => Classical.choose (hexMin σ (g.toFun x))
-    have hf_min : ∀ x, isOrbitMin σ.toFun (f x) = true :=
-      fun x => (Classical.choose_spec (hexMin σ (g.toFun x))).1
-    have hf_orb : ∀ x, ∃ k, iterateN σ.toFun k (g.toFun x) = f x :=
-      fun x => (Classical.choose_spec (hexMin σ (g.toFun x))).2
-    have hnd : (minsπ.map f).Nodup := by
-      apply list_nodup_map_on
-      · intro x hx y hy hxy
-        have hmx : isOrbitMin π.toFun x = true := (List.mem_filter.mp hx).2
-        have hmy : isOrbitMin π.toFun y = true := (List.mem_filter.mp hy).2
-        obtain ⟨kx, hkx⟩ := hf_orb x
-        obtain ⟨ky, hky⟩ := hf_orb y
-        rw [hiter] at hkx hky
-        have heq : g.toFun (iterateN π.toFun kx x) = g.toFun (iterateN π.toFun ky y) := by
-          rw [hkx, hky, hxy]
-        have heq' : iterateN π.toFun kx x = iterateN π.toFun ky y := finPerm_injective g heq
-        have hback : iterateN π.invFun ky (iterateN π.toFun kx x) = y := by
-          rw [heq', finPerm_inv_iterate]
-        obtain ⟨m, hm⟩ := finPerm_inv_orbit_mem π (iterateN π.toFun kx x) ky
-        rw [hm, ← iterateN_add] at hback
-        exact horb_min_uniq π hmx hmy ⟨m + kx, hback⟩
-      · exact (List.nodup_finRange n).filter _
-    have hsub : ∀ z ∈ minsπ.map f, z ∈ minsσ := by
-      intro z hz
-      obtain ⟨x, _, rfl⟩ := List.mem_map.mp hz
-      exact List.mem_filter.mpr ⟨List.mem_finRange _, hf_min x⟩
-    have := list_nodup_length_le hnd hsub
-    simpa [cycleCount, minsπ, minsσ] using this
-  have hle2 : cycleCount σ.toFun ≤ cycleCount π.toFun := by
-    let minsπ := (List.finRange n).filter (isOrbitMin π.toFun)
-    let minsσ := (List.finRange n).filter (isOrbitMin σ.toFun)
-    let f : Fin n → Fin n := fun y => Classical.choose (hexMin π (g.invFun y))
-    have hf_min : ∀ y, isOrbitMin π.toFun (f y) = true :=
-      fun y => (Classical.choose_spec (hexMin π (g.invFun y))).1
-    have hf_orb : ∀ y, ∃ k, iterateN π.toFun k (g.invFun y) = f y :=
-      fun y => (Classical.choose_spec (hexMin π (g.invFun y))).2
-    have hnd : (minsσ.map f).Nodup := by
-      apply list_nodup_map_on
-      · intro x hx y hy hxy
-        have hmx : isOrbitMin σ.toFun x = true := (List.mem_filter.mp hx).2
-        have hmy : isOrbitMin σ.toFun y = true := (List.mem_filter.mp hy).2
-        obtain ⟨kx, hkx⟩ := hf_orb x
-        obtain ⟨ky, hky⟩ := hf_orb y
-        have hgx : iterateN σ.toFun kx x = g.toFun (f x) := by
-          have := hiter kx (g.invFun x); rwa [g.right_inv, hkx] at this
-        have hgy : iterateN σ.toFun ky y = g.toFun (f y) := by
-          have := hiter ky (g.invFun y); rwa [g.right_inv, hky] at this
-        have heq : iterateN σ.toFun kx x = iterateN σ.toFun ky y := by rw [hgx, hgy, hxy]
-        have hback : iterateN σ.invFun ky (iterateN σ.toFun kx x) = y := by
-          rw [heq, finPerm_inv_iterate]
-        obtain ⟨m, hm⟩ := finPerm_inv_orbit_mem σ (iterateN σ.toFun kx x) ky
-        rw [hm, ← iterateN_add] at hback
-        exact horb_min_uniq σ hmx hmy ⟨m + kx, hback⟩
-      · exact (List.nodup_finRange n).filter _
-    have hsub : ∀ z ∈ minsσ.map f, z ∈ minsπ := by
-      intro z hz
-      obtain ⟨y, _, rfl⟩ := List.mem_map.mp hz
-      exact List.mem_filter.mpr ⟨List.mem_finRange _, hf_min y⟩
-    have := list_nodup_length_le hnd hsub
-    simpa [cycleCount, minsπ, minsσ] using this
-  exact Nat.le_antisymm hle2 hle1
+-- Inverse rotation systems and gauge transformations
 
-private theorem three_mul_cycleCount_le {n : Nat} (π : FinPerm n)
-    (h1 : ∀ x : Fin n, π.toFun x ≠ x)
-    (h2 : ∀ x : Fin n, π.toFun (π.toFun x) ≠ x) :
-    3 * cycleCount π.toFun ≤ n := by
-  let mins := (List.finRange n).filter (isOrbitMin π.toFun)
-  let triples := mins.flatMap (fun x => [x, π.toFun x, π.toFun (π.toFun x)])
-  have hlen : triples.length = 3 * mins.length := by
-    simp only [triples, List.length_flatMap]
-    have : ∀ l : List (Fin n), (l.map (fun x => [x, π.toFun x, π.toFun (π.toFun x)].length)).sum = 3 * l.length := by
-      intro l; induction l with
-      | nil => rfl
-      | cons _ t ih => simp only [List.map_cons, List.sum_cons, List.length_cons, List.length_nil] at ih ⊢; omega
-    exact this mins
-  have horb_min_uniq : ∀ {x y : Fin n},
-      isOrbitMin π.toFun x = true → isOrbitMin π.toFun y = true →
-      (∃ k, iterateN π.toFun k x = y) → x = y := by
-    intro x y hx hy ⟨k, hk⟩
-    have ha : x.val ≤ y.val := by rw [← hk]; exact (isOrbitMin_iff_forall π x).mp hx k
-    have hb : y.val ≤ x.val := by
-      obtain ⟨m, hm⟩ := finPerm_inv_orbit_mem π y k
-      have hback : iterateN π.invFun k y = x := by rw [← hk, finPerm_inv_iterate]
-      rw [← hback, hm]; exact (isOrbitMin_iff_forall π y).mp hy m
-    exact Fin.ext (Nat.le_antisymm ha hb)
-  have hnd : triples.Nodup := by
-    apply list_nodup_flatMap
-    · intro x _
-      simp only [List.nodup_cons, List.mem_cons, not_or, List.nodup_nil,
-        List.not_mem_nil, not_false_eq_true, and_true]
-      exact ⟨⟨(h1 x).symm, (h2 x).symm⟩, (h1 (π.toFun x)).symm⟩
-    · apply List.Pairwise.imp_of_mem _ ((List.nodup_finRange n).filter _)
-      intro x y hx hy hne a ha hb
-      have hmx : isOrbitMin π.toFun x = true := (List.mem_filter.mp hx).2
-      have hmy : isOrbitMin π.toFun y = true := (List.mem_filter.mp hy).2
-      have hax : ∃ kx, iterateN π.toFun kx x = a := by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-        rcases ha with rfl | rfl | rfl
-        · exact ⟨0, rfl⟩
-        · exact ⟨1, rfl⟩
-        · exact ⟨2, rfl⟩
-      have hay : ∃ ky, iterateN π.toFun ky y = a := by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
-        rcases hb with rfl | rfl | rfl
-        · exact ⟨0, rfl⟩
-        · exact ⟨1, rfl⟩
-        · exact ⟨2, rfl⟩
-      obtain ⟨kx, hkx⟩ := hax
-      obtain ⟨ky, hky⟩ := hay
-      have hback : iterateN π.invFun ky (iterateN π.toFun kx x) = y := by
-        rw [hkx, ← hky, finPerm_inv_iterate]
-      obtain ⟨m, hm⟩ := finPerm_inv_orbit_mem π (iterateN π.toFun kx x) ky
-      rw [hm, ← iterateN_add] at hback
-      exact hne (horb_min_uniq hmx hmy ⟨m + kx, hback⟩)
-  have hle := list_nodup_fin_length_le hnd
-  rw [hlen] at hle
-  exact hle
+theorem numFaces_inv {G : FinGraph} (ρ : RotationSystem G) :
+    cycleCount (fun x => ρ.rot.invFun (G.alpha.toFun x)) = ρ.numFaces := by
+  let σ := toPerm ρ.rot
+  let A := toPerm G.alpha
+  have hAA : A * A = 1 := Equiv.ext (fun x => G.alpha_invol x)
+  have hA : A⁻¹ = A := inv_eq_of_mul_eq_one_right hAA
+  have key : σ⁻¹ * A = A * (σ * A)⁻¹ * A⁻¹ := by
+    rw [show A * (σ * A)⁻¹ * A⁻¹ = σ⁻¹ * A⁻¹ by group, hA]
+  show cycleCount ⇑(σ⁻¹ * A) = cycleCount ⇑(σ * A)
+  rw [key, cycleCount_conj, cycleCount_inv]
 
-/-! ### Section 2: Part 1 (Graphs Always Thicken) and Part 2 (Gauge Flips & Orientability) -/
-
-private theorem part1 (X : CombinatorialTwoComplex) (hf : X.numFaces = 0) :
-    ∃ T : ThreeThickening X, IsOrientableThickening T := by
-  have hcorners : ∀ v : Fin X.numVerts, vertexCorners X v = [] := by
-    intro v
-    unfold vertexCorners
-    rw [List.filter_eq_nil_iff]
-    intro st hst _
-    unfold allFaceSteps at hst
-    obtain ⟨f, _, _⟩ := List.mem_flatMap.mp hst
-    have := f.isLt; omega
-  have hrot : ∀ v : Fin X.numVerts, PlanarRotationSystem (vertexLink X v) := by
-    intro v
-    have hc : (vertexCorners X v).length = 0 := by rw [hcorners v]; rfl
-    have hno_dart : ∀ d : Fin (2 * (vertexCorners X v).length), False := fun d => by
-      have := d.isLt; omega
-    refine ⟨⟨⟨fun d => d, fun d => d, fun _ => rfl, fun _ => rfl⟩,
-      fun _ => rfl, fun d₁ _ _ => False.elim (hno_dart d₁)⟩, ?_⟩
-    have hact : (vertexLink X v).numActiveVerts = 0 := by
-      unfold FinGraph.numActiveVerts FinGraph.isActive vertexLink
-      have hnil : (List.finRange (vertexHalfEdges X v).length).filter
-          (fun u => (List.finRange (2 * (vertexCorners X v).length)).any
-            (fun d => decide (vertexLinkSrc X v d = u))) = [] := by
-        rw [List.filter_eq_nil_iff]
-        intro u _ h
-        obtain ⟨d, _, _⟩ := List.any_eq_true.mp h
-        exact hno_dart d
-      rw [hnil]; rfl
-    have hcomp : (vertexLink X v).numActiveComps = 0 := by
-      unfold FinGraph.numActiveComps FinGraph.isActiveCompMin FinGraph.isActive
-      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
-      intro u _ h
-      obtain ⟨d, _, _⟩ := List.any_eq_true.mp (Bool.and_eq_true_iff.mp h).1
-      exact hno_dart d
-    have hfac : cycleCount (FinPerm.comp ⟨fun d => d, fun d => d, fun _ => rfl, fun _ => rfl⟩
-        (vertexLink X v).alpha).toFun = 0 := by
-      unfold cycleCount vertexLink
-      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
-      intro d _ _; exact hno_dart d
-    change (vertexLink X v).numActiveVerts +
-      cycleCount (FinPerm.comp ⟨fun d => d, fun d => d, fun _ => rfl, fun _ => rfl⟩
-        (vertexLink X v).alpha).toFun = (vertexLink X v).numEdges + 2 * (vertexLink X v).numActiveComps
-    rw [hact, hcomp, hfac]
-    simp [vertexLink, hc]
-  refine ⟨⟨hrot, fun _ => .pos, fun f => by have := f.isLt; omega,
-    fun e d₁ => by
-      have h1 := d₁.isLt
-      have h2 : (vertexCorners X (X.src e)).length = 0 := by rw [hcorners]; rfl
-      omega⟩,
-    ⟨fun _ => .pos, fun _ => rfl⟩⟩
-
-private theorem invRotationSystem {G : FinGraph} (ρ : PlanarRotationSystem G) :
-    ∃ ρ' : PlanarRotationSystem G, ρ'.rot.toFun = ρ.rot.invFun := by
-  let invRot : FinPerm (2 * G.numEdges) := ⟨ρ.rot.invFun, ρ.rot.toFun, ρ.rot.right_inv, ρ.rot.left_inv⟩
-  have hsrc : ∀ d, G.src (invRot.toFun d) = G.src d := by
-    intro d
+def invRS {G : FinGraph} (ρ : PlanarRotationSystem G) : PlanarRotationSystem G where
+  rot := ⟨ρ.rot.invFun, ρ.rot.toFun, ρ.rot.right_inv, ρ.rot.left_inv⟩
+  preserves_src := fun d => by
     have := ρ.preserves_src (ρ.rot.invFun d)
     rw [ρ.rot.right_inv] at this
     exact this.symm
-  have htrans : ∀ d₁ d₂, G.src d₁ = G.src d₂ → ∃ k, iterateN invRot.toFun k d₁ = d₂ := by
-    intro d₁ d₂ h
-    obtain ⟨k, hk⟩ := ρ.star_transitive d₂ d₁ h.symm
-    exact ⟨k, by rw [← hk]; exact finPerm_inv_iterate ρ.rot k d₂⟩
-  let ρ0 : RotationSystem G := ⟨invRot, hsrc, htrans⟩
-  have hfaces : ρ0.numFaces = ρ.toRotationSystem.numFaces := by
-    unfold RotationSystem.numFaces RotationSystem.facePerm FinPerm.comp
-    dsimp only [ρ0, invRot]
-    have hinv := cycleCount_inv ρ.toRotationSystem.facePerm
-    have hconj := cycleCount_conj ⟨ρ.toRotationSystem.facePerm.invFun, ρ.toRotationSystem.facePerm.toFun,
-      ρ.toRotationSystem.facePerm.right_inv, ρ.toRotationSystem.facePerm.left_inv⟩ G.alpha
-    have hfun : (fun x => G.alpha.toFun (ρ.toRotationSystem.facePerm.invFun (G.alpha.invFun x))) =
-        (fun x => ρ.rot.invFun (G.alpha.toFun x)) := by
-      funext x
-      simp only [RotationSystem.facePerm, FinPerm.comp]
-      have h1 : G.alpha.invFun x = G.alpha.toFun x := by
-        have := G.alpha_invol (G.alpha.invFun x)
-        rw [G.alpha.right_inv] at this
-        exact this.symm
-      rw [h1]
-      have h2 : G.alpha.toFun (G.alpha.invFun (ρ.rot.invFun (G.alpha.toFun x))) =
-          ρ.rot.invFun (G.alpha.toFun x) := G.alpha.right_inv _
-      exact h2
-    rw [← hfun, hconj, hinv]
-    rfl
-  exact ⟨⟨ρ0, by rw [hfaces]; exact ρ.euler_planar⟩, rfl⟩
+  star_transitive := fun d₁ d₂ h => by
+    obtain ⟨k, hk⟩ := ρ.star_transitive d₁ d₂ h
+    have hs : (toPerm ρ.rot).SameCycle d₁ d₂ :=
+      ⟨k, by rw [zpow_natCast, ← iterateN_eq_pow (toPerm ρ.rot) ρ.rot.toFun (fun _ => rfl)]; exact hk⟩
+    obtain ⟨i, hi⟩ := (Equiv.Perm.sameCycle_inv.mpr hs).exists_nat_pow_eq
+    exact ⟨i, (iterateN_eq_pow (toPerm ρ.rot)⁻¹ ρ.rot.invFun (fun _ => rfl) i d₁).trans hi⟩
+  euler_planar := by
+    have := ρ.euler_planar
+    show G.numActiveVerts + cycleCount (fun x => ρ.rot.invFun (G.alpha.toFun x)) = _
+    rw [numFaces_inv]
+    exact this
 
-private theorem foldl_sign_mul (l : List (Fin E × Sign)) (w : Fin E → Sign) (acc : Sign) :
-    l.foldl (fun a st => a.mul (w st.1)) acc =
-      acc.mul (l.foldl (fun a st => a.mul (w st.1)) .pos) := by
-  induction l generalizing acc with
-  | nil => simp [sign_mul_pos]
-  | cons hd tl ih =>
-    simp only [List.foldl_cons, sign_pos_mul]
-    rw [ih (acc.mul (w hd.1)), ih (w hd.1), sign_mul_assoc]
+def gaugeRS {G : FinGraph} (ρ : PlanarRotationSystem G) : Sign → PlanarRotationSystem G
+  | .pos => ρ
+  | .neg => invRS ρ
 
-private theorem gauge_cocycle (X : CombinatorialTwoComplex) (w : Fin X.numEdges → Sign)
-    (ε : Fin X.numVerts → Sign) (f : Fin X.numFaces)
-    (hcoc : faceSignProd X w f = .pos) :
-    faceSignProd X (fun e => ((ε (X.src e)).mul (w e)).mul (ε (X.tgt e))) f = .pos := by
-  -- For any step `(e, s)`, `ε(edgeEnd e s) * ε(edgeEnd e s.flip) = ε(src e) * ε(tgt e)`
-  have hstep_eq : ∀ (st : Fin X.numEdges × Sign),
-      ((ε (X.src st.1)).mul (w st.1)).mul (ε (X.tgt st.1)) =
-        (w st.1).mul ((ε (edgeEnd X.src X.tgt st.1 st.2)).mul (ε (edgeEnd X.src X.tgt st.1 st.2.flip))) := by
-    intro ⟨e, s⟩
-    cases s <;> simp only [edgeEnd, Sign.flip]
-    · rw [sign_mul_comm (ε (X.src e)) (w e), sign_mul_assoc]
-    · rw [sign_mul_comm (ε (X.src e)) (w e), sign_mul_assoc, sign_mul_comm (ε (X.src e)) (ε (X.tgt e))]
-  -- Telescoping along `faceSteps f`
-  let steps := X.faceSteps f
-  have hlen : 0 < steps.length := X.face_nonempty f
-  have htel : ∀ (k : Nat) (hk : k < steps.length),
-      (steps.take (k + 1)).foldl
-        (fun (acc : Sign) st => acc.mul (((ε (X.src st.1)).mul (w st.1)).mul (ε (X.tgt st.1)))) Sign.pos =
-      ((steps.take (k + 1)).foldl (fun (acc : Sign) st => acc.mul (w st.1)) Sign.pos).mul
-        ((ε (edgeEnd X.src X.tgt (steps[0]'hlen).1 (steps[0]'hlen).2)).mul
-          (ε (edgeEnd X.src X.tgt (steps[k]'hk).1 (steps[k]'hk).2.flip))) := by
-    intro k
-    induction k with
-    | zero =>
-      intro hk
-      have ht : steps.take 1 = [steps[0]'hlen] := by
-        simpa using List.take_succ_eq_append_getElem hlen
-      rw [ht]
-      simp only [List.foldl_cons, List.foldl_nil, sign_pos_mul]
-      exact hstep_eq (steps[0]'hlen)
-    | succ k' ih =>
-      intro hk
-      have hk' : k' < steps.length := by omega
-      rw [List.take_succ_eq_append_getElem hk, List.foldl_append, List.foldl_append]
-      simp only [List.foldl_cons, List.foldl_nil]
-      rw [ih hk', hstep_eq (steps[k' + 1]'hk)]
-      have hcl := X.face_closed f ⟨k', hk'⟩
-      dsimp only at hcl
-      have hmod : (k' + 1) % (X.faceSteps f).length = k' + 1 := Nat.mod_eq_of_lt hk
-      simp only [hmod] at hcl
-      change edgeEnd X.src X.tgt (steps[k']'hk').1 (steps[k']'hk').2.flip =
-        edgeEnd X.src X.tgt (steps[k' + 1]'hk).1 (steps[k' + 1]'hk).2 at hcl
-      rw [← hcl]
-      let P := (steps.take (k' + 1)).foldl (fun (acc : Sign) st => acc.mul (w st.1)) Sign.pos
-      let a := ε (edgeEnd X.src X.tgt (steps[0]'hlen).1 (steps[0]'hlen).2)
-      let b := ε (edgeEnd X.src X.tgt (steps[k']'hk').1 (steps[k']'hk').2.flip)
-      let w' := w (steps[k' + 1]'hk).1
-      let c := ε (edgeEnd X.src X.tgt (steps[k' + 1]'hk).1 (steps[k' + 1]'hk).2.flip)
-      change (P.mul (a.mul b)).mul (w'.mul (b.mul c)) = (P.mul w').mul (a.mul c)
-      cases P <;> cases a <;> cases b <;> cases w' <;> cases c <;> rfl
-  have hlast : steps.length - 1 < steps.length := by omega
-  have htake : steps.take (steps.length - 1 + 1) = steps := by
-    rw [show steps.length - 1 + 1 = steps.length by omega, List.take_length]
-  unfold faceSignProd
-  change steps.foldl (fun (acc : Sign) st => acc.mul (((ε (X.src st.1)).mul (w st.1)).mul (ε (X.tgt st.1)))) Sign.pos = Sign.pos
-  rw [← htake, htel (steps.length - 1) hlast, htake]
-  have hcl := X.face_closed f ⟨steps.length - 1, hlast⟩
-  dsimp only at hcl
-  have hmod : (steps.length - 1 + 1) % (X.faceSteps f).length = 0 := by
-    have h1 : steps.length - 1 + 1 = (X.faceSteps f).length := by
-      change steps.length - 1 + 1 = steps.length; omega
-    rw [h1, Nat.mod_self]
-  simp only [hmod] at hcl
-  change edgeEnd X.src X.tgt (steps[steps.length - 1]'hlast).1 (steps[steps.length - 1]'hlast).2.flip =
-    edgeEnd X.src X.tgt (steps[0]'hlen).1 (steps[0]'hlen).2 at hcl
-  rw [hcl, sign_mul_self, sign_mul_pos]
-  exact hcoc
+theorem gaugeRS_pos {G : FinGraph} (ρ : PlanarRotationSystem G) :
+    (gaugeRS ρ .pos).rot.toFun = ρ.rot.toFun := rfl
 
-private theorem part2a (X : CombinatorialTwoComplex) (T : ThreeThickening X)
-    (ε : Fin X.numVerts → Sign) :
-    ∃ T' : ThreeThickening X,
-      (∀ e, T'.edgeSign e = ((ε (X.src e)).mul (T.edgeSign e)).mul (ε (X.tgt e))) ∧
-      (∀ v, (T'.vertRot v).rot.toFun =
-        match ε v with
-        | .pos => (T.vertRot v).rot.toFun
-        | .neg => (T.vertRot v).rot.invFun) := by
-  let invR : ∀ v, PlanarRotationSystem (vertexLink X v) :=
-    fun v => Classical.choose (invRotationSystem (T.vertRot v))
-  have hinvR : ∀ v, (invR v).rot.toFun = (T.vertRot v).rot.invFun :=
-    fun v => Classical.choose_spec (invRotationSystem (T.vertRot v))
-  let vRot : ∀ v, PlanarRotationSystem (vertexLink X v) :=
-    fun v => match ε v with | .pos => T.vertRot v | .neg => invR v
-  have hvRot : ∀ v, (vRot v).rot.toFun =
-      match ε v with
-      | .pos => (T.vertRot v).rot.toFun
-      | .neg => (T.vertRot v).rot.invFun := by
-    intro v
-    cases h : ε v
-    · simp [vRot, h]
-    · simp [vRot, h, hinvR v]
-  let w' : Fin X.numEdges → Sign := fun e => ((ε (X.src e)).mul (T.edgeSign e)).mul (ε (X.tgt e))
-  refine ⟨⟨vRot, w', fun f => gauge_cocycle X T.edgeSign ε f (T.cocycle f), ?_⟩,
-    fun _ => rfl, hvRot⟩
-  intro e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 hrot
-  rw [hvRot (X.src e)] at hrot
-  rw [hvRot (X.tgt e)]
-  cases hs : ε (X.src e) <;> cases ht : ε (X.tgt e) <;> cases hw : T.edgeSign e <;>
-    simp only [w', hs, ht, hw, Sign.mul] at hrot ⊢
-  · have := T.edge_compat e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 hrot
-    rwa [hw] at this
-  · have := T.edge_compat e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 hrot
-    rwa [hw] at this
-  · have := T.edge_compat e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 hrot
-    rw [hw] at this
-    exact ((T.vertRot (X.tgt e)).rot.left_inv t₂).symm.trans (congrArg (T.vertRot (X.tgt e)).rot.invFun this) |>.symm
-  · have := T.edge_compat e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 hrot
-    rw [hw] at this
-    exact ((T.vertRot (X.tgt e)).rot.left_inv t₁).symm.trans (congrArg (T.vertRot (X.tgt e)).rot.invFun this) |>.symm
-  · have hrot' : (T.vertRot (X.src e)).rot.toFun d₂ = d₁ :=
-      (congrArg (T.vertRot (X.src e)).rot.toFun hrot.symm).trans ((T.vertRot (X.src e)).rot.right_inv d₁)
-    have := T.edge_compat e d₂ d₁ t₂ t₁ h4 h5 h6 h1 h2 h3 hrot'
-    rwa [hw] at this
-  · have hrot' : (T.vertRot (X.src e)).rot.toFun d₂ = d₁ :=
-      (congrArg (T.vertRot (X.src e)).rot.toFun hrot.symm).trans ((T.vertRot (X.src e)).rot.right_inv d₁)
-    have := T.edge_compat e d₂ d₁ t₂ t₁ h4 h5 h6 h1 h2 h3 hrot'
-    rwa [hw] at this
-  · have hrot' : (T.vertRot (X.src e)).rot.toFun d₂ = d₁ :=
-      (congrArg (T.vertRot (X.src e)).rot.toFun hrot.symm).trans ((T.vertRot (X.src e)).rot.right_inv d₁)
-    have := T.edge_compat e d₂ d₁ t₂ t₁ h4 h5 h6 h1 h2 h3 hrot'
-    rw [hw] at this
-    exact ((T.vertRot (X.tgt e)).rot.left_inv t₁).symm.trans (congrArg (T.vertRot (X.tgt e)).rot.invFun this) |>.symm
-  · have hrot' : (T.vertRot (X.src e)).rot.toFun d₂ = d₁ :=
-      (congrArg (T.vertRot (X.src e)).rot.toFun hrot.symm).trans ((T.vertRot (X.src e)).rot.right_inv d₁)
-    have := T.edge_compat e d₂ d₁ t₂ t₁ h4 h5 h6 h1 h2 h3 hrot'
-    rw [hw] at this
-    exact ((T.vertRot (X.tgt e)).rot.left_inv t₂).symm.trans (congrArg (T.vertRot (X.tgt e)).rot.invFun this) |>.symm
+theorem gaugeRS_neg {G : FinGraph} (ρ : PlanarRotationSystem G) :
+    (gaugeRS ρ .neg).rot.toFun = ρ.rot.invFun := rfl
 
-private theorem part2b (X : CombinatorialTwoComplex) (T : ThreeThickening X) :
-    IsOrientableThickening T ↔
-      ∃ T' : ThreeThickening X, GaugeEquivalent T T' ∧ ∀ e, T'.edgeSign e = .pos := by
+def gauge (X : CombinatorialTwoComplex) (T : ThreeThickening X) (ε : Fin X.numVerts → Sign) :
+    ThreeThickening X where
+  vertRot v := gaugeRS (T.vertRot v) (ε v)
+  edgeSign e := ((ε (X.src e)).mul (T.edgeSign e)).mul (ε (X.tgt e))
+  cocycle f := twist_cocycle X T.edgeSign ε f (T.cocycle f)
+  edge_compat := by
+    intro e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 h7
+    have C1 := T.edge_compat e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6
+    have C2 := T.edge_compat e d₂ d₁ t₂ t₁ h4 h5 h6 h1 h2 h3
+    have RS := (T.vertRot (X.src e)).rot.right_inv
+    have LT := (T.vertRot (X.tgt e)).rot.left_inv
+    revert h7 C1 C2
+    cases ε (X.src e) <;> cases ε (X.tgt e) <;> cases T.edgeSign e <;>
+      simp only [gaugeRS_pos, gaugeRS_neg, Sign.mul] <;> intro h7 C1 C2 <;>
+      first
+      | exact C1 h7
+      | exact C2 (by rw [← h7]; exact RS _)
+      | (rw [← C1 h7]; exact LT _)
+      | (rw [← C2 (by rw [← h7]; exact RS _)]; exact LT _)
+
+-- Part 1: graphs
+
+theorem corners_nil (X : CombinatorialTwoComplex) (h : X.numFaces = 0) (v : Fin X.numVerts) :
+    vertexCorners X v = [] := by
+  cases hc : vertexCorners X v with
+  | nil => rfl
+  | cons c _ =>
+    exfalso
+    have := c.face.isLt
+    omega
+
+theorem cycleCount_zero {n : Nat} (hn : n = 0) (f : Fin n → Fin n) : cycleCount f = 0 := by
+  unfold cycleCount
+  have := List.length_filter_le (isOrbitMin f) (List.finRange n)
+  rw [List.length_finRange] at this
+  omega
+
+def emptyPRS (G : FinGraph) (h : G.numEdges = 0) : PlanarRotationSystem G where
+  rot := ⟨id, id, fun _ => rfl, fun _ => rfl⟩
+  preserves_src := fun _ => rfl
+  star_transitive := fun d₁ => absurd d₁.isLt (by omega)
+  euler_planar := by
+    have hact : ∀ u, G.isActive u = false := by
+      intro u
+      unfold FinGraph.isActive
+      rw [List.any_eq_false]
+      intro d _
+      exact absurd d.isLt (by omega)
+    have h1 : G.numActiveVerts = 0 := by
+      unfold FinGraph.numActiveVerts
+      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
+      intro u _
+      simp [hact u]
+    have h3 : G.numActiveComps = 0 := by
+      unfold FinGraph.numActiveComps
+      rw [List.length_eq_zero_iff, List.filter_eq_nil_iff]
+      intro u _
+      simp [FinGraph.isActiveCompMin, hact u]
+    show G.numActiveVerts + cycleCount _ = G.numEdges + 2 * G.numActiveComps
+    rw [h1, h3, cycleCount_zero (n := 2 * G.numEdges) (by omega)]
+    omega
+
+theorem part1 : ∀ X : CombinatorialTwoComplex, X.numFaces = 0 →
+      ∃ T : ThreeThickening X, IsOrientableThickening T := by
+  intro X hX
+  refine ⟨{ vertRot := fun v => emptyPRS _ (by
+                show (vertexCorners X v).length = 0
+                rw [corners_nil X hX v]; rfl)
+            edgeSign := fun _ => .pos
+            cocycle := fun f => absurd f.isLt (by omega)
+            edge_compat := fun e d₁ => False.elim (by
+              have hl : (vertexCorners X (X.src e)).length = 0 := by rw [corners_nil X hX]; rfl
+              have := d₁.isLt
+              omega) },
+          fun _ => .pos, fun _ => rfl⟩
+
+-- Part 2
+
+theorem part2a : ∀ (X : CombinatorialTwoComplex) (T : ThreeThickening X) (ε : Fin X.numVerts → Sign),
+      ∃ T' : ThreeThickening X,
+        (∀ e, T'.edgeSign e = ((ε (X.src e)).mul (T.edgeSign e)).mul (ε (X.tgt e))) ∧
+        (∀ v, (T'.vertRot v).rot.toFun =
+          match ε v with
+          | .pos => (T.vertRot v).rot.toFun
+          | .neg => (T.vertRot v).rot.invFun) := by
+  intro X T ε
+  refine ⟨gauge X T ε, fun e => rfl, fun v => ?_⟩
+  show (gaugeRS (T.vertRot v) (ε v)).rot.toFun = _
+  cases ε v <;> rfl
+
+theorem part2b : ∀ (X : CombinatorialTwoComplex) (T : ThreeThickening X),
+      IsOrientableThickening T ↔
+        ∃ T' : ThreeThickening X, GaugeEquivalent T T' ∧ ∀ e, T'.edgeSign e = .pos := by
+  intro X T
   constructor
   · rintro ⟨ε, hε⟩
-    obtain ⟨T', hw', hrot'⟩ := part2a X T ε
-    refine ⟨T', ⟨ε, hw', hrot'⟩, fun e => ?_⟩
-    rw [hw' e, hε e]
-    cases ε (X.src e) <;> cases ε (X.tgt e) <;> rfl
-  · rintro ⟨T', ⟨ε, hw', _⟩, hpos⟩
+    refine ⟨gauge X T ε, ⟨ε, fun e => rfl, fun v => ?_⟩, fun e => ?_⟩
+    · show (gaugeRS (T.vertRot v) (ε v)).rot.toFun = _
+      cases ε v <;> rfl
+    · show ((ε (X.src e)).mul (T.edgeSign e)).mul (ε (X.tgt e)) = .pos
+      rw [hε e]
+      cases ε (X.src e) <;> cases ε (X.tgt e) <;> rfl
+  · rintro ⟨T', ⟨ε, hε, -⟩, hpos⟩
     refine ⟨ε, fun e => ?_⟩
-    have h := hw' e
-    rw [hpos e] at h
-    cases ha : ε (X.src e) <;> cases hb : ε (X.tgt e) <;> cases hc : T.edgeSign e <;>
-      rw [ha, hb, hc] at h <;> cases h <;> rfl
+    have := hε e
+    rw [hpos e] at this
+    revert this
+    cases ε (X.src e) <;> cases ε (X.tgt e) <;> cases T.edgeSign e <;> decide
 
-/-! ### Section 3: Part 3 (Euler Bound, Non-Planarity of `K_5`, `coneK5`) -/
+-- Part 3: Euler bound
 
-private theorem part3a (G : FinGraph) (ρ : PlanarRotationSystem G)
-    (hsimp : G.IsSimple) (hconn : G.IsConnected) (hedges : 0 < G.numEdges)
-    (hno_fix : ∀ d, ρ.rot.toFun d ≠ d) :
+theorem no_fix (G : FinGraph) (ρ : RotationSystem G)
+    (hdeg : ∀ d, ∃ d', d' ≠ d ∧ G.src d' = G.src d) : ∀ d, ρ.rot.toFun d ≠ d := by
+  intro d hd
+  obtain ⟨d', hne, hsrc⟩ := hdeg d
+  obtain ⟨k, hk⟩ := ρ.star_transitive d d' hsrc.symm
+  have : ∀ k, iterateN ρ.rot.toFun k d = d := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      show ρ.rot.toFun (iterateN ρ.rot.toFun k d) = d
+      rw [ih, hd]
+  rw [this k] at hk
+  exact hne hk.symm
+
+theorem reach_active (G : FinGraph) (a : Fin G.numVerts) (ha : G.isActive a = true) :
+    ∀ k u, G.reachIn k a u = true → G.isActive u = true := by
+  intro k
+  induction k with
+  | zero =>
+    intro u h
+    simp only [FinGraph.reachIn, decide_eq_true_eq] at h
+    subst h
+    exact ha
+  | succ k ih =>
+    intro u h
+    simp only [FinGraph.reachIn, List.any_eq_true, Bool.and_eq_true] at h
+    obtain ⟨w, -, hw, hadj⟩ := h
+    simp only [FinGraph.adjStep, Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true] at hadj
+    rcases hadj with rfl | ⟨d, -, hd⟩
+    · exact ih _ hw
+    · simp only [FinGraph.isActive, List.any_eq_true, decide_eq_true_eq]
+      exact ⟨G.alpha.toFun d, List.mem_finRange _, hd.2⟩
+
+theorem three_mul_card_quot_le {n : Nat} (σ : Equiv.Perm (Fin n))
+    (h3 : ∀ x, σ x ≠ x ∧ σ (σ x) ≠ x) :
+    3 * Nat.card (Quotient (Equiv.Perm.SameCycle.setoid σ)) ≤ n := by
+  classical
+  rw [Nat.card_eq_fintype_card]
+  have hsum := Finset.card_eq_sum_card_fiberwise
+    (f := fun x : Fin n => (Quotient.mk (Equiv.Perm.SameCycle.setoid σ) x))
+    (s := Finset.univ) (t := Finset.univ) (fun _ _ => Finset.mem_univ _)
+  rw [Finset.card_univ, Fintype.card_fin] at hsum
+  calc 3 * Fintype.card (Quotient (Equiv.Perm.SameCycle.setoid σ))
+      = ∑ _q : Quotient (Equiv.Perm.SameCycle.setoid σ), 3 := by
+        simp [Finset.sum_const, Finset.card_univ, mul_comm]
+    _ ≤ ∑ q : Quotient (Equiv.Perm.SameCycle.setoid σ),
+          (Finset.univ.filter (fun x => Quotient.mk (Equiv.Perm.SameCycle.setoid σ) x = q)).card := by
+        apply Finset.sum_le_sum
+        intro q _
+        induction q using Quotient.inductionOn with
+        | h x =>
+        have hx1 := (h3 x).1
+        have hx2 := (h3 x).2
+        have hx3 : σ x ≠ σ (σ x) := fun h => hx1 (σ.injective h).symm
+        have hsub : ({x, σ x, σ (σ x)} : Finset (Fin n)) ⊆
+            Finset.univ.filter (fun y => Quotient.mk (Equiv.Perm.SameCycle.setoid σ) y =
+              Quotient.mk (Equiv.Perm.SameCycle.setoid σ) x) := by
+          intro y hy
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          apply Quotient.sound
+          show σ.SameCycle y x
+          rcases hy with rfl | rfl | rfl
+          · exact Equiv.Perm.SameCycle.refl _ _
+          · exact Equiv.Perm.sameCycle_apply_left.mpr (Equiv.Perm.SameCycle.refl _ _)
+          · rw [Equiv.Perm.sameCycle_apply_left, Equiv.Perm.sameCycle_apply_left]
+        have hc : ({x, σ x, σ (σ x)} : Finset (Fin n)).card = 3 :=
+          Finset.card_eq_three.mpr ⟨x, σ x, σ (σ x), hx1.symm, hx2.symm, hx3, rfl⟩
+        rw [← hc]
+        exact Finset.card_le_card hsub
+    _ = n := hsum.symm
+
+theorem euler_bound (G : FinGraph) (ρ : PlanarRotationSystem G) (hs : G.IsSimple)
+    (hc : G.IsConnected) (hE : 0 < G.numEdges) (hfix : ∀ d, ρ.rot.toFun d ≠ d) :
     G.numEdges + 6 ≤ 3 * G.numVerts := by
-  -- Step 1: Every vertex is active, so `numActiveVerts = G.numVerts`
-  have hact_all : ∀ u : Fin G.numVerts, G.isActive u = true := by
-    intro u
-    -- Pick dart 0; its source `v₀` is active, and `u` is reachable from `v₀`
-    let d0 : Fin (2 * G.numEdges) := ⟨0, by omega⟩
-    have hv0_act : G.isActive (G.src d0) = true := by
-      unfold FinGraph.isActive
-      exact List.any_eq_true.mpr ⟨d0, List.mem_finRange d0, decide_eq_true rfl⟩
-    by_cases heq : u = G.src d0
-    · rw [heq]; exact hv0_act
-    · -- Since `u` is reachable from `G.src d0` and `u ≠ G.src d0`, some step enters `u`
-      have hreach : G.reachIn G.numVerts (G.src d0) u = true := hconn.2 (G.src d0) u
-      have hstep : ∀ k v, G.reachIn k v u = true → v ≠ u → G.isActive u = true := by
-        intro k
-        induction k with
-        | zero =>
-          intro v hr hne
-          simp [FinGraph.reachIn] at hr
-          exact False.elim (hne hr)
-        | succ k' ih =>
-          intro v hr hne
-          simp only [FinGraph.reachIn, List.any_eq_true, Bool.and_eq_true] at hr
-          obtain ⟨w, _, hrw, hadj⟩ := hr
-          by_cases hwu : w = u
-          · exact ih v (hwu ▸ hrw) hne
-          · unfold FinGraph.adjStep at hadj
-            simp only [Bool.or_eq_true, decide_eq_true_eq, List.any_eq_true] at hadj
-            rcases hadj with rfl | ⟨d, _, _, ht⟩
-            · exact False.elim (hwu rfl)
-            · unfold FinGraph.isActive
-              exact List.any_eq_true.mpr ⟨G.alpha.toFun d, List.mem_finRange _, decide_eq_true ht⟩
-      exact hstep G.numVerts (G.src d0) hreach (fun h => heq h.symm)
+  have d0 : Fin (2 * G.numEdges) := ⟨0, by omega⟩
+  have ha : G.isActive (G.src d0) = true := by
+    simp only [FinGraph.isActive, List.any_eq_true, decide_eq_true_eq]
+    exact ⟨d0, List.mem_finRange _, rfl⟩
+  have hall : ∀ u, G.isActive u = true := fun u =>
+    reach_active G (G.src d0) ha G.numVerts u (hc.2 _ u)
   have hV : G.numActiveVerts = G.numVerts := by
     unfold FinGraph.numActiveVerts
-    have : (List.finRange G.numVerts).filter G.isActive = List.finRange G.numVerts :=
-      List.filter_eq_self.mpr (fun u _ => hact_all u)
-    rw [this, List.length_finRange]
-  -- Step 2: Only vertex `⟨0, _⟩` is `isActiveCompMin`, so `numActiveComps = 1`
+    rw [List.filter_eq_self.mpr (fun u _ => hall u), List.length_finRange]
+  have hpos : 0 < G.numVerts := hc.1
+  have hp : ∀ u, G.isActiveCompMin u = decide (u.val = 0) := by
+    intro u
+    rw [Bool.eq_iff_iff, decide_eq_true_iff]
+    unfold FinGraph.isActiveCompMin
+    rw [hall u, Bool.true_and, List.all_eq_true]
+    constructor
+    · intro h
+      have := h ⟨0, hpos⟩ (List.mem_finRange _)
+      rw [hc.2 u ⟨0, hpos⟩] at this
+      simp at this
+      omega
+    · intro h v _
+      simp [h]
   have hC : G.numActiveComps = 1 := by
     unfold FinGraph.numActiveComps
-    let h0 : Fin G.numVerts := ⟨0, hconn.1⟩
-    have hmin_iff : ∀ u : Fin G.numVerts, G.isActiveCompMin u = true ↔ u = h0 := by
-      intro u
-      unfold FinGraph.isActiveCompMin
-      rw [hact_all u, Bool.true_and, List.all_eq_true]
-      constructor
-      · intro h
-        have := h h0 (List.mem_finRange h0)
-        rw [hconn.2 u h0] at this
-        simp only [Bool.not_true, Bool.false_or, decide_eq_true_eq] at this
-        exact Fin.ext (Nat.le_zero.mp this)
-      · rintro rfl v _
-        simp [h0]
-    have hfilt : (List.finRange G.numVerts).filter G.isActiveCompMin = [h0] := by
-      have hnd : ((List.finRange G.numVerts).filter G.isActiveCompMin).Nodup :=
-        (List.nodup_finRange G.numVerts).filter _
-      have hmem : ∀ u, u ∈ (List.finRange G.numVerts).filter G.isActiveCompMin ↔ u = h0 := by
-        intro u; simp [List.mem_filter, hmin_iff]
-      cases hf : (List.finRange G.numVerts).filter G.isActiveCompMin with
-      | nil =>
-        have := (hmem h0).mpr rfl
-        rw [hf] at this; cases this
-      | cons a tl =>
-        have ha : a = h0 := (hmem a).mp (by rw [hf]; exact List.Mem.head _)
-        subst ha
-        cases tl with
-        | nil => rfl
-        | cons b tl' =>
-          have hb : b = h0 := (hmem b).mp (by rw [hf]; exact List.Mem.tail _ (List.Mem.head _))
-          subst hb
-          rw [hf] at hnd
-          exact False.elim ((List.nodup_cons.mp hnd).1 (List.Mem.head _))
-    rw [hfilt]; rfl
-  -- Step 3: Every face cycle of `φ = rot ∘ alpha` has length ≥ 3
-  have hφ1 : ∀ d, ρ.toRotationSystem.facePerm.toFun d ≠ d := by
-    intro d heq
-    have hsrc := ρ.preserves_src (G.alpha.toFun d)
-    change G.src (ρ.toRotationSystem.facePerm.toFun d) = G.tgt d at hsrc
-    rw [heq] at hsrc
-    exact hsimp.1 d hsrc
-  have hφ2 : ∀ d, ρ.toRotationSystem.facePerm.toFun (ρ.toRotationSystem.facePerm.toFun d) ≠ d := by
-    intro d heq
-    let d₁ := ρ.toRotationSystem.facePerm.toFun d
-    have hsrc1 : G.src d₁ = G.tgt d := ρ.preserves_src (G.alpha.toFun d)
-    have hsrc2 : G.src d = G.tgt d₁ := by
-      have := ρ.preserves_src (G.alpha.toFun d₁)
-      change G.src (ρ.toRotationSystem.facePerm.toFun d₁) = G.tgt d₁ at this
-      rwa [heq] at this
-    have hsame : G.alpha.toFun d₁ = d := by
-      apply hsimp.2 (G.alpha.toFun d₁) d
-      · exact hsrc2.symm
-      · simp only [FinGraph.tgt, G.alpha_invol]; exact hsrc1
-    have hd1 : d₁ = G.alpha.toFun d := by
-      rw [← hsame, G.alpha_invol]
-    exact hno_fix (G.alpha.toFun d) hd1
-  have h3F : 3 * ρ.toRotationSystem.numFaces ≤ 2 * G.numEdges :=
-    three_mul_cycleCount_le ρ.toRotationSystem.facePerm hφ1 hφ2
-  have heul := ρ.euler_planar
-  rw [hV, hC] at heul
+    rw [List.filter_congr (fun u _ => hp u), length_filter_finRange, Finset.card_eq_one]
+    refine ⟨⟨0, hpos⟩, ?_⟩
+    ext u
+    simp [Fin.ext_iff]
+  have hF : 3 * ρ.numFaces ≤ 2 * G.numEdges := by
+    have : ρ.numFaces = cycleCount ⇑(toPerm ρ.rot * toPerm G.alpha) := rfl
+    rw [this, cycleCount_eq]
+    refine three_mul_card_quot_le (toPerm ρ.rot * toPerm G.alpha) (fun x => ?_)
+    show ρ.rot.toFun (G.alpha.toFun x) ≠ x ∧
+      ρ.rot.toFun (G.alpha.toFun (ρ.rot.toFun (G.alpha.toFun x))) ≠ x
+    constructor
+    · intro h
+      apply hs.1 x
+      have := ρ.preserves_src (G.alpha.toFun x)
+      rw [h] at this
+      exact this
+    · intro h
+      set y := ρ.rot.toFun (G.alpha.toFun x) with hy
+      have e1 : G.src y = G.src (G.alpha.toFun x) := ρ.preserves_src _
+      have e2 : G.src x = G.src (G.alpha.toFun y) := by
+        rw [← h]; exact ρ.preserves_src _
+      have hyx : y = G.alpha.toFun x := by
+        apply hs.2 y (G.alpha.toFun x) e1
+        show G.src (G.alpha.toFun y) = G.src (G.alpha.toFun (G.alpha.toFun x))
+        rw [G.alpha_invol, ← e2]
+      exact hfix _ (hy ▸ hyx)
+  have := ρ.euler_planar
+  rw [hV, hC] at this
+  have hF' : 3 * ρ.toRotationSystem.numFaces ≤ 2 * G.numEdges := hF
   omega
 
-private theorem part3b : ¬ Nonempty (PlanarRotationSystem graphK5) := by
+theorem k5_no : ¬ Nonempty (PlanarRotationSystem graphK5) := by
   rintro ⟨ρ⟩
-  have hsimp : graphK5.IsSimple := by
-    refine ⟨by decide, by decide⟩
-  have hconn : graphK5.IsConnected := ⟨by decide, by decide⟩
-  have hno_fix : ∀ d : Fin (2 * graphK5.numEdges), ρ.rot.toFun d ≠ d := by
-    intro d heq
-    have hdec : (List.finRange 20).all (fun d : Fin 20 => (List.finRange 20).any (fun d' : Fin 20 =>
-        decide (graphK5.src d' = graphK5.src d) && decide (d'.val ≠ d.val))) = true := by decide
-    have hd := (List.all_eq_true.mp hdec) d (List.mem_finRange d)
-    obtain ⟨d', _, h⟩ := List.any_eq_true.mp hd
-    obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp h
-    have hsrc : graphK5.src d' = graphK5.src d := of_decide_eq_true h1
-    have hne : d'.val ≠ d.val := of_decide_eq_true h2
-    obtain ⟨k, hk⟩ := ρ.star_transitive d d' hsrc.symm
-    have hfix : ∀ m, iterateN ρ.rot.toFun m d = d := by
-      intro m; induction m with
-      | zero => rfl
-      | succ m' ih => simp [iterateN, ih, heq]
-    rw [hfix k] at hk
-    exact hne (congrArg Fin.val hk.symm)
-  have hbound := part3a graphK5 ρ hsimp hconn (by decide) hno_fix
-  simp [graphK5] at hbound
+  have := euler_bound graphK5 ρ (by unfold FinGraph.IsSimple; decide)
+    (by unfold FinGraph.IsConnected; decide) (by decide)
+    (no_fix _ ρ.toRotationSystem (by decide))
+  exact absurd this (by decide)
 
-private theorem part3c : ¬ Nonempty (ThreeThickening coneK5) := by
+theorem cone_no : ¬ Nonempty (ThreeThickening coneK5) := by
   rintro ⟨T⟩
-  let G := vertexLink coneK5 ⟨5, by decide⟩
-  let ρ := T.vertRot ⟨5, by decide⟩
-  have hV : G.numVerts = 5 := by decide
-  have hE : G.numEdges = 10 := by decide
-  have hsimp : G.IsSimple := ⟨by decide, by decide⟩
-  have hconn : G.IsConnected := ⟨by decide, by decide⟩
-  have hno_fix : ∀ d : Fin (2 * G.numEdges), ρ.rot.toFun d ≠ d := by
-    intro d heq
-    have hdec : (List.finRange (2 * G.numEdges)).all (fun d => (List.finRange (2 * G.numEdges)).any (fun d' =>
-        decide (G.src d' = G.src d) && decide (d' ≠ d))) = true := by decide
-    have hd := (List.all_eq_true.mp hdec) d (List.mem_finRange d)
-    obtain ⟨d', _, h⟩ := List.any_eq_true.mp hd
-    obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp h
-    have hsrc : G.src d' = G.src d := of_decide_eq_true h1
-    have hne : d' ≠ d := of_decide_eq_true h2
-    obtain ⟨k, hk⟩ := ρ.star_transitive d d' hsrc.symm
-    have hfix : ∀ m, iterateN ρ.rot.toFun m d = d := by
-      intro m; induction m with
-      | zero => rfl
-      | succ m' ih => simp [iterateN, ih, heq]
-    rw [hfix k] at hk
-    exact hne hk.symm
-  have hbound := part3a G ρ hsimp hconn (by decide) hno_fix
+  have := euler_bound _ (T.vertRot ⟨5, by decide⟩) (by unfold FinGraph.IsSimple; decide)
+    (by unfold FinGraph.IsConnected; decide) (by decide)
+    (no_fix _ (T.vertRot ⟨5, by decide⟩).toRotationSystem (by decide))
+  have h1 : (vertexLink coneK5 ⟨5, by decide⟩).numEdges = 10 := by decide
+  have h2 : (vertexLink coneK5 ⟨5, by decide⟩).numVerts = 5 := by decide
   omega
 
-end OMA_mo_488125_Proof
+-- Part 4: explicit `K_4` computations
 
-namespace OMA_mo_488125_Proof
+def fnOf (l : List Nat) : Fin 12 → Fin 12 := fun x => ⟨l.getD x.val 0 % 12, Nat.mod_lt _ (by decide)⟩
 
-/-! ### Section 4: Helper for 3-Regular Stars and Part 4a (Whitney Uniqueness of `K_4`) -/
+theorem tri {α β : Type} (f : α → α) (src : α → β) (a b c : α) (hab : a ≠ b) (hac : a ≠ c)
+    (hbc : b ≠ c) (hstar : ∀ x, src x = src a → x = a ∨ x = b ∨ x = c)
+    (hb : src b = src a) (hc : src c = src a)
+    (hsrc : ∀ x, src (f x) = src x) (hinj : ∀ x y, f x = f y → x = y) (hfix : ∀ x, f x ≠ x) :
+    (f a = b ∧ f b = c ∧ f c = a) ∨ (f a = c ∧ f b = a ∧ f c = b) := by
+  have ha' := hstar (f a) (hsrc a)
+  have hb' := hstar (f b) (by rw [hsrc, hb])
+  have hc' := hstar (f c) (by rw [hsrc, hc])
+  have fa := hfix a
+  have fb := hfix b
+  have fc := hfix c
+  have i1 := hinj a b
+  have i2 := hinj a c
+  have i3 := hinj b c
+  rcases ha' with h1 | h1 | h1 <;> rcases hb' with h2 | h2 | h2 <;>
+    rcases hc' with h3 | h3 | h3 <;>
+    first
+    | exact Or.inl ⟨h1, h2, h3⟩
+    | exact Or.inr ⟨h1, h2, h3⟩
+    | (exfalso; simp only [h1, h2, h3] at fa fb fc i1 i2 i3; grind)
 
-private theorem rot_star3 {G : FinGraph} (ρ : RotationSystem G)
-    (v : Fin G.numVerts) (a b c : Fin (2 * G.numEdges))
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hstar : ∀ d : Fin (2 * G.numEdges), G.src d = v ↔ d = a ∨ d = b ∨ d = c) :
-    (ρ.rot.toFun a = b ∧ ρ.rot.toFun b = c ∧ ρ.rot.toFun c = a) ∨
-    (ρ.rot.toFun a = c ∧ ρ.rot.toFun c = b ∧ ρ.rot.toFun b = a) := by
-  have ha : G.src a = v := (hstar a).mpr (Or.inl rfl)
-  have hb : G.src b = v := (hstar b).mpr (Or.inr (Or.inl rfl))
-  have hc : G.src c = v := (hstar c).mpr (Or.inr (Or.inr rfl))
-  have hmem : ∀ d, G.src d = v → ρ.rot.toFun d = a ∨ ρ.rot.toFun d = b ∨ ρ.rot.toFun d = c :=
-    fun d hd => (hstar (ρ.rot.toFun d)).mp (by rw [ρ.preserves_src, hd])
-  have hno_fix : ∀ d, G.src d = v → ρ.rot.toFun d ≠ d := by
-    intro d hd hfix
-    have hother : ∃ d', G.src d' = v ∧ d' ≠ d := by
-      rcases (hstar d).mp hd with rfl | rfl | rfl
-      · exact ⟨b, hb, hab.symm⟩
-      · exact ⟨a, ha, hab⟩
-      · exact ⟨a, ha, hac⟩
-    obtain ⟨d', hd', hne⟩ := hother
-    obtain ⟨k, hk⟩ := ρ.star_transitive d d' (hd.trans hd'.symm)
-    have hit : ∀ m, iterateN ρ.rot.toFun m d = d := by
-      intro m; induction m with
-      | zero => rfl
-      | succ m' ih => simp [iterateN, ih, hfix]
-    rw [hit k] at hk
-    exact hne hk.symm
-  have hno_2cyc : ∀ x y, G.src x = v → G.src y = v → ρ.rot.toFun x = y → ρ.rot.toFun y ≠ x := by
-    intro x y hx hy hxy hyx
-    have hother : ∃ z, G.src z = v ∧ z ≠ x ∧ z ≠ y := by
-      rcases (hstar x).mp hx with rfl | rfl | rfl <;>
-      rcases (hstar y).mp hy with rfl | rfl | rfl
-      · exact False.elim (hno_fix _ hx hxy)
-      · exact ⟨c, hc, hac.symm, hbc.symm⟩
-      · exact ⟨b, hb, hab.symm, hbc⟩
-      · exact ⟨c, hc, hbc.symm, hac.symm⟩
-      · exact False.elim (hno_fix _ hx hxy)
-      · exact ⟨a, ha, hab, hac⟩
-      · exact ⟨b, hb, hbc, hab.symm⟩
-      · exact ⟨a, ha, hac, hab⟩
-      · exact False.elim (hno_fix _ hx hxy)
-    obtain ⟨z, hz, hzx, hzy⟩ := hother
-    obtain ⟨k, hk⟩ := ρ.star_transitive x z (hx.trans hz.symm)
-    have hit : ∀ m, iterateN ρ.rot.toFun m x = x ∨ iterateN ρ.rot.toFun m x = y := by
-      intro m; induction m with
-      | zero => exact Or.inl rfl
-      | succ m' ih =>
-        rcases ih with h | h <;> simp only [iterateN, h]
-        · exact Or.inr hxy
-        · exact Or.inl hyx
-    rcases hit k with h | h <;> rw [h] at hk
-    · exact hzx hk.symm
-    · exact hzy hk.symm
-  rcases hmem a ha with h | h | h
-  · exact False.elim (hno_fix a ha h)
-  · left
-    have hrb : ρ.rot.toFun b = c := by
-      rcases hmem b hb with h' | h' | h'
-      · exact False.elim (hno_2cyc a b ha hb h h')
-      · exact False.elim (hno_fix b hb h')
-      · exact h'
-    have hrc : ρ.rot.toFun c = a := by
-      rcases hmem c hc with h' | h' | h'
-      · exact h'
-      · exact False.elim (hno_2cyc b c hb hc hrb h')
-      · exact False.elim (hno_fix c hc h')
-    exact ⟨h, hrb, hrc⟩
-  · right
-    have hrc : ρ.rot.toFun c = b := by
-      rcases hmem c hc with h' | h' | h'
-      · exact False.elim (hno_2cyc a c ha hc h h')
-      · exact h'
-      · exact False.elim (hno_fix c hc h')
-    have hrb : ρ.rot.toFun b = a := by
-      rcases hmem b hb with h' | h' | h'
-      · exact h'
-      · exact False.elim (hno_fix b hb h')
-      · exact False.elim (hno_2cyc c b hc hb hrc h')
-    exact ⟨h, hrc, hrb⟩
+theorem injOf {n : Nat} (π : FinPerm n) : ∀ x y, π.toFun x = π.toFun y → x = y := by
+  intro x y h
+  rw [← π.left_inv x, h, π.left_inv]
 
-/-- Build a 12-dart rotation function from 4 star triples and 4 orientation bits. -/
-private def rotOfStars4
-    (a0 b0 c0 a1 b1 c1 a2 b2 c2 a3 b3 c3 : Fin 12)
-    (s0 s1 s2 s3 : Bool) (d : Fin 12) : Fin 12 :=
-  if d = a0 then (if s0 then b0 else c0)
-  else if d = b0 then (if s0 then c0 else a0)
-  else if d = c0 then (if s0 then a0 else b0)
-  else if d = a1 then (if s1 then b1 else c1)
-  else if d = b1 then (if s1 then c1 else a1)
-  else if d = c1 then (if s1 then a1 else b1)
-  else if d = a2 then (if s2 then b2 else c2)
-  else if d = b2 then (if s2 then c2 else a2)
-  else if d = c2 then (if s2 then a2 else b2)
-  else if d = a3 then (if s3 then b3 else c3)
-  else if d = b3 then (if s3 then c3 else a3)
-  else (if s3 then a3 else b3)
+theorem uniqK4 (f : Fin 12 → Fin 12) (hsrc : ∀ x, graphK4.src (f x) = graphK4.src x)
+    (hinj : ∀ x y, f x = f y → x = y) (hfix : ∀ x, f x ≠ x)
+    (hE : cycleCount (fun x => f ((swapHalfPerm 6).toFun x)) = 4) :
+    f = k4RotPosFun ∨ f = k4RotNegFun := by
+  have key : f = fnOf [(f 0).val, (f 1).val, (f 2).val, (f 3).val, (f 4).val, (f 5).val,
+      (f 6).val, (f 7).val, (f 8).val, (f 9).val, (f 10).val, (f 11).val] := by
+    funext x
+    fin_cases x <;> exact Fin.ext (Nat.mod_eq_of_lt (f _).isLt).symm
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (graphK4.src x).val) 0 1 2 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p0, p1, p2⟩ | ⟨p0, p1, p2⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (graphK4.src x).val) 3 4 6 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p3, p4, p6⟩ | ⟨p3, p4, p6⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (graphK4.src x).val) 5 7 9 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p5, p7, p9⟩ | ⟨p5, p7, p9⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (graphK4.src x).val) 8 10 11 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p8, p10, p11⟩ | ⟨p8, p10, p11⟩ <;>
+  · rw [key] at hE ⊢
+    simp only [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11] at hE ⊢
+    revert hE
+    decide
 
-private theorem fin12_ext {f g : Fin 12 → Fin 12}
-    (h0 : f ⟨0, by omega⟩ = g ⟨0, by omega⟩)
-    (h1 : f ⟨1, by omega⟩ = g ⟨1, by omega⟩)
-    (h2 : f ⟨2, by omega⟩ = g ⟨2, by omega⟩)
-    (h3 : f ⟨3, by omega⟩ = g ⟨3, by omega⟩)
-    (h4 : f ⟨4, by omega⟩ = g ⟨4, by omega⟩)
-    (h5 : f ⟨5, by omega⟩ = g ⟨5, by omega⟩)
-    (h6 : f ⟨6, by omega⟩ = g ⟨6, by omega⟩)
-    (h7 : f ⟨7, by omega⟩ = g ⟨7, by omega⟩)
-    (h8 : f ⟨8, by omega⟩ = g ⟨8, by omega⟩)
-    (h9 : f ⟨9, by omega⟩ = g ⟨9, by omega⟩)
-    (h10 : f ⟨10, by omega⟩ = g ⟨10, by omega⟩)
-    (h11 : f ⟨11, by omega⟩ = g ⟨11, by omega⟩) : f = g := by
-  funext ⟨d, hd⟩
-  match d with
-  | 0 => exact h0 | 1 => exact h1 | 2 => exact h2 | 3 => exact h3
-  | 4 => exact h4 | 5 => exact h5 | 6 => exact h6 | 7 => exact h7
-  | 8 => exact h8 | 9 => exact h9 | 10 => exact h10 | 11 => exact h11
+abbrev LObs := vertexLink complexObs ⟨0, Nat.zero_lt_one⟩
+abbrev LOri := vertexLink complexOri ⟨0, Nat.zero_lt_one⟩
+abbrev LNon := vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩
 
-private def k4RotOfBits (s0 s1 s2 s3 : Bool) : Fin 12 → Fin 12 :=
-  rotOfStars4
-    ⟨0, by omega⟩ ⟨1, by omega⟩ ⟨2, by omega⟩
-    ⟨6, by omega⟩ ⟨4, by omega⟩ ⟨3, by omega⟩
-    ⟨7, by omega⟩ ⟨9, by omega⟩ ⟨5, by omega⟩
-    ⟨8, by omega⟩ ⟨11, by omega⟩ ⟨10, by omega⟩
-    s0 s1 s2 s3
+def obsA : List Nat := [2, 8, 4, 10, 0, 1, 9, 3, 5, 11, 7, 6]
+def obsB : List Nat := [4, 5, 0, 7, 2, 8, 11, 10, 1, 6, 3, 9]
+def nonA : List Nat := [5, 8, 11, 4, 6, 7, 3, 0, 9, 1, 2, 10]
+def nonB : List Nat := [7, 9, 10, 6, 3, 0, 4, 5, 1, 8, 11, 2]
+def oriA : List Nat := [9, 3, 0, 10, 6, 8, 11, 5, 7, 2, 1, 4]
+def oriB : List Nat := [2, 10, 9, 1, 11, 7, 4, 8, 5, 0, 3, 6]
 
-private theorem part4a :
-    ∃ ρ₁ ρ₂ : PlanarRotationSystem graphK4,
-      ρ₁.rot.toFun = k4RotPosFun ∧ ρ₂.rot.toFun = k4RotNegFun ∧
-      ∀ ρ : PlanarRotationSystem graphK4,
-        ρ.rot.toFun = k4RotPosFun ∨ ρ.rot.toFun = k4RotNegFun := by
-  let hρ1 : PlanarRotationSystem graphK4 :=
-    ⟨⟨⟨k4RotPosFun, k4RotNegFun,
-        fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl,
-        fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl⟩,
-      by decide,
-      fun d₁ d₂ h => by
-        have hdec : (List.finRange 12).all (fun a => (List.finRange 12).all (fun b =>
-            !decide (graphK4.src a = graphK4.src b) ||
-            (List.finRange 3).any (fun k => decide (iterateN k4RotPosFun k.val a = b)))) = true := by
-          decide
-        have ha := (List.all_eq_true.mp hdec) d₁ (List.mem_finRange d₁)
-        have hb := (List.all_eq_true.mp ha) d₂ (List.mem_finRange d₂)
-        simp only [h, decide_true, Bool.not_true, Bool.false_or, List.any_eq_true, decide_eq_true_eq] at hb
-        obtain ⟨k, _, hk⟩ := hb
-        exact ⟨k.val, hk⟩⟩, by decide⟩
-  let hρ2 : PlanarRotationSystem graphK4 :=
-    ⟨⟨⟨k4RotNegFun, k4RotPosFun,
-        fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl,
-        fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl⟩,
-      by decide,
-      fun d₁ d₂ h => by
-        have hdec : (List.finRange 12).all (fun a => (List.finRange 12).all (fun b =>
-            !decide (graphK4.src a = graphK4.src b) ||
-            (List.finRange 3).any (fun k => decide (iterateN k4RotNegFun k.val a = b)))) = true := by
-          decide
-        have ha := (List.all_eq_true.mp hdec) d₁ (List.mem_finRange d₁)
-        have hb := (List.all_eq_true.mp ha) d₂ (List.mem_finRange d₂)
-        simp only [h, decide_true, Bool.not_true, Bool.false_or, List.any_eq_true, decide_eq_true_eq] at hb
-        obtain ⟨k, _, hk⟩ := hb
-        exact ⟨k.val, hk⟩⟩, by decide⟩
-  refine ⟨hρ1, hρ2, rfl, rfl, fun ρ => ?_⟩
-  have hs0 := rot_star3 ρ.toRotationSystem ⟨0, by decide⟩ ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨2, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs1 := rot_star3 ρ.toRotationSystem ⟨1, by decide⟩ ⟨6, by decide⟩ ⟨4, by decide⟩ ⟨3, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs2 := rot_star3 ρ.toRotationSystem ⟨2, by decide⟩ ⟨7, by decide⟩ ⟨9, by decide⟩ ⟨5, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs3 := rot_star3 ρ.toRotationSystem ⟨3, by decide⟩ ⟨8, by decide⟩ ⟨11, by decide⟩ ⟨10, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hbits : ∃ s0 s1 s2 s3 : Bool, ρ.rot.toFun = k4RotOfBits s0 s1 s2 s3 := by
-    refine ⟨decide (ρ.rot.toFun ⟨0, by decide⟩ = ⟨1, by decide⟩),
-            decide (ρ.rot.toFun ⟨6, by decide⟩ = ⟨4, by decide⟩),
-            decide (ρ.rot.toFun ⟨7, by decide⟩ = ⟨9, by decide⟩),
-            decide (ρ.rot.toFun ⟨8, by decide⟩ = ⟨11, by decide⟩), ?_⟩
-    rcases hs0 with ⟨h0a, h0b, h0c⟩ | ⟨h0a, h0b, h0c⟩ <;>
-    rcases hs1 with ⟨h1a, h1b, h1c⟩ | ⟨h1a, h1b, h1c⟩ <;>
-    rcases hs2 with ⟨h2a, h2b, h2c⟩ | ⟨h2a, h2b, h2c⟩ <;>
-    rcases hs3 with ⟨h3a, h3b, h3c⟩ | ⟨h3a, h3b, h3c⟩ <;>
-    (simp only [h0a, h1a, h2a, h3a]; apply fin12_ext <;> assumption)
-  obtain ⟨s0, s1, s2, s3, hfun⟩ := hbits
-  have heul := ρ.euler_planar
-  have hF : cycleCount (fun d => k4RotOfBits s0 s1 s2 s3 (graphK4.alpha.toFun d)) = 4 := by
-    have hV : graphK4.numActiveVerts = 4 := by decide
-    have hC : graphK4.numActiveComps = 1 := by decide
-    have hE : graphK4.numEdges = 6 := rfl
-    unfold RotationSystem.numFaces RotationSystem.facePerm FinPerm.comp at heul
-    dsimp only at heul
-    rw [hV, hC, hfun] at heul
-    change 4 + cycleCount (fun d => k4RotOfBits s0 s1 s2 s3 (graphK4.alpha.toFun d)) =
-      graphK4.numEdges + 2 * 1 at heul
-    omega
-  have hcheck : ∀ b0 b1 b2 b3 : Bool,
-      cycleCount (fun d => k4RotOfBits b0 b1 b2 b3 (graphK4.alpha.toFun d)) = 4 →
-      (b0 = true ∧ b1 = true ∧ b2 = true ∧ b3 = true) ∨
-      (b0 = false ∧ b1 = false ∧ b2 = false ∧ b3 = false) := by decide
-  rcases hcheck s0 s1 s2 s3 hF with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
-  · left; rw [hfun]; apply fin12_ext <;> rfl
-  · right; rw [hfun]; apply fin12_ext <;> rfl
+theorem uniqObs (f : Fin 12 → Fin 12) (hsrc : ∀ x, LObs.src (f x) = LObs.src x)
+    (hinj : ∀ x y, f x = f y → x = y) (hfix : ∀ x, f x ≠ x)
+    (hE : cycleCount (fun x => f ((swapHalfPerm 6).toFun x)) = 4) :
+    f = fnOf obsA ∨ f = fnOf obsB := by
+  have key : f = fnOf [(f 0).val, (f 1).val, (f 2).val, (f 3).val, (f 4).val, (f 5).val,
+      (f 6).val, (f 7).val, (f 8).val, (f 9).val, (f 10).val, (f 11).val] := by
+    funext x
+    fin_cases x <;> exact Fin.ext (Nat.mod_eq_of_lt (f _).isLt).symm
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LObs.src x).val) 6 9 11 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p0, p1, p2⟩ | ⟨p0, p1, p2⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LObs.src x).val) 0 2 4 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p3, p4, p6⟩ | ⟨p3, p4, p6⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LObs.src x).val) 3 7 10 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p5, p7, p9⟩ | ⟨p5, p7, p9⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LObs.src x).val) 1 5 8 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p8, p10, p11⟩ | ⟨p8, p10, p11⟩ <;>
+  · rw [key] at hE ⊢
+    simp only [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11] at hE ⊢
+    revert hE
+    decide
 
-/-! ### Section 5: Parts 4b, 4c, 4d (`complexObs`, `complexOri`, `complexNonOri`) and `OMA.solution` -/
+theorem uniqNon (f : Fin 12 → Fin 12) (hsrc : ∀ x, LNon.src (f x) = LNon.src x)
+    (hinj : ∀ x y, f x = f y → x = y) (hfix : ∀ x, f x ≠ x)
+    (hE : cycleCount (fun x => f ((swapHalfPerm 6).toFun x)) = 4) :
+    f = fnOf nonA ∨ f = fnOf nonB := by
+  have key : f = fnOf [(f 0).val, (f 1).val, (f 2).val, (f 3).val, (f 4).val, (f 5).val,
+      (f 6).val, (f 7).val, (f 8).val, (f 9).val, (f 10).val, (f 11).val] := by
+    funext x
+    fin_cases x <;> exact Fin.ext (Nat.mod_eq_of_lt (f _).isLt).symm
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LNon.src x).val) 0 5 7 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p0, p1, p2⟩ | ⟨p0, p1, p2⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LNon.src x).val) 2 10 11 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p3, p4, p6⟩ | ⟨p3, p4, p6⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LNon.src x).val) 3 4 6 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p5, p7, p9⟩ | ⟨p5, p7, p9⟩ <;>
+  rcases tri (β := ℕ) f (fun x : Fin 12 => (LNon.src x).val) 1 8 9 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (fun x => congrArg Fin.val (hsrc x)) hinj hfix with ⟨p8, p10, p11⟩ | ⟨p8, p10, p11⟩ <;>
+  · rw [key] at hE ⊢
+    simp only [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11] at hE ⊢
+    revert hE
+    decide
 
-private def obsRotOfBits (s0 s1 s2 s3 : Bool) : Fin 12 → Fin 12 :=
-  rotOfStars4
-    ⟨6, by omega⟩ ⟨9, by omega⟩ ⟨11, by omega⟩
-    ⟨0, by omega⟩ ⟨2, by omega⟩ ⟨4, by omega⟩
-    ⟨3, by omega⟩ ⟨7, by omega⟩ ⟨10, by omega⟩
-    ⟨1, by omega⟩ ⟨5, by omega⟩ ⟨8, by omega⟩
-    s0 s1 s2 s3
+/-- Uniqueness, applied to a planar rotation system on `graphK4`. -/
+theorem k4_uniq (ρ : PlanarRotationSystem graphK4) :
+    ρ.rot.toFun = k4RotPosFun ∨ ρ.rot.toFun = k4RotNegFun := by
+  apply uniqK4 ρ.rot.toFun ρ.preserves_src (injOf ρ.rot)
+    (no_fix _ ρ.toRotationSystem (by decide))
+  have h := ρ.euler_planar
+  have h1 : graphK4.numActiveVerts = 4 := by decide
+  have h2 : graphK4.numActiveComps = 1 := by decide
+  have h3 : graphK4.numEdges = 6 := rfl
+  change _ + cycleCount (fun x => ρ.rot.toFun (graphK4.alpha.toFun x)) = _ at h
+  have h4 : cycleCount (fun x => ρ.rot.toFun (graphK4.alpha.toFun x)) = 4 := by omega
+  exact h4
 
-private theorem part4b :
-    Nonempty (PlanarRotationSystem (vertexLink complexObs ⟨0, Nat.zero_lt_one⟩)) ∧
-    ¬ Nonempty (ThreeThickening complexObs) := by
-  let G := vertexLink complexObs ⟨0, Nat.zero_lt_one⟩
-  have hρ : PlanarRotationSystem G :=
-    ⟨⟨⟨obsRotOfBits true true false false, obsRotOfBits false false true true,
-        fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl,
-        fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl⟩,
-      by decide,
-      fun d₁ d₂ h => by
-        have hdec : (List.finRange 12).all (fun a => (List.finRange 12).all (fun b =>
-            !decide (G.src a = G.src b) ||
-            (List.finRange 3).any (fun k => decide (iterateN (obsRotOfBits true true false false) k.val a = b)))) = true := by
-          decide
-        have ha := (List.all_eq_true.mp hdec) d₁ (List.mem_finRange d₁)
-        have hb := (List.all_eq_true.mp ha) d₂ (List.mem_finRange d₂)
-        simp only [h, decide_true, Bool.not_true, Bool.false_or, List.any_eq_true, decide_eq_true_eq] at hb
-        obtain ⟨k, _, hk⟩ := hb
-        exact ⟨k.val, hk⟩⟩, by decide⟩
-  refine ⟨⟨hρ⟩, ?_⟩
+theorem obs_uniq (ρ : PlanarRotationSystem LObs) :
+    ρ.rot.toFun = fnOf obsA ∨ ρ.rot.toFun = fnOf obsB := by
+  apply uniqObs ρ.rot.toFun ρ.preserves_src (injOf ρ.rot)
+    (no_fix _ ρ.toRotationSystem (by decide))
+  have h := ρ.euler_planar
+  have h1 : LObs.numActiveVerts = 4 := by decide
+  have h2 : LObs.numActiveComps = 1 := by decide
+  have h3 : LObs.numEdges = 6 := by decide
+  change _ + cycleCount (fun x => ρ.rot.toFun (LObs.alpha.toFun x)) = _ at h
+  have h4 : cycleCount (fun x => ρ.rot.toFun (LObs.alpha.toFun x)) = 4 := by omega
+  exact h4
+
+theorem non_uniq (ρ : PlanarRotationSystem LNon) :
+    ρ.rot.toFun = fnOf nonA ∨ ρ.rot.toFun = fnOf nonB := by
+  apply uniqNon ρ.rot.toFun ρ.preserves_src (injOf ρ.rot)
+    (no_fix _ ρ.toRotationSystem (by decide))
+  have h := ρ.euler_planar
+  have h1 : LNon.numActiveVerts = 4 := by decide
+  have h2 : LNon.numActiveComps = 1 := by decide
+  have h3 : LNon.numEdges = 6 := by decide
+  change _ + cycleCount (fun x => ρ.rot.toFun (LNon.alpha.toFun x)) = _ at h
+  have h4 : cycleCount (fun x => ρ.rot.toFun (LNon.alpha.toFun x)) = 4 := by omega
+  exact h4
+
+def k4P : PlanarRotationSystem graphK4 where
+  rot := ⟨k4RotPosFun, k4RotNegFun, fun x => (show ∀ x : Fin 12, (k4RotNegFun) ((k4RotPosFun) x) = x by decide) x,
+    fun x => (show ∀ x : Fin 12, (k4RotPosFun) ((k4RotNegFun) x) = x by decide) x⟩
+  preserves_src := by decide
+  star_transitive := by
+    intro d₁ d₂ h
+    have key : ∀ d₁ d₂ : Fin 12, (graphK4.src d₁).val = (graphK4.src d₂).val →
+        ∃ k : Fin 3, iterateN k4RotPosFun k.val d₁ = d₂ := by decide
+    obtain ⟨k, hk⟩ := key d₁ d₂ (congrArg Fin.val h)
+    exact ⟨k.val, hk⟩
+  euler_planar := by decide
+
+def k4N : PlanarRotationSystem graphK4 where
+  rot := ⟨k4RotNegFun, k4RotPosFun, fun x => (show ∀ x : Fin 12, (k4RotPosFun) ((k4RotNegFun) x) = x by decide) x,
+    fun x => (show ∀ x : Fin 12, (k4RotNegFun) ((k4RotPosFun) x) = x by decide) x⟩
+  preserves_src := by decide
+  star_transitive := by
+    intro d₁ d₂ h
+    have key : ∀ d₁ d₂ : Fin 12, (graphK4.src d₁).val = (graphK4.src d₂).val →
+        ∃ k : Fin 3, iterateN k4RotNegFun k.val d₁ = d₂ := by decide
+    obtain ⟨k, hk⟩ := key d₁ d₂ (congrArg Fin.val h)
+    exact ⟨k.val, hk⟩
+  euler_planar := by decide
+
+def obsRS : PlanarRotationSystem LObs where
+  rot := ⟨fnOf obsA, fnOf obsB, fun x => (show ∀ x : Fin 12, (fnOf obsB) ((fnOf obsA) x) = x by decide) x,
+    fun x => (show ∀ x : Fin 12, (fnOf obsA) ((fnOf obsB) x) = x by decide) x⟩
+  preserves_src := by decide
+  star_transitive := by
+    intro d₁ d₂ h
+    have key : ∀ d₁ d₂ : Fin 12, (LObs.src d₁).val = (LObs.src d₂).val →
+        ∃ k : Fin 3, iterateN (fnOf obsA) k.val d₁ = d₂ := by decide
+    obtain ⟨k, hk⟩ := key d₁ d₂ (congrArg Fin.val h)
+    exact ⟨k.val, hk⟩
+  euler_planar := by decide
+
+def oriRS : PlanarRotationSystem LOri where
+  rot := ⟨fnOf oriA, fnOf oriB, fun x => (show ∀ x : Fin 12, (fnOf oriB) ((fnOf oriA) x) = x by decide) x,
+    fun x => (show ∀ x : Fin 12, (fnOf oriA) ((fnOf oriB) x) = x by decide) x⟩
+  preserves_src := by decide
+  star_transitive := by
+    intro d₁ d₂ h
+    have key : ∀ d₁ d₂ : Fin 12, (LOri.src d₁).val = (LOri.src d₂).val →
+        ∃ k : Fin 3, iterateN (fnOf oriA) k.val d₁ = d₂ := by decide
+    obtain ⟨k, hk⟩ := key d₁ d₂ (congrArg Fin.val h)
+    exact ⟨k.val, hk⟩
+  euler_planar := by decide
+
+def nonRS : PlanarRotationSystem LNon where
+  rot := ⟨fnOf nonA, fnOf nonB, fun x => (show ∀ x : Fin 12, (fnOf nonB) ((fnOf nonA) x) = x by decide) x,
+    fun x => (show ∀ x : Fin 12, (fnOf nonA) ((fnOf nonB) x) = x by decide) x⟩
+  preserves_src := by decide
+  star_transitive := by
+    intro d₁ d₂ h
+    have key : ∀ d₁ d₂ : Fin 12, (LNon.src d₁).val = (LNon.src d₂).val →
+        ∃ k : Fin 3, iterateN (fnOf nonA) k.val d₁ = d₂ := by decide
+    obtain ⟨k, hk⟩ := key d₁ d₂ (congrArg Fin.val h)
+    exact ⟨k.val, hk⟩
+  euler_planar := by decide
+
+def vr0 (X : CombinatorialTwoComplex) (h1 : X.numVerts = 1)
+    (R : PlanarRotationSystem (vertexLink X ⟨0, by omega⟩)) :
+    ∀ v : Fin X.numVerts, PlanarRotationSystem (vertexLink X v) := fun v =>
+  (Fin.ext (by have := v.isLt; simp; omega) : (⟨0, by omega⟩ : Fin X.numVerts) = v) ▸ R
+
+
+
+theorem obs_part : Nonempty (PlanarRotationSystem (vertexLink complexObs ⟨0, Nat.zero_lt_one⟩)) ∧
+      ¬ Nonempty (ThreeThickening complexObs) := by
+  refine ⟨⟨obsRS⟩, ?_⟩
   rintro ⟨T⟩
-  let ρ := T.vertRot ⟨0, Nat.zero_lt_one⟩
-  have hs0 := rot_star3 ρ.toRotationSystem ⟨0, by decide⟩ ⟨6, by decide⟩ ⟨9, by decide⟩ ⟨11, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs1 := rot_star3 ρ.toRotationSystem ⟨1, by decide⟩ ⟨0, by decide⟩ ⟨2, by decide⟩ ⟨4, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs2 := rot_star3 ρ.toRotationSystem ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨7, by decide⟩ ⟨10, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs3 := rot_star3 ρ.toRotationSystem ⟨3, by decide⟩ ⟨1, by decide⟩ ⟨5, by decide⟩ ⟨8, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hbits : ∃ s0 s1 s2 s3 : Bool, ρ.rot.toFun = obsRotOfBits s0 s1 s2 s3 := by
-    refine ⟨decide (ρ.rot.toFun ⟨6, by decide⟩ = ⟨9, by decide⟩),
-            decide (ρ.rot.toFun ⟨0, by decide⟩ = ⟨2, by decide⟩),
-            decide (ρ.rot.toFun ⟨3, by decide⟩ = ⟨7, by decide⟩),
-            decide (ρ.rot.toFun ⟨1, by decide⟩ = ⟨5, by decide⟩), ?_⟩
-    rcases hs0 with ⟨h0a, h0b, h0c⟩ | ⟨h0a, h0b, h0c⟩ <;>
-    rcases hs1 with ⟨h1a, h1b, h1c⟩ | ⟨h1a, h1b, h1c⟩ <;>
-    rcases hs2 with ⟨h2a, h2b, h2c⟩ | ⟨h2a, h2b, h2c⟩ <;>
-    rcases hs3 with ⟨h3a, h3b, h3c⟩ | ⟨h3a, h3b, h3c⟩ <;>
-    (simp only [h0a, h1a, h2a, h3a]; apply fin12_ext <;> assumption)
-  obtain ⟨s0, s1, s2, s3, hfun⟩ := hbits
-  have heul := ρ.euler_planar
-  have hF : cycleCount (fun d => obsRotOfBits s0 s1 s2 s3 (G.alpha.toFun d)) = 4 := by
-    have hV : (vertexLink complexObs ⟨0, Nat.zero_lt_one⟩).numActiveVerts = 4 := by decide
-    have hC : (vertexLink complexObs ⟨0, Nat.zero_lt_one⟩).numActiveComps = 1 := by decide
-    have hE : (vertexLink complexObs ⟨0, Nat.zero_lt_one⟩).numEdges = 6 := by decide
-    unfold RotationSystem.numFaces RotationSystem.facePerm FinPerm.comp at heul
-    dsimp only at heul
-    rw [hV, hC, hfun] at heul
-    change 4 + cycleCount (fun d => obsRotOfBits s0 s1 s2 s3 (G.alpha.toFun d)) =
-      (vertexLink complexObs ⟨0, Nat.zero_lt_one⟩).numEdges + 2 * 1 at heul
-    omega
-  have hcheck : ∀ b0 b1 b2 b3 : Bool,
-      cycleCount (fun d => obsRotOfBits b0 b1 b2 b3 (G.alpha.toFun d)) = 4 →
-      (b0 = true ∧ b1 = true ∧ b2 = false ∧ b3 = false) ∨
-      (b0 = false ∧ b1 = false ∧ b2 = true ∧ b3 = true) := by decide
-  have hw0 : T.edgeSign ⟨0, by decide⟩ = .pos := by
-    have := T.cocycle ⟨0, by decide⟩
-    simpa [faceSignProd, complexObs, Sign.mul] using this
-  rcases hcheck s0 s1 s2 s3 hF with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
-  · -- In `obsRotOfBits true true false false`, `rot 6 = 9`, corresponding to `t1 = 0, t2 = 2` on edge 0
-    have hcomp := T.edge_compat ⟨0, by decide⟩ ⟨6, by decide⟩ ⟨9, by decide⟩ ⟨0, by decide⟩ ⟨2, by decide⟩
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change ρ.rot.toFun ⟨6, by decide⟩ = ⟨9, by decide⟩; rw [hfun]; rfl)
-    rw [hw0] at hcomp
-    change ρ.rot.toFun ⟨2, by decide⟩ = ⟨0, by decide⟩ at hcomp
-    rw [hfun] at hcomp
-    have hval := congrArg Fin.val hcomp
-    cases hval
-  · -- In `obsRotOfBits false false true true`, `rot 6 = 11`, corresponding to `t1 = 0, t2 = 4` on edge 0
-    have hcomp := T.edge_compat ⟨0, by decide⟩ ⟨6, by decide⟩ ⟨11, by decide⟩ ⟨0, by decide⟩ ⟨4, by decide⟩
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change ρ.rot.toFun ⟨6, by decide⟩ = ⟨11, by decide⟩; rw [hfun]; rfl)
-    rw [hw0] at hcomp
-    change ρ.rot.toFun ⟨4, by decide⟩ = ⟨0, by decide⟩ at hcomp
-    rw [hfun] at hcomp
-    have hval := congrArg Fin.val hcomp
-    cases hval
+  have h0 : T.edgeSign ⟨0, by decide⟩ = .pos := T.cocycle ⟨0, by decide⟩
+  rcases obs_uniq (T.vertRot ⟨0, Nat.zero_lt_one⟩) with hu | hu
+  · have C := T.edge_compat ⟨0, by decide⟩ ⟨6, by decide⟩ ⟨9, by decide⟩ ⟨0, by decide⟩
+      ⟨2, by decide⟩ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by have := congrFun hu ⟨6, by decide⟩; exact this.trans (show (fnOf obsA ⟨6, by decide⟩ : Fin 12) = ⟨9, by decide⟩ by decide))
+    rw [h0] at C
+    have C' : (T.vertRot ⟨0, Nat.zero_lt_one⟩).rot.toFun ⟨2, by decide⟩ = ⟨0, by decide⟩ := C
+    rw [hu] at C'
+    exact absurd C' (show ¬ ((fnOf obsA ⟨2, by decide⟩ : Fin 12) = ⟨0, by decide⟩) by decide)
+  · have C := T.edge_compat ⟨0, by decide⟩ ⟨6, by decide⟩ ⟨11, by decide⟩ ⟨0, by decide⟩
+      ⟨4, by decide⟩ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by have := congrFun hu ⟨6, by decide⟩; exact this.trans (show (fnOf obsB ⟨6, by decide⟩ : Fin 12) = ⟨11, by decide⟩ by decide))
+    rw [h0] at C
+    have C' : (T.vertRot ⟨0, Nat.zero_lt_one⟩).rot.toFun ⟨4, by decide⟩ = ⟨0, by decide⟩ := C
+    rw [hu] at C'
+    exact absurd C' (show ¬ ((fnOf obsB ⟨4, by decide⟩ : Fin 12) = ⟨0, by decide⟩) by decide)
 
-private def oriRotPos : Fin 12 → Fin 12 :=
-  rotOfStars4
-    ⟨4, by omega⟩ ⟨6, by omega⟩ ⟨11, by omega⟩
-    ⟨0, by omega⟩ ⟨2, by omega⟩ ⟨9, by omega⟩
-    ⟨5, by omega⟩ ⟨7, by omega⟩ ⟨8, by omega⟩
-    ⟨1, by omega⟩ ⟨3, by omega⟩ ⟨10, by omega⟩
-    false true true false
+theorem ori_part : ∃ T : ThreeThickening complexOri, IsOrientableThickening T := by
+  refine ⟨{ vertRot := vr0 complexOri rfl oriRS
+            edgeSign := fun _ => .pos
+            cocycle := by decide
+            edge_compat := ?_ }, fun _ => .pos, fun _ => rfl⟩
+  intro e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 h7
+  have hP : ∀ (e : Fin complexOri.numEdges)
+      (d t : Fin (2 * (vertexCorners complexOri ⟨0, Nat.zero_lt_one⟩).length)),
+      linkDartOfFin complexOri ⟨0, Nat.zero_lt_one⟩ d =
+        ⟨(linkDartOfFin complexOri ⟨0, Nat.zero_lt_one⟩ t).step, .pos⟩ →
+      linkDartOfFin complexOri ⟨0, Nat.zero_lt_one⟩ t =
+        ⟨(linkDartOfFin complexOri ⟨0, Nat.zero_lt_one⟩ t).step, .neg⟩ →
+      (linkDartOfFin complexOri ⟨0, Nat.zero_lt_one⟩ t).step.entry.1 = e →
+      (e.val, d.val, t.val) ∈ [(0, 4, 9), (0, 6, 0), (0, 11, 2), (1, 5, 10), (1, 7, 1), (1, 8, 3)] := by
+    decide
+  have hm1 := hP e d₁ t₁ h1 h2 h3
+  have hm2 := hP e d₂ t₂ h4 h5 h6
+  change fnOf oriA d₁ = d₂ at h7
+  change fnOf oriA t₂ = t₁
+  clear h1 h2 h3 h4 h5 h6 hP
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm1 hm2
+  have h7' := congrArg Fin.val h7
+  apply Fin.ext
+  rcases hm1 with ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ |
+      ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ <;>
+    rcases hm2 with ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ |
+      ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ <;>
+    simp [fnOf, oriA, hd1, hd2, ht1, ht2] at h7' ⊢
 
-private def oriRotNeg : Fin 12 → Fin 12 :=
-  rotOfStars4
-    ⟨4, by omega⟩ ⟨6, by omega⟩ ⟨11, by omega⟩
-    ⟨0, by omega⟩ ⟨2, by omega⟩ ⟨9, by omega⟩
-    ⟨5, by omega⟩ ⟨7, by omega⟩ ⟨8, by omega⟩
-    ⟨1, by omega⟩ ⟨3, by omega⟩ ⟨10, by omega⟩
-    true false false true
+theorem non_part : Nonempty (ThreeThickening complexNonOri) ∧
+      ∀ T : ThreeThickening complexNonOri, ¬ IsOrientableThickening T := by
+  refine ⟨⟨{ vertRot := vr0 complexNonOri rfl nonRS
+             edgeSign := fun _ => .neg
+             cocycle := by decide
+             edge_compat := ?_ }⟩, ?_⟩
+  · intro e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 h7
+    have hP : ∀ (e : Fin complexNonOri.numEdges)
+        (d t : Fin (2 * (vertexCorners complexNonOri ⟨0, Nat.zero_lt_one⟩).length)),
+        linkDartOfFin complexNonOri ⟨0, Nat.zero_lt_one⟩ d =
+          ⟨(linkDartOfFin complexNonOri ⟨0, Nat.zero_lt_one⟩ t).step, .pos⟩ →
+        linkDartOfFin complexNonOri ⟨0, Nat.zero_lt_one⟩ t =
+          ⟨(linkDartOfFin complexNonOri ⟨0, Nat.zero_lt_one⟩ t).step, .neg⟩ →
+        (linkDartOfFin complexNonOri ⟨0, Nat.zero_lt_one⟩ t).step.entry.1 = e →
+        (e.val, d.val, t.val) ∈ [(0, 0, 11), (0, 5, 10), (0, 7, 2), (1, 3, 8), (1, 4, 9), (1, 6, 1)] := by
+      decide
+    have hm1 := hP e d₁ t₁ h1 h2 h3
+    have hm2 := hP e d₂ t₂ h4 h5 h6
+    change fnOf nonA d₁ = d₂ at h7
+    change fnOf nonA t₁ = t₂
+    clear h1 h2 h3 h4 h5 h6 hP
+    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hm1 hm2
+    have h7' := congrArg Fin.val h7
+    apply Fin.ext
+    rcases hm1 with ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ |
+        ⟨he, hd1, ht1⟩ | ⟨he, hd1, ht1⟩ <;>
+      rcases hm2 with ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ |
+        ⟨he', hd2, ht2⟩ | ⟨he', hd2, ht2⟩ <;>
+      simp [fnOf, nonA, hd1, hd2, ht1, ht2] at h7' ⊢
+  · rintro T ⟨ε, hε⟩
+    have h0 : T.edgeSign ⟨0, by decide⟩ = .pos := by
+      rw [hε]
+      show (ε ⟨0, Nat.zero_lt_one⟩).mul (ε ⟨0, Nat.zero_lt_one⟩) = .pos
+      cases ε ⟨0, Nat.zero_lt_one⟩ <;> rfl
+    rcases non_uniq (T.vertRot ⟨0, Nat.zero_lt_one⟩) with hu | hu
+    · have C := T.edge_compat ⟨0, by decide⟩ ⟨0, by decide⟩ ⟨5, by decide⟩ ⟨11, by decide⟩
+        ⟨10, by decide⟩ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (by have := congrFun hu ⟨0, by decide⟩; exact this.trans (show (fnOf nonA ⟨0, by decide⟩ : Fin 12) = ⟨5, by decide⟩ by decide))
+      rw [h0] at C
+      have C' : (T.vertRot ⟨0, Nat.zero_lt_one⟩).rot.toFun ⟨10, by decide⟩ = ⟨11, by decide⟩ := C
+      rw [hu] at C'
+      exact absurd C' (show ¬ ((fnOf nonA ⟨10, by decide⟩ : Fin 12) = ⟨11, by decide⟩) by decide)
+    · have C := T.edge_compat ⟨0, by decide⟩ ⟨0, by decide⟩ ⟨7, by decide⟩ ⟨11, by decide⟩
+        ⟨2, by decide⟩ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+        (by have := congrFun hu ⟨0, by decide⟩; exact this.trans (show (fnOf nonB ⟨0, by decide⟩ : Fin 12) = ⟨7, by decide⟩ by decide))
+      rw [h0] at C
+      have C' : (T.vertRot ⟨0, Nat.zero_lt_one⟩).rot.toFun ⟨2, by decide⟩ = ⟨11, by decide⟩ := C
+      rw [hu] at C'
+      exact absurd C' (show ¬ ((fnOf nonB ⟨2, by decide⟩ : Fin 12) = ⟨11, by decide⟩) by decide)
 
-private def oriRotSys : PlanarRotationSystem (vertexLink complexOri ⟨0, Nat.zero_lt_one⟩) :=
-  ⟨⟨⟨oriRotPos, oriRotNeg,
-      fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl,
-      fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl⟩,
-    by decide,
-    fun d₁ d₂ h => by
-      have hdec : (List.finRange 12).all (fun a => (List.finRange 12).all (fun b =>
-          !decide ((vertexLink complexOri ⟨0, Nat.zero_lt_one⟩).src a =
-                   (vertexLink complexOri ⟨0, Nat.zero_lt_one⟩).src b) ||
-          (List.finRange 3).any (fun k => decide (iterateN oriRotPos k.val a = b)))) = true := by
-        decide
-      have ha := (List.all_eq_true.mp hdec) d₁ (List.mem_finRange d₁)
-      have hb := (List.all_eq_true.mp ha) d₂ (List.mem_finRange d₂)
-      simp only [h, decide_true, Bool.not_true, Bool.false_or, List.any_eq_true, decide_eq_true_eq] at hb
-      obtain ⟨k, _, hk⟩ := hb
-      exact ⟨k.val, hk⟩⟩, by decide⟩
-
-private theorem part4c :
-    ∃ T : ThreeThickening complexOri, IsOrientableThickening T := by
-  let T : ThreeThickening complexOri :=
-    { vertRot := fun v => by
-        have hv : v = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by have := v.isLt; simp [complexOri] at this; omega)
-        subst hv; exact oriRotSys
-      edgeSign := fun _ => .pos
-      cocycle := by decide
-      edge_compat := by
-        intro e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 hrot
-        have hdec : (List.finRange complexOri.numEdges).all (fun e : Fin complexOri.numEdges =>
-          (List.finRange 12).all (fun d₁ : Fin 12 =>
-            (List.finRange 12).all (fun t₁ : Fin 12 =>
-              (List.finRange 12).all (fun t₂ : Fin 12 =>
-                let d₂ := oriRotPos d₁
-                !(decide (linkDartOfFin complexOri (complexOri.src e) d₁ = ⟨(linkDartOfFin complexOri (complexOri.tgt e) t₁).step, .pos⟩) &&
-                  decide (linkDartOfFin complexOri (complexOri.tgt e) t₁ = ⟨(linkDartOfFin complexOri (complexOri.tgt e) t₁).step, .neg⟩) &&
-                  decide ((linkDartOfFin complexOri (complexOri.tgt e) t₁).step.entry.1 = e) &&
-                  decide (linkDartOfFin complexOri (complexOri.src e) d₂ = ⟨(linkDartOfFin complexOri (complexOri.tgt e) t₂).step, .pos⟩) &&
-                  decide (linkDartOfFin complexOri (complexOri.tgt e) t₂ = ⟨(linkDartOfFin complexOri (complexOri.tgt e) t₂).step, .neg⟩) &&
-                  decide ((linkDartOfFin complexOri (complexOri.tgt e) t₂).step.entry.1 = e)) ||
-                decide (oriRotPos t₂ = t₁))))) = true := by decide
-        have hrot' : oriRotPos d₁ = d₂ := hrot
-        subst hrot'
-        have h0 := (List.all_eq_true.mp hdec) e (List.mem_finRange e)
-        have h0 := (List.all_eq_true.mp h0) d₁ (List.mem_finRange d₁)
-        have h0 := (List.all_eq_true.mp h0) t₁ (List.mem_finRange t₁)
-        have h0 := (List.all_eq_true.mp h0) t₂ (List.mem_finRange t₂)
-        dsimp only at h0
-        rw [decide_eq_true h1, decide_eq_true h2, decide_eq_true h3,
-            decide_eq_true h4, decide_eq_true h5, decide_eq_true h6] at h0
-        have hres : oriRotPos t₂ = t₁ := by
-          simp only [Bool.and_true, Bool.not_true, Bool.false_or, decide_eq_true_eq] at h0
-          exact h0
-        exact hres }
-  exact ⟨T, ⟨fun _ => .pos, fun _ => rfl⟩⟩
-
-private def nonOriRotOfBits (s0 s1 s2 s3 : Bool) : Fin 12 → Fin 12 :=
-  rotOfStars4
-    ⟨0, by omega⟩ ⟨5, by omega⟩ ⟨7, by omega⟩
-    ⟨2, by omega⟩ ⟨10, by omega⟩ ⟨11, by omega⟩
-    ⟨3, by omega⟩ ⟨4, by omega⟩ ⟨6, by omega⟩
-    ⟨1, by omega⟩ ⟨8, by omega⟩ ⟨9, by omega⟩
-    s0 s1 s2 s3
-
-private def nonOriRotSys : PlanarRotationSystem (vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩) :=
-  ⟨⟨⟨nonOriRotOfBits false true false false, nonOriRotOfBits true false true true,
-      fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl,
-      fun ⟨d, _⟩ => by match d with | 0|1|2|3|4|5|6|7|8|9|10|11 => rfl⟩,
-    by decide,
-    fun d₁ d₂ h => by
-      have hdec : (List.finRange 12).all (fun a => (List.finRange 12).all (fun b =>
-          !decide ((vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩).src a =
-                   (vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩).src b) ||
-          (List.finRange 3).any (fun k => decide (iterateN (nonOriRotOfBits false true false false) k.val a = b)))) = true := by
-        decide
-      have ha := (List.all_eq_true.mp hdec) d₁ (List.mem_finRange d₁)
-      have hb := (List.all_eq_true.mp ha) d₂ (List.mem_finRange d₂)
-      simp only [h, decide_true, Bool.not_true, Bool.false_or, List.any_eq_true, decide_eq_true_eq] at hb
-      obtain ⟨k, _, hk⟩ := hb
-      exact ⟨k.val, hk⟩⟩, by decide⟩
-
-private theorem part4d :
-    Nonempty (ThreeThickening complexNonOri) ∧
-    ∀ T : ThreeThickening complexNonOri, ¬ IsOrientableThickening T := by
-  let G := vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩
-  let T0 : ThreeThickening complexNonOri :=
-    { vertRot := fun v => by
-        have hv : v = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by have := v.isLt; simp [complexNonOri] at this; omega)
-        subst hv; exact nonOriRotSys
-      edgeSign := fun _ => .neg
-      cocycle := by decide
-      edge_compat := by
-        intro e d₁ d₂ t₁ t₂ h1 h2 h3 h4 h5 h6 hrot
-        have hdec : (List.finRange complexNonOri.numEdges).all (fun e : Fin complexNonOri.numEdges =>
-          (List.finRange 12).all (fun d₁ : Fin 12 =>
-            (List.finRange 12).all (fun t₁ : Fin 12 =>
-              (List.finRange 12).all (fun t₂ : Fin 12 =>
-                let d₂ := nonOriRotOfBits false true false false d₁
-                !(decide (linkDartOfFin complexNonOri (complexNonOri.src e) d₁ = ⟨(linkDartOfFin complexNonOri (complexNonOri.tgt e) t₁).step, .pos⟩) &&
-                  decide (linkDartOfFin complexNonOri (complexNonOri.tgt e) t₁ = ⟨(linkDartOfFin complexNonOri (complexNonOri.tgt e) t₁).step, .neg⟩) &&
-                  decide ((linkDartOfFin complexNonOri (complexNonOri.tgt e) t₁).step.entry.1 = e) &&
-                  decide (linkDartOfFin complexNonOri (complexNonOri.src e) d₂ = ⟨(linkDartOfFin complexNonOri (complexNonOri.tgt e) t₂).step, .pos⟩) &&
-                  decide (linkDartOfFin complexNonOri (complexNonOri.tgt e) t₂ = ⟨(linkDartOfFin complexNonOri (complexNonOri.tgt e) t₂).step, .neg⟩) &&
-                  decide ((linkDartOfFin complexNonOri (complexNonOri.tgt e) t₂).step.entry.1 = e)) ||
-                decide (nonOriRotOfBits false true false false t₁ = t₂))))) = true := by decide
-        have hrot' : nonOriRotOfBits false true false false d₁ = d₂ := hrot
-        subst hrot'
-        have h0 := (List.all_eq_true.mp hdec) e (List.mem_finRange e)
-        have h0 := (List.all_eq_true.mp h0) d₁ (List.mem_finRange d₁)
-        have h0 := (List.all_eq_true.mp h0) t₁ (List.mem_finRange t₁)
-        have h0 := (List.all_eq_true.mp h0) t₂ (List.mem_finRange t₂)
-        dsimp only at h0
-        rw [decide_eq_true h1, decide_eq_true h2, decide_eq_true h3,
-            decide_eq_true h4, decide_eq_true h5, decide_eq_true h6] at h0
-        have hres : nonOriRotOfBits false true false false t₁ = t₂ := by
-          simp only [Bool.and_true, Bool.not_true, Bool.false_or, decide_eq_true_eq] at h0
-          exact h0
-        exact hres }
-  refine ⟨⟨T0⟩, ?_⟩
-  intro T ⟨ε, hε⟩
-  have hw0 : T.edgeSign ⟨0, by decide⟩ = .pos := by
-    rw [hε ⟨0, by decide⟩]; exact sign_mul_self _
-  let ρ := T.vertRot ⟨0, Nat.zero_lt_one⟩
-  have hs0 := rot_star3 ρ.toRotationSystem ⟨0, by decide⟩ ⟨0, by decide⟩ ⟨5, by decide⟩ ⟨7, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs1 := rot_star3 ρ.toRotationSystem ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨10, by decide⟩ ⟨11, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs2 := rot_star3 ρ.toRotationSystem ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨4, by decide⟩ ⟨6, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hs3 := rot_star3 ρ.toRotationSystem ⟨3, by decide⟩ ⟨1, by decide⟩ ⟨8, by decide⟩ ⟨9, by decide⟩
-    (by decide) (by decide) (by decide) (by decide)
-  have hbits : ∃ s0 s1 s2 s3 : Bool, ρ.rot.toFun = nonOriRotOfBits s0 s1 s2 s3 := by
-    refine ⟨decide (ρ.rot.toFun ⟨0, by decide⟩ = ⟨5, by decide⟩),
-            decide (ρ.rot.toFun ⟨2, by decide⟩ = ⟨10, by decide⟩),
-            decide (ρ.rot.toFun ⟨3, by decide⟩ = ⟨4, by decide⟩),
-            decide (ρ.rot.toFun ⟨1, by decide⟩ = ⟨8, by decide⟩), ?_⟩
-    rcases hs0 with ⟨h0a, h0b, h0c⟩ | ⟨h0a, h0b, h0c⟩ <;>
-    rcases hs1 with ⟨h1a, h1b, h1c⟩ | ⟨h1a, h1b, h1c⟩ <;>
-    rcases hs2 with ⟨h2a, h2b, h2c⟩ | ⟨h2a, h2b, h2c⟩ <;>
-    rcases hs3 with ⟨h3a, h3b, h3c⟩ | ⟨h3a, h3b, h3c⟩ <;>
-    (simp only [h0a, h1a, h2a, h3a]; apply fin12_ext <;> assumption)
-  obtain ⟨s0, s1, s2, s3, hfun⟩ := hbits
-  have heul := ρ.euler_planar
-  have hF : cycleCount (fun d => nonOriRotOfBits s0 s1 s2 s3 (G.alpha.toFun d)) = 4 := by
-    have hV : (vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩).numActiveVerts = 4 := by decide
-    have hC : (vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩).numActiveComps = 1 := by decide
-    have hE : (vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩).numEdges = 6 := by decide
-    unfold RotationSystem.numFaces RotationSystem.facePerm FinPerm.comp at heul
-    dsimp only at heul
-    rw [hV, hC, hfun] at heul
-    change 4 + cycleCount (fun d => nonOriRotOfBits s0 s1 s2 s3 (G.alpha.toFun d)) =
-      (vertexLink complexNonOri ⟨0, Nat.zero_lt_one⟩).numEdges + 2 * 1 at heul
-    omega
-  have hcheck : ∀ b0 b1 b2 b3 : Bool,
-      cycleCount (fun d => nonOriRotOfBits b0 b1 b2 b3 (G.alpha.toFun d)) = 4 →
-      (b0 = false ∧ b1 = true ∧ b2 = false ∧ b3 = false) ∨
-      (b0 = true ∧ b1 = false ∧ b2 = true ∧ b3 = true) := by decide
-  rcases hcheck s0 s1 s2 s3 hF with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩
-  · -- In `nonOriRotOfBits false true false false`, `rot 0 = 7`, corresponding to `t1 = 11, t2 = 2` on edge 0
-    have hcomp := T.edge_compat ⟨0, by decide⟩ ⟨0, by decide⟩ ⟨7, by decide⟩ ⟨11, by decide⟩ ⟨2, by decide⟩
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change ρ.rot.toFun ⟨0, by decide⟩ = ⟨7, by decide⟩; rw [hfun]; rfl)
-    rw [hw0] at hcomp
-    change ρ.rot.toFun ⟨2, by decide⟩ = ⟨11, by decide⟩ at hcomp
-    rw [hfun] at hcomp
-    have hval := congrArg Fin.val hcomp
-    cases hval
-  · -- In `nonOriRotOfBits true false true true`, `rot 0 = 5`, corresponding to `t1 = 11, t2 = 10` on edge 0
-    have hcomp := T.edge_compat ⟨0, by decide⟩ ⟨0, by decide⟩ ⟨5, by decide⟩ ⟨11, by decide⟩ ⟨10, by decide⟩
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by change ρ.rot.toFun ⟨0, by decide⟩ = ⟨5, by decide⟩; rw [hfun]; rfl)
-    rw [hw0] at hcomp
-    change ρ.rot.toFun ⟨10, by decide⟩ = ⟨11, by decide⟩ at hcomp
-    rw [hfun] at hcomp
-    have hval := congrArg Fin.val hcomp
-    cases hval
-
-end OMA_mo_488125_Proof
+end OMA.P_mo_488125
 
 theorem OMA.solution : type_of% @OMA.S_mo_488125.main :=
-  ⟨OMA_mo_488125_Proof.part1,
-   OMA_mo_488125_Proof.part2a,
-   OMA_mo_488125_Proof.part2b,
-   OMA_mo_488125_Proof.part3a,
-   OMA_mo_488125_Proof.part3b,
-   OMA_mo_488125_Proof.part3c,
-   OMA_mo_488125_Proof.part4a,
-   OMA_mo_488125_Proof.part4b,
-   OMA_mo_488125_Proof.part4c,
-   OMA_mo_488125_Proof.part4d⟩
+  ⟨OMA.P_mo_488125.part1, OMA.P_mo_488125.part2a, OMA.P_mo_488125.part2b,
+    OMA.P_mo_488125.euler_bound, OMA.P_mo_488125.k5_no, OMA.P_mo_488125.cone_no,
+    ⟨OMA.P_mo_488125.k4P, OMA.P_mo_488125.k4N, rfl, rfl, OMA.P_mo_488125.k4_uniq⟩,
+    OMA.P_mo_488125.obs_part, OMA.P_mo_488125.ori_part, OMA.P_mo_488125.non_part⟩

@@ -1,784 +1,593 @@
 import OMAStatements.S_mo_270703
-import Mathlib
+import Mathlib.Tactic
 
-/-
-Proof of all four parts (worker W48).
-Part 1: Tietze transformation; relators are the substituted old relators plus one
-relator per new generator. Part 2: core length formula for reduced words via the
-common initial segment length pl, then ultrametric inequalities and omega; five cone
-types by the last letter. Part 3: explicit geodesic and nine sign classes.
-Part 4: g k = a t^k a, h m = t^(-m) a; lower bounds from counting flips and moves.
--/
-
-namespace OMA.W48f
 open OMA.S_mo_270703
 
-lemma cone_iff (g h : Int × Int) : coneType z2Dist (0, 0) z2Add g h ↔
-    ((0 < g.1 → 0 ≤ h.1) ∧ (g.1 < 0 → h.1 ≤ 0) ∧ (0 < g.2 → 0 ≤ h.2) ∧ (g.2 < 0 → h.2 ≤ 0)) := by
-  unfold coneType z2Dist z2Add
-  simp only [sub_zero, zero_sub, Int.natAbs_neg]
-  omega
+namespace Transfer
 
-def rep9 (i : Fin 9) : Int × Int := (((i.val / 3 : ℕ) : ℤ) - 1, ((i.val % 3 : ℕ) : ℤ) - 1)
+variable {n m : Nat} {G : Type} (a : Grp G) (g : Fin n → G)
 
-lemma distinct9 (i j : Fin 9) (hij : i ≠ j) : ∃ h : Int × Int,
-    ¬ (coneType z2Dist (0, 0) z2Add (rep9 i) h ↔ coneType z2Dist (0, 0) z2Add (rep9 j) h) := by
-  have hij' : i.val ≠ j.val := fun h => hij (Fin.ext h)
-  have hi := i.isLt; have hj := j.isLt
-  refine ⟨if i.val / 3 = j.val / 3 then (0, if i.val % 3 + j.val % 3 > 2 then -1 else 1)
-    else (if i.val / 3 + j.val / 3 > 2 then -1 else 1, 0), ?_⟩
-  rw [cone_iff, cone_iff]
-  simp only [rep9]
-  split_ifs <;> omega
+lemma ii (s : SignedGen n) : s.inv.inv = s := by
+  simp [SignedGen.inv]
 
-lemma part3b : ∃ rep : Fin 9 → Int × Int,
-    (∀ g : Int × Int, ∃ i : Fin 9, ∀ h : Int × Int,
-        coneType z2Dist (0, 0) z2Add g h ↔ coneType z2Dist (0, 0) z2Add (rep i) h) ∧
-    (∀ i j : Fin 9, i ≠ j → ∃ h : Int × Int,
-        ¬ (coneType z2Dist (0, 0) z2Add (rep i) h ↔
-           coneType z2Dist (0, 0) z2Add (rep j) h)) := by
-  refine ⟨rep9, fun g => ?_, distinct9⟩
-  refine ⟨⟨3 * (if g.1 < 0 then 0 else if g.1 = 0 then 1 else 2) +
-    (if g.2 < 0 then 0 else if g.2 = 0 then 1 else 2), by split_ifs <;> omega⟩, fun h => ?_⟩
-  rw [cone_iff, cone_iff]
-  simp only [rep9]
-  split_ifs <;> omega
+lemma ia (u v : Word n) : wordInv (u ++ v) = wordInv v ++ wordInv u := by
+  induction u <;> simp [wordInv, *, List.append_assoc]
 
-lemma part3a (δ : Nat) : ∃ (A B C : Int × Int) (L : Nat) (γ_AC : Nat → Int × Int),
-    IsZ2Geodesic A C (2 * L) γ_AC ∧ z2Dist A B = L ∧ z2Dist B C = L ∧
-    ∀ i : Nat, i ≤ 2 * L → δ < z2Dist B (γ_AC i) := by
-  refine ⟨(0, 0), (((δ + 1 : ℕ) : ℤ), 0), (((δ + 1 : ℕ) : ℤ), ((δ + 1 : ℕ) : ℤ)), δ + 1,
-    fun i => if i ≤ δ + 1 then (0, (i : ℤ)) else ((i : ℤ) - ((δ + 1 : ℕ) : ℤ),
-      ((δ + 1 : ℕ) : ℤ)), ?_, ?_, ?_, ?_⟩
-  · unfold IsZ2Geodesic
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · simp
-    · dsimp only
-      rw [if_neg (show ¬ (2 * (δ + 1) ≤ δ + 1) by omega)]
-      refine Prod.ext ?_ ?_ <;> dsimp only <;> omega
-    · simp only [z2Dist]; omega
-    · intro i hi
-      simp only [z2Dist]
-      split_ifs <;> simp only <;> omega
-  · simp only [z2Dist]; omega
-  · simp only [z2Dist]; omega
-  · intro i hi
-    simp only [z2Dist]
-    split_ifs <;> simp only <;> omega
+lemma iw (u : Word n) : wordInv (wordInv u) = u := by
+  induction u <;> simp [wordInv, ia, ii, *]
 
-theorem part3 : Part3Z2NonHyperbolicAndNineCones := by
-  unfold Part3Z2NonHyperbolicAndNineCones
-  exact ⟨part3a, part3b⟩
+lemma ea (u v : Word n) :
+    evalWord a g (u ++ v) = a.mul (evalWord a g u) (evalWord a g v) := by
+  induction u <;> simp [evalWord, a.one_mul, a.mul_assoc, *]
 
-section P1
+lemma uniqueInv {x y : G} (h : a.mul x y = a.one) : y = a.inv x := by
+  rw [← a.one_mul y, ← a.inv_mul x, a.mul_assoc, h, a.mul_one]
 
-lemma g_inv_unique {G : Type} (grp : Grp G) {a b : G} (h : grp.mul a b = grp.one) :
-    b = grp.inv a := by
-  calc b = grp.mul grp.one b := (grp.one_mul b).symm
-    _ = grp.mul (grp.mul (grp.inv a) a) b := by rw [grp.inv_mul]
-    _ = grp.mul (grp.inv a) (grp.mul a b) := grp.mul_assoc _ _ _
-    _ = grp.mul (grp.inv a) grp.one := by rw [h]
-    _ = grp.inv a := grp.mul_one _
+lemma pair (s : SignedGen n) :
+    a.mul (evalSigned a g s) (evalSigned a g s.inv) = a.one := by
+  rcases s with ⟨i, _ | _⟩ <;> simp [evalSigned, SignedGen.inv, a.mul_inv, a.inv_mul]
 
-lemma g_inv_inv {G : Type} (grp : Grp G) (a : G) : grp.inv (grp.inv a) = a :=
-  (g_inv_unique grp (grp.inv_mul a)).symm
+lemma ei (w : Word n) : evalWord a g (wordInv w) = a.inv (evalWord a g w) := by
+  apply uniqueInv
+  induction w with
+  | nil => exact a.one_mul _
+  | cons s w ih =>
+    rw [wordInv, ea, evalWord, evalWord, evalWord, a.mul_one, a.mul_assoc,
+      ← a.mul_assoc (evalWord a g w), ih, a.one_mul, pair]
 
-lemma g_inv_one {G : Type} (grp : Grp G) : grp.inv grp.one = grp.one :=
-  (g_inv_unique grp (grp.one_mul grp.one)).symm
+lemma ep (u v : Word n) (s : SignedGen n) :
+    evalWord a g (u ++ [s, s.inv] ++ v) = evalWord a g (u ++ v) := by
+  simp only [ea, evalWord, a.mul_one, pair]
 
-lemma g_inv_mul {G : Type} (grp : Grp G) (a b : G) :
-    grp.inv (grp.mul a b) = grp.mul (grp.inv b) (grp.inv a) := by
-  symm; apply g_inv_unique
-  rw [grp.mul_assoc, ← grp.mul_assoc b, grp.mul_inv, grp.one_mul, grp.mul_inv]
-
-lemma sinv_inv {n : Nat} (s : SignedGen n) : s.inv.inv = s := by
-  cases s; simp [SignedGen.inv]
-
-lemma wordInv_append {n : Nat} (u v : Word n) : wordInv (u ++ v) = wordInv v ++ wordInv u := by
-  induction u with
-  | nil => simp [wordInv]
-  | cons s u ih => simp [wordInv, ih]
-
-lemma wordInv_wordInv {n : Nat} (u : Word n) : wordInv (wordInv u) = u := by
-  induction u with
+lemma sound {R : List (Word n)} (hr : ∀ r ∈ R, evalWord a g r = a.one)
+    {w} (h : InNormalClosure n R w) : evalWord a g w = a.one := by
+  induction h with
   | nil => rfl
-  | cons s u ih => simp [wordInv, wordInv_append, ih, sinv_inv]
+  | mem r h => exact hr r h
+  | inv w _ ih => rw [ei, ih, ← uniqueInv a (a.one_mul a.one)]
+  | mul u v _ _ hu hv => rw [ea, hu, hv, a.one_mul]
+  | conj u w _ ih => rw [ea, ea, ei, ih, a.mul_one, a.mul_inv]
+  | insertPair u v s _ ih => rwa [ep]
+  | cancelPair u v s _ ih => rwa [ep] at ih
 
-lemma eval_append {G : Type} (grp : Grp G) {n : Nat} (gen : Fin n → G) (u v : Word n) :
-    evalWord grp gen (u ++ v) = grp.mul (evalWord grp gen u) (evalWord grp gen v) := by
-  induction u with
-  | nil => simp [evalWord, grp.one_mul]
-  | cons s u ih => simp [evalWord, ih, grp.mul_assoc]
-
-lemma evalSigned_inv {G : Type} (grp : Grp G) {n : Nat} (gen : Fin n → G) (s : SignedGen n) :
-    evalSigned grp gen s.inv = grp.inv (evalSigned grp gen s) := by
-  cases s with
-  | mk i p => cases p <;> simp [evalSigned, SignedGen.inv, g_inv_inv]
-
-lemma eval_wordInv {G : Type} (grp : Grp G) {n : Nat} (gen : Fin n → G) (u : Word n) :
-    evalWord grp gen (wordInv u) = grp.inv (evalWord grp gen u) := by
-  induction u with
-  | nil => simp [wordInv, evalWord, g_inv_one]
-  | cons s u ih =>
-    simp only [wordInv, evalWord, eval_append, ih, evalSigned_inv, g_inv_mul, grp.mul_one]
-
-lemma eval_pair {G : Type} (grp : Grp G) {n : Nat} (gen : Fin n → G) (s : SignedGen n) :
-    evalWord grp gen [s, s.inv] = grp.one := by
-  simp only [evalWord, evalSigned_inv, grp.mul_one, grp.mul_inv]
-
-lemma nc_ins_triv {n : Nat} {R : List (Word n)} (x u v : Word n)
-    (h : InNormalClosure n R (u ++ v)) : InNormalClosure n R (u ++ (x ++ wordInv x) ++ v) := by
-  induction x generalizing u v with
-  | nil => simpa [wordInv] using h
-  | cons s x ih =>
-    have h1 := InNormalClosure.insertPair u v s h
-    have h2 := ih (u ++ [s]) ([s.inv] ++ v) (by simpa using h1)
-    simpa [wordInv] using h2
-
-lemma nc_del_triv {n : Nat} {R : List (Word n)} (x u v : Word n)
-    (h : InNormalClosure n R (u ++ (x ++ wordInv x) ++ v)) : InNormalClosure n R (u ++ v) := by
-  induction x generalizing u v with
-  | nil => simpa [wordInv] using h
-  | cons s x ih =>
-    have h1 := ih (u ++ [s]) ([s.inv] ++ v) (by simpa [wordInv] using h)
-    exact InNormalClosure.cancelPair u v s (by simpa using h1)
-
-lemma nc_ins {n : Nat} {R : List (Word n)} (r u v : Word n) (hr : InNormalClosure n R r)
-    (h : InNormalClosure n R (u ++ v)) : InNormalClosure n R (u ++ r ++ v) := by
-  have h1 := InNormalClosure.mul _ _ (InNormalClosure.conj u r hr) h
-  have h2 := nc_del_triv (wordInv u) (u ++ r) v (by rw [wordInv_wordInv]; simpa using h1)
-  simpa using h2
-
-lemma nc_del {n : Nat} {R : List (Word n)} (r u v : Word n) (hr : InNormalClosure n R r)
-    (h : InNormalClosure n R (u ++ r ++ v)) : InNormalClosure n R (u ++ v) := by
-  have h1 := InNormalClosure.inv _ (InNormalClosure.conj u r hr)
-  rw [wordInv_append, wordInv_append, wordInv_wordInv] at h1
-  have h2 := InNormalClosure.mul _ _ h1 h
-  have h3 := nc_del_triv (wordInv u) (u ++ wordInv r) (r ++ v)
-    (by rw [wordInv_wordInv]; simpa using h2)
-  have h4 := nc_del_triv (wordInv r) u v (by rw [wordInv_wordInv]; simpa using h3)
-  simpa using h4
-
-def substSig {m k : Nat} (f : Fin m → Word k) (s : SignedGen m) : Word k :=
+def letter (f : Fin m → Word n) (s : SignedGen m) :=
   if s.pos then f s.idx else wordInv (f s.idx)
 
-def sbst {m k : Nat} (f : Fin m → Word k) : Word m → Word k
-  | [] => []
-  | s :: rest => substSig f s ++ sbst f rest
+def sub (f : Fin m → Word n) (w : Word m) := w.flatMap (letter f)
 
-lemma sbst_append {m k : Nat} (f : Fin m → Word k) (u v : Word m) :
-    sbst f (u ++ v) = sbst f u ++ sbst f v := by
-  induction u with
-  | nil => rfl
-  | cons s u ih => simp [sbst, ih]
+variable (f : Fin m → Word n)
 
-lemma substSig_inv {m k : Nat} (f : Fin m → Word k) (s : SignedGen m) :
-    substSig f s.inv = wordInv (substSig f s) := by
-  cases s with
-  | mk i p => cases p <;> simp [substSig, SignedGen.inv, wordInv_wordInv]
+lemma li (s : SignedGen m) : letter f s.inv = wordInv (letter f s) := by
+  rcases s with ⟨i, _ | _⟩ <;> simp [letter, SignedGen.inv, iw]
 
-lemma sbst_wordInv {m k : Nat} (f : Fin m → Word k) (u : Word m) :
-    sbst f (wordInv u) = wordInv (sbst f u) := by
-  induction u with
-  | nil => rfl
-  | cons s u ih => simp [wordInv, sbst, sbst_append, ih, substSig_inv, wordInv_append]
+lemma sa (u v : Word m) : sub f (u ++ v) = sub f u ++ sub f v := by
+  simp [sub]
 
-lemma eval_sbst {G : Type} (grp : Grp G) {m k : Nat} (gen1 : Fin m → G) (gen2 : Fin k → G)
-    (f : Fin m → Word k) (hf : ∀ i, evalWord grp gen2 (f i) = gen1 i) (u : Word m) :
-    evalWord grp gen2 (sbst f u) = evalWord grp gen1 u := by
-  induction u with
-  | nil => rfl
-  | cons s u ih =>
-    simp only [sbst, evalWord, eval_append, ih]
-    congr 1
-    cases s with
-    | mk i p => cases p <;> simp [substSig, evalSigned, eval_wordInv, hf]
+lemma si (w : Word m) : sub f (wordInv w) = wordInv (sub f w) := by
+  unfold sub
+  induction w <;> simp [wordInv, ia, li, *]
 
-lemma nc_sbst {m k : Nat} (f : Fin m → Word k) (R1 : List (Word m)) (R2 : List (Word k))
-    (hR : ∀ r ∈ R1, sbst f r ∈ R2) (w : Word m) (h : InNormalClosure m R1 w) :
-    InNormalClosure k R2 (sbst f w) := by
-  have e : ∀ s : SignedGen m, sbst f [s, s.inv] = substSig f s ++ wordInv (substSig f s) := by
-    intro s; simp [sbst, substSig_inv]
-  induction h with
-  | nil => exact InNormalClosure.nil
-  | mem r hr => exact InNormalClosure.mem _ (hR r hr)
-  | inv w _ ih => rw [sbst_wordInv]; exact InNormalClosure.inv _ ih
-  | mul u v _ _ ihu ihv => rw [sbst_append]; exact InNormalClosure.mul _ _ ihu ihv
-  | conj u w _ ih =>
-    rw [sbst_append, sbst_append, sbst_wordInv]; exact InNormalClosure.conj _ _ ih
-  | insertPair u v s _ ih =>
-    rw [sbst_append] at ih
-    rw [sbst_append, sbst_append, e]
-    exact nc_ins_triv _ _ _ ih
-  | cancelPair u v s _ ih =>
-    rw [sbst_append, sbst_append, e] at ih
-    rw [sbst_append]
-    exact nc_del_triv _ _ _ ih
-
-end P1
-
-section P1b
-
-lemma repl {k m : Nat} (w12 : Fin m → Word k) (w21 : Fin k → Word m) (R2 : List (Word k))
-    (hrel : ∀ j : Fin k, ((⟨j, false⟩ : SignedGen k) :: sbst w12 (w21 j)) ∈ R2)
-    (s : SignedGen k) (u v : Word k)
-    (h : InNormalClosure k R2 (u ++ sbst w12 (substSig w21 s) ++ v)) :
-    InNormalClosure k R2 (u ++ [s] ++ v) := by
-  obtain ⟨j, p⟩ := s
-  have hr := InNormalClosure.mem _ (hrel j)
-  cases p with
-  | true =>
-    simp only [substSig, ↓reduceIte] at h
-    have h1 := InNormalClosure.insertPair u (sbst w12 (w21 j) ++ v) ⟨j, true⟩ (by simpa using h)
-    have h2 := nc_del (R := R2) _ (u ++ [⟨j, true⟩]) v hr (by simpa [SignedGen.inv] using h1)
-    simpa using h2
-  | false =>
-    simp only [substSig, Bool.false_eq_true, ↓reduceIte, sbst_wordInv] at h
-    have hr' := InNormalClosure.inv _ hr
-    simp only [wordInv, SignedGen.inv, Bool.not_false] at hr'
-    have h1 := InNormalClosure.insertPair (u ++ wordInv (sbst w12 (w21 j))) v ⟨j, true⟩ h
-    have h2 := nc_del (R := R2) _ u ([⟨j, false⟩] ++ v) hr' (by simpa [SignedGen.inv] using h1)
-    simpa using h2
-
-lemma repl_all {k m : Nat} (w12 : Fin m → Word k) (w21 : Fin k → Word m) (R2 : List (Word k))
-    (hrel : ∀ j : Fin k, ((⟨j, false⟩ : SignedGen k) :: sbst w12 (w21 j)) ∈ R2)
-    (w u : Word k) (h : InNormalClosure k R2 (u ++ sbst w12 (sbst w21 w))) :
-    InNormalClosure k R2 (u ++ w) := by
-  induction w generalizing u with
-  | nil => simpa [sbst] using h
-  | cons s w ih =>
-    have h1 : InNormalClosure k R2 (u ++ sbst w12 (substSig w21 s) ++ sbst w12 (sbst w21 w)) := by
-      simpa [sbst, sbst_append] using h
-    have h2 := repl w12 w21 R2 hrel s u _ h1
-    have h3 := ih (u ++ [s]) (by simpa using h2)
-    simpa using h3
-
-theorem part1 : Part1FinitePresentationInvariance := by
-  unfold Part1FinitePresentationInvariance
-  intro G grp m k gen1 gen2 w12 w21 R1 h12 h21 hP
-  have hrel : ∀ j : Fin k, ((⟨j, false⟩ : SignedGen k) :: sbst w12 (w21 j)) ∈
-      (R1.map (sbst w12) ++ (List.finRange k).map
-        (fun j => (⟨j, false⟩ : SignedGen k) :: sbst w12 (w21 j))) := by
-    intro j
-    exact List.mem_append_right _ (List.mem_map.2 ⟨j, List.mem_finRange j, rfl⟩)
-  have hR1 : ∀ r ∈ R1, sbst w12 r ∈ (R1.map (sbst w12) ++ (List.finRange k).map
-      (fun j => (⟨j, false⟩ : SignedGen k) :: sbst w12 (w21 j))) := fun r hr =>
-    List.mem_append_left _ (List.mem_map_of_mem hr)
-  refine ⟨R1.map (sbst w12) ++ (List.finRange k).map
-    (fun j => (⟨j, false⟩ : SignedGen k) :: sbst w12 (w21 j)), by simp, ?_⟩
-  intro w
-  constructor
-  · intro hw
-    have h1 : evalWord grp gen1 (sbst w21 w) = grp.one := by
-      rw [eval_sbst grp gen2 gen1 w21 h21]; exact hw
-    have h2 := nc_sbst w12 R1 _ hR1 _ ((hP _).1 h1)
-    simpa using repl_all w12 w21 _ hrel w [] (by simpa using h2)
-  · intro hw
-    induction hw with
-    | nil => rfl
-    | mem r hr =>
-      rcases List.mem_append.1 hr with h | h
-      · obtain ⟨r1, hr1, rfl⟩ := List.mem_map.1 h
-        rw [eval_sbst grp gen1 gen2 w12 h12]
-        exact (hP r1).2 (InNormalClosure.mem _ hr1)
-      · obtain ⟨j, -, rfl⟩ := List.mem_map.1 h
-        simp only [evalWord, evalSigned, Bool.false_eq_true, ↓reduceIte]
-        rw [eval_sbst grp gen1 gen2 w12 h12, h21, grp.inv_mul]
-    | inv w _ ih => rw [eval_wordInv, ih, g_inv_one]
-    | mul u v _ _ ihu ihv => rw [eval_append, ihu, ihv, grp.one_mul]
-    | conj u w _ ih =>
-      rw [eval_append, eval_append, ih, eval_wordInv, grp.mul_one, grp.mul_inv]
-    | insertPair u v s _ ih =>
-      rw [eval_append, eval_append, eval_pair, grp.mul_one, ← eval_append, ih]
-    | cancelPair u v s _ ih =>
-      rw [eval_append, eval_append, eval_pair, grp.mul_one, ← eval_append] at ih
-      exact ih
-
-end P1b
-
-section P2
-
-lemma g2_inv_inv (x : Gen2) : x.inv.inv = x := by cases x <;> rfl
-
-lemma g2_inv_inj {x y : Gen2} (h : x.inv = y.inv) : x = y := by
-  rw [← g2_inv_inv x, h, g2_inv_inv]
-
-def pl : List Gen2 → List Gen2 → Nat
-  | [], _ => 0
-  | _ :: _, [] => 0
-  | x :: xs, y :: ys => if x = y then pl xs ys + 1 else 0
-
-lemma red_tail {x : Gen2} {l : List Gen2} (h : IsReduced2 (x :: l)) : IsReduced2 l := by
-  cases l with
-  | nil => trivial
-  | cons y l => exact h.2
-
-lemma mul_snoc (L : List Gen2) (z : Gen2) (v : List Gen2) :
-    f2MulList (L ++ [z]) v = f2MulList L (f2Cons z v) := by
-  simp [f2MulList, f2AppendRev]
-
-lemma pl_zero_of {x : Gen2} {u v : List Gen2} (hu : IsReduced2 (x :: u)) :
-    pl u (x.inv :: v) = 0 := by
-  cases u with
-  | nil => rfl
-  | cons z u =>
-    have h1 : x ≠ z.inv := hu.1
-    simp only [pl]
-    rw [if_neg]
-    intro h; apply h1; rw [h, g2_inv_inv]
-
-lemma core (u : List Gen2) : ∀ v : List Gen2, IsReduced2 u → IsReduced2 v →
-    (f2MulList (f2InvList u) v).length + 2 * pl u v = u.length + v.length := by
-  induction u with
-  | nil => intro v _ _; simp [f2InvList, f2MulList, f2AppendRev, pl]
-  | cons x u ih =>
-    intro v hu hv
-    rw [show f2InvList (x :: u) = f2InvList u ++ [x.inv] from rfl, mul_snoc]
-    rcases v with _ | ⟨y, v⟩
-    · have h1 := ih [x.inv] (red_tail hu) trivial
-      rw [pl_zero_of hu] at h1
-      simp only [f2Cons, pl, List.length_cons, List.length_nil] at h1 ⊢
-      omega
-    · by_cases hxy : x = y
-      · subst hxy
-        have h1 := ih v (red_tail hu) (red_tail hv)
-        simp [f2Cons, pl] at h1 ⊢
-        omega
-      · have hne : x.inv ≠ y.inv := fun h => hxy (g2_inv_inj h)
-        have hv' : IsReduced2 (x.inv :: y :: v) := ⟨hne, hv⟩
-        have h1 := ih (x.inv :: y :: v) (red_tail hu) hv'
-        rw [pl_zero_of hu] at h1
-        simp only [f2Cons, if_neg hne, pl, if_neg hxy, List.length_cons] at h1 ⊢
-        omega
-
-lemma pl_self (a : List Gen2) : pl a a = a.length := by
-  induction a with
-  | nil => rfl
-  | cons x a ih => simp [pl, ih]
-
-lemma pl_comm (a : List Gen2) : ∀ b : List Gen2, pl a b = pl b a := by
-  induction a with
-  | nil => intro b; cases b <;> rfl
-  | cons x a ih =>
-    intro b
-    cases b with
-    | nil => rfl
-    | cons y b =>
-      by_cases h : x = y
-      · subst h; simp [pl, ih]
-      · simp [pl, h, Ne.symm h]
-
-lemma pl_le_left (a : List Gen2) : ∀ b : List Gen2, pl a b ≤ a.length := by
-  induction a with
-  | nil => intro b; simp [pl]
-  | cons x a ih =>
-    intro b
-    cases b with
-    | nil => simp [pl]
-    | cons y b =>
-      have := ih b
-      simp only [pl, List.length_cons]
-      split_ifs <;> omega
-
-lemma pl_le_right (a b : List Gen2) : pl a b ≤ b.length := by
-  rw [pl_comm]; exact pl_le_left b a
-
-lemma pl_ultra (a : List Gen2) : ∀ b c : List Gen2, min (pl a c) (pl c b) ≤ pl a b := by
-  induction a with
-  | nil => intro b c; simp [pl]
-  | cons x a ih =>
-    intro b c
-    rcases b with _ | ⟨y, b⟩ <;> rcases c with _ | ⟨z, c⟩
-    · simp [pl]
-    · simp only [pl]; omega
-    · simp [pl]
-    · by_cases hxz : x = z
-      · by_cases hzy : z = y
-        · subst hxz; subst hzy
-          have := ih b c
-          simp [pl] <;> omega
-        · simp [pl, hzy]
-      · simp [pl, hxz]
-
-lemma dist_eq (u v : Free2) :
-    f2Dist u.val v.val + 2 * pl u.val v.val = u.val.length + v.val.length :=
-  core u.val v.val u.2 v.2
-
-theorem part2_metric :
-    (∀ u : Free2, f2Dist u.val u.val = 0) ∧
-    (∀ u v : Free2, f2Dist u.val v.val = f2Dist v.val u.val) ∧
-    (∀ u v w : Free2, f2Dist u.val w.val ≤ f2Dist u.val v.val + f2Dist v.val w.val) ∧
-    (∀ u v w x : Free2,
-      f2Dist u.val x.val + f2Dist x.val v.val = f2Dist u.val v.val →
-      f2Dist u.val x.val + f2Dist x.val w.val = f2Dist u.val w.val ∨
-      f2Dist v.val x.val + f2Dist x.val w.val = f2Dist v.val w.val) := by
-  refine ⟨fun u => ?_, fun u v => ?_, fun u v w => ?_, fun u v w x hx => ?_⟩
-  · have := dist_eq u u; rw [pl_self] at this; omega
-  · have h1 := dist_eq u v; have h2 := dist_eq v u; rw [pl_comm] at h2; omega
-  · have h1 := dist_eq u v; have h2 := dist_eq v w; have h3 := dist_eq u w
-    have := pl_ultra u.val w.val v.val
-    have := pl_le_left v.val w.val; have := pl_le_right u.val v.val
-    omega
-  · have d1 := dist_eq u x; have d2 := dist_eq x v; have d3 := dist_eq u v
-    have d4 := dist_eq x w; have d5 := dist_eq u w; have d6 := dist_eq v x
-    have d7 := dist_eq v w
-    have c1 := pl_comm x.val v.val; have c2 := pl_comm w.val u.val
-    have c3 := pl_comm x.val w.val; have c4 := pl_comm w.val v.val
-    have c5 := pl_comm v.val u.val
-    have b1 := pl_le_right u.val x.val; have b2 := pl_le_right v.val x.val
-    have b3 := pl_le_right w.val x.val
-    have t1 := pl_ultra u.val v.val x.val
-    have t2 := pl_ultra u.val w.val x.val
-    have t3 := pl_ultra w.val x.val u.val
-    have t4 := pl_ultra v.val w.val x.val
-    have t5 := pl_ultra w.val x.val v.val
-    have t6 := pl_ultra u.val v.val w.val
-    have t7 := pl_ultra v.val w.val u.val
-    have t8 := pl_ultra u.val w.val v.val
-    omega
-
-end P2
-
-section P2e
-
-lemma inv_append2 (a b : List Gen2) : f2InvList (a ++ b) = f2InvList b ++ f2InvList a := by
-  induction a with
-  | nil => simp [f2InvList]
-  | cons x a ih => simp [f2InvList, ih]
-
-lemma inv_inv_list (a : List Gen2) : f2InvList (f2InvList a) = a := by
-  induction a with
-  | nil => rfl
-  | cons x a ih => simp [f2InvList, inv_append2, ih, g2_inv_inv]
-
-lemma len_inv (a : List Gen2) : (f2InvList a).length = a.length := by
-  induction a with
-  | nil => rfl
-  | cons x a ih => simp [f2InvList, ih]
-
-lemma red_snoc (l : List Gen2) (z : Gen2) (hl : IsReduced2 l)
-    (hz : ∀ y, l.getLast? = some y → y ≠ z.inv) : IsReduced2 (l ++ [z]) := by
-  induction l with
-  | nil => trivial
-  | cons x l ih =>
-    cases l with
-    | nil => exact ⟨hz x rfl, trivial⟩
-    | cons y l =>
-      exact ⟨hl.1, ih hl.2 (fun w hw => hz w (by simpa [List.getLast?_cons_cons] using hw))⟩
-
-lemma red_inv (a : List Gen2) (ha : IsReduced2 a) : IsReduced2 (f2InvList a) := by
-  induction a with
-  | nil => trivial
-  | cons x a ih =>
-    show IsReduced2 (f2InvList a ++ [x.inv])
-    refine red_snoc _ _ (ih (red_tail ha)) (fun y hy => ?_)
-    cases a with
-    | nil => simp [f2InvList] at hy
-    | cons z a =>
-      have h1 : x ≠ z.inv := ha.1
-      have h2 : (f2InvList (z :: a)).getLast? = some z.inv := by
-        show (f2InvList a ++ [z.inv]).getLast? = some z.inv
-        simp
-      rw [h2] at hy
-      cases hy
-      rw [g2_inv_inv]
-      exact Ne.symm h1
-
-lemma cone_len (g h : List Gen2) : coneType f2Dist [] f2MulList g h ↔
-    (f2MulList g h).length = g.length + h.length := Iff.rfl
-
-lemma cone_pl (g h : List Gen2) (hg : IsReduced2 g) (hh : IsReduced2 h) :
-    coneType f2Dist [] f2MulList g h ↔ pl (f2InvList g) h = 0 := by
-  have := core (f2InvList g) h (red_inv g hg) hh
-  rw [inv_inv_list, len_inv] at this
-  rw [cone_len]
-  omega
-
-lemma pl_head (y : Gen2) (L h : List Gen2) : pl (y :: L) h = 0 ↔ pl [y] h = 0 := by
-  cases h with
-  | nil => simp [pl]
-  | cons z h => by_cases hyz : y = z <;> simp [pl, hyz]
-
-def repL (i : Fin 5) : List Gen2 :=
-  match i.val with
-  | 0 => []
-  | 1 => [Gen2.a]
-  | 2 => [Gen2.aInv]
-  | 3 => [Gen2.b]
-  | _ => [Gen2.bInv]
-
-lemma repL_red (i : Fin 5) : IsReduced2 (repL i) := by
-  unfold repL; split <;> trivial
-
-def idx5 : Gen2 → Fin 5
-  | .a => 1
-  | .aInv => 2
-  | .b => 3
-  | .bInv => 4
-
-lemma repL_idx (y : Gen2) : repL (idx5 y) = [y] := by cases y <;> rfl
-
-def wit5 (i j : Fin 5) : List Gen2 :=
-  if i.val = 0 then f2InvList (repL j) else f2InvList (repL i)
-
-lemma wit5_spec : ∀ i j : Fin 5, i ≠ j →
-    ¬ ((f2MulList (repL i) (wit5 i j)).length = (repL i).length + (wit5 i j).length ↔
-       (f2MulList (repL j) (wit5 i j)).length = (repL j).length + (wit5 i j).length) := by
-  decide
-
-theorem part2_cones : ∃ rep : Fin 5 → Free2,
-    (∀ g : Free2, ∃ i : Fin 5, ∀ h : Free2,
-        coneType f2Dist [] f2MulList g.val h.val ↔
-        coneType f2Dist [] f2MulList (rep i).val h.val) ∧
-    (∀ i j : Fin 5, i ≠ j →
-        ∃ h : Free2,
-          ¬ (coneType f2Dist [] f2MulList (rep i).val h.val ↔
-             coneType f2Dist [] f2MulList (rep j).val h.val)) := by
-  refine ⟨fun i => ⟨repL i, repL_red i⟩, fun g => ?_, fun i j hij => ?_⟩
-  · rcases hg : f2InvList g.val with _ | ⟨y, L⟩
-    · refine ⟨0, fun h => ?_⟩
-      rw [cone_pl _ _ g.2 h.2, cone_pl _ _ (repL_red 0) h.2, hg]
-      rfl
-    · refine ⟨idx5 y.inv, fun h => ?_⟩
-      rw [cone_pl _ _ g.2 h.2, cone_pl _ _ (repL_red _) h.2, hg]
-      simp only [repL_idx]
-      rw [show f2InvList [y.inv] = [y] by simp [f2InvList, g2_inv_inv], pl_head]
-  · refine ⟨⟨wit5 i j, ?_⟩, ?_⟩
-    · unfold wit5; split_ifs <;> exact red_inv _ (repL_red _)
-    · rw [cone_len, cone_len]; exact wit5_spec i j hij
-
-theorem part2 : Part2FreeGroupHyperbolicAndFiveCones := by
-  unfold Part2FreeGroupHyperbolicAndFiveCones
-  obtain ⟨h1, h2, h3, h4⟩ := part2_metric
-  exact ⟨h1, h2, h3, h4, part2_cones⟩
-
-end P2e
-
-section P4
-
-def nmv : List LampGen → ℕ
-  | [] => 0
-  | LampGen.right :: w => nmv w + 1
-  | LampGen.left :: w => nmv w + 1
-  | LampGen.flip :: w => nmv w
-
-def nfl : List LampGen → ℕ
-  | [] => 0
-  | LampGen.right :: w => nfl w
-  | LampGen.left :: w => nfl w
-  | LampGen.flip :: w => nfl w + 1
-
-lemma len_split (w : List LampGen) : w.length = nmv w + nfl w := by
+lemma es (b : Fin m → G) (hf : ∀ i, evalWord a g (f i) = b i) (w : Word m) :
+    evalWord a g (sub f w) = evalWord a b w := by
   induction w with
   | nil => rfl
-  | cons c w ih => cases c <;> simp only [nmv, nfl, List.length_cons, ih] <;> omega
+  | cons s w ih =>
+    change evalWord a g (letter f s ++ sub f w) = _
+    rw [ea, ih, evalWord]
+    simp [letter, evalSigned, apply_ite (evalWord a g), ei, hf]
 
-lemma toggle_len (x : Int) (l : List Int) : (toggleLamp x l).length ≤ l.length + 1 := by
+variable {R : List (Word n)}
+
+lemma strip (u v t : Word n) :
+    InNormalClosure n R (u ++ t ++ wordInv t ++ v) ↔ InNormalClosure n R (u ++ v) := by
+  induction t generalizing u v with
+  | nil => simp [wordInv]
+  | cons s t ih =>
+    rw [show u ++ (s :: t) ++ wordInv (s :: t) ++ v =
+        (u ++ [s]) ++ t ++ wordInv t ++ ([s.inv] ++ v) by simp [wordInv],
+      ih, show u ++ [s] ++ ([s.inv] ++ v) = u ++ [s, s.inv] ++ v by simp]
+    exact ⟨.cancelPair u v s, .insertPair u v s⟩
+
+lemma transport {S : List (Word m)} (h : ∀ r ∈ S, InNormalClosure n R (sub f r))
+    {w} (hw : InNormalClosure m S w) : InNormalClosure n R (sub f w) := by
+  induction hw with
+  | nil => exact .nil
+  | mem r hr => exact h r hr
+  | inv w _ ih => rw [si]; exact .inv _ ih
+  | mul u v _ _ hu hv => rw [sa]; exact .mul _ _ hu hv
+  | conj u v _ ih => rw [sa, sa, si]; exact .conj _ _ ih
+  | insertPair u v s _ ih =>
+    rw [sa, sa, show sub f [s, s.inv] = letter f s ++ wordInv (letter f s) by simp [sub, li],
+      ← List.append_assoc, strip, ← sa]
+    exact ih
+  | cancelPair u v s _ ih =>
+    rw [sa, sa, show sub f [s, s.inv] = letter f s ++ wordInv (letter f s) by simp [sub, li],
+      ← List.append_assoc, strip, ← sa] at ih
+    exact ih
+
+def rel (d : Fin n → Word m) (i : Fin n) : Word n :=
+  [⟨i, true⟩] ++ wordInv (sub f (d i))
+
+lemma back (d : Fin n → Word m) (hr : ∀ i, InNormalClosure n R (rel f d i))
+    (w : Word n) : InNormalClosure n R (sub f (sub d w)) → InNormalClosure n R w := by
+  have step (s : SignedGen n) :
+      InNormalClosure n R ([s] ++ wordInv (sub f (letter d s))) := by
+    rcases s with ⟨i, _ | _⟩
+    · have h := InNormalClosure.conj [⟨i, false⟩] _ (.inv _ (hr i))
+      have c := InNormalClosure.cancelPair ([⟨i, false⟩] ++ sub f (d i)) [] ⟨i, false⟩
+        (R := R)
+      simp [rel, iw, wordInv, SignedGen.inv] at h c
+      simpa [letter, si, iw] using c h
+    · exact hr i
+  suffices ∀ v : Word n, InNormalClosure n R (v ++ sub f (sub d w)) →
+      InNormalClosure n R (v ++ w) from this []
+  induction w with
+  | nil => exact fun _ h => h
+  | cons s w ih =>
+    intro v h
+    let t := sub f (letter d s)
+    let z := sub f (sub d w)
+    have h' : InNormalClosure n R (v ++ (t ++ z)) := by
+      change InNormalClosure n R (v ++ sub f (letter d s ++ sub d w)) at h
+      rwa [sa] at h
+    have H := InNormalClosure.mul _ _ (.conj v _ (step s)) h'
+    have strip' (u b x : Word n) :
+        InNormalClosure n R (u ++ wordInv x ++ x ++ b) → InNormalClosure n R (u ++ b) := by
+      simpa only [iw] using (strip (R := R) u b (wordInv x)).mp
+    have H' := strip' (v ++ [s] ++ wordInv t) (t ++ z) v (by
+      simpa only [t, List.append_assoc] using H)
+    have H'' := strip' (v ++ [s]) z t (by simpa only [List.append_assoc] using H')
+    simpa using ih (v ++ [s]) H''
+
+lemma firstPart : Part1FinitePresentationInvariance := by
+  intro G a m k b g f d S hf hd hp
+  let R := S.map (sub f) ++ List.ofFn (rel f d)
+  have old (r) (h : r ∈ S) : InNormalClosure k R (sub f r) :=
+    .mem _ (List.mem_append_left _ (List.mem_map.mpr ⟨r,h,rfl⟩))
+  have new (i) : InNormalClosure k R (rel f d i) :=
+    .mem _ (List.mem_append_right _ (List.mem_ofFn.mpr ⟨i,rfl⟩))
+  refine ⟨R, by simp [R], fun w => ⟨fun h => back f d new w
+    (transport f old ((hp _).mp (by rwa [es a b d g hd]))), sound a g ?_⟩⟩
+  intro r h
+  rcases List.mem_append.mp h with h | h
+  · obtain ⟨x,hx,rfl⟩ := List.mem_map.mp h
+    rw [es a g f b hf]
+    exact (hp x).mpr (.mem x hx)
+  · obtain ⟨i,rfl⟩ := List.mem_ofFn.mp h
+    rw [rel, ea, ei, es a g f b hf, hd]
+    simp [evalWord, evalSigned, a.mul_one, a.mul_inv]
+
+lemma gi (x : Gen2) : x.inv.inv = x := by cases x <;> rfl
+
+lemma tailR {x : Gen2} {u} (h : IsReduced2 (x :: u)) : IsReduced2 u := by
+  cases u with
+  | nil => trivial
+  | cons y ys => exact h.2
+
+lemma invRev (u : List Gen2) : (f2InvList u).reverse = u.map Gen2.inv := by
+  induction u <;> simp [f2InvList, *]
+
+lemma diff (u v : List Gen2) (x : Gen2) (h : IsReduced2 (x :: u)) :
+    (f2AppendRev (u.map Gen2.inv) (x.inv :: v)).length = u.length + 1 + v.length := by
+  induction u generalizing x v with
+  | nil => simp [f2AppendRev, Nat.add_comm]
+  | cons y u ih =>
+    have ne : y.inv ≠ x := Ne.symm h.1
+    rw [List.map_cons, f2AppendRev, f2Cons, gi, if_neg ne, ih _ _ (tailR h)]
+    simp
+    omega
+
+def common : List Gen2 → List Gen2 → Nat
+  | x :: u, y :: v => if x = y then common u v + 1 else 0
+  | _, _ => 0
+
+lemma distance (u v : List Gen2) (h : IsReduced2 u) :
+    f2Dist u v + 2 * common u v = u.length + v.length := by
+  unfold f2Dist f2MulList
+  rw [invRev]
+  induction u generalizing v with
+  | nil => simp [common, f2AppendRev]
+  | cons x u ih =>
+    cases v with
+    | nil =>
+      rw [List.map_cons, f2AppendRev, f2Cons, diff u [] x h]
+      simp [common]
+    | cons y v =>
+      rw [List.map_cons, f2AppendRev, f2Cons, common]
+      by_cases e : x = y
+      · subst y
+        simp only [if_true, List.length_cons]
+        have := ih v (tailR h)
+        omega
+      · have ne : x.inv ≠ y.inv := fun he => e (by simpa [gi] using congrArg Gen2.inv he)
+        rw [if_neg ne, if_neg e, diff _ _ _ h]
+        simp only [List.length_cons]
+        omega
+
+lemma cself (u : List Gen2) : common u u = u.length := by
+  induction u <;> simp [common, *]
+
+lemma csym (u v : List Gen2) : common u v = common v u := by
+  induction u generalizing v <;> cases v <;> simp [common, *, eq_comm]
+
+lemma cle (u v : List Gen2) : common u v ≤ u.length := by
+  induction u generalizing v <;> cases v <;> simp [common]
+  split <;> simp [*]
+
+lemma ctri (u v w : List Gen2) :
+    common u v ≤ common u w ∨ common v w ≤ common u w := by
+  induction u generalizing v w with
+  | nil => simp [common]
+  | cons x u ih =>
+    cases v with
+    | nil => simp [common]
+    | cons y v =>
+      cases w with
+      | nil => simp [common]
+      | cons z w =>
+        by_cases e : x = y
+        · subst y
+          by_cases e : x = z
+          · subst z
+            simpa [common] using ih v w
+          · simp [common, e]
+        · simp [common, e]
+
+lemma treeIneq (u v w x : List Gen2) :
+    common u v + common w x ≥ common u w + common v x ∨
+    common u v + common w x ≥ common u x + common v w := by
+  have t (a b c) :
+      (common a b ≤ common a c ∨ common b c ≤ common a c) ∧
+      (common a c ≤ common a b ∨ common b c ≤ common a b) ∧
+      (common a b ≤ common b c ∨ common a c ≤ common b c) := by
+    refine ⟨ctri a b c, ?_, ?_⟩
+    · simpa only [csym c b] using ctri a c b
+    · simpa only [csym b a] using ctri b a c
+  have t₁ := t u v w
+  have t₂ := t u v x
+  have t₃ := t u w x
+  have t₄ := t v w x
+  omega
+
+lemma dsym (u v : Free2) : f2Dist u.val v.val = f2Dist v.val u.val := by
+  have h := distance u.val v.val u.property
+  have h' := distance v.val u.val v.property
+  rw [csym] at h'
+  omega
+
+lemma dtri (u v w : Free2) :
+    f2Dist u.val w.val ≤ f2Dist u.val v.val + f2Dist v.val w.val := by
+  have := distance u.val v.val u.property
+  have := distance u.val w.val u.property
+  have := distance v.val w.val v.property
+  have := cle v.val w.val
+  have h := cle v.val u.val
+  rw [csym] at h
+  have := ctri u.val v.val w.val
+  omega
+
+lemma thin (u v w x : Free2)
+    (h : f2Dist u.val x.val + f2Dist x.val v.val = f2Dist u.val v.val) :
+    f2Dist u.val x.val + f2Dist x.val w.val = f2Dist u.val w.val ∨
+    f2Dist v.val x.val + f2Dist x.val w.val = f2Dist v.val w.val := by
+  rw [dsym x v] at h
+  rw [dsym x w]
+  have := distance u.val v.val u.property
+  have := distance u.val w.val u.property
+  have := distance u.val x.val u.property
+  have := distance v.val w.val v.property
+  have := distance v.val x.val v.property
+  have := distance w.val x.val w.property
+  have hu := dtri u x w
+  have hv := dtri v x w
+  rw [dsym x w] at hu hv
+  have := treeIneq u.val v.val w.val x.val
+  omega
+
+lemma consMul (x : Gen2) (u v : List Gen2) :
+    f2MulList (x :: u) v = f2Cons x (f2MulList u v) := by
+  unfold f2MulList
+  rw [List.reverse_cons]
+  generalize u.reverse = l
+  induction l generalizing v with
+  | nil => rfl
+  | cons y l ih => exact ih (f2Cons y v)
+
+lemma boundMul (u v : List Gen2) :
+    (f2MulList u v).length ≤ u.length + v.length ∧
+    ((f2MulList u v).length = u.length + v.length → f2MulList u v = u ++ v) := by
+  induction u with
+  | nil => exact ⟨le_rfl.trans (by simp [f2MulList, f2AppendRev]), fun _ => rfl⟩
+  | cons x u ih =>
+    rw [consMul, List.length_cons, List.cons_append]
+    obtain ⟨b,e⟩ := ih
+    cases h : f2MulList u v with
+    | nil =>
+      rw [h] at b e
+      simp only [f2Cons, List.length_cons, List.length_nil] at *
+      exact ⟨by omega, fun q => congrArg (List.cons x) (e (by omega))⟩
+    | cons y l =>
+      rw [h] at b e
+      simp only [f2Cons, List.length_cons] at *
+      split
+      · exact ⟨by omega, by omega⟩
+      · simp only [List.length_cons]
+        exact ⟨by omega, fun q => congrArg (List.cons x) (e (by omega))⟩
+
+def full (u v : List Gen2) := (f2MulList u v).length = u.length + v.length
+
+lemma dropHead (x y : Gen2) (u v : List Gen2) (h : x ≠ y.inv) :
+    full (x :: y :: u) v ↔ full (y :: u) v := by
+  unfold full
+  rw [consMul, List.length_cons]
+  obtain ⟨b,e⟩ := boundMul (y :: u) v
+  constructor
+  · intro q
+    have d (l : List Gen2) : (f2Cons x l).length ≤ l.length + 1 := by
+      cases l with
+      | nil => exact le_rfl
+      | cons y t =>
+        rw [f2Cons]
+        split <;> simp only [List.length_cons] <;> omega
+    have := d (f2MulList (y :: u) v)
+    omega
+  · intro q
+    rw [e q, List.cons_append, f2Cons, if_neg h]
+    simp [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm]
+
+def fr : Fin 5 → Free2
+  | 0 => ⟨[], trivial⟩
+  | 1 => ⟨[.a], trivial⟩
+  | 2 => ⟨[.aInv], trivial⟩
+  | 3 => ⟨[.b], trivial⟩
+  | 4 => ⟨[.bInv], trivial⟩
+
+lemma cover (u : List Gen2) (hu : IsReduced2 u) :
+    ∃ i, ∀ v, full u v ↔ full (fr i).val v := by
+  induction u with
+  | nil => exact ⟨0, fun _ => Iff.rfl⟩
+  | cons x u ih =>
+    cases u with
+    | nil =>
+      cases x
+      · exact ⟨1, fun _ => Iff.rfl⟩
+      · exact ⟨2, fun _ => Iff.rfl⟩
+      · exact ⟨3, fun _ => Iff.rfl⟩
+      · exact ⟨4, fun _ => Iff.rfl⟩
+    | cons y u =>
+      obtain ⟨i,hi⟩ := ih (tailR hu)
+      exact ⟨i, fun v => (dropHead x y u v hu.1).trans (hi v)⟩
+
+lemma secondPart : Part2FreeGroupHyperbolicAndFiveCones := by
+  refine ⟨?_, dsym, dtri, thin, fr, ?_, ?_⟩
+  · intro u
+    have h := distance u.val u.val u.property
+    rw [cself] at h
+    omega
+  · intro g
+    obtain ⟨i,hi⟩ := cover g.val g.property
+    exact ⟨i, fun h => hi h.val⟩
+  · have tests : ∀ i j : Fin 5, i ≠ j → ∃ l : Fin 5,
+        ¬ (full (fr i).val (fr l).val ↔ full (fr j).val (fr l).val) := by
+      unfold full
+      decide
+    intro i j h
+    obtain ⟨l,hl⟩ := tests i j h
+    exact ⟨fr l, hl⟩
+
+def zr (i : Fin 9) : Int × Int :=
+  ((i.val / 3 : Nat) - (1 : Int), (i.val % 3 : Nat) - (1 : Int))
+
+def sameSign (x y : Int) := (0 ≤ x ↔ 0 ≤ y) ∧ (x ≤ 0 ↔ y ≤ 0)
+
+lemma zclass (x : Int) : ∃ n : Nat, n < 3 ∧ sameSign x (n - 1) := by
+  unfold sameSign
+  by_cases h : x < 0
+  · exact ⟨0, by omega⟩
+  by_cases h' : x = 0
+  · exact ⟨1, by omega⟩
+  exact ⟨2, by omega⟩
+
+lemma zcone (g h : Int × Int) :
+    coneType z2Dist (0,0) z2Add g h ↔
+    (g.1 + h.1).natAbs = g.1.natAbs + h.1.natAbs ∧
+    (g.2 + h.2).natAbs = g.2.natAbs + h.2.natAbs := by
+  simp only [coneType, z2Dist, z2Add, zero_sub, Int.natAbs_neg]
+  omega
+
+lemma zsame (x y : Int) (h : sameSign x y) (z : Int) :
+    (x + z).natAbs = x.natAbs + z.natAbs ↔ (y + z).natAbs = y.natAbs + z.natAbs := by
+  unfold sameSign at h
+  omega
+
+lemma thirdPart : Part3Z2NonHyperbolicAndNineCones := by
+  refine ⟨?_, zr, ?_, ?_⟩
+  · intro δ
+    let L := δ + 1
+    let p : Nat → Int × Int := fun i =>
+      if i ≤ L then (i, 0) else (L, (i : Int) - L)
+    refine ⟨(0,0), (0,L), (L,L), L, p, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+    · simp [p]
+    · simp [p, show ¬ 2 * L ≤ L by omega]
+      omega
+    · simp [z2Dist]; omega
+    · intro i hi
+      unfold p
+      split <;> split <;> simp only [z2Dist] <;> omega
+    · simp [z2Dist]
+    · simp [z2Dist]
+    · intro i hi
+      unfold p
+      split <;> simp only [z2Dist] <;> omega
+  · intro g
+    obtain ⟨x,hx,sx⟩ := zclass g.1
+    obtain ⟨y,hy,sy⟩ := zclass g.2
+    let i : Fin 9 := ⟨3*x+y, by omega⟩
+    have e : zr i = ((x : Int) - 1, (y : Int) - 1) := by
+      unfold zr i
+      apply Prod.ext <;> dsimp <;> omega
+    refine ⟨i, fun h => ?_⟩
+    rw [e, zcone, zcone]
+    exact and_congr (zsame _ _ sx _) (zsame _ _ sy _)
+  · intro i j ne
+    by_contra! h
+    have x := h (1,0)
+    have y := h (-1,0)
+    have z := h (0,1)
+    have w := h (0,-1)
+    simp only [zcone, zr, add_zero, Int.natAbs_zero, and_true, true_and] at x y z w
+    omega
+
+lemma toggleBound (p : Int) (l : List Int) :
+    (toggleLamp p l).length ≤ l.length + 1 ∧
+    ∀ x ∈ toggleLamp p l, x = p ∨ x ∈ l := by
   induction l with
   | nil => simp [toggleLamp]
-  | cons y l ih => simp only [toggleLamp]; split_ifs <;> simp <;> omega
+  | cons y l ih =>
+    rw [toggleLamp]
+    split
+    · simp
+    split
+    · simp
+      grind
+    · simp only [List.length_cons, List.mem_cons]
+      exact ⟨by omega, fun x hx => by
+        rcases hx with rfl | hx
+        · exact .inr (.inl rfl)
+        exact (ih.2 x hx).imp_right Or.inr⟩
 
-lemma toggle_mem {x y : Int} (h : y ≠ x) (l : List Int) : y ∈ toggleLamp x l ↔ y ∈ l := by
-  induction l with
-  | nil => simp [toggleLamp, h]
-  | cons z l ih =>
-    simp only [toggleLamp]
-    split_ifs with h1 h2
-    · simp [h]
-    · subst h2; simp [h]
-    · simp [ih]
+def budget (s : LampElem) (d : Nat) : Prop :=
+  ∀ x : Int, x = s.2 ∨ x = 0 ∨ x ∈ s.1 →
+    (s.1.length : Int) + 2*x ≤ (d : Int) + s.2
 
-lemma lampB (w : List LampGen) : ∀ s : LampElem,
-    ((w.foldl lampStep s).2 - s.2).natAbs ≤ nmv w := by
-  induction w with
-  | nil => intro s; simp [nmv]
-  | cons c w ih =>
-    intro s
-    have h := ih (lampStep s c)
-    rw [List.foldl_cons]
-    cases c <;> simp only [lampStep, nmv] at h ⊢ <;> omega
-
-lemma lampA (w : List LampGen) : ∀ s : LampElem,
-    (w.foldl lampStep s).1.length ≤ s.1.length + nfl w := by
-  induction w with
-  | nil => intro s; simp [nfl]
-  | cons c w ih =>
-    intro s
-    have h := ih (lampStep s c)
-    have ht := toggle_len s.2 s.1
-    rw [List.foldl_cons]
-    cases c <;> simp only [lampStep, nfl] at h ⊢ <;> omega
-
-lemma lampC (w : List LampGen) : ∀ (s : LampElem) (x : Int), x ∈ (w.foldl lampStep s).1 →
-    x ∉ s.1 → (x - s.2).natAbs + (x - (w.foldl lampStep s).2).natAbs ≤ nmv w := by
-  induction w with
-  | nil => intro s x h1 h2; exact absurd h1 h2
-  | cons c w ih =>
-    intro s x h1 h2
-    rw [List.foldl_cons] at h1 ⊢
-    cases c
-    · have := ih (lampStep s LampGen.right) x h1 (by simpa [lampStep] using h2)
-      simp only [lampStep, nmv] at this ⊢
+lemma nextBudget (s : LampElem) (d : Nat) (h : budget s d) (a : LampGen) :
+    budget (lampStep s a) (d+1) := by
+  have b := h s.2 (.inl rfl)
+  intro x hx
+  cases a <;> simp only [lampStep] at hx ⊢
+  · rcases hx with e | e
+    · omega
+    · have := h x (.inr e)
       omega
-    · have := ih (lampStep s LampGen.left) x h1 (by simpa [lampStep] using h2)
-      simp only [lampStep, nmv] at this ⊢
+  · rcases hx with e | e
+    · omega
+    · have := h x (.inr e)
       omega
-    · by_cases hx : x = s.2
-      · have := lampB w (lampStep s LampGen.flip)
-        simp only [lampStep, nmv] at this ⊢
-        omega
-      · have h3 : x ∉ (lampStep s LampGen.flip).1 := by
-          show x ∉ toggleLamp s.2 s.1
-          rw [toggle_mem hx]; exact h2
-        have := ih (lampStep s LampGen.flip) x h1 h3
-        simp only [lampStep, nmv] at this ⊢
-        omega
+  · obtain ⟨len,mem⟩ := toggleBound s.2 s.1
+    have := h x (by
+      rcases hx with e | e | e
+      · exact .inl e
+      · exact .inr (.inl e)
+      · exact (mem x e).imp_right Or.inr)
+    omega
 
-lemma lamp_lower (w : List LampGen) (x : Int) (hx : x ∈ (evalLampWord w).1) :
-    (evalLampWord w).1.length + x.natAbs + (x - (evalLampWord w).2).natAbs ≤ w.length := by
-  unfold evalLampWord at hx ⊢
-  have hA := lampA w lampOne
-  have hC := lampC w lampOne x hx (by simp [lampOne])
-  have hl := len_split w
-  have e1 : lampOne.1.length = 0 := rfl
-  have e2 : lampOne.2 = 0 := rfl
-  rw [e2, sub_zero] at hC
+lemma wordBudget (w : List LampGen) : budget (evalLampWord w) w.length := by
+  induction w using List.reverseRecOn with
+  | nil =>
+    simp [budget, evalLampWord, lampOne]
+  | append_singleton w a ih =>
+    simpa [evalLampWord, List.foldl_append] using nextBudget _ _ ih a
+
+lemma shortest (s : LampElem) (d : Nat) (w : List LampGen) (hw : evalLampWord w = s)
+    (len : w.length = d) (x : Int) (hx : x = s.2 ∨ x = 0 ∨ x ∈ s.1)
+    (cost : (d : Int) + s.2 ≤ (s.1.length : Int) + 2*x) : IsLampWordLen s d := by
+  refine ⟨⟨w, hw, len⟩, fun v hv => ?_⟩
+  have b := wordBudget v
+  rw [hv] at b
+  have := b x hx
   omega
 
-def gK (k : ℕ) : LampElem := ([0, (k : ℤ)], (k : ℤ))
-def hM (m : ℕ) : LampElem := ([-(m : ℤ)], -(m : ℤ))
-
-lemma fold_right (k : ℕ) : ∀ s : LampElem,
-    (List.replicate k LampGen.right).foldl lampStep s = (s.1, s.2 + k) := by
-  induction k with
-  | zero => intro s; simp
+lemma goR (k : Nat) (l : List Int) (p : Int) :
+    (List.replicate k LampGen.right).foldl lampStep (l,p) = (l,p+k) := by
+  induction k generalizing p with
+  | zero => simp
   | succ k ih =>
-    intro s
-    rw [List.replicate_succ, List.foldl_cons, ih]
-    simp only [lampStep, Prod.mk.injEq, true_and]
-    push_cast; ring
+    rw [List.replicate_succ, List.foldl_cons, lampStep, ih]
+    simp [add_comm, add_left_comm]
 
-lemma fold_left (k : ℕ) : ∀ s : LampElem,
-    (List.replicate k LampGen.left).foldl lampStep s = (s.1, s.2 - k) := by
-  induction k with
-  | zero => intro s; simp
+lemma goL (k : Nat) (l : List Int) (p : Int) :
+    (List.replicate k LampGen.left).foldl lampStep (l,p) = (l,p-k) := by
+  induction k generalizing p with
+  | zero => simp
   | succ k ih =>
-    intro s
-    rw [List.replicate_succ, List.foldl_cons, ih]
-    simp only [lampStep, Prod.mk.injEq, true_and]
-    push_cast; ring
+    rw [List.replicate_succ, List.foldl_cons, lampStep, ih]
+    apply Prod.ext
+    · rfl
+    · dsimp; omega
 
-lemma toggle_single_gt {x y : ℤ} (h : y < x) : toggleLamp x [y] = [y, x] := by
-  unfold toggleLamp
-  rw [if_neg (not_lt.2 h.le), if_neg (ne_of_gt h)]
-  rfl
+def lg (k : Nat) : LampElem := ([0,k],k)
+def lh (m : Nat) : LampElem := ([-(m : Int)],-(m : Int))
 
-lemma eval_g (k : ℕ) (hk : 1 ≤ k) :
-    evalLampWord (LampGen.flip :: (List.replicate k LampGen.right ++ [LampGen.flip])) = gK k := by
-  have h0 : ((0:ℤ)) < k := by omega
-  unfold evalLampWord
-  rw [List.foldl_cons, List.foldl_append, fold_right]
-  show lampStep ((lampStep lampOne LampGen.flip).1, (lampStep lampOne LampGen.flip).2 + k)
-    LampGen.flip = gK k
-  simp only [lampStep, lampOne, gK, zero_add]
-  rw [show toggleLamp 0 [] = [0] from rfl, toggle_single_gt h0]
+def gw (k : Nat) : List LampGen := .flip :: (List.replicate k .right ++ [.flip])
+def hw (m : Nat) : List LampGen := List.replicate m .left ++ [.flip]
 
-lemma eval_h (m : ℕ) : evalLampWord (List.replicate m LampGen.left ++ [LampGen.flip]) = hM m := by
-  unfold evalLampWord
-  rw [List.foldl_append, fold_left]
-  show lampStep (lampOne.1, lampOne.2 - m) LampGen.flip = hM m
-  simp only [lampStep, lampOne, hM, zero_sub]
-  rfl
+lemma eg (k : Nat) (hk : 1 ≤ k) : evalLampWord (gw k) = lg k := by
+  simp only [evalLampWord, gw, lampOne, List.foldl_cons, List.foldl_append,
+    lampStep, toggleLamp, goR, List.foldl_nil, zero_add]
+  simp [lg, show k ≠ 0 by omega]
 
-lemma eval_gh (k m : ℕ) (hk : 1 ≤ k) :
-    evalLampWord (LampGen.flip :: (List.replicate k LampGen.right ++
-      (LampGen.flip :: (List.replicate m LampGen.left ++ [LampGen.flip])))) =
-    (toggleLamp ((k:ℤ) - m) [0, (k:ℤ)], (k:ℤ) - m) := by
-  have h0 : ((0:ℤ)) < k := by omega
-  unfold evalLampWord
-  rw [List.foldl_cons, List.foldl_append, fold_right, List.foldl_cons, List.foldl_append,
-    fold_left]
-  show lampStep (_, _) LampGen.flip = _
-  simp only [lampStep, lampOne, zero_add]
-  rw [show toggleLamp 0 [] = [0] from rfl, toggle_single_gt h0]
+lemma eh (m : Nat) : evalLampWord (hw m) = lh m := by
+  simp [evalLampWord, hw, lampOne, List.foldl_append, goL, lampStep, toggleLamp, lh]
 
-lemma eval_short (k : ℕ) : evalLampWord (List.replicate k LampGen.right ++
-    (LampGen.flip :: List.replicate k LampGen.left)) = ([(k:ℤ)], 0) := by
-  unfold evalLampWord
-  rw [List.foldl_append, fold_right, List.foldl_cons, fold_left]
-  simp only [lampStep, lampOne, zero_add, sub_self]
-  rfl
-
-lemma mul_gh (k m : ℕ) :
-    lampMul (gK k) (hM m) = (toggleLamp ((k:ℤ) - m) [0, (k:ℤ)], (k:ℤ) - m) := by
-  simp only [lampMul, gK, hM, List.map_cons, List.map_nil, toggleMany]
-  rw [show -(m:ℤ) + k = k - m by ring, show (k:ℤ) + -m = k - m by ring]
-
-lemma wl_g (k : ℕ) (hk : 1 ≤ k) : IsLampWordLen (gK k) (k + 2) := by
-  unfold IsLampWordLen
-  refine ⟨⟨_, eval_g k hk, by simp⟩, fun w hw => ?_⟩
-  have := lamp_lower w (k : ℤ) (by rw [hw]; simp [gK])
-  rw [hw] at this
-  simp [gK] at this
-  omega
-
-lemma wl_h (m : ℕ) : IsLampWordLen (hM m) (m + 1) := by
-  unfold IsLampWordLen
-  refine ⟨⟨_, eval_h m, by simp⟩, fun w hw => ?_⟩
-  have := lamp_lower w (-(m : ℤ)) (by rw [hw]; simp [hM])
-  rw [hw] at this
-  simp [hM] at this
-  omega
-
-lemma wl_unique {s : LampElem} {d1 d2 : ℕ} (h1 : IsLampWordLen s d1)
-    (h2 : IsLampWordLen s d2) : d1 = d2 := by
-  obtain ⟨⟨w1, e1, l1⟩, b1⟩ := h1
-  obtain ⟨⟨w2, e2, l2⟩, b2⟩ := h2
-  have := b1 w2 e2; have := b2 w1 e1; omega
-
-lemma cone_gh (k m : ℕ) (hk : 1 ≤ k) (hm : 1 ≤ m) : InLampCone (gK k) (hM m) ↔ m ≠ k := by
+lemma lampLengths (k : Nat) (hk : 1 ≤ k) :
+    IsLampWordLen (lg k) (k+2) ∧ IsLampWordLen (lh k) (k+1) := by
   constructor
-  · rintro ⟨dg, dh, hg, hh, hgh⟩ hmk
-    rw [hmk] at hh hgh
-    have e1 := wl_unique hg (wl_g k hk)
-    have e2 := wl_unique hh (wl_h k)
-    obtain ⟨-, hb⟩ := hgh
-    have := hb (List.replicate k LampGen.right ++ (LampGen.flip :: List.replicate k LampGen.left))
-      (by rw [eval_short, mul_gh]; simp [toggleLamp])
-    simp at this
+  · apply shortest _ _ (gw k) (eg k hk) (by simp [gw]) k (.inl rfl)
+    simp [lg]; omega
+  · apply shortest _ _ (hw k) (eh k) (by simp [hw]) 0 (.inr (.inl rfl))
+    simp [lh]
+
+lemma lampProd (k m : Nat) :
+    lampMul (lg k) (lh m) = (toggleLamp (k - (m : Int)) [0,k], k - (m : Int)) := by
+  simp [lampMul, lg, lh, toggleMany, sub_eq_add_neg, add_comm]
+
+lemma prodLen (k m : Nat) (hk : 1 ≤ k) (hm : 1 ≤ m) (hne : m ≠ k) :
+    IsLampWordLen (lampMul (lg k) (lh m)) (k+2+(m+1)) := by
+  have e : evalLampWord (gw k ++ hw m) = lampMul (lg k) (lh m) := by
+    rw [lampProd, evalLampWord, List.foldl_append]
+    change (hw m).foldl lampStep (evalLampWord (gw k)) = _
+    rw [eg k hk]
+    simp [lg, hw, List.foldl_append, goL, lampStep]
+  apply shortest _ _ _ e (by simp [gw, hw]; omega) k
+  · rw [lampProd]
+    right; right
+    simp only [toggleLamp]
+    split_ifs <;> simp_all only [List.mem_cons, List.not_mem_nil, or_false,
+      or_true, true_or] <;> omega
+  · rw [lampProd]
+    simp only [toggleLamp]
+    split_ifs <;> simp only [List.length_cons, List.length_nil] <;> omega
+
+lemma uniqLen {s : LampElem} {a b : Nat} (h : IsLampWordLen s a)
+    (h' : IsLampWordLen s b) : a = b := by
+  obtain ⟨⟨w, hw, rfl⟩, h⟩ := h
+  obtain ⟨⟨v, hv, rfl⟩, h'⟩ := h'
+  exact Nat.le_antisymm (h v hv) (h' w hw)
+
+lemma lampTest (k m : Nat) (hk : 1 ≤ k) (hm : 1 ≤ m) :
+    InLampCone (lg k) (lh m) ↔ m ≠ k := by
+  have a := (lampLengths k hk).1
+  have b := (lampLengths m hm).2
+  constructor
+  · rintro ⟨x,y,hx,hy,hxy⟩ rfl
+    have := uniqLen hx a
+    have := uniqLen hy b
+    have e : evalLampWord (List.replicate m .right ++ [.flip] ++ List.replicate m .left) =
+        lampMul (lg m) (lh m) := by
+      rw [lampProd, sub_self]
+      simp [evalLampWord, lampOne, List.foldl_append, goR, goL, lampStep, toggleLamp]
+    have hh := hxy.2 _ e
+    simp at hh
     omega
-  · intro hmk
-    refine ⟨k + 2, m + 1, wl_g k hk, wl_h m, ?_⟩
-    unfold IsLampWordLen
-    refine ⟨⟨LampGen.flip :: (List.replicate k LampGen.right ++
-      (LampGen.flip :: (List.replicate m LampGen.left ++ [LampGen.flip]))),
-      by rw [eval_gh k m hk, mul_gh], by simp; omega⟩, fun w hw => ?_⟩
-    rw [mul_gh] at hw
-    have hmem : (k:ℤ) ∈ (evalLampWord w).1 := by
-      rw [hw]
-      show (k:ℤ) ∈ toggleLamp ((k:ℤ) - m) [0, (k:ℤ)]
-      rw [toggle_mem (x := (k:ℤ) - m) (y := (k:ℤ)) (by omega)]
-      simp
-    have hlen : (toggleLamp ((k:ℤ) - m) [0, (k:ℤ)]).length = 3 := by
-      simp only [toggleLamp]
-      split_ifs <;> simp <;> omega
-    have := lamp_lower w (k:ℤ) hmem
-    rw [hw] at this
-    simp only [hlen] at this
-    omega
+  · exact fun h => ⟨_, _, a, b, prodLen k m hk hm h⟩
 
-theorem part4 : Part4LamplighterInfiniteConeTypes := by
-  unfold Part4LamplighterInfiniteConeTypes
-  refine ⟨gK, hM, fun k hk => ⟨wl_g k hk, wl_h k⟩, fun k m hk hm => cone_gh k m hk hm, ?_⟩
-  intro k1 k2 h1 h2 hne
-  refine ⟨hM k1, fun hiff => ?_⟩
-  have a1 := (cone_gh k1 k1 h1 h1).1
-  have a2 := (cone_gh k2 k1 h2 h1).2 hne
-  exact a1 (hiff.2 a2) rfl
+lemma fourthPart : Part4LamplighterInfiniteConeTypes := by
+  refine ⟨lg, lh, lampLengths, lampTest, ?_⟩
+  intro i j hi hj ne
+  exact ⟨lh i, fun e => (lampTest i i hi hi).mp
+    (e.mpr ((lampTest j i hj hi).mpr ne)) rfl⟩
 
-end P4
+end Transfer
 
-end OMA.W48f
-
-theorem OMA.solution : type_of% @OMA.S_mo_270703.main := by
-  exact ⟨OMA.W48f.part1, OMA.W48f.part2, OMA.W48f.part3, OMA.W48f.part4⟩
+theorem OMA.solution : type_of% @OMA.S_mo_270703.main :=
+  ⟨Transfer.firstPart, Transfer.secondPart, Transfer.thirdPart, Transfer.fourthPart⟩

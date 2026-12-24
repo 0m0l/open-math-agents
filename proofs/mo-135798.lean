@@ -1,290 +1,138 @@
 import OMAStatements.S_mo_135798
-import Mathlib
+import Mathlib.Tactic
+import Mathlib.Data.Int.Lemmas
 
-namespace OMA.S_mo_135798.Proof
 open OMA.S_mo_135798
 
-def idHom (G : AbGroup) : AbHom G G where
-  fn := id
-  map_zero := rfl
-  map_add _ _ := rfl
+namespace OMA.P_mo_135798
 
-lemma listSum_hom (G H : AbGroup) (φ : AbHom G H) {α : Type} (f : α → G.carrier) :
-    ∀ L : List α, φ.fn (listSum G f L) = listSum H (fun a => φ.fn (f a)) L
-  | [] => φ.map_zero
-  | a :: rest => by
-    simp only [listSum]
-    rw [φ.map_add, listSum_hom G H φ f rest]
+lemma mapSum {G H : AbGroup} (F : AbHom G H) {α : Type} (f : α → G.carrier)
+    (L : List α) : F.fn (listSum G f L) = listSum H (fun a => F.fn (f a)) L := by
+  induction L with
+  | nil => exact F.map_zero
+  | cons a L ih => simp only [listSum, F.map_add, ih]
 
-lemma zeroEffective_map (G H : AbGroup) (φ : AbHom G H) {α : Type} (f : α → G.carrier)
-    (h : ZeroEffectiveIn G f) : ZeroEffectiveIn H (fun a => φ.fn (f a)) := by
-  rcases h with ⟨L, hL, hsum⟩
-  refine ⟨L, hL, ?_⟩
-  rw [← listSum_hom G H φ f L, hsum, φ.map_zero]
+lemma mapEffective {G H : AbGroup} (F : AbHom G H) {α : Type} (f : α → G.carrier)
+    (h : ZeroEffectiveIn G f) : ZeroEffectiveIn H (fun a => F.fn (f a)) := by
+  obtain ⟨L, hL, hz⟩ := h
+  exact ⟨L, hL, (mapSum F f L).symm.trans (hz ▸ F.map_zero)⟩
 
-lemma interDeg_listSum_pos (S : CycleEquivSystem) (D : S.DivisorClass)
-    (hD : IsStrictlyPositive S D) :
-    ∀ L : List S.IrrSubvar, L ≠ [] → 0 < S.interDeg D (listSum S.numGroup (classNum S) L)
-  | [], h => absurd rfl h
-  | [V], _ => by
-    simp only [listSum]
-    have hz : S.numGroup.add (classNum S V) S.numGroup.zero = classNum S V := by
-      rw [S.numGroup.add_comm, S.numGroup.zero_add]
-    rw [hz]
-    exact hD V
-  | V :: V' :: rest, _ => by
-    have h1 : 0 < S.interDeg D (classNum S V) := hD V
-    have h2 : 0 < S.interDeg D (listSum S.numGroup (classNum S) (V' :: rest)) :=
-      interDeg_listSum_pos S D hD (V' :: rest) (List.cons_ne_nil _ _)
-    change 0 < S.interDeg D (S.numGroup.add (classNum S V) (listSum S.numGroup (classNum S) (V' :: rest)))
-    rw [S.interDeg_add]
+lemma sumNonneg (S : CycleEquivSystem) (D : S.DivisorClass)
+    (hD : ∀ V, 0 ≤ S.interDeg D (classNum S V)) (L : List S.IrrSubvar) :
+    0 ≤ S.interDeg D (listSum S.numGroup (classNum S) L) := by
+  induction L with
+  | nil => simp [listSum, S.interDeg_zero]
+  | cons a L ih => simpa only [listSum, S.interDeg_add] using add_nonneg (hD a) ih
+
+lemma hierarchy (S : CycleEquivSystem) :
+    (ZeroRatEffective S → ZeroAlgEffective S) ∧
+    (ZeroAlgEffective S → ZeroNumEffective S) ∧
+    ((∃ D : S.DivisorClass, IsStrictlyPositive S D) →
+      ¬ ZeroNumEffective S ∧ ¬ ZeroAlgEffective S ∧ ¬ ZeroRatEffective S) := by
+  have hRA : ZeroRatEffective S → ZeroAlgEffective S := mapEffective S.ratToAlg _
+  have hAN : ZeroAlgEffective S → ZeroNumEffective S := mapEffective S.algToNum _
+  refine ⟨hRA, hAN, ?_⟩
+  rintro ⟨D, hD⟩
+  have hn : ¬ ZeroNumEffective S := by
+    rintro ⟨L, hL, hz⟩
+    cases L with
+    | nil => exact hL rfl
+    | cons a L =>
+      have hp := add_pos_of_pos_of_nonneg (hD a) (sumNonneg S D (fun V => (hD V).le) L)
+      rw [← S.interDeg_add, ← listSum, hz, S.interDeg_zero] at hp
+      exact (lt_irrefl 0) hp
+  exact ⟨hn, hn ∘ hAN, hn ∘ hAN ∘ hRA⟩
+
+lemma closedNonneg (S : Z2CycleSystem) (D u : Int × Int) (hd : IsNef S D)
+    (hu : InClosedCone S u) : 0 ≤ z2Dot D u := by
+  let N := D.1.natAbs + D.2.natAbs + 1
+  obtain ⟨L, m, _, hm, h1, h2⟩ := hu N (by dsimp [N]; omega)
+  let c := listSum z2Group (classNum (toCycleSystem S)) L
+  let e1 := (N : Int) * c.1 - (N : Int) * (m : Int) * u.1
+  let e2 := (N : Int) * c.2 - (N : Int) * (m : Int) * u.2
+  change e1.natAbs ≤ m at h1
+  change e2.natAbs ≤ m at h2
+  have hc : 0 ≤ z2Dot D c := sumNonneg (toCycleSystem S) D hd L
+  have bound (d e : Int) (he : e.natAbs ≤ m) : d * e ≤ (d.natAbs : Int) * m := by
+    calc
+      d * e ≤ |d * e| := le_abs_self _
+      _ = (d.natAbs : Int) * (e.natAbs : Int) := by rw [abs_mul, Int.natCast_natAbs, Int.natCast_natAbs]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (by exact_mod_cast he) (by positivity)
+  have hN : (N : Int) = (D.1.natAbs : Int) + (D.2.natAbs : Int) + 1 := by simp [N]
+  have hm' : (0 : Int) < m := by omega
+  have hNm : 0 ≤ (N : Int) * m := by positivity
+  by_contra! hn
+  have hnu : z2Dot D u ≤ -1 := by omega
+  have hlow : (N : Int) * m ≤ (N : Int) * z2Dot D c - (N : Int) * m * z2Dot D u := by
+    linarith [mul_nonneg (show 0 ≤ (N : Int) by positivity) hc,
+      mul_le_mul_of_nonneg_left hnu hNm]
+  have hid : (N : Int) * z2Dot D c - (N : Int) * m * z2Dot D u =
+      D.1 * e1 + D.2 * e2 := by simp only [z2Dot, e1, e2]; ring
+  rw [hid] at hlow
+  nlinarith [bound D.1 e1 h1, bound D.2 e2 h2, congrArg (fun n : Int => n * (m : Int)) hN]
+
+lemma lineBlocks (S : Z2CycleSystem) (u : Int × Int) (hn : u ≠ (0, 0))
+    (hp : InClosedCone S u) (hm : InClosedCone S (-u.1, -u.2)) :
+    (∀ D, IsNef S D → z2Dot D u = 0) ∧ ¬ ∃ D, IsKleimanAmple S D := by
+  have hz (D) (hd : IsNef S D) : z2Dot D u = 0 := by
+    have h₁ := closedNonneg S D u hd hp
+    have h₂ := closedNonneg S D (-u.1, -u.2) hd hm
+    simp only [z2Dot, Prod.fst, Prod.snd, mul_neg] at h₁ h₂ ⊢
     omega
+  exact ⟨hz, fun ⟨D, hd, hs⟩ => (ne_of_gt (hs u hn hp)) (hz D hd)⟩
 
-lemma z2Dot_listSum_nonneg (S : Z2CycleSystem) (D : Int × Int) (hD : IsNef S D) :
-    ∀ L : List S.IrrSubvar, 0 ≤ z2Dot D (listSum z2Group (classNum (toCycleSystem S)) L)
-  | [] => by
-    change 0 ≤ z2Dot D (0, 0)
-    simp [z2Dot]
-  | V :: rest => by
-    have h1 : 0 ≤ z2Dot D (classNum (toCycleSystem S) V) := hD V
-    have h2 : 0 ≤ z2Dot D (listSum z2Group (classNum (toCycleSystem S)) rest) :=
-      z2Dot_listSum_nonneg S D hD rest
-    have hadd : z2Dot D (z2Group.add (classNum (toCycleSystem S) V)
-        (listSum z2Group (classNum (toCycleSystem S)) rest)) =
-        z2Dot D (classNum (toCycleSystem S) V) +
-        z2Dot D (listSum z2Group (classNum (toCycleSystem S)) rest) :=
-      (toCycleSystem S).interDeg_add D _ _
-    change 0 ≤ z2Dot D (z2Group.add (classNum (toCycleSystem S) V)
-      (listSum z2Group (classNum (toCycleSystem S)) rest))
-    rw [hadd]
-    omega
+def ident : AbHom z2Group z2Group := ⟨id, rfl, fun _ _ => rfl⟩
 
-lemma mul_le_abs_mul (a b : Int) (m : Nat) (hb : Int.natAbs b ≤ m) :
-    a * b ≤ |a| * (m : Int) := by
-  have hb' : |b| ≤ (m:Int) := by rw [← Int.natCast_natAbs]; exact_mod_cast hb
-  calc a * b ≤ |a * b| := le_abs_self _
-    _ = |a| * |b| := abs_mul _ _
-    _ ≤ |a| * m := mul_le_mul_of_nonneg_left hb' (abs_nonneg _)
+def system {α : Type} (f : α → Int × Int) : Z2CycleSystem :=
+  ⟨α, z2Group, z2Group, f, ident, ident⟩
 
-lemma nef_on_closedCone (S : Z2CycleSystem) (D u : Int × Int)
-    (hD : IsNef S D) (hu : InClosedCone S u) : 0 ≤ z2Dot D u := by
-  by_contra hneg
-  rw [not_le] at hneg
-  obtain ⟨L, m, _, hm, h1, h2⟩ := hu (Int.natAbs D.1 + Int.natAbs D.2 + 1) (by omega)
-  have hc : 0 ≤ z2Dot D (listSum z2Group (classNum (toCycleSystem S)) L) :=
-    z2Dot_listSum_nonneg S D hD L
-  generalize listSum z2Group (classNum (toCycleSystem S)) L = c at hc h1 h2
-  have hb1 := mul_le_abs_mul D.1 _ m h1
-  have hb2 := mul_le_abs_mul D.2 _ m h2
-  generalize hNdef : ((Int.natAbs D.1 + Int.natAbs D.2 + 1 : Nat) : Int) = N at hb1 hb2
-  have hNi : N = |D.1| + |D.2| + 1 := by rw [← hNdef]; push_cast; simp
-  unfold z2Dot at hc hneg
-  have hm' : (1:Int) ≤ m := by exact_mod_cast hm
-  have hN0 : 0 ≤ N := by rw [hNi]; positivity
-  have e1 := mul_nonneg hN0 hc
-  have e2 := mul_le_mul_of_nonneg_left (show D.1 * u.1 + D.2 * u.2 ≤ -1 by omega)
-    (mul_nonneg hN0 (show (0:Int) ≤ m by omega))
-  have e3 : N * m = (|D.1| + |D.2|) * m + m := by rw [hNi]; ring
-  nlinarith
+lemma gapCone (x : Int) : InClosedCone (system fun a : Int => (a, 1)) (x, 0) := by
+  intro N hN
+  refine ⟨[(N : Int) * x], N, by simp, hN, ?_, ?_⟩
+  · change Int.natAbs ((N : Int) * ((N : Int) * x + 0) - (N : Int) * (N : Int) * x) ≤ N
+    have he : (N : Int) * ((N : Int) * x + 0) - (N : Int) * (N : Int) * x = 0 := by ring
+    rw [he]
+    simp
+  · change Int.natAbs ((N : Int) * (1 + 0) - (N : Int) * (N : Int) * 0) ≤ N
+    simp
 
-def hironakaSystem : CycleEquivSystem where
-  IrrSubvar := Bool
-  ratGroup := z2Group
-  algGroup := z2Group
-  numGroup := z2Group
-  classRat b := if b then (1, 0) else (-1, 0)
-  ratToAlg := idHom z2Group
-  algToNum := idHom z2Group
-  DivisorClass := Unit
-  interDeg _ _ := 0
-  interDeg_zero _ := rfl
-  interDeg_add _ _ _ := rfl
+end OMA.P_mo_135798
 
-def kleimanGapSystem : Z2CycleSystem where
-  IrrSubvar := Int
-  ratGroup := z2Group
-  algGroup := z2Group
-  classRat n := (n, 1)
-  ratToAlg := idHom z2Group
-  algToNum := idHom z2Group
+open OMA.P_mo_135798
 
-lemma kleimanGap_listSum_snd :
-    ∀ L : List Int, (listSum z2Group (classNum (toCycleSystem kleimanGapSystem)) L).2 = (L.length : Int)
-  | [] => rfl
-  | a :: rest => by
-    have ih := kleimanGap_listSum_snd rest
-    change (1 : Int) + (listSum z2Group (classNum (toCycleSystem kleimanGapSystem)) rest).2 =
-      ((rest.length + 1 : Nat) : Int)
-    rw [ih]
-    omega
-
-def projSystem : Z2CycleSystem where
-  IrrSubvar := Unit
-  ratGroup := z2Group
-  algGroup := z2Group
-  classRat _ := (1, 1)
-  ratToAlg := idHom z2Group
-  algToNum := idHom z2Group
-
-lemma proj_listSum1 :
-    ∀ L : List Unit, (listSum z2Group (classNum (toCycleSystem projSystem)) L).1 = (L.length : Int)
-  | [] => rfl
-  | _ :: rest => by
-    have ih := proj_listSum1 rest
-    change (1 : Int) + (listSum z2Group (classNum (toCycleSystem projSystem)) rest).1 =
-      ((rest.length + 1 : Nat) : Int)
-    rw [ih]
-    omega
-
-lemma proj_listSum2 :
-    ∀ L : List Unit, (listSum z2Group (classNum (toCycleSystem projSystem)) L).2 = (L.length : Int)
-  | [] => rfl
-  | _ :: rest => by
-    have ih := proj_listSum2 rest
-    change (1 : Int) + (listSum z2Group (classNum (toCycleSystem projSystem)) rest).2 =
-      ((rest.length + 1 : Nat) : Int)
-    rw [ih]
-    omega
-
-end OMA.S_mo_135798.Proof
-
-open OMA.S_mo_135798 OMA.S_mo_135798.Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_135798.main := by
-  have hpart1 : ∀ S : CycleEquivSystem,
-      (ZeroRatEffective S → ZeroAlgEffective S) ∧
-      (ZeroAlgEffective S → ZeroNumEffective S) ∧
-      ((∃ D : S.DivisorClass, IsStrictlyPositive S D) →
-        ¬ ZeroNumEffective S ∧ ¬ ZeroAlgEffective S ∧ ¬ ZeroRatEffective S) := by
-    intro S
-    refine ⟨?_, ?_, ?_⟩
-    · exact zeroEffective_map S.ratGroup S.algGroup S.ratToAlg S.classRat
-    · exact zeroEffective_map S.algGroup S.numGroup S.algToNum (classAlg S)
-    · rintro ⟨D, hD⟩
-      have hnum : ¬ ZeroNumEffective S := by
-        rintro ⟨L, hL, hsum⟩
-        have hpos := interDeg_listSum_pos S D hD L hL
-        rw [hsum, S.interDeg_zero] at hpos
-        omega
-      refine ⟨hnum, ?_, ?_⟩
-      · intro halg
-        exact hnum (zeroEffective_map S.algGroup S.numGroup S.algToNum (classAlg S) halg)
-      · intro hrat
-        exact hnum (zeroEffective_map S.algGroup S.numGroup S.algToNum (classAlg S)
-          (zeroEffective_map S.ratGroup S.algGroup S.ratToAlg S.classRat hrat))
-  have hpart2 : ∀ S : Z2CycleSystem,
-      (∀ D u, IsNef S D → InClosedCone S u → 0 ≤ z2Dot D u) ∧
-      (∀ u : Int × Int, u ≠ (0, 0) → InClosedCone S u → InClosedCone S (-u.1, -u.2) →
-        (∀ D, IsNef S D → z2Dot D u = 0) ∧ ¬ ∃ D, IsKleimanAmple S D) := by
-    intro S
-    refine ⟨?_, ?_⟩
-    · intro D u hD hu
-      exact nef_on_closedCone S D u hD hu
-    · intro u hu0 hu hnu
-      have hzero : ∀ D, IsNef S D → z2Dot D u = 0 := by
-        intro D hD
-        have h1 : 0 ≤ z2Dot D u := nef_on_closedCone S D u hD hu
-        have h2 : 0 ≤ z2Dot D (-u.1, -u.2) := nef_on_closedCone S D (-u.1, -u.2) hD hnu
-        unfold z2Dot at h1 h2 ⊢
-        simp only at h2
-        linarith
-      refine ⟨hzero, ?_⟩
-      rintro ⟨D, hDnef, hDpos⟩
-      have hz := hzero D hDnef
-      have hp := hDpos u hu0 hu
+  refine ⟨hierarchy, fun S => ⟨closedNonneg S, lineBlocks S⟩, ?_, ?_, ?_⟩
+  · let S := toCycleSystem (system fun b : Bool => (if b then 1 else -1, 0))
+    have hr : ZeroRatEffective S := ⟨[true, false], by simp, by simp [S, system, toCycleSystem, listSum, z2Group]⟩
+    obtain ⟨hra, han, hn⟩ := hierarchy S
+    refine ⟨S, ⟨true, false, ?_, ?_, ?_, ?_⟩,
+      hr, hra hr, han (hra hr), fun hd => (hn hd).1 (han (hra hr))⟩ <;>
+      simp [S, system, toCycleSystem, z2Group]
+  · let S := system fun a : Int => (a, 1)
+    have hp : IsStrictlyPositive (toCycleSystem S) (0, 1) := by
+      intro a
+      change (0 : Int) < 0 * (show Int from a) + 1 * 1
+      rw [Int.zero_mul, Int.one_mul, Int.zero_add]
+      decide
+    have h := (hierarchy (toCycleSystem S)).2.2 ⟨(0, 1), hp⟩
+    refine ⟨S, h.1, h.2.1, h.2.2, gapCone 1, gapCone (-1), ?_⟩
+    exact (lineBlocks S (1, 0) (by decide) (gapCone 1) (gapCone (-1))).2
+  · let S := system fun _ : Unit => (1, 0)
+    have hp : IsStrictlyPositive (toCycleSystem S) (1, 1) := by intro a; change 0 < z2Dot (1, 1) (1, 0); decide
+    have hz (u : Int × Int) (hu : InClosedCone S u) : u.2 = 0 := by
+      have h₁ := closedNonneg S (0, 1) u (by intro a; change 0 ≤ z2Dot (0, 1) (1, 0); decide) hu
+      have h₂ := closedNonneg S (0, -1) u (by intro a; change 0 ≤ z2Dot (0, -1) (1, 0); decide) hu
+      simp [z2Dot] at h₁ h₂
       omega
-  refine ⟨hpart1, hpart2, ?_, ?_, ?_⟩
-  · refine ⟨hironakaSystem, ⟨true, false, ?_⟩, ?_, ?_, ?_, ?_⟩
-    · refine ⟨Bool.noConfusion, ?_, ?_, rfl⟩
-      · intro h
-        have := congrArg Prod.fst h
-        simp [hironakaSystem, z2Group] at this
-      · intro h
-        have := congrArg Prod.fst h
-        simp [hironakaSystem, z2Group] at this
-    · exact ⟨[true, false], List.cons_ne_nil _ _, rfl⟩
-    · exact ⟨[true, false], List.cons_ne_nil _ _, rfl⟩
-    · exact ⟨[true, false], List.cons_ne_nil _ _, rfl⟩
-    · rintro ⟨D, hD⟩
-      have h := hD true
-      change (0 : Int) < 0 at h
-      omega
-  · have hnoNum : ¬ ZeroNumEffective (toCycleSystem kleimanGapSystem) := by
-      rintro ⟨L, hL, hsum⟩
-      have hsum' : listSum z2Group (classNum (toCycleSystem kleimanGapSystem)) L = z2Group.zero :=
-        hsum
-      have hsnd := kleimanGap_listSum_snd L
-      rw [hsum'] at hsnd
-      change (0 : Int) = (L.length : Int) at hsnd
-      cases L with
-      | nil => exact hL rfl
-      | cons a rest =>
-        simp at hsnd
-        omega
-    have hnoAlg : ¬ ZeroAlgEffective (toCycleSystem kleimanGapSystem) := fun h =>
-      hnoNum ((hpart1 (toCycleSystem kleimanGapSystem)).2.1 h)
-    have hnoRat : ¬ ZeroRatEffective (toCycleSystem kleimanGapSystem) := fun h =>
-      hnoAlg ((hpart1 (toCycleSystem kleimanGapSystem)).1 h)
-    have hc1 : InClosedCone kleimanGapSystem (1, 0) := by
-      intro N hN
-      refine ⟨[(N : Int)], N, List.cons_ne_nil _ _, hN, ?_, ?_⟩
-      · change Int.natAbs ((N : Int) * ((N : Int) + 0) - (N : Int) * (N : Int) * 1) ≤ N
-        simp
-      · change Int.natAbs ((N : Int) * (1 + 0) - (N : Int) * (N : Int) * 0) ≤ N
-        simp
-    have hcm1 : InClosedCone kleimanGapSystem (-1, 0) := by
-      intro N hN
-      refine ⟨[-(N : Int)], N, List.cons_ne_nil _ _, hN, ?_, ?_⟩
-      · change Int.natAbs ((N : Int) * (-(N : Int) + 0) - (N : Int) * (N : Int) * (-1)) ≤ N
-        simp
-      · change Int.natAbs ((N : Int) * (1 + 0) - (N : Int) * (N : Int) * 0) ≤ N
-        simp
-    have hnoKA : ¬ ∃ D : Int × Int, IsKleimanAmple kleimanGapSystem D :=
-      ((hpart2 kleimanGapSystem).2 (1, 0) (by decide) hc1 hcm1).2
-    exact ⟨kleimanGapSystem, hnoNum, hnoAlg, hnoRat, hc1, hcm1, hnoKA⟩
-  · refine ⟨projSystem, ⟨(1, 1), ⟨?_, ?_⟩⟩, ?_⟩
-    · refine ⟨fun _ => by change (0 : Int) ≤ 1 * 1 + 1 * 1; omega, ?_⟩
-      intro u hu0 hu
-      obtain ⟨L, m, hL, hm, h1, h2⟩ := hu 3 (by omega)
-      have hc1 := proj_listSum1 L
-      have hc2 := proj_listSum2 L
-      generalize listSum z2Group (classNum (toCycleSystem projSystem)) L = c at hc1 hc2 h1 h2
-      generalize (L.length : Int) = l at hc1 hc2
-      have hm' : (1:Int) ≤ m := by exact_mod_cast hm
-      have a1 : |(3:Int) * c.1 - 3 * m * u.1| ≤ m := by
-        rw [← Int.natCast_natAbs]; exact_mod_cast h1
-      have a2 : |(3:Int) * c.2 - 3 * m * u.2| ≤ m := by
-        rw [← Int.natCast_natAbs]; exact_mod_cast h2
-      rw [abs_le] at a1 a2
-      rw [hc1] at a1
-      rw [hc2] at a2
-      have hu1 : 0 ≤ u.1 := by
-        by_contra hx
-        rw [not_le] at hx
-        nlinarith
-      have hu2 : 0 ≤ u.2 := by
-        by_contra hx
-        rw [not_le] at hx
-        nlinarith
-      have heq : u.1 = u.2 := by
-        rcases lt_trichotomy u.1 u.2 with h | h | h
-        · nlinarith
-        · exact h
-        · nlinarith
-      have hpos1 : 1 ≤ u.1 := by
-        by_contra hle0
-        exact hu0 (Prod.ext (by omega) (by omega))
-      change 0 < 1 * u.1 + 1 * u.2
-      omega
-    · intro V
-      change (0 : Int) < 1 * 1 + 1 * 1
-      omega
-    · rintro ⟨L, hL, hsum⟩
-      have hsum' : listSum z2Group (classNum (toCycleSystem projSystem)) L = z2Group.zero := hsum
-      have hc := proj_listSum1 L
-      rw [hsum'] at hc
-      change (0 : Int) = (L.length : Int) at hc
-      cases L with
-      | nil => exact hL rfl
-      | cons a rest =>
-        simp at hc
-        omega
+    refine ⟨S, ⟨(1, 1), ⟨fun a => (hp a).le, ?_⟩, hp⟩,
+      ((hierarchy (toCycleSystem S)).2.2 ⟨(1, 1), hp⟩).1⟩
+    intro u hn hu
+    have h₂ := hz u hu
+    have h₁ := closedNonneg S (1, 1) u (fun a => (hp a).le) hu
+    have hne : z2Dot (1, 1) u ≠ 0 := by
+      intro he
+      apply hn
+      apply Prod.ext
+      · simpa [z2Dot, h₂] using he
+      · exact h₂
+    omega

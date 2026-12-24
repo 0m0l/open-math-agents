@@ -5,30 +5,18 @@ open OMA.S_mo_489507
 theorem geo (q : ℕ) : (x - y) * row q = x^(q+1) - y^(q+1) := by
   induction q with
   | zero => simp [row]
-  | succ q ih =>
-    rw [row]
-    linear_combination y * ih
-theorem key (t : ℕ) (T : Poly) (q : ℕ) : ∀ R S : ℕ, S ≤ R → t ≤ S →
+  | succ q ih => rw [row]; linear_combination y * ih
+theorem key (t : ℕ) (T : Poly) (q R S : ℕ) (h1 : S ≤ R) (h2 : t ≤ S) :
     Positive t T (x^R * y^S * row q * T) := by
-  induction q with
-  | zero =>
-    intro R S h1 h2
-    have := Positive.dom (T := T) R S h1 h2
-    simpa [row] using this
+  induction q generalizing R S with
+  | zero => simpa [row] using Positive.dom (T := T) R S h1 h2
   | succ q ih =>
-    intro R S h1 h2
-    rcases Nat.lt_or_ge S R with h | h
-    · have e : x^R * y^S * row (q+1) * T
-          = x^(R+q+1) * y^S * T + x^R * y^(S+1) * row q * T := by
-        rw [row]; ring
-      rw [e]
+    rcases h1.lt_or_eq with h | rfl
+    · rw [show x^R * y^S * row (q+1) * T = x^(R+q+1) * y^S * T + x^R * y^(S+1) * row q * T by rw [row]; ring]
       exact Positive.add (Positive.dom _ _ (by omega) h2) (ih R (S+1) h (by omega))
-    · obtain rfl : R = S := le_antisymm h h1
-      refine Positive.diff (R+q+2) R _ (by omega) h2 ?_
-      linear_combination x^R * y^R * T * geo (q+1)
+    · exact Positive.diff (S+q+2) S _ (by omega) h2 (by linear_combination x^S * y^S * T * geo (q+1))
 end OMA_H_O
 theorem OMA.solution : type_of% @OMA.S_mo_489507.main := by
   intro m c r s b q p _ h1 h2
-  have := OMA_H_O.key (c 0) (OMA.S_mo_489507.tailMon m c) q (r+p+b) (s+p+b) (by omega) (by omega)
-  convert this using 1
+  convert OMA_H_O.key (c 0) (OMA.S_mo_489507.tailMon m c) q (r+p+b) (s+p+b) (by omega) (by omega) using 1
   ring

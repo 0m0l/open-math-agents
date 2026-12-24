@@ -1,454 +1,367 @@
 import OMAStatements.S_mo_507760
 
-namespace Sol
-
 open OMA.S_mo_507760
+
+namespace PastingProof
 
 universe u
 
--- Presheaf-level generalities
+variable {I : Cat.{0}} {G : Cat.{u}}
 
-theorem pshNat_ext {I : Cat.{0}} {F G : Presheaf I} (α β : PShNat F G)
-    (h : ∀ a x, α.app a x = β.app a x) : α = β := by
-  obtain ⟨app1, nat1⟩ := α
-  obtain ⟨app2, nat2⟩ := β
-  have e : app1 = app2 := funext fun a => funext fun x => h a x
-  subst e
-  rfl
+private theorem natExt {A B : Presheaf I} {f g : PShNat A B}
+    (h : ∀ a x, f.app a x = g.app a x) : f = g := by
+  cases f
+  cases g
+  congr
+  funext a x
+  exact h a x
 
-theorem bij_of_retract {I : Cat.{0}} {A B A' B' F : Presheaf I}
-    (φ : PShNat A B) (φ' : PShNat A' B')
-    (sA : PShNat A A') (rA : PShNat A' A) (sB : PShNat B B') (rB : PShNat B' B)
-    (hA : ∀ a x, rA.app a (sA.app a x) = x)
-    (hB : ∀ a x, rB.app a (sB.app a x) = x)
-    (h1 : ∀ a x, sB.app a (φ.app a x) = φ'.app a (sA.app a x))
-    (h2 : ∀ a x, rB.app a (φ'.app a x) = φ.app a (rA.app a x))
-    (hbij : IsBijective (fun g : PShNat B' F => pshNatComp φ' g)) :
-    IsBijective (fun g : PShNat B F => pshNatComp φ g) := by
-  obtain ⟨hinj, hsurj⟩ := hbij
-  refine ⟨?_, ?_⟩
-  · intro g h hgh
-    have hgh' : ∀ a x, g.app a (φ.app a x) = h.app a (φ.app a x) := fun a x =>
-      congrArg (fun t : PShNat A F => t.app a x) hgh
-    have e : pshNatComp rB g = pshNatComp rB h := by
-      apply hinj
-      apply pshNat_ext
-      intro a x
-      show g.app a (rB.app a (φ'.app a x)) = h.app a (rB.app a (φ'.app a x))
-      rw [h2]
-      exact hgh' a (rA.app a x)
-    apply pshNat_ext
-    intro a x
-    calc g.app a x = g.app a (rB.app a (sB.app a x)) := by rw [hB]
-      _ = (pshNatComp rB g).app a (sB.app a x) := rfl
-      _ = (pshNatComp rB h).app a (sB.app a x) := by rw [e]
-      _ = h.app a (rB.app a (sB.app a x)) := rfl
-      _ = h.app a x := by rw [hB]
-  · intro hh
-    obtain ⟨g', hg'⟩ := hsurj (pshNatComp rA hh)
-    have hg'' : ∀ a y, g'.app a (φ'.app a y) = hh.app a (rA.app a y) := fun a y =>
-      congrArg (fun t : PShNat A' F => t.app a y) hg'
-    refine ⟨pshNatComp sB g', ?_⟩
-    apply pshNat_ext
-    intro a x
-    show g'.app a (sB.app a (φ.app a x)) = hh.app a x
-    rw [h1, hg'', hA]
-
-def pinl {I : Cat.{0}} {Z X Y : Presheaf I} (u : PShNat Z X) (v : PShNat Z Y) :
-    PShNat X (pshPushout u v) where
-  app a x := Quot.mk (PushoutRel u v a) (Sum.inl x)
+private def ident (A : Presheaf I) : PShNat A A where
+  app _ x := x
   natural _ _ := rfl
 
-def pinr {I : Cat.{0}} {Z X Y : Presheaf I} (u : PShNat Z X) (v : PShNat Z Y) :
-    PShNat Y (pshPushout u v) where
-  app a y := Quot.mk (PushoutRel u v a) (Sum.inr y)
-  natural _ _ := rfl
+private theorem splitBij {A B C D F : Presheaf I}
+    {f : PShNat A B} {g : PShNat C D}
+    (a : PShNat A C) (b : PShNat C A) (c : PShNat B D) (d : PShNat D B)
+    (ab : pshNatComp a b = ident A) (cd : pshNatComp c d = ident B)
+    (ac : pshNatComp a g = pshNatComp f c) (bd : pshNatComp b f = pshNatComp g d)
+    (hg : IsBijective (fun h : PShNat D F => pshNatComp g h)) :
+    IsBijective (fun h : PShNat B F => pshNatComp f h) := by
+  constructor
+  · intro x y h
+    change pshNatComp f x = pshNatComp f y at h
+    have e : pshNatComp d x = pshNatComp d y := by
+      apply hg.1
+      change pshNatComp (pshNatComp g d) x = pshNatComp (pshNatComp g d) y
+      rw [← bd]
+      exact congrArg (pshNatComp b) h
+    have t : pshNatComp (pshNatComp c d) x = pshNatComp (pshNatComp c d) y :=
+      congrArg (pshNatComp c) e
+    rw [cd] at t
+    exact t
+  · intro x
+    obtain ⟨y, hy⟩ := hg.2 (pshNatComp b x)
+    refine ⟨pshNatComp c y, ?_⟩
+    change pshNatComp (pshNatComp f c) y = x
+    rw [← ac]
+    have t : pshNatComp (pshNatComp a g) y = pshNatComp (pshNatComp a b) x :=
+      congrArg (pshNatComp a) hy
+    rw [ab] at t
+    exact t
 
-def pushoutMap {I : Cat.{0}} {Z X Y X' Y' : Presheaf I}
-    {u : PShNat Z X} {v : PShNat Z Y} {u' : PShNat Z X'} {v' : PShNat Z Y'}
-    (fx : PShNat X X') (fy : PShNat Y Y')
-    (hx : ∀ a z, fx.app a (u.app a z) = u'.app a z)
-    (hy : ∀ a z, fy.app a (v.app a z) = v'.app a z) :
-    PShNat (pshPushout u v) (pshPushout u' v') :=
-  pshPushoutDesc (u := u) (v := v) (pshNatComp fx (pinl u' v')) (pshNatComp fy (pinr u' v'))
+section
+variable {Z X Y X' Y' : G.Obj}
+    {s : G.Hom Z X} {t : G.Hom Z Y} {s' : G.Hom Z X'} {t' : G.Hom Z Y'}
+    (N : NerveFunctor G I) (P : PushoutIn G s t) (Q : PushoutIn G s' t')
+    (l : G.Hom X X') (r : G.Hom Y Y')
+    (hl : G.comp s l = s') (hr : G.comp t r = t')
+
+include hl hr in
+private theorem compat :
+    G.comp s (G.comp l Q.inl) = G.comp t (G.comp r Q.inr) := by
+  rw [← G.comp_assoc, ← G.comp_assoc, hl, hr, Q.comm]
+
+private def topMap (hl : G.comp s l = s') (hr : G.comp t r = t') :
+    PShNat (pshPushout (N.map s) (N.map t)) (pshPushout (N.map s') (N.map t')) :=
+  pshPushoutDesc
+    { app := fun a x => Quot.mk (PushoutRel (N.map s') (N.map t') a)
+        (Sum.inl ((N.map l).app a x))
+      natural := fun f x => congrArg (fun z => Quot.mk _ (Sum.inl z)) ((N.map l).natural f x) }
+    { app := fun a y => Quot.mk (PushoutRel (N.map s') (N.map t') a)
+        (Sum.inr ((N.map r).app a y))
+      natural := fun f y => congrArg (fun z => Quot.mk _ (Sum.inr z)) ((N.map r).natural f y) }
     (fun a z => by
-      show Quot.mk (PushoutRel u' v' a) (Sum.inl (fx.app a (u.app a z))) =
-        Quot.mk (PushoutRel u' v' a) (Sum.inr (fy.app a (v.app a z)))
-      rw [hx, hy]
+      change Quot.mk (PushoutRel (N.map s') (N.map t') a)
+        (Sum.inl ((N.map l).app a ((N.map s).app a z))) =
+        Quot.mk _ (Sum.inr ((N.map r).app a ((N.map t).app a z)))
+      rw [← N.map_comp, ← N.map_comp, hl, hr]
       exact Quot.sound (PushoutRel.glue z))
 
-theorem pushoutMap_retr {I : Cat.{0}} {Z X Y X' Y' : Presheaf I}
-    {u : PShNat Z X} {v : PShNat Z Y} {u' : PShNat Z X'} {v' : PShNat Z Y'}
-    (fx : PShNat X X') (fy : PShNat Y Y') (gx : PShNat X' X) (gy : PShNat Y' Y)
-    (hx : ∀ a z, fx.app a (u.app a z) = u'.app a z)
-    (hy : ∀ a z, fy.app a (v.app a z) = v'.app a z)
-    (hx' : ∀ a z, gx.app a (u'.app a z) = u.app a z)
-    (hy' : ∀ a z, gy.app a (v'.app a z) = v.app a z)
-    (ex : ∀ a x, gx.app a (fx.app a x) = x) (ey : ∀ a y, gy.app a (fy.app a y) = y) :
-    ∀ a w, (pushoutMap gx gy hx' hy').app a ((pushoutMap fx fy hx hy).app a w) = w := by
-  intro a w
-  induction w using Quot.ind with
-  | _ s =>
-    cases s with
-    | inl x => exact congrArg (fun t => Quot.mk (PushoutRel u v a) (Sum.inl t)) (ex a x)
-    | inr y => exact congrArg (fun t => Quot.mk (PushoutRel u v a) (Sum.inr t)) (ey a y)
-
-theorem comparison_square {G : Cat.{u}} {I : Cat.{0}} (nu : NerveFunctor G I)
-    {Z X Y X' Y' : G.Obj} {u : G.Hom Z X} {v : G.Hom Z Y} {u' : G.Hom Z X'} {v' : G.Hom Z Y'}
-    (P : PushoutIn G u v) (P' : PushoutIn G u' v') (ex : G.Hom X X') (ey : G.Hom Y Y')
-    (hx : ∀ a z, (nu.map ex).app a ((nu.map u).app a z) = (nu.map u').app a z)
-    (hy : ∀ a z, (nu.map ey).app a ((nu.map v).app a z) = (nu.map v').app a z)
-    (s : G.Hom P.apex P'.apex)
-    (hs1 : G.comp P.inl s = G.comp ex P'.inl) (hs2 : G.comp P.inr s = G.comp ey P'.inr) :
-    ∀ a w, (nu.map s).app a ((pushoutComparison nu P).app a w) =
-      (pushoutComparison nu P').app a
-        ((pushoutMap (nu.map ex) (nu.map ey) hx hy).app a w) := by
-  intro a w
-  induction w using Quot.ind with
-  | _ t =>
-    cases t with
+include hl hr in
+private theorem square :
+    pshNatComp (topMap N l r hl hr) (pushoutComparison N Q) =
+    pshNatComp (pushoutComparison N P)
+      (N.map (P.desc _ _ (compat Q l r hl hr))) := by
+  apply natExt
+  intro a q
+  induction q using Quot.ind with
+  | _ w =>
+    cases w with
     | inl x =>
-      show (nu.map s).app a ((nu.map P.inl).app a x) =
-        (nu.map P'.inl).app a ((nu.map ex).app a x)
-      rw [← nu.map_comp, ← nu.map_comp, hs1]
+      change (N.map Q.inl).app a ((N.map l).app a x) =
+        (N.map (P.desc _ _ (compat Q l r hl hr))).app a ((N.map P.inl).app a x)
+      rw [← N.map_comp, ← N.map_comp, P.desc_inl]
     | inr y =>
-      show (nu.map s).app a ((nu.map P.inr).app a y) =
-        (nu.map P'.inr).app a ((nu.map ey).app a y)
-      rw [← nu.map_comp, ← nu.map_comp, hs2]
+      change (N.map Q.inr).app a ((N.map r).app a y) =
+        (N.map (P.desc _ _ (compat Q l r hl hr))).app a ((N.map P.inr).app a y)
+      rw [← N.map_comp, ← N.map_comp, P.desc_inr]
 
--- Retract of a pasting map onto an equal-dimension one
-
-def upMap {n : Nat} (S : GlobularCellSystem.{u} n) (i j k m : Fin (n + 1))
-    (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1) (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1) :
-    S.G.Hom (S.cellPushout i j k hij hik).apex (S.cellPushout i m m him him).apex :=
-  (S.cellPushout i j k hij hik).desc
-    (S.G.comp (S.embed j m hjm) (S.cellPushout i m m him him).inl)
-    (S.G.comp (S.embed k m hkm) (S.cellPushout i m m him him).inr)
-    (by
-      rw [← S.G.comp_assoc, ← S.G.comp_assoc, S.embed_tgt i j m hij hjm,
-        S.embed_src i k m hik hkm]
-      exact (S.cellPushout i m m him him).comm)
-
-def downMap {n : Nat} (S : GlobularCellSystem.{u} n) (i j k m : Fin (n + 1))
-    (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1) (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1) :
-    S.G.Hom (S.cellPushout i m m him him).apex (S.cellPushout i j k hij hik).apex :=
-  (S.cellPushout i m m him him).desc
-    (S.G.comp (S.retract j m hjm) (S.cellPushout i j k hij hik).inl)
-    (S.G.comp (S.retract k m hkm) (S.cellPushout i j k hij hik).inr)
-    (by
-      rw [← S.G.comp_assoc, ← S.G.comp_assoc, S.retract_tgt i j m hij hjm,
-        S.retract_src i k m hik hkm]
-      exact (S.cellPushout i j k hij hik).comm)
-
-theorem up_inl {n : Nat} (S : GlobularCellSystem.{u} n) (i j k m : Fin (n + 1))
-    (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1) (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1) :
-    S.G.comp (S.cellPushout i j k hij hik).inl (upMap S i j k m hij hik him hjm hkm) =
-      S.G.comp (S.embed j m hjm) (S.cellPushout i m m him him).inl :=
-  (S.cellPushout i j k hij hik).desc_inl _ _ _
-
-theorem up_inr {n : Nat} (S : GlobularCellSystem.{u} n) (i j k m : Fin (n + 1))
-    (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1) (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1) :
-    S.G.comp (S.cellPushout i j k hij hik).inr (upMap S i j k m hij hik him hjm hkm) =
-      S.G.comp (S.embed k m hkm) (S.cellPushout i m m him him).inr :=
-  (S.cellPushout i j k hij hik).desc_inr _ _ _
-
-theorem down_inl {n : Nat} (S : GlobularCellSystem.{u} n) (i j k m : Fin (n + 1))
-    (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1) (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1) :
-    S.G.comp (S.cellPushout i m m him him).inl (downMap S i j k m hij hik him hjm hkm) =
-      S.G.comp (S.retract j m hjm) (S.cellPushout i j k hij hik).inl :=
-  (S.cellPushout i m m him him).desc_inl _ _ _
-
-theorem down_inr {n : Nat} (S : GlobularCellSystem.{u} n) (i j k m : Fin (n + 1))
-    (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1) (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1) :
-    S.G.comp (S.cellPushout i m m him him).inr (downMap S i j k m hij hik him hjm hkm) =
-      S.G.comp (S.retract k m hkm) (S.cellPushout i j k hij hik).inr :=
-  (S.cellPushout i m m him him).desc_inr _ _ _
-
-theorem up_down {n : Nat} (S : GlobularCellSystem.{u} n) (i j k m : Fin (n + 1))
-    (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1) (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1) :
-    S.G.comp (upMap S i j k m hij hik him hjm hkm) (downMap S i j k m hij hik him hjm hkm) =
-      S.G.id (S.cellPushout i j k hij hik).apex := by
-  have e1 : S.G.comp (S.cellPushout i j k hij hik).inl
-      (S.G.comp (upMap S i j k m hij hik him hjm hkm) (downMap S i j k m hij hik him hjm hkm)) =
-      (S.cellPushout i j k hij hik).inl := by
-    rw [← S.G.comp_assoc, up_inl S i j k m hij hik him hjm hkm, S.G.comp_assoc,
-      down_inl S i j k m hij hik him hjm hkm, ← S.G.comp_assoc, S.retract_embed, S.G.id_comp]
-  have e2 : S.G.comp (S.cellPushout i j k hij hik).inr
-      (S.G.comp (upMap S i j k m hij hik him hjm hkm) (downMap S i j k m hij hik him hjm hkm)) =
-      (S.cellPushout i j k hij hik).inr := by
-    rw [← S.G.comp_assoc, up_inr S i j k m hij hik him hjm hkm, S.G.comp_assoc,
-      down_inr S i j k m hij hik him hjm hkm, ← S.G.comp_assoc, S.retract_embed, S.G.id_comp]
-  exact ((S.cellPushout i j k hij hik).desc_uniq _ _ (S.cellPushout i j k hij hik).comm _
-    e1 e2).trans ((S.cellPushout i j k hij hik).desc_uniq _ _ (S.cellPushout i j k hij hik).comm _
-    (S.G.comp_id _) (S.G.comp_id _)).symm
-
-theorem pasting_bij {n : Nat} (S : GlobularCellSystem.{u} n) (F : Presheaf S.Upsilon)
-    (i j k m : Fin (n + 1)) (hij : i.1 < j.1) (hik : i.1 < k.1) (him : i.1 < m.1)
-    (hjm : j.1 ≤ m.1) (hkm : k.1 ≤ m.1)
-    (hbij : IsBijective (fun g : PShNat (pastingMap S i m m him him).cod F =>
-      pshNatComp (pastingMap S i m m him him).hom g)) :
-    IsBijective (fun g : PShNat (pastingMap S i j k hij hik).cod F =>
-      pshNatComp (pastingMap S i j k hij hik).hom g) := by
-  have hx : ∀ a z, (S.nu.map (S.embed j m hjm)).app a ((S.nu.map (S.tgtIncl i j hij)).app a z) =
-      (S.nu.map (S.tgtIncl i m him)).app a z := by
-    intro a z
-    rw [← S.nu.map_comp, S.embed_tgt i j m hij hjm]
-  have hy : ∀ a z, (S.nu.map (S.embed k m hkm)).app a ((S.nu.map (S.srcIncl i k hik)).app a z) =
-      (S.nu.map (S.srcIncl i m him)).app a z := by
-    intro a z
-    rw [← S.nu.map_comp, S.embed_src i k m hik hkm]
-  have hx' : ∀ a z,
-      (S.nu.map (S.retract j m hjm)).app a ((S.nu.map (S.tgtIncl i m him)).app a z) =
-      (S.nu.map (S.tgtIncl i j hij)).app a z := by
-    intro a z
-    rw [← S.nu.map_comp, S.retract_tgt i j m hij hjm]
-  have hy' : ∀ a z,
-      (S.nu.map (S.retract k m hkm)).app a ((S.nu.map (S.srcIncl i m him)).app a z) =
-      (S.nu.map (S.srcIncl i k hik)).app a z := by
-    intro a z
-    rw [← S.nu.map_comp, S.retract_src i k m hik hkm]
-  have ex : ∀ a x,
-      (S.nu.map (S.retract j m hjm)).app a ((S.nu.map (S.embed j m hjm)).app a x) = x := by
+include hl hr in
+private theorem smaller (l' : G.Hom X' X) (r' : G.Hom Y' Y)
+    (hl' : G.comp s' l' = s) (hr' : G.comp t' r' = t)
+    (el : G.comp l l' = G.id X) (er : G.comp r r' = G.id Y)
+    {F : Presheaf I}
+    (h : IsBijective (fun g : PShNat (N.obj Q.apex) F => pshNatComp (pushoutComparison N Q) g)) :
+    IsBijective (fun g : PShNat (N.obj P.apex) F => pshNatComp (pushoutComparison N P) g) := by
+  refine splitBij _ _ _ _ ?_ ?_ (square N P Q l r hl hr) (square N Q P l' r' hl' hr') h
+  · apply natExt
+    intro a q
+    induction q using Quot.ind with
+    | _ w =>
+      cases w with
+      | inl x =>
+        apply congrArg (fun z => Quot.mk (PushoutRel (N.map s) (N.map t) a) (Sum.inl z))
+        rw [← N.map_comp, el, N.map_id]
+      | inr y =>
+        apply congrArg (fun z => Quot.mk (PushoutRel (N.map s) (N.map t) a) (Sum.inr z))
+        rw [← N.map_comp, er, N.map_id]
+  · let e := P.desc _ _ (compat Q l r hl hr)
+    let d := Q.desc _ _ (compat P l' r' hl' hr')
+    have ed : G.comp e d = G.id P.apex := by
+      refine Eq.trans (P.desc_uniq P.inl P.inr P.comm _ ?_ ?_)
+        (P.desc_uniq _ _ P.comm _ (G.comp_id P.inl) (G.comp_id P.inr)).symm
+      · unfold e d
+        rw [← G.comp_assoc, P.desc_inl, G.comp_assoc, Q.desc_inl,
+          ← G.comp_assoc, el, G.id_comp]
+      · unfold e d
+        rw [← G.comp_assoc, P.desc_inr, G.comp_assoc, Q.desc_inr,
+          ← G.comp_assoc, er, G.id_comp]
+    apply natExt
     intro a x
-    rw [← S.nu.map_comp, S.retract_embed, S.nu.map_id]
-  have ey : ∀ a y,
-      (S.nu.map (S.retract k m hkm)).app a ((S.nu.map (S.embed k m hkm)).app a y) = y := by
-    intro a y
-    rw [← S.nu.map_comp, S.retract_embed, S.nu.map_id]
-  have hB : ∀ a x, (S.nu.map (downMap S i j k m hij hik him hjm hkm)).app a
-      ((S.nu.map (upMap S i j k m hij hik him hjm hkm)).app a x) = x := by
-    intro a x
-    rw [← S.nu.map_comp, up_down S i j k m hij hik him hjm hkm, S.nu.map_id]
-  have h1 := comparison_square S.nu (S.cellPushout i j k hij hik) (S.cellPushout i m m him him)
-    (S.embed j m hjm) (S.embed k m hkm) hx hy (upMap S i j k m hij hik him hjm hkm)
-    (up_inl S i j k m hij hik him hjm hkm) (up_inr S i j k m hij hik him hjm hkm)
-  have h2 := comparison_square S.nu (S.cellPushout i m m him him) (S.cellPushout i j k hij hik)
-    (S.retract j m hjm) (S.retract k m hkm) hx' hy' (downMap S i j k m hij hik him hjm hkm)
-    (down_inl S i j k m hij hik him hjm hkm) (down_inr S i j k m hij hik him hjm hkm)
-  exact bij_of_retract (pastingMap S i j k hij hik).hom (pastingMap S i m m him him).hom
-    (pushoutMap (S.nu.map (S.embed j m hjm)) (S.nu.map (S.embed k m hkm)) hx hy)
-    (pushoutMap (S.nu.map (S.retract j m hjm)) (S.nu.map (S.retract k m hkm)) hx' hy')
-    (S.nu.map (upMap S i j k m hij hik him hjm hkm))
-    (S.nu.map (downMap S i j k m hij hik him hjm hkm))
-    (pushoutMap_retr _ _ _ _ hx hy hx' hy' ex ey) hB h1 h2 hbij
+    change (N.map d).app a ((N.map e).app a x) = x
+    rw [← N.map_comp, ed, N.map_id]
 
-theorem part1 : ∀ (n : Nat) (S : GlobularCellSystem.{u} n) (S00 : PShMor S.Upsilon → Prop),
-    (∀ f, EqualDimPasting S f → S00 f) →
-    ∀ (i j k : Fin (n + 1)) (hij : i.1 < j.1) (hik : i.1 < k.1),
-      IsLocalEquiv S00 (pastingMap S i j k hij hik).hom := by
-  intro n S S00 hS i j k hij hik F hF
-  have hjm : j.1 ≤ n := Nat.le_of_lt_succ j.isLt
-  have hkm : k.1 ≤ n := Nat.le_of_lt_succ k.isLt
-  have him : i.1 < n := Nat.lt_of_lt_of_le hij hjm
-  exact pasting_bij S F i j k (Fin.last n) hij hik him hjm hkm
-    (hF (pastingMap S i (Fin.last n) (Fin.last n) him him)
-      (hS (pastingMap S i (Fin.last n) (Fin.last n) him him) ⟨i, Fin.last n, him, rfl⟩))
+end
 
-theorem part2 : ∀ (n : Nat) (S : GlobularCellSystem.{u} n) (A : PShMor S.Upsilon → Prop)
-    (F : Presheaf S.Upsilon),
+private theorem pasting (n : Nat) (S : GlobularCellSystem n)
+    (A : PShMor S.Upsilon → Prop) (hA : ∀ f, EqualDimPasting S f → A f)
+    (i j k : Fin (n + 1)) (hij : i.val < j.val) (hik : i.val < k.val) :
+    IsLocalEquiv A (pastingMap S i j k hij hik).hom := by
+  intro F hF
+  let m : Fin (n + 1) := ⟨max j.val k.val, by omega⟩
+  have hj : j.val ≤ m.val := Nat.le_max_left _ _
+  have hk : k.val ≤ m.val := Nat.le_max_right _ _
+  have hi := Nat.lt_of_lt_of_le hij hj
+  exact smaller S.nu (S.cellPushout i j k hij hik) (S.cellPushout i m m hi hi)
+    (S.embed j m hj) (S.embed k m hk) (S.embed_tgt i j m hij hj) (S.embed_src i k m hik hk)
+    (S.retract j m hj) (S.retract k m hk) (S.retract_tgt i j m hij hj)
+    (S.retract_src i k m hik hk) (S.retract_embed j m hj) (S.retract_embed k m hk)
+    (F := F) (hF _ (hA _ ⟨i, m, hi, rfl⟩))
+
+private theorem sameLocal (n : Nat) (S : GlobularCellSystem n)
+    (A : PShMor S.Upsilon → Prop) (F : Presheaf S.Upsilon) :
     IsLocal (fun f => A f ∨ EqualDimPasting S f) F ↔
     IsLocal (fun f => A f ∨ GeneralPasting S f) F := by
-  intro n S A F
   constructor
-  · intro hF mm hm
-    rcases hm with hA | ⟨i, j, k, hij, hik, rfl⟩
-    · exact hF mm (Or.inl hA)
-    · have hjm : j.1 ≤ n := Nat.le_of_lt_succ j.isLt
-      have hkm : k.1 ≤ n := Nat.le_of_lt_succ k.isLt
-      have him : i.1 < n := Nat.lt_of_lt_of_le hij hjm
-      exact pasting_bij S F i j k (Fin.last n) hij hik him hjm hkm
-        (hF (pastingMap S i (Fin.last n) (Fin.last n) him him)
-          (Or.inr ⟨i, Fin.last n, him, rfl⟩))
-  · intro hF mm hm
-    rcases hm with hA | ⟨i, m, him, rfl⟩
-    · exact hF mm (Or.inl hA)
-    · exact hF (pastingMap S i m m him him) (Or.inr ⟨i, m, m, him, him, rfl⟩)
+  · intro h f hf
+    rcases hf with ha | ⟨i, j, k, hij, hik, rfl⟩
+    · exact h f (Or.inl ha)
+    · exact pasting n S (fun g => A g ∨ EqualDimPasting S g)
+        (fun _ e => Or.inr e) i j k hij hik F h
+  · intro h f hf
+    apply h
+    rcases hf with ha | ⟨i, m, hi, rfl⟩
+    · exact Or.inl ha
+    · exact Or.inr ⟨i, m, m, hi, hi, rfl⟩
 
--- A concrete cell system in locally posetal 2-categories
-
-def Disc (α : Type) : PosetCat where
-  Obj := α
+private def disc (T : Type) : PosetCat where
+  Obj := T
   Hom x y := PLift (x = y)
-  id1 _ := PLift.up rfl
-  comp1 f g := PLift.up (Eq.trans (PLift.down f) (PLift.down g))
-  id1_comp1 f := by cases f; rfl
-  comp1_id1 f := by cases f; rfl
-  comp1_assoc f g h := by cases f; cases g; cases h; rfl
+  id1 _ := ⟨rfl⟩
+  comp1 f g := ⟨f.down.trans g.down⟩
+  id1_comp1 _ := rfl
+  comp1_id1 _ := rfl
+  comp1_assoc _ _ _ := rfl
   le2 _ _ := True
   le2_refl _ := trivial
   le2_trans _ _ := trivial
   le2_antisymm {x y f g} _ _ := by cases f; cases g; rfl
   comp1_mono _ _ := trivial
 
-def discMap {α : Type} {W : PosetCat} (o : α → W.Obj) {x y : α} (h : x = y) :
-    W.Hom (o x) (o y) :=
-  match y, h with
-  | _, rfl => W.id1 (o x)
-
-def discFun {α : Type} {W : PosetCat} (o : α → W.Obj) : PosetFunctor (Disc α) W where
-  obj := o
-  map1 f := discMap o (PLift.down f)
+private def fromDisc {T : Type} {W : PosetCat} (f : T → W.Obj) :
+    PosetFunctor (disc T) W where
+  obj := f
+  map1 {x y} e := by
+    change PLift (x = y) at e
+    obtain ⟨rfl⟩ := e
+    exact W.id1 _
   map1_id _ := rfl
-  map1_comp {x y z} f g := by
-    cases f with
-    | up h1 =>
-      cases g with
-      | up h2 =>
-        cases h2
-        cases h1
-        exact (W.id1_comp1 _).symm
-  map2 {x y f g} _ := by
-    cases f with
-    | up h1 =>
-      cases g with
-      | up h2 =>
-        cases h1
-        exact W.le2_refl _
+  map1_comp {x y z} e d := by
+    obtain ⟨rfl⟩ := e
+    obtain ⟨rfl⟩ := d
+    exact (W.id1_comp1 _).symm
+  map2 _ := W.le2_refl _
 
-theorem disc_ext {α : Type} {W : PosetCat} (F G : PosetFunctor (Disc α) W)
-    (h : ∀ x, F.obj x = G.obj x) : F = G := by
-  obtain ⟨Fo, Fm, Fid, Fcomp, F2⟩ := F
-  obtain ⟨Go, Gm, Gid, Gcomp, G2⟩ := G
-  have ho : Fo = Go := funext h
-  subst ho
-  have hm : @Fm = @Gm := by
-    funext x y f
-    cases f with
-    | up e =>
-      cases e
-      exact (Fid x).trans (Gid x).symm
-  subst hm
-  rfl
+private theorem discExt {T : Type} {W : PosetCat} {p q : PosetFunctor (disc T) W}
+    (h : ∀ x, p.obj x = q.obj x) : p = q := by
+  have eq := funext h
+  cases p with
+  | mk f a ai ac am =>
+    cases q with
+    | mk g b bi bc bm =>
+      change f = g at eq
+      subst g
+      have ab : @a = @b := by
+        funext x y e
+        obtain ⟨rfl⟩ := e
+        exact (ai x).trans (bi x).symm
+      subst ab
+      rfl
 
-inductive Pt3 : Type
-  | a : Pt3
-  | b : Pt3
-  | c : Pt3
+private def point : PosetFunctor (disc Unit) (disc Bool) :=
+  fromDisc (fun _ => false)
 
-def inlObj : Bool → Pt3
-  | false => Pt3.a
-  | true => Pt3.b
+private def left : PosetFunctor (disc Bool) (disc (Option Bool)) :=
+  fromDisc (fun b => if b then some false else none)
 
-def inrObj : Bool → Pt3
-  | false => Pt3.b
-  | true => Pt3.c
+private def right : PosetFunctor (disc Bool) (disc (Option Bool)) :=
+  fromDisc (fun b => if b then some true else none)
 
-def isA : Pt3 → Bool
-  | Pt3.a => true
-  | Pt3.b => false
-  | Pt3.c => false
+private def joinObj {W : PosetCat} (p q : PosetFunctor (disc Bool) W) :
+    Option Bool → W.Obj
+  | none => p.obj false
+  | some false => p.obj true
+  | some true => q.obj true
 
-def isC : Pt3 → Bool
-  | Pt3.a => false
-  | Pt3.b => false
-  | Pt3.c => true
-
-theorem isC_inl (x : Bool) : isC (inlObj x) = false := by
-  cases x
-  · rfl
-  · rfl
-
-theorem isA_inr (x : Bool) : isA (inrObj x) = false := by
-  cases x
-  · rfl
-  · rfl
-
-def srcF : PosetFunctor (Disc Bool) (Disc Bool) := discFun (W := Disc Bool) (fun _ => false)
-
-def tgtF : PosetFunctor (Disc Bool) (Disc Bool) := discFun (W := Disc Bool) (fun _ => true)
-
-def pDescObj {W : PosetCat} (p q : PosetFunctor (Disc Bool) W) : Pt3 → W.Obj
-  | Pt3.a => p.obj false
-  | Pt3.b => p.obj true
-  | Pt3.c => q.obj true
-
-def thePushout : @PushoutIn posetCatCat (Disc Bool) (Disc Bool) (Disc Bool) tgtF srcF where
-  apex := Disc Pt3
-  inl := discFun (W := Disc Pt3) inlObj
-  inr := discFun (W := Disc Pt3) inrObj
-  comm := disc_ext _ _ (fun _ => rfl)
-  desc p q _ := discFun (pDescObj p q)
-  desc_inl p q _ := disc_ext _ _ (fun x => by cases x <;> rfl)
-  desc_inr p q h := disc_ext _ _ (fun x => by
+private def wedge : PushoutIn posetCatCat point point where
+  apex := disc (Option Bool)
+  inl := left
+  inr := right
+  comm := by apply discExt; intro; rfl
+  desc p q _ := fromDisc (joinObj p q)
+  desc_inl p q _ := by
+    apply discExt
+    intro x
+    cases x <;> rfl
+  desc_inr p q h := by
+    apply discExt
+    intro x
     cases x
-    · have hh := congrArg (fun F : PosetFunctor (Disc Bool) _ => F.obj false) h
-      exact hh
-    · rfl)
-  desc_uniq p q _ k hp hq := disc_ext _ _ (fun t => by
-    cases t
-    · have hh := congrArg (fun F : PosetFunctor (Disc Bool) _ => F.obj false) hp
-      exact hh
-    · have hh := congrArg (fun F : PosetFunctor (Disc Bool) _ => F.obj true) hp
-      exact hh
-    · have hh := congrArg (fun F : PosetFunctor (Disc Bool) _ => F.obj true) hq
-      exact hh)
+    · exact congrArg (fun f : PosetFunctor (disc Unit) _ => f.obj ()) h
+    · rfl
+  desc_uniq p q _ k hl hr := by
+    apply discExt
+    intro x
+    have l := fun b => congrArg (fun f : PosetFunctor (disc Bool) _ => f.obj b) hl
+    have r := fun b => congrArg (fun f : PosetFunctor (disc Bool) _ => f.obj b) hr
+    match x with
+    | none => exact l false
+    | some false => exact l true
+    | some true => exact r true
 
-def unitCat : Cat.{0} where
-  Obj := Unit
-  Hom _ _ := Unit
-  id _ := ()
-  comp _ _ := ()
-  id_comp f := by cases f; rfl
-  comp_id f := by cases f; rfl
+private def trivialPush (X : G.Obj) : PushoutIn G (G.id X) (G.id X) where
+  apex := X
+  inl := G.id X
+  inr := G.id X
+  comm := rfl
+  desc p _ _ := p
+  desc_inl p _ _ := G.id_comp p
+  desc_inr _ q h := h.trans (G.id_comp q)
+  desc_uniq _ _ _ k h _ := (G.id_comp k).symm.trans h
+
+-- Both positive dimensions use the same discrete two-object category.
+private def cell : Nat → PosetCat
+  | 0 => disc Unit
+  | _ + 1 => disc Bool
+
+private def inc : (i j : Nat) → PosetFunctor (cell i) (cell j)
+  | 0, 0 => posetCatCat.id (disc Unit)
+  | 0, _ + 1 => point
+  | _ + 1, 0 => fromDisc (fun _ => ())
+  | _ + 1, _ + 1 => posetCatCat.id (disc Bool)
+
+private theorem splitInc (i j : Nat) (h : i ≤ j) :
+    posetCatCat.comp (inc i j) (inc j i) = posetCatCat.id (cell i) := by
+  cases i <;> cases j
+  · rfl
+  · apply discExt
+    intro x
+    rfl
+  · omega
+  · rfl
+
+private theorem incComp (i j k : Nat) (hj : 0 < j) (hk : 0 < k) :
+    posetCatCat.comp (inc i j) (inc j k) = inc i k := by
+  cases j
+  · omega
+  cases k
+  · omega
+  cases i <;> rfl
+
+private def cellsPush (i j k : Nat) (hj : i < j) (hk : i < k) :
+    PushoutIn posetCatCat (inc i j) (inc i k) := by
+  cases j
+  · omega
+  cases k
+  · omega
+  cases i
+  · exact wedge
+  · exact trivialPush (G := posetCatCat) (disc Bool)
+
+private def indices : Cat.{0} where
+  Obj := Fin 3
+  Hom a b := PosetFunctor (cell a.val) (cell b.val)
+  id a := posetCatCat.id (cell a.val)
+  comp f g := posetCatCat.comp f g
+  id_comp _ := rfl
+  comp_id _ := rfl
   comp_assoc _ _ _ := rfl
 
-def pairPsh (A : PosetCat) : Presheaf unitCat where
-  obj _ := A.Obj × A.Obj
-  map _ x := x
-  map_id _ _ := rfl
-  map_comp _ _ _ := rfl
-
-def pairMap {A B : PosetCat} (F : PosetFunctor A B) : PShNat (pairPsh A) (pairPsh B) where
-  app _ x := (F.obj (Prod.fst x), F.obj (Prod.snd x))
-  natural _ _ := rfl
-
-def objPairs : NerveFunctor posetCatCat unitCat where
-  obj A := pairPsh A
-  map F := pairMap F
+private def nerve : NerveFunctor posetCatCat indices where
+  obj X :=
+    { obj := fun a => PosetFunctor (cell a.val) X
+      map := fun f g => posetCatCat.comp f g
+      map_id := fun _ _ => rfl
+      map_comp := fun _ _ _ => rfl }
+  map F :=
+    { app := fun _ g => posetCatCat.comp g F
+      natural := fun _ _ => rfl }
   map_id _ _ _ := rfl
   map_comp _ _ _ _ := rfl
 
-def theSystem : GlobularCellSystem.{1} 2 where
+private def model : GlobularCellSystem 2 where
   G := posetCatCat
-  Upsilon := unitCat
-  nu := objPairs
-  cell _ := Disc Bool
-  srcIncl _ _ _ := srcF
-  tgtIncl _ _ _ := tgtF
-  embed _ _ _ := posetCatCat.id (Disc Bool)
-  retract _ _ _ := posetCatCat.id (Disc Bool)
-  retract_embed _ _ _ := rfl
-  embed_src _ _ _ _ _ := rfl
-  embed_tgt _ _ _ _ _ := rfl
-  retract_src _ _ _ _ _ := rfl
-  retract_tgt _ _ _ _ _ := rfl
-  cellPushout _ _ _ _ _ := thePushout
+  Upsilon := indices
+  nu := nerve
+  cell a := cell a.val
+  srcIncl i j _ := inc i.val j.val
+  tgtIncl i j _ := inc i.val j.val
+  embed i j _ := inc i.val j.val
+  retract i j _ := inc j.val i.val
+  retract_embed i j h := splitInc i.val j.val h
+  embed_src i j k h e := incComp i.val j.val k.val (by omega) (by omega)
+  embed_tgt i j k h e := incComp i.val j.val k.val (by omega) (by omega)
+  retract_src i j k h e := incComp i.val k.val j.val (by omega) (by omega)
+  retract_tgt i j k h e := incComp i.val k.val j.val (by omega) (by omega)
+  cellPushout i j k hj hk := cellsPush i.val j.val k.val hj hk
 
-theorem not_surj (i j k : Fin (2 + 1)) (hij : i.1 < j.1) (hik : i.1 < k.1) :
-    ¬ IsSurjAt (pastingMap theSystem i j k hij hik).hom () := by
+private theorem missing :
+    ¬ IsSurjAt (pastingMap model 0 1 2 Nat.zero_lt_one Nat.zero_lt_two).hom
+      (show Fin 3 from 1) := by
+  let y : PosetFunctor (disc Bool) (disc (Option Bool)) := fromDisc some
   intro h
-  obtain ⟨w, hw⟩ := h (Pt3.a, Pt3.c)
-  revert hw
-  induction w using Quot.ind with
+  obtain ⟨q, eq⟩ := h y
+  induction q using Quot.ind with
   | _ s =>
     cases s with
-    | inl x =>
-      intro hw
-      have h3 := congrArg (fun p => isC (Prod.snd p)) hw
-      have h4 : isC (inlObj (Prod.snd x)) = true := h3
-      rw [isC_inl] at h4
-      cases h4
-    | inr y =>
-      intro hw
-      have h3 := congrArg (fun p => isA (Prod.fst p)) hw
-      have h4 : isA (inrObj (Prod.fst y)) = true := h3
-      rw [isA_inr] at h4
-      cases h4
+    | inl f =>
+      change PosetFunctor (disc Bool) (disc Bool) at f
+      change posetCatCat.comp f left = y at eq
+      have t : left.obj (f.obj true) = some true :=
+        congrArg (fun g : PosetFunctor (disc Bool) (disc (Option Bool)) => g.obj true) eq
+      cases e : f.obj true <;> rw [e] at t <;> cases t
+    | inr f =>
+      change PosetFunctor (disc Bool) (disc Bool) at f
+      change posetCatCat.comp f right = y at eq
+      have t : right.obj (f.obj false) = some false :=
+        congrArg (fun g : PosetFunctor (disc Bool) (disc (Option Bool)) => g.obj false) eq
+      cases e : f.obj false <;> rw [e] at t <;> cases t
 
-end Sol
+end PastingProof
+
+open PastingProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_507760.main := by
-  refine ⟨Sol.part1, Sol.part2, ?_⟩
-  refine ⟨Sol.theSystem, (), rfl, Sol.not_surj _ _ _ _ _, ?_⟩
-  intro S00 hS
-  exact Sol.part1 2 Sol.theSystem S00 hS _ _ _ _ _
+  refine ⟨pasting, sameLocal, model, (show Fin 3 from 1), rfl, missing, ?_⟩
+  intro A h
+  exact pasting 2 model A h 0 1 2 Nat.zero_lt_one Nat.zero_lt_two

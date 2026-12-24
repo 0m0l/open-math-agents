@@ -1,510 +1,415 @@
 import OMAStatements.S_mo_390987
 import Mathlib
 
-namespace OMA.S_mo_390987.Proof
+open OMA.S_mo_390987
+open Finset BigOperators
 
-private abbrev Sq (n : ℕ) := Matrix (Fin n) (Fin n) ℚ
+namespace OMA.P_mo_390987
 
-private def asMatrix {n : ℕ} (A : Mat n) : Sq n := Matrix.of A
-
-private lemma finSum_eq_sum (m : ℕ) (f : Fin m → ℚ) :
-    finSum m f = ∑ i : Fin m, f i := by
-  induction m with
+theorem sumFin (n : ℕ) (f : Fin n → ℚ) : finSum n f = ∑ i, f i := by
+  induction n with
   | zero => simp [finSum]
-  | succ m ih =>
-      rw [finSum, ih, Fin.sum_univ_castSucc]
-      rfl
+  | succ n ih => rw [finSum, ih, Fin.sum_univ_castSucc]; rfl
 
-private lemma as_one (n : ℕ) : asMatrix (matOne n) = 1 := by
-  ext i j
-  simp [asMatrix, matOne, Matrix.one_apply]
+variable {n k : ℕ}
+abbrev Sq (n : ℕ) := Matrix (Fin n) (Fin n) ℚ
 
-private lemma as_mul {n : ℕ} (A B : Mat n) :
-    asMatrix (matMul A B) = asMatrix A * asMatrix B := by
-  ext i j
-  simp [asMatrix, matMul, Matrix.mul_apply, finSum_eq_sum]
+abbrev asSq (A : Mat n) : Sq n := Matrix.of A
 
-private lemma as_inj {n : ℕ} {A B : Mat n} :
-    asMatrix A = asMatrix B ↔ A = B := by
-  constructor
-  · intro h
-    funext i j
-    exact congrArg (fun M : Sq n => M i j) h
-  · intro h
-    rw [h]
-
-private lemma as_pow {n : ℕ} (A : Mat n) (m : ℕ) :
-    asMatrix (matPow A m) = (asMatrix A) ^ m := by
-  induction m with
-  | zero => simp [matPow, as_one]
-  | succ m ih => rw [matPow, as_mul, ih, pow_succ]
-
-private def delta {n k : ℕ} (B : BlockJordan n k) (x : Fin k → ℚ) : Sq n :=
-  Matrix.diagonal (fun i => x (B.blk i))
-
-private def proj {n k : ℕ} (B : BlockJordan n k) (a : Fin k) : Sq n :=
-  delta B (fun c => if c = a then 1 else 0)
-
-private lemma as_diagBlock {n k : ℕ} (B : BlockJordan n k) (x : Fin k → ℚ) :
-    asMatrix (diagBlock B x) = delta B x * (1 + asMatrix B.N) := by
-  ext i j
-  rw [delta, Matrix.diagonal_mul, Matrix.add_apply, Matrix.one_apply]
-  rfl
-
-private lemma proj_comm {n k : ℕ} (B : BlockJordan n k) (a : Fin k) :
-    proj B a * (1 + asMatrix B.N) = (1 + asMatrix B.N) * proj B a := by
-  rw [mul_add, add_mul, mul_one, one_mul]
-  congr 1
-  ext i j
-  rw [proj, delta, Matrix.diagonal_mul, Matrix.mul_diagonal]
-  change (if B.blk i = a then 1 else 0) * B.N i j =
-    B.N i j * (if B.blk j = a then 1 else 0)
-  by_cases h : B.blk i = B.blk j
-  · rw [h, mul_comm]
-  · rw [B.N_block i j h, mul_zero, zero_mul]
-
-private lemma delta_proj {n k : ℕ} (B : BlockJordan n k) (x : Fin k → ℚ) (a : Fin k) :
-    delta B x * proj B a = x a • proj B a := by
-  ext i j
-  rw [delta, Matrix.diagonal_mul]
-  by_cases hij : i = j
-  · subst j
-    by_cases hi : B.blk i = a <;> simp [proj, delta, Matrix.smul_apply, smul_eq_mul, hi]
-  · simp [proj, delta, Matrix.smul_apply, smul_eq_mul, hij]
-
-private lemma proj_delta {n k : ℕ} (B : BlockJordan n k) (x : Fin k → ℚ) (a : Fin k) :
-    proj B a * delta B x = x a • proj B a := by
-  calc
-    proj B a * delta B x = delta B x * proj B a := by
-      simp only [proj, delta, Matrix.diagonal_mul_diagonal, mul_comm]
-    _ = _ := delta_proj B x a
-
-private lemma scalar_intertwiner_zero {n : ℕ} {N H : Sq n}
-    (hn : IsNilpotent N) {x y : ℚ} (hxy : y ≠ x)
-    (h : H * (x • (1 + N)) = (y • (1 + N)) * H) :
-    H = 0 := by
-  let S : Sq n := y • (1 + N) - x • (1 : Sq n)
-  have he : H * (x • N) = S * H := by
-    calc
-      H * (x • N) = H * (x • (1 + N)) - (x • (1 : Sq n)) * H := by
-        simp only [smul_add, mul_add, mul_smul_comm, smul_mul_assoc, one_mul, mul_one]
-        abel
-      _ = S * H := by
-        dsimp only [S]
-        rw [h, sub_mul]
-  have hpow (m : ℕ) : H * (x • N) ^ m = S ^ m * H := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-        rw [pow_succ, ← mul_assoc, ih, mul_assoc, he, ← mul_assoc, ← pow_succ]
-  obtain ⟨m, hm⟩ := hn
-  have hz : S ^ m * H = 0 := by
-    rw [← hpow, smul_pow, hm, smul_zero, mul_zero]
-  have hsub : y - x ≠ 0 := sub_ne_zero.mpr hxy
-  have hcoef : (y - x) * (y / (y - x)) = y := by
-    field_simp
-  have hS : S = (y - x) • (1 + (y / (y - x)) • N) := by
-    dsimp [S]
-    rw [smul_add, smul_add, smul_smul, hcoef, sub_smul]
-    abel
-  have hu : IsUnit S := by
-    have hc : IsUnit (algebraMap ℚ (Sq n) (y - x)) :=
-      (isUnit_iff_ne_zero.mpr hsub).map (algebraMap ℚ (Sq n))
-    have hv : IsUnit (1 + (y / (y - x)) • N) :=
-      (IsNilpotent.smul (show IsNilpotent N from ⟨m, hm⟩) _).isUnit_one_add
-    rw [hS]
-    simpa [Algebra.algebraMap_eq_smul_one, smul_mul_assoc] using hc.mul hv
-  obtain ⟨u, hu⟩ := hu.pow m
-  rw [← hu] at hz
-  simpa [← mul_assoc] using congrArg (fun A : Sq n => (↑u⁻¹ : Sq n) * A) hz
-
-private lemma entries_zero {n k : ℕ} (B : BlockJordan n k) (x y : Fin k → ℚ)
-    (H : Sq n) (h : H * asMatrix (diagBlock B x) = asMatrix (diagBlock B y) * H) :
-    ∀ i j, y (B.blk i) ≠ x (B.blk j) → H i j = 0 := by
-  intro i j hij
-  let P := proj B (B.blk i)
-  let Q := proj B (B.blk j)
-  let U : Sq n := 1 + asMatrix B.N
-  have hr : asMatrix (diagBlock B x) * Q = Q * (x (B.blk j) • U) := by
-    rw [as_diagBlock, mul_assoc, ← proj_comm, ← mul_assoc, delta_proj,
-      smul_mul_assoc, mul_smul_comm]
-  have hl : P * asMatrix (diagBlock B y) = (y (B.blk i) • U) * P := by
-    rw [as_diagBlock, ← mul_assoc, proj_delta]
-    simp only [smul_mul_assoc, proj_comm, P, U]
-  have hcut : (P * H * Q) * (x (B.blk j) • U) = (y (B.blk i) • U) * (P * H * Q) := by
-    calc
-      (P * H * Q) * (x (B.blk j) • U) = P * (H * asMatrix (diagBlock B x)) * Q := by
-        rw [mul_assoc (P * H), ← hr]
-        simp only [mul_assoc]
-      _ = P * (asMatrix (diagBlock B y) * H) * Q := by rw [h]
-      _ = _ := by
-        rw [← mul_assoc P, hl]
-        simp only [mul_assoc]
-  have hnil : IsNilpotent (asMatrix B.N) := by
-    refine ⟨B.nilpDeg, ?_⟩
-    rw [← as_pow, B.N_nilp]
-    rfl
-  have hz := congrArg (fun A : Sq n => A i j) (scalar_intertwiner_zero hnil hij hcut)
-  change (P * H * Q) i j = 0 at hz
-  rw [show Q = Matrix.diagonal (fun c => if B.blk c = B.blk j then 1 else 0) from rfl,
-    Matrix.mul_diagonal, show P = Matrix.diagonal (fun c => if B.blk c = B.blk i then 1 else 0) from rfl,
-    Matrix.diagonal_mul] at hz
-  simpa using hz
-
-private lemma commute_iff {n k : ℕ} (B : BlockJordan n k) (x y : Fin k → ℚ)
-    (hy : ∀ c, y c ≠ 0) (H : Sq n)
-    (hs : ∀ i j, y (B.blk i) ≠ x (B.blk j) → H i j = 0) :
-    H * asMatrix (diagBlock B x) = asMatrix (diagBlock B y) * H ↔
-      H * asMatrix B.N = asMatrix B.N * H := by
-  have hd : H * delta B x = delta B y * H := by
-    ext i j
-    rw [delta, delta, Matrix.mul_diagonal, Matrix.diagonal_mul]
-    by_cases h : y (B.blk i) = x (B.blk j)
-    · rw [h, mul_comm]
-    · rw [hs i j h, mul_zero, zero_mul]
-  have hl : H * asMatrix (diagBlock B x) = delta B y * (H * (1 + asMatrix B.N)) := by
-    rw [as_diagBlock, ← mul_assoc, hd, mul_assoc]
-  rw [hl, as_diagBlock, mul_assoc, mul_add H, add_mul, mul_one, one_mul, mul_add, mul_add]
-  constructor
-  · intro h
-    have h' := add_left_cancel h
-    ext i j
-    have hij := congrArg (fun A : Sq n => A i j) h'
-    simp only [delta, Matrix.diagonal_mul] at hij
-    exact mul_left_cancel₀ (hy (B.blk i)) hij
-  · intro h
-    rw [h]
-
-private lemma as_mul_eq {n : ℕ} (A B C D : Mat n) :
-    matMul A B = matMul C D ↔ asMatrix A * asMatrix B = asMatrix C * asMatrix D := by
-  rw [← as_mul, ← as_mul, as_inj]
-
-private theorem part1_proof : Part1 := by
-  classical
-  intro n k B x y hx hy h hh
-  have hxi : Function.Injective x := fun a b hab => by
-    by_contra hn
-    exact hx.2 a b hn hab
-  have hyi : Function.Injective y := fun a b hab => by
-    by_contra hn
-    exact hy.2 a b hn hab
-  refine ⟨?_, ?_, ?_⟩
-  · rw [as_mul_eq, as_mul_eq h B.N B.N h]
-    constructor
-    · intro he
-      have hs := entries_zero B x x (asMatrix h) he
-      exact ⟨fun i j hij => hs i j (fun heq => hij (hxi heq)),
-        (commute_iff B x x hx.1 (asMatrix h) hs).mp he⟩
-    · rintro ⟨hb, hc⟩
-      exact (commute_iff B x x hx.1 (asMatrix h)
-        (fun i j hij => hb i j (fun heq => hij (congrArg x heq)))).mpr hc
-  · rw [as_mul_eq]
-    constructor
-    · intro he
-      have hs := entries_zero B x y (asMatrix h) he
-      obtain ⟨g, hg, gh⟩ := hh
-      have hg' : asMatrix h * asMatrix g = 1 := by rw [← as_mul, hg, as_one]
-      have gh' : asMatrix g * asMatrix h = 1 := by rw [← as_mul, gh, as_one]
-      have hex (c : Fin k) : ∃ d, y d = x c := by
-        obtain ⟨j, hj⟩ := B.nonempty c
-        by_contra! hn
-        have hcol (i : Fin n) : asMatrix h i j = 0 :=
-          hs i j (by rw [hj]; exact hn _)
-        have hjj := congrArg (fun A : Sq n => A j j) gh'
-        simp [Matrix.mul_apply, hcol] at hjj
-      have hex' (d : Fin k) : ∃ c, x c = y d := by
-        obtain ⟨i, hi⟩ := B.nonempty d
-        by_contra! hn
-        have hrow (j : Fin n) : asMatrix h i j = 0 :=
-          hs i j (by rw [hi]; exact (hn _).symm)
-        have hii := congrArg (fun A : Sq n => A i i) hg'
-        simp [Matrix.mul_apply, hrow] at hii
-      choose σ hσ using hex
-      choose τ hτ using hex'
-      refine ⟨σ, τ, fun c => hxi ((hτ (σ c)).trans (hσ c)),
-        fun d => hyi ((hσ (τ d)).trans (hτ d)), hσ, ?_, ?_⟩
-      · intro i j hij
-        exact hs i j (fun heq => hij (hyi (heq.trans (hσ _).symm)))
-      · exact (as_mul_eq _ _ _ _).mpr ((commute_iff B x y hy.1 _ hs).mp he)
-    · rintro ⟨σ, _, _, _, hσ, hb, hc⟩
-      apply (commute_iff B x y hy.1 _ ?_).mpr ((as_mul_eq _ _ _ _).mp hc)
-      exact fun i j hij => hb i j (fun heq => hij ((congrArg y heq).trans (hσ _)))
-  · intro _ σ τ hσ hτ
-    exact funext fun c => hyi ((hσ c).trans (hτ c).symm)
-
-private lemma build_intertwines (p q : ℕ) (v : Fin (min p q) → ℚ) :
-    Intertwines p q (toeplitzBuild p q v) := by
-  intro i j
-  simp only [toeplitzBuild]
-  by_cases hi : i.1 + 1 < p <;> by_cases hj : 0 < j.1
-  · simp only [hi, hj, ↓reduceDIte]
-    by_cases h : i.1 + 1 + q ≤ j.1 + min p q
-    · have h' : i.1 + q ≤ j.1 - 1 + min p q := by omega
-      simp only [h, h', ↓reduceDIte]
-      exact congrArg v (Fin.ext (by
-        change i.1 + 1 + q - 1 - j.1 = i.1 + q - 1 - (j.1 - 1)
-        omega))
-    · have h' : ¬ i.1 + q ≤ j.1 - 1 + min p q := by omega
-      simp only [h, h', ↓reduceDIte]
-  · have h : ¬ i.1 + 1 + q ≤ j.1 + min p q := by omega
-    simp only [hi, hj, h, ↓reduceDIte]
-  · have h : ¬ i.1 + q ≤ j.1 - 1 + min p q := by omega
-    simp only [hi, hj, h, ↓reduceDIte]
-  · simp only [hi, hj, ↓reduceDIte]
-
-private lemma param_build (p q : ℕ) (v : Fin (min p q) → ℚ) :
-    toeplitzParam p q (toeplitzBuild p q v) = v := by
-  funext t
-  have ht := t.isLt
-  have h : 0 + q ≤ q - 1 - t.1 + min p q := by omega
-  simp only [toeplitzParam, toeplitzBuild, h, ↓reduceDIte]
-  exact congrArg v (Fin.ext (by
-    change 0 + q - 1 - (q - 1 - t.1) = t.1
-    omega))
-
-private lemma entry_step {p q : ℕ} {M : Fin p → Fin q → ℚ} (hM : Intertwines p q M)
-    (i j : ℕ) (hi : i + 1 < p) (hj : j + 1 < q) :
-    M ⟨i + 1, hi⟩ ⟨j + 1, hj⟩ = M ⟨i, by omega⟩ ⟨j, by omega⟩ := by
-  simpa [hi] using hM ⟨i, by omega⟩ ⟨j + 1, hj⟩
-
-private lemma entry_top {p q : ℕ} {M : Fin p → Fin q → ℚ} (hM : Intertwines p q M)
-    (i j : ℕ) (hi : i < p) (hj : j < q) (hij : i ≤ j) :
-    M ⟨i, hi⟩ ⟨j, hj⟩ = M ⟨0, by omega⟩ ⟨j - i, by omega⟩ := by
-  induction i generalizing j with
-  | zero => rfl
-  | succ i ih =>
-      cases j with
-      | zero => omega
-      | succ j =>
-          have he := (entry_step hM i j hi hj).trans (ih j (by omega) (by omega) (by omega))
-          simpa using he
-
-private lemma entry_zero_left {p q : ℕ} {M : Fin p → Fin q → ℚ} (hM : Intertwines p q M)
-    (i j : ℕ) (hi : i < p) (hj : j < q) (hij : j < i) :
-    M ⟨i, hi⟩ ⟨j, hj⟩ = 0 := by
-  induction j generalizing i with
-  | zero =>
-      cases i with
-      | zero => omega
-      | succ i => simpa [hi] using hM ⟨i, by omega⟩ ⟨0, hj⟩
-  | succ j ih =>
-      cases i with
-      | zero => omega
-      | succ i =>
-          exact (entry_step hM i j hi hj).trans (ih i (by omega) (by omega) (by omega))
-
-private lemma entry_zero_bottom {p q : ℕ} {M : Fin p → Fin q → ℚ} (hM : Intertwines p q M)
-    (d i j : ℕ) (hi : i < p) (hj : j < q) (hd : p - 1 - i = d)
-    (hij : i ≤ j) (hlt : j + min p q < i + q) :
-    M ⟨i, hi⟩ ⟨j, hj⟩ = 0 := by
-  have hj' : j + 1 < q := by omega
-  induction d generalizing i j with
-  | zero =>
-      have hi' : ¬ i + 1 < p := by omega
-      simpa [hi'] using (hM ⟨i, hi⟩ ⟨j + 1, hj'⟩).symm
-  | succ d ih =>
-      have hi' : i + 1 < p := by omega
-      exact (entry_step hM i j hi' hj').symm.trans
-        (ih (i + 1) (j + 1) hi' hj' (by omega) (by omega) (by omega) (by omega))
-
-private lemma build_param (p q : ℕ) (M : Fin p → Fin q → ℚ) (hM : Intertwines p q M) :
-    toeplitzBuild p q (toeplitzParam p q M) = M := by
+theorem asSq_inj : Function.Injective (asSq (n := n)) := by
+  intro A B h
   funext i j
-  have hi := i.isLt
-  have hj := j.isLt
-  by_cases h : i.1 + q ≤ j.1 + min p q
-  · simp only [toeplitzBuild, toeplitzParam, h, ↓reduceDIte]
-    refine Eq.trans ?_ (entry_top hM i.1 j.1 hi hj (by omega)).symm
-    exact congrArg (M _) (Fin.ext (by
-      change q - 1 - (i.1 + q - 1 - j.1) = j.1 - i.1
-      omega))
-  · simp only [toeplitzBuild, h, ↓reduceDIte]
-    symm
-    by_cases hij : i.1 ≤ j.1
-    · exact entry_zero_bottom hM _ i.1 j.1 hi hj rfl hij (by omega)
-    · exact entry_zero_left hM i.1 j.1 hi hj (by omega)
+  exact congrArg (fun C : Sq n => C i j) h
 
-private lemma sum_map_mono (l : List ℕ) (f g : ℕ → ℕ) (h : ∀ a ∈ l, f a ≤ g a) :
-    (l.map f).sum ≤ (l.map g).sum := by
+theorem oneMat : asSq (matOne n) = (1 : Sq n) := by
+  ext i j
+  simp [matOne, Matrix.one_apply]
+
+theorem mulMat (A B : Mat n) : asSq (matMul A B) = asSq A * asSq B := by
+  ext i j
+  simp [matMul, Matrix.mul_apply, sumFin]
+
+theorem powerMat (A : Mat n) (m : ℕ) : asSq (matPow A m) = asSq A ^ m := by
+  induction m with
+  | zero => rw [matPow, pow_zero, oneMat]
+  | succ m ih => rw [matPow, pow_succ, mulMat, ih]
+
+theorem nil_eigen (N H : Sq n) (hn : IsNilpotent N) (a b : ℚ)
+    (he : a • (H + H * N) = b • (H + N * H)) (hab : a ≠ b) : H = 0 := by
+  let L := LinearMap.mulLeft ℚ N
+  let R := LinearMap.mulRight ℚ N
+  let T := a • R - b • L
+  have hT : IsNilpotent T := by
+    have hL : IsNilpotent L := (LinearMap.isNilpotent_mulLeft_iff ℚ N).mpr hn
+    have hR : IsNilpotent R := (LinearMap.isNilpotent_mulRight_iff ℚ N).mpr hn
+    exact (((LinearMap.commute_mulLeft_right N N).symm.smul_left a).smul_right b).isNilpotent_sub
+      (hR.smul a) (hL.smul b)
+  have hTH : T H = (b - a) • H := by
+    change a • (H * N) - b • (N * H) = (b - a) • H
+    rw [smul_add, smul_add] at he
+    rw [sub_smul]
+    exact sub_eq_sub_iff_add_eq_add.mpr (by simpa [add_comm, add_left_comm, add_assoc] using he)
+  obtain ⟨m, hm⟩ := hT
+  have hp (j : ℕ) : (T ^ j) H = ((b - a) ^ j) • H := by
+    induction j with
+    | zero => simp
+    | succ j ih => rw [pow_succ', Module.End.mul_apply, ih, map_smul, hTH, smul_smul, pow_succ]
+  have hz : ((b - a) ^ m) • H = 0 := by rw [← hp, hm]; rfl
+  exact (smul_eq_zero.mp hz).resolve_left (pow_ne_zero _ (sub_ne_zero.mpr hab.symm))
+
+abbrev mask (B : BlockJordan n k) (u v : Fin k) (H : Sq n) : Sq n :=
+  fun i j => if B.blk i = u ∧ B.blk j = v then H i j else 0
+
+theorem mask_mul (B : BlockJordan n k) (u v : Fin k) (H : Sq n) :
+    mask B u v (H * asSq B.N) = mask B u v H * asSq B.N ∧
+    mask B u v (asSq B.N * H) = asSq B.N * mask B u v H := by
+  constructor <;> funext i j <;> simp only [mask, Matrix.mul_apply]
+  · by_cases hi : B.blk i = u <;> by_cases hj : B.blk j = v <;>
+      simp only [hi, hj, true_and, false_and, and_false, ↓reduceIte]
+    · apply sum_congr rfl
+      intro l _
+      by_cases h : B.blk l = B.blk j
+      · simp [h, hj]
+      · simp [B.N_block l j h]
+    · symm
+      apply sum_eq_zero
+      intro l _
+      by_cases h : B.blk l = B.blk j
+      · simp [h, hj]
+      · simp [B.N_block l j h]
+    all_goals simp
+  · by_cases hi : B.blk i = u <;> by_cases hj : B.blk j = v <;>
+      simp only [hi, hj, true_and, false_and, and_false, ↓reduceIte]
+    · apply sum_congr rfl
+      intro l _
+      by_cases h : B.blk i = B.blk l
+      · simp [← h, hi]
+      · simp [B.N_block i l h]
+    · simp
+    · symm
+      apply sum_eq_zero
+      intro l _
+      by_cases h : B.blk i = B.blk l
+      · simp [← h, hi]
+      · simp [B.N_block i l h]
+    · simp
+
+theorem interMatrix (B : BlockJordan n k) (x y : Fin k → ℚ) (hy : ∀ c, y c ≠ 0) (H : Sq n) :
+    H * asSq (diagBlock B x) = asSq (diagBlock B y) * H ↔
+      (∀ i j, x (B.blk j) ≠ y (B.blk i) → H i j = 0) ∧
+      H * asSq B.N = asSq B.N * H := by
+  have right (i j : Fin n) : (H * asSq (diagBlock B x)) i j =
+      x (B.blk j) * (H i j + (H * asSq B.N) i j) := by
+    have h : (H * ((1 : Sq n) + asSq B.N)) i j = H i j + (H * asSq B.N) i j := by simp [mul_add]
+    rw [← h, Matrix.mul_apply, Matrix.mul_apply, mul_sum]
+    apply sum_congr rfl
+    intro l _
+    by_cases he : B.blk l = B.blk j
+    · simp [diagBlock, he, matOne, Matrix.one_apply, Matrix.add_apply]; ring
+    · have hn : l ≠ j := fun e => he (congrArg B.blk e)
+      simp [diagBlock, matOne, Matrix.one_apply, hn, B.N_block l j he]
+  have left (i j : Fin n) : (asSq (diagBlock B y) * H) i j =
+      y (B.blk i) * (H i j + (asSq B.N * H) i j) := by
+    have h : (((1 : Sq n) + asSq B.N) * H) i j = H i j + (asSq B.N * H) i j := by simp [add_mul]
+    rw [← h, Matrix.mul_apply, Matrix.mul_apply, mul_sum]
+    apply sum_congr rfl
+    intro l _
+    simp [diagBlock, matOne, Matrix.one_apply, Matrix.add_apply]; ring
+  have hn : IsNilpotent (asSq B.N) := ⟨B.nilpDeg, by
+    rw [← powerMat, B.N_nilp]
+    rfl⟩
+  constructor
+  · intro he
+    have eq (u v : Fin k) : x v • (mask B u v H + mask B u v H * asSq B.N) =
+        y u • (mask B u v H + asSq B.N * mask B u v H) := by
+      rw [← (mask_mul B u v H).1, ← (mask_mul B u v H).2]
+      funext i j
+      have hij := congrFun (congrFun he i) j
+      rw [right, left] at hij
+      by_cases h : B.blk i = u ∧ B.blk j = v
+      · simpa [Matrix.smul_apply, Matrix.add_apply, mask, h, h.1, h.2] using
+          (show x v * _ = y u * _ by simpa [h.1, h.2] using hij)
+      · simp [Matrix.smul_apply, Matrix.add_apply, mask, h]
+    have hz (u v : Fin k) (h : x v ≠ y u) : mask B u v H = 0 := nil_eigen _ _ hn _ _ (eq u v) h
+    refine ⟨fun i j hij => ?_, ?_⟩
+    · simpa [mask] using congrFun (congrFun (hz (B.blk i) (B.blk j) hij) i) j
+    · funext i j
+      by_cases hij : x (B.blk j) = y (B.blk i)
+      · have e := congrFun (congrFun he i) j
+        rw [right, left, hij] at e
+        exact add_left_cancel ((mul_right_inj' (hy _)).mp e)
+      · have h := hz (B.blk i) (B.blk j) hij
+        have h1 := (mask_mul B (B.blk i) (B.blk j) H).1
+        have h2 := (mask_mul B (B.blk i) (B.blk j) H).2
+        rw [h, zero_mul] at h1
+        rw [h, mul_zero] at h2
+        simpa [mask] using congrFun (congrFun (h1.trans h2.symm) i) j
+  · rintro ⟨hs, hc⟩
+    ext i j
+    rw [right, left, hc]
+    by_cases hij : x (B.blk j) = y (B.blk i)
+    · rw [hij]
+    · simp only [hs i j hij, zero_add, Matrix.mul_apply, Matrix.of_apply, mul_sum]
+      apply sum_congr rfl
+      intro l _
+      by_cases h : B.blk i = B.blk l
+      · rw [hs l j (by simpa [← h] using hij), mul_zero, mul_zero, mul_zero]
+      · simp [B.N_block i l h]
+
+theorem inter (B : BlockJordan n k) (x y : Fin k → ℚ) (hy : ∀ c, y c ≠ 0) (H : Mat n) :
+    matMul H (diagBlock B x) = matMul (diagBlock B y) H ↔
+      (∀ i j, x (B.blk j) ≠ y (B.blk i) → H i j = 0) ∧
+      matMul H B.N = matMul B.N H := by
+  rw [← asSq_inj.eq_iff (a := matMul H (diagBlock B x)),
+      ← asSq_inj.eq_iff (a := matMul H B.N)]
+  simp only [mulMat]
+  exact interMatrix B x y hy (asSq H)
+
+theorem first : Part1 := by
+  classical
+  intro n k B x y hx hy H hH
+  have ix : Function.Injective x := fun _ _ h => by_contra fun hn => hx.2 _ _ hn h
+  have iy : Function.Injective y := fun _ _ h => by_contra fun hn => hy.2 _ _ hn h
+  refine ⟨?_, ?_, fun _ f g hf hg => funext fun c => iy ((hf c).trans (hg c).symm)⟩
+  · refine (inter B x x hx.1 H).trans ?_
+    simp [IsBlockDiag, ix.eq_iff, ne_comm]
+  · refine (inter B x y hy.1 H).trans ?_
+    constructor
+    · rintro ⟨hs, hc⟩
+      have matchVal (c : Fin k) : ∃ d, y d = x c := by
+        obtain ⟨j, hj⟩ := B.nonempty c
+        obtain ⟨G, _, hGH⟩ := hH
+        by_contra h
+        have z (i : Fin n) : H i j = 0 := hs i j (by
+          rw [hj]; exact fun e => h ⟨_, e.symm⟩)
+        have e := congrFun (congrFun hGH j) j
+        simp [matMul, sumFin, z, matOne] at e
+      let f := fun c => Classical.choose (matchVal c)
+      have hf (c : Fin k) : y (f c) = x c := Classical.choose_spec (matchVal c)
+      have hinj : Function.Injective f := fun u v e => ix (by rw [← hf u, ← hf v, e])
+      have surj := Finite.injective_iff_surjective.mp hinj
+      let g := Function.surjInv surj
+      have hg : Function.RightInverse g f := Function.rightInverse_surjInv surj
+      refine ⟨f, g, (fun c => hinj (hg (f c))), hg, hf, ?_, hc⟩
+      exact fun i j h => hs i j (fun e => h (iy (e.symm.trans (hf _).symm)))
+    · rintro ⟨f, g, _, _, hf, hs, hc⟩
+      exact ⟨fun i j h => hs i j (fun e => h (by rw [e, hf])), hc⟩
+
+theorem entries {p q : ℕ} {M : Fin p → Fin q → ℚ} (h : Intertwines p q M)
+    (i j : ℕ) (hi : i < p) (hj : j < q) :
+    M ⟨i, hi⟩ ⟨j, hj⟩ = if h' : i ≤ j then M ⟨0, by omega⟩ ⟨j-i, by omega⟩ else 0 := by
+  induction i generalizing j with
+  | zero => simp
+  | succ i ih =>
+    have e := h ⟨i, by omega⟩ ⟨j, hj⟩
+    cases j with
+    | zero => simpa [hi] using e
+    | succ j =>
+      simpa [hi, ih j (by omega) (by omega), Nat.succ_le_succ_iff, Nat.succ_sub_succ_eq_sub] using e
+
+theorem toeplitz : (∀ p q (v : Fin (min p q) → ℚ),
+    Intertwines p q (toeplitzBuild p q v) ∧ toeplitzParam p q (toeplitzBuild p q v) = v) ∧
+    (∀ p q (M : Fin p → Fin q → ℚ),
+      Intertwines p q M → toeplitzBuild p q (toeplitzParam p q M) = M) := by
+  constructor
+  · intro p q v
+    constructor
+    · intro ⟨i, hi⟩ ⟨j, hj⟩
+      simp only [toeplitzBuild]
+      split <;> split
+      all_goals repeat' split
+      all_goals first | rfl | (exfalso; omega) | (congr 2; omega)
+    · funext ⟨t, ht⟩
+      unfold toeplitzParam toeplitzBuild
+      rw [dif_pos (by change 0 + q ≤ q - 1 - t + min p q; omega)]
+      congr 1
+      apply Fin.ext
+      dsimp
+      omega
+  · intro p q M h
+    funext ⟨i, hi⟩ ⟨j, hj⟩
+    have e := entries h i j hi hj
+    unfold toeplitzBuild
+    split
+    · rename_i hb
+      have hle : i ≤ j := by dsimp at hb; omega
+      rw [e, dif_pos hle]
+      unfold toeplitzParam
+      congr 1
+      apply Fin.ext
+      dsimp
+      omega
+    · rename_i hb
+      rw [e]
+      split
+      · rename_i hle
+        have hcol : j - i + p < q := by dsimp at hb; omega
+        have last := h ⟨p-1, by omega⟩ ⟨j-i+p, hcol⟩
+        have hz : M ⟨p-1, by omega⟩ ⟨j-i+p-1, by omega⟩ = 0 := by
+          simpa [show ¬ (p - 1 + 1 < p) by omega, show 0 < j-i+p by omega] using last.symm
+        rw [entries h, dif_pos (by omega)] at hz
+        convert hz.symm using 3 <;> omega
+      · rfl
+
+theorem countSum (l : List ℕ) (m : ℕ) :
+    (l.map (fun a => if m < a then 1 else 0)).sum = conjPart l m := by
+  unfold conjPart
   induction l with
-  | nil => simp
-  | cons a l ih =>
-      simp only [List.map_cons, List.sum_cons]
-      exact Nat.add_le_add (h a (by simp)) (ih (fun b hb => h b (by simp [hb])))
+  | nil => rfl
+  | cons a l ih => by_cases h : m < a <;> simp [h, ih, Nat.add_comm]
 
-private lemma sum_indicators (l : List ℕ) (m C : ℕ) :
-    (l.map (fun x => if m < x then C else 0)).sum = conjPart l m * C := by
-  induction l with
-  | nil => simp [conjPart]
-  | cons a l ih =>
-      simp only [List.map_cons, List.sum_cons, ih]
-      by_cases ha : m < a <;> simp [conjPart, ha, Nat.add_mul, Nat.add_comm]
-
-private lemma conjSqSum_eq (l : List ℕ) (M : ℕ) :
-    conjSqSum l M = (l.map (fun a => (l.map (fun b => min (min a b) M)).sum)).sum := by
-  induction M with
+theorem truncated (l : List ℕ) (m : ℕ) :
+    (l.map (fun a => (l.map (fun b => min m (min a b))).sum)).sum = conjSqSum l m := by
+  induction m with
   | zero => simp [conjSqSum]
   | succ m ih =>
-      have hs (a b : ℕ) :
-          min (min a b) (m + 1) = min (min a b) m + (if m < a ∧ m < b then 1 else 0) := by
-        split <;> omega
-      have ht (a : ℕ) :
-          (l.map (fun b => if m < a ∧ m < b then 1 else 0)).sum =
-            if m < a then conjPart l m else 0 := by
-        by_cases ha : m < a
-        · simpa [ha] using sum_indicators l m 1
-        · simp [ha]
-      simp only [conjSqSum, ih, hs, List.sum_map_add, ht, sum_indicators]
+    have e (a b : ℕ) : min (m+1) (min a b) =
+        min m (min a b) + (if m < a then 1 else 0) * (if m < b then 1 else 0) := by
+      split <;> split <;> simp <;> omega
+    simp_rw [e, List.sum_map_add, List.sum_map_mul_left, List.sum_map_mul_right, countSum]
+    rw [ih, conjSqSum]
 
-private theorem part2_proof : Part2 := by
-  refine ⟨fun p q v => ⟨build_intertwines p q v, param_build p q v⟩, build_param, ?_⟩
-  intro l M hl
+theorem dims (l : List ℕ) (m : ℕ) (hm : ∀ a ∈ l, a ≤ m) :
+    centDimSum l = conjSqSum l m ∧ centDimSum l ≤ l.sum * l.sum := by
+  unfold centDimSum
   constructor
-  · rw [conjSqSum_eq]
-    unfold centDimSum
+  · rw [← truncated]
     congr 1
     apply List.map_congr_left
     intro a ha
     congr 1
     apply List.map_congr_left
     intro b _
-    exact (min_eq_left ((min_le_left a b).trans (hl a ha))).symm
-  · unfold centDimSum
-    have h (a : ℕ) : (l.map (fun b => min a b)).sum ≤ a * l.sum := by
-      calc
-        _ ≤ (l.map (fun b => a * b)).sum := by
-          apply sum_map_mono
-          intro b _
-          cases b with
-          | zero => simp
-          | succ b =>
-              exact (min_le_left a (b + 1)).trans (Nat.le_mul_of_pos_right a (Nat.succ_pos b))
-        _ = a * l.sum := by
-          simpa only [List.map_id, id_eq] using
-            (List.sum_map_mul_left (l := l) (f := id) (r := a))
-    calc
-      _ ≤ (l.map (fun a => a * l.sum)).sum := sum_map_mono l _ _ (fun a _ => h a)
-      _ = l.sum * l.sum := by simp [List.sum_map_mul_right]
+    exact (min_eq_right ((min_le_left a b).trans (hm a ha))).symm
+  · have h (a : ℕ) : (l.map (min a)).sum ≤ a * l.sum := by
+      have hle (b : ℕ) : min a b ≤ a * b := by
+        cases b with
+        | zero => simp
+        | succ b => exact (min_le_left _ _).trans (Nat.le_mul_of_pos_right _ (Nat.succ_pos b))
+      have e := List.sum_le_sum (l := l) (f := min a) (g := fun b => a * b) (fun b _ => hle b)
+      exact e.trans (le_of_eq (by simpa using (List.sum_map_mul_left l id a)))
+    have e := List.sum_le_sum (l := l) (f := fun a => (l.map (min a)).sum)
+        (g := fun a => a * l.sum) (fun a _ => h a)
+    simpa [List.sum_map_mul_right] using e
 
 open Polynomial
 
-private noncomputable def toPoly (P : QPoly) : ℚ[X] :=
-  ∑ k ∈ Finset.range (P.bound + 1), monomial k (P.coeff k)
+noncomputable def polynomial (p : QPoly) : ℚ[X] :=
+  ofFn (p.bound + 1) (fun i => p.coeff i)
 
-private lemma coeff_toPoly (P : QPoly) (k : ℕ) : (toPoly P).coeff k = P.coeff k := by
-  simp only [toPoly, finsetSum_coeff, coeff_monomial]
-  rw [Finset.sum_eq_single k]
-  · simp
-  · intro b _ hb
-    simp [hb]
-  · intro hk
-    simp at hk
-    rw [P.above k (by omega)]
-    simp
+@[simp] theorem polynomial_coeff (p : QPoly) (i : ℕ) : (polynomial p).coeff i = p.coeff i := by
+  by_cases h : i < p.bound + 1
+  · simp [polynomial, h]
+  · rw [polynomial, ofFn_coeff_eq_zero_of_ge _ (by omega), p.above _ (by omega)]
 
-private lemma toPoly_T : toPoly polyT = X := by
-  ext k
-  rw [coeff_toPoly, coeff_X]
-  rcases eq_or_ne k 1 with h | h <;> simp [polyT, h, Ne.symm]
-
-private lemma toPoly_one : toPoly polyOne = 1 := by
-  ext k
-  rw [coeff_toPoly, coeff_one]
-  rfl
-
-private lemma convSum_eq_sum (f g : ℕ → ℚ) (i k : ℕ) :
-    convSum f g i k = ∑ j ∈ Finset.range (i + 1), f j * g (k - j) := by
-  induction i with
+theorem convolution (P Q : ℕ → ℚ) (m k : ℕ) :
+    convSum P Q m k = ∑ i ∈ range (m+1), P i * Q (k-i) := by
+  induction m with
   | zero => simp [convSum]
-  | succ i ih => rw [Finset.sum_range_succ, convSum, ih]
+  | succ m ih => rw [convSum, sum_range_succ, ih]
 
-private lemma toPoly_mul (P Q : QPoly) : toPoly (polyMul P Q) = toPoly P * toPoly Q := by
-  ext k
-  rw [coeff_toPoly, coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j => (toPoly P).coeff i * (toPoly Q).coeff j)]
-  simp only [polyMul, convSum_eq_sum, coeff_toPoly]
+@[simp] theorem polynomial_mul (P Q : QPoly) :
+    polynomial (polyMul P Q) = polynomial P * polynomial Q := by
+  ext i
+  rw [polynomial_coeff, coeff_mul, Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun j k => (polynomial P).coeff j * (polynomial Q).coeff k)]
+  simp [polyMul, convolution]
 
-private lemma toPoly_ne_zero {P : QPoly} (h : PolyNonzero P) : toPoly P ≠ 0 := by
-  rintro h0
-  obtain ⟨k, hk⟩ := h
-  apply hk
-  rw [← coeff_toPoly, h0, coeff_zero]
+abbrev Fraction := _root_.RatFunc ℚ
+noncomputable abbrev into := algebraMap ℚ[X] Fraction
 
-private lemma polyEq_iff (P Q : QPoly) : PolyEq P Q ↔ toPoly P = toPoly Q := by
+noncomputable def value (r : OMA.S_mo_390987.RatFun) : Fraction := into (polynomial r.1) / into (polynomial r.2)
+
+theorem denominator (r : OMA.S_mo_390987.RatFun) (h : IsRatFun r) :
+    into (polynomial r.2) ≠ 0 := by
+  obtain ⟨i, hi⟩ := h
+  intro e
+  have z := _root_.RatFunc.algebraMap_injective ℚ (e.trans (map_zero into).symm)
+  exact hi (by simpa using congrArg (fun p : ℚ[X] => p.coeff i) z)
+
+theorem rf_equal (a b : OMA.S_mo_390987.RatFun) (ha : IsRatFun a) (hb : IsRatFun b) :
+    rfEq a b ↔ value a = value b := by
+  unfold rfEq PolyEq value
+  rw [div_eq_div_iff (denominator a ha) (denominator b hb), ← map_mul, ← map_mul,
+    (_root_.RatFunc.algebraMap_injective ℚ).eq_iff, ← polynomial_mul, ← polynomial_mul]
   constructor
   · intro h
-    ext k
-    rw [coeff_toPoly, coeff_toPoly, h k]
-  · intro h k
-    rw [← coeff_toPoly, ← coeff_toPoly, h]
+    ext i
+    simpa only [polynomial_coeff] using h i
+  · intro h i
+    simpa only [polynomial_coeff] using congrArg (fun p : ℚ[X] => p.coeff i) h
 
-private lemma rfEq_iff (a b : RatFun) :
-    rfEq a b ↔ toPoly a.1 * toPoly b.2 = toPoly b.1 * toPoly a.2 := by
-  rw [rfEq, polyEq_iff, toPoly_mul, toPoly_mul]
+@[simp] theorem val_mul (a b : OMA.S_mo_390987.RatFun) :
+    value (rfMul a b) = value a * value b := by simp [value, rfMul, div_mul_div_comm]
 
-private lemma column_zero (a b c d e f : ℚ[X]) (hb : b ≠ 0) (hd : d ≠ 0) (hf : f ≠ 0)
-    (htop : X * c * (b * f) = a * e * d) (hbottom : a * (d * f) = c * e * b) :
-    a = 0 ∧ c = 0 := by
-  have hp : (c * b) * (X * f ^ 2 - e ^ 2) = 0 := by
-    linear_combination f * htop + e * hbottom
-  have hc : c = 0 := by
-    by_contra hc
-    have hs := sub_eq_zero.mp ((mul_eq_zero.mp hp).resolve_left (mul_ne_zero hc hb))
-    have hdeg := congrArg natDegree hs
-    rw [natDegree_mul X_ne_zero (pow_ne_zero 2 hf), natDegree_X, natDegree_pow,
-      natDegree_pow] at hdeg
+theorem valid_mul (a b : OMA.S_mo_390987.RatFun) (ha : IsRatFun a) (hb : IsRatFun b) :
+    IsRatFun (rfMul a b) := by
+  unfold IsRatFun PolyNonzero
+  by_contra! h
+  have hz : polynomial (polyMul a.2 b.2) = 0 := by
+    ext i
+    simpa only [polynomial_coeff, coeff_zero, rfMul] using h i
+  have e := congrArg into hz
+  simp only [polynomial_mul, map_mul, map_zero] at e
+  exact mul_ne_zero (denominator a ha) (denominator b hb) e
+
+theorem third : Part3 := by
+  classical
+  rintro ⟨a,b,c,d,u,v,ha,hb,hc,hd,hu,hv,hdet,h1,h2,h3,h4⟩
+  have ht : IsRatFun rfT := ⟨0, by norm_num [rfT, polyOne]⟩
+  have hX : polynomial polyT = (X : ℚ[X]) := by
+    ext i
+    simp [polyT, coeff_X, eq_comm]
+  have hOne : polynomial polyOne = (1 : ℚ[X]) := by ext i; simp [polyOne, coeff_one]
+  have t : value rfT = (_root_.RatFunc.X : Fraction) := by
+    simp [value, rfT, hX, hOne, _root_.RatFunc.algebraMap_X]
+  have eqv (a b c d : OMA.S_mo_390987.RatFun)
+      (ha : IsRatFun a) (hb : IsRatFun b) (hc : IsRatFun c) (hd : IsRatFun d)
+      (h1 : rfEq (rfMul a b) (rfMul c d)) : value a * value b = value c * value d := by
+    simpa using (rf_equal _ _ (valid_mul _ _ ha hb) (valid_mul _ _ hc hd)).mp h1
+  have vanish (b a u : Fraction) (h₁ : (_root_.RatFunc.X : Fraction) * b = a*u)
+      (h₂ : a = b*u) : b = 0 := by
+    by_contra hn
+    have hsq : (_root_.RatFunc.X : Fraction) = u*u := (mul_right_cancel₀ hn) (by rw [h₁, h₂]; ring)
+    have hu : u ≠ 0 := by
+      intro e
+      exact _root_.RatFunc.X_ne_zero (by simpa [e] using hsq)
+    have := congrArg _root_.RatFunc.intDegree hsq
+    rw [_root_.RatFunc.intDegree_X, _root_.RatFunc.intDegree_mul hu hu] at this
     omega
-  rw [hc, zero_mul, zero_mul] at hbottom
-  exact ⟨(mul_eq_zero.mp hbottom).resolve_right (mul_ne_zero hd hf), hc⟩
+  have e3 := (rf_equal _ _ ha (valid_mul _ _ hc hu)).mp h3
+  have e4 := (rf_equal _ _ hb (valid_mul _ _ hd hv)).mp h4
+  have zc := vanish _ _ _ (by simpa [t] using eqv _ _ _ _ ht hc ha hu h1) (by simpa using e3)
+  have zd := vanish _ _ _ (by simpa [t] using eqv _ _ _ _ ht hd hb hv h2) (by simpa using e4)
+  apply hdet
+  apply (rf_equal _ _ (valid_mul _ _ ha hd) (valid_mul _ _ hb hc)).mpr
+  simp [zc, zd]
 
-private theorem part3_proof : Part3 := by
-  rintro ⟨g11, g12, g21, g22, x1, x2, hg11, _, hg21, _, hx1, _, hdet, h1, _, h3, _⟩
-  rw [rfEq_iff] at hdet h1 h3
-  simp only [rfMul, rfT, toPoly_mul, toPoly_T, toPoly_one, one_mul] at hdet h1 h3
-  obtain ⟨ha, hc⟩ := column_zero _ _ _ _ _ _ (toPoly_ne_zero hg11)
-    (toPoly_ne_zero hg21) (toPoly_ne_zero hx1) h1 h3
-  exact hdet (by rw [ha, hc]; simp)
-
-private theorem part4_proof : Part4 := by
-  rintro ⟨a, b, c, d⟩ x y hxy htr hdet
+theorem fourth : Part4 := by
+  rintro ⟨a,b,c,d⟩ x y hxy htr hdet
   change a + d = x + y at htr
-  change a * d - b * c = x * y at hdet
-  refine ⟨?_, ?_, ?_⟩
-  · intro ha
-    refine ⟨?_, ?_⟩
-    · change (a - y) * (d - x) - b * c ≠ 0
-      have he : (a - y) * (d - x) - b * c = (y - x) * (a - y) := by
-        linear_combination hdet - y * htr
-      rw [he]
-      exact mul_ne_zero (sub_ne_zero.mpr hxy.symm) (sub_ne_zero.mpr ha)
-    · simp only [mat2Mul, sec1, mat2Diag]
-      congr 1
-      · linear_combination a * htr - hdet
-      · linear_combination b * htr
-      · linear_combination c * htr
-      · linear_combination d * htr - hdet
-  · intro ha
-    refine ⟨?_, ?_⟩
-    · change b * c - (a - x) * (d - y) ≠ 0
-      have he : b * c - (a - x) * (d - y) = (y - x) * (a - x) := by
-        linear_combination x * htr - hdet
-      rw [he]
-      exact mul_ne_zero (sub_ne_zero.mpr hxy.symm) (sub_ne_zero.mpr ha)
-    · simp only [mat2Mul, sec2, mat2Diag]
-      congr 1
-      · linear_combination b * htr
-      · linear_combination a * htr - hdet
-      · linear_combination d * htr - hdet
-      · linear_combination c * htr
-  · by_cases ha : a = y
-    · exact Or.inr fun hx => hxy (hx.symm.trans ha)
-    · exact Or.inl ha
+  change a*d - b*c = x*y at hdet
+  have e : d = x + y - a := by linarith
+  subst d
+  have hd : b*c = a*(x+y-a) - x*y := by linarith
+  refine ⟨fun h => ⟨?_, ?_⟩, fun h => ⟨?_, ?_⟩, by
+    by_cases h : a = y
+    · exact Or.inr (fun e => hxy (e.symm.trans h))
+    · exact Or.inl h⟩
+  · change (a-y)*(x+y-a-x) - b*c ≠ 0
+    rw [hd, show (a-y)*(x+y-a-x) - (a*(x+y-a)-x*y) = (a-y)*(y-x) by ring]
+    exact mul_ne_zero (sub_ne_zero.mpr h) (sub_ne_zero.mpr hxy.symm)
+  · simp only [sec1, mat2Mul, mat2Diag, Mat2.mk.injEq]
+    and_intros <;> nlinarith only [hd]
+  · change b*c - (a-x)*(x+y-a-y) ≠ 0
+    rw [hd, show a*(x+y-a)-x*y - (a-x)*(x+y-a-y) = (a-x)*(y-x) by ring]
+    exact mul_ne_zero (sub_ne_zero.mpr h) (sub_ne_zero.mpr hxy.symm)
+  · simp only [sec2, mat2Mul, mat2Diag, Mat2.mk.injEq]
+    and_intros <;> nlinarith only [hd]
 
-end OMA.S_mo_390987.Proof
+end OMA.P_mo_390987
+
+open OMA.P_mo_390987
 
 theorem OMA.solution : type_of% @OMA.S_mo_390987.main :=
-  ⟨OMA.S_mo_390987.Proof.part1_proof,
-    OMA.S_mo_390987.Proof.part2_proof,
-    OMA.S_mo_390987.Proof.part3_proof,
-    OMA.S_mo_390987.Proof.part4_proof⟩
+  ⟨first, ⟨toeplitz.1, toeplitz.2, dims⟩, third, fourth⟩

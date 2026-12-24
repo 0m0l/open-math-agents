@@ -7,23 +7,18 @@ open OMA.S_mo_443496
 theorem OMA.solution : type_of% @OMA.S_mo_443496.main := by
   intro R _ _
   dsimp only
-  let φ : Rˣ →* (IsLocalRing.ResidueField R)ˣ :=
-    Units.map (IsLocalRing.residue R).toMonoidHom
-  have hsurj : Function.Surjective φ := by
+  let φ := Units.map (IsLocalRing.residue R).toMonoidHom
+  change Function.Surjective φ ∧
+    (∀ u : Rˣ, u ∈ φ.ker ↔ (u : R) - 1 ∈ IsLocalRing.maximalIdeal R) ∧
+    Nonempty (Rˣ ⧸ φ.ker ≃* (IsLocalRing.ResidueField R)ˣ)
+  have hφ : Function.Surjective φ := by
     intro v
-    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (v : IsLocalRing.ResidueField R)
-    have hr_not_mem : r ∉ IsLocalRing.maximalIdeal R := by
-      intro hmem
-      have h0 : IsLocalRing.residue R r = 0 := (IsLocalRing.residue_eq_zero_iff r).2 hmem
-      have hv0 : (v : IsLocalRing.ResidueField R) = 0 := by rw [← hr]; exact h0
-      exact v.ne_zero hv0
-    have hu : IsUnit r := (IsLocalRing.notMem_maximalIdeal).1 hr_not_mem
-    obtain ⟨u, rfl⟩ := hu
-    refine ⟨u, ?_⟩
-    ext
-    exact hr
-  refine ⟨hsurj, ?_, ⟨QuotientGroup.quotientKerEquivOfSurjective φ hsurj⟩⟩
+    obtain ⟨x, hx⟩ := IsLocalRing.residue_surjective (v : IsLocalRing.ResidueField R)
+    have hunit := (IsLocalRing.residue_ne_zero_iff_isUnit x).mp
+      (hx.symm ▸ Units.ne_zero v)
+    obtain ⟨u, rfl⟩ := hunit
+    exact ⟨u, Units.ext hx⟩
+  refine ⟨hφ, ?_, ⟨QuotientGroup.quotientKerEquivOfSurjective φ hφ⟩⟩
   intro u
-  rw [MonoidHom.mem_ker, Units.ext_iff, Units.val_one]
-  change IsLocalRing.residue R (u : R) = 1 ↔ (u : R) - 1 ∈ IsLocalRing.maximalIdeal R
-  rw [← IsLocalRing.residue_eq_zero_iff, map_sub, map_one, sub_eq_zero]
+  rw [MonoidHom.mem_ker, ← IsLocalRing.residue_eq_zero_iff, map_sub, map_one, sub_eq_zero]
+  exact ⟨fun h => congrArg Units.val h, fun h => Units.ext h⟩

@@ -1,389 +1,326 @@
 import OMAStatements.S_mo_348223
-import Mathlib.GroupTheory.Coprod.Basic
-import Mathlib.GroupTheory.Perm.Basic
-import Mathlib.Tactic.Ring
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.S_mo_348223.Sol
+universe u
 
-private def evalWord {α : Type*} {G : Type*} [Group G] (f : α → G) : GenWord α → G
-  | [] => 1
-  | (a, true) :: t => f a * evalWord f t
-  | (a, false) :: t => (f a)⁻¹ * evalWord f t
+namespace OMA.S_mo_348223.Pf
 
-private lemma evalWord_append {α : Type*} {G : Type*} [Group G] (f : α → G)
-    (u v : GenWord α) : evalWord f (u ++ v) = evalWord f u * evalWord f v := by
-  induction u with
-  | nil => simp [evalWord]
-  | cons p t ih =>
-    rcases p with ⟨a, b⟩
-    cases b <;> simp [evalWord, ih, mul_assoc]
+def sw (i k : ℕ) : ℕ := if k = i then i + 1 else if k = i + 1 then i else k
 
-private def presLift {α : Type*} {R : GenWord α → GenWord α → Prop} {G : Type*} [Group G]
-    (f : α → G) (hR : ∀ u v, R u v → evalWord f u = evalWord f v) :
-    PresentedGrp α R →* G where
-  toFun := Quot.lift (evalWord f) (fun u v h => by
-    induction h with
-    | rel hr => exact hR _ _ hr
-    | refl _ => rfl
-    | symm _ ih => exact ih.symm
-    | trans _ _ ih1 ih2 => exact ih1.trans ih2
-    | mul_left w _ ih => simp [evalWord_append, ih]
-    | mul_right w _ ih => simp [evalWord_append, ih]
-    | inv_right a b => cases b <;> simp [evalWord])
-  map_one' := rfl
+def sigP (i : ℕ) : Equiv.Perm (ℕ × ℤ) where
+  toFun x := (sw i x.1, x.2 + if x.1 = i + 1 then 1 else 0)
+  invFun x := (sw i x.1, x.2 - if x.1 = i then 1 else 0)
+  left_inv x := by
+    obtain ⟨k, m⟩ := x
+    simp only [sw]
+    ext <;> simp only <;> split_ifs <;> omega
+  right_inv x := by
+    obtain ⟨k, m⟩ := x
+    simp only [sw]
+    ext <;> simp only <;> split_ifs <;> omega
+
+def tauP (i : ℕ) : Equiv.Perm (ℕ × ℤ) where
+  toFun x := (sw i x.1, x.2)
+  invFun x := (sw i x.1, x.2)
+  left_inv x := by
+    obtain ⟨k, m⟩ := x
+    simp only [sw]
+    ext <;> simp only <;> split_ifs <;> omega
+  right_inv x := by
+    obtain ⟨k, m⟩ := x
+    simp only [sw]
+    ext <;> simp only <;> split_ifs <;> omega
+
+lemma sigP_apply (i k : ℕ) (m : ℤ) : sigP i (k, m) = (sw i k, m + if k = i + 1 then 1 else 0) := rfl
+lemma tauP_apply (i k : ℕ) (m : ℤ) : tauP i (k, m) = (sw i k, m) := rfl
+
+lemma ss_far (i j : ℕ) (h : i + 1 < j ∨ j + 1 < i) : sigP i * sigP j = sigP j * sigP i := by
+  ext ⟨k, m⟩ <;> simp only [Equiv.Perm.mul_apply, sigP_apply, sw] <;> split_ifs <;> omega
+
+lemma ss_braid1 (i : ℕ) :
+    sigP i * (sigP (i + 1) * sigP i) = sigP (i + 1) * (sigP i * sigP (i + 1)) := by
+  ext ⟨k, m⟩ <;>
+  rcases (show k = i ∨ k = i + 1 ∨ k = i + 2 ∨ (k ≠ i ∧ k ≠ i + 1 ∧ k ≠ i + 2) by omega)
+    with hk | hk | hk | ⟨h1, h2, h3⟩ <;>
+  simp (disch := omega) only [Equiv.Perm.mul_apply, sigP_apply, sw, if_pos, if_neg, ite_true, ite_false] <;> omega
+
+lemma ts_braid1 (i : ℕ) :
+    tauP i * (sigP (i + 1) * tauP i) = tauP (i + 1) * (sigP i * tauP (i + 1)) := by
+  ext ⟨k, m⟩ <;>
+  rcases (show k = i ∨ k = i + 1 ∨ k = i + 2 ∨ (k ≠ i ∧ k ≠ i + 1 ∧ k ≠ i + 2) by omega)
+    with hk | hk | hk | ⟨h1, h2, h3⟩ <;>
+  simp (disch := omega) only [Equiv.Perm.mul_apply, sigP_apply, tauP_apply, sw, if_pos, if_neg, ite_true, ite_false] <;> omega
+
+lemma ts_braid2 (i : ℕ) :
+    tauP (i + 1) * (sigP i * tauP (i + 1)) = tauP i * (sigP (i + 1) * tauP i) := (ts_braid1 i).symm
+
+lemma tt_braid1 (i : ℕ) :
+    tauP i * (tauP (i + 1) * tauP i) = tauP (i + 1) * (tauP i * tauP (i + 1)) := by
+  ext ⟨k, m⟩ <;>
+  rcases (show k = i ∨ k = i + 1 ∨ k = i + 2 ∨ (k ≠ i ∧ k ≠ i + 1 ∧ k ≠ i + 2) by omega)
+    with hk | hk | hk | ⟨h1, h2, h3⟩ <;>
+  simp (disch := omega) only [Equiv.Perm.mul_apply, tauP_apply, sw, if_pos, if_neg, ite_true, ite_false] <;> omega
+
+lemma tt_far (i j : ℕ) (h : i + 1 < j ∨ j + 1 < i) : tauP i * tauP j = tauP j * tauP i := by
+  ext ⟨k, m⟩ <;> simp only [Equiv.Perm.mul_apply, tauP_apply, sw] <;> split_ifs <;> omega
+
+lemma st_far (i j : ℕ) (h : i + 1 < j ∨ j + 1 < i) : sigP i * tauP j = tauP j * sigP i := by
+  ext ⟨k, m⟩ <;> simp only [Equiv.Perm.mul_apply, sigP_apply, tauP_apply, sw] <;> split_ifs <;> omega
+
+lemma tt_inv (i : ℕ) : tauP i * tauP i = 1 := by
+  ext ⟨k, m⟩ <;> simp only [Equiv.Perm.mul_apply, tauP_apply, sw, Equiv.Perm.one_apply] <;> split_ifs <;> omega
+
+lemma st_ne (i : ℕ) : sigP i * tauP i ≠ tauP i * sigP i := by
+  intro h
+  have := congrArg (fun f => (f (i + 1, 0)).2) h
+  simp (disch := omega) only [Equiv.Perm.mul_apply, sigP_apply, tauP_apply, sw, if_pos, if_neg, ite_true, ite_false] at this
+  omega
+
+lemma forb_ne : sigP 0 * tauP 1 * sigP 0 ≠ tauP 1 * sigP 0 * sigP 1 := by
+  intro h
+  have := congrArg (fun f => (f (1, 0)).2) h
+  simp (disch := omega) only [Equiv.Perm.mul_apply, sigP_apply, tauP_apply, sw, if_pos, if_neg, ite_true, ite_false] at this
+  omega
+
+section Pres
+variable {α : Type u} {R : GenWord α → GenWord α → Prop} {W : Type*} [Group W]
+
+/-- evaluation of a word -/
+def ev (g : α → W) (w : GenWord α) : W :=
+  (w.map fun p => if p.2 then g p.1 else (g p.1)⁻¹).prod
+
+lemma ev_append (g : α → W) (u v : GenWord α) : ev g (u ++ v) = ev g u * ev g v := by
+  simp [ev]
+
+lemma ev_resp (g : α → W) (hg : ∀ u v, R u v → ev g u = ev g v) {u v : GenWord α}
+    (h : PresRel R u v) : ev g u = ev g v := by
+  induction h with
+  | rel h => exact hg _ _ h
+  | refl => rfl
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | mul_left w _ ih => rw [ev_append, ev_append, ih]
+  | mul_right w _ ih => rw [ev_append, ev_append, ih]
+  | inv_right a b => cases b <;> simp [ev]
+
+/-- word class -/
+def mkP (R : GenWord α → GenWord α → Prop) (w : GenWord α) : PresentedGrp α R := Quot.mk _ w
+
+/-- lift to a group -/
+def liftP (g : α → W) (hg : ∀ u v, R u v → ev g u = ev g v) : PresentedGrp α R →* W where
+  toFun := Quot.lift (ev g) (fun _ _ h => ev_resp g hg h)
+  map_one' := by
+    show ev g [] = 1
+    simp [ev]
   map_mul' x y := Quot.inductionOn x fun u => Quot.inductionOn y fun v =>
-    evalWord_append f u v
+    ev_append g u v
 
-private lemma presLift_of {α : Type*} {R : GenWord α → GenWord α → Prop} {G : Type*} [Group G]
-    (f : α → G) (hR : ∀ u v, R u v → evalWord f u = evalWord f v) (a : α) :
-    presLift f hR (PresentedGrp.of a) = f a := by
-  change f a * 1 = f a
-  exact mul_one _
+lemma liftP_of (g : α → W) (hg : ∀ u v, R u v → ev g u = ev g v) (a : α) :
+    liftP g hg (PresentedGrp.of a) = g a := by
+  show ev g [(a, true)] = g a
+  simp [ev]
 
-private lemma presentedGrp_hom_ext {α : Type*} {R : GenWord α → GenWord α → Prop}
-    {G : Type*} [Group G] {φ ψ : PresentedGrp α R →* G}
-    (h : ∀ a, φ (PresentedGrp.of a) = ψ (PresentedGrp.of a)) : φ = ψ := by
+lemma presHom_ext (f₁ f₂ : PresentedGrp α R →* W)
+    (h : ∀ a, f₁ (PresentedGrp.of a) = f₂ (PresentedGrp.of a)) : f₁ = f₂ := by
   ext x
-  refine Quot.inductionOn x fun w => ?_
-  induction w with
-  | nil =>
-    change φ 1 = ψ 1
-    simp
-  | cons p t ih =>
-    rcases p with ⟨a, b⟩
-    let elem (w : GenWord α) : PresentedGrp α R := Quot.mk (PresRel R) w
-    have hcons : elem ((a, b) :: t) = elem [(a, b)] * elem t := rfl
-    change φ (elem ((a, b) :: t)) = ψ (elem ((a, b) :: t))
-    rw [hcons, map_mul, map_mul]
-    change φ (elem [(a, b)]) * φ (Quot.mk (PresRel R) t) =
-      ψ (elem [(a, b)]) * ψ (Quot.mk (PresRel R) t)
-    rw [ih]
-    congr 1
-    cases b
-    · have hinv : elem [(a, false)] = (PresentedGrp.of a)⁻¹ := by
-        apply eq_inv_of_mul_eq_one_left
-        exact Quot.sound (PresRel.inv_right a false)
-      rw [hinv, map_inv, map_inv, h]
-    · exact h a
+  induction x using Quot.ind with
+  | mk w =>
+    induction w with
+    | nil => exact (map_one f₁).trans (map_one f₂).symm
+    | cons p t ih =>
+      have e : (Quot.mk (PresRel R) (p :: t) : PresentedGrp α R) =
+          mkP R [p] * mkP R t := rfl
+      rw [e, map_mul, map_mul]
+      erw [ih]
+      obtain ⟨a, b⟩ := p
+      cases b
+      · have e2 : mkP R [(a, false)] = (PresentedGrp.of a)⁻¹ := rfl
+        rw [e2, map_inv, map_inv, h]
+        rfl
+      · show f₁ (PresentedGrp.of a) * _ = f₂ (PresentedGrp.of a) * _
+        rw [h]
+        rfl
 
-private lemma symmGen_far {n : Nat} {i j : Fin (n - 1)} (h : far i j) :
-    symmGen i * symmGen j = symmGen j * symmGen i :=
-  Quot.sound (PresRel.rel (SymmRel.of_braid (BraidRel.far_comm h)))
+lemma rel_eq {u v : GenWord α} (h : R u v) :
+    (Quot.mk _ u : PresentedGrp α R) = Quot.mk _ v := Quot.sound (PresRel.rel h)
 
-private lemma symmGen_braid {n : Nat} {i j : Fin (n - 1)} (h : adj i j) :
-    symmGen i * symmGen j * symmGen i = symmGen j * symmGen i * symmGen j :=
-  Quot.sound (PresRel.rel (SymmRel.of_braid (BraidRel.braid h)))
+end Pres
 
-private lemma symmGen_invol {n : Nat} (i : Fin (n - 1)) :
-    symmGen i * symmGen i = 1 :=
-  Quot.sound (PresRel.rel (SymmRel.invol i))
+lemma far_val {m : ℕ} {i j : Fin m} (h : far i j) : i.val + 1 < j.val ∨ j.val + 1 < i.val := h
 
-private def iotaB (n : Nat) : BraidGroup n →* VirtualBraidGroup n :=
-  presLift vbSigma (fun _ _ h => by
-    cases h with
-    | far_comm hf => exact Quot.sound (PresRel.rel (VBRel.real_far hf))
-    | braid ha => exact Quot.sound (PresRel.rel (VBRel.real_braid ha)))
+-- relations in the symmetric group
+lemma S_far {n : ℕ} {i j : Fin (n - 1)} (h : far i j) :
+    symmGen (n := n) i * symmGen j = symmGen j * symmGen i :=
+  rel_eq (SymmRel.of_braid (BraidRel.far_comm h))
 
-private def iotaS (n : Nat) : SymmGroup n →* VirtualBraidGroup n :=
-  presLift vbTau (fun _ _ h => by
-    cases h with
-    | of_braid hb =>
-      cases hb with
-      | far_comm hf => exact Quot.sound (PresRel.rel (VBRel.virt_far hf))
-      | braid ha => exact Quot.sound (PresRel.rel (VBRel.virt_braid ha))
-    | invol i => exact Quot.sound (PresRel.rel (VBRel.virt_invol i)))
+lemma S_braid {n : ℕ} {i j : Fin (n - 1)} (h : adj i j) :
+    symmGen (n := n) i * (symmGen j * symmGen i) = symmGen j * (symmGen i * symmGen j) :=
+  rel_eq (SymmRel.of_braid (BraidRel.braid h))
 
-private lemma diagRel {n : Nat} {u v : GenWord (Fin (n - 1) ⊕ Fin (n - 1))}
-    (h : VBRel n u v) : evalWord (Sum.elim symmGen symmGen) u =
-      evalWord (Sum.elim symmGen symmGen) v := by
+lemma S_inv {n : ℕ} (i : Fin (n - 1)) : symmGen (n := n) i * symmGen i = 1 :=
+  rel_eq (SymmRel.invol i)
+
+lemma S_braid' {n : ℕ} {i j : Fin (n - 1)} (h : adj i j) :
+    symmGen (n := n) i * symmGen j * symmGen i = symmGen j * symmGen i * symmGen j := by
+  simpa only [mul_assoc] using S_braid h
+
+-- the representation
+lemma adj_cases {m : ℕ} {i j : Fin m} (h : adj i j) :
+    j.val = i.val + 1 ∨ i.val = j.val + 1 := by
+  rcases h with h | h <;> omega
+
+lemma rep_braid (a b : ℕ) (h : b = a + 1 ∨ a = b + 1) :
+    sigP a * (sigP b * sigP a) = sigP b * (sigP a * sigP b) := by
+  rcases h with rfl | rfl
+  · exact ss_braid1 a
+  · exact (ss_braid1 b).symm
+
+lemma rep_tbraid (a b : ℕ) (h : b = a + 1 ∨ a = b + 1) :
+    tauP a * (tauP b * tauP a) = tauP b * (tauP a * tauP b) := by
+  rcases h with rfl | rfl
+  · exact tt_braid1 a
+  · exact (tt_braid1 b).symm
+
+lemma rep_mbraid (a b : ℕ) (h : b = a + 1 ∨ a = b + 1) :
+    tauP a * (sigP b * tauP a) = tauP b * (sigP a * tauP b) := by
+  rcases h with rfl | rfl
+  · exact ts_braid1 a
+  · exact ts_braid2 b
+
+def repG {n : ℕ} : Fin (n - 1) ⊕ Fin (n - 1) → Equiv.Perm (ℕ × ℤ) :=
+  Sum.elim (fun i => sigP i.val) (fun i => tauP i.val)
+
+lemma rep_ok (n : ℕ) : ∀ u v, VBRel n u v → ev repG u = ev repG v := by
+  intro u v h
   cases h with
-  | real_far hf | virt_far hf => simpa [evalWord] using symmGen_far hf
-  | real_braid ha | virt_braid ha => simpa [evalWord, mul_assoc] using symmGen_braid ha
-  | virt_invol i => simpa [evalWord] using symmGen_invol i
-  | mixed hm =>
-    cases hm with
-    | mixed_far hf => simpa [evalWord] using symmGen_far hf
-    | mixed_braid ha => simpa [evalWord, mul_assoc] using symmGen_braid ha
+  | real_far h => simpa [ev, repG] using ss_far _ _ (far_val h)
+  | real_braid h => simpa [ev, repG] using rep_braid _ _ (adj_cases h)
+  | virt_far h => simpa [ev, repG] using tt_far _ _ (far_val h)
+  | virt_braid h => simpa [ev, repG] using rep_tbraid _ _ (adj_cases h)
+  | virt_invol i => simpa [ev, repG] using tt_inv i.val
+  | mixed h =>
+    cases h with
+    | mixed_far h => simpa [ev, repG] using st_far _ _ (far_val h)
+    | mixed_braid h => simpa [ev, repG] using rep_mbraid _ _ (adj_cases h)
 
-private lemma forgetRel {n : Nat} {u v : GenWord (Fin (n - 1) ⊕ Fin (n - 1))}
-    (h : VBRel n u v) : evalWord (Sum.elim (fun _ => 1) symmGen) u =
-      evalWord (Sum.elim (fun _ => 1) symmGen) v := by
+def repH (n : ℕ) : VirtualBraidGroup n →* Equiv.Perm (ℕ × ℤ) := liftP repG (rep_ok n)
+
+-- forget and diag
+def fgG {n : ℕ} : Fin (n - 1) ⊕ Fin (n - 1) → SymmGroup n :=
+  Sum.elim (fun _ => 1) (fun i => symmGen i)
+
+def dgG {n : ℕ} : Fin (n - 1) ⊕ Fin (n - 1) → SymmGroup n :=
+  Sum.elim (fun i => symmGen i) (fun i => symmGen i)
+
+lemma fg_ok (n : ℕ) : ∀ u v, VBRel n u v → ev (fgG (n := n)) u = ev fgG v := by
+  intro u v h
   cases h with
-  | real_far _ | real_braid _ => simp [evalWord]
-  | virt_far hf => simpa [evalWord] using symmGen_far hf
-  | virt_braid ha => simpa [evalWord, mul_assoc] using symmGen_braid ha
-  | virt_invol i => simpa [evalWord] using symmGen_invol i
-  | mixed hm =>
-    cases hm with
-    | mixed_far _ => simp [evalWord]
-    | @mixed_braid i j _ =>
-      simp [evalWord, symmGen_invol i, symmGen_invol j]
-
-private def phiDiag (n : Nat) : VirtualBraidGroup n →* SymmGroup n :=
-  presLift (Sum.elim symmGen symmGen) (fun _ _ => diagRel)
-
-private def phiForget (n : Nat) : VirtualBraidGroup n →* SymmGroup n :=
-  presLift (Sum.elim (fun _ => 1) symmGen) (fun _ _ => forgetRel)
-
-private def psiDiag (n : Nat) : ForbiddenVB n →* SymmGroup n :=
-  presLift (Sum.elim symmGen symmGen) (fun _ _ h => by
+  | real_far h => simp [ev, fgG]
+  | real_braid h => simp [ev, fgG]
+  | virt_far h => simpa [ev, fgG] using S_far h
+  | virt_braid h => simpa [ev, fgG] using S_braid h
+  | virt_invol i => simpa [ev, fgG] using S_inv i
+  | mixed h =>
     cases h with
-    | of_vb hv => exact diagRel hv
-    | forbidden hn =>
-      have ha : adj
-          (⟨0, by omega⟩ : Fin (n - 1)) ⟨1, by omega⟩ :=
-        Or.inl rfl
-      simpa [evalWord, mul_assoc] using symmGen_braid ha)
+    | mixed_far h => simp [ev, fgG]
+    | @mixed_braid i j h =>
+      simp only [ev, fgG, List.map, List.prod_cons, List.prod_nil, Sum.elim_inl, Sum.elim_inr,
+        ite_true, one_mul, mul_one]
+      rw [S_inv, S_inv]
 
-private def psiForget (n : Nat) : ForbiddenVB n →* SymmGroup n :=
-  presLift (Sum.elim (fun _ => 1) symmGen) (fun _ _ h => by
+lemma dg_ok (n : ℕ) : ∀ u v, VBRel n u v → ev (dgG (n := n)) u = ev dgG v := by
+  intro u v h
+  cases h with
+  | real_far h => simpa [ev, dgG] using S_far h
+  | real_braid h => simpa [ev, dgG] using S_braid h
+  | virt_far h => simpa [ev, dgG] using S_far h
+  | virt_braid h => simpa [ev, dgG] using S_braid h
+  | virt_invol i => simpa [ev, dgG] using S_inv i
+  | mixed h =>
     cases h with
-    | of_vb hv => exact forgetRel hv
-    | forbidden _ => simp [evalWord])
+    | mixed_far h => simpa [ev, dgG] using S_far h
+    | mixed_braid h => simpa [ev, dgG] using S_braid h
 
-private def retractB {n : Nat} (hn : n ≤ 2) : VirtualBraidGroup n →* BraidGroup n :=
-  presLift (Sum.elim braidGen (fun _ => 1)) (fun _ _ h => by
-    have no_far : ∀ i j : Fin (n - 1), ¬ far i j := by
-      rintro ⟨i, hi⟩ ⟨j, hj⟩ (h | h) <;> omega
-    have no_adj : ∀ i j : Fin (n - 1), ¬ adj i j := by
-      rintro ⟨i, hi⟩ ⟨j, hj⟩ (h | h) <;> omega
+def fgH (n : ℕ) : VirtualBraidGroup n →* SymmGroup n := liftP fgG (fg_ok n)
+def dgH (n : ℕ) : VirtualBraidGroup n →* SymmGroup n := liftP dgG (dg_ok n)
+
+lemma VT_far {n : ℕ} {i j : Fin (n - 1)} (h : far i j) :
+    vbTau (n := n) i * vbTau j = vbTau j * vbTau i := rel_eq (VBRel.virt_far h)
+lemma VT_braid {n : ℕ} {i j : Fin (n - 1)} (h : adj i j) :
+    vbTau (n := n) i * (vbTau j * vbTau i) = vbTau j * (vbTau i * vbTau j) :=
+  rel_eq (VBRel.virt_braid h)
+lemma VT_inv {n : ℕ} (i : Fin (n - 1)) : vbTau (n := n) i * vbTau i = 1 :=
+  rel_eq (VBRel.virt_invol i)
+lemma VS_far {n : ℕ} {i j : Fin (n - 1)} (h : far i j) :
+    vbSigma (n := n) i * vbSigma j = vbSigma j * vbSigma i := rel_eq (VBRel.real_far h)
+lemma VS_braid {n : ℕ} {i j : Fin (n - 1)} (h : adj i j) :
+    vbSigma (n := n) i * (vbSigma j * vbSigma i) = vbSigma j * (vbSigma i * vbSigma j) :=
+  rel_eq (VBRel.real_braid h)
+
+lemma iS_ok (n : ℕ) : ∀ u v, SymmRel n u v →
+    ev (fun i : Fin (n - 1) => vbTau (n := n) i) u = ev (fun i => vbTau i) v := by
+  intro u v h
+  cases h with
+  | of_braid h =>
     cases h with
-    | real_far hf | virt_far hf => exact False.elim (no_far _ _ hf)
-    | real_braid ha | virt_braid ha => exact False.elim (no_adj _ _ ha)
-    | virt_invol _ => simp [evalWord]
-    | mixed hm =>
-      cases hm with
-      | mixed_far hf => exact False.elim (no_far _ _ hf)
-      | mixed_braid ha => exact False.elim (no_adj _ _ ha))
+    | far_comm h => simpa [ev] using VT_far h
+    | braid h => simpa [ev] using VT_braid h
+  | invol i => simpa [ev] using VT_inv i
 
-private lemma sectionS (n : Nat) : Function.LeftInverse (phiForget n) (iotaS n) := by
-  have h : (phiForget n).comp (iotaS n) = MonoidHom.id _ := by
-    apply presentedGrp_hom_ext
-    intro i
-    change phiForget n (iotaS n (symmGen i)) = symmGen i
-    rw [show iotaS n (symmGen i) = vbTau i from presLift_of _ _ i]
-    exact presLift_of _ _ (Sum.inr i)
-  intro x
-  exact DFunLike.congr_fun h x
+lemma iB_ok (n : ℕ) : ∀ u v, BraidRel n u v →
+    ev (fun i : Fin (n - 1) => vbSigma (n := n) i) u = ev (fun i => vbSigma i) v := by
+  intro u v h
+  cases h with
+  | far_comm h => simpa [ev] using VS_far h
+  | braid h => simpa [ev] using VS_braid h
 
-private lemma sectionB {n : Nat} (hn : n ≤ 2) :
-    Function.LeftInverse (retractB hn) (iotaB n) := by
-  have h : (retractB hn).comp (iotaB n) = MonoidHom.id _ := by
-    apply presentedGrp_hom_ext
-    intro i
-    change retractB hn (iotaB n (braidGen i)) = braidGen i
-    rw [show iotaB n (braidGen i) = vbSigma i from presLift_of _ _ i]
-    exact presLift_of _ _ (Sum.inl i)
-  intro x
-  exact DFunLike.congr_fun h x
+def iSH (n : ℕ) : SymmGroup n →* VirtualBraidGroup n := liftP _ (iS_ok n)
+def iBH (n : ℕ) : BraidGroup n →* VirtualBraidGroup n := liftP _ (iB_ok n)
 
-private lemma splitUnique {G H : Type*} [Group G] [Group H]
-    (p : G →* H) (s : H →* G) (hs : Function.LeftInverse p s) (x : G) :
-    ∃! q : G × H, p q.1 = 1 ∧ x = q.1 * s q.2 := by
-  refine ⟨(x * (s (p x))⁻¹, p x), ⟨?_, ?_⟩, ?_⟩
-  · simp [hs (p x)]
-  · simp
-  · rintro ⟨k, y⟩ ⟨hk, hxy⟩
-    have hy : p x = y := by simpa [hk, hs y] using congrArg p hxy
-    rw [hy, hxy]
-    simp
+lemma small_fin {n : ℕ} (hn : n ≤ 2) (i : Fin (n - 1)) : i.val = 0 := by
+  have := i.isLt; omega
 
-private def cross {α : Type*} [DecidableEq α] (a b : α) (hab : a ≠ b)
-    (t : ℤ) (ht : t = 0 ∨ t = 2) : Equiv.Perm (α → ℤ) where
-  toFun v k := if k = a then t * v a + (1 - t) * v b else if k = b then v a else v k
-  invFun v k := if k = a then v b else if k = b then (1 - t) * v a + t * v b else v k
-  left_inv v := by
-    funext k
-    rcases eq_or_ne k a with rfl | ha
-    · simp [hab.symm]
-    · rcases eq_or_ne k b with rfl | hb
-      · rcases ht with rfl | rfl <;> simp [hab.symm]
-      · simp [ha, hb]
-  right_inv v := by
-    funext k
-    rcases eq_or_ne k a with rfl | ha
-    · rcases ht with rfl | rfl <;> simp [hab.symm]
-    · rcases eq_or_ne k b with rfl | hb
-      · simp [hab.symm]
-      · simp [ha, hb]
-
-private lemma cross_apply {α : Type*} [DecidableEq α] {a b : α} {hab : a ≠ b}
-    {t : ℤ} {ht : t = 0 ∨ t = 2} (v : α → ℤ) (k : α) :
-    cross a b hab t ht v k =
-      (if k = a then t * v a + (1 - t) * v b else if k = b then v a else v k) := rfl
-
-private lemma cross_far {α : Type*} [DecidableEq α] {a b c d : α}
-    (hab : a ≠ b) (hcd : c ≠ d) (hac : a ≠ c) (had : a ≠ d)
-    (hbc : b ≠ c) (hbd : b ≠ d) {s t : ℤ}
-    (hs : s = 0 ∨ s = 2) (ht : t = 0 ∨ t = 2) :
-    cross a b hab s hs * cross c d hcd t ht = cross c d hcd t ht * cross a b hab s hs := by
-  ext v k
-  rcases eq_or_ne k a with rfl | ha
-  swap
-  rcases eq_or_ne k b with rfl | hb
-  swap
-  rcases eq_or_ne k c with rfl | hc
-  swap
-  rcases eq_or_ne k d with rfl | hd
-  all_goals
-    simp [Equiv.Perm.mul_apply, cross_apply, hab.symm, hcd.symm,
-      hac.symm, had.symm, hbc.symm, hbd.symm, *]
-
-private lemma cross_braid {α : Type*} [DecidableEq α] {a b c : α}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) {t : ℤ} (ht : t = 0 ∨ t = 2) :
-    cross a b hab t ht * cross b c hbc t ht * cross a b hab t ht =
-      cross b c hbc t ht * cross a b hab t ht * cross b c hbc t ht := by
-  ext v k
-  rcases eq_or_ne k a with rfl | ha
-  swap
-  rcases eq_or_ne k b with rfl | hb
-  swap
-  rcases eq_or_ne k c with rfl | hc
-  all_goals
-    simp [Equiv.Perm.mul_apply, cross_apply, hab.symm, hbc.symm, hac.symm, *] <;> ring
-
-private lemma cross_mixed {α : Type*} [DecidableEq α] {a b c : α}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
-    cross a b hab 0 (Or.inl rfl) * cross b c hbc 2 (Or.inr rfl) *
-        cross a b hab 0 (Or.inl rfl) =
-      cross b c hbc 0 (Or.inl rfl) * cross a b hab 2 (Or.inr rfl) *
-        cross b c hbc 0 (Or.inl rfl) := by
-  ext v k
-  rcases eq_or_ne k a with rfl | ha
-  swap
-  rcases eq_or_ne k b with rfl | hb
-  swap
-  rcases eq_or_ne k c with rfl | hc
-  all_goals
-    simp [Equiv.Perm.mul_apply, cross_apply, hab.symm, hbc.symm, hac.symm, *]
-
-private lemma cross_invol {α : Type*} [DecidableEq α] {a b : α} (hab : a ≠ b) :
-    cross a b hab 0 (Or.inl rfl) * cross a b hab 0 (Or.inl rfl) = 1 := by
-  ext v k
-  rcases eq_or_ne k a with rfl | ha
-  swap
-  rcases eq_or_ne k b with rfl | hb
-  all_goals simp [Equiv.Perm.mul_apply, Equiv.Perm.one_apply, cross_apply, hab.symm, *]
-
-private lemma cross_not_comm {α : Type*} [DecidableEq α] {a b : α} (hab : a ≠ b) :
-    cross a b hab 2 (Or.inr rfl) * cross a b hab 0 (Or.inl rfl) ≠
-      cross a b hab 0 (Or.inl rfl) * cross a b hab 2 (Or.inr rfl) := by
-  intro h
-  have he := congrArg (fun p : Equiv.Perm (α → ℤ) => p (fun k => if k = a then 1 else 0) a) h
-  norm_num [Equiv.Perm.mul_apply, cross_apply, hab.symm] at he
-  omega
-
-private lemma cross_forbidden {α : Type*} [DecidableEq α] {a b c : α}
-    (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
-    cross a b hab 2 (Or.inr rfl) * cross b c hbc 0 (Or.inl rfl) *
-        cross a b hab 2 (Or.inr rfl) ≠
-      cross b c hbc 0 (Or.inl rfl) * cross a b hab 2 (Or.inr rfl) *
-        cross b c hbc 2 (Or.inr rfl) := by
-  intro h
-  have he := congrArg (fun p : Equiv.Perm (α → ℤ) => p (fun k => if k = a then 1 else 0) a) h
-  norm_num [Equiv.Perm.mul_apply, cross_apply, hab, hab.symm, hbc, hbc.symm, hac, hac.symm] at he
-  omega
-
-private def idx0 {n : Nat} (i : Fin (n - 1)) : Fin n := ⟨i.val, by omega⟩
-private def idx1 {n : Nat} (i : Fin (n - 1)) : Fin n := ⟨i.val + 1, by omega⟩
-
-private lemma endpoints_ne {n : Nat} (i : Fin (n - 1)) : idx0 i ≠ idx1 i := by
-  intro h
-  have hv := congrArg Fin.val h
-  change i.val = i.val + 1 at hv
-  omega
-
-private def indexedCross {n : Nat} (i : Fin (n - 1)) (t : ℤ) (ht : t = 0 ∨ t = 2) :
-    Equiv.Perm (Fin n → ℤ) :=
-  cross (idx0 i) (idx1 i) (endpoints_ne i) t ht
-
-private lemma indexed_far {n : Nat} {i j : Fin (n - 1)} (h : far i j) {s t : ℤ}
-    (hs : s = 0 ∨ s = 2) (ht : t = 0 ∨ t = 2) :
-    indexedCross i s hs * indexedCross j t ht = indexedCross j t ht * indexedCross i s hs := by
-  apply cross_far
-  all_goals
-    intro he
-    have hv := congrArg Fin.val he
-    simp only [idx0, idx1] at hv
-    rcases h with h | h <;> omega
-
-private lemma adjacent_endpoints {n : Nat} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
-    idx1 i = idx0 j ∧ idx0 i ≠ idx1 j :=
-  ⟨Fin.ext h, by
-    intro he
-    have hv := congrArg Fin.val he
-    change i.val = j.val + 1 at hv
-    omega⟩
-
-private lemma indexed_braid_step {n : Nat} {i j : Fin (n - 1)} (h : i.val + 1 = j.val)
-    {t : ℤ} (ht : t = 0 ∨ t = 2) :
-    indexedCross i t ht * indexedCross j t ht * indexedCross i t ht =
-      indexedCross j t ht * indexedCross i t ht * indexedCross j t ht := by
-  obtain ⟨he, hn⟩ := adjacent_endpoints h
-  simpa only [indexedCross, he] using
-    cross_braid (endpoints_ne i) (he ▸ endpoints_ne j : idx1 i ≠ idx1 j) hn ht
-
-private lemma indexed_braid {n : Nat} {i j : Fin (n - 1)} (h : adj i j)
-    {t : ℤ} (ht : t = 0 ∨ t = 2) :
-    indexedCross i t ht * indexedCross j t ht * indexedCross i t ht =
-      indexedCross j t ht * indexedCross i t ht * indexedCross j t ht := by
-  rcases h with h | h
-  · exact indexed_braid_step h ht
-  · exact (indexed_braid_step h ht).symm
-
-private lemma indexed_mixed_step {n : Nat} {i j : Fin (n - 1)} (h : i.val + 1 = j.val) :
-    indexedCross i 0 (Or.inl rfl) * indexedCross j 2 (Or.inr rfl) * indexedCross i 0 (Or.inl rfl) =
-      indexedCross j 0 (Or.inl rfl) * indexedCross i 2 (Or.inr rfl) * indexedCross j 0 (Or.inl rfl) := by
-  obtain ⟨he, hn⟩ := adjacent_endpoints h
-  simpa only [indexedCross, he] using
-    cross_mixed (endpoints_ne i) (he ▸ endpoints_ne j : idx1 i ≠ idx1 j) hn
-
-private lemma indexed_mixed {n : Nat} {i j : Fin (n - 1)} (h : adj i j) :
-    indexedCross i 0 (Or.inl rfl) * indexedCross j 2 (Or.inr rfl) * indexedCross i 0 (Or.inl rfl) =
-      indexedCross j 0 (Or.inl rfl) * indexedCross i 2 (Or.inr rfl) * indexedCross j 0 (Or.inl rfl) := by
-  rcases h with h | h
-  · exact indexed_mixed_step h
-  · exact (indexed_mixed_step h).symm
-
-private def crossGen {n : Nat} : Fin (n - 1) ⊕ Fin (n - 1) → Equiv.Perm (Fin n → ℤ)
-  | .inl i => indexedCross i 2 (Or.inr rfl)
-  | .inr i => indexedCross i 0 (Or.inl rfl)
-
-private def vbRep (n : Nat) : VirtualBraidGroup n →* Equiv.Perm (Fin n → ℤ) :=
-  presLift crossGen (fun _ _ h => by
+lemma back_ok (n : ℕ) (hn : n ≤ 2) : ∀ u v, VBRel n u v →
+    ev (Sum.elim (fun i : Fin (n - 1) => braidGen (n := n) i) (fun _ => 1)) u =
+      ev (Sum.elim (fun i : Fin (n - 1) => braidGen (n := n) i) (fun _ => 1)) v := by
+  intro u v h
+  cases h with
+  | @real_far i j h => exfalso; have := small_fin hn i; have := small_fin hn j; unfold far at h; omega
+  | @real_braid i j h => exfalso; have := small_fin hn i; have := small_fin hn j; unfold adj at h; omega
+  | @virt_far i j h => exfalso; have := small_fin hn i; have := small_fin hn j; unfold far at h; omega
+  | @virt_braid i j h => exfalso; have := small_fin hn i; have := small_fin hn j; unfold adj at h; omega
+  | virt_invol i => simp [ev]
+  | mixed h =>
+    exfalso
     cases h with
-    | real_far hf => simpa [evalWord, crossGen] using indexed_far hf (Or.inr rfl) (Or.inr rfl)
-    | real_braid ha => simpa [evalWord, crossGen, mul_assoc] using indexed_braid ha (Or.inr rfl)
-    | virt_far hf => simpa [evalWord, crossGen] using indexed_far hf (Or.inl rfl) (Or.inl rfl)
-    | virt_braid ha => simpa [evalWord, crossGen, mul_assoc] using indexed_braid ha (Or.inl rfl)
-    | virt_invol i => simpa [evalWord, crossGen, indexedCross] using cross_invol (endpoints_ne i)
-    | mixed hm =>
-      cases hm with
-      | mixed_far hf => simpa [evalWord, crossGen] using indexed_far hf (Or.inr rfl) (Or.inl rfl)
-      | mixed_braid ha => simpa [evalWord, crossGen, mul_assoc] using indexed_mixed ha)
+    | @mixed_far i j h => have := small_fin hn i; have := small_fin hn j; unfold far at h; omega
+    | @mixed_braid i j h => have := small_fin hn i; have := small_fin hn j; unfold adj at h; omega
 
-private lemma repSigma {n : Nat} (i : Fin (n - 1)) :
-    vbRep n (vbSigma i) = indexedCross i 2 (Or.inr rfl) := presLift_of _ _ (Sum.inl i)
+lemma fg_iS (n : ℕ) : (fgH n).comp (iSH n) = MonoidHom.id _ := by
+  apply presHom_ext
+  intro a
+  simp only [MonoidHom.comp_apply, MonoidHom.id_apply, iSH, fgH, liftP_of]
+  show liftP fgG (fg_ok n) (PresentedGrp.of (Sum.inr a)) = _
+  rw [liftP_of]; rfl
 
-private lemma repTau {n : Nat} (i : Fin (n - 1)) :
-    vbRep n (vbTau i) = indexedCross i 0 (Or.inl rfl) := presLift_of _ _ (Sum.inr i)
+lemma forb_ok_d (n : ℕ) : ∀ u v, ForbiddenVBRel n u v → ev (dgG (n := n)) u = ev dgG v := by
+  intro u v h
+  cases h with
+  | of_vb h => exact dg_ok n u v h
+  | forbidden hn =>
+    simpa [ev, dgG] using S_braid (n := n) (i := ⟨0, by omega⟩) (j := ⟨1, by omega⟩)
+      (Or.inl rfl)
 
-private lemma vb_not_comm {n : Nat} (i : Fin (n - 1)) :
-    vbSigma i * vbTau i ≠ vbTau i * vbSigma i := by
-  intro h
-  exact cross_not_comm (endpoints_ne i) (by
-    simpa only [map_mul, repSigma, repTau, indexedCross] using congrArg (vbRep n) h)
+lemma forb_ok_f (n : ℕ) : ∀ u v, ForbiddenVBRel n u v → ev (fgG (n := n)) u = ev fgG v := by
+  intro u v h
+  cases h with
+  | of_vb h => exact fg_ok n u v h
+  | forbidden hn => simp [ev, fgG]
 
-private lemma vb_forbidden {n : Nat} {i j : Fin (n - 1)} (hij : i.val + 1 = j.val) :
-    vbSigma i * vbTau j * vbSigma i ≠ vbTau j * vbSigma i * vbSigma j := by
-  intro h
-  obtain ⟨he, hn⟩ := adjacent_endpoints hij
-  exact cross_forbidden (endpoints_ne i) (he ▸ endpoints_ne j : idx1 i ≠ idx1 j) hn (by
-    simpa only [map_mul, repSigma, repTau, indexedCross, he] using congrArg (vbRep n) h)
+end OMA.S_mo_348223.Pf
 
-end OMA.S_mo_348223.Sol
-
-open OMA.S_mo_348223 OMA.S_mo_348223.Sol in
+open OMA.S_mo_348223 OMA.S_mo_348223.Pf in
 theorem OMA.solution : type_of% @OMA.S_mo_348223.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro G H _ _ π
@@ -393,25 +330,56 @@ theorem OMA.solution : type_of% @OMA.S_mo_348223.main := by
       fun g => by simp, fun h => by simp, fun g => by simp, fun h => by simp, ?_⟩
     intro W _ fG fH
     refine ⟨Monoid.Coprod.lift fG fH, ⟨fun g => by simp, fun h => by simp⟩, ?_⟩
-    intro Φ ⟨hG, hH⟩
+    rintro Φ ⟨h1, h2⟩
     apply Monoid.Coprod.hom_ext
-    · ext g
-      simpa using hG g
-    · ext h
-      simpa using hH h
+    · ext g; simp [h1]
+    · ext h; simp [h2]
   · intro n
-    refine ⟨iotaB n, iotaS n, phiDiag n, phiForget n,
-      fun i => presLift_of _ _ i, fun i => presLift_of _ _ i,
-      fun i => presLift_of _ _ (Sum.inl i), fun i => presLift_of _ _ (Sum.inr i),
-      fun i => presLift_of _ _ (Sum.inl i), fun i => presLift_of _ _ (Sum.inr i),
-      (sectionS n).injective, fun hn => (sectionB hn).injective,
-      splitUnique (phiForget n) (iotaS n) (sectionS n), ?_, ?_, vb_not_comm⟩
+    have hfS : ∀ s, fgH n (iSH n s) = s := fun s => DFunLike.congr_fun (fg_iS n) s
+    refine ⟨iBH n, iSH n, dgH n, fgH n, fun i => liftP_of _ _ i, fun i => liftP_of _ _ i,
+      fun i => liftP_of _ _ _, fun i => liftP_of _ _ _,
+      fun i => liftP_of _ _ _, fun i => liftP_of _ _ _, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro a b hab
+      rw [← hfS a, ← hfS b, hab]
+    · intro hn
+      let back : VirtualBraidGroup n →* BraidGroup n := liftP _ (back_ok n hn)
+      have hb : back.comp (iBH n) = MonoidHom.id _ := by
+        apply presHom_ext
+        intro a
+        show back (iBH n (PresentedGrp.of a)) = PresentedGrp.of a
+        rw [show iBH n (PresentedGrp.of a) = PresentedGrp.of (Sum.inl a) from liftP_of _ _ a]
+        exact liftP_of _ _ _
+      intro a b hab
+      have := congrArg back hab
+      have h1 := DFunLike.congr_fun hb a
+      have h2 := DFunLike.congr_fun hb b
+      simp only [MonoidHom.comp_apply, MonoidHom.id_apply] at h1 h2
+      rw [← h1, ← h2]; exact this
+    · intro x
+      refine ⟨(x * (iSH n (fgH n x))⁻¹, fgH n x), ⟨?_, ?_⟩, ?_⟩
+      · simp [hfS]
+      · simp
+      · rintro ⟨p1, p2⟩ ⟨hp1, hp2⟩
+        have : fgH n x = p2 := by
+          rw [hp2, map_mul, hp1, hfS, one_mul]
+        subst this
+        simp only at hp2
+        refine Prod.ext ?_ rfl
+        show p1 = x * (iSH n (fgH n x))⁻¹
+        rw [eq_mul_inv_iff_mul_eq]
+        exact hp2.symm
     · intro u v h
       cases h <;> rfl
     · intro u v h
       cases h <;> rfl
+    · intro i h
+      have := congrArg (repH n) h
+      simp only [map_mul] at this
+      exact st_ne i.val this
   · intro n hn
-    refine ⟨⟨psiDiag n, psiForget n,
-      fun i => presLift_of _ _ (Sum.inl i), fun i => presLift_of _ _ (Sum.inr i),
-      fun i => presLift_of _ _ (Sum.inl i), fun i => presLift_of _ _ (Sum.inr i)⟩, ?_⟩
-    exact vb_forbidden rfl
+    refine ⟨⟨liftP _ (forb_ok_d n), liftP _ (forb_ok_f n), fun i => liftP_of _ _ _,
+      fun i => liftP_of _ _ _, fun i => liftP_of _ _ _, fun i => liftP_of _ _ _⟩, ?_⟩
+    intro i0 i1 h
+    have := congrArg (repH n) h
+    simp only [map_mul] at this
+    exact forb_ne this

@@ -1,240 +1,154 @@
 import OMAStatements.S_mo_313487
+import Mathlib
+-- Credit: @pankajarm
 
 open OMA.S_mo_313487
 
-private theorem natTrans_ext {A : SmallCat} {P Q : Presheaf A}
-    {α β : NatTrans P Q} (h : ∀ a x, α.app a x = β.app a x) : α = β := by
-  cases α with
-  | mk app₁ nat₁ =>
-    cases β with
-    | mk app₂ nat₂ =>
-      have happ : app₁ = app₂ := by
-        funext a x
-        exact h a x
-      subst happ
-      rfl
+theorem OMA.S_mo_313487.nt_ext {A : SmallCat} {P Q : Presheaf A} {α β : NatTrans P Q}
+    (h : ∀ a x, α.app a x = β.app a x) : α = β := by
+  cases α; cases β; congr; funext a x; exact h a x
 
-private theorem coNatTrans_ext {A : SmallCat} {F G : CoPresheaf A}
-    {α β : CoNatTrans F G} (h : ∀ a x, α.app a x = β.app a x) : α = β := by
-  cases α with
-  | mk app₁ nat₁ =>
-    cases β with
-    | mk app₂ nat₂ =>
-      have happ : app₁ = app₂ := by
-        funext a x
-        exact h a x
-      subst happ
-      rfl
+theorem OMA.S_mo_313487.cnt_ext {A : SmallCat} {P Q : CoPresheaf A} {α β : CoNatTrans P Q}
+    (h : ∀ a x, α.app a x = β.app a x) : α = β := by
+  cases α; cases β; congr; funext a x; exact h a x
 
-private theorem yoneda_nat {A : SmallCat} {a x : A.Obj} {P : Presheaf A}
-    (α : NatTrans (yoneda A a) P) (g : A.Hom x a) :
-    α.app x g = P.map g (α.app a (A.id a)) :=
-  (congrArg (α.app x) (A.comp_id g)).symm.trans (α.natural g (A.id a))
-
-private theorem coyoneda_nat {A : SmallCat} {a x : A.Obj} {G : CoPresheaf A}
-    (β : CoNatTrans (coyoneda A a) G) (g : A.Hom a x) :
-    β.app x g = G.map g (β.app a (A.id a)) :=
-  (congrArg (β.app x) (A.id_comp g)).symm.trans (β.natural g (A.id a))
-
-private def isbellAdj (A : SmallCat) : IsbellAdjunction A where
+def OMA.S_mo_313487.isbAdj (A : SmallCat) : IsbellAdjunction A where
   homEquiv F G :=
     { toFun := fun φ =>
-        { app := fun a x =>
-            { app := fun b g => (φ.app b g).app a x
-              natural := fun {b₁ b₂} f g => by
-                have hnat := φ.natural f g
-                exact congrFun (congrFun (congrArg NatTrans.app hnat) a) x }
-          natural := fun {a₁ a₂} f x => by
-            apply coNatTrans_ext
-            intro b g
-            exact (φ.app b g).natural f x }
+        { app := fun b x =>
+            { app := fun a g => (φ.app a g).app b x
+              natural := fun {a a'} f g => by
+                show (φ.app a' (G.map f g)).app b x = A.comp ((φ.app a g).app b x) f
+                rw [φ.natural]; rfl }
+          natural := fun {b b'} f x => by
+            apply OMA.S_mo_313487.cnt_ext
+            intro a g
+            show (φ.app a g).app b (F.map f x) = A.comp f ((φ.app a g).app b' x)
+            rw [(φ.app a g).natural]; rfl }
       invFun := fun ψ =>
-        { app := fun b g =>
-            { app := fun a x => (ψ.app a x).app b g
-              natural := fun {a₁ a₂} f x => by
-                have hnat := ψ.natural f x
-                exact congrFun (congrFun (congrArg CoNatTrans.app hnat) b) g }
-          natural := fun {b₁ b₂} f g => by
-            apply natTrans_ext
-            intro a x
-            exact (ψ.app a x).natural f g }
-      left_inv := fun φ => by
-        apply coNatTrans_ext
-        intro b g
-        apply natTrans_ext
-        intro a x
-        rfl
-      right_inv := fun ψ => by
-        apply natTrans_ext
-        intro a x
-        apply coNatTrans_ext
-        intro b g
-        rfl }
-  natural_left α φ := by
-    apply natTrans_ext
-    intro a x
-    apply coNatTrans_ext
-    intro b g
-    rfl
-  natural_right β φ := by
-    apply natTrans_ext
-    intro a x
-    apply coNatTrans_ext
-    intro b g
-    rfl
+        { app := fun a g =>
+            { app := fun b x => (ψ.app b x).app a g
+              natural := fun {b b'} f x => by
+                show (ψ.app b (F.map f x)).app a g = A.comp f ((ψ.app b' x).app a g)
+                rw [ψ.natural]; rfl }
+          natural := fun {a a'} f g => by
+            apply OMA.S_mo_313487.nt_ext
+            intro b x
+            show (ψ.app b x).app a' (G.map f g) = A.comp ((ψ.app b x).app a g) f
+            rw [(ψ.app b x).natural]; rfl }
+      left_inv := fun φ => OMA.S_mo_313487.cnt_ext fun a g =>
+        OMA.S_mo_313487.nt_ext fun b x => rfl
+      right_inv := fun ψ => OMA.S_mo_313487.nt_ext fun b x =>
+        OMA.S_mo_313487.cnt_ext fun a g => rfl }
+  natural_left α φ := OMA.S_mo_313487.nt_ext fun b x =>
+        OMA.S_mo_313487.cnt_ext fun a g => rfl
+  natural_right β φ := OMA.S_mo_313487.nt_ext fun b x =>
+        OMA.S_mo_313487.cnt_ext fun a g => rfl
 
-private def isbellOYonedaIso (A : SmallCat) (a : A.Obj) :
-    CoPshIso (isbellO A (yoneda A a)) (coyoneda A a) where
-  hom :=
-    { app := fun _ α => α.app a (A.id a)
-      natural := fun _ _ => rfl }
-  inv :=
-    { app := fun _ f => yonedaHom A f
-      natural := fun {b₁ b₂} f g => by
-        apply natTrans_ext
-        intro x h
-        exact (A.comp_assoc h g f).symm }
-  hom_inv := by
-    apply coNatTrans_ext
-    intro b α
-    apply natTrans_ext
-    intro x g
-    exact (yoneda_nat α g).symm
-  inv_hom := by
-    apply coNatTrans_ext
-    intro b f
-    exact A.id_comp f
+theorem OMA.S_mo_313487.yon_nat {A : SmallCat} {a c : A.Obj}
+    (α : NatTrans (yoneda A a) (yoneda A c)) (b : A.Obj) (x : A.Hom b a) :
+    α.app b x = A.comp x (α.app a (A.id a)) := by
+  have := α.natural x (A.id a)
+  simp only [yoneda] at this
+  rw [← this, A.comp_id]
 
-private def isbellSpecCoyonedaIso (A : SmallCat) (a : A.Obj) :
-    PshIso (isbellSpec A (coyoneda A a)) (yoneda A a) where
-  hom :=
-    { app := fun _ β => β.app a (A.id a)
-      natural := fun _ _ => rfl }
-  inv :=
-    { app := fun _ f => coyonedaHom A f
-      natural := fun {b₁ b₂} f g => by
-        apply coNatTrans_ext
-        intro x h
-        exact A.comp_assoc f g h }
-  hom_inv := by
-    apply natTrans_ext
-    intro b β
-    apply coNatTrans_ext
-    intro x g
-    exact (coyoneda_nat β g).symm
-  inv_hom := by
-    apply natTrans_ext
-    intro b f
-    exact A.comp_id f
-
-private theorem isbellUnit_yoneda_iso (A : SmallCat) (a : A.Obj) :
+theorem OMA.S_mo_313487.unit_iso (A : SmallCat) (a : A.Obj) :
     IsPshIso (isbellUnit A (yoneda A a)) := by
-  let β : NatTrans (isbellSpec A (isbellO A (yoneda A a))) (yoneda A a) :=
-    { app := fun _ γ => γ.app a (NatTrans.id (yoneda A a))
-      natural := fun _ _ => rfl }
-  refine ⟨β, ?_, ?_⟩
-  · apply natTrans_ext
-    intro b f
-    rfl
-  · apply natTrans_ext
-    intro b γ
-    apply coNatTrans_ext
-    intro c α
-    dsimp [NatTrans.comp, isbellUnit, β]
-    have hα : α = (isbellO A (yoneda A a)).map (α.app a (A.id a)) (NatTrans.id (yoneda A a)) := by
-      apply natTrans_ext
-      intro x g
-      exact yoneda_nat α g
-    have hγ := γ.natural (α.app a (A.id a)) (NatTrans.id (yoneda A a))
-    rw [← hα] at hγ
-    exact (yoneda_nat α (γ.app a (NatTrans.id (yoneda A a)))).trans hγ.symm
+  refine ⟨{ app := fun b β => β.app a (NatTrans.id (yoneda A a))
+            natural := fun {b b'} f β => rfl }, ?_, ?_⟩
+  · exact OMA.S_mo_313487.nt_ext fun b x => rfl
+  · apply OMA.S_mo_313487.nt_ext
+    intro b (β : CoNatTrans (isbellO A (yoneda A a)) (coyoneda A b))
+    apply OMA.S_mo_313487.cnt_ext
+    intro c (α : NatTrans (yoneda A a) (yoneda A c))
+    show α.app b (β.app a (NatTrans.id (yoneda A a))) = β.app c α
+    have hα : α = (isbellO A (yoneda A a)).map (α.app a (A.id a)) (NatTrans.id (yoneda A a)) :=
+      OMA.S_mo_313487.nt_ext fun d y => OMA.S_mo_313487.yon_nat α d y
+    exact (OMA.S_mo_313487.yon_nat α b _).trans ((β.natural _ _).symm.trans
+      (congrArg (β.app c) hα.symm))
 
-private def restrictCoCorepIso (A : SmallCat) (F : Presheaf A) :
-    CoPshIso (restrictCoAlongYoneda A (corepOnPsh A F)) (isbellO A F) where
-  hom := { app := fun _ x => x, natural := fun _ _ => rfl }
-  inv := { app := fun _ x => x, natural := fun _ _ => rfl }
-  hom_inv := rfl
-  inv_hom := rfl
+theorem OMA.S_mo_313487.solution_aux : type_of% @OMA.S_mo_313487.main := by
+  refine ⟨fun A => ⟨OMA.S_mo_313487.isbAdj A⟩, fun A a => ⟨?_, ?_, OMA.S_mo_313487.unit_iso A a⟩,
+    fun A F => ?_, fun A G => ?_, ?_, ⟨OMA.S_mo_313487.unit_iso OneCat (), ?_⟩, ?_⟩
+  · refine ⟨⟨{ app := fun c α => α.app a (A.id a), natural := ?_ },
+      { app := fun c f => yonedaHom A f, natural := ?_ }, ?_, ?_⟩⟩
+    · intro c d f α
+      show A.comp (α.app a (A.id a)) f = A.comp (α.app a (A.id a)) f
+      rfl
+    · intro c d f g
+      apply OMA.S_mo_313487.nt_ext; intro b x
+      exact (A.comp_assoc x g f).symm
+    · apply OMA.S_mo_313487.cnt_ext; intro c α
+      apply OMA.S_mo_313487.nt_ext; intro b x
+      exact (OMA.S_mo_313487.yon_nat α b x).symm
+    · apply OMA.S_mo_313487.cnt_ext; intro c f
+      exact A.id_comp f
+  · refine ⟨⟨{ app := fun c β => β.app a (A.id a), natural := ?_ },
+      { app := fun c f => coyonedaHom A f, natural := ?_ }, ?_, ?_⟩⟩
+    · intro c d f β; rfl
+    · intro c d f g
+      apply OMA.S_mo_313487.cnt_ext; intro b x
+      exact A.comp_assoc f g x
+    · apply OMA.S_mo_313487.nt_ext; intro c (β : CoNatTrans (coyoneda A a) (coyoneda A c))
+      apply OMA.S_mo_313487.cnt_ext; intro b x
+      show A.comp (β.app a (A.id a)) x = β.app b x
+      have := β.natural x (A.id a)
+      simp only [coyoneda] at this
+      exact this.symm.trans (congrArg (β.app b) (A.id_comp x))
+    · apply OMA.S_mo_313487.nt_ext; intro c f
+      exact A.comp_id f
+  · exact ⟨⟨{ app := fun _ x => x, natural := fun _ _ => rfl },
+      { app := fun _ x => x, natural := fun _ _ => rfl }, rfl, rfl⟩⟩
+  · refine ⟨⟨{ app := fun c α => α.app c (A.id c), natural := ?_ },
+      { app := fun c g => { app := fun b h => G.map h g, natural := ?_ }, natural := ?_ }, ?_, ?_⟩⟩
+    · intro c d f (α : NatTrans (yoneda A d) G)
+      show α.app c (A.comp (A.id c) f) = G.map f (α.app d (A.id d))
+      exact (congrArg (α.app c) ((A.id_comp f).trans (A.comp_id f).symm)).trans (α.natural f (A.id d))
+    · intro b b' f h
+      exact G.map_comp f h g
+    · intro c d f g
+      apply OMA.S_mo_313487.nt_ext; intro b h
+      exact (G.map_comp h f g).symm
+    · apply OMA.S_mo_313487.nt_ext; intro c (α : NatTrans (yoneda A c) G)
+      apply OMA.S_mo_313487.nt_ext; intro b h
+      show G.map h (α.app c (A.id c)) = α.app b h
+      exact (α.natural h (A.id c)).symm.trans (congrArg (α.app b) (A.comp_id h))
+    · apply OMA.S_mo_313487.nt_ext; intro c g
+      exact G.map_id g
+  · intro K M A a a' ha ha'
+    obtain ⟨h1, h2⟩ := M.lax_idem a ha
+    obtain ⟨h1', h2'⟩ := M.lax_idem a' ha'
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    · have := M.Tmap_anti h2
+      rw [M.Tmap_comp, M.Tmap_id] at this
+      exact this
+    · have := M.Tmap_anti h1
+      rw [M.Tmap_comp, M.Tmap_id] at this
+      exact this
+    · -- a = a ∘ id ≤ a ∘ (η ∘ a') = (a ∘ η) ∘ a' ≤ id ∘ a' = a'
+      have s1 : K.le (K.comp a (K.id (M.T A))) (K.comp a (K.comp (M.η A) a')) :=
+        K.comp_mono (K.le_refl a) h1'
+      rw [K.comp_id, ← K.comp_assoc] at s1
+      have s2 : K.le (K.comp (K.comp a (M.η A)) a') (K.comp (K.id A) a') :=
+        K.comp_mono h2 (K.le_refl a')
+      rw [K.id_comp] at s2
+      exact K.le_trans s1 s2
+    · have s1 : K.le (K.comp a' (K.id (M.T A))) (K.comp a' (K.comp (M.η A) a)) :=
+        K.comp_mono (K.le_refl a') h1
+      rw [K.comp_id, ← K.comp_assoc] at s1
+      have s2 : K.le (K.comp (K.comp a' (M.η A)) a) (K.comp (K.id A) a) :=
+        K.comp_mono h2' (K.le_refl a)
+      rw [K.id_comp] at s2
+      exact K.le_trans s1 s2
+  · refine ⟨(0 : Int), rfl, ⟨Int.le_refl 0, Int.le_refl 0⟩, ⟨Int.le_refl 0, Int.le_refl 0⟩⟩
+  · rintro ⟨β, h1, _⟩
+    have e1 := congrArg (fun γ => γ.app () true) h1
+    have e2 := congrArg (fun γ => γ.app () false) h1
+    simp only [NatTrans.comp, NatTrans.id] at e1 e2
+    have : (isbellUnit OneCat boolPsh).app () true = (isbellUnit OneCat boolPsh).app () false :=
+      OMA.S_mo_313487.cnt_ext fun _ _ => rfl
+    rw [this] at e1
+    rw [e1] at e2
+    exact Bool.noConfusion e2
 
-private def restrictContraRepIso (A : SmallCat) (G : Presheaf A) :
-    PshIso (restrictContraAlongYoneda A (repOnPsh A G)) G where
-  hom :=
-    { app := fun a α => α.app a (A.id a)
-      natural := fun {a b} f α => by
-        dsimp [restrictContraAlongYoneda, repOnPsh, NatTrans.comp, yonedaHom]
-        rw [A.id_comp]
-        exact yoneda_nat α f }
-  inv :=
-    { app := fun _ x =>
-        { app := fun _ f => G.map f x
-          natural := fun g f => G.map_comp g f x }
-      natural := fun {a b} f x => by
-        apply natTrans_ext
-        intro c h
-        dsimp [restrictContraAlongYoneda, repOnPsh, NatTrans.comp, yonedaHom]
-        exact (G.map_comp h f x).symm }
-  hom_inv := by
-    apply natTrans_ext
-    intro a α
-    apply natTrans_ext
-    intro c g
-    exact (yoneda_nat α g).symm
-  inv_hom := by
-    apply natTrans_ext
-    intro a x
-    exact G.map_id x
-
-private theorem unidetermined_lax_idem_laws (K : PosetCat) (M : UnideterminedLaxIdemMonad K)
-    (A : K.Obj) (a a' : K.Hom (M.T A) A) (ha : M.IsAlg a) (ha' : M.IsAlg a') :
-    K.Adj (M.Tmap a) (M.μ A) ∧ K.le a a' ∧ K.le a' a := by
-  rcases M.lax_idem a ha with ⟨hunit, hcounit⟩
-  rcases M.lax_idem a' ha' with ⟨hunit', hcounit'⟩
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-  · have h := M.Tmap_anti hcounit
-    rw [M.Tmap_id, M.Tmap_comp] at h
-    exact h
-  · have h := M.Tmap_anti hunit
-    rw [M.Tmap_id, M.Tmap_comp] at h
-    exact h
-  · have h1 : K.le (K.comp a (K.id (M.T A))) (K.comp a (K.comp (M.η A) a')) :=
-      K.comp_mono (K.le_refl a) hunit'
-    rw [K.comp_id, ← K.comp_assoc] at h1
-    have h2 : K.le (K.comp (K.comp a (M.η A)) a') (K.comp (K.id A) a') :=
-      K.comp_mono hcounit (K.le_refl a')
-    rw [K.id_comp] at h2
-    exact K.le_trans h1 h2
-  · have h1 : K.le (K.comp a' (K.id (M.T A))) (K.comp a' (K.comp (M.η A) a)) :=
-      K.comp_mono (K.le_refl a') hunit
-    rw [K.comp_id, ← K.comp_assoc] at h1
-    have h2 : K.le (K.comp (K.comp a' (M.η A)) a) (K.comp (K.id A) a) :=
-      K.comp_mono hcounit' (K.le_refl a)
-    rw [K.id_comp] at h2
-    exact K.le_trans h1 h2
-
-private theorem boolPsh_not_isbell_selfDual :
-    ¬ IsPshIso (isbellUnit OneCat boolPsh) := by
-  rintro ⟨β, h1, _⟩
-  have heq : (isbellUnit OneCat boolPsh).app () true =
-      (isbellUnit OneCat boolPsh).app () false := by
-    apply coNatTrans_ext
-    intro u α
-    rfl
-  have htrue : β.app () ((isbellUnit OneCat boolPsh).app () true) = true :=
-    congrFun (congrFun (congrArg NatTrans.app h1) ()) true
-  have hfalse : β.app () ((isbellUnit OneCat boolPsh).app () false) = false :=
-    congrFun (congrFun (congrArg NatTrans.app h1) ()) false
-  have htf : true = false := htrue.symm.trans ((congrArg (β.app ()) heq).trans hfalse)
-  exact Bool.noConfusion htf
-
-theorem OMA.solution : type_of% @OMA.S_mo_313487.main :=
-  ⟨fun A => ⟨isbellAdj A⟩,
-   fun A a => ⟨⟨isbellOYonedaIso A a⟩, ⟨isbellSpecCoyonedaIso A a⟩, isbellUnit_yoneda_iso A a⟩,
-   fun A F => ⟨restrictCoCorepIso A F⟩,
-   fun A G => ⟨restrictContraRepIso A G⟩,
-   fun K M A a a' ha ha' => unidetermined_lax_idem_laws K M A a a' ha ha',
-   ⟨isbellUnit_yoneda_iso OneCat (),
-    ⟨IntPosetCat.id (), rfl,
-     intUnideterminedMonad.lax_idem (IntPosetCat.id ()) rfl,
-     (unidetermined_lax_idem_laws IntPosetCat intUnideterminedMonad ()
-       (IntPosetCat.id ()) (IntPosetCat.id ()) rfl rfl).1⟩⟩,
-   boolPsh_not_isbell_selfDual⟩
+theorem OMA.solution : type_of% @OMA.S_mo_313487.main := OMA.S_mo_313487.solution_aux

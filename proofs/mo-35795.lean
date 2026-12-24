@@ -1,488 +1,290 @@
 import OMAStatements.S_mo_35795
-import Mathlib
-
-namespace OMA.Helper_mo_35795
+import Mathlib.Data.Finset.Sort
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Logic.Equiv.Fin.Rotate
+import Mathlib.Data.Fin.Tuple.Reflection
+import Mathlib.Tactic
 
 open OMA.S_mo_35795
+open scoped BigOperators
 
-private lemma sum_le_prefix_of_dominant {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {m : ℕ} {lam : Weight K m} (hlam : IsDominant lam) (T : Finset (Fin m)) :
-    ∑ j ∈ T, lam j ≤ ∑ j : Fin m, if j.1 < T.card then lam j else 0 := by
-  let A : Finset (Fin m) := Finset.univ.filter (fun j : Fin m => j.1 < T.card)
-  have hsumA : (∑ j : Fin m, if j.1 < T.card then lam j else 0) = ∑ j ∈ A, lam j := by
-    rw [Finset.sum_filter]
-  rw [hsumA]
-  have hcardT : T.card ≤ m := by
-    simpa [Fintype.card_fin] using Finset.card_le_univ T
-  have hcardA : A.card = T.card := by
-    have := Fin.card_filter_val_lt (n := m) (m := T.card)
-    simp only [A]
-    rw [this]
-    omega
-  by_cases hT0 : T.card = 0
-  · have hT : T = ∅ := Finset.card_eq_zero.mp hT0
-    have hA : A = ∅ := Finset.card_eq_zero.mp (hcardA.trans hT0)
-    rw [hT, hA]
-  · let x : Fin m := ⟨T.card - 1, by omega⟩
-    have hcard_sdiff : (T \ A).card = (A \ T).card := by
-      have h1 := Finset.card_sdiff_add_card_inter T A
-      have h2 := Finset.card_sdiff_add_card_inter A T
-      rw [Finset.inter_comm A T] at h2
-      omega
-    have hle1 : ∑ j ∈ T \ A, lam j ≤ ∑ _ ∈ T \ A, lam x := by
-      refine Finset.sum_le_sum fun j hj => ?_
-      have hjA : j ∉ A := (Finset.mem_sdiff.mp hj).2
-      have hnotlt : ¬ j.1 < T.card := fun hlt => hjA (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hlt⟩)
-      exact hlam x j (by change T.card - 1 ≤ j.1; omega)
-    have hle2 : ∑ _ ∈ A \ T, lam x ≤ ∑ i ∈ A \ T, lam i := by
-      refine Finset.sum_le_sum fun i hi => ?_
-      have hiA : i ∈ A := (Finset.mem_sdiff.mp hi).1
-      have hilt : i.1 < T.card := (Finset.mem_filter.mp hiA).2
-      exact hlam i x (by change i.1 ≤ T.card - 1; omega)
-    have hnsmul : ∑ _ ∈ T \ A, lam x = ∑ _ ∈ A \ T, lam x := by
-      simp [Finset.sum_const, hcard_sdiff]
-    have hTsplit := Finset.sum_inter_add_sum_sdiff T A lam
-    have hAsplit := Finset.sum_inter_add_sum_sdiff A T lam
-    rw [Finset.inter_comm A T] at hAsplit
-    linarith
+namespace OMA.P_mo_35795
 
-private lemma part1 {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {m : ℕ}
-    (lam mu : Weight K m) (hlam : IsDominant lam) (hmu : InWeylConvHull lam mu) :
-    IsMajorized mu lam := by
-  rcases hmu with ⟨k, c, σ, hc0, hc1, hrep⟩
-  refine ⟨?_, ?_⟩
-  · calc
-      ∑ i : Fin m, mu i
-          = ∑ i : Fin m, ∑ t : Fin k, c t * lam (σ t i) :=
-              Finset.sum_congr rfl fun i _ => hrep i
-      _ = ∑ t : Fin k, ∑ i : Fin m, c t * lam (σ t i) := Finset.sum_comm
-      _ = ∑ t : Fin k, c t * ∑ i : Fin m, lam (σ t i) := by
-            refine Finset.sum_congr rfl fun t _ => (Finset.mul_sum _ _ _).symm
-      _ = ∑ t : Fin k, c t * ∑ j : Fin m, lam j := by
-            refine Finset.sum_congr rfl fun t _ => ?_
-            congr 1
-            exact Equiv.sum_comp (σ t) lam
-      _ = (∑ t : Fin k, c t) * ∑ j : Fin m, lam j := (Finset.sum_mul _ _ _).symm
-      _ = ∑ j : Fin m, lam j := by rw [hc1, one_mul]
-  · intro S
-    let rhs := ∑ j : Fin m, if j.1 < S.card then lam j else 0
-    have hsum : ∑ i ∈ S, mu i = ∑ t : Fin k, c t * ∑ i ∈ S, lam (σ t i) := by
-      calc
-        ∑ i ∈ S, mu i
-            = ∑ i ∈ S, ∑ t : Fin k, c t * lam (σ t i) :=
-                Finset.sum_congr rfl fun i _ => hrep i
-        _ = ∑ t : Fin k, ∑ i ∈ S, c t * lam (σ t i) := Finset.sum_comm
-        _ = ∑ t : Fin k, c t * ∑ i ∈ S, lam (σ t i) := by
-              refine Finset.sum_congr rfl fun t _ => (Finset.mul_sum _ _ _).symm
-    rw [hsum]
+variable {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
+
+lemma topSum {n : ℕ} {lam : Weight K n} (hl : IsDominant lam) (S : Finset (Fin n)) :
+    ∑ i ∈ S, lam i ≤ ∑ j : Fin n, if j.val < S.card then lam j else 0 := by
+  classical
+  let e := S.orderEmbOfFin rfl
+  have hc : S.card ≤ n := by simpa using Finset.card_le_univ S
+  let p := Fin.castLEEmb hc
+  have hp : Finset.univ.map p = Finset.univ.filter (fun j : Fin n => j.val < S.card) := by
+    ext j
+    simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter]
+    exact ⟨fun ⟨i, h⟩ => h ▸ i.isLt, fun h => ⟨⟨j.val, h⟩, Fin.ext rfl⟩⟩
+  have he (k : ℕ) (q : Fin k ↪o Fin n) (i : Fin k) : i.val ≤ (q i).val := by
+    cases k with
+    | zero => exact Fin.elim0 i
+    | succ k =>
+      induction i using Fin.induction with
+      | zero => exact Nat.zero_le _
+      | succ i ih =>
+        have h := q.strictMono i.castSucc_lt_succ
+        exact Nat.succ_le_of_lt (Nat.lt_of_le_of_lt ih h)
+  have hmap : Finset.univ.map e.toEmbedding = S := S.map_orderEmbOfFin_univ rfl
+  have hleft : (∑ i ∈ S, lam i) = ∑ i : Fin S.card, lam (e i) := by
     calc
-      ∑ t : Fin k, c t * ∑ i ∈ S, lam (σ t i)
-          ≤ ∑ t : Fin k, c t * rhs := by
-            refine Finset.sum_le_sum fun t _ => mul_le_mul_of_nonneg_left ?_ (hc0 t)
-            have hinj : (S.image (σ t)).card = S.card :=
-              Finset.card_image_of_injective S (σ t).injective
-            have hcomp : ∑ i ∈ S, lam (σ t i) = ∑ j ∈ S.image (σ t), lam j := by
-              rw [Finset.sum_image]
-              intro a _ b _ h
-              exact (σ t).injective h
-            rw [hcomp]
-            simpa [rhs, hinj] using sum_le_prefix_of_dominant hlam (S.image (σ t))
-      _ = (∑ t : Fin k, c t) * rhs := (Finset.sum_mul _ _ _).symm
-      _ = rhs := by rw [hc1, one_mul]
+      _ = ∑ i ∈ Finset.univ.map e.toEmbedding, lam i := by rw [hmap]
+      _ = _ := Finset.sum_map _ _ _
+  rw [← Finset.sum_filter, ← hp, Finset.sum_map, hleft]
+  apply Finset.sum_le_sum
+  intro i _
+  exact hl _ _ (he _ e i)
 
-private lemma minimalCosetRep_spec {K : Type*} [LinearOrder K] [AddCommMonoid K] {n : ℕ}
-    (lam : Weight K (n + 1)) (hlam : IsDominant lam) (k : Fin (n + 1)) :
-    IsLeviDominant (minimalCosetRep lam k) ∧ IsInterlacing (minimalCosetRep lam k) lam := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro i j hij
-    simp only [minimalCosetRep, Fin.snoc_castSucc]
-    exact hlam (k.succAbove i) (k.succAbove j) (Fin.succAbove_le_succAbove_iff.mpr hij)
-  · simp only [minimalCosetRep]
-    rw [Fin.sum_univ_castSucc]
-    simp only [Fin.snoc_castSucc, Fin.snoc_last]
+lemma average {ι : Type*} [Fintype ι] {w x : ι → K} {a : K}
+    (hw : ∀ i, 0 ≤ w i) (hs : ∑ i, w i = 1) (hx : ∀ i, x i ≤ a) :
+    ∑ i, w i * x i ≤ a := by
+  calc
+    _ ≤ ∑ i, w i * a := Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hx i) (hw i)
+    _ = a := by rw [← Finset.sum_mul, hs, one_mul]
+
+lemma major {n : ℕ} {lam mu : Weight K n} (hl : IsDominant lam)
+    (hm : InWeylConvHull lam mu) : IsMajorized mu lam := by
+  obtain ⟨m, w, σ, hw, hs, hx⟩ := hm
+  have hsum (S : Finset (Fin n)) :
+      ∑ i ∈ S, mu i = ∑ t, w t * ∑ i ∈ S, lam (σ t i) := by
+    simp only [hx, Finset.mul_sum]
+    rw [Finset.sum_comm]
+  constructor
+  · rw [hsum]
+    simp only [Equiv.sum_comp]
+    rw [← Finset.sum_mul, hs, one_mul]
+  · intro S
+    rw [hsum]
+    apply average hw hs
+    intro t
+    simpa only [Finset.sum_map, Finset.card_map, Equiv.coe_toEmbedding] using
+      topSum hl (S.map (σ t).toEmbedding)
+
+lemma levi {n : ℕ} {lam mu : Weight K (n + 1)} (hl : IsDominant lam)
+    (hm : IsInterlacing mu lam) : IsLeviDominant mu := by
+  intro i j hij
+  rcases lt_or_eq_of_le hij with h | rfl
+  · exact (hm.2 j).2.trans ((hl _ _ (Fin.succ_le_castSucc_iff.mpr h)).trans (hm.2 i).1)
+  · exact le_rfl
+
+lemma rep {n : ℕ} {lam : Weight K (n + 1)} (hl : IsDominant lam) (k : Fin (n + 1)) :
+    IsInterlacing (minimalCosetRep lam k) lam := by
+  constructor
+  · rw [Fin.sum_univ_castSucc]
+    simp only [minimalCosetRep, Fin.snoc_castSucc, Fin.snoc_last]
     rw [Fin.sum_univ_succAbove lam k, add_comm]
   · intro i
-    simp only [minimalCosetRep, Fin.snoc_castSucc]
-    have h1 : i.castSucc ≤ k.succAbove i := by
-      by_cases h : i.castSucc < k
-      · rw [Fin.succAbove_of_castSucc_lt k i h]
-      · rw [Fin.succAbove_of_le_castSucc k i (not_lt.mp h)]
-        exact Fin.castSucc_le_succ i
-    have h2 : k.succAbove i ≤ i.succ := by
-      by_cases h : i.castSucc < k
-      · rw [Fin.succAbove_of_castSucc_lt k i h]
-        exact Fin.castSucc_le_succ i
-      · rw [Fin.succAbove_of_le_castSucc k i (not_lt.mp h)]
-    exact ⟨hlam _ _ h2, hlam _ _ h1⟩
+    simp only [minimalCosetRep, Fin.snoc_castSucc, Fin.succAbove]
+    split <;> exact ⟨hl _ _ (by first | rfl | exact Nat.le_succ _),
+      hl _ _ (by first | rfl | exact Nat.le_succ _)⟩
 
-private lemma isInterlacing_of_inMinCosetConvHull {K : Type*} [Field K] [LinearOrder K]
-    [IsOrderedRing K] {n : ℕ} (lam : Weight K (n + 1))
-    (hrep : ∀ k : Fin (n + 1), IsInterlacing (minimalCosetRep lam k) lam)
-    (mu : Weight K (n + 1)) (hmu : InMinCosetConvHull lam mu) :
-    IsInterlacing mu lam := by
-  rcases hmu with ⟨c, hc0, hc1, hrep_mu⟩
-  refine ⟨?_, ?_⟩
-  · calc
-      ∑ i : Fin (n + 1), mu i
-          = ∑ i : Fin (n + 1), ∑ k : Fin (n + 1), c k * minimalCosetRep lam k i :=
-              Finset.sum_congr rfl fun i _ => hrep_mu i
-      _ = ∑ k : Fin (n + 1), c k * ∑ i : Fin (n + 1), minimalCosetRep lam k i := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun k _ => (Finset.mul_sum _ _ _).symm
-      _ = ∑ k : Fin (n + 1), c k * ∑ i : Fin (n + 1), lam i := by
-            refine Finset.sum_congr rfl fun k _ => by rw [(hrep k).1]
-      _ = (∑ k : Fin (n + 1), c k) * ∑ i : Fin (n + 1), lam i := (Finset.sum_mul _ _ _).symm
-      _ = ∑ i : Fin (n + 1), lam i := by rw [hc1, one_mul]
+lemma minHull {n : ℕ} {lam mu : Weight K (n + 1)} (hl : IsDominant lam)
+    (hm : InMinCosetConvHull lam mu) : IsInterlacing mu lam := by
+  obtain ⟨w, hw, hs, hx⟩ := hm
+  constructor
+  · simp only [hx]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.mul_sum, (rep hl _).1]
+    rw [← Finset.sum_mul, hs, one_mul]
   · intro i
-    rw [hrep_mu i.castSucc]
-    constructor
-    · calc
-        lam i.succ
-            = (∑ k : Fin (n + 1), c k) * lam i.succ := by rw [hc1, one_mul]
-        _ = ∑ k : Fin (n + 1), c k * lam i.succ := Finset.sum_mul _ _ _
-        _ ≤ ∑ k : Fin (n + 1), c k * minimalCosetRep lam k i.castSucc :=
-              Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left ((hrep k).2 i).1 (hc0 k)
-    · calc
-        ∑ k : Fin (n + 1), c k * minimalCosetRep lam k i.castSucc
-            ≤ ∑ k : Fin (n + 1), c k * lam i.castSucc :=
-                Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left ((hrep k).2 i).2 (hc0 k)
-        _ = (∑ k : Fin (n + 1), c k) * lam i.castSucc := (Finset.sum_mul _ _ _).symm
-        _ = lam i.castSucc := by rw [hc1, one_mul]
+    rw [hx]
+    refine ⟨?_, average hw hs (fun k => ((rep hl k).2 i).2)⟩
+    calc
+      lam i.succ = ∑ k, w k * lam i.succ := by rw [← Finset.sum_mul, hs, one_mul]
+      _ ≤ _ := Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left ((rep hl k).2 i).1 (hw k)
 
-private lemma leviDom_and_majorized_of_isInterlacing {K : Type*} [Field K] [LinearOrder K]
-    [IsOrderedRing K] {n : ℕ} (lam : Weight K (n + 1)) (hlam : IsDominant lam)
-    (mu : Weight K (n + 1)) (hmu : IsInterlacing mu lam) :
-    IsLeviDominant mu ∧ IsMajorized mu lam := by
-  refine ⟨?_, hmu.1, ?_⟩
-  · intro i j hij
-    rcases lt_or_eq_of_le hij with hijlt | rfl
-    · have hsucc_le : i.succ ≤ j.castSucc := hijlt
-      exact (hmu.2 j).2.trans ((hlam i.succ j.castSucc hsucc_le).trans (hmu.2 i).1)
-    · exact le_rfl
-  · intro S
-    by_cases hlast : Fin.last n ∈ S
-    · let U : Finset (Fin n) := Finset.univ.filter (fun r : Fin n => r.castSucc ∉ S)
-      have hSc : Sᶜ = U.image Fin.castSucc := by
-        ext x
-        simp only [Finset.mem_compl, Finset.mem_image, Finset.mem_filter, Finset.mem_univ,
-          true_and, U]
-        constructor
-        · intro hx
-          refine Fin.lastCases ?_ (fun r hr => ⟨r, hr, rfl⟩) x hx
-          intro hfl
-          exact (hfl hlast).elim
-        · rintro ⟨r, hr, rfl⟩
-          exact hr
-      let T : Finset (Fin (n + 1)) := U.image Fin.succ
-      have hcardT : T.card = Sᶜ.card := by
-        rw [hSc, Finset.card_image_of_injective _ (Fin.castSucc_injective _),
-            Finset.card_image_of_injective _ (Fin.succ_injective _)]
-      have hcardTc : Tᶜ.card = S.card := by
-        have h1 := Finset.card_compl_add_card T
-        have h2 := Finset.card_compl_add_card S
+lemma interMajor {n : ℕ} {lam mu : Weight K (n + 1)} (hl : IsDominant lam)
+    (hm : IsInterlacing mu lam) : IsMajorized mu lam := by
+  classical
+  refine ⟨hm.1, fun S => ?_⟩
+  by_cases h : Fin.last n ∈ S
+  · let T := Sᶜ.map (finRotate (n + 1)).toEmbedding
+    have htail : ∑ j : Fin (n + 1), (if j.val < S.card then 0 else lam j) ≤ ∑ j ∈ T, lam j := by
+      have hp := topSum hl Tᶜ
+      have ht : Tᶜ.card = S.card := by
+        have hn : S.card ≤ n + 1 := by simpa using Finset.card_le_univ S
+        simp [T, Finset.card_compl]
         omega
-      have hT_le_Sc : ∑ j ∈ T, lam j ≤ ∑ j ∈ Sᶜ, mu j := by
-        rw [hSc, Finset.sum_image (fun _ _ _ _ h => Fin.castSucc_injective _ h),
-            Finset.sum_image (fun _ _ _ _ h => Fin.succ_injective _ h)]
-        exact Finset.sum_le_sum fun r _ => (hmu.2 r).1
-      have hS_add : ∑ j ∈ S, mu j + ∑ j ∈ Sᶜ, mu j = ∑ j : Fin (n + 1), lam j := by
-        rw [Finset.sum_add_sum_compl, hmu.1]
-      have hT_add : ∑ j ∈ T, lam j + ∑ j ∈ Tᶜ, lam j = ∑ j : Fin (n + 1), lam j :=
-        Finset.sum_add_sum_compl T lam
-      have hS_le_Tc : ∑ j ∈ S, mu j ≤ ∑ j ∈ Tᶜ, lam j := by linarith
-      exact hS_le_Tc.trans (by simpa [hcardTc] using sum_le_prefix_of_dominant hlam Tᶜ)
-    · let U : Finset (Fin n) := Finset.univ.filter (fun r : Fin n => r.castSucc ∈ S)
-      have hS : S = U.image Fin.castSucc := by
-        ext x
-        simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, U]
-        constructor
-        · intro hx
-          refine Fin.lastCases ?_ (fun r hr => ⟨r, hr, rfl⟩) x hx
-          intro hfl
-          exact (hlast hfl).elim
-        · rintro ⟨r, hr, rfl⟩
-          exact hr
-      have hle : ∑ j ∈ S, mu j ≤ ∑ j ∈ S, lam j := by
-        rw [hS, Finset.sum_image (fun _ _ _ _ h => Fin.castSucc_injective _ h),
-          Finset.sum_image (fun _ _ _ _ h => Fin.castSucc_injective _ h)]
-        exact Finset.sum_le_sum fun r _ => (hmu.2 r).2
-      exact hle.trans (sum_le_prefix_of_dominant hlam S)
+      rw [ht] at hp
+      have ha := Finset.sum_compl_add_sum T (fun j => lam j)
+      have hb : (∑ j : Fin (n + 1), (if j.val < S.card then lam j else 0)) +
+          (∑ j : Fin (n + 1), (if j.val < S.card then 0 else lam j)) = ∑ j, lam j := by
+        rw [← Finset.sum_add_distrib]
+        exact Finset.sum_congr rfl fun j _ => by split <;> simp_all
+      linarith only [ha, hb, hp]
+    have hc : ∑ j ∈ T, lam j ≤ ∑ j ∈ Sᶜ, mu j := by
+      rw [Finset.sum_map]
+      apply Finset.sum_le_sum
+      intro j hj
+      have hn : j ≠ Fin.last n := fun he => (Finset.mem_compl.mp hj) (he ▸ h)
+      let i := j.castPred hn
+      have hi : i.castSucc = j := Fin.castSucc_castPred j hn
+      have hr : finRotate (n + 1) j = i.succ := by
+        rw [← hi]
+        exact finRotate_of_lt i.isLt
+      change lam (finRotate (n + 1) j) ≤ mu j
+      rw [hr, ← hi]
+      exact (hm.2 i).1
+    have ha := Finset.sum_add_sum_compl S mu
+    have hb : (∑ j : Fin (n + 1), (if j.val < S.card then lam j else 0)) +
+        (∑ j : Fin (n + 1), (if j.val < S.card then 0 else lam j)) = ∑ j, lam j := by
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun j _ => by split <;> simp_all
+    linarith only [ha, hb, hm.1, htail.trans hc]
+  · refine le_trans (Finset.sum_le_sum fun j hj => ?_) (topSum hl S)
+    have hn : j ≠ Fin.last n := fun he => h (he ▸ hj)
+    simpa only [Fin.castSucc_castPred] using (hm.2 (j.castPred hn)).2
 
-private lemma boxVertex_isInterlacing {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    {n : ℕ} (lam : Weight K (n + 1)) (hlam : IsDominant lam) (ε : Fin n → Bool) :
-    IsInterlacing (boxVertex lam ε) lam := by
-  refine ⟨?_, ?_⟩
-  · simp only [boxVertex]
-    rw [Fin.sum_univ_castSucc]
-    simp only [Fin.snoc_castSucc, Fin.snoc_last]
-    ring
-  · intro i
-    simp only [boxVertex, Fin.snoc_castSucc]
-    cases ε i
-    · exact ⟨le_rfl, hlam i.castSucc i.succ (Fin.castSucc_le_succ i)⟩
-    · exact ⟨hlam i.castSucc i.succ (Fin.castSucc_le_succ i), le_rfl⟩
+lemma interpolate {a x b : K} (ha : a ≤ x) (hb : x ≤ b) :
+    ∃ t : K, 0 ≤ t ∧ 0 ≤ 1 - t ∧ t * b + (1 - t) * a = x := by
+  rcases lt_or_eq_of_le (ha.trans hb) with h | h
+  · let t := (x - a) / (b - a)
+    have hd : 0 < b - a := sub_pos.mpr h
+    refine ⟨t, div_nonneg (sub_nonneg.mpr ha) hd.le, sub_nonneg.mpr ?_, ?_⟩
+    · exact (div_le_one₀ hd).mpr (sub_le_sub_right hb a)
+    · have ht : t * (b - a) = x - a := div_mul_cancel₀ _ hd.ne'
+      linarith only [ht]
+  · have hx : a = x := by linarith only [ha, hb, h]
+    subst x
+    exact ⟨0, le_rfl, by simp, by simp⟩
 
-private lemma boxVertex_decomp {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] {n : ℕ}
-    (lam : Weight K (n + 1)) (hlam : IsDominant lam)
-    (mu : Weight K (n + 1)) (hmu : IsInterlacing mu lam) :
-    ∃ w : (Fin n → Bool) → K,
-      (∀ ε, 0 ≤ w ε) ∧
-      (∑ ε : Fin n → Bool, w ε = 1) ∧
+lemma box {n : ℕ} {lam mu : Weight K (n + 1)} (hl : IsDominant lam)
+    (hm : IsInterlacing mu lam) :
+    ∃ w : (Fin n → Bool) → K, (∀ ε, 0 ≤ w ε) ∧ (∑ ε, w ε = 1) ∧
       (∀ ε, IsInterlacing (boxVertex lam ε) lam) ∧
-      ∀ i : Fin (n + 1), mu i = ∑ ε : Fin n → Bool, w ε * boxVertex lam ε i := by
-  let p : Fin n → K := fun i =>
-    if lam i.castSucc = lam i.succ then 1
-    else (mu i.castSucc - lam i.succ) / (lam i.castSucc - lam i.succ)
-  have hp0 : ∀ i, 0 ≤ p i := by
-    intro i
-    dsimp [p]
-    split_ifs with heq
-    · exact zero_le_one
-    · have hle : lam i.succ < lam i.castSucc :=
-        lt_of_le_of_ne (hlam i.castSucc i.succ (Fin.castSucc_le_succ i)) (Ne.symm heq)
-      exact div_nonneg (sub_nonneg.mpr (hmu.2 i).1) (sub_pos.mpr hle).le
-  have hp1 : ∀ i, p i ≤ 1 := by
-    intro i
-    dsimp [p]
-    split_ifs with heq
-    · exact le_rfl
-    · have hlt : lam i.succ < lam i.castSucc :=
-        lt_of_le_of_ne (hlam i.castSucc i.succ (Fin.castSucc_le_succ i)) (Ne.symm heq)
-      exact (div_le_one (sub_pos.mpr hlt)).mpr (sub_le_sub_right (hmu.2 i).2 _)
-  have hp_comb : ∀ i, p i * lam i.castSucc + (1 - p i) * lam i.succ = mu i.castSucc := by
-    intro i
-    dsimp [p]
-    split_ifs with heq
-    · have h1 := (hmu.2 i).1
-      have h2 := (hmu.2 i).2
-      linarith
-    · have hne : lam i.castSucc - lam i.succ ≠ 0 := sub_ne_zero.mpr heq
-      have := div_mul_cancel₀ (mu i.castSucc - lam i.succ) hne
-      linear_combination this
-  let f : Fin n → Bool → K := fun i b => if b then p i else 1 - p i
-  let w : (Fin n → Bool) → K := fun ε => ∏ i : Fin n, f i (ε i)
-  have hw_sum : ∑ ε : Fin n → Bool, w ε = 1 := by
-    dsimp [w]
+      ∀ i, mu i = ∑ ε, w ε * boxVertex lam ε i := by
+  classical
+  choose t ht ht' hmix using fun i : Fin n => interpolate (hm.2 i).1 (hm.2 i).2
+  let f (i : Fin n) (b : Bool) := if b then t i else 1 - t i
+  let v (i : Fin n) (b : Bool) := if b then lam i.castSucc else lam i.succ
+  let w (ε : Fin n → Bool) := ∏ i, f i (ε i)
+  have boolSum (g : Bool → K) : ∑ b, g b = g false + g true := by
+    simp [Fintype.univ_bool, add_comm]
+  have hf (i) : ∑ b, f i b = 1 := by rw [boolSum]; simp [f]
+  have hv (i) : ∑ b, f i b * v i b = mu i.castSucc := by
+    rw [boolSum, add_comm]
+    exact hmix i
+  have hs : ∑ ε, w ε = 1 := by
+    change (∑ ε : Fin n → Bool, ∏ i, f i (ε i)) = 1
     rw [← Fintype.prod_sum]
-    refine Finset.prod_eq_one fun i _ => ?_
-    simp [f]
-  refine ⟨w, ?_, hw_sum, fun ε => boxVertex_isInterlacing lam hlam ε, ?_⟩
-  · intro ε
-    refine Finset.prod_nonneg fun i _ => ?_
-    cases ε i
-    · simp [f, sub_nonneg.mpr (hp1 i)]
-    · simp [f, hp0 i]
-  · have hcoord : ∀ r : Fin n,
-        mu r.castSucc = ∑ ε : Fin n → Bool, w ε * boxVertex lam ε r.castSucc := by
-      intro r
-      let h : Bool → K := fun b => if b then lam r.castSucc else lam r.succ
-      have hbox : ∀ ε : Fin n → Bool, boxVertex lam ε r.castSucc = h (ε r) := by
-        intro ε
-        simp [boxVertex, h]
-      let g : Fin n → Bool → K := fun i b => if i = r then f r b * h b else f i b
-      have hterm : ∀ ε : Fin n → Bool,
-          w ε * boxVertex lam ε r.castSucc = ∏ i : Fin n, g i (ε i) := by
-        intro ε
-        rw [hbox ε]
-        dsimp [w]
-        rw [← Finset.mul_prod_erase Finset.univ (fun i => f i (ε i)) (Finset.mem_univ r)]
-        rw [← Finset.mul_prod_erase Finset.univ (fun i => g i (ε i)) (Finset.mem_univ r)]
-        have hg_r : g r (ε r) = f r (ε r) * h (ε r) := by simp [g]
-        have hg_rest : ∏ i ∈ Finset.univ.erase r, g i (ε i) =
-            ∏ i ∈ Finset.univ.erase r, f i (ε i) := by
-          refine Finset.prod_congr rfl fun i hi => ?_
-          have hne : i ≠ r := (Finset.mem_erase.mp hi).1
-          simp [g, hne]
-        rw [hg_r, hg_rest]
-        ring
-      simp_rw [hterm]
-      rw [← Fintype.prod_sum]
-      rw [Finset.prod_eq_single r]
-      · simp [g, f, h, hp_comb r]
-      · intro i _ hne
-        simp [g, f, hne]
-      · intro hnot
-        exact (hnot (Finset.mem_univ r)).elim
-    intro i
-    refine Fin.lastCases ?_ (fun r => hcoord r) i
-    have hsum_mu : mu (Fin.last n) = (∑ j : Fin (n + 1), lam j) - ∑ r : Fin n, mu r.castSucc := by
-      have := hmu.1
-      rw [Fin.sum_univ_castSucc] at this
-      exact eq_sub_of_add_eq' this
-    have hsum_box : ∀ ε : Fin n → Bool,
-        w ε * boxVertex lam ε (Fin.last n) =
-          w ε * (∑ j : Fin (n + 1), lam j) - ∑ r : Fin n, w ε * boxVertex lam ε r.castSucc := by
-      intro ε
-      rw [← Finset.mul_sum, ← mul_sub]
+    simp only [hf, Finset.prod_const_one]
+  have hb (ε : Fin n → Bool) : IsInterlacing (boxVertex lam ε) lam := by
+    constructor
+    · rw [Fin.sum_univ_castSucc]
       simp [boxVertex]
-    rw [Finset.sum_congr rfl (fun ε _ => hsum_box ε), Finset.sum_sub_distrib,
-      ← Finset.sum_mul, hw_sum, one_mul, Finset.sum_comm]
-    have hsum_r : ∑ r : Fin n, ∑ ε : Fin n → Bool, w ε * boxVertex lam ε r.castSucc =
-        ∑ r : Fin n, mu r.castSucc :=
-      Finset.sum_congr rfl fun r _ => (hcoord r).symm
-    rw [hsum_r, hsum_mu]
+    · intro i
+      simpa only [boxVertex, Fin.snoc_castSucc] using
+        show lam i.succ ≤ v i (ε i) ∧ v i (ε i) ≤ lam i.castSucc from by
+          have h := hl i.castSucc i.succ (Nat.le_succ _)
+          cases ε i <;> simp [v, *]
+  have hx (i : Fin n) : mu i.castSucc = ∑ ε, w ε * boxVertex lam ε i.castSucc := by
+    let g (j : Fin n) (b : Bool) := if j = i then f j b * v j b else f j b
+    have hsum (j) : (∑ b, g j b) = if j = i then mu i.castSucc else 1 := by
+      by_cases h : j = i
+      · subst j; simpa [g] using hv i
+      · simpa [g, h] using hf j
+    have he (ε : Fin n → Bool) : (∏ j, g j (ε j)) = w ε * v i (ε i) := by
+      change (∏ j, g j (ε j)) = (∏ j, f j (ε j)) * v i (ε i)
+      rw [← Finset.prod_erase_mul _ (fun j => g j (ε j)) (Finset.mem_univ i),
+        ← Finset.prod_erase_mul _ (fun j => f j (ε j)) (Finset.mem_univ i)]
+      simp only [g, if_pos rfl, mul_assoc]
+      congr 1
+      exact Finset.prod_congr rfl fun j hj => if_neg (Finset.ne_of_mem_erase hj)
+    simp only [boxVertex, Fin.snoc_castSucc]
+    change mu i.castSucc = ∑ ε, w ε * v i (ε i)
+    simp_rw [← he]
+    rw [← Fintype.prod_sum]
+    simp only [hsum, Fintype.prod_ite_eq']
+  refine ⟨w, fun ε => Finset.prod_nonneg fun i _ => ?_, hs, hb, fun i => ?_⟩
+  · cases ε i <;> simp [f, ht, ht']
+  · refine Fin.lastCases ?_ hx i
+    have trace : ∑ j, (∑ ε, w ε * boxVertex lam ε j) = ∑ j, lam j := by
+      rw [Finset.sum_comm]
+      simp_rw [← Finset.mul_sum, (hb _).1]
+      rw [← Finset.sum_mul, hs, one_mul]
+    have ht := hm.1
+    rw [Fin.sum_univ_castSucc] at trace ht
+    simp_rw [← hx] at trace
+    linarith only [trace, ht]
 
-private lemma sum_fin2_bool {α : Type*} [AddCommMonoid α] (F : (Fin 2 → Bool) → α) :
-    ∑ ε : Fin 2 → Bool, F ε =
-      F (fun i => if i = 0 then true else true) +
-      F (fun i => if i = 0 then true else false) +
-      F (fun i => if i = 0 then false else true) +
-      F (fun i => if i = 0 then false else false) := by
-  let e : (Bool × Bool) ≃ (Fin 2 → Bool) :=
-    { toFun := fun p i => if i = 0 then p.1 else p.2
-      invFun := fun ε => (ε 0, ε 1)
-      left_inv := fun ⟨a, b⟩ => by simp
-      right_inv := fun ε => by ext i; fin_cases i <;> simp }
-  rw [← e.sum_comp]
-  simp only [Fintype.sum_prod_type, Fintype.sum_bool, e]
-  abel
-
-private lemma part3a_core {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    (lam mu : Weight K 3) (w : (Fin 2 → Bool) → K) (hw0 : ∀ ε, 0 ≤ w ε)
-    (hw1 : ∑ ε, w ε = 1)
-    (hwrep : ∀ (i : Fin (2 + 1)), mu i = ∑ ε, w ε * boxVertex lam ε i) (t : K)
-    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (ht_b : t * lam 0 + (1 - t) * lam 2 = lam 1) :
+lemma hullThree {lam mu : Weight K 3} (hl : IsDominant lam) (hm : IsInterlacing mu lam) :
     InWeylConvHull lam mu := by
-  have bv0 : ∀ ε : Fin 2 → Bool, boxVertex lam ε 0 = if ε 0 then lam 0 else lam 1 := by
-    intro ε; rfl
-  have bv1 : ∀ ε : Fin 2 → Bool, boxVertex lam ε 1 = if ε 1 then lam 1 else lam 2 := by
-    intro ε; rfl
-  have bv2 : ∀ ε : Fin 2 → Bool, boxVertex lam ε 2 = lam 0 + lam 1 + lam 2 -
-      ((if ε 0 then lam 0 else lam 1) + (if ε 1 then lam 1 else lam 2)) := by
-    intro ε
-    show (∑ j : Fin 3, lam j) - ∑ i : Fin 2, _ = _
-    simp [Fin.sum_univ_three, Fin.sum_univ_two]
-  have e0 := hwrep 0
-  have e1 := hwrep 1
-  have e2 := hwrep 2
-  rw [sum_fin2_bool] at e0 e1 e2 hw1
-  simp only [bv0, bv1, bv2] at e0 e1 e2
-  have p1 := hw0 (fun i => if i = 0 then true else true)
-  have p2 := hw0 (fun i => if i = 0 then true else false)
-  have p3 := hw0 (fun i => if i = 0 then false else true)
-  have p4 := hw0 (fun i => if i = 0 then false else false)
-  generalize w (fun i => if i = 0 then true else true) = a1 at e0 e1 e2 hw1 p1
-  generalize w (fun i => if i = 0 then true else false) = a2 at e0 e1 e2 hw1 p2
-  generalize w (fun i => if i = 0 then false else true) = a3 at e0 e1 e2 hw1 p3
-  generalize w (fun i => if i = 0 then false else false) = a4 at e0 e1 e2 hw1 p4
-  simp at e0 e1 e2
-  let coeff : Fin 4 → K := ![a1, a2, a3 * t, a3 * (1 - t) + a4]
-  let σ : Fin 4 → Equiv.Perm (Fin 3) :=
-    ![Equiv.refl (Fin 3), Equiv.swap 1 2, Equiv.swap 0 1, (Equiv.swap 1 2).trans (Equiv.swap 0 1)]
-  refine ⟨4, coeff, σ, ?_, ?_, ?_⟩
-  · intro j
-    fin_cases j
-    · exact p1
-    · exact p2
-    · exact mul_nonneg p3 ht0
-    · exact add_nonneg (mul_nonneg p3 (sub_nonneg.mpr ht1)) p4
-  · simp [Fin.sum_univ_four, coeff]
-    linear_combination hw1
+  have h0 : lam 1 ≤ mu 0 ∧ mu 0 ≤ lam 0 := hm.2 (0 : Fin 2)
+  have h1 : lam 2 ≤ mu 1 ∧ mu 1 ≤ lam 1 := hm.2 (1 : Fin 2)
+  obtain ⟨p, hp, hp', hpv⟩ := interpolate h0.1 h0.2
+  obtain ⟨q, hq, hq', hqv⟩ := interpolate h1.1 h1.2
+  obtain ⟨r, hr, hr', hrv⟩ := interpolate (hl 1 2 (by decide)) (hl 0 1 (by decide))
+  refine ⟨5, ![p*q, p*(1-q), (1-p)*(1-q), (1-p)*q*r, (1-p)*q*(1-r)],
+    ![Equiv.refl _, Equiv.swap 1 2, finRotate 3, Equiv.refl _, Equiv.swap 0 2], ?_, ?_, ?_⟩
   · intro i
-    fin_cases i <;> simp [Fin.sum_univ_four, coeff, σ, Equiv.swap_apply_of_ne_of_ne]
-    · linear_combination e0
-    · linear_combination e1 - a3 * ht_b
-    · linear_combination e2 + a3 * ht_b
+    fin_cases i <;> simp <;> positivity
+  · simp [Fin.sum_univ_succ]
+    ring
+  · have he : finRotate 3 0 = 1 ∧ finRotate 3 1 = 2 ∧ finRotate 3 2 = 0 := by decide
+    have ht := hm.1
+    simp [Fin.sum_univ_succ] at ht
+    intro i
+    fin_cases i <;>
+      simp [Fin.sum_univ_succ, he.1, he.2.1, he.2.2, Equiv.swap_apply_def]
+    · linear_combination -hpv - (1-p)*q*hrv
+    · linear_combination -hqv
+    · linear_combination ht + hpv + hqv + (1-p)*q*hrv
 
-private lemma part3a {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K]
-    (lam mu : Weight K 3) (hlam : IsDominant lam) (hmu : IsInterlacing mu lam) :
-    InWeylConvHull lam mu ∧ IsLeviDominant mu := by
-  refine ⟨?_, (leviDom_and_majorized_of_isInterlacing lam hlam mu hmu).1⟩
-  rcases boxVertex_decomp lam hlam mu hmu with ⟨w, hw0, hw1, _, hwrep⟩
-  have hcb : lam 2 ≤ lam 1 := hlam 1 2 (by decide)
-  have hba : lam 1 ≤ lam 0 := hlam 0 1 (by decide)
-  have hca : lam 2 ≤ lam 0 := hcb.trans hba
-  let t : K := if lam 0 = lam 2 then 1 else (lam 1 - lam 2) / (lam 0 - lam 2)
-  have ht0 : 0 ≤ t := by
-    dsimp [t]
-    split_ifs with heq
-    · exact zero_le_one
-    · have hlt : lam 2 < lam 0 := lt_of_le_of_ne hca (Ne.symm heq)
-      exact div_nonneg (sub_nonneg.mpr hcb) (sub_pos.mpr hlt).le
-  have ht1 : t ≤ 1 := by
-    dsimp [t]
-    split_ifs with heq
-    · exact le_rfl
-    · have hlt : lam 2 < lam 0 := lt_of_le_of_ne hca (Ne.symm heq)
-      exact (div_le_one (sub_pos.mpr hlt)).mpr (sub_le_sub_right hba _)
-  have ht_b : t * lam 0 + (1 - t) * lam 2 = lam 1 := by
-    dsimp [t]
-    split_ifs with heq
-    · linarith
-    · have hne : lam 0 - lam 2 ≠ 0 := sub_ne_zero.mpr heq
-      have := div_mul_cancel₀ (lam 1 - lam 2) hne
-      linear_combination this
-  exact part3a_core lam mu w hw0 hw1 hwrep t ht0 ht1 ht_b
-
-private lemma part3b {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] :
-    let lam : Weight K 3 := vec3 2 0 0
-    let mu : Weight K 3 := vec3 1 1 0
-    IsDominant lam ∧ IsLeviDominant mu ∧ InWeylConvHull lam mu ∧
-      IsMajorized mu lam ∧ ¬ IsInterlacing mu lam := by
-  intro lam mu
-  have hdom : IsDominant lam := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [lam, vec3]
-  have hldom : IsLeviDominant mu := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [mu, vec3]
-  have hconv : InWeylConvHull lam mu := by
-    refine ⟨2, fun _ => (1 : K) / 2, ![Equiv.refl (Fin 3), Equiv.swap 0 1], ?_, ?_, ?_⟩
-    · intro _; positivity
-    · norm_num [Fin.sum_univ_two]
+lemma strictness :
+    (let lam : Weight K 3 := vec3 2 0 0
+     let mu : Weight K 3 := vec3 1 1 0
+     IsDominant lam ∧ IsLeviDominant mu ∧ InWeylConvHull lam mu ∧
+       IsMajorized mu lam ∧ ¬ IsInterlacing mu lam) ∧
+    (let lam : Weight K 3 := vec3 2 1 0
+     let mu : Weight K 3 := vec3 1 1 1
+     IsDominant lam ∧ IsInterlacing mu lam ∧ ¬ InMinCosetConvHull lam mu) := by
+  have hd {b : K} (h0 : 0 ≤ b) (h2 : b ≤ 2) : IsDominant (vec3 2 b 0) := by
+    intro i j h
+    fin_cases i <;> fin_cases j <;> simp_all [vec3] <;> norm_num at *
+  have ha : IsDominant (vec3 (2 : K) 0 0) := hd le_rfl (by norm_num)
+  have hb : InWeylConvHull (vec3 (2 : K) 0 0) (vec3 1 1 0) := by
+    refine ⟨2, ![1/2, 1/2], ![Equiv.refl _, Equiv.swap 0 1], ?_, ?_, ?_⟩
+    · intro i; fin_cases i <;> norm_num
+    · norm_num [Fin.sum_univ_succ]
+    · intro i; fin_cases i <;> norm_num [Fin.sum_univ_succ, Equiv.swap_apply_def, vec3]
+  constructor
+  · refine ⟨ha, fun i j _ => ?_, hb, major ha hb, fun h => ?_⟩
+    · fin_cases i <;> fin_cases j <;> exact le_rfl
+    · have hbad : (1 : K) ≤ 0 := (h.2 (1 : Fin 2)).2
+      exact (not_le.mpr zero_lt_one) hbad
+  · refine ⟨hd (by norm_num) (by norm_num), ⟨?_, ?_⟩, ?_⟩
+    · norm_num [Fin.sum_univ_succ, vec3]
     · intro i
-      fin_cases i <;> norm_num [mu, lam, vec3, Fin.sum_univ_two, Equiv.swap_apply_of_ne_of_ne]
-  have hmaj : IsMajorized mu lam := part1 lam mu hdom hconv
-  refine ⟨hdom, hldom, hconv, hmaj, ?_⟩
-  intro hint
-  have h1 := (hint.2 1).2
-  simp [mu, lam, vec3] at h1
-  linarith
+      fin_cases i
+      · change (1 : K) ≤ 1 ∧ (1 : K) ≤ 2
+        norm_num
+      · change (0 : K) ≤ 1 ∧ (1 : K) ≤ 1
+        norm_num
+    · rintro ⟨w, hw, hs, hx⟩
+      have h0 := hx 0
+      have h1 := hx 1
+      change (1 : K) = _ at h0 h1
+      have hs' : w 0 + w 1 + w 2 = 1 := (Fin.sum_univ_three w).symm.trans hs
+      simp only [Fin.sum_univ_succ] at h0 h1
+      change (1 : K) = w 0 * 1 + (w 1 * 2 + (w 2 * 2 + 0)) at h0
+      change (1 : K) = w 0 * 0 + (w 1 * 0 + (w 2 * 1 + 0)) at h1
+      linarith only [h0, h1, hs', hw 1]
 
-private lemma part3c {K : Type*} [Field K] [LinearOrder K] [IsOrderedRing K] :
-    let lam : Weight K 3 := vec3 2 1 0
-    let mu : Weight K 3 := vec3 1 1 1
-    IsDominant lam ∧ IsInterlacing mu lam ∧ ¬ InMinCosetConvHull lam mu := by
-  intro lam mu
-  have hdom : IsDominant lam := by
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all [lam, vec3]
-  have hint : IsInterlacing mu lam := by
-    refine ⟨?_, ?_⟩
-    · simp [Fin.sum_univ_three, mu, lam, vec3]; ring
-    · intro i
-      fin_cases i <;> simp [mu, lam, vec3]
-  refine ⟨hdom, hint, ?_⟩
-  rintro ⟨c, hc0, hc1, hrep⟩
-  have h0 := hrep 0
-  have h1 := hrep 1
-  rw [Fin.sum_univ_three] at h0 h1
-  have q00 : minimalCosetRep lam 0 0 = 1 := rfl
-  have q10 : minimalCosetRep lam 1 0 = 2 := rfl
-  have q20 : minimalCosetRep lam 2 0 = 2 := rfl
-  have q01 : minimalCosetRep lam 0 1 = 0 := rfl
-  have q11 : minimalCosetRep lam 1 1 = 0 := rfl
-  have q21 : minimalCosetRep lam 2 1 = 1 := rfl
-  have m0 : mu 0 = 1 := rfl
-  have m1 : mu 1 = 1 := rfl
-  rw [q00, q10, q20, m0] at h0
-  rw [q01, q11, q21, m1] at h1
-  have hc0_0 := hc0 0
-  have hc0_1 := hc0 1
-  have hc0_2 := hc0 2
-  linarith
+end OMA.P_mo_35795
 
-end OMA.Helper_mo_35795
+open OMA.P_mo_35795
 
 theorem OMA.solution : type_of% @OMA.S_mo_35795.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro K _ _ _ m lam mu hlam hmu
-    exact OMA.Helper_mo_35795.part1 lam mu hlam hmu
-  · intro K _ _ _ n lam hlam
-    have hrep := fun k => OMA.Helper_mo_35795.minimalCosetRep_spec lam hlam k
-    refine ⟨hrep, ?_, ?_, ?_⟩
-    · exact OMA.Helper_mo_35795.isInterlacing_of_inMinCosetConvHull lam (fun k => (hrep k).2)
-    · exact OMA.Helper_mo_35795.leviDom_and_majorized_of_isInterlacing lam hlam
-    · exact OMA.Helper_mo_35795.boxVertex_decomp lam hlam
+  refine ⟨fun lam mu hl hm => major hl hm, ?_, ?_⟩
+  · intro K _ _ _ n lam hl
+    exact ⟨fun k => ⟨levi hl (rep hl k), rep hl k⟩, fun _ => minHull hl,
+      fun _ hm => ⟨levi hl hm, interMajor hl hm⟩, fun _ => box hl⟩
   · intro K _ _ _
-    refine ⟨OMA.Helper_mo_35795.part3a, OMA.Helper_mo_35795.part3b, OMA.Helper_mo_35795.part3c⟩
+    exact ⟨fun _ _ hl hm => ⟨hullThree hl hm, levi hl hm⟩, strictness⟩

@@ -1,29 +1,25 @@
 import OMAStatements.S_mo_499248
-import Mathlib.Algebra.Polynomial.Basic
-import Mathlib.Data.Rat.Defs
+import Mathlib.Algebra.Field.Rat
+
+open OMA.S_mo_499248
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_499248.main) := by
-  intro hmain
-  have hnt : Nontrivial (OMA.S_mo_499248.GlobalSectionsO_neg1 ℚ) :=
-    hmain ℚ inferInstance
-  rcases hnt with ⟨s₁, s₂, hne⟩
-  have hzero : ∀ s : OMA.S_mo_499248.GlobalSectionsO_neg1 ℚ, s.1 = (0, 0) := by
-    intro s
+  intro h
+  letI : Nontrivial (GlobalSectionsO_neg1 ℚ) := h ℚ inferInstance
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne (GlobalSectionsO_neg1 ℚ)
+  have zeroPair (s : GlobalSectionsO_neg1 ℚ) :
+      s.val = (0, 0) := by
     apply Prod.ext
-    · ext m
-      have h := s.2 (m : ℤ)
-      have hpos : (0 : ℤ) ≤ (m : ℤ) := Int.natCast_nonneg m
-      have hnotneg : ¬ ((m : ℤ) ≤ -1) := by omega
-      simp only [hpos, hnotneg, ↓reduceIte, Int.toNat_natCast] at h
-      exact h
-    · ext m
-      have h := s.2 (-1 - (m : ℤ))
-      have hnotpos : ¬ ((0 : ℤ) ≤ -1 - (m : ℤ)) := by omega
-      have hneg : -1 - (m : ℤ) ≤ -1 := by omega
-      simp only [hnotpos, hneg, ↓reduceIte] at h
-      have hidx : (-1 - (-1 - (m : ℤ))).toNat = m := by omega
-      rw [hidx] at h
-      exact h.symm
-  apply hne
-  apply Subtype.ext
-  rw [hzero s₁, hzero s₂]
+    · apply Polynomial.ext
+      intro i
+      have hi : ¬ (i : ℤ) ≤ -1 := by omega
+      simpa [hi] using s.property (i : ℤ)
+    · apply Polynomial.ext
+      intro i
+      have hi : ¬ 0 ≤ (-1 - (i : ℤ)) := by omega
+      have hj : -1 - (i : ℤ) ≤ -1 := by omega
+      have hk : (-1 - (-1 - (i : ℤ))).toNat = i := by omega
+      have he := s.property (-1 - (i : ℤ))
+      rw [if_neg hi, if_pos hj, hk] at he
+      simpa using he.symm
+  exact hxy (Subtype.ext ((zeroPair x).trans (zeroPair y).symm))

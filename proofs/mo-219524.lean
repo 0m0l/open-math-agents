@@ -1,1116 +1,504 @@
 import OMAStatements.S_mo_219524
-
-namespace OMA.P_mo_219524
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 open OMA.S_mo_219524
 
-/-! ### Part 0: Non-Triviality Witness for `ClosedSymMonCat` -/
+namespace HHR
 
-private def boolMonCat : ClosedSymMonCat where
+private def bi : CatIso (fun _ _ : Unit => Bool) (fun _ => true)
+    (fun a b => a && b) () () := ⟨true, true, rfl, rfl⟩
+
+private def cat : ClosedSymMonCat where
   Obj := Unit
   Hom := fun _ _ => Bool
   id := fun _ => true
-  comp := fun g f => g && f
-  id_comp := by intro _ _ f; cases f <;> rfl
-  comp_id := by intro _ _ f; cases f <;> rfl
-  comp_assoc := by intro _ _ _ _ h g f; cases h <;> cases g <;> cases f <;> rfl
+  comp := fun a b => a && b
+  id_comp := by intros; simp
+  comp_id := by intros; simp
+  comp_assoc := by intros; simp [Bool.and_assoc]
   tensorObj := fun _ _ => ()
-  tensorMap := fun f g => f && g
-  tensor_id := by intro _ _; rfl
-  tensor_comp := by intro _ _ _ _ _ _ g₁ f₁ g₂ f₂; cases g₁ <;> cases f₁ <;> cases g₂ <;> cases f₂ <;> rfl
+  tensorMap := fun a b => a && b
+  tensor_id := fun _ _ => rfl
+  tensor_comp := fun a b c d => by cases a <;> cases b <;> cases c <;> cases d <;> rfl
   unit := ()
-  assoc := fun _ _ _ => ⟨true, true, rfl, rfl⟩
-  assoc_nat := by intro _ _ _ _ _ _ f₁ f₂ f₃; cases f₁ <;> cases f₂ <;> cases f₃ <;> rfl
-  leftUnitor := fun _ => ⟨true, true, rfl, rfl⟩
-  leftUnitor_nat := by intro _ _ f; cases f <;> rfl
-  rightUnitor := fun _ => ⟨true, true, rfl, rfl⟩
-  rightUnitor_nat := by intro _ _ f; cases f <;> rfl
-  pentagon := by intro _ _ _ _; rfl
-  triangle := by intro _ _; rfl
-  braiding := fun _ _ => ⟨true, true, rfl, rfl⟩
-  braiding_nat := by intro _ _ _ _ f₁ f₂; cases f₁ <;> cases f₂ <;> rfl
-  braiding_symm := by intro _ _; rfl
+  assoc := fun _ _ _ => bi
+  assoc_nat := fun a b c => by cases a <;> cases b <;> cases c <;> rfl
+  leftUnitor := fun _ => bi
+  leftUnitor_nat := fun a => by cases a <;> rfl
+  rightUnitor := fun _ => bi
+  rightUnitor_nat := fun a => by cases a <;> rfl
+  pentagon := fun _ _ _ _ => rfl
+  triangle := fun _ _ => rfl
+  braiding := fun _ _ => bi
+  braiding_nat := fun a b => by cases a <;> cases b <;> rfl
+  braiding_symm := fun _ _ => rfl
   ihom := fun _ _ => ()
   ev := fun _ _ => true
   curry := fun f => f
-  ev_curry := by intro _ _ _ f; cases f <;> rfl
-  curry_ev := by intro _ _ _ g; cases g <;> rfl
+  ev_curry := fun a => by cases a <;> rfl
+  curry_ev := fun a => by cases a <;> rfl
 
-private def boolIdFunctor : StrongSymMonFunctor boolMonCat boolMonCat where
-  obj := fun x => x
+private def ident : StrongSymMonFunctor cat cat where
+  obj := id
   map := fun f => f
   map_id := fun _ => rfl
   map_comp := fun _ _ => rfl
-  eps := ⟨true, true, rfl, rfl⟩
-  mu := fun _ _ => ⟨true, true, rfl, rfl⟩
-  mu_nat := by intro _ _ _ _ f₁ f₂; cases f₁ <;> cases f₂ <;> rfl
-  mu_assoc := by intro _ _ _; rfl
-  mu_leftUnitor := by intro _; rfl
-  mu_rightUnitor := by intro _; rfl
-  mu_braiding := by intro _ _; rfl
+  eps := bi
+  mu := fun _ _ => bi
+  mu_nat := fun a b => by cases a <;> cases b <;> rfl
+  mu_assoc := fun _ _ _ => rfl
+  mu_leftUnitor := fun _ => rfl
+  mu_rightUnitor := fun _ => rfl
+  mu_braiding := fun _ _ => rfl
 
-private lemma part0_nontrivial :
-    ∃ (C D : ClosedSymMonCat) (N : StrongSymMonFunctor C D) (X : C.Obj),
-      Nonempty (IsDualizable C X) ∧ ∃ (f g : D.Hom (N.obj X) (N.obj X)), f ≠ g :=
-  ⟨boolMonCat, boolMonCat, boolIdFunctor, (),
-    ⟨⟨(), true, true, rfl, rfl⟩⟩, ⟨true, false, fun h => Bool.noConfusion h⟩⟩
+private def dual : IsDualizable cat () := ⟨(), true, true, rfl, rfl⟩
 
-/-! ### Part 1: `hhrPhi` is an Isomorphism for Strongly Dualizable `X` -/
+section
+variable (C : ClosedSymMonCat)
 
-private lemma isIso_comp {C : ClosedSymMonCat} {X Y Z : C.Obj}
-    {g : C.Hom Y Z} {f : C.Hom X Y} (hg : IsIso C g) (hf : IsIso C f) :
-    IsIso C (C.comp g f) := by
-  rcases hg with ⟨g', hgg1, hgg2⟩
-  rcases hf with ⟨f', hff1, hff2⟩
-  refine ⟨C.comp f' g', ?_, ?_⟩
-  · rw [C.comp_assoc, ← C.comp_assoc g' g f, hgg1, C.id_comp, hff1]
-  · rw [C.comp_assoc, ← C.comp_assoc f f' g', hff2, C.id_comp, hgg2]
+private lemma cancel {A B Z : C.Obj} (e : CatIso C.Hom C.id C.comp B Z)
+    {f g : C.Hom A B} (h : C.comp e.hom f = C.comp e.hom g) : f = g := by
+  have t := congrArg (C.comp e.inv) h
+  simpa only [← C.comp_assoc, e.inv_hom, C.id_comp] using t
 
-private lemma isIso_map {C D : ClosedSymMonCat} (N : StrongSymMonFunctor C D)
-    {X Y : C.Obj} {f : C.Hom X Y} (hf : IsIso C f) : IsIso D (N.map f) := by
-  rcases hf with ⟨g, h1, h2⟩
-  exact ⟨N.map g, by rw [← N.map_comp, h1, N.map_id], by rw [← N.map_comp, h2, N.map_id]⟩
+private lemma pre {A B Z T : C.Obj} {f : C.Hom B Z} {g : C.Hom A B}
+    {k : C.Hom A Z} (h : C.comp f g = k) (t : C.Hom T A) :
+    C.comp f (C.comp g t) = C.comp k t := by rw [← C.comp_assoc, h]
 
-private lemma assoc_inv_nat (C : ClosedSymMonCat) {X₁ Y₁ X₂ Y₂ X₃ Y₃ : C.Obj}
-    (f₁ : C.Hom X₁ Y₁) (f₂ : C.Hom X₂ Y₂) (f₃ : C.Hom X₃ Y₃) :
-    C.comp (C.assoc Y₁ Y₂ Y₃).inv (C.tensorMap f₁ (C.tensorMap f₂ f₃)) =
-    C.comp (C.tensorMap (C.tensorMap f₁ f₂) f₃) (C.assoc X₁ X₂ X₃).inv := by
-  have h := C.assoc_nat f₁ f₂ f₃
-  have h1 := congrArg (fun k => C.comp (C.assoc Y₁ Y₂ Y₃).inv (C.comp k (C.assoc X₁ X₂ X₃).inv)) h
-  simp only [C.comp_assoc] at h1
-  rw [← C.comp_assoc (C.assoc Y₁ Y₂ Y₃).inv (C.assoc Y₁ Y₂ Y₃).hom, (C.assoc Y₁ Y₂ Y₃).inv_hom,
-      C.id_comp, (C.assoc X₁ X₂ X₃).hom_inv, C.comp_id] at h1
-  exact h1.symm
+private lemma tr {A B Z : C.Obj} (f : C.Hom B Z) (g : C.Hom A B) (X : C.Obj) :
+    C.tensorMap (C.comp f g) (C.id X) =
+    C.comp (C.tensorMap f (C.id X)) (C.tensorMap g (C.id X)) := by
+  rw [← C.tensor_comp, C.id_comp]
 
-private lemma leftUnitor_inv_nat (C : ClosedSymMonCat) {X Y : C.Obj} (f : C.Hom X Y) :
-    C.comp (C.leftUnitor Y).inv f = C.comp (C.tensorMap (C.id C.unit) f) (C.leftUnitor X).inv := by
-  have h := C.leftUnitor_nat f
-  have h1 := congrArg (fun k => C.comp (C.leftUnitor Y).inv (C.comp k (C.leftUnitor X).inv)) h
-  simp only [C.comp_assoc] at h1
-  rw [← C.comp_assoc (C.leftUnitor Y).inv (C.leftUnitor Y).hom, (C.leftUnitor Y).inv_hom,
-      C.id_comp, (C.leftUnitor X).hom_inv, C.comp_id] at h1
-  exact h1.symm
+private lemma tl (X : C.Obj) {A B Z : C.Obj} (f : C.Hom B Z) (g : C.Hom A B) :
+    C.tensorMap (C.id X) (C.comp f g) =
+    C.comp (C.tensorMap (C.id X) f) (C.tensorMap (C.id X) g) := by
+  rw [← C.tensor_comp, C.id_comp]
 
-private lemma rightUnitor_inv_nat (C : ClosedSymMonCat) {X Y : C.Obj} (f : C.Hom X Y) :
-    C.comp (C.rightUnitor Y).inv f = C.comp (C.tensorMap f (C.id C.unit)) (C.rightUnitor X).inv := by
-  have h := C.rightUnitor_nat f
-  have h1 := congrArg (fun k => C.comp (C.rightUnitor Y).inv (C.comp k (C.rightUnitor X).inv)) h
-  simp only [C.comp_assoc] at h1
-  rw [← C.comp_assoc (C.rightUnitor Y).inv (C.rightUnitor Y).hom, (C.rightUnitor Y).inv_hom,
-      C.id_comp, (C.rightUnitor X).hom_inv, C.comp_id] at h1
-  exact h1.symm
+private lemma slide {A B X Y : C.Obj} (f : C.Hom A B) (g : C.Hom X Y) :
+    C.comp (C.tensorMap (C.id B) g) (C.tensorMap f (C.id X)) =
+    C.comp (C.tensorMap f (C.id Y)) (C.tensorMap (C.id A) g) := by
+  simp only [← C.tensor_comp, C.id_comp, C.comp_id]
 
-private lemma cancel_right_unit (C : ClosedSymMonCat) {X Y : C.Obj} {f g : C.Hom X Y}
-    (h : C.tensorMap f (C.id C.unit) = C.tensorMap g (C.id C.unit)) : f = g := by
-  have h1 := congrArg (fun k => C.comp (C.rightUnitor Y).hom (C.comp k (C.rightUnitor X).inv)) h
-  rw [← C.comp_assoc (C.rightUnitor Y).hom, C.rightUnitor_nat f, C.comp_assoc f,
-      (C.rightUnitor X).hom_inv, C.comp_id] at h1
-  rw [← C.comp_assoc (C.rightUnitor Y).hom, C.rightUnitor_nat g, C.comp_assoc g,
-      (C.rightUnitor X).hom_inv, C.comp_id] at h1
-  exact h1
+private lemma rho (A B : C.Obj) :
+    (C.rightUnitor (C.tensorObj A B)).hom =
+      C.comp (C.tensorMap (C.id A) (C.rightUnitor B).hom) (C.assoc A B C.unit).hom := by
+  suffices ∀ f g : C.Hom (C.tensorObj (C.tensorObj A B) C.unit) (C.tensorObj A B),
+      C.tensorMap f (C.id C.unit) = C.tensorMap g (C.id C.unit) → f = g by
+    apply this
+    apply cancel C (C.assoc A B C.unit)
+    have h := congrArg
+      (C.comp (C.tensorMap (C.id A) (C.tensorMap (C.id B) (C.leftUnitor C.unit).hom)))
+      (C.pentagon A B C.unit C.unit)
+    rw [← C.comp_assoc, ← C.assoc_nat, C.tensor_id, C.comp_assoc, C.triangle,
+        ← C.comp_assoc (C.tensorMap (C.id A) _), ← tl, C.triangle,
+        ← C.comp_assoc (C.tensorMap (C.id A) _), ← C.assoc_nat, C.comp_assoc, ← tr] at h
+    exact h
+  intro f g h
+  have k := congrArg (C.comp (C.rightUnitor (C.tensorObj A B)).hom) h
+  rw [C.rightUnitor_nat, C.rightUnitor_nat] at k
+  have p := congrArg (fun z => C.comp z (C.rightUnitor _).inv) k
+  simpa only [C.comp_assoc, CatIso.hom_inv, C.comp_id] using p
 
-private lemma cancel_left_unit (C : ClosedSymMonCat) {X Y : C.Obj} {f g : C.Hom X Y}
-    (h : C.tensorMap (C.id C.unit) f = C.tensorMap (C.id C.unit) g) : f = g := by
-  have h1 := congrArg (fun k => C.comp (C.leftUnitor Y).hom (C.comp k (C.leftUnitor X).inv)) h
-  rw [← C.comp_assoc (C.leftUnitor Y).hom, C.leftUnitor_nat f, C.comp_assoc f,
-      (C.leftUnitor X).hom_inv, C.comp_id] at h1
-  rw [← C.comp_assoc (C.leftUnitor Y).hom, C.leftUnitor_nat g, C.comp_assoc g,
-      (C.leftUnitor X).hom_inv, C.comp_id] at h1
-  exact h1
+variable {C} {X Y : C.Obj}
 
-/-- Kelly's lemma: `r_{A ⊗ B} = (id_A ⊗ r_B) ∘ α_{A, B, 1}`. -/
-private lemma rightUnitor_tensor (C : ClosedSymMonCat) (A B : C.Obj) :
-    C.comp (C.tensorMap (C.id A) (C.rightUnitor B).hom) (C.assoc A B C.unit).hom =
-    (C.rightUnitor (C.tensorObj A B)).hom := by
-  apply cancel_right_unit C
-  have hp := C.pentagon A B C.unit C.unit
-  have h1 := congrArg (fun k => C.comp (C.tensorMap (C.id A) (C.tensorMap (C.id B) (C.leftUnitor C.unit).hom)) k) hp
-  -- Simplify LHS of h1: `α_{A, B, 1} ∘ (r_{A⊗B} ⊗ id_1)`
-  rw [← C.comp_assoc (C.tensorMap (C.id A) (C.tensorMap (C.id B) (C.leftUnitor C.unit).hom)),
-      ← C.assoc_nat (C.id A) (C.id B) (C.leftUnitor C.unit).hom, C.tensor_id,
-      C.comp_assoc (C.assoc A B C.unit).hom, C.triangle (C.tensorObj A B) C.unit] at h1
-  -- Simplify RHS of h1: `α_{A, B, 1} ∘ (((id_A ⊗ r_B) ∘ α_{A, B, 1}) ⊗ id_1)`
-  rw [← C.comp_assoc (C.tensorMap (C.id A) (C.tensorMap (C.id B) (C.leftUnitor C.unit).hom)),
-      ← C.tensor_comp, C.id_comp, C.triangle B C.unit] at h1
-  rw [← C.comp_assoc (C.tensorMap (C.id A) (C.tensorMap (C.rightUnitor B).hom (C.id C.unit))),
-      ← C.assoc_nat (C.id A) (C.rightUnitor B).hom (C.id C.unit)] at h1
-  rw [C.comp_assoc (C.assoc A B C.unit).hom, ← C.tensor_comp, C.id_comp] at h1
-  -- Cancel `α_{A, B, 1}` on the left
-  have h2 := congrArg (C.comp (C.assoc A B C.unit).inv) h1
-  rw [← C.comp_assoc, (C.assoc A B C.unit).inv_hom, C.id_comp,
-      ← C.comp_assoc, (C.assoc A B C.unit).inv_hom, C.id_comp] at h2
-  exact h2.symm
+private def ins (u : C.Hom C.unit (C.tensorObj X Y)) (A : C.Obj) :=
+  C.comp (C.assoc A X Y).inv
+    (C.comp (C.tensorMap (C.id A) u) (C.rightUnitor A).inv)
 
-/-- Canonical map `F(X, E) → E ⊗ X*` when `X` is dualizable. -/
-private def ihomToTensor (C : ClosedSymMonCat) {X : C.Obj} (d : IsDualizable C X) (E : C.Obj) :
-    C.Hom (C.ihom X E) (C.tensorObj E d.dual) :=
-  C.comp (C.tensorMap (C.ev X E) (C.id d.dual))
-    (C.comp (C.assoc (C.ihom X E) X d.dual).inv
-      (C.comp (C.tensorMap (C.id (C.ihom X E)) d.coev) (C.rightUnitor (C.ihom X E)).inv))
+private def out (v : C.Hom (C.tensorObj Y X) C.unit) (A : C.Obj) :=
+  C.comp (C.rightUnitor A).hom
+    (C.comp (C.tensorMap (C.id A) v) (C.assoc A Y X).hom)
 
-/-- Canonical map `E ⊗ X* → F(X, E)` when `X` is dualizable. -/
-private def tensorToIhom (C : ClosedSymMonCat) {X : C.Obj} (d : IsDualizable C X) (E : C.Obj) :
-    C.Hom (C.tensorObj E d.dual) (C.ihom X E) :=
-  C.curry (C.comp (C.rightUnitor E).hom
-    (C.comp (C.tensorMap (C.id E) d.eval) (C.assoc E d.dual X).hom))
+private lemma ins_eq (u : C.Hom C.unit (C.tensorObj X Y)) (A : C.Obj) :
+    C.comp (C.assoc A X Y).hom (ins u A) =
+      C.comp (C.tensorMap (C.id A) u) (C.rightUnitor A).inv := by
+  rw [ins, ← C.comp_assoc, (C.assoc A X Y).hom_inv, C.id_comp]
 
-private lemma ev_tensorToIhom_ihomToTensor (C : ClosedSymMonCat) {X : C.Obj} (d : IsDualizable C X) (E : C.Obj) :
-    C.comp (C.rightUnitor E).hom
-      (C.comp (C.tensorMap (C.id E) d.eval)
-        (C.comp (C.assoc E d.dual X).hom (C.tensorMap (ihomToTensor C d E) (C.id X)))) =
-    C.ev X E := by
-  dsimp only [ihomToTensor]
-  have hsplit : C.tensorMap (C.comp (C.tensorMap (C.ev X E) (C.id d.dual))
-      (C.comp (C.assoc (C.ihom X E) X d.dual).inv
-        (C.comp (C.tensorMap (C.id (C.ihom X E)) d.coev) (C.rightUnitor (C.ihom X E)).inv))) (C.id X) =
-    C.comp (C.tensorMap (C.tensorMap (C.ev X E) (C.id d.dual)) (C.id X))
-      (C.comp (C.tensorMap (C.assoc (C.ihom X E) X d.dual).inv (C.id X))
-        (C.comp (C.tensorMap (C.tensorMap (C.id (C.ihom X E)) d.coev) (C.id X))
-          (C.tensorMap (C.rightUnitor (C.ihom X E)).inv (C.id X)))) := by
-    rw [← C.tensor_comp, ← C.tensor_comp, ← C.tensor_comp, C.id_comp, C.id_comp, C.id_comp]
-  rw [hsplit]
-  rw [← C.comp_assoc (C.assoc E d.dual X).hom, C.assoc_nat]
+private lemma ins_nat (u : C.Hom C.unit (C.tensorObj X Y)) {A B : C.Obj} (f : C.Hom A B) :
+    C.comp (ins u B) f =
+      C.comp (C.tensorMap (C.tensorMap f (C.id X)) (C.id Y)) (ins u A) := by
+  have r : C.comp (C.rightUnitor B).inv f =
+      C.comp (C.tensorMap f (C.id C.unit)) (C.rightUnitor A).inv := by
+    apply cancel C (C.rightUnitor B)
+    rw [← C.comp_assoc, (C.rightUnitor B).hom_inv, C.id_comp,
+      pre C (C.rightUnitor_nat f), C.comp_assoc, (C.rightUnitor A).hom_inv, C.comp_id]
+  apply cancel C (C.assoc B X Y)
+  rw [pre C (ins_eq u B), C.comp_assoc, r, pre C (slide C f u), C.comp_assoc,
+      pre C (C.assoc_nat f (C.id X) (C.id Y)), C.tensor_id, C.comp_assoc, ins_eq]
+
+private lemma out_nat (v : C.Hom (C.tensorObj Y X) C.unit) {A B : C.Obj} (f : C.Hom A B) :
+    C.comp (out v B) (C.tensorMap (C.tensorMap f (C.id Y)) (C.id X)) =
+      C.comp f (out v A) := by
+  unfold out
+  rw [C.comp_assoc, C.comp_assoc, C.assoc_nat, C.tensor_id, pre C (slide C f v), C.comp_assoc,
+    pre C (C.rightUnitor_nat f), C.comp_assoc]
+
+private lemma snake (u : C.Hom C.unit (C.tensorObj X Y))
+    (v : C.Hom (C.tensorObj Y X) C.unit)
+    (zig : C.comp (out v X) (C.tensorMap u (C.id X)) = (C.leftUnitor X).hom)
+    (A : C.Obj) :
+    C.comp (out v (C.tensorObj A X)) (C.tensorMap (ins u A) (C.id X)) =
+      C.id (C.tensorObj A X) := by
+  have n := C.assoc_nat (C.id A) (C.id X) v
+  rw [C.tensor_id] at n
+  have p := C.pentagon A X Y X
+  have t := C.triangle A X
+  unfold out at zig ⊢
+  rw [rho C, C.comp_assoc, C.comp_assoc (C.tensorMap _ v),
+    C.comp_assoc (C.tensorMap (C.id A) _), pre C n, C.comp_assoc (C.tensorMap _ (C.tensorMap _ v)),
+    pre C p]
   simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorMap (C.id E) d.eval) (C.tensorMap (C.ev X E) _)]
-  rw [← C.tensor_comp, C.id_comp, C.tensor_id, C.comp_id]
-  rw [← C.comp_id (C.ev X E), ← C.id_comp d.eval, C.tensor_comp]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.rightUnitor E).hom, C.rightUnitor_nat (C.ev X E)]
-  simp only [C.comp_assoc]
-  suffices hmid : C.comp (C.rightUnitor (C.tensorObj (C.ihom X E) X)).hom
-      (C.comp (C.tensorMap (C.id (C.tensorObj (C.ihom X E) X)) d.eval)
-        (C.comp (C.assoc (C.tensorObj (C.ihom X E) X) d.dual X).hom
-          (C.comp (C.tensorMap (C.assoc (C.ihom X E) X d.dual).inv (C.id X))
-            (C.comp (C.tensorMap (C.tensorMap (C.id (C.ihom X E)) d.coev) (C.id X))
-              (C.tensorMap (C.rightUnitor (C.ihom X E)).inv (C.id X)))))) =
-      C.id (C.tensorObj (C.ihom X E) X) by
-    rw [hmid, C.comp_id]
-  let Z := C.ihom X E
-  have hpent : C.comp (C.assoc (C.tensorObj Z X) d.dual X).hom (C.tensorMap (C.assoc Z X d.dual).inv (C.id X)) =
-      C.comp (C.assoc Z X (C.tensorObj d.dual X)).inv
-        (C.comp (C.tensorMap (C.id Z) (C.assoc X d.dual X).hom) (C.assoc Z (C.tensorObj X d.dual) X).hom) := by
-    have hp := C.pentagon Z X d.dual X
-    have h1 := congrArg (fun k => C.comp (C.assoc Z X (C.tensorObj d.dual X)).inv (C.comp k (C.tensorMap (C.assoc Z X d.dual).inv (C.id X)))) hp
-    simp only [C.comp_assoc] at h1
-    rw [← C.comp_assoc (C.assoc Z X (C.tensorObj d.dual X)).inv (C.assoc Z X (C.tensorObj d.dual X)).hom,
-        (C.assoc Z X (C.tensorObj d.dual X)).inv_hom, C.id_comp,
-        ← C.tensor_comp, (C.assoc Z X d.dual).hom_inv, C.id_comp, C.tensor_id, C.comp_id] at h1
-    exact h1
-  rw [← C.comp_assoc (C.assoc (C.tensorObj Z X) d.dual X).hom, hpent]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorMap (C.id (C.tensorObj Z X)) d.eval), ← C.tensor_id Z X]
-  rw [← assoc_inv_nat C (C.id Z) (C.id X) d.eval]
-  simp only [C.comp_assoc]
-  have hr : C.comp (C.rightUnitor (C.tensorObj Z X)).hom (C.assoc Z X C.unit).inv =
-      C.tensorMap (C.id Z) (C.rightUnitor X).hom := by
-    rw [← rightUnitor_tensor C Z X, C.comp_assoc, (C.assoc Z X C.unit).hom_inv, C.comp_id]
-  rw [← C.comp_assoc (C.rightUnitor (C.tensorObj Z X)).hom, hr]
-  rw [← C.comp_assoc (C.assoc Z (C.tensorObj X d.dual) X).hom,
-      C.assoc_nat (C.id Z) d.coev (C.id X)]
-  have htri : C.comp (C.assoc Z C.unit X).hom (C.tensorMap (C.rightUnitor Z).inv (C.id X)) =
-      C.tensorMap (C.id Z) (C.leftUnitor X).inv := by
-    have h2 := congrArg (fun k => C.comp (C.tensorMap (C.id Z) (C.leftUnitor X).inv)
-        (C.comp k (C.tensorMap (C.rightUnitor Z).inv (C.id X)))) (C.triangle Z X)
-    rw [← C.comp_assoc (C.tensorMap (C.id Z) (C.leftUnitor X).inv),
-        ← C.comp_assoc (C.tensorMap (C.id Z) (C.leftUnitor X).inv),
-        ← C.tensor_comp, C.id_comp, (C.leftUnitor X).inv_hom, C.tensor_id, C.id_comp] at h2
-    rw [← C.tensor_comp, (C.rightUnitor Z).hom_inv, C.id_comp, C.tensor_id, C.comp_id] at h2
-    exact h2
-  rw [C.comp_assoc (C.tensorMap (C.id Z) (C.tensorMap d.coev (C.id X))), htri]
-  -- Collapse all `C.tensorMap (C.id Z) _` into one using `d.zig`!
-  rw [← C.tensor_comp, C.id_comp, ← C.tensor_comp, C.id_comp,
-      ← C.tensor_comp, C.id_comp, ← C.tensor_comp, C.id_comp, d.zig, C.tensor_id]
+  rw [← tr, ins_eq, tr]
+  rw [pre C (C.assoc_nat (C.id A) u (C.id X))]
+  simp only [C.comp_assoc] at zig ⊢
+  rw [← C.comp_assoc (C.tensorMap (C.id A) (C.assoc X Y X).hom), ← tl,
+      ← C.comp_assoc (C.tensorMap (C.id A) (C.tensorMap (C.id X) v)), ← tl,
+      ← C.comp_assoc, ← tl, zig, ← C.comp_assoc, t, ← tr, (C.rightUnitor A).hom_inv, C.tensor_id]
 
-private lemma tensorToIhom_ihomToTensor (C : ClosedSymMonCat) {X : C.Obj} (d : IsDualizable C X) (E : C.Obj) :
-    C.comp (tensorToIhom C d E) (ihomToTensor C d E) = C.id (C.ihom X E) := by
-  have hcur : C.comp (tensorToIhom C d E) (ihomToTensor C d E) =
-      C.curry (C.comp (C.ev X E) (C.tensorMap (C.comp (tensorToIhom C d E) (ihomToTensor C d E)) (C.id X))) :=
-    (C.curry_ev _).symm
-  rw [hcur, ← C.id_comp (C.id X), C.tensor_comp, ← C.comp_assoc]
-  dsimp only [tensorToIhom]
-  rw [C.ev_curry, C.comp_assoc, C.comp_assoc, ev_tensorToIhom_ihomToTensor C d E]
-  have h1 : C.ev X E = C.comp (C.ev X E) (C.tensorMap (C.id (C.ihom X E)) (C.id X)) := by
-    rw [C.tensor_id, C.comp_id]
-  rw [h1, C.curry_ev]
+variable {D : ClosedSymMonCat} (N : StrongSymMonFunctor C D)
 
-private lemma ihomToTensor_tensorToIhom (C : ClosedSymMonCat) {X : C.Obj} (d : IsDualizable C X) (E : C.Obj) :
-    C.comp (ihomToTensor C d E) (tensorToIhom C d E) = C.id (C.tensorObj E d.dual) := by
-  dsimp only [ihomToTensor]
-  rw [C.comp_assoc, C.comp_assoc, C.comp_assoc, rightUnitor_inv_nat]
-  rw [← C.comp_assoc (C.tensorMap (C.id (C.ihom X E)) d.coev), ← C.tensor_comp,
-      C.id_comp, C.comp_id, ← C.comp_id (tensorToIhom C d E), ← C.id_comp d.coev, C.tensor_comp]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.assoc (C.ihom X E) X d.dual).inv, ← C.tensor_id X d.dual, assoc_inv_nat]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorMap (C.ev X E) (C.id d.dual)) (C.tensorMap (C.tensorMap (tensorToIhom C d E) (C.id X)) (C.id d.dual)),
-      ← C.tensor_comp, C.id_comp]
-  dsimp only [tensorToIhom]
-  rw [C.ev_curry]
-  -- Now we have:
-  -- ((r_E ∘ (id_E ⊗ eval) ∘ α_{E, X*, X}) ⊗ id_{X*}) ∘ α_{E⊗X*, X, X*}⁻¹ ∘ (id_{E⊗X*} ⊗ coev) ∘ r_{E⊗X*}⁻¹ = id_{E⊗X*}
-  have hsplit : C.tensorMap (C.comp (C.rightUnitor E).hom
-      (C.comp (C.tensorMap (C.id E) d.eval) (C.assoc E d.dual X).hom)) (C.id d.dual) =
-    C.comp (C.tensorMap (C.rightUnitor E).hom (C.id d.dual))
-      (C.comp (C.tensorMap (C.tensorMap (C.id E) d.eval) (C.id d.dual))
-        (C.tensorMap (C.assoc E d.dual X).hom (C.id d.dual))) := by
-    rw [← C.tensor_comp, ← C.tensor_comp, C.id_comp, C.id_comp]
-  rw [hsplit]
-  -- Use `pentagon`: `(α_{E, X*, X} ⊗ id_{X*}) ∘ α_{E⊗X*, X, X*}⁻¹ = α_{E, X*⊗X, X*}⁻¹ ∘ (id_E ⊗ α_{X*, X, X*}⁻¹) ∘ α_{E, X*, X⊗X*}`
-  have hpent : C.comp (C.tensorMap (C.assoc E d.dual X).hom (C.id d.dual)) (C.assoc (C.tensorObj E d.dual) X d.dual).inv =
-      C.comp (C.assoc E (C.tensorObj d.dual X) d.dual).inv
-        (C.comp (C.tensorMap (C.id E) (C.assoc d.dual X d.dual).inv) (C.assoc E d.dual (C.tensorObj X d.dual)).hom) := by
-    have hp := C.pentagon E d.dual X d.dual
-    have h1 := congrArg (fun k => C.comp (C.assoc E (C.tensorObj d.dual X) d.dual).inv
-        (C.comp (C.tensorMap (C.id E) (C.assoc d.dual X d.dual).inv)
-          (C.comp k (C.assoc (C.tensorObj E d.dual) X d.dual).inv))) hp
-    simp only [C.comp_assoc] at h1
-    rw [(C.assoc (C.tensorObj E d.dual) X d.dual).hom_inv, C.comp_id] at h1
-    rw [← C.comp_assoc (C.tensorMap (C.id E) (C.assoc d.dual X d.dual).inv),
-        ← C.tensor_comp, C.id_comp, (C.assoc d.dual X d.dual).inv_hom, C.tensor_id, C.id_comp] at h1
-    rw [← C.comp_assoc (C.assoc E (C.tensorObj d.dual X) d.dual).inv (C.assoc E (C.tensorObj d.dual X) d.dual).hom,
-        (C.assoc E (C.tensorObj d.dual X) d.dual).inv_hom, C.id_comp] at h1
-    exact h1.symm
-  rw [C.comp_assoc (C.tensorMap (C.rightUnitor E).hom (C.id d.dual)),
-      C.comp_assoc (C.tensorMap (C.tensorMap (C.id E) d.eval) (C.id d.dual)),
-      ← C.comp_assoc (C.tensorMap (C.assoc E d.dual X).hom (C.id d.dual)), hpent]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorMap (C.tensorMap (C.id E) d.eval) (C.id d.dual)),
-      ← assoc_inv_nat C (C.id E) d.eval (C.id d.dual)]
-  -- `(r_E ⊗ id_{X*}) ∘ α_{E, 1, X*}⁻¹ = id_E ⊗ l_{X*}` (from `C.triangle E d.dual`!)
-  have htri : C.comp (C.tensorMap (C.rightUnitor E).hom (C.id d.dual)) (C.assoc E C.unit d.dual).inv =
-      C.tensorMap (C.id E) (C.leftUnitor d.dual).hom := by
-    rw [← C.triangle E d.dual, C.comp_assoc, (C.assoc E C.unit d.dual).hom_inv, C.comp_id]
-  simp only [C.comp_assoc]
-  rw [← C.comp_assoc (C.tensorMap (C.rightUnitor E).hom (C.id d.dual)), htri]
-  -- Naturality of `α_{E, X*, X⊗X*}` past `id_{E⊗X*} ⊗ coev`
-  rw [← C.comp_assoc (C.assoc E d.dual (C.tensorObj X d.dual)).hom,
-      ← C.tensor_id E d.dual, C.assoc_nat (C.id E) (C.id d.dual) d.coev]
-  -- `α_{E, X*, 1} ∘ r_{E⊗X*}⁻¹ = id_E ⊗ r_{X*}⁻¹` (from `rightUnitor_tensor`!)
-  have hr : C.comp (C.assoc E d.dual C.unit).hom (C.rightUnitor (C.tensorObj E d.dual)).inv =
-      C.tensorMap (C.id E) (C.rightUnitor d.dual).inv := by
-    have h1 := congrArg (fun k => C.comp (C.tensorMap (C.id E) (C.rightUnitor d.dual).inv)
-        (C.comp k (C.rightUnitor (C.tensorObj E d.dual)).inv)) (rightUnitor_tensor C E d.dual)
-    rw [← C.comp_assoc (C.tensorMap (C.id E) (C.rightUnitor d.dual).inv),
-        ← C.comp_assoc (C.tensorMap (C.id E) (C.rightUnitor d.dual).inv),
-        ← C.tensor_comp, C.id_comp, (C.rightUnitor d.dual).inv_hom, C.tensor_id, C.id_comp] at h1
-    rw [(C.rightUnitor (C.tensorObj E d.dual)).hom_inv, C.comp_id] at h1
-    exact h1
-  rw [C.comp_assoc (C.tensorMap (C.id E) (C.tensorMap (C.id d.dual) d.coev)), hr]
-  -- Collapse all `C.tensorMap (C.id E) _` using `d.zag`!
-  rw [← C.tensor_comp, C.id_comp, ← C.tensor_comp, C.id_comp,
-      ← C.tensor_comp, C.id_comp, ← C.tensor_comp, C.id_comp, d.zag, C.tensor_id]
+private def cup (u : C.Hom C.unit (C.tensorObj X Y)) :=
+  D.comp (N.mu X Y).inv (D.comp (N.map u) N.eps.hom)
 
-private lemma isIso_ihomToTensor (C : ClosedSymMonCat) {X : C.Obj} (d : IsDualizable C X) (E : C.Obj) :
-    IsIso C (ihomToTensor C d E) :=
-  ⟨tensorToIhom C d E, tensorToIhom_ihomToTensor C d E, ihomToTensor_tensorToIhom C d E⟩
+private def cap (v : C.Hom (C.tensorObj Y X) C.unit) :=
+  D.comp N.eps.inv (D.comp (N.map v) (N.mu Y X).hom)
 
-private lemma isIso_tensorToIhom (C : ClosedSymMonCat) {X : C.Obj} (d : IsDualizable C X) (E : C.Obj) :
-    IsIso C (tensorToIhom C d E) :=
-  ⟨ihomToTensor C d E, ihomToTensor_tensorToIhom C d E, tensorToIhom_ihomToTensor C d E⟩
+private lemma muR {A B : C.Obj} (f : C.Hom A B) (Z : C.Obj) :
+    D.comp (N.mu B Z).hom (D.tensorMap (N.map f) (D.id (N.obj Z))) =
+    D.comp (N.map (C.tensorMap f (C.id Z))) (N.mu A Z).hom := by
+  simpa only [N.map_id] using N.mu_nat f (C.id Z)
 
-/-- Strong symmetric monoidal functors preserve dualizability. -/
-private def mapDualizable (C D : ClosedSymMonCat) (N : StrongSymMonFunctor C D)
-    {X : C.Obj} (d : IsDualizable C X) : IsDualizable D (N.obj X) where
-  dual := N.obj d.dual
-  coev := D.comp (N.mu X d.dual).inv (D.comp (N.map d.coev) N.eps.hom)
-  eval := D.comp N.eps.inv (D.comp (N.map d.eval) (N.mu d.dual X).hom)
-  zig := by
-    -- Express `r_{N(X)}`, `l_{N(X)}⁻¹`, `α_{N(X), N(X*), N(X)}` via `N.mu` and `N.eps`
-    have hl_inv : (D.leftUnitor (N.obj X)).inv =
-        D.comp (D.tensorMap N.eps.inv (D.id (N.obj X)))
-          (D.comp (N.mu C.unit X).inv (N.map (C.leftUnitor X).inv)) := by
-      have h := N.mu_leftUnitor X
-      have h1 := congrArg (fun k => D.comp (D.tensorMap N.eps.inv (D.id (N.obj X)))
-          (D.comp (N.mu C.unit X).inv (D.comp (N.map (C.leftUnitor X).inv) (D.comp k (D.leftUnitor (N.obj X)).inv)))) h
-      simp only [D.comp_assoc] at h1
-      rw [← D.comp_assoc (N.map (C.leftUnitor X).inv) (N.map (C.leftUnitor X).hom),
-          ← N.map_comp, (C.leftUnitor X).inv_hom, N.map_id, D.id_comp] at h1
-      rw [← D.comp_assoc (N.mu C.unit X).inv (N.mu C.unit X).hom, (N.mu C.unit X).inv_hom, D.id_comp] at h1
-      rw [← D.comp_assoc (D.tensorMap N.eps.inv (D.id (N.obj X))), ← D.tensor_comp,
-          N.eps.inv_hom, D.id_comp, D.tensor_id, D.id_comp] at h1
-      rw [(D.leftUnitor (N.obj X)).hom_inv, D.comp_id] at h1
-      exact h1
-    rw [← N.mu_rightUnitor X, hl_inv]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (D.tensorMap (D.comp (N.mu X d.dual).inv (D.comp (N.map d.coev) N.eps.hom)) (D.id (N.obj X)))]
-    rw [← D.tensor_comp, D.id_comp, D.comp_assoc (N.mu X d.dual).inv, D.comp_assoc (N.map d.coev),
-        N.eps.hom_inv, D.comp_id]
-    rw [← D.comp_assoc (D.tensorMap (D.id (N.obj X)) N.eps.hom) (D.tensorMap (D.id (N.obj X)) _)]
-    rw [← D.tensor_comp, D.id_comp, ← D.comp_assoc N.eps.hom N.eps.inv, N.eps.hom_inv, D.id_comp]
-    have hsplit1 : D.tensorMap (D.comp (N.mu X d.dual).inv (N.map d.coev)) (D.id (N.obj X)) =
-        D.comp (D.tensorMap (N.mu X d.dual).inv (D.id (N.obj X))) (D.tensorMap (N.map d.coev) (D.id (N.obj X))) := by
-      rw [← D.tensor_comp, D.id_comp]
-    have hsplit2 : D.tensorMap (D.id (N.obj X)) (D.comp (N.map d.eval) (N.mu d.dual X).hom) =
-        D.comp (D.tensorMap (D.id (N.obj X)) (N.map d.eval)) (D.tensorMap (D.id (N.obj X)) (N.mu d.dual X).hom) := by
-      rw [← D.tensor_comp, D.id_comp]
-    rw [hsplit1, hsplit2]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (N.mu X C.unit).hom, ← N.map_id X, N.mu_nat (C.id X) d.eval]
-    -- Use `mu_assoc` on `μ_{X, X*⊗X} ∘ (id ⊗ μ_{X*, X}) ∘ α ∘ (μ_{X, X*}⁻¹ ⊗ id)`
-    have hassoc : D.comp (N.mu X (C.tensorObj d.dual X)).hom
-        (D.comp (D.tensorMap (D.id (N.obj X)) (N.mu d.dual X).hom)
-          (D.comp (D.assoc (N.obj X) (N.obj d.dual) (N.obj X)).hom
-            (D.tensorMap (N.mu X d.dual).inv (D.id (N.obj X))))) =
-        D.comp (N.map (C.assoc X d.dual X).hom) (N.mu (C.tensorObj X d.dual) X).hom := by
-      have h := N.mu_assoc X d.dual X
-      have h1 := congrArg (fun k => D.comp k (D.tensorMap (N.mu X d.dual).inv (D.id (N.obj X)))) h
-      rw [D.comp_assoc (N.map (C.assoc X d.dual X).hom), D.comp_assoc (N.mu (C.tensorObj X d.dual) X).hom,
-          ← D.tensor_comp, (N.mu X d.dual).hom_inv, D.id_comp, D.tensor_id, D.comp_id] at h1
-      rw [D.comp_assoc (N.mu X (C.tensorObj d.dual X)).hom,
-          D.comp_assoc (D.tensorMap (D.id (N.obj X)) (N.mu d.dual X).hom)] at h1
-      exact h1.symm
-    rw [D.comp_assoc (N.map (C.tensorMap (C.id X) d.eval)), N.map_id X]
-    rw [← D.comp_assoc (D.assoc (N.obj X) (N.obj d.dual) (N.obj X)).hom (D.tensorMap (N.mu X d.dual).inv (D.id (N.obj X))),
-        ← D.comp_assoc (D.tensorMap (D.id (N.obj X)) (N.mu d.dual X).hom),
-        ← D.comp_assoc (N.mu X (C.tensorObj d.dual X)).hom, hassoc]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (N.mu (C.tensorObj X d.dual) X).hom,
-        ← N.map_id X, N.mu_nat d.coev (C.id X)]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (N.mu C.unit X).hom (N.mu C.unit X).inv,
-        (N.mu C.unit X).hom_inv, D.id_comp]
-    rw [← N.map_comp, ← N.map_comp, ← N.map_comp, ← N.map_comp, d.zig, N.map_id]
-  zag := by
-    have hr_inv : (D.rightUnitor (N.obj d.dual)).inv =
-        D.comp (D.tensorMap (D.id (N.obj d.dual)) N.eps.inv)
-          (D.comp (N.mu d.dual C.unit).inv (N.map (C.rightUnitor d.dual).inv)) := by
-      have h := N.mu_rightUnitor d.dual
-      have h1 := congrArg (fun k => D.comp (D.tensorMap (D.id (N.obj d.dual)) N.eps.inv)
-          (D.comp (N.mu d.dual C.unit).inv (D.comp (N.map (C.rightUnitor d.dual).inv) (D.comp k (D.rightUnitor (N.obj d.dual)).inv)))) h
-      simp only [D.comp_assoc] at h1
-      rw [← D.comp_assoc (N.map (C.rightUnitor d.dual).inv) (N.map (C.rightUnitor d.dual).hom),
-          ← N.map_comp, (C.rightUnitor d.dual).inv_hom, N.map_id, D.id_comp] at h1
-      rw [← D.comp_assoc (N.mu d.dual C.unit).inv (N.mu d.dual C.unit).hom, (N.mu d.dual C.unit).inv_hom, D.id_comp] at h1
-      rw [← D.comp_assoc (D.tensorMap (D.id (N.obj d.dual)) N.eps.inv), ← D.tensor_comp,
-          D.id_comp, N.eps.inv_hom, D.tensor_id, D.id_comp] at h1
-      rw [(D.rightUnitor (N.obj d.dual)).hom_inv, D.comp_id] at h1
-      exact h1
-    rw [← N.mu_leftUnitor d.dual, hr_inv]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (D.tensorMap (D.id (N.obj d.dual)) (D.comp (N.mu X d.dual).inv (D.comp (N.map d.coev) N.eps.hom)))]
-    rw [← D.tensor_comp, D.id_comp, D.comp_assoc (N.mu X d.dual).inv, D.comp_assoc (N.map d.coev),
-        N.eps.hom_inv, D.comp_id]
-    rw [← D.comp_assoc (D.tensorMap N.eps.hom (D.id (N.obj d.dual))) (D.tensorMap _ (D.id (N.obj d.dual)))]
-    rw [← D.tensor_comp, D.id_comp, ← D.comp_assoc N.eps.hom N.eps.inv, N.eps.hom_inv, D.id_comp]
-    have hsplit1 : D.tensorMap (D.id (N.obj d.dual)) (D.comp (N.mu X d.dual).inv (N.map d.coev)) =
-        D.comp (D.tensorMap (D.id (N.obj d.dual)) (N.mu X d.dual).inv) (D.tensorMap (D.id (N.obj d.dual)) (N.map d.coev)) := by
-      rw [← D.tensor_comp, D.id_comp]
-    have hsplit2 : D.tensorMap (D.comp (N.map d.eval) (N.mu d.dual X).hom) (D.id (N.obj d.dual)) =
-        D.comp (D.tensorMap (N.map d.eval) (D.id (N.obj d.dual))) (D.tensorMap (N.mu d.dual X).hom (D.id (N.obj d.dual))) := by
-      rw [← D.tensor_comp, D.id_comp]
-    rw [hsplit1, hsplit2]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (N.mu C.unit d.dual).hom, ← N.map_id d.dual, N.mu_nat d.eval (C.id d.dual)]
-    have hassoc : D.comp (N.mu (C.tensorObj d.dual X) d.dual).hom
-        (D.comp (D.tensorMap (N.mu d.dual X).hom (D.id (N.obj d.dual)))
-          (D.comp (D.assoc (N.obj d.dual) (N.obj X) (N.obj d.dual)).inv
-            (D.tensorMap (D.id (N.obj d.dual)) (N.mu X d.dual).inv))) =
-        D.comp (N.map (C.assoc d.dual X d.dual).inv) (N.mu d.dual (C.tensorObj X d.dual)).hom := by
-      have h := N.mu_assoc d.dual X d.dual
-      have h1 := congrArg (fun k => D.comp (N.map (C.assoc d.dual X d.dual).inv)
-          (D.comp k (D.comp (D.assoc (N.obj d.dual) (N.obj X) (N.obj d.dual)).inv
-            (D.tensorMap (D.id (N.obj d.dual)) (N.mu X d.dual).inv)))) h
-      simp only [D.comp_assoc] at h1
-      rw [← D.comp_assoc (N.map (C.assoc d.dual X d.dual).inv) (N.map (C.assoc d.dual X d.dual).hom),
-          ← N.map_comp, (C.assoc d.dual X d.dual).inv_hom, N.map_id, D.id_comp] at h1
-      rw [← D.comp_assoc (D.assoc (N.obj d.dual) (N.obj X) (N.obj d.dual)).hom,
-          (D.assoc (N.obj d.dual) (N.obj X) (N.obj d.dual)).hom_inv, D.id_comp,
-          ← D.tensor_comp, D.id_comp, (N.mu X d.dual).hom_inv, D.tensor_id, D.comp_id] at h1
-      exact h1
-    rw [D.comp_assoc (N.map (C.tensorMap d.eval (C.id d.dual))), N.map_id d.dual]
-    rw [← D.comp_assoc (D.assoc (N.obj d.dual) (N.obj X) (N.obj d.dual)).inv (D.tensorMap (D.id (N.obj d.dual)) (N.mu X d.dual).inv),
-        ← D.comp_assoc (D.tensorMap (N.mu d.dual X).hom (D.id (N.obj d.dual))),
-        ← D.comp_assoc (N.mu (C.tensorObj d.dual X) d.dual).hom, hassoc]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (N.mu d.dual (C.tensorObj X d.dual)).hom,
-        ← N.map_id d.dual, N.mu_nat (C.id d.dual) d.coev]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (N.mu d.dual C.unit).hom (N.mu d.dual C.unit).inv,
-        (N.mu d.dual C.unit).hom_inv, D.id_comp]
-    rw [← N.map_comp, ← N.map_comp, ← N.map_comp, ← N.map_comp, d.zag, N.map_id]
+private lemma muL (Z : C.Obj) {A B : C.Obj} (f : C.Hom A B) :
+    D.comp (N.mu Z B).hom (D.tensorMap (D.id (N.obj Z)) (N.map f)) =
+    D.comp (N.map (C.tensorMap (C.id Z) f)) (N.mu Z A).hom := by
+  simpa only [N.map_id] using N.mu_nat (C.id Z) f
 
-private lemma part1_hhrPhi_iso (C D : ClosedSymMonCat) (N : StrongSymMonFunctor C D)
-    (X E : C.Obj) (d : IsDualizable C X) :
+private lemma map_out (v : C.Hom (C.tensorObj Y X) C.unit) (A : C.Obj) :
+    D.comp (N.map (out v A)) (D.comp (N.mu (C.tensorObj A Y) X).hom
+      (D.tensorMap (N.mu A Y).hom (D.id (N.obj X)))) = out (cap N v) (N.obj A) := by
+  unfold out cap
+  rw [← N.mu_rightUnitor]
+  simp only [N.map_comp, tl D, D.comp_assoc]
+  rw [N.mu_assoc, pre D (muL N A v).symm, D.comp_assoc,
+    ← D.comp_assoc (D.tensorMap _ N.eps.hom), ← tl, N.eps.hom_inv, D.tensor_id, D.id_comp]
+
+private lemma zig_eq (d : IsDualizable C X) :
+    C.comp (out d.eval X) (C.tensorMap d.coev (C.id X)) = (C.leftUnitor X).hom := by
+  have h := congrArg (fun k => C.comp k (C.leftUnitor X).hom) d.zig
+  simpa only [out, C.comp_assoc, (C.leftUnitor X).inv_hom, C.comp_id, C.id_comp] using h
+
+private lemma map_zig (d : IsDualizable C X) :
+    D.comp (out (cap N d.eval) (N.obj X)) (D.tensorMap (cup N d.coev) (D.id (N.obj X))) =
+      (D.leftUnitor (N.obj X)).hom := by
+  rw [← map_out, cup, D.comp_assoc, D.comp_assoc (N.mu _ _).hom, ← tr,
+    ← D.comp_assoc (N.mu X d.dual).hom, (N.mu X d.dual).hom_inv, D.id_comp,
+    tr, pre D (muR N d.coev X), D.comp_assoc, ← D.comp_assoc, ← N.map_comp, zig_eq,
+    N.mu_leftUnitor]
+
+private lemma map_ins (u : C.Hom C.unit (C.tensorObj X Y)) (A : C.Obj) :
+    D.comp (N.mu (C.tensorObj A X) Y).hom
+      (D.comp (D.tensorMap (N.mu A X).hom (D.id (N.obj Y))) (ins (cup N u) (N.obj A))) =
+    N.map (ins u A) := by
+  have r : D.comp (N.mu A C.unit).hom
+      (D.comp (D.tensorMap (D.id (N.obj A)) N.eps.hom) (D.rightUnitor (N.obj A)).inv) =
+      N.map (C.rightUnitor A).inv := by
+    have e := N.mu_rightUnitor A
+    have h := congrArg (fun k => D.comp (N.map (C.rightUnitor A).inv)
+      (D.comp k (D.rightUnitor (N.obj A)).inv)) e
+    rw [← D.comp_assoc (N.map _), ← D.comp_assoc (N.map _), ← N.map_comp,
+        (C.rightUnitor A).inv_hom, N.map_id, D.id_comp, D.comp_assoc,
+        (D.rightUnitor (N.obj A)).hom_inv, D.comp_id] at h
+    exact h
+  have a := N.mu_assoc A X Y
+  have h : D.comp (N.map (C.assoc A X Y).hom)
+      (D.comp (N.mu (C.tensorObj A X) Y).hom
+        (D.comp (D.tensorMap (N.mu A X).hom (D.id (N.obj Y))) (ins (cup N u) (N.obj A)))) =
+      D.comp (N.map (C.assoc A X Y).hom) (N.map (ins u A)) := by
+    rw [← D.comp_assoc (N.mu _ _).hom, pre D a, D.comp_assoc,
+      D.comp_assoc (D.tensorMap _ _), ins_eq, ← D.comp_assoc (D.tensorMap _ _), ← tl,
+      cup, ← D.comp_assoc (N.mu X Y).hom, (N.mu X Y).hom_inv, D.id_comp, tl,
+      D.comp_assoc (D.tensorMap _ _), pre D (muL N A u), D.comp_assoc, r,
+      ← N.map_comp, ← N.map_comp, ins_eq]
+  exact cancel D ⟨N.map (C.assoc A X Y).hom, N.map (C.assoc A X Y).inv,
+    by rw [← N.map_comp, (C.assoc A X Y).inv_hom, N.map_id],
+    by rw [← N.map_comp, (C.assoc A X Y).hom_inv, N.map_id]⟩ h
+
+private def back (u : C.Hom C.unit (C.tensorObj X Y)) (E : C.Obj) :=
+  C.comp (C.tensorMap (C.ev X E) (C.id Y)) (ins u (C.ihom X E))
+
+private lemma unc {E A B : C.Obj} (f : C.Hom (C.tensorObj B X) E) (g : C.Hom A B) :
+    C.comp (C.curry f) g = C.curry (C.comp f (C.tensorMap g (C.id X))) := by
+  have h := C.curry_ev (C.comp (C.curry f) g)
+  rw [tr, ← C.comp_assoc, C.ev_curry] at h
+  exact h.symm
+
+private lemma retract (u : C.Hom C.unit (C.tensorObj X Y))
+    (v : C.Hom (C.tensorObj Y X) C.unit)
+    (zig : C.comp (out v X) (C.tensorMap u (C.id X)) = (C.leftUnitor X).hom)
+    (E : C.Obj) : C.comp (C.curry (out v E)) (back u E) = C.id (C.ihom X E) := by
+  rw [unc, back, tr, pre C (out_nat v (C.ev X E)), C.comp_assoc, snake u v zig,
+    C.comp_id]
+  have h := C.curry_ev (C.id (C.ihom X E))
+  rw [C.tensor_id, C.comp_id] at h
+  exact h
+
+private lemma comparison (d : IsDualizable C X) (E : C.Obj) :
+    D.comp (hhrPhi C D N X E)
+      (D.comp (N.map (C.curry (out d.eval E))) (N.mu E d.dual).hom) =
+      D.curry (out (cap N d.eval) (N.obj E)) := by
+  rw [hhrPhi, unc, tr, D.comp_assoc, pre D (muR N _ X), D.comp_assoc,
+    ← D.comp_assoc, ← N.map_comp, C.ev_curry, map_out]
+
+private lemma map_back (d : IsDualizable C X) (E : C.Obj) :
+    D.comp (N.mu E d.dual).hom
+      (D.comp (back (cup N d.coev) (N.obj E)) (hhrPhi C D N X E)) = N.map (back d.coev E) := by
+  unfold back
+  rw [D.comp_assoc (D.tensorMap _ _), ins_nat, ← D.comp_assoc (D.tensorMap _ _),
+    ← tr, hhrPhi, D.ev_curry, tr, D.comp_assoc (D.tensorMap _ _),
+    pre D (muR N _ d.dual), D.comp_assoc, map_ins, ← N.map_comp]
+
+private lemma iso (X E : C.Obj) (d : IsDualizable C X) :
     IsIso D (hhrPhi C D N X E) := by
-  let Nd := mapDualizable C D N d
-  have hfactor : hhrPhi C D N X E =
-      D.comp (tensorToIhom D Nd (N.obj E))
-        (D.comp (N.mu E d.dual).inv (N.map (ihomToTensor C d E))) := by
-    have hcur : D.comp (tensorToIhom D Nd (N.obj E))
-        (D.comp (N.mu E d.dual).inv (N.map (ihomToTensor C d E))) =
-      D.curry (D.comp (D.ev (N.obj X) (N.obj E))
-        (D.tensorMap (D.comp (tensorToIhom D Nd (N.obj E))
-          (D.comp (N.mu E d.dual).inv (N.map (ihomToTensor C d E)))) (D.id (N.obj X)))) :=
-      (D.curry_ev _).symm
-    rw [hcur]
-    dsimp only [hhrPhi]
-    congr 1
-    rw [← D.id_comp (D.id (N.obj X)), D.tensor_comp, ← D.comp_assoc]
-    dsimp only [tensorToIhom, Nd, mapDualizable]
-    rw [D.ev_curry]
-    rw [← N.mu_rightUnitor E]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (D.tensorMap (D.id (N.obj E)) N.eps.hom) (D.tensorMap (D.id (N.obj E)) _)]
-    rw [← D.tensor_comp, D.id_comp, ← D.comp_assoc N.eps.hom N.eps.inv, N.eps.hom_inv, D.id_comp]
-    have hsplit1 : D.tensorMap (D.id (N.obj E)) (D.comp (N.map d.eval) (N.mu d.dual X).hom) =
-        D.comp (D.tensorMap (D.id (N.obj E)) (N.map d.eval)) (D.tensorMap (D.id (N.obj E)) (N.mu d.dual X).hom) := by
-      rw [← D.tensor_comp, D.id_comp]
-    have hsplit2 : D.tensorMap (D.comp (N.mu E d.dual).inv (N.map (ihomToTensor C d E))) (D.id (N.obj X)) =
-        D.comp (D.tensorMap (N.mu E d.dual).inv (D.id (N.obj X))) (D.tensorMap (N.map (ihomToTensor C d E)) (D.id (N.obj X))) := by
-      rw [← D.tensor_comp, D.id_comp]
-    rw [hsplit1, hsplit2]
-    simp only [D.comp_assoc]
-    rw [← D.comp_assoc (N.mu E C.unit).hom, ← N.map_id E, N.mu_nat (C.id E) d.eval]
-    have hassoc : D.comp (N.mu E (C.tensorObj d.dual X)).hom
-        (D.comp (D.tensorMap (D.id (N.obj E)) (N.mu d.dual X).hom)
-          (D.comp (D.assoc (N.obj E) (N.obj d.dual) (N.obj X)).hom
-            (D.tensorMap (N.mu E d.dual).inv (D.id (N.obj X))))) =
-        D.comp (N.map (C.assoc E d.dual X).hom) (N.mu (C.tensorObj E d.dual) X).hom := by
-      have h := N.mu_assoc E d.dual X
-      have h1 := congrArg (fun k => D.comp k (D.tensorMap (N.mu E d.dual).inv (D.id (N.obj X)))) h
-      rw [D.comp_assoc (N.map (C.assoc E d.dual X).hom), D.comp_assoc (N.mu (C.tensorObj E d.dual) X).hom,
-          ← D.tensor_comp, (N.mu E d.dual).hom_inv, D.id_comp, D.tensor_id, D.comp_id] at h1
-      rw [D.comp_assoc (N.mu E (C.tensorObj d.dual X)).hom,
-          D.comp_assoc (D.tensorMap (D.id (N.obj E)) (N.mu d.dual X).hom)] at h1
-      exact h1.symm
-    rw [D.comp_assoc (N.map (C.tensorMap (C.id E) d.eval)), N.map_id E]
-    rw [← D.comp_assoc (D.assoc (N.obj E) (N.obj d.dual) (N.obj X)).hom (D.tensorMap (N.mu E d.dual).inv (D.id (N.obj X))),
-        ← D.comp_assoc (D.tensorMap (D.id (N.obj E)) (N.mu d.dual X).hom),
-        ← D.comp_assoc (N.mu E (C.tensorObj d.dual X)).hom, hassoc]
-    simp only [D.comp_assoc]
-    rw [← N.map_id X, N.mu_nat (ihomToTensor C d E) (C.id X)]
-    rw [← D.comp_assoc (N.map (C.assoc E d.dual X).hom),
-        ← D.comp_assoc (N.map (C.tensorMap (C.id E) d.eval)),
-        ← D.comp_assoc (N.map (C.rightUnitor E).hom),
-        ← N.map_comp, ← N.map_comp, ← N.map_comp,
-        ev_tensorToIhom_ihomToTensor C d E]
-  rw [hfactor]
-  exact isIso_comp (isIso_tensorToIhom D Nd (N.obj E))
-    (isIso_comp ⟨(N.mu E d.dual).hom, (N.mu E d.dual).hom_inv, (N.mu E d.dual).inv_hom⟩
-      (isIso_map N (isIso_ihomToTensor C d E)))
+  refine ⟨D.comp (D.comp (N.map (C.curry (out d.eval E))) (N.mu E d.dual).hom)
+    (back (cup N d.coev) (N.obj E)), ?_, ?_⟩
+  · rw [D.comp_assoc, D.comp_assoc, map_back, ← N.map_comp, retract _ _ (zig_eq d), N.map_id]
+  · rw [← D.comp_assoc, comparison, retract _ _ (map_zig N d)]
 
-/-! ### Part 2: Concrete `C_2`-Equivariant Norm on `F_2`-Vector Spaces -/
+end
 
-private lemma part2a_equivariant (I : Type) (V : F2Vec)
-    (t : F2Tensor (f2Prod I V) (f2Prod I V)) :
+private lemma equivariant (I : Type) (V : F2Vec) (t : F2Tensor (f2Prod I V) (f2Prod I V)) :
     normPhi I V (swapTensor t) = swapProd I V (normPhi I V t) := by
   induction t using Quot.ind with
   | _ l =>
     induction l with
-    | nil =>
-      funext p
+    | nil => rfl
+    | cons p l ih =>
+      obtain ⟨f,g⟩ := p
+      funext q
+      have s (a b : V.Carrier) (x : F2Tensor V V) :
+          swapTensor (f2TensorAdd (pureTensor a b) x) =
+          f2TensorAdd (pureTensor b a) (swapTensor x) := by
+        induction x using Quot.ind with
+        | _ r => rfl
+      change f2TensorAdd (pureTensor (g q.1) (f q.2))
+          (normPhi I V (swapTensor (Quot.mk (TensorRel (f2Prod I V) (f2Prod I V)) l)) q) =
+        swapTensor (f2TensorAdd (pureTensor (f q.2) (g q.1))
+          (normPhi I V (Quot.mk (TensorRel (f2Prod I V) (f2Prod I V)) l) (q.2,q.1)))
+      rw [s, ih]
       rfl
-    | cons x rest ih =>
-      cases x with
-      | mk f g =>
-        funext p
-        change f2TensorAdd (pureTensor (g p.1) (f p.2))
-            (normPhi I V (swapTensor (Quot.mk (TensorRel (f2Prod I V) (f2Prod I V)) rest)) p) =
-          swapTensor (f2TensorAdd (pureTensor (f p.2) (g p.1))
-            (normPhi I V (Quot.mk (TensorRel (f2Prod I V) (f2Prod I V)) rest) (p.2, p.1)))
-        have hih := congrFun ih p
-        dsimp only [swapProd] at hih
-        rw [hih]
-        generalize normPhi I V (Quot.mk (TensorRel (f2Prod I V) (f2Prod I V)) rest) (p.2, p.1) = q
-        induction q using Quot.ind with
-        | _ lq => rfl
 
-/-! #### Part 2b: Bijectivity for `I = Fin n`, `V = f2Ground` -/
+private abbrev G := F2Tensor f2Ground f2Ground
 
-private def mulBool : F2Tensor f2Ground f2Ground → Bool :=
+private def bit : G → Bool :=
   liftBilinear (A := f2Ground) (B := f2Ground) (Z := f2Ground)
     (fun a b => a && b)
-    (by intro a₁ a₂ b; cases a₁ <;> cases a₂ <;> cases b <;> rfl)
-    (by intro a b₁ b₂; cases a <;> cases b₁ <;> cases b₂ <;> rfl)
-    (by intro b; rfl)
-    (by intro a; cases a <;> rfl)
+    (fun a b c => by cases a <;> cases b <;> cases c <;> rfl)
+    (fun a b c => by cases a <;> cases b <;> cases c <;> rfl)
+    (fun _ => rfl) (fun a => by cases a <;> rfl)
 
-private def boolToTensor (b : Bool) : F2Tensor f2Ground f2Ground :=
+private def gen (b : Bool) : G :=
   if b then pureTensor true true else Quot.mk (TensorRel f2Ground f2Ground) []
 
-private lemma mulBool_boolToTensor (b : Bool) : mulBool (boolToTensor b) = b := by
-  cases b <;> rfl
-
-private lemma boolToTensor_xor (a b : Bool) :
-    boolToTensor (xor a b) = f2TensorAdd (boolToTensor a) (boolToTensor b) := by
-  cases a <;> cases b
-  · rfl
-  · rfl
-  · exact congrArg (Quot.mk _) (List.append_nil _).symm
-  · exact (Quot.sound (TensorRel.dup_self (A := f2Ground) (B := f2Ground) (true, true))).symm
-
-private lemma boolToTensor_mulBool (t : F2Tensor f2Ground f2Ground) :
-    boolToTensor (mulBool t) = t := by
-  induction t using Quot.ind with
+private lemma gen_bit (x : G) : gen (bit x) = x := by
+  have ha (a b : Bool) : gen (xor a b) = f2TensorAdd (gen a) (gen b) := by
+    cases a <;> cases b
+    · rfl
+    · rfl
+    · rfl
+    · exact Quot.sound (TensorRel.symm (TensorRel.dup_self (A := f2Ground) (B := f2Ground) (true,true)))
+  have hb (a b : Bool) : gen (a && b) = pureTensor (A := f2Ground) (B := f2Ground) a b := by
+    cases a <;> cases b
+    · exact Quot.sound (TensorRel.symm (TensorRel.zero_left (A := f2Ground) (B := f2Ground) false))
+    · exact Quot.sound (TensorRel.symm (TensorRel.zero_left (A := f2Ground) (B := f2Ground) true))
+    · exact Quot.sound (TensorRel.symm (TensorRel.zero_right (A := f2Ground) (B := f2Ground) true))
+    · rfl
+  induction x using Quot.ind with
   | _ l =>
     induction l with
     | nil => rfl
-    | cons p rest ih =>
-      cases p with
-      | mk a b =>
-        change boolToTensor (xor (a && b) (mulBool (Quot.mk _ rest))) =
-          f2TensorAdd (pureTensor a b) (Quot.mk _ rest)
-        rw [boolToTensor_xor, ih]
-        congr 1
-        cases a <;> cases b
-        · exact (Quot.sound (TensorRel.zero_left (A := f2Ground) (B := f2Ground) false)).symm
-        · exact (Quot.sound (TensorRel.zero_left (A := f2Ground) (B := f2Ground) true)).symm
-        · exact (Quot.sound (TensorRel.zero_right (A := f2Ground) (B := f2Ground) true)).symm
-        · rfl
+    | cons p l ih =>
+      obtain ⟨a,b⟩ := p
+      change gen (xor (a && b) (bit (Quot.mk (TensorRel f2Ground f2Ground) l))) =
+        f2TensorAdd (pureTensor a b) (Quot.mk (TensorRel f2Ground f2Ground) l)
+      rw [ha, ih]
+      exact congrArg (fun z => f2TensorAdd z (Quot.mk (TensorRel f2Ground f2Ground) l)) (hb a b)
 
-private def basisVec {n : Nat} (i : Fin n) : (f2Prod (Fin n) f2Ground).Carrier :=
-  fun j => decide (i = j)
+private abbrev P (I : Type) := f2Prod I f2Ground
+private abbrev T (I : Type) := F2Tensor (P I) (P I)
 
-private def f2FinSum (V : F2Vec) : {n : Nat} → (Fin n → V.Carrier) → V.Carrier
-  | 0, _ => V.zero
-  | _ + 1, f => V.add (f2FinSum V (fun i => f i.castSucc)) (f (Fin.last _))
+variable {I : Type}
 
-private lemma f2FinSum_zero (V : F2Vec) {n : Nat} (f : Fin n → V.Carrier)
-    (hf : ∀ i, f i = V.zero) : f2FinSum V f = V.zero := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    simp only [f2FinSum]
-    rw [ih (fun i => f i.castSucc) (fun i => hf i.castSucc), hf (Fin.last m), V.zero_add]
+private def outer (f g : I → Bool) : T I := pureTensor (A := P I) (B := P I) f g
+private def entry (t : T I) (i j : I) := bit (normPhi I f2Ground t (i,j))
 
-private lemma f2FinSum_add (V : F2Vec) {n : Nat} (f g : Fin n → V.Carrier) :
-    f2FinSum V (fun i => V.add (f i) (g i)) = V.add (f2FinSum V f) (f2FinSum V g) := by
-  induction n with
-  | zero => exact (V.zero_add V.zero).symm
-  | succ m ih =>
-    simp only [f2FinSum]
-    rw [ih (fun i => f i.castSucc) (fun i => g i.castSucc)]
-    rw [V.add_assoc, ← V.add_assoc (f2FinSum V (fun i => g i.castSucc)),
-        V.add_comm (f2FinSum V (fun i => g i.castSucc)), V.add_assoc, V.add_assoc]
+local instance : Zero (T I) := ⟨(f2TensorVec (P I) (P I)).zero⟩
+local instance : Add (T I) := ⟨f2TensorAdd⟩
 
-private lemma f2FinSum_single (V : F2Vec) :
-    ∀ {n : Nat} (k : Fin n) (f : Fin n → V.Carrier),
-      (∀ i, i ≠ k → f i = V.zero) → f2FinSum V f = f k
-  | 0, k, _, _ => Fin.elim0 k
-  | m + 1, k, f, hf => by
-    simp only [f2FinSum]
-    by_cases hlast : k = Fin.last m
-    · subst hlast
-      rw [f2FinSum_zero V (fun i : Fin m => f i.castSucc) (fun i =>
-        hf i.castSucc (fun h => Nat.ne_of_lt i.isLt (congrArg Fin.val h))), V.zero_add]
-    · have hklt : k.val < m := by
-        have := k.isLt; have : k.val ≠ m := fun h => hlast (Fin.ext h); omega
-      let k' : Fin m := ⟨k.val, hklt⟩
-      have hk_eq : k'.castSucc = k := Fin.ext rfl
-      rw [hf (Fin.last m) (fun h => hlast h.symm), V.add_comm, V.zero_add]
-      rw [f2FinSum_single V k' (fun i : Fin m => f i.castSucc) (fun i hi =>
-        hf i.castSucc (fun h => hi (Fin.ext (by
-          have := congrArg (Fin.val : Fin (m + 1) → Nat) h; exact this))))]
-      rw [hk_eq]
+local instance tensorMonoid : AddCommMonoid (T I) where
+  add_assoc := (f2TensorVec (P I) (P I)).add_assoc
+  add_comm := (f2TensorVec (P I) (P I)).add_comm
+  zero_add := (f2TensorVec (P I) (P I)).zero_add
+  add_zero := fun x => ((f2TensorVec (P I) (P I)).add_comm x _).trans
+    ((f2TensorVec (P I) (P I)).zero_add x)
+  nsmul := nsmulRec
 
-private lemma normPhi_add (I : Type) (V : F2Vec) (t₁ t₂ : F2Tensor (f2Prod I V) (f2Prod I V)) :
-    normPhi I V (f2TensorAdd t₁ t₂) = (f2Prod (I × I) (f2TensorVec V V)).add (normPhi I V t₁) (normPhi I V t₂) := by
-  induction t₁ using Quot.ind with
-  | _ l₁ =>
-    induction t₂ using Quot.ind with
-    | _ l₂ =>
-      induction l₁ with
-      | nil =>
-        funext p; exact ((f2TensorVec V V).zero_add _).symm
-      | cons x rest ih =>
-        cases x with
-        | mk f g =>
-          funext p
-          have hih := congrFun ih p
-          change f2TensorAdd (pureTensor (f p.1) (g p.2))
-              (normPhi I V (f2TensorAdd (Quot.mk _ rest) (Quot.mk _ l₂)) p) =
-            f2TensorAdd (f2TensorAdd (pureTensor (f p.1) (g p.2)) (normPhi I V (Quot.mk _ rest) p))
-              (normPhi I V (Quot.mk _ l₂) p)
-          exact (congrArg (f2TensorAdd (pureTensor (f p.1) (g p.2))) hih).trans
-            (((f2TensorVec V V).add_assoc (pureTensor (f p.1) (g p.2))
-              (normPhi I V (Quot.mk _ rest) p) (normPhi I V (Quot.mk _ l₂) p)).symm)
+private lemma entry_cons (f g : I → Bool) (x : T I) (i j : I) :
+    entry (outer f g + x) i j = xor (f i && g j) (entry x i j) := by
+  induction x using Quot.ind with
+  | _ l =>
+    change bit (f2TensorAdd (pureTensor (A := f2Ground) (B := f2Ground) (f i) (g j))
+        (normPhi I f2Ground (Quot.mk (TensorRel (P I) (P I)) l) (i,j))) =
+      xor (f i && g j) (bit (normPhi I f2Ground (Quot.mk (TensorRel (P I) (P I)) l) (i,j)))
+    generalize normPhi I f2Ground (Quot.mk (TensorRel (P I) (P I)) l) (i,j) = y
+    induction y using Quot.ind with
+    | _ r => rfl
 
-private lemma normPhi_f2FinSum (I : Type) (V : F2Vec) {n : Nat}
-    (g : Fin n → (f2TensorVec (f2Prod I V) (f2Prod I V)).Carrier) :
-    normPhi I V (f2FinSum (f2TensorVec (f2Prod I V) (f2Prod I V)) g) =
-    f2FinSum (f2Prod (I × I) (f2TensorVec V V)) (fun i => normPhi I V (g i)) := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    change normPhi I V (f2TensorAdd (f2FinSum (f2TensorVec (f2Prod I V) (f2Prod I V)) (fun i => g i.castSucc)) (g (Fin.last m))) =
-      (f2Prod (I × I) (f2TensorVec V V)).add
-        (f2FinSum (f2Prod (I × I) (f2TensorVec V V)) (fun i => normPhi I V (g i.castSucc)))
-        (normPhi I V (g (Fin.last m)))
-    exact (normPhi_add I V _ _).trans
-      (congrArg (fun x => (f2Prod (I × I) (f2TensorVec V V)).add x _) (ih (fun i => g i.castSucc)))
+private lemma outer_left (f g h : I → Bool) :
+    outer (fun i => xor (f i) (g i)) h = outer f h + outer g h :=
+  Quot.sound (TensorRel.add_left (A := P I) (B := P I) f g h)
 
-private lemma eval_f2FinSum_prod {I : Type} (V : F2Vec) {n : Nat}
-    (f : Fin n → (f2Prod I V).Carrier) (x : I) :
-    f2FinSum (f2Prod I V) f x = f2FinSum V (fun i => f i x) := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    change V.add (f2FinSum (f2Prod I V) (fun i => f i.castSucc) x) (f (Fin.last m) x) =
-      V.add (f2FinSum V (fun i => f i.castSucc x)) (f (Fin.last m) x)
-    exact congrArg (fun y => V.add y (f (Fin.last m) x)) (ih (fun i => f i.castSucc))
+private lemma outer_right (f g h : I → Bool) :
+    outer f (fun i => xor (g i) (h i)) = outer f g + outer f h :=
+  Quot.sound (TensorRel.add_right (A := P I) (B := P I) f g h)
 
-private lemma f_eq_sum_basis {n : Nat} (f : (f2Prod (Fin n) f2Ground).Carrier) :
-    f = f2FinSum (f2Prod (Fin n) f2Ground)
-      (fun i => match (f i : Bool) with | true => basisVec i | false => (f2Prod (Fin n) f2Ground).zero) := by
-  funext j
-  rw [eval_f2FinSum_prod]
-  rw [f2FinSum_single f2Ground j _ (fun i hi => by
-    cases (f i : Bool)
-    · rfl
-    · simp only [basisVec, decide_eq_false hi]; rfl)]
-  cases hfj : (f j : Bool) <;> simp only [basisVec, decide_true] <;> rfl
+private lemma outer_zero (f : I → Bool) : outer f (fun _ => false) = 0 :=
+  Quot.sound (TensorRel.zero_right (A := P I) (B := P I) f)
 
-private lemma pureTensor_add_left {A B : F2Vec} (a₁ a₂ : A.Carrier) (b : B.Carrier) :
-    pureTensor (A.add a₁ a₂) b = f2TensorAdd (pureTensor a₁ b) (pureTensor a₂ b) :=
-  Quot.sound (TensorRel.add_left a₁ a₂ b)
+private lemma zero_outer (f : I → Bool) : outer (fun _ => false) f = 0 :=
+  Quot.sound (TensorRel.zero_left (A := P I) (B := P I) f)
 
-private lemma pureTensor_add_right {A B : F2Vec} (a : A.Carrier) (b₁ b₂ : B.Carrier) :
-    pureTensor a (B.add b₁ b₂) = f2TensorAdd (pureTensor a b₁) (pureTensor a b₂) :=
-  Quot.sound (TensorRel.add_right a b₁ b₂)
+section
+variable [DecidableEq I]
 
-private lemma pureTensor_f2FinSum_left {A B : F2Vec} {n : Nat}
-    (f : Fin n → A.Carrier) (b : B.Carrier) :
-    pureTensor (f2FinSum A f) b = f2FinSum (f2TensorVec A B) (fun i => pureTensor (f i) b) := by
-  induction n with
-  | zero => exact Quot.sound (TensorRel.zero_left b)
-  | succ m ih =>
-    simp only [f2FinSum]
-    rw [pureTensor_add_left, ih (fun i => f i.castSucc)]; rfl
+private def basis (i : I) (j : I) := decide (i = j)
 
-private lemma pureTensor_f2FinSum_right {A B : F2Vec} {n : Nat}
-    (a : A.Carrier) (g : Fin n → B.Carrier) :
-    pureTensor a (f2FinSum B g) = f2FinSum (f2TensorVec A B) (fun i => pureTensor a (g i)) := by
-  induction n with
-  | zero => exact Quot.sound (TensorRel.zero_right a)
-  | succ m ih =>
-    simp only [f2FinSum]
-    rw [pureTensor_add_right, ih (fun i => g i.castSucc)]; rfl
+private def rows (s : Finset I) (M : I → I → Bool) : T I :=
+  ∑ i ∈ s, outer (basis i) (M i)
 
-private def normPhiInv (n : Nat) (M : Fin n × Fin n → F2Tensor f2Ground f2Ground) :
-    F2Tensor (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground) :=
-  f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun i =>
-    f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun j =>
-      if mulBool (M (i, j)) then (pureTensor (basisVec i) (basisVec j) : (f2TensorVec _ _).Carrier)
-      else (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)).zero
+private lemma rows_entry (s : Finset I) (M : I → I → Bool) (a b : I) :
+    entry (rows s M) a b = if a ∈ s then M a b else false := by
+  unfold rows
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, if_neg (Finset.notMem_empty a)]
+    rfl
+  | @insert i s hi ih =>
+    rw [Finset.sum_insert hi, entry_cons, ih]
+    by_cases h : i = a
+    · subst i
+      simp [basis, hi]
+    · simp [basis, h, Ne.symm h]
 
-private lemma normPhi_normPhiInv (n : Nat) (M : Fin n × Fin n → F2Tensor f2Ground f2Ground) :
-    normPhi (Fin n) f2Ground (normPhiInv n M) = M := by
-  funext ⟨i₀, j₀⟩
-  dsimp only [normPhiInv]
-  refine (congrFun (normPhi_f2FinSum (Fin n) f2Ground _) (i₀, j₀)).trans ?_
-  refine (eval_f2FinSum_prod (f2TensorVec f2Ground f2Ground) _ (i₀, j₀)).trans ?_
-  refine (f2FinSum_single (f2TensorVec f2Ground f2Ground) i₀ _ (fun i hi => ?_)).trans ?_
-  · refine (congrFun (normPhi_f2FinSum (Fin n) f2Ground _) (i₀, j₀)).trans ?_
-    refine (eval_f2FinSum_prod (f2TensorVec f2Ground f2Ground) _ (i₀, j₀)).trans ?_
-    apply f2FinSum_zero
-    intro j
-    cases mulBool (M (i, j))
-    · rfl
-    · change pureTensor (basisVec i i₀) (basisVec j j₀) = Quot.mk _ []
-      simp only [basisVec, decide_eq_false hi]
-      exact Quot.sound (TensorRel.zero_left _)
-  · refine (congrFun (normPhi_f2FinSum (Fin n) f2Ground _) (i₀, j₀)).trans ?_
-    refine (eval_f2FinSum_prod (f2TensorVec f2Ground f2Ground) _ (i₀, j₀)).trans ?_
-    refine (f2FinSum_single (f2TensorVec f2Ground f2Ground) j₀ _ (fun j hj => ?_)).trans ?_
-    · cases mulBool (M (i₀, j))
-      · rfl
-      · change pureTensor (basisVec i₀ i₀) (basisVec j j₀) = Quot.mk _ []
-        simp only [basisVec, decide_eq_false hj]
-        exact Quot.sound (TensorRel.zero_right _)
-    · cases hm : mulBool (M (i₀, j₀))
-      · exact (boolToTensor_mulBool (M (i₀, j₀))).symm.trans (by simp only [hm, boolToTensor]; rfl) |>.symm
-      · change pureTensor (basisVec i₀ i₀) (basisVec j₀ j₀) = M (i₀, j₀)
-        simp only [basisVec, decide_true]
-        exact (boolToTensor_mulBool (M (i₀, j₀))).symm.trans (by simp only [hm, boolToTensor]; rfl) |>.symm
+private lemma pure_rows (s : Finset I) (f g : I → Bool) :
+    rows s (fun i j => f i && g j) =
+      outer (fun i => if i ∈ s then f i else false) g := by
+  unfold rows
+  induction s using Finset.induction_on with
+  | empty => simp [zero_outer]
+  | @insert i s hi ih =>
+    have e : outer (basis i) (fun j => f i && g j) =
+        outer (fun j => basis i j && f i) g := by
+      cases f i <;> simp [outer_zero, zero_outer]
+    rw [Finset.sum_insert hi, ih, e, ← outer_left]
+    apply congrArg (fun k => outer k g)
+    funext j
+    by_cases h : i = j
+    · subst j
+      simp [basis, hi]
+    · simp [basis, h, Ne.symm h]
 
-private lemma normPhiInv_add (n : Nat) (M₁ M₂ : Fin n × Fin n → F2Tensor f2Ground f2Ground) :
-    normPhiInv n ((f2Prod (Fin n × Fin n) (f2TensorVec f2Ground f2Ground)).add M₁ M₂) =
-    f2TensorAdd (normPhiInv n M₁) (normPhiInv n M₂) := by
-  have hmul_add : ∀ x y : F2Tensor f2Ground f2Ground, mulBool (f2TensorAdd x y) = xor (mulBool x) (mulBool y) := by
-    intro x y
-    induction x using Quot.ind with
-    | _ lx =>
-      induction y using Quot.ind with
-      | _ ly =>
-        induction lx with
-        | nil =>
-          change mulBool (Quot.mk _ ly) = xor false (mulBool (Quot.mk _ ly))
-          cases mulBool (Quot.mk _ ly) <;> rfl
-        | cons p rest ih =>
-          cases p with
-          | mk a b =>
-            change xor (a && b) (mulBool (f2TensorAdd (Quot.mk _ rest) (Quot.mk _ ly))) =
-              xor (xor (a && b) (mulBool (Quot.mk _ rest))) (mulBool (Quot.mk _ ly))
-            rw [ih]
-            exact (f2Ground.add_assoc _ _ _).symm
-  dsimp only [normPhiInv]
-  change (f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun i =>
-      f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun j =>
-        if mulBool ((f2Prod (Fin n × Fin n) (f2TensorVec f2Ground f2Ground)).add M₁ M₂ (i, j)) then
-          pureTensor (basisVec i) (basisVec j)
-        else Quot.mk (TensorRel (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) []) =
-    (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)).add
-      (f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun i =>
-        f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun j =>
-          if mulBool (M₁ (i, j)) then pureTensor (basisVec i) (basisVec j)
-          else Quot.mk (TensorRel (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) [])
-      (f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun i =>
-        f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) fun j =>
-          if mulBool (M₂ (i, j)) then pureTensor (basisVec i) (basisVec j)
-          else Quot.mk (TensorRel (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) [])
-  rw [← f2FinSum_add]
-  congr 1; funext i
-  rw [← f2FinSum_add]
-  congr 1; funext j
-  simp only [f2Prod, f2TensorVec, hmul_add]
-  cases mulBool (M₁ (i, j)) <;> cases mulBool (M₂ (i, j))
-  · rfl
-  · rfl
-  · exact congrArg (Quot.mk _) (List.append_nil _).symm
-  · exact (Quot.sound (TensorRel.dup_self (basisVec i, basisVec j))).symm
+private lemma rows_cons (s : Finset I) (f g : I → Bool) (t : T I) :
+    rows s (entry (outer f g + t)) =
+      rows s (fun i j => f i && g j) + rows s (entry t) := by
+  unfold rows
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [← outer_right]
+  exact congrArg (outer (basis i)) (funext fun j => entry_cons f g t i j)
 
-private lemma normPhiInv_normPhi (n : Nat)
-    (t : F2Tensor (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground)) :
-    normPhiInv n (normPhi (Fin n) f2Ground t) = t := by
+private lemma rebuild [Fintype I] (t : T I) : rows Finset.univ (entry t) = t := by
   induction t using Quot.ind with
   | _ l =>
     induction l with
     | nil =>
-      dsimp only [normPhiInv]
-      apply f2FinSum_zero
-      intro i
-      apply f2FinSum_zero
-      intro j
-      rfl
-    | cons p rest ih =>
-      cases p with
-      | mk f g =>
-        change normPhiInv n ((f2Prod (Fin n × Fin n) (f2TensorVec f2Ground f2Ground)).add
-            (normPhi (Fin n) f2Ground (pureTensor f g)) (normPhi (Fin n) f2Ground (Quot.mk _ rest))) =
-          f2TensorAdd (pureTensor f g) (Quot.mk _ rest)
-        rw [normPhiInv_add, ih]
-        congr 1
-        -- Show `normPhiInv n (normPhi (Fin n) f2Ground (pureTensor f g)) = pureTensor f g`
-        have hmul_pure : ∀ i j : Fin n,
-            mulBool (normPhi (Fin n) f2Ground (pureTensor f g) (i, j)) = ((f i : Bool) && (g j : Bool)) := by
-          intro i j
-          change xor ((f i : Bool) && (g j : Bool)) false = ((f i : Bool) && (g j : Bool))
-          cases (f i : Bool) <;> cases (g j : Bool) <;> rfl
-        have hf : pureTensor (A := f2Prod (Fin n) f2Ground) (B := f2Prod (Fin n) f2Ground) f g =
-            f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground))
-              (fun i => pureTensor (match (f i : Bool) with | true => basisVec i | false => (f2Prod (Fin n) f2Ground).zero) g) := by
-          rw [← pureTensor_f2FinSum_left, ← f_eq_sum_basis f]
-        refine Eq.trans ?_ hf.symm
-        dsimp only [normPhiInv]
-        congr 1; funext i
-        cases hfi : (f i : Bool)
-        · rw [f2FinSum_zero _ _ (fun j => by
-            rw [hmul_pure i j, hfi]; rfl)]
-          exact (Quot.sound (TensorRel.zero_left g)).symm
-        · have hg : pureTensor (A := f2Prod (Fin n) f2Ground) (B := f2Prod (Fin n) f2Ground) (basisVec i) g =
-              f2FinSum (f2TensorVec (f2Prod (Fin n) f2Ground) (f2Prod (Fin n) f2Ground))
-                (fun j => pureTensor (basisVec i) (match (g j : Bool) with | true => basisVec j | false => (f2Prod (Fin n) f2Ground).zero)) := by
-            rw [← pureTensor_f2FinSum_right, ← f_eq_sum_basis g]
-          rw [hg]
-          congr 1; funext j
-          rw [hmul_pure i j, hfi]
-          cases hgj : (g j : Bool)
-          · exact (Quot.sound (TensorRel.zero_right (basisVec i))).symm
-          · rfl
+      change rows Finset.univ (fun _ _ : I => false) = (0 : T I)
+      simp [rows, outer_zero]
+    | cons p l ih =>
+      obtain ⟨f,g⟩ := p
+      change I → Bool at f g
+      let x : T I := Quot.mk (TensorRel (P I) (P I)) l
+      change rows Finset.univ (entry (outer f g + x)) = outer f g + x
+      rw [rows_cons, pure_rows]
+      simp only [Finset.mem_univ, ↓reduceIte]
+      exact congrArg (fun y => outer f g + y) ih
 
-private lemma part2b_fin_bijective (n : Nat) :
-    (∀ t₁ t₂, normPhi (Fin n) f2Ground t₁ = normPhi (Fin n) f2Ground t₂ → t₁ = t₂) ∧
-    (∀ M, ∃ t, normPhi (Fin n) f2Ground t = M) :=
-  ⟨fun t₁ t₂ h => by rw [← normPhiInv_normPhi n t₁, ← normPhiInv_normPhi n t₂, h],
-   fun M => ⟨normPhiInv n M, normPhi_normPhiInv n M⟩⟩
+private lemma finite (n : Nat) :
+    (∀ x y, normPhi (Fin n) f2Ground x = normPhi (Fin n) f2Ground y → x = y) ∧
+    (∀ M, ∃ t, normPhi (Fin n) f2Ground t = M) := by
+  constructor
+  · intro x y h
+    have e : entry x = entry y := by unfold entry; rw [h]
+    exact (rebuild x).symm.trans ((congrArg (rows Finset.univ) e).trans (rebuild y))
+  · intro M
+    let m := fun i j => bit (M (i,j))
+    refine ⟨rows Finset.univ m, ?_⟩
+    funext ⟨i,j⟩
+    have e : entry (rows Finset.univ m) i j = bit (M (i,j)) := by
+      rw [rows_entry, if_pos (Finset.mem_univ i)]
+    exact (gen_bit _).symm.trans ((congrArg gen e).trans (gen_bit _))
 
-/-! #### Part 2c: `kroneckerDelta` is `C_2`-Invariant and Not in the Image of `normPhi Nat f2Ground` -/
+end
 
-/-- Pigeonhole principle for `Fin (m + 1) → Fin m` (by induction on `m`). -/
-private lemma pigeonhole_fin :
-    ∀ {m : Nat} (f : Fin (m + 1) → Fin m), ∃ i j : Fin (m + 1), i ≠ j ∧ f i = f j
-  | 0, f => Fin.elim0 (f ⟨0, Nat.zero_lt_succ 0⟩)
-  | m + 1, f => by
-    by_cases h : ∃ i : Fin (m + 1), f i.castSucc = f (Fin.last (m + 1))
-    · rcases h with ⟨i, hi⟩
-      exact ⟨i.castSucc, Fin.last (m + 1),
-        fun heq => Nat.ne_of_lt i.isLt (congrArg Fin.val heq), hi⟩
-    · let k := f (Fin.last (m + 1))
-      let g : Fin (m + 1) → Fin m := fun i =>
-        if hlt : (f i.castSucc).val < k.val then
-          ⟨(f i.castSucc).val, by omega⟩
-        else
-          ⟨(f i.castSucc).val - 1, by
-            have hne : f i.castSucc ≠ k := fun heq => h ⟨i, heq⟩
-            have hv : (f i.castSucc).val ≠ k.val := fun heq => hne (Fin.ext heq)
-            have := (f i.castSucc).isLt
-            omega⟩
-      rcases pigeonhole_fin g with ⟨i, j, hij, hgeq⟩
-      refine ⟨i.castSucc, j.castSucc, fun heq => hij (Fin.ext (congrArg (Fin.val : Fin (m + 2) → Nat) heq)), ?_⟩
-      have hv := congrArg Fin.val hgeq
-      simp only [g] at hv
-      have hne_i : (f i.castSucc).val ≠ k.val := fun heq => h ⟨i, Fin.ext heq⟩
-      have hne_j : (f j.castSucc).val ≠ k.val := fun heq => h ⟨j, Fin.ext heq⟩
-      split at hv <;> split at hv <;> simp only at hv <;> apply Fin.ext <;> omega
+private abbrev pairs := List ((P Nat).Carrier × (P Nat).Carrier)
 
-/-- Encoding `Fin k → Bool` into `Fin (2^k)`. -/
-private def encodeBoolVec : {k : Nat} → (Fin k → Bool) → Fin (2 ^ k)
-  | 0, _ => ⟨0, by decide⟩
-  | k + 1, v =>
-    let rest := encodeBoolVec (fun i : Fin k => v i.castSucc)
-    let bit := if v (Fin.last k) then 1 else 0
-    ⟨2 * rest.val + bit, by
-      have h1 := rest.isLt
-      have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
-      have h3 : bit ≤ 1 := by dsimp only [bit]; split <;> omega
-      omega⟩
+private def matrix (l : pairs) := normPhi Nat f2Ground (Quot.mk (TensorRel (P Nat) (P Nat)) l)
 
-private lemma encodeBoolVec_inj :
-    ∀ {k : Nat} {u v : Fin k → Bool}, encodeBoolVec u = encodeBoolVec v → u = v
-  | 0, _, _, _ => funext fun i => Fin.elim0 i
-  | k + 1, u, v, h => by
-    have hv := congrArg Fin.val h
-    simp only [encodeBoolVec] at hv
-    have hu_bit : (if u (Fin.last k) then 1 else 0) ≤ 1 := by split <;> omega
-    have hv_bit : (if v (Fin.last k) then 1 else 0) ≤ 1 := by split <;> omega
-    have hbit : (if u (Fin.last k) then 1 else 0) = (if v (Fin.last k) then 1 else 0) := by
-      omega
-    have hrest : (encodeBoolVec (fun i : Fin k => u i.castSucc)).val =
-        (encodeBoolVec (fun i : Fin k => v i.castSucc)).val := by
-      omega
-    have hlast : u (Fin.last k) = v (Fin.last k) := by
-      cases hu : u (Fin.last k) <;> cases hv' : v (Fin.last k) <;> simp_all
-    have hprefix : (fun i : Fin k => u i.castSucc) = (fun i : Fin k => v i.castSucc) :=
-      encodeBoolVec_inj (Fin.ext hrest)
-    funext i
-    by_cases heq : i = Fin.last k
-    · subst heq; exact hlast
-    · have hlt : i.val < k := by
-        have := i.isLt; have : i.val ≠ k := fun h => heq (Fin.ext h); omega
-      have hi : (⟨i.val, hlt⟩ : Fin k).castSucc = i := Fin.ext rfl
-      rw [← hi]
-      exact congrFun hprefix ⟨i.val, hlt⟩
-
-/-- Decoding `Fin (2^k)` into `Fin k → Bool`. -/
-private def decodeBoolVec : {k : Nat} → Fin (2 ^ k) → (Fin k → Bool)
-  | 0, _ => fun i => Fin.elim0 i
-  | k + 1, x => fun i =>
-    if h : i.val < k then
-      decodeBoolVec ⟨x.val / 2, by
-        have h1 := x.isLt
-        have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
-        omega⟩ ⟨i.val, h⟩
-    else
-      x.val % 2 == 1
-
-private lemma decodeBoolVec_inj :
-    ∀ {k : Nat} {x y : Fin (2 ^ k)}, decodeBoolVec x = decodeBoolVec y → x = y
-  | 0, x, y, _ => Fin.ext (by have := x.isLt; have := y.isLt; omega)
-  | k + 1, x, y, h => by
-    have hlast : (x.val % 2 == 1) = (y.val % 2 == 1) := by
-      have h1 := congrFun h (Fin.last k)
-      simp only [decodeBoolVec, Fin.last, Nat.lt_irrefl, ↓reduceDIte] at h1
-      exact h1
-    have hmod : x.val % 2 = y.val % 2 := by
-      have hx : x.val % 2 = 0 ∨ x.val % 2 = 1 := by omega
-      have hy : y.val % 2 = 0 ∨ y.val % 2 = 1 := by omega
-      rcases hx with hx | hx <;> rcases hy with hy | hy <;> simp_all
-    have hdiv_eq : decodeBoolVec (k := k) ⟨x.val / 2, by
-        have h1 := x.isLt; have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
-        omega⟩ =
-      decodeBoolVec (k := k) ⟨y.val / 2, by
-        have h1 := y.isLt; have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
-        omega⟩ := by
-      funext i
-      have h1 := congrFun h i.castSucc
-      have hi : i.val < k := i.isLt
-      simp only [decodeBoolVec, Fin.castSucc, Fin.val_castAdd, hi, ↓reduceDIte] at h1
-      exact h1
-    have hdiv : x.val / 2 = y.val / 2 := congrArg Fin.val (decodeBoolVec_inj hdiv_eq)
-    apply Fin.ext
-    omega
-
-private def xorSum : {n : Nat} → (Fin n → Bool) → Bool
-  | 0, _ => false
-  | _ + 1, f => xor (xorSum (fun i => f i.castSucc)) (f (Fin.last _))
-
-private lemma xorSum_zero {n : Nat} (f : Fin n → Bool) (hf : ∀ i, f i = false) :
-    xorSum f = false := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    simp only [xorSum]
-    rw [ih (fun i => f i.castSucc) (fun i => hf i.castSucc), hf (Fin.last m)]
-    rfl
-
-private lemma xorSum_add {n : Nat} (f g : Fin n → Bool) :
-    xorSum (fun i => xor (f i) (g i)) = xor (xorSum f) (xorSum g) := by
-  induction n with
-  | zero => rfl
-  | succ m ih =>
-    simp only [xorSum]
-    rw [ih (fun i => f i.castSucc) (fun i => g i.castSucc)]
-    cases xorSum (fun i => f i.castSucc) <;> cases xorSum (fun i => g i.castSucc) <;>
-      cases f (Fin.last m) <;> cases g (Fin.last m) <;> rfl
-
-private lemma xorSum_single :
-    ∀ {n : Nat} (k : Fin n) (f : Fin n → Bool),
-      (∀ i, i ≠ k → f i = false) → xorSum f = f k
-  | 0, k, _, _ => Fin.elim0 k
-  | m + 1, k, f, hf => by
-    simp only [xorSum]
-    by_cases hlast : k = Fin.last m
-    · subst hlast
-      rw [xorSum_zero (fun i : Fin m => f i.castSucc) (fun i =>
-        hf i.castSucc (fun h => Nat.ne_of_lt i.isLt (congrArg Fin.val h)))]
-      cases f (Fin.last m) <;> rfl
-    · have hklt : k.val < m := by
-        have := k.isLt; have : k.val ≠ m := fun h => hlast (Fin.ext h); omega
-      let k' : Fin m := ⟨k.val, hklt⟩
-      have hk_eq : k'.castSucc = k := Fin.ext rfl
-      rw [hf (Fin.last m) (fun h => hlast h.symm)]
-      rw [xorSum_single k' (fun i : Fin m => f i.castSucc) (fun i hi =>
-        hf i.castSucc (fun h => hi (Fin.ext (by
-          have := congrArg (Fin.val : Fin (m + 1) → Nat) h; exact this))))]
-      rw [hk_eq]
-      cases f k <;> rfl
-
-private lemma xorSum_and_right {n : Nat} (f : Fin n → Bool) (b : Bool) :
-    (xorSum f && b) = xorSum (fun i => f i && b) := by
-  induction n with
-  | zero => cases b <;> rfl
-  | succ m ih =>
-    simp only [xorSum]
-    rw [← ih (fun i => f i.castSucc)]
-    cases xorSum (fun i => f i.castSucc) <;> cases f (Fin.last m) <;> cases b <;> rfl
-
-private lemma evalList_mulBool (l : List ((Nat → Bool) × (Nat → Bool))) (i j : Nat) :
-    mulBool (normPhi Nat f2Ground (Quot.mk (TensorRel (f2Prod Nat f2Ground) (f2Prod Nat f2Ground)) l) (i, j)) =
-    l.foldr (fun p acc => xor (p.1 i && p.2 j) acc) false := by
+private lemma same_row (l : pairs) (i k j : Nat)
+    (h : ∀ p ∈ l, p.1 i = p.1 k) : matrix l (i,j) = matrix l (k,j) := by
   induction l with
   | nil => rfl
-  | cons p rest ih =>
-    cases p with
-    | mk f g =>
-      change mulBool (f2TensorAdd (pureTensor (f i) (g j))
-          (normPhi Nat f2Ground (Quot.mk _ rest) (i, j))) =
-        xor (f i && g j) (rest.foldr (fun p acc => xor (p.1 i && p.2 j) acc) false)
-      rw [← ih]
-      generalize normPhi Nat f2Ground (Quot.mk _ rest) (i, j) = q
-      induction q using Quot.ind with
-      | _ lq => rfl
+  | cons p l ih =>
+    have e := h p (List.mem_cons_self ..)
+    have r := ih (fun q hq => h q (List.mem_cons_of_mem _ hq))
+    change f2TensorAdd (pureTensor (A := f2Ground) (B := f2Ground) (p.1 i) (p.2 j))
+        (matrix l (i,j)) =
+      f2TensorAdd (pureTensor (A := f2Ground) (B := f2Ground) (p.1 k) (p.2 j))
+        (matrix l (k,j))
+    rw [e, r]
 
-private lemma part2c_kronecker :
+private lemma infinite_case :
     swapProd Nat f2Ground kroneckerDelta = kroneckerDelta ∧
     ¬ ∃ t, normPhi Nat f2Ground t = kroneckerDelta := by
   constructor
-  · funext ⟨i, j⟩
+  · funext ⟨a,b⟩
     simp only [swapProd, kroneckerDelta]
-    by_cases h : j = i
-    · subst h; simp only [↓reduceIte]; rfl
-    · have h' : ¬ i = j := fun heq => h heq.symm
-      simp only [h, h', ↓reduceIte]; rfl
+    by_cases h : a = b
+    · rw [if_pos h.symm, if_pos h]; rfl
+    · rw [if_neg (Ne.symm h), if_neg h]; rfl
   · rintro ⟨t, ht⟩
     induction t using Quot.ind with
     | _ l =>
-      let k := l.length
-      -- Define `Φ : Fin (2^k + 1) → Fin (2^k)` via `c ↦ (r ↦ xor_{i : Fin (k+1)} (c i && l[r].1 i))`
-      have hpow : 2 ^ k + 1 ≤ 2 ^ (k + 1) := by
-        have hpos : 0 < 2 ^ k := Nat.pow_pos (by decide)
-        have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
-        omega
-      let rowSum (c : Fin (k + 1) → Bool) (r : Fin k) : Bool :=
-        xorSum (fun i : Fin (k + 1) => c i && (l.get ⟨r.val, r.isLt⟩).1 i.val)
-      let Φ : Fin (2 ^ k + 1) → Fin (2 ^ k) := fun idx =>
-        encodeBoolVec (rowSum (decodeBoolVec ⟨idx.val, Nat.lt_of_lt_of_le idx.isLt hpow⟩))
-      rcases pigeonhole_fin Φ with ⟨idx₁, idx₂, hne_idx, hΦ⟩
-      let c₁ := decodeBoolVec (k := k + 1) ⟨idx₁.val, Nat.lt_of_lt_of_le idx₁.isLt hpow⟩
-      let c₂ := decodeBoolVec (k := k + 1) ⟨idx₂.val, Nat.lt_of_lt_of_le idx₂.isLt hpow⟩
-      let c : Fin (k + 1) → Bool := fun i => xor (c₁ i) (c₂ i)
-      have hc_ne : c₁ ≠ c₂ := fun heq => by
-        have h1 := congrArg Fin.val (decodeBoolVec_inj heq)
-        exact hne_idx (Fin.ext h1)
-      have hex_j : ∃ j : Fin (k + 1), c j = true := by
-        apply Classical.byContradiction
-        intro hall
-        apply hc_ne
-        funext j
-        have hfj : xor (c₁ j) (c₂ j) = false := by
-          cases h : xor (c₁ j) (c₂ j)
-          · rfl
-          · exact (hall ⟨j, h⟩).elim
-        cases hc1 : c₁ j <;> cases hc2 : c₂ j <;> simp_all
-      rcases hex_j with ⟨j₀, hj₀⟩
-      have hrow0 : ∀ r : Fin k, rowSum c r = false := by
-        intro r
-        have h1 : rowSum c₁ r = rowSum c₂ r := congrFun (encodeBoolVec_inj hΦ) r
-        have h2 : rowSum c r = xor (rowSum c₁ r) (rowSum c₂ r) := by
-          dsimp only [rowSum, c]
-          have hfun : (fun i : Fin (k + 1) => xor (c₁ i) (c₂ i) && (l.get ⟨r.val, r.isLt⟩).1 i.val) =
-              (fun i : Fin (k + 1) => xor (c₁ i && (l.get ⟨r.val, r.isLt⟩).1 i.val)
-                (c₂ i && (l.get ⟨r.val, r.isLt⟩).1 i.val)) := by
-            funext i
-            cases c₁ i <;> cases c₂ i <;> cases (l.get ⟨r.val, r.isLt⟩).1 i.val <;> rfl
-          rw [hfun]
-          exact xorSum_add _ _
-        rw [h2, h1]
-        exact f2Ground.add_self _
-      have hS1 : xorSum (fun i : Fin (k + 1) =>
-          c i && mulBool (kroneckerDelta (i.val, j₀.val))) = true := by
-        rw [xorSum_single j₀ _ (fun i hi => by
-          have hne : i.val ≠ j₀.val := fun h => hi (Fin.ext h)
-          simp only [kroneckerDelta, hne, ↓reduceIte]
-          have h0 : mulBool (Quot.mk (TensorRel f2Ground f2Ground) []) = false := rfl
-          rw [h0]
-          cases c i <;> rfl)]
-        simp only [kroneckerDelta, ↓reduceIte, hj₀]
-        rfl
-      have hS2 : xorSum (fun i : Fin (k + 1) =>
-          c i && mulBool (kroneckerDelta (i.val, j₀.val))) = false := by
-        have hkron : ∀ i : Fin (k + 1),
-            mulBool (kroneckerDelta (i.val, j₀.val)) =
-            l.foldr (fun p acc => xor (p.1 i.val && p.2 j₀.val) acc) false := by
-          intro i
-          rw [← ht]
-          exact evalList_mulBool l i.val j₀.val
-        have hfun : (fun i : Fin (k + 1) => c i && mulBool (kroneckerDelta (i.val, j₀.val))) =
-            (fun i : Fin (k + 1) => c i && l.foldr (fun p acc => xor (p.1 i.val && p.2 j₀.val) acc) false) := by
-          funext i; rw [hkron i]
-        rw [hfun]
-        have hfold : ∀ (l' : List ((Nat → Bool) × (Nat → Bool))),
-            (∀ p ∈ l', xorSum (fun i : Fin (k + 1) => c i && p.1 i.val) = false) →
-            xorSum (fun i : Fin (k + 1) =>
-              c i && l'.foldr (fun p acc => xor (p.1 i.val && p.2 j₀.val) acc) false) = false := by
-          intro l' hl'
-          induction l' with
-          | nil =>
-            apply xorSum_zero
-            intro i; cases c i <;> rfl
-          | cons p rest ih =>
-            have hstep : (fun i : Fin (k + 1) =>
-                c i && xor (p.1 i.val && p.2 j₀.val) (rest.foldr (fun q acc => xor (q.1 i.val && q.2 j₀.val) acc) false)) =
-              (fun i : Fin (k + 1) =>
-                xor ((c i && p.1 i.val) && p.2 j₀.val)
-                    (c i && rest.foldr (fun q acc => xor (q.1 i.val && q.2 j₀.val) acc) false)) := by
-              funext i
-              cases c i <;> cases p.1 i.val <;> cases p.2 j₀.val <;>
-                cases rest.foldr (fun q acc => xor (q.1 i.val && q.2 j₀.val) acc) false <;> rfl
-            simp only [List.foldr_cons]
-            rw [hstep, xorSum_add]
-            rw [← xorSum_and_right (fun i : Fin (k + 1) => c i && p.1 i.val) (p.2 j₀.val)]
-            rw [hl' p (List.Mem.head _), ih (fun q hq => hl' q (List.Mem.tail _ hq))]
-            rfl
-        apply hfold l
+      change matrix l = kroneckerDelta at ht
+      let code : Nat → Fin l.length → Bool := fun i r => (l.get r).1 i
+      apply not_injective_infinite_finite code
+      intro i k he
+      have e : matrix l (i,i) = matrix l (k,i) := by
+        apply same_row
         intro p hp
-        rcases List.get_of_mem hp with ⟨r, rfl⟩
-        exact hrow0 r
-      exact Bool.noConfusion (hS1.symm.trans hS2)
+        obtain ⟨r, rfl⟩ := List.mem_iff_get.mp hp
+        exact congrFun he r
+      by_contra h
+      rw [ht] at e
+      simp only [kroneckerDelta, if_neg (Ne.symm h)] at e
+      exact Bool.noConfusion (show true = false from congrArg bit e)
 
-end OMA.P_mo_219524
+end HHR
 
 theorem OMA.solution : type_of% @OMA.S_mo_219524.main :=
-  ⟨OMA.P_mo_219524.part0_nontrivial,
-   OMA.P_mo_219524.part1_hhrPhi_iso,
-   ⟨OMA.P_mo_219524.part2a_equivariant,
-    OMA.P_mo_219524.part2b_fin_bijective,
-    OMA.P_mo_219524.part2c_kronecker⟩⟩
+  ⟨⟨HHR.cat, HHR.cat, HHR.ident, (), ⟨HHR.dual⟩, true, false, by exact Bool.noConfusion⟩,
+    fun _ _ N X E d => HHR.iso N X E d,
+    HHR.equivariant, HHR.finite, HHR.infinite_case⟩

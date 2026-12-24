@@ -1,1073 +1,675 @@
 import OMAStatements.S_mo_354762
+import Mathlib
 
-namespace OMA.S_mo_354762
+open OMA.S_mo_354762
 
-def ev : List Nat → Nat → Nat
+noncomputable section
+namespace ShiftProof
+
+abbrev E := ℕ → ℤ
+abbrev R := AddMonoidAlgebra ℤ E
+
+def ex : List ℕ → E
   | [], _ => 0
   | a :: _, 0 => a
-  | _ :: xs, i + 1 => ev xs i
+  | _ :: xs, i+1 => ex xs i
 
-theorem ev_normExp (m : List Nat) : ev (normExp m) = ev m := by
+lemma ex_norm (m : List ℕ) : ex (normExp m) = ex m := by
   induction m with
   | nil => rfl
-  | cons a xs ih =>
-    funext i
-    unfold normExp
-    simp only
-    by_cases h : a = 0 ∧ normExp xs = []
-    · rw [if_pos h]
+  | cons a m ih =>
+    simp only [normExp]
+    split
+    · rename_i h
+      rw [h.2] at ih
+      funext i
       cases i with
-      | zero => simp [ev, h.1]
-      | succ i => show 0 = ev xs i; rw [← ih, h.2]; rfl
-    · rw [if_neg h]
+      | zero => simp [ex,h.1]
+      | succ i => exact congrFun ih i
+    · funext i
       cases i with
       | zero => rfl
-      | succ i => simp only [ev]; rw [ih]
+      | succ i => exact congrFun ih i
 
-theorem normExp_nil_of (b : List Nat) (h : ∀ i, ev b i = 0) : normExp b = [] := by
-  induction b with
-  | nil => rfl
-  | cons a xs ih =>
-    have h0 : a = 0 := h 0
-    have h1 : normExp xs = [] := ih (fun i => h (i + 1))
-    unfold normExp; simp [h0, h1]
-
-theorem normExp_eq_of_ev (a b : List Nat) (h : ev a = ev b) : normExp a = normExp b := by
-  induction a generalizing b with
-  | nil =>
-    rw [normExp_nil_of b (fun i => by rw [← h]; rfl)]; rfl
-  | cons x xs ih =>
-    cases b with
-    | nil =>
-      rw [normExp_nil_of (x :: xs) (fun i => by rw [h]; rfl)]; rfl
-    | cons y ys =>
-      have hxy : x = y := congrFun h 0
-      have hr : normExp xs = normExp ys := ih ys (funext fun i => congrFun h (i + 1))
-      unfold normExp; rw [hxy, hr]
-
-theorem normExp_eq_iff (a b : List Nat) : normExp a = normExp b ↔ ev a = ev b := by
-  constructor
-  · intro h; rw [← ev_normExp a, ← ev_normExp b, h]
-  · exact normExp_eq_of_ev a b
-
-open Classical in
-noncomputable def II (K : (Nat → Nat) → Int) : Poly → Int
-  | [] => 0
-  | t :: f => t.1 * K (ev t.2) + II K f
-
-open Classical in
-noncomputable def dl (E : Nat → Nat) : (Nat → Nat) → Int := fun F => if F = E then 1 else 0
-
-theorem coeffInt_foldl (f : Poly) (m : List Nat) (a : Int) :
-    f.foldl (fun acc t => if normExp t.2 = normExp m then acc + t.1 else acc) a
-      = a + II (dl (ev m)) f := by
-  induction f generalizing a with
-  | nil => simp [II]
-  | cons t f ih =>
-    simp only [List.foldl, II]
-    rw [ih]
-    by_cases h : normExp t.2 = normExp m
-    · rw [if_pos h]; have h' := (normExp_eq_iff _ _).1 h
-      simp only [dl, h', if_true]; omega
-    · rw [if_neg h]; have h' : ¬ ev t.2 = ev m := fun e => h ((normExp_eq_iff _ _).2 e)
-      simp only [dl, h', if_false]; omega
-
-theorem coeffInt_eq (f : Poly) (m : List Nat) : coeffInt f m = II (dl (ev m)) f := by
-  unfold coeffInt; simp only; rw [coeffInt_foldl]; omega
-
-theorem II_append (K) (f g : Poly) : II K (f ++ g) = II K f + II K g := by
-  induction f with
-  | nil => simp [II]
-  | cons t f ih => simp only [List.cons_append, II, ih]; omega
-
-theorem II_nil (K) : II K [] = 0 := rfl
-
-theorem II_scale (K) (c : Int) (f : Poly) : II K (polyScale c f) = c * II K f := by
-  induction f with
-  | nil => simp [II, polyScale]
-  | cons t f ih =>
-    simp only [polyScale, List.map_cons, II] at *
-    rw [ih, Int.mul_add, Int.mul_assoc]
-
-theorem II_add_fn (K L : (Nat → Nat) → Int) (f : Poly) :
-    II (fun F => K F + L F) f = II K f + II L f := by
-  induction f with
-  | nil => simp [II]
-  | cons t f ih => simp only [II, ih, Int.mul_add]; omega
-
-theorem II_mul_fn (c : Int) (K : (Nat → Nat) → Int) (f : Poly) :
-    II (fun F => c * K F) f = c * II K f := by
-  induction f with
-  | nil => simp [II]
-  | cons t f ih =>
-    simp only [II, ih, Int.mul_add]
-    rw [← Int.mul_assoc, Int.mul_comm t.1 c, Int.mul_assoc]
-
-theorem II_zero_fn (f : Poly) : II (fun _ => 0) f = 0 := by
-  induction f with
-  | nil => rfl
-  | cons t f ih => simp [II, ih]
-
-theorem II_congr (K L : (Nat → Nat) → Int) (f : Poly) (h : ∀ F, K F = L F) : II K f = II L f := by
-  have : K = L := funext h
-  rw [this]
-
-theorem II_swap (L : (Nat → Nat) → (Nat → Nat) → Int) (A B : Poly) :
-    II (fun F => II (fun G => L F G) B) A = II (fun G => II (fun F => L F G) A) B := by
-  induction A with
-  | nil => simp only [II]; rw [II_zero_fn]
-  | cons a A ih =>
-    simp only [II]
-    rw [ih, ← II_mul_fn, ← II_add_fn]
-
-theorem II_dvd (d : Int) (K) (f : Poly) (h : ∀ F, d ∣ K F) : d ∣ II K f := by
-  induction f with
-  | nil => exact Int.dvd_zero d
-  | cons t f ih => exact Int.dvd_add (Int.dvd_trans (h _) (Int.dvd_mul_left _ _)) ih
-
-theorem ev_expAddRaw (a b : List Nat) (i : Nat) : ev (expAddRaw a b) i = ev a i + ev b i := by
-  induction a generalizing b i with
-  | nil => cases b <;> simp [expAddRaw, ev]
-  | cons x xs ih =>
-    cases b with
-    | nil => cases i <;> simp [expAddRaw, ev]
-    | cons y ys => cases i <;> simp [expAddRaw, ev, ih]
-
-theorem ev_expAdd (a b : List Nat) : ev (expAdd a b) = fun i => ev a i + ev b i := by
-  funext i; unfold expAdd; rw [ev_normExp, ev_expAddRaw]
-
-theorem II_map_mul (K) (c : Int) (m : List Nat) (B : Poly) :
-    II K (B.map fun t₂ => (c * t₂.1, expAdd m t₂.2))
-      = c * II (fun G => K (fun i => ev m i + G i)) B := by
-  induction B with
-  | nil => simp [II]
-  | cons t B ih =>
-    simp only [List.map_cons, II, ih, ev_expAdd, Int.mul_add, Int.mul_assoc]
-
-theorem II_polyMul (K) (A B : Poly) :
-    II K (polyMul A B) = II (fun F => II (fun G => K (fun i => F i + G i)) B) A := by
-  induction A with
-  | nil => rfl
-  | cons a A ih =>
-    unfold polyMul at *
-    rw [List.flatMap_cons, II_append, ih, II_map_mul]; rfl
-
-def sumFrom (g : Nat → Int) : Nat → Nat → Int
-  | _, 0 => 0
-  | k, n + 1 => g k + sumFrom g (k + 1) n
-
-theorem sumFrom_add (g : Nat → Int) (k n d : Nat) :
-    sumFrom g k (n + d) = sumFrom g k n + sumFrom g (k + n) d := by
-  induction n generalizing k with
-  | zero => simp [sumFrom]
-  | succ n ih =>
-    rw [Nat.add_right_comm, sumFrom, sumFrom, ih]
-    rw [show k + 1 + n = k + (n + 1) by omega]; omega
-
-theorem sumFrom_zero (g : Nat → Int) (k d : Nat) (h : ∀ i, k ≤ i → g i = 0) : sumFrom g k d = 0 := by
-  induction d generalizing k with
-  | zero => rfl
-  | succ d ih => rw [sumFrom, h k (Nat.le_refl _), ih (k + 1) (fun i hi => h i (by omega))]; rfl
-
-theorem sumFrom_ext (g : Nat → Int) (L N : Nat) (hL : L ≤ N) (h : ∀ i, L ≤ i → g i = 0) :
-    sumFrom g 0 N = sumFrom g 0 L := by
-  obtain ⟨d, rfl⟩ : ∃ d, N = L + d := ⟨N - L, by omega⟩
-  rw [sumFrom_add, sumFrom_zero g (0 + L) d (fun i hi => h i (by omega))]; simp
-
-theorem sumFrom_congr (g g' : Nat → Int) (k n : Nat) (h : ∀ i, g i = g' i) :
-    sumFrom g k n = sumFrom g' k n := by
-  have : g = g' := funext h
-  rw [this]
-
-theorem sumFrom_addf (g g' : Nat → Int) (k n : Nat) :
-    sumFrom (fun i => g i + g' i) k n = sumFrom g k n + sumFrom g' k n := by
-  induction n generalizing k with
-  | zero => rfl
-  | succ n ih => simp only [sumFrom, ih]; omega
-
-theorem II_sumFrom (K : Nat → (Nat → Nat) → Int) (f : Poly) (k n : Nat) :
-    II (fun G => sumFrom (fun i => K i G) k n) f = sumFrom (fun i => II (K i) f) k n := by
-  induction n generalizing k with
-  | zero => simp only [sumFrom]; exact II_zero_fn f
-  | succ n ih =>
-    simp only [sumFrom]
-    rw [II_add_fn, ih]
-
-theorem sumFrom_mul (c : Int) (g : Nat → Int) (k n : Nat) :
-    c * sumFrom g k n = sumFrom (fun i => c * g i) k n := by
-  induction n generalizing k with
-  | zero => simp [sumFrom]
-  | succ n ih => simp only [sumFrom, Int.mul_add, ih]
-
-def Dm (i : Nat) (F : Nat → Nat) : Nat → Nat :=
-  fun j => if j = i then F i - 1 else if j + 1 = i then F j + 1 else F j
-
-theorem ev_decExpRaw (l : List Nat) (i j : Nat) :
-    ev (decExpRaw l i) j = if j = i then ev l i - 1 else ev l j := by
-  induction l generalizing i j with
-  | nil => cases i <;> simp [decExpRaw, ev]
-  | cons a xs ih =>
-    cases i with
-    | zero => cases j <;> simp [decExpRaw, ev]
-    | succ i =>
-      cases j with
-      | zero => simp [decExpRaw, ev]
-      | succ j => simp only [decExpRaw, ev, ih]; simp
-
-theorem ev_incExpRaw (l : List Nat) (k j : Nat) :
-    ev (incExpRaw l k) j = if j = k then ev l k + 1 else ev l j := by
-  induction l generalizing k j with
-  | nil =>
-    induction k generalizing j with
-    | zero => cases j <;> simp [incExpRaw, ev]
-    | succ k ihk => cases j <;> simp [incExpRaw, ev, ihk]
-  | cons a xs ih =>
-    cases k with
-    | zero => cases j <;> simp [incExpRaw, ev]
-    | succ k =>
-      cases j with
-      | zero => simp [incExpRaw, ev]
-      | succ j => simp only [incExpRaw, ev, ih]; simp
-
-theorem ev_len (l : List Nat) (i : Nat) (h : l.length ≤ i) : ev l i = 0 := by
-  induction l generalizing i with
-  | nil => rfl
-  | cons a xs ih =>
-    cases i with
-    | zero => simp at h
-    | succ i => exact ih i (by simp at h; omega)
-
-theorem derivMonomAux_II (K) (cm : List Nat) (k : Nat) (xs : List Nat)
-    (h : ∀ j, ev xs j = ev cm (k + j)) :
-    II K (derivMonomAux cm k xs)
-      = sumFrom (fun i => (ev cm i : Int) * K (Dm i (ev cm))) k xs.length := by
-  induction xs generalizing k with
-  | nil => cases k <;> rfl
-  | cons e ys ih =>
-    have he : e = ev cm k := by have := h 0; simpa [ev] using this
-    have hy : ∀ j, ev ys j = ev cm (k + 1 + j) := by
-      intro j; have := h (j + 1); simp only [ev] at this; rw [this]; congr 1; omega
-    cases k with
-    | zero =>
-      simp only [derivMonomAux, List.length_cons, sumFrom]
-      rw [II_append, ih 1 (by simpa using hy)]
-      congr 1
-      by_cases e0 : e = 0
-      · simp [e0, II, ← he]
-      · rw [if_neg e0]
-        simp only [II, Int.add_zero, ← he]
-        congr 2
-        funext j
-        rw [ev_normExp, ev_decExpRaw]; simp [Dm]
-    | succ k =>
-      simp only [derivMonomAux, List.length_cons, sumFrom]
-      rw [II_append, ih (k + 2) (by intro j; rw [hy j])]
-      congr 1
-      by_cases e0 : e = 0
-      · simp [e0, II, ← he]
-      · rw [if_neg e0]
-        simp only [II, Int.add_zero, ← he]
-        congr 2
-        funext j
-        rw [ev_normExp, ev_incExpRaw, ev_decExpRaw, ev_decExpRaw]
-        simp only [Dm]
-        by_cases h1 : j = k + 1
-        · subst h1; simp
-        · by_cases h2 : j = k
-          · subst h2; simp
-          · simp [h1, h2]
-
-theorem normExp_length (m : List Nat) : (normExp m).length ≤ m.length := by
+lemma norm_zero (m : List ℕ) (h : ex m = 0) : normExp m = [] := by
   induction m with
-  | nil => simp [normExp]
-  | cons a xs ih =>
-    unfold normExp; simp only
-    split <;> simp <;> omega
-
-theorem derivMonom_II (K) (m : List Nat) (N : Nat) (hN : m.length ≤ N) :
-    II K (derivMonom m) = sumFrom (fun i => (ev m i : Int) * K (Dm i (ev m))) 0 N := by
-  unfold derivMonom; simp only
-  rw [derivMonomAux_II K _ 0 _ (fun j => by simp), ev_normExp]
-  symm
-  apply sumFrom_ext
-  · exact Nat.le_trans (normExp_length m) hN
-  · intro i hi
-    rw [← ev_normExp m, ev_len _ i hi]; simp
-
-theorem derivMonom_congr (m m' : List Nat) (h : ev m = ev m') : derivMonom m = derivMonom m' := by
-  unfold derivMonom; rw [normExp_eq_of_ev m m' h]
-
-open Classical in
-noncomputable def DK (K : (Nat → Nat) → Int) (F : Nat → Nat) : Int :=
-  if h : ∃ m, ev m = F then II K (derivMonom (Classical.choose h)) else 0
-
-theorem DK_ev (K) (m : List Nat) : DK K (ev m) = II K (derivMonom m) := by
-  have h : ∃ m', ev m' = ev m := ⟨m, rfl⟩
-  unfold DK; rw [dif_pos h, derivMonom_congr _ _ (Classical.choose_spec h)]
-
-theorem derivD_II (K) (f : Poly) : II K (derivD f) = II (DK K) f := by
-  induction f with
   | nil => rfl
-  | cons t f ih =>
-    unfold derivD at *
-    rw [List.flatMap_cons, II_append, ih, II_scale]; simp only [II]; rw [DK_ev]
+  | cons a m ih =>
+    have ha := congrFun h 0
+    have hm : ex m = 0 := funext fun i => congrFun h (i+1)
+    simp [ex] at ha
+    simp [normExp,ha,ih hm]
 
-theorem II_congr_mem (K L : (Nat → Nat) → Int) (f : Poly)
-    (h : ∀ t, t ∈ f → K (ev t.2) = L (ev t.2)) : II K f = II L f := by
-  induction f with
-  | nil => rfl
-  | cons t f ih =>
-    simp only [II]
-    rw [h t (by simp), ih (fun t' ht' => h t' (by simp [ht']))]
+lemma ex_iff (m n : List ℕ) : ex m = ex n ↔ normExp m = normExp n := by
+  refine ⟨?_, fun h => by rw [← ex_norm m, h, ex_norm]⟩
+  induction m generalizing n with
+  | nil => exact fun h => (norm_zero n h.symm).symm
+  | cons a m ih =>
+    cases n with
+    | nil => exact norm_zero _
+    | cons b n =>
+      intro h
+      have ha := congrFun h 0
+      have hm : ex m = ex n := funext fun i => congrFun h (i+1)
+      simp [ex] at ha
+      simp only [normExp,ha,ih n hm]
 
-theorem DK_sum (K) (m : List Nat) (N : Nat) (hN : m.length ≤ N) :
-    DK K (ev m) = sumFrom (fun i => (ev m i : Int) * K (Dm i (ev m))) 0 N := by
-  rw [DK_ev, derivMonom_II K m N hN]
+lemma ex_add (m n : List ℕ) : ex (expAdd m n) = ex m + ex n := by
+  unfold expAdd
+  rw [ex_norm]
+  induction m generalizing n with
+  | nil => simp [expAddRaw, show ex [] = 0 from rfl]
+  | cons a m ih =>
+    cases n with
+    | nil => simp [expAddRaw, show ex [] = 0 from rfl]
+    | cons b n =>
+      funext i
+      cases i with
+      | zero => simp [expAddRaw,ex]
+      | succ i => exact congrFun (ih n) i
 
-theorem expAddRaw_length (a b : List Nat) : (expAddRaw a b).length ≤ a.length + b.length := by
-  induction a generalizing b with
-  | nil => cases b <;> simp [expAddRaw]
-  | cons x xs ih =>
-    cases b with
-    | nil => simp [expAddRaw]
-    | cons y ys => simp only [expAddRaw, List.length_cons]; have := ih ys; omega
+def unitE (i : ℕ) : E := fun j => if i = j then 1 else 0
 
-theorem expAdd_length (a b : List Nat) : (expAdd a b).length ≤ a.length + b.length :=
-  Nat.le_trans (normExp_length _) (expAddRaw_length a b)
-
-theorem Dm_add_left (i : Nat) (F G : Nat → Nat) (h : 1 ≤ F i) :
-    Dm i (fun j => F j + G j) = fun j => Dm i F j + G j := by
-  funext j; unfold Dm; by_cases h1 : j = i
-  · subst h1; simp; omega
-  · by_cases h2 : j + 1 = i <;> simp [h1, h2] <;> omega
-
-theorem Dm_add_right (i : Nat) (F G : Nat → Nat) (h : 1 ≤ G i) :
-    Dm i (fun j => F j + G j) = fun j => F j + Dm i G j := by
-  funext j; unfold Dm; by_cases h1 : j = i
-  · subst h1; simp; omega
-  · by_cases h2 : j + 1 = i <;> simp [h1, h2] <;> omega
-
-theorem leib_point (K : (Nat → Nat) → Int) (F G : Nat → Nat) (i : Nat) :
-    ((F i + G i : Nat) : Int) * K (Dm i (fun j => F j + G j))
-      = (F i : Int) * K (fun j => Dm i F j + G j) + (G i : Int) * K (fun j => F j + Dm i G j) := by
-  by_cases hx : F i = 0
-  · by_cases hy : G i = 0
-    · simp [hx, hy]
-    · rw [Dm_add_right i F G (by omega), hx]; simp
-  · by_cases hy : G i = 0
-    · rw [Dm_add_left i F G (by omega), hy]; simp
-    · rw [Int.natCast_add, Int.add_mul]
-      congr 1
-      · rw [Dm_add_left i F G (by omega)]
-      · rw [Dm_add_right i F G (by omega)]
-
-theorem leibniz_II (K) (f g : Poly) :
-    II K (derivD (polyMul f g))
-      = II K (polyMul (derivD f) g) + II K (polyMul f (derivD g)) := by
-  rw [derivD_II, II_polyMul, II_polyMul, II_polyMul, derivD_II, ← II_add_fn]
-  apply II_congr_mem
-  intro a _
-  rw [derivD_II, DK_sum _ a.2 a.2.length (Nat.le_refl _)]
-  have e1 : sumFrom (fun i => (ev a.2 i : Int) * II (fun G => K fun j => Dm i (ev a.2) j + G j) g) 0 a.2.length
-      = II (fun G => sumFrom (fun i => (ev a.2 i : Int) * K (fun j => Dm i (ev a.2) j + G j)) 0 a.2.length) g := by
-    rw [II_sumFrom (fun i G => (ev a.2 i : Int) * K (fun j => Dm i (ev a.2) j + G j))]
-    apply sumFrom_congr; intro i; rw [II_mul_fn]
-  rw [e1, ← II_add_fn]
-  apply II_congr_mem
-  intro b _
-  have hab : (fun i => ev a.2 i + ev b.2 i) = ev (expAdd a.2 b.2) := (ev_expAdd _ _).symm
-  rw [hab, DK_sum K _ (a.2.length + b.2.length) (expAdd_length _ _),
-    DK_sum _ b.2 (a.2.length + b.2.length) (by omega)]
-  rw [← sumFrom_ext (fun i => (ev a.2 i : Int) * K (fun j => Dm i (ev a.2) j + ev b.2 j)) a.2.length
-    (a.2.length + b.2.length) (by omega) (fun i hi => by rw [ev_len _ i hi]; simp)]
-  rw [← sumFrom_addf]
-  apply sumFrom_congr
-  intro i
-  rw [← hab]
-  exact leib_point K (ev a.2) (ev b.2) i
-
-theorem II_mul_comm_assoc (K) (A B C : Poly) :
-    II K (polyMul A (polyMul B C)) = II K (polyMul B (polyMul A C)) := by
-  simp only [II_polyMul]
-  rw [II_swap]
-  apply II_congr; intro G; apply II_congr; intro F; apply II_congr; intro H
-  congr 1; funext i; omega
-
-theorem derivD_const1 : derivD (polyConst 1) = [] := by decide
-
-theorem polyMul_nil (f : Poly) : polyMul f [] = [] := by
-  induction f with
-  | nil => rfl
-  | cons t f ih => unfold polyMul at *; rw [List.flatMap_cons, ih]; rfl
-
-theorem pow_II (K) (f : Poly) (k : Nat) :
-    II K (derivD (polyPow f (k + 1)))
-      = ((k + 1 : Nat) : Int) * II K (polyMul (derivD f) (polyPow f k)) := by
-  induction k generalizing K with
-  | zero =>
-    show II K (derivD (polyMul f (polyConst 1))) = _
-    rw [leibniz_II, derivD_const1, polyMul_nil]
-    simp [II]; rfl
-  | succ k ih =>
-    show II K (derivD (polyMul f (polyPow f (k + 1)))) = _
-    rw [leibniz_II, II_polyMul K f (derivD _)]
-    have : ∀ F : Nat → Nat, II (fun G => K fun i => F i + G i) (derivD (polyPow f (k + 1)))
-        = ((k + 1 : Nat) : Int) * II (fun G => K fun i => F i + G i) (polyMul (derivD f) (polyPow f k)) :=
-      fun F => ih _
-    rw [II_congr _ _ f this, II_mul_fn, ← II_polyMul, II_mul_comm_assoc]
-    show _ + _ * II K (polyMul (derivD f) (polyPow f (k + 1))) = _
-    rw [show ((k + 1 + 1 : Nat) : Int) = ((k + 1 : Nat) : Int) + 1 by omega, Int.add_mul, Int.one_mul,
-      Int.add_comm]
-
-theorem ev_nil : ev [] = fun _ => 0 := by funext i; rfl
-
-theorem II_one_mul (K) (X : Poly) : II K (polyMul (polyConst 1) X) = II K X := by
-  rw [II_polyMul]; simp only [polyConst, II, Int.one_mul, Int.add_zero, ev_nil, Nat.zero_add]
-
-theorem II_powA1 (K) (j : Nat) :
-    II K (polyPow (polyVar 1) j) = K (fun i => if i = 0 then j else 0) := by
-  induction j generalizing K with
-  | zero =>
-    simp only [polyPow, polyConst, II, Int.one_mul, Int.add_zero, ev_nil]
-    congr 1; funext i; split <;> rfl
-  | succ j ih =>
-    simp only [polyPow]
-    rw [II_polyMul]
-    simp only [ih]
-    simp only [polyVar, varExp, II, Int.one_mul, Int.add_zero]
-    congr 1; funext i
-    cases i <;> simp [ev] <;> omega
-
-open Classical in
-noncomputable def dropE (E0 : Nat → Nat) : Poly → Poly
-  | [] => []
-  | s :: X => if ev s.2 = E0 then dropE E0 X else s :: dropE E0 X
-
-theorem dropE_len (E0) (X : Poly) : (dropE E0 X).length ≤ X.length := by
-  induction X with
-  | nil => simp [dropE]
-  | cons s X ih => unfold dropE; split <;> simp <;> omega
-
-theorem II_dropE (H) (E0) (X : Poly) :
-    II H X = II (dl E0) X * H E0 + II H (dropE E0 X) := by
-  induction X with
-  | nil => simp [II, dropE]
-  | cons s X ih =>
-    unfold dropE; simp only [II]
-    by_cases h : ev s.2 = E0
-    · rw [if_pos h]; simp only [dl, h, if_true]; rw [ih, Int.add_mul, Int.mul_one]; omega
-    · rw [if_neg h]; simp only [dl, h, if_false, II]; rw [ih]; simp; omega
-
-open Classical in
-theorem II_dl_dropE (E E0) (X : Poly) :
-    II (dl E) (dropE E0 X) = if E = E0 then 0 else II (dl E) X := by
-  induction X with
-  | nil => simp [II, dropE]
-  | cons s X ih =>
-    unfold dropE; simp only [II]
-    by_cases h : ev s.2 = E0
-    · rw [if_pos h, ih]
-      by_cases hE : E = E0
-      · simp [hE]
-      · simp only [hE, if_false, dl]; rw [if_neg (by rw [h]; exact fun e => hE e.symm)]; simp
-    · rw [if_neg h]; simp only [II]; rw [ih]
-      by_cases hE : E = E0
-      · simp only [hE, if_true, dl, h, if_false]; simp
-      · simp [hE]
-
-theorem II_dvd_of_coeff (d : Int) (X : Poly) (h : ∀ m : List Nat, d ∣ II (dl (ev m)) X) (H) :
-    d ∣ II H X := by
-  induction hn : X.length using Nat.strongRecOn generalizing X with
-  | ind n ihn =>
-    cases X with
-    | nil => exact Int.dvd_zero d
-    | cons t X' =>
-      rw [II_dropE H (ev t.2)]
-      apply Int.dvd_add (Int.dvd_trans (h t.2) (Int.dvd_mul_right _ _))
-      have hl : (dropE (ev t.2) (t :: X')).length < n := by
-        rw [← hn]; unfold dropE; rw [if_pos rfl]; have := dropE_len (ev t.2) X'; simp; omega
-      apply ihn _ hl _ _ rfl
-      intro m
-      rw [II_dl_dropE]
-      split
-      · exact Int.dvd_zero d
-      · exact h m
-
-theorem coeffInt_nil (m : List Nat) : coeffInt [] m = 0 := by simp [coeffInt]
-
-theorem pme_of_II (p : Nat) (f g : Poly) (h : ∀ m : List Nat, II (dl (ev m)) f = II (dl (ev m)) g) :
-    PolyModEq p f g := by
-  intro m; rw [coeffInt_eq, coeffInt_eq, h m, Int.sub_self]; exact Int.dvd_zero _
-
-theorem inMSU_iff (p : Nat) (f : Poly) :
-    InMSU p f ↔ ∀ m : List Nat, (p : Int) ∣ II (dl (ev m)) (derivD f) := by
-  unfold InMSU PolyModEq
-  constructor
-  · intro h m; have := h m; rwa [coeffInt_nil, Int.sub_zero, coeffInt_eq] at this
-  · intro h m; rw [coeffInt_nil, Int.sub_zero, coeffInt_eq]; exact h m
-
-theorem sumFrom_single (g : Nat → Int) (a : Nat) (hg : ∀ i, i ≠ a → g i = 0) (k n : Nat) :
-    sumFrom g k n = if k ≤ a ∧ a < k + n then g a else 0 := by
-  induction n generalizing k with
-  | zero => simp [sumFrom]; intro h1 h2; omega
-  | succ n ih =>
-    rw [sumFrom, ih]
-    by_cases hk : k = a
-    · subst hk
-      have : ¬ (k + 1 ≤ k ∧ k < k + 1 + n) := by omega
-      rw [if_neg this, if_pos (by omega)]; simp
-    · rw [hg k hk, Int.zero_add]
-      by_cases h1 : k + 1 ≤ a ∧ a < k + 1 + n
-      · rw [if_pos h1, if_pos (by omega)]
-      · rw [if_neg h1, if_neg (by omega)]
-
-theorem ev_varExp_succ (k : Nat) : ev (varExp (k + 1)) = fun j => if j = k then 1 else 0 := by
+lemma ex_inc (m : List ℕ) (i : ℕ) :
+    ex (incExpRaw m i) = ex m + unitE i := by
   funext j
-  show ev (List.replicate k 0 ++ [1]) j = _
-  induction k generalizing j with
-  | zero => cases j <;> simp [ev]
-  | succ k ih =>
-    rw [List.replicate_succ, List.cons_append]
-    cases j with
-    | zero => simp [ev]
-    | succ j => simp only [ev]; rw [ih]; simp
+  induction i generalizing m j with
+  | zero => cases m <;> cases j <;> simp [incExpRaw,ex,unitE]
+  | succ i ih =>
+    cases m <;> cases j <;> simp [incExpRaw,ex,unitE]
+    · rename_i j; simpa [ex,unitE] using ih [] j
+    · simpa [ex,unitE] using ih _ _
 
-theorem varExp_length (k : Nat) : (varExp k).length = k := by
-  cases k with
-  | zero => rfl
-  | succ k => simp [varExp]
+lemma ex_dec (m : List ℕ) (i : ℕ) (h : ex m i ≠ 0) :
+    ex (decExpRaw m i) = ex m - unitE i := by
+  funext j
+  induction i generalizing m j with
+  | zero =>
+    cases m <;> cases j <;> simp [ex,decExpRaw,unitE] at *; omega
+  | succ i ih =>
+    cases m with
+    | nil => simp [ex] at h
+    | cons a m =>
+      cases j with
+      | zero => simp [decExpRaw,ex,unitE]
+      | succ j => simpa [unitE,ex,decExpRaw] using ih m h j
 
-theorem Dm_delta (n : Nat) :
-    Dm (n + 1) (fun j => if j = n + 1 then 1 else 0) = fun j => if j = n then 1 else 0 := by
-  funext j; unfold Dm
-  by_cases h1 : j = n + 1
-  · subst h1; simp
-  · by_cases h2 : j = n
-    · subst h2; simp
-    · simp [h1, h2]
+def X (e : E) : R := AddMonoidAlgebra.single e 1
 
-theorem part1 : ∀ (p : Nat), 2 ≤ p →
-      (∀ f g : Poly, PolyModEq p (derivD (polyAdd f g)) (polyAdd (derivD f) (derivD g))) ∧
-      (∀ f g : Poly, PolyModEq p (derivD (polyMul f g))
-        (polyAdd (polyMul (derivD f) g) (polyMul f (derivD g)))) ∧
-      PolyModEq p (derivD (polyVar 1)) (polyConst 1) ∧
-      (∀ n : Nat, PolyModEq p (derivD (polyVar (n + 2))) (polyVar (n + 1))) ∧
-      InMSU p (polyConst 1) ∧
-      (∀ f g : Poly, InMSU p f → InMSU p g → InMSU p (polyAdd f g)) ∧
-      (∀ f g : Poly, InMSU p f → InMSU p g → InMSU p (polyMul f g)) ∧
-      (∀ f : Poly, InMSU p (polyPow f p)) ∧
-      (∀ k : Nat, 1 ≤ k → k < p → ¬ InMSU p (polyPow (polyVar 1) k)) := by
-  intro p hp
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro f g; apply pme_of_II; intro m
-    unfold derivD polyAdd; rw [List.flatMap_append]
-  · intro f g; apply pme_of_II; intro m
-    rw [leibniz_II]; unfold polyAdd; rw [II_append]
-  · intro m; rw [show derivD (polyVar 1) = polyConst 1 by decide, Int.sub_self]; exact Int.dvd_zero _
-  · intro n; apply pme_of_II; intro m
-    rw [derivD_II]
-    simp only [polyVar, II, Int.one_mul, Int.add_zero]
-    rw [DK_sum _ _ (n + 2) (by rw [varExp_length]; exact Nat.le_refl _), ev_varExp_succ (n + 1), sumFrom_single _ (n + 1)]
-    · rw [if_pos (by omega), Dm_delta, ← ev_varExp_succ n]; simp
-    · intro i hi; simp [hi]
-  · rw [inMSU_iff]; intro m; rw [derivD_const1]; exact Int.dvd_zero _
-  · intro f g hf hg
-    rw [inMSU_iff] at *
-    intro m; unfold polyAdd derivD; rw [List.flatMap_append, II_append]
-    exact Int.dvd_add (hf m) (hg m)
-  · intro f g hf hg
-    rw [inMSU_iff] at *
-    intro m
-    rw [leibniz_II, II_polyMul, II_polyMul]
-    apply Int.dvd_add
-    · exact II_dvd_of_coeff _ _ hf _
-    · apply II_dvd; intro F; exact II_dvd_of_coeff _ _ hg _
-  · intro f
-    rw [inMSU_iff]; intro m
-    obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
-    rw [pow_II]; exact Int.dvd_mul_right _ _
-  · intro k hk1 hkp h
-    rw [inMSU_iff] at h
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    have h1 := h [j]
-    rw [pow_II, show derivD (polyVar 1) = polyConst 1 by decide, II_one_mul, II_powA1] at h1
-    have e : (fun i => if i = 0 then j else 0) = ev [j] := by funext i; cases i <;> rfl
-    rw [e] at h1
-    simp only [dl, if_true, Int.mul_one] at h1
-    have := Int.natCast_dvd_natCast.1 h1
-    have := Nat.le_of_dvd (by omega) this
-    omega
+lemma X_add (e f : E) : X (e+f) = X e * X f := by
+  simp [X, AddMonoidAlgebra.single_mul_single]
 
-def MM (k j : Nat) : Nat → Nat := fun i => (if i = 0 then k else 0) + ev (varExp j) i
+def V : Poly → R
+  | [] => 0
+  | (a,m) :: f => (a : R) * X (ex m) + V f
 
-theorem ev_varExp (j i : Nat) : ev (varExp j) i = if j ≠ 0 ∧ i = j - 1 then 1 else 0 := by
-  cases j with
-  | zero => rfl
-  | succ j => rw [ev_varExp_succ]; simp
+lemma V_append (f g : Poly) : V (f ++ g) = V f + V g := by
+  induction f with
+  | nil => simp [V]
+  | cons t f ih => cases t; simp [V,ih,add_assoc]
 
-theorem MM_ev (k j : Nat) : MM k j = ev (expAdd [k] (varExp j)) := by
-  rw [ev_expAdd]; funext i; unfold MM; cases i <;> rfl
+lemma V_scale (a : ℤ) (f : Poly) : V (polyScale a f) = (a : R) * V f := by
+  induction f with
+  | nil => simp [polyScale,V]
+  | cons t f ih =>
+    rcases t with ⟨b,m⟩
+    change V ((a*b,m) :: polyScale a f) = _
+    rw [V,ih,V,Int.cast_mul]
+    ring
 
-theorem DK_MM (K) (k j : Nat) :
-    DK K (MM k j) = (k : Int) * K (MM (k - 1) j) + (if j = 0 then 0 else K (MM k (j - 1))) := by
-  rw [MM_ev, DK_sum K _ (j + 2) (Nat.le_trans (expAdd_length _ _) (by rw [varExp_length]; simp; omega)),
-    ← MM_ev]
-  have hM : ∀ i, MM k j i = (if i = 0 then k else 0) + (if j ≠ 0 ∧ i = j - 1 then 1 else 0) := by
-    intro i; unfold MM; rw [ev_varExp]
-  rcases (show j = 0 ∨ j = 1 ∨ 2 ≤ j by omega) with hj | hj | hj
-  · subst hj
-    rw [sumFrom_single _ 0 (fun i hi => by rw [hM]; simp [hi])]
-    rw [if_pos (by omega), if_pos rfl, Int.add_zero]
-    have a1 : MM k 0 0 = k := by simp [MM, ev_varExp]
-    have a2 : Dm 0 (MM k 0) = MM (k - 1) 0 := by
-      funext i; unfold Dm MM; simp only [ev_varExp]; cases i <;> simp
-    rw [a1, a2]
-  · subst hj
-    rw [sumFrom_single _ 0 (fun i hi => by rw [hM]; simp [hi])]
-    rw [if_pos (by omega), if_neg (by omega), hM]
-    simp only [if_true]
-    have e1 : Dm 0 (MM k 1) = MM k 0 := by
-      funext i; unfold Dm MM; simp only [ev_varExp]; cases i <;> simp
-    rw [e1]
-    by_cases hk : k = 0
-    · subst hk; simp
-    · have e2 : MM (k - 1) 1 = MM k 0 := by
-        funext i; unfold MM; simp only [ev_varExp]; cases i <;> simp; omega
-      rw [e2]; simp; rw [Int.add_mul, Int.one_mul]
-  · have g_eq : ∀ i, ((MM k j i : Nat) : Int) * K (Dm i (MM k j))
-        = (if i = 0 then (k : Int) * K (Dm 0 (MM k j)) else 0)
-          + (if i = j - 1 then K (Dm (j - 1) (MM k j)) else 0) := by
-      intro i; rw [hM]
-      by_cases h0 : i = 0
-      · subst h0
-        rw [if_pos rfl, if_neg (show ¬ (j ≠ 0 ∧ 0 = j - 1) by omega), if_pos rfl,
-          if_neg (show ¬ (0 = j - 1) by omega)]; simp
-      · by_cases h1 : i = j - 1
-        · rw [if_neg h0, if_pos (show j ≠ 0 ∧ i = j - 1 from ⟨by omega, h1⟩), if_neg h0, if_pos h1, h1]
-          simp
-        · rw [if_neg h0, if_neg (show ¬ (j ≠ 0 ∧ i = j - 1) by omega), if_neg h0, if_neg h1]; simp
-    rw [sumFrom_congr _ _ 0 (j + 2) g_eq, sumFrom_addf,
-      sumFrom_single _ 0 (fun i hi => by simp [hi]), sumFrom_single _ (j - 1) (fun i hi => by simp [hi])]
-    have hA : (0 ≤ j - 1 ∧ j - 1 < 0 + (j + 2)) := by omega
-    have hB : (0 ≤ 0 ∧ 0 < 0 + (j + 2)) := by omega
-    simp only [hA, hB, if_true, show ¬ j = 0 by omega, if_false, and_self]
-    have d1 : Dm 0 (MM k j) = MM (k - 1) j := by
-      funext i; unfold Dm MM; simp only [ev_varExp]; repeat' split
-      all_goals first | omega | simp_all
-    have d2 : Dm (j - 1) (MM k j) = MM k (j - 1) := by
-      funext i; unfold Dm MM; simp only [ev_varExp]; repeat' split
-      all_goals first | omega | simp_all
-    rw [d1, d2]
+lemma cX (a : ℤ) (e x : E) [Decidable (e = x)] :
+    ((a : R) * X e).coeff x = if e = x then a else 0 := by
+  rw [← zsmul_eq_mul]
+  simp [X, Finsupp.single_apply]
 
-theorem II_powvar (H) (k j : Nat) :
-    II H (polyMul (polyPow (polyVar 1) k) (polyVar j)) = H (MM k j) := by
-  rw [II_polyMul, II_powA1]
-  simp only [polyVar, II, Int.one_mul, Int.add_zero]
+lemma foldV (f : Poly) (m : List ℕ) (b : ℤ) :
+    f.foldl (fun acc t => if normExp t.2 = normExp m then acc + t.1 else acc) b =
+      b + (V f).coeff (ex m) := by
+  classical
+  induction f generalizing b with
+  | nil => simp [V]
+  | cons t f ih =>
+    rcases t with ⟨a,n⟩
+    simp only [List.foldl_cons,ih,V,AddMonoidAlgebra.coeff_add,Finsupp.add_apply,cX,ex_iff]
+    split <;> simp [add_assoc]
+
+lemma coeffV (f : Poly) (m : List ℕ) : coeffInt f m = (V f).coeff (ex m) := by
+  simpa [coeffInt] using foldV f m 0
+
+lemma eqMod {f g : Poly} {p : ℕ} (h : V f = V g) : PolyModEq p f g := by
+  intro m
+  simp [coeffV,h]
+
+def Good (p : ℕ) (v : R) := ∀ x, (p : ℤ) ∣ v.coeff x
+
+lemma mod_zero (p : ℕ) (f : Poly) : PolyModEq p f [] ↔ Good p (V f) := by
+  classical
+  simp only [PolyModEq,coeffV,V,AddMonoidAlgebra.coeff_zero,Finsupp.zero_apply,sub_zero]
+  refine ⟨fun h x => ?_, fun h m => h _⟩
+  by_cases hx : ∃ m, ex m = x
+  · obtain ⟨m,rfl⟩ := hx
+    exact h m
+  · suffices (V f).coeff x = 0 by simp [this]
+    clear h
+    induction f with
+    | nil => rfl
+    | cons t f ih =>
+      rcases t with ⟨a,m⟩
+      simp [V,AddMonoidAlgebra.coeff_add,cX,ih,show ex m ≠ x from fun h => hx ⟨m,h⟩]
+
+lemma Good.add {p : ℕ} {a b : R} (ha : Good p a) (hb : Good p b) : Good p (a+b) :=
+  fun x => dvd_add (ha x) (hb x)
+
+lemma Good.mul {p : ℕ} {a : R} (ha : Good p a) (b : R) : Good p (a*b) := by
+  classical
+  intro x
+  rw [AddMonoidAlgebra.coeff_mul]
+  apply Finset.dvd_sum
+  intro u _
+  apply Finset.dvd_sum
+  intro v _
+  dsimp only
+  split
+  · exact dvd_mul_of_dvd_left (ha u) _
+  · exact dvd_zero _
+
+def delta : ℕ → E
+  | 0 => -unitE 0
+  | i+1 => -unitE (i+1) + unitE i
+
+def parts : ℕ → List ℕ → R
+  | _, [] => 0
+  | i, a :: m => (a : R) * X (delta i) + parts (i+1) m
+
+lemma parts_norm (i : ℕ) (m : List ℕ) : parts i (normExp m) = parts i m := by
+  induction m generalizing i with
+  | nil => rfl
+  | cons a m ih =>
+    simp only [normExp]
+    split
+    · rename_i h
+      have hh := ih (i+1)
+      rw [h.2,parts] at hh
+      simp [parts,h.1,← hh]
+    · rw [parts,parts,ih]
+
+lemma parts_add (i : ℕ) (m n : List ℕ) :
+    parts i (expAdd m n) = parts i m + parts i n := by
+  unfold expAdd
+  rw [parts_norm]
+  induction m generalizing i n with
+  | nil => simp [expAddRaw,parts]
+  | cons a m ih =>
+    cases n with
+    | nil => simp [expAddRaw,parts]
+    | cons b n =>
+      simp only [expAddRaw,parts,ih,Nat.cast_add]
+      ring
+
+lemma auxD (m : List ℕ) (i : ℕ) (l : List ℕ)
+    (h : ∀ j, ex m (i+j) = ex l j) :
+    V (derivMonomAux m i l) = X (ex m) * parts i l := by
+  induction l generalizing i with
+  | nil => simp [derivMonomAux,V,parts]
+  | cons a l ih =>
+    have ha : ex m i = (a : ℤ) := h 0
+    have ht := ih (i+1) (fun j => by rw [Nat.add_right_comm, Nat.add_assoc]; exact h (j+1))
+    by_cases hz : a = 0
+    · subst a
+      cases i <;> simp [derivMonomAux,parts,ht]
+    have hd := ex_dec m i (by rw [ha]; exact_mod_cast hz)
+    cases i with
+    | zero =>
+      simp only [derivMonomAux,if_neg hz,V_append,V,ex_norm,hd,sub_eq_add_neg,
+        X_add,ht,parts,delta,Int.ofNat_eq_natCast,Int.cast_natCast]
+      ring
+    | succ i =>
+      simp only [derivMonomAux,if_neg hz,V_append,V,ex_norm,ex_inc,hd,sub_eq_add_neg,
+        X_add,ht,parts,delta,Int.ofNat_eq_natCast,Int.cast_natCast]
+      ring
+
+lemma monoD (m : List ℕ) : V (derivMonom m) = X (ex m) * parts 0 m := by
+  unfold derivMonom
+  rw [auxD _ _ _ (by simp),ex_norm,parts_norm]
+
+def D (f : Poly) := V (derivD f)
+
+lemma D_cons (a : ℤ) (m : List ℕ) (f : Poly) :
+    D ((a,m)::f) = (a : R) * X (ex m) * parts 0 m + D f := by
+  change V (polyScale a (derivMonom m) ++ derivD f) = _
+  rw [V_append,V_scale,monoD,← mul_assoc]
   rfl
 
-theorem ev_varExp_MM (n : Nat) : ev (varExp n) = MM 0 n := by
-  funext i; unfold MM; cases i <;> simp
+lemma D_append (f g : Poly) : D (f ++ g) = D f + D g := by
+  simp [D,derivD,V_append]
 
-def sg (k : Nat) : Int := if k % 2 = 0 then 1 else -1
+lemma D_scale (a : ℤ) (f : Poly) : D (polyScale a f) = (a : R) * D f := by
+  induction f with
+  | nil => exact (mul_zero _).symm
+  | cons t f ih =>
+    rcases t with ⟨b,m⟩
+    change D ((a*b,m) :: polyScale a f) = _
+    rw [D_cons,ih,D_cons,Int.cast_mul]
+    ring
 
-theorem sg_succ (k : Nat) : sg (k + 1) = - sg k := by
-  unfold sg
-  by_cases h : k % 2 = 0
-  · rw [if_neg (by omega), if_pos h]
-  · rw [if_pos (by omega), if_neg h]; rfl
+lemma pairMul (f g : Poly) :
+    V (polyMul f g) = V f * V g ∧
+    D (polyMul f g) = D f * V g + V f * D g := by
+  have oneTerm (a : ℤ) (m : List ℕ) (l : Poly) :
+      V (polyMul [(a,m)] l) = a * X (ex m) * V l ∧
+      D (polyMul [(a,m)] l) = a * X (ex m) * (parts 0 m * V l + D l) := by
+    induction l with
+    | nil =>
+      change (0 : R) = _ * 0 ∧ (0 : R) = _ * (_ * 0 + 0)
+      simp
+    | cons t l ih =>
+      rcases t with ⟨b,n⟩
+      simp only [polyMul,List.flatMap_cons,List.flatMap_nil,List.append_nil,
+        List.map_cons] at ih ⊢
+      rw [V,D_cons,ih.1,ih.2,ex_add,X_add,parts_add,V,D_cons,Int.cast_mul]
+      constructor <;> ring
+  induction f with
+  | nil =>
+    change (0 : R) = 0 * _ ∧ (0 : R) = 0 * _ + 0 * _
+    simp
+  | cons t f ih =>
+    rcases t with ⟨a,m⟩
+    have hh : polyMul ((a,m)::f) g = polyMul [(a,m)] g ++ polyMul f g := by
+      simp [polyMul]
+    rw [hh,V_append,D_append,(oneTerm a m g).1,(oneTerm a m g).2,ih.1,ih.2,V,D_cons]
+    constructor <;> ring
 
-theorem ff_le (n k : Nat) (h : n ≤ k) : fallFact n k = 1 := by
-  cases n with
-  | zero => rfl
-  | succ m => unfold fallFact; rw [if_pos h]
+lemma vm (f g : Poly) : V (polyMul f g) = V f * V g := (pairMul f g).1
 
-theorem ff_succ (n k : Nat) (h : k < n) : fallFact n k = (k + 1) * fallFact n (k + 1) := by
+lemma dm (f g : Poly) : D (polyMul f g) = D f * V g + V f * D g := (pairMul f g).2
+
+lemma vvar (n : ℕ) : V (polyVar n) = X (ex (varExp n)) := by
+  simp [polyVar,V]
+
+lemma ex_var (n : ℕ) : ex (varExp (n+1)) = unitE n := by
+  have h : incExpRaw [] n = varExp (n+1) := by
+    induction n with
+    | zero => rfl
+    | succ n ih => simp [incExpRaw,ih,varExp,List.replicate_succ]
+  rw [← h,ex_inc,show ex [] = 0 from rfl,zero_add]
+
+lemma dvar (n : ℕ) : D (polyVar (n+1)) = V (polyVar n) := by
+  have hp (k i : ℕ) : parts i (List.replicate k 0 ++ [1]) = X (delta (i+k)) := by
+    induction k generalizing i with
+    | zero => simp [parts]
+    | succ k ih => simp [List.replicate_succ,parts,ih,Nat.add_right_comm i 1 k, Nat.add_assoc]
+  have hx : unitE n + delta n = ex (varExp n) := by
+    cases n with
+    | zero => simp [delta,varExp,show ex [] = 0 from rfl]
+    | succ n => rw [delta,← add_assoc,add_neg_cancel,zero_add,ex_var]
+  rw [vvar,← hx,X_add]
+  unfold polyVar
+  rw [D_cons,ex_var,varExp,hp]
+  simp [show D [] = 0 from rfl]
+
+lemma vc : V (polyConst 1) = 1 := by
+  simp [polyConst,V,show X (ex []) = 1 from rfl]
+
+lemma dc : D (polyConst 1) = 0 := rfl
+
+lemma d1 : D (polyVar 1) = 1 := (dvar 0).trans vc
+
+lemma vp (f : Poly) (k : ℕ) : V (polyPow f k) = V f ^ k := by
+  induction k with
+  | zero => rw [polyPow,vc,pow_zero]
+  | succ k ih => rw [polyPow,vm,ih,pow_succ']
+
+lemma dp (f : Poly) (k : ℕ) :
+    D (polyPow f (k+1)) = ((k+1 : ℕ) : R) * (V f ^ k * D f) := by
+  induction k with
+  | zero => simp [polyPow,dm,vc,dc]
+  | succ k ih =>
+    rw [polyPow,dm,ih,vp,pow_succ]
+    push_cast
+    ring
+
+lemma xp (k : ℕ) : V (polyVar 1) ^ k = X (k • unitE 0) := by
+  induction k with
+  | zero => rw [pow_zero,zero_smul]; rfl
+  | succ k ih => rw [pow_succ,ih,succ_nsmul,X_add,vvar,ex_var]
+
+lemma inD (p : ℕ) (f : Poly) : InMSU p f ↔ Good p (D f) := mod_zero _ _
+
+lemma Dzero {p : ℕ} {f : Poly} (h : D f = 0) : InMSU p f :=
+  eqMod (show V (derivD f) = V [] from h)
+
+lemma pPower (p : ℕ) (hp : 2 ≤ p) (f : Poly) : InMSU p (polyPow f p) := by
+  cases p with
+  | zero => omega
+  | succ k =>
+    rw [inD,dp]
+    intro x
+    rw [← nsmul_eq_mul,AddMonoidAlgebra.coeff_smul_apply,nsmul_eq_mul]
+    exact dvd_mul_right _ _
+
+lemma detect {p : ℕ} {c : ℤ} {e : E} (h : Good p (c * X e)) : (p : ℤ) ∣ c := by
+  classical
+  simpa only [cX,if_true] using h e
+
+lemma smallPower (p k : ℕ) (hk : 1 ≤ k) (hkp : k < p) :
+    ¬ InMSU p (polyPow (polyVar 1) k) := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    rw [inD,dp,d1,mul_one,xp,← Int.cast_natCast]
+    intro h
+    have hh : p ∣ k+1 := by exact_mod_cast detect h
+    exact (Nat.not_le_of_lt hkp) (Nat.le_of_dvd hk hh)
+
+def sgn (k : ℕ) : ℤ := if k % 2 = 0 then 1 else -1
+
+def factor (n k : ℕ) : ℤ := sgn k * (fallFact n k : ℤ)
+
+lemma ff (n k : ℕ) (h : k < n) :
+    fallFact n k = (k+1) * fallFact n (k+1) := by
   induction n with
   | zero => omega
-  | succ m ih =>
-    unfold fallFact
-    rw [if_neg (by omega)]
-    by_cases hm : m ≤ k
-    · have : m = k := by omega
-      subst this
-      rw [if_pos (by omega), ff_le m m (Nat.le_refl _)]
-    · rw [if_neg (by omega), ih (by omega)]
-      rw [← Nat.mul_assoc, ← Nat.mul_assoc, Nat.mul_comm (k + 1) (m + 1)]
+  | succ n ih =>
+    rw [fallFact, if_neg (by omega)]
+    conv => rhs; arg 2; rw [fallFact]
+    by_cases hn : k = n
+    · subst k
+      have hh : fallFact n n = 1 := by cases n <;> simp [fallFact]
+      simp [hh]
+    · rw [if_neg (by omega),ih (by omega)]
+      ring
 
-theorem tele (K) (n : Nat) : ∀ k, k ≤ n →
-    II (DK K) (shiftInvAux n k)
-      = sg k * (fallFact n k : Int) * (if n - k = 0 then 0 else K (MM k (n - k - 1))) := by
-  intro k
+lemma factor_next (n k : ℕ) (h : k < n) :
+    (factor n k : R) = -(factor n (k+1) : R) * ((k+1 : ℕ) : R) := by
+  have hs : sgn (k+1) = -sgn k := by unfold sgn; split_ifs <;> omega
+  unfold factor
+  rw [ff n k h,hs]
+  push_cast
+  ring
+
+lemma shift_step (n k : ℕ) :
+    shiftInvAux n (k+1) = shiftInvAux n k ++
+      polyScale (factor n (k+1))
+        (polyMul (polyPow (polyVar 1) (k+1)) (polyVar (n-(k+1)))) := rfl
+
+lemma shiftD (n k : ℕ) (h : k ≤ n) :
+    D (shiftInvAux n k) =
+      (factor n k : R) * V (polyVar 1) ^ k * D (polyVar (n-k)) := by
+  induction k with
+  | zero => simp [shiftInvAux,D_scale,factor,sgn]
+  | succ k ih =>
+    rw [shift_step,D_append,ih (by omega),D_scale,dm,dp,d1,vp,
+      show n-k = n-(k+1)+1 by omega,dvar,factor_next n k h]
+    ring
+
+lemma genD (n : ℕ) : D (shiftInvGen n) = 0 := by
+  unfold shiftInvGen
+  rw [shiftD _ _ le_rfl,Nat.sub_self,show D (polyVar 0) = 0 from dc,mul_zero]
+
+lemma lead (n k : ℕ) (hn : 2 ≤ n) :
+    (V (shiftInvAux n k)).coeff (ex (varExp n)) = (fallFact n 0 : ℤ) := by
+  classical
   induction k with
   | zero =>
-    intro _
-    simp only [shiftInvAux]
-    rw [II_scale]
-    simp only [polyVar, II, Int.one_mul, Int.add_zero]
-    rw [ev_varExp_MM, DK_MM]
-    simp [sg]
+    rw [shiftInvAux,V_scale,vvar,cX,if_pos rfl]
+    rfl
   | succ k ih =>
-    intro hk
-    simp only [shiftInvAux]
-    unfold polyAdd
-    rw [II_append, ih (by omega), II_scale, II_powvar, DK_MM]
-    rw [if_neg (show ¬ (n - k = 0) by omega)]
-    have hs : (if (k + 1) % 2 = 0 then (1 : Int) else -1) = sg (k + 1) := rfl
-    rw [hs, sg_succ, ff_succ n k (by omega)]
-    have e1 : n - k - 1 = n - (k + 1) := by omega
-    have e2 : k + 1 - 1 = k := by omega
-    rw [e1, e2]
-    generalize K (MM k (n - (k + 1))) = x
-    generalize (if n - (k + 1) = 0 then 0 else K (MM (k + 1) (n - (k + 1) - 1))) = y
-    rw [Int.natCast_mul]
-    rw [Int.ofNat_eq_natCast]
-    generalize (fallFact n (k + 1) : Int) = a
-    generalize sg k = s
-    have : ((k + 1 : Nat) : Int) = (k : Int) + 1 := by omega
-    rw [this]
-    grind
-
-theorem part2a (n : Nat) (K) : II (DK K) (shiftInvGen n) = 0 := by
-  unfold shiftInvGen; rw [tele K n n (Nat.le_refl _)]; simp
-
-theorem euclid (p a b : Nat) (hp : IsPrimeNat p) (h : p ∣ a * b) : p ∣ a ∨ p ∣ b := by
-  rcases hp.2 (Nat.gcd p a) (Nat.gcd_dvd_left p a) with hg | hg
-  · right; exact Nat.Coprime.dvd_of_dvd_mul_left hg h
-  · left; rw [← hg]; exact Nat.gcd_dvd_right p a
-
-theorem ff0_ndvd (p : Nat) (hp : IsPrimeNat p) : ∀ n, n < p → ¬ p ∣ fallFact n 0 := by
-  intro n
-  induction n with
-  | zero => intro _ h; have h' : p ∣ 1 := h; have := Nat.le_of_dvd (by decide) h'; have := hp.1; omega
-  | succ m ih =>
-    intro hm h
-    unfold fallFact at h
-    rw [if_neg (by omega)] at h
-    rcases euclid p _ _ hp h with h1 | h1
-    · have := Nat.le_of_dvd (by omega) h1; omega
-    · exact ih (by omega) h1
-
-theorem coeff_shift (n : Nat) (hn : 2 ≤ n) : ∀ k,
-    II (dl (MM 0 n)) (shiftInvAux n k) = (fallFact n 0 : Int) := by
-  intro k
-  induction k with
-  | zero =>
-    simp only [shiftInvAux]
-    rw [II_scale]
-    simp only [polyVar, II, Int.one_mul, Int.add_zero]
-    rw [ev_varExp_MM]; simp [dl]
-  | succ k ih =>
-    simp only [shiftInvAux]; unfold polyAdd
-    rw [II_append, ih, II_scale, II_powvar]
-    have : MM (k + 1) (n - (k + 1)) ≠ MM 0 n := by
-      intro h; have := congrFun h 0; unfold MM at this; simp only [ev_varExp] at this
-      revert this; repeat' split
-      all_goals first | omega | simp_all
-    simp [dl, this]
-
-theorem pme_refl (p : Nat) (f : Poly) : PolyModEq p f f := by
-  intro m; rw [Int.sub_self]; exact Int.dvd_zero _
-
-theorem part2 :
-    (∀ n : Nat, 1 ≤ n → ∀ m : List Nat, coeffInt (derivD (shiftInvGen n)) m = 0) ∧
-    (∀ p n : Nat, IsPrimeNat p → 2 ≤ n → n < p →
-       InMSU p (shiftInvGen n) ∧ ¬ PolyModEq p (shiftInvGen n) []) := by
-  refine ⟨?_, ?_⟩
-  · intro n _ m; rw [coeffInt_eq, derivD_II, part2a]
-  · intro p n hp hn hnp
-    refine ⟨?_, ?_⟩
-    · rw [inMSU_iff]; intro m; rw [derivD_II, part2a]; exact Int.dvd_zero _
-    · intro h
-      have h1 := h (varExp n)
-      rw [coeffInt_nil, Int.sub_zero, coeffInt_eq, ev_varExp_MM] at h1
-      unfold shiftInvGen at h1
-      rw [coeff_shift n hn] at h1
-      exact ff0_ndvd p hp n hnp (Int.natCast_dvd_natCast.1 h1)
-
-theorem wpos (k : Nat) (hk : 1 ≤ k) (xs : List Nat) :
-    expWeightAux k xs = 0 ∨ k ≤ expWeightAux k xs := by
-  induction xs generalizing k with
-  | nil => left; rfl
-  | cons e xs ih =>
-    simp only [expWeightAux]
-    rcases ih (k + 1) (by omega) with h | h
-    · rcases Nat.eq_zero_or_pos e with he | he
-      · left; rw [he, h]; simp
-      · right; have : k ≤ k * e := Nat.le_mul_of_pos_right k he; omega
-    · right; omega
-
-theorem wzero (k : Nat) (hk : 1 ≤ k) (xs : List Nat) (h : expWeightAux k xs = 0) :
-    ∀ i, ev xs i = 0 := by
-  induction xs generalizing k with
-  | nil => intro i; rfl
-  | cons e xs ih =>
-    simp only [expWeightAux] at h
-    have h1 : k * e = 0 := by omega
-    have he : e = 0 := by
-      rcases Nat.mul_eq_zero.1 h1 with h2 | h2
-      · omega
-      · exact h2
-    have h2 := ih (k + 1) (by omega) (by omega)
-    intro i; cases i with
-    | zero => exact he
-    | succ i => exact h2 i
-
-theorem wt1 (l : List Nat) (h : expWeightAux 1 l = 1) : ev l = ev [1] := by
-  cases l with
-  | nil => simp [expWeightAux] at h
-  | cons e xs =>
-    have h' : 1 * e + expWeightAux 2 xs = 1 := h
-    rw [Nat.one_mul] at h'
-    rcases wpos 2 (by omega) xs with h2 | h2
-    · have he : e = 1 := by omega
-      have hz := wzero 2 (by omega) xs h2
-      funext i; cases i with
-      | zero => exact he
-      | succ i => exact hz i
-    · omega
-
-theorem wt2 (l : List Nat) (h : expWeightAux 1 l = 2) : ev l = ev [2] ∨ ev l = ev [0, 1] := by
-  cases l with
-  | nil => simp [expWeightAux] at h
-  | cons e xs =>
-    have h' : 1 * e + expWeightAux 2 xs = 2 := h
-    rw [Nat.one_mul] at h'
-    rcases wpos 2 (by omega) xs with h2 | h2
-    · left
-      have he : e = 2 := by omega
-      have hz := wzero 2 (by omega) xs h2
-      funext i; cases i with
-      | zero => exact he
-      | succ i => exact hz i
-    · right
-      have he : e = 0 := by omega
-      cases xs with
-      | nil => simp [expWeightAux] at h2
-      | cons e2 ys =>
-        have h'' : 2 * e2 + expWeightAux 3 ys = expWeightAux 2 (e2 :: ys) := rfl
-        rcases wpos 3 (by omega) ys with h3 | h3
-        · have he2 : e2 = 1 := by omega
-          have hz := wzero 3 (by omega) ys h3
-          funext i; cases i with
-          | zero => exact he
-          | succ i => cases i with
-            | zero => exact he2
-            | succ i => exact hz i
-        · omega
-
-theorem II_one_point (K) (E0 : Nat → Nat) (f : Poly) (h : ∀ t, t ∈ f → ev t.2 = E0) :
-    II K f = II (fun _ => 1) f * K E0 := by
-  induction f with
-  | nil => simp [II]
-  | cons t f ih =>
-    simp only [II]
-    rw [ih (fun t' ht' => h t' (by simp [ht'])), h t (by simp), Int.add_mul, Int.mul_one]
-
-open Classical in
-theorem II_two_point (K) (P Q : Nat → Nat) (hPQ : P ≠ Q) (f : Poly)
-    (h : ∀ t, t ∈ f → ev t.2 = P ∨ ev t.2 = Q) :
-    II K f = II (dl P) f * K P + II (dl Q) f * K Q := by
-  induction f with
-  | nil => simp [II]
-  | cons t f ih =>
-    simp only [II]
-    rw [ih (fun t' ht' => h t' (by simp [ht']))]
-    rcases h t (by simp) with h1 | h1
-    · rw [h1]; simp only [dl, if_true, if_neg hPQ]; rw [Int.add_mul, Int.add_mul]; simp; omega
-    · rw [h1]; simp only [dl, if_true, if_neg (Ne.symm hPQ)]; rw [Int.add_mul, Int.add_mul]; simp; omega
-
-theorem homog_ev (d : Nat) (f : Poly) (hf : IsHomog d f) (t) (ht : t ∈ f) :
-    expWeightAux 1 t.2 = d := by
-  have := hf t ht
-  unfold expWeight at this
-  have key : ∀ k (a b : List Nat), ev a = ev b → expWeightAux k a = expWeightAux k b := by
-    intro k a
-    induction a generalizing k with
-    | nil =>
-      intro b hab
-      have hz : ∀ i, ev b i = 0 := fun i => by rw [← hab]; rfl
-      clear hab
-      induction b generalizing k with
-      | nil => rfl
-      | cons y ys ihb =>
-        simp only [expWeightAux]
-        have : y = 0 := hz 0
-        rw [this, ← ihb (k + 1) (fun i => hz (i + 1))]; simp [expWeightAux]
-    | cons x xs ih =>
-      intro b hab
-      cases b with
-      | nil =>
-        have hz : ∀ i, ev (x :: xs) i = 0 := fun i => by rw [hab]; rfl
-        have : x = 0 := hz 0
-        simp only [expWeightAux]
-        rw [this, ih (k + 1) [] (funext fun i => hz (i + 1))]; simp [expWeightAux]
-      | cons y ys =>
-        simp only [expWeightAux]
-        have hxy : x = y := congrFun hab 0
-        rw [hxy, ih (k + 1) ys (funext fun i => congrFun hab (i + 1))]
-  rw [key 1 t.2 (normExp t.2) (ev_normExp t.2).symm]; exact this
-
-theorem part3 :
-    ((∀ p : Nat, 2 ≤ p →
-        ¬ PolyModEq p (polyConst 1) [] ∧
-        ∀ f : Poly, IsHomog 1 f → InMSU p f → PolyModEq p f []) ∧
-     (milnorDeg 2 1 = 2 ∧
-      ∀ A S : GradedMod, 1 ≤ A.dim 2 → 1 ≤ S.dim 0 → 1 ≤ (tensorMod A S).dim 2) ∧
-     (∀ f : Poly, IsHomog 2 f → InMSU 2 f →
-        PolyModEq 2 f (polyScale (coeffInt f [2]) (polyPow (polyVar 1) 2))) ∧
-     (let u3 := polyAdd (polyVar 3) (polyAdd (polyMul (polyVar 2) (polyVar 1)) (polyPow (polyVar 1) 3))
-      IsHomog 3 u3 ∧ InMSU 2 u3 ∧ coeffInt u3 (varExp 3) = 1 ∧ ¬ PolyModEq 2 u3 [])) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro p hp
-    refine ⟨?_, ?_⟩
-    · intro h
-      have h1 := h []
-      rw [coeffInt_nil, Int.sub_zero, show coeffInt (polyConst 1) [] = ((1 : Nat) : Int) by decide] at h1
-      have h2 : p ∣ 1 := Int.natCast_dvd_natCast.1 h1
-      have := Nat.le_of_dvd (by decide) h2
+    have hz : ex (varExp n) 0 = 0 := by
+      obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hn
+      rw [Nat.add_comm,ex_var]
+      simp [unitE]
+    have hne : (k+1) • unitE 0 + ex (varExp (n-(k+1))) ≠ ex (varExp n) := by
+      intro he
+      have hh := congrFun he 0
+      have pos (m : List ℕ) : 0 ≤ ex m 0 := by cases m <;> simp [ex]
+      have := pos (varExp (n-(k+1)))
+      simp [hz,unitE] at hh
       omega
-    · intro f hf hm
-      have hev : ∀ t, t ∈ f → ev t.2 = ev [1] := fun t ht => wt1 _ (homog_ev 1 f hf t ht)
-      rw [inMSU_iff] at hm
-      have h1 := hm []
-      rw [derivD_II, II_one_point _ _ f hev, DK_ev, show derivMonom [1] = [(1, [])] by decide] at h1
-      simp only [II, dl, if_true, Int.add_zero, Int.mul_one] at h1
-      intro m
-      rw [coeffInt_nil, Int.sub_zero, coeffInt_eq, II_one_point _ _ f hev]
-      exact Int.dvd_trans h1 (Int.dvd_mul_right _ _)
-  · refine ⟨by decide, ?_⟩
-    intro A S hA hS
-    show 1 ≤ A.dim 2 * S.dim (2 - 2) + (A.dim 1 * S.dim (2 - 1) + A.dim 0 * S.dim 2)
-    have : 1 * 1 ≤ A.dim 2 * S.dim 0 := Nat.mul_le_mul hA hS
-    simp only [Nat.sub_self]; omega
-  · intro f hf hm
-    have hPQ : ev [2] ≠ ev [0, 1] := by intro h; have := congrFun h 0; simp [ev] at this
-    have hev : ∀ t, t ∈ f → ev t.2 = ev [2] ∨ ev t.2 = ev [0, 1] :=
-      fun t ht => wt2 _ (homog_ev 2 f hf t ht)
-    rw [inMSU_iff] at hm
-    have h1 := hm [1]
-    rw [derivD_II, II_two_point _ _ _ hPQ f hev, DK_ev, DK_ev, show derivMonom [2] = [(2, [1])] by decide,
-      show derivMonom [0, 1] = [(1, [1])] by decide] at h1
-    simp only [II, dl, if_true, Int.add_zero, Int.mul_one] at h1
-    have hB : (2 : Int) ∣ II (dl (ev [0, 1])) f := by
-      have : (2 : Int) ∣ II (dl (ev [2])) f * 2 := Int.dvd_mul_left _ _
-      have h3 := Int.dvd_sub h1 this
-      have e3 : II (dl (ev [2])) f * 2 + II (dl (ev [0, 1])) f - II (dl (ev [2])) f * 2
-          = II (dl (ev [0, 1])) f := by omega
-      rwa [e3] at h3
-    intro m
-    have e : (fun i => if i = 0 then 2 else 0) = ev [2] := by funext i; cases i <;> rfl
-    rw [coeffInt_eq f m, coeffInt_eq (polyScale _ _) m, II_scale, II_powA1, e,
-      II_two_point _ _ _ hPQ f hev, coeffInt_eq f [2]]
-    generalize II (dl (ev [2])) f = A
-    generalize II (dl (ev [0, 1])) f = B at hB
-    generalize dl (ev m) (ev [2]) = x
-    generalize dl (ev m) (ev [0, 1]) = y
-    have e4 : A * x + B * y - A * x = B * y := by omega
-    rw [e4]
-    exact Int.dvd_trans hB (Int.dvd_mul_right _ _)
-  · refine ⟨by unfold IsHomog; decide, ?_, by decide, ?_⟩
-    · rw [inMSU_iff]; intro m
-      rw [show derivD (polyAdd (polyVar 3) (polyAdd (polyMul (polyVar 2) (polyVar 1)) (polyPow (polyVar 1) 3)))
-        = [(1, [0, 1]), (1, [0, 1]), (1, [2]), (3, [2])] by decide]
-      simp only [II, Int.add_zero, Int.one_mul]
-      generalize dl (ev m) (ev [0, 1]) = q
-      generalize dl (ev m) (ev [2]) = r
-      exact ⟨q + 2 * r, by omega⟩
-    · intro h
-      have := h (varExp 3)
-      revert this; decide
+    rw [shift_step,V_append,V_scale,vm,vp,xp,vvar,← X_add,
+      AddMonoidAlgebra.coeff_add,Finsupp.add_apply,ih,cX,if_neg hne,add_zero]
 
-theorem prime_ge3 (p : Nat) (hp : IsPrimeNat p) (ho : p % 2 = 1) : 3 ≤ p := by
-  have := hp.1; omega
+lemma nonzeroGen {p n : ℕ} (hp : IsPrimeNat p) (hn : 2 ≤ n) (hlt : n < p) :
+    ¬ PolyModEq p (shiftInvGen n) [] := by
+  rw [mod_zero]
+  intro h
+  have hh := h (ex (varExp n))
+  have fact (j : ℕ) : fallFact j 0 = Nat.factorial j := by
+    induction j with
+    | zero => rfl
+    | succ j ih => rw [fallFact,if_neg (by omega),ih,Nat.factorial_succ]
+  rw [shiftInvGen,lead n n hn,fact] at hh
+  have pr : Nat.Prime p := Nat.prime_def.mpr hp
+  exact (not_le_of_gt hlt) (pr.dvd_factorial.mp (by exact_mod_cast hh))
 
-theorem isPowOf_two (p : Nat) (hp : 3 ≤ p) : isPowOf p 2 = false := by
-  unfold isPowOf isPowOfAux
-  rw [if_neg (by decide), if_neg (by omega), if_neg (by rw [Nat.mod_eq_of_lt (by omega)]; decide)]
+lemma idem (m : List ℕ) : normExp (normExp m) = normExp m :=
+  (ex_iff _ _).mp (ex_norm m)
 
-theorem isPowOf_self (p : Nat) (hp : 3 ≤ p) : isPowOf p p = true := by
-  obtain ⟨r, rfl⟩ : ∃ r, p = r + 1 := ⟨p - 1, by omega⟩
-  unfold isPowOf
-  rw [isPowOfAux, if_neg (by omega), if_neg (by omega), if_pos (Nat.mod_self _), Nat.div_self (by omega)]
-  obtain ⟨q, rfl⟩ : ∃ q, r = q + 1 := ⟨r - 1, by omega⟩
-  rw [isPowOfAux, if_pos rfl]
+lemma tail_zero (i : ℕ) (m : List ℕ) (h : expWeightAux i m < i) : normExp m = [] := by
+  induction m generalizing i with
+  | nil => rfl
+  | cons a m ih =>
+    rw [expWeightAux] at h
+    have ha : a = 0 := by
+      by_contra hn
+      have := Nat.le_mul_of_pos_right i (show 0 < a by omega)
+      omega
+    simp [normExp,ha,ih (i+1) (by omega)]
 
-theorem hasSV_rep (p idx j : Nat) (l : List Nat) :
-    hasSteenrodVarAux p idx (List.replicate j 0 ++ l) = hasSteenrodVarAux p (idx + j) l := by
-  induction j generalizing idx with
-  | zero => rfl
-  | succ j ih =>
-    rw [List.replicate_succ, List.cons_append, hasSteenrodVarAux, ih]
-    simp; congr 1; omega
+lemma zeroWeight (i : ℕ) (l : List ℕ) (hl : normExp l = []) : expWeightAux i l = 0 := by
+  induction l generalizing i with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [normExp] at hl
+    split at hl
+    · rename_i h
+      simp [expWeightAux,h.1,ih _ h.2]
+    · contradiction
 
-theorem normExp_rep (j : Nat) : normExp (List.replicate j 0 ++ [1]) = List.replicate j 0 ++ [1] := by
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-    rw [List.replicate_succ, List.cons_append, normExp]
-    simp only [ih]
-    rw [if_neg (by simp)]
+lemma weight1 (m : List ℕ) (h : expWeight m = 1) : normExp m = [1] := by
+  cases m with
+  | nil => contradiction
+  | cons a m =>
+    norm_num [expWeight,expWeightAux] at h
+    have ht := tail_zero 2 m (by omega)
+    have hw := zeroWeight 2 m ht
+    simp [normExp,ht,show a = 1 by omega]
 
-theorem part4 :
-    ((∀ p : Nat, IsPrimeNat p → p % 2 = 1 →
-        (∀ t : Nat, 1 ≤ t → 4 ≤ milnorDeg p t) ∧
-        InMSU p (shiftInvGen 2) ∧ ¬ PolyModEq p (shiftInvGen 2) [] ∧
-        PolyModEq p (updMap p (polyVar 1)) (polyVar 1) ∧
-        PolyModEq p (updMap p (polyVar (p - 1))) []) ∧
-     PolyModEq 2 (updMap 2 (polyVar 1)) []) := by
-  refine ⟨?_, ?_⟩
+lemma weight2 (m : List ℕ) (h : expWeight m = 2) :
+    normExp m = [2] ∨ normExp m = [0,1] := by
+  cases m with
+  | nil => contradiction
+  | cons a m =>
+    cases m with
+    | nil =>
+      simp [expWeight,expWeightAux] at h
+      simp [normExp,h]
+    | cons b m =>
+      norm_num [expWeight,expWeightAux] at h
+      have ht := tail_zero 3 m (by omega)
+      have hw := zeroWeight 3 m ht
+      rcases (show a = 2 ∧ b = 0 ∨ a = 0 ∧ b = 1 by omega) with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;>
+        simp [normExp,ht]
+
+lemma step (a : ℤ) (m : List ℕ) (f : Poly) :
+    V ((a,m)::f) = a * X (ex (normExp m)) + V f ∧
+    D ((a,m)::f) = a * V (derivMonom (normExp m)) + D f := by
+  rw [V,D_cons,monoD,parts_norm,ex_norm,mul_assoc]
+  exact ⟨rfl,rfl⟩
+
+lemma low1 (f : Poly) (h : IsHomog 1 f) : V f = D f * X (ex [1]) := by
+  induction f with
+  | nil => exact (zero_mul _).symm
+  | cons t f ih =>
+    rcases t with ⟨a,m⟩
+    have hm := (idem m).symm.trans (weight1 _ (h (a,m) (by simp)))
+    rw [(step a m f).1,(step a m f).2,hm,ih (fun t ht => h t (List.mem_cons_of_mem _ ht)),
+      show derivMonom [1] = polyConst 1 from rfl,vc]
+    ring
+
+lemma low2 (f : Poly) (h : IsHomog 2 f) :
+    ∃ a b : ℤ, V f = a * X (ex [2]) + b * X (ex [0,1]) ∧
+      D f = ((2*a+b : ℤ) : R) * X (ex [1]) := by
+  induction f with
+  | nil =>
+    refine ⟨0,0,?_⟩
+    simp [V,show D [] = 0 from rfl]
+  | cons t f ih =>
+    rcases t with ⟨c,m⟩
+    obtain ⟨a,b,hv,hd⟩ := ih (fun t ht => h t (List.mem_cons_of_mem _ ht))
+    have hm := weight2 _ (h (c,m) (by simp))
+    change normExp (normExp m) = _ ∨ normExp (normExp m) = _ at hm
+    rw [idem] at hm
+    rw [(step c m f).1,(step c m f).2,hv,hd]
+    rcases hm with hm|hm
+    · refine ⟨c+a,b,?_⟩
+      rw [hm,show derivMonom [2] = [(2,[1])] from rfl,V,V]
+      push_cast
+      constructor <;> ring
+    · refine ⟨a,c+b,?_⟩
+      rw [hm,show derivMonom [0,1] = [(1,[1])] from rfl,V,V]
+      push_cast
+      constructor <;> ring
+
+lemma mod2 (f : Poly) (h : IsHomog 2 f) (hf : InMSU 2 f) :
+    PolyModEq 2 f (polyScale (coeffInt f [2]) (polyPow (polyVar 1) 2)) := by
+  classical
+  obtain ⟨a,b,hv,hd⟩ := low2 f h
+  rw [inD,hd] at hf
+  have hb : (2 : ℤ) ∣ b := by
+    have := detect hf
+    norm_num at this
+    omega
+  have hc : coeffInt f [2] = a := by
+    rw [coeffV,hv,AddMonoidAlgebra.coeff_add,Finsupp.add_apply,cX,cX,
+      if_pos rfl,if_neg (by rw [ex_iff]; decide),add_zero]
+  have hv2 : V (polyPow (polyVar 1) 2) = X (ex [2]) := by
+    change V [(1,[2])] = _
+    simp [V]
+  intro m
+  rw [coeffV,coeffV,V_scale,hc,hv2,hv,AddMonoidAlgebra.coeff_add,Finsupp.add_apply,
+    add_sub_cancel_left,cX]
+  split
+  · exact hb
+  · exact dvd_zero _
+
+def u : Poly :=
+  polyAdd (polyVar 3) (polyAdd (polyMul (polyVar 2) (polyVar 1)) (polyPow (polyVar 1) 3))
+
+lemma uFacts : IsHomog 3 u ∧ InMSU 2 u ∧ coeffInt u (varExp 3) = 1 ∧ ¬ PolyModEq 2 u [] := by
+  refine ⟨?_,?_,rfl,?_⟩
+  · change IsHomog 3 [(1,[0,0,1]),(1,[1,1]),(1,[3])]
+    intro t ht
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
+    rcases ht with rfl|rfl|rfl <;> rfl
+  · intro m
+    change (2 : ℤ) ∣ coeffInt [(1,[0,1]),(1,[0,1]),(1,[2]),(3,[2])] m - 0
+    simp only [coeffInt,List.foldl_cons,List.foldl_nil]
+    split_ifs <;> norm_num
+  · intro h
+    have hh := h (varExp 3)
+    change (2 : ℤ) ∣ 1 - 0 at hh
+    norm_num at hh
+
+lemma updKeep (p : ℕ) (hp : 3 ≤ p) : updMap p (polyVar 1) = polyVar 1 := by
+  have hn : isPowOf p 2 = false := by
+    unfold isPowOf
+    rw [isPowOfAux]
+    simp [Nat.mod_eq_of_lt (show 2 < p by omega),show ¬ p ≤ 1 by omega]
+  simp [updMap,polyVar,varExp,normExp,hasSteenrodVarAux,hn]
+
+lemma updDrop (p : ℕ) (hp : 2 ≤ p) : updMap p (polyVar (p-1)) = [] := by
+  have hn : isPowOf p p = true := by
+    have one (k : ℕ) : isPowOfAux p k 1 = true := by cases k <;> simp [isPowOfAux]
+    unfold isPowOf
+    conv => lhs; arg 2; rw [show p = (p-1)+1 by omega]
+    rw [isPowOfAux]
+    simp [show p ≠ 1 by omega,show p ≠ 0 by omega,show ¬p ≤ 1 by omega,
+      Nat.div_self (show 0 < p by omega),one]
+  have aux (k i : ℕ) (hi : i+k+2 = p) :
+      hasSteenrodVarAux p i (normExp (List.replicate k 0 ++ [1])) = true := by
+    induction k generalizing i with
+    | zero =>
+      simp only [Nat.add_zero] at hi
+      simp [normExp,hasSteenrodVarAux,hi,hn]
+    | succ k ih =>
+      have h := ih (i+1) (by omega)
+      have ne : normExp (List.replicate k 0 ++ [1]) ≠ [] := by
+        intro he
+        rw [he,hasSteenrodVarAux] at h
+        contradiction
+      simp [List.replicate_succ,normExp,ne,hasSteenrodVarAux,h]
+  rw [show p-1 = p-2+1 by omega]
+  simp [updMap,polyVar,varExp,aux (p-2) 0 (by omega)]
+
+lemma milnor (p : ℕ) (hp : 3 ≤ p) (t : ℕ) (ht : 1 ≤ t) :
+    4 ≤ milnorDeg p t := by
+  have hh : p ^ 1 ≤ p ^ t := Nat.pow_le_pow_right (by omega) ht
+  rw [pow_one] at hh
+  unfold milnorDeg
+  omega
+
+lemma constNZ (p : ℕ) (hp : 2 ≤ p) : ¬ PolyModEq p (polyConst 1) [] := by
+  intro h
+  have hh := h []
+  change (p : ℤ) ∣ 1 - 0 at hh
+  rw [sub_zero] at hh
+  have hd : p ∣ 1 := by exact_mod_cast hh
+  have := Nat.le_of_dvd (by decide : 0 < 1) hd
+  omega
+
+lemma mulClosed {p : ℕ} (f g : Poly) (hf : InMSU p f) (hg : InMSU p g) :
+    InMSU p (polyMul f g) := by
+  rw [inD] at hf hg ⊢
+  rw [dm,mul_comm (V f)]
+  exact (hf.mul _).add (hg.mul _)
+
+lemma addClosed {p : ℕ} (f g : Poly) (hf : InMSU p f) (hg : InMSU p g) :
+    InMSU p (polyAdd f g) := by
+  rw [inD] at hf hg ⊢
+  rw [polyAdd,D_append]
+  exact hf.add hg
+
+end ShiftProof
+end
+
+open ShiftProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_354762.main := by
+  refine ⟨?_,⟨?_,?_⟩,⟨?_,⟨rfl,?_⟩,mod2,uFacts⟩,⟨?_,?_⟩⟩
+  · intro p hp
+    refine ⟨?_,?_,eqMod (dvar 0),fun n => eqMod (dvar (n+1)),Dzero dc,
+      addClosed,mulClosed,pPower p hp,smallPower p⟩
+    · intro f g
+      apply eqMod
+      rw [polyAdd,polyAdd,V_append]
+      exact D_append f g
+    · intro f g
+      apply eqMod
+      rw [polyAdd,V_append,vm,vm]
+      exact dm f g
+  · intro n _ m
+    rw [coeffV]
+    change (D (shiftInvGen n)).coeff (ex m) = 0
+    rw [genD]
+    rfl
+  · intro p n hp hn hlt
+    exact ⟨Dzero (genD n),nonzeroGen hp hn hlt⟩
+  · intro p hp
+    refine ⟨constNZ p hp,?_⟩
+    intro f h hf
+    rw [mod_zero,low1 f h]
+    exact ((inD p f).mp hf).mul _
+  · intro A S ha hs
+    have hh := Nat.mul_le_mul ha hs
+    change 1 ≤ A.dim 2 * S.dim 0 + tensorDimAux A S 2 1
+    exact le_trans hh (Nat.le_add_right _ _)
   · intro p hp ho
-    have h3 := prime_ge3 p hp ho
-    have hU := part2.2 p 2 hp (Nat.le_refl _) (by omega)
-    refine ⟨?_, hU.1, hU.2, ?_, ?_⟩
-    · intro t ht
-      unfold milnorDeg
-      have : p ^ 1 ≤ p ^ t := Nat.pow_le_pow_right (by omega) ht
-      rw [Nat.pow_one] at this; omega
-    · have : updMap p (polyVar 1) = polyVar 1 := by
-        simp [updMap, polyVar, varExp, normExp, hasSteenrodVarAux, isPowOf_two p h3]
-      rw [this]; exact pme_refl _ _
-    · have : updMap p (polyVar (p - 1)) = [] := by
-        obtain ⟨q, hq⟩ : ∃ q, p - 1 = q + 1 := ⟨p - 2, by omega⟩
-        rw [hq]
-        simp only [updMap, polyVar, varExp, List.flatMap_cons, List.flatMap_nil, normExp_rep, hasSV_rep]
-        rw [hasSteenrodVarAux, show 0 + q + 2 = p by omega, isPowOf_self p h3]
-        simp
-      rw [this]; exact pme_refl _ _
-  · rw [show updMap 2 (polyVar 1) = [] by decide]; exact pme_refl _ _
-
-theorem mainProof :
-    (∀ (p : Nat), 2 ≤ p →
-      (∀ f g : Poly, PolyModEq p (derivD (polyAdd f g)) (polyAdd (derivD f) (derivD g))) ∧
-      (∀ f g : Poly, PolyModEq p (derivD (polyMul f g))
-        (polyAdd (polyMul (derivD f) g) (polyMul f (derivD g)))) ∧
-      PolyModEq p (derivD (polyVar 1)) (polyConst 1) ∧
-      (∀ n : Nat, PolyModEq p (derivD (polyVar (n + 2))) (polyVar (n + 1))) ∧
-      InMSU p (polyConst 1) ∧
-      (∀ f g : Poly, InMSU p f → InMSU p g → InMSU p (polyAdd f g)) ∧
-      (∀ f g : Poly, InMSU p f → InMSU p g → InMSU p (polyMul f g)) ∧
-      (∀ f : Poly, InMSU p (polyPow f p)) ∧
-      (∀ k : Nat, 1 ≤ k → k < p → ¬ InMSU p (polyPow (polyVar 1) k))) ∧
-    ((∀ n : Nat, 1 ≤ n → ∀ m : List Nat, coeffInt (derivD (shiftInvGen n)) m = 0) ∧
-     (∀ p n : Nat, IsPrimeNat p → 2 ≤ n → n < p →
-       InMSU p (shiftInvGen n) ∧ ¬ PolyModEq p (shiftInvGen n) [])) ∧
-    ((∀ p : Nat, 2 ≤ p →
-        ¬ PolyModEq p (polyConst 1) [] ∧
-        ∀ f : Poly, IsHomog 1 f → InMSU p f → PolyModEq p f []) ∧
-     (milnorDeg 2 1 = 2 ∧
-      ∀ A S : GradedMod, 1 ≤ A.dim 2 → 1 ≤ S.dim 0 → 1 ≤ (tensorMod A S).dim 2) ∧
-     (∀ f : Poly, IsHomog 2 f → InMSU 2 f →
-        PolyModEq 2 f (polyScale (coeffInt f [2]) (polyPow (polyVar 1) 2))) ∧
-     (let u3 := polyAdd (polyVar 3) (polyAdd (polyMul (polyVar 2) (polyVar 1)) (polyPow (polyVar 1) 3))
-      IsHomog 3 u3 ∧ InMSU 2 u3 ∧ coeffInt u3 (varExp 3) = 1 ∧ ¬ PolyModEq 2 u3 [])) ∧
-    ((∀ p : Nat, IsPrimeNat p → p % 2 = 1 →
-        (∀ t : Nat, 1 ≤ t → 4 ≤ milnorDeg p t) ∧
-        InMSU p (shiftInvGen 2) ∧ ¬ PolyModEq p (shiftInvGen 2) [] ∧
-        PolyModEq p (updMap p (polyVar 1)) (polyVar 1) ∧
-        PolyModEq p (updMap p (polyVar (p - 1))) []) ∧
-     PolyModEq 2 (updMap 2 (polyVar 1)) []) :=
-  ⟨part1, part2, part3, part4⟩
-
-end OMA.S_mo_354762
-
-theorem OMA.solution : type_of% @OMA.S_mo_354762.main := OMA.S_mo_354762.mainProof
+    have h := hp.1
+    have h3 : 3 ≤ p := by omega
+    refine ⟨milnor p h3,Dzero (genD 2),nonzeroGen hp le_rfl h3,?_,?_⟩
+    · rw [updKeep p h3]
+      exact eqMod rfl
+    · rw [updDrop p h]
+      exact eqMod rfl
+  · apply eqMod
+    rfl

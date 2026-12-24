@@ -1,6 +1,13 @@
 import FormalConjectures.ErdosProblems.«1088»
 
-/-! Shorter Ramsey-free geometric proof of Erdos1088.f_isLeast by dimension induction. -/
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/184806
+-- Credit: @JHFYZ for the dimension induction and geometric bounds.
+
+/-
+A greedy extension avoids the bisectors and spheres determined by the old points.
+Consequently the new distances form a disjoint set of exactly the old cardinality.
+Counting them by Pascal's identity avoids a case analysis on pairs of edges.
+-/
 
 open Finset Erdos1088
 open scoped RealInnerProductSpace EuclideanGeometry
@@ -9,14 +16,12 @@ theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
   intro d n
   suffices h : (cardSet d n).Nonempty from ⟨Nat.sInf_mem h, fun _ => Nat.sInf_le⟩
   classical
-  let P (u : Finset (ℝ^d)) :=
-    ∀ a ∈ u, ∀ b ∈ u, ∀ c ∈ u, ∀ g ∈ u, a ≠ b → c ≠ g → dist a b = dist c g → s(a, b) = s(c, g)
   have hg {T : Finset (ℝ^d)} {M B}
       (hb : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → (T.filter fun y => dist y a = dist y b).card ≤ M)
       (hs : ∀ a ∈ T, ∀ r > 0, (T.filter fun y => dist y a = r).card ≤ B) :
-      ∀ m, m + m ^ 3 * (M + B) ≤ T.card → ∃ u ⊆ T, u.card = m ∧ P u := fun m => by
+      ∀ m, m + m ^ 3 * (M + B) ≤ T.card → ∃ u ⊆ T, u.card = m ∧ PairwiseDistancesDistinct u := fun m => by
     induction m with
-    | zero => exact fun _ => ⟨∅, empty_subset _, rfl, by simp [P]⟩
+    | zero => exact fun _ => ⟨∅, empty_subset _, rfl, by simp [PairwiseDistancesDistinct, distinctDistances, distanceSet]⟩
     | succ m ih =>
       intro hT
       have hlt : m + m ^ 3 * (M + B) < T.card := by
@@ -34,37 +39,39 @@ theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
           (by simp [huc, pow_succ, mul_assoc])
       obtain ⟨y, hyT, hyb⟩ := exists_mem_notMem_of_card_lt_card
         ((card_union_le u _).trans_lt (by omega) : (u ∪ (u ×ˢ (u ×ˢ u)).biUnion F).card < T.card)
-      have h1 {a b} (ha : a ∈ u) (hb : b ∈ u) (h : dist y a = dist y b) : a = b :=
+      have hy : y ∉ u := fun h => hyb (mem_union_left _ h)
+      have hinj : Set.InjOn (dist y) u := fun a ha b hb h =>
         by_contra fun e => hyb (mem_union_right _ (mem_biUnion.mpr
-          ⟨(a, b, a), by simp [ha, hb], mem_union_left _ (by simp [e, hyT, h])⟩))
-      have h2 {a b c} (ha : a ∈ u) (hb : b ∈ u) (hc : c ∈ u) (e : b ≠ c) (h : dist y a = dist b c) : False :=
-        hyb (mem_union_right _ (mem_biUnion.mpr
-          ⟨(a, b, c), by simp [ha, hb, hc], mem_union_right _ (by simp [e, hyT, h])⟩))
-      have st {b c g} (hb : b ∈ u) (hc : c ∈ insert y u) (hg : g ∈ insert y u)
-          (e : c ≠ g) (h : dist y b = dist c g) : s(y, b) = s(c, g) := by
-        rcases mem_insert.mp hc with _ | hc
-        · subst c; rw [h1 hb ((mem_insert.mp hg).resolve_left e.symm) h]
-        · rcases mem_insert.mp hg with _ | hg
-          · subst g; rw [h1 hb hc (dist_comm c y ▸ h), Sym2.eq_swap]
-          · exact (h2 hb hc hg e h).elim
-      refine ⟨insert y u, insert_subset hyT hu, by rw [card_insert_of_notMem fun h => hyb (mem_union_left _ h), huc], ?_⟩
-      intro a ha b hb c hc g hg e1 e2 h
-      rcases mem_insert.mp ha with _ | ha
-      · subst a; exact st ((mem_insert.mp hb).resolve_left e1.symm) hc hg e2 h
-      rcases mem_insert.mp hb with _ | hb
-      · subst b; exact Sym2.eq_swap.trans (st ha hc hg e2 (by rwa [dist_comm]))
-      rcases mem_insert.mp hc with _ | hc
-      · subst c; exact (h2 ((mem_insert.mp hg).resolve_left e2.symm) ha hb e1 h.symm).elim
-      rcases mem_insert.mp hg with _ | hg
-      · subst g; exact (h2 hc ha hb e1 (dist_comm y c ▸ h.symm)).elim
-      exact hup a ha b hb c hc g hg e1 e2 h
+          ⟨(a, b, a), mem_product.mpr ⟨ha, mem_product.mpr ⟨hb, ha⟩⟩,
+            mem_union_left _ (by simp [e, hyT, h])⟩))
+      have hd : Disjoint (distanceSet u) (u.image (dist y)) := by
+        refine disjoint_right.mpr ?_
+        rintro _ hx hz
+        obtain ⟨a, ha, rfl⟩ := mem_image.mp hx
+        obtain ⟨⟨b, c⟩, hbc, eq⟩ := mem_image.mp hz
+        obtain ⟨hb, hc, e⟩ := mem_offDiag.mp hbc
+        exact hyb (mem_union_right _ (mem_biUnion.mpr
+          ⟨(a, b, c), by simp [ha, hb, hc], mem_union_right _ (by simp [e, hyT, ← eq])⟩))
+      have hnew : distanceSet (insert y u) = distanceSet u ∪ u.image (dist y) := by
+        simp [distanceSet, offDiag_insert hy, image_union, singleton_product, product_singleton,
+          map_eq_image, image_image, Function.comp_def, union_assoc,
+          show (fun a => dist a y) = dist y from
+            funext fun a => dist_comm a y]
+      refine ⟨insert y u, insert_subset hyT hu, by rw [card_insert_of_notMem hy, huc], ?_⟩
+      unfold PairwiseDistancesDistinct distinctDistances at hup ⊢
+      rw [hnew, card_union_of_disjoint hd, card_image_of_injOn hinj, hup, card_insert_of_notMem hy,
+        Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
+
+  -- Subtract the two sphere equations to get a hyperplane equation.
   have heq {a b y : ℝ^d} {r₁ r₂} (h1 : dist y a = r₁) (h2 : dist y b = r₂) :
       ⟪b - a, y⟫ = (‖b‖ ^ 2 - ‖a‖ ^ 2 + r₁ ^ 2 - r₂ ^ 2) / 2 := by
     have e1 := congrArg (· ^ 2) (dist_eq_norm y a ▸ h1)
     have e2 := congrArg (· ^ 2) (dist_eq_norm y b ▸ h2)
     rw [norm_sub_sq_real, real_inner_comm] at e1 e2; rw [inner_sub_left]; linarith
+
+  -- If too many points lie in a forbidden hyperplane, drop one dimension.
   have hd : ∀ k, ∃ N, ∀ (U : Submodule ℝ (ℝ^d)), Module.finrank ℝ U ≤ k →
-      ∀ S : Finset (ℝ^d), (∀ x ∈ S, ∀ y ∈ S, x - y ∈ U) → N ≤ S.card → ∃ u ⊆ S, u.card = n ∧ P u := fun k => by
+      ∀ S : Finset (ℝ^d), (∀ x ∈ S, ∀ y ∈ S, x - y ∈ U) → N ≤ S.card → ∃ u ⊆ S, u.card = n ∧ PairwiseDistancesDistinct u := fun k => by
     induction k with
     | zero =>
       exact ⟨max n 2, fun U hU S hS hc => by
@@ -97,12 +104,4 @@ theorem OMA.solution : type_of% @Erdos1088.f_isLeast := by
       exact hn ⟨u, hu.trans (filter_subset _ _), huc, hup⟩
   obtain ⟨N, hN⟩ := hd d
   refine ⟨max n N, le_max_left _ _, fun S hS => ?_⟩
-  obtain ⟨u, hu, huc, hp⟩ := hN ⊤ (by simp) S (fun _ _ _ _ => trivial) (by omega)
-  refine ⟨u, hu, huc, ?_⟩
-  rw [PairwiseDistancesDistinct, distinctDistances, ← Sym2.card_image_offDiag,
-    show distanceSet u = (u.offDiag.image (Function.uncurry Sym2.mk)).image (Sym2.lift ⟨dist, dist_comm⟩)
-      by rw [distanceSet, image_image]; rfl, card_image_of_injOn]
-  rintro _ h1 _ h2 h
-  simp only [mem_coe, mem_image, mem_offDiag, Prod.exists, Function.uncurry] at h1 h2
-  rcases h1 with ⟨a, b, ⟨ha, hb, e1⟩, rfl⟩; rcases h2 with ⟨c, g, ⟨hc, hg, e2⟩, rfl⟩
-  exact hp a ha b hb c hc g hg e1 e2 h
+  exact hN ⊤ (by simp) S (fun _ _ _ _ => trivial) (by omega)

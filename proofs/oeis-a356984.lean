@@ -7,8 +7,7 @@ import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Real.Basic
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Set.Card
-import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Topology.Connected.Clopen
+import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Tactic.FieldSimp
@@ -200,26 +199,23 @@ private lemma rot3_iter_rot3Inv_iter (m : ℕ) (q : ℝ × ℝ) :
   | succ m ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply, ih, rot3_rot3Inv]
 
+private lemma rot3_linear (u v : ℝ) (a b : ℝ × ℝ) (huv : u + v = 1) :
+    rot3 (u • a + v • b) = u • rot3 a + v • rot3 b := by
+  rcases a with ⟨ax, ay⟩; rcases b with ⟨bx, by_⟩
+  ext
+  · simp only [rot3, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul]
+    linarith
+  · simp only [rot3, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul]
+
 private lemma rot3_mem_segment_iff (a b q : ℝ × ℝ) :
     rot3 q ∈ segment ℝ (rot3 a) (rot3 b) ↔ q ∈ segment ℝ a b := by
   constructor
   · rintro ⟨u, v, hu, hv, huv, h⟩
-    refine ⟨u, v, hu, hv, huv, ?_⟩
-    apply rot3_injective
-    rcases a with ⟨ax, ay⟩; rcases b with ⟨bx, by_⟩; rcases q with ⟨qx, qy⟩
-    have h1 := congrArg Prod.fst h
-    have h2 := congrArg Prod.snd h
-    simp only [rot3, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul] at h1 h2
-    ext <;> simp only [rot3, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul] <;>
-      linarith
+    have h' : rot3 (u • a + v • b) = rot3 q := by
+      rw [rot3_linear u v a b huv]; exact h
+    exact ⟨u, v, hu, hv, huv, rot3_injective h'⟩
   · rintro ⟨u, v, hu, hv, huv, h⟩
-    refine ⟨u, v, hu, hv, huv, ?_⟩
-    rcases a with ⟨ax, ay⟩; rcases b with ⟨bx, by_⟩; rcases q with ⟨qx, qy⟩
-    have h1 := congrArg Prod.fst h
-    have h2 := congrArg Prod.snd h
-    simp only [Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul] at h1 h2
-    ext <;> simp only [rot3, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, smul_eq_mul] <;>
-      linarith
+    exact ⟨u, v, hu, hv, huv, by rw [← h, rot3_linear u v a b huv]⟩
 
 private lemma simpVert_zero (n : ℕ) (k : Fin n) : simpVert n k 0 = (param n k, 0) := by
   unfold simpVert
@@ -399,16 +395,8 @@ private lemma simpEdge_same_k_disjoint_openSimp (n : ℕ) (k : Fin n) (i j : Fin
       mul_pos hpoly (by linarith [hop.2.2])
     linarith
   · have h1 : rot3 p ∈ simpEdge n k 0 := by
-      have := (rot3Inv_iter_mem_simpEdge_iff n k 2 2 p).2 hj'
-      have h2 : (2 : Fin 3) - Fin.ofNat 3 2 = 0 := by decide
-      rw [h2] at this
-      have hrot : rot3Inv^[2] p = rot3 p := by
-        rcases p with ⟨x, y⟩
-        simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq, rot3Inv, rot3]
-        ext
-        · rfl
-        · dsimp only; ring
-      rwa [hrot] at this
+      have := (rot3_mem_simpEdge_iff n k 2 p).2 hj'
+      rwa [show (2 : Fin 3) + 1 = 0 by decide] at this
     have hr := (mem_simpEdge_zero_openSimp_iff n k _ ((rot3_mem_openSimp_iff p).2 hop)).1 h1
     simp only [rot3] at hr
     change s * (1 - p.1 - p.2) + (2 * s - 1) * p.1 = s ^ 2 at hr
@@ -711,6 +699,33 @@ private lemma exists_interIdx_of_openSimp (n : ℕ) (q : ℝ × ℝ) (hq : q ∈
     · simp only [interPt, ← hpt, rot3_iter_rot3Inv_iter]
     · simp [interEdge2, hi2]
 
+private lemma interEdges_pair_eq {n : ℕ} {idx₁ idx₂ : InterIdx n}
+    (h1_in : interEdge1 idx₁ = interEdge1 idx₂ ∨ interEdge1 idx₁ = interEdge2 idx₂)
+    (h2_in : interEdge2 idx₁ = interEdge1 idx₂ ∨ interEdge2 idx₁ = interEdge2 idx₂) :
+    interEdge1 idx₁ = interEdge1 idx₂ ∧ interEdge2 idx₁ = interEdge2 idx₂ := by
+  have hlt1 : (interEdge1 idx₁).1 < (interEdge2 idx₁).1 := by
+    cases hb : idx₁.2.2 <;> simp [interEdge1, interEdge2, hb, idx₁.1.2]
+  have hlt2 : (interEdge1 idx₂).1 < (interEdge2 idx₂).1 := by
+    cases hb : idx₂.2.2 <;> simp [interEdge1, interEdge2, hb, idx₂.1.2]
+  rcases h1_in with h11 | h12 <;> rcases h2_in with h21 | h22
+  · exact False.elim (interEdge1_ne_interEdge2 idx₁ (h11.trans h21.symm))
+  · exact ⟨h11, h22⟩
+  · exfalso; rw [h12, h21] at hlt1; exact lt_irrefl _ (lt_trans hlt1 hlt2)
+  · exact False.elim (interEdge1_ne_interEdge2 idx₁ (h12.trans h22.symm))
+
+private lemma InterIdx.ext_of_edges {n : ℕ} {idx₁ idx₂ : InterIdx n}
+    (h1 : interEdge1 idx₁ = interEdge1 idx₂) (h2 : interEdge2 idx₁ = interEdge2 idx₂) :
+    idx₁ = idx₂ := by
+  rcases idx₁ with ⟨⟨⟨k₁, k₂⟩, hk⟩, i₁, b₁⟩
+  rcases idx₂ with ⟨⟨⟨k₁', k₂'⟩, hk'⟩, i₁', b₂⟩
+  simp only [interEdge1, Prod.mk.injEq] at h1
+  rcases h1 with ⟨rfl, rfl⟩
+  cases b₁ <;> cases b₂ <;> simp only [interEdge2, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at h2
+  · rcases h2 with ⟨rfl, _⟩; rfl
+  · exfalso; have : i₁ = i₁ - 1 := h2.2; fin_cases i₁ <;> simp at this
+  · exfalso; have : i₁ - 1 = i₁ := h2.2; fin_cases i₁ <;> simp at this
+  · rcases h2 with ⟨rfl, _⟩; rfl
+
 private lemma distinct_edges_inter_at_most_one (n : ℕ) (e₁ e₂ : Fin n × Fin 3) (hne : e₁ ≠ e₂)
     (p q : ℝ × ℝ) (hp : p ∈ openSimp) (hq : q ∈ openSimp)
     (hp1 : p ∈ simpEdge n e₁.1 e₁.2) (hp2 : p ∈ simpEdge n e₂.1 e₂.2)
@@ -719,10 +734,6 @@ private lemma distinct_edges_inter_at_most_one (n : ℕ) (e₁ e₂ : Fin n × F
   rcases exists_interIdx_of_openSimp n q hq e₁ e₂ hne hq1 hq2 with ⟨idx₂, rfl, hpair₂⟩
   have heq_set : ({interEdge1 idx₁, interEdge2 idx₁} : Set (Fin n × Fin 3)) =
       {interEdge1 idx₂, interEdge2 idx₂} := hpair₁.trans hpair₂.symm
-  have hlt1 : (interEdge1 idx₁).1 < (interEdge2 idx₁).1 := by
-    cases hb : idx₁.2.2 <;> simp [interEdge1, interEdge2, hb, idx₁.1.2]
-  have hlt2 : (interEdge1 idx₂).1 < (interEdge2 idx₂).1 := by
-    cases hb : idx₂.2.2 <;> simp [interEdge1, interEdge2, hb, idx₂.1.2]
   have h1_in : interEdge1 idx₁ = interEdge1 idx₂ ∨ interEdge1 idx₁ = interEdge2 idx₂ := by
     have : interEdge1 idx₁ ∈ ({interEdge1 idx₂, interEdge2 idx₂} : Set _) := by
       rw [← heq_set]; exact Set.mem_insert _ _
@@ -731,22 +742,8 @@ private lemma distinct_edges_inter_at_most_one (n : ℕ) (e₁ e₂ : Fin n × F
     have : interEdge2 idx₁ ∈ ({interEdge1 idx₂, interEdge2 idx₂} : Set _) := by
       rw [← heq_set]; exact Set.mem_insert_of_mem _ (Set.mem_singleton _)
     simpa using this
-  have hpair : interEdge1 idx₁ = interEdge1 idx₂ ∧ interEdge2 idx₁ = interEdge2 idx₂ := by
-    rcases h1_in with h11 | h12 <;> rcases h2_in with h21 | h22
-    · exact False.elim (interEdge1_ne_interEdge2 idx₁ (h11.trans h21.symm))
-    · exact ⟨h11, h22⟩
-    · exfalso; rw [h12, h21] at hlt1; exact lt_irrefl _ (lt_trans hlt1 hlt2)
-    · exact False.elim (interEdge1_ne_interEdge2 idx₁ (h12.trans h22.symm))
-  rcases idx₁ with ⟨⟨⟨k₁, k₂⟩, hk⟩, i₁, b₁⟩
-  rcases idx₂ with ⟨⟨⟨k₁', k₂'⟩, hk'⟩, i₁', b₂⟩
-  rcases hpair with ⟨h1', h2'⟩
-  simp only [interEdge1, Prod.mk.injEq] at h1'
-  rcases h1' with ⟨rfl, rfl⟩
-  cases b₁ <;> cases b₂ <;> simp only [interEdge2, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at h2'
-  · rcases h2' with ⟨rfl, _⟩; rfl
-  · exfalso; have : i₁ = i₁ - 1 := h2'.2; fin_cases i₁ <;> simp at this
-  · exfalso; have : i₁ - 1 = i₁ := h2'.2; fin_cases i₁ <;> simp at this
-  · rcases h2' with ⟨rfl, _⟩; rfl
+  have hpair := interEdges_pair_eq h1_in h2_in
+  exact congrArg interPt (InterIdx.ext_of_edges hpair.1 hpair.2)
 
 private lemma interPt_injective_of_simple (n : ℕ) (hsimple : OnlySimpleIntersections n) :
     Function.Injective (@interPt n) := by
@@ -773,26 +770,8 @@ private lemma interPt_injective_of_simple (n : ℕ) (hsimple : OnlySimpleInterse
       hne.1 hne.2 (interEdge1_ne_interEdge2 idx₂) ⟨hpe', h21', h22'⟩
   have h1_in := hsub (interEdge1 idx₁) (Set.mem_insert _ _)
   have h2_in := hsub (interEdge2 idx₁) (Set.mem_insert_of_mem _ (Set.mem_singleton _))
-  have hpair : interEdge1 idx₁ = interEdge1 idx₂ ∧ interEdge2 idx₁ = interEdge2 idx₂ := by
-    have hlt1 : (interEdge1 idx₁).1 < (interEdge2 idx₁).1 := by
-      cases hb : idx₁.2.2 <;> simp [interEdge1, interEdge2, hb, idx₁.1.2]
-    have hlt2 : (interEdge1 idx₂).1 < (interEdge2 idx₂).1 := by
-      cases hb : idx₂.2.2 <;> simp [interEdge1, interEdge2, hb, idx₂.1.2]
-    rcases h1_in with h11 | h12 <;> rcases h2_in with h21 | h22
-    · exact False.elim (interEdge1_ne_interEdge2 idx₁ (h11.trans h21.symm))
-    · exact ⟨h11, h22⟩
-    · exfalso; rw [h12, h21] at hlt1; exact lt_irrefl _ (lt_trans hlt1 hlt2)
-    · exact False.elim (interEdge1_ne_interEdge2 idx₁ (h12.trans h22.symm))
-  rcases idx₁ with ⟨⟨⟨k₁, k₂⟩, hk⟩, i₁, b₁⟩
-  rcases idx₂ with ⟨⟨⟨k₁', k₂'⟩, hk'⟩, i₁', b₂⟩
-  rcases hpair with ⟨h1', h2'⟩
-  simp only [interEdge1, Prod.mk.injEq] at h1'
-  rcases h1' with ⟨rfl, rfl⟩
-  cases b₁ <;> cases b₂ <;> simp only [interEdge2, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at h2'
-  · rcases h2' with ⟨rfl, _⟩; rfl
-  · exfalso; have : i₁ = i₁ - 1 := h2'.2; fin_cases i₁ <;> simp at this
-  · exfalso; have : i₁ - 1 = i₁ := h2'.2; fin_cases i₁ <;> simp at this
-  · rcases h2' with ⟨rfl, _⟩; rfl
+  have hpair := interEdges_pair_eq h1_in h2_in
+  exact InterIdx.ext_of_edges hpair.1 hpair.2
 
 private lemma card_lt_pairs (n : ℕ) :
     Fintype.card {p : Fin n × Fin n // p.1 < p.2} = n * (n - 1) / 2 := by
@@ -856,9 +835,6 @@ private def SimpLine.fn (L : SimpLine) (q : ℝ × ℝ) : ℝ :=
 
 private def SimpLine.gamma (L : SimpLine) (t : ℝ) : ℝ × ℝ :=
   (L.p0.1 + t * (L.p1.1 - L.p0.1), L.p0.2 + t * (L.p1.2 - L.p0.2))
-
-private lemma SimpLine.continuous_fn (L : SimpLine) : Continuous L.fn := by
-  unfold SimpLine.fn; fun_prop
 
 private lemma SimpLine.fn_affine (L : SimpLine) (p q : ℝ × ℝ) (u v : ℝ) (huv : u + v = 1) :
     L.fn (u • p + v • q) = u * L.fn p + v * L.fn q := by
@@ -1062,8 +1038,8 @@ private lemma cellOf_isOpen (Ls : List SimpLine) (σ : Fin Ls.length → Bool) :
   rw [hcell]
   refine openSimp_isOpen.inter (isOpen_iInter_of_finite fun i => ?_)
   cases σ i
-  · exact isOpen_lt (Ls.get i).continuous_fn continuous_const
-  · exact isOpen_lt continuous_const (Ls.get i).continuous_fn
+  · exact isOpen_lt (by unfold SimpLine.fn; fun_prop) continuous_const
+  · exact isOpen_lt continuous_const (by unfold SimpLine.fn; fun_prop)
 
 private lemma cellOf_convex (Ls : List SimpLine) (σ : Fin Ls.length → Bool) :
     Convex ℝ (cellOf Ls σ) := by
@@ -1210,6 +1186,26 @@ private lemma slope_ne_zero_of_root (L L' : SimpLine)
   · exact h1 hsl
   · exact h2 h0
 
+private lemma exists_zero_of_signs {E : Type*} [AddCommMonoid E] [Module ℝ E]
+    {f : E → ℝ} {s : Set E} (hconv : Convex ℝ s)
+    (haff : ∀ p q : E, ∀ u v : ℝ, u + v = 1 → f (u • p + v • q) = u * f p + v * f q)
+    {p q : E} (hp : p ∈ s) (hq : q ∈ s) (hfp : 0 < f p) (hfq : f q < 0) :
+    ∃ w ∈ s, f w = 0 := by
+  set d := f p - f q
+  have hd : 0 < d := by linarith
+  set u := (-f q) / d
+  set v := f p / d
+  have hu : 0 ≤ u := div_nonneg (by linarith) hd.le
+  have hv : 0 ≤ v := div_nonneg hfp.le hd.le
+  have huv : u + v = 1 := by
+    dsimp only [u, v]; rw [← add_div, div_eq_one_iff_eq hd.ne']; dsimp only [d]; ring
+  refine ⟨u • p + v • q, hconv hp hq hu hv huv, ?_⟩
+  rw [haff p q u v huv]
+  dsimp only [u, v]
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+  have hnum : -f q * f p + f p * f q = 0 := by ring
+  rw [hnum, zero_div]
+
 private lemma realized_cons_card (L : SimpLine) (Ls : List SimpLine)
     (huniq : ∀ L' ∈ Ls, ∀ p q : ℝ × ℝ, p ∈ openSimp → q ∈ openSimp →
       L.fn p = 0 → L'.fn p = 0 → L.fn q = 0 → L'.fn q = 0 → p = q) :
@@ -1305,57 +1301,28 @@ private lemma realized_cons_card (L : SimpLine) (Ls : List SimpLine)
       have h1 := congrFun hqsig 0
       simp only [signVec, consFn, Fin.cases_zero, decide_eq_false_iff_not, not_lt] at h1
       exact lt_of_le_of_ne h1 (hq.2 L (List.mem_cons_self ..))
-    set d := L.fn p - L.fn q
-    have hd : 0 < d := by linarith
-    set u := (-L.fn q) / d
-    set v := L.fn p / d
-    have hu : 0 ≤ u := div_nonneg (by linarith) hd.le
-    have hv : 0 ≤ v := div_nonneg hfp.le hd.le
-    have huv : u + v = 1 := by
-      dsimp only [u, v]
-      rw [← add_div, div_eq_one_iff_eq hd.ne']
-      dsimp only [d]; ring
-    refine ⟨u • p + v • q, cellOf_convex Ls σ hp_cell hq_cell hu hv huv, ?_⟩
-    rw [L.fn_affine p q u v huv]
-    dsimp only [u, v]
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
-    have hnum : -L.fn q * L.fn p + L.fn p * L.fn q = 0 := by ring
-    rw [hnum, zero_div]
+    obtain ⟨w, hw, hfw⟩ := exists_zero_of_signs (cellOf_convex Ls σ)
+      (fun p q u v huv => L.fn_affine p q u v huv) hp_cell hq_cell hfp hfq
+    exact ⟨w, hw, hfw⟩
   have hat_least_one : ∀ σ ∈ realized Ls,
       consFn true σ ∈ realized (L :: Ls) ∨ consFn false σ ∈ realized (L :: Ls) := by
     intro σ hσ
     rcases (Finset.mem_filter.1 hσ).2 with ⟨p, hp, hsig⟩
     by_cases h0 : L.fn p = 0
     · exact Or.inl (hperturb σ hσ ⟨p, ⟨hp, hsig⟩, h0⟩).1
-    · by_cases hpos : 0 < L.fn p
-      · left
+    · have hmem : consFn (decide (0 < L.fn p)) σ ∈ realized (L :: Ls) := by
         refine Finset.mem_filter.2 ⟨Finset.mem_univ _, p,
           ⟨hp.1, fun L' hL' => (List.mem_cons.1 hL').elim (fun h => h ▸ h0) (hp.2 L')⟩, ?_⟩
-        rw [← hcons_tail (signVec (L :: Ls) p), hsign_head, hsign_tail, hsig, decide_eq_true hpos]
-      · right
-        refine Finset.mem_filter.2 ⟨Finset.mem_univ _, p,
-          ⟨hp.1, fun L' hL' => (List.mem_cons.1 hL').elim (fun h => h ▸ h0) (hp.2 L')⟩, ?_⟩
-        rw [← hcons_tail (signVec (L :: Ls) p), hsign_head, hsign_tail, hsig, decide_eq_false hpos]
+        rw [← hcons_tail (signVec (L :: Ls) p), hsign_head, hsign_tail, hsig]
+      cases hb : decide (0 < L.fn p)
+      · exact Or.inr (by simpa [hb] using hmem)
+      · exact Or.inl (by simpa [hb] using hmem)
   let splitSet : Finset (Fin Ls.length → Bool) :=
     (realized Ls).filter (fun σ => ∃ p ∈ cellOf Ls σ, L.fn p = 0)
   have hcard_step : (realized (L :: Ls)).card = (realized Ls).card + splitSet.card := by
-    have hT : (realized (L :: Ls)).filter (fun τ => τ 0 = true) =
-        ((realized Ls).filter (fun σ => consFn true σ ∈ realized (L :: Ls))).image (consFn true) := by
-      ext τ
-      simp only [Finset.mem_filter, Finset.mem_image]
-      constructor
-      · rintro ⟨hτ, h0⟩
-        refine ⟨tailFn τ, ⟨?_, ?_⟩, ?_⟩
-        · rcases (Finset.mem_filter.1 hτ).2 with ⟨p, hp, hsig⟩
-          exact Finset.mem_filter.2 ⟨Finset.mem_univ _, p,
-            ⟨hp.1, fun L' hL' => hp.2 L' (List.mem_cons_of_mem L hL')⟩,
-            by rw [← hsign_tail p, hsig]⟩
-        · rw [← h0, hcons_tail]; exact hτ
-        · rw [← h0, hcons_tail]
-      · rintro ⟨σ, ⟨_, hmem⟩, rfl⟩
-        exact ⟨hmem, rfl⟩
-    have hF : (realized (L :: Ls)).filter (fun τ => τ 0 = false) =
-        ((realized Ls).filter (fun σ => consFn false σ ∈ realized (L :: Ls))).image (consFn false) := by
+    have hTF : ∀ b, (realized (L :: Ls)).filter (fun τ => τ 0 = b) =
+        ((realized Ls).filter (fun σ => consFn b σ ∈ realized (L :: Ls))).image (consFn b) := by
+      intro b
       ext τ
       simp only [Finset.mem_filter, Finset.mem_image]
       constructor
@@ -1387,7 +1354,7 @@ private lemma realized_cons_card (L : SimpLine) (Ls : List SimpLine)
         simp only [Finset.mem_union, Finset.mem_filter]
         cases h0 : τ 0 <;> simp
       rw [← Finset.card_union_of_disjoint hdisj, hunion]
-    rw [hpart, hT, hF, Finset.card_image_of_injective _ (hcons_inj true),
+    rw [hpart, hTF true, hTF false, Finset.card_image_of_injective _ (hcons_inj true),
         Finset.card_image_of_injective _ (hcons_inj false)]
     set A := (realized Ls).filter (fun σ => consFn true σ ∈ realized (L :: Ls))
     set B := (realized Ls).filter (fun σ => consFn false σ ∈ realized (L :: Ls))
@@ -1598,61 +1565,24 @@ private lemma realized_cons_card (L : SimpLine) (Ls : List SimpLine)
         rw [SimpLine.fn_gamma_affine, SimpLine.fn_gamma_affine, SimpLine.fn_gamma_affine]
         have hc : (a + b) * (Ls.get i).fn L.p0 = (Ls.get i).fn L.p0 := by rw [hab, one_mul]
         linarith
+      have hcross : ∀ u v : ℝ, bd r.castSucc < u → u < bd r.succ →
+          bd r.castSucc < v → v < bd r.succ → 0 < f u → f v < 0 → False := by
+        intro u v hu1 hu2 hv1 hv2 hpu hpv
+        obtain ⟨w, hw, hfw⟩ := exists_zero_of_signs (convex_Ioo (bd r.castSucc) (bd r.succ))
+          (fun p q a b hab => haff p q a b hab)
+          ⟨hu1, hu2⟩ ⟨hv1, hv2⟩ hpu hpv
+        exact hno w hw.1 hw.2 (Ls.get i) hL' hfw
+
       constructor
       · intro hp1
         by_contra hp2
-        have hneg2 : f t < 0 := lt_of_le_of_ne (not_lt.1 hp2) h2
-        set d := f (mid r) - f t
-        have hd : 0 < d := by linarith
-        set a := (-f t) / d
-        set b := f (mid r) / d
-        have ha : 0 < a := div_pos (by linarith) hd
-        have hb : 0 < b := div_pos hp1 hd
-        have hab : a + b = 1 := by
-          dsimp only [a, b]; rw [← add_div, div_eq_one_iff_eq hd.ne']; dsimp only [d]; ring
-        set w := a * mid r + b * t
-        have hw1 : bd r.castSucc < w := by
-          have : bd r.castSucc = a * bd r.castSucc + b * bd r.castSucc := by
-            rw [← add_mul, hab, one_mul]
-          dsimp only [w]; nlinarith [hmid_gt r]
-        have hw2 : w < bd r.succ := by
-          have : bd r.succ = a * bd r.succ + b * bd r.succ := by
-            rw [← add_mul, hab, one_mul]
-          dsimp only [w]; nlinarith [hmid_lt r]
-        have hfw : f w = 0 := by
-          rw [haff (mid r) t a b hab]
-          dsimp only [a, b]
-          rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
-          have hnum : -f t * f (mid r) + f (mid r) * f t = 0 := by ring
-          rw [hnum, zero_div]
-        exact hno w hw1 hw2 (Ls.get i) hL' hfw
+        exact hcross (mid r) t (hmid_gt r) (hmid_lt r) hr_gt hr_lt hp1
+          (lt_of_le_of_ne (not_lt.1 hp2) h2)
       · intro hp2
         by_contra hp1
-        have hneg1 : f (mid r) < 0 := lt_of_le_of_ne (not_lt.1 hp1) h1
-        set d := f t - f (mid r)
-        have hd : 0 < d := by linarith
-        set a := (-f (mid r)) / d
-        set b := f t / d
-        have ha : 0 < a := div_pos (by linarith) hd
-        have hb : 0 < b := div_pos hp2 hd
-        have hab : a + b = 1 := by
-          dsimp only [a, b]; rw [← add_div, div_eq_one_iff_eq hd.ne']; dsimp only [d]; ring
-        set w := a * t + b * mid r
-        have hw1 : bd r.castSucc < w := by
-          have : bd r.castSucc = a * bd r.castSucc + b * bd r.castSucc := by
-            rw [← add_mul, hab, one_mul]
-          dsimp only [w]; nlinarith [hmid_gt r]
-        have hw2 : w < bd r.succ := by
-          have : bd r.succ = a * bd r.succ + b * bd r.succ := by
-            rw [← add_mul, hab, one_mul]
-          dsimp only [w]; nlinarith [hmid_lt r]
-        have hfw : f w = 0 := by
-          rw [haff t (mid r) a b hab]
-          dsimp only [a, b]
-          rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
-          have hnum : -f (mid r) * f t + f t * f (mid r) = 0 := by ring
-          rw [hnum, zero_div]
-        exact hno w hw1 hw2 (Ls.get i) hL' hfw
+        exact hcross t (mid r) hr_gt hr_lt (hmid_gt r) (hmid_lt r) hp2
+          (lt_of_le_of_ne (not_lt.1 hp1) h1)
+
     exact decide_eq_decide.2 hsame
   have hsplit_eq : splitSet = Finset.univ.image φ := by
     ext σ
@@ -1748,35 +1678,13 @@ private lemma realized_list_simple (Ls : List SimpLine)
 private lemma card_connectedComponents_homeomorph {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] (h : X ≃ₜ Y) :
     Nat.card (ConnectedComponents X) = Nat.card (ConnectedComponents Y) := by
-  have heq : Nonempty (ConnectedComponents X ≃ ConnectedComponents Y) := by
-    let fwd : ConnectedComponents X → ConnectedComponents Y :=
-      Quotient.lift (fun x => ConnectedComponents.mk (h x)) fun x y hxy => by
-        have hmem : x ∈ connectedComponent y := by
-          have : ConnectedComponents.mk x = ConnectedComponents.mk y := Quotient.sound hxy
-          exact ConnectedComponents.coe_eq_coe'.1 this
-        have hpre : IsPreconnected (h '' connectedComponent y) :=
-          isPreconnected_connectedComponent.image h h.continuous.continuousOn
-        have hsub : h '' connectedComponent y ⊆ connectedComponent (h y) :=
-          hpre.subset_connectedComponent ⟨y, mem_connectedComponent, rfl⟩
-        exact ConnectedComponents.coe_eq_coe'.2 (hsub ⟨x, hmem, rfl⟩)
-    let bwd : ConnectedComponents Y → ConnectedComponents X :=
-      Quotient.lift (fun y => ConnectedComponents.mk (h.symm y)) fun x y hxy => by
-        have hmem : x ∈ connectedComponent y := by
-          have : ConnectedComponents.mk x = ConnectedComponents.mk y := Quotient.sound hxy
-          exact ConnectedComponents.coe_eq_coe'.1 this
-        have hpre : IsPreconnected (h.symm '' connectedComponent y) :=
-          isPreconnected_connectedComponent.image h.symm h.symm.continuous.continuousOn
-        have hsub : h.symm '' connectedComponent y ⊆ connectedComponent (h.symm y) :=
-          hpre.subset_connectedComponent ⟨y, mem_connectedComponent, rfl⟩
-        exact ConnectedComponents.coe_eq_coe'.2 (hsub ⟨x, hmem, rfl⟩)
-    refine ⟨⟨fwd, bwd, ?_, ?_⟩⟩
-    · intro c; induction c using Quotient.ind with | _ x =>
-      change ConnectedComponents.mk (h.symm (h x)) = ConnectedComponents.mk x
-      rw [h.symm_apply_apply]
-    · intro c; induction c using Quotient.ind with | _ y =>
-      change ConnectedComponents.mk (h (h.symm y)) = ConnectedComponents.mk y
-      rw [h.apply_symm_apply]
-  exact Nat.card_congr heq.some
+  have hfib : ∀ y : Y, IsConnected (h ⁻¹' {y}) := by
+    intro y
+    have : h ⁻¹' {y} = {h.symm y} := by
+      ext x; exact h.eq_symm_apply.symm
+    rw [this]; exact isConnected_singleton
+  exact Nat.card_congr (Topology.IsCoinducing.connectedComponentsHomeomorph
+    h.isQuotientMap.isCoinducing hfib).toEquiv
 
 private lemma regionCount_of_simple (n : ℕ) (hsimple : OnlySimpleIntersections n) :
     regionCount n = 3 * n ^ 2 + 1 := by

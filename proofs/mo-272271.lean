@@ -1,1216 +1,556 @@
 import OMAStatements.S_mo_272271
 import Mathlib
 
+namespace OMA_Helpers
 open OMA.S_mo_272271
 
-private lemma sqrt3_sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-private lemma sqrt3_pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+structure Frame (n m : Pt) (σ : ℝ) : Prop where
+  nn : dot n n = 1
+  mm : dot m m = 1
+  nm : dot n m = -σ
+  sq : σ = 1/2 ∨ σ = -1/2
+  d1 : n.1^2 + m.1^2 + 2*σ*n.1*m.1 = 3/4
+  d2 : n.2^2 + m.2^2 + 2*σ*n.2*m.2 = 3/4
+  d3 : n.1*n.2 + m.1*m.2 + σ*(m.2*n.1+n.2*m.1) = 0
 
-private lemma hexDir_norm_sq (i : Fin 3) : dot (hexDir i) (hexDir i) = 1 := by
-  fin_cases i <;> simp [dot, hexDir] <;> nlinarith [sqrt3_sq]
+theorem Frame.swap {n m : Pt} {σ : ℝ} (F : Frame n m σ) : Frame m n σ := by
+  obtain ⟨a, b, c, d, e, f, g⟩ := F
+  unfold dot at *
+  refine ⟨b, a, ?_, d, ?_, ?_, ?_⟩ <;> (try unfold dot) <;> linarith
 
-private lemma hexNormal_norm_sq (i : Fin 3) : dot (hexNormal i) (hexNormal i) = 1 := by
-  fin_cases i <;> simp [dot, hexNormal, hexDir] <;> nlinarith [sqrt3_sq]
+theorem Frame.s2 {n m : Pt} {σ : ℝ} (F : Frame n m σ) : σ^2 = 1/4 := by
+  rcases F.sq with h | h <;> rw [h] <;> norm_num
 
-private lemma hexNormal_dot_self (i : Fin 3) : dot (hexNormal i) (hexDir i) = 0 := by
-  fin_cases i <;> simp [dot, hexNormal, hexDir] <;> ring
+def Reg (n m : Pt) (I J : Set ℝ) : Set Pt := {p | dot n p ∈ I ∧ dot m p ∈ J}
 
-private lemma hexDir_dot_ne (i j : Fin 3) (h : i ≠ j) :
-    dot (hexDir i) (hexDir j) = 1 / 2 ∨ dot (hexDir i) (hexDir j) = -1 / 2 := by
-  fin_cases i <;> fin_cases j <;> simp_all [dot, hexDir] <;>
-    (try (left; nlinarith [sqrt3_sq])) <;>
-    (try (right; nlinarith [sqrt3_sq]))
+theorem Reg_swap (n m : Pt) (I J : Set ℝ) : Reg n m I J = Reg m n J I := by
+  ext p; exact and_comm
 
-private lemma not_parallel_hexDir_ne (i c : Fin 3) (h : i ≠ c) (u : Pt)
-    (hu : u = hexDir i ∨ u = (-(hexDir i).1, -(hexDir i).2)) :
-    ¬ IsParallelDir u c := by
-  rintro ⟨r, hr⟩
-  have hs := sqrt3_sq
-  have hsp := sqrt3_pos
-  rcases hu with rfl | rfl <;>
-    fin_cases i <;> fin_cases c <;>
-    simp_all [hexDir, Prod.ext_iff]
-  all_goals
-    have hr1 : r = 1 ∨ r = -1 := by
-      first
-      | (left; nlinarith [hr.1])
-      | (right; nlinarith [hr.1])
-      | (left; nlinarith [hr.2, sqrt3_pos])
-      | (right; nlinarith [hr.2, sqrt3_pos])
-    rcases hr1 with rfl | rfl <;> nlinarith [hr.1, hr.2, sqrt3_pos]
+noncomputable def pt (n m : Pt) (σ x y : ℝ) : Pt :=
+  (4/3*((x+σ*y)*n.1+(y+σ*x)*m.1), 4/3*((x+σ*y)*n.2+(y+σ*x)*m.2))
 
-private lemma part1_color_unique (u₁ u₂ : Pt) (i₁ i₂ : Fin 3)
-    (h₁ : u₁ = hexDir i₁ ∨ u₁ = (-(hexDir i₁).1, -(hexDir i₁).2))
-    (h₂ : u₂ = hexDir i₂ ∨ u₂ = (-(hexDir i₂).1, -(hexDir i₂).2))
-    (hne : u₁ ≠ u₂) (hnopp : u₁ ≠ (-u₂.1, -u₂.2)) :
-    (dot u₁ u₂ = 1 / 2 ∨ dot u₁ u₂ = -1 / 2) ∧
-    ∃! c : Fin 3, ¬ IsParallelDir u₁ c ∧ ¬ IsParallelDir u₂ c := by
-  have hi_ne : i₁ ≠ i₂ := by
-    intro heq; subst heq
-    rcases h₁ with rfl | rfl <;> rcases h₂ with rfl | rfl
-    · exact hne rfl
-    · exact hnopp (by ext <;> simp)
-    · exact hnopp (by ext <;> simp)
-    · exact hne rfl
-  have hdot : dot u₁ u₂ = 1 / 2 ∨ dot u₁ u₂ = -1 / 2 := by
-    have hd := hexDir_dot_ne i₁ i₂ hi_ne
-    rcases h₁ with rfl | rfl <;> rcases h₂ with rfl | rfl <;>
-      simp only [dot, neg_mul, mul_neg, neg_neg] <;>
-      rcases hd with hd | hd <;> simp only [dot] at hd
-    · exact Or.inl hd
-    · exact Or.inr hd
-    · exact Or.inr (by linarith)
-    · exact Or.inl (by linarith)
-    · exact Or.inr (by linarith)
-    · exact Or.inl (by linarith)
-    · exact Or.inl (by linarith)
-    · exact Or.inr (by linarith)
-  refine ⟨hdot, ?_⟩
-  have huniq : ∃! c : Fin 3, c ≠ i₁ ∧ c ≠ i₂ := by
-    fin_cases i₁ <;> fin_cases i₂ <;> try exact absurd rfl hi_ne
-    · exact ⟨2, by decide, fun x hx => by fin_cases x <;> simp_all⟩
-    · exact ⟨1, by decide, fun x hx => by fin_cases x <;> simp_all⟩
-    · exact ⟨2, by decide, fun x hx => by fin_cases x <;> simp_all⟩
-    · exact ⟨0, by decide, fun x hx => by fin_cases x <;> simp_all⟩
-    · exact ⟨1, by decide, fun x hx => by fin_cases x <;> simp_all⟩
-    · exact ⟨0, by decide, fun x hx => by fin_cases x <;> simp_all⟩
-  obtain ⟨c, ⟨hc1, hc2⟩, hcu⟩ := huniq
-  refine ⟨c, ⟨not_parallel_hexDir_ne i₁ c hc1.symm u₁ h₁,
-    not_parallel_hexDir_ne i₂ c hc2.symm u₂ h₂⟩, ?_⟩
-  intro c' ⟨hp1, hp2⟩
-  apply hcu
-  refine ⟨?_, ?_⟩
-  · intro heq; subst heq
-    rcases h₁ with rfl | rfl
-    · exact hp1 ⟨1, by ext <;> simp⟩
-    · exact hp1 ⟨-1, by ext <;> simp⟩
-  · intro heq; subst heq
-    rcases h₂ with rfl | rfl
-    · exact hp2 ⟨1, by ext <;> simp⟩
-    · exact hp2 ⟨-1, by ext <;> simp⟩
+theorem pt_n {n m : Pt} {σ : ℝ} (F : Frame n m σ) (x y : ℝ) : dot n (pt n m σ x y) = x := by
+  have h1 := F.nn; have h3 := F.nm; have h4 := F.s2
+  unfold dot at *; unfold pt
+  linear_combination 4/3*(x+σ*y)*h1 + 4/3*(y+σ*x)*h3 - 4/3*x*h4
 
--- Coordinates along hexNormal (c + 1) and hexNormal (c + 2)
-private noncomputable def n1 (c : Fin 3) : Pt := hexNormal (c + 1)
-private noncomputable def n2 (c : Fin 3) : Pt := hexNormal (c + 2)
-private noncomputable def d1 (c : Fin 3) : Pt := hexDir (c + 2)
-private noncomputable def d2 (c : Fin 3) : Pt := hexDir (c + 1)
+theorem pt_m {n m : Pt} {σ : ℝ} (F : Frame n m σ) (x y : ℝ) : dot m (pt n m σ x y) = y := by
+  have h1 := F.mm; have h3 := F.nm; have h4 := F.s2
+  unfold dot at *; unfold pt
+  linear_combination 4/3*(y+σ*x)*h1 + 4/3*(x+σ*y)*h3 - 4/3*y*h4
 
-private lemma j_cases (c j : Fin 3) (h : j ≠ c) : j = c + 1 ∨ j = c + 2 := by
-  fin_cases c <;> fin_cases j <;> simp_all
+theorem pt_eq {n m : Pt} {σ : ℝ} (F : Frame n m σ) (p : Pt) :
+    p = pt n m σ (dot n p) (dot m p) := by
+  have h1 := F.d1; have h2 := F.d2; have h3 := F.d3
+  unfold dot pt
+  ext
+  · dsimp only
+    linear_combination -4/3*p.1*h1 - 4/3*p.2*h3
+  · dsimp only
+    linear_combination -4/3*p.2*h2 - 4/3*p.1*h3
 
-private lemma j1_ne_c (c : Fin 3) : c + 1 ≠ c := by fin_cases c <;> decide
-private lemma j2_ne_c (c : Fin 3) : c + 2 ≠ c := by fin_cases c <;> decide
+theorem dot_add (n p v : Pt) (t : ℝ) : dot n (p.1 + t*v.1, p.2+t*v.2) = dot n p + t * dot n v := by
+  unfold dot; ring
 
-private lemma n1_dot_d1_ne (c : Fin 3) : dot (n1 c) (d1 c) ≠ 0 := by
-  have hsp := sqrt3_pos
-  fin_cases c <;> simp [n1, d1, hexNormal, hexDir, dot] <;> nlinarith
+theorem front {n : Pt} (hn : dot n n = 1) {R : Set Pt} {q : Pt} {s : ℝ} (hs : s = 1 ∨ s = -1)
+    (hq : q ∈ R) (h : ∀ r ∈ R, s * dot n q ≤ s * dot n r) : q ∈ frontier R := by
+  refine ⟨subset_closure hq, fun hi => ?_⟩
+  have hc : Continuous (fun t : ℝ => ((q.1 + t*n.1, q.2 + t*n.2) : Pt)) := by fun_prop
+  have ho := (isOpen_interior (s := R)).preimage hc
+  have h0 : (0:ℝ) ∈ (fun t : ℝ => ((q.1 + t*n.1, q.2 + t*n.2) : Pt)) ⁻¹' interior R := by
+    simpa using hi
+  obtain ⟨ε, he, hb⟩ := Metric.isOpen_iff.1 ho 0 h0
+  have hm : (-s*(ε/2)) ∈ Metric.ball (0:ℝ) ε := by
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+    rcases hs with h | h <;> rw [h] <;> constructor <;> linarith
+  have h2 := h _ (interior_subset (hb hm))
+  rw [dot_add, hn] at h2
+  rcases hs with h | h <;> rw [h] at h2 <;> linarith
 
-private lemma n2_dot_d2_ne (c : Fin 3) : dot (n2 c) (d2 c) ≠ 0 := by
-  have hsp := sqrt3_pos
-  fin_cases c <;> simp [n2, d2, hexNormal, hexDir, dot] <;> nlinarith
+def End (I : Set ℝ) (s a : ℝ) : Prop :=
+  (s = 1 ∨ s = -1) ∧ (∀ x ∈ I, s*a ≤ s*x) ∧ ∃ δ > 0, ∀ t, 0 ≤ t → t ≤ δ → a + s*t ∈ I
 
-private lemma n1_dot_d2 (c : Fin 3) : dot (n1 c) (d2 c) = 0 := hexNormal_dot_self (c + 1)
-private lemma n2_dot_d1 (c : Fin 3) : dot (n2 c) (d1 c) = 0 := hexNormal_dot_self (c + 2)
-
-private noncomputable def b1 (c : Fin 3) : Pt :=
-  let k := dot (n1 c) (d1 c)
-  ((d1 c).1 / k, (d1 c).2 / k)
-
-private noncomputable def b2 (c : Fin 3) : Pt :=
-  let k := dot (n2 c) (d2 c)
-  ((d2 c).1 / k, (d2 c).2 / k)
-
-private lemma dot_n1_b1 (c : Fin 3) : dot (n1 c) (b1 c) = 1 := by
-  have hk := n1_dot_d1_ne c; unfold dot b1; dsimp only; unfold dot at hk ⊢
-  field_simp [hk]
-
-private lemma dot_n1_b2 (c : Fin 3) : dot (n1 c) (b2 c) = 0 := by
-  have h0 := n1_dot_d2 c; unfold dot at h0 ⊢; unfold b2; dsimp only
-  rw [← mul_div_assoc, ← mul_div_assoc, ← add_div, h0, zero_div]
-
-private lemma dot_n2_b1 (c : Fin 3) : dot (n2 c) (b1 c) = 0 := by
-  have h0 := n2_dot_d1 c; unfold dot at h0 ⊢; unfold b1; dsimp only
-  rw [← mul_div_assoc, ← mul_div_assoc, ← add_div, h0, zero_div]
-
-private lemma dot_n2_b2 (c : Fin 3) : dot (n2 c) (b2 c) = 1 := by
-  have hk := n2_dot_d2_ne c; unfold dot b2; dsimp only; unfold dot at hk ⊢
-  field_simp [hk]
-
-private noncomputable def toCoord (c : Fin 3) (p : Pt) : Pt :=
-  (dot (n1 c) p, dot (n2 c) p)
-
-private noncomputable def fromCoord (c : Fin 3) (xy : Pt) : Pt :=
-  (xy.1 * (b1 c).1 + xy.2 * (b2 c).1, xy.1 * (b1 c).2 + xy.2 * (b2 c).2)
-
-private lemma toCoord_fromCoord (c : Fin 3) (xy : Pt) :
-    toCoord c (fromCoord c xy) = xy := by
-  apply Prod.ext
-  · change dot (n1 c) (fromCoord c xy) = xy.1
-    have h1 := dot_n1_b1 c
-    have h2 := dot_n1_b2 c
-    unfold fromCoord dot at h1 h2 ⊢; dsimp only
-    linear_combination xy.1 * h1 + xy.2 * h2
-  · change dot (n2 c) (fromCoord c xy) = xy.2
-    have h1 := dot_n2_b1 c
-    have h2 := dot_n2_b2 c
-    unfold fromCoord dot at h1 h2 ⊢; dsimp only
-    linear_combination xy.1 * h1 + xy.2 * h2
-
-private lemma det_n_ne (c : Fin 3) :
-    (n1 c).1 * (n2 c).2 - (n1 c).2 * (n2 c).1 ≠ 0 := by
-  have hsp := sqrt3_pos
-  fin_cases c <;> simp [n1, n2, hexNormal, hexDir] <;> nlinarith
-
-private lemma toCoord_inj (c : Fin 3) {p q : Pt} (h : toCoord c p = toCoord c q) : p = q := by
-  have h1 : (n1 c).1 * (p.1 - q.1) + (n1 c).2 * (p.2 - q.2) = 0 := by
-    have := congrArg Prod.fst h; simp only [toCoord, dot] at this; linarith
-  have h2 : (n2 c).1 * (p.1 - q.1) + (n2 c).2 * (p.2 - q.2) = 0 := by
-    have := congrArg Prod.snd h; simp only [toCoord, dot] at this; linarith
-  have hd := det_n_ne c
-  have hx : ((n1 c).1 * (n2 c).2 - (n1 c).2 * (n2 c).1) * (p.1 - q.1) = 0 := by
-    linear_combination (n2 c).2 * h1 - (n1 c).2 * h2
-  have hy : ((n1 c).1 * (n2 c).2 - (n1 c).2 * (n2 c).1) * (p.2 - q.2) = 0 := by
-    linear_combination (n1 c).1 * h2 - (n2 c).1 * h1
-  apply Prod.ext
-  · linarith [(mul_eq_zero.mp hx).resolve_left hd]
-  · linarith [(mul_eq_zero.mp hy).resolve_left hd]
-
-private lemma fromCoord_toCoord (c : Fin 3) (p : Pt) :
-    fromCoord c (toCoord c p) = p :=
-  toCoord_inj c (toCoord_fromCoord c (toCoord c p))
-
-private noncomputable def coordHomeo (c : Fin 3) : Pt ≃ₜ Pt where
-  toFun := toCoord c
-  invFun := fromCoord c
-  left_inv := fromCoord_toCoord c
-  right_inv := toCoord_fromCoord c
-  continuous_toFun := by
-    unfold toCoord dot; fun_prop
-  continuous_invFun := by
-    unfold fromCoord; fun_prop
-
-private lemma dot_d1_d2 (c : Fin 3) :
-    dot (d1 c) (d2 c) = 1 / 2 ∨ dot (d1 c) (d2 c) = -1 / 2 :=
-  hexDir_dot_ne (c + 2) (c + 1) (by fin_cases c <;> decide)
-
-private lemma dot_n1_d1_abs (c : Fin 3) : |dot (n1 c) (d1 c)| = Real.sqrt 3 / 2 := by
-  have hsp := sqrt3_pos
-  have hsq : dot (n1 c) (d1 c) ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-    fin_cases c <;> (simp [n1, d1, hexNormal, hexDir, dot]; try ring_nf)
-  nlinarith [sq_abs (dot (n1 c) (d1 c)), abs_nonneg (dot (n1 c) (d1 c))]
-
-private lemma dot_n2_d2_abs (c : Fin 3) : |dot (n2 c) (d2 c)| = Real.sqrt 3 / 2 := by
-  have hsp := sqrt3_pos
-  have hsq : dot (n2 c) (d2 c) ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-    fin_cases c <;> (simp [n2, d2, hexNormal, hexDir, dot]; try ring_nf)
-  nlinarith [sq_abs (dot (n2 c) (d2 c)), abs_nonneg (dot (n2 c) (d2 c))]
-
-private lemma b_dot_b_unit (c : Fin 3) :
-    let u1 : Pt := (Real.sqrt 3 / 2 * (b1 c).1, Real.sqrt 3 / 2 * (b1 c).2)
-    let u2 : Pt := (Real.sqrt 3 / 2 * (b2 c).1, Real.sqrt 3 / 2 * (b2 c).2)
-    dot u1 u1 = 1 ∧ dot u2 u2 = 1 ∧
-    dot (n1 c) u1 = Real.sqrt 3 / 2 ∧ dot (n2 c) u1 = 0 ∧
-    dot (n1 c) u2 = 0 ∧ dot (n2 c) u2 = Real.sqrt 3 / 2 ∧
-    (dot u1 u2 = 1 / 2 ∨ dot u1 u2 = -1 / 2) := by
-  dsimp only
-  have hs := sqrt3_sq
-  have hsp := sqrt3_pos
-  have ha1 := dot_n1_d1_abs c
-  have ha2 := dot_n2_d2_abs c
-  have hk1 : dot (n1 c) (d1 c) ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-    rw [← sq_abs, ha1]
-  have hk2 : dot (n2 c) (d2 c) ^ 2 = (Real.sqrt 3 / 2) ^ 2 := by
-    rw [← sq_abs, ha2]
-  have hd1 : dot (d1 c) (d1 c) = 1 := hexDir_norm_sq (c + 2)
-  have hd2 : dot (d2 c) (d2 c) = 1 := hexDir_norm_sq (c + 1)
-  have hn11 : dot (n1 c) (b1 c) = 1 := dot_n1_b1 c
-  have hn21 : dot (n2 c) (b1 c) = 0 := dot_n2_b1 c
-  have hn12 : dot (n1 c) (b2 c) = 0 := dot_n1_b2 c
-  have hn22 : dot (n2 c) (b2 c) = 1 := dot_n2_b2 c
-  have hk1ne := n1_dot_d1_ne c
-  have hk2ne := n2_dot_d2_ne c
-  have hs3ne : Real.sqrt 3 / 2 ≠ 0 := by linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · have hsq1 : (d1 c).1 ^ 2 + (d1 c).2 ^ 2 = 1 := by unfold dot at hd1; linear_combination hd1
-    have heq1 : dot (Real.sqrt 3 / 2 * (b1 c).1, Real.sqrt 3 / 2 * (b1 c).2)
-        (Real.sqrt 3 / 2 * (b1 c).1, Real.sqrt 3 / 2 * (b1 c).2) =
-        ((Real.sqrt 3 / 2) ^ 2 * ((d1 c).1 ^ 2 + (d1 c).2 ^ 2)) / (dot (n1 c) (d1 c) ^ 2) := by
-      unfold b1; dsimp only; unfold dot at hk1ne ⊢; field_simp [hk1ne]
-    rw [heq1, hsq1, mul_one, hk1, div_self (by positivity)]
-  · have hsq2 : (d2 c).1 ^ 2 + (d2 c).2 ^ 2 = 1 := by unfold dot at hd2; linear_combination hd2
-    have heq2 : dot (Real.sqrt 3 / 2 * (b2 c).1, Real.sqrt 3 / 2 * (b2 c).2)
-        (Real.sqrt 3 / 2 * (b2 c).1, Real.sqrt 3 / 2 * (b2 c).2) =
-        ((Real.sqrt 3 / 2) ^ 2 * ((d2 c).1 ^ 2 + (d2 c).2 ^ 2)) / (dot (n2 c) (d2 c) ^ 2) := by
-      unfold b2; dsimp only; unfold dot at hk2ne ⊢; field_simp [hk2ne]
-    rw [heq2, hsq2, mul_one, hk2, div_self (by positivity)]
-  · unfold dot at hn11 ⊢; dsimp only; linear_combination (Real.sqrt 3 / 2) * hn11
-  · unfold dot at hn21 ⊢; dsimp only; linear_combination (Real.sqrt 3 / 2) * hn21
-  · unfold dot at hn12 ⊢; dsimp only; linear_combination (Real.sqrt 3 / 2) * hn12
-  · unfold dot at hn22 ⊢; dsimp only; linear_combination (Real.sqrt 3 / 2) * hn22
-  · have hdd := dot_d1_d2 c
-    have hprod : dot (n1 c) (d1 c) * dot (n2 c) (d2 c) = -(Real.sqrt 3 / 2) ^ 2 := by
-      fin_cases c <;> simp [n1, n2, d1, d2, hexNormal, hexDir, dot] <;> nlinarith [hs]
-    have heq : dot (Real.sqrt 3 / 2 * (b1 c).1, Real.sqrt 3 / 2 * (b1 c).2)
-        (Real.sqrt 3 / 2 * (b2 c).1, Real.sqrt 3 / 2 * (b2 c).2) = -dot (d1 c) (d2 c) := by
-      have heqp : dot (Real.sqrt 3 / 2 * (b1 c).1, Real.sqrt 3 / 2 * (b1 c).2)
-          (Real.sqrt 3 / 2 * (b2 c).1, Real.sqrt 3 / 2 * (b2 c).2) =
-          ((Real.sqrt 3 / 2) ^ 2 * dot (d1 c) (d2 c)) / (dot (n1 c) (d1 c) * dot (n2 c) (d2 c)) := by
-        unfold b1 b2; dsimp only; unfold dot at hk1ne hk2ne ⊢; field_simp [hk1ne, hk2ne]
-      rw [heqp, hprod, div_neg, mul_div_cancel_left₀ _ (by positivity)]
-    rw [heq]
-    rcases hdd with hdd | hdd
-    · right; linarith
-    · left; linarith
-
--- Interval classification for a 1D slice from lower/upper bound sets
-private def IsProperInterval (I : Set ℝ) : Prop :=
-  (∃ a b : ℝ, a < b ∧ I = Set.Icc a b) ∨
-  (∃ a : ℝ, I = Set.Ici a) ∨
-  (∃ b : ℝ, I = Set.Iic b) ∨
-  I = Set.univ
-
-private lemma classify_interval (L U : Set ℝ)
-    (hmid : ∃ x δ : ℝ, 0 < δ ∧
-      ∀ t : ℝ, |t - x| < δ → (∀ a ∈ L, a ≤ t) ∧ (∀ b ∈ U, t ≤ b)) :
-    IsProperInterval {t : ℝ | (∀ a ∈ L, a ≤ t) ∧ (∀ b ∈ U, t ≤ b)} := by
-  obtain ⟨x, δ, hδ, hsub⟩ := hmid
-  have hL_bdd : BddAbove L := ⟨x, fun a ha => (hsub x (by simp [hδ])).1 a ha⟩
-  have hU_bdd : BddBelow U := ⟨x, fun b hb => (hsub x (by simp [hδ])).2 b hb⟩
-  by_cases hL : L.Nonempty <;> by_cases hU : U.Nonempty
-  · left
-    refine ⟨sSup L, sInf U, ?_, ?_⟩
-    · have ha : sSup L ≤ x - δ / 2 :=
-        csSup_le hL fun a ha => (hsub (x - δ / 2) (by rw [show x - δ / 2 - x = -(δ / 2) by ring, abs_neg, abs_of_pos (by linarith)]; linarith)).1 a ha
-      have hb : x + δ / 2 ≤ sInf U :=
-        le_csInf hU fun b hb => (hsub (x + δ / 2) (by rw [show x + δ / 2 - x = δ / 2 by ring, abs_of_pos (by linarith)]; linarith)).2 b hb
-      linarith
-    · ext t
-      simp only [Set.mem_ofPred_eq, Set.mem_Icc]
-      exact ⟨fun ⟨hl, hu⟩ => ⟨csSup_le hL hl, le_csInf hU hu⟩,
-        fun ⟨hl, hu⟩ => ⟨fun a ha => (le_csSup hL_bdd ha).trans hl,
-          fun b hb => hu.trans (csInf_le hU_bdd hb)⟩⟩
-  · right; left
-    rw [Set.not_nonempty_iff_eq_empty] at hU; subst hU
-    refine ⟨sSup L, ?_⟩
-    ext t
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, false_implies, implies_true,
-      and_true, Set.mem_Ici]
-    exact ⟨csSup_le hL, fun hl a ha => (le_csSup hL_bdd ha).trans hl⟩
-  · right; right; left
-    rw [Set.not_nonempty_iff_eq_empty] at hL; subst hL
-    refine ⟨sInf U, ?_⟩
-    ext t
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, false_implies, implies_true,
-      true_and, Set.mem_Iic]
-    exact ⟨le_csInf hU, fun hu b hb => hu.trans (csInf_le hU_bdd hb)⟩
-  · right; right; right
-    rw [Set.not_nonempty_iff_eq_empty] at hL hU; subst hL; subst hU
-    ext t; simp
-
-private lemma isClosed_proper (I : Set ℝ) (hI : IsProperInterval I) : IsClosed I := by
-  rcases hI with ⟨a, b, _, rfl⟩ | ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
-  · exact isClosed_Icc
-  · exact isClosed_Ici
-  · exact isClosed_Iic
-  · exact isClosed_univ
-
-private lemma interior_proper_mem (I : Set ℝ) (hI : IsProperInterval I) (t : ℝ) :
-    t ∈ interior I ↔ ∃ δ : ℝ, 0 < δ ∧ t - δ ∈ I ∧ t + δ ∈ I := by
-  rcases hI with ⟨a, b, _, rfl⟩ | ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
-  · rw [interior_Icc]
+theorem corner {n m : Pt} {σ : ℝ} (F : Frame n m σ) {I J : Set ℝ} {s t a b : ℝ}
+    (hI : End I s a) (hJ : End J t b) :
+    IsCornerWith (Reg n m I J) (pt n m σ a b) (s*t*σ) := by
+  obtain ⟨hs, hI1, δ₁, hδ₁, hI2⟩ := hI
+  obtain ⟨ht, hJ1, δ₂, hδ₂, hJ2⟩ := hJ
+  have hpn := pt_n F a b
+  have hpm := pt_m F a b
+  set p := pt n m σ a b
+  have haI : a ∈ I := by simpa using hI2 0 le_rfl hδ₁.le
+  have hbJ : b ∈ J := by simpa using hJ2 0 le_rfl hδ₂.le
+  have s2 : s^2 = 1 := by rcases hs with h | h <;> rw [h] <;> norm_num
+  have t2 : t^2 = 1 := by rcases ht with h | h <;> rw [h] <;> norm_num
+  obtain ⟨h, h0, h1, hh⟩ : ∃ h : ℝ, 0 < h ∧ h ≤ 1 ∧ h^2 = 3/4 :=
+    ⟨Real.sqrt (3/4), by positivity, Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩,
+      Real.sq_sqrt (by norm_num)⟩
+  have q1 := F.nn; have q2 := F.mm; have q3 := F.nm; have q4 := F.s2
+  obtain ⟨e, he⟩ : ∃ e : Pt, e = (t*(4/3*h)*(m.1+σ*n.1), t*(4/3*h)*(m.2+σ*n.2)) := ⟨_, rfl⟩
+  obtain ⟨f, hf⟩ : ∃ f : Pt, f = (s*(4/3*h)*(n.1+σ*m.1), s*(4/3*h)*(n.2+σ*m.2)) := ⟨_, rfl⟩
+  have ne : dot n e = 0 := by
+    rw [he]; unfold dot at *
+    linear_combination t*(4/3*h)*(q3 + σ*q1)
+  have mf : dot m f = 0 := by
+    rw [hf]; unfold dot at *
+    linear_combination s*(4/3*h)*(q3 + σ*q2)
+  have me : dot m e = t*h := by
+    rw [he]; unfold dot at *
+    linear_combination t*(4/3*h)*(q2 + σ*q3 - q4)
+  have nf : dot n f = s*h := by
+    rw [hf]; unfold dot at *
+    linear_combination s*(4/3*h)*(q1 + σ*q3 - q4)
+  have ee : dot e e = 1 := by
+    have : dot e e = t*(4/3*h)*(dot m e + σ*dot n e) := by
+      nth_rw 1 [he]; unfold dot; ring
+    rw [this, me, ne]; linear_combination (4/3*h^2)*t2 + 4/3*hh
+  have ff : dot f f = 1 := by
+    have : dot f f = s*(4/3*h)*(dot n f + σ*dot m f) := by
+      nth_rw 1 [hf]; unfold dot; ring
+    rw [this, nf, mf]; linear_combination (4/3*h^2)*s2 + 4/3*hh
+  have ef : dot e f = s*t*σ := by
+    have : dot e f = t*(4/3*h)*(dot m f + σ*dot n f) := by
+      nth_rw 1 [he]; unfold dot; ring
+    rw [this, nf, mf]; linear_combination (4/3*s*t*σ)*hh
+  have cc : (s*t*σ)^2 = 1/4 := by
+    rw [mul_pow, mul_pow, s2, t2, q4]; norm_num
+  refine ⟨⟨by rw [hpn]; exact haI, by rw [hpm]; exact hbJ⟩, ?_, e, f, ee, ff, ?_, ?_, ef,
+    min δ₁ δ₂, lt_min hδ₁ hδ₂, ?_⟩
+  · intro v hv1 hv2
+    have a1 : ∀ w : Pt, dot w (p.1+v.1, p.2+v.2) = dot w p + dot w v := by
+      intro w; unfold dot; ring
+    have a2 : ∀ w : Pt, dot w (p.1-v.1, p.2-v.2) = dot w p - dot w v := by
+      intro w; unfold dot; ring
+    obtain ⟨b1, b2⟩ := hv1
+    obtain ⟨b3, b4⟩ := hv2
+    rw [a1] at b1 b2
+    rw [a2] at b3 b4
+    rw [hpn] at b1 b3
+    rw [hpm] at b2 b4
+    have c1 := hI1 _ b1; have c2 := hI1 _ b3
+    have c3 := hJ1 _ b2; have c4 := hJ1 _ b4
+    have z1 : dot n v = 0 := by rcases hs with h | h <;> rw [h] at c1 c2 <;> linarith
+    have z2 : dot m v = 0 := by rcases ht with h | h <;> rw [h] at c3 c4 <;> linarith
+    rw [pt_eq F v, z1, z2]; simp [pt]
+  · intro hc; rw [hc, ff] at ef; rw [← ef] at cc; norm_num at cc
+  · intro hc
+    have : dot e f = - dot f f := by rw [hc]; unfold dot; ring
+    rw [this, ff] at ef; rw [← ef] at cc; norm_num at cc
+  · intro τ h2 h3
+    have l1 := le_trans h3 (min_le_left _ _)
+    have l2 := le_trans h3 (min_le_right _ _)
+    have k0 : 0 ≤ h*τ := by positivity
+    have k1 : h*τ ≤ τ := by nlinarith
+    have r1 : dot n (p.1+τ*e.1, p.2+τ*e.2) = a := by rw [dot_add, ne, hpn]; ring
+    have r2 : dot m (p.1+τ*e.1, p.2+τ*e.2) = b + t*(h*τ) := by rw [dot_add, me, hpm]; ring
+    have r3 : dot m (p.1+τ*f.1, p.2+τ*f.2) = b := by rw [dot_add, mf, hpm]; ring
+    have r4 : dot n (p.1+τ*f.1, p.2+τ*f.2) = a + s*(h*τ) := by rw [dot_add, nf, hpn]; ring
     constructor
-    · rintro ⟨h1, h2⟩
-      refine ⟨min (t - a) (b - t) / 2, by positivity, ?_, ?_⟩
-      · have hm1 := min_le_left (t - a) (b - t); have hm2 := min_le_right (t - a) (b - t)
-        have hpos : 0 < min (t - a) (b - t) := lt_min (by linarith) (by linarith)
-        exact ⟨by linarith, by linarith⟩
-      · have hm1 := min_le_left (t - a) (b - t); have hm2 := min_le_right (t - a) (b - t)
-        have hpos : 0 < min (t - a) (b - t) := lt_min (by linarith) (by linarith)
-        exact ⟨by linarith, by linarith⟩
-    · rintro ⟨δ, hδ, ⟨h1, _⟩, ⟨_, h2⟩⟩; constructor <;> linarith
-  · rw [interior_Ici]
-    constructor
-    · intro h1; change a < t at h1; refine ⟨(t - a) / 2, by linarith, by show a ≤ _; linarith, by show a ≤ _; linarith⟩
-    · rintro ⟨δ, hδ, h1, _⟩; show a < t; linarith [show a ≤ t - δ from h1]
-  · rw [interior_Iic]
-    constructor
-    · intro h2; change t < b at h2; refine ⟨(b - t) / 2, by linarith, by show _ ≤ b; linarith, by show _ ≤ b; linarith⟩
-    · rintro ⟨δ, hδ, _, h2⟩; show t < b; linarith [show t + δ ≤ b from h2]
-  · simp only [interior_univ, Set.mem_univ, true_iff]
-    exact ⟨1, by norm_num, trivial, trivial⟩
+    · refine front q1 hs ⟨by rw [r1]; exact haI, by rw [r2]; exact hJ2 _ k0 (by linarith)⟩ ?_
+      intro r hr; rw [r1]; exact hI1 _ hr.1
+    · refine front q2 ht ⟨by rw [r4]; exact hI2 _ k0 (by linarith), by rw [r3]; exact hbJ⟩ ?_
+      intro r hr; rw [r3]; exact hJ1 _ hr.2
 
-private lemma isEnd_iff (I : Set ℝ) (hI : IsProperInterval I) (t : ℝ) :
-    (t ∈ I ∧ ∀ δ > 0, t - δ ∉ I ∨ t + δ ∉ I) ↔
-    (t ∈ I ∧ ((∀ s > 0, t - s ∉ I) ∨ (∀ s > 0, t + s ∉ I))) := by
-  rcases hI with ⟨a, b, hab, rfl⟩ | ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
-  · constructor
-    · rintro ⟨⟨h1, h2⟩, h⟩
-      refine ⟨⟨h1, h2⟩, ?_⟩
-      by_cases ha : t = a
-      · left; intro s hs hmem; linarith [hmem.1]
-      · by_cases hb : t = b
-        · right; intro s hs hmem; linarith [hmem.2]
-        · exfalso
-          have h1' : a < t := lt_of_le_of_ne h1 (Ne.symm ha)
-          have h2' : t < b := lt_of_le_of_ne h2 hb
-          have hm1 := min_le_left (t - a) (b - t); have hm2 := min_le_right (t - a) (b - t)
-          have hpos : 0 < min (t - a) (b - t) := lt_min (by linarith) (by linarith)
-          rcases h (min (t - a) (b - t) / 2) (by linarith) with hn | hn
-          · exact hn ⟨by linarith, by linarith⟩
-          · exact hn ⟨by linarith, by linarith⟩
-    · rintro ⟨hm, h⟩; refine ⟨hm, fun δ hδ => h.imp (· δ hδ) (· δ hδ)⟩
-  · constructor
-    · rintro ⟨h1, h⟩
-      refine ⟨h1, ?_⟩
-      by_cases ha : t = a
-      · left; intro s hs hmem; show False; linarith [show a ≤ t - s from hmem]
-      · exfalso
-        have h1' : a < t := lt_of_le_of_ne h1 (Ne.symm ha)
-        rcases h ((t - a) / 2) (by linarith) with hn | hn
-        · exact hn (show a ≤ t - (t - a) / 2 by linarith)
-        · exact hn (show a ≤ t + (t - a) / 2 by linarith)
-    · rintro ⟨hm, h⟩; refine ⟨hm, fun δ hδ => h.imp (· δ hδ) (· δ hδ)⟩
-  · constructor
-    · rintro ⟨h2, h⟩
-      refine ⟨h2, ?_⟩
-      by_cases hb : t = b
-      · right; intro s hs hmem; show False; linarith [show t + s ≤ b from hmem]
-      · exfalso
-        have h2' : t < b := lt_of_le_of_ne h2 hb
-        rcases h ((b - t) / 2) (by linarith) with hn | hn
-        · exact hn (show t - (b - t) / 2 ≤ b by linarith)
-        · exact hn (show t + (b - t) / 2 ≤ b by linarith)
-    · rintro ⟨hm, h⟩; refine ⟨hm, fun δ hδ => h.imp (· δ hδ) (· δ hδ)⟩
-  · constructor
-    · rintro ⟨_, h⟩; exfalso; rcases h 1 (by norm_num) with hn | hn <;> exact hn trivial
-    · rintro ⟨_, h⟩; exfalso; rcases h with h | h <;> exact h 1 (by norm_num) trivial
+def Mid (I : Set ℝ) (x : ℝ) : Prop := ∃ δ > 0, x - δ ∈ I ∧ x + δ ∈ I
 
-private lemma prod_frontier_iff {c : Fin 3} {I1 I2 : Set ℝ}
-    (hI1 : IsProperInterval I1) (hI2 : IsProperInterval I2)
-    {R : Set Pt} (hR : R = {p : Pt | (toCoord c p).1 ∈ I1 ∧ (toCoord c p).2 ∈ I2}) (p : Pt) :
-    p ∈ frontier R ↔
-      (toCoord c p).1 ∈ I1 ∧ (toCoord c p).2 ∈ I2 ∧
-      ((toCoord c p).1 ∉ interior I1 ∨ (toCoord c p).2 ∉ interior I2) := by
-  have hpre : R = (coordHomeo c) ⁻¹' (I1 ×ˢ I2) := by
-    ext q; simp [hR, coordHomeo, Set.mem_prod]
-  rw [hpre, ← (coordHomeo c).preimage_frontier]
-  have hcl : IsClosed (I1 ×ˢ I2) := (isClosed_proper I1 hI1).prod (isClosed_proper I2 hI2)
-  rw [frontier, hcl.closure_eq]
-  simp only [Set.mem_preimage, Set.mem_sdiff, Set.mem_prod, interior_prod_eq, not_and_or, and_assoc]
-  rfl
+theorem not_mid {n m : Pt} {σ : ℝ} (F : Frame n m σ) {I J : Set ℝ} {p : Pt}
+    (h : IsCorner (Reg n m I J) p) : dot n p ∈ I ∧ dot m p ∈ J ∧ ¬ Mid I (dot n p) := by
+  obtain ⟨c, h1, h2, -⟩ := h
+  refine ⟨h1.1, h1.2, ?_⟩
+  rintro ⟨δ, hd, h3, h4⟩
+  have e1 := pt_n F δ 0
+  have e2 := pt_m F δ 0
+  have a1 : ∀ w v : Pt, dot w (p.1+v.1, p.2+v.2) = dot w p + dot w v := by
+    intro w v; unfold dot; ring
+  have a2 : ∀ w v : Pt, dot w (p.1-v.1, p.2-v.2) = dot w p - dot w v := by
+    intro w v; unfold dot; ring
+  have := h2 (pt n m σ δ 0)
+    ⟨by rw [a1, e1]; exact h4, by rw [a1, e2, add_zero]; exact h1.2⟩
+    ⟨by rw [a2, e1]; exact h3, by rw [a2, e2, sub_zero]; exact h1.2⟩
+  rw [this] at e1
+  simp [dot] at e1
+  linarith
 
+theorem not_mid' {n m : Pt} {σ : ℝ} (F : Frame n m σ) {I J : Set ℝ} {p : Pt}
+    (h : IsCorner (Reg n m I J) p) : ¬ Mid J (dot m p) := by
+  rw [Reg_swap] at h
+  exact (not_mid F.swap h).2.2
 
-private lemma proper_end_side {I : Set ℝ} (hI : IsProperInterval I) {x : ℝ}
-    (hlo : x ∈ I ∧ ∀ s > 0, x - s ∉ I) :
-    ∃ ε > 0, ∀ t : ℝ, 0 ≤ t → t ≤ ε → x + t ∈ I ∧ (0 < t → x + t ∈ interior I) := by
-  rcases hI with ⟨a, b, hab, rfl⟩ | ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
-  · have hxa : x = a := by
-      by_contra h
-      have hlt : a < x := lt_of_le_of_ne hlo.1.1 (Ne.symm h)
-      exact hlo.2 ((x - a) / 2) (by linarith) ⟨by linarith, by linarith [hlo.1.2]⟩
-    rw [hxa]
-    refine ⟨(b - a) / 2, by linarith, fun t ht0 htε => ?_⟩
-    exact ⟨⟨by linarith, by linarith⟩, fun ht => by rw [interior_Icc]; exact ⟨by linarith, by linarith⟩⟩
-  · have hxa : x = a := by
-      by_contra h
-      have hlt : a < x := lt_of_le_of_ne hlo.1 (Ne.symm h)
-      exact hlo.2 ((x - a) / 2) (by linarith) (show a ≤ x - (x - a) / 2 by linarith)
-    rw [hxa]
-    refine ⟨1, by norm_num, fun t ht0 htε => ?_⟩
-    exact ⟨show a ≤ a + t by linarith, fun ht => by rw [interior_Ici]; show a < a + t; linarith⟩
-  · exfalso; exact hlo.2 1 (by norm_num) (show x - 1 ≤ b by linarith [show x ≤ b from hlo.1])
-  · exfalso; exact hlo.2 1 (by norm_num) trivial
+def Unb (J : Set ℝ) : Prop := ∀ K : ℝ, ∃ y ∈ J, K < |y|
 
-private lemma proper_end_upper {I : Set ℝ} (hI : IsProperInterval I) {x : ℝ}
-    (hhi : x ∈ I ∧ ∀ s > 0, x + s ∉ I) :
-    ∃ ε > 0, ∀ t : ℝ, 0 ≤ t → t ≤ ε → x - t ∈ I ∧ (0 < t → x - t ∈ interior I) := by
-  rcases hI with ⟨a, b, hab, rfl⟩ | ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
-  · have hxb : x = b := by
-      by_contra h
-      have hlt : x < b := lt_of_le_of_ne hhi.1.2 h
-      exact hhi.2 ((b - x) / 2) (by linarith) ⟨by linarith [hhi.1.1], by linarith⟩
-    rw [hxb]
-    refine ⟨(b - a) / 2, by linarith, fun t ht0 htε => ?_⟩
-    exact ⟨⟨by linarith, by linarith⟩, fun ht => by rw [interior_Icc]; exact ⟨by linarith, by linarith⟩⟩
-  · exfalso; exact hhi.2 1 (by norm_num) (show a ≤ x + 1 by linarith [show a ≤ x from hhi.1])
-  · have hxb : x = b := by
-      by_contra h
-      have hlt : x < b := lt_of_le_of_ne hhi.1 h
-      exact hhi.2 ((b - x) / 2) (by linarith) (show x + (b - x) / 2 ≤ b by linarith)
-    rw [hxb]
-    refine ⟨1, by norm_num, fun t ht0 htε => ?_⟩
-    exact ⟨show b - t ≤ b by linarith, fun ht => by rw [interior_Iic]; show b - t < b; linarith⟩
-  · exfalso; exact hhi.2 1 (by norm_num) trivial
+theorem comp_le {n : Pt} (h : dot n n = 1) : |n.1| ≤ 1 ∧ |n.2| ≤ 1 := by
+  unfold dot at h
+  constructor <;> apply abs_le_one_iff_mul_self_le_one.2 <;> nlinarith [mul_self_nonneg n.1, mul_self_nonneg n.2]
 
-set_option maxHeartbeats 800000 in
-private lemma isCornerWith_of_end {c : Fin 3} {I1 I2 : Set ℝ}
-    (hI1 : IsProperInterval I1) (hI2 : IsProperInterval I2)
-    {R : Set Pt} (hR : R = {p : Pt | (toCoord c p).1 ∈ I1 ∧ (toCoord c p).2 ∈ I2})
-    {x y : ℝ} {s1 s2 : ℝ}
-    (hs1 : (s1 = 1 ∧ x ∈ I1 ∧ ∀ s > 0, x - s ∉ I1) ∨ (s1 = -1 ∧ x ∈ I1 ∧ ∀ s > 0, x + s ∉ I1))
-    (hs2 : (s2 = 1 ∧ y ∈ I2 ∧ ∀ s > 0, y - s ∉ I2) ∨ (s2 = -1 ∧ y ∈ I2 ∧ ∀ s > 0, y + s ∉ I2)) :
-    let u10 : Pt := (Real.sqrt 3 / 2 * (b1 c).1, Real.sqrt 3 / 2 * (b1 c).2)
-    let u20 : Pt := (Real.sqrt 3 / 2 * (b2 c).1, Real.sqrt 3 / 2 * (b2 c).2)
-    ∀ cosθ : ℝ, IsCornerWith R (fromCoord c (x, y)) cosθ ↔ cosθ = s1 * s2 * dot u10 u20 := by
-  intro u10 u20 cosθ
-  obtain ⟨hu1n, hu2n, hn1u1, hn2u1, hn1u2, hn2u2, hud⟩ := b_dot_b_unit c
-  have hs3p : 0 < Real.sqrt 3 / 2 := by linarith [sqrt3_pos]
-  set p := fromCoord c (x, y)
-  have hpc : toCoord c p = (x, y) := toCoord_fromCoord c (x, y)
-  have hxmem : x ∈ I1 := by rcases hs1 with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h
-  have hymem : y ∈ I2 := by rcases hs2 with ⟨_, h, _⟩ | ⟨_, h, _⟩ <;> exact h
-  have hpmem : p ∈ R := by rw [hR]; simp [hpc, hxmem, hymem]
-  have hx_nint : x ∉ interior I1 := by
-    rw [interior_proper_mem I1 hI1]
-    rintro ⟨δ, hδ, h1, h2⟩
-    rcases hs1 with ⟨_, _, hno⟩ | ⟨_, _, hno⟩
-    · exact hno δ hδ h1
-    · exact hno δ hδ h2
-  have hy_nint : y ∉ interior I2 := by
-    rw [interior_proper_mem I2 hI2]
-    rintro ⟨δ, hδ, h1, h2⟩
-    rcases hs2 with ⟨_, _, hno⟩ | ⟨_, _, hno⟩
-    · exact hno δ hδ h1
-    · exact hno δ hδ h2
-  have heps1 : ∃ ε > 0, ∀ t : ℝ, 0 ≤ t → t ≤ ε → x + s1 * t ∈ I1 ∧ (0 < t → x + s1 * t ∈ interior I1) := by
-    rcases hs1 with ⟨rfl, hx, hno⟩ | ⟨rfl, hx, hno⟩
-    · obtain ⟨ε, hε, h⟩ := proper_end_side hI1 ⟨hx, hno⟩
-      exact ⟨ε, hε, fun t h0 h1 => by simpa using h t h0 h1⟩
-    · obtain ⟨ε, hε, h⟩ := proper_end_upper hI1 ⟨hx, hno⟩
-      exact ⟨ε, hε, fun t h0 h1 => by simpa [sub_eq_add_neg] using h t h0 h1⟩
-  have heps2 : ∃ ε > 0, ∀ t : ℝ, 0 ≤ t → t ≤ ε → y + s2 * t ∈ I2 ∧ (0 < t → y + s2 * t ∈ interior I2) := by
-    rcases hs2 with ⟨rfl, hy, hno⟩ | ⟨rfl, hy, hno⟩
-    · obtain ⟨ε, hε, h⟩ := proper_end_side hI2 ⟨hy, hno⟩
-      exact ⟨ε, hε, fun t h0 h1 => by simpa using h t h0 h1⟩
-    · obtain ⟨ε, hε, h⟩ := proper_end_upper hI2 ⟨hy, hno⟩
-      exact ⟨ε, hε, fun t h0 h1 => by simpa [sub_eq_add_neg] using h t h0 h1⟩
-  have hs1sq : s1 ^ 2 = 1 := by rcases hs1 with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> norm_num
-  have hs2sq : s2 ^ 2 = 1 := by rcases hs2 with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> norm_num
-  have hext : ∀ v : Pt, (p.1 + v.1, p.2 + v.2) ∈ R → (p.1 - v.1, p.2 - v.2) ∈ R → v = (0, 0) := by
-    intro v hp hm
-    rw [hR] at hp hm
-    have hpx : x + dot (n1 c) v ∈ I1 := by
-      have := hp.1; simp only [toCoord, dot] at this; have := congrArg Prod.fst hpc; simp only [toCoord, dot] at this; convert hp.1 using 1; simp [toCoord, dot]; linarith
-    have hmx : x - dot (n1 c) v ∈ I1 := by
-      have := congrArg Prod.fst hpc; simp only [toCoord, dot] at this; convert hm.1 using 1; simp [toCoord, dot]; linarith
-    have hpy : y + dot (n2 c) v ∈ I2 := by
-      have := congrArg Prod.snd hpc; simp only [toCoord, dot] at this; convert hp.2 using 1; simp [toCoord, dot]; linarith
-    have hmy : y - dot (n2 c) v ∈ I2 := by
-      have := congrArg Prod.snd hpc; simp only [toCoord, dot] at this; convert hm.2 using 1; simp [toCoord, dot]; linarith
-    have hv1 : dot (n1 c) v = 0 := by
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · rcases hs1 with ⟨_, _, hno⟩ | ⟨_, _, hno⟩
-        · exact hno (-dot (n1 c) v) (by linarith) (by simpa using hpx)
-        · exact hno (-dot (n1 c) v) (by linarith) (by simpa [sub_eq_add_neg] using hmx)
-      · rcases hs1 with ⟨_, _, hno⟩ | ⟨_, _, hno⟩
-        · exact hno (dot (n1 c) v) hgt hmx
-        · exact hno (dot (n1 c) v) hgt hpx
-    have hv2 : dot (n2 c) v = 0 := by
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · rcases hs2 with ⟨_, _, hno⟩ | ⟨_, _, hno⟩
-        · exact hno (-dot (n2 c) v) (by linarith) (by simpa using hpy)
-        · exact hno (-dot (n2 c) v) (by linarith) (by simpa [sub_eq_add_neg] using hmy)
-      · rcases hs2 with ⟨_, _, hno⟩ | ⟨_, _, hno⟩
-        · exact hno (dot (n2 c) v) hgt hmy
-        · exact hno (dot (n2 c) v) hgt hpy
-    exact toCoord_inj c (by apply Prod.ext <;> simp only [toCoord] <;> (try exact hv1.trans (by simp [dot])) <;> (try exact hv2.trans (by simp [dot])))
-  set e1 : Pt := (s1 * u10.1, s1 * u10.2)
-  set e2 : Pt := (s2 * u20.1, s2 * u20.2)
-  have he1n : dot e1 e1 = 1 := by unfold dot at hu1n ⊢; dsimp only [e1]; linear_combination s1 ^ 2 * hu1n + hs1sq
-  have he2n : dot e2 e2 = 1 := by unfold dot at hu2n ⊢; dsimp only [e2]; linear_combination s2 ^ 2 * hu2n + hs2sq
-  have hde : dot e1 e2 = s1 * s2 * dot u10 u20 := by
-    unfold dot; dsimp only [e1, e2]; ring
-  constructor
-  · rintro ⟨_, _, u1, u2, hu1, hu2, hune, hunopp, hucos, ε, hε, hfr⟩
-    obtain ⟨ε1, hε1, hE1⟩ := heps1
-    obtain ⟨ε2, hε2, hE2⟩ := heps2
-    have hdir : ∀ u : Pt, dot u u = 1 →
-        (∀ t : ℝ, 0 ≤ t → t ≤ ε → (p.1 + t * u.1, p.2 + t * u.2) ∈ frontier R) →
-        u = e1 ∨ u = e2 := by
-      intro u hun huf
-      set t0 : ℝ := min ε (min ε1 ε2) / 2
-      have ht0p : 0 < t0 := by positivity
-      have ht0ε : t0 ≤ ε := by dsimp only [t0]; linarith [min_le_left ε (min ε1 ε2), min_le_right ε (min ε1 ε2), lt_min hε (lt_min hε1 hε2)]
-      have hfu := (prod_frontier_iff hI1 hI2 hR _).mp (huf t0 ht0p.le ht0ε)
-      have hcx : (toCoord c (p.1 + t0 * u.1, p.2 + t0 * u.2)).1 = x + t0 * dot (n1 c) u := by
-        have h := congrArg Prod.fst hpc; simp only [toCoord, dot] at h ⊢; linear_combination h
-      have hcy : (toCoord c (p.1 + t0 * u.1, p.2 + t0 * u.2)).2 = y + t0 * dot (n2 c) u := by
-        have h := congrArg Prod.snd hpc; simp only [toCoord, dot] at h ⊢; linear_combination h
-      rw [hcx, hcy] at hfu
-      have hbn1 : |dot (n1 c) u| ≤ 1 := by
-        have hns : (n1 c).1 * (n1 c).1 + (n1 c).2 * (n1 c).2 = 1 := hexNormal_norm_sq (c + 1)
-        have hcs : dot (n1 c) u ^ 2 ≤ 1 := by
-          unfold dot at hun ⊢
-          nlinarith only [hns, hun, sq_nonneg ((n1 c).1 * u.2 - (n1 c).2 * u.1)]
-        exact abs_le_of_sq_le_sq (by simpa using hcs) (by norm_num)
-      have hbn2 : |dot (n2 c) u| ≤ 1 := by
-        have hns : (n2 c).1 * (n2 c).1 + (n2 c).2 * (n2 c).2 = 1 := hexNormal_norm_sq (c + 2)
-        have hcs : dot (n2 c) u ^ 2 ≤ 1 := by
-          unfold dot at hun ⊢
-          nlinarith only [hns, hun, sq_nonneg ((n2 c).1 * u.2 - (n2 c).2 * u.1)]
-        exact abs_le_of_sq_le_sq (by simpa using hcs) (by norm_num)
-      have ht0_min : t0 ≤ min ε1 ε2 := by
-        dsimp only [t0]
-        linarith only [min_le_right ε (min ε1 ε2), lt_min hε (lt_min hε1 hε2)]
-      have ht0_1 : t0 ≤ ε1 := ht0_min.trans (min_le_left _ _)
-      have ht0_2 : t0 ≤ ε2 := ht0_min.trans (min_le_right _ _)
-      have ha_small : t0 * |dot (n1 c) u| ≤ ε1 := by
-        nlinarith only [ht0p, ht0_1, hbn1, abs_nonneg (dot (n1 c) u)]
-      have hb_small : t0 * |dot (n2 c) u| ≤ ε2 := by
-        nlinarith only [ht0p, ht0_2, hbn2, abs_nonneg (dot (n2 c) u)]
-      have hsign1 : 0 ≤ s1 * dot (n1 c) u := by
-        by_contra hlt; push Not at hlt
-        rcases hs1 with ⟨rfl, _, hno⟩ | ⟨rfl, _, hno⟩
-        · exact hno (t0 * (-dot (n1 c) u)) (by nlinarith only [ht0p, hlt]) (by convert hfu.1 using 1; ring)
-        · exact hno (t0 * dot (n1 c) u) (by nlinarith only [ht0p, hlt]) hfu.1
-      have hsign2 : 0 ≤ s2 * dot (n2 c) u := by
-        by_contra hlt; push Not at hlt
-        rcases hs2 with ⟨rfl, _, hno⟩ | ⟨rfl, _, hno⟩
-        · exact hno (t0 * (-dot (n2 c) u)) (by nlinarith only [ht0p, hlt]) (by convert hfu.2.1 using 1; ring)
-        · exact hno (t0 * dot (n2 c) u) (by nlinarith only [ht0p, hlt]) hfu.2.1
-      have hor : dot (n1 c) u = 0 ∨ dot (n2 c) u = 0 := by
-        by_contra hboth; push Not at hboth
-        have hs1ne : s1 ≠ 0 := by rcases hs1 with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> norm_num
-        have hs2ne : s2 ≠ 0 := by rcases hs2 with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> norm_num
-        have hpos1 : 0 < t0 * (s1 * dot (n1 c) u) :=
-          mul_pos ht0p (lt_of_le_of_ne hsign1 (mul_ne_zero hs1ne hboth.1).symm)
-        have hpos2 : 0 < t0 * (s2 * dot (n2 c) u) :=
-          mul_pos ht0p (lt_of_le_of_ne hsign2 (mul_ne_zero hs2ne hboth.2).symm)
-        have habs1 : s1 * dot (n1 c) u = |dot (n1 c) u| := by
-          rcases hs1 with ⟨rfl, _⟩ | ⟨rfl, _⟩
-          · rw [one_mul] at hsign1 ⊢; exact (abs_of_nonneg hsign1).symm
-          · rw [neg_one_mul] at hsign1 ⊢; exact (abs_of_nonpos (by linarith only [hsign1])).symm
-        have habs2 : s2 * dot (n2 c) u = |dot (n2 c) u| := by
-          rcases hs2 with ⟨rfl, _⟩ | ⟨rfl, _⟩
-          · rw [one_mul] at hsign2 ⊢; exact (abs_of_nonneg hsign2).symm
-          · rw [neg_one_mul] at hsign2 ⊢; exact (abs_of_nonpos (by linarith only [hsign2])).symm
-        have hin1 : x + t0 * dot (n1 c) u ∈ interior I1 := by
-          have hle : t0 * (s1 * dot (n1 c) u) ≤ ε1 := by rw [habs1]; exact ha_small
-          have hmem := (hE1 (t0 * (s1 * dot (n1 c) u)) hpos1.le hle).2 hpos1
-          have heq : x + s1 * (t0 * (s1 * dot (n1 c) u)) = x + t0 * dot (n1 c) u := by
-            linear_combination t0 * dot (n1 c) u * hs1sq
-          rwa [heq] at hmem
-        have hin2 : y + t0 * dot (n2 c) u ∈ interior I2 := by
-          have hle : t0 * (s2 * dot (n2 c) u) ≤ ε2 := by rw [habs2]; exact hb_small
-          have hmem := (hE2 (t0 * (s2 * dot (n2 c) u)) hpos2.le hle).2 hpos2
-          have heq : y + s2 * (t0 * (s2 * dot (n2 c) u)) = y + t0 * dot (n2 c) u := by
-            linear_combination t0 * dot (n2 c) u * hs2sq
-          rwa [heq] at hmem
-        rcases hfu.2.2 with h1 | h2
-        · exact h1 hin1
-        · exact h2 hin2
-      have hs3ne : Real.sqrt 3 / 2 ≠ 0 := hs3p.ne'
-      rcases hor with hz1 | hz2
-      · right
-        set k : ℝ := dot (n2 c) u / (Real.sqrt 3 / 2)
-        have heq_k : u = (k * u20.1, k * u20.2) := by
-          apply toCoord_inj c
-          apply Prod.ext
-          · simp only [toCoord, dot] at hn1u2 hz1 ⊢; linear_combination hz1 - k * hn1u2
-          · have hgoal : (toCoord c u).2 = k * dot (n2 c) u20 := by
-              change dot (n2 c) u = k * dot (n2 c) u20
-              rw [hn2u2]; dsimp only [k]; field_simp [hs3ne]
-            simpa [toCoord, dot, mul_add, mul_left_comm] using hgoal
-        have hk_sq : k ^ 2 = 1 := by
-          have h := congrArg (fun v => dot v v) heq_k
-          rw [hun] at h
-          have hr : dot (k * u20.1, k * u20.2) (k * u20.1, k * u20.2) = k ^ 2 * dot u20 u20 := by
-            unfold dot; ring
-          rw [hr, hu2n, mul_one] at h
-          exact h.symm
-        have hks2 : k = s2 := by
-          have hsk_nn : 0 ≤ s2 * k := by dsimp only [k]; rw [← mul_div_assoc]; exact div_nonneg hsign2 hs3p.le
-          have hsk_sq : (s2 * k) ^ 2 = 1 := by rw [mul_pow, hs2sq, hk_sq, one_mul]
-          have hsk_one : s2 * k = 1 := by nlinarith only [hsk_nn, hsk_sq]
-          linear_combination s2 * hsk_one - k * hs2sq
-        rw [heq_k, hks2]
-      · left
-        set k : ℝ := dot (n1 c) u / (Real.sqrt 3 / 2)
-        have heq_k : u = (k * u10.1, k * u10.2) := by
-          apply toCoord_inj c
-          apply Prod.ext
-          · have hgoal : (toCoord c u).1 = k * dot (n1 c) u10 := by
-              change dot (n1 c) u = k * dot (n1 c) u10
-              rw [hn1u1]; dsimp only [k]; field_simp [hs3ne]
-            simpa [toCoord, dot, mul_add, mul_left_comm] using hgoal
-          · simp only [toCoord, dot] at hn2u1 hz2 ⊢; linear_combination hz2 - k * hn2u1
-        have hk_sq : k ^ 2 = 1 := by
-          have h := congrArg (fun v => dot v v) heq_k
-          rw [hun] at h
-          have hr : dot (k * u10.1, k * u10.2) (k * u10.1, k * u10.2) = k ^ 2 * dot u10 u10 := by
-            unfold dot; ring
-          rw [hr, hu1n, mul_one] at h
-          exact h.symm
-        have hks1 : k = s1 := by
-          have hsk_nn : 0 ≤ s1 * k := by dsimp only [k]; rw [← mul_div_assoc]; exact div_nonneg hsign1 hs3p.le
-          have hsk_sq : (s1 * k) ^ 2 = 1 := by rw [mul_pow, hs1sq, hk_sq, one_mul]
-          have hsk_one : s1 * k = 1 := by nlinarith only [hsk_nn, hsk_sq]
-          linear_combination s1 * hsk_one - k * hs1sq
-        rw [heq_k, hks1]
-    rcases hdir u1 hu1 (fun t h0 h1 => (hfr t h0 h1).1) with rfl | rfl <;>
-      rcases hdir u2 hu2 (fun t h0 h1 => (hfr t h0 h1).2) with rfl | rfl
-    · exact absurd rfl hune
-    · rw [← hucos, hde]
-    · rw [← hucos, show dot e2 e1 = dot e1 e2 by unfold dot; ring, hde]
-    · exact absurd rfl hune
-  · intro hcos
-    subst hcos
-    obtain ⟨ε1, hε1, hE1⟩ := heps1
-    obtain ⟨ε2, hε2, hE2⟩ := heps2
-    have h1ne2 : e1 ≠ e2 := by
-      intro heq
-      have := congrArg (fun v => dot (n1 c) v) heq
-      simp only [dot] at hn1u1 hn1u2 this
-      dsimp only [e1, e2] at this
-      have hz : s1 * (Real.sqrt 3 / 2) = 0 := by linear_combination this - s1 * hn1u1 + s2 * hn1u2
-      rcases hs1 with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> linarith
-    have h1nopp : e1 ≠ (-e2.1, -e2.2) := by
-      intro heq
-      have := congrArg (fun v => dot (n1 c) v) heq
-      simp only [dot] at hn1u1 hn1u2 this
-      dsimp only [e1, e2] at this
-      have hz : s1 * (Real.sqrt 3 / 2) = 0 := by linear_combination this - s1 * hn1u1 - s2 * hn1u2
-      rcases hs1 with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> linarith
-    refine ⟨hpmem, hext, e1, e2, he1n, he2n, h1ne2, h1nopp, hde,
-      min ε1 ε2 / (Real.sqrt 3 / 2), by positivity, fun t ht0 htε => ?_⟩
-    have hts : t * (Real.sqrt 3 / 2) ≤ min ε1 ε2 := by
-      have := (le_div_iff₀ hs3p).mp htε; linarith
-    constructor
-    · rw [prod_frontier_iff hI1 hI2 hR]
-      have hx' : (toCoord c (p.1 + t * e1.1, p.2 + t * e1.2)).1 = x + s1 * (t * (Real.sqrt 3 / 2)) := by
-        have h := congrArg Prod.fst hpc; simp only [toCoord, dot] at h hn1u1 ⊢; dsimp only [e1]; linear_combination h + t * s1 * hn1u1
-      have hy' : (toCoord c (p.1 + t * e1.1, p.2 + t * e1.2)).2 = y := by
-        have h := congrArg Prod.snd hpc; simp only [toCoord, dot] at h hn2u1 ⊢; dsimp only [e1]; linear_combination h + t * s1 * hn2u1
-      rw [hx', hy']
-      exact ⟨(hE1 _ (by positivity) (hts.trans (min_le_left _ _))).1, hymem, Or.inr hy_nint⟩
-    · rw [prod_frontier_iff hI1 hI2 hR]
-      have hx' : (toCoord c (p.1 + t * e2.1, p.2 + t * e2.2)).1 = x := by
-        have h := congrArg Prod.fst hpc; simp only [toCoord, dot] at h hn1u2 ⊢; dsimp only [e2]; linear_combination h + t * s2 * hn1u2
-      have hy' : (toCoord c (p.1 + t * e2.1, p.2 + t * e2.2)).2 = y + s2 * (t * (Real.sqrt 3 / 2)) := by
-        have h := congrArg Prod.snd hpc; simp only [toCoord, dot] at h hn2u2 ⊢; dsimp only [e2]; linear_combination h + t * s2 * hn2u2
-      rw [hx', hy']
-      exact ⟨hxmem, (hE2 _ (by positivity) (hts.trans (min_le_right _ _))).1, Or.inl hx_nint⟩
-
-private lemma not_isCorner_of_int {c : Fin 3} {I1 I2 : Set ℝ}
-    (hI1 : IsProperInterval I1) (hI2 : IsProperInterval I2)
-    {R : Set Pt} (hR : R = {p : Pt | (toCoord c p).1 ∈ I1 ∧ (toCoord c p).2 ∈ I2})
-    {p : Pt} (h : (toCoord c p).1 ∈ interior I1 ∨ (toCoord c p).2 ∈ interior I2) :
-    ¬ IsCorner R p := by
-  rintro ⟨_, hpmem, hext, _⟩
-  rw [hR] at hpmem
-  rcases h with h1 | h2
-  · obtain ⟨δ, hδ, ha, hb⟩ := (interior_proper_mem I1 hI1 _).mp h1
-    set v : Pt := (δ * (b1 c).1, δ * (b1 c).2)
-    have hpv : (p.1 + v.1, p.2 + v.2) ∈ R := by
-      rw [hR]; refine ⟨?_, ?_⟩
-      · have h11 := dot_n1_b1 c; unfold dot at h11
-        have : (toCoord c (p.1 + v.1, p.2 + v.2)).1 = (toCoord c p).1 + δ := by
-          simp only [toCoord, dot, v]; linear_combination δ * h11
-        rwa [this]
-      · have h21 := dot_n2_b1 c; unfold dot at h21
-        have : (toCoord c (p.1 + v.1, p.2 + v.2)).2 = (toCoord c p).2 := by
-          simp only [toCoord, dot, v]; linear_combination δ * h21
-        rw [this]; exact hpmem.2
-    have hmv : (p.1 - v.1, p.2 - v.2) ∈ R := by
-      rw [hR]; refine ⟨?_, ?_⟩
-      · have h11 := dot_n1_b1 c; unfold dot at h11
-        have : (toCoord c (p.1 - v.1, p.2 - v.2)).1 = (toCoord c p).1 - δ := by
-          simp only [toCoord, dot, v]; linear_combination -δ * h11
-        rwa [this]
-      · have h21 := dot_n2_b1 c; unfold dot at h21
-        have : (toCoord c (p.1 - v.1, p.2 - v.2)).2 = (toCoord c p).2 := by
-          simp only [toCoord, dot, v]; linear_combination -δ * h21
-        rw [this]; exact hpmem.2
-    have hv0 := hext v hpv hmv
-    have := congrArg (fun q => dot (n1 c) q) hv0
-    have h11 := dot_n1_b1 c; simp only [dot, v] at h11 this
-    have : δ = 0 := by linear_combination this - δ * h11
-    exact hδ.ne' this
-  · obtain ⟨δ, hδ, ha, hb⟩ := (interior_proper_mem I2 hI2 _).mp h2
-    set v : Pt := (δ * (b2 c).1, δ * (b2 c).2)
-    have hpv : (p.1 + v.1, p.2 + v.2) ∈ R := by
-      rw [hR]; refine ⟨?_, ?_⟩
-      · have h12 := dot_n1_b2 c; unfold dot at h12
-        have : (toCoord c (p.1 + v.1, p.2 + v.2)).1 = (toCoord c p).1 := by
-          simp only [toCoord, dot, v]; linear_combination δ * h12
-        rw [this]; exact hpmem.1
-      · have h22 := dot_n2_b2 c; unfold dot at h22
-        have : (toCoord c (p.1 + v.1, p.2 + v.2)).2 = (toCoord c p).2 + δ := by
-          simp only [toCoord, dot, v]; linear_combination δ * h22
-        rwa [this]
-    have hmv : (p.1 - v.1, p.2 - v.2) ∈ R := by
-      rw [hR]; refine ⟨?_, ?_⟩
-      · have h12 := dot_n1_b2 c; unfold dot at h12
-        have : (toCoord c (p.1 - v.1, p.2 - v.2)).1 = (toCoord c p).1 := by
-          simp only [toCoord, dot, v]; linear_combination -δ * h12
-        rw [this]; exact hpmem.1
-      · have h22 := dot_n2_b2 c; unfold dot at h22
-        have : (toCoord c (p.1 - v.1, p.2 - v.2)).2 = (toCoord c p).2 - δ := by
-          simp only [toCoord, dot, v]; linear_combination -δ * h22
-        rwa [this]
-    have hv0 := hext v hpv hmv
-    have := congrArg (fun q => dot (n2 c) q) hv0
-    have h22 := dot_n2_b2 c; simp only [dot, v] at h22 this
-    have : δ = 0 := by linear_combination this - δ * h22
-    exact hδ.ne' this
-
-private lemma not_bounded_of_ray {c : Fin 3} {I1 I2 : Set ℝ}
-    {R : Set Pt} (hR : R = {p : Pt | (toCoord c p).1 ∈ I1 ∧ (toCoord c p).2 ∈ I2})
-    (h : (∃ x0 ∈ I1, ∀ t : ℝ, 0 ≤ t → ∃ y ∈ I2, t ≤ |y|) ∨
-         (∃ y0 ∈ I2, ∀ t : ℝ, 0 ≤ t → ∃ x ∈ I1, t ≤ |x|)) :
-    ¬ IsBoundedPt R := by
+theorem unbdd {n m : Pt} {σ : ℝ} (F : Frame n m σ) {I J : Set ℝ} {x : ℝ} (hx : x ∈ I)
+    (hJ : Unb J) : ¬ IsBoundedPt (Reg n m I J) := by
   rintro ⟨M, hM⟩
-  have hbound : ∀ p ∈ R, |dot (n1 c) p| ≤ 2 * max M 0 ∧ |dot (n2 c) p| ≤ 2 * max M 0 := by
-    intro p hp
-    obtain ⟨h1, h2⟩ := hM p hp
-    have hM0 : 0 ≤ max M 0 := le_max_right _ _
-    have hn1 : |(n1 c).1| ≤ 1 ∧ |(n1 c).2| ≤ 1 := by
-      have hs : (n1 c).1 * (n1 c).1 + (n1 c).2 * (n1 c).2 = 1 := hexNormal_norm_sq (c + 1)
-      exact ⟨abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (n1 c).2]) (by norm_num),
-             abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (n1 c).1]) (by norm_num)⟩
-    have hn2 : |(n2 c).1| ≤ 1 ∧ |(n2 c).2| ≤ 1 := by
-      have hs : (n2 c).1 * (n2 c).1 + (n2 c).2 * (n2 c).2 = 1 := hexNormal_norm_sq (c + 2)
-      exact ⟨abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (n2 c).2]) (by norm_num),
-             abs_le_of_sq_le_sq (by nlinarith [sq_nonneg (n2 c).1]) (by norm_num)⟩
+  obtain ⟨y, hy, hl⟩ := hJ (2*M)
+  have e1 := pt_n F x y
+  have e2 := pt_m F x y
+  obtain ⟨h1, h2⟩ := hM (pt n m σ x y) ⟨by rw [e1]; exact hx, by rw [e2]; exact hy⟩
+  obtain ⟨c1, c2⟩ := comp_le F.mm
+  rw [← e2] at hl
+  unfold dot at hl
+  have := abs_add_le (m.1 * (pt n m σ x y).1) (m.2 * (pt n m σ x y).2)
+  rw [abs_mul, abs_mul] at this
+  nlinarith [abs_nonneg (pt n m σ x y).1, abs_nonneg (pt n m σ x y).2]
+
+theorem bdd {n m : Pt} {σ : ℝ} (F : Frame n m σ) (a b c d : ℝ) :
+    IsBoundedPt (Reg n m (Set.Icc a b) (Set.Icc c d)) := by
+  obtain ⟨n1, n2⟩ := comp_le F.nn
+  obtain ⟨m1, m2⟩ := comp_le F.mm
+  have hσ : |σ| ≤ 1 := by rcases F.sq with h | h <;> rw [h, abs_le] <;> norm_num
+  have key : ∀ x y u v X Y : ℝ, |x| ≤ X → |y| ≤ Y → |u| ≤ 1 → |v| ≤ 1 →
+      |4/3*((x+σ*y)*u+(y+σ*x)*v)| ≤ 4*(X+Y) := by
+    intro x y u v X Y hx hy hu hv
+    have g1 : |x+σ*y| ≤ X+Y := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul]; nlinarith [abs_nonneg y]
+    have g2 : |y+σ*x| ≤ X+Y := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul]; nlinarith [abs_nonneg x]
+    have g3 := abs_add_le ((x+σ*y)*u) ((y+σ*x)*v)
+    rw [abs_mul (x+σ*y), abs_mul (y+σ*x)] at g3
+    rw [abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 4/3)]
+    nlinarith [abs_nonneg (x+σ*y), abs_nonneg (y+σ*x)]
+  refine ⟨4*((|a|+|b|)+(|c|+|d|)), ?_⟩
+  rintro p ⟨⟨h1, h2⟩, h3, h4⟩
+  have k : ∀ x a b : ℝ, a ≤ x → x ≤ b → |x| ≤ |a|+|b| := by
+    intro x a b h1 h2
+    rw [abs_le]; constructor
+    · linarith [neg_abs_le a, abs_nonneg b]
+    · linarith [le_abs_self b, abs_nonneg a]
+  rw [pt_eq F p]
+  exact ⟨key _ _ _ _ _ _ (k _ _ _ h1 h2) (k _ _ _ h3 h4) n1 m1,
+    key _ _ _ _ _ _ (k _ _ _ h1 h2) (k _ _ _ h3 h4) n2 m2⟩
+
+/-- the only non-mid point -/
+def Only (I : Set ℝ) (a : ℝ) : Prop := ∀ x ∈ I, ¬ Mid I x → x = a
+
+theorem End.mem {I : Set ℝ} {s a : ℝ} (h : End I s a) : a ∈ I := by
+  obtain ⟨-, -, δ, hd, h⟩ := h
+  simpa using h 0 le_rfl hd.le
+
+theorem sector {n m : Pt} {σ : ℝ} (F : Frame n m σ) {I J : Set ℝ} {s t a b : ℝ}
+    (hI : End I s a) (hJ : End J t b) (oI : Only I a) (oJ : Only J b) (hu : Unb J) :
+    IsSector60 (Reg n m I J) ∨ IsSector120 (Reg n m I J) := by
+  have hc := corner F hI hJ
+  have hiff : ∀ p, IsCorner (Reg n m I J) p ↔ p = pt n m σ a b := by
+    intro p
     constructor
-    · calc |dot (n1 c) p| = |(n1 c).1 * p.1 + (n1 c).2 * p.2| := rfl
-        _ ≤ |(n1 c).1 * p.1| + |(n1 c).2 * p.2| := abs_add_le _ _
-        _ = |(n1 c).1| * |p.1| + |(n1 c).2| * |p.2| := by rw [abs_mul, abs_mul]
-        _ ≤ 1 * max M 0 + 1 * max M 0 := by
-            nlinarith [abs_nonneg (n1 c).1, abs_nonneg (n1 c).2, abs_nonneg p.1, abs_nonneg p.2,
-              le_max_left M 0]
-        _ = 2 * max M 0 := by ring
-    · calc |dot (n2 c) p| = |(n2 c).1 * p.1 + (n2 c).2 * p.2| := rfl
-        _ ≤ |(n2 c).1 * p.1| + |(n2 c).2 * p.2| := abs_add_le _ _
-        _ = |(n2 c).1| * |p.1| + |(n2 c).2| * |p.2| := by rw [abs_mul, abs_mul]
-        _ ≤ 1 * max M 0 + 1 * max M 0 := by
-            nlinarith [abs_nonneg (n2 c).1, abs_nonneg (n2 c).2, abs_nonneg p.1, abs_nonneg p.2,
-              le_max_left M 0]
-        _ = 2 * max M 0 := by ring
-  set T : ℝ := 2 * max M 0 + 1
-  have hT : 0 ≤ T := by positivity
-  rcases h with ⟨x0, hx0, hray⟩ | ⟨y0, hy0, hray⟩
-  · obtain ⟨y, hy, hly⟩ := hray T hT
-    have hp : fromCoord c (x0, y) ∈ R := by rw [hR]; simp [toCoord_fromCoord, hx0, hy]
-    have hb := (hbound _ hp).2
-    have hcy : dot (n2 c) (fromCoord c (x0, y)) = y := congrArg Prod.snd (toCoord_fromCoord c (x0, y))
-    rw [hcy] at hb; linarith
-  · obtain ⟨x, hx, hlx⟩ := hray T hT
-    have hp : fromCoord c (x, y0) ∈ R := by rw [hR]; simp [toCoord_fromCoord, hx, hy0]
-    have hb := (hbound _ hp).1
-    have hcx : dot (n1 c) (fromCoord c (x, y0)) = x := congrArg Prod.fst (toCoord_fromCoord c (x, y0))
-    rw [hcx] at hb; linarith
+    · intro h
+      obtain ⟨h1, h2, h3⟩ := not_mid F h
+      rw [pt_eq F p, oI _ h1 h3, oJ _ h2 (not_mid' F h)]
+    · rintro rfl; exact ⟨_, hc⟩
+  have hv : s*t*σ = 1/2 ∨ s*t*σ = -1/2 := by
+    rcases hI.1 with h | h <;> rcases hJ.1 with h' | h' <;> rcases F.sq with h'' | h'' <;>
+      rw [h, h', h''] <;> norm_num
+  rcases hv with h | h <;> rw [h] at hc
+  · exact Or.inl ⟨unbdd F hI.mem hu, _, hiff, hc⟩
+  · exact Or.inr ⟨unbdd F hI.mem hu, _, hiff, hc⟩
 
-private lemma bounded_of_Icc {c : Fin 3} {a1 b1' a2 b2' : ℝ}
-    {R : Set Pt} (hR : R = {p : Pt | (toCoord c p).1 ∈ Set.Icc a1 b1' ∧ (toCoord c p).2 ∈ Set.Icc a2 b2'}) :
-    IsBoundedPt R := by
-  set K1 := max |a1| |b1'|
-  set K2 := max |a2| |b2'|
-  set B := |(b1 c).1| + |(b1 c).2| + |(b2 c).1| + |(b2 c).2|
-  refine ⟨(K1 + K2) * B, fun p hp => ?_⟩
-  rw [hR] at hp
-  have hx : |(toCoord c p).1| ≤ K1 := abs_le.mpr ⟨by linarith [neg_abs_le a1, le_max_left |a1| |b1'|, hp.1.1],
-    by linarith [le_abs_self b1', le_max_right |a1| |b1'|, hp.1.2]⟩
-  have hy : |(toCoord c p).2| ≤ K2 := abs_le.mpr ⟨by linarith [neg_abs_le a2, le_max_left |a2| |b2'|, hp.2.1],
-    by linarith [le_abs_self b2', le_max_right |a2| |b2'|, hp.2.2]⟩
-  have heq := fromCoord_toCoord c p
-  have hp1 : p.1 = (toCoord c p).1 * (b1 c).1 + (toCoord c p).2 * (b2 c).1 :=
-    (congrArg Prod.fst heq).symm
-  have hp2 : p.2 = (toCoord c p).1 * (b1 c).2 + (toCoord c p).2 * (b2 c).2 :=
-    (congrArg Prod.snd heq).symm
-  have hK1 : 0 ≤ K1 := le_trans (abs_nonneg _) (le_max_left _ _)
-  have hK2 : 0 ≤ K2 := le_trans (abs_nonneg _) (le_max_left _ _)
-  constructor
-  · rw [hp1]
-    calc |(toCoord c p).1 * (b1 c).1 + (toCoord c p).2 * (b2 c).1|
-        ≤ |(toCoord c p).1| * |(b1 c).1| + |(toCoord c p).2| * |(b2 c).1| := by
-            simpa [abs_mul] using abs_add_le ((toCoord c p).1 * (b1 c).1) ((toCoord c p).2 * (b2 c).1)
-      _ ≤ (K1 + K2) * B := by
-            dsimp only [B]; nlinarith [abs_nonneg (b1 c).1, abs_nonneg (b1 c).2,
-              abs_nonneg (b2 c).1, abs_nonneg (b2 c).2]
-  · rw [hp2]
-    calc |(toCoord c p).1 * (b1 c).2 + (toCoord c p).2 * (b2 c).2|
-        ≤ |(toCoord c p).1| * |(b1 c).2| + |(toCoord c p).2| * |(b2 c).2| := by
-            simpa [abs_mul] using abs_add_le ((toCoord c p).1 * (b1 c).2) ((toCoord c p).2 * (b2 c).2)
-      _ ≤ (K1 + K2) * B := by
-            dsimp only [B]; nlinarith [abs_nonneg (b1 c).1, abs_nonneg (b1 c).2,
-              abs_nonneg (b2 c).1, abs_nonneg (b2 c).2]
+theorem icc_lo {a b : ℝ} (h : a < b) : End (Set.Icc a b) 1 a :=
+  ⟨Or.inl rfl, fun x hx => by linarith [hx.1], b - a, by linarith,
+    fun t h1 h2 => ⟨by linarith, by linarith⟩⟩
+theorem icc_hi {a b : ℝ} (h : a < b) : End (Set.Icc a b) (-1) b :=
+  ⟨Or.inr rfl, fun x hx => by linarith [hx.2], b - a, by linarith,
+    fun t h1 h2 => ⟨by linarith, by linarith⟩⟩
+theorem ici_lo (a : ℝ) : End (Set.Ici a) 1 a :=
+  ⟨Or.inl rfl, fun x hx => by linarith [Set.mem_Ici.1 hx], 1, by norm_num,
+    fun t h1 h2 => Set.mem_Ici.2 (by linarith)⟩
+theorem iic_hi (a : ℝ) : End (Set.Iic a) (-1) a :=
+  ⟨Or.inr rfl, fun x hx => by linarith [Set.mem_Iic.1 hx], 1, by norm_num,
+    fun t h1 h2 => Set.mem_Iic.2 (by linarith)⟩
+theorem ici_only (a : ℝ) : Only (Set.Ici a) a := by
+  intro x hx h
+  by_contra hne
+  have : a < x := lt_of_le_of_ne hx (Ne.symm hne)
+  exact h ⟨x - a, by linarith, Set.mem_Ici.2 (by linarith), Set.mem_Ici.2 (by linarith)⟩
+theorem iic_only (a : ℝ) : Only (Set.Iic a) a := by
+  intro x hx h
+  by_contra hne
+  have : x < a := lt_of_le_of_ne hx hne
+  exact h ⟨a - x, by linarith, Set.mem_Iic.2 (by linarith), Set.mem_Iic.2 (by linarith)⟩
+theorem icc_only {a b x : ℝ} (hx : x ∈ Set.Icc a b) (h : ¬ Mid (Set.Icc a b) x) :
+    x = a ∨ x = b := by
+  by_contra hne
+  push Not at hne
+  have h1 : a < x := lt_of_le_of_ne hx.1 (Ne.symm hne.1)
+  have h2 : x < b := lt_of_le_of_ne hx.2 hne.2
+  refine h ⟨min (x-a) (b-x), lt_min (by linarith) (by linarith), ?_, ?_⟩ <;>
+    constructor <;> linarith [min_le_left (x-a) (b-x), min_le_right (x-a) (b-x),
+      lt_min (show 0 < x-a by linarith) (show 0 < b-x by linarith)]
+theorem ici_unb (a : ℝ) : Unb (Set.Ici a) := fun K =>
+  ⟨|a|+|K|+1, Set.mem_Ici.2 (by linarith [le_abs_self a, abs_nonneg K]),
+    lt_of_lt_of_le (by linarith [le_abs_self K, abs_nonneg a]) (le_abs_self _)⟩
+theorem iic_unb (a : ℝ) : Unb (Set.Iic a) := fun K =>
+  ⟨-(|a|+|K|+1), Set.mem_Iic.2 (by linarith [neg_abs_le a, abs_nonneg K]), by
+    rw [abs_neg]
+    exact lt_of_lt_of_le (by linarith [le_abs_self K, abs_nonneg a]) (le_abs_self _)⟩
 
-private lemma corner_imp_ends {c : Fin 3} {I1 I2 : Set ℝ}
-    (hI1 : IsProperInterval I1) (hI2 : IsProperInterval I2)
-    {R : Set Pt} (hR : R = {p : Pt | (toCoord c p).1 ∈ I1 ∧ (toCoord c p).2 ∈ I2})
-    {p : Pt} (hp : IsCorner R p) :
-    (toCoord c p).1 ∈ I1 ∧ (toCoord c p).1 ∉ interior I1 ∧
-    (toCoord c p).2 ∈ I2 ∧ (toCoord c p).2 ∉ interior I2 := by
-  have hmem : p ∈ R := by obtain ⟨_, h, _⟩ := hp; exact h
-  rw [hR] at hmem
-  by_contra h
-  apply not_isCorner_of_int hI1 hI2 hR _ hp
-  push Not at h
-  by_cases h1 : (toCoord c p).1 ∈ interior I1
-  · exact Or.inl h1
-  · exact Or.inr (h hmem.1 h1 hmem.2)
+theorem pt_ne {n m : Pt} {σ : ℝ} (F : Frame n m σ) {x y x' y' : ℝ} (h : x ≠ x' ∨ y ≠ y') :
+    pt n m σ x y ≠ pt n m σ x' y' := by
+  intro he
+  have h1 := pt_n F x y
+  have h2 := pt_m F x y
+  rw [he, pt_n F] at h1
+  rw [he, pt_m F] at h2
+  rcases h with h | h
+  · exact h h1.symm
+  · exact h h2.symm
 
-private lemma fromCoord_inj_pair (c : Fin 3) {x1 y1 x2 y2 : ℝ}
-    (h : fromCoord c (x1, y1) = fromCoord c (x2, y2)) : x1 = x2 ∧ y1 = y2 := by
-  have := congrArg (toCoord c) h
-  rw [toCoord_fromCoord, toCoord_fromCoord] at this
-  exact ⟨congrArg Prod.fst this, congrArg Prod.snd this⟩
+theorem half {n m : Pt} {σ : ℝ} (F : Frame n m σ) {J : Set ℝ} {t a b c : ℝ} (hab : a < b)
+    (hJ : End J t c) (oJ : Only J c) (hu : Unb J) :
+    IsHalfStrip (Reg n m (Set.Icc a b) J) := by
+  have c1 := corner F (icc_lo hab) hJ
+  have c2 := corner F (icc_hi hab) hJ
+  have hiff : ∀ p, IsCorner (Reg n m (Set.Icc a b) J) p ↔
+      p = pt n m σ a c ∨ p = pt n m σ b c := by
+    intro p
+    constructor
+    · intro h
+      obtain ⟨h1, h2, h3⟩ := not_mid F h
+      have h4 := oJ _ h2 (not_mid' F h)
+      rcases icc_only h1 h3 with h5 | h5
+      · left; rw [pt_eq F p, h4, h5]
+      · right; rw [pt_eq F p, h4, h5]
+    · rintro (rfl | rfl)
+      · exact ⟨_, c1⟩
+      · exact ⟨_, c2⟩
+  have hub := unbdd F (icc_lo hab).mem hu
+  have hv : (1*t*σ = 1/2 ∧ -1*t*σ = -1/2) ∨ (1*t*σ = -1/2 ∧ -1*t*σ = 1/2) := by
+    rcases hJ.1 with h' | h' <;> rcases F.sq with h'' | h'' <;>
+      rw [h', h''] <;> norm_num
+  rcases hv with ⟨e1, e2⟩ | ⟨e1, e2⟩ <;> rw [e1] at c1 <;> rw [e2] at c2
+  · exact ⟨hub, _, _, pt_ne F (Or.inl hab.ne), hiff, c1, c2⟩
+  · exact ⟨hub, _, _, pt_ne F (Or.inl hab.ne'), fun p => (hiff p).trans or_comm, c2, c1⟩
 
-private lemma part2_classify (c : Fin 3) (R : Set Pt)
-    (hhex : IsHexRegion c R) (hint : HasNonemptyInt R) :
+theorem para {n m : Pt} {σ : ℝ} (F : Frame n m σ) {a b c d : ℝ} (hab : a < b) (hcd : c < d) :
+    IsParallelogram (Reg n m (Set.Icc a b) (Set.Icc c d)) := by
+  have c1 := corner F (icc_lo hab) (icc_lo hcd)
+  have c2 := corner F (icc_hi hab) (icc_hi hcd)
+  have c3 := corner F (icc_lo hab) (icc_hi hcd)
+  have c4 := corner F (icc_hi hab) (icc_lo hcd)
+  have hiff : ∀ p, IsCorner (Reg n m (Set.Icc a b) (Set.Icc c d)) p ↔
+      p = pt n m σ a c ∨ p = pt n m σ b d ∨ p = pt n m σ a d ∨ p = pt n m σ b c := by
+    intro p
+    constructor
+    · intro h
+      obtain ⟨h1, h2, h3⟩ := not_mid F h
+      have h0 := pt_eq F p
+      rcases icc_only h1 h3 with h5 | h5 <;> rcases icc_only h2 (not_mid' F h) with h4 | h4 <;>
+        rw [h4, h5] at h0 <;> tauto
+    · rintro (rfl | rfl | rfl | rfl)
+      · exact ⟨_, c1⟩
+      · exact ⟨_, c2⟩
+      · exact ⟨_, c3⟩
+      · exact ⟨_, c4⟩
+  have n1 := hab.ne
+  have n2 := hcd.ne
+  have n3 := hab.ne'
+  have n4 := hcd.ne'
+  refine ⟨bdd F a b c d, ?_⟩
+  rcases F.sq with h | h
+  · refine ⟨_, _, _, _, pt_ne F (Or.inl n1), pt_ne F (Or.inr n2), pt_ne F (Or.inl n1),
+      pt_ne F (Or.inl n3), pt_ne F (Or.inr n4), pt_ne F (Or.inl n1), hiff, ?_, ?_, ?_, ?_⟩
+    · convert c1 using 1; rw [h]; norm_num
+    · convert c2 using 1; rw [h]; norm_num
+    · convert c3 using 1; rw [h]; norm_num
+    · convert c4 using 1; rw [h]; norm_num
+  · refine ⟨pt n m σ a d, pt n m σ b c, pt n m σ a c, pt n m σ b d,
+      pt_ne F (Or.inl n1), pt_ne F (Or.inr n4), pt_ne F (Or.inl n1),
+      pt_ne F (Or.inl n3), pt_ne F (Or.inr n2), pt_ne F (Or.inl n1),
+      fun p => (hiff p).trans (by tauto), ?_, ?_, ?_, ?_⟩
+    · convert c3 using 1; rw [h]; norm_num
+    · convert c4 using 1; rw [h]; norm_num
+    · convert c1 using 1; rw [h]; norm_num
+    · convert c2 using 1; rw [h]; norm_num
+
+def Typ (I : Set ℝ) : Prop :=
+  (∃ a b, a < b ∧ I = Set.Icc a b) ∨ (∃ a, I = Set.Ici a) ∨ (∃ a, I = Set.Iic a) ∨ I = Set.univ
+
+theorem typ (L U : Set ℝ) {x y : ℝ} (hxy : x < y)
+    (hx : x ∈ {z : ℝ | (∀ a ∈ L, a ≤ z) ∧ ∀ b ∈ U, z ≤ b})
+    (hy : y ∈ {z : ℝ | (∀ a ∈ L, a ≤ z) ∧ ∀ b ∈ U, z ≤ b}) :
+    Typ {z : ℝ | (∀ a ∈ L, a ≤ z) ∧ ∀ b ∈ U, z ≤ b} := by
+  have hL : L.Nonempty → ∀ z, (∀ a ∈ L, a ≤ z) ↔ sSup L ≤ z := fun h z =>
+    (csSup_le_iff ⟨x, hx.1⟩ h).symm
+  have hU : U.Nonempty → ∀ z, (∀ b ∈ U, z ≤ b) ↔ z ≤ sInf U := fun h z =>
+    (le_csInf_iff ⟨y, hy.2⟩ h).symm
+  rcases L.eq_empty_or_nonempty with h1 | h1 <;> rcases U.eq_empty_or_nonempty with h2 | h2
+  · right; right; right; ext z; simp [h1, h2]
+  · right; right; left; refine ⟨sInf U, ?_⟩; ext z
+    rw [Set.mem_setOf_eq, hU h2]; simp [h1]
+  · right; left; refine ⟨sSup L, ?_⟩; ext z
+    rw [Set.mem_setOf_eq, hL h1]; simp [h2]
+  · left; refine ⟨sSup L, sInf U, ?_, ?_⟩
+    · exact lt_of_le_of_lt ((hL h1 _).1 hx.1) (lt_of_lt_of_le hxy ((hU h2 _).1 hy.2))
+    · ext z; rw [Set.mem_setOf_eq, hL h1, hU h2]; rfl
+
+theorem flat {n m : Pt} {σ : ℝ} (F : Frame n m σ) {c : Fin 3} {j : Fin 3} (hj : j ≠ c)
+    (hn : n = hexNormal j) {I : Set ℝ} (hI : Typ I) :
+    IsStrip c (Reg n m I Set.univ) ∨ IsHalfPlane c (Reg n m I Set.univ) ∨
+      Reg n m I Set.univ = Set.univ := by
+  have nc : ∀ p, ¬ IsCorner (Reg n m I Set.univ) p := fun p h =>
+    not_mid' F h ⟨1, one_pos, trivial, trivial⟩
+  have uu : Unb Set.univ := fun K => ⟨|K|+1, trivial,
+    lt_of_lt_of_le (by linarith [le_abs_self K]) (le_abs_self _)⟩
+  have ub : ∀ x ∈ I, ¬ IsBoundedPt (Reg n m I Set.univ) := fun x hx => unbdd F hx uu
+  subst hn
+  rcases hI with ⟨a, b, hab, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ | rfl
+  · left
+    exact ⟨nc, ub a (icc_lo hab).mem, j, hj, a, b, hab, by ext p; simp [Reg]⟩
+  · right; left
+    exact ⟨nc, ub a (ici_lo a).mem, j, hj, a, Or.inl (by ext p; simp [Reg])⟩
+  · right; left
+    exact ⟨nc, ub a (iic_hi a).mem, j, hj, a, Or.inr (by ext p; simp [Reg])⟩
+  · right; right; ext p; simp [Reg]
+
+theorem shape {n m : Pt} {σ : ℝ} (F : Frame n m σ) {c j k : Fin 3} (hj : j ≠ c) (hk : k ≠ c)
+    (hn : n = hexNormal j) (hm : m = hexNormal k) {I J : Set ℝ} (hI : Typ I) (hJ : Typ J)
+    {R : Set Pt} (hR : R = Reg n m I J) :
     IsParallelogram R ∨ IsHalfStrip R ∨ IsSector60 R ∨ IsSector120 R ∨
-    IsStrip c R ∨ IsHalfPlane c R ∨ R = Set.univ := by
-  obtain ⟨L, U, rfl⟩ := hhex
-  set R : Set Pt := {p : Pt | ∀ j : Fin 3, j ≠ c →
-    (∀ a ∈ L j, a ≤ dot (hexNormal j) p) ∧ (∀ b ∈ U j, dot (hexNormal j) p ≤ b)}
-  set I1 : Set ℝ := {x : ℝ | (∀ a ∈ L (c + 1), a ≤ x) ∧ (∀ b ∈ U (c + 1), x ≤ b)}
-  set I2 : Set ℝ := {y : ℝ | (∀ a ∈ L (c + 2), a ≤ y) ∧ (∀ b ∈ U (c + 2), y ≤ b)}
-  have hR_eq : R = {p : Pt | (toCoord c p).1 ∈ I1 ∧ (toCoord c p).2 ∈ I2} := by
-    ext p; simp only [R, I1, I2, toCoord, n1, n2, Set.mem_ofPred_eq]
+      IsStrip c R ∨ IsHalfPlane c R ∨ R = Set.univ := by
+  subst hR
+  have hI' := hI
+  have hJ' := hJ
+  rcases hJ with ⟨a, b, hab, rfl⟩ | ⟨a, rfl⟩ | ⟨a, rfl⟩ | rfl
+  · rcases hI with ⟨d, e, hde, rfl⟩ | ⟨d, rfl⟩ | ⟨d, rfl⟩ | rfl
+    · exact Or.inl (para F hde hab)
+    · rw [Reg_swap]
+      exact Or.inr (Or.inl (half F.swap hab (ici_lo d) (ici_only d) (ici_unb d)))
+    · rw [Reg_swap]
+      exact Or.inr (Or.inl (half F.swap hab (iic_hi d) (iic_only d) (iic_unb d)))
+    · rw [Reg_swap]
+      have := flat F.swap hk hm hJ'
+      tauto
+  · rcases hI with ⟨d, e, hde, rfl⟩ | ⟨d, rfl⟩ | ⟨d, rfl⟩ | rfl
+    · exact Or.inr (Or.inl (half F hde (ici_lo a) (ici_only a) (ici_unb a)))
+    · have := sector F (ici_lo d) (ici_lo a) (ici_only d) (ici_only a) (ici_unb a)
+      tauto
+    · have := sector F (iic_hi d) (ici_lo a) (iic_only d) (ici_only a) (ici_unb a)
+      tauto
+    · rw [Reg_swap]
+      have := flat F.swap hk hm hJ'
+      tauto
+  · rcases hI with ⟨d, e, hde, rfl⟩ | ⟨d, rfl⟩ | ⟨d, rfl⟩ | rfl
+    · exact Or.inr (Or.inl (half F hde (iic_hi a) (iic_only a) (iic_unb a)))
+    · have := sector F (ici_lo d) (iic_hi a) (ici_only d) (iic_only a) (iic_unb a)
+      tauto
+    · have := sector F (iic_hi d) (iic_hi a) (iic_only d) (iic_only a) (iic_unb a)
+      tauto
+    · rw [Reg_swap]
+      have := flat F.swap hk hm hJ'
+      tauto
+  · have := flat F hj hn hI'
+    tauto
+
+theorem two_pts {n : Pt} (hn : dot n n = 1) {R : Set Pt} (h : HasNonemptyInt R) :
+    ∃ p ∈ R, ∃ q ∈ R, dot n p < dot n q := by
+  obtain ⟨p, ε, he, h⟩ := h
+  obtain ⟨c1, c2⟩ := comp_le hn
+  refine ⟨p, h p (by simpa using he) (by simpa using he),
+    (p.1 + ε/2*n.1, p.2 + ε/2*n.2), h _ ?_ ?_, ?_⟩
+  · simp only [add_sub_cancel_left]
+    rw [abs_mul, abs_of_pos (by linarith : 0 < ε/2)]; nlinarith
+  · simp only [add_sub_cancel_left]
+    rw [abs_mul, abs_of_pos (by linarith : 0 < ε/2)]; nlinarith
+  · rw [dot_add, hn]; linarith
+
+theorem fin_shape {σ : ℝ} {c j k : Fin 3} (F : Frame (hexNormal j) (hexNormal k) σ)
+    (hj : j ≠ c) (hk : k ≠ c) (hall : ∀ i, i ≠ c → i = j ∨ i = k) {R : Set Pt}
+    (h : IsHexRegion c R) (hR : HasNonemptyInt R) :
+    IsParallelogram R ∨ IsHalfStrip R ∨ IsSector60 R ∨ IsSector120 R ∨
+      IsStrip c R ∨ IsHalfPlane c R ∨ R = Set.univ := by
+  obtain ⟨L, U, h⟩ := h
+  have hr : R = Reg (hexNormal j) (hexNormal k)
+      {z : ℝ | (∀ a ∈ L j, a ≤ z) ∧ ∀ b ∈ U j, z ≤ b}
+      {z : ℝ | (∀ a ∈ L k, a ≤ z) ∧ ∀ b ∈ U k, z ≤ b} := by
+    rw [h]; ext p
     constructor
-    · intro h; exact ⟨h (c + 1) (j1_ne_c c), h (c + 2) (j2_ne_c c)⟩
-    · intro ⟨h1, h2⟩ j hj
-      rcases j_cases c j hj with rfl | rfl
+    · intro hp; exact ⟨hp j hj, hp k hk⟩
+    · rintro ⟨h1, h2⟩ i hi
+      rcases hall i hi with rfl | rfl
       · exact h1
       · exact h2
-  obtain ⟨p0, ε, hε, hball⟩ := hint
-  have hI1_mid : ∃ x δ : ℝ, 0 < δ ∧
-      ∀ t : ℝ, |t - x| < δ → (∀ a ∈ L (c + 1), a ≤ t) ∧ (∀ b ∈ U (c + 1), t ≤ b) := by
-    set B := |(b1 c).1| + |(b1 c).2| + 1
-    have hB : 0 < B := by positivity
-    refine ⟨(toCoord c p0).1, ε / B, by positivity, fun t ht => ?_⟩
-    set q := fromCoord c (t, (toCoord c p0).2)
-    have hq_diff : q.1 - p0.1 = (t - (toCoord c p0).1) * (b1 c).1 ∧
-        q.2 - p0.2 = (t - (toCoord c p0).1) * (b1 c).2 := by
-      have hp0 := fromCoord_toCoord c p0
-      have e1 := congrArg Prod.fst hp0
-      have e2 := congrArg Prod.snd hp0
-      dsimp only [q, fromCoord] at e1 e2 ⊢
-      constructor <;> linarith
-    have hq_mem : q ∈ R := by
-      apply hball
-      · rw [hq_diff.1, abs_mul]
-        have h1 : |t - (toCoord c p0).1| * B < ε := by rwa [lt_div_iff₀ hB] at ht
-        nlinarith [abs_nonneg (t - (toCoord c p0).1), abs_nonneg (b1 c).1, abs_nonneg (b1 c).2]
-      · rw [hq_diff.2, abs_mul]
-        have h1 : |t - (toCoord c p0).1| * B < ε := by rwa [lt_div_iff₀ hB] at ht
-        nlinarith [abs_nonneg (t - (toCoord c p0).1), abs_nonneg (b1 c).1, abs_nonneg (b1 c).2]
-    rw [hR_eq] at hq_mem
-    have hqc : (toCoord c q).1 = t := congrArg Prod.fst (toCoord_fromCoord c (t, (toCoord c p0).2))
-    have h1 := hq_mem.1; rwa [hqc] at h1
-  have hI2_mid : ∃ y δ : ℝ, 0 < δ ∧
-      ∀ t : ℝ, |t - y| < δ → (∀ a ∈ L (c + 2), a ≤ t) ∧ (∀ b ∈ U (c + 2), t ≤ b) := by
-    set B := |(b2 c).1| + |(b2 c).2| + 1
-    have hB : 0 < B := by positivity
-    refine ⟨(toCoord c p0).2, ε / B, by positivity, fun t ht => ?_⟩
-    set q := fromCoord c ((toCoord c p0).1, t)
-    have hq_diff : q.1 - p0.1 = (t - (toCoord c p0).2) * (b2 c).1 ∧
-        q.2 - p0.2 = (t - (toCoord c p0).2) * (b2 c).2 := by
-      have hp0 := fromCoord_toCoord c p0
-      have e1 := congrArg Prod.fst hp0
-      have e2 := congrArg Prod.snd hp0
-      dsimp only [q, fromCoord] at e1 e2 ⊢
-      constructor <;> linarith
-    have hq_mem : q ∈ R := by
-      apply hball
-      · rw [hq_diff.1, abs_mul]
-        have h1 : |t - (toCoord c p0).2| * B < ε := by rwa [lt_div_iff₀ hB] at ht
-        nlinarith [abs_nonneg (t - (toCoord c p0).2), abs_nonneg (b2 c).1, abs_nonneg (b2 c).2]
-      · rw [hq_diff.2, abs_mul]
-        have h1 : |t - (toCoord c p0).2| * B < ε := by rwa [lt_div_iff₀ hB] at ht
-        nlinarith [abs_nonneg (t - (toCoord c p0).2), abs_nonneg (b2 c).1, abs_nonneg (b2 c).2]
-    rw [hR_eq] at hq_mem
-    have hqc : (toCoord c q).2 = t := congrArg Prod.snd (toCoord_fromCoord c ((toCoord c p0).1, t))
-    have h2 := hq_mem.2; rwa [hqc] at h2
-  have hI1 : IsProperInterval I1 := classify_interval _ _ hI1_mid
-  have hI2 : IsProperInterval I2 := classify_interval _ _ hI2_mid
-  have hu := (b_dot_b_unit c).2.2.2.2.2.2
-  set d0 : ℝ := dot (Real.sqrt 3 / 2 * (b1 c).1, Real.sqrt 3 / 2 * (b1 c).2)
-    (Real.sqrt 3 / 2 * (b2 c).1, Real.sqrt 3 / 2 * (b2 c).2)
-  have hd0 : d0 = 1 / 2 ∨ d0 = -1 / 2 := hu
-  -- Helper lemmas for endpoint properties of Icc/Ici/Iic
-  have icc_lo : ∀ {a b : ℝ}, a < b → a ∈ Set.Icc a b ∧ ∀ s > 0, a - s ∉ Set.Icc a b :=
-    fun hab => ⟨⟨le_rfl, hab.le⟩, fun s hs h => by linarith [h.1]⟩
-  have icc_hi : ∀ {a b : ℝ}, a < b → b ∈ Set.Icc a b ∧ ∀ s > 0, b + s ∉ Set.Icc a b :=
-    fun hab => ⟨⟨hab.le, le_rfl⟩, fun s hs h => by linarith [h.2]⟩
-  have ici_lo : ∀ (a : ℝ), a ∈ Set.Ici a ∧ ∀ s > 0, a - s ∉ Set.Ici a :=
-    fun a => ⟨show a ≤ a from le_rfl, fun s hs h => by linarith [show a ≤ a - s from h]⟩
-  have iic_hi : ∀ (b : ℝ), b ∈ Set.Iic b ∧ ∀ s > 0, b + s ∉ Set.Iic b :=
-    fun b => ⟨show b ≤ b from le_rfl, fun s hs h => by linarith [show b + s ≤ b from h]⟩
-  -- 16 cases on (I1, I2)
-  have hI1p := hI1
-  have hI2p := hI2
-  rcases hI1p with ⟨a1, b1', h1ab, hI1e⟩ | ⟨a1, hI1e⟩ | ⟨b1', hI1e⟩ | hI1e <;>
-    rcases hI2p with ⟨a2, b2', h2ab, hI2e⟩ | ⟨a2, hI2e⟩ | ⟨b2', hI2e⟩ | hI2e
-  -- Case 1: (Icc, Icc) => Parallelogram
-  · left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨bounded_of_Icc hR_eq, ?_⟩
-    set p_ll := fromCoord c (a1, a2)
-    set p_hh := fromCoord c (b1', b2')
-    set p_lh := fromCoord c (a1, b2')
-    set p_hl := fromCoord c (b1', a2)
-    have hcll := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, icc_lo h1ab⟩) (Or.inl ⟨rfl, icc_lo h2ab⟩)
-    have hchh := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, icc_hi h1ab⟩) (Or.inr ⟨rfl, icc_hi h2ab⟩)
-    have hclh := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, icc_lo h1ab⟩) (Or.inr ⟨rfl, icc_hi h2ab⟩)
-    have hchl := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, icc_hi h1ab⟩) (Or.inl ⟨rfl, icc_lo h2ab⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p_ll ∨ p = p_hh ∨ p = p_lh ∨ p = p_hl := by
-      intro p
-      constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Icc] at hni1 hni2
-        have hx : (toCoord c p).1 = a1 ∨ (toCoord c p).1 = b1' := by
-          by_contra hne; push Not at hne
-          exact hni1 ⟨lt_of_le_of_ne hm1.1 hne.1.symm, lt_of_le_of_ne hm1.2 hne.2⟩
-        have hy : (toCoord c p).2 = a2 ∨ (toCoord c p).2 = b2' := by
-          by_contra hne; push Not at hne
-          exact hni2 ⟨lt_of_le_of_ne hm2.1 hne.1.symm, lt_of_le_of_ne hm2.2 hne.2⟩
-        rcases hx with hx | hx <;> rcases hy with hy | hy
-        · left; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-        · right; right; left; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-        · right; right; right; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-        · right; left; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-      · rintro (rfl | rfl | rfl | rfl)
-        · exact ⟨_, (hcll _).mpr rfl⟩
-        · exact ⟨_, (hchh _).mpr rfl⟩
-        · exact ⟨_, (hclh _).mpr rfl⟩
-        · exact ⟨_, (hchl _).mpr rfl⟩
-    have d_ll_hh : p_ll ≠ p_hh := fun h => by linarith [(fromCoord_inj_pair c h).1]
-    have d_ll_lh : p_ll ≠ p_lh := fun h => by linarith [(fromCoord_inj_pair c h).2]
-    have d_ll_hl : p_ll ≠ p_hl := fun h => by linarith [(fromCoord_inj_pair c h).1]
-    have d_hh_lh : p_hh ≠ p_lh := fun h => by linarith [(fromCoord_inj_pair c h).1]
-    have d_hh_hl : p_hh ≠ p_hl := fun h => by linarith [(fromCoord_inj_pair c h).2]
-    have d_lh_hl : p_lh ≠ p_hl := fun h => by linarith [(fromCoord_inj_pair c h).1]
-    rcases hd0 with hd0' | hd0'
-    · exact ⟨p_ll, p_hh, p_lh, p_hl, d_ll_hh, d_ll_lh, d_ll_hl, d_hh_lh, d_hh_hl, d_lh_hl, hiff,
-        (hcll _).mpr (by linarith), (hchh _).mpr (by linarith),
-        (hclh _).mpr (by linarith), (hchl _).mpr (by linarith)⟩
-    · exact ⟨p_lh, p_hl, p_ll, p_hh, d_lh_hl, d_ll_lh.symm, d_hh_lh.symm, d_ll_hl.symm, d_hh_hl.symm, d_ll_hh,
-        fun p => by rw [hiff]; tauto,
-        (hclh _).mpr (by linarith), (hchl _).mpr (by linarith),
-        (hcll _).mpr (by linarith), (hchh _).mpr (by linarith)⟩
-  -- Case 2: (Icc, Ici) => HalfStrip
-  · right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨not_bounded_of_ray hR_eq (Or.inl ⟨a1, ⟨le_rfl, h1ab.le⟩, fun t ht => ⟨max a2 t, Set.mem_Ici.mpr (le_max_left _ _), by rw [abs_of_nonneg (by linarith [le_max_right a2 t])]; exact le_max_right _ _⟩⟩), ?_⟩
-    set p1 := fromCoord c (a1, a2)
-    set p2 := fromCoord c (b1', a2)
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, icc_lo h1ab⟩) (Or.inl ⟨rfl, ici_lo a2⟩)
-    have hc2 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, icc_hi h1ab⟩) (Or.inl ⟨rfl, ici_lo a2⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 ∨ p = p2 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Icc] at hni1; rw [interior_Ici] at hni2
-        have hy : (toCoord c p).2 = a2 := le_antisymm (not_lt.mp hni2) hm2
-        have hx : (toCoord c p).1 = a1 ∨ (toCoord c p).1 = b1' := by
-          by_contra hne; push Not at hne
-          exact hni1 ⟨lt_of_le_of_ne hm1.1 hne.1.symm, lt_of_le_of_ne hm1.2 hne.2⟩
-        rcases hx with hx | hx
-        · left; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-        · right; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-      · rintro (rfl | rfl)
-        · exact ⟨_, (hc1 _).mpr rfl⟩
-        · exact ⟨_, (hc2 _).mpr rfl⟩
-    have hne : p1 ≠ p2 := fun h => by linarith [(fromCoord_inj_pair c h).1]
-    rcases hd0 with hd0' | hd0'
-    · exact ⟨p1, p2, hne, hiff, (hc1 _).mpr (by linarith), (hc2 _).mpr (by linarith)⟩
-    · exact ⟨p2, p1, hne.symm, fun p => by rw [hiff]; tauto, (hc2 _).mpr (by linarith), (hc1 _).mpr (by linarith)⟩
-  -- Case 3: (Icc, Iic) => HalfStrip
-  · right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨not_bounded_of_ray hR_eq (Or.inl ⟨a1, ⟨le_rfl, h1ab.le⟩, fun t ht => ⟨min b2' (-t), Set.mem_Iic.mpr (min_le_left _ _), by have : min b2' (-t) ≤ -t := min_le_right _ _; linarith [neg_abs_le (min b2' (-t))]⟩⟩), ?_⟩
-    set p1 := fromCoord c (a1, b2')
-    set p2 := fromCoord c (b1', b2')
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, icc_lo h1ab⟩) (Or.inr ⟨rfl, iic_hi b2'⟩)
-    have hc2 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, icc_hi h1ab⟩) (Or.inr ⟨rfl, iic_hi b2'⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 ∨ p = p2 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Icc] at hni1; rw [interior_Iic] at hni2
-        have hy : (toCoord c p).2 = b2' := le_antisymm hm2 (not_lt.mp hni2)
-        have hx : (toCoord c p).1 = a1 ∨ (toCoord c p).1 = b1' := by
-          by_contra hne; push Not at hne
-          exact hni1 ⟨lt_of_le_of_ne hm1.1 hne.1.symm, lt_of_le_of_ne hm1.2 hne.2⟩
-        rcases hx with hx | hx
-        · left; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-        · right; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-      · rintro (rfl | rfl)
-        · exact ⟨_, (hc1 _).mpr rfl⟩
-        · exact ⟨_, (hc2 _).mpr rfl⟩
-    have hne : p1 ≠ p2 := fun h => by linarith [(fromCoord_inj_pair c h).1]
-    rcases hd0 with hd0' | hd0'
-    · exact ⟨p2, p1, hne.symm, fun p => by rw [hiff]; tauto, (hc2 _).mpr (by linarith), (hc1 _).mpr (by linarith)⟩
-    · exact ⟨p1, p2, hne, hiff, (hc1 _).mpr (by linarith), (hc2 _).mpr (by linarith)⟩
-  -- Case 4: (Icc, univ) => Strip
-  · right; right; right; right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨fun p hp => by have := (corner_imp_ends hI1 hI2 hR_eq hp).2.2.2; simp at this,
-      not_bounded_of_ray hR_eq (Or.inl ⟨a1, ⟨le_rfl, h1ab.le⟩, fun t ht => ⟨t, trivial, by rw [abs_of_nonneg ht]⟩⟩),
-      c + 1, j1_ne_c c, a1, b1', h1ab, ?_⟩
-    rw [hR_eq]; ext p; simp [toCoord, n1]
-  -- Case 5: (Ici, Icc) => HalfStrip
-  · right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨not_bounded_of_ray hR_eq (Or.inr ⟨a2, ⟨le_rfl, h2ab.le⟩, fun t ht => ⟨max a1 t, Set.mem_Ici.mpr (le_max_left _ _), by rw [abs_of_nonneg (by linarith [le_max_right a1 t])]; exact le_max_right _ _⟩⟩), ?_⟩
-    set p1 := fromCoord c (a1, a2)
-    set p2 := fromCoord c (a1, b2')
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, ici_lo a1⟩) (Or.inl ⟨rfl, icc_lo h2ab⟩)
-    have hc2 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, ici_lo a1⟩) (Or.inr ⟨rfl, icc_hi h2ab⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 ∨ p = p2 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Ici] at hni1; rw [interior_Icc] at hni2
-        have hx : (toCoord c p).1 = a1 := le_antisymm (not_lt.mp hni1) hm1
-        have hy : (toCoord c p).2 = a2 ∨ (toCoord c p).2 = b2' := by
-          by_contra hne; push Not at hne
-          exact hni2 ⟨lt_of_le_of_ne hm2.1 hne.1.symm, lt_of_le_of_ne hm2.2 hne.2⟩
-        rcases hy with hy | hy
-        · left; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-        · right; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-      · rintro (rfl | rfl)
-        · exact ⟨_, (hc1 _).mpr rfl⟩
-        · exact ⟨_, (hc2 _).mpr rfl⟩
-    have hne : p1 ≠ p2 := fun h => by linarith [(fromCoord_inj_pair c h).2]
-    rcases hd0 with hd0' | hd0'
-    · exact ⟨p1, p2, hne, hiff, (hc1 _).mpr (by linarith), (hc2 _).mpr (by linarith)⟩
-    · exact ⟨p2, p1, hne.symm, fun p => by rw [hiff]; tauto, (hc2 _).mpr (by linarith), (hc1 _).mpr (by linarith)⟩
-  -- Case 6: (Ici, Ici) => Sector60 or Sector120
-  · rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    have hunb : ¬ IsBoundedPt R := not_bounded_of_ray hR_eq
-      (Or.inl ⟨a1, Set.mem_Ici.mpr le_rfl, fun t ht => ⟨max a2 t, Set.mem_Ici.mpr (le_max_left _ _), by rw [abs_of_nonneg (by linarith [le_max_right a2 t])]; exact le_max_right _ _⟩⟩)
-    set p1 := fromCoord c (a1, a2)
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, ici_lo a1⟩) (Or.inl ⟨rfl, ici_lo a2⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Ici] at hni1 hni2
-        exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext (le_antisymm (not_lt.mp hni1) hm1) (le_antisymm (not_lt.mp hni2) hm2)))
-      · rintro rfl; exact ⟨_, (hc1 _).mpr rfl⟩
-    rcases hd0 with hd0' | hd0'
-    · right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-    · right; right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-  -- Case 7: (Ici, Iic) => Sector60 or Sector120
-  · rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    have hunb : ¬ IsBoundedPt R := not_bounded_of_ray hR_eq
-      (Or.inr ⟨b2', Set.mem_Iic.mpr le_rfl, fun t ht => ⟨max a1 t, Set.mem_Ici.mpr (le_max_left _ _), by rw [abs_of_nonneg (by linarith [le_max_right a1 t])]; exact le_max_right _ _⟩⟩)
-    set p1 := fromCoord c (a1, b2')
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inl ⟨rfl, ici_lo a1⟩) (Or.inr ⟨rfl, iic_hi b2'⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Ici] at hni1; rw [interior_Iic] at hni2
-        exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext (le_antisymm (not_lt.mp hni1) hm1) (le_antisymm hm2 (not_lt.mp hni2))))
-      · rintro rfl; exact ⟨_, (hc1 _).mpr rfl⟩
-    rcases hd0 with hd0' | hd0'
-    · right; right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-    · right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-  -- Case 8: (Ici, univ) => HalfPlane
-  · right; right; right; right; right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨fun p hp => by have := (corner_imp_ends hI1 hI2 hR_eq hp).2.2.2; simp at this,
-      not_bounded_of_ray hR_eq (Or.inl ⟨a1, Set.mem_Ici.mpr le_rfl, fun t ht => ⟨t, trivial, by rw [abs_of_nonneg ht]⟩⟩),
-      c + 1, j1_ne_c c, a1, Or.inl ?_⟩
-    rw [hR_eq]; ext p; simp [toCoord, n1]
-  -- Case 9: (Iic, Icc) => HalfStrip
-  · right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨not_bounded_of_ray hR_eq (Or.inr ⟨a2, ⟨le_rfl, h2ab.le⟩, fun t ht => ⟨min b1' (-t), Set.mem_Iic.mpr (min_le_left _ _), by have : min b1' (-t) ≤ -t := min_le_right _ _; linarith [neg_abs_le (min b1' (-t))]⟩⟩), ?_⟩
-    set p1 := fromCoord c (b1', a2)
-    set p2 := fromCoord c (b1', b2')
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, iic_hi b1'⟩) (Or.inl ⟨rfl, icc_lo h2ab⟩)
-    have hc2 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, iic_hi b1'⟩) (Or.inr ⟨rfl, icc_hi h2ab⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 ∨ p = p2 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Iic] at hni1; rw [interior_Icc] at hni2
-        have hx : (toCoord c p).1 = b1' := le_antisymm hm1 (not_lt.mp hni1)
-        have hy : (toCoord c p).2 = a2 ∨ (toCoord c p).2 = b2' := by
-          by_contra hne; push Not at hne
-          exact hni2 ⟨lt_of_le_of_ne hm2.1 hne.1.symm, lt_of_le_of_ne hm2.2 hne.2⟩
-        rcases hy with hy | hy
-        · left; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-        · right; exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext hx hy))
-      · rintro (rfl | rfl)
-        · exact ⟨_, (hc1 _).mpr rfl⟩
-        · exact ⟨_, (hc2 _).mpr rfl⟩
-    have hne : p1 ≠ p2 := fun h => by linarith [(fromCoord_inj_pair c h).2]
-    rcases hd0 with hd0' | hd0'
-    · exact ⟨p2, p1, hne.symm, fun p => by rw [hiff]; tauto, (hc2 _).mpr (by linarith), (hc1 _).mpr (by linarith)⟩
-    · exact ⟨p1, p2, hne, hiff, (hc1 _).mpr (by linarith), (hc2 _).mpr (by linarith)⟩
-  -- Case 10: (Iic, Ici) => Sector60 or Sector120
-  · rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    have hunb : ¬ IsBoundedPt R := not_bounded_of_ray hR_eq
-      (Or.inl ⟨b1', Set.mem_Iic.mpr le_rfl, fun t ht => ⟨max a2 t, Set.mem_Ici.mpr (le_max_left _ _), by rw [abs_of_nonneg (by linarith [le_max_right a2 t])]; exact le_max_right _ _⟩⟩)
-    set p1 := fromCoord c (b1', a2)
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, iic_hi b1'⟩) (Or.inl ⟨rfl, ici_lo a2⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Iic] at hni1; rw [interior_Ici] at hni2
-        exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext (le_antisymm hm1 (not_lt.mp hni1)) (le_antisymm (not_lt.mp hni2) hm2)))
-      · rintro rfl; exact ⟨_, (hc1 _).mpr rfl⟩
-    rcases hd0 with hd0' | hd0'
-    · right; right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-    · right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-  -- Case 11: (Iic, Iic) => Sector60 or Sector120
-  · rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    have hunb : ¬ IsBoundedPt R := not_bounded_of_ray hR_eq
-      (Or.inl ⟨b1', Set.mem_Iic.mpr le_rfl, fun t ht => ⟨min b2' (-t), Set.mem_Iic.mpr (min_le_left _ _), by have : min b2' (-t) ≤ -t := min_le_right _ _; linarith [neg_abs_le (min b2' (-t))]⟩⟩)
-    set p1 := fromCoord c (b1', b2')
-    have hc1 := isCornerWith_of_end hI1 hI2 hR_eq (Or.inr ⟨rfl, iic_hi b1'⟩) (Or.inr ⟨rfl, iic_hi b2'⟩)
-    have hiff : ∀ p, IsCorner R p ↔ p = p1 := by
-      intro p; constructor
-      · intro hp
-        obtain ⟨hm1, hni1, hm2, hni2⟩ := corner_imp_ends hI1 hI2 hR_eq hp
-        rw [interior_Iic] at hni1 hni2
-        exact (fromCoord_toCoord c p).symm.trans (congrArg (fromCoord c) (Prod.ext (le_antisymm hm1 (not_lt.mp hni1)) (le_antisymm hm2 (not_lt.mp hni2))))
-      · rintro rfl; exact ⟨_, (hc1 _).mpr rfl⟩
-    rcases hd0 with hd0' | hd0'
-    · right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-    · right; right; right; left; exact ⟨hunb, p1, hiff, (hc1 _).mpr (by linarith)⟩
-  -- Case 12: (Iic, univ) => HalfPlane
-  · right; right; right; right; right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨fun p hp => by have := (corner_imp_ends hI1 hI2 hR_eq hp).2.2.2; simp at this,
-      not_bounded_of_ray hR_eq (Or.inl ⟨b1', Set.mem_Iic.mpr le_rfl, fun t ht => ⟨t, trivial, by rw [abs_of_nonneg ht]⟩⟩),
-      c + 1, j1_ne_c c, b1', Or.inr ?_⟩
-    rw [hR_eq]; ext p; simp [toCoord, n1]
-  -- Case 13: (univ, Icc) => Strip
-  · right; right; right; right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨fun p hp => by have := (corner_imp_ends hI1 hI2 hR_eq hp).2.1; simp at this,
-      not_bounded_of_ray hR_eq (Or.inr ⟨a2, ⟨le_rfl, h2ab.le⟩, fun t ht => ⟨t, trivial, by rw [abs_of_nonneg ht]⟩⟩),
-      c + 2, j2_ne_c c, a2, b2', h2ab, ?_⟩
-    rw [hR_eq]; ext p; simp [toCoord, n2]
-  -- Case 14: (univ, Ici) => HalfPlane
-  · right; right; right; right; right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨fun p hp => by have := (corner_imp_ends hI1 hI2 hR_eq hp).2.1; simp at this,
-      not_bounded_of_ray hR_eq (Or.inr ⟨a2, Set.mem_Ici.mpr le_rfl, fun t ht => ⟨t, trivial, by rw [abs_of_nonneg ht]⟩⟩),
-      c + 2, j2_ne_c c, a2, Or.inl ?_⟩
-    rw [hR_eq]; ext p; simp [toCoord, n2]
-  -- Case 15: (univ, Iic) => HalfPlane
-  · right; right; right; right; right; left
-    rw [hI1e] at hR_eq hI1; rw [hI2e] at hR_eq hI2
-    refine ⟨fun p hp => by have := (corner_imp_ends hI1 hI2 hR_eq hp).2.1; simp at this,
-      not_bounded_of_ray hR_eq (Or.inr ⟨b2', Set.mem_Iic.mpr le_rfl, fun t ht => ⟨t, trivial, by rw [abs_of_nonneg ht]⟩⟩),
-      c + 2, j2_ne_c c, b2', Or.inr ?_⟩
-    rw [hR_eq]; ext p; simp [toCoord, n2]
-  -- Case 16: (univ, univ) => univ
-  · right; right; right; right; right; right
-    rw [hI1e, hI2e] at hR_eq
-    rw [hR_eq]; ext p; simp
+  obtain ⟨p, hp, q, hq, hpq⟩ := two_pts F.nn hR
+  obtain ⟨p', hp', q', hq', hpq'⟩ := two_pts F.mm hR
+  rw [hr] at hp hq hp' hq'
+  exact shape F hj hk rfl rfl (typ _ _ hpq hp.1 hq.1) (typ _ _ hpq' hp'.2 hq'.2) hr
 
-theorem OMA.solution : type_of% @OMA.S_mo_272271.main :=
-  ⟨part1_color_unique, part2_classify⟩
+theorem s3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+
+theorem par_iff (i c : Fin 3) (s : ℝ) (hs : s = 1 ∨ s = -1) :
+    IsParallelDir (s * (hexDir i).1, s * (hexDir i).2) c ↔ i = c := by
+  have h3 : Real.sqrt 3 ≠ 0 := by positivity
+  constructor
+  · rintro ⟨r, hr⟩
+    rw [Prod.mk.injEq] at hr
+    obtain ⟨h1, h2⟩ := hr
+    have hs0 : s ≠ 0 := by rcases hs with h | h <;> rw [h] <;> norm_num
+    have key : (hexDir i).1 * (hexDir c).2 = (hexDir i).2 * (hexDir c).1 := by
+      apply mul_left_cancel₀ hs0
+      linear_combination (hexDir c).2 * h1 - (hexDir c).1 * h2
+    fin_cases i <;> fin_cases c <;> first
+      | rfl
+      | (exfalso; simp [hexDir] at key; done)
+      | (exfalso; simp [hexDir] at key; apply h3; linarith)
+  · rintro rfl; exact ⟨s, rfl⟩
+
+theorem dir_dot (i j : Fin 3) (h : i ≠ j) :
+    dot (hexDir i) (hexDir j) = 1/2 ∨ dot (hexDir i) (hexDir j) = -1/2 := by
+  have := s3
+  fin_cases i <;> fin_cases j <;> first
+    | exact absurd rfl h
+    | (left; simp [hexDir, dot]; done)
+    | (right; simp [hexDir, dot]; done)
+    | (left; simp [hexDir, dot]; linarith)
+    | (right; simp [hexDir, dot]; linarith)
+
+theorem part1 (u₁ u₂ : Pt) (i₁ i₂ : Fin 3)
+    (h1 : u₁ = hexDir i₁ ∨ u₁ = (-(hexDir i₁).1, -(hexDir i₁).2))
+    (h2 : u₂ = hexDir i₂ ∨ u₂ = (-(hexDir i₂).1, -(hexDir i₂).2))
+    (n1 : u₁ ≠ u₂) (n2 : u₁ ≠ (-u₂.1, -u₂.2)) :
+      (dot u₁ u₂ = 1 / 2 ∨ dot u₁ u₂ = -1 / 2) ∧
+      ∃! c : Fin 3, ¬ IsParallelDir u₁ c ∧ ¬ IsParallelDir u₂ c := by
+  have g : ∀ (u : Pt) (i : Fin 3), (u = hexDir i ∨ u = (-(hexDir i).1, -(hexDir i).2)) →
+      ∃ s : ℝ, (s = 1 ∨ s = -1) ∧ u = (s * (hexDir i).1, s * (hexDir i).2) := by
+    rintro u i (h | h)
+    · exact ⟨1, Or.inl rfl, by rw [h]; simp⟩
+    · exact ⟨-1, Or.inr rfl, by rw [h]; simp⟩
+  obtain ⟨s, hs, e1⟩ := g _ _ h1
+  obtain ⟨t, ht, e2⟩ := g _ _ h2
+  have hne : i₁ ≠ i₂ := by
+    rintro rfl
+    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rw [h1, h2] at n1 n2 <;> simp at n1 n2
+  constructor
+  · have : dot u₁ u₂ = s*t*dot (hexDir i₁) (hexDir i₂) := by
+      rw [e1, e2]; unfold dot; ring
+    rw [this]
+    rcases dir_dot i₁ i₂ hne with h | h <;> rw [h] <;> rcases hs with h | h <;> rw [h] <;>
+      rcases ht with h | h <;> rw [h] <;> norm_num
+  · rw [e1, e2]
+    simp only [par_iff _ _ _ hs, par_iff _ _ _ ht]
+    clear * - hne
+    revert i₁ i₂
+    unfold ExistsUnique
+    decide
+
+end OMA_Helpers
+
+open OMA.S_mo_272271 OMA_Helpers in
+theorem OMA.solution : type_of% @OMA.S_mo_272271.main := by
+  refine ⟨part1, ?_⟩
+  intro c R h hR
+  have h3 := s3
+  fin_cases c
+  · have F : Frame (hexNormal 1) (hexNormal 2) (-1/2) := by
+      constructor <;> simp only [dot, hexNormal, hexDir] <;> first | (norm_num; done) | nlinarith
+    exact fin_shape F (by decide) (by decide) (by decide) h hR
+  · have F : Frame (hexNormal 0) (hexNormal 2) (1/2) := by
+      constructor <;> simp only [dot, hexNormal, hexDir] <;> first | (norm_num; done) | nlinarith
+    exact fin_shape F (by decide) (by decide) (by decide) h hR
+  · have F : Frame (hexNormal 0) (hexNormal 1) (-1/2) := by
+      constructor <;> simp only [dot, hexNormal, hexDir] <;> first | (norm_num; done) | nlinarith
+    exact fin_shape F (by decide) (by decide) (by decide) h hR

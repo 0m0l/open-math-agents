@@ -1,146 +1,131 @@
 import OMAReductions.R_erdos_404_R1
 import Mathlib
 
--- Compactness: a subsequence of the indicator functions of the sets A_k converges pointwise (Cantor space);
--- the limit set S contains m, is infinite, and its factorial sums up to N are divisible by p^v_p((N+1)!).
--- The sequence is the increasing enumeration of S.
+-- Compactness argument: the indicator functions of the finite solutions A_k have a cluster point
+-- in the compact space ℕ → Bool; its support is an infinite set whose partial factorial sums are
+-- divisible by every power of p eventually; enumerate it with Nat.nth.
 
-namespace OMA.P_erdos404R1H2
+namespace OMA.Helpers404
 
 open Filter Topology
 
-theorem val_fact_grow (p : ℕ) [hp : Fact p.Prime] :
-    Tendsto (fun N : ℕ => padicValNat p (N + 1).factorial) atTop atTop := by
-  rw [tendsto_atTop]
-  intro b
-  filter_upwards [eventually_ge_atTop (p * b)] with N hN
-  have h1 : padicValNat p (p * b).factorial = padicValNat p b.factorial + b :=
-    padicValNat_factorial_mul b
-  have h2 : (p * b).factorial ∣ (N + 1).factorial := Nat.factorial_dvd_factorial (by omega)
-  have h3 : p ^ padicValNat p (p * b).factorial ∣ (N + 1).factorial :=
-    (pow_padicValNat_dvd).trans h2
-  have h4 := (padicValNat_dvd_iff_le (Nat.factorial_ne_zero _)).mp h3
-  omega
+theorem agree (u : ℕ → ℕ → Bool) : ∃ χ : ℕ → Bool,
+    ∀ N K : ℕ, ∃ k ≥ K, ∀ i ≤ N, u k i = χ i := by
+  obtain ⟨χ, -, hχ⟩ := (isCompact_univ : IsCompact (Set.univ : Set (ℕ → Bool))).exists_mapClusterPt
+    (f := atTop) (u := u) (by simp)
+  refine ⟨χ, fun N K => ?_⟩
+  have hU : Set.pi (Set.Iic N) (fun i => ({χ i} : Set Bool)) ∈ 𝓝 χ := by
+    apply IsOpen.mem_nhds
+    · exact isOpen_set_pi (Set.finite_Iic N) (fun i _ => isOpen_discrete _)
+    · intro i _; rfl
+  have hf := (mapClusterPt_iff_frequently.mp hχ) _ hU
+  obtain ⟨k, hk, hmem⟩ := Filter.frequently_atTop.mp hf K
+  exact ⟨k, hk, fun i hi => hmem i (Set.mem_Iic.mpr hi)⟩
 
-theorem h2 : OMA.R_erdos_404_R1.H2 := by
-  intro p m hp hfin
-  classical
-  have : Fact p.Prime := ⟨hp⟩
-  choose A hA using hfin
-  let χ : ℕ → (ℕ → Bool) := fun k i => decide (i ∈ A k)
-  obtain ⟨c, φ, hφ, hlim⟩ := CompactSpace.tendsto_subseq χ
-  have hpt : ∀ i, ∀ᶠ j in atTop, (i ∈ A (φ j) ↔ c i = true) := by
-    intro i
-    have h := (tendsto_pi_nhds.mp hlim) i
-    rw [nhds_discrete, tendsto_pure] at h
-    filter_upwards [h] with j hj
-    simp only [Function.comp_apply, χ] at hj
-    rw [← hj]
-    simp
-  have hfinN : ∀ N, ∀ᶠ j in atTop, ∀ i ∈ Finset.range (N + 1), (i ∈ A (φ j) ↔ c i = true) := by
-    intro N
-    rw [eventually_all_finset]
-    intro i _
-    exact hpt i
-  have hmS : c m = true := by
-    obtain ⟨j, hj⟩ := (hpt m).exists
-    exact hj.mp (hA (φ j)).2.1
-  have hSge : ∀ i, c i = true → m ≤ i := by
+end OMA.Helpers404
+
+open Filter in
+theorem OMA.solution : OMA.R_erdos_404_R1.H2 := by
+  intro p m hp hA
+  have hp1 : 1 < p := hp.one_lt
+  choose A hAsub hmA hdvd using hA
+  obtain ⟨χ, hχ⟩ := OMA.Helpers404.agree (fun k i => decide (i ∈ A k))
+  -- basic facts
+  have hχm : χ m = true := by
+    obtain ⟨k, -, hk⟩ := hχ m 0
+    have := hk m le_rfl
+    simp [hmA k] at this
+    exact this
+  have hχge : ∀ i, χ i = true → m ≤ i := by
     intro i hi
-    obtain ⟨j, hj⟩ := (hpt i).exists
-    have := (hA (φ j)).1 (hj.mpr hi)
-    exact (Finset.mem_Ico.mp this).1
-  let T : ℕ → ℕ := fun N => ∑ i ∈ (Finset.range (N + 1)).filter (fun i => c i = true), i.factorial
-  have hT : ∀ N, p ^ padicValNat p (N + 1).factorial ∣ T N := by
-    intro N
-    obtain ⟨j, hj1, hj2⟩ :=
-      ((hfinN N).and (hφ.tendsto_atTop.eventually_ge_atTop (padicValNat p (N + 1).factorial))).exists
-    have hsplit : ∑ i ∈ A (φ j), i.factorial =
-        T N + ∑ i ∈ (A (φ j)).filter (fun i => ¬ i ≤ N), i.factorial := by
-      rw [← Finset.sum_filter_add_sum_filter_not (A (φ j)) (fun i => i ≤ N)]
-      congr 1
+    obtain ⟨k, -, hk⟩ := hχ i 0
+    have := hk i le_rfl
+    rw [hi] at this
+    simp at this
+    exact (Finset.mem_Ico.mp (hAsub k this)).1
+  let S : ℕ → ℕ := fun N => ∑ i ∈ (Finset.range (N + 1)).filter (fun i => χ i = true), i.factorial
+  have key : ∀ N j, p ^ j ≤ N + 1 → p ^ j ∣ S N := by
+    intro N j hj
+    obtain ⟨k, hk, hag⟩ := hχ N j
+    have htot := hdvd k
+    rw [← Finset.sum_filter_add_sum_filter_not (A k) (fun i => i ≤ N)] at htot
+    have h1 : (A k).filter (fun i => i ≤ N) = (Finset.range (N + 1)).filter (fun i => χ i = true) := by
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_range]
+      constructor
+      · rintro ⟨hi, hiN⟩
+        have := hag i hiN
+        simp [hi] at this
+        exact ⟨by omega, this⟩
+      · rintro ⟨hiN, hi⟩
+        have := hag i (by omega)
+        rw [hi] at this
+        simp at this
+        exact ⟨this, by omega⟩
+    rw [h1] at htot
+    have hpj : p ^ j ∣ (N + 1).factorial :=
+      (Nat.dvd_factorial (by positivity) le_rfl).trans (Nat.factorial_dvd_factorial hj)
+    have h2 : p ^ j ∣ ∑ i ∈ (A k).filter (fun i => ¬ i ≤ N), i.factorial := by
+      apply Finset.dvd_sum
+      intro i hi
+      simp only [Finset.mem_filter] at hi
+      exact hpj.trans (Nat.factorial_dvd_factorial (by omega))
+    exact (Nat.dvd_add_left h2).mp ((pow_dvd_pow p hk).trans htot)
+  have Spos : ∀ N, m ≤ N → 0 < S N := by
+    intro N hN
+    apply Finset.sum_pos (fun i _ => Nat.factorial_pos i)
+    exact ⟨m, by simp [Finset.mem_filter, Finset.mem_range]; exact ⟨by omega, hχm⟩⟩
+  have hinf : (Set.ofPred (fun i => χ i = true)).Infinite := by
+    intro hfin
+    obtain ⟨B, hB⟩ := hfin.bddAbove
+    have hBm : m ≤ B := hB hχm
+    have hconst : ∀ N, B ≤ N → S N = S B := by
+      intro N hN
       apply Finset.sum_congr _ (fun _ _ => rfl)
       ext i
       simp only [Finset.mem_filter, Finset.mem_range]
       constructor
-      · rintro ⟨h1, h2⟩
-        exact ⟨by omega, (hj1 i (Finset.mem_range.mpr (by omega))).mp h1⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨(hj1 i (Finset.mem_range.mpr h1)).mpr h2, by omega⟩
-    have h1 : p ^ padicValNat p (N + 1).factorial ∣ ∑ i ∈ A (φ j), i.factorial :=
-      (pow_dvd_pow p hj2).trans (hA (φ j)).2.2
-    have h2 : p ^ padicValNat p (N + 1).factorial ∣
-        ∑ i ∈ (A (φ j)).filter (fun i => ¬ i ≤ N), i.factorial := by
-      apply Finset.dvd_sum
-      intro i hi
-      have hi' := (Finset.mem_filter.mp hi).2
-      exact (pow_padicValNat_dvd).trans (Nat.factorial_dvd_factorial (by omega))
-    rw [hsplit] at h1
-    exact (Nat.dvd_add_left h2).mp h1
-  have hTpos : ∀ N, m ≤ N → 0 < T N := by
-    intro N hN
-    have hmem : m ∈ (Finset.range (N + 1)).filter (fun i => c i = true) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hmS⟩
-    exact lt_of_lt_of_le (Nat.factorial_pos m)
-      (Finset.single_le_sum (f := fun i => i.factorial) (fun _ _ => Nat.zero_le _) hmem)
-  have hval : ∀ N, m ≤ N → padicValNat p (N + 1).factorial ≤ padicValNat p (T N) := by
-    intro N hN
-    exact (padicValNat_dvd_iff_le (hTpos N hN).ne').mp (hT N)
-  have hgrow := val_fact_grow p
-  have hSinf : {i | c i = true}.Infinite := by
-    intro hfinS
-    obtain ⟨M, hM⟩ := hfinS.bddAbove
-    set M' := max M m
-    have hconst : ∀ N, M' ≤ N → T N = T M' := by
-      intro N hN
-      simp only [T]
-      congr 1
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_range]
-      constructor
-      · rintro ⟨_, h2⟩
-        have := hM h2
-        exact ⟨by omega, h2⟩
-      · rintro ⟨_, h2⟩
-        have := hM h2
-        exact ⟨by omega, h2⟩
-    obtain ⟨N, hN1, hN2⟩ := ((eventually_ge_atTop M').and
-      (hgrow.eventually_gt_atTop (padicValNat p (T M')))).exists
-    have := hval N (le_trans (le_max_right _ _) hN1)
-    rw [hconst N hN1] at this
+      · rintro ⟨-, hi⟩; exact ⟨Nat.lt_succ_of_le (hB hi), hi⟩
+      · rintro ⟨h, hi⟩; exact ⟨by omega, hi⟩
+    have hlt : S B < p ^ (S B) := Nat.lt_pow_self hp1
+    have hd := key (p ^ (S B) + B) (S B) (by omega)
+    have e := hconst (p ^ (S B) + B) (by omega)
+    rw [e] at hd
+    have := Nat.le_of_dvd (Spos B hBm) hd
     omega
-  have hmono : StrictMono (Nat.nth (fun i => c i = true)) := Nat.nth_strictMono hSinf
-  set a := Nat.nth (fun i => c i = true) with ha
+  let a : ℕ → ℕ := Nat.nth (fun i => χ i = true)
+  have hmono : StrictMono a := Nat.nth_strictMono hinf
+  have hmem : ∀ n, χ (a n) = true := Nat.nth_mem_of_infinite hinf
   have ha0 : a 0 = m := by
-    rw [ha, Nat.nth_zero]
-    apply le_antisymm (Nat.sInf_le hmS)
-    exact le_csInf ⟨m, hmS⟩ (fun i hi => hSge i hi)
-  have hamem : ∀ i, c (a i) = true := fun i => Nat.nth_mem_of_infinite hSinf i
-  have hsum : ∀ j, ∑ i ∈ Finset.range (j + 1), (a i).factorial = T (a j) := by
+    show Nat.nth _ 0 = m
+    rw [Nat.nth_zero]
+    apply le_antisymm
+    · exact Nat.sInf_le hχm
+    · exact hχge _ (Nat.sInf_mem (s := Set.ofPred (fun i => χ i = true)) ⟨m, hχm⟩)
+  have hsum : ∀ j, ∑ i ∈ Finset.range (j + 1), (a i).factorial = S (a j) := by
     intro j
-    simp only [T]
-    rw [← Finset.sum_image (f := Nat.factorial) (g := a) (fun x _ y _ h => hmono.injective h)]
-    congr 1
-    ext x
-    simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range]
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨Nat.lt_succ_of_le (hmono.monotone (by omega)), hamem i⟩
-    · rintro ⟨hx, hcx⟩
-      refine ⟨Nat.count (fun i => c i = true) x, ?_, Nat.nth_count hcx⟩
-      have hle : a (Nat.count (fun i => c i = true) x) ≤ a j := by
-        have hcnt : a (Nat.count (fun i => c i = true) x) = x := Nat.nth_count hcx
-        rw [hcnt]
+    have himg : (Finset.range (j + 1)).image a
+        = (Finset.range (a j + 1)).filter (fun i => χ i = true) := by
+      ext x
+      simp only [Finset.mem_image, Finset.mem_range, Finset.mem_filter]
+      constructor
+      · rintro ⟨i, hi, rfl⟩
+        exact ⟨Nat.lt_succ_of_le (hmono.monotone (by omega)), hmem i⟩
+      · rintro ⟨hx, hχx⟩
+        refine ⟨Nat.count (fun i => χ i = true) x, ?_, Nat.nth_count hχx⟩
+        by_contra hc
+        have : a j < a (Nat.count (fun i => χ i = true) x) := hmono (by omega)
+        have e : a (Nat.count (fun i => χ i = true) x) = x := Nat.nth_count hχx
         omega
-      have := hmono.le_iff_le.mp hle
-      omega
+    show _ = ∑ i ∈ (Finset.range (a j + 1)).filter (fun i => χ i = true), i.factorial
+    rw [← himg, Finset.sum_image (fun x _ y _ h => hmono.injective h)]
   refine ⟨a, hmono, ha0, ?_⟩
-  have hge : ∀ j, m ≤ a j := fun j => ha0 ▸ hmono.monotone (Nat.zero_le j)
-  refine tendsto_atTop_mono (fun j => ?_) (hgrow.comp hmono.tendsto_atTop)
-  simp only [Function.comp_apply]
+  have : Fact p.Prime := ⟨hp⟩
+  rw [tendsto_atTop]
+  intro b
+  rw [eventually_atTop]
+  refine ⟨p ^ b, fun j hj => ?_⟩
   rw [hsum j]
-  exact hval (a j) (hge j)
-
-end OMA.P_erdos404R1H2
-
-theorem OMA.solution : OMA.R_erdos_404_R1.H2 := OMA.P_erdos404R1H2.h2
+  have hja : j ≤ a j := hmono.id_le j
+  have hpos := Spos (a j) (by rw [← ha0]; exact hmono.monotone (Nat.zero_le j))
+  exact (padicValNat_dvd_iff_le hpos.ne').mp (key (a j) b (by omega))
