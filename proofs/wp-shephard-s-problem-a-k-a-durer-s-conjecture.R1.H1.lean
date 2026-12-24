@@ -1,4 +1,5 @@
 import OMAReductions.R_wp_shephard_s_problem_a_k_a_durer_s_conjecture_R1
+import Mathlib
 
 -- Step H1 of reduction wp-shephard-s-problem-a-k-a-durer-s-conjecture.R1
 -- Proves that every three-dimensional tetrahedron (3-simplex) in R^3 admits a
@@ -14,14 +15,7 @@ open OMA.S_wp_shephard_s_problem_a_k_a_durer_s_conjecture
 /-! ### Part 1: Affine basis and barycentric structure of a 3-simplex -/
 
 private lemma affineMap_apply_sub (f : E3 →ᵃ[ℝ] ℝ) (x y : E3) :
-    f.linear (x - y) = f x - f y := by
-  have h : (x -ᵥ y) +ᵥ y = x := vsub_vadd x y
-  have hf := f.map_vadd y (x -ᵥ y)
-  rw [h] at hf
-  have hv : x -ᵥ y = x - y := rfl
-  have hva : ∀ a b : ℝ, a +ᵥ b = a + b := fun _ _ => rfl
-  rw [hv, hva] at hf
-  linarith
+    f.linear (x - y) = f x - f y := f.linearMap_vsub x y
 
 private lemma affineMap_convex_comb (f : E3 →ᵃ[ℝ] ℝ) (x y : E3) (a d : ℝ) (had : a + d = 1) :
     f (a • x + d • y) = a * f x + d * f y := by
@@ -39,126 +33,32 @@ private lemma affineMap_convex_comb (f : E3 →ᵃ[ℝ] ℝ) (x y : E3) (a d : �
 private lemma exists_tetraBasis (S : Finset E3) (hcard : S.card = 4)
     (hzero : (0 : E3) ∈ interior (convexHull ℝ (S : Set E3))) :
     ∃ b : AffineBasis (Fin 4) ℝ E3, Set.range b = (S : Set E3) := by
-  have hcard_coe : Fintype.card S = 4 := by simpa using hcard
-  let eS : Fin 4 ≃ S := (Fintype.equivFinOfCardEq hcard_coe).symm
-  let p : Fin 4 → E3 := fun i => (eS i).1
-  have hrange : Set.range p = (S : Set E3) := by
-    ext x
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact (eS i).2
-    · intro hx
-      exact ⟨eS.symm ⟨x, hx⟩, by simp [p]⟩
-  let v : {j : Fin 4 // j ≠ 0} → E3 := fun j => p j.1 - p 0
-  let W : Submodule ℝ E3 := Submodule.span ℝ (Set.range v)
-  have hverts : (S : Set E3) ⊆ {x : E3 | x - p 0 ∈ W} := by
-    rw [← hrange]
-    rintro _ ⟨i, rfl⟩
-    change p i - p 0 ∈ W
-    by_cases hi : i = 0
-    · rw [hi, sub_self]
-      exact W.zero_mem
-    · exact Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩
-  have hconv : Convex ℝ {x : E3 | x - p 0 ∈ W} := by
-    intro x hx y hy a d _ _ had
-    change (a • x + d • y) - p 0 ∈ W
-    have heq : (a • x + d • y) - p 0 = a • (x - p 0) + d • (y - p 0) := by
-      calc (a • x + d • y) - p 0 = (a • x + d • y) - (1 : ℝ) • p 0 := by rw [one_smul]
-        _ = (a • x + d • y) - (a + d) • p 0 := by rw [had]
-        _ = a • (x - p 0) + d • (y - p 0) := by rw [add_smul, smul_sub, smul_sub]; abel
-    rw [heq]
-    exact W.add_mem (W.smul_mem a hx) (W.smul_mem d hy)
-  have hhull_sub : convexHull ℝ (S : Set E3) ⊆ {x : E3 | x - p 0 ∈ W} :=
-    convexHull_min hverts hconv
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hzero)
-  have h0_mem : (0 : E3) - p 0 ∈ W := hhull_sub (hball (Metric.mem_ball_self hr))
-  have hW_top : W = ⊤ := by
-    rw [Submodule.eq_top_iff']
-    intro u
-    let t : ℝ := r / (2 * (‖u‖ + 1))
-    have hden : 0 < 2 * (‖u‖ + 1) := by positivity
-    have ht_pos : 0 < t := div_pos hr hden
-    have ht_ne : t ≠ 0 := ne_of_gt ht_pos
-    have hdist : dist (t • u) 0 < r := by
-      rw [dist_zero_right, norm_smul, Real.norm_of_nonneg (le_of_lt ht_pos)]
-      dsimp only [t]
-      rw [div_mul_eq_mul_div, div_lt_iff₀ hden]
-      have hu0 : 0 ≤ ‖u‖ := norm_nonneg u
-      nlinarith
-    have htu_mem : t • u - p 0 ∈ W := hhull_sub (hball (Metric.mem_ball.mpr hdist))
-    have htu_W : t • u ∈ W := by
-      have hdiff : (t • u - p 0) - ((0 : E3) - p 0) = t • u := by abel
-      rw [← hdiff]
-      exact W.sub_mem htu_mem h0_mem
-    have hu_eq : t⁻¹ • (t • u) = u := inv_smul_smul₀ ht_ne u
-    rw [← hu_eq]
-    exact W.smul_mem t⁻¹ htu_W
-  have hcard_idx : Fintype.card {j : Fin 4 // j ≠ 0} = Module.finrank ℝ E3 := by
-    have h1 : Fintype.card {j : Fin 4 // j ≠ 0} = 3 := by decide
-    have h2 : Module.finrank ℝ E3 = 3 := by simp [E3]
-    omega
-  have hlin : LinearIndependent ℝ v :=
-    linearIndependent_of_top_le_span_of_card_eq_finrank (le_of_eq hW_top.symm) hcard_idx
-  have hind : AffineIndependent ℝ p :=
-    (affineIndependent_iff_linearIndependent_vsub ℝ p 0).mpr hlin
-  have htot : affineSpan ℝ (Set.range p) = ⊤ := by
-    ext x
-    simp only [AffineSubspace.mem_top, iff_true]
-    have hW_le : W ≤ (affineSpan ℝ (Set.range p)).direction := by
-      rw [direction_affineSpan]
-      refine Submodule.span_le.mpr ?_
-      rintro _ ⟨j, rfl⟩
-      exact vsub_mem_vectorSpan ℝ (Set.mem_range_self j.1) (Set.mem_range_self 0)
-    have hdir : x -ᵥ p 0 ∈ (affineSpan ℝ (Set.range p)).direction := by
-      apply hW_le
-      rw [hW_top]
-      trivial
-    have hp0 : p 0 ∈ affineSpan ℝ (Set.range p) :=
-      subset_affineSpan ℝ _ (Set.mem_range_self 0)
-    have hx_eq := vsub_vadd x (p 0)
-    rw [← hx_eq]
-    exact AffineSubspace.vadd_mem_of_mem_direction hdir hp0
-  exact ⟨⟨p, hind, htot⟩, hrange⟩
+  have hs := affineSpan_eq_top_of_nonempty_interior ⟨0, hzero⟩
+  let p : Fin 4 → E3 := fun i => (S.equivFinOfCardEq hcard).symm i
+  have hr : Set.range p = S :=
+    ((S.equivFinOfCardEq hcard).symm.surjective.range_comp Subtype.val).trans Subtype.range_coe
+  rw [← hr] at hs
+  exact ⟨⟨p, (affineIndependent_iff_finrank_vectorSpan_eq ℝ p (n := 3) (by simp)).2
+    (by rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top _ _ _ hs]; simp), hs⟩, hr⟩
 
 private def faceSet (b : AffineBasis (Fin 4) ℝ E3) (I : Finset (Fin 4)) : Set E3 :=
   convexHull ℝ (⇑b '' (I : Set (Fin 4)))
 
 private lemma mem_faceSet_iff (b : AffineBasis (Fin 4) ℝ E3) (I : Finset (Fin 4)) (x : E3) :
     x ∈ faceSet b I ↔ (∀ i : Fin 4, 0 ≤ b.coord i x) ∧ (∀ i : Fin 4, i ∉ I → b.coord i x = 0) := by
-  constructor
-  · intro hx
-    have hsub : ⇑b '' (I : Set (Fin 4)) ⊆
-        {y : E3 | (∀ i : Fin 4, 0 ≤ b.coord i y) ∧ (∀ i : Fin 4, i ∉ I → b.coord i y = 0)} := by
-      rintro _ ⟨j, hjI, rfl⟩
-      refine ⟨fun i => ?_, fun i hi => ?_⟩
-      · rw [b.coord_apply]
-        split_ifs <;> norm_num
-      · have hij : i ≠ j := fun h => hi (h ▸ Finset.mem_coe.mp hjI)
-        exact b.coord_apply_ne hij
-    have hconv : Convex ℝ
-        {y : E3 | (∀ i : Fin 4, 0 ≤ b.coord i y) ∧ (∀ i : Fin 4, i ∉ I → b.coord i y = 0)} := by
-      intro y hy z hz a d ha hd had
-      refine ⟨fun i => ?_, fun i hi => ?_⟩
-      · rw [affineMap_convex_comb (b.coord i) y z a d had]
-        have h1 := hy.1 i
-        have h2 := hz.1 i
-        nlinarith
-      · rw [affineMap_convex_comb (b.coord i) y z a d had, hy.2 i hi, hz.2 i hi]
-        ring
-    exact convexHull_min hsub hconv hx
-  · rintro ⟨hnonneg, hzero⟩
-    have hsum1 : ∑ i ∈ I, b.coord i x = 1 := by
-      have hsub : ∑ i ∈ I, b.coord i x = ∑ i : Fin 4, b.coord i x :=
-        Finset.sum_subset (Finset.subset_univ I) (fun i _ hi => hzero i hi)
-      rw [hsub, b.sum_coord_apply_eq_one]
-    have hcomb : ∑ i ∈ I, b.coord i x • b i = x := by
-      have hsub : ∑ i ∈ I, b.coord i x • b i = ∑ i : Fin 4, b.coord i x • b i :=
-        Finset.sum_subset (Finset.subset_univ I) (fun i _ hi => by rw [hzero i hi, zero_smul])
-      rw [hsub, b.linear_combination_coord_eq_self]
-    rw [← hcomb]
-    exact (convex_convexHull ℝ (⇑b '' (I : Set (Fin 4)))).sum_mem
-      (fun i _ => hnonneg i) hsum1
-      (fun i hi => subset_convexHull ℝ _ ⟨i, Finset.mem_coe.mpr hi, rfl⟩)
+  refine ⟨fun hx => convexHull_min (t := {y | (∀ i, 0 ≤ b.coord i y) ∧ ∀ i, i ∉ I → b.coord i y = 0})
+    ?_ ?_ hx, fun ⟨h, h0⟩ => ?_⟩
+  · rintro _ ⟨j, hj, rfl⟩
+    simp only [mem_setOf, b.coord_apply]
+    grind
+  · intro y hy z hz a d ha hd had
+    simp only [mem_setOf, Convex.combo_affine_apply had, smul_eq_mul] at *
+    exact ⟨fun i => by have := hy.1 i; have := hz.1 i; positivity, fun i hi => by simp [hy.2 i hi, hz.2 i hi]⟩
+  · rw [← b.linear_combination_coord_eq_self x,
+      ← Finset.sum_subset I.subset_univ fun i _ hi => by rw [h0 i hi, zero_smul]]
+    exact (convex_convexHull ℝ _).sum_mem (fun i _ => h i)
+      ((Finset.sum_subset I.subset_univ fun i _ => h0 i).trans (b.sum_coord_apply_eq_one x))
+      fun i hi => subset_convexHull ℝ _ ⟨i, hi, rfl⟩
 
 private lemma faceSet_univ_eq (b : AffineBasis (Fin 4) ℝ E3) :
     faceSet b Finset.univ = convexHull ℝ (Set.range b) := by
@@ -181,18 +81,8 @@ private lemma faceSet_inter (b : AffineBasis (Fin 4) ℝ E3) (I J : Finset (Fin 
 
 private lemma vertex_mem_faceSet_iff (b : AffineBasis (Fin 4) ℝ E3) (I : Finset (Fin 4))
     (j : Fin 4) : b j ∈ faceSet b I ↔ j ∈ I := by
-  rw [mem_faceSet_iff]
-  constructor
-  · rintro ⟨_, hzero⟩
-    by_contra hj
-    have h0 := hzero j hj
-    rw [b.coord_apply_eq] at h0
-    norm_num at h0
-  · intro hj
-    refine ⟨fun i => ?_, fun i hi => ?_⟩
-    · rw [b.coord_apply]
-      split_ifs <;> norm_num
-    · exact b.coord_apply_ne (fun h => hi (h ▸ hj))
+  simp only [mem_faceSet_iff, b.coord_apply]
+  grind
 
 private lemma faceSet_inj (b : AffineBasis (Fin 4) ℝ E3) {I J : Finset (Fin 4)}
     (h : faceSet b I = faceSet b J) : I = J := by
@@ -201,185 +91,52 @@ private lemma faceSet_inj (b : AffineBasis (Fin 4) ℝ E3) {I J : Finset (Fin 4)
 
 private lemma faceSet_nonempty_iff (b : AffineBasis (Fin 4) ℝ E3) (I : Finset (Fin 4)) :
     (faceSet b I).Nonempty ↔ I.Nonempty := by
-  constructor
-  · rintro ⟨x, hx⟩
-    rw [mem_faceSet_iff] at hx
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    have hsum := b.sum_coord_apply_eq_one x
-    have hall0 : ∀ i : Fin 4, b.coord i x = 0 := fun i => hx.2 i (by simp [hemp])
-    simp [hall0] at hsum
-  · rintro ⟨j, hj⟩
-    exact ⟨b j, (vertex_mem_faceSet_iff b I j).mpr hj⟩
+  simp [faceSet]
 
 private lemma finrank_vectorSpan_faceSet (b : AffineBasis (Fin 4) ℝ E3) {I : Finset (Fin 4)}
     (hI : I.Nonempty) : Module.finrank ℝ (vectorSpan ℝ (faceSet b I)) = I.card - 1 := by
-  have hvspan : vectorSpan ℝ (faceSet b I) = vectorSpan ℝ (⇑b '' (I : Set (Fin 4))) := by
-    dsimp only [faceSet]
-    rw [← direction_affineSpan, affineSpan_convexHull, direction_affineSpan]
-  rw [hvspan]
-  obtain ⟨i₀, hi₀⟩ := hI
-  rw [vectorSpan_image_eq_span_vsub_set_right_ne ℝ b (Finset.mem_coe.mpr hi₀)]
-  let emb : {j : Fin 4 // j ∈ I ∧ j ≠ i₀} ↪ {j : Fin 4 // j ≠ i₀} :=
-    ⟨fun j => ⟨j.1, j.2.2⟩,
-     fun j₁ j₂ h => Subtype.ext (congrArg (fun z : {j : Fin 4 // j ≠ i₀} => z.1) h)⟩
-  let fam : {j : Fin 4 // j ∈ I ∧ j ≠ i₀} → E3 := fun j => b j.1 -ᵥ b i₀
-  have hrange_eq : (fun x => x -ᵥ b i₀) '' (⇑b '' ((I : Set (Fin 4)) \ {i₀})) =
-      Set.range fam := by
-    ext v
-    simp only [Set.mem_image, Set.mem_sdiff, Set.mem_singleton_iff, Finset.mem_coe,
-      Set.mem_range, fam]
-    constructor
-    · rintro ⟨_, ⟨j, ⟨hjI, hjne⟩, rfl⟩, rfl⟩
-      exact ⟨⟨j, hjI, hjne⟩, rfl⟩
-    · rintro ⟨⟨j, hjI, hjne⟩, rfl⟩
-      exact ⟨b j, ⟨j, ⟨hjI, hjne⟩, rfl⟩, rfl⟩
-  rw [hrange_eq]
-  have hfam_eq : fam = (b.basisOf i₀) ∘ emb := by
-    funext j
-    change b j.1 -ᵥ b i₀ = (b.basisOf i₀) ⟨j.1, j.2.2⟩
-    rw [b.basisOf_apply]
-  have hlin : LinearIndependent ℝ fam := by
-    rw [hfam_eq]
-    exact (b.basisOf i₀).linearIndependent.comp emb emb.injective
-  rw [finrank_span_eq_card hlin]
-  have hcard_sub : Fintype.card {j : Fin 4 // j ∈ I ∧ j ≠ i₀} = (I.erase i₀).card := by
-    rw [← Fintype.card_coe (I.erase i₀)]
-    refine Fintype.card_congr ?_
-    exact
-      { toFun := fun j => ⟨j.1, Finset.mem_erase.mpr ⟨j.2.2, j.2.1⟩⟩
-        invFun := fun j => ⟨j.1, (Finset.mem_erase.mp j.2).2, (Finset.mem_erase.mp j.2).1⟩
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }
-  rw [hcard_sub, Finset.card_erase_of_mem hi₀]
+  rw [← direction_affineSpan, faceSet, affineSpan_convexHull, direction_affineSpan, ← Finset.coe_image]
+  exact b.ind.finrank_vectorSpan_image_finset (by have := hI.card_pos; omega)
 
 private lemma isExposed_iff_exists_faceSet (b : AffineBasis (Fin 4) ℝ E3) {F : Set E3}
     (hF : F.Nonempty) :
     IsExposed ℝ (faceSet b Finset.univ) F ↔
       ∃ I : Finset (Fin 4), I.Nonempty ∧ F = faceSet b I := by
-  let P := faceSet b Finset.univ
   constructor
   · intro hexp
     obtain ⟨l, rfl⟩ := hexp hF
-    let M : ℝ := Finset.univ.sup' Finset.univ_nonempty (fun i : Fin 4 => l (b i))
-    let I : Finset (Fin 4) := Finset.univ.filter (fun i : Fin 4 => l (b i) = M)
-    have hM_ge : ∀ i : Fin 4, l (b i) ≤ M :=
-      fun i => Finset.le_sup' (fun j : Fin 4 => l (b j)) (Finset.mem_univ i)
-    obtain ⟨i_max, _, hi_max⟩ :=
-      Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i : Fin 4 => l (b i))
-    have hI_ne : I.Nonempty := ⟨i_max, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi_max.symm⟩⟩
-    have hl_formula : ∀ y : E3, l y = ∑ i : Fin 4, b.coord i y * l (b i) := by
-      intro y
+    obtain ⟨m, hm⟩ := Finite.exists_max fun i => l (b i)
+    have H y : l (b m) - l y = ∑ i, b.coord i y * (l (b m) - l (b i)) := by
       conv_lhs => rw [← b.linear_combination_coord_eq_self y]
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [l.map_smul, smul_eq_mul]
-    have hl_le : ∀ y ∈ P, l y ≤ M := by
-      intro y hy
-      rw [mem_faceSet_iff] at hy
-      rw [hl_formula y]
-      calc ∑ i : Fin 4, b.coord i y * l (b i)
-          ≤ ∑ i : Fin 4, b.coord i y * M :=
-            Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hM_ge i) (hy.1 i)
-        _ = (∑ i : Fin 4, b.coord i y) * M := (Finset.sum_mul _ _ _).symm
-        _ = M := by rw [b.sum_coord_apply_eq_one, one_mul]
-    refine ⟨I, hI_ne, ?_⟩
+      simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, b.sum_coord_apply_eq_one, map_sum, map_smul, smul_eq_mul, one_mul]
+    have N y (hy : ∀ i, 0 ≤ b.coord i y) i (_ : i ∈ Finset.univ) : 0 ≤ b.coord i y * (l (b m) - l (b i)) :=
+      mul_nonneg (hy i) (sub_nonneg.2 (hm i))
+    refine ⟨Finset.univ.filter fun i => l (b i) = l (b m), ⟨m, by simp⟩, ?_⟩
     ext x
-    change (x ∈ P ∧ ∀ y ∈ P, l y ≤ l x) ↔ x ∈ faceSet b I
-    rw [mem_faceSet_iff b I x]
-    constructor
-    · rintro ⟨hxP, hmax⟩
-      have hxP' := (mem_faceSet_iff b Finset.univ x).mp hxP
-      refine ⟨hxP'.1, fun i hiI => ?_⟩
-      have hbi_mem : b i_max ∈ P := (vertex_mem_faceSet_iff b Finset.univ i_max).mpr (Finset.mem_univ _)
-      have hM_le_lx : M ≤ l x := by
-        have := hmax (b i_max) hbi_mem
-        linarith [hi_max]
-      have hlx_eq : l x = M := le_antisymm (hl_le x hxP) hM_le_lx
-      have hdiff0 : ∑ j : Fin 4, b.coord j x * (M - l (b j)) = 0 := by
-        have h1 : ∑ j : Fin 4, b.coord j x * (M - l (b j)) =
-            (∑ j : Fin 4, b.coord j x) * M - ∑ j : Fin 4, b.coord j x * l (b j) := by
-          simp_rw [mul_sub]
-          rw [Finset.sum_sub_distrib, ← Finset.sum_mul]
-        rw [h1, b.sum_coord_apply_eq_one, one_mul, ← hl_formula x, hlx_eq, sub_self]
-      have hterm_nonneg : ∀ j ∈ (Finset.univ : Finset (Fin 4)),
-          0 ≤ b.coord j x * (M - l (b j)) :=
-        fun j _ => mul_nonneg (hxP'.1 j) (sub_nonneg.mpr (hM_ge j))
-      have hterm0 := (Finset.sum_eq_zero_iff_of_nonneg hterm_nonneg).mp hdiff0 i (Finset.mem_univ i)
-      have hneM : M - l (b i) ≠ 0 := by
-        intro h0
-        apply hiI
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ i, (sub_eq_zero.mp h0).symm⟩
-      exact (mul_eq_zero.mp hterm0).resolve_right hneM
-    · rintro ⟨hnonneg, hzero⟩
-      have hxP : x ∈ P := (mem_faceSet_iff b Finset.univ x).mpr ⟨hnonneg, fun _ h => False.elim (h (Finset.mem_univ _))⟩
-      refine ⟨hxP, fun y hyP => ?_⟩
-      have hlx : l x = M := by
-        rw [hl_formula x]
-        have hpt : ∀ j : Fin 4, b.coord j x * l (b j) = b.coord j x * M := by
-          intro j
-          by_cases hj : j ∈ I
-          · rw [(Finset.mem_filter.mp hj).2]
-          · rw [hzero j hj, zero_mul, zero_mul]
-        simp_rw [hpt]
-        rw [← Finset.sum_mul, b.sum_coord_apply_eq_one, one_mul]
-      rw [hlx]
-      exact hl_le y hyP
-  · rintro ⟨I, hI_ne, rfl⟩
-    intro _
-    let L_lin : E3 →ₗ[ℝ] ℝ := ∑ i ∈ I, (b.coord i).linear
-    let l : StrongDual ℝ E3 := L_lin.toContinuousLinearMap
-    have hl_diff : ∀ x y : E3, l x - l y = (∑ i ∈ I, b.coord i x) - (∑ i ∈ I, b.coord i y) := by
-      intro x y
-      have h1 : l x - l y = L_lin (x - y) := by
-        change L_lin x - L_lin y = L_lin (x - y)
-        rw [map_sub]
-      rw [h1]
-      dsimp only [L_lin]
-      rw [LinearMap.sum_apply, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => affineMap_apply_sub (b.coord i) x y
-    obtain ⟨i₀, hi₀⟩ := hI_ne
-    have hbi₀_P : b i₀ ∈ P := (vertex_mem_faceSet_iff b Finset.univ i₀).mpr (Finset.mem_univ i₀)
-    have hsum_i₀ : ∑ i ∈ I, b.coord i (b i₀) = 1 := by
-      rw [Finset.sum_eq_single i₀]
-      · exact b.coord_apply_eq i₀
-      · intro i _ hne
-        exact b.coord_apply_ne hne
-      · intro hnot
-        exact False.elim (hnot hi₀)
-    refine ⟨l, ?_⟩
+    simp only [mem_setOf, mem_faceSet_iff, Finset.mem_univ, not_true, false_imp_iff, implies_true, and_true,
+      Finset.mem_filter, true_and]
+    refine and_congr_right fun hx => ⟨fun h i hi => ?_, fun h y hy => ?_⟩
+    · have h1 := h (b m) (by simp only [b.coord_apply]; grind)
+      exact (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg (N x hx)).1 (by linarith [H x, Finset.sum_nonneg (N x hx)]) i
+        (Finset.mem_univ i))).resolve_right (sub_ne_zero.2 (Ne.symm hi))
+    · have := Finset.sum_nonneg (N y hy)
+      have := H x
+      rw [Finset.sum_eq_zero fun i _ => by by_cases g : l (b i) = l (b m) <;> simp [g, h i]] at this
+      linarith [H y]
+  · rintro ⟨I, ⟨m, hm⟩, rfl⟩ _
+    refine ⟨(-∑ i ∈ Iᶜ, (b.coord i).linear).toContinuousLinearMap, ?_⟩
+    have H x y : (-∑ i ∈ Iᶜ, (b.coord i).linear) x ≤ (-∑ i ∈ Iᶜ, (b.coord i).linear) y ↔ ∑ i ∈ Iᶜ, b.coord i y ≤ ∑ i ∈ Iᶜ, b.coord i x := by
+      rw [← sub_nonneg, ← map_sub, ← sub_nonneg (b := ∑ i ∈ Iᶜ, b.coord i y)]
+      simp only [LinearMap.neg_apply, LinearMap.sum_apply, affineMap_apply_sub, ← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib, neg_sub]
     ext x
-    change x ∈ faceSet b I ↔ (x ∈ P ∧ ∀ y ∈ P, l y ≤ l x)
-    rw [mem_faceSet_iff b I x]
-    constructor
-    · rintro ⟨hxI1, hxI2⟩
-      have hxP : x ∈ P := (mem_faceSet_iff b Finset.univ x).mpr
-        ⟨hxI1, fun _ h => False.elim (h (Finset.mem_univ _))⟩
-      refine ⟨hxP, fun y hyP => ?_⟩
-      have hyP' := (mem_faceSet_iff b Finset.univ y).mp hyP
-      have hsum_x : ∑ i ∈ I, b.coord i x = 1 := by
-        rw [Finset.sum_subset (Finset.subset_univ I) (fun i _ hi => hxI2 i hi),
-            b.sum_coord_apply_eq_one]
-      have hsum_y : ∑ i ∈ I, b.coord i y ≤ 1 := by
-        calc ∑ i ∈ I, b.coord i y
-            ≤ ∑ i : Fin 4, b.coord i y :=
-              Finset.sum_le_univ_sum_of_nonneg (fun i => hyP'.1 i)
-          _ = 1 := b.sum_coord_apply_eq_one y
-      have hd := hl_diff x y
-      linarith
-    · rintro ⟨hxP, hmax⟩
-      have hxP' := (mem_faceSet_iff b Finset.univ x).mp hxP
-      refine ⟨hxP'.1, fun j hjI => ?_⟩
-      have hge := hmax (b i₀) hbi₀_P
-      have hd := hl_diff x (b i₀)
-      have hsum_x_ge : 1 ≤ ∑ i ∈ I, b.coord i x := by linarith
-      have hsplit : (∑ i ∈ I, b.coord i x) + (∑ i ∈ Iᶜ, b.coord i x) = 1 := by
-        rw [Finset.sum_add_sum_compl, b.sum_coord_apply_eq_one]
-      have hcompl_nonneg : ∀ i ∈ Iᶜ, 0 ≤ b.coord i x := fun i _ => hxP'.1 i
-      have hcompl_sum_nonneg : 0 ≤ ∑ i ∈ Iᶜ, b.coord i x := Finset.sum_nonneg hcompl_nonneg
-      have hcompl_zero : ∑ i ∈ Iᶜ, b.coord i x = 0 := by linarith
-      exact (Finset.sum_eq_zero_iff_of_nonneg hcompl_nonneg).mp hcompl_zero j
-        (Finset.mem_compl.mpr hjI)
+    simp only [mem_setOf, mem_faceSet_iff, Finset.mem_univ, not_true, false_imp_iff, implies_true, and_true,
+      LinearMap.coe_toContinuousLinearMap', H]
+    refine and_congr_right fun hx => ⟨fun h y hy => ?_, fun h i hi => ?_⟩
+    · rw [Finset.sum_eq_zero fun i hi => h i (Finset.mem_compl.1 hi)]
+      exact Finset.sum_nonneg fun i _ => hy i
+    · exact (Finset.sum_eq_zero_iff_of_nonneg fun i _ => hx i).1 (((h (b m) (by simp only [b.coord_apply]; grind)).trans_eq
+        (Finset.sum_eq_zero fun i hi => b.coord_apply_ne (by rintro rfl; simp_all))).antisymm (Finset.sum_nonneg fun i _ => hx i))
+        i (Finset.mem_compl.2 hi)
 
 private lemma mem_faces_iff (b : AffineBasis (Fin 4) ℝ E3) (k : ℕ) (hk : k ≤ 3) (F : Set E3) :
     F ∈ faces (faceSet b Finset.univ) k ↔
