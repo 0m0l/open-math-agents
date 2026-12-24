@@ -1,55 +1,49 @@
 import OMAStatements.S_arxiv_2505_14672
 import Mathlib
 
-open OMA.S_arxiv_2505_14672
-
+open OMA.S_arxiv_2505_14672 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2505_14672.main := by
+  unfold MainClaim
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro r s d k g
     unfold expdimG expdimM
     constructor <;> ring
-  · intro r d k g ℓ _ hlt
-    have hk : ℓ < k := lt_of_lt_of_le hlt (min_le_left _ _)
-    have hr : ℓ < r + 1 := lt_of_lt_of_le hlt (min_le_right _ _)
-    have hdiff : expdimG r ℓ d k g - expdimG r (ℓ - 1) d k g = (r - ℓ) + (k - ℓ) := by
-      unfold expdimG; ring
-    exact ⟨hdiff, by omega⟩
-  · intro r s d k g ℓ _ hle
-    have hk : ℓ ≤ k := hle.trans (min_le_left _ _)
-    have hs : ℓ ≤ s + 1 := hle.trans (min_le_right _ _)
-    have hdiff : expdimG r s d k g - stratumDim r s d k g ℓ = (s + 1 - ℓ) * (k - ℓ) := by
-      unfold stratumDim expdimG; ring
-    have hnonneg : 0 ≤ (s + 1 - ℓ) * (k - ℓ) := mul_nonneg (by omega) (by omega)
-    refine ⟨hdiff, by linarith, ?_⟩
-    constructor
-    · intro heq
-      have hmul : (s + 1 - ℓ) * (k - ℓ) = 0 := by linarith
-      rcases mul_eq_zero.mp hmul with h1 | h2
-      · omega
-      · omega
-    · intro heq
-      subst heq
-      rcases le_total k (s + 1) with hks | hsk
-      · rw [min_eq_left hks] at hdiff ⊢; linarith
-      · rw [min_eq_right hsk] at hdiff ⊢; linarith
+  · intro r d k g l h0 h1
+    have h2 : l < k := lt_of_lt_of_le h1 (min_le_left _ _)
+    have h3 : l < r + 1 := lt_of_lt_of_le h1 (min_le_right _ _)
+    have key : expdimG r l d k g - expdimG r (l - 1) d k g = (r - l) + (k - l) := by
+      unfold expdimG
+      ring
+    exact ⟨key, by linarith⟩
+  · intro r s d k g l h0 h1
+    have h2 : l ≤ k := le_trans h1 (min_le_left _ _)
+    have h3 : l ≤ s + 1 := le_trans h1 (min_le_right _ _)
+    have key : expdimG r s d k g - stratumDim r s d k g l = (s + 1 - l) * (k - l) := by
+      unfold stratumDim expdimG
+      ring
+    have hnn : 0 ≤ (s + 1 - l) * (k - l) :=
+      mul_nonneg (by linarith) (by linarith)
+    refine ⟨key, by linarith, ?_, ?_⟩
+    · intro h
+      have hz : (s + 1 - l) * (k - l) = 0 := by linarith
+      rcases mul_eq_zero.mp hz with h | h <;> omega
+    · intro h
+      have hz : (s + 1 - l) * (k - l) = 0 := by
+        have : s + 1 - l = 0 ∨ k - l = 0 := by omega
+        exact mul_eq_zero.mpr this
+      linarith
   · intro d k g
     unfold expdimM
-    refine ⟨by ring, by ring, by omega⟩
-  · intro n d k g hn
-    exact ⟨by omega, by omega⟩
-  · intro ⟨d, k⟩
-    simp [twistT1, twistT2]
-    omega
+    refine ⟨by ring, by ring, ?_⟩
+    constructor <;> intro h <;> linarith
+  · intro n d k g h
+    refine ⟨?_, ?_⟩ <;> omega
+  · rintro ⟨a, b⟩
+    simp only [twistT1, twistT2, Prod.mk.injEq]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ⟨?_, ?_⟩, ?_, ?_⟩ <;> first | trivial | ring
   · intro d k₁ k₂
-    dsimp only
-    unfold pairX2
-    refine ⟨by ring, by ring, by ring, by ring, ?_, ?_, ?_⟩
-    · intro hd h; rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> subst hd h1 h2 <;> norm_num
-    · intro hd h1 h2; dsimp only; omega
-    · intro hd hsum; dsimp only; omega
+    simp only [pairX2]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega
   · intro d k kbar
-    dsimp only
-    unfold pairX1'
-    refine ⟨by ring, by ring, by ring, by ring, by ring, by ring, ?_, ?_⟩
-    · intro hd hk hkb; dsimp only; omega
-    · intro hd hmult; dsimp only; omega
+    simp only [pairX1']
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;> linarith
