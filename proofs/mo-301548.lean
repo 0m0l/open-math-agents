@@ -1,60 +1,47 @@
 import OMAStatements.S_mo_301548
-import Mathlib.Algebra.QuaternionBasis
+import Mathlib
 
-open OMA.S_mo_301548
+-- Credit: @pankajarm
+
+namespace OMA.S_mo_301548
 open scoped Quaternion
 
-namespace OMA.P_mo_301548
-
-theorem aux {K : Type*} [Field K] (a u v : K) (h : u ^ 2 + u * v - a * v ^ 2 ≠ 0) :
-    u * v * (u * v + u ^ 2 - v ^ 2 * a)⁻¹ + u ^ 2 * (u * v + u ^ 2 - v ^ 2 * a)⁻¹ -
-      v ^ 2 * a * (u * v + u ^ 2 - v ^ 2 * a)⁻¹ = 1 := by
-  rw [← add_mul, ← sub_mul]
-  exact mul_inv_cancel₀ (by intro h'; apply h; linear_combination h')
-
-/-- Forward basis: i, w j, i (w j) with w = u + v i. -/
-def fwd (K : Type*) [Field K] (a b u v : K) :
+def fwdBasis {K : Type*} [Field K] (a b u v : K) :
     QuaternionAlgebra.Basis ℍ[K,a,1,b] a 1 (b * (u ^ 2 + u * v - a * v ^ 2)) where
   i := ⟨0, 1, 0, 0⟩
   j := ⟨0, 0, u, v⟩
-  k := ⟨0, 0, a * v, u + v⟩
-  i_mul_i := by ext <;> simp <;> ring
+  k := ⟨0, 1, 0, 0⟩ * ⟨0, 0, u, v⟩
+  i_mul_i := by ext <;> simp
   j_mul_j := by ext <;> simp <;> ring
-  i_mul_j := by ext <;> simp <;> ring
-  j_mul_i := by ext <;> simp <;> ring
+  i_mul_j := rfl
+  j_mul_i := by ext <;> simp
 
-/-- Backward basis. -/
-def bwd (K : Type*) [Field K] (a b u v : K) (hN : u ^ 2 + u * v - a * v ^ 2 ≠ 0) :
+def bwdBasis {K : Type*} [Field K] (a b u v w : K) (hw : (u ^ 2 + u * v - a * v ^ 2) * w = 1) :
     QuaternionAlgebra.Basis ℍ[K,a,1,b * (u ^ 2 + u * v - a * v ^ 2)] a 1 b where
   i := ⟨0, 1, 0, 0⟩
-  j := ⟨0, 0, (u + v) / (u ^ 2 + u * v - a * v ^ 2), -v / (u ^ 2 + u * v - a * v ^ 2)⟩
-  k := ⟨0, 0, -(a * v) / (u ^ 2 + u * v - a * v ^ 2), u / (u ^ 2 + u * v - a * v ^ 2)⟩
-  i_mul_i := by ext <;> simp <;> ring
+  j := ⟨0, 0, (u + v) * w, -v * w⟩
+  k := ⟨0, 1, 0, 0⟩ * ⟨0, 0, (u + v) * w, -v * w⟩
+  i_mul_i := by ext <;> simp
   j_mul_j := by
-    have hX := mul_inv_cancel₀ hN
-    have hY : (u * v + u ^ 2 - v ^ 2 * a) * (u * v + u ^ 2 - v ^ 2 * a)⁻¹ = 1 :=
-      mul_inv_cancel₀ (by intro h; apply hN; linear_combination h)
-    ext <;> simp <;> first | ring1 | linear_combination (b * (u ^ 2 + u * v - a * v ^ 2) * (u ^ 2 + u * v - a * v ^ 2)⁻¹ + b) * hX
-  i_mul_j := by ext <;> simp <;> ring
-  j_mul_i := by ext <;> simp <;> ring
+    ext <;> simp <;>
+      first | ring1 | linear_combination (b * ((u ^ 2 + u * v - a * v ^ 2) * w + 1)) * hw
+  i_mul_j := rfl
+  j_mul_i := by ext <;> simp
 
-end OMA.P_mo_301548
+theorem m301_thm :
+    ∀ (K : Type*) [Field K] [CharP K 2] (a b u v : K), b ≠ 0 →
+      let N := u ^ 2 + u * v - a * v ^ 2
+      N ≠ 0 → Nonempty (ℍ[K,a,1,b * N] ≃ₐ[K] ℍ[K,a,1,b]) := by
+  intro K _ _ a b u v _ N hN
+  have hw : (u ^ 2 + u * v - a * v ^ 2) * N⁻¹ = 1 := mul_inv_cancel₀ hN
+  refine ⟨AlgEquiv.ofAlgHom (fwdBasis a b u v).liftHom (bwdBasis a b u v N⁻¹ hw).liftHom ?_ ?_⟩
+  · ext <;> simp [QuaternionAlgebra.Basis.liftHom, QuaternionAlgebra.Basis.lift, fwdBasis,
+      bwdBasis] <;>
+      first | ring1 | linear_combination hw
+  · ext <;> simp [QuaternionAlgebra.Basis.liftHom, QuaternionAlgebra.Basis.lift, fwdBasis,
+      bwdBasis] <;>
+      first | ring1 | linear_combination hw
 
-theorem OMA.solution : type_of% @OMA.S_mo_301548.main := by
-  intro K _ _ a b u v _ N hN0
-  have hN : u ^ 2 + u * v - a * v ^ 2 ≠ 0 := hN0
-  have hX := mul_inv_cancel₀ hN
-  have hY : (u * v + u ^ 2 - v ^ 2 * a) * (u * v + u ^ 2 - v ^ 2 * a)⁻¹ = 1 :=
-    mul_inv_cancel₀ (by intro h; apply hN; linear_combination h)
-  refine ⟨AlgEquiv.ofAlgHom (OMA.P_mo_301548.fwd K a b u v).liftHom
-    (OMA.P_mo_301548.bwd K a b u v hN).liftHom ?_ ?_⟩
-  · apply QuaternionAlgebra.hom_ext
-    · ext <;> simp [QuaternionAlgebra.Basis.lift, OMA.P_mo_301548.fwd,
-        OMA.P_mo_301548.bwd, QuaternionAlgebra.Basis.self]
-    · ext <;> simp [QuaternionAlgebra.Basis.lift, OMA.P_mo_301548.fwd,
-        OMA.P_mo_301548.bwd, QuaternionAlgebra.Basis.self] <;> first | ring1 | linear_combination hX
-  · apply QuaternionAlgebra.hom_ext
-    · ext <;> simp [QuaternionAlgebra.Basis.lift, OMA.P_mo_301548.fwd,
-        OMA.P_mo_301548.bwd, QuaternionAlgebra.Basis.self]
-    · ext <;> simp [QuaternionAlgebra.Basis.lift, OMA.P_mo_301548.fwd,
-        OMA.P_mo_301548.bwd, QuaternionAlgebra.Basis.self] <;> first | ring1 | linear_combination hX
+end OMA.S_mo_301548
+
+theorem OMA.solution : type_of% @OMA.S_mo_301548.main := OMA.S_mo_301548.m301_thm

@@ -1,41 +1,30 @@
 import OMAStatements.S_mo_267030
+import Mathlib
 
-open OMA.S_mo_267030
-
-namespace OMA.P_mo_267030
-end OMA.P_mo_267030
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_267030.main := by
   intro C
-  refine ⟨⌈C⌉₊ + 2, by omega, ?_⟩
-  intro T
-  have hC : C < ((⌈C⌉₊ + 1 : ℕ) : ℝ) := by
-    have := Nat.le_ceil C
+  refine ⟨⌈C⌉₊ + 2, by omega, fun T => ?_⟩
+  set m : ℕ := ⌈C⌉₊ + 2 with hm
+  set k : ℕ := ⌈T⌉₊ with hk
+  have hmR : (m : ℝ) = (⌈C⌉₊ : ℝ) + 2 := by rw [hm]; push_cast; ring
+  have hC : C ≤ (⌈C⌉₊ : ℝ) := Nat.le_ceil C
+  have hT : T ≤ (k : ℝ) := Nat.le_ceil T
+  have hc0 : (0 : ℝ) ≤ (⌈C⌉₊ : ℝ) := Nat.cast_nonneg _
+  have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg _
+  have hmpos : (0 : ℝ) < m := by rw [hmR]; linarith
+  refine ⟨((k : ℝ) + 1) * m - 1, ?_, ?_, ?_⟩
+  · nlinarith
+  · nlinarith
+  · have hfl : ⌊(((k : ℝ) + 1) * m - 1) / m⌋₊ = k := by
+      rw [Nat.floor_eq_iff (by
+        rw [le_div_iff₀ hmpos]; nlinarith)]
+      constructor
+      · rw [le_div_iff₀ hmpos]; nlinarith
+      · rw [div_lt_iff₀ hmpos]; nlinarith
+    simp only [OMA.S_mo_267030.count, Finset.sum_const, Finset.card_range, smul_eq_mul, hfl]
     push_cast
-    linarith
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, m = ⌈C⌉₊ + 2 := ⟨_, rfl⟩
-  rw [← hm]
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, k = ⌈T⌉₊ := ⟨_, rfl⟩
-  have hkT : T ≤ (k : ℝ) := hk ▸ Nat.le_ceil T
-  refine ⟨((m * k + (m - 1) : ℕ) : ℝ), by positivity, ?_, ?_⟩
-  · have : (k : ℝ) ≤ ((m * k + (m - 1) : ℕ) : ℝ) := by
-      have hm1 : 1 ≤ m := by omega
-      exact_mod_cast (show k ≤ m * k + (m - 1) by nlinarith)
-    linarith
-  · have hdiv : (m * k + (m - 1)) / m = k := by
-      apply Nat.div_eq_of_lt_le
-      · nlinarith
-      · have : m - 1 < m := by omega
-        nlinarith
-    have hcount : count m ((m * k + (m - 1) : ℕ) : ℝ) = m * k := by
-      unfold count
-      rw [Nat.floor_div_eq_div, hdiv, Finset.sum_const, Finset.card_range, smul_eq_mul]
-    rw [hcount]
-    have hm1 : ((m - 1 : ℕ) : ℝ) = ((⌈C⌉₊ + 1 : ℕ) : ℝ) := by
-      congr 1
-      omega
-    push_cast [Nat.cast_sub (show 1 ≤ m by omega)] at hm1 ⊢
-    rw [abs_sub_comm]
-    rw [abs_of_nonneg (by linarith)]
-    push_cast at hC
-    linarith
+    have : (m : ℝ) * k - (((k : ℝ) + 1) * m - 1) = -((m : ℝ) - 1) := by ring
+    rw [this, abs_neg, abs_of_pos (by rw [hmR]; linarith)]
+    rw [hmR]; linarith

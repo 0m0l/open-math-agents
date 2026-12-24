@@ -1,130 +1,117 @@
 import OMAStatements.S_mo_405753
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.Pre405753
-open OMA.S_mo_405753
-
-/-- A vector supported on two coordinates. -/
-def wv {n : ℕ} (i0 i1 : Fin n) (α β : ℝ) : Fin n → ℝ :=
-  fun i => if i = i0 then α else if i = i1 then β else 0
-
-theorem Q_wv {n : ℕ} (i0 i1 : Fin n) (h : i0 ≠ i1) (α β : ℝ) :
-    Q n (wv i0 i1 α β) = α ^ 2 + β ^ 2 := by
-  rw [Q, QuadraticMap.weightedSumSquares_apply, Fintype.sum_eq_add i0 i1 h]
-  · simp [wv, h.symm]; ring
-  · intro c hc
-    simp [wv, hc.1, hc.2]
-
-theorem polar_wv {n : ℕ} (i0 i1 : Fin n) (h : i0 ≠ i1) (α β : ℝ) (v : Fin n → ℝ) :
-    QuadraticMap.polar (Q n) v (wv i0 i1 α β) = 2 * (v i0 * α + v i1 * β) := by
-  rw [QuadraticMap.polar, Q, QuadraticMap.weightedSumSquares_apply,
-    QuadraticMap.weightedSumSquares_apply, QuadraticMap.weightedSumSquares_apply,
-    ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Fintype.sum_eq_add i0 i1 h]
-  · simp [wv, h.symm]; ring
-  · intro c hc
-    simp [wv, hc.1, hc.2]
-
-theorem exists_w (n : ℕ) (hn : 3 ≤ n) (v : Fin n → ℝ) :
-    ∃ w : Fin n → ℝ, QuadraticMap.polar (Q n) v w = 0 ∧ Q n w ≠ 0 := by
-  have h01 : (⟨0, by omega⟩ : Fin n) ≠ ⟨1, by omega⟩ := by
-    intro h
-    have := congrArg Fin.val h
-    simp at this
-  by_cases hv : v ⟨0, by omega⟩ = 0 ∧ v ⟨1, by omega⟩ = 0
-  · refine ⟨wv ⟨0, by omega⟩ ⟨1, by omega⟩ 1 0, ?_, ?_⟩
-    · rw [polar_wv _ _ h01, hv.1]; ring
-    · rw [Q_wv _ _ h01]; norm_num
-  · refine ⟨wv ⟨0, by omega⟩ ⟨1, by omega⟩ (v ⟨1, by omega⟩) (-v ⟨0, by omega⟩), ?_, ?_⟩
-    · rw [polar_wv _ _ h01]; ring
-    · rw [Q_wv _ _ h01]
-      intro h
-      apply hv
-      constructor <;> nlinarith [sq_nonneg (v ⟨0, by omega⟩), sq_nonneg (v ⟨1, by omega⟩)]
-
-/-- The linear-algebra core: an involution with an anticommuting injective partner has
-eigenspaces of equal dimension. -/
-theorem core (N : ℕ) (A B : Matrix (Fin N) (Fin N) ℂ) (hAA : A * A = 1)
-    (hAB : A * B = -(B * A)) (hB : Function.Injective (Matrix.toLin' B)) :
-    2 * Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (A - 1))) = N := by
-  have hP : ∀ x, x ∈ LinearMap.ker (Matrix.toLin' (A - 1)) ↔ A.mulVec x = x := by
-    intro x
-    rw [LinearMap.mem_ker, Matrix.toLin'_apply, Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero]
-  have hM : ∀ x, x ∈ LinearMap.ker (Matrix.toLin' (A + 1)) ↔ A.mulVec x = -x := by
-    intro x
-    rw [LinearMap.mem_ker, Matrix.toLin'_apply, Matrix.add_mulVec, Matrix.one_mulVec,
-      add_eq_zero_iff_eq_neg]
-  have hAAx : ∀ x, A.mulVec (A.mulVec x) = x := by
-    intro x
-    rw [Matrix.mulVec_mulVec, hAA, Matrix.one_mulVec]
-  have hABx : ∀ x, A.mulVec (B.mulVec x) = -(B.mulVec (A.mulVec x)) := by
-    intro x
-    rw [Matrix.mulVec_mulVec, hAB, Matrix.neg_mulVec, Matrix.mulVec_mulVec]
-  have hcompl : IsCompl (LinearMap.ker (Matrix.toLin' (A - 1)))
-      (LinearMap.ker (Matrix.toLin' (A + 1))) := by
-    rw [isCompl_iff, disjoint_iff, codisjoint_iff]
-    constructor
-    · rw [eq_bot_iff]
-      rintro x ⟨h1, h2⟩
-      rw [SetLike.mem_coe, hP] at h1
-      rw [SetLike.mem_coe, hM] at h2
-      rw [Submodule.mem_bot]
-      have h3 : x = -x := h1.symm.trans h2
-      exact self_eq_neg.mp h3
-    · rw [eq_top_iff]
-      intro x _
-      rw [Submodule.mem_sup]
-      refine ⟨(1 / 2 : ℂ) • (x + A.mulVec x), ?_, (1 / 2 : ℂ) • (x - A.mulVec x), ?_, ?_⟩
-      · rw [hP, Matrix.mulVec_smul, Matrix.mulVec_add, hAAx, add_comm]
-      · rw [hM, Matrix.mulVec_smul, Matrix.mulVec_sub, hAAx, ← smul_neg, neg_sub]
-      · rw [← smul_add]
-        have : x + A.mulVec x + (x - A.mulVec x) = (2 : ℂ) • x := by rw [two_smul]; abel
-        rw [this, smul_smul]
-        norm_num
-  have hsum := Submodule.finrank_add_eq_of_isCompl hcompl
-  rw [Module.finrank_fin_fun] at hsum
-  have h1 : Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (A - 1))) ≤
-      Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (A + 1))) := by
-    rw [(Submodule.equivMapOfInjective _ hB (LinearMap.ker (Matrix.toLin' (A - 1)))).finrank_eq]
-    apply Submodule.finrank_mono
+open Module in
+theorem OMA.S_mo_405753.lin_aux {N : ℕ} (f g : (Fin N → ℂ) →ₗ[ℂ] (Fin N → ℂ)) (c : ℂ)
+    (hc : c ≠ 0) (hf : ∀ x, f (f x) = x) (hg : ∀ x, g (g x) = c • x)
+    (hfg : ∀ x, f (g x) = - g (f x)) :
+    2 * finrank ℂ (LinearMap.ker (f - 1)) = N := by
+  set P := LinearMap.ker (f - 1)
+  set M := LinearMap.ker (f + 1)
+  have hinj : Function.Injective g := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro x hx
+    have := hg x
+    rw [hx, map_zero] at this
+    exact (smul_eq_zero.mp this.symm).resolve_left hc
+  have hPM : P.map g ≤ M := by
     rintro _ ⟨x, hx, rfl⟩
-    rw [SetLike.mem_coe, hP] at hx
-    rw [hM, Matrix.toLin'_apply, hABx, hx]
-  have h2 : Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (A + 1))) ≤
-      Module.finrank ℂ (LinearMap.ker (Matrix.toLin' (A - 1))) := by
-    rw [(Submodule.equivMapOfInjective _ hB (LinearMap.ker (Matrix.toLin' (A + 1)))).finrank_eq]
-    apply Submodule.finrank_mono
+    have hx' : f x = x := by simpa [P, sub_eq_zero] using hx
+    show (f + 1) (g x) = 0
+    simp [hfg, hx']
+  have hMP : M.map g ≤ P := by
     rintro _ ⟨x, hx, rfl⟩
-    rw [SetLike.mem_coe, hM] at hx
-    rw [hP, Matrix.toLin'_apply, hABx, hx, Matrix.mulVec_neg, neg_neg]
+    have hx' : f x = -x := by simpa [M, add_eq_zero_iff_eq_neg] using hx
+    show (f - 1) (g x) = 0
+    simp [hfg, hx']
+  have h1 : finrank ℂ P ≤ finrank ℂ M := by
+    rw [(Submodule.equivMapOfInjective g hinj P).finrank_eq]
+    exact Submodule.finrank_mono hPM
+  have h2 : finrank ℂ M ≤ finrank ℂ P := by
+    rw [(Submodule.equivMapOfInjective g hinj M).finrank_eq]
+    exact Submodule.finrank_mono hMP
+  have hinf : P ⊓ M = ⊥ := by
+    rw [eq_bot_iff]
+    intro x ⟨hx1, hx2⟩
+    simp only [P, M, SetLike.mem_coe, LinearMap.mem_ker, LinearMap.sub_apply,
+      LinearMap.add_apply, Module.End.one_apply, sub_eq_zero, add_eq_zero_iff_eq_neg] at hx1 hx2
+    rw [hx1] at hx2
+    simp only [Submodule.mem_bot]
+    have : (2 : ℂ) • x = 0 := by rw [two_smul]; nth_rewrite 1 [hx2]; simp
+    exact (smul_eq_zero.mp this).resolve_left two_ne_zero
+  have hsup : P ⊔ M = ⊤ := by
+    rw [eq_top_iff]
+    intro x _
+    have hx : x = (2⁻¹ : ℂ) • (x + f x) + (2⁻¹ : ℂ) • (x - f x) := by
+      rw [← smul_add]; rw [add_add_sub_cancel, ← two_smul ℂ x, smul_smul]; simp
+    rw [hx]
+    refine Submodule.add_mem_sup (Submodule.smul_mem _ _ ?_) (Submodule.smul_mem _ _ ?_)
+    · simp only [P, LinearMap.mem_ker, LinearMap.sub_apply, Module.End.one_apply, map_add, hf]
+      abel
+    · simp only [M, LinearMap.mem_ker, LinearMap.add_apply, Module.End.one_apply, map_sub, hf]
+      abel
+  have := Submodule.finrank_sup_add_finrank_inf_eq P M
+  rw [hinf, hsup, finrank_bot, finrank_top, Module.finrank_fin_fun] at this
   omega
 
-end OMA.Pre405753
+theorem OMA.S_mo_405753.ortho_aux (n : ℕ) (hn : 2 ≤ n) (v : Fin n → ℝ) (hv : v ≠ 0) :
+    ∃ w : Fin n → ℝ, w ≠ 0 ∧ ∑ i, v i * w i = 0 := by
+  obtain ⟨k, hk⟩ : ∃ k, v k ≠ 0 := by
+    by_contra h; push Not at h; exact hv (funext h)
+  obtain ⟨l, hl⟩ : ∃ l : Fin n, l ≠ k := by
+    by_cases h : k.val = 0
+    · exact ⟨⟨1, by omega⟩, fun e => by rw [← e] at h; simp at h⟩
+    · exact ⟨⟨0, by omega⟩, fun e => by rw [← e] at h; simp at h⟩
+  refine ⟨Pi.single k (v l) - Pi.single l (v k), fun h => hk ?_, ?_⟩
+  · have := congrFun h l
+    simp [hl] at this
+    exact this
+  · simp only [Pi.sub_apply, mul_sub, Finset.sum_sub_distrib]
+    simp [Pi.single_apply, mul_comm]
 
-open OMA.S_mo_405753 OMA.Pre405753 in
-theorem OMA.solution : type_of% @OMA.S_mo_405753.main := by
-  intro n N hn ρ v hv
-  obtain ⟨w, hpol, hQw⟩ := exists_w n hn v
-  have hQv : Q n v = 1 := by
-    calc Q n v = ∑ i, v i ^ 2 := by
-          rw [Q, QuadraticMap.weightedSumSquares_apply]
-          exact Finset.sum_congr rfl (fun i _ => by rw [one_smul, sq])
-      _ = 1 := hv
-  have hAA : ρ (CliffordAlgebra.ι (Q n) v) * ρ (CliffordAlgebra.ι (Q n) v) = 1 := by
-    rw [← map_mul ρ, CliffordAlgebra.ι_sq_scalar, hQv, map_one, map_one]
-  have hAB : ρ (CliffordAlgebra.ι (Q n) v) * ρ (CliffordAlgebra.ι (Q n) w) =
-      -(ρ (CliffordAlgebra.ι (Q n) w) * ρ (CliffordAlgebra.ι (Q n) v)) := by
-    rw [← map_mul ρ, ← map_mul ρ, ← map_neg ρ]
-    congr 1
-    rw [CliffordAlgebra.ι_mul_ι_comm, hpol, map_zero, zero_sub]
-  have hBB : ρ (CliffordAlgebra.ι (Q n) w) * ρ (CliffordAlgebra.ι (Q n) w) =
-      algebraMap ℝ _ (Q n w) := by
-    rw [← map_mul ρ, CliffordAlgebra.ι_sq_scalar, AlgHom.commutes]
-  have hB : Function.Injective (Matrix.toLin' (ρ (CliffordAlgebra.ι (Q n) w))) := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    rw [Matrix.toLin'_apply] at hx
-    have h1 : (ρ (CliffordAlgebra.ι (Q n) w) * ρ (CliffordAlgebra.ι (Q n) w)).mulVec x = 0 := by
-      rw [← Matrix.mulVec_mulVec, hx, Matrix.mulVec_zero]
-    rw [hBB, Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec, Matrix.one_mulVec] at h1
-    exact (smul_eq_zero.mp h1).resolve_left hQw
-  exact core N _ _ hAA hAB hB
+theorem OMA.S_mo_405753.aux (n N : ℕ) (hn : 3 ≤ n)
+    (ρ : CliffordAlgebra (OMA.S_mo_405753.Q n) →ₐ[ℝ] Matrix (Fin N) (Fin N) ℂ) (v : Fin n → ℝ)
+    (hv : ∑ i, v i ^ 2 = 1) :
+    2 * Module.finrank ℂ
+        (LinearMap.ker (Matrix.toLin' (ρ (CliffordAlgebra.ι (OMA.S_mo_405753.Q n) v) - 1))) = N := by
+  have hQ : ∀ u : Fin n → ℝ, OMA.S_mo_405753.Q n u = ∑ i, u i ^ 2 := by
+    intro u; simp [QuadraticMap.weightedSumSquares_apply, sq]
+  have hv0 : v ≠ 0 := by rintro rfl; simp at hv
+  obtain ⟨w, hw0, hvw⟩ := OMA.S_mo_405753.ortho_aux n (by omega) v hv0
+  have hQw : 0 < OMA.S_mo_405753.Q n w := by
+    rw [hQ]
+    obtain ⟨l, hl⟩ : ∃ l, w l ≠ 0 := by
+      by_contra h; push Not at h; exact hw0 (funext h)
+    exact lt_of_lt_of_le (by positivity) (Finset.single_le_sum (f := fun i => w i ^ 2)
+      (fun i _ => sq_nonneg (w i)) (Finset.mem_univ l))
+  have hpol : QuadraticMap.polar (OMA.S_mo_405753.Q n) v w = 0 := by
+    simp only [QuadraticMap.polar, hQ, Pi.add_apply, add_sq, Finset.sum_add_distrib]
+    have : ∑ i, 2 * v i * w i = 2 * ∑ i, v i * w i := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    rw [this, hvw]; ring
+  set Mv := ρ (CliffordAlgebra.ι (OMA.S_mo_405753.Q n) v)
+  set Tw := ρ (CliffordAlgebra.ι (OMA.S_mo_405753.Q n) w)
+  have hMM : Mv * Mv = 1 := by
+    rw [← map_mul, CliffordAlgebra.ι_sq_scalar, AlgHom.commutes, hQ, hv]; simp
+  have hTT : Tw * Tw = algebraMap ℝ _ (OMA.S_mo_405753.Q n w) := by
+    rw [← map_mul, CliffordAlgebra.ι_sq_scalar, AlgHom.commutes]
+  have hMT : Mv * Tw + Tw * Mv = 0 := by
+    rw [← map_mul ρ, ← map_mul ρ, ← map_add ρ, CliffordAlgebra.ι_mul_ι_add_swap, AlgHom.commutes, hpol]
+    simp
+  rw [map_sub, Matrix.toLin'_one]
+  refine OMA.S_mo_405753.lin_aux _ (Matrix.toLin' Tw) ((OMA.S_mo_405753.Q n w : ℝ) : ℂ)
+    (by exact_mod_cast hQw.ne') ?_ ?_ ?_
+  · intro x
+    rw [← LinearMap.comp_apply, ← Matrix.toLin'_mul, hMM]; simp
+  · intro x
+    rw [← LinearMap.comp_apply, ← Matrix.toLin'_mul, hTT, Matrix.toLin'_apply,
+      Algebra.algebraMap_eq_smul_one]
+    ext i
+    simp [Matrix.smul_mulVec, Complex.real_smul]
+  · intro x
+    rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← Matrix.toLin'_mul, ← Matrix.toLin'_mul,
+      eq_neg_of_add_eq_zero_left hMT]
+    simp
+
+theorem OMA.solution : type_of% @OMA.S_mo_405753.main := OMA.S_mo_405753.aux
