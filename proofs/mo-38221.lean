@@ -1,80 +1,68 @@
 import OMAStatements.S_mo_38221
+import Mathlib
 
-open OMA.S_mo_38221
+theorem OMA.sub_le {n : ℕ} (x y : Finset (Fin n)) :
+    x.card ≤ (symmDiff x y).card + y.card := by
+  have h : x ⊆ symmDiff x y ∪ y := by
+    intro a ha
+    by_cases hb : a ∈ y
+    · simp [hb]
+    · simp [Finset.mem_symmDiff, ha, hb]
+  exact (Finset.card_le_card h).trans (Finset.card_union_le _ _)
 
-private lemma dist_eq_zero_iff {n : ℕ} (x y : Finset (Fin n)) :
-    OMA.S_mo_38221.dist x y = 0 ↔ x = y := by
-  unfold OMA.S_mo_38221.dist
-  simp [Finset.card_eq_zero, symmDiff_eq_bot]
-
-private lemma boundary_eq_sdiff (n p r : ℕ) :
-    boundary n (ball n p) r = ball n (p + r) \ ball n p := by
-  ext x
-  simp only [boundary, ball, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff,
-    not_le]
+theorem OMA.mem_iff (n p r : ℕ) (x : Finset (Fin n)) :
+    ((∀ y : Finset (Fin n), y.card ≤ p → 0 < (symmDiff x y).card) ∧
+      ∃ y : Finset (Fin n), y.card ≤ p ∧ (symmDiff x y).card ≤ r) ↔
+    (p < x.card ∧ x.card ≤ p + r) := by
   constructor
-  · rintro ⟨h1, y, hy, hxy⟩
-    have hx_gt : p < x.card := by
-      by_contra hle
-      push_neg at hle
-      have hpos := h1 x hle
-      dsimp only [OMA.S_mo_38221.dist] at hpos
-      simp at hpos
-    have hsub : x ⊆ y ∪ symmDiff x y := by
-      intro a ha
-      by_cases hay : a ∈ y
-      · exact Finset.mem_union_left _ hay
-      · exact Finset.mem_union_right _ (Finset.mem_symmDiff.mpr (Or.inl ⟨ha, hay⟩))
-    have hcard : x.card ≤ y.card + OMA.S_mo_38221.dist x y := by
-      calc x.card ≤ (y ∪ symmDiff x y).card := Finset.card_le_card hsub
-        _ ≤ y.card + (symmDiff x y).card := Finset.card_union_le _ _
+  · rintro ⟨h1, y, hy, hr⟩
+    have hp : p < x.card := by
+      by_contra h
+      push_neg at h
+      have := h1 x h
+      simp at this
+    refine ⟨hp, ?_⟩
+    have := OMA.sub_le x y
     omega
-  · rintro ⟨hxle, hxgt⟩
-    refine ⟨?_, ?_⟩
-    · intro y _
-      by_contra hzero
-      have h0 : OMA.S_mo_38221.dist x y = 0 := by omega
-      rw [dist_eq_zero_iff] at h0
-      subst h0
+  · rintro ⟨hp, hr⟩
+    refine ⟨fun y hy => ?_, ?_⟩
+    · have := OMA.sub_le x y
       omega
-    · obtain ⟨y, hy_sub, hy_card⟩ := Finset.exists_subset_card_eq (le_of_lt hxgt)
-      refine ⟨y, hy_card.le, ?_⟩
-      have hsymm : symmDiff x y = x \ y := by
-        ext a
-        simp only [Finset.mem_symmDiff, Finset.mem_sdiff]
-        constructor
-        · rintro (⟨ha, hna⟩ | ⟨ha, hna⟩)
-          · exact ⟨ha, hna⟩
-          · exact False.elim (hna (hy_sub ha))
-        · rintro ⟨ha, hna⟩
-          exact Or.inl ⟨ha, hna⟩
-      dsimp only [OMA.S_mo_38221.dist]
-      rw [hsymm]
-      have hcard_eq : (x \ y).card + y.card = x.card := Finset.card_sdiff_add_card_eq_card hy_sub
+    · obtain ⟨y, hyx, hyc⟩ := Finset.exists_subset_card_eq (show p ≤ x.card by omega)
+      refine ⟨y, hyc.le, ?_⟩
+      have e : symmDiff x y = x \ y := symmDiff_of_ge hyx
+      have := Finset.card_sdiff_add_card_eq_card hyx
+      rw [e]
       omega
 
 theorem OMA.solution : type_of% @OMA.S_mo_38221.main := by
   intro n p r
-  have hbound := boundary_eq_sdiff n p r
-  refine ⟨hbound, ?_⟩
-  rw [hbound]
-  have hsdiff : ball n (p + r) \ ball n p =
-      (Finset.Ioc p (p + r)).biUnion (fun i => Finset.powersetCard i (Finset.univ : Finset (Fin n))) := by
+  have key : OMA.S_mo_38221.boundary n (OMA.S_mo_38221.ball n p) r =
+      OMA.S_mo_38221.ball n (p + r) \ OMA.S_mo_38221.ball n p := by
     ext x
-    simp only [ball, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and, not_le,
-      Finset.mem_biUnion, Finset.mem_Ioc, Finset.mem_powersetCard, Finset.subset_univ]
+    simp only [OMA.S_mo_38221.boundary, OMA.S_mo_38221.ball, OMA.S_mo_38221.dist,
+      Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff]
+    rw [OMA.mem_iff]
+    omega
+  refine ⟨key, ?_⟩
+  rw [key]
+  have e2 : OMA.S_mo_38221.ball n (p + r) \ OMA.S_mo_38221.ball n p =
+      Finset.univ.filter (fun x : Finset (Fin n) => x.card ∈ Finset.Ioc p (p + r)) := by
+    ext x
+    simp only [OMA.S_mo_38221.ball, Finset.mem_filter, Finset.mem_univ, true_and,
+      Finset.mem_sdiff, Finset.mem_Ioc]
+    omega
+  rw [e2, Finset.card_eq_sum_card_fiberwise (f := Finset.card) (t := Finset.Ioc p (p + r))
+    (by intro x hx; simpa using hx)]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have e3 : Finset.filter (fun x : Finset (Fin n) => x.card = i)
+      (Finset.univ.filter (fun x : Finset (Fin n) => x.card ∈ Finset.Ioc p (p + r))) =
+      Finset.powersetCard i Finset.univ := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powersetCard,
+      Finset.subset_univ]
     constructor
-    · rintro ⟨hle, hgt⟩
-      exact ⟨x.card, ⟨hgt, hle⟩, rfl⟩
-    · rintro ⟨i, ⟨hgt, hle⟩, hcard⟩
-      rw [hcard]
-      exact ⟨hle, hgt⟩
-  rw [hsdiff, Finset.card_biUnion]
-  · refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
-  · intro i _ j _ hij
-    dsimp [Function.onFun]
-    rw [Finset.disjoint_left]
-    intro x hxi hxj
-    rw [Finset.mem_powersetCard] at hxi hxj
-    exact hij (hxi.2.symm.trans hxj.2)
+    · rintro ⟨_, h⟩; exact h
+    · intro h; exact ⟨h ▸ hi, h⟩
+  rw [e3, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
