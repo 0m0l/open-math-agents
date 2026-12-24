@@ -1,225 +1,140 @@
 import OMAStatements.S_mo_233145
-import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.Nat.Prime.Defs
+import Mathlib.Data.Fintype.Prod
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import Mathlib.LinearAlgebra.TensorProduct.Associator
+import Mathlib.LinearAlgebra.Transvection.Basic
+import Mathlib.Tactic.Abel
 
--- Problem: Chevalley property for Tannakian categories (MathOverflow 233145)
--- Disproof over ZMod 2 using the 2-dimensional defining representation of GL(2, ZMod 2) ≅ S₃.
+open OMA.S_mo_233145
+open scoped TensorProduct
 
 namespace OMA.P_mo_233145
 
-open OMA.S_mo_233145
+abbrev K := ZMod 2
+abbrev V := K × K
+abbrev G := V ≃ₗ[K] V
+abbrev T := TensorProduct K V V
 
-private abbrev F2 := ZMod 2
-private abbrev V2 := Fin 2 → F2
-private abbrev G2 := Matrix.GeneralLinearGroup (Fin 2) F2
+def e : V := (1, 0)
+def f : V := (0, 1)
+def swap : G := LinearEquiv.prodComm K K K
+def shear : G := LinearEquiv.transvection (f := LinearMap.snd K K K) (v := e) rfl
 
-private instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+noncomputable def cross : T := e ⊗ₜ[K] f + f ⊗ₜ[K] e
 
-private def e0 : V2 := ![1, 0]
-private def e1 : V2 := ![0, 1]
+def rho : G →* (V →ₗ[K] V) := LinearEquiv.automorphismGroup.toLinearMapMonoidHom
+noncomputable def act : G →* (T →ₗ[K] T) := tensorRep K G V V rho rho
 
-private def ρ2 : G2 →* (V2 →ₗ[F2] V2) where
-  toFun g := Matrix.mulVecLin g.val
-  map_one' := by
-    ext v i
-    simp
-  map_mul' g h := by
-    ext v i
-    simp
+lemma vector_cases (v : V) : v = 0 ∨ v = e ∨ v = f ∨ v = e + f := by
+  have two : ∀ a : K, a = 0 ∨ a = 1 := by decide
+  obtain ⟨a, b⟩ := v
+  rcases two a with rfl | rfl <;> rcases two b with rfl | rfl <;>
+    simp [e, f, Prod.mk_add_mk]
 
-private def cMat : Matrix (Fin 2) (Fin 2) F2 := !![0, 1; 1, 1]
-private def cInvMat : Matrix (Fin 2) (Fin 2) F2 := !![1, 1; 1, 0]
-
-private def cElem : G2 :=
-  ⟨cMat, cInvMat, by decide, by decide⟩
-
-private def tMat : Matrix (Fin 2) (Fin 2) F2 := !![0, 1; 1, 0]
-
-private def tElem : G2 :=
-  ⟨tMat, tMat, by decide, by decide⟩
-
-private lemma c_e0 : ρ2 cElem e0 = e1 := by decide
-private lemma c_e1 : ρ2 cElem e1 = ![1, 1] := by decide
-private lemma c_e01 : ρ2 cElem ![1, 1] = e0 := by decide
-
-private lemma t_e0 : ρ2 tElem e0 = e1 := by decide
-private lemma t_e1 : ρ2 tElem e1 = e0 := by decide
-
-private lemma f2_cases : ∀ x : F2, x = 0 ∨ x = 1 := by decide
-
-private lemma v2_cases (v : V2) :
-    v = 0 ∨ v = e0 ∨ v = e1 ∨ v = ![1, 1] := by
-  have h0 : v 0 = 0 ∨ v 0 = 1 := f2_cases (v 0)
-  have h1 : v 1 = 0 ∨ v 1 = 1 := f2_cases (v 1)
-  rcases h0 with h0 | h0 <;> rcases h1 with h1 | h1
-  · left; ext i; fin_cases i <;> simp [h0, h1]
-  · right; right; left; ext i; fin_cases i <;> simp [e1, h0, h1]
-  · right; left; ext i; fin_cases i <;> simp [e0, h0, h1]
-  · right; right; right; ext i; fin_cases i <;> simp [h0, h1]
-
-private lemma isSimple_ρ2 : IsSimpleRep F2 G2 V2 ρ2 := by
-  refine ⟨⟨e0, 0, by decide⟩, ?_⟩
+lemma simple : IsSimpleRep K G V rho := by
+  refine ⟨inferInstance, ?_⟩
   intro W hW
-  by_cases hbot : W = ⊥
-  · exact Or.inl hbot
-  · right
-    rw [Submodule.eq_top_iff']
-    have hne : ∃ v ∈ W, v ≠ 0 := by
-      by_contra h
-      push Not at h
-      apply hbot
-      ext v
-      simp only [Submodule.mem_bot]
-      exact ⟨fun hv => h v hv, fun hv => hv ▸ W.zero_mem⟩
-    rcases hne with ⟨v, hvW, hv0⟩
-    have he0 : e0 ∈ W := by
-      rcases v2_cases v with rfl | rfl | rfl | rfl
-      · exact absurd rfl hv0
-      · exact hvW
-      · have h1 : ![1, 1] ∈ W := c_e1 ▸ hW cElem e1 hvW
-        exact c_e01 ▸ hW cElem ![1, 1] h1
-      · exact c_e01 ▸ hW cElem ![1, 1] hvW
-    have he1 : e1 ∈ W := c_e0 ▸ hW cElem e0 he0
-    have he01 : ![1, 1] ∈ W := c_e1 ▸ hW cElem e1 he1
-    intro x
-    rcases v2_cases x with rfl | rfl | rfl | rfl
-    · exact W.zero_mem
-    · exact he0
-    · exact he1
-    · exact he01
+  by_cases h : W = ⊥
+  · exact Or.inl h
+  right
+  obtain ⟨v, hv, hn⟩ := W.ne_bot_iff.mp h
+  have swap_e : swap e = f := rfl
+  have swap_f : swap f = e := rfl
+  have shear_f : shear f = e + f := by
+    change f + (1 : K) • e = e + f
+    simpa only [one_smul] using add_comm f e
+  have he : e ∈ W := by
+    rcases vector_cases v with rfl | rfl | rfl | rfl
+    · exact (hn rfl).elim
+    · exact hv
+    · have hs : swap f ∈ W := hW swap f hv
+      rwa [swap_f] at hs
+    · have hh : shear (e + f) = f := by
+        have hs : shear e = e := rfl
+        have hd : e + e = 0 := by decide
+        rw [map_add, hs, shear_f, ← add_assoc, hd, zero_add]
+      have hf : shear (e + f) ∈ W := hW shear _ hv
+      rw [hh] at hf
+      have hs : swap f ∈ W := hW swap f hf
+      rwa [swap_f] at hs
+  have hf : swap e ∈ W := hW swap e he
+  rw [swap_e] at hf
+  apply top_unique
+  intro x _
+  rcases vector_cases x with rfl | rfl | rfl | rfl
+  · exact W.zero_mem
+  · exact he
+  · exact hf
+  · exact W.add_mem he hf
 
-private noncomputable def wVec : TensorProduct F2 V2 V2 :=
-  TensorProduct.tmul F2 e0 e1 + TensorProduct.tmul F2 e1 e0
+lemma double_zero (x : T) : x + x = 0 := by
+  have h : (1 : K) + 1 = 0 := by decide
+  simpa only [add_smul, one_smul, zero_smul] using congrArg (fun a : K => a • x) h
 
-private lemma tmul_self_add_self (x : TensorProduct F2 V2 V2) : x + x = 0 := by
-  have h : (2 : F2) • x = 0 := by
-    have h2 : (2 : F2) = 0 := by decide
-    rw [h2, zero_smul]
-  rwa [two_smul] at h
+lemma act_tmul (g : G) (x y : V) : act g (x ⊗ₜ[K] y) = g x ⊗ₜ[K] g y :=
+  TensorProduct.map_tmul _ _ _ _
 
-private lemma det_eq_one_of_gl (g : G2) : Matrix.det g.val = 1 := by
-  have h : Matrix.det g.val * Matrix.det g.inv = 1 := by
-    rw [← Matrix.det_mul, g.val_inv, Matrix.det_one]
-  have hd : Matrix.det g.val = 0 ∨ Matrix.det g.val = 1 := f2_cases (Matrix.det g.val)
-  rcases hd with hd | hd
-  · rw [hd, zero_mul] at h
-    exact absurd h (by decide)
-  · exact hd
+lemma cross_fixed (g : G) : act g cross = cross := by
+  have he0 : g e ≠ 0 := fun h => (by decide : e ≠ 0) (g.injective (h.trans (map_zero g).symm))
+  have hf0 : g f ≠ 0 := fun h => (by decide : f ≠ 0) (g.injective (h.trans (map_zero g).symm))
+  have hne : g e ≠ g f := fun h => (by decide : e ≠ f) (g.injective h)
+  conv_lhs => rw [cross, map_add, act_tmul, act_tmul]
+  rcases vector_cases (g e) with he | he | he | he
+  · exact (he0 he).elim
+  all_goals
+    rcases vector_cases (g f) with hf | hf | hf | hf
+    · exact (hf0 hf).elim
+    all_goals rw [he, hf] at hne ⊢
+    all_goals try exact (hne rfl).elim
+    all_goals
+      try simp only [TensorProduct.add_tmul, TensorProduct.tmul_add]
+      first
+      | (unfold cross; abel; done)
+      | (rw [← add_zero cross, ← double_zero (e ⊗ₜ[K] e)]; unfold cross; abel; done)
+      | (rw [← add_zero cross, ← double_zero (f ⊗ₜ[K] f)]; unfold cross; abel; done)
 
-private lemma ρ2_e0 (g : G2) : ρ2 g e0 = g.val 0 0 • e0 + g.val 1 0 • e1 := by
-  ext i
-  fin_cases i <;> simp [ρ2, e0, e1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-
-private lemma ρ2_e1 (g : G2) : ρ2 g e1 = g.val 0 1 • e0 + g.val 1 1 • e1 := by
-  ext i
-  fin_cases i <;> simp [ρ2, e0, e1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-
-private lemma tensorRep_wVec (g : G2) :
-    tensorRep F2 G2 V2 V2 ρ2 ρ2 g wVec = wVec := by
-  set a := g.val 0 0
-  set b := g.val 0 1
-  set c := g.val 1 0
-  set d := g.val 1 1
-  have hdet : a * d + b * c = 1 := by
-    have hd := det_eq_one_of_gl g
-    rw [Matrix.det_fin_two] at hd
-    have hsub : ∀ x y : F2, x - y = x + y := by decide
-    rwa [hsub] at hd
-  have hchar : ∀ (x : F2) (t : TensorProduct F2 V2 V2), x • t + x • t = 0 := fun x t =>
-    tmul_self_add_self (x • t)
-  simp only [tensorRep, MonoidHom.coe_mk, OneHom.coe_mk, wVec, map_add, TensorProduct.map_tmul,
-    ρ2_e0, ρ2_e1, TensorProduct.add_tmul, TensorProduct.tmul_add,
-    TensorProduct.tmul_smul, smul_add, TensorProduct.smul_tmul', smul_smul]
-  have h1 : (b * a) • TensorProduct.tmul F2 e0 e0 + (a * b) • TensorProduct.tmul F2 e0 e0 = 0 := by
-    rw [mul_comm b a]
-    exact hchar (a * b) _
-  have h4 : (d * c) • TensorProduct.tmul F2 e1 e1 + (c * d) • TensorProduct.tmul F2 e1 e1 = 0 := by
-    rw [mul_comm d c]
-    exact hchar (c * d) _
-  have h2 : (d * a) • TensorProduct.tmul F2 e0 e1 + (c * b) • TensorProduct.tmul F2 e0 e1 =
-      TensorProduct.tmul F2 e0 e1 := by
-    rw [← add_smul, mul_comm d a, mul_comm c b, hdet, one_smul]
-  have h3 : (b * c) • TensorProduct.tmul F2 e1 e0 + (a * d) • TensorProduct.tmul F2 e1 e0 =
-      TensorProduct.tmul F2 e1 e0 := by
-    rw [← add_smul, add_comm (b * c) (a * d), hdet, one_smul]
-  calc
-    (b * a) • TensorProduct.tmul F2 e0 e0 + (b * c) • TensorProduct.tmul F2 e1 e0 +
-      ((d * a) • TensorProduct.tmul F2 e0 e1 + (d * c) • TensorProduct.tmul F2 e1 e1) +
-      ((a * b) • TensorProduct.tmul F2 e0 e0 + (a * d) • TensorProduct.tmul F2 e1 e0 +
-        ((c * b) • TensorProduct.tmul F2 e0 e1 + (c * d) • TensorProduct.tmul F2 e1 e1))
-      = ((b * a) • TensorProduct.tmul F2 e0 e0 + (a * b) • TensorProduct.tmul F2 e0 e0) +
-        ((d * a) • TensorProduct.tmul F2 e0 e1 + (c * b) • TensorProduct.tmul F2 e0 e1) +
-        ((b * c) • TensorProduct.tmul F2 e1 e0 + (a * d) • TensorProduct.tmul F2 e1 e0) +
-        ((d * c) • TensorProduct.tmul F2 e1 e1 + (c * d) • TensorProduct.tmul F2 e1 e1) := by
-        abel
-    _ = 0 + TensorProduct.tmul F2 e0 e1 + TensorProduct.tmul F2 e1 e0 + 0 := by
-        rw [h1, h2, h3, h4]
-    _ = TensorProduct.tmul F2 e0 e1 + TensorProduct.tmul F2 e1 e0 := by
-        abel
-
-private lemma wVec_ne_zero : wVec ≠ 0 := by
-  let B : V2 →ₗ[F2] V2 →ₗ[F2] F2 :=
-    LinearMap.mk₂ F2 (fun x y => x 0 * y 1)
-      (fun x₁ x₂ y => by simp [add_mul])
-      (fun c x y => by simp [mul_assoc])
-      (fun x y₁ y₂ => by simp [mul_add])
-      (fun c x y => by simp [mul_left_comm])
+lemma cross_ne : cross ≠ 0 := by
   intro h
-  have h1 : TensorProduct.lift B wVec = 0 := by rw [h, map_zero]
-  have h2 : TensorProduct.lift B wVec = 1 := by
-    simp [wVec, B, e0, e1]
-  rw [h2] at h1
-  exact absurd h1 (by decide)
+  let p := TensorProduct.map (LinearMap.fst K K K) (LinearMap.snd K K K)
+  have hz := congrArg (fun t => TensorProduct.lid K K (p t)) h
+  simpa [p, cross, e, f, TensorProduct.map_tmul, TensorProduct.lid_tmul] using hz
+
+lemma not_semisimple : ¬ IsSemisimpleRep K G T act := by
+  intro hs
+  let W := Submodule.span K {cross}
+  have fixed (g : G) (w : T) (hw : w ∈ W) : act g w = w := by
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
+    rw [map_smul, cross_fixed]
+  obtain ⟨U, hU, hc⟩ := hs W (fun g w hw => (fixed g w hw).symm ▸ hw)
+  have diff (t : T) : act shear t - t ∈ U := by
+    have ht : t ∈ W ⊔ U := by rw [hc.sup_eq_top]; trivial
+    obtain ⟨w, hw, u, hu, rfl⟩ := Submodule.mem_sup.mp ht
+    rw [map_add, fixed shear w hw, add_sub_add_left_eq_sub]
+    exact U.sub_mem (hU shear u hu) hu
+  have he : shear e = e := rfl
+  have hf : shear f = e + f := by
+    change f + (1 : K) • e = e + f
+    simpa only [one_smul] using add_comm f e
+  have hd : e ⊗ₜ[K] e ∈ U := by
+    convert diff (e ⊗ₜ[K] f) using 1
+    rw [act_tmul, he, hf, TensorProduct.tmul_add]
+    abel
+  have hdc : cross + e ⊗ₜ[K] e ∈ U := by
+    convert diff (f ⊗ₜ[K] f) using 1
+    rw [act_tmul, hf]
+    simp only [cross, TensorProduct.add_tmul, TensorProduct.tmul_add]
+    abel
+  have hu : cross ∈ U := by simpa using U.sub_mem hdc hd
+  have hw : cross ∈ W := Submodule.mem_span_singleton_self _
+  exact cross_ne (Submodule.disjoint_def.mp hc.disjoint cross hw hu)
 
 end OMA.P_mo_233145
 
-open OMA.S_mo_233145 OMA.P_mo_233145 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_233145.main) := by
-  intro hmain
-  have hss := hmain F2 G2 V2 ρ2 isSimple_ρ2
-  let W : Submodule F2 (TensorProduct F2 V2 V2) := Submodule.span F2 {wVec}
-  have hW_inv : IsInvariant F2 G2 (TensorProduct F2 V2 V2) (tensorRep F2 G2 V2 V2 ρ2 ρ2) W := by
-    intro g v hv
-    rw [Submodule.mem_span_singleton] at hv ⊢
-    rcases hv with ⟨α, rfl⟩
-    exact ⟨α, by rw [map_smul, tensorRep_wVec]⟩
-  rcases hss W hW_inv with ⟨U, hU_inv, hcompl⟩
-  have hmem : TensorProduct.tmul F2 e0 e1 ∈ W ⊔ U := by
-    rw [hcompl.sup_eq_top]
-    trivial
-  rw [Submodule.mem_sup] at hmem
-  rcases hmem with ⟨w', hw', u, hu, hwu⟩
-  rw [Submodule.mem_span_singleton] at hw'
-  rcases hw' with ⟨α, rfl⟩
-  have hu_eq : u = TensorProduct.tmul F2 e0 e1 + α • wVec := by
-    have h1 : α • wVec + (α • wVec + u) = α • wVec + TensorProduct.tmul F2 e0 e1 := by
-      rw [hwu]
-    rw [← add_assoc, tmul_self_add_self, zero_add, add_comm] at h1
-    exact h1
-  have htu : tensorRep F2 G2 V2 V2 ρ2 ρ2 tElem u ∈ U := hU_inv tElem u hu
-  have htu_eq : tensorRep F2 G2 V2 V2 ρ2 ρ2 tElem u =
-      TensorProduct.tmul F2 e1 e0 + α • wVec := by
-    rw [hu_eq, map_add, map_smul, tensorRep_wVec]
-    simp [tensorRep, t_e0, t_e1]
-  have hw_in_U : wVec ∈ U := by
-    have hsum : u + tensorRep F2 G2 V2 V2 ρ2 ρ2 tElem u ∈ U := U.add_mem hu htu
-    rw [htu_eq, hu_eq] at hsum
-    have hsimp : (TensorProduct.tmul F2 e0 e1 + α • wVec) +
-        (TensorProduct.tmul F2 e1 e0 + α • wVec) = wVec := by
-      calc
-        (TensorProduct.tmul F2 e0 e1 + α • wVec) + (TensorProduct.tmul F2 e1 e0 + α • wVec)
-          = (TensorProduct.tmul F2 e0 e1 + TensorProduct.tmul F2 e1 e0) +
-              (α • wVec + α • wVec) := by abel
-        _ = wVec + 0 := by rw [tmul_self_add_self]; rfl
-        _ = wVec := add_zero _
-    rwa [hsimp] at hsum
-  have hw_in_W : wVec ∈ W := Submodule.subset_span (Set.mem_singleton wVec)
-  have hw_bot : wVec ∈ W ⊓ U := ⟨hw_in_W, hw_in_U⟩
-  rw [hcompl.inf_eq_bot, Submodule.mem_bot] at hw_bot
-  exact wVec_ne_zero hw_bot
+  intro h
+  open OMA.P_mo_233145 in
+  haveI : Finite G := Finite.of_injective (fun g : G => (g : V → V)) DFunLike.coe_injective
+  open OMA.P_mo_233145 in
+  letI : Fintype G := Fintype.ofFinite G
+  exact OMA.P_mo_233145.not_semisimple (h _ _ _ _ OMA.P_mo_233145.simple)
