@@ -1,93 +1,107 @@
 import OMAStatements.S_mo_486843
 
-namespace OMA.S_mo_486843
+open OMA.S_mo_486843
 
-open Matrix
+namespace Centralizer486843
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [Field K]
 
-private theorem maximalFirst : MaximalInSl (@Member K _) := by
+lemma maximal [CharZero K] : MaximalInSl (@Member K _) := by
   intro A
   constructor
   · rintro ⟨a,b,c,d,rfl⟩
     constructor
-    · simp [first, Matrix.trace, Fin.sum_univ_succ]
-    rintro B ⟨e,f,g,h,rfl⟩
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [first, Matrix.mul_apply, Fin.sum_univ_succ] <;> ring
+    · simp [Matrix.trace, Matrix.diag, Fin.sum_univ_succ, first]
+    · rintro _ ⟨e,f,g,h,rfl⟩
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [Matrix.mul_apply, Fin.sum_univ_succ, first] <;> ring
   · rintro ⟨ht,h⟩
-    have j := h (first 1 0 0 0) ⟨_,_,_,_,rfl⟩
-    have e := h (first 0 0 0 1) ⟨_,_,_,_,rfl⟩
-    have j01 := congrArg (fun M : Mat K => M 0 1) j
-    have j02 := congrArg (fun M : Mat K => M 0 2) j
-    have j03 := congrArg (fun M : Mat K => M 0 3) j
-    have j11 := congrArg (fun M : Mat K => M 1 1) j
-    have j12 := congrArg (fun M : Mat K => M 1 2) j
-    have j13 := congrArg (fun M : Mat K => M 1 3) j
-    have j21 := congrArg (fun M : Mat K => M 2 1) j
-    have j22 := congrArg (fun M : Mat K => M 2 2) j
-    have j23 := congrArg (fun M : Mat K => M 2 3) j
-    have j31 := congrArg (fun M : Mat K => M 3 1) j
-    have j32 := congrArg (fun M : Mat K => M 3 2) j
-    have j33 := congrArg (fun M : Mat K => M 3 3) j
-    have j41 := congrArg (fun M : Mat K => M 4 1) j
-    have j42 := congrArg (fun M : Mat K => M 4 2) j
-    have j43 := congrArg (fun M : Mat K => M 4 3) j
-    have j04 := congrArg (fun M : Mat K => M 0 4) j
-    have j14 := congrArg (fun M : Mat K => M 1 4) j
-    have j24 := congrArg (fun M : Mat K => M 2 4) j
-    have e3 := congrArg (fun M : Mat K => M 0 3) e
-    have e4 := congrArg (fun M : Mat K => M 0 4) e
-    clear h j e
-    simp [first, Matrix.mul_apply, Matrix.trace, Fin.sum_univ_succ] at *
+    have x (i j : Fin 5) := congrArg (fun M : Mat K => M i j)
+      (h _ ⟨1,0,0,0,rfl⟩)
+    have y (i j : Fin 5) := congrArg (fun M : Mat K => M i j)
+      (h _ ⟨0,0,0,1,rfl⟩)
+    have x00 := x 0 0
+    have x01 := x 0 1
+    have x02 := x 0 2
+    have x03 := x 0 3
+    have x04 := x 0 4
+    have x10 := x 1 0
+    have x11 := x 1 1
+    have x12 := x 1 2
+    have x13 := x 1 3
+    have x14 := x 1 4
+    have x20 := x 2 0
+    have x21 := x 2 1
+    have x22 := x 2 2
+    have x23 := x 2 3
+    have x24 := x 2 4
+    have x41 := x 4 1
+    have x42 := x 4 2
+    have x43 := x 4 3
+    have y3 := y 0 3
+    have y4 := y 0 4
+    clear x y h
+    simp [Matrix.mul_apply, Fin.sum_univ_succ, first, Matrix.trace, Matrix.diag] at *
+    have z : A 0 0 = 0 := by
+      have hz : (5 : K) * A 0 0 = 0 := by
+        linear_combination ht + 3 * x01 + 2 * x12 + x23 + y4
+      exact (mul_eq_zero.mp hz).resolve_left (by norm_num)
     refine ⟨A 0 1,A 0 2,A 0 3,A 0 4,?_⟩
-    ext i k
-    fin_cases i <;> fin_cases k <;> simp [first] <;> grind
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [first] <;> grind
 
-private theorem dualMax : MaximalInSl (@DualMember K _) := by
+lemma dual [CharZero K] : MaximalInSl (@DualMember K _) := by
   intro A
-  rw [DualMember, maximalFirst A.transpose, Matrix.trace_transpose]
+  unfold DualMember
+  rw [maximal A.transpose, Matrix.trace_transpose]
   refine and_congr_right fun _ => ⟨?_,?_⟩
   · intro h B hb
-    have e := congrArg Matrix.transpose (h B.transpose hb)
-    simpa [Matrix.transpose_mul] using e.symm
+    simpa [Matrix.transpose_mul] using congrArg Matrix.transpose (h _ hb).symm
   · intro h B hb
-    have e := congrArg Matrix.transpose (h B.transpose (by simpa [DualMember] using hb))
-    simpa [Matrix.transpose_mul] using e.symm
+    have e := h B.transpose (by simpa using hb)
+    simpa [Matrix.transpose_mul] using congrArg Matrix.transpose e.symm
 
-private theorem obstruction (P Q : Mat K) (inv : Q * P = 1)
-    (h : ∀ A, Member A → ∃ B, Member B ∧ P * B.transpose = A * P) : False := by
-  obtain ⟨_,⟨a,b,c,d,rfl⟩,j⟩ := h (first 1 0 0 0) ⟨_,_,_,_,rfl⟩
-  obtain ⟨_,⟨e,f,g,l,rfl⟩,u⟩ := h (first 0 0 0 1) ⟨_,_,_,_,rfl⟩
-  have z03 := congrArg (fun M : Mat K => M 0 3) j
-  have z13 := congrArg (fun M : Mat K => M 1 3) j
-  have z23 := congrArg (fun M : Mat K => M 2 3) j
-  have z33 := congrArg (fun M : Mat K => M 0 3) u
-  have z04 := congrArg (fun M : Mat K => M 0 4) j
-  have z14 := congrArg (fun M : Mat K => M 1 4) j
-  have z24 := congrArg (fun M : Mat K => M 2 4) j
-  have z34 := congrArg (fun M : Mat K => M 0 4) u
-  have r33 := congrArg (fun M : Mat K => M 3 3) inv
-  have r34 := congrArg (fun M : Mat K => M 3 4) inv
-  have r44 := congrArg (fun M : Mat K => M 4 4) inv
-  clear j u h inv
-  simp [first, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply] at *
-  simp [← z03, ← z13, ← z23, ← z33, ← z04, ← z14, ← z24, ← z34] at r33 r34 r44
-  exact (mul_ne_zero (left_ne_zero_of_mul_eq_one r33)
-    (right_ne_zero_of_mul_eq_one r44)) (mul_eq_zero.mpr r34)
+lemma distinctFamilies :
+    ¬ ∃ P Q : Mat K, Q * P = 1 ∧
+      ∀ A, Member A → ∃ B, Member B ∧ P * B.transpose = A * P := by
+  rintro ⟨P,Q,inv,h⟩
+  obtain ⟨_,⟨a,b,c,d,rfl⟩,hx⟩ := h _ ⟨1,0,0,0,rfl⟩
+  obtain ⟨_,⟨e,f,g,k,rfl⟩,hy⟩ := h _ ⟨0,0,0,1,rfl⟩
+  have col (i j : Fin 5) (hj : j = 3 ∨ j = 4) :
+      Q i 0 * P 0 j = (1 : Mat K) i j := by
+    have x (r : Fin 5) := congrArg (fun M : Mat K => M r j) hx
+    have x0 := x 0
+    have x1 := x 1
+    have x2 := x 2
+    have y := congrArg (fun M : Mat K => M 0 j) hy
+    have v := congrArg (fun M : Mat K => M i j) inv
+    rcases hj with rfl | rfl <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_succ, first] at x0 x1 x2 y <;>
+      simpa [Matrix.mul_apply, Fin.sum_univ_succ, ← x0, ← x1, ← x2, ← y] using v
+  have u := col 3 3 (.inl rfl)
+  have v := col 3 4 (.inr rfl)
+  have w := col 4 4 (.inr rfl)
+  norm_num [Matrix.one_apply] at u v w
+  rcases mul_eq_zero.mp v with hv | hv
+  · simp [hv] at u
+  · simp [hv] at w
 
-end OMA.S_mo_486843
+end Centralizer486843
 
-open OMA.S_mo_486843
+open Centralizer486843
 
 theorem OMA.solution : type_of% @OMA.S_mo_486843.main := by
   intro K _ _
-  refine ⟨?_, ?_, maximalFirst, dualMax, ?_⟩
-  · unfold Function.Bijective Function.Injective Function.Surjective
-    decide +kernel
+  refine ⟨?_,?_,maximal,dual,distinctFamilies⟩
+  · let f : Fin 5 → Fin 5 := ![0,2,3,4,1]
+    have l : Function.LeftInverse f order5 := by
+      intro i
+      fin_cases i <;> rfl
+    have r : Function.RightInverse f order5 := by
+      intro i
+      fin_cases i <;> rfl
+    exact ⟨l.injective,r.surjective⟩
   · intro a b c d
     ext i j
     fin_cases i <;> fin_cases j <;> rfl
-  · rintro ⟨P,Q,inv,h⟩
-    exact obstruction P Q inv h
