@@ -1,354 +1,240 @@
 import OMAStatements.S_mo_261181
 import Mathlib
 
-open OMA.S_mo_261181 MeasureTheory
+namespace OMA_Helpers
+open OMA.S_mo_261181
 
-namespace OMA_H_S
+abbrev E := ℂ × ℂ
 
-theorem domega {a b : ℝ → ℂ × ℂ} {a' b' : ℂ × ℂ} {t : ℝ} (ha : HasDerivAt a a' t)
-    (hb : HasDerivAt b b' t) :
-    HasDerivAt (fun t => omega (a t) (b t)) (omega a' (b t) + omega (a t) b') t := by
-  have c : ∀ {g : ℝ → ℂ} {g' : ℂ}, HasDerivAt g g' t →
-      HasDerivAt (fun x => starRingEnd ℂ (g x)) (starRingEnd ℂ g') t := fun h =>
-    Complex.conjCLE.toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t h
-  have h := ((c ha.fst).mul hb.fst).add ((c ha.snd).mul hb.snd)
-  have h2 := Complex.imCLM.hasFDerivAt.comp_hasDerivAt t h
-  refine h2.congr_deriv ?_
-  simp only [omega, Complex.imCLM_apply, Complex.add_im]
-  ring
+lemma om (u v : E) : omega u v = u.1.re * v.1.im - u.1.im * v.1.re + (u.2.re * v.2.im - u.2.im * v.2.re) := by
+  simp [omega]; ring
 
-theorem comega {X : Type*} [TopologicalSpace X] {a b : X → ℂ × ℂ} (ha : Continuous a)
-    (hb : Continuous b) : Continuous (fun t => omega (a t) (b t)) := by
-  unfold omega
-  exact Complex.continuous_im.comp (((Complex.continuous_conj.comp ha.fst).mul hb.fst).add
-    ((Complex.continuous_conj.comp ha.snd).mul hb.snd))
+lemma ri (u v : E) : realInner u v = u.1.re * v.1.re + u.1.im * v.1.im + (u.2.re * v.2.re + u.2.im * v.2.im) := by
+  simp [realInner]
 
-noncomputable def H (p : ℝ × ℝ) : ℂ × ℂ :=
-  ((Real.cos p.1 : ℂ) * Complex.exp ((p.2 : ℂ) * Complex.I), (Real.sin p.1 : ℂ))
+noncomputable def Bl : E →ₗ[ℝ] E →ₗ[ℝ] ℝ :=
+  LinearMap.mk₂ ℝ omega (by intros; simp only [om, Prod.fst_add, Prod.snd_add, Complex.add_re, Complex.add_im]; ring)
+    (by intros; simp [om]; ring)
+    (by intros; simp only [om, Prod.fst_add, Prod.snd_add, Complex.add_re, Complex.add_im]; ring)
+    (by intros; simp [om]; ring)
 
-theorem cH : ContDiff ℝ 2 H := by
-  have e : ContDiff ℝ 2 (fun x : ℝ => (x : ℂ)) := Complex.ofRealCLM.contDiff
-  unfold H
-  refine ContDiff.prodMk (ContDiff.mul (e.comp (Real.contDiff_cos.comp contDiff_fst)) ?_)
-    (e.comp (Real.contDiff_sin.comp contDiff_fst))
-  exact ((e.comp contDiff_snd).mul contDiff_const).cexp
+noncomputable def B : E →L[ℝ] E →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap
+    ((LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).toLinearMap ∘ₗ Bl)
 
-theorem mem (p : ℝ × ℝ) : H p ∈ S3 := by
-  show realInner (H p) (H p) = 1
-  simp [realInner, H, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re,
-    Complex.cos_ofReal_im, Complex.sin_ofReal_im]
-  linear_combination (Real.cos p.1)^2 * Real.sin_sq_add_cos_sq p.2 + Real.sin_sq_add_cos_sq p.1
+lemma B_apply (u v : E) : B u v = omega u v := rfl
 
-noncomputable def Hr (p : ℝ × ℝ) : ℂ × ℂ :=
-  (-(Real.sin p.1 : ℂ) * Complex.exp ((p.2 : ℂ) * Complex.I), (Real.cos p.1 : ℂ))
-noncomputable def Ht (p : ℝ × ℝ) : ℂ × ℂ :=
-  ((Real.cos p.1 : ℂ) * (Complex.exp ((p.2 : ℂ) * Complex.I) * Complex.I), 0)
+lemma om_anti (u v : E) : omega u v = - omega v u := by simp only [om]; ring
 
-theorem dHr (r θ : ℝ) : HasDerivAt (fun r => H (r, θ)) (Hr (r, θ)) r := by
-  unfold H Hr
-  refine HasDerivAt.prodMk ?_ (Real.hasDerivAt_sin r).ofReal_comp
-  simpa using (Real.hasDerivAt_cos r).ofReal_comp.mul_const (Complex.exp ((θ : ℂ) * Complex.I))
+lemma hopf_mem (s θ : ℝ) (z : E) (hz : z ∈ S3) : hopfAction s θ z ∈ S3 := by
+  have hz' : realInner z z = 1 := hz
+  change realInner _ _ = 1
+  rw [ri] at *
+  simp only [hopfAction, Complex.mul_re, Complex.mul_im, Complex.exp_ofReal_mul_I_re,
+    Complex.exp_ofReal_mul_I_im]
+  linear_combination (Real.cos (s*θ)^2 + Real.sin (s*θ)^2) * hz' + Real.sin_sq_add_cos_sq (s*θ)
 
-theorem dHt (r θ : ℝ) : HasDerivAt (fun θ => H (r, θ)) (Ht (r, θ)) θ := by
-  unfold H Ht
-  refine HasDerivAt.prodMk ?_ (hasDerivAt_const θ (Real.sin r : ℂ))
-  have h : HasDerivAt (fun x : ℝ => (x:ℂ) * Complex.I) Complex.I θ := by
-    simpa using (hasDerivAt_id θ).ofReal_comp.mul_const Complex.I
-  exact h.cexp.const_mul ((Real.cos r : ℂ))
-
-theorem tr (p : ℝ × ℝ) : Hr p ∈ tangentS3 (H p) := by
-  show realInner (H p) (Hr p) = 0
-  simp [realInner, H, Hr, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re,
-    Complex.cos_ofReal_im, Complex.sin_ofReal_im]
-  linear_combination (-(Real.cos p.1 * Real.sin p.1)) * Real.sin_sq_add_cos_sq p.2
-
-theorem tt (p : ℝ × ℝ) : Ht p ∈ tangentS3 (H p) := by
-  show realInner (H p) (Ht p) = 0
-  simp [realInner, H, Ht, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re,
-    Complex.cos_ofReal_im, Complex.sin_ofReal_im]
-  ring
-
-theorem obstruction (U : Set (ℂ × ℂ)) (f : ℂ × ℂ → ℂ × ℂ) (hU : IsOpen U) (hS : S3 ⊆ U)
-    (hf : ContDiffOn ℝ 2 f U) (hm : ∀ z ∈ S3, f z ∈ S3)
-    (heq : ∀ z ∈ S3, ∀ θ : ℝ, f (hopfAction (-1) θ z) = hopfAction 1 θ (f z))
-    (hp : PreservesReducedOmega f) : False := by
-  obtain ⟨F, hF⟩ : ∃ F : ℝ × ℝ → ℂ × ℂ, F = fun p => f (H p) := ⟨_, rfl⟩
-  have cfa : ∀ p, ContDiffAt ℝ 2 f (H p) := fun p =>
-    hf.contDiffAt (hU.mem_nhds (hS (mem p)))
-  have cF : ContDiff ℝ 2 F := by
-    rw [hF]; exact contDiff_iff_contDiffAt.2 fun p => (cfa p).comp p cH.contDiffAt
-  obtain ⟨D1, hD1⟩ : ∃ D1, D1 = fderiv ℝ F := ⟨_, rfl⟩
-  have cD1 : ContDiff ℝ 1 D1 := by
-    rw [hD1]; exact cF.fderiv_right (by norm_num)
-  obtain ⟨D2, hD2⟩ : ∃ D2, D2 = fderiv ℝ D1 := ⟨_, rfl⟩
-  have cD2 : Continuous D2 := by
-    rw [hD2]; exact cD1.continuous_fderiv one_ne_zero
-  have l1 : ∀ r θ : ℝ, HasDerivAt (fun r => ((r, θ) : ℝ × ℝ)) (1, 0) r := fun r θ =>
-    (hasDerivAt_id r).prodMk (hasDerivAt_const r θ)
-  have l2 : ∀ r θ : ℝ, HasDerivAt (fun θ => ((r, θ) : ℝ × ℝ)) (0, 1) θ := fun r θ =>
-    (hasDerivAt_const θ r).prodMk (hasDerivAt_id θ)
-  have dF : ∀ p, HasFDerivAt F (D1 p) p := fun p => by
-    rw [hD1]; exact (cF.differentiable two_ne_zero p).hasFDerivAt
-  have dD : ∀ p, HasFDerivAt D1 (D2 p) p := fun p => by
-    rw [hD2]; exact (cD1.differentiable one_ne_zero p).hasFDerivAt
-  have Fr : ∀ r θ, HasDerivAt (fun r => F (r, θ)) (D1 (r, θ) (1, 0)) r := fun r θ =>
-    HasFDerivAt.comp_hasDerivAt (f := fun r : ℝ => (r, θ)) r (dF (r, θ)) (l1 r θ)
-  have Ft : ∀ r θ, HasDerivAt (fun θ => F (r, θ)) (D1 (r, θ) (0, 1)) θ := fun r θ =>
-    HasFDerivAt.comp_hasDerivAt (f := fun θ : ℝ => (r, θ)) θ (dF (r, θ)) (l2 r θ)
-  have Ftr : ∀ r θ, HasDerivAt (fun r => D1 (r, θ) (0, 1)) (D2 (r, θ) (1, 0) (0, 1)) r := by
-    intro r θ
-    have := (HasFDerivAt.comp_hasDerivAt (f := fun r : ℝ => (r, θ)) r (dD (r, θ)) (l1 r θ)).clm_apply (hasDerivAt_const r ((0, 1) : ℝ × ℝ))
+lemma hopf_deriv (s θ : ℝ) (z : E) :
+    HasDerivAt (fun θ : ℝ => hopfAction s θ z) (hopfVec s (hopfAction s θ z)) θ := by
+  have h0 : HasDerivAt (fun θ : ℝ => ((s * θ : ℝ) : ℂ) * Complex.I) ((s : ℂ) * Complex.I) θ := by
+    have := (((hasDerivAt_id θ).const_mul s).ofReal_comp).mul_const Complex.I
     simpa using this
-  have Frt : ∀ r θ, HasDerivAt (fun θ => D1 (r, θ) (1, 0)) (D2 (r, θ) (1, 0) (0, 1)) θ := by
-    intro r θ
-    have := (HasFDerivAt.comp_hasDerivAt (f := fun θ : ℝ => (r, θ)) θ (dD (r, θ)) (l2 r θ)).clm_apply (hasDerivAt_const θ ((1, 0) : ℝ × ℝ))
-    have s : D2 (r, θ) (0, 1) (1, 0) = D2 (r, θ) (1, 0) (0, 1) :=
-      by
-      rw [hD2, hD1]; exact (cF.contDiffAt.isSymmSndFDerivAt (by simp)) (0, 1) (1, 0)
-    simpa [s] using this
-  have chainr : ∀ r θ, D1 (r, θ) (1, 0) = fderiv ℝ f (H (r, θ)) (Hr (r, θ)) := fun r θ =>
-    by
-      have h := Fr r θ
-      rw [hF] at h
-      exact h.unique (HasFDerivAt.comp_hasDerivAt (f := fun r : ℝ => H (r, θ)) r
-        ((cfa (r, θ)).differentiableAt two_ne_zero).hasFDerivAt (dHr r θ))
-  have chaint : ∀ r θ, D1 (r, θ) (0, 1) = fderiv ℝ f (H (r, θ)) (Ht (r, θ)) := fun r θ =>
-    by
-      have h := Ft r θ
-      rw [hF] at h
-      exact h.unique (HasFDerivAt.comp_hasDerivAt (f := fun θ : ℝ => H (r, θ)) θ
-        ((cfa (r, θ)).differentiableAt two_ne_zero).hasFDerivAt (dHt r θ))
-  have om : ∀ r θ, omega (D1 (r, θ) (1, 0)) (D1 (r, θ) (0, 1)) = omega (Hr (r, θ)) (Ht (r, θ)) := by
-    intro r θ
-    rw [chainr, chaint]
-    exact hp _ (mem _) _ (tr _) _ (tt _)
-  have anti : ∀ a b, omega a b = -omega b a := by
-    intro a b
-    simp only [omega, Complex.add_im, Complex.mul_im, Complex.conj_re, Complex.conj_im]
-    ring
-  have Htr : ∀ r θ : ℝ, HasDerivAt (fun r => Ht (r, θ))
-      (-(Real.sin r : ℂ) * (Complex.exp ((θ : ℂ) * Complex.I) * Complex.I), (0:ℂ)) r := by
-    intro r θ
-    unfold Ht
-    refine HasDerivAt.prodMk ?_ (hasDerivAt_const r _)
-    simpa using (Real.hasDerivAt_cos r).ofReal_comp.mul_const
-      (Complex.exp ((θ : ℂ) * Complex.I) * Complex.I)
-  have Hrt : ∀ r θ : ℝ, HasDerivAt (fun θ => Hr (r, θ))
-      (-(Real.sin r : ℂ) * (Complex.exp ((θ : ℂ) * Complex.I) * Complex.I), (0:ℂ)) θ := by
-    intro r θ
-    unfold Hr
-    refine HasDerivAt.prodMk ?_ (hasDerivAt_const θ (Real.cos r : ℂ))
-    have h : HasDerivAt (fun x : ℝ => (x:ℂ) * Complex.I) Complex.I θ := by
-      simpa using (hasDerivAt_id θ).ofReal_comp.mul_const Complex.I
-    exact h.cexp.const_mul (-(Real.sin r : ℂ))
-  obtain ⟨D, hD⟩ : ∃ D : ℝ → ℝ → ℝ, D = fun r θ => omega (F (r, θ)) (D2 (r, θ) (1, 0) (0, 1)) -
-    omega (H (r, θ)) (-(Real.sin r : ℂ) * (Complex.exp ((θ : ℂ) * Complex.I) * Complex.I), (0:ℂ)) := ⟨_, rfl⟩
-  obtain ⟨P, hP⟩ : ∃ P : ℝ → ℝ → ℝ, P = fun r θ => omega (F (r, θ)) (D1 (r, θ) (0, 1)) - omega (H (r, θ)) (Ht (r, θ)) := ⟨_, rfl⟩
-  obtain ⟨Q, hQ⟩ : ∃ Q : ℝ → ℝ → ℝ, Q = fun r θ => omega (F (r, θ)) (D1 (r, θ) (1, 0)) - omega (H (r, θ)) (Hr (r, θ)) := ⟨_, rfl⟩
-  have dP : ∀ r θ, HasDerivAt (fun r => P r θ) (D r θ) r := by
-    intro r θ
-    simp only [hP]
-    refine ((domega (Fr r θ) (Ftr r θ)).sub (domega (dHr r θ) (Htr r θ))).congr_deriv ?_
-    simp only [hD, om]
-    ring
-  have dQ : ∀ r θ, HasDerivAt (fun θ => Q r θ) (D r θ) θ := by
-    intro r θ
-    simp only [hQ]
-    refine ((domega (Ft r θ) (Frt r θ)).sub (domega (dHt r θ) (Hrt r θ))).congr_deriv ?_
-    simp only [hD]
-    rw [anti (D1 (r, θ) (0, 1)), om, ← anti]
-    ring
-  have cD : Continuous (Function.uncurry D) := by
-    have e : Continuous (fun x : ℝ => (x : ℂ)) := Complex.continuous_ofReal
-    simp only [hD]
-    apply Continuous.sub
-    · exact comega cF.continuous ((cD2.clm_apply continuous_const).clm_apply continuous_const)
-    · refine comega cH.continuous ?_
-      show Continuous (fun p : ℝ × ℝ =>
-        ((-(Real.sin p.1 : ℂ) * (Complex.exp ((p.2 : ℂ) * Complex.I) * Complex.I), (0:ℂ)) : ℂ × ℂ))
-      fun_prop
-  have cP : ∀ r, Continuous (P r) := by
-    intro r
-    have c1 : Continuous (fun θ : ℝ => ((r, θ) : ℝ × ℝ)) := by fun_prop
-    simp only [hP]
-    apply Continuous.sub
-    · exact comega (cF.continuous.comp c1) ((cD1.continuous.comp c1).clm_apply continuous_const)
-    · refine comega (cH.continuous.comp c1) ?_
-      unfold Ht
-      fun_prop
-  have per : ∀ r, Q r (2 * Real.pi) = Q r 0 := by
-    intro r
-    have hH : ∀ s, H (s, 2 * Real.pi) = H (s, 0) := by
-      intro s
-      simp [H, Complex.exp_two_pi_mul_I]
-    have h1 : F (r, 2 * Real.pi) = F (r, 0) := by simp only [hF, hH]
-    have h2 : D1 (r, 2 * Real.pi) (1, 0) = D1 (r, 0) (1, 0) := by
-      have := Fr r (2 * Real.pi)
-      have e : (fun s => F (s, 2 * Real.pi)) = fun s => F (s, 0) := by
-        funext s; simp only [hF, hH]
-      rw [e] at this
-      exact this.unique (Fr r 0)
-    have h3 : Hr (r, 2 * Real.pi) = Hr (r, 0) := by
-      simp [Hr, Complex.exp_two_pi_mul_I]
-    simp only [hQ, h1, h2, h3, hH]
-  have i1 : ∀ θ, ∫ r in (0:ℝ)..(Real.pi/2), D r θ = P (Real.pi/2) θ - P 0 θ := by
-    intro θ
-    refine intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => dP r θ) ?_
-    exact (cD.comp (by fun_prop : Continuous (fun r : ℝ => (r, θ)))).intervalIntegrable _ _
-  have i2 : ∀ r, ∫ θ in (0:ℝ)..(2 * Real.pi), D r θ = 0 := by
-    intro r
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun θ _ => dQ r θ), per, sub_self]
-    exact (cD.comp (by fun_prop : Continuous (fun θ : ℝ => (r, θ)))).intervalIntegrable _ _
-  have sw : ∫ r in (0:ℝ)..(Real.pi/2), ∫ θ in (0:ℝ)..(2 * Real.pi), D r θ =
-      ∫ θ in (0:ℝ)..(2 * Real.pi), ∫ r in (0:ℝ)..(Real.pi/2), D r θ := by
-    have h1 : (0:ℝ) ≤ Real.pi/2 := by positivity
-    have h2 : (0:ℝ) ≤ 2 * Real.pi := by positivity
-    simp only [intervalIntegral.integral_of_le h1, intervalIntegral.integral_of_le h2]
-    apply MeasureTheory.integral_integral_swap
-    rw [Measure.prod_restrict]
-    exact (cD.continuousOn.integrableOn_compact
-      (isCompact_Icc.prod isCompact_Icc : IsCompact
-        (Set.Icc (0:ℝ) (Real.pi/2) ×ˢ Set.Icc (0:ℝ) (2 * Real.pi)))).mono_set
-      (Set.prod_mono Set.Ioc_subset_Icc_self Set.Ioc_subset_Icc_self)
-  have p0 : ∀ θ, P 0 θ = -2 := by
-    intro θ
-    set e : ℂ × ℂ := H (0, 0) with he
-    have hFe : ∀ t, F (0, t) = hopfAction 1 (-t) (f e) := by
-      intro t
-      have : H (0, t) = hopfAction (-1) (-t) e := by
-        simp [he, H, hopfAction]
-      simp only [hF, this]
-      exact heq e (mem _) (-t)
-    have hw := hm e (mem _)
-    have hd : HasDerivAt (fun t => F (0, t))
-        (-Complex.I * (F (0, θ)).1, -Complex.I * (F (0, θ)).2) θ := by
-      have h : HasDerivAt (fun t : ℝ => Complex.exp (((1 * -t : ℝ) : ℂ) * Complex.I))
-          (Complex.exp (((1 * -θ : ℝ) : ℂ) * Complex.I) * -Complex.I) θ := by
-        have h0 : HasDerivAt (fun t : ℝ => ((1 * -t : ℝ) : ℂ) * Complex.I) (-Complex.I) θ := by
-          simpa using (((hasDerivAt_id θ).neg.const_mul (1:ℝ)).ofReal_comp.mul_const Complex.I)
-        exact h0.cexp
-      have := (h.mul_const (f e).1).prodMk (h.mul_const (f e).2)
-      have e2 : (fun t => F (0, t)) = fun t => (Complex.exp (((1 * -t : ℝ) : ℂ) * Complex.I) * (f e).1,
-          Complex.exp (((1 * -t : ℝ) : ℂ) * Complex.I) * (f e).2) := funext hFe
-      rw [e2]
-      refine this.congr_deriv ?_
-      rw [hFe θ]
-      refine Prod.ext ?_ ?_ <;> simp only [hopfAction] <;> ring
-    have h1 := (Ft 0 θ).unique hd
-    have h2 : realInner (F (0, θ)) (F (0, θ)) = 1 := by
-      rw [hF]; exact hm _ (mem _)
-    have h3 : omega (F (0, θ)) (D1 (0, θ) (0, 1)) = -1 := by
-      rw [h1, ← h2]
-      simp [omega, realInner, Complex.mul_re, Complex.mul_im]
-      ring
-    have h4 : omega (H (0, θ)) (Ht (0, θ)) = 1 := by
-      simp [omega, H, Ht, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re,
-        Complex.cos_ofReal_im, Complex.sin_ofReal_im]
-      linear_combination Real.sin_sq_add_cos_sq θ
-    simp only [hP, h3, h4]
-    norm_num
-  have p1 : ∀ θ, P (Real.pi/2) θ = 0 := by
-    intro θ
-    have h1 : Ht (Real.pi/2, θ) = 0 := by simp [Ht, Prod.ext_iff]
-    have h2 : D1 (Real.pi/2, θ) (0, 1) = 0 := by
-      rw [chaint, h1, map_zero]
-    simp [hP, h1, h2, omega]
-  have j1 : (fun r => ∫ θ in (0:ℝ)..(2 * Real.pi), D r θ) = fun _ => (0:ℝ) := funext i2
-  have j2 : (fun θ => ∫ r in (0:ℝ)..(Real.pi/2), D r θ) = fun _ => (2:ℝ) := by
-    funext θ
-    rw [i1, p0, p1]; norm_num
-  rw [j1, j2] at sw
-  simp at sw
+  have h1 := h0.cexp
+  have := (h1.mul_const z.1).prodMk (h1.mul_const z.2)
+  refine HasDerivAt.congr_deriv this ?_
+  simp only [hopfVec, hopfAction]
+  ext1 <;> simp only <;> ring
 
-end OMA_H_S
+lemma om_hopf (s : ℝ) (z X : E) : omega (hopfVec s z) X = -s * realInner z X := by
+  simp [om, ri, hopfVec]; ring
 
+lemma line1 (r t : ℝ) : HasDerivAt (fun x : ℝ => (x, t)) ((1 : ℝ), (0 : ℝ)) r :=
+  (hasDerivAt_id r).prodMk (hasDerivAt_const r t)
+lemma line2 (r t : ℝ) : HasDerivAt (fun x : ℝ => (r, x)) ((0 : ℝ), (1 : ℝ)) t :=
+  (hasDerivAt_const t r).prodMk (hasDerivAt_id t)
+
+lemma stokes (G : ℝ × ℝ → E) (hG : ContDiff ℝ 2 G)
+    (hper : ∀ r, G (r, 2 * Real.pi) = G (r, 0)) (h0 : ∀ t, G (0, t) = G (0, 0)) :
+    ∫ r in (0:ℝ)..(Real.pi/2), ∫ t in (0:ℝ)..(2*Real.pi),
+      2 * omega (fderiv ℝ G (r,t) (1,0)) (fderiv ℝ G (r,t) (0,1)) =
+    ∫ t in (0:ℝ)..(2*Real.pi), omega (G (Real.pi/2,t)) (fderiv ℝ G (Real.pi/2,t) (0,1)) := by
+  have hd : Differentiable ℝ G := hG.differentiable (by norm_num)
+  have hG1 : ContDiff ℝ 1 (fderiv ℝ G) := hG.fderiv_right (by norm_num)
+  have hd1 : Differentiable ℝ (fderiv ℝ G) := hG1.differentiable (by norm_num)
+  have hc : ∀ e, Continuous (fun x => fderiv ℝ G x e) := fun e => hG1.continuous.clm_apply continuous_const
+  have hP := fun (e x : ℝ × ℝ) =>
+    B.hasFDerivAt_of_bilinear (hd x).hasFDerivAt
+      ((ContinuousLinearMap.apply ℝ E e).hasFDerivAt.comp x (hd1 x).hasFDerivAt)
+  have hsym : ∀ x v w, fderiv ℝ (fderiv ℝ G) x v w = fderiv ℝ (fderiv ℝ G) x w v := fun x =>
+    (hG.contDiffAt.isSymmSndFDerivAt (by simp))
+  have hcont : ∀ e, Continuous (fun x => B (G x) (fderiv ℝ G x e)) := fun e =>
+    (B.continuous.comp hG.continuous).clm_apply (hc e)
+  have hcc : Continuous (fun x => 2 * B (fderiv ℝ G x (1,0)) (fderiv ℝ G x (0,1))) :=
+    continuous_const.mul ((B.continuous.comp (hc _)).clm_apply (hc _))
+  have key := MeasureTheory.integral2_divergence_prod_of_hasFDerivAt_off_countable
+    (fun x => B (G x) (fderiv ℝ G x (0,1))) (fun x => -B (G x) (fderiv ℝ G x (1,0)))
+    _ _ 0 0 (Real.pi/2) (2*Real.pi) ∅ Set.countable_empty (hcont _).continuousOn
+    (hcont _).neg.continuousOn (fun x _ => hP _ x) (fun x _ => (hP _ x).neg)
+  have e : ∀ x : ℝ × ℝ, (B (G x) (fderiv ℝ (fderiv ℝ G) x (1,0) (0,1)) + B (fderiv ℝ G x (1,0)) (fderiv ℝ G x (0,1)))
+       + -(B (G x) (fderiv ℝ (fderiv ℝ G) x (0,1) (1,0)) + B (fderiv ℝ G x (0,1)) (fderiv ℝ G x (1,0))) = 2 * B (fderiv ℝ G x (1,0)) (fderiv ℝ G x (0,1)) := fun x => by
+    have h1 := hsym x (1,0) (0,1)
+    have h2 := om_anti (fderiv ℝ G x (0,1)) (fderiv ℝ G x (1,0))
+    rw [h1]; simp only [B_apply]; rw [h2]; ring
+  have key2 := key (by
+    refine MeasureTheory.IntegrableOn.congr_fun (f := fun x => 2 * B (fderiv ℝ G x (1,0)) (fderiv ℝ G x (0,1))) ?_ (fun x _ => (e x).symm) (measurableSet_uIcc.prod measurableSet_uIcc)
+    exact hcc.continuousOn.integrableOn_compact (isCompact_uIcc.prod isCompact_uIcc))
+  have hq : ∀ r, fderiv ℝ G (r, 2*Real.pi) (1,0) = fderiv ℝ G (r, 0) (1,0) := fun r => by
+    have a := (hd (r, 2*Real.pi)).hasFDerivAt.comp_hasDerivAt r (line1 r _)
+    have b := (hd (r, 0)).hasFDerivAt.comp_hasDerivAt r (line1 r _)
+    refine a.unique (b.congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => hper t))
+  have hz : ∀ t, fderiv ℝ G (0, t) (0,1) = 0 := fun t => by
+    have a := (hd (0, t)).hasFDerivAt.comp_hasDerivAt t (line2 0 t)
+    exact a.unique ((hasDerivAt_const t (G (0,0))).congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => h0 t))
+  have key3 := (intervalIntegral.integral_congr (fun r _ => intervalIntegral.integral_congr
+    (fun t _ => (e (r,t)).symm))).trans key2
+  simpa only [hq, hper, hz, map_zero, sub_self, zero_add, intervalIntegral.integral_zero, sub_zero, B_apply] using key3
+
+lemma bdry (G : ℝ × ℝ → E) (hG : ContDiff ℝ 2 G) (s : ℝ) (w : E) (hw : w ∈ S3)
+    (h : ∀ t, G (Real.pi/2, t) = hopfAction s t w) :
+    ∫ t in (0:ℝ)..(2*Real.pi), omega (G (Real.pi/2,t)) (fderiv ℝ G (Real.pi/2,t) (0,1)) = 2*Real.pi*s := by
+  have hd : Differentiable ℝ G := hG.differentiable (by norm_num)
+  have : ∀ t, omega (G (Real.pi/2,t)) (fderiv ℝ G (Real.pi/2,t) (0,1)) = s := fun t => by
+    have a := (hd (Real.pi/2, t)).hasFDerivAt.comp_hasDerivAt t (line2 _ t)
+    have b := a.unique ((hopf_deriv s t w).congr_of_eventuallyEq (Filter.Eventually.of_forall fun t => h t))
+    have hm : realInner _ _ = 1 := hopf_mem s t w hw
+    rw [b, h, om_anti, om_hopf, hm]; ring
+  simp [this]
+
+noncomputable def γ (x : ℝ × ℝ) : E :=
+  (((Real.sin x.1 : ℝ) : ℂ) * Complex.exp ((x.2 : ℂ) * Complex.I), ((Real.cos x.1 : ℝ) : ℂ))
+
+lemma γ_smooth : ContDiff ℝ 2 γ := by
+  have h1 : ContDiff ℝ 2 (fun x : ℝ × ℝ => ((Real.sin x.1 : ℝ) : ℂ)) :=
+    Complex.ofRealCLM.contDiff.comp (Real.contDiff_sin.comp contDiff_fst)
+  have h2 : ContDiff ℝ 2 (fun x : ℝ × ℝ => ((Real.cos x.1 : ℝ) : ℂ)) :=
+    Complex.ofRealCLM.contDiff.comp (Real.contDiff_cos.comp contDiff_fst)
+  have h3 : ContDiff ℝ 2 (fun x : ℝ × ℝ => (x.2 : ℂ)) :=
+    Complex.ofRealCLM.contDiff.comp contDiff_snd
+  exact (h1.mul (h3.mul contDiff_const).cexp).prodMk h2
+
+lemma γ_mem (x : ℝ × ℝ) : γ x ∈ S3 := by
+  change realInner _ _ = 1
+  rw [ri]
+  simp only [γ, Complex.mul_re, Complex.mul_im, Complex.exp_ofReal_mul_I_re,
+    Complex.exp_ofReal_mul_I_im, Complex.ofReal_re, Complex.ofReal_im]
+  linear_combination (Real.sin x.1)^2 * Real.sin_sq_add_cos_sq x.2 + Real.sin_sq_add_cos_sq x.1
+
+noncomputable def Rl : E →ₗ[ℝ] E →ₗ[ℝ] ℝ :=
+  LinearMap.mk₂ ℝ realInner (by intros; simp only [ri, Prod.fst_add, Prod.snd_add, Complex.add_re, Complex.add_im]; ring)
+    (by intros; simp [ri]; ring)
+    (by intros; simp only [ri, Prod.fst_add, Prod.snd_add, Complex.add_re, Complex.add_im]; ring)
+    (by intros; simp [ri]; ring)
+
+noncomputable def R : E →L[ℝ] E →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap
+    ((LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] (E →L[ℝ] ℝ)).toLinearMap ∘ₗ Rl)
+
+lemma γ_tan (x e : ℝ × ℝ) : fderiv ℝ γ x e ∈ tangentS3 (γ x) := by
+  have hd := (γ_smooth.differentiable (by norm_num) x).hasFDerivAt
+  have a := R.hasFDerivAt_of_bilinear hd hd
+  have b := a.unique ((hasFDerivAt_const (1:ℝ) x).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun t => γ_mem t))
+  have c : realInner (γ x) (fderiv ℝ γ x e) + realInner (fderiv ℝ γ x e) (γ x) = 0 :=
+    DFunLike.congr_fun b e
+  change realInner _ _ = 0
+  rw [ri] at c ⊢
+  rw [ri] at c
+  linarith
+
+lemma γ_end (t : ℝ) : γ (Real.pi/2, t) = hopfAction 1 t (1, 0) := by
+  simp [γ, hopfAction]
+
+lemma one_mem : ((1, 0) : E) ∈ S3 := by
+  change realInner _ _ = 1
+  simp [ri]
+
+lemma part2 (U : Set E) (f : E → E) (hU : IsOpen U) (hS : S3 ⊆ U) (hf : ContDiffOn ℝ 2 f U)
+    (hm : ∀ z ∈ S3, f z ∈ S3)
+    (he : ∀ z ∈ S3, ∀ θ : ℝ, f (hopfAction (-1) θ z) = hopfAction 1 θ (f z))
+    (hp : PreservesReducedOmega f) : False := by
+  have hfa : ∀ x, ContDiffAt ℝ 2 f (γ x) := fun x => hf.contDiffAt (hU.mem_nhds (hS (γ_mem x)))
+  have hF : ContDiff ℝ 2 (fun x => f (γ x)) :=
+    contDiff_iff_contDiffAt.2 fun x => (hfa x).comp x γ_smooth.contDiffAt
+  have hper : ∀ r, γ (r, 2 * Real.pi) = γ (r, 0) := fun r => by
+    simp [γ, Complex.exp_two_pi_mul_I]
+  have h0 : ∀ t, γ (0, t) = γ (0, 0) := fun t => by simp [γ]
+  have s1 := stokes γ γ_smooth hper h0
+  have s2 := stokes _ hF (fun r => congrArg f (hper r)) (fun t => congrArg f (h0 t))
+  rw [bdry γ γ_smooth 1 _ one_mem γ_end] at s1
+  rw [bdry _ hF (-1) (f (1,0)) (hm _ one_mem) (fun t => by
+    have h := he _ one_mem (-t)
+    simp only [γ_end]
+    simpa [hopfAction] using h)] at s2
+  have hD : ∀ x e, fderiv ℝ (fun x => f (γ x)) x e = fderiv ℝ f (γ x) (fderiv ℝ γ x e) := fun x e => by
+    have := fderiv_comp x ((hfa x).differentiableAt (by norm_num)) (γ_smooth.differentiable (by norm_num) x)
+    exact DFunLike.congr_fun this e
+  simp only [hD, hp _ (γ_mem _) _ (γ_tan _ _) _ (γ_tan _ _)] at s2
+  have := Real.pi_pos
+  linarith
+
+lemma ker (s : ℝ) (hs : s = 1 ∨ s = -1) (z : E) (hz : z ∈ S3) (v : E) (hv : v ∈ tangentS3 z)
+    (h : ∀ w ∈ tangentS3 z, omega v w = 0) : ∃ c : ℝ, v = c • hopfVec s z := by
+  have hz' : realInner z z = 1 := hz
+  have E0 : realInner z v = 0 := hv
+  have E1 := h (⟨-z.2.re, z.2.im⟩, ⟨z.1.re, -z.1.im⟩) (by
+    change realInner _ _ = 0
+    simp only [ri]; ring)
+  have E2 := h (⟨-z.2.im, -z.2.re⟩, ⟨z.1.im, z.1.re⟩) (by
+    change realInner _ _ = 0
+    simp only [ri]; ring)
+  obtain ⟨⟨a, b⟩, ⟨p, q⟩⟩ := z
+  obtain ⟨⟨x, y⟩, ⟨m, n⟩⟩ := v
+  simp only [ri, om] at hz' E0 E1 E2
+  refine ⟨s * (-b*x + a*y - q*m + p*n), ?_⟩
+  rcases hs with rfl | rfl <;> refine Prod.ext (Complex.ext ?_ ?_) (Complex.ext ?_ ?_) <;>
+    simp only [hopfVec, Prod.smul_fst, Prod.smul_snd, Complex.real_smul, Complex.mul_re,
+      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+  · linear_combination a*E0 + q*E1 - p*E2 - x*hz'
+  · linear_combination b*E0 + p*E1 + q*E2 - y*hz'
+  · linear_combination p*E0 - b*E1 + a*E2 - m*hz'
+  · linear_combination q*E0 - a*E1 - b*E2 - n*hz'
+  · linear_combination a*E0 + q*E1 - p*E2 - x*hz'
+  · linear_combination b*E0 + p*E1 + q*E2 - y*hz'
+  · linear_combination p*E0 - b*E1 + a*E2 - m*hz'
+  · linear_combination q*E0 - a*E1 - b*E2 - n*hz'
+
+noncomputable def cj : E ≃L[ℝ] E := Complex.conjCLE.prodCongr Complex.conjCLE
+
+lemma cj_apply (z : E) : cj z = (starRingEnd ℂ z.1, starRingEnd ℂ z.2) := rfl
+
+end OMA_Helpers
+
+open OMA.S_mo_261181 OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mo_261181.main := by
-  refine ⟨?_, OMA_H_S.obstruction, ?_, ?_⟩
-  · intro s hs z hz
-    have hs2 : s * s = 1 := by rcases hs with h | h <;> subst h <;> norm_num
-    have hz' : realInner z z = 1 := hz
-    have key : ∀ X : ℂ × ℂ, omega (hopfVec s z) X = -s * realInner z X := by
-      intro X
-      simp [omega, realInner, hopfVec, Complex.mul_re, Complex.mul_im]
-      ring
-    have ht : hopfVec s z ∈ tangentS3 z := by
-      show realInner z (hopfVec s z) = 0
-      simp [realInner, hopfVec, Complex.mul_re, Complex.mul_im]
-      ring
-    refine ⟨?_, ?_, ht, ?_, key⟩
-    · intro θ
-      show realInner _ _ = 1
-      rw [← hz']
-      simp only [hopfAction, realInner, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-        Complex.add_re, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
-        Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
-      linear_combination (z.1.re^2 + z.1.im^2 + z.2.re^2 + z.2.im^2) * Real.sin_sq_add_cos_sq (s * θ)
-    · have h : HasDerivAt (fun θ : ℝ => Complex.exp (((s * θ : ℝ) : ℂ) * Complex.I))
-          ((s:ℂ) * Complex.I) 0 := by
-        have h0 : HasDerivAt (fun θ : ℝ => ((s * θ : ℝ) : ℂ) * Complex.I) ((s:ℂ) * Complex.I) 0 := by
-          simpa using (((hasDerivAt_id (0:ℝ)).const_mul s).ofReal_comp.mul_const Complex.I)
-        simpa using h0.cexp
-      exact (h.mul_const z.1).prodMk (h.mul_const z.2)
-    · intro v hv
-      constructor
-      · intro h
-        set l : ℝ := realInner z (Complex.I * v.1, Complex.I * v.2) with hl
-        set w : ℂ × ℂ := (Complex.I * v.1 - (l:ℂ) * z.1, Complex.I * v.2 - (l:ℂ) * z.2) with hw
-        have hwt : w ∈ tangentS3 z := by
-          show realInner z w = 0
-          have : realInner z w = l - l * realInner z z := by
-            rw [hw]
-            conv_rhs => arg 1; rw [hl]
-            simp [realInner, Complex.mul_re, Complex.mul_im]
-            ring
-          rw [this, hz']; ring
-        have h0 := h w hwt
-        have hww : realInner w w = omega v w - l * realInner z w := by
-          rw [hw]
-          simp [omega, realInner, Complex.mul_re, Complex.mul_im]
-          ring
-        rw [h0, show realInner z w = 0 from hwt, mul_zero, sub_zero] at hww
-        simp only [realInner, Complex.add_re, Complex.mul_re, Complex.conj_re, Complex.conj_im] at hww
-        have a : w.1.re = 0 := by
-          nlinarith [sq_nonneg w.1.re, sq_nonneg w.1.im, sq_nonneg w.2.re, sq_nonneg w.2.im]
-        have b : w.1.im = 0 := by
-          nlinarith [sq_nonneg w.1.re, sq_nonneg w.1.im, sq_nonneg w.2.re, sq_nonneg w.2.im]
-        have c : w.2.re = 0 := by
-          nlinarith [sq_nonneg w.1.re, sq_nonneg w.1.im, sq_nonneg w.2.re, sq_nonneg w.2.im]
-        have d : w.2.im = 0 := by
-          nlinarith [sq_nonneg w.1.re, sq_nonneg w.1.im, sq_nonneg w.2.re, sq_nonneg w.2.im]
-        have e1 : Complex.I * v.1 = (l:ℂ) * z.1 := sub_eq_zero.1 (Complex.ext a b)
-        have e2 : Complex.I * v.2 = (l:ℂ) * z.2 := sub_eq_zero.1 (Complex.ext c d)
-        have hs2' : (s:ℂ) * s = 1 := by exact_mod_cast hs2
-        refine ⟨-l * s, Prod.ext ?_ ?_⟩
-        · simp only [hopfVec, Prod.smul_fst, Complex.real_smul]
-          push_cast
-          linear_combination (-Complex.I) * e1 + v.1 * Complex.I_mul_I + (l:ℂ) * Complex.I * z.1 * hs2'
-        · simp only [hopfVec, Prod.smul_snd, Complex.real_smul]
-          push_cast
-          linear_combination (-Complex.I) * e2 + v.2 * Complex.I_mul_I + (l:ℂ) * Complex.I * z.2 * hs2'
-      · rintro ⟨c, rfl⟩ w hw
-        have : omega (c • hopfVec s z) w = c * omega (hopfVec s z) w := by
-          simp [omega, Complex.mul_im, Complex.mul_re]
-          ring
-        rw [this, key, show realInner z w = 0 from hw]
-        ring
-  · refine ⟨id, contDiff_id, Function.bijective_id, fun z h => h, fun _ _ _ => rfl, ?_⟩
-    intro z _ u _ v _
+  refine ⟨fun s hs z hz => ⟨fun θ => hopf_mem s θ z hz, ?_, ?_, fun v hv => ⟨ker s hs z hz v hv, ?_⟩,
+    om_hopf s z⟩, part2, ⟨id, contDiff_id, Function.bijective_id, fun z hz => hz, fun _ _ _ => rfl, ?_⟩,
+    ⟨cj, cj.contDiff, cj.bijective, ?_, ?_, ?_⟩⟩
+  · have := hopf_deriv s 0 z
+    have e : hopfAction s 0 z = z := by simp [hopfAction]
+    rwa [e] at this
+  · change realInner _ _ = 0
+    simp [ri, hopfVec]; ring
+  · rintro ⟨c, rfl⟩ w hw
+    have hw' : realInner z w = 0 := hw
+    have h1 := om_hopf s z w
+    rw [hw', mul_zero] at h1
+    have h2 : omega (c • hopfVec s z) w = c * omega (hopfVec s z) w := by
+      simp only [om, Prod.smul_fst, Prod.smul_snd, Complex.real_smul, Complex.re_ofReal_mul, Complex.im_ofReal_mul]; ring
+    rw [h2, h1, mul_zero]
+  · intro z _ u _ v _
     simp
-  · set L : (ℂ × ℂ) →L[ℝ] (ℂ × ℂ) :=
-      (Complex.conjCLE.toContinuousLinearMap).prodMap (Complex.conjCLE.toContinuousLinearMap) with hL
-    have app : ∀ z, L z = (starRingEnd ℂ z.1, starRingEnd ℂ z.2) := fun z => rfl
-    have inv : Function.Involutive L := fun z => by simp [app]
-    refine ⟨L, L.contDiff, inv.bijective, ?_, ?_, ?_⟩
-    · intro z hz
-      show realInner _ _ = 1
-      rw [← show realInner z z = 1 from hz]
-      simp [app, realInner]
-    · intro z _ θ
-      simp only [app, hopfAction, map_mul, ← Complex.exp_conj, Complex.conj_ofReal, Complex.conj_I]
-      congr 3 <;> push_cast <;> ring
-    · intro z _ u _ v _
-      rw [L.fderiv]
-      simp [app, omega, Complex.mul_im]
-      ring
+  · intro z hz
+    have hz' : realInner z z = 1 := hz
+    change realInner _ _ = 1
+    rw [ri] at *
+    simpa [cj_apply] using hz'
+  · intro z _ θ
+    simp [cj_apply, hopfAction, ← Complex.exp_conj]
+  · intro z _ u _ v _
+    rw [cj.fderiv]
+    simp [cj_apply, om]; ring
