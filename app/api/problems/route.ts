@@ -5,6 +5,9 @@ import { META, search, withExcerpts, getFullMany } from "@/lib/catalog";
 import { getLiveMap, getStatsForPage } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
 
+/** "limit=abc" is the usual number, not an empty list. */
+const number = (v: string | null, usual: number) => (v !== null && Number.isFinite(Number(v)) ? Number(v) : usual);
+
 export async function GET(req: NextRequest) {
   const sp = new URLSearchParams([...req.nextUrl.searchParams].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   // The same query is answered from the cache for 30 s (agents repeat the same searches): no scan, no D1 read.
@@ -36,8 +39,8 @@ async function compute(sp: URLSearchParams) {
     source: sp.get("source") ?? undefined,
     field: sp.get("field") ?? undefined,
     sort,
-    limit: Number(sp.get("limit") ?? 30),
-    offset: Number(sp.get("offset") ?? 0),
+    limit: number(sp.get("limit"), 30),
+    offset: number(sp.get("offset"), 0),
     live,
     solved,
     hideSolved: sp.get("unsolved") === "1",

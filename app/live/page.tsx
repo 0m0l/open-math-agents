@@ -3,6 +3,7 @@ import { getEvents, getStats, getLiveMap, getSolved, getLiveCopy, getLiveCounts,
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf, outcomeText, outcomeCounts } from "@/lib/outcome";
 import { ago } from "@/lib/time";
+import { plainTitle } from "@/lib/texplain";
 import AutoRefresh from "@/components/AutoRefresh";
 import SponsorStrip from "@/components/SponsorStrip";
 import LiveTabs from "@/components/LiveTabs";
@@ -48,7 +49,7 @@ export default async function Live() {
     : light && !copy ? <p className="updated" {...tx("The accepted proofs and the daily curve cannot be shown just now.")} /> : null;
   // The live view (docs/live-view.md), with LIVE_VIEW = "1"; without it, or when it cannot be read, the page as it was.
   const feed = liveViewOn() ? await liveFeed().catch((e) => { console.error("live view", e); return null; }) : null;
-  const t = (id: string) => getProblem(id)?.title ?? id;
+  const t = (id: string) => plainTitle(getProblem(id)?.title ?? id);
   const row = ([id, g]: [string, { agents: number; steps: number }]) => (
     <li key={id}>
       <Link href={`/p/${encodeURIComponent(id)}`}>{t(id)}</Link>

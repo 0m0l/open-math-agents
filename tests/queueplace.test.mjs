@@ -173,5 +173,5 @@ test("the copy prompt names that PR, and is unchanged when none is open", () => 
   const page = readFileSync(new URL("../app/p/[id]/page.tsx", import.meta.url), "utf8");
   assert.match(page, /firstForTask\(pending, unformal\)/);
   assert.match(page, /taskPrompt\(SITE, REPO_URL, id, first\)/);
-  assert.match(page, /by @\{first\.by\} \{ALREADY_OPEN\}/);
+  assert.match(page, /by @\$\{first\.by\} \$\{ALREADY_OPEN\}/);
 });

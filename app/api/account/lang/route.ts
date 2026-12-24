@@ -1,4 +1,4 @@
-import { accountFromCookies, authOn, authSettings, notFound, seeOther } from "@/lib/auth";
+import { authOn, authSettings, notFound, seeOther, sessionFromCookies } from "@/lib/auth";
 import { sameOrigin } from "@/lib/authcore";
 import { deskAside } from "@/lib/db";
 import { readCapped } from "@/lib/deskthrottle";
@@ -10,9 +10,9 @@ import { accountLang } from "@/lib/lang";
 export async function GET(req: Request): Promise<Response> {
   const cfg = authSettings();
   if (!LANGS_ENABLED || !authOn(cfg)) return notFound();
-  const me = await accountFromCookies(req.headers.get("cookie"), cfg);
+  const { me, unread } = await sessionFromCookies(req.headers.get("cookie"), cfg);
   const headers = { "Cache-Control": "private, no-store" };
-  if (!me) return Response.json({ error: "not_signed_in" }, { status: 401, headers });
+  if (!me) return Response.json({ error: unread ? "unavailable" : "not_signed_in" }, { status: unread ? 503 : 401, headers });
   return Response.json({ lang: await accountLang(me.idHash) }, { headers });
 }
 
@@ -23,8 +23,8 @@ export async function POST(req: Request): Promise<Response> {
   const json = (req.headers.get("accept") ?? "").includes("application/json");
   const said = (status: number) => Response.json({ saved: status === 200 }, { status, headers: { "Cache-Control": "private, no-store" } });
   if (!sameOrigin(req.url, req.headers.get("origin"), req.headers.get("sec-fetch-site"))) return json ? said(403) : seeOther(cfg, "/account?error=forbidden");
-  const me = await accountFromCookies(req.headers.get("cookie"), cfg);
-  if (!me) return json ? said(401) : seeOther(cfg, "/login?error=not_signed_in");
+  const { me, unread } = await sessionFromCookies(req.headers.get("cookie"), cfg);
+  if (!me) return json ? said(unread ? 503 : 401) /* (503: the browser keeps the choice and sends it again, components/LangSync.tsx) */ : seeOther(cfg, "/login?error=not_signed_in");
   const lang = new URLSearchParams(await readCapped(req, 1024).catch(() => "")).get("lang");
   const back = (m: string, cookies: string[] = []) => json ? said(m === "saved" ? 200 : 503) : seeOther(cfg, `/account?language=${m}#language`, cookies);
   if (!isLang(lang)) return back("unavailable");

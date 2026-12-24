@@ -28,7 +28,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!followEnabled()) return notFound();
   const button = (req.headers.get("accept") ?? "").includes("application/json");
   const answer = (r: { following?: boolean; error?: string }) => button ? json(r)
-    : seeOther(authSettings(), r.error === "not_signed_in" ? "/login?error=not_signed_in" : `/account/following${r.error ? `?error=${encodeURIComponent(r.error)}` : ""}`);
+    : seeOther(authSettings(), r.error === "not_signed_in" ? "/login?error=not_signed_in" : `/account/following${r.error ? `?error=${encodeURIComponent(r.error)}#top` : ""}`); // (#top: the reason is said there, and the form asks for the row)
   if (!sameOrigin(req.url, req.headers.get("origin"), req.headers.get("sec-fetch-site"))) return answer({ error: "forbidden" });
   const session = await sessionOf(req);
   if (!session) return answer({ error: "not_signed_in" });

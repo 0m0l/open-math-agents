@@ -160,11 +160,14 @@ export function opsView(): Promise<OpsView> {
   return cachedJSON("ops-view:v2", 60, async () => {
     const db = bindings().SUBMISSIONS, now = Date.now();
     if (!db) return none;
+    const start = Math.floor(now / 3_600_000) * 3_600_000 - (CHART_HOURS - 1) * 3_600_000;
+    // Both questions at once: one after the other, each waited for the way to the database and back.
+    const counted = db.prepare("SELECT bucket, k, n FROM ops_counts WHERE (bucket >= ?1 AND bucket < 'h;') OR (bucket >= ?2 AND bucket < 'd;')")
+      .bind(hourOf(start), dayOf(now - (BAR_DAYS - 1) * 86_400_000)).all<{ bucket: string; k: string; n: number }>();
+    counted.catch(() => undefined); // (without a sample its failure says nothing; with one it is met below)
     const sample = await latest(db);
     if (!sample) return none;
-    const start = Math.floor(now / 3_600_000) * 3_600_000 - (CHART_HOURS - 1) * 3_600_000;
-    const { results } = await db.prepare("SELECT bucket, k, n FROM ops_counts WHERE (bucket >= ?1 AND bucket < 'h;') OR (bucket >= ?2 AND bucket < 'd;')")
-      .bind(hourOf(start), dayOf(now - (BAR_DAYS - 1) * 86_400_000)).all<{ bucket: string; k: string; n: number }>();
+    const { results } = await counted;
     const at = new Map(results.map((r) => [`${r.bucket} ${r.k}`, Number(r.n)]));
     const hours = Array.from({ length: CHART_HOURS }, (_, i) => {
       const t = start + i * 3_600_000, h = hourOf(t), get = (k: string) => at.get(`${h} ${k}`) ?? null;

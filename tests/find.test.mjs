@@ -225,6 +225,19 @@ test("an OEIS number finds its Lean statement, whose id has no leading zero", ()
   assert.ok(S.named("A153330").starts.some((s) => S.startsLike("OeisA153330.conjecture1", s)));
 });
 
+test("a title copied from the site, with its exponent as a small figure, reads like the one typed with ^", () => {
+  assert.equal(S.plain("n²+1"), S.plain("n^2+1"));
+  assert.equal(S.plain("x¹⁰ and aₙ"), "x 10 and a n");
+});
+
+test("the address of a problem elsewhere is read as its number, and nothing else is shown next to it", async () => {
+  for (const [q, id] of [["https://arxiv.org/pdf/2512.20878v1.pdf", "arxiv-2512.20878"], ["https://arxiv.org/abs/2512.20878", "arxiv-2512.20878"], ["https://oeis.org/A007598", "oeis-a007598"], ["A7598", "oeis-a007598"],
+    ["https://www.erdosproblems.com/forum/thread/535", "Erdos535.erdos_535"], ["https://mathoverflow.net/q/500000", "mo-500000"], ["MathOverflow 500000", "mo-500000"], ["mo-500000", "mo-500000"]]) {
+    const a = await run("q=" + encodeURIComponent(q));
+    assert.deepEqual([ids(a), a.read.some], [[id], false], q);
+  }
+});
+
 test("a problem titled by its number is found by its usual name", () => {
   const name = (q) => S.usualName(S.ask(q).groups);
   for (const q of ["chromatic number of the plane", "the chromatic number of the plane", "Hadwiger–Nelson problem"]) assert.equal(name(q), "Erdos508.HadwigerNelsonProblem", q);

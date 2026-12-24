@@ -1,4 +1,4 @@
-import { num as count, tx } from "@/lib/i18n";
+import { dayT, num as count, ta, tx } from "@/lib/i18n";
 import type { Hour } from "@/lib/opsstatus";
 
 /** The hourly charts and the split bars of /live/queue: plain SVG and HTML, drawn on the server. */
@@ -26,8 +26,8 @@ export function HourChart({ title, hours, pick, tone, line, shade }: {
   v.forEach((n, i) => { if (n !== null) d += `${i === 0 || v[i - 1] === null ? "M" : "L"}${(x(i) + bw / 2).toFixed(1)} ${y(n).toFixed(1)}`; });
   return (
     <figure className="q-chart">
-      <figcaption>{title}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H + B + 8}`} role="img" aria-label={`${title}: latest ${num(known.at(-1)!)}, highest ${num(Math.max(...known))} in the last 48 hours`}>
+      <figcaption {...tx(title)} />
+      <svg viewBox={`0 0 ${W} ${H + B + 8}`} role="img" {...ta("aria-label", "{word}: latest {n1}, highest {n2} in the last 48 hours", { word: title, n1: known.at(-1)!, n2: Math.max(...known) })}>
         {shade && hours.map((h, i) => shade(h) && <rect key={i} x={x(i)} y={8} width={bw} height={H} className="q-shade" />)}
         {[0, top / 2, top].map((g) => (
           <g key={g}><line x1={L} x2={W} y1={y(g)} y2={y(g)} className="q-grid" /><text x={L - 6} y={y(g) + 4} textAnchor="end">{num(g)}</text></g>
@@ -36,7 +36,7 @@ export function HourChart({ title, hours, pick, tone, line, shade }: {
         {hours.map((h, i) => (
           <g key={h.at}>
             <rect x={x(i)} y={8} width={bw} height={H} className="q-hit"><title>{`${label(h.at)} UTC: ${v[i] === null ? "not recorded" : num(v[i]!)}`}</title></rect>
-            {i % 12 === 0 && <text x={x(i)} y={H + B + 4}>{label(h.at)}</text>}
+            {i % 12 === 0 && <text x={x(i)} y={H + B + 4}><tspan {...dayT(h.at)} />{` ${new Date(h.at).toISOString().slice(11, 16)}`}</text>}
           </g>
         ))}
       </svg>

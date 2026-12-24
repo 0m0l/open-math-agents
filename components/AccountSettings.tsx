@@ -41,7 +41,7 @@ export type Settings = Awaited<ReturnType<typeof readSettings>>;
 /** What a change ended with, at the top of the page: the routes answer to /account, which leads here with it. */
 export function AccountSaid({ s: { ids, password }, q }: { s: Settings; q: AccountQuery }) {
   const message = errorMessage(typeof q.error === "string" ? q.error : null);
-  const linked = typeof q.linked === "string" && isProvider(q.linked) ? PROVIDERS[q.linked].label : null;
+  const linked = typeof q.linked === "string" && isProvider(q.linked) && ids.some((i) => i.provider === q.linked) ? PROVIDERS[q.linked].label : null; // (an old or made-up address: nothing is said)
   const done = typeof q.done === "string" && Object.hasOwn(DONE, q.done) ? DONE[q.done] : null;
   const mail = mailNote(q.mail);
   return (<>

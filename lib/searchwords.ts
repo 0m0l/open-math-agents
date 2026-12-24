@@ -12,7 +12,8 @@ export const PER_PAGE = 30, PAGE_MAX = 60;
 export function plain(s: string): string {
   let t = s.toLowerCase();
   if (!/[^\x00-\x7f]/.test(t)) return t.replace(/['`]s\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-  t = t.replace(/≠/g, " ne ").replace(/ß/g, "ss").replace(/ø/g, "o").replace(/ł/g, "l").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'");
+  // "x²+1", as the site itself writes a title, is "x^2+1" in the index: the exponent is a word of its own there.
+  t = t.replace(/[²³¹⁰-ₜⁱᵏᵢⱼ]+/g, " $& ").replace(/≠/g, " ne ").replace(/ß/g, "ss").replace(/ø/g, "o").replace(/ł/g, "l").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'");
   return t.replace(/['`]s\b/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
@@ -181,10 +182,11 @@ export const usualName = (groups: Group[]) => USUAL.get(groups.filter((g) => !g.
 export function named(q: string): { erdos?: number; starts: string[]; label: string } | null {
   const s = q.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/^https?:\/\/(www\.)?/, "").slice(0, Q_MAX);
   let m: RegExpExecArray | null;
-  if ((m = /^erd(?:o|oe)s(?:problems\.com\/|[\s_-]*(?:problem|probleme)?[\s#_-]*(?:no\.?|number|n°)?\s*)(\d{1,4})$/.exec(s))) return { erdos: Number(m[1]), starts: [], label: `Erdős problem ${m[1]}` };
-  if ((m = /^(?:oeis(?:\.org)?[\s:/-]*)?a(\d{6,7})$/.exec(s))) return { starts: [`oeis-a${m[1]}`, `OeisA${Number(m[1])}.`], label: `OEIS A${m[1]}` };
-  if ((m = /^(?:arxiv(?:\.org\/abs)?[\s:/-]*)?(\d{4}\.\d{4,5})(?:v\d+)?$/.exec(s))) return { starts: [`arxiv-${m[1]}`, `Arxiv.${m[1]}.`, `Arxiv.«${m[1]}».`], label: `arXiv ${m[1]}` };
-  if ((m = /^(?:mathoverflow(?:\.net\/questions)?|mo)[\s:#/-]*(\d{2,7})(?:\/.*)?$/.exec(s))) return { starts: [`mo-${m[1]}`, `Mathoverflow${m[1]}.`], label: `MathOverflow question ${m[1]}` };
+  if ((m = /^erd(?:o|oe)s(?:problems\.com\/(?:forum\/thread\/)?|[\s_-]*(?:problem|probleme)?[\s#_-]*(?:no\.?|number|n°)?\s*)(\d{1,4})$/.exec(s))) return { erdos: Number(m[1]), starts: [], label: `Erdős problem ${m[1]}` };
+  // "A7598" is A007598 with its zeros left out.
+  if ((m = /^(?:oeis(?:\.org)?[\s:/-]*)?a(\d{4,7})$/.exec(s))) { const a = m[1].padStart(6, "0"); return { starts: [`oeis-a${a}`, `OeisA${Number(a)}.`], label: `OEIS A${a}` }; }
+  if ((m = /^(?:arxiv(?:\.org\/(?:abs|pdf|html))?[\s:/-]*)?(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?$/.exec(s))) return { starts: [`arxiv-${m[1]}`, `Arxiv.${m[1]}.`, `Arxiv.«${m[1]}».`], label: `arXiv ${m[1]}` };
+  if ((m = /^(?:mathoverflow(?:\.net\/(?:questions|q))?|mo)[\s:#/-]*(\d{2,7})(?:\/.*)?$/.exec(s))) return { starts: [`mo-${m[1]}`, `Mathoverflow${m[1]}.`], label: `MathOverflow question ${m[1]}` };
   if ((m = /^(?:math\.stackexchange\.com\/questions|mse)[\s:#/-]*(\d{2,8})(?:\/.*)?$/.exec(s))) return { starts: [`mse-${m[1]}`], label: `Mathematics Stack Exchange question ${m[1]}` };
   if ((m = /^green(?:'s)?(?:\s+open)?(?:\s+problem)?[\s#]*(\d{1,3})$/.exec(s))) return { starts: [`Green${m[1]}.`], label: `Green's open problem ${m[1]}` };
   return null;

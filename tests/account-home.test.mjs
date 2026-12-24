@@ -48,7 +48,7 @@ test("the settings wait for none of the work, and are there when it fails", () =
   assert.match(page, /now = open \|\| !work \|\| !handle, reading = readSettings\(me, cfg\), s = now \? await reading : null;/);
   const shell = page.slice(i("export default async function WorkPage"), i("/** Whose page this is"));
   assert.doesNotMatch(shell, /confirmName|readWork|await load\(/);
-  assert.ok(i('redirect("/login")') < i("readSettings(me, cfg)"));
+  assert.ok(i('redirect(unread ? "/login?error=unread" : "/login")') < i("readSettings(me, cfg)"));
   // only for the session just checked, never a name from the address
   assert.match(read("components/AccountSettings.tsx"), /pwAccount\(me\.idHash\)[\s\S]*linkState\(me\.idHash\)[\s\S]*<AccountMail session=\{me\.idHash\}/);
 });

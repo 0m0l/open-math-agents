@@ -53,15 +53,27 @@ export function sentenceId(s: string): string {
 
 export type Vars = Record<string, string | number>;
 /** A value's name says how it is read (docs/languages.md): {day…} an ISO day, written "21 December"; {dur…} a duration, "45 minutes" or
- * "3 h 20 min"; {word…} another sentence of the files, such as the name of a field. The browser part writes them in the reader's language. */
+ * "3 h 20 min"; {list…} names, "GitHub, Google and X"; {word…} another sentence of the files, such as the name of a field. The browser part writes them in the reader's language. */
 const en = (x: string | number, k: string) => (typeof x === "number" ? x.toLocaleString("en-US")
   : /^day/.test(k) && /^\d{4}-\d\d-\d\d$/.test(x) ? new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : x);
-const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? en(vars[k], k) : all)) : s);
-type Mark = { suppressHydrationWarning?: true; "data-t"?: string; "data-v"?: string };
+/** "Source⟨of a problem⟩" is shown as "Source": what is between ⟨ ⟩, at the end, only tells one meaning of a word from another. */
+const fill = (s: string, vars?: Vars) => (vars ? s.replace(/⟨[^⟩]*⟩$/, "").replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? en(vars[k], k) : all)) : s.replace(/⟨[^⟩]*⟩$/, ""));
+type Mark = { suppressHydrationWarning?: true; "data-t"?: string; "data-v"?: string; "data-tl"?: string; "data-tp"?: string; "data-e"?: string };
 // suppressHydrationWarning: the words may already be translated when React starts, a difference it must leave alone.
 const values = (vars?: Vars) => (vars ? { "data-v": word() + JSON.stringify(vars) } : {});
 const long = (vars?: Vars) => vars !== undefined && JSON.stringify(vars).length > VARS_MAX;
 const mark = (s: string, vars?: Vars): Mark => (on() && !long(vars) ? { "data-t": word() + sentenceId(s), ...values(vars), suppressHydrationWarning: true } : {});
+
+/** An element that holds other elements and texts of its own: <p {...t.mark}>{t.text[0]} <Link href="/verify">/verify</Link></p> with
+ * t = texts(["Verifiable at"]). Each sentence is one of its own texts that have a letter in them, in their order; the spaces and " · "
+ * around stay. For a link that must stay a <Link>, or whose address is not ours; the order of the elements is then the same in all languages. */
+export function texts(list: readonly string[], vars?: Vars): { mark: Mark; text: string[] } {
+  return { mark: on() && !long(vars) ? { "data-tl": word() + list.map(sentenceId).join(" "), ...values(vars), suppressHydrationWarning: true } : {}, text: list.map((s) => fill(s, vars)) };
+}
+/** An element that stays in English on a translated page (a statement, Lean, a person's note): it says so to screen readers there. */
+export const own = (): Mark => (on() ? { "data-e": word(), suppressHydrationWarning: true } : {});
+/** On <main>, for a page translated under a title that stays in English. */
+export const translated = (): Mark => (on() ? { "data-tp": word(), suppressHydrationWarning: true } : {});
 
 /** For the extraction only: marks an English sentence kept in a table and given to tx() later. */
 export const N = <T extends string>(s: T): T => s;
@@ -76,34 +88,59 @@ const shapes = new Map<string, { re: RegExp; names: string[] }>();
 /** A text already put together elsewhere (a state, a reason), as the first sentence of `list` (in N()) it is written like, with its
  * values: "Last merge 12:04 UTC." is "Last merge {time}.". {n}, {n1}… are numbers. Like none of them, it is shown as it is, in English. */
 export function fit(text: string, list: readonly string[]): Mark & { children: string } {
-  if (on()) for (const s of list) {
+  const [s, vars] = read(text, list);
+  return s === null ? { children: text } : tx(s, vars);
+}
+/** The same for an attribute. */
+export function fita(attr: string, text: string, list: readonly string[]): Record<string, unknown> {
+  const [s, vars] = read(text, list);
+  return s === null ? { [attr]: text } : ta(attr, s, vars);
+}
+/** The same for a sentence with elements in it (tr()). Null when it is like none: the caller then shows its English. */
+export function fitr(text: string, list: readonly string[], tags: Record<string, Tag> = {}): ReturnType<typeof tr> | null {
+  const [s, vars] = read(text, list, true);
+  return s === null ? null : tr(s, tags, vars);
+}
+function read(text: string, list: readonly string[], always = on()): [string, Vars | undefined] | [null] {
+  if (always) for (const s of list) {
     let x = shapes.get(s);
     if (!x) {
       const names = [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
       shapes.set(s, x = { names, re: new RegExp(`^${s.split(/\{\w+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).reduce((a, p, i) => `${a}${/^n\d*$/.test(names[i - 1]) ? "(\\d[\\d,]*)" : "(.+?)"}${p}`)}$`) });
     }
     const m = x.re.exec(text), { names } = x;
-    if (m) return tx(s, names.length ? Object.fromEntries(names.map((k, i) => [k, /^n\d*$/.test(k) ? Number(m[i + 1].replace(/,/g, "")) : m[i + 1]])) : undefined);
+    if (m) return [s, names.length ? Object.fromEntries(names.map((k, i) => [k, /^n\d*$/.test(k) ? Number(m[i + 1].replace(/,/g, "")) : m[i + 1]])) : undefined];
   }
-  return { children: text };
+  return [null];
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-type Tag = string | { href?: string; className?: string; title?: string };
+/** here: a link to another site that opens in the same tab. */
+export type Tag = string | { href?: string; className?: string; title?: string; here?: true; download?: true };
 const attrs = (t: Tag | undefined) => {
   if (!t) return "";
-  const { href, className, title } = typeof t === "string" ? { href: t } as { href: string; className?: string; title?: string } : t;
+  const { href, className, title, here, download } = typeof t === "string" ? { href: t } as Exclude<Tag, string> : t;
   if (href && !/^(\/(?!\/)|#|https:\/\/)/.test(href)) throw new Error(`tr: not a link of this site or https: ${href}`);
-  return (href ? ` href="${esc(href)}"${href.startsWith("https://") ? ' target="_blank" rel="noreferrer"' : ""}` : "") + (className ? ` class="${esc(className)}"` : "") + (title ? ` title="${esc(title)}"` : "");
+  return (href ? ` href="${esc(href)}"${href.startsWith("https://") && !here ? ' target="_blank" rel="noreferrer"' : ""}` : "") + (className ? ` class="${esc(className)}"` : "") + (title ? ` title="${esc(title)}"` : "") + (download ? ' download=""' : "");
 };
-/** A sentence with elements in it: <p {...tr("See <a>the feed</a>.", { a: "/feed" })} />. Elements: a, b, em, code, span, br,
+/** A sentence with elements in it: <p {...tr("See <a>the feed</a>.", { a: "/feed" })} />. Elements: a, b, i, em, code, span, br,
  * with a number when there are several of one kind (a1, a2). Everything but those tags is escaped, values and addresses too. */
 export function tr(s: string, tags: Record<string, Tag> = {}, vars?: Vars): Mark & { dangerouslySetInnerHTML: { __html: string } } {
-  const html = s.split(/(<\/?(?:a|b|em|code|span|br)\d*>)/).map((part) => {
+  const html = s.split(/(<\/?(?:a|b|i|em|code|span|br)\d*>)/).map((part) => {
     const m = /^<(\/?)([a-z]+)(\d*)>$/.exec(part);
     return m ? `<${m[1]}${m[2]}${m[1] ? "" : attrs(tags[m[2] + m[3]])}>` : esc(fill(part, vars));
   }).join("");
   return { ...mark(s, vars), dangerouslySetInnerHTML: { __html: html } };
+}
+
+/** Several whole sentences in one element, some of them only sometimes: <p {...trs([["See <a>the feed</a>.", { a: "/feed" }], n ? ["{n} are new.", {}, { n }] : null])} />.
+ * A space stands between two; each is translated by itself, with its own elements and values, and all of them must be translated for the element to be. */
+export function trs(list: readonly (readonly [string, Record<string, Tag>?, Vars?] | null)[]): Mark & { dangerouslySetInnerHTML: { __html: string } } {
+  const all = list.filter((x) => x !== null);
+  if (all.length === 1) return tr(...(all[0] as [string, Record<string, Tag>?, Vars?])); // (alone, its values keep their own names)
+  const vars = Object.fromEntries(all.flatMap(([, , v], i) => Object.entries(v ?? {}).map(([k, x]) => [`${k}_${i}`, x])));
+  return { ...(on() && !long(vars) ? { "data-t": word() + all.map(([s]) => sentenceId(s)).join(" "), ...values(Object.keys(vars).length ? vars : undefined), suppressHydrationWarning: true as const } : {}),
+    dangerouslySetInnerHTML: { __html: all.map(([s, tags, v]) => tr(s, tags, v).dangerouslySetInnerHTML.__html).join(" ") } };
 }
 
 /** A sentence in an attribute (placeholder, title, aria-label, data-label): <input {...ta("placeholder", "Find a handle…")} />. */
@@ -113,6 +150,12 @@ export function tas(list: Record<string, string>, vars?: Vars): Record<string, u
   const all = Object.entries(list);
   return { ...Object.fromEntries(all.map(([k, s]) => [k, fill(s, vars)])),
     ...(on() && !long(vars) ? { "data-ta": word() + all.map(([k, s]) => `${k}:${sentenceId(s)}`).join(";"), ...values(vars), suppressHydrationWarning: true } : {}) };
+}
+
+/** An element with a translated attribute and a translated text, each with values: ta() or fita(), then tx() or fit(). */
+export function both(a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> {
+  const of = (x: unknown) => (typeof x === "string" ? JSON.parse(x.slice(word().length)) : {});
+  return { ...a, ...b, ...(a["data-v"] && b["data-v"] ? { "data-v": word() + JSON.stringify({ ...of(a["data-v"]), ...of(b["data-v"]) }) } : {}) };
 }
 
 /** A number alone in its element. */

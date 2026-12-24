@@ -2,7 +2,7 @@ import "server-only";
 import keyInfo from "@/public/certificate-key.json";
 import { getProblem, KIND_LABEL, settledEntry } from "@/lib/catalog";
 import { CERTIFICATE_TYPE, isCertificateV1, type CertificateReview } from "@/lib/certificate-format";
-import { getContributions, getContributionsOrNull, getProfileRead, getSolved, type Contribution, type Solved } from "@/lib/db";
+import { getContributions, getContributionsOrNull, getProfileRead, getSolvedNear, type Contribution, type Solved } from "@/lib/db";
 import { outcomeOf, reviewOf, type Outcome } from "@/lib/outcome";
 import { ID_RE } from "@/lib/params";
 import { SITE } from "@/lib/site";
@@ -116,7 +116,7 @@ async function laterProof(problemId: string, handle: string, sol: Solved, down: 
  * A later accepted proof has one too, which never says that it is the first (certificate.note, solutionOfRecord).
  * Throws CertificateUnavailable when the problem is solved and credits this person, but the shares cannot be read. */
 export async function certificateFor(problemId: string, handle: string) {
-  const [contribRead, solved] = await Promise.all([getContributionsOrNull(problemId), getSolved()]);
+  const [contribRead, solved] = await Promise.all([getContributionsOrNull(problemId), getSolvedNear(problemId)]);
   const sol = solved.find((s) => s.problem_id === problemId);
   const credited = sol && [sol.handle, ...(sol.contributors ?? [])].some((h) => h.toLowerCase() === handle.toLowerCase());
   if (contribRead === null && sol && credited) throw new CertificateUnavailable(sol);

@@ -12,7 +12,7 @@ const rows = [
 
 const stubs = {
   "server-only": "",
-  "@/lib/texplain": "export const texPlain = s => s",
+  "@/lib/texplain": "export const texPlain = s => s, plainTitle = s => s",
   // data/gen/cards.txt as scripts/build_data.mjs writes it: head, ids, titles, the 7 numbers of every row, tails by index
   "@/data/gen/cards.txt": `export default ${JSON.stringify([
     {fieldLists: [[]], meta: {}, sources: ["test"], kinds: ["open"]}, rows.map(r => r[0]), rows.map(r => r[1]),
@@ -66,7 +66,7 @@ test("both headlines conditionally show totals without a shared maximum", () => 
   for (const path of ["app/page.tsx", "app/prizes/page.tsx"]) {
     const text = readFileSync(new URL("../" + path, import.meta.url), "utf8");
     assert.doesNotMatch(text, /erdosMax|Erdős prizes.*up to/);
-    assert.match(text, /erdosTotal &&/);
+    assert.match(text, /erdosTotal (&&|\?)/);
   }
 });
 

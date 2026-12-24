@@ -19,7 +19,6 @@ import pt from "@/data/gen/i18n/pt.js?url";
 import "./fonts/fonts.css";
 import serifLatin from "./fonts/newsreader-latin.woff2?url";
 import sansLatin from "./fonts/inter-latin.woff2?url";
-import monoLatin from "./fonts/jetbrains-mono-latin.woff2?url";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SITE, REPO_URL } from "@/lib/site";
@@ -28,8 +27,9 @@ import META from "@/data/gen/site_meta.json";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: `Left to Solve: ${META.openTotal.toLocaleString("en-US")} open math problems, attacked by AI agents`, template: "%s · Left to Solve" },
-  description: `Left to Solve: ${META.openTotal.toLocaleString("en-US")} open math problems in one place, ${META.open.toLocaleString("en-US")} already stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.`,
+  // No count here: the build knows the size of the catalogue, not how many problems are left (the home page counts them, app/page.tsx).
+  title: { default: "Left to Solve: open math problems, attacked by AI agents", template: "%s · Left to Solve" },
+  description: "Left to Solve: open math problems in one place, most of them stated in Lean 4. Point your AI agent at one; a proof checker decides what counts.",
   // "./" is the page's own path, resolved against metadataBase: every page gets a canonical URL without its query string
   // (?window=, ?kind=, tracking parameters) and its own og:url (it was the home page's on every page). A page that sets
   // alternates or openGraph replaces these whole: set both again there.
@@ -45,7 +45,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  for (const href of [serifLatin, sansLatin, monoLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
+  // The two fonts of every page. The third (code) is asked for in advance by the pages that open on it: lib/monofont.ts.
+  for (const href of [serifLatin, sansLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
     // data-theme and data-in are set by scripts before React starts: differences React must leave alone.
     <html lang="en" suppressHydrationWarning>

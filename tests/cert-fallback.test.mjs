@@ -15,7 +15,7 @@ const STUBS = {
     export const settledEntry = () => null;`,
   "@/lib/db": `export const getContributions = async () => globalThis.__contribRead ?? [];
     export const getContributionsOrNull = async () => globalThis.__contribRead;
-    export const getSolved = async () => globalThis.__solved ?? [];
+    export const getSolved = async () => globalThis.__solved ?? [], getSolvedNear = getSolved;
     export const getProfileRead = async (h) => { globalThis.__asked = (globalThis.__asked ?? 0) + 1; return globalThis.__profile ?? { value: { handle: h, solutions: [] }, ok: true }; };`,
   "@/lib/outcome": `export const outcomeOf = () => globalThis.__outcome ?? "step";
     export const reviewOf = () => null;`,

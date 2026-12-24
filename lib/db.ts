@@ -338,25 +338,30 @@ async function refresh<T>(fn: string, args: Record<string, unknown>, key: string
     const group = GLOBAL_FNS.has(fn) || fn === "profile" || fn === "events" ? fn : "other";
     console.info({ event: "desk.large_read", group, chars: body.length });
   }
+  const writes: (() => Promise<unknown>)[] = [];
   // One write per key per refresh; kept a day so it also serves as the last good value when the database fails.
   if (store && history && Array.isArray(value)) {
     // The pending reader only needs public routing fields. Never share event
     // details, and let obsolete cursor keys disappear after one minute.
     const rows = value.map(({ id, problem_id, handle, created_at }) => ({ id, problem_id, handle, created_at }));
-    await store.put(`v1:${key}`, JSON.stringify({ at, value: rows }), { expirationTtl: 60 }).catch(() => undefined);
+    writes.push(() => store.put(`v1:${key}`, JSON.stringify({ at, value: rows }), { expirationTtl: 60 }).catch(() => undefined));
   } else if (store && !history) {
-    await store.put(`v1:${key}`, body, { expirationTtl: 86400 }).catch(() => undefined);
+    writes.push(() => store.put(`v1:${key}`, body, { expirationTtl: 86400 }).catch(() => undefined));
   }
   const cache = edgeCache();
   if (cache) {
-    await cache
+    writes.push(() => cache
       .put(new Request(`${CACHE_ORIGIN}/__desk_cache/${encodeURIComponent(key)}`), new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${revalidate}` } }))
-      .catch(() => undefined);
+      .catch(() => undefined));
     // A longer-lived copy, served while a refresh runs and when the database fails.
-    await cache
+    writes.push(() => cache
       .put(new Request(`${CACHE_ORIGIN}/__desk_stale/${encodeURIComponent(key)}`), new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } }))
-      .catch(() => undefined);
+      .catch(() => undefined));
   }
+  // Someone may be waiting for the value: its copies are stored together. The large lists (5 to 10 MB) one copy at a time, as
+  // before, since each write holds the whole text once more.
+  if (body.length < 1_000_000) await Promise.all(writes.map((w) => w()));
+  else for (const w of writes) await w();
   return value;
 }
 
@@ -591,6 +596,9 @@ export async function getEvents(limit = 60, problem?: string, kind?: string, bef
       const all = await api<Event[]>("events", { limit: 60, problem, ...(kind ? { kind } : {}), ...(before ? { before } : {}) }, 180);
       return all.slice(0, limit);
     }
+    // The newest events of every kind: a shorter list is the start of the one of 100 that /feed and the live view read, so
+    // the three share one read and one copy.
+    if (!problem && !kind && !before && limit < 100) return (await api<Event[]>("events", { limit: 100 }, 60)).slice(0, limit);
     return await api<Event[]>("events", { limit, ...(problem ? { problem } : {}), ...(kind ? { kind } : {}), ...(before ? { before } : {}) }, problem ? 180 : 60);
   } catch (e) {
     console.error(e);
@@ -992,6 +1000,16 @@ export const getStats = () => withLiveCounts(statsMerged({ keepFor: STATS_PAGE_S
  * background. 9 Dec: without it a tab click on /contributors waited for the whole ledger merge whenever the stats were
  * over 5 minutes old in that data centre, even when its board was ready. Same key as getStats: one merge serves both. */
 export const getStatsForPage = () => (liveCopyOn() ? getStatsKept() : withLiveCounts(statsMerged({ staleFor: STATS_PAGE_STALE })));
+
+/** How many people ever joined, the one figure /contributors shows of the stats: found in the text of the same copy, within the
+ * same 5 minutes, without parsing the solved list in it (5 MB). Without such a copy, getStatsForPage as before. */
+export async function getEverJoined(): Promise<number> {
+  const t = await sharedCopy<Stats>(STATS_KEY, 300, STATS_PAGE_STALE);
+  if (t && "value" in t) return t.value.contributors;
+  const at = t ? t.text.lastIndexOf('"contributors":') : -1;
+  const n = at < 0 ? null : /^"contributors":(\d+)[,}]/.exec(t!.text.slice(at, at + 40));
+  return n ? Number(n[1]) : (await getStatsForPage()).contributors;
+}
 
 /**
  * The live figures (agents working now, their problems, the most crowded ones) from the small live read (45 s) rather

@@ -1,12 +1,16 @@
 "use client";
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 import { navPlace } from "@/lib/navplace";
+import { usePathname, useRouter } from "next/navigation";
+import { AHEAD, startAhead } from "@/lib/ahead";
 
 /** Makes the header's <details> menus behave like menus: one open at a time, closed by a click
  * outside, by Escape, by choosing a link, and after every navigation. Without JS they still open. */
 export default function NavController() {
   const pathname = usePathname();
+  const router = useRouter();
+  // The page is asked for a little before the click (lib/ahead.ts). "full": the whole page, the same request as the click's.
+  useEffect(() => (AHEAD ? startAhead((path) => (router.prefetch as (href: string, o: { kind: string }) => void)(path, { kind: "full" })) : undefined), [router]);
   useEffect(() => {
     const menus = () => Array.from(document.querySelectorAll<HTMLDetailsElement>("nav.nav details.drop"));
     const closeAll = (except?: Element | null) => menus().forEach((d) => { if (d !== except) d.open = false; });

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 process.env.NEXT_PUBLIC_LANGS = "1";
-const { fit, isLang, langCookie, langHead, LANGS, sentenceId, ta, tas, tr, tx, num } = await import("../lib/i18n.ts");
+const { both, fit, fita, fitr, isLang, langCookie, langHead, LANGS, sentenceId, ta, tas, texts, tr, tx, num } = await import("../lib/i18n.ts");
 const { CODES, langFile, readLang, sentences, tagsOf, varsOf } = await import("../scripts/build_i18n.mjs");
 const source = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const used = await sentences(), all = [...used.keys()];
@@ -32,13 +32,13 @@ test("a translation has the values and the elements of the English sentence, and
       const open = [];
       for (const [, end, name] of t.matchAll(/<(\/?)([a-z]+\d*)>/g)) if (!end) { if (!name.startsWith("br")) open.push(name); } else assert.equal(open.pop(), name, `${c}: elements crossed: ${s}`);
       assert.deepEqual(open, [], `${c}: an element is not closed: ${s}`);
-      assert.ok(!/<(?!\/?(?:a|b|em|code|span|br)\d*>)/.test(t), `${c}: another element: ${s}`);
+      assert.ok(!/<(?!\/?(?:a|b|i|em|code|span|br)\d*>)/.test(t), `${c}: another element: ${s}`);
     }
   }
 });
 
 test("the words of the glossary are used", () => {
-  const RE = { proof: /\bproofs?\b/i, reduction: /\breductions?\b/i, statement: /\bstatements?\b/i, points: /\bpoints\b/i, credit: /\bcredit(?:s|ed)?\b/i, queue: /\bqueue\b/i };
+  const RE = { proof: /\bproofs?\b/i, reduction: /\breductions?\b/i, statement: /\bstatements?\b/i, points: /\bpoints\b(?! to look at)/i, credit: /\bcredit(?:s|ed)?\b/i, queue: /\bqueue\b/i };
   for (const c of CODES) {
     const g = JSON.parse(source(`content/i18n/glossary/${c}.json`));
     assert.deepEqual(Object.keys(g.check), Object.keys(RE));
@@ -78,6 +78,8 @@ test("a value says how it is read: a day, a duration, another sentence of the fi
   assert.equal(say("fr", "dur", "3 h 20 min"), "3 h 20 min");
   assert.equal(say("fr", "word", "Geometry"), "Géométrie");
   assert.equal(say("fr", "word", "Knots"), "Knots");
+  assert.equal(say("fr", "list", "GitHub, Google and X"), "GitHub, Google et X");
+  assert.equal(say("zh-Hans", "list", "GitHub, Google and X"), "GitHub、Google 和 X");
   assert.equal(say("fr", "q", "Geometry"), "Geometry");
 });
 
@@ -117,4 +119,29 @@ test("off by default, and a page stored with the other setting is not served", (
   assert.match(source("lib/flags.ts"), /LANGS_ENABLED = process\.env\.NEXT_PUBLIC_LANGS === "1"/);
   assert.match(source("vite.config.ts"), /"process\.env\.LANGS_BUILD": JSON\.stringify\(LANGS_BUILD\)/);
   assert.match(source("worker/entry.ts"), /NEXT_PUBLIC_LANGS === "1" \? `\|langs=1\$\{process\.env\.LANGS_BUILD\}`/);
+});
+
+test("the texts of an element that holds other elements change where they stand", () => {
+  const t = texts(["Verifiable at", "Disagree?"]);
+  assert.deepEqual(t.text, ["Verifiable at", "Disagree?"]);
+  assert.equal(t.mark["data-tl"], `${sentenceId("Verifiable at")} ${sentenceId("Disagree?")}`);
+  const js = source("lib/i18n-client.js"), own = js.slice(js.indexOf("  function own("), js.indexOf("\n  }\n", js.indexOf("  function own(")) + 5);
+  const nodes = [" · Verifiable at ", null, " · ", null, "Disagree?", null].map((v) => (v === null ? { nodeType: 1 } : { nodeType: 3, nodeValue: v }));
+  nodes.forEach((n, i) => { n.nextSibling = nodes[i + 1] ?? null; });
+  const D = { [sentenceId("Verifiable at")]: "Vérifiable sur" };
+  vm.runInNewContext(`${own}; own(el, ids, {})`, { el: { firstChild: nodes[0] }, ids: t.mark["data-tl"].split(" "), D, has: Object.hasOwn, fill: (s) => s, pick: (x) => x });
+  assert.deepEqual(nodes.map((n) => n.nodeValue), [" · Vérifiable sur ", undefined, " · ", undefined, "Disagree?", undefined]);
+});
+
+test("one word with two meanings, a sentence found again for an attribute or with a link, two marks on one element", () => {
+  assert.equal(tx("Source⟨of a problem⟩").children, "Source");
+  assert.notEqual(tx("Source⟨of a problem⟩")["data-t"], tx("Source")["data-t"]);
+  assert.deepEqual(fita("title", "Follow ann", ["Follow {name}"]), ta("title", "Follow {name}", { name: "ann" }));
+  assert.deepEqual(fita("title", "Other", ["Follow {name}"]), { title: "Other" });
+  assert.deepEqual(fitr("See <a>PR 12</a>", ["See <a>PR {n}</a>"], { a: "/x" }), tr("See <a>PR {n}</a>", { a: "/x" }, { n: 12 }));
+  assert.equal(fitr("Other", ["See {name}"]), null);
+  const b = both(ta("title", "By {who}", { who: "a" }), tx("{n} points", { n: 3 }));
+  assert.deepEqual(JSON.parse(b["data-v"]), { who: "a", n: 3 });
+  assert.equal(b.children, "3 points"); assert.equal(b.title, "By a");
+  assert.doesNotMatch(tr("<a>x</a>", { a: { href: "https://example.org", here: true } }).dangerouslySetInnerHTML.__html, /target/);
 });

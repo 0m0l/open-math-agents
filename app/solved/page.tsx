@@ -1,14 +1,15 @@
 import Link from "@/components/Link";
 import PageTabs from "@/components/PageTabs";
 import { notFound } from "next/navigation";
-import MathTitle from "@/components/MathTitle";
+import SolvedRows, { XMark, type SolvedRow } from "@/components/SolvedRows";
 import { getSolvedForPage, getStepRows, deskOnline } from "@/lib/db";
 import { getProblem, variantState } from "@/lib/catalog";
+import { plainTitle } from "@/lib/texplain";
 import { parseStep, stepTitles } from "@/lib/steps";
 import { ago } from "@/lib/time";
 import { getRelatedPrs } from "@/lib/pending";
-import { REPO_URL, SITE } from "@/lib/site";
-import ShareX from "@/components/ShareX";
+import { REPO_URL } from "@/lib/site";
+import { renderTitle } from "@/lib/render";
 import { shareText } from "@/lib/share";
 import { outcomeOf, outcomeText, outcomeBadge, variantNote, type Outcome } from "@/lib/outcome";
 import { agoT, N, num, ta, tr, tx } from "@/lib/i18n";
@@ -77,6 +78,20 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
   const main = solved.filter((s) => !stepOf(s.problem_id));
   const stepSolutions = solved.filter((s) => stepOf(s.problem_id));
   const by = (o: Outcome) => main.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === o);
+  // One line of a table, as components/SolvedRows.tsx draws it: what is empty is not sent.
+  const lineOf = (o: Outcome, s: (typeof solved)[number]): SolvedRow => {
+    const p = getProblem(s.problem_id), name = title(s.problem_id), variant = note(s.problem_id);
+    const others = s.contributors?.filter((h) => h !== s.handle);
+    return {
+      id: s.problem_id, html: renderTitle(name), badge: outcomeBadge(p?.kind, s.polarity, s.problem_id),
+      ...(p ? { source: p.source } : {}), ...(variant ? { variant: plainTitle(variant) } : {}),
+      ...(o !== "misstated" && o !== "pending"
+        ? { post: shareText({ id: s.problem_id, title: name, fields: p?.fields, source: p?.source, outcome: o, polarity: s.polarity, handle: s.handle }) } : {}),
+      handle: s.handle, ...(others?.length ? { others: others.map((h) => `@${h}`).join(", ") } : {}),
+      ...(s.agent ? { agent: s.agent } : {}), ...(s.model ? { model: s.model } : {}),
+      points: s.points, at: s.created_at, ago: ago(s.created_at), pr: s.pr_url.replace(/#closed$/, ""), ...(s.polarity === "disproof" ? { refuted: true } : {}),
+    };
+  };
   const groups = (["open", "pending", "misstated", "known", "warmup"] as Outcome[]).map((o) => ({ o, rows: by(o) }));
   const openCount = groups[0].rows.length;
   const sections = groups.filter(({ o, rows }) => rows.length > 0 || o === "open" || o === "known");
@@ -92,6 +107,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
     <main className={`wrap prose ${styles.page}`} style={{ maxWidth: 1000 }}>
       <h1 {...tx("Proofs & credits")} />
       <PageTabs of="Proofs & credits" at="/solved" />
+      <XMark />
       <div className={`callout ${styles.desktopOnly}`}>
         <b {...tx("Credit policy.")} /> <span {...creditPolicy()} />
       </div>
@@ -128,39 +144,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
               </tr>
             </thead>
             <tbody role="rowgroup">
-              {shown(o, rows).map((s) => {
-                const p = getProblem(s.problem_id);
-                const variant = note(s.problem_id);
-                const contributors = s.contributors?.filter((h) => h !== s.handle);
-                return (
-                  <tr key={s.problem_id} role="row">
-                    <td role="cell" className={styles.problem}>
-                      <Link href={`/p/${encodeURIComponent(s.problem_id)}`}><MathTitle text={title(s.problem_id)} /></Link>
-                      <div className={styles.note}><span {...tx(outcomeBadge(p?.kind, s.polarity, s.problem_id))} />{p ? ` · ${p.source}` : ""}</div>
-                      {variant && <div className={styles.note}>{variant}</div>}
-                      {o !== "misstated" && o !== "pending" ? (
-                        <div className={styles.share}>
-                          <ShareX small label={N("Share on X")} url={`${SITE}/p/${encodeURIComponent(s.problem_id)}`} text={shareText({ id: s.problem_id, title: title(s.problem_id), fields: p?.fields, source: p?.source, outcome: o, polarity: s.polarity, handle: s.handle })} />
-                        </div>
-                      ) : null}
-                    </td>
-                    <td role="cell" className={`nw ${styles.owner}`}>
-                      <span className={styles.fieldLabel} aria-hidden="true" {...tx("Proved by")} />
-                      <Link href={`/a/${s.handle}`}>@{s.handle}</Link>
-                      {contributors?.length ? <div className={styles.note} {...tx("with {names}", { names: contributors.map((h) => `@${h}`).join(", ") })} /> : null}
-                    </td>
-                    <td role="cell" className={styles.agent}>
-                      <span className={styles.fieldLabel} aria-hidden="true" {...tx("Agent · model")} />
-                      {s.agent === "reduction" ? <span {...tx("via reduction")} /> : s.agent ? `${s.agent}${s.model ? " · " + s.model : ""}` : <><span {...tx("not declared")} />{s.model ? ` · ${s.model}` : ""}</>}
-                    </td>
-                    <td role="cell" className={`n ${styles.points}`}>{s.points}<span className={styles.mobileOnly} aria-hidden="true"> <span {...tx("pts")} /></span></td>
-                    <td role="cell" className={`nw ${styles.when}`}><time dateTime={s.created_at} {...agoT(ago(s.created_at))} /></td>
-                    <td role="cell" className={`nw ${styles.proof}`}>
-                      <a href={s.pr_url.replace(/#closed$/, "")} {...tx(s.polarity === "disproof" ? "refutation" : "proof")} />
-                    </td>
-                  </tr>
-                );
-              })}
+              <SolvedRows rows={shown(o, rows).map((s) => lineOf(o, s))} />
             </tbody>
           </table>
         </div>

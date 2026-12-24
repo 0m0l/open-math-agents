@@ -11,9 +11,11 @@ import { outcomeOf } from "@/lib/outcome";
 import { REPO_URL } from "@/lib/site";
 import { submitStore } from "@/lib/submitenv";
 import { redirect } from "next/navigation";
+import { own, tr, tx } from "@/lib/i18n";
+import { receiptState } from "@/lib/receiptwords";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Track submission", robots: { index: false } };
+export const metadata = { title: "Track submission", description: "Find a pull request or a file sent to Left to Solve: received, being checked, accepted or refused.", robots: { index: false } };
 
 async function pull(pr: number) {
   const [list, others, credit] = await Promise.all([
@@ -25,69 +27,69 @@ async function pull(pr: number) {
   const at = row ? list?.at : other ? others?.at : undefined;
   const stale = at && !recentQueue({ at });
   const id = credit?.id ?? row?.id;
+  const title = id ?? other?.title;
   const handle = credit?.handle ?? row?.by ?? other?.by;
   const since = row?.since ?? other?.since;
   const age = since && pendingFor(since, Date.now());
   return <>
-    <h2>PR #{pr} · {status(!!credit, s?.state, !!other, !!list && !!others && credit !== undefined)}</h2>
-    <p>{credit?.kind ?? (row && kindOf(row)) ?? other?.kind ?? "Type unknown"}{(id || other?.title) && <> · {id ?? other?.title}</>}
-      {handle && <> by <a href={`/a/${encodeURIComponent(handle)}`}>@{handle}</a></>}</p>
+    <h2 {...tx("PR #{pr} · {word}", { pr: String(pr), word: status(!!credit, s?.state, !!other, !!list && !!others && credit !== undefined) })} />
+    <p {...tr(title ? handle ? "{word} · {title} by <a>@{who}</a>" : "{word} · {title}" : handle ? "{word} by <a>@{who}</a>" : "{word}", { a: `/a/${encodeURIComponent(handle ?? "")}` },
+      { word: credit?.kind ?? (row && kindOf(row)) ?? other?.kind ?? "Type unknown", ...(title ? { title } : {}), ...(handle ? { who: handle } : {}) })} />
     <ol>
-      {since && <li>Opened {utc(since)} {!credit && age && <>({age} ago)</>}</li>}
-      {credit && <li>Merged {utc(credit.merged_at)}</li>}
-      {at && !credit && <li>Listed in snapshot {utc(at)}{stale && " · stale, check GitHub for changes"}</li>}
+      {since && <li {...(!credit && age ? tx("Opened {date} ({dur} ago)", { date: utc(since), dur: age }) : tx("Opened {date}", { date: utc(since) }))} />}
+      {credit && <li {...tx("Merged {date}", { date: utc(credit.merged_at) })} />}
+      {at && !credit && <li {...tx(stale ? "Listed in snapshot {date} · stale, check GitHub for changes" : "Listed in snapshot {date}", { date: utc(at) })} />}
     </ol>
     {credit ? <>
-      <p>Check the contributor profile for points. The ledger records the merge time only.</p>
+      <p {...tx("Check the contributor profile for points. The ledger records the merge time only.")} />
       {credit.kind === "proof" && outcomeOf(getProblem(credit.id)?.kind, credit.id) === "pending" &&
-        <p>Statement accuracy still awaits confirmation.</p>}
+        <p {...tx("Statement accuracy still awaits confirmation.")} />}
     </> : <>
-      <p>{credit === undefined ? "Credit lookup unavailable." : "No ledger entry found. Check GitHub for merge status."}</p>
+      <p {...tx(credit === undefined ? "Credit lookup unavailable." : "No ledger entry found. Check GitHub for merge status.")} />
       {s && !other && (s.state === "rejected" ?
         <SnapshotAdvice at={!stale && credit !== undefined && (s.reason || s.blocker) ? at : undefined}>
-          {s.reason && <p>{s.blocker ? <>The original rejection said <q>{s.reason}</q></> : s.reason}</p>}
-          <p>{s.blocker ?? submissionMeaning(s)}</p>
+          {s.reason && <p {...own()}>{s.blocker ? <>The original rejection said <q>{s.reason}</q></> : s.reason}</p>}
+          <p {...own()}>{s.blocker ?? submissionMeaning(s)}</p>
         </SnapshotAdvice> : <>
-          {!stale && (s.blocker || s.line) && <p>{s.blocker ?? s.line}</p>}
-          <p>{stale ? "Refresh before acting on this snapshot." : s.blocker ? "Check the prerequisite and verdict before resubmitting." :
-            "Wait for an update. Check the PR for requests from reviewers."}</p>
+          {!stale && (s.blocker || s.line) && <p {...own()}>{s.blocker ?? s.line}</p>}
+          <p {...tx(stale ? "Refresh before acting on this snapshot." : s.blocker ? "Check the prerequisite and verdict before resubmitting." : "Wait for an update. Check the PR for requests from reviewers.")} />
         </>)}
-      {other?.kind === "batch" && <p>Batch files are assessed separately. An earlier eligible site receipt from another author can take priority for the same path while intake is live.</p>}
-      {(!s || other) && <p>Check GitHub for the current decision. New submissions may take a publication cycle to appear.</p>}
+      {other?.kind === "batch" && <p {...tx("Batch files are assessed separately. An earlier eligible site receipt from another author can take priority for the same path while intake is live.")} />}
+      {(!s || other) && <p {...tx("Check GitHub for the current decision. New submissions may take a publication cycle to appear.")} />}
     </>}
-    <a href={`${REPO_URL}/pull/${pr}`}>Open PR #{pr} on GitHub</a>
+    <a href={`${REPO_URL}/pull/${pr}`} {...tx("Open PR #{pr} on GitHub", { pr: String(pr) })} />
   </>;
 }
 
 async function result(q: string) {
   const key = lookup(q);
-  if (!key) return <p role="alert">Check the number, repository URL, handle or receipt.</p>;
+  if (!key) return <p role="alert" {...tx("Check the number, repository URL, handle or receipt.")} />;
   if (key.pr) return pull(key.pr);
   const store = submitStore();
   if (key.handle) {
     return <>
-      <h2><a href={`/a/${key.handle}#submissions`}>@{key.handle} · PRs and credit</a></h2>
+      <h2><a href={`/a/${key.handle}#submissions`} {...tx("@{who} · PRs and credit", { who: key.handle })} /></h2>
       <RecentReceipts handle={key.handle} />
     </>;
   }
-  if (!store) return <p>Receipt service unavailable. Retry below.</p>;
+  if (!store) return <p {...tx("Receipt service unavailable. Retry below.")} />;
   const r = key.seq ? (await store.receiptsAfter(key.seq - 1, 1))[0] : null;
-  if (key.seq && r?.seq !== key.seq) return <p>Receipt not found. Check the sequence.</p>;
+  if (key.seq && r?.seq !== key.seq) return <p {...tx("Receipt not found. Check the sequence.")} />;
   const id = r?.submission ?? key.receipt!;
   const sub = await store.submission(id);
-  if (!sub) return <p>Submission not found. Check the ID.</p>;
+  if (!sub) return <p {...tx("Submission not found. Check the ID.")} />;
   return <>
-    <h2>Direct submission</h2>
-    {!sub.receipts.length && <p>No files received a receipt. Review intake exclusions below.</p>}
+    <h2 {...tx("Direct submission")} />
+    {!sub.receipts.length && <p {...tx("No files received a receipt. Review intake exclusions below.")} />}
     <ol>{sub.receipts.filter(x => !r || r.seq === x.seq).map(x => <li key={x.seq}>
-      <a href={`/r/${x.seq}`}>Receipt {x.seq}</a> · {x.path} by @{x.handle}
-      <p>Received {utc(x.receivedAt)} · {x.state ?? "received"} {x.reason}</p>
-      {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`}>View landing commit</a>}
-      {x.state === "queued" && <p>Filed {pendingFor(x.receivedAt, Date.now())} ago. Wait for processing. No verdict time is available.</p>}
+      <span {...tr("<a>Receipt {seq}</a> · {path} by @{who}", { a: `/r/${x.seq}` }, { seq: String(x.seq), path: x.path, who: x.handle })} />
+      <p><span {...tx("Received {date}", { date: utc(x.receivedAt) })} /> · <span {...receiptState(x.state ?? "received")} /> <span {...own()}>{x.reason}</span></p>
+      {x.landed && <a href={`${REPO_URL}/commit/${x.landed}`} {...tx("View landing commit")} />}
+      {x.state === "queued" && <p {...tx("Filed {dur} ago. Wait for processing. No verdict time is available.", { dur: pendingFor(x.receivedAt, Date.now()) ?? "" })} />}
     </li>)}</ol>
-    <p>A receipt confirms filing, not first credit. While intake is live, batches check earlier receipts. Ordinary PRs use a separate priority switch.</p>
-    {sub.receipts[0] && <p><a href={`/a/${encodeURIComponent(sub.receipts[0].handle)}`}>Check profile credit</a></p>}
-    <a href={`/api/submissions/${id}`}>Review all files and intake exclusions</a>
+    <p {...tx("A receipt confirms filing, not first credit. While intake is live, batches check earlier receipts. Ordinary PRs use a separate priority switch.")} />
+    {sub.receipts[0] && <p><a href={`/a/${encodeURIComponent(sub.receipts[0].handle)}`} {...tx("Check profile credit")} /></p>}
+    <a href={`/api/submissions/${id}`} {...tx("Review all files and intake exclusions")} />
   </>;
 }
 
@@ -102,19 +104,19 @@ export default async function Track({ searchParams }: { searchParams: Promise<Re
     redirect(query ? `/track?q=${encodeURIComponent(query)}` : "/track");
   }
   return <main className="wrap prose" style={{ maxWidth: 800, overflowWrap: "anywhere" }}>
-    <div className="crumbs"><Link href="/live/queue">Queue</Link></div>
-    <h1 className="ptitle">Track submission</h1>
+    <div className="crumbs"><Link href="/live/queue" {...tx("Queue")} /></div>
+    <h1 className="ptitle" {...tx("Track submission")} />
     <form action="/track" role="search">
-      <label htmlFor="lookup">PR number or URL, @handle, receipt (r/123) or submission ID</label>
+      <label htmlFor="lookup" {...tx("PR number or URL, @handle, receipt (r/123) or submission ID")} />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBlock: 16 }}>
         <input id="lookup" name="q" required maxLength={512} defaultValue={query} style={{ flex: "1 1 16rem", minWidth: 0, padding: 10, font: "inherit" }} />
-        <button className="btn primary">Track submission</button>
+        <button className="btn primary" {...tx("Track submission")} />
       </div>
     </form>
     {query && <section className="panel" aria-live="polite">
-      {await result(query).catch(() => <p role="alert">Lookup temporarily unavailable.</p>)}
-      <p><a href={`/track?q=${encodeURIComponent(query)}`}>Retry lookup</a></p>
+      {await result(query).catch(() => <p role="alert" {...tx("Lookup temporarily unavailable.")} />)}
+      <p><a href={`/track?q=${encodeURIComponent(query)}`} {...tx("Retry lookup")} /></p>
     </section>}
-    <p className="sub">PR lists normally refresh about every 15 minutes. Estimates refer to a verdict, never a merge.</p>
+    <p className="sub" {...tx("PR lists normally refresh about every 15 minutes. Estimates refer to a verdict, never a merge.")} />
   </main>;
 }

@@ -47,7 +47,7 @@ test("the button is one plain form, at the top of My page only, with the switch;
   assert.match(read("app/account/work/page.tsx"), /href="#settings" \{\.\.\.tx\("Settings"\)\} \/>\{out && <SignOut \/>\}/);
   assert.doesNotMatch(nav, /cookies\(|headers\(/);
   // "My page" leads to /login when the database does not answer: signing out must still be possible there
-  assert.match(read("app/login/page.tsx"), /\{!me && cookie && signOutOn\(\) && .*<SignOut \/>/);
+  assert.match(read("app/login/page.tsx"), /\{unread && signOutOn\(\) && <div [^>]*\}><SignOut \/><\/div>\}/);
 });
 
 test("a page the browser kept whole: the header is set right again, and a private page is asked for again", () => {

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { N, tx } from "@/lib/i18n";
+import { preloadMono } from "@/lib/monofont";
 
 // All prompts share one browser selection. Only the latest attempt may change it.
 let latestCopy = 0;
@@ -8,6 +9,7 @@ let latestCopy = 0;
 // The button itself confirms a copy ("✓ Copied" for 2 s, same width, no layout shift); screen readers hear the
 // status line. Only the fallback (no clipboard access) shows a visible line under the prompt.
 export default function CopyPrompt({ text, label = N("Copy") }: { text: string; label?: string }) {
+  preloadMono();
   const code = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");

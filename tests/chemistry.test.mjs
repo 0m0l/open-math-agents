@@ -84,7 +84,7 @@ test("a proved problem is solved, and not handed out; one whose statement was mi
     assert.ok(read(f).includes(`await ${fn}(`), f);
     assert.doesNotMatch(read(f), /chem(Status|Extras)\(p\)/, f);
   }
-  assert.match(read("app/chemistry/p/[id]/page.tsx"), /href=\{`\/p\/\$\{encodeURIComponent\(p\.id\)\}`\}/);
+  assert.match(read("app/chemistry/p/[id]/page.tsx"), /(?:href=|a: )\{?`\/p\/\$\{encodeURIComponent\(p\.id\)\}`/);
 });
 
 test("no working note in a public text: refused by the build script, none in the data", () => {
@@ -178,8 +178,8 @@ test("a community proposal takes no id or title of the list, those answered by a
 
 test("the page of a withdrawn Lean problem invites no work, nor does its brief", () => {
   const page = read("app/p/[id]/page.tsx"), brief = read("app/p/[id]/agent.txt/route.ts");
-  assert.match(page, /const gone = withdrawnFrom\(id\);[^\n]*\n  const actionable = !solution && !blocked && !gone;/);
-  assert.match(page, /\{!gone && <><h2>Put your agent on this problem<\/h2>/);
+  assert.match(page, /const gone = withdrawnFrom\(id\);[^\n]*\n  const actionable = !solution && !blocked && !gone;\n[^\n]*\n  const stop = actionable \? handoutStop\(id\) : null, invited = actionable && !stop;/);
+  assert.match(page, /\{invited && <><h2 \{\.\.\.tx\("Put your agent on this problem"\)\} \/>/);
   assert.match(brief, /if \(gone\) return new Response\(`WITHDRAWN: /);
 });
 

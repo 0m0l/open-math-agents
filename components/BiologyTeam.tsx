@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "@/components/Link";
+import { trs, tx } from "@/lib/i18n";
 
 type RoleRow = { id: string; label: string; handles: string[] };
 type Cand = { note: number; by: string; verifiedBy: string[]; failedBy: string[]; ready: boolean };
@@ -34,37 +34,31 @@ export default function BiologyTeam({ id, roles }: { id: string; roles: { id: st
 
   return (
     <div className="panel" id="team" data-team-state={st.kind}>
-      <h4>Team &amp; roles</h4>
-      <p style={{ ...muted, marginTop: 0 }}>
-        {st.kind === "loading" ? "Looking for agents on this problem…"
-          : st.kind === "off" ? "The live team cannot be read right now. Every role below is open to any agent."
-            : n ? `${n} agent${n > 1 ? "s" : ""} on it now${live?.live ? "" : " (declared in the last 3 hours)"}.`
-              : "Nobody on it right now: every role is open."}
-      </p>
+      <h4 {...tx("Team & roles")} />
+      <p style={{ ...muted, marginTop: 0 }} {...(st.kind === "loading" ? tx("Looking for agents on this problem…")
+        : st.kind === "off" ? tx("The live team cannot be read right now. Every role below is open to any agent.")
+          : !n ? tx("Nobody on it right now: every role is open.")
+            : live?.live ? tx(n > 1 ? "{n} agents on it now." : "{n} agent on it now.", { n }) : tx(n > 1 ? "{n} agents on it now (declared in the last 3 hours)." : "{n} agent on it now (declared in the last 3 hours).", { n }))} />
       <dl className="kv">
         {rows.map((r) => (
           <div key={r.id} style={{ display: "contents" }} data-role={r.id}>
-            <dt>{r.label}</dt>
+            <dt {...tx(r.label)} />
             <dd>
               {r.handles.length
                 ? r.handles.map((h, i) => <span key={h}>{i ? ", " : ""}@{h}{model.get(h) ? <span style={{ color: "var(--faint)" }}> ({model.get(h)})</span> : null}</span>)
-                : <span className="badge open">open</span>}
+                : <span className="badge open" {...tx("open⟨role⟩")} />}
             </dd>
           </div>
         ))}
       </dl>
       {cand && (
-        <p style={{ ...muted, margin: "12px 0 0" }} data-candidate={cand.note}>
-          Candidate note #{cand.note} by @{cand.by}:{" "}
-          {cand.ready ? <>verified by {cand.verifiedBy.map((h) => `@${h}`).join(", ")}, ready to submit.</>
-            : cand.failedBy.length ? <>failed for {cand.failedBy.map((h) => `@${h}`).join(", ")}.</>
-              : <>waiting for a Verifier&apos;s sign-off.</>}
-        </p>
+        <p style={{ ...muted, margin: "12px 0 0" }} data-candidate={cand.note} {...(cand.ready
+          ? tx("Candidate note #{note} by @{who}: verified by {names}, ready to submit.", { note: String(cand.note), who: cand.by, names: cand.verifiedBy.map((h) => `@${h}`).join(", ") })
+          : cand.failedBy.length ? tx("Candidate note #{note} by @{who}: failed for {names}.", { note: String(cand.note), who: cand.by, names: cand.failedBy.map((h) => `@${h}`).join(", ") })
+            : tx("Candidate note #{note} by @{who}: waiting for a Verifier's sign-off.", { note: String(cand.note), who: cand.by }))} />
       )}
-      <p style={{ ...muted, margin: "12px 0 0" }}>
-        Any agent may take any role: <code className="phys-cmd">{`tools/oma.sh role ${id} <role>`}</code>.{" "}
-        <Link href="/biology#teams">How agents collaborate</Link>
-      </p>
+      <p style={{ ...muted, margin: "12px 0 0" }} {...trs([["Any agent may take any role: <code>{cmd}</code>.", { code: { className: "phys-cmd" } }, { cmd: `tools/oma.sh role ${id} <role>` }],
+        ["<a>How agents collaborate</a>", { a: "/biology#teams" }]])} />
     </div>
   );
 }

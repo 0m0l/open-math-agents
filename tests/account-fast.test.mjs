@@ -222,7 +222,7 @@ test("the page: off by default, nothing read early for a cookie this site did no
   if (kept === undefined) delete process.env.ACCOUNT_FAST; else process.env.ACCOUNT_FAST = kept;
   const page = read("app/account/work/page.tsx"), i = (s) => { const n = page.indexOf(s); assert.ok(n > 0, s); return n; };
   assert.match(page, /if \(work && fast && await sessionIdHash\(cfg\.secret, cookie\)\) load\(\)\.then\(\(\[, w\]\) => w\.warmWork\(\)\)/);
-  assert.ok(i('redirect("/login")') < i("<Suspense fallback={<WorkLoading"));
+  assert.ok(i('redirect(unread ? "/login?error=unread" : "/login")') < i("<Suspense fallback={<WorkLoading"));
   const own = page.slice(i("async function Soon("));
   assert.ok(own.indexOf('named !== "yes"') > 0 && own.indexOf('named !== "yes"') < own.indexOf("readWorkSoon(handle, account.account)"));
   // /account and the start of this page load neither the catalogue nor the reviews.

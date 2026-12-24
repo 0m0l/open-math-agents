@@ -22,10 +22,13 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const seen = useRef(new Map<string, Answer>([[queryOf(filters), first]]));
+  /** The search asked for last, as in the address. */
+  const last = useRef(queryOf(filters));
   const run = useRef<{ timer?: ReturnType<typeof setTimeout>; ctl?: AbortController }>({});
   const top = useRef<HTMLDivElement>(null), formRef = useRef<HTMLFormElement>(null);
 
-  function search(next: Filters, wait = 0) {
+  /** A choice (a filter, a page, another reading) is a step the Back button undoes; letters typed are not. */
+  function search(next: Filters, wait = 0, step = !wait) {
     setF(next);
     clearTimeout(run.current.timer);
     run.current.ctl?.abort();
@@ -33,10 +36,13 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
     const clean = filtersOf((k) => (k === "exact" || k === "text" ? (next[k] ? "1" : "") : String(next[k as keyof Filters])), known);
     // One letter is not a search yet.
     if (clean.q.length === 1 && wait) { setBusy(false); return; }
-    const key = queryOf(clean);
+    const key = (last.current = queryOf(clean));
     const show = (a: Answer) => {
       setShown({ f: clean, a }); setBusy(false); setFailed(false);
-      window.history.replaceState(window.history.state, "", hrefOf(clean));
+      const to = hrefOf(clean);
+      if (to === window.location.pathname + window.location.search) return;
+      if (step) window.history.pushState(null, "", to);
+      else window.history.replaceState(window.history.state, "", to);
     };
     const old = seen.current.get(key);
     if (old) { show(old); return; }
@@ -61,13 +67,16 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
     const known = { fields: options.fields.map(([x]) => x), sources: options.sources.map(([x]) => x) };
     const form = new FormData(formRef.current!), typed = filtersOf((k) => form.get(k) as string | null, known);
     const same = (["q", "field", "level", "year", "source", "state"] as const).every((k) => typed[k] === filters[k]);
-    if (!same) search({ ...typed, page: 1 });
-    else if (window.location.pathname === "/search") {
+    if (!same) search({ ...typed, page: 1 }, 0, false);
+    else follow();
+    function follow() {
+      if (window.location.pathname !== "/search") return;
       const sp = new URLSearchParams(window.location.search), now = filtersOf((k) => sp.get(k), known);
-      if (queryOf(now) !== queryOf(filters)) search(now);
+      if (queryOf(now) !== last.current) search(now, 0, false);
     }
+    window.addEventListener("popstate", follow);
     const r = run.current;
-    return () => { clearTimeout(r.timer); r.ctl?.abort(); };
+    return () => { window.removeEventListener("popstate", follow); clearTimeout(r.timer); r.ctl?.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

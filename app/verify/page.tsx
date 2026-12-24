@@ -1,3 +1,4 @@
+import { tr, trs, tx } from "@/lib/i18n";
 import VerifyBox from "@/components/VerifyBox";
 import { CERT_PDF_ENABLED } from "@/lib/flags";
 import keyInfo from "@/public/certificate-key.json";
@@ -7,21 +8,14 @@ export const metadata = { title: "Verify a certificate", description: "Check the
 export default function Verify() {
   return (
     <main className="wrap prose" style={{ maxWidth: 820 }}>
-      <h1>Verify a certificate</h1>
-      <p>
-        Left to Solve signs the values inside the <code>certificate</code> object with its Ed25519 key.
-        Paste or upload the JSON to check its signature and see the current review for the result’s target.
-        The review can change after a certificate is issued.
-      </p>
+      <h1 {...tx("Verify a certificate")} />
+      <p {...tr("Left to Solve signs the values inside the <code>certificate</code> object with its Ed25519 key. Paste or upload the JSON to check its signature and see the current review for the result’s target. The review can change after a certificate is issued.")} />
       <VerifyBox />
-      {CERT_PDF_ENABLED && <><h2>A PDF certificate</h2>
-        <p>Scan its code or open the address printed next to it. The page shows what the site&rsquo;s records say today about that person and that
-          result, whether the printed code still matches them, and what changed if it does not.</p></>}
-      <h2>Check it yourself, without this site</h2>
-      <p>Save the site’s <a href="/certificate-key.json">published key</a> (key <code>{keyInfo.keyId}</code>)
-        separately as <code>certificate-key.json</code>. Save this example as <code>verify.mjs</code> and run
-        it with Node 22 using <code>node verify.mjs certificate.json</code>. The example sorts the signed object’s
-        keys at every level, keeps array order and writes compact JSON before checking the signature.</p>
+      {CERT_PDF_ENABLED && <><h2 {...tx("A PDF certificate")} />
+        <p {...tx("Scan its code or open the address printed next to it. The page shows what the site’s records say today about that person and that result, whether the printed code still matches them, and what changed if it does not.")} /></>}
+      <h2 {...tx("Check it yourself, without this site")} />
+      <p {...trs([["Save the site’s <a>published key</a> (key <code1>{key}</code1>) separately as <code2>certificate-key.json</code2>.", { a: "/certificate-key.json" }, { key: keyInfo.keyId }],
+        ["Save this example as <code1>verify.mjs</code1> and run it with Node 22 using <code2>node verify.mjs certificate.json</code2>. The example sorts the signed object’s keys at every level, keeps array order and writes compact JSON before checking the signature."]])} />
       <pre>{`import { createHash, createPublicKey, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -42,7 +36,7 @@ if (!verify(null, message, key, Buffer.from(signature, "base64url"))) {
 }
 const hex = createHash("sha256").update(message).digest("hex").slice(0, 16).toUpperCase();
 console.log("Signature valid. Certificate", hex.match(/.{4}/g).join("-"));`}</pre>
-      <p>The facts behind each certificate are public as well: the merged pull requests on GitHub and the Lean check that accepted them.</p>
+      <p {...tx("The facts behind each certificate are public as well: the merged pull requests on GitHub and the Lean check that accepted them.")} />
     </main>
   );
 }

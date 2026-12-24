@@ -158,10 +158,16 @@ a { color: inherit; }
 /* hero */
 .hero { padding: 64px 0 28px; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem; border: 1px solid var(--line-2); padding: 4px 12px; border-radius: 999px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 0 rgba(209, 36, 47, 0.5); animation: pulse 2s infinite; display: inline-block; }
-@media (prefers-reduced-motion: reduce) { .dot { animation: none; } * { scroll-behavior: auto !important; } }
-.dot.off { background: var(--faint); animation: none; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(209, 36, 47, 0.45); } 70% { box-shadow: 0 0 0 8px rgba(209, 36, 47, 0); } 100% { box-shadow: 0 0 0 0 rgba(209, 36, 47, 0); } }
+/* The ring grows and fades by transform and opacity, which the graphics chip does alone; a moving box-shadow, as before, had the page
+   drawn again 60 times a second for as long as it was open. */
+.dot { position: relative; width: 8px; height: 8px; display: inline-block; }
+.dot::before, .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.dot::before { background: rgb(209, 36, 47); opacity: 0; animation: pulse 2s infinite; }
+.dot::after { background: var(--live); }
+@media (prefers-reduced-motion: reduce) { .dot::before { animation: none; } * { scroll-behavior: auto !important; } }
+.dot.off::before { display: none; }
+.dot.off::after { background: var(--faint); }
+@keyframes pulse { 0% { transform: scale(1); opacity: 0.45; } 70% { transform: scale(3); opacity: 0; } 100% { transform: scale(1); opacity: 0; } }
 .hero h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(2.3rem, 6vw, 4.4rem); line-height: 1.03; letter-spacing: -0.025em; margin: 20px 0 18px; max-width: 16ch; }
 .hero h1 em { color: var(--accent); font-style: italic; }
 .hero p.lead { color: var(--muted); font-size: 1.15rem; max-width: 62ch; margin: 0 0 28px; }
@@ -684,6 +690,8 @@ table.t td.nw { white-space: nowrap; }
 .solved-mini .by { font-size: .85rem; color: var(--faint); }
 .solved-mini .by a { color: inherit; }
 .mtitle .katex { font-size: 1em; }
+/* A formula wider than the screen scrolls in its own title, never the page. */
+.ptitle .mtitle { display: block; overflow-x: auto; overflow-y: hidden; padding-block: .15em; line-height: 1.4; }
 .hype-card-link { text-decoration: none !important; color: inherit !important; transition: border-color .15s, box-shadow .15s; }
 .hype-card-link:hover { border-color: var(--accent); box-shadow: 0 2px 14px rgba(20, 82, 184, .12); }
 .hype-card-link:hover .hype-link { text-decoration: underline; }
@@ -927,8 +935,9 @@ html { scroll-padding-block-start: 76px; }
   .hero .browse-problems { margin-bottom: 12px; }
   #problems > .h2 { display: block; }
   #problems > .h2 h2 { margin-bottom: 6px; }
-  #problems .row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px; }
-  #problems .row .side { flex-flow: row wrap; align-items: center; justify-content: flex-start; }
+  /* the page of a program (/programs/<source>) shows the same rows outside #problems */
+  #problems .row, .row:has(.diff) { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px; }
+  #problems .row .side, .row:has(.diff) .side { flex-flow: row wrap; align-items: center; justify-content: flex-start; }
 
   .mobile-label { display: inline; color: var(--muted); }
   table.t.action-table, .action-table tbody { display: block; }

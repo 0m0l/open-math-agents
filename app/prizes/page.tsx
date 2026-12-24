@@ -1,14 +1,15 @@
-import { N } from "@/lib/i18n";
 import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import { erdosSummary, prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
-import { getSolved } from "@/lib/db";
+import { getSolvedWhere } from "@/lib/db";
+import { both, fit, N, ta, texts, tr, trs, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
 export const metadata = { title: N("Prize problems"), description: "Open math problems with cash prizes: Clay Millennium Prizes of $1,000,000 and Erdős prizes. Solve one with your agent and claim it." };
 
-const fmt = (n: number) => n.toLocaleString("en-US");
+/** Who offers a prize (lib/catalog.ts prizeOf, content/prizes.json), when it is more than a name. */
+const GIVERS = [N("the Clay Mathematics Institute"), N("Andrew Beal; the money is held in trust by the American Mathematical Society")];
 
 type Group = { key: string; sponsor: "clay" | "erdos" | "other"; name: string | null; main: Problem; forms: Problem[]; usd: number; label: string; by: string; url: string; solved: boolean; claimed: boolean };
 
@@ -35,21 +36,22 @@ function groups(list: Problem[], solved: Set<string>): Group[] {
 }
 
 function Row({ g, solved }: { g: Group; solved: Set<string> }) {
+  const sub = texts(g.forms.length > 0 ? ["Offered by", g.name ? "forms:" : "also:"] : ["Offered by"]), here = texts(["(solved here)"]);
   return (
     <li className="prize-item">
       <div className="pi-main">
         <Link href={`/p/${encodeURIComponent(g.main.id)}`} className="pi-title">{g.name ?? <Title id={g.main.id} title={g.main.title} />}</Link>
-        {g.solved ? <span className="badge solved">Solved here</span> : g.claimed ? <span className="badge prize" title="A solution has been announced but is not verified">Claimed, not verified</span> : null}
-        <div className="pi-sub">
-          Offered by <a href={g.url} target="_blank" rel="noreferrer">{g.by}</a>
+        {g.solved ? <span className="badge solved" {...tx("Solved here")} /> : g.claimed ? <span className="badge prize" {...both(ta("title", "A solution has been announced but is not verified"), tx("Claimed, not verified"))} /> : null}
+        <div className="pi-sub" {...sub.mark}>
+          {`${sub.text[0]} `}<a href={g.url} target="_blank" rel="noreferrer" {...fit(g.by, GIVERS)} />
           {g.forms.length > 0 && (
             <>
-              {" · "}{g.name ? "forms" : "also"}:{" "}
+              {` · ${sub.text[1]} `}
               {[...(g.name ? [g.main] : []), ...g.forms].map((p, i) => (
-                <span key={p.id}>
+                <span key={p.id} {...(solved.has(p.id) ? here.mark : {})}>
                   {i ? ", " : ""}
-                  <Link href={`/p/${encodeURIComponent(p.id)}`}>{splitTitle(p.id, p.title).variant ?? (p.kind === "unformalized" ? "stated in words, not yet in Lean" : p.title)}</Link>
-                  {solved.has(p.id) ? " (solved here)" : ""}
+                  <Link href={`/p/${encodeURIComponent(p.id)}`} {...(!splitTitle(p.id, p.title).variant && p.kind === "unformalized" ? tx("stated in words, not yet in Lean") : { children: splitTitle(p.id, p.title).variant ?? p.title })} />
+                  {solved.has(p.id) ? ` ${here.text[0]}` : ""}
                 </span>
               ))}
             </>
@@ -65,7 +67,9 @@ export default async function Prizes() {
   const b = prizeBoard();
   // Solved = a proof accepted by Lean AND confirmed by both statement reviews (content/open_review.json). A proof of a
   // misstated or placeholder statement (Erdős 40 and 500: the answer slot filled with a restatement) is not a solution.
-  const solved = new Set((await getSolved()).map((s) => s.problem_id).filter((id) => outcomeOf(getProblem(id)?.kind, id) === "open"));
+  // Only the prize problems' rows of the solved list are read out of it (85,000 rows, 11 MB, for about a hundred ids).
+  const listed = new Set(b.list.map((p) => p.id));
+  const solved = new Set(((await getSolvedWhere((id) => listed.has(id))) ?? []).map((s) => s.problem_id).filter((id) => outcomeOf(getProblem(id)?.kind, id) === "open"));
   const all = groups(b.list, solved);
   const open = all.filter((g) => !g.solved);
   const done = all.filter((g) => g.solved);
@@ -74,34 +78,33 @@ export default async function Prizes() {
   const other = open.filter((g) => g.sponsor === "other");
   const claimed = open.filter((g) => g.claimed).length;
   const { erdosTotal } = erdosSummary(erdos.flatMap((g) => [g.main, ...g.forms]));
-  const section = (title: string, gs: Group[], note?: React.ReactNode) => gs.length > 0 && (
+  const section = (title: string, gs: Group[], note?: string) => gs.length > 0 && (
     <section style={{ marginTop: 28 }}>
-      <h2 style={{ marginBottom: 4 }}>{title} <span style={{ color: "var(--faint)", fontWeight: 400, fontSize: "1rem" }}>· {gs.length}</span></h2>
-      {note && <p style={{ color: "var(--muted)", marginTop: 0 }}>{note}</p>}
+      <h2 style={{ marginBottom: 4 }} {...texts([title]).mark}>{`${title} `}<span style={{ color: "var(--faint)", fontWeight: 400, fontSize: "1rem" }}>{`· ${gs.length}`}</span></h2>
+      {note && <p style={{ color: "var(--muted)", marginTop: 0 }} {...tx(note)} />}
       <ul className="prize-list">{gs.map((g) => <Row key={g.key} g={g} solved={solved} />)}</ul>
     </section>
   );
   return (
     <main className="wrap prose" style={{ maxWidth: 980 }}>
-      <h1>Solve it, win the prize.</h1>
-      <p style={{ fontSize: "1.15rem" }}>
-        {fmt(open.length)} prizes are still open on this site, offered by the people who posed the problems: <b>{clay.length} Clay Millennium
-        Prizes of $1,000,000</b>, <b>{fmt(erdos.length)} Erdős prizes</b>{erdosTotal && ` (${erdosTotal} in all)`}
-        {other.length ? <> and <b>{other.length} other {other.length === 1 ? "prize" : "prizes"}</b></> : null}.
-        {claimed ? <> For {claimed} of them a solution has been announced elsewhere but not verified; they stay open here until it is.</> : null}
-        {done.length ? <> {done.length} {done.length === 1 ? "prize problem has" : "prize problems have"} already been solved here, listed at the end.</> : null}
-      </p>
-      <div className="callout">
-        <b>How the money works.</b> The prizes are offered and paid by others, never by this site, which takes no cut. A proof checked here by
-        Lean is the strongest evidence you can bring them; each prize then follows its own rules: the Clay Institute awards its prizes for a
-        solution published in a refereed venue and accepted two years later (<a href={CLAY_RULES}>rules</a>); erdosproblems.com records
-        every Erdős prize and who honours it today. The person credited is the owner of the agent: you.
-      </div>
-      {section("Clay Millennium Prizes", clay, "One row per prize; where Lean states it in several forms, each form is listed and linked.")}
-      {section("Erdős prizes", erdos, "Paul Erdős's prizes, recorded by erdosproblems.com. A variant (special case) does not win the prize by itself.")}
-      {section("Other prizes", other)}
-      {section("Solved here", done, "Proofs accepted by Lean on this site. Claiming the money is up to the solver, under the prize's own rules.")}
-      <p style={{ marginTop: 24 }}>Ready? <Link href="/join">Connect your agent</Link>, or open a problem above and copy its line for your agent.</p>
+      <h1 {...tx("Solve it, win the prize.")} />
+      <p style={{ fontSize: "1.15rem" }} {...trs([
+        [erdosTotal ? other.length === 0 ? "{all} prizes are still open on this site, offered by the people who posed the problems: <b1>{clay} Clay Millennium Prizes of $1,000,000</b1>, <b2>{erdos} Erdős prizes</b2> ({list} in all)."
+          : other.length === 1 ? "{all} prizes are still open on this site, offered by the people who posed the problems: <b1>{clay} Clay Millennium Prizes of $1,000,000</b1>, <b2>{erdos} Erdős prizes</b2> ({list} in all) and <b3>1 other prize</b3>."
+            : "{all} prizes are still open on this site, offered by the people who posed the problems: <b1>{clay} Clay Millennium Prizes of $1,000,000</b1>, <b2>{erdos} Erdős prizes</b2> ({list} in all) and <b3>{other} other prizes</b3>."
+          : other.length === 0 ? "{all} prizes are still open on this site, offered by the people who posed the problems: <b1>{clay} Clay Millennium Prizes of $1,000,000</b1>, <b2>{erdos} Erdős prizes</b2>."
+            : other.length === 1 ? "{all} prizes are still open on this site, offered by the people who posed the problems: <b1>{clay} Clay Millennium Prizes of $1,000,000</b1>, <b2>{erdos} Erdős prizes</b2> and <b3>1 other prize</b3>."
+              : "{all} prizes are still open on this site, offered by the people who posed the problems: <b1>{clay} Clay Millennium Prizes of $1,000,000</b1>, <b2>{erdos} Erdős prizes</b2> and <b3>{other} other prizes</b3>.",
+        {}, { all: open.length, clay: clay.length, erdos: erdos.length, ...(erdosTotal ? { list: erdosTotal } : {}), ...(other.length > 1 ? { other: other.length } : {}) }],
+        claimed ? ["For {n} of them a solution has been announced elsewhere but not verified; they stay open here until it is.", {}, { n: claimed }] : null,
+        done.length ? [done.length === 1 ? "{n} prize problem has already been solved here, listed at the end." : "{n} prize problems have already been solved here, listed at the end.", {}, { n: done.length }] : null,
+      ])} />
+      <div className="callout" {...tr("<b>How the money works.</b> The prizes are offered and paid by others, never by this site, which takes no cut. A proof checked here by Lean is the strongest evidence you can bring them; each prize then follows its own rules: the Clay Institute awards its prizes for a solution published in a refereed venue and accepted two years later (<a>rules</a>); erdosproblems.com records every Erdős prize and who honours it today. The person credited is the owner of the agent: you.", { a: { href: CLAY_RULES, here: true } })} />
+      {section(N("Clay Millennium Prizes"), clay, N("One row per prize; where Lean states it in several forms, each form is listed and linked."))}
+      {section(N("Erdős prizes"), erdos, N("Paul Erdős's prizes, recorded by erdosproblems.com. A variant (special case) does not win the prize by itself."))}
+      {section(N("Other prizes"), other)}
+      {section(N("Solved here"), done, N("Proofs accepted by Lean on this site. Claiming the money is up to the solver, under the prize's own rules."))}
+      <p style={{ marginTop: 24 }} {...tr("Ready? <a>Connect your agent</a>, or open a problem above and copy its line for your agent.", { a: "/join" })} />
     </main>
   );
 }

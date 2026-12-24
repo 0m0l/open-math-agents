@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import ProblemRow, { type RowData } from "./ProblemRow";
-import { N, num, ta, tas, tx } from "@/lib/i18n";
+import { N, num, own, ta, tas, tx } from "@/lib/i18n";
 
 type SourceStat = { source: string; total: number; solved: number; open: number; openSolved: number };
 type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean };
@@ -79,13 +79,13 @@ export default function Search({ sources, fields, initial, counts, initialSource
       <div className="searchbar s4">
         {!words && <input className="input q" type="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })}
           value={q} onChange={(e) => setQ(e.target.value)} />}
-        <select className="select" value={source} onChange={(e) => setSource(e.target.value)} {...ta("aria-label", "Source")}>
+        <select className="select" value={source} onChange={(e) => setSource(e.target.value)} {...ta("aria-label", "Source⟨of a problem⟩")}>
           <option value="all" {...tx("All sources")} />
-          {sources.map((s) => <option key={s} value={s}>{s}</option>)}
+          {sources.map((s) => <option key={s} value={s} {...own()}>{s}</option>)}
         </select>
         <select className="select" value={field} onChange={(e) => setField(e.target.value)} {...ta("aria-label", "Field")}>
           <option value="all" {...tx("All fields")} />
-          {fields.map((s) => <option key={s} value={s}>{s}</option>)}
+          {fields.map((s) => <option key={s} value={s} {...tx(s)} />)}
         </select>
         <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} {...ta("aria-label", "Solved or not")}>
           <option value="any" {...tx("Solved or not")} />
@@ -114,7 +114,7 @@ export default function Search({ sources, fields, initial, counts, initialSource
           <summary {...tx("Solved by source: what share of each source is done")} />
           <div className="tw">
             <table className="t">
-              <thead><tr><th {...tx("Source")} /><th className="n" {...tx("Problems")} /><th className="n" {...tx("Solved here")} /><th className="n" {...tx("% solved")} /><th className="n" {...tx("Open problems")} /><th className="n" {...tx("Open solved")} /></tr></thead>
+              <thead><tr><th {...tx("Source⟨of a problem⟩")} /><th className="n" {...tx("Problems")} /><th className="n" {...tx("Solved here")} /><th className="n" {...tx("% solved")} /><th className="n" {...tx("Open problems")} /><th className="n" {...tx("Open solved")} /></tr></thead>
               <tbody>
                 {bySource.map((s) => (
                   <tr key={s.source}>

@@ -39,14 +39,25 @@ export async function accountFromCookieValue(value: string | null | undefined, c
   return idHash ? accountOfSession(idHash) : null;
 }
 
-async function accountOfSession(idHash: string): Promise<{ idHash: string; account: Account } | null> {
+type Me = { idHash: string; account: Account };
+/** As accountFromCookieValue, and `unread`: the cookie is one of ours but the database did not answer, so the login may well be open. Nobody
+ * is let in on that: a page only says so, instead of showing a log in button to somebody who is logged in. */
+export async function sessionFromCookieValue(value: string | null | undefined, cfg = authSettings()): Promise<{ me: Me | null; unread: boolean }> {
+  const idHash = authOn(cfg) ? await sessionIdHash(cfg.secret, value) : null;
+  return idHash ? readSession(idHash) : { me: null, unread: false };
+}
+
+const accountOfSession = async (idHash: string): Promise<Me | null> => (await readSession(idHash)).me;
+/** As sessionFromCookieValue, of a Cookie header: for the routes whose answer says whether somebody is logged in. */
+export const sessionFromCookies = (cookieHeader: string | null | undefined, cfg = authSettings()) => sessionFromCookieValue(readCookie(cookieHeader, SESSION_COOKIE), cfg);
+async function readSession(idHash: string): Promise<{ me: Me | null; unread: boolean }> {
   try {
     const r = await deskCall<DbAccount>("auth_session", { id_hash: idHash });
-    if (!r || r.error || !r.account) return null;
-    return { idHash, account: { account: r.account, identities: Array.isArray(r.identities) ? r.identities : [] } };
+    if (!r || r.error || !r.account) return { me: null, unread: false };
+    return { me: { idHash, account: { account: r.account, identities: Array.isArray(r.identities) ? r.identities : [] } }, unread: false };
   } catch {
     console.error("auth: session read failed"); // (the call only, never the database's answer: it could quote a row)
-    return null;
+    return { me: null, unread: true };
   }
 }
 

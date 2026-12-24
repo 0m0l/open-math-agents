@@ -33,7 +33,7 @@ const HITS = 2000, HITS_TTL = 3600, SOME = 200, RANKED = 1000, ENOUGH = 100, ALL
 const ANSWER_TTL = 60;
 
 /** The catalogue this isolate has: a new one never reads a list kept for another. A change to how the words are read or ranked,
- * or to what is kept, needs a new number in "find2" (and "search2" below), or copies of the old reading are served for an hour. */
+ * or to what is kept, needs a new number in "find3" (and "search3" below), or copies of the old reading are served for an hour. */
 const BUILD = `${META.upstreamCommit.slice(0, 12)}:${META.total}`;
 async function hitsOf(expr: string, text: boolean, most: number): Promise<{ ids: string[]; full: boolean; titles: boolean }> {
   if (!text) {
@@ -84,14 +84,14 @@ const stateIs = (p: Problem, want: string, k: Known) =>
 
 /** The reports the desk reads (lib/db.ts), without those a review cleared: their problems only, one copy a minute in the data
  * centre. Null when there is none at all: the list could not be read (it has thousands), and the answer says so. */
-const reportedIds = () => cachedJSON<string[] | null>("find2:reported", 60, async () => {
+const reportedIds = () => cachedJSON<string[] | null>("find3:reported", 60, async () => {
   const ids = Object.keys(openReports(await getElsewhereReports(), (CLEARED as unknown as { entries: Record<string, Cleared> }).entries));
   return ids.length ? ids : null;
 });
 
 /** Words of the titles and fields (4 letters or more, in three titles or more) with their number of titles: read only when
  * a search finds next to nothing, and made once a day per data centre. */
-const words = async () => new Map(await cachedJSON<[string, number][]>(`find2:words:${BUILD}`, 86_400, async () => {
+const words = async () => new Map(await cachedJSON<[string, number][]>(`find3:words:${BUILD}`, 86_400, async () => {
   const all = new Map<string, number>();
   const add = (text: string, n: number) => { for (const w of new Set(plain(text).split(" "))) if (w.length >= 4 && w.length <= 24 && !/\d/.test(w)) all.set(w, (all.get(w) ?? 0) + n); };
   for (const p of PROBLEMS) add(p.title, 1);
@@ -101,7 +101,7 @@ const words = async () => new Map(await cachedJSON<[string, number][]>(`find2:wo
 
 export type Options = { fields: [string, number][]; sources: [string, number][]; levels: [string, number][]; years: [string, number][]; noYear: number; total: number };
 /** What the filters offer, with how many problems of the catalogue each has. Counted once a day per data centre. */
-export const optionsOf = (): Promise<Options> => cachedJSON(`find2:options:${BUILD}`, 86_400, async () => {
+export const optionsOf = (): Promise<Options> => cachedJSON(`find3:options:${BUILD}`, 86_400, async () => {
   const f = new Map<string, number>(), s = new Map<string, number>(), l = new Map<string, number>(), y = new Map<string, number>();
   const add = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
   let noYear = 0;
@@ -138,7 +138,7 @@ const read1 = async (q: string, exact: boolean, text: boolean, most: number): Pr
   const r = await reading(q, exact, text, most);
   return { ids: r.list && (r.groups.length ? best(r, r.list) : r.list).map((p) => p.id), first: r.first.size, groups: r.groups, read: r.read, capped: r.capped };
 };
-const kept = (q: string, exact: boolean, text: boolean) => cachedJSON<Kept>(`find2:${BUILD}:${exact ? "x" : "w"}${text ? "t" : ""}:${q.toLowerCase()}`, HITS_TTL, () => read1(q, exact, text, HITS));
+const kept = (q: string, exact: boolean, text: boolean) => cachedJSON<Kept>(`find3:${BUILD}:${exact ? "x" : "w"}${text ? "t" : ""}:${q.toLowerCase()}`, HITS_TTL, () => read1(q, exact, text, HITS));
 const byIds = (ids: readonly string[]) => ids.map((id) => getProblem(id)).filter((p): p is Problem => Boolean(p));
 
 async function reading(q: string, exact: boolean, text: boolean, most: number): Promise<Reading> {
@@ -176,7 +176,8 @@ async function reading(q: string, exact: boolean, text: boolean, most: number): 
       if (more.ids.length > ids.length) { asked = again; ({ ids, full, titles } = more); read.respelt = fixed.join(" "); }
     }
   }
-  if (!ids.length && !exact && asked.groups.filter((g) => !g.weak).length > 1) {
+  // (the problem named by its number or its id is found already: nothing else is looked for in its place)
+  if (!ids.length && !exact && !first.size && asked.groups.filter((g) => !g.weak).length > 1) {
     ({ ids, full } = await catalogMatch(inTitles(match(asked.groups, "some")), most > HITS ? most : SOME, true));
     read.some = ids.length > 0;
   }
@@ -296,7 +297,7 @@ export async function find(f: Filters, desk: Known, live: ReadonlyMap<string, nu
 }
 
 /** The answer to one address, kept a minute in the data centre: the page and /api/search share it. */
-export const answer = (f: Filters): Promise<Answer> => cachedJSON(`search2:${queryOf(f)}`, ANSWER_TTL, async () => {
+export const answer = (f: Filters): Promise<Answer> => cachedJSON(`search3:${queryOf(f)}`, ANSWER_TTL, async () => {
   const [live, stats, reported] = await Promise.all([getLiveMap(), getStats(), reportedIds()]);
   return { ...(await find(f, { solved: solvedIds(stats.solved), reported: new Set(reported ?? []) }, live)), unsure: reported === null };
 });

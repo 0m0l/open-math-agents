@@ -10,8 +10,9 @@ import { hasActivity, profileIndexable, profileRedirect } from "@/lib/handle";
 import { jsonLd, profilePageLd } from "@/lib/seocore";
 import { SITE } from "@/lib/site";
 import { segment } from "@/lib/params";
-import { submissionsOf, type Submission } from "@/lib/submissions";
+import { getPrList, submissionsOf, type Submission } from "@/lib/submissions";
 import { othersOf } from "@/lib/otherprs";
+import { inBackground } from "@/lib/edgecache";
 
 export const revalidate = 300;
 type Props = {
@@ -39,13 +40,17 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function Person({ params, searchParams }: Props) {
   const h = segment((await params).handle);
   if (!HANDLE.test(h)) notFound();
+  // Asked for with the profile, not after it: none of them depends on it. submissionsOf finds the list under way.
+  const badgesSoon = profileCopiesOn() ? getBadgeCopy().catch(() => null) : null;
+  const othersSoon = othersOf(h).catch(() => null);
+  inBackground(getPrList(), "profile pull requests"); // (a redirect does not cut it short: the next page finds the list)
   // getSolved is the shared site-wide read (one cached copy), used for the badges. A step's problem comes from its id
   // (lib/steps.ts parseStep), not from the list of every step (11 Dec: that list made this page exceed the memory limit).
   // socialLinks: the X and LinkedIn accounts verified by whoever linked this GitHub handle (lib/auth.ts; nothing while login is off).
   const [read, board, supporters, social] = await Promise.all([getProfile(h), getLeaderboardKept(), getSupporters(), socialLinks(h)]);
   // PROFILE_COPIES (lib/db.ts): the badges come from the small copy the cron makes, and the list itself is not read.
   // Without a copy (the first minutes, or the cron is down) the list is read as before: badges already shown do not go away.
-  const badgeCopy = profileCopiesOn() ? await getBadgeCopy().catch(() => null) : null;
+  const badgeCopy = await badgesSoon;
   // Read after the profile: an isolate that has just merged it with the ledger makes the solved list from the same data
   // instead of holding a second copy of the whole list (lib/db.ts solvedMerged; 11 Dec, exceededMemory).
   // (LIVE_COPY) only without a badge copy of any age: that list, when it is over 5 minutes old, is made by building the whole ledger.
@@ -65,7 +70,7 @@ export default async function Person({ params, searchParams }: Props) {
   }
   const [subs, others] = await Promise.all([
     submissionsOf(h, p, "profile").catch(() => ({ items: [] as Submission[], list: null, now: null, ledgerAvailable: false })),
-    othersOf(h).catch(() => null),
+    othersSoon,
   ]);
   // Structured data for search engines (invisible): a ProfilePage, only for a profile with something on record.
   const ld = hasActivity(p) ? jsonLd(profilePageLd(SITE, h, p!)) : null;
