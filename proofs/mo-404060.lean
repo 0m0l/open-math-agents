@@ -1,239 +1,162 @@
 import OMAStatements.S_mo_404060
-import Mathlib
 
-namespace OMA_Helpers
+-- Credit: @bigdegenenergy
 
 open OMA.S_mo_404060
 
-lemma exists_step (a : ℤ → Prop) (i j : ℤ) (h : ¬ (a i ↔ a j)) :
-    ∃ l, ¬ (a l ↔ a (l+1)) := by
-  by_contra hc
-  push Not at hc
-  have h0 : ∀ i : ℤ, a i ↔ a 0 := by
-    intro i
-    induction i using Int.induction_on with
-    | zero => rfl
-    | succ n ih => rw [← hc]; exact ih
-    | pred n ih =>
-      rw [hc (-(n:ℤ) - 1)]
-      simpa using ih
-  exact h ((h0 i).trans (h0 j).symm)
+namespace Mo404060Proof
 
-lemma limits (a : ℤ → Prop) (h : {i | ¬ (a i ↔ a (i+1))}.Finite) :
-    ∃ M : ℤ, 0 ≤ M ∧ (∀ i, M ≤ i → (a i ↔ a M)) ∧ (∀ i, i ≤ -M → (a i ↔ a (-M))) := by
-  obtain ⟨u, hu⟩ := h.bddAbove
-  obtain ⟨v, hv⟩ := h.bddBelow
-  refine ⟨|u| + |v| + 1, by positivity, ?_, ?_⟩
-  · intro i hi
-    induction i, hi using Int.le_induction with
-    | base => rfl
-    | succ n hn ih =>
-      rw [← ih]
-      by_contra hc
-      have : n ≤ u := hu (show ¬ (a n ↔ a (n+1)) from fun h => hc h.symm)
-      have := le_abs_self u
-      have := abs_nonneg v
-      omega
-  · intro i hi
-    induction i, hi using Int.le_induction_down with
-    | base => rfl
-    | pred n hn ih =>
-      rw [← ih]
-      by_contra hc
-      have : v ≤ n - 1 := hv (show ¬ (a (n-1) ↔ a (n-1+1)) by simpa using hc)
-      have := neg_abs_le v
-      have := abs_nonneg u
-      omega
+open Function Set
 
-section
-variable {X : Type} (r : ℚ → Equiv.Perm X) (hadd : ∀ p q, r (p+q) = r p * r q)
-include hadd
+private theorem step_change {X : Type} (S : Set X) (g : Equiv.Perm X)
+    (x : X) (n : ℕ) (h : x ∈ changes S (g ^ n)) :
+    ∃ j : ℕ, (g ^ j) x ∈ changes S g := by
+  induction n with
+  | zero => exact False.elim (h (by simp))
+  | succ n ih =>
+    by_cases h' : x ∈ changes S (g ^ n)
+    · exact ih h'
+    · refine ⟨n, ?_⟩
+      by_contra hj
+      apply h
+      have h₁ : x ∈ S ↔ (g ^ n) x ∈ S := not_not.mp h'
+      have h₂ : (g ^ n) x ∈ S ↔ g ((g ^ n) x) ∈ S := not_not.mp hj
+      simpa only [pow_succ', Equiv.Perm.mul_apply] using h₁.trans h₂
 
-lemma r_zero : r 0 = 1 := by
-  have := hadd 0 0
-  simpa using this
+private theorem powers_injective {X : Type} (u : Equiv.Perm X) (x : X)
+    (hx : x ∉ periodicPts u) : Injective (fun n : ℕ => (u ^ n) x) := by
+  have no_lt (a b : ℕ) (hab : a < b) (h : (u ^ a) x = (u ^ b) x) : False := by
+    apply hx
+    refine ⟨b - a, by omega, ?_⟩
+    have he : x = (u ^ (b - a)) x := (u ^ a).injective (by
+      rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le hab.le]
+      exact h)
+    simpa only [IsPeriodicPt, IsFixedPt, ← Equiv.Perm.coe_pow] using he.symm
+  intro a b h
+  exact le_antisymm (le_of_not_gt fun hlt => no_lt b a hlt h.symm)
+    (le_of_not_gt fun hlt => no_lt a b hlt h)
 
-lemma r_mul (q : ℚ) (k : ℤ) : r (k * q) = (r q) ^ k := by
-  let R : Multiplicative ℚ →* Equiv.Perm X :=
-    { toFun := fun x => r x.toAdd, map_one' := r_zero r hadd, map_mul' := fun x y => hadd _ _ }
-  have := map_zpow R (Multiplicative.ofAdd q) k
-  simpa [R] using this
+private theorem finite_cycle {X : Type} (u : Equiv.Perm X) (x : X)
+    (hx : x ∈ periodicPts u) : (range fun n : ℕ => (u ^ n) x).Finite := by
+  obtain ⟨p, hp, hpx⟩ := hx
+  refine ((finite_Iio p).image (fun n : ℕ => (u ^ n) x)).subset ?_
+  rintro _ ⟨n, rfl⟩
+  refine ⟨n % p, Nat.mod_lt n hp, ?_⟩
+  simpa only [← Equiv.Perm.coe_pow] using hpx.iterate_mod_apply n
 
-lemma stab (q : ℚ) (d : X) (h : r q d = d) (k : ℤ) : r (k * q) d = d := by
-  rw [r_mul r hadd]
-  exact Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self h k
-
-lemma r_app (p q : ℚ) (x : X) : r p (r q x) = r (p+q) x := by
-  rw [hadd]; rfl
-
-lemma r_sub (p q : ℚ) (d : X) (h : r p d = r q d) : r (p - q) d = d := by
-  have := congrArg (r (-q)) h
-  rw [r_app r hadd, r_app r hadd, neg_add_cancel, r_zero r hadd] at this
-  rw [sub_eq_neg_add]; exact this
-
-lemma fin_step (S : Set X) (hfin : ∀ q, (changes S (r q)).Finite) (d : X) (q : ℚ)
-    (hinj : Function.Injective (fun i : ℤ => r (i * q) d)) :
-    {i : ℤ | ¬ (r (i * q) d ∈ S ↔ r ((i+1 : ℤ) * q) d ∈ S)}.Finite := by
-  refine ((hfin q).preimage hinj.injOn).subset ?_
-  intro i hi
-  simp only [Set.mem_preimage, changes, Set.mem_setOf_eq] at hi ⊢
-  rw [r_app r hadd]
-  convert hi using 5
-  push_cast; ring
-
-lemma ends_eq (S : Set X) (hfin : ∀ q, (changes S (r q)).Finite) (d : X)
-    (hinj : Function.Injective (fun i : ℤ => r i d)) :
-    ∃ M : ℤ, 0 ≤ M ∧ (∀ i : ℤ, M ≤ i → (r i d ∈ S ↔ r M d ∈ S)) ∧
-      (∀ i : ℤ, i ≤ -M → (r i d ∈ S ↔ r M d ∈ S)) := by
-  obtain ⟨M, hM0, hM1, hM2⟩ := limits (fun i : ℤ => r i d ∈ S) (by
-    simpa using fin_step r hadd S hfin d 1 (by simpa using hinj))
-  by_cases hE : (r M d ∈ S ↔ r (-M : ℤ) d ∈ S)
-  · exact ⟨M, hM0, hM1, fun i hi => (hM2 i hi).trans hE.symm⟩
-  exfalso
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, n = (changes S (r 1)).ncard + 1 := ⟨_, rfl⟩
-  have hn0 : (n : ℚ) ≠ 0 := by
-    have : n ≠ 0 := by omega
-    exact_mod_cast this
-  have hinj' : Function.Injective (fun i : ℤ => r (i * (1 / n : ℚ)) d) := by
-    intro i j hij
-    apply hinj
-    have h1 := r_sub r hadd _ _ d hij
-    have h2 := stab r hadd _ d h1 n
-    have h3 : ((n:ℤ):ℚ) * ((i:ℚ) * (1 / n) - j * (1/n)) = -j + i := by
-      push_cast; field_simp; ring
-    rw [h3, ← r_app r hadd] at h2
-    have h4 := congrArg (r j) h2
-    rw [r_app r hadd, add_neg_cancel, r_zero r hadd] at h4
-    exact h4
-  obtain ⟨M', hM0', hM1', hM2'⟩ := limits (fun i : ℤ => r (i * (1 / n : ℚ)) d ∈ S)
-    (fin_step r hadd S hfin d _ hinj')
-  have hb : ∀ i : ℤ, r ((n * i : ℤ) * (1 / n : ℚ)) d = r i d := by
-    intro i
-    congr 2
-    push_cast; field_simp
-  have hn1 : (1 : ℤ) ≤ n := by omega
-  have hstep : ∀ j : Fin n, ∃ i : ℤ,
-      r (((j : ℕ) + n * i : ℤ) * (1 / n : ℚ)) d ∈ changes S (r 1) := by
-    intro j
-    have hj : ((j : ℕ) : ℤ) < n := by exact_mod_cast j.2
-    have hj0 : (0:ℤ) ≤ ((j : ℕ) : ℤ) := by positivity
-    have hL : M' ≤ n * (M + M') := by nlinarith
-    have hL2 : (n:ℤ) * (-(M + M' + 1)) + j ≤ -M' := by nlinarith
-    have hL3 : (n:ℤ) * (-(M + M' + 1)) ≤ -M' := by nlinarith
-    obtain ⟨l, hl⟩ := exists_step
-      (fun i : ℤ => r (((j : ℕ) + n * i : ℤ) * (1 / n : ℚ)) d ∈ S) (M + M') (-(M + M' + 1)) (by
-        intro h
-        apply hE
-        have e1 := hM1' ((j : ℕ) + n * (M + M')) (by omega)
-        have e2 := hM1' (n * (M + M')) hL
-        have e3 := hM2' ((j : ℕ) + n * (-(M + M' + 1))) (by omega)
-        have e4 := hM2' (n * (-(M + M' + 1))) hL3
-        have e5 := hM1 (M + M') (by omega)
-        have e6 := hM2 (-(M + M' + 1)) (by omega)
-        simp only [hb] at e1 e2 e3 e4 e5 e6 h
-        rw [← e5, ← e6, e2, e4, ← e1, ← e3]
-        exact h)
-    refine ⟨l, ?_⟩
-    simp only [changes, Set.mem_setOf_eq]
-    rw [r_app r hadd]
-    convert hl using 5
-    push_cast; field_simp; ring
-  choose g hg using hstep
-  have hinjF : Function.Injective
-      (fun j : Fin n => r (((j : ℕ) + n * g j : ℤ) * (1 / n : ℚ)) d) := by
-    intro j k hjk
-    have h1 : ((j : ℕ) + n * g j : ℤ) = (k : ℕ) + n * g k := hinj' hjk
-    have h2 := congrArg (· % (n : ℤ)) h1
-    simp only [Int.add_mul_emod_self_left] at h2
-    rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast j.2),
-      Int.emod_eq_of_lt (by positivity) (by exact_mod_cast k.2)] at h2
-    exact Fin.ext (by exact_mod_cast h2)
-  have hc : (Set.range (fun j : Fin n => r (((j : ℕ) + n * g j : ℤ) * (1 / n : ℚ)) d)).ncard
-      ≤ (changes S (r 1)).ncard :=
-    Set.ncard_le_ncard (by rintro _ ⟨j, rfl⟩; exact hg j) (hfin 1)
-  rw [Set.ncard_range_of_injective hinjF, Nat.card_eq_fintype_card, Fintype.card_fin] at hc
-  omega
-
-lemma exc (S : Set X) (hfin : ∀ q, (changes S (r q)).Finite) (d : X) :
-    ∃ A : Set X, A.Finite ∧ ∀ i j : ℤ, r i d ∉ A → r j d ∉ A → (r i d ∈ S ↔ r j d ∈ S) := by
-  by_cases hinj : Function.Injective (fun i : ℤ => r i d)
-  · obtain ⟨M, hM0, h1, h2⟩ := ends_eq r hadd S hfin d hinj
-    refine ⟨(fun i : ℤ => r i d) '' Set.Icc (-M) M, (Set.finite_Icc _ _).image _, ?_⟩
-    have key : ∀ i : ℤ, r i d ∉ (fun i : ℤ => r i d) '' Set.Icc (-M) M →
-        (r i d ∈ S ↔ r M d ∈ S) := by
-      intro i hi
-      by_cases h : M ≤ i
-      · exact h1 i h
-      by_cases h' : i ≤ -M
-      · exact h2 i h'
-      exact absurd ⟨i, ⟨by omega, by omega⟩, rfl⟩ hi
-    intro i j hi hj
-    exact (key i hi).trans (key j hj).symm
-  · simp only [Function.Injective, not_forall] at hinj
-    obtain ⟨a, b, hab, hne⟩ := hinj
-    have h1 := r_sub r hadd _ _ d hab
-    refine ⟨(fun i : ℤ => r i d) '' Set.Ico 0 |a - b|, (Set.finite_Ico _ _).image _, ?_⟩
-    intro i j hi
-    exfalso
-    apply hi
-    have hm : a - b ≠ 0 := sub_ne_zero.mpr hne
-    refine ⟨i % (a - b), ⟨Int.emod_nonneg _ hm, Int.emod_lt_abs _ hm⟩, ?_⟩
-    have h2 := stab r hadd _ d h1 (i / (a - b))
-    have h3 : (i : ℚ) = ((i % (a - b) : ℤ) : ℚ) + ((i / (a - b) : ℤ) : ℚ) * ((a:ℚ) - b) := by
-      have := Int.emod_add_mul_ediv i (a - b)
-      rw [mul_comm] at this
-      exact_mod_cast this.symm
-    change r ((i % (a - b) : ℤ) : ℚ) d = r i d
-    conv_rhs => rw [h3, ← r_app r hadd, h2]
-
-lemma bounded (S : Set X) (hfin : ∀ q, (changes S (r q)).Finite) :
-    ∃ N : ℕ, ∀ k : ℤ, (changes S (r k)).ncard ≤ N := by
-  choose A hA hA' using exc r hadd S hfin
-  let T : Set X := ⋃ d ∈ changes S (r 1), A d
-  have hT : T.Finite := (hfin 1).biUnion fun d _ => hA d
-  refine ⟨T.ncard + T.ncard, fun k => ?_⟩
-  have hsub : changes S (r k) ⊆ T ∪ (r k).symm '' T := by
+private theorem bounded_changes {X : Type} (S : Set X) (g u : Equiv.Perm X) (m : ℕ)
+    (hroot : u ^ m = g) (hg : (changes S g).Finite)
+    (hu : ∀ i : ℕ, (changes S (u ^ i)).Finite) (hm : (changes S g).ncard < m) :
+    ∃ B : ℕ, ∀ n : ℕ, (changes S (g ^ n)).ncard ≤ B := by
+  classical
+  let E : Set X := ⋃ i : Fin m, changes S (u ^ (i : ℕ))
+  have hE : E.Finite := finite_iUnion fun i : Fin m => hu i
+  let P : Set X := ⋃ y ∈ changes S g ∩ periodicPts u, range (fun k : ℕ => (u ^ k) y)
+  have hP : P.Finite := (hg.inter_of_left _).biUnion fun y hy => finite_cycle u y hy.2
+  refine ⟨(P ∪ E).ncard + E.ncard, fun n => ?_⟩
+  have hsub : changes S (g ^ n) ⊆ (P ∪ E) ∪ (g ^ n) ⁻¹' E := by
     intro x hx
-    obtain ⟨l, hl⟩ := exists_step (fun i : ℤ => r i x ∈ S) 0 k (by
-      simpa [r_zero r hadd, changes] using hx)
-    have hd : r l x ∈ changes S (r 1) := by
-      simp only [changes, Set.mem_setOf_eq]
-      rw [r_app r hadd]
-      convert hl using 5
-      push_cast; ring
-    have e1 : r (-l : ℤ) (r l x) = x := by
-      rw [r_app r hadd]; simp [r_zero r hadd]
-    have e2 : r (k - l : ℤ) (r l x) = r k x := by
-      rw [r_app r hadd]; simp
-    have h := hA' (r l x) (-l) (k - l)
-    rw [e1, e2] at h
-    by_cases h1 : x ∈ A (r l x)
-    · exact Or.inl (Set.mem_biUnion hd h1)
-    by_cases h2 : r k x ∈ A (r l x)
-    · exact Or.inr ⟨r k x, Set.mem_biUnion hd h2, by simp⟩
-    exact absurd (h h1 h2) hx
-  calc _ ≤ (T ∪ (r k).symm '' T).ncard := Set.ncard_le_ncard hsub (hT.union (hT.image _))
-    _ ≤ T.ncard + ((r k).symm '' T).ncard := Set.ncard_union_le _ _
-    _ ≤ _ := Nat.add_le_add_left (Set.ncard_image_le hT) _
+    by_contra hout
+    have hxE : x ∉ E := fun h => hout (Or.inl (Or.inr h))
+    have hnE : (g ^ n) x ∉ E := fun h => hout (Or.inr h)
+    by_cases hp : x ∈ periodicPts u
+    · obtain ⟨j, hj⟩ := step_change S g x n hx
+      apply hout
+      refine Or.inl (Or.inl ?_)
+      have hj' : (u ^ (m * j)) x ∈ changes S g := by rwa [pow_mul, hroot]
+      have hy : (u ^ (m * j)) x ∈ periodicPts u := by
+        obtain ⟨p, hp, hpx⟩ := hp
+        refine ⟨p, hp, ?_⟩
+        simpa only [Equiv.Perm.coe_pow] using hpx.apply_iterate (m * j)
+      refine mem_iUnion₂.mpr ⟨_, ⟨hj', hy⟩, ?_⟩
+      obtain ⟨p, hp, hpx⟩ := hp
+      let k := (m * j) % p
+      have hk : k ≤ p := (Nat.mod_lt _ hp).le
+      have hk' : (u ^ k) x = (u ^ (m * j)) x := by
+        simpa only [← Equiv.Perm.coe_pow] using hpx.iterate_mod_apply (m * j)
+      refine ⟨p - k, ?_⟩
+      change (u ^ (p - k)) ((u ^ (m * j)) x) = x
+      rw [← hk', ← Equiv.Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hk]
+      simpa only [← Equiv.Perm.coe_pow] using hpx.eq
+    · have hi (i : Fin m) : (u ^ (i : ℕ)) x ∈ changes S (g ^ n) := by
+        have h₁ : x ∈ S ↔ (u ^ (i : ℕ)) x ∈ S :=
+          not_not.mp (fun h => hxE (mem_iUnion.mpr ⟨i, h⟩))
+        have h₂ : (g ^ n) x ∈ S ↔ (u ^ (i : ℕ)) ((g ^ n) x) ∈ S :=
+          not_not.mp (fun h => hnE (mem_iUnion.mpr ⟨i, h⟩))
+        have hc : (u ^ (i : ℕ)) ((g ^ n) x) = (g ^ n) ((u ^ (i : ℕ)) x) := by
+          rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply, ← hroot, ← pow_mul,
+            ← pow_add, ← pow_add, Nat.add_comm]
+        rw [hc] at h₂
+        exact fun h => hx (h₁.trans (h.trans h₂.symm))
+      choose j hj using fun i => step_change S g _ n (hi i)
+      have hinj : Injective (fun i : Fin m => (g ^ j i) ((u ^ (i : ℕ)) x)) := by
+        intro a b hab
+        simp only [← hroot, ← pow_mul, ← Equiv.Perm.mul_apply, ← pow_add] at hab
+        have he := powers_injective u x hp hab
+        have he' := congrArg (fun k : ℕ => k % m) he
+        apply Fin.ext
+        simpa [Nat.add_mod, Nat.mul_comm m, Nat.mod_eq_of_lt a.isLt, Nat.mod_eq_of_lt b.isLt] using he'
+      have hle := Set.ncard_le_ncard_of_injOn (s := (univ : Set (Fin m)))
+        _ (fun i _ => hj i) hinj.injOn hg
+      exact (not_le_of_gt hm) (by simpa using hle)
+  refine (ncard_le_ncard hsub ((hP.union hE).union (hE.preimage (g ^ n).injective.injOn))).trans ?_
+  have hncard : ((g ^ n) ⁻¹' E).ncard = E.ncard :=
+    ncard_preimage_of_injective_subset_range (g ^ n).injective (by simp [(g ^ n).surjective.range_eq])
+  simpa only [hncard] using ncard_union_le (P ∪ E) ((g ^ n) ⁻¹' E)
 
-end
+private def translation (q : ℚ) : Equiv.Perm ℝ where
+  toFun x := x + (q : ℝ)
+  invFun x := x - (q : ℝ)
+  left_inv x := add_sub_cancel_right x (q : ℝ)
+  right_inv x := sub_add_cancel x (q : ℝ)
 
-lemma trans_mem (q : ℚ) : Equiv.addRight (q : ℝ) ∈ H := by
-  refine ⟨fun x y h => by simpa using h, ∅, by simp, fun x _ => ⟨1, q, 0, 1, by norm_num, ?_⟩⟩
-  intro y _ _
-  simp
+private def tr (q : ℚ) : H := ⟨translation q, by
+  refine ⟨fun x y h => add_lt_add_left h _, ∅, by simp, ?_⟩
+  intro x hx
+  refine ⟨1, q, 0, 1, by norm_num, ?_⟩
+  intro y hy hxy
+  norm_num [translation]
+  ⟩
 
-end OMA_Helpers
+private theorem tr_add (a b : ℚ) : (tr (a + b)).val = (tr a).val * (tr b).val := by
+  ext x
+  change x + ((a + b : ℚ) : ℝ) = x + (b : ℝ) + (a : ℝ)
+  push_cast
+  ring
 
-open OMA_Helpers OMA.S_mo_404060 in
+private theorem tr_injective : Function.Injective tr := by
+  intro a b hab
+  have h := congrArg (fun f : H => f.val 0) hab
+  change (0 : ℝ) + (a : ℝ) = 0 + (b : ℝ) at h
+  exact_mod_cast (add_left_cancel h)
+
+end Mo404060Proof
+
+open Mo404060Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_404060.main := by
-  rintro ⟨X, ρ, S, hmul, hfin, hprop⟩
-  obtain ⟨N, hN⟩ := bounded (fun q => ρ ⟨_, trans_mem q⟩) (fun p q => hmul _ _ _ (by
-    ext x
-    simp only [Equiv.Perm.mul_apply, Equiv.coe_addRight]
-    push_cast; ring)) S (fun q => hfin _)
-  refine Set.infinite_of_injective_forall_mem (f := fun k : ℤ => (⟨_, trans_mem k⟩ : H)) ?_
-    (fun k => hN k) (hprop N)
-  intro i j hij
-  have h := congrArg (fun f : H => f.val 0) hij
-  simpa using h
+  intro h
+  rcases h with ⟨X, ρ, S, hmul, hfin, hproper⟩
+  have hρ : ∀ a b : ℚ, ρ (tr (a + b)) = ρ (tr a) * ρ (tr b) :=
+    fun a b => hmul _ _ _ (tr_add a b)
+  have hzero : ρ (tr 0) = 1 := by
+    have hh := hρ 0 0
+    rw [add_zero] at hh
+    exact mul_left_cancel (show ρ (tr 0) * 1 = ρ (tr 0) * ρ (tr 0) by simpa only [mul_one] using hh) |>.symm
+  have hpow (a : ℚ) (n : ℕ) : ρ (tr ((n : ℚ) * a)) = ρ (tr a) ^ n := by
+    induction n with
+    | zero => simpa using hzero
+    | succ n ih => rw [Nat.cast_succ, add_mul, one_mul, hρ, ih, pow_succ]
+  let g := ρ (tr 1)
+  let m := (changes S g).ncard + 1
+  let u := ρ (tr (1 / (m : ℚ)))
+  have hm : 0 < m := Nat.succ_pos _
+  have hroot : u ^ m = g := by
+    have hm' : (m : ℚ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
+    simpa [u, g, mul_div_cancel₀, hm'] using (hpow (1 / (m : ℚ)) m).symm
+  have hufin : ∀ i : ℕ, (changes S (u ^ i)).Finite := fun i => (hpow _ _ : _ = u ^ i) ▸ hfin _
+  obtain ⟨B, hB⟩ := bounded_changes S g u m hroot (hfin (tr 1)) hufin (by omega : (changes S g).ncard < m)
+  have hsub : Set.range (fun n : ℕ => tr (n : ℚ)) ⊆
+      {f : H | (changes S (ρ f)).ncard ≤ B} := by
+    rintro _ ⟨n, rfl⟩
+    simpa only [Set.mem_ofPred_eq, ← hpow, mul_one, g] using hB n
+  exact (Set.infinite_range_of_injective (tr_injective.comp Nat.cast_injective)) ((hproper B).subset hsub)
