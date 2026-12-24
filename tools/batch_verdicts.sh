@@ -17,11 +17,18 @@ D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
 rm -f "$D/refs.txt" || exit 1
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
+if [[ -f "$ROOT/base/.github/merger-retry" ]]; then
+  # The census durably replays retry receipts even when no shard is selected.
+  JQ='.artifacts[] | select(.name | test("^(bv-[0-9]+|bcensus)$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
+fi
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
 # The newest 100 repository artifacts can span only a few minutes. Reconcile all shards as well.
 now=$(date -u +%s)
 if [ $(( now - $(cat "$D/last_full" 2>/dev/null || echo 0) )) -ge 600 ]; then
   echo "$now" > "$D/last_full"
+  if [[ -f "$ROOT/base/.github/merger-retry" ]]; then
+    gh api "repos/$REPO/actions/artifacts?name=bcensus&per_page=3" --jq "$JQ" >> "$D/list.tsv"
+  fi
   # Keep the full by-name reconciliation at startup and every half hour.
   # Between them a complete run inventory saves one API request per shard.
   if [ $(( now - $(cat "$D/last_by_name" 2>/dev/null || echo 0) )) -lt 1800 ] &&
@@ -51,7 +58,7 @@ while IFS=$'\t' read -r AID NAME RID; do
   fi
   printf '%s\t%s\n' "$AID" "$(cat "$D/runs/$RID")" > "$D/cur.$NAME"
 done < "$D/newest.tsv"
-if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" || ! -f "$ROOT/base/.github/merger-batch-recovery" ]]; then
+if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -f "$ROOT/base/.github/merger-retry" || ! -s "$D/cur.bcensus" ]] && [[ ! -s "$ROOT/restored-queue.tsv" || ! -f "$ROOT/base/.github/merger-batch-recovery" ]]; then
   exit 0
 fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
@@ -94,9 +101,20 @@ for line in open(sys.argv[5]):
         (head if m.group(3) == "head" else merge)[int(m.group(2))] = m.group(1)
 check_refs = bool(head)
 queued = set()
+retry_rows = {}
+if os.path.isfile(os.path.join(root, "base/.github/merger-retry")):
+    sys.path.insert(0, os.path.join(root, "base/tools"))
+    from merger_retry import read_rows, matching_batch_result
+    try:
+        retry_rows = read_rows(Path(root) / "merger-retry.jsonl")
+    except (OSError, ValueError, KeyError, AssertionError) as error:
+        print(f"batch: retry replay deferred ({error})", file=sys.stderr)
 
 def sources():
-    for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
+    current = glob.glob(os.path.join(d, "cur.bv-*"))
+    if os.path.isfile(os.path.join(root, "base/.github/merger-retry")) and os.path.isfile(os.path.join(d, "cur.bcensus")):
+        current.append(os.path.join(d, "cur.bcensus"))
+    for cur in sorted(current):
         aid, url = open(cur).read().strip().split("\t", 1)
         yield Path(d) / "art" / (aid + ".jsonl"), url, None
     # Historical results are restricted to the exact original row of a cold
@@ -120,7 +138,10 @@ for file, url, requested in sources():
             pr, h, t, verdict = int(v["pr"]), str(v["head"]), int(v["t"]), v["verdict"]
         except Exception:
             continue
-        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None):
+        retry_payload = v.get("retry")
+        replay = (bool(retry_rows) and isinstance(retry_payload, dict)
+                  and matching_batch_result(retry_rows.get(retry_payload.get("parent")), v))
+        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None and not replay):
             continue
         if check_refs and head.get(pr) != h:
             continue   # updated since: nothing to say about this head
@@ -131,7 +152,8 @@ for file, url, requested in sources():
             # The old run receipt exists without a disposition for the revision.
             # Keep the new trusted result immutable and distinct from that artifact.
             vid += "-r%d" % t
-        if os.path.exists(os.path.join(root, "done", vid + ".3")):
+        marker = Path(root) / "done" / (vid + ".3")
+        if marker.exists() and not replay:
             continue
         try:
             when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -154,6 +176,8 @@ for file, url, requested in sources():
             audit_keys["checker"] = "remote"
             if isinstance(v.get("env_commit"), str) and re.fullmatch(r"[0-9a-f]{40}", v["env_commit"]):
                 audit_keys["env_commit"] = v["env_commit"]
+        if os.path.isfile(os.path.join(root, "base/.github/merger-retry")) and isinstance(v.get("retry"), dict):
+            audit_keys["retry"] = v["retry"]
         payload = json.dumps(dict(verdict_data, **audit_keys)).encode()
         if requested is not None and (w / "verdict.json").exists() and (w / "verdict.json").read_bytes() != payload:
             continue
@@ -171,5 +195,22 @@ for file, url, requested in sources():
         # only after hydration and only for the same receipt verdict() checks.
         if os.path.isfile(os.path.join(root, "done", f"pr.{pr}.{h}")):
             continue
+        if replay and marker.exists():
+            # A run marker also survives a dropped cold row; only the ledger
+            # acknowledges a retry receipt. Hydrate an active review above, but
+            # leave its marker/row to the worker and ordinary recovery sweep.
+            if any((Path(root) / directory / marker.name).exists()
+                   for directory in ("review-rows", "writer-turns")):
+                continue
+            # A worker may have consumed it while we were hydrating. Re-read
+            # after observing no saved review before reopening a dropped row.
+            try:
+                latest = read_rows(Path(root) / "merger-retry.jsonl")
+            except (OSError, ValueError, KeyError, AssertionError) as error:
+                print(f"batch: retry replay deferred ({error})", file=sys.stderr)
+                continue
+            if not matching_batch_result(latest.get(retry_payload["parent"]), v):
+                continue
+            marker.unlink(missing_ok=True)
         print(row)
 PY

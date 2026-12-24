@@ -681,7 +681,14 @@ PY
       fi
     fi
   fi
-  if [ "$V" = fault ]; then
+  local retry_result=""
+  if [[ -n ${BATCH_ROUND:-} && -f "${WS:-.}/.github/merger-retry" ]]; then
+    retry_result=$(WS="$WS" python3 -I "$WS/tools/merger_retry.py" batch-result "$PR" "$H") || return 1
+    if [[ -n $retry_result ]]; then
+      OUT=$(jq -c --argjson retry "$retry_result" '. + {retry: $retry, rechecked: true}' <<< "$OUT") || return 1
+    fi
+  fi
+  if [ "$V" = fault ] && [[ -z $retry_result ]]; then
     local T; T=$(( $(cat "$BC/tries.$PR.$H" 2>/dev/null || echo 0) + 1 )); echo "$T" > "$BC/tries.$PR.$H"
     if [ "$T" -lt 3 ]; then log "#$PR ${H:0:10}: fault (attempt $T), retried later: $(printf '%s' "$OUT" | head -c 300)"; return 0; fi
   fi
@@ -1717,6 +1724,12 @@ round_next() {
   local job p h m _ best=3 pick="" busy=" ${LANE_ITEM[*]:-} ${SOLO[*]:-} "
   while read -r job p h m _; do
     [[ $job == "$SHARD" && $busy != *" $p $h $m "* ]] || continue
+    if [[ -f "${WS:-.}/.github/merger-retry" ]]; then
+      local retry_rc=0
+      WS="$WS" python3 -I "$WS/tools/merger_retry.py" batch-managed "$p" "$h" || retry_rc=$?
+      (( retry_rc < 2 )) || return 1
+      if (( retry_rc == 0 )); then (( ${ROUND_RUNS[$p]:-0} == 0 )) || continue; fi
+    fi
     (( ${ROUND_RUNS[$p]:-0} < best )) && ! grep -q "^$p"$'\t'"$h" "$BC/done.tsv" "$BC/hf-wait.tsv" "$BC/pub/alone.tsv" "$BC/late.tsv" 2>/dev/null || continue
     best=${ROUND_RUNS[$p]:-0} pick="$p $h $m"
   done < "$BATCH_ROUND"
@@ -1778,6 +1791,8 @@ worker() {
     t=$(check_times "$W") && log "#$P ${H:0:10} $t"
     t=$(check_tail "$W") && log "#$P ${H:0:10} $t"
     t=$(check_reuse "$W") && log "#$P ${H:0:10} $t"
+    # Resource isolation is part of this batch execution, including managed
+    # retries and unreadable ledgers. Only the final solo result is recorded.
     if { [[ -n ${SHARED_EXTRA[$L]:-} ]] && ! jq -e '.verdict == "accepted"' "$W/verdict.json" >/dev/null 2>&1; } ||
         { (( LANES > 1 )) && needs_solo_retry "$W" "${LANE_OVERLAP[$L]:-0}"; }; then
       SOLO+=("$P $H $M")

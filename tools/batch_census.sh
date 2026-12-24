@@ -82,7 +82,10 @@ newest() {  # $1 artifact name, $2 directory: 0 read, 1 failed, 2 no trusted art
         continue
       fi
       rm -rf "$2"; mkdir -p "$2"
-      timeout 120 gh api "repos/$REPO/actions/artifacts/$AID/zip" > "$2/a.zip" && (cd "$2" && unzip -o -q a.zip) && { echo "$1: run $RID"; return 0; }
+      timeout 120 gh api "repos/$REPO/actions/artifacts/$AID/zip" > "$2/a.zip" && (cd "$2" && unzip -o -q a.zip) && {
+        if [[ -f .github/merger-retry ]]; then echo "$RID" > "$2/retry-source-run" || return 1; fi
+        echo "$1: run $RID"; return 0;
+      }
       [[ $STRICT != 1 ]] || return 1   # never substitute an older artifact for an unreadable newest one
     done <<< "$A"
     # Newest-first listings of retired shards can contain hundreds of expired pages.
@@ -331,6 +334,16 @@ read_api_checkpoint() {
   [[ "$STATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { STATE_SHA=""; return 1; }
   timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/done.list?ref=$STATE_SHA" > "$T/done.tmp" &&
     mv "$T/done.tmp" "$T/merger-done" || return 1
+  if [[ -f .github/merger-retry ]]; then
+    local listing retry_file
+    listing=$(timeout 30 gh api "repos/$REPO/git/trees/$STATE_SHA" --jq '.tree[].path') || return 1
+    for retry_file in merger-retry.jsonl merger-retry-quarantine.jsonl; do
+      : > "$OUT/$retry_file"
+      if grep -qx "$retry_file" <<< "$listing"; then
+        timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/$retry_file?ref=$STATE_SHA" > "$OUT/$retry_file" || return 1
+      fi
+    done
+  fi
   CHECKPOINT_SAVED=$(date -u -d "$stamp" +%s 2>/dev/null) || CHECKPOINT_SAVED=0
   if recent_checkpoint; then
     timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/queue.tsv?ref=$STATE_SHA" > "$T/queue.tmp" &&
@@ -342,7 +355,7 @@ read_api_checkpoint() {
 read_git_checkpoint() {
   # Read the same commit if the branch API supplied it. If the branch lookup
   # failed, the named ref in this single fetch pins both files and their age.
-  local store="$T/checkpoint.git" revision
+  local store="$T/checkpoint.git" revision retry_file
   git init -q --bare "$store" &&
     GIT_TERMINAL_PROMPT=0 timeout 30 git -C "$store" fetch -q --no-tags --depth=1 \
       "${GITHUB_SERVER_URL:-https://github.com}/$REPO.git" "${STATE_SHA:-refs/heads/merger-state}" || return 1
@@ -350,6 +363,14 @@ read_git_checkpoint() {
   [[ -z "$STATE_SHA" || "$STATE_SHA" == "$revision" ]] || return 1
   git -C "$store" cat-file blob "$revision:done.list" > "$T/done.tmp" &&
     mv "$T/done.tmp" "$T/merger-done" || return 1
+  if [[ -f .github/merger-retry ]]; then
+    for retry_file in merger-retry.jsonl merger-retry-quarantine.jsonl; do
+      : > "$OUT/$retry_file"
+      if git -C "$store" cat-file -e "$revision:$retry_file" 2>/dev/null; then
+        git -C "$store" cat-file blob "$revision:$retry_file" > "$OUT/$retry_file" || return 1
+      fi
+    done
+  fi
   CHECKPOINT_SAVED=$(git -C "$store" show -s --format=%ct "$revision") || CHECKPOINT_SAVED=0
   if recent_checkpoint; then
     git -C "$store" cat-file blob "$revision:queue.tsv" > "$T/queue.tmp" &&
@@ -656,6 +677,9 @@ for when, pr, head in sorted(over):
 with open(path, "w", encoding="utf-8") as f:
     f.writelines(f"{pr}\t{head}\t{times}\t{when}\n" for (pr, head), (times, when) in memory.items())
 seen, lines, now = {}, [], time.time()
+retry_on = os.path.isfile(".github/merger-retry")
+if retry_on:
+    from merger_retry import newer_batch_verdict
 for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
     try:
         d = json.loads(line)
@@ -669,8 +693,11 @@ for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
         # not one, the batch checker's stock recheck of a held accept, so the next census and the merger read that)
         i, kept = seen[k]
         try:
-            newer = (isinstance(kept, dict) and kept.get("checker") == "remote" and d.get("checker") != "remote"
-                     and int(d.get("t", 0)) >= int(kept.get("t", 0)))
+            if retry_on:
+                newer = newer_batch_verdict(d, kept)
+            else:
+                newer = (isinstance(kept, dict) and kept.get("checker") == "remote" and d.get("checker") != "remote"
+                         and int(d.get("t", 0)) >= int(kept.get("t", 0)))
         except (TypeError, ValueError):
             newer = False
         if newer:
@@ -721,6 +748,9 @@ if [[ -n "$DISCOVERY_PID" ]]; then
   fi
   mv "$T/heads.tsv" "$OUT/heads.tsv" && mv "$T/head-routes.tsv" "$OUT/head-routes.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/head-routes.tsv") pull requests with no merge ref described from their heads"
+fi
+if [[ -f .github/merger-retry ]]; then
+  WS="$PWD" python3 -I tools/merger_retry.py batch-reconcile "$OUT" "$T/prev" || exit 1
 fi
 python3 -I "$(dirname "$0")/../.github/batch_counts.py" "$T" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" ||
   echo "- The round before this one: its counts are unknown" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"

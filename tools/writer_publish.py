@@ -1581,7 +1581,7 @@ MIN_GAP = 30              # A malformed or zero push gap never means back-to-bac
 PREPARE_TIMEOUT = 600
 LEGACY_MEMBERS = 500      # The members of a plan up to CHAIN_WIDTH (035's stage_members): as before C1e.
 PUSH_KILL_MAX = 300       # Legacy width ceiling, before mirror-only byte scaling.
-TURN_BYTES = writer_mirror.TURN_BYTES  # 150 MB in both modes; OMA_PUBLISHER_TURN_BYTES still overrides.
+TURN_BYTES = 40_000_000   # C1e default per-turn cap on new blob bytes with the mirror off (as at c90ff80).
 GUARD_READS = 8           # C1e: GraphQL eligibility reads sent together under the main lock (1: one after another).
 
 
@@ -1595,7 +1595,7 @@ def turn_kill(kill, commits, byte_count=None):
     seconds = max(kill, min(PUSH_KILL_MAX, scaled(kill, commits)))
     if writer_mirror.enabled() and byte_count is not None:
         base = writer_mirror.TIMEOUT_BASE_BYTES
-        size = max(base, min(byte_count, turn_bytes() or TURN_BYTES))
+        size = max(base, min(byte_count, turn_bytes() or writer_mirror.TURN_BYTES))
         return (seconds * size + base - 1) // base
     return writer_mirror.turn_timeout(seconds)
 
@@ -1620,8 +1620,9 @@ def _knob(name, default):
 
 
 def turn_bytes():
-    """OMA_PUBLISHER_TURN_BYTES: new blob bytes per turn (default TURN_BYTES; 0: no cap)."""
-    return _knob('OMA_PUBLISHER_TURN_BYTES', TURN_BYTES)
+    """OMA_PUBLISHER_TURN_BYTES: new blob bytes per turn (0: no cap). Default: writer_mirror.TURN_BYTES (150 MB)
+    with the mirror on, where push timeouts scale with turn bytes; TURN_BYTES (40 MB) with it off, as before."""
+    return _knob('OMA_PUBLISHER_TURN_BYTES', writer_mirror.TURN_BYTES if writer_mirror.enabled() else TURN_BYTES)
 
 
 def guard_reads():

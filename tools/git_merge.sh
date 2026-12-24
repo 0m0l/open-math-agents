@@ -447,8 +447,11 @@ shared_tip_via_api() {
 # pushed on top of it within these seconds: 12 Dec 17:40:15Z, 37 members of a
 # landed group sent back to review). That main is fetched into a ref of its own
 # (bounded); not readable in time: not proven, as before.
+# main_passed=1 (the caller's): main is past MAIN without the tip. The push named MAIN as main's old value, so it can no
+# longer land either: the only failed push that may be built again at once.
 shared_push_landed() {
   local delay unread=0 probe
+  main_passed=0
   for delay in 0 4 8; do
     if (( delay == 8 && unread == 2 )); then
       # Two Git probes failed entirely. Overlap one independent read with the
@@ -469,16 +472,32 @@ shared_push_landed() {
     if [[ ${MERGER_LANDED_ANCESTOR:-1} == 1 && $last_observed_main =~ ^[0-9a-f]{40}$ ]]; then
       landed_in_main; case $? in
         0) return 0 ;;
-        1) return 1 ;;   # (a main past MAIN without the tip: not landed; no more probes under the main lock)
+        1) main_passed=1; return 1 ;;   # (a main past MAIN without the tip: not landed; no more probes under the main lock)
       esac
     fi
   done
   return 1
 }
+# The same answer from one API read of two fixed commits, MAIN and the main just observed: every commit between them must
+# be listed (GitHub lists 250 at most). Anything else is 2, and Git is asked. 24 Dec 01:48Z: 69 s of reads after a failed
+# push left 44 finished reviews undecided.
+landed_by_api() {  # 0 landed, 1 not, 2 not known; as landed_in_main
+  local row
+  [[ ${GH_HOST:-github.com} == github.com && ${REPO:-} =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ &&
+     "$MAIN $TIP $last_observed_main" =~ ^[0-9a-f]{40}\ [0-9a-f]{40}\ [0-9a-f]{40}$ ]] || return 2
+  row=$(timeout -k 1 8 bash -c 'declare -F gh >/dev/null && gh "$@"' _ api "repos/$REPO/compare/$MAIN...$last_observed_main" --jq "
+    select(.status == \"ahead\" and .behind_by == 0 and .base_commit.sha == \"$MAIN\" and .total_commits == (.commits | length))
+    | [.commits[].sha] | select(index(\"$last_observed_main\")) | if index(\"$TIP\") then \"landed\" else \"passed\" end" \
+    7>&- 8>&- 9>&- </dev/null 2>/dev/null) || return 2
+  case $row in landed) return 0 ;; passed) return 1 ;; *) return 2 ;; esac
+}
 # The tip in main's last 200 first-parent commits: commits only (no trees, no blobs), into a bare repo of its own (never
 # the slot's shallow checkout, which a fetch could deepen toward the root), removed after. Bounded (30 s).
 landed_in_main() {  # 0 landed, 1 not (a main past MAIN without the tip in its last 200), 2 not known now
   local d fp url hk hv rc=2
+  if declare -F landed_by_api >/dev/null; then
+    landed_by_api; case $? in 0) return 0 ;; 1) return 1 ;; esac
+  fi
   url=$($G remote get-url origin 2>/dev/null) || return 2
   # (the checkout's own auth header, as actions/checkout set it: exported in a subshell, never in an argument)
   read -r hk hv < <($G config --local --get-regexp '^http\..*\.extraheader$' 2>/dev/null | tail -1) || :
@@ -1555,6 +1574,18 @@ log_race_retry() {
     "$(date -u +%H:%M:%S)" "$1" "$slot" "${#REQS[@]}" >> "$log" || :
 }
 
+# A failed shared push, by known words only (never GitHub's own text): $1 exit code, $2 where main was seen.
+log_push_failure() {
+  local log="${GITHUB_WORKSPACE:-}/merger_out.txt" kind=other
+  case "$1:$OUT" in
+    *"$REFS_FAIL"*) kind=commit-refs ;; *"HTTP 50"[0-9]*) kind=http-5xx ;; 124:*|137:*|*"timed out"*) kind=timeout ;;
+    *"RPC failed"*|*"hung up"*|*"disconnect"*) kind=connection ;; *"[remote rejected]"*) kind=remote-rejected ;;
+  esac
+  echo "group push failed: rc=$1 kind=$kind main=$2 requests=${#REQS[@]}" >&2
+  [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
+  printf '%s group push failed: rc=%s kind=%s main=%s requests=%d\n' "$(date -u +%H:%M:%S)" "$1" "$kind" "$2" "${#REQS[@]}" >> "$log" || :
+}
+
 log_throttle_retry() {
   local log="${GITHUB_WORKSPACE:-}/merger_out.txt" slot="${PWD##*/work_}"
   [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
@@ -1975,7 +2006,7 @@ lead() {
   local pooled_count=0 TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual kept reason push_refused
   local handoff_request gap last wait_s refs_retries=0 push_started=0 push_clean=0
-  local refreshed=0 recheck=0 race_retries=0 observed last_observed_main shared_rc reused=0 ordinary_turn=0 early_turn=0 prior_wait
+  local refreshed=0 recheck=0 race_retries=0 observed last_observed_main main_passed=0 shared_rc reused=0 ordinary_turn=0 early_turn=0 prior_wait
   local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0 thin_none=0 throttle_retries=0 held=0
   local -a group_refs alt_prs
   local leader_slot="${PWD##*/work_}" publish_status
@@ -2223,13 +2254,22 @@ lead() {
               if shared_push_landed; then
                 transfer_note=" shared-refs-confirmed"
               elif [[ $last_observed_main == "$MAIN" ]]; then
+                log_push_failure "$shared_rc" unmoved
                 retry_shared_group transport-base-confirmed
                 return 0
+              elif (( main_passed )); then
+                # Another writer's push took main's turn: this chain is not there and cannot land any more. The window goes
+                # back, and the requests that still have the time (each kept once) are built again on the live main.
+                log_push_failure "$shared_rc" moved
+                writer_clock_restore || :
+                retry_shared_group transport-main-moved
+                return 0
               else
+                log_push_failure "$shared_rc" unknown
                 finish_group DEFER
                 return 0
               fi ;;
-            *) finish_group DEFER; return 0 ;;
+            *) log_push_failure "$shared_rc" unread; finish_group DEFER; return 0 ;;
           esac
         fi
       else
