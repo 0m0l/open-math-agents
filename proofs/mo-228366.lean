@@ -1,39 +1,33 @@
 import OMAStatements.S_mo_228366
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_228366.main := by
+  classical
   intro X _ _ _
-  refine ⟨?_, ?_⟩
+  constructor
   · intro h
     have : Finite X := finite_of_compact_of_discrete
     exact not_finite X
-  · intro A B C _ _ _ d e
-    classical
+  intro A B C _ _ _ d e
+  constructor
+  · intro h x y
     constructor
-    · intro h x y
-      constructor
-      · intro hy
-        have hb : ∀ x', e x' ((Pi.single x y : ∀ x, B x) x') = 0 := by
-          intro x'
-          by_cases hx : x' = x
-          · subst hx
-            simpa using hy
-          · simp [hx]
-        obtain ⟨a, ha⟩ := (h (Pi.single x y)).1 hb
-        exact ⟨a x, by simpa using ha x⟩
-      · rintro ⟨z, rfl⟩
-        have ha : ∀ x', d x' ((Pi.single x z : ∀ x, A x) x') = (Pi.single x (d x z) : ∀ x, B x) x' := by
-          intro x'
-          by_cases hx : x' = x
-          · subst hx
-            simp
-          · simp [hx]
-        have := (h (Pi.single x (d x z))).2 ⟨Pi.single x z, ha⟩ x
-        simpa using this
-    · intro h b
-      constructor
-      · intro hb
-        choose a ha using fun x => (h x (b x)).1 (hb x)
-        exact ⟨a, ha⟩
-      · rintro ⟨a, ha⟩ x
-        exact (h x _).2 ⟨a x, ha x⟩
+    · intro hy
+      let b : ∀ t, B t := Function.update (fun _ => 0) x y
+      have hb : ∀ t, e t (b t) = 0 := by
+        intro t
+        by_cases ht : t = x
+        · subst t
+          simpa [b] using hy
+        · simp [b, ht]
+      obtain ⟨a, ha⟩ := (h b).mp hb
+      exact ⟨a x, by simpa [b] using ha x⟩
+    · rintro ⟨z, rfl⟩
+      let a : ∀ t, A t := Function.update (fun _ => 0) x z
+      have he := (h (fun t => d t (a t))).mpr ⟨a, fun _ => rfl⟩
+      simpa [a] using he x
+  · intro h b
+    constructor
+    · intro hb
+      exact Classical.skolem.mp fun x => (h x (b x)).mp (hb x)
+    · rintro ⟨a, ha⟩ x
+      exact (h x (b x)).mpr ⟨a x, ha x⟩
