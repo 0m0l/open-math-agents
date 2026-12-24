@@ -137,6 +137,12 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.d(file={"path": "statements/S.lean"})[:2], ("close", "A"))
         self.assertEqual(self.d(file={"path": "statements/S.lean", "status": "modified"})[0], "keep")
 
+    def test_historical_upstream_declaration(self):
+        # The recorded reason cannot tell a reference to main from a reference to main'.
+        msg = "the file must not use the upstream declaration OMA.S_X.main itself"
+        for reason in ("lint: " + msg, "lint (trusted re-check): " + msg):
+            self.assertEqual(self.d(row={"reason": reason}, file={"on_main": False})[0], "keep")
+
     def test_historical_size_refusal(self):
         for path in ("proofs/X.lean", "proofs/X.R1.H2.lean"):
             for reason in ("lint: file larger than 512 KiB", "lint (trusted re-check): file larger than 1024 KiB",

@@ -74,6 +74,9 @@ lint(PF, f"import {P['module']}\nimport Mathlib.Tactic\n\nset_option maxHeartbea
 lint(PF, PROOF_HEAD + f"theorem OMA.solution : type_of% @{P['decl']} := by\n  sorry\n", False, "sorry", "attack: sorry")
 lint(PF, PROOF_HEAD + "axiom cheat : False\n" + f"theorem OMA.solution : type_of% @{P['decl']} := cheat.elim\n", False, "axiom", "attack: axiom")
 lint(PF, PROOF_HEAD + f"theorem OMA.solution : type_of% @{P['decl']} := {P['decl']}\n", False, "upstream declaration", "attack: reuse the sorried upstream theorem")
+escaped = next(p for p in CAT["problems"] if p["id"] == "Hadamard.HadamardConjecture.variants.167")
+lint(f"proofs/{escaped['id']}.lean", f"import {escaped['module']}\n\ntheorem OMA.solution : type_of% @{escaped['decl']} := {escaped['decl']}'' s\n",
+     False, "upstream declaration", "proof: apostrophes after an escaped identifier start a new token")
 lint(PF, PROOF_HEAD + f"theorem OMA.solution : type_of% @{P['decl']} := by\n  native_decide\n", False, "native_decide", "attack: native_decide")
 lint(PF, PROOF_HEAD + "#eval IO.println 1\n" + f"theorem OMA.solution : type_of% @{P['decl']} := by\n  simp\n", False, "#eval", "attack: #eval")
 lint(PF, PROOF_HEAD + "run_cmd pure ()\n" + f"theorem OMA.solution : type_of% @{P['decl']} := by\n  simp\n", False, "run_cmd", "attack: run_cmd")
@@ -290,6 +293,13 @@ os.remove(os.path.join(tmp, f"reductions/{GONE}.R1.lean"))
 # a proof of a problem first stated here, once the statement is merged
 open(os.path.join(tmp, SF), "w").write(GOOD_ST)
 lint(f"proofs/{U}.lean", f"import OMAStatements.S_{SAN(U)}\n\ntheorem OMA.solution : type_of% @{SNS}.main := by\n  intro n\n  rfl\n", True, name="proof of a statement merged here")
+prime = (f"import OMAStatements.S_{SAN(U)}\n\ntheorem {SNS}.main' : ∀ n : ℕ, {SNS}.Good n := by intro n; rfl\n"
+         f"theorem OMA.solution : type_of% @{SNS}.main := {SNS}.main'\n")
+lint(f"proofs/{U}.lean", prime, True, name="proof: primed helper is distinct from the upstream theorem")
+lint(f"proofs/{U}.lean", prime.replace(".main'\n", ".main\n"), False, "upstream declaration",
+     "proof: a primed helper does not excuse direct reuse")
+lint(f"proofs/{U}.lean", prime.replace(".main'\n", ".main/- gap -/'x'\n"), False, "upstream declaration",
+     "proof: a character after a comment does not prime the upstream name")
 out = lint(f"proofs/{U}.lean", f"import OMAStatements.S_{SAN(U)}\n\ntheorem OMA.disproof : ¬ (type_of% @{SNS}.main) := by\n  simp\n", True, name="refutation of a statement merged here")
 assert out.get("polarity") == "disproof"
 
