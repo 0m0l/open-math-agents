@@ -1,103 +1,86 @@
 import OMAStatements.S_mo_133947
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Algebra.Polynomial.Degree.Units
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.Tactic.Ring
 
-namespace OMA.P_mo_133947
+namespace CurveProof
+
 open Polynomial
 
-theorem poly_key {K : Type} [Field K] (q : ℕ) (hp : ((q + 3 : ℕ) : K) = 0)
-    (f g h k : K[X]) (hfg : IsCoprime f g) (hk : k ≠ 0)
-    (e : h ^ (q + 3) * g ^ (q + 3) = k ^ (q + 3) * (f * g ^ (q + 2) - X * f ^ (q + 3))) :
-    f = 0 := by
-  have d0 : ∀ a : K[X], derivative (a ^ (q + 3)) = 0 := by
-    intro a; rw [derivative_pow, hp]; simp
-  have hq2 : ((q + 2 : ℕ) : K) = -1 := by
-    have h1 := hp; push_cast at h1 ⊢; linear_combination h1
-  have e' := congrArg derivative e
-  rw [← mul_pow, d0, derivative_mul, d0, zero_mul, zero_add] at e'
-  have hQ : derivative (f * g ^ (q + 2) - X * f ^ (q + 3)) = 0 := by
-    rcases mul_eq_zero.mp e'.symm with h0 | h0
-    · exact absurd (pow_eq_zero_iff (by omega) |>.mp h0) hk
-    · exact h0
-  rw [derivative_sub, derivative_mul, derivative_mul, derivative_pow, derivative_X, d0, hq2,
-    show q + 2 - 1 = q + 1 by omega] at hQ
-  simp only [map_neg, map_one, mul_zero, add_zero, one_mul, neg_one_mul] at hQ
-  have hdvd : g ∣ f ^ (q + 3) :=
-    ⟨g ^ q * (derivative f * g - f * derivative g), by linear_combination -hQ⟩
-  have hu : IsUnit g := (hfg.pow_left (m := q + 3)).isUnit_of_dvd' hdvd dvd_rfl
-  obtain ⟨c, hc, rfl⟩ := Polynomial.isUnit_iff.mp hu
-  rw [derivative_C] at hQ
-  have hf : f ^ (q + 3) = C c ^ (q + 2) * derivative f := by linear_combination -hQ
-  by_contra hf0
-  by_cases hd : derivative f = 0
-  · rw [hd, mul_zero] at hf
-    exact hf0 (pow_eq_zero_iff (by omega) |>.mp hf)
-  · have hn : f.natDegree ≠ 0 := by
-      intro hn
-      rw [Polynomial.eq_C_of_natDegree_eq_zero hn, derivative_C] at hd
-      exact hd rfl
-    have hlt := Polynomial.natDegree_derivative_lt hn
-    have h1 : (f ^ (q + 3)).natDegree = (q + 3) * f.natDegree := natDegree_pow f (q + 3)
-    have h2 : (C c ^ (q + 2) * derivative f).natDegree = (derivative f).natDegree := by
-      rw [← C_pow, natDegree_C_mul (pow_ne_zero _ hc.ne_zero)]
-    rw [hf, h2] at h1
-    have : f.natDegree ≤ (q + 3) * f.natDegree := Nat.le_mul_of_pos_left _ (by omega)
-    omega
+variable {K : Type} [Field K] {p : ℕ} [CharP K p]
 
-end OMA.P_mo_133947
+private lemma deriv_pow_zero (f : K[X]) (p : ℕ) [CharP K p] :
+    derivative (f ^ p) = 0 := by
+  rw [derivative_pow, CharP.cast_eq_zero K p, map_zero, zero_mul, zero_mul]
 
-open Polynomial in
-/-- (1) clear denominators, differentiate (p-th powers die) and use coprimality/degrees;
-(2) u ↦ (u^p, u - α u^p) with inverse (x, y) ↦ y + α x by Frobenius additivity. -/
+private lemma deriv_of_rat_pow (f : K[X]) (z : RatFunc K)
+    (h : algebraMap K[X] (RatFunc K) f = z ^ p) : derivative f = 0 := by
+  have he : f * z.denom ^ p = z.num ^ p := by
+    apply RatFunc.algebraMap_injective K
+    rw [map_mul, map_pow, map_pow, h, ← mul_pow,
+      ← (div_eq_iff (RatFunc.algebraMap_ne_zero z.denom_ne_zero)).mp z.num_div_denom]
+  have hd := congrArg derivative he
+  rw [derivative_mul, deriv_pow_zero, deriv_pow_zero, mul_zero, add_zero] at hd
+  exact (mul_eq_zero.mp hd).resolve_right (pow_ne_zero _ z.denom_ne_zero)
+
+private lemma vanishing (hp : 2 < p) (x y : RatFunc K)
+    (h : y ^ p = x - RatFunc.X * x ^ p) : x = 0 := by
+  let a := x.num
+  let b := x.denom
+  let i := algebraMap K[X] (RatFunc K)
+  have hb : b ≠ 0 := x.denom_ne_zero
+  have ha : i a = x * i b :=
+    (div_eq_iff (RatFunc.algebraMap_ne_zero hb)).mp x.num_div_denom
+  have hd : derivative (a * b ^ (p - 1) - X * a ^ p) = 0 := by
+    apply deriv_of_rat_pow (p := p) _ (y * i b)
+    rw [map_sub, map_mul, map_mul, map_pow, map_pow, RatFunc.algebraMap_X, ha,
+      mul_assoc, ← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ p), mul_pow, mul_pow, h]
+    ring
+  rw [map_sub, derivative_mul (f := X), derivative_X, deriv_pow_zero, mul_zero,
+    add_zero, one_mul, sub_eq_zero] at hd
+  have hdvd : b ∣ a ^ p := by
+    rw [← hd, derivative_mul, derivative_pow]
+    exact dvd_add
+      (dvd_mul_of_dvd_right (dvd_pow_self b (by omega)) _)
+      (dvd_mul_of_dvd_right
+        (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow_self b (by omega)) _) _) _)
+  have hu : IsUnit b := x.isCoprime_num_denom.symm.pow_right.isUnit_of_dvd hdvd
+  by_contra hx
+  have hn : a ≠ 0 := RatFunc.num_ne_zero hx
+  have hlt := degree_derivative_lt (mul_ne_zero hn (pow_ne_zero (p - 1) hb))
+  rw [hd, degree_mul, degree_eq_zero_of_isUnit (hu.pow (p - 1)), add_zero] at hlt
+  exact (not_lt_of_ge (degree_le_of_dvd (dvd_pow_self a (by omega : p ≠ 0))
+    (pow_ne_zero _ hn))) hlt
+
+end CurveProof
+
 theorem OMA.solution : type_of% @OMA.S_mo_133947.main := by
-  intro k₀ _ p _ _ hp2
-  obtain ⟨q, rfl⟩ : ∃ q, p = q + 3 := ⟨p - 3, by omega⟩
-  haveI : CharP (RatFunc k₀) (q + 3) :=
-    charP_of_injective_algebraMap (algebraMap k₀ (RatFunc k₀)).injective (q + 3)
-  refine ⟨?_, ?_⟩
-  · intro x y hxy
-    have hxeq := RatFunc.num_div_denom x
-    have hyeq := RatFunc.num_div_denom y
-    set f := x.num
-    set g := x.denom
-    set h := y.num
-    set k := y.denom
-    have hg : (algebraMap k₀[X] (RatFunc k₀) g) ≠ 0 :=
-      (map_ne_zero_iff _ (RatFunc.algebraMap_injective k₀)).mpr (RatFunc.denom_ne_zero x)
-    have hk : (algebraMap k₀[X] (RatFunc k₀) k) ≠ 0 :=
-      (map_ne_zero_iff _ (RatFunc.algebraMap_injective k₀)).mpr (RatFunc.denom_ne_zero y)
-    have e : h ^ (q + 3) * g ^ (q + 3) = k ^ (q + 3) * (f * g ^ (q + 2) - X * f ^ (q + 3)) := by
-      apply RatFunc.algebraMap_injective k₀
-      simp only [map_mul, map_pow, map_sub, RatFunc.algebraMap_X]
-      rw [← hxeq, ← hyeq] at hxy
-      rw [div_pow, div_pow] at hxy
-      field_simp at hxy
-      apply mul_left_cancel₀ hg
-      linear_combination hxy
-    have hf0 : f = 0 := OMA.P_mo_133947.poly_key q (CharP.cast_eq_zero k₀ (q + 3)) f g h k
-      (RatFunc.isCoprime_num_denom x) (RatFunc.denom_ne_zero y) e
-    have hx0 : x = 0 := RatFunc.num_eq_zero_iff.mp hf0
-    refine ⟨hx0, ?_⟩
-    rw [hx0] at hxy
-    simp at hxy
-    exact hxy
+  intro K _ p _ _ hp
+  constructor
+  · intro x y h
+    have hx := CurveProof.vanishing hp x y h
+    refine ⟨hx, ?_⟩
+    rw [hx, zero_pow (by omega : p ≠ 0), mul_zero, sub_zero] at h
+    exact eq_zero_of_pow_eq_zero h
   · intro L _ _ α hα
-    haveI : CharP L (q + 3) :=
-      charP_of_injective_algebraMap (algebraMap (RatFunc k₀) L).injective (q + 3)
-    haveI : Fact (q + 3).Prime := ‹_›
-    set T := algebraMap (RatFunc k₀) L RatFunc.X
+    letI : CharP L p :=
+      charP_of_injective_algebraMap (algebraMap (RatFunc K) L).injective p
     refine ⟨{
-      toFun := fun z => ⟨(z ^ (q + 3), z - α * z ^ (q + 3)), by
-        show (z - α * z ^ (q + 3)) ^ (q + 3) = z ^ (q + 3) - T * (z ^ (q + 3)) ^ (q + 3)
-        rw [sub_pow_char, mul_pow, hα]⟩
-      invFun := fun r => r.1.2 + α * r.1.1
-      left_inv := fun z => by simp
-      right_inv := fun r => by
-        obtain ⟨⟨x, y⟩, hr⟩ := r
-        have hr' : y ^ (q + 3) = x - T * x ^ (q + 3) := hr
-        have hz : (y + α * x) ^ (q + 3) = x := by
-          rw [add_pow_char, mul_pow, hα, hr']; ring
-        apply Subtype.ext
-        simp only [hz]
-        ext <;> simp }⟩
+      toFun := fun u => ⟨(u ^ p, u - α * u ^ p), ?_⟩
+      invFun := fun q => q.val.2 + α * q.val.1
+      left_inv := ?_
+      right_inv := ?_
+    }⟩
+    · change (u - α * u ^ p) ^ p = _
+      rw [sub_pow_char, mul_pow, hα]
+    · intro u
+      exact sub_add_cancel u (α * u ^ p)
+    · rintro ⟨⟨x, y⟩, h⟩
+      change y ^ p = x - algebraMap (RatFunc K) L RatFunc.X * x ^ p at h
+      have he : (y + α * x) ^ p = x := by
+        rw [add_pow_char, mul_pow, hα, h, sub_add_cancel]
+      apply Subtype.ext
+      change ((y + α * x) ^ p, y + α * x - α * (y + α * x) ^ p) = (x, y)
+      rw [he, add_sub_cancel_right]
