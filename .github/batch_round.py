@@ -27,14 +27,19 @@ tools/large_proofs.txt lists is not concerned. One pull request never stops a ro
 be prepared, whose file is larger than the checker's per-problem limit (tools/large_proofs.txt; its size is asked first,
 one API call each) or
 whose checks would read too many merged files (OWN) is left out of it, and that counts as a try.
-A read that GitHub refuses is asked again, for 12 minutes in all; refused to the end, the census job fails, no other job
+One that a job had no time left to check alone (alone.tsv in the census) comes before all others in the next round: the
+first turn of a job, alone at once, and fewer others for that job. It keeps that place until a round takes it.
+A read that GitHub refuses is asked again, for 12 minutes in all (the contents of files, refused twice, are asked of the
+REST API, each checked by its Git id); refused to the end, the census job fails, no other job
 starts, and no pull request gets a verdict, a fault or a try counted.
 
-Reads  $OUT (the census), the checkout it runs in.  Writes  $OUT/round.tsv (job, number, head, merge commit, file),
+Reads  $OUT (the census), the checkout it runs in.  Writes  $OUT/round.tsv (job, number, head, merge commit, file,
+"alone" for one to check alone),
 $OUT/tried.tsv (number, head, times taken, when), $OUT/deferred.tsv (number, head, why it is not in this round and, for one
 that waits, times tried and when its turn comes), $OUT/round-at, $OUT/recheck.tsv (rows added: tools/batch_verdicts.sh
 then gives the new verdict an id of its own), $SOURCE/source.tar, and count, shards, commit, sha256 to GITHUB_OUTPUT.
 """
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -46,8 +51,8 @@ import sys
 import time
 from urllib.parse import quote
 
-SHARDS = 16         # jobs at most (tools/batch_check_yml.py SHARDS)
-MOST = 240          # pull requests in one round at most, whatever the control file says
+SHARDS = 32         # jobs at most (tools/batch_check_yml.py SHARDS)
+MOST = 480          # pull requests in one round at most, whatever the control file says
 BACKFILL = 3        # merge-commit fetches per round at most, including listing retries
 PENDING = 6 * 3600  # an unreported answer reserves its path for at most the census recovery window
 TIMES = 3           # rounds that may take a pull request without a verdict before it is taken once a day only
@@ -57,7 +62,10 @@ LINES = 2000        # of the 111 files with more that reached Lean on a runner b
 RETRIES = 30        # then one place in so many of a round, and one at least, goes to those whose week is over
 OWN = 500           # merged files the checks of one pull request may read
 ALL = 3000          # and those of one round: above it, the pull request that asks for the most is left out
-ROUND_BYTES = 40_000_000   # and those of one round together: above it, the largest is left out
+ROUND_BYTES = 80_000_000   # and those of one round together: above it, the largest is left out
+ALONE = 6           # pull requests that one check alone counts for when a round is shared out: up to 30 of a job's 45 minutes
+ASK = 6             # REST API calls at once
+SPARE = 6000        # calls that the REST API must have left this hour before the contents of files are asked of it
 STALE = "checker inputs differ between the census snapshot and current main"   # (the next round reads the new main)
 PATIENCE = 720      # seconds this script may spend in pauses and in reads that timed out, in all
 CATALOGUE = "data/catalog.json"
@@ -74,6 +82,7 @@ waiting = {}        # {(number, head): (why, times tried, when its turn comes)} 
 aside = set()       # the numbers of those set aside
 again = []          # those of them whose turn it is in this round, (number, head)
 places = {}         # {(number, head): its place in the order} of the others that a round may take
+alone = set()       # those of `again` that a job starts with, alone
 long = {}           # {(number, head): lines} of those this round found too long
 
 
@@ -95,8 +104,8 @@ def local(*args, **more):
                           errors="surrogateescape", check=True, **more).stdout
 
 
-def remote(*args, lines=(), program="git"):
-    """One Git read (or API call: gh), asked again with growing pauses and jitter while GitHub refuses it."""
+def remote(*args, lines=(), program="git", tries=None):
+    """One Git read (or API call: gh), asked again with growing pauses and jitter while GitHub refuses it (`tries` at most)."""
     global waited, reads, refused
     pause = 15
     while True:
@@ -113,6 +122,8 @@ def remote(*args, lines=(), program="git"):
         if not REFUSED.search(error):
             raise Failed(error)
         refused += 1
+        if tries is not None and (tries := tries - 1) <= 0:
+            raise Refused(error)
         wait = pause + random.uniform(0, pause / 2)
         if waited + wait > PATIENCE:
             raise Refused(f"GitHub refused this read for {waited / 60:.0f} min: {error}")
@@ -153,9 +164,10 @@ def complete_census(out):
         "memory.tsv": r"[1-9]\d*\t[0-9a-f]{40}\t\d+\t\d+\n",
         "round-at": r"\d+\n",
         "round-next": r"[1-9]\d*\n",
+        "alone.tsv": r"[1-9]\d*\t[0-9a-f]{40}\t\d+\n",
     }.items():
-        if name == "round-next" and not (out / name).exists():
-            continue  # optional until a bounded scan leaves candidates for the next round
+        if name in ("round-next", "alone.tsv") and not (out / name).exists():
+            continue  # optional: until a bounded scan leaves candidates for the next round, a job one to check alone
         try:
             rows = (out / name).read_text().splitlines(keepends=True)
         except OSError as error:
@@ -175,8 +187,10 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
         "done.tsv", "reviewed.tsv", "green-queue.tsv", "recheck.tsv", "tried.tsv"))
     rejected = heads(out / "rej.tsv")
     # times each ran out of memory (0: only too long to be tried with the others), since when it waits
+    handed = {key: int(row[0]) for key, row in heads(out / "alone.tsv").items()
+              if int(row[0]) >= int((tried.get(key) or (0, 0))[1])}     # (not taken again since)
     kept = {key: (int(row[0]), int(row[1])) for path in (LARGE, HEAVY, out / "memory.tsv") for key, row in heads(path).items()}
-    found, given_up, heavy, alone, due = [], [], [], [], []
+    found, given_up, heavy, large, due, first_turn = [], [], [], [], [], []
     waiting.clear()
     for key in open_heads:
         if key in reviewed or key in queued or f"|{key[0]}@{key[1]}|" in hold:
@@ -185,8 +199,11 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
             times, last = map(int, tried.get(key) or (0, 0))
             if key in done and int(done[key][0]) >= last and done[key][1:] != ["fault"] and key not in recheck:
                 continue        # (answered: the merger's turn)
+            if key in handed:
+                first_turn.append((handed[key], int(key[0]), key))
+                continue
             ran, since = kept[key]
-            (heavy if ran else alone).append(key[0])
+            (heavy if ran else large).append(key[0])
             waiting[key] = ("its check ran out of memory" if ran else "large, to check alone",
                             max(ran, times), max(since, last) + WEEK)
             if waiting[key][2] <= now:
@@ -198,6 +215,9 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
             when, mark = int(done[key][0]), "".join(done[key][1:])
         if times:
             if when >= last and mark != "fault" and key not in recheck:
+                continue
+            if key in handed:
+                first_turn.append((handed[key], int(key[0]), key))
                 continue
             if times >= TIMES and now - last < DAY:
                 given_up.append(key[0])
@@ -211,11 +231,11 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
             continue
         found.append((0 if key in first else 1 if key in hints else 2, times, first.get(key, 0), int(key[0]), key))
     aside.clear()
-    aside.update(heavy, alone)
+    aside.update(heavy, large, (key[0] for *_, key in first_turn))
     summary[:] = [f"{len(numbers)} pull requests {why}: " + " ".join(f"#{number}" for number in numbers)
                   for numbers, why in ((given_up, f"taken {TIMES} times or more with no verdict, tried once a day only"),
                                        (heavy, "wait for a checker with more memory"),
-                                       (alone, "large, to check alone")) if numbers]
+                                       (large, "large, to check alone")) if numbers]
     for line in summary:
         log(line[:400])
     stale = [key for key in first if key not in open_heads]
@@ -225,6 +245,15 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
     if count == 1 and max(tried, key=lambda key: int(tried[key][1]), default=None) in kept:
         due.clear()     # (a round of one place takes one of them every other time, else no other would have a turn)
     again[:] = [row[-1] for row in sorted(due)[:max(1, count // RETRIES)]]
+    # One each job at most, so that each starts at once; in a round of a few places, only when none of the others is due.
+    room = min(SHARDS, count // 4) if count > 3 else int(not again)
+    first_turn.sort()
+    waiting.update({key: ("to check alone, first in a round", int((tried.get(key) or [0])[0]), now) for *_, key in first_turn})
+    alone.clear()
+    alone.update(row[-1] for row in first_turn[:room])
+    again[:0] = [row[-1] for row in first_turn[:room]]
+    if first_turn:
+        log(f"{len(first_turn)} handed on by a job to be checked alone, {len(alone)} of them in this round")
     places.clear()
     places.update((row[-1], row[:-1]) for row in sorted(found))
     return again + [*places]
@@ -259,10 +288,36 @@ def absent(ids):
     return {row.split()[0] for row in rows if row.endswith(" missing")}
 
 
-def size_of(name, merge, blob):
+def at_once(ask, items):
+    """[ask(*item)], ASK calls at a time, one try each. After the first that gives no answer no other is made: they are
+    None, and the caller asks for them in its own patient way."""
+    stopped = []
+
+    def one(item):
+        try:
+            answer = None if stopped else ask(*item)
+        except (OSError, subprocess.SubprocessError):
+            answer = None
+        if answer is None:
+            stopped.append(item)
+        return answer
+    with ThreadPoolExecutor(ASK) as pool:
+        return list(pool.map(one, items))
+
+
+def described(name, merge, _blob=None):
+    return ("api", f"repos/{os.environ['GITHUB_REPOSITORY']}/contents/{quote(name)}?ref={merge}",
+            "--jq", "[.size, .sha] | @tsv")
+
+
+def description(*item):
+    done = subprocess.run(["gh", *described(*item)], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60)
+    return done.stdout if done.returncode == 0 else None
+
+
+def size_of(name, merge, blob, answer=None):
     """The size of a pull request's file, from GitHub's description of it: nothing is downloaded with Git before this."""
-    size, found = remote("api", f"repos/{os.environ['GITHUB_REPOSITORY']}/contents/{quote(name)}?ref={merge}",
-                         "--jq", "[.size, .sha] | @tsv", program="gh").split()
+    size, found = (answer or remote(*described(name, merge), program="gh")).split()
     if found != blob:
         raise ValueError("GitHub describes another file under this name (a link?)")
     return int(size)
@@ -278,6 +333,40 @@ def file_limit(name):
             if len(row) == 2 and row[0] == problem and row[1].isdigit():
                 cap = max(cap, min(int(row[1]), 4096))
     return cap * 1024
+
+
+def content(blob):
+    """One file's contents from the REST API into the repository, if they give this very id."""
+    done = subprocess.run(["gh", "api", "-H", "Accept: application/vnd.github.raw+json",
+                           f"repos/{os.environ['GITHUB_REPOSITORY']}/git/blobs/{blob}"],
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60)
+    if done.returncode or hashlib.sha1(b"blob %d\0" % len(done.stdout) + done.stdout).hexdigest() != blob:
+        return None
+    subprocess.run(["git", "hash-object", "-w", "--stdin"], input=done.stdout, stdout=subprocess.DEVNULL, check=True)
+    return blob
+
+
+def fetch_contents(lost):
+    """These blobs, all with one Git read; when GitHub refuses it twice, from the REST API (its own hourly limit, which the
+    whole repository shares: only when plenty is left), and what that does not give with Git again."""
+    def ask(ids, **more):
+        remote("-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "--no-tags", "--no-write-fetch-head",
+               "--recurse-submodules=no", "--filter=blob:none", "--stdin", "origin", lines=sorted(ids), **more)
+    try:
+        return ask(lost, tries=2)
+    except Refused:
+        try:
+            spare = int(subprocess.run(["gh", "api", "rate_limit", "--jq", ".resources.core.remaining"], text=True,
+                                       capture_output=True, check=True, timeout=60).stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            spare = 0
+        if spare >= SPARE + len(lost):
+            at_once(content, [(blob,) for blob in sorted(lost)])
+            left = absent(lost)
+            log(f"GitHub refused the Git read of {len(lost)} files: {len(lost) - len(left)} came from the REST API")
+            lost = left
+    if lost:
+        ask(lost)
 
 
 def main_changes(current_main):
@@ -314,7 +403,7 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
     seven times in a row), and a check reads a few: those the linter wants (tools/proof_checkout.py) and every module
     of theirs that a file names, directly or not. A module main does not have stays missing, as in a full checkout."""
     from proof_checkout import lint_prerequisites
-    path, needs, used, sizes, parents, left, dependencies, own_blob = {}, {}, {}, {}, {}, {}, {}, {}
+    path, needs, used, sizes, parents, left, dependencies, own_blob, asked_size = ({} for _ in range(9))
     changed_modules = module_paths(changed)
     budget_full = False
 
@@ -374,15 +463,23 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
                     raise ValueError("the submitted path is not a blob")
                 needs[key] = {*own.values(), *on_main.values(),
                               *(blob for name, blob in known.items() if name != CATALOGUE)}
-                sizes[key] = size_of(name, merge, own[name])
-                limit = file_limit(name)
-                if limit == file_limit(""):     # (a proof allowed to be larger gets its check, however long)
-                    own_blob[key] = own[name]
-                if sizes[key] > limit:
-                    leave(key, f"its file has {sizes[key]:,} bytes, more than the checker limit of {limit:,}")
+                asked_size[key] = name, merge, own[name]
         except Refused:
             raise
         except Exception as error:   # whatever one pull request holds, the others are checked
+            leave(key, f"not prepared ({type(error).__name__}: {str(error)[:200]!a})")
+    answers = at_once(description, list(asked_size.values()))
+    for (key, (name, merge, blob)), answer in zip(asked_size.items(), answers):
+        try:
+            sizes[key] = size_of(name, merge, blob, answer)
+            limit = file_limit(name)
+            if limit == file_limit(""):     # (a proof allowed to be larger gets its check, however long)
+                own_blob[key] = blob
+            if sizes[key] > limit:
+                leave(key, f"its file has {sizes[key]:,} bytes, more than the checker limit of {limit:,}")
+        except Refused:
+            raise
+        except Exception as error:
             leave(key, f"not prepared ({type(error).__name__}: {str(error)[:200]!a})")
     while sizes and bytes_before + sum(sizes.values()) > ROUND_BYTES:
         budget_full = True
@@ -396,8 +493,7 @@ def files(taken, merges, seen, unreported, module, changed, used_before=(), byte
             leave(most, f"the round's checks would read more than {ALL} merged files, {len(used[most])} of them for it")
         want = {i for key in path for i in (*needs[key], *used[key].values())}
         if lost := absent(want):
-            remote("-c", "fetch.negotiationAlgorithm=noop", "fetch", "-q", "--no-tags", "--no-write-fetch-head",
-                   "--recurse-submodules=no", "--filter=blob:none", "--stdin", "origin", lines=sorted(lost))
+            fetch_contents(lost)
             if absent(want):
                 raise Failed("GitHub left out files of the round")
         found = False
@@ -538,9 +634,12 @@ def main():
     tried, recheck, done = heads(out / "tried.tsv"), heads(out / "recheck.tsv"), heads(out / "done.tsv")
     if rows:
         with open(out / "round.tsv", "w") as table_file, open(out / "recheck.tsv", "a") as rechecked:
-            for index, row in enumerate(rows):
+            load = [0] * jobs       # (in turn, unless a job has one to check alone)
+            for row in rows:
                 key = row[:2]
-                print(index % jobs, *row, sep="\t", file=table_file)
+                job = load.index(min(load))
+                load[job] += ALONE if key in alone else 1
+                print(job, *row, *(["alone"] if key in alone else []), sep="\t", file=table_file)
                 if key not in recheck and (key in first or key in done or key in tried):
                     print(*key, (done.get(key) or [0])[0], sep="\t", file=rechecked)
         result.update(commit=local("rev-parse", "HEAD").strip(), sha256=pack(Path(os.environ["SOURCE"]), used))

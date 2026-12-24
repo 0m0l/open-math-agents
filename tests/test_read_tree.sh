@@ -369,6 +369,57 @@ for wrong in 429 cut content missing; do
   diff "$T/refs" <("$real" -C "$T/w8" for-each-ref) && [[ -z $(find "$T/w8/.git" -name 'fast_import_crash*') && ! -e $T/w8/.git/shallow ]] || fail "4b: $wrong: something is left"
 done
 
+# 4d. part, by batch-check.yml's own step: when GitHub refuses the Git read of main twice, the archive gives the repository that the
+# Git read gives: commit, folders, the selected contents and no others, references, settings, files. The next Git reads work on it.
+python3 -I - "$here/.github/workflows/batch-check.yml" > "$T/main.sh" <<'PY'
+import sys, yaml
+steps = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))["jobs"]["census"]["steps"]
+print(steps[0]["run"]); assert steps[0]["name"].startswith("Read main") and set(steps[0]["env"]) == {"GH_TOKEN"}
+PY
+"$real" -C "$T/srv/o/r" update-ref refs/heads/main "$merge"   # (main itself is a merge here, with two parents)
+mkdir -p "$T/temp"
+cat > "$T/bin/gh" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >> "$T/calls"
+[[ \${GH_DOWN:-} != 1 ]] || { echo "gh: HTTP 429" >&2; exit 1; }
+case "\$*" in
+  "api repos/o/r/git/ref/heads/main --jq .object.sha") exec "$real" -C "$T/srv/o/r" rev-parse refs/heads/main ;;
+  "api -H Accept: application/vnd.github.raw+json repos/o/r/contents/.github/read_tree.sh?ref=$merge") exec cat "$script" ;;
+esac
+exit 1
+EOF
+chmod +x "$T/bin/gh"
+main() { # <what the archive has> <fetches refused>: the step, in a new folder
+  rm -rf "${T:?}/w10" "$T/fetches" "$T/waits" "$T/calls"; touch "$T/fetches" "$T/waits" "$T/calls"; mkdir "$T/w10"
+  ( cd "$T/w10" && PATH="$T/bin:$PATH" RUNNER_TEMP="$T/temp" ARCHIVE=$1 REFUSE=$2 bash -e "$T/main.sh" ) > "$T/out" 2>&1
+}
+state() { # everything the later steps can see
+  ( cd "$1"; "$real" rev-parse HEAD; "$real" for-each-ref; cat .git/shallow .git/info/sparse-checkout; "$real" ls-files -s -t; "$real" config --local -l | sort
+    "$real" --no-lazy-fetch cat-file --batch-all-objects --batch-check | sort; "$real" --no-lazy-fetch status --porcelain; list .
+    ls .git/objects/pack | sed -n 's/.*\.//p' | sort -u ) 2> /dev/null
+}
+main "" 0 || fail "4d: Git's own read"
+[[ $(wc -l < "$T/calls") == 0 && $(fetches) == 1 && ! -s $T/waits ]] || fail "4d: an API call when Git answers"
+state "$T/w10" > "$T/state"; grep -q '^S .*proofs/' "$T/state" && [[ -e $T/w10/tools/t.sh && ! -e $T/w10/proofs ]] || fail "4d: the test's own state"
+main "" 99 || fail "4d: refused, and no archive used"
+[[ $(fetches) == 2 && $(wc -l < "$T/waits") == 1 ]] || fail "4d: $(fetches) fetches, waits $(xargs < "$T/waits")"
+state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: another state than Git's"
+"$real" -C "$T/w10" fsck --connectivity-only > "$T/out" 2>&1 || fail "4d: fsck"
+! grep -rqaF -e "$GH_TOKEN" -e "$basic" "$T/w10/.git" "$T/temp" || fail "4d: the token is on the disk"
+"$real" -C "$T/w10" fetch -q --no-tags --no-write-fetch-head --depth 2 --filter=blob:none origin "+$prh:refs/oma/m/1" 2> "$T/out" || fail "4d: the next read"
+[[ $("$real" -C "$T/w10" --no-lazy-fetch diff-tree -r --name-only "$base" "$prh") == content/proposals/new-one.json ]] || fail "4d: what the next read brought"
+# Git gives the commit and not the files: the archive too. Anything wrong with the archive: nothing of it is used, a wait, Git again.
+GIT_NO_LAZY_FETCH=1 main "" 0 || fail "4d: the files refused"
+[[ $(fetches) == 1 && $(wc -l < "$T/waits") == 1 ]] || fail "4d: main was read twice"; state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: the files refused: another state"
+for wrong in 429 cut header content mode missing extra commit; do
+  main "$wrong" 2 || fail "4d: $wrong"
+  [[ $(fetches) == 3 && $(wc -l < "$T/waits") == 2 ]] || fail "4d: $wrong: $(fetches) fetches"
+  state "$T/w10" | diff "$T/state" - > "$T/out" || fail "4d: $wrong: another state"
+done
+main content 99 && fail "4d: green without main"
+GH_DOWN=1 main "" 99 && fail "4d: green without GitHub"
+[[ $(fetches) == 5 && $(wc -l < "$T/waits") == 4 ]] || fail "4d: $(fetches) tries"
+
 # 4c. A pull request's .gitattributes asks for git-lfs: the files on the disk are still Git's.
 printf '#!/usr/bin/env bash\n[[ ${GIT_LFS_SKIP_SMUDGE:-} == 1 ]] && exec cat\ncat > /dev/null; echo other\n' > "$T/bin/smudge"; chmod +x "$T/bin/smudge"
 ( cd "$T/seed"; "$real" checkout -q --detach; echo '*.sh filter=lfs' > .gitattributes; "$real" add -A; "$real" commit -qm lfs; "$real" push -q "$T/srv/o/r" HEAD:refs/heads/lfs )
