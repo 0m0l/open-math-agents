@@ -1,27 +1,16 @@
 import OMAStatements.S_mo_294283
-
-/-!
-Source: https://mathoverflow.net/questions/294283
-Credit: @Kay0k1
-
-Explicit nonabelian BG nerve coordinates: homogeneous simplices modulo simultaneous left translation correspond bijectively to normalized tuples via a chosen vertex. No stack realization theorem.
--/
-
-open OMA.S_mo_294283
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_294283.main := by
-  intro G inst n q
-  constructor
-  · intro a
-    refine ⟨fun i => Option.elim i 1 a, ?_⟩
-    funext i; change (1 : G)⁻¹ * a i = a i; simp
-  · intro x y
-    constructor
-    · intro h
-      refine ⟨y none * (x none)⁻¹, ?_⟩
-      intro i; cases i with
-      | none => simp [mul_assoc]
-      | some i =>
-        rw [mul_assoc, show (x none)⁻¹ * x (some i) = (y none)⁻¹ * y (some i) from congrFun h i]
-        simp
-    · rintro ⟨g,h⟩; funext i; simp [q,h,mul_assoc]
+  intro G _ n q
+  refine ⟨fun t => ⟨fun o => o.elim 1 t, funext fun i => by simp [q]⟩, fun x y => ⟨fun h => ?_, ?_⟩⟩
+  · refine ⟨y none * (x none)⁻¹, fun o => ?_⟩
+    cases o with
+    | none => simp
+    | some i =>
+      have := congrFun h i
+      simp only [q] at this
+      rw [mul_assoc, this, mul_inv_cancel_left]
+  · rintro ⟨g, hg⟩
+    funext i
+    simp [q, hg, mul_assoc]
