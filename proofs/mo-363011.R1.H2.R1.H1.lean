@@ -1,146 +1,125 @@
 import OMAReductions.R_mo_363011_R1_H2_R1
 
-/-- Tight rational bracket for `Real.exp x` via `Real.exp_bound` with 8 terms (`|x| ≤ 1`). -/
-private lemma exp_bounds_8 {x : ℝ} (hx : |x| ≤ 1) :
-    (∑ m ∈ Finset.range 8, x ^ m / (m.factorial : ℝ)) - |x| ^ 8 * ((8 + 1 : ℝ) / ((8 : ℕ).factorial * 8)) ≤
-      Real.exp x ∧
-    Real.exp x ≤
-      (∑ m ∈ Finset.range 8, x ^ m / (m.factorial : ℝ)) + |x| ^ 8 * ((8 + 1 : ℝ) / ((8 : ℕ).factorial * 8)) := by
-  have h := Real.exp_bound hx (n := 8) (by norm_num)
-  rw [abs_le] at h
-  exact ⟨by linarith, by linarith⟩
+private lemma exp_lo_five (x : ℝ) (hx0 : 0 ≤ x) :
+    1 + x + x ^ 2 / 2 + x ^ 3 / 6 + x ^ 4 / 24 ≤ Real.exp x := by
+  have h := Real.sum_le_exp_of_nonneg hx0 5
+  norm_num [Finset.sum_range_succ, Nat.factorial] at h
+  linarith
 
-/-- A rational `q` with `10 < q.den ≤ 20` cannot lie inside an open interval `(lo, hi)`
-if for every integer `d ∈ [11, 20]` no integer `m` satisfies `d * lo < m < d * hi`. -/
-private lemma rat_not_mem_Ioo_den_11_20 {x lo hi : ℝ} (hlo : lo < x) (hhi : x < hi)
-    (hgap : ∀ d : ℕ, 11 ≤ d → d ≤ 20 → ∀ m : ℤ, ¬ ((d : ℝ) * lo < (m : ℝ) ∧ (m : ℝ) < (d : ℝ) * hi))
-    {q : ℚ} (h1 : 10 < q.den) (h2 : q.den ≤ 20) : x ≠ (q : ℝ) := by
-  intro heq
-  have hd_pos : (0 : ℝ) < (q.den : ℝ) := by exact_mod_cast (by omega : 0 < q.den)
-  have hmul : (q.den : ℝ) * (q : ℝ) = (q.num : ℝ) := by
-    have := Rat.cast_def (K := ℝ) q
-    rw [this]
-    field_simp [hd_pos.ne']
-  have hlo' : (q.den : ℝ) * lo < (q.num : ℝ) := by
-    rw [← hmul, ← heq]
-    exact mul_lt_mul_of_pos_left hlo hd_pos
-  have hhi' : (q.num : ℝ) < (q.den : ℝ) * hi := by
-    rw [← hmul, ← heq]
-    exact mul_lt_mul_of_pos_left hhi hd_pos
-  exact hgap q.den (by omega) h2 q.num ⟨hlo', hhi'⟩
+private lemma exp_hi_five (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    Real.exp x ≤ 1 + x + x ^ 2 / 2 + x ^ 3 / 6 + x ^ 4 / 24 + x ^ 5 / 100 := by
+  have h := Real.exp_bound (x := x) (n := 5) (by simpa [abs_of_nonneg hx0] using hx1)
+    (by norm_num)
+  norm_num [Finset.sum_range_succ, Nat.factorial, abs_of_nonneg hx0] at h
+  have h1 := (abs_le.mp h).2
+  linarith
 
-private lemma no_int_between (k : ℤ) {m : ℤ} {lo hi : ℝ}
-    (hlo : (k : ℝ) ≤ lo) (hhi : hi ≤ (k : ℝ) + 1)
-    (hmlo : lo < (m : ℝ)) (hmhi : (m : ℝ) < hi) : False := by
-  have h1 : (k : ℝ) < (m : ℝ) := lt_of_le_of_lt hlo hmlo
-  have h2 : (m : ℝ) < (k + 1 : ℤ) := by
-    have : ((k + 1 : ℤ) : ℝ) = (k : ℝ) + 1 := by push_cast; ring
-    rw [this]; exact lt_of_lt_of_le hmhi hhi
-  have hk1 : k < m := by exact_mod_cast h1
-  have hk2 : m < k + 1 := by exact_mod_cast h2
-  omega
-
-theorem OMA.solution : OMA.R_mo_363011_R1_H2_R1.H1 := by
-  intro ω hω hΩ q hq1 hq2
-  -- Step 1: Bracket ω ∈ (0.567, 0.5675) using monotonicity of x ↦ x * exp x on (0, ∞).
-  have hω_lo : (0.567 : ℝ) < ω := by
-    by_contra hle
-    push_neg at hle
-    have hmul : ω * Real.exp ω ≤ (0.567 : ℝ) * Real.exp (0.567 : ℝ) :=
-      mul_le_mul hle (Real.exp_le_exp.mpr hle) (Real.exp_pos _).le (by norm_num)
-    have hb := (exp_bounds_8 (x := (0.567 : ℝ)) (by norm_num)).2
-    have he : Real.exp (0.567 : ℝ) < 1.7635 := by
-      simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-        Nat.factorial] at hb
-      norm_num at hb
-      linarith
-    have : ω * Real.exp ω < 1 := by nlinarith
+private lemma omega_bounds (ω : ℝ) (hω : 0 < ω) (he : ω * Real.exp ω = 1) :
+    (567 : ℝ) / 1000 < ω ∧ ω < 568 / 1000 := by
+  have hlo : (567 : ℝ) / 1000 * Real.exp (567 / 1000) < 1 := by
+    have := exp_hi_five (567 / 1000) (by norm_num) (by norm_num)
+    norm_num at this
     linarith
-  have hω_hi : ω < (0.5675 : ℝ) := by
-    by_contra hle
-    push_neg at hle
-    have hmul : (0.5675 : ℝ) * Real.exp (0.5675 : ℝ) ≤ ω * Real.exp ω :=
-      mul_le_mul hle (Real.exp_le_exp.mpr hle) (Real.exp_pos _).le (by linarith)
-    have hb := (exp_bounds_8 (x := (0.5675 : ℝ)) (by norm_num)).1
-    have he : (1.7635 : ℝ) < Real.exp (0.5675 : ℝ) := by
-      simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-        Nat.factorial] at hb
-      norm_num at hb
-      linarith
-    have : 1 < ω * Real.exp ω := by nlinarith
+  have hhi : (1 : ℝ) < 568 / 1000 * Real.exp (568 / 1000) := by
+    have := exp_lo_five (568 / 1000) (by norm_num)
+    norm_num at this
     linarith
   constructor
-  · -- Part 1: exp(-π * ω / 2) ∈ (0.4095, 0.4110), misses all rationals with 11 ≤ den ≤ 20.
-    have hpi_lo : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
-    have hpi_hi : Real.pi < (3.1416 : ℝ) := Real.pi_lt_d4
-    have harg_lo : (-0.892 : ℝ) < -(Real.pi * ω) / 2 := by nlinarith
-    have harg_hi : -(Real.pi * ω) / 2 < (-0.890 : ℝ) := by nlinarith
-    have ha_lo : (0.4095 : ℝ) < Real.exp (-(Real.pi * ω) / 2) := by
-      have hb := (exp_bounds_8 (x := (-0.892 : ℝ)) (by norm_num)).1
-      have h1 : (0.4095 : ℝ) < Real.exp (-0.892 : ℝ) := by
-        simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-          Nat.factorial] at hb
-        norm_num at hb
-        linarith
-      exact h1.trans (Real.exp_lt_exp.mpr harg_lo)
-    have ha_hi : Real.exp (-(Real.pi * ω) / 2) < (0.4110 : ℝ) := by
-      have hb := (exp_bounds_8 (x := (-0.890 : ℝ)) (by norm_num)).2
-      have h1 : Real.exp (-0.890 : ℝ) < (0.4110 : ℝ) := by
-        simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-          Nat.factorial] at hb
-        norm_num at hb
-        linarith
-      exact (Real.exp_lt_exp.mpr harg_hi).trans h1
-    refine rat_not_mem_Ioo_den_11_20 ha_lo ha_hi ?_ hq1 hq2
-    intro d hd1 hd2 m ⟨hmlo, hmhi⟩
-    interval_cases d
-    · exact no_int_between 4 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 4 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 5 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 5 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 6 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 6 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 6 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 7 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 7 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 8 (by norm_num) (by norm_num) hmlo hmhi
-  · -- Part 2: 2^ω ∈ (1.480, 1.483), misses all rationals with 11 ≤ den ≤ 20.
-    have hlog_lo : (0.6931 : ℝ) < Real.log 2 := by
-      linarith [Real.log_two_gt_d9]
-    have hlog_hi : Real.log 2 < (0.6932 : ℝ) := by
-      linarith [Real.log_two_lt_d9]
-    have harg_lo : (0.392 : ℝ) < Real.log 2 * ω := by nlinarith
-    have harg_hi : Real.log 2 * ω < (0.394 : ℝ) := by nlinarith
-    have hrpow : Real.rpow 2 ω = Real.exp (Real.log 2 * ω) :=
-      Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2) ω
-    have hb_lo : (1.479 : ℝ) < Real.rpow 2 ω := by
-      rw [hrpow]
-      have hb := (exp_bounds_8 (x := (0.392 : ℝ)) (by norm_num)).1
-      have h1 : (1.479 : ℝ) < Real.exp (0.392 : ℝ) := by
-        simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-          Nat.factorial] at hb
-        norm_num at hb
-        linarith
-      exact h1.trans (Real.exp_lt_exp.mpr harg_lo)
-    have hb_hi : Real.rpow 2 ω < (1.483 : ℝ) := by
-      rw [hrpow]
-      have hb := (exp_bounds_8 (x := (0.394 : ℝ)) (by norm_num)).2
-      have h1 : Real.exp (0.394 : ℝ) < (1.483 : ℝ) := by
-        simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
-          Nat.factorial] at hb
-        norm_num at hb
-        linarith
-      exact (Real.exp_lt_exp.mpr harg_hi).trans h1
-    refine rat_not_mem_Ioo_den_11_20 hb_lo hb_hi ?_ hq1 hq2
-    intro d hd1 hd2 m ⟨hmlo, hmhi⟩
-    interval_cases d
-    · exact no_int_between 16 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 17 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 19 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 20 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 22 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 23 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 25 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 26 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 28 (by norm_num) (by norm_num) hmlo hmhi
-    · exact no_int_between 29 (by norm_num) (by norm_num) hmlo hmhi
+  · by_contra! h
+    have hmul : ω * Real.exp ω ≤ (567 : ℝ) / 1000 * Real.exp (567 / 1000) :=
+      mul_le_mul h (Real.exp_le_exp.mpr h) (Real.exp_pos _).le (by norm_num)
+    linarith
+  · by_contra! h
+    have hmul : (568 : ℝ) / 1000 * Real.exp (568 / 1000) ≤ ω * Real.exp ω :=
+      mul_le_mul h (Real.exp_le_exp.mpr h) (Real.exp_pos _).le hω.le
+    linarith
+
+private lemma exp_interval (ω : ℝ) (ha : (567 : ℝ) / 1000 < ω) (hb : ω < 568 / 1000) :
+    (2 : ℝ) / 5 < Real.exp (-(Real.pi * ω) / 2) ∧
+      Real.exp (-(Real.pi * ω) / 2) < 7 / 17 := by
+  have hωpos : (0 : ℝ) < ω := by linarith
+  have hm1 : (3.14 : ℝ) * (567 / 1000) < Real.pi * ω := by
+    calc (3.14 : ℝ) * (567 / 1000) < Real.pi * (567 / 1000) := by linarith [Real.pi_gt_d2]
+      _ < Real.pi * ω := mul_lt_mul_of_pos_left ha (by linarith [Real.pi_gt_d2])
+  have hm2 : Real.pi * ω < (3.15 : ℝ) * (568 / 1000) := by
+    calc Real.pi * ω < (3.15 : ℝ) * ω := mul_lt_mul_of_pos_right Real.pi_lt_d2 hωpos
+      _ < (3.15 : ℝ) * (568 / 1000) := by linarith
+  have he1 : (17 : ℝ) / 7 < Real.exp (89 / 100) := by
+    have := exp_lo_five (89 / 100) (by norm_num)
+    norm_num at this
+    linarith
+  have he2 : Real.exp (895 / 1000) < (5 : ℝ) / 2 := by
+    have := exp_hi_five (895 / 1000) (by norm_num) (by norm_num)
+    norm_num at this
+    linarith
+  have hlo : (2 : ℝ) / 5 < Real.exp (-895 / 1000) := by
+    rw [show (-895 : ℝ) / 1000 = -(895 / 1000) by ring, Real.exp_neg, ← one_div,
+      lt_div_iff₀ (Real.exp_pos _)]
+    linarith
+  have hhi : Real.exp (-89 / 100) < (7 : ℝ) / 17 := by
+    rw [show (-89 : ℝ) / 100 = -(89 / 100) by ring, Real.exp_neg, ← one_div,
+      div_lt_iff₀ (Real.exp_pos _)]
+    linarith
+  exact ⟨hlo.trans (Real.exp_lt_exp.mpr (by linarith)),
+    (Real.exp_lt_exp.mpr (by linarith)).trans hhi⟩
+
+private lemma rpow_interval (ω : ℝ) (ha : (567 : ℝ) / 1000 < ω) (hb : ω < 568 / 1000) :
+    (28 : ℝ) / 19 < Real.rpow 2 ω ∧ Real.rpow 2 ω < 3 / 2 := by
+  have hl1 : (693 : ℝ) / 1000 < Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hl2 : Real.log 2 < (694 : ℝ) / 1000 := by linarith [Real.log_two_lt_d9]
+  have hm1 : (693 : ℝ) / 1000 * (567 / 1000) < Real.log 2 * ω := by
+    calc (693 : ℝ) / 1000 * (567 / 1000) < Real.log 2 * (567 / 1000) := by linarith
+      _ < Real.log 2 * ω := mul_lt_mul_of_pos_left ha (by linarith)
+  have hm2 : Real.log 2 * ω < (694 : ℝ) / 1000 * (568 / 1000) := by
+    calc Real.log 2 * ω < (694 : ℝ) / 1000 * ω := mul_lt_mul_of_pos_right hl2 (by linarith)
+      _ < (694 : ℝ) / 1000 * (568 / 1000) := by linarith
+  have h1 : (28 : ℝ) / 19 < Real.exp (392 / 1000) := by
+    have := exp_lo_five (392 / 1000) (by norm_num)
+    norm_num at this
+    linarith
+  have h2 : Real.exp (395 / 1000) < (3 : ℝ) / 2 := by
+    have := exp_hi_five (395 / 1000) (by norm_num) (by norm_num)
+    norm_num at this
+    linarith
+  change (28 : ℝ) / 19 < (2 : ℝ) ^ ω ∧ (2 : ℝ) ^ ω < 3 / 2
+  rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
+  exact ⟨h1.trans (Real.exp_lt_exp.mpr (by linarith)),
+    (Real.exp_lt_exp.mpr (by linarith)).trans h2⟩
+
+private lemma farey_den_bound (q : ℚ) (a b c d : ℤ) (hb : 0 < b) (hd : 0 < d)
+    (hdet : b * c - a * d = 1)
+    (hlo : (a : ℝ) / (b : ℝ) < (q : ℝ))
+    (hhi : (q : ℝ) < (c : ℝ) / (d : ℝ)) : b + d ≤ (q.den : ℤ) := by
+  have hqden : (0 : ℝ) < (q.den : ℝ) := by exact_mod_cast q.den_pos
+  have hbr : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb
+  have hdr : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hd
+  rw [Rat.cast_def] at hlo hhi
+  have h1 : a * (q.den : ℤ) < q.num * b := by
+    exact_mod_cast (div_lt_div_iff₀ hbr hqden).mp hlo
+  have h2 : q.num * d < c * (q.den : ℤ) := by
+    exact_mod_cast (div_lt_div_iff₀ hqden hdr).mp hhi
+  have h1' : 1 ≤ q.num * b - a * (q.den : ℤ) := by omega
+  have h2' : 1 ≤ c * (q.den : ℤ) - q.num * d := by omega
+  calc b + d = b * 1 + d * 1 := by ring
+    _ ≤ b * (c * (q.den : ℤ) - q.num * d) + d * (q.num * b - a * (q.den : ℤ)) :=
+      add_le_add (mul_le_mul_of_nonneg_left h2' hb.le) (mul_le_mul_of_nonneg_left h1' hd.le)
+    _ = (b * c - a * d) * (q.den : ℤ) := by ring
+    _ = (q.den : ℤ) := by rw [hdet, one_mul]
+
+theorem OMA.solution : OMA.R_mo_363011_R1_H2_R1.H1 := by
+  intro ω hω he q _hq10 hq20
+  obtain ⟨ha, hb⟩ := omega_bounds ω hω he
+  obtain ⟨hx1, hx2⟩ := exp_interval ω ha hb
+  obtain ⟨hy1, hy2⟩ := rpow_interval ω ha hb
+  have hden : (q.den : ℤ) ≤ 20 := by exact_mod_cast hq20
+  constructor
+  · intro h
+    rw [h] at hx1 hx2
+    have hge := farey_den_bound q 2 5 7 17 (by norm_num) (by norm_num) (by norm_num)
+      (by simpa using hx1) (by simpa using hx2)
+    omega
+  · intro h
+    rw [h] at hy1 hy2
+    have hge := farey_den_bound q 28 19 3 2 (by norm_num) (by norm_num) (by norm_num)
+      (by simpa using hy1) (by simpa using hy2)
+    omega
