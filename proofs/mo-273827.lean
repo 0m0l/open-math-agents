@@ -1,496 +1,443 @@
 import OMAStatements.S_mo_273827
 import Mathlib
 
-namespace OMA.S_mo_273827.Aux
+namespace OMA_H_S
+open OMA.S_mo_273827 Real
 
-open OMA.S_mo_273827
-
-private lemma den_pos_of_sq_le_one (t x : ℝ) (hx : x ^ 2 ≤ 1) :
-    0 < Real.cosh t + Real.sinh t * x := by
-  have h1 : Real.cosh t ^ 2 - Real.sinh t ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq t
-  have hch : 0 < Real.cosh t := Real.cosh_pos t
-  have hsq_lt : (Real.sinh t * x) ^ 2 < Real.cosh t ^ 2 := by
-    have : Real.sinh t ^ 2 * x ^ 2 ≤ Real.sinh t ^ 2 * 1 :=
-      mul_le_mul_of_nonneg_left hx (sq_nonneg _)
-    nlinarith
-  by_contra hle
-  push Not at hle
-  nlinarith
-
-private lemma boost_group (s t : ℝ) (x y : Mink 2) :
-    boost 0 x = x ∧
-    boost (s + t) x = boost s (boost t x) ∧
-    minkForm 2 (boost t x) (boost t y) = minkForm 2 x y ∧
-    (inH 2 x → inH 2 (boost t x)) ∧
-    (inLight 2 x → inLight 2 (boost t x)) ∧
-    (0 < x.1 → boostDisk t (proj 2 x) = proj 2 (boost t x)) := by
-  have h0 : boost 0 x = x := by
-    refine Prod.ext (by simp [boost]) ?_
-    funext i; fin_cases i <;> simp [boost]
-  have hadd : boost (s + t) x = boost s (boost t x) := by
-    refine Prod.ext ?_ ?_
-    · simp only [boost, Real.cosh_add, Real.sinh_add, Matrix.cons_val_zero]; ring
-    · funext i; fin_cases i
-      · simp only [boost, Real.cosh_add, Real.sinh_add, Fin.isValue, Fin.zero_eta, Matrix.cons_val_zero]; ring
-      · simp [boost, Fin.isValue, Fin.mk_one, Matrix.cons_val_one]
-  have hform : ∀ u v : Mink 2, minkForm 2 (boost t u) (boost t v) = minkForm 2 u v := fun u v => by
-    simp only [minkForm, boost, Fin.sum_univ_two, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one]
-    have h1 := Real.cosh_sq_sub_sinh_sq t
-    linear_combination (u.2 0 * v.2 0 - u.1 * v.1) * h1
-  have htime : ∀ z : Mink 2, minkForm 2 z z ≤ 0 → 0 < z.1 → 0 < (boost t z).1 := by
-    intro z hmf hz1
-    simp only [minkForm, Fin.sum_univ_two] at hmf
-    have hsq : (z.2 0 / z.1) ^ 2 ≤ 1 := by
-      have : z.2 0 ^ 2 ≤ z.1 ^ 2 := by nlinarith [sq_nonneg (z.2 1)]
-      rw [div_pow, div_le_one (sq_pos_of_pos hz1)]; exact this
-    have hp := den_pos_of_sq_le_one t (z.2 0 / z.1) hsq
-    have heq : (boost t z).1 = z.1 * (Real.cosh t + Real.sinh t * (z.2 0 / z.1)) := by
-      simp only [boost]; field_simp [hz1.ne']
-    rw [heq]; exact mul_pos hz1 hp
-  refine ⟨h0, hadd, hform x y,
-    fun ⟨hm, h1⟩ => ⟨by rw [hform x x]; exact hm, htime x hm.le h1⟩,
-    fun ⟨hm, h1⟩ => ⟨by rw [hform x x]; exact hm, htime x hm.le h1⟩,
-    fun h1 => ?_⟩
-  funext i; fin_cases i
-  · simp only [boostDisk, proj, boost, Fin.isValue, Fin.zero_eta, Matrix.cons_val_zero]
-    field_simp [h1.ne']
-  · simp only [boostDisk, proj, boost, Fin.isValue, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero]
-    field_simp [h1.ne']
-
-private lemma proj_part (n : ℕ) :
-    (∀ x : Mink n, inH n x → proj n x ∈ kleinDisk n) ∧
-    (∀ u ∈ kleinDisk n, ∃ x : Mink n, inH n x ∧ proj n x = u) ∧
-    (∀ x : Mink n, inLight n x → proj n x ∈ idealSphere n) ∧
-    (∀ u ∈ idealSphere n, ∃ x : Mink n, inLight n x ∧ proj n x = u) ∧
-    (∀ x y : Mink n, 0 < x.1 → 0 < y.1 →
-      (proj n x = proj n y ↔ ∃ c : ℝ, 0 < c ∧ y = (c * x.1, c • x.2))) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro x ⟨hm, h1⟩
-    simp only [minkForm] at hm
-    simp only [kleinDisk, Set.mem_ofPred_eq, proj, div_pow, ← Finset.sum_div]
-    rw [div_lt_one (sq_pos_of_pos h1)]
-    have : ∑ i : Fin n, x.2 i ^ 2 < x.1 ^ 2 := by
-      simp_rw [sq] at hm ⊢; linarith
-    exact this
-  · intro u hu
-    refine ⟨(1, u), ⟨?_, zero_lt_one⟩, funext fun i => by simp [proj]⟩
-    simp only [kleinDisk, Set.mem_ofPred_eq] at hu
-    simp only [minkForm, one_mul]
-    simp_rw [← sq]; linarith
-  · intro x ⟨hm, h1⟩
-    simp only [minkForm] at hm
-    simp only [idealSphere, Set.mem_ofPred_eq, proj, div_pow, ← Finset.sum_div]
-    rw [div_eq_one_iff_eq (sq_pos_of_pos h1).ne']
-    simp_rw [sq] at hm ⊢; linarith
-  · intro u hu
-    refine ⟨(1, u), ⟨?_, zero_lt_one⟩, funext fun i => by simp [proj]⟩
-    simp only [idealSphere, Set.mem_ofPred_eq] at hu
-    simp only [minkForm, one_mul]
-    simp_rw [← sq]; linarith
-  · intro x y hx hy
+lemma den_pos (t a : ℝ) (ha : a^2 ≤ 1) : 0 < cosh t + sinh t * a := by
+  have h1 : |sinh t| < cosh t := by
+    rw [abs_lt]
     constructor
-    · intro heq
-      refine ⟨y.1 / x.1, div_pos hy hx, Prod.ext ?_ ?_⟩
-      · field_simp [hx.ne']
-      · funext i
-        have hi := congrFun heq i
-        simp only [proj] at hi
-        change y.2 i = (y.1 / x.1) * x.2 i
-        have : x.2 i * y.1 = y.2 i * x.1 := (div_eq_div_iff hx.ne' hy.ne').mp hi
-        field_simp [hx.ne']; linarith
-    · rintro ⟨c, hc, rfl⟩
-      funext i; simp only [proj, Pi.smul_apply, smul_eq_mul]
-      field_simp [hc.ne', hx.ne']
+    · have := sinh_lt_cosh (-t); rw [sinh_neg, cosh_neg] at this; linarith
+    · exact sinh_lt_cosh t
+  have h2 : |a| ≤ 1 := abs_le_one_iff_mul_self_le_one.2 (by nlinarith)
+  have h3 : |sinh t * a| ≤ |sinh t| := by
+    rw [abs_mul]; exact mul_le_of_le_one_right (abs_nonneg _) h2
+  have := (abs_le.1 h3).1
+  linarith
 
-private lemma boost_free_on_disk (k : ℤ) (u : Fin 2 → ℝ) (hu : u ∈ kleinDisk 2)
-    (hfix : boostDisk (k : ℝ) u = u) : k = 0 := by
-  have hsq : u 0 ^ 2 < 1 := by
-    simp only [kleinDisk, Set.mem_ofPred_eq, Fin.sum_univ_two] at hu
-    nlinarith [sq_nonneg (u 1)]
-  have hden := den_pos_of_sq_le_one (k : ℝ) (u 0) hsq.le
-  have h0 := congrFun hfix 0
-  simp only [boostDisk, Matrix.cons_val_zero] at h0
-  have hm := (div_eq_iff hden.ne').mp h0
-  have hsinh : Real.sinh (k : ℝ) * (1 - u 0 ^ 2) = 0 := by linarith
-  have hs0 : Real.sinh (k : ℝ) = 0 := (mul_eq_zero.mp hsinh).resolve_right (by linarith)
-  have hk0 : (k : ℝ) = 0 := Real.sinh_eq_zero.mp hs0
-  exact_mod_cast hk0
+noncomputable def S (u : Fin 2 → ℝ) : ℝ := log ((1 + u 0) / (1 - u 0)) / 2
 
-private lemma boost_zero_eq (t : ℝ) : boostDisk t 0 = ![Real.tanh t, 0] := by
-  funext i; fin_cases i
-  · simp [boostDisk, Real.tanh_eq_sinh_div_cosh]
-  · simp [boostDisk]
+noncomputable def P (b : Bool) (s : ℝ) : Fin 2 → ℝ := ![sinh s / cosh s, (if b then 1 else -1) / cosh s]
 
-private lemma limit_set_eq :
-    closure {u : Fin 2 → ℝ | ∃ k : ℤ, u = boostDisk (k : ℝ) 0} ∩ idealSphere 2 = limitPts := by
-  ext u
+lemma P_mem (b : Bool) (s : ℝ) : P b s ∈ idealSphere 2 ∧ P b s 1 ≠ 0 := by
+  have hc := (cosh_pos s).ne'
   constructor
-  · rintro ⟨hu_cl, hu_sph⟩
-    have h1 : u 1 = 0 := by
-      by_contra hne
-      have hopen : IsOpen {v : Fin 2 → ℝ | v 1 ≠ 0} :=
-        isOpen_ne.preimage (continuous_apply 1)
-      have hmem : u ∈ {v : Fin 2 → ℝ | v 1 ≠ 0} := hne
-      obtain ⟨w, hw_open, k, rfl⟩ := mem_closure_iff.mp hu_cl _ hopen hmem
-      simp only [Set.mem_ofPred_eq, boost_zero_eq, Matrix.cons_val_one, Matrix.cons_val_zero] at hw_open
-      exact hw_open rfl
-    simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two, h1] at hu_sph
-    have h0sq : u 0 ^ 2 = 1 := by linarith
-    have h0 : u 0 = 1 ∨ u 0 = -1 := sq_eq_one_iff.mp h0sq
-    simp only [limitPts, Set.mem_insert_iff, Set.mem_singleton_iff]
-    rcases h0 with h | h
-    · left; funext i; fin_cases i <;> simp [h, h1]
-    · right; funext i; fin_cases i <;> simp [h, h1]
-  · intro hu
-    simp only [limitPts, Set.mem_insert_iff, Set.mem_singleton_iff] at hu
-    have htanh_pos : Filter.Tendsto (fun n : ℕ => Real.tanh (n : ℝ)) Filter.atTop (nhds 1) := by
-      have heq : ∀ n : ℕ, Real.tanh (n : ℝ) = (1 - Real.exp (-2 * (n : ℝ))) / (1 + Real.exp (-2 * (n : ℝ))) := by
-        intro n
-        rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq]
-        have he : Real.exp (n : ℝ) ≠ 0 := (Real.exp_pos _).ne'
-        have hneg : Real.exp (-(n : ℝ)) = Real.exp (-2 * (n : ℝ)) * Real.exp (n : ℝ) := by
-          rw [← Real.exp_add]; congr 1; ring
-        rw [hneg]; field_simp [he]
-      simp_rw [heq]
-      have hexp0 : Filter.Tendsto (fun n : ℕ => Real.exp (-2 * (n : ℝ))) Filter.atTop (nhds 0) :=
-        Real.tendsto_exp_atBot.comp (Filter.Tendsto.const_mul_atTop_of_neg (by norm_num) tendsto_natCast_atTop_atTop)
-      have hnum : Filter.Tendsto (fun n : ℕ => 1 - Real.exp (-2 * (n : ℝ))) Filter.atTop (nhds 1) := by
-        simpa using tendsto_const_nhds.sub hexp0
-      have hden : Filter.Tendsto (fun n : ℕ => 1 + Real.exp (-2 * (n : ℝ))) Filter.atTop (nhds 1) := by
-        simpa using tendsto_const_nhds.add hexp0
-      have hdiv := hnum.div hden one_ne_zero
-      rw [div_one] at hdiv
-      exact hdiv
-    rcases hu with rfl | rfl
-    · refine ⟨?_, by simp [idealSphere, Fin.sum_univ_two]⟩
-      have hseq : Filter.Tendsto (fun n : ℕ => boostDisk ((n : ℤ) : ℝ) 0) Filter.atTop (nhds ![1, 0]) := by
-        rw [tendsto_pi_nhds]
-        intro i; fin_cases i
-        · simpa [boost_zero_eq] using htanh_pos
-        · simpa [boost_zero_eq] using (tendsto_const_nhds : Filter.Tendsto (fun _ : ℕ => (0 : ℝ)) Filter.atTop (nhds 0))
-      exact mem_closure_of_tendsto hseq (Filter.Eventually.of_forall fun n => ⟨(n : ℤ), rfl⟩)
-    · refine ⟨?_, by simp [idealSphere, Fin.sum_univ_two]⟩
-      have hseq : Filter.Tendsto (fun n : ℕ => boostDisk ((-(n : ℤ)) : ℝ) 0) Filter.atTop (nhds ![-1, 0]) := by
-        rw [tendsto_pi_nhds]
-        intro i; fin_cases i
-        · simpa [boost_zero_eq, Real.tanh_neg] using htanh_pos.neg
-        · convert (tendsto_const_nhds : Filter.Tendsto (fun _ : ℕ => (0 : ℝ)) Filter.atTop (nhds 0)) using 1
-          · ext n; simp [boost_zero_eq]
-          · simp
-      exact mem_closure_of_tendsto hseq (Filter.Eventually.of_forall fun n => ⟨-(n : ℤ), by push_cast; rfl⟩)
-
-private lemma ord_iff (u : idealSphere 2) : u.1 ∉ limitPts ↔ u.1 1 ≠ 0 := by
-  simp only [limitPts, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · intro hnot h1
-    have hs := u.2
-    simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two, h1] at hs
-    rcases sq_eq_one_iff.mp (by linarith : u.1 0 ^ 2 = 1) with h0 | h0
-    · exact hnot (Or.inl (funext fun i => by fin_cases i <;> simp [h0, h1]))
-    · exact hnot (Or.inr (funext fun i => by fin_cases i <;> simp [h0, h1]))
-  · rintro hne (h | h)
-    · exact hne (by simpa using congrFun h 1)
-    · exact hne (by simpa using congrFun h 1)
-
-private noncomputable def rapidity (u : ordSet) : ℝ :=
-  (1 / 2 : ℝ) * Real.log ((1 + u.1.1 0) / (1 - u.1.1 0))
-
-private lemma u0_abs_lt_one (u : ordSet) : -1 < u.1.1 0 ∧ u.1.1 0 < 1 := by
-  have h1 : u.1.1 1 ≠ 0 := (ord_iff u.1).mp u.2
-  have hs := u.1.2
-  simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two] at hs
-  have hsq : u.1.1 0 ^ 2 < 1 := by nlinarith [sq_pos_of_ne_zero h1]
-  exact ⟨by nlinarith, by nlinarith⟩
-
-private lemma rapidity_boost (t : ℝ) (u : ordSet) (v : ordSet)
-    (hv : v.1.1 = boostDisk t u.1.1) : rapidity v = rapidity u + t := by
-  have ⟨hm1, h1⟩ := u0_abs_lt_one u
-  have hp1 : 0 < 1 + u.1.1 0 := by linarith
-  have hp2 : 0 < 1 - u.1.1 0 := by linarith
-  have hden := den_pos_of_sq_le_one t (u.1.1 0) (by nlinarith)
-  have hv0 : v.1.1 0 = (Real.sinh t + Real.cosh t * u.1.1 0) / (Real.cosh t + Real.sinh t * u.1.1 0) := by
-    simpa [boostDisk] using congrFun hv 0
-  have hratio : (1 + v.1.1 0) / (1 - v.1.1 0) = Real.exp (2 * t) * ((1 + u.1.1 0) / (1 - u.1.1 0)) := by
-    rw [hv0]
-    have hsum1 : Real.cosh t + Real.sinh t = Real.exp t := Real.cosh_add_sinh t
-    have hsub1 : Real.cosh t - Real.sinh t = Real.exp (-t) := Real.cosh_sub_sinh t
-    have hnum : 1 + (Real.sinh t + Real.cosh t * u.1.1 0) / (Real.cosh t + Real.sinh t * u.1.1 0) =
-        Real.exp t * (1 + u.1.1 0) / (Real.cosh t + Real.sinh t * u.1.1 0) := by
-      have : (Real.cosh t + Real.sinh t * u.1.1 0) + (Real.sinh t + Real.cosh t * u.1.1 0) = Real.exp t * (1 + u.1.1 0) := by rw [← hsum1]; ring
-      field_simp [hden.ne']; linarith
-    have hden' : 1 - (Real.sinh t + Real.cosh t * u.1.1 0) / (Real.cosh t + Real.sinh t * u.1.1 0) =
-        Real.exp (-t) * (1 - u.1.1 0) / (Real.cosh t + Real.sinh t * u.1.1 0) := by
-      field_simp [hden.ne']; rw [← hsub1]; ring
-    rw [hnum, hden']
-    have hexp_ne : Real.exp (-t) ≠ 0 := (Real.exp_pos _).ne'
-    have hexp2 : Real.exp t / Real.exp (-t) = Real.exp (2 * t) := by
-      rw [← Real.exp_sub]; congr 1; ring
-    calc (Real.exp t * (1 + u.1.1 0) / (Real.cosh t + Real.sinh t * u.1.1 0)) /
-          (Real.exp (-t) * (1 - u.1.1 0) / (Real.cosh t + Real.sinh t * u.1.1 0))
-        = (Real.exp t / Real.exp (-t)) * ((1 + u.1.1 0) / (1 - u.1.1 0)) := by
-          field_simp [hden.ne', hp2.ne', hexp_ne]; exact div_self (by linarith [hden])
-      _ = Real.exp (2 * t) * ((1 + u.1.1 0) / (1 - u.1.1 0)) := by rw [hexp2]
-  unfold rapidity
-  rw [hratio, Real.log_mul (Real.exp_pos _).ne' (div_pos hp1 hp2).ne', Real.log_exp]
-  ring
-
-private lemma boost_from_rapidity (t : ℝ) (u : ordSet) (v : ordSet)
-    (hsgn : (0 < u.1.1 1) ↔ (0 < v.1.1 1))
-    (hrap : rapidity v = rapidity u + t) :
-    v.1.1 = boostDisk t u.1.1 := by
-  have ⟨hm1, h1⟩ := u0_abs_lt_one u
-  have ⟨vm1, v1⟩ := u0_abs_lt_one v
-  have hp1 : 0 < 1 + u.1.1 0 := by linarith
-  have hp2 : 0 < 1 - u.1.1 0 := by linarith
-  have hvp1 : 0 < 1 + v.1.1 0 := by linarith
-  have hvp2 : 0 < 1 - v.1.1 0 := by linarith
-  have hden := den_pos_of_sq_le_one t (u.1.1 0) (by nlinarith)
-  let w : Fin 2 → ℝ := boostDisk t u.1.1
-  have hw_sph : w ∈ idealSphere 2 := by
-    have hs := u.1.2
-    simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two] at hs ⊢
-    simp only [w, boostDisk, Matrix.cons_val_zero, Matrix.cons_val_one]
-    have hch := Real.cosh_sq_sub_sinh_sq t
-    field_simp [hden.ne']
-    nlinarith
-  have hw_ord : w ∉ limitPts := by
-    rw [ord_iff ⟨w, hw_sph⟩]
-    simp only [w, boostDisk, Matrix.cons_val_one, Matrix.cons_val_zero]
-    exact div_ne_zero ((ord_iff u.1).mp u.2) hden.ne'
-  have hw_rap : rapidity ⟨⟨w, hw_sph⟩, hw_ord⟩ = rapidity v := by
-    rw [rapidity_boost t u ⟨⟨w, hw_sph⟩, hw_ord⟩ rfl, hrap]
-  have hlog_eq : Real.log ((1 + w 0) / (1 - w 0)) = Real.log ((1 + v.1.1 0) / (1 - v.1.1 0)) := by
-    unfold rapidity at hw_rap; linarith
-  have ⟨wm1, w1⟩ := u0_abs_lt_one ⟨⟨w, hw_sph⟩, hw_ord⟩
-  have hratio_eq : (1 + w 0) / (1 - w 0) = (1 + v.1.1 0) / (1 - v.1.1 0) :=
-    Real.log_injOn_pos (Set.mem_Ioi.mpr (div_pos (by linarith) (by linarith))) (Set.mem_Ioi.mpr (div_pos hvp1 hvp2)) hlog_eq
-  have h0_eq : v.1.1 0 = w 0 := by
-    have := (div_eq_div_iff (by linarith : 1 - w 0 ≠ 0) hvp2.ne').mp hratio_eq
+  · show ∑ i, P b s i ^ 2 = 1
+    have : ((if b then (1:ℝ) else -1))^2 = 1 := by cases b <;> simp
+    simp only [Fin.sum_univ_two, P, Matrix.cons_val_zero, Matrix.cons_val_one, div_pow, this]
+    field_simp
+    have := cosh_sq_sub_sinh_sq s
     linarith
-  have h1_sq : v.1.1 1 ^ 2 = w 1 ^ 2 := by
-    have hv_s := v.1.2; have hw_s := hw_sph
-    simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two] at hv_s hw_s
-    rw [h0_eq] at hv_s; linarith
-  have hw1_sgn : 0 < u.1.1 1 ↔ 0 < w 1 := by
-    simp only [w, boostDisk, Matrix.cons_val_one, Matrix.cons_val_zero]
-    exact (div_pos_iff_of_pos_right hden).symm
-  have h1_eq : v.1.1 1 = w 1 := by
-    have hvne : v.1.1 1 ≠ 0 := (ord_iff v.1).mp v.2
-    have hwne : w 1 ≠ 0 := (ord_iff ⟨w, hw_sph⟩).mp hw_ord
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp h1_sq with h | h
-    · exact h
-    · exfalso
-      have hs : 0 < v.1.1 1 ↔ 0 < w 1 := hsgn.symm.trans hw1_sgn
-      have hpos : 0 < v.1.1 1 ∨ v.1.1 1 < 0 := lt_or_gt_of_ne hvne |>.symm
-      rcases hpos with hp | hn
-      · have := hs.mp hp; linarith
-      · have hnw : ¬0 < w 1 := fun hpw => absurd (hs.mpr hpw) (not_lt.mpr hn.le)
-        have : w 1 < 0 := lt_of_le_of_ne (not_lt.mp hnw) hwne
-        linarith
-  funext i; fin_cases i
-  · exact h0_eq
-  · exact h1_eq
+  · cases b <;> simp [P, hc]
 
-private lemma cyl_homeo : Nonempty (cylBoundary ≃ₜ Bool × AddCircle (1 : ℝ)) := by
-  let toFun0 : ordSet → Bool × AddCircle (1 : ℝ) :=
-    fun u => (decide (0 < u.1.1 1), (rapidity u : AddCircle (1 : ℝ)))
-  have hcont0 : Continuous toFun0 := by
-    refine Continuous.prodMk ?_ ?_
-    · rw [continuous_discrete_rng]
-      intro b
-      cases b
-      · have hset : (fun u : ordSet => decide (0 < u.1.1 1)) ⁻¹' {false} =
-            {u : ordSet | u.1.1 1 < 0} := by
-          ext u; simp only [Set.mem_preimage, Set.mem_singleton_iff, decide_eq_false_iff_not,
-            not_lt, Set.mem_ofPred_eq]
-          exact ⟨fun h => lt_of_le_of_ne h ((ord_iff u.1).mp u.2), le_of_lt⟩
-        rw [hset]
-        exact isOpen_lt ((continuous_apply 1 : Continuous fun p : Fin 2 → ℝ => p 1).comp (continuous_subtype_val.comp continuous_subtype_val)) continuous_const
-      · have hset : (fun u : ordSet => decide (0 < u.1.1 1)) ⁻¹' {true} =
-            {u : ordSet | 0 < u.1.1 1} := by
-          ext u; simp
-        rw [hset]
-        exact isOpen_lt continuous_const ((continuous_apply 1 : Continuous fun p : Fin 2 → ℝ => p 1).comp (continuous_subtype_val.comp continuous_subtype_val))
-    · have hrap_cont : Continuous rapidity := by
-        unfold rapidity
-        have h0c : Continuous (fun u : ordSet => u.1.1 0) :=
-          (continuous_apply 0).comp (continuous_subtype_val.comp continuous_subtype_val)
-        have hdiv : Continuous (fun u : ordSet => (1 + u.1.1 0) / (1 - u.1.1 0)) :=
-          (continuous_const.add h0c).div (continuous_const.sub h0c) fun u => by
-            have := (u0_abs_lt_one u).2; linarith
-        exact continuous_const.mul (hdiv.log fun u => by
-          have ⟨hm, h1⟩ := u0_abs_lt_one u
-          exact (div_pos (by linarith) (by linarith)).ne')
-      exact (QuotientAddGroup.continuous_mk : Continuous (fun r : ℝ => (r : AddCircle (1 : ℝ)))).comp hrap_cont
-  have hwd : ∀ u v : ordSet, ordSetoid.r u v → toFun0 u = toFun0 v := by
-    rintro u v ⟨k, hk⟩
-    have hden := den_pos_of_sq_le_one (k : ℝ) (u.1.1 0) (by
-      have ⟨hm, h1⟩ := u0_abs_lt_one u; nlinarith)
-    have hsgn : 0 < u.1.1 1 ↔ 0 < v.1.1 1 := by
-      have hv1 : v.1.1 1 = u.1.1 1 / (Real.cosh (k : ℝ) + Real.sinh (k : ℝ) * u.1.1 0) := by
-        simpa [boostDisk] using congrFun hk 1
-      rw [hv1, div_pos_iff_of_pos_right hden]
-    refine Prod.ext (by simp [toFun0, hsgn]) ?_
-    change ((rapidity u : ℝ) : AddCircle (1 : ℝ)) = ((rapidity v : ℝ) : AddCircle (1 : ℝ))
-    rw [rapidity_boost (k : ℝ) u v hk]
-    symm
-    rw [QuotientAddGroup.eq_iff_sub_mem]
-    simp only [AddSubgroup.mem_zmultiples_iff]
-    exact ⟨k, by simp⟩
-  let toCyl : cylBoundary → Bool × AddCircle (1 : ℝ) := Quotient.lift toFun0 hwd
-  have hcont_to : Continuous toCyl := hcont0.quotient_lift hwd
-  let invBase : Bool × ℝ → ordSet := fun ⟨b, t⟩ =>
-    let u0 := Real.tanh t
-    let u1 := if b then (Real.cosh t)⁻¹ else -(Real.cosh t)⁻¹
-    ⟨⟨![u0, u1], by
-      simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two, Matrix.cons_val_zero,
-        Matrix.cons_val_one, u0, u1]
-      have hch := Real.cosh_pos t
-      have h1 := Real.cosh_sq_sub_sinh_sq t
-      rw [Real.tanh_eq_sinh_div_cosh]
-      have hsq1 : Real.sinh t ^ 2 + 1 = Real.cosh t ^ 2 := by linarith
-      have hs : (Real.sinh t / Real.cosh t) ^ 2 + ((Real.cosh t)⁻¹) ^ 2 = 1 := by
-        rw [div_pow, inv_pow, ← one_div, ← add_div, hsq1, div_self (pow_ne_zero 2 hch.ne')]
-      cases b <;> simpa using hs⟩,
-     by
-       rw [ord_iff ⟨![u0, u1], by
-         simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two, Matrix.cons_val_zero,
-           Matrix.cons_val_one, u0, u1]
-         have hch := Real.cosh_pos t
-         have h1 := Real.cosh_sq_sub_sinh_sq t
-         rw [Real.tanh_eq_sinh_div_cosh]
-         have hsq1 : Real.sinh t ^ 2 + 1 = Real.cosh t ^ 2 := by linarith
-         have hs : (Real.sinh t / Real.cosh t) ^ 2 + ((Real.cosh t)⁻¹) ^ 2 = 1 := by
-           rw [div_pow, inv_pow, ← one_div, ← add_div, hsq1, div_self (pow_ne_zero 2 hch.ne')]
-         cases b <;> simpa using hs⟩]
-       simp only [Matrix.cons_val_one, Matrix.cons_val_zero, u1]
-       cases b <;> simp [(Real.cosh_pos t).ne']⟩
-  have hrap_inv : ∀ b t, rapidity (invBase (b, t)) = t := by
-    intro b t
-    unfold rapidity invBase
-    simp only [Matrix.cons_val_zero]
-    rw [Real.tanh_eq_sinh_div_cosh]
-    have hch := Real.cosh_pos t
-    have hsum1 := Real.cosh_add_sinh t
-    have hsub1 := Real.cosh_sub_sinh t
-    have hrat : (1 + Real.sinh t / Real.cosh t) / (1 - Real.sinh t / Real.cosh t) = Real.exp (2 * t) := by
-      have h1 : 1 + Real.sinh t / Real.cosh t = Real.exp t / Real.cosh t := by
-        field_simp [hch.ne']; rw [← hsum1]
-      have h2 : 1 - Real.sinh t / Real.cosh t = Real.exp (-t) / Real.cosh t := by
-        field_simp [hch.ne']; rw [← hsub1]
-      rw [h1, h2]
-      field_simp [hch.ne', (Real.exp_pos (-t)).ne']
-      rw [← Real.exp_add]; congr 1; ring
-    rw [hrat, Real.log_exp]; ring
-  have hinv_cont_base : Continuous (fun p : Bool × ℝ => Quotient.mk ordSetoid (invBase p)) := by
-    rw [continuous_prod_of_discrete_left]
-    intro b
-    refine continuous_quot_mk.comp (Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _)
-    rw [continuous_pi_iff]
-    intro i; fin_cases i
-    · change Continuous (fun t : ℝ => Real.tanh t)
-      simp_rw [Real.tanh_eq_sinh_div_cosh]
-      exact Real.continuous_sinh.div Real.continuous_cosh fun t => (Real.cosh_pos t).ne'
-    · change Continuous (fun t : ℝ => if b then (Real.cosh t)⁻¹ else -(Real.cosh t)⁻¹)
-      have hinv : Continuous (fun t : ℝ => (Real.cosh t)⁻¹) :=
-        Real.continuous_cosh.inv₀ fun t => (Real.cosh_pos t).ne'
-      cases b
-      · exact hinv.neg
-      · simpa using hinv
-  have hinv_wd : ∀ (b : Bool) (t1 t2 : ℝ),
-      (t1 : AddCircle (1 : ℝ)) = (t2 : AddCircle (1 : ℝ)) →
-      Quotient.mk ordSetoid (invBase (b, t1)) = Quotient.mk ordSetoid (invBase (b, t2)) := by
-    intro b t1 t2 ht
-    rw [QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_zmultiples_iff] at ht
-    obtain ⟨k, hk⟩ := ht
-    have hdiff : t2 = t1 + ((-k : ℤ) : ℝ) := by
-      simp only [zsmul_eq_mul, mul_one, Int.cast_neg] at hk ⊢; linarith
+lemma ratio (s : ℝ) : (1 + sinh s / cosh s) / (1 - sinh s / cosh s) = exp s * exp s := by
+  have hc := (cosh_pos s).ne'
+  have h : cosh s - sinh s = (exp s)⁻¹ := by rw [cosh_sub_sinh, exp_neg]
+  rw [one_add_div hc, one_sub_div hc, div_div_div_cancel_right₀ hc, cosh_add_sinh, h, div_inv_eq_mul]
+
+lemma S_P (b : Bool) (s : ℝ) : S (P b s) = s := by
+  unfold S
+  have : P b s 0 = sinh s / cosh s := rfl
+  rw [this, ratio, log_mul (exp_pos _).ne' (exp_pos _).ne', log_exp]; ring
+
+lemma sq_lt (u : Fin 2 → ℝ) (h : u ∈ idealSphere 2) (h1 : u 1 ≠ 0) : u 0 ^ 2 < 1 := by
+  have h' : u 0 ^ 2 + u 1 ^ 2 = 1 := by
+    have : ∑ i, u i ^ 2 = 1 := h
+    simpa [Fin.sum_univ_two] using this
+  have : 0 < u 1 ^ 2 := by positivity
+  linarith
+
+lemma bounds (u : Fin 2 → ℝ) (h : u 0 ^ 2 < 1) : 0 < 1 + u 0 ∧ 0 < 1 - u 0 := by
+  have := abs_lt.1 (show |u 0| < 1 from (sq_lt_one_iff_abs_lt_one _).1 h)
+  constructor <;> linarith [this.1, this.2]
+
+lemma eq_P (u : Fin 2 → ℝ) (h : u ∈ idealSphere 2) (h1 : u 1 ≠ 0) :
+    u = P (decide (0 < u 1)) (S u) := by
+  have h0 := sq_lt u h h1
+  obtain ⟨a, b⟩ := bounds u h0
+  have he : (1 + u 0) / (1 - u 0) = exp (S u) * exp (S u) := by
+    rw [← exp_add]
+    unfold S
+    rw [add_halves, exp_log (div_pos a b)]
+  rw [← ratio] at he
+  set s := S u
+  have hc := (cosh_pos s).ne'
+  have ht : (sinh s / cosh s)^2 < 1 := by
+    rw [div_pow, div_lt_one (by positivity)]
+    have := cosh_sq_sub_sinh_sq s
+    linarith
+  have ht' := abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 ht)
+  have e0 : u 0 = sinh s / cosh s := by
+    have : 0 < 1 - sinh s / cosh s := by linarith [ht'.2]
+    rw [div_eq_div_iff b.ne' this.ne'] at he
+    linarith
+  have h' : u 0 ^ 2 + u 1 ^ 2 = 1 := by
+    have : ∑ i, u i ^ 2 = 1 := h
+    simpa [Fin.sum_univ_two] using this
+  have e1 : u 1 ^ 2 = (1 / cosh s)^2 := by
+    have : u 1 ^ 2 = 1 - u 0 ^ 2 := by linarith
+    rw [this, e0]
+    field_simp
+    have := cosh_sq_sub_sinh_sq s
+    linarith
+  have hp : 0 < 1 / cosh s := by have := cosh_pos s; positivity
+  funext i
+  fin_cases i
+  · simpa [P] using e0
+  · rcases sq_eq_sq_iff_eq_or_eq_neg.1 e1 with h2 | h2
+    · have : 0 < u 1 := by rw [h2]; exact hp
+      simp [P, this]
+      simpa using h2
+    · have : ¬ 0 < u 1 := by rw [h2]; linarith
+      simp [P, this]
+      rw [h2]; ring
+
+lemma act (t : ℝ) (u : Fin 2 → ℝ) (h : u ∈ idealSphere 2) (h1 : u 1 ≠ 0) :
+    boostDisk t u ∈ idealSphere 2 ∧ boostDisk t u 1 ≠ 0 ∧ S (boostDisk t u) = S u + t ∧
+      (0 < boostDisk t u 1 ↔ 0 < u 1) := by
+  have h0 := sq_lt u h h1
+  have hD := den_pos t (u 0) h0.le
+  have h' : u 0 ^ 2 + u 1 ^ 2 = 1 := by
+    have : ∑ i, u i ^ 2 = 1 := h
+    simpa [Fin.sum_univ_two] using this
+  have e1 : boostDisk t u 1 = u 1 / (cosh t + sinh t * u 0) := rfl
+  have e0 : boostDisk t u 0 = (sinh t + cosh t * u 0) / (cosh t + sinh t * u 0) := rfl
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · show ∑ i, boostDisk t u i ^ 2 = 1
+    rw [Fin.sum_univ_two, e0, e1, div_pow, div_pow, ← add_div, div_eq_one_iff_eq (pow_ne_zero _ hD.ne')]
+    linear_combination h' + (u 0 ^ 2 - 1) * cosh_sq_sub_sinh_sq t
+  · rw [e1]; exact div_ne_zero h1 hD.ne'
+  · obtain ⟨a, b⟩ := bounds u h0
+    have p : 1 + boostDisk t u 0 = exp t * (1 + u 0) / (cosh t + sinh t * u 0) := by
+      rw [e0, one_add_div hD.ne', ← cosh_add_sinh]; ring
+    have m : 1 - boostDisk t u 0 = (exp t)⁻¹ * (1 - u 0) / (cosh t + sinh t * u 0) := by
+      rw [e0, one_sub_div hD.ne', ← exp_neg, ← cosh_sub_sinh]; ring
+    have q : (1 + boostDisk t u 0) / (1 - boostDisk t u 0) = (exp t * exp t) * ((1 + u 0) / (1 - u 0)) := by
+      rw [p, m, div_div_div_cancel_right₀ hD.ne']
+      field_simp
+    unfold S
+    rw [q, log_mul (by positivity) (div_pos a b).ne', log_mul (exp_pos _).ne' (exp_pos _).ne', log_exp]
+    ring
+  · rw [e1]; exact div_pos_iff_of_pos_right hD
+
+lemma lim_iff (u : idealSphere 2) : u.1 ∉ limitPts ↔ u.1 1 ≠ 0 := by
+  have h' : u.1 0 ^ 2 + u.1 1 ^ 2 = 1 := by
+    have : ∑ i, u.1 i ^ 2 = 1 := u.2
+    simpa [Fin.sum_univ_two] using this
+  constructor
+  · intro h h1
+    apply h
+    rw [h1] at h'
+    have : u.1 0 ^ 2 = 1 := by linarith
+    rcases sq_eq_one_iff.1 this with a | a
+    · left; funext i; fin_cases i <;> simp [a, h1]
+    · right; show u.1 = ![-1, 0]; funext i; fin_cases i <;> simp [a, h1]
+  · intro h h1
+    rcases h1 with a | a
+    · apply h; rw [a]; rfl
+    · have a' : u.1 = ![-1, 0] := a
+      apply h; rw [a']; rfl
+
+def mkO (u : Fin 2 → ℝ) (h : u ∈ idealSphere 2) (h1 : u 1 ≠ 0) : ordSet :=
+  ⟨⟨u, h⟩, (lim_iff ⟨u, h⟩).2 h1⟩
+
+lemma ne1 (u : ordSet) : u.1.1 1 ≠ 0 := (lim_iff u.1).1 u.2
+
+noncomputable def f0 (u : ordSet) : Bool × AddCircle (1:ℝ) :=
+  (decide (0 < u.1.1 1), (S u.1.1 : AddCircle (1:ℝ)))
+
+lemma f0_cont : Continuous f0 := by
+  have hv : Continuous (fun u : ordSet => u.1.1) :=
+    continuous_subtype_val.comp (continuous_subtype_val (p := fun u : idealSphere 2 => u.1 ∉ limitPts))
+  have c0 : Continuous (fun u : ordSet => u.1.1 0) := (continuous_apply 0).comp hv
+  have c1 : Continuous (fun u : ordSet => u.1.1 1) := (continuous_apply 1).comp hv
+  apply Continuous.prodMk
+  · rw [continuous_bool_rng true]
+    have e : (fun u : ordSet => decide (0 < u.1.1 1)) ⁻¹' {true} = {u : ordSet | 0 < u.1.1 1} := by
+      ext u; simp
+    rw [e]
+    refine ⟨?_, isOpen_lt continuous_const c1⟩
+    have e2 : {u : ordSet | 0 < u.1.1 1} = {u : ordSet | 0 ≤ u.1.1 1} := by
+      ext u
+      exact ⟨fun h => le_of_lt (α := ℝ) h, fun h => lt_of_le_of_ne h (ne1 u).symm⟩
+    rw [e2]
+    exact isClosed_le continuous_const c1
+  · refine (AddCircle.continuous_mk' 1).comp ?_
+    have hb : ∀ u : ordSet, 0 < 1 + u.1.1 0 ∧ 0 < 1 - u.1.1 0 :=
+      fun u => bounds _ (sq_lt _ u.1.2 (ne1 u))
+    unfold S
+    refine Continuous.div_const ?_ _
+    refine Continuous.log ?_ (fun u => (div_pos (hb u).1 (hb u).2).ne')
+    exact (continuous_const.add c0).div (continuous_const.sub c0) (fun u => (hb u).2.ne')
+
+lemma resp (u v : ordSet) (h : ordSetoid.r u v) : f0 u = f0 v := by
+  obtain ⟨k, hk⟩ := h
+  have a := act k u.1.1 u.1.2 (ne1 u)
+  rw [← hk] at a
+  refine Prod.ext ?_ ?_
+  · exact decide_eq_decide.2 a.2.2.2.symm
+  · show (S u.1.1 : AddCircle (1:ℝ)) = (S v.1.1 : AddCircle (1:ℝ))
+    rw [a.2.2.1, AddCircle.coe_add]
+    have : ((k:ℝ) : AddCircle (1:ℝ)) = 0 :=
+      (AddCircle.coe_eq_zero_iff 1).2 ⟨k, by simp⟩
+    rw [this, add_zero]
+
+noncomputable def f : cylBoundary → Bool × AddCircle (1:ℝ) := Quotient.lift f0 resp
+
+noncomputable def g (p : Bool × ℝ) : cylBoundary :=
+  Quotient.mk ordSetoid (mkO (P p.1 p.2) (P_mem _ _).1 (P_mem _ _).2)
+
+lemma g_cont : Continuous g := by
+  refine continuous_quotient_mk'.comp ?_
+  refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
+  refine continuous_prod_of_discrete_left.2 (fun b => ?_)
+  refine continuous_pi (fun i => ?_)
+  fin_cases i
+  · exact continuous_sinh.div continuous_cosh (fun s => (cosh_pos s).ne')
+  · show Continuous (fun s : ℝ => (if b then (1:ℝ) else -1) / cosh s)
+    exact Continuous.div continuous_const continuous_cosh (fun s => (cosh_pos s).ne')
+
+lemma homeo : Nonempty (cylBoundary ≃ₜ Bool × AddCircle (1:ℝ)) := by
+  have hc : Continuous f := Continuous.quotient_lift f0_cont resp
+  have inj : Function.Injective f := by
+    intro x y
+    induction x using Quotient.inductionOn with | h u => ?_
+    induction y using Quotient.inductionOn with | h v => ?_
+    intro h
+    have h1 : decide (0 < u.1.1 1) = decide (0 < v.1.1 1) := congrArg Prod.fst h
+    have h2 : (S u.1.1 : AddCircle (1:ℝ)) = (S v.1.1 : AddCircle (1:ℝ)) := congrArg Prod.snd h
+    have h3 : ((S v.1.1 - S u.1.1 : ℝ) : AddCircle (1:ℝ)) = 0 := by
+      rw [AddCircle.coe_sub, h2, sub_self]
+    obtain ⟨k, hk⟩ := (AddCircle.coe_eq_zero_iff 1).1 h3
+    have hk' : S v.1.1 = S u.1.1 + k := by
+      rw [zsmul_eq_mul, mul_one] at hk; linarith
     apply Quotient.sound
-    refine ⟨-k, boost_from_rapidity ((-k : ℤ) : ℝ) (invBase (b, t1)) (invBase (b, t2)) ?_ ?_⟩
-    · simp only [invBase, Matrix.cons_val_one, Matrix.cons_val_zero]
-      cases b <;> simp [Real.cosh_pos, (Real.cosh_pos _).le, not_lt.mpr (Real.cosh_pos _).le]
-    · rw [hrap_inv, hrap_inv, hdiff]
-  let fromCyl : Bool × AddCircle (1 : ℝ) → cylBoundary := fun ⟨b, θ⟩ =>
-    Quotient.liftOn' θ (fun t => Quotient.mk ordSetoid (invBase (b, t)))
-      fun t1 t2 h => hinv_wd b t1 t2 (Quotient.sound h)
-  have hcont_from : Continuous fromCyl := by
-    rw [continuous_prod_of_discrete_left]
-    intro b
-    exact (hinv_cont_base.comp (continuous_const.prodMk continuous_id)).quotient_lift _
-  refine ⟨{ toFun := toCyl
-            invFun := fromCyl
-            left_inv := fun q => Quotient.inductionOn q fun u => by
-              change Quotient.mk ordSetoid (invBase (decide (0 < u.1.1 1), rapidity u)) = Quotient.mk ordSetoid u
-              apply Quotient.sound
-              refine ⟨0, ?_⟩
-              have h0 := boost_from_rapidity 0 (invBase (decide (0 < u.1.1 1), rapidity u)) u ?_ ?_
-              · simpa [boostDisk] using h0
-              · simp only [invBase, Matrix.cons_val_one, Matrix.cons_val_zero]
-                by_cases hp : 0 < u.1.1 1
-                · simp [hp, Real.cosh_pos]
-                · have hn : u.1.1 1 < 0 := lt_of_le_of_ne (not_lt.mp hp) ((ord_iff u.1).mp u.2)
-                  simp [hp, (Real.cosh_pos _).le, not_lt.mpr hn.le]
-              · rw [hrap_inv, add_zero]
-            right_inv := fun ⟨b, θ⟩ => Quotient.inductionOn' θ fun t => by
-              change (decide (0 < (invBase (b, t)).1.1 1), (rapidity (invBase (b, t)) : AddCircle (1 : ℝ))) = (b, (t : AddCircle (1 : ℝ)))
-              refine Prod.ext ?_ (by rw [hrap_inv])
-              simp only [invBase, Matrix.cons_val_one, Matrix.cons_val_zero]
-              cases b <;> simp [Real.cosh_pos, (Real.cosh_pos _).le, not_lt.mpr (Real.cosh_pos _).le]
-            continuous_toFun := hcont_to
-            continuous_invFun := hcont_from }⟩
+    refine ⟨k, ?_⟩
+    have a := act k u.1.1 u.1.2 (ne1 u)
+    rw [eq_P _ v.1.2 (ne1 v), eq_P _ a.1 a.2.1, a.2.2.1, hk', decide_eq_decide.2 a.2.2.2, h1]
+  have fg : ∀ b s, f (g (b, s)) = (b, (s : AddCircle (1:ℝ))) := by
+    intro b s
+    refine Prod.ext ?_ ?_
+    · show decide (0 < P b s 1) = b
+      have := cosh_pos s
+      cases b
+      · simp [P, div_nonpos_iff, this.le]
+      · simp [P, this]
+    · show (S (P b s) : AddCircle (1:ℝ)) = s
+      rw [S_P]
+  have surj : Function.Surjective f := by
+    rintro ⟨b, θ⟩
+    induction θ using QuotientAddGroup.induction_on with | H s => ?_
+    exact ⟨g (b, s), fg b s⟩
+  have : CompactSpace cylBoundary := by
+    constructor
+    have e : g '' (Set.univ ×ˢ Set.Icc (0:ℝ) 1) = Set.univ := by
+      apply Set.eq_univ_of_forall
+      intro x
+      obtain ⟨⟨b, θ⟩, h⟩ : ∃ p, f x = p := ⟨_, rfl⟩
+      induction θ using QuotientAddGroup.induction_on with | H s => ?_
+      refine ⟨(b, Int.fract s), ⟨trivial, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, inj ?_⟩
+      rw [fg, h]
+      refine Prod.ext rfl ?_
+      show ((Int.fract s : ℝ) : AddCircle (1:ℝ)) = (s : AddCircle (1:ℝ))
+      rw [Int.fract, AddCircle.coe_sub]
+      have : ((⌊s⌋:ℝ) : AddCircle (1:ℝ)) = 0 :=
+        (AddCircle.coe_eq_zero_iff 1).2 ⟨⌊s⌋, by simp⟩
+      rw [this, sub_zero]
+    rw [← e]
+    exact (isCompact_univ.prod isCompact_Icc).image g_cont
+  exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f ⟨inj, surj⟩) hc⟩
 
-private lemma sphere2_connected : ConnectedSpace (idealSphere 2) := by
-  have hne : Nonempty (idealSphere 2) := ⟨⟨![1, 0], by simp [idealSphere, Fin.sum_univ_two]⟩⟩
-  let γ : ℝ → idealSphere 2 := fun θ =>
-    ⟨![Real.cos θ, Real.sin θ], by
-      simp [idealSphere, Fin.sum_univ_two, Real.cos_sq_add_sin_sq]⟩
-  have hγ_cont : Continuous γ := by
-    refine Continuous.subtype_mk ?_ _
-    rw [continuous_pi_iff]
-    intro i; fin_cases i
-    · exact Real.continuous_cos
-    · exact Real.continuous_sin
-  have hsurj : Function.Surjective γ := by
-    intro ⟨u, hu⟩
-    simp only [idealSphere, Set.mem_ofPred_eq, Fin.sum_univ_two] at hu
-    let z : ℂ := ⟨u 0, u 1⟩
-    have hz : ‖z‖ = 1 := by
-      have hsq : ‖z‖ ^ 2 = 1 := by
-        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simpa [z, sq] using hu
-      nlinarith [norm_nonneg z]
-    refine ⟨z.arg, Subtype.ext (funext fun i => ?_)⟩
-    fin_cases i
-    · change Real.cos z.arg = u 0
-      rw [Complex.cos_arg (by intro h0; simp [h0] at hz), hz, div_one]
-    · change Real.sin z.arg = u 1
-      rw [Complex.sin_arg, hz, div_one]
-  exact hsurj.connectedSpace hγ_cont
+end OMA_H_S
 
-end OMA.S_mo_273827.Aux
-
-open OMA.S_mo_273827 OMA.S_mo_273827.Aux in
+open OMA.S_mo_273827 Real Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_273827.main := by
-  obtain ⟨hhomeo⟩ := cyl_homeo
-  have hnot_conn : ¬ ConnectedSpace cylBoundary := by
-    intro hc
-    haveI : ConnectedSpace (Bool × AddCircle (1 : ℝ)) := hhomeo.surjective.connectedSpace hhomeo.continuous
-    haveI : ConnectedSpace Bool := (Prod.fst_surjective (α := Bool) (β := AddCircle (1 : ℝ))).connectedSpace continuous_fst
-    exact absurd (isPreconnected_univ (α := Bool)) (by
-      intro hpre
-      have := hpre {true} {false} (isOpen_discrete _) (isOpen_discrete _)
-        (fun b _ => by cases b <;> simp)
-        ⟨true, trivial, rfl⟩ ⟨false, trivial, rfl⟩
-      rcases this with ⟨b, _, h1, h2⟩
-      simp at h1 h2; exact absurd (h1.symm.trans h2) (by decide))
-  refine ⟨fun n _ => proj_part n, boost_group, boost_free_on_disk, limit_set_eq, ord_iff,
-    ⟨hhomeo⟩, sphere2_connected, hnot_conn, ?_, ?_⟩
+  have conn : ConnectedSpace (idealSphere 2) := by
+    let c : ℝ → idealSphere 2 := fun t => ⟨![cos t, sin t], by
+      show ∑ i, (![cos t, sin t] : Fin 2 → ℝ) i ^ 2 = 1
+      simp [Fin.sum_univ_two]⟩
+    have hc : Continuous c := by
+      refine Continuous.subtype_mk (continuous_pi (fun i => ?_)) _
+      fin_cases i
+      · exact continuous_cos
+      · exact continuous_sin
+    have hs : Function.Surjective c := by
+      intro u
+      have h' : u.1 0 ^ 2 + u.1 1 ^ 2 = 1 := by
+        have : ∑ i, u.1 i ^ 2 = 1 := u.2
+        simpa [Fin.sum_univ_two] using this
+      let z : ℂ := ⟨u.1 0, u.1 1⟩
+      have hz : ‖z‖ = 1 := by
+        rw [Complex.norm_def, Complex.normSq_apply]
+        show Real.sqrt (u.1 0 * u.1 0 + u.1 1 * u.1 1) = 1
+        rw [← sq, ← sq, h', Real.sqrt_one]
+      have hz0 : z ≠ 0 := by
+        intro h; rw [h, norm_zero] at hz; exact zero_ne_one hz
+      refine ⟨Complex.arg z, Subtype.ext ?_⟩
+      funext i
+      fin_cases i
+      · show cos z.arg = u.1 0
+        rw [Complex.cos_arg hz0, hz, div_one]
+      · show sin z.arg = u.1 1
+        rw [Complex.sin_arg, hz, div_one]
+    exact hs.connectedSpace hc
+  have nconn : ¬ ConnectedSpace cylBoundary := by
+    intro h
+    obtain ⟨e⟩ := OMA_H_S.homeo
+    have : ConnectedSpace Bool :=
+      (Prod.fst_surjective.comp e.surjective).connectedSpace (continuous_fst.comp e.continuous)
+    have := PreconnectedSpace.trivial_of_discrete (X := Bool)
+    exact Bool.false_ne_true (Subsingleton.elim _ _)
+  refine ⟨?_, ?_, ?_, ?_, OMA_H_S.lim_iff, OMA_H_S.homeo, conn, nconn, ?_, ?_⟩
+  · intro n _
+    have key : ∀ x : Mink n, 0 < x.1 → ∑ i, proj n x i ^ 2 = (∑ i, x.2 i * x.2 i) / (x.1 * x.1) := by
+      intro x _
+      rw [Finset.sum_div]
+      exact Finset.sum_congr rfl (fun i _ => by simp only [proj]; ring)
+    have p1 : ∀ u : Fin n → ℝ, proj n (1, u) = u := fun u => by funext i; simp [proj]
+    have sq1 : ∀ u : Fin n → ℝ, ∑ i, u i * u i = ∑ i, u i ^ 2 :=
+      fun u => Finset.sum_congr rfl (fun i _ => (sq _).symm)
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · rintro x ⟨h, hx⟩
+      show ∑ i, proj n x i ^ 2 < 1
+      rw [key x hx, div_lt_one (mul_pos hx hx)]
+      unfold minkForm at h; linarith
+    · intro u hu
+      refine ⟨(1, u), ⟨?_, one_pos⟩, p1 u⟩
+      have : ∑ i, u i ^ 2 < 1 := hu
+      unfold minkForm; simp only [sq1]; linarith
+    · rintro x ⟨h, hx⟩
+      show ∑ i, proj n x i ^ 2 = 1
+      rw [key x hx, div_eq_one_iff_eq (mul_pos hx hx).ne']
+      unfold minkForm at h; linarith
+    · intro u hu
+      refine ⟨(1, u), ⟨?_, one_pos⟩, p1 u⟩
+      have : ∑ i, u i ^ 2 = 1 := hu
+      unfold minkForm; simp only [sq1]; linarith
+    · intro x y hx hy
+      constructor
+      · intro h
+        refine ⟨y.1 / x.1, div_pos hy hx, Prod.ext ?_ ?_⟩
+        · show y.1 = y.1 / x.1 * x.1
+          field_simp
+        · funext i
+          have := congrFun h i
+          simp only [proj] at this
+          show y.2 i = y.1 / x.1 * x.2 i
+          rw [div_eq_div_iff hx.ne' hy.ne'] at this
+          field_simp
+          linarith
+      · rintro ⟨c, hc, rfl⟩
+        funext i
+        simp only [proj, Pi.smul_apply, smul_eq_mul]
+        rw [mul_div_mul_left _ _ hc.ne']
+  · intro s t x y
+    have form : ∀ x y : Mink 2, minkForm 2 (boost t x) (boost t y) = minkForm 2 x y := by
+      intro x y
+      simp only [minkForm, boost, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+      linear_combination (x.2 0 * y.2 0 - x.1 * y.1) * cosh_sq_sub_sinh_sq t
+    have pos : ∀ x : Mink 2, minkForm 2 x x ≤ 0 → 0 < x.1 → 0 < (boost t x).1 := by
+      intro x h hx
+      have h1 : (x.2 0 / x.1)^2 ≤ 1 := by
+        rw [div_pow, div_le_one (by positivity)]
+        simp only [minkForm, Fin.sum_univ_two] at h
+        nlinarith [mul_self_nonneg (x.2 1)]
+      have := mul_pos hx (OMA_H_S.den_pos t _ h1)
+      have e : x.1 * (cosh t + sinh t * (x.2 0 / x.1)) = (boost t x).1 := by
+        simp only [boost]; field_simp
+      rwa [e] at this
+    refine ⟨?_, ?_, form x y, ?_, ?_, ?_⟩
+    · refine Prod.ext (by simp [boost]) ?_
+      funext i; fin_cases i <;> simp [boost]
+    · refine Prod.ext ?_ ?_
+      · simp only [boost, Matrix.cons_val_zero, cosh_add, sinh_add]; ring
+      · funext i; fin_cases i
+        · simp [boost, cosh_add, sinh_add]; ring
+        · simp [boost]
+    · rintro ⟨h, hx⟩
+      exact ⟨by rw [form]; exact h, pos x h.le hx⟩
+    · rintro ⟨h, hx⟩
+      exact ⟨by rw [form]; exact h, pos x h.le hx⟩
+    · intro hx
+      have hx' := hx.ne'
+      funext i; fin_cases i
+      · show (sinh t + cosh t * (x.2 0 / x.1)) / (cosh t + sinh t * (x.2 0 / x.1)) =
+          (sinh t * x.1 + cosh t * x.2 0) / (cosh t * x.1 + sinh t * x.2 0)
+        rw [← mul_div_mul_left (sinh t + cosh t * (x.2 0 / x.1)) _ hx']
+        congr 1 <;> field_simp
+      · show (x.2 1 / x.1) / (cosh t + sinh t * (x.2 0 / x.1)) =
+          x.2 1 / (cosh t * x.1 + sinh t * x.2 0)
+        rw [div_div]
+        congr 1; field_simp
+  · intro k u hu h
+    have hu' : u 0 ^ 2 + u 1 ^ 2 < 1 := by
+      have : ∑ i, u i ^ 2 < 1 := hu
+      simpa [Fin.sum_univ_two] using this
+    have h0 : u 0 ^ 2 < 1 := by nlinarith [sq_nonneg (u 1)]
+    have hD := OMA_H_S.den_pos k (u 0) h0.le
+    have e : (sinh k + cosh k * u 0) / (cosh k + sinh k * u 0) = u 0 := congrFun h 0
+    rw [div_eq_iff hD.ne'] at e
+    have e2 : sinh k * (1 - u 0 ^ 2) = 0 := by linear_combination e
+    have : sinh (k:ℝ) = 0 := (mul_eq_zero.1 e2).resolve_right (by intro; linarith)
+    have := sinh_eq_zero.1 this
+    exact_mod_cast this
+  · have orb : ∀ t : ℝ, boostDisk t 0 = ![sinh t / cosh t, 0] := by
+      intro t
+      funext i; fin_cases i <;> simp [boostDisk]
+    apply Set.Subset.antisymm
+    · rintro u ⟨h1, h2⟩
+      have : u 1 = 0 := by
+        have hcl : IsClosed {v : Fin 2 → ℝ | v 1 = 0} := isClosed_eq (continuous_apply 1) continuous_const
+        refine closure_minimal ?_ hcl h1
+        rintro v ⟨k, rfl⟩
+        show boostDisk k 0 1 = 0
+        rw [orb]; rfl
+      by_contra hn
+      exact (OMA_H_S.lim_iff ⟨u, h2⟩).1 hn this
+    · have tl : Tendsto (fun n : ℕ => exp (-(n:ℝ)) * exp (-(n:ℝ))) atTop (𝓝 0) := by
+        have := tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ))
+        simpa using this.mul this
+      have th : Tendsto (fun n : ℕ => sinh n / cosh n) atTop (𝓝 1) := by
+        have e : ∀ n : ℕ, sinh n / cosh n =
+            (1 - exp (-(n:ℝ)) * exp (-(n:ℝ))) / (1 + exp (-(n:ℝ)) * exp (-(n:ℝ))) := by
+          intro n
+          have he : exp (n:ℝ) ≠ 0 := (exp_pos _).ne'
+          have : exp (n:ℝ) * exp (n:ℝ) + 1 ≠ 0 := by positivity
+          rw [sinh_eq, cosh_eq, exp_neg]
+          field_simp
+        simp only [e]
+        have := (tendsto_const_nhds (x := (1:ℝ))).sub tl |>.div ((tendsto_const_nhds (x := (1:ℝ))).add tl) (by norm_num)
+        simpa [Pi.div_def] using this
+      have mem : ∀ (a : ℝ) (k : ℕ → ℤ), Tendsto (fun n => sinh (k n) / cosh (k n)) atTop (𝓝 a) →
+          ![a, 0] ∈ closure {u : Fin 2 → ℝ | ∃ k : ℤ, u = boostDisk (k : ℝ) 0} := by
+        intro a k hk
+        refine mem_closure_of_tendsto (f := fun n => boostDisk (k n : ℝ) 0) (b := atTop) ?_
+          (Eventually.of_forall (fun n => ⟨k n, rfl⟩))
+        simp only [orb]
+        refine tendsto_pi_nhds.2 (fun i => ?_)
+        fin_cases i
+        · exact hk
+        · exact tendsto_const_nhds
+      have sph : ∀ a : ℝ, a^2 = 1 → ![a, 0] ∈ idealSphere 2 := by
+        intro a ha
+        show ∑ i, (![a, 0] : Fin 2 → ℝ) i ^ 2 = 1
+        simp [Fin.sum_univ_two, ha]
+      intro u hu
+      rcases hu with h | h
+      · rw [h]
+        refine ⟨mem 1 (fun n => n) ?_, sph 1 (by norm_num)⟩
+        simpa using th
+      · have h' : u = ![-1, 0] := h
+        rw [h']
+        refine ⟨mem (-1) (fun n => -n) ?_, sph (-1) (by norm_num)⟩
+        simpa [neg_div] using th.neg
   · rintro ⟨e⟩
-    haveI : ConnectedSpace (idealSphere 2) := sphere2_connected
-    exact hnot_conn (e.symm.surjective.connectedSpace e.symm.continuous)
+    exact nconn (e.symm.surjective.connectedSpace e.symm.continuous)
   · intro n
-    refine ⟨{ toFun := Quotient.lift id (fun a b h => h)
-              invFun := Quotient.mk ⊥
-              left_inv := fun q => Quotient.inductionOn q fun _ => rfl
-              right_inv := fun _ => rfl
-              continuous_toFun := continuous_id.quotient_lift _
-              continuous_invFun := continuous_quot_mk }⟩
+    exact ⟨{ toFun := Quotient.lift id (fun _ _ h => h)
+             invFun := Quotient.mk _
+             left_inv := fun x => Quotient.inductionOn x (fun _ => rfl)
+             right_inv := fun _ => rfl
+             continuous_toFun := continuous_id.quotient_lift _
+             continuous_invFun := continuous_quotient_mk' }⟩
