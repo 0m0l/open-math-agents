@@ -29,6 +29,7 @@
 set -uo pipefail
 OUT="${OUT:?}"; MAX_SHARDS="${MAX_SHARDS:-16}"; mkdir -p "$OUT" "$OUT/tmp"
 T="$OUT/tmp"; : > "$T/done.tsv"; : > "$T/rej.tsv"; : > "$T/verdicts.jsonl"
+MET=${RUNNER_TEMP:+$RUNNER_TEMP/met429}; MET=${MET:-/dev/null}   # what GitHub refused (batch-check.yml counts the 429 answers)
 STRICT=${BATCH_CENSUS_STRICT:-0}   # opt-in round workflow only; legacy census callers retain their recovery path
 ARTIFACTS_OK=1
 rm -f "$T/checkpoint-ok" "$OUT/prev-ok" "$OUT/artifacts-ok" "$OUT/checkpoint-ok" "$OUT/rejections-ok"
@@ -44,7 +45,7 @@ trusted() {  # $1 run id: a run of batch-check.yml on main, not from a pull requ
     {
       flock -w 35 9 || return 2
       if [[ ! -s "$TRUST_DIR/$1" ]]; then
-        if ! OK=$(timeout 30 gh api "repos/$REPO/actions/runs/$1" --jq 'select(.path == ".github/workflows/batch-check.yml" and .head_branch == "main" and (.event == "schedule" or .event == "workflow_dispatch" or .event == "push") and .repository.full_name == .head_repository.full_name) | .id' 2>/dev/null); then
+        if ! OK=$(timeout 30 gh api "repos/$REPO/actions/runs/$1" --jq 'select(.path == ".github/workflows/batch-check.yml" and .head_branch == "main" and (.event == "schedule" or .event == "workflow_dispatch" or .event == "push") and .repository.full_name == .head_repository.full_name) | .id' 2>>"$MET"); then
           echo 2  # unknown, distinct from a confirmed untrusted run
         elif [[ $OK == "$1" ]]; then echo 1; else echo 0; fi > "$TRUST_DIR/$1" || return 2
       fi
@@ -312,7 +313,7 @@ REJ_FROM="${REJ_FROM:-2026-11-28T08:30:00Z}"
 : > "$T/commented.txt"
 if LC_ALL=C awk -F'\t' -v from="$REJ_FROM" '$3 "" < from "" {old = 1; exit} END {exit !old}' "$T/runs.tsv"; then PAGES=10; else PAGES=0; fi
 for PAGE in $(seq 1 "$PAGES"); do
-  timeout 30 gh api "search/issues?q=repo:$REPO+is:pr+is:open+comments:%3E0&per_page=100&page=$PAGE" --jq '.items[].number' >> "$T/commented.txt" 2>/dev/null || break
+  timeout 30 gh api "search/issues?q=repo:$REPO+is:pr+is:open+comments:%3E0&per_page=100&page=$PAGE" --jq '.items[].number' >> "$T/commented.txt" 2>>"$MET" || break
   [ "$(wc -l < "$T/commented.txt")" -lt $(( PAGE * 100 )) ] && break
 done
 # Run IDs are provisional. Only a PR + full head disposition can suppress a
@@ -325,7 +326,7 @@ recent_checkpoint() {
 }
 read_api_checkpoint() {
   local snap stamp
-  snap=$(timeout 30 gh api "repos/$REPO/branches/merger-state" --jq '[.commit.sha, .commit.commit.committer.date] | @tsv' 2>/dev/null) || return 1
+  snap=$(timeout 30 gh api "repos/$REPO/branches/merger-state" --jq '[.commit.sha, .commit.commit.committer.date] | @tsv' 2>>"$MET") || return 1
   IFS=$'\t' read -r STATE_SHA stamp <<< "$snap"
   [[ "$STATE_SHA" =~ ^[0-9a-f]{40}$ ]] || { STATE_SHA=""; return 1; }
   timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/done.list?ref=$STATE_SHA" > "$T/done.tmp" &&
@@ -334,7 +335,7 @@ read_api_checkpoint() {
   if recent_checkpoint; then
     timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/queue.tsv?ref=$STATE_SHA" > "$T/queue.tmp" &&
       mv "$T/queue.tmp" "$T/merger-queue" || return 1
-    timeout 3 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/flaghold.tsv?ref=$STATE_SHA" > "$T/holds.tmp" 2>/dev/null &&
+    timeout 3 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/flaghold.tsv?ref=$STATE_SHA" > "$T/holds.tmp" 2>>"$MET" &&
       mv "$T/holds.tmp" "$T/merger-holds" || { [[ $STRICT != 1 ]] || return 1; }
   fi
 }
@@ -721,6 +722,8 @@ if [[ -n "$DISCOVERY_PID" ]]; then
   mv "$T/heads.tsv" "$OUT/heads.tsv" && mv "$T/head-routes.tsv" "$OUT/head-routes.tsv" || exit 1
   echo "census: $(wc -l < "$OUT/head-routes.tsv") pull requests with no merge ref described from their heads"
 fi
+python3 -I "$(dirname "$0")/../.github/batch_counts.py" "$T" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}" ||
+  echo "- The round before this one: its counts are unknown" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 rm -rf "$T"
 if [[ $STRICT == 1 ]]; then
   # Validate the derived tables too. The workflow must not upload bcensus on any failure here or in round creation.
