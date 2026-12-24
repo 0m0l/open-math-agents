@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H1_R1_H1_R1
-import Mathlib.Algebra.BigOperators.Associated
-import Mathlib.Data.Nat.Prime.Basic
+import Mathlib
 
 -- Credit: @M3r1al
 -- This follows by applying prime divisibility to the exact balance.

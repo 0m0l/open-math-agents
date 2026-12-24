@@ -1,8 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H1_R3
-import Mathlib.RingTheory.Polynomial.GaussLemma
-import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import Mathlib
 
 -- Step Erdos101.erdos_101.R1.H2.R1.H1.R3.H1 (weak Bézout)
 -- Credit: @Salofe

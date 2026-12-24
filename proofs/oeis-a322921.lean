@@ -1,7 +1,5 @@
 import OMAStatements.S_oeis_a322921
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Nat.Prime.Factorial
-import Mathlib.Tactic.Linarith
+import Mathlib
 
 /-! Disproof: kernel-evaluated gcd-with-factorial primality counts give 1006 decompositions of 80080 but only 1005 of 80082. -/
 

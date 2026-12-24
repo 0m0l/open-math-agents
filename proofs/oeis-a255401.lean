@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a255401
-import Mathlib.Data.Finset.NatDivisors
-import Mathlib.Tactic
+import Mathlib
 
 open OMA.S_oeis_a255401
 open scoped Pointwise

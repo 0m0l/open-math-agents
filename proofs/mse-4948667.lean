@@ -1,18 +1,5 @@
 import OMAStatements.S_mse_4948667
-import Mathlib.Algebra.AlgebraicCard
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.Algebra.Monoid
-import Mathlib.Algebra.Order.Floor.Ring
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.RingTheory.Algebraic.Defs
-import Mathlib.Data.Set.Countable
-import Mathlib.Algebra.Ring.Int.Parity
+import Mathlib
 
 /-!
 The universal non-Pisot parity assertion is false. We construct a real

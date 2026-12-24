@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a231978
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Tactic
+import Mathlib
 
 open OMA.S_oeis_a231978 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a231978.main := by
