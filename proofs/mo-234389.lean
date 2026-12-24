@@ -1,989 +1,643 @@
 import OMAStatements.S_mo_234389
-
-/- Crux. For all real normed vector spaces F and G, all A : F → G,
-   K : F → F →L[ℝ] F, K' : G → G →L[ℝ] G, f s : ℂ → F, and z w : ℂ,
-   suppose A and K are smooth at f z, K' is smooth at A (f z), and f and s
-   are smooth at z. Suppose for every y near f z and every q : F,
-   K' (A y) (fderiv ℝ A y q) = fderiv ℝ A y (K y q), and suppose
-   fderiv ℝ f z w + K (f z) (fderiv ℝ f z (Complex.I * w)) = 0.
-   Then the linearized Cauchy–Riemann expression for A ∘ f with variation
-   t ↦ fderiv ℝ A (f t) (s t), at z on w, is fderiv ℝ A (f z) applied
-   to the expression for f with variation s, at z on w. The expression is
-   ds(w) + K(f(z)) ds(iw) + dK(s(z)) df(iw), before division by two. -/
-
 open scoped ContDiff Manifold Topology
 open Filter OMA.S_mo_234389
-
+namespace Aux
 noncomputable section
+open IsManifold
 
-namespace OMA.Mo234389
-
-variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-private theorem smooth_diff {f : F → G} {z : F} (h : ContDiffAt ℝ ∞ f z) :
-    DifferentiableAt ℝ f z :=
-  h.differentiableAt (by simp)
-
-private theorem smooth_fderiv {f : F → G} {z : F} (h : ContDiffAt ℝ ∞ f z) :
-    ContDiffAt ℝ ∞ (fderiv ℝ f) z :=
-  h.fderiv_right (by simp)
-
-private def linearCR (K : F → F →L[ℝ] F) (f s : ℂ → F) (z w : ℂ) : F :=
-  fderiv ℝ s z w + K (f z) (fderiv ℝ s z (Complex.I * w)) +
-    fderiv ℝ K (f z) (s z) (fderiv ℝ f z (Complex.I * w))
-
-private theorem target_covariance (A : F → G) (K : F → F →L[ℝ] F)
-    (K' : G → G →L[ℝ] G) (f s : ℂ → F) (z w : ℂ)
-    (hA : ContDiffAt ℝ ∞ A (f z)) (hK : ContDiffAt ℝ ∞ K (f z))
-    (hK' : ContDiffAt ℝ ∞ K' (A (f z)))
-    (hf : ContDiffAt ℝ ∞ f z) (hs : ContDiffAt ℝ ∞ s z)
-    (hcompat : ∀ᶠ y in 𝓝 (f z), ∀ q, K' (A y) (fderiv ℝ A y q) =
-      fderiv ℝ A y (K y q))
-    (hCR : fderiv ℝ f z w + K (f z) (fderiv ℝ f z (Complex.I * w)) = 0) :
-    linearCR K' (A ∘ f) (fun t => fderiv ℝ A (f t) (s t)) z w =
-      fderiv ℝ A (f z) (linearCR K f s z w) := by
-  let y := f z
-  let B := fderiv ℝ A
-  let H := fderiv ℝ B y
-  let q := fderiv ℝ f z (Complex.I * w)
-  have hB := (smooth_diff (smooth_fderiv hA)).hasFDerivAt
-  have hA' := (smooth_diff hA).hasFDerivAt
-  have hK₁ := (smooth_diff hK).hasFDerivAt
-  have hK₂ := (smooth_diff hK').hasFDerivAt
-  have hf' := (smooth_diff hf).hasFDerivAt
-  have hs' := (smooth_diff hs).hasFDerivAt
-  have hleft := (hK₂.comp y hA').clm_apply
-    (hB.clm_apply (hasFDerivAt_const q y))
-  have hright := hB.clm_apply (hK₁.clm_apply (hasFDerivAt_const q y))
-  have heq : (fun t => B t (K t q)) =ᶠ[𝓝 y] (fun t => K' (A t) (B t q)) :=
-    hcompat.mono fun t ht => (ht q).symm
-  have hcompat' := congrArg (fun T : F →L[ℝ] G => T (s z))
-    ((hleft.congr_of_eventuallyEq heq).unique hright)
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.zero_apply, ContinuousLinearMap.flip_apply,
-    map_zero, zero_add, add_zero] at hcompat'
-  have hsnew := ((hB.comp z hf').clm_apply hs').fderiv
-  have hsymm := hA.isSymmSndFDerivAt (by simp [minSmoothness_of_isRCLikeNormedField]; decide)
-  have hsnew' (t : ℂ) :
-      fderiv ℝ (fun t => B (f t) (s t)) z t =
-        H (s z) (fderiv ℝ f z t) + B y (fderiv ℝ s z t) := by
-    have hh : fderiv ℝ (fun t => B (f t) (s t)) z = _ := hsnew
-    rw [hh]
-    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.flip_apply]
-    rw [hsymm.eq (fderiv ℝ f z t) (s z)]
-    exact add_comm _ _
-  have hcomm := hcompat.self_of_nhds (fderiv ℝ s z (Complex.I * w))
-  have hz : fderiv ℝ f z w = -K y q := eq_neg_iff_add_eq_zero.mpr hCR
-  change K' (A y) (H (s z) q) + fderiv ℝ K' (A y) (B y (s z)) (B y q) =
-      B y (fderiv ℝ K y (s z) q) + H (s z) (K y q) at hcompat'
-  unfold linearCR
-  rw [hsnew' w, hsnew' (Complex.I * w), (hA'.comp z hf').fderiv]
-  simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, map_add]
-  change H (s z) (fderiv ℝ f z w) + B y (fderiv ℝ s z w) +
-      (K' (A y) (H (s z) q) + K' (A y) (B y (fderiv ℝ s z (Complex.I * w)))) +
-      fderiv ℝ K' (A y) (B y (s z)) (B y q) =
-    B y (fderiv ℝ s z w) + B y (K y (fderiv ℝ s z (Complex.I * w))) +
-      B y (fderiv ℝ K y (s z) q)
-  rw [hz, map_neg, hcomm]
-  calc
-    _ = B y (fderiv ℝ s z w) + B y (K y (fderiv ℝ s z (Complex.I * w))) +
-        (K' (A y) (H (s z) q) +
-          fderiv ℝ K' (A y) (B y (s z)) (B y q) - H (s z) (K y q)) := by abel
-    _ = _ := by rw [hcompat']; abel
-
-private theorem source_covariance (K : F → F →L[ℝ] F) (f s : ℂ → F) (g : ℂ → ℂ)
-    (z w : ℂ) (hf : DifferentiableAt ℝ f (g z)) (hs : DifferentiableAt ℝ s (g z))
-    (hg : DifferentiableAt ℝ g z)
-    (hi : fderiv ℝ g z (Complex.I * w) = Complex.I * fderiv ℝ g z w) :
-    linearCR K (f ∘ g) (s ∘ g) z w = linearCR K f s (g z) (fderiv ℝ g z w) := by
-  unfold linearCR
-  rw [(hf.hasFDerivAt.comp z hg.hasFDerivAt).fderiv,
-    (hs.hasFDerivAt.comp z hg.hasFDerivAt).fderiv]
-  simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, hi]
-
-private theorem timesI_eval (w : ℂ) : timesI w = Complex.I * w := by
-  apply Complex.ext <;> simp [timesI, Complex.mul_re, Complex.mul_im]
-
-private theorem complex_decompose (w : ℂ) : w.re • (1 : ℂ) + w.im • Complex.I = w := by
-  apply Complex.ext <;> simp
-
-private def antiCoeff (K : F →L[ℝ] F) (w : ℂ) (v : F) : F :=
-  w.re • v - w.im • K v
-
-private theorem antiCoeff_eval (T : ℂ →L[ℝ] F) (K : F →L[ℝ] F)
-    (h : T Complex.I = -K (T 1)) (w : ℂ) :
-    T w = antiCoeff K w (T 1) := by
-  calc
-    T w = T (w.re • 1 + w.im • Complex.I) := congrArg T (complex_decompose w).symm
-    _ = _ := by rw [map_add, map_smul, map_smul, h, smul_neg, antiCoeff, sub_eq_add_neg]
-
-private theorem dJ_anticommutes (K : F → F →L[ℝ] F) (y s q : F)
-    (hK : DifferentiableAt ℝ K y)
-    (hK2 : ∀ᶠ t in 𝓝 y, ∀ v, K t (K t v) = -v) :
-    fderiv ℝ K y s (K y q) + K y (fderiv ℝ K y s q) = 0 := by
-  have h := hK.hasFDerivAt.clm_apply
-    (hK.hasFDerivAt.clm_apply (hasFDerivAt_const q y))
-  have he : (fun _ : F => -q) =ᶠ[𝓝 y] (fun t => K t (K t q)) :=
-    hK2.mono fun t ht => (ht q).symm
-  have hh := congrArg (fun L : F →L[ℝ] F => L s)
-    ((h.congr_of_eventuallyEq he).unique (hasFDerivAt_const (-q) y))
-  simpa only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.zero_apply, map_zero,
-    zero_add, add_comm] using hh
-
-private theorem linearCR_anti (K : F → F →L[ℝ] F) (f s : ℂ → F) (z w : ℂ)
-    (hK : DifferentiableAt ℝ K (f z))
-    (hK2 : ∀ᶠ t in 𝓝 (f z), ∀ v, K t (K t v) = -v)
-    (hCR : fderiv ℝ f z 1 + K (f z) (fderiv ℝ f z Complex.I) = 0) :
-    linearCR K f s z w = antiCoeff (K (f z)) w (linearCR K f s z 1) := by
-  let ds := fderiv ℝ s z
-  let df := fderiv ℝ f z
-  let J := K (f z)
-  let Q := fderiv ℝ K (f z) (s z)
-  let T := ds + J.comp (ds.comp timesI) + Q.comp (df.comp timesI)
-  have hT (v : ℂ) : T v = linearCR K f s z v := by
-    simp [T, ds, df, J, Q, timesI_eval, linearCR]
-  rw [← hT, ← hT]
-  apply antiCoeff_eval
-  rw [hT, hT]
-  unfold linearCR
-  have hi : Complex.I * Complex.I = -(1 : ℂ) := Complex.I_mul_I
-  have hr : df 1 = -J (df Complex.I) := eq_neg_iff_add_eq_zero.mpr hCR
-  simp only [mul_one, hi]
-  change ds Complex.I + J (ds (-1)) + Q (df (-1)) =
-    -J (ds 1 + J (ds Complex.I) + Q (df Complex.I))
-  rw [map_neg ds, map_neg df, hr, neg_neg, map_add, map_add]
-  have hsq : J (J (ds Complex.I)) = -ds Complex.I := hK2.self_of_nhds (ds Complex.I)
-  rw [hsq]
-  have hh := dJ_anticommutes K (f z) (s z) (df Complex.I) hK hK2
-  have hh' : Q (J (df Complex.I)) = -J (Q (df Complex.I)) :=
-    eq_neg_iff_add_eq_zero.mpr hh
-  rw [hh']
-  simp only [map_neg]
-  abel
-
-private theorem linearCR_chain (K : F → F →L[ℝ] F) (f : ℂ → F) (v : ℂ → ℂ)
-    (z : ℂ) (hK : ContDiffAt ℝ ∞ K (f z)) (hf : ContDiffAt ℝ ∞ f z)
-    (hv : ContDiffAt ℝ ∞ v z)
-    (hhol : ∀ᶠ t in 𝓝 z, ∀ w, fderiv ℝ f t (Complex.I * w) =
-      K (f t) (fderiv ℝ f t w)) :
-    linearCR K f (fun t => fderiv ℝ f t (v t)) z 1 =
-      fderiv ℝ f z (fderiv ℝ v z 1 + Complex.I * fderiv ℝ v z Complex.I) := by
-  let L := fderiv ℝ f
-  let H := fderiv ℝ L z
-  let J := K (f z)
-  let Q := fderiv ℝ K (f z)
-  have hL := (smooth_diff (smooth_fderiv hf)).hasFDerivAt
-  have hK' := (smooth_diff hK).hasFDerivAt
-  have hf' := (smooth_diff hf).hasFDerivAt
-  have hh := (hL.clm_apply (hasFDerivAt_const 1 z)).add
-    ((hK'.comp z hf').clm_apply (hL.clm_apply (hasFDerivAt_const Complex.I z)))
-  have he : (fun _ : ℂ => (0 : F)) =ᶠ[𝓝 z]
-      (fun t => L t 1 + K (f t) (L t Complex.I)) := by
-    filter_upwards [hhol] with t ht
-    rw [← ht Complex.I, Complex.I_mul_I, map_neg, add_neg_cancel]
-  have hzero := congrArg (fun T : ℂ →L[ℝ] F => T (v z))
-    ((hh.congr_of_eventuallyEq he).unique (hasFDerivAt_const 0 z))
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.flip_apply, ContinuousLinearMap.zero_apply, map_zero,
-    zero_add] at hzero
-  have hs := (hL.clm_apply (smooth_diff hv).hasFDerivAt).fderiv
-  have hsym := hf.isSymmSndFDerivAt (by simp [minSmoothness_of_isRCLikeNormedField]; decide)
-  unfold linearCR
-  simp only [mul_one]
-  rw [hs]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.flip_apply, map_add]
-  rw [hsym.eq 1 (v z), hsym.eq Complex.I (v z)]
-  rw [hhol.self_of_nhds (fderiv ℝ v z Complex.I)]
-  change L z (fderiv ℝ v z 1) + H (v z) 1 +
-    (J (L z (fderiv ℝ v z Complex.I)) + J (H (v z) Complex.I)) +
-    Q (L z (v z)) (L z Complex.I) =
-    L z (fderiv ℝ v z 1) + J (L z (fderiv ℝ v z Complex.I))
-  change H (v z) 1 + (J (H (v z) Complex.I) + Q (L z (v z)) (L z Complex.I)) = 0 at hzero
-  calc
-    _ = (L z (fderiv ℝ v z 1) + J (L z (fderiv ℝ v z Complex.I))) + (H (v z) 1 +
-        (J (H (v z) Complex.I) + Q (L z (v z)) (L z Complex.I))) := by
-      abel
-    _ = _ := by rw [hzero, add_zero]
-
-section Charts
-
-variable {V M : Type*} [NormedAddCommGroup V] [TopologicalSpace M] [ChartedSpace V M]
-
-private abbrev chart (a : M) : OpenPartialHomeomorph M V := chartAt V a
-
-private abbrev changeChart (a b : M) : V → V :=
-  chart (V := V) b ∘ (chart (V := V) a).symm
-
-private theorem chart_tendsto {a x : M} (ha : x ∈ (chart (V := V) a).source) :
-    Tendsto (chart (V := V) a).symm (𝓝 (chart (V := V) a x)) (𝓝 x) := by
-  simpa only [(chart (V := V) a).left_inv ha] using
-    ((chart (V := V) a).continuousAt_symm ((chart (V := V) a).map_source ha)).tendsto
-
-private theorem chart_event {a x : M} (ha : x ∈ (chart (V := V) a).source)
-    {P : M → Prop} (h : ∀ᶠ y in 𝓝 x, P y) :
-    ∀ᶠ t in 𝓝 (chart (V := V) a x), P ((chart (V := V) a).symm t) :=
-  (chart_tendsto ha).eventually h
-
-private theorem chart_event_inv {a x : M} (ha : x ∈ (chart (V := V) a).source) :
-    ∀ᶠ t in 𝓝 (chart (V := V) a x), chart (V := V) a ((chart (V := V) a).symm t) = t :=
-  Filter.Eventually.mono ((chart (V := V) a).open_target.mem_nhds
-    ((chart (V := V) a).map_source ha)) fun _ ht => (chart (V := V) a).right_inv ht
-
-private theorem chart_change_smooth {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 V] [IsManifold 𝓘(𝕜, V) ∞ M] {a b x : M}
-    (ha : x ∈ (chart (V := V) a).source) (hb : x ∈ (chart (V := V) b).source) :
-    ContDiffAt 𝕜 ∞ (changeChart a b) (chart (V := V) a x) := by
-  let e := (chart (V := V) a).symm.trans (chart (V := V) b)
-  have he : chart (V := V) a x ∈ e.source := by
-    rw [show e.source = _ from OpenPartialHomeomorph.trans_source _ _]
-    refine ⟨(chart (V := V) a).map_source ha, ?_⟩
-    change (chart (V := V) a).symm (chart (V := V) a x) ∈ (chart (V := V) b).source
-    rwa [(chart (V := V) a).left_inv ha]
-  have h := (𝓘(𝕜, V)).contDiffOn_extendCoordChange
-    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(𝕜, V)) (n := ∞) a)
-    (IsManifold.chart_mem_maximalAtlas (I := 𝓘(𝕜, V)) (n := ∞) b)
-  have h' : ContDiffOn 𝕜 ∞ (changeChart a b) e.source := by
-    simpa only [ModelWithCorners.extendCoordChange_source, ModelWithCorners.extendCoordChange,
-      PartialEquiv.coe_trans, OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
-      modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Set.image_id,
-      Function.id_comp, Function.comp_id] using h
-  exact h'.contDiffAt (e.open_source.mem_nhds he)
+section
+variable {M V : Type*} [NormedAddCommGroup V] [TopologicalSpace M] [ChartedSpace V M]
+abbrev tr (V : Type*) [NormedAddCommGroup V] {M : Type*} [TopologicalSpace M] [ChartedSpace V M] (a b : M) :=
+  chartAt V b ∘ (chartAt V a).symm
+lemma smooth {K : Type*} [NontriviallyNormedField K] [NormedSpace K V]
+    [IsManifold 𝓘(K,V) ∞ M] {a b x : M} (ha : x ∈ (chartAt V a).source)
+    (hb : x ∈ (chartAt V b).source) :
+    ContDiffAt K ∞ (tr V a b) (chartAt V a x) := by
+  have H := (𝓘(K,V)).contDiffOn_extendCoordChange
+    (chart_mem_maximalAtlas (I := 𝓘(K,V)) (n := ∞) a) (chart_mem_maximalAtlas b)
+  apply H.contDiffAt
+  simp [ModelWithCorners.extendCoordChange]
+  refine ⟨(chartAt V a).open_target.mem_nhds ((chartAt V a).map_source ha), ?_⟩
+  apply (chartAt V a).symm.continuousAt ((chartAt V a).map_source ha) |>.preimage_mem_nhds
+  rw [(chartAt V a).left_inv ha]
+  exact (chartAt V b).open_source.mem_nhds hb
 
 variable [NormedSpace ℝ V]
+def Good (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V] (M : Type*)
+    [TopologicalSpace M] [ChartedSpace V M] : Prop :=
+  ∀ {a b x : M}, x ∈ (chartAt V a).source → x ∈ (chartAt V b).source →
+    ContDiffAt ℝ ∞ (tr V a b) (chartAt V a x)
+lemma coc (G : Good V M) {a b c x : M} (ha : x ∈ (chartAt V a).source)
+    (hb : x ∈ (chartAt V b).source) (hc : x ∈ (chartAt V c).source) (v : V) :
+    coordinateChange b c x (coordinateChange a b x v) = coordinateChange a c x v := by
+  have H := (G hb hc).differentiableAt (by simp)
+  rw [← (show tr V a b (chartAt V a x) = chartAt V b x by simp [tr, (chartAt V a).left_inv ha])] at H
+  have D := H.hasFDerivAt.comp _ ((G ha hb).differentiableAt (by simp)).hasFDerivAt
+  have E : tr V a c =ᶠ[𝓝 (chartAt V a x)] tr V b c ∘ tr V a b := by
+    have T := (chartAt V a).symm.continuousAt ((chartAt V a).map_source ha)
+    unfold ContinuousAt at T
+    rw [(chartAt V a).left_inv ha] at T
+    filter_upwards [T.eventually ((chartAt V b).open_source.eventually_mem hb)] with z hz
+    simp [tr, (chartAt V b).left_inv hz]
+  have F := (D.congr_of_eventuallyEq E).fderiv
+  simp only [tr, Function.comp_apply, (chartAt V a).left_inv ha] at F
+  unfold coordinateChange
+  rw [F]
+  rfl
+lemma selfC {x a : M} (ha : x ∈ (chartAt V a).source) (v : V) :
+    coordinateChange a a x v = v := by
+  have H : tr V a a =ᶠ[𝓝 (chartAt V a x)] id := by
+    filter_upwards [(chartAt V a).open_target.eventually_mem ((chartAt V a).map_source ha)] with z hz
+    exact (chartAt V a).right_inv hz
+  change fderiv ℝ (tr V a a) _ v = _
+  rw [H.fderiv_eq, fderiv_id]
+  rfl
+end
+variable {E X S : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace X] [ChartedSpace E X] [TopologicalSpace S] [ChartedSpace ℂ S]
+    [IsManifold 𝓘(ℂ,ℂ) ∞ S]
 
-private def RealCharts : Prop :=
-  ∀ {a b x : M}, x ∈ (chart (V := V) a).source → x ∈ (chart (V := V) b).source →
-    ContDiffAt ℝ ∞ (changeChart a b) (chart (V := V) a x)
-
-private theorem change_self {a x : M} (ha : x ∈ (chart (V := V) a).source) :
-    coordinateChange a a x = ContinuousLinearMap.id ℝ V :=
-  ((hasFDerivAt_id (chart (V := V) a x)).congr_of_eventuallyEq (chart_event_inv ha)).fderiv
-
-private theorem change_comp (hM : RealCharts (V := V) (M := M)) {a b c x : M}
-    (ha : x ∈ (chart (V := V) a).source) (hb : x ∈ (chart (V := V) b).source)
-    (hc : x ∈ (chart (V := V) c).source) :
-    (coordinateChange (V := V) b c x).comp (coordinateChange a b x) = coordinateChange a c x := by
-  have hv : changeChart (V := V) a b (chart (V := V) a x) = chart (V := V) b x :=
-    congrArg (chart (V := V) b) ((chart (V := V) a).left_inv ha)
-  have hba := (smooth_diff (hM ha hb)).hasFDerivAt
-  have hcb := (smooth_diff (hM hb hc)).hasFDerivAt
-  rw [← hv] at hcb
-  have hG : changeChart (V := V) a c =ᶠ[𝓝 (chart (V := V) a x)]
-      changeChart b c ∘ changeChart a b := by
-    filter_upwards [chart_event ha ((chart (V := V) b).open_source.mem_nhds hb)] with t ht
-    simp only [changeChart, Function.comp_apply, (chart (V := V) b).left_inv ht]
-  have h := ((hcb.comp _ hba).congr_of_eventuallyEq hG).fderiv.symm
-  rw [hv] at h
-  exact h
-
-end Charts
-
-section SourceCharts
-
-variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ, ℂ) ∞ S]
-
-private theorem source_real_charts : RealCharts (V := ℂ) (M := S) :=
-  fun ha hb => (chart_change_smooth (𝕜 := ℂ) ha hb).restrict_scalars ℝ
-
-private theorem source_change_mul {a b x : S} (ha : x ∈ (chart (V := ℂ) a).source)
-    (hb : x ∈ (chart (V := ℂ) b).source) (v : ℂ) :
-    coordinateChange a b x v = coordinateChange a b x 1 * v := by
-  have hf := (chart_change_smooth (𝕜 := ℂ) ha hb).differentiableAt (by simp)
-  change fderiv ℝ (changeChart a b) (chart (V := ℂ) a x) v =
-    fderiv ℝ (changeChart a b) (chart (V := ℂ) a x) 1 * v
-  rw [hf.fderiv_restrictScalars (𝕜 := ℝ)]
-  change fderiv ℂ (changeChart a b) (chart (V := ℂ) a x) v =
-    fderiv ℂ (changeChart a b) (chart (V := ℂ) a x) 1 * v
-  calc
-    _ = fderiv ℂ (changeChart a b) (chart (V := ℂ) a x) (v • 1) := by simp
-    _ = _ := by rw [map_smul, smul_eq_mul, mul_comm]
-
-private theorem source_change_I {a b x : S} (ha : x ∈ (chart (V := ℂ) a).source)
-    (hb : x ∈ (chart (V := ℂ) b).source) (v : ℂ) :
-    coordinateChange a b x (Complex.I * v) = Complex.I * coordinateChange a b x v := by
-  rw [source_change_mul ha hb, source_change_mul ha hb v]
-  ring
-
-end SourceCharts
-
-section MapCharts
-
-variable {S X E : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
-  [IsManifold 𝓘(ℂ, ℂ) ∞ S] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace X] [ChartedSpace E X]
-
-private abbrev mapChart (u : S → X) (a : S) : ℂ → E :=
-  chart (V := E) (u a) ∘ u ∘ (chart (V := ℂ) a).symm
-
-private theorem map_chart_value (u : S → X) {a x : S}
-    (ha : x ∈ (chart (V := ℂ) a).source) :
-    mapChart u a (chart (V := ℂ) a x) = chart (V := E) (u a) (u x) := by
-  simp only [mapChart, Function.comp_apply, (chart (V := ℂ) a).left_inv ha]
-
-private theorem target_center (J : X → E →L[ℝ] E) (x : X) :
-    targetComplexCoordinates J x (chart (V := E) x x) = J x := by
-  unfold targetComplexCoordinates
-  simp only [(chart (V := E) x).left_inv (mem_chart_source E x),
-    change_self (mem_chart_source E x), ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
-
-private theorem target_square (J : X → E →L[ℝ] E) (hX : RealCharts (V := E) (M := X))
-    (hJ : IsAlmostComplex J) {b x : X} (hb : x ∈ (chart (V := E) b).source) :
-    ∀ᶠ y in 𝓝 (chart (V := E) b x), ∀ q,
-      targetComplexCoordinates J b y (targetComplexCoordinates J b y q) = -q := by
-  filter_upwards [chart_event hb ((chart (V := E) b).open_source.mem_nhds hb)] with y hy
-  intro q
-  let t := (chart (V := E) b).symm y
-  have ht := mem_chart_source E t
-  have he : ∀ v, coordinateChange b t t (coordinateChange t b t v) = v :=
-    fun v => DFunLike.congr_fun ((change_comp hX ht hy ht).trans (change_self ht)) v
-  have he' : ∀ v, coordinateChange t b t (coordinateChange b t t v) = v :=
-    fun v => DFunLike.congr_fun ((change_comp hX hy ht hy).trans (change_self hy)) v
-  change coordinateChange t b t
-    (J t (coordinateChange b t t (coordinateChange t b t (J t (coordinateChange b t t q))))) = -q
-  rw [he, hJ.1, map_neg, he']
-
-private theorem target_change (J : X → E →L[ℝ] E) (hX : RealCharts (V := E) (M := X))
-    {b c x : X} (hc : x ∈ (chart (V := E) c).source)
-    (hb : x ∈ (chart (V := E) b).source) :
-    ∀ᶠ y in 𝓝 (chart (V := E) c x), ∀ q,
-      targetComplexCoordinates J b (changeChart c b y) (fderiv ℝ (changeChart c b) y q) =
-      fderiv ℝ (changeChart c b) y (targetComplexCoordinates J c y q) := by
-  filter_upwards [chart_event hc ((chart (V := E) c).open_source.mem_nhds hc),
-    chart_event hc ((chart (V := E) b).open_source.mem_nhds hb), chart_event_inv hc] with y hyc hyb hy
-  intro q
-  let t := (chart (V := E) c).symm y
-  have ht := mem_chart_source E t
-  have hY : fderiv ℝ (changeChart c b) y = coordinateChange c b t := by
-    change _ = fderiv ℝ (changeChart c b) (chart (V := E) c t)
-    rw [hy]
-  have hT : (chart (V := E) b).symm (changeChart c b y) = t := (chart (V := E) b).left_inv hyb
-  simp only [hY, targetComplexCoordinates, hT, ContinuousLinearMap.comp_apply]
-  rw [show coordinateChange b t t (coordinateChange c b t q) = coordinateChange c t t q from
-    DFunLike.congr_fun (change_comp hX hyc hyb ht) q]
-  exact (DFunLike.congr_fun (change_comp hX ht hyc hyb)
-    (J t (coordinateChange c t t q))).symm
-
-private theorem target_smooth (J : X → E →L[ℝ] E) (hX : RealCharts (V := E) (M := X))
-    (hJ : IsAlmostComplex J) {b x : X} (hb : x ∈ (chart (V := E) b).source) :
-    ContDiffAt ℝ ∞ (targetComplexCoordinates J b) (chart (V := E) b x) := by
-  let B := changeChart (V := E) b x
-  let A := changeChart (V := E) x b
-  have hx := mem_chart_source E x
-  have hval : B (chart (V := E) b x) = chart (V := E) x x :=
-    congrArg (chart (V := E) x) ((chart (V := E) b).left_inv hb)
-  have hB := hX hb hx
-  have hA : ContDiffAt ℝ ∞ (fderiv ℝ A) (B (chart (V := E) b x)) := by
-    rw [hval]
-    exact smooth_fderiv (hX hx hb)
-  have hK : ContDiffAt ℝ ∞ (targetComplexCoordinates J x) (B (chart (V := E) b x)) := by
-    rw [hval]
-    exact hJ.2 x
-  refine ((hA.comp _ hB).clm_comp ((hK.comp _ hB).clm_comp (smooth_fderiv hB))).congr_of_eventuallyEq ?_
-  filter_upwards [chart_event hb ((chart (V := E) x).open_source.mem_nhds hx),
-    chart_event hb ((chart (V := E) b).open_source.mem_nhds hb),
-    chart_event_inv hb] with y hyx hyb hi
-  let t := (chart (V := E) b).symm y
-  have ht := mem_chart_source E t
-  have hBT : (chart (V := E) x).symm (B y) = t := (chart (V := E) x).left_inv hyx
-  have hBd : fderiv ℝ B y = coordinateChange b x t := by
-    change _ = fderiv ℝ B (chart (V := E) b t)
-    rw [hi]
-  have hAd : fderiv ℝ A (B y) = coordinateChange x b t := rfl
-  ext v
-  change targetComplexCoordinates J b y v =
-    fderiv ℝ A (B y) (targetComplexCoordinates J x (B y) (fderiv ℝ B y v))
-  rw [hAd, hBd]
-  simp only [targetComplexCoordinates, hBT, ContinuousLinearMap.comp_apply]
-  rw [show coordinateChange x t t (coordinateChange b x t v) = coordinateChange b t t v from
-    DFunLike.congr_fun (change_comp hX hyb hyx ht) v]
-  exact (DFunLike.congr_fun (change_comp hX ht hyx hyb)
-    (J t (coordinateChange b t t v))).symm
-
-private theorem map_chart_change (u : S → X) (hu : Continuous u) {a x : S}
-    (ha : x ∈ (chart (V := ℂ) a).source) :
-    mapChart u a =ᶠ[𝓝 (chart (V := ℂ) a x)]
-      changeChart (V := E) (u x) (u a) ∘ (mapChart u x ∘ changeChart (V := ℂ) a x) := by
-  filter_upwards [chart_event ha ((chart (V := ℂ) x).open_source.mem_nhds (mem_chart_source ℂ x)),
-    chart_event ha (hu.continuousAt.eventually_mem
-      ((chart (V := E) (u x)).open_source.mem_nhds (mem_chart_source E (u x))))] with t ht ht'
-  simp only [mapChart, changeChart, Function.comp_apply,
-    (chart (V := ℂ) x).left_inv ht, (chart (V := E) (u x)).left_inv ht']
-
-private theorem section_chart_change (u : S → X) (s : S → E) (hu : Continuous u)
-    (hX : RealCharts (V := E) (M := X)) {a x : S}
-    (ha : x ∈ (chart (V := ℂ) a).source)
-    (hua : u x ∈ (chart (V := E) (u a)).source) :
-    localSection (pullbackCoordinates u) a s =ᶠ[𝓝 (chart (V := ℂ) a x)]
-      fun t => fderiv ℝ (changeChart (V := E) (u x) (u a))
-        (mapChart u x (changeChart (V := ℂ) a x t))
-        (localSection (pullbackCoordinates u) x s (changeChart (V := ℂ) a x t)) := by
-  filter_upwards [chart_event ha ((chart (V := ℂ) x).open_source.mem_nhds (mem_chart_source ℂ x)),
-    chart_event ha (hu.continuousAt.eventually_mem
-      ((chart (V := E) (u x)).open_source.mem_nhds (mem_chart_source E (u x)))),
-    chart_event ha (hu.continuousAt.eventually_mem
-      ((chart (V := E) (u a)).open_source.mem_nhds hua))] with t ht hx' ha'
-  simp only [localSection, mapChart, Function.comp_apply, changeChart,
-    (chart (V := ℂ) x).left_inv ht]
-  let q := u ((chart (V := ℂ) a).symm t)
-  change coordinateChange q (u a) q (s ((chart (V := ℂ) a).symm t)) =
-    coordinateChange (u x) (u a) q
-      (coordinateChange q (u x) q (s ((chart (V := ℂ) a).symm t)))
-  exact (DFunLike.congr_fun (change_comp hX (mem_chart_source E q) hx' ha') _).symm
-
-private theorem derivative_in_chart (u : S → X) (J : X → E →L[ℝ] E)
-    (hu : IsPseudoHolomorphic J u) (hX : RealCharts (V := E) (M := X)) {a x : S}
-    (ha : x ∈ (chart (V := ℂ) a).source)
-    (hua : u x ∈ (chart (V := E) (u a)).source) :
-    fderiv ℝ (mapChart u a) (chart (V := ℂ) a x) =
-      (pullbackCoordinates (E := E) u a x).comp
-        ((mapDerivative (E := E) u x).comp (coordinateChange a x x)) := by
-  have hg := (smooth_diff (source_real_charts ha (mem_chart_source ℂ x))).hasFDerivAt
-  have hf := (smooth_diff (hu.2 x).1).hasFDerivAt
-  have hA := (smooth_diff (hX (mem_chart_source E (u x)) hua)).hasFDerivAt
-  have hgval : changeChart (V := ℂ) a x (chart (V := ℂ) a x) = chart (V := ℂ) x x :=
-    congrArg (chart (V := ℂ) x) ((chart (V := ℂ) a).left_inv ha)
-  rw [← hgval] at hf
-  have hfval : mapChart u x (changeChart (V := ℂ) a x (chart (V := ℂ) a x)) =
-      chart (V := E) (u x) (u x) := by rw [hgval, map_chart_value u (mem_chart_source ℂ x)]
-  have hfg := hf.comp _ hg
-  change HasFDerivAt (mapChart (E := E) u x ∘ changeChart (V := ℂ) a x) _ _ at hfg
-  have hz : (mapChart (E := E) u x ∘ changeChart (V := ℂ) a x) (chart (V := ℂ) a x) =
-      chart (V := E) (u x) (u x) := hfval
-  rw [← hz] at hA
-  have h := ((hA.comp _ hfg).congr_of_eventuallyEq
-    (map_chart_change (E := E) u hu.1 ha)).fderiv
-  rw [hz, hgval] at h
-  exact h
-
-private theorem chart_pseudoholomorphic (u : S → X) (J : X → E →L[ℝ] E)
-    (hu : IsPseudoHolomorphic J u) (hX : RealCharts (V := E) (M := X)) (a : S) :
-    ∀ᶠ t in 𝓝 (chart (V := ℂ) a a), ∀ w,
-      fderiv ℝ (mapChart u a) t (Complex.I * w) =
-        targetComplexCoordinates J (u a) (mapChart u a t) (fderiv ℝ (mapChart u a) t w) := by
-  have ha := mem_chart_source ℂ a
-  have hua := mem_chart_source E (u a)
-  filter_upwards [chart_event ha ((chart (V := ℂ) a).open_source.mem_nhds ha),
-    chart_event ha (hu.1.continuousAt.eventually_mem ((chart (V := E) (u a)).open_source.mem_nhds hua)),
-    chart_event_inv ha] with t ht ht' htinv
-  intro w
-  let x := (chart (V := ℂ) a).symm t
-  have hval : chart (V := ℂ) a x = t := htinv
-  rw [← hval, derivative_in_chart u J hu hX ht ht', map_chart_value u ht]
-  simp only [ContinuousLinearMap.comp_apply, pullbackCoordinates,
-    targetComplexCoordinates, (chart (V := E) (u a)).left_inv ht']
-  rw [source_change_I ht (mem_chart_source ℂ x), (hu.2 x).2]
-  rw [show coordinateChange (u a) (u x) (u x)
-        (coordinateChange (u x) (u a) (u x) (mapDerivative u x (coordinateChange a x x w))) =
-      mapDerivative u x (coordinateChange a x x w) from
-    DFunLike.congr_fun ((change_comp hX (mem_chart_source E (u x)) ht'
-      (mem_chart_source E (u x))).trans (change_self (mem_chart_source E (u x)))) _]
-
-private theorem local_center (u : S → X) (s : S → E) (x : S) :
-    localSection (pullbackCoordinates u) x s (chart (V := ℂ) x x) = s x := by
-  simp only [localSection, (chart (V := ℂ) x).left_inv (mem_chart_source ℂ x), pullbackCoordinates,
-    change_self (mem_chart_source E (u x)), ContinuousLinearMap.id_apply]
-
-private theorem linearCR_germ (K : F → F →L[ℝ] F) {f f' s s' : ℂ → F} {z w : ℂ}
-    (hf : f =ᶠ[𝓝 z] f') (hs : s =ᶠ[𝓝 z] s') :
-    linearCR K f s z w = linearCR K f' s' z w := by
-  unfold linearCR
-  rw [hf.self_of_nhds, hf.fderiv_eq, hs.self_of_nhds, hs.fderiv_eq]
-
-private theorem smooth_linearCR (K : F → F →L[ℝ] F) (f s : ℂ → F) (z : ℂ)
-    (hK : ContDiffAt ℝ ∞ K (f z))
-    (hf : ContDiffAt ℝ ∞ f z) (hs : ContDiffAt ℝ ∞ s z) :
-    ContDiffAt ℝ ∞ (fun t => linearCR K f s t 1) z := by
-  unfold linearCR
-  exact (((smooth_fderiv hs).clm_apply contDiffAt_const).add
-    ((hK.comp z hf).clm_apply ((smooth_fderiv hs).clm_apply contDiffAt_const))).add
-    ((((smooth_fderiv hK).comp z hf).clm_apply hs).clm_apply
-      ((smooth_fderiv hf).clm_apply contDiffAt_const))
-
-private theorem form_coeff {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (L : S → S → V →L[ℝ] V) (J : S → V →L[ℝ] V) (a x : S) (v : V) :
-    formCoordinates L J a x v = L a x (antiCoeff (J x) (coordinateChange a x x 1) v) := by
-  simp [formCoordinates, antiCoeff]
-
-private theorem map_dolbeault_center (u : S → X) (J : X → E →L[ℝ] E) (s : S → E) (x : S) :
-    mapDolbeault u J s x = (2 : ℝ)⁻¹ •
-      linearCR (targetComplexCoordinates J (u x)) (mapChart u x)
-        (localSection (pullbackCoordinates u) x s) (chart (V := ℂ) x x) 1 := by
-  unfold mapDolbeault linearCR
-  rw [map_chart_value u (mem_chart_source ℂ x), target_center, local_center]
-  simp only [mul_one]
+lemma app {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {A : V → W →L[ℝ] E} {f : V → W} {x : V}
+    (h : ContDiffAt ℝ 1 A x) (g : ContDiffAt ℝ 1 f x) (v : V) :
+    fderiv ℝ (fun z => A z (f z)) x v =
+      A x (fderiv ℝ f x v) + fderiv ℝ A x v (f x) := by
+  rw [((h.differentiableAt (by simp)).hasFDerivAt.clm_apply
+    (g.differentiableAt (by simp)).hasFDerivAt).fderiv]
   rfl
 
-private theorem map_dolbeault_chart (u : S → X) (J : X → E →L[ℝ] E) (s : S → E)
-    (hX : RealCharts (V := E) (M := X)) (hJ : IsAlmostComplex J)
-    (hu : IsPseudoHolomorphic J u) (hs : s ∈ smoothSections (pullbackCoordinates u)) (a : S) :
-    localSection (formCoordinates (pullbackCoordinates u) (J ∘ u)) a (mapDolbeault u J s)
-      =ᶠ[𝓝 (chart (V := ℂ) a a)] fun t => (2 : ℝ)⁻¹ • linearCR
-        (targetComplexCoordinates J (u a)) (mapChart u a)
-        (localSection (pullbackCoordinates u) a s) t 1 := by
-  have ha := mem_chart_source ℂ a
-  have hua := mem_chart_source E (u a)
-  filter_upwards [chart_event ha ((chart (V := ℂ) a).open_source.mem_nhds ha),
-    chart_event ha (hu.1.continuousAt.eventually_mem ((chart (V := E) (u a)).open_source.mem_nhds hua)),
-    chart_event_inv ha] with t ht ht' htinv
-  let x := (chart (V := ℂ) a).symm t
-  let g := changeChart (V := ℂ) a x
-  let A := changeChart (V := E) (u x) (u a)
-  let f := mapChart (E := E) u x
-  let v := localSection (pullbackCoordinates u) x s
-  let K := targetComplexCoordinates J (u x)
-  let K' := targetComplexCoordinates J (u a)
-  have ht₀ : chart (V := ℂ) a x = t := htinv
-  have hgval : g (chart (V := ℂ) a x) = chart (V := ℂ) x x := congrArg (chart (V := ℂ) x) ((chart (V := ℂ) a).left_inv ht)
-  have hfval : f (g (chart (V := ℂ) a x)) = chart (V := E) (u x) (u x) := by
-    rw [hgval]
-    exact map_chart_value u (mem_chart_source ℂ x)
-  have hz : (f ∘ g) (chart (V := ℂ) a x) = chart (V := E) (u x) (u x) := hfval
-  have hKc : K (chart (V := E) (u x) (u x)) = J (u x) := target_center J (u x)
-  have hAval : A ((f ∘ g) (chart (V := ℂ) a x)) = chart (V := E) (u a) (u x) := by
-    rw [hz]
-    exact congrArg (chart (V := E) (u a))
-      ((chart (V := E) (u x)).left_inv (mem_chart_source E (u x)))
-  have hg : ContDiffAt ℝ ∞ g (chart (V := ℂ) a x) :=
-    source_real_charts ht (mem_chart_source ℂ x)
-  have hi : fderiv ℝ g (chart (V := ℂ) a x) (Complex.I * 1) =
-      Complex.I * fderiv ℝ g (chart (V := ℂ) a x) 1 :=
-    source_change_I ht (mem_chart_source ℂ x) 1
-  have hph (w : ℂ) : fderiv ℝ f (chart (V := ℂ) x x) (Complex.I * w) =
-      J (u x) (fderiv ℝ f (chart (V := ℂ) x x) w) := (hu.2 x).2 w
-  have hfs : ContDiffAt ℝ ∞ f (g (chart (V := ℂ) a x)) := by rw [hgval]; exact (hu.2 x).1
-  have hvs : ContDiffAt ℝ ∞ v (g (chart (V := ℂ) a x)) := by rw [hgval]; exact hs x
-  have hKs : ContDiffAt ℝ ∞ K ((f ∘ g) (chart (V := ℂ) a x)) := by
-    rw [hz]
-    exact hJ.2 (u x)
-  have hK's : ContDiffAt ℝ ∞ K' (A ((f ∘ g) (chart (V := ℂ) a x))) := by
-    rw [hAval]
-    exact target_smooth J hX hJ ht'
-  have hAs : ContDiffAt ℝ ∞ A ((f ∘ g) (chart (V := ℂ) a x)) := by
-    rw [hz]
-    exact hX (mem_chart_source E (u x)) ht'
-  have hcomp : ∀ᶠ y in 𝓝 ((f ∘ g) (chart (V := ℂ) a x)), ∀ q,
-      K' (A y) (fderiv ℝ A y q) = fderiv ℝ A y (K y q) := by
-    rw [hz]
-    exact target_change J hX (mem_chart_source E (u x)) ht'
-  have hCR : fderiv ℝ (f ∘ g) (chart (V := ℂ) a x) 1 + K ((f ∘ g) (chart (V := ℂ) a x))
-      (fderiv ℝ (f ∘ g) (chart (V := ℂ) a x) (Complex.I * 1)) = 0 := by
-    rw [((smooth_diff hfs).hasFDerivAt.comp _ (smooth_diff hg).hasFDerivAt).fderiv]
-    rw [hz, hKc]
-    simp only [ContinuousLinearMap.comp_apply, hi, hgval]
-    rw [hph, hJ.1, add_neg_cancel]
-  have hanti (w : ℂ) : linearCR K f v (chart (V := ℂ) x x) w =
-      antiCoeff (J (u x)) w (linearCR K f v (chart (V := ℂ) x x) 1) := by
-    have hfv : f (chart (V := ℂ) x x) = chart (V := E) (u x) (u x) :=
-      map_chart_value u (mem_chart_source ℂ x)
-    have hsq : ∀ᶠ y in 𝓝 (f (chart (V := ℂ) x x)), ∀ q, K y (K y q) = -q := by
-      rw [hfv]
-      exact target_square J hX hJ (mem_chart_source E (u x))
-    have hdiff : DifferentiableAt ℝ K (f (chart (V := ℂ) x x)) := by
-      rw [hfv]; exact smooth_diff (hJ.2 (u x))
-    have hc : fderiv ℝ f (chart (V := ℂ) x x) 1 + K (f (chart (V := ℂ) x x))
-        (fderiv ℝ f (chart (V := ℂ) x x) Complex.I) = 0 := by
-      have h := hph 1
-      rw [mul_one] at h
-      rw [hfv, hKc, h, hJ.1, add_neg_cancel]
-    rw [linearCR_anti K f v _ w hdiff hsq hc, hfv, hKc]
-  have he : linearCR K' (mapChart u a) (localSection (pullbackCoordinates u) a s)
-      (chart (V := ℂ) a x) 1 =
-      linearCR K' (A ∘ (f ∘ g)) (fun y => fderiv ℝ A ((f ∘ g) y) ((v ∘ g) y))
-        (chart (V := ℂ) a x) 1 := linearCR_germ K'
-    (map_chart_change (E := E) u hu.1 ht) (section_chart_change u s hu.1 hX ht ht')
-    (w := 1)
-  rw [target_covariance A K K' (f ∘ g) (v ∘ g) _ _ hAs hKs hK's
-    (hfs.comp _ hg) (hvs.comp _ hg) hcomp hCR,
-    source_covariance K f v g _ _ (smooth_diff hfs) (smooth_diff hvs) (smooth_diff hg) hi,
-    hz, hgval, hanti] at he
-  change formCoordinates (pullbackCoordinates u) (J ∘ u) a x (mapDolbeault u J s x) = _
-  rw [← ht₀, he, form_coeff, map_dolbeault_center]
-  let B := fderiv ℝ A (chart (V := E) (u x) (u x))
-  let w := fderiv ℝ g (chart (V := ℂ) a x) 1
-  let q := linearCR K f v (chart (V := ℂ) x x) 1
-  let r : ℝ := (2 : ℝ)⁻¹
-  change B (antiCoeff (J (u x)) w (r • q)) = r • B (antiCoeff (J (u x)) w q)
-  rw [← B.map_smul]
-  apply congrArg B
-  unfold antiCoeff
-  rw [map_smul, smul_sub, smul_comm w.re r, smul_comm w.im r]
+lemma der {V W Z : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+    {A : W → Z} {f : V → W} {x : V}
+    (h : ContDiffAt ℝ 1 A (f x)) (g : ContDiffAt ℝ 1 f x) (v : V) :
+    fderiv ℝ (A ∘ f) x v = fderiv ℝ A (f x) (fderiv ℝ f x v) := by
+  rw [fderiv_comp _ (h.differentiableAt (by simp)) (g.differentiableAt (by simp))]
+  rfl
 
-private theorem map_dolbeault_mem (u : S → X) (J : X → E →L[ℝ] E) (s : S → E)
-    (hX : RealCharts (V := E) (M := X)) (hJ : IsAlmostComplex J)
-    (hu : IsPseudoHolomorphic J u) (hs : s ∈ smoothSections (pullbackCoordinates u)) :
+lemma one {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {f : V → W} {x : V}
+    (h : ContDiffAt ℝ ∞ f x) : ContDiffAt ℝ 1 f x := h.of_le (by simp)
+
+lemma df {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {f : V → W} {x : V}
+    (h : ContDiffAt ℝ ∞ f x) : ContDiffAt ℝ ∞ (fderiv ℝ f) x :=
+  h.fderiv_right (by simp)
+
+lemma GS : Good ℂ S := fun ha hb => (smooth (K := ℂ) ha hb).restrict_scalars ℝ
+lemma hol {a b x : S} (ha : x ∈ (chartAt ℂ a).source) (hb : x ∈ (chartAt ℂ b).source)
+    (v : ℂ) : coordinateChange a b x (Complex.I * v) =
+      Complex.I * coordinateChange a b x v := by
+  have H := ((smooth (K := ℂ) ha hb).differentiableAt (by simp)).hasFDerivAt
+  change fderiv ℝ (tr ℂ a b) _ _ = _ * fderiv ℝ (tr ℂ a b) _ _
+  rw [(H.restrictScalars ℝ).fderiv]
+  exact map_smul (fderiv ℂ (tr ℂ a b) (chartAt ℂ a x)) Complex.I v
+def lin (J : E → E →L[ℝ] E) (f s : ℂ → E) (x v : ℂ) :=
+  fderiv ℝ s x v + J (f x) (fderiv ℝ s x (Complex.I * v)) +
+    fderiv ℝ J (f x) (s x) (fderiv ℝ f x (Complex.I * v))
+
+lemma prodD {A : E → E →L[ℝ] E} {f : ℂ → E} {s : ℂ → E} {x : ℂ}
+    (h : ContDiffAt ℝ 1 A (f x)) (g : ContDiffAt ℝ 1 f x)
+    (k : ContDiffAt ℝ 1 s x) (v : ℂ) :
+    fderiv ℝ (fun z => A (f z) (s z)) x v =
+      A (f x) (fderiv ℝ s x v) + fderiv ℝ A (f x) (fderiv ℝ f x v) (s x) := by
+  exact (app (h.comp x g) k v).trans (by rw [der h g]; rfl)
+
+lemma jd {A J K : E → E →L[ℝ] E} {T : E → E} {y : E}
+    (ha : ContDiffAt ℝ 1 A y) (hj : ContDiffAt ℝ 1 J y)
+    (hk : ContDiffAt ℝ 1 K (T y)) (ht : ContDiffAt ℝ 1 T y)
+    (e : ∀ᶠ z in 𝓝 y, ∀ w, A z (J z w) = K (T z) (A z w)) (v w : E) :
+    A y (fderiv ℝ J y v w) + fderiv ℝ A y v (J y w) =
+    K (T y) (fderiv ℝ A y v w) + fderiv ℝ K (T y) (fderiv ℝ T y v) (A y w) := by
+  have H : (fun z => A z (J z w)) =ᶠ[𝓝 y] fun z => K (T z) (A z w) :=
+    e.mono fun z hz => hz w
+  have d := congrArg (fun L : E →L[ℝ] E => L v) H.fderiv_eq
+  have c : ContDiffAt ℝ 1 (fun _ : E => w) y := contDiffAt_const
+  rw [app ha (hj.clm_apply c), show fderiv ℝ (fun z => K (T z) (A z w)) y v = _ from app (hk.comp y ht) (ha.clm_apply c) v,
+    app hj c, app ha c, der hk ht] at d
+  simpa using d
+
+set_option maxHeartbeats 800000 in
+lemma cov {J K : E → E →L[ℝ] E} {T : E → E} {f s F B : ℂ → E}
+    {r : ℂ → ℂ} {x : ℂ}
+    (hf : ContDiffAt ℝ 1 f x) (hs : ContDiffAt ℝ 1 s x)
+    (hF : ContDiffAt ℝ 1 F (r x)) (hB : ContDiffAt ℝ 1 B (r x))
+    (hr : ContDiffAt ℝ 1 r x) (ht : ContDiffAt ℝ ∞ T (f x))
+    (hj : ContDiffAt ℝ 1 J (f x)) (hk : ContDiffAt ℝ 1 K (T (f x)))
+    (e : ∀ᶠ z in 𝓝 (f x), ∀ w, fderiv ℝ T z (J z w) = K (T z) (fderiv ℝ T z w))
+    (ef : F ∘ r =ᶠ[𝓝 x] T ∘ f)
+    (es : B ∘ r =ᶠ[𝓝 x] fun z => fderiv ℝ T (f z) (s z))
+    (v : ℂ) (er : fderiv ℝ r x (Complex.I * v) = Complex.I * fderiv ℝ r x v)
+    (sq : ∀ w, J (f x) (J (f x) w) = -w) (cr : fderiv ℝ f x (Complex.I * v) = J (f x) (fderiv ℝ f x v)) :
+    lin K F B (r x) (fderiv ℝ r x v) = fderiv ℝ T (f x) (lin J f s x v) := by
+  have d (w : ℂ) := congrArg (fun L : ℂ →L[ℝ] E => L w) es.fderiv_eq
+  have q := congrArg (fun L : ℂ →L[ℝ] E => L (Complex.I * v)) ef.fderiv_eq
+  simp only [der hB hr, prodD (one (df ht)) hf hs] at d
+  rw [der hF hr, der (one ht) hf] at q
+  have m := jd (one (df ht)) hj hk (one ht) e (s x) (fderiv ℝ f x (Complex.I * v))
+  have sym := ht.isSymmSndFDerivAt (by simp; exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))
+  have jj : J (f x) (fderiv ℝ f x (Complex.I * v)) = - fderiv ℝ f x v := by
+    rw [cr, sq]
+  rw [jj, map_neg] at m
+  unfold lin
+  rw [← er, d, d, q, show F (r x) = T (f x) from ef.eq_of_nhds,
+    show B (r x) = _ from es.eq_of_nhds, map_add, map_add, map_add, e.self_of_nhds, sym (fderiv ℝ f x v) (s x), sym (fderiv ℝ f x (Complex.I * v)) (s x)]
+  rw [show _ = _ from eq_sub_of_add_eq m]
+  abel
+lemma anti {J : E → E →L[ℝ] E} {f s : ℂ → E} {x : ℂ}
+    (hj : ContDiffAt ℝ 1 J (f x))
+    (sq : ∀ᶠ z in 𝓝 (f x), ∀ w, J z (J z w) = -w)
+    (cr : ∀ v, fderiv ℝ f x (Complex.I * v) = J (f x) (fderiv ℝ f x v))
+    (v : ℂ) : lin J f s x v =
+      v.re • lin J f s x 1 - v.im • J (f x) (lin J f s x 1) := by
+  have H (w : E) : (fun z => J z (J z w)) =ᶠ[𝓝 (f x)] fun _ => -w :=
+    sq.mono fun z hz => hz w
+  have m (w : E) : J (f x) (fderiv ℝ J (f x) (s x) w) +
+      fderiv ℝ J (f x) (s x) (J (f x) w) = 0 := by
+    have d := congrArg (fun L : E →L[ℝ] E => L (s x)) (H w).fderiv_eq
+    have c : ContDiffAt ℝ 1 (fun _ : E => w) (f x) := contDiffAt_const
+    rw [app hj (hj.clm_apply c), app hj c] at d
+    simpa using d
+  have i : lin J f s x Complex.I = - J (f x) (lin J f s x 1) := by
+    unfold lin
+    rw [Complex.I_mul_I, mul_one, map_neg, map_neg, map_neg, map_add, map_add,
+      sq.self_of_nhds, eq_neg_of_add_eq_zero_left (m _), ← cr, Complex.I_mul_I, map_neg, map_neg, map_neg]
+    abel
+  have h : v.re • (1 : ℂ) + v.im • Complex.I = v := by simp [Complex.real_smul]
+  conv_lhs => rw [← h]
+  rw [sub_eq_add_neg, ← smul_neg, ← i]
+  simp only [lin, mul_add, mul_smul_comm, map_add, map_smul, smul_add]
+  abel
+
+lemma ev {V M : Type*} [NormedAddCommGroup V] [TopologicalSpace M] [ChartedSpace V M]
+    {a x : M} (h : x ∈ (chartAt V a).source) {P : M → Prop} (hp : ∀ᶠ y in 𝓝 x, P y) :
+    ∀ᶠ z in 𝓝 (chartAt V a x), P ((chartAt V a).symm z) ∧
+      (chartAt V a).symm z ∈ (chartAt V a).source ∧ chartAt V a ((chartAt V a).symm z) = z := by
+  have t := (chartAt V a).symm.continuousAt ((chartAt V a).map_source h)
+  unfold ContinuousAt at t
+  rw [(chartAt V a).left_inv h] at t
+  filter_upwards [t.eventually hp, (chartAt V a).open_target.eventually_mem
+    ((chartAt V a).map_source h)] with z hz ht
+  exact ⟨hz, (chartAt V a).map_target ht, (chartAt V a).right_inv ht⟩
+
+abbrev loc (u : S → X) (a : S) := chartAt E (u a) ∘ u ∘ (chartAt ℂ a).symm
+abbrev secn (u : S → X) (a : S) (s : S → E) := localSection (pullbackCoordinates u) a s
+variable {J : X → E →L[ℝ] E} {u : S → X}
+
+lemma jf (G : Good E X) {a x : X} (ha : x ∈ (chartAt E a).source) (v : E) :
+    targetComplexCoordinates J a (chartAt E a x) (coordinateChange x a x v) =
+      coordinateChange x a x (J x v) := by
+  simp only [targetComplexCoordinates, (chartAt E a).left_inv ha, ContinuousLinearMap.comp_apply,
+    coc G (mem_chart_source E x) ha (mem_chart_source E x), selfC (mem_chart_source E x)]
+
+lemma jc (x : X) : targetComplexCoordinates J x (chartAt E x x) = J x := by
+  ext v
+  simp only [targetComplexCoordinates, (chartAt E x).left_inv (mem_chart_source E x),
+    ContinuousLinearMap.comp_apply, selfC (mem_chart_source E x)]
+
+lemma jsq (G : Good E X) (hj : IsAlmostComplex J) (x : X) :
+    ∀ᶠ z in 𝓝 (chartAt E x x), ∀ w, targetComplexCoordinates J x z
+      (targetComplexCoordinates J x z w) = -w := by
+  filter_upwards [ev (mem_chart_source E x) (eventually_true _)] with z hz
+  obtain ⟨_, ha, rfl'⟩ := hz
+  intro w
+  let y := (chartAt E x).symm z
+  have e := coc G ha (mem_chart_source E y) ha w
+  rw [selfC ha] at e
+  have m := jf (J := J) G ha (coordinateChange x y y w)
+  rw [e] at m
+  rw [← rfl', m, jf G ha, hj.1, map_neg, e]
+
+lemma jt (G : Good E X) {a x : X} (ha : x ∈ (chartAt E a).source) :
+    ∀ᶠ z in 𝓝 (chartAt E x x), ∀ w,
+      fderiv ℝ (tr E x a) z (targetComplexCoordinates J x z w) =
+        targetComplexCoordinates J a (tr E x a z) (fderiv ℝ (tr E x a) z w) := by
+  filter_upwards [ev (mem_chart_source E x) ((chartAt E a).open_source.eventually_mem ha)]
+    with z hz
+  obtain ⟨hb, hc, he⟩ := hz
+  intro w
+  let y := (chartAt E x).symm z
+  rw [← he, show tr E x a (chartAt E x y) = chartAt E a y by simp [tr, y, (chartAt E x).left_inv hc]]
+  change coordinateChange x a y _ = targetComplexCoordinates J a (chartAt E a y) (coordinateChange x a y w)
+  unfold y
+  simp only [targetComplexCoordinates, (chartAt E x).left_inv hc, (chartAt E a).left_inv hb,
+    ContinuousLinearMap.comp_apply, coc G (mem_chart_source E ((chartAt E x).symm z)) hc hb, coc G hc hb (mem_chart_source E ((chartAt E x).symm z))]
+omit [NormedSpace ℝ E] [IsManifold 𝓘(ℂ,ℂ) ∞ S] in
+lemma leq {a x : S} (ha : x ∈ (chartAt ℂ a).source) :
+    loc (E := E) u a (chartAt ℂ a x) = chartAt E (u a) (u x) := by
+  simp [loc, (chartAt ℂ a).left_inv ha]
+omit [IsManifold 𝓘(ℂ,ℂ) ∞ S] in
+lemma seqn {a x : S} (ha : x ∈ (chartAt ℂ a).source) (s : S → E) :
+    secn u a s (chartAt ℂ a x) = coordinateChange (u x) (u a) (u x) (s x) := by
+  simp [secn, localSection, pullbackCoordinates, (chartAt ℂ a).left_inv ha]
+
+omit [IsManifold 𝓘(ℂ,ℂ) ∞ S] in
+lemma germs (G : Good E X) (hu : Continuous u) {a x : S}
+    (ha : x ∈ (chartAt ℂ a).source) (hb : u x ∈ (chartAt E (u a)).source) (s : S → E) :
+    (loc (E := E) u a ∘ tr ℂ x a =ᶠ[𝓝 (chartAt ℂ x x)] tr E (u x) (u a) ∘ loc u x) ∧
+    (secn u a s ∘ tr ℂ x a =ᶠ[𝓝 (chartAt ℂ x x)]
+      fun z => fderiv ℝ (tr E (u x) (u a)) (loc u x z) (secn u x s z)) := by
+  have H := ev (mem_chart_source ℂ x) (((chartAt ℂ a).open_source.eventually_mem ha).and
+    ((hu.continuousAt.eventually ((chartAt E (u a)).open_source.eventually_mem hb)).and
+    (hu.continuousAt.eventually ((chartAt E (u x)).open_source.eventually_mem (mem_chart_source E (u x))))))
+  constructor
+  · filter_upwards [H] with z hz
+    simp [loc, tr, (chartAt ℂ a).left_inv hz.1.1, (chartAt E (u x)).left_inv hz.1.2.2]
+  · filter_upwards [H] with z hz
+    simp only [Function.comp_apply, tr, loc, secn, localSection, pullbackCoordinates,
+      (chartAt ℂ a).left_inv hz.1.1]
+    exact (coc G (mem_chart_source E _) hz.1.2.2 hz.1.2.1 _).symm
+
+lemma transD (G : Good E X) (hu : IsPseudoHolomorphic J u) {a x : S}
+    (ha : x ∈ (chartAt ℂ a).source) (hb : u x ∈ (chartAt E (u a)).source)
+    (h : ContDiffAt ℝ 1 (loc (E := E) u a) (chartAt ℂ a x)) (v : ℂ) :
+    fderiv ℝ (loc (E := E) u a) (chartAt ℂ a x) (coordinateChange x a x v) =
+      coordinateChange (u x) (u a) (u x) (mapDerivative u x v) := by
+  have hx := mem_chart_source ℂ x
+  have r : tr ℂ x a (chartAt ℂ x x) = chartAt ℂ a x := by simp [tr, (chartAt ℂ x).left_inv hx]
+  have t := G (mem_chart_source E (u x)) hb
+  rw [← leq (u := u) hx] at t
+  rw [← r] at h
+  have d := congrArg (fun L : ℂ →L[ℝ] E => L v) (germs G hu.1 ha hb 0).1.fderiv_eq
+  rw [der h (one (GS hx ha)), der (one t) (one (hu.2 x).1), r, leq hx] at d
+  exact d
+lemma centered (s : S → E) (x : S) :
+    mapDolbeault u J s x = (2 : ℝ)⁻¹ • lin (targetComplexCoordinates J (u x))
+      (loc u x) (secn u x s) (chartAt ℂ x x) 1 := by
+  simp only [lin, leq (mem_chart_source ℂ x), jc, seqn (mem_chart_source ℂ x),
+    selfC (mem_chart_source E (u x)), mul_one]
+  rfl
+
+set_option maxHeartbeats 1200000 in
+lemma localD (G : Good E X) (hj : IsAlmostComplex J) (hu : IsPseudoHolomorphic J u)
+    {s : S → E} (hs : s ∈ smoothSections (pullbackCoordinates u)) (a : S) :
+    localSection (formCoordinates (pullbackCoordinates u) (J ∘ u)) a (mapDolbeault u J s)
+      =ᶠ[𝓝 (chartAt ℂ a a)] fun z => (2 : ℝ)⁻¹ • lin (targetComplexCoordinates J (u a))
+        (loc u a) (secn u a s) z 1 := by
+  have H := (hu.2 a).1
+  have K := (one (hj.2 (u a))).eventually (by simp)
+  have L := H.continuousAt
+  change Tendsto (loc (E := E) u a) _ (𝓝 (loc u a (chartAt ℂ a a))) at L
+  rw [leq (mem_chart_source ℂ a)] at L
+  filter_upwards [ev (mem_chart_source ℂ a) (hu.1.continuousAt.eventually
+    ((chartAt E (u a)).open_source.eventually_mem (mem_chart_source E (u a)))),
+    (one H).eventually (by simp), (one (hs a)).eventually (by simp), L.eventually K]
+    with z hz hF hB hk
+  let x := (chartAt ℂ a).symm z
+  have ha : x ∈ (chartAt ℂ a).source := hz.2.1
+  have hb : u x ∈ (chartAt E (u a)).source := hz.1
+  have hx := mem_chart_source ℂ x
+  have hy := mem_chart_source E (u x)
+  have r : tr ℂ x a (chartAt ℂ x x) = z := by
+    simp only [tr, Function.comp_apply, (chartAt ℂ x).left_inv hx]
+    exact hz.2.2
+  obtain ⟨ef, es⟩ := germs G hu.1 ha hb s
+  rw [← r] at hF hB
+  have eq : loc (E := E) u x (chartAt ℂ x x) = chartAt E (u x) (u x) := leq hx
+  have t := G hy hb
+  have j := hj.2 (u x)
+  have e := jt (J := J) G hb
+  have q := jsq G hj (u x)
+  rw [← eq] at t j e q
+  rw [← r, show loc (E := E) u a (tr ℂ x a (chartAt ℂ x x)) = _ from ef.eq_of_nhds] at hk
+  let w := coordinateChange a x x (1 : ℂ)
+  have cr (v : ℂ) : fderiv ℝ (loc (E := E) u x) (chartAt ℂ x x) (Complex.I * v) =
+      targetComplexCoordinates J (u x) (loc u x (chartAt ℂ x x))
+        (fderiv ℝ (loc u x) (chartAt ℂ x x) v) := by
+    rw [eq, jc]
+    exact (hu.2 x).2 v
+  have fx : ContDiffAt ℝ ∞ (loc (E := E) u x) (chartAt ℂ x x) := (hu.2 x).1
+  have d := cov (one fx) (one (hs x)) hF hB (one (GS hx ha)) t (one j) hk e ef es
+    w (hol hx ha w) q.self_of_nhds (cr w)
+  have inv : fderiv ℝ (tr ℂ x a) (chartAt ℂ x x) w = 1 :=
+    (coc GS ha hx ha 1).trans (selfC ha 1)
+  rw [inv, r, anti (one j) q cr w, eq, jc] at d
+  change coordinateChange (u x) (u a) (u x)
+    (w.re • mapDolbeault u J s x - w.im • J (u x) (mapDolbeault u J s x)) = _
+  rw [centered, d, map_smul, smul_comm w.re, smul_comm w.im, ← smul_sub, map_smul]
+  rfl
+lemma smoothD (G : Good E X) (hj : IsAlmostComplex J) (hu : IsPseudoHolomorphic J u)
+    {s : S → E} (hs : s ∈ smoothSections (pullbackCoordinates u)) :
     mapDolbeault u J s ∈ smoothSections (formCoordinates (pullbackCoordinates u) (J ∘ u)) := by
   intro a
-  have hK : ContDiffAt ℝ ∞ (targetComplexCoordinates J (u a))
-      (mapChart u a (chart (V := ℂ) a a)) := by
-    rw [map_chart_value u (mem_chart_source ℂ a)]
-    exact hJ.2 (u a)
-  exact ((smooth_linearCR _ _ _ _ hK (hu.2 a).1 (hs a)).const_smul
-    ((2 : ℝ)⁻¹)).congr_of_eventuallyEq (map_dolbeault_chart u J s hX hJ hu hs a)
+  have f : ContDiffAt ℝ ∞ (loc (E := E) u a) (chartAt ℂ a a) := (hu.2 a).1
+  have j := hj.2 (u a)
+  rw [← leq (u := u) (mem_chart_source ℂ a)] at j
+  apply ContDiffAt.congr_of_eventuallyEq _ (localD G hj hu hs a)
+  exact ((((df (hs a)).clm_apply contDiffAt_const).add
+    ((j.comp _ f).clm_apply ((df (hs a)).clm_apply contDiffAt_const))).add
+      ((((df j).comp _ f).clm_apply (hs a)).clm_apply
+        ((df f).clm_apply contDiffAt_const))).const_smul _
 
-private def push (u : S → X) (s : S → ℂ) : S → E :=
-  fun x => mapDerivative u x (s x)
+lemma ti (v : ℂ) : timesI v = Complex.I * v := by
+  simp [timesI, Complex.real_smul]
+  apply Complex.ext <;> simp
 
-private theorem push_chart (u : S → X) (J : X → E →L[ℝ] E) (v : S → ℂ)
-    (hX : RealCharts (V := E) (M := X)) (hu : IsPseudoHolomorphic J u) (a : S) :
-    localSection (pullbackCoordinates (E := E) u) a (push u v)
-      =ᶠ[𝓝 (chart (V := ℂ) a a)] fun t =>
-        fderiv ℝ (mapChart u a) t (localSection tangentCoordinates a v t) := by
-  have ha := mem_chart_source ℂ a
-  have hua := mem_chart_source E (u a)
-  filter_upwards [chart_event ha ((chart (V := ℂ) a).open_source.mem_nhds ha),
-    chart_event ha (hu.1.continuousAt.eventually_mem ((chart (V := E) (u a)).open_source.mem_nhds hua)),
-    chart_event_inv ha] with t ht ht' htinv
-  let x := (chart (V := ℂ) a).symm t
-  have he := derivative_in_chart u J hu hX ht ht'
-  have hder : fderiv ℝ (mapChart u a) t = (pullbackCoordinates u a x).comp
-      ((mapDerivative (E := E) u x).comp (coordinateChange a x x)) :=
-    (congrArg (fderiv ℝ (mapChart u a)) htinv).symm.trans he
-  change pullbackCoordinates u a x (mapDerivative u x (v x)) =
-    fderiv ℝ (mapChart u a) t (coordinateChange x a x (v x))
-  rw [hder]
-  simp only [ContinuousLinearMap.comp_apply]
-  congr 2
-  exact (DFunLike.congr_fun ((change_comp source_real_charts (mem_chart_source ℂ x) ht
-    (mem_chart_source ℂ x)).trans (change_self (mem_chart_source ℂ x))) (v x)).symm
+omit [IsManifold 𝓘(ℂ,ℂ) ∞ S] in
+lemma crI (hu : IsPseudoHolomorphic J u) (x : S) (v w : ℂ) :
+    mapDerivative (E := E) u x (w.re • v - w.im • timesI v) =
+      w.re • mapDerivative u x v - w.im • J (u x) (mapDerivative u x v) := by
+  rw [ti, map_sub, map_smul, map_smul, (hu.2 x).2]
 
-private theorem push_form_chart (u : S → X) (J : X → E →L[ℝ] E) (v : S → ℂ)
-    (hX : RealCharts (V := E) (M := X)) (hu : IsPseudoHolomorphic J u) (a : S) :
-    localSection (formCoordinates (pullbackCoordinates (E := E) u) (J ∘ u)) a (push u v)
-      =ᶠ[𝓝 (chart (V := ℂ) a a)] fun t => fderiv ℝ (mapChart u a) t
-        (localSection (formCoordinates tangentCoordinates (fun _ => timesI)) a v t) := by
-  have ha := mem_chart_source ℂ a
-  have hua := mem_chart_source E (u a)
-  filter_upwards [chart_event ha ((chart (V := ℂ) a).open_source.mem_nhds ha),
-    chart_event ha (hu.1.continuousAt.eventually_mem ((chart (V := E) (u a)).open_source.mem_nhds hua)),
-    chart_event_inv ha] with t ht ht' htinv
-  let x := (chart (V := ℂ) a).symm t
-  have he := derivative_in_chart u J hu hX ht ht'
-  have hder : fderiv ℝ (mapChart u a) t = (pullbackCoordinates u a x).comp
-      ((mapDerivative (E := E) u x).comp (coordinateChange a x x)) :=
-    (congrArg (fderiv ℝ (mapChart u a)) htinv).symm.trans he
-  change formCoordinates (pullbackCoordinates u) (J ∘ u) a x (mapDerivative u x (v x)) =
-    fderiv ℝ (mapChart u a) t (formCoordinates tangentCoordinates (fun _ => timesI) a x (v x))
-  rw [hder, form_coeff, form_coeff]
-  simp only [ContinuousLinearMap.comp_apply, tangentCoordinates]
-  rw [show ∀ q, coordinateChange a x x (coordinateChange x a x q) = q from
-    fun q => DFunLike.congr_fun ((change_comp source_real_charts (mem_chart_source ℂ x) ht
-      (mem_chart_source ℂ x)).trans (change_self (mem_chart_source ℂ x))) q]
-  simp only [antiCoeff, Function.comp_apply, timesI_eval, map_sub, map_smul, (hu.2 x).2]
+lemma nearD (G : Good E X) (hu : IsPseudoHolomorphic J u) (a : S) :
+    ∀ᶠ z in 𝓝 (chartAt ℂ a a), let x := (chartAt ℂ a).symm z;
+      (∀ v : ℂ, fderiv ℝ (loc (E := E) u a) z (coordinateChange x a x v) =
+        coordinateChange (u x) (u a) (u x) (mapDerivative u x v)) ∧
+      (∀ v : ℂ, fderiv ℝ (loc (E := E) u a) z (Complex.I * v) =
+        targetComplexCoordinates J (u a) (loc u a z) (fderiv ℝ (loc u a) z v)) := by
+  filter_upwards [ev (mem_chart_source ℂ a) (hu.1.continuousAt.eventually
+    ((chartAt E (u a)).open_source.eventually_mem (mem_chart_source E (u a)))),
+    (one (hu.2 a).1).eventually (by simp)] with z hz h
+  let x := (chartAt ℂ a).symm z
+  have ha : x ∈ (chartAt ℂ a).source := hz.2.1
+  have hb : u x ∈ (chartAt E (u a)).source := hz.1
+  rw [← hz.2.2] at h
+  have d := transD G hu ha hb h
+  refine ⟨by rw [show chartAt ℂ a x = z from hz.2.2] at d; exact d, ?_⟩
+  intro v
+  obtain ⟨w, rfl⟩ : ∃ w, coordinateChange x a x w = v :=
+    ⟨coordinateChange a x x v, (coc GS ha (mem_chart_source ℂ x) ha v).trans (selfC ha v)⟩
+  rw [show z = chartAt ℂ a x from hz.2.2.symm, ← hol (mem_chart_source ℂ x) ha, d, d,
+    leq ha, jf G hb, (hu.2 x).2]
+lemma push (G : Good E X) (hu : IsPseudoHolomorphic J u) (a : S) (v : S → ℂ) :
+    secn u a (fun x => mapDerivative (E := E) u x (v x)) =ᶠ[𝓝 (chartAt ℂ a a)]
+      fun z => fderiv ℝ (loc (E := E) u a) z (localSection tangentCoordinates a v z) :=
+  (nearD G hu a).mono fun _ hz => (hz.1 _).symm
 
-private theorem push_chain (u : S → X) (J : X → E →L[ℝ] E) (v : S → ℂ)
-    (hX : RealCharts (V := E) (M := X)) (hJ : IsAlmostComplex J)
-    (hu : IsPseudoHolomorphic J u) (hv : v ∈ smoothSections tangentCoordinates) (x : S) :
-    mapDolbeault u J (push u v) x = push u (domainDolbeault v) x := by
-  rw [map_dolbeault_center,
-    linearCR_germ _ Filter.EventuallyEq.rfl (push_chart u J v hX hu x)]
-  have hK : ContDiffAt ℝ ∞ (targetComplexCoordinates J (u x))
-      (mapChart u x (chart (V := ℂ) x x)) := by
-    rw [map_chart_value u (mem_chart_source ℂ x)]
-    exact hJ.2 (u x)
-  rw [linearCR_chain _ _ _ _ hK (hu.2 x).1 (hv x) (chart_pseudoholomorphic u J hu hX x)]
-  unfold push domainDolbeault
-  rw [map_smul]
-  rfl
+lemma pushA (G : Good E X) (hu : IsPseudoHolomorphic J u) {v : S → ℂ}
+    (hv : v ∈ smoothSections tangentCoordinates) :
+    (fun x => mapDerivative (E := E) u x (v x)) ∈ smoothSections (pullbackCoordinates u) :=
+  fun a => ((df (hu.2 a).1).clm_apply (hv a)).congr_of_eventuallyEq (push G hu a v)
 
-end MapCharts
+lemma pushB (G : Good E X) (hu : IsPseudoHolomorphic J u) {v : S → ℂ}
+    (hv : v ∈ smoothSections (formCoordinates tangentCoordinates (fun _ => timesI))) :
+    (fun x => mapDerivative (E := E) u x (v x)) ∈
+      smoothSections (formCoordinates (pullbackCoordinates u) (J ∘ u)) := by
+  intro a
+  apply ((df (hu.2 a).1).clm_apply (hv a)).congr_of_eventuallyEq
+  filter_upwards [nearD G hu a] with z hz
+  simp only [localSection, formCoordinates, ContinuousLinearMap.comp_apply, tangentCoordinates,
+    pullbackCoordinates, sub_apply, smul_apply,
+    ContinuousLinearMap.id_apply, Function.comp_apply, ← crI hu]
+  exact (hz.1 _).symm
 
-section Domain
+lemma commuteAux {f : ℂ → E} {K : E → E →L[ℝ] E} {s : ℂ → ℂ} {x : ℂ}
+    (hf : ContDiffAt ℝ ∞ f x) (hk : ContDiffAt ℝ ∞ K (f x)) (hs : ContDiffAt ℝ ∞ s x)
+    (cr : ∀ᶠ z in 𝓝 x, ∀ v, fderiv ℝ f z (Complex.I * v) =
+      K (f z) (fderiv ℝ f z v)) :
+    lin K f (fun z => fderiv ℝ f z (s z)) x 1 =
+      fderiv ℝ f x (fderiv ℝ s x 1 + Complex.I * fderiv ℝ s x Complex.I) := by
+  have H : (fun z => K (f z) (fderiv ℝ f z Complex.I)) =ᶠ[𝓝 x]
+      fun z => fderiv ℝ f z (-1) := by
+    filter_upwards [cr] with z hz
+    rw [← hz, Complex.I_mul_I]
+  have d := congrArg (fun L : ℂ →L[ℝ] E => L (s x)) H.fderiv_eq
+  have c (w : ℂ) : ContDiffAt ℝ 1 (fun _ : ℂ => w) x := contDiffAt_const
+  have g := one (df hf)
+  rw [prodD (one hk) (one hf) (g.clm_apply (c _)), app g (c _), app g (c _)] at d
+  simp only [fderiv_const_apply, zero_apply, map_zero, zero_add, map_neg] at d
+  have sym := hf.isSymmSndFDerivAt (by simp; exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))
+  unfold lin
+  rw [mul_one, app g (one hs), app g (one hs), map_add, map_add, cr.self_of_nhds,
+    sym 1 (s x), sym Complex.I (s x), eq_sub_of_add_eq' d]
+  abel
 
-variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ, ℂ) ∞ S]
-
-private theorem domain_target_germ (a : S) :
-    targetComplexCoordinates (fun _ : S => timesI) a =ᶠ[𝓝 (chartAt ℂ a a)]
-      (fun _ => timesI) := by
-  have ha := mem_chart_source ℂ a
-  filter_upwards [chart_event ha ((chartAt ℂ a).open_source.mem_nhds ha)] with t ht
-  let x := (chartAt ℂ a).symm t
+lemma commute (G : Good E X) (hj : IsAlmostComplex J) (hu : IsPseudoHolomorphic J u)
+    {v : S → ℂ} (hv : v ∈ smoothSections tangentCoordinates) (x : S) :
+    mapDolbeault u J (fun y => mapDerivative u y (v y)) x =
+      mapDerivative u x (domainDolbeault v x) := by
+  have k := hj.2 (u x)
+  rw [← leq (u := u) (mem_chart_source ℂ x)] at k
+  have d := commuteAux (hu.2 x).1 k (hv x) ((nearD G hu x).mono fun _ h => h.2)
+  have e := push G hu x v
+  rw [centered, domainDolbeault, map_smul]
+  congr 1
+  unfold lin
+  rw [e.fderiv_eq, e.eq_of_nhds]
+  exact d
+lemma ji (a : S) :
+    targetComplexCoordinates (fun _ : S => timesI) a =ᶠ[𝓝 (chartAt ℂ a a)] fun _ => timesI := by
+  filter_upwards [ev (mem_chart_source ℂ a) (eventually_true _)] with z hz
+  let x := (chartAt ℂ a).symm z
+  have ha : x ∈ (chartAt ℂ a).source := hz.2.1
   have hx := mem_chart_source ℂ x
   ext v
   change coordinateChange x a x (timesI (coordinateChange a x x v)) = timesI v
-  rw [timesI_eval, timesI_eval, source_change_I hx ht]
-  exact congrArg (Complex.I * ·)
-    (DFunLike.congr_fun ((change_comp source_real_charts ht hx ht).trans (change_self ht)) v)
+  rw [ti, hol hx ha, coc GS ha hx ha, selfC ha, ti]
 
-private theorem domain_isAC : IsAlmostComplex (fun _ : S => timesI) := by
-  refine ⟨fun x v => ?_, fun x => contDiffAt_const.congr_of_eventuallyEq (domain_target_germ x)⟩
-  simp only [timesI_eval, ← mul_assoc, Complex.I_mul_I, neg_mul, one_mul]
+lemma idJ : IsAlmostComplex (fun _ : S => timesI) := by
+  refine ⟨fun x v => ?_, fun x => contDiffAt_const.congr_of_eventuallyEq (ji x)⟩
+  rw [ti, ti, ← mul_assoc, Complex.I_mul_I, neg_one_mul]
 
-private theorem domain_isPH : IsPseudoHolomorphic (fun _ : S => timesI) (id : S → S) := by
-  refine ⟨continuous_id, fun x => ⟨source_real_charts (mem_chart_source ℂ x) (mem_chart_source ℂ x),
-    fun v => ?_⟩⟩
-  change coordinateChange x x x (Complex.I * v) = timesI (coordinateChange x x x v)
-  rw [change_self (mem_chart_source ℂ x)]
-  simp only [ContinuousLinearMap.id_apply, timesI_eval]
+lemma idU : IsPseudoHolomorphic (fun _ : S => timesI) id := by
+  refine ⟨continuous_id, fun x => ⟨GS (mem_chart_source ℂ x) (mem_chart_source ℂ x), fun v => ?_⟩⟩
+  rw [ti]
+  exact hol (mem_chart_source ℂ x) (mem_chart_source ℂ x) v
 
-private def localBar (w : ℂ → ℂ) (t : ℂ) : ℂ :=
-  (2 : ℝ)⁻¹ • (fderiv ℝ w t 1 + Complex.I * fderiv ℝ w t Complex.I)
-
-private theorem domain_as_map (s : S → ℂ) :
-    mapDolbeault (id : S → S) (fun _ => timesI) s = domainDolbeault s := by
+lemma domEq (v : S → ℂ) : domainDolbeault v = mapDolbeault id (fun _ => timesI) v := by
   funext x
-  have hJ : fderiv ℝ (targetComplexCoordinates (fun _ : S => timesI) x) (chartAt ℂ x x) = 0 :=
-    (domain_target_germ x).fderiv_eq.trans (fderiv_const_apply timesI)
-  change (2 : ℝ)⁻¹ • (fderiv ℝ (localSection tangentCoordinates x s) (chartAt ℂ x x) 1 +
-      timesI (fderiv ℝ (localSection tangentCoordinates x s) (chartAt ℂ x x) Complex.I) +
-      fderiv ℝ (targetComplexCoordinates (fun _ : S => timesI) x) (chartAt ℂ x x) (s x)
-        (mapDerivative id x Complex.I)) = _
-  rw [hJ]
-  simp only [ContinuousLinearMap.zero_apply, add_zero, timesI_eval, domainDolbeault]
+  simp only [mapDolbeault, id_eq, (ji x).fderiv_eq, fderiv_const_apply, zero_apply,
+    add_zero, ti]
+  rfl
 
-private theorem domain_dolbeault_chart (s : S → ℂ)
-    (hs : s ∈ smoothSections tangentCoordinates) (a : S) :
-    localSection (formCoordinates tangentCoordinates (fun _ => timesI)) a (domainDolbeault s)
-      =ᶠ[𝓝 (chartAt ℂ a a)] localBar (localSection tangentCoordinates a s) := by
-  rw [← domain_as_map]
-  refine (map_dolbeault_chart id (fun _ => timesI) s source_real_charts
-    domain_isAC domain_isPH hs a).trans ?_
-  have hi : mapChart (id : S → S) a =ᶠ[𝓝 (chartAt ℂ a a)] id :=
-    chart_event_inv (mem_chart_source ℂ a)
-  filter_upwards [(domain_target_germ a).eventuallyEq_nhds, hi.eventuallyEq_nhds] with t hK hf
-  rw [linearCR_germ _ hf Filter.EventuallyEq.rfl]
-  have hKt := hK.self_of_nhds
-  have hKd := hK.fderiv_eq (𝕜 := ℝ)
-  simp only [linearCR, localBar, id_eq, mul_one, hKt, hKd, fderiv_fun_const, Pi.zero_apply,
-    ContinuousLinearMap.zero_apply, add_zero, timesI_eval] <;> rfl
+def bar (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+  (2 : ℝ)⁻¹ • (fderiv ℝ f z 1 + Complex.I * fderiv ℝ f z Complex.I)
 
-private theorem localBar_mul (h : ℂ → ℂ) (c t : ℂ) (hh : DifferentiableAt ℝ h t) :
-    localBar (fun z => (z - c) * h z) t = (t - c) * localBar h t := by
-  have hd : HasFDerivAt (fun z => (z - c) * h z)
-      ((t - c) • fderiv ℝ h t + h t • ContinuousLinearMap.id ℝ ℂ) t :=
-    ((hasFDerivAt_id t).sub_const c).mul hh.hasFDerivAt
-  unfold localBar
-  rw [hd.fderiv]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.id_apply,
-    ContinuousLinearMap.smul_apply, smul_eq_mul, Complex.real_smul, Complex.ofReal_inv]
-  linear_combination (↑(2 : ℝ) : ℂ)⁻¹ * h t * (Complex.I_mul_I)
+lemma localBar {v : S → ℂ} (hv : v ∈ smoothSections tangentCoordinates) (a : S) :
+    localSection (formCoordinates tangentCoordinates (fun _ => timesI)) a (domainDolbeault v)
+      =ᶠ[𝓝 (chartAt ℂ a a)] bar (localSection tangentCoordinates a v) := by
+  rw [domEq]
+  refine (localD GS idJ idU (s := v) hv a).trans ?_
+  have h : loc (E := ℂ) id a =ᶠ[𝓝 (chartAt ℂ a a)] id := by
+    filter_upwards [ev (mem_chart_source ℂ a) (eventually_true _)] with z hz
+    exact hz.2.2
+  filter_upwards [h, ji a, (ji a).eventuallyEq_nhds] with z hz hj hd
+  change loc (E := ℂ) id a z = z at hz
+  simp only [lin, id_eq, hz, hj, hd.fderiv_eq, fderiv_const_apply,
+    zero_apply, add_zero, ti, mul_one]
+  rfl
+lemma barSmooth {f : ℂ → ℂ} {x : ℂ} (h : ContDiffAt ℝ ∞ f x) :
+    ContDiffAt ℝ ∞ (bar f) x :=
+  (((df h).clm_apply contDiffAt_const).add
+    (contDiffAt_const.mul ((df h).clm_apply contDiffAt_const))).const_smul _
 
-private theorem domain_dolbeault_mem {k : ℕ} (p : Fin k → S) (s : S → ℂ)
-    (hs : s ∈ twistedSections p tangentCoordinates) :
-    domainDolbeault s ∈ twistedSections p (formCoordinates tangentCoordinates (fun _ => timesI)) := by
-  refine ⟨?_, ?_⟩
-  · change domainDolbeault s ∈ smoothSections
-      (formCoordinates (pullbackCoordinates (id : S → S)) ((fun _ => timesI) ∘ id))
-    rw [← domain_as_map]
-    exact map_dolbeault_mem (id : S → S) (fun _ => timesI) s source_real_charts
-      domain_isAC domain_isPH hs.1
-  · intro i
-    obtain ⟨h, hh, he⟩ := hs.2 i
-    refine ⟨localBar h, ?_, ?_⟩
-    · unfold localBar
-      exact (((smooth_fderiv hh).clm_apply contDiffAt_const).add
-        (contDiffAt_const.mul ((smooth_fderiv hh).clm_apply contDiffAt_const))).const_smul _
-    · have h1 : ContDiffAt ℝ 1 h (chartAt ℂ (p i) (p i)) := contDiffAt_infty.mp hh 1
-      have hdiff : ∀ᶠ t in 𝓝 (chartAt ℂ (p i) (p i)), DifferentiableAt ℝ h t :=
-        (h1.eventually (by decide)).mono fun t ht => ht.differentiableAt (by simp)
-      change localSection tangentCoordinates (p i) s =ᶠ[𝓝 (chartAt ℂ (p i) (p i))]
-        (fun z => (z - chartAt ℂ (p i) (p i)) * h z) at he
-      filter_upwards [domain_dolbeault_chart s hs.1 (p i), he.eventuallyEq_nhds, hdiff]
-        with t ht he' hdt
-      refine ht.trans (Eq.trans ?_ (localBar_mul h _ _ hdt))
-      unfold localBar
-      rw [he'.fderiv_eq (𝕜 := ℝ)]
+lemma barMul {f : ℂ → ℂ} {x : ℂ} (h : ContDiffAt ℝ ∞ f x) :
+    bar (fun z => (z - x) * f z) =ᶠ[𝓝 x] fun z => (z - x) * bar f z := by
+  filter_upwards [(one h).eventually (by simp)] with z hz
+  have t := ((hasFDerivAt_id (𝕜 := ℝ) z).sub_const x).mul
+    (hz.differentiableAt (by simp)).hasFDerivAt
+  have e : fderiv ℝ (fun y => (y - x) * f y) z = _ := t.fderiv
+  simp only [bar, e, id_eq, add_apply,
+    smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+    Complex.real_smul]
+  ring_nf
+  simp [Complex.I_sq]
 
-end Domain
+lemma twist {k : ℕ} {p : Fin k → S} {v : S → ℂ}
+    (hv : v ∈ twistedSections p tangentCoordinates) :
+    domainDolbeault v ∈ twistedSections p (formCoordinates tangentCoordinates (fun _ => timesI)) := by
+  constructor
+  · intro a
+    exact (barSmooth (hv.1 a)).congr_of_eventuallyEq (localBar hv.1 a)
+  intro i
+  obtain ⟨f, hf, he⟩ := hv.2 i
+  refine ⟨bar f, barSmooth hf, (localBar hv.1 _).trans (EventuallyEq.trans ?_ (barMul hf))⟩
+  filter_upwards [EventuallyEq.eventuallyEq_nhds he] with z hz
+  simp only [bar, hz.fderiv_eq]
 
-section Operators
+omit [IsManifold 𝓘(ℂ,ℂ) ∞ S] in
+lemma plus {s t : S → E} (hs : s ∈ smoothSections (pullbackCoordinates u))
+    (ht : t ∈ smoothSections (pullbackCoordinates u)) :
+    mapDolbeault u J (s + t) = mapDolbeault u J s + mapDolbeault u J t := by
+  funext x
+  have e : secn u x (s + t) = secn u x s + secn u x t := by
+    funext z
+    simp [secn, localSection]
+  unfold secn at e
+  simp only [mapDolbeault, Pi.add_apply, e, fderiv_add ((hs x).differentiableAt (by simp))
+    ((ht x).differentiableAt (by simp)), add_apply, map_add, smul_add]
+  abel
 
-variable {S X E : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace X] [ChartedSpace E X]
+omit [IsManifold 𝓘(ℂ,ℂ) ∞ S] in
+lemma scale (s : S → E) (r : ℝ) :
+    mapDolbeault u J (r • s) = r • mapDolbeault u J s := by
+  funext x
+  have e : secn u x (r • s) = r • secn u x s := by
+    funext z
+    simp [secn, localSection]
+  unfold secn at e
+  simp only [mapDolbeault, Pi.smul_apply, e, fderiv_const_smul_field,
+    smul_apply, map_smul, ← smul_add]
+  rw [smul_comm]
 
-private def pushLinear (u : S → X) : (S → ℂ) →ₗ[ℝ] (S → E) where
-  toFun := push u
-  map_add' v w := by funext x; simp [push]
-  map_smul' r v := by
-    funext x
-    exact (mapDerivative u x).map_smul r (v x)
+def Dmap (G : Good E X) (hj : IsAlmostComplex J) (hu : IsPseudoHolomorphic J u) :
+    smoothSections (pullbackCoordinates (E := E) u) →ₗ[ℝ]
+    smoothSections (formCoordinates (pullbackCoordinates u) (J ∘ u)) where
+  toFun s := ⟨_, smoothD G hj hu s.property⟩
+  map_add' s t := Subtype.ext (plus (u := u) (J := J) s.property t.property)
+  map_smul' r s := Subtype.ext (scale (u := u) (J := J) s.val r)
 
-private def mapOperator (u : S → X) (J : X → E →L[ℝ] E) :
-    smoothSections (pullbackCoordinates (E := E) u) →ₗ[ℝ] (S → E) where
-  toFun s := mapDolbeault u J s.val
+def dmap {k : ℕ} (p : Fin k → S) :
+    twistedSections p tangentCoordinates →ₗ[ℝ]
+      twistedSections p (formCoordinates tangentCoordinates (fun _ => timesI)) where
+  toFun v := ⟨_, twist v.property⟩
   map_add' s t := by
-    funext x
-    have hL : localSection (pullbackCoordinates u) x (s.val + t.val) =
-      localSection (pullbackCoordinates u) x s.val +
-        localSection (pullbackCoordinates u) x t.val := by
-      funext z
-      simp [localSection]
-    change mapDolbeault u J (s.val + t.val) x =
-      mapDolbeault u J s.val x + mapDolbeault u J t.val x
-    unfold mapDolbeault
-    rw [hL, fderiv_add (smooth_diff (s.property x)) (smooth_diff (t.property x))]
-    simp only [Pi.add_apply, ContinuousLinearMap.add_apply, map_add, smul_add]
-    abel
+    apply Subtype.ext
+    change domainDolbeault (s.val + t.val) = domainDolbeault s.val + domainDolbeault t.val
+    rw [domEq, domEq, domEq]
+    exact plus s.property.1 t.property.1
   map_smul' r s := by
-    funext x
-    have hL : localSection (pullbackCoordinates u) x (r • s.val) =
-      r • localSection (pullbackCoordinates u) x s.val := by
-      funext z
-      simp [localSection]
-    change mapDolbeault u J (r • s.val) x = r • mapDolbeault u J s.val x
-    unfold mapDolbeault
-    rw [hL, fderiv_const_smul (smooth_diff (s.property x)) r]
-    simp only [Pi.smul_apply, ContinuousLinearMap.smul_apply, map_smul, ← smul_add]
-    exact smul_comm _ _ _
+    apply Subtype.ext
+    change domainDolbeault (r • s.val) = r • domainDolbeault s.val
+    rw [domEq, domEq]
+    exact scale _ _
 
-end Operators
+def post (u : S → X) (P : Submodule ℝ (S → ℂ)) (U : Submodule ℝ (S → E))
+    (h : ∀ v : P, (fun x => mapDerivative u x (v.val x)) ∈ U) :
+    P →ₗ[ℝ] U where
+  toFun v := ⟨_, h v⟩
+  map_add' v w := Subtype.ext (funext fun x => map_add (mapDerivative u x) (v.val x) (w.val x))
+  map_smul' r v := Subtype.ext (funext fun x => map_smul (mapDerivative u x) r (v.val x))
 
-private theorem quotient_zero {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (P : Submodule ℝ V) (v : V) : P.mkQ v = 0 ↔ v ∈ P := by
-  rw [← LinearMap.mem_ker, Submodule.ker_mkQ]
+section
+open LinearMap
+variable {P Q U W : Type*} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q]
+  [AddCommGroup U] [Module ℝ U] [AddCommGroup W] [Module ℝ W]
 
-private theorem deformation_exact {P₀ P₁ U₀ U₁ : Type*}
-    [AddCommGroup P₀] [Module ℝ P₀] [AddCommGroup P₁] [Module ℝ P₁]
-    [AddCommGroup U₀] [Module ℝ U₀] [AddCommGroup U₁] [Module ℝ U₁]
-    (d : P₀ →ₗ[ℝ] P₁) (D : U₀ →ₗ[ℝ] U₁) (a : P₀ →ₗ[ℝ] U₀) (b : P₁ →ₗ[ℝ] U₁)
-    (hd : ∀ v, d v = 0 → v = 0) (hc : D.comp a = b.comp d) :
+lemma zeroQ (M : Submodule ℝ U) (x : U) : M.mkQ x = 0 ↔ x ∈ M :=
+  Submodule.Quotient.mk_eq_zero M
+
+set_option maxHeartbeats 1500000 in
+lemma algebra (d : P →ₗ[ℝ] Q) (D : U →ₗ[ℝ] W) (a : P →ₗ[ℝ] U) (b : Q →ₗ[ℝ] W)
+    (comm : ∀ v, D (a v) = b (d v)) (inj : ∀ v, d v = 0 → v = 0) :
     HasDeformationExactSequence d D a b := by
-  let total := D.comp (LinearMap.fst ℝ U₀ P₁) - b.comp (LinearMap.snd ℝ U₀ P₁)
-  let cycles := LinearMap.ker total
-  let boundaries := (LinearMap.range (a.prod d)).comap cycles.subtype
-  let P := LinearMap.range d
-  let U := LinearMap.range D
-  let T := LinearMap.range total
-  have htotal (s : U₀) (η : P₁) : total (s, η) = D s - b η := rfl
-  have hcomm (v : P₀) : D (a v) = b (d v) := DFunLike.congr_fun hc v
-  have hcycle (z : cycles) : D z.val.1 = b z.val.2 := sub_eq_zero.mp z.property
-  let i₀ : LinearMap.ker D →ₗ[ℝ] cycles :=
-    ((LinearMap.inl ℝ U₀ P₁).comp (LinearMap.ker D).subtype).codRestrict cycles
-      (fun s => by
-        change D s.val - b 0 = 0
-        rw [map_zero, sub_zero]
-        exact s.property)
-  let i := boundaries.mkQ.comp i₀
-  let f₀ := P.mkQ.comp ((LinearMap.snd ℝ U₀ P₁).comp cycles.subtype)
-  let f := boundaries.liftQ f₀ (by
+  let T := D.comp (fst ℝ U Q) - b.comp (snd ℝ U Q)
+  let C := LinearMap.ker T
+  let B := (range (a.prod d)).comap C.subtype
+  have cyc (z : C) : D z.val.1 = b z.val.2 := sub_eq_zero.mp z.property
+  let i : LinearMap.ker D →ₗ[ℝ] C := ((LinearMap.ker D).subtype.prod
+    (0 : LinearMap.ker D →ₗ[ℝ] Q)).codRestrict C
+    (fun s => show D s.val - b 0 = 0 by rw [map_zero, sub_zero]; exact s.property)
+  let f := B.mkQ.comp i
+  let g := B.liftQ ((range d).mkQ.comp ((snd ℝ U Q).comp C.subtype)) (by
     intro z hz
-    obtain ⟨v, hv⟩ : z.val ∈ LinearMap.range (a.prod d) := hz
-    exact (quotient_zero P z.val.2).mpr ⟨v, congrArg Prod.snd hv⟩)
-  let c := P.liftQ (U.mkQ.comp b) (by
+    obtain ⟨v, hv⟩ := hz
+    exact (zeroQ _ z.val.2).mpr ⟨v, congrArg Prod.snd hv⟩)
+  let h := (range d).liftQ ((range D).mkQ.comp b) (by
     rintro _ ⟨v, rfl⟩
-    exact (quotient_zero U (b (d v))).mpr ⟨a v, hcomm v⟩)
-  let q := U.liftQ T.mkQ (by
-    rintro _ ⟨s, rfl⟩
-    apply (quotient_zero T (D s)).mpr
-    refine ⟨(s, 0), ?_⟩
-    rw [htotal, map_zero, sub_zero])
-  have hi (s : LinearMap.ker D) : i s = boundaries.mkQ (i₀ s) := rfl
-  have hf (z : cycles) : f (boundaries.mkQ z) = P.mkQ z.val.2 := rfl
-  have hcon (η : P₁) : c (P.mkQ η) = U.mkQ (b η) := rfl
-  have hq (ξ : U₁) : q (U.mkQ ξ) = T.mkQ ξ := rfl
-  refine ⟨hc, i, f, c, q, fun s => ⟨i₀ s, rfl, rfl⟩, hf, hcon, hq, ?_, ?_, ?_, ?_, ?_⟩
-  · intro s t h
-    have hz : i (s - t) = 0 := by rw [map_sub, h, sub_self]
-    have hm := (quotient_zero boundaries (i₀ (s - t))).mp hz
-    obtain ⟨v, hv⟩ : (i₀ (s - t)).val ∈ LinearMap.range (a.prod d) := hm
-    have hv₀ : d v = 0 := congrArg Prod.snd hv
-    have hs : a v = s.val - t.val := congrArg Prod.fst hv
-    rw [hd v hv₀, map_zero] at hs
-    exact Subtype.ext (sub_eq_zero.mp hs.symm)
-  · intro x
-    obtain ⟨z, rfl⟩ := boundaries.mkQ_surjective x
-    rw [hf, quotient_zero]
+    exact (zeroQ _ _).mpr ⟨a v, comm v⟩)
+  let j := (range D).liftQ (range T).mkQ (by
+    rintro _ ⟨u, rfl⟩
+    exact (zeroQ _ _).mpr ⟨(u, 0), show D u - b 0 = D u by simp⟩)
+  refine ⟨LinearMap.ext comm, f, g, h, j, fun s => ⟨i s, rfl, rfl⟩,
+    fun z => rfl, fun η => rfl, fun ξ => rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · apply (injective_iff_map_eq_zero _).mpr
+    intro s hs
+    obtain ⟨v, hv⟩ := (zeroQ B (i s)).mp hs
+    have e : d v = 0 := congrArg Prod.snd hv
+    have l : a v = s.val := congrArg Prod.fst hv
+    rw [inj v e, map_zero] at l
+    exact Subtype.ext l.symm
+  · intro y
     constructor
-    · rintro ⟨v, hv⟩
+    · obtain ⟨z, rfl⟩ := B.mkQ_surjective y
+      intro hz
+      obtain ⟨v, hv⟩ := (zeroQ (range d) z.val.2).mp hz
       let s : LinearMap.ker D := ⟨z.val.1 - a v, by
         change D (z.val.1 - a v) = 0
-        rw [map_sub, hcycle, hcomm, hv, sub_self]⟩
-      refine ⟨s, ?_⟩
-      apply sub_eq_zero.mp
-      rw [hi, ← map_sub, quotient_zero]
-      change (i₀ s - z).val ∈ LinearMap.range (a.prod d)
-      refine ⟨-v, Prod.ext ?_ ?_⟩
-      · change a (-v) = z.val.1 - a v - z.val.1
-        rw [map_neg]
-        abel
-      · change d (-v) = 0 - z.val.2
-        rw [map_neg, hv, zero_sub]
-    · rintro ⟨s, hs⟩
-      have he : f (boundaries.mkQ z) = f (i s) := congrArg f hs.symm
-      rw [hi, hf, hf] at he
-      exact (quotient_zero P z.val.2).mp (he.trans (P.mkQ.map_zero))
-  · intro x
-    obtain ⟨η, rfl⟩ := P.mkQ_surjective x
-    rw [hcon, quotient_zero]
-    constructor
-    · rintro ⟨s, hs⟩
-      let z : cycles := ⟨(s, η), by
-        change total (s, η) = 0
-        rw [htotal, hs, sub_self]⟩
-      exact ⟨boundaries.mkQ z, hf z⟩
-    · rintro ⟨y, hy⟩
-      obtain ⟨z, rfl⟩ := boundaries.mkQ_surjective y
-      have he : c (P.mkQ η) = c (P.mkQ z.val.2) := congrArg c (hy.symm.trans (hf z))
-      rw [hcon, hcon] at he
-      exact (quotient_zero U (b η)).mp (he.trans
-        ((quotient_zero U (b z.val.2)).mpr ⟨z.val.1, hcycle z⟩))
-  · intro x
-    obtain ⟨ξ, rfl⟩ := U.mkQ_surjective x
-    rw [hq, quotient_zero]
-    constructor
-    · rintro ⟨⟨s, η⟩, h⟩
-      refine ⟨P.mkQ (-η), ?_⟩
-      rw [hcon, ← h, htotal, map_sub, map_neg]
-      rw [(quotient_zero U (D s)).mpr ⟨s, rfl⟩, zero_sub, map_neg]
-    · rintro ⟨y, hy⟩
-      obtain ⟨η, rfl⟩ := P.mkQ_surjective y
-      have he : q (U.mkQ ξ) = q (U.mkQ (b η)) := congrArg q (hy.symm.trans (hcon η))
-      rw [hq, hq] at he
-      refine (quotient_zero T ξ).mp (he.trans ((quotient_zero T (b η)).mpr ?_))
-      refine ⟨(0, -η), ?_⟩
-      rw [htotal, map_zero, map_neg, zero_sub, neg_neg]
+        rw [map_sub, cyc, comm, hv, sub_self]⟩
+      refine ⟨s, Eq.symm (sub_eq_zero.mp ?_)⟩
+      change B.mkQ z - B.mkQ (i s) = 0
+      rw [← map_sub, zeroQ]
+      refine ⟨v, ?_⟩
+      change (a v, d v) = z.val - (z.val.1 - a v, (0 : Q))
+      ext <;> simp [hv]
+    · rintro ⟨s, rfl⟩
+      exact map_zero (range d).mkQ
   · intro y
-    obtain ⟨ξ, rfl⟩ := T.mkQ_surjective y
-    exact ⟨U.mkQ ξ, hq ξ⟩
+    constructor
+    · obtain ⟨q, rfl⟩ := (range d).mkQ_surjective y
+      intro hq
+      obtain ⟨u, hu⟩ := (zeroQ (range D) (b q)).mp hq
+      exact ⟨B.mkQ ⟨(u,q), sub_eq_zero.mpr hu⟩, rfl⟩
+    · rintro ⟨z, rfl⟩
+      obtain ⟨x, rfl⟩ := B.mkQ_surjective z
+      exact (zeroQ (range D) (b x.val.2)).mpr ⟨_, cyc x⟩
+  · intro y
+    constructor
+    · obtain ⟨w, rfl⟩ := (range D).mkQ_surjective y
+      intro hw
+      obtain ⟨⟨u,q⟩, rfl⟩ := (zeroQ (range T) w).mp hw
+      refine ⟨(range d).mkQ (-q), ?_⟩
+      change (range D).mkQ (b (-q)) = (range D).mkQ (D u - b q)
+      rw [map_neg, map_sub, (zeroQ _ _).mpr (show D u ∈ range D from ⟨u,rfl⟩), zero_sub]
+      exact map_neg _ _
+    · rintro ⟨z, rfl⟩
+      obtain ⟨q, rfl⟩ := (range d).mkQ_surjective z
+      exact (zeroQ (range T) (b q)).mpr ⟨(0,-q), show D 0 - b (-q) = b q by simp⟩
+  · intro y
+    obtain ⟨w, rfl⟩ := (range T).mkQ_surjective y
+    exact ⟨(range D).mkQ w, rfl⟩
+end
+end
+end Aux
 
+open Aux
 
-end OMA.Mo234389
-
-open OMA.Mo234389 in
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_234389.main := by
-  intro S X E hTopS hChartS hNormE hSpaceE hTopX hChartX
-  intro hT2S hCompact hConnected hManS hT2X hSecond hFinite hManX
-  intro k p J u _ stable almost holomorphic
-  let P₀ := twistedSections p tangentCoordinates
-  let P₁ := twistedSections p (formCoordinates tangentCoordinates (fun _ => timesI))
-  let U₀ := smoothSections (pullbackCoordinates (E := E) u)
-  let U₁ := smoothSections (formCoordinates (pullbackCoordinates u) (J ∘ u))
-  have hX : RealCharts (V := E) (M := X) := fun ha hb => chart_change_smooth ha hb
-  let j : P₀ →ₗ[ℝ] smoothSections (pullbackCoordinates (id : S → S)) :=
-    P₀.subtype.codRestrict _ fun v => v.property.1
-  let d : P₀ →ₗ[ℝ] P₁ :=
-    ((mapOperator id (fun _ => timesI)).comp j).codRestrict P₁ fun v => by
-      change mapDolbeault id (fun _ => timesI) v.val ∈ P₁
-      rw [domain_as_map]
-      exact domain_dolbeault_mem p v.val v.property
-  let D : U₀ →ₗ[ℝ] U₁ :=
-    (mapOperator u J).codRestrict U₁ fun s =>
-      map_dolbeault_mem u J s.val hX almost holomorphic s.property
-  let a : P₀ →ₗ[ℝ] U₀ :=
-    ((pushLinear (E := E) u).comp P₀.subtype).codRestrict U₀ fun v => by
-      intro x
-      exact ((smooth_fderiv (holomorphic.2 x).1).clm_apply (v.property.1 x)).congr_of_eventuallyEq
-        (push_chart u J v.val hX holomorphic x)
-  let b : P₁ →ₗ[ℝ] U₁ :=
-    ((pushLinear (E := E) u).comp P₁.subtype).codRestrict U₁ fun v => by
-      intro x
-      exact ((smooth_fderiv (holomorphic.2 x).1).clm_apply (v.property.1 x)).congr_of_eventuallyEq
-        (push_form_chart u J v.val hX holomorphic x)
-  have hd (v : P₀) : (d v).val = domainDolbeault v.val := domain_as_map _
-  refine ⟨d, D, a, b, fun v x => congrFun (hd v) x, fun _ _ => rfl,
-    fun _ _ => rfl, fun _ _ => rfl, deformation_exact d D a b ?_ ?_⟩
+  intro S X E _ _ _ _ _ _ _ _ _ _ _ _ _ _ k p J u _ stable hj hu
+  have G : Good E X := fun ha hb => Aux.smooth (K := ℝ) ha hb
+  let a := post u (twistedSections p tangentCoordinates) (smoothSections (pullbackCoordinates u))
+    (fun v => pushA G hu v.property.1)
+  let b := post u (twistedSections p (formCoordinates tangentCoordinates (fun _ => timesI)))
+    (smoothSections (formCoordinates (pullbackCoordinates u) (J ∘ u)))
+    (fun v => pushB G hu v.property.1)
+  refine ⟨dmap p, Dmap G hj hu, a, b, fun _ _ => rfl, fun _ _ => rfl,
+    fun _ _ => rfl, fun _ _ => rfl, Aux.algebra _ _ _ _ ?_ ?_⟩
+  · intro v
+    exact Subtype.ext (funext (Aux.commute G hj hu v.property.1))
   · intro v hv
     apply stable v
     intro x
-    rw [← hd v, hv]
-    rfl
-  · apply LinearMap.ext
-    intro v
-    apply Subtype.ext
-    funext x
-    change mapDolbeault u J (push u v.val) x = push u (d v).val x
-    rw [hd v]
-    exact push_chain u J v.val hX almost holomorphic v.property.1 x
+    exact congrFun (congrArg Subtype.val hv) x
