@@ -56,12 +56,8 @@ lemma R (j) : a (j+5) + j + 1 = a (j+4) + a (j+3) := by
   omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a122554.main := by
-  have H : ∀ m, a (m+3) = LucasNat (m+3) + m + 2 ∧ a (m+4) = LucasNat (m+4) + m + 3 := fun m => by
-    induction m with
-    | zero => decide
-    | succ m ih => have := R m; simp [LucasNat, add_assoc] at *; omega
   refine ⟨fun n h => ?_, fun n h => ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-    have := R m; have := R (m+1); have := R (m+2); simp [add_assoc] at *; omega
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-    have := (H m).1; omega
+    grind [R]
+  · obtain _|_|_|m := n <;> try omega
+    exact Nat.twoStepInduction rfl rfl (fun k i j => by grind [LucasNat, R]) m
