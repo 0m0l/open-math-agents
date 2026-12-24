@@ -1753,10 +1753,15 @@ git -C "$d/c" add -A && git -C "$d/c" commit -qm "s2 proof" && git -C "$d/c" pus
 printf '%s' "short" > "$d/c/proofs/s2.lean"; git -C "$d/c" commit -qam "[site]" && git -C "$d/c" push -q origin main
 c8=$(git -C "$d/c" rev-parse HEAD); rm -rf "$d"
 rm -rf "$fx/ws"; GIT_NO_LAZY_FETCH=0 git clone -q --filter=tree:0 --no-checkout "file://$fx/origin.git" "$fx/ws" 2>/dev/null
+# Git 2.43 otherwise tries to read the absent tree for submodules during the initial fetch.
+git -C "$fx/ws" config fetch.recurseSubmodules false || fail "tree-less sweep: cannot configure fixture"
 jq -n --arg c "$c8" '[{seq: 9, path: "proofs/s2.lean", landedSha: $c}]' > "$MOCK_SITE/owed.json"
 GIT_NO_LAZY_FETCH=1 run --sweep || fail "tree-less sweep: $(tail -5 "$fx/err")"
-jq -e 'select(.seq == 9 and .credit == "owed")' "$MOCK_SITE/credits.log" > /dev/null && ! jq -e 'select(.receipt == 9)' "$MOCK_SITE/verdicts.log" > /dev/null 2>&1 ||
-  fail "tree-less sweep: the credit was sent although whether it replaced a file is unknown: $(cat "$MOCK_SITE/credits.log" "$MOCK_SITE/verdicts.log" 2>/dev/null)"
+grep -qF "receipt 9: whether proofs/s2.lean replaced a file could not be read" "$fx/err" ||
+  fail "tree-less sweep: did not reach the missing-tree check: $(tail -5 "$fx/err")"
+jq -se 'length == 1 and .[0].seq == 9 and .[0].credit == "owed"' "$MOCK_SITE/credits.log" > /dev/null &&
+  [[ ! -s "$MOCK_SITE/verdicts.log" ]] ||
+  fail "tree-less sweep: expected only receipt 9 owed and no verdict: $(cat "$MOCK_SITE/credits.log" "$MOCK_SITE/verdicts.log" 2>/dev/null)"
 
 # 12. The sweep: a landing commit not on main is put back two hours (owed), not left first in line for every sweep
 # (review of landing, 5).
