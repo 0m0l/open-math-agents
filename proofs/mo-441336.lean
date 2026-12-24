@@ -2,6 +2,7 @@ import OMAStatements.S_mo_441336
 import Mathlib
 
 open OMA.S_mo_441336
+open WithLp
 
 private lemma norm_unitDir (θ : ℝ) : ‖unitDir θ‖ = 1 := by
   have hsq : ‖unitDir θ‖ ^ 2 = 1 := by
@@ -14,38 +15,27 @@ private lemma hasDerivAt_toLp_prod {E F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     {g : ℝ → E} {h : ℝ → F} {g' : E} {h' : F} {t : ℝ}
     (hg : HasDerivAt g g' t) (hh : HasDerivAt h h' t) :
-    HasDerivAt (fun s => WithLp.toLp 2 (g s, h s)) (WithLp.toLp 2 (g', h')) t := by
+    HasDerivAt (fun s => toLp 2 (g s, h s)) (toLp 2 (g', h')) t := by
   have hL : HasFDerivAt
-      (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.toContinuousLinearMap
-      (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.toContinuousLinearMap (g t, h t) :=
+      (prodContinuousLinearEquiv 2 ℝ E F).symm.toContinuousLinearMap
+      (prodContinuousLinearEquiv 2 ℝ E F).symm.toContinuousLinearMap (g t, h t) :=
     ContinuousLinearMap.hasFDerivAt _
-  simpa [Function.comp_def, WithLp.prodContinuousLinearEquiv_symm_apply] using
+  simpa [Function.comp_def, prodContinuousLinearEquiv_symm_apply] using
     hL.comp_hasDerivAt t (hg.prodMk hh)
 
-private lemma norm_toLp_prod_zero_right {E F : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (x : E) :
-    ‖(WithLp.toLp 2 (x, (0 : F)) : WithLp 2 (E × F))‖ = ‖x‖ := by
-  have hsq : ‖(WithLp.toLp 2 (x, (0 : F)) : WithLp 2 (E × F))‖ ^ 2 = ‖x‖ ^ 2 := by
-    rw [WithLp.prod_norm_sq_eq_of_L2]
-    simp
-  nlinarith [norm_nonneg (WithLp.toLp 2 (x, (0 : F)) : WithLp 2 (E × F)), norm_nonneg x]
-
-private lemma norm_toLp_prod_zero_right_complex {E F : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℂ E]
-    [NormedAddCommGroup F] [InnerProductSpace ℂ F] (x : E) :
-    ‖(WithLp.toLp 2 (x, (0 : F)) : WithLp 2 (E × F))‖ = ‖x‖ := by
-  have hsq : ‖(WithLp.toLp 2 (x, (0 : F)) : WithLp 2 (E × F))‖ ^ 2 = ‖x‖ ^ 2 := by
-    rw [WithLp.prod_norm_sq_eq_of_L2]
-    simp
-  nlinarith [norm_nonneg (WithLp.toLp 2 (x, (0 : F)) : WithLp 2 (E × F)), norm_nonneg x]
+lemma norm_toLp_prod_zero_right {E F : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] (x : E) :
+    ‖(toLp 2 (x, (0 : F)) : WithLp 2 (E × F))‖ = ‖x‖ := by
+  have hsq : ‖(toLp 2 (x, (0 : F)) : WithLp 2 (E × F))‖ ^ 2 = ‖x‖ ^ 2 := by
+    rw [prod_norm_sq_eq_of_L2]; simp
+  nlinarith [norm_nonneg (toLp 2 (x, (0 : F)) : WithLp 2 (E × F)), norm_nonneg x]
 
 private lemma realNormalSection_derivs {d : ℕ}
     {f : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin d)}
     (hf : ContDiffAt ℝ 2 f 0) (hf' : fderiv ℝ f 0 = 0) (θ : ℝ) :
-    deriv (realNormalSection f θ) 0 = WithLp.toLp 2 (unitDir θ, 0) ∧
+    deriv (realNormalSection f θ) 0 = toLp 2 (unitDir θ, 0) ∧
     iteratedDeriv 2 (realNormalSection f θ) 0 =
-      WithLp.toLp 2 (0, fderiv ℝ (fderiv ℝ f) 0 (unitDir θ) (unitDir θ)) := by
+      toLp 2 (0, fderiv ℝ (fderiv ℝ f) 0 (unitDir θ) (unitDir θ)) := by
   have hcont_line : Continuous (fun t : ℝ => t • unitDir θ) := by fun_prop
   have h0_line : (0 : ℝ) • unitDir θ = 0 := zero_smul ℝ _
   have hev_cd : ∀ᶠ x in nhds (0 : EuclideanSpace ℝ (Fin 2)), ContDiffAt ℝ 2 f x :=
@@ -56,7 +46,7 @@ private lemma realNormalSection_derivs {d : ℕ}
     exact ht.differentiableAt (by norm_num)
   have hev_deriv : ∀ᶠ t : ℝ in nhds 0,
       deriv (realNormalSection f θ) t =
-        WithLp.toLp 2 (unitDir θ, fderiv ℝ f (t • unitDir θ) (unitDir θ)) := by
+        toLp 2 (unitDir θ, fderiv ℝ f (t • unitDir θ) (unitDir θ)) := by
     filter_upwards [hev_diff] with t ht
     have h1 : HasDerivAt (fun s : ℝ => s • unitDir θ) (unitDir θ) t := by
       simpa using (hasDerivAt_id t).smul_const (unitDir θ)
@@ -64,7 +54,7 @@ private lemma realNormalSection_derivs {d : ℕ}
         (fderiv ℝ f (t • unitDir θ) (unitDir θ)) t :=
       ht.hasFDerivAt.comp_hasDerivAt t h1
     exact (hasDerivAt_toLp_prod h1 h2).deriv
-  have hd0 : deriv (realNormalSection f θ) 0 = WithLp.toLp 2 (unitDir θ, 0) := by
+  have hd0 : deriv (realNormalSection f θ) 0 = toLp 2 (unitDir θ, 0) := by
     have h0 := hev_deriv.self_of_nhds
     simpa [h0_line, hf'] using h0
   have hdiff_fderiv : DifferentiableAt ℝ (fderiv ℝ f) 0 :=
@@ -82,7 +72,7 @@ private lemma realNormalSection_derivs {d : ℕ}
       (x := fderiv ℝ f ((0 : ℝ) • unitDir θ))
     simpa [Function.comp_def] using hL.comp_hasDerivAt 0 h_fderiv_comp
   have hd2 : iteratedDeriv 2 (realNormalSection f θ) 0 =
-      WithLp.toLp 2 (0, fderiv ℝ (fderiv ℝ f) 0 (unitDir θ) (unitDir θ)) := by
+      toLp 2 (0, fderiv ℝ (fderiv ℝ f) 0 (unitDir θ) (unitDir θ)) := by
     rw [iteratedDeriv_succ, iteratedDeriv_one]
     rw [Filter.EventuallyEq.deriv_eq hev_deriv]
     exact (hasDerivAt_toLp_prod (hasDerivAt_const 0 (unitDir θ)) h_apply).deriv
@@ -166,9 +156,9 @@ private lemma holoNormalSection_derivs {d : ℕ}
     {f : ℂ → EuclideanSpace ℂ (Fin d)}
     (hf : ContDiffAt ℂ 2 f 0) (hf' : deriv f 0 = 0) (θ : ℝ) :
     let w : ℂ := Complex.exp (θ * Complex.I)
-    deriv (holoNormalSection f θ) 0 = WithLp.toLp 2 (w, 0) ∧
+    deriv (holoNormalSection f θ) 0 = toLp 2 (w, 0) ∧
     iteratedDeriv 2 (holoNormalSection f θ) 0 =
-      WithLp.toLp 2 (0, (w * w) • iteratedDeriv 2 f 0) := by
+      toLp 2 (0, (w * w) • iteratedDeriv 2 f 0) := by
   intro w
   have hcont_line : Continuous (fun t : ℝ => (t : ℂ) * w) := by fun_prop
   have h0_line : ((0 : ℝ) : ℂ) * w = 0 := by simp
@@ -184,7 +174,7 @@ private lemma holoNormalSection_derivs {d : ℕ}
     exact h1.comp_ofReal
   have hev_deriv : ∀ᶠ t : ℝ in nhds 0,
       deriv (holoNormalSection f θ) t =
-        WithLp.toLp 2 (w, w • deriv f ((t : ℂ) * w)) := by
+        toLp 2 (w, w • deriv f ((t : ℂ) * w)) := by
     filter_upwards [hev_diff] with t ht
     have h_comp_c : HasDerivAt (fun z : ℂ => f (z * w)) (w • deriv f ((t : ℂ) * w)) (t : ℂ) := by
       have hz : HasDerivAt (fun z : ℂ => z * w) w (t : ℂ) := by
@@ -195,7 +185,7 @@ private lemma holoNormalSection_derivs {d : ℕ}
       simpa [Function.comp_def] using
         (h_comp_c.hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt t hof
     exact (hasDerivAt_toLp_prod (hline_deriv t) h2).deriv
-  have hd0 : deriv (holoNormalSection f θ) 0 = WithLp.toLp 2 (w, 0) := by
+  have hd0 : deriv (holoNormalSection f θ) 0 = toLp 2 (w, 0) := by
     have h0 := hev_deriv.self_of_nhds
     simpa [h0_line, hf'] using h0
   have hdiff_deriv : DifferentiableAt ℂ (deriv f) 0 := by
@@ -226,7 +216,7 @@ private lemma holoNormalSection_derivs {d : ℕ}
       rw [iteratedDeriv_succ, iteratedDeriv_one]
     rwa [smul_smul, h2_eq] at h2
   have hd2 : iteratedDeriv 2 (holoNormalSection f θ) 0 =
-      WithLp.toLp 2 (0, (w * w) • iteratedDeriv 2 f 0) := by
+      toLp 2 (0, (w * w) • iteratedDeriv 2 f 0) := by
     rw [iteratedDeriv_succ, iteratedDeriv_one]
     rw [Filter.EventuallyEq.deriv_eq hev_deriv]
     exact (hasDerivAt_toLp_prod (hasDerivAt_const 0 w) h_deriv_comp_r).deriv
@@ -236,8 +226,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_441336.main := by
   constructor
   · intro d f hf _hf0 hf'
     set B := fderiv ℝ (fderiv ℝ f) 0
-    let e₁ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![1, 0]
-    let e₂ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 1]
+    let e₁ : EuclideanSpace ℝ (Fin 2) := toLp 2 ![1, 0]
+    let e₂ : EuclideanSpace ℝ (Fin 2) := toLp 2 ![0, 1]
     let a := B e₁ e₁
     let b := (1 / 2 : ℝ) • (B e₁ e₂ + B e₂ e₁)
     let c := B e₂ e₂
@@ -253,15 +243,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_441336.main := by
       unfold curveCurvature
       dsimp only
       rw [hd1, hd2]
-      have hnv : ‖(WithLp.toLp 2 (unitDir θ, (0 : EuclideanSpace ℝ (Fin d))) :
+      have hnv : ‖(toLp 2 (unitDir θ, (0 : EuclideanSpace ℝ (Fin d))) :
           WithLp 2 (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin d)))‖ = 1 := by
         rw [norm_toLp_prod_zero_right, norm_unitDir]
       have hinner : inner ℝ
-          (WithLp.toLp 2 ((0 : EuclideanSpace ℝ (Fin 2)), B (unitDir θ) (unitDir θ)) :
+          (toLp 2 ((0 : EuclideanSpace ℝ (Fin 2)), B (unitDir θ) (unitDir θ)) :
             WithLp 2 (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin d)))
-          (WithLp.toLp 2 (unitDir θ, (0 : EuclideanSpace ℝ (Fin d))) :
+          (toLp 2 (unitDir θ, (0 : EuclideanSpace ℝ (Fin d))) :
             WithLp 2 (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin d))) = 0 := by
-        rw [WithLp.prod_inner_apply]
+        rw [prod_inner_apply]
         simp
       rw [hinner, hnv]
       simp [B]
@@ -297,15 +287,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_441336.main := by
     dsimp only
     rw [hd1, hd2]
     have hnw : ‖w‖ = 1 := Complex.norm_exp_ofReal_mul_I θ
-    have hnv : ‖(WithLp.toLp 2 (w, (0 : EuclideanSpace ℂ (Fin d))) :
+    have hnv : ‖(toLp 2 (w, (0 : EuclideanSpace ℂ (Fin d))) :
         WithLp 2 (ℂ × EuclideanSpace ℂ (Fin d)))‖ = 1 := by
-      rw [norm_toLp_prod_zero_right_complex, hnw]
+      rw [norm_toLp_prod_zero_right, hnw]
     have hinner : inner ℂ
-        (WithLp.toLp 2 ((0 : ℂ), (w * w) • iteratedDeriv 2 f 0) :
+        (toLp 2 ((0 : ℂ), (w * w) • iteratedDeriv 2 f 0) :
           WithLp 2 (ℂ × EuclideanSpace ℂ (Fin d)))
-        (WithLp.toLp 2 (w, (0 : EuclideanSpace ℂ (Fin d))) :
+        (toLp 2 (w, (0 : EuclideanSpace ℂ (Fin d))) :
           WithLp 2 (ℂ × EuclideanSpace ℂ (Fin d))) = 0 := by
-      rw [WithLp.prod_inner_apply]
+      rw [prod_inner_apply]
       simp
     rw [hinner, hnv]
     simp [norm_smul]
