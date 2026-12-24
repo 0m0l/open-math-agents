@@ -1,71 +1,68 @@
 import OMAStatements.S_mo_413955
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib
 
-open OMA.S_mo_413955
-open MeasureTheory Set Real intervalIntegral
+-- Problem: mo-413955
+-- Upstream: https://mathoverflow.net/questions/413955
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+open MeasureTheory
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_413955.main := by
-  intro K θ ε q M A hε hεθ _ hq hM hA hK hK₀ hKM hKA
-  let f : ℝ → ℝ := fun t => (t ^ (-(θ - ε)) * K t) ^ q / t
-  let p := ε * q
-  let r := (θ - ε) * q
-  have hq₀ : 0 < q := by linarith
-  have hp : 0 < p := mul_pos hε hq₀
-  have hr : 0 < r := mul_pos (sub_pos.mpr hεθ) hq₀
-  have hf : Measurable f := by
-    dsimp [f]
-    fun_prop
-  have hf₀ (t : ℝ) (ht : 0 < t) : 0 ≤ f t :=
-    div_nonneg (rpow_nonneg (mul_nonneg (rpow_nonneg ht.le _) (hK₀ t ht)) _) ht.le
-  have bound (t C a : ℝ) (ht : 0 < t) (hC : 0 ≤ C) (h : t ^ (-(θ - ε)) * K t ≤ C * t ^ a) :
-      f t ≤ C ^ q * t ^ (a * q - 1) := by
-    calc
-      f t ≤ (C * t ^ a) ^ q / t := by
-        exact div_le_div_of_nonneg_right
-          (rpow_le_rpow (mul_nonneg (rpow_nonneg ht.le _) (hK₀ t ht)) h hq₀.le) ht.le
-      _ = C ^ q * t ^ (a * q - 1) := by
-        rw [mul_rpow hC (rpow_nonneg ht.le _), ← rpow_mul ht.le, rpow_sub_one ht.ne',
-          mul_div_assoc]
-  have hsmall (t : ℝ) (ht : 0 < t) : f t ≤ M ^ q * t ^ (p - 1) := by
-    apply bound t M ε ht hM
-    calc
-      t ^ (-(θ - ε)) * K t ≤ t ^ (-(θ - ε)) * (M * t ^ θ) :=
-        mul_le_mul_of_nonneg_left (hKM t ht) (rpow_nonneg ht.le _)
-      _ = M * t ^ ε := by
-        rw [← mul_left_comm M, ← rpow_add ht]
-        congr 2
-        ring
-  have hlarge (t : ℝ) (ht : 0 < t) : f t ≤ A ^ q * t ^ (-r - 1) := by
-    have h := bound t A (-(θ - ε)) ht hA (by
+  intro K θ ε q M A he het _ hq hM hA hm hk hsmall hlarge
+  have hq0 : 0 < q := by linarith
+  have hp := mul_pos he hq0
+  have hn := mul_pos (sub_pos.mpr het) hq0
+  let f := fun t : ℝ => (t ^ (-(θ - ε)) * K t) ^ q / t
+  have hf : Measurable f := by unfold f; fun_prop
+  have compare (s : Set ℝ) (hs : MeasurableSet s) (pos : ∀ t ∈ s, 0 < t)
+      (C r : ℝ) (hc : 0 ≤ C)
+      (bound : ∀ t ∈ s, t ^ (-(θ - ε)) * K t ≤ C * t ^ r)
+      (hi : IntegrableOn (fun t : ℝ => t ^ (r * q - 1)) s) :
+      IntegrableOn f s ∧ ∫ t in s, f t ≤ C ^ q * ∫ t in s, t ^ (r * q - 1) := by
+    let g := fun t : ℝ => C ^ q * t ^ (r * q - 1)
+    have hg : IntegrableOn g s := Integrable.const_mul hi _
+    have le : ∀ t ∈ s, f t ≤ g t := by
+      intro t ht
+      have ht0 := pos t ht
+      have hkt := hk t ht0
+      unfold f g
+      rw [Real.rpow_sub_one ht0.ne', Real.rpow_mul ht0.le, ← mul_div_assoc,
+        ← Real.mul_rpow hc (Real.rpow_nonneg ht0.le r)]
+      exact div_le_div_of_nonneg_right (Real.rpow_le_rpow (by positivity) (bound t ht) hq0.le) ht0.le
+    have hi' : IntegrableOn f s := by
+      apply Integrable.mono' hg hf.aestronglyMeasurable
+      filter_upwards [ae_restrict_mem hs] with t ht
+      have ht0 := pos t ht
+      have hkt := hk t ht0
+      rw [Real.norm_of_nonneg (show 0 ≤ f t by unfold f; positivity)]
+      exact le t ht
+    refine ⟨hi', ?_⟩
+    rw [← integral_const_mul]
+    exact setIntegral_mono_on hi' hg hs le
+  have h₁ : -1 < ε * q - 1 := by linarith
+  have h₂ : -(θ - ε) * q - 1 < -1 := by linarith
+  obtain ⟨i₁, b₁⟩ := compare (Set.Ioc 0 1) measurableSet_Ioc (fun _ h => h.1) M ε hM
+    (by
+      intro t ht
+      refine (mul_le_mul_of_nonneg_left (hsmall t ht.1) (Real.rpow_nonneg ht.1.le _)).trans_eq ?_
+      rw [mul_left_comm, ← Real.rpow_add ht.1, show -(θ - ε) + θ = ε by ring])
+    (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1) h₁).1
+  obtain ⟨i₂, b₂⟩ := compare (Set.Ioi 1) measurableSet_Ioi
+    (fun _ h => lt_trans zero_lt_one h) A (-(θ - ε)) hA
+    (by
+      intro t ht
+      have ht0 : 0 < t := lt_trans zero_lt_one ht
       rw [mul_comm A]
-      exact mul_le_mul_of_nonneg_left (hKA t ht) (rpow_nonneg ht.le _))
-    simpa only [neg_mul, r] using h
-  have hp' : -1 < p - 1 := by linarith
-  have hr' : -r - 1 < -1 := by linarith
-  have hleft : IntegrableOn (fun t : ℝ => M ^ q * t ^ (p - 1)) (Ioc 0 1) :=
-    (intervalIntegrable_rpow' hp' (a := 0) (b := 1)).1.const_mul _
-  have hright : IntegrableOn (fun t : ℝ => A ^ q * t ^ (-r - 1)) (Ioi 1) :=
-    (integrableOn_Ioi_rpow_of_lt hr' zero_lt_one).const_mul _
-  have hi : IntegrableOn f (Ioc 0 1) := by
-    apply hleft.mono_nonneg hf.aestronglyMeasurable
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht using hf₀ t ht.1
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht using hsmall t ht.1
-  have hj : IntegrableOn f (Ioi 1) := by
-    apply hright.mono_nonneg hf.aestronglyMeasurable
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-      exact hf₀ t (zero_lt_one.trans ht)
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-      exact hlarge t (zero_lt_one.trans ht)
-  have ileft : (∫ t in Ioc (0 : ℝ) 1, M ^ q * t ^ (p - 1)) = M ^ q / p := by
-    rw [MeasureTheory.integral_const_mul, ← integral_of_le zero_le_one, integral_rpow (Or.inl hp')]
-    rw [show p - 1 + 1 = p by ring, one_rpow, zero_rpow hp.ne', sub_zero, mul_one_div]
-  have iright : (∫ t in Ioi (1 : ℝ), A ^ q * t ^ (-r - 1)) = A ^ q / r := by
-    rw [MeasureTheory.integral_const_mul, integral_Ioi_rpow_of_lt hr' zero_lt_one]
-    rw [show -r - 1 + 1 = -r by ring, one_rpow, neg_div_neg_eq, mul_one_div]
-  change IntegrableOn f (Ioi 0) ∧ (∫ t in Ioi (0 : ℝ), f t) ≤ M ^ q / p + A ^ q / r
-  rw [← Ioc_union_Ioi_eq_Ioi (show (0 : ℝ) ≤ 1 from zero_le_one)]
-  refine ⟨hi.union hj, ?_⟩
-  rw [setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi hi hj, ← ileft, ← iright]
-  exact add_le_add
-    (setIntegral_mono_on hi hleft measurableSet_Ioc fun t ht => hsmall t ht.1)
-    (setIntegral_mono_on hj hright measurableSet_Ioi fun t ht => hlarge t (zero_lt_one.trans ht))
+      exact mul_le_mul_of_nonneg_left (hlarge t ht0) (Real.rpow_nonneg ht0.le _))
+    (integrableOn_Ioi_rpow_of_lt h₂ zero_lt_one)
+  rw [← intervalIntegral.integral_of_le (f := fun t : ℝ => t ^ (ε * q - 1)) zero_le_one, integral_rpow (Or.inl h₁),
+    sub_add_cancel, Real.one_rpow, Real.zero_rpow hp.ne', sub_zero, ← mul_div_assoc, mul_one] at b₁
+  rw [integral_Ioi_rpow_of_lt h₂ zero_lt_one, sub_add_cancel, Real.one_rpow,
+    neg_mul, neg_div_neg_eq, ← mul_div_assoc, mul_one] at b₂
+  rw [← Set.Ioc_union_Ioi_eq_Ioi (zero_le_one : (0 : ℝ) ≤ 1)]
+  refine ⟨i₁.union i₂, ?_⟩
+  have hd : Disjoint (Set.Ioc (0 : ℝ) 1) (Set.Ioi 1) :=
+    Set.disjoint_left.mpr fun _ h h' => h.2.not_gt h'
+  rw [setIntegral_union hd measurableSet_Ioi i₁ i₂]
+  exact add_le_add b₁ b₂

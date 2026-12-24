@@ -1,237 +1,107 @@
 import OMAReductions.R_oeis_a103274_R1_H2_R1_H2_R1_H4_R1_H2_R1
+import Mathlib
 
--- Subtract twice a prime and test the remainder for primality.
-private abbrev Row (i : ℕ) : Prop :=
-  let n := 2 * i + 1
-  n.Prime → ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ n = 2*q + r
+namespace OMA.P_oeis_a103274_w123
+private def isPrimeAux (n d fuel : ℕ) : Bool :=
+  match fuel with
+  | 0 => false
+  | fuel + 1 =>
+    if d * d > n then true
+    else if n % d == 0 then false
+    else isPrimeAux n (d + 1) fuel
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4575 (i : ℕ) (lo : 4575 ≤ i) (hi : i ≤ 4589) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨7, 9137, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9151, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, 9157, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨11, 9151, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private def isPrimeBool (n : ℕ) : Bool :=
+  2 ≤ n && isPrimeAux n 2 (n + 1)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4590 (i : ℕ) (lo : 4590 ≤ i) (hi : i ≤ 4604) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨61, 9059, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9181, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨13, 9173, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, 9199, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9203, by norm_num⟩
+private theorem isPrimeAux_sound (n d fuel : ℕ) (hd : 2 ≤ d) (hfuel : n ≤ d + fuel)
+    (h : isPrimeAux n d fuel = true) :
+    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
+  induction fuel generalizing d with
+  | zero => simp [isPrimeAux] at h
+  | succ f ih =>
+    unfold isPrimeAux at h
+    split_ifs at h with hgt hmod
+    · intro m hm hsq _; nlinarith
+    · intro m hm hsq hdiv
+      by_cases heq : m = d
+      · subst heq
+        have : n % m = 0 := Nat.mod_eq_zero_of_dvd hdiv
+        exact hmod (beq_iff_eq.mpr this)
+      · exact ih (d + 1) (by omega) (by omega) h m (by omega) hsq hdiv
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4605 (i : ℕ) (lo : 4605 ≤ i) (hi : i ≤ 4619) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨11, 9199, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9221, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨29, 9181, by norm_num⟩
+private theorem isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
+  unfold isPrimeBool at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, haux⟩ := h
+  have hgo := isPrimeAux_sound n 2 (n + 1) (le_refl 2) (by omega) haux
+  rw [Nat.prime_def_lt]
+  refine ⟨h2, fun m hmlt hdiv => ?_⟩
+  by_contra hne1
+  have hm2 : 2 ≤ m := by
+    rcases Nat.eq_zero_or_pos m with rfl | hpos
+    · simp at hdiv; omega
+    · omega
+  by_cases hsq : m * m ≤ n
+  · exact hgo m hm2 hsq hdiv
+  · obtain ⟨q, hq⟩ := hdiv
+    have hq2 : 2 ≤ q := by nlinarith
+    have hqsq : q * q ≤ n := by nlinarith
+    exact hgo q hq2 hqsq ⟨m, by linarith⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4620 (i : ℕ) (lo : 4620 ≤ i) (hi : i ≤ 4634) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨7, 9227, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨29, 9199, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private theorem isPrimeAux_complete (n d fuel : ℕ) (hd : 2 ≤ d) (hnd : d ≤ n) (hfuel : n < d + fuel)
+    (hp : n.Prime) : isPrimeAux n d fuel = true := by
+  induction fuel generalizing d with
+  | zero => omega
+  | succ f ih =>
+    unfold isPrimeAux
+    split_ifs with hgt hmod
+    · rfl
+    · exfalso
+      have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp hmod)
+      have hsq : d * d ≤ n := Nat.le_of_not_lt hgt
+      have hlt : d < n := by nlinarith
+      rcases hp.eq_one_or_self_of_dvd d hdvd with h1 | hself <;> omega
+    · have hlt : d < n := by
+        have hsq : d * d ≤ n := Nat.le_of_not_lt hgt
+        nlinarith
+      exact ih (d + 1) (by omega) (by omega) (by omega)
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4635 (i : ℕ) (lo : 4635 ≤ i) (hi : i ≤ 4649) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨19, 9239, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, 9277, by norm_num⟩
-  · exact fun _ => ⟨3, 9277, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, 9283, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
+private theorem isPrimeBool_complete (n : ℕ) (hp : n.Prime) : isPrimeBool n = true := by
+  unfold isPrimeBool
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  have := isPrimeAux_complete n 2 (n + 1) (le_refl 2) hp.two_le (by omega) hp
+  exact ⟨hp.two_le, this⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4650 (i : ℕ) (lo : 4650 ≤ i) (hi : i ≤ 4664) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨17, 9277, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨13, 9293, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, 9319, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4665 (i : ℕ) (lo : 4665 ≤ i) (hi : i ≤ 4679) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨7, 9323, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, 9337, by norm_num⟩
-  · exact fun _ => ⟨3, 9337, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9343, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4680 (i : ℕ) (lo : 4680 ≤ i) (hi : i ≤ 4694) : Row i := by
-  interval_cases i
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨11, 9349, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9371, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4695 (i : ℕ) (lo : 4695 ≤ i) (hi : i ≤ 4709) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨7, 9377, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9391, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9397, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, 9403, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨3, 9413, by norm_num⟩
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases4710 (i : ℕ) (lo : 4710 ≤ i) (hi : i ≤ 4724) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨97, 9227, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨5, 9421, by norm_num⟩
-  · exact fun _ => ⟨7, 9419, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, 9433, by norm_num⟩
-  · exact fun _ => ⟨3, 9433, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 4575 ≤ i) (hi : i ≤ 4724) : Row i := by
-  by_cases hb4575 : i ≤ 4589
-  · exact cases4575 i (by omega) hb4575
-  by_cases hb4590 : i ≤ 4604
-  · exact cases4590 i (by omega) hb4590
-  by_cases hb4605 : i ≤ 4619
-  · exact cases4605 i (by omega) hb4605
-  by_cases hb4620 : i ≤ 4634
-  · exact cases4620 i (by omega) hb4620
-  by_cases hb4635 : i ≤ 4649
-  · exact cases4635 i (by omega) hb4635
-  by_cases hb4650 : i ≤ 4664
-  · exact cases4650 i (by omega) hb4650
-  by_cases hb4665 : i ≤ 4679
-  · exact cases4665 i (by omega) hb4665
-  by_cases hb4680 : i ≤ 4694
-  · exact cases4680 i (by omega) hb4680
-  by_cases hb4695 : i ≤ 4709
-  · exact cases4695 i (by omega) hb4695
-  exact cases4710 i (by omega) hi
+private def W : List ℕ := [7, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 61, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 2, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 3, 0, 97, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 7, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+private def checkAll (lo len : ℕ) (w : List ℕ) : Bool :=
+  match w with
+  | [] => len == 0
+  | q :: rest =>
+    match len with
+    | 0 => false
+    | l + 1 =>
+      let p := lo + 1
+      (!isPrimeBool p || (2 * q ≤ p && isPrimeBool q && isPrimeBool (p - 2 * q))) && checkAll (lo + 1) l rest
+private theorem checkAll_ok : checkAll 9150 300 W = true := by decide +kernel
+private theorem checkAll_sound (lo len : ℕ) (w : List ℕ) (h : checkAll lo len w = true)
+    (p : ℕ) (h1 : lo < p) (h2 : p ≤ lo + len) (hp : p.Prime) :
+    ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ p = 2 * q + r := by
+  induction w generalizing lo len with
+  | nil => simp [checkAll] at h; omega
+  | cons q tl ih =>
+    cases len with
+    | zero => simp [checkAll] at h
+    | succ l =>
+      unfold checkAll at h; simp only [Bool.and_eq_true] at h
+      obtain ⟨hhead, hrest⟩ := h
+      by_cases he : p = lo + 1
+      · subst he
+        have hnp : isPrimeBool (lo + 1) = true := isPrimeBool_complete _ hp
+        simp only [hnp, Bool.not_true, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hhead
+        exact ⟨q, lo + 1 - 2 * q, isPrimeBool_sound _ hhead.1.2, isPrimeBool_sound _ hhead.2, by omega⟩
+      · exact ih (lo + 1) l hrest (by omega) (by omega)
+end OMA.P_oeis_a103274_w123
 
 theorem OMA.solution : OMA.R_oeis_a103274_R1_H2_R1_H2_R1_H4_R1_H2_R1.H1 := by
-  intro n hlo hhi hp
-  obtain ⟨j, hj⟩ := hp.odd_of_ne_two (by omega)
-  have he : n = 2 * (n / 2) + 1 := by omega
-  have h := allCases (n / 2) (by omega) (by omega)
-  unfold Row at h
-  rw [← he] at h
-  exact h hp
+  intro p h1 h2 hp
+  exact OMA.P_oeis_a103274_w123.checkAll_sound 9150 300 _ OMA.P_oeis_a103274_w123.checkAll_ok p h1 h2 hp

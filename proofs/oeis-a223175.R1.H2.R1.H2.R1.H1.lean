@@ -1,29 +1,89 @@
 import OMAReductions.R_oeis_a223175_R1_H2_R1_H2_R1
 import Mathlib
-namespace A223175Cert
 
-def pairs : List (ℕ × ℕ) := [(0, 0), (40129, 3), (0, 0), (40099, 7), (0, 0), (39829, 41), (0, 0), (39863, 37), (0, 0), (40009, 19), (0, 0), (40123, 5), (0, 0), (40013, 19), (0, 0), (40151, 2), (0, 0), (40153, 2), (0, 0), (39827, 43), (0, 0), (40037, 17), (0, 0), (40151, 3), (0, 0), (40153, 3), (0, 0), (40163, 2), (0, 0), (40093, 11), (0, 0), (40127, 7), (0, 0), (40169, 2), (0, 0), (40163, 3), (0, 0), (40037, 19), (0, 0), (40151, 5), (0, 0), (40177, 2), (0, 0), (39659, 67), (0, 0), (40093, 13), (0, 0), (40111, 11), (0, 0), (40177, 3), (0, 0), (40163, 5), (0, 0), (40189, 2), (0, 0), (40151, 7), (0, 0), (40193, 2), (0, 0), (40123, 11), (0, 0), (40189, 3), (0, 0), (40127, 11), (0, 0), (40193, 3), (0, 0), (40163, 7), (0, 0), (40037, 23), (0, 0), (40087, 17), (0, 0), (40169, 7), (0, 0), (40123, 13), (0, 0), (40213, 2), (0, 0), (40127, 13), (0, 0), (40193, 5), (0, 0), (40099, 17), (0, 0), (40213, 3), (0, 0), (40151, 11), (0, 0), (40153, 11), (0, 0), (39659, 73), (0, 0), (40189, 7), (0, 0), (40231, 2), (0, 0), (40193, 7), (0, 0), (40163, 11), (0, 0), (40237, 2), (0, 0), (40231, 3), (0, 0), (40241, 2), (0, 0), (40123, 17), (0, 0), (40237, 3), (0, 0), (40127, 17), (0, 0), (40241, 3), (0, 0), (40163, 13), (0, 0), (40253, 2), (0, 0), (40231, 5), (0, 0), (40169, 13), (0, 0), (40123, 19), (0, 0), (40253, 3), (0, 0), (40127, 19), (0, 0), (40241, 5), (0, 0), (40099, 23), (0, 0), (40037, 31), (0, 0), (40231, 7), (0, 0), (40153, 17), (0, 0), (39659, 79), (0, 0), (40277, 2), (0, 0), (40111, 23), (0, 0), (40241, 7), (0, 0), (40283, 2), (0, 0), (40277, 3), (0, 0), (40151, 19), (0, 0), (40289, 2), (0, 0), (40283, 3), (0, 0), (40253, 7), (0, 0), (40127, 23), (0, 0), (40289, 3), (0, 0), (40163, 19), (0, 0), (40277, 5), (0, 0), (40231, 11), (0, 0), (40169, 19), (0, 0), (40283, 5), (0, 0), (40237, 11), (0, 0), (40031, 37), (0, 0), (40289, 5), (0, 0), (40099, 29), (0, 0), (40277, 7), (0, 0), (40231, 13), (0, 0), (40153, 23), (0, 0), (40283, 7), (0, 0), (40253, 11), (0, 0), (40111, 29), (0, 0), (40289, 7), (0, 0), (40163, 23), (0, 0), (40213, 17), (0, 0), (39863, 61), (0, 0), (40169, 23), (0, 0), (40123, 29), (0, 0), (40253, 13), (0, 0), (40343, 2), (0, 0), (40177, 23), (0, 0), (39827, 67), (0, 0), (40277, 11), (0, 0), (40351, 2), (0, 0), (39161, 151), (0, 0), (40283, 11), (0, 0), (40357, 2), (0, 0), (40351, 3), (0, 0), (40361, 2), (0, 0), (39667, 89), (0, 0), (40357, 3), (0, 0), (40343, 5), (0, 0), (40361, 3), (0, 0), (40283, 13), (0, 0), (40253, 17), (0, 0), (40351, 5), (0, 0), (40289, 13), (0, 0), (40163, 29), (0, 0), (40357, 5), (0, 0), (40343, 7), (0, 0), (40361, 5), (0, 0), (40387, 2), (0, 0), (40253, 19), (0, 0), (40351, 7), (0, 0), (40177, 29), (0, 0), (40387, 3), (0, 0), (40357, 7), (0, 0), (40231, 23), (0, 0), (40361, 7), (0, 0), (40283, 17), (0, 0), (40237, 23), (0, 0), (40127, 37), (0, 0), (40289, 17), (0, 0), (40387, 5), (0, 0), (40277, 19), (0, 0), (40343, 11), (0, 0), (40009, 53), (0, 0), (40283, 19), (0, 0), (40253, 23), (0, 0), (40423, 2), (0, 0), (40289, 19), (0, 0), (40427, 2), (0, 0), (40429, 2), (0, 0), (40423, 3), (0, 0), (40433, 2), (0, 0), (40427, 3)]
-def primes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 53, 61, 67, 73, 79, 89, 151, 39161, 39659, 39667, 39827, 39829, 39863, 40009, 40013, 40031, 40037, 40087, 40093, 40099, 40111, 40123, 40127, 40129, 40151, 40153, 40163, 40169, 40177, 40189, 40193, 40213, 40231, 40237, 40241, 40253, 40277, 40283, 40289, 40343, 40351, 40357, 40361, 40387, 40423, 40427, 40429, 40433]
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem primes_ok : ∀ p ∈ primes, p.Prime := by
-  simp only [primes, List.mem_cons, List.not_mem_nil, or_false]
-  intro p hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals norm_num
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem checked : ∀ i : Fin 300, let n := 40152 + i.val
-    Odd n → let z := pairs[i.val]!; z.1 ∈ primes ∧ z.2 ∈ primes ∧ n = z.1 + 8*z.2 := by
-  decide +kernel
-set_option maxHeartbeats 0 in
-theorem solution : OMA.R_oeis_a223175_R1_H2_R1_H2_R1.H1 := by
-  intro n hn hu ho _ _ _
-  have hi : n - 40152 < 300 := by omega
-  let i : Fin 300 := ⟨n - 40152, hi⟩
-  have he : 40152 + i.val = n := by dsimp [i]; omega
-  obtain ⟨hp,hq,hs⟩ := checked i (he.symm ▸ ho)
-  exact ⟨(pairs[i.val]!).1, (pairs[i.val]!).2, primes_ok _ hp, primes_ok _ hq, he ▸ hs⟩
-end A223175Cert
-theorem OMA.solution : OMA.R_oeis_a223175_R1_H2_R1_H2_R1.H1 := A223175Cert.solution
+namespace OMA.P_oeis_a223175_w122
+private def isPrimeAux (n d fuel : ℕ) : Bool :=
+  match fuel with
+  | 0 => false
+  | fuel + 1 =>
+    if d * d > n then true
+    else if n % d == 0 then false
+    else isPrimeAux n (d + 1) fuel
 
+private def isPrimeBool (n : ℕ) : Bool :=
+  2 ≤ n && isPrimeAux n 2 (n + 1)
+
+private theorem isPrimeAux_sound (n d fuel : ℕ) (hd : 2 ≤ d) (hfuel : n ≤ d + fuel)
+    (h : isPrimeAux n d fuel = true) :
+    ∀ m, d ≤ m → m * m ≤ n → ¬ m ∣ n := by
+  induction fuel generalizing d with
+  | zero => simp [isPrimeAux] at h
+  | succ f ih =>
+    unfold isPrimeAux at h
+    split_ifs at h with hgt hmod
+    · intro m hm hsq _; nlinarith
+    · intro m hm hsq hdiv
+      by_cases heq : m = d
+      · subst heq
+        have : n % m = 0 := Nat.mod_eq_zero_of_dvd hdiv
+        exact hmod (beq_iff_eq.mpr this)
+      · exact ih (d + 1) (by omega) (by omega) h m (by omega) hsq hdiv
+
+private theorem isPrimeBool_sound (n : ℕ) (h : isPrimeBool n = true) : n.Prime := by
+  unfold isPrimeBool at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, haux⟩ := h
+  have hgo := isPrimeAux_sound n 2 (n + 1) (le_refl 2) (by omega) haux
+  rw [Nat.prime_def_lt]
+  refine ⟨h2, fun m hmlt hdiv => ?_⟩
+  by_contra hne1
+  have hm2 : 2 ≤ m := by
+    rcases Nat.eq_zero_or_pos m with rfl | hpos
+    · simp at hdiv; omega
+    · omega
+  by_cases hsq : m * m ≤ n
+  · exact hgo m hm2 hsq hdiv
+  · obtain ⟨q, hq⟩ := hdiv
+    have hq2 : 2 ≤ q := by nlinarith
+    have hqsq : q * q ≤ n := by nlinarith
+    exact hgo q hq2 hqsq ⟨m, by linarith⟩
+
+private def W : List ℕ :=
+  [0, 3, 0, 7, 0, 41, 0, 37, 0, 19, 0, 5, 0, 19, 0, 2, 0, 2, 0, 43, 0, 17, 0, 3, 0, 3, 0, 2, 0, 11, 0, 7, 0, 2, 0, 3, 0, 19, 0, 5, 0, 2, 0, 67, 0, 13, 0, 11, 0, 3, 0, 5, 0, 2, 0, 7, 0, 2, 0, 11, 0, 3, 0, 11, 0, 3, 0, 7, 0, 23, 0, 17, 0, 7, 0, 13, 0, 2, 0, 13, 0, 5, 0, 17, 0, 3, 0, 11, 0, 11, 0, 73, 0, 7, 0, 2, 0, 7, 0, 11, 0, 2, 0, 3, 0, 2, 0, 17, 0, 3, 0, 17, 0, 3, 0, 13, 0, 2, 0, 5, 0, 13, 0, 19, 0, 3, 0, 19, 0, 5, 0, 23, 0, 31, 0, 7, 0, 17, 0, 79, 0, 2, 0, 23, 0, 7, 0, 2, 0, 3, 0, 19, 0, 2, 0, 3, 0, 7, 0, 23, 0, 3, 0, 19, 0, 5, 0, 11, 0, 19, 0, 5, 0, 11, 0, 37, 0, 5, 0, 29, 0, 7, 0, 13, 0, 23, 0, 7, 0, 11, 0, 29, 0, 7, 0, 23, 0, 17, 0, 61, 0, 23, 0, 29, 0, 13, 0, 2, 0, 23, 0, 67, 0, 11, 0, 2, 0, 151, 0, 11, 0, 2, 0, 3, 0, 2, 0, 89, 0, 3, 0, 5, 0, 3, 0, 13, 0, 17, 0, 5, 0, 13, 0, 29, 0, 5, 0, 7, 0, 5, 0, 2, 0, 19, 0, 7, 0, 29, 0, 3, 0, 7, 0, 23, 0, 7, 0, 17, 0, 23, 0, 37, 0, 17, 0, 5, 0, 19, 0, 11, 0, 53, 0, 19, 0, 23, 0, 2, 0, 19, 0, 2, 0, 2, 0, 3, 0, 2, 0, 3]
+
+private def checkAll (lo len : ℕ) (w : List ℕ) : Bool :=
+  match w with
+  | [] => len == 0
+  | q :: rest =>
+    match len with
+    | 0 => false
+    | l + 1 =>
+      let m := lo + 1
+      (m % 2 == 0 || (8 * q ≤ m && isPrimeBool q && isPrimeBool (m - 8 * q))) && checkAll (lo + 1) l rest
+
+private theorem checkAll_ok : checkAll 40151 300 W = true := by decide +kernel
+
+private theorem checkAll_sound (lo len : ℕ) (w : List ℕ)
+    (h : checkAll lo len w = true) (m : ℕ) (h1 : lo < m) (h2 : m ≤ lo + len) (ho : Odd m) :
+    ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ m = p + 8 * q := by
+  induction w generalizing lo len with
+  | nil => simp [checkAll] at h; omega
+  | cons q tl ih =>
+    cases len with
+    | zero => simp [checkAll] at h
+    | succ l =>
+      unfold checkAll at h
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨hhead, hrest⟩ := h
+      by_cases he : m = lo + 1
+      · subst he
+        have hodd : (lo + 1) % 2 = 1 := Nat.odd_iff.mp ho
+        have hne : ((lo + 1) % 2 == 0) = false := by simp [hodd]
+        simp only [hne, Bool.false_or, Bool.and_eq_true, decide_eq_true_eq] at hhead
+        exact ⟨lo + 1 - 8 * q, q, isPrimeBool_sound _ hhead.2, isPrimeBool_sound _ hhead.1.2, by omega⟩
+      · exact ih (lo + 1) l hrest (by omega) (by omega)
+end OMA.P_oeis_a223175_w122
+
+theorem OMA.solution : OMA.R_oeis_a223175_R1_H2_R1_H2_R1.H1 := by
+  intro m h1 h2 ho _ _ _
+  exact OMA.P_oeis_a223175_w122.checkAll_sound 40151 300 _ OMA.P_oeis_a223175_w122.checkAll_ok m h1 h2 ho

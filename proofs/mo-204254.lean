@@ -1,99 +1,63 @@
 import OMAStatements.S_mo_204254
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Tactic.FinCases
+import Mathlib
 
-open OMA.S_mo_204254
+-- Problem: mo-204254
+-- Upstream: https://mathoverflow.net/questions/204254
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-namespace OMA.P_mo_204254
 
-def HasTriangle {V : Type} (G : SimpleGraph V) : Prop :=
-  ∃ f : Fin 3 ↪ V, ∀ i j, (⊤ : SimpleGraph (Fin 3)).Adj i j → G.Adj (f i) (f j)
 
-theorem triangle {V : Type} {G : SimpleGraph V} {a b c : V}
-    (hab : G.Adj a b) (hac : G.Adj a c) (hbc : G.Adj b c) :
-    HasTriangle G := by
-  let f : Fin 3 → V := ![a, b, c]
-  have hf : Function.Injective f := by
-    intro i j h
+namespace OMA.Aux_mo_204254
+
+def Triangle (G : SimpleGraph (Fin 6)) : Prop :=
+  ∃ f : Fin 3 ↪ Fin 6, ∀ u v, (⊤ : SimpleGraph (Fin 3)).Adj u v → G.Adj (f u) (f v)
+
+lemma triangle {G : SimpleGraph (Fin 6)} {a b c : Fin 6}
+    (ab : G.Adj a b) (ac : G.Adj a c) (bc : G.Adj b c) : Triangle G := by
+  let f : Fin 3 → Fin 6 := ![a,b,c]
+  have h : ∀ i j, i ≠ j → G.Adj (f i) (f j) := by
+    intro i j
     fin_cases i <;> fin_cases j <;>
-      first
-      | rfl
-      | exact (hab.ne h).elim
-      | exact (hac.ne h).elim
-      | exact (hbc.ne h).elim
-      | exact (hab.ne' h).elim
-      | exact (hac.ne' h).elim
-      | exact (hbc.ne' h).elim
-  refine ⟨⟨f, hf⟩, ?_⟩
-  intro i j h
-  have hij := h.ne
-  fin_cases i <;> fin_cases j <;>
-    first
-    | exact (hij rfl).elim
-    | exact hab
-    | exact hac
-    | exact hbc
-    | exact hab.symm
-    | exact hac.symm
-    | exact hbc.symm
+      simp [f, ab, ac, bc, ab.symm, ac.symm, bc.symm]
+  have inj : Function.Injective f := by
+    intro i j e
+    by_contra ne
+    exact (h i j ne).ne e
+  exact ⟨⟨f, inj⟩, h⟩
 
-theorem triangles_of_neighbors {V : Type} {G : SimpleGraph V} {o a b c : V}
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (ha : G.Adj o a) (hb : G.Adj o b) (hc : G.Adj o c) :
-    HasTriangle G ∨ HasTriangle Gᶜ := by
-  by_cases eab : G.Adj a b
-  · exact Or.inl (triangle ha hb eab)
-  by_cases eac : G.Adj a c
-  · exact Or.inl (triangle ha hc eac)
-  by_cases ebc : G.Adj b c
-  · exact Or.inl (triangle hb hc ebc)
-  exact Or.inr (triangle
-    ((SimpleGraph.compl_adj G a b).2 ⟨hab, eab⟩)
-    ((SimpleGraph.compl_adj G a c).2 ⟨hac, eac⟩)
-    ((SimpleGraph.compl_adj G b c).2 ⟨hbc, ebc⟩))
+lemma star (G : SimpleGraph (Fin 6)) (s : Finset (Fin 6)) (hs : 3 ≤ s.card)
+    (adj : ∀ x ∈ s, G.Adj 0 x) : Triangle G ∨ Triangle Gᶜ := by
+  obtain ⟨f⟩ : Nonempty (Fin 3 ↪ ↥s) :=
+    Function.Embedding.nonempty_iff_card_le.mpr (by simpa using hs)
+  let g : Fin 3 ↪ Fin 6 := f.trans (Function.Embedding.subtype _)
+  by_cases h : ∃ i j, G.Adj (g i) (g j)
+  · obtain ⟨i,j,e⟩ := h
+    exact Or.inl (triangle (adj _ (f i).property) (adj _ (f j).property) e)
+  · exact Or.inr ⟨g, fun i j ne => ⟨g.injective.ne ne, fun e => h ⟨i,j,e⟩⟩⟩
 
-set_option maxHeartbeats 1000000 in
-theorem same_color :
-    ∀ p : Fin 5 → Bool, ∃ (color : Bool) (a b c : Fin 5),
-      a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ p a = color ∧ p b = color ∧ p c = color := by
-  decide +kernel
+end OMA.Aux_mo_204254
 
-theorem ramsey (G : SimpleGraph (Fin 6)) : HasTriangle G ∨ HasTriangle Gᶜ := by
-  classical
-  let p (i : Fin 5) := decide (G.Adj 0 i.succ)
-  obtain ⟨color, a, b, c, hab, hac, hbc, ha, hb, hc⟩ := same_color p
-  have hab' : a.succ ≠ b.succ := fun h => hab (Fin.succ_inj.mp h)
-  have hac' : a.succ ≠ c.succ := fun h => hac (Fin.succ_inj.mp h)
-  have hbc' : b.succ ≠ c.succ := fun h => hbc (Fin.succ_inj.mp h)
-  cases color with
-  | false =>
-    have blue (i : Fin 5) (hi : p i = false) : Gᶜ.Adj 0 i.succ :=
-      (SimpleGraph.compl_adj G _ _).2
-        ⟨(Fin.succ_ne_zero i).symm, by simpa [p] using hi⟩
-    have h := triangles_of_neighbors hab' hac' hbc' (blue a ha) (blue b hb) (blue c hc)
-    simpa only [compl_compl] using h.symm
-  | true =>
-    have red (i : Fin 5) (hi : p i = true) : G.Adj 0 i.succ := by simpa [p] using hi
-    exact triangles_of_neighbors hab' hac' hbc' (red a ha) (red b hb) (red c hc)
-
-end OMA.P_mo_204254
-
-open OMA.P_mo_204254
-
+open OMA.Aux_mo_204254 in
 theorem OMA.solution : type_of% @OMA.S_mo_204254.main := by
+  classical
   constructor
-  · intro V W₁ W₂ F₁ F₂ G H hF hA red _
-    rcases hA (F₁ ⊓ red) inf_le_left with ⟨f, hf⟩ | ⟨f, hf⟩
-    · exact Or.inl ⟨f, fun u v huv => ((SimpleGraph.inf_adj _ _ _ _).1 (hf u v huv)).2⟩
+  · intro V W₁ W₂ F₁ F₂ G H le arr red _
+    rcases arr (F₁ ⊓ red) inf_le_left with ⟨f,h⟩ | ⟨f,h⟩
+    · exact Or.inl ⟨f, fun i j e => (h i j e).2⟩
     · refine Or.inr ⟨f, ?_⟩
-      intro u v huv
-      obtain ⟨hedge, hnred⟩ := hf u v huv
-      exact ⟨hF hedge, fun hred => hnred ((SimpleGraph.inf_adj _ _ _ _).2 ⟨hedge, hred⟩)⟩
+      intro i j e
+      obtain ⟨a,b⟩ := h i j e
+      exact ⟨le a, fun r => b ⟨a,r⟩⟩
   · intro red _
-    rcases ramsey red with h | ⟨f, hf⟩
-    · exact Or.inl h
-    · refine Or.inr ⟨f, ?_⟩
-      intro u v huv
-      obtain ⟨hne, hnred⟩ := (SimpleGraph.compl_adj red _ _).1 (hf u v huv)
-      exact ⟨(SimpleGraph.top_adj _ _).2 hne, hnred⟩
+    change Triangle red ∨ Triangle redᶜ
+    let s := (Finset.univ : Finset (Fin 6)).erase 0
+    have count := Finset.card_filter_add_card_filter_not (s := s) (red.Adj 0)
+    have size : s.card = 5 := by simp [s]
+    by_cases h : 3 ≤ (s.filter (red.Adj 0)).card
+    · exact star red _ h fun _ hx => (Finset.mem_filter.mp hx).2
+    · have k : 3 ≤ (s.filter fun x => ¬ red.Adj 0 x).card := by omega
+      have t := star redᶜ _ k fun x hx => by
+        obtain ⟨m,n⟩ := Finset.mem_filter.mp hx
+        exact ⟨(Finset.mem_erase.mp m).1.symm, n⟩
+      rw [compl_compl] at t
+      exact t.symm
