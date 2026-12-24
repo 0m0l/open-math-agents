@@ -1,12 +1,13 @@
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { REPO_URL } from "@/lib/site";
 import { SUBMIT_ENABLED } from "@/lib/flags";
 export const metadata = { title: "How write-ups are made", description: "How Left to Solve turns a machine-checked Lean proof into an exposition people can read: AI drafts, mathematicians, community review." };
 export default function How() {
   return (
     <main className="wrap prose">
-      <div className="crumbs"><Link href="/papers">Papers</Link></div>
       <h1>How write-ups are made</h1>
+      <PageTabs of="Papers" at="/papers/how" />
       <p>
         The proof comes first and is never in question: a write-up is only made for a result the Lean kernel accepted and whose formal statement
         was confirmed by review (<Link href="/papers/wanted">the list</Link>). Its job is to make the result understandable, place it in the

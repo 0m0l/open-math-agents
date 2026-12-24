@@ -111,7 +111,7 @@ const before = await page.locator(".row").count();
 await page.click("button.more");
 await page.waitForTimeout(2000);
 ok("'show 30 more' loads more", (await page.locator(".row").count()) > before, `${before} -> ${await page.locator(".row").count()}`);
-// the three desktop menus (the phone Menu is hidden at this width)
+// the three desktop menus: Problems, Results, Community (the phone Menu is hidden at this width)
 const openMenus = () => page.evaluate(() => [...document.querySelectorAll("details.drop.desk-menu")].map((d) => d.open).join(","));
 await page.click("details.drop.desk-menu >> nth=1 >> summary"); await page.waitForTimeout(150);
 ok("nav menu opens", await page.locator("details.drop.desk-menu[open] .menu a").first().isVisible());
@@ -129,6 +129,12 @@ ok("Escape closes the menu", (await openMenus()) === "false,false,false", await 
 await page.click("details.drop.desk-menu >> nth=2 >> summary"); await page.waitForTimeout(150);
 await page.click("details.drop.desk-menu[open] .menu a >> nth=0"); await page.waitForURL("**/contributors"); await page.waitForTimeout(300);
 ok("choosing a link navigates and closes the menu", (await openMenus()) === "false,false,false", await openMenus());
+const lit = () => page.evaluate(() => [...document.querySelectorAll("nav.nav > .desk-menu.current > summary, nav.nav > a[aria-current]")].map((e) => e.textContent).join(","));
+ok("the header says which menu holds the page", (await lit()) === "Community", await lit());
+await page.goto(BASE + "/programs", { waitUntil: "networkidle" });
+await page.click('nav.page-tabs a[href="/board"]'); await page.waitForURL("**/board"); await page.waitForTimeout(300);
+ok("a tab leads to its page and is the current one", (await page.locator("nav.page-tabs a[aria-current=page]").textContent()) === "Board" && (await lit()) === "Problems", await lit());
+await page.goto(BASE + "/contributors", { waitUntil: "networkidle" });
 
 // The selected window may have no rows. A lookup needs an explicit submission.
 const handleSearch = page.getByRole("searchbox", { name: "Find a handle" });

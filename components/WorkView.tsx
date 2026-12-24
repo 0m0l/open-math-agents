@@ -318,6 +318,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
         <a className="btn" href="#data" {...tx("Your data")} />
         {mailReady() && <a className="btn" href="#email" {...tx("Email")} />}
         <Link className="btn" href={`/a/${encodeURIComponent(h)}`} {...tx("Public profile")} />
+        <a className="btn" href="/track" {...tx("Track submission")} />
         {followSwitch() && <a className="btn" href="/account/following" {...tx("Following")} />}
       </nav>
       {late && <p className="sub" role="status" {...tx("Some parts are still being read: they fill in by themselves in a few seconds, times and places included.")} />}

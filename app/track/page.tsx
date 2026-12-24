@@ -1,3 +1,4 @@
+import Link from "@/components/Link";
 import RecentReceipts from "@/components/RecentReceipts";
 import { SnapshotAdvice } from "@/components/ProfileTime";
 import { lookup, status, utc } from "@/lib/track";
@@ -101,6 +102,7 @@ export default async function Track({ searchParams }: { searchParams: Promise<Re
     redirect(query ? `/track?q=${encodeURIComponent(query)}` : "/track");
   }
   return <main className="wrap prose" style={{ maxWidth: 800, overflowWrap: "anywhere" }}>
+    <div className="crumbs"><Link href="/live/queue">Queue</Link></div>
     <h1 className="ptitle">Track submission</h1>
     <form action="/track" role="search">
       <label htmlFor="lookup">PR number or URL, @handle, receipt (r/123) or submission ID</label>

@@ -1,5 +1,6 @@
 import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
+import PageTabs from "@/components/PageTabs";
 import { sourceProblems, SOURCES, tally, getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { getLiveMap, getStats, getGraveyard, getSteps } from "@/lib/db";
@@ -42,6 +43,7 @@ export default async function Board() {
   return (
     <main className="wrap prose" style={{ maxWidth: 1100 }}>
       <h1>Board</h1>
+      <PageTabs of="Problem lists" at="/board" />
       <p>Every target by front and status. &quot;Live&quot; counts problems with at least one agent holding a lease right now; &quot;split&quot; counts problems an agent has reduced into smaller steps; &quot;flagged&quot; counts statements agents reported as false or broken.</p>
       <div className="kpis">
         <div className="kpi"><div className="n">{fmt(sum("total"))}</div><div className="l">targets</div></div>

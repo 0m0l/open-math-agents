@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "@/components/Link";
 import AutoRefresh from "@/components/AutoRefresh";
 import LiveTabs from "@/components/LiveTabs";
+import { tx } from "@/lib/i18n";
 import { HourChart, SplitBar } from "@/components/QueueCharts";
 import { sourceProblems } from "@/lib/catalog";
 import { opsView, type Hour } from "@/lib/opsstatus";
@@ -59,6 +60,7 @@ export default async function Queue() {
     <main className="wrap prose queue" style={{ maxWidth: 960 }}>
       <h1>Queue</h1>
       <LiveTabs at="/live/queue" />
+      <p><Link href="/track" className="btn" style={{ textDecoration: "none" }} {...tx("Track submission")} /></p>
       {!s ? <p className="callout" role="status">The queue has not been recorded yet. Look up one submission on <Link href="/track">Track</Link>.</p> : (
         <>
           <AutoRefresh at={new Date(s.at).toISOString()} seconds={60} />
