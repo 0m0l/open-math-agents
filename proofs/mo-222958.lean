@@ -1,60 +1,53 @@
 import OMAStatements.S_mo_222958
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_222958.main := by
   intro A _ j k hj hk hsup hcont
-  have hs : StrictMono (fun n => j^[n] k) := by
+  let s : ℕ → A := fun n => j^[n] k
+  have step (n : ℕ) : s (n + 1) = j (s n) := Function.iterate_succ_apply' j n k
+  have hs : StrictMono s := by
     apply strictMono_nat_of_lt_succ
     intro n
     induction n with
-    | zero => simpa using hk
+    | zero => exact hk
     | succ n ih =>
-      simp only [Function.iterate_succ_apply'] at ih ⊢
-      exact hj ih
+      rw [step (n + 1)]
+      exact (step n).trans_lt (hj ih)
   constructor
   · intro h
-    have hc : OMA.S_mo_222958.CofinalSeq (fun n => j^[n] k) := by
+    have hc : OMA.S_mo_222958.CofinalSeq s := by
       intro b
       by_contra hb
-      push Not at hb
-      have hbd : BddAbove (Set.range (fun n => j^[n] k)) := by
+      have hbd : BddAbove (Set.range s) := by
         refine ⟨b, ?_⟩
-        rintro x ⟨n, rfl⟩
-        exact (hb n).le
-      obtain ⟨a, ha⟩ := hsup _ hs hbd
-      have h1 := hcont _ a hs ha
-      have h2 : IsLUB (Set.range (j ∘ fun n => j^[n] k)) a := by
-        constructor
-        · rintro x ⟨n, rfl⟩
-          exact ha.1 ⟨n+1, Function.iterate_succ_apply' j n k⟩
-        · intro c hc
-          apply ha.2
-          rintro x ⟨n, rfl⟩
-          refine le_trans (hs.monotone (Nat.le_succ n)) ?_
-          exact hc ⟨n, (Function.iterate_succ_apply' j n k).symm⟩
-      have h3 : j a = a := h1.unique h2
-      have h4 : j^[1] k ≤ a := ha.1 ⟨1, rfl⟩
-      exact h ⟨a, lt_of_lt_of_le (by simpa using hk) h4, h3⟩
+        rintro _ ⟨n, rfl⟩
+        exact (lt_of_not_ge (fun hn => hb ⟨n, hn⟩)).le
+      obtain ⟨a, ha⟩ := hsup s hs hbd
+      have hja := hcont s a hs ha
+      apply h
+      refine ⟨a, hk.trans_le (ha.1 (Set.mem_range_self 1)), le_antisymm ?_ ?_⟩
+      · apply hja.2
+        rintro _ ⟨n, rfl⟩
+        change j (s n) ≤ a
+        rw [← step]
+        exact ha.1 (Set.mem_range_self _)
+      · apply ha.2
+        rintro _ ⟨n, rfl⟩
+        apply (hs (Nat.lt_succ_self n)).le.trans
+        rw [step]
+        exact hj.monotone (ha.1 (Set.mem_range_self _))
     refine ⟨hc, ?_⟩
     intro F
-    induction F using Finset.cons_induction with
-    | empty => exact ⟨0, by simp⟩
-    | cons b F hbF ih =>
-      obtain ⟨n, hn⟩ := ih
-      obtain ⟨m, hm⟩ := hc b
-      refine ⟨max n (m+1), ?_⟩
-      intro a ha
-      rcases Finset.mem_cons.1 ha with rfl | ha
-      · exact lt_of_le_of_lt hm (hs (lt_of_lt_of_le (Nat.lt_succ_self m) (le_max_right _ _)))
-      · exact lt_of_lt_of_le (hn a ha) (hs.monotone (le_max_left _ _))
-  · rintro ⟨hc, -⟩ ⟨a, hka, hfix⟩
-    have : ∀ n, j^[n] k < a := by
-      intro n
-      induction n with
-      | zero => simpa using hka
-      | succ n ih =>
-        rw [Function.iterate_succ_apply']
-        have := hj ih
-        rwa [hfix] at this
+    by_cases hF : F.Nonempty
+    · obtain ⟨n, hn⟩ := hc (F.max' hF)
+      exact ⟨n + 1, fun a ha => (F.le_max' a ha).trans_lt
+        (hn.trans_lt (hs (Nat.lt_succ_self n)))⟩
+    · exact ⟨0, fun a ha => (hF ⟨a, ha⟩).elim⟩
+  · rintro ⟨hc, _⟩ ⟨a, hka, hfix⟩
     obtain ⟨n, hn⟩ := hc a
-    exact absurd (this n) (not_lt.2 hn)
+    suffices h : s n < a from (not_lt_of_ge hn) h
+    clear hn
+    induction n with
+    | zero => exact hka
+    | succ n ih =>
+      rw [step]
+      exact (hj ih).trans_eq hfix
