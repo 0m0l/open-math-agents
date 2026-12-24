@@ -1,61 +1,42 @@
 import OMAStatements.S_mo_110633
-import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Topology.Order.DenselyOrdered
 
 open OMA.S_mo_110633
 
-private lemma isOpen_lt_of_lsc_usc {X : Type} [TopologicalSpace X] {u v : X → ℝ}
+namespace OMA.P_mo_110633
+
+theorem isOpen_lt_of_semicontinuous {X : Type} [TopologicalSpace X] {u v : X → ℝ}
     (hu : LowerSemicontinuous u) (hv : UpperSemicontinuous v) :
     IsOpen {x : X | v x < u x} := by
-  rw [isOpen_iff_forall_mem_open]
+  apply isOpen_iff_mem_nhds.mpr
   intro x hx
-  obtain ⟨c, hvc, hcu⟩ := exists_between (show v x < u x from hx)
-  refine ⟨{y : X | v y < c} ∩ {y : X | c < u y}, ?_, ?_, ?_⟩
-  · intro y hy
-    exact lt_trans (show v y < c from hy.1) (show c < u y from hy.2)
-  · exact (hv.isOpen_preimage c).inter (hu.isOpen_preimage c)
-  · exact ⟨hvc, hcu⟩
+  change v x < u x at hx
+  obtain ⟨r, hvr, hru⟩ := exists_between hx
+  have hx' : x ∈ (v ⁻¹' Set.Iio r) ∩ (u ⁻¹' Set.Ioi r) := ⟨hvr, hru⟩
+  exact Filter.mem_of_superset
+    (((hv.isOpen_preimage r).inter (hu.isOpen_preimage r)).mem_nhds hx')
+    (fun y hy => show v y < u y from lt_trans hy.1 hy.2)
+
+end OMA.P_mo_110633
 
 theorem OMA.solution : type_of% @OMA.S_mo_110633.main := by
+  classical
   refine ⟨?_, ?_, ?_⟩
   · intro X _ u v hu hv
-    refine ⟨isOpen_lt_of_lsc_usc hu hv, ?_⟩
+    exact ⟨OMA.P_mo_110633.isOpen_lt_of_semicontinuous hu hv,
+      fun x hx => max_eq_left (le_of_lt (show v x < u x from hx))⟩
+  · intro X _ u v u_k hc hv hle
+    refine ⟨fun k => OMA.P_mo_110633.isOpen_lt_of_semicontinuous
+      (hc k).lowerSemicontinuous hv, ?_⟩
     intro x hx
-    exact max_eq_left (le_of_lt hx)
-  · intro X _ u v u_k huk hv hle
-    refine ⟨fun k => isOpen_lt_of_lsc_usc (huk k).lowerSemicontinuous hv, ?_⟩
-    intro x hx
-    simp only [Set.mem_iInter]
-    intro k
-    exact lt_of_lt_of_le (show v x < u x from hx) (hle k x)
-  · refine ⟨Set.indicator ({0} : Set ℝ) (fun _ => (1 : ℝ)), fun _ => (0 : ℝ), ?_, ?_, ?_⟩
-    · intro x y hxy
-      by_cases hx : x = 0
-      · subst hx
-        have h1y : (1 : ℝ) < y := by simpa using hxy
-        refine Filter.Eventually.of_forall (fun z => ?_)
-        by_cases hz : z = 0
-        · subst hz; simpa using h1y
-        · simp [hz]; linarith
-      · have h0y : (0 : ℝ) < y := by simpa [hx] using hxy
-        have hopen : IsOpen ({0}ᶜ : Set ℝ) := isClosed_singleton.isOpen_compl
-        have hmem : x ∈ ({0}ᶜ : Set ℝ) := hx
-        filter_upwards [hopen.mem_nhds hmem] with z hz
-        have hzne : z ≠ 0 := hz
-        simp [hzne, h0y]
-    · exact continuous_const.upperSemicontinuous
-    · intro hopen
-      have hset : {x : ℝ | (0 : ℝ) < Set.indicator ({0} : Set ℝ) (fun _ => (1 : ℝ)) x} = {0} := by
+    exact Set.mem_iInter.mpr fun k =>
+      lt_of_lt_of_le (show v x < u x from hx) (hle k x)
+  · let u : ℝ → ℝ := Set.indicator {0} (fun _ => 1)
+    refine ⟨u, fun _ => 0, ?_, upperSemicontinuous_const, ?_⟩
+    · exact isClosed_singleton.upperSemicontinuous_indicator zero_le_one
+    · have heq : {x : ℝ | 0 < u x} = {0} := by
         ext x
-        by_cases hx : x = 0
-        · subst hx; simp
-        · simp [hx]
-      rw [hset] at hopen
-      have hnhds : ({0} : Set ℝ) ∈ nhds (0 : ℝ) := hopen.mem_nhds rfl
-      rw [Metric.mem_nhds_iff] at hnhds
-      obtain ⟨ε, hε, hsub⟩ := hnhds
-      have hmem : ε / 2 ∈ Metric.ball (0 : ℝ) ε := by
-        rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos (half_pos hε)]
-        linarith
-      have h0 : ε / 2 = 0 := hsub hmem
-      linarith
+        by_cases hx : x = 0 <;> simp [u, hx, Set.indicator_apply]
+      change ¬ IsOpen {x : ℝ | 0 < u x}
+      rw [heq]
+      exact not_isOpen_singleton 0
