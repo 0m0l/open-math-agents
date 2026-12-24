@@ -2,7 +2,7 @@ import "server-only";
 import { env } from "cloudflare:workers";
 import { sha256Hex, type AuthConfig, type StoredIdentity } from "@/lib/authcore";
 import { cachedJSON, edgeCache, inBackground, joinFlight, jsonCacheRequest, type Flight } from "@/lib/edgecache";
-import { deskAside, getLeaderboardRead, getProfileRead, getSolved, type Leader2, type Profile } from "@/lib/db";
+import { deskAside, getLeaderboardRead, getProfileRead, getSolvedWhole, type Leader2, type Profile } from "@/lib/db";
 import { pwTake } from "@/lib/passwordauth";
 import { githubNameLimits } from "@/lib/passwordcore";
 import { getPrList, submissionsOf, type PrList, type Submission } from "@/lib/submissions";
@@ -308,8 +308,13 @@ async function readFacts(handle: string, account: string): Promise<Facts> {
     .bind(JSON.stringify(main), JSON.stringify(site), handle, new Date(Date.now() - 30 * 60_000).toISOString()).all<FactRow>()).results));
 }
 
-// getSolved is the shared list behind every profile page; its ranks per day are computed once for everyone.
-const readRanks = () => cachedJSON<RankHistory>("work-ranks:v1", 6 * 3600, async () => rankHistory(await getSolved(), Date.now()), { staleFor: 24 * 3600, global: true });
+// The shared list behind every profile page; its ranks per day are computed once for everyone. Never from a list read in part: kept 6 hours,
+// it would show people below their place. The copy of before is shown instead (staleFor).
+const readRanks = () => cachedJSON<RankHistory>("work-ranks:v1", 6 * 3600, async () => {
+  const all = await getSolvedWhole();
+  if (!all) throw new Error("solved list read in part");
+  return rankHistory(all, Date.now());
+}, { staleFor: 24 * 3600, global: true });
 
 export type TokenRow = { problem: string; model: string; input: number; output: number; at: number };
 async function readTokens(handle: string): Promise<TokenRow[]> {

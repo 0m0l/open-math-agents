@@ -24,7 +24,7 @@ const STUBS = {
     export const deskAside = async (fn, a) => { T.calls.push([fn, a]); down("desk"); return T.desk; };
     export const getProfileRead = async (h) => { T.calls.push(["profile", h]); down("profile"); return { ok: true, value: T.profile(h) }; };
     export const getLeaderboardRead = async () => { down("board"); return { ok: true, value: T.board ?? [] }; };
-    export const getSolved = async () => { down("ranks"); return T.solved; };`,
+    export const getSolvedWhole = async () => { down("ranks"); return T.solved; };`,
   "@/lib/submissions": `const T = globalThis.__work;
     export const getPrList = async () => T.down.has("list") ? null : T.list;
     export const submissionsOf = async (h) => { T.calls.push(["subs", h]); return { items: T.items, ledgerAvailable: true }; };`,

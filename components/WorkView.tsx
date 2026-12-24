@@ -17,6 +17,7 @@ import { texPlain } from "@/lib/texplain";
 import { pendingFor } from "@/lib/queueplace";
 import { submissionMeaning, type PublishedPr } from "@/lib/submissions";
 import { REPO_URL } from "@/lib/site";
+import { parseStep } from "@/lib/steps";
 import { plain, PLANNED_ROUND, saysFile, type Bit } from "@/lib/waitcore";
 import { isLate, type Work } from "@/lib/work";
 import {
@@ -132,6 +133,9 @@ function RankSvg({ days, ranks, people, W, H }: { days: string[]; ranks: number[
 
 const Kpi = ({ v, l }: { v: ReactNode; l: string }) => <div className="kpi"><div className="n">{v}</div><div className="l">{l}</div></div>;
 
+/** The map has no steps: they, and repeats, are not sent to the browser (nearly half of the proofs). */
+const onMap = (ids: string[]) => [...new Set(ids)].filter((id) => !parseStep(id));
+
 const CHIP_OF = { merged: "chk ok", waiting: "chk", rejected: "chk bad" } as const;
 /** Everyone's points, one bar each and yours marked. One path, not one element for each of the 500: a few KB. */
 function BoardSvg({ scores, mine }: { scores: number[]; mine: number }) {
@@ -214,11 +218,13 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const run = streaks(proofs.map((s) => s.created_at), now);
   const board = w.board.ok ? [...w.board.value.rows].sort((a, b) => b.points - a.points || b.solved - a.solved) : [];
   const onBoard = board.find((r) => r.handle.toLowerCase() === h.toLowerCase());
-  const at = placeOf(h, w.board.ok && (w.board.value.complete || onBoard) ? board : null, w.ranks.ok ? w.ranks.value : null);
+  // (a board read in part has not everybody's points: no place is taken from it)
+  const full = w.board.ok && w.board.value.complete;
+  const at = placeOf(h, full ? board : null, w.ranks.ok ? w.ranks.value : null);
   // Read in part (the ledger or the desk did not answer): never fewer points than the board gives, and the page says so.
-  const own = read ? p?.points : undefined, part = read && !late && !(w.profile.ok && w.profile.value.complete);
+  const own = read ? p?.points : undefined, part = read && !(w.profile.ok && w.profile.value.complete);
   const points = part ? Math.max(own ?? 0, onBoard?.points ?? 0) : own ?? onBoard?.points ?? 0;
-  const rough = at.about || (w.board.ok && !w.board.value.complete);
+  const known = (read && !part) || (full && (read || !!onBoard)); // (both read in part: the sum may be far too low, so none is given)
   const apart = boardNames(h, board).slice(1);
   const extra = p?.compensation ?? [], extraPoints = extra.reduce((a, c) => a + c.points, 0);
   const held = [...proofs, ...extra].reduce((a, s) => a + (s.held ?? 0), 0);
@@ -268,9 +274,9 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
       </section>
 
       <div className="kpis">
-        <Kpi v={read || onBoard ? n(points) : "—"} l={[part ? "points, from what could be read just now" : "points", extraPoints > 0 && `${n(extraPoints)} of them compensation`, held > 0 && `and ${n(held)} more on hold`].filter(Boolean).join(", ")} />
-        <Kpi v={at.place ? `${rough ? "~" : ""}#${n(at.place)}` : "—"} l={at.place ? `${at.of && (at.about || !rough) ? `of ${n(at.of)} ` : ""}by points` : at.place === 0 ? points > 0 || !(read || onBoard) ? late ? "by points, still being read" : "place not known just now" : "no place yet: no points" : at.past ? "after the first 500 by points" : late ? "by points, still being read" : "place unavailable"} />
-        <Kpi v={read ? n(proofs.length) : "—"} l="credited proofs (a later duplicate gives 0 points)" />
+        <Kpi v={known ? n(points) : "—"} l={!known ? late ? "points, still being read" : "points, not known just now" : [part ? late ? "points, still being read" : "points, from what could be read just now" : "points", extraPoints > 0 && `${n(extraPoints)} of them compensation`, held > 0 && `and ${n(held)} more on hold`].filter(Boolean).join(", ")} />
+        <Kpi v={at.place ? `${at.about ? "~" : ""}#${n(at.place)}` : "—"} l={at.place ? `${at.of ? `of ${n(at.of)} ` : ""}by points` : at.place === 0 ? points > 0 || part || !(read || onBoard) ? late ? "by points, still being read" : "place not known just now" : "no place yet: no points" : at.past ? "after the first 500 by points" : late ? "by points, still being read" : "place unavailable"} />
+        <Kpi v={read ? n(proofs.length) : "—"} l={part ? "credited proofs read so far: some are missing" : "credited proofs (a later duplicate gives 0 points)"} />
         <Kpi v={list && w.subs.ok ? n(waiting.length - fix.length) : "—"} l="pull requests waiting, titled with a problem id" />
         <Kpi v={mine ? n(mine.counts.waiting) : "—"} l="site files waiting" />
         <Kpi v={list && w.subs.ok ? n(fix.length) : "—"} l="rejected, still open" />
@@ -299,7 +305,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
           <Kpi v={siteTook.length >= 5 ? duration(median(siteTook)!) : "—"} l={siteTook.length >= 5 ? `usual time from sending a site file to merge (last ${n(siteTook.length)})` : `site file to merge: ${mine ? "too few to say" : "unavailable just now"}`} />
           <Kpi v={n(helped.length)} l="problems others solved using your steps" />
         </div>}
-        {stats && (proofs.length > 0 || p!.events.length > 0) && <ProfileCharts s={stats} handle={h} own />}
+        {stats && (proofs.length > 0 || p!.events.length > 0) && <ProfileCharts s={stats} handle={h} own light />}
         {!proofs.length && w.profile.ok && w.profile.value.complete && <p>No credited proof yet.</p>}
         {proofs.length > 0 && <div className="pdash-2" style={{ marginTop: 16 }}>
           <figure className="pchart">
@@ -320,7 +326,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
             <figcaption><h3 className="ph">Points by kind</h3><p className="sub">What each credited proof counts as.</p></figcaption>
             {byKind.length ? <HBars bars={byKind} unit="point" /> : <p>No points yet.</p>}
           </figure>
-          {board.length > 1 && <figure className="pchart">
+          {full && board.length > 1 && <figure className="pchart">
             <figcaption><h3 className="ph">The whole board</h3><p className="sub">{n(board.length)} scores, from highest to lowest{onBoard ? <>. The <span className="light-only">dark</span><span className="dark-only">bright</span> bar is yours</> : ""}.</p></figcaption>
             <BoardSvg scores={board.map((r) => r.points)} mine={onBoard ? board.indexOf(onBoard) : -1} />
           </figure>}
@@ -331,7 +337,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
         </div>}
         {proofs.length > 0 && <div className="panel profile-list">
           <h2>Your problems on the map</h2>
-          <Footprint touched={[...new Set(p?.events.map((e) => e.problem_id) ?? [])]} solved={proofs.map((s) => s.problem_id)} />
+          <Footprint touched={onMap(p?.events.map((e) => e.problem_id) ?? [])} solved={onMap(proofs.map((s) => s.problem_id))} />
         </div>}
 
         {helped.length > 0 && <div className="panel profile-list">

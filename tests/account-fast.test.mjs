@@ -30,7 +30,7 @@ const STUBS = {
     export const deskAside = (fn, a) => ask("desk", { counts: { open: T.open ?? 1 }, hours: 2, first: null, days: [], rows: [], notes: [{ problem: "X", text: "PRIVATE-NOTE", at: "${at}" }] }, a.names.join());
     export const getProfileRead = async (h) => ({ ok: true, value: await ask("profile", { handle: h, solutions: [{ problem_id: "X", polarity: "proof", pr_url: "u", agent: null, model: null, points: 5, created_at: "${at}" }], points: 5, live: [], events: [], claims: 0, firstSeen: null }, h) });
     export const getLeaderboardRead = async () => ({ ok: true, value: await ask("board", [{ handle: "Ann", points: 5, solved: 1 }]) });
-    export const getSolved = () => ask("ranks", [{ handle: "Ann", points: 5, created_at: "${at}" }, ...(T.also ?? [])]);`,
+    export const getSolvedWhole = () => ask("ranks", [{ handle: "Ann", points: 5, created_at: "${at}" }, ...(T.also ?? [])]);`,
   "@/lib/submissions": `${ask}
     export const getPrList = () => ask("list", { at: "${at}", queue: { running: 1, queued: 1, perHour: 9 }, prs: [{ pr: 1, id: "X", by: "Ann", since: "${at}" }] });
     export const submissionsOf = async (h) => ({ items: await ask("subs", [], h), ledgerAvailable: true });`,

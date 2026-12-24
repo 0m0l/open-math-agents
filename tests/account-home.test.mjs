@@ -52,10 +52,13 @@ test("the work page: figures first, then every chart, then the lists; the sectio
 
 test("nobody with points is told they have none; one notice for the late queue list; a new account is welcomed; the header knows at once", () => {
   const w = read("components/WorkView.tsx");
-  assert.match(w, /at\.place === 0 \? points > 0 \|\| !\(read \|\| onBoard\) \? late \? "by points, still being read" : "place not known just now" : "no place yet: no points"/);
-  // read in part: never fewer points than the board gives, a place on part of the board is about, and no "0" for what was not read
+  assert.match(w, /at\.place === 0 \? points > 0 \|\| part \|\| !\(read \|\| onBoard\) \? late \? "by points, still being read" : "place not known just now" : "no place yet: no points"/);
+  // read in part: never fewer points than the board gives, no place from part of the board, and no "0" for what was not read
   assert.match(w, /const points = part \? Math\.max\(own \?\? 0, onBoard\?\.points \?\? 0\) : own \?\? onBoard\?\.points \?\? 0;/);
-  assert.match(w, /rough = at\.about \|\| \(w\.board\.ok && !w\.board\.value\.complete\)/);
+  assert.match(w, /part = read && !\(w\.profile\.ok && w\.profile\.value\.complete\);/);
+  assert.match(w, /placeOf\(h, full \? board : null,/);
+  assert.match(w, /const known = \(read && !part\) \|\| \(full && \(read \|\| !!onBoard\)\);/);
+  assert.match(w, /<ProfileCharts [^>]*\blight \/>/); // (9,000 proofs: 3 MB of marks without it)
   assert.match(w, /\{\(count\(k\) > 0 \|\| !unread\.length\) && ` · \$\{n\(count\(k\)\)\}`\}/);
   assert.match(w, /niceTicks\(Math\.max\(10, worst\), 4\)/); // (always first: the axis still counts whole places)
   assert.equal(w.match(/<Stopped \/>/g).length, 1);
