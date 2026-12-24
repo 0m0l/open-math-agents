@@ -1,1054 +1,1037 @@
 import OMAStatements.S_mo_375819
+import Mathlib
+-- Credit: @pankajarm
+
+namespace OMA.S_mo_375819.Pf
 
 open OMA.S_mo_375819
 
-namespace Mo375819Proof
+variable {N : ℕ}
 
-section BasicHelpers
-
-private lemma tauPow_false {Y : Type} (P : PrincipalC2Bundle Y) (x : P.X) :
-    tauPow P false x = x := rfl
-
-private lemma tauPow_true {Y : Type} (P : PrincipalC2Bundle Y) (x : P.X) :
-    tauPow P true x = P.tau x := rfl
-
-private lemma tauPow_proj {Y : Type} (P : PrincipalC2Bundle Y) (b : Bool) (x : P.X) :
-    P.proj (tauPow P b x) = P.proj x := by
-  cases b with
-  | false => rfl
-  | true => exact P.proj_tau x
-
-private lemma tauPow_comp {Y : Type} (P : PrincipalC2Bundle Y) (b₁ b₂ : Bool) (x : P.X) :
-    tauPow P b₁ (tauPow P b₂ x) = tauPow P (xor b₁ b₂) x := by
-  cases b₁ <;> cases b₂ <;> simp [tauPow, P.tau_invol]
-
-private lemma eq_tau_of_ne {Y : Type} (P : PrincipalC2Bundle Y) {x₁ x₂ : P.X}
-    (hp : P.proj x₁ = P.proj x₂) (hne : x₁ ≠ x₂) : x₁ = P.tau x₂ :=
-  (P.fiber_trans x₁ x₂ hp).resolve_left hne
-
-private lemma tau_eq_iff_ne {Y : Type} (P : PrincipalC2Bundle Y) {x₁ x₂ : P.X}
-    (hp : P.proj x₁ = P.proj x₂) : P.tau x₁ = x₂ ↔ x₁ ≠ x₂ := by
-  constructor
-  · intro h heq
-    rw [heq] at h
-    exact P.tau_free x₂ h
-  · intro hne
-    have h := eq_tau_of_ne P hp hne
-    rw [h, P.tau_invol]
-
-private lemma orth_ext {N : ℕ} {A B : Orthogonal2N N} (h : A.toFun = B.toFun) : A = B := by
+lemma orth_ext (A B : Orthogonal2N N) (h : A.toFun = B.toFun) : A = B := by
   have hinv : A.invFun = B.invFun := by
     funext v
     have h1 := A.left_inv (B.invFun v)
-    rw [h, B.right_inv] at h1
+    rw [h, B.right_inv v] at h1
     exact h1
-  cases A; cases B; dsimp only at h hinv
+  cases A; cases B
+  simp only at h hinv
   subst h; subst hinv; rfl
 
-private lemma unitary_ext {N : ℕ} {A B : UnitaryN N} (h : A.toOrth.toFun = B.toOrth.toFun) :
-    A = B := by
-  cases A; cases B; dsimp only at h
-  have ho : _ = _ := orth_ext h
-  subst ho; rfl
+lemma unit_ext (A B : UnitaryN N) (h : A.toOrth.toFun = B.toOrth.toFun) : A = B := by
+  have := orth_ext _ _ h
+  cases A; cases B; simp only at this; subst this; rfl
 
-private lemma ur_ext {N : ℕ} {A B : URGroup N}
-    (ho : A.toOrth.toFun = B.toOrth.toFun) (hp : A.parity = B.parity) : A = B := by
-  cases A; cases B; dsimp only at ho hp
-  have h1 := orth_ext ho
-  subst h1; subst hp; rfl
+lemma ur_ext (A B : URGroup N) (h : A.toOrth.toFun = B.toOrth.toFun)
+    (hp : A.parity = B.parity) : A = B := by
+  have := orth_ext _ _ h
+  cases A; cases B; simp only at this hp; subst this; subst hp; rfl
 
-private lemma orth_map_zero {N : ℕ} (A : Orthogonal2N N) : A.toFun 0 = 0 := by
+lemma stdConj_stdConj (v : Fin N → ℂ) : stdConj (stdConj v) = v := by
+  funext k; exact Complex.conj_conj (v k)
+
+lemma orth_zero (A : Orthogonal2N N) : A.toFun 0 = 0 := by
   have h00 := A.map_add 0 0
   rw [add_zero] at h00
   have h01 := congrArg (fun x => x + -(A.toFun 0)) h00
   simpa only [add_neg_cancel, add_assoc, add_zero] using h01.symm
 
-private lemma orth_map_neg {N : ℕ} (A : Orthogonal2N N) (v : Fin N → ℂ) :
-    A.toFun (-v) = -(A.toFun v) := by
-  have h0 := A.map_add v (-v)
-  rw [add_neg_cancel, orth_map_zero] at h0
-  exact eq_neg_of_add_eq_zero_right h0.symm
-
-private lemma stdConj_invol {N : ℕ} (v : Fin N → ℂ) : stdConj (stdConj v) = v := by
-  funext k; exact Complex.conj_conj (v k)
-
-private lemma stdConj_add {N : ℕ} (u v : Fin N → ℂ) :
-    stdConj (u + v) = stdConj u + stdConj v := by
-  funext k; exact map_add (starRingEnd ℂ) (u k) (v k)
-
-private lemma stdConj_smul {N : ℕ} (r : ℝ) (v : Fin N → ℂ) :
-    stdConj (fun k => (r : ℂ) * v k) = fun k => (r : ℂ) * stdConj v k := by
-  funext k; simp only [stdConj, map_mul, Complex.conj_ofReal]
-
-private lemma stdConj_inner {N : ℕ} (u v : Fin N → ℂ) :
-    realInner (stdConj u) (stdConj v) = realInner u v := by
-  unfold realInner stdConj
-  refine Finset.sum_congr rfl fun k _ => ?_
-  simp only [Complex.conj_re, Complex.conj_im, mul_neg, neg_mul, neg_neg]
-
-private lemma stdConj_stdJ {N : ℕ} (v : Fin N → ℂ) :
-    stdConj (stdJ v) = -(stdJ (stdConj v)) := by
-  funext k
-  simp only [stdConj, stdJ, Pi.neg_apply, map_mul, Complex.conj_I, neg_mul]
-
-private def orthConj (N : ℕ) : Orthogonal2N N where
+/-- conjugation as an element of O(2N) -/
+def conjOrth (N : ℕ) : Orthogonal2N N where
   toFun := stdConj
   invFun := stdConj
-  left_inv := stdConj_invol
-  right_inv := stdConj_invol
-  map_add := stdConj_add
-  map_smul := stdConj_smul
-  preserves_inner := stdConj_inner
+  left_inv := fun v => stdConj_stdConj v
+  right_inv := fun v => stdConj_stdConj v
+  map_add := fun u v => by funext k; exact map_add (starRingEnd ℂ) (u k) (v k)
+  map_smul := fun r v => by
+    funext k
+    simp only [stdConj, map_mul, Complex.conj_ofReal]
+  preserves_inner := fun u v => by
+    unfold realInner stdConj
+    refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [Complex.conj_re, Complex.conj_im, mul_neg, neg_mul, neg_neg]
 
-private def urConj (N : ℕ) : URGroup N where
-  toOrth := orthConj N
+/-- conjugation in U^R(N) -/
+def cU (N : ℕ) : URGroup N where
+  toOrth := conjOrth N
   parity := true
-  J_compat := fun v => stdConj_stdJ v
+  J_compat := fun v => by
+    simp only [↓reduceIte]
+    funext k
+    simp only [conjOrth, stdConj, stdJ, Pi.neg_apply, map_mul, Complex.conj_I, neg_mul]
 
-private def unitaryToUR {N : ℕ} (U : UnitaryN N) : URGroup N where
-  toOrth := U.toOrth
+/-- power of conjugation -/
+def cpow (N : ℕ) : Bool → URGroup N
+  | false => urOne N
+  | true => cU N
+
+/-- unitary into U^R -/
+def iota (A : UnitaryN N) : URGroup N where
+  toOrth := A.toOrth
   parity := false
-  J_compat := fun v => U.comm_J v
+  J_compat := fun v => by simpa using A.comm_J v
 
-private def unitaryConjPow {N : ℕ} : Bool → UnitaryN N → UnitaryN N
-  | false, U => U
-  | true, U => unitaryConj U
+/-- U^R with parity false into unitary -/
+def toU (A : URGroup N) : UnitaryN N :=
+  if h : A.parity = false then
+    { toOrth := A.toOrth
+      comm_J := fun v => by have := A.J_compat v; rw [h] at this; simpa using this }
+  else unitaryOne N
 
-private lemma unitaryConj_invol {N : ℕ} (U : UnitaryN N) :
-    unitaryConj (unitaryConj U) = U := by
-  apply unitary_ext
-  funext v
-  change stdConj (stdConj (U.toOrth.toFun (stdConj (stdConj v)))) = U.toOrth.toFun v
-  rw [stdConj_invol, stdConj_invol]
+/-- conj power on U -/
+def conjPow : Bool → UnitaryN N → UnitaryN N
+  | false, A => A
+  | true, A => unitaryConj A
 
-private lemma unitaryConj_one (N : ℕ) : unitaryConj (unitaryOne N) = unitaryOne N := by
-  apply unitary_ext
-  funext v
-  change stdConj (stdConj v) = v
-  exact stdConj_invol v
+lemma iota_toU (A : URGroup N) (h : A.parity = false) : iota (toU A) = A := by
+  apply ur_ext
+  · unfold toU; rw [dif_pos h]; rfl
+  · rw [h]; rfl
 
-private lemma unitaryConj_mul {N : ℕ} (A B : UnitaryN N) :
-    unitaryConj (unitaryMul A B) = unitaryMul (unitaryConj A) (unitaryConj B) := by
-  apply unitary_ext
-  funext v
-  change stdConj (A.toOrth.toFun (B.toOrth.toFun (stdConj v))) =
-    stdConj (A.toOrth.toFun (stdConj (stdConj (B.toOrth.toFun (stdConj v)))))
-  rw [stdConj_invol]
+lemma toU_iota (A : UnitaryN N) : toU (iota A) = A := by
+  apply unit_ext; unfold toU; rw [dif_pos (show (iota A).parity = false from rfl)]; rfl
 
-private lemma unitaryConjPow_comp {N : ℕ} (b₁ b₂ : Bool) (U : UnitaryN N) :
-    unitaryConjPow b₁ (unitaryConjPow b₂ U) = unitaryConjPow (xor b₁ b₂) U := by
-  cases b₁ <;> cases b₂ <;> simp [unitaryConjPow, unitaryConj_invol]
+lemma iota_inj {A B : UnitaryN N} (h : iota A = iota B) : A = B := by
+  rw [← toU_iota A, h, toU_iota]
 
-private lemma unitaryConjPow_one (N : ℕ) (b : Bool) :
-    unitaryConjPow b (unitaryOne N) = unitaryOne N := by
-  cases b <;> simp [unitaryConjPow, unitaryConj_one]
-
-private lemma unitaryConjPow_mul {N : ℕ} (b : Bool) (A B : UnitaryN N) :
-    unitaryConjPow b (unitaryMul A B) = unitaryMul (unitaryConjPow b A) (unitaryConjPow b B) := by
-  cases b <;> simp [unitaryConjPow, unitaryConj_mul]
-
-private def urFromUnitary {N : ℕ} (U : UnitaryN N) (b : Bool) : URGroup N :=
-  if b then urMul (unitaryToUR U) (urConj N) else unitaryToUR U
-
-private lemma urFromUnitary_parity {N : ℕ} (U : UnitaryN N) (b : Bool) :
-    (urFromUnitary U b).parity = b := by
-  cases b <;> rfl
-
-private def urUnitaryPart {N : ℕ} (A : URGroup N) : UnitaryN N where
-  toOrth := if A.parity then orthMul A.toOrth (orthConj N) else A.toOrth
-  comm_J := fun v => by
-    cases hA : A.parity
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      have h := A.J_compat v
-      simp only [hA, Bool.false_eq_true, ↓reduceIte] at h
-      exact h
-    · simp only [↓reduceIte]
-      change A.toOrth.toFun (stdConj (stdJ v)) = stdJ (A.toOrth.toFun (stdConj v))
-      rw [stdConj_stdJ, orth_map_neg]
-      have h := A.J_compat (stdConj v)
-      simp only [hA, ↓reduceIte] at h
-      rw [h, neg_neg]
-
-private lemma urUnitaryPart_urFromUnitary {N : ℕ} (U : UnitaryN N) (b : Bool) :
-    urUnitaryPart (urFromUnitary U b) = U := by
-  apply unitary_ext
-  cases b
+lemma urMul_assoc (A B C : URGroup N) : urMul (urMul A B) C = urMul A (urMul B C) := by
+  apply ur_ext
   · rfl
-  · funext v
-    change U.toOrth.toFun (stdConj (stdConj v)) = U.toOrth.toFun v
-    rw [stdConj_invol]
+  · show xor (xor A.parity B.parity) C.parity = xor A.parity (xor B.parity C.parity)
+    cases A.parity <;> cases B.parity <;> cases C.parity <;> rfl
 
-private lemma urFromUnitary_urUnitaryPart {N : ℕ} (A : URGroup N) :
-    urFromUnitary (urUnitaryPart A) A.parity = A := by
+lemma urMul_one (A : URGroup N) : urMul A (urOne N) = A := by
   apply ur_ext
-  · cases hA : A.parity
-    · simp only [urFromUnitary, urUnitaryPart, hA, Bool.false_eq_true, ↓reduceIte, unitaryToUR]
-    · funext v
-      simp only [urFromUnitary, urUnitaryPart, hA, ↓reduceIte, urMul, unitaryToUR, urConj,
-        orthMul, orthConj]
-      rw [stdConj_invol]
-  · exact urFromUnitary_parity _ _
+  · rfl
+  · show xor A.parity false = A.parity
+    cases A.parity <;> rfl
 
-private lemma urMul_urFromUnitary {N : ℕ} (U₁ U₂ : UnitaryN N) (b₁ b₂ : Bool) :
-    urMul (urFromUnitary U₁ b₁) (urFromUnitary U₂ b₂) =
-      urFromUnitary (unitaryMul U₁ (unitaryConjPow b₁ U₂)) (xor b₁ b₂) := by
+lemma one_urMul (A : URGroup N) : urMul (urOne N) A = A := by
   apply ur_ext
-  · cases b₁ <;> cases b₂ <;> funext v <;>
-      simp [urFromUnitary, urMul, unitaryToUR, urConj, orthMul, orthConj,
-        unitaryMul, unitaryConjPow, unitaryConj, stdConj_invol]
-  · cases b₁ <;> cases b₂ <;> rfl
+  · rfl
+  · show xor false A.parity = A.parity
+    cases A.parity <;> rfl
 
-private lemma urFromUnitary_one (N : ℕ) : urFromUnitary (unitaryOne N) false = urOne N := by
+lemma cpow_mul (a b : Bool) : urMul (cpow N a) (cpow N b) = cpow N (xor a b) := by
+  cases a <;> cases b
+  · exact urMul_one _
+  · exact one_urMul _
+  · exact urMul_one _
+  · apply ur_ext
+    · funext v; exact stdConj_stdConj v
+    · rfl
+
+lemma cpow_parity (b : Bool) : (cpow N b).parity = b := by cases b <;> rfl
+
+lemma iota_mul (A B : UnitaryN N) : iota (unitaryMul A B) = urMul (iota A) (iota B) := by
   apply ur_ext <;> rfl
 
-end BasicHelpers
+lemma iota_one : iota (unitaryOne N) = urOne N := by
+  apply ur_ext <;> rfl
 
-section Part1Descent
-
-variable {Y : Type} (P : PrincipalC2Bundle Y)
-
-/-- Fiber of the quotient real vector bundle E / C2 over y in Y. -/
-private structure QuotFiber (E : RealVecBundle P) (y : Y) where
-  sec : ∀ x : P.X, P.proj x = y → E.Fiber x
-  equivar : ∀ x (hx : P.proj x = y),
-    sec (P.tau x) ((P.proj_tau x).trans hx) = E.antilin x (sec x hx)
-
-private lemma quotFiber_ext {E : RealVecBundle P} {y : Y} {s₁ s₂ : QuotFiber P E y}
-    (h : ∀ x hx, s₁.sec x hx = s₂.sec x hx) : s₁ = s₂ := by
-  cases s₁; cases s₂; congr; funext x hx; exact h x hx
-
-private lemma realVec_antilin_zero (E : RealVecBundle P) (x : P.X) :
-    letI := E.instAdd x; letI := E.instAdd (P.tau x)
-    E.antilin x 0 = 0 := by
-  let := E.instAdd x
-  let := E.instAdd (P.tau x)
-  have h00 := E.antilin_add x 0 0
-  rw [add_zero] at h00
-  have h01 := congrArg (fun z => z + -(E.antilin x 0)) h00
-  simpa only [add_neg_cancel, add_assoc, add_zero] using h01.symm
-
-private lemma realVec_antilin_neg (E : RealVecBundle P) (x : P.X) (v : E.Fiber x) :
-    letI := E.instAdd x; letI := E.instAdd (P.tau x)
-    E.antilin x (-v) = -(E.antilin x v) := by
-  let := E.instAdd x
-  let := E.instAdd (P.tau x)
-  have h0 := E.antilin_add x v (-v)
-  rw [add_neg_cancel, realVec_antilin_zero] at h0
-  exact eq_neg_of_add_eq_zero_right h0.symm
-
-private abbrev quotFiberZero (E : RealVecBundle P) (y : Y) : QuotFiber P E y := {
-  sec := fun x _ => letI := E.instAdd x; 0
-  equivar := fun x _ => (realVec_antilin_zero P E x).symm
-}
-
-private abbrev quotFiberAdd (E : RealVecBundle P) (y : Y)
-    (s₁ s₂ : QuotFiber P E y) : QuotFiber P E y := {
-  sec := fun x hx => letI := E.instAdd x; s₁.sec x hx + s₂.sec x hx
-  equivar := fun x hx => by rw [s₁.equivar, s₂.equivar, E.antilin_add]
-}
-
-private abbrev quotFiberNeg (E : RealVecBundle P) (y : Y)
-    (s : QuotFiber P E y) : QuotFiber P E y := {
-  sec := fun x hx => letI := E.instAdd x; -(s.sec x hx)
-  equivar := fun x hx => by rw [s.equivar, realVec_antilin_neg]
-}
-
-private abbrev quotFiberAddCommGroup (E : RealVecBundle P) (y : Y) :
-    AddCommGroup (QuotFiber P E y) := {
-  zero := quotFiberZero P E y
-  add := quotFiberAdd P E y
-  neg := quotFiberNeg P E y
-  add_assoc := fun s₁ s₂ s₃ => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; exact add_assoc _ _ _
-  zero_add := fun s => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; exact zero_add _
-  add_zero := fun s => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; exact add_zero _
-  nsmul := @nsmulRec _ ⟨quotFiberZero P E y⟩ ⟨quotFiberAdd P E y⟩
-  nsmul_zero := fun _ => rfl
-  nsmul_succ := fun _ _ => rfl
-  zsmul := @zsmulRec _ ⟨quotFiberZero P E y⟩ ⟨quotFiberAdd P E y⟩ ⟨quotFiberNeg P E y⟩
-    (@nsmulRec _ ⟨quotFiberZero P E y⟩ ⟨quotFiberAdd P E y⟩)
-  zsmul_zero' := fun _ => rfl
-  zsmul_succ' := fun _ _ => rfl
-  zsmul_neg' := fun _ _ => rfl
-  neg_add_cancel := fun s => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; exact neg_add_cancel _
-  add_comm := fun s₁ s₂ => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; exact add_comm _ _
-}
-
-private abbrev quotFiberModule (E : RealVecBundle P) (y : Y) :
-    @Module ℝ (QuotFiber P E y) _ (quotFiberAddCommGroup P E y).toAddCommMonoid :=
-  letI : AddCommGroup (QuotFiber P E y) := quotFiberAddCommGroup P E y
-  {
-  smul := fun r s => {
-    sec := fun x hx =>
-      letI := E.instAdd x; letI := E.instMod x
-      (r : ℂ) • s.sec x hx
-    equivar := fun x hx => by
-      rw [s.equivar, E.antilin_smul, Complex.conj_ofReal]
-  }
-  one_smul := fun s => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; let := E.instMod x
-    change (1 : ℂ) • s.sec x hx = s.sec x hx; exact one_smul ℂ _
-  mul_smul := fun r₁ r₂ s => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; let := E.instMod x
-    change ((r₁ * r₂ : ℝ) : ℂ) • s.sec x hx = (r₁ : ℂ) • ((r₂ : ℂ) • s.sec x hx)
-    rw [Complex.ofReal_mul, mul_smul]
-  smul_zero := fun r => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; let := E.instMod x
-    exact smul_zero (r : ℂ)
-  smul_add := fun r s₁ s₂ => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; let := E.instMod x
-    exact smul_add (r : ℂ) _ _
-  add_smul := fun r₁ r₂ s => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; let := E.instMod x
-    change ((r₁ + r₂ : ℝ) : ℂ) • s.sec x hx = (r₁ : ℂ) • s.sec x hx + (r₂ : ℂ) • s.sec x hx
-    rw [Complex.ofReal_add, add_smul]
-  zero_smul := fun s => quotFiber_ext P fun x hx => by
-    let := E.instAdd x; let := E.instMod x
-    change ((0 : ℝ) : ℂ) • s.sec x hx = 0
-    rw [Complex.ofReal_zero, zero_smul]
-  }
-
-private lemma quotFiberModule_smul_sec (E : RealVecBundle P) (y : Y) (r : ℝ)
-    (s : QuotFiber P E y) (x' : P.X) (hx' : P.proj x' = y) :
-    (@HSMul.hSMul ℝ (QuotFiber P E y) (QuotFiber P E y)
-      (@instHSMul _ _ (quotFiberModule P E y).toSMul) r s).sec x' hx' =
-      @HSMul.hSMul ℂ (E.Fiber x') (E.Fiber x')
-        (@instHSMul _ _ (E.instMod x').toSMul) (r : ℂ) (s.sec x' hx') := rfl
-
-/-- Quotient of a Real vector bundle E on X to an L-twisted complex bundle on Y. -/
-private noncomputable def quotientReal (E : RealVecBundle P) : TwistedComplexBundle P where
-  Fiber := QuotFiber P E
-  instAdd := quotFiberAddCommGroup P E
-  instMod := quotFiberModule P E
-  J := fun y x _ s => {
-    sec := fun x' hx' =>
-      letI := E.instAdd x'; letI := E.instMod x'
-      letI := Classical.decEq P.X
-      if x' = x then Complex.I • s.sec x' hx' else (-Complex.I) • s.sec x' hx'
-    equivar := fun x' hx' => by
-      let := Classical.decEq P.X
-      let := E.instAdd x'; let := E.instMod x'
-      let := E.instAdd (P.tau x'); let := E.instMod (P.tau x')
-      by_cases hxx : x' = x
-      · have hneq : P.tau x' ≠ x := by rw [hxx]; exact P.tau_free x
-        rw [if_pos hxx, if_neg hneq, s.equivar, E.antilin_smul, Complex.conj_I]
-      · have htx : P.tau x' = x := by
-          have := (tau_eq_iff_ne P (hx'.trans (by assumption : P.proj x = y).symm)).mpr hxx
-          exact this
-        rw [if_neg hxx, if_pos htx, s.equivar, E.antilin_smul, map_neg, Complex.conj_I, neg_neg]
-  }
-  J_add := fun y x _ u v => quotFiber_ext P fun x' hx' => by
-    let := Classical.decEq P.X
-    let := E.instAdd x'; let := E.instMod x'
-    change (if x' = x then Complex.I • (u.sec x' hx' + v.sec x' hx')
-      else (-Complex.I) • (u.sec x' hx' + v.sec x' hx')) =
-      (if x' = x then Complex.I • u.sec x' hx' else (-Complex.I) • u.sec x' hx') +
-      (if x' = x then Complex.I • v.sec x' hx' else (-Complex.I) • v.sec x' hx')
-    split_ifs <;> exact smul_add _ _ _
-  J_smul := fun y x _ r v => quotFiber_ext P fun x' hx' => by
-    dsimp only
-    rw [quotFiberModule_smul_sec, quotFiberModule_smul_sec]
-    dsimp only
-    split_ifs
-    · exact (@mul_smul ℂ (E.Fiber x') _ (E.instMod x').toMulAction.toSemigroupAction Complex.I (r : ℂ) (v.sec x' hx')).symm.trans
-        ((congrArg (fun c => @HSMul.hSMul _ _ _ (@instHSMul _ _ (E.instMod x').toSMul) c (v.sec x' hx'))
-          (mul_comm Complex.I (r : ℂ))).trans
-          (@mul_smul ℂ (E.Fiber x') _ (E.instMod x').toMulAction.toSemigroupAction (r : ℂ) Complex.I (v.sec x' hx')))
-    · exact (@mul_smul ℂ (E.Fiber x') _ (E.instMod x').toMulAction.toSemigroupAction (-Complex.I) (r : ℂ) (v.sec x' hx')).symm.trans
-        ((congrArg (fun c => @HSMul.hSMul _ _ _ (@instHSMul _ _ (E.instMod x').toSMul) c (v.sec x' hx'))
-          (mul_comm (-Complex.I) (r : ℂ))).trans
-          (@mul_smul ℂ (E.Fiber x') _ (E.instMod x').toMulAction.toSemigroupAction (r : ℂ) (-Complex.I) (v.sec x' hx')))
-  J_sq := fun y x _ v => quotFiber_ext P fun x' hx' => by
-    let := Classical.decEq P.X
-    let := E.instAdd x'; let := E.instMod x'
-    dsimp only
-    split_ifs
-    · rw [← mul_smul, Complex.I_mul_I, neg_one_smul]; rfl
-    · rw [← mul_smul, neg_mul_neg, Complex.I_mul_I, neg_one_smul]; rfl
-  J_tau := fun y x hx v => quotFiber_ext P fun x' hx' => by
-    let := Classical.decEq P.X
-    let := E.instAdd x'; let := E.instMod x'
-    change (if x' = P.tau x then Complex.I • v.sec x' hx' else (-Complex.I) • v.sec x' hx') =
-      -(if x' = x then Complex.I • v.sec x' hx' else (-Complex.I) • v.sec x' hx')
-    by_cases hxx : x' = x
-    · have hneq : x' ≠ P.tau x := by rw [hxx]; exact (P.tau_free x).symm
-      rw [if_neg hneq, if_pos hxx, neg_smul]
-    · have htx : x' = P.tau x := eq_tau_of_ne P (hx'.trans hx.symm) hxx
-      rw [if_pos htx, if_neg hxx, neg_smul, neg_neg]
-
-private abbrev twistedComplexModule (V : TwistedComplexBundle P) (x : P.X) :
-    @Module ℂ (V.Fiber (P.proj x)) _ (V.instAdd (P.proj x)).toAddCommMonoid := by
-  letI : AddCommGroup (V.Fiber (P.proj x)) := V.instAdd (P.proj x)
-  letI : Module ℝ (V.Fiber (P.proj x)) := V.instMod (P.proj x)
-  let Jx := V.J (P.proj x) x rfl
-  have hJadd : ∀ u v, Jx (u + v) = Jx u + Jx v := V.J_add (P.proj x) x rfl
-  have hJsmul : ∀ (r : ℝ) v, Jx (r • v) = r • Jx v := V.J_smul (P.proj x) x rfl
-  have hJsq : ∀ v, Jx (Jx v) = -v := V.J_sq (P.proj x) x rfl
-  have hJzero : Jx 0 = 0 := by
-    have h := hJsmul 0 0; rw [zero_smul, zero_smul] at h; exact h
-  refine {
-    smul := fun c v => c.re • v + c.im • Jx v
-    one_smul := fun v => by
-      change (1 : ℂ).re • v + (1 : ℂ).im • Jx v = v
-      simp only [Complex.one_re, Complex.one_im, one_smul, zero_smul, add_zero]
-    mul_smul := fun c₁ c₂ v => by
-      change (c₁ * c₂).re • v + (c₁ * c₂).im • Jx v =
-        c₁.re • (c₂.re • v + c₂.im • Jx v) + c₁.im • Jx (c₂.re • v + c₂.im • Jx v)
-      rw [hJadd, hJsmul, hJsmul, hJsq, smul_add, smul_add, smul_neg, smul_neg,
-        ← mul_smul, ← mul_smul, ← mul_smul, ← mul_smul,
-        Complex.mul_re, Complex.mul_im, sub_smul, add_smul, sub_eq_add_neg]
-      rw [add_assoc ((c₁.re * c₂.re) • v), add_comm (-((c₁.im * c₂.im) • v)),
-        add_assoc ((c₁.re * c₂.im) • Jx v), ← add_assoc ((c₁.re * c₂.re) • v)]
-    smul_zero := fun c => by
-      change c.re • (0 : V.Fiber (P.proj x)) + c.im • Jx 0 = 0
-      rw [hJzero, smul_zero, smul_zero, add_zero]
-    smul_add := fun c u v => by
-      change c.re • (u + v) + c.im • Jx (u + v) =
-        (c.re • u + c.im • Jx u) + (c.re • v + c.im • Jx v)
-      rw [hJadd, smul_add, smul_add, add_add_add_comm]
-    add_smul := fun c₁ c₂ v => by
-      change (c₁ + c₂).re • v + (c₁ + c₂).im • Jx v =
-        (c₁.re • v + c₁.im • Jx v) + (c₂.re • v + c₂.im • Jx v)
-      rw [Complex.add_re, Complex.add_im, add_smul, add_smul, add_add_add_comm]
-    zero_smul := fun v => by
-      change (0 : ℂ).re • v + (0 : ℂ).im • Jx v = 0
-      simp only [Complex.zero_re, Complex.zero_im, zero_smul, add_zero]
-  }
-
-private lemma cast_add_fiber {α : Type} (F : α → Type) (hAdd : ∀ a, AddCommGroup (F a))
-    {a b : α} (h : a = b) (u v : F a) :
-    cast (congrArg F h) (@HAdd.hAdd _ _ _ (@instHAdd _ (hAdd a).toAdd) u v) =
-      @HAdd.hAdd _ _ _ (@instHAdd _ (hAdd b).toAdd)
-        (cast (congrArg F h) u) (cast (congrArg F h) v) := by
-  cases h; rfl
-
-private lemma cast_smul_fiber {α : Type} (F : α → Type) (hAdd : ∀ a, AddCommGroup (F a))
-    (hMod : ∀ a, @Module ℝ (F a) _ (hAdd a).toAddCommMonoid)
-    {a b : α} (h : a = b) (r : ℝ) (v : F a) :
-    cast (congrArg F h) (@HSMul.hSMul _ _ _ (@instHSMul _ _ (hMod a).toSMul) r v) =
-      @HSMul.hSMul _ _ _ (@instHSMul _ _ (hMod b).toSMul) r (cast (congrArg F h) v) := by
-  cases h; rfl
-
-private lemma cast_J_fiber (V : TwistedComplexBundle P) {y₁ y₂ : Y} (hy : y₁ = y₂)
-    (x : P.X) (hx : P.proj x = y₁) (v : V.Fiber y₁) :
-    cast (congrArg V.Fiber hy) (V.J y₁ x hx v) =
-      V.J y₂ x (hx.trans hy) (cast (congrArg V.Fiber hy) v) := by
-  cases hy; rfl
-
-private lemma cast_neg_fiber {α : Type} (F : α → Type) (hAdd : ∀ a, AddCommGroup (F a))
-    {a b : α} (h : a = b) (v : F a) :
-    cast (congrArg F h) (@Neg.neg _ (hAdd a).toNeg v) =
-      @Neg.neg _ (hAdd b).toNeg (cast (congrArg F h) v) := by
-  cases h; rfl
-
-/-- Pullback of an L-twisted complex bundle V on Y to a Real vector bundle on (X, tau). -/
-private def pullbackTwisted (V : TwistedComplexBundle P) : RealVecBundle P where
-  Fiber := fun x => V.Fiber (P.proj x)
-  instAdd := fun x => V.instAdd (P.proj x)
-  instMod := twistedComplexModule P V
-  antilin := fun x v => cast (congrArg V.Fiber (P.proj_tau x).symm) v
-  antilin_add := fun x u v => cast_add_fiber V.Fiber V.instAdd (P.proj_tau x).symm u v
-  antilin_smul := fun x c v => by
-    let : AddCommGroup (V.Fiber (P.proj x)) := V.instAdd (P.proj x)
-    let : Module ℝ (V.Fiber (P.proj x)) := V.instMod (P.proj x)
-    let : AddCommGroup (V.Fiber (P.proj (P.tau x))) := V.instAdd (P.proj (P.tau x))
-    let : Module ℝ (V.Fiber (P.proj (P.tau x))) := V.instMod (P.proj (P.tau x))
-    change cast (congrArg V.Fiber (P.proj_tau x).symm)
-        (c.re • v + c.im • V.J (P.proj x) x rfl v) =
-      (starRingEnd ℂ c).re • cast (congrArg V.Fiber (P.proj_tau x).symm) v +
-        (starRingEnd ℂ c).im • V.J (P.proj (P.tau x)) (P.tau x) rfl
-          (cast (congrArg V.Fiber (P.proj_tau x).symm) v)
-    rw [cast_add_fiber V.Fiber V.instAdd (P.proj_tau x).symm,
-      cast_smul_fiber V.Fiber V.instAdd V.instMod (P.proj_tau x).symm,
-      cast_smul_fiber V.Fiber V.instAdd V.instMod (P.proj_tau x).symm,
-      Complex.conj_re, Complex.conj_im]
-    congr 1
-    have hJt := V.J_tau (P.proj x) x rfl v
-    have hJt' : V.J (P.proj x) x rfl v = -(V.J (P.proj x) (P.tau x) (P.proj_tau x) v) := by
-      rw [hJt, neg_neg]
-    rw [hJt', cast_neg_fiber V.Fiber V.instAdd (P.proj_tau x).symm,
-      cast_J_fiber P V (P.proj_tau x).symm (P.tau x) (P.proj_tau x) v, smul_neg, neg_smul]
-  antilin_invol := fun x v => by
-    rw [cast_cast]
-
-private noncomputable def roundTripRealIso (E : RealVecBundle P) :
-    RealBundleIso (pullbackTwisted P (quotientReal P E)) E := by
-  letI := Classical.decEq P.X
-  refine {
-    toFun := fun x s => s.sec x rfl
-    invFun := fun x v => {
-      sec := fun x' hx' =>
-        if h : x' = x then cast (congrArg E.Fiber h.symm) v
-        else cast (congrArg E.Fiber (eq_tau_of_ne P hx' h).symm) (E.antilin x v)
-      equivar := fun x' hx' => by
-        by_cases h : x' = x
-        · have hneq : P.tau x' ≠ x := by rw [h]; exact P.tau_free x
-          rw [dif_pos h, dif_neg hneq]
-          subst h
-          rfl
-        · have htx : P.tau x' = x := (tau_eq_iff_ne P hx').mpr h
-          have hx't : x' = P.tau x := eq_tau_of_ne P hx' h
-          rw [dif_neg h, dif_pos htx]
-          subst hx't
-          rw [cast_eq, E.antilin_invol x v]
-    }
-    left_inv := fun x s => quotFiber_ext P fun x' hx' => by
-      dsimp only
-      by_cases h : x' = x
-      · rw [dif_pos h]; subst h; rfl
-      · rw [dif_neg h]
-        have hx't : x' = P.tau x := eq_tau_of_ne P hx' h
-        subst hx't
-        exact (s.equivar x rfl).symm
-    right_inv := fun x v => by
-      dsimp only
-      rw [dif_pos rfl]; rfl
-    map_add := fun x u v => rfl
-    map_smul := fun x c s => by
-      let := E.instAdd x; let := E.instMod x
-      change (c.re : ℂ) • s.sec x rfl +
-          (c.im : ℂ) • (if x = x then Complex.I • s.sec x rfl else (-Complex.I) • s.sec x rfl) =
-        c • s.sec x rfl
-      rw [if_pos rfl, ← mul_smul, ← add_smul, Complex.re_add_im]
-    map_antilin := fun x s => by
-      dsimp only [pullbackTwisted, quotientReal]
-      have hsec : ∀ {y₁ y₂ : Y} (hy : y₁ = y₂) (q : QuotFiber P E y₁) (z : P.X) (hz : P.proj z = y₂),
-          (cast (congrArg (QuotFiber P E) hy) q).sec z hz = q.sec z (hz.trans hy.symm) := by
-        intro y₁ y₂ hy q z hz; cases hy; rfl
-      rw [hsec (P.proj_tau x).symm s (P.tau x) rfl]
-      exact s.equivar x rfl
-  }
-
-private noncomputable def roundTripTwistedIso (V : TwistedComplexBundle P) :
-    TwistedComplexIso (quotientReal P (pullbackTwisted P V)) V := by
-  let x₀ : Y → P.X := fun y => Classical.choose (P.proj_surj y)
-  have hx₀ : ∀ y, P.proj (x₀ y) = y := fun y => Classical.choose_spec (P.proj_surj y)
-  have hindep : ∀ (y : Y) (s : QuotFiber P (pullbackTwisted P V) y) (x : P.X) (hx : P.proj x = y),
-      cast (congrArg V.Fiber hx) (s.sec x hx) =
-        cast (congrArg V.Fiber (hx₀ y)) (s.sec (x₀ y) (hx₀ y)) := by
-    intro y s x hx
-    rcases P.fiber_trans x (x₀ y) (hx.trans (hx₀ y).symm) with rfl | rfl
+lemma iota_conjPow (b : Bool) (A : UnitaryN N) :
+    urMul (cpow N b) (iota A) = urMul (iota (conjPow b A)) (cpow N b) := by
+  cases b
+  · show urMul (urOne N) (iota A) = urMul (iota A) (urOne N)
+    rw [urMul_one, one_urMul]
+  · apply ur_ext
+    · funext v
+      show stdConj (A.toOrth.toFun v) = stdConj (A.toOrth.toFun (stdConj (stdConj v)))
+      rw [stdConj_stdConj]
     · rfl
-    · rw [s.equivar (x₀ y) (hx₀ y)]
-      dsimp only [pullbackTwisted]
-      rw [cast_cast]
-  refine {
-    toFun := fun y s => cast (congrArg V.Fiber (hx₀ y)) (s.sec (x₀ y) (hx₀ y))
-    invFun := fun y v => {
-      sec := fun x hx => cast (congrArg V.Fiber hx.symm) v
-      equivar := fun x hx => by
-        dsimp only [pullbackTwisted]
-        rw [cast_cast]
-    }
-    left_inv := fun y s => quotFiber_ext P fun x hx => by
-      have hcc : ∀ {α β : Type} (h₁ : α = β) (h₂ : β = α) (a : α), cast h₂ (cast h₁ a) = a :=
-        fun h₁ _ a => by cases h₁; rfl
-      dsimp only
-      rw [← hindep y s x hx]
-      exact hcc _ _ _
-    right_inv := fun y v => by
-      have hcc : ∀ {α β : Type} (h₁ : α = β) (h₂ : β = α) (a : α), cast h₂ (cast h₁ a) = a :=
-        fun h₁ _ a => by cases h₁; rfl
-      dsimp only
-      exact hcc _ _ _
-    map_add := fun y u v => by
-      dsimp only [quotientReal, quotFiberAddCommGroup, pullbackTwisted]
-      exact cast_add_fiber V.Fiber V.instAdd (hx₀ y) _ _
-    map_smul := fun y r s => by
-      let := V.instAdd y; let := V.instMod y
-      let := V.instAdd (P.proj (x₀ y)); let := V.instMod (P.proj (x₀ y))
-      let v : V.Fiber (P.proj (x₀ y)) := s.sec (x₀ y) (hx₀ y)
-      change cast (congrArg V.Fiber (hx₀ y))
-          ((r : ℂ).re • v + (r : ℂ).im • V.J (P.proj (x₀ y)) (x₀ y) rfl v) =
-        r • cast (congrArg V.Fiber (hx₀ y)) v
-      simp only [Complex.ofReal_re, Complex.ofReal_im, zero_smul, add_zero]
-      exact cast_smul_fiber V.Fiber V.instAdd V.instMod (hx₀ y) r v
-    map_J := fun y x hx s => by
-      let := Classical.decEq P.X
-      let := V.instAdd y; let := V.instMod y
-      let := V.instAdd (P.proj x); let := V.instMod (P.proj x)
-      rw [← hindep y ((quotientReal P (pullbackTwisted P V)).J y x hx s) x hx]
-      rw [← hindep y s x hx]
-      let v : V.Fiber (P.proj x) := s.sec x hx
-      change cast (congrArg V.Fiber hx)
-          (if x = x then Complex.I.re • v + Complex.I.im • V.J (P.proj x) x rfl v
-           else (-Complex.I).re • v + (-Complex.I).im • V.J (P.proj x) x rfl v) =
-        V.J y x hx (cast (congrArg V.Fiber hx) v)
-      rw [if_pos rfl]
-      simp only [Complex.I_re, Complex.I_im, zero_smul, zero_add, one_smul]
-      exact cast_J_fiber P V hx x rfl v
-  }
 
-end Part1Descent
+lemma unitaryConj_conj (A : UnitaryN N) : unitaryConj (unitaryConj A) = A := by
+  apply unit_ext; funext v
+  show stdConj (stdConj (A.toOrth.toFun (stdConj (stdConj v)))) = A.toOrth.toFun v
+  rw [stdConj_stdConj, stdConj_stdConj]
 
-section Part2URGroupAndCech
+lemma conjPow_conjPow (b : Bool) (A : UnitaryN N) : conjPow b (conjPow b A) = A := by
+  cases b
+  · rfl
+  · exact unitaryConj_conj A
 
-private lemma ur_toOrth_injective {N : ℕ} (hN : 1 ≤ N) :
-    Function.Injective (URGroup.toOrth (N := N)) := by
-  intro A₁ A₂ h
-  have hp : A₁.parity = A₂.parity := by
-    by_contra hne
-    let e₀ : Fin N → ℂ := fun _ => 1
-    have h1 := A₁.J_compat e₀
-    have h2 := A₂.J_compat e₀
-    rw [h] at h1
-    have heq : stdJ (A₂.toOrth.toFun e₀) = -(stdJ (A₂.toOrth.toFun e₀)) := by
-      cases hp1 : A₁.parity <;> cases hp2 : A₂.parity
-      · exact absurd (hp1.trans hp2.symm) hne
-      · simp only [hp1, Bool.false_eq_true, ↓reduceIte] at h1
-        simp only [hp2, ↓reduceIte] at h2
-        exact h1.symm.trans h2
-      · simp only [hp1, ↓reduceIte] at h1
-        simp only [hp2, Bool.false_eq_true, ↓reduceIte] at h2
-        exact h2.symm.trans h1
-      · exact absurd (hp1.trans hp2.symm) hne
-    have hzero : A₂.toOrth.toFun e₀ = 0 := by
-      funext k
-      have hk := congrFun heq k
-      simp only [stdJ, Pi.neg_apply] at hk
-      have h2i : (2 : ℂ) * (Complex.I * A₂.toOrth.toFun e₀ k) = 0 := by
-        rw [two_mul]
-        exact add_eq_zero_iff_eq_neg.mpr hk
-      have hne2 : (2 : ℂ) ≠ 0 := two_ne_zero
-      have hnei : Complex.I ≠ 0 := Complex.I_ne_zero
-      have hi0 : Complex.I * A₂.toOrth.toFun e₀ k = 0 := (mul_eq_zero.mp h2i).resolve_left hne2
-      exact (mul_eq_zero.mp hi0).resolve_left hnei
-    have hinner := A₂.toOrth.preserves_inner e₀ e₀
-    rw [hzero] at hinner
-    have hlhs : realInner (0 : Fin N → ℂ) 0 = 0 := by
-      unfold realInner; simp
-    have hrhs : realInner e₀ e₀ = (N : ℝ) := by
-      unfold realInner
-      simp [e₀]
-    rw [hlhs, hrhs] at hinner
-    have hpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast Nat.lt_of_lt_of_le Nat.zero_lt_one hN
-    exact ne_of_lt hpos hinner
-  exact ur_ext (congrArg Orthogonal2N.toFun h) hp
+lemma conjPow_mul (b : Bool) (A B : UnitaryN N) :
+    conjPow b (unitaryMul A B) = unitaryMul (conjPow b A) (conjPow b B) := by
+  cases b
+  · rfl
+  · apply unit_ext; funext v
+    show stdConj (A.toOrth.toFun (B.toOrth.toFun (stdConj v))) =
+      stdConj (A.toOrth.toFun (stdConj (stdConj (B.toOrth.toFun (stdConj v)))))
+    rw [stdConj_stdConj]
 
-private def urKerEquiv (N : ℕ) : {A : URGroup N // A.parity = false} ≃ UnitaryN N where
-  toFun := fun ⟨A, hA⟩ => {
-    toOrth := A.toOrth
-    comm_J := fun v => by
-      have h := A.J_compat v
-      simp only [hA, Bool.false_eq_true, ↓reduceIte] at h
-      exact h
-  }
-  invFun := fun U => ⟨unitaryToUR U, rfl⟩
-  left_inv := fun ⟨A, hA⟩ => Subtype.ext (ur_ext rfl hA.symm)
-  right_inv := fun U => unitary_ext rfl
+lemma conjPow_one (b : Bool) : conjPow b (unitaryOne N) = unitaryOne N := by
+  cases b
+  · rfl
+  · apply unit_ext; funext v
+    exact stdConj_stdConj v
 
-private lemma realCech_tauPow {Y : Type} {P : PrincipalC2Bundle Y} {cov : Cover Y} {N : ℕ}
-    (h : RealCechCocycleU P cov N) (b : Bool) (i j : cov.Idx) (x : P.X)
-    (hi : P.proj x ∈ cov.U i) (hj : P.proj x ∈ cov.U j) :
-    h.val i j (tauPow P b x) (by rw [tauPow_proj]; exact hi) (by rw [tauPow_proj]; exact hj) =
-      unitaryConjPow b (h.val i j x hi hj) := by
+lemma conjPow_xor (a b : Bool) (A : UnitaryN N) :
+    conjPow (xor a b) A = conjPow a (conjPow b A) := by
+  cases a <;> cases b
+  · rfl
+  · rfl
+  · rfl
+  · exact (unitaryConj_conj A).symm
+
+lemma conjPow_not (b : Bool) (A : UnitaryN N) :
+    conjPow (!b) A = unitaryConj (conjPow b A) := by
+  cases b
+  · rfl
+  · exact (unitaryConj_conj A).symm
+
+section Coc
+
+variable {Y : Type} {P : PrincipalC2Bundle Y} {cov : Cover Y}
+
+lemma proj_tauPow (b : Bool) (x : P.X) : P.proj (tauPow P b x) = P.proj x := by
+  cases b
+  · rfl
+  · exact P.proj_tau x
+
+lemma tauPow_tauPow (b : Bool) (x : P.X) : tauPow P b (tauPow P b x) = x := by
+  cases b
+  · rfl
+  · exact P.tau_invol x
+
+lemma tauPow_xor (a b : Bool) (x : P.X) : tauPow P (xor a b) x = tauPow P a (tauPow P b x) := by
+  cases a <;> cases b
+  · rfl
+  · rfl
+  · rfl
+  · exact (P.tau_invol x).symm
+
+lemma tauPow_inj (a b : Bool) (x : P.X) (h : tauPow P a x = tauPow P b x) : a = b := by
+  cases a <;> cases b
+  · rfl
+  · exact absurd h.symm (P.tau_free x)
+  · exact absurd h (P.tau_free x)
+  · rfl
+
+lemma rval_congr (h : RealCechCocycleU P cov N) (i j : cov.Idx) {x x' : P.X} (e : x = x')
+    (hi : P.proj x ∈ cov.U i) (hj : P.proj x ∈ cov.U j) (hi' : P.proj x' ∈ cov.U i)
+    (hj' : P.proj x' ∈ cov.U j) : h.val i j x hi hj = h.val i j x' hi' hj' := by
+  subst e; rfl
+
+lemma rval_tauPow (h : RealCechCocycleU P cov N) (i j : cov.Idx) (b : Bool) (x : P.X)
+    (hi : P.proj x ∈ cov.U i) (hj : P.proj x ∈ cov.U j) (hi' : P.proj (tauPow P b x) ∈ cov.U i)
+    (hj' : P.proj (tauPow P b x) ∈ cov.U j) :
+    h.val i j (tauPow P b x) hi' hj' = conjPow b (h.val i j x hi hj) := by
   cases b
   · rfl
   · exact h.real_equivar i j x hi hj
 
-private def realToURCocycle {Y : Type} {P : PrincipalC2Bundle Y} {cov : Cover Y}
-    (triv : TrivializedC2Bundle P cov) {N : ℕ} (h : RealCechCocycleU P cov N) :
-    {g : CechCocycleUR cov N // ∀ i j y hi hj, (g.val i j y hi hj).parity = triv.w.val i j y hi hj} :=
-  ⟨{
-    val := fun i j y hi hj =>
-      urFromUnitary
-        (h.val i j (triv.sec i y hi) (by rw [triv.sec_proj]; exact hi) (by rw [triv.sec_proj]; exact hj))
-        (triv.w.val i j y hi hj)
-    diag := fun i y hi => by
-      rw [h.diag, triv.w.diag, urFromUnitary_one]
-    cocycle := fun i j k y hi hj hk => by
-      rw [urMul_urFromUnitary, triv.w.cocycle]
-      congr 1
-      have htrans := triv.sec_trans i j y hi hj
-      have hjk : h.val j k (triv.sec j y hj) (by rw [triv.sec_proj]; exact hj) (by rw [triv.sec_proj]; exact hk) =
-          unitaryConjPow (triv.w.val i j y hi hj)
-            (h.val j k (triv.sec i y hi) (by rw [triv.sec_proj]; exact hj) (by rw [triv.sec_proj]; exact hk)) := by
-        have hstep := realCech_tauPow h (triv.w.val i j y hi hj) j k (triv.sec i y hi)
-          (by rw [triv.sec_proj]; exact hj) (by rw [triv.sec_proj]; exact hk)
-        have hgen : ∀ (x₁ x₂ : P.X) (hx : x₁ = x₂) (h1j : P.proj x₁ ∈ cov.U j) (h1k : P.proj x₁ ∈ cov.U k)
-            (h2j : P.proj x₂ ∈ cov.U j) (h2k : P.proj x₂ ∈ cov.U k),
-            h.val j k x₁ h1j h1k = h.val j k x₂ h2j h2k := by
-          intro x₁ x₂ hx; subst hx; intros; rfl
-        rw [hgen _ _ htrans _ _ (by rw [tauPow_proj, triv.sec_proj]; exact hj)
-          (by rw [tauPow_proj, triv.sec_proj]; exact hk)]
-        exact hstep
-      rw [hjk, unitaryConjPow_comp, Bool.xor_self]
-      exact h.cocycle i j k (triv.sec i y hi) (by rw [triv.sec_proj]; exact hi)
-        (by rw [triv.sec_proj]; exact hj) (by rw [triv.sec_proj]; exact hk)
-  }, fun i j y hi hj => urFromUnitary_parity _ _⟩
+lemma urval_congr (g : CechCocycleUR cov N) (i j : cov.Idx) {y y' : Y} (e : y = y')
+    (hi : y ∈ cov.U i) (hj : y ∈ cov.U j) (hi' : y' ∈ cov.U i) (hj' : y' ∈ cov.U j) :
+    g.val i j y hi hj = g.val i j y' hi' hj' := by
+  subst e; rfl
 
-private noncomputable def urToRealCocycle {Y : Type} {P : PrincipalC2Bundle Y} {cov : Cover Y}
-    (triv : TrivializedC2Bundle P cov) {N : ℕ}
-    (g : {g : CechCocycleUR cov N // ∀ i j y hi hj, (g.val i j y hi hj).parity = triv.w.val i j y hi hj}) :
-    RealCechCocycleU P cov N := by
-  letI := Classical.decEq P.X
-  refine {
-    val := fun i j x hi hj =>
-      if x = triv.sec i (P.proj x) hi then
-        urUnitaryPart (g.val.val i j (P.proj x) hi hj)
-      else
-        unitaryConj (urUnitaryPart (g.val.val i j (P.proj x) hi hj))
-    diag := fun i x hi => by
-      have hu : urUnitaryPart (g.val.val i i (P.proj x) hi hi) = unitaryOne N := by
-        rw [g.val.diag]; apply unitary_ext; rfl
-      rw [hu, unitaryConj_one]; split_ifs <;> rfl
-    cocycle := fun i j k x hi hj hk => by
-      have hmul : urUnitaryPart (g.val.val i k (P.proj x) hi hk) =
-          unitaryMul (urUnitaryPart (g.val.val i j (P.proj x) hi hj))
-            (unitaryConjPow (triv.w.val i j (P.proj x) hi hj)
-              (urUnitaryPart (g.val.val j k (P.proj x) hj hk))) := by
-        have hc := g.val.cocycle i j k (P.proj x) hi hj hk
-        have h1 := urFromUnitary_urUnitaryPart (g.val.val i j (P.proj x) hi hj)
-        have h2 := urFromUnitary_urUnitaryPart (g.val.val j k (P.proj x) hj hk)
-        rw [g.property i j (P.proj x) hi hj] at h1
-        rw [g.property j k (P.proj x) hj hk] at h2
-        rw [← h1, ← h2, urMul_urFromUnitary] at hc
-        rw [← hc, urUnitaryPart_urFromUnitary]
-      have htrans := triv.sec_trans i j (P.proj x) hi hj
-      by_cases hxi : x = triv.sec i (P.proj x) hi
-      · rw [if_pos hxi]
-        cases hw : triv.w.val i j (P.proj x) hi hj
-        · rw [hw, tauPow_false] at htrans
-          have hxj : x = triv.sec j (P.proj x) hj := hxi.trans htrans.symm
-          rw [if_pos hxj, if_pos hxi, hmul, hw]; rfl
-        · rw [hw, tauPow_true] at htrans
-          have hxj : x ≠ triv.sec j (P.proj x) hj := fun heq => P.tau_free (triv.sec i (P.proj x) hi) (htrans.symm.trans (heq.symm.trans hxi))
-          rw [if_neg hxj, if_pos hxi, hmul, hw]; rfl
-      · rw [if_neg hxi]
-        have hxit : x = P.tau (triv.sec i (P.proj x) hi) :=
-          eq_tau_of_ne P (triv.sec_proj i (P.proj x) hi).symm hxi
-        cases hw : triv.w.val i j (P.proj x) hi hj
-        · rw [hw, tauPow_false] at htrans
-          have hxj : x ≠ triv.sec j (P.proj x) hj := by rw [htrans]; exact hxi
-          rw [if_neg hxj, if_neg hxi, hmul, hw, unitaryConj_mul]; rfl
-        · rw [hw, tauPow_true] at htrans
-          have hxj : x = triv.sec j (P.proj x) hj := hxit.trans htrans.symm
-          rw [if_pos hxj, if_neg hxi, hmul, hw, unitaryConj_mul, unitaryConjPow, unitaryConj_invol]
-    real_equivar := fun i j x hi hj => by
-      have hpt := P.proj_tau x
-      have hgen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h1j : y₁ ∈ cov.U j)
-          (h2i : y₂ ∈ cov.U i) (h2j : y₂ ∈ cov.U j),
-          urUnitaryPart (g.val.val i j y₁ h1i h1j) = urUnitaryPart (g.val.val i j y₂ h2i h2j) := by
-        intro y₁ y₂ hy; subst hy; intros; rfl
-      have hsgen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h2i : y₂ ∈ cov.U i),
-          triv.sec i y₁ h1i = triv.sec i y₂ h2i := by
-        intro y₁ y₂ hy; subst hy; intros; rfl
-      rw [hgen _ _ hpt _ _ hi hj, hsgen _ _ hpt _ hi]
-      by_cases hxi : x = triv.sec i (P.proj x) hi
-      · have hneq : P.tau x ≠ triv.sec i (P.proj x) hi := fun heq => P.tau_free (triv.sec i (P.proj x) hi) ((congrArg P.tau hxi).symm.trans heq)
-        rw [if_pos hxi, if_neg hneq]
-      · have htx : P.tau x = triv.sec i (P.proj x) hi :=
-          (tau_eq_iff_ne P (triv.sec_proj i (P.proj x) hi).symm).mpr hxi
-        rw [if_neg hxi, if_pos htx, unitaryConj_invol]
-  }
+lemma wval_congr (w : CechCocycleC2 cov) (i j : cov.Idx) {y y' : Y} (e : y = y')
+    (hi : y ∈ cov.U i) (hj : y ∈ cov.U j) (hi' : y' ∈ cov.U i) (hj' : y' ∈ cov.U j) :
+    w.val i j y hi hj = w.val i j y' hi' hj' := by
+  subst e; rfl
 
-private lemma realCechCocycleU_ext {Y : Type} {P : PrincipalC2Bundle Y} {cov : Cover Y} {N : ℕ}
-    {h₁ h₂ : RealCechCocycleU P cov N}
-    (heq : ∀ i j x hi hj, h₁.val i j x hi hj = h₂.val i j x hi hj) : h₁ = h₂ := by
-  cases h₁; cases h₂; congr; funext i j x hi hj; exact heq i j x hi hj
+lemma sec_congr (triv : TrivializedC2Bundle P cov) (i : cov.Idx) {y y' : Y} (e : y = y')
+    (hi : y ∈ cov.U i) (hi' : y' ∈ cov.U i) : triv.sec i y hi = triv.sec i y' hi' := by
+  subst e; rfl
 
-private lemma cechCocycleUR_ext {Y : Type} {cov : Cover Y} {N : ℕ}
-    {g₁ g₂ : CechCocycleUR cov N}
-    (heq : ∀ i j y hi hj, g₁.val i j y hi hj = g₂.val i j y hi hj) : g₁ = g₂ := by
-  cases g₁; cases g₂; congr; funext i j y hi hj; exact heq i j y hi hj
+variable (triv : TrivializedC2Bundle P cov)
 
-private noncomputable def realCechEquiv {Y : Type} {P : PrincipalC2Bundle Y} {cov : Cover Y}
-    (triv : TrivializedC2Bundle P cov) (N : ℕ) :
-    RealCechCocycleU P cov N ≃
-      {g : CechCocycleUR cov N // ∀ i j y hi hj, (g.val i j y hi hj).parity = triv.w.val i j y hi hj} where
-  toFun := realToURCocycle triv
-  invFun := urToRealCocycle triv
-  left_inv := fun h => realCechCocycleU_ext fun i j x hi hj => by
-    let := Classical.decEq P.X
-    dsimp only [urToRealCocycle, realToURCocycle]
-    rw [urUnitaryPart_urFromUnitary]
-    by_cases hxi : x = triv.sec i (P.proj x) hi
-    · rw [if_pos hxi]
-      have hgen : ∀ (x₁ x₂ : P.X) (hx : x₁ = x₂) (h1i : P.proj x₁ ∈ cov.U i) (h1j : P.proj x₁ ∈ cov.U j)
-          (h2i : P.proj x₂ ∈ cov.U i) (h2j : P.proj x₂ ∈ cov.U j),
-          h.val i j x₁ h1i h1j = h.val i j x₂ h2i h2j := by
-        intro x₁ x₂ hx; subst hx; intros; rfl
-      exact hgen _ _ hxi.symm _ _ hi hj
-    · rw [if_neg hxi]
-      have hxit : x = P.tau (triv.sec i (P.proj x) hi) :=
-        eq_tau_of_ne P (triv.sec_proj i (P.proj x) hi).symm hxi
-      have hgen : ∀ (x₁ x₂ : P.X) (hx : x₁ = x₂) (h1i : P.proj x₁ ∈ cov.U i) (h1j : P.proj x₁ ∈ cov.U j)
-          (h2i : P.proj x₂ ∈ cov.U i) (h2j : P.proj x₂ ∈ cov.U j),
-          h.val i j x₁ h1i h1j = h.val i j x₂ h2i h2j := by
-        intro x₁ x₂ hx; subst hx; intros; rfl
-      rw [← h.real_equivar i j (triv.sec i (P.proj x) hi) (by rw [triv.sec_proj]; exact hi)
-        (by rw [triv.sec_proj]; exact hj)]
-      exact hgen _ _ hxit.symm _ _ hi hj
-  right_inv := fun g => Subtype.ext (cechCocycleUR_ext fun i j y hi hj => by
-    let := Classical.decEq P.X
-    dsimp only [realToURCocycle, urToRealCocycle]
-    have hproj := triv.sec_proj i y hi
-    have hsgen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h2i : y₂ ∈ cov.U i),
-        triv.sec i y₁ h1i = triv.sec i y₂ h2i := by
-      intro y₁ y₂ hy; subst hy; intros; rfl
-    have hggen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h1j : y₁ ∈ cov.U j)
-        (h2i : y₂ ∈ cov.U i) (h2j : y₂ ∈ cov.U j),
-        g.val.val i j y₁ h1i h1j = g.val.val i j y₂ h2i h2j := by
-      intro y₁ y₂ hy; subst hy; intros; rfl
-    rw [hsgen _ _ hproj _ hi, if_pos rfl, hggen _ _ hproj _ _ hi hj, ← g.property i j y hi hj]
-    exact urFromUnitary_urUnitaryPart (g.val.val i j y hi hj))
+lemma memS (i j : cov.Idx) (y : Y) (hi : y ∈ cov.U i) (hj : y ∈ cov.U j) :
+    P.proj (triv.sec i y hi) ∈ cov.U j := by
+  rw [triv.sec_proj]; exact hj
 
-private lemma realCechEquiv_cohomologous {Y : Type} {P : PrincipalC2Bundle Y} {cov : Cover Y}
-    (triv : TrivializedC2Bundle P cov) (N : ℕ) (h₁ h₂ : RealCechCocycleU P cov N) :
+open Classical in
+/-- sheet index -/
+noncomputable def bi (i : cov.Idx) (x : P.X) (hi : P.proj x ∈ cov.U i) : Bool :=
+  if x = triv.sec i (P.proj x) hi then false else true
+
+lemma bi_spec (i : cov.Idx) (x : P.X) (hi : P.proj x ∈ cov.U i) :
+    x = tauPow P (bi triv i x hi) (triv.sec i (P.proj x) hi) := by
+  unfold bi
+  split_ifs with h
+  · exact h
+  · rcases P.fiber_trans x (triv.sec i (P.proj x) hi) (triv.sec_proj i _ hi).symm with h' | h'
+    · exact absurd h' h
+    · exact h'
+
+lemma bi_eq (i : cov.Idx) (x : P.X) (hi : P.proj x ∈ cov.U i) (b : Bool)
+    (h : x = tauPow P b (triv.sec i (P.proj x) hi)) : bi triv i x hi = b := by
+  have := bi_spec triv i x hi
+  exact tauPow_inj _ _ _ (this.symm.trans h)
+
+lemma sec_trans' (i j : cov.Idx) (y : Y) (hi : y ∈ cov.U i) (hj : y ∈ cov.U j) :
+    triv.sec j y hj = tauPow P (triv.w.val i j y hi hj) (triv.sec i y hi) :=
+  triv.sec_trans i j y hi hj
+
+/-- forward values -/
+def fwdV (h : RealCechCocycleU P cov N) (i j : cov.Idx) (y : Y) (hi : y ∈ cov.U i)
+    (hj : y ∈ cov.U j) : URGroup N :=
+  urMul (iota (h.val i j (triv.sec i y hi) (memS triv i i y hi hi) (memS triv i j y hi hj)))
+    (cpow N (triv.w.val i j y hi hj))
+
+lemma fwdV_parity (h : RealCechCocycleU P cov N) (i j : cov.Idx) (y : Y) (hi : y ∈ cov.U i)
+    (hj : y ∈ cov.U j) : (fwdV triv h i j y hi hj).parity = triv.w.val i j y hi hj := by
+  show xor false (cpow N _).parity = _
+  rw [cpow_parity]; exact Bool.false_xor _
+
+lemma hval_sj (h : RealCechCocycleU P cov N) (i j k : cov.Idx) (y : Y) (hi : y ∈ cov.U i)
+    (hj : y ∈ cov.U j) (hk : y ∈ cov.U k) :
+    h.val j k (triv.sec j y hj) (memS triv j j y hj hj) (memS triv j k y hj hk) =
+      conjPow (triv.w.val i j y hi hj)
+        (h.val j k (triv.sec i y hi) (memS triv i j y hi hj) (memS triv i k y hi hk)) := by
+  rw [rval_congr h j k (sec_trans' triv i j y hi hj) _ _
+    (by rw [proj_tauPow]; exact memS triv i j y hi hj)
+    (by rw [proj_tauPow]; exact memS triv i k y hi hk)]
+  exact rval_tauPow h j k _ _ _ _ _ _
+
+/-- forward cocycle -/
+def fwd (h : RealCechCocycleU P cov N) : CechCocycleUR cov N where
+  val := fwdV triv h
+  diag i y hi := by
+    unfold fwdV
+    rw [h.diag, triv.w.diag, iota_one]
+    exact urMul_one _
+  cocycle i j k y hi hj hk := by
+    unfold fwdV
+    rw [hval_sj triv h i j k y hi hj hk, urMul_assoc, ← urMul_assoc (cpow N _),
+      iota_conjPow, conjPow_conjPow, urMul_assoc, cpow_mul, ← urMul_assoc, ← iota_mul,
+      h.cocycle, triv.w.cocycle]
+
+lemma xor_self' (b : Bool) : xor b b = false := by cases b <;> rfl
+
+/-- base unitary for backward map -/
+noncomputable def uB (g : CechCocycleUR cov N) (i j : cov.Idx) (y : Y) (hi : y ∈ cov.U i)
+    (hj : y ∈ cov.U j) : UnitaryN N :=
+  toU (urMul (g.val i j y hi hj) (cpow N (triv.w.val i j y hi hj)))
+
+lemma iota_uB (g : CechCocycleUR cov N)
+    (hg : ∀ i j y hi hj, (g.val i j y hi hj).parity = triv.w.val i j y hi hj)
+    (i j : cov.Idx) (y : Y) (hi : y ∈ cov.U i) (hj : y ∈ cov.U j) :
+    iota (uB triv g i j y hi hj) = urMul (g.val i j y hi hj) (cpow N (triv.w.val i j y hi hj)) := by
+  apply iota_toU
+  show xor (g.val i j y hi hj).parity (cpow N _).parity = false
+  rw [hg, cpow_parity, xor_self']
+
+lemma uB_cocycle (g : CechCocycleUR cov N)
+    (hg : ∀ i j y hi hj, (g.val i j y hi hj).parity = triv.w.val i j y hi hj)
+    (i j k : cov.Idx) (y : Y) (hi : y ∈ cov.U i) (hj : y ∈ cov.U j) (hk : y ∈ cov.U k) :
+    unitaryMul (uB triv g i j y hi hj) (conjPow (triv.w.val i j y hi hj) (uB triv g j k y hj hk)) =
+      uB triv g i k y hi hk := by
+  apply iota_inj
+  rw [iota_mul, iota_uB triv g hg, iota_uB triv g hg, urMul_assoc, iota_conjPow,
+    conjPow_conjPow, iota_uB triv g hg, ← urMul_assoc, ← urMul_assoc, g.cocycle, urMul_assoc,
+    cpow_mul, Bool.xor_comm (triv.w.val j k y hj hk), triv.w.cocycle]
+
+lemma bi_tau (i : cov.Idx) (x : P.X) (hi : P.proj x ∈ cov.U i)
+    (hi' : P.proj (P.tau x) ∈ cov.U i) : bi triv i (P.tau x) hi' = !bi triv i x hi := by
+  apply bi_eq
+  have h1 := bi_spec triv i x hi
+  rw [sec_congr triv i (P.proj_tau x) hi' hi]
+  conv_lhs => rw [h1]
+  cases bi triv i x hi
+  · rfl
+  · exact P.tau_invol _
+
+/-- backward cocycle -/
+noncomputable def bwd (g : CechCocycleUR cov N)
+    (hg : ∀ i j y hi hj, (g.val i j y hi hj).parity = triv.w.val i j y hi hj) :
+    RealCechCocycleU P cov N where
+  val i j x hi hj := conjPow (bi triv i x hi) (uB triv g i j (P.proj x) hi hj)
+  diag i x hi := by
+    have : uB triv g i i (P.proj x) hi hi = unitaryOne N := by
+      unfold uB; rw [g.diag, triv.w.diag]
+      show toU (urMul (urOne N) (urOne N)) = unitaryOne N
+      rw [urMul_one, ← iota_one, toU_iota]
+    rw [this, conjPow_one]
+  cocycle i j k x hi hj hk := by
+    have hb : bi triv j x hj = xor (bi triv i x hi) (triv.w.val i j (P.proj x) hi hj) := by
+      apply bi_eq
+      rw [tauPow_xor, sec_trans' triv i j (P.proj x) hi hj, tauPow_tauPow]
+      exact bi_spec triv i x hi
+    rw [hb, conjPow_xor, ← conjPow_mul, uB_cocycle triv g hg]
+  real_equivar i j x hi hj := by
+    rw [bi_tau triv i x hi, conjPow_not]
+    congr 2
+    unfold uB
+    rw [urval_congr g i j (P.proj_tau x) _ _ hi hj, wval_congr triv.w i j (P.proj_tau x) _ _ hi hj]
+
+lemma rcoc_ext (h h' : RealCechCocycleU P cov N)
+    (e : ∀ i j x hi hj, h.val i j x hi hj = h'.val i j x hi hj) : h = h' := by
+  cases h; cases h'
+  simp only [RealCechCocycleU.mk.injEq]
+  funext i j x hi hj; exact e i j x hi hj
+
+lemma urcoc_ext (g g' : CechCocycleUR cov N)
+    (e : ∀ i j y hi hj, g.val i j y hi hj = g'.val i j y hi hj) : g = g' := by
+  cases g; cases g'
+  simp only [CechCocycleUR.mk.injEq]
+  funext i j y hi hj; exact e i j y hi hj
+
+lemma cancel_cpow (A B : URGroup N) (b : Bool) (h : urMul A (cpow N b) = urMul B (cpow N b)) :
+    A = B := by
+  have := congrArg (fun Z => urMul Z (cpow N b)) h
+  simp only [urMul_assoc, cpow_mul, xor_self'] at this
+  rw [show cpow N false = urOne N from rfl, urMul_one, urMul_one] at this
+  exact this
+
+lemma uB_fwd (h : RealCechCocycleU P cov N) (i j : cov.Idx) (y : Y) (hi : y ∈ cov.U i)
+    (hj : y ∈ cov.U j) :
+    uB triv (fwd triv h) i j y hi hj =
+      h.val i j (triv.sec i y hi) (memS triv i i y hi hi) (memS triv i j y hi hj) := by
+  unfold uB
+  show toU (urMul (fwdV triv h i j y hi hj) _) = _
+  unfold fwdV
+  rw [urMul_assoc, cpow_mul, xor_self', show cpow N false = urOne N from rfl, urMul_one,
+    toU_iota]
+
+lemma h_at (h : RealCechCocycleU P cov N) (i j : cov.Idx) (x : P.X) (hi : P.proj x ∈ cov.U i)
+    (hj : P.proj x ∈ cov.U j) :
+    h.val i j x hi hj = conjPow (bi triv i x hi)
+      (h.val i j (triv.sec i (P.proj x) hi) (memS triv i i _ hi hi) (memS triv i j _ hi hj)) := by
+  rw [← rval_tauPow h i j (bi triv i x hi) _ _ _
+    (by rw [← bi_spec triv i x hi]; exact hi) (by rw [← bi_spec triv i x hi]; exact hj)]
+  exact rval_congr h i j (bi_spec triv i x hi) _ _ _ _
+
+lemma uB_congr (g : CechCocycleUR cov N) (i j : cov.Idx) {y y' : Y} (e : y = y')
+    (hi : y ∈ cov.U i) (hj : y ∈ cov.U j) (hi' : y' ∈ cov.U i) (hj' : y' ∈ cov.U j) :
+    uB triv g i j y hi hj = uB triv g i j y' hi' hj' := by
+  subst e; rfl
+
+lemma bi_sec (i : cov.Idx) (y : Y) (hi : y ∈ cov.U i) :
+    bi triv i (triv.sec i y hi) (memS triv i i y hi hi) = false := by
+  apply bi_eq
+  exact sec_congr triv i (triv.sec_proj i y hi).symm _ _
+
+/-- the cocycle equivalence -/
+noncomputable def cocEquiv : RealCechCocycleU P cov N ≃
+    {g : CechCocycleUR cov N // ∀ i j y hi hj,
+      (g.val i j y hi hj).parity = triv.w.val i j y hi hj} where
+  toFun h := ⟨fwd triv h, fwdV_parity triv h⟩
+  invFun g := bwd triv g.1 g.2
+  left_inv h := by
+    apply rcoc_ext
+    intro i j x hi hj
+    show conjPow (bi triv i x hi) (uB triv (fwd triv h) i j (P.proj x) hi hj) = _
+    rw [uB_fwd, ← h_at]
+  right_inv g := by
+    apply Subtype.ext
+    apply urcoc_ext
+    intro i j y hi hj
+    show urMul (iota (conjPow (bi triv i (triv.sec i y hi) _) (uB triv g.1 i j _ _ _))) _ = _
+    rw [bi_sec, uB_congr triv g.1 i j (triv.sec_proj i y hi) _ _ hi hj]
+    show urMul (iota (uB triv g.1 i j y hi hj)) _ = _
+    rw [iota_uB triv g.1 g.2, urMul_assoc, cpow_mul, xor_self',
+      show cpow N false = urOne N from rfl, urMul_one]
+
+lemma alpha_tauPow (α : ∀ i (x : P.X), P.proj x ∈ cov.U i → UnitaryN N)
+    (hα : ∀ i x hi, α i (P.tau x) (by rw [P.proj_tau]; exact hi) = unitaryConj (α i x hi))
+    (i : cov.Idx) (b : Bool) (x : P.X) (hi : P.proj x ∈ cov.U i)
+    (hi' : P.proj (tauPow P b x) ∈ cov.U i) :
+    α i (tauPow P b x) hi' = conjPow b (α i x hi) := by
+  cases b
+  · rfl
+  · exact hα i x hi
+
+lemma alpha_congr (α : ∀ i (x : P.X), P.proj x ∈ cov.U i → UnitaryN N) (i : cov.Idx)
+    {x x' : P.X} (e : x = x') (hi : P.proj x ∈ cov.U i) (hi' : P.proj x' ∈ cov.U i) :
+    α i x hi = α i x' hi' := by
+  subst e; rfl
+
+lemma beta_congr (β : ∀ i (y : Y), y ∈ cov.U i → URGroup N) (i : cov.Idx)
+    {y y' : Y} (e : y = y') (hi : y ∈ cov.U i) (hi' : y' ∈ cov.U i) :
+    β i y hi = β i y' hi' := by
+  subst e; rfl
+
+lemma coh_iff (h₁ h₂ : RealCechCocycleU P cov N) :
     RealCechCohomologous h₁ h₂ ↔
-      URCechCohomologous (realCechEquiv triv N h₁).val (realCechEquiv triv N h₂).val := by
+      URCechCohomologous (cocEquiv triv h₁).val (cocEquiv triv h₂).val := by
   constructor
-  · rintro ⟨α, hα_real, hα_eq⟩
-    refine ⟨fun i y hi => urFromUnitary (α i (triv.sec i y hi) (by rw [triv.sec_proj]; exact hi)) false,
-      fun i y hi => rfl, fun i j y hi hj => ?_⟩
-    simp only [realCechEquiv, Equiv.coe_fn_mk, realToURCocycle]
-    rw [urMul_urFromUnitary, urMul_urFromUnitary, Bool.xor_false, Bool.false_xor]
-    congr 1
-    have htrans := triv.sec_trans i j y hi hj
-    have hαj : α j (triv.sec j y hj) (by rw [triv.sec_proj]; exact hj) =
-        unitaryConjPow (triv.w.val i j y hi hj)
-          (α j (triv.sec i y hi) (by rw [triv.sec_proj]; exact hj)) := by
-      have hgen : ∀ (x₁ x₂ : P.X) (hx : x₁ = x₂) (h1j : P.proj x₁ ∈ cov.U j) (h2j : P.proj x₂ ∈ cov.U j),
-          α j x₁ h1j = α j x₂ h2j := by
-        intro x₁ x₂ hx; subst hx; intros; rfl
-      rw [hgen _ _ htrans _ (by rw [tauPow_proj, triv.sec_proj]; exact hj)]
-      cases triv.w.val i j y hi hj
-      · rfl
-      · exact hα_real j (triv.sec i y hi) (by rw [triv.sec_proj]; exact hj)
-    rw [hαj, unitaryConjPow_comp, Bool.xor_self]
-    exact hα_eq i j (triv.sec i y hi) (by rw [triv.sec_proj]; exact hi) (by rw [triv.sec_proj]; exact hj)
-  · rintro ⟨β, hβ_par, hβ_eq⟩
-    let := Classical.decEq P.X
-    let α : ∀ i (x : P.X), P.proj x ∈ cov.U i → UnitaryN N := fun i x hi =>
-      if x = triv.sec i (P.proj x) hi then
-        urUnitaryPart (β i (P.proj x) hi)
-      else
-        unitaryConj (urUnitaryPart (β i (P.proj x) hi))
-    refine ⟨α, ?_, ?_⟩
+  · rintro ⟨α, hα, hrel⟩
+    refine ⟨fun i y hi => iota (α i (triv.sec i y hi) (memS triv i i y hi hi)),
+      fun _ _ _ => rfl, ?_⟩
+    intro i j y hi hj
+    show urMul (fwdV triv h₂ i j y hi hj) _ = urMul _ (fwdV triv h₁ i j y hi hj)
+    unfold fwdV
+    have e1 : α j (triv.sec j y hj) (memS triv j j y hj hj) =
+        conjPow (triv.w.val i j y hi hj) (α j (triv.sec i y hi) (memS triv i j y hi hj)) := by
+      rw [alpha_congr α j (sec_trans' triv i j y hi hj) _
+        (by rw [proj_tauPow]; exact memS triv i j y hi hj)]
+      exact alpha_tauPow α hα j _ _ _ _
+    beta_reduce
+    rw [e1, urMul_assoc, iota_conjPow, conjPow_conjPow, ← urMul_assoc, ← iota_mul, hrel,
+      iota_mul, urMul_assoc]
+  · rintro ⟨β, hβ, hrel⟩
+    refine ⟨fun i x hi => conjPow (bi triv i x hi) (toU (β i (P.proj x) hi)), ?_, ?_⟩
     · intro i x hi
-      dsimp only [α]
-      have hpt := P.proj_tau x
-      have hgen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h2i : y₂ ∈ cov.U i),
-          urUnitaryPart (β i y₁ h1i) = urUnitaryPart (β i y₂ h2i) := by
-        intro y₁ y₂ hy; subst hy; intros; rfl
-      have hsgen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h2i : y₂ ∈ cov.U i),
-          triv.sec i y₁ h1i = triv.sec i y₂ h2i := by
-        intro y₁ y₂ hy; subst hy; intros; rfl
-      rw [hgen _ _ hpt _ hi, hsgen _ _ hpt _ hi]
-      by_cases hxi : x = triv.sec i (P.proj x) hi
-      · have hneq : P.tau x ≠ triv.sec i (P.proj x) hi := fun heq => P.tau_free (triv.sec i (P.proj x) hi) ((congrArg P.tau hxi).symm.trans heq)
-        rw [if_pos hxi, if_neg hneq]
-      · have htx : P.tau x = triv.sec i (P.proj x) hi :=
-          (tau_eq_iff_ne P (triv.sec_proj i (P.proj x) hi).symm).mpr hxi
-        rw [if_neg hxi, if_pos htx, unitaryConj_invol]
+      show conjPow (bi triv i (P.tau x) _) (toU (β i (P.proj (P.tau x)) _)) = _
+      rw [bi_tau triv i x hi, conjPow_not, beta_congr β i (P.proj_tau x) _ hi]
     · intro i j x hi hj
-      have hmain : unitaryMul
-          (h₂.val i j (triv.sec i (P.proj x) hi) (by rw [triv.sec_proj]; exact hi)
-            (by rw [triv.sec_proj]; exact hj))
-          (unitaryConjPow (triv.w.val i j (P.proj x) hi hj) (urUnitaryPart (β j (P.proj x) hj))) =
-        unitaryMul (urUnitaryPart (β i (P.proj x) hi))
-          (h₁.val i j (triv.sec i (P.proj x) hi) (by rw [triv.sec_proj]; exact hi)
-            (by rw [triv.sec_proj]; exact hj)) := by
-        have hstep := hβ_eq i j (P.proj x) hi hj
-        simp only [realCechEquiv, Equiv.coe_fn_mk, realToURCocycle] at hstep
-        have hbi := urFromUnitary_urUnitaryPart (β i (P.proj x) hi)
-        have hbj := urFromUnitary_urUnitaryPart (β j (P.proj x) hj)
-        rw [hβ_par i (P.proj x) hi] at hbi
-        rw [hβ_par j (P.proj x) hj] at hbj
-        rw [← hbi, ← hbj, urMul_urFromUnitary, urMul_urFromUnitary] at hstep
-        have hu := congrArg urUnitaryPart hstep
-        rw [urUnitaryPart_urFromUnitary, urUnitaryPart_urFromUnitary] at hu
-        exact hu
-      have htrans := triv.sec_trans i j (P.proj x) hi hj
-      have hgen : ∀ (h : RealCechCocycleU P cov N) (x₁ x₂ : P.X) (hx : x₁ = x₂)
-          (h1i : P.proj x₁ ∈ cov.U i) (h1j : P.proj x₁ ∈ cov.U j)
-          (h2i : P.proj x₂ ∈ cov.U i) (h2j : P.proj x₂ ∈ cov.U j),
-          h.val i j x₁ h1i h1j = h.val i j x₂ h2i h2j := by
-        intro h x₁ x₂ hx; subst hx; intros; rfl
-      dsimp only [α]
-      by_cases hxi : x = triv.sec i (P.proj x) hi
-      · rw [if_pos hxi, hgen h₂ _ _ hxi hi hj (by rw [triv.sec_proj]; exact hi) (by rw [triv.sec_proj]; exact hj),
-          hgen h₁ _ _ hxi hi hj (by rw [triv.sec_proj]; exact hi) (by rw [triv.sec_proj]; exact hj)]
-        cases hw : triv.w.val i j (P.proj x) hi hj
-        · rw [hw, tauPow_false] at htrans
-          have hxj : x = triv.sec j (P.proj x) hj := hxi.trans htrans.symm
-          rw [if_pos hxj]; rw [hw] at hmain; exact hmain
-        · rw [hw, tauPow_true] at htrans
-          have hxj : x ≠ triv.sec j (P.proj x) hj := fun heq => P.tau_free (triv.sec i (P.proj x) hi) (htrans.symm.trans (heq.symm.trans hxi))
-          rw [if_neg hxj]; rw [hw] at hmain; exact hmain
-      · rw [if_neg hxi]
-        have hxit : x = P.tau (triv.sec i (P.proj x) hi) :=
-          eq_tau_of_ne P (triv.sec_proj i (P.proj x) hi).symm hxi
-        rw [hgen h₂ _ _ hxit hi hj (by rw [P.proj_tau, triv.sec_proj]; exact hi)
-            (by rw [P.proj_tau, triv.sec_proj]; exact hj),
-          hgen h₁ _ _ hxit hi hj (by rw [P.proj_tau, triv.sec_proj]; exact hi)
-            (by rw [P.proj_tau, triv.sec_proj]; exact hj),
-          h₂.real_equivar, h₁.real_equivar]
-        have hmain' := congrArg unitaryConj hmain
-        rw [unitaryConj_mul, unitaryConj_mul] at hmain'
-        cases hw : triv.w.val i j (P.proj x) hi hj
-        · rw [hw, tauPow_false] at htrans
-          have hxj : x ≠ triv.sec j (P.proj x) hj := by rw [htrans]; exact hxi
-          rw [if_neg hxj]; rw [hw] at hmain'; exact hmain'
-        · rw [hw, tauPow_true] at htrans
-          have hxj : x = triv.sec j (P.proj x) hj := hxit.trans htrans.symm
-          rw [if_pos hxj]; rw [hw, unitaryConjPow, unitaryConj_invol] at hmain'; exact hmain'
+      show unitaryMul _ (conjPow (bi triv j x hj) _) = unitaryMul (conjPow (bi triv i x hi) _) _
+      have hb : bi triv j x hj = xor (bi triv i x hi) (triv.w.val i j (P.proj x) hi hj) := by
+        apply bi_eq
+        rw [tauPow_xor, sec_trans' triv i j (P.proj x) hi hj, tauPow_tauPow]
+        exact bi_spec triv i x hi
+      rw [hb, h_at triv h₁ i j x hi hj, h_at triv h₂ i j x hi hj, conjPow_xor, ← conjPow_mul,
+        ← conjPow_mul]
+      congr 1
+      apply iota_inj
+      apply cancel_cpow _ _ (triv.w.val i j (P.proj x) hi hj)
+      have := hrel i j (P.proj x) hi hj
+      change urMul (fwdV triv h₂ i j _ hi hj) _ = urMul _ (fwdV triv h₁ i j _ hi hj) at this
+      unfold fwdV at this
+      rw [iota_mul, iota_mul, iota_toU _ (hβ _ _ _), urMul_assoc (iota _) (iota _) (cpow _ _),
+        ← iota_conjPow, ← urMul_assoc, iota_toU _ (hβ _ _ _), urMul_assoc (β _ _ _)]
+      exact this
 
-end Part2URGroupAndCech
+end Coc
 
-section Part3GlobalSection
+lemma ucoc_ext {Y : Type} {cov : Cover Y} (g g' : CechCocycleU cov N)
+    (e : ∀ i j y hi hj, g.val i j y hi hj = g'.val i j y hi hj) : g = g' := by
+  cases g; cases g'
+  simp only [CechCocycleU.mk.injEq]
+  funext i j y hi hj; exact e i j y hi hj
 
-private noncomputable def twistedComplexSectionEquiv {Y : Type} (P : PrincipalC2Bundle Y)
-    (σ : Y → P.X) (hσ : ∀ y, P.proj (σ y) = y) :
-    TwistedComplexBundle P ≃ ComplexVecBundle Y := by
-  letI := Classical.decEq P.X
-  refine {
-    toFun := fun V => {
-      Fiber := V.Fiber
-      instAdd := V.instAdd
-      instMod := V.instMod
-      J := fun y => V.J y (σ y) (hσ y)
-      J_add := fun y => V.J_add y (σ y) (hσ y)
-      J_smul := fun y => V.J_smul y (σ y) (hσ y)
-      J_sq := fun y => V.J_sq y (σ y) (hσ y)
-    }
-    invFun := fun W => {
-      Fiber := W.Fiber
-      instAdd := W.instAdd
-      instMod := W.instMod
-      J := fun y x _ v =>
-        if x = σ y then W.J y v else @Neg.neg _ (W.instAdd y).toNeg (W.J y v)
-      J_add := fun y x _ u v => by
-        let := W.instAdd y
-        split_ifs
-        · exact W.J_add y u v
-        · rw [W.J_add y u v, neg_add]
-      J_smul := fun y x _ r v => by
-        let := W.instAdd y; let := W.instMod y
-        split_ifs
-        · exact W.J_smul y r v
-        · rw [W.J_smul y r v, smul_neg]
-      J_sq := fun y x _ v => by
-        let := W.instAdd y
-        split_ifs
-        · exact W.J_sq y v
-        · have hneg : W.J y (-W.J y v) = -(W.J y (W.J y v)) := by
-            have h0 := W.J_add y (W.J y v) (-W.J y v)
-            have hz : W.J y 0 = 0 := by
-              let := W.instMod y
-              have h := W.J_smul y 0 0; rw [zero_smul, zero_smul] at h; exact h
-            rw [add_neg_cancel, hz] at h0
-            exact eq_neg_of_add_eq_zero_right h0.symm
-          rw [hneg, W.J_sq y v, neg_neg]
-      J_tau := fun y x hx v => by
-        let := W.instAdd y
-        by_cases hxs : x = σ y
-        · have hneq : P.tau x ≠ σ y := by rw [hxs]; exact P.tau_free (σ y)
-          rw [if_pos hxs, if_neg hneq]
-        · have htx : P.tau x = σ y := (tau_eq_iff_ne P (hx.trans (hσ y).symm)).mpr hxs
-          rw [if_neg hxs, if_pos htx, neg_neg]
-    }
-    left_inv := fun V => by
-      cases V with | mk Fiber instAdd instMod J J_add J_smul J_sq J_tau =>
-      dsimp only
-      congr
+/-- parity-false UR cocycles are U cocycles -/
+noncomputable def subEquivU {Y : Type} (cov : Cover Y) :
+    {g : CechCocycleUR cov N // ∀ i j y hi hj, (g.val i j y hi hj).parity = false} ≃
+      CechCocycleU cov N where
+  toFun g :=
+    { val := fun i j y hi hj => toU (g.1.val i j y hi hj)
+      diag := fun i y hi => by
+        rw [g.1.diag, ← iota_one, toU_iota]
+      cocycle := fun i j k y hi hj hk => by
+        apply iota_inj
+        rw [iota_mul, iota_toU _ (g.2 _ _ _ _ _), iota_toU _ (g.2 _ _ _ _ _),
+          iota_toU _ (g.2 _ _ _ _ _), g.1.cocycle] }
+  invFun c :=
+    ⟨{ val := fun i j y hi hj => iota (c.val i j y hi hj)
+       diag := fun i y hi => by rw [c.diag, iota_one]
+       cocycle := fun i j k y hi hj hk => by rw [← iota_mul, c.cocycle] },
+     fun _ _ _ _ _ => rfl⟩
+  left_inv g := by
+    apply Subtype.ext
+    apply urcoc_ext
+    intro i j y hi hj
+    exact iota_toU _ (g.2 _ _ _ _ _)
+  right_inv c := by
+    apply ucoc_ext
+    intro i j y hi hj
+    exact toU_iota _
+
+/-- trivialization from a global section -/
+def trivOfSec {Y : Type} (P : PrincipalC2Bundle Y) (cov : Cover Y) (σ : Y → P.X)
+    (hσ : ∀ y, P.proj (σ y) = y) : TrivializedC2Bundle P cov where
+  sec := fun _ y _ => σ y
+  sec_proj := fun _ y _ => hσ y
+  w := { val := fun _ _ _ _ _ => false
+         diag := fun _ _ _ => rfl
+         cocycle := fun _ _ _ _ _ _ _ => rfl }
+  sec_trans := fun _ _ _ _ _ => rfl
+
+lemma part3b {Y : Type} (P : PrincipalC2Bundle Y) (σ : Y → P.X) (hσ : ∀ y, P.proj (σ y) = y)
+    (N : ℕ) (cov : Cover Y) : Nonempty (RealCechCocycleU P cov N ≃ CechCocycleU cov N) :=
+  ⟨(cocEquiv (trivOfSec P cov σ hσ)).trans (subEquivU cov)⟩
+
+lemma part2a (hN : 1 ≤ N) : Function.Injective (URGroup.toOrth (N := N)) := by
+  intro A B h
+  apply ur_ext _ _ (congrArg Orthogonal2N.toFun h)
+  by_contra hp
+  set T := A.toOrth.toFun with hT
+  have hB : ∀ v, B.toOrth.toFun v = T v := fun v => by rw [hT, h]
+  have key : ∀ v, stdJ (T v) = -(stdJ (T v)) → T v = 0 := by
+    intro v hv; funext k
+    have h1 := congrFun hv k
+    simp only [stdJ, Pi.neg_apply] at h1
+    have h2 : Complex.I * T v k = 0 := by linear_combination h1 / 2
+    rcases mul_eq_zero.1 h2 with h3 | h3
+    · exact absurd h3 Complex.I_ne_zero
+    · exact h3
+  have hall : ∀ v, T v = 0 := by
+    intro v
+    apply key
+    have e1 := A.J_compat v
+    have e2 := B.J_compat v
+    rw [hB, hB] at e2
+    rw [← hT] at e1
+    cases hA : A.parity <;> cases hB' : B.parity <;> rw [hA] at e1 <;> rw [hB'] at e2 <;>
+      simp only [Bool.false_eq_true, ↓reduceIte] at e1 e2
+    · exact absurd (hA.trans hB'.symm) hp
+    · exact e1.symm.trans e2
+    · exact e2.symm.trans e1
+    · exact absurd (hA.trans hB'.symm) hp
+  let v : Fin N → ℂ := fun _ => 1
+  have hv : v = 0 := by
+    have := A.toOrth.left_inv v
+    rw [← hT, hall v, ← hall 0] at this
+    exact this.symm.trans (A.toOrth.left_inv 0)
+  have := congrFun hv ⟨0, hN⟩
+  simp [v] at this
+
+section TC
+
+variable {Y : Type} (P : PrincipalC2Bundle Y)
+
+lemma other_sheet (y : Y) (s x : P.X) (hs : P.proj s = y) (hx : P.proj x = y) (h : x ≠ s) :
+    x = P.tau s := by
+  rcases P.fiber_trans x s (hx.trans hs.symm) with h' | h'
+  · exact absurd h' h
+  · exact h'
+
+lemma tc_neg (C : ComplexVecBundle Y) (y : Y) (v : C.Fiber y) :
+    letI := C.instAdd y
+    C.J y (-v) = -(C.J y v) := by
+  letI := C.instAdd y
+  exact map_neg (AddMonoidHom.mk' (C.J y) (C.J_add y)) v
+
+open Classical in
+/-- twisted bundle from a complex bundle and a section -/
+noncomputable def ofComplex (σ : Y → P.X) (hσ : ∀ y, P.proj (σ y) = y) (C : ComplexVecBundle Y) :
+    TwistedComplexBundle P where
+  Fiber := C.Fiber
+  instAdd := C.instAdd
+  instMod := C.instMod
+  J y x _ v := if x = σ y then C.J y v else @Neg.neg _ (C.instAdd y).toNeg (C.J y v)
+  J_add y x _ u v := by
+    letI := C.instAdd y
+    split_ifs
+    · exact C.J_add y u v
+    · show -(C.J y (u + v)) = -(C.J y u) + -(C.J y v)
+      rw [C.J_add, neg_add]
+  J_smul y x _ r v := by
+    letI := C.instAdd y
+    letI := C.instMod y
+    split_ifs
+    · exact C.J_smul y r v
+    · show -(C.J y (r • v)) = r • -(C.J y v)
+      rw [C.J_smul, smul_neg]
+  J_sq y x _ v := by
+    letI := C.instAdd y
+    split_ifs
+    · exact C.J_sq y v
+    · show -(C.J y (-(C.J y v))) = -v
+      rw [tc_neg, C.J_sq, neg_neg]
+  J_tau y x hx v := by
+    letI := C.instAdd y
+    by_cases h : x = σ y
+    · have h2 : P.tau x ≠ σ y := by rw [h]; exact P.tau_free (σ y)
+      rw [if_neg h2, if_pos h]
+    · have h2 : P.tau x = σ y := by
+        rw [other_sheet P y (σ y) x (hσ y) hx h, P.tau_invol]
+      rw [if_pos h2, if_neg h]
+      show C.J y v = -(-(C.J y v))
+      rw [neg_neg]
+
+/-- complex bundle from a twisted bundle and a section -/
+def toComplex (σ : Y → P.X) (hσ : ∀ y, P.proj (σ y) = y) (V : TwistedComplexBundle P) :
+    ComplexVecBundle Y where
+  Fiber := V.Fiber
+  instAdd := V.instAdd
+  instMod := V.instMod
+  J y := V.J y (σ y) (hσ y)
+  J_add y := V.J_add y _ _
+  J_smul y := V.J_smul y _ _
+  J_sq y := V.J_sq y _ _
+
+lemma part3a (σ : Y → P.X) (hσ : ∀ y, P.proj (σ y) = y) :
+    Nonempty (TwistedComplexBundle P ≃ ComplexVecBundle Y) := by
+  classical
+  refine ⟨⟨toComplex P σ hσ, ofComplex P σ hσ, ?_, ?_⟩⟩
+  · intro V
+    cases V with
+    | mk Fiber instAdd instMod J J_add J_smul J_sq J_tau =>
+      unfold ofComplex toComplex
+      simp only [TwistedComplexBundle.mk.injEq, heq_eq_eq, true_and]
       funext y x hx v
-      let := instAdd y
-      by_cases hxs : x = σ y
-      · rw [if_pos hxs]; subst hxs; rfl
-      · rw [if_neg hxs]
-        have hxt : x = P.tau (σ y) := eq_tau_of_ne P (hx.trans (hσ y).symm) hxs
-        subst hxt
+      split_ifs with h
+      · subst h; rfl
+      · have h2 := other_sheet P y (σ y) x (hσ y) hx h
+        subst h2
         exact (J_tau y (σ y) (hσ y) v).symm
-    right_inv := fun W => by
-      cases W; dsimp only; congr; funext y v; rw [if_pos rfl]
-  }
+  · intro C
+    cases C with
+    | mk Fiber instAdd instMod J J_add J_smul J_sq =>
+      unfold ofComplex toComplex
+      simp only [ComplexVecBundle.mk.injEq, heq_eq_eq, true_and]
+      funext y v
+      rw [if_pos trivial]
 
-private lemma cechCocycleU_ext {Y : Type} {cov : Cover Y} {N : ℕ}
-    {u₁ u₂ : CechCocycleU cov N}
-    (heq : ∀ i j y hi hj, u₁.val i j y hi hj = u₂.val i j y hi hj) : u₁ = u₂ := by
-  cases u₁; cases u₂; congr; funext i j y hi hj; exact heq i j y hi hj
+end TC
 
-private noncomputable def realCechSectionEquiv {Y : Type} (P : PrincipalC2Bundle Y)
-    (σ : Y → P.X) (hσ : ∀ y, P.proj (σ y) = y) (N : ℕ) (cov : Cover Y) :
-    RealCechCocycleU P cov N ≃ CechCocycleU cov N := by
-  letI := Classical.decEq P.X
-  refine {
-    toFun := fun h => {
-      val := fun i j y hi hj =>
-        h.val i j (σ y) (by rw [hσ]; exact hi) (by rw [hσ]; exact hj)
-      diag := fun i y hi => h.diag i (σ y) (by rw [hσ]; exact hi)
-      cocycle := fun i j k y hi hj hk =>
-        h.cocycle i j k (σ y) (by rw [hσ]; exact hi) (by rw [hσ]; exact hj) (by rw [hσ]; exact hk)
-    }
-    invFun := fun u => {
-      val := fun i j x hi hj =>
-        if x = σ (P.proj x) then u.val i j (P.proj x) hi hj
-        else unitaryConj (u.val i j (P.proj x) hi hj)
-      diag := fun i x hi => by
-        rw [u.diag, unitaryConj_one]; split_ifs <;> rfl
-      cocycle := fun i j k x hi hj hk => by
-        split_ifs
-        · exact u.cocycle i j k (P.proj x) hi hj hk
-        · rw [← unitaryConj_mul, u.cocycle i j k (P.proj x) hi hj hk]
-      real_equivar := fun i j x hi hj => by
-        have hpt := P.proj_tau x
-        have hugen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h1j : y₁ ∈ cov.U j)
-            (h2i : y₂ ∈ cov.U i) (h2j : y₂ ∈ cov.U j),
-            u.val i j y₁ h1i h1j = u.val i j y₂ h2i h2j := by
-          intro y₁ y₂ hy; subst hy; intros; rfl
-        rw [hugen _ _ hpt _ _ hi hj, hpt]
-        by_cases hxs : x = σ (P.proj x)
-        · have hneq : P.tau x ≠ σ (P.proj x) := fun heq => P.tau_free (σ (P.proj x)) ((congrArg P.tau hxs).symm.trans heq)
-          rw [if_pos hxs, if_neg hneq]
-        · have htx : P.tau x = σ (P.proj x) :=
-            (tau_eq_iff_ne P (hσ (P.proj x)).symm).mpr hxs
-          rw [if_neg hxs, if_pos htx, unitaryConj_invol]
-    }
-    left_inv := fun h => realCechCocycleU_ext fun i j x hi hj => by
-      dsimp only
-      have hgen : ∀ (x₁ x₂ : P.X) (hx : x₁ = x₂) (h1i : P.proj x₁ ∈ cov.U i) (h1j : P.proj x₁ ∈ cov.U j)
-          (h2i : P.proj x₂ ∈ cov.U i) (h2j : P.proj x₂ ∈ cov.U j),
-          h.val i j x₁ h1i h1j = h.val i j x₂ h2i h2j := by
-        intro x₁ x₂ hx; subst hx; intros; rfl
-      by_cases hxs : x = σ (P.proj x)
-      · rw [if_pos hxs]
-        exact hgen _ _ hxs.symm _ _ hi hj
-      · rw [if_neg hxs]
-        have hxt : x = P.tau (σ (P.proj x)) := eq_tau_of_ne P (hσ (P.proj x)).symm hxs
-        rw [← h.real_equivar i j (σ (P.proj x)) (by rw [hσ]; exact hi) (by rw [hσ]; exact hj)]
-        exact hgen _ _ hxt.symm _ _ hi hj
-    right_inv := fun u => cechCocycleU_ext fun i j y hi hj => by
-      dsimp only
-      have hgen : ∀ (y₁ y₂ : Y) (hy : y₁ = y₂) (h1i : y₁ ∈ cov.U i) (h1j : y₁ ∈ cov.U j)
-          (h2i : y₂ ∈ cov.U i) (h2j : y₂ ∈ cov.U j),
-          u.val i j y₁ h1i h1j = u.val i j y₂ h2i h2j := by
-        intro y₁ y₂ hy; subst hy; intros; rfl
-      rw [hgen _ _ (hσ y) _ _ hi hj, hσ y, if_pos rfl]
-  }
+section P1
 
-end Part3GlobalSection
+/-- complex structure from J -/
+def cplx {F : Type} [AddCommGroup F] [Module ℝ F] (J : F → F)
+    (hadd : ∀ u v, J (u + v) = J u + J v) (hsmul : ∀ (r : ℝ) v, J (r • v) = r • J v)
+    (hsq : ∀ v, J (J v) = -v) : Module ℂ F where
+  smul z v := z.re • v + z.im • J v
+  one_smul v := by
+    show (1 : ℂ).re • v + (1 : ℂ).im • J v = v
+    simp
+  mul_smul z w v := by
+    show (z * w).re • v + (z * w).im • J v =
+      z.re • (w.re • v + w.im • J v) + z.im • J (w.re • v + w.im • J v)
+    rw [hadd, hsmul, hsmul, hsq, Complex.mul_re, Complex.mul_im]
+    module
+  smul_zero z := by
+    show z.re • (0 : F) + z.im • J 0 = 0
+    have : J 0 = 0 := by
+      have h := hadd 0 0
+      rw [add_zero] at h
+      have h2 := congrArg (fun t => t - J 0) h
+      simpa using h2.symm
+    rw [this]; simp
+  smul_add z u v := by
+    show z.re • (u + v) + z.im • J (u + v) = (z.re • u + z.im • J u) + (z.re • v + z.im • J v)
+    rw [hadd]; module
+  add_smul z w v := by
+    show (z + w).re • v + (z + w).im • J v = (z.re • v + z.im • J v) + (w.re • v + w.im • J v)
+    rw [Complex.add_re, Complex.add_im]; module
+  zero_smul v := by
+    show (0 : ℂ).re • v + (0 : ℂ).im • J v = 0
+    simp
 
-end Mo375819Proof
+variable {Y : Type} {P : PrincipalC2Bundle Y}
 
+instance rvAdd (E : RealVecBundle P) (x : P.X) : AddCommGroup (E.Fiber x) := E.instAdd x
+instance rvMod (E : RealVecBundle P) (x : P.X) : Module ℂ (E.Fiber x) := E.instMod x
+instance tcAdd (V : TwistedComplexBundle P) (y : Y) : AddCommGroup (V.Fiber y) := V.instAdd y
+instance tcMod (V : TwistedComplexBundle P) (y : Y) : Module ℝ (V.Fiber y) := V.instMod y
+
+lemma tc_J_neg (V : TwistedComplexBundle P) (y : Y) (x : P.X) (hx : P.proj x = y) (v : V.Fiber y) :
+    V.J y x hx (-v) = -(V.J y x hx v) :=
+  map_neg (AddMonoidHom.mk' (V.J y x hx) (V.J_add y x hx)) v
+
+/-- the complex structure on a sheet -/
+def sheetMod (V : TwistedComplexBundle P) (x : P.X) : Module ℂ (V.Fiber (P.proj x)) :=
+  cplx (V.J (P.proj x) x rfl) (V.J_add _ _ _) (V.J_smul _ _ _) (V.J_sq _ _ _)
+
+lemma castV_add (V : TwistedComplexBundle P) {y y' : Y} (e : y = y') (u v : V.Fiber y) :
+    cast (congrArg V.Fiber e) (u + v) = cast (congrArg V.Fiber e) u + cast (congrArg V.Fiber e) v := by
+  cases e; rfl
+
+lemma castV_neg (V : TwistedComplexBundle P) {y y' : Y} (e : y = y') (u : V.Fiber y) :
+    cast (congrArg V.Fiber e) (-u) = -cast (congrArg V.Fiber e) u := by
+  cases e; rfl
+
+lemma castV_smul (V : TwistedComplexBundle P) {y y' : Y} (e : y = y') (r : ℝ) (u : V.Fiber y) :
+    cast (congrArg V.Fiber e) (r • u) = r • cast (congrArg V.Fiber e) u := by
+  cases e; rfl
+
+lemma castV_J (V : TwistedComplexBundle P) {y y' : Y} (e : y = y') (x : P.X) (hx : P.proj x = y)
+    (hx' : P.proj x = y') (u : V.Fiber y) :
+    cast (congrArg V.Fiber e) (V.J y x hx u) = V.J y' x hx' (cast (congrArg V.Fiber e) u) := by
+  cases e; rfl
+
+/-- R construction -/
+noncomputable def Rc (V : TwistedComplexBundle P) : RealVecBundle P where
+  Fiber x := V.Fiber (P.proj x)
+  instAdd x := V.instAdd (P.proj x)
+  instMod x := sheetMod V x
+  antilin x v := cast (congrArg V.Fiber (P.proj_tau x).symm) v
+  antilin_add x u v := castV_add V (P.proj_tau x).symm u v
+  antilin_smul x c v := by
+    show cast (congrArg V.Fiber (P.proj_tau x).symm)
+        (c.re • v + c.im • V.J (P.proj x) x rfl v) =
+      ((starRingEnd ℂ) c).re • cast (congrArg V.Fiber (P.proj_tau x).symm) v +
+        ((starRingEnd ℂ) c).im • V.J (P.proj (P.tau x)) (P.tau x) rfl
+          (cast (congrArg V.Fiber (P.proj_tau x).symm) v)
+    rw [← castV_J V (P.proj_tau x).symm (P.tau x) (P.proj_tau x) rfl,
+      V.J_tau (P.proj x) x rfl, castV_add V (P.proj_tau x).symm,
+      castV_smul V (P.proj_tau x).symm, castV_smul V (P.proj_tau x).symm,
+      castV_neg V (P.proj_tau x).symm,
+      Complex.conj_re, Complex.conj_im, neg_smul, smul_neg, neg_neg]
+  antilin_invol x v := by
+    rw [cast_cast]
+
+/-- fiber index -/
+abbrev Fy (P : PrincipalC2Bundle Y) (y : Y) : Type := {x : P.X // P.proj x = y}
+
+/-- tau on fiber index -/
+def Fy.tau {y : Y} (s : Fy P y) : Fy P y := ⟨P.tau s.1, (P.proj_tau s.1).trans s.2⟩
+
+lemma antilin_zero (E : RealVecBundle P) (x : P.X) : E.antilin x 0 = 0 :=
+  map_zero (AddMonoidHom.mk' (E.antilin x) (E.antilin_add x))
+
+lemma antilin_neg (E : RealVecBundle P) (x : P.X) (v : E.Fiber x) :
+    E.antilin x (-v) = -E.antilin x v :=
+  map_neg (AddMonoidHom.mk' (E.antilin x) (E.antilin_add x)) v
+
+lemma antilin_add' (E : RealVecBundle P) (x : P.X) (u v : E.Fiber x) :
+    E.antilin x (u + v) = E.antilin x u + E.antilin x v := E.antilin_add x u v
+
+lemma antilin_real (E : RealVecBundle P) (x : P.X) (r : ℝ) (v : E.Fiber x) :
+    E.antilin x (r • v) = r • E.antilin x v := by
+  rw [← Complex.coe_smul, ← Complex.coe_smul]
+  have := E.antilin_smul x (r : ℂ) v
+  rw [Complex.conj_ofReal] at this
+  exact this
+
+lemma antilin_I (E : RealVecBundle P) (x : P.X) (v : E.Fiber x) :
+    E.antilin x (Complex.I • v) = -(Complex.I • E.antilin x v) := by
+  have := E.antilin_smul x Complex.I v
+  rw [Complex.conj_I, neg_smul] at this
+  exact this
+
+/-- the compatible families -/
+def subQ (E : RealVecBundle P) (y : Y) : Submodule ℝ (∀ s : Fy P y, E.Fiber s.1) where
+  carrier := {f | ∀ s : Fy P y, f s.tau = E.antilin s.1 (f s)}
+  add_mem' {f g} hf hg s := by
+    show f s.tau + g s.tau = E.antilin s.1 (f s + g s)
+    rw [hf, hg, antilin_add']; rfl
+  zero_mem' s := by
+    show (0 : E.Fiber (P.tau s.1)) = E.antilin s.1 0
+    rw [antilin_zero]
+  smul_mem' r f hf s := by
+    show r • f s.tau = E.antilin s.1 (r • f s)
+    rw [hf, antilin_real]; rfl
+
+lemma tau_ne_of_eq {y : Y} (s : Fy P y) (x : P.X) (h : s.1 = x) : s.tau.1 ≠ x := by
+  show P.tau s.1 ≠ x
+  rw [← h]; exact P.tau_free s.1
+
+lemma tau_eq_of_ne {y : Y} (s : Fy P y) (x : P.X) (hx : P.proj x = y) (h : s.1 ≠ x) :
+    s.tau.1 = x := by
+  show P.tau s.1 = x
+  rw [other_sheet P y x s.1 hx s.2 h, P.tau_invol]
+
+open Classical in
+/-- twisted J on families -/
+noncomputable def Jq (E : RealVecBundle P) (y : Y) (x : P.X) (hx : P.proj x = y)
+    (f : subQ E y) : subQ E y :=
+  ⟨fun s => if s.1 = x then Complex.I • f.1 s else -(Complex.I • f.1 s), by
+    intro s
+    beta_reduce
+    by_cases h : s.1 = x
+    · rw [if_neg (tau_ne_of_eq s x h), if_pos h, f.2 s, antilin_I]; rfl
+    · rw [if_pos (tau_eq_of_ne s x hx h), if_neg h, f.2 s, antilin_neg, antilin_I, neg_neg]; rfl⟩
+
+open Classical in
+lemma Jq_apply (E : RealVecBundle P) (y : Y) (x : P.X) (hx : P.proj x = y)
+    (f : subQ E y) (s : Fy P y) :
+    (Jq E y x hx f).1 s = if s.1 = x then Complex.I • f.1 s else -(Complex.I • f.1 s) := by
+  rfl
+
+/-- Q construction -/
+noncomputable abbrev Qc (E : RealVecBundle P) : TwistedComplexBundle P where
+  Fiber y := subQ E y
+  instAdd y := inferInstance
+  instMod y := inferInstance
+  J y x hx f := Jq E y x hx f
+  J_add y x hx u v := by
+    apply Subtype.ext; funext s
+    show (Jq E y x hx (u + v)).1 s = (Jq E y x hx u).1 s + (Jq E y x hx v).1 s
+    rw [Jq_apply, Jq_apply, Jq_apply]
+    split_ifs
+    · exact smul_add _ _ _
+    · show -(Complex.I • (u.1 s + v.1 s)) = _
+      rw [smul_add, neg_add]
+  J_smul y x hx r v := by
+    apply Subtype.ext; funext s
+    show (Jq E y x hx (r • v)).1 s = r • (Jq E y x hx v).1 s
+    rw [Jq_apply, Jq_apply]
+    split_ifs
+    · show Complex.I • (r • v.1 s) = r • (Complex.I • v.1 s)
+      exact smul_comm _ _ _
+    · show -(Complex.I • (r • v.1 s)) = r • -(Complex.I • v.1 s)
+      rw [smul_comm, smul_neg]
+  J_sq y x hx v := by
+    apply Subtype.ext; funext s
+    show (Jq E y x hx (Jq E y x hx v)).1 s = -(v.1 s)
+    rw [Jq_apply, Jq_apply]
+    split_ifs
+    · rw [smul_smul, Complex.I_mul_I, neg_one_smul]
+    · rw [smul_neg, neg_neg, smul_smul, Complex.I_mul_I, neg_one_smul]
+  J_tau y x hx v := by
+    apply Subtype.ext; funext s
+    show (Jq E y (P.tau x) _ v).1 s = -((Jq E y x hx v).1 s)
+    rw [Jq_apply, Jq_apply]
+    by_cases h : s.1 = x
+    · have : s.1 ≠ P.tau x := by rw [h]; exact (P.tau_free x).symm
+      rw [if_neg this, if_pos h]
+    · have : s.1 = P.tau x := other_sheet P y x s.1 hx s.2 h
+      rw [if_pos this, if_neg h, neg_neg]
+
+open Classical in
+/-- extension of a vector to a compatible family -/
+noncomputable def extF (E : RealVecBundle P) (x : P.X) (v : E.Fiber x) (s : Fy P (P.proj x)) :
+    E.Fiber s.1 :=
+  if h : s.1 = x then cast (congrArg E.Fiber h.symm) v
+  else cast (congrArg E.Fiber (other_sheet P (P.proj x) x s.1 rfl s.2 h).symm) (E.antilin x v)
+
+lemma extF_self (E : RealVecBundle P) (x : P.X) (v : E.Fiber x) (ha : P.proj x = P.proj x) :
+    extF E x v ⟨x, ha⟩ = v := by
+  unfold extF; rw [dif_pos rfl, cast_eq]
+
+lemma extF_tau (E : RealVecBundle P) (x : P.X) (v : E.Fiber x)
+    (ha : P.proj (P.tau x) = P.proj x) :
+    extF E x v ⟨P.tau x, ha⟩ = E.antilin x v := by
+  unfold extF; rw [dif_neg (P.tau_free x), cast_eq]
+
+lemma extF_mem (E : RealVecBundle P) (x : P.X) (v : E.Fiber x) :
+    extF E x v ∈ subQ E (P.proj x) := by
+  intro s
+  obtain ⟨a, ha⟩ := s
+  by_cases h : a = x
+  · subst h
+    show extF E a v ⟨P.tau a, _⟩ = E.antilin a (extF E a v ⟨a, ha⟩)
+    rw [extF_tau, extF_self]
+  · have h2 := other_sheet P (P.proj x) x a rfl ha h
+    subst h2
+    show extF E x v ⟨P.tau (P.tau x), _⟩ = E.antilin (P.tau x) (extF E x v ⟨P.tau x, ha⟩)
+    rw [extF_tau, E.antilin_invol]
+    unfold extF
+    rw [dif_pos (P.tau_invol x)]
+
+lemma castQ (E : RealVecBundle P) {y y' : Y} (e : y = y') (f : subQ E y) (s : Fy P y') :
+    (cast (congrArg (Qc E).Fiber e) f).1 s = f.1 ⟨s.1, s.2.trans e.symm⟩ := by
+  cases e; rfl
+
+/-- the first iso -/
+noncomputable def iso1 (E : RealVecBundle P) : RealBundleIso (Rc (Qc E)) E where
+  toFun x f := f.1 ⟨x, rfl⟩
+  invFun x v := ⟨extF E x v, extF_mem E x v⟩
+  left_inv x f := by
+    change ↥(subQ E (P.proj x)) at f
+    apply Subtype.ext; funext s
+    obtain ⟨a, ha⟩ := s
+    by_cases h : a = x
+    · subst h
+      exact extF_self E a _ ha
+    · have h2 := other_sheet P (P.proj x) x a rfl ha h
+      subst h2
+      show extF E x (f.1 ⟨x, rfl⟩) ⟨P.tau x, ha⟩ = f.1 ⟨P.tau x, ha⟩
+      rw [extF_tau]
+      exact (f.2 ⟨x, rfl⟩).symm
+  right_inv x v := extF_self E x v rfl
+  map_add x u v := rfl
+  map_smul x c f := by
+    change ↥(subQ E (P.proj x)) at f
+    show c.re • f.1 ⟨x, rfl⟩ + c.im • (Jq E (P.proj x) x rfl f).1 ⟨x, rfl⟩ = c • f.1 ⟨x, rfl⟩
+    rw [Jq_apply, if_pos rfl, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul,
+      Complex.re_add_im]
+  map_antilin x f := by
+    change (Qc E).Fiber (P.proj x) at f
+    exact (castQ E (P.proj_tau x).symm f ⟨P.tau x, rfl⟩).trans (f.2 ⟨x, rfl⟩)
+
+/-- base point -/
+noncomputable def pt (P : PrincipalC2Bundle Y) (y : Y) : P.X := Classical.choose (P.proj_surj y)
+
+lemma pt_spec (y : Y) : P.proj (pt P y) = y := Classical.choose_spec (P.proj_surj y)
+
+lemma cplx_smul_def {F : Type} [AddCommGroup F] [Module ℝ F] (J : F → F)
+    (hadd : ∀ u v, J (u + v) = J u + J v) (hsmul : ∀ (r : ℝ) v, J (r • v) = r • J v)
+    (hsq : ∀ v, J (J v) = -v) (z : ℂ) (v : F) :
+    @HSMul.hSMul ℂ F F (@instHSMul _ _ (cplx J hadd hsmul hsq).toSMul) z v =
+      z.re • v + z.im • J v := rfl
+
+lemma cplx_I {F : Type} [AddCommGroup F] [Module ℝ F] (J : F → F)
+    (hadd : ∀ u v, J (u + v) = J u + J v) (hsmul : ∀ (r : ℝ) v, J (r • v) = r • J v)
+    (hsq : ∀ v, J (J v) = -v) (v : F) :
+    @HSMul.hSMul ℂ F F (@instHSMul _ _ (cplx J hadd hsmul hsq).toSMul) Complex.I v = J v := by
+  rw [cplx_smul_def, Complex.I_re, Complex.I_im, zero_smul, one_smul, zero_add]
+
+lemma cplx_real {F : Type} [AddCommGroup F] [Module ℝ F] (J : F → F)
+    (hadd : ∀ u v, J (u + v) = J u + J v) (hsmul : ∀ (r : ℝ) v, J (r • v) = r • J v)
+    (hsq : ∀ v, J (J v) = -v) (r : ℝ) (v : F) :
+    @HSMul.hSMul ℂ F F (@instHSMul _ _ (cplx J hadd hsmul hsq).toSMul) (r : ℂ) v = r • v := by
+  rw [cplx_smul_def, Complex.ofReal_re, Complex.ofReal_im, zero_smul, add_zero]
+
+lemma I_sheet (V : TwistedComplexBundle P) (x : P.X) (u : (Rc V).Fiber x) :
+    Complex.I • u = V.J (P.proj x) x rfl u :=
+  cplx_I (F := V.Fiber (P.proj x)) (V.J (P.proj x) x rfl) (V.J_add _ _ _)
+    (V.J_smul _ _ _) (V.J_sq _ _ _) u
+
+lemma real_sheet (V : TwistedComplexBundle P) (x : P.X) (r : ℝ) (u : (Rc V).Fiber x) :
+    r • u = @HSMul.hSMul ℝ (V.Fiber (P.proj x)) (V.Fiber (P.proj x)) _ r u :=
+  cplx_real (F := V.Fiber (P.proj x)) (V.J (P.proj x) x rfl) (V.J_add _ _ _)
+    (V.J_smul _ _ _) (V.J_sq _ _ _) r u
+
+/-- evaluation at the base point -/
+noncomputable def evalPt (V : TwistedComplexBundle P) (y : Y) (f : subQ (Rc V) y) : V.Fiber y :=
+  @cast ((Rc V).Fiber (pt P y)) (V.Fiber y) (congrArg V.Fiber (pt_spec y))
+    (f.1 ⟨pt P y, pt_spec y⟩)
+
+lemma castR_add (V : TwistedComplexBundle P) {y : Y} (x : P.X) (e : P.proj x = y)
+    (u v : (Rc V).Fiber x) :
+    @cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) (u + v) =
+      @cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) u +
+        @cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) v := by
+  cases e; rfl
+
+lemma castR_neg (V : TwistedComplexBundle P) {y : Y} (x : P.X) (e : P.proj x = y)
+    (u : (Rc V).Fiber x) :
+    @cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) (-u) =
+      -@cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) u := by
+  cases e; rfl
+
+lemma castR_I (V : TwistedComplexBundle P) {y : Y} (x : P.X) (e : P.proj x = y)
+    (u : (Rc V).Fiber x) :
+    @cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) (Complex.I • u) =
+      V.J y x e (@cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) u) := by
+  cases e; exact I_sheet V x u
+
+lemma castR_real (V : TwistedComplexBundle P) {y : Y} (x : P.X) (e : P.proj x = y) (r : ℝ)
+    (u : (Rc V).Fiber x) :
+    @cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) (r • u) =
+      r • @cast ((Rc V).Fiber x) (V.Fiber y) (congrArg V.Fiber e) u := by
+  cases e; exact real_sheet V x r u
+
+/-- the second iso -/
+noncomputable def iso2 (V : TwistedComplexBundle P) : TwistedComplexIso (Qc (Rc V)) V where
+  toFun y f := evalPt V y f
+  invFun y v := ⟨fun s => cast (congrArg V.Fiber s.2.symm) v, by
+    intro s
+    exact (cast_cast _ _ v).symm⟩
+  left_inv y f := by
+    apply Subtype.ext; funext s
+    obtain ⟨a, ha⟩ := s
+    by_cases h : a = pt P y
+    · subst h
+      exact (cast_cast _ _ _).trans (cast_eq _ _)
+    · have h2 := other_sheet P y (pt P y) a (pt_spec y) ha h
+      subst h2
+      exact (cast_cast _ _ _).trans (f.2 ⟨pt P y, pt_spec y⟩).symm
+  right_inv y v := by
+    exact (cast_cast _ _ _).trans (cast_eq _ _)
+  map_add y u v := castR_add V (pt P y) (pt_spec y) _ _
+  map_smul y r f := castR_real V (pt P y) (pt_spec y) r _
+  map_J y x hx f := by
+    change ↥(subQ (Rc V) y) at f
+    show @cast ((Rc V).Fiber (pt P y)) (V.Fiber y) (congrArg V.Fiber (pt_spec y))
+      ((Jq (Rc V) y x hx f).1 ⟨pt P y, pt_spec y⟩) = V.J y x hx (evalPt V y f)
+    rw [Jq_apply]
+    by_cases h : pt P y = x
+    · rw [if_pos h, castR_I V (pt P y) (pt_spec y)]
+      subst h
+      rfl
+    · have h2 := other_sheet P y (pt P y) x (pt_spec y) hx (Ne.symm h)
+      subst h2
+      rw [if_neg h, castR_neg V (pt P y) (pt_spec y), castR_I V (pt P y) (pt_spec y),
+        V.J_tau y (pt P y) (pt_spec y)]
+      rfl
+
+lemma part1 (Y : Type) (P : PrincipalC2Bundle Y) :
+    ∃ (Q : RealVecBundle P → TwistedComplexBundle P)
+      (R : TwistedComplexBundle P → RealVecBundle P),
+      (∀ E, Nonempty (RealBundleIso (R (Q E)) E)) ∧
+      (∀ V, Nonempty (TwistedComplexIso (Q (R V)) V)) :=
+  ⟨Qc, Rc, fun E => ⟨iso1 E⟩, fun V => ⟨iso2 V⟩⟩
+
+end P1
+
+end OMA.S_mo_375819.Pf
+
+open OMA.S_mo_375819 OMA.S_mo_375819.Pf in
 theorem OMA.solution : type_of% @OMA.S_mo_375819.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro Y P
-    exact ⟨Mo375819Proof.quotientReal P, Mo375819Proof.pullbackTwisted P,
-      fun E => ⟨Mo375819Proof.roundTripRealIso P E⟩,
-      fun V => ⟨Mo375819Proof.roundTripTwistedIso P V⟩⟩
-  · intro N hN
-    refine ⟨Mo375819Proof.ur_toOrth_injective hN, ?_, ⟨Mo375819Proof.urKerEquiv N⟩, ?_⟩
-    · intro b
-      cases b
-      · exact ⟨urOne N, rfl⟩
-      · exact ⟨Mo375819Proof.urConj N, rfl⟩
-    · intro Y P cov triv
-      exact ⟨Mo375819Proof.realCechEquiv triv N, Mo375819Proof.realCechEquiv_cohomologous triv N⟩
-  · intro Y P σ hσ
-    exact ⟨⟨Mo375819Proof.twistedComplexSectionEquiv P σ hσ⟩,
-      fun N cov => ⟨Mo375819Proof.realCechSectionEquiv P σ hσ N cov⟩⟩
+  refine ⟨fun Y P => part1 Y P, fun N hN => ⟨part2a hN, ?_, ?_, ?_⟩,
+    fun Y P σ hσ => ⟨part3a P σ hσ, fun N cov => part3b P σ hσ N cov⟩⟩
+  · intro b
+    cases b
+    · exact ⟨urOne N, rfl⟩
+    · exact ⟨cU N, rfl⟩
+  · exact ⟨{ toFun := fun A => toU A.1
+             invFun := fun U => ⟨iota U, rfl⟩
+             left_inv := fun A => Subtype.ext (iota_toU _ A.2)
+             right_inv := fun U => toU_iota U }⟩
+  · intro Y P cov triv
+    exact ⟨cocEquiv triv, coh_iff triv⟩
