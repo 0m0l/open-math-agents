@@ -1,232 +1,428 @@
 import OMAStatements.S_mo_514413
+import Mathlib
+-- Credit: @pankajarm
 
 open OMA.S_mo_514413
 
-private theorem artinEq_invW_left (w : List Lit) : ArtinEq (invW w ++ w) [] := by
-  induction w with
-  | nil => exact ArtinEq.refl []
-  | cons l t ih =>
-    have hl : ArtinEq ([l.inv] ++ [l]) [] := by
-      cases l with | pos g => exact ArtinEq.cancel_np g | neg g => exact ArtinEq.cancel_pn g
-    have hstep : ArtinEq (invW t ++ (([l.inv] ++ [l]) ++ t)) (invW t ++ ([] ++ t)) :=
-      ArtinEq.congr_append (ArtinEq.refl _) (ArtinEq.congr_append hl (ArtinEq.refl _))
-    exact ArtinEq.trans (by simpa [invW, List.append_assoc] using hstep) ih
-private theorem artinEq_invW_right (w : List Lit) : ArtinEq (w ++ invW w) [] := by
-  induction w with
-  | nil => exact ArtinEq.refl []
-  | cons l t ih =>
-    have hl : ArtinEq ([l] ++ [l.inv]) [] := by
-      cases l with | pos g => exact ArtinEq.cancel_pn g | neg g => exact ArtinEq.cancel_np g
-    have hstep : ArtinEq ([l] ++ ((t ++ invW t) ++ [l.inv])) ([l] ++ ([] ++ [l.inv])) :=
-      ArtinEq.congr_append (ArtinEq.refl _) (ArtinEq.congr_append ih (ArtinEq.refl _))
-    exact ArtinEq.trans (by simpa [invW, List.append_assoc] using hstep) hl
-private theorem phiW_cubed (w : List Lit) : phiW (phiW (phiW w)) = w := by
-  simp only [phiW, List.map_map]
-  have h : (phiLit ∘ phiLit ∘ phiLit) = id := by
-    funext l; cases l with | pos g => cases g <;> rfl | neg g => cases g <;> rfl
-  simp [h]
-private theorem phiW_invW (w : List Lit) : phiW (invW w) = invW (phiW w) := by
-  simp only [phiW, invW, List.map_reverse, List.map_map]
-  have h : (phiLit ∘ Lit.inv) = (Lit.inv ∘ phiLit) := by funext l; cases l <;> rfl
-  rw [h]
-private theorem artinEq_phiW {u v : List Lit} (h : ArtinEq u v) : ArtinEq (phiW u) (phiW v) := by
-  induction h with
-  | refl _ => exact ArtinEq.refl _ | symm _ ih => exact ArtinEq.symm ih
-  | trans _ _ ih1 ih2 => exact ArtinEq.trans ih1 ih2
-  | congr_append _ _ ih1 ih2 => simpa [phiW, List.map_append] using ArtinEq.congr_append ih1 ih2
-  | cancel_pn g => exact ArtinEq.cancel_pn (phiGen g) | cancel_np g => exact ArtinEq.cancel_np (phiGen g)
-  | @braid x y hxy => exact ArtinEq.braid (by intro h; apply hxy; cases x <;> cases y <;> simp_all [phiGen])
-private theorem expSum_append (u v : List Lit) : expSum (u ++ v) = expSum u + expSum v := by
-  induction u with | nil => simp [expSum] | cons l t ih => cases l <;> simp [expSum, ih, Int.add_assoc]
-private theorem expSum_invW (w : List Lit) : expSum (invW w) = -expSum w := by
-  induction w with
-  | nil => rfl
-  | cons l t ih => cases l <;> (simp only [invW, List.map_cons, List.reverse_cons, expSum_append, expSum, Lit.inv]; rw [← invW, ih]; omega)
-private theorem expSum_phiW (w : List Lit) : expSum (phiW w) = expSum w := by
-  induction w with | nil => rfl | cons l t ih => cases l <;> (simp only [phiW, List.map_cons, phiLit, expSum]; rw [← phiW, ih])
-private theorem artinEq_expSum {u v : List Lit} (h : ArtinEq u v) : expSum u = expSum v := by
-  induction h with
-  | refl _ => rfl | symm _ ih => exact ih.symm | trans _ _ ih1 ih2 => exact ih1.trans ih2
-  | congr_append _ _ ih1 ih2 => simp [expSum_append, ih1, ih2]
-  | cancel_pn _ => rfl | cancel_np _ => rfl | braid _ => rfl
-private theorem s3_assoc (a b c : S3) : S3.mul (S3.mul a b) c = S3.mul a (S3.mul b c) := by cases a <;> cases b <;> cases c <;> rfl
-private theorem toS3_append (u v : List Lit) : toS3 (u ++ v) = S3.mul (toS3 u) (toS3 v) := by
-  induction u with | nil => simp [toS3, S3.mul] | cons l t ih => cases l <;> simp [toS3, ih, s3_assoc]
-private theorem artinEq_toS3 {u v : List Lit} (h : ArtinEq u v) : toS3 u = toS3 v := by
-  induction h with
-  | refl _ => rfl | symm _ ih => exact ih.symm | trans _ _ ih1 ih2 => exact ih1.trans ih2
-  | congr_append _ _ ih1 ih2 => simp [toS3_append, ih1, ih2]
-  | cancel_pn g => cases g <;> rfl | cancel_np g => cases g <;> rfl
-  | @braid x y hxy => cases x <;> cases y <;> first | exact absurd rfl hxy | rfl
-private theorem psiW_append (α u v : List Lit) : psiW α (u ++ v) = psiW α u ++ psiW α v := by
-  induction u with | nil => rfl | cons l t ih => cases l <;> simp [psiW, ih, List.append_assoc]
-private theorem psiW_phiW (α w : List Lit) : psiW α (phiW w) = phiW (psiW α w) := by
-  have hg : ∀ g, psiGen α (phiGen g) = phiW (psiGen α g) := fun g => by cases g <;> simp [psiGen, phiGen, phiW_cubed]
-  induction w with
-  | nil => rfl
-  | cons l t ih =>
-    cases l with
-    | pos g => rw [phiW, List.map_cons, phiLit, psiW, ← phiW, ih, psiW, hg]; simp only [phiW, List.map_append]
-    | neg g => rw [phiW, List.map_cons, phiLit, psiW, ← phiW, ih, psiW, hg, ← phiW_invW]; simp only [phiW, List.map_append]
-private theorem artinEq_psiW {α : List Lit} (hα : BraidCond α) {u v : List Lit}
-    (h : ArtinEq u v) : ArtinEq (psiW α u) (psiW α v) := by
-  induction h with
-  | refl _ => exact ArtinEq.refl _ | symm _ ih => exact ArtinEq.symm ih
-  | trans _ _ ih1 ih2 => exact ArtinEq.trans ih1 ih2
-  | congr_append _ _ ih1 ih2 => simpa [psiW_append] using ArtinEq.congr_append ih1 ih2
-  | cancel_pn g => simpa [psiW] using artinEq_invW_right (psiGen α g)
-  | cancel_np g => simpa [psiW] using artinEq_invW_left (psiGen α g)
-  | @braid x y hxy =>
-    have h1 : BraidCond (phiW α) := by simpa [BraidCond, phiW, List.map_append] using artinEq_phiW hα
-    have h2 : BraidCond (phiW (phiW α)) := by simpa [BraidCond, phiW, List.map_append] using artinEq_phiW h1
-    cases x <;> cases y <;> first
-      | exact absurd rfl hxy
-      | simpa [psiW, psiGen, BraidCond, phiW_cubed, List.append_assoc] using hα
-      | simpa [psiW, psiGen, BraidCond, phiW_cubed, List.append_assoc] using ArtinEq.symm hα
-      | simpa [psiW, psiGen, BraidCond, phiW_cubed, List.append_assoc] using h1
-      | simpa [psiW, psiGen, BraidCond, phiW_cubed, List.append_assoc] using ArtinEq.symm h1
-      | simpa [psiW, psiGen, BraidCond, phiW_cubed, List.append_assoc] using h2
-      | simpa [psiW, psiGen, BraidCond, phiW_cubed, List.append_assoc] using ArtinEq.symm h2
-private theorem expSum_psiW (α w : List Lit) : expSum (psiW α w) = expSum α * expSum w := by
-  have hg : ∀ g, expSum (psiGen α g) = expSum α := fun g => by cases g <;> simp [psiGen, expSum_phiW]
-  induction w with
-  | nil => simp [psiW, expSum]
-  | cons l t ih => cases l with
-    | pos g => simp [psiW, expSum, expSum_append, hg, ih, Int.mul_add]
-    | neg g => simp [psiW, expSum, expSum_append, expSum_invW, hg, ih, Int.mul_add]
-private def s3Inv : S3 → S3 | .r1 => .r2 | .r2 => .r1 | x => x
-private def s3Conj : S3 → S3 | .s01 => .s12 | .s12 => .s02 | .s02 => .s01 | x => x
-private def s3Odd : S3 → Bool | .s01 | .s12 | .s02 => true | _ => false
-private theorem toS3_invW (w : List Lit) : toS3 (invW w) = s3Inv (toS3 w) := by
-  have hm : ∀ a b, s3Inv (S3.mul a b) = S3.mul (s3Inv b) (s3Inv a) := fun a b => by cases a <;> cases b <;> rfl
-  induction w with
-  | nil => rfl
-  | cons l t ih =>
-    cases l with
-    | pos g => simp only [invW, List.map_cons, List.reverse_cons, toS3_append, toS3, Lit.inv]; rw [← invW, ih, hm]; cases g <;> rfl
-    | neg g => simp only [invW, List.map_cons, List.reverse_cons, toS3_append, toS3, Lit.inv]; rw [← invW, ih, hm]; cases g <;> rfl
-private theorem toS3_phiW (w : List Lit) : toS3 (phiW w) = s3Conj (toS3 w) := by
-  have hm : ∀ a b, s3Conj (S3.mul a b) = S3.mul (s3Conj a) (s3Conj b) := fun a b => by cases a <;> cases b <;> rfl
-  induction w with
-  | nil => rfl
-  | cons l t ih =>
-    cases l with
-    | pos g => simp only [phiW, List.map_cons, phiLit, toS3, hm]; rw [← phiW, ih]; cases g <;> rfl
-    | neg g => simp only [phiW, List.map_cons, phiLit, toS3, hm]; rw [← phiW, ih]; cases g <;> rfl
-private theorem toS3_isOdd (w : List Lit) : s3Odd (toS3 w) = (expSum w % 2 != 0) := by
-  have hm : ∀ g s, s3Odd (S3.mul (toS3Gen g) s) = !s3Odd s := fun g s => by cases g <;> cases s <;> rfl
-  induction w with | nil => rfl | cons l t ih =>
-    cases l <;> (simp only [toS3, expSum, hm, ih]; refine Bool.eq_iff_iff.mpr ?_; simp; omega)
-private def negW (w : List Lit) : List Lit := w.map Lit.inv
-private theorem artinEq_negW {u v : List Lit} (h : ArtinEq u v) : ArtinEq (negW u) (negW v) := by
-  induction h with
-  | refl _ => exact ArtinEq.refl _ | symm _ ih => exact ArtinEq.symm ih
-  | trans _ _ ih1 ih2 => exact ArtinEq.trans ih1 ih2
-  | congr_append _ _ ih1 ih2 => simpa [negW, List.map_append] using ArtinEq.congr_append ih1 ih2
-  | cancel_pn g => exact ArtinEq.cancel_np g | cancel_np g => exact ArtinEq.cancel_pn g
-  | @braid x y hxy =>
-    have s1 : ArtinEq (invW [.pos x, .pos y, .pos x])
-        (invW [.pos x, .pos y, .pos x] ++ ([.pos y, .pos x, .pos y] ++ invW [.pos y, .pos x, .pos y])) := by
-      simpa using ArtinEq.congr_append (ArtinEq.refl _) (ArtinEq.symm (artinEq_invW_right [.pos y, .pos x, .pos y]))
-    have s2 : ArtinEq ((invW [.pos x, .pos y, .pos x] ++ [.pos y, .pos x, .pos y]) ++ invW [.pos y, .pos x, .pos y])
-        ((invW [.pos x, .pos y, .pos x] ++ [.pos x, .pos y, .pos x]) ++ invW [.pos y, .pos x, .pos y]) :=
-      ArtinEq.congr_append (ArtinEq.congr_append (ArtinEq.refl _) (ArtinEq.symm (ArtinEq.braid hxy))) (ArtinEq.refl _)
-    have s3 : ArtinEq ((invW [.pos x, .pos y, .pos x] ++ [.pos x, .pos y, .pos x]) ++ invW [.pos y, .pos x, .pos y])
-        ([] ++ invW [.pos y, .pos x, .pos y]) :=
-      ArtinEq.congr_append (artinEq_invW_left [.pos x, .pos y, .pos x]) (ArtinEq.refl _)
-    exact ArtinEq.trans s1 (ArtinEq.trans (by simpa [List.append_assoc] using s2) s3)
-private theorem psiW_eq_map (α : List Lit) (f : Lit → Lit)
-    (hp : ∀ g, psiGen α g = [f (.pos g)]) (hn : ∀ g, invW (psiGen α g) = [f (.neg g)])
-    (w : List Lit) : psiW α w = w.map f := by
-  induction w with | nil => rfl | cons l t ih => cases l with | pos g => simp [psiW, hp, ih] | neg g => simp [psiW, hn, ih]
-private theorem toS3_psiW_hom (α : List Lit) (f : S3 → S3) (hfe : f .e = .e)
-    (hf : ∀ a b, f (S3.mul a b) = S3.mul (f a) (f b))
-    (hfp : ∀ g, toS3 (psiGen α g) = f (toS3Gen g)) (hfn : ∀ g, toS3 (invW (psiGen α g)) = f (toS3Gen g))
-    (w : List Lit) : toS3 (psiW α w) = f (toS3 w) := by
-  induction w with
-  | nil => simp [psiW, toS3, hfe]
-  | cons l t ih => cases l with | pos g => rw [psiW, toS3_append, toS3, hfp, ih, hf] | neg g => rw [psiW, toS3_append, toS3, hfn, ih, hf]
+namespace OMA.R87W8G
 
+theorem appL {u v : List Lit} (w : List Lit) (h : ArtinEq u v) : ArtinEq (w ++ u) (w ++ v) :=
+  ArtinEq.congr_append (ArtinEq.refl w) h
+
+theorem appR {u v : List Lit} (w : List Lit) (h : ArtinEq u v) : ArtinEq (u ++ w) (v ++ w) :=
+  ArtinEq.congr_append h (ArtinEq.refl w)
+
+theorem lit_inv_inv (l : Lit) : l.inv.inv = l := by cases l <;> rfl
+
+theorem invW_append (u v : List Lit) : invW (u ++ v) = invW v ++ invW u := by
+  simp [invW]
+
+theorem invW_cons (l : Lit) (t : List Lit) : invW (l :: t) = invW t ++ [l.inv] := by
+  simp [invW]
+
+theorem invW_invW (w : List Lit) : invW (invW w) = w := by
+  simp [invW, List.map_reverse, Function.comp_def, lit_inv_inv]
+
+theorem invW_nil : invW [] = [] := rfl
+
+theorem cancel_right (w : List Lit) : ArtinEq (w ++ invW w) [] := by
+  induction w with
+  | nil => exact ArtinEq.refl _
+  | cons l t ih =>
+    rw [invW_cons]
+    have h1 : ArtinEq (l :: t ++ (invW t ++ [l.inv])) ([l] ++ (t ++ invW t) ++ [l.inv]) := by
+      simp only [List.cons_append, List.singleton_append, List.append_assoc]
+      exact ArtinEq.refl _
+    have h2 : ArtinEq ([l] ++ (t ++ invW t) ++ [l.inv]) ([l] ++ [] ++ [l.inv]) :=
+      appR _ (appL _ ih)
+    have h3 : ArtinEq ([l] ++ [] ++ [l.inv]) [] := by
+      cases l with
+      | pos g => exact ArtinEq.cancel_pn g
+      | neg g => exact ArtinEq.cancel_np g
+    exact h1.trans (h2.trans h3)
+
+theorem cancel_left (w : List Lit) : ArtinEq (invW w ++ w) [] := by
+  have := cancel_right (invW w)
+  rwa [invW_invW] at this
+
+theorem inv_of_eq {u v : List Lit} (h : ArtinEq u v) : ArtinEq (invW u) (invW v) := by
+  have h1 : ArtinEq (invW u) (invW u ++ (v ++ invW v)) := by
+    have := appL (invW u) (cancel_right v)
+    rw [List.append_nil] at this
+    exact this.symm
+  have h2 : ArtinEq (invW u ++ (v ++ invW v)) (invW u ++ (u ++ invW v)) :=
+    appL _ (appR _ h.symm)
+  have h3 : ArtinEq (invW u ++ (u ++ invW v)) (invW v) := by
+    rw [← List.append_assoc]
+    have := appR (invW v) (cancel_left u)
+    rwa [List.nil_append] at this
+  exact h1.trans (h2.trans h3)
+
+theorem phiW_append (u v : List Lit) : phiW (u ++ v) = phiW u ++ phiW v := by
+  simp [phiW]
+
+theorem phiW_nil : phiW [] = [] := rfl
+
+theorem phiW3 (w : List Lit) : phiW (phiW (phiW w)) = w := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    simp only [phiW, List.map_cons, List.cons.injEq] at ih ⊢
+    exact ⟨by cases l with | pos g => cases g <;> rfl | neg g => cases g <;> rfl, ih⟩
+
+theorem phiW_invW (w : List Lit) : phiW (invW w) = invW (phiW w) := by
+  simp only [phiW, invW, List.map_reverse, List.map_map]
+  congr 2
+  funext l
+  cases l <;> rfl
+
+theorem phi_resp {u v : List Lit} (h : ArtinEq u v) : ArtinEq (phiW u) (phiW v) := by
+  induction h with
+  | refl w => exact ArtinEq.refl _
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | congr_append _ _ ih1 ih2 =>
+    rw [phiW_append, phiW_append]; exact ArtinEq.congr_append ih1 ih2
+  | cancel_pn g => exact ArtinEq.cancel_pn _
+  | cancel_np g => exact ArtinEq.cancel_np _
+  | braid hxy =>
+    rename_i x y
+    apply ArtinEq.braid
+    intro h; apply hxy
+    cases x <;> cases y <;> first | rfl | exact absurd h (by decide)
+
+theorem phi_ker (w : List Lit) : ArtinEq (phiW w) [] ↔ ArtinEq w [] := by
+  constructor
+  · intro h
+    have := phi_resp (phi_resp h)
+    rwa [phiW3] at this
+  · intro h; exact phi_resp h
+
+theorem expSum_append (u v : List Lit) : expSum (u ++ v) = expSum u + expSum v := by
+  induction u with
+  | nil => simp [expSum]
+  | cons l t ih => cases l <;> simp [expSum, ih] <;> ring
+
+theorem expSum_invW (w : List Lit) : expSum (invW w) = - expSum w := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    rw [invW_cons, expSum_append, ih]
+    cases l <;> simp [expSum, Lit.inv] <;> ring
+
+theorem expSum_phiW (w : List Lit) : expSum (phiW w) = expSum w := by
+  induction w with
+  | nil => rfl
+  | cons l t ih => cases l <;> simp_all [phiW, phiLit, expSum]
+
+theorem S3_assoc (a b c : S3) : S3.mul (S3.mul a b) c = S3.mul a (S3.mul b c) := by
+  cases a <;> cases b <;> cases c <;> rfl
+
+theorem toS3_append (u v : List Lit) : toS3 (u ++ v) = S3.mul (toS3 u) (toS3 v) := by
+  induction u with
+  | nil => show toS3 v = S3.mul S3.e (toS3 v); cases toS3 v <;> rfl
+  | cons l t ih => cases l <;> simp only [List.cons_append, toS3, ih, S3_assoc]
+
+def sinv : S3 → S3 | .r1 => .r2 | .r2 => .r1 | x => x
+
+theorem toS3_invW (w : List Lit) : toS3 (invW w) = sinv (toS3 w) := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    rw [invW_cons, toS3_append, ih]
+    cases l with
+    | pos g =>
+      show S3.mul (sinv (toS3 t)) (S3.mul (toS3Gen g) S3.e) = sinv (S3.mul (toS3Gen g) (toS3 t))
+      cases g <;> generalize toS3 t = x <;> cases x <;> rfl
+    | neg g =>
+      show S3.mul (sinv (toS3 t)) (S3.mul (toS3Gen g) S3.e) = sinv (S3.mul (toS3Gen g) (toS3 t))
+      cases g <;> generalize toS3 t = x <;> cases x <;> rfl
+
+def cf : S3 → S3 | .s01 => .s12 | .s12 => .s02 | .s02 => .s01 | x => x
+
+theorem toS3_phiW (w : List Lit) : toS3 (phiW w) = cf (toS3 w) := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    cases l with
+    | pos g =>
+      simp only [phiW, List.map_cons, phiLit, toS3] at ih ⊢
+      rw [ih]; cases g <;> generalize toS3 t = x <;> cases x <;> rfl
+    | neg g =>
+      simp only [phiW, List.map_cons, phiLit, toS3] at ih ⊢
+      rw [ih]; cases g <;> generalize toS3 t = x <;> cases x <;> rfl
+
+def par : S3 → Int | .e => 0 | .r1 => 0 | .r2 => 0 | _ => 1
+
+theorem par_toS3 (w : List Lit) : par (toS3 w) = expSum w % 2 := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    have key : ∀ g x, par (S3.mul (toS3Gen g) x) = 1 - par x := by
+      intro g x; cases g <;> cases x <;> rfl
+    have hp : par (toS3 t) = 0 ∨ par (toS3 t) = 1 := by
+      generalize toS3 t = x; cases x <;> simp [par]
+    cases l with
+    | pos g => simp only [toS3, expSum, key, ih] at hp ⊢; omega
+    | neg g => simp only [toS3, expSum, key, ih] at hp ⊢; omega
+
+theorem part1 (u v : List Lit) (h : ArtinEq u v) :
+    expSum u = expSum v ∧ toS3 u = toS3 v ∧ ArtinEq (phiW u) (phiW v) := by
+  refine ⟨?_, ?_, phi_resp h⟩
+  · induction h with
+    | refl => rfl
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih1 ih2 => exact ih1.trans ih2
+    | congr_append _ _ ih1 ih2 => rw [expSum_append, expSum_append, ih1, ih2]
+    | cancel_pn g => simp [expSum]
+    | cancel_np g => simp [expSum]
+    | braid _ => simp [expSum]
+  · induction h with
+    | refl => rfl
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih1 ih2 => exact ih1.trans ih2
+    | congr_append _ _ ih1 ih2 => rw [toS3_append, toS3_append, ih1, ih2]
+    | cancel_pn g => cases g <;> rfl
+    | cancel_np g => cases g <;> rfl
+    | braid hxy =>
+      rename_i x y
+      cases x <;> cases y <;> first | rfl | exact absurd rfl hxy
+
+theorem psiW_append (α u v : List Lit) : psiW α (u ++ v) = psiW α u ++ psiW α v := by
+  induction u with
+  | nil => rfl
+  | cons l t ih => cases l <;> simp [psiW, ih]
+
+theorem psiW_single_inv (α : List Lit) (l : Lit) :
+    psiW α [l.inv] = invW (psiW α [l]) := by
+  cases l <;> simp [psiW, Lit.inv, invW_invW]
+
+theorem psiW_invW (α w : List Lit) : psiW α (invW w) = invW (psiW α w) := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    rw [invW_cons, psiW_append, ih, psiW_single_inv]
+    have : psiW α (l :: t) = psiW α [l] ++ psiW α t := by
+      rw [← psiW_append]; rfl
+    rw [this, invW_append]
+
+theorem psiW_phiW (α w : List Lit) : psiW α (phiW w) = phiW (psiW α w) := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    have e1 : phiW (l :: t) = [phiLit l] ++ phiW t := rfl
+    have e2 : ∀ m : Lit, psiW α (m :: t) = psiW α [m] ++ psiW α t := by
+      intro m; rw [← psiW_append]; rfl
+    rw [e1, psiW_append, ih, e2, phiW_append]
+    congr 1
+    cases l with
+    | pos g => cases g <;> simp [psiW, psiGen, phiLit, phiGen, phiW3]
+    | neg g => cases g <;> simp [psiW, psiGen, phiLit, phiGen, phiW3, phiW_invW]
+
+theorem psiW_phi_alpha (α w : List Lit) : psiW (phiW α) w = phiW (psiW α w) := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    cases l with
+    | pos g => cases g <;> simp [psiW, psiGen, ih, phiW_append]
+    | neg g => cases g <;> simp [psiW, psiGen, ih, phiW_append, phiW_invW]
+
+theorem psi_resp (α : List Lit) (hB : BraidCond α) {u v : List Lit} (h : ArtinEq u v) :
+    ArtinEq (psiW α u) (psiW α v) := by
+  have hB0 : ArtinEq (α ++ (phiW α ++ α)) (phiW α ++ (α ++ phiW α)) := by
+    have := hB; simp only [BraidCond, List.append_assoc] at this; exact this
+  have hB1 : ArtinEq (phiW α ++ (phiW (phiW α) ++ phiW α))
+      (phiW (phiW α) ++ (phiW α ++ phiW (phiW α))) := by
+    have := phi_resp hB0; simpa only [phiW_append] using this
+  have hB2 : ArtinEq (phiW (phiW α) ++ (α ++ phiW (phiW α)))
+      (α ++ (phiW (phiW α) ++ α)) := by
+    have := phi_resp hB1; simpa only [phiW_append, phiW3] using this
+  induction h with
+  | refl => exact ArtinEq.refl _
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | congr_append _ _ ih1 ih2 =>
+    rw [psiW_append, psiW_append]; exact ArtinEq.congr_append ih1 ih2
+  | cancel_pn g =>
+    simp only [psiW, List.append_nil]; exact cancel_right _
+  | cancel_np g =>
+    simp only [psiW, List.append_nil]; exact cancel_left _
+  | braid hxy =>
+    rename_i x y
+    simp only [psiW, psiGen, List.append_nil]
+    cases x <;> cases y <;> first | exact absurd rfl hxy | skip
+    · exact hB0
+    · exact hB2.symm
+    · exact hB0.symm
+    · exact hB1
+    · exact hB2
+    · exact hB1.symm
+
+theorem par_cases (s : S3) : par s = 0 ∨ par s = 1 := by cases s <;> simp [par]
+
+def gimg (s : S3) : Gen → S3 | .a => s | .b => cf s | .c => cf (cf s)
+
+def T (s : S3) : S3 → S3 :=
+  match s with
+  | .s12 => cf
+  | .s02 => fun x => cf (cf x)
+  | _ => id
+
+theorem toS3_psiW (α w : List Lit) (hs : par (toS3 α) = 1) :
+    toS3 (psiW α w) = T (toS3 α) (toS3 w) := by
+  have hg : ∀ g, toS3 (psiGen α g) = gimg (toS3 α) g := by
+    intro g; cases g <;> simp [psiGen, gimg, toS3_phiW]
+  induction w with
+  | nil =>
+    generalize toS3 α = s at hs; cases s <;> first | rfl | simp [par] at hs
+  | cons l t ih =>
+    cases l with
+    | pos g =>
+      simp only [psiW, toS3, toS3_append, hg, ih]
+      generalize toS3 α = s at hs; generalize toS3 t = x
+      cases s <;> simp [par] at hs <;> cases g <;> cases x <;> rfl
+    | neg g =>
+      simp only [psiW, toS3, toS3_append, toS3_invW, hg, ih]
+      generalize toS3 α = s at hs; generalize toS3 t = x
+      cases s <;> simp [par] at hs <;> cases g <;> cases x <;> rfl
+
+def iota (w : List Lit) : List Lit := w.map Lit.inv
+
+theorem iota_resp {u v : List Lit} (h : ArtinEq u v) : ArtinEq (iota u) (iota v) := by
+  induction h with
+  | refl => exact ArtinEq.refl _
+  | symm _ ih => exact ih.symm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+  | congr_append _ _ ih1 ih2 =>
+    simp only [iota, List.map_append] at ih1 ih2 ⊢; exact ArtinEq.congr_append ih1 ih2
+  | cancel_pn g => exact ArtinEq.cancel_np g
+  | cancel_np g => exact ArtinEq.cancel_pn g
+  | braid hxy => exact inv_of_eq (ArtinEq.braid hxy)
+
+theorem iota_iota (w : List Lit) : iota (iota w) = w := by
+  simp [iota, Function.comp_def, lit_inv_inv]
+
+theorem psiW_genA (w : List Lit) : psiW genA w = w := by
+  induction w with
+  | nil => rfl
+  | cons l t ih =>
+    unfold genA at ih ⊢
+    cases l with
+    | pos g => cases g <;> simp [psiW, psiGen, phiW, phiLit, phiGen, ih]
+    | neg g => cases g <;> simp [psiW, psiGen, phiW, phiLit, phiGen, invW, Lit.inv, ih]
+
+theorem psiW_negA (w : List Lit) : psiW [.neg .a] w = iota w := by
+  induction w with
+  | nil => rfl
+  | cons l t ih => cases l with
+    | pos g => cases g <;> simp [psiW, psiGen, phiW, phiLit, phiGen, iota, Lit.inv, invW, ih] <;> rfl
+    | neg g => cases g <;> simp [psiW, psiGen, phiW, phiLit, phiGen, iota, Lit.inv, invW, ih] <;> rfl
+
+theorem good_phi (α : List Lit) (hB : BraidCond α) (hK : ∀ w, InKerPsi α w ↔ ArtinEq w []) :
+    BraidCond (phiW α) ∧ ∀ w, InKerPsi (phiW α) w ↔ ArtinEq w [] := by
+  refine ⟨?_, fun w => ?_⟩
+  · have := phi_resp hB
+    simpa only [BraidCond, phiW_append] using this
+  · rw [← hK w]
+    simp only [InKerPsi, psiW_phi_alpha]
+    exact phi_ker _
+
+theorem good_A : BraidCond genA ∧ ∀ w, InKerPsi genA w ↔ ArtinEq w [] := by
+  refine ⟨ArtinEq.braid (by decide), fun w => ?_⟩
+  simp only [InKerPsi, psiW_genA]
+
+theorem good_negA : BraidCond [.neg .a] ∧ ∀ w, InKerPsi [.neg .a] w ↔ ArtinEq w [] := by
+  refine ⟨?_, fun w => ?_⟩
+  · have := inv_of_eq (ArtinEq.braid (x := .a) (y := .b) (by decide))
+    exact this
+  · simp only [InKerPsi, psiW_negA]
+    constructor
+    · intro h; have := iota_resp h; rwa [iota_iota] at this
+    · intro h; exact iota_resp h
+
+end OMA.R87W8G
+
+open OMA.R87W8G in
 theorem OMA.solution : type_of% @OMA.S_mo_514413.main := by
-  refine ⟨fun u v h => ⟨artinEq_expSum h, artinEq_toS3 h, artinEq_phiW h⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro α hα
-    refine ⟨fun u v h => artinEq_psiW hα h, psiW_append α,
-      fun w => by rw [psiW_phiW]; exact ArtinEq.refl _, ArtinEq.refl [], ?_, ?_, ?_, ?_⟩
-    · intro u v hu hv; rw [InKerPsi, psiW_append]; exact ArtinEq.congr_append hu hv
+  refine ⟨part1, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro α hB
+    refine ⟨fun u v h => psi_resp α hB h, psiW_append α, fun w => by rw [psiW_phiW]; exact ArtinEq.refl _,
+      ArtinEq.refl _, ?_, ?_, ?_, ?_⟩
+    · intro u v hu hv
+      unfold InKerPsi at *
+      rw [psiW_append]
+      exact ArtinEq.congr_append hu hv
     · intro w hw
-      have h1 := ArtinEq.congr_append (ArtinEq.refl (psiW α (invW w))) (ArtinEq.symm hw)
-      have h2 := artinEq_psiW hα (artinEq_invW_left w)
-      exact ArtinEq.trans (by simpa using h1) (by simpa [psiW_append, psiW] using h2)
+      unfold InKerPsi at *
+      rw [psiW_invW]
+      exact inv_of_eq hw
     · intro g w hw
-      have h1 := ArtinEq.congr_append (ArtinEq.congr_append (ArtinEq.refl (psiW α g)) hw) (ArtinEq.refl (psiW α (invW g)))
-      have h2 := artinEq_psiW hα (artinEq_invW_right g)
-      simpa [InKerPsi, psiW_append] using ArtinEq.trans h1 (by simpa [psiW_append, psiW] using h2)
-    · intro w; constructor
-      · intro h; have h2 := artinEq_phiW (artinEq_phiW h); rw [psiW_phiW, phiW_cubed] at h2; exact h2
-      · intro h; rw [InKerPsi, psiW_phiW]; exact artinEq_phiW h
+      unfold InKerPsi at *
+      rw [psiW_append, psiW_append, psiW_invW]
+      have := appR (invW (psiW α g)) (appL (psiW α g) hw)
+      rw [List.append_nil] at this
+      exact this.trans (cancel_right _)
+    · intro w
+      unfold InKerPsi
+      rw [psiW_phiW]
+      exact phi_ker _
   · intro α _
-    refine ⟨expSum_psiW α, fun hne => ⟨fun w hw => ?_, fun ha => ?_⟩⟩
-    · have h0 : expSum α * expSum w = 0 := by rw [← expSum_psiW α w]; exact artinEq_expSum hw
-      cases Int.mul_eq_zero.mp h0 with | inl h => exact absurd h hne | inr h => exact h
-    · have h0 : expSum α * expSum genA = 0 := by rw [← expSum_psiW α genA]; exact artinEq_expSum ha
-      exact hne (by simpa [genA, expSum] using h0)
+    have hE : ∀ w, expSum (psiW α w) = expSum α * expSum w := by
+      intro w
+      induction w with
+      | nil => simp [psiW, expSum]
+      | cons l t ih =>
+        cases l with
+        | pos g => cases g <;> simp [psiW, psiGen, expSum_append, expSum_phiW, ih, expSum] <;> ring
+        | neg g => cases g <;> simp [psiW, psiGen, expSum_append, expSum_phiW, expSum_invW, ih, expSum] <;> ring
+    refine ⟨hE, fun h0 => ⟨fun w hw => ?_, fun hw => ?_⟩⟩
+    · have := (part1 _ _ hw).1
+      rw [hE] at this
+      simp only [expSum] at this
+      rcases mul_eq_zero.mp this with h | h
+      · exact absurd h h0
+      · exact h
+    · have := (part1 _ _ hw).1
+      rw [hE] at this
+      simp [expSum, genA] at this
+      exact h0 this
   · intro α _ hodd
-    have hs : s3Odd (toS3 α) = true := by rw [toS3_isOdd]; simp [hodd]
-    have hmul : ∀ a b, s3Conj (S3.mul a b) = S3.mul (s3Conj a) (s3Conj b) := fun a b => by cases a <;> cases b <;> rfl
-    have hker : ∀ w, InKerPsi α w → toS3 w = S3.e := by
-      intro w hw; have he : toS3 (psiW α w) = S3.e := artinEq_toS3 hw
-      cases hta : toS3 α with
-      | e | r1 | r2 => simp [hta, s3Odd] at hs
-      | s01 =>
-        have hEq := toS3_psiW_hom α id rfl (fun _ _ => rfl)
-          (fun g => by cases g <;> simp [psiGen, toS3Gen, toS3_phiW, hta, s3Conj])
-          (fun g => by cases g <;> simp [psiGen, toS3Gen, toS3_invW, toS3_phiW, hta, s3Conj, s3Inv]) w
-        exact hEq.symm.trans he
-      | s12 =>
-        have hEq := toS3_psiW_hom α s3Conj rfl hmul
-          (fun g => by cases g <;> simp [psiGen, toS3Gen, toS3_phiW, hta, s3Conj])
-          (fun g => by cases g <;> simp [psiGen, toS3Gen, toS3_invW, toS3_phiW, hta, s3Conj, s3Inv]) w
-        have h0 : s3Conj (toS3 w) = S3.e := hEq.symm.trans he; cases htw : toS3 w <;> simp_all [s3Conj]
-      | s02 =>
-        have hEq := toS3_psiW_hom α (fun s => s3Conj (s3Conj s)) rfl (fun a b => by simp [hmul])
-          (fun g => by cases g <;> simp [psiGen, toS3Gen, toS3_phiW, hta, s3Conj])
-          (fun g => by cases g <;> simp [psiGen, toS3Gen, toS3_invW, toS3_phiW, hta, s3Conj, s3Inv]) w
-        have h0 : s3Conj (s3Conj (toS3 w)) = S3.e := hEq.symm.trans he; cases htw : toS3 w <;> simp_all [s3Conj]
-    exact ⟨hker, fun h => by have := hker _ h; exact S3.noConfusion this⟩
-  · intro α _ heven
-    have hs : s3Odd (toS3 α) = false := by rw [toS3_isOdd]; simp [heven]
-    have hmul_inv : ∀ s, s3Odd s = false → S3.mul s (s3Inv (s3Conj s)) = S3.e := fun s hs => by
-      cases s <;> simp_all [s3Odd, s3Conj, s3Inv, S3.mul]
-    change toS3 (psiW α [.pos .a, .neg .b]) = S3.e
+    have hs : par (toS3 α) = 1 := by
+      rw [par_toS3]; omega
+    have key : ∀ w, InKerPsi α w → toS3 w = S3.e := by
+      intro w hw
+      have := (part1 _ _ hw).2.1
+      rw [toS3_psiW α w hs] at this
+      revert this
+      generalize toS3 α = s at hs
+      generalize toS3 w = x
+      cases s <;> simp [par] at hs <;> cases x <;> simp [T, cf, toS3]
+    refine ⟨key, fun hw => ?_⟩
+    have := key _ hw
+    simp [toS3, genA, genB, invW, Lit.inv, toS3Gen, S3.mul] at this
+  · intro α _ hev
+    have hs : par (toS3 α) = 0 := by
+      rw [par_toS3]; omega
+    have e : genA ++ invW genB = [Lit.pos .a, Lit.neg .b] := rfl
+    rw [e]
     simp only [psiW, psiGen, List.append_nil, toS3_append, toS3_invW, toS3_phiW]
-    exact hmul_inv (toS3 α) hs
-  · refine ⟨ArtinEq.refl [], fun w => ?_⟩
-    have hnil : psiW [] w = [] := by
-      induction w with | nil => rfl | cons l t ih => cases l with | pos g => cases g <;> exact ih | neg g => cases g <;> exact ih
-    rw [InKerPsi, hnil]; exact ArtinEq.refl []
-  · have hneg_invol : ∀ w, negW (negW w) = w := fun w => by
-      simp only [negW, List.map_map]; have h : Lit.inv ∘ Lit.inv = id := by funext l; cases l <;> rfl
-      simp [h]
-    have hphi_iff : ∀ w, ArtinEq (phiW w) [] ↔ ArtinEq w [] := fun w =>
-      ⟨fun h => by have h2 := artinEq_phiW (artinEq_phiW h); rw [phiW_cubed] at h2; exact h2, fun h => artinEq_phiW h⟩
-    have hneg_iff : ∀ w, ArtinEq (negW w) [] ↔ ArtinEq w [] := fun w =>
-      ⟨fun h => by have h2 := artinEq_negW h; rw [hneg_invol] at h2; exact h2, fun h => artinEq_negW h⟩
-    intro α hmem
-    have hcases : α = genA ∨ α = genB ∨ α = genC ∨ α = invW genA ∨ α = invW genB ∨ α = invW genC := by simpa using hmem
-    cases hcases with
-    | inl h => subst h; refine ⟨ArtinEq.braid (by decide), fun w => ?_⟩
-               rw [InKerPsi, psiW_eq_map genA id (fun g => by cases g <;> rfl) (fun g => by cases g <;> rfl), List.map_id]
-    | inr h => cases h with
-    | inl h => subst h; refine ⟨ArtinEq.braid (by decide), fun w => ?_⟩
-               rw [InKerPsi, psiW_eq_map genB phiLit (fun g => by cases g <;> rfl) (fun g => by cases g <;> rfl)]; exact hphi_iff w
-    | inr h => cases h with
-    | inl h => subst h; refine ⟨ArtinEq.braid (by decide), fun w => ?_⟩
-               rw [InKerPsi, psiW_eq_map genC (phiLit ∘ phiLit) (fun g => by cases g <;> rfl) (fun g => by cases g <;> rfl), ← List.map_map]; exact (hphi_iff _).trans (hphi_iff w)
-    | inr h => cases h with
-    | inl h => subst h; refine ⟨by simpa [BraidCond, invW, genA, phiW, phiLit, phiGen, negW, Lit.inv] using artinEq_negW (ArtinEq.braid (x := .a) (y := .b) (by decide)), fun w => ?_⟩
-               rw [InKerPsi, psiW_eq_map (invW genA) Lit.inv (fun g => by cases g <;> rfl) (fun g => by cases g <;> rfl)]; exact hneg_iff w
-    | inr h => cases h with
-    | inl h => subst h; refine ⟨by simpa [BraidCond, invW, genB, phiW, phiLit, phiGen, negW, Lit.inv] using artinEq_negW (ArtinEq.braid (x := .b) (y := .c) (by decide)), fun w => ?_⟩
-               rw [InKerPsi, psiW_eq_map (invW genB) (Lit.inv ∘ phiLit) (fun g => by cases g <;> rfl) (fun g => by cases g <;> rfl), ← List.map_map]; exact (hneg_iff _).trans (hphi_iff w)
-    | inr h => subst h; refine ⟨by simpa [BraidCond, invW, genC, phiW, phiLit, phiGen, negW, Lit.inv] using artinEq_negW (ArtinEq.braid (x := .c) (y := .a) (by decide)), fun w => ?_⟩
-               rw [InKerPsi, psiW_eq_map (invW genC) (Lit.inv ∘ phiLit ∘ phiLit) (fun g => by cases g <;> rfl) (fun g => by cases g <;> rfl), ← List.map_map, ← List.map_map]; exact (hneg_iff _).trans ((hphi_iff _).trans (hphi_iff w))
+    generalize toS3 α = s at hs
+    cases s <;> simp [par] at hs <;> rfl
+  · refine ⟨ArtinEq.refl _, fun w => ?_⟩
+    have : ∀ w, psiW [] w = [] := by
+      intro w
+      induction w with
+      | nil => rfl
+      | cons l t ih => cases l with
+        | pos g => cases g <;> simp [psiW, psiGen, phiW, ih]
+        | neg g => cases g <;> simp [psiW, psiGen, phiW, invW, ih]
+    unfold InKerPsi; rw [this]; exact ArtinEq.refl _
+  · intro α hα
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hα
+    rcases hα with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact good_A
+    · exact good_phi _ good_A.1 good_A.2
+    · exact good_phi _ (good_phi _ good_A.1 good_A.2).1 (good_phi _ good_A.1 good_A.2).2
+    · exact good_negA
+    · exact good_phi _ good_negA.1 good_negA.2
+    · exact good_phi _ (good_phi _ good_negA.1 good_negA.2).1 (good_phi _ good_negA.1 good_negA.2).2

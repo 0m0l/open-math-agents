@@ -1,612 +1,407 @@
 import OMAStatements.S_mo_293725
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_293725
+namespace OMA.S_mo_293725
 
-open OMA.S_mo_293725
+instance zeroI (A : AbGroup) : Zero A.Carrier := ⟨A.zero⟩
+instance addI (A : AbGroup) : Add A.Carrier := ⟨A.add⟩
+instance negI (A : AbGroup) : Neg A.Carrier := ⟨A.neg⟩
 
-/-! ## Abelian Group Helpers -/
+instance acg (A : AbGroup) : AddCommGroup A.Carrier where
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  add_assoc := A.add_assoc
+  zero_add := A.zero_add
+  add_zero := A.add_zero
+  neg_add_cancel := A.add_left_neg
+  add_comm := A.add_comm
 
-private theorem ab_add_right_neg (A : AbGroup) (a : A.Carrier) :
-    A.add a (A.neg a) = A.zero := by
-  rw [A.add_comm, A.add_left_neg]
+section gen
 
-private theorem ab_neg_zero (A : AbGroup) : A.neg A.zero = A.zero := by
-  have h := A.add_left_neg A.zero
-  rw [A.add_zero] at h
-  exact h
+variable {C : ChainComplex}
 
-private theorem ab_add_left_comm (A : AbGroup) (a b c : A.Carrier) :
-    A.add a (A.add b c) = A.add b (A.add a c) := by
-  rw [← A.add_assoc, A.add_comm a b, A.add_assoc]
+lemma d_add (x y : C.obj.Carrier) : C.d.toFun (x + y) = C.d.toFun x + C.d.toFun y :=
+  C.d.map_add x y
+lemma d_neg (x : C.obj.Carrier) : C.d.toFun (-x) = -C.d.toFun x := C.d.map_neg x
+lemma d_zero : C.d.toFun (0 : C.obj.Carrier) = 0 := C.d.map_zero
+lemma d_d (x : C.obj.Carrier) : C.d.toFun (C.d.toFun x) = 0 := C.d_sq x
 
-private theorem ab_neg_eq_of_add_eq_zero (A : AbGroup) {a b : A.Carrier}
-    (h : A.add a b = A.zero) : A.neg a = b := by
-  have h1 : A.add (A.neg a) (A.add a b) = A.add (A.neg a) A.zero := congrArg (A.add (A.neg a)) h
-  rw [← A.add_assoc, A.add_left_neg, A.zero_add, A.add_zero] at h1
-  exact h1.symm
+lemma sg_zero (S : Subgroup C.obj) : S.mem (0 : C.obj.Carrier) := S.zero_mem
+lemma sg_add (S : Subgroup C.obj) {x y : C.obj.Carrier} (hx : S.mem x) (hy : S.mem y) :
+    S.mem (x + y) := S.add_mem hx hy
+lemma sg_neg (S : Subgroup C.obj) {x : C.obj.Carrier} (hx : S.mem x) : S.mem (-x) := S.neg_mem hx
 
-private theorem ab_neg_neg (A : AbGroup) (a : A.Carrier) : A.neg (A.neg a) = a :=
-  ab_neg_eq_of_add_eq_zero A (A.add_left_neg a)
+lemma lev_eq (F : Filtration C) {k m : Int} (h : k = m) {x : C.obj.Carrier}
+    (hx : (F.level k).mem x) : (F.level m).mem x := h ▸ hx
 
-private theorem ab_neg_add (A : AbGroup) (a b : A.Carrier) :
-    A.neg (A.add a b) = A.add (A.neg a) (A.neg b) := by
-  apply ab_neg_eq_of_add_eq_zero
-  rw [A.add_assoc, ab_add_left_comm A b (A.neg a) (A.neg b),
-      ← A.add_assoc, ab_add_right_neg, A.zero_add, ab_add_right_neg]
+lemma lev_le (F : Filtration C) {k m : Int} (h : k ≤ m) {x : C.obj.Carrier}
+    (hx : (F.level k).mem x) : (F.level m).mem x := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, m = k + n := ⟨(m - k).toNat, by omega⟩
+  subst hn
+  induction n with
+  | zero => simpa using hx
+  | succ n ih =>
+    have := F.mono _ _ (ih (by omega))
+    exact lev_eq F (by push_cast; ring) this
 
-private theorem ab_sub_add_sub (A : AbGroup) (a b c : A.Carrier) :
-    A.add (A.add a (A.neg b)) (A.add b (A.neg c)) = A.add a (A.neg c) := by
-  rw [A.add_assoc, ← A.add_assoc (A.neg b), A.add_left_neg, A.zero_add]
+lemma lev_d (F : Filtration C) {k : Int} {x : C.obj.Carrier} (hx : (F.level k).mem x) :
+    (F.level k).mem (C.d.toFun x) := F.d_inv k x hx
 
-private theorem ab_sub_neg_swap (A : AbGroup) (a b : A.Carrier) :
-    A.neg (A.add a (A.neg b)) = A.add b (A.neg a) := by
-  rw [ab_neg_add, ab_neg_neg, A.add_comm]
+lemma dd_zero (F : Filtration C) (r : Nat) (p : Int) : DDenom F r p (0 : C.obj.Carrier) :=
+  ⟨0, 0, ⟨sg_zero _, by rw [d_zero]; exact sg_zero _⟩,
+    ⟨sg_zero _, 0, sg_zero _, d_zero⟩, (add_zero (0 : C.obj.Carrier)).symm⟩
 
-private theorem ab_add_sub_cancel (A : AbGroup) (a b : A.Carrier) :
-    A.add (A.add a (A.neg b)) b = a := by
-  rw [A.add_assoc, A.add_left_neg, A.add_zero]
+lemma dd_add (F : Filtration C) (r : Nat) (p : Int) {x y : C.obj.Carrier}
+    (hx : DDenom F r p x) (hy : DDenom F r p y) : DDenom F r p (x + y) := by
+  obtain ⟨u1, v1, hu1, ⟨hv1, a1, ha1, hda1⟩, rfl⟩ := hx
+  obtain ⟨u2, v2, hu2, ⟨hv2, a2, ha2, hda2⟩, rfl⟩ := hy
+  refine ⟨u1 + u2, v1 + v2, ⟨sg_add _ hu1.1 hu2.1, ?_⟩, ⟨sg_add _ hv1 hv2, a1 + a2,
+    sg_add _ ha1 ha2, ?_⟩, ?_⟩
+  · rw [d_add]; exact sg_add _ hu1.2 hu2.2
+  · rw [d_add, hda1, hda2]
+  · show (u1 + v1) + (u2 + v2) = (u1 + u2) + (v1 + v2)
+    abel
 
-private theorem ab_sub_add_cancel (A : AbGroup) (a b : A.Carrier) :
-    A.add (A.add a b) (A.neg b) = a := by
-  rw [A.add_assoc, ab_add_right_neg, A.add_zero]
+lemma dd_neg (F : Filtration C) (r : Nat) (p : Int) {x : C.obj.Carrier}
+    (hx : DDenom F r p x) : DDenom F r p (-x) := by
+  obtain ⟨u1, v1, hu1, ⟨hv1, a1, ha1, hda1⟩, rfl⟩ := hx
+  refine ⟨-u1, -v1, ⟨sg_neg _ hu1.1, ?_⟩, ⟨sg_neg _ hv1, -a1, sg_neg _ ha1, ?_⟩, ?_⟩
+  · rw [d_neg]; exact sg_neg _ hu1.2
+  · rw [d_neg, hda1]
+  · show -(u1 + v1) = -u1 + -v1
+    abel
 
-private theorem ab_four_add (A : AbGroup) (a b c d : A.Carrier) :
-    A.add (A.add a b) (A.add c d) = A.add (A.add a c) (A.add b d) := by
-  rw [A.add_assoc, ab_add_left_comm A b c d, ← A.add_assoc]
+lemma dd_ofZ (F : Filtration C) (r : Nat) (p : Int) {u : C.obj.Carrier}
+    (hu : ZCycle F (r - 1) (p - 1) u) : DDenom F r p u :=
+  ⟨u, 0, hu, ⟨sg_zero _, 0, sg_zero _, d_zero⟩, (add_zero u).symm⟩
 
-/-! ## Filtration Monotonicity and Subgroup Properties of `ZCycle`, `BBdry`, `DDenom` -/
+lemma dd_ofB (F : Filtration C) (r : Nat) (p : Int) {v : C.obj.Carrier}
+    (hv : BBdry F r p v) : DDenom F r p v :=
+  ⟨0, v, ⟨sg_zero _, by rw [d_zero]; exact sg_zero _⟩, hv, (zero_add v).symm⟩
 
-private theorem filt_mono_nat {C : ChainComplex} (F : Filtration C) (k : Int) :
-    ∀ (n : Nat) {x : C.obj.Carrier}, (F.level k).mem x → (F.level (k + (n : Int))).mem x
-  | 0, x, hx => by
-    have h : k + (0 : Nat) = k := by omega
-    rw [h]; exact hx
-  | n + 1, x, hx => by
-    have h : k + ((n + 1 : Nat) : Int) = (k + (n : Int)) + 1 := by omega
-    rw [h]
-    exact F.mono _ _ (filt_mono_nat F k n hx)
+lemma page_exact (F : Filtration C) (r : Nat) (p : Int) (x y : { x // ZCycle F r p x })
+    (h : (Quot.mk _ x : PageElem F r p) = Quot.mk _ y) : DDenom F r p (x.1 + -y.1) := by
+  have hq := Quot.eqvGen_exact h
+  clear h
+  induction hq with
+  | rel a b hab => exact hab
+  | refl a => rw [add_neg_cancel]; exact dd_zero F r p
+  | symm a b _ ih =>
+    have := dd_neg F r p ih
+    rwa [neg_add, neg_neg, add_comm] at this
+  | trans a b c _ _ ih1 ih2 =>
+    have := dd_add F r p ih1 ih2
+    rwa [show a.1 + -b.1 + (b.1 + -c.1) = a.1 + -c.1 by abel] at this
 
-private theorem filt_mono_le {C : ChainComplex} (F : Filtration C) {k₁ k₂ : Int}
-    (hle : k₁ ≤ k₂) {x : C.obj.Carrier} (hx : (F.level k₁).mem x) : (F.level k₂).mem x := by
-  have h := filt_mono_nat F k₁ (k₂ - k₁).toNat hx
-  have heq : k₁ + ((k₂ - k₁).toNat : Int) = k₂ := by omega
-  rw [heq] at h
-  exact h
+lemma page_sound (F : Filtration C) (r : Nat) (p : Int) (x y : { x // ZCycle F r p x })
+    (h : DDenom F r p (x.1 + -y.1)) : (Quot.mk _ x : PageElem F r p) = Quot.mk _ y :=
+  Quot.sound h
 
-private theorem zCycle_zero {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int) :
-    ZCycle F r p C.obj.zero :=
-  ⟨(F.level p).zero_mem, by rw [C.d.map_zero]; exact (F.level (p - (r : Int))).zero_mem⟩
+/-- The key lemma: an `(r+1)`-cycle that vanishes in `H(E^r)` vanishes in `E^{r+1}`. -/
+lemma key (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) (y a : C.obj.Carrier)
+    (hy : (F.level p).mem y) (hdy : (F.level (p - ((r + 1 : Nat) : Int))).mem (C.d.toFun y))
+    (ha : (F.level (p + r)).mem a) (hda : (F.level p).mem (C.d.toFun a))
+    (h : DDenom F r p (y + -C.d.toFun a)) : DDenom F (r + 1) p y := by
+  obtain ⟨u, w, hu, ⟨hw, b, hb, rfl⟩, he⟩ := h
+  replace he : y + -C.d.toFun a = u + C.d.toFun b := he
+  have hy' : y = u + C.d.toFun (a + b) := by
+    rw [d_add]
+    have : y = (y + -C.d.toFun a) + C.d.toFun a := by abel
+    rw [this, he]; abel
+  refine ⟨u, C.d.toFun (a + b), ⟨hu.1, ?_⟩, ⟨?_, a + b, ?_, rfl⟩, hy'⟩
+  · have : u = y + -C.d.toFun (a + b) := by rw [hy']; abel
+    rw [this, d_add, d_neg, d_d, neg_zero, add_zero]
+    exact lev_eq F (by omega) hdy
+  · rw [d_add]; exact sg_add _ hda hw
+  · exact sg_add _ (lev_eq F (by push_cast; ring) ha)
+      (lev_le F (by push_cast; omega) hb)
 
-private theorem zCycle_add {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x y : C.obj.Carrier} (hx : ZCycle F r p x) (hy : ZCycle F r p y) :
-    ZCycle F r p (C.obj.add x y) :=
-  ⟨(F.level p).add_mem hx.1 hy.1,
-    by rw [C.d.map_add]; exact (F.level (p - (r : Int))).add_mem hx.2 hy.2⟩
+lemma cyc_dd (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) (y : C.obj.Carrier)
+    (hdy : (F.level (p - ((r + 1 : Nat) : Int))).mem (C.d.toFun y)) :
+    DDenom F r (p - (r : Int)) (C.d.toFun y) :=
+  dd_ofZ F r _ ⟨lev_eq F (by push_cast; omega) hdy, by rw [d_d]; exact sg_zero _⟩
 
-private theorem zCycle_neg {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x : C.obj.Carrier} (hx : ZCycle F r p x) : ZCycle F r p (C.obj.neg x) :=
-  ⟨(F.level p).neg_mem hx.1,
-    by rw [C.d.map_neg]; exact (F.level (p - (r : Int))).neg_mem hx.2⟩
-
-private theorem bBdry_zero {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int) :
-    BBdry F r p C.obj.zero :=
-  ⟨(F.level p).zero_mem, ⟨C.obj.zero, (F.level (p + (r : Int) - 1)).zero_mem, C.d.map_zero⟩⟩
-
-private theorem bBdry_add {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x y : C.obj.Carrier} (hx : BBdry F r p x) (hy : BBdry F r p y) :
-    BBdry F r p (C.obj.add x y) := by
-  rcases hx with ⟨hxF, wx, hwx, rfl⟩
-  rcases hy with ⟨hyF, wy, hwy, rfl⟩
-  exact ⟨(F.level p).add_mem hxF hyF,
-    ⟨C.obj.add wx wy, (F.level (p + (r : Int) - 1)).add_mem hwx hwy, C.d.map_add wx wy⟩⟩
-
-private theorem bBdry_neg {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x : C.obj.Carrier} (hx : BBdry F r p x) : BBdry F r p (C.obj.neg x) := by
-  rcases hx with ⟨hxF, wx, hwx, rfl⟩
-  exact ⟨(F.level p).neg_mem hxF,
-    ⟨C.obj.neg wx, (F.level (p + (r : Int) - 1)).neg_mem hwx, C.d.map_neg wx⟩⟩
-
-private theorem dDenom_zero {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int) :
-    DDenom F r p C.obj.zero :=
-  ⟨C.obj.zero, C.obj.zero, zCycle_zero F (r - 1) (p - 1), bBdry_zero F r p,
-    (C.obj.zero_add C.obj.zero).symm⟩
-
-private theorem dDenom_add {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x y : C.obj.Carrier} (hx : DDenom F r p x) (hy : DDenom F r p y) :
-    DDenom F r p (C.obj.add x y) := by
-  rcases hx with ⟨u1, v1, hu1, hv1, rfl⟩
-  rcases hy with ⟨u2, v2, hu2, hv2, rfl⟩
-  exact ⟨C.obj.add u1 u2, C.obj.add v1 v2,
-    zCycle_add F (r - 1) (p - 1) hu1 hu2,
-    bBdry_add F r p hv1 hv2,
-    ab_four_add C.obj u1 v1 u2 v2⟩
-
-private theorem dDenom_neg {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x : C.obj.Carrier} (hx : DDenom F r p x) : DDenom F r p (C.obj.neg x) := by
-  rcases hx with ⟨u, v, hu, hv, rfl⟩
-  exact ⟨C.obj.neg u, C.obj.neg v,
-    zCycle_neg F (r - 1) (p - 1) hu,
-    bBdry_neg F r p hv,
-    ab_neg_add C.obj u v⟩
-
-private theorem pageRel_refl {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    (x : { x // ZCycle F r p x }) : PageRel F r p x x := by
-  show DDenom F r p (C.obj.add x.1 (C.obj.neg x.1))
-  rw [ab_add_right_neg]
-  exact dDenom_zero F r p
-
-private theorem pageRel_symm {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x y : { x // ZCycle F r p x }} (h : PageRel F r p x y) : PageRel F r p y x := by
-  show DDenom F r p (C.obj.add y.1 (C.obj.neg x.1))
-  rw [← ab_sub_neg_swap C.obj x.1 y.1]
-  exact dDenom_neg F r p h
-
-private theorem pageRel_trans {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x y z : { x // ZCycle F r p x }} (h1 : PageRel F r p x y) (h2 : PageRel F r p y z) :
-    PageRel F r p x z := by
-  show DDenom F r p (C.obj.add x.1 (C.obj.neg z.1))
-  rw [← ab_sub_add_sub C.obj x.1 y.1 z.1]
-  exact dDenom_add F r p h1 h2
-
-private theorem pageRel_of_mk_eq {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {x y : { x // ZCycle F r p x }}
-    (h : (Quot.mk (PageRel F r p) x : PageElem F r p) = Quot.mk (PageRel F r p) y) :
-    PageRel F r p x y := by
-  let P : PageElem F r p → Prop :=
-    Quot.lift (fun z => PageRel F r p x z)
-      (fun a b hab => propext
-        ⟨fun hxa => pageRel_trans F r p hxa hab,
-         fun hxb => pageRel_trans F r p hxb (pageRel_symm F r p hab)⟩)
-  have hP : P (Quot.mk _ x) = P (Quot.mk _ y) := congrArg P h
-  exact hP.mp (pageRel_refl F r p x)
-
-/-! ## Part 1: Page Differential `d_r`, `d_r² = 0`, and Canonical Bijection `E_p^{r+1} → H(E_p^r, d_r)` -/
-
-private theorem pageDiff_respects {C : ChainComplex} (F : Filtration C) (r : Nat) (hr : 1 ≤ r)
-    (p : Int) {x y : { x // ZCycle F r p x }} (h : PageRel F r p x y) :
-    PageRel F r (p - (r : Int)) (pageDiffRep F r p x) (pageDiffRep F r p y) := by
-  rcases h with ⟨u, v, hu, hv, huv⟩
-  rcases hv with ⟨_, w, _, rfl⟩
-  have hdiff : C.obj.add (C.d.toFun x.1) (C.obj.neg (C.d.toFun y.1)) = C.d.toFun u := by
-    rw [← C.d.map_neg, ← C.d.map_add, huv, C.d.map_add, C.d_sq, C.obj.add_zero]
-  show DDenom F r (p - (r : Int)) (C.obj.add (C.d.toFun x.1) (C.obj.neg (C.d.toFun y.1)))
-  rw [hdiff]
-  refine ⟨C.obj.zero, C.d.toFun u, zCycle_zero F (r - 1) (p - (r : Int) - 1), ?_, (C.obj.zero_add _).symm⟩
-  have hsub : p - 1 - ((r - 1 : Nat) : Int) = p - (r : Int) := by omega
-  have hdu : (F.level (p - (r : Int))).mem (C.d.toFun u) := by
-    rw [← hsub]; exact hu.2
-  have hidx : p - (r : Int) + (r : Int) - 1 = p - 1 := by omega
-  exact ⟨hdu, ⟨u, by rw [hidx]; exact hu.1, rfl⟩⟩
-
-private def pageDiff {C : ChainComplex} (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) :
-    PageElem F r p → PageElem F r (p - (r : Int)) :=
-  Quot.lift (fun x => Quot.mk _ (pageDiffRep F r p x))
-    (fun _ _ h => Quot.sound (pageDiff_respects F r hr p h))
-
-private theorem pageDiff_sq {C : ChainComplex} (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int)
-    (c : PageElem F r p) :
-    pageDiff F r hr (p - (r : Int)) (pageDiff F r hr p c) =
-      pageZero F r (p - (r : Int) - (r : Int)) := by
-  refine Quot.inductionOn c (fun x => ?_)
-  apply Quot.sound
-  show DDenom F r (p - (r : Int) - (r : Int)) (C.obj.add (C.d.toFun (C.d.toFun x.1)) (C.obj.neg C.obj.zero))
-  rw [C.d_sq, ab_neg_zero, C.obj.add_zero]
-  exact dDenom_zero F r _
-
-private theorem pageHomolRel_refl {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    (c : { c : PageElem F r p // IsPageCycle F r p c }) : PageHomolRel F r p c c := by
-  rcases c.2 with ⟨x, hx, _⟩
-  refine ⟨x, x, ⟨C.obj.zero, zCycle_zero F r (p + (r : Int))⟩, hx, hx, ?_⟩
-  rw [ab_add_right_neg, C.d.map_zero, ab_neg_zero, C.obj.add_zero]
-  exact dDenom_zero F r p
-
-private theorem pageHomolRel_symm {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {c₁ c₂ : { c : PageElem F r p // IsPageCycle F r p c }}
-    (h : PageHomolRel F r p c₁ c₂) : PageHomolRel F r p c₂ c₁ := by
-  rcases h with ⟨x₁, x₂, a, hx₁, hx₂, hd⟩
-  refine ⟨x₂, x₁, zCycleNeg F r (p + (r : Int)) a, hx₂, hx₁, ?_⟩
-  have heq : C.obj.add (C.obj.add x₂.1 (C.obj.neg x₁.1)) (C.obj.neg (C.d.toFun (C.obj.neg a.1))) =
-      C.obj.neg (C.obj.add (C.obj.add x₁.1 (C.obj.neg x₂.1)) (C.obj.neg (C.d.toFun a.1))) := by
-    rw [ab_neg_add, ab_sub_neg_swap, C.d.map_neg]
-  dsimp only [zCycleNeg]
-  rw [heq]
-  exact dDenom_neg F r p hd
-
-private theorem pageHomolRel_trans {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {c₁ c₂ c₃ : { c : PageElem F r p // IsPageCycle F r p c }}
-    (h1 : PageHomolRel F r p c₁ c₂) (h2 : PageHomolRel F r p c₂ c₃) :
-    PageHomolRel F r p c₁ c₃ := by
-  rcases h1 with ⟨x₁, x₂, a₁, hx₁, hx₂, hd1⟩
-  rcases h2 with ⟨x₂', x₃, a₂, hx₂', hx₃, hd2⟩
-  have hmid : PageRel F r p x₂ x₂' := pageRel_of_mk_eq F r p (hx₂.trans hx₂'.symm)
-  refine ⟨x₁, x₃, zCycleAdd F r (p + (r : Int)) a₁ a₂, hx₁, hx₃, ?_⟩
-  have hsum := dDenom_add F r p (dDenom_add F r p hd1 hmid) hd2
-  have heq : C.obj.add (C.obj.add (C.obj.add (C.obj.add x₁.1 (C.obj.neg x₂.1)) (C.obj.neg (C.d.toFun a₁.1)))
-        (C.obj.add x₂.1 (C.obj.neg x₂'.1)))
-      (C.obj.add (C.obj.add x₂'.1 (C.obj.neg x₃.1)) (C.obj.neg (C.d.toFun a₂.1))) =
-      C.obj.add (C.obj.add x₁.1 (C.obj.neg x₃.1)) (C.obj.neg (C.d.toFun (C.obj.add a₁.1 a₂.1))) := by
-    rw [C.d.map_add, ab_neg_add]
-    -- group the x terms and the da terms
-    have hA : C.obj.add (C.obj.add (C.obj.add x₁.1 (C.obj.neg x₂.1)) (C.obj.neg (C.d.toFun a₁.1)))
-        (C.obj.add x₂.1 (C.obj.neg x₂'.1)) =
-        C.obj.add (C.obj.add x₁.1 (C.obj.neg x₂'.1)) (C.obj.neg (C.d.toFun a₁.1)) := by
-      rw [C.obj.add_assoc, C.obj.add_comm (C.obj.neg (C.d.toFun a₁.1)),
-          ← C.obj.add_assoc, ab_sub_add_sub]
-    rw [hA, ab_four_add C.obj, ab_sub_add_sub]
-  dsimp only [zCycleAdd]
-  rw [← heq]
-  exact hsum
-
-private theorem pageHomolRel_of_mk_eq {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
-    {c₁ c₂ : { c : PageElem F r p // IsPageCycle F r p c }}
-    (h : (Quot.mk (PageHomolRel F r p) c₁ : PageHomology F r p) = Quot.mk (PageHomolRel F r p) c₂) :
-    PageHomolRel F r p c₁ c₂ := by
-  let P : PageHomology F r p → Prop :=
-    Quot.lift (fun z => PageHomolRel F r p c₁ z)
-      (fun a b hab => propext
-        ⟨fun h1a => pageHomolRel_trans F r p h1a hab,
-         fun h1b => pageHomolRel_trans F r p h1b (pageHomolRel_symm F r p hab)⟩)
-  have hP : P (Quot.mk _ c₁) = P (Quot.mk _ c₂) := congrArg P h
-  exact hP.mp (pageHomolRel_refl F r p c₁)
-
-private theorem zCycleSucc_isPageCycle {C : ChainComplex} (F : Filtration C) (r : Nat) (p : Int)
+lemma cyc_of (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int)
     (y : { y // ZCycle F (r + 1) p y }) :
-    IsPageCycle F r p (Quot.mk _ (zCycleSuccToCurr F r p y)) := by
-  refine ⟨zCycleSuccToCurr F r p y, rfl, ?_⟩
-  refine ⟨C.d.toFun y.1, C.obj.zero, ?_, bBdry_zero F r (p - (r : Int)), (C.obj.add_zero _).symm⟩
-  have hidx : p - (r : Int) - 1 = p - ((r + 1 : Nat) : Int) := by omega
-  exact ⟨by rw [hidx]; exact y.2.2,
-    by rw [C.d_sq]; exact (F.level _).zero_mem⟩
+    IsPageCycle F r p (Quot.mk _ (zCycleSuccToCurr F r p y)) :=
+  ⟨_, rfl, cyc_dd F r hr p y.1 y.2.2⟩
 
-private theorem pageMap_respects {C : ChainComplex} (F : Filtration C) (r : Nat) (hr : 1 ≤ r)
-    (p : Int) {y₁ y₂ : { y // ZCycle F (r + 1) p y }} (h : PageRel F (r + 1) p y₁ y₂) :
-    PageHomolRel F r p
-      ⟨Quot.mk _ (zCycleSuccToCurr F r p y₁), zCycleSucc_isPageCycle F r p y₁⟩
-      ⟨Quot.mk _ (zCycleSuccToCurr F r p y₂), zCycleSucc_isPageCycle F r p y₂⟩ := by
-  rcases h with ⟨u, v, hu, hv, huv⟩
-  rcases hv with ⟨hvF, w, hwF, rfl⟩
-  have hw_idx : p + ((r + 1 : Nat) : Int) - 1 = p + (r : Int) := by omega
-  have hwF' : (F.level (p + (r : Int))).mem w := by rw [← hw_idx]; exact hwF
-  have hdw_idx : p + (r : Int) - (r : Int) = p := by omega
-  have hwZ : ZCycle F r (p + (r : Int)) w := ⟨hwF', by rw [hdw_idx]; exact hvF⟩
-  refine ⟨zCycleSuccToCurr F r p y₁, zCycleSuccToCurr F r p y₂, ⟨w, hwZ⟩, rfl, rfl, ?_⟩
-  have heq : C.obj.add (C.obj.add y₁.1 (C.obj.neg y₂.1)) (C.obj.neg (C.d.toFun w)) = u := by
-    rw [huv, ab_sub_add_cancel]
-  dsimp only [zCycleSuccToCurr]
-  rw [heq]
-  refine ⟨u, C.obj.zero, ?_, bBdry_zero F r p, (C.obj.add_zero u).symm⟩
-  have hle : p - 1 - ((r : Nat) : Int) ≤ p - 1 - ((r - 1 : Nat) : Int) := by omega
-  exact ⟨hu.1, filt_mono_le F hle hu.2⟩
+lemma surj0 (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) (c : PageElem F r p)
+    (hc : IsPageCycle F r p c) :
+    ∃ y : { y // ZCycle F (r + 1) p y }, Quot.mk _ (zCycleSuccToCurr F r p y) = c := by
+  obtain ⟨x, rfl, u, v, hu, ⟨hv, w, hw, rfl⟩, he⟩ := hc
+  replace he : C.d.toFun x.1 = u + C.d.toFun w := he
+  have hw1 : (F.level (p - 1)).mem w := lev_eq F (by omega) hw
+  refine ⟨⟨x.1 + -w, sg_add _ x.2.1 (sg_neg _ (lev_le F (by omega) hw1)), ?_⟩, ?_⟩
+  · have : C.d.toFun (x.1 + -w) = u := by
+      rw [d_add, d_neg, he]; abel
+    rw [this]; exact lev_eq F (by push_cast; omega) hu.1
+  · apply page_sound
+    show DDenom F r p (x.1 + -w + -x.1)
+    rw [show x.1 + -w + -x.1 = -w by abel]
+    refine dd_ofZ F r p ⟨sg_neg _ hw1, ?_⟩
+    rw [d_neg]; exact sg_neg _ (lev_eq F (by omega) hv)
 
-private def pageMap {C : ChainComplex} (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) :
+lemma key0 (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) (y : C.obj.Carrier)
+    (hy : (F.level p).mem y) (hdy : (F.level (p - ((r + 1 : Nat) : Int))).mem (C.d.toFun y))
+    (h : DDenom F r p y) : DDenom F (r + 1) p y :=
+  key F r hr p y 0 hy hdy (sg_zero _) (by rw [d_zero]; exact sg_zero _)
+    (by rwa [d_zero, neg_zero, add_zero])
+
+lemma dr_wd (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) (x y : { x // ZCycle F r p x })
+    (h : PageRel F r p x y) :
+    (Quot.mk _ (pageDiffRep F r p x) : PageElem F r (p - (r : Int))) =
+      Quot.mk _ (pageDiffRep F r p y) := by
+  apply page_sound
+  show DDenom F r (p - (r : Int)) (C.d.toFun x.1 + -C.d.toFun y.1)
+  obtain ⟨u, v, hu, ⟨hv, a, ha, rfl⟩, he⟩ := h
+  replace he : x.1 + -y.1 = u + C.d.toFun a := he
+  have : C.d.toFun x.1 + -C.d.toFun y.1 = C.d.toFun u := by
+    rw [← d_neg, ← d_add, he, d_add, d_d, add_zero]
+  rw [this]
+  apply dd_ofB
+  exact ⟨lev_eq F (by omega) hu.2, u, lev_eq F (by omega) hu.1, rfl⟩
+
+def dr (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) :
+    PageElem F r p → PageElem F r (p - (r : Int)) :=
+  Quot.lift (fun x => Quot.mk _ (pageDiffRep F r p x)) (dr_wd F r hr p)
+
+lemma iota_wd (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int)
+    (y y' : { y // ZCycle F (r + 1) p y }) (h : PageRel F (r + 1) p y y') :
+    (Quot.mk _ ⟨Quot.mk _ (zCycleSuccToCurr F r p y), cyc_of F r hr p y⟩ : PageHomology F r p) =
+      Quot.mk _ ⟨Quot.mk _ (zCycleSuccToCurr F r p y'), cyc_of F r hr p y'⟩ := by
+  apply Quot.sound
+  obtain ⟨u, v, hu, ⟨hv, a, ha, rfl⟩, he⟩ := h
+  replace he : y.1 + -y'.1 = u + C.d.toFun a := he
+  refine ⟨zCycleSuccToCurr F r p y, zCycleSuccToCurr F r p y',
+    ⟨a, lev_eq F (by push_cast; ring) ha, lev_eq F (by ring) hv⟩, rfl, rfl, ?_⟩
+  show DDenom F r p (y.1 + -y'.1 + -C.d.toFun a)
+  rw [he, add_neg_cancel_right]
+  apply dd_ofZ
+  exact ⟨lev_eq F (by omega) hu.1, lev_le F (by omega) hu.2⟩
+
+def iota (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int) :
     PageElem F (r + 1) p → PageHomology F r p :=
-  Quot.lift
-    (fun y => Quot.mk _ ⟨Quot.mk _ (zCycleSuccToCurr F r p y), zCycleSucc_isPageCycle F r p y⟩)
-    (fun _ _ h => Quot.sound (pageMap_respects F r hr p h))
+  Quot.lift (fun y => Quot.mk _ ⟨Quot.mk _ (zCycleSuccToCurr F r p y), cyc_of F r hr p y⟩)
+    (iota_wd F r hr p)
 
-private theorem pageMap_injective {C : ChainComplex} (F : Filtration C) (r : Nat) (hr : 1 ≤ r)
-    (p : Int) : Function.Injective (pageMap F r hr p) := by
-  intro c₁ c₂
-  refine Quot.inductionOn c₁ (fun y₁ => ?_)
-  refine Quot.inductionOn c₂ (fun y₂ h => ?_)
-  have hrel := pageHomolRel_of_mk_eq F r p h
-  rcases hrel with ⟨x₁, x₂, a, hx₁, hx₂, hd⟩
-  have h1 : PageRel F r p (zCycleSuccToCurr F r p y₁) x₁ := pageRel_of_mk_eq F r p hx₁.symm
-  have h2 : PageRel F r p x₂ (zCycleSuccToCurr F r p y₂) := pageRel_of_mk_eq F r p hx₂
-  have hcomb : DDenom F r p (C.obj.add (C.obj.add y₁.1 (C.obj.neg y₂.1)) (C.obj.neg (C.d.toFun a.1))) := by
-    have hsum := dDenom_add F r p (dDenom_add F r p h1 hd) h2
-    have heq : C.obj.add (C.obj.add (C.obj.add y₁.1 (C.obj.neg x₁.1))
-          (C.obj.add (C.obj.add x₁.1 (C.obj.neg x₂.1)) (C.obj.neg (C.d.toFun a.1))))
-        (C.obj.add x₂.1 (C.obj.neg y₂.1)) =
-        C.obj.add (C.obj.add y₁.1 (C.obj.neg y₂.1)) (C.obj.neg (C.d.toFun a.1)) := by
-      have hA : C.obj.add (C.obj.add y₁.1 (C.obj.neg x₁.1))
-          (C.obj.add (C.obj.add x₁.1 (C.obj.neg x₂.1)) (C.obj.neg (C.d.toFun a.1))) =
-          C.obj.add (C.obj.add y₁.1 (C.obj.neg x₂.1)) (C.obj.neg (C.d.toFun a.1)) := by
-        rw [← C.obj.add_assoc, ab_sub_add_sub]
-      rw [hA, C.obj.add_assoc, C.obj.add_comm (C.obj.neg (C.d.toFun a.1)),
-          ← C.obj.add_assoc, ab_sub_add_sub]
-    rw [← heq]
-    exact hsum
-  rcases hcomb with ⟨u, v, hu, hv, huv⟩
-  rcases hv with ⟨hvF, w, hwF, rfl⟩
-  have hy_eq : C.obj.add y₁.1 (C.obj.neg y₂.1) = C.obj.add u (C.d.toFun (C.obj.add a.1 w)) := by
-    have hadd := congrArg (fun t => C.obj.add t (C.d.toFun a.1)) huv
-    rw [ab_add_sub_cancel] at hadd
-    rw [hadd, C.obj.add_assoc, C.obj.add_comm (C.d.toFun w), C.d.map_add]
-  apply Quot.sound
-  refine ⟨u, C.d.toFun (C.obj.add a.1 w), ?_, ?_, hy_eq⟩
-  · -- u ∈ ZCycle F r (p - 1)
-    have hdu : C.d.toFun u = C.obj.add (C.d.toFun y₁.1) (C.obj.neg (C.d.toFun y₂.1)) := by
-      have h' := congrArg C.d.toFun hy_eq
-      rw [C.d.map_add, C.d.map_neg, C.d.map_add, C.d_sq, C.obj.add_zero] at h'
-      exact h'.symm
-    have hidx : p - 1 - ((r + 1 - 1 : Nat) : Int) = p - ((r + 1 : Nat) : Int) := by omega
-    exact ⟨hu.1, by rw [hdu, hidx]; exact (F.level _).add_mem y₁.2.2 ((F.level _).neg_mem y₂.2.2)⟩
-  · -- d(a + w) ∈ BBdry F (r + 1) p
-    have hdw_eq : C.d.toFun (C.obj.add a.1 w) = C.obj.add (C.obj.add y₁.1 (C.obj.neg y₂.1)) (C.obj.neg u) := by
-      rw [hy_eq, C.obj.add_comm u, ab_sub_add_cancel]
-    have huFp : (F.level p).mem u := filt_mono_le F (by omega) hu.1
-    have hmemFp : (F.level p).mem (C.d.toFun (C.obj.add a.1 w)) := by
-      rw [hdw_eq]
-      exact (F.level p).add_mem ((F.level p).add_mem y₁.2.1 ((F.level p).neg_mem y₂.2.1)) ((F.level p).neg_mem huFp)
-    have hidx : p + ((r + 1 : Nat) : Int) - 1 = p + (r : Int) := by omega
-    have hwF' : (F.level (p + (r : Int))).mem w := filt_mono_le F (by omega) hwF
-    exact ⟨hmemFp, ⟨C.obj.add a.1 w, by rw [hidx]; exact (F.level _).add_mem a.2.1 hwF', rfl⟩⟩
+lemma zsub_mem (F : Filtration C) (r : Nat) (p : Int) (y1 y2 : { y // ZCycle F r p y }) :
+    ZCycle F r p (y1.1 + -y2.1) :=
+  ⟨sg_add _ y1.2.1 (sg_neg _ y2.2.1), by rw [d_add, d_neg]; exact sg_add _ y1.2.2 (sg_neg _ y2.2.2)⟩
 
-private theorem pageMap_surjective {C : ChainComplex} (F : Filtration C) (r : Nat) (hr : 1 ≤ r)
-    (p : Int) : Function.Surjective (pageMap F r hr p) := by
-  intro h
-  refine Quot.inductionOn h (fun ⟨c, hc⟩ => ?_)
-  rcases hc with ⟨x, rfl, hdx⟩
-  rcases hdx with ⟨u, v, hu, hv, hdx_eq⟩
-  rcases hv with ⟨hvF, w, hwF, rfl⟩
-  have hw_idx : p - (r : Int) + (r : Int) - 1 = p - 1 := by omega
-  have hwF' : (F.level (p - 1)).mem w := by rw [← hw_idx]; exact hwF
-  have hwFp : (F.level p).mem w := filt_mono_le F (by omega) hwF'
-  have hx'_mem : ZCycle F (r + 1) p (C.obj.add x.1 (C.obj.neg w)) := by
-    refine ⟨(F.level p).add_mem x.2.1 ((F.level p).neg_mem hwFp), ?_⟩
-    have hdx' : C.d.toFun (C.obj.add x.1 (C.obj.neg w)) = u := by
-      rw [C.d.map_add, C.d.map_neg, hdx_eq, ab_sub_add_cancel]
-    have hidx : p - ((r + 1 : Nat) : Int) = p - (r : Int) - 1 := by omega
-    rw [hdx', hidx]
-    exact hu.1
-  refine ⟨Quot.mk _ ⟨C.obj.add x.1 (C.obj.neg w), hx'_mem⟩, ?_⟩
-  apply Quot.sound
-  refine ⟨zCycleSuccToCurr F r p ⟨C.obj.add x.1 (C.obj.neg w), hx'_mem⟩, x,
-    ⟨C.obj.zero, zCycle_zero F r (p + (r : Int))⟩, rfl, rfl, ?_⟩
-  have hdiff : C.obj.add (C.obj.add (C.obj.add x.1 (C.obj.neg w)) (C.obj.neg x.1))
-      (C.obj.neg (C.d.toFun C.obj.zero)) = C.obj.neg w := by
-    rw [C.d.map_zero, ab_neg_zero, C.obj.add_zero, C.obj.add_comm x.1, C.obj.add_assoc,
-        ab_add_right_neg, C.obj.add_zero]
-  dsimp only [zCycleSuccToCurr]
-  rw [hdiff]
-  refine ⟨C.obj.neg w, C.obj.zero, ?_, bBdry_zero F r p, (C.obj.add_zero _).symm⟩
-  have hsub : p - 1 - ((r - 1 : Nat) : Int) = p - (r : Int) := by omega
-  exact ⟨(F.level (p - 1)).neg_mem hwF',
-    by rw [C.d.map_neg, hsub]; exact (F.level _).neg_mem hvF⟩
+lemma inj_core (F : Filtration C) (r : Nat) (hr : 1 ≤ r) (p : Int)
+    (c1 c2 : { c : PageElem F r p // IsPageCycle F r p c })
+    (h : Relation.EqvGen (PageHomolRel F r p) c1 c2) :
+    ∀ y1 y2 : { y // ZCycle F (r + 1) p y },
+      Quot.mk _ (zCycleSuccToCurr F r p y1) = c1.1 →
+      Quot.mk _ (zCycleSuccToCurr F r p y2) = c2.1 → DDenom F (r + 1) p (y1.1 + -y2.1) := by
+  induction h with
+  | rel c1 c2 hc =>
+    intro y1 y2 e1 e2
+    obtain ⟨x1, x2, a, h1, h2, hd⟩ := hc
+    replace hd : DDenom F r p (x1.1 + -x2.1 + -C.d.toFun a.1) := hd
+    have d1 := page_exact F r p _ _ (e1.trans h1.symm)
+    have d2 := page_exact F r p _ _ (e2.trans h2.symm)
+    have := dd_add F r p (dd_add F r p d1 hd) (dd_neg F r p d2)
+    have hz := zsub_mem F (r + 1) p y1 y2
+    refine key F r hr p _ a.1 hz.1 hz.2 a.2.1 (lev_eq F (by ring) a.2.2) ?_
+    convert this using 1
+    show y1.1 + -y2.1 + -C.d.toFun a.1 =
+      y1.1 + -x1.1 + (x1.1 + -x2.1 + -C.d.toFun a.1) + -(y2.1 + -x2.1)
+    abel
+  | refl c =>
+    intro y1 y2 e1 e2
+    have hz := zsub_mem F (r + 1) p y1 y2
+    exact key0 F r hr p _ hz.1 hz.2 (page_exact F r p _ _ (e1.trans e2.symm))
+  | symm c1 c2 _ ih =>
+    intro y1 y2 e1 e2
+    have := dd_neg F (r + 1) p (ih y2 y1 e2 e1)
+    rwa [show -(y2.1 + -y1.1) = y1.1 + -y2.1 by abel] at this
+  | trans c1 c2 c3 _ _ ih1 ih2 =>
+    intro y1 y2 e1 e2
+    obtain ⟨y, hy⟩ := surj0 F r hr p c2.1 c2.2
+    have := dd_add F (r + 1) p (ih1 y1 y e1 hy) (ih2 y y2 hy e2)
+    rwa [show y1.1 + -y.1 + (y.1 + -y2.1) = y1.1 + -y2.1 by abel] at this
 
-/-! ## Part 2 & 3: Second Filtration Compatibility & Deligne Strictness Criterion -/
-
-private theorem directFilt_implies_recurrentFilt {C : ChainComplex} (F G : Filtration C)
-    (r : Nat) (p q : Int) (c : PageElem F (r + 1) p)
-    (h : DirectFilt F G (r + 1) p q c) : RecurrentFilt F G r p q c := by
-  rcases h with ⟨y, hyG, rfl⟩
-  refine ⟨zCycleSuccToCurr F r p y, y, hyG, ?_, rfl, ?_⟩
-  · refine ⟨C.d.toFun y.1, C.obj.zero, ?_, bBdry_zero F r (p - (r : Int)), (C.obj.add_zero _).symm⟩
-    have hidx : p - (r : Int) - 1 = p - ((r + 1 : Nat) : Int) := by omega
-    exact ⟨by rw [hidx]; exact y.2.2, by rw [C.d_sq]; exact (F.level _).zero_mem⟩
-  · show DDenom F r p (C.obj.add y.1 (C.obj.neg y.1))
-    rw [ab_add_right_neg]
-    exact dDenom_zero F r p
-
-private theorem recurrentFilt_implies_directFilt_of_strict {C : ChainComplex} (F G : Filtration C)
-    (hstrict : IsStrictPair F G) (r : Nat) (hr : 1 ≤ r) (p q : Int) (c : PageElem F (r + 1) p)
-    (h : RecurrentFilt F G r p q c) : DirectFilt F G (r + 1) p q c := by
-  rcases h with ⟨x, y, hxG, hdx, rfl, hxy⟩
-  rcases hdx with ⟨u, v, hu, hv, hdx_eq⟩
-  rcases hv with ⟨_, w, hwF, rfl⟩
-  have hw_idx : p - (r : Int) + (r : Int) - 1 = p - 1 := by omega
-  have hwF' : (F.level (p - 1)).mem w := by rw [← hw_idx]; exact hwF
-  have hdxG : (G.level q).mem (C.d.toFun x.1) := G.d_inv q x.1 hxG
-  rcases hstrict p q r hr (C.d.toFun x.1) hdxG ⟨u, w, hu.1, hwF', hdx_eq⟩ with
-    ⟨u', w', hu'G, hu'F, hw'G, hw'F, hdx_eq'⟩
-  have hw'Fp : (F.level p).mem w' := filt_mono_le F (by omega) hw'F
-  have hx'_mem : ZCycle F (r + 1) p (C.obj.add x.1 (C.obj.neg w')) := by
-    refine ⟨(F.level p).add_mem x.2.1 ((F.level p).neg_mem hw'Fp), ?_⟩
-    have hdx' : C.d.toFun (C.obj.add x.1 (C.obj.neg w')) = u' := by
-      rw [C.d.map_add, C.d.map_neg, hdx_eq', ab_sub_add_cancel]
-    have hidx : p - ((r + 1 : Nat) : Int) = p - (r : Int) - 1 := by omega
-    rw [hdx', hidx]
-    exact hu'F
-  have hx'G : (G.level q).mem (C.obj.add x.1 (C.obj.neg w')) :=
-    (G.level q).add_mem hxG ((G.level q).neg_mem hw'G)
-  refine ⟨⟨C.obj.add x.1 (C.obj.neg w'), hx'_mem⟩, hx'G, ?_⟩
-  -- Show [x - w']_{r+1} = [y]_{r+1}
-  have hdw'F : (F.level (p - (r : Int))).mem (C.d.toFun w') := by
-    have hdw'_eq : C.d.toFun w' = C.obj.add (C.d.toFun x.1) (C.obj.neg u') := by
-      rw [hdx_eq', C.obj.add_comm u', ab_sub_add_cancel]
-    rw [hdw'_eq]
-    exact (F.level _).add_mem x.2.2 ((F.level _).neg_mem (filt_mono_le F (by omega) hu'F))
-  have hw'_denom : DDenom F r p (C.obj.neg w') := by
-    refine ⟨C.obj.neg w', C.obj.zero, ?_, bBdry_zero F r p, (C.obj.add_zero _).symm⟩
-    have hsub : p - 1 - ((r - 1 : Nat) : Int) = p - (r : Int) := by omega
-    exact ⟨(F.level (p - 1)).neg_mem hw'F, by rw [C.d.map_neg, hsub]; exact (F.level _).neg_mem hdw'F⟩
-  have hx'y_r : DDenom F r p (C.obj.add (C.obj.add x.1 (C.obj.neg w')) (C.obj.neg y.1)) := by
-    have hsum := dDenom_add F r p hxy hw'_denom
-    have heq : C.obj.add (C.obj.add x.1 (C.obj.neg y.1)) (C.obj.neg w') =
-        C.obj.add (C.obj.add x.1 (C.obj.neg w')) (C.obj.neg y.1) := by
-      rw [C.obj.add_assoc, C.obj.add_comm (C.obj.neg y.1), ← C.obj.add_assoc]
-    rw [← heq]
-    exact hsum
-  rcases hx'y_r with ⟨u₀, v₀, hu₀, hv₀, huv₀⟩
-  rcases hv₀ with ⟨hv₀F, w₀, hw₀F, rfl⟩
-  apply Quot.sound
-  refine ⟨u₀, C.d.toFun w₀, ?_, ?_, huv₀⟩
-  · have hdu₀ : C.d.toFun u₀ =
-        C.obj.add (C.d.toFun (C.obj.add x.1 (C.obj.neg w'))) (C.obj.neg (C.d.toFun y.1)) := by
-      have h' := congrArg C.d.toFun huv₀
-      rw [C.d.map_add (C.obj.add x.1 (C.obj.neg w')) (C.obj.neg y.1), C.d.map_neg y.1,
-          C.d.map_add u₀ (C.d.toFun w₀), C.d_sq, C.obj.add_zero] at h'
-      exact h'.symm
-    have hidx : p - 1 - ((r + 1 - 1 : Nat) : Int) = p - ((r + 1 : Nat) : Int) := by omega
-    exact ⟨hu₀.1, by rw [hdu₀, hidx]; exact (F.level _).add_mem hx'_mem.2 ((F.level _).neg_mem y.2.2)⟩
-  · exact ⟨hv₀F, ⟨w₀, filt_mono_le F (by omega) hw₀F, rfl⟩⟩
-
-/-! ## Part 4: Non-Degenerate Positive Witness `(posComplex, posF, posG)` -/
-
-private theorem pos_d_nonzero :
-    ∃ x : posComplex.obj.Carrier, posComplex.d.toFun x ≠ posComplex.obj.zero :=
-  ⟨(1, 0, 0), fun h => by cases h⟩
-
-private theorem pos_isStrictPair : IsStrictPair posF posG := by
-  intro p q r hr z hzG ⟨u, v, huF, hvF, hzeq⟩
-  by_cases hq0 : q ≤ 0
-  · have hz0 : z = posComplex.obj.zero := (posG.zero_le q hq0 z).mp hzG
-    subst hz0
-    exact ⟨posComplex.obj.zero, posComplex.obj.zero,
-      (posG.level q).zero_mem, (posF.level _).zero_mem,
-      (posG.level q).zero_mem, (posF.level _).zero_mem,
-      by rw [posComplex.d.map_zero, posComplex.obj.add_zero]⟩
-  · by_cases hq1 : q = 1
-    · subst hq1
-      have hzB : z.1 = 0 ∧ z.2.2 = 0 := by
-        change (if (1 : Int) ≤ 0 then zeroSub posComplex.obj else if (1 : Int) = 1 then posSubB else topSub posComplex.obj).mem z at hzG
-        simpa [posSubB] using hzG
-      by_cases hk0 : p - (r : Int) - 1 ≤ 0
-      · have hu0 : u = (0, 0, 0) := (posF.zero_le _ hk0 u).mp huF
-        have hz2 : z.2.1 = 0 := by
-          have := congrArg (fun t : Int × Int × Int => t.2.1) hzeq
-          dsimp [posComplex, int3AbGroup] at this
-          rw [hu0] at this; dsimp at this; omega
-        have hz0 : z = posComplex.obj.zero := Prod.ext hzB.1 (Prod.ext hz2 hzB.2)
-        rw [hz0]
-        exact ⟨posComplex.obj.zero, posComplex.obj.zero,
-          (posG.level 1).zero_mem, (posF.level _).zero_mem,
-          (posG.level 1).zero_mem, (posF.level _).zero_mem,
-          by rw [posComplex.d.map_zero, posComplex.obj.add_zero]⟩
-      · by_cases hk1 : p - (r : Int) - 1 = 1
-        · have huC : u.1 = 0 ∧ u.2.1 = 0 := by
-            rw [hk1] at huF
-            change (if (1 : Int) ≤ 0 then zeroSub posComplex.obj else if (1 : Int) = 1 then posSubC else topSub posComplex.obj).mem u at huF
-            simpa [posSubC] using huF
-          have hz2 : z.2.1 = 0 := by
-            have := congrArg (fun t : Int × Int × Int => t.2.1) hzeq
-            dsimp [posComplex, int3AbGroup] at this
-            omega
-          have hz0 : z = posComplex.obj.zero := Prod.ext hzB.1 (Prod.ext hz2 hzB.2)
-          rw [hz0]
-          exact ⟨posComplex.obj.zero, posComplex.obj.zero,
-            (posG.level 1).zero_mem, (posF.level _).zero_mem,
-            (posG.level 1).zero_mem, (posF.level _).zero_mem,
-            by rw [posComplex.d.map_zero, posComplex.obj.add_zero]⟩
-        · have hzF : (posF.level (p - (r : Int) - 1)).mem z := by
-            change (if p - (r : Int) - 1 ≤ 0 then zeroSub posComplex.obj
-              else if p - (r : Int) - 1 = 1 then posSubC else topSub posComplex.obj).mem z
-            rw [if_neg hk0, if_neg hk1]
-            trivial
-          exact ⟨z, posComplex.obj.zero, hzG, hzF,
-            (posG.level 1).zero_mem, (posF.level _).zero_mem,
-            by rw [posComplex.d.map_zero, posComplex.obj.add_zero]⟩
-    · have huG : (posG.level q).mem u := by
-        change (if q ≤ 0 then zeroSub posComplex.obj else if q = 1 then posSubB else topSub posComplex.obj).mem u
-        rw [if_neg hq0, if_neg hq1]; trivial
-      have hvG : (posG.level q).mem v := by
-        change (if q ≤ 0 then zeroSub posComplex.obj else if q = 1 then posSubB else topSub posComplex.obj).mem v
-        rw [if_neg hq0, if_neg hq1]; trivial
-      exact ⟨u, v, huG, huF, hvG, hvF, hzeq⟩
-
-private theorem pos_nontrivial_direct :
-    ∃ c : PageElem posF 2 2, c ≠ pageZero posF 2 2 ∧ DirectFilt posF posG 2 2 1 c := by
-  let x : { x // ZCycle posF 2 2 x } :=
-    ⟨(0, 1, 0),
-      ⟨by change (if (2 : Int) ≤ 0 then zeroSub posComplex.obj else if (2 : Int) = 1 then posSubC else topSub posComplex.obj).mem (0, 1, 0); simp [topSub],
-       by change (if (2 : Int) - (2 : Nat) ≤ 0 then zeroSub posComplex.obj else if (2 : Int) - (2 : Nat) = 1 then posSubC else topSub posComplex.obj).mem (0, 0, 0); simp [zeroSub, posComplex, int3AbGroup]⟩⟩
-  refine ⟨Quot.mk _ x, ?_, ⟨x, ?_, rfl⟩⟩
+theorem part1 (C : ChainComplex) (F : Filtration C) (r : Nat) (hr : 1 ≤ r) :
+    (∃ (d_r : ∀ p, PageElem F r p → PageElem F r (p - (r : Int))),
+        (∀ p (x : { x // ZCycle F r p x }),
+          d_r p (Quot.mk _ x) = Quot.mk _ (pageDiffRep F r p x)) ∧
+        (∀ p c, d_r (p - (r : Int)) (d_r p c) = pageZero F r (p - (r : Int) - (r : Int)))) ∧
+      (∀ p, ∃ (ι : PageElem F (r + 1) p → PageHomology F r p),
+        (∀ (y : { y // ZCycle F (r + 1) p y })
+          (hy : IsPageCycle F r p (Quot.mk _ (zCycleSuccToCurr F r p y))),
+          ι (Quot.mk _ y) = Quot.mk _ ⟨Quot.mk _ (zCycleSuccToCurr F r p y), hy⟩) ∧
+        Function.Bijective ι) := by
+  refine ⟨⟨dr F r hr, fun p x => rfl, ?_⟩, fun p => ⟨iota F r hr p, fun y hy => rfl, ?_, ?_⟩⟩
+  · intro p c
+    induction c using Quot.ind with
+    | mk x =>
+      show Quot.mk _ (pageDiffRep F r (p - (r : Int)) (pageDiffRep F r p x)) = _
+      unfold pageZero
+      congr 1
+      exact Subtype.ext (d_d _)
+  · intro a b
+    induction a using Quot.ind with
+    | mk y =>
+    induction b using Quot.ind with
+    | mk y' =>
+    intro h
+    have hq := Quot.eqvGen_exact h
+    apply page_sound
+    exact inj_core F r hr p _ _ hq y y' rfl rfl
   · intro h
-    have hrel := pageRel_of_mk_eq posF 2 2 h
-    rcases hrel with ⟨u, v, hu, hv, huv⟩
-    rcases hv with ⟨_, w, _, rfl⟩
-    have hu1 : u.2.1 = 0 := by
-      have huF := hu.1
-      change (if (2 : Int) - 1 ≤ 0 then zeroSub posComplex.obj else if (2 : Int) - 1 = 1 then posSubC else topSub posComplex.obj).mem u at huF
-      have h' : posSubC.mem u := by simpa using huF
-      exact h'.2
-    have h2 := congrArg (fun t : Int × Int × Int => t.2.1) huv
-    dsimp [x, posComplex, int3AbGroup] at h2
+    induction h using Quot.ind with
+    | mk c =>
+    obtain ⟨y, hy⟩ := surj0 F r hr p c.1 c.2
+    refine ⟨Quot.mk _ y, ?_⟩
+    show Quot.mk _ ⟨_, _⟩ = Quot.mk _ c
+    congr 1
+    exact Subtype.ext hy
+
+theorem part2 (C : ChainComplex) (F G : Filtration C) (r : Nat) (hr : 1 ≤ r) :
+    (∀ p q (x : { x // ZCycle F r p x }),
+        (G.level q).mem x.1 → DirectFilt F G r (p - (r : Int)) q (Quot.mk _ (pageDiffRep F r p x))) ∧
+      (∀ p q (c : PageElem F (r + 1) p),
+        DirectFilt F G (r + 1) p q c → RecurrentFilt F G r p q c) := by
+  refine ⟨fun p q x hx => ⟨_, G.d_inv _ _ hx, rfl⟩, ?_⟩
+  rintro p q c ⟨y, hyG, rfl⟩
+  refine ⟨zCycleSuccToCurr F r p y, y, hyG, cyc_dd F r hr p y.1 y.2.2, rfl, ?_⟩
+  show DDenom F r p (y.1 + -y.1)
+  rw [add_neg_cancel]; exact dd_zero F r p
+
+theorem part3 (C : ChainComplex) (F G : Filtration C) (hS : IsStrictPair F G)
+    (r : Nat) (hr : 1 ≤ r) (p q : Int) (c : PageElem F (r + 1) p) :
+    DirectFilt F G (r + 1) p q c ↔ RecurrentFilt F G r p q c := by
+  refine ⟨(part2 C F G r hr).2 p q c, ?_⟩
+  rintro ⟨x, y, hxG, hdx, rfl, hxy⟩
+  replace hxy : DDenom F r p (x.1 + -y.1) := hxy
+  obtain ⟨u, v, hu, ⟨hv, w, hw, rfl⟩, he⟩ := hdx
+  obtain ⟨u', v', hu'G, hu'F, hv'G, hv'F, he'⟩ :=
+    hS p q r hr (C.d.toFun x.1) (G.d_inv _ _ hxG)
+      ⟨u, w, lev_eq F (by omega) hu.1, lev_eq F (by omega) hw, he⟩
+  replace he' : C.d.toFun x.1 = u' + C.d.toFun v' := he'
+  have hdx' : C.d.toFun (x.1 + -v') = u' := by rw [d_add, d_neg, he']; abel
+  let x' : { y // ZCycle F (r + 1) p y } :=
+    ⟨x.1 + -v', sg_add _ x.2.1 (sg_neg _ (lev_le F (by omega) hv'F)),
+      by rw [hdx']; exact lev_eq F (by push_cast; ring) hu'F⟩
+  refine ⟨x', sg_add _ hxG (sg_neg _ hv'G), ?_⟩
+  apply page_sound
+  show DDenom F (r + 1) p (x.1 + -v' + -y.1)
+  have hz := zsub_mem F (r + 1) p x' y
+  apply key0 F r hr p _ hz.1 hz.2
+  have hdv : C.d.toFun v' = C.d.toFun x.1 + -u' := by rw [he']; abel
+  have h2 : DDenom F r p (-v') := by
+    refine dd_ofZ F r p ⟨sg_neg _ (lev_eq F (by omega) hv'F), ?_⟩
+    rw [d_neg, hdv]
+    refine sg_neg _ (sg_add _ (lev_eq F (by omega) x.2.2) (sg_neg _ (lev_le F (by omega) hu'F)))
+  have := dd_add F r p hxy h2
+  rwa [show x.1 + -y.1 + -v' = x.1 + -v' + -y.1 by abel] at this
+
+end gen
+
+section conc
+
+lemma two_one (C : ChainComplex) (S : Subgroup C.obj) (h : ∀ x, S.mem x → S.mem (C.d.toFun x))
+    (x : C.obj.Carrier) : ((twoStepFiltration C S h).level 1).mem x ↔ S.mem x := by
+  show (if (1 : Int) ≤ 0 then zeroSub C.obj else if (1 : Int) = 1 then S else topSub C.obj).mem x ↔ _
+  rw [if_neg (by norm_num), if_pos rfl]
+
+lemma two_ge2 (C : ChainComplex) (S : Subgroup C.obj) (h : ∀ x, S.mem x → S.mem (C.d.toFun x))
+    {k : Int} (hk : 2 ≤ k) (x : C.obj.Carrier) : ((twoStepFiltration C S h).level k).mem x := by
+  show (if k ≤ 0 then zeroSub C.obj else if k = 1 then S else topSub C.obj).mem x
+  rw [if_neg (by omega), if_neg (by omega)]
+  trivial
+
+lemma two_le1 (C : ChainComplex) (S : Subgroup C.obj) (h : ∀ x, S.mem x → S.mem (C.d.toFun x))
+    {k : Int} (hk : k ≤ 1) {x : C.obj.Carrier} (hx : ((twoStepFiltration C S h).level k).mem x) :
+    S.mem x := by
+  by_cases h0 : k ≤ 0
+  · have := ((twoStepFiltration C S h).zero_le k h0 x).1 hx
+    rw [this]; exact S.zero_mem
+  · have hk1 : k = 1 := by omega
+    subst hk1
+    exact (two_one C S h x).1 hx
+
+theorem part4 : (∃ x : posComplex.obj.Carrier, posComplex.d.toFun x ≠ posComplex.obj.zero) ∧
+      IsStrictPair posF posG ∧
+      ∃ c : PageElem posF 2 2, c ≠ pageZero posF 2 2 ∧ DirectFilt posF posG 2 2 1 c := by
+  refine ⟨⟨((1, 0, 0) : Int × Int × Int), fun h => ?_⟩, ?_, ?_⟩
+  · have h2 : (1 : Int) = 0 := congrArg (fun w : Int × Int × Int => w.2.2) h
+    exact one_ne_zero h2
+  · rintro p q r _ z hzG ⟨u, v, hu, hv, hz⟩
+    by_cases hq : 2 ≤ q
+    · exact ⟨u, v, two_ge2 _ _ _ hq u, hu, two_ge2 _ _ _ hq v, hv, hz⟩
+    · have hzB : posSubB.mem z := two_le1 _ _ _ (by omega) hzG
+      by_cases hp : 2 ≤ p - (r : Int) - 1
+      · refine ⟨z, 0, hzG, two_ge2 _ _ _ hp z, sg_zero _, sg_zero _, ?_⟩
+        show z = z + posComplex.d.toFun 0
+        rw [d_zero, add_zero]
+      · have huC : posSubC.mem u := two_le1 _ _ _ (by omega) hu
+        have h2 : z.2.1 = u.2.1 + 0 := congrArg (fun w : Int × Int × Int => w.2.1) hz
+        have e1 : z.1 = 0 := hzB.1
+        have e2 : z.2.1 = 0 := by have := huC.2; omega
+        have e3 : z.2.2 = 0 := hzB.2
+        have hz0 : z = posComplex.obj.zero := by
+          show (z : Int × Int × Int) = ((0, 0, 0) : Int × Int × Int)
+          exact Prod.ext e1 (Prod.ext e2 e3)
+        refine ⟨0, 0, sg_zero _, sg_zero _, sg_zero _, sg_zero _, ?_⟩
+        rw [hz0]
+        show (0 : posComplex.obj.Carrier) = 0 + posComplex.d.toFun 0
+        rw [d_zero, add_zero]
+  · let x0 : { x // ZCycle posF 2 2 x } :=
+      ⟨((0, 1, 0) : Int × Int × Int), two_ge2 _ _ _ (by norm_num) _,
+        (posF.zero_le _ (by norm_num) _).2 rfl⟩
+    refine ⟨Quot.mk _ x0, fun h => ?_, ⟨x0, (two_one _ _ _ _).2 ⟨rfl, rfl⟩, rfl⟩⟩
+    unfold pageZero at h
+    obtain ⟨u, v, hu, ⟨hv, a, ha, rfl⟩, he⟩ := page_exact posF 2 2 _ _ h
+    have huC : posSubC.mem u := two_le1 _ _ _ (by norm_num) hu.1
+    have h2 : (1 : Int) + -0 = u.2.1 + 0 := congrArg (fun w : Int × Int × Int => w.2.1) he
+    have := huC.2
     omega
-  · change (if (1 : Int) ≤ 0 then zeroSub posComplex.obj else if (1 : Int) = 1 then posSubB else topSub posComplex.obj).mem (0, 1, 0)
-    simp [posSubB]
 
-/-! ## Part 5: Non-Degenerate Counterexample Witness `(negComplex, negF, negG)` -/
-
-private theorem neg_counterexample :
-    ∃ c : PageElem negF 2 2,
+theorem part5 : ∃ c : PageElem negF 2 2,
       c ≠ pageZero negF 2 2 ∧
       RecurrentFilt negF negG 1 2 1 c ∧
       ¬ DirectFilt negF negG 2 2 1 c := by
-  let y : { y // ZCycle negF 2 2 y } :=
-    ⟨(1, -1, 0),
-      ⟨by change (if (2 : Int) ≤ 0 then zeroSub negComplex.obj else if (2 : Int) = 1 then negSubBC else topSub negComplex.obj).mem (1, -1, 0); simp [topSub],
-       by change (if (2 : Int) - (2 : Nat) ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - (2 : Nat) = 1 then negSubBC else topSub negComplex.obj).mem (0, 0, 1 + -1); simp [zeroSub, negComplex, int3AbGroup]⟩⟩
-  let x : { x // ZCycle negF 1 2 x } :=
-    ⟨(1, 0, 0),
-      ⟨by change (if (2 : Int) ≤ 0 then zeroSub negComplex.obj else if (2 : Int) = 1 then negSubBC else topSub negComplex.obj).mem (1, 0, 0); simp [topSub],
-       by change (if (2 : Int) - (1 : Nat) ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - (1 : Nat) = 1 then negSubBC else topSub negComplex.obj).mem (0, 0, 1 + 0); simp [negSubBC]⟩⟩
-  refine ⟨Quot.mk _ y, ?_, ?_, ?_⟩
-  · -- c ≠ 0
-    intro h
-    have hrel := pageRel_of_mk_eq negF 2 2 h
-    rcases hrel with ⟨u, v, hu, hv, huv⟩
-    rcases hv with ⟨_, w, _, rfl⟩
-    have hu1 : u.1 = 0 := by
-      have huF := hu.1
-      change (if (2 : Int) - 1 ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - 1 = 1 then negSubBC else topSub negComplex.obj).mem u at huF
-      have h' : negSubBC.mem u := by simpa using huF
-      exact h'
-    have h1 := congrArg (fun t : Int × Int × Int => t.1) huv
-    dsimp [y, negComplex, int3AbGroup] at h1
+  let x5 : { x // ZCycle negF 2 2 x } :=
+    ⟨((1, -1, 0) : Int × Int × Int), two_ge2 _ _ _ (by norm_num) _,
+      (negF.zero_le _ (by norm_num) _).2 rfl⟩
+  let xr : { x // ZCycle negF 1 2 x } :=
+    ⟨((1, 0, 0) : Int × Int × Int), two_ge2 _ _ _ (by norm_num) _,
+      lev_eq negF (by norm_num) ((two_one _ _ _ _).2 rfl)⟩
+  refine ⟨Quot.mk _ x5, fun h => ?_, ⟨xr, x5, (two_one _ _ _ _).2 rfl, ?_, rfl, ?_⟩, ?_⟩
+  · unfold pageZero at h
+    obtain ⟨u, v, hu, ⟨hv, a, ha, rfl⟩, he⟩ := page_exact negF 2 2 _ _ h
+    have huC : negSubBC.mem u := two_le1 _ _ _ (by norm_num) hu.1
+    have h2 : (1 : Int) + -0 = u.1 + 0 := congrArg (fun w : Int × Int × Int => w.1) he
+    have := huC
+    simp only [negSubBC] at this h2
     omega
-  · -- RecurrentFilt negF negG 1 2 1 c
-    refine ⟨x, y, ?_, ?_, rfl, ?_⟩
-    · change (if (1 : Int) ≤ 0 then zeroSub negComplex.obj else if (1 : Int) = 1 then negSubAC else topSub negComplex.obj).mem (1, 0, 0)
-      simp [negSubAC]
-    · -- d(1,0,0) = (0,0,1) ∈ DDenom negF 1 1
-      refine ⟨(0, 0, 0), (0, 0, 1), zCycle_zero negF 0 0, ?_, rfl⟩
-      refine ⟨by change (if (2 : Int) - (1 : Nat) ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - (1 : Nat) = 1 then negSubBC else topSub negComplex.obj).mem (0, 0, 1); simp [negSubBC],
-        ⟨(0, 1, 0),
-          by change (if (2 : Int) - (1 : Nat) + (1 : Nat) - 1 ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - (1 : Nat) + (1 : Nat) - 1 = 1 then negSubBC else topSub negComplex.obj).mem (0, 1, 0); simp [negSubBC],
-          rfl⟩⟩
-    · -- (1,0,0) - (1,-1,0) = (0,1,0) ∈ DDenom negF 1 2
-      refine ⟨(0, 1, 0), (0, 0, 0), ?_, bBdry_zero negF 1 2, rfl⟩
-      exact ⟨by change (if (2 : Int) - 1 ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - 1 = 1 then negSubBC else topSub negComplex.obj).mem (0, 1, 0); simp [negSubBC],
-        by change (if (2 : Int) - 1 - ((1 - 1 : Nat) : Int) ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - 1 - ((1 - 1 : Nat) : Int) = 1 then negSubBC else topSub negComplex.obj).mem (0, 0, 0 + 1); simp [negSubBC]⟩
-  · -- ¬ DirectFilt negF negG 2 2 1 c
-    rintro ⟨z, hzG, hzy⟩
-    have hz2 : z.1.2.1 = 0 := by
-      change (if (1 : Int) ≤ 0 then zeroSub negComplex.obj else if (1 : Int) = 1 then negSubAC else topSub negComplex.obj).mem z.1 at hzG
-      have h' : negSubAC.mem z.1 := by simpa using hzG
-      exact h'
-    have hdz0 : negComplex.d.toFun z.1 = (0, 0, 0) :=
-      (negF.zero_le (2 - (2 : Nat)) (by omega) _).mp z.2.2
-    have hz12 : z.1.1 + z.1.2.1 = 0 := by
-      have h3 := congrArg (fun t : Int × Int × Int => t.2.2) hdz0
-      dsimp [negComplex] at h3
-      exact h3
-    have hz1 : z.1.1 = 0 := by omega
-    have hrel := pageRel_of_mk_eq negF 2 2 hzy
-    rcases hrel with ⟨u, v, hu, hv, huv⟩
-    rcases hv with ⟨_, w, _, rfl⟩
-    have hu1 : u.1 = 0 := by
-      have huF := hu.1
-      change (if (2 : Int) - 1 ≤ 0 then zeroSub negComplex.obj else if (2 : Int) - 1 = 1 then negSubBC else topSub negComplex.obj).mem u at huF
-      have h' : negSubBC.mem u := by simpa using huF
-      exact h'
-    have h1 := congrArg (fun t : Int × Int × Int => t.1) huv
-    dsimp [y, negComplex, int3AbGroup] at h1
+  · refine ⟨0, ((0, 0, 1) : Int × Int × Int), ⟨sg_zero _, by rw [d_zero]; exact sg_zero _⟩,
+      ⟨lev_eq negF (by norm_num) ((two_one _ _ _ _).2 rfl), ((0, 1, 0) : Int × Int × Int),
+        lev_eq negF (by norm_num) ((two_one _ _ _ _).2 rfl), rfl⟩, rfl⟩
+  · refine ⟨((0, 1, 0) : Int × Int × Int), 0,
+      ⟨lev_eq negF (by norm_num) ((two_one _ _ _ _).2 rfl),
+        lev_eq negF (by norm_num) ((two_one _ _ _ _).2 rfl)⟩,
+      ⟨sg_zero _, 0, sg_zero _, d_zero⟩, rfl⟩
+  · rintro ⟨x', hG, hmk⟩
+    have hGB : negSubAC.mem x'.1 := (two_one _ _ _ _).1 hG
+    have hd0 := (negF.zero_le _ (by norm_num) _).1 x'.2.2
+    have h1 : x'.1.1 + x'.1.2.1 = 0 := congrArg (fun w : Int × Int × Int => w.2.2) hd0
+    obtain ⟨u, v, hu, ⟨hv, a, ha, rfl⟩, he⟩ := page_exact negF 2 2 _ _ hmk
+    have huC : negSubBC.mem u := two_le1 _ _ _ (by norm_num) hu.1
+    have h2 : x'.1.1 + -1 = u.1 + 0 := congrArg (fun w : Int × Int × Int => w.1) he
+    have := huC
+    simp only [negSubBC, negSubAC] at this h2 hGB
     omega
 
-/-! ## Assemble Main Theorem -/
+end conc
 
-private theorem main_proof : type_of% @OMA.S_mo_293725.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro C F r hr
-    refine ⟨⟨fun p => pageDiff F r hr p, fun p x => rfl, fun p c => pageDiff_sq F r hr p c⟩, ?_⟩
-    intro p
-    exact ⟨pageMap F r hr p, fun y hy => rfl,
-      ⟨pageMap_injective F r hr p, pageMap_surjective F r hr p⟩⟩
-  · intro C F G r hr
-    refine ⟨?_, ?_⟩
-    · intro p q x hxG
-      exact ⟨pageDiffRep F r p x, G.d_inv q x.1 hxG, rfl⟩
-    · intro p q c hc
-      exact directFilt_implies_recurrentFilt F G r p q c hc
-  · intro C F G hstrict r hr p q c
-    exact ⟨directFilt_implies_recurrentFilt F G r p q c,
-      recurrentFilt_implies_directFilt_of_strict F G hstrict r hr p q c⟩
-  · exact ⟨pos_d_nonzero, pos_isStrictPair, pos_nontrivial_direct⟩
-  · exact neg_counterexample
+end OMA.S_mo_293725
 
-end OMA.P_mo_293725
-
+open OMA.S_mo_293725 in
 theorem OMA.solution : type_of% @OMA.S_mo_293725.main :=
-  OMA.P_mo_293725.main_proof
+  ⟨fun C F r hr => part1 C F r hr, fun C F G r hr => part2 C F G r hr,
+    fun C F G hS r hr p q c => part3 C F G hS r hr p q c, part4, part5⟩
