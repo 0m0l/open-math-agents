@@ -1,2624 +1,1521 @@
 import OMAReductions.R_Hilbert5_hilbert_fifth_problem_R2
-import Mathlib
+import Mathlib.Analysis.Analytic.Inverse
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 
 /-!
-# Cartan's Automatic Analyticity (`Hilbert5.R1.H3`)
+# Proof of `Hilbert5.hilbert_fifth_problem.R2.H3` (Cartan Automatic Analyticity)
 
-Every continuous group homomorphism `α : L →* L` of a finite-dimensional real-analytic
-Lie group is real-analytic (`ContMDiff (𝓡 n) (𝓡 n) ω α`).
+We prove that every continuous group endomorphism `α : L →* L` of a finite-dimensional
+real-analytic Lie group `L` modeled on `EuclideanSpace ℝ (Fin n)` is real-analytic
+(`ContMDiff (𝓡 n) (𝓡 n) ω α`), completely from scratch without Lie algebras or
+Campbell-Baker-Hausdorff:
 
-Proof outline:
-1. By left-translation invariance of `LieGroup (𝓡 n) ω L`, reduce to `AnalyticAt ℝ f 0`
-   for the chart-conjugate continuous local homomorphism `f : E → E` of the real-analytic
-   local group `(μ, ι)` on `E = EuclideanSpace ℝ (Fin n)`.
-2. Prove `HasFDerivAt f A 0` by averaging against a smooth compactly supported bump
-   `ContDiffBump.normed`, applying the change of variables formula (`integral_image_eq_integral_abs_det_fderiv_smul`),
-   differentiation under the integral (`hasFDerivAt_integral_of_dominated_loc_of_lip`),
-   and the strict local inverse theorem (`HasStrictFDerivAt.localInverse`).
-3. Translate `HasFDerivAt f A 0` via `f u = μ (f x, f (μ (ι x, u)))` to obtain the
-   real-analytic radial ODE `z'(t) = F (z t) v` for `z(t) = (t • v, f (t • v))`.
-4. Solve `z'(t) = F (z t) v` with an explicit multilinear power series `c_k` bounded by
-   the Cauchy majorant `A * B^(k - 1) / k^2`, identify `z` with the series via Gronwall
-   uniqueness (`ODE_solution_unique_of_mem_Icc`), and conclude `AnalyticAt ℝ f 0`.
-
-Credit: @yhay81
-
-Port note: Hilbert5.hilbert_fifth_problem.R2.H3 is the merged step R1.H3 with the
-extra (unused) hypothesis `2 ≤ n`. This file is the merged proof of R1.H3 by @yhay81
-with the final intro adjusted. All mathematical credit goes to the original author.
+1. Construct the local exponential map directly as a `FormalMultilinearSeries`
+   `expSeries q` via `FormalMultilinearSeries.comp` and `continuousMultilinearCurryRightEquiv'`,
+   prove positive convergence radius via Poeschel finite-sum induction, and verify the
+   flow ODE using `FormalMultilinearSeries.derivSeries_apply_diag` and `HasFPowerSeriesAt.comp`.
+2. Express local group multiplication `m` and its right infinitesimal generator `L_op`
+   in chart coordinates around `1 : L`, proving analyticity and the associativity
+   differential identity `D₂ m(x, y) ∘ L_op(y) = L_op(m(x, y))`.
+3. Use Gronwall uniqueness (`dist_le_of_trajectories_ODE_of_mem`) to prove local
+   additivity of `exp_loc`, extend globally to `expFull : E → L` via `(expG (v / N)) ^ N`,
+   and obtain analytic 1-parameter subgroups `t ↦ expFull (t • v)` plus an injective ball.
+4. Prove uniqueness of continuous 1-parameter subgroups (`η t = expFull (t • w)`)
+   by dyadic halving inside the injective ball.
+5. Use coordinates of the second kind `Ψ x = ∏_i expFull (x i • e_i)`: `Ψ` is real-analytic
+   with `fderiv (e ∘ Ψ) 0 = id` and therefore has a real-analytic local inverse via
+   `OpenPartialHomeomorph.analyticAt_symm'`, while `α (Ψ x) = ∏_i expFull (x i • w_i)` is
+   manifestly real-analytic; hence `α` is real-analytic at `1` and by left translation everywhere.
 -/
 
-namespace Hilbert5R1H3
+-- Credit: @walterreade
 
-open Filter Set Topology Metric MeasureTheory
-open scoped Manifold ContDiff BigOperators ENNReal NNReal
+open Set Topology Filter TopologicalSpace Finset
+open scoped Manifold ContDiff NNReal ENNReal
 
-/- ### Part 0: Smoothness of `ContinuousLinearMap.det` on `EuclideanSpace ℝ (Fin n)` -/
+noncomputable section
 
-private lemma contDiff_det_euclidean (n : ℕ) :
-    ContDiff ℝ ∞ (fun T : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) => T.det) := by
-  let b := EuclideanSpace.basisFun (Fin n) ℝ
-  have hdet : (fun T : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) => T.det) =
-      fun T => ∑ σ : Equiv.Perm (Fin n),
-        (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin n, (T (b i)) (σ i) := by
-    ext T
-    change LinearMap.det (T.toLinearMap) = _
-    rw [← LinearMap.det_toMatrix b.toBasis, Matrix.det_apply]
-    apply Finset.sum_congr rfl
-    intro σ _
-    rw [Units.smul_def, zsmul_eq_mul]
-    congr 1
-    apply Finset.prod_congr rfl
-    intro i _
-    change (LinearMap.toMatrix b.toBasis b.toBasis T.toLinearMap) (σ i) i = (T (b i)) (σ i)
-    simp [LinearMap.toMatrix_apply, b]
-  rw [hdet]
-  refine ContDiff.sum (fun σ _ => ContDiff.mul contDiff_const (contDiff_prod (fun i _ => ?_)))
-  have hlin : ContDiff ℝ ∞
-      (fun T : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) =>
-        (EuclideanSpace.proj (σ i)).comp (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin n)) (b i)) T) :=
-    ContinuousLinearMap.contDiff _
-  exact hlin
+namespace OMA.P_Hilbert5_R2_H3
 
-/- ### Part 1: Local-group structure and bump-averaging differentiability at 0 -/
+-- ============================================================================
+-- Section 1: Real-Analytic Exponential Power Series for Autonomous Linear-in-v ODE
+-- ============================================================================
 
-private structure LocalAnalyticGroupHom (n : ℕ) where
-  μ : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)
-  ι : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)
-  f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)
-  ρ : ℝ
-  hρ : 0 < ρ
-  hμ_an : AnalyticAt ℝ μ (0, 0)
-  hι_an : AnalyticAt ℝ ι 0
-  hf_cont : ContinuousOn f (ball 0 ρ)
-  hf_zero : f 0 = 0
-  hι_zero : ι 0 = 0
-  hμ_left_id : ∀ y ∈ ball 0 ρ, μ (0, y) = y
-  hμ_right_id : ∀ x ∈ ball 0 ρ, μ (x, 0) = x
-  hμ_assoc : ∀ x ∈ ball 0 ρ, ∀ y ∈ ball 0 ρ, ∀ z ∈ ball 0 ρ, μ (x, μ (y, z)) = μ (μ (x, y), z)
-  hμ_inv_left : ∀ x ∈ ball 0 ρ, ∀ y ∈ ball 0 ρ, μ (ι x, μ (x, y)) = y
-  hμ_inv_right : ∀ x ∈ ball 0 ρ, ∀ z ∈ ball 0 ρ, μ (x, μ (ι x, z)) = z
-  hf_hom : ∀ x ∈ ball 0 ρ, ∀ y ∈ ball 0 ρ, f (μ (x, y)) = μ (f x, f y)
+section ExpSeries
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Recursive formal multilinear series solving `d/dt exp(t • v) = L(exp(t • v)) v`,
+where `q` is the formal power series of `L : E → (E →L[ℝ] E)` at `0`. -/
+def expSeries (q : FormalMultilinearSeries ℝ E (E →L[ℝ] E)) :
+    FormalMultilinearSeries ℝ E E
+  | 0 => 0
+  | m + 1 =>
+    ((m + 1 : ℝ)⁻¹) •
+      (continuousMultilinearCurryRightEquiv' ℝ m E E).symm
+        (∑ c : Composition m,
+          (q c.length).compAlongComposition
+            (fun k => if _ : k ≤ m then expSeries q k else 0) c)
+
+lemma expSeries_zero (q : FormalMultilinearSeries ℝ E (E →L[ℝ] E)) :
+    expSeries q 0 = 0 := by
+  rw [expSeries]
+
+lemma expSeries_succ (q : FormalMultilinearSeries ℝ E (E →L[ℝ] E)) (m : ℕ) :
+    expSeries q (m + 1) =
+      ((m + 1 : ℝ)⁻¹) •
+        (continuousMultilinearCurryRightEquiv' ℝ m E E).symm ((q.comp (expSeries q)) m) := by
+  rw [expSeries]
+  congr 2
+  dsimp only [FormalMultilinearSeries.comp, FormalMultilinearSeries.compAlongComposition]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  refine ContinuousMultilinearMap.ext fun v => ?_
+  simp only [ContinuousMultilinearMap.compAlongComposition_apply]
+  exact congr_arg (q c.length) (funext fun i => by
+    show (if _ : c.blocksFun i ≤ m then expSeries q (c.blocksFun i) else 0) (v ∘ c.embedding i) =
+      expSeries q (c.blocksFun i) (v ∘ c.embedding i)
+    simp [c.blocksFun_le i])
+
+lemma expSeries_succ_apply_const (q : FormalMultilinearSeries ℝ E (E →L[ℝ] E)) (m : ℕ) (v : E) :
+    expSeries q (m + 1) (fun _ => v) =
+      ((m + 1 : ℝ)⁻¹) • (((q.comp (expSeries q)) m (fun _ => v)) v) := by
+  rw [expSeries_succ]
+  simp only [smul_apply, continuousMultilinearCurryRightEquiv_symm_apply']
+  rfl
+
+lemma expSeries_one_apply (q : FormalMultilinearSeries ℝ E (E →L[ℝ] E)) (v : Fin 1 → E) :
+    expSeries q 1 v = (q 0 (fun _ => 0)) (v 0) := by
+  rw [expSeries_succ q 0]
+  simp only [Nat.cast_zero, zero_add, inv_one, one_smul,
+    continuousMultilinearCurryRightEquiv_symm_apply', FormalMultilinearSeries.comp_coeff_zero']
+  rfl
+
+lemma expSeries_one_eq_id (q : FormalMultilinearSeries ℝ E (E →L[ℝ] E))
+    (hq0 : q 0 (fun _ => 0) = ContinuousLinearMap.id ℝ E) :
+    expSeries q 1 = (continuousMultilinearCurryFin1 ℝ E E).symm (ContinuousLinearMap.id ℝ E) := by
+  ext v
+  rw [expSeries_one_apply, hq0]
+  simp
+
+/-- Combinatorial Poeschel sum bound relating compositions of sizes `1..n` to powers of a finite sum. -/
+lemma comp_sum_bound (n : ℕ) (p : ℕ → ℝ) (hp : ∀ k, 0 ≤ p k) {r a : ℝ}
+    (hr : 0 ≤ r) (ha : 0 ≤ a) :
+    ∑ m ∈ Finset.Ico 1 (n + 1),
+        a ^ m * ∑ c : Composition m, r ^ c.length * ∏ j, p (c.blocksFun j) ≤
+      ∑ j ∈ Finset.Ico 1 (n + 1), r ^ j * (∑ k ∈ Finset.Ico 1 (n + 1), a ^ k * p k) ^ j := by
+  calc
+    ∑ m ∈ Finset.Ico 1 (n + 1),
+        a ^ m * ∑ c : Composition m, r ^ c.length * ∏ j, p (c.blocksFun j)
+      = ∑ m ∈ Finset.Ico 1 (n + 1),
+          ∑ c : Composition m, ∏ j, r * (a ^ c.blocksFun j * p (c.blocksFun j)) := by
+        simp_rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun c _ => ?_
+        rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
+          Composition.sum_blocksFun, Finset.prod_const, Finset.card_fin]
+        ring
+    _ ≤ ∑ d ∈ FormalMultilinearSeries.compPartialSumTarget 1 (n + 1) (n + 1),
+          ∏ j : Fin d.2.length, r * (a ^ d.2.blocksFun j * p (d.2.blocksFun j)) := by
+        rw [Finset.sum_sigma']
+        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ ?_
+        · rintro ⟨m, c⟩ hmc
+          simp only [Finset.mem_sigma, Finset.mem_Ico, Finset.mem_univ, and_true] at hmc
+          rw [FormalMultilinearSeries.mem_compPartialSumTarget_iff]
+          exact ⟨c.length_pos_of_pos (by omega), c.length_le.trans_lt hmc.2,
+            fun j => (c.blocksFun_le j).trans_lt hmc.2⟩
+        · intro x _ _
+          exact Finset.prod_nonneg fun j _ => by positivity [hp (x.2.blocksFun j)]
+    _ = ∑ e ∈ FormalMultilinearSeries.compPartialSumSource 1 (n + 1) (n + 1),
+          ∏ j : Fin e.1, r * (a ^ e.2 j * p (e.2 j)) := by
+        symm
+        apply FormalMultilinearSeries.compChangeOfVariables_sum
+        rintro ⟨k, blocksFun⟩ H
+        have K : (FormalMultilinearSeries.compChangeOfVariables 1 (n + 1) (n + 1) ⟨k, blocksFun⟩ H).2.length = k := by
+          simp
+        congr 2 <;> try rw [K]
+        rw [Fin.heq_fun_iff K.symm]
+        intro j
+        rw [FormalMultilinearSeries.compChangeOfVariables_blocksFun]
+    _ = ∑ j ∈ Finset.Ico 1 (n + 1), r ^ j * (∑ k ∈ Finset.Ico 1 (n + 1), a ^ k * p k) ^ j := by
+        rw [FormalMultilinearSeries.compPartialSumSource,
+          ← Finset.sum_sigma' (Finset.Ico 1 (n + 1))
+            (fun k : ℕ => (Fintype.piFinset fun _ : Fin k => Finset.Ico 1 (n + 1) : Finset (Fin k → ℕ)))
+            (fun _ e => ∏ j, r * (a ^ e j * p (e j)))]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        simp only [← @MultilinearMap.mkPiAlgebra_apply ℝ (Fin j) _ ℝ]
+        simp only [← MultilinearMap.map_sum_finset (MultilinearMap.mkPiAlgebra ℝ (Fin j) ℝ)
+          fun _ (m : ℕ) => r * (a ^ m * p m)]
+        simp [← Finset.mul_sum, mul_pow]
+
+/-- If `q` has positive radius of convergence, then `expSeries q` has positive radius of convergence. -/
+lemma expSeries_radius_pos (q : FormalMultilinearSeries ℝ E (E →L[ℝ] E))
+    (hq : 0 < q.radius) :
+    0 < (expSeries q).radius := by
+  obtain ⟨ρ, hρ_pos, hρ_lt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hq
+  have hρ_pos' : (0 : ℝ) < (ρ : ℝ) := by exact_mod_cast hρ_pos
+  have hsum := q.summable_norm_mul_pow hρ_lt
+  -- Obtain a uniform upper bound D > 0 on ‖q k‖ * ρ^k
+  have hbdd : ∃ D : ℝ, 0 < D ∧ ∀ k : ℕ, ‖q k‖ * (ρ : ℝ) ^ k ≤ D := by
+    refine ⟨(∑' k, ‖q k‖ * (ρ : ℝ) ^ k) + 1, ?_, fun k => ?_⟩
+    · have h0 : 0 ≤ ∑' k, ‖q k‖ * (ρ : ℝ) ^ k := tsum_nonneg fun k => by positivity
+      linarith
+    · have hle := hsum.le_tsum k (fun j _ => by positivity)
+      linarith
+  obtain ⟨D, hD_pos, hD⟩ := hbdd
+  let r : ℝ := (ρ : ℝ)⁻¹
+  have hr_pos : 0 < r := inv_pos.mpr hρ_pos'
+  have hq_bound : ∀ k : ℕ, ‖q k‖ ≤ D * r ^ k := by
+    intro k
+    have h1 := hD k
+    have hpow : (0 : ℝ) < (ρ : ℝ) ^ k := pow_pos hρ_pos' k
+    calc ‖q k‖ = (‖q k‖ * (ρ : ℝ) ^ k) * ((ρ : ℝ) ^ k)⁻¹ := by
+          rw [mul_inv_cancel_right₀ hpow.ne']
+      _ ≤ D * ((ρ : ℝ) ^ k)⁻¹ := by gcongr
+      _ = D * r ^ k := by rw [inv_pow]
+  let a : ℝ := (4 * D * r)⁻¹
+  have ha_pos : 0 < a := by positivity
+  let Q : ℕ → ℝ := fun k => ‖expSeries q k‖
+  have hQ_nonneg : ∀ k, 0 ≤ Q k := fun k => norm_nonneg _
+  have hQ1 : Q 1 ≤ D := by
+    have h1 : expSeries q 1 =
+        (continuousMultilinearCurryRightEquiv' ℝ 0 E E).symm ((q.comp (expSeries q)) 0) := by
+      rw [expSeries_succ q 0]; simp
+    have hnorm : Q 1 = ‖(q.comp (expSeries q)) 0‖ := by
+      dsimp only [Q]; rw [h1, LinearIsometryEquiv.norm_map]
+    rw [hnorm]
+    have hcomp0 : (q.comp (expSeries q)) 0 = q 0 :=
+      FormalMultilinearSeries.comp_coeff_zero'' q (expSeries q)
+    rw [hcomp0]
+    simpa using hq_bound 0
+  have hQ_step : ∀ m : ℕ, 1 ≤ m →
+      Q (m + 1) ≤ D * ∑ c : Composition m, r ^ c.length * ∏ j, Q (c.blocksFun j) := by
+    intro m hm
+    have h1 : Q (m + 1) = (m + 1 : ℝ)⁻¹ * ‖(q.comp (expSeries q)) m‖ := by
+      dsimp only [Q]
+      rw [expSeries_succ q m, norm_smul, Real.norm_of_nonneg (by positivity),
+        LinearIsometryEquiv.norm_map]
+    rw [h1]
+    have hinv_le : (m + 1 : ℝ)⁻¹ ≤ 1 := by
+      rw [inv_le_one₀ (by positivity)]; linarith
+    have hcomp_def : (q.comp (expSeries q)) m = ∑ c : Composition m, q.compAlongComposition (expSeries q) c := rfl
+    let term : Composition m → (E [×m]→L[ℝ] (E →L[ℝ] E)) := fun c => q.compAlongComposition (expSeries q) c
+    calc (m + 1 : ℝ)⁻¹ * ‖(q.comp (expSeries q)) m‖
+        ≤ 1 * ‖(q.comp (expSeries q)) m‖ := by gcongr
+      _ = ‖∑ c : Composition m, term c‖ := by
+          rw [one_mul, hcomp_def]
+      _ ≤ ∑ c : Composition m, ‖term c‖ := norm_sum_le Finset.univ term
+      _ ≤ ∑ c : Composition m, ‖q c.length‖ * ∏ j, Q (c.blocksFun j) := by
+          refine Finset.sum_le_sum fun c _ => q.compAlongComposition_norm (expSeries q) c
+      _ ≤ ∑ c : Composition m, (D * r ^ c.length) * ∏ j, Q (c.blocksFun j) := by
+          refine Finset.sum_le_sum fun c _ => ?_
+          have hprod : 0 ≤ ∏ j, Q (c.blocksFun j) := Finset.prod_nonneg fun j _ => hQ_nonneg _
+          exact mul_le_mul_of_nonneg_right (hq_bound c.length) hprod
+      _ = D * ∑ c : Composition m, r ^ c.length * ∏ j, Q (c.blocksFun j) := by
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun c _ => by ring
+  -- Poeschel induction: S n = ∑_{k=1}^n a^k Q_k ≤ 2 * a * D for all n
+  let S : ℕ → ℝ := fun n => ∑ k ∈ Finset.Ico 1 (n + 1), a ^ k * Q k
+  have hS_bound : ∀ n : ℕ, S n ≤ 2 * a * D := by
+    intro n
+    induction n with
+    | zero =>
+      simp only [S, Finset.Ico_self, Finset.sum_empty]
+      positivity
+    | succ n ih =>
+      have hsplit : S (n + 1) = a * Q 1 + ∑ m ∈ Finset.Ico 1 (n + 1), a ^ (m + 1) * Q (m + 1) := by
+        dsimp only [S]
+        have h1 : Finset.Ico 1 (n + 2) = insert 1 (Finset.Ico 2 (n + 2)) := by
+          ext k; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+        rw [h1, Finset.sum_insert (by simp), pow_one]
+        congr 1
+        refine Finset.sum_bij (fun k _ => k - 1) ?_ ?_ ?_ ?_
+        · intro k hk; simp only [Finset.mem_Ico] at hk ⊢; omega
+        · intro k₁ hk₁ k₂ hk₂ heq; simp only [Finset.mem_Ico] at hk₁ hk₂; omega
+        · intro m hm; refine ⟨m + 1, ?_, by omega⟩; simp only [Finset.mem_Ico] at hm ⊢; omega
+        · intro k hk; simp only [Finset.mem_Ico] at hk; rw [Nat.sub_add_cancel (by omega)]
+      have hterm1 : a * Q 1 ≤ a * D := mul_le_mul_of_nonneg_left hQ1 ha_pos.le
+      have hterm2 : ∑ m ∈ Finset.Ico 1 (n + 1), a ^ (m + 1) * Q (m + 1) ≤
+          a * D * ∑ j ∈ Finset.Ico 1 (n + 1), (r * S n) ^ j := by
+        calc ∑ m ∈ Finset.Ico 1 (n + 1), a ^ (m + 1) * Q (m + 1)
+            ≤ ∑ m ∈ Finset.Ico 1 (n + 1),
+                a ^ (m + 1) * (D * ∑ c : Composition m, r ^ c.length * ∏ j, Q (c.blocksFun j)) := by
+              refine Finset.sum_le_sum fun m hm => ?_
+              rw [Finset.mem_Ico] at hm
+              exact mul_le_mul_of_nonneg_left (hQ_step m hm.1) (pow_nonneg ha_pos.le _)
+          _ = a * D * ∑ m ∈ Finset.Ico 1 (n + 1),
+                a ^ m * ∑ c : Composition m, r ^ c.length * ∏ j, Q (c.blocksFun j) := by
+              rw [Finset.mul_sum]
+              refine Finset.sum_congr rfl fun m _ => by rw [pow_succ']; ring
+          _ ≤ a * D * ∑ j ∈ Finset.Ico 1 (n + 1), r ^ j * (S n) ^ j := by
+              exact mul_le_mul_of_nonneg_left (comp_sum_bound n Q hQ_nonneg hr_pos.le ha_pos.le) (by positivity)
+          _ = a * D * ∑ j ∈ Finset.Ico 1 (n + 1), (r * S n) ^ j := by
+              congr 1; refine Finset.sum_congr rfl fun j _ => (mul_pow r (S n) j).symm
+      have hrS : r * S n ≤ 1 / 2 := by
+        calc r * S n ≤ r * (2 * a * D) := mul_le_mul_of_nonneg_left ih hr_pos.le
+          _ = 1 / 2 := by
+              dsimp only [a]
+              field_simp [hD_pos.ne', hr_pos.ne']
+              ring
+      have hrS_nonneg : 0 ≤ r * S n :=
+        mul_nonneg hr_pos.le (Finset.sum_nonneg fun k _ => mul_nonneg (pow_nonneg ha_pos.le k) (hQ_nonneg k))
+      have hgeom : ∑ j ∈ Finset.Ico 1 (n + 1), (r * S n) ^ j ≤ 1 := by
+        have h1 : ∑ j ∈ Finset.Ico 1 (n + 1), (r * S n) ^ j ≤
+            ∑ j ∈ Finset.Ico 1 (n + 1), (1 / 2 : ℝ) ^ j :=
+          Finset.sum_le_sum fun j _ => pow_le_pow_left₀ hrS_nonneg hrS j
+        have h2 : ∑ j ∈ Finset.Ico 1 (n + 1), (1 / 2 : ℝ) ^ j = 1 - (1 / 2 : ℝ) ^ n := by
+          clear h1 hrS hrS_nonneg hterm1 hterm2 hsplit ih
+          induction n with
+          | zero => simp
+          | succ m ihm =>
+            rw [Finset.sum_Ico_succ_top (by omega), ihm, pow_succ]
+            ring
+        have h3 : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ n := by positivity
+        linarith
+      calc S (n + 1) ≤ a * D + a * D * ∑ j ∈ Finset.Ico 1 (n + 1), (r * S n) ^ j := by linarith
+        _ ≤ a * D + a * D * 1 := by nlinarith [mul_pos ha_pos hD_pos]
+        _ = 2 * a * D := by ring
+  -- Deduce positive radius via le_radius_of_bound
+  let a_nn : ℝ≥0 := ⟨a, ha_pos.le⟩
+  have hle_rad : (a_nn : ℝ≥0∞) ≤ (expSeries q).radius := by
+    refine FormalMultilinearSeries.le_radius_of_bound (expSeries q) (2 * a * D) (r := a_nn) fun k => ?_
+    change Q k * a ^ k ≤ 2 * a * D
+    rcases k with _ | k
+    · simp only [Q, expSeries_zero, norm_zero, pow_zero, mul_one]; positivity
+    · have hmem : k + 1 ∈ Finset.Ico 1 (k + 2) := by simp
+      have hsingle : a ^ (k + 1) * Q (k + 1) ≤ S (k + 1) :=
+        Finset.single_le_sum (fun j _ => mul_nonneg (pow_nonneg ha_pos.le j) (hQ_nonneg j)) hmem
+      have hbound := hS_bound (k + 1)
+      linarith
+  have ha_nn_pos : (0 : ℝ≥0∞) < (a_nn : ℝ≥0∞) := by
+    exact_mod_cast (show (0 : ℝ≥0) < a_nn from ha_pos)
+  exact ha_nn_pos.trans_le hle_rad
+
+/-- The sum `exp_loc := (expSeries q).sum` satisfies the ODE
+`d/dt exp_loc(t • v) = L(exp_loc(t • v)) v` on a neighborhood of `0`. -/
+lemma hasDerivAt_expSeries_sum [CompleteSpace E]
+    {L : E → E →L[ℝ] E} {q : FormalMultilinearSeries ℝ E (E →L[ℝ] E)}
+    (hL : HasFPowerSeriesAt L q 0) :
+    ∃ r : ℝ, 0 < r ∧
+      (∀ v : E, ‖v‖ < r → HasDerivAt (fun t : ℝ => (expSeries q).sum (t • v))
+        (L ((expSeries q).sum v) v) 1) ∧
+      (∀ v : E, ∀ t : ℝ, ‖t • v‖ < r →
+        HasDerivAt (fun s : ℝ => (expSeries q).sum (s • v))
+          (L ((expSeries q).sum (t • v)) v) t) := by
+  let p := expSeries q
+  have hp_rad : 0 < p.radius := expSeries_radius_pos q hL.radius_pos
+  have hp_series : HasFPowerSeriesOnBall p.sum p 0 p.radius := p.hasFPowerSeriesOnBall hp_rad
+  have hp_at : HasFPowerSeriesAt p.sum p 0 := hp_series.hasFPowerSeriesAt
+  have hp0 : p.sum 0 = 0 := by
+    simpa [FormalMultilinearSeries.sum, p, expSeries_zero] using (hp_series.coeff_zero (fun _ => 0)).symm
+  have hcomp_at : HasFPowerSeriesAt (L ∘ p.sum) (q.comp p) 0 := by
+    have hL' : HasFPowerSeriesAt L q (p.sum 0) := by rwa [hp0]
+    exact hL'.comp hp_at
+  obtain ⟨r₁, hr₁⟩ := hcomp_at
+  have hr_min_pos : 0 < min p.radius r₁ := lt_min hp_rad hr₁.r_pos
+  obtain ⟨ρ, hρ_pos, hρ_lt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hr_min_pos
+  have hρ_pos' : (0 : ℝ) < (ρ : ℝ) := by exact_mod_cast hρ_pos
+  have hρ_p : (ρ : ℝ≥0∞) < p.radius := hρ_lt.trans_le (min_le_left _ _)
+  have hρ_r1 : (ρ : ℝ≥0∞) < r₁ := hρ_lt.trans_le (min_le_right _ _)
+  have hderiv_main : ∀ v : E, ∀ t : ℝ, ‖t • v‖ < (ρ : ℝ) →
+      HasDerivAt (fun s : ℝ => p.sum (s • v)) (L (p.sum (t • v)) v) t := by
+    intro v t htv
+    have htv_lt_ρ : ‖t • v‖ₑ < (ρ : ℝ≥0∞) := by
+      rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+      exact (ENNReal.ofReal_lt_ofReal_iff hρ_pos').mpr htv
+    have htv_enorm : ‖t • v‖ₑ < p.radius := htv_lt_ρ.trans hρ_p
+    have htv_ball : t • v ∈ Metric.eball (0 : E) r₁ := by
+      rw [Metric.mem_eball, edist_zero_right]
+      exact htv_lt_ρ.trans hρ_r1
+    have hfderiv : HasFDerivAt p.sum (p.derivSeries.sum (t • v)) (t • v) :=
+      p.hasFDerivAt_sum htv_enorm
+    have hline : HasDerivAt (fun s : ℝ => s • v) v t := by
+      simpa using (hasDerivAt_id t).smul_const v
+    have hchain : HasDerivAt (p.sum ∘ fun s : ℝ => s • v) ((p.derivSeries.sum (t • v)) v) t :=
+      hfderiv.comp_hasDerivAt t hline
+    -- Show (p.derivSeries.sum (t • v)) v = L (p.sum (t • v)) v
+    have hsum_eq : (p.derivSeries.sum (t • v)) v = L (p.sum (t • v)) v := by
+      have hds_rad : ‖t • v‖ₑ < p.derivSeries.radius :=
+        htv_enorm.trans_le p.radius_le_radius_derivSeries
+      have hds_summ : Summable fun m => p.derivSeries m (fun _ => t • v) :=
+        p.derivSeries.summable (by simpa [Metric.mem_eball, edist_zero_right] using hds_rad)
+      have hcomp_summ : Summable fun m => (q.comp p) m (fun _ => t • v) :=
+        (hr₁.hasSum htv_ball).summable
+      have hL_eq : L (p.sum (t • v)) = (q.comp p).sum (t • v) := by
+        simpa [Function.comp] using hr₁.sum htv_ball
+      rw [hL_eq]
+      dsimp only [FormalMultilinearSeries.sum]
+      change (ContinuousLinearMap.apply ℝ E v) (∑' m, p.derivSeries m (fun _ => t • v)) =
+        (ContinuousLinearMap.apply ℝ E v) (∑' m, (q.comp p) m (fun _ => t • v))
+      rw [(ContinuousLinearMap.apply ℝ E v).map_tsum hds_summ,
+        (ContinuousLinearMap.apply ℝ E v).map_tsum hcomp_summ]
+      congr 1
+      funext m
+      change (p.derivSeries m (fun _ => t • v)) v = ((q.comp p) m (fun _ => t • v)) v
+      have h1 : p.derivSeries m (fun _ => t • v) = t ^ m • p.derivSeries m (fun _ => v) := by
+        have := (p.derivSeries m).map_smul_univ (fun _ : Fin m => t) (fun _ : Fin m => v)
+        simpa [Finset.prod_const, Finset.card_fin] using this
+      have h2 : (q.comp p) m (fun _ => t • v) = t ^ m • (q.comp p) m (fun _ => v) := by
+        have := ((q.comp p) m).map_smul_univ (fun _ : Fin m => t) (fun _ : Fin m => v)
+        simpa [Finset.prod_const, Finset.card_fin] using this
+      rw [h1, h2, smul_apply, smul_apply, p.derivSeries_apply_diag m v]
+      dsimp only [p]
+      rw [expSeries_succ_apply_const q m v, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, smul_smul]
+      congr 1
+      push_cast
+      field_simp [show (m : ℝ) + 1 ≠ 0 by positivity]
+    rwa [hsum_eq] at hchain
+  exact ⟨(ρ : ℝ), hρ_pos', fun v hv => by simpa using hderiv_main v 1 (by simpa using hv), hderiv_main⟩
+
+end ExpSeries
+
+-- ============================================================================
+-- Section 2: Local Real-Analytic Group Coordinates around 1 ∈ L
+-- ============================================================================
 
 private abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
-private lemma exists_radius_contDiffOn {n : ℕ} (G : LocalAnalyticGroupHom n) :
-    ∃ ρ₁ : ℝ, 0 < ρ₁ ∧ ρ₁ ≤ G.ρ ∧
-      ContDiffOn ℝ 2 G.μ (ball (0, 0) ρ₁) ∧
-      ContDiffOn ℝ 2 G.ι (ball 0 ρ₁) := by
-  have hμ2 : ContDiffAt ℝ 2 G.μ (0, 0) :=
-    (G.hμ_an.contDiffAt (n := ω)).of_le (by simp)
-  have hι2 : ContDiffAt ℝ 2 G.ι 0 :=
-    (G.hι_an.contDiffAt (n := ω)).of_le (by simp)
-  obtain ⟨u, hu, hμu⟩ := hμ2.contDiffOn (m := 2) le_rfl (by simp)
-  obtain ⟨v, hv, hιv⟩ := hι2.contDiffOn (m := 2) le_rfl (by simp)
-  obtain ⟨r₁, hr₁, hbr₁⟩ := Metric.mem_nhds_iff.mp hu
-  obtain ⟨r₂, hr₂, hbr₂⟩ := Metric.mem_nhds_iff.mp hv
-  have hρ_pos : 0 < G.ρ := G.hρ
-  refine ⟨min G.ρ (min r₁ r₂), by positivity, min_le_left _ _, ?_, ?_⟩
-  · exact hμu.mono ((Metric.ball_subset_ball (le_trans (min_le_right _ _) (min_le_left _ _))).trans hbr₁)
-  · exact hιv.mono ((Metric.ball_subset_ball (le_trans (min_le_right _ _) (min_le_right _ _))).trans hbr₂)
+section LocalLieCoords
 
-private lemma hasFDerivAt_D1_D2_at_zero {n : ℕ} (G : LocalAnalyticGroupHom n) :
-    (fderiv ℝ G.μ (0, 0)).comp (ContinuousLinearMap.inl ℝ (E n) (E n)) =
-      ContinuousLinearMap.id ℝ (E n) ∧
-    (fderiv ℝ G.μ (0, 0)).comp (ContinuousLinearMap.inr ℝ (E n) (E n)) =
-      ContinuousLinearMap.id ℝ (E n) := by
-  have hμ_diff : HasFDerivAt G.μ (fderiv ℝ G.μ (0, 0)) (0, 0) :=
-    G.hμ_an.differentiableAt.hasFDerivAt
-  constructor
-  · have hcomp : HasFDerivAt (fun x : E n => G.μ (x, 0))
-        ((fderiv ℝ G.μ (0, 0)).comp (ContinuousLinearMap.inl ℝ (E n) (E n))) 0 := by
-      have hμ' : HasFDerivAt G.μ (fderiv ℝ G.μ (0, 0)) ((ContinuousLinearMap.inl ℝ (E n) (E n)) 0) := by
-        simpa using hμ_diff
-      exact HasFDerivAt.comp 0 (g := G.μ) (f := ContinuousLinearMap.inl ℝ (E n) (E n))
-        hμ' (ContinuousLinearMap.inl ℝ (E n) (E n)).hasFDerivAt
-    have heq : (fun x : E n => G.μ (x, 0)) =ᶠ[𝓝 0] id :=
-      Filter.eventually_of_mem (Metric.ball_mem_nhds 0 G.hρ) (fun x hx => G.hμ_right_id x hx)
-    exact (hcomp.congr_of_eventuallyEq heq.symm).unique (hasFDerivAt_id 0)
-  · have hcomp : HasFDerivAt (fun y : E n => G.μ (0, y))
-        ((fderiv ℝ G.μ (0, 0)).comp (ContinuousLinearMap.inr ℝ (E n) (E n))) 0 := by
-      have hμ' : HasFDerivAt G.μ (fderiv ℝ G.μ (0, 0)) ((ContinuousLinearMap.inr ℝ (E n) (E n)) 0) := by
-        simpa using hμ_diff
-      exact HasFDerivAt.comp 0 (g := G.μ) (f := ContinuousLinearMap.inr ℝ (E n) (E n))
-        hμ' (ContinuousLinearMap.inr ℝ (E n) (E n)).hasFDerivAt
-    have heq : (fun y : E n => G.μ (0, y)) =ᶠ[𝓝 0] id :=
-      Filter.eventually_of_mem (Metric.ball_mem_nhds 0 G.hρ) (fun y hy => G.hμ_left_id y hy)
-    exact (hcomp.congr_of_eventuallyEq heq.symm).unique (hasFDerivAt_id 0)
+lemma extChartAt_coe_eq {n : ℕ} {L : Type} [TopologicalSpace L] [ChartedSpace (E n) L] (x : L) :
+    (extChartAt (𝓡 n) x : L → E n) = chartAt (E n) x := by
+  ext y; simp [extChartAt]
 
-set_option maxHeartbeats 800000 in
-private lemma hasFDerivAt_zero_of_local_hom {n : ℕ} (G : LocalAnalyticGroupHom n) :
-    ∃ A : E n →L[ℝ] E n, HasFDerivAt G.f A 0 := by
-  obtain ⟨ρ₁, hρ₁, hρ₁_le, hμ2, hι2⟩ := exists_radius_contDiffOn G
-  have hμ_diff : ∀ p ∈ ball (0, 0) ρ₁, DifferentiableAt ℝ G.μ p := fun p hp =>
-    (hμ2.contDiffAt (Metric.isOpen_ball.mem_nhds hp)).differentiableAt (by decide)
-  have hι_diff : ∀ x ∈ ball 0 ρ₁, DifferentiableAt ℝ G.ι x := fun x hx =>
-    (hι2.contDiffAt (Metric.isOpen_ball.mem_nhds hx)).differentiableAt (by decide)
-  let D1 : E n × E n → (E n →L[ℝ] E n) :=
-    fun p => (fderiv ℝ G.μ p).comp (ContinuousLinearMap.inl ℝ (E n) (E n))
-  let D2 : E n × E n → (E n →L[ℝ] E n) :=
-    fun p => (fderiv ℝ G.μ p).comp (ContinuousLinearMap.inr ℝ (E n) (E n))
-  have hD1_cont : ContDiffOn ℝ 1 D1 (ball (0, 0) ρ₁) := by
-    have hfd : ContDiffOn ℝ 1 (fderiv ℝ G.μ) (ball (0, 0) ρ₁) :=
-      hμ2.fderiv_of_isOpen Metric.isOpen_ball (m := 1) (by decide)
-    exact (ContinuousLinearMap.compL ℝ (E n) (E n × E n) (E n)
-      |>.flip (ContinuousLinearMap.inl ℝ (E n) (E n))).contDiff.comp_contDiffOn hfd
-  have hD2_cont : ContDiffOn ℝ 1 D2 (ball (0, 0) ρ₁) := by
-    have hfd : ContDiffOn ℝ 1 (fderiv ℝ G.μ) (ball (0, 0) ρ₁) :=
-      hμ2.fderiv_of_isOpen Metric.isOpen_ball (m := 1) (by decide)
-    exact (ContinuousLinearMap.compL ℝ (E n) (E n × E n) (E n)
-      |>.flip (ContinuousLinearMap.inr ℝ (E n) (E n))).contDiff.comp_contDiffOn hfd
-  have hD1_zero : D1 (0, 0) = ContinuousLinearMap.id ℝ (E n) := (hasFDerivAt_D1_D2_at_zero G).1
-  have hD2_zero : D2 (0, 0) = ContinuousLinearMap.id ℝ (E n) := (hasFDerivAt_D1_D2_at_zero G).2
-  have hf_contAt0 : ContinuousAt G.f 0 := G.hf_cont.continuousAt (Metric.ball_mem_nhds 0 G.hρ)
-  have hι_contAt0 : ContinuousAt G.ι 0 := G.hι_an.continuousAt
-  -- Choose r₁ > 0 small enough that f and ι stay inside ball 0 (ρ₁ / 4) and ‖D1 (0, f y) - id‖ ≤ 1/2
-  have hD1_ev : ∀ᶠ y in 𝓝 (0 : E n),
-      G.f y ∈ ball 0 (ρ₁ / 4) ∧ ‖D1 (0, G.f y) - ContinuousLinearMap.id ℝ (E n)‖ ≤ 1 / 2 := by
-    have h1 : ∀ᶠ y in 𝓝 (0 : E n), G.f y ∈ ball 0 (ρ₁ / 4) :=
-      hf_contAt0.eventually (by rw [G.hf_zero]; exact Metric.ball_mem_nhds 0 (by positivity))
-    have h2 : ContinuousAt (fun y => D1 (0, G.f y)) 0 := by
-      have hD1_at0 : ContinuousAt D1 (0, G.f 0) := by
-        rw [G.hf_zero]
-        exact hD1_cont.continuousOn.continuousAt (Metric.ball_mem_nhds (0, 0) hρ₁)
-      have hpair : ContinuousAt (fun y : E n => ((0 : E n), G.f y)) 0 :=
-        continuousAt_const.prodMk hf_contAt0
-      exact ContinuousAt.comp (g := D1) (f := fun y : E n => ((0 : E n), G.f y)) hD1_at0 hpair
-    have h3 : ∀ᶠ y in 𝓝 (0 : E n), ‖D1 (0, G.f y) - ContinuousLinearMap.id ℝ (E n)‖ < 1 / 2 := by
-      have := h2.eventually (Metric.ball_mem_nhds (D1 (0, G.f 0)) (by norm_num : (0 : ℝ) < 1 / 2))
-      filter_upwards [this] with y hy
-      simpa [G.hf_zero, hD1_zero, Metric.mem_ball, dist_eq_norm] using hy
-    filter_upwards [h1, h3] with y hy1 hy3
-    exact ⟨hy1, hy3.le⟩
-  obtain ⟨r_a, hr_a, hbr_a⟩ := Metric.mem_nhds_iff.mp hD1_ev
-  obtain ⟨r_ι, hr_ι, hbr_ι⟩ := Metric.mem_nhds_iff.mp
-    (hι_contAt0.eventually (by rw [G.hι_zero]; exact Metric.ball_mem_nhds 0 (by positivity : 0 < ρ₁ / 4)))
-  set r₁ : ℝ := min (ρ₁ / 8) (min (r_a / 4) (r_ι / 4))
-  have hr₁ : 0 < r₁ := by positivity
-  have h4r₁ : 4 * r₁ ≤ ρ₁ / 2 := by
-    have : r₁ ≤ ρ₁ / 8 := min_le_left _ _; linarith
-  have hr₁_ra : 3 * r₁ < r_a := by
-    have : r₁ ≤ r_a / 4 := le_trans (min_le_right _ _) (min_le_left _ _); linarith
-  have hr₁_rι : 3 * r₁ < r_ι := by
-    have : r₁ ≤ r_ι / 4 := le_trans (min_le_right _ _) (min_le_right _ _); linarith
-  -- Construct normalized smooth bump ψ supported in ball 0 r₁
-  let φ : ContDiffBump (0 : E n) := ⟨r₁ / 2, r₁, by positivity, by linarith⟩
-  let ψ : E n → ℝ := φ.normed volume
-  have hψ_nonneg : ∀ y, 0 ≤ ψ y := φ.nonneg_normed
-  have hψ_int1 : ∫ y in ball 0 r₁, ψ y = 1 := by
-    have hsupp : Function.support ψ ⊆ ball 0 r₁ := by rw [φ.support_normed_eq]
-    rw [MeasureTheory.setIntegral_eq_integral_of_forall_compl_eq_zero]
-    · exact φ.integral_normed
-    · intro y hy
-      by_contra hne
-      exact hy (hsupp hne)
-  have hψ_contDiff : ContDiff ℝ 1 ψ := φ.contDiff_normed
-  -- Choose r₀ > 0 small enough for change of variables and positive determinant on closedBall 0 (2*r₁)
-  have hK_compact : IsCompact (closedBall (0 : E n) (2 * r₁)) := isCompact_closedBall 0 (2 * r₁)
-  have hdet_pos : ∀ᶠ x in 𝓝 (0 : E n), ∀ z ∈ closedBall (0 : E n) (2 * r₁),
-      0 < (D2 (G.ι x, z)).det ∧ G.μ (G.ι x, z) ∈ ball 0 (3 * r₁) := by
-    have htube : ∀ z : E n, ∃ U V : Set (E n),
-        z ∈ closedBall (0 : E n) (2 * r₁) →
-          U ∈ 𝓝 (0 : E n) ∧ V ∈ 𝓝 z ∧ ∀ x ∈ U, ∀ w ∈ V,
-            0 < (D2 (G.ι x, w)).det ∧ G.μ (G.ι x, w) ∈ ball 0 (3 * r₁) := by
-      intro z
-      by_cases hz : z ∈ closedBall (0 : E n) (2 * r₁)
-      · have hz_ball : z ∈ ball (0 : E n) ρ₁ := by
-          rw [Metric.mem_ball, dist_zero_right]
-          have := Metric.mem_closedBall.mp hz; rw [dist_zero_right] at this; linarith only [this, h4r₁, hr₁]
-        have hfst : ContinuousAt (fun q : E n × E n => G.ι q.1) (0, z) :=
-          ContinuousAt.comp (g := G.ι) (f := Prod.fst) hι_contAt0 continuousAt_fst
-        have hpair_at : ContinuousAt (fun q : E n × E n => (G.ι q.1, q.2)) (0, z) :=
-          hfst.prodMk continuousAt_snd
-        have h0z : ((0 : E n), z) ∈ ball ((0 : E n), (0 : E n)) ρ₁ := by
-          rw [Metric.mem_ball, Prod.dist_eq, dist_self, max_lt_iff]
-          exact ⟨hρ₁, Metric.mem_ball.mp hz_ball⟩
-        have hD2_at : ContinuousAt D2 (G.ι 0, z) := by
-          rw [G.hι_zero]
-          exact hD2_cont.continuousOn.continuousAt (Metric.isOpen_ball.mem_nhds h0z)
-        have hdet_at : ContinuousAt (fun q : E n × E n => (D2 (G.ι q.1, q.2)).det) (0, z) := by
-          have h1 : ContinuousAt (fun T : E n →L[ℝ] E n => T.det) (D2 (G.ι 0, z)) :=
-            (contDiff_det_euclidean n).continuous.continuousAt
-          have h2 : ContinuousAt (fun q : E n × E n => D2 (G.ι q.1, q.2)) (0, z) :=
-            ContinuousAt.comp (g := D2) (f := fun q : E n × E n => (G.ι q.1, q.2)) hD2_at hpair_at
-          exact ContinuousAt.comp (g := fun T : E n →L[ℝ] E n => T.det)
-            (f := fun q : E n × E n => D2 (G.ι q.1, q.2)) h1 h2
-        have hD2_0z : D2 (0, z) = ContinuousLinearMap.id ℝ (E n) := by
-          have hμ_at : HasFDerivAt G.μ (fderiv ℝ G.μ (0, z)) (0, z) := (hμ_diff (0, z) h0z).hasFDerivAt
-          have hcomp : HasFDerivAt (fun w : E n => G.μ (0, w)) (D2 (0, z)) z :=
-            hμ_at.comp z ((hasFDerivAt_const (0 : E n) z).prodMk (hasFDerivAt_id z))
-          have heq : (fun w : E n => G.μ (0, w)) =ᶠ[𝓝 z] id :=
-            Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.ball_subset_ball hρ₁_le hz_ball))
-              (fun w hw => G.hμ_left_id w hw)
-          exact (hcomp.congr_of_eventuallyEq heq.symm).unique (hasFDerivAt_id z)
-        have hdet_val : (D2 (G.ι 0, z)).det = 1 := by
-          rw [G.hι_zero, hD2_0z]; exact LinearMap.det_id
-        have hμ_at : ContinuousAt (fun q : E n × E n => G.μ (G.ι q.1, q.2)) (0, z) := by
-          have h1 : ContinuousAt G.μ (G.ι 0, z) := by
-            rw [G.hι_zero]; exact (hμ_diff (0, z) h0z).continuousAt
-          exact ContinuousAt.comp (g := G.μ) (f := fun q : E n × E n => (G.ι q.1, q.2)) h1 hpair_at
-        have hμ_val : G.μ (G.ι 0, z) ∈ ball 0 (3 * r₁) := by
-          rw [G.hι_zero, G.hμ_left_id z (Metric.ball_subset_ball hρ₁_le hz_ball)]
-          rw [Metric.mem_ball, dist_zero_right]
-          have := Metric.mem_closedBall.mp hz; rw [dist_zero_right] at this; linarith only [this, hr₁]
-        have hev1 : ∀ᶠ q in 𝓝 ((0 : E n), z), 0 < (D2 (G.ι q.1, q.2)).det :=
-          hdet_at.eventually (by dsimp only; rw [hdet_val]; exact Ioi_mem_nhds zero_lt_one)
-        have hev2 : ∀ᶠ q in 𝓝 ((0 : E n), z), G.μ (G.ι q.1, q.2) ∈ ball 0 (3 * r₁) :=
-          hμ_at.eventually (Metric.isOpen_ball.mem_nhds hμ_val)
-        rw [nhds_prod_eq, Filter.eventually_prod_iff] at hev1 hev2
-        obtain ⟨p1, hp1, q1, hq1, hpq1⟩ := hev1
-        obtain ⟨p2, hp2, q2, hq2, hpq2⟩ := hev2
-        refine ⟨{x | p1 x ∧ p2 x}, {w | q1 w ∧ q2 w}, fun _ =>
-          ⟨Filter.inter_mem hp1 hp2, Filter.inter_mem hq1 hq2, fun x hx w hw =>
-            ⟨hpq1 hx.1 hw.1, hpq2 hx.2 hw.2⟩⟩⟩
-      · exact ⟨univ, univ, fun h => (hz h).elim⟩
-    choose U V hUV using htube
-    have hcov : closedBall (0 : E n) (2 * r₁) ⊆ ⋃ z ∈ closedBall (0 : E n) (2 * r₁), interior (V z) := by
-      intro z hz
-      exact Set.mem_biUnion hz (mem_interior_iff_mem_nhds.mpr (hUV z hz).2.1)
-    obtain ⟨t, ht_sub, ht_fin, ht_cov⟩ := hK_compact.elim_finite_subcover_image
-      (fun z _ => isOpen_interior) hcov
-    have hU_mem : (⋂ z ∈ t, U z) ∈ 𝓝 (0 : E n) :=
-      (Filter.biInter_mem ht_fin).mpr (fun z hz => (hUV z (ht_sub hz)).1)
-    filter_upwards [hU_mem] with x hx z hz
-    obtain ⟨z₀, hz₀t, hzz₀⟩ := Set.mem_iUnion₂.mp (ht_cov hz)
-    exact (hUV z₀ (ht_sub hz₀t)).2.2 x (Set.mem_iInter₂.mp hx z₀ hz₀t) z (interior_subset hzz₀)
-  have hshift_ball : ∀ᶠ x in 𝓝 (0 : E n), ∀ y ∈ closedBall (0 : E n) r₁,
-      G.μ (x, y) ∈ ball 0 (2 * r₁) := by
-    have htube : ∀ y : E n, ∃ U V : Set (E n),
-        y ∈ closedBall (0 : E n) r₁ →
-          U ∈ 𝓝 (0 : E n) ∧ V ∈ 𝓝 y ∧ ∀ x ∈ U, ∀ w ∈ V, G.μ (x, w) ∈ ball 0 (2 * r₁) := by
-      intro y
-      by_cases hy : y ∈ closedBall (0 : E n) r₁
-      · have hy_ball : y ∈ ball (0 : E n) ρ₁ := by
-          rw [Metric.mem_ball, dist_zero_right]
-          have := Metric.mem_closedBall.mp hy; rw [dist_zero_right] at this; linarith only [this, h4r₁, hr₁]
-        have h0y : ((0 : E n), y) ∈ ball ((0 : E n), (0 : E n)) ρ₁ := by
-          rw [Metric.mem_ball, Prod.dist_eq, dist_self, max_lt_iff]
-          exact ⟨hρ₁, Metric.mem_ball.mp hy_ball⟩
-        have hμ_at : ContinuousAt G.μ (0, y) := (hμ_diff (0, y) h0y).continuousAt
-        have hval : G.μ (0, y) ∈ ball 0 (2 * r₁) := by
-          rw [G.hμ_left_id y (Metric.ball_subset_ball hρ₁_le hy_ball), Metric.mem_ball, dist_zero_right]
-          have := Metric.mem_closedBall.mp hy; rw [dist_zero_right] at this; linarith only [this, hr₁]
-        have hev : ∀ᶠ q in 𝓝 ((0 : E n), y), G.μ q ∈ ball 0 (2 * r₁) :=
-          hμ_at.eventually (Metric.isOpen_ball.mem_nhds hval)
-        rw [nhds_prod_eq, Filter.eventually_prod_iff] at hev
-        obtain ⟨p1, hp1, q1, hq1, hpq⟩ := hev
-        exact ⟨{x | p1 x}, {w | q1 w}, fun _ => ⟨hp1, hq1, fun x hx w hw => hpq hx hw⟩⟩
-      · exact ⟨univ, univ, fun h => (hy h).elim⟩
-    choose U V hUV using htube
-    have hcov : closedBall (0 : E n) r₁ ⊆ ⋃ y ∈ closedBall (0 : E n) r₁, interior (V y) :=
-      fun y hy => Set.mem_biUnion hy (mem_interior_iff_mem_nhds.mpr (hUV y hy).2.1)
-    obtain ⟨t, ht_sub, ht_fin, ht_cov⟩ := (isCompact_closedBall (0 : E n) r₁).elim_finite_subcover_image
-      (fun y _ => isOpen_interior) hcov
-    have hU_mem : (⋂ y ∈ t, U y) ∈ 𝓝 (0 : E n) :=
-      (Filter.biInter_mem ht_fin).mpr (fun y hy => (hUV y (ht_sub hy)).1)
-    filter_upwards [hU_mem] with x hx y hy
-    obtain ⟨y₀, hy₀t, hyy₀⟩ := Set.mem_iUnion₂.mp (ht_cov hy)
-    exact (hUV y₀ (ht_sub hy₀t)).2.2 x (Set.mem_iInter₂.mp hx y₀ hy₀t) y (interior_subset hyy₀)
-  obtain ⟨r₀, hr₀, hbr₀⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hdet_pos hshift_ball)
-  set r₂ : ℝ := min (r₀ / 2) (r₁ / 2)
-  have hr₂ : 0 < r₂ := by positivity
-  -- Define Ψ and H
-  let Ψ : E n → E n := fun w => ∫ y in ball 0 r₁, ψ y • G.μ (w, G.f y)
-  let K : E n × E n → ℝ := fun p => (D2 (G.ι p.1, p.2)).det * ψ (G.μ (G.ι p.1, p.2))
-  let H : E n → E n := fun x => ∫ z in ball 0 (2 * r₁), K (x, z) • G.f z
-  -- Prove Ψ (G.f x) = H x for x ∈ ball 0 r₂
-  have hΨH : ∀ x ∈ ball 0 r₂, Ψ (G.f x) = H x := by
-    intro x hx
-    have hxr₀ : x ∈ ball 0 r₀ := Metric.ball_subset_ball (by
-      have : r₂ ≤ r₀ / 2 := min_le_left _ _; linarith) hx
-    have hxr₁ : x ∈ ball 0 r₁ := Metric.ball_subset_ball (by
-      have : r₂ ≤ r₁ / 2 := min_le_right _ _; linarith) hx
-    have hxrρ : x ∈ ball 0 G.ρ := Metric.ball_subset_ball (by linarith) hxr₁
-    have hιx_ball : G.ι x ∈ ball 0 (ρ₁ / 4) := hbr_ι (Metric.ball_subset_ball (by linarith) hxr₁)
-    let S : E n → E n := fun z => G.μ (G.ι x, z)
-    let U : Set (E n) := ball 0 (2 * r₁)
-    have hS_fderiv : ∀ z ∈ U, HasFDerivWithinAt S (D2 (G.ι x, z)) U z := by
-      intro z hz
-      have hp : (G.ι x, z) ∈ ball ((0 : E n), (0 : E n)) ρ₁ := by
-        rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-        exact ⟨by have := Metric.mem_ball.mp hιx_ball; linarith,
-               by have := Metric.mem_ball.mp hz; linarith⟩
-      have h1 : HasFDerivAt G.μ (fderiv ℝ G.μ (G.ι x, z)) (G.ι x, z) := (hμ_diff _ hp).hasFDerivAt
-      have h2 : HasFDerivAt S (D2 (G.ι x, z)) z :=
-        h1.comp z ((hasFDerivAt_const (G.ι x) z).prodMk (hasFDerivAt_id z))
-      exact h2.hasFDerivWithinAt
-    have hS_inj : Set.InjOn S U := by
-      intro z₁ hz₁ z₂ hz₂ heq
-      have hz₁ρ : z₁ ∈ ball 0 G.ρ := Metric.ball_subset_ball (by linarith) hz₁
-      have hz₂ρ : z₂ ∈ ball 0 G.ρ := Metric.ball_subset_ball (by linarith) hz₂
-      have h1 := G.hμ_inv_right x hxrρ z₁ hz₁ρ
-      have h2 := G.hμ_inv_right x hxrρ z₂ hz₂ρ
-      calc z₁ = G.μ (x, S z₁) := h1.symm
-        _ = G.μ (x, S z₂) := by rw [heq]
-        _ = z₂ := h2
-    have hcov_ball : ball 0 r₁ ⊆ S '' U := by
-      intro y hy
-      have hy_cl : y ∈ closedBall 0 r₁ := Metric.ball_subset_closedBall hy
-      have hzU : G.μ (x, y) ∈ U := (hbr₀ hxr₀).2 y hy_cl
-      refine ⟨G.μ (x, y), hzU, ?_⟩
-      exact G.hμ_inv_left x hxrρ y (Metric.ball_subset_ball (by linarith) hy)
-    have hchg := MeasureTheory.integral_image_eq_integral_abs_det_fderiv_smul volume
-      Metric.isOpen_ball.measurableSet hS_fderiv hS_inj (fun y => ψ y • G.f (G.μ (x, y)))
-    have hS_cont : ContinuousOn S U := fun z hz => (hS_fderiv z hz).continuousWithinAt
-    have hSU_meas : NullMeasurableSet (S '' U) volume :=
-      (Metric.isOpen_ball.measurableSet.image_of_continuousOn_injOn hS_cont hS_inj).nullMeasurableSet
-    have hLHS : ∫ y in S '' U, ψ y • G.f (G.μ (x, y)) = Ψ (G.f x) := by
-      have heq1 : ∫ y in S '' U, ψ y • G.f (G.μ (x, y)) = ∫ y in ball 0 r₁, ψ y • G.f (G.μ (x, y)) := by
-        apply MeasureTheory.setIntegral_eq_of_subset_of_ae_sdiff_eq_zero hSU_meas hcov_ball
-        filter_upwards with y hy
-        have hy_not : y ∉ Function.support ψ := by rw [φ.support_normed_eq]; exact hy.2
-        simp [Function.notMem_support.mp hy_not]
-      rw [heq1]
-      apply MeasureTheory.setIntegral_congr_fun Metric.isOpen_ball.measurableSet
-      intro y hy
-      dsimp only
-      rw [G.hf_hom x hxrρ y (Metric.ball_subset_ball (by linarith only [h4r₁, hr₁, hρ₁_le]) hy)]
-    have hRHS : ∫ z in U, |(D2 (G.ι x, z)).det| • (ψ (S z) • G.f (G.μ (x, S z))) = H x := by
-      apply MeasureTheory.setIntegral_congr_fun Metric.isOpen_ball.measurableSet
-      intro z hz
-      have hz_cl : z ∈ closedBall 0 (2 * r₁) := Metric.ball_subset_closedBall hz
-      have hdet_gt : 0 < (D2 (G.ι x, z)).det := ((hbr₀ hxr₀).1 z hz_cl).1
-      dsimp only
-      rw [abs_of_pos hdet_gt, G.hμ_inv_right x hxrρ z (Metric.ball_subset_ball (by linarith only [h4r₁, hr₁, hρ₁_le]) hz),
-        smul_smul]
-    rw [← hLHS, hchg, hRHS]
-  -- Step A: HasFDerivAt H H' 0
-  have hH_diff : DifferentiableAt ℝ H 0 := by
-    have hK_c1 : ContDiffOn ℝ 1 K (ball 0 (3 * r₂ / 2) ×ˢ ball 0 (5 * r₁ / 2)) := by
-      have hι_c1 : ContDiffOn ℝ 1 G.ι (ball 0 (3 * r₂ / 2)) :=
-        (hι2.of_le (by decide)).mono (Metric.ball_subset_ball (by
-          have : r₂ ≤ r₁ / 2 := min_le_right _ _; linarith only [this, h4r₁, hr₁]))
-      have hpair : ContDiffOn ℝ 1 (fun p : E n × E n => (G.ι p.1, p.2))
-          (ball 0 (3 * r₂ / 2) ×ˢ ball 0 (5 * r₁ / 2)) :=
-        (hι_c1.comp contDiffOn_fst (fun p hp => hp.1)).prodMk contDiffOn_snd
-      have hmaps : MapsTo (fun p : E n × E n => (G.ι p.1, p.2))
-          (ball 0 (3 * r₂ / 2) ×ˢ ball 0 (5 * r₁ / 2)) (ball (0, 0) ρ₁) := by
-        intro p hp
-        rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-        have hr2_r1 : r₂ ≤ r₁ / 2 := min_le_right _ _
-        have hp1 : p.1 ∈ ball 0 r_ι := Metric.ball_subset_ball (by linarith only [hr2_r1, hr₁_rι, hr₁]) hp.1
-        have hιp_mem : G.ι p.1 ∈ ball 0 (ρ₁ / 4) := hbr_ι hp1
-        have hιp := Metric.mem_ball.mp hιp_mem
-        have hp2 := Metric.mem_ball.mp hp.2
-        exact ⟨by linarith only [hιp, hρ₁], by linarith only [hp2, h4r₁, hr₁]⟩
-      have h1 : ContDiffOn ℝ 1 (fun p : E n × E n => (D2 (G.ι p.1, p.2)).det)
-          (ball 0 (3 * r₂ / 2) ×ˢ ball 0 (5 * r₁ / 2)) :=
-        ((contDiff_det_euclidean n).of_le (by decide)).comp_contDiffOn (hD2_cont.comp hpair hmaps)
-      have h2 : ContDiffOn ℝ 1 (fun p : E n × E n => ψ (G.μ (G.ι p.1, p.2)))
-          (ball 0 (3 * r₂ / 2) ×ˢ ball 0 (5 * r₁ / 2)) :=
-        hψ_contDiff.comp_contDiffOn ((hμ2.of_le (by decide)).comp hpair hmaps)
-      exact h1.mul h2
-    have hK_c1_sub : ContDiffOn ℝ 1 K (closedBall 0 r₂ ×ˢ closedBall 0 (2 * r₁)) :=
-      hK_c1.mono (Set.prod_mono (Metric.closedBall_subset_ball (by linarith))
-        (Metric.closedBall_subset_ball (by linarith)))
-    let Kx : E n × E n → (E n →L[ℝ] ℝ) := fun p =>
-      (fderiv ℝ K p).comp (ContinuousLinearMap.inl ℝ (E n) (E n))
-    have hKx_cont : ContinuousOn Kx (closedBall 0 r₂ ×ˢ closedBall 0 (2 * r₁)) := by
-      have hfd : ContinuousOn (fderiv ℝ K) (ball 0 (3 * r₂ / 2) ×ˢ ball 0 (5 * r₁ / 2)) :=
-        hK_c1.continuousOn_fderiv_of_isOpen (Metric.isOpen_ball.prod Metric.isOpen_ball) le_rfl
-      have hsub : closedBall (0 : E n) r₂ ×ˢ closedBall (0 : E n) (2 * r₁) ⊆
-          ball (0 : E n) (3 * r₂ / 2) ×ˢ ball (0 : E n) (5 * r₁ / 2) :=
-        Set.prod_mono (Metric.closedBall_subset_ball (by linarith only [hr₂]))
-          (Metric.closedBall_subset_ball (by linarith only [hr₁]))
-      exact ((ContinuousLinearMap.compL ℝ (E n) (E n × E n) ℝ
-        |>.flip (ContinuousLinearMap.inl ℝ (E n) (E n))).continuous.comp_continuousOn (hfd.mono hsub))
-    obtain ⟨M_K, hMK⟩ := ((isCompact_closedBall (0 : E n) r₂).prod hK_compact).exists_bound_of_continuousOn hKx_cont
-    obtain ⟨M_f, hMf⟩ := hK_compact.exists_bound_of_continuousOn
-      (G.hf_cont.mono (Metric.closedBall_subset_ball (by linarith)))
-    set M : ℝ := max 0 M_K * max 0 M_f
-    have hM_nn : 0 ≤ M := by positivity
-    let μU : Measure (E n) := volume.restrict (ball 0 (2 * r₁))
-    have : IsFiniteMeasure μU := ⟨by
-      rw [Measure.restrict_apply_univ]
-      exact measure_ball_lt_top⟩
-    have hK_fderiv : ∀ x ∈ ball 0 r₂, ∀ z ∈ ball 0 (2 * r₁),
-        HasFDerivAt (fun x' => K (x', z) • G.f z) ((Kx (x, z)).smulRight (G.f z)) x := by
-      intro x hx z hz
-      have hp : (x, z) ∈ ball 0 (3 * r₂ / 2) ×ˢ ball 0 (5 * r₁ / 2) :=
-        ⟨Metric.ball_subset_ball (by linarith) hx, Metric.ball_subset_ball (by linarith) hz⟩
-      have hKd : HasFDerivAt K (fderiv ℝ K (x, z)) (x, z) :=
-        (hK_c1.differentiableOn (by decide) (x, z) hp).differentiableAt
-          ((Metric.isOpen_ball.prod Metric.isOpen_ball).mem_nhds hp) |>.hasFDerivAt
-      have hKxd : HasFDerivAt (fun x' => K (x', z)) (Kx (x, z)) x := by
-        have hpair : HasFDerivAt (fun x' : E n => (x', z)) (ContinuousLinearMap.inl ℝ (E n) (E n)) x :=
-          (hasFDerivAt_id x).prodMk (hasFDerivAt_const z x)
-        exact HasFDerivAt.comp x (g := K) (f := fun x' : E n => (x', z)) hKd hpair
-      exact hKxd.smul_const (G.f z)
-    have hres := hasFDerivAt_integral_of_dominated_loc_of_lip
-      (μ := μU) (s := ball 0 r₂) (x₀ := 0) (bound := fun _ => M)
-      (F := fun x z => K (x, z) • G.f z) (F' := fun z => (Kx (0, z)).smulRight (G.f z))
-      (Metric.ball_mem_nhds 0 hr₂)
-      (Filter.eventually_of_mem (Metric.ball_mem_nhds 0 hr₂) fun x hx => by
-        refine (ContinuousOn.aestronglyMeasurable ?_ Metric.isOpen_ball.measurableSet)
-        have h1 : ContinuousOn (fun z => K (x, z)) (ball 0 (2 * r₁)) :=
-          hK_c1_sub.continuousOn.comp (continuousOn_const.prodMk continuousOn_id)
-            (fun z hz => ⟨Metric.ball_subset_closedBall hx, Metric.ball_subset_closedBall hz⟩)
-        exact h1.smul (G.hf_cont.mono (Metric.ball_subset_ball (by linarith))))
-      (by
-        have hcont : ContinuousOn (fun z => K (0, z) • G.f z) (closedBall 0 (2 * r₁)) := by
-          have h1 : ContinuousOn (fun z => K (0, z)) (closedBall 0 (2 * r₁)) :=
-            hK_c1_sub.continuousOn.comp (continuousOn_const.prodMk continuousOn_id)
-              (fun z hz => ⟨Metric.mem_closedBall_self hr₂.le, hz⟩)
-          exact h1.smul (G.hf_cont.mono (Metric.closedBall_subset_ball (by linarith)))
-        exact (hcont.integrableOn_compact hK_compact).mono_set Metric.ball_subset_closedBall)
-      (by
-        refine ContinuousOn.aestronglyMeasurable ?_ Metric.isOpen_ball.measurableSet
-        have h1 : ContinuousOn (fun z => Kx (0, z)) (ball 0 (2 * r₁)) :=
-          hKx_cont.comp (continuousOn_const.prodMk continuousOn_id)
-            (fun z hz => ⟨Metric.mem_closedBall_self hr₂.le, Metric.ball_subset_closedBall hz⟩)
-        have h2 : ContinuousOn G.f (ball 0 (2 * r₁)) :=
-          G.hf_cont.mono (Metric.ball_subset_ball (by linarith))
-        have hsmul : Continuous (fun p : (E n →L[ℝ] ℝ) × E n => p.1.smulRight p.2) :=
-          (ContinuousLinearMap.smulRightL ℝ (E n) (E n)).continuous₂
-        exact hsmul.comp_continuousOn (h1.prodMk h2))
-      (by
-        filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with z hz
-        have hconv := convex_ball (0 : E n) r₂
-        refine hconv.lipschitzOnWith_of_nnnorm_fderiv_le
-          (fun x hx => (hK_fderiv x hx z hz).differentiableAt) ?_
-        intro x hx
-        rw [(hK_fderiv x hx z hz).fderiv]
-        rw [← NNReal.coe_le_coe, coe_nnnorm, Real.coe_nnabs, abs_of_nonneg hM_nn]
-        have h1 : ‖(Kx (x, z)).smulRight (G.f z)‖ ≤ ‖Kx (x, z)‖ * ‖G.f z‖ :=
-          le_of_eq (ContinuousLinearMap.norm_smulRight_apply _ _)
-        have h2 : ‖Kx (x, z)‖ ≤ max 0 M_K :=
-          (hMK (x, z) ⟨Metric.ball_subset_closedBall hx, Metric.ball_subset_closedBall hz⟩).trans (le_max_right _ _)
-        have h3 : ‖G.f z‖ ≤ max 0 M_f :=
-          (hMf z (Metric.ball_subset_closedBall hz)).trans (le_max_right _ _)
-        exact h1.trans (mul_le_mul h2 h3 (norm_nonneg _) (le_max_left _ _)))
-      (integrable_const M)
-      (by
-        filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with z hz
-        exact hK_fderiv 0 (Metric.mem_ball_self hr₂) z hz)
-    exact hres.2.differentiableAt
-  -- Step B: HasStrictFDerivAt Ψ (Ψ' 0) 0 with Ψ' 0 invertible
-  let Ψ' : E n → (E n →L[ℝ] E n) := fun w => ∫ y in ball 0 r₁, ψ y • D1 (w, G.f y)
-  have hsub_prod : closedBall (0 : E n) (ρ₁ / 3) ×ˢ closedBall (0 : E n) (ρ₁ / 3) ⊆
-      ball ((0 : E n), (0 : E n)) ρ₁ := by
-    intro p hp
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-    exact ⟨by have := Metric.mem_closedBall.mp hp.1; linarith only [this, hρ₁],
-           by have := Metric.mem_closedBall.mp hp.2; linarith only [this, hρ₁]⟩
-  have hΨ_fderiv : ∀ w ∈ ball 0 (ρ₁ / 4), HasFDerivAt Ψ (Ψ' w) w := by
-    obtain ⟨M_D1, hMD1⟩ := ((isCompact_closedBall (0 : E n) (ρ₁ / 3)).prod
-      (isCompact_closedBall (0 : E n) (ρ₁ / 3))).exists_bound_of_continuousOn
-      (hD1_cont.continuousOn.mono hsub_prod)
-    obtain ⟨M_ψ, hMψ⟩ := (isCompact_closedBall (0 : E n) r₁).exists_bound_of_continuousOn
-      hψ_contDiff.continuous.continuousOn
-    set M := max 0 M_ψ * max 0 M_D1
-    have hM_nn : 0 ≤ M := by positivity
-    let μB : Measure (E n) := volume.restrict (ball 0 r₁)
-    have : IsFiniteMeasure μB := ⟨by rw [Measure.restrict_apply_univ]; exact measure_ball_lt_top⟩
-    have hterm_diff : ∀ w ∈ ball 0 (ρ₁ / 3), ∀ y ∈ ball 0 r₁,
-        HasFDerivAt (fun w' => ψ y • G.μ (w', G.f y)) (ψ y • D1 (w, G.f y)) w := by
-      intro w hw y hy
-      have hfy : G.f y ∈ ball 0 (ρ₁ / 4) := (hbr_a (Metric.ball_subset_ball (by linarith) hy)).1
-      have hp : (w, G.f y) ∈ ball ((0 : E n), (0 : E n)) ρ₁ := by
-        rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-        exact ⟨by have := Metric.mem_ball.mp hw; linarith,
-               by have := Metric.mem_ball.mp hfy; linarith⟩
-      have h1 : HasFDerivAt G.μ (fderiv ℝ G.μ (w, G.f y)) (w, G.f y) := (hμ_diff _ hp).hasFDerivAt
-      have h2 : HasFDerivAt (fun w' => G.μ (w', G.f y)) (D1 (w, G.f y)) w := by
-        have hpair : HasFDerivAt (fun w' : E n => (w', G.f y)) (ContinuousLinearMap.inl ℝ (E n) (E n)) w :=
-          (hasFDerivAt_id w).prodMk (hasFDerivAt_const (G.f y) w)
-        exact HasFDerivAt.comp w (g := G.μ) (f := fun w' : E n => (w', G.f y)) h1 hpair
-      exact h2.const_smul (ψ y)
-    intro w hw
-    have hw_ball : w ∈ ball (0 : E n) (ρ₁ / 3) := Metric.ball_subset_ball (by linarith only [hρ₁]) hw
-    have hres := hasFDerivAt_integral_of_dominated_loc_of_lip
-      (μ := μB) (s := ball 0 (ρ₁ / 3)) (x₀ := w) (bound := fun _ => M)
-      (F := fun w' y => ψ y • G.μ (w', G.f y)) (F' := fun y => ψ y • D1 (w, G.f y))
-      (Metric.isOpen_ball.mem_nhds hw_ball)
-      (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds hw_ball)
-        fun w' hw' => by
-          refine ContinuousOn.aestronglyMeasurable ?_ Metric.isOpen_ball.measurableSet
-          have hf_on : ContinuousOn G.f (ball 0 r₁) := G.hf_cont.mono (Metric.ball_subset_ball (by linarith only [h4r₁, hr₁, hρ₁_le]))
-          have hpair : ContinuousOn (fun y => (w', G.f y)) (ball 0 r₁) := continuousOn_const.prodMk hf_on
-          have hmaps : MapsTo (fun y => (w', G.f y)) (ball 0 r₁) (ball (0, 0) ρ₁) := by
-            intro y hy
-            rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-            have hfy := Metric.mem_ball.mp (hbr_a (Metric.ball_subset_ball (by linarith only [hr₁_ra, hr₁]) hy)).1
-            have hw'd := Metric.mem_ball.mp hw'
-            exact ⟨by linarith only [hw'd, hρ₁], by linarith only [hfy, hρ₁]⟩
-          exact hψ_contDiff.continuous.continuousOn.smul (hμ2.continuousOn.comp hpair hmaps))
-      (by
-        have hcont : ContinuousOn (fun y => ψ y • G.μ (w, G.f y)) (closedBall 0 r₁) := by
-          have hf_on : ContinuousOn G.f (closedBall 0 r₁) :=
-            G.hf_cont.mono (Metric.closedBall_subset_ball (by linarith))
-          have hpair : ContinuousOn (fun y => (w, G.f y)) (closedBall 0 r₁) := continuousOn_const.prodMk hf_on
-          have hmaps : MapsTo (fun y => (w, G.f y)) (closedBall 0 r₁) (ball (0, 0) ρ₁) := by
-            intro y hy
-            rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-            have hfy := Metric.mem_ball.mp (hbr_a (Metric.closedBall_subset_ball (by linarith) hy)).1
-            exact ⟨by have := Metric.mem_ball.mp hw; linarith, by linarith⟩
-          exact hψ_contDiff.continuous.continuousOn.smul (hμ2.continuousOn.comp hpair hmaps)
-        exact (hcont.integrableOn_compact (isCompact_closedBall 0 r₁)).mono_set Metric.ball_subset_closedBall)
-      (by
-        refine ContinuousOn.aestronglyMeasurable ?_ Metric.isOpen_ball.measurableSet
-        have hf_on : ContinuousOn G.f (ball 0 r₁) := G.hf_cont.mono (Metric.ball_subset_ball (by linarith))
-        have hpair : ContinuousOn (fun y => (w, G.f y)) (ball 0 r₁) := continuousOn_const.prodMk hf_on
-        have hmaps : MapsTo (fun y => (w, G.f y)) (ball 0 r₁) (ball (0, 0) ρ₁) := by
-          intro y hy
-          rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-          have hfy := Metric.mem_ball.mp (hbr_a (Metric.ball_subset_ball (by linarith) hy)).1
-          exact ⟨by have := Metric.mem_ball.mp hw; linarith, by linarith⟩
-        exact hψ_contDiff.continuous.continuousOn.smul (hD1_cont.continuousOn.comp hpair hmaps))
-      (by
-        filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with y hy
-        refine (convex_ball (0 : E n) (ρ₁ / 3)).lipschitzOnWith_of_nnnorm_fderiv_le
-          (fun w' hw' => (hterm_diff w' hw' y hy).differentiableAt) ?_
-        intro w' hw'
-        rw [(hterm_diff w' hw' y hy).fderiv]
-        rw [← NNReal.coe_le_coe, coe_nnnorm, Real.coe_nnabs, abs_of_nonneg hM_nn, norm_smul]
-        have h1 : ‖ψ y‖ ≤ max 0 M_ψ := (hMψ y (Metric.ball_subset_closedBall hy)).trans (le_max_right _ _)
-        have hfy : G.f y ∈ closedBall 0 (ρ₁ / 3) :=
-          Metric.ball_subset_closedBall (Metric.ball_subset_ball (by linarith)
-            (hbr_a (Metric.ball_subset_ball (by linarith) hy)).1)
-        have h2 : ‖D1 (w', G.f y)‖ ≤ max 0 M_D1 :=
-          (hMD1 (w', G.f y) ⟨Metric.ball_subset_closedBall hw', hfy⟩).trans (le_max_right _ _)
-        exact mul_le_mul h1 h2 (norm_nonneg _) (le_max_left _ _))
-      (integrable_const M)
-      (by
-        filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with y hy
-        exact hterm_diff w (Metric.ball_subset_ball (by linarith) hw) y hy)
-    exact hres.2
-  have hΨ'_cont : ContinuousAt Ψ' 0 := by
-    obtain ⟨M_D1, hMD1⟩ := ((isCompact_closedBall (0 : E n) (ρ₁ / 3)).prod
-      (isCompact_closedBall (0 : E n) (ρ₁ / 3))).exists_bound_of_continuousOn
-      (hD1_cont.continuousOn.mono hsub_prod)
-    obtain ⟨M_ψ, hMψ⟩ := (isCompact_closedBall (0 : E n) r₁).exists_bound_of_continuousOn
-      hψ_contDiff.continuous.continuousOn
-    set M := max 0 M_ψ * max 0 M_D1
-    let μB : Measure (E n) := volume.restrict (ball 0 r₁)
-    have : IsFiniteMeasure μB := ⟨by rw [Measure.restrict_apply_univ]; exact measure_ball_lt_top⟩
-    refine MeasureTheory.continuousAt_of_dominated (μ := μB)
-      (F := fun w y => ψ y • D1 (w, G.f y)) (bound := fun _ => M) ?_ ?_ (integrable_const M) ?_
-    · filter_upwards [Metric.ball_mem_nhds 0 (by positivity : 0 < ρ₁ / 3)] with w hw
-      refine ContinuousOn.aestronglyMeasurable ?_ Metric.isOpen_ball.measurableSet
-      have hf_on : ContinuousOn G.f (ball 0 r₁) := G.hf_cont.mono (Metric.ball_subset_ball (by linarith))
-      have hpair : ContinuousOn (fun y => (w, G.f y)) (ball 0 r₁) := continuousOn_const.prodMk hf_on
-      have hmaps : MapsTo (fun y => (w, G.f y)) (ball 0 r₁) (ball (0, 0) ρ₁) := by
-        intro y hy
-        rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-        have hfy := Metric.mem_ball.mp (hbr_a (Metric.ball_subset_ball (by linarith) hy)).1
-        exact ⟨by have := Metric.mem_ball.mp hw; linarith, by linarith⟩
-      exact hψ_contDiff.continuous.continuousOn.smul (hD1_cont.continuousOn.comp hpair hmaps)
-    · filter_upwards [Metric.ball_mem_nhds 0 (by positivity : 0 < ρ₁ / 3)] with w hw
-      filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with y hy
-      rw [norm_smul]
-      have h1 : ‖ψ y‖ ≤ max 0 M_ψ := (hMψ y (Metric.ball_subset_closedBall hy)).trans (le_max_right _ _)
-      have hfy : G.f y ∈ closedBall 0 (ρ₁ / 3) :=
-        Metric.ball_subset_closedBall (Metric.ball_subset_ball (by linarith)
-          (hbr_a (Metric.ball_subset_ball (by linarith) hy)).1)
-      have h2 : ‖D1 (w, G.f y)‖ ≤ max 0 M_D1 :=
-        (hMD1 (w, G.f y) ⟨Metric.ball_subset_closedBall hw, hfy⟩).trans (le_max_right _ _)
-      exact mul_le_mul h1 h2 (norm_nonneg _) (le_max_left _ _)
-    · filter_upwards [ae_restrict_mem Metric.isOpen_ball.measurableSet] with y hy
-      have hfy : G.f y ∈ ball 0 (ρ₁ / 4) := (hbr_a (Metric.ball_subset_ball (by linarith) hy)).1
-      have hp : ((0 : E n), G.f y) ∈ ball ((0 : E n), (0 : E n)) ρ₁ := by
-        rw [Metric.mem_ball, Prod.dist_eq, dist_self, max_lt_iff]
-        exact ⟨hρ₁, by have := Metric.mem_ball.mp hfy; linarith⟩
-      have h1 : ContinuousAt (fun w => D1 (w, G.f y)) 0 :=
-        ContinuousAt.comp (g := D1) (f := fun w : E n => (w, G.f y))
-          (hD1_cont.continuousOn.continuousAt (Metric.isOpen_ball.mem_nhds hp))
-          (continuousAt_id.prodMk continuousAt_const)
-      exact (continuousAt_const (y := ψ y)).smul h1
-  have hΨ_strict : HasStrictFDerivAt Ψ (Ψ' 0) 0 :=
-    hasStrictFDerivAt_of_hasFDerivAt_of_continuousAt
-      (Filter.eventually_of_mem (Metric.ball_mem_nhds 0 (by positivity : 0 < ρ₁ / 4)) hΨ_fderiv)
-      hΨ'_cont
-  -- Show ‖id - Ψ' 0‖ ≤ 1/2 < 1 so Ψ' 0 is invertible
-  have hΨ'_unit : IsUnit (Ψ' 0) := by
-    have hnorm : ‖ContinuousLinearMap.id ℝ (E n) - Ψ' 0‖ < 1 := by
-      have hid_eq : ContinuousLinearMap.id ℝ (E n) =
-          ∫ y in ball 0 r₁, ψ y • ContinuousLinearMap.id ℝ (E n) := by
-        rw [integral_smul_const, hψ_int1, one_smul]
-      have hint1 : IntegrableOn (fun y => ψ y • ContinuousLinearMap.id ℝ (E n)) (ball 0 r₁) volume :=
-        (φ.integrable_normed.integrableOn).smul_const _
-      have hint2 : IntegrableOn (fun y => ψ y • D1 (0, G.f y)) (ball 0 r₁) volume := by
-        have hcont : ContinuousOn (fun y => ψ y • D1 (0, G.f y)) (closedBall 0 r₁) := by
-          have hf_on : ContinuousOn G.f (closedBall 0 r₁) :=
-            G.hf_cont.mono (Metric.closedBall_subset_ball (by linarith))
-          have hpair : ContinuousOn (fun y => ((0 : E n), G.f y)) (closedBall 0 r₁) :=
-            continuousOn_const.prodMk hf_on
-          have hmaps : MapsTo (fun y => ((0 : E n), G.f y)) (closedBall 0 r₁) (ball (0, 0) ρ₁) := by
-            intro y hy
-            rw [Metric.mem_ball, Prod.dist_eq, dist_self, max_lt_iff]
-            have hfy := Metric.mem_ball.mp (hbr_a (Metric.closedBall_subset_ball (by linarith) hy)).1
-            exact ⟨hρ₁, by linarith⟩
-          exact hψ_contDiff.continuous.continuousOn.smul (hD1_cont.continuousOn.comp hpair hmaps)
-        exact (hcont.integrableOn_compact (isCompact_closedBall 0 r₁)).mono_set Metric.ball_subset_closedBall
-      have hsub : ContinuousLinearMap.id ℝ (E n) - Ψ' 0 =
-          ∫ y in ball 0 r₁, ψ y • (ContinuousLinearMap.id ℝ (E n) - D1 (0, G.f y)) := by
-        conv_lhs => rw [hid_eq]
-        rw [← MeasureTheory.integral_sub hint1 hint2]
-        apply MeasureTheory.setIntegral_congr_fun Metric.isOpen_ball.measurableSet
-        intro y _; dsimp only; rw [smul_sub]
-      rw [hsub]
-      have hle : ‖∫ y in ball 0 r₁, ψ y • (ContinuousLinearMap.id ℝ (E n) - D1 (0, G.f y))‖ ≤
-          ∫ y in ball 0 r₁, (1 / 2 : ℝ) * ψ y := by
-        calc ‖∫ y in ball 0 r₁, ψ y • (ContinuousLinearMap.id ℝ (E n) - D1 (0, G.f y))‖
-            ≤ ∫ y in ball 0 r₁, ‖ψ y • (ContinuousLinearMap.id ℝ (E n) - D1 (0, G.f y))‖ :=
-              MeasureTheory.norm_integral_le_integral_norm _
-          _ ≤ ∫ y in ball 0 r₁, (1 / 2 : ℝ) * ψ y := by
-              apply MeasureTheory.setIntegral_mono_on
-                ((hint1.sub hint2).congr_fun (fun y _ => (smul_sub (ψ y) _ _).symm) Metric.isOpen_ball.measurableSet |>.norm)
-                (φ.integrable_normed.integrableOn.const_mul (1 / 2)) Metric.isOpen_ball.measurableSet
-              intro y hy
-              rw [norm_smul, Real.norm_of_nonneg (hψ_nonneg y), norm_sub_rev]
-              have hle2 := (hbr_a (Metric.ball_subset_ball (by linarith) hy)).2
-              have hnn := hψ_nonneg y
-              nlinarith
-      rw [MeasureTheory.integral_const_mul, hψ_int1, mul_one] at hle
-      linarith
-    have hu := isUnit_one_sub_of_norm_lt_one hnorm
-    simpa [ContinuousLinearMap.one_def] using hu
-  -- Invert Ψ locally via HasStrictFDerivAt.localInverse and deduce HasFDerivAt f A 0
-  let uΨ : (E n →L[ℝ] E n)ˣ := hΨ'_unit.unit
-  let eΨ : E n ≃L[ℝ] E n := ContinuousLinearEquiv.ofUnit uΨ
-  have heΨ : (eΨ : E n →L[ℝ] E n) = Ψ' 0 := rfl
-  have hΨ_strict' : HasStrictFDerivAt Ψ (eΨ : E n →L[ℝ] E n) 0 := by rwa [heΨ]
-  let Ψ_inv := hΨ_strict'.localInverse Ψ eΨ 0
-  have hinv_diff : DifferentiableAt ℝ Ψ_inv (Ψ 0) := hΨ_strict'.to_localInverse.hasFDerivAt.differentiableAt
-  have hH0 : H 0 = Ψ 0 := by
-    have := hΨH 0 (Metric.mem_ball_self hr₂)
-    rw [G.hf_zero] at this; exact this.symm
-  have hf_eq : G.f =ᶠ[𝓝 0] (Ψ_inv ∘ H) := by
-    have h1 : ∀ᶠ x in 𝓝 (0 : E n), Ψ_inv (Ψ (G.f x)) = G.f x :=
-      hf_contAt0.eventually (by rw [G.hf_zero]; exact hΨ_strict'.eventually_left_inverse)
-    have h2 : ∀ᶠ x in 𝓝 (0 : E n), Ψ (G.f x) = H x :=
-      Filter.eventually_of_mem (Metric.ball_mem_nhds 0 hr₂) hΨH
-    filter_upwards [h1, h2] with x hx1 hx2
-    change G.f x = Ψ_inv (H x)
-    rw [← hx2, hx1]
-  have hcomp_diff : DifferentiableAt ℝ (Ψ_inv ∘ H) 0 :=
-    (hH0.symm ▸ hinv_diff).comp 0 hH_diff
-  exact ⟨fderiv ℝ (Ψ_inv ∘ H) 0, hcomp_diff.hasFDerivAt.congr_of_eventuallyEq hf_eq⟩
+lemma extChartAt_symm_eq {n : ℕ} {L : Type} [TopologicalSpace L] [ChartedSpace (E n) L] (x : L) :
+    ((extChartAt (𝓡 n) x).symm : E n → L) = (chartAt (E n) x).symm := by
+  ext y; simp [extChartAt]
 
-/- ### Part 2: Autonomous analytic radial ODE from `HasFDerivAt f A 0` -/
+lemma extChartAt_self_coe_eq {n : ℕ} (x : E n) :
+    (extChartAt (𝓡 n) x : E n → E n) = id := by
+  ext y; simp [extChartAt, chartAt_self_eq]
 
-private lemma hasDerivAt_radial_ode {n : ℕ} (G : LocalAnalyticGroupHom n)
-    {A : E n →L[ℝ] E n} (hA : HasFDerivAt G.f A 0) :
-    ∃ (F : E n × E n → (E n →L[ℝ] E n × E n)) (r_v : ℝ),
-      0 < r_v ∧ r_v ≤ G.ρ ∧
-      AnalyticAt ℝ F (0, 0) ∧
-      ContinuousOn G.f (ball 0 (2 * r_v)) ∧
-      ∀ v ∈ ball 0 r_v, ∀ t ∈ Ioo (-1.5 : ℝ) 1.5,
-        HasDerivAt (fun s : ℝ => (s • v, G.f (s • v))) (F (t • v, G.f (t • v)) v) t := by
-  let D2 : E n × E n → (E n →L[ℝ] E n) :=
-    fun p => (fderiv ℝ G.μ p).comp (ContinuousLinearMap.inr ℝ (E n) (E n))
-  let L : E n → (E n →L[ℝ] E n) := fun w => D2 (w, 0)
-  let R : E n → (E n →L[ℝ] E n) := fun x => D2 (G.ι x, x)
-  let F : E n × E n → (E n →L[ℝ] E n × E n) := fun p =>
-    (ContinuousLinearMap.id ℝ (E n)).prod ((L p.2).comp (A.comp (R p.1)))
-  have hD2_an : AnalyticAt ℝ D2 (0, 0) :=
-    (ContinuousLinearMap.compL ℝ (E n) (E n × E n) (E n)
-      |>.flip (ContinuousLinearMap.inr ℝ (E n) (E n))).analyticAt _ |>.comp G.hμ_an.fderiv
-  have hL_an : AnalyticAt ℝ L 0 := by
-    have hp : AnalyticAt ℝ (fun w : E n => (w, (0 : E n))) 0 := analyticAt_id.prod analyticAt_const
-    exact hD2_an.comp (f := fun w : E n => (w, (0 : E n))) hp
-  have hR_an : AnalyticAt ℝ R 0 := by
-    have hpair : AnalyticAt ℝ (fun x : E n => (G.ι x, x)) 0 := G.hι_an.prod analyticAt_id
-    have hD2' : AnalyticAt ℝ D2 (G.ι 0, 0) := by rwa [G.hι_zero]
-    exact AnalyticAt.comp (g := D2) (f := fun x : E n => (G.ι x, x)) hD2' hpair
-  have hF_an : AnalyticAt ℝ F (0, 0) := by
-    have h1 : AnalyticAt ℝ (fun p : E n × E n => L p.2) (0, 0) :=
-      AnalyticAt.comp (g := L) (f := Prod.snd) hL_an analyticAt_snd
-    have h2 : AnalyticAt ℝ (fun p : E n × E n => A.comp (R p.1)) (0, 0) :=
-      ((ContinuousLinearMap.compL ℝ (E n) (E n) (E n) A).analyticAt _).comp
-        (AnalyticAt.comp (g := R) (f := Prod.fst) hR_an analyticAt_fst)
-    have h3 : AnalyticAt ℝ (fun p : E n × E n => (L p.2).comp (A.comp (R p.1))) (0, 0) :=
-      h1.mul h2
-    let hprod_lin : (E n →L[ℝ] E n) →L[ℝ] (E n →L[ℝ] E n × E n) :=
-      ContinuousLinearMap.compL ℝ (E n) (E n) (E n × E n)
-        (ContinuousLinearMap.inr ℝ (E n) (E n))
-    have hF_eq : F = fun p =>
-        ((ContinuousLinearMap.id ℝ (E n)).prod (0 : E n →L[ℝ] E n)) +
-          hprod_lin ((L p.2).comp (A.comp (R p.1))) := by
-      ext p v <;> simp [F, hprod_lin]
-    rw [hF_eq]
-    exact analyticAt_const.add ((hprod_lin.analyticAt _).comp h3)
-  -- Find r_v > 0 so that for all x ∈ ball 0 (2 * r_v), x, ι x, f x are small enough for chain rule
-  obtain ⟨ρ₁, hρ₁, hρ₁_le, hμ2, hι2⟩ := exists_radius_contDiffOn G
-  have hμ_diff : ∀ p ∈ ball (0, 0) ρ₁, DifferentiableAt ℝ G.μ p := fun p hp =>
-    (hμ2.contDiffAt (Metric.isOpen_ball.mem_nhds hp)).differentiableAt (by norm_num)
-  have hf_cont0 : ContinuousAt G.f 0 := G.hf_cont.continuousAt (Metric.ball_mem_nhds 0 G.hρ)
-  have hev : ∀ᶠ x in 𝓝 (0 : E n),
-      x ∈ ball 0 (ρ₁ / 2) ∧ G.ι x ∈ ball 0 (ρ₁ / 2) ∧ G.f x ∈ ball 0 (ρ₁ / 2) ∧
-      G.μ (G.ι x, x) = 0 := by
-    have h1 : ∀ᶠ x in 𝓝 (0 : E n), x ∈ ball 0 (ρ₁ / 2) := Metric.ball_mem_nhds 0 (by positivity)
-    have h2 : ∀ᶠ x in 𝓝 (0 : E n), G.ι x ∈ ball 0 (ρ₁ / 2) :=
-      G.hι_an.continuousAt.eventually (by rw [G.hι_zero]; exact Metric.ball_mem_nhds 0 (by positivity))
-    have h3 : ∀ᶠ x in 𝓝 (0 : E n), G.f x ∈ ball 0 (ρ₁ / 2) :=
-      hf_cont0.eventually (by rw [G.hf_zero]; exact Metric.ball_mem_nhds 0 (by positivity))
-    filter_upwards [h1, h2, h3] with x hx1 hx2 hx3
-    refine ⟨hx1, hx2, hx3, ?_⟩
-    have hxρ : x ∈ ball 0 G.ρ := Metric.ball_subset_ball (by linarith) hx1
-    have h0ρ : (0 : E n) ∈ ball 0 G.ρ := Metric.mem_ball_self G.hρ
-    calc G.μ (G.ι x, x) = G.μ (G.ι x, G.μ (x, 0)) := by rw [G.hμ_right_id x hxρ]
-      _ = 0 := G.hμ_inv_left x hxρ 0 h0ρ
-  obtain ⟨r₂, hr₂, hbr₂⟩ := Metric.mem_nhds_iff.mp hev
-  set r_v : ℝ := min (G.ρ / 4) (r₂ / 4)
-  have hr_v : 0 < r_v := by have := G.hρ; positivity
-  refine ⟨F, r_v, hr_v, by have : r_v ≤ G.ρ / 4 := min_le_left _ _; linarith, hF_an,
-    G.hf_cont.mono (Metric.ball_subset_ball (by have : r_v ≤ G.ρ / 4 := min_le_left _ _; linarith)), ?_⟩
-  intro v hv t ht
-  set x : E n := t • v
-  have hx_2rv : x ∈ ball 0 (2 * r_v) := by
-    rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_eq_abs]
-    have hv' := Metric.mem_ball.mp hv; rw [dist_zero_right] at hv'
-    have ht_abs : |t| < 1.5 := abs_lt.mpr ⟨ht.1, ht.2⟩
-    have hv_nn : 0 ≤ ‖v‖ := norm_nonneg v
-    nlinarith
-  have hx_r₂ : x ∈ ball 0 r₂ := Metric.ball_subset_ball (by
-    have : r_v ≤ r₂ / 4 := min_le_right _ _; linarith) hx_2rv
-  have ⟨hx1, hx2, hx3, hx_inv⟩ := hbr₂ hx_r₂
-  have hxρ : x ∈ ball 0 G.ρ := Metric.ball_subset_ball (by linarith) hx1
-  -- Show HasFDerivAt G.f ((L (G.f x)).comp (A.comp (R x))) x
-  have hf_x : HasFDerivAt G.f ((L (G.f x)).comp (A.comp (R x))) x := by
-    have hμ_inv_pt : (G.ι x, x) ∈ ball ((0 : E n), (0 : E n)) ρ₁ := by
-      rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-      exact ⟨by have := Metric.mem_ball.mp hx2; linarith,
-             by have := Metric.mem_ball.mp hx1; linarith⟩
-    have h1 : HasFDerivAt (fun u => G.μ (G.ι x, u)) (R x) x :=
-      (hμ_diff _ hμ_inv_pt).hasFDerivAt.comp x ((hasFDerivAt_const (G.ι x) x).prodMk (hasFDerivAt_id x))
-    have h2 : HasFDerivAt (fun u => G.f (G.μ (G.ι x, u))) (A.comp (R x)) x := by
-      have hA' : HasFDerivAt G.f A (G.μ (G.ι x, x)) := by rwa [hx_inv]
-      exact hA'.comp x h1
-    have hμ_fx_pt : (G.f x, (0 : E n)) ∈ ball ((0 : E n), (0 : E n)) ρ₁ := by
-      rw [Metric.mem_ball, Prod.dist_eq, dist_self, max_lt_iff]
-      exact ⟨by have := Metric.mem_ball.mp hx3; linarith, hρ₁⟩
-    have h3 : HasFDerivAt (fun w => G.μ (G.f x, w)) (L (G.f x)) (G.f (G.μ (G.ι x, x))) := by
-      rw [hx_inv, G.hf_zero]
-      exact (hμ_diff _ hμ_fx_pt).hasFDerivAt.comp 0
-        ((hasFDerivAt_const (G.f x) 0).prodMk (hasFDerivAt_id 0))
-    have hcomp : HasFDerivAt (fun u => G.μ (G.f x, G.f (G.μ (G.ι x, u))))
-        ((L (G.f x)).comp (A.comp (R x))) x :=
-      HasFDerivAt.comp x (g := fun w => G.μ (G.f x, w)) (f := fun u => G.f (G.μ (G.ι x, u))) h3 h2
-    have heq : G.f =ᶠ[𝓝 x] fun u => G.μ (G.f x, G.f (G.μ (G.ι x, u))) := by
-      have h1_ev : ∀ᶠ u in 𝓝 x, u ∈ ball 0 G.ρ := Metric.isOpen_ball.mem_nhds hxρ
-      have h2_ev : ∀ᶠ u in 𝓝 x, G.μ (G.ι x, u) ∈ ball 0 G.ρ :=
-        h1.continuousAt.eventually (by dsimp only; rw [hx_inv]; exact Metric.ball_mem_nhds 0 G.hρ)
-      filter_upwards [h1_ev, h2_ev] with u hu1 hu2
-      rw [← G.hf_hom x hxρ (G.μ (G.ι x, u)) hu2, G.hμ_inv_right x hxρ u hu1]
-    exact hcomp.congr_of_eventuallyEq heq
-  have hline : HasDerivAt (fun s : ℝ => s • v) v t := by
-    simpa using (hasDerivAt_id t).smul_const v
-  have hf_line : HasDerivAt (fun s : ℝ => G.f (s • v)) ((L (G.f x)).comp (A.comp (R x)) v) t :=
-    hf_x.comp_hasDerivAt t hline
-  exact hline.prodMk hf_line
+lemma extChartAt_self_symm_eq {n : ℕ} (x : E n) :
+    ((extChartAt (𝓡 n) x).symm : E n → E n) = id := by
+  ext y; simp [extChartAt, chartAt_self_eq]
 
-/- ### Part 3: Cauchy Majorant Multilinear Power Series ODE Solver -/
+/-- Local chart multiplication centered at `0` in `E n`. -/
+def localMul {n : ℕ} (L : Type) [Group L] [TopologicalSpace L]
+    [ChartedSpace (E n) L] (p : E n × E n) : E n :=
+  let e := chartAt (E n) (1 : L)
+  let x₀ := e 1
+  e (e.symm (p.1 + x₀) * e.symm (p.2 + x₀)) - x₀
 
-private noncomputable def mlTensor {E A B : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup A] [NormedSpace ℝ A] [NormedAddCommGroup B] [NormedSpace ℝ B]
-    {j r : ℕ} (f : ContinuousMultilinearMap ℝ (fun _ : Fin j => E) A)
-    (g : ContinuousMultilinearMap ℝ (fun _ : Fin r => E) (A →L[ℝ] B)) :
-    ContinuousMultilinearMap ℝ (fun _ : Fin (j + r) => E) B :=
-  MultilinearMap.mkContinuous
-    { toFun := fun v => g (fun i => v (Fin.natAdd j i)) (f (fun i => v (Fin.castAdd r i)))
-      map_update_add' := fun m i x y => by
-        have hne : ∀ (a : Fin j) (b : Fin r), Fin.castAdd r a ≠ Fin.natAdd j b := by
-          intro a b h; have := congrArg Fin.val h; simp at this; omega
-        refine Fin.addCases (fun i₁ => ?_) (fun i₂ => ?_) i
-        · have hnat : ∀ z, (fun k : Fin r => Function.update m (Fin.castAdd r i₁) z (Fin.natAdd j k)) =
-              fun k => m (Fin.natAdd j k) := by
-            intro z; ext k; exact Function.update_of_ne (hne i₁ k).symm _ _
-          have hcast : ∀ z, (fun k : Fin j => Function.update m (Fin.castAdd r i₁) z (Fin.castAdd r k)) =
-              Function.update (fun k => m (Fin.castAdd r k)) i₁ z := by
-            intro z; ext k
-            by_cases hk : k = i₁
-            · subst hk; simp
-            · have hne' : Fin.castAdd r k ≠ Fin.castAdd r i₁ := fun h =>
-                hk (Fin.ext (by have := congrArg Fin.val h; simpa using this))
-              simp [hk, hne']
-          rw [hnat, hnat, hnat, hcast, hcast, hcast, f.map_update_add, map_add]
-        · have hcast : ∀ z, (fun k : Fin j => Function.update m (Fin.natAdd j i₂) z (Fin.castAdd r k)) =
-              fun k => m (Fin.castAdd r k) := by
-            intro z; ext k; exact Function.update_of_ne (hne k i₂) _ _
-          have hnat : ∀ z, (fun k : Fin r => Function.update m (Fin.natAdd j i₂) z (Fin.natAdd j k)) =
-              Function.update (fun k => m (Fin.natAdd j k)) i₂ z := by
-            intro z; ext k
-            by_cases hk : k = i₂
-            · subst hk; simp
-            · have hne' : Fin.natAdd j k ≠ Fin.natAdd j i₂ := fun h =>
-                hk (Fin.ext (by have := congrArg Fin.val h; simp at this; omega))
-              simp [hk, hne']
-          rw [hcast, hcast, hcast, hnat, hnat, hnat, g.map_update_add]
-          rfl
-      map_update_smul' := fun m i c x => by
-        have hne : ∀ (a : Fin j) (b : Fin r), Fin.castAdd r a ≠ Fin.natAdd j b := by
-          intro a b h; have := congrArg Fin.val h; simp at this; omega
-        refine Fin.addCases (fun i₁ => ?_) (fun i₂ => ?_) i
-        · have hnat : ∀ z, (fun k : Fin r => Function.update m (Fin.castAdd r i₁) z (Fin.natAdd j k)) =
-              fun k => m (Fin.natAdd j k) := by
-            intro z; ext k; exact Function.update_of_ne (hne i₁ k).symm _ _
-          have hcast : ∀ z, (fun k : Fin j => Function.update m (Fin.castAdd r i₁) z (Fin.castAdd r k)) =
-              Function.update (fun k => m (Fin.castAdd r k)) i₁ z := by
-            intro z; ext k
-            by_cases hk : k = i₁
-            · subst hk; simp
-            · have hne' : Fin.castAdd r k ≠ Fin.castAdd r i₁ := fun h =>
-                hk (Fin.ext (by have := congrArg Fin.val h; simpa using this))
-              simp [hk, hne']
-          rw [hnat, hnat, hcast, hcast, f.map_update_smul, map_smul]
-        · have hcast : ∀ z, (fun k : Fin j => Function.update m (Fin.natAdd j i₂) z (Fin.castAdd r k)) =
-              fun k => m (Fin.castAdd r k) := by
-            intro z; ext k; exact Function.update_of_ne (hne k i₂) _ _
-          have hnat : ∀ z, (fun k : Fin r => Function.update m (Fin.natAdd j i₂) z (Fin.natAdd j k)) =
-              Function.update (fun k => m (Fin.natAdd j k)) i₂ z := by
-            intro z; ext k
-            by_cases hk : k = i₂
-            · subst hk; simp
-            · have hne' : Fin.natAdd j k ≠ Fin.natAdd j i₂ := fun h =>
-                hk (Fin.ext (by have := congrArg Fin.val h; simp at this; omega))
-              simp [hk, hne']
-          rw [hcast, hcast, hnat, hnat, g.map_update_smul]
-          rfl }
-    (‖f‖ * ‖g‖)
-    (fun v => by
-      calc ‖g (fun i => v (Fin.natAdd j i)) (f (fun i => v (Fin.castAdd r i)))‖
-          ≤ ‖g (fun i => v (Fin.natAdd j i))‖ * ‖f (fun i => v (Fin.castAdd r i))‖ :=
-            ContinuousLinearMap.le_opNorm _ _
-        _ ≤ (‖g‖ * ∏ i : Fin r, ‖v (Fin.natAdd j i)‖) *
-              (‖f‖ * ∏ i : Fin j, ‖v (Fin.castAdd r i)‖) :=
-            mul_le_mul (g.le_opNorm _) (f.le_opNorm _) (norm_nonneg _) (by positivity)
-        _ = (‖f‖ * ‖g‖) * ((∏ i : Fin j, ‖v (Fin.castAdd r i)‖) *
-              ∏ i : Fin r, ‖v (Fin.natAdd j i)‖) := by ring
-        _ = (‖f‖ * ‖g‖) * ∏ i : Fin (j + r), ‖v i‖ := by
-            rw [← Fin.prod_univ_add (fun i : Fin (j + r) => ‖v i‖)])
+/-- Infinitesimal generator of right translation in centered chart coordinates. -/
+def localGen {n : ℕ} (L : Type) [Group L] [TopologicalSpace L]
+    [ChartedSpace (E n) L] (x : E n) : E n →L[ℝ] E n :=
+  (fderiv ℝ (localMul (n := n) L) (x, 0)).comp (ContinuousLinearMap.inr ℝ (E n) (E n))
 
-private lemma norm_mlTensor_le {E A B : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup A] [NormedSpace ℝ A] [NormedAddCommGroup B] [NormedSpace ℝ B]
-    {j r : ℕ} (f : ContinuousMultilinearMap ℝ (fun _ : Fin j => E) A)
-    (g : ContinuousMultilinearMap ℝ (fun _ : Fin r => E) (A →L[ℝ] B)) :
-    ‖mlTensor f g‖ ≤ ‖f‖ * ‖g‖ :=
-  MultilinearMap.mkContinuous_norm_le _ (by positivity) _
+variable {n : ℕ} {L : Type} [Group L] [TopologicalSpace L]
+  [ChartedSpace (E n) L] [LieGroup (𝓡 n) ω L]
 
-private noncomputable def mlEval {E B : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup B] [NormedSpace ℝ B]
-    {k : ℕ} (g : ContinuousMultilinearMap ℝ (fun _ : Fin k => E) (E →L[ℝ] B)) :
-    ContinuousMultilinearMap ℝ (fun _ : Fin (k + 1) => E) B :=
-  MultilinearMap.mkContinuous
-    { toFun := fun v => g (Fin.tail v) (v 0)
-      map_update_add' := fun m i x y => by
-        cases i using Fin.cases with
-        | zero =>
-          have htail : ∀ z, Fin.tail (Function.update m 0 z) = Fin.tail m := fun z => by
-            ext j; simp [Fin.tail]
-          simp only [htail, Function.update_self, map_add]
-        | succ i' =>
-          have h0 : ∀ z, Function.update m i'.succ z 0 = m 0 := fun z =>
-            Function.update_of_ne (Fin.succ_ne_zero i').symm _ _
-          have htail : ∀ z, Fin.tail (Function.update m i'.succ z) = Function.update (Fin.tail m) i' z := fun z => by
-            ext j
-            by_cases hj : j = i'
-            · subst hj; simp [Fin.tail]
-            · simp [Fin.tail, hj, (Fin.succ_injective _).ne hj]
-          simp only [h0, htail, g.map_update_add]; rfl
-      map_update_smul' := fun m i c x => by
-        cases i using Fin.cases with
-        | zero =>
-          have htail : ∀ z, Fin.tail (Function.update m 0 z) = Fin.tail m := fun z => by
-            ext j; simp [Fin.tail]
-          simp only [htail, Function.update_self, map_smul]
-        | succ i' =>
-          have h0 : ∀ z, Function.update m i'.succ z 0 = m 0 := fun z =>
-            Function.update_of_ne (Fin.succ_ne_zero i').symm _ _
-          have htail : ∀ z, Fin.tail (Function.update m i'.succ z) = Function.update (Fin.tail m) i' z := fun z => by
-            ext j
-            by_cases hj : j = i'
-            · subst hj; simp [Fin.tail]
-            · simp [Fin.tail, hj, (Fin.succ_injective _).ne hj]
-          simp only [h0, htail, g.map_update_smul]; rfl }
-    ‖g‖
-    (fun v => by
-      calc ‖g (Fin.tail v) (v 0)‖
-          ≤ ‖g (Fin.tail v)‖ * ‖v 0‖ := ContinuousLinearMap.le_opNorm _ _
-        _ ≤ (‖g‖ * ∏ i : Fin k, ‖Fin.tail v i‖) * ‖v 0‖ :=
-            mul_le_mul_of_nonneg_right (g.le_opNorm _) (norm_nonneg _)
-        _ = ‖g‖ * (‖v 0‖ * ∏ i : Fin k, ‖v i.succ‖) := by simp [Fin.tail]; ring
-        _ = ‖g‖ * ∏ i : Fin (k + 1), ‖v i‖ := by
-            rw [Fin.prod_univ_succ (fun i : Fin (k + 1) => ‖v i‖)])
-
-private lemma mlEval_diag {E B : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup B] [NormedSpace ℝ B]
-    {k : ℕ} (g : ContinuousMultilinearMap ℝ (fun _ : Fin k => E) (E →L[ℝ] B)) (v : E) :
-    mlEval g (fun _ => v) = g (fun _ => v) v := rfl
-
-private lemma norm_mlEval_le {E B : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup B] [NormedSpace ℝ B]
-    {k : ℕ} (g : ContinuousMultilinearMap ℝ (fun _ : Fin k => E) (E →L[ℝ] B)) :
-    ‖mlEval g‖ ≤ ‖g‖ :=
-  MultilinearMap.mkContinuous_norm_le _ (norm_nonneg g) _
-
-/- Compositions of `k` into `m` positive parts -/
-
-private def compList : ℕ → ℕ → List (List ℕ)
-  | 0, k => if k = 0 then [[]] else []
-  | m + 1, k => (List.range k).flatMap fun i =>
-      (compList m (k - (i + 1))).map fun l => (i + 1) :: l
-
-private lemma mem_compList : ∀ {m k : ℕ} {l : List ℕ},
-    l ∈ compList m k ↔ l.length = m ∧ l.sum = k ∧ ∀ j ∈ l, 1 ≤ j
-  | 0, k, l => by
-    unfold compList
-    by_cases hk : k = 0
-    · subst hk; simp only [ite_true, List.mem_singleton, List.length_eq_zero_iff]
-      constructor
-      · rintro rfl; simp
-      · rintro ⟨rfl, _, _⟩; rfl
-    · simp only [hk, ite_false, List.not_mem_nil, false_iff, not_and]
-      intro hlen hsum _; rw [List.length_eq_zero_iff.mp hlen] at hsum; exact hk hsum.symm
-  | m + 1, k, l => by
-    unfold compList
-    simp only [List.mem_flatMap, List.mem_range, List.mem_map]
-    constructor
-    · rintro ⟨i, hi, l', hl', rfl⟩
-      have h' := (mem_compList (m := m) (k := k - (i + 1)) (l := l')).mp hl'
-      refine ⟨by simp [h'.1], by simp [h'.2.1]; omega, ?_⟩
-      intro j hj
-      rcases List.mem_cons.mp hj with rfl | hj'
-      · omega
-      · exact h'.2.2 j hj'
-    · rintro ⟨hlen, hsum, hpos⟩
-      cases l with
-      | nil => simp at hlen
-      | cons a l' =>
-        have ha : 1 ≤ a := hpos a (List.mem_cons_self ..)
-        have hsum' : a + l'.sum = k := by simpa using hsum
-        refine ⟨a - 1, by omega, l', ?_, by simp; omega⟩
-        rw [mem_compList]
-        refine ⟨by simpa using hlen, by omega, fun j hj => hpos j (List.mem_cons_of_mem _ hj)⟩
-
-private lemma sum_inv_sq_le_two (N : ℕ) :
-    ∑ j ∈ Finset.Icc 1 N, (1 : ℝ) / (j : ℝ) ^ 2 ≤ 2 := by
-  induction N with
-  | zero => simp
-  | succ n ih =>
-    rcases n with _ | m
-    · simp
-    · have hIcc : Finset.Icc 1 (m + 2) = insert (m + 2) (Finset.Icc 1 (m + 1)) := by
-        ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-      -- Stronger inductive bound: <= 2 - 1/(N+1)
-      have hstrong : ∀ M : ℕ, 1 ≤ M → ∑ j ∈ Finset.Icc 1 M, (1 : ℝ) / (j : ℝ) ^ 2 ≤ 2 - 1 / (M : ℝ) := by
-        intro M hM
-        induction M, hM using Nat.le_induction with
-        | base => simp; norm_num
-        | succ k hk ihk =>
-          have hI : Finset.Icc 1 (k + 1) = insert (k + 1) (Finset.Icc 1 k) := by
-            ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-          rw [hI, Finset.sum_insert (by simp)]
-          have hkpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
-          have hstep : (1 : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2 ≤ 1 / (k : ℝ) - 1 / ((k + 1 : ℕ) : ℝ) := by
-            push_cast
-            have h1 : 1 / (k : ℝ) - 1 / ((k : ℝ) + 1) = 1 / ((k : ℝ) * ((k : ℝ) + 1)) := by
-              field_simp; ring
-            rw [h1]
-            exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
-          linarith
-      have h1 := hstrong (m + 2) (by omega)
-      have hpos : (0 : ℝ) ≤ 1 / ((m + 2 : ℕ) : ℝ) := by positivity
-      linarith
-
-private lemma conv_inv_sq_le {k : ℕ} (hk : 2 ≤ k) :
-    ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2) ≤ 16 / (k : ℝ) ^ 2 := by
-  have hkpos : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
-  have hterm : ∀ j ∈ Finset.Ico 1 k,
-      (1 : ℝ) / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2) ≤
-        (4 / (k : ℝ) ^ 2) * (1 / (j : ℝ) ^ 2 + 1 / ((k - j : ℕ) : ℝ) ^ 2) := by
-    intro j hj
-    have hj1 : 1 ≤ j := (Finset.mem_Ico.mp hj).1
-    have hjk : j < k := (Finset.mem_Ico.mp hj).2
-    have hjpos : (0 : ℝ) < j := by exact_mod_cast (show 0 < j by omega)
-    have hkjpos : (0 : ℝ) < (k - j : ℕ) := by exact_mod_cast (show 0 < k - j by omega)
-    have hsum : (j : ℝ) + ((k - j : ℕ) : ℝ) = (k : ℝ) := by exact_mod_cast Nat.add_sub_of_le hjk.le
-    rcases le_total (j : ℝ) ((k - j : ℕ) : ℝ) with hle | hge
-    · have hhalf : (k : ℝ) ≤ 2 * ((k - j : ℕ) : ℝ) := by linarith
-      have hsq : (k : ℝ) ^ 2 ≤ 4 * ((k - j : ℕ) : ℝ) ^ 2 := by nlinarith
-      have h1 : (1 : ℝ) / ((k - j : ℕ) : ℝ) ^ 2 ≤ 4 / (k : ℝ) ^ 2 := by
-        rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-      calc (1 : ℝ) / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2)
-          = (1 / ((k - j : ℕ) : ℝ) ^ 2) * (1 / (j : ℝ) ^ 2) := by ring
-        _ ≤ (4 / (k : ℝ) ^ 2) * (1 / (j : ℝ) ^ 2) :=
-            mul_le_mul_of_nonneg_right h1 (by positivity)
-        _ ≤ (4 / (k : ℝ) ^ 2) * (1 / (j : ℝ) ^ 2 + 1 / ((k - j : ℕ) : ℝ) ^ 2) := by
-            gcongr; linarith [show (0 : ℝ) ≤ 1 / ((k - j : ℕ) : ℝ) ^ 2 by positivity]
-    · have hhalf : (k : ℝ) ≤ 2 * (j : ℝ) := by linarith
-      have hsq : (k : ℝ) ^ 2 ≤ 4 * (j : ℝ) ^ 2 := by nlinarith
-      have h1 : (1 : ℝ) / (j : ℝ) ^ 2 ≤ 4 / (k : ℝ) ^ 2 := by
-        rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-      calc (1 : ℝ) / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2)
-          = (1 / (j : ℝ) ^ 2) * (1 / ((k - j : ℕ) : ℝ) ^ 2) := by ring
-        _ ≤ (4 / (k : ℝ) ^ 2) * (1 / ((k - j : ℕ) : ℝ) ^ 2) :=
-            mul_le_mul_of_nonneg_right h1 (by positivity)
-        _ ≤ (4 / (k : ℝ) ^ 2) * (1 / (j : ℝ) ^ 2 + 1 / ((k - j : ℕ) : ℝ) ^ 2) := by
-            gcongr; linarith [show (0 : ℝ) ≤ 1 / (j : ℝ) ^ 2 by positivity]
-  have h1 : ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / (j : ℝ) ^ 2 ≤ 2 := by
-    have hsub : Finset.Ico 1 k ⊆ Finset.Icc 1 k := Finset.Ico_subset_Icc_self
-    exact (Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)).trans (sum_inv_sq_le_two k)
-  have h2 : ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / ((k - j : ℕ) : ℝ) ^ 2 ≤ 2 := by
-    have hbij : ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / ((k - j : ℕ) : ℝ) ^ 2 =
-        ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / (j : ℝ) ^ 2 := by
-      refine Finset.sum_bij (fun j _ => k - j) ?_ ?_ ?_ ?_
-      · intro j hj; simp only [Finset.mem_Ico] at hj ⊢; omega
-      · intro a ha b hb hab; simp only [Finset.mem_Ico] at ha hb; omega
-      · intro j hj; simp only [Finset.mem_Ico] at hj; exact ⟨k - j, by simp only [Finset.mem_Ico]; omega, by omega⟩
-      · intro _ _; rfl
-    rw [hbij]; exact h1
-  calc ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2)
-      ≤ ∑ j ∈ Finset.Ico 1 k, (4 / (k : ℝ) ^ 2) * (1 / (j : ℝ) ^ 2 + 1 / ((k - j : ℕ) : ℝ) ^ 2) :=
-        Finset.sum_le_sum hterm
-    _ = (4 / (k : ℝ) ^ 2) * (∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / (j : ℝ) ^ 2 +
-          ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / ((k - j : ℕ) : ℝ) ^ 2) := by
-        rw [← Finset.mul_sum, Finset.sum_add_distrib]
-    _ ≤ (4 / (k : ℝ) ^ 2) * (2 + 2) := mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    _ = 16 / (k : ℝ) ^ 2 := by ring
-
-private lemma compList_zero_of_pos {m : ℕ} (hm : 1 ≤ m) : compList m 0 = [] := by
-  cases m with
-  | zero => omega
-  | succ m' => simp [compList]
-
-private lemma compList_one {k : ℕ} (hk : 1 ≤ k) : compList 1 k = [[k]] := by
-  have hk_eq : k = (k - 1) + 1 := by omega
-  conv_lhs => rw [show (1 : ℕ) = 0 + 1 from rfl, compList, hk_eq, List.range_succ, List.flatMap_append]
-  have hleft : ((List.range (k - 1)).flatMap fun i =>
-      (compList 0 ((k - 1 + 1) - (i + 1))).map fun l => (i + 1) :: l) = [] := by
-    rw [List.flatMap_eq_nil_iff]
-    intro i hi
-    have hik : i < k - 1 := List.mem_range.mp hi
-    have hne : k - 1 - i ≠ 0 := by omega
-    simp [compList, hne]
-  rw [hleft, List.nil_append]
-  simp [compList, ← hk_eq]
-
-private lemma list_sum_flatMap {α : Type*} (L : List α) (f : α → List ℝ) :
-    (L.flatMap f).sum = (L.map (fun a => (f a).sum)).sum := by
-  induction L with
-  | nil => simp
-  | cons a t ih => simp [List.flatMap_cons, List.sum_append, ih]
-
-private lemma list_sum_map_mul_left {α : Type*} (L : List α) (c : ℝ) (f : α → ℝ) :
-    (L.map (fun a => c * f a)).sum = c * (L.map f).sum := by
-  induction L with
-  | nil => simp
-  | cons a t ih => simp [ih, mul_add]
-
-private lemma list_sum_range_eq_finset {k : ℕ} (f : ℕ → ℝ) :
-    ((List.range k).map f).sum = ∑ i ∈ Finset.range k, f i := by
-  induction k with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]
-    simp
-
-private lemma compList_inv_sq_sum : ∀ (m : ℕ), 1 ≤ m → ∀ (k : ℕ), 1 ≤ k →
-    ((compList m k).map (fun l => (l.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod)).sum ≤
-      (16 : ℝ) ^ (m - 1) / (k : ℝ) ^ 2
-  | 0, hm, _, _ => by omega
-  | 1, _, k, hk => by
-    rw [compList_one hk]
-    simp
-  | m + 2, _, k, hk => by
-    let w : List ℕ → ℝ := fun l => (l.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod
-    have hstep : ((compList (m + 2) k).map w).sum =
-        ∑ i ∈ Finset.range k,
-          ((1 : ℝ) / ((i + 1 : ℕ) : ℝ) ^ 2) * ((compList (m + 1) (k - (i + 1))).map w).sum := by
-      change (((List.range k).flatMap fun i =>
-          (compList (m + 1) (k - (i + 1))).map fun l => (i + 1) :: l).map w).sum = _
-      rw [List.map_flatMap, list_sum_flatMap, ← list_sum_range_eq_finset]
-      congr 1
-      apply List.map_congr_left
-      intro i _
-      rw [List.map_map]
-      have hcomp : w ∘ (fun l : List ℕ => (i + 1) :: l) =
-          fun l => ((1 : ℝ) / ((i + 1 : ℕ) : ℝ) ^ 2) * w l := by
-        ext l; simp [w]
-      rw [hcomp, list_sum_map_mul_left]
-    rw [hstep]
-    rcases eq_or_lt_of_le hk with rfl | hk2
-    · simp [compList_zero_of_pos (show 1 ≤ m + 1 by omega)]
-    · have hsplit : Finset.range k = insert (k - 1) (Finset.range (k - 1)) := by
-        ext i; simp only [Finset.mem_range, Finset.mem_insert]; omega
-      rw [hsplit, Finset.sum_insert (by simp)]
-      have hlast : k - (k - 1 + 1) = 0 := by omega
-      rw [hlast, compList_zero_of_pos (show 1 ≤ m + 1 by omega)]
-      simp only [List.map_nil, List.sum_nil, mul_zero, zero_add]
-      have hbound : ∑ i ∈ Finset.range (k - 1),
-          ((1 : ℝ) / ((i + 1 : ℕ) : ℝ) ^ 2) * ((compList (m + 1) (k - (i + 1))).map w).sum ≤
-          (16 : ℝ) ^ m * ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2) := by
-        rw [Finset.mul_sum]
-        have hbij : ∑ i ∈ Finset.range (k - 1),
-            ((1 : ℝ) / ((i + 1 : ℕ) : ℝ) ^ 2) * ((compList (m + 1) (k - (i + 1))).map w).sum =
-            ∑ j ∈ Finset.Ico 1 k,
-              ((1 : ℝ) / (j : ℝ) ^ 2) * ((compList (m + 1) (k - j)).map w).sum := by
-          refine Finset.sum_bij (fun i _ => i + 1) ?_ ?_ ?_ ?_
-          · intro i hi; simp only [Finset.mem_range, Finset.mem_Ico] at hi ⊢; omega
-          · intro a _ b _ hab; omega
-          · intro j hj; simp only [Finset.mem_Ico] at hj
-            exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
-          · intro i _; rfl
-        rw [hbij]
-        apply Finset.sum_le_sum
-        intro j hj
-        have hjk : j < k := (Finset.mem_Ico.mp hj).2
-        have hih := compList_inv_sq_sum (m + 1) (by omega) (k - j) (by omega)
-        have heq : (16 : ℝ) ^ m * (1 / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2)) =
-            (1 / (j : ℝ) ^ 2) * ((16 : ℝ) ^ m / ((k - j : ℕ) : ℝ) ^ 2) := by ring
-        rw [heq]
-        exact mul_le_mul_of_nonneg_left (by simpa [w] using hih) (by positivity)
-      calc ∑ i ∈ Finset.range (k - 1),
-            ((1 : ℝ) / ((i + 1 : ℕ) : ℝ) ^ 2) * ((compList (m + 1) (k - (i + 1))).map w).sum
-          ≤ (16 : ℝ) ^ m * ∑ j ∈ Finset.Ico 1 k, (1 : ℝ) / ((j : ℝ) ^ 2 * ((k - j : ℕ) : ℝ) ^ 2) := hbound
-        _ ≤ (16 : ℝ) ^ m * (16 / (k : ℝ) ^ 2) :=
-            mul_le_mul_of_nonneg_left (conv_inv_sq_le hk2) (by positivity)
-        _ = (16 : ℝ) ^ (m + 2 - 1) / (k : ℝ) ^ 2 := by
-            simp only [show m + 2 - 1 = m + 1 by omega, pow_succ]; ring
-
-/- List and tsum helpers + Front-coordinate currying and multilinear list composition -/
-
-private lemma list_norm_sum_le {V : Type} [SeminormedAddCommGroup V] (L : List V) :
-    ‖L.sum‖ ≤ (L.map (fun x => ‖x‖)).sum := by
-  induction L with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.sum_cons, List.map_cons]
-    exact (norm_add_le _ _).trans (add_le_add le_rfl ih)
-
-private lemma list_map_attach_val {α β : Type} (L : List α) (f : α → β) :
-    L.attach.map (fun x => f x.1) = L.map f := by
-  induction L with
-  | nil => simp
-  | cons a t ih =>
-    simp only [List.attach_cons, List.map_cons, List.map_map]
-    congr 1
-
-private lemma tsum_nat_zero_add {M : Type} [AddCommGroup M] [TopologicalSpace M]
-    [IsTopologicalAddGroup M] [T2Space M] {f : ℕ → M} (hf : Summable f) :
-    ∑' n : ℕ, f n = f 0 + ∑' n : ℕ, f (n + 1) := by
-  have h1 : Summable (fun n => f (n + 1)) := (summable_nat_add_iff 1).mpr hf
-  exact h1.hasSum.zero_add.tsum_eq
-
-private noncomputable def mlPopFront {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {m : ℕ}
-    (Q : ContinuousMultilinearMap ℝ (fun _ : Fin (m + 1) => Z) W) :
-    ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) (Z →L[ℝ] W) :=
-  MultilinearMap.mkContinuous
-    { toFun := fun u =>
-        LinearMap.mkContinuous
-          { toFun := fun z => Q (Fin.cons (α := fun _ => Z) z u)
-            map_add' := fun z₁ z₂ => by
-              have h := Q.map_update_add (Fin.cons (α := fun _ => Z) z₁ u) 0 z₁ z₂
-              simpa [Fin.update_cons_zero] using h
-            map_smul' := fun c z => by
-              have h := Q.map_update_smul (Fin.cons (α := fun _ => Z) z u) 0 c z
-              simpa [Fin.update_cons_zero] using h }
-          (‖Q‖ * ∏ i : Fin m, ‖u i‖)
-          (fun z => by
-            let consZ : Z → (Fin m → Z) → (Fin (m + 1) → Z) := fun z u => Fin.cons z u
-            calc ‖Q (consZ z u)‖
-                ≤ ‖Q‖ * ∏ i : Fin (m + 1), ‖consZ z u i‖ := Q.le_opNorm (consZ z u)
-              _ = ‖Q‖ * (‖z‖ * ∏ i : Fin m, ‖u i‖) := by
-                  rw [Fin.prod_univ_succ (fun i : Fin (m + 1) => ‖consZ z u i‖)]; simp [consZ]
-              _ = (‖Q‖ * ∏ i : Fin m, ‖u i‖) * ‖z‖ := by ring)
-      map_update_add' := fun u i x y => by
-        ext z
-        let consZ : Z → (Fin m → Z) → (Fin (m + 1) → Z) := fun z u => Fin.cons z u
-        have hupd : ∀ w : Z, Function.update (consZ z u) i.succ w = consZ z (Function.update u i w) := by
-          intro w; ext k; cases k using Fin.cases with
-          | zero => simp [consZ, Function.update_of_ne (Fin.succ_ne_zero i).symm]
-          | succ k' =>
-            by_cases hk : k' = i
-            · subst hk; simp [consZ]
-            · simp [consZ, hk, (Fin.succ_injective _).ne hk]
-        change Q (consZ z (Function.update u i (x + y))) =
-          Q (consZ z (Function.update u i x)) + Q (consZ z (Function.update u i y))
-        rw [← hupd, ← hupd, ← hupd]
-        exact Q.map_update_add (consZ z u) i.succ x y
-      map_update_smul' := fun u i c x => by
-        ext z
-        let consZ : Z → (Fin m → Z) → (Fin (m + 1) → Z) := fun z u => Fin.cons z u
-        have hupd : ∀ w : Z, Function.update (consZ z u) i.succ w = consZ z (Function.update u i w) := by
-          intro w; ext k; cases k using Fin.cases with
-          | zero => simp [consZ, Function.update_of_ne (Fin.succ_ne_zero i).symm]
-          | succ k' =>
-            by_cases hk : k' = i
-            · subst hk; simp [consZ]
-            · simp [consZ, hk, (Fin.succ_injective _).ne hk]
-        change Q (consZ z (Function.update u i (c • x))) =
-          c • Q (consZ z (Function.update u i x))
-        rw [← hupd, ← hupd]
-        exact Q.map_update_smul (consZ z u) i.succ c x }
-    ‖Q‖
-    (fun u => ContinuousLinearMap.opNorm_le_bound _ (by positivity) (fun z => by
-      let consZ : Z → (Fin m → Z) → (Fin (m + 1) → Z) := fun z u => Fin.cons z u
-      change ‖Q (consZ z u)‖ ≤ (‖Q‖ * ∏ i : Fin m, ‖u i‖) * ‖z‖
-      calc ‖Q (consZ z u)‖
-          ≤ ‖Q‖ * ∏ i : Fin (m + 1), ‖consZ z u i‖ := Q.le_opNorm (consZ z u)
-        _ = ‖Q‖ * (‖z‖ * ∏ i : Fin m, ‖u i‖) := by
-            rw [Fin.prod_univ_succ (fun i : Fin (m + 1) => ‖consZ z u i‖)]; simp [consZ]
-        _ = (‖Q‖ * ∏ i : Fin m, ‖u i‖) * ‖z‖ := by ring))
-
-private lemma norm_mlPopFront_le {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {m : ℕ}
-    (Q : ContinuousMultilinearMap ℝ (fun _ : Fin (m + 1) => Z) W) :
-    ‖mlPopFront Q‖ ≤ ‖Q‖ :=
-  MultilinearMap.mkContinuous_norm_le _ (norm_nonneg Q) _
-
-private lemma mlPopFront_apply {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {m : ℕ}
-    (Q : ContinuousMultilinearMap ℝ (fun _ : Fin (m + 1) => Z) W) (u : Fin m → Z) (z : Z) :
-    mlPopFront Q u z = Q (Fin.cons z u) := rfl
-
-private noncomputable def evalList {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] :
-    ∀ {m : ℕ}, ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W →
-      (ℕ → Z) → (l : List ℕ) → l.length = m → W
-  | 0, Q, _, [], _ => Q ![]
-  | m + 1, Q, a, j :: l', hlen =>
-      evalList (mlPopFront Q) a l' (by simpa using hlen) (a j)
-
-private lemma norm_evalList_le {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] :
-    ∀ {m : ℕ} (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W)
-      (a : ℕ → Z) (l : List ℕ) (hlen : l.length = m),
-      ‖evalList Q a l hlen‖ ≤ ‖Q‖ * (l.map (fun j => ‖a j‖)).prod
-  | 0, Q, _, [], _ => by
-      simp only [evalList, List.map_nil, List.prod_nil, mul_one]
-      simpa only [Finset.univ_eq_empty, Finset.prod_empty, mul_one] using Q.le_opNorm ![]
-  | m + 1, Q, a, j :: l', hlen => by
-      simp only [evalList, List.map_cons, List.prod_cons]
-      have h1 : ‖evalList (mlPopFront Q) a l' (by simpa using hlen) (a j)‖ ≤
-          ‖evalList (mlPopFront Q) a l' (by simpa using hlen)‖ * ‖a j‖ :=
-        ContinuousLinearMap.le_opNorm _ _
-      have h2 := norm_evalList_le (mlPopFront Q) a l' (by simpa using hlen)
-      have h3 := norm_mlPopFront_le Q
-      have hprod_nn : 0 ≤ (l'.map (fun k => ‖a k‖)).prod :=
-        List.prod_nonneg (fun _ hx => by rcases List.mem_map.mp hx with ⟨_, _, rfl⟩; exact norm_nonneg _)
-      calc ‖evalList (mlPopFront Q) a l' (by simpa using hlen) (a j)‖
-          ≤ ‖evalList (mlPopFront Q) a l' (by simpa using hlen)‖ * ‖a j‖ := h1
-        _ ≤ (‖mlPopFront Q‖ * (l'.map (fun k => ‖a k‖)).prod) * ‖a j‖ :=
-            mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
-        _ ≤ (‖Q‖ * (l'.map (fun k => ‖a k‖)).prod) * ‖a j‖ :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h3 hprod_nn) (norm_nonneg _)
-        _ = ‖Q‖ * (‖a j‖ * (l'.map (fun k => ‖a k‖)).prod) := by ring
-
-private noncomputable def mlApplyList {E Z W : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (c : ∀ j : ℕ, ContinuousMultilinearMap ℝ (fun _ : Fin j => E) Z) :
-    ∀ {m : ℕ}, ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W →
-      (l : List ℕ) → l.length = m →
-      ContinuousMultilinearMap ℝ (fun _ : Fin l.sum => E) W
-  | 0, Q, [], _ => ContinuousMultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 => E) (Q ![])
-  | m + 1, Q, j :: l', hlen =>
-      mlTensor (c j) (mlApplyList c (mlPopFront Q) l' (by simpa using hlen))
-
-private lemma mlApplyList_diag {E Z W : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (c : ∀ j : ℕ, ContinuousMultilinearMap ℝ (fun _ : Fin j => E) Z) :
-    ∀ {m : ℕ} (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W)
-      (l : List ℕ) (hlen : l.length = m) (v : E),
-      mlApplyList c Q l hlen (fun _ => v) = evalList Q (fun j => c j (fun _ => v)) l hlen
-  | 0, _, [], _, _ => rfl
-  | m + 1, Q, j :: l', hlen, v => by
-      change mlApplyList c (mlPopFront Q) l' (by simpa using hlen) (fun _ => v) (c j (fun _ => v)) = _
-      rw [mlApplyList_diag c (mlPopFront Q) l' (by simpa using hlen) v]
-      rfl
-
-private lemma norm_mlApplyList_le {E Z W : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (c : ∀ j : ℕ, ContinuousMultilinearMap ℝ (fun _ : Fin j => E) Z) :
-    ∀ {m : ℕ} (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W)
-      (l : List ℕ) (hlen : l.length = m),
-      ‖mlApplyList c Q l hlen‖ ≤ ‖Q‖ * (l.map (fun j => ‖c j‖)).prod
-  | 0, Q, [], _ => by
-      change ‖ContinuousMultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 => E) (Q ![])‖ ≤ ‖Q‖ * 1
-      rw [mul_one]
-      refine ContinuousMultilinearMap.opNorm_le_bound (norm_nonneg Q) (fun x => ?_)
-      rw [ContinuousMultilinearMap.constOfIsEmpty_apply, Finset.univ_eq_empty, Finset.prod_empty, mul_one]
-      simpa only [Finset.univ_eq_empty, Finset.prod_empty, mul_one] using Q.le_opNorm ![]
-  | m + 1, Q, j :: l', hlen => by
-      simp only [mlApplyList, List.map_cons, List.prod_cons]
-      have h1 := norm_mlTensor_le (c j) (mlApplyList c (mlPopFront Q) l' (by simpa using hlen))
-      have h2 := norm_mlApplyList_le c (mlPopFront Q) l' (by simpa using hlen)
-      have h3 := norm_mlPopFront_le Q
-      have hprod_nn : 0 ≤ (l'.map (fun k => ‖c k‖)).prod :=
-        List.prod_nonneg (fun _ hx => by rcases List.mem_map.mp hx with ⟨_, _, rfl⟩; exact norm_nonneg _)
-      calc ‖mlTensor (c j) (mlApplyList c (mlPopFront Q) l' (by simpa using hlen))‖
-          ≤ ‖c j‖ * ‖mlApplyList c (mlPopFront Q) l' (by simpa using hlen)‖ := h1
-        _ ≤ ‖c j‖ * (‖mlPopFront Q‖ * (l'.map (fun k => ‖c k‖)).prod) :=
-            mul_le_mul_of_nonneg_left h2 (norm_nonneg _)
-        _ ≤ ‖c j‖ * (‖Q‖ * (l'.map (fun k => ‖c k‖)).prod) :=
-            mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h3 hprod_nn) (norm_nonneg _)
-        _ = ‖Q‖ * (‖c j‖ * (l'.map (fun k => ‖c k‖)).prod) := by ring
-
-private lemma mlApplyList_congr {E Z W : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {c₁ c₂ : ∀ j : ℕ, ContinuousMultilinearMap ℝ (fun _ : Fin j => E) Z} :
-    ∀ {m : ℕ} (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W)
-      (l : List ℕ) (hlen : l.length = m),
-      (∀ j ∈ l, c₁ j = c₂ j) → mlApplyList c₁ Q l hlen = mlApplyList c₂ Q l hlen
-  | 0, _, [], _, _ => rfl
-  | m + 1, Q, j :: l', hlen, hEq => by
-      simp only [mlApplyList]
-      rw [hEq j (List.mem_cons_self ..),
-          mlApplyList_congr (mlPopFront Q) l' (by simpa using hlen)
-            (fun k hk => hEq k (List.mem_cons_of_mem _ hk))]
-
-/- Cauchy product for m-multilinear map evaluated on a power series -/
-
-private noncomputable def sumEvalList {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {m : ℕ}
-    (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W) (a : ℕ → Z) (k : ℕ) : W :=
-  ((compList m k).attach.map (fun l => evalList Q a l.1 (mem_compList.mp l.2).1)).sum
-
-private lemma sumEvalList_eq_zero_of_nil {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {m : ℕ}
-    (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W) (a : ℕ → Z) (k : ℕ)
-    (h : compList m k = []) : sumEvalList Q a k = 0 := by
-  unfold sumEvalList
-  have hattach : (compList m k).attach = [] := by rw [h]; rfl
-  rw [hattach]; simp
-
-private lemma norm_sumEvalList_le {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {m : ℕ}
-    (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W) (a : ℕ → Z) (k : ℕ) :
-    ‖sumEvalList Q a k‖ ≤ ‖Q‖ * ((compList m k).map (fun l => (l.map (fun j => ‖a j‖)).prod)).sum := by
-  have h1 : ‖sumEvalList Q a k‖ ≤
-      (((compList m k).attach.map (fun l => ‖evalList Q a l.1 (mem_compList.mp l.2).1‖)).sum) := by
-    unfold sumEvalList
-    simpa only [List.map_map, Function.comp_def] using list_norm_sum_le
-      ((compList m k).attach.map (fun l => evalList Q a l.1 (mem_compList.mp l.2).1))
-  have h2 : (((compList m k).attach.map (fun l => ‖evalList Q a l.1 (mem_compList.mp l.2).1‖)).sum) ≤
-      ((compList m k).map (fun l => ‖Q‖ * (l.map (fun j => ‖a j‖)).prod)).sum := by
-    rw [← list_map_attach_val (compList m k) (fun l => ‖Q‖ * (l.map (fun j => ‖a j‖)).prod)]
-    exact List.sum_le_sum (fun l _ => norm_evalList_le Q a l.1 (mem_compList.mp l.2).1)
-  rw [list_sum_map_mul_left] at h2
-  exact h1.trans h2
-
-private lemma hasSum_compList_prod {b : ℕ → ℝ} (hb_nn : ∀ j, 0 ≤ b j)
-    (hb_sum : Summable (fun i : ℕ => b (i + 1))) :
-    ∀ m : ℕ, HasSum (fun k : ℕ => ((compList m k).map (fun l => (l.map b).prod)).sum)
-      ((∑' i : ℕ, b (i + 1)) ^ m)
-  | 0 => by
-    have h0 : (fun k : ℕ => ((compList 0 k).map (fun l => (l.map b).prod)).sum) =
-        fun k => if k = 0 then (1 : ℝ) else 0 := by
-      ext k; by_cases hk : k = 0 <;> simp [compList, hk]
-    rw [h0, pow_zero]
-    exact hasSum_ite_eq 0 (1 : ℝ)
-  | m + 1 => by
-    have hih := hasSum_compList_prod hb_nn hb_sum m
-    let f : ℕ → ℝ := fun k => if k = 0 then 0 else b k
-    have hf_sum : HasSum f (∑' i : ℕ, b (i + 1)) := by
-      have := (hasSum_nat_add_iff' 1 (f := f)).mp (by simpa [f] using hb_sum.hasSum)
-      exact this
-    have hf_norm : Summable (fun k => ‖f k‖) := by
-      have : (fun k => ‖f k‖) = f := by
-        ext k; by_cases hk : k = 0 <;> simp [f, hk, Real.norm_of_nonneg (hb_nn k)]
-      rw [this]; exact hf_sum.summable
-    have hih_norm : Summable (fun k => ‖((compList m k).map (fun l => (l.map b).prod)).sum‖) := by
-      have : (fun k => ‖((compList m k).map (fun l => (l.map b).prod)).sum‖) =
-          fun k => ((compList m k).map (fun l => (l.map b).prod)).sum := by
-        ext k
-        apply Real.norm_of_nonneg
-        apply List.sum_nonneg
-        intro r hr
-        rcases List.mem_map.mp hr with ⟨l, _, rfl⟩
-        exact List.prod_nonneg (fun _ hx => by rcases List.mem_map.mp hx with ⟨j, _, rfl⟩; exact hb_nn j)
-      rw [this]; exact hih.summable
-    have hsum_anti : Summable (fun k => ∑ kl ∈ Finset.HasAntidiagonal.antidiagonal k,
-        f kl.1 * ((compList m kl.2).map (fun l => (l.map b).prod)).sum) :=
-      (summable_norm_sum_mul_antidiagonal_of_summable_norm hf_norm hih_norm).of_norm
-    have htsum_eq := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hf_norm hih_norm
-    rw [hf_sum.tsum_eq, hih.tsum_eq] at htsum_eq
-    have hcauchy : HasSum (fun k => ∑ kl ∈ Finset.HasAntidiagonal.antidiagonal k,
-        f kl.1 * ((compList m kl.2).map (fun l => (l.map b).prod)).sum)
-        ((∑' i : ℕ, b (i + 1)) * (∑' i : ℕ, b (i + 1)) ^ m) :=
-      htsum_eq ▸ hsum_anti.hasSum
-    rw [pow_succ']
-    refine hcauchy.congr_fun fun k => ?_
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => f i * ((compList m j).map (fun l => (l.map b).prod)).sum)]
-    symm
-    -- Show ∑ i ∈ range (k+1), f i * S_m (k - i) = ((compList (m+1) k).map prod).sum
-    change (∑ i ∈ Finset.range (k + 1),
-      f i * ((compList m (k - i)).map (fun l => (l.map b).prod)).sum) =
-      ((compList (m + 1) k).map (fun l => (l.map b).prod)).sum
-    rw [Finset.sum_range_succ']
-    simp only [f, ite_true, zero_mul, add_zero]
-    have hstep : ((compList (m + 1) k).map (fun l => (l.map b).prod)).sum =
-        ∑ i ∈ Finset.range k,
-          b (i + 1) * ((compList m (k - (i + 1))).map (fun l => (l.map b).prod)).sum := by
-      change (((List.range k).flatMap fun i =>
-          (compList m (k - (i + 1))).map fun l => (i + 1) :: l).map (fun l => (l.map b).prod)).sum = _
-      rw [List.map_flatMap, list_sum_flatMap, ← list_sum_range_eq_finset]
-      congr 1
-      apply List.map_congr_left
-      intro i _
-      rw [List.map_map]
-      have hcomp : (fun l : List ℕ => (l.map b).prod) ∘ (fun l : List ℕ => (i + 1) :: l) =
-          fun l => b (i + 1) * (l.map b).prod := by ext l; simp
-      rw [hcomp, list_sum_map_mul_left]
-    rw [hstep]
-    apply Finset.sum_congr rfl
-    intro i _
-    simp
-
-private lemma list_sum_map_eval_apply {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {α : Type} (L : List α)
-    (g : α → (Z →L[ℝ] W)) (x : Z) :
-    (L.map g).sum x = (L.map (fun a => g a x)).sum := by
-  induction L with
-  | nil => simp
-  | cons a t ih => simp [ih]
-
-private lemma sumEvalList_succ {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] {m : ℕ}
-    (Q : ContinuousMultilinearMap ℝ (fun _ : Fin (m + 1) => Z) W) (a : ℕ → Z) (k : ℕ) :
-    sumEvalList Q a k =
-      ∑ i ∈ Finset.range k, sumEvalList (mlPopFront Q) a (k - (i + 1)) (a (i + 1)) := by
-  -- Use Finset.sum via list_sum_flatMap on unattached compList by defining a total wrapper
-  have h1 : ∀ (L : List (List ℕ)) (hL : ∀ l ∈ L, l.length = m + 1),
-      (L.attach.map (fun l => evalList Q a l.1 (hL l.1 l.2))).sum =
-      (L.map (fun l => if h : l.length = m + 1 then evalList Q a l h else 0)).sum := by
-    intro L hL
-    induction L with
-    | nil => simp
-    | cons x xs ih =>
-      simp only [List.attach_cons, List.map_cons, List.sum_cons, List.map_map]
-      rw [dif_pos (hL x (List.mem_cons_self ..))]
-      congr 1
-      exact ih (fun l hl => hL l (List.mem_cons_of_mem _ hl))
-  have h2 : ∀ (L : List (List ℕ)) (hL : ∀ l ∈ L, l.length = m),
-      (L.attach.map (fun l => evalList (mlPopFront Q) a l.1 (hL l.1 l.2))).sum =
-      (L.map (fun l => if h : l.length = m then evalList (mlPopFront Q) a l h else 0)).sum := by
-    intro L hL
-    induction L with
-    | nil => simp
-    | cons x xs ih =>
-      simp only [List.attach_cons, List.map_cons, List.sum_cons, List.map_map]
-      rw [dif_pos (hL x (List.mem_cons_self ..))]
-      congr 1
-      exact ih (fun l hl => hL l (List.mem_cons_of_mem _ hl))
-  unfold sumEvalList
-  rw [h1 _ (fun l hl => (mem_compList.mp hl).1)]
-  change (((List.range k).flatMap fun i =>
-      (compList m (k - (i + 1))).map fun l => (i + 1) :: l).map
-        (fun l => if h : l.length = m + 1 then evalList Q a l h else 0)).sum = _
-  rw [List.map_flatMap]
-  -- Prove list sum over flatMap in W
-  have hflat : ∀ (L : List ℕ) (f : ℕ → List W),
-      (L.flatMap f).sum = (L.map (fun x => (f x).sum)).sum := by
-    intro L f
-    induction L with
-    | nil => simp
-    | cons x xs ih => simp [List.flatMap_cons, List.sum_append, ih]
-  have hrange : ∀ (n : ℕ) (f : ℕ → W), ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
-    intro n f
-    induction n with
-    | zero => simp
-    | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
-  rw [hflat, hrange]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [h2 _ (fun l hl => (mem_compList.mp hl).1), list_sum_map_eval_apply, List.map_map]
-  congr 1
-  apply List.map_congr_left
-  intro l hl
-  have hlen : l.length = m := (mem_compList.mp hl).1
-  have hlen' : ((i + 1) :: l).length = m + 1 := by simp [hlen]
-  simp only [Function.comp_apply, dif_pos hlen, dif_pos hlen']
-  rfl
-
-private lemma hasSum_sumEvalList {Z W : Type} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    [CompleteSpace Z] [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
-    {a : ℕ → Z} {t : ℝ} (hsum : Summable (fun i : ℕ => ‖a (i + 1)‖ * |t| ^ (i + 1))) :
-    ∀ {m : ℕ} (Q : ContinuousMultilinearMap ℝ (fun _ : Fin m => Z) W),
-      HasSum (fun k : ℕ => (t ^ k) • sumEvalList Q a k)
-        (Q (fun _ => ∑' i : ℕ, (t ^ (i + 1)) • a (i + 1)))
-  | 0, Q => by
-    have h0 : (fun k : ℕ => (t ^ k) • sumEvalList Q a k) =
-        fun k => if k = 0 then Q ![] else 0 := by
-      ext k
-      by_cases hk : k = 0
-      · subst hk; simp [sumEvalList, compList, evalList]
-      · have hnil : compList 0 k = [] := by unfold compList; simp [hk]
-        have hzero : sumEvalList Q a k = 0 := by
-          unfold sumEvalList
-          have hattach : (compList 0 k).attach = [] := by rw [hnil]; rfl
-          rw [hattach]; simp
-        simp [hzero, hk]
-    rw [h0]
-    have hQ : Q (fun _ => ∑' i : ℕ, (t ^ (i + 1)) • a (i + 1)) = Q ![] := by
-      congr 1; ext i; exact Fin.elim0 i
-    rw [hQ]
-    exact hasSum_ite_eq 0 (Q ![])
-  | m + 1, Q => by
-    set z : Z := ∑' i : ℕ, (t ^ (i + 1)) • a (i + 1)
-    have hih := hasSum_sumEvalList hsum (mlPopFront Q)
-    have hz_sum : HasSum (fun i : ℕ => (t ^ (i + 1)) • a (i + 1)) z := by
-      refine Summable.hasSum (Summable.of_norm ?_)
-      refine hsum.congr (fun i => ?_)
-      rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm]
-    let g : ℕ → Z := fun k => if k = 0 then 0 else (t ^ k) • a k
-    have hg_sum : HasSum g z :=
-      (hasSum_nat_add_iff' 1 (f := g)).mp (by simpa [g] using hz_sum)
-    have hg_norm : Summable (fun k => ‖g k‖) := by
-      have h1 : Summable (fun i => ‖g (i + 1)‖) := by
-        refine hsum.congr (fun i => ?_)
-        simp only [g, Nat.succ_ne_zero, ite_false, norm_smul, Real.norm_eq_abs, abs_pow, mul_comm]
-      exact (summable_nat_add_iff 1).mp h1
-    let S : ℕ → (Z →L[ℝ] W) := fun r => (t ^ r) • sumEvalList (mlPopFront Q) a r
-    have hS_norm : Summable (fun r => ‖S r‖) := by
-      let b : ℕ → ℝ := fun j => ‖a j‖ * |t| ^ j
-      have hb_nn : ∀ j, 0 ≤ b j := fun j => by positivity
-      have hb_sum : Summable (fun i => b (i + 1)) := hsum
-      have hcomp_sum := (hasSum_compList_prod hb_nn hb_sum m).summable.mul_left ‖mlPopFront Q‖
-      refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun r => ?_) hcomp_sum
-      have h1 := norm_sumEvalList_le (mlPopFront Q) a r
-      have h2 : ‖S r‖ = |t| ^ r * ‖sumEvalList (mlPopFront Q) a r‖ := by
-        simp [S, norm_smul, Real.norm_eq_abs]
-      rw [h2]
-      have hprod_eq : |t| ^ r * ((compList m r).map (fun l => (l.map (fun j => ‖a j‖)).prod)).sum =
-          ((compList m r).map (fun l => (l.map b).prod)).sum := by
-        rw [← list_sum_map_mul_left]
-        congr 1
-        apply List.map_congr_left
-        intro l hl
-        have hsum_l : l.sum = r := (mem_compList.mp hl).2.1
-        rw [← hsum_l]
-        clear hsum_l hl
-        induction l with
-        | nil => simp
-        | cons j ls ih =>
-          simp only [List.sum_cons, List.map_cons, List.prod_cons, pow_add, b]
-          rw [mul_assoc, ← ih]; ring
-      calc |t| ^ r * ‖sumEvalList (mlPopFront Q) a r‖
-          ≤ |t| ^ r * (‖mlPopFront Q‖ * ((compList m r).map (fun l => (l.map (fun j => ‖a j‖)).prod)).sum) :=
-            mul_le_mul_of_nonneg_left h1 (by positivity)
-        _ = ‖mlPopFront Q‖ * (|t| ^ r * ((compList m r).map (fun l => (l.map (fun j => ‖a j‖)).prod)).sum) := by ring
-        _ = ‖mlPopFront Q‖ * ((compList m r).map (fun l => (l.map b).prod)).sum := by rw [hprod_eq]
-    -- Bilinear Cauchy product of HasSum S (mlPopFront Q (fun _ => z)) and HasSum g z
-    have hprod_summable : Summable (fun p : ℕ × ℕ => S p.2 (g p.1)) := by
-      refine Summable.of_norm ?_
-      have hmul : Summable (fun p : ℕ × ℕ => ‖S p.2‖ * ‖g p.1‖) :=
-        (hg_norm.mul_of_nonneg hS_norm (fun _ => norm_nonneg _) (fun _ => norm_nonneg _)).congr
-          (fun p => mul_comm _ _)
-      refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun p => ?_) hmul
-      exact ContinuousLinearMap.le_opNorm (S p.2) (g p.1)
-    have hsum_prod : HasSum (fun p : ℕ × ℕ => S p.2 (g p.1)) (mlPopFront Q (fun _ => z) z) := by
-      have h1 : HasSum (fun i => ∑' r, S r (g i)) (mlPopFront Q (fun _ => z) z) := by
-        have heq : ∀ i, ∑' r, S r (g i) = mlPopFront Q (fun _ => z) (g i) := by
-          intro i
-          exact ((ContinuousLinearMap.apply ℝ W (g i)).hasSum hih).tsum_eq
-        simp_rw [heq]
-        exact (mlPopFront Q (fun _ => z)).hasSum hg_sum
-      have ht := hprod_summable.tsum_prod
-      have hval : ∑' p : ℕ × ℕ, S p.2 (g p.1) = mlPopFront Q (fun _ => z) z := by
-        rw [ht]
-        exact h1.tsum_eq
-      exact hval ▸ hprod_summable.hasSum
-    -- Group hsum_prod by diagonal k = p.1 + p.2 via Equiv.sigmaFiberEquiv
-    have hgroup : HasSum (fun k : ℕ => ∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, S p.2 (g p.1))
-        (mlPopFront Q (fun _ => z) z) := by
-      have hEq : (fun k : ℕ => ∑ p ∈ Finset.HasAntidiagonal.antidiagonal k, S p.2 (g p.1)) =
-          fun k => ∑' x : {p : ℕ × ℕ // p.1 + p.2 = k}, S x.1.2 (g x.1.1) := by
-        ext k
-        let e : (Finset.HasAntidiagonal.antidiagonal k) ≃ {p : ℕ × ℕ // p.1 + p.2 = k} :=
-          { toFun := fun p => ⟨p.1, Finset.HasAntidiagonal.mem_antidiagonal.mp p.2⟩
-            invFun := fun x => ⟨x.1, Finset.HasAntidiagonal.mem_antidiagonal.mpr x.2⟩
-            left_inv := fun _ => rfl
-            right_inv := fun _ => rfl }
-        rw [← e.tsum_eq, tsum_fintype]
-        simp only [e, Equiv.coe_fn_mk]
-        exact (Finset.sum_attach (Finset.HasAntidiagonal.antidiagonal k) (fun p => S p.2 (g p.1))).symm
-      rw [hEq]
-      have hsig := (Equiv.sigmaFiberEquiv (fun p : ℕ × ℕ => p.1 + p.2)).hasSum_iff.mpr hsum_prod
-      exact hsig.sigma (fun k => (hprod_summable.subtype _).hasSum)
-    have hQeq : Q (fun _ => z) = mlPopFront Q (fun _ => z) z := by
-      rw [mlPopFront_apply]
-      congr 1; ext i; cases i using Fin.cases <;> rfl
-    rw [hQeq]
-    refine hgroup.congr_fun fun k => ?_
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => S j (g i)), Finset.sum_range_succ', sumEvalList_succ]
-    simp only [g, ite_true, map_zero, add_zero, Finset.smul_sum]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hik : i < k := Finset.mem_range.mp hi
-    simp only [S, Nat.succ_ne_zero, ite_false, smul_apply, map_smul, smul_smul]
-    congr 1
-    rw [← pow_add]
-    congr 1
-    omega
-
-/- Structural recursion for the Cauchy-majorant multilinear power series `c` -/
-
-private noncomputable def cSeq {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z)) :
-    ℕ → ∀ k : ℕ, ContinuousMultilinearMap ℝ (fun _ : Fin k => E) Z
-  | 0, _ => 0
-  | _ + 1, 0 => 0
-  | _ + 1, 1 => mlEval (ContinuousMultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 => E) (P 0 ![]))
-  | N + 1, k + 2 =>
-      ((k + 2 : ℝ)⁻¹) • ∑ m ∈ Finset.Icc 1 (k + 1),
-        ((compList m (k + 1)).attach.map fun l =>
-          mlEval ((mlApplyList (cSeq P N) (P m) l.1 (mem_compList.mp l.2).1).domDomCongr
-            (finCongr (mem_compList.mp l.2).2.1))).sum
-
-private lemma cSeq_stable {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z)) :
-    ∀ k N₁ N₂, k ≤ N₁ → k ≤ N₂ → cSeq P N₁ k = cSeq P N₂ k := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    intro N₁ N₂ h₁ h₂
-    match k with
-    | 0 =>
-      cases N₁ <;> cases N₂ <;> rfl
-    | 1 =>
-      obtain ⟨n₁, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N₁ ≠ 0)
-      obtain ⟨n₂, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N₂ ≠ 0)
-      rfl
-    | k' + 2 =>
-      obtain ⟨n₁, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N₁ ≠ 0)
-      obtain ⟨n₂, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N₂ ≠ 0)
-      simp only [cSeq]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro m _
-      congr 1
-      apply List.map_congr_left
-      intro l _
-      congr 2
-      apply mlApplyList_congr
-      intro j hj
-      have hj_le : j ≤ k' + 1 := by
-        have hsum := (mem_compList.mp l.2).2.1
-        have hle := List.le_sum_of_mem hj
-        omega
-      exact ih j (by omega) n₁ n₂ (by omega) (by omega)
-
-private noncomputable def cSer {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z)) : FormalMultilinearSeries ℝ E Z :=
-  fun k => cSeq P k k
-
-private lemma cSer_zero {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z)) : cSer P 0 = 0 := rfl
-
-private lemma cSer_one_diag {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z)) (v : E) :
-    cSer P 1 (fun _ => v) = P 0 ![] v := rfl
-
-private lemma cSer_succ_succ {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z)) (k : ℕ) :
-    cSer P (k + 2) = ((k + 2 : ℝ)⁻¹) • ∑ m ∈ Finset.Icc 1 (k + 1),
-      ((compList m (k + 1)).attach.map fun l =>
-        mlEval ((mlApplyList (cSer P) (P m) l.1 (mem_compList.mp l.2).1).domDomCongr
-          (finCongr (mem_compList.mp l.2).2.1))).sum := by
-  change cSeq P (k + 2) (k + 2) = _
-  simp only [cSeq]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro m _
-  congr 1
-  apply List.map_congr_left
-  intro l _
-  congr 2
-  apply mlApplyList_congr
-  intro j hj
-  have hj_le : j ≤ k + 1 := by
-    have hsum := (mem_compList.mp l.2).2.1
-    have hle := List.le_sum_of_mem hj
-    omega
-  exact cSeq_stable P j (k + 1) j hj_le le_rfl
-
-private lemma cSer_succ_succ_diag {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z)) (k : ℕ) (v : E) :
-    ((k + 2 : ℝ)) • cSer P (k + 2) (fun _ => v) =
-      ∑ m ∈ Finset.Icc 1 (k + 1),
-        sumEvalList (P m) (fun j => cSer P j (fun _ => v)) (k + 1) v := by
-  rw [cSer_succ_succ]
-  simp only [smul_apply, smul_smul,
-    mul_inv_cancel₀ (by positivity : (k + 2 : ℝ) ≠ 0), one_smul,
-    sum_apply]
-  apply Finset.sum_congr rfl
-  intro m _
-  have hlist_eval : ∀ (L : List (ContinuousMultilinearMap ℝ (fun _ : Fin (k + 2) => E) Z)),
-      L.sum (fun _ => v) = (L.map (fun g => g (fun _ => v))).sum := by
-    intro L; induction L with
-    | nil => simp
-    | cons x xs ih => simp [ih]
-  rw [hlist_eval, List.map_map, sumEvalList, list_sum_map_eval_apply]
-  congr 1
-  apply List.map_congr_left
-  intro l _
-  simp only [Function.comp_apply, mlEval_diag, ContinuousMultilinearMap.domDomCongr_apply]
-  congr 1
-  exact mlApplyList_diag (cSer P) (P m) l.1 _ v
-
-private lemma norm_cSer_le {E Z : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    (P : FormalMultilinearSeries ℝ Z (E →L[ℝ] Z))
-    {M R : ℝ} (hM : 1 ≤ M) (hR : 0 < R) (hP : ∀ m, ‖P m‖ ≤ M * R⁻¹ ^ m) :
-    let A := M
-    let B := 64 * (M + 1) * (A + 1) / R
-    ∀ k : ℕ, 1 ≤ k → ‖cSer P k‖ ≤ A * B ^ (k - 1) / (k : ℝ) ^ 2 := by
-  intro A B
-  have hA : 1 ≤ A := hM
-  have hB_pos : 0 < B := by positivity
-  have hratio : 16 * A / (R * B) ≤ 1 / 2 := by
-    have hRB : R * B = 64 * (M + 1) * (A + 1) := by dsimp [B]; field_simp [hR.ne']
-    rw [div_le_iff₀ (by positivity), hRB]
-    nlinarith
-  have hpref : 8 * M * A / (R * B) ≤ A := by
-    have hRB : R * B = 64 * (M + 1) * (A + 1) := by dsimp [B]; field_simp [hR.ne']
-    rw [div_le_iff₀ (by positivity), hRB]
-    have h1 : 8 * M ≤ 64 * (M + 1) * (A + 1) := by nlinarith
-    nlinarith
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    intro hk
-    match k with
-    | 0 => omega
-    | 1 =>
-      simp only [Nat.sub_self, pow_zero, mul_one, Nat.cast_one, one_pow, div_one]
-      change ‖mlEval (ContinuousMultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 => E) (P 0 ![]))‖ ≤ A
-      calc ‖mlEval (ContinuousMultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 => E) (P 0 ![]))‖
-          ≤ ‖ContinuousMultilinearMap.constOfIsEmpty ℝ (fun _ : Fin 0 => E) (P 0 ![])‖ := norm_mlEval_le _
-        _ = ‖P 0 ![]‖ := by simp [ContinuousMultilinearMap.norm_constOfIsEmpty]
-        _ ≤ ‖P 0‖ := by simpa only [Finset.univ_eq_empty, Finset.prod_empty, mul_one] using (P 0).le_opNorm ![]
-        _ ≤ M * R⁻¹ ^ 0 := hP 0
-        _ = A := by simp [A]
-    | n + 2 =>
-      set s := n + 1
-      have hs1 : 1 ≤ s := Nat.succ_pos n
-      rw [cSer_succ_succ, norm_smul, Real.norm_of_nonneg (by positivity)]
-      have hsum_norm :
-          ‖∑ m ∈ Finset.Icc 1 s, ((compList m s).attach.map fun l =>
-            mlEval ((mlApplyList (cSer P) (P m) l.1 (mem_compList.mp l.2).1).domDomCongr
-              (finCongr (mem_compList.mp l.2).2.1))).sum‖ ≤
-          ∑ m ∈ Finset.Icc 1 s,
-            (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * ((16 : ℝ) ^ (m - 1) / (s : ℝ) ^ 2) := by
-        calc _ ≤ ∑ m ∈ Finset.Icc 1 s,
-              ‖((compList m s).attach.map fun l =>
-                mlEval ((mlApplyList (cSer P) (P m) l.1 (mem_compList.mp l.2).1).domDomCongr
-                  (finCongr (mem_compList.mp l.2).2.1))).sum‖ := norm_sum_le _ _
-          _ ≤ ∑ m ∈ Finset.Icc 1 s,
-              (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * ((16 : ℝ) ^ (m - 1) / (s : ℝ) ^ 2) := by
-            apply Finset.sum_le_sum
-            intro m hm
-            have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-            have hms : m ≤ s := (Finset.mem_Icc.mp hm).2
-            have h1 : ‖((compList m s).attach.map fun l =>
-                mlEval ((mlApplyList (cSer P) (P m) l.1 (mem_compList.mp l.2).1).domDomCongr
-                  (finCongr (mem_compList.mp l.2).2.1))).sum‖ ≤
-                ((compList m s).attach.map fun l =>
-                  (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * (l.1.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod).sum := by
-              refine (list_norm_sum_le _).trans ?_
-              rw [List.map_map]
-              refine List.sum_le_sum fun l _ => ?_
-              dsimp only [Function.comp_apply]
-              have hlen := (mem_compList.mp l.2).1
-              have hsuml := (mem_compList.mp l.2).2.1
-              have hposl := (mem_compList.mp l.2).2.2
-              have hn1 := norm_mlEval_le ((mlApplyList (cSer P) (P m) l.1 hlen).domDomCongr (finCongr hsuml))
-              rw [ContinuousMultilinearMap.norm_domDomCongr] at hn1
-              have hn2 := norm_mlApplyList_le (cSer P) (P m) l.1 hlen
-              have hprod_le : (l.1.map (fun j => ‖cSer P j‖)).prod ≤
-                  A ^ m * B ^ (s - m) * (l.1.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod := by
-                have hgen : ∀ (L : List ℕ), (∀ j ∈ L, 1 ≤ j ∧ j ≤ s) →
-                    (L.map (fun j => ‖cSer P j‖)).prod ≤
-                      A ^ L.length * B ^ (L.sum - L.length) * (L.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod := by
-                  intro L hL
-                  induction L with
-                  | nil => simp
-                  | cons j ls ihL =>
-                    have hj1 := (hL j (List.mem_cons_self ..)).1
-                    have hjs := (hL j (List.mem_cons_self ..)).2
-                    have hcj := ih j (by omega) hj1
-                    have hls := ihL (fun r hr => hL r (List.mem_cons_of_mem _ hr))
-                    have hls_len : ls.length ≤ ls.sum := by
-                      have haux : ∀ L' : List ℕ, (∀ r ∈ L', 1 ≤ r) → L'.length ≤ L'.sum := by
-                        intro L' hL'
-                        induction L' with
-                        | nil => simp
-                        | cons a t iht =>
-                          have ha1 := hL' a (List.mem_cons_self ..)
-                          have ht := iht (fun r hr => hL' r (List.mem_cons_of_mem _ hr))
-                          simp; omega
-                      exact haux ls (fun r hr => (hL r (List.mem_cons_of_mem _ hr)).1)
-                    simp only [List.map_cons, List.prod_cons, List.length_cons, List.sum_cons]
-                    calc ‖cSer P j‖ * (ls.map (fun r => ‖cSer P r‖)).prod
-                        ≤ (A * B ^ (j - 1) / (j : ℝ) ^ 2) *
-                            (A ^ ls.length * B ^ (ls.sum - ls.length) *
-                              (ls.map (fun r => (1 : ℝ) / (r : ℝ) ^ 2)).prod) :=
-                          mul_le_mul hcj hls
-                            (List.prod_nonneg (fun _ hx => by rcases List.mem_map.mp hx with ⟨_, _, rfl⟩; exact norm_nonneg _))
-                            (by positivity)
-                      _ = A ^ (ls.length + 1) * (B ^ (j - 1) * B ^ (ls.sum - ls.length)) *
-                            ((1 / (j : ℝ) ^ 2) * (ls.map (fun r => (1 : ℝ) / (r : ℝ) ^ 2)).prod) := by
-                          rw [pow_succ]; ring
-                      _ = A ^ (ls.length + 1) * B ^ (j + ls.sum - (ls.length + 1)) *
-                            ((1 / (j : ℝ) ^ 2) * (ls.map (fun r => (1 : ℝ) / (r : ℝ) ^ 2)).prod) := by
-                          rw [← pow_add, show (j - 1) + (ls.sum - ls.length) = j + ls.sum - (ls.length + 1) by omega]
-                have := hgen l.1 (fun j hj => ⟨hposl j hj, (List.le_sum_of_mem hj).trans hsuml.le⟩)
-                rwa [hlen, hsuml] at this
-              have hprod_nn : 0 ≤ (l.1.map (fun j => ‖cSer P j‖)).prod :=
-                List.prod_nonneg (fun _ hx => by rcases List.mem_map.mp hx with ⟨_, _, rfl⟩; exact norm_nonneg _)
-              calc _ ≤ ‖P m‖ * (l.1.map (fun j => ‖cSer P j‖)).prod := hn1.trans hn2
-                _ ≤ (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m) * (l.1.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod) :=
-                    mul_le_mul (hP m) hprod_le hprod_nn (by positivity)
-                _ = (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * (l.1.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod := by ring
-            have hmap : ((compList m s).attach.map fun l =>
-                (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * (l.1.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod).sum =
-                (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) *
-                  ((compList m s).map (fun l => (l.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod)).sum := by
-              rw [list_map_attach_val (compList m s) (fun l =>
-                (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * (l.map (fun j => (1 : ℝ) / (j : ℝ) ^ 2)).prod),
-                list_sum_map_mul_left]
-            rw [hmap] at h1
-            exact h1.trans (mul_le_mul_of_nonneg_left (compList_inv_sq_sum m hm1 s hs1) (by positivity))
-      -- Bound the sum over m ∈ Icc 1 s by geometric series
-      have hgeom : ∑ m ∈ Finset.Icc 1 s,
-          (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * ((16 : ℝ) ^ (m - 1) / (s : ℝ) ^ 2) ≤
-          (2 * M * A / (R * B)) * (B ^ s / (s : ℝ) ^ 2) := by
-        have hterm : ∀ m ∈ Finset.Icc 1 s,
-            (M * R⁻¹ ^ m) * (A ^ m * B ^ (s - m)) * ((16 : ℝ) ^ (m - 1) / (s : ℝ) ^ 2) =
-            (M * A / (R * B)) * (B ^ s / (s : ℝ) ^ 2) * (16 * A / (R * B)) ^ (m - 1) := by
-          intro m hm
-          have hm1 : 1 ≤ m := (Finset.mem_Icc.mp hm).1
-          have hms : m ≤ s := (Finset.mem_Icc.mp hm).2
-          have hBs : B ^ s = B ^ (s - m) * B ^ (m - 1) * B := by
-            rw [← pow_add, ← pow_succ, show s - m + (m - 1) + 1 = s by omega]
-          have hRm : R⁻¹ ^ m = R⁻¹ * R⁻¹ ^ (m - 1) := by
-            rw [← pow_succ', show m - 1 + 1 = m by omega]
-          have hAm : A ^ m = A * A ^ (m - 1) := by
-            rw [← pow_succ', show m - 1 + 1 = m by omega]
-          have h16 : (16 * A / (R * B)) ^ (m - 1) =
-              16 ^ (m - 1) * A ^ (m - 1) * R⁻¹ ^ (m - 1) * B⁻¹ ^ (m - 1) := by
-            rw [div_eq_mul_inv, mul_inv, mul_pow, mul_pow, mul_pow]; ring
-          have hB1 : B * B⁻¹ = 1 := mul_inv_cancel₀ hB_pos.ne'
-          have hBm : B ^ (m - 1) * B⁻¹ ^ (m - 1) = 1 := by rw [← mul_pow, hB1, one_pow]
-          have hRB_div : M * A / (R * B) = M * A * R⁻¹ * B⁻¹ := by rw [div_eq_mul_inv, mul_inv]; ring
-          rw [hBs, hRm, hAm, h16, hRB_div]
-          calc (M * (R⁻¹ * R⁻¹ ^ (m - 1))) * (A * A ^ (m - 1) * B ^ (s - m)) * ((16 : ℝ) ^ (m - 1) / (s : ℝ) ^ 2)
-              = (M * A * R⁻¹ * R⁻¹ ^ (m - 1) * A ^ (m - 1) * 16 ^ (m - 1) / (s : ℝ) ^ 2) * B ^ (s - m) * 1 * 1 := by ring
-            _ = (M * A * R⁻¹ * R⁻¹ ^ (m - 1) * A ^ (m - 1) * 16 ^ (m - 1) / (s : ℝ) ^ 2) * B ^ (s - m) *
-                  (B ^ (m - 1) * B⁻¹ ^ (m - 1)) * (B * B⁻¹) := by rw [hBm, hB1]
-            _ = M * A * R⁻¹ * B⁻¹ * (B ^ (s - m) * B ^ (m - 1) * B / (s : ℝ) ^ 2) *
-                  (16 ^ (m - 1) * A ^ (m - 1) * R⁻¹ ^ (m - 1) * B⁻¹ ^ (m - 1)) := by ring
-        rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
-        have hhalf : ∑ m ∈ Finset.Icc 1 s, (16 * A / (R * B)) ^ (m - 1) ≤ 2 := by
-          calc ∑ m ∈ Finset.Icc 1 s, (16 * A / (R * B)) ^ (m - 1)
-              ≤ ∑ m ∈ Finset.Icc 1 s, (1 / 2 : ℝ) ^ (m - 1) :=
-                Finset.sum_le_sum (fun m _ => pow_le_pow_left₀ (by positivity) hratio _)
-            _ = ∑ j ∈ Finset.range s, (1 / 2 : ℝ) ^ j := by
-                refine Finset.sum_bij (fun m _ => m - 1) ?_ ?_ ?_ ?_
-                · intro m hm; simp only [Finset.mem_Icc, Finset.mem_range] at hm ⊢; omega
-                · intro a ha b hb hab; simp only [Finset.mem_Icc] at ha hb; omega
-                · intro j hj; simp only [Finset.mem_range] at hj
-                  exact ⟨j + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-                · intro _ _; rfl
-            _ = 2 - 2 * (1 / 2 : ℝ) ^ s := by
-                rw [geom_sum_eq (by norm_num)]; ring
-            _ ≤ 2 := by
-                have : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ s := by positivity
-                linarith
-        calc (M * A / (R * B)) * (B ^ s / (s : ℝ) ^ 2) * ∑ m ∈ Finset.Icc 1 s, (16 * A / (R * B)) ^ (m - 1)
-            ≤ (M * A / (R * B)) * (B ^ s / (s : ℝ) ^ 2) * 2 :=
-              mul_le_mul_of_nonneg_left hhalf (by positivity)
-          _ = (2 * M * A / (R * B)) * (B ^ s / (s : ℝ) ^ 2) := by ring
-      have hsq : (1 : ℝ) / (s : ℝ) ^ 2 ≤ 4 / ((n + 2 : ℕ) : ℝ) ^ 2 := by
-        rw [div_le_div_iff₀ (by positivity) (by positivity)]
-        have hsR : ((n + 2 : ℕ) : ℝ) = (s : ℝ) + 1 := by dsimp [s]; push_cast; ring
-        rw [hsR]
-        have h1 : (1 : ℝ) ≤ s := by exact_mod_cast hs1
-        nlinarith
-      have hinv_le1 : ((n + 2 : ℕ) : ℝ)⁻¹ ≤ 1 :=
-        inv_le_one_of_one_le₀ (by exact_mod_cast (show 1 ≤ n + 2 by omega))
-      calc ((n + 2 : ℝ))⁻¹ * ‖∑ m ∈ Finset.Icc 1 s, ((compList m s).attach.map fun l =>
-              mlEval ((mlApplyList (cSer P) (P m) l.1 (mem_compList.mp l.2).1).domDomCongr
-                (finCongr (mem_compList.mp l.2).2.1))).sum‖
-          ≤ 1 * ((2 * M * A / (R * B)) * (B ^ s / (s : ℝ) ^ 2)) :=
-            mul_le_mul (by exact_mod_cast hinv_le1) (hsum_norm.trans hgeom) (norm_nonneg _) zero_le_one
-        _ = (2 * M * A / (R * B)) * B ^ s * (1 / (s : ℝ) ^ 2) := by ring
-        _ ≤ (2 * M * A / (R * B)) * B ^ s * (4 / ((n + 2 : ℕ) : ℝ) ^ 2) :=
-            mul_le_mul_of_nonneg_left hsq (by positivity)
-        _ = (8 * M * A / (R * B)) * (B ^ s / ((n + 2 : ℕ) : ℝ) ^ 2) := by ring
-        _ ≤ A * (B ^ s / ((n + 2 : ℕ) : ℝ) ^ 2) :=
-            mul_le_mul_of_nonneg_right hpref (by positivity)
-        _ = A * B ^ (n + 2 - 1) / ((n + 2 : ℕ) : ℝ) ^ 2 := by
-            rw [show n + 2 - 1 = s from rfl]; ring
-
-/- Identify ODE solution with power series `cSer P` via Gronwall uniqueness -/
-
-private lemma summable_compList_prod_bound {b : ℕ → ℝ} (hb_nn : ∀ j, 0 ≤ b j)
-    (hb_sum : Summable (fun i : ℕ => b (i + 1))) {M R C : ℝ} (hM : 0 ≤ M) (hR : 0 < R) (hC : 0 ≤ C)
-    (hSb : ∑' i : ℕ, b (i + 1) ≤ R / 2) :
-    Summable (fun p : ℕ × ℕ => (M * R⁻¹ ^ p.1 * C) * ((compList p.1 p.2).map (fun l => (l.map b).prod)).sum) := by
-  have hSb_nn : 0 ≤ ∑' i : ℕ, b (i + 1) := tsum_nonneg (fun i => hb_nn (i + 1))
-  have houter : Summable (fun m : ℕ => (M * R⁻¹ ^ m * C) * (∑' i : ℕ, b (i + 1)) ^ m) := by
-    have hgeo : Summable (fun m : ℕ => (M * C) * (1 / 2 : ℝ) ^ m) :=
-      (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-    refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun m => ?_) hgeo
-    have h1 : R⁻¹ * ∑' i : ℕ, b (i + 1) ≤ 1 / 2 := by
-      rw [← div_eq_inv_mul, div_le_iff₀ hR]; linarith
-    calc (M * R⁻¹ ^ m * C) * (∑' i : ℕ, b (i + 1)) ^ m
-        = (M * C) * (R⁻¹ * ∑' i : ℕ, b (i + 1)) ^ m := by rw [mul_pow]; ring
-      _ ≤ (M * C) * (1 / 2 : ℝ) ^ m :=
-          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h1 m) (by positivity)
-  refine (summable_prod_of_nonneg (fun p => by
-    refine mul_nonneg (by positivity) (List.sum_nonneg fun _ hx => ?_)
-    rcases List.mem_map.mp hx with ⟨l, _, rfl⟩
-    exact List.prod_nonneg fun _ hy => by rcases List.mem_map.mp hy with ⟨j, _, rfl⟩; exact hb_nn j)).mpr ?_
-  refine ⟨fun m => (hasSum_compList_prod hb_nn hb_sum m).summable.mul_left (M * R⁻¹ ^ m * C), ?_⟩
-  refine houter.congr fun m => ?_
-  dsimp only
-  rw [tsum_mul_left, (hasSum_compList_prod hb_nn hb_sum m).tsum_eq]
-
-set_option maxHeartbeats 800000 in
-private lemma analyticAt_of_radial_ode {n : ℕ}
-    {F : E n × E n → (E n →L[ℝ] E n × E n)} {z_fn : E n → E n × E n} {r_v : ℝ}
-    (hr_v : 0 < r_v) (hF_an : AnalyticAt ℝ F (0, 0))
-    (hz0 : z_fn 0 = (0, 0)) (hz_cont : ContinuousOn z_fn (ball 0 (2 * r_v)))
-    (hode : ∀ v ∈ ball 0 r_v, ∀ t ∈ Ioo (-1.5 : ℝ) 1.5,
-      HasDerivAt (fun s : ℝ => z_fn (s • v)) (F (z_fn (t • v)) v) t) :
-    AnalyticAt ℝ z_fn 0 := by
-  obtain ⟨P, r_P, hP⟩ := hF_an
-  have hr_P_pos : 0 < r_P := hP.r_pos
-  -- Extract R > 0 with (R : ℝ≥0∞) < r_P and M ≥ 1 with ‖P m‖ ≤ M * R⁻¹ ^ m
-  obtain ⟨R₀, hR₀_pos, hR₀_lt⟩ : ∃ R₀ : ℝ≥0, 0 < R₀ ∧ (R₀ : ℝ≥0∞) < r_P := by
-    rcases ENNReal.lt_iff_exists_nnreal_btwn.mp hr_P_pos with ⟨R₀, h1, h2⟩
-    exact ⟨R₀, by exact_mod_cast h1, h2⟩
-  set R : ℝ := (R₀ : ℝ) / 2
-  have hR_pos : 0 < R := by positivity
-  have hR_lt_rP : (ENNReal.ofReal R) < r_P := by
-    have : ENNReal.ofReal R < (R₀ : ℝ≥0∞) := by
-      rw [show (R₀ : ℝ≥0∞) = ENNReal.ofReal (R₀ : ℝ) by simp]
-      exact (ENNReal.ofReal_lt_ofReal_iff (R₀.coe_pos.mpr hR₀_pos)).mpr
-        (by dsimp [R]; linarith [R₀.coe_pos.mpr hR₀_pos])
-    exact this.trans hR₀_lt
-  have hP_sum_R : Summable (fun m : ℕ => ‖P m‖ * R ^ m) := by
-    let Rnn : ℝ≥0 := ⟨R, hR_pos.le⟩
-    have hlt_rad : (ENNReal.ofReal R) < P.radius := hR_lt_rP.trans_le hP.r_le
-    have hlt_rad' : (Rnn : ℝ≥0∞) < P.radius := by
-      rwa [ENNReal.ofReal_eq_coe_nnreal hR_pos.le] at hlt_rad
-    exact P.summable_norm_mul_pow (r := Rnn) hlt_rad'
-  obtain ⟨M₀, hM₀⟩ : ∃ M₀ : ℝ, ∀ m : ℕ, ‖P m‖ * R ^ m ≤ M₀ := by
-    have hbd := hP_sum_R.tendsto_atTop_zero.bddAbove_range
-    obtain ⟨M₀, hM₀⟩ := hbd
-    exact ⟨M₀, fun m => hM₀ ⟨m, rfl⟩⟩
-  set M : ℝ := max 1 M₀
-  have hM1 : 1 ≤ M := le_max_left _ _
-  have hP_bd : ∀ m : ℕ, ‖P m‖ ≤ M * R⁻¹ ^ m := by
-    intro m
-    have h1 : ‖P m‖ * R ^ m ≤ M := (hM₀ m).trans (le_max_right _ _)
-    rw [inv_pow, ← div_eq_mul_inv, le_div_iff₀ (pow_pos hR_pos m)]
+lemma localMul_analytic : AnalyticAt ℝ (localMul (n := n) L) (0, 0) := by
+  let e := chartAt (E n) (1 : L)
+  let x₀ := e 1
+  have hmul : ContMDiffAt ((𝓡 n).prod (𝓡 n)) (𝓡 n) ω (fun p : L × L => p.1 * p.2) (1, 1) :=
+    (contMDiff_mul (I := 𝓡 n) (n := ω) (G := L)).contMDiffAt
+  rw [contMDiffAt_iff] at hmul
+  have hcd : ContDiffAt ℝ ω (fun q : E n × E n => e (e.symm q.1 * e.symm q.2)) (x₀, x₀) := by
+    have h1 := hmul.2
+    have hrange : Set.range ((𝓡 n).prod (𝓡 n)) = Set.univ := by
+      rw [← modelWithCornersSelf_prod]; simp [modelWithCornersSelf_coe]
+    rw [hrange, contDiffWithinAt_univ, extChartAt_prod] at h1
+    simp only [mul_one, PartialEquiv.prod_coe, PartialEquiv.prod_coe_symm,
+      extChartAt_coe_eq, extChartAt_symm_eq] at h1
     exact h1
-  -- Also get a Lipschitz constant K_F for F on closedBall 0 (R / 2)
-  have hF_c1 : ContDiffOn ℝ 1 F (ball 0 R) := by
-    have h1 : AnalyticOnNhd ℝ F (Metric.eball (0 : E n × E n) r_P) := hP.analyticOnNhd
-    have hsub : ball (0 : E n × E n) R ⊆ Metric.eball (0 : E n × E n) r_P := by
-      intro z hz
-      rw [Metric.mem_eball, edist_dist]
-      have hz' := Metric.mem_ball.mp hz
-      exact (ENNReal.ofReal_lt_ofReal_iff hR_pos |>.mpr hz').trans hR_lt_rP
-    exact ((h1.mono hsub).contDiffOn Metric.isOpen_ball.uniqueDiffOn).of_le le_top
-  obtain ⟨K₀, hK₀⟩ := (isCompact_closedBall (0 : E n × E n) (R / 2)).exists_bound_of_continuousOn
-    ((hF_c1.continuousOn_fderiv_of_isOpen Metric.isOpen_ball le_rfl).mono
-      (Metric.closedBall_subset_ball (by linarith)))
-  set K_F : ℝ≥0 := ⟨max 0 K₀, le_max_left _ _⟩
-  have hF_lip : LipschitzOnWith K_F F (closedBall (0 : E n × E n) (R / 2)) := by
-    refine (convex_closedBall (0 : E n × E n) (R / 2)).lipschitzOnWith_of_nnnorm_fderiv_le
-      (fun z hz => (hF_c1.differentiableOn (by decide) z (Metric.closedBall_subset_ball (by linarith) hz)).differentiableAt
-        (Metric.isOpen_ball.mem_nhds (Metric.closedBall_subset_ball (by linarith) hz))) ?_
-    intro z hz
-    rw [← NNReal.coe_le_coe, coe_nnnorm]
-    exact (hK₀ z hz).trans (le_max_right _ _)
-  -- Set up c = cSer P and its convergence radius
-  set A : ℝ := M
-  set B : ℝ := 64 * (M + 1) * (A + 1) / R
-  have hB_pos : 0 < B := by positivity
-  have hc_bd : ∀ k : ℕ, 1 ≤ k → ‖cSer P k‖ ≤ A * B ^ (k - 1) / (k : ℝ) ^ 2 :=
-    norm_cSer_le P hM1 hR_pos hP_bd
-  -- Pick r_g small enough so both z_fn(t•v) and g(t, v) stay in closedBall 0 (R / 2) for t ∈ [-1.2, 1.2]
-  have hz_small : ∀ᶠ v in 𝓝 (0 : E n), z_fn v ∈ closedBall (0 : E n × E n) (R / 2) :=
-    (hz_cont.continuousAt (Metric.ball_mem_nhds 0 (by positivity))).eventually
-      (by rw [hz0]; exact Metric.closedBall_mem_nhds 0 (by positivity))
-  obtain ⟨r_z, hr_z, hbr_z⟩ := Metric.mem_nhds_iff.mp hz_small
-  set r_g : ℝ := min (r_v / 2) (min (r_z / 2) (min (1 / (8 * B)) (R / (16 * A))))
-  have hr_g : 0 < r_g := by positivity
-  have hrg_rv : r_g < r_v := by have := min_le_left (r_v / 2) (min (r_z / 2) (min (1 / (8 * B)) (R / (16 * A)))); linarith
-  have hrg_rz : 1.5 * r_g < r_z := by
-    have : r_g ≤ r_z / 2 := le_trans (min_le_right _ _) (min_le_left _ _); linarith
-  have hrg_B : 1.5 * r_g * B ≤ 1 / 4 := by
-    have : r_g ≤ 1 / (8 * B) := le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (min_le_left _ _))
-    have h1 : r_g * B ≤ 1 / 8 := by rw [le_div_iff₀ (by positivity)] at this; linarith
-    linarith
-  have hrg_A : 4 * A * (1.5 * r_g) ≤ R / 2 := by
-    have : r_g ≤ R / (16 * A) := le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (min_le_right _ _))
-    have h1 : 16 * A * r_g ≤ R := by rw [le_div_iff₀ (by positivity)] at this; linarith
-    linarith
-  -- Show z_fn v = ∑' k, cSer P k (fun _ => v) for every v ∈ ball 0 r_g
-  have hmain_eq : ∀ v ∈ ball 0 r_g, HasSum (fun k => cSer P k (fun _ => v)) (z_fn v) := by
-    intro v hv
-    have hv_norm : ‖v‖ < r_g := by simpa [Metric.mem_ball, dist_zero_right] using hv
-    let g : ℝ → E n × E n := fun t => ∑' k : ℕ, (t ^ k) • cSer P k (fun _ => v)
-    let u : ℕ → ℝ := fun k => if k = 0 then 0 else (A / B) * (1 / 4 : ℝ) ^ k * 2
-    -- Wait: uniform bound on derivative term ‖k * t^(k-1) • c_k(v)‖ for |t| < 1.5
-    have hterm_bd : ∀ k : ℕ, 1 ≤ k → ∀ t : ℝ, |t| ≤ 1.5 →
-        ‖(t ^ k) • cSer P k (fun _ => v)‖ ≤ A * (1.5 * r_g) * (1 / 4 : ℝ) ^ (k - 1) ∧
-        ‖((k : ℝ) * t ^ (k - 1)) • cSer P k (fun _ => v)‖ ≤ A * r_g * (1 / 4 : ℝ) ^ (k - 1) := by
-      intro k hk t ht
-      have hcv : ‖cSer P k (fun _ => v)‖ ≤ (A * B ^ (k - 1) / (k : ℝ) ^ 2) * r_g ^ k := by
-        calc ‖cSer P k (fun _ => v)‖
-            ≤ ‖cSer P k‖ * ∏ _i : Fin k, ‖v‖ := (cSer P k).le_opNorm _
-          _ = ‖cSer P k‖ * ‖v‖ ^ k := by simp
-          _ ≤ (A * B ^ (k - 1) / (k : ℝ) ^ 2) * r_g ^ k :=
-              mul_le_mul (hc_bd k hk) (pow_le_pow_left₀ (norm_nonneg v) hv_norm.le k) (by positivity) (by positivity)
-      have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-      have hpow_rg : r_g ^ k = r_g * r_g ^ (k - 1) := by
-        rw [← pow_succ', show k - 1 + 1 = k by omega]
-      have hpow_t : |t| ^ k ≤ (1.5 : ℝ) ^ k := pow_le_pow_left₀ (abs_nonneg t) ht k
-      have hpow_t1 : |t| ^ (k - 1) ≤ (1.5 : ℝ) ^ (k - 1) := pow_le_pow_left₀ (abs_nonneg t) ht (k - 1)
-      have hprod_pow : (1.5 : ℝ) ^ (k - 1) * (B ^ (k - 1) * r_g ^ (k - 1)) ≤ (1 / 4 : ℝ) ^ (k - 1) := by
-        rw [← mul_pow, ← mul_pow]
-        exact pow_le_pow_left₀ (by positivity) (by linarith) (k - 1)
-      constructor
-      · rw [norm_smul, Real.norm_eq_abs, abs_pow]
-        calc |t| ^ k * ‖cSer P k (fun _ => v)‖
-            ≤ (1.5 : ℝ) ^ k * ((A * B ^ (k - 1) / (k : ℝ) ^ 2) * r_g ^ k) :=
-              mul_le_mul hpow_t hcv (norm_nonneg _) (by positivity)
-          _ ≤ (1.5 : ℝ) ^ k * ((A * B ^ (k - 1) / 1) * r_g ^ k) := by
-              gcongr; nlinarith
-          _ = A * (1.5 * r_g) * ((1.5 : ℝ) ^ (k - 1) * (B ^ (k - 1) * r_g ^ (k - 1))) := by
-              rw [hpow_rg, show (1.5 : ℝ) ^ k = 1.5 * (1.5 : ℝ) ^ (k - 1) by
-                rw [← pow_succ', show k - 1 + 1 = k by omega]]; ring
-          _ ≤ A * (1.5 * r_g) * (1 / 4 : ℝ) ^ (k - 1) :=
-              mul_le_mul_of_nonneg_left hprod_pow (by positivity)
-      · rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ k), abs_pow]
-        calc (k : ℝ) * |t| ^ (k - 1) * ‖cSer P k (fun _ => v)‖
-            ≤ (k : ℝ) * (1.5 : ℝ) ^ (k - 1) * ((A * B ^ (k - 1) / (k : ℝ) ^ 2) * r_g ^ k) :=
-              mul_le_mul (mul_le_mul_of_nonneg_left hpow_t1 (by positivity)) hcv (norm_nonneg _) (by positivity)
-          _ = (1 / (k : ℝ)) * (A * r_g * ((1.5 : ℝ) ^ (k - 1) * (B ^ (k - 1) * r_g ^ (k - 1)))) := by
-              rw [hpow_rg]; field_simp
-          _ ≤ 1 * (A * r_g * (1 / 4 : ℝ) ^ (k - 1)) :=
-              mul_le_mul ((div_le_one (by positivity)).mpr hk1)
-                (mul_le_mul_of_nonneg_left hprod_pow (by positivity)) (by positivity) zero_le_one
-          _ = A * r_g * (1 / 4 : ℝ) ^ (k - 1) := one_mul _
-    -- Prove HasDerivAt g (F (g t) v) t for all t ∈ Ioo (-1.5) 1.5
-    have hg_deriv : ∀ t ∈ Ioo (-1.5 : ℝ) 1.5, HasDerivAt g (F (g t) v) t := by
-      intro t ht
-      have ht_abs : |t| ≤ 1.5 := (abs_lt.mpr ⟨ht.1, ht.2⟩).le
-      let u_bd : ℕ → ℝ := fun k => if k = 0 then 0 else A * r_g * (1 / 4 : ℝ) ^ (k - 1)
-      have hu_sum : Summable u_bd := by
-        rw [← summable_nat_add_iff 1]
-        have h1 : (fun i : ℕ => u_bd (i + 1)) = fun i => (A * r_g) * (1 / 4 : ℝ) ^ i := by
-          ext i; simp [u_bd]
-        rw [h1]
-        exact (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-      have hg_hasDeriv : HasDerivAt g (∑' k : ℕ, ((k : ℝ) * t ^ (k - 1)) • cSer P k (fun _ => v)) t := by
-        change HasDerivAt (fun s : ℝ => ∑' k : ℕ, (s ^ k) • cSer P k (fun _ => v))
-          (∑' k : ℕ, ((k : ℝ) * t ^ (k - 1)) • cSer P k (fun _ => v)) t
-        refine hasDerivAt_tsum_of_isPreconnected
-          (g := fun k s => (s ^ k) • cSer P k (fun _ => v))
-          (g' := fun k s => ((k : ℝ) * s ^ (k - 1)) • cSer P k (fun _ => v))
-          (y₀ := (0 : ℝ))
-          hu_sum isOpen_Ioo isPreconnected_Ioo ?_ ?_
-          (show (0 : ℝ) ∈ Ioo (-1.5 : ℝ) 1.5 by norm_num) ?_ ht
-        · intro k s _
-          cases k with
-          | zero => simp [cSer_zero]; exact hasDerivAt_const s (0 : E n × E n)
-          | succ k' =>
-            simpa using (hasDerivAt_pow (k' + 1) s).smul_const (cSer P (k' + 1) (fun _ => v))
-        · intro k s hs
-          cases k with
-          | zero => simp [cSer_zero, u_bd]
-          | succ k' =>
-            simpa [u_bd] using (hterm_bd (k' + 1) (Nat.succ_pos k') s (abs_lt.mpr ⟨hs.1, hs.2⟩).le).2
-        · refine Summable.of_norm ?_
-          have h0 : (fun k : ℕ => ‖((0 : ℝ) ^ k) • cSer P k (fun _ => v)‖) = fun _ => 0 := by
-            ext k; cases k with
-            | zero => simp [cSer_zero]
-            | succ k' => simp [zero_pow (Nat.succ_ne_zero k')]
-          rw [h0]; exact summable_zero
-      -- Show g t ∈ closedBall 0 (R / 2) ⊆ ball 0 R
-      have hsum_gt : Summable (fun i : ℕ => ‖cSer P (i + 1) (fun _ => v)‖ * |t| ^ (i + 1)) := by
-        have hgeom : Summable (fun i : ℕ => A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i) :=
-          (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-        refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun i => ?_) hgeom
-        have := (hterm_bd (i + 1) (Nat.succ_pos i) t ht_abs).1
-        simpa [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm] using this
-      have hgt_norm : ‖g t‖ ≤ R / 2 := by
-        have hgt_eq : g t = ∑' i : ℕ, (t ^ (i + 1)) • cSer P (i + 1) (fun _ => v) := by
-          have hs_all : Summable (fun k : ℕ => (t ^ k) • cSer P k (fun _ => v)) := by
-            rw [← summable_nat_add_iff 1]
-            exact Summable.of_norm (hsum_gt.congr fun i => by
-              rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm])
-          rw [show g t = ∑' k : ℕ, (t ^ k) • cSer P k (fun _ => v) from rfl, tsum_nat_zero_add hs_all]
-          simp [cSer_zero]
-        rw [hgt_eq]
-        have hgeom : Summable (fun i : ℕ => A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i) :=
-          (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-        have hle1 : ‖∑' i : ℕ, (t ^ (i + 1)) • cSer P (i + 1) (fun _ => v)‖ ≤
-            ∑' i : ℕ, A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i := by
-          calc _ ≤ ∑' i : ℕ, ‖(t ^ (i + 1)) • cSer P (i + 1) (fun _ => v)‖ :=
-                norm_tsum_le_tsum_norm (hsum_gt.congr fun i => by
-                  rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm])
-            _ ≤ ∑' i : ℕ, A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i :=
-                Summable.tsum_le_tsum (fun i => (hterm_bd (i + 1) (Nat.succ_pos i) t ht_abs).1)
-                  (hsum_gt.congr fun i => by rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm]) hgeom
-        have hgeval : ∑' i : ℕ, A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i = A * (1.5 * r_g) * (4 / 3) := by
-          rw [tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]; norm_num
-        rw [hgeval] at hle1
-        nlinarith
-      -- Show F (g t) v = ∑' k, (k * t^(k-1)) • c_k(v) via P-expansion and compList Cauchy product
-      have hF_eq_deriv : F (g t) v = ∑' k : ℕ, ((k : ℝ) * t ^ (k - 1)) • cSer P k (fun _ => v) := by
-        have hgt_eball : g t ∈ Metric.eball (0 : E n × E n) r_P := by
-          rw [Metric.mem_eball, edist_dist, dist_zero_right]
-          exact (ENNReal.ofReal_lt_ofReal_iff hR_pos |>.mpr (by linarith)).trans hR_lt_rP
-        have hF_hasSum : HasSum (fun m : ℕ => P m (fun _ => g t) v) (F (g t) v) := by
-          have h1 := hP.hasSum (by simpa using hgt_eball)
-          have h1' : HasSum (fun m : ℕ => P m (fun _ => g t)) (F (g t)) := by
-            rwa [show ((0 : E n), (0 : E n)) + g t = g t from zero_add _] at h1
-          exact (ContinuousLinearMap.apply ℝ (E n × E n) v).hasSum h1'
-        have hgt_shift : g t = ∑' i : ℕ, (t ^ (i + 1)) • cSer P (i + 1) (fun _ => v) := by
-          have hs_all : Summable (fun k : ℕ => (t ^ k) • cSer P k (fun _ => v)) := by
-            rw [← summable_nat_add_iff 1]
-            exact Summable.of_norm (hsum_gt.congr fun i => by
-              rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm])
-          rw [show g t = ∑' k : ℕ, (t ^ k) • cSer P k (fun _ => v) from rfl, tsum_nat_zero_add hs_all]
-          simp [cSer_zero]
-        have hinner : ∀ m : ℕ, HasSum
-            (fun k : ℕ => (t ^ k) • (sumEvalList (P m) (fun j => cSer P j (fun _ => v)) k v))
-            (P m (fun _ => g t) v) := by
-          intro m
-          have h1 := hasSum_sumEvalList (a := fun j => cSer P j (fun _ => v)) hsum_gt (P m)
-          rw [← hgt_shift] at h1
-          have h2 := (ContinuousLinearMap.apply ℝ (E n × E n) v).hasSum h1
-          simpa using h2
-        -- Double summability over (m, k)
-        let term : ℕ × ℕ → E n × E n := fun p =>
-          (t ^ p.2) • (sumEvalList (P p.1) (fun j => cSer P j (fun _ => v)) p.2 v)
-        have hdouble : Summable term := by
-          refine Summable.of_norm ?_
-          let b : ℕ → ℝ := fun j => ‖cSer P j (fun _ => v)‖ * |t| ^ j
-          have hb_nn : ∀ j, 0 ≤ b j := fun j => by positivity
-          have hS_b_le : ∑' i : ℕ, b (i + 1) ≤ R / 2 := by
-            have hgeom : Summable (fun i : ℕ => A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i) :=
-              (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-            have hle1 : ∑' i : ℕ, b (i + 1) ≤ ∑' i : ℕ, A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i :=
-              Summable.tsum_le_tsum (fun i => by
-                have := (hterm_bd (i + 1) (Nat.succ_pos i) t ht_abs).1
-                simpa [b, norm_smul, Real.norm_eq_abs, abs_pow, mul_comm] using this) hsum_gt hgeom
-            rw [tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)] at hle1
-            nlinarith
-          have hbound_prod : Summable (fun p : ℕ × ℕ =>
-              (M * R⁻¹ ^ p.1 * ‖v‖) * ((compList p.1 p.2).map (fun l => (l.map b).prod)).sum) :=
-            summable_compList_prod_bound hb_nn hsum_gt (by positivity) hR_pos (norm_nonneg v) hS_b_le
-          refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun p => ?_) hbound_prod
-          have h1 : ‖term p‖ ≤ |t| ^ p.2 * (‖sumEvalList (P p.1) (fun j => cSer P j (fun _ => v)) p.2‖ * ‖v‖) := by
-            simp only [term, norm_smul, Real.norm_eq_abs, abs_pow]
-            exact mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (by positivity)
-          have h2 := norm_sumEvalList_le (P p.1) (fun j => cSer P j (fun _ => v)) p.2
-          have hprod_eq : |t| ^ p.2 * ((compList p.1 p.2).map (fun l => (l.map (fun j => ‖cSer P j (fun _ => v)‖)).prod)).sum =
-              ((compList p.1 p.2).map (fun l => (l.map b).prod)).sum := by
-            rw [← list_sum_map_mul_left]
-            congr 1; apply List.map_congr_left; intro l hl
-            have hsum_l : l.sum = p.2 := (mem_compList.mp hl).2.1
-            rw [← hsum_l]; clear hsum_l hl
-            induction l with
-            | nil => simp
-            | cons j ls ih => simp only [List.sum_cons, List.map_cons, List.prod_cons, pow_add, b]; rw [mul_assoc, ← ih]; ring
-          calc ‖term p‖
-              ≤ |t| ^ p.2 * ((‖P p.1‖ * ((compList p.1 p.2).map (fun l => (l.map (fun j => ‖cSer P j (fun _ => v)‖)).prod)).sum) * ‖v‖) :=
-                h1.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h2 (norm_nonneg v)) (by positivity))
-            _ ≤ |t| ^ p.2 * (((M * R⁻¹ ^ p.1) * ((compList p.1 p.2).map (fun l => (l.map (fun j => ‖cSer P j (fun _ => v)‖)).prod)).sum) * ‖v‖) := by
-                have hnn : 0 ≤ ((compList p.1 p.2).map (fun l => (l.map (fun j => ‖cSer P j (fun _ => v)‖)).prod)).sum :=
-                  List.sum_nonneg fun _ hx => by
-                    rcases List.mem_map.mp hx with ⟨l, _, rfl⟩
-                    exact List.prod_nonneg fun _ hy => by rcases List.mem_map.mp hy with ⟨j, _, rfl⟩; exact norm_nonneg _
-                exact mul_le_mul_of_nonneg_left
-                  (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (hP_bd p.1) hnn) (norm_nonneg v)) (by positivity)
-            _ = (M * R⁻¹ ^ p.1 * ‖v‖) * (|t| ^ p.2 * ((compList p.1 p.2).map (fun l => (l.map (fun j => ‖cSer P j (fun _ => v)‖)).prod)).sum) := by ring
-            _ = (M * R⁻¹ ^ p.1 * ‖v‖) * ((compList p.1 p.2).map (fun l => (l.map b).prod)).sum := by rw [hprod_eq]
-        -- Swap double sum via Summable.tsum_comm
-        have hswap : ∑' m : ℕ, ∑' k : ℕ, term (m, k) = ∑' k : ℕ, ∑' m : ℕ, term (m, k) :=
-          (Summable.tsum_comm (f := fun m k => term (m, k)) hdouble).symm
-        have hLHS : F (g t) v = ∑' m : ℕ, ∑' k : ℕ, term (m, k) := by
-          rw [← hF_hasSum.tsum_eq]
-          congr 1; funext m; exact (hinner m).tsum_eq.symm
-        rw [hLHS, hswap]
-        -- Reindex RHS from k to k + 1 (k = 0 term is 0)
-        have hderiv_sum : Summable (fun k : ℕ => ((k : ℝ) * t ^ (k - 1)) • cSer P k (fun _ => v)) := by
-          rw [← summable_nat_add_iff 1]
-          exact Summable.of_norm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
-            (fun i => (hterm_bd (i + 1) (Nat.succ_pos i) t ht_abs).2)
-            ((summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _))
-        rw [tsum_nat_zero_add hderiv_sum]
-        simp only [Nat.cast_zero, zero_mul, zero_smul, zero_add]
-        congr 1; funext k
-        cases k with
-        | zero =>
-          rw [tsum_eq_single 0]
-          · simp [term, sumEvalList, compList, evalList, cSer_one_diag]
-          · intro m hm
-            simp [term, sumEvalList_eq_zero_of_nil _ _ _ (compList_zero_of_pos (Nat.pos_of_ne_zero hm))]
-        | succ k' =>
-          rw [tsum_eq_sum (s := Finset.Icc 1 (k' + 1))]
-          · dsimp only [term]
-            rw [← Finset.smul_sum, ← cSer_succ_succ_diag P k' v, smul_smul]
-            congr 1; push_cast; ring
-          · intro m hm
-            simp only [Finset.mem_Icc, not_and_or, not_le] at hm
-            rcases hm with hm0 | hmbig
-            · have hm_eq : m = 0 := by omega
-              subst hm_eq
-              have hnil : compList 0 (k' + 1) = [] := by unfold compList; simp
-              simp [term, sumEvalList_eq_zero_of_nil _ _ _ hnil]
-            · have hempty : compList m (k' + 1) = [] := by
-                rw [List.eq_nil_iff_forall_not_mem]
-                intro l hl
-                have hlen := (mem_compList.mp hl).1
-                have hsuml := (mem_compList.mp hl).2.1
-                have hposl := (mem_compList.mp hl).2.2
-                have hge : l.length ≤ l.sum := by
-                  clear hlen hsuml hl
-                  induction l with
-                  | nil => simp
-                  | cons a t iht =>
-                    have ha := hposl a (List.mem_cons_self ..)
-                    have ht := iht (fun r hr => hposl r (List.mem_cons_of_mem _ hr))
-                    simp; omega
-                omega
-              simp [term, sumEvalList_eq_zero_of_nil _ _ _ hempty]
-      rwa [← hF_eq_deriv] at hg_hasDeriv
-    -- Apply Gronwall uniqueness ODE_solution_unique_of_mem_Icc on [-0.5, 1.1]
-    have hgt_in : ∀ t ∈ Ioo (-0.5 : ℝ) 1.1, g t ∈ closedBall (0 : E n × E n) (R / 2) := by
-      intro t ht
-      rw [Metric.mem_closedBall, dist_zero_right]
-      have ht_abs : |t| ≤ 1.5 := by
-        rw [abs_le]; constructor <;> linarith [ht.1, ht.2]
-      have hsum_gt : Summable (fun i : ℕ => ‖cSer P (i + 1) (fun _ => v)‖ * |t| ^ (i + 1)) := by
-        have hgeom : Summable (fun i : ℕ => A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i) :=
-          (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-        refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun i => ?_) hgeom
-        have := (hterm_bd (i + 1) (Nat.succ_pos i) t ht_abs).1
-        simpa [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm] using this
-      have hgt_eq : g t = ∑' i : ℕ, (t ^ (i + 1)) • cSer P (i + 1) (fun _ => v) := by
-        have hs_all : Summable (fun k : ℕ => (t ^ k) • cSer P k (fun _ => v)) := by
-          rw [← summable_nat_add_iff 1]
-          exact Summable.of_norm (hsum_gt.congr fun i => by
-            rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm])
-        rw [show g t = ∑' k : ℕ, (t ^ k) • cSer P k (fun _ => v) from rfl, tsum_nat_zero_add hs_all]
-        simp [cSer_zero]
-      rw [hgt_eq]
-      have hgeom : Summable (fun i : ℕ => A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i) :=
-        (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-      have hle1 : ‖∑' i : ℕ, (t ^ (i + 1)) • cSer P (i + 1) (fun _ => v)‖ ≤
-          ∑' i : ℕ, A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i :=
-        (norm_tsum_le_tsum_norm (hsum_gt.congr fun i => by
-          rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm])).trans
-          (Summable.tsum_le_tsum (fun i => (hterm_bd (i + 1) (Nat.succ_pos i) t ht_abs).1)
-            (hsum_gt.congr fun i => by rw [norm_smul, Real.norm_eq_abs, abs_pow, mul_comm]) hgeom)
-      rw [tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)] at hle1
-      nlinarith
-    have hv_lip : ∀ t ∈ Ioo (-0.5 : ℝ) 1.1,
-        LipschitzOnWith (K_F * ‖v‖₊) (fun z => F z v) (closedBall (0 : E n × E n) (R / 2)) := by
-      intro _ _ z₁ hz₁ z₂ hz₂
-      have h1 := hF_lip hz₁ hz₂
-      rw [edist_dist, edist_dist] at h1 ⊢
-      rw [dist_eq_norm, dist_eq_norm, ← sub_apply]
-      have h2 : ‖(F z₁ - F z₂) v‖ ≤ ‖F z₁ - F z₂‖ * ‖v‖ := ContinuousLinearMap.le_opNorm _ _
-      have h1' : dist (F z₁) (F z₂) ≤ (K_F : ℝ) * dist z₁ z₂ := by
-        rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg K_F)] at h1
-        exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (NNReal.coe_nonneg K_F) dist_nonneg)).mp h1
-      rw [dist_eq_norm] at h1'
-      have h3 : ‖(F z₁ - F z₂) v‖ ≤ ((K_F * ‖v‖₊ : ℝ≥0) : ℝ) * dist z₁ z₂ := by
-        push_cast; rw [mul_right_comm]; exact h2.trans (mul_le_mul_of_nonneg_right h1' (norm_nonneg v))
-      calc ENNReal.ofReal ‖(F z₁ - F z₂) v‖
-          ≤ ENNReal.ofReal (((K_F * ‖v‖₊ : ℝ≥0) : ℝ) * dist z₁ z₂) := ENNReal.ofReal_le_ofReal h3
-        _ = (K_F * ‖v‖₊ : ℝ≥0∞) * ENNReal.ofReal (dist z₁ z₂) := by
-            rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, ENNReal.coe_mul]
-    have huniq := ODE_solution_unique_of_mem_Icc
-      (a := -0.5) (b := 1.1) (t₀ := 0) (K := K_F * ‖v‖₊)
-      (v := fun _ z => F z v) (s := fun _ => closedBall 0 (R / 2))
-      (f := fun s => z_fn (s • v)) (g := g)
-      hv_lip (by norm_num)
-      (by
-        refine hz_cont.comp (continuousOn_id.smul continuousOn_const) (fun t ht => ?_)
-        rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_eq_abs]
-        have ht_abs : |t| ≤ 1.1 := abs_le.mpr ⟨by linarith [ht.1], ht.2⟩
-        have hv_nn : 0 ≤ ‖v‖ := norm_nonneg v
-        nlinarith)
-      (fun t ht => hode v (Metric.ball_subset_ball hrg_rv.le hv) t ⟨by linarith [ht.1], by linarith [ht.2]⟩)
-      (fun t ht => by
-        apply hbr_z
-        rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_eq_abs]
-        have ht_abs : |t| ≤ 1.5 := abs_le.mpr ⟨by linarith [ht.1], by linarith [ht.2]⟩
-        have hv_nn : 0 ≤ ‖v‖ := norm_nonneg v
-        nlinarith)
-      (by
-        intro t ht
-        exact (hg_deriv t ⟨by linarith [ht.1], by linarith [ht.2]⟩).continuousAt.continuousWithinAt)
-      (fun t ht => hg_deriv t ⟨by linarith [ht.1], by linarith [ht.2]⟩)
-      hgt_in
-      (by
-        simp only [zero_smul, hz0, g]
-        symm
-        have hzero : (fun k : ℕ => ((0 : ℝ) ^ k) • cSer P k (fun _ => v)) = fun _ => 0 := by
-          funext k; cases k with
-          | zero => simp [cSer_zero]
-          | succ k' => simp [zero_pow (Nat.succ_ne_zero k')]
-        rw [hzero, tsum_zero]; rfl)
-    have h1eq := huniq (by norm_num : (1 : ℝ) ∈ Icc (-0.5 : ℝ) 1.1)
-    simp only [one_smul, g, one_pow, one_smul] at h1eq
-    rw [h1eq]
-    refine Summable.hasSum (Summable.of_norm ?_)
-    rw [← summable_nat_add_iff 1]
-    have hgeom : Summable (fun i : ℕ => A * (1.5 * r_g) * (1 / 4 : ℝ) ^ i) :=
-      (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
-    refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun i => ?_) hgeom
-    have := (hterm_bd (i + 1) (Nat.succ_pos i) 1 (by norm_num)).1
-    simpa using this
-  -- Assemble HasFPowerSeriesOnBall z_fn (cSer P) 0 (ENNReal.ofReal r_g)
-  have hrad : ENNReal.ofReal r_g ≤ (cSer P).radius := by
-    rw [ENNReal.ofReal_eq_coe_nnreal hr_g.le]
-    refine FormalMultilinearSeries.le_radius_of_bound (cSer P) (r := ⟨r_g, hr_g.le⟩) (A * r_g) (fun k => ?_)
-    cases k with
-    | zero => simp [cSer_zero]; positivity
-    | succ k' =>
-      have hk := hc_bd (k' + 1) (Nat.succ_pos k')
-      have hpow : r_g ^ (k' + 1) = r_g * r_g ^ k' := pow_succ' r_g k'
-      have hrgB : B * r_g ≤ 1 := by linarith
-      have hk1 : (1 : ℝ) ≤ ((k' + 1 : ℕ) : ℝ) ^ 2 := by
-        have h1 : (1 : ℝ) ≤ ((k' + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k'
-        nlinarith
-      have hdiv : A * B ^ k' / ((k' + 1 : ℕ) : ℝ) ^ 2 ≤ A * B ^ k' / 1 :=
-        div_le_div_of_nonneg_left (by positivity) zero_lt_one hk1
-      calc ‖cSer P (k' + 1)‖ * r_g ^ (k' + 1)
-          ≤ (A * B ^ k' / ((k' + 1 : ℕ) : ℝ) ^ 2) * (r_g * r_g ^ k') := by
-            rw [hpow]; exact mul_le_mul_of_nonneg_right hk (by positivity)
-        _ ≤ (A * B ^ k' / 1) * (r_g * r_g ^ k') :=
-            mul_le_mul_of_nonneg_right hdiv (by positivity)
-        _ = (A * r_g) * (B * r_g) ^ k' := by rw [mul_pow]; ring
-        _ ≤ (A * r_g) * 1 ^ k' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hrgB k') (by positivity)
-        _ = A * r_g := by simp
-  have hfps : HasFPowerSeriesOnBall z_fn (cSer P) 0 (ENNReal.ofReal r_g) :=
-    { r_le := hrad
-      r_pos := ENNReal.ofReal_pos.mpr hr_g
-      hasSum := fun {y} hy => by
-        have hy_ball : y ∈ ball 0 r_g := by
-          rw [Metric.mem_eball, edist_dist] at hy
-          rw [Metric.mem_ball]
-          exact (ENNReal.ofReal_lt_ofReal_iff hr_g).mp hy
-        simpa using hmain_eq y hy_ball }
-  exact hfps.analyticAt
+  have hshift : ContDiffAt ℝ ω (fun p : E n × E n => (p.1 + x₀, p.2 + x₀)) (0, 0) :=
+    (contDiffAt_fst.add contDiffAt_const).prodMk (contDiffAt_snd.add contDiffAt_const)
+  have hcomp : ContDiffAt ℝ ω (fun p : E n × E n => e (e.symm (p.1 + x₀) * e.symm (p.2 + x₀))) (0, 0) := by
+    have h1 : (0 + x₀, 0 + x₀) = (x₀, x₀) := by simp
+    rw [← h1] at hcd
+    exact ContDiffAt.comp (g := fun q : E n × E n => e (e.symm q.1 * e.symm q.2))
+      (f := fun p : E n × E n => (p.1 + x₀, p.2 + x₀)) (0, 0) hcd hshift
+  exact (hcomp.sub contDiffAt_const).analyticAt
 
-private lemma analyticAt_local_hom {n : ℕ} (G : LocalAnalyticGroupHom n) :
-    AnalyticAt ℝ G.f 0 := by
-  obtain ⟨A, hA⟩ := hasFDerivAt_zero_of_local_hom G
-  obtain ⟨F, r_v, hr_v, _, hF_an, hf_cont, hode⟩ := hasDerivAt_radial_ode G hA
-  have hz_an : AnalyticAt ℝ (fun v : E n => (v, G.f v)) 0 :=
-    analyticAt_of_radial_ode hr_v hF_an (by simp [G.hf_zero])
-      (continuousOn_id.prodMk hf_cont) hode
-  exact AnalyticAt.comp
-    (g := ContinuousLinearMap.snd ℝ (E n) (E n)) (f := fun v : E n => (v, G.f v))
-    ((ContinuousLinearMap.snd ℝ (E n) (E n)).analyticAt (0, G.f 0)) hz_an
+lemma localGen_analytic : AnalyticAt ℝ (localGen (n := n) L) 0 := by
+  have hf : AnalyticAt ℝ (fderiv ℝ (localMul (n := n) L)) (0, 0) :=
+    (localMul_analytic (n := n) (L := L)).fderiv
+  have hpair : AnalyticAt ℝ (fun x : E n => (x, (0 : E n))) 0 :=
+    analyticAt_id.prod analyticAt_const
+  have hcomp : AnalyticAt ℝ (fun x : E n => fderiv ℝ (localMul (n := n) L) (x, 0)) 0 :=
+    hf.comp_of_eq hpair rfl
+  let post : (E n × E n →L[ℝ] E n) →L[ℝ] (E n →L[ℝ] E n) :=
+    (ContinuousLinearMap.compL ℝ (E n) (E n × E n) (E n)).flip
+      (ContinuousLinearMap.inr ℝ (E n) (E n))
+  exact (post.analyticAt _).comp hcomp
 
-/- ### Part 4: Lie group chart reduction and main theorem -/
-
-private lemma contMDiffAt_one_of_continuous_hom (n : ℕ) (L : Type) [Group L]
-    [TopologicalSpace L] [T2Space L] [ChartedSpace (E n) L]
-    [LieGroup (𝓡 n) ω L] (α : L →* L) (hα : Continuous α) :
-    ContMDiffAt (𝓡 n) (𝓡 n) ω α 1 := by
-  have : IsTopologicalGroup L := topologicalGroup_of_lieGroup (𝓡 n) ω
-  let e : OpenPartialHomeomorph L (E n) := chartAt (E n) (1 : L)
-  let c : E n := e 1
-  let toC : L → E n := fun x => e x - c
-  let fromC : E n → L := fun v => e.symm (v + c)
+lemma local_mul_props :
+    let e := chartAt (E n) (1 : L)
+    let x₀ := e 1
+    let m := localMul (n := n) L
+    let L_op := localGen (n := n) L
+    L_op 0 = ContinuousLinearMap.id ℝ (E n) ∧
+    fderiv ℝ m (0, 0) = ContinuousLinearMap.fst ℝ (E n) (E n) + ContinuousLinearMap.snd ℝ (E n) (E n) ∧
+    ∃ (R R₁ R₂ : ℝ) (K : ℝ≥0),
+      0 < R₂ ∧ R₂ ≤ R₁ ∧ R₁ ≤ R ∧
+      (∀ x ∈ Metric.ball (0 : E n) R, x + x₀ ∈ e.target) ∧
+      (∀ x ∈ Metric.ball (0 : E n) R, m (x, 0) = x ∧ m (0, x) = x) ∧
+      (∀ x ∈ Metric.ball (0 : E n) R₁, ∀ y ∈ Metric.ball (0 : E n) R₁,
+        e.symm (x + x₀) * e.symm (y + x₀) ∈ e.source ∧
+        m (x, y) ∈ Metric.ball (0 : E n) R ∧
+        e.symm (x + x₀) * e.symm (y + x₀) = e.symm (m (x, y) + x₀)) ∧
+      (∀ x ∈ Metric.ball (0 : E n) R₂, ∀ y ∈ Metric.ball (0 : E n) R₂,
+        DifferentiableAt ℝ m (x, y) ∧
+        ((fderiv ℝ m (x, y)).comp (ContinuousLinearMap.inr ℝ (E n) (E n))).comp (L_op y) =
+          L_op (m (x, y))) ∧
+      LipschitzOnWith K L_op (Metric.closedBall (0 : E n) R₂) := by
+  have : ContinuousMul L := continuousMul_of_contMDiffMul (𝓡 n) ω
+  let e := chartAt (E n) (1 : L)
+  let x₀ := e 1
+  let m := localMul (n := n) L
+  let L_op := localGen (n := n) L
   have h1_src : (1 : L) ∈ e.source := mem_chart_source (E n) (1 : L)
-  have hc_tgt : c ∈ e.target := e.map_source h1_src
-  have hfrom0 : fromC 0 = 1 := by simp [fromC, c, e.left_inv h1_src]
-  have hto1 : toC 1 = 0 := by simp [toC, c]
-  have hfrom_contAt : ContinuousAt fromC 0 := by
-    have h1 : ContinuousAt e.symm ((fun v : E n => v + c) 0) := by
-      simpa using e.continuousOn_invFun.continuousAt (e.open_target.mem_nhds hc_tgt)
-    have h2 : ContinuousAt (fun v : E n => v + c) 0 := continuousAt_id.add continuousAt_const
-    exact ContinuousAt.comp (g := e.symm) (f := fun v : E n => v + c) h1 h2
-  have hto_contAt : ContinuousAt toC 1 := by
-    have h1 : ContinuousAt e 1 := e.continuousOn_toFun.continuousAt (e.open_source.mem_nhds h1_src)
-    exact h1.sub continuousAt_const
-  let μ : E n × E n → E n := fun p => toC (fromC p.1 * fromC p.2)
-  let ι : E n → E n := fun v => toC (fromC v)⁻¹
-  let f : E n → E n := fun v => toC (α (fromC v))
-  have hμ_an : AnalyticAt ℝ μ (0, 0) := by
-    have hmul : ContMDiffAt ((𝓡 n).prod (𝓡 n)) (𝓡 n) ω (fun p : L × L => p.1 * p.2) (1, 1) :=
-      (contMDiff_mul (𝓡 n) ω).contMDiffAt
-    rw [contMDiffAt_iff] at hmul
-    have hcd : ContDiffAt ℝ ω (fun p : E n × E n => e (e.symm p.1 * e.symm p.2)) (c, c) := by
-      have h2 := hmul.2
-      have hrange : range ((𝓡 n).prod (𝓡 n)) = Set.univ := by simp [modelWithCornersSelf_coe]
-      rw [hrange, contDiffWithinAt_univ] at h2
-      have hfn : (↑(extChartAt (𝓡 n) ((1 : L) * 1)) ∘ (fun p : L × L => p.1 * p.2) ∘
-          ↑(extChartAt ((𝓡 n).prod (𝓡 n)) ((1 : L), (1 : L))).symm) =
-          fun p : E n × E n => e (e.symm p.1 * e.symm p.2) := by
-        ext p
-        simp only [mul_one, Function.comp_apply, extChartAt_prod, PartialEquiv.prod_symm,
-          PartialEquiv.prod_coe, extChartAt_coe, extChartAt_coe_symm, modelWithCornersSelf_coe,
-          modelWithCornersSelf_coe_symm, id_eq, e]
-      have hpt : extChartAt ((𝓡 n).prod (𝓡 n)) ((1 : L), (1 : L)) (1, 1) = (c, c) := by
-        simp [e, c]
-      rw [hfn, hpt] at h2
-      exact h2
-    have han : AnalyticAt ℝ (fun p : E n × E n => e (e.symm p.1 * e.symm p.2)) (c, c) := by
-      rw [← analyticWithinAt_univ, ← contDiffWithinAt_omega_iff_analyticWithinAt, contDiffWithinAt_univ]
-      exact hcd
-    have hshift : AnalyticAt ℝ (fun p : E n × E n => (p.1 + c, p.2 + c)) (0, 0) :=
-      (analyticAt_fst.add analyticAt_const).prod (analyticAt_snd.add analyticAt_const)
-    have han' : AnalyticAt ℝ (fun p : E n × E n => e (e.symm p.1 * e.symm p.2))
-        ((fun p : E n × E n => (p.1 + c, p.2 + c)) (0, 0)) := by simpa using han
-    have hcomp := AnalyticAt.comp (g := fun p : E n × E n => e (e.symm p.1 * e.symm p.2))
-      (f := fun p : E n × E n => (p.1 + c, p.2 + c)) han' hshift
-    exact hcomp.sub analyticAt_const
-  have hι_an : AnalyticAt ℝ ι 0 := by
-    have hinv : ContMDiffAt (𝓡 n) (𝓡 n) ω (fun x : L => x⁻¹) 1 :=
-      (contMDiff_inv (𝓡 n) ω).contMDiffAt
-    rw [contMDiffAt_iff] at hinv
-    have hcd : ContDiffAt ℝ ω (fun v : E n => e (e.symm v)⁻¹) c := by
-      have h2 := hinv.2
-      rw [show range (𝓡 n) = Set.univ by simp [modelWithCornersSelf_coe], contDiffWithinAt_univ] at h2
-      have hfn : (↑(extChartAt (𝓡 n) (1 : L)⁻¹) ∘ (fun x : L => x⁻¹) ∘ ↑(extChartAt (𝓡 n) (1 : L)).symm) =
-          fun v : E n => e (e.symm v)⁻¹ := by
-        ext v
-        simp only [inv_one, Function.comp_apply, extChartAt_coe, extChartAt_coe_symm,
-          modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, id_eq, e]
-      have hpt : extChartAt (𝓡 n) (1 : L) 1 = c := by
-        simp [e, c]
-      rw [hfn, hpt] at h2
-      exact h2
-    have han : AnalyticAt ℝ (fun v : E n => e (e.symm v)⁻¹) c := by
-      rw [← analyticWithinAt_univ, ← contDiffWithinAt_omega_iff_analyticWithinAt, contDiffWithinAt_univ]
-      exact hcd
-    have han' : AnalyticAt ℝ (fun v : E n => e (e.symm v)⁻¹) ((fun v : E n => v + c) 0) := by simpa using han
-    have hsh : AnalyticAt ℝ (fun v : E n => v + c) 0 := analyticAt_id.add analyticAt_const
-    exact (AnalyticAt.comp (g := fun v : E n => e (e.symm v)⁻¹)
-      (f := fun v : E n => v + c) han' hsh).sub analyticAt_const
-  -- Find a small radius ρ > 0 so all local operations stay in e.source / e.target
-  have hsmall : ∀ᶠ v in 𝓝 (0 : E n),
-      v + c ∈ e.target ∧ fromC v ∈ e.source ∧ (fromC v)⁻¹ ∈ e.source ∧ α (fromC v) ∈ e.source := by
-    have h1 : ∀ᶠ v in 𝓝 (0 : E n), v + c ∈ e.target :=
-      (continuousAt_id.add continuousAt_const).eventually (by simpa using e.open_target.mem_nhds hc_tgt)
-    have h2 : ∀ᶠ v in 𝓝 (0 : E n), fromC v ∈ e.source :=
-      hfrom_contAt.eventually (by rw [hfrom0]; exact e.open_source.mem_nhds h1_src)
-    have h3 : ∀ᶠ v in 𝓝 (0 : E n), (fromC v)⁻¹ ∈ e.source :=
-      (hfrom_contAt.inv).eventually
-        (by simp [hfrom0]; exact e.open_source.mem_nhds h1_src)
-    have h4 : ∀ᶠ v in 𝓝 (0 : E n), α (fromC v) ∈ e.source :=
-      (ContinuousAt.comp (g := α) (f := fromC) hα.continuousAt hfrom_contAt).eventually
-        (by simp [hfrom0]; exact e.open_source.mem_nhds h1_src)
-    filter_upwards [h1, h2, h3, h4] with v h1 h2 h3 h4
-    exact ⟨h1, h2, h3, h4⟩
-  have hmul_small : ∀ᶠ p in 𝓝 ((0 : E n), (0 : E n)),
-      fromC p.1 * fromC p.2 ∈ e.source ∧
-      (fromC p.1)⁻¹ * fromC p.2 ∈ e.source := by
-    have hfc1 : ContinuousAt (fun p : E n × E n => fromC p.1) (0, 0) :=
-      ContinuousAt.comp (g := fromC) (f := Prod.fst) hfrom_contAt continuousAt_fst
-    have hfc2 : ContinuousAt (fun p : E n × E n => fromC p.2) (0, 0) :=
-      ContinuousAt.comp (g := fromC) (f := Prod.snd) hfrom_contAt continuousAt_snd
-    have hcont1 : ContinuousAt (fun p : E n × E n => fromC p.1 * fromC p.2) (0, 0) :=
-      hfc1.mul hfc2
-    have hcont2 : ContinuousAt (fun p : E n × E n => (fromC p.1)⁻¹ * fromC p.2) (0, 0) :=
-      hfc1.inv.mul hfc2
-    have h1 : ∀ᶠ p in 𝓝 ((0 : E n), (0 : E n)), fromC p.1 * fromC p.2 ∈ e.source :=
-      hcont1.eventually (by simp [hfrom0]; exact e.open_source.mem_nhds h1_src)
-    have h2 : ∀ᶠ p in 𝓝 ((0 : E n), (0 : E n)), (fromC p.1)⁻¹ * fromC p.2 ∈ e.source :=
-      hcont2.eventually (by simp [hfrom0]; exact e.open_source.mem_nhds h1_src)
-    filter_upwards [h1, h2] with p h1 h2
-    exact ⟨h1, h2⟩
-  obtain ⟨r₁, hr₁, hbr₁⟩ := Metric.mem_nhds_iff.mp hsmall
-  obtain ⟨r₂, hr₂, hbr₂⟩ := Metric.mem_nhds_iff.mp hmul_small
-  set ρ : ℝ := min r₁ r₂
-  have hρ : 0 < ρ := by positivity
-  have hfrom_to : ∀ x ∈ e.source, fromC (toC x) = x := by
-    intro x hx; simp only [fromC, toC, sub_add_cancel]; exact e.left_inv hx
-  have hto_from : ∀ v ∈ ball 0 ρ, toC (fromC v) = v := by
-    intro v hv
-    have hvt : v + c ∈ e.target := (hbr₁ (Metric.ball_subset_ball (min_le_left _ _) hv)).1
-    simp only [toC, fromC, e.right_inv hvt, add_sub_cancel_right]
-  have hmul_src : ∀ x ∈ ball 0 ρ, ∀ y ∈ ball 0 ρ, fromC x * fromC y ∈ e.source := by
+  have hx₀_tgt : x₀ ∈ e.target := e.map_source h1_src
+  have he_symm_x₀ : e.symm x₀ = 1 := e.left_inv h1_src
+  obtain ⟨R, hR_pos, hR_ball⟩ := Metric.isOpen_iff.mp e.open_target x₀ hx₀_tgt
+  have hball_tgt : ∀ x ∈ Metric.ball (0 : E n) R, x + x₀ ∈ e.target := by
+    intro x hx
+    apply hR_ball
+    simpa [Metric.mem_ball, dist_eq_norm] using hx
+  have hm_unit : ∀ x ∈ Metric.ball (0 : E n) R, m (x, 0) = x ∧ m (0, x) = x := by
+    intro x hx
+    have hxt := hball_tgt x hx
+    constructor
+    · dsimp only [m, localMul]
+      rw [zero_add, he_symm_x₀, mul_one, e.right_inv hxt, add_sub_cancel_right]
+    · dsimp only [m, localMul]
+      rw [zero_add, he_symm_x₀, one_mul, e.right_inv hxt, add_sub_cancel_right]
+  have hm_anal : AnalyticAt ℝ m (0, 0) := localMul_analytic
+  have hL_anal : AnalyticAt ℝ L_op 0 := localGen_analytic
+  have hm_diff0 : DifferentiableAt ℝ m (0, 0) := hm_anal.differentiableAt
+  have hL0 : L_op 0 = ContinuousLinearMap.id ℝ (E n) := by
+    have h1 : HasFDerivAt (fun y : E n => m (0, y)) (ContinuousLinearMap.id ℝ (E n)) 0 := by
+      refine (hasFDerivAt_id (0 : E n)).congr_of_eventuallyEq ?_
+      filter_upwards [Metric.ball_mem_nhds (0 : E n) hR_pos] with y hy
+      exact (hm_unit y hy).2
+    have h2 : HasFDerivAt (fun y : E n => m (0, y)) (L_op 0) 0 := by
+      have hinr : HasFDerivAt (fun y : E n => ((0 : E n), y)) (ContinuousLinearMap.inr ℝ (E n) (E n)) 0 :=
+        (hasFDerivAt_const (0 : E n) 0).prodMk (hasFDerivAt_id 0)
+      exact hm_diff0.hasFDerivAt.comp 0 hinr
+    exact h2.unique h1
+  have hfderiv_m0 :
+      fderiv ℝ m (0, 0) = ContinuousLinearMap.fst ℝ (E n) (E n) + ContinuousLinearMap.snd ℝ (E n) (E n) := by
+    have hl : (fderiv ℝ m (0, 0)).comp (ContinuousLinearMap.inl ℝ (E n) (E n)) =
+        ContinuousLinearMap.id ℝ (E n) := by
+      have h1 : HasFDerivAt (fun x : E n => m (x, 0)) (ContinuousLinearMap.id ℝ (E n)) 0 := by
+        refine (hasFDerivAt_id (0 : E n)).congr_of_eventuallyEq ?_
+        filter_upwards [Metric.ball_mem_nhds (0 : E n) hR_pos] with x hx
+        exact (hm_unit x hx).1
+      have h2 : HasFDerivAt (fun x : E n => m (x, 0))
+          ((fderiv ℝ m (0, 0)).comp (ContinuousLinearMap.inl ℝ (E n) (E n))) 0 := by
+        have hinl : HasFDerivAt (fun x : E n => (x, (0 : E n)))
+            (ContinuousLinearMap.inl ℝ (E n) (E n)) (0 : E n) :=
+          (hasFDerivAt_id (0 : E n)).prodMk (hasFDerivAt_const (0 : E n) (0 : E n))
+        exact HasFDerivAt.comp (g := m) (f := fun x : E n => (x, (0 : E n))) (0 : E n)
+          hm_diff0.hasFDerivAt hinl
+      exact h2.unique h1
+    refine ContinuousLinearMap.ext fun p => ?_
+    rcases p with ⟨u, v⟩
+    have hdecomp : (u, v) = ContinuousLinearMap.inl ℝ (E n) (E n) u +
+        ContinuousLinearMap.inr ℝ (E n) (E n) v := by
+      ext <;> simp
+    conv_lhs => rw [hdecomp]
+    rw [map_add]
+    have h1 := congr_arg (fun f => f u) hl
+    have h2 := congr_arg (fun f => f v) hL0
+    simpa [L_op, localGen] using congr_arg₂ (· + ·) h1 h2
+  -- Pick R₁ ≤ R so that e.symm (x + x₀) * e.symm (y + x₀) ∈ e.source and m (x, y) ∈ ball 0 R
+  have hmul_cont : ContinuousAt (fun p : E n × E n => e.symm (p.1 + x₀) * e.symm (p.2 + x₀)) (0, 0) := by
+    have hsymm : ContinuousAt (fun x : E n => e.symm (x + x₀)) 0 := by
+      have hadd : ContinuousAt (fun x : E n => x + x₀) 0 := continuousAt_id.add continuousAt_const
+      have h1 : ContinuousAt e.symm ((0 : E n) + x₀) := by
+        rw [zero_add]; exact e.continuousOn_invFun.continuousAt (e.open_target.mem_nhds hx₀_tgt)
+      exact ContinuousAt.comp (f := fun x : E n => x + x₀) h1 hadd
+    have hf1 : ContinuousAt (fun p : E n × E n => e.symm (p.1 + x₀)) (0, 0) :=
+      ContinuousAt.comp (g := fun x : E n => e.symm (x + x₀)) (f := Prod.fst) hsymm continuousAt_fst
+    have hf2 : ContinuousAt (fun p : E n × E n => e.symm (p.2 + x₀)) (0, 0) :=
+      ContinuousAt.comp (g := fun x : E n => e.symm (x + x₀)) (f := Prod.snd) hsymm continuousAt_snd
+    exact hf1.mul hf2
+  have hU_nhds : (fun p : E n × E n => e.symm (p.1 + x₀) * e.symm (p.2 + x₀)) ⁻¹'
+      (e.source ∩ e ⁻¹' Metric.ball x₀ R) ∈ 𝓝 ((0 : E n), (0 : E n)) := by
+    have hopen : IsOpen (e.source ∩ e ⁻¹' Metric.ball x₀ R) :=
+      e.continuousOn_toFun.isOpen_inter_preimage e.open_source Metric.isOpen_ball
+    have hmem : e.symm ((0 : E n) + x₀) * e.symm ((0 : E n) + x₀) ∈
+        e.source ∩ e ⁻¹' Metric.ball x₀ R := by
+      rw [zero_add, he_symm_x₀, mul_one]
+      exact ⟨h1_src, by simp [x₀, hR_pos]⟩
+    exact hmul_cont.preimage_mem_nhds (hopen.mem_nhds hmem)
+  obtain ⟨r₁, hr₁_pos, hr₁_sub⟩ := Metric.mem_nhds_iff.mp hU_nhds
+  let R₁ : ℝ := min R r₁
+  have hR₁_pos : 0 < R₁ := lt_min hR_pos hr₁_pos
+  have hR₁_le : R₁ ≤ R := min_le_left _ _
+  have hR₁_props : ∀ x ∈ Metric.ball (0 : E n) R₁, ∀ y ∈ Metric.ball (0 : E n) R₁,
+      e.symm (x + x₀) * e.symm (y + x₀) ∈ e.source ∧
+      m (x, y) ∈ Metric.ball (0 : E n) R ∧
+      e.symm (x + x₀) * e.symm (y + x₀) = e.symm (m (x, y) + x₀) := by
     intro x hx y hy
-    have hp : (x, y) ∈ ball ((0 : E n), (0 : E n)) r₂ := by
+    have hmem_ball : (x, y) ∈ Metric.ball ((0 : E n), (0 : E n)) r₁ := by
       rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-      exact ⟨Metric.mem_ball.mp (Metric.ball_subset_ball (min_le_right _ _) hx),
-             Metric.mem_ball.mp (Metric.ball_subset_ball (min_le_right _ _) hy)⟩
-    exact (hbr₂ hp).1
-  let G : LocalAnalyticGroupHom n :=
-    { μ := μ, ι := ι, f := f, ρ := ρ, hρ := hρ
-      hμ_an := hμ_an, hι_an := hι_an
-      hf_cont := by
-        intro v hv
-        have h1 : ContinuousAt fromC v := by
-          have hvt : v + c ∈ e.target := (hbr₁ (Metric.ball_subset_ball (min_le_left _ _) hv)).1
-          exact ContinuousAt.comp (g := e.symm) (f := fun w : E n => w + c)
-            (e.continuousOn_invFun.continuousAt (e.open_target.mem_nhds hvt))
-            (continuousAt_id.add continuousAt_const)
-        have h2 : ContinuousAt (fun w => α (fromC w)) v :=
-          ContinuousAt.comp (g := α) (f := fromC) hα.continuousAt h1
-        have h3 : ContinuousAt toC (α (fromC v)) :=
-          (e.continuousOn_toFun.continuousAt
-            (e.open_source.mem_nhds (hbr₁ (Metric.ball_subset_ball (min_le_left _ _) hv)).2.2.2)).sub
-            continuousAt_const
-        exact (ContinuousAt.comp (g := toC) (f := fun w => α (fromC w)) h3 h2).continuousWithinAt
-      hf_zero := by simp [f, hfrom0, hto1]
-      hι_zero := by simp [ι, hfrom0, hto1]
-      hμ_left_id := fun y hy => by simp only [μ, hfrom0, one_mul]; exact hto_from y hy
-      hμ_right_id := fun x hx => by simp only [μ, hfrom0, mul_one]; exact hto_from x hx
-      hμ_assoc := fun x hx y hy z hz => by
-        simp only [μ]
-        rw [hfrom_to _ (hmul_src y hy z hz), hfrom_to _ (hmul_src x hx y hy), mul_assoc]
-      hμ_inv_left := fun x hx y hy => by
-        simp only [μ, ι]
-        rw [hfrom_to _ (hbr₁ (Metric.ball_subset_ball (min_le_left _ _) hx)).2.2.1,
-            hfrom_to _ (hmul_src x hx y hy), inv_mul_cancel_left]
-        exact hto_from y hy
-      hμ_inv_right := fun x hx z hz => by
-        simp only [μ, ι]
-        rw [hfrom_to _ (hbr₁ (Metric.ball_subset_ball (min_le_left _ _) hx)).2.2.1]
-        have hsrc : (fromC x)⁻¹ * fromC z ∈ e.source := by
-          have hp : (x, z) ∈ ball ((0 : E n), (0 : E n)) r₂ := by
-            rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-            exact ⟨Metric.mem_ball.mp (Metric.ball_subset_ball (min_le_right _ _) hx),
-                   Metric.mem_ball.mp (Metric.ball_subset_ball (min_le_right _ _) hz)⟩
-          exact (hbr₂ hp).2
-        rw [hfrom_to _ hsrc, mul_inv_cancel_left]
-        exact hto_from z hz
-      hf_hom := fun x hx y hy => by
-        simp only [f, μ]
-        rw [hfrom_to _ (hmul_src x hx y hy), map_mul,
-            hfrom_to _ (hbr₁ (Metric.ball_subset_ball (min_le_left _ _) hx)).2.2.2,
-            hfrom_to _ (hbr₁ (Metric.ball_subset_ball (min_le_left _ _) hy)).2.2.2] }
-  have hf_an : AnalyticAt ℝ f 0 := analyticAt_local_hom G
-  rw [contMDiffAt_iff]
-  refine ⟨hα.continuousAt, ?_⟩
-  rw [show range (𝓡 n) = Set.univ by simp [modelWithCornersSelf_coe], contDiffWithinAt_univ,
-      ← contDiffWithinAt_univ, contDiffWithinAt_omega_iff_analyticWithinAt, analyticWithinAt_univ]
-  have hchart_eq : (extChartAt (𝓡 n) (α 1) ∘ α ∘ (extChartAt (𝓡 n) (1 : L)).symm) =
-      fun v : E n => f (v - c) + c := by
-    ext v
-    simp only [Function.comp_apply, map_one, extChartAt_coe, extChartAt_coe_symm,
-      modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, id_eq, f, toC, fromC, e, c, sub_add_cancel]
-  have hpt : extChartAt (𝓡 n) (1 : L) 1 = c := by
-    simp [extChartAt, OpenPartialHomeomorph.extend, e, c]
-  rw [hchart_eq, hpt]
-  have hf_an' : AnalyticAt ℝ f ((fun v : E n => v - c) c) := by simpa using hf_an
-  have hsub_c : AnalyticAt ℝ (fun v : E n => v - c) c := analyticAt_id.sub analyticAt_const
-  exact (AnalyticAt.comp (g := f) (f := fun v : E n => v - c) hf_an' hsub_c).add analyticAt_const
+      exact ⟨(Metric.mem_ball.mp hx).trans_le (min_le_right _ _),
+        (Metric.mem_ball.mp hy).trans_le (min_le_right _ _)⟩
+    have ⟨hsrc, hball⟩ := hr₁_sub hmem_ball
+    refine ⟨hsrc, ?_, ?_⟩
+    · simp only [Metric.mem_ball, dist_eq_norm, sub_zero, m, localMul]
+      simpa [Metric.mem_ball, dist_eq_norm] using hball
+    · dsimp only [m, localMul]
+      rw [sub_add_cancel, e.left_inv hsrc]
+  -- Pick R₂ ≤ R₁ so that m is analytic on ball 0 R₂ × ball 0 R₂, maps into ball 0 R₁, and L_op is Lipschitz on closedBall 0 R₂
+  obtain ⟨r_m, hr_m_pos, hm_on⟩ := hm_anal.exists_ball_analyticOnNhd
+  obtain ⟨K, s_L, hs_L_nhds, hL_lip⟩ := hL_anal.hasStrictFDerivAt.exists_lipschitzOnWith
+  obtain ⟨r_L, hr_L_pos, hr_L_sub⟩ := Metric.mem_nhds_iff.mp hs_L_nhds
+  have hm_cont0 : ContinuousAt m (0, 0) := hm_anal.continuousAt
+  have hm_pre : m ⁻¹' Metric.ball (0 : E n) (min R₁ r_m) ∈ 𝓝 ((0 : E n), (0 : E n)) := by
+    refine hm_cont0.preimage_mem_nhds (Metric.isOpen_ball.mem_nhds ?_)
+    have h00 : m (0, 0) = 0 := (hm_unit 0 (Metric.mem_ball_self hR_pos)).1
+    rw [h00]; exact Metric.mem_ball_self (lt_min hR₁_pos hr_m_pos)
+  obtain ⟨r_a, hr_a_pos, hr_a_sub⟩ := Metric.mem_nhds_iff.mp hm_pre
+  let R₂ : ℝ := min (min R₁ r_m) (min (r_L / 2) r_a)
+  have hR₂_pos : 0 < R₂ := lt_min (lt_min hR₁_pos hr_m_pos) (lt_min (half_pos hr_L_pos) hr_a_pos)
+  have hR₂_le_R₁ : R₂ ≤ R₁ := (min_le_left _ _).trans (min_le_left _ _)
+  have hR₂_diff_gen : ∀ x ∈ Metric.ball (0 : E n) R₂, ∀ y ∈ Metric.ball (0 : E n) R₂,
+      DifferentiableAt ℝ m (x, y) ∧
+      ((fderiv ℝ m (x, y)).comp (ContinuousLinearMap.inr ℝ (E n) (E n))).comp (L_op y) =
+        L_op (m (x, y)) := by
+    intro x hx y hy
+    have hxy_rm : (x, y) ∈ Metric.ball ((0 : E n), (0 : E n)) r_m := by
+      rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
+      exact ⟨(Metric.mem_ball.mp hx).trans_le ((min_le_left _ _).trans (min_le_right _ _)),
+        (Metric.mem_ball.mp hy).trans_le ((min_le_left _ _).trans (min_le_right _ _))⟩
+    have hdiff_xy : DifferentiableAt ℝ m (x, y) := (hm_on (x, y) hxy_rm).differentiableAt
+    have hdiff_y0 : DifferentiableAt ℝ m (y, 0) := by
+      apply (hm_on (y, 0) _).differentiableAt
+      rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
+      exact ⟨(Metric.mem_ball.mp hy).trans_le ((min_le_left _ _).trans (min_le_right _ _)),
+        by simpa using hr_m_pos⟩
+    have hxy_ra : (x, y) ∈ Metric.ball ((0 : E n), (0 : E n)) r_a := by
+      rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
+      exact ⟨(Metric.mem_ball.mp hx).trans_le ((min_le_right _ _).trans (min_le_right _ _)),
+        (Metric.mem_ball.mp hy).trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
+    have hmxy_min : m (x, y) ∈ Metric.ball (0 : E n) (min R₁ r_m) := hr_a_sub hxy_ra
+    have hmxy_R₁ : m (x, y) ∈ Metric.ball (0 : E n) R₁ :=
+      Metric.ball_subset_ball (min_le_left _ _) hmxy_min
+    have hdiff_mxy0 : DifferentiableAt ℝ m (m (x, y), 0) := by
+      apply (hm_on (m (x, y), 0) _).differentiableAt
+      rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
+      exact ⟨(Metric.mem_ball.mp hmxy_min).trans_le (min_le_right _ _), by simpa using hr_m_pos⟩
+    -- Associativity for h near 0: m (x, m (y, h)) = m (m (x, y), h)
+    have hassoc : (fun h : E n => m (x, m (y, h))) =ᶠ[𝓝 0] (fun h : E n => m (m (x, y), h)) := by
+      have hy_R₁ : y ∈ Metric.ball (0 : E n) R₁ := Metric.ball_subset_ball hR₂_le_R₁ hy
+      have hx_R₁ : x ∈ Metric.ball (0 : E n) R₁ := Metric.ball_subset_ball hR₂_le_R₁ hx
+      have hmy0 : m (y, 0) = y := (hm_unit y (Metric.ball_subset_ball hR₁_le hy_R₁)).1
+      have hcont_my : ContinuousAt (fun h : E n => m (y, h)) 0 :=
+        (hdiff_y0.continuousAt).comp (continuousAt_const.prodMk continuousAt_id)
+      have hmy_pre : (fun h : E n => m (y, h)) ⁻¹' Metric.ball (0 : E n) R₁ ∈ 𝓝 (0 : E n) := by
+        refine hcont_my.preimage_mem_nhds (Metric.isOpen_ball.mem_nhds ?_)
+        rwa [hmy0]
+      filter_upwards [Metric.ball_mem_nhds (0 : E n) hR₁_pos, hmy_pre] with h hh hmyh
+      have h1 := (hR₁_props x hx_R₁ y hy_R₁).2.2
+      have h2 := (hR₁_props y hy_R₁ h hh).2.2
+      have h3 := (hR₁_props x hx_R₁ (m (y, h)) hmyh).2.2
+      have h4 := (hR₁_props (m (x, y)) hmxy_R₁ h hh).2.2
+      have heq_L : e.symm (m (x, m (y, h)) + x₀) = e.symm (m (m (x, y), h) + x₀) := by
+        rw [← h3, ← h2, ← mul_assoc, h1, h4]
+      have hmem1 := hball_tgt _ (hR₁_props x hx_R₁ (m (y, h)) hmyh).2.1
+      have hmem2 := hball_tgt _ (hR₁_props (m (x, y)) hmxy_R₁ h hh).2.1
+      have heq_E := congr_arg e heq_L
+      rw [e.right_inv hmem1, e.right_inv hmem2] at heq_E
+      exact add_right_cancel heq_E
+    refine ⟨hdiff_xy, ?_⟩
+    have hfd1 : HasFDerivAt (fun h : E n => m (x, m (y, h)))
+        (((fderiv ℝ m (x, y)).comp (ContinuousLinearMap.inr ℝ (E n) (E n))).comp (L_op y)) 0 := by
+      have hinner : HasFDerivAt (fun h : E n => m (y, h)) (L_op y) 0 :=
+        hdiff_y0.hasFDerivAt.comp 0 ((hasFDerivAt_const y 0).prodMk (hasFDerivAt_id 0))
+      have houter : HasFDerivAt (fun z : E n => m (x, z))
+          ((fderiv ℝ m (x, y)).comp (ContinuousLinearMap.inr ℝ (E n) (E n))) (m (y, 0)) := by
+        have hmy0 : m (y, 0) = y := (hm_unit y (Metric.ball_subset_ball (hR₂_le_R₁.trans hR₁_le) hy)).1
+        rw [hmy0]
+        exact hdiff_xy.hasFDerivAt.comp y ((hasFDerivAt_const x y).prodMk (hasFDerivAt_id y))
+      exact houter.comp 0 hinner
+    have hfd2 : HasFDerivAt (fun h : E n => m (m (x, y), h)) (L_op (m (x, y))) 0 :=
+      hdiff_mxy0.hasFDerivAt.comp 0 ((hasFDerivAt_const (m (x, y)) 0).prodMk (hasFDerivAt_id 0))
+    exact (hfd1.congr_of_eventuallyEq hassoc.symm).unique hfd2
+  have hL_lip_R₂ : LipschitzOnWith K L_op (Metric.closedBall (0 : E n) R₂) := by
+    refine hL_lip.mono (fun x hx => hr_L_sub ?_)
+    have hle : R₂ ≤ r_L / 2 := (min_le_right _ _).trans (min_le_left _ _)
+    have hx' : dist x 0 ≤ R₂ := Metric.mem_closedBall.mp hx
+    rw [Metric.mem_ball]; linarith
+  exact ⟨hL0, hfderiv_m0, R, R₁, R₂, K, hR₂_pos, hR₂_le_R₁, hR₁_le,
+    hball_tgt, hm_unit, hR₁_props, hR₂_diff_gen, hL_lip_R₂⟩
 
-end Hilbert5R1H3
+end LocalLieCoords
 
-open scoped Manifold ContDiff in
+-- ============================================================================
+-- Section 3: Global Analytic Exponential Map & Local Injectivity
+-- ============================================================================
+
+section GlobalExp
+
+variable {n : ℕ} {L : Type} [Group L] [TopologicalSpace L]
+  [ChartedSpace (E n) L] [LieGroup (𝓡 n) ω L]
+
+lemma exists_local_exp_add :
+    let e := chartAt (E n) (1 : L)
+    let x₀ := e 1
+    ∃ (expG : E n → L) (r₂ : ℝ),
+      0 < r₂ ∧
+      expG 0 = 1 ∧
+      (∀ (v : E n) (s t : ℝ), (|s| + |t|) * ‖v‖ < r₂ →
+        expG ((s + t) • v) = expG (s • v) * expG (t • v)) ∧
+      ContinuousAt expG 0 ∧
+      AnalyticAt ℝ (fun v : E n => e (expG v) - x₀) 0 ∧
+      HasFDerivAt (fun v : E n => e (expG v) - x₀) (ContinuousLinearMap.id ℝ (E n)) 0 ∧
+      Set.InjOn expG (Metric.ball (0 : E n) r₂) ∧
+      expG '' Metric.ball (0 : E n) (r₂ / 2) ∈ 𝓝 (1 : L) := by
+  have : ContinuousMul L := continuousMul_of_contMDiffMul (𝓡 n) ω
+  let e := chartAt (E n) (1 : L)
+  let x₀ := e 1
+  let m := localMul (n := n) L
+  let L_op := localGen (n := n) L
+  have h1_src : (1 : L) ∈ e.source := mem_chart_source (E n) (1 : L)
+  have he_symm_x₀ : e.symm x₀ = 1 := e.left_inv h1_src
+  obtain ⟨hL0, _, R, R₁, R₂, K, hR₂_pos, hR₂_le_R₁, hR₁_le,
+    hball_tgt, hm_unit, hR₁_props, hR₂_diff_gen, hL_lip⟩ := local_mul_props (n := n) (L := L)
+  obtain ⟨q, hq⟩ := localGen_analytic (n := n) (L := L)
+  have hq0 : q 0 (fun _ => 0) = ContinuousLinearMap.id ℝ (E n) := by
+    have := hq.coeff_zero (fun _ => 0)
+    simpa [hL0] using this
+  let p := expSeries q
+  have hp_rad : 0 < p.radius := expSeries_radius_pos q hq.radius_pos
+  have hp_ball : HasFPowerSeriesOnBall p.sum p 0 p.radius := p.hasFPowerSeriesOnBall hp_rad
+  have hp_anal : AnalyticAt ℝ p.sum 0 := hp_ball.hasFPowerSeriesAt.analyticAt
+  have hp0 : p.sum 0 = 0 := by
+    simpa [FormalMultilinearSeries.sum, p, expSeries_zero] using (hp_ball.coeff_zero (fun _ => 0)).symm
+  have hp_sderiv : HasStrictFDerivAt p.sum (ContinuousLinearMap.id ℝ (E n)) 0 := by
+    have h := hp_ball.hasFPowerSeriesAt.hasStrictFDerivAt
+    dsimp only [p] at h ⊢
+    rwa [expSeries_one_eq_id q hq0, LinearIsometryEquiv.apply_symm_apply] at h
+  obtain ⟨r_ode, hr_ode_pos, _, hderiv_exp⟩ := hasDerivAt_expSeries_sum hq
+  have hp_cont0 : ContinuousAt p.sum 0 := hp_anal.continuousAt
+  have hm_cont0 : ContinuousAt m (0, 0) := (localMul_analytic (n := n) (L := L)).continuousAt
+  have hm00 : m (0, 0) = 0 := (hm_unit 0 (Metric.mem_ball_self (hR₂_pos.trans_le (hR₂_le_R₁.trans hR₁_le)))).1
+  obtain ⟨r_m0, hr_m0_pos, hr_m0_sub⟩ :=
+    Metric.mem_nhds_iff.mp (hm_cont0.preimage_mem_nhds
+      (Metric.isOpen_ball.mem_nhds (s := Metric.ball (0 : E n) R₂)
+        (by rw [hm00]; exact Metric.mem_ball_self hR₂_pos)))
+  have hrc_pos_target : 0 < min (R₂ / 2) r_m0 := lt_min (half_pos hR₂_pos) hr_m0_pos
+  obtain ⟨r_c, hr_c_pos, hr_c_sub⟩ :=
+    Metric.mem_nhds_iff.mp (hp_cont0.preimage_mem_nhds
+      (Metric.isOpen_ball.mem_nhds (s := Metric.ball (0 : E n) (min (R₂ / 2) r_m0))
+        (by rw [hp0]; exact Metric.mem_ball_self hrc_pos_target)))
+  -- Local inverse of p.sum around 0 via HasStrictFDerivAt.toOpenPartialHomeomorph
+  let φ_inv : OpenPartialHomeomorph (E n) (E n) :=
+    (hp_sderiv.toOpenPartialHomeomorph p.sum (f' := ContinuousLinearEquiv.refl ℝ (E n)))
+  have h0_src : (0 : E n) ∈ φ_inv.source := hp_sderiv.mem_toOpenPartialHomeomorph_source
+  obtain ⟨r_loc, hr_loc_pos, hr_loc_sub⟩ :=
+    Metric.mem_nhds_iff.mp (φ_inv.open_source.mem_nhds h0_src)
+  let r₂ : ℝ := min (min r_ode r_c) r_loc
+  have hr₂_pos : 0 < r₂ := lt_min (lt_min hr_ode_pos hr_c_pos) hr_loc_pos
+  have hr₂_ode : r₂ ≤ r_ode := (min_le_left _ _).trans (min_le_left _ _)
+  have hr₂_c : r₂ ≤ r_c := (min_le_left _ _).trans (min_le_right _ _)
+  have hr₂_loc : r₂ ≤ r_loc := min_le_right _ _
+  have hp_in_R₂ : ∀ u : E n, ‖u‖ < r₂ → p.sum u ∈ Metric.ball (0 : E n) R₂ := by
+    intro u hu
+    have hmem : u ∈ Metric.ball (0 : E n) r_c := by
+      rw [Metric.mem_ball, dist_zero_right]; exact hu.trans_le hr₂_c
+    exact Metric.ball_subset_ball ((min_le_left _ _).trans (half_le_self hR₂_pos.le)) (hr_c_sub hmem)
+  have hp_in_rm0 : ∀ u : E n, ‖u‖ < r₂ → p.sum u ∈ Metric.ball (0 : E n) r_m0 := by
+    intro u hu
+    have hmem : u ∈ Metric.ball (0 : E n) r_c := by
+      rw [Metric.mem_ball, dist_zero_right]; exact hu.trans_le hr₂_c
+    exact Metric.ball_subset_ball (min_le_right _ _) (hr_c_sub hmem)
+  -- Local additivity of p.sum along rays: if ‖s • v‖, ‖t • v‖, ‖(s+t) • v‖ < r₂ (via (|s|+|t|)*‖v‖ < r₂)
+  -- then p.sum ((s + t) • v) = m (p.sum (s • v), p.sum (t • v))
+  have hp_add_local : ∀ (v : E n) (s t : ℝ), (|s| + |t|) * ‖v‖ < r₂ →
+      p.sum ((s + t) • v) = m (p.sum (s • v), p.sum (t • v)) := by
+    intro v s t hst
+    have hsv : ‖s • v‖ < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have : 0 ≤ |t| * ‖v‖ := by positivity
+      linarith
+    have htv_bound : ∀ u ∈ Set.Icc (0 : ℝ) |t|, ‖u • v‖ < r₂ := by
+      intro u hu
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hu.1]
+      have h1 : u * ‖v‖ ≤ |t| * ‖v‖ := mul_le_mul_of_nonneg_right hu.2 (norm_nonneg v)
+      have h2 : 0 ≤ |s| * ‖v‖ := by positivity
+      linarith
+    have hsv_u_bound : ∀ u ∈ Set.Icc (0 : ℝ) |t|, ‖(s + u) • v‖ < r₂ ∧ ‖(s - u) • v‖ < r₂ := by
+      intro u hu
+      constructor
+      · rw [norm_smul, Real.norm_eq_abs]
+        have h1 : |s + u| ≤ |s| + |t| := (abs_add_le s u).trans (by rw [abs_of_nonneg hu.1]; linarith [hu.2])
+        have h2 := mul_le_mul_of_nonneg_right h1 (norm_nonneg v)
+        linarith
+      · rw [norm_smul, Real.norm_eq_abs]
+        have h1 : |s - u| ≤ |s| + |t| := by
+          calc |s - u| = |s + (-u)| := by rw [sub_eq_add_neg]
+            _ ≤ |s| + |-u| := abs_add_le _ _
+            _ = |s| + u := by rw [abs_neg, abs_of_nonneg hu.1]
+            _ ≤ |s| + |t| := by linarith [hu.2]
+        have h2 := mul_le_mul_of_nonneg_right h1 (norm_nonneg v)
+        linarith
+    -- Helper: for any w with (|s| + T) * ‖w‖ < r₂ and T ≥ 0, f(u) = p.sum ((s + u) • w) = m (p.sum (s • w), p.sum (u • w)) on [0, T]
+    have hpos_case : ∀ (w : E n) (s₀ T : ℝ), 0 ≤ T → (|s₀| + T) * ‖w‖ < r₂ →
+        p.sum ((s₀ + T) • w) = m (p.sum (s₀ • w), p.sum (T • w)) := by
+      intro w s₀ T hT hbound
+      let f : ℝ → E n := fun u => p.sum ((s₀ + u) • w)
+      let g : ℝ → E n := fun u => m (p.sum (s₀ • w), p.sum (u • w))
+      have hs₀_lt : ‖s₀ • w‖ < r₂ := by
+        rw [norm_smul, Real.norm_eq_abs]
+        have : 0 ≤ T * ‖w‖ := by positivity
+        linarith
+      have hu_lt : ∀ u ∈ Set.Icc (0 : ℝ) T, ‖u • w‖ < r₂ ∧ ‖(s₀ + u) • w‖ < r₂ := by
+        intro u hu
+        constructor
+        · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hu.1]
+          have h1 : u * ‖w‖ ≤ T * ‖w‖ := mul_le_mul_of_nonneg_right hu.2 (norm_nonneg w)
+          have h2 : 0 ≤ |s₀| * ‖w‖ := by positivity
+          linarith
+        · rw [norm_smul, Real.norm_eq_abs]
+          have h1 : |s₀ + u| ≤ |s₀| + T := (abs_add_le s₀ u).trans (by rw [abs_of_nonneg hu.1]; linarith [hu.2])
+          have h2 := mul_le_mul_of_nonneg_right h1 (norm_nonneg w)
+          linarith
+      have hvf : ∀ u ∈ Set.Icc (0 : ℝ) T, HasDerivAt f (L_op (f u) w) u := by
+        intro u hu
+        have hlt : ‖(s₀ + u) • w‖ < r_ode := (hu_lt u hu).2.trans_le hr₂_ode
+        have h1 := hderiv_exp w (s₀ + u) hlt
+        have h2 : HasDerivAt (fun x : ℝ => s₀ + x) 1 u := (hasDerivAt_id u).const_add s₀
+        have hcomp := h1.scomp u h2
+        rw [one_smul] at hcomp
+        exact hcomp
+      have hvg : ∀ u ∈ Set.Icc (0 : ℝ) T, HasDerivAt g (L_op (g u) w) u := by
+        intro u hu
+        have hu_r₂ := (hu_lt u hu).1
+        have hinner : HasDerivAt (fun x : ℝ => p.sum (x • w)) (L_op (p.sum (u • w)) w) u :=
+          hderiv_exp w u (hu_r₂.trans_le hr₂_ode)
+        have hdiff_gen := hR₂_diff_gen (p.sum (s₀ • w)) (hp_in_R₂ _ hs₀_lt) (p.sum (u • w)) (hp_in_R₂ _ hu_r₂)
+        have houter : HasFDerivAt (fun z : E n => m (p.sum (s₀ • w), z))
+            ((fderiv ℝ m (p.sum (s₀ • w), p.sum (u • w))).comp (ContinuousLinearMap.inr ℝ (E n) (E n)))
+            (p.sum (u • w)) :=
+          hdiff_gen.1.hasFDerivAt.comp _ ((hasFDerivAt_const _ _).prodMk (hasFDerivAt_id _))
+        have hcomp := houter.comp_hasDerivAt u hinner
+        have hval : ((fderiv ℝ m (p.sum (s₀ • w), p.sum (u • w))).comp (ContinuousLinearMap.inr ℝ (E n) (E n)))
+            (L_op (p.sum (u • w)) w) = L_op (g u) w := by
+          simpa [g] using congr_arg (fun T => T w) hdiff_gen.2
+        rwa [hval] at hcomp
+      have hlip_v : LipschitzOnWith (K * ‖w‖₊) (fun y : E n => L_op y w) (Metric.closedBall (0 : E n) R₂) := by
+        intro y₁ hy₁ y₂ hy₂
+        have h1 := hL_lip hy₁ hy₂
+        rw [edist_dist, edist_dist] at h1 ⊢
+        have h2 : dist (L_op y₁ w) (L_op y₂ w) ≤ dist (L_op y₁) (L_op y₂) * ‖w‖ := by
+          rw [dist_eq_norm, dist_eq_norm, ← sub_apply]
+          exact ContinuousLinearMap.le_opNorm (L_op y₁ - L_op y₂) w
+        have h3 : ENNReal.ofReal (dist (L_op y₁ w) (L_op y₂ w)) ≤
+            ENNReal.ofReal (dist (L_op y₁) (L_op y₂) * ‖w‖) := ENNReal.ofReal_le_ofReal h2
+        rw [ENNReal.ofReal_mul (dist_nonneg), ofReal_norm, enorm_eq_nnnorm] at h3
+        calc ENNReal.ofReal (dist (L_op y₁ w) (L_op y₂ w))
+            ≤ ENNReal.ofReal (dist (L_op y₁) (L_op y₂)) * (‖w‖₊ : ℝ≥0∞) := h3
+          _ ≤ (K : ℝ≥0∞) * ENNReal.ofReal (dist y₁ y₂) * (‖w‖₊ : ℝ≥0∞) := by gcongr
+          _ = ↑(K * ‖w‖₊) * ENNReal.ofReal (dist y₁ y₂) := by push_cast; ring
+      have hf_mem : ∀ u ∈ Set.Ico (0 : ℝ) T, f u ∈ Metric.closedBall (0 : E n) R₂ := fun u hu =>
+        Metric.ball_subset_closedBall (hp_in_R₂ _ (hu_lt u ⟨hu.1, hu.2.le⟩).2)
+      have hg_mem : ∀ u ∈ Set.Ico (0 : ℝ) T, g u ∈ Metric.closedBall (0 : E n) R₂ := by
+        intro u hu
+        have hpair : (p.sum (s₀ • w), p.sum (u • w)) ∈ Metric.ball ((0 : E n), (0 : E n)) r_m0 := by
+          rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
+          exact ⟨Metric.mem_ball.mp (hp_in_rm0 _ hs₀_lt),
+            Metric.mem_ball.mp (hp_in_rm0 _ (hu_lt u ⟨hu.1, hu.2.le⟩).1)⟩
+        exact Metric.ball_subset_closedBall (hr_m0_sub hpair)
+      have hf_cont : ContinuousOn f (Set.Icc 0 T) := fun u hu => (hvf u hu).continuousAt.continuousWithinAt
+      have hg_cont : ContinuousOn g (Set.Icc 0 T) := fun u hu => (hvg u hu).continuousAt.continuousWithinAt
+      have h0_eq : dist (f 0) (g 0) ≤ 0 := by
+        have hfg0 : f 0 = g 0 := by
+          dsimp only [f, g, m]
+          rw [add_zero, zero_smul, hp0,
+            (hm_unit (p.sum (s₀ • w)) (Metric.ball_subset_ball (hR₂_le_R₁.trans hR₁_le) (hp_in_R₂ _ hs₀_lt))).1]
+        rw [hfg0, dist_self]
+      have hgron := dist_le_of_trajectories_ODE_of_mem
+        (v := fun _ y => L_op y w) (s := fun _ => Metric.closedBall (0 : E n) R₂)
+        (fun _ _ => hlip_v) hf_cont (fun u hu => (hvf u ⟨hu.1, hu.2.le⟩).hasDerivWithinAt) hf_mem
+        hg_cont (fun u hu => (hvg u ⟨hu.1, hu.2.le⟩).hasDerivWithinAt) hg_mem h0_eq T ⟨hT, le_rfl⟩
+      rw [zero_mul] at hgron
+      exact dist_le_zero.mp hgron
+    rcases le_total 0 t with ht_nonneg | ht_nonpos
+    · exact hpos_case v s t ht_nonneg (by rwa [abs_of_nonneg ht_nonneg] at hst)
+    · have h := hpos_case (-v) (-s) (-t) (by linarith) (by
+        rw [abs_neg, norm_neg]
+        simpa [abs_of_nonpos ht_nonpos] using hst)
+      have h1 : (-s + -t) • (-v) = (s + t) • v := by rw [smul_neg, ← neg_smul]; congr 1; ring
+      have h2 : (-s) • (-v) = s • v := by rw [smul_neg, neg_smul, neg_neg]
+      have h3 : (-t) • (-v) = t • v := by rw [smul_neg, neg_smul, neg_neg]
+      rwa [h1, h2, h3] at h
+  -- Local group exponential map expG v := e.symm (p.sum v + x₀)
+  let expG : E n → L := fun v => e.symm (p.sum v + x₀)
+  have hexpG0 : expG 0 = 1 := by simp [expG, hp0, he_symm_x₀]
+  have hexpG_add : ∀ (v : E n) (s t : ℝ), (|s| + |t|) * ‖v‖ < r₂ →
+      expG ((s + t) • v) = expG (s • v) * expG (t • v) := by
+    intro v s t hst
+    have hsv : ‖s • v‖ < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have : 0 ≤ |t| * ‖v‖ := by positivity
+      linarith
+    have htv : ‖t • v‖ < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have : 0 ≤ |s| * ‖v‖ := by positivity
+      linarith
+    dsimp only [expG]
+    rw [hp_add_local v s t hst]
+    exact (hR₁_props _ (Metric.ball_subset_ball hR₂_le_R₁ (hp_in_R₂ _ hsv))
+      _ (Metric.ball_subset_ball hR₂_le_R₁ (hp_in_R₂ _ htv))).2.2.symm
+  have hexpG_cont0 : ContinuousAt expG 0 := by
+    have hadd : ContinuousAt (fun u : E n => p.sum u + x₀) 0 := hp_cont0.add continuousAt_const
+    have he_s : ContinuousAt e.symm (p.sum 0 + x₀) := by
+      rw [hp0, zero_add]
+      exact e.continuousOn_invFun.continuousAt (e.open_target.mem_nhds (e.map_source h1_src))
+    exact ContinuousAt.comp (f := fun u : E n => p.sum u + x₀) he_s hadd
+  have he_expG_eq : (fun v : E n => e (expG v) - x₀) =ᶠ[𝓝 0] p.sum := by
+    filter_upwards [Metric.ball_mem_nhds (0 : E n) hr₂_pos] with v hv
+    have hv' : ‖v‖ < r₂ := by simpa [Metric.mem_ball, dist_zero_right] using hv
+    dsimp only [expG]
+    have hmem := hball_tgt _ (Metric.ball_subset_ball (hR₂_le_R₁.trans hR₁_le) (hp_in_R₂ v hv'))
+    rw [e.right_inv hmem, add_sub_cancel_right]
+  have hexpG_anal : AnalyticAt ℝ (fun v : E n => e (expG v) - x₀) 0 :=
+    hp_anal.congr he_expG_eq.symm
+  have hexpG_fderiv : HasFDerivAt (fun v : E n => e (expG v) - x₀) (ContinuousLinearMap.id ℝ (E n)) 0 :=
+    hp_sderiv.hasFDerivAt.congr_of_eventuallyEq he_expG_eq
+  have hφ_coe : (φ_inv : E n → E n) = p.sum :=
+    hp_sderiv.toOpenPartialHomeomorph_coe
+  have hexpG_inj : Set.InjOn expG (Metric.ball (0 : E n) r₂) := by
+    intro u hu v hv heq
+    have hu' : ‖u‖ < r₂ := by simpa [Metric.mem_ball, dist_zero_right] using hu
+    have hv' : ‖v‖ < r₂ := by simpa [Metric.mem_ball, dist_zero_right] using hv
+    dsimp only [expG] at heq
+    have hp_eq : p.sum u = p.sum v := by
+      have h1 := congr_arg e heq
+      rw [e.right_inv (hball_tgt _ (Metric.ball_subset_ball (hR₂_le_R₁.trans hR₁_le) (hp_in_R₂ u hu'))),
+        e.right_inv (hball_tgt _ (Metric.ball_subset_ball (hR₂_le_R₁.trans hR₁_le) (hp_in_R₂ v hv')))] at h1
+      exact add_right_cancel h1
+    have hu_src : u ∈ φ_inv.source := hr_loc_sub (Metric.ball_subset_ball hr₂_loc hu)
+    have hv_src : v ∈ φ_inv.source := hr_loc_sub (Metric.ball_subset_ball hr₂_loc hv)
+    exact φ_inv.injOn hu_src hv_src (by rw [hφ_coe]; exact hp_eq)
+  have hexpG_nhds : expG '' Metric.ball (0 : E n) (r₂ / 2) ∈ 𝓝 (1 : L) := by
+    have hsub_src : Metric.ball (0 : E n) (r₂ / 2) ⊆ φ_inv.source :=
+      (Metric.ball_subset_ball ((half_le_self hr₂_pos.le).trans hr₂_loc)).trans hr_loc_sub
+    have hopen_img : IsOpen (p.sum '' Metric.ball (0 : E n) (r₂ / 2)) := by
+      have heq : p.sum '' Metric.ball (0 : E n) (r₂ / 2) = φ_inv '' Metric.ball (0 : E n) (r₂ / 2) := by
+        rw [hφ_coe]
+      rw [heq]
+      exact φ_inv.isOpen_image_of_subset_source Metric.isOpen_ball hsub_src
+    have hopen_shift : IsOpen ((fun z : E n => z + x₀) '' (p.sum '' Metric.ball (0 : E n) (r₂ / 2))) :=
+      (Homeomorph.addRight x₀).isOpenMap _ hopen_img
+    have hsub_tgt : (fun z : E n => z + x₀) '' (p.sum '' Metric.ball (0 : E n) (r₂ / 2)) ⊆ e.target := by
+      rintro _ ⟨_, ⟨u, hu, rfl⟩, rfl⟩
+      have hu' : ‖u‖ < r₂ := by
+        have := Metric.mem_ball.mp hu; rw [dist_zero_right] at this; linarith
+      exact hball_tgt _ (Metric.ball_subset_ball (hR₂_le_R₁.trans hR₁_le) (hp_in_R₂ u hu'))
+    have hopen_L : IsOpen (e.symm '' ((fun z : E n => z + x₀) '' (p.sum '' Metric.ball (0 : E n) (r₂ / 2)))) :=
+      e.symm.isOpen_image_of_subset_source hopen_shift hsub_tgt
+    have heq_img : expG '' Metric.ball (0 : E n) (r₂ / 2) =
+        e.symm '' ((fun z : E n => z + x₀) '' (p.sum '' Metric.ball (0 : E n) (r₂ / 2))) := by
+      ext y
+      constructor
+      · rintro ⟨u, hu, rfl⟩
+        exact ⟨p.sum u + x₀, ⟨p.sum u, ⟨u, hu, rfl⟩, rfl⟩, rfl⟩
+      · rintro ⟨_, ⟨_, ⟨u, hu, rfl⟩, rfl⟩, rfl⟩
+        exact ⟨u, hu, rfl⟩
+    rw [heq_img]
+    exact hopen_L.mem_nhds ⟨0 + x₀, ⟨0, ⟨0, Metric.mem_ball_self (half_pos hr₂_pos), hp0⟩, rfl⟩, by simp [he_symm_x₀]⟩
+  exact ⟨expG, r₂, hr₂_pos, hexpG0, hexpG_add, hexpG_cont0, hexpG_anal, hexpG_fderiv, hexpG_inj, hexpG_nhds⟩
+
+lemma exists_global_exp :
+    let e := chartAt (E n) (1 : L)
+    let x₀ := e 1
+    ∃ (expFull : E n → L) (r_inj : ℝ),
+      0 < r_inj ∧
+      expFull 0 = 1 ∧
+      (∀ (v : E n) (s t : ℝ), expFull ((s + t) • v) = expFull (s • v) * expFull (t • v)) ∧
+      (∀ v : E n, ContMDiff 𝓘(ℝ, ℝ) (𝓡 n) ω (fun t : ℝ => expFull (t • v))) ∧
+      AnalyticAt ℝ (fun v : E n => e (expFull v) - x₀) 0 ∧
+      HasFDerivAt (fun v : E n => e (expFull v) - x₀) (ContinuousLinearMap.id ℝ (E n)) 0 ∧
+      Set.InjOn expFull (Metric.ball (0 : E n) r_inj) ∧
+      expFull '' Metric.ball (0 : E n) (r_inj / 2) ∈ 𝓝 (1 : L) := by
+  let e := chartAt (E n) (1 : L)
+  let x₀ := e 1
+  obtain ⟨expG, r₂, hr₂_pos, hexpG0, hexpG_add, hexpG_cont0, hexpG_anal, hexpG_fderiv,
+    hexpG_inj, hexpG_nhds⟩ := exists_local_exp_add (n := n) (L := L)
+  have hexpG_nsmul : ∀ (k : ℕ) (u : E n), (k : ℝ) * ‖u‖ < r₂ → expG ((k : ℝ) • u) = (expG u) ^ k := by
+    intro k
+    induction k with
+    | zero => intro u _; simp [hexpG0]
+    | succ k ih =>
+      intro u hu
+      have hk_lt : (k : ℝ) * ‖u‖ < r₂ := by
+        have : 0 ≤ ‖u‖ := norm_nonneg u
+        push_cast at hu; linarith
+      have hadd := hexpG_add u (k : ℝ) 1 (by
+        rw [abs_of_nonneg (Nat.cast_nonneg k), abs_one]
+        simpa [Nat.cast_add, Nat.cast_one] using hu)
+      rw [Nat.cast_add, Nat.cast_one, hadd, ih u hk_lt, one_smul, pow_succ]
+  -- Global exponential map expFull : E n → L
+  let expFull : E n → L := fun v =>
+    let N : ℕ := ⌊‖v‖ / r₂⌋₊ + 1
+    (expG ((N : ℝ)⁻¹ • v)) ^ N
+  have hexpFull_eq_pow : ∀ (v : E n) (N : ℕ), 0 < N → ‖v‖ / (N : ℝ) < r₂ →
+      expFull v = (expG ((N : ℝ)⁻¹ • v)) ^ N := by
+    intro v N hN hNv
+    let N₀ : ℕ := ⌊‖v‖ / r₂⌋₊ + 1
+    have hN₀_pos : 0 < N₀ := Nat.succ_pos _
+    have hN₀_real : (0 : ℝ) < (N₀ : ℝ) := by exact_mod_cast hN₀_pos
+    have hN_real : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
+    have hN₀_lt : ‖v‖ / (N₀ : ℝ) < r₂ := by
+      rw [div_lt_iff₀ hN₀_real]
+      have hfl := Nat.lt_floor_add_one (‖v‖ / r₂)
+      have hmul := (div_lt_iff₀ hr₂_pos).mp hfl
+      simpa [N₀, mul_comm] using hmul
+    let u : E n := ((N₀ * N : ℕ) : ℝ)⁻¹ • v
+    have hN_u : (N : ℝ) * ‖u‖ < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      push_cast
+      have : (N : ℝ) * (((N₀ : ℝ) * (N : ℝ))⁻¹ * ‖v‖) = ‖v‖ / (N₀ : ℝ) := by
+        field_simp [hN_real.ne', hN₀_real.ne']
+      linarith
+    have hN₀_u : (N₀ : ℝ) * ‖u‖ < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      push_cast
+      have : (N₀ : ℝ) * (((N₀ : ℝ) * (N : ℝ))⁻¹ * ‖v‖) = ‖v‖ / (N : ℝ) := by
+        field_simp [hN_real.ne', hN₀_real.ne']
+      linarith
+    have h1 : (N₀ : ℝ)⁻¹ • v = (N : ℝ) • u := by
+      dsimp only [u]; rw [smul_smul]; congr 1; push_cast; field_simp [hN_real.ne', hN₀_real.ne']
+    have h2 : (N : ℝ)⁻¹ • v = (N₀ : ℝ) • u := by
+      dsimp only [u]; rw [smul_smul]; congr 1; push_cast; field_simp [hN_real.ne', hN₀_real.ne']
+    dsimp only [expFull]
+    change (expG ((N₀ : ℝ)⁻¹ • v)) ^ N₀ = (expG ((N : ℝ)⁻¹ • v)) ^ N
+    rw [h1, h2, hexpG_nsmul N u hN_u, hexpG_nsmul N₀ u hN₀_u, ← pow_mul, ← pow_mul, mul_comm]
+  have hexpFull_local : ∀ v : E n, ‖v‖ < r₂ → expFull v = expG v := by
+    intro v hv
+    have h := hexpFull_eq_pow v 1 one_pos (by simpa using hv)
+    simpa using h
+  have hexpFull0 : expFull 0 = 1 := by
+    rw [hexpFull_local 0 (by simpa using hr₂_pos), hexpG0]
+  have hexpFull_add : ∀ (v : E n) (s t : ℝ),
+      expFull ((s + t) • v) = expFull (s • v) * expFull (t • v) := by
+    intro v s t
+    let N : ℕ := ⌊(|s| + |t|) * ‖v‖ / r₂⌋₊ + 1
+    have hN_pos : 0 < N := Nat.succ_pos _
+    have hN_real : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos
+    have hN_lt : (|s| + |t|) * ‖v‖ / (N : ℝ) < r₂ := by
+      rw [div_lt_iff₀ hN_real]
+      have hfl := Nat.lt_floor_add_one ((|s| + |t|) * ‖v‖ / r₂)
+      have hmul := (div_lt_iff₀ hr₂_pos).mp hfl
+      simpa [N, mul_comm] using hmul
+    have hs_lt : ‖s • v‖ / (N : ℝ) < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have h1 : |s| * ‖v‖ ≤ (|s| + |t|) * ‖v‖ := by nlinarith [abs_nonneg t, norm_nonneg v]
+      exact (div_le_div_of_nonneg_right h1 hN_real.le).trans_lt hN_lt
+    have ht_lt : ‖t • v‖ / (N : ℝ) < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have h1 : |t| * ‖v‖ ≤ (|s| + |t|) * ‖v‖ := by nlinarith [abs_nonneg s, norm_nonneg v]
+      exact (div_le_div_of_nonneg_right h1 hN_real.le).trans_lt hN_lt
+    have hst_lt : ‖(s + t) • v‖ / (N : ℝ) < r₂ := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have h1 : |s + t| * ‖v‖ ≤ (|s| + |t|) * ‖v‖ := mul_le_mul_of_nonneg_right (abs_add_le s t) (norm_nonneg v)
+      exact (div_le_div_of_nonneg_right h1 hN_real.le).trans_lt hN_lt
+    rw [hexpFull_eq_pow ((s + t) • v) N hN_pos hst_lt,
+      hexpFull_eq_pow (s • v) N hN_pos hs_lt,
+      hexpFull_eq_pow (t • v) N hN_pos ht_lt]
+    have hstep_bound : (|s / (N : ℝ)| + |t / (N : ℝ)|) * ‖v‖ < r₂ := by
+      rw [abs_div, abs_div, abs_of_pos hN_real]
+      have : (|s| / (N : ℝ) + |t| / (N : ℝ)) * ‖v‖ = (|s| + |t|) * ‖v‖ / (N : ℝ) := by ring
+      linarith
+    have hcomm : Commute (expG ((s / (N : ℝ)) • v)) (expG ((t / (N : ℝ)) • v)) := by
+      dsimp only [Commute, SemiconjBy]
+      rw [← hexpG_add v (s / N) (t / N) hstep_bound,
+        ← hexpG_add v (t / N) (s / N) (by linarith), add_comm]
+    have heq1 : (N : ℝ)⁻¹ • ((s + t) • v) = (s / (N : ℝ) + t / (N : ℝ)) • v := by
+      rw [smul_smul]; congr 1; ring
+    have heq2 : (N : ℝ)⁻¹ • (s • v) = (s / (N : ℝ)) • v := by
+      rw [smul_smul]; congr 1; ring
+    have heq3 : (N : ℝ)⁻¹ • (t • v) = (t / (N : ℝ)) • v := by
+      rw [smul_smul]; congr 1; ring
+    rw [heq1, heq2, heq3, hexpG_add v (s / N) (t / N) hstep_bound, hcomm.mul_pow]
+  have hexpFull_ev_eq : expFull =ᶠ[𝓝 (0 : E n)] expG := by
+    filter_upwards [Metric.ball_mem_nhds (0 : E n) hr₂_pos] with v hv
+    exact hexpFull_local v (by simpa [Metric.mem_ball, dist_zero_right] using hv)
+  have he_expFull_eq : (fun v : E n => e (expFull v) - x₀) =ᶠ[𝓝 0] (fun v : E n => e (expG v) - x₀) :=
+    hexpFull_ev_eq.mono fun v hv => by dsimp only; rw [hv]
+  have hexp_anal : AnalyticAt ℝ (fun v : E n => e (expFull v) - x₀) 0 :=
+    hexpG_anal.congr he_expFull_eq.symm
+  have hexp_fderiv : HasFDerivAt (fun v : E n => e (expFull v) - x₀) (ContinuousLinearMap.id ℝ (E n)) 0 :=
+    hexpG_fderiv.congr_of_eventuallyEq he_expFull_eq
+  -- Analyticity of every 1-parameter subgroup t ↦ expFull (t • v) on all of ℝ
+  have hexpFull_contMDiff : ∀ v : E n, ContMDiff 𝓘(ℝ, ℝ) (𝓡 n) ω (fun t : ℝ => expFull (t • v)) := by
+    intro v
+    have hAt0 : ContMDiffAt 𝓘(ℝ, ℝ) (𝓡 n) ω (fun t : ℝ => expFull (t • v)) 0 := by
+      have hline : ContDiffAt ℝ ω (fun t : ℝ => t • v) 0 :=
+        contDiffAt_id.smul contDiffAt_const
+      have hcomp_anal : AnalyticAt ℝ (fun t : ℝ => e (expFull (t • v)) - x₀) 0 :=
+        hexp_anal.comp_of_eq hline.analyticAt (by simp)
+      have hcomp_e : ContDiffAt ℝ ω (fun t : ℝ => e (expFull (t • v))) 0 := by
+        have h1 : ContDiffAt ℝ ω (fun t : ℝ => (e (expFull (t • v)) - x₀) + x₀) 0 :=
+          (hcomp_anal.add (analyticAt_const (v := x₀))).contDiffAt
+        simpa [sub_add_cancel] using h1
+      have hcont0 : ContinuousAt (fun t : ℝ => expFull (t • v)) 0 := by
+        have hsmul : ContinuousAt (fun t : ℝ => t • v) 0 := continuousAt_id.smul continuousAt_const
+        have h1 : ContinuousAt (fun t : ℝ => expG (t • v)) 0 := by
+          have h0 : ContinuousAt expG ((0 : ℝ) • v) := by simpa using hexpG_cont0
+          exact ContinuousAt.comp (f := fun t : ℝ => t • v) h0 hsmul
+        refine h1.congr ?_
+        have hball_pre : (fun t : ℝ => t • v) ⁻¹' Metric.ball (0 : E n) r₂ ∈ 𝓝 (0 : ℝ) :=
+          hsmul.preimage_mem_nhds (Metric.isOpen_ball.mem_nhds (by simpa using hr₂_pos))
+        filter_upwards [hball_pre] with t ht
+        exact (hexpFull_local (t • v) (by simpa [Metric.mem_ball, dist_zero_right] using ht)).symm
+      rw [contMDiffAt_iff]
+      refine ⟨hcont0, ?_⟩
+      have hrange : Set.range 𝓘(ℝ, ℝ) = Set.univ := by simp [modelWithCornersSelf_coe]
+      have hself_symm : ((extChartAt 𝓘(ℝ, ℝ) (0 : ℝ)).symm : ℝ → ℝ) = id := by
+        ext y; simp [extChartAt, chartAt_self_eq]
+      have hself_zero : extChartAt 𝓘(ℝ, ℝ) (0 : ℝ) 0 = 0 := by
+        simp [extChartAt, chartAt_self_eq]
+      rw [hrange, contDiffWithinAt_univ, zero_smul, hexpFull0, extChartAt_coe_eq,
+        hself_symm, hself_zero]
+      exact hcomp_e
+    intro t₀
+    have hfun : (fun t : ℝ => expFull (t • v)) =
+        fun t => expFull (t₀ • v) * expFull ((t - t₀) • v) := by
+      funext t; rw [← hexpFull_add, add_sub_cancel]
+    rw [hfun]
+    have hshift : ContMDiffAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) ω (fun t : ℝ => t - t₀) t₀ := by
+      rw [contMDiffAt_iff_contDiffAt]
+      exact contDiffAt_id.sub contDiffAt_const
+    have hcomp1 : ContMDiffAt 𝓘(ℝ, ℝ) (𝓡 n) ω (fun t : ℝ => expFull ((t - t₀) • v)) t₀ :=
+      hAt0.comp_of_eq hshift (sub_self t₀)
+    exact (contMDiff_mul_left (I := 𝓡 n) (n := ω) (a := expFull (t₀ • v))).contMDiffAt.comp t₀ hcomp1
+  have hexp_inj : Set.InjOn expFull (Metric.ball (0 : E n) r₂) := by
+    intro u hu v hv heq
+    have hu' : ‖u‖ < r₂ := by simpa [Metric.mem_ball, dist_zero_right] using hu
+    have hv' : ‖v‖ < r₂ := by simpa [Metric.mem_ball, dist_zero_right] using hv
+    rw [hexpFull_local u hu', hexpFull_local v hv'] at heq
+    exact hexpG_inj hu hv heq
+  have hexp_nhds : expFull '' Metric.ball (0 : E n) (r₂ / 2) ∈ 𝓝 (1 : L) := by
+    have heq : expFull '' Metric.ball (0 : E n) (r₂ / 2) = expG '' Metric.ball (0 : E n) (r₂ / 2) := by
+      refine Set.image_congr fun u hu => ?_
+      have hu' : ‖u‖ < r₂ := by
+        have := Metric.mem_ball.mp hu; rw [dist_zero_right] at this; linarith
+      exact hexpFull_local u hu'
+    rwa [heq]
+  exact ⟨expFull, r₂, hr₂_pos, hexpFull0, hexpFull_add, hexpFull_contMDiff,
+    hexp_anal, hexp_fderiv, hexp_inj, hexp_nhds⟩
+
+end GlobalExp
+
+-- ============================================================================
+-- Section 4: Uniqueness of Continuous 1-Parameter Subgroups via Dyadic Halving
+-- ============================================================================
+
+section OneParamUniqueness
+
+variable {n : ℕ} {L : Type} [Group L] [TopologicalSpace L] [T2Space L]
+
+lemma exists_generator_of_continuous_oneParam
+    (expFull : E n → L) {r_inj : ℝ} (hr_pos : 0 < r_inj)
+    (hexp0 : expFull 0 = 1)
+    (hexp_add : ∀ (v : E n) (s t : ℝ), expFull ((s + t) • v) = expFull (s • v) * expFull (t • v))
+    (hexp_cont : ∀ v : E n, Continuous (fun t : ℝ => expFull (t • v)))
+    (hexp_inj : Set.InjOn expFull (Metric.ball (0 : E n) r_inj))
+    (hexp_nhds : expFull '' Metric.ball (0 : E n) (r_inj / 2) ∈ 𝓝 (1 : L))
+    (η : ℝ → L) (hη0 : η 0 = 1) (hη_add : ∀ s t : ℝ, η (s + t) = η s * η t)
+    (hη_cont : Continuous η) :
+    ∃ w : E n, ∀ t : ℝ, η t = expFull (t • w) := by
+  have hpre : η ⁻¹' (expFull '' Metric.ball (0 : E n) (r_inj / 2)) ∈ 𝓝 (0 : ℝ) := by
+    have h1 : ContinuousAt η 0 := hη_cont.continuousAt
+    exact h1.preimage_mem_nhds (by rwa [hη0])
+  obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_nhds_iff.mp hpre
+  let δ₀ : ℝ := δ / 2
+  have hδ₀_pos : 0 < δ₀ := half_pos hδ_pos
+  have hδ₀_lt : δ₀ < δ := half_lt_self hδ_pos
+  have hmem_k : ∀ k : ℕ, ∃ v ∈ Metric.ball (0 : E n) (r_inj / 2), expFull v = η (δ₀ / (2 : ℝ) ^ k) := by
+    intro k
+    have ht_ball : δ₀ / (2 : ℝ) ^ k ∈ Metric.ball (0 : ℝ) δ := by
+      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos (by positivity)]
+      have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ k := one_le_pow₀ (by norm_num)
+      have h2 : δ₀ / (2 : ℝ) ^ k ≤ δ₀ := div_le_self hδ₀_pos.le h1
+      linarith
+    exact hδ_sub ht_ball
+  choose v hv_ball hv_eq using hmem_k
+  have hv_half : ∀ k : ℕ, (2 : ℝ) • v (k + 1) = v k := by
+    intro k
+    have h2v_ball : (2 : ℝ) • v (k + 1) ∈ Metric.ball (0 : E n) r_inj := by
+      rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg (by norm_num)]
+      have h1 : ‖v (k + 1)‖ < r_inj / 2 := by simpa [Metric.mem_ball, dist_zero_right] using hv_ball (k + 1)
+      linarith
+    have hvk_ball : v k ∈ Metric.ball (0 : E n) r_inj :=
+      Metric.ball_subset_ball (half_le_self hr_pos.le) (hv_ball k)
+    apply hexp_inj h2v_ball hvk_ball
+    have hsum : (2 : ℝ) • v (k + 1) = (1 + 1 : ℝ) • v (k + 1) := by norm_num
+    rw [hsum, hexp_add, one_smul, hv_eq (k + 1), ← hη_add]
+    have hdiv : δ₀ / (2 : ℝ) ^ (k + 1) + δ₀ / (2 : ℝ) ^ (k + 1) = δ₀ / (2 : ℝ) ^ k := by
+      rw [pow_succ]; ring
+    rw [hdiv, hv_eq k]
+  have hv_formula : ∀ k : ℕ, v k = ((2 : ℝ) ^ k)⁻¹ • v 0 := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have h1 := hv_half k
+      rw [ih] at h1
+      have h2 := congr_arg (fun x : E n => ((2 : ℝ)⁻¹) • x) h1
+      simp only [smul_smul, inv_mul_cancel₀ (by norm_num : (2 : ℝ) ≠ 0), one_smul] at h2
+      rw [h2, pow_succ', mul_inv]
+  let w : E n := δ₀⁻¹ • v 0
+  have hdyad_pos : ∀ k : ℕ, η (δ₀ / (2 : ℝ) ^ k) = expFull ((δ₀ / (2 : ℝ) ^ k) • w) := by
+    intro k
+    rw [← hv_eq k, hv_formula k]
+    congr 1
+    dsimp only [w]
+    rw [smul_smul]
+    congr 1
+    field_simp [hδ₀_pos.ne']
+  -- Extend to integer multiples m * (δ₀ / 2^k)
+  have hη_zpow : ∀ (x : ℝ) (m : ℤ), η ((m : ℝ) * x) = (η x) ^ m := by
+    intro x m
+    have hη_neg : ∀ y, η (-y) = (η y)⁻¹ := fun y => by
+      have h := hη_add (-y) y; rw [neg_add_cancel, hη0] at h
+      exact eq_inv_of_mul_eq_one_left h.symm
+    have hη_nat : ∀ k : ℕ, η ((k : ℝ) * x) = (η x) ^ k := fun k => by
+      induction k with
+      | zero => simp [hη0]
+      | succ k ih => push_cast; rw [add_mul, one_mul, hη_add, ih, pow_succ]
+    rcases m with m | m
+    · simpa using hη_nat m
+    · rw [Int.cast_negSucc, neg_mul, hη_neg, zpow_negSucc]
+      congr 1; exact_mod_cast hη_nat (m + 1)
+  have hexp_zpow : ∀ (x : ℝ) (m : ℤ), expFull (((m : ℝ) * x) • w) = (expFull (x • w)) ^ m := by
+    intro x m
+    have hexp_neg : ∀ y : ℝ, expFull ((-y) • w) = (expFull (y • w))⁻¹ := fun y => by
+      have h := hexp_add w (-y) y; rw [neg_add_cancel, zero_smul, hexp0] at h
+      exact eq_inv_of_mul_eq_one_left h.symm
+    have hexp_nat : ∀ k : ℕ, expFull (((k : ℝ) * x) • w) = (expFull (x • w)) ^ k := fun k => by
+      induction k with
+      | zero => simp [hexp0]
+      | succ k ih => push_cast; rw [add_mul, one_mul, hexp_add, ih, pow_succ]
+    rcases m with m | m
+    · simpa using hexp_nat m
+    · rw [Int.cast_negSucc, neg_mul, hexp_neg, zpow_negSucc]
+      congr 1; exact_mod_cast hexp_nat (m + 1)
+  have hdyad_all : ∀ (k : ℕ) (m : ℤ), η ((m : ℝ) * (δ₀ / (2 : ℝ) ^ k)) =
+      expFull (((m : ℝ) * (δ₀ / (2 : ℝ) ^ k)) • w) := by
+    intro k m
+    rw [hη_zpow, hexp_zpow, hdyad_pos k]
+  -- By density of {m * (δ₀ / 2^k)} in ℝ and T2Space L, η t = expFull (t • w) for all t ∈ ℝ
+  refine ⟨w, fun t => ?_⟩
+  let seq : ℕ → ℝ := fun k => (⌊t * (2 : ℝ) ^ k / δ₀⌋ : ℝ) * (δ₀ / (2 : ℝ) ^ k)
+  have hseq_lim : Filter.Tendsto seq Filter.atTop (𝓝 t) := by
+    have hlo : ∀ k : ℕ, t - δ₀ / (2 : ℝ) ^ k ≤ seq k := by
+      intro k
+      have hpos : (0 : ℝ) < δ₀ / (2 : ℝ) ^ k := by positivity
+      have hlt := Int.sub_one_lt_floor (t * (2 : ℝ) ^ k / δ₀)
+      have hmul := mul_le_mul_of_nonneg_right hlt.le hpos.le
+      have hlhs : (t * (2 : ℝ) ^ k / δ₀ - 1) * (δ₀ / (2 : ℝ) ^ k) = t - δ₀ / (2 : ℝ) ^ k := by
+        field_simp [hδ₀_pos.ne']
+      linarith
+    have hhi : ∀ k : ℕ, seq k ≤ t := by
+      intro k
+      have hpos : (0 : ℝ) < δ₀ / (2 : ℝ) ^ k := by positivity
+      have hle := Int.floor_le (t * (2 : ℝ) ^ k / δ₀)
+      have hmul := mul_le_mul_of_nonneg_right hle hpos.le
+      have hrhs : (t * (2 : ℝ) ^ k / δ₀) * (δ₀ / (2 : ℝ) ^ k) = t := by
+        field_simp [hδ₀_pos.ne']
+      linarith
+    have hzero : Filter.Tendsto (fun k : ℕ => δ₀ / (2 : ℝ) ^ k) Filter.atTop (𝓝 0) := by
+      have h1 : Filter.Tendsto (fun k : ℕ => (1 / 2 : ℝ) ^ k) Filter.atTop (𝓝 0) :=
+        tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+      have h2 := tendsto_const_nhds (x := δ₀).mul h1
+      rw [mul_zero] at h2
+      refine h2.congr fun k => by rw [one_div, inv_pow, div_eq_mul_inv]
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le ?_ tendsto_const_nhds hlo hhi
+    simpa using tendsto_const_nhds.sub hzero
+  have h1 : Filter.Tendsto (fun k => η (seq k)) Filter.atTop (𝓝 (η t)) :=
+    hη_cont.continuousAt.tendsto.comp hseq_lim
+  have h2 : Filter.Tendsto (fun k => expFull ((seq k) • w)) Filter.atTop (𝓝 (expFull (t • w))) :=
+    (hexp_cont w).continuousAt.tendsto.comp hseq_lim
+  have heq_seq : (fun k => η (seq k)) = fun k => expFull ((seq k) • w) :=
+    funext fun k => hdyad_all k ⌊t * (2 : ℝ) ^ k / δ₀⌋
+  rw [heq_seq] at h1
+  exact tendsto_nhds_unique h1 h2
+
+end OneParamUniqueness
+
+-- ============================================================================
+-- Section 5: Coordinates of the Second Kind & Cartan Automatic Analyticity
+-- ============================================================================
+
+section CartanAnalyticity
+
+/-- A real-analytic 1-parameter subgroup `t ↦ expFull (t • v)` composed with any coordinate
+projection `x ↦ x i` is `ContMDiff (𝓡 n) (𝓡 n) ω`. -/
+lemma contMDiff_coord_exp {n : ℕ} {L : Type} [TopologicalSpace L] [ChartedSpace (E n) L]
+    (expFull : E n → L)
+    (hexp_cd : ∀ v : E n, ContMDiff 𝓘(ℝ, ℝ) (𝓡 n) ω (fun t : ℝ => expFull (t • v)))
+    (i : Fin n) (v : E n) :
+    ContMDiff (𝓡 n) (𝓡 n) ω (fun x : E n => expFull ((x i) • v)) := by
+  have hproj : ContMDiff (𝓡 n) 𝓘(ℝ, ℝ) ω (fun x : E n => x i) := by
+    rw [contMDiff_iff_contDiff]
+    let proj_i : E n →L[ℝ] ℝ := EuclideanSpace.proj i
+    exact proj_i.contDiff
+  exact (hexp_cd v).comp hproj
+
+/-- Finite product of analytic coordinate 1-parameter curves is analytic. -/
+lemma contMDiff_list_prod_exp {n : ℕ} {L : Type} [Group L] [TopologicalSpace L]
+    [ChartedSpace (E n) L] [LieGroup (𝓡 n) ω L]
+    (expFull : E n → L)
+    (hexp_cd : ∀ v : E n, ContMDiff 𝓘(ℝ, ℝ) (𝓡 n) ω (fun t : ℝ => expFull (t • v)))
+    (v : Fin n → E n) (l : List (Fin n)) :
+    ContMDiff (𝓡 n) (𝓡 n) ω (fun x : E n => (l.map (fun i => expFull ((x i) • v i))).prod) := by
+  induction l with
+  | nil =>
+    simpa using contMDiff_const (I := 𝓡 n) (I' := 𝓡 n) (n := ω) (c := (1 : L))
+  | cons i tl ih =>
+    have hmul := (contMDiff_coord_exp expFull hexp_cd i (v i)).mul ih
+    simpa [List.map_cons, List.prod_cons, Pi.mul_def] using hmul
+
+/-- Cartan's automatic analyticity: every continuous group endomorphism of an `n`-dimensional
+real-analytic Lie group is real-analytic. -/
+theorem contMDiff_of_continuous_monoidHom {n : ℕ} {L : Type} [Group L] [TopologicalSpace L]
+    [T2Space L] [ChartedSpace (E n) L] [LieGroup (𝓡 n) ω L]
+    (α : L →* L) (hα : Continuous α) :
+    ContMDiff (𝓡 n) (𝓡 n) ω α := by
+  have : ContinuousMul L := continuousMul_of_contMDiffMul (𝓡 n) ω
+  let e := chartAt (E n) (1 : L)
+  let x₀ := e 1
+  let m := localMul (n := n) L
+  have h1_src : (1 : L) ∈ e.source := mem_chart_source (E n) (1 : L)
+  have he_symm_x₀ : e.symm x₀ = 1 := e.left_inv h1_src
+  obtain ⟨_, hfderiv_m0, R, R₁, R₂, _, hR₂_pos, hR₂_le_R₁, hR₁_le,
+    hball_tgt, hm_unit, hR₁_props, _, _⟩ := local_mul_props (n := n) (L := L)
+  obtain ⟨expFull, r_inj, hr_inj_pos, hexp0, hexp_add, hexp_cd, hexp_anal, hexp_fderiv,
+    hexp_inj, hexp_nhds⟩ := exists_global_exp (n := n) (L := L)
+  -- Standard basis of E n
+  let b : Fin n → E n := fun i => EuclideanSpace.single i (1 : ℝ)
+  let proj : Fin n → (E n →L[ℝ] ℝ) := fun i => EuclideanSpace.proj i
+  -- For each i : Fin n, α (expFull (t • b i)) is a continuous 1-parameter subgroup,
+  -- hence equals expFull (t • w i) for some w i : E n!
+  have hw_ex : ∀ i : Fin n, ∃ w : E n, ∀ t : ℝ, α (expFull (t • b i)) = expFull (t • w) := by
+    intro i
+    refine exists_generator_of_continuous_oneParam expFull hr_inj_pos hexp0 hexp_add
+      (fun v => (hexp_cd v).continuous) hexp_inj hexp_nhds
+      (fun t => α (expFull (t • b i)))
+      (by rw [zero_smul, hexp0, map_one])
+      (fun s t => by rw [hexp_add, map_mul])
+      (hα.comp (hexp_cd (b i)).continuous)
+  choose w hw using hw_ex
+  -- Coordinates of the second kind Ψ and its α-image Ψ_α
+  let Ψ : E n → L := fun x => ((List.finRange n).map (fun i => expFull ((x i) • b i))).prod
+  let Ψ_α : E n → L := fun x => ((List.finRange n).map (fun i => expFull ((x i) • w i))).prod
+  have hα_Ψ : ∀ x : E n, α (Ψ x) = Ψ_α x := by
+    intro x
+    dsimp only [Ψ, Ψ_α]
+    rw [map_list_prod, List.map_map]
+    congr 1
+    refine List.map_congr_left fun i _ => hw i (x i)
+  have hΨ_cd : ContMDiff (𝓡 n) (𝓡 n) ω Ψ := contMDiff_list_prod_exp expFull hexp_cd b (List.finRange n)
+  have hΨ_α_cd : ContMDiff (𝓡 n) (𝓡 n) ω Ψ_α := contMDiff_list_prod_exp expFull hexp_cd w (List.finRange n)
+  have hΨ0 : Ψ 0 = 1 := by
+    dsimp only [Ψ]
+    have : ∀ l : List (Fin n), (l.map (fun i => expFull (((0 : E n) i) • b i))).prod = 1 := fun l => by
+      induction l with
+      | nil => rfl
+      | cons i tl ih => simp [hexp0]
+    exact this (List.finRange n)
+  have hΨ_α0 : Ψ_α 0 = 1 := by rw [← hα_Ψ 0, hΨ0, map_one]
+  -- Chart representations ψ_loc, ψ_α_loc of Ψ, Ψ_α around 0
+  let ψ_loc : E n → E n := fun x => e (Ψ x) - x₀
+  let ψ_α_loc : E n → E n := fun x => e (Ψ_α x) - x₀
+  have hψ_loc_anal : AnalyticAt ℝ ψ_loc 0 := by
+    have h1 := (hΨ_cd.contMDiffAt (x := (0 : E n)))
+    rw [contMDiffAt_iff] at h1
+    have hrange : Set.range (𝓡 n) = Set.univ := by simp [modelWithCornersSelf_coe]
+    have hcd : ContDiffAt ℝ ω (fun x : E n => e (Ψ x)) 0 := by
+      have h2 := h1.2
+      rw [hrange, contDiffWithinAt_univ, hΨ0, extChartAt_coe_eq,
+        extChartAt_self_coe_eq, extChartAt_self_symm_eq] at h2
+      exact h2
+    exact (hcd.sub contDiffAt_const).analyticAt
+  have hψ_α_loc_anal : AnalyticAt ℝ ψ_α_loc 0 := by
+    have h1 := (hΨ_α_cd.contMDiffAt (x := (0 : E n)))
+    rw [contMDiffAt_iff] at h1
+    have hrange : Set.range (𝓡 n) = Set.univ := by simp [modelWithCornersSelf_coe]
+    have hcd : ContDiffAt ℝ ω (fun x : E n => e (Ψ_α x)) 0 := by
+      have h2 := h1.2
+      rw [hrange, contDiffWithinAt_univ, hΨ_α0, extChartAt_coe_eq,
+        extChartAt_self_coe_eq, extChartAt_self_symm_eq] at h2
+      exact h2
+    exact (hcd.sub contDiffAt_const).analyticAt
+  -- Compute HasFDerivAt ψ_loc id 0 by induction on lists!
+  have hlist_fderiv : ∀ l : List (Fin n),
+      let f_l : E n → L := fun x => (l.map (fun i => expFull ((x i) • b i))).prod
+      f_l 0 = 1 ∧
+      ContinuousAt f_l 0 ∧
+      HasFDerivAt (fun x : E n => e (f_l x) - x₀)
+        ((l.map (fun i => (proj i).smulRight (b i))).sum) 0 := by
+    intro l
+    induction l with
+    | nil =>
+      refine ⟨rfl, continuousAt_const, ?_⟩
+      simpa [x₀, e] using hasFDerivAt_const (0 : E n) (0 : E n)
+    | cons i tl ih =>
+      obtain ⟨htl0, htl_cont, htl_fd⟩ := ih
+      let g_i : E n → L := fun x => expFull ((x i) • b i)
+      let f_tl : E n → L := fun x => (tl.map (fun j => expFull ((x j) • b j))).prod
+      change f_tl 0 = 1 at htl0
+      change ContinuousAt f_tl 0 at htl_cont
+      change HasFDerivAt (fun x : E n => e (f_tl x) - x₀)
+        ((tl.map (fun j => (proj j).smulRight (b j))).sum) 0 at htl_fd
+      have hgi0 : g_i 0 = 1 := by simp [g_i, hexp0]
+      have hgi_cont : ContinuousAt g_i 0 :=
+        ((hexp_cd (b i)).continuous.comp (proj i).continuous).continuousAt
+      have hgi_fd : HasFDerivAt (fun x : E n => e (g_i x) - x₀)
+          ((proj i).smulRight (b i)) 0 := by
+        let lin_i : E n →L[ℝ] E n := (proj i).smulRight (b i)
+        have h0 : HasFDerivAt (fun v : E n => e (expFull v) - x₀)
+            (ContinuousLinearMap.id ℝ (E n)) (lin_i 0) := by
+          simpa using hexp_fderiv
+        have hcomp := HasFDerivAt.comp (g := fun v : E n => e (expFull v) - x₀)
+          (f := fun x : E n => lin_i x) (0 : E n) h0 (lin_i.hasFDerivAt (x := (0 : E n)))
+        have hcomp' : HasFDerivAt (fun x : E n => e (g_i x) - x₀)
+            ((ContinuousLinearMap.id ℝ (E n)).comp lin_i) 0 := hcomp
+        rwa [ContinuousLinearMap.id_comp] at hcomp'
+      -- Near 0, e (g_i x * f_tl x) - x₀ = m (e (g_i x) - x₀, e (f_tl x) - x₀)
+      have hev_eq : (fun x : E n => e (g_i x * f_tl x) - x₀) =ᶠ[𝓝 0]
+          fun x : E n => m (e (g_i x) - x₀, e (f_tl x) - x₀) := by
+        have hopen_e : IsOpen (e.source ∩ e ⁻¹' Metric.ball x₀ R₁) :=
+          e.continuousOn_toFun.isOpen_inter_preimage e.open_source Metric.isOpen_ball
+        have h1_mem : (1 : L) ∈ e.source ∩ e ⁻¹' Metric.ball x₀ R₁ :=
+          ⟨h1_src, by simp [x₀, hR₂_pos.trans_le hR₂_le_R₁]⟩
+        have hg_nhds : g_i ⁻¹' (e.source ∩ e ⁻¹' Metric.ball x₀ R₁) ∈ 𝓝 (0 : E n) :=
+          hgi_cont.preimage_mem_nhds (by rw [hgi0]; exact hopen_e.mem_nhds h1_mem)
+        have htl_nhds : f_tl ⁻¹' (e.source ∩ e ⁻¹' Metric.ball x₀ R₁) ∈ 𝓝 (0 : E n) :=
+          htl_cont.preimage_mem_nhds (by rw [htl0]; exact hopen_e.mem_nhds h1_mem)
+        filter_upwards [hg_nhds, htl_nhds] with x ⟨hg_src, _⟩ ⟨htl_src, _⟩
+        dsimp only [m, localMul]
+        rw [sub_add_cancel, sub_add_cancel, e.left_inv hg_src, e.left_inv htl_src]
+      have hm_fd0 : HasFDerivAt m
+          (ContinuousLinearMap.fst ℝ (E n) (E n) + ContinuousLinearMap.snd ℝ (E n) (E n)) (0, 0) := by
+        rw [← hfderiv_m0]
+        exact (localMul_analytic (n := n) (L := L)).differentiableAt.hasFDerivAt
+      have hpair_fd : HasFDerivAt (fun x : E n => (e (g_i x) - x₀, e (f_tl x) - x₀))
+          (((proj i).smulRight (b i)).prod
+            ((tl.map (fun j => (proj j).smulRight (b j))).sum)) 0 :=
+        hgi_fd.prodMk htl_fd
+      have hpair0 : (e (g_i 0) - x₀, e (f_tl 0) - x₀) = (0, 0) := by
+        simp [hgi0, htl0, x₀, e]
+      have hm_fd0' : HasFDerivAt m
+          (ContinuousLinearMap.fst ℝ (E n) (E n) + ContinuousLinearMap.snd ℝ (E n) (E n))
+          (e (g_i 0) - x₀, e (f_tl 0) - x₀) := by
+        rwa [hpair0]
+      have hcomp_fd := (hm_fd0'.comp (0 : E n) hpair_fd).congr_of_eventuallyEq hev_eq
+      have hderiv_eq : (ContinuousLinearMap.fst ℝ (E n) (E n) + ContinuousLinearMap.snd ℝ (E n) (E n)).comp
+          (((proj i).smulRight (b i)).prod ((tl.map (fun j => (proj j).smulRight (b j))).sum)) =
+          ((i :: tl).map (fun j => (proj j).smulRight (b j))).sum := by
+        refine ContinuousLinearMap.ext fun v => ?_
+        simp [List.map_cons, List.sum_cons]
+      rw [hderiv_eq] at hcomp_fd
+      refine ⟨?_, ?_, ?_⟩
+      · change g_i 0 * f_tl 0 = 1
+        rw [hgi0, htl0, mul_one]
+      · change ContinuousAt (fun x : E n => g_i x * f_tl x) 0
+        exact hgi_cont.mul htl_cont
+      · exact hcomp_fd
+  have hψ_fderiv : HasFDerivAt ψ_loc (ContinuousLinearMap.id ℝ (E n)) 0 := by
+    have h := (hlist_fderiv (List.finRange n)).2.2
+    convert h using 1
+    refine ContinuousLinearMap.ext fun v => ?_
+    have happly : ∀ l : List (E n →L[ℝ] E n), (l.sum) v = (l.map (fun f => f v)).sum := fun l => by
+      induction l with
+      | nil => simp
+      | cons f tl ih => simp [ih]
+    rw [ContinuousLinearMap.id_apply, happly, List.map_map]
+    have hmap : List.map ((fun f : E n →L[ℝ] E n => f v) ∘ fun i => (proj i).smulRight (b i)) (List.finRange n) =
+        (List.finRange n).map (fun i : Fin n => (v i) • b i) := by
+      refine List.map_congr_left fun i _ => ?_
+      simp [proj]
+    rw [hmap, ← Fin.sum_univ_def]
+    ext j
+    simp [b, Pi.single_apply, Finset.sum_apply]
+  have hψ_sderiv : HasStrictFDerivAt ψ_loc (ContinuousLinearMap.id ℝ (E n)) 0 := by
+    have h := hψ_loc_anal.hasStrictFDerivAt
+    rwa [hψ_fderiv.fderiv] at h
+  -- Invert ψ_loc analytically via OpenPartialHomeomorph.analyticAt_symm'
+  let Φ : OpenPartialHomeomorph (E n) (E n) :=
+    hψ_sderiv.toOpenPartialHomeomorph ψ_loc (f' := ContinuousLinearEquiv.refl ℝ (E n))
+  have h0_Φ_src : (0 : E n) ∈ Φ.source := hψ_sderiv.mem_toOpenPartialHomeomorph_source
+  have hΦ0 : Φ 0 = 0 := by
+    change ψ_loc 0 = 0
+    simp [ψ_loc, hΨ0, x₀, e]
+  have hΦ_anal : AnalyticAt ℝ Φ 0 :=
+    hψ_loc_anal.congr (by rfl)
+  have hΦ_fderiv : fderiv ℝ Φ 0 = (ContinuousLinearEquiv.refl ℝ (E n) : E n →L[ℝ] E n) := by
+    change fderiv ℝ ψ_loc 0 = ContinuousLinearMap.id ℝ (E n)
+    exact hψ_fderiv.fderiv
+  have hΦ_symm_anal : AnalyticAt ℝ Φ.symm 0 := by
+    have h := Φ.analyticAt_symm' (i := ContinuousLinearEquiv.refl ℝ (E n)) h0_Φ_src hΦ_anal hΦ_fderiv
+    rwa [hΦ0] at h
+  have hΦ_symm0 : Φ.symm 0 = 0 := by
+    calc Φ.symm 0 = Φ.symm (Φ 0) := by rw [hΦ0]
+      _ = 0 := Φ.left_inv h0_Φ_src
+  -- Show e (α (e.symm (y + x₀))) - x₀ = ψ_α_loc (Φ.symm y) for y near 0!
+  have hα_local_eq : (fun y : E n => e (α (e.symm (y + x₀))) - x₀) =ᶠ[𝓝 0]
+      fun y : E n => ψ_α_loc (Φ.symm y) := by
+    have hΦ_tgt_nhds : Φ.target ∈ 𝓝 (0 : E n) := by
+      rw [← hΦ0]; exact Φ.open_target.mem_nhds (Φ.map_source h0_Φ_src)
+    have hΨ_src_nhds : (fun y : E n => Ψ (Φ.symm y)) ⁻¹' e.source ∈ 𝓝 (0 : E n) := by
+      have hcont : ContinuousAt (fun y : E n => Ψ (Φ.symm y)) 0 :=
+        hΨ_cd.continuous.continuousAt.comp_of_eq hΦ_symm_anal.continuousAt hΦ_symm0
+      exact hcont.preimage_mem_nhds (by rw [hΦ_symm0, hΨ0]; exact e.open_source.mem_nhds h1_src)
+    filter_upwards [hΦ_tgt_nhds, hΨ_src_nhds] with y hy_tgt hy_src
+    have hΨ_eq : Ψ (Φ.symm y) = e.symm (y + x₀) := by
+      have h1 : Φ (Φ.symm y) = y := Φ.right_inv hy_tgt
+      have h2 : e (Ψ (Φ.symm y)) - x₀ = y := h1
+      have h3 : e (Ψ (Φ.symm y)) = y + x₀ := eq_add_of_sub_eq h2
+      rw [← h3, e.left_inv hy_src]
+    rw [← hΨ_eq, hα_Ψ]
+  have hα_local_anal : AnalyticAt ℝ (fun y : E n => e (α (e.symm (y + x₀))) - x₀) 0 :=
+    (hψ_α_loc_anal.comp_of_eq hΦ_symm_anal hΦ_symm0).congr hα_local_eq.symm
+  -- Deduce ContMDiffAt (𝓡 n) (𝓡 n) ω α 1
+  have hα_at1 : ContMDiffAt (𝓡 n) (𝓡 n) ω α 1 := by
+    rw [contMDiffAt_iff]
+    refine ⟨hα.continuousAt, ?_⟩
+    have hrange : Set.range (𝓡 n) = Set.univ := by simp [modelWithCornersSelf_coe]
+    rw [hrange, contDiffWithinAt_univ, map_one, extChartAt_coe_eq, extChartAt_symm_eq]
+    have h1 : ContDiffAt ℝ ω (fun y : E n => e (α (e.symm (y + x₀)))) 0 := by
+      have h : ContDiffAt ℝ ω (fun y : E n => (e (α (e.symm (y + x₀))) - x₀) + x₀) 0 :=
+        (hα_local_anal.add (analyticAt_const (v := x₀))).contDiffAt
+      simpa [sub_add_cancel] using h
+    have hsub : ContDiffAt ℝ ω (fun z : E n => z - x₀) x₀ :=
+      contDiffAt_id.sub contDiffAt_const
+    have hcomp : ContDiffAt ℝ ω (fun z : E n => e (α (e.symm z))) x₀ := by
+      have h1' : ContDiffAt ℝ ω (fun y : E n => e (α (e.symm (y + x₀)))) (x₀ - x₀) := by
+        rwa [sub_self]
+      have h2 : ContDiffAt ℝ ω (fun z : E n => e (α (e.symm ((z - x₀) + x₀)))) x₀ :=
+        ContDiffAt.comp (g := fun y : E n => e (α (e.symm (y + x₀))))
+          (f := fun z : E n => z - x₀) x₀ h1' hsub
+      simpa [sub_add_cancel] using h2
+    exact hcomp
+  -- Translate to every g : L via α x = α g * α (g⁻¹ * x)
+  intro g
+  have hfun : (α : L → L) = fun x => α g * α (g⁻¹ * x) := by
+    funext x; rw [← map_mul, mul_inv_cancel_left]
+  rw [hfun]
+  have hleft_inv : ContMDiffAt (𝓡 n) (𝓡 n) ω (fun x : L => g⁻¹ * x) g :=
+    (contMDiff_mul_left (I := 𝓡 n) (n := ω) (a := g⁻¹)).contMDiffAt
+  have hα_at_inv : ContMDiffAt (𝓡 n) (𝓡 n) ω α (g⁻¹ * g) := by
+    rwa [inv_mul_cancel]
+  exact (contMDiff_mul_left (I := 𝓡 n) (n := ω) (a := α g)).contMDiffAt.comp g
+    (hα_at_inv.comp g hleft_inv)
+
+end CartanAnalyticity
+
+end OMA.P_Hilbert5_R2_H3
+
 theorem OMA.solution : OMA.R_Hilbert5_hilbert_fifth_problem_R2.H3 := by
-  intro n _ L _ _ _ _ _ _ α hα g
-  have h1 : ContMDiffAt (𝓡 n) (𝓡 n) ω α 1 :=
-    Hilbert5R1H3.contMDiffAt_one_of_continuous_hom n L α hα
-  have hcomp : ContMDiffAt (𝓡 n) (𝓡 n) ω ((fun y : L => α g * y) ∘ α ∘ (fun x : L => g⁻¹ * x)) g := by
-    have hL : ContMDiffAt (𝓡 n) (𝓡 n) ω (fun x : L => g⁻¹ * x) g := contMDiff_mul_left.contMDiffAt
-    have hR : ContMDiffAt (𝓡 n) (𝓡 n) ω (fun y : L => α g * y) (α (g⁻¹ * g)) := contMDiff_mul_left.contMDiffAt
-    have hmid : ContMDiffAt (𝓡 n) (𝓡 n) ω α (g⁻¹ * g) := by simpa using h1
-    exact hR.comp g (hmid.comp g hL)
-  have heq : ((fun y : L => α g * y) ∘ α ∘ (fun x : L => g⁻¹ * x)) = α := by
-    ext x
-    simp only [Function.comp_apply, map_mul, map_inv, mul_inv_cancel_left]
-  rwa [heq] at hcomp
-
+  intro n _ L _ _ _ _ _ _ α hα
+  exact OMA.P_Hilbert5_R2_H3.contMDiff_of_continuous_monoidHom α hα
