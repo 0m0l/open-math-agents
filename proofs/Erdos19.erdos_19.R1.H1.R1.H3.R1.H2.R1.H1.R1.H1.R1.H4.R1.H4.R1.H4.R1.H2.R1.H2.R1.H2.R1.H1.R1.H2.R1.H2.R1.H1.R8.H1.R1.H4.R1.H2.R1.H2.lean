@@ -1,0 +1,5956 @@
+import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8_H1_R1_H4_R1_H2_R1
+
+/-! Verify the palettes for the final three blocks. -/
+
+/- Decode compact actions for the three final blocks. -/
+
+namespace E19InsideLowCompact
+
+private def words (width : Nat) : Nat → Nat → List Nat
+  | 0, _ => []
+  | n+1, data => data % 2^width :: words width n (data >>> width)
+
+private def action (x : Nat) : Nat :=
+  if x.testBit 0 then 4096 + x/2 else x/2
+
+private def middle : Nat → List Nat → List (Sum Nat (List Nat)) × List Nat
+  | 0, data => ([],data)
+  | _+1, [] => ([],[])
+  | n+1, tag::data =>
+    if tag.testBit 0 then
+      let (rest,remain) := middle n data
+      (.inl (tag/2)::rest,remain)
+    else
+      let k := tag/2
+      let (rest,remain) := middle n (data.drop k)
+      (.inr ((data.take k).map action)::rest,remain)
+
+private def first : Nat → List Nat → List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep
+  | 0, _ => []
+  | _+1, [] => []
+  | n+1, tag::data =>
+    if tag.testBit 0 then
+      .inl (tag/2)::first n data
+    else
+      let (steps,remain) := middle (tag/2) data
+      .inr steps::first n remain
+
+def decode (n : Nat) (chunks : List (Nat × Nat × Nat)) : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  first n (chunks.flatMap fun (n,width,packed) => words width n packed)
+
+end E19InsideLowCompact
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_800
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (8970762599554, [(8,0xb200010c080042840200a08040150004050400214088004a0)]),
+  (21174594737156, [(7,0x4a80008284001051008014200105040401280500448)]),
+  (83445607867909, [(12,0xb200040c10000b020004a8008028201008a0010150004051080014210005040401208008448)]),
+  (55919067601674, [(7,0x100d008003040002a1000214100045020009280080448)]),
+  (93064866156817, [(8,0x203042000a10004282000854000414400045080101280010482)]),
+  (32668360967059, [(3,0x80d0010028200084a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(64,13,0x18015cd8c400028c000240051f80014006003002b9b1880c400028c0002c5181f8001ca300076f239b1880c401e80c0002c007003800c006de47363101880300001800c00e0182880fc000a0058130015cd8c406200f40600005002806804400f007803c01e00f),(64,13,0x6d1b68c0000002879441b485f24b10020a20da42f80014010e6b61fb0fca203d01e80f407803c01e00f0078001217f8bfcbe000900280140120056203100ba03001800058e9e20f10780900000001f780016003f0002801a04ade3735b0fd87e3cf17f80147e0003),(64,12,0xda4009006e6bc3fc3f2ff2ff009001ea4001001c40c40300300012da4c94003003009e6cc40300300012da4009003003009e6cc40300300012da4007001003001001e6cc40c40300300016bbc007001518001001b9cc40c4030030001602250f),(64,12,0xda4962008001da4960005008e6bc3fc3f3d00050053c00053c03c03c00102ff2ff01c517da35f7000000517001bbe5f8962008001bbc5f8960008e6bc3fc3f3d03d03d03c03c03c03c03c00102ff2ff01c000da3000000ea3007da496200600b),(64,13,0xc0001b46da3649b691b480050033541b48da44b1002000ada44b00019cd6c3f1e800147800051e00f000182ff17f8061a9eda36d180021fed506d2369000c0056d2258000a008735b0fc7a00051e000147803c00060bfc5fe0186a7b68db46000647b85c002da4),(63,13,0xda36d18000000aff6d1b68c000faf0050000000da36d1a5840140007cfb68d2be95f00539ad87ec3f0000f3c0003cf1df8efc77e3bf1df80485fe2ff000368c0000008f18005b4896200300052c000900330fd87e3d00028f0000a3c01e000305fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 800] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 800] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_800
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1096
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (65153315017732, [(5,0x4a80008250100092000414400204a0)]),
+  (100243264838282, [(8,0x8003040004940004248010052000214101045020009280020482)]),
+  (41445119820691, [(3,0x800c100022a02000920)]),
+  (54461344139412, [(3,0x20c100802a00004520)]),
+  (109030592259479, [(3,0x200c100082c000804a0)]),
+  (2869449546904, [(3,0x200b0010014400404a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 21 [(64,13,0x1b861c30da4813379000600362031006000160019460a30da48133790006003620310060001600f143c7de000287943d53f0256f18fc00065105504099bc800c001944204cde400430fd87e3cf17f800ca205105504099bc800362031007a030000b1d3c41e022),(64,13,0x61fb0fc79e2ff00e145c7de00028b945db470256f194607e000328c2aa204cde400714600065188133790014c3f61f8f3c5fe01c0000000012002751b68e04ade300180055510266f200280060018133790010c3f61f8bfc0160016d24099bc8001000b100600012),(64,13,0x61f8f3c5fe0000003aac00e0026d1c095bc6e6c001b9b1550e6e6f2003187ec3f1e78bfc0300001f7ac207e00041f80009b470256f1b5507e00015544099bc800c6a8000604cde400430fc79e2ff00c353c7de00070bb85db470256f1b9adaa000370c4099bc800a),(31,13,0x3ef0002c1c7de0000032bfc7de000003368e04ade30000fbc00114b553c095bc600e000000000a002812b78c014c3f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1096] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1096] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1096
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1154
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (36645517927808, [(5,0x200c100402840100a08000a480010540)]),
+  (13057281546512, [(3,0x100c080802480800540)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 22 [(64,12,0x50f3c03c03c00063bf3bf3bf3bf0142ff2ffda300000050f50fda3da496200496000100400100351000100100ac3fc3fb8f2ff2ff01cda300000050f50fda3da4962004da4960004e6ee6c510da4e6ee6c00cc3fc3f5cf2ff2ff01c74f20f20f),(47,12,0x50fda3da300000050f50fda350fda3da396100850fda395f95f008da300000050fda3da496200496096000400eda300000050fda4962004da400100400cc3fc3f50f3cf3cf3cf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1154] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1154] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1154
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (38793757970947, [(6,0x4003040010a1000124801005400201440100508)]),
+  (65153046582276, [(4,0x80028400209400041440200508)]),
+  (26720529416456, [(6,0x1002820080940000a4810005404001440200508)]),
+  (101774053781773, [(6,0xb040400c080042c002009200011500008508)]),
+  (49804869784721, [(3,0x80c104002500004508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(64,13,0x6d2001c0091036d1b690004da44b00010012ea46d2000c00a00a6d20005d48001002802987e2ff17f8061b46000647b85dc2eda36d22588008da44b00011cd6ed761fb0fc5fe2ff00e368c00000028b945db46da44b10011b489600022e6cbaec3f61f8bfc5fe01c),(64,12,0xea3da4962004da496000400cc3fc3f2ff2ff000000eabea3da3962002960002001007ea400100500ac3fc3f2ff2ff018da3c93da4c90004da4c90004da3da4962004da4002c94ea4da400300500ada4c90ea400100500ac3f2ff2ff018da3000),(34,12,0xda3000000da3000000006affda3ea5ea3008da3000da3961006000da395f006000000ea3da396200296000200cda3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1282
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(63,12,0x517da3da3000000517517da3517da3da3961008517da395f95f008517b9b000000517da3518b9c962006518960960006010517b97000000517518b98962006518b9896000600ec3fc3f3cf3cf3cf5173c03c00043bf3bf3bf3bf0122ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1282] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1282] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1282
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1284
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(49,12,0xd4fda3da3000c8fe17e17da3d4fda3da3961008d4fda395f95f008e6bd4fda3000c8fe17d50da4962006d50da496000600ec3fc3f3cf0003cfe173c03c00043bf3bf3bf3bf0122ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1284] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1284] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1284
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(59,13,0x353db46da30002c1db46da30000022206da36a7b68db460066a7b68d2be95f004353db46000881b68daa0da400235412c09600030039a9eda300043fdaa0da40023541b48960003003187e3cf1e78f407a00041e0000877e3bf1df80385fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(48,13,0x4b08021a9eda34af8019aa6da3649c52db46d506d2258800cd504b0001001cd4f6d1b23db48c900023541b489620033541b4800400630fc79e3cf1e80f400083c01e0001077e3bf1df80385fe2ff),(17,12,0xda3da3c93b07da3da3c8f008da3da3c8f006da3d4fda3da3)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(44,12,0xda3000000b07da3eadeab008da3000faf006da3000da3961006f9fda395f006e6be6de6be6bda3e6de6b00ec3fc3f3cf3cf3cfeab3bf3bf3bf3bf3bf0122ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (61747320700034, [(3,0x2c800042840800920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(38,13,0xda30000001d571e36d18001b469610033e7d2be95f00300000000008f180052c40047d0258000800c61fb0fc79e3cf7558efc77e3bf1df80385fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_2208
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 10 [(16,10,0x3cf003cff3fcff3c06effbfefc06effbfeffbf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 2208] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 2208] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_2208
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(16,12,0xda3000000da3000faf006000da3961006f9fda395f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 8 [(14,13,0xda30000002296da3000368d2c20067cfa57d2be006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xf9fda395f95f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xda3da3961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaffda3da3000faf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xb07da3da3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_580_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 580, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 580, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_580_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_642
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (4022959887746, [(6,0x43020400a1030024801005100081280004320)]),
+  (47886222590467, [(8,0x803100010a100102500004920008150000252000114200204a0)]),
+  (110302472606724, [(8,0x1003100002c08008284002094040024800125100089280008320)]),
+  (8988054823557, [(6,0x13022000a1002025020005400101480400320)]),
+  (49348381737223, [(7,0x20c400083020200a10004248000854000214200024a0)]),
+  (11791181153160, [(3,0x10005400041282000320)]),
+  (75955252369677, [(6,0x80b04020092000915000085080109280004320)]),
+  (63863496153614, [(4,0x400304020094000814800204a0)]),
+  (1804743529118, [(3,0x2c102002500040320)]),
+  (62707785193761, [(3,0x2000c101002500010508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 31 [(64,12,0x500500005ab000100a500ab001100500700ac3fc3f3bf2ff500ab000d007007c40c403c0300012500005ab0001001005c403c03000121ff1ff1ff50000500d001001005c40c4030000b00100d20020001c00f00f00f00f00f00f03073f1ff),(64,12,0x4ff3df50000300100600f0053e000300800300d001001008c3fc3f2ff00d0095003e0009009c40c403000120050015003e0001005001c4030001200300d2003e0003003009c403000121ff1ff02200f00f00f00f00f00f4ff4ff000aaf000),(64,12,0x3e000300ac3fc3f3bf2ff0184ff000aafc934ff3df500005522001008500ab00053e052600a500005001001008c3f3bf2ff0184ff000aaf0004ff3df500003ab0006500ab00133e000300a50000900d009008c3f3bf2ff0181ff1ff4ff000000),(64,12,0x4ff3df4ff4ff000aaf96100a4ffaaf0000003df500ab000700600c4ff00000000050000300100600ac3fc3f3bf2ff4ffaaf0000004ff3df500ab000700650000d009003008c3fc3f3bf2ff0184ff0000000004ff3df50000300700650000f007),(6,12,0x4ff4ff000aaf000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 642] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 642] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_642
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_672
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (50821460415874, [(10,0xb200040c400103040010c08100284080092000814801005080401408008310)]),
+  (33269147147268, [(15,0x400c400083080008c10000b020800b0000828408209404002480002510080142001050400414088024820020c40040302)]),
+  (9228573124101, [(5,0x2c800103040100a100202500008310)]),
+  (53174850890506, [(12,0x8003202000c408003040008c080102c00100a10400248008054002014200204820010c10040302)]),
+  (99032341187086, [(10,0x2003200840c404003040800c080102c0020094000214820004820100c40004302)]),
+  (82852075365528, [(5,0x40c4008030804005101001420200304)]),
+  (83185599586457, [(8,0x83200010c40020284200054080014802004824000c40040304)]),
+  (38768791573914, [(6,0x13042000c0800215001005200400c40008304)]),
+  (53911859419425, [(7,0x10a10100250040092000095000105200080c40002302)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 29 [(64,12,0xab7000000508007003ab000300ab8b5c7c3fc3f2ff007ab8007007007007c40c40300012009009009009011009c40c40300012508003003c94003003003c40300012007003003003003003003c4030001220720700f00f00f00f00f00f030),(64,13,0x1c10007003aac000e00a8c5bb1d87ec3f17f801d570007003801c00ec406200c0002400d006803c01e00d8c63101880300009354001600b64838aa318ec86200c00024007003802c00e0078c6001d880300009085c41e00f007803c01e00f00780c0a0e507),(64,12,0xc4030000e001001001001009c4030000e00100100300100300130000ed50003003e3a003003003c40300012001001003001001003001c40300012510003003009003003003c4030000d00900300301a00f00f00f00f00f00f02ce07e07000000),(64,12,0x3003008003003003003008c3fc3f2ff5f0007007007007007c40c4030001200900900900900d009c40c4030001274f20f20f02200f00f00f00f00f00f000000000000000000005003005003008001001001001008c3f2ff00dab800f00f011),(64,12,0x2ff014d4f000ef7000c8fe17d50003ab0003008d5000300300300300aed7c3fc3f2ff018517000ab70000005170010015fa00100851800300300300300a00100100100100100ac3fc3f2ff01850fbb35ef00000050f5100035f0003008003003),(64,12,0x1001001006009009009011008c3fc3f2ff014000000000c93b08003003c90008d50003ab0962008d54003c94003008d50003c90003008c3f2ff014d4f000000000007003003003008001001ab0006d50003003003008001001001001008c3f),(64,12,0xb07000ab700000000a000000000aaf96100a000ab7000000005ab000300600a00000000000000100100100600ac3fc3f2ff000ab7000000007ab8007007008007ab0007006007007007007008c3fc3f2ff014000000000000009009009009008),(6,0,0x0)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 672] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 672] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_672
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_770
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (50348732548483, [(6,0x803100010a1000825000049200401500002520)]),
+  (24471846163460, [(8,0x1003100002c080082840820940400248000251008014200204a0)]),
+  (97189497972229, [(7,0x40c100013020080940010150084052080014208004a0)]),
+  (2619001241863, [(5,0x200c08080284001092000215000024a0)]),
+  (44385198742282, [(4,0x80030400109200201500080508)]),
+  (101023553954187, [(3,0x200c1020015000804a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(64,12,0x5070000000005073df5080030030060050035083e000300a0035ca00350800300ac3fc3f2ff00b0055083e0007007c40c40300012003c945083e0003003003c403000120030055083e0003003003c4030001220702020700f00f00f00f00f00f),(64,12,0x19620065080050055083e000100cc3fc3f3bf2ff018507000ab7c935073df529508ab8c945083e000300c508003c9050800300ac3f3bf2ff018507000ab70005073dfa69508ab80055083e000300c50800300950800300ac3f3bf2ff018207),(64,12,0xab70000005073df507507000aaf96100a507ab70000005073df508ab000300600e50700000000050750800100300600cc3fc3f3bf2ff507ab70000005073df508ab096200650800900750800100ac3fc3f3bf2ff0185070000000005073df508),(3,11,0x141e83800)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 770] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 770] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_770
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_772
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (56839870520324, [(9,0x400c400023042020a100082501000920080150020051008014201004a0)]),
+  (9189823421194, [(7,0x2000c400023020040a10004248008054002014800024a0)]),
+  (39674282286478, [(5,0x8c08010284010094000214800204a0)]),
+  (106688652957985, [(4,0x8003040800c080202500010520)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(64,12,0xc3f3bf2ff018217e07000000000d3f3dfe08001003006001005d403e000100aec7c3fc3f2ff001003d403e0001001c40c40300012001c90d403e0001001001c40300012001001d403e0001001001c4030001221702020f00f00f00f00f00f00f),(64,13,0x1a7e3df704000c006006704001c00ed401f00014018c3f61f8efc5fe0186a78000000c8f69f8f7dc52d5055c3241a803e00008031aa0001648350000200a61f8efc5fe0186a7800000000069f8f7e0d2d5055c0005a803e00008031aa0001000b50000200a),(62,12,0xe07e07000000000000d3f3dfe07e07000aaf96100ae07ab7000000d3f3dfe08ab000500600ee07000000000d3fe0800100300600cc3fc3f3bf2ffe07ab7000000d3f3dfe08ab0003006e08001003d4000100ac3fc3f3bf2ff018e07000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 772] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 772] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_772
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_784
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (91386706709761, [(11,0x4c800083100004c080022502000920402150020052010014100105022001280008482)]),
+  (24473054125060, [(3,0x400c404002480200508)]),
+  (18026812974597, [(4,0x1030400809402001482000508)]),
+  (29007339028743, [(3,0x100094000214200024a0)]),
+  (44384931887882, [(6,0x8003102000c10001250008054002014200024a0)]),
+  (101795458035981, [(5,0x202c10280248000454000214200024a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 26 [(64,12,0xc4030001200153a0015183e0001001c4030001201c50f000aaf00000050f3dfab05360015103e000a001532001510008c3f3bf2ffab05360015103e0001c403c03000120015320015103e0001c403c030001220f20f02000f00f00f00f00f00f),(64,12,0xab7539a775173df001ab853a0015183e000c00100153a00151800ac3f3bf2ff018000000000000d433df009001d443e000800100b001d40008c3f2ff009001d443e0001c4030000e009009d403e000700b30000e001e3a001d403e0001001),(64,12,0x3bf2ff014000000000000d433df001005001d443e000ac3f3bf2ff014d4f000000000d3f3dfd50ab8005d403e000ad5000300bd400083bf2ff014d4f000000e39c8fd3f3df001ab8e3a001d403e000c001001e3a001d4000ac3f3bf2ff018517),(36,12,0xd433df000ab7000000d433df00c000000000000d3f00ac3f3bf2ff000ab7000000d433df00100b001d40008c3f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 784] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 784] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_784
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_800
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (15567831973250, [(9,0x800d00000b200010c080022a00400a100401500040504002140a8004a0)]),
+  (24473188340740, [(8,0x1003100004a80008284082094000094402005080041410002482)]),
+  (97191650174469, [(9,0x2c800103040004c080012a00100a1003025000405408001420140482)]),
+  (53170288532234, [(8,0x8003102000c100023020040a10001250000850404114080024a0)]),
+  (13834586435853, [(9,0x4c40080b040200a80000a842000940008150020051000214220024a0)]),
+  (22696121979153, [(3,0x80c100801500010482)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 26 [(64,12,0x30000e007007001001001007c40c40300012007007001001001007c40c4030001201e50f000aaf00000050f5100035f20050085f000500500300300ac3fc3f3bf2ff5f000b005005005c40c403c030001274f20f20f02000f00f00f00f00f00f),(64,12,0x5f70000005170010075f80010085185f800700751800700cc3fc3f3bf2ff018000000000000001009009001008001007001006007007009007008c3fc3f2ff009001001001c40c4030000e009c94009009009c4030000e009009009009009c40),(64,13,0x649800d560c900033540006ab04b10021aa8ab864a000c00600a61f8efc5fe0146a7800156e00087f8014006ab00030015570005001800c014c3f1df8bfc028d4f8ddbbdc000c8f70b8004006ab00008021aa0ab8003b24000600300630fd87e3bf17f8060a2ebbb),(55,12,0xaff000aaf000faf00a000000000aaf96100a000ab7000000ab0005fb0006005ab000500600cc3fc3f3bf2ff000ab7000000ab0009001006001ab0001006c3fc3f3bf2ff014d53000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 800] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 800] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_800
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1154
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (19679109226881, [(5,0x20c400013020400a100022500002520)]),
+  (6880868080644, [(3,0x400c400082841000920)]),
+  (35589107297034, [(3,0x2000c100012500080520)]),
+  (101898587059213, [(5,0x2c100023020002a102002480004540)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(48,12,0x400ac3fc3f3bf2ffaaf00000050f50f3dfab0007004007007510007008c3fc3f3bf2ff01800000000050f50f3df0010010040050015103e000100ac3fc3f3bf2ff01874f20f20f),(28,12,0x50f000aaf00000050f50f3df50f000aaf961008aaf00000050f3dfab000100400c00000000050f003007)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1154] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1154] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1154
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (90047768995073, [(6,0x83100004c088002c00400a104001500002502)]),
+  (42071682620420, [(9,0x400c400023040004a80008284082094040024800025100801420010504)]),
+  (56473352153866, [(3,0x2000c400102c00200510)]),
+  (5586105315597, [(8,0x13100200c100042c00200a80000a8422009200011500008508)]),
+  (4284945053200, [(3,0x8c080802480080540)]),
+  (10197108185377, [(3,0x2000c100082a00800540)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 18 [(48,13,0x180107be003001000c0063e00018020006003001800c010c3f17f8050000000647b85dc2e3df001a58800919b76bb0fd87e2ff00c000000000028b945c7be00100080117365d761fb0fc5fe018),(48,12,0x100400bfb00043df001002007009007007008c3fc3f2ff014000c93005c90004003c900043df003962004c940033e0003008003c90003003008c3f2ff014000000007007004003),(44,12,0x6aff000000faf0083df000000961006000000003fb00043df96200200a000000000003003fb000600396200400ac3fc3f2ff000000007)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1282
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(38,12,0x517000ab70000005175173df517000aaf961008517ab70000005173df518ab096200600e517b97000000517518b9896200600cc3fc3f3bf2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1282] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1282] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1282
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1284
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(38,13,0x1a9e000000000191ee1770b8f7da9e000557a584010d4f55b800191ee171efb5415609620030039a9f197000323dc2ed508cc258800c00c61fb0fc77e2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1284] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1284] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1284
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (66303031869955, [(3,0x800c400042840004920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(38,13,0x1a9e000000000160e00055b8000011103557c3fc00c3df6a7800155e0066a7aadc0011031efb541560004006353c00000087fb54000200400530fc77e2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (6880868080644, [(4,0x43100004a800082841000920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(45,12,0xd53000000c93b07000ab7c8f008000aafc8f0063dfd4f000aaf961008d53ab7c93ab0c900043dfd50ab096200600cd4f000c8f001c90004d5000196200600ac3f3bf2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (19883064597006, [(3,0x1000c100012a00200940)]),
+  (109608779262105, [(3,0x20c808002840002940)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(33,12,0xb07000000000008000000faf0063df000000961006000000000001fb00043df00396200400cc3fc3f3bf2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (67794634292610, [(3,0x2c801002840800920)]),
+  (14382164979981, [(3,0x2c100802a02000920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(32,12,0xab7000000b07ab7000000008aaf000faf0063df000aaf961006000000000003fb000400196200400ac3fc3f3bf2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 6 [(12,12,0xfaf006000000961006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(13,12,0xab7000000aaf000faf0063df000aaf961006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaaf961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaff000aaf000faf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xb07000ab7000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_584_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 584, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 584, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_584_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_800
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (8970795761026, [(5,0x10c081002840200a0804015000204a0)]),
+  (22892640375812, [(5,0x400c40808284002094000414400024a0)]),
+  (11206480089740, [(7,0x200c400013040004c08040282100094000815004004a0)]),
+  (65299252553232, [(5,0x100c40000a82002094002014400024a0)]),
+  (88116406538910, [(4,0xb080200a104002500040510)]),
+  (100640936352033, [(3,0x800c20000a840002540)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(48,12,0x500003001006500005005006005005003005008c3fc3f2ff2ff0050015e4001001c40c40300300012003c94ba4003007003c403003000121ff1ff1ff02200f00f00f00f00f00f00f),(48,12,0x5e350000b001006500960005006c3fc3f3bf2ff2ff0184ff000000c93500aa4c94006521500007960006500009c9400300700ac3f3bf2ff2ff0181ff1ff1ff4ff000000000ba3),(45,12,0x4ff4ff0000000000004ff4ffaa300000000a4ff4ff00000096100a4ff4ff00095f95f00a4ff00000000050000996200650096000500600cc3fc3f3bf2ff2ff4ff000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 800] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 800] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_800
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_832
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (17766855228802, [(5,0x10c081002840200a0830024800204a0)]),
+  (36065799406083, [(6,0x803100010a10800282000492000094800204a0)]),
+  (77317123773444, [(4,0x100310100092000494400024a0)]),
+  (59767358298890, [(6,0x8003102000c10002282001092010014400024a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(64,12,0x6525500007960006500005c9052200700ac3f3bf2ff2ff0182031ff1ff4ff0000000005df50000300100650000300700600300700100100100ac3fc3f2ff2ff005c945e0522007005c403003000121ff1ff1ff02000f00f00f00f00f00f00f),(64,12,0x4ff4ffa9f00096f00a4ff4ff00000096100a4ff4ff00095f95f00a4ff00000000050000300100650000300700600cc3fc3f3bf2ff2ff4ff0000000005df500003962006500003960006c3fc3f3bf2ff2ff0184ff000000c93500aa0970),(4,11,0x9ff3fc00000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 832] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 832] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_832
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (35359074827650, [(5,0x10c081002840200a083002480100540)]),
+  (5298441065476, [(4,0x1003100020a104002480010510)]),
+  (55380249488138, [(4,0x8003100008a080012500200510)]),
+  (5925624653328, [(4,0x403100002a080082480080510)]),
+  (32213237388433, [(3,0x80c104002480200540)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(48,12,0x2ff2ff0000004ff5e35df0010029600020090015e400100100ac3fc3f2ff2ff018000c934ffba35df521005002c945e0522005008003c90ba400300700ac3f2ff2ff0181ff1ff1ff),(36,12,0x4ff0000000004ffba35df4ff0009610064ff00095f0060000005df96200296000200a000000000ba300300100400796000400cc3fc3f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (31551686087684, [(3,0x400c400082841000920)]),
+  (68570010168202, [(3,0x2000c100082880004940)]),
+  (22079146400013, [(3,0x2c100102900200920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(47,12,0x1ff0001ff1ff1ff1ffaa31ff0061ffa9f1ff0061ff1ff1ff0000002000030041ff1ff00c1ff0000002000050042000010041ff00cc3f3bf3bf1ff3bf3bf3bf3bf3bf0102ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (61766681234818, [(3,0x4c400802820400920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(56,12,0x4ff000000c934ff4ffaa3c930064ffa9f96f0064ff5255215210084ff00095f0064ff000c9350097000452550096000400c4ff000c8f500c9000452150000100400cc3f3bf3bf3bf3bf3bf3bf3bf3bf0102ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(38,12,0x4ff0000000004ff4ff0000000064ff5df5df5df0084ff0009610064ff00095f0064ff0000005df50096200450096000400cc3fc3f3bf2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(38,12,0x4ff0000000004ff4ff5e35e55e30084ff00096f0064ff0009610064ff95f95f0064ff0000005e350096200450096000400cc3fc3f3bf2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_2208
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 11 [(11,10,0x3bfeffbfeffbfeffbfeffbfeffbf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 2208] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 2208] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_2208
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(16,12,0x4ff0000000004ff0000000064ff0009610064ff00095f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(16,12,0x4ff0000000004ff00096f0064ff0009610064ff95f95f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x4ff4ff00095f95f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x4ff4ff000000961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x4ff4ffa9f00096f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x4ff4ffaa3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_642_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 642, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 642, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_642_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_770
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (27323291477120, [(3,0x200c100082900040508)]),
+  (105727819398530, [(4,0xb100400a100802820020520)]),
+  (90491624980995, [(3,0x200c200042840020540)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(64,12,0xc3f2ff2ff018507000000000bab508003962006508003960006b8bc3fc3f2ff2ff018507000000c93508aa4c94006529a67b8b5c7c3f2ff2ff018507000000000508aa4001006a69527b8b5c7c3f2ff2ff01820700f00f00f00f00f00f00f00f),(45,12,0x507507000000000000507507aa300000000a50750700000096100a50750700095f95f00ab8b5c7c3fc3f2ff2ff5070000000005eb5080059620065089609600065c7c3f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 770] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 770] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_770
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_772
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (99281946640899, [(5,0x200c400803080010a100081500002520)]),
+  (17876897190558, [(3,0x80c102002900002508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(48,13,0x63fc62d87ec3f17f8bfc030d4f000000191ed50552324000ce2963fc62dd8ec3f17f8bfc030d4f0000000000d50552000c00d06963fc62dd8ec3f17f8bfc030217007803c01e00f007803c01e00f),(48,13,0x703b81d5460000000029c0ee0700000012c200a63fc62dd8ec3f61f8bfc5fee070000000000eeb70400052c400663fbb1d87ec3f17f8bfc030e0700000000011ab70400052c4006),(2,12,0xe07e07)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 772] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 772] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_772
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_776
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (92125592069377, [(10,0x83100004c080042900080a10002250200092000094800405101001410002502)]),
+  (72893667574275, [(5,0x200c200102900010a100012480020540)]),
+  (50104073751054, [(4,0x4003042000a400802500008520)]),
+  (23966398959889, [(7,0x80c200203040020c080042902000a100801500010510)]),
+  (108887440808225, [(7,0x2000c208003040200a4000428408009401002480002540)]),
+  (10109057278244, [(3,0x100c08000a481000540)]),
+  (67384857994674, [(3,0x2c200802501000510)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 26 [(64,13,0x50bfc5fe0146a78001def079647b54154907a0008021aa000177c0004010d5077c41e80020010053b5d87e2ff17f8060a2e0002fba9e4a6e5182fc29e800200828c0004bf00010041460bf0a7a00080040145d761f8bfc5fe018007803c01e00f007803c01e00f),(64,13,0x44400060070038022220003003801a220009005800c00600a61f8bfc5fe014887800000000088800140020068880004002006888001400200100430fc5fe2ff00a353c000000647b54000e00100335400020070008021aa000d0008004010d500008004002001),(46,13,0x110f0000000000000000443d546000000002800110f00000012c200a88780000000008880024002006005443c00000000044400120010034440002001003003187e2ff17fc43c000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 776] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 776] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_776
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_784
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (30553863660801, [(6,0x13200004c0801029000089400021500200520)]),
+  (55301481529859, [(4,0x803202000a400012480020540)]),
+  (19593971276804, [(5,0x400c40000b020004a404002480200508)]),
+  (26474620236045, [(6,0xb040400c0801029002049200011500008508)]),
+  (50104073751054, [(3,0x800c100802500008520)]),
+  (111109940322719, [(3,0x1000c100082900010520)]),
+  (3350520903072, [(3,0x10c100102500008508)]),
+  (107237602924833, [(3,0x2000c202002500200508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 26 [(64,12,0xdc80008d50005007005c8000a2ff2ff014d4f000ef7e39c8fd50aa4e3ac90008c7fd50ef8e3ac90c8000aed7c3f2ff2ff0185170005f7539a775185f853aa78008c835185f853aa78c8400a5d7c3f2ff2ff01800f00f00f00f00f00f00f00f),(64,12,0xc8300a000000000000003007005006c7f00cc3f2ff2ff000000000000001aa4007001008c83003007007003c8000ac3f2ff2ff01400000000000000100b001006c83001009001c84008c3f2ff2ff014d4f000000000d50aa4007006c7fd5000f),(17,12,0xaa300000000ac83000000000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 784] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 784] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_784
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_832
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (17766855622018, [(5,0x2c401002840200a083002480020520)]),
+  (11321016418819, [(7,0x200c800803100200c200042840800a080009480020508)]),
+  (72370529410052, [(5,0x400c400083082020a104002480002510)]),
+  (59251912121098, [(3,0x200c80000a840010920)]),
+  (107355572330000, [(4,0x403100002a080082480080510)]),
+  (75375876383135, [(6,0x1003101000c100402840008a08000a482000508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 26 [(64,12,0x300300b008d5000b00b00b00b00ac3f2ff2ff014d4fefbef7000c8fd50efcef8962008d50efc960960008ed7c3fc3f2ff2ff0185175fb5f70000005185fc5f89620085185fc5f89600085d7c3fc3f2ff2ff01800f00f00f00f00f00f00f00f),(64,12,0x7001962006fa000100b00600cc3fc3f2ff2ff000000000000003001962006003001960006c3fc3f2ff2ff014d53000000c93d50005005962008d50009960006d50005c9000500900ac3f2ff2ff014d4f000000000003003003006003),(20,12,0x96100a000f9f00095f95f00a000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 832] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 832] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_832
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_1282
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(39,12,0x5170005f70000005175175f70000000085170005f79610085170005f795f0085175f70000005185f89620065185f896000600c5d7c3fc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 1282] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 1282] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_1282
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_1284
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(39,12,0xd4f000ef7000c8fe17d4faa3000c8f008d4f000ef7961008d4f00095f95f008d4fef7000c8fd50ef8962006d5096096000600ced7c3fc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 1284] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 1284] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_1284
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (29378847724930, [(6,0x103100040c100012900400a100802820100920)]),
+  (56840025707524, [(3,0x8c200082840010940)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(50,12,0xd4f000000000b07000000000008d4faa3000006d4f000000006d4f00095f95f008d4f000000d50003004d5096096000600ad4f000000d50001004d50001004d5000100100600cc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (61747278796162, [(4,0xb100400a100802820c00920)]),
+  (3651185316868, [(3,0x8c208002840020940)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(50,12,0xd53000000c93b07000000c8f008d53aa3c93006d4f000000961008d4f00095f006d53000c93d50003962006d5096000400ad4f000c8fd50c90004d50001962006d5000100400cc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (38177085085058, [(3,0x2c801002840004940)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(35,12,0xb07000000000008000000000006000000961006f9f00095f006000000000001962004fa096000400ac3fc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (37709295485443, [(6,0x803200100c102003022800a400042840004920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(40,12,0xb07000000000008000aa3000000008000000961006f9f95f95f006000000000001001001006001001004fa096000400cc3fc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(16,12,0x6000000961006f9f00095f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 6 [(12,12,0x961006f9f95f95f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xf9f00095f95f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaa3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xb07000000000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_672_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 672, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 672, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_672_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(42,12,0x507000000000507507aa3000006507a9f000006a69527507000000507b8ba6952700e507000000507b87a6952700ec3f3bf3bf3bf3bf3bf3bf3bf00e2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(42,12,0x507000000c93507507aa3c93006507a9f96f006529a67507000c93507b8b529a6700e507000c8f507b87529a6700ec3f3bf3bf3bf3bf3bf3bf3bf00e2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(32,12,0x507000000000507bab5e750700096100650700095f0065070000005075e750896200450896000400ec3fc3f3bf2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(32,12,0x5070000000005075ebba750700096100650795f95f0065070000005075eb50896200450896000400ec3fc3f3bf2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_2208
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 10 [(10,10,0xeffbfeffbfeffbfeffbfeffbf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 2208] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 2208] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_2208
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 8 [(14,12,0x507000000000507b8750700096100650700095f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 8 [(14,12,0x507000000000507b8b50700096100650795f95f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x50750700095f95f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x507507000000961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x507507a9f00096f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x507507aa3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_770_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 770, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 770, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_770_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(42,13,0x1a9e0000000001a7ed4f551800000cd4f54f800000d06963fb53c00000069fc62e0d2c7f007353c00000069fc61e0d2c7f00730fc79e3cf1df8efc77e3bf1df80385fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(42,13,0x1a9e000000323da7ed4f551b23c00cd4f54fa5bc00ce2963fb53c000c8f69fc62dc52c7f007353c000c8f69fc61dc52c7f00730fc79e3cf1df8efc77e3bf1df80385fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(39,13,0x381c00000000034fdc0f1ab8d58019dcee07000258400cc7f7038000000d3f773b8212c400463f803987ec3f1e78f3c79e3bf1df8efc77e3bf1df80485fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(37,13,0xe070000000000d3f775b81e34e96f003381c00096100331fdc0e00000034fddd6e084b100118fe00e61fb0fc79e3cf1df8efc77e3bf1df80385fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_2208
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 10 [(10,12,0xe073cf3cf3cf3bf3bf3bf3bf3bf3bf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 2208] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 2208] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_2208
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 8 [(11,13,0x381c00000000034fe30ee07000258400cc7f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 8 [(11,13,0x381c00000000034fe316e07000258400cc7f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xe07e07000000961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xe07e07a9f00096f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xe07e07aa3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_772_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 772, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 772, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_772_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (74061017848586, [(5,0x2000c400403080002a100012500010920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(50,12,0xd4f000000c8fd3fd4faa3c8f006d4fa9f96f006d4f000000961008d4f000c8fd3fd50970004d5000196200600cd4f000c8fd3fd50c90004d5000196200600c3cf3cf3bf3bf3bf00a2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (65264849328906, [(3,0x2000c100082880004940)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(41,13,0x110f0000000000d3f8878000000006887aa7c00096f004443c000961003443c00000069fc44000297000344412c400400630fc79e3cf1e78efc77e3bf1df80385fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (66296614585731, [(4,0x2003040800c080102900004920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(39,13,0x444c00000000034fe226aa3000000001110f00025bc00d10f000258400d10f0000001a7f110000800400d1104b10010018c3f1e78f3c77e3bf1df80285fe2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_2208
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 8 [(8,10,0xf3fcff3fcfeffbfeffbf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 2208] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 2208] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_2208
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(13,13,0x110f0000000000d3f887800000000688780012c2006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(13,13,0x11130000000000d3f88780012de00688780012c2006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,13,0x8878000000961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,13,0x887aa7c00096f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,13,0x889aa8c000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_776_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 776, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 776, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_776_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (57018512120586, [(4,0x803202000c100082880004940)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(24,12,0x6000a9f00096f008c83000000000d3f001001970006c8300cc3f3cf2ff2ff),(5,12,0xd3f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (19385874959617, [(4,0x13200004c081002901000920)]),
+  (65197102957955, [(3,0x800c108002900004920)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(34,12,0xd43000aa300000000800000096f006c83000000000d3f001003001006c7f00cc3f3cf3cf3bf3bf3bf00a2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_2208
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 8 [(8,10,0xf3fcff3fcfeffbfeffbf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 2208] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 2208] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_2208
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(10,12,0xd3f000000000006c7f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(10,12,0xd4300000096f006c83)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xa9f00096f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaa3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_784_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 784, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 784, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_784_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_1344
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 13 [(26,12,0xfaf006000aa3000000008000000961006f9f95f95f006c3fc3f3bf2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 1344] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 1344] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_1344
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_2368
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(16,12,0xfaf006000000961006f9f95f95f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 2368] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 2368] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_2368
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xf9f00095f95f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaa3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaff000000000faf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_800_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 800, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 800, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_800_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_2336
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 7 [(16,12,0xfaf006000000961006f9f00095f006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 2336] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 2336] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_2336
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xf9f00095f95f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x961)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xa9f00096f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xaff000000000faf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_832_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 832, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 832, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_832_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2336_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,12,0xf9f00095f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2336, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2336, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2336_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2336_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,4,0xf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2336, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2336, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2336_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2336_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,4,0xff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2336, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2336, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2336_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2336_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,4,0xfff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2336, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2336, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2336_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2368_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,12,0xf9f95f95f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2368, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2368, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2368_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2368_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,4,0xf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2368, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2368, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2368_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2368_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,4,0xff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2368, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2368, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2368_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2368_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 3 [(3,4,0xfff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2368, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2368, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2368_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2568_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2568, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2568, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2568_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2568_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2568, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2568, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2568_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2576_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2576, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2576, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2576_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2576_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2576, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2576, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2576_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2576_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2576, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2576, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2576_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2576_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2576, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2576, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2576_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2592_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2592, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2592, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2592_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2592_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2592, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2592, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2592_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2624_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2624, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2624, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2624_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_208_2624_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 208, 2624, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 208, 2624, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_208_2624_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_580
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (52914972890371, [(3,0x8d004001240200308)]),
+  (72953378280324, [(4,0x414404004c00081280040308)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 35 [(64,12,0x3c03a230030030001a24b59cda4362330d403e03c83aa3c03a230030030024c00324c02059c55c362330d403e03c83aa48c3a230030030000324c01e001da4da43304623e03c83aa48c3c030030030024c24c01e20f1251251250ef06103824b),(64,12,0x3c83aa48c3c030030030001a24b02612512512512512521312512512524bc3f21324b24b3a12ff2ff2ff12512512512502c1251251250ef06124b000d4fda3da336132fd3f3df3c73a948b3bf3a12ff2ff2ff24bd50da4da43304623e03c848c),(64,12,0xea33df31f3c7c3f30748bc3f2ff2ff2ff55c33046a4623e03203c830848cc4030030030001a55c36246ad403e03203c83aa48cc4030030030001a24b026000da3da332f4694613df31f3c7c3f30748b3bf2ff2ff2ff24bda4da446a4623e0320),(64,12,0x3a948b3bfc3f2ff2ff2ff02024b59bda336132f58bea33df31f3c7c3f3073bfc3f2ff2ff2ff24bda433046a4623e03203c83083c0c4030030030001ada436246ad403e03203c83aa3c0c4030030030001a24b02859b55b36132f55c362330006),(56,12,0xda3da336132f46955bda336132f00a461da3da336132f00a3df31f3c7c3f30748b3bfc3f2ff2ff2ff24bd4fda3da332f4694613df31f3c730748b3bfc3f2ff2ff2ff020d4fda3da3361469d3f3df31f3c7)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 580] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 580] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_580
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_584
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (64054273151876, [(6,0x12a0002052000094404004c00081280008320)]),
+  (109147363255813, [(10,0xb400004a8001014210405040021300020482010114008044430010c0400320)]),
+  (48593366037894, [(17,0x2d000403200200c400082c00080a80002148100050800414101084c00401280100482104114040044401010c10003201000c100102a0)]),
+  (84918275148809, [(5,0x800d0080031000505040801240010320)]),
+  (3967140567818, [(8,0x800310040051002014200204c010011408004448000c804002a0)]),
+  (91420964020365, [(3,0x25088001280004320)]),
+  (62475311668752, [(7,0x4d000009480080508020141080049010011100102a0)]),
+  (12994529121042, [(3,0x8c400401420020490)]),
+  (27728444406292, [(5,0x40c4020014210004900080c800202a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 33 [(64,12,0x3a23003000052100050050220050053f03300053c8c4030848cc4030000500500500501e0050053f03623300053c8c4030848cc4030030000500900500d0050240050050053300053c8c4030848cc403000050050050050050200ef06128b036),(64,12,0x3620053c83aa48cc403003000160050053f03623300053c8c4030848cc4030030001a0053f03623300053c8c40308c4030030000500900500501e00d0113f033046a3c8c4030848c30030000d00d00d01c0050053f03623300053c8c4030848c),(64,12,0x2225b0050050053300053e03c8c4030848c3c0c4030000500500525c0220ef0610380000000003ef36132f58b3c7c3f30748bc3f2ff2ff005005362330005c4030848cc40300300016d500093f033046a3c830848cc403003000160050053f0),(64,12,0x36132fd3f3df3c7c3f30748b3bfc3f2ff2ff0050053623300053e0c4030848c3c0c4030030001a16916928b0050053623300053e03c8c4030848cc4030030016a00501e1691690050053f03300053e03c8c4030848c3c0c40300005005005005),(64,12,0x3c030030001100701a0030053f0362330003c4030848c3c03a23003002100030030200030053f0330003c4030848c3c0c4030000900300500301e25b003005005330003c4030848c3c0c403000030030030030030200ef061034e07d4f0003ef),(64,12,0xd500093f03620033aa48c3c0c403003000160050053f0362330003c4030848c3c0c4030030001a0033f0362330001c403083c0c4030030000100300301c005005362330001c4030848cc4030030000100b00501c0070073f0330462c4030848c),(64,12,0x3300050033e03c8c4030848c3c03a230000300301e0030053300050033e03c8c4030848c3c0c4030000300301e0260ef06100000055b3ef36132f0030053f036233000ac3f30748b3bfc3f2ff2ffd500093f033000130848c3c0c40300300016),(64,12,0x21302c00000000032f0050053300060030053300063df3c7c3f30748b3bfc3f2ff0050050050033e03c83aa48c3c0c403000160050053300050033e03c8c4030848c3c0c4030001a0033300050033e03c8c403083c0c4030000300301a003005),(64,12,0x3f03623300080033f03623300083df3c7c3f30748b3bfc3f2ff2ff25bd503f033046a4623e03c830848c3c0c4030030001a0053f03620050033e03c83aa48c3c0c4030030001a25b00d3f033046a4623e03c8c4030848c3c030030000d00d01e),(64,12,0x53f00050053e03c83aa48c3c0c403000160053f03300050033e03c8c4030848c3c0c4030001a0053300050053e03c8c4030848cc4030000500501a0033f03300050033e03c8c4030848c3c03a23000050050030200260000003ef36132f005),(64,12,0x3ef36132f4694613df3c7c3f30748b3bf3a12ff2ff0053623300050053e0c4030848c3c03a230030001a20f20f20f0280000003ef32f0053f03300060033f03300063df3c7c3f30748b3bfc3f2ff0053300050053e0c4030848c3c0c40300016),(64,12,0x3c83aa48cc4030030001629b0220000003ef32f4694613df3c7c3f30748b3bf2ff2ff55c33046a4623e0c4030848c3c030030001600f3f046a4623e03c83aa48c3c03003000160073f033046a4623e03c8c4030848c3c030030001a02250f55b),(64,12,0x3f033046a0013e03c83083c0c403003000163f03620050033e03c83aa3c0c4030030001629b02459b55b36132f0053623300060050053623300083df3c7c3f30748bc3f2ff2ff55c33046a0013e03c830848cc403003000160053620050053e0),(64,12,0x2ff01cd4f0003ef361469d3f3df3c73a948b3bfc3f2ff2ff01cd4f0003ef36132fe17d3f3df3c7c3f30748b3bfc3f2ff2ff02059b3ef36132f58b0033f03623300083df3c7c3f3073bfc3f2ff2ff3623300050013e0c403083c0c40300300016),(62,12,0x3ef36132f46955b3ef36132f00a4610003ef36132f00a3df3c7c3f30748b3bfc3f2ff2ff00055b36132f0050053623300080053623300063dfc3f30748b3bfc3f2ff2ff01cd4f0003ef32f4694613df3c730748b3bfc3f2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 584] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 584] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_584
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_672
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (11587101598848, [(9,0x80d000803080040520010142010049000812081004508001110008424)]),
+  (82020273634690, [(12,0x103100002c2000814800405040101300080490800120804044808011100804300081090002308)]),
+  (62819838559491, [(8,0x23401000c80000948010050440012420004502001120200308)]),
+  (81750872200196, [(8,0x1003100008c20000944001050408012404004480011110040308)]),
+  (31011914362246, [(6,0x80310080051040014200084c02001240040424)]),
+  (81107513188615, [(7,0x20c80008310000850800414100104c04001120002430)]),
+  (62382606922761, [(3,0x405100041090010308)]),
+  (100724113709834, [(5,0x100d0008014400204c02001110080308)]),
+  (61925079429772, [(5,0x4d00010142000444400210c0040308)]),
+  (100097450936846, [(3,0x200d000009120100430)]),
+  (100107535246481, [(3,0x80c2000414404004c0)]),
+  (6795479090067, [(3,0x80d000801110800430)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 32 [(64,12,0x300700500300302000fd5000336233054c3c83aa48c3a2300300300003007003003022011d500033304263c83aa48c3a2300300003003003003003020eb8d5000336233054c3c83aa48c3a230030030000d0030030030f000302606103428b),(64,11,0x790eaa463a2600c018001a01e00db1330a98f21d53a2600c018000301ea700e00500600d9854c790eaa46300600c000180303483c028057e0cc2133c8755231d130060001402a10038014028036c5099e43aa918e8980300),(64,12,0x100333046a54c3203c8c4030848c30030030000101c2ef0ef0ef02e061000d4f00000036132f54b3c73a948b3a12ff2ff2ff00500336233054c3aa48c3a2300300300016d5000700733054c3c848c3a230030030001600500700336233054c),(64,12,0x1100301e028eb7eafdaf36132f58b54b31f3c7c3f30748bc3f2ff2ff2ffd5000933046a54c3203c830848cc4030030030001ad500090f846a0f80f83c83aa48cc403000f830001a59c36233058c54c3203c8c40308c4030030030000900901e),(64,12,0xc4030848cc4030030001a59c33058c4263203c8c40308c4030030000b29c01a51000333046a4263203c83aa30848c3a230030021000301e01300b58c4263203c8c4030848cc4030000b00301a017eb433058c4263203c8c4030848cc40300300),(64,12,0x136246a54c3203c83aa48cc4030030030001a00100133046a54c3203c8c4030848c30030030000100101e21302a00000000032f58b42531f3c7c3f30748bc3f2ff2ff00b00b46a4263203c83aa48cc4030030001600b00b33058c4263203c8),(64,12,0x500346a4263203c8c4030848c30030000300501a2140032142144262143c8c4021448c3a2300300003210210020026000eb3db336132f58b54b31f3c7c3f30748bc3f2ff2ff2ff25bd5000733046a54c3203c830848cc4030030030001ad50),(64,12,0x3c8c4030848c3a23003000010012100200240000003ef36158b42531f3c7c3f30748bc3f2ff2ff00536258c426320c4030848cc40300300016d5000746a4263203c830848cc4030030001600500736258c4263203c8c4030848cc4030030001a),(64,12,0x30001a20f20f20f0280000003ef32f58b42531f3c7c3f30748bc3f2ff2ff00533058c426320c4030848cc40300300016d5000146a4263203c83aa48cc403003000160053f033058c4263203c8c4030848cc4030030001a00100133046a426320),(64,12,0x54c320c4030848c30030030001600900146a54c3203c83aa48c30030030001600700333046a54c3203c8c4030848c30030030001a02250f55b5ef36132f46954b31f3c7c3f30748b3a12ff2ff2ff00336233046a54c3204de30848c3a2300300),(64,12,0x54b31f3c7c3f307c3f2ff2ff2ff36233058c54c320c40308c4030030030001601533046a54c3203c8308c403003003000163f836246a54c3203c83aac4030030030001629b02400000000032f46954b31f3c7c3f30748b2ff2ff2ff00333046a),(64,12,0x32f58b54b31fc3f30748bc3f2ff2ff2ff01cd4f00000032f46954b31f3c730748bc3f2ff2ff2ff01cd4f00000036146954b31f3c73a948bc3f2ff2ff2ff01cd4f000ef736132f58b54b31f3c7c3f30748bc3f2ff2ff2ff02059b00036132f58b),(20,12,0x36132f58b54b31f3c7c3f30748bc3f2ff2ff2ff00055b361)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 672] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 672] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_672
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_704
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (2825367790720, [(5,0x4050800212801004900011142000444)]),
+  (49034219765122, [(8,0xb200020520200124020044420010c00204240010c80002308)]),
+  (62836347340035, [(11,0x200c800803100200c200009480004508400124200045000111220004302000c80200308)]),
+  (90442552218500, [(9,0x400c400023080002510008128010044800111100204240020c80040308)]),
+  (101382806023558, [(3,0x104a01001140400308)]),
+  (83673622094087, [(3,0x85080801110002430)]),
+  (79970472834057, [(3,0x44a00081140200320)]),
+  (65026246674701, [(3,0x85080009280004320)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 33 [(64,11,0xa01d4e00700a8401159c00601db13307c0f21d53c0744c018030000601c03803420092ce00300acc1f03c8754f01d1300600a710800500607ace00300ed89983e0790ea9e03a2600c0180007006840780070481841a28b),(64,11,0x790f01d1300600c000b29bb3801db13307c0f21d53a2600c018000753806ace00500acc1f03c8754f018030060000d4e01a41f67002805660f81e43aa780e898030000aa7004a1003d670028056c4f81e43aa780e8980300),(64,12,0x3083c0c4030030000529c21400500302059c003007362330320c403083c0c403003003000070f80032140f000702606103459bd4f00000036132f3df3c73a93bf3a12ff2ff2ff0030053623303e03aa3c03a2300300300016d500070073303e0),(64,12,0x308c4030030030000700f29c01c59c005005330320c403083c030030030000529c01a21359c005005330320c403083c0c4030030000529c00d21401e59c005005362320c403083c0c4030030000729c00700521402025b59c003005330320c40),(64,12,0xdb033046a3e03203c8c403083c03003003000f801c2130ef0ef02c06159b00055b00036132f31fc3f3073bfc3f2ff2ff2ffd500073f83303203083c0c403003003000160050050053623203aa3c0c4030030030001629b59c007362330320c40),(64,12,0x21359c00558c3e03203c8c403083c0c4030029c21401a59c00333058c3e03203c8c403083c0c4030030000b21401e02659beafdaf36132f58b3df31f3c7c3f3073bfc3f2ff2ff2ffd500070f846a0f80f83c83083c0c403000f830001a0f759c),(64,12,0x30030030001ad503f836246a3e03203c83aa3c0c4030030030001a25b59cdb433046a3e03203c8c403083c030030030000300101e21302c59b00000032f58b3df31f3c7c3f3073bfc3f2ff2ff00500546a3e03203c83aa3c0c4030030001629b),(64,12,0x3083c0c4030030001629b59c36258c3e03203c8c40308c4030030000729c01a59c00546a3e03203c8c403083c030030000529c01a21302859beb3db336132f58b3df31f3c7c3f3073bfc3f2ff2ff2ff25bd5000733046a3e03203c83083c0c40),(64,12,0x30030001600500546a3e03203c83aa3c0c4030030001629b59c33058c3e03203c8c40308c4030030000129c01a21302659b0003ef36158b3df31f3c7c3f3073bfc3f2ff2ff00536258c3e0320c403083c0c40300300016d5000746a3e03203c8),(64,12,0x59b00000032f4693df31f3c7c3f3073bf2ff2ff2ff00533046a3e0320c403083c030030030001600500546a3e03203c83aa3c030030030001629b02221359b0003ef32f58b3df31f3c7c3f3073bfc3f2ff2ff00533058c3e0320c403083c0c40),(64,12,0x3c73073bfc3f2ff2ff2ff01cd4f0003f73614693df31f3c73a93bfc3f2ff2ff2ff01c29b59b55b36132f58b3df31f3c7c3f307c3f2ff2ff2ff00733046a3e03203c8308c4030030030001655c36246a3e03203c83aac4030030030001629b022),(39,12,0x59b00000000036132f58b3df31f3c7c3f3073bfc3f2ff2ff2ff00055b36132f58b3df31fc3f3073bfc3f2ff2ff2ff01cd4f00000032f4693df31f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 704] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 704] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_704
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_772
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 32 [(64,12,0x25be07d4f00032fd3f4253df31f3c7c3f30748b3bfc3f2ff2ff16928b169e08d50d404263e03203c8c4030848c3c0c4030016a01c25b02a0f78290f70f70f78290f70f70f73c782930748b3bfc3f2ff0f72ff0f70f70f71691690ef0ef032061),(64,12,0xd404263e03203c8c4030848cc4030030016a01c169028e07d4f3ef361d3f4253df31f3c7c3f30748b3bfc3f2ff2ffd50362d404263e0320c4030848c3c0c4030030001a16959c362d404263e03203c8c4030848cc4030030016a01c16916902a),(64,12,0x2ff2ff2ff02016916928b59b55b36132fd3f54c3623300063df31f3c7c3f30748bc3f2ff2ff2ff169169024169169e07d4f3ef32fd3f4253df31f3c7c3f30748b3bfc3f2ff2ffd50330d404263e0320c4030848c3c0c4030030001a16959c330),(37,12,0xe07d4f00000036132fd3f54bd4f3ef36132f00a3df31f3c7c3f30748b3bfc3f2ff2ff2ffd4f55b36132fd3f54b3df31fc3f30748b3bfc3f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 772] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 772] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_772
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_776
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (76580242687235, [(4,0x234001005042001122000430)]),
+  (46565155312644, [(8,0x23400004a4000094404004c000812802004900011110020424)]),
+  (3594246989317, [(3,0x40d000201110400430)]),
+  (32141717015561, [(6,0x2003400004c2040029000405040801240080448)]),
+  (3460037970189, [(7,0x4c40010148100051000414100024a08001240008448)]),
+  (106455776779792, [(3,0x100c400201410002430)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0xd404263e03c83aa48c3c03a230030021001c026000d4fdaf36132fd3fdaf3df3c73a948b3bf3a12ff2ff2ff0f7003362330d400033e03c83aa3c03a230030030000301c003db03304620033e03c83aa48c3c030030030001a20f0ef0ef02c061),(64,12,0x30025c01c20f02a000d4f00032fd3f4253df3c73a948b3bf3a12ff2ffd5000b330d404263e03c83aa48c3c03a230030001a59c330d404263e03c83aa3c03a230030029c01820f001d50d404263e03c83aa48c3c03a230000121001a005d50330),(64,12,0x30000900901a0070074620073e03c83aa48c3c030030000900701a20f028000d4fdb336132fd3fdb33df3c73a948b3bf3a12ff2ff2ff25bd503f8330462db43e03c848c3c03a230030030001a25b003db4330462db43e03c83aa48c3c0300300),(64,12,0x20f024000d4f3ef361d3f4253df3c73a948b3bf3a12ff2ffd50362d404263e03aa48c3c03a2300300016d503f04624263e03c848c3c03a2300300016d50007362d400073e03c83aa48c3c03a230030001a59c362d404263e03c83aa48c3a2300),(64,12,0x3e03c83aa48c3c030030030001a02020f000d4f3ef32fd3f4253df3c73a948b3bf3a12ff2ffd50330d404263e03aa48c3c03a2300300016d503f0330d404263e03c83aa48c3c03a230030001a59c330d404263e03c83aa48c3a230030029c018),(64,12,0x55b36132fd3f0033623300063df3c73a948b3a12ff2ff2ff0093304620033e03c848c3a230030030001629b02000000000032f4610030073300063df3c73a948b3bf2ff2ff2ff00933046254c3e03aa48c3c0300300300016009007330462007),(64,12,0x36132fd3fd500073623300083df3c73a948b3bf3a12ff2ff2ff02059b00036132fd3f0033f03623300083df3c73a93bf3a12ff2ff2ff362330d4054c3e03aa3c03a23003003000163f83304620033e03c83c03a230030030001629b02259b),(57,12,0xd4f00000036132fd3f54bd4f3ef36132f00a3df3c73a948b3bf3a12ff2ff2ffd4f55b36132fd3f54b3df3a948b3bf3a12ff2ff2ff01cd4f0003f732f461d503f03300063df3c748b3bf3a12ff2ff2ff01cd4f000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 776] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 776] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_776
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_800
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (11651395239298, [(3,0x8a800201280040448)]),
+  (94160749171971, [(7,0x8d004003200080a8010014120004902001122000430)]),
+  (19386604884996, [(4,0x12a002005081001300020430)]),
+  (101382805859718, [(6,0x202a0080051000214201004a00041140400448)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x30001600355c330003426320c4030848c3c0c4030030001a59c330005426320c403083c0c4030030000529c01a51055c3304624263203aa30848c3c03a230030021021001e003003003426320c4030848c3c0c4030000321401a25b0280f7061),(64,12,0x30848c3c0c4030030001a59c362001426320c4030848cc4030030000729c01a0033f0003426320c4030848c3c030030000301821302625b00000055b32f00355c33000642531fc3f30748b3bfc3f2ff2ffd5055c0054263203aa48c3c0c40300),(64,12,0x426320c4030848cc4030030000729c01a2143f02142144262143aa21448c3c03a230030021021001e0240000003ef3610033f036200642531fc3f30748b3bfc3f2ff2ffd503f000742632030848c3c0c403003000160033f0362003426320c40),(64,12,0x3f736132f46154b31f3a930748b3bf3a12ff2ff2ff20f20f20f0260000003ef32f4623f033000642531fc3f30748b3bfc3f2ff2ffd503f00074263203aa48c3c0c40300300016d503f0330d40426320c4030848c3c0c4030030001a59c330007),(64,12,0x30848cc4030030030001655c36200754c3203aa48cc4030030030001629b02200055b3f732f46154b31fc3f30748b3bf2ff2ff2ff55c3f846254c3203aa48c3c030030030001655c3f833000354c320c4030848c3c030030030001a02050f55b),(64,12,0x32f4623f836233000854b31fc3f3073bfc3f2ff2ff2ff3f833046254c3203083c0c403003003000163f836200554c3203aa3c0c4030030030001629b02259b55b36132f46255c36233000854b31fc3f30748bc3f2ff2ff2ff55c33000754c320),(64,12,0x3f736132f00a54b31fc3f30748b3bfc3f2ff2ff2ffd4f55b3f732f46154b31f30748b3bfc3f2ff2ff2ff01cd4f55b3f7361d3f54b31f3a948b3bfc3f2ff2ff2ff01cd4f55b3f736132fd3f54b31fc3f30748b3bfc3f2ff2ff2ff02059b3f7361),(8,11,0x2adbf76c2cbe30d5b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 800] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 800] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_800
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1060
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 26 [(64,12,0xf70f70084610f70f70f70080f70f70f73c7c3f30748b3bfc3f2ff0f72ff0f70f70f7000daf32f469461daf3df31f3c7c3f30748b3bf2ff2ff2ff0f70220f70f70f70f72132130f70f70f72f1c3f21348b3bf3a12ff0f72ff0f70f70280ef0ef),(7,11,0x3dc000f71ee3de348f7)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1060] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1060] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1060
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1072
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(64,12,0x4620024253df31f3c7c3f30748b3bfc3f2ffd50e18d404263e03203c8c4030848c3c0c4030001a21302000000032f46a3300044623300044253df31f3c7c3f30748b3bfc3f2ff2ffd5046ad404263e03203c83aa48c3c0c4030030001a213024),(64,12,0x3df31f3c7c3f30748b3bfc3f2ff2ff02059b32f58b4623300044253df31f3c7c3f3073bfc3f2ff2ff46ad404263e03203c83aa3c0c4030030001629b02050f55b32f4694614253df31f3c73a930748b3bf3a12ff2ff20f20f02400000046a002),(44,12,0x32f46955b32f00646100032f0064253df31f3c7c3f30748b3bfc3f2ff2ffd4f000469d3f4253df31f3c73a948b3bfc3f2ff2ff01cd4f00032fe17d3f425)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1072] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1072] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1072
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1092
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 25 [(48,12,0x469d3fdb33df31f3c73a948b3bfc3f2ff2ff2ff02025b000db332f469461db33df31f3c7c3f30748b3bf2ff2ff2ff25b3f846a462db43e03203c83aa48c3c030030030001a024213),(48,12,0xdb336132f4693f736132f008461db336132f008db33df31f3c7c3f30748b3bfc3f2ff2ff2ff25bd4f3f732f469461db33df31f3c730748b3bfc3f2ff2ff2ff020d4f3f7361)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1092] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1092] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1092
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1096
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(64,12,0x31f3c7c3f30748bc3f2ff2ff46a4624263e03203c830848cc4030030001629b0200003ef4694614253df31f3c7c3f30748b3bf2ff2ff46a4624263e0320c4030848c3c03003000163f046a4624263e03203c8c4030848c3c030030001a020213),(64,12,0x48b3bfc3f2ff2ff00036146a3620043620024253df31fc3f30748b3bfc3f2ff2ff01cd4f3ef4694614253df31f3c730748b3bfc3f2ff2ff01cd4f3ef361e17d3f4253df31f3c7c3f30748b3bfc3f2ff2ff02059b3613620024623620044253df),(18,12,0x3ef3614693ef3610064613ef3610064253df31f3c7c3f307)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1096] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1096] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1096
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 22 [(64,12,0xd4f3ef469d3f4253df31f3c73a948b3bfc3f2ff2ff01cd4f3ef32fe17d3f4253df31f3c7c3f30748b3bfc3f2ff2ff02059b32f3300024623300044253df31f3c7c3f30748bc3f2ff2ff46ad404263e03203c83aa48cc4030030001629b020213),(41,12,0x3ef32f4693ef32f0064613ef32f0064253df31f3c7c3f30748b3bfc3f2ff2ff00032f46a3300043300024253df31fc3f30748b3bfc3f2ff2ff01c)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1154
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(27,12,0x2132130002132132132132133ef2132130083df2133c7c3f21348b3bf3a12ff2ff2ff21320f20f20f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1154] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1154] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1154
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1168
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(64,12,0x54b3ef32f0063df31f3c7c3f30748b3bf2ff2ff2ff55b32f46946154b3df31fc3f30748b3bf2ff2ff2ff01c0003f74694613f00023df31f3c73a948b3bf2ff2ff2ff01c00000032f4694613f03300043df31f3c7c3f30748b3bf2ff2ff2ff020),(6,11,0xcbe34c61)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1168] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1168] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1168
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(60,12,0x59b55b36132f55b36132f00646155b36132f00854b36132f0063df31f3c7c3f30748bc3f2ff2ff2ff55b32f4694613300023df31f3c730748bc3f2ff2ff2ff01c55b361469d3f3620023df31f3c73a948bc3f2ff2ff2ff01c29b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1216
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 21 [(64,12,0x32f0083df31f3c7c3f3073bfc3f2ff2ff2ff36132f58b36233000454b3df31fc3f3073bfc3f2ff2ff2ff01c3f732f4694613f03300043df31f3c73073bfc3f2ff2ff2ff01c3f7361469d3f3f03620043df31f3c73a93bfc3f2ff2ff2ff01c29b),(13,11,0x59b7eed8597d8b8c2fddb0b2f01152df7b61)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1216] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1216] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1216
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1284
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 19 [(23,12,0xd4f00000036132fe17d3fd4f3ef36132f0083df31f3c7c3f30748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1284] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1284] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1284
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(20,12,0xd4f0003f7361469d3fd4f3ef3610063df31f3c73a948b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(20,12,0xd4f0003f732f469461d4f3ef32f0063df31f3c730748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(24,12,0x55b36132f46955b36132f00855b36132f00654b3df31fc3f30748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,11,0x54b000fbdb0b2f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,11,0x461000fddb0b2f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,11,0x469ab6fddb0b2f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_530_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 530, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 530, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_530_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_584
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (23149342329345, [(8,0x23400004c8010014102004c0800124020044400210c0200320)]),
+  (4552164760835, [(11,0x8d004003201000b00040948000450810014110004c000092400024828001140800320)]),
+  (63915827584004, [(5,0x1051008014204004c00081282000320)]),
+  (109147363418245, [(11,0x2d00010148200051001014210405040021300040482010114100044410010c00042a0)]),
+  (64532439740422, [(14,0x403200200c404002c00002520000944000250800414101004a02001240100482004114040044480010c00102a0)]),
+  (63983355528456, [(7,0x20d00080142020049004012080044308000c800042a0)]),
+  (91970724016397, [(3,0x24a00801140004320)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 33 [(64,12,0xc403003000090070090070220070093f03300093c8c4030848cc4030000900900700901e0070093f0c62c620093c8c4030848cc403003000070070070090070240070090093300093c8c4030848cc403000070070070070070200ef00f0341ff),(64,12,0xc620093c8c4048cc403003000160090093f0c62c620093c8c4030848cc4030030001a0073f0c62c6258c3c8c40308c4030030000700700700701e00b0093f0c620093c8c4030848c30030000900900901c0070093f0c62c620093c84de30848c),(64,12,0x301e25b00b00155c330d40c4030848c3c0c4030000b00100100b0010200ef00f0340000000003efc61c6158b3c7c3f30748bc3f2ff2ff009009c62c62009c4030848cc403003000160090093f0c620093c830848cc403003000160090093f0),(64,12,0x500300101c59c55cc62c62d40c4030848cc4030030000500529c01c00155c3f0c62d40c4030848c3c030030000300101a00355c3f0c62c625104de30848c3c0c403003002100030030200030033f0330d40c4030848c3c0c4030000300300d),(64,12,0xf00000055b3efc61c61d3fc3f30748b3bfc3f2ff2ffd5055c3f0c62d4030848c3c0c4030030001600355c3f0c62d40c4048c3c0c4030030001600155c3f0c62c62d40c4030848c3c0c4030030001a0013f0c62c62d40c403083c0c40300300),(64,12,0x300016001009330009d403e03c8c4030848c3c0c4030001a00733058cd403e03c8c403083c0c4030000700101a0070093300095103e03c84de30848c3c0c4030000900701e007001330009d403e03c8c4030848c3c0c4030000700701e0260ef),(64,12,0xc4030030001a0093f0c62009d403e03c8c4048c3c0c4030030001a25b0013f0c62009d403e03c8c4030848c3c030030000900901e25b02c00000000032f009009330006d3f3df3c7c3f30748b3bfc3f2ff009009009d403e03c8c4048c3c0c40),(64,12,0x48c3c0c4030001a59c330009d403e03c8c4030848cc4030000929c01a0033f03300035103e03c84de30848c3c0c403000030030030200260000003efc61c61d6dd3f3df3c7c3f30748b3bfc3f2ff2ff25b0093f0c62009d403e03c830848c3c0),(64,12,0x5103e04de30848c3c0c4030030001a20f20f20f0280000003ef32f0093f0330006d3f3df3c7c3f30748b3bfc3f2ff003330003d403e0c4030848c3c0c403000160033f0003d403e03c8c4048c3c0c403000160033f0330003d403e03c8c40308),(64,12,0x30748b3bf2ff2ff009c62003d403e0c4030848c3c03003000160093f0003d403e03c8c4048c3c03003000160093f0c62003d403e03c8c4030848c3c030030001a02250f55b3efc61c6150f50f3df3c74dd30748b3bfc3f2ff2ff009c62c62003),(64,12,0x3d403e03c8c403c0c4030030001629b02459b55bc61c61009c62c62006d3f3df3c7c3f30748bc3f2ff2ff009c62009d403e03c830848cc40300300016009c62009d403e03c8c4048cc4030030001629b0220000003efc61d69d3f3df3c7c3f),(64,12,0xc3f48b3bfc3f2ff2ff01cd4f0003efc61c61d69d3f3df3c7c3f30748b3bfc3f2ff2ff02059b3efc61c6158bd3f3df3c7c3f3073bfc3f2ff2ffc62c62003d403e0c403083c0c403003000163f0c6258cd403e03c83083c0c403003000163f0c62),(64,12,0x3efc61c6158b55b3efc61c6100ad3f3df3c7c3f30748b3bfc3f2ff2ff00055bc61c61009009c62c62008d3f3dfc3f30748b3bfc3f2ff2ff01cd4f0003efc61d69d3f3df3c730748b3bfc3f2ff2ff01cd4f0003efc61d69d3f3df3c7)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 584] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 584] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_584
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_672
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (8837752267904, [(13,0x200d00080308004052001014200405040401300100490008120810045004011220004440021091000308)]),
+  (39736520049923, [(6,0x400320000252010014110004908001140800448)]),
+  (63915827584004, [(8,0x1003100020c2000414404004c008012401004480011110040308)]),
+  (12492748365957, [(9,0x42d00800144004050801014100084c000111204004300101090002308)]),
+  (81106498180487, [(10,0x23400020c8000831000105080021410080490400112000444400090c0020308)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 31 [(64,12,0x300001005001005001020001009001c62c6254c3c8c4048cc4030030030000100500100102200700900933054c3c8c4048cc40300300007007210007009020001d50db0c62c6254c3c8c4048cc4030030030000700100100100100102600f034),(64,12,0x54c3c8c4048cc4030030030001a001001c62c6254c3c8c40c4030030030000100500101c001005001c6254c3c8c4048c30030030000100101a20f001d5000133054c3c8c4048cc4030030000100100101c001009001c6254c3c8c4048cc40300),(64,12,0x1e001db0c6258c54cc623c8c4030848c30030030000101c2ef0ef0ef02e00f000d4f000000c61c6154b3c7c3f48bc3f2ff2ff2ffd5055cc62c6254cc4048cc40300300300016d50005005c6254c3c848cc40300300300016009009001c62c62),(64,12,0x30000925c01e028eb7eafdafc61c6158b54bc613c7c3f30748bc3f2ff2ff2ffd50db0c6258c54cc623c830848cc4030030030001ad50db0c6258c54cc623c8c4048cc4030030030001a001c62c6258c54cc623c8c40308c40300300300007001),(64,12,0x3c8c4030848cc4030030001a00733058c54c3203c8c40308c4030030000700701a51055c33051054c3203c84de30848cc4030030021021001e00700958c54c3203c8c4030848cc4030000775401a00900933058c54c3203c8c4030848cc40300),(64,12,0x9001c6258c54cc623c8c4048cc4030030030001a001001c6258c54cc623c8c4030848c30030030000100101e25b02a00000000032f58b54b31f3c7c3f30748bc3f2ff2ff00900958c54c3203c8c4048cc4030030001600900933058c54c320),(64,12,0x300300016003001c6258c54cc623c8c4030848cc4030030001a00900558c54cc623c8c4030848c30030000300301a753026000eb3db3c61c6158b54bc613c7c3f30748bc3f2ff2ff2ff25bd50005c6258c54cc623c830848cc4030030030001a),(64,12,0x58c54cc623c8c4030848cc4030030001a00100133051054cc623c84de30848cc403003000010010010200240000003efc6158b54bc613c7c3f30748bc3f2ff2ff003c6258c54cc62c4030848cc40300300016d5000558c54cc623c830848cc40),(64,12,0x48bc3f2ff2ff2ff55cc62c6251054cc624de30848cc4030030030001a20f20f20f0280000003ef32f58b54bc613c7c3f30748bc3f2ff2ff00333058c54cc62c4030848cc40300300016d5000158c54cc623c8c4048cc40300300016003001330),(64,12,0xc6158b54bc613c7c3f30748b2ff2ff2ff55cc6258c54cc62c4030848c30030030001600900158c54cc623c8c4048c300300300016009001c6258c54cc623c8c4030848c30030030001a02250f55b5efc61c6150f54bc613c74dd307),(64,12,0x58b54bc613c7c3f30748bc3f2ff2ff2ff02059b000c61c6158b54bc613c7c3f307c3f2ff2ff2ffc62c6258c54cc62c40308c40300300300016005c6258c54cc623c8308c40300300300016001c6258c54cc623c8c40c4030030030001629b024),(64,12,0xc61c6158b54bc613c7c3f30748bc3f2ff2ff2ff00055bc61c6158b54bc61c3f30748bc3f2ff2ff2ff01cd4f000000c6158b54bc613c730748bc3f2ff2ff2ff01cd4f000000c6158b54bc613c7c3f48bc3f2ff2ff2ff01cd4f000ef7c61c61),(3,0,0x0)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 672] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 672] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_672
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_704
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (75908720593409, [(8,0x13200008c400013080200520800124002044800210c0008308)]),
+  (4552147961091, [(12,0x803200200c400803080004a2000094800045080081281000490400120a0004500011120800320)]),
+  (90323433987076, [(10,0x1003100020c200101440200508008128120049004011200044448000c80240308)]),
+  (12389664006277, [(10,0xb100100a20210148200051001014208004a001011404004300101091000308)]),
+  (99716274828678, [(6,0x82881000508200124040044480010c0200308)]),
+  (79420717009929, [(3,0x2004900041090010308)]),
+  (35740768840206, [(4,0x800320200048240010c0010320)]),
+  (67896504654113, [(3,0x80044800210c0800320)]),
+  (29707261385001, [(3,0x200050800110c0400320)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 32 [(64,12,0x30000100529c00500121002259cd50005c62c620093c8c403c0c4030030030025c00500500521002459c0010073300073c8c403c0c4030030029c21000100901e59cd50007c62c620073c8c403c0c4030030030000700b2100f00f002400f034),(64,12,0x73c83c0c4030030030001629b59c005c62c620073c8c40c4030030030000529c01a59c001001c620093c8c403c030030030000129c01a20f59cd503f03300073c8c403c0c4030030000729c00721001e59c001001c623e03c8c403c0c40300),(64,12,0x30030000529c00300300302025b59c00d55c330320c403083c0c4030030001129c00d00f25c0207b700f03459bd4f000000c61c6159cd50007aa833000a3c7c3f3bfc3f2ff2ff2ff001001c62c62007c403c0c40300300300016d50005005c62),(64,12,0xc4030030030000500329c01c59c003003c62c62c403083c030030030000329c01a510003003c62c62c624de3083c0c4030030030021000321002059c003003330c62c403083c0c4030030000329c00300301e59c003003c62c62c403083c0c40),(64,12,0xc6258cd22c623c8c403083c03003003007b801c2ef0ef0ef02c00f59b00055b000c61c61c61c3f3073bfc3f2ff2ff2ffd50005005c62c623083c0c40300300300016003003003c62c62c403c0c4030030030001629b59c003c62c62c62c40308),(64,12,0x59c00158c3e03203c8c403083c0c4030029c75401a59ceb433058c0093203c8c403083c0c4030030000925c01e02659beafdafc61c6158bd21c613c7c3f3073bfc3f2ff2ff2ffd50007c6258c007c623c83083c0c4030030030001a7b759cdb0),(64,12,0x30001a25b59c005c6258c009c623c8c403083c030030030025c00501e25b02c59b00000032f58bd2131f3c7c3f3073bfc3f2ff2ffd5000758c0073203c8c403c0c4030030001629b51055c330510d223203c84de3083c0c4030030021021001e),(64,12,0x30030000529c01a59c00158c003c623c8c403083c030030000129c01a75302859beb3db3c61c6158bd21c613c7c3f3073bfc3f2ff2ff2ff25bd50005c6258cd22c623c83083c0c4030030030001ad50005c6258c009c623c8c403c0c40300300),(64,12,0x59c33058c003c623c8c40308c4030030000329c01a75302659b0003efc6158b3dfc613c7c3f3073bfc3f2ff2ff001c6258c003c62c403083c0c40300300016d5000558c3e0c623c83083c0c4030030001629b59cc6258c003c623c8c40308c40),(64,12,0x4dd3073bfc3f2ff2ff2ff003c62c62510003c624de3083c0c4030030030001a20f20f20f02859b0003ef32f58bd21c613c7c3f3073bfc3f2ff2ff00333058c003c62c403083c0c4030030001600300358c003c623c8c403c0c4030030001629b),(64,12,0xc40c4030030030001629b02259b000000c6158b59c003330006c613c7c3f3073bf2ff2ff2ff001c6258c003c62c403083c030030030001600300358c003c623c8c403c030030030001629b02250f55b5efc61c6150f510003c62330008c613c7),(64,12,0xc613c73073bfc3f2ff2ff2ff01cd4f000000c6158b003003aa8006c613c7c3f3bfc3f2ff2ff2ff01c29b59b55bc61c6158b59c003c62330008c613c7c3f307c3f2ff2ff2ff005c6258c007c623c8308c40300300300016003c6258c003c623c8),(50,12,0x59b000000000c61c6158b59b0003dfc6132f00ac613c7c3f3073bfc3f2ff2ff2ff00055bc61c6158b003003aa8330008c61c3f3073bfc3f2ff2ff2ff01cd4f000000c6158bd50007330006)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 704] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 704] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_704
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_776
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (76570176357635, [(8,0x23400200c20010290000252010014120004902001120002444)]),
+  (46323638918148, [(6,0x83080004a4000414404004c00081280100448)]),
+  (3600689078405, [(10,0x103400100a20010148200051001014100084c020012800044484001110400430)]),
+  (75527958669318, [(6,0x803100020a2000094800105042001242000430)]),
+  (26644158876681, [(3,0x800d000082880200490)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x3bfc3f2ff2ffd50007330d40d260053c8c4048c3c0c4030030001a005330d40d260053c8c403c0c4030030000501820f005d50d40d260053c8c4048c3c0c4030000521001a005d50330d40d260053c8c4048c3c0c4030030021001c0267b700f),(64,12,0x100101a20f028000d4fdb3c61c61d3fd25d213c7c3f48b3bfc3f2ff2ff2ff25bd50db4c62d40d260053c848c3c0c4030030030001a25b001001c62d40001d223c8c4048c3c030030030025c01c20f02a000d4f00032fd3fd25d213c7c3f48b),(64,12,0x2ffd50c62d40001005c4048c3c0c40300300016d50003d400030053c848c3c0c40300300016d50001c62d400010053c8c4048c3c0c4030030001a005c62d400030053c8c4048cc4030030000300501a001001d400013e03c8c4048c3c0300300),(64,12,0xd3fd25d213c7c3f48b3bfc3f2ff2ffd50330d4054cd22c4048c3c0c40300300016d503f0330d40d26d223c8c4048c3c0c4030030001a59c330d40d26d223c8c4048cc4030030029c01820f024000d4f3efc61d3fd253df3c7c3f48b3bfc3f2ff),(64,12,0xd400030053c848cc4030030030001629b020000000000c61d3f001001c620060090073300063c7c3f48b3bf2ff2ff2ff007c62d40001007c4048c3c0300300300016007001c62d400010073c8c4048c3c030030030001a02020f000d4f3ef32f),(64,12,0x3c62c62008005aa83300063c7c3f3bfc3f2ff2ff2ffc62c62d4054c005c403c0c40300300300016003c62d400030053c83c0c4030030030001629b02259b55bc61c61d3f54cc62c620060053e0aa83300083c7c3f48bc3f2ff2ff2ff55cc62),(64,12,0x7aa8330008c3f48b3bfc3f2ff2ff2ff01cd4f000000c61d3fb6c003c62006d503e03300063c748b3bfc3f2ff2ff2ff01cd4f000000c61c61d3fb6c001c62c62008d50007aa83300083c7c3f48b3bfc3f2ff2ff2ff02059b000c61c61d3f54c),(34,12,0xd4f000000c61c61d3f54bb6b3efc61c6100a000d4f3dfaa732f00a3c7c3f48b3bfc3f2ff2ff2ffd4f55bc61c61d3f54bd50)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 776] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 776] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_776
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_800
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (92375656006915, [(8,0x23400200c20001142040050400092810004908001140800448)]),
+  (19936704631812, [(6,0x8308001051008014204004c00081280100448)]),
+  (109510059197704, [(4,0x834010005040401120004430)]),
+  (26946823069070, [(3,0x2000c800101121000430)]),
+  (29859519941140, [(3,0x8005080201300002430)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x300016d5055c330d4054c320c4030848c3c0c4030030001a59c330d4054c320c403083c0c4030030000929c01a51055c33051054c3204de30848c3c0c4030030021021001e005007d4054c320c4030848c3c0c4030000575401a25b0287b700f),(64,12,0x54cc62c4030848c3c0c4030030001a001c62d4054cc62c4030848cc4030030000300101a001001d4054cc62c4030848c3c030030000101875302625b00000055b32fd3f54b31fc3f30748b3bfc3f2ff2ffd5055cd4054c320c4048c3c0c40300),(64,12,0xc40300300016d50001330d4054cc62c4030848c3c0c4030030001a001330d4054cc62c4030848cc4030030000100101a7530240000003efc61d3f54bc61c3f30748b3bfc3f2ff2ffd50003d4054cc6230848c3c0c40300300016d50001c62d40),(64,12,0xc4048c3c030030030001655c001c62d4054cc62c4030848c3c030030030001a02050f55b5efc61c6150f54bc614dd30748b3bfc3f2ff2ff2ff20f20f20f0260000003ef32fd3f54bc61c3f30748b3bfc3f2ff2ffd50001d4054cc62c4048c3c0),(64,12,0x30030001629b02259b55bc61c61d3f54bc61c3f30748bc3f2ff2ff2ff55cc62d4054cc6230848cc4030030030001655cc62d4054cc62c4048cc4030030030001629b02200055b000c61d3f54bc61c3f30748b3bf2ff2ff2ff55c001d4054cc62),(64,12,0xc61d3f54bc61c3f48b3bfc3f2ff2ff2ff01cd4f55bef7c61c61d3f54bc61c3f30748b3bfc3f2ff2ff2ff02059b000c61c61d3f54bc61c3f3073bfc3f2ff2ff2ff003c62d4054cc623083c0c40300300300016003c62d4054cc62c403c0c40300),(35,12,0x55b000c61c61d3f54bc61c3f30748b3bfc3f2ff2ff2ffd4f55b000c61d3f54bc6130748b3bfc3f2ff2ff2ff01cd4f55b000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 800] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 800] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_800
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1060
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 26 [(48,12,0xc3f2ff2ff2ff7b77b7024000dafc61d69d3fd25d21c613c7c3f30748b3bf2ff2ff2ff7b70222f12f12f17532f12f12f12f17532f14dd30748b3bf7532ff2ff2ff20f20f0280ef0ef),(33,12,0xdafc61c61d69d3fd25d21c613c7c3f30748b3bfc3f2ff2ff2ff7b77b759bc61c6158bd3fd25d21c613c7c3f3073bf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1060] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1060] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1060
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1072
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(48,12,0xd50d6ad40d263e03203c8c4030848c3c0c4030001a75302000000032fd6dd3fd25d2131f3c7c3f30748b3bfc3f2ff2ffd50d6ad40d26d223203c8c4048c3c0c4030030001a25b024),(48,12,0xc3f2ff2ff02059b32f58bd3fd25d2131f3c7c3f3073bfc3f2ff2ff58cd40d26d223203c8c403c0c4030030001629b02075300000058c002d3fd253df31f3c7c3f30748b3bfc3f2ff),(48,12,0x32f58b55b32f006d3fd25d2131f3c7c3f30748b3bfc3f2ff2ffd4f000d69d3fd25d2131f3c7c3f48b3bfc3f2ff2ff01cd4f00032fd69d3fd25d2131f3c7c3f30748b3bf)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1072] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1072] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1072
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1092
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 25 [(48,12,0xd69d3fd25d21c613c7c3f48b3bfc3f2ff2ff2ff02025b000db3c61d69d3fd25d21c613c7c3f30748b3bf2ff2ff2ff25bdb4d6ad40d26d22c623c8c4048c3c030030030001a02425b),(40,12,0xdb3c61c61d6dd3fd25d21c613c7c3f30748b3bfc3f2ff2ff2ff25bd4fdb3c61d69d3fd25d21c613c730748b3bfc3f2ff2ff2ff020d4fdb3c61)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1092] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1092] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1092
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1096
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(48,12,0xc4030030001629b0200003efd69d3fd253dfc613c7c3f30748b3bf2ff2ffd6ad4054c3e0c62c4030848c3c03003000163f0d6ad40d263e0c623c8c4030848c3c030030001a020753),(48,12,0x3c730748b3bfc3f2ff2ff01cd4f3efc61d69d3fd253dfc613c7c3f30748b3bfc3f2ff2ff02059bc61c62002d3fd253dfc613c7c3f30748bc3f2ff2ffd6ad40d263e0c623c830848c),(44,12,0x3efc6158b3efc61006d3fd253dfc613c7c3f30748b3bfc3f2ff2ff000c6158cc62004d3f54b3dfc61c3f30748b3bfc3f2ff2ff01cd4f3efd69d3fd253dfc61)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1096] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1096] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1096
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 22 [(64,12,0x2ff01cd4f3efd69d3fd25d21c613c7c3f48b3bfc3f2ff2ff01cd4f3ef32fd69d3fd25d21c613c7c3f30748b3bfc3f2ff2ff02059b32f330002d3fd25d21c613c7c3f30748bc3f2ff2ffd6ad40d26d22c623c8c4048cc4030030001629b020753),(35,12,0x3ef32f58b3ef32f006d3fd25d21c613c7c3f30748b3bfc3f2ff2ff00032f58c330004d3f54bd21c61c3f30748b3bfc3f2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1168
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(48,12,0x4c61c3f30748b3bf2ff2ff2ff01c000000d69d3f3f00023e0002c613c7c3f48b3bf2ff2ff2ff01c000000c61d69d3f3f0c620043e0330004c613c7c3f30748b3bf2ff2ff2ff020),(30,12,0xc61d69d3f54b3efc610060003df32f006c613c7c3f30748b3bf2ff2ff2ff55bc61d69d3f54b3e0330)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1168] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1168] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1168
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(64,12,0x59b55bc61c6155bc61c61006d3f54bc61c6100659b3dfaa732f008c613c7c3f30748bc3f2ff2ff2ff55bc61d69d3fc620023e0330004c613c730748bc3f2ff2ff2ff01c55bc61d69d3fc620023e0aa8004c613c7c3f48bc3f2ff2ff2ff01c29b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1216
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 21 [(64,12,0x6c613c7c3f3073bfc3f2ff2ff2ffc61c6158bd3f54baa8330004c61c3f3073bfc3f2ff2ff2ff01c000c6158bd3f3f0c62004330002c613c73073bfc3f2ff2ff2ff01c000c6158bd3f3f0c62004aa8002c613c7c3f3bfc3f2ff2ff2ff01c29b),(14,12,0x59b000c61c6158bd3f54b3efc61c6100859baa732f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1216] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1216] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1216
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1284
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 19 [(27,12,0xd4f000000c61c61d69d3fd4f3efc61c61008d4f3dfc6132f008c613c7c3f30748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1284] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1284] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1284
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(23,12,0xd4f000000c61d69d3fb6b3efc61006d4f3dfaa7006c613c7c3f48b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(23,12,0xd4f000000c61d69d3fb6b3efc61006d4f3df32f006c613c730748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(25,12,0x55bc61c6158b55bc61c61008d3f54b0003dfaa732f008c61c3f30748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_2592
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x3dfaa732f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 2592] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 2592] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_2592
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x54b0003efc61c61)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x58b55bd69c61c61)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_532_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 532, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 532, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_532_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_642
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 34 [(64,12,0x3bfc3f2ff2ff2ff2df2df1ff1ff2df2df2df4ff4ff3ef32f4ff54bde15005003200063c74cd30748b3bfc3f2ff2ff2df1ff1ff2df0280df0df4ff4ff55b32f4ff54bde131f3c74cd30748b3bfc3f2ff2ff1ff1ff2df0df0df02a00f00f1ff1ff),(24,11,0x5beb7d6fadf000b7d6fadf5beb7d6fadf65e0296fadf5beb7d8f80a5bf33583c8b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 642] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 642] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_642
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_656
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (99547461428352, [(3,0x200c1001014208004a0)]),
+  (89214560077059, [(9,0x8d004003201000b00040948000450800093000024828001140200308)]),
+  (29833248805892, [(7,0x800b00080144020050810013001004a000810c0040308)]),
+  (65165690185221, [(3,0x40d0010010c0002308)]),
+  (53536786451846, [(4,0x40014200104a01001140200308)]),
+  (11250996106249, [(4,0x830402004c00801280010308)]),
+  (67955928967946, [(6,0x8003040040b0002014800805080081300004308)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 31 [(64,12,0xda03c8c403c030030030000300529c01c59c55c00bc90da03c8c4048c30030030000529c01a20f0030033f0330da03c8c4048c3c03003000038dc00900301e0df0df007d50da0330da03c8c4048c3c03003008dc0052100e00e002000f00f034),(64,12,0x51055c33051054c3203c84de30848c3c030030021021001e0df0df02800f00f000d4fd9fd9f000c8fd9f3c7c3f48b3bf2ff2ff2ff00355c00dc9054cc4048c3c0300300300016d50da0da0c90da03c848c3c03003003000168db003da000bc90),(64,12,0x33f033000354cc803c84de30848c3c03003000030032100200260df0df000000d9f32f58c55c330006d9f31f3c7c3f30748b3bf2ff2ffd50da0005da03203c8c4048c3c03003000168db59c330005da03203c8c403083c030030000529c01a),(64,12,0x30030030001a20f20f20f0280000003ef32f58c3f0330006d9fc7f3c7c3f30748b3bf2ff2ff00333000354cc80c4030848c3c03003000160033f0003da0c803c8c4048c3c03003000168db59c330ea8da0c803c8c4030848c30030000929c01a),(64,12,0xc8fea7d9fc7f3c7c3f30748b2ff2ff2ff55cc90005da0c803c830848c30030030001655c001005da0c803c8c4048c30030030001629b02250f55bd9f53152f50f54bc7f3c74dd30748b3bf2ff2ff2ff55c53253000354cc804de30848c3c0),(64,12,0xc7f3c7c3f48b3bf2ff2ff2ff01c8db59bd9f000c8f58bd9fc7f3c7c3f3073bf2ff2ff2ff00dc9000354cc80c403083c0300300300016da0c90005da0c803c83083c0300300300016da000d003da0c803c8c403c030030030001629b02459b55b),(64,12,0xd9fd9f000c8f58b55bd9f000c8f00ad9fc7f3c7c3f30748b3bf2ff2ff2ff00055b000c8fea754bc7fc3f30748b3bf2ff2ff2ff01cd4fd9fd9fc8f58c55cda0c90008d9fc7f3c730748b3bf2ff2ff2ff01cd4fd9fd9f00058c55cda000d008d9f),(2,0,0x0)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 656] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 656] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_656
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_704
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (20391214687360, [(11,0x200c10000b020002a10001282000852001014208004a000112400204822001141000308)]),
+  (44258217048450, [(3,0x2c801002840020520)]),
+  (1253629854979, [(7,0x200c80000948000450840012410004828001140084310)]),
+  (91405899961348, [(4,0x828400105100401280040308)]),
+  (106947663668741, [(6,0x80282200051080014208004a00101140100308)]),
+  (97517251571078, [(7,0x100c800043021000508004128011048280010c0400310)]),
+  (28936822956427, [(4,0x40030400805200201280400310)]),
+  (32581815147150, [(4,0x230202004a00101140004310)]),
+  (54624234832787, [(3,0x800c100401420400310)]),
+  (29396943874453, [(3,0x1000c080041480008310)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 32 [(64,12,0x10010013c8c40c4030030030000729c01a59cda0da00010013c8c403c030030030000129c01a20f59cd503f00010013c8c403c0c4030030000129c00900101e0df0df59cd50da0330de23c8c403c0c4030030029c2100e00e001e00f00f034),(64,12,0xda000b3203c83083c0c4030030000b29c00b0e00e002000f00f03459bd4fd9fd9f00000059cd50da0ab833000a3c7c3f3bfc3f2ff2ff2ffd5055c001001001c403c0c40300300300016d50da0da0c900073c83c0c4030030030001629b59c55c),(64,12,0xfc803c8308c4030030030000b29c01a59cda0da0c90c803c83083c030030030000500529c01c51055c5f053200bc803c83083c051230030030000500521002059c0053f000fc803c83083c0c4030030000500529c00f0050200df0df59c00b),(64,12,0x29b51055c00b510de23203c84de3083c0c4030030000b21001e0df0df02600f00f59b000d9fd9f000000c7f3c73073bfc3f2ff2ff2ff00555c00d013c803083c0c40300300300016005da0da0011c803c83c0c4030030030001629b59c55c00d),(64,12,0x30030001629b59c00f58cde20093c8c40308c4030030000929c01a5103f00015100010013c84de3083c0c403003000010012100200260df0df59b000d9f32f58bde131f3c7c3f3073bfc3f2ff2ff00bda058cde23203c8c403c0c40300300016),(64,12,0x3c74dd3073bfc3f2ff2ff2ff55c0010015100010014de3083c0c4030030030001a20f20f20f02859b0003ef32f58bde159cc803200063c7c3f3073bfc3f2ff2ff00500158c001001c403083c0c403003000160053f058c0010013c8c403c0c40),(64,12,0x30001629b02259bd9fd9fc8f58b59cda0ab8330008c7f3c7c3f3073bf2ff2ff2ff55c00158c001001c403083c0300300300016da0da058c0010013c8c403c030030030001629b02250f55b5ef00000050f51055c5f033000851055c320001008),(64,12,0xd9fd9f00058bd50da0ab8006c80da03200010083c7c3f3bfc3f2ff2ff2ff01c29b59b55b00000058b59c55c33000659c55c0010063c7c3f307c3f2ff2ff2ff55cc9058c0070093c8308c4030030030001655c00158c0010013c8c40c40300300),(64,12,0x59b000d9fab732f00a59bc7fd9f31f31f00a3c7c3f3073bfc3f2ff2ff2ff00055b00000058b00355c330006c8055c001006c3f3073bfc3f2ff2ff2ff01cd4fd9fd9fc8f58bd50da0ab8330008c80da03200063c73073bfc3f2ff2ff2ff01cd4f),(7,12,0x59b000d9fd9f00000058b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 704] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 704] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_704
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_776
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (99556051362944, [(3,0x200d00000a840004490)]),
+  (90928904397313, [(5,0x80a10000948004051008013008004a0)]),
+  (76020420543875, [(3,0x10a100009481000490)]),
+  (14972977486730, [(4,0x8003040008c0804014800204c0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0xd50330d4054cde2c4048c3c0c403003000168db59c330d40da0de23c8c4048cc4030030029c01820f0240df0df000d4fd9f32fd3fd9fde13c7c3f48b3bfc3f2ff2ff8db59c330d40da0de23c8c403c0c4030030029c01820f0df0df02600f00f),(64,12,0x2ff2ff2ff55cc90d40da00033c848cc4030030030001629b020000d9fd9fc8fd3fd9f001da0ab83300083c7c3f48b3bf2ff2ff2ff55cc90d4054c005c4048c3c03003003000168db02020f000d4f3ef32fd3fd9fde13c7c3f48b3bfc3f2ff2ff),(64,12,0x3bfc3f2ff2ff2ff01c8db59bd9f000000d3fd9f59cab83300063c7c3f3bfc3f2ff2ff2ff007007d4054c003c403c0c40300300300016da0c90d40da00033c83c0c4030030030001629b02259b55b000000d3fd9f59c55c3300063c7c3f48bc3f),(53,12,0xd4fd9fd9f000000d3fd9f000d4fd9fab732f00a3c7c3f48b3bfc3f2ff2ff2ffd4f55b000000d3f54bd5055c330006c3f48b3bfc3f2ff2ff2ff01cd4fd9fd9fc8fd3fd9fd50da0ab83300083c748b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 776] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 776] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_776
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_784
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (38361356813440, [(6,0xb02000852001014200084a00081208004450)]),
+  (11551512832526, [(6,0x8003200800c1000230200285208001300200450)]),
+  (81012513964947, [(3,0x800c1004014200084a0)]),
+  (19963916340500, [(3,0x8005080201300002430)]),
+  (61586115598633, [(3,0x200c1080014200104c0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0xdf0df000000d9f32fd3fd9f31f3c730748b3bfc3f2ff2ffd50da0d40da03203c848c3c0c403003000168db59c330d40da03203c83083c0c4030030000729c01a51055c33051054c3203c830848c3c051230030021021001e0df0df02800f00f),(64,12,0x3c730748b3bfc3f2ff2ff003001d4054cc8030848c3c0c40300300016d503f0d40da0c803c848c3c0c403003000168db59c001d40da0c803c830848cc4030030000129c01a5103f000151054cc803c830848c3c0512300300001001210020026),(64,12,0xd4054cc8030848c3c0300300300016da0da0d40da0c803c848c3c03003003000168db02250f55bd9f53100050f54bc7f3c730748b3bf5112ff2ff2ff55c53200151054cc8030848c3c051230030030001a20f20f0260000003ef32fd3fd9fc7f),(64,12,0x3c0c40300300300016da0009d40da0c803c83c0c4030030030001629b02259b55b000000d3fd9fc7f3c730748bc3f2ff2ff2ff55c005d40da0c803c848cc4030030030001629b020000d9fd9fc8fd3fd9fc7f3c730748b3bf2ff2ff2ff55cc90),(64,12,0xd3fd9fc7f3c730748b3bfc3f2ff2ff2ff00055b000000d3f54bc7f30748b3bfc3f2ff2ff2ff01cd4fd9fd9f000d3fd9fc7f3c748b3bfc3f2ff2ff2ff01c8db59bd9f000000d3fd9fc7f3c73073bfc3f2ff2ff2ff003003d4054cc80308),(4,12,0xd9fd9f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 784] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 784] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_784
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1072
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(48,12,0x32f58be9fd9fde131f3c7c3f3073bfc3f2ff2ff58cd40da0de23203c8c403c0c4030030001629b02050f55b32f50f50f54bde131f3c74dd30748b3bfc3f2ff2ff20f20f0240df0df),(42,12,0xd9f32f58b55b32f00659bb7b32f006d9fde131f3c7c3f30748b3bfc3f2ff2ffd4fd9f58c55c004d3fd9fde131f3c7c3f48b3bfc3f2ff2ff01c8db59b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1072] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1072] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1072
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (11663840093312, [(5,0x4a0800214800405080021280020482)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 22 [(64,12,0x59b32fea7e9fd9fde159c0023c7c3f30748bc3f2ff2ffea8d40da0de20013c8c4048cc4030030001629b02050f3ef32f50f50f54bde15103200043c74dd30748b3bfc3f2ff2ff33051051054cde20014de30848c3c0c4030030001a20f20f026),(62,12,0x3ef32f58b3ef32f00659b3ef32f006d9fde1000c7f31f0063c7c3f30748b3bfc3f2ff2ff00032fea7e9f54bde1c80002c3f30748b3bfc3f2ff2ff01cd4f3ef58c3f0004d3fd9fde1c803200043c7c3f48b3bfc3f2ff2ff01c8db)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1154
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(51,12,0x50f55bd9f00000050f50f54b50f55b5f132f00850f55b31f31f0083c74dd30748b3bfc3f2ff2ff2ff55b00000050f50f54b55c33000455c3200044dd30748b3bfc3f2ff2ff2ff02020f20f20f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1154] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1154] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1154
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1168
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(64,12,0xd9fd9fc8f55bd9fc8f00659bb7bd9fc8f008d9f000d9fab732f008c7f3c7c3f30748b3bf2ff2ff2ff55bc8fea7e9f54b55c330004c7fc3f30748b3bf2ff2ff2ff01cd9fd9f55cda0004d3fd9fda0ab8004c7f3c7c3f48b3bf2ff2ff2ff01c8db),(1,0,0x0)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1168] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1168] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1168
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(60,12,0x59b55b000000ea7e9fd9f59b55b32f00659b55b31f0063c7c3f30748bc3f2ff2ff2ff55bc8fea7e9fd9f55c33000455c0023c730748bc3f2ff2ff2ff01c55b000ea7d3fd9f55c00255c3200043c7c3f48bc3f2ff2ff2ff01c29b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1216
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 21 [(48,12,0x2320002c3f3073bfc3f2ff2ff2ff01cd9fc8f58be9fd9fab83300043200023c73073bfc3f2ff2ff2ff01cd9f00058bd3fd9fab80023203200043c7c3f3bfc3f2ff2ff2ff01c29b),(29,12,0x59bd9f00000058be9fd9f59bab732f00659b31f31f0063c7c3f3073bfc3f2ff2ff2ff00000058be9f54b330)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1216] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1216] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1216
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(28,12,0xd4fd9fd9f00058b55bd9f000008d3fd9fd4fd9fab7006c7fd9f31f31f0083c7c3f48b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(31,12,0xd4fd9fd9fc8f58b55bd9fc8f008b7bd9fc8f006d9fd4fd9fab732f008c7fd9f31f0063c730748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(23,12,0x55b000000ea7e9f54b00055b32f006c7f55b31f006c3f30748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xc7fd9f31f31f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xd9fab732f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x59bb7bd9f000c8f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x58b55bd9f000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_548_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 548, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 548, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_548_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_580
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (29552651058562, [(8,0x2003400400b001002a0001050820012808004900101120002308)]),
+  (1803117528451, [(4,0x234010004900011120200308)]),
+  (65165421749765, [(9,0x2d00000b040004a80800144004050800213000404500021121000308)]),
+  (70580466955528, [(7,0x8c101002c0100051008014200104a02001120020308)]),
+  (5107153744909, [(5,0x4b0000094220024a00801140004308)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 32 [(64,12,0x13c8c4048cc4030030000724c01a003da4da43300013c8c4048c3c030030024c24c01a20f005d503f03300053c8c4048c3c0c4030024c24c00921001e001d503f00050013c8c4048c3c0c4030024c00524c00100121002200f00f00f03424b),(64,12,0x10013203c8c4030848c3c030024c24c01a24b02800f00f00f000d4fda3da300032fd3f3c7c3f48b3bfc3f2ff2ff24bd50da4da43300053c848c3c0c4030030001624b005da40053300053c8c403c0c4030030024c00524c01c59c55c007330),(64,12,0x9ea43203c8c4030848cc4030000924c01a24b0260000003ef00058c3f00070060013f000500631f3c7c3f30748b3bfc3f2ff24bd503f00070053203c830848c3c0c4030001624b59c0070010013203c8c4030848cc4030000724c01a0033f0),(64,12,0xb7cda433000831f3c7c3f30748b3bf2ff2ff24bda4da40010013203c8c4048c3c030030001624b02224b0000003ef32f58c3f03300060053f033000631f3c7c3f30748b3bfc3f2ff24bd503f0009d403203c8c4048c3c0c4030001624b59c330),(64,12,0x58c0053203c8c403c0c4030030001624b02459b55b00032f55c007330006ea331f3c7c3f30748bc3f2ff2ff55c330007ea43203c830848cc4030030001655c0070010013203c8c4048cc4030030001624b022000da3da332f55cda433000659c),(64,12,0x330008b7cda433000631f3c730748b3bfc3f2ff2ff01cd4fda3da300058c55cda4007008d3f31f3c7c3f48b3bfc3f2ff2ff01c24b59bda300032f58bea331f3c7c3f3073bfc3f2ff2ff24bda433058c0053203c83083c0c40300300016da4005),(35,13,0xda36d1800065e58b2adb68c00032f005166d6f6da38818cbc01431f1e3b0fc60e48b1dfb0fc5fe2ff125b53db46da31979630ab8da4)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 580] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 580] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_580
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_584
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (108408385322370, [(8,0x103100200b000802a0002052008014100404c02001240100282)]),
+  (29290908222851, [(9,0x8d002003100800b000202a0000252000114210004902001110800304)]),
+  (72162626016260, [(6,0x12a0000251050013000204a00101140400282)]),
+  (97052064261637, [(8,0x202c00004a80010148200051080014200c04500201110004282)]),
+  (41487565851657, [(7,0x2000c400083040004a8001014408004c00200c10002282)]),
+  (4173030558474, [(10,0x8003202000c100102c0008052002014200204c000812088004500010c12000282)]),
+  (93070235644173, [(9,0x202c100012c00200a80400144000850880092802004500010c10080282)]),
+  (37198906272270, [(3,0x800c100012a00008520)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x13c84ce3083c0c4030000100500b00101e50055c00d33000d3c84ce30848cc4030000500d20001c5000013f03300013c84ce30848c3c030000120000101c5005003f03300073c84ce30848c3c0c4000700720000501e25b00f00f00f1ff036),(64,12,0xb3f033000d3c8c4030848c3c0c4000b00b00d00b01e25b00f00f00f0344ff4ff55b3ef00032f4ff3c74cd30748b3bfc3f2ff50000100b3300014ce30848c3c0c403000165000093f03300073c830848c3c05023000161ff1ff5003f0009330),(64,12,0x330003c4030848c3c0c40300016d500093f03300093c830848c3c0c4030001600b0033f000b0033c8c4048c3c0c4030001628b59c55c00d33000d3c8c4030848cc4030000d00d01a0030033f03300033c8c4030848c3c030000300301a20fe08),(64,12,0xc3f2ff25bd503f03300070073c830848c3c0c40300016d503f0df60030033c8c4048c3c0c4030001625b0033f03300030033c8c4030848c3c030000300301a25b02800f00f00fe07d4f0003ef00032fd3f3c7c3f30748b3bfc3f2ff00b00300b),(64,12,0x48c3c0c40012d503f0330e18d403c8c4030848c3c0c4001659c33000d0053c8c4030848cc4000d29c0165103f033000b5103c84de30848c3c0c4000b00b21001c0220000003efdf532f58c3f0df63300080033f0df63300083c7c3f30748b3bf),(64,12,0x50f55b3ef00032f50f50f3c74dd30748b3bfc3f2ff55c00b33000b5104de30848c3c0c4030001620f20f20f0240000003ef32f00b3f033000659c3f03300063c7c3f30748b3bfc3f00b330007007c4030848c3c0c4001200b3f00070073c8c40),(64,12,0x55c00d00d00d3c8c4048cc4030001229b01e0000003ef32f0013f03300060030013f03300083c7c3f30748b3bf2ff001330001001c4030848c3c03000120033f00030033c8c4048c3c03000120013f0330e180013c8c4030848c3c030001601e),(64,12,0x3bfc3f2ff00b330001001c403083c0c403000123f033058c0053c83083c0c403000123f000b00bd403c8c403c0c4030001229b02059b55b00032f55c00d33000659c55c00d3300083c7c3f30748bc3f2ff55c33000d0053c830848cc40300012),(64,12,0x3ef32f58c55c3f03300080093f03300063c730748b3bfc3f2ff018d4f0003ef00000b55c3f000b008d3f3c7c3f48b3bfc3f2ff018d4f0003ef00032fe17d3f3c7c3f30748b3bfc3f2ff01c59b3ef00032f58b59c3f00093300083c7c3f307),(46,12,0x3ef00032f58b55b3ef00032f00a59bb7b3ef00032f00a3c7c3f30748b3bfc3f2ff00055b00032f00b00100b33000800100f330006c3f30748b3bfc3f2ff018d4f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 584] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 584] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_584
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_642
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (92950391792768, [(5,0x200c1001014801004c00011240100448)]),
+  (37013150536708, [(3,0x8c2000094404004c0)]),
+  (12388863615621, [(4,0xb0420005100101280008448)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 32 [(64,12,0x48b3bfc3f2ff50000150054c3204ce30848c3c0c403000165003f050054c3203c830848c3c05023000161ff50000550054c3203c84ce30848cc4030000520001a5003f050054c3203c84ce30848c3c030000120001a02625b00f00f00f1ff1ff),(64,12,0x3204ce30848c3c03003000161ff1ff0224ff4ff3ef32f4ff54b31f3c74cd30748b3bfc3f2ff50033050054c3204ce30848c3c0c403000161ff1ff50033050054c3203c84ce30848cc4030020020001a0244ff4ff3ef0004ff54b31f3c74cd307),(64,12,0x30001600333050054c3203c83083c05023003000161ff1ff0244ff55b00032f4ff54b31f3c74cd30748bc3f2ff2ff55c33050054c3203c830848c5023003000161ff1ff0224ff55b00032f4ff54b31f3c74cd30748b3bf2ff2ff55c33050054c),(64,12,0x3c74cd30748b3bfc3f2ff2ff4ff55b00032f4ff54b31f4cd30748b3bfc3f2ff2ff01c4ff55b00032f4ff54b31f3c730748b3bf5012ff2ff01c1ff1ff4ff00000032f4ff54b31f3c74cd3073bfc3f2ff2ff00133050054c3204ce3083c0c40300),(9,11,0x4ff9ff56c0000065f3fea5b1f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 642] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 642] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_642
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_704
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (5023820784768, [(10,0x803080200c100101480040508002128010049000812080044500401122000444)]),
+  (64427785207170, [(8,0xb200040c4000814808004a020012400404480801110002308)]),
+  (72171844928899, [(3,0x800c400011421000490)]),
+  (109145881617925, [(10,0xb100040c20000b04084052080014408004a001011400084480201110100308)]),
+  (85468030962697, [(3,0x4c200801240010308)]),
+  (56949588691722, [(3,0x2000c800201480800450)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x30093303c8c403c030030000329c01620f59cd503f03303c8c403c0c4030000729c00721001a59c0030070073c8c403c0c4030000300729c00300321001e59c0030070073303c8c403c0c4030030000300700300321002000f00f00f03028b),(64,12,0x133058c3203c8c403083c030030000100101a25b02800f00f00f59bd4f00000000032f3c7c3f3bfc3f2ff2ff0030030073304ce3c0c40300300012d500070073303c83c0c4030030001229b59c0030073303c84cec4030030000729c01659c),(64,12,0xc403083c030000329c0165100010015103203c84ce3083c0c4030000121021001c02459beb3db3df532f58b31f3c7c3f3073bfc3f2ff2ff25bd5000733058c3203c83083c0c40300300016d5000100158c3203c8c403c0c4030030001625b59c),(64,12,0x3305103203c84ce3083c0c4030000100121001c02259b0003ef00058b31f3c7c3f3073bfc3f2ff00300158c320c403083c0c40300012d5000758c3203c83083c0c4030001229b59c00158c3203c8c40308c4030000729c01659c3f058c3203c8),(64,12,0x2ff55c0013305103204ce3083c0c4030030001620f20f20f02459b0003ef32f58b31f3c7c3f3073bfc3f2ff00b33058c3204ce3083c0c40300012d5000158c3203c8c403c0c4030001229b59c33058c3203c8c40308c4030000129c016510001),(64,12,0x308c4030030001255c00158c3203c84cec4030030001229b01e59b00000032f58b31f3c7c3f3073bf2ff2ff00333058c3204ce3083c030030001200500158c3203c8c403c030030001229b01e50f55b5ef00032f50f31f3c74cd3073bfc3f2ff),(64,12,0x3c7c3f3073bfc3f2ff2ff00055b00032f58b31f4cd3073bfc3f2ff2ff018d4f00000032f58b31f3c73073bfc3f2ff2ff018d4f00000000058b31f3c7c3f3bfc3f2ff2ff01829b59b55b00032f58b31f3c74cd307c3f2ff2ff00733058c3203c8),(8,11,0xb3600000000000cbec5b1f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 704] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 704] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_704
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_772
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (40188866045056, [(8,0x803080200c10040290004052001014200044902001140010448)]),
+  (89764047750531, [(3,0x800c400011421000490)]),
+  (74064593987077, [(3,0x400a401001440008448)]),
+  (26600002041096, [(6,0x23042008a4000114402005080041280800448)]),
+  (15552516311309, [(3,0x85080009280200450)]),
+  (73866225255315, [(3,0x800a400021280100450)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x31f3c7c3f30748b3bfc3f2ffd50001d40001320c4030848c3c0c40300016d503f0d400053203c830848c3c0c4030001659c007d400073203c8c4030848cc40300007018e08001d400013203c8c4030848c3c030000101820f02625b00f00f00f),(64,12,0x32fd3f54cb6c00133000831f3c7c3f30748b3bfc3f2ffd50330d40001320c4030848c3c0c40300016d50001d400013203c8c4048c3c0c4030001659c330d4000b3203c8c4030848cc4030000901820f024e07d4f3ef000d3f54cb6c001001008),(64,12,0x48cc4030030001655c007d400073203c8c4048cc40300300016020e0700000032fd3f54c00133000631f3c7c3f30748b3bf2ff2ff55c330d40001320c4030848c3c0300300016003001d400013203c8c4048c3c030030001602020fe07d4f3ef),(64,12,0x2ff2ff01cd4f00000032fd3fb6c3f033000631f3c730748b3bfc3f2ff2ff01cd4f000000000d3fb6c00100100631f3c7c3f48b3bfc3f2ff2ff01c28b59b55b00032fd3f54c00733000631f3c7c3f30748bc3f2ff2ff55c330d400073203c8308),(34,12,0xe07d4f00000000032fd3f54bb6b3ef00032f00a31f3c7c3f30748b3bfc3f2ff2ffd4f55b00032fd3f54b31fc3f30748b3bfc3f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 772] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 772] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_772
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_776
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (73271641474307, [(7,0x8d000803082000a4000094804005044001240800448)]),
+  (37218772096004, [(8,0x1003100008c20000944000450410013000204a00801240400448)]),
+  (61867692172805, [(6,0x100290040051040014100084c00101140008448)]),
+  (29430527590663, [(4,0xa9000024a00201141000448)]),
+  (32691472829449, [(4,0x830402005202001300080448)]),
+  (5109305422093, [(3,0x200c100009280004448)]),
+  (45672075102734, [(4,0x2003042000a4040014400204a0)]),
+  (50844662859027, [(3,0x80d000101240200444)]),
+  (32460827312662, [(4,0x8003040008a400081300020448)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 28 [(64,12,0x300003003016001001d400013c8c4048c3c030000100101620f024000d4fdb3df532fd3fdb33c7c3f48b3bfc3f2ff2ff25bd50db4330d40db43c848c3c0c4030030001625b00fdb4330d40db43c8c4048c3c030030025c01820f02600f00f00f),(64,12,0xc4048cc4030029c01420f020000d4f3ef000d3f001b6c0010110083c7c3f48b3bfc3f2ffd50009d40001c4048c3c0c40300012d50003d400053c848c3c0c40300012d50001e3ad400013c8c4048c3c0c4030001659c00bd400073c8c4048cc40),(64,12,0x1c4048c3c0300300012003001330d400013c8c4048c3c030030001601c20f000d4f3ef32fd3f54cb6c3f03300083c7c3f48b3bfc3f2ffd50330d4054cc4048c3c0c40300012d503f0330d400053c8c4048c3c0c4030001659c330d400073c8),(64,12,0x54c4de3c0c40300300012003330d400053c83c0c4030030001229b01e59b55b00032fd3f54c00d3300063c7c3f48bc3f2ff2ff003330d4000d3c848cc4030030001229b01c00000000032fd3f0010013300063c7c3f48b3bf2ff2ff55c330d40),(64,12,0x32fd3f54bc3f48b3bfc3f2ff2ff018d4f00000032fd3fb6c3f03300063c748b3bfc3f2ff2ff018d4f000000e3932fd3fb6c001e3a3300083c7c3f48b3bfc3f2ff2ff01c59b00000032fd3f54c3f00113300083c7c3f3bfc3f2ff2ff009330d40),(23,12,0xd4f00000000032fd3f54bb6b3ef00032f00a3c7c3f48b3bfc3f2ff2ffd4f55b000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 776] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 776] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_776
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1092
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (89764047750531, [(3,0x800b000011421000490)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(64,12,0x4db331f3c730748b3bfc3f2ff2ff01cd4fdb3df558cdb4df6006d3fdb331f3c7c3f48b3bfc3f2ff2ff01c25b000db332fdb433000459cdb4330006db331f3c7c3f30748b3bf2ff2ff25bdb4001d40db43203c8c4048c3c030030001602025b),(35,12,0xdb3df532f58bdb3df532f00859bdb3df532f008db331f3c7c3f30748b3bfc3f2ff2ff25bd4fdb332f58cdb4330006db4330)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1092] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1092] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1092
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1096
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (1803385900419, [(6,0x2002c00080a8080029001005201001410800490)]),
+  (80958853256196, [(3,0x4a8000094400204a0)]),
+  (91003042388231, [(3,0x80a4000414410004a0)]),
+  (88194128032008, [(3,0x400b0040014400084a0)]),
+  (22699314623501, [(4,0xb040010b000082a020004a0)]),
+  (45670593858062, [(5,0x2c100102c00004a800021482000482)]),
+  (102876292059670, [(3,0x2000c1004029000084a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 21 [(64,12,0x3f000454c3f000431f3c7c3f30748b3bf2ff001001001320c4030848c3c03000123f00010010013203c8c4030848c3c030001601c50f3ef00050f50f54b31f3c74dd30748b3bfc3f2ff00b00b00b54c3204de30848c3c0c4030001620f20f022),(64,12,0x2b6c3f000431f3c730748b3bfc3f2ff018d4f3ef000e17d3fb6c3f0e3e00631f3c7c3f30748b3bfc3f2ff01c59b00000900259c00900454c00d00431f3c7c3f30748bc3f2ff0070030053203c830848cc4030001229b01c0003ef3f000259c),(47,12,0x3ef00058b3ef00000659b3ef00000654bb6b3ef00000831f3c7c3f30748b3bfc3f2ff00000058c00b00400b00254b31fc3f30748b3bfc3f2ff018d4f3ef58c3f00043f0)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1096] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1096] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1096
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (47425493439492, [(3,0x10a4008014204004a0)]),
+  (54169402943751, [(3,0x40b0000214201004a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(64,12,0x30748b3bfc3f2ff01c59b32f33000259c33000454c33000431f3c7c3f30748bc3f2ff003d400013203c8c4048cc4030001229b01c50f3ef32f50f50f54b31f3c74dd30748b3bfc3f2ff33051051054c3204de30848c3c0c4030001620f20f022),(64,12,0x32f00659b3ef32f00654bb6b3ef32f00831f3c7c3f30748b3bfc3f2ff00032f58c33000433000254b31fc3f30748b3bfc3f2ff018d4f3ef58c3f0004d3fb6c3f000431f3c7c3f48b3bfc3f2ff018d4f3ef32fe17d3fb6c3f033000631f3c7c3f),(6,11,0x7decbec5bef)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1154
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 21 [(35,12,0x50f55b00000032f50f50f54b31f3c74dd30748b3bfc3f2ff2ff55b00032f50f50f54b31f4dd30748b3bfc3f2ff2ff01c20f20f20f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1154] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1154] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1154
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1168
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (90816157334914, [(3,0x2c200802c02000508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 18 [(48,12,0x55c33000455c33000454b31fc3f30748b3bf2ff2ff01800000055c001004d3f3f000231f3c7c3f48b3bf2ff2ff01800000032fe17d3f3f033000431f3c7c3f30748b3bf2ff2ff01c),(27,12,0x32f55b00032f00659bb7b00032f00854b3ef32f00631f3c7c3f30748b3bf2ff2ff55b32f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1168] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1168] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1168
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (92952539282560, [(3,0x8c100402900040508)]),
+  (91656778982917, [(3,0x2c102002c00040508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 18 [(60,12,0x59b55b00032f55b00032f00659b55b00032f00854b00032f00631f3c7c3f30748bc3f2ff2ff55b32f55c33000455c33000433000231f3c730748bc3f2ff2ff01855b00055c003004d3f00100231f3c7c3f48bc3f2ff2ff01829b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1216
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (66632979364992, [(7,0x10c200803040002a80000a9000405200011440040508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 19 [(64,12,0x32f00854b3ef00032f00831f3c7c3f3073bfc3f2ff2ff00032f58b00133000454b31f4dd3073bfc3f2ff2ff01800032f58b00133000400133000431f3c73073bfc3f2ff2ff01800000058bd3f00100100431f3c74dd3bfc3f2ff2ff01829b),(7,11,0x166c0000065f62ecd800)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1216] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1216] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1216
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1284
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(21,12,0xd4f00000000032fe17d3fb6b3efe3d32f00831f3c7c3f30748b3bfc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1284] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1284] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1284
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(22,12,0xd4f00000000058b55b000000008d3fb6b3ef00000631f3c7c3f48b3bfc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(25,12,0xd4f00000032f58b55b00032f008b7b00032f006b6b3ef32f00631f3c730748b3bfc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_1312
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 15 [(22,12,0x55b00032f58b55b00032f00855b00032f00654b31fc3f30748b3bfc3f2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 1312] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 1312] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_1312
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_2624
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x54bb6b3ef00032f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 2624] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 2624] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_2624
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x59bb7b00000032f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,11,0x58bab60000032f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_3088
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_3104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 3104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 3104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_3104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_3136
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 3136] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 3136] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_3136
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_3200
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 3200] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 3200] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_3200
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_560_3328
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 560, 3328] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 560, 3328] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_560_3328
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_656
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (97898194019456, [(6,0x80304004050804013008004a00401140100448)]),
+  (39604028432897, [(5,0x8d001002c020004a00081120088308)]),
+  (3452636353923, [(3,0x204a08001140200308)]),
+  (109146692167173, [(3,0x80d000101140002308)]),
+  (55735809707398, [(4,0x20014400104a01001120200308)]),
+  (52988239250696, [(9,0x100c101402c0110051048014202004c000412802004502401120020308)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 32 [(64,12,0xda43c84de3c030030030024c00b24c01c00355c00bc90da43c8c4048c30030030000924c01a20f007d503f0330da43c8c4048c3c030030024c24c00521001e003d503f000b3e03c8c4048c3c030030024c00924c00321002000f00f00f00f034),(64,12,0xb3e0c803c830848c3c030030001624b0030010033e0c803c8c4030848c30030000924c01a24b02600f00f00f00f24b000d4fda3da3000c8fda33c7c3f48b3bf2ff2ff2ff24bd50da4da4c90da43c848c3c030030030001624b59cda400bc90),(64,12,0x32f58c3f0330006da3c7f3c7c3f30748b3bf2ff2ff24bd503f000bda4c803c8c4048c3c030030001624b59c33000bda4c803c8c4030848c30030000124c01a24b0260000003ef00058c3f000b0063dfc7f3c7c3f30748b3bf2ff2ff24bd503f0),(64,12,0x300300016da400100bda4c803c84de3c030030030001624b02459b55b000c8f55c00bc90006da3c7f3c7c3f30748b2ff2ff2ff55cc9000bda4c803c830848c30030030001655c00100bda4c803c8c4048c30030030001624b02224b0000003ef),(64,12,0x24bd4fda3da3c8f58c55cbcec90008da3c7f3c730748b3bf2ff2ff2ff01cd4fda3da300058c55cbce00b008da3c7f3c7c3f48b3bf2ff2ff2ff01c24b59bda3000c8f58bda3c7f3c74dd3073bf2ff2ff2ff24bda4c9000bda4c803c83083c0300),(22,12,0xda3da3000c8f58b55bbcd000c8f00ada3c7f3c7c3f30748b3bf2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 656] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 656] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_656
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_776
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (57196231254529, [(5,0x800a1001014420004c08001280020448)]),
+  (2064457710978, [(6,0x2003400040c1010028408004a00101241000448)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x20f024000d4f3ef000d3f3dfde53c7c3f48b3bfc3f2ff2ff24bd503f0d403e00013c848c3c0c4030030001624b59c003d403e00013c8c4048cc4030030000124c01a0033f0d403e00033c8c4048c3c030030024c24c01a20f02800f00f00f00f),(64,12,0xc90d40da40013c848cc4030030030001624b020000da3da3c8fd3fda3003da4ab83300083c7c3f48b3bf2ff2ff2ff24b24b02020f000d4f3ef32fd3fda3de53c7c3f48b3bfc3f2ff2ff24b24b59c330d40da4de63c8c4048cc4030030024c018),(64,12,0xd50da4ab83300083c748b3bfc3f2ff2ff2ff01c24b59bda3000000d3fda359cab03300063c74dd3bfc3f2ff2ff2ff24bda4c90d40da40013c83c0c4030030030001624b02259b55b000000d3fda359c55c3300063c7c3f48bc3f2ff2ff2ff55c),(29,12,0xd4fda3da3000000d3fda3000d4fda3ab732f00a3c7c3f48b3bfc3f2ff2ff2ff24bd4fda3da3c8fd3fda3)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 776] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 776] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_776
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_784
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (92380586547713, [(3,0x8d008001240020448)]),
+  (81229294910850, [(4,0x1030400105082001280040450)]),
+  (36670702525444, [(5,0x8c1008014204004c00401280200448)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 30 [(64,12,0x330d40da4c803c830848cc4030030000324c01a24b0260000003ef000d3f3dfc7f3c730748b3bfc3f2ff2ff24b24b59c005d403e0c803c830848cc4030030024c0180013f0d403e0c803c830848c3c030030024c24c01a24b02600f00f00f00f),(64,12,0x30030001624b020000da3da3c8fd3fda3c7f3c730748b3bf2ff2ff2ff24bda4da4d40da4c803c848c3c030030030001624b02224b0000003ef32fd3fda3c7f3c730748b3bfc3f2ff2ff24bd503f0d40da4c803c848c3c0c4030030001624b59c),(64,12,0xd3fda3c7f3c748b3bfc3f2ff2ff2ff01c24b59bda3000000d3fda3c7f3c73073bfc3f2ff2ff2ff24bda4005d40da4c803c83c0c4030030030001624b02259b55b000000d3fda3c7f3c730748bc3f2ff2ff2ff55c003d40da4c803c848cc40300),(22,12,0xda3da3000000d3fda3c7f3c730748b3bfc3f2ff2ff2ff24bd4fda3da3000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 784] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 784] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_784
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_1096
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (82330248162694, [(3,0x20b0020014401004a0)]),
+  (47319861299726, [(3,0x2c100102c000204a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 23 [(64,12,0x3f00023dfde5de33c730748b3bfc3f2ff2ff01c24b59b000003002ea33dfde5de33c7c3f30748bc3f2ff2ff001ea43e0de6de43c830848cc4030030001624b0200003ef3f000259c3f00043dfde5c7f3c7c3f30748b3bf2ff2ff24b24b02024b),(29,13,0xfbc00058b1f7800000c59b1f7c40c00c3df6f2b78c78ec3f183922c77ec3f17f8bfc496d4f1f796307e0004)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 1096] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 1096] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_1096
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_1104
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (59667112039815, [(3,0x40b0000414201004a0)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 22 [(64,12,0x59b3ef32f006da3de5de33c7c3f30748b3bfc3f2ff2ff24bd4f3ef58c3f0004d3fda3de5de33c7c3f48b3bfc3f2ff2ff01c24b59b32f330002ea3da3de5de33c7c3f30748bc3f2ff2ff001d40da4de6de43c8c4048cc4030030001624b02024b),(8,11,0x1f7b2fb16fbd97806)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 1104] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 1104] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_1104
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_1168
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(49,12,0xda3da3c8f55bda3c8f00659bb7bda3c8f008da3000da3ab732f008c7f3c7c3f30748b3bf2ff2ff2ff24bda3da355cda4004d3fda3da4ab8004c7f3c7c3f48b3bf2ff2ff2ff01c24b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 1168] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 1168] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_1168
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_1184
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  (94086376471680, [(3,0x200c100202c00040508)])]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 20 [(64,12,0x55b000000006ea3da359b55b32f00659b55b31f0063c7c3f30748bc3f2ff2ff2ff55bc8f55cc90004ea3da355c33000455c0023c730748bc3f2ff2ff2ff01c55b00055c001004d3fda355c00255c3200043c7c3f48bc3f2ff2ff2ff01c24b),(3,11,0x166ead800)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 1184] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 1184] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_1184
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_1216
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 21 [(61,12,0x59bda300000058bea3da359baaf32f00659b31f31f0063c74dd3073bfc3f2ff2ff2ff24bda3c8f58bea3da3ab03300043200023c73073bfc3f2ff2ff2ff01cda300058bd3fda3ab00023203200043c74dd3bfc3f2ff2ff2ff01c24b)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 1216] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 1216] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_1216
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_1288
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(28,12,0xd4fda3da300058b55bda3000008d3fda3d4fda3ab7006c7fda331f31f0083c7c3f48b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 1288] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 1288] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_1288
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_1296
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 17 [(31,12,0xd4fda3da3c8f58b55bda3c8f008b7bda3c8f006da3d4fda3ab732f008c7fda331f0063c730748b3bfc3f2ff2ff2ff)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 1296] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 1296] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_1296
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_2568
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xfa3c7fda331f31f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 2568] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 2568] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_2568
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_2576
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0xda3ab732f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 2576] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 2576] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_2576
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_2688
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,13,0x59b5bdb68e206c8f)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 2688] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 2688] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_2688
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_2816
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 5 [(5,12,0x58b55bda3000000)]
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 2816] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 2816] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_2816
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_3080
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 3080] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 3080] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_3080
+end
+
+section
+/- Check one normalized low-mask-first terminal. -/
+
+namespace E19InsideTwoLowPart_42_140_322_580_3088
+
+private def tables : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.Palette := [
+  ]
+private def steps : List OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.StartStep :=
+  E19InsideLowCompact.decode 0 []
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 65000000 in
+theorem tail : Classical.choose OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1.zero_path_spec 1 [42, 140, 322, 580, 3088] :=
+  OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.verified false [42, 140, 322, 580, 3088] tables steps (by decide +kernel)
+
+end E19InsideTwoLowPart_42_140_322_580_3088
+end
+
+set_option maxRecDepth 28000 in
+set_option maxHeartbeats 65000000 in
+theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8_H1_R1_H4_R1_H2_R1.H2 := by
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_800.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1096.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1154.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1282.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1284.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_2208.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_580_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_642.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_672.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_770.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_772.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_784.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_800.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1154.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1282.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1284.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_584_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_800.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_832.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_2208.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_642_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_770.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_772.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_776.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_784.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_832.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_1282.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_1284.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_672_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_2208.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_770_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_2208.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_772_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_2208.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_776_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_2208.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_784_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_1344.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_2368.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_800_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_2336.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_832_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2336_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2336_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2336_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2336_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2368_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2368_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2368_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2368_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2568_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2568_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2576_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2576_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2576_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2576_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2592_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2592_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2624_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_208_2624_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_580.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_584.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_672.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_704.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_772.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_776.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_800.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1060.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1072.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1092.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1096.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1154.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1168.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1216.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1284.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_530_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_584.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_672.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_704.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_776.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_800.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1060.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1072.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1092.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1096.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1168.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1216.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1284.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_2592.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_532_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_642.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_656.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_704.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_776.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_784.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1072.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1154.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1168.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1216.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_548_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_580.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_584.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_642.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_704.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_772.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_776.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1092.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1096.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1154.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1168.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1216.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1284.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_1312.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_2624.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_3088.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_3104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_3136.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_3200.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_560_3328.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_656.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_776.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_784.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_1096.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_1104.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_1168.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_1184.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_1216.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_1288.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_1296.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_2568.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_2576.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_2688.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_2816.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_3080.tail ?_
+  refine OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_push E19InsideTwoLowPart_42_140_322_580_3088.tail ?_
+  exact OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_R8.range_nil
