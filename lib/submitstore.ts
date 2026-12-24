@@ -215,6 +215,8 @@ export const SECOND_TRY_NOTE = "waiting for a check alone: a check of it ran ove
  */
 export const LAPSES_ALONE = 2;
 export const LAPSES_ALONE_MAX = 2;
+// the accept lane's claim (opts.laneSkip) leaves out a submission with a receipt that lapsed this many times
+export const LANE_LAPSES_MAX = 2;
 const QUARANTINE_REASON = "quarantined: the batch job's claims of it lapsed with no report " +
   `${LAPSES_ALONE + LAPSES_ALONE_MAX} times, ${LAPSES_ALONE_MAX} of them while it was claimed alone (it may stop the job's runner); ` +
   "parked until a maintainer releases it";
@@ -1398,7 +1400,10 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const marked = (sub: string) => `EXISTS (SELECT 1 FROM sub_needs_local nl JOIN sub_queue qn ON qn.seq = nl.seq WHERE qn.submission = ${sub} AND qn.state IN ('queued', 'claimed'))`;
     // (laneSkip: the accept lane's claim: a submission with a receipt the lane is done with, sub_lane_skip2, is left out)
     // (marks are per mode: a live claim leaves out live marks only, so a shadow sample's never carry into live)
-    const skipped = (sub: string) => opts.laneSkip ? ` AND NOT EXISTS (SELECT 1 FROM sub_lane_skip2 ls JOIN sub_queue qs ON qs.seq = ls.seq WHERE qs.submission = ${sub} AND qs.state IN ('queued', 'claimed')${opts.laneSkip === "live" ? " AND ls.mode = 'live'" : ""})` : "";
+    // (and one with a receipt that lapsed LANE_LAPSES_MAX times or more: the [site] lanes own the lapse, then alone, then
+    // quarantine path, so a lane that keeps losing its claims never quarantines a file by itself)
+    const skipped = (sub: string) => opts.laneSkip ? ` AND NOT EXISTS (SELECT 1 FROM sub_lane_skip2 ls JOIN sub_queue qs ON qs.seq = ls.seq WHERE qs.submission = ${sub} AND qs.state IN ('queued', 'claimed')${opts.laneSkip === "live" ? " AND ls.mode = 'live'" : ""})
+            AND NOT EXISTS (SELECT 1 FROM sub_lapses ll JOIN sub_queue ql ON ql.seq = ll.seq WHERE ql.submission = ${sub} AND ql.state IN ('queued', 'claimed') AND ll.n >= ${LANE_LAPSES_MAX})` : "";
     // (newPaths, the accept lane's opt-in: only submissions none of whose outstanding files (queued or claimed) has its
     // path on main, in the site's index (main_files at main_sync.load_gen, by primary key), and only while an index is
     // published (main_sync.commit_sha set: none during a full load or after an invalidation, when the lane could admit

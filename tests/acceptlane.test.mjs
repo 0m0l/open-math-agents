@@ -559,6 +559,24 @@ test("strictN filters the starvation guard's rows too: an oversized starved subm
   assert.ok(db.prepare("SELECT v FROM sub_meta WHERE k = 'starved_at'").get().v > ISO(-60_000), "the guard's turn spent on it");
 });
 
+test("a lane claim never takes a submission with a receipt lapsed twice; a [site] claim still does", async () => {
+  // subB's second file lapsed twice, subC's once; subD's is starved and overdue as well (the starvation guard's rows).
+  const { db, store } = await storeWith([["subA", 1], ["subB", 2], ["subC", 1], ["subD", 1]]);
+  const lapse = (seq, n) => db.prepare("INSERT INTO sub_lapses (seq, n, last_at) VALUES (?, ?, ?)").run(seq, n, ISO(-3600_000));
+  lapse(1002, 2); lapse(1003, 1); lapse(1004, 2);
+  db.prepare("INSERT INTO sub_keeps (seq, n, since, last_at, kept, first_at) VALUES (1004, 1, ?, ?, 1, ?)")
+    .run(ISO(-50 * 3600_000), ISO(-30 * 3600_000), ISO(-50 * 3600_000));
+  for (const [i, laneSkip] of ["live", "shadow"].entries()) {
+    const got = await store.claim(50, 1e9, `c2026121812000${i}hzl0a1b2c5${i}`, 3600, NOW, ISO(0), { noLocal: true, laneSkip, strictN: true });
+    assert.deepEqual(got.map((f) => f.seq).sort((a, b) => a - b), [1000, 1003], laneSkip);
+    db.exec("UPDATE sub_queue SET state = 'queued', claim = NULL, claim_until = NULL WHERE seq IN (1000, 1003)");
+  }
+  // left queued, with their lapses, for the [site] lanes
+  assert.deepEqual(db.prepare("SELECT seq FROM sub_queue WHERE state = 'queued' AND seq IN (1001, 1002, 1004) ORDER BY seq").all().map((r) => r.seq), [1001, 1002, 1004]);
+  const site = await store.claim(50, 1e9, "c20261218120009123456", 3600, NOW, ISO(0), { noLocal: true });
+  assert.deepEqual(site.map((f) => f.seq), [1004], "claimed alone, as LAPSES_ALONE says");
+});
+
 // a store with submissions queued, each [name, handle, [path...]], receipts in that order (seq from 3000); main_files: the
 // fixture's statements/s1.lean (setup) plus `onMain` [path, load_gen] rows
 async function storePaths(subs, onMain = []) {
