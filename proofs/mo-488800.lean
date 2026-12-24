@@ -1,198 +1,170 @@
 import OMAStatements.S_mo_488800
-import Mathlib
 
-namespace OMA_H_O
 open OMA.S_mo_488800
+open Set
 
-structure Y : Type where
-  r : ℝ
-  b : Bool
+namespace OMA.P_mo_488800
 
-def Op (S : Set Y) : Prop := ∀ c : ℝ, (⟨c, false⟩ : Y) ∈ S → ∃ ε : ℝ, 0 < ε ∧
-  ∀ d : ℝ, |d - c| < ε → (⟨d, false⟩ : Y) ∈ S ∧ (d ≠ 0 → (⟨d, true⟩ : Y) ∈ S)
+inductive Line where
+  | base : ℝ → Line
+  | tip : {r : ℝ // r ≠ 0} → Line
 
-instance instY : TopologicalSpace Y where
-  IsOpen := Op
-  isOpen_univ := fun c _ => ⟨1, one_pos, fun d _ => ⟨trivial, fun _ => trivial⟩⟩
-  isOpen_inter := by
-    intro s t hs ht c hc
-    obtain ⟨e, he, h1⟩ := hs c hc.1
-    obtain ⟨e', he', h2⟩ := ht c hc.2
-    refine ⟨min e e', lt_min he he', fun d hd => ?_⟩
-    have a1 := h1 d (lt_of_lt_of_le hd (min_le_left _ _))
-    have a2 := h2 d (lt_of_lt_of_le hd (min_le_right _ _))
-    exact ⟨⟨a1.1, a2.1⟩, fun h => ⟨a1.2 h, a2.2 h⟩⟩
-  isOpen_sUnion := by
-    intro S hS c hc
-    obtain ⟨s, hs, hcs⟩ := hc
-    obtain ⟨e, he, h1⟩ := hS s hs c hcs
-    exact ⟨e, he, fun d hd => ⟨⟨s, hs, (h1 d hd).1⟩, fun h => ⟨s, hs, (h1 d hd).2 h⟩⟩⟩
+def proj : Line → ℝ
+  | .base r => r
+  | .tip r => r.val
 
-lemma op_iff (S : Set Y) : IsOpen S ↔ Op S := Iff.rfl
+instance : TopologicalSpace Line where
+  IsOpen U := IsOpen (Line.base ⁻¹' U) ∧
+    ∀ r : {r : ℝ // r ≠ 0}, Line.base r.val ∈ U → Line.tip r ∈ U
+  isOpen_univ := ⟨isOpen_univ, fun _ _ => trivial⟩
+  isOpen_inter U V hU hV :=
+    ⟨hU.1.inter hV.1, fun r h => ⟨hU.2 r h.1, hV.2 r h.2⟩⟩
+  isOpen_sUnion S h := by
+    refine ⟨?_, ?_⟩
+    · rw [preimage_sUnion]
+      exact isOpen_iUnion fun U => isOpen_iUnion fun hU => (h U hU).1
+    · intro r hr
+      obtain ⟨U, hU, hr⟩ := mem_sUnion.mp hr
+      exact mem_sUnion.mpr ⟨U, hU, (h U hU).2 r hr⟩
 
-def i (c : ℝ) : Y := ⟨c, false⟩
+theorem base_cont : Continuous Line.base :=
+  continuous_def.mpr fun _ hU => hU.1
 
-lemma ci : Continuous i := by
-  refine ⟨fun s hs => ?_⟩
-  rw [Metric.isOpen_iff]
-  intro c hc
-  obtain ⟨e, he, h⟩ := (op_iff s).1 hs c hc
-  refine ⟨e, he, fun d hd => (h d ?_).1⟩
-  rwa [Metric.mem_ball, Real.dist_eq] at hd
+theorem proj_cont : Continuous proj :=
+  continuous_def.mpr fun _ hU => ⟨hU, fun _ h => h⟩
 
-lemma opt (d : ℝ) : IsOpen ({⟨d, true⟩} : Set Y) := by
-  rw [op_iff]
-  intro c hc
-  simp at hc
+theorem open_tip (r : {r : ℝ // r ≠ 0}) : IsOpen ({Line.tip r} : Set Line) := by
+  refine ⟨?_, ?_⟩
+  · convert isOpen_empty (X := ℝ) using 1
+    ext t
+    simp
+  · intro t ht
+    simp at ht
 
-def N (c ε : ℝ) : Set Y := {p | |p.r - c| < ε ∧ (p.b = true → p.r ≠ 0)}
+theorem tip_eq {Y : Type} [TopologicalSpace Y] [T1Space Y] {U : Set Line}
+    {f : Line → Y} (hf : ContinuousOn f U) {r : {r : ℝ // r ≠ 0}}
+    (hU : IsOpen U) (hr : Line.base r.val ∈ U) :
+    f (Line.tip r) = f (Line.base r.val) := by
+  have hs : Specializes (Line.tip r) (Line.base r.val) :=
+    specializes_iff_forall_open.mpr fun _ hV h => hV.2 r h
+  exact (hs.map_of_continuousOn hf (hU.2 r hr) hr).eq
 
-lemma opN (c ε : ℝ) : IsOpen (N c ε) := by
-  rw [op_iff]
+theorem interval_at {U : Set Line} (hU : IsOpen U) {r : ℝ}
+    (hr : Line.base r ∈ U) :
+    ∃ a b : ℝ, r ∈ Ioo a b ∧ proj ⁻¹' Ioo a b ⊆ U := by
+  obtain ⟨a, b, hr, h⟩ := mem_nhds_iff_exists_Ioo_subset.mp (hU.1.mem_nhds hr)
+  refine ⟨a, b, hr, ?_⟩
   intro x hx
-  have hx1 : |x - c| < ε := hx.1
-  refine ⟨ε - |x - c|, by linarith, fun d hd => ?_⟩
-  have h : |d - c| < ε := by
-    have := abs_sub_le d x c
-    linarith
-  exact ⟨⟨h, by simp⟩, fun h0 => ⟨h, fun _ => h0⟩⟩
+  cases x with
+  | base t => exact h hx
+  | tip t => exact hU.2 t (h hx)
 
-lemma tw {Z : Type} [TopologicalSpace Z] [T1Space Z] {U : Set Y} (hU : IsOpen U) {g : Y → Z}
-    (hg : ContinuousOn g U) (d : ℝ) (hd : d ≠ 0) (hm : (⟨d, false⟩ : Y) ∈ U) :
-    g ⟨d, true⟩ = g ⟨d, false⟩ := by
-  by_contra hne
-  have ho : IsOpen (U ∩ g ⁻¹' {g ⟨d, true⟩}ᶜ) := hg.isOpen_inter_preimage hU isOpen_compl_singleton
-  obtain ⟨e, he, h⟩ := (op_iff _).1 ho d ⟨hm, fun h => hne h.symm⟩
-  exact ((h d (by simpa using he)).2 hd).2 rfl
-
-lemma nb {U : Set Y} (hU : IsOpen U) (c : ℝ) (hc : (⟨c, false⟩ : Y) ∈ U) :
-    ∃ ε : ℝ, 0 < ε ∧ N c ε ⊆ U := by
-  obtain ⟨e, he, h⟩ := (op_iff _).1 hU c hc
-  refine ⟨e, he, ?_⟩
-  rintro ⟨d, b⟩ hp
-  cases b
-  · exact (h d hp.1).1
-  · exact (h d hp.1).2 (hp.2 rfl)
-
-lemma red {Z : Type} [TopologicalSpace Z] [T1Space Z] {U : Set Y} (hU : IsOpen U) {g : Y → Z}
-    (hg : ContinuousOn g U) {c ε : ℝ} (hN : N c ε ⊆ U) (p : Y) (hp : p ∈ N c ε) :
-    g p = g (i p.r) := by
-  obtain ⟨d, b⟩ := p
-  cases b
-  · rfl
-  · exact tw hU hg d (hp.2 rfl) (hN ⟨hp.1, by simp⟩)
-
-lemma con {Z : Type} [TopologicalSpace Z] {U : Set Y} {g : Y → Z}
-    (hg : ContinuousOn g U) {c ε : ℝ} (hN : N c ε ⊆ U) :
-    ContinuousOn (fun d => g (i d)) (Metric.ball c ε) := by
-  refine hg.comp ci.continuousOn (fun d hd => hN ⟨?_, by simp [i]⟩)
-  rwa [Metric.mem_ball, Real.dist_eq] at hd
-
-lemma bp (c ε : ℝ) : IsPreconnected (Metric.ball c ε) := (convex_ball c ε).isPreconnected
-
-lemma mb {c ε : ℝ} {p : Y} (hp : p ∈ N c ε) : p.r ∈ Metric.ball c ε := by
-  rw [Metric.mem_ball, Real.dist_eq]; exact hp.1
-
-lemma w : WLLPO Y := by
-  intro U hU a ha h1 _ p hp
-  have key : (∀ n, a (2*n) p = false) ∨ (∀ n, a (2*n+1) p = false) := by
+theorem bits : WLLPO Line := by
+  intro U hU a ha hu _ x hx
+  have localBits : ∃ V : Set Line, IsOpen V ∧ x ∈ V ∧ V ⊆ U ∧
+      ∀ y ∈ V, ∀ n, a n y = a n x := by
+    cases x with
+    | tip r =>
+      exact ⟨{Line.tip r}, open_tip r, mem_singleton _, singleton_subset_iff.mpr hx,
+        by simp⟩
+    | base r =>
+      obtain ⟨l, u, hr, hsub⟩ := interval_at hU hx
+      refine ⟨proj ⁻¹' Ioo l u, isOpen_Ioo.preimage proj_cont, hr, hsub, ?_⟩
+      have hb (n : ℕ) : ContinuousOn (a n ∘ Line.base) (Ioo l u) :=
+        (ha n).comp base_cont.continuousOn fun t ht => hsub (show proj (.base t) ∈ Ioo l u from ht)
+      intro y hy n
+      cases y with
+      | base t => exact isPreconnected_Ioo.constant (hb n) (show t ∈ Ioo l u from hy) hr
+      | tip t =>
+        have ht : t.val ∈ Ioo l u := hy
+        exact (tip_eq (ha n) hU (hsub (show proj (.base t.val) ∈ Ioo l u from ht))).trans
+          (isPreconnected_Ioo.constant (hb n) ht hr)
+  obtain ⟨V, hV, hxV, hsub, hconst⟩ := localBits
+  refine ⟨V, hV, hxV, hsub, ?_⟩
+  by_cases he : ∃ k, a (2*k) x = true
+  · obtain ⟨k, hk⟩ := he
+    right
+    intro y hy n
+    rw [hconst y hy]
     by_contra h
-    push Not at h
-    obtain ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ := h
-    have := h1 p hp (2*m) (2*n+1) (by simpa using hm) (by simpa using hn)
+    have ht : a (2*n+1) x = true := by simpa using h
+    have := hu x hx _ _ hk ht
     omega
-  obtain ⟨c, b⟩ := p
-  cases b
-  · obtain ⟨e, he, hN⟩ := nb hU c hp
-    have hc : (⟨c, false⟩ : Y) ∈ N c e := ⟨by simpa using he, by simp⟩
-    have hk : ∀ n, ∀ y ∈ N c e, a n y = a n ⟨c, false⟩ := by
-      intro n y hy
-      rw [red hU (ha n) hN y hy]
-      exact (bp c e).constant (con (ha n) hN) (mb hy) (mb hc)
-    refine ⟨N c e, opN c e, hc, hN, ?_⟩
-    rcases key with k | k
-    · left; intro y hy n; rw [hk _ y hy]; exact k n
-    · right; intro y hy n; rw [hk _ y hy]; exact k n
-  · refine ⟨{⟨c, true⟩}, opt c, rfl, by simpa using hp, ?_⟩
-    rcases key with k | k
-    · left; intro y hy; rw [Set.mem_singleton_iff.1 hy]; exact k
-    · right; intro y hy; rw [Set.mem_singleton_iff.1 hy]; exact k
-
-lemma aa : A Y := by
-  intro U hU g hg hq p hp
-  obtain ⟨c, b⟩ := p
-  cases b
-  · obtain ⟨e, he, hN⟩ := nb hU c hp
-    have hc : (⟨c, false⟩ : Y) ∈ N c e := ⟨by simpa using he, by simp⟩
-    refine ⟨N c e, opN c e, hc, hN, ?_⟩
+  · left
+    intro y hy n
+    rw [hconst y hy]
     by_contra h
-    push Not at h
-    obtain ⟨⟨y, hy, hy0⟩, ⟨z, hz, hz0⟩⟩ := h
-    rw [red hU hg hN y hy] at hy0
-    rw [red hU hg hN z hz] at hz0
-    have im := (bp c e).intermediate_value (mb hz) (mb hy) (con hg hN)
-    have rat : ∀ q : ℚ, ∀ d ∈ Metric.ball c e, g (i d) = q → d = 0 := by
-      intro q d hd hgd
-      by_contra hd0
-      rw [Metric.mem_ball, Real.dist_eq] at hd
-      have hm : (⟨d, true⟩ : Y) ∈ N c e := ⟨hd, fun _ => hd0⟩
-      refine hq q {⟨d, true⟩} (opt d) (by simpa using hN hm) ⟨_, rfl⟩ ?_
-      intro x hx
-      rw [Set.mem_singleton_iff.1 hx, red hU hg hN _ hm]
-      exact hgd
-    obtain ⟨q1, h1, h1'⟩ := exists_rat_btwn hz0
-    obtain ⟨q2, h2, h2'⟩ := exists_rat_btwn hy0
-    obtain ⟨d1, m1, e1⟩ := im ⟨h1.le, by linarith⟩
-    obtain ⟨d2, m2, e2⟩ := im ⟨by linarith, h2'.le⟩
-    have z1 := rat q1 d1 m1 e1
-    have z2 := rat q2 d2 m2 e2
-    subst z1
-    subst z2
-    simp only at e1 e2
-    linarith
-  · refine ⟨{⟨c, true⟩}, opt c, rfl, by simpa using hp, ?_⟩
-    rcases le_total (g ⟨c, true⟩) 0 with k | k
-    · left; intro y hy; rw [Set.mem_singleton_iff.1 hy]; exact k
-    · right; intro y hy; rw [Set.mem_singleton_iff.1 hy]; exact k
+    exact he ⟨n, by simpa using h⟩
 
-noncomputable def F (p : Y) : ℝ := if p.b = true ∧ p.r = 0 then 1 else p.r
+theorem variation : A Line := by
+  intro U hU f hf hq x hx
+  have loc : ∃ V : Set Line, IsOpen V ∧ x ∈ V ∧ V ⊆ U ∧ ∀ y ∈ V, f y = f x := by
+    cases x with
+    | tip r =>
+      exact ⟨{Line.tip r}, open_tip r, mem_singleton _, singleton_subset_iff.mpr hx,
+        by simp⟩
+    | base r =>
+      obtain ⟨l, u, hr, hsub⟩ := interval_at hU hx
+      refine ⟨proj ⁻¹' Ioo l u, isOpen_Ioo.preimage proj_cont, hr, hsub, ?_⟩
+      let g := f ∘ Line.base
+      have hg : ContinuousOn g (Ioo l u) :=
+        hf.comp base_cont.continuousOn fun t ht => hsub (show proj (.base t) ∈ Ioo l u from ht)
+      have no_lt (s t : ℝ) (hs : s ∈ Ioo l u) (ht : t ∈ Ioo l u) : ¬ g s < g t := by
+        intro hlt
+        obtain ⟨p, hp, hpt⟩ := exists_rat_btwn hlt
+        obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hp
+        obtain ⟨v, hv, hvp⟩ := isPreconnected_Ioo.intermediate_value hs ht hg
+          (show (p : ℝ) ∈ Icc (g s) (g t) from ⟨hp.le, hpt.le⟩)
+        obtain ⟨w, hw, hwq⟩ := isPreconnected_Ioo.intermediate_value hs ht hg
+          (show (q : ℝ) ∈ Icc (g s) (g t) from ⟨hq₁.le, (hq₂.trans hpt).le⟩)
+        have no_tip (z : ℝ) (hz : z ∈ Ioo l u) (k : ℚ) (hk : g z = k) : z = 0 := by
+          by_contra hn
+          let d := Line.tip ⟨z, hn⟩
+          have hzU : Line.base z ∈ U := hsub (show proj (.base z) ∈ Ioo l u from hz)
+          exact hq k {d} (open_tip ⟨z, hn⟩) (singleton_subset_iff.mpr (hU.2 _ hzU))
+            ⟨d, mem_singleton _⟩ (by simpa [d] using (tip_eq hf hU (r := ⟨z, hn⟩) hzU).trans (show f (Line.base z) = k from hk))
+        have hv0 := no_tip v hv p hvp
+        have hw0 := no_tip w hw q hwq
+        rw [hv0] at hvp
+        rw [hw0] at hwq
+        exact hq₂.ne (hwq.symm.trans hvp)
+      have hc (t : ℝ) (ht : t ∈ Ioo l u) : g t = g r :=
+        le_antisymm (le_of_not_gt (no_lt r t hr ht)) (le_of_not_gt (no_lt t r ht hr))
+      intro y hy
+      cases y with
+      | base t => exact hc t hy
+      | tip t =>
+        have ht : t.val ∈ Ioo l u := hy
+        exact (tip_eq hf hU (hsub (show proj (.base t.val) ∈ Ioo l u from ht))).trans (hc _ ht)
+  obtain ⟨V, hV, hxV, hsub, hc⟩ := loc
+  refine ⟨V, hV, hxV, hsub, ?_⟩
+  rcases le_total (f x) 0 with h | h
+  · exact Or.inl fun y hy => (hc y hy).le.trans h
+  · exact Or.inr fun y hy => h.trans (hc y hy).ge
 
-lemma cF : Continuous F := by
-  refine ⟨fun s hs => ?_⟩
-  rw [op_iff]
-  intro c hc
-  have hc' : c ∈ s := by simpa [F] using hc
-  obtain ⟨e, he, h⟩ := Metric.isOpen_iff.1 hs c hc'
-  refine ⟨e, he, fun d hd => ?_⟩
-  have hd' : d ∈ s := h (by rwa [Metric.mem_ball, Real.dist_eq])
-  exact ⟨by simpa [F] using hd', fun h0 => by simpa [F, h0] using hd'⟩
-
-lemma nB : ¬ B Y := by
+theorem fails : ¬ B Line := by
   intro h
-  obtain ⟨V, hV, h0, -, hh⟩ := h Set.univ isOpen_univ F cF.continuousOn (by
-    rintro V hV - ⟨⟨d, b⟩, hp⟩ hall
-    cases b
-    · have hd : d = 0 := by simpa [F] using hall _ hp
-      subst hd
-      obtain ⟨e, he, h⟩ := (op_iff _).1 hV 0 hp
-      have h2 : e / 2 ≠ 0 := by positivity
-      have := hall _ ((h (e/2) (by rw [sub_zero, abs_of_pos (by positivity)]; linarith)).2 h2)
-      simp [F, he.ne'] at this
-    · have := hall _ hp
-      by_cases hd : d = 0 <;> simp [F, hd] at this) ⟨0, false⟩ trivial
-  obtain ⟨e, he, h⟩ := (op_iff _).1 hV 0 h0
-  have p1 := (h (e/2) (by rw [sub_zero, abs_of_pos (by positivity)]; linarith)).1
-  have p2 := (h (-(e/2)) (by rw [sub_zero, abs_neg, abs_of_pos (by positivity)]; linarith)).1
-  rcases hh with k | k
-  · have := k _ p1
-    simp [F] at this
-    linarith
-  · have := k _ p2
-    simp [F] at this
-    linarith
+  have hn : NowhereOn (univ : Set Line) (fun x => proj x = 0) := by
+    intro V hV _ hne hz
+    obtain ⟨x, hx⟩ := hne
+    have hzero := hz x hx
+    cases x with
+    | tip t => exact t.property hzero
+    | base r =>
+      obtain ⟨l, u, hr, hsub⟩ := interval_at hV hx
+      obtain ⟨s, hrs, hsu⟩ := exists_between hr.2
+      exact hrs.ne (hzero.trans (hz (.base s) (hsub ⟨hr.1.trans hrs, hsu⟩)).symm)
+  obtain ⟨V, hV, hx, _, hs⟩ := h univ isOpen_univ proj proj_cont.continuousOn hn (.base 0) trivial
+  obtain ⟨l, u, h0, hsub⟩ := interval_at hV hx
+  rcases hs with hl | hu
+  · obtain ⟨s, hs, hsu⟩ := exists_between h0.2
+    exact hs.not_ge (hl (.base s) (hsub ⟨h0.1.trans hs, hsu⟩))
+  · obtain ⟨s, hls, hs⟩ := exists_between h0.1
+    exact hs.not_ge (hu (.base s) (hsub ⟨hls, hs.trans h0.2⟩))
 
-end OMA_H_O
+end OMA.P_mo_488800
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_488800.main) := by
-  intro h
-  exact OMA_H_O.nB (h OMA_H_O.Y OMA_H_O.w OMA_H_O.aa)
+open OMA.P_mo_488800
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_488800.main) :=
+  fun h => fails (h Line bits variation)
