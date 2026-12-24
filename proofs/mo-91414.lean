@@ -1,1624 +1,894 @@
 import OMAStatements.S_mo_91414
-import Mathlib
+import Mathlib.Tactic
 
-open OMA.S_mo_91414
+open OMA.S_mo_91414 Polynomial Finset
+namespace KL
+noncomputable section
+abbrev W (n : ℕ) := Equiv.Perm (Fin n)
+abbrev R := Polynomial ℤ
+variable {n : ℕ} {J : Finset (Fin (n-1))} {u : Bool} {x y z : W n}
 
-namespace OMA.P_mo_91414
+abbrev S (n : ℕ) := Fin (n-1)
+abbrev a (s : S n) : Fin n := ⟨s.val, by omega⟩
+abbrev b (s : S n) : Fin n := ⟨s.val+1, by omega⟩
 
-open Finset
+lemma tr (h : BruhatLe x y) (k : BruhatLe y z) : BruhatLe x z :=
+  fun i j => (k i j).trans (h i j)
 
-lemma swap_lt_iff {n : ℕ} (a b : Fin n) (hab : b.val = a.val + 1) (p q : Fin n)
-    (h1 : ¬(p = a ∧ q = b)) (h2 : ¬(p = b ∧ q = a)) :
-    Equiv.swap a b p < Equiv.swap a b q ↔ p < q := by
-  rw [Equiv.swap_apply_def, Equiv.swap_apply_def]
-  split_ifs <;> simp only [Fin.ext_iff, Fin.lt_def] at * <;> omega
-
-lemma len_one {n : ℕ} : coxeterLen (1 : Equiv.Perm (Fin n)) = 0 := by
-  unfold coxeterLen
-  rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-  rintro ⟨p, q⟩ _ ⟨h1, h2⟩
-  exact lt_asymm h1 h2
-
-lemma len_simple {n : ℕ} (s : Fin (n - 1)) : coxeterLen (simpleRefl s) = 1 := by
-  unfold coxeterLen simpleRefl
-  rw [Finset.card_eq_one]
-  refine ⟨(⟨s.val, by omega⟩, ⟨s.val + 1, by omega⟩), ?_⟩
-  ext ⟨p, q⟩
-  simp only [mem_filter, mem_univ, true_and, mem_singleton, Prod.mk.injEq]
-  rw [Equiv.swap_apply_def, Equiv.swap_apply_def]
-  split_ifs <;> simp only [Fin.ext_iff, Fin.lt_def] at * <;> omega
-
-lemma len_mul_swap {n : ℕ} (w : Equiv.Perm (Fin n)) (a b : Fin n) (hab : b.val = a.val + 1) :
-    coxeterLen (w * Equiv.swap a b) + (if w b < w a then 1 else 0) =
-      coxeterLen w + (if w a < w b then 1 else 0) := by
-  classical
-  have hne : a ≠ b := by intro h; rw [h] at hab; omega
-  have hlt : a < b := by rw [Fin.lt_def]; omega
-  set A0 := univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ w p.2 < w p.1 ∧ ¬ (p.1 = a ∧ p.2 = b))
-    with hA0
-  have hab0 : (a, b) ∉ A0 := by simp [hA0]
-  have hba0 : (b, a) ∉ A0 := by simp [hA0]; intro h; exact absurd h (not_lt.mpr hlt.le)
-  have h1 : coxeterLen w = A0.card + (if w b < w a then 1 else 0) := by
-    split_ifs with h
-    · have : univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ w p.2 < w p.1) = insert (a, b) A0 := by
-        ext ⟨p, q⟩
-        simp only [mem_filter, mem_univ, true_and, mem_insert, Prod.mk.injEq, hA0]
-        constructor
-        · rintro ⟨h1, h2⟩
-          by_cases hp : p = a ∧ q = b
-          · left; exact hp
-          · right; exact ⟨h1, h2, hp⟩
-        · rintro (⟨rfl, rfl⟩ | ⟨h1, h2, _⟩)
-          · exact ⟨hlt, h⟩
-          · exact ⟨h1, h2⟩
-      rw [coxeterLen, this, card_insert_of_notMem hab0]
-    · have : univ.filter (fun p : Fin n × Fin n => p.1 < p.2 ∧ w p.2 < w p.1) = A0 := by
-        ext ⟨p, q⟩
-        simp only [mem_filter, mem_univ, true_and, hA0]
-        constructor
-        · rintro ⟨h1, h2⟩
-          refine ⟨h1, h2, ?_⟩
-          rintro ⟨rfl, rfl⟩; exact h h2
-        · rintro ⟨h1, h2, _⟩; exact ⟨h1, h2⟩
-      rw [coxeterLen, this]; simp
-  have h2 : coxeterLen (w * Equiv.swap a b) =
-      (univ.filter (fun p : Fin n × Fin n =>
-        Equiv.swap a b p.1 < Equiv.swap a b p.2 ∧ w p.2 < w p.1)).card := by
-    unfold coxeterLen
-    apply Finset.card_equiv ((Equiv.swap a b).prodCongr (Equiv.swap a b))
-    rintro ⟨p, q⟩
-    rw [Finset.mem_filter, Finset.mem_filter]
-    simp [Equiv.swap_apply_self]
-  have h3 : univ.filter (fun p : Fin n × Fin n =>
-        Equiv.swap a b p.1 < Equiv.swap a b p.2 ∧ w p.2 < w p.1) =
-      if w a < w b then insert (b, a) A0 else A0 := by
-    ext ⟨p, q⟩
-    by_cases hpq : p = a ∧ q = b
-    · rw [hpq.1, hpq.2]
-      have : ¬ b < a := not_lt.mpr hlt.le
-      split_ifs <;> simp [hA0, Equiv.swap_apply_left, Equiv.swap_apply_right, this, hne]
-    · by_cases hqp : p = b ∧ q = a
-      · rw [hqp.1, hqp.2]
-        have : ¬ b < a := not_lt.mpr hlt.le
-        split_ifs with h <;> simp [hA0, Equiv.swap_apply_left, Equiv.swap_apply_right, this, hlt, h]
-      · have key := swap_lt_iff a b hab p q hpq hqp
-        split_ifs <;> simp only [hA0, key, mem_filter, mem_univ, true_and, mem_insert,
-          Prod.mk.injEq] <;> tauto
-  rw [h1, h2, h3]
-  split_ifs with ha hb hb
-  · exact absurd (lt_trans ha hb) (lt_irrefl _)
-  · rw [card_insert_of_notMem hba0]
-  · simp
-  · exfalso
-    have : w a ≠ w b := fun h => hne (w.injective h)
-    rcases lt_or_gt_of_ne this with h | h
-    · exact ha h
-    · exact hb h
-
-lemma len_mul_simple_iff {n : ℕ} (x : Equiv.Perm (Fin n)) (s : Fin (n - 1)) :
-    coxeterLen x < coxeterLen (x * simpleRefl s) ↔
-      x ⟨s.val, by omega⟩ < x ⟨s.val + 1, by omega⟩ := by
-  have h := len_mul_swap x ⟨s.val, by omega⟩ ⟨s.val + 1, by omega⟩ rfl
-  have hne : x ⟨s.val, by omega⟩ ≠ x ⟨s.val + 1, by omega⟩ := by
-    intro h'; have := x.injective h'; simp [Fin.ext_iff] at this
-  unfold simpleRefl
+lemma first (h : BruhatLe x y) (i : Fin n) (e : ∀ j < i, x j = y j) :
+    x i ≤ y i := by
+  by_contra! p
+  apply (not_lt_of_ge (h i (y i)))
+  apply card_lt_card
   constructor
-  · intro hl
-    by_contra hc
-    have hc' : x ⟨s.val + 1, by omega⟩ < x ⟨s.val, by omega⟩ :=
-      lt_of_le_of_ne (not_lt.mp hc) (Ne.symm hne)
-    rw [if_pos hc', if_neg hc] at h
-    omega
-  · intro hl
-    have : ¬ x ⟨s.val + 1, by omega⟩ < x ⟨s.val, by omega⟩ := not_lt.mpr hl.le
-    rw [if_pos hl, if_neg this] at h
-    omega
+  · intro j hj
+    simp at hj ⊢
+    obtain ⟨l,r⟩ := hj
+    rcases l.eq_or_lt with rfl | lt
+    · exact (p.not_ge r).elim
+    exact ⟨l, e j lt ▸ r⟩
+  · intro k
+    have := @k i (by simp)
+    simp [p.not_ge] at this
 
-lemma len_inv {n : ℕ} (w : Equiv.Perm (Fin n)) : coxeterLen w⁻¹ = coxeterLen w := by
+lemma anti (h : BruhatLe x y) (k : BruhatLe y x) : x = y := by
+  apply Equiv.ext
+  intro i
+  induction i using WellFoundedLT.induction with
+  | ind i ih => exact le_antisymm (first h i ih) (first k i fun j l => (ih j l).symm)
+
+lemma invLen (x : W n) : coxeterLen x⁻¹ = coxeterLen x := by
+  apply card_bijective (fun p => (x⁻¹ p.2, x⁻¹ p.1))
+    (Function.bijective_iff_has_inverse.mpr ⟨fun p => (x p.2, x p.1),
+      by intro p; simp, by intro p; simp⟩)
+  intro i
+  simp [and_comm]
+
+lemma unitLen : coxeterLen (1 : W n) = 0 := by
+  simp [coxeterLen]
+  grind
+
+lemma sq (s : S n) (x : W n) : simpleRefl s * (simpleRefl s * x) = x := by
+  simp [← mul_assoc, simpleRefl]
+
+lemma flipLt (s : S n) {i j : Fin n} (l : i < j) :
+    simpleRefl s j < simpleRefl s i ↔ i = a s ∧ j = b s := by
+  simp only [simpleRefl, Equiv.swap_apply_def, a, b]
+  split_ifs <;> simp only [Fin.lt_def, Fin.ext_iff] at * <;> omega
+
+lemma up (x : W n) (s : S n) (l : x⁻¹ (a s) < x⁻¹ (b s)) :
+    coxeterLen (simpleRefl s * x) = coxeterLen x + 1 := by
   unfold coxeterLen
-  apply Finset.card_nbij' (fun p => (w⁻¹ p.2, w⁻¹ p.1)) (fun p => (w p.2, w p.1))
-  · rintro ⟨p, q⟩ hp
-    rw [Finset.mem_coe, Finset.mem_filter] at hp ⊢
-    refine ⟨mem_univ _, hp.2.2, ?_⟩
-    simpa using hp.2.1
-  · rintro ⟨p, q⟩ hp
-    rw [Finset.mem_coe, Finset.mem_filter] at hp ⊢
-    refine ⟨mem_univ _, hp.2.2, ?_⟩
-    simpa using hp.2.1
-  · rintro ⟨p, q⟩ _; simp
-  · rintro ⟨p, q⟩ _; simp
+  rw [← card_insert_of_notMem (a := (x⁻¹ (a s), x⁻¹ (b s))) (by simp)]
+  congr 1
+  ext ⟨i,j⟩
+  rw [Finset.mem_filter, Finset.mem_insert, Finset.mem_filter]
+  simp only [mem_univ, true_and, Prod.mk.injEq,
+    Equiv.Perm.mul_apply, Equiv.Perm.eq_inv_iff_eq]
+  by_cases ij : i < j
+  · rcases (x.injective.ne ij.ne).lt_or_gt with t|t
+    · simp [ij, t.not_gt, flipLt s t, eq_comm]
+    · have h := flipLt s t
+      have ne := (simpleRefl s).injective.ne t.ne
+      have d : ¬ (x j = a s ∧ x i = b s) := by
+        rintro ⟨hj,hi⟩
+        rw [← hj, ← hi] at l
+        simp at l
+        exact ij.not_gt l
+      exact iff_of_true ⟨ij, lt_of_le_of_ne (le_of_not_gt (mt h.mp d)) ne⟩ (Or.inr ⟨ij,t⟩)
+  · have h : ¬ (a s = x i ∧ b s = x j) := by
+      rintro ⟨hi,hj⟩
+      rw [hi,hj] at l
+      simp at l
+      omega
+    simp only [ij, false_and, or_false, false_iff]
+    simpa only [eq_comm] using h
 
-lemma len_swap_mul {n : ℕ} (y : Equiv.Perm (Fin n)) (a b : Fin n) (hab : b.val = a.val + 1) :
-    coxeterLen (Equiv.swap a b * y) + (if y⁻¹ b < y⁻¹ a then 1 else 0) =
-      coxeterLen y + (if y⁻¹ a < y⁻¹ b then 1 else 0) := by
-  have : coxeterLen (Equiv.swap a b * y) = coxeterLen (y⁻¹ * Equiv.swap a b) := by
-    rw [← len_inv (Equiv.swap a b * y), mul_inv_rev, Equiv.swap_inv]
-  rw [this, ← len_inv y]
-  exact len_mul_swap y⁻¹ a b hab
+lemma step (x : W n) (s : S n) :
+    (x⁻¹ (a s) < x⁻¹ (b s) ∧ coxeterLen (simpleRefl s * x) = coxeterLen x + 1) ∨
+    (x⁻¹ (b s) < x⁻¹ (a s) ∧ coxeterLen x = coxeterLen (simpleRefl s * x) + 1) := by
+  rcases ((x⁻¹).injective.ne (show a s ≠ b s by simp [a,b])).lt_or_gt with l|l
+  · exact .inl ⟨l,up x s l⟩
+  refine .inr ⟨l, ?_⟩
+  have t := up (simpleRefl s * x) s (by simpa [simpleRefl, a, b] using l)
+  rwa [sq] at t
 
-/-- exact left length change -/
-lemma len_simple_mul {n : ℕ} (y : Equiv.Perm (Fin n)) (s : Fin (n - 1)) :
-    coxeterLen (simpleRefl s * y) + (if y⁻¹ ⟨s.val + 1, by omega⟩ < y⁻¹ ⟨s.val, by omega⟩ then 1 else 0) =
-      coxeterLen y + (if y⁻¹ ⟨s.val, by omega⟩ < y⁻¹ ⟨s.val + 1, by omega⟩ then 1 else 0) :=
-  len_swap_mul y _ _ rfl
-
-lemma left_desc_of_lt {n : ℕ} (y : Equiv.Perm (Fin n)) (s : Fin (n - 1))
-    (h : coxeterLen (simpleRefl s * y) < coxeterLen y) :
-    y⁻¹ ⟨s.val + 1, by omega⟩ < y⁻¹ ⟨s.val, by omega⟩ ∧
-      coxeterLen (simpleRefl s * y) + 1 = coxeterLen y := by
-  have e := len_simple_mul y s
-  have hne : y⁻¹ ⟨s.val, by omega⟩ ≠ y⁻¹ ⟨s.val + 1, by omega⟩ := by
-    intro h'; have := y⁻¹.injective h'; simp [Fin.ext_iff] at this
-  by_cases h1 : y⁻¹ ⟨s.val, by omega⟩ < y⁻¹ ⟨s.val + 1, by omega⟩
-  · have : ¬ y⁻¹ ⟨s.val + 1, by omega⟩ < y⁻¹ ⟨s.val, by omega⟩ := not_lt.mpr h1.le
-    rw [if_pos h1, if_neg this] at e; omega
-  · have h2 : y⁻¹ ⟨s.val + 1, by omega⟩ < y⁻¹ ⟨s.val, by omega⟩ :=
-      lt_of_le_of_ne (not_lt.mp h1) (Ne.symm hne)
-    rw [if_pos h2, if_neg h1] at e
-    exact ⟨h2, by omega⟩
-
-lemma minRep_iff {n : ℕ} (J : Finset (Fin (n - 1))) (x : Equiv.Perm (Fin n)) :
-    IsMinCosetRep J x ↔ ∀ s ∈ J, x ⟨s.val, by omega⟩ < x ⟨s.val + 1, by omega⟩ := by
-  unfold IsMinCosetRep
-  exact forall₂_congr (fun s _ => len_mul_simple_iff x s)
-
-lemma deodhar {n : ℕ} (J : Finset (Fin (n - 1))) (y : Equiv.Perm (Fin n)) (s : Fin (n - 1))
-    (hy : IsMinCosetRep J y) (h : coxeterLen (simpleRefl s * y) < coxeterLen y) :
-    IsMinCosetRep J (simpleRefl s * y) := by
-  obtain ⟨hd, -⟩ := left_desc_of_lt y s h
-  rw [minRep_iff] at hy ⊢
-  intro t ht
-  have hyt := hy t ht
-  simp only [Equiv.Perm.mul_apply, simpleRefl]
-  rw [swap_lt_iff _ _ rfl]
-  · exact hyt
-  · rintro ⟨h1, h2⟩
-    have e1 : y⁻¹ ⟨s.val, by omega⟩ = ⟨t.val, by omega⟩ := by rw [← h1]; simp
-    have e2 : y⁻¹ ⟨s.val + 1, by omega⟩ = ⟨t.val + 1, by omega⟩ := by rw [← h2]; simp
-    rw [e1, e2, Fin.lt_def] at hd
-    simp at hd
-  · rintro ⟨h1, h2⟩
-    rw [h1, h2, Fin.lt_def] at hyt
-    simp at hyt
-
-lemma eq_one_of_mono {n : ℕ} (w : Equiv.Perm (Fin n))
-    (h : ∀ s : Fin (n - 1), w ⟨s.val, by omega⟩ < w ⟨s.val + 1, by omega⟩) : w = 1 := by
-  obtain _ | m := n
-  · exact Subsingleton.elim _ _
-  have hmono : StrictMono (w : Fin (m + 1) → Fin (m + 1)) := by
-    rw [Fin.strictMono_iff_lt_succ]
-    intro i
-    have e1 : (Fin.castSucc i) = (⟨i.val, by omega⟩ : Fin (m + 1)) := Fin.ext rfl
-    have e2 : i.succ = (⟨i.val + 1, by omega⟩ : Fin (m + 1)) := Fin.ext rfl
-    rw [e1, e2]
-    exact h ⟨i.val, by omega⟩
-  have : (w : Fin (m + 1) → Fin (m + 1)) = id :=
-    (hmono.range_inj strictMono_id).mp (by rw [Equiv.range_eq_univ, Set.range_id])
-  exact Equiv.ext (fun a => congrFun this a)
-
-lemma exists_desc {n : ℕ} (y : Equiv.Perm (Fin n)) (hy : y ≠ 1) :
-    ∃ s : Fin (n - 1), y⁻¹ ⟨s.val + 1, by omega⟩ < y⁻¹ ⟨s.val, by omega⟩ := by
-  by_contra hcon
-  push Not at hcon
-  apply hy
-  have : y⁻¹ = 1 := by
-    apply eq_one_of_mono
-    intro s
-    refine lt_of_le_of_ne (hcon s) ?_
-    intro h'; have := y⁻¹.injective h'; simp [Fin.ext_iff] at this
-  rw [inv_eq_one] at this; exact this
-
-lemma desc_step {n : ℕ} (J : Finset (Fin (n - 1))) (y : Equiv.Perm (Fin n))
-    (hy : IsMinCosetRep J y) (hy1 : y ≠ 1) :
-    ∃ s : Fin (n - 1), y⁻¹ ⟨s.val + 1, by omega⟩ < y⁻¹ ⟨s.val, by omega⟩ ∧
-      IsMinCosetRep J (simpleRefl s * y) ∧ coxeterLen (simpleRefl s * y) + 1 = coxeterLen y := by
-  obtain ⟨s, hs⟩ := exists_desc y hy1
-  have e := len_simple_mul y s
-  have : ¬ y⁻¹ ⟨s.val, by omega⟩ < y⁻¹ ⟨s.val + 1, by omega⟩ := not_lt.mpr hs.le
-  rw [if_pos hs, if_neg this] at e
-  exact ⟨s, hs, deodhar J y s hy (by omega), by omega⟩
-
-lemma minRep_one {n : ℕ} (J : Finset (Fin (n - 1))) : IsMinCosetRep J (1 : Equiv.Perm (Fin n)) := by
-  intro s _
-  rw [one_mul, len_one, len_simple]; omega
-
-lemma len_eq_zero {n : ℕ} (w : Equiv.Perm (Fin n)) (h : coxeterLen w = 0) : w = 1 := by
-  by_contra hw
-  obtain ⟨s, hs⟩ := exists_desc w hw
-  have e := len_simple_mul w s
-  have : ¬ w⁻¹ ⟨s.val, by omega⟩ < w⁻¹ ⟨s.val + 1, by omega⟩ := not_lt.mpr hs.le
-  rw [if_pos hs, if_neg this] at e
+lemma rightLt (x : W n) (s : S n) :
+    coxeterLen x < coxeterLen (x * simpleRefl s) ↔ x (a s) < x (b s) := by
+  rw [← invLen x, ← invLen (x * _), mul_inv_rev, show (simpleRefl s)⁻¹ = simpleRefl s by simp [simpleRefl]]
+  have h := step x⁻¹ s
+  rw [inv_inv] at h
   omega
 
-/-! Bruhat order -/
+lemma full (x : W n) : IsMinCosetRep univ x ↔ x = 1 := by
+  simp only [IsMinCosetRep, mem_univ, forall_const, rightLt]
+  constructor
+  · intro h
+    cases n with
+    | zero => exact Subsingleton.elim _ _
+    | succ m =>
+      have t : StrictMono x := Fin.strictMono_iff_lt_succ.mpr h
+      exact Equiv.ext (congrFun t.eq_id)
+  · rintro rfl s
+    exact show a s < b s by simp [a,b]
 
-lemma cnt_split {n : ℕ} (w : Equiv.Perm (Fin n)) (i j : Fin n) :
-    (univ.filter (fun a : Fin n => a ≤ i ∧ w a ≤ j)).card =
-      (univ.filter (fun a : Fin n => a < i ∧ w a ≤ j)).card + (if w i ≤ j then 1 else 0) := by
-  split_ifs with h
-  · have : univ.filter (fun a : Fin n => a ≤ i ∧ w a ≤ j) =
-        insert i (univ.filter (fun a : Fin n => a < i ∧ w a ≤ j)) := by
-      ext a; simp only [mem_filter, mem_univ, true_and, mem_insert]
-      constructor
-      · rintro ⟨h1, h2⟩
-        rcases lt_or_eq_of_le h1 with h1 | h1
-        · right; exact ⟨h1, h2⟩
-        · left; exact h1
-      · rintro (rfl | ⟨h1, h2⟩)
-        · exact ⟨le_refl _, h⟩
-        · exact ⟨h1.le, h2⟩
-    rw [this, card_insert_of_notMem]; simp
-  · have : univ.filter (fun a : Fin n => a ≤ i ∧ w a ≤ j) =
-        univ.filter (fun a : Fin n => a < i ∧ w a ≤ j) := by
-      ext a; simp only [mem_filter, mem_univ, true_and]
-      constructor
-      · rintro ⟨h1, h2⟩
-        rcases lt_or_eq_of_le h1 with h1 | h1
-        · exact ⟨h1, h2⟩
-        · subst h1; exact absurd h2 h
-      · rintro ⟨h1, h2⟩; exact ⟨h1.le, h2⟩
-    rw [this]; simp
-
-lemma cnt_lt_eq {n : ℕ} (x y : Equiv.Perm (Fin n))
-    (heq : ∀ i j : Fin n, (univ.filter (fun a : Fin n => a ≤ i ∧ x a ≤ j)).card =
-      (univ.filter (fun a : Fin n => a ≤ i ∧ y a ≤ j)).card) (i j : Fin n) :
-    (univ.filter (fun a : Fin n => a < i ∧ x a ≤ j)).card =
-      (univ.filter (fun a : Fin n => a < i ∧ y a ≤ j)).card := by
-  by_cases hi : i.val = 0
-  · have e : ∀ w : Equiv.Perm (Fin n), univ.filter (fun a : Fin n => a < i ∧ w a ≤ j) = ∅ := by
-      intro w; rw [Finset.filter_eq_empty_iff]; rintro a _ ⟨h1, _⟩
-      rw [Fin.lt_def] at h1; omega
-    rw [e x, e y]
-  · have e : ∀ w : Equiv.Perm (Fin n), univ.filter (fun a : Fin n => a < i ∧ w a ≤ j) =
-        univ.filter (fun a : Fin n => a ≤ (⟨i.val - 1, by omega⟩ : Fin n) ∧ w a ≤ j) := by
-      intro w; ext a; simp only [mem_filter, mem_univ, true_and, Fin.lt_def, Fin.le_def]
-      constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by omega, h2⟩
-    rw [e x, e y, heq]
-
-lemma bruhat_antisymm {n : ℕ} (x y : Equiv.Perm (Fin n)) (h1 : BruhatLe x y) (h2 : BruhatLe y x) :
-    x = y := by
-  have heq : ∀ i j : Fin n, (univ.filter (fun a : Fin n => a ≤ i ∧ x a ≤ j)).card =
-      (univ.filter (fun a : Fin n => a ≤ i ∧ y a ≤ j)).card :=
-    fun i j => le_antisymm (h2 i j) (h1 i j)
-  have hind : ∀ i j : Fin n, (x i ≤ j ↔ y i ≤ j) := by
-    intro i j
-    have e := heq i j
-    rw [cnt_split x i j, cnt_split y i j, cnt_lt_eq x y heq i j] at e
-    constructor
-    · intro h; by_contra h'; rw [if_pos h, if_neg h'] at e; omega
-    · intro h; by_contra h'; rw [if_pos h, if_neg h'] at e; omega
-  ext i
-  have a1 := (hind i (x i)).mp le_rfl
-  have a2 := (hind i (y i)).mpr le_rfl
-  rw [le_antisymm a2 a1]
-
-lemma bruhat_cover {n : ℕ} (w : Equiv.Perm (Fin n)) (a b : Fin n) (hab : b.val = a.val + 1)
-    (h : w⁻¹ a < w⁻¹ b) : BruhatLe w (Equiv.swap a b * w) := by
-  intro i j
-  have hne : a ≠ b := by intro h; rw [h] at hab; omega
-  by_cases hj : j = a
-  · subst hj
-    apply Finset.card_le_card_of_injOn (fun c => if c = w⁻¹ b then w⁻¹ j else c)
-    · intro c hc
-      rw [Finset.mem_coe, Finset.mem_filter] at hc
-      rw [Finset.mem_coe, Finset.mem_filter]
-      replace hc := hc.2
-      rw [Equiv.Perm.mul_apply] at hc
-      refine ⟨mem_univ _, ?_⟩
-      beta_reduce
-      split_ifs with hcb
-      · refine ⟨le_trans h.le (hcb ▸ hc.1), by simp⟩
-      · refine ⟨hc.1, ?_⟩
-        have hc2 := hc.2
-        have hwb : w c ≠ b := by intro e; apply hcb; rw [← e]; simp
-        rw [Equiv.swap_apply_def] at hc2
-        split_ifs at hc2 with e1 e2
-        · rw [Fin.le_def] at hc2; omega
-        all_goals first | exact hc2 | exact absurd ‹w c = b› hwb
-    · intro c1 hc1 c2 hc2 e
-      rw [Finset.mem_coe, Finset.mem_filter] at hc1 hc2
-      replace hc1 := hc1.2
-      replace hc2 := hc2.2
-      have hpa : ∀ c, Equiv.swap j b (w c) ≤ j → w c ≠ j := by
-        intro c hc e'; rw [e', Equiv.swap_apply_left, Fin.le_def] at hc; omega
-      simp only at e
-      split_ifs at e with e1 e2 e2
-      · rw [e1, e2]
-      · exfalso; apply hpa c2 hc2.2; rw [← e]; simp
-      · exfalso; apply hpa c1 hc1.2; rw [e]; simp
-      · exact e
-  · apply Finset.card_le_card
-    intro c hc
-    rw [Finset.mem_filter] at hc ⊢
-    replace hc := hc.2
-    refine ⟨mem_univ _, hc.1, ?_⟩
-    have hc2 := hc.2
-    rw [Equiv.Perm.mul_apply] at hc2
-    rw [Equiv.swap_apply_def] at hc2
-    have hj' : j.val ≠ a.val := fun e => hj (Fin.ext e)
-    split_ifs at hc2 with e1 e2
-    · rw [e1]; rw [Fin.le_def] at hc2 ⊢; omega
-    · rw [e2]; rw [Fin.le_def] at hc2 ⊢; omega
-    · exact hc2
-
-lemma bruhat_one_le_simple {n : ℕ} (y : Equiv.Perm (Fin n)) (s : Fin (n - 1))
-    (h : y⁻¹ ⟨s.val + 1, by omega⟩ < y⁻¹ ⟨s.val, by omega⟩) :
-    BruhatLe (simpleRefl s * y) y := by
-  have := bruhat_cover (simpleRefl s * y) ⟨s.val, by omega⟩ ⟨s.val + 1, by omega⟩ rfl ?_
-  · unfold simpleRefl at this ⊢
-    rwa [← mul_assoc, Equiv.swap_mul_self, one_mul] at this
-  · unfold simpleRefl
-    rw [mul_inv_rev, Equiv.swap_inv]
-    simp only [Equiv.Perm.mul_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
-    exact h
-
-end OMA.P_mo_91414
-
-namespace OMA.P_mo_91414
-
-open Finset Polynomial
-
-lemma ss_mul {n : ℕ} (s : Fin (n - 1)) (y : Equiv.Perm (Fin n)) :
-    simpleRefl s * (simpleRefl s * y) = y := by
-  unfold simpleRefl; rw [← mul_assoc, Equiv.swap_mul_self, one_mul]
-
-lemma len_simple_ne {n : ℕ} (s : Fin (n - 1)) (y : Equiv.Perm (Fin n)) :
-    coxeterLen (simpleRefl s * y) ≠ coxeterLen y := by
-  have e := len_simple_mul y s
-  have hne : y⁻¹ ⟨s.val, by omega⟩ ≠ y⁻¹ ⟨s.val + 1, by omega⟩ := by
-    intro h'; have := y⁻¹.injective h'; simp [Fin.ext_iff] at this
-  split_ifs at e with h1 h2 h2
-  · exact absurd (lt_trans h1 h2) (lt_irrefl _)
-  · omega
-  · omega
-  · exact absurd (lt_of_le_of_ne (not_lt.mp h2) (Ne.symm hne)) h1
-
-lemma hecke_quad {n : ℕ} (J : Finset (Fin (n - 1))) (u : Bool) (s : Fin (n - 1))
-    (v : Equiv.Perm (Fin n) → Polynomial ℤ) (y : Equiv.Perm (Fin n)) (hy : IsMinCosetRep J y) :
-    heckeTilde J u s (heckeT J u s v) y = Polynomial.X * v y := by
-  have hne := len_simple_ne s y
-  simp only [heckeTilde, heckeT, ss_mul]
-  by_cases hsy : IsMinCosetRep J (simpleRefl s * y)
-  · by_cases hl : coxeterLen (simpleRefl s * y) < coxeterLen y
-    · have hl' : ¬ coxeterLen y < coxeterLen (simpleRefl s * y) := by omega
-      simp only [hy, hsy, hl, hl', ss_mul, ↓reduceIte]; ring
-    · have hl' : coxeterLen y < coxeterLen (simpleRefl s * y) := by omega
-      simp only [hy, hsy, hl, hl', ss_mul, ↓reduceIte]; ring
-  · cases u <;> simp only [hy, hsy, ↓reduceIte, Bool.false_eq_true] <;> ring
-
-lemma barBasis_unique {n : ℕ} (J : Finset (Fin (n - 1))) (u : Bool)
-    (B₁ B₂ : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → Polynomial ℤ)
-    (h1 : IsParabolicBarBasis J u B₁) (h2 : IsParabolicBarBasis J u B₂) :
-    ∀ y, IsMinCosetRep J y → ∀ x, B₁ y x = B₂ y x := by
-  suffices H : ∀ k, ∀ y, coxeterLen y = k → IsMinCosetRep J y → ∀ x, B₁ y x = B₂ y x from
-    fun y => H _ y rfl
+lemma deod (hy : IsMinCosetRep J y) (s : S n)
+    (l : coxeterLen (simpleRefl s * y) < coxeterLen y) :
+    IsMinCosetRep J (simpleRefl s * y) := by
+  intro t ht
+  rw [rightLt]
+  have p := (rightLt y t).mp (hy t ht)
+  have f := flipLt s p
+  have q := (simpleRefl s).injective.ne p.ne
+  apply lt_of_le_of_ne _ q
+  apply le_of_not_gt
   intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    intro y hk hy x
-    by_cases hy1 : y = 1
-    · subst hy1; rw [h1.1, h2.1]
-    · obtain ⟨s, -, hsy, hl⟩ := desc_step J y hy hy1
-      rw [h1.2.2 y hy s hsy (by omega) x, h2.2.2 y hy s hsy (by omega) x]
-      have : B₁ (simpleRefl s * y) = B₂ (simpleRefl s * y) :=
-        funext (ih _ (by omega) _ rfl hsy)
-      rw [this]
+  obtain ⟨e,g⟩ := f.mp k
+  have r := step y s
+  rw [← e, ← g] at r
+  simp at r
+  omega
 
-lemma polyRev_zero (d : ℕ) : polyRev d 0 = 0 := by simp [polyRev]
+lemma quad (s : S n) (v : W n → R) (hy : IsMinCosetRep J y) :
+    heckeTilde J u s (heckeT J u s v) y = X * v y := by
+  have hy' : IsMinCosetRep J (simpleRefl s * (simpleRefl s * y)) := by rwa [sq]
+  by_cases h : IsMinCosetRep J (simpleRefl s * y)
+  · rcases step y s with ⟨_,l⟩|⟨_,l⟩
+    all_goals
+      simp only [heckeTilde, heckeT, sq, if_pos hy', if_pos hy, if_pos h, l,
+        Nat.lt_succ_self, Nat.not_succ_lt_self, if_false, if_true]
+      ring
+  · cases u <;> simp [heckeTilde, heckeT, hy, h] <;> ring
 
-lemma polyRev_one (d : ℕ) : polyRev d 1 = Polynomial.X ^ d := by
-  unfold polyRev
-  rw [Finset.sum_eq_single 0]
-  · simp
-  · intro k _ hk; simp [Polynomial.coeff_one, hk]
-  · intro h; simp at h
+variable {B D P Q : W n → W n → R}
 
-lemma polyRev_sub (d : ℕ) (p q : Polynomial ℤ) : polyRev d (p - q) = polyRev d p - polyRev d q := by
-  unfold polyRev
-  rw [← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [Polynomial.coeff_sub, Polynomial.C_sub, sub_mul]
+lemma uniqueBar (h : IsParabolicBarBasis J u B) (k : IsParabolicBarBasis J u D)
+    (hy : IsMinCosetRep J y) : ∀ x, B y x = D y x := by
+  induction y using (measure (fun w : W n => coxeterLen w)).wf.induction with
+  | h y ih =>
+    by_cases e : y = 1
+    · subst y
+      exact fun x => (h.1 x).trans (k.1 x).symm
+    have d := mt (full y⁻¹).mp (by simpa using e)
+    simp only [IsMinCosetRep, rightLt, mem_univ, forall_const, not_forall] at d
+    obtain ⟨s,t⟩ := d
+    have l : coxeterLen (simpleRefl s * y) < coxeterLen y := by
+      have := step y s
+      omega
+    have m := deod hy s l
+    intro x
+    rw [h.2.2 y hy s m l, k.2.2 y hy s m l, funext (ih _ l m)]
 
-lemma polyRev_coeff_low (d : ℕ) (p : Polynomial ℤ) (hp : ∀ i, d ≤ 2 * i → p.coeff i = 0)
-    (k : ℕ) (hk : 2 * k < d) : (polyRev d p).coeff k = 0 := by
-  unfold polyRev
-  rw [Polynomial.finset_sum_coeff]
+lemma low (h : IsParabolicKL J B P) (hy : IsMinCosetRep J y)
+    (hz : IsMinCosetRep J z) (r : R) (d : ℕ) (l : 2*d < coxeterLen y - coxeterLen z) :
+    (polyRev (coxeterLen y - coxeterLen z) (P z y) * r).coeff d = 0 := by
+  rw [coeff_mul]
   apply Finset.sum_eq_zero
   intro i hi
-  rw [Polynomial.coeff_C_mul_X_pow]
-  split_ifs with h
-  · rw [Finset.mem_range] at hi
-    apply hp; omega
+  have t := Finset.mem_antidiagonal.mp hi
+  apply mul_eq_zero_of_left
+  rw [polyRev, finsetSum_coeff]
+  apply Finset.sum_eq_zero
+  intro j hj
+  rw [coeff_C_mul_X_pow]
+  split
+  · exact (h y hy).2.2.1 z hz (by omega) j (by omega)
   · rfl
 
-lemma mul_coeff_low (p q : Polynomial ℤ) (k : ℕ) (hp : ∀ j ≤ k, p.coeff j = 0) :
-    (p * q).coeff k = 0 := by
-  rw [Polynomial.coeff_mul]
-  apply Finset.sum_eq_zero
-  intro x hx
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-  rw [hp x.1 (by omega), zero_mul]
+open Classical in
+lemma uniqueKL
+    (tri : ∀ z x, IsMinCosetRep J z → IsMinCosetRep J x → coxeterLen z < coxeterLen x → B z x = 0)
+    (h : IsParabolicKL J B P) (k : IsParabolicKL J B Q)
+    (hx : IsMinCosetRep J x) (hy : IsMinCosetRep J y) : P x y = Q x y := by
+  induction x using (measure (fun w : W n => coxeterLen y - coxeterLen w)).wf.induction with
+  | h x ih =>
+    by_cases e : x = y
+    · subst x
+      rw [(h y hy).1,(k y hy).1]
+    by_cases l : coxeterLen y ≤ coxeterLen x
+    · rw [(h y hy).2.1 x (.inr ⟨e,l⟩),(k y hy).2.1 x (.inr ⟨e,l⟩)]
+    apply Polynomial.ext
+    intro d
+    by_cases t : coxeterLen y - coxeterLen x ≤ 2*d
+    · rw [(h y hy).2.2.1 x hx (by omega) d t, (k y hy).2.2.1 x hx (by omega) d t]
+    rw [← (h y hy).2.2.2 x hx, ← (k y hy).2.2.2 x hx, finsetSum_coeff, finsetSum_coeff]
+    apply Finset.sum_congr rfl
+    intro z hz
+    have m := (mem_filter.mp hz).2
+    rcases lt_trichotomy (coxeterLen z) (coxeterLen x) with a|a|a
+    · simp [tri z x m hx a]
+    · rw [low h hy m _ d (by omega), low k hy m _ d (by omega)]
+    · rw [ih z (show coxeterLen y - coxeterLen z < coxeterLen y - coxeterLen x by omega) m]
 
-lemma KL_unique {n : ℕ} (J : Finset (Fin (n - 1)))
-    (B P₁ P₂ : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → Polynomial ℤ)
-    (hBlow : ∀ z x, IsMinCosetRep J z → IsMinCosetRep J x → coxeterLen z < coxeterLen x → B z x = 0)
-    (h1 : IsParabolicKL J B P₁) (h2 : IsParabolicKL J B P₂) :
-    ∀ x y, IsMinCosetRep J x → IsMinCosetRep J y → P₁ x y = P₂ x y := by
-  classical
-  intro x y hx hy
-  obtain ⟨a1, b1, c1, d1⟩ := h1 y hy
-  obtain ⟨a2, b2, c2, d2⟩ := h2 y hy
-  have base : ∀ z, IsMinCosetRep J z → ¬ coxeterLen z < coxeterLen y → P₁ z y = P₂ z y := by
-    intro z hz hlt
-    by_cases hzy : z = y
-    · rw [hzy, a1, a2]
-    · rw [b1 z (Or.inr ⟨hzy, by omega⟩), b2 z (Or.inr ⟨hzy, by omega⟩)]
-  suffices H : ∀ m, ∀ x, IsMinCosetRep J x → coxeterLen y - coxeterLen x = m →
-      coxeterLen x < coxeterLen y → P₁ x y = P₂ x y by
-    by_cases hlt : coxeterLen x < coxeterLen y
-    · exact H _ x hx rfl hlt
-    · exact base x hx hlt
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro x hx hm hlt
-    have hall : ∀ z, IsMinCosetRep J z → coxeterLen x < coxeterLen z → P₁ z y = P₂ z y := by
-      intro z hz hxz
-      by_cases hzy : coxeterLen z < coxeterLen y
-      · exact ih _ (by omega) z hz rfl hzy
-      · exact base z hz hzy
-    rw [← sub_eq_zero]
-    ext k
-    rw [Polynomial.coeff_sub, Polynomial.coeff_zero]
-    by_cases hk : coxeterLen y - coxeterLen x ≤ 2 * k
-    · rw [c1 x hx hlt k hk, c2 x hx hlt k hk, sub_zero]
-    · rw [← d1 x hx, ← d2 x hx, ← Polynomial.coeff_sub, ← Finset.sum_sub_distrib,
-        Polynomial.finset_sum_coeff]
-      apply Finset.sum_eq_zero
-      intro z hz
-      have hz' : IsMinCosetRep J z := (Finset.mem_filter.mp hz).2
-      rw [← sub_mul, ← polyRev_sub]
-      rcases lt_trichotomy (coxeterLen z) (coxeterLen x) with hzx | hzx | hzx
-      · rw [hBlow z x hz' hx hzx, mul_zero, Polynomial.coeff_zero]
-      · apply mul_coeff_low
-        intro j hj
-        apply polyRev_coeff_low
-        · intro i hi
-          rw [Polynomial.coeff_sub, c1 z hz' (by omega) i (by omega),
-            c2 z hz' (by omega) i (by omega), sub_zero]
-        · omega
-      · rw [hall z hz' hzx, sub_self, polyRev_zero, zero_mul, Polynomial.coeff_zero]
+open Classical in
+lemma supportKL
+    (tri : ∀ z x, IsMinCosetRep J z → IsMinCosetRep J x → B z x ≠ 0 → BruhatLe x z)
+    (h : IsParabolicKL J B P) (hx : IsMinCosetRep J x) (hy : IsMinCosetRep J y)
+    (e : ¬ BruhatLe x y) : P x y = 0 := by
+  let U := fun w : W n => univ.filter (BruhatLe w)
+  induction x using (measure (fun w => (U w).card)).wf.induction with
+  | h x ih =>
+    by_cases l : coxeterLen y ≤ coxeterLen x
+    · exact (h y hy).2.1 x (.inr ⟨by rintro rfl; exact e fun i j => le_rfl,l⟩)
+    apply Polynomial.ext
+    intro d
+    rw [coeff_zero]
+    by_cases t : coxeterLen y - coxeterLen x ≤ 2*d
+    · exact (h y hy).2.2.1 x hx (by omega) d t
+    rw [← (h y hy).2.2.2 x hx, finsetSum_coeff]
+    apply Finset.sum_eq_zero
+    intro z hz
+    have m := (mem_filter.mp hz).2
+    by_cases eq : z = x
+    · subst z
+      exact low h hy hx _ d (by omega)
+    by_cases b : B z x = 0
+    · simp [b]
+    have p := tri z x m hx b
+    have sub : U z ⊂ U x := by
+      constructor
+      · exact fun w hw => mem_filter.mpr ⟨mem_univ _, tr p (mem_filter.mp hw).2⟩
+      · exact fun f => eq (anti (mem_filter.mp (f (mem_filter.mpr ⟨mem_univ x, fun i j => le_rfl⟩))).2 p)
+    rw [ih z (card_lt_card sub) m (fun r => e (tr p r))]
+    simp [polyRev]
 
-lemma KL_support {n : ℕ} (J : Finset (Fin (n - 1)))
-    (B P : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → Polynomial ℤ)
-    (hBd : ∀ x, IsMinCosetRep J x → B x x = 1)
-    (hBs : ∀ z x, IsMinCosetRep J z → IsMinCosetRep J x → B z x ≠ 0 → BruhatLe x z)
-    (hP : IsParabolicKL J B P) :
-    ∀ x y, IsMinCosetRep J x → IsMinCosetRep J y → P x y ≠ 0 → BruhatLe x y := by
-  classical
-  intro x y hx hy
-  obtain ⟨a1, b1, c1, d1⟩ := hP y hy
-  let up : Equiv.Perm (Fin n) → Finset (Equiv.Perm (Fin n)) := fun w => univ.filter (fun v => BruhatLe w v)
-  suffices H : ∀ k, ∀ x, IsMinCosetRep J x → (up x).card = k → P x y ≠ 0 → BruhatLe x y from
-    H _ x hx rfl
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    intro x hx hk hP0
-    by_cases hxy : x = y
-    · rw [hxy]; exact fun i j => le_rfl
-    have hlt : coxeterLen x < coxeterLen y := by
-      by_contra h
-      exact hP0 (b1 x (Or.inr ⟨hxy, by omega⟩))
-    have hex : ∃ z ∈ univ.filter (IsMinCosetRep J), z ≠ x ∧
-        polyRev (coxeterLen y - coxeterLen z) (P z y) * B z x ≠ 0 := by
-      by_contra hcon
-      push Not at hcon
-      have e := d1 x hx
-      rw [Finset.sum_eq_single x (fun z hz hzx => hcon z hz hzx)
-        (fun h => absurd (Finset.mem_filter.mpr ⟨mem_univ _, hx⟩) h), hBd x hx, mul_one] at e
-      apply hP0
-      ext k
-      rw [Polynomial.coeff_zero]
-      by_cases hk : coxeterLen y - coxeterLen x ≤ 2 * k
-      · exact c1 x hx hlt k hk
-      · rw [← e]
-        apply polyRev_coeff_low
-        · intro i hi; exact c1 x hx hlt i hi
-        · omega
-    obtain ⟨z, hz, hzx, hne⟩ := hex
-    have hz' : IsMinCosetRep J z := (Finset.mem_filter.mp hz).2
-    have hBz : B z x ≠ 0 := fun h => hne (by rw [h, mul_zero])
-    have hPz : P z y ≠ 0 := fun h => hne (by rw [h, polyRev_zero, zero_mul])
-    have hxz : BruhatLe x z := hBs z x hz' hx hBz
-    have hsub : up z ⊂ up x := by
-      rw [Finset.ssubset_iff_of_subset]
-      · refine ⟨x, ?_, ?_⟩
-        · simp only [up, Finset.mem_filter, mem_univ, true_and]; exact fun i j => le_rfl
-        · simp only [up, Finset.mem_filter, mem_univ, true_and]
-          intro hzx'
-          exact hzx (bruhat_antisymm z x hzx' hxz)
-      · intro v hv
-        simp only [up, Finset.mem_filter, mem_univ, true_and] at hv ⊢
-        exact fun i j => le_trans (hv i j) (hxz i j)
-    have hzy := ih _ (hk ▸ Finset.card_lt_card hsub) z hz' rfl hPz
-    exact fun i j => le_trans (hzy i j) (hxz i j)
+lemma oneMin : IsMinCosetRep J 1 :=
+  fun s _ => ((full (1 : W n)).mpr rfl) s (mem_univ _)
 
-/-! ## The projective-space family -/
+section Projective
+abbrev M {m : ℕ} (w : W m) := IsMinCosetRep (projParabolic m) w
+variable {v w : W (n+1)}
+abbrev lastVal (w : W (n+1)) := w (Fin.last n)
 
-lemma proj_mem {n : ℕ} (s : Fin (n - 1)) : s ∈ projParabolic n ↔ s.val + 1 < n - 1 := by
-  simp [projParabolic]
+lemma ordered (h : M w) : StrictMono (fun i : Fin n => w i.castSucc) := by
+  cases n with
+  | zero => exact fun {i} => Fin.elim0 i
+  | succ k =>
+    apply Fin.strictMono_iff_lt_succ.mpr
+    intro i
+    exact (rightLt w i.castSucc).mp (h i.castSucc (by simp [projParabolic]))
 
-lemma proj_step {n : ℕ} {x : Equiv.Perm (Fin n)} (hx : IsMinCosetRep (projParabolic n) x)
-    (p : Fin n) (hp : p.val + 1 < n - 1) : x p < x ⟨p.val + 1, by omega⟩ := by
-  rw [minRep_iff] at hx
-  exact hx ⟨p.val, by omega⟩ ((proj_mem _).mpr hp)
+lemma form (h : M w) (i : Fin n) : w i.castSucc = (lastVal w).succAbove i := by
+  apply congrFun (((ordered h).range_inj (Fin.strictMono_succAbove (lastVal w))).mp ?_) i
+  rw [Fin.range_succAbove]
+  ext j
+  obtain ⟨k,rfl⟩ := w.surjective j
+  simp [lastVal, Fin.exists_castSucc_eq]
 
-lemma proj_inc {n : ℕ} {x : Equiv.Perm (Fin n)} (hx : IsMinCosetRep (projParabolic n) x) :
-    ∀ k : ℕ, ∀ p q : Fin n, q.val = p.val + k + 1 → q.val < n - 1 → x p < x q := by
-  intro k
-  induction k with
-  | zero =>
-    intro p q hq hq'
-    have := proj_step hx p (by omega)
-    have e : (⟨p.val + 1, by omega⟩ : Fin n) = q := Fin.ext (by simp; omega)
-    rwa [e] at this
-  | succ k ih =>
-    intro p q hq hq'
-    have h1 := ih p ⟨p.val + k + 1, by omega⟩ rfl (by simp; omega)
-    have h2 := proj_step hx ⟨p.val + k + 1, by omega⟩ (by simp; omega)
-    have e : (⟨p.val + k + 1 + 1, by omega⟩ : Fin n) = q := Fin.ext (by simp; omega)
-    simp only at h2
-    rw [e] at h2
-    exact lt_trans h1 h2
+lemma len (h : M w) : coxeterLen w = n - (lastVal w).val := by
+  rw [← show #(Ioi (lastVal w)) = n - (lastVal w).val by rw [Fin.card_Ioi]; rfl]
+  have last : ∀ i j, i < j → w j < w i → j = Fin.last n := by
+    intro i j ij t
+    by_contra e
+    obtain ⟨k,rfl⟩ := Fin.exists_castSucc_eq.mpr e
+    obtain ⟨l,rfl⟩ := Fin.exists_castSucc_eq.mpr (show i ≠ Fin.last n from (ij.trans_le (Fin.le_last _)).ne)
+    exact t.not_gt (ordered h (Fin.castSucc_lt_castSucc_iff.mp ij))
+  apply card_bij (fun p _ => w p.1)
+  · rintro ⟨i,j⟩ hj
+    simp [lastVal] at hj ⊢
+    rw [← last i j hj.1 hj.2]
+    exact hj.2
+  · rintro ⟨i,j⟩ hj ⟨k,l⟩ hl e
+    simp at hj hl
+    exact Prod.ext (w.injective e) ((last _ _ hj.1 hj.2).trans (last _ _ hl.1 hl.2).symm)
+  · intro j hj
+    obtain ⟨i,rfl⟩ := w.surjective j
+    have l := mem_Ioi.mp hj
+    have e : i ≠ Fin.last n := by rintro rfl; exact lt_irrefl _ l
+    exact ⟨(i,Fin.last n),mem_filter.mpr ⟨mem_univ _, ⟨lt_of_le_of_ne (Fin.le_last i) e,l⟩⟩,rfl⟩
 
-lemma proj_lt {n : ℕ} {x : Equiv.Perm (Fin n)} (hx : IsMinCosetRep (projParabolic n) x)
-    (p q : Fin n) (hpq : p < q) (hq : q.val < n - 1) : x p < x q :=
-  proj_inc hx (q.val - p.val - 1) p q (by rw [Fin.lt_def] at hpq; omega) hq
+lemma chain (h : M v) (k : M w) (l : coxeterLen v ≤ coxeterLen w) : BruhatLe v w := by
+  rw [len h,len k] at l
+  intro i j
+  by_cases e : i = Fin.last n
+  · apply le_of_eq
+    apply card_bijective (w.trans v.symm) (w.trans v.symm).bijective
+    intro z
+    simp [e,Fin.le_last]
+  apply card_le_card
+  intro z hz
+  simp at hz ⊢
+  refine ⟨hz.1, le_trans ?_ hz.2⟩
+  obtain ⟨r,rfl⟩ := Fin.exists_castSucc_eq.mpr (show z ≠ Fin.last n from (hz.1.trans_lt (lt_of_le_of_ne (Fin.le_last i) e)).ne)
+  rw [form h,form k]
+  unfold Fin.succAbove
+  split_ifs <;> simp only [Fin.lt_def, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at * <;> omega
 
-lemma proj_len {n : ℕ} (hn : 2 ≤ n) {x : Equiv.Perm (Fin n)}
-    (hx : IsMinCosetRep (projParabolic n) x) :
-    coxeterLen x = n - 1 - (x ⟨n - 1, by omega⟩).val := by
-  set L : Fin n := ⟨n - 1, by omega⟩ with hL
-  have hq : ∀ p q : Fin n, p < q → x q < x p → q = L := by
-    intro p q hpq hqp
-    by_contra hne
-    have : q.val < n - 1 := by
-      have := q.isLt
-      have : q.val ≠ n - 1 := fun e => hne (Fin.ext e)
-      omega
-    exact absurd (proj_lt hx p q hpq this) (not_lt.mpr hqp.le)
-  have hc : (univ.filter (fun v : Fin n => x L < v)).card = n - 1 - (x L).val := by
-    have : univ.filter (fun v : Fin n => x L < v) = Finset.Ioi (x L) := by ext; simp
-    rw [this, Fin.card_Ioi]
-  rw [← hc]
-  unfold coxeterLen
-  apply Finset.card_nbij' (fun p => x p.1) (fun v => (x⁻¹ v, L))
-  · rintro ⟨p, q⟩ h
-    rw [Finset.mem_coe, Finset.mem_filter] at h ⊢
-    refine ⟨mem_univ _, ?_⟩
-    have := hq p q h.2.1 h.2.2
-    rw [this] at h
-    exact h.2.2
-  · intro v h
-    rw [Finset.mem_coe, Finset.mem_filter] at h ⊢
-    refine ⟨mem_univ _, ?_, ?_⟩
-    · have hv : x⁻¹ v ≠ L := by
-        intro e; have h2 := h.2; rw [← e] at h2; simp at h2
-      rw [Fin.lt_def]
-      have := (x⁻¹ v).isLt
-      have : (x⁻¹ v).val ≠ n - 1 := fun e => hv (Fin.ext e)
-      simp only [hL]
-      omega
-    · simpa using h.2
-  · rintro ⟨p, q⟩ h
-    rw [Finset.mem_coe, Finset.mem_filter] at h
-    have := hq p q h.2.1 h.2.2
-    simp [this]
-  · intro v _; simp
+lemma inj (h : M v) (k : M w) (e : coxeterLen v = coxeterLen w) : v = w :=
+  anti (chain h k e.le) (chain k h e.ge)
 
-def restrictP {n : ℕ} (w : Equiv.Perm (Fin n)) : Fin (n - 1) → Fin n :=
-  fun p => w (Fin.castLE (Nat.sub_le n 1) p)
+lemma chainIff (h : M v) (k : M w) : BruhatLe v w ↔ coxeterLen v ≤ coxeterLen w := by
+  refine ⟨fun p => ?_,chain h k⟩
+  by_contra! l
+  exact l.ne (congrArg coxeterLen (anti (chain k h l.le) p))
 
-lemma restrictP_mono {n : ℕ} {w : Equiv.Perm (Fin n)} (hw : IsMinCosetRep (projParabolic n) w) :
-    StrictMono (restrictP w) := by
-  intro p q hpq
-  apply proj_lt hw
-  · exact hpq
-  · exact q.isLt
-
-lemma restrictP_range {n : ℕ} (hn : 2 ≤ n) (w : Equiv.Perm (Fin n)) :
-    Set.range (restrictP w) = {v | v ≠ w ⟨n - 1, by omega⟩} := by
-  ext v
-  simp only [Set.mem_range, Set.mem_setOf_eq, restrictP]
+lemma move (h : M w) (s : S (n+1)) :
+    M (simpleRefl s * w) ↔ lastVal w = a s ∨ lastVal w = b s := by
   constructor
-  · rintro ⟨p, rfl⟩ e
-    have := w.injective e
-    rw [Fin.ext_iff] at this
-    simp at this
+  · intro k
+    by_contra! e
+    have t : lastVal (simpleRefl s * w) = lastVal w :=
+      Equiv.swap_apply_of_ne_of_ne e.1 e.2
+    have l := len k
+    rw [t,← len h] at l
+    have := step w s
     omega
-  · intro hv
-    have h1 : w⁻¹ v ≠ ⟨n - 1, by omega⟩ := by intro e; apply hv; rw [← e]; simp
-    have h2 := (w⁻¹ v).isLt
-    have h3 : (w⁻¹ v).val ≠ n - 1 := fun e => h1 (Fin.ext e)
-    refine ⟨⟨(w⁻¹ v).val, by omega⟩, ?_⟩
-    have : Fin.castLE (Nat.sub_le n 1) (⟨(w⁻¹ v).val, by omega⟩ : Fin (n - 1)) = w⁻¹ v := Fin.ext rfl
-    rw [this]; simp
+  · intro e r hr
+    rw [rightLt]
+    have p := (rightLt w r).mp (h r hr)
+    apply lt_of_le_of_ne _ ((simpleRefl s).injective.ne p.ne)
+    apply le_of_not_gt
+    intro f
+    obtain ⟨i,j⟩ := (flipLt s p).mp f
+    simp [projParabolic] at hr
+    rcases e with e|e
+    · have := w.injective (e.trans i.symm)
+      simp [a,Fin.ext_iff] at this
+      omega
+    · have := w.injective (e.trans j.symm)
+      simp [b,Fin.ext_iff] at this
+      omega
 
-lemma proj_inj {n : ℕ} (hn : 2 ≤ n) {x z : Equiv.Perm (Fin n)}
-    (hx : IsMinCosetRep (projParabolic n) x) (hz : IsMinCosetRep (projParabolic n) z)
-    (h : x ⟨n - 1, by omega⟩ = z ⟨n - 1, by omega⟩) : x = z := by
-  have := ((restrictP_mono hx).range_inj (restrictP_mono hz)).mp
-    (by rw [restrictP_range hn, restrictP_range hn, h])
-  ext c
-  by_cases hc : c.val < n - 1
-  · have e := congrFun this ⟨c.val, hc⟩
-    have e2 : Fin.castLE (Nat.sub_le n 1) (⟨c.val, hc⟩ : Fin (n - 1)) = c := Fin.ext rfl
-    simp only [restrictP, e2] at e
-    rw [e]
-  · have : c = ⟨n - 1, by omega⟩ := Fin.ext (by have := c.isLt; simp; omega)
-    rw [this, h]
+lemma existsLen (m : ℕ) (l : m ≤ n) : ∃ w : W (n+1), M w ∧ coxeterLen w = m := by
+  induction m with
+  | zero => exact ⟨1,oneMin,unitLen⟩
+  | succ m ih =>
+    obtain ⟨w,h,e⟩ := ih (by omega)
+    rw [len h] at e
+    let s : S (n+1) := ⟨n-m-1,by omega⟩
+    have g : lastVal w = b s := Fin.ext (by simp [s]; omega)
+    have k := (move h s).mpr (.inr g)
+    refine ⟨_,k,?_⟩
+    have t : lastVal (simpleRefl s * w) = a s := by
+      change Equiv.swap (a s) (b s) (lastVal w) = _
+      rw [g,Equiv.swap_apply_right]
+    rw [len k,t]
+    simp [s]
+    omega
 
-lemma proj_lenInj {n : ℕ} (hn : 2 ≤ n) {x z : Equiv.Perm (Fin n)}
-    (hx : IsMinCosetRep (projParabolic n) x) (hz : IsMinCosetRep (projParabolic n) z)
-    (h : coxeterLen x = coxeterLen z) : x = z := by
-  rw [proj_len hn hx, proj_len hn hz] at h
-  apply proj_inj hn hx hz
-  have := (x ⟨n - 1, by omega⟩).isLt
-  have := (z ⟨n - 1, by omega⟩).isLt
-  exact Fin.ext (by omega)
+def c (u : Bool) : R := if u then 1 else -X
+def f (u : Bool) (m i : ℕ) : R :=
+  if i = m then 1 else if i < m then (1-X) * c u ^ (m-i-1) else 0
+def g (u : Bool) (m i : ℕ) : R :=
+  if i = m ∨ (i < m ∧ (u = true ∨ m = i+1)) then 1 else 0
 
-lemma proj_last {n : ℕ} (hn : 2 ≤ n) (s : Fin (n - 1)) {w : Equiv.Perm (Fin n)}
-    (hw : IsMinCosetRep (projParabolic n) w)
-    (hsw : IsMinCosetRep (projParabolic n) (simpleRefl s * w)) :
-    w ⟨n - 1, by omega⟩ = ⟨s.val, by omega⟩ ∨ w ⟨n - 1, by omega⟩ = ⟨s.val + 1, by omega⟩ := by
-  by_contra hcon
-  push Not at hcon
-  have e : (simpleRefl s * w) ⟨n - 1, by omega⟩ = w ⟨n - 1, by omega⟩ := by
-    simp only [Equiv.Perm.mul_apply, simpleRefl]
-    exact Equiv.swap_apply_of_ne_of_ne hcon.1 hcon.2
-  have h2 := proj_inj hn hsw hw e
-  have h3 : simpleRefl s = 1 := by
-    have := congrArg (· * w⁻¹) h2
-    simpa using this
-  have h4 := congrArg (fun f => f ⟨s.val, by omega⟩) h3
-  simp only [simpleRefl, Equiv.swap_apply_left, Equiv.Perm.one_apply, Fin.ext_iff] at h4
+open Classical
+def bar (u : Bool) (v w : W (n+1)) : R :=
+  if M w then f u (coxeterLen v) (coxeterLen w) else 0
+def pol (u : Bool) (w v : W (n+1)) : R :=
+  if M w then g u (coxeterLen v) (coxeterLen w) else 0
+
+lemma shift (s : S (n+1)) (h : M w) :
+    M (simpleRefl s * w) ↔
+      coxeterLen w = n - s.val ∨ coxeterLen w + 1 = n - s.val := by
+  rw [move h, len h]
+  simp only [Fin.ext_iff, a, b]
   omega
 
-lemma proj_S {n : ℕ} (hn : 2 ≤ n) (s : Fin (n - 1)) {x y : Equiv.Perm (Fin n)}
-    (hy : IsMinCosetRep (projParabolic n) y)
-    (hsy : IsMinCosetRep (projParabolic n) (simpleRefl s * y))
-    (hx : IsMinCosetRep (projParabolic n) x)
-    (hsx : IsMinCosetRep (projParabolic n) (simpleRefl s * x)) :
-    x = y ∨ x = simpleRefl s * y := by
-  have hne : (⟨s.val, by omega⟩ : Fin n) ≠ ⟨s.val + 1, by omega⟩ := by simp [Fin.ext_iff]
-  rcases proj_last hn s hy hsy with h1 | h1 <;> rcases proj_last hn s hx hsx with h2 | h2
-  · left; exact proj_inj hn hx hy (h2.trans h1.symm)
-  · right; apply proj_inj hn hx hsy
-    simp only [Equiv.Perm.mul_apply, simpleRefl, h1, h2, Equiv.swap_apply_left]
-  · right; apply proj_inj hn hx hsy
-    simp only [Equiv.Perm.mul_apply, simpleRefl, h1, h2, Equiv.swap_apply_right]
-  · left; exact proj_inj hn hx hy (h2.trans h1.symm)
+lemma after (s : S (n+1)) (h : M w) (k : M (simpleRefl s * w)) :
+    coxeterLen w + coxeterLen (simpleRefl s * w) + 1 = 2*(n-s.val) := by
+  rw [len h, len k]
+  change _ + (n - (Equiv.swap (a s) (b s) (lastVal w)).val) + 1 = _
+  rcases (move h s).mp k with e|e <;> rw [e] <;> simp [a,b] <;> omega
 
-lemma proj_top {n : ℕ} (hn : 2 ≤ n) :
-    ∃ z, IsMinCosetRep (projParabolic n) z ∧ coxeterLen z = n - 1 := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hL : (⟨m + 1 - 1, by omega⟩ : Fin (m + 1)) = Fin.last m := Fin.ext (by simp)
-  have hW : IsMinCosetRep (projParabolic (m + 1)) (finRotate (m + 1)) := by
-    rw [minRep_iff]
-    intro s hs
-    rw [proj_mem] at hs
-    have h1 : (⟨s.val, by omega⟩ : Fin (m + 1)) ≠ Fin.last m := by
-      simp [Fin.ext_iff]; omega
-    have h2 : (⟨s.val + 1, by omega⟩ : Fin (m + 1)) ≠ Fin.last m := by
-      simp [Fin.ext_iff]; omega
-    rw [Fin.lt_def, coe_finRotate_of_ne_last h1, coe_finRotate_of_ne_last h2]
-    simp
-  refine ⟨finRotate (m + 1), hW, ?_⟩
-  rw [proj_len (by omega) hW, hL, finRotate_last]
-  simp
-
-lemma proj_exists {n : ℕ} (hn : 2 ≤ n) :
-    ∀ j, j ≤ n - 1 → ∃ z, IsMinCosetRep (projParabolic n) z ∧ coxeterLen z = n - 1 - j := by
-  intro j
-  induction j with
-  | zero => intro _; simpa using proj_top hn
-  | succ j ih =>
-    intro hj
-    obtain ⟨z, hz, hl⟩ := ih (by omega)
-    have hz1 : z ≠ 1 := by intro e; rw [e, len_one] at hl; omega
-    obtain ⟨s, -, hsz, hl'⟩ := desc_step _ z hz hz1
-    exact ⟨_, hsz, by omega⟩
-
-lemma proj_sum_len {n : ℕ} (hn : 2 ≤ n) [DecidablePred (IsMinCosetRep (projParabolic n))]
-    (g : ℕ → Polynomial ℤ) :
-    ∑ z ∈ univ.filter (IsMinCosetRep (projParabolic n)), g (coxeterLen z) =
-      ∑ k ∈ range n, g k := by
-  rw [← Finset.sum_image (g := coxeterLen) (f := g)]
-  · congr 1
-    ext k
-    simp only [Finset.mem_image, Finset.mem_filter, mem_univ, true_and, Finset.mem_range]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      rw [proj_len hn hz]; omega
-    · intro hk
-      obtain ⟨z, hz, hl⟩ := proj_exists hn (n - 1 - k) (by omega)
-      exact ⟨z, hz, by omega⟩
-  · intro x hx z hz h
-    exact proj_lenInj hn (Finset.mem_filter.mp hx).2 (Finset.mem_filter.mp hz).2 h
-
-lemma proj_chain {n : ℕ} (hn : 2 ≤ n) :
-    ∀ k, ∀ x y : Equiv.Perm (Fin n), IsMinCosetRep (projParabolic n) x →
-      IsMinCosetRep (projParabolic n) y → coxeterLen y = coxeterLen x + k → BruhatLe x y := by
-  intro k
-  induction k with
-  | zero =>
-    intro x y hx hy h
-    rw [proj_lenInj hn hx hy (by omega)]
-    exact fun i j => le_rfl
-  | succ k ih =>
-    intro x y hx hy h
-    have hy1 : y ≠ 1 := by intro e; rw [e, len_one] at h; omega
-    obtain ⟨s, hd, hsy, hl⟩ := desc_step _ y hy hy1
-    have h1 := ih x _ hx hsy (by omega)
-    have h2 := bruhat_one_le_simple y s hd
-    exact fun i j => le_trans (h2 i j) (h1 i j)
-
-lemma proj_bruhat_iff {n : ℕ} (hn : 2 ≤ n) {x y : Equiv.Perm (Fin n)}
-    (hx : IsMinCosetRep (projParabolic n) x) (hy : IsMinCosetRep (projParabolic n) y) :
-    BruhatLe x y ↔ coxeterLen x ≤ coxeterLen y := by
-  constructor
-  · intro h
-    by_contra hc
-    have h2 := proj_chain hn (coxeterLen x - coxeterLen y) y x hy hx (by omega)
-    have := bruhat_antisymm x y h h2
-    rw [this] at hc; omega
-  · intro h
-    exact proj_chain hn (coxeterLen y - coxeterLen x) x y hx hy (by omega)
-
-noncomputable def kap (u : Bool) : Polynomial ℤ := (if u then Polynomial.X else -1) - (Polynomial.X - 1)
-
-noncomputable def fB (u : Bool) (b a : ℕ) : Polynomial ℤ :=
-  if a = b then 1 else if a < b then (1 - Polynomial.X) * kap u ^ (b - a - 1) else 0
-
-lemma fB_self (u : Bool) (b : ℕ) : fB u b b = 1 := by simp [fB]
-
-lemma fB_succ (u : Bool) (a : ℕ) : fB u (a + 1) a = 1 - Polynomial.X := by simp [fB]
-
-lemma fB_gt (u : Bool) {a b : ℕ} (h : b < a) : fB u b a = 0 := by
-  unfold fB; rw [if_neg (by omega), if_neg (by omega)]
-
-lemma fB_step (u : Bool) {a b : ℕ} (h1 : a ≠ b) (h2 : a ≠ b + 1) :
-    fB u (b + 1) a = kap u * fB u b a := by
-  unfold fB
-  rw [if_neg h2, if_neg h1]
-  by_cases h : a < b
-  · rw [if_pos (by omega), if_pos h, show b + 1 - a - 1 = (b - a - 1) + 1 by omega, pow_succ]
+lemma fstep (u : Bool) (i m : ℕ) (e : i ≠ m+1) (d : i ≠ m) :
+    f u (m+1) i = c u * f u m i := by
+  by_cases l : i < m
+  · simp only [f, if_neg e, if_neg d, if_pos l, if_pos (show i < m+1 by omega),
+      show m+1-i-1 = m-i-1+1 by omega, pow_succ]
     ring
-  · rw [if_neg (by omega), if_neg h, mul_zero]
+  simp [f,e,d,l,show ¬ i < m+1 by omega]
 
-lemma kap_true : kap true = 1 := by simp [kap]
+lemma barOK (u : Bool) : IsParabolicBarBasis (projParabolic (n+1)) u (@bar n u) := by
+  refine ⟨?_,?_,?_⟩
+  · intro w
+    by_cases e : w = 1
+    · subst w
+      simp [bar,show M (1 : W (n+1)) from oneMin,f]
+    rw [if_neg e,bar]
+    split
+    next h =>
+      have t : coxeterLen w ≠ 0 := fun p => e (inj h oneMin (p.trans unitLen.symm))
+      simp [unitLen,f,t]
+    rfl
+  · intro _ _ e
+    exact if_neg e
+  intro v hv s hs l w
+  have t := after s hv hs
+  have z := step v s
+  have lv : coxeterLen v = coxeterLen (simpleRefl s * v) + 1 := by omega
+  by_cases h : M w
+  · rw [heckeTilde, heckeT, if_pos h, bar, if_pos h]
+    dsimp only
+    by_cases k : M (simpleRefl s * w)
+    · rw [if_pos k,bar,if_pos h,bar,if_pos k]
+      have r := after s h k
+      have q := step w s
+      split
+      · rw [show coxeterLen w = coxeterLen v by omega,
+            show coxeterLen (simpleRefl s * w) = coxeterLen (simpleRefl s * v) by omega]
+        simp [f,show coxeterLen v ≠ coxeterLen (simpleRefl s * v) by omega, l.not_gt]
+      · rw [show coxeterLen w = coxeterLen (simpleRefl s * v) by omega,
+            show coxeterLen (simpleRefl s * w) = coxeterLen v by omega,lv]
+        simp [f]
+    rw [if_neg k,bar,if_pos h,lv]
+    rw [shift s h] at k
+    rw [fstep u _ _ (by omega) (by omega)]
+    cases u <;> simp [c] <;> ring
+  · simp only [heckeTilde,heckeT,bar, if_neg h, mul_zero, sub_zero]
 
-lemma kap_false : kap false = -Polynomial.X := by simp [kap]; ring
+lemma rev0 (d : ℕ) : polyRev d 0 = 0 := by simp [polyRev]
+lemma rev1 (d : ℕ) : polyRev d 1 = X^d := by
+  simp [polyRev,coeff_one,ite_mul]
 
-open Classical in
-noncomputable def projB (n : ℕ) (u : Bool) (y x : Equiv.Perm (Fin n)) : Polynomial ℤ :=
-  if IsMinCosetRep (projParabolic n) x then fB u (coxeterLen y) (coxeterLen x) else 0
+def weight (u : Bool) (m j : ℕ) := polyRev (m-j) (g u m j)
 
-lemma projB_bar {n : ℕ} (hn : 2 ≤ n) (u : Bool) :
-    IsParabolicBarBasis (projParabolic n) u (projB n u) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    unfold projB
-    rw [len_one]
-    by_cases hx : IsMinCosetRep (projParabolic n) x
-    · rw [if_pos hx]
-      by_cases h1 : x = 1
-      · subst h1; simp [fB, len_one]
-      · rw [if_neg h1]
-        have : coxeterLen x ≠ 0 := fun h => h1 (len_eq_zero x h)
-        unfold fB; rw [if_neg this, if_neg (by omega)]
-    · rw [if_neg hx]
-      have : x ≠ 1 := fun h => hx (h ▸ minRep_one _)
-      rw [if_neg this]
-  · intro y x hx; simp [projB, hx]
-  · intro y hy s hsy hlt x
-    obtain ⟨_, hb⟩ := left_desc_of_lt y s hlt
-    simp only [heckeTilde, heckeT]
-    by_cases hx : IsMinCosetRep (projParabolic n) x
-    · by_cases hsx : IsMinCosetRep (projParabolic n) (simpleRefl s * x)
-      · rcases proj_S hn s hy hsy hx hsx with rfl | rfl
-        · simp only [projB, hx, hsy, hlt, ↓reduceIte]
-          rw [← hb, fB_self, fB_self]; ring
-        · have hnl : ¬ coxeterLen y < coxeterLen (simpleRefl s * y) := by omega
-          simp only [ss_mul, projB, hx, hy, hnl, ↓reduceIte]
-          rw [← hb, fB_succ, fB_gt _ (by omega), fB_self]; ring
-      · have h1 : coxeterLen x ≠ coxeterLen y := by
-          intro e; rw [proj_lenInj hn hx hy e] at hsx; exact hsx hsy
-        have h2 : coxeterLen x ≠ coxeterLen (simpleRefl s * y) := by
-          intro e; rw [proj_lenInj hn hx hsy e, ss_mul] at hsx; exact hsx hy
-        simp only [projB, hx, hsx, ↓reduceIte]
-        rw [← hb, fB_step u h2 (by omega)]
-        simp only [kap]; ring
-    · simp [projB, hx]
+lemma weightStep (u : Bool) (m j : ℕ) :
+    weight u (m+1) j = (if j = m+1 then 1 else 0) +
+      X * (if u then weight u m j else if j = m then 1 else 0) := by
+  cases u
+  · simp only [weight,g,Bool.false_eq_true,false_or,if_false]
+    split_ifs <;> first | omega | simp [rev1,show m+1-j = 1 by omega] | skip
+    all_goals simp_all [rev0,rev1]
+  · rcases lt_or_ge m j with l|l
+    · simp [weight,g,show ¬ j < m+1 by omega, l.ne',l.not_gt,rev0]
+      split <;> simp_all [rev0,rev1]
+    · have h : j = m ∨ j < m := by omega
+      simp [weight,g,h,show j < m+1 by omega, show j ≠ m+1 by omega,
+        rev1,show m+1-j = m-j+1 by omega,pow_succ,mul_comm]
 
-open Classical in
-noncomputable def projPf (n : ℕ) (x y : Equiv.Perm (Fin n)) : Polynomial ℤ :=
-  if IsMinCosetRep (projParabolic n) x then
-    (if coxeterLen y = coxeterLen x ∨ coxeterLen y = coxeterLen x + 1 then 1 else 0) else 0
+lemma delta (m : ℕ) (l : m ≤ n) (p : ℕ → R) :
+    ∑ z ∈ univ.filter (@M (n+1)), (if coxeterLen z = m then (1:R) else 0) * p (coxeterLen z) = p m := by
+  obtain ⟨w,h,e⟩ := existsLen m l
+  rw [Finset.sum_eq_single_of_mem w (mem_filter.mpr ⟨mem_univ _,h⟩)]
+  · simp [e]
+  intro v hv ne
+  have t : coxeterLen v ≠ m := fun q => ne (inj (mem_filter.mp hv).2 h (q.trans e.symm))
+  simp [t]
 
-open Classical in
-noncomputable def projPt (n : ℕ) (x y : Equiv.Perm (Fin n)) : Polynomial ℤ :=
-  if IsMinCosetRep (projParabolic n) x then (if coxeterLen x ≤ coxeterLen y then 1 else 0) else 0
-
-lemma idF (n b a : ℕ) (hb : b < n) :
-    ∑ k ∈ range n, polyRev (b - k) (if b = k ∨ b = k + 1 then 1 else 0) * fB false k a =
-      if b = a ∨ b = a + 1 then 1 else 0 := by
-  rw [← Finset.sum_subset (s₁ := range (b + 1)) (Finset.range_subset_range.mpr (by omega))]
-  · obtain _ | c := b
-    · simp only [zero_add, Finset.sum_range_one, Nat.sub_zero, true_or, ↓reduceIte, polyRev_one,
-        pow_zero, one_mul]
-      unfold fB
-      by_cases ha : a = 0
-      · simp [ha]
-      · rw [if_neg ha, if_neg (by omega), if_neg (by omega)]
-    · rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_eq_zero]
-      · simp only [Nat.sub_self, true_or, or_true, ↓reduceIte, polyRev_one, pow_zero, one_mul,
-          show c + 1 - c = 1 by omega, pow_one, zero_add]
-        rcases lt_trichotomy a c with h | h | h
-        · rw [fB_step false (by omega) (by omega), kap_false, if_neg (by omega)]; ring
-        · subst h; rw [fB_self, fB_succ, if_pos (Or.inr rfl)]; ring
-        · rcases Nat.lt_or_ge (c + 1) a with h' | h'
-          · rw [fB_gt _ h, fB_gt _ h', if_neg (by omega)]; ring
-          · have : a = c + 1 := by omega
-            subst this
-            rw [fB_gt _ h, fB_self, if_pos (Or.inl rfl)]; ring
-      · intro k hk
-        rw [Finset.mem_range] at hk
-        rw [if_neg (by omega), polyRev_zero, zero_mul]
-  · intro k _ hk
-    rw [Finset.mem_range] at hk
-    rw [if_neg (by omega), polyRev_zero, zero_mul]
-
-lemma idT_aux (a : ℕ) : ∀ b : ℕ,
-    ∑ k ∈ range (b + 1), Polynomial.X ^ (b - k) * fB true k a = if a ≤ b then 1 else 0 := by
-  intro b
-  induction b with
+lemma conv (u : Bool) (m i : ℕ) (l : m ≤ n) :
+    ∑ z ∈ univ.filter (@M (n+1)), weight u m (coxeterLen z) * f u (coxeterLen z) i = g u m i := by
+  induction m with
   | zero =>
-    simp only [zero_add, Finset.sum_range_one, Nat.sub_zero, pow_zero, one_mul]
-    unfold fB
-    by_cases ha : a = 0
-    · simp [ha]
-    · rw [if_neg ha, if_neg (by omega), if_neg (by omega)]
-  | succ b ih =>
-    rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, one_mul]
-    have : ∑ k ∈ range (b + 1), Polynomial.X ^ (b + 1 - k) * fB true k a =
-        Polynomial.X * ∑ k ∈ range (b + 1), Polynomial.X ^ (b - k) * fB true k a := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro k hk
-      rw [Finset.mem_range] at hk
-      rw [show b + 1 - k = (b - k) + 1 by omega, pow_succ]; ring
-    rw [this, ih]
-    by_cases h : a ≤ b
-    · rw [if_pos h, if_pos (by omega)]
-      unfold fB
-      rw [if_neg (by omega), if_pos (by omega), kap_true, one_pow]; ring
-    · rw [if_neg h]
-      by_cases h' : a = b + 1
-      · subst h'; rw [fB_self, if_pos le_rfl]; ring
-      · rw [fB_gt _ (by omega), if_neg (by omega)]; ring
+    have e : ∀ j, weight u 0 j = if j = 0 then 1 else 0 := by
+      intro j
+      simp [weight,g]
+      split <;> simp_all [rev0,rev1]
+    simp_rw [e]
+    rw [delta 0 l (fun j => f u j i)]
+    simp [f,g]
+  | succ m ih =>
+    simp_rw [weightStep,add_mul,mul_assoc]
+    rw [Finset.sum_add_distrib,delta _ l (fun j => f u j i),← Finset.mul_sum]
+    cases u
+    · simp only [Bool.false_eq_true, if_false]
+      rw [delta _ (show m ≤ n by omega) (fun j => f false j i)]
+      by_cases e : i = m+1
+      · subst i
+        simp [f,g]
+      by_cases d : i = m
+      · subst i
+        simp [f,g]
+      rw [fstep _ _ _ e d]
+      simp [c,g,e,Ne.symm d]
+    · simp only [if_true]
+      rw [ih (by omega)]
+      rcases lt_trichotomy i (m+1) with t|t|t
+      · have h : i = m ∨ i < m := by omega
+        simp [g,f,c,t,h,t.ne]
+      · subst i
+        simp [g,f]
+      · simp [g,f,t.ne',t.not_gt,show i ≠ m by omega,show ¬i < m by omega]
 
-lemma idT (n b a : ℕ) (hb : b < n) :
-    ∑ k ∈ range n, polyRev (b - k) (if k ≤ b then 1 else 0) * fB true k a =
-      if a ≤ b then 1 else 0 := by
-  rw [← Finset.sum_subset (s₁ := range (b + 1)) (Finset.range_subset_range.mpr (by omega))]
-  · rw [← idT_aux a b]
-    apply Finset.sum_congr rfl
-    intro k hk
-    rw [Finset.mem_range] at hk
-    rw [if_pos (by omega), polyRev_one]
-  · intro k _ hk
-    rw [Finset.mem_range] at hk
-    rw [if_neg (by omega), polyRev_zero, zero_mul]
-
-lemma proj_KL_false {n : ℕ} (hn : 2 ≤ n) :
-    IsParabolicKL (projParabolic n) (projB n false) (projPf n) := by
-  classical
-  intro y hy
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp [projPf, hy]
-  · intro x hx
-    unfold projPf
-    rcases hx with hx | ⟨hxy, hle⟩
-    · rw [if_neg hx]
-    · split_ifs with h1 h2
-      · exfalso
-        rcases h2 with h2 | h2
-        · exact hxy (proj_lenInj hn h1 hy h2.symm)
-        · omega
-      · rfl
-      · rfl
-  · intro x hx hlt d hd
-    unfold projPf
-    split_ifs <;> simp [Polynomial.coeff_one] <;> omega
-  · intro x hx
-    rw [show projPf n x y = (if coxeterLen y = coxeterLen x ∨ coxeterLen y = coxeterLen x + 1
-      then 1 else 0) by simp [projPf, hx]]
-    rw [← idF n (coxeterLen y) (coxeterLen x) (by rw [proj_len hn hy]; omega)]
-    rw [← @proj_sum_len n hn (Classical.decPred _) (fun k => polyRev (coxeterLen y - k)
-      (if coxeterLen y = k ∨ coxeterLen y = k + 1 then 1 else 0) * fB false k (coxeterLen x))]
+lemma polOK (u : Bool) : IsParabolicKL (projParabolic (n+1)) (@bar n u) (pol u) := by
+  intro v hv
+  change M v at hv
+  refine ⟨by simp [pol,hv,g],?_,?_,?_⟩
+  · rintro w (h|⟨ne,l⟩)
+    · exact if_neg h
+    rw [pol]
+    split
+    next hw => simp [g,l.not_gt,mt (inj hw hv) ne]
+    rfl
+  · intro w hw l d hd
+    have e : d ≠ 0 := by omega
+    unfold pol g
+    split_ifs <;> simp [coeff_one,e]
+  · intro w hw
+    change M w at hw
+    rw [pol,if_pos hw]
+    refine Eq.trans ?_ (conv u _ _ (show coxeterLen v ≤ n by rw [len hv]; omega))
     apply Finset.sum_congr rfl
     intro z hz
-    have hz' := (Finset.mem_filter.mp hz).2
-    simp [projPf, projB, hz', hx]
+    rw [pol,if_pos (show M z from (mem_filter.mp hz).2),bar,if_pos hw]
+    rfl
 
-lemma proj_KL_true {n : ℕ} (hn : 2 ≤ n) :
-    IsParabolicKL (projParabolic n) (projB n true) (projPt n) := by
-  classical
-  intro y hy
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp [projPt, hy]
-  · intro x hx
-    unfold projPt
-    rcases hx with hx | ⟨hxy, hle⟩
-    · rw [if_neg hx]
-    · split_ifs with h1 h2
-      · exact absurd (proj_lenInj hn h1 hy (by omega)) hxy
-      · rfl
-      · rfl
-  · intro x hx hlt d hd
-    unfold projPt
-    split_ifs <;> simp [Polynomial.coeff_one] <;> omega
-  · intro x hx
-    rw [show projPt n x y = (if coxeterLen x ≤ coxeterLen y then 1 else 0) by simp [projPt, hx]]
-    rw [← idT n (coxeterLen y) (coxeterLen x) (by rw [proj_len hn hy]; omega)]
-    rw [← @proj_sum_len n hn (Classical.decPred _) (fun k => polyRev (coxeterLen y - k)
-      (if k ≤ coxeterLen y then 1 else 0) * fB true k (coxeterLen x))]
-    apply Finset.sum_congr rfl
-    intro z hz
-    have hz' := (Finset.mem_filter.mp hz).2
-    simp [projPt, projB, hz', hx]
+end Projective
 
-lemma part3 : ∀ n : ℕ, 2 ≤ n →
-      ∃ B P, IsParabolicBarBasis (projParabolic n) false B ∧
-        IsParabolicKL (projParabolic n) B P ∧
-        (∀ x y, IsMinCosetRep (projParabolic n) x → IsMinCosetRep (projParabolic n) y →
-          P x y = (if coxeterLen y = coxeterLen x ∨ coxeterLen y = coxeterLen x + 1 then 1 else 0) ∧
-          (P x y ≠ 0 ↔ coxeterLen y = coxeterLen x ∨ coxeterLen y = coxeterLen x + 1)) ∧
-        (3 ≤ n → ∃ x y, IsMinCosetRep (projParabolic n) x ∧ IsMinCosetRep (projParabolic n) y ∧
-          BruhatLe x y ∧ x ≠ y ∧ P x y = 0) := by
-  intro n hn
-  refine ⟨projB n false, projPf n, projB_bar hn false, proj_KL_false hn, ?_, ?_⟩
-  · intro x y hx hy
-    have e : projPf n x y = (if coxeterLen y = coxeterLen x ∨ coxeterLen y = coxeterLen x + 1
-      then 1 else 0) := by simp [projPf, hx]
-    refine ⟨e, ?_⟩
-    rw [e]; split_ifs with h <;> simp [h]
-  · intro h3
-    obtain ⟨y, hy, hl⟩ := proj_top hn
-    refine ⟨1, y, minRep_one _, hy, ?_, ?_, ?_⟩
-    · exact (proj_bruhat_iff hn (minRep_one _) hy).mpr (by rw [len_one]; omega)
-    · intro e; rw [← e, len_one] at hl; omega
-    · simp [projPf, minRep_one, len_one]; omega
+abbrev I := Fin 6
+def E : I → W 4 :=
+  let r := @simpleRefl 4
+  ![1,r 1,r 2 * r 1,r 0 * r 1,r 0 * (r 2 * r 1),r 1 * (r 0 * (r 2 * r 1))]
+def F : I → W 3 :=
+  let r := @simpleRefl 3
+  ![1,r 0,r 1,r 0 * r 1,r 1 * r 0,r 0 * (r 1 * r 0)]
+def L : I → ℕ := ![0,1,2,2,3,4]
+def K : I → ℕ := ![0,1,1,2,2,3]
+def A : Fin 3 → I → I :=
+  ![![0,3,4,1,2,5],![1,0,2,3,5,4],![0,2,1,4,3,5]]
+def D3 : Fin 2 → I → I := ![![1,0,3,2,5,4],![2,4,0,5,1,3]]
 
-lemma part4 : ∀ n : ℕ, 2 ≤ n →
-      ∃ B P, IsParabolicBarBasis (projParabolic n) true B ∧
-        IsParabolicKL (projParabolic n) B P ∧
-        (∀ x y, IsMinCosetRep (projParabolic n) x → IsMinCosetRep (projParabolic n) y →
-          (BruhatLe x y → P x y = 1) ∧ (¬ BruhatLe x y → P x y = 0) ∧
-          (P x y ≠ 0 ↔ BruhatLe x y)) := by
-  intro n hn
-  refine ⟨projB n true, projPt n, projB_bar hn true, proj_KL_true hn, ?_⟩
-  intro x y hx hy
-  have e : projPt n x y = (if coxeterLen x ≤ coxeterLen y then 1 else 0) := by simp [projPt, hx]
-  rw [e, proj_bruhat_iff hn hx hy]
-  refine ⟨fun h => by simp [h], fun h => by simp [h], ?_⟩
-  split_ifs with h <;> simp [h]
+structure Model (J : Finset (S n)) (e : I → W n) (l : I → ℕ) (d : S n → I → I) : Prop where
+  start : e 0 = 1
+  allMin : ∀ i, IsMinCosetRep J (e i)
+  onto : ∀ w, IsMinCosetRep J w → ∃ i, e i = w
+  unique : ∀ i j, e i = e j → i = j
+  size : ∀ i, coxeterLen (e i) = l i
+  rank : ∀ i j, BruhatLe (e i) (e j) ↔ i = j ∨ l i < l j
+  act : ∀ s i, if d s i = i then ¬ IsMinCosetRep J (simpleRefl s * e i)
+               else simpleRefl s * e i = e (d s i)
 
-/-! ## J = S -/
-
-lemma univ_minRep_iff {n : ℕ} (x : Equiv.Perm (Fin n)) :
-    IsMinCosetRep (Finset.univ : Finset (Fin (n - 1))) x ↔ x = 1 := by
+set_option maxHeartbeats 4000000 in
+lemma four : Model gr24Parabolic E L A := by
   constructor
-  · intro h
-    rw [minRep_iff] at h
-    exact eq_one_of_mono x (fun s => h s (mem_univ _))
-  · rintro rfl; exact minRep_one _
+  · rfl
+  · unfold IsMinCosetRep
+    decide +kernel
+  · intro w hw
+    have t : ∀ i j k l : Fin 4, i < j → k < l → i ≠ k → i ≠ l → j ≠ k → j ≠ l →
+        ∃ m, E m 0 = i ∧ E m 1 = j ∧ E m 2 = k ∧ E m 3 = l := by decide +kernel
+    obtain ⟨m,h⟩ := t (w 0) (w 1) (w 2) (w 3)
+      ((rightLt w 0).mp (hw 0 (by decide)))
+      ((rightLt w 2).mp (hw 2 (by decide)))
+      (w.injective.ne (by decide)) (w.injective.ne (by decide))
+      (w.injective.ne (by decide)) (w.injective.ne (by decide))
+    refine ⟨m,Equiv.ext fun i => ?_⟩
+    fin_cases i <;> simp_all
+  · decide +kernel
+  · decide +kernel
+  · unfold BruhatLe
+    decide +kernel
+  · unfold IsMinCosetRep
+    decide +kernel
 
-lemma part7a : ∀ (n : ℕ) (uIsQ : Bool),
-        ∃ B P, IsParabolicBarBasis (Finset.univ : Finset (Fin (n - 1))) uIsQ B ∧
-          IsParabolicKL (Finset.univ : Finset (Fin (n - 1))) B P ∧
-          (∀ x : Equiv.Perm (Fin n), IsMinCosetRep (Finset.univ : Finset (Fin (n - 1))) x ↔ x = 1) ∧
-          P 1 1 = 1 := by
-  classical
-  intro n u
-  refine ⟨fun _ x => if x = 1 then 1 else 0, fun x y => if x = 1 ∧ y = 1 then 1 else 0,
-    ⟨?_, ?_, ?_⟩, ?_, univ_minRep_iff, by simp⟩
-  · intro x; rfl
-  · intro y x hx
-    rw [univ_minRep_iff] at hx
-    simp [hx]
-  · intro y hy s _ hlt
-    rw [univ_minRep_iff] at hy
-    subst hy
-    rw [mul_one, len_one] at hlt
+set_option maxHeartbeats 4000000 in
+lemma three : Model ∅ F K D3 := by
+  constructor
+  · rfl
+  · simp [IsMinCosetRep]
+  · intro w _
+    have t : ∀ i j k : Fin 3, i ≠ j → i ≠ k → j ≠ k →
+        ∃ m, F m 0 = i ∧ F m 1 = j ∧ F m 2 = k := by decide +kernel
+    obtain ⟨m,h⟩ := t (w 0) (w 1) (w 2)
+      (w.injective.ne (by decide)) (w.injective.ne (by decide)) (w.injective.ne (by decide))
+    refine ⟨m,Equiv.ext fun i => ?_⟩
+    fin_cases i <;> simp_all
+  · decide +kernel
+  · decide +kernel
+  · unfold BruhatLe
+    decide +kernel
+  · unfold IsMinCosetRep
+    decide +kernel
+
+abbrev Digit := Fin 4
+def valP (r : Digit) : R :=
+  if r = 0 then 0 else if r = 1 then 1 else if r = 2 then X else X+1
+
+lemma degP {r : Digit} {m d : ℕ} (hm : 0 < m) (hr : 2 ≤ r → 2 < m)
+    (hd : m ≤ 2*d) : (valP r).coeff d = 0 := by
+  have t : d ≠ 0 := by omega
+  by_cases e : 2 ≤ r
+  · have q : 1 ≠ d := by have := hr e; omega
+    unfold valP
+    split_ifs <;> simp [coeff_X,coeff_one,q,t]
+  have : r = 0 ∨ r = 1 := by fin_cases r <;> simp_all
+  rcases this with rfl|rfl <;> simp [valP,coeff_one,t]
+
+open Classical
+def table (J : Finset (S n)) (e : I → W n) (p : I → I → R) (x y : W n) :=
+  if IsMinCosetRep J x ∧ IsMinCosetRep J y then p (Function.invFun e x) (Function.invFun e y) else 0
+
+variable {e : I → W n} {l : I → ℕ} {d : S n → I → I}
+
+lemma tab (H : Model J e l d) (p : I → I → R) (i j : I) :
+    table J e p (e i) (e j) = p i j := by
+  have t := Function.leftInverse_invFun (show Function.Injective e from fun _ _ => H.unique _ _)
+  rw [table,if_pos ⟨H.allMin _,H.allMin _⟩, t, t]
+
+def tilt (u : Bool) (l : I → ℕ) (r : I → I) (v : I → R) (i : I) :=
+  if r i = i then c u * v i else
+  if l (r i) < l i then v (r i) else X * v (r i) + (1-X)*v i
+
+structure Check (u : Bool) (l : I → ℕ) (d : S n → I → I)
+    (b : I → I → R) (p : I → I → Digit) : Prop where
+  start : ∀ i, b 0 i = if i = 0 then 1 else 0
+  next : ∀ s j, l (d s j) < l j → ∀ i, b j i = tilt u l (d s) (b (d s j)) i
+  diag : ∀ i, p i i = 1
+  zero : ∀ i j, i ≠ j → l j ≤ l i → p i j = 0
+  deg : ∀ i j, 2 ≤ p i j → 2 < l j - l i
+  eqn : ∀ i j, ∑ k, polyRev (l j - l k) (valP (p k j)) * b k i = valP (p i j)
+
+def values (p : I → I → Digit) (i j : I) := valP (p i j)
+variable {bb : I → I → R} {pp : I → I → Digit}
+
+lemma certify (H : Model J e l d) (T : Check (n:=n) u l d bb pp) :
+    IsParabolicBarBasis J u (table J e bb) ∧ IsParabolicKL J (table J e bb) (table J e (values pp)) := by
+  have act (s : S n) (i : I) : IsMinCosetRep J (simpleRefl s * e i) → simpleRefl s * e i = e (d s i) := by
+    have g := H.act s i
+    split at g
+    · exact fun h => (g h).elim
+    exact fun _ => g
+  constructor
+  · refine ⟨?_,?_,?_⟩
+    · intro x
+      by_cases h : IsMinCosetRep J x
+      · obtain ⟨i,rfl⟩ := H.onto x h
+        rw [← H.start,tab H,T.start]
+        simp only [(show Function.Injective e from fun _ _ => H.unique _ _).eq_iff]
+      have ne : x ≠ 1 := by rintro rfl; exact h oneMin
+      simp [table,h,ne]
+    · intro y x h
+      simp [table,h]
+    intro y hy s k t x
+    obtain ⟨j,rfl⟩ := H.onto y hy
+    rw [act s j k,H.size,H.size] at t
+    rw [act s j k]
+    by_cases h : IsMinCosetRep J x
+    · obtain ⟨i,rfl⟩ := H.onto x h
+      rw [tab H, T.next s j t i, tilt, heckeTilde, heckeT, if_pos h]
+      dsimp only
+      by_cases g : IsMinCosetRep J (simpleRefl s * e i)
+      · have ne : d s i ≠ i := by
+          intro eq
+          have r := H.act s i
+          rw [if_pos eq] at r
+          exact r g
+        rw [if_neg ne,if_pos g,act s i g,H.size,H.size,tab H,tab H]
+        split <;> ring
+      have eq : d s i = i := by
+        by_contra ne
+        have r := H.act s i
+        rw [if_neg ne] at r
+        exact g (r.symm ▸ H.allMin _)
+      rw [if_pos eq,if_neg g,tab H]
+      cases u <;> simp [c] <;> ring
+    simp [heckeTilde,heckeT,table,h]
+  intro y hy
+  obtain ⟨j,rfl⟩ := H.onto y hy
+  refine ⟨?_,?_,?_,?_⟩
+  · rw [tab H,values,T.diag]
+    rfl
+  · rintro x (h|⟨ne,t⟩)
+    · simp [table,h]
+    by_cases hx : IsMinCosetRep J x
+    · obtain ⟨i,rfl⟩ := H.onto x hx
+      rw [H.size,H.size] at t
+      rw [tab H,values,T.zero i j (fun eq => ne (congrArg e eq)) t]
+      rfl
+    simp [table,hx]
+  · intro x hx t m hm
+    obtain ⟨i,rfl⟩ := H.onto x hx
+    rw [H.size,H.size] at t hm
+    rw [tab H]
+    exact degP (by omega) (T.deg i j) hm
+  intro x hx
+  obtain ⟨i,rfl⟩ := H.onto x hx
+  rw [tab H _ i j,values,← T.eqn i j]
+  symm
+  apply Finset.sum_bij (fun k _ => e k)
+  · exact fun _ _ => mem_filter.mpr ⟨mem_univ _,H.allMin _⟩
+  · exact fun _ _ _ _ => H.unique _ _
+  · intro w hw
+    obtain ⟨k,rfl⟩ := H.onto w (mem_filter.mp hw).2
+    exact ⟨k,mem_univ _,rfl⟩
+  · intro k _
+    rw [H.size,H.size,tab H,tab H]
+    rfl
+
+def GB (u : Bool) : I → I → R :=
+  let t : R := 1-X
+  let r := c u
+  ![![1,0,0,0,0,0],![t,1,0,0,0,0],![r*t,t,1,0,0,0],![r*t,t,0,1,0,0],
+    ![r^2*t,t^2,t,t,1,0],![X*t^2+r^2*t^2,r^2*t,r*t,r*t,t,1]]
+def SB : I → I → R :=
+  let t : R := 1-X
+  ![![1,0,0,0,0,0],![t,1,0,0,0,0],![t,0,1,0,0,0],![t^2,t,t,1,0,0],
+    ![t^2,t,t,0,1,0],![X*t+t^3,t^2,t^2,t,t,1]]
+def GP (u : Bool) : I → I → Digit :=
+  if u then
+    ![![1,1,1,1,3,1],![0,1,1,1,1,1],![0,0,1,0,1,1],
+      ![0,0,0,1,1,1],![0,0,0,0,1,1],![0,0,0,0,0,1]]
+  else
+    ![![1,1,0,0,0,2],![0,1,1,1,1,2],![0,0,1,0,1,0],
+      ![0,0,0,1,1,0],![0,0,0,0,1,1],![0,0,0,0,0,1]]
+def SP : I → I → Digit :=
+  ![![1,1,1,1,1,1],![0,1,0,1,1,1],![0,0,1,1,1,1],
+    ![0,0,0,1,0,1],![0,0,0,0,1,1],![0,0,0,0,0,1]]
+
+lemma revX (m : ℕ) : polyRev (m+1) X = X^m := by
+  simp [polyRev,coeff_X,ite_mul]
+lemma revPlus (m : ℕ) : polyRev (m+1) (X+1) = X^m + X^(m+1) := by
+  rw [← revX,← rev1]
+  simp [polyRev,add_mul,Finset.sum_add_distrib]
+
+set_option maxHeartbeats 8000000 in
+lemma checkG (u : Bool) : Check (n:=4) u L A (GB u) (GP u) := by
+  constructor
+  · intro i
+    fin_cases i <;> simp [GB]
+  · intro s j
+    fin_cases s <;> fin_cases j <;> simp [A,L] <;> intro i <;> fin_cases i <;>
+      simp [tilt,GB] <;> cases u <;> (try simp [c]) <;> ring
+  · cases u <;> decide
+  · cases u <;> decide
+  · cases u <;> decide
+  · intro i j
+    cases u <;> fin_cases i <;> fin_cases j <;>
+      simp [Fin.sum_univ_succ,L,GB,c,GP,valP,rev0,rev1,revX,revPlus] <;> ring
+
+set_option maxHeartbeats 5000000 in
+lemma checkS : Check (n:=3) false K D3 SB SP := by
+  constructor
+  · intro i
+    fin_cases i <;> simp [SB]
+  · intro s j
+    fin_cases s <;> fin_cases j <;> simp [D3,K] <;> intro i <;> fin_cases i <;>
+      simp [tilt,SB] <;> ring
+  · decide
+  · decide
+  · decide
+  · intro i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Fin.sum_univ_succ,K,SB,SP,valP,rev0,rev1] <;> ring
+
+lemma nz (r : Digit) : valP r ≠ 0 ↔ r ≠ 0 := by
+  have t : (X + 1 : R) ≠ 0 := by
+    intro h
+    have := congrArg (fun p : R => p.coeff 0) h
+    simp at this
+  fin_cases r <;> simp [valP,t]
+
+lemma gfalse : ∀ i j, GP false i j ≠ 0 ↔
+    (i = j ∨ L i < L j) ∧ ¬ (L i = 0 ∧ (L j = 2 ∨ L j = 3)) ∧ ¬ (L i = 2 ∧ L j = 4) := by
+  decide
+
+lemma gtrue (i j : I) : (valP (GP true i j) ≠ 0 ↔ i = j ∨ L i < L j) ∧
+    (i = j ∨ L i < L j → (valP (GP true i j)).coeff 0 = 1) := by
+  rw [nz]
+  have h : ∀ i j, (GP true i j ≠ 0 ↔ i = j ∨ L i < L j) ∧
+      (i = j ∨ L i < L j → GP true i j = 1 ∨ GP true i j = 3) := by decide
+  refine ⟨(h i j).1,fun p => ?_⟩
+  rcases (h i j).2 p with t|t <;> simp [t,valP]
+
+lemma ordinary (i j : I) :
+    (i = j ∨ K i < K j → valP (SP i j) = 1) ∧
+    (¬ (i = j ∨ K i < K j) → valP (SP i j) = 0) := by
+  have h : ∀ i j, (i = j ∨ K i < K j → SP i j = 1) ∧
+      (¬ (i = j ∨ K i < K j) → SP i j = 0) := by decide
+  constructor
+  · intro p
+    rw [(h i j).1 p]
+    rfl
+  · intro p
+    rw [(h i j).2 p]
+    rfl
+
+lemma alternating {x y : W 3} (hx : M x) (hy : M y) :
+    pol false x y = table ∅ F (values SP) x y -
+      table ∅ F (values SP) (x * simpleRefl 0) y := by
+  have all3 : ∀ w : W 3, IsMinCosetRep ∅ w := by simp [IsMinCosetRep]
+  obtain ⟨i,rfl⟩ := three.onto x (all3 x)
+  obtain ⟨j,rfl⟩ := three.onto y (all3 y)
+  let swapR : I → I := ![1,0,4,5,2,3]
+  have sw : ∀ i, F i * simpleRefl 0 = F (swapR i) := by unfold swapR; decide +kernel
+  rw [pol,if_pos hx,sw,tab three,tab three,three.size,three.size]
+  have restrict : ∀ i, M (F i) → i = 0 ∨ i = 2 ∨ i = 3 := by
+    unfold M IsMinCosetRep
+    decide +kernel
+  rcases restrict i hx with rfl|rfl|rfl <;> rcases restrict j hy with rfl|rfl|rfl <;>
+    simp [g,K,values,valP,SP,swapR]
+
+def diag (x y : W n) : R := if y = 1 ∧ x = 1 then 1 else 0
+lemma boundary (n : ℕ) (u : Bool) : IsParabolicBarBasis univ u (@diag n) ∧
+    IsParabolicKL univ (@diag n) diag := by
+  constructor
+  · refine ⟨by simp [diag],?_,?_⟩
+    · intro w x h
+      simp [diag,mt (full x).mpr h]
+    intro y hy s _ t
+    rw [(full y).mp hy,unitLen] at t
     omega
-  · intro y hy
-    rw [univ_minRep_iff] at hy
-    subst hy
-    refine ⟨by simp, ?_, ?_, ?_⟩
-    · intro x hx
-      rcases hx with hx | ⟨hx, _⟩
-      · rw [univ_minRep_iff] at hx; simp [hx]
-      · simp [hx]
-    · intro x hx hlt
-      rw [univ_minRep_iff] at hx
-      subst hx; omega
-    · intro x hx
-      rw [univ_minRep_iff] at hx
-      subst hx
-      rw [Finset.sum_eq_single 1]
-      · simp [len_one, polyRev_one]
-      · intro z hz hz1
-        have := (Finset.mem_filter.mp hz).2
-        rw [univ_minRep_iff] at this
-        exact absurd this hz1
-      · intro h
-        exfalso; apply h
-        exact Finset.mem_filter.mpr ⟨mem_univ _, minRep_one _⟩
-
-end OMA.P_mo_91414
-
-namespace OMA.P_mo_91414
-
-open Finset Polynomial
-
-/-! ## A computable model of `ℤ[X]` for the finite cases -/
-
-noncomputable def toP : List ℤ → Polynomial ℤ
-  | [] => 0
-  | a :: l => Polynomial.C a + Polynomial.X * toP l
-
-def addL : List ℤ → List ℤ → List ℤ
-  | [], m => m
-  | a :: l, [] => a :: l
-  | a :: l, b :: m => (a + b) :: addL l m
-
-def negL : List ℤ → List ℤ
-  | [] => []
-  | a :: l => (-a) :: negL l
-
-def smulL (c : ℤ) : List ℤ → List ℤ
-  | [] => []
-  | a :: l => (c * a) :: smulL c l
-
-def shL (l : List ℤ) : List ℤ := 0 :: l
-
-def subL (l m : List ℤ) : List ℤ := addL l (negL m)
-
-def mulL : List ℤ → List ℤ → List ℤ
-  | [], _ => []
-  | a :: l, m => addL (smulL a m) (shL (mulL l m))
-
-def sumL : List (List ℤ) → List ℤ
-  | [] => []
-  | l :: ls => addL l (sumL ls)
-
-def revL (d : ℕ) (l : List ℤ) : List ℤ := (List.range (d + 1)).map (fun k => l.getD (d - k) 0)
-
-def eqL (l m : List ℤ) : Bool :=
-  (List.range (max l.length m.length)).all (fun k => decide (l.getD k 0 = m.getD k 0))
-
-lemma toP_addL : ∀ l m : List ℤ, toP (addL l m) = toP l + toP m
-  | [], m => by simp [addL, toP]
-  | a :: l, [] => by simp [addL, toP]
-  | a :: l, b :: m => by
-    simp only [addL, toP, toP_addL l m, Polynomial.C_add]; ring
-
-lemma toP_negL : ∀ l : List ℤ, toP (negL l) = - toP l
-  | [] => by simp [negL, toP]
-  | a :: l => by simp only [negL, toP, toP_negL l, Polynomial.C_neg]; ring
-
-lemma toP_smulL (c : ℤ) : ∀ l : List ℤ, toP (smulL c l) = Polynomial.C c * toP l
-  | [] => by simp [smulL, toP]
-  | a :: l => by simp only [smulL, toP, toP_smulL c l, Polynomial.C_mul]; ring
-
-lemma toP_shL (l : List ℤ) : toP (shL l) = Polynomial.X * toP l := by simp [shL, toP]
-
-lemma toP_subL (l m : List ℤ) : toP (subL l m) = toP l - toP m := by
-  rw [subL, toP_addL, toP_negL]; ring
-
-lemma toP_mulL : ∀ l m : List ℤ, toP (mulL l m) = toP l * toP m
-  | [], m => by simp [mulL, toP]
-  | a :: l, m => by
-    simp only [mulL, toP_addL, toP_smulL, toP_shL, toP_mulL l m, toP]; ring
-
-lemma toP_sumL : ∀ ls : List (List ℤ), toP (sumL ls) = (ls.map toP).sum
-  | [] => by simp [sumL, toP]
-  | l :: ls => by simp [sumL, toP_addL, toP_sumL ls]
-
-lemma coeff_toP : ∀ (l : List ℤ) (k : ℕ), (toP l).coeff k = l.getD k 0
-  | [], k => by simp [toP]
-  | a :: l, 0 => by simp [toP]
-  | a :: l, k + 1 => by
-    rw [toP, Polynomial.coeff_add, Polynomial.coeff_C, Polynomial.coeff_X_mul, coeff_toP l k]
-    simp
-
-lemma toP_eq_of_eqL {l m : List ℤ} (h : eqL l m = true) : toP l = toP m := by
-  ext k
-  rw [coeff_toP, coeff_toP]
-  by_cases hk : k < max l.length m.length
-  · have := List.all_eq_true.mp h k (List.mem_range.mpr hk)
-    simpa using this
-  · rw [List.getD_eq_default _ _ (by omega), List.getD_eq_default _ _ (by omega)]
-
-lemma toP_eq_zero_iff (l : List ℤ) : toP l = 0 ↔ ∀ k < l.length, l.getD k 0 = 0 := by
-  constructor
-  · intro h k _; rw [← coeff_toP, h, Polynomial.coeff_zero]
-  · intro h; ext k; rw [coeff_toP, Polynomial.coeff_zero]
-    by_cases hk : k < l.length
-    · exact h k hk
-    · exact List.getD_eq_default _ _ (by omega)
-
-lemma revL_getD (d : ℕ) (l : List ℤ) (k : ℕ) :
-    (revL d l).getD k 0 = if k ≤ d then l.getD (d - k) 0 else 0 := by
-  unfold revL
-  split_ifs with h
-  · rw [List.getD_eq_getElem _ _ (by simp; omega)]; simp
-  · rw [List.getD_eq_default _ _ (by simp; omega)]
-
-lemma polyRev_toP (d : ℕ) (l : List ℤ) : polyRev d (toP l) = toP (revL d l) := by
-  ext k
-  rw [coeff_toP, revL_getD]
-  unfold polyRev
-  rw [Polynomial.finset_sum_coeff]
-  simp only [Polynomial.coeff_C_mul_X_pow, coeff_toP]
-  split_ifs with h
-  · rw [Finset.sum_eq_single (d - k)]
-    · rw [if_pos (by omega)]
-    · intro i hi hne; rw [Finset.mem_range] at hi; rw [if_neg (by omega)]
-    · intro h'; rw [Finset.mem_range] at h'; omega
-  · apply Finset.sum_eq_zero; intro i hi; rw [Finset.mem_range] at hi; rw [if_neg (by omega)]
-
-lemma sum_toP {α : Type*} [DecidableEq α] (WL : List α) (hnd : WL.Nodup) (g : α → List ℤ) :
-    ∑ z ∈ WL.toFinset, toP (g z) = toP (sumL (WL.map g)) := by
-  rw [List.sum_toFinset _ hnd, toP_sumL, List.map_map]; rfl
-
-instance instDecMR {n : ℕ} (J : Finset (Fin (n - 1))) : DecidablePred (IsMinCosetRep J) :=
-  fun x => inferInstanceAs (Decidable (∀ s ∈ J, coxeterLen x < coxeterLen (x * simpleRefl s)))
-
-instance instDecBru {n : ℕ} : DecidableRel (@BruhatLe n) := fun x y =>
-  inferInstanceAs (Decidable (∀ i j : Fin n,
-    (Finset.univ.filter (fun a : Fin n => a ≤ i ∧ y a ≤ j)).card ≤
-    (Finset.univ.filter (fun a : Fin n => a ≤ i ∧ x a ≤ j)).card))
-
-def HTL {n : ℕ} (J : Finset (Fin (n - 1))) (u : Bool) (s : Fin (n - 1))
-    (V : Equiv.Perm (Fin n) → List ℤ) (x : Equiv.Perm (Fin n)) : List ℤ :=
-  subL (if IsMinCosetRep J x then
-      (if IsMinCosetRep J (simpleRefl s * x) then
-        (if coxeterLen (simpleRefl s * x) < coxeterLen x then
-          addL (subL (shL (V x)) (V x)) (V (simpleRefl s * x))
-         else shL (V (simpleRefl s * x)))
-       else (if u then shL (V x) else negL (V x)))
-     else [])
-    (subL (shL (V x)) (V x))
-
-lemma heckeTilde_toP {n : ℕ} (J : Finset (Fin (n - 1))) (u : Bool) (s : Fin (n - 1))
-    (V : Equiv.Perm (Fin n) → List ℤ) (x : Equiv.Perm (Fin n)) :
-    heckeTilde J u s (fun z => toP (V z)) x = toP (HTL J u s V x) := by
-  unfold heckeTilde heckeT HTL
-  by_cases h1 : IsMinCosetRep J x <;> by_cases h2 : IsMinCosetRep J (simpleRefl s * x) <;>
-    by_cases h3 : coxeterLen (simpleRefl s * x) < coxeterLen x <;>
-    cases u <;>
-    simp only [h1, h2, h3, ↓reduceIte, toP_subL, toP_addL, toP_shL, toP_negL, toP,
-      Bool.false_eq_true] <;> ring
-
-theorem verify_bar {n : ℕ} (J : Finset (Fin (n - 1))) (u : Bool)
-    (Bt : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → List ℤ)
-    (h1 : ∀ x, eqL (Bt 1 x) (if x = 1 then [1] else []) = true)
-    (h2 : ∀ y x, ¬ IsMinCosetRep J x → Bt y x = [])
-    (h3 : ∀ y s x, IsMinCosetRep J y → IsMinCosetRep J (simpleRefl s * y) →
-      coxeterLen (simpleRefl s * y) < coxeterLen y →
-      eqL (Bt y x) (HTL J u s (Bt (simpleRefl s * y)) x) = true) :
-    IsParabolicBarBasis J u (fun y x => toP (Bt y x)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro x
-    beta_reduce
-    rw [toP_eq_of_eqL (h1 x)]
-    split_ifs <;> simp [toP]
-  · intro y x hx
-    beta_reduce
-    simp [h2 y x hx, toP]
-  · intro y hy s hsy hlt x
-    beta_reduce
-    rw [toP_eq_of_eqL (h3 y s x hy hsy hlt), heckeTilde_toP]
-
-theorem verify_KL {n : ℕ} (J : Finset (Fin (n - 1)))
-    (Bt Pt : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → List ℤ) (WL : List (Equiv.Perm (Fin n)))
-    (hWL : ∀ x, IsMinCosetRep J x ↔ x ∈ WL) (hnd : WL.Nodup)
-    (hA : ∀ y, IsMinCosetRep J y → eqL (Pt y y) [1] = true)
-    (hB : ∀ y x, IsMinCosetRep J y → (¬ IsMinCosetRep J x ∨ (x ≠ y ∧ coxeterLen y ≤ coxeterLen x)) →
-      eqL (Pt x y) [] = true)
-    (hC : ∀ y x, IsMinCosetRep J y → IsMinCosetRep J x → coxeterLen x < coxeterLen y →
-      ∀ d < (Pt x y).length, coxeterLen y - coxeterLen x ≤ 2 * d → (Pt x y).getD d 0 = 0)
-    (hD : ∀ y x, IsMinCosetRep J y → IsMinCosetRep J x →
-      eqL (sumL (WL.map fun z => mulL (revL (coxeterLen y - coxeterLen z) (Pt z y)) (Bt z x)))
-        (Pt x y) = true) :
-    IsParabolicKL J (fun y x => toP (Bt y x)) (fun x y => toP (Pt x y)) := by
   intro y hy
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · beta_reduce; rw [toP_eq_of_eqL (hA y hy)]; simp [toP]
-  · intro x hx
-    beta_reduce; rw [toP_eq_of_eqL (hB y x hy hx)]; rfl
-  · intro x hx hlt d hd
-    beta_reduce; rw [coeff_toP]
-    by_cases hdl : d < (Pt x y).length
-    · exact hC y x hy hx hlt d hdl hd
-    · exact List.getD_eq_default _ _ (by omega)
-  · intro x hx
-    beta_reduce
-    have hS : ∀ inst : DecidablePred (IsMinCosetRep J),
-        @Finset.filter _ (IsMinCosetRep J) inst Finset.univ = WL.toFinset := by
-      intro inst; ext z; simp [hWL]
-    rw [hS]
-    rw [Finset.sum_congr rfl (fun z _ => by rw [polyRev_toP, ← toP_mulL])]
-    rw [sum_toP WL hnd, toP_eq_of_eqL (hD y x hy hx)]
+  obtain rfl := (full y).mp hy
+  refine ⟨by simp [diag],?_,?_,?_⟩
+  · rintro w (h|⟨h,_⟩)
+    · simp [diag,mt (full w).mpr h]
+    simp [diag,h]
+  · intro x _ h
+    rw [unitLen] at h
+    omega
+  intro x hx
+  obtain rfl := (full x).mp hx
+  rw [Finset.sum_eq_single_of_mem 1 (mem_filter.mpr ⟨mem_univ _,oneMin⟩)]
+  · simp [diag,rev1]
+  · exact fun z hz ne => (ne ((full z).mp (mem_filter.mp hz).2)).elim
 
-end OMA.P_mo_91414
+end
+end KL
 
-namespace OMA.P_mo_91414
+open KL
 
-def gw0 : Equiv.Perm (Fin 4) :=
-  ⟨![0, 1, 2, 3], ![0, 1, 2, 3], by decide, by decide⟩
-
-def gw1 : Equiv.Perm (Fin 4) :=
-  ⟨![0, 2, 1, 3], ![0, 2, 1, 3], by decide, by decide⟩
-
-def gw2 : Equiv.Perm (Fin 4) :=
-  ⟨![0, 3, 1, 2], ![0, 2, 3, 1], by decide, by decide⟩
-
-def gw3 : Equiv.Perm (Fin 4) :=
-  ⟨![1, 2, 0, 3], ![2, 0, 1, 3], by decide, by decide⟩
-
-def gw4 : Equiv.Perm (Fin 4) :=
-  ⟨![1, 3, 0, 2], ![2, 0, 3, 1], by decide, by decide⟩
-
-def gw5 : Equiv.Perm (Fin 4) :=
-  ⟨![2, 3, 0, 1], ![2, 3, 0, 1], by decide, by decide⟩
-
-def grWL : List (Equiv.Perm (Fin 4)) := [gw0, gw1, gw2, gw3, gw4, gw5]
-
-def zw0 : Equiv.Perm (Fin 3) :=
-  ⟨![0, 1, 2], ![0, 1, 2], by decide, by decide⟩
-
-def zw1 : Equiv.Perm (Fin 3) :=
-  ⟨![0, 2, 1], ![0, 2, 1], by decide, by decide⟩
-
-def zw2 : Equiv.Perm (Fin 3) :=
-  ⟨![1, 0, 2], ![1, 0, 2], by decide, by decide⟩
-
-def zw3 : Equiv.Perm (Fin 3) :=
-  ⟨![1, 2, 0], ![2, 0, 1], by decide, by decide⟩
-
-def zw4 : Equiv.Perm (Fin 3) :=
-  ⟨![2, 0, 1], ![1, 2, 0], by decide, by decide⟩
-
-def zw5 : Equiv.Perm (Fin 3) :=
-  ⟨![2, 1, 0], ![2, 1, 0], by decide, by decide⟩
-
-def szWL : List (Equiv.Perm (Fin 3)) := [zw0, zw1, zw2, zw3, zw4, zw5]
-
-def ow0 : Equiv.Perm (Fin 3) :=
-  ⟨![0, 1, 2], ![0, 1, 2], by decide, by decide⟩
-
-def ow1 : Equiv.Perm (Fin 3) :=
-  ⟨![0, 2, 1], ![0, 2, 1], by decide, by decide⟩
-
-def ow2 : Equiv.Perm (Fin 3) :=
-  ⟨![1, 2, 0], ![2, 0, 1], by decide, by decide⟩
-
-def soWL : List (Equiv.Perm (Fin 3)) := [ow0, ow1, ow2]
-
-def grFB (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 2 ∧ j = 1 then [1, -1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 3 ∧ j = 1 then [0, -1, 1] else
-  if i = 3 ∧ j = 2 then [1, -1] else
-  if i = 3 ∧ j = 3 then [1] else
-  if i = 6 ∧ j = 1 then [0, -1, 1] else
-  if i = 6 ∧ j = 2 then [1, -1] else
-  if i = 6 ∧ j = 6 then [1] else
-  if i = 7 ∧ j = 1 then [0, 0, 1, -1] else
-  if i = 7 ∧ j = 2 then [1, -2, 1] else
-  if i = 7 ∧ j = 3 then [1, -1] else
-  if i = 7 ∧ j = 6 then [1, -1] else
-  if i = 7 ∧ j = 7 then [1] else
-  if i = 11 ∧ j = 1 then [0, 1, -1, -1, 1] else
-  if i = 11 ∧ j = 2 then [0, 0, 1, -1] else
-  if i = 11 ∧ j = 3 then [0, -1, 1] else
-  if i = 11 ∧ j = 6 then [0, -1, 1] else
-  if i = 11 ∧ j = 7 then [1, -1] else
-  if i = 11 ∧ j = 11 then [1] else
-  []
-def grFP (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 1 ∧ j = 2 then [1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 2 ∧ j = 3 then [1] else
-  if i = 3 ∧ j = 3 then [1] else
-  if i = 2 ∧ j = 6 then [1] else
-  if i = 6 ∧ j = 6 then [1] else
-  if i = 2 ∧ j = 7 then [1] else
-  if i = 3 ∧ j = 7 then [1] else
-  if i = 6 ∧ j = 7 then [1] else
-  if i = 7 ∧ j = 7 then [1] else
-  if i = 1 ∧ j = 11 then [0, 1] else
-  if i = 2 ∧ j = 11 then [0, 1] else
-  if i = 7 ∧ j = 11 then [1] else
-  if i = 11 ∧ j = 11 then [1] else
-  []
-
-def grTB (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 2 ∧ j = 1 then [1, -1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 3 ∧ j = 1 then [1, -1] else
-  if i = 3 ∧ j = 2 then [1, -1] else
-  if i = 3 ∧ j = 3 then [1] else
-  if i = 6 ∧ j = 1 then [1, -1] else
-  if i = 6 ∧ j = 2 then [1, -1] else
-  if i = 6 ∧ j = 6 then [1] else
-  if i = 7 ∧ j = 1 then [1, -1] else
-  if i = 7 ∧ j = 2 then [1, -2, 1] else
-  if i = 7 ∧ j = 3 then [1, -1] else
-  if i = 7 ∧ j = 6 then [1, -1] else
-  if i = 7 ∧ j = 7 then [1] else
-  if i = 11 ∧ j = 1 then [1, -1, -1, 1] else
-  if i = 11 ∧ j = 2 then [1, -1] else
-  if i = 11 ∧ j = 3 then [1, -1] else
-  if i = 11 ∧ j = 6 then [1, -1] else
-  if i = 11 ∧ j = 7 then [1, -1] else
-  if i = 11 ∧ j = 11 then [1] else
-  []
-def grTP (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 1 ∧ j = 2 then [1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 1 ∧ j = 3 then [1] else
-  if i = 2 ∧ j = 3 then [1] else
-  if i = 3 ∧ j = 3 then [1] else
-  if i = 1 ∧ j = 6 then [1] else
-  if i = 2 ∧ j = 6 then [1] else
-  if i = 6 ∧ j = 6 then [1] else
-  if i = 1 ∧ j = 7 then [1, 1] else
-  if i = 2 ∧ j = 7 then [1] else
-  if i = 3 ∧ j = 7 then [1] else
-  if i = 6 ∧ j = 7 then [1] else
-  if i = 7 ∧ j = 7 then [1] else
-  if i = 1 ∧ j = 11 then [1] else
-  if i = 2 ∧ j = 11 then [1] else
-  if i = 3 ∧ j = 11 then [1] else
-  if i = 6 ∧ j = 11 then [1] else
-  if i = 7 ∧ j = 11 then [1] else
-  if i = 11 ∧ j = 11 then [1] else
-  []
-
-def szB (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 2 ∧ j = 1 then [1, -1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 3 ∧ j = 1 then [1, -1] else
-  if i = 3 ∧ j = 3 then [1] else
-  if i = 5 ∧ j = 1 then [1, -2, 1] else
-  if i = 5 ∧ j = 2 then [1, -1] else
-  if i = 5 ∧ j = 3 then [1, -1] else
-  if i = 5 ∧ j = 5 then [1] else
-  if i = 6 ∧ j = 1 then [1, -2, 1] else
-  if i = 6 ∧ j = 2 then [1, -1] else
-  if i = 6 ∧ j = 3 then [1, -1] else
-  if i = 6 ∧ j = 6 then [1] else
-  if i = 7 ∧ j = 1 then [1, -2, 2, -1] else
-  if i = 7 ∧ j = 2 then [1, -2, 1] else
-  if i = 7 ∧ j = 3 then [1, -2, 1] else
-  if i = 7 ∧ j = 5 then [1, -1] else
-  if i = 7 ∧ j = 6 then [1, -1] else
-  if i = 7 ∧ j = 7 then [1] else
-  []
-def szP (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 1 ∧ j = 2 then [1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 1 ∧ j = 3 then [1] else
-  if i = 3 ∧ j = 3 then [1] else
-  if i = 1 ∧ j = 5 then [1] else
-  if i = 2 ∧ j = 5 then [1] else
-  if i = 3 ∧ j = 5 then [1] else
-  if i = 5 ∧ j = 5 then [1] else
-  if i = 1 ∧ j = 6 then [1] else
-  if i = 2 ∧ j = 6 then [1] else
-  if i = 3 ∧ j = 6 then [1] else
-  if i = 6 ∧ j = 6 then [1] else
-  if i = 1 ∧ j = 7 then [1] else
-  if i = 2 ∧ j = 7 then [1] else
-  if i = 3 ∧ j = 7 then [1] else
-  if i = 5 ∧ j = 7 then [1] else
-  if i = 6 ∧ j = 7 then [1] else
-  if i = 7 ∧ j = 7 then [1] else
-  []
-
-def soB (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 2 ∧ j = 1 then [1, -1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 5 ∧ j = 1 then [0, -1, 1] else
-  if i = 5 ∧ j = 2 then [1, -1] else
-  if i = 5 ∧ j = 5 then [1] else
-  []
-def soP (i j : ℕ) : List ℤ :=
-  if i = 1 ∧ j = 1 then [1] else
-  if i = 1 ∧ j = 2 then [1] else
-  if i = 2 ∧ j = 2 then [1] else
-  if i = 2 ∧ j = 5 then [1] else
-  if i = 5 ∧ j = 5 then [1] else
-  []
-
-def code4 (x : Equiv.Perm (Fin 4)) : ℕ := 4 * (x 0).val + (x 1).val
-def code3 (x : Equiv.Perm (Fin 3)) : ℕ := 3 * (x 0).val + (x 1).val
-
-def grBt (u : Bool) (y x : Equiv.Perm (Fin 4)) : List ℤ :=
-  if IsMinCosetRep gr24Parabolic x then (if u then grTB else grFB) (code4 y) (code4 x) else []
-def grPt (u : Bool) (x y : Equiv.Perm (Fin 4)) : List ℤ :=
-  if IsMinCosetRep gr24Parabolic x then (if u then grTP else grFP) (code4 x) (code4 y) else []
-
-def szBt (y x : Equiv.Perm (Fin 3)) : List ℤ :=
-  if IsMinCosetRep (∅ : Finset (Fin (3 - 1))) x then szB (code3 y) (code3 x) else []
-def szPt (x y : Equiv.Perm (Fin 3)) : List ℤ :=
-  if IsMinCosetRep (∅ : Finset (Fin (3 - 1))) x then szP (code3 x) (code3 y) else []
-def soBt (y x : Equiv.Perm (Fin 3)) : List ℤ :=
-  if IsMinCosetRep ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) x then soB (code3 y) (code3 x) else []
-def soPt (x y : Equiv.Perm (Fin 3)) : List ℤ :=
-  if IsMinCosetRep ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) x then soP (code3 x) (code3 y) else []
-
-set_option maxRecDepth 100000 in
-theorem gr_bar (u : Bool) : IsParabolicBarBasis gr24Parabolic u (fun y x => toP (grBt u y x)) := by
-  apply verify_bar
-  · cases u <;> decide +kernel
-  · intro y x hx; simp [grBt, hx]
-  · cases u <;> decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem gr_KL (u : Bool) :
-    IsParabolicKL gr24Parabolic (fun y x => toP (grBt u y x)) (fun x y => toP (grPt u x y)) := by
-  apply verify_KL gr24Parabolic _ _ grWL
-  · decide +kernel
-  · decide +kernel
-  · cases u <;> decide +kernel
-  · cases u <;> decide +kernel
-  · cases u <;> decide +kernel
-  · cases u <;> decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem sz_bar : IsParabolicBarBasis (∅ : Finset (Fin (3 - 1))) false (fun y x => toP (szBt y x)) := by
-  apply verify_bar
-  · decide +kernel
-  · intro y x hx; simp [szBt, hx]
-  · decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem sz_KL : IsParabolicKL (∅ : Finset (Fin (3 - 1))) (fun y x => toP (szBt y x))
-    (fun x y => toP (szPt x y)) := by
-  apply verify_KL _ _ _ szWL <;> decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem so_bar : IsParabolicBarBasis ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) false
-    (fun y x => toP (soBt y x)) := by
-  apply verify_bar
-  · decide +kernel
-  · intro y x hx; unfold soBt; rw [if_neg hx]
-  · decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem so_KL : IsParabolicKL ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) (fun y x => toP (soBt y x))
-    (fun x y => toP (soPt x y)) := by
-  apply verify_KL _ _ _ soWL <;> decide +kernel
-
-
-set_option maxRecDepth 100000 in
-theorem part5 :
-    ∃ B P : Equiv.Perm (Fin 4) → Equiv.Perm (Fin 4) → Polynomial ℤ,
-      IsParabolicBarBasis gr24Parabolic false B ∧
-      IsParabolicKL gr24Parabolic B P ∧
-      (∀ x y : Equiv.Perm (Fin 4), IsMinCosetRep gr24Parabolic x → IsMinCosetRep gr24Parabolic y →
-        (P x y ≠ 0 ↔
-          BruhatLe x y ∧
-          ¬ (coxeterLen x = 0 ∧ (coxeterLen y = 2 ∨ coxeterLen y = 3)) ∧
-          ¬ (coxeterLen x = 2 ∧ coxeterLen y = 4))) ∧
-      (∃ y : Equiv.Perm (Fin 4), IsMinCosetRep gr24Parabolic y ∧ coxeterLen y = 3 ∧
-        BruhatLe 1 y ∧ P 1 y = 0) ∧
-      (∃ y : Equiv.Perm (Fin 4), IsMinCosetRep gr24Parabolic y ∧ coxeterLen y = 4 ∧
-        P 1 y = Polynomial.X ∧ P 1 y ≠ 0 ∧ (P 1 y).coeff 0 = 0) := by
-  have e4 : grPt false 1 gw4 = [] := by decide +kernel
-  have e5 : grPt false 1 gw5 = [0, 1] := by decide +kernel
-  have hX : toP [0, 1] = Polynomial.X := by simp [toP]
-  refine ⟨fun y x => toP (grBt false y x), fun x y => toP (grPt false x y), gr_bar false,
-    gr_KL false, ?_, ⟨gw4, by decide +kernel, by decide +kernel, by decide +kernel, ?_⟩,
-    ⟨gw5, by decide +kernel, by decide +kernel, ?_, ?_, ?_⟩⟩
-  · intro x y hx hy
-    beta_reduce
-    rw [Ne, toP_eq_zero_iff]
-    revert x y
-    decide +kernel
-  · beta_reduce; rw [e4]; rfl
-  · beta_reduce; rw [e5, hX]
-  · beta_reduce; rw [e5, hX]; exact Polynomial.X_ne_zero
-  · beta_reduce; rw [e5, hX, Polynomial.coeff_X_zero]
-
-set_option maxRecDepth 100000 in
-theorem part6 :
-    ∃ B P : Equiv.Perm (Fin 4) → Equiv.Perm (Fin 4) → Polynomial ℤ,
-      IsParabolicBarBasis gr24Parabolic true B ∧
-      IsParabolicKL gr24Parabolic B P ∧
-      (∀ x y : Equiv.Perm (Fin 4), IsMinCosetRep gr24Parabolic x → IsMinCosetRep gr24Parabolic y →
-        (P x y ≠ 0 ↔ BruhatLe x y) ∧ (BruhatLe x y → (P x y).coeff 0 = 1)) ∧
-      (∃ y : Equiv.Perm (Fin 4), IsMinCosetRep gr24Parabolic y ∧ coxeterLen y = 3 ∧
-        P 1 y = Polynomial.X + 1) := by
-  have e4 : grPt true 1 gw4 = [1, 1] := by decide +kernel
-  refine ⟨fun y x => toP (grBt true y x), fun x y => toP (grPt true x y), gr_bar true,
-    gr_KL true, ?_, ⟨gw4, by decide +kernel, by decide +kernel, ?_⟩⟩
-  · intro x y hx hy
-    beta_reduce
-    rw [Ne, toP_eq_zero_iff, coeff_toP]
-    revert x y
-    decide +kernel
-  · beta_reduce; rw [e4]; simp [toP]; ring
-
-set_option maxRecDepth 100000 in
-theorem part7b :
-    ∃ B₀ P₀ B₁ P₁ : Equiv.Perm (Fin 3) → Equiv.Perm (Fin 3) → Polynomial ℤ,
-        IsParabolicBarBasis (∅ : Finset (Fin (3 - 1))) false B₀ ∧
-        IsParabolicKL (∅ : Finset (Fin (3 - 1))) B₀ P₀ ∧
-        IsParabolicBarBasis ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) false B₁ ∧
-        IsParabolicKL ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) B₁ P₁ ∧
-        (∀ x y : Equiv.Perm (Fin 3),
-          (BruhatLe x y → P₀ x y = 1) ∧ (¬ BruhatLe x y → P₀ x y = 0)) ∧
-        (∀ x y : Equiv.Perm (Fin 3),
-          IsMinCosetRep ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) x →
-          IsMinCosetRep ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) y →
-          P₁ x y = P₀ x y - P₀ (x * simpleRefl ⟨0, by omega⟩) y) := by
-  have k1 : ∀ x y : Equiv.Perm (Fin 3), eqL (szPt x y) (if BruhatLe x y then [1] else []) = true := by
-    decide +kernel
-  have k2 : ∀ x y : Equiv.Perm (Fin 3),
-      IsMinCosetRep ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) x →
-      IsMinCosetRep ({⟨0, by omega⟩} : Finset (Fin (3 - 1))) y →
-      eqL (soPt x y) (subL (szPt x y) (szPt (x * simpleRefl ⟨0, by omega⟩) y)) = true := by
-    decide +kernel
-  refine ⟨fun y x => toP (szBt y x), fun x y => toP (szPt x y), fun y x => toP (soBt y x),
-    fun x y => toP (soPt x y), sz_bar, sz_KL, so_bar, so_KL, ?_, ?_⟩
-  · intro x y
-    beta_reduce
-    rw [toP_eq_of_eqL (k1 x y)]
-    constructor
-    · intro h; rw [if_pos h]; simp [toP]
-    · intro h; rw [if_neg h]; rfl
-  · intro x y hx hy
-    beta_reduce
-    rw [toP_eq_of_eqL (k2 x y hx hy), toP_subL]
-
-end OMA.P_mo_91414
-
+set_option maxHeartbeats 3000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_91414.main := by
-  refine ⟨?_, ?_, OMA.P_mo_91414.part3, OMA.P_mo_91414.part4, OMA.P_mo_91414.part5,
-    OMA.P_mo_91414.part6, OMA.P_mo_91414.part7a, OMA.P_mo_91414.part7b⟩
+  refine ⟨?_,?_,?_,?_,?_,?_,?_,?_⟩
   · intro n J x y z
-    exact ⟨fun i j => le_rfl, fun h1 h2 i j => le_trans (h2 i j) (h1 i j),
-      OMA.P_mo_91414.bruhat_antisymm x y, OMA.P_mo_91414.len_one, OMA.P_mo_91414.len_simple,
-      fun s => OMA.P_mo_91414.len_mul_simple_iff x s,
-      fun s hy hl => OMA.P_mo_91414.deodhar J y s hy hl⟩
+    refine ⟨fun _ _ => le_rfl,fun h k => tr h k,fun h k => anti h k,
+      unitLen,?_,rightLt x,fun s h l => deod h s l⟩
+    intro s
+    have t := up (1 : W n) s (by simp [a,b])
+    simpa [unitLen] using t
   · intro n J u
-    exact ⟨fun s v _ y hy => OMA.P_mo_91414.hecke_quad J u s v y hy,
-      OMA.P_mo_91414.barBasis_unique J u,
-      fun B P₁ P₂ _ hlow h1 h2 => OMA.P_mo_91414.KL_unique J B P₁ P₂ hlow h1 h2,
-      fun B P hd hs hP => OMA.P_mo_91414.KL_support J B P hd hs hP⟩
+    refine ⟨fun s v _ y h => quad s v h,
+      fun _ _ h k _ hy => uniqueBar h k hy,
+      fun _ _ _ _ t h k _ _ hx hy => uniqueKL t h k hx hy,?_⟩
+    intro B P _ t h x y hx hy ne
+    exact of_not_not fun e => ne (supportKL t h hx hy e)
+  · rintro (_|n) hn
+    · omega
+    refine ⟨bar false,pol false,barOK false,polOK false,?_,?_⟩
+    · intro x y hx hy
+      rw [pol,if_pos hx,g]
+      split_ifs <;> simp_all <;> omega
+    intro l
+    obtain ⟨y,h,e⟩ := existsLen 2 (show 2 ≤ n by omega)
+    refine ⟨1,y,oneMin,h,chain oneMin h (by rw [unitLen,e]; omega),?_,?_⟩
+    · rintro rfl
+      rw [unitLen] at e
+      omega
+    rw [pol,if_pos (show M (1 : W (n+1)) from oneMin),g,unitLen,e]
+    simp
+  · rintro (_|n) hn
+    · omega
+    refine ⟨bar true,pol true,barOK true,polOK true,?_⟩
+    intro x y hx hy
+    rw [pol,if_pos hx,g,chainIff hx hy]
+    simp only [eq_self, true_or, and_true, ← le_iff_eq_or_lt]
+    by_cases l : coxeterLen x ≤ coxeterLen y <;> simp [l]
+  · obtain ⟨b,p⟩ := certify four (checkG false)
+    refine ⟨_,_,b,p,?_,?_,?_⟩
+    · intro x y hx hy
+      obtain ⟨i,rfl⟩ := four.onto x hx
+      obtain ⟨j,rfl⟩ := four.onto y hy
+      rw [tab four,values,nz,four.rank,four.size,four.size]
+      exact gfalse i j
+    · refine ⟨E 4,four.allMin _,four.size _,?_,?_⟩
+      · rw [← four.start,four.rank]
+        decide
+      rw [← four.start,tab four]
+      rfl
+    refine ⟨E 5,four.allMin _,four.size _,?_⟩
+    rw [← four.start,tab four]
+    change (X : R) = X ∧ (X : R) ≠ 0 ∧ (X : R).coeff 0 = 0
+    simp
+  · obtain ⟨b,p⟩ := certify four (checkG true)
+    refine ⟨_,_,b,p,?_,?_⟩
+    · intro x y hx hy
+      obtain ⟨i,rfl⟩ := four.onto x hx
+      obtain ⟨j,rfl⟩ := four.onto y hy
+      rw [tab four,values,four.rank]
+      exact gtrue i j
+    refine ⟨E 4,four.allMin _,four.size _,?_⟩
+    rw [← four.start,tab four]
+    rfl
+  · intro n u
+    exact ⟨KL.diag,KL.diag,(boundary n u).1,(boundary n u).2,full,by simp [KL.diag]⟩
+  · obtain ⟨b,p⟩ := certify three checkS
+    have h : ({0} : Finset (Fin (3-1))) = projParabolic 3 := by decide
+    rw [show (⟨0,by omega⟩ : Fin (3-1)) = 0 from rfl,h]
+    refine ⟨_,_,bar false,pol false,b,p,barOK false,polOK false,?_,fun _ _ hx hy => alternating hx hy⟩
+    intro x y
+    have all3 : ∀ w : W 3, IsMinCosetRep ∅ w := by simp [IsMinCosetRep]
+    obtain ⟨i,rfl⟩ := three.onto x (all3 x)
+    obtain ⟨j,rfl⟩ := three.onto y (all3 y)
+    rw [tab three,values,three.rank]
+    exact ordinary i j

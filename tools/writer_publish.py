@@ -66,12 +66,22 @@ class Revision:
     head: str
 
 
+_PREPARE_GIT = threading.local()
+
+
+def _prepare_git_options():
+    # Only Git in the serial preparation thread inherits its slot claim. A
+    # concurrent heartbeat/psql child must never keep this flock alive.
+    claim = getattr(_PREPARE_GIT, 'claim', None)
+    return {'pass_fds': (claim.fileno(),)} if claim is not None else {}
+
+
 def git(repo, *args, data=None, timeout=25):
     """git's stdout (stripped). Its stderr is captured (and still written to ours), so a failure carries it
     (CalledProcessError.stderr): fetch_error() reads an ls-remote's HTTP 429 as 'rate', not 'error'."""
     encoding = locale.getpreferredencoding(False)
     result = subprocess.run(['git', '-C', str(repo), *args], capture_output=True, timeout=timeout,
-                            input=data.encode(encoding) if isinstance(data, str) else data)
+                            input=data.encode(encoding) if isinstance(data, str) else data, **_prepare_git_options())
     stderr = result.stderr.decode(encoding, 'replace')
     if stderr and not writer_mirror.enabled():
         sys.stderr.write(stderr)
@@ -1811,13 +1821,36 @@ def prepare_worktree(repo, path, main):
     if (path / '.git').exists():
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(['git', '-C', str(repo), 'worktree', 'prune'], capture_output=True, timeout=60)
+    subprocess.run(['git', '-C', str(repo), 'worktree', 'prune'], capture_output=True, timeout=60,
+                   **_prepare_git_options())
     git(repo, 'worktree', 'add', '--quiet', '--detach', '--no-checkout', str(path), main, timeout=60)
     patterns = sparse_patterns(repo)
     if patterns is not None:
         git(path, 'sparse-checkout', 'set', '--no-cone', '--stdin', data='\n'.join(patterns) + '\n', timeout=180)
     sync_worktree(path, main)
     return path
+
+
+def rebuild_prepare_worktree(repo, path, main):
+    """Rebuild once, only while holding this serial slot's claim (including in Git)."""
+    for record in git(repo, 'worktree', 'list', '--porcelain', '-z').split('\0\0'):
+        fields = record.split('\0')
+        if fields[0] != f'worktree {path.resolve()}':
+            continue
+        if any(field == 'locked' or field.startswith('locked ') for field in fields):
+            print(f'durable writer: repairing locked prepare worktree {path}', flush=True)
+            git(repo, 'worktree', 'unlock', str(path), timeout=60)
+        # prune alone skips locks left by an interrupted worktree add. Remove
+        # the exact registration even when its checkout has already vanished.
+        # Discard the owned directory first: --force still rejects a partial
+        # checkout whose .git link was never written by the interrupted add.
+        if path.exists():
+            shutil.rmtree(path)
+        git(repo, 'worktree', 'remove', '--force', str(path), timeout=60)
+        break
+    if path.exists():
+        shutil.rmtree(path)
+    return prepare_worktree(repo, path, main)
 
 
 def sync_worktree(path, main):
@@ -1828,12 +1861,13 @@ def sync_worktree(path, main):
     command = ['git', '-C', str(path), 'reset', '-q', '--hard', main]
     if writer_mirror.enabled():
         # GNU timeout is not installed on stock macOS. Bound the whole Git group.
-        with subprocess.Popen(command, start_new_session=True) as process:
+        with subprocess.Popen(command, start_new_session=True, **_prepare_git_options()) as process:
             try:
                 result = process.wait(timeout=SWITCH_SECONDS)
             except subprocess.TimeoutExpired:
                 try:
-                    os.killpg(process.pid, signal.SIGKILL)
+                    if process.poll() is None:
+                        os.killpg(process.pid, signal.SIGKILL)
                 except (ProcessLookupError, PermissionError):
                     pass
                 process.wait()
@@ -1877,6 +1911,8 @@ def _prepare_processes(claim):
                 children.add(self)
 
         def kill(self):
+            if self.poll() is not None:
+                return  # A reaped leader's PID may already belong to another group.
             try:
                 os.killpg(self.pid, signal.SIGKILL)
             except (ProcessLookupError, PermissionError):
@@ -1964,6 +2000,7 @@ class PreparePool:
 
     def serial_check(self, main, rows, id_cache):
         path = self.repo.parent / 'prepare-pool/serial/base'
+        previous_claim = getattr(_PREPARE_GIT, 'claim', None)
         try:
             if self.serial_claim is None:
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -1975,13 +2012,12 @@ class PreparePool:
                     claim.close()
                     raise
                 self.serial_claim = claim
-            # Serial children are synchronous and reaped before releasing the claim;
-            # never patch Popen here, where the heartbeat also launches children.
+            # Explicitly pass the claim to this thread's Git children: even
+            # SIGKILL of the publisher cannot release it during a surviving reset.
+            # Never patch Popen here, where the heartbeat also launches children.
+            _PREPARE_GIT.claim = self.serial_claim
             if self.serial_slot is None:
-                # Rebuild the claimed checkout and prune stale metadata/index.lock.
-                if path.exists():
-                    shutil.rmtree(path)
-                self.serial_slot = prepare_worktree(self.repo, path, main)
+                self.serial_slot = rebuild_prepare_worktree(self.repo, path, main)
             results = []
             for row in rows:
                 # Let sync failures invalidate the slot instead of being
@@ -1994,6 +2030,8 @@ class PreparePool:
                 self.serial_claim.close()
             self.serial_slot = self.serial_claim = None
             return [None] * len(rows)
+        finally:
+            _PREPARE_GIT.claim = previous_claim
 
     def check(self, main, rows):
         if not rows:
@@ -2022,11 +2060,16 @@ class PreparePool:
                 # close() cancels the futures still queued: theirs is CancelledError, which is no crash either.
                 result = None
                 self.close()
-            if result is None and self.recover:
-                # A stranded Git lock in a slot is reported as unknown by
-                # check_inputs; retry it in the independent serial checkout.
-                return self.serial_fallback(main, rows)
             results.append(result)
+        if self.recover:
+            unknown = [index for index, result in enumerate(results) if result is None]
+            if unknown:
+                # A row-level fault (including a stranded Git lock) does not
+                # discard other results or disable a healthy pool for later turns.
+                print(f'durable writer: checking {len(unknown)} unknown prepare rows serially', flush=True)
+                retried = self.serial_check(main, [rows[index] for index in unknown], id_cache)
+                for index, result in zip(unknown, retried):
+                    results[index] = result
         return results
 
     def close(self):
@@ -4196,7 +4239,17 @@ class SolePublisher:
                               data=''.join(f'delete {ref}\n' for ref in refs).encode())
         if wanted and time.time() >= self.fetch_not_before:
             live = writer_mirror.advertised_heads(self.repo, wanted)
-            numbers = [n for n in sorted(wanted) if live.get(n) == wanted[n]][:64]
+            try:
+                fetch_heads = max(1, min(int(os.environ['OMA_PUBLISHER_FETCH_HEADS']), MAX_WIDTH))
+            except (KeyError, ValueError):
+                fetch_heads = None
+            numbers = sorted(wanted)
+            # Only an explicit, valid knob opts into filing order. Unset/invalid
+            # keeps the legacy numeric order and 64-head cap exactly.
+            if fetch_heads is not None:
+                selected = [int(row['pr']) for row in eligible if wanted.get(int(row['pr'])) == row['head']]
+                numbers = list(dict.fromkeys(selected + numbers))
+            numbers = [n for n in numbers if live.get(n) == wanted[n]][:64 if fetch_heads is None else fetch_heads]
             if numbers:
                 try:
                     writer_mirror.git(self.repo, 'fetch', '--quiet', '--no-tags', '--no-write-fetch-head',

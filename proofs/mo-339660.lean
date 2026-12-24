@@ -1,16 +1,15 @@
 import OMAStatements.S_mo_339660
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.Data.Finsupp.Encodable
-
-open OMA.S_mo_339660
+import Mathlib.RingTheory.SimpleRing.DivisionRing
 
 theorem OMA.solution : type_of% @OMA.S_mo_339660.main := by
-  intro A _ _ hft
-  obtain ⟨n, f, hf⟩ := (Algebra.FiniteType.iff_quotient_mvPolynomial'' (R := ℤ) (S := A)).mp hft
-  have hcount_poly : Countable (MvPolynomial (Fin n) ℤ) :=
-    Function.Surjective.countable (f := (AddMonoidAlgebra.ofCoeff : ((Fin n →₀ ℕ) →₀ ℤ) → MvPolynomial (Fin n) ℤ))
-      fun p => ⟨AddMonoidAlgebra.coeff p, rfl⟩
-  have hcount_A : Countable A := hf.countable
-  have h_real : IsEmpty (ℝ →+* A) := by
-    refine ⟨fun φ => not_countable φ.injective.countable⟩
-  refine ⟨h_real, ⟨fun φ => h_real.false (φ.comp Complex.ofRealHom)⟩⟩
+  intro A _ _ _
+  obtain ⟨n, p, hp⟩ :=
+    (Algebra.FiniteType.iff_quotient_mvPolynomial'' (R := ℤ) (S := A)).mp inferInstance
+  haveI : Countable (MvPolynomial (Fin n) ℤ) :=
+    (AddMonoidAlgebra.coeff_injective (R := ℤ) (M := Fin n →₀ ℕ)).countable
+  haveI : Countable A := hp.countable
+  have noReal (f : ℝ →+* A) : False :=
+    not_countable (RingHom.injective f).countable
+  exact ⟨⟨noReal⟩, ⟨fun f => noReal (f.comp Complex.ofRealHom)⟩⟩

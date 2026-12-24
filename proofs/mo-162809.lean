@@ -1,121 +1,88 @@
 import OMAStatements.S_mo_162809
-import Mathlib
-
-namespace OMA.W2655
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.Sum
+import Mathlib.Data.Fintype.Prod
 
 open OMA.S_mo_162809
+namespace OMA.P_mo_162809
 
-abbrev Ob : Type := {S : Set ℕ // 0 ∈ S}
-abbrev El (S : Ob) : Type := ↥S.1
-def pt (S : Ob) : El S := ⟨0, S.2⟩
+theorem relative {W : WaldhausenCat} {C : CylinderData W} {f g : Arrow W.cat}
+    (a : ArrowHom W.cat f g) (ha : W.Cof a.srcMap) (hb : W.Cof a.dstMap) :
+    ∃ (Q : W.cat.Obj) (i : W.cat.Hom g.src Q) (t : W.cat.Hom (C.T f) Q) (j : W.cat.Hom g.dst Q),
+      IsRelCylPushout W C a i t j ∧ W.Cof t := by
+  obtain ⟨P,i,t,h,ht⟩ := W.pushout_exists a.srcMap (C.j1 f) ha
+  obtain ⟨Q,j,l,k,hl⟩ := W.pushout_exists a.dstMap (W.cat.comp (C.j2 f) t) hb
+  refine ⟨Q,W.cat.comp i l,W.cat.comp t l,j,⟨?_,?_,?_⟩,W.cof_comp ht hl⟩
+  · rw [← W.cat.assoc, h.1, W.cat.assoc]
+  · rw [k.1, W.cat.assoc]
+  · intro R u w v hu hv
+    obtain ⟨b,bi,bt,bu⟩ := h.2 u w hu
+    obtain ⟨d,dj,dl,du⟩ := k.2 v b (by rwa [W.cat.assoc, bt])
+    refine ⟨d,by rw [W.cat.assoc,dl,bi],by rw [W.cat.assoc,dl,bt],dj,?_⟩
+    intro e ei et ej
+    apply du e ej
+    exact bu _ (by rwa [← W.cat.assoc]) (by rwa [← W.cat.assoc])
 
-theorem exists_ob (α : Type) [Countable α] (a : α) :
-    ∃ (S : Ob) (e : α ≃ El S), e a = pt S := by
-  obtain ⟨ι, hι⟩ := exists_injective_nat α
-  let j : α → ℕ := fun x => Equiv.swap (ι a) 0 (ι x)
-  have hj : Function.Injective j := (Equiv.injective _).comp hι
-  have hja : j a = 0 := Equiv.swap_apply_left _ _
-  refine ⟨⟨Set.range j, ⟨a, hja⟩⟩, Equiv.ofInjective j hj, ?_⟩
-  apply Subtype.ext
-  exact hja
+abbrev X (n : ℕ) := Fin (n+1)
+abbrev H (n m : ℕ) := { f : X n → X m // f 0 = 0 }
+def ident (n : ℕ) : H n n := ⟨id,rfl⟩
+def mul {n m l : ℕ} (f : H n m) (g : H m l) : H n l :=
+  ⟨fun x => g.val (f.val x), by change g.val (f.val 0) = 0; rw [f.property,g.property]⟩
+def z (n m : ℕ) : H n m := ⟨fun _ => 0,rfl⟩
+abbrev D : SmallCat := ⟨ℕ,H,ident,@mul,fun _ => rfl,fun _ => rfl,fun _ _ _ => rfl⟩
 
-noncomputable def mkOb (α : Type) [Countable α] (a : α) : Ob := (exists_ob α a).choose
-noncomputable def mkE (α : Type) [Countable α] (a : α) : α ≃ El (mkOb α a) :=
-  (exists_ob α a).choose_spec.choose
-theorem mkE_pt (α : Type) [Countable α] (a : α) : mkE α a a = pt (mkOb α a) :=
-  (exists_ob α a).choose_spec.choose_spec
+noncomputable def code (A : Type) [Finite A] (a : A) :
+    Σ n : ℕ, {e : A ≃ X n // e a = 0} := by
+  classical
+  letI := Fintype.ofFinite A
+  letI : Nonempty A := ⟨a⟩
+  have h := Fintype.card_pos (α := A)
+  let e := Fintype.equivFinOfCardEq (α := A) (show Fintype.card A = Fintype.card A - 1 + 1 by omega)
+  exact ⟨_,⟨e.trans (Equiv.swap (e a) 0), Equiv.swap_apply_left _ _⟩⟩
 
-abbrev Cat : SmallCat where
-  Obj := Ob
-  Hom A B := {f : El A → El B // f (pt A) = pt B}
-  id A := ⟨fun x => x, rfl⟩
-  comp f g := ⟨fun x => g.1 (f.1 x), by
-    show g.1 (f.1 (pt _)) = pt _
-    rw [f.2, g.2]⟩
-  id_comp _ := rfl
-  comp_id _ := rfl
-  assoc _ _ _ := rfl
-
-def Zo : Ob := ⟨{0}, rfl⟩
-
-theorem el_zo (x : El Zo) : x = pt Zo := Subtype.ext x.2
-
-def rel {Z X Y : Ob} (f : Cat.Hom Z X) (g : Cat.Hom Z Y) : El X ⊕ El Y → El X ⊕ El Y → Prop :=
-  fun s t => ∃ z, s = Sum.inl (f.1 z) ∧ t = Sum.inr (g.1 z)
-
-noncomputable def PO {Z X Y : Ob} (f : Cat.Hom Z X) (g : Cat.Hom Z Y) : Ob :=
-  mkOb (Quot (rel f g)) (Quot.mk _ (Sum.inl (pt X)))
-
-noncomputable def poE {Z X Y : Ob} (f : Cat.Hom Z X) (g : Cat.Hom Z Y) :
-    Quot (rel f g) ≃ El (PO f g) := mkE _ _
-
-noncomputable def poX {Z X Y : Ob} (f : Cat.Hom Z X) (g : Cat.Hom Z Y) : Cat.Hom X (PO f g) :=
-  ⟨fun x => poE f g (Quot.mk _ (Sum.inl x)), mkE_pt _ _⟩
-
-noncomputable def poY {Z X Y : Ob} (f : Cat.Hom Z X) (g : Cat.Hom Z Y) : Cat.Hom Y (PO f g) :=
-  ⟨fun y => poE f g (Quot.mk _ (Sum.inr y)), by
-    have h : Quot.mk (rel f g) (Sum.inr (pt Y)) = Quot.mk (rel f g) (Sum.inl (pt X)) :=
-      (Quot.sound ⟨pt Z, congrArg Sum.inl f.2.symm, congrArg Sum.inr g.2.symm⟩).symm
-    show poE f g (Quot.mk _ (Sum.inr (pt Y))) = _
-    rw [h]
-    exact mkE_pt _ _⟩
-
-theorem po_isPushout {Z X Y : Ob} (f : Cat.Hom Z X) (g : Cat.Hom Z Y) :
-    IsPushout Cat f g (poX f g) (poY f g) := by
-  refine ⟨?_, ?_⟩
-  · apply Subtype.ext
-    funext z
-    exact congrArg (poE f g) (Quot.sound ⟨z, rfl, rfl⟩)
-  · intro Q u v hc
-    have hc' : ∀ z, u.1 (f.1 z) = v.1 (g.1 z) := fun z => congrFun (congrArg Subtype.val hc) z
-    let L : Quot (rel f g) → El Q := Quot.lift (Sum.elim u.1 v.1) (by
-      rintro _ _ ⟨z, rfl, rfl⟩
-      exact hc' z)
-    refine ⟨⟨fun p => L ((poE f g).symm p), ?_⟩, ?_, ?_, ?_⟩
-    · have : (poE f g).symm (pt (PO f g)) = Quot.mk _ (Sum.inl (pt X)) := by
-        rw [Equiv.symm_apply_eq]
-        exact (mkE_pt _ _).symm
-      show L ((poE f g).symm (pt (PO f g))) = pt Q
-      rw [this]
-      exact u.2
-    · apply Subtype.ext
-      funext x
-      show L ((poE f g).symm (poE f g (Quot.mk _ (Sum.inl x)))) = u.1 x
-      rw [Equiv.symm_apply_apply]
-      rfl
-    · apply Subtype.ext
-      funext y
-      show L ((poE f g).symm (poE f g (Quot.mk _ (Sum.inr y)))) = v.1 y
-      rw [Equiv.symm_apply_apply]
-      rfl
-    · intro h' h1 h2
+theorem push {N A B : ℕ} (f : H N A) (g : H N B) :
+    ∃ (P : ℕ) (i : H A P) (j : H B P), IsPushout D f g i j := by
+  classical
+  let r : X A ⊕ X B → X A ⊕ X B → Prop :=
+    fun a b => ∃ x : X N, a = Sum.inl (f.val x) ∧ b = Sum.inr (g.val x)
+  let q := Quot.mk r
+  have rel (x : X N) : q (Sum.inl (f.val x)) = q (Sum.inr (g.val x)) :=
+    Quot.sound ⟨x,rfl,rfl⟩
+  have zero : q (Sum.inl 0) = q (Sum.inr 0) := by
+    simpa only [f.property,g.property] using rel 0
+  obtain ⟨P,e,he⟩ := code (Quot r) (q (Sum.inl 0))
+  refine ⟨P,⟨fun x => e (q (Sum.inl x)),he⟩,⟨fun x => e (q (Sum.inr x)),by change e (q (Sum.inr 0)) = 0; rw [← zero,he]⟩,?_,?_⟩
+  · exact Subtype.ext (funext fun x => congrArg e (rel x))
+  · intro Q u v huv
+    let d : Quot r → X Q := Quot.lift (Sum.elim u.val v.val) (by
+      rintro _ _ ⟨x,rfl,rfl⟩
+      exact congrFun (congrArg Subtype.val huv) x)
+    have e0 : e.symm 0 = q (Sum.inl 0) := e.symm_apply_eq.mpr he.symm
+    refine ⟨⟨fun x => d (e.symm x), by change d (e.symm 0) = 0; rw [e0]; exact u.property⟩,?_,?_,?_⟩
+    · exact Subtype.ext (funext fun x => congrArg d (e.symm_apply_apply _))
+    · exact Subtype.ext (funext fun x => congrArg d (e.symm_apply_apply _))
+    · intro w hu hv
       apply Subtype.ext
-      funext p
-      obtain ⟨q, rfl⟩ := (poE f g).surjective p
-      show h'.1 (poE f g q) = L ((poE f g).symm (poE f g q))
-      rw [Equiv.symm_apply_apply]
-      induction q using Quot.ind with
-      | mk s =>
-        cases s with
-        | inl x => exact congrFun (congrArg Subtype.val h1) x
-        | inr y => exact congrFun (congrArg Subtype.val h2) y
+      funext x
+      obtain ⟨s,rfl⟩ := e.surjective x
+      change w.val (e s) = d (e.symm (e s))
+      rw [e.symm_apply_apply]
+      refine Quot.inductionOn s ?_
+      intro y
+      cases y with
+      | inl x => exact congrFun (congrArg Subtype.val hu) x
+      | inr x => exact congrFun (congrArg Subtype.val hv) x
 
-theorem po_cases {Z X Y : Ob} (f : Cat.Hom Z X) (g : Cat.Hom Z Y) (p : El (PO f g)) :
-    (∃ x, p = (poX f g).1 x) ∨ ∃ y, p = (poY f g).1 y := by
-  obtain ⟨q, rfl⟩ := (poE f g).surjective p
-  induction q using Quot.ind with
-  | mk s =>
-    cases s with
-    | inl x => exact Or.inl ⟨x, rfl⟩
-    | inr y => exact Or.inr ⟨y, rfl⟩
+theorem x0 (x : X 0) : x = 0 :=
+  Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ x.isLt))
 
-noncomputable def WC : WaldhausenCat where
-  cat := Cat
-  zero := Zo
-  toZero A := ⟨fun _ => pt Zo, rfl⟩
-  fromZero A := ⟨fun _ => pt A, rfl⟩
-  toZero_unique f := Subtype.ext (funext fun x => el_zo _)
-  fromZero_unique f := Subtype.ext (funext fun x => by rw [el_zo x]; exact f.2)
+abbrev W : WaldhausenCat where
+  cat := D
+  zero := 0
+  toZero n := z n 0
+  fromZero n := z 0 n
+  toZero_unique _ := Subtype.ext (funext fun _ => x0 _)
+  fromZero_unique f := Subtype.ext (funext fun x => (x0 x) ▸ f.property)
   Cof _ := True
   Weq _ := True
   cof_of_iso _ := trivial
@@ -123,249 +90,161 @@ noncomputable def WC : WaldhausenCat where
   cof_fromZero _ := trivial
   weq_of_iso _ := trivial
   weq_comp _ _ := trivial
-  pushout_exists f g _ := ⟨PO f g, poX f g, poY f g, po_isPushout f g, trivial⟩
+  pushout_exists f g _ := by obtain ⟨P,i,j,h⟩ := push f g; exact ⟨P,i,j,h,trivial⟩
   gluing := by intros; trivial
 
-noncomputable abbrev TT (f : Arrow Cat) : Ob := mkOb (El f.src × El f.dst) (pt _, pt _)
+noncomputable def pc (n m : ℕ) := code (X n × X m) (0,0)
+noncomputable abbrev T (f : Arrow D) := (pc f.src f.dst).1
+noncomputable def pack (f : Arrow D) : X f.src × X f.dst ≃ X (T f) :=
+  (pc f.src f.dst).2.val
+@[simp] theorem pack_zero (f : Arrow D) : pack f (0,0) = 0 := (pc f.src f.dst).2.property
+@[simp] theorem unpack_zero (f : Arrow D) : (pack f).symm 0 = (0,0) :=
+  (pack f).symm_apply_eq.mpr (pack_zero f).symm
 
-noncomputable def eT (f : Arrow Cat) : El f.src × El f.dst ≃ El (TT f) := mkE _ _
+noncomputable def tm {f g : Arrow D} (a : ArrowHom D f g) : H (T f) (T g) :=
+  ⟨fun x => pack g (a.srcMap.val ((pack f).symm x).1, a.dstMap.val ((pack f).symm x).2),
+    by simp [a.srcMap.property,a.dstMap.property]⟩
+noncomputable def left (f : Arrow D) : H f.src (T f) :=
+  ⟨fun x => pack f (x,f.mor.val x),by simp [f.mor.property]⟩
+noncomputable def right (f : Arrow D) : H f.dst (T f) :=
+  ⟨fun x => pack f (0,x),pack_zero f⟩
+noncomputable def ret (f : Arrow D) : H (T f) f.dst :=
+  ⟨fun x => ((pack f).symm x).2,by simp⟩
 
-theorem eT_pt (f : Arrow Cat) : eT f (pt _, pt _) = pt (TT f) := mkE_pt _ _
+noncomputable abbrev C : CylinderData W where
+  T := T
+  TMap := tm
+  TMap_id f := by
+    apply Subtype.ext
+    funext x
+    exact (pack f).apply_symm_apply x
+  TMap_comp a b := by
+    apply Subtype.ext
+    funext x
+    simp [tm,D,mul]
+  j1 := left
+  j2 := right
+  p := ret
+  p_j1 f := by apply Subtype.ext; funext x; simp [D,mul,left,ret]
+  p_j2 f := by apply Subtype.ext; funext x; simp [D,mul,right,ret,ident]
+  j1_nat a := by
+    apply Subtype.ext
+    funext x
+    have h := congrFun (congrArg Subtype.val a.comm) x
+    simp [D,mul,left,tm] at h ⊢
+    rw [h]
+  j2_nat a := by
+    apply Subtype.ext
+    funext x
+    simp [D,mul,right,tm,a.srcMap.property]
+  p_nat a := by apply Subtype.ext; funext x; simp [D,mul,tm,ret]
+  zero_iso n := by
+    apply Subtype.ext
+    funext x
+    simp only [W,D,mul,ret,right,ident]
+    rw [show (0, ((pack _).symm x).2) = (pack _).symm x from
+      Prod.ext (x0 _).symm rfl, Equiv.apply_symm_apply]
+    rfl
 
-theorem eT_symm_pt (f : Arrow Cat) : (eT f).symm (pt (TT f)) = (pt _, pt _) := by
-  rw [Equiv.symm_apply_eq]
-  exact (eT_pt f).symm
+theorem poId {D : SmallCat} {A B : D.Obj} (b : D.Hom A B) :
+    IsPushout D (D.id A) b b (D.id B) := by
+  refine ⟨by rw [D.id_comp,D.comp_id],?_⟩
+  intro Q u v h
+  rw [D.id_comp] at h
+  exact ⟨v,h.symm,D.id_comp _,fun w _ hw => (D.id_comp w).symm.trans hw⟩
 
-noncomputable def tmap {f f' : Arrow Cat} (α : ArrowHom Cat f f') : Cat.Hom (TT f) (TT f') :=
-  ⟨fun t => eT f' (α.srcMap.1 ((eT f).symm t).1, α.dstMap.1 ((eT f).symm t).2), by
-    show eT f' (α.srcMap.1 ((eT f).symm (pt (TT f))).1, α.dstMap.1 ((eT f).symm (pt (TT f))).2) = pt (TT f')
-    rw [eT_symm_pt]
-    show eT f' (α.srcMap.1 (pt _), α.dstMap.1 (pt _)) = pt (TT f')
-    rw [α.srcMap.2, α.dstMap.2, eT_pt]⟩
+theorem poId' {D : SmallCat} {A B : D.Obj} (b : D.Hom A B) :
+    IsPushout D b (D.id A) (D.id B) b := by
+  refine ⟨by rw [D.comp_id,D.id_comp],?_⟩
+  intro Q u v h
+  rw [D.id_comp] at h
+  exact ⟨u,D.id_comp _,h,fun w hw _ => (D.id_comp w).symm.trans hw⟩
 
-noncomputable def CD : CylinderData WC where
-  T := TT
-  TMap α := tmap α
-  TMap_id f := Subtype.ext (funext fun t => by
-    show eT f ((eT f).symm t) = t
-    rw [Equiv.apply_symm_apply])
-  TMap_comp α β := Subtype.ext (funext fun t => by
-    show eT _ (β.srcMap.1 (α.srcMap.1 ((eT _).symm t).1), β.dstMap.1 (α.dstMap.1 ((eT _).symm t).2)) =
-      eT _ (β.srcMap.1 ((eT _).symm (eT _ (α.srcMap.1 ((eT _).symm t).1, α.dstMap.1 ((eT _).symm t).2))).1,
-        β.dstMap.1 ((eT _).symm (eT _ (α.srcMap.1 ((eT _).symm t).1, α.dstMap.1 ((eT _).symm t).2))).2)
-    rw [Equiv.symm_apply_apply])
-  j1 f := ⟨fun a => eT f (a, f.mor.1 a), (congrArg (fun z => eT f (pt _, z)) f.mor.2).trans (eT_pt f)⟩
-  j2 f := ⟨fun b => eT f (pt _, b), eT_pt f⟩
-  p f := ⟨fun t => ((eT f).symm t).2, congrArg Prod.snd (eT_symm_pt f)⟩
-  p_j1 f := Subtype.ext (funext fun a => by
-    show ((eT f).symm (eT f (a, f.mor.1 a))).2 = f.mor.1 a
-    rw [Equiv.symm_apply_apply])
-  p_j2 f := Subtype.ext (funext fun b => by
-    show ((eT f).symm (eT f (pt _, b))).2 = b
-    rw [Equiv.symm_apply_apply])
-  j1_nat {f f'} α := Subtype.ext (funext fun a => by
-    show eT f' (α.srcMap.1 a, f'.mor.1 (α.srcMap.1 a)) =
-      eT f' (α.srcMap.1 ((eT f).symm (eT f (a, f.mor.1 a))).1,
-        α.dstMap.1 ((eT f).symm (eT f (a, f.mor.1 a))).2)
-    rw [Equiv.symm_apply_apply]
-    have := congrFun (congrArg Subtype.val α.comm) a
-    exact congrArg (fun z => eT f' (α.srcMap.1 a, z)) this.symm)
-  j2_nat {f f'} α := Subtype.ext (funext fun b => by
-    show eT f' (pt _, α.dstMap.1 b) =
-      eT f' (α.srcMap.1 ((eT f).symm (eT f (pt _, b))).1,
-        α.dstMap.1 ((eT f).symm (eT f (pt _, b))).2)
-    rw [Equiv.symm_apply_apply]
-    show eT f' (pt _, α.dstMap.1 b) = eT f' (α.srcMap.1 (pt _), α.dstMap.1 b)
-    rw [α.srcMap.2])
-  p_nat {f f'} α := Subtype.ext (funext fun t => by
-    show ((eT f').symm (eT f' (α.srcMap.1 ((eT f).symm t).1, α.dstMap.1 ((eT f).symm t).2))).2 =
-      α.dstMap.1 ((eT f).symm t).2
-    rw [Equiv.symm_apply_apply])
-  zero_iso A := Subtype.ext (funext fun t => by
-    show eT _ (pt _, ((eT _).symm t).2) = t
-    have h : (pt Zo, ((eT ⟨Zo, A, WC.fromZero A⟩).symm t).2) = (eT ⟨Zo, A, WC.fromZero A⟩).symm t :=
-      Prod.ext (el_zo _).symm rfl
-    exact (congrArg (eT _) h).trans (Equiv.apply_symm_apply _ _))
+abbrev arr (n m : ℕ) : Arrow D := ⟨n,m,z n m⟩
+abbrev ah {n m a b : ℕ} (f : H n a) (g : H m b) : ArrowHom D (arr n m) (arr a b) :=
+  ⟨f,g,Subtype.ext (funext fun _ => g.property)⟩
 
-theorem weibel : IsWeibelCylinder WC CD := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> intros <;> trivial
-
-def X : Ob := ⟨{0, 1}, by simp⟩
-def one : El X := ⟨1, by simp [X]⟩
-theorem one_ne : one ≠ pt X := by
+noncomputable def test : H (T (arr 1 1)) 1 :=
+  ⟨fun x => if (pack (arr 1 1)).symm x = ((1 : X 1),(1 : X 1)) then 1 else 0,by simp⟩
+theorem test_ne : test ≠ z (T (arr 1 1)) 1 := by
   intro h
-  have := congrArg Subtype.val h
-  simp [one, pt] at this
+  have h' := congrFun (congrArg Subtype.val h) (pack (arr 1 1) ((1 : X 1),(1 : X 1)))
+  simpa [test,z] using h'
 
-def z0 : Cat.Hom Zo X := ⟨fun _ => pt X, rfl⟩
+theorem vanish {N : ℕ} {u : H N (T (arr 1 1))}
+    (h : ∀ x, ((pack (arr 1 1)).symm (u.val x)).1 = (0 : X 1) ∨
+      ((pack (arr 1 1)).symm (u.val x)).2 = (0 : X 1)) :
+    mul u test = mul u (z (T (arr 1 1)) 1) := by
+  apply Subtype.ext
+  funext x
+  change (if (pack (arr 1 1)).symm (u.val x) = ((1 : X 1),(1 : X 1)) then 1 else 0) = 0
+  have hn : (pack (arr 1 1)).symm (u.val x) ≠ ((1 : X 1),(1 : X 1)) := by
+    intro e
+    have hx := h x
+    rw [e] at hx
+    exact (show ¬ ((1 : X 1) = 0 ∨ (1 : X 1) = 0) by decide) hx
+  rw [if_neg hn]
 
-theorem hom_from_Zo {R : Ob} (a b : Cat.Hom Zo R) : a = b :=
-  Subtype.ext (funext fun t => by rw [el_zo t, a.2, b.2])
+theorem witness : IsWeibelCylinder W C ∧ ¬ IsGunnarCylinder W C ∧ ¬ IsWaldhausenCylinder W C := by
+  refine ⟨⟨by intros; trivial,by intros; trivial,by intros; trivial,by intros; trivial,
+    by intros; trivial⟩,?_,?_⟩
+  · intro h
+    let a := ah (z 0 1) (z 0 1)
+    obtain ⟨Q,i,t,j,hq,_⟩ := relative (W := W) (C := C) a trivial trivial
+    obtain ⟨k,ki,kt,kj,_⟩ := hq.2.2 _ _ _ (C.j1_nat a) (C.j2_nat a)
+    obtain ⟨l,_,hl⟩ := h.2.2.2 a i t j k hq ki kt kj
+    let zz := z (T (arr 1 1)) 1
+    have e1 : mul (left (arr 1 1)) test = mul (left (arr 1 1)) zz :=
+      vanish (fun x => Or.inr (by simp [left,arr,z]))
+    have e2 : mul (tm a) test = mul (tm a) zz :=
+      vanish (fun x => Or.inr (by simp [tm,a,ah,z]))
+    have e3 : mul (right (arr 1 1)) test = mul (right (arr 1 1)) zz :=
+      vanish (fun x => Or.inl (by simp [right]))
+    obtain ⟨q,_,_,_,qu⟩ := hq.2.2 (W.cat.comp i (W.cat.comp k zz))
+      (W.cat.comp t (W.cat.comp k zz)) (W.cat.comp j (W.cat.comp k zz))
+      (by rw [← W.cat.assoc, ← W.cat.assoc, hq.1]; rfl)
+      (by rw [← W.cat.assoc, ← W.cat.assoc, hq.2.1]; rfl)
+    have eq : W.cat.comp k test = W.cat.comp k zz := by
+      refine (qu (W.cat.comp k test) ?_ ?_ ?_).trans (qu (W.cat.comp k zz) rfl rfl rfl).symm
+      · exact (congrArg (fun m => mul m test) ki).trans
+          (e1.trans (congrArg (fun m => mul m zz) ki).symm)
+      · exact (congrArg (fun m => mul m test) kt).trans
+          (e2.trans (congrArg (fun m => mul m zz) kt).symm)
+      · exact (congrArg (fun m => mul m test) kj).trans
+          (e3.trans (congrArg (fun m => mul m zz) kj).symm)
+    exact test_ne (by
+      have e := congrArg (W.cat.comp l) eq
+      rwa [← W.cat.assoc, ← W.cat.assoc, hl, W.cat.id_comp, W.cat.id_comp] at e)
+  · intro h
+    let a := ah (z 0 1) (ident 0)
+    let b := ah (ident 0) (z 0 1)
+    let c := ah (ident 1) (z 0 1)
+    let d := ah (z 0 1) (ident 1)
+    have hp := h.2.2.2.2.2 a b c d trivial trivial
+      (poId' (D := D) (z 0 1)) (poId (D := D) (z 0 1))
+    have hc : mul (tm c) test = mul (tm c) (z _ 1) := vanish (fun x => Or.inr (by simp [tm,c,ah,z]))
+    have hd : mul (tm d) test = mul (tm d) (z _ 1) := vanish (fun x => Or.inl (by simp [tm,d,ah,z]))
+    let zz := z (T (arr 1 1)) 1
+    have e := congrArg (fun k => W.cat.comp k zz) hp.1
+    change W.cat.comp (W.cat.comp (C.TMap a) (C.TMap c)) zz =
+      W.cat.comp (W.cat.comp (C.TMap b) (C.TMap d)) zz at e
+    rw [W.cat.assoc,W.cat.assoc] at e
+    obtain ⟨q,_,_,qu⟩ := hp.2 _ _ e
+    exact test_ne ((qu test hc hd).trans (qu (z _ 1) rfl rfl).symm)
 
-noncomputable abbrev PP : Ob := PO z0 z0
-noncomputable abbrev iX : Cat.Hom X PP := poX z0 z0
-noncomputable abbrev iY : Cat.Hom X PP := poY z0 z0
+end OMA.P_mo_162809
 
-theorem po_disj (x y : El X) (h : iX.1 x = iY.1 y) : x = pt X := by
-  obtain ⟨c, hc1, hc2, -⟩ := (po_isPushout z0 z0).2 (Cat.id X) (⟨fun _ => pt X, rfl⟩ : Cat.Hom X X)
-    (hom_from_Zo _ _)
-  have h1 : c.1 (iX.1 x) = x := congrFun (congrArg Subtype.val hc1) x
-  have h2 : c.1 (iY.1 y) = pt X := congrFun (congrArg Subtype.val hc2) y
-  rw [← h1, h, h2]
-
-theorem po_disj' (x y : El X) (h : iX.1 x = iY.1 y) : y = pt X := by
-  obtain ⟨c, hc1, hc2, -⟩ := (po_isPushout z0 z0).2 (⟨fun _ => pt X, rfl⟩ : Cat.Hom X X) (Cat.id X)
-    (hom_from_Zo _ _)
-  have h1 : c.1 (iX.1 x) = pt X := congrFun (congrArg Subtype.val hc1) x
-  have h2 : c.1 (iY.1 y) = y := congrFun (congrArg Subtype.val hc2) y
-  rw [← h2, ← h, h1]
-
-def aZ : Arrow Cat := ⟨Zo, Zo, Cat.id Zo⟩
-def aX : Arrow Cat := ⟨X, X, Cat.id X⟩
-noncomputable def aP : Arrow Cat := ⟨PP, PP, Cat.id PP⟩
-def αZX : ArrowHom Cat aZ aX := ⟨z0, z0, rfl⟩
-noncomputable def γP : ArrowHom Cat aX aP := ⟨iX, iX, rfl⟩
-noncomputable def δP : ArrowHom Cat aX aP := ⟨iY, iY, rfl⟩
-
-theorem tz (t : El (TT aZ)) : t = pt _ := by
-  rw [← Equiv.apply_symm_apply (eT aZ) t, ← eT_pt]
-  exact congrArg (eT aZ) (Prod.ext (el_zo _) (el_zo _))
-
-theorem hom_from_TZ {R : Ob} (a b : Cat.Hom (TT aZ) R) : a = b :=
-  Subtype.ext (funext fun t => by rw [tz t, a.2, b.2])
-
-theorem not_gunnar : ¬ IsGunnarCylinder WC CD := by
-  intro hG
-  obtain ⟨-, -, -, h4⟩ := hG
-  obtain ⟨κ, hκ1, hκ2, -⟩ := (po_isPushout z0 z0).2 (CD.j1 aX) (CD.j2 aX) (hom_from_Zo _ _)
-  have hrel : IsRelCylPushout WC CD αZX iX (⟨fun _ => pt PP, rfl⟩ : Cat.Hom (TT aZ) PP) iY := by
-    refine ⟨hom_from_Zo _ _, hom_from_Zo _ _, ?_⟩
-    intro R u w v _ _
-    obtain ⟨h, h1, h2, hu⟩ := (po_isPushout z0 z0).2 u v (hom_from_Zo _ _)
-    exact ⟨h, h1, hom_from_TZ _ _, h2, fun h' a _ b => hu h' a b⟩
-  have hiso := @h4 aZ aX αZX PP iX (⟨fun _ => pt PP, rfl⟩ : Cat.Hom (TT aZ) PP) iY κ hrel hκ1
-    (hom_from_TZ _ _) hκ2
-  obtain ⟨g, -, hg2⟩ := hiso
-  have e0 : κ.1 (g.1 (eT aX (one, pt X))) = eT aX (one, pt X) :=
-    congrFun (congrArg Subtype.val hg2) _
-  rcases po_cases z0 z0 (g.1 (eT aX (one, pt X))) with ⟨x, hx⟩ | ⟨y, hy⟩
-  · rw [hx] at e0
-    have h5 : eT aX (x, x) = eT aX (one, pt X) :=
-      (congrFun (congrArg Subtype.val hκ1) x).symm.trans e0
-    have h6 := (eT aX).injective h5
-    exact one_ne ((congrArg Prod.fst h6).symm.trans (congrArg Prod.snd h6))
-  · rw [hy] at e0
-    have h5 : eT aX (pt X, y) = eT aX (one, pt X) :=
-      (congrFun (congrArg Subtype.val hκ2) y).symm.trans e0
-    have h6 := (eT aX).injective h5
-    exact one_ne (congrArg Prod.fst h6).symm
-
-theorem not_wald : ¬ IsWaldhausenCylinder WC CD := by
-  classical
-  intro hW
-  obtain ⟨-, -, -, -, -, h6⟩ := hW
-  have hpo : IsPushout Cat (tmap αZX) (tmap αZX) (tmap γP) (tmap δP) :=
-    @h6 aZ aX aX aP αZX αZX γP δP trivial trivial (po_isPushout z0 z0) (po_isPushout z0 z0)
-  have hne : iX.1 one ≠ pt PP := by
-    intro h
-    exact one_ne (po_disj one (pt X) (h.trans iY.2.symm))
-  let h0 : Cat.Hom (TT aP) X := ⟨fun _ => pt X, rfl⟩
-  let h1 : Cat.Hom (TT aP) X :=
-    ⟨fun t => if (eT aP).symm t = (iX.1 one, iY.1 one) then one else pt X, by
-      show (if (eT aP).symm (pt (TT aP)) = (iX.1 one, iY.1 one) then one else pt X) = pt X
-      rw [if_neg]
-      rw [eT_symm_pt]
-      intro h
-      exact hne (congrArg Prod.fst h).symm⟩
-  obtain ⟨k, -, -, hu⟩ := hpo.2 (Cat.comp (tmap γP) h0) (Cat.comp (tmap δP) h0) (hom_from_TZ _ _)
-  have e0 : h0 = k := hu h0 rfl rfl
-  have e1 : h1 = k := by
-    apply hu h1
-    · apply Subtype.ext
-      funext s
-      show (if (eT aP).symm (eT aP (iX.1 ((eT aX).symm s).1, iX.1 ((eT aX).symm s).2)) =
-        (iX.1 one, iY.1 one) then one else pt X) = pt X
-      rw [Equiv.symm_apply_apply, if_neg]
-      intro h
-      exact one_ne (po_disj' _ _ (congrArg Prod.snd h))
-    · apply Subtype.ext
-      funext s
-      show (if (eT aP).symm (eT aP (iY.1 ((eT aX).symm s).1, iY.1 ((eT aX).symm s).2)) =
-        (iX.1 one, iY.1 one) then one else pt X) = pt X
-      rw [Equiv.symm_apply_apply, if_neg]
-      intro h
-      exact one_ne (po_disj _ _ (congrArg Prod.fst h).symm)
-  have e2 : h0.1 (eT aP (iX.1 one, iY.1 one)) = h1.1 (eT aP (iX.1 one, iY.1 one)) := by
-    rw [e0, e1]
-  have e3 : h1.1 (eT aP (iX.1 one, iY.1 one)) = one := by
-    show (if (eT aP).symm (eT aP (iX.1 one, iY.1 one)) = (iX.1 one, iY.1 one) then one else pt X) = one
-    rw [Equiv.symm_apply_apply]
-    exact if_pos rfl
-  exact one_ne (e3.symm.trans e2.symm)
-
-theorem part3 : ∃ (W : WaldhausenCat) (C : CylinderData W),
-      IsWeibelCylinder W C ∧ ¬ IsGunnarCylinder W C ∧ ¬ IsWaldhausenCylinder W C :=
-  ⟨WC, CD, weibel, not_gunnar, not_wald⟩
-
-theorem part2 : ∀ (W : WaldhausenCat) (C : CylinderData W),
-      IsWaldhausenCylinder W C → IsWeibelCylinder W C := by
-  intro W C h
-  obtain ⟨h1, h2, h3, h4, h5, -⟩ := h
-  exact ⟨h1, h2, h3, h4, h5⟩
-
-theorem reassoc (C : SmallCat) {A B B' D E : C.Obj} {x : C.Hom A B} {y : C.Hom B D}
-    {z : C.Hom A B'} {w : C.Hom B' D} (h : C.comp x y = C.comp z w) (t : C.Hom D E) :
-    C.comp x (C.comp y t) = C.comp z (C.comp w t) := by
-  rw [← C.assoc, h, C.assoc]
-
-theorem part1 : ∀ (W : WaldhausenCat) (C : CylinderData W),
-      IsGunnarCylinder W C → IsWeibelCylinder W C := by
-  intro W C hG
-  obtain ⟨g1, g2, g3, g4⟩ := hG
-  refine ⟨g1, g2, g3, ?_, ?_⟩
-  · intro f f' α ha hb
-    obtain ⟨S, inl, inr, hS, -⟩ := W.pushout_exists (W.fromZero f.src) (W.fromZero f.dst)
-      (W.cof_fromZero f.src)
-    obtain ⟨k, hk1, hk2, -⟩ := hS.2 (C.j1 f) (C.j2 f)
-      ((W.fromZero_unique _).trans (W.fromZero_unique _).symm)
-    obtain ⟨P1, d1, c1, hP1, hc1⟩ := W.pushout_exists α.srcMap inl ha
-    obtain ⟨P2, d2, c2, hP2, hc2⟩ := W.pushout_exists α.dstMap (W.cat.comp inr c1) hb
-    obtain ⟨Q, iX, iY, hQ, hiY⟩ := W.pushout_exists (W.cat.comp c1 c2) k (W.cof_comp hc1 hc2)
-    have hrel : IsRelCylPushout W C α (W.cat.comp d1 (W.cat.comp c2 iX)) iY (W.cat.comp d2 iX) := by
-      refine ⟨?_, ?_, ?_⟩
-      · rw [reassoc _ hP1.1, ← hk1, W.cat.assoc inl k iY, ← hQ.1]
-        simp only [W.cat.assoc]
-      · rw [reassoc _ hP2.1, ← hk2, W.cat.assoc inr k iY, ← hQ.1]
-        simp only [W.cat.assoc]
-      · intro R u w v hu hv
-        obtain ⟨m1, hm1a, hm1b, hm1u⟩ := hP1.2 u (W.cat.comp k w) (by
-          rw [hu, ← hk1, W.cat.assoc])
-        obtain ⟨m2, hm2a, hm2b, hm2u⟩ := hP2.2 v m1 (by
-          rw [hv, ← hk2]
-          simp only [W.cat.assoc, hm1b])
-        obtain ⟨h, hha, hhb, hhu⟩ := hQ.2 m2 w (by
-          rw [W.cat.assoc, hm2b, hm1b])
-        refine ⟨h, ?_, hhb, ?_, ?_⟩
-        · simp only [W.cat.assoc]
-          rw [hha, hm2b, hm1a]
-        · rw [W.cat.assoc, hha, hm2a]
-        · intro h' e1 e2 e3
-          apply hhu h' ?_ e2
-          apply hm2u
-          · rw [← W.cat.assoc]
-            exact e3
-          · apply hm1u
-            · simpa only [W.cat.assoc] using e1
-            · rw [← e2, ← W.cat.assoc k, ← hQ.1]
-              simp only [W.cat.assoc]
-    obtain ⟨κ, hκ1, hκ2, hκ3, -⟩ := hrel.2.2 (C.j1 f') (C.TMap α) (C.j2 f') (C.j1_nat α) (C.j2_nat α)
-    have hiso := g4 α _ _ _ κ hrel hκ1 hκ2 hκ3
-    rw [← hκ2]
-    exact W.cof_comp hiY (W.cof_of_iso hiso)
-  · intro f f' α Q iA' iT iB' κ _ _ hrel e1 e2 e3
-    exact W.cof_of_iso (g4 α iA' iT iB' κ hrel e1 e2 e3)
-
-end OMA.W2655
-
-theorem OMA.solution : type_of% @OMA.S_mo_162809.main :=
-  ⟨OMA.W2655.part1, OMA.W2655.part2, OMA.W2655.part3⟩
+open OMA.P_mo_162809 in
+theorem OMA.solution : type_of% @OMA.S_mo_162809.main := by
+  refine ⟨?_,?_,⟨W,C,witness⟩⟩
+  · intro W C h
+    refine ⟨h.1,h.2.1,h.2.2.1,?_,?_⟩
+    · intro f g a ha hb
+      obtain ⟨Q,i,t,j,hq,ht⟩ := relative (C := C) a ha hb
+      obtain ⟨k,ki,kt,kj,_⟩ := hq.2.2 _ _ _ (C.j1_nat a) (C.j2_nat a)
+      rw [← kt]
+      exact W.cof_comp ht (W.cof_of_iso (h.2.2.2 a i t j k hq ki kt kj))
+    · intro f g a Q i t j k _ _ hq ki kt kj
+      exact W.cof_of_iso (h.2.2.2 a i t j k hq ki kt kj)
+  · intro W C h
+    exact ⟨h.1,h.2.1,h.2.2.1,h.2.2.2.1,h.2.2.2.2.1⟩

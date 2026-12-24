@@ -1,21 +1,23 @@
 import OMAReductions.R_Erdos98_erdos_98_R1
 import Mathlib
 
-open Filter Asymptotics
+-- Step Erdos98.erdos_98.R1.H1: integer bounds K * n ≤ h(n) for every K give h(n) / n → ∞.
+
+open Filter
 
 theorem OMA.solution : OMA.R_Erdos98_erdos_98_R1.H1 := by
-  unfold OMA.R_Erdos98_erdos_98_R1.H1
-  intro h
+  intro hK
   rw [Filter.tendsto_atTop]
   intro b
-  obtain ⟨N, hN⟩ := h ⌈b⌉₊
-  filter_upwards [Filter.eventually_ge_atTop (max N 1)] with n hn
-  have hn1 : 1 ≤ n := le_of_max_le_right hn
-  have hn0 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hpos : (0 : ℝ) < (n : ℝ) := by positivity
-  have hk : ((⌈b⌉₊ : ℕ) : ℝ) * (n : ℝ) ≤ ((Erdos98.h n : ℕ) : ℝ) := by
-    exact_mod_cast hN n (le_of_max_le_left hn)
+  obtain ⟨N, hN⟩ := hK ⌈b⌉₊
+  rw [Filter.eventually_atTop]
+  refine ⟨max N 1, fun n hn => ?_⟩
+  have h1 : ⌈b⌉₊ * n ≤ Erdos98.h n := hN n (le_of_max_le_left hn)
+  have hpos : (0 : ℝ) < n := by
+    have : 1 ≤ n := le_of_max_le_right hn
+    exact_mod_cast this
+  have h2 : ((⌈b⌉₊ : ℕ) : ℝ) * n ≤ (Erdos98.h n : ℝ) := by exact_mod_cast h1
   rw [le_div_iff₀ hpos]
-  calc b * (n : ℝ) ≤ ((⌈b⌉₊ : ℕ) : ℝ) * (n : ℝ) :=
+  calc b * n ≤ ((⌈b⌉₊ : ℕ) : ℝ) * n :=
         mul_le_mul_of_nonneg_right (Nat.le_ceil b) hpos.le
-    _ ≤ ((Erdos98.h n : ℕ) : ℝ) := hk
+    _ ≤ _ := h2

@@ -1,136 +1,89 @@
 import OMAStatements.S_mo_405692
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.MO405692
+open Polynomial
 
-open OMA.S_mo_405692
+namespace OMA.P_mo_405692
 
-open OMA.S_mo_405692
-
-theorem part1 : ∀ x : ℕ, ∃ y z : ℕ, x < y ∧ y ^ 2 = 2 * z ^ 2 + 1 := by
+theorem pell_unbounded : ∀ x : ℕ, ∃ y z : ℕ, x < y ∧ y ^ 2 = 2 * z ^ 2 + 1 := by
   intro x
   induction x with
   | zero => exact ⟨3, 2, by norm_num, by norm_num⟩
   | succ n ih =>
-    obtain ⟨y, z, hy, h⟩ := ih
+    obtain ⟨y, z, hy, hyz⟩ := ih
     refine ⟨3 * y + 4 * z, 2 * y + 3 * z, by omega, ?_⟩
-    zify at h ⊢
-    linear_combination h
+    nlinarith [hyz]
 
-/-- Polynomial solutions of the Pell equation over a domain of characteristic zero are constant. -/
-theorem pell_const {D : Type*} [CommRing D] [IsDomain D] [CharZero D]
-    (y z : Polynomial D) (h : y ^ 2 = 2 * z ^ 2 + 1) : y.natDegree = 0 := by
-  by_contra hn
-  have h2 : (2 : Polynomial D) = Polynomial.C 2 := (map_ofNat Polynomial.C 2).symm
-  have h2ne : (2 : D) ≠ 0 := two_ne_zero
-  have hdy : (y ^ 2).natDegree = 2 * y.natDegree := Polynomial.natDegree_pow y 2
-  have hdz : (Polynomial.C 2 * z ^ 2).natDegree = 2 * z.natDegree := by
-    rw [Polynomial.natDegree_C_mul h2ne, Polynomial.natDegree_pow]
-  have hle : (2 * z ^ 2 + 1 : Polynomial D).natDegree ≤ 2 * z.natDegree := by
-    rw [h2]
-    refine (Polynomial.natDegree_add_le _ _).trans ?_
-    rw [Polynomial.natDegree_one, hdz]
-    exact (max_eq_left (Nat.zero_le _)).le
-  have hzpos : 0 < z.natDegree := by
-    rw [← h, hdy] at hle
+theorem pell_const {D : Type*} [CommRing D] [LinearOrder D] [IsStrictOrderedRing D]
+    (y z : D[X]) (h : y ^ 2 = 2 * z ^ 2 + 1) : y.natDegree = 0 := by
+  let K := FractionRing D
+  let L := AlgebraicClosure K
+  let f : D →+* L := (algebraMap K L).comp (algebraMap D K)
+  have hf : Function.Injective f :=
+    (algebraMap K L).injective.comp (IsFractionRing.injective D K)
+  obtain ⟨s, hs⟩ := IsAlgClosed.exists_eq_mul_self (2 : L)
+  set Y := y.map f
+  set Z := z.map f
+  have hYZ : Y ^ 2 = 2 * Z ^ 2 + 1 := by
+    have := congrArg (Polynomial.map f) h
+    simpa [Y, Z, Polynomial.map_pow, Polynomial.map_add, Polynomial.map_mul] using this
+  have hprod : (Y - C s * Z) * (Y + C s * Z) = 1 := by
+    have h2 : (C s * C s : L[X]) = 2 := by
+      rw [← C_mul, ← hs]; rfl
+    linear_combination hYZ - Z ^ 2 * h2
+  have hu1 : IsUnit (Y - C s * Z) := IsUnit.of_mul_eq_one _ hprod
+  have hu2 : IsUnit (Y + C s * Z) := IsUnit.of_mul_eq_one _ (by rw [mul_comm]; exact hprod)
+  have d1 := natDegree_eq_zero_of_isUnit hu1
+  have d2 := natDegree_eq_zero_of_isUnit hu2
+  have hsum : C (2 : L) * Y = (Y - C s * Z) + (Y + C s * Z) := by
+    rw [show (C (2 : L)) = 2 by rfl]; ring
+  have h2ne : (2 : L) ≠ 0 := by
+    have : f 2 ≠ 0 := by
+      intro h0
+      have : (2 : D) = 0 := hf (by rw [h0, map_zero])
+      exact two_ne_zero this
+    simpa using this
+  have hdeg : (C (2 : L) * Y).natDegree = 0 := by
+    rw [hsum]
+    have := natDegree_add_le (Y - C s * Z) (Y + C s * Z)
     omega
-  have hlt : (1 : Polynomial D).degree < (Polynomial.C 2 * z ^ 2).degree :=
-    Polynomial.degree_lt_degree (by rw [Polynomial.natDegree_one, hdz]; omega)
-  have hlc : y.leadingCoeff ^ 2 = 2 * z.leadingCoeff ^ 2 := by
-    have := congrArg Polynomial.leadingCoeff h
-    rw [h2, Polynomial.leadingCoeff_add_of_degree_lt' hlt, Polynomial.leadingCoeff_pow,
-      Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, Polynomial.leadingCoeff_pow] at this
-    exact this
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp at hzpos
-  obtain ⟨a, ha⟩ : ∃ a, a = y.leadingCoeff := ⟨_, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b, b = z.leadingCoeff := ⟨_, rfl⟩
-  rw [← ha, ← hb] at hlc
-  have hb0 : b ≠ 0 := by rw [hb]; exact Polynomial.leadingCoeff_ne_zero.mpr hz0
-  have hab' : (Polynomial.C a : Polynomial D) ^ 2 = 2 * (Polynomial.C b) ^ 2 := by
-    rw [← map_pow, hlc, map_mul, map_pow, map_ofNat]
-  have hPQ : (Polynomial.C b * y - Polynomial.C a * z) * (Polynomial.C b * y + Polynomial.C a * z)
-      = Polynomial.C (b ^ 2) := by
-    rw [map_pow]
-    linear_combination (Polynomial.C b) ^ 2 * h - z ^ 2 * hab'
-  have hb2 : (Polynomial.C (b ^ 2) : Polynomial D) ≠ 0 :=
-    Polynomial.C_ne_zero.mpr (pow_ne_zero 2 hb0)
-  have hP0 : (Polynomial.C b * y - Polynomial.C a * z) ≠ 0 := by
-    intro h0; rw [h0, zero_mul] at hPQ; exact hb2 hPQ.symm
-  have hQ0 : (Polynomial.C b * y + Polynomial.C a * z) ≠ 0 := by
-    intro h0; rw [h0, mul_zero] at hPQ; exact hb2 hPQ.symm
-  have hdeg := congrArg Polynomial.natDegree hPQ
-  rw [Polynomial.natDegree_mul hP0 hQ0, Polynomial.natDegree_C] at hdeg
-  have hsum : Polynomial.C (2 * b) * y
-      = (Polynomial.C b * y - Polynomial.C a * z) + (Polynomial.C b * y + Polynomial.C a * z) := by
-    rw [map_mul, map_ofNat]; ring
-  have hy : (Polynomial.C (2 * b) * y).natDegree = y.natDegree :=
-    Polynomial.natDegree_C_mul (mul_ne_zero h2ne hb0)
-  have hle2 := Polynomial.natDegree_add_le (Polynomial.C b * y - Polynomial.C a * z)
-    (Polynomial.C b * y + Polynomial.C a * z)
-  rw [← hsum, hy] at hle2
-  omega
+  rw [natDegree_C_mul h2ne] at hdeg
+  rwa [natDegree_map_eq_of_injective hf] at hdeg
 
-theorem part2 (D : Type*) [CommRing D] [LinearOrder D] [IsStrictOrderedRing D]
-    (R : ℕ → Subring D) :
-    ¬ ∃ u : Polynomial D, Admissible R u ∧ Below 0 u ∧
-        ∀ x : Polynomial D, Admissible R x →
-          ∃ w y z : Polynomial D,
-            Admissible R w ∧ Admissible R y ∧ Admissible R z ∧
-            Below x (u * (w + 1)) ∧ ¬ Below (x * u) w ∧
-            Below w y ∧ y ^ 2 = 2 * z ^ 2 + 1 := by
-  rintro ⟨u, -, -, hx⟩
-  have hadm : Admissible R (Polynomial.X ^ (u.natDegree + 1)) := by
-    unfold Admissible
-    refine ⟨fun i => ?_, ?_⟩
-    · rw [Polynomial.coeff_X_pow]
-      split_ifs
+end OMA.P_mo_405692
+
+open OMA.P_mo_405692 in
+theorem OMA.solution : type_of% @OMA.S_mo_405692.main := by
+  refine ⟨pell_unbounded, ?_⟩
+  intro D _ _ _ R _ _ ⟨u, _, hu0, h⟩
+  obtain ⟨w, y, z, hw, _, _, h1, _, h3, h4⟩ :=
+    h (X ^ (u.natDegree + 1)) ⟨fun i => by
+      rw [coeff_X_pow]; split
       · exact (R i).one_mem
-      · exact (R i).zero_mem
-    · rw [Polynomial.leadingCoeff_X_pow]; exact zero_le_one
-  obtain ⟨w, y, z, hw, -, -, hbx, -, hwy, hpell⟩ := hx _ hadm
-  have hy0 : y.natDegree = 0 := pell_const y z hpell
+      · exact (R i).zero_mem, by rw [leadingCoeff_X_pow]; exact zero_le_one⟩
+  have hy := pell_const y z h4
+  rw [eq_C_of_natDegree_eq_zero hy] at h3
   have hw0 : w.natDegree = 0 := by
     by_contra hne
-    have hlt : y.degree < w.degree := Polynomial.degree_lt_degree (by omega)
-    have hlc : (y - w).leadingCoeff = - w.leadingCoeff := by
-      rw [sub_eq_add_neg,
-        Polynomial.leadingCoeff_add_of_degree_lt (by rwa [Polynomial.degree_neg]),
-        Polynomial.leadingCoeff_neg]
-    unfold Below at hwy
-    rw [hlc] at hwy
-    have hw2 : 0 ≤ w.leadingCoeff := hw.2
+    have hlt : (C (y.coeff 0)).degree < w.degree := by
+      calc (C (y.coeff 0)).degree ≤ 0 := degree_C_le
+        _ < w.degree := by
+          rw [degree_eq_natDegree (fun h0 => hne (by rw [h0, natDegree_zero]))]
+          exact_mod_cast Nat.pos_of_ne_zero hne
+    unfold OMA.S_mo_405692.Below at h3
+    rw [leadingCoeff_sub_of_degree_lt' hlt] at h3
+    have := hw.2
     linarith
-  have hdeg : (u * (w + 1)).natDegree
-      < (Polynomial.X ^ (u.natDegree + 1) : Polynomial D).natDegree := by
-    rw [Polynomial.natDegree_X_pow]
-    have h1 : (w + 1).natDegree ≤ 0 := by
-      refine (Polynomial.natDegree_add_le _ _).trans ?_
-      simp [hw0]
-    have h3 := Polynomial.natDegree_mul_le (p := u) (q := w + 1)
-    omega
-  have hlc : (u * (w + 1) - Polynomial.X ^ (u.natDegree + 1)).leadingCoeff = -1 := by
-    rw [sub_eq_add_neg, Polynomial.leadingCoeff_add_of_degree_lt
-      (by rw [Polynomial.degree_neg]; exact Polynomial.degree_lt_degree hdeg),
-      Polynomial.leadingCoeff_neg, Polynomial.leadingCoeff_X_pow]
-  unfold Below at hbx
-  rw [hlc] at hbx
+  rw [eq_C_of_natDegree_eq_zero hw0] at h1
+  unfold OMA.S_mo_405692.Below at h1
+  have hdeg : (u * (C (w.coeff 0) + 1)).degree < (X ^ (u.natDegree + 1) : D[X]).degree := by
+    rw [degree_X_pow]
+    calc (u * (C (w.coeff 0) + 1)).degree ≤ (u * (C (w.coeff 0) + 1)).natDegree :=
+          degree_le_natDegree
+      _ ≤ (u.natDegree : WithBot ℕ) := by
+          exact_mod_cast (natDegree_mul_le.trans (by
+            rw [← C_1, ← C_add, natDegree_C]; simp))
+      _ < ((u.natDegree + 1 : ℕ) : WithBot ℕ) := by exact_mod_cast Nat.lt_succ_self _
+  rw [leadingCoeff_sub_of_degree_lt' hdeg, leadingCoeff_X_pow] at h1
   linarith
-
-theorem main' :
-    (∀ x : ℕ, ∃ y z : ℕ, x < y ∧ y ^ 2 = 2 * z ^ 2 + 1) ∧
-    (∀ (D : Type*) [CommRing D] [LinearOrder D] [IsStrictOrderedRing D]
-      (R : ℕ → Subring D), Monotone R → R 0 = ⊥ →
-      ¬ ∃ u : Polynomial D, Admissible R u ∧ Below 0 u ∧
-        ∀ x : Polynomial D, Admissible R x →
-          ∃ w y z : Polynomial D,
-            Admissible R w ∧ Admissible R y ∧ Admissible R z ∧
-            Below x (u * (w + 1)) ∧ ¬ Below (x * u) w ∧
-            Below w y ∧ y ^ 2 = 2 * z ^ 2 + 1) :=
-  ⟨part1, fun D _ _ _ R _ _ => part2 D R⟩
-
-end OMA.MO405692
-
-theorem OMA.solution : type_of% @OMA.S_mo_405692.main := by
-  exact OMA.MO405692.main'

@@ -1,46 +1,44 @@
 import OMAStatements.S_mo_297232
-import Mathlib
+import Mathlib.Tactic.Ring
 
-open OMA.S_mo_297232 in
+open OMA.S_mo_297232
+
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_297232.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x y z
-    obtain ⟨x0, x1, x2, x11, x21, x22⟩ := x
-    obtain ⟨y0, y1, y2, y11, y21, y22⟩ := y
-    obtain ⟨z0, z1, z2, z11, z21, z22⟩ := z
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [ChowGr24.add, ChowGr24.mul, schub1, ChowGr24.mk.injEq] <;>
-      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> ring
-  · refine ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · intro c hc
-    obtain ⟨c12, c13, c14, c23, c24, c34⟩ := c
-    have h1 := hc ⟨1, 0, 0, 0, 0, 0⟩ (by simp [pluckerQuadric])
-    have h2 := hc ⟨0, 1, 0, 0, 0, 0⟩ (by simp [pluckerQuadric])
-    have h3 := hc ⟨0, 0, 1, 0, 0, 0⟩ (by simp [pluckerQuadric])
-    have h4 := hc ⟨0, 0, 0, 1, 0, 0⟩ (by simp [pluckerQuadric])
-    have h5 := hc ⟨0, 0, 0, 0, 1, 0⟩ (by simp [pluckerQuadric])
-    have h6 := hc ⟨0, 0, 0, 0, 0, 1⟩ (by simp [pluckerQuadric])
-    simp only [linearForm] at h1 h2 h3 h4 h5 h6
+    cases x
+    simp only [ChowGr24.add, ChowGr24.mul, schub1, ChowGr24.mk.injEq]
+    repeat' apply And.intro
+    all_goals ring
+  · exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · intro c h
+    cases c
     simp only [PluckerVec.mk.injEq]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith
-  · refine ⟨⟨1, 1, 0, 0, 1, 1⟩, ⟨1, -1, 0, 0, -1, 1⟩, by simp [pluckerQuadric],
-      by simp [pluckerQuadric], rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by simp, by simp, ?_⟩
-    intro a b ha hb h
-    simp only [PluckerVec.mk.injEq] at h
-    omega
+    exact ⟨by simpa [linearForm] using h ⟨1, 0, 0, 0, 0, 0⟩ rfl,
+           by simpa [linearForm] using h ⟨0, 1, 0, 0, 0, 0⟩ rfl,
+           by simpa [linearForm] using h ⟨0, 0, 1, 0, 0, 0⟩ rfl,
+           by simpa [linearForm] using h ⟨0, 0, 0, 1, 0, 0⟩ rfl,
+           by simpa [linearForm] using h ⟨0, 0, 0, 0, 1, 0⟩ rfl,
+           by simpa [linearForm] using h ⟨0, 0, 0, 0, 0, 1⟩ rfl⟩
+  · refine ⟨⟨1, 1, 0, 0, 1, 1⟩, ⟨1, -1, 0, 0, -1, 1⟩,
+      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+    · simp
+    · simp
+    · intro a b ha _ he
+      simp only [PluckerVec.mk.injEq, mul_one, mul_neg_one] at he
+      have h₁ := he.1
+      have h₂ := he.2.1
+      omega
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro p h1 h2 h3; simp [pluckerQuadric, h1, h2, h3]
-    · intro p h1 h2 h3; simp [pluckerQuadric, h1, h2, h3]
-    · intro p h1 h2 h3 h4 h5 h6
-      obtain ⟨a, b, c, d, e, f⟩ := p
-      simp only at h1 h2 h3 h4 h5 h6
-      subst h1 h2 h3 h4 h5 h6
-      rfl
+    · intro p h i j
+      simp [pluckerQuadric, h, i, j]
+    · intro p h i j
+      simp [pluckerQuadric, h, i, j]
+    · rintro ⟨a, b, c, d, e, f⟩
+      simp only [PluckerVec.mk.injEq]
+      exact fun hd he hf ha hb hc => ⟨ha, hb, hc, hd, he, hf⟩
     · intro h
-      have h' := congrArg ChowGr24.c2 h
-      revert h'
-      decide
+      exact absurd (congrArg ChowGr24.c2 h) (show (1 : Int) ≠ 0 by decide)
     · intro h
-      have h' := congrArg ChowGr24.c11 h
-      revert h'
-      decide
+      exact absurd (congrArg ChowGr24.c11 h) (show (1 : Int) ≠ 0 by decide)

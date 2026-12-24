@@ -47,15 +47,12 @@ private lemma step (k : ℕ) :
     rw [←log_div (by linarith : 1+t ≠ 0) (by linarith : 1-t ≠ 0)]
     congr 1; dsimp [t]; field_simp
   have eqnum : (2/3)*t^3/(1-t^2)^2 = (1/(2*m-1)^2-1/(2*m+1)^2)/6 := by
+    have hh : 1-t^2=(2*m-1)*(2*m+1)/(2*m)^2 := by dsimp [t]; field_simp; ring
+    rw [hh]
     dsimp [t]
-    have h1 : 2*m-1 ≠ 0 := by linarith
-    have h2 : 2*m+1 ≠ 0 := by linarith
-    have h3 : 1-4*m^2 ≠ 0 := by nlinarith [sq_nonneg (m-1)]
-    have h4 : 1-(1/(2*m))^2 ≠ 0 := by change 1-t^2 ≠ 0; nlinarith [mul_pos (by linarith : 0<1-t) (by linarith : 0<1+t)]
-    have hm : m ≠ 0 := by linarith
-    have hh : 1-(1/(2*m))^2=((2*m-1)*(2*m+1))/(2*m)^2 := by field_simp; ring
-    rw [hh,div_pow,mul_pow]
-    field_simp [h1,h2,hm]; ring
+    simp only [div_pow,mul_pow,one_pow]
+    field_simp [show m ≠ 0 by linarith, show 2*m-1 ≠ 0 by linarith, show 2*m+1 ≠ 0 by linarith]
+    ring
   have eqinv : 2*t=1/m := by dsimp [t]; ring
   simp only [Nat.cast_add,Nat.cast_one]
   change 0 ≤ log ((2*m+1)/(2*(k:ℝ)+1))-1/m ∧ _
@@ -183,72 +180,59 @@ private theorem f_pos (n : ℕ) : 0 < f n := by
   have h := u_size n
   unfold f; omega
 
-private theorem log_margin {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
-    (x-y)/x ≤ Real.log (x/y) := by
-  have h := Real.one_sub_inv_le_log_of_pos (div_pos hx hy)
-  convert h using 1
-  field_simp
+open Real in
+private theorem log_separation {x y w : ℝ} (hx : 0 < x) (hy : 0 < y)
+    (h : x < 6*w) (hd : 1 ≤ x-y) : 1/w/6 < log x-log y := by
+  rw [← log_div hx.ne' hy.ne', div_div, mul_comm w 6]
+  have hl := one_sub_inv_le_log_of_pos (div_pos hx hy)
+  rw [inv_div, sub_div' hx.ne', one_mul] at hl
+  exact ((one_div_lt_one_div_of_lt hx h).trans_le
+    (div_le_div_of_nonneg_right hd hx.le)).trans_le hl
 
-private theorem margin_sufficient {u v w : ℝ} (_hu : 0 < u) (hv : 0 < v)
-    (h : v < 6*u) (hw : 1 ≤ w) : 1/u/6 < w/v := by
-  calc 1/u/6 = 1/(6*u) := by ring
-       _ < 1/v := one_div_lt_one_div_of_lt hv h
-       _ ≤ w/v := div_le_div_of_nonneg_right hw hv.le
-
-/-- An integer strictly between the two midpoint products controls both comparisons. -/
+open Real in
 private theorem greedy_certificate {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c)
     (hb₂ : 2*(b:ℤ)+1 ≤ 2*(2*(a:ℤ)+1))
     (hl : 1 ≤ (2*(b:ℤ)+1)^2-(2*(a:ℤ)+1)*(2*(c:ℤ)+1))
     (hr : (2*(b:ℤ)+1)^2-(2*(a:ℤ)+1)*(2*(c:ℤ)+1)+1 ≤ 2*(2*(a:ℤ)+1)) :
     cut a b = c := by
-  let A := 2*(a:ℝ)+1
-  let B := 2*(b:ℝ)+1
-  let C := 2*(c:ℝ)+1
-  have hA : 0 < A := by dsimp [A]; positivity
-  have hB : 0 < B := by dsimp [B]; positivity
-  have hC : 0 < C := by dsimp [C]; positivity
-  have hC' : 0 < C+2 := by positivity
-  have h₀ : B ≤ 2*A := by dsimp [B,A]; exact_mod_cast hb₂
-  have h₁ : 1 ≤ B^2-A*C := by dsimp [A,B,C]; exact_mod_cast hl
-  have h₂ : B^2-A*C+1 ≤ 2*A := by dsimp [A,B,C]; exact_mod_cast hr
-  have hAB : A ≤ B := by dsimp [A,B]; exact_mod_cast (show 2*a+1 ≤ 2*b+1 by omega)
-  have hBB : (1:ℝ) ≤ B := by dsimp [B]; linarith only [Nat.cast_nonneg (α := ℝ) b]
-  have hlt₁ : B^2 < 6*A^2 := by
-    nlinarith [mul_self_le_mul_self hB.le h₀,sq_pos_of_pos hA]
-  have hlt₂ : A*(C+2) < 6*B^2 := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hBB) hB.le]
-  have h₃ := margin_sufficient (u := A^2) (by positivity) (by positivity : 0 < B^2) hlt₁ h₁
-  have h₄ := margin_sufficient (u := B^2) (by positivity) (by positivity : 0 < A*(C+2)) hlt₂
-    (show 1 ≤ A*(C+2)-B^2 by nlinarith only [h₂])
-  have lm := log_margin (sq_pos_of_pos hB) (mul_pos hA hC)
-  have ln := log_margin (mul_pos hA hC') (sq_pos_of_pos hB)
-  rw [Real.log_div (by positivity) (by positivity), Real.log_pow,Real.log_mul hA.ne' hC.ne'] at lm
-  rw [Real.log_div (by positivity) (by positivity),Real.log_pow,Real.log_mul hA.ne' hC'.ne'] at ln
-  have e₁ := HarmonicMidpoint.block a b hab
-  have e₂ := HarmonicMidpoint.block b c hbc
-  have e₃ := HarmonicMidpoint.block b (c+1) (by omega)
-  change 0 ≤ Real.log (B/A) - _ ∧ Real.log (B/A) - _ ≤ (1/A^2-1/B^2)/6 at e₁
-  change 0 ≤ Real.log (C/B) - _ ∧ Real.log (C/B) - _ ≤ (1/B^2-1/C^2)/6 at e₂
-  have hc : 2*((c+1:ℕ):ℝ)+1 = C+2 := by simp [C]; ring
-  rw [hc] at e₃
-  change 0 ≤ Real.log ((C+2)/B) - _ ∧ Real.log ((C+2)/B) - _ ≤ (1/B^2-1/(C+2)^2)/6 at e₃
-  rw [Real.log_div hB.ne' hA.ne'] at e₁
-  rw [Real.log_div hC.ne' hB.ne'] at e₂
-  rw [Real.log_div hC'.ne' hB.ne'] at e₃
-  have hlo : (harmonic c:ℝ)-harmonic b < (harmonic b:ℝ)-harmonic a := by
-    linarith only [e₁.2,e₂.1,h₃,lm,show 0 ≤ 1/B^2 by positivity]
-  have hhi : (harmonic b:ℝ)-harmonic a ≤ (harmonic (c+1):ℝ)-harmonic b := by
-    linarith only [e₁.1,e₃.2,h₄,ln,show 0 ≤ 1/(C+2)^2 by positivity]
+  let A (n : ℕ) : ℝ := 2*n+1
+  have pos (n : ℕ) : 0 < A n := by unfold A; positivity
+  have pc : A (c+1) = A c+2 := by simp [A]; ring
+  have h₀ : A b ≤ 2*A a := by unfold A; exact_mod_cast hb₂
+  have h₁ : 1 ≤ (A b)^2-A a*A c := by unfold A; exact_mod_cast hl
+  have h₂ : (A b)^2-A a*A c+1 ≤ 2*A a := by unfold A; exact_mod_cast hr
+  have hB : 1 ≤ A b := by unfold A; linarith [Nat.cast_nonneg (α := ℝ) b]
+  have hAB : A a ≤ A b := by unfold A; gcongr
+  have g₁ := log_separation (sq_pos_of_pos (pos b)) (mul_pos (pos a) (pos c))
+    (show (A b)^2 < 6*(A a)^2 by
+      nlinarith [mul_self_le_mul_self (pos b).le h₀,sq_pos_of_pos (pos a)]) h₁
+  have g₂ := log_separation (mul_pos (pos a) (pos (c+1))) (sq_pos_of_pos (pos b))
+    (show A a*A (c+1) < 6*(A b)^2 by rw [pc]; nlinarith [mul_nonneg (sub_nonneg.mpr hB) (pos b).le])
+    (show 1 ≤ A a * A (c+1) - (A b)^2 by rw [pc]; nlinarith only [h₂])
+  rw [log_pow, log_mul (pos a).ne' (pos c).ne'] at g₁
+  rw [log_mul (pos a).ne' (pos (c+1)).ne', log_pow] at g₂
+  have err (i j : ℕ) (h : i ≤ j) :
+      0 ≤ log (A j)-log (A i)-((harmonic j:ℝ)-(harmonic i:ℝ)) ∧
+      log (A j)-log (A i)-((harmonic j:ℝ)-(harmonic i:ℝ)) ≤ 1/(A i)^2/6 := by
+    have e := HarmonicMidpoint.block i j h
+    change 0 ≤ log (A j/A i) - _ ∧ log (A j/A i) - _ ≤ (1/(A i)^2-1/(A j)^2)/6 at e
+    rw [log_div (pos j).ne' (pos i).ne'] at e
+    exact ⟨e.1, by linarith [e.2, show 0 ≤ 1/(A j)^2 by positivity]⟩
+  have e₁ := err a b hab
+  have e₂ := err b c hbc
+  have e₃ := err b (c+1) (by omega)
+  have hlo : (harmonic c:ℝ)-harmonic b < (harmonic b:ℝ)-harmonic a := by linarith only [e₁.2,e₂.1,g₁]
+  have hhi : harmonic b-harmonic a ≤ harmonic (c+1)-harmonic b := by
+    exact_mod_cast (show (harmonic b:ℝ)-harmonic a ≤ (harmonic (c+1):ℝ)-harmonic b by
+      linarith only [e₁.1,e₃.2,g₂])
   apply IsGreatest.csSup_eq
-  constructor
-  · exact_mod_cast hlo
-  · intro j hj
-    change harmonic j-harmonic b < harmonic b-harmonic a at hj
-    by_contra! h
-    have hm : Monotone harmonic := monotone_nat_of_le_succ (fun x => by rw [harmonic_succ]; exact le_add_of_nonneg_right (by positivity))
-    have h₅ := hm (show c+1 ≤ j by omega)
-    have h₆ : harmonic b-harmonic a ≤ harmonic (c+1)-harmonic b := by exact_mod_cast hhi
-    linarith
+  refine ⟨by exact_mod_cast hlo, ?_⟩
+  intro j hj
+  change harmonic j-harmonic b < harmonic b-harmonic a at hj
+  by_contra! h
+  have hm : Monotone harmonic := monotone_nat_of_le_succ (fun x => by
+    rw [harmonic_succ]; exact le_add_of_nonneg_right (by positivity))
+  linarith [hm (show c+1 ≤ j by omega)]
 
 private theorem initial_cut : cut 4 7 = 11 := by
   apply IsGreatest.csSup_eq
@@ -354,9 +338,10 @@ private theorem limits :
         (𝓝 (Real.log r)) := by
   let r := ⨅ n, rat n
   have hr₁ (n : ℕ) : 1 ≤ rat n := by
-    apply (one_le_div (w_pos n)).mpr
-    dsimp only [w]
-    exact_mod_cast (show 2*f n+1 ≤ 2*f (n+1)+1 by have := f_mono n; omega)
+    rw [rat, one_le_div (w_pos n)]
+    unfold w
+    gcongr
+    exact f_mono n
   have hr : Tendsto rat atTop (𝓝 r) := tendsto_atTop_ciInf rat_anti
     ⟨1, by rintro _ ⟨n,rfl⟩; exact hr₁ n⟩
   have hrlo : 1 ≤ r := le_ciInf hr₁
@@ -372,10 +357,7 @@ private theorem limits :
       ((((hr.mul (hr' 1)).mul (hr' 2)).sub (hr.mul (hr' 1))).congr hdiff)
       (tendsto_const_nhds.add (hi.const_mul 3))
     linarith only [H]
-  have rootgt : 1 < r := by
-    by_contra! H
-    have hr_eq : r=1 := le_antisymm H hrlo
-    norm_num [hr_eq] at hroot
+  have rootgt : 1 < r := lt_of_le_of_ne hrlo (fun e => by norm_num [← e] at hroot)
   have hpos : 0 < r := by linarith
   have hexp : Real.exp (Real.log r)-Real.exp (-2*Real.log r)=1 := by
     rw [show -2*Real.log r = -(Real.log r+Real.log r) by ring,
@@ -412,10 +394,7 @@ private theorem limits :
     · intro n
       dsimp only
       rw [endpoint_eq,endpoint_eq]
-      have he := (HarmonicMidpoint.block _ _ (f_mono n)).1
-      change 0 ≤ Real.log (rat n) - _ at he
-      change _ ≤ Real.log (rat n)
-      linarith only [he]
+      exact sub_nonneg.mp (HarmonicMidpoint.block _ _ (f_mono n)).1
 
 end OMA.S_oeis_a224868
 

@@ -1,191 +1,179 @@
 import OMAStatements.S_mo_311818
 
 open OMA.S_mo_311818
-open scoped BigOperators
-open scoped Classical
+open Representation hiding prod
 
-namespace OMA.P_mo_311818
-
-open Representation
+namespace OMA
 
 variable {G : Type} [Group G] [Fintype G]
-variable {U W : Type} [AddCommGroup U] [Module ℂ U] [FiniteDimensional ℂ U]
-  [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W]
+  {ι : Type} {V : ι → Type}
+  [∀ i, AddCommGroup (V i)] [∀ i, Module ℂ (V i)] [∀ i, FiniteDimensional ℂ (V i)]
+  (ρ : ∀ i, Representation ℂ G (V i))
 
-noncomputable def weight (r : Representation ℂ G U) : ℂ :=
-  (Module.finrank ℂ U : ℂ) / (Fintype.card G : ℂ)
+private noncomputable def weight (i : ι) (x : G) : ℂ :=
+  (Module.finrank ℂ (V i) : ℂ) / (Fintype.card G : ℂ) * (ρ i).character x⁻¹
 
-noncomputable def Q (r : Representation ℂ G U) : (G → ℂ) →ₗ[ℂ] (G → ℂ) where
-  toFun f g := ∑ x : G, (weight r * r.character x⁻¹) * f (g * x)
-  map_add' f h := by ext g; simp [mul_add, Finset.sum_add_distrib]
-  map_smul' c f := by ext g; simp [Finset.mul_sum, mul_left_comm]
-
-set_option maxHeartbeats 800000 in
-lemma central (r : Representation ℂ G U) (s : Representation ℂ G W)
-    [s.IsIrreducible] [r.IsIrreducible] :
-    (∑ x : G, (weight r * r.character x⁻¹) • s x : W →ₗ[ℂ] W) =
-      if Nonempty (r.Equiv s) then LinearMap.id else 0 := by
+-- The central character average is scalar by Schur's lemma. Its trace determines the scalar.
+private theorem select [DecidableEq ι] (hirr : ∀ i, (ρ i).IsIrreducible)
+    (hne : ∀ i j, i ≠ j → ¬ Nonempty ((ρ i).Equiv (ρ j))) (i j : ι) :
+    (∑ x, weight ρ i x • ρ j x) = if i = j then 1 else 0 := by
   classical
-  let T : W →ₗ[ℂ] W := ∑ x : G, (weight r * r.character x⁻¹) • s x
-  have comm (g : G) (v : W) : T (s g v) = s g (T v) := by
-    simp only [T, LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul,
-      ← Module.End.mul_apply, ← map_mul]
-    refine Fintype.sum_equiv ((Equiv.mulLeft g⁻¹).trans (Equiv.mulRight g)) _ _ ?_
-    intro x
-    change (weight r * r.character x⁻¹) • s (x * g) v =
-      (weight r * r.character (g⁻¹ * x * g)⁻¹) • s (g * (g⁻¹ * x * g)) v
-    have ha : (g⁻¹ * x * g)⁻¹ = g⁻¹ * x⁻¹ * g := by group
-    have hc : r.character (g⁻¹ * x⁻¹ * g) = r.character x⁻¹ := by
-      simpa only [inv_inv] using r.char_conj x⁻¹ g⁻¹
-    rw [ha, hc]
-    congr 3
-    group
-  let A := T.intertwiningMap_of_isIntertwiningMap s s comm
+  have hi := hirr i
+  have hj := hirr j
+  have : Invertible (Nat.card G : ℂ) := invertibleOfNonzero (by
+    rw [Nat.card_eq_fintype_card]; exact_mod_cast Fintype.card_ne_zero)
+  let A : (ρ j).IntertwiningMap (ρ j) :=
+    { toLinearMap := ∑ x, weight ρ i x • ρ j x
+      isIntertwining' := by
+        intro g
+        ext v
+        simp only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply,
+          map_sum, map_smul]
+        symm
+        apply Fintype.sum_equiv (MulAut.conj g).toEquiv
+        intro x
+        change weight ρ i x • ρ j g (ρ j x v) =
+          weight ρ i (g * x * g⁻¹) • ρ j (g * x * g⁻¹) (ρ j g v)
+        simp only [weight, mul_inv_rev, inv_inv, ← mul_assoc, char_conj]
+        rw [← Module.End.mul_apply, ← Module.End.mul_apply, ← map_mul, ← map_mul,
+          mul_assoc (g * x), inv_mul_cancel, mul_one] }
   obtain ⟨c, hc⟩ := (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed
-    (ρ := s)).2 A
-  have hT : T = c • LinearMap.id := by
-    have h := congrArg (fun a : IntertwiningMap s s => a.toLinearMap) hc
-    exact h.symm
-  have hcard : (Nat.card G : ℂ) ≠ 0 := by
-    rw [← Fintype.card_eq_nat_card]; exact_mod_cast Fintype.card_ne_zero
-  letI : Invertible (Nat.card G : ℂ) := invertibleOfNonzero hcard
-  have horth := s.char_orthonormal r
-  have htrace : LinearMap.trace ℂ W T =
-      weight r * ∑ x : G, s.character x * r.character x⁻¹ := by
-    simp only [T, map_sum, map_smul, Representation.character, smul_eq_mul, Finset.mul_sum]
+    (ρ := ρ j)).surjective A
+  have eq : (∑ x, weight ρ i x • ρ j x) = c • (1 : Module.End ℂ (V j)) :=
+    congrArg IntertwiningMap.toLinearMap hc.symm
+  have tr := congrArg (LinearMap.trace ℂ (V j)) eq
+  simp only [map_sum, map_smul, LinearMap.trace_one, smul_eq_mul] at tr
+  have key := char_orthonormal (ρ j) (ρ i)
+  rw [Nat.card_eq_fintype_card] at key
+  have val : c * (Module.finrank ℂ (V j) : ℂ) =
+      (Module.finrank ℂ (V i) : ℂ) * (if Nonempty ((ρ i).Equiv (ρ j)) then 1 else 0) := by
+    rw [← tr, ← key, Finset.mul_sum, Finset.mul_sum]
     apply Finset.sum_congr rfl
-    intro x _
+    intro g _
+    simp only [weight, character, div_eq_mul_inv]
     ring
-  have htr := congrArg (LinearMap.trace ℂ W) hT
-  rw [htrace, map_smul, LinearMap.trace_id, smul_eq_mul] at htr
-  rw [← Fintype.card_eq_nat_card] at horth
-  have hh : weight r * ∑ x : G, s.character x * r.character x⁻¹ =
-      (Module.finrank ℂ U : ℂ) * (if Nonempty (r.Equiv s) then 1 else 0) := by
-    rw [weight, div_eq_mul_inv, mul_assoc, horth]
-  rw [hh] at htr
-  change T = _
-  by_cases hzero : Module.finrank ℂ W = 0
-  · haveI : Subsingleton W := Module.finrank_zero_iff.mp hzero
-    exact Subsingleton.elim _ _
-  have hn : (Module.finrank ℂ W : ℂ) ≠ 0 := by exact_mod_cast hzero
-  split_ifs at htr ⊢ with he
-  · obtain ⟨e⟩ := he
-    have hr := e.toLinearEquiv.finrank_eq
-    rw [hr] at htr
-    simp only [mul_one] at htr
-    have : c = 1 := by apply (mul_right_cancel₀ hn); simpa using htr.symm
-    simp [hT, this]
-  · have : c = 0 := by simpa [hn] using htr.symm
-    simp [hT, this]
+  rcases subsingleton_or_nontrivial (V j) with hsub | hV
+  · exact Subsingleton.elim _ _
+  have hd : (Module.finrank ℂ (V j) : ℂ) ≠ 0 := by exact_mod_cast Module.finrank_pos.ne'
+  rw [eq]
+  by_cases h : i = j
+  · subst i
+    rw [if_pos (show Nonempty ((ρ j).Equiv (ρ j)) from ⟨.refl _⟩), mul_one] at val
+    have : c = 1 := mul_right_cancel₀ hd (by rw [val, one_mul])
+    simp [this]
+  · rw [if_neg (hne i j h), mul_zero] at val
+    simp [h, (mul_eq_zero.mp val).resolve_right hd]
 
-lemma Q_coeff (r : Representation ℂ G U) (s : Representation ℂ G W)
-    [r.IsIrreducible] [s.IsIrreducible] (f : G → ℂ) (hf : f ∈ coeff s) :
-    Q r f = if Nonempty (r.Equiv s) then f else 0 := by
-  classical
-  let L : (G → ℂ) →ₗ[ℂ] (G → ℂ) :=
-    if Nonempty (r.Equiv s) then LinearMap.id else 0
-  have h : Q r f = L f := by
-    apply LinearMap.eqOn_span _ hf
-    rintro _ ⟨v, φ, rfl⟩
-    ext g
-    change (∑ x : G, (weight r * r.character x⁻¹) * φ (s (g * x) v)) = _
-    have ht : (∑ x : G, (weight r * r.character x⁻¹) * φ (s (g * x) v)) =
-        φ (s g ((∑ x : G, (weight r * r.character x⁻¹) • s x : W →ₗ[ℂ] W) v)) := by
-      simp [map_mul, Module.End.mul_apply, LinearMap.sum_apply, map_sum, map_smul]
-    rw [ht, central r s]
-    by_cases he : Nonempty (r.Equiv s) <;> simp [L, he]
-  by_cases he : Nonempty (r.Equiv s) <;> simpa [L, he] using h
+private noncomputable def col (i : ι) (a g : G) : ℂ := weight ρ i (g⁻¹ * a)
 
-lemma char_mem (r : Representation ℂ G U) (a : G) :
-    (fun g => r.character (a⁻¹ * g)) ∈ coeff r := by
+-- A column is the translated character, hence a sum of matrix coefficients.
+private theorem col_mem (i : ι) (a : G) : col ρ i a ∈ coeff (ρ i) := by
   classical
-  let b := Module.finBasis ℂ U
-  have h : (fun g => r.character (a⁻¹ * g)) =
-      ∑ k, (fun g => (b.coord k ∘ₗ r a⁻¹) (r g (b k))) := by
+  let b := Module.finBasis ℂ (V i)
+  let φ (r : Fin (Module.finrank ℂ (V i))) := (b.coord r).comp (ρ i a⁻¹)
+  have h : col ρ i a = ((Module.finrank ℂ (V i) : ℂ) / (Fintype.card G : ℂ)) •
+      ∑ r, fun g => φ r (ρ i g (b r)) := by
     ext g
-    simp [Representation.character, LinearMap.trace_eq_matrix_trace ℂ b, Matrix.trace,
-      LinearMap.toMatrix_apply, map_mul, Module.End.mul_apply, Module.Basis.coord_apply]
+    simp only [col, weight, mul_inv_rev, inv_inv, character, map_mul,
+      LinearMap.trace_eq_matrix_trace ℂ b, Matrix.trace, Matrix.diag_apply,
+      LinearMap.toMatrix_apply, Module.End.mul_apply, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul]
+    rfl
   rw [h]
-  exact Submodule.sum_mem _ fun k _ => Submodule.subset_span ⟨b k, b.coord k ∘ₗ r a⁻¹, rfl⟩
+  exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun r _ =>
+    Submodule.subset_span ⟨b r, φ r, rfl⟩)
 
-end OMA.P_mo_311818
+private theorem act [DecidableEq ι] (hirr : ∀ i, (ρ i).IsIrreducible)
+    (hne : ∀ i j, i ≠ j → ¬ Nonempty ((ρ i).Equiv (ρ j))) (i j : ι)
+    (f : G → ℂ) (hf : f ∈ coeff (ρ j)) (g : G) :
+    ∑ a, f a * col ρ i a g = if i = j then f g else 0 := by
+  classical
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨v, φ, rfl⟩ := hf
+    have h := congrArg (fun T : Module.End ℂ (V j) => φ (ρ j g (T v)))
+      (select ρ hirr hne i j)
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul,
+      smul_eq_mul] at h
+    rw [← Fintype.sum_equiv (Equiv.mulLeft g) (fun x => weight ρ i x * φ (ρ j g (ρ j x v)))
+        (fun a => φ (ρ j a v) * col ρ i a g) (by
+          intro x
+          change _ = φ (ρ j (g * x) v) * col ρ i (g * x) g
+          simp only [col, inv_mul_cancel_left, map_mul, Module.End.mul_apply]
+          exact mul_comm _ _)]
+    rw [h]
+    split <;> simp
+  | zero => simp
+  | add u v _ _ hu hv =>
+    simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, hu, hv]
+    split <;> simp
+  | smul c u _ hu =>
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, hu]
+    split <;> simp
 
-open OMA.P_mo_311818 in
-set_option maxHeartbeats 1000000 in
+end OMA
+
+open OMA
+
 theorem OMA.solution : type_of% @OMA.S_mo_311818.main := by
   classical
   intro G _ _ ι _ V _ _ _ ρ hirr hne
+  -- Expand in columns. This makes the range constraint termwise.
   let P : (G × G → ℂ) →ₗ[ℂ] (G × G → ℂ) :=
-    { toFun := fun F p => ∑ i, ∑ x : G, ∑ y : G,
-        (weight (ρ i)) ^ 2 * (ρ i).character x⁻¹ * (ρ i).character y⁻¹ * F (p.1 * x, p.2 * y)
-      map_add' := by intros; ext p; simp [mul_add, Finset.sum_add_distrib]
-      map_smul' := by intros; ext p; simp [Finset.mul_sum, mul_left_comm] }
-  have hp (f h : G → ℂ) : P (prod f h) =
-      ∑ i, prod (Q (ρ i) f) (Q (ρ i) h) := by
-    ext p
-    change (∑ i, ∑ x : G, ∑ y : G, _) = _
-    simp only [Finset.sum_apply, prod, Q, LinearMap.coe_mk, AddHom.coe_mk]
-    apply Finset.sum_congr rfl
+    { toFun := fun F => ∑ i, ∑ a, ∑ b, F (a, b) • prod (col ρ i a) (col ρ i b)
+      map_add' := by
+        intro F H
+        simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+      map_smul' := by
+        intro c F
+        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.smul_sum, mul_smul] }
+  have ran (F) : P F ∈ tied ρ := by
+    apply Submodule.sum_mem
     intro i _
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro x _
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro y _
-    ring
-  have hQ (i j : ι) (f : G → ℂ) (hf : f ∈ coeff (ρ j)) :
-      Q (ρ i) f = if i = j then f else 0 := by
-    haveI := hirr i
-    haveI := hirr j
-    rw [Q_coeff _ _ _ hf]
-    by_cases e : i = j
-    · subst j
-      simp [show Nonempty ((ρ i).Equiv (ρ i)) from ⟨Representation.Equiv.refl _⟩]
-    · simp [e, hne i j e]
-  have hfix (i : ι) (f h : G → ℂ) (hf : f ∈ coeff (ρ i)) (hh : h ∈ coeff (ρ i)) :
-      P (prod f h) = prod f h := by
-    rw [hp, Finset.sum_eq_single i]
-    · simp [hQ i i f hf, hQ i i h hh]
-    · intro j _ hj
-      funext p
-      simp [hQ j i f hf, hj, prod]
-    · simp
-  have hrange (F : G × G → ℂ) : P F ∈ tied ρ := by
-    have h : P F = ∑ i, ∑ a : G, ∑ b : G, ((weight (ρ i)) ^ 2 * F (a,b)) •
-        prod (fun g => (ρ i).character (a⁻¹ * g)) (fun g => (ρ i).character (b⁻¹ * g)) := by
-      ext p
-      change (∑ i, ∑ x : G, ∑ y : G, _) = _
+    apply Submodule.sum_mem
+    intro a _
+    apply Submodule.sum_mem
+    intro b _
+    exact Submodule.smul_mem _ _ (Submodule.subset_span
+      ⟨i, _, _, col_mem ρ i a, col_mem ρ i b, rfl⟩)
+  have pair (i j) (f f' : G → ℂ) (hf : f ∈ coeff (ρ i)) (hf' : f' ∈ coeff (ρ j)) :
+      P (prod f f') = if i = j then prod f f' else 0 := by
+    ext p
+    change (∑ k, ∑ a, ∑ b, prod f f' (a,b) • prod (col ρ k a) (col ρ k b)) p = _
+    rw [Finset.sum_apply]
+    have hs (k : ι) :
+        (∑ a, ∑ b, prod f f' (a,b) • prod (col ρ k a) (col ρ k b)) p =
+        (if k = i then f p.1 else 0) * (if k = j then f' p.2 else 0) := by
+      rw [← act ρ hirr hne k i f hf p.1, ← act ρ hirr hne k j f' hf' p.2]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, prod]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Fintype.sum_equiv (Equiv.mulLeft p.1)
-      intro x
-      apply Fintype.sum_equiv (Equiv.mulLeft p.2)
-      intro y
-      simp only [Equiv.coe_mulLeft, mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
-      ring
-    rw [h]
-    refine Submodule.sum_mem _ fun i _ => Submodule.sum_mem _ fun a _ =>
-      Submodule.sum_mem _ fun b _ => Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-    exact ⟨i, _, _, char_mem _ _, char_mem _ _, rfl⟩
-  refine ⟨P, fun F p => rfl, ?_, hrange, hfix, ?_⟩
-  · apply LinearMap.ext
-    intro F
-    change P (P F) = P F
-    have h : P (P F) = (LinearMap.id : (G × G → ℂ) →ₗ[ℂ] (G × G → ℂ)) (P F) := by
-      apply LinearMap.eqOn_span _ (hrange F)
-      rintro _ ⟨i, f, h, hf, hh, rfl⟩
-      exact hfix i f h hf hh
-    exact h
-  · intro i j hij f h hf hh
-    rw [hp]
-    apply Finset.sum_eq_zero
-    intro k _
-    rw [hQ k i f hf, hQ k j h hh]
-    by_cases e : k = i
-    · subst k
-      ext p
-      simp [hij, prod]
-    · ext p
-      simp [e, prod]
+      rw [Finset.sum_mul]
+      simp_rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+    simp_rw [hs]
+    by_cases h : i = j
+    · simp [ite_mul, h, prod]
+    · simp [ite_mul, h, Ne.symm h]
+  have fix (F) (h : F ∈ tied ρ) : P F = F := by
+    induction h using Submodule.span_induction with
+    | mem F h =>
+      obtain ⟨i, f, f', hf, hf', rfl⟩ := h
+      exact (pair i i f f' hf hf').trans (if_pos rfl)
+    | zero => exact map_zero _
+    | add _ _ _ _ hf hg => rw [map_add, hf, hg]
+    | smul _ _ _ hf => rw [map_smul, hf]
+  refine ⟨P, ?_, LinearMap.ext (fun F => fix _ (ran F)), ran,
+    fun i f f' hf hf' => (pair i i f f' hf hf').trans (if_pos rfl),
+    fun i j h f f' hf hf' => (pair i j f f' hf hf').trans (if_neg h)⟩
+  intro F p
+  change (∑ i, ∑ a, ∑ b, F (a, b) • prod (col ρ i a) (col ρ i b)) p = _
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, prod]
+  symm
+  apply Finset.sum_congr rfl
+  intro i _
+  apply Fintype.sum_equiv (Equiv.mulLeft p.1)
+  intro x
+  apply Fintype.sum_equiv (Equiv.mulLeft p.2)
+  intro y
+  change _ = F (p.1 * x, p.2 * y) * (col ρ i (p.1 * x) p.1 * col ρ i (p.2 * y) p.2)
+  simp only [col, inv_mul_cancel_left, weight]
+  ring

@@ -1,312 +1,290 @@
 import OMAStatements.S_mo_48509
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_48509
+namespace T5
 
-namespace MO48509
+theorem trace_eq_of_comm {F M N : Type*} [Field F] [AddCommGroup M] [Module F M]
+    [AddCommGroup N] [Module F N] (e : M ≃ₗ[F] N) (f : M →ₗ[F] M) (g : N →ₗ[F] N)
+    (h : ∀ a, e (f a) = g (e a)) : LinearMap.trace F M f = LinearMap.trace F N g := by
+  rw [← LinearMap.trace_conj' f e]
+  congr 1
+  ext b
+  simp [LinearEquiv.conj_apply, h]
 
-/-- The trace is additive along a short exact sequence of finite-dimensional vector spaces
-with compatible endomorphisms. -/
-theorem trace_ses {k U V W : Type*} [Field k] [AddCommGroup U] [Module k U] [AddCommGroup V]
-    [Module k V] [AddCommGroup W] [Module k W] [FiniteDimensional k U] [FiniteDimensional k V]
-    [FiniteDimensional k W] (i : U →ₗ[k] V) (q : V →ₗ[k] W) (hi : Function.Injective i)
-    (hq : Function.Surjective q) (hex : ∀ v, q v = 0 → ∃ u, i u = v) (hqi : ∀ u, q (i u) = 0)
-    (fU : U →ₗ[k] U) (fV : V →ₗ[k] V) (fW : W →ₗ[k] W)
-    (h1 : fV ∘ₗ i = i ∘ₗ fU) (h2 : q ∘ₗ fV = fW ∘ₗ q) :
-    LinearMap.trace k V fV = LinearMap.trace k U fU + LinearMap.trace k W fW := by
-  obtain ⟨s, hs⟩ := q.exists_rightInverse_of_surjective (LinearMap.range_eq_top.mpr hq)
-  obtain ⟨r, hr⟩ := i.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hi)
-  set r' : V →ₗ[k] U := r ∘ₗ (LinearMap.id - s ∘ₗ q) with hr'def
-  have hr' : r' ∘ₗ i = LinearMap.id := by
-    ext u
-    have : r (i u) = u := by rw [← LinearMap.comp_apply r i, hr, LinearMap.id_apply]
-    simp [r', hqi u, this]
-  have hsplit : i ∘ₗ r' + s ∘ₗ q = LinearMap.id := by
-    ext v
-    have hv : q (v - s (q v)) = 0 := by
-      rw [map_sub, ← LinearMap.comp_apply q s, hs, LinearMap.id_apply, sub_self]
-    obtain ⟨u, hu⟩ := hex _ hv
-    have : r' v = u := by
-      simp only [r', LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply]
-      rw [← hu, ← LinearMap.comp_apply r i, hr, LinearMap.id_apply]
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, this, hu]
-    abel
-  have e1 : LinearMap.trace k V (fV ∘ₗ i ∘ₗ r') = LinearMap.trace k U fU := by
-    rw [← LinearMap.comp_assoc, LinearMap.trace_comp_comm' r' (fV ∘ₗ i), h1,
-      ← LinearMap.comp_assoc, hr', LinearMap.id_comp]
-  have e2 : LinearMap.trace k V (fV ∘ₗ s ∘ₗ q) = LinearMap.trace k W fW := by
-    rw [← LinearMap.comp_assoc, LinearMap.trace_comp_comm' q (fV ∘ₗ s), ← LinearMap.comp_assoc,
-      h2, LinearMap.comp_assoc, hs, LinearMap.comp_id]
-  calc LinearMap.trace k V fV = LinearMap.trace k V (fV ∘ₗ (i ∘ₗ r' + s ∘ₗ q)) := by
-        rw [hsplit, LinearMap.comp_id]
-    _ = _ := by rw [LinearMap.comp_add, map_add, e1, e2]
+open Ideal
+
+open Module.Basis in
+theorem trace_add_quot {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [Module.Finite R V] [Module.Free R V]
+    (W : Submodule R V) [Module.Free R W] [Module.Finite R W] [Module.Free R (V ⧸ W)]
+    [Module.Finite R (V ⧸ W)]
+    (e : V →ₗ[R] V) (he : W ≤ W.comap e) :
+    LinearMap.trace R V e = LinearMap.trace R W (e.restrict he) + LinearMap.trace R (V ⧸ W) (W.mapQ W e he) := by
+  classical
+  let m := Module.Free.ChooseBasisIndex R W
+  let bW : Module.Basis m R W := Module.Free.chooseBasis R W
+  let n := Module.Free.ChooseBasisIndex R (V ⧸ W)
+  let bQ : Module.Basis n R (V ⧸ W) := Module.Free.chooseBasis R (V ⧸ W)
+  let b := sumQuot bW bQ
+  let A : Matrix m m R := LinearMap.toMatrix bW bW (e.restrict he)
+  let B : Matrix m n R := Matrix.of fun i l ↦
+    ((sumQuot bW bQ).repr (e ((sumQuot bW bQ) (Sum.inr l)))) (Sum.inl i)
+  let D : Matrix n n R := LinearMap.toMatrix bQ bQ (W.mapQ W e he)
+  suffices LinearMap.toMatrix b b e = Matrix.fromBlocks A B 0 D by
+    rw [LinearMap.trace_eq_matrix_trace R b, this, LinearMap.trace_eq_matrix_trace R bW,
+      LinearMap.trace_eq_matrix_trace R bQ]
+    simp only [Matrix.trace, Fintype.sum_sum_type, Matrix.diag_apply, Matrix.fromBlocks_apply₁₁,
+      Matrix.fromBlocks_apply₂₂, A, D]
+  ext u v
+  cases u with
+  | inl i =>
+    cases v with
+    | inl k =>
+      simp only [b, sumQuot_inl, Matrix.fromBlocks_apply₁₁, A, LinearMap.toMatrix_apply]
+      apply sumQuot_repr_inl_of_mem
+    | inr l => simp [b, LinearMap.toMatrix_apply, Matrix.fromBlocks_apply₁₂, B]
+  | inr j =>
+    cases v with
+    | inl k =>
+      suffices W.mkQ (e (bW k)) = 0 by simp [LinearMap.toMatrix_apply, b, this]
+      rw [← LinearMap.mem_ker, Submodule.ker_mkQ]
+      exact he (Submodule.coe_mem (bW k))
+    | inr l =>
+      simp only [LinearMap.toMatrix_apply, sumQuot_repr_inr,
+        Matrix.fromBlocks_apply₂₂, b, D]
+      rw [← sumQuot_inr bW bQ l, W.mapQ_apply]
+      simp
 
 
-section Ideals
+variable {R : Type*} [CommRing R] {S : Type*} [CommRing S] [Algebra R S]
+  (p : Ideal R) (P : Ideal S)
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+noncomputable def gV [NeZero (p.ramificationIdx' P)] (i : ℕ) (x : S) :
+    (P ^ i).map (Ideal.Quotient.mk (P ^ p.ramificationIdx' P)) →ₗ[R ⧸ p]
+      (P ^ i).map (Ideal.Quotient.mk (P ^ p.ramificationIdx' P)) :=
+  (LinearMap.lsmul (S ⧸ P ^ p.ramificationIdx' P) _ (Ideal.Quotient.mk _ x)).restrictScalars (R ⧸ p)
 
-open scoped Classical in
-/-- The trace of `x mod I` over `R ⧸ p`, when `S ⧸ I` is an `R ⧸ p`-algebra (junk `0` otherwise). -/
-noncomputable def T (p : Ideal R) (I : Ideal S) (x : S) : R ⧸ p :=
-  if h : p ≤ I.comap (algebraMap R S) then
-    @Algebra.trace (R ⧸ p) (S ⧸ I) _ _ (Ideal.Quotient.algebraQuotientOfLEComap h)
-      (Ideal.Quotient.mk I x)
-  else 0
+theorem gV_apply [NeZero (p.ramificationIdx' P)] (i : ℕ) (x : S)
+    (v : (P ^ i).map (Ideal.Quotient.mk (P ^ p.ramificationIdx' P))) :
+    ((gV p P i x v : _) : S ⧸ P ^ p.ramificationIdx' P) = Ideal.Quotient.mk (P ^ p.ramificationIdx' P) x * v := rfl
 
-theorem T_eq (p : Ideal R) (I : Ideal S) (h : p ≤ I.comap (algebraMap R S)) (x : S) :
-    T p I x = @Algebra.trace (R ⧸ p) (S ⧸ I) _ _ (Ideal.Quotient.algebraQuotientOfLEComap h)
-      (Ideal.Quotient.mk I x) := dif_pos h
-
-theorem T_top (p : Ideal R) (x : S) : T p (⊤ : Ideal S) x = 0 := by
-  have h : p ≤ (⊤ : Ideal S).comap (algebraMap R S) := by simp
-  rw [T_eq p ⊤ h, Ideal.Quotient.eq_zero_iff_mem.mpr Submodule.mem_top, map_zero]
-
-theorem le_sup_of_notMem [IsDedekindDomain S] {P J : Ideal S} (hP : Irreducible P)
-    (hJ : J ≠ ⊥) {a : S} (haJ : a ∈ J) (ha : a ∉ P * J) : J ≤ Ideal.span {a} ⊔ P * J := by
-  set K := Ideal.span {a} ⊔ P * J with hK
-  have hKJ : K ≤ J := sup_le ((Ideal.span_singleton_le_iff_mem _).mpr haJ) Ideal.mul_le_right
-  have hPJK : P * J ≤ K := le_sup_right
-  obtain ⟨M, hM⟩ := Ideal.dvd_iff_le.mpr hKJ
-  obtain ⟨N, hN⟩ := Ideal.dvd_iff_le.mpr hPJK
-  have hPMN : P = M * N := by
-    have h1 : J * P = J * (M * N) := by rw [mul_comm J P, hN, hM, mul_assoc]
-    exact mul_left_cancel₀ hJ h1
-  rcases hP.isUnit_or_isUnit hPMN with hMu | hNu
-  · rw [Ideal.isUnit_iff] at hMu
-    rw [hM, hMu, Ideal.mul_top]
-  · rw [Ideal.isUnit_iff] at hNu
-    exfalso
-    apply ha
-    rw [hN, hNu, Ideal.mul_top]
-    exact Ideal.mem_sup_left (Ideal.mem_span_singleton_self a)
-
-theorem T_mul [IsDedekindDomain S] [Module.Finite R S] (p : Ideal R) [p.IsMaximal]
-    (P J : Ideal S) [hPm : P.IsMaximal] (hP0 : P ≠ ⊥) (hJ0 : J ≠ ⊥)
-    (h : p ≤ (P * J).comap (algebraMap R S)) (x : S) :
-    T p (P * J) x = T p P x + T p J x := by
-  have hJ : p ≤ J.comap (algebraMap R S) := h.trans (Ideal.comap_mono Ideal.mul_le_right)
-  have hP : p ≤ P.comap (algebraMap R S) := h.trans (Ideal.comap_mono Ideal.mul_le_left)
-  rw [T_eq p _ h, T_eq p _ hJ, T_eq p _ hP]
-  let : Field (R ⧸ p) := Ideal.Quotient.field p
-  let A1 := Ideal.Quotient.algebraQuotientOfLEComap h
-  let A2 := Ideal.Quotient.algebraQuotientOfLEComap hJ
-  let A3 := Ideal.Quotient.algebraQuotientOfLEComap hP
-  have : IsScalarTower R (R ⧸ p) (S ⧸ (P * J)) := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower R (R ⧸ p) (S ⧸ J) := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower R (R ⧸ p) (S ⧸ P) := IsScalarTower.of_algebraMap_eq' rfl
-  have : Module.Finite (R ⧸ p) (S ⧸ (P * J)) := Module.Finite.of_restrictScalars_finite R _ _
-  have : Module.Finite (R ⧸ p) (S ⧸ J) := Module.Finite.of_restrictScalars_finite R _ _
-  have : Module.Finite (R ⧸ p) (S ⧸ P) := Module.Finite.of_restrictScalars_finite R _ _
-  have hsurj : Function.Surjective (algebraMap R (R ⧸ p)) := Ideal.Quotient.mk_surjective
-  have hPirr : Irreducible P :=
-    ((Ideal.prime_iff_isPrime hP0).mpr hPm.isPrime).irreducible
-  obtain ⟨a, haJ, haPJ⟩ : ∃ a ∈ J, a ∉ P * J := by
-    have hlt : P * J < J := by
-      refine lt_of_le_of_ne Ideal.mul_le_right (fun heq => ?_)
-      have : J * P = J * ⊤ := by rw [mul_comm J P, heq, Ideal.mul_top]
-      exact hPm.ne_top (mul_left_cancel₀ hJ0 this)
-    exact SetLike.exists_of_lt hlt
-  let f0 : S →ₗ[S] S ⧸ (P * J) := (Submodule.mkQ (P * J)) ∘ₗ (LinearMap.mulLeft S a)
-  have hf0 : P ≤ LinearMap.ker f0 := by
-    intro t ht
-    simp only [f0, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    rw [mul_comm a t]
-    exact Ideal.mul_mem_mul ht haJ
-  let iS : S ⧸ P →ₗ[S] S ⧸ (P * J) := Submodule.liftQ P f0 hf0
-  let i : S ⧸ P →ₗ[R ⧸ p] S ⧸ (P * J) := (iS.restrictScalars R).extendScalarsOfSurjective hsurj
-  have hi_mk : ∀ t : S, i (Ideal.Quotient.mk P t) = Ideal.Quotient.mk (P * J) (a * t) :=
-    fun t => rfl
-  let q : S ⧸ (P * J) →ₗ[R ⧸ p] S ⧸ J :=
-    ((Ideal.Quotient.factorₐ R (Ideal.mul_le_right : P * J ≤ J)).toLinearMap).extendScalarsOfSurjective
-      hsurj
-  have hq_mk : ∀ t : S, q (Ideal.Quotient.mk (P * J) t) = Ideal.Quotient.mk J t := fun t => rfl
-  have hqi : ∀ u, q (i u) = 0 := by
-    intro u
-    obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective u
-    rw [hi_mk, hq_mk]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (J.mul_mem_right t haJ)
-  have hqs : Function.Surjective q := by
-    intro w
-    obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective w
-    exact ⟨_, hq_mk t⟩
-  have hiinj : Function.Injective i := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro u hu
-    obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective u
-    rw [hi_mk, Ideal.Quotient.eq_zero_iff_mem] at hu
-    rw [Ideal.Quotient.eq_zero_iff_mem]
-    by_contra htP
-    obtain ⟨y, z, hz, hyz⟩ := hPm.exists_inv htP
-    apply haPJ
-    have hae : a = y * (a * t) + z * a := by linear_combination (-a) * hyz
-    rw [hae]
-    exact add_mem (Ideal.mul_mem_left _ y hu) (Ideal.mul_mem_mul hz haJ)
-  have hex : ∀ v, q v = 0 → ∃ u, i u = v := by
-    intro v hv
-    obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective v
-    rw [hq_mk, Ideal.Quotient.eq_zero_iff_mem] at hv
-    have ht := le_sup_of_notMem hPirr hJ0 haJ haPJ hv
-    obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp ht
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy
-    refine ⟨Ideal.Quotient.mk P c, ?_⟩
-    rw [hi_mk, Ideal.Quotient.eq]
-    have hc : a * c - t = -z := by rw [← hyz]; ring
-    rw [hc]
-    exact neg_mem hz
-  have h1 : (Algebra.lmul (R ⧸ p) (S ⧸ (P * J)) (Ideal.Quotient.mk _ x)) ∘ₗ i =
-      i ∘ₗ (Algebra.lmul (R ⧸ p) (S ⧸ P) (Ideal.Quotient.mk _ x)) := by
-    apply LinearMap.ext
-    intro u
-    obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective u
-    simp only [LinearMap.comp_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
-    rw [← map_mul, hi_mk, hi_mk, ← map_mul]
+theorem step [IsDedekindDomain S] [p.IsMaximal] [P.IsPrime] [P.LiesOver p] (hP0 : P ≠ ⊥)
+    [NeZero (p.ramificationIdx' P)] [Module.Finite R S] (x : S) {i : ℕ}
+    (hi : i < p.ramificationIdx' P) :
+    LinearMap.trace (R ⧸ p) _ (gV p P i x) = LinearMap.trace (R ⧸ p) _ (gV p P (i+1) x) +
+      Algebra.trace (R ⧸ p) (S ⧸ P) (Ideal.Quotient.mk P x) := by
+  letI := Ideal.Quotient.field p
+  have : IsScalarTower R (R ⧸ p) (S ⧸ P ^ p.ramificationIdx' P) := IsScalarTower.of_algebraMap_eq' rfl
+  have : Module.Finite (R ⧸ p) (S ⧸ P ^ p.ramificationIdx' P) :=
+    Module.Finite.of_restrictScalars_finite R _ _
+  have : IsNoetherian (R ⧸ p) (S ⧸ P ^ p.ramificationIdx' P) := inferInstance
+  have hfin : ∀ j : ℕ, Module.Finite (R ⧸ p) ((P ^ j).map (Ideal.Quotient.mk (P ^ p.ramificationIdx' P))) :=
+    fun j => Module.Finite.of_injective
+      ((Submodule.subtype _).restrictScalars (R ⧸ p)) Subtype.val_injective
+  have := hfin i
+  let W : Submodule (R ⧸ p) _ := LinearMap.range (Ideal.powQuotSuccInclusion p P i)
+  have he : W ≤ W.comap (gV p P i x) := by
+    rintro _ ⟨w, rfl⟩
+    exact ⟨gV p P (i+1) x w, rfl⟩
+  rw [trace_add_quot W (gV p P i x) he]
+  congr 1
+  · symm
+    refine trace_eq_of_comm (LinearEquiv.ofInjective _ (Ideal.powQuotSuccInclusion_injective p P i)) _ _ ?_
+    intro a
+    rfl
+  · obtain ⟨a, a_mem, a_notMem⟩ := SetLike.exists_of_lt
+      (Ideal.pow_right_strictAnti P hP0 (Ideal.IsPrime.ne_top inferInstance) (le_refl i.succ))
+    symm
+    refine trace_eq_of_comm (LinearEquiv.ofBijective
+      (Ideal.quotientToQuotientRangePowQuotSucc p P a_mem)
+      ⟨Ideal.quotientToQuotientRangePowQuotSucc_injective p P hi a_mem a_notMem,
+       Ideal.quotientToQuotientRangePowQuotSucc_surjective p P hP0 hi a_mem a_notMem⟩) _ _ ?_
+    intro y
+    induction y using Submodule.Quotient.induction_on with
+    | H y =>
+    change Ideal.quotientToQuotientRangePowQuotSucc p P a_mem (Submodule.Quotient.mk (x * y)) =
+      W.mapQ W (gV p P i x) he
+        (Ideal.quotientToQuotientRangePowQuotSucc p P a_mem (Submodule.Quotient.mk y))
+    rw [Ideal.quotientToQuotientRangePowQuotSucc_mk, Ideal.quotientToQuotientRangePowQuotSucc_mk,
+      Submodule.mapQ_apply]
     congr 1
+    apply Subtype.ext
+    rw [gV_apply]
+    simp only [map_mul]
     ring
-  have h2 : q ∘ₗ (Algebra.lmul (R ⧸ p) (S ⧸ (P * J)) (Ideal.Quotient.mk _ x)) =
-      (Algebra.lmul (R ⧸ p) (S ⧸ J) (Ideal.Quotient.mk _ x)) ∘ₗ q := by
-    apply LinearMap.ext
-    intro u
-    obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective u
-    simp only [LinearMap.comp_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
-    rw [← map_mul, hq_mk, hq_mk, ← map_mul]
-  rw [Algebra.trace_apply, Algebra.trace_apply, Algebra.trace_apply]
-  exact trace_ses i q hiinj hqs hex hqi _ _ _ h1 h2
 
-theorem T_formula [IsDedekindDomain R] [IsDedekindDomain S] [Module.IsTorsionFree R S]
-    [Module.Finite R S] (p : Ideal R) [p.IsMaximal] (hp : p ≠ ⊥) (x : S) (I : Ideal S) :
-    p.map (algebraMap R S) ≤ I →
-      T p I x = ((UniqueFactorizationMonoid.normalizedFactors I).map (fun Q => T p Q x)).sum := by
-  have hpS : p.map (algebraMap R S) ≠ ⊥ :=
-    (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective R S)).not.mpr hp
-  induction I using UniqueFactorizationMonoid.induction_on_prime with
-  | h₁ =>
-    intro h
-    exact absurd (le_bot_iff.mp (h.trans (le_of_eq Submodule.zero_eq_bot))) hpS
-  | h₂ I hI =>
-    intro _
-    rw [UniqueFactorizationMonoid.normalizedFactors_of_isUnit hI, Ideal.isUnit_iff.mp hI,
-      T_top]
-    simp
-  | h₃ a P ha hP ih =>
-    intro h
-    have ha' : p.map (algebraMap R S) ≤ a := h.trans Ideal.mul_le_right
-    have hP0 : P ≠ ⊥ := hP.ne_zero
-    have hPm : P.IsMaximal := ((Ideal.isPrime_of_prime hP).isMaximal hP0)
-    have ha0 : a ≠ ⊥ := ha
-    rw [UniqueFactorizationMonoid.normalizedFactors_mul hP.ne_zero ha,
-      UniqueFactorizationMonoid.normalizedFactors_irreducible hP.irreducible, normalize_eq,
-      Multiset.map_add, Multiset.sum_add, Multiset.map_singleton, Multiset.sum_singleton,
-      ← ih ha', T_mul p P a hP0 ha0 (Ideal.map_le_iff_le_comap.mp h) x]
+theorem traceC [IsDedekindDomain S] [p.IsMaximal] [P.IsPrime] [P.LiesOver p] (hP0 : P ≠ ⊥)
+    [NeZero (p.ramificationIdx' P)] [Module.Finite R S] (x : S) :
+    Algebra.trace (R ⧸ p) (S ⧸ P ^ p.ramificationIdx' P) (Ideal.Quotient.mk _ x) =
+      p.ramificationIdx' P • Algebra.trace (R ⧸ p) (S ⧸ P) (Ideal.Quotient.mk P x) := by
+  letI := Ideal.Quotient.field p
+  have aux : ∀ j, j ≤ p.ramificationIdx' P → LinearMap.trace (R ⧸ p) _ (gV p P (p.ramificationIdx' P - j) x) =
+      j • Algebra.trace (R ⧸ p) (S ⧸ P) (Ideal.Quotient.mk P x) := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have : Subsingleton ((P ^ (p.ramificationIdx' P - 0)).map (Ideal.Quotient.mk (P ^ p.ramificationIdx' P))) := by
+        rw [Nat.sub_zero, Ideal.map_quotient_self]
+        infer_instance
+      have h0 : gV p P (p.ramificationIdx' P - 0) x = 0 := by
+        ext v
+        exact congrArg Subtype.val (Subsingleton.elim _ _)
+      rw [h0, map_zero, zero_smul]
+    | succ j ih =>
+      intro hj
+      have hi : p.ramificationIdx' P - (j + 1) < p.ramificationIdx' P := by omega
+      have h1 : p.ramificationIdx' P - (j + 1) + 1 = p.ramificationIdx' P - j := by omega
+      rw [step p P hP0 x hi, h1, ih (by omega), succ_nsmul]
+  have h := aux _ le_rfl
+  rw [Nat.sub_self] at h
+  rw [← h, Algebra.trace_apply]
+  have : IsScalarTower R (R ⧸ p) (S ⧸ P ^ p.ramificationIdx' P) := IsScalarTower.of_algebraMap_eq' rfl
+  have : Module.Finite (R ⧸ p) (S ⧸ P ^ p.ramificationIdx' P) :=
+    Module.Finite.of_restrictScalars_finite R _ _
+  symm
+  refine trace_eq_of_comm (LinearEquiv.ofBijective
+    ((Submodule.subtype _).restrictScalars (R ⧸ p)) ⟨Subtype.val_injective, ?_⟩) _ _ ?_
+  · intro z
+    obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective z
+    exact ⟨⟨_, Ideal.mem_map_of_mem _ (by simp)⟩, rfl⟩
+  · intro v
+    rfl
 
-end Ideals
+theorem trace_pi' {ι : Type*} [Fintype ι] [DecidableEq ι] {F : Type*} [Field F] {M : ι → Type*}
+    [∀ i, AddCommGroup (M i)] [∀ i, Module F (M i)] [∀ i, FiniteDimensional F (M i)]
+    (f : ∀ i, M i →ₗ[F] M i) :
+    LinearMap.trace F (∀ i, M i) (LinearMap.pi (fun i => (f i).comp (LinearMap.proj i))) =
+      ∑ i, LinearMap.trace F (M i) (f i) := by
+  let b := fun i => Module.finBasis F (M i)
+  rw [LinearMap.trace_eq_matrix_trace F (Pi.basis b)]
+  simp_rw [LinearMap.trace_eq_matrix_trace F (b _)]
+  simp only [Matrix.trace, Matrix.diag_apply, LinearMap.toMatrix_apply, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
+  simp [Pi.basis_apply, Pi.basis_repr]
 
-end MO48509
+open UniqueFactorizationMonoid in
+theorem traceSum [IsDedekindDomain S] [p.IsMaximal] [Module.Finite R S]
+    (hp : Ideal.map (algebraMap R S) p ≠ ⊥) (x : S) :
+    Algebra.trace (R ⧸ p) (S ⧸ p.map (algebraMap R S)) (Ideal.Quotient.mk _ x) =
+      ∑ Q : (factors (p.map (algebraMap R S))).toFinset,
+        Algebra.trace (R ⧸ p) (S ⧸ (Q : Ideal S) ^ p.ramificationIdx' Q.1) (Ideal.Quotient.mk _ x) := by
+  classical
+  letI := Ideal.Quotient.field p
+  rw [Algebra.trace_apply]
+  rw [trace_eq_of_comm (Ideal.Factors.piQuotientLinearEquiv S p hp) _
+    (LinearMap.pi (fun Q => (Algebra.lmul (R ⧸ p) (S ⧸ (Q : Ideal S) ^ p.ramificationIdx' Q.1)
+      (Ideal.Quotient.mk _ x)).comp (LinearMap.proj Q))) ?_]
+  · rw [trace_pi']
+    rfl
+  · intro a
+    change Ideal.Factors.piQuotientEquiv p hp (Ideal.Quotient.mk _ x * a) = _
+    rw [map_mul, Ideal.Factors.piQuotientEquiv_mk]
+    rfl
+
+theorem reduceA (R : Type*) (S : Type*) [CommRing R] [CommRing S]
+    [IsDedekindDomain R] [IsDedekindDomain S] [Algebra R S] [Module.IsTorsionFree R S]
+    [Module.Finite R S] :
+    Function.Surjective (Algebra.intTrace R S) ↔
+      ∀ p : Ideal R, ∀ _ : p.IsMaximal, ∃ x : S,
+        Algebra.trace (R ⧸ p) (S ⧸ p.map (algebraMap R S))
+          (Ideal.Quotient.mk (p.map (algebraMap R S)) x) ≠ 0 := by
+  constructor
+  · intro hs p hp
+    obtain ⟨x, hx⟩ := hs 1
+    refine ⟨x, ?_⟩
+    rw [Algebra.trace_quotient_eq_of_isDedekindDomain, hx, map_one]
+    exact one_ne_zero
+  · intro H
+    have htop : LinearMap.range (Algebra.intTrace R S) = ⊤ := by
+      by_contra hne
+      obtain ⟨p, hp, hle⟩ := Ideal.exists_le_maximal (LinearMap.range (Algebra.intTrace R S)) hne
+      obtain ⟨x, hx⟩ := H p hp
+      apply hx
+      rw [Algebra.trace_quotient_eq_of_isDedekindDomain, Ideal.Quotient.eq_zero_iff_mem]
+      exact hle ⟨x, rfl⟩
+    intro y
+    have : y ∈ LinearMap.range (Algebra.intTrace R S) := htop ▸ Submodule.mem_top
+    exact this
+
+
+
+open UniqueFactorizationMonoid in
+theorem perP (R : Type*) (S : Type*) [CommRing R] [CommRing S]
+    [IsDedekindDomain R] [IsDedekindDomain S] [Algebra R S] [Module.IsTorsionFree R S]
+    [Module.Finite R S] (p : Ideal R) [p.IsMaximal] (hp0 : p ≠ ⊥) :
+    (∃ x : S, Algebra.trace (R ⧸ p) (S ⧸ p.map (algebraMap R S))
+          (Ideal.Quotient.mk (p.map (algebraMap R S)) x) ≠ 0) ↔
+      ∃ P : Ideal S, ∃ (_ : P.IsPrime) (_ : P.LiesOver p),
+          ¬ ringChar (R ⧸ p) ∣ P.ramificationIdx R ∧ Algebra.IsSeparable (R ⧸ p) (S ⧸ P) := by
+  classical
+  letI := Ideal.Quotient.field p
+  have hp : Ideal.map (algebraMap R S) p ≠ ⊥ := Ideal.map_ne_bot_of_ne_bot hp0
+  constructor
+  · rintro ⟨x, hx⟩
+    rw [traceSum p hp x] at hx
+    obtain ⟨Q, -, hQ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
+    have hQ0 := Ideal.Factors.ne_bot p Q
+    haveI := Ideal.Factors.isPrime p Q
+    haveI := Ideal.Factors.liesOver p Q
+    haveI := Ideal.Factors.fact_ramificationIdx_neZero p Q
+    rw [traceC p Q.1 hQ0 x, nsmul_eq_mul] at hQ
+    refine ⟨Q.1, inferInstance, inferInstance, ?_, ?_⟩
+    · rw [← Ideal.ramificationIdx'_eq_ramificationIdx p Q.1 hp0, ← ringChar.spec]
+      exact left_ne_zero_of_mul hQ
+    · by_contra H
+      haveI : (Q.1 : Ideal S).IsMaximal := Ideal.IsPrime.isMaximal inferInstance hQ0
+      letI := Ideal.Quotient.field (Q.1 : Ideal S)
+      apply right_ne_zero_of_mul hQ
+      rw [Algebra.trace_eq_zero_of_not_isSeparable H]
+      rfl
+  · rintro ⟨P, hPp, hPl, hchar, hsep⟩
+    have hP0 : P ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot hp0 P
+    have hdvd : P ∣ p.map (algebraMap R S) :=
+      Ideal.dvd_iff_le.mpr (Ideal.map_le_iff_le_comap.mpr (Ideal.over_def P p).le)
+    obtain ⟨P', hP'mem, hassoc⟩ := exists_mem_factors_of_dvd hp
+      (Ideal.prime_of_isPrime hP0 hPp).irreducible hdvd
+    rw [associated_iff_eq] at hassoc
+    subst hassoc
+    let Q : (factors (p.map (algebraMap R S))).toFinset := ⟨P, Multiset.mem_toFinset.mpr hP'mem⟩
+    haveI := Ideal.Factors.fact_ramificationIdx_neZero p Q
+    haveI : P.IsMaximal := Ideal.IsPrime.isMaximal hPp hP0
+    letI := Ideal.Quotient.field P
+    have : Module.Finite (R ⧸ p) (S ⧸ P) := Module.Finite.of_restrictScalars_finite R _ _
+    obtain ⟨y, hy⟩ : ∃ y, Algebra.trace (R ⧸ p) (S ⧸ P) y ≠ 0 := by
+      simpa [LinearMap.ext_iff] using Algebra.trace_ne_zero (R ⧸ p) (S ⧸ P)
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective ((Ideal.Factors.piQuotientEquiv p hp).symm
+      (Pi.single (M := fun Q' : (factors (p.map (algebraMap R S))).toFinset =>
+        S ⧸ (Q' : Ideal S) ^ p.ramificationIdx' Q'.1) Q (Ideal.Quotient.mk _ y)))
+    have hx' : ∀ Q' : (factors (p.map (algebraMap R S))).toFinset, Ideal.Quotient.mk ((Q' : Ideal S) ^ p.ramificationIdx' Q'.1) x =
+        Pi.single (M := fun Q' : (factors (p.map (algebraMap R S))).toFinset =>
+          S ⧸ (Q' : Ideal S) ^ p.ramificationIdx' Q'.1) Q (Ideal.Quotient.mk _ y) Q' := by
+      intro Q'
+      have := congrFun (congrArg (Ideal.Factors.piQuotientEquiv p hp) hx) Q'
+      rw [RingEquiv.apply_symm_apply, Ideal.Factors.piQuotientEquiv_mk] at this
+      exact this
+    refine ⟨x, ?_⟩
+    rw [traceSum p hp x, Finset.sum_eq_single Q]
+    · rw [hx' Q, Pi.single_eq_same]
+      have := traceC p P hP0 y
+      rw [this, nsmul_eq_mul]
+      refine mul_ne_zero ?_ hy
+      rw [Ne, ringChar.spec, Ideal.ramificationIdx'_eq_ramificationIdx p P hp0]
+      exact hchar
+    · intro Q' _ hne
+      rw [hx' Q', Pi.single_eq_of_ne hne, map_zero]
+    · intro h
+      exact absurd (Finset.mem_univ Q) h
+
+end T5
 
 theorem OMA.solution : type_of% @OMA.S_mo_48509.main := by
   intro R S K L _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hR
-  classical
-  have key : ∀ (p : Ideal R) [p.IsMaximal] (x : S),
-      Ideal.Quotient.mk p (Algebra.intTrace R S x) =
-        ∑ Q ∈ (UniqueFactorizationMonoid.normalizedFactors (p.map (algebraMap R S))).toFinset,
-          (UniqueFactorizationMonoid.normalizedFactors (p.map (algebraMap R S))).count Q •
-            MO48509.T p Q x := by
-    intro p hpmax x
-    have hp : p ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField hpmax hR
-    rw [← Algebra.trace_quotient_eq_of_isDedekindDomain S p x, ← Finset.sum_multiset_map_count,
-      ← MO48509.T_formula p hp x _ le_rfl]
-    exact (MO48509.T_eq p _ Ideal.le_comap_map x).symm
-  constructor
-  · intro hsurj p hpmax
-    by_contra hcon
-    push Not at hcon
-    have hp : p ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField hpmax hR
-    have hpS : p.map (algebraMap R S) ≠ ⊥ :=
-      (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective R S)).not.mpr hp
-    obtain ⟨x, hx⟩ := hsurj 1
-    have h := key p x
-    rw [hx, map_one] at h
-    apply one_ne_zero (α := R ⧸ p)
-    rw [h]
-    apply Finset.sum_eq_zero
-    intro Q hQ
-    rw [Multiset.mem_toFinset, Ideal.mem_normalizedFactors_iff hpS] at hQ
-    obtain ⟨hQprime, hQle⟩ := hQ
-    have hQ0 : Q ≠ ⊥ := fun h0 => hpS (le_bot_iff.mp (h0 ▸ hQle))
-    have hQmax : Q.IsMaximal := hQprime.isMaximal hQ0
-    have hcomap : p ≤ Q.comap (algebraMap R S) := Ideal.map_le_iff_le_comap.mp hQle
-    have hlies : Q.LiesOver p :=
-      ⟨hpmax.eq_of_le (hQprime.comap (algebraMap R S)).ne_top hcomap⟩
-    rw [← Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count p Q hpS,
-      nsmul_eq_mul]
-    by_cases hdiv : ringChar (R ⧸ p) ∣ Q.ramificationIdx R
-    · rw [(ringChar.spec (R ⧸ p) _).mpr hdiv, zero_mul]
-    · have hns := hcon Q hQprime hlies hdiv
-      let : Field (R ⧸ p) := Ideal.Quotient.field p
-      let : Field (S ⧸ Q) := Ideal.Quotient.field Q
-      rw [MO48509.T_eq p Q hcomap x, Algebra.trace_eq_zero_of_not_isSeparable hns,
-        LinearMap.zero_apply, mul_zero]
-  · intro h
-    have hne : ∀ p : Ideal R, p.IsMaximal → ∃ x, Algebra.intTrace R S x ∉ p := by
-      intro p hpmax
-      have hp : p ≠ ⊥ := Ring.ne_bot_of_isMaximal_of_not_isField hpmax hR
-      have hpS : p.map (algebraMap R S) ≠ ⊥ :=
-        (Ideal.map_eq_bot_iff_of_injective (FaithfulSMul.algebraMap_injective R S)).not.mpr hp
-      obtain ⟨P0, hP0prime, hP0lies, htame, hsep⟩ := h p hpmax
-      have hP0ne : P0 ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot hp P0
-      have hP0max : P0.IsMaximal := hP0prime.isMaximal hP0ne
-      have hle : p ≤ P0.comap (algebraMap R S) := le_of_eq (Ideal.over_def P0 p)
-      obtain ⟨Q, hsup, hfac⟩ := Ideal.eq_prime_pow_mul_coprime hpS P0
-      obtain ⟨a, ha, b, hb, hab⟩ :=
-        Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : (1 : S) ∈ P0 ⊔ Q)
-      let : Field (R ⧸ p) := Ideal.Quotient.field p
-      let : Field (S ⧸ P0) := Ideal.Quotient.field P0
-      have : IsScalarTower R (R ⧸ p) (S ⧸ P0) := IsScalarTower.of_algebraMap_eq' rfl
-      have : Module.Finite (R ⧸ p) (S ⧸ P0) := Module.Finite.of_restrictScalars_finite R _ _
-      obtain ⟨z, hz⟩ : ∃ z : S ⧸ P0, Algebra.trace (R ⧸ p) (S ⧸ P0) z ≠ 0 := by
-        simpa [LinearMap.ext_iff] using Algebra.trace_ne_zero (R ⧸ p) (S ⧸ P0)
-      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective z
-      refine ⟨b * y, fun hmem => ?_⟩
-      have hk := key p (b * y)
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr hmem] at hk
-      have hP0mem : P0 ∈ (UniqueFactorizationMonoid.normalizedFactors
-          (p.map (algebraMap R S))).toFinset := by
-        rw [Multiset.mem_toFinset, Ideal.mem_normalizedFactors_iff hpS]
-        exact ⟨hP0prime, Ideal.map_le_iff_le_comap.mpr hle⟩
-      have h0 : ∀ Q' ∈ (UniqueFactorizationMonoid.normalizedFactors
-          (p.map (algebraMap R S))).toFinset, Q' ≠ P0 →
-          (UniqueFactorizationMonoid.normalizedFactors (p.map (algebraMap R S))).count Q' •
-            MO48509.T p Q' (b * y) = 0 := by
-        intro Q' hQ' hQ'ne
-        rw [Multiset.mem_toFinset, Ideal.mem_normalizedFactors_iff hpS] at hQ'
-        obtain ⟨hQ'prime, hQ'le⟩ := hQ'
-        have hle' : p ≤ Q'.comap (algebraMap R S) := Ideal.map_le_iff_le_comap.mp hQ'le
-        have hbQ' : b ∈ Q' := by
-          rw [hfac] at hQ'le
-          rcases hQ'prime.mul_le.mp hQ'le with h1 | h1
-          · exfalso
-            apply hQ'ne
-            exact (hP0max.eq_of_le hQ'prime.ne_top (hQ'prime.le_of_pow_le h1)).symm
-          · exact h1 hb
-        rw [MO48509.T_eq p Q' hle' (b * y),
-          Ideal.Quotient.eq_zero_iff_mem.mpr (Q'.mul_mem_right y hbQ'), map_zero, smul_zero]
-      rw [Finset.sum_eq_single P0 h0 (fun h' => absurd hP0mem h'),
-        ← Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count p P0 hpS,
-        nsmul_eq_mul] at hk
-      have hmk : Ideal.Quotient.mk P0 (b * y) = Ideal.Quotient.mk P0 y := by
-        rw [Ideal.Quotient.eq]
-        have hby : b * y - y = -(a * y) := by linear_combination y * hab
-        rw [hby]
-        exact neg_mem (P0.mul_mem_right y ha)
-      have hT : MO48509.T p P0 (b * y) =
-          Algebra.trace (R ⧸ p) (S ⧸ P0) (Ideal.Quotient.mk P0 y) := by
-        rw [MO48509.T_eq p P0 hle (b * y), hmk]
-      rw [hT] at hk
-      have he : ((P0.ramificationIdx R : ℕ) : R ⧸ p) ≠ 0 :=
-        fun h0 => htame ((ringChar.spec _ _).mp h0)
-      exact mul_ne_zero he hz hk.symm
-    rw [← LinearMap.range_eq_top]
-    by_contra hrange
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal (LinearMap.range (Algebra.intTrace R S)) hrange
-    obtain ⟨x, hx⟩ := hne m hm
-    exact hx (hle (LinearMap.mem_range_self _ x))
+  rw [T5.reduceA R S]
+  refine forall_congr' fun p => forall_congr' fun hp => ?_
+  have hp0 : p ≠ ⊥ := by
+    rintro rfl
+    exact hR ((Ring.isField_iff_maximal_bot).mpr hp)
+  exact T5.perP R S p hp0

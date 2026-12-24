@@ -1,727 +1,253 @@
 import FormalConjectures.ErdosProblems.«1182»
 
-/-! An alteration-method upper bound for the number of edges of a triangle-good graph. -/
-
+namespace OMA.E1182
+open Finset
 open scoped Classical
 
-namespace OMA
+def w {V : Type*} [Fintype V] (p : ℝ) (S : Finset (Sym2 V)) : ℝ :=
+  p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 V) - S.card)
 
-lemma weight_subset {V : Type*} [Fintype V] [DecidableEq V] (p : ℝ)
-    (T : Finset (Sym2 V)) :
-    ∑ S ∈ (Finset.univ : Finset (Sym2 V)).powerset.filter (fun S => T ⊆ S),
-        p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 V) - S.card) = p ^ T.card := by
-  let E : Finset (Sym2 V) := Finset.univ
-  let g : Sym2 V → ℝ := fun i => if i ∈ T then 0 else 1 - p
-  have hsum : ∑ S ∈ E.powerset, (∏ i ∈ S, p) * ∏ i ∈ E \ S, g i = p ^ T.card := by
-    rw [← Finset.prod_add (fun _ : Sym2 V => p) g E]
-    have hterm : ∀ i : Sym2 V, p + g i = if i ∈ T then p else 1 := by grind
-    simp_rw [hterm]
-    rw [Finset.prod_ite_mem_eq]
-    simp
-  change ∑ S ∈ E.powerset.filter (fun S => T ⊆ S),
-      p ^ S.card * (1 - p) ^ (E.card - S.card) = p ^ T.card
-  have hzero : ∀ S ∈ E.powerset, ¬ T ⊆ S →
-      (∏ i ∈ S, p) * ∏ i ∈ E \ S, g i = 0 := by
-    intro S hS hnot
-    obtain ⟨i, hiT, hiS⟩ := Finset.not_subset.mp hnot
-    have hiES : i ∈ E \ S := by simp [E, hiS]
-    have hz : (∏ j ∈ E \ S, g j) = 0 := Finset.prod_eq_zero hiES (by simp [g, hiT])
-    simp [hz]
-  calc
-    ∑ S ∈ E.powerset.filter (fun S => T ⊆ S),
-        p ^ S.card * (1 - p) ^ (E.card - S.card) =
-        ∑ S ∈ E.powerset.filter (fun S => T ⊆ S),
-          (∏ i ∈ S, p) * ∏ i ∈ E \ S, g i := by
-            apply Finset.sum_congr rfl
-            intro S hS
-            have hsub : S ⊆ E := Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1
-            have hg : (∏ i ∈ E \ S, g i) = (1 - p) ^ (E \ S).card := by
-              calc
-                (∏ i ∈ E \ S, g i) = ∏ i ∈ E \ S, (1 - p) := by grind [Finset.prod_congr]
-                _ = (1 - p) ^ (E \ S).card := by simp
-            rw [Finset.prod_const, hg, Finset.card_sdiff_of_subset hsub]
-    _ = ∑ S ∈ E.powerset, (∏ i ∈ S, p) * ∏ i ∈ E \ S, g i := by
-            apply Eq.symm
-            calc
-              ∑ S ∈ E.powerset, (∏ i ∈ S, p) * ∏ i ∈ E \ S, g i =
-                  ∑ S ∈ E.powerset, if T ⊆ S then
-                    (∏ i ∈ S, p) * ∏ i ∈ E \ S, g i else 0 := by grind
-              _ = ∑ S ∈ E.powerset.filter (fun S => T ⊆ S),
-                    (∏ i ∈ S, p) * ∏ i ∈ E \ S, g i := by
-                      rw [Finset.sum_filter]
-    _ = p ^ T.card := hsum
-
-lemma weight_chernoff {V : Type*} [Fintype V] [DecidableEq V] (p : ℝ)
-    (F : Finset (Sym2 V)) :
-    ∑ S ∈ (Finset.univ : Finset (Sym2 V)).powerset,
-        p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 V) - S.card) *
-          (1 / 2 : ℝ) ^ (S ∩ F).card = (1 - p / 2) ^ F.card := by
-  let E : Finset (Sym2 V) := Finset.univ
-  let f : Sym2 V → ℝ := fun i => if i ∈ F then p / 2 else p
-  let g : Sym2 V → ℝ := fun _ => 1 - p
-  calc
-    ∑ S ∈ E.powerset, p ^ S.card * (1 - p) ^ (E.card - S.card) *
-          (1 / 2 : ℝ) ^ (S ∩ F).card =
-        ∑ S ∈ E.powerset, (∏ i ∈ S, f i) * ∏ i ∈ E \ S, g i := by
-          apply Finset.sum_congr rfl
-          intro S hS
-          have hsub : S ⊆ E := Finset.mem_powerset.mp hS
-          rw [← Finset.card_sdiff_of_subset hsub]
-          have hfprod : (∏ i ∈ S, f i) = p ^ S.card * (1 / 2 : ℝ) ^ (S ∩ F).card := by
-            have hf' : ∀ i, f i = p * (if i ∈ F then (1 / 2 : ℝ) else 1) := by grind
-            simp_rw [hf']
-            rw [Finset.prod_mul_distrib, Finset.prod_const]
-            simp
-          rw [hfprod]
-          simp [g, Finset.prod_const]
-          ring
-    _ = ∏ i ∈ E, (f i + g i) := (Finset.prod_add f g E).symm
-    _ = (1 - p / 2) ^ F.card := by
-      have hfg : ∀ i : Sym2 V, f i + g i = if i ∈ F then 1 - p / 2 else 1 := by grind
-      simp_rw [hfg]
-      rw [Finset.prod_ite_mem_eq]
-      simp
-
-def tE {N : ℕ} (abc : Fin N × Fin N × Fin N) : Finset (Sym2 (Fin N)) :=
-  {s(abc.1, abc.2.1), s(abc.1, abc.2.2), s(abc.2.1, abc.2.2)}
+def tE {N : ℕ} (t : Fin N × Fin N × Fin N) : Finset (Sym2 (Fin N)) :=
+  {s(t.1, t.2.1), s(t.1, t.2.2), s(t.2.1, t.2.2)}
 
 def ts (N : ℕ) : Finset (Fin N × Fin N × Fin N) :=
-  Finset.univ.filter fun abc => abc.1 ≠ abc.2.1 ∧ abc.1 ≠ abc.2.2 ∧ abc.2.1 ≠ abc.2.2
-
-lemma tripleEdges_card {N : ℕ} {abc : Fin N × Fin N × Fin N}
-    (h : abc ∈ ts N) : (tE abc).card = 3 := by
-  rcases abc with ⟨a, b, c⟩
-  simp only [ts, Finset.mem_filter, Finset.mem_univ, true_and] at h
-  have hab_ac : s(a, b) ≠ s(a, c) := by grind
-  have hab_bc : s(a, b) ≠ s(b, c) := by grind
-  have hac_bc : s(a, c) ≠ s(b, c) := by grind
-  simp [tE, hab_ac, hab_bc, hac_bc]
-
-lemma weight_triples {N : ℕ} (p : ℝ) :
-    ∑ S ∈ (Finset.univ : Finset (Sym2 (Fin N))).powerset,
-        p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 (Fin N)) - S.card) *
-          ((ts N).filter (fun abc => tE abc ⊆ S)).card =
-      ((ts N).card : ℝ) * p ^ 3 := by
-  classical
-  let Ω := (Finset.univ : Finset (Sym2 (Fin N))).powerset
-  let w : Finset (Sym2 (Fin N)) → ℝ := fun S =>
-    p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 (Fin N)) - S.card)
-  calc
-    ∑ S ∈ Ω, w S * ((ts N).filter (fun abc => tE abc ⊆ S)).card =
-        ∑ S ∈ Ω, w S * ∑ abc ∈ ts N,
-          (if tE abc ⊆ S then (1 : ℝ) else 0) := by simp
-    _ = ∑ abc ∈ ts N, ∑ S ∈ Ω,
-          w S * (if tE abc ⊆ S then (1 : ℝ) else 0) := by
-            rw [Finset.sum_comm]
-            apply Finset.sum_congr rfl
-            intro abc habc
-            rw [Finset.mul_sum]
-    _ = ∑ abc ∈ ts N, p ^ 3 := by
-            apply Finset.sum_congr rfl
-            intro abc habc
-            have hcard := tripleEdges_card habc
-            calc
-              ∑ S ∈ Ω, w S * (if tE abc ⊆ S then (1 : ℝ) else 0) =
-                  ∑ S ∈ Ω.filter (fun S => tE abc ⊆ S), w S := by simp [Finset.sum_filter]
-              _ = p ^ (tE abc).card := by
-                    simpa [Ω, w] using weight_subset p (tE abc)
-              _ = p ^ 3 := by rw [hcard]
-    _ = ((ts N).card : ℝ) * p ^ 3 := by simp
-
-lemma embedding_card_le (n N : ℕ) : Fintype.card (Fin n ↪ Fin N) ≤ N ^ n := by
-  calc
-    Fintype.card (Fin n ↪ Fin N) ≤ Fintype.card (Fin n → Fin N) := by
-      apply Fintype.card_le_of_injective (fun f : Fin n ↪ Fin N => (f : Fin n → Fin N))
-      intro f g h
-      ext i
-      exact congrArg Fin.val (congrFun h i)
-    _ = N ^ n := by simp
+  univ.filter fun t => t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2
 
 noncomputable def Astat (n : ℕ) : ℝ := (n : ℝ) ^ (5 / 3 : ℝ) * (Real.log n) ^ (2 / 3 : ℝ)
+noncomputable def prob (n : ℕ) : ℝ := (n : ℝ) ^ (-2 / 3 : ℝ) * (Real.log n) ^ (1 / 3 : ℝ)
 
-lemma astat_pos (n : ℕ) (hn : 2 ≤ n) : 0 < Astat n := by
-  unfold Astat
-  have hnpos : 0 < (n : ℝ) := by positivity
-  have hlpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
-  positivity
+lemma sum_w_subset {V : Type*} [Fintype V] (p : ℝ) (T : Finset (Sym2 V)) :
+    ∑ S ∈ (univ : Finset (Sym2 V)).powerset.filter (T ⊆ ·), w p S = p ^ T.card := by
+  let E : Finset (Sym2 V) := univ
+  let g (i : Sym2 V) : ℝ := if i ∈ T then 0 else 1 - p
+  have hsum : ∑ S ∈ E.powerset, (∏ _ ∈ S, p) * ∏ i ∈ E \ S, g i = p ^ T.card := by
+    rw [← prod_add (fun _ : Sym2 V => p) g E]
+    have hterm : ∀ i : Sym2 V, p + g i = if i ∈ T then p else 1 := by grind
+    simp_rw [hterm]; rw [prod_ite_mem_eq]; simp
+  rw [← hsum, sum_filter]; refine sum_congr rfl fun S hS => ?_
+  by_cases hT : T ⊆ S
+  · simp only [hT, if_true, w, prod_const]
+    have hg : ∏ i ∈ E \ S, g i = (1 - p) ^ (E \ S).card := by
+      calc _ = ∏ _ ∈ E \ S, (1 - p) := by grind [prod_congr]
+        _ = _ := prod_const _
+    rw [hg, card_sdiff_of_subset (mem_powerset.1 hS)]; rfl
+  · simp only [hT, if_false]; obtain ⟨i, hiT, hiS⟩ := not_subset.1 hT
+    exact (mul_eq_zero_of_right _ (prod_eq_zero (mem_sdiff.2 ⟨mem_univ _, hiS⟩) (by simp [g, hiT]))).symm
 
-lemma log_le_sq (n : ℕ) : Real.log n ≤ (n : ℝ) ^ 2 := by
-  by_cases h0 : n = 0
-  · aesop
-  · have hp : 0 < (n : ℝ) := by norm_cast; omega
-    have h := Real.log_le_sub_one_of_pos hp
-    nlinarith [sq_nonneg ((n : ℝ) - 1)]
+lemma sum_w_chernoff {V : Type*} [Fintype V] (p : ℝ) (F : Finset (Sym2 V)) :
+    ∑ S ∈ (univ : Finset (Sym2 V)).powerset, w p S * (1 / 2 : ℝ) ^ (S ∩ F).card = (1 - p / 2) ^ F.card := by
+  let E : Finset (Sym2 V) := univ
+  let f (i : Sym2 V) : ℝ := if i ∈ F then p / 2 else p
+  let g (_ : Sym2 V) : ℝ := 1 - p
+  calc _ = ∑ S ∈ E.powerset, (∏ i ∈ S, f i) * ∏ i ∈ E \ S, g i := sum_congr rfl fun S hS => by
+        rw [w, show Fintype.card (Sym2 V) - S.card = (E \ S).card by rw [card_sdiff_of_subset (mem_powerset.1 hS)]; rfl]
+        have hf : ∏ i ∈ S, f i = p ^ S.card * (1 / 2 : ℝ) ^ (S ∩ F).card := by
+          have : ∀ i, f i = p * (if i ∈ F then (1 / 2 : ℝ) else 1) := by grind
+          simp_rw [this]; rw [prod_mul_distrib, prod_const]; simp
+        rw [hf]; simp [g, prod_const]; ring
+    _ = ∏ i ∈ E, (f i + g i) := (prod_add f g E).symm
+    _ = (1 - p / 2) ^ F.card := by
+      have : ∀ i : Sym2 V, f i + g i = if i ∈ F then 1 - p / 2 else 1 := by grind
+      simp_rw [this]; rw [prod_ite_mem_eq]; simp
 
-lemma not_good_of_sample (n N : ℕ) (hn : 2 ≤ n) (hN : N = 2 * n - 1)
-    (G : SimpleGraph (Fin n))
-    (S0 : Finset (Sym2 (Fin N)))
-    (htri : (((ts N).filter (fun abc => tE abc ⊆ S0)).card : ℝ) <
-      10 * (n : ℝ) * Real.log n)
-    (hF : ∀ φ : Fin n ↪ Fin N,
-      10 * (n : ℝ) * Real.log n <
-        ((S0 ∩ G.edgeFinset.image (Sym2.map (φ : Fin n → Fin N))).card : ℝ)) :
+lemma prob_le_one {n : ℕ} (hn : 2 ≤ n) : prob n ≤ 1 := by
+  have hnpos : (0 : ℝ) < n := by positivity
+  have hl : Real.log n ≤ (n : ℝ) ^ 2 := by nlinarith [Real.log_le_sub_one_of_pos hnpos, sq_nonneg ((n : ℝ) - 1)]
+  have hr : (Real.log n) ^ (1 / 3 : ℝ) ≤ (n : ℝ) ^ (2 / 3 : ℝ) := by
+    calc _ ≤ ((n : ℝ) ^ 2) ^ (1 / 3 : ℝ) := Real.rpow_le_rpow (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ n))) hl (by norm_num)
+      _ = _ := by rw [← Real.rpow_natCast, ← Real.rpow_mul hnpos.le]; ring
+  calc prob n ≤ (n : ℝ) ^ (-2 / 3 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ) := mul_le_mul_of_nonneg_left hr (by positivity)
+    _ = 1 := by rw [← Real.rpow_add hnpos]; norm_num
+
+lemma not_good_large {n : ℕ} (hn : 2 ≤ n) (G : SimpleGraph (Fin n)) (hq : 1000 * Astat n ≤ G.edgeSet.ncard) :
     ¬ Erdos1182.IsTriangleGood G := by
-  classical
-  subst N
-  let N : ℕ := 2 * n - 1
-  let Bad := (ts N).filter (fun abc => tE abc ⊆ S0)
-  let D : Finset (Sym2 (Fin N)) := Bad.image (fun abc => s(abc.1, abc.2.1))
-  let S1 : Finset (Sym2 (Fin N)) := S0 \ D
+  let N := 2 * n - 1
+  let Ω := (univ : Finset (Sym2 (Fin N))).powerset
+  let p := prob n
+  let c : ℝ := 10 * n * Real.log n
+  let T (S : Finset (Sym2 (Fin N))) := ((ts N).filter (tE · ⊆ S)).card
+  let Fφ (φ : Fin n ↪ Fin N) := G.edgeFinset.image (Sym2.map φ)
+  let Bφ (φ : Fin n ↪ Fin N) := Ω.filter fun S => ((S ∩ Fφ φ).card : ℝ) ≤ c
+  let A := Ω.filter fun S => c ≤ (T S : ℝ)
+  let B := univ.biUnion Bφ
+  have hnpos : (0 : ℝ) < n := by positivity
+  have hlpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
+  have hp0 : 0 ≤ p := by unfold p prob; positivity
+  have hp1 : p ≤ 1 := prob_le_one hn
+  have hw : ∀ S : Finset (Sym2 (Fin N)), 0 ≤ w p S := fun _ => mul_nonneg (pow_nonneg hp0 _) (pow_nonneg (sub_nonneg.2 hp1) _)
+  have hc3 : (n : ℝ) ^ 3 * p ^ 3 = n * Real.log n := by
+    unfold p prob; rw [mul_pow, ← mul_assoc]
+    have h1 : (n : ℝ) ^ 3 * ((n : ℝ) ^ (-2 / 3 : ℝ)) ^ 3 = n := by
+      rw [← Real.rpow_natCast (n : ℝ) 3, ← Real.rpow_natCast _ 3, ← Real.rpow_mul hnpos.le, ← Real.rpow_add hnpos]; norm_num
+    have h2 : ((Real.log n) ^ (1 / 3 : ℝ)) ^ 3 = Real.log n := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hlpos.le]; simp
+    rw [h1, h2]
+  have hpA : p * Astat n = n * Real.log n := by
+    unfold p prob Astat
+    calc _ = ((n : ℝ) ^ (-2 / 3 : ℝ) * (n : ℝ) ^ (5 / 3 : ℝ)) * ((Real.log n) ^ (1 / 3 : ℝ) * (Real.log n) ^ (2 / 3 : ℝ)) := by ring
+      _ = _ := by rw [← Real.rpow_add hnpos, ← Real.rpow_add hlpos]; norm_num
+  have hA : ∑ S ∈ A, w p S ≤ 4 / 5 := by
+    have hmarkov : c * ∑ S ∈ A, w p S ≤ ∑ S ∈ Ω, w p S * (T S : ℝ) := by
+      rw [mul_sum]
+      exact (sum_le_sum fun S hS => by have := (mem_filter.1 hS).2; nlinarith [hw S]).trans
+        (sum_le_sum_of_subset_of_nonneg (filter_subset ..) fun S _ _ => mul_nonneg (hw S) (Nat.cast_nonneg _))
+    have hexp : ∑ S ∈ Ω, w p S * (T S : ℝ) = ((ts N).card : ℝ) * p ^ 3 := by
+      calc _ = ∑ S ∈ Ω, w p S * ∑ t ∈ ts N, (if tE t ⊆ S then (1 : ℝ) else 0) := by simp [T]
+        _ = ∑ t ∈ ts N, ∑ S ∈ Ω, w p S * (if tE t ⊆ S then (1 : ℝ) else 0) := by
+          rw [sum_comm]; exact sum_congr rfl fun _ _ => mul_sum ..
+        _ = ∑ t ∈ ts N, p ^ 3 := sum_congr rfl fun t ht => by
+          have h3 : (tE t).card = 3 := by
+            rcases t with ⟨a, b, d⟩; simp only [ts, mem_filter, mem_univ, true_and] at ht
+            have : s(a, b) ≠ s(a, d) := by grind
+            have : s(a, b) ≠ s(b, d) := by grind
+            have : s(a, d) ≠ s(b, d) := by grind
+            simp [tE, *]
+          rw [← h3, ← sum_w_subset p (tE t), sum_filter]; dsimp only [Ω]; simp only [mul_ite, mul_one, mul_zero]; exact sum_congr rfl fun _ _ => by split_ifs <;> rfl
+        _ = _ := by simp
+    have htriR : ((ts N).card : ℝ) ≤ 8 * (n : ℝ) ^ 3 := by
+      have h1 : (ts N).card ≤ N ^ 3 := (card_le_card (subset_univ _)).trans_eq (by simp [pow_succ, mul_assoc])
+      have h2 : (N : ℝ) ≤ 2 * n := by exact_mod_cast (by omega : N ≤ 2 * n)
+      calc ((ts N).card : ℝ) ≤ (N : ℝ) ^ 3 := by exact_mod_cast h1
+        _ ≤ (2 * (n : ℝ)) ^ 3 := by gcongr
+        _ = _ := by ring
+    have h8 : ((ts N).card : ℝ) * p ^ 3 ≤ 8 * n * Real.log n := by
+      calc _ ≤ 8 * (n : ℝ) ^ 3 * p ^ 3 := mul_le_mul_of_nonneg_right htriR (pow_nonneg hp0 3)
+        _ = 8 * ((n : ℝ) ^ 3 * p ^ 3) := by ring
+        _ = _ := by rw [hc3]; ring
+    have hcpos : 0 < c := by positivity
+    nlinarith
+  have hB : ∑ S ∈ B, w p S < 1 / 5 := by
+    have hFcard : ∀ φ : Fin n ↪ Fin N, (Fφ φ).card = G.edgeSet.ncard := fun φ => by
+      rw [card_image_of_injective _ (fun x y hxy => by
+        revert hxy; refine Sym2.inductionOn₂ x y fun a b c d hcd => ?_
+        rw [Sym2.map_mk, Sym2.map_mk, Sym2.eq_iff] at hcd; rw [Sym2.eq_iff]
+        rcases hcd with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact Or.inl ⟨φ.injective h1, φ.injective h2⟩
+        · exact Or.inr ⟨φ.injective h1, φ.injective h2⟩)]
+      simpa [SimpleGraph.edgeFinset] using (Set.ncard_eq_toFinset_card G.edgeSet).symm
+    have hBφ : ∀ φ : Fin n ↪ Fin N, ∑ S ∈ Bφ φ, w p S ≤ Real.exp (-490 * n * Real.log n) := fun φ => by
+      have hch : ∑ S ∈ Bφ φ, w p S ≤ (2 : ℝ) ^ c * (1 - p / 2) ^ (Fφ φ).card := calc
+        _ ≤ ∑ S ∈ Bφ φ, (2 : ℝ) ^ c * (w p S * (1 / 2 : ℝ) ^ (S ∩ Fφ φ).card) := sum_le_sum fun S hS => by
+          have hk : (2 : ℝ) ^ (S ∩ Fφ φ).card ≤ (2 : ℝ) ^ c := by
+            rw [← Real.rpow_natCast]; exact Real.rpow_le_rpow_of_exponent_le (by norm_num) (mem_filter.1 hS).2
+          have : (2 : ℝ) ^ (S ∩ Fφ φ).card * (1 / 2 : ℝ) ^ (S ∩ Fφ φ).card = 1 := by simp
+          have h1 : 1 ≤ (2 : ℝ) ^ c * (1 / 2 : ℝ) ^ (S ∩ Fφ φ).card := by nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) (S ∩ Fφ φ).card]
+          nlinarith [hw S]
+        _ ≤ ∑ S ∈ Ω, (2 : ℝ) ^ c * (w p S * (1 / 2 : ℝ) ^ (S ∩ Fφ φ).card) :=
+          sum_le_sum_of_subset_of_nonneg (filter_subset ..) fun S _ _ => by positivity [hw S]
+        _ = _ := by rw [← mul_sum]; congr 1; convert sum_w_chernoff p (Fφ φ)
+      rw [hFcard φ] at hch
+      have hbase0 : 0 ≤ 1 - p / 2 := by linarith
+      have hpow : (1 - p / 2) ^ G.edgeSet.ncard ≤ Real.exp (-500 * n * Real.log n) := by
+        calc _ ≤ (Real.exp (-p / 2)) ^ G.edgeSet.ncard := pow_le_pow_left₀ hbase0 (by linarith [Real.add_one_le_exp (-p / 2)]) _
+          _ = Real.exp (-(G.edgeSet.ncard * p) / 2) := by rw [← Real.exp_nat_mul]; congr 1; ring
+          _ ≤ _ := Real.exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_right hq hp0])
+      have h2c : (2 : ℝ) ^ c ≤ Real.exp c := by
+        rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
+        exact Real.exp_le_exp.2 (by nlinarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2), (by positivity : 0 ≤ c)])
+      exact hch.trans ((mul_le_mul h2c hpow (pow_nonneg hbase0 _) (Real.exp_pos _).le).trans_eq (by rw [← Real.exp_add]; congr 1; dsimp [c]; ring))
+    have hBle : ∑ S ∈ B, w p S ≤ ∑ φ : Fin n ↪ Fin N, ∑ S ∈ Bφ φ, w p S := by
+      have hBsub : B ⊆ Ω := biUnion_subset.2 fun _ _ => filter_subset ..
+      calc _ ≤ ∑ S ∈ B, ∑ φ : Fin n ↪ Fin N, if ((S ∩ Fφ φ).card : ℝ) ≤ c then w p S else 0 := sum_le_sum fun S hSB => by
+            obtain ⟨φ, _, hSφ⟩ := mem_biUnion.1 hSB
+            have hc' : ((S ∩ Fφ φ).card : ℝ) ≤ c := (mem_filter.1 hSφ).2
+            exact (by simp [hc'] : w p S ≤ _).trans (single_le_sum (fun ψ _ => by split_ifs <;> [exact hw S; exact le_rfl]) (mem_univ φ))
+        _ = ∑ φ : Fin n ↪ Fin N, ∑ S ∈ B, if ((S ∩ Fφ φ).card : ℝ) ≤ c then w p S else 0 := sum_comm
+        _ ≤ ∑ φ : Fin n ↪ Fin N, ∑ S ∈ Ω, if ((S ∩ Fφ φ).card : ℝ) ≤ c then w p S else 0 :=
+          sum_le_sum fun φ _ => sum_le_sum_of_subset_of_nonneg hBsub fun S _ _ => by split_ifs <;> [exact hw S; exact le_rfl]
+        _ = _ := sum_congr rfl fun _ _ => (sum_filter ..).symm
+    have hemb : (Fintype.card (Fin n ↪ Fin N) : ℝ) ≤ Real.exp (2 * n * Real.log n) := by
+      have h1 : Fintype.card (Fin n ↪ Fin N) ≤ N ^ n :=
+        (Fintype.card_le_of_injective (fun f : Fin n ↪ Fin N => (f : Fin n → Fin N)) fun _ _ h => DFunLike.ext _ _ (congrFun h)).trans_eq (by simp)
+      have h2 : (Fintype.card (Fin n ↪ Fin N) : ℝ) ≤ (2 * (n : ℝ)) ^ n :=
+        (by exact_mod_cast h1 : _ ≤ (N : ℝ) ^ n).trans (pow_le_pow_left₀ (Nat.cast_nonneg _) (by exact_mod_cast (by omega : N ≤ 2 * n)) n)
+      rw [← Real.rpow_natCast, Real.rpow_def_of_pos (by positivity)] at h2
+      have hlm : Real.log (2 * (n : ℝ)) ≤ 2 * Real.log n := by
+        rw [Real.log_mul (by norm_num) hnpos.ne']; linarith [Real.log_le_log (by norm_num) (by exact_mod_cast hn : (2 : ℝ) ≤ n)]
+      exact h2.trans (Real.exp_le_exp.2 (by nlinarith))
+    have hsm : Real.exp (-488 * n * Real.log n) < 1 / 5 := by
+      have hl5 : Real.log 5 ≤ 3 * Real.log 2 := by
+        calc Real.log 5 ≤ Real.log (8 : ℝ) := Real.log_le_log (by norm_num) (by norm_num)
+          _ = 3 * Real.log 2 := by rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]; ring
+      have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+      have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
+      have h2n : 2 * Real.log 2 ≤ n * Real.log n := by nlinarith [Real.log_le_log (by norm_num) hn2]
+      calc _ < Real.exp (-Real.log 5) := Real.exp_lt_exp.2 (by linarith)
+        _ = 1 / 5 := by rw [Real.exp_neg, Real.exp_log (by norm_num)]; ring
+    calc _ ≤ ∑ _ : Fin n ↪ Fin N, Real.exp (-490 * n * Real.log n) := hBle.trans (sum_le_sum fun φ _ => hBφ φ)
+      _ = (Fintype.card (Fin n ↪ Fin N) : ℝ) * Real.exp (-490 * n * Real.log n) := by simp
+      _ ≤ Real.exp (2 * n * Real.log n) * Real.exp (-490 * n * Real.log n) := mul_le_mul_of_nonneg_right hemb (Real.exp_pos _).le
+      _ = Real.exp (-488 * n * Real.log n) := by rw [← Real.exp_add]; congr 1; ring
+      _ < 1 / 5 := hsm
+  have htot : ∑ S ∈ Ω, w p S = 1 := by simpa [Ω] using sum_w_chernoff (V := Fin N) p ∅
+  have hABsub : A ∪ B ⊆ Ω := union_subset (filter_subset ..) (biUnion_subset.2 fun _ _ => filter_subset ..)
+  have hAB : ∑ S ∈ A ∪ B, w p S < 1 := by
+    have : ∑ S ∈ A ∪ B, w p S ≤ ∑ S ∈ A, w p S + ∑ S ∈ B, w p S := by
+      rw [← sum_union_inter]; exact le_add_of_nonneg_right (sum_nonneg fun S _ => hw S)
+    linarith
+  have hne : (Ω \ (A ∪ B)).Nonempty := by
+    by_contra h; rw [not_nonempty_iff_eq_empty] at h
+    have : Ω ⊆ A ∪ B := sdiff_eq_empty_iff_subset.1 h
+    rw [Subset.antisymm hABsub this] at hAB; linarith
+  obtain ⟨S0, hS0⟩ := hne
+  have hS0Ω := (mem_sdiff.1 hS0).1; have hnotAB := (mem_sdiff.1 hS0).2
+  have htri : (T S0 : ℝ) < c := lt_of_not_ge fun h => hnotAB (mem_union_left _ (mem_filter.2 ⟨hS0Ω, h⟩))
+  have hF : ∀ φ : Fin n ↪ Fin N, c < ((S0 ∩ Fφ φ).card : ℝ) := fun φ =>
+    lt_of_not_ge fun h => hnotAB (mem_union_right _ (mem_biUnion.2 ⟨φ, mem_univ _, mem_filter.2 ⟨hS0Ω, h⟩⟩))
+  let Bad := (ts N).filter (tE · ⊆ S0)
+  let D := Bad.image fun t => s(t.1, t.2.1)
+  let S1 := S0 \ D
   let H : SimpleGraph (Fin N) := SimpleGraph.fromEdgeSet (S1 : Set (Sym2 (Fin N)))
-  have hDcard : D.card ≤ Bad.card := Finset.card_image_le
-  have hS1tri : ∀ {a b c : Fin N}, a ≠ b → a ≠ c → b ≠ c →
-      ¬ (s(a, b) ∈ S1 ∧ s(a, c) ∈ S1 ∧ s(b, c) ∈ S1) := by
-    intro a b c hab hac hbc hmem
-    let abc : Fin N × Fin N × Fin N := (a, b, c)
-    have habc : abc ∈ Bad := by
-      apply Finset.mem_filter.mpr
-      constructor
-      · simp [abc, ts, hab, hac, hbc]
-      · intro e he
-        simp only [tE, Finset.mem_insert, Finset.mem_singleton] at he
-        rcases he with rfl | rfl | rfl
-        · exact (Finset.mem_sdiff.mp hmem.1).1
-        · exact (Finset.mem_sdiff.mp hmem.2.1).1
-        · exact (Finset.mem_sdiff.mp hmem.2.2).1
-    have hDmem : s(a, b) ∈ D := Finset.mem_image.mpr ⟨abc, habc, rfl⟩
-    exact (Finset.mem_sdiff.mp hmem.1).2 hDmem
   have hnoK3 : ¬ SimpleGraph.IsContained (⊤ : SimpleGraph (Fin 3)) H := by
     rintro ⟨f⟩
-    have h01 : s(f 0, f 1) ∈ S1 := by
-      have hadj : (⊤ : SimpleGraph (Fin 3)).Adj (0 : Fin 3) 1 := by simp
-      have hH := f.toHom.map_adj hadj
-      simpa [H, SimpleGraph.fromEdgeSet_adj] using hH.1
-    have h02 : s(f 0, f 2) ∈ S1 := by
-      have hadj : (⊤ : SimpleGraph (Fin 3)).Adj (0 : Fin 3) 2 := by simp
-      have hH := f.toHom.map_adj hadj
-      simpa [H, SimpleGraph.fromEdgeSet_adj] using hH.1
-    have h12 : s(f 1, f 2) ∈ S1 := by
-      have hadj : (⊤ : SimpleGraph (Fin 3)).Adj (1 : Fin 3) 2 := by simp
-      have hH := f.toHom.map_adj hadj
-      simpa [H, SimpleGraph.fromEdgeSet_adj] using hH.1
-    exact hS1tri
-      (fun h => by have := f.injective h; omega)
-      (fun h => by have := f.injective h; omega)
-      (fun h => by have := f.injective h; omega)
-      ⟨h01, h02, h12⟩
+    have hadj (i j : Fin 3) (hij : i ≠ j) : s(f i, f j) ∈ S1 := by
+      simpa [H, SimpleGraph.fromEdgeSet_adj] using (f.toHom.map_adj (show (⊤ : SimpleGraph (Fin 3)).Adj i j from hij)).1
+    have h01 := hadj 0 1 (by decide); have h02 := hadj 0 2 (by decide); have h12 := hadj 1 2 (by decide)
+    have hbad : (f 0, f 1, f 2) ∈ Bad := mem_filter.2 ⟨by simp [ts]; exact ⟨f.injective.ne (by decide), f.injective.ne (by decide), f.injective.ne (by decide)⟩, fun e he => by
+      simp only [tE, mem_insert, mem_singleton] at he
+      rcases he with rfl | rfl | rfl <;> exact (mem_sdiff.1 ‹_›).1⟩
+    exact (mem_sdiff.1 h01).2 (mem_image.2 ⟨(f 0, f 1, f 2), hbad, rfl⟩)
   have hnoG : ¬ SimpleGraph.IsContained G Hᶜ := by
     rintro ⟨φ⟩
-    let ιφ : Fin n ↪ Fin N := φ.toEmbedding
-    let Fφ : Finset (Sym2 (Fin N)) := G.edgeFinset.image (Sym2.map (ιφ : Fin n → Fin N))
-    have hsub : S0 ∩ Fφ ⊆ (S1 ∩ Fφ) ∪ (D ∩ Fφ) := by
-      intro e he
-      have heS0 : e ∈ S0 := (Finset.mem_inter.mp he).1
-      have heF : e ∈ Fφ := (Finset.mem_inter.mp he).2
+    have hsub : S0 ∩ Fφ φ.toEmbedding ⊆ (S1 ∩ Fφ φ.toEmbedding) ∪ (D ∩ Fφ φ.toEmbedding) := fun e he => by
       by_cases heD : e ∈ D
-      · simp_all
-      · exact Finset.mem_union.mpr (Or.inl
-          (Finset.mem_inter.mpr ⟨Finset.mem_sdiff.mpr ⟨heS0, heD⟩, heF⟩))
-    have hcard : (S0 ∩ Fφ).card ≤ (S1 ∩ Fφ).card + D.card := by
-      calc
-        (S0 ∩ Fφ).card ≤ ((S1 ∩ Fφ) ∪ (D ∩ Fφ)).card := Finset.card_le_card hsub
-        _ ≤ (S1 ∩ Fφ).card + (D ∩ Fφ).card := Finset.card_union_le _ _
-        _ ≤ (S1 ∩ Fφ).card + D.card := add_le_add_right (Finset.card_le_card (Finset.inter_subset_left)) _
-    have hDleR : (D.card : ℝ) ≤ (Bad.card : ℝ) := by simp_all
-    have hSlarge : 0 < (S1 ∩ Fφ).card := by
+      · exact mem_union_right _ (mem_inter.2 ⟨heD, (mem_inter.1 he).2⟩)
+      · exact mem_union_left _ (mem_inter.2 ⟨mem_sdiff.2 ⟨(mem_inter.1 he).1, heD⟩, (mem_inter.1 he).2⟩)
+    have hcard : (S0 ∩ Fφ φ.toEmbedding).card ≤ (S1 ∩ Fφ φ.toEmbedding).card + D.card :=
+      (card_le_card hsub).trans ((card_union_le ..).trans (add_le_add_right (card_le_card inter_subset_left) _))
+    have hpos : 0 < (S1 ∩ Fφ φ.toEmbedding).card := by
       by_contra hz
-      have hle : ((S0 ∩ Fφ).card : ℝ) ≤ (D.card : ℝ) := by simp_all
-      linarith [hF ιφ]
-    obtain ⟨e, he⟩ := Finset.card_pos.mp hSlarge
-    have heS1 : e ∈ S1 := (Finset.mem_inter.mp he).1
-    have heF : e ∈ Fφ := (Finset.mem_inter.mp he).2
-    obtain ⟨g, hg, hge⟩ := Finset.mem_image.mp heF
-    have hex : ∃ a b : Fin n, s(a, b) = g := by
-      refine Sym2.inductionOn g ?_
-      grind
-    obtain ⟨a, b, hgab⟩ := hex
-    have hgset : g ∈ G.edgeSet := by simpa using hg
-    have hAdjG : G.Adj a b := by grind [SimpleGraph.mem_edgeSet]
-    have hSym : s(ιφ a, ιφ b) ∈ S1 := by
-      rw [← Sym2.map_mk (ιφ : Fin n → Fin N) a b]
-      grind
-    have hadjH : H.Adj (φ a) (φ b) := by
-      change (SimpleGraph.fromEdgeSet (S1 : Set (Sym2 (Fin N)))).Adj (φ a) (φ b)
-      rw [SimpleGraph.fromEdgeSet_adj]
-      exact ⟨hSym, fun h => hAdjG.ne (ιφ.injective h)⟩
-    have hnot : ¬ H.Adj (φ a) (φ b) :=
-      ((SimpleGraph.compl_adj H (φ a) (φ b)).mp (φ.toHom.map_adj hAdjG)).2
-    grind
+      have h1 : (S0 ∩ Fφ φ.toEmbedding).card ≤ Bad.card := (by omega : (S0 ∩ Fφ φ.toEmbedding).card ≤ D.card).trans card_image_le
+      have h2 : ((S0 ∩ Fφ φ.toEmbedding).card : ℝ) ≤ (T S0 : ℝ) := by exact_mod_cast h1
+      linarith [hF φ.toEmbedding]
+    obtain ⟨e, he⟩ := card_pos.1 hpos
+    obtain ⟨g, hg, rfl⟩ := mem_image.1 (mem_inter.1 he).2
+    refine Sym2.inductionOn g (fun a b hg heS1 => ?_) hg (mem_inter.1 he).1
+    have hAdjG : G.Adj a b := G.mem_edgeSet.1 (by simpa using hg)
+    have hH : H.Adj (φ a) (φ b) := (SimpleGraph.fromEdgeSet_adj _).2 ⟨by change s(φ.toEmbedding a, φ.toEmbedding b) ∈ S1; simpa [Sym2.map_mk] using heS1, fun h => hAdjG.ne (φ.injective h)⟩
+    exact ((SimpleGraph.compl_adj H _ _).1 (φ.toHom.map_adj hAdjG)).2 hH
   unfold Erdos1182.IsTriangleGood SimpleGraph.graphRamsey
-  let good : Set ℕ := {N | ∀ C : SimpleGraph (Fin N),
-    (⊤ : SimpleGraph (Fin 3)).IsContained C ∨ G.IsContained Cᶜ}
-  change sInf good ≠ 2 * n - 1
-  intro heq
-  by_cases hne : good.Nonempty
-  · have hmem' : ∀ C : SimpleGraph (Fin (2 * n - 1)),
-        (⊤ : SimpleGraph (Fin 3)).IsContained C ∨ G.IsContained Cᶜ := by
-      change 2 * n - 1 ∈ good
-      simpa [heq] using (Nat.sInf_mem hne : sInf good ∈ good)
-    exact (hmem' H).elim hnoK3 hnoG
-  · have hempty : good = ∅ := Set.not_nonempty_iff_eq_empty.mp hne
-    rw [hempty] at heq
-    simp at heq
-    omega
+  let good : Set ℕ := {M | ∀ C : SimpleGraph (Fin M), (⊤ : SimpleGraph (Fin 3)).IsContained C ∨ G.IsContained Cᶜ}
+  change sInf good ≠ N; intro heq
+  by_cases hgood : good.Nonempty
+  · exact ((show N ∈ good by simpa [heq] using Nat.sInf_mem hgood) H).elim hnoK3 hnoG
+  · rw [Set.not_nonempty_iff_eq_empty.1 hgood] at heq; simp [N] at heq; omega
 
-noncomputable def prob (n : ℕ) : ℝ :=
-  (n : ℝ) ^ (-2 / 3 : ℝ) * (Real.log n) ^ (1 / 3 : ℝ)
+end OMA.E1182
 
-lemma prob_nonneg (n : ℕ) : 0 ≤ prob n := by
-  unfold prob
-  positivity
-
-lemma prob_le_one (n : ℕ) (hn : 2 ≤ n) : prob n ≤ 1 := by
-  have hnpos : 0 < (n : ℝ) := by positivity
-  have hlpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
-  have hlogle := log_le_sq n
-  have hroot : (Real.log n) ^ (1 / 3 : ℝ) ≤ ((n : ℝ) ^ 2) ^ (1 / 3 : ℝ) := by grind [Real.rpow_le_rpow]
-  have hroot_eq : ((n : ℝ) ^ 2) ^ (1 / 3 : ℝ) = (n : ℝ) ^ (2 / 3 : ℝ) := by
-    rw [← Real.rpow_natCast]
-    rw [← Real.rpow_mul hnpos.le]
-    ring
-  rw [hroot_eq] at hroot
-  unfold prob
-  calc
-    (n : ℝ) ^ (-2 / 3 : ℝ) * (Real.log n) ^ (1 / 3 : ℝ) ≤
-        (n : ℝ) ^ (-2 / 3 : ℝ) * (n : ℝ) ^ (2 / 3 : ℝ) := by
-          exact mul_le_mul_of_nonneg_left hroot (by positivity)
-    _ = 1 := by
-      rw [← Real.rpow_add hnpos]
-      norm_num
-
-lemma cube_prob (n : ℕ) (hn : 2 ≤ n) :
-    (n : ℝ) ^ 3 * (prob n) ^ 3 = (n : ℝ) * Real.log n := by
-  have hnpos : 0 < (n : ℝ) := by positivity
-  have hlpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
-  have hn3 : ((n : ℝ) ^ (-2 / 3 : ℝ)) ^ 3 = (n : ℝ) ^ (-2 : ℝ) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hnpos.le]
-    ring
-  have hl3 : ((Real.log n) ^ (1 / 3 : ℝ)) ^ 3 = Real.log n := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hlpos.le]
-    simp
-  unfold prob
-  rw [mul_pow, hn3, hl3, ← mul_assoc]
-  have hnp : (n : ℝ) ^ 3 * (n : ℝ) ^ (-2 : ℝ) = (n : ℝ) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_add hnpos]
-    norm_num
-  rw [hnp]
-
-lemma prob_mul_astat (n : ℕ) (hn : 2 ≤ n) :
-    prob n * Astat n = (n : ℝ) * Real.log n := by
-  have hnpos : 0 < (n : ℝ) := by positivity
-  have hlpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
-  unfold prob Astat
-  calc
-    _ = ((n : ℝ) ^ (-2 / 3 : ℝ) * (n : ℝ) ^ (5 / 3 : ℝ)) *
-          ((Real.log n) ^ (1 / 3 : ℝ) * (Real.log n) ^ (2 / 3 : ℝ)) := by ring
-    _ = _ := by
-      rw [← Real.rpow_add hnpos, ← Real.rpow_add hlpos]
-      norm_num
-
-lemma triangle_expect_bound (n : ℕ) (hn : 2 ≤ n) :
-    let N := 2 * n - 1
-    let Ω := (Finset.univ : Finset (Sym2 (Fin N))).powerset
-    ∑ S ∈ Ω, (prob n) ^ S.card * (1 - prob n) ^ (Fintype.card (Sym2 (Fin N)) - S.card) *
-      ((ts N).filter (fun abc => tE abc ⊆ S)).card ≤
-        8 * (n : ℝ) * Real.log n := by
-  classical
-  dsimp only
-  let N := 2 * n - 1
-  have htri_card : (ts N).card ≤ N ^ 3 := by
-    calc
-      (ts N).card ≤ (Finset.univ : Finset (Fin N × Fin N × Fin N)).card :=
-        Finset.card_le_card (by intro x hx; simp)
-      _ = N ^ 3 := by simp [pow_succ, mul_assoc]
-  have hNle : N ≤ 2 * n := by dsimp [N]; omega
-  have htriR : ((ts N).card : ℝ) ≤ 8 * (n : ℝ) ^ 3 := by
-    have h1 : ((ts N).card : ℝ) ≤ (N : ℝ) ^ 3 := by exact_mod_cast htri_card
-    have h2 : (N : ℝ) ^ 3 ≤ (2 * (n : ℝ)) ^ 3 := by
-      gcongr
-      exact_mod_cast hNle
-    grind
-  have hexp := weight_triples (prob n) (N := N)
-  calc
-    ∑ S ∈ (Finset.univ : Finset (Sym2 (Fin N))).powerset,
-        (prob n) ^ S.card * (1 - prob n) ^ (Fintype.card (Sym2 (Fin N)) - S.card) *
-          ((ts N).filter (fun abc => tE abc ⊆ S)).card =
-        ((ts N).card : ℝ) * (prob n) ^ 3 := hexp
-    _ ≤ (8 * (n : ℝ) ^ 3) * (prob n) ^ 3 := by
-      exact mul_le_mul_of_nonneg_right htriR (pow_nonneg (prob_nonneg n) 3)
-    _ = 8 * ((n : ℝ) ^ 3 * (prob n) ^ 3) := by ring
-    _ = 8 * ((n : ℝ) * Real.log n) := by rw [cube_prob n hn]
-    _ = 8 * (n : ℝ) * Real.log n := by ring
-
-lemma triangle_bad_weight (n : ℕ) (hn : 2 ≤ n) :
-    let N := 2 * n - 1
-    let Ω := (Finset.univ : Finset (Sym2 (Fin N))).powerset
-    let c : ℝ := 10 * (n : ℝ) * Real.log n
-    ∑ S ∈ Ω.filter (fun S => c ≤
-        (((ts N).filter (fun abc => tE abc ⊆ S)).card : ℝ)),
-        (prob n) ^ S.card * (1 - prob n) ^ (Fintype.card (Sym2 (Fin N)) - S.card) ≤ 4 / 5 := by
-  classical
-  dsimp only
-  let N := 2 * n - 1
-  let Ω := (Finset.univ : Finset (Sym2 (Fin N))).powerset
-  let p := prob n
-  let w : Finset (Sym2 (Fin N)) → ℝ := fun S =>
-    p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 (Fin N)) - S.card)
-  let c : ℝ := 10 * (n : ℝ) * Real.log n
-  let T : Finset (Sym2 (Fin N)) → ℕ := fun S =>
-    ((ts N).filter (fun abc => tE abc ⊆ S)).card
-  have hp0 : 0 ≤ p := by dsimp [p]; exact prob_nonneg n
-  have hp1 : p ≤ 1 := by dsimp [p]; exact prob_le_one n hn
-  have hw : ∀ S, 0 ≤ w S := by
-    intro S
-    positivity
-  have hlpos : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn)
-  have hcpos : 0 < c := by positivity
-  have hmarkov : c * (∑ S ∈ Ω.filter (fun S => c ≤ (T S : ℝ)), w S) ≤
-      ∑ S ∈ Ω, w S * (T S : ℝ) := by
-    calc
-      c * (∑ S ∈ Ω.filter (fun S => c ≤ (T S : ℝ)), w S) =
-          ∑ S ∈ Ω.filter (fun S => c ≤ (T S : ℝ)), c * w S := by rw [Finset.mul_sum]
-      _ ≤ ∑ S ∈ Ω.filter (fun S => c ≤ (T S : ℝ)), w S * (T S : ℝ) := by
-        apply Finset.sum_le_sum
-        intro S hS
-        have hcT : c ≤ (T S : ℝ) := (Finset.mem_filter.mp hS).2
-        have hw0 := hw S
-        nlinarith
-      _ ≤ ∑ S ∈ Ω, w S * (T S : ℝ) := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg
-        · simp
-        · intro S hS hnot
-          exact mul_nonneg (hw S) (by positivity : 0 ≤ (T S : ℝ))
-  have hexp : ∑ S ∈ Ω, w S * (T S : ℝ) ≤ 8 * (n : ℝ) * Real.log n := by
-    simpa [Ω, w, p, T, N] using triangle_expect_bound n hn
-  have hres : ∑ S ∈ Ω.filter (fun S => c ≤ (T S : ℝ)), w S ≤ 4 / 5 := by
-    nlinarith
-  simpa [Ω, w, p, T, c, N] using hres
-
-lemma chernoff_tail_real {V : Type*} [Fintype V] [DecidableEq V]
-    (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (F : Finset (Sym2 V)) (m : ℝ) (_hm0 : 0 ≤ m) :
-    ∑ S ∈ (Finset.univ : Finset (Sym2 V)).powerset.filter
-        (fun S => ((S ∩ F).card : ℝ) ≤ m),
-        p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 V) - S.card) ≤
-      (2 : ℝ) ^ m * (1 - p / 2) ^ F.card := by
-  classical
-  let Ω := (Finset.univ : Finset (Sym2 V)).powerset
-  let w : Finset (Sym2 V) → ℝ := fun S =>
-    p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 V) - S.card)
-  have hw : ∀ S, 0 ≤ w S := by
-    intro S
-    positivity
-  have hterm : ∀ S ∈ Ω.filter (fun S => ((S ∩ F).card : ℝ) ≤ m),
-      w S ≤ (2 : ℝ) ^ m * (w S * (1 / 2 : ℝ) ^ (S ∩ F).card) := by
-    intro S hS
-    have hk : ((S ∩ F).card : ℝ) ≤ m := (Finset.mem_filter.mp hS).2
-    have hpowk : (2 : ℝ) ^ ((S ∩ F).card : ℝ) ≤ (2 : ℝ) ^ m :=
-      Real.rpow_le_rpow_of_exponent_le (by norm_num) hk
-    have hkpow : (2 : ℝ) ^ ((S ∩ F).card : ℝ) = (2 : ℝ) ^ (S ∩ F).card :=
-      Real.rpow_natCast _ _
-    rw [hkpow] at hpowk
-    have hcancel : (2 : ℝ) ^ (S ∩ F).card * (1 / 2 : ℝ) ^ (S ∩ F).card = 1 := by simp
-    have hnonneg : 0 ≤ (1 / 2 : ℝ) ^ (S ∩ F).card := by positivity
-    have hone : 1 ≤ (2 : ℝ) ^ m * (1 / 2 : ℝ) ^ (S ∩ F).card := by nlinarith
-    have hw0 := hw S
-    nlinarith
-  calc
-    ∑ S ∈ Ω.filter (fun S => ((S ∩ F).card : ℝ) ≤ m), w S ≤
-        ∑ S ∈ Ω.filter (fun S => ((S ∩ F).card : ℝ) ≤ m),
-          (2 : ℝ) ^ m * (w S * (1 / 2 : ℝ) ^ (S ∩ F).card) := by grind [Finset.sum_le_sum]
-    _ ≤ ∑ S ∈ Ω, (2 : ℝ) ^ m * (w S * (1 / 2 : ℝ) ^ (S ∩ F).card) := by
-            apply Finset.sum_le_sum_of_subset_of_nonneg
-            · simp
-            · intro S hS hnot
-              positivity
-    _ = (2 : ℝ) ^ m * ∑ S ∈ Ω, w S * (1 / 2 : ℝ) ^ (S ∩ F).card := by
-            rw [Finset.mul_sum]
-    _ = (2 : ℝ) ^ m * (1 - p / 2) ^ F.card := by
-            rw [show ∑ S ∈ Ω, w S * (1 / 2 : ℝ) ^ (S ∩ F).card =
-              (1 - p / 2) ^ F.card by simpa [Ω, w] using weight_chernoff p F]
-
-lemma sym2_map_injective {α β : Type*} (f : α → β) (hf : Function.Injective f) :
-    Function.Injective (Sym2.map f) := by
-  intro x y hxy
-  revert hxy
-  refine Sym2.inductionOn₂ x y ?_
-  intro a b c d hcd
-  rw [Sym2.map_mk, Sym2.map_mk] at hcd
-  rw [Sym2.eq_iff] at hcd ⊢
-  rcases hcd with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact Or.inl ⟨hf h1, hf h2⟩
-  · exact Or.inr ⟨hf h1, hf h2⟩
-
-lemma tail_exp_bound (n : ℕ) (hn : 2 ≤ n) (q : ℕ)
-    (hq : 1000 * Astat n ≤ (q : ℝ)) :
-    (2 : ℝ) ^ (10 * (n : ℝ) * Real.log n) * (1 - prob n / 2) ^ q ≤
-      Real.exp (-490 * (n : ℝ) * Real.log n) := by
-  have hp0 : 0 ≤ prob n := prob_nonneg n
-  have hp1 : prob n ≤ 1 := prob_le_one n hn
-  have hc0 : 0 ≤ 10 * (n : ℝ) * Real.log n := by positivity
-  have hbase0 : 0 ≤ 1 - prob n / 2 := by nlinarith
-  have hbase_le : 1 - prob n / 2 ≤ Real.exp (-(prob n) / 2) := by
-    have h := Real.add_one_le_exp (-(prob n) / 2)
-    grind
-  have hpow_le : (1 - prob n / 2) ^ q ≤ (Real.exp (-(prob n) / 2)) ^ q :=
-    pow_le_pow_left₀ hbase0 hbase_le q
-  have hmul0 := mul_le_mul_of_nonneg_right hq hp0
-  have hleft : (1000 * Astat n) * prob n = 1000 * ((n : ℝ) * Real.log n) := by
-    have hpA := prob_mul_astat n hn
-    grind
-  rw [hleft] at hmul0
-  have hexp_pow : (Real.exp (-(prob n) / 2)) ^ q =
-      Real.exp (-((q : ℝ) * prob n) / 2) := by
-    rw [← Real.exp_nat_mul]
-    congr 1
-    ring
-  have hneg : -((q : ℝ) * prob n) / 2 ≤ -500 * (n : ℝ) * Real.log n := by grind
-  have hpow_final : (1 - prob n / 2) ^ q ≤ Real.exp (-500 * (n : ℝ) * Real.log n) := by
-    exact le_trans hpow_le (by
-      rw [hexp_pow]
-      exact Real.exp_le_exp.mpr hneg)
-  have hlog2le : Real.log 2 ≤ 1 := by
-    have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
-    grind
-  have htwopow : (2 : ℝ) ^ (10 * (n : ℝ) * Real.log n) ≤
-      Real.exp (10 * (n : ℝ) * Real.log n) := by
-    rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
-    apply Real.exp_le_exp.mpr
-    have hlog2nonneg : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-    nlinarith [mul_nonneg hlog2nonneg hc0,
-      mul_nonneg (sub_nonneg.mpr hlog2le) hc0]
-  calc
-    (2 : ℝ) ^ (10 * (n : ℝ) * Real.log n) * (1 - prob n / 2) ^ q ≤
-        Real.exp (10 * (n : ℝ) * Real.log n) * Real.exp (-500 * (n : ℝ) * Real.log n) := by
-          exact mul_le_mul htwopow hpow_final (pow_nonneg hbase0 q) (Real.exp_pos _).le
-    _ = Real.exp (-490 * (n : ℝ) * Real.log n) := by
-      rw [← Real.exp_add]
-      ring
-
-lemma embeddings_le_exp (n : ℕ) (hn : 2 ≤ n) :
-    (Fintype.card (Fin n ↪ Fin (2 * n - 1)) : ℝ) ≤
-      Real.exp (2 * (n : ℝ) * Real.log n) := by
-  have hcard := embedding_card_le n (2 * n - 1)
-  have hcardR : (Fintype.card (Fin n ↪ Fin (2 * n - 1)) : ℝ) ≤
-      ((2 * n - 1 : ℕ) : ℝ) ^ n := by exact_mod_cast hcard
-  have hNle : ((2 * n - 1 : ℕ) : ℝ) ≤ 2 * (n : ℝ) := by
-    exact_mod_cast (show 2 * n - 1 ≤ 2 * n by omega)
-  have hpowN : (((2 * n - 1 : ℕ) : ℝ) ^ n) ≤ (2 * (n : ℝ)) ^ n := by
-    gcongr
-  have hlogmul : Real.log (2 * (n : ℝ)) ≤ 2 * Real.log n := by
-    rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (by positivity : (n : ℝ) ≠ 0)]
-    have hlog2lelogn : Real.log 2 ≤ Real.log n :=
-      Real.log_le_log (by norm_num) (by exact_mod_cast hn)
-    grind
-  have hpoweq : (2 * (n : ℝ)) ^ n = Real.exp ((n : ℝ) * Real.log (2 * (n : ℝ))) := by
-    rw [← Real.rpow_natCast]
-    rw [Real.rpow_def_of_pos (by positivity)]
-    ring
-  have hpowle : Real.exp ((n : ℝ) * Real.log (2 * (n : ℝ))) ≤
-      Real.exp (2 * (n : ℝ) * Real.log n) := by
-    apply Real.exp_le_exp.mpr
-    nlinarith
-  exact le_trans (le_trans hcardR hpowN) (by rw [hpoweq]; exact hpowle)
-
-lemma edgeFinset_card_eq_ncard {n : ℕ} (G : SimpleGraph (Fin n)) :
-    G.edgeFinset.card = G.edgeSet.ncard := by
-  classical
-  simpa [SimpleGraph.edgeFinset] using (Set.ncard_eq_toFinset_card G.edgeSet).symm
-
-lemma exp_small (n : ℕ) (hn : 2 ≤ n) :
-    Real.exp (-488 * (n : ℝ) * Real.log n) < 1 / 5 := by
-  have hlog5_le : Real.log 5 ≤ 3 * Real.log 2 := by
-    have hlog_mono : Real.log (5 : ℝ) ≤ Real.log 8 :=
-      Real.log_le_log (by norm_num) (by norm_num)
-    have hlog8 : Real.log (8 : ℝ) = 3 * Real.log 2 := by
-      rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]
-      ring
-    grind
-  have hlog2pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hn2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hlog2lelogn : Real.log 2 ≤ Real.log n :=
-    Real.log_le_log (by norm_num) hn2
-  have h1 : 2 * Real.log 2 ≤ (n : ℝ) * Real.log n := by nlinarith
-  have hbig : Real.log 5 < 488 * (n : ℝ) * Real.log n := by grind
-  have hlt : Real.exp (-488 * (n : ℝ) * Real.log n) < Real.exp (-Real.log 5) := by aesop
-  have hexplog5 : Real.exp (-Real.log 5) = (1 / 5 : ℝ) := by
-    rw [Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 5)]
-    ring
-  rw [hexplog5] at hlt
-  exact hlt
-
-lemma sample_exists (n : ℕ) (hn : 2 ≤ n) (G : SimpleGraph (Fin n))
-    (hq : 1000 * Astat n ≤ (G.edgeSet.ncard : ℝ)) :
-    ∃ S0 ∈ (Finset.univ : Finset (Sym2 (Fin (2 * n - 1)))).powerset,
-      (((ts (2 * n - 1)).filter (fun abc => tE abc ⊆ S0)).card : ℝ) <
-        10 * (n : ℝ) * Real.log n ∧
-      ∀ φ : Fin n ↪ Fin (2 * n - 1),
-        10 * (n : ℝ) * Real.log n <
-          ((S0 ∩ G.edgeFinset.image (Sym2.map (φ : Fin n → Fin (2 * n - 1)))).card : ℝ) := by
-  classical
-  let N := 2 * n - 1
-  let Ω := (Finset.univ : Finset (Sym2 (Fin N))).powerset
-  let p := prob n
-  let w : Finset (Sym2 (Fin N)) → ℝ := fun S =>
-    p ^ S.card * (1 - p) ^ (Fintype.card (Sym2 (Fin N)) - S.card)
-  let c : ℝ := 10 * (n : ℝ) * Real.log n
-  let T : Finset (Sym2 (Fin N)) → ℕ := fun S =>
-    ((ts N).filter (fun abc => tE abc ⊆ S)).card
-  let Fφ : (Fin n ↪ Fin N) → Finset (Sym2 (Fin N)) := fun φ =>
-    G.edgeFinset.image (Sym2.map (φ : Fin n → Fin N))
-  let Bφ : (Fin n ↪ Fin N) → Finset (Finset (Sym2 (Fin N))) := fun φ =>
-    Ω.filter (fun S => ((S ∩ Fφ φ).card : ℝ) ≤ c)
-  let A := Ω.filter (fun S => c ≤ (T S : ℝ))
-  let B := Finset.univ.biUnion Bφ
-  have hp0 : 0 ≤ p := by dsimp [p]; exact prob_nonneg n
-  have hp1 : p ≤ 1 := by dsimp [p]; exact prob_le_one n hn
-  have hw : ∀ S, 0 ≤ w S := by
-    intro S
-    positivity
-  have hA : ∑ S ∈ A, w S ≤ 4 / 5 := by
-    simpa [A, Ω, w, p, c, T, N] using triangle_bad_weight n hn
-  have hFcard : ∀ φ : Fin n ↪ Fin N, (Fφ φ).card = G.edgeSet.ncard := by
-    intro φ
-    dsimp [Fφ]
-    rw [Finset.card_image_of_injective]
-    · exact edgeFinset_card_eq_ncard G
-    · exact sym2_map_injective (φ : Fin n → Fin N) φ.injective
-  have hBφ_bound : ∀ φ : Fin n ↪ Fin N,
-      ∑ S ∈ Bφ φ, w S ≤ Real.exp (-490 * (n : ℝ) * Real.log n) := by
-    intro φ
-    calc
-      ∑ S ∈ Bφ φ, w S ≤ (2 : ℝ) ^ c * (1 - p / 2) ^ (Fφ φ).card := by
-        simpa [Bφ, Ω, w, p, c] using
-          chernoff_tail_real p hp0 hp1 (Fφ φ) c (by positivity)
-      _ = (2 : ℝ) ^ c * (1 - p / 2) ^ (G.edgeSet.ncard) := by rw [hFcard φ]
-      _ ≤ Real.exp (-490 * (n : ℝ) * Real.log n) := by
-        simpa [p, c] using tail_exp_bound n hn (G.edgeSet.ncard) hq
-  have hB : ∑ S ∈ B, w S < 1 / 5 := by
-    have hBsub : B ⊆ Ω := by grind
-    have hBle : ∑ S ∈ B, w S ≤ ∑ φ : Fin n ↪ Fin N, ∑ S ∈ Bφ φ, w S := by
-      calc
-        ∑ S ∈ B, w S ≤ ∑ S ∈ B, ∑ φ : Fin n ↪ Fin N,
-            (if ((S ∩ Fφ φ).card : ℝ) ≤ c then w S else 0) := by
-          apply Finset.sum_le_sum
-          intro S hSB
-          obtain ⟨φ, -, hSφ⟩ := Finset.mem_biUnion.mp hSB
-          have hcond : ((S ∩ Fφ φ).card : ℝ) ≤ c := (Finset.mem_filter.mp hSφ).2
-          have hone : w S ≤ (if ((S ∩ Fφ φ).card : ℝ) ≤ c then w S else 0) := by grind
-          exact le_trans hone (Finset.single_le_sum
-            (s := (Finset.univ : Finset (Fin n ↪ Fin N)))
-            (f := fun ψ : Fin n ↪ Fin N =>
-              (if ((S ∩ Fφ ψ).card : ℝ) ≤ c then w S else 0))
-            (fun ψ hψ => by
-              by_cases hc : ((S ∩ Fφ ψ).card : ℝ) ≤ c
-              · simp [hc, hw S]
-              · simp [hc])
-            (a := φ) (by simp))
-        _ = ∑ φ : Fin n ↪ Fin N, ∑ S ∈ B,
-            (if ((S ∩ Fφ φ).card : ℝ) ≤ c then w S else 0) := by
-          rw [Finset.sum_comm]
-        _ ≤ ∑ φ : Fin n ↪ Fin N, ∑ S ∈ Ω,
-            (if ((S ∩ Fφ φ).card : ℝ) ≤ c then w S else 0) := by
-          apply Finset.sum_le_sum
-          intro φ hφ
-          apply Finset.sum_le_sum_of_subset_of_nonneg hBsub
-          intro S hS hnot
-          by_cases hc : ((S ∩ Fφ φ).card : ℝ) ≤ c
-          · simp [hc, hw S]
-          · simp [hc]
-        _ = ∑ φ : Fin n ↪ Fin N, ∑ S ∈ Bφ φ, w S := by grind [Finset.sum_filter, Finset.sum_congr]
-    have hsumle : ∑ φ : Fin n ↪ Fin N, ∑ S ∈ Bφ φ, w S ≤
-        (Fintype.card (Fin n ↪ Fin N) : ℝ) * Real.exp (-490 * (n : ℝ) * Real.log n) := by
-      calc
-        ∑ φ : Fin n ↪ Fin N, ∑ S ∈ Bφ φ, w S ≤
-            ∑ φ : Fin n ↪ Fin N, Real.exp (-490 * (n : ℝ) * Real.log n) := by
-          apply Finset.sum_le_sum
-          intro φ hφ
-          exact hBφ_bound φ
-        _ = (Fintype.card (Fin n ↪ Fin N) : ℝ) *
-            Real.exp (-490 * (n : ℝ) * Real.log n) := by simp
-    have hemb := embeddings_le_exp n hn
-    have hprod : (Fintype.card (Fin n ↪ Fin N) : ℝ) *
-        Real.exp (-490 * (n : ℝ) * Real.log n) ≤
-        Real.exp (2 * (n : ℝ) * Real.log n) *
-          Real.exp (-490 * (n : ℝ) * Real.log n) := by
-      exact mul_le_mul_of_nonneg_right hemb (Real.exp_pos _).le
-    have hexptotal : Real.exp (2 * (n : ℝ) * Real.log n) *
-        Real.exp (-490 * (n : ℝ) * Real.log n) =
-        Real.exp (-488 * (n : ℝ) * Real.log n) := by
-      rw [← Real.exp_add]
-      congr 1
-      ring
-    have hsmall := exp_small n hn
-    grind
-  have hABsub : A ∪ B ⊆ Ω := by grind
-  have hABsum : ∑ S ∈ A ∪ B, w S ≤ ∑ S ∈ A, w S + ∑ S ∈ B, w S := by
-    rw [← Finset.sum_union_inter]
-    exact le_add_of_nonneg_right (Finset.sum_nonneg fun S _ => hw S)
-  have hABlt : ∑ S ∈ A ∪ B, w S < 1 := by nlinarith
-  have htotal : ∑ S ∈ Ω, w S = 1 := by
-    simpa [Ω, w, p] using
-      (weight_chernoff p (∅ : Finset (Sym2 (Fin N))))
-  have hcomp : 0 < ∑ S ∈ Ω \ (A ∪ B), w S := by simp_all
-  have hcompne : (Ω \ (A ∪ B)).Nonempty := by
-    by_contra hne
-    have hempty : Ω \ (A ∪ B) = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
-    have hz : ∑ S ∈ Ω \ (A ∪ B), w S = 0 := by simp [hempty]
-    grind
-  obtain ⟨S0, hS0⟩ := hcompne
-  have hS0Ω : S0 ∈ Ω := (Finset.mem_sdiff.mp hS0).1
-  have hnotAB : S0 ∉ A ∪ B := (Finset.mem_sdiff.mp hS0).2
-  refine ⟨S0, ?_, ?_, ?_⟩
-  · omega
-  · have hnotA : S0 ∉ A := fun h => hnotAB (Finset.mem_union_left B h)
-    have hnotc : ¬ c ≤ (T S0 : ℝ) := by
-      intro hc
-      exact hnotA (Finset.mem_filter.mpr ⟨hS0Ω, hc⟩)
-    have hlt : (T S0 : ℝ) < c := lt_of_not_ge hnotc
-    simpa [T, c, N] using hlt
-  · intro φ
-    have hnotB : S0 ∉ B := fun h => hnotAB (Finset.mem_union_right A h)
-    have hnotle : ¬ ((S0 ∩ Fφ φ).card : ℝ) ≤ c := by
-      intro hle
-      apply hnotB
-      exact Finset.mem_biUnion.mpr ⟨φ, Finset.mem_univ φ,
-        Finset.mem_filter.mpr ⟨hS0Ω, hle⟩⟩
-    have hgt : c < ((S0 ∩ Fφ φ).card : ℝ) := lt_of_not_ge hnotle
-    simpa [Fφ, c, N] using hgt
-
-lemma not_good_large (n : ℕ) (hn : 2 ≤ n) (G : SimpleGraph (Fin n))
-    (hq : 1000 * Astat n ≤ (G.edgeSet.ncard : ℝ)) : ¬ Erdos1182.IsTriangleGood G := by
-  obtain ⟨S0, hS0mem, htri, hF⟩ := sample_exists n hn G hq
-  exact not_good_of_sample n (2 * n - 1) hn rfl G S0 htri hF
-
-end OMA
-
+open OMA.E1182 Filter in
 theorem OMA.solution : type_of% @Erdos1182.erdos_1182.variants.f_upper := by
   refine ⟨2000, by norm_num, ?_⟩
-  filter_upwards [Filter.eventually_ge_atTop (2 : ℕ)] with n hn
-  let K : ℕ := ⌊1000 * Astat n⌋₊
-  have hKnonneg : 0 ≤ 1000 * Astat n := by
-    have hapos := astat_pos n hn
-    grind
-  have hbound : ∀ q ∈ {q : ℕ | ∃ G : SimpleGraph (Fin n),
-      G.Connected ∧ G.edgeSet.ncard = q ∧ Erdos1182.IsTriangleGood G}, q ≤ K := by
-    intro q hq
-    obtain ⟨G, hGc, rfl, hGgood⟩ := hq
-    by_contra hnot
-    have hltfloor : K < G.edgeSet.ncard := Nat.lt_of_not_ge hnot
-    have hltreal : 1000 * Astat n < (G.edgeSet.ncard : ℝ) :=
-      (Nat.floor_lt hKnonneg).mp (by simpa [K] using hltfloor)
-    exact (not_good_large n hn G (le_of_lt hltreal)) hGgood
+  filter_upwards [eventually_ge_atTop (2 : ℕ)] with n hn
+  have hApos : 0 < Astat n := by unfold Astat; have : 0 < Real.log n := Real.log_pos (by exact_mod_cast hn); positivity
+  let K := ⌊1000 * Astat n⌋₊
   have hf_le : Erdos1182.f n ≤ K := by
     unfold Erdos1182.f
-    by_cases hne : {q : ℕ | ∃ G : SimpleGraph (Fin n),
-        G.Connected ∧ G.edgeSet.ncard = q ∧ Erdos1182.IsTriangleGood G}.Nonempty
-    · exact csSup_le hne hbound
-    · have hempty : {q : ℕ | ∃ G : SimpleGraph (Fin n),
-          G.Connected ∧ G.edgeSet.ncard = q ∧ Erdos1182.IsTriangleGood G} = ∅ :=
-        Set.not_nonempty_iff_eq_empty.mp hne
-      rw [hempty]
-      simp
-  have hfloor : (K : ℝ) ≤ 1000 * Astat n := by simp_all [K, Nat.floor_le]
-  have hApos : 0 < Astat n := astat_pos n hn
-  have hf_real : (Erdos1182.f n : ℝ) ≤ (K : ℝ) := by simp_all
-  rw [mul_assoc]
-  change (Erdos1182.f n : ℝ) < 2000 * Astat n
-  grind
+    by_cases hne : {q : ℕ | ∃ G : SimpleGraph (Fin n), G.Connected ∧ G.edgeSet.ncard = q ∧ Erdos1182.IsTriangleGood G}.Nonempty
+    · refine csSup_le hne fun q ⟨G, _, hq, hG⟩ => by_contra fun h => ?_
+      rw [← hq] at h
+      exact not_good_large hn G ((Nat.floor_lt (by positivity)).1 (Nat.lt_of_not_ge h)).le hG
+    · rw [Set.not_nonempty_iff_eq_empty.1 hne]; simp
+  have hfR : (Erdos1182.f n : ℝ) ≤ 1000 * Astat n :=
+    (by exact_mod_cast hf_le : (Erdos1182.f n : ℝ) ≤ K).trans (Nat.floor_le (by positivity))
+  rw [mul_assoc]; change (Erdos1182.f n : ℝ) < 2000 * Astat n; linarith

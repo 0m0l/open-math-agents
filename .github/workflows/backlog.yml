@@ -88,6 +88,13 @@ jobs:
           # may work on a copy up to 10 minutes older than .github/merger-slot-refresh: keep this 20 minutes above that
           # setting (3600 at most here), or the slot's local lint reads main from GitHub.
           MERGER_RECENT_MAIN_KEEP: "4800"
+          # SolePublisher mirror mode (tools/writer_mirror.py), this job only. All empty by default = off, as today.
+          # The publisher reads the mirror from its own variable, OMA_PUBLISHER_MIRROR_URL, so setting it does not change
+          # the shared OMA_MIRROR_URL that batch-pr.yml's lanes read.
+          OMA_PUBLISHER_MIRROR: ${{ vars.OMA_PUBLISHER_MIRROR }}
+          OMA_MIRROR_URL: ${{ vars.OMA_PUBLISHER_MIRROR_URL }}
+          OMA_HEAD_INDEX_URL: ${{ vars.OMA_HEAD_INDEX_URL }}
+          OMA_MIRROR_TOKEN: ${{ secrets.OMA_MIRROR_TOKEN }}
         run: |
           set -e
           if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then

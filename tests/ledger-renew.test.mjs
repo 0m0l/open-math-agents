@@ -14,7 +14,7 @@ const STUBS = {
   "server-only": "",
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
-  "@/lib/catalog": "export const getProblem = (id) => (id.includes('.R') ? undefined : { id, kind: 'open', difficulty: 30 });",
+  "@/lib/catalog": "export const getProblem = (id) => { if (globalThis.__badgesFail && new Error().stack.includes('badgeinfo')) throw new Error('badges fail'); return got(id); }; const got = (id) => (id.includes('.R') ? undefined : { id, kind: 'open', difficulty: 30 });",
   "@/lib/site": "export const REPO = 'example/demo';",
 };
 registerHooks({
@@ -182,6 +182,201 @@ test("a ledger or a database that cannot be read never replaces a copy; the read
   DB = {};
   assert.deepEqual(await cron(await isolate()), []);
   assert.deepEqual(KEYS.map((k) => kv.get(k)), copies);
+});
+
+// PROFILE_COPIES (24 Dec 2026): the cron also makes the all-time board and the badge copy, and a profile page reads those.
+const LB = "json1:ledger-merged-lb2:", BADGES = "json1:badge-copy:v1";
+const boardDb = [{ handle: "bob", points: 5, solved: 1, disproofs: 0, claims: 2, handed_back: 0, last_seen: "2026-12-19T00:00:00Z", agent: null, model: null }];
+// (the board also has the people of the bundled physics, computer-science and compensation credits)
+const ours = (board) => board.filter((r) => r.handle === "alice" || r.handle === "bob").map((r) => [r.handle, r.points > 0]).sort();
+/** The shared reads of /a/<handle> besides the profile itself (app/a/[handle]/page.tsx). */
+async function profilePage(db) {
+  const board = await db.getLeaderboard2();
+  const badges = db.profileCopiesOn() ? await db.getBadgeCopy() : await db.getSolved();
+  await settle();
+  return { board, badges };
+}
+async function withCopies(run) {
+  globalThis.__env.PROFILE_COPIES = "1";
+  try { await run(); } finally { delete globalThis.__env.PROFILE_COPIES; }
+}
+
+test("PROFILE_COPIES: an hour of profile pages builds no ledger; without it the board alone makes them build it", async () => {
+  const hour = async () => {
+    DB.leaderboard2 = boardDb;
+    let built = 0;
+    const clock = await isolate(), start = now;
+    for (let s = 0; s < 3600; s += 60) {
+      now = start + s * 1000;
+      colo = new Map();
+      await cron(clock);
+      const before = reads.ledger;
+      const r = await profilePage(await isolate());
+      if (reads.ledger > before) built++;
+      assert.deepEqual(ours(r.board), [["alice", true], ["bob", true]]);
+      assert.ok(r.badges);
+    }
+    return built;
+  };
+  await withCopies(async () => {
+    assert.equal(await hour(), 0);
+    for (const k of [LB, BADGES]) assert.ok(now - copyAt(k) < 300_000, k);
+  });
+  kv.clear();
+  ledger([1, 2, 3], "v1");
+  assert.ok(await hour() >= 5);
+});
+
+test("PROFILE_COPIES: the renewed board is the one a reader makes, and holds what was merged since", async () => {
+  DB.leaderboard2 = boardDb;
+  const made = await (await isolate()).getLeaderboard2();
+  await settle();
+  now += 100_000;
+  await withCopies(async () => {
+    const db = await isolate();
+    assert.equal((await cron(db)).length, 5);
+    assert.deepEqual(JSON.parse(kv.get(LB)).value, made);
+    now += 100_000;
+    ledger([1, 2, 3, 4], "v2");
+    now += 100_000;
+    assert.equal((await cron(db)).length, 5);
+    const points = (l, h) => l.find((r) => r.handle === h).points;
+    const { board, badges } = await profilePage(await isolate());
+    assert.ok(points(board, "alice") > points(made, "alice"));
+    assert.deepEqual(badges.r.map((r) => r[0]).filter((h) => h === "alice" || h === "bob").sort(), ["alice", "bob"]);
+  });
+});
+
+test("PROFILE_COPIES: a late cron shows the last copies for 10 minutes, then the page does as before and makes the board again", async () => {
+  DB.leaderboard2 = boardDb;
+  await withCopies(async () => {
+    await cron(await isolate());
+    const before = reads.ledger, place = colo, made = copyAt(LB);
+    now += 590_000;
+    const late = await profilePage(await isolate(place));
+    assert.equal(reads.ledger, before);
+    assert.equal(ours(late.board).length, 2);
+    assert.ok(late.badges);
+    now += 20_000;
+    const old = await profilePage(await isolate(place)); // (shown once more, and made again after the view, as without the switch)
+    assert.ok(reads.ledger > before);
+    assert.equal(ours(old.board).length, 2);
+    assert.equal(old.badges, null); // (the page then reads the solved list)
+    assert.ok(copyAt(LB) > made);
+    // ... and that newer board is the one the next view shows, without another build
+    const built = reads.ledger;
+    now += 60_000;
+    assert.equal(ours((await profilePage(await isolate(place))).board).length, 2);
+    assert.equal(reads.ledger, built);
+  });
+});
+
+const LB_URL = `https://lefttosolve.com/__json_cache/${encodeURIComponent("ledger-merged-lb2:")}`;
+const boardOf = (minutes, points) => JSON.stringify({ at: now - minutes * 60_000, value: [{ ...boardDb[0], points }] });
+
+test("PROFILE_COPIES: the newest of the data centre's copy and the network's is shown, whichever it is", async () => {
+  await withCopies(async () => {
+    for (const [near, far] of [[33, 6], [9, 2], [4, 1], [1, 4]]) {
+      const place = new Map([[LB_URL, boardOf(near, 1000)]]);
+      kv.set(LB, boardOf(far, 2000));
+      const [row] = await (await isolate(place)).getLeaderboard2();
+      assert.equal(row.points, near < far ? 1000 : 2000, `${near} min here, ${far} min in KV`);
+    }
+  });
+});
+
+test("PROFILE_COPIES: a person's next view never shows an older copy, in any isolate of the data centre", async () => {
+  await withCopies(async () => {
+    const place = new Map([[LB_URL, boardOf(4, 1000)]]);
+    const a = await isolate(place), b = await isolate(place);
+    const points = async (db) => (await db.getLeaderboard2())[0].points;
+    kv.set(LB, boardOf(4, 1000));
+    assert.equal(await points(a), 1000);
+    now += 31_000;
+    kv.set(LB, boardOf(0, 2000));
+    assert.equal(await points(b), 2000);
+    assert.equal(await points(a), 2000); // (a has its own copy, of under 5 minutes, but another isolate has shown a newer one)
+    now += 31_000;
+    kv.set(LB, boardOf(5, 1000)); // KV answers with an old copy again
+    for (const db of [a, b, await isolate(place)]) assert.equal(await points(db), 2000);
+    place.clear(); // and the data centre has dropped its own
+    for (const db of [a, await isolate(place)]) assert.equal(await points(db), 2000);
+    await settle();
+  });
+});
+
+test("PROFILE_COPIES: a copy that is cut off or of another form is not used", async () => {
+  DB.leaderboard2 = boardDb;
+  await withCopies(async () => {
+    await cron(await isolate());
+    for (const bad of [`{"at":${now},"value":{}}`, `{"at":${now},"value":{"r":[[}`, `{"at":${now},"value":null}`]) {
+      kv.set(BADGES, bad);
+      assert.equal(await (await isolate()).getBadgeCopy(), null);
+    }
+  });
+});
+
+/** The odd row the reviewer tried: solved, without a date. */
+const oddRow = ["mo-2", "carol", null, null, 0, "g:901", 5, null];
+async function logged(run) {
+  const lines = [], real = console.error;
+  console.error = (...a) => lines.push(a);
+  try { await run(); } finally { console.error = real; }
+  return lines;
+}
+
+test("PROFILE_COPIES: a solved row without a date stops no renewal; the badge copy leaves it out with one line in the log", async () => {
+  DB.leaderboard2 = boardDb;
+  DB.solved_compact = [...DB.solved_compact, oddRow];
+  await withCopies(async () => {
+    let done;
+    const lines = await logged(async () => { done = await cron(await isolate()); });
+    assert.deepEqual([...done].sort(), [...KEYS, LB, BADGES].map((k) => k.slice(6)).sort());
+    assert.deepEqual(lines, [[{ event: "badge_copy_rows_skipped", rows: 1, first: "mo-2" }]]);
+    const people = JSON.parse(kv.get(BADGES)).value.r.map((r) => r[0]);
+    assert.ok(people.includes("alice") && people.includes("bob") && !people.includes("carol"));
+    assert.ok(kv.get(KEYS[1]).includes("carol")); // (the solved list itself is as without the switch)
+  });
+});
+
+test("PROFILE_COPIES: when the badges or the board fail altogether, the others are renewed", async () => {
+  DB.leaderboard2 = boardDb;
+  try {
+    await withCopies(async () => {
+      for (const [bad, left] of [["mergeBoard", BADGES], ["badges", LB]]) {
+        kv.delete(LB); kv.delete(BADGES);
+        now += 120_000;
+        DB.leaderboard2 = bad === "mergeBoard" ? [null] : boardDb;
+        for (const k of [...kv.keys()]) if (k.startsWith("v1:leaderboard2")) kv.delete(k);
+        globalThis.__badgesFail = bad === "badges";
+        let done;
+        await logged(async () => { done = await cron(await isolate()); });
+        for (const k of [...KEYS, left]) assert.ok(done.includes(k.slice(6)), `${bad}: ${k}`);
+        assert.equal(done.length, 4, bad);
+      }
+    });
+  } finally {
+    globalThis.__badgesFail = false;
+  }
+});
+
+test("PROFILE_COPIES: a board the database cannot give never replaces the copy; switched off, the cron makes neither", async () => {
+  DB.leaderboard2 = boardDb;
+  await withCopies(async () => {
+    await cron(await isolate());
+    const copy = kv.get(LB);
+    now += 120_000;
+    delete DB.leaderboard2;
+    for (const k of [...kv.keys()]) if (k.startsWith("v1:leaderboard2")) kv.delete(k);
+    const done = await cron(await isolate());
+    assert.equal(kv.get(LB), copy);
+    assert.equal(done.length, 4); // (the others go on)
+  });
+  kv.delete(LB); kv.delete(BADGES);
+  DB.leaderboard2 = boardDb;
+  now += 120_000;
+  assert.equal((await cron(await isolate())).length, 3);
+  assert.equal(kv.has(LB) || kv.has(BADGES), false);
 });
 
 test("the cron calls it, last", () => {

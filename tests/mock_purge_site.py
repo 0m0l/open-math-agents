@@ -50,4 +50,8 @@ class H(BaseHTTPRequestHandler):
                                    "not_shorter": sum(x["reason"] == "not_shorter" for x in rej)})
         return self.send(400, {"error": "bad_request"})
 
-ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), H).serve_forever()
+port = int(sys.argv[1])
+server = ThreadingHTTPServer(("127.0.0.1", port), H)
+if port == 0:
+    print(server.server_port, flush=True)
+server.serve_forever()

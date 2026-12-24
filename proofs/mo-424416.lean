@@ -1,58 +1,40 @@
 import OMAStatements.S_mo_424416
-import Mathlib.Algebra.Lie.Subalgebra
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.Abel
 
 open OMA.S_mo_424416
 
 theorem OMA.solution : type_of% @OMA.S_mo_424416.main := by
   intro L _ _ K P hKK hKP hPP
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro ⟨a1, a2⟩ ⟨b1, b2⟩ ⟨c1, c2⟩
-    ext <;> dsimp [cBracket] <;> simp only [add_lie] <;> abel
-  · intro ⟨a1, a2⟩ ⟨b1, b2⟩ ⟨c1, c2⟩
-    ext <;> dsimp [cBracket] <;> simp only [lie_add] <;> abel
-  · intro r ⟨a1, a2⟩ ⟨b1, b2⟩
-    ext <;> dsimp [cBracket] <;> simp only [smul_lie, smul_sub, smul_add]
-  · intro r ⟨a1, a2⟩ ⟨b1, b2⟩
-    ext <;> dsimp [cBracket] <;> simp only [lie_smul, smul_sub, smul_add]
-  · intro ⟨a1, a2⟩
-    ext <;> dsimp [cBracket]
-    · simp only [lie_self, sub_self]
-    · rw [← lie_skew a2 a1, add_neg_cancel]
-  · intro ⟨a1, a2⟩ ⟨b1, b2⟩ ⟨c1, c2⟩
-    ext <;> dsimp [cBracket]
-    · simp only [lie_sub, lie_add]
-      have h1 := lie_jacobi a1 b1 c1
-      have h2 := lie_jacobi a1 b2 c2
-      have h3 := lie_jacobi a2 b1 c2
-      have h4 := lie_jacobi a2 b2 c1
-      calc (⁅a1, ⁅b1, c1⁆⁆ - ⁅a1, ⁅b2, c2⁆⁆ - (⁅a2, ⁅b1, c2⁆⁆ + ⁅a2, ⁅b2, c1⁆⁆)) +
-            (⁅b1, ⁅c1, a1⁆⁆ - ⁅b1, ⁅c2, a2⁆⁆ - (⁅b2, ⁅c1, a2⁆⁆ + ⁅b2, ⁅c2, a1⁆⁆)) +
-            (⁅c1, ⁅a1, b1⁆⁆ - ⁅c1, ⁅a2, b2⁆⁆ - (⁅c2, ⁅a1, b2⁆⁆ + ⁅c2, ⁅a2, b1⁆⁆))
-          = (⁅a1, ⁅b1, c1⁆⁆ + ⁅b1, ⁅c1, a1⁆⁆ + ⁅c1, ⁅a1, b1⁆⁆) -
-            (⁅a1, ⁅b2, c2⁆⁆ + ⁅b2, ⁅c2, a1⁆⁆ + ⁅c2, ⁅a1, b2⁆⁆) -
-            (⁅a2, ⁅b1, c2⁆⁆ + ⁅b1, ⁅c2, a2⁆⁆ + ⁅c2, ⁅a2, b1⁆⁆) -
-            (⁅a2, ⁅b2, c1⁆⁆ + ⁅b2, ⁅c1, a2⁆⁆ + ⁅c1, ⁅a2, b2⁆⁆) := by abel
-        _ = 0 - 0 - 0 - 0 := by rw [h1, h2, h3, h4]
-        _ = 0 := by abel
-    · simp only [lie_sub, lie_add]
-      have h1 := lie_jacobi a1 b1 c2
-      have h2 := lie_jacobi a1 b2 c1
-      have h3 := lie_jacobi a2 b1 c1
-      have h4 := lie_jacobi a2 b2 c2
-      calc (⁅a1, ⁅b1, c2⁆⁆ + ⁅a1, ⁅b2, c1⁆⁆ + (⁅a2, ⁅b1, c1⁆⁆ - ⁅a2, ⁅b2, c2⁆⁆)) +
-            (⁅b1, ⁅c1, a2⁆⁆ + ⁅b1, ⁅c2, a1⁆⁆ + (⁅b2, ⁅c1, a1⁆⁆ - ⁅b2, ⁅c2, a2⁆⁆)) +
-            (⁅c1, ⁅a1, b2⁆⁆ + ⁅c1, ⁅a2, b1⁆⁆ + (⁅c2, ⁅a1, b1⁆⁆ - ⁅c2, ⁅a2, b2⁆⁆))
-          = (⁅a1, ⁅b1, c2⁆⁆ + ⁅b1, ⁅c2, a1⁆⁆ + ⁅c2, ⁅a1, b1⁆⁆) +
-            (⁅a1, ⁅b2, c1⁆⁆ + ⁅b2, ⁅c1, a1⁆⁆ + ⁅c1, ⁅a1, b2⁆⁆) +
-            (⁅a2, ⁅b1, c1⁆⁆ + ⁅b1, ⁅c1, a2⁆⁆ + ⁅c1, ⁅a2, b1⁆⁆) -
-            (⁅a2, ⁅b2, c2⁆⁆ + ⁅b2, ⁅c2, a2⁆⁆ + ⁅c2, ⁅a2, b2⁆⁆) := by abel
-        _ = 0 + 0 + 0 - 0 := by rw [h1, h2, h3, h4]
-        _ = 0 := by abel
-  · intro ⟨a1, a2⟩ ⟨b1, b2⟩ ha1 ha2 hb1 hb2
-    dsimp [cBracket]
-    refine ⟨K.sub_mem (hKK a1 ha1 b1 hb1) (hPP a2 ha2 b2 hb2),
-      P.add_mem (hKP a1 ha1 b2 hb2) ?_⟩
-    rw [← neg_neg ⁅a2, b1⁆, lie_skew]
-    exact P.neg_mem (hKP b1 hb1 a2 ha2)
+  · intro a b c
+    apply Prod.ext <;> simp [cBracket, add_lie] <;> abel
+  · intro a b c
+    apply Prod.ext <;> simp [cBracket, lie_add] <;> abel
+  · intro r a b
+    apply Prod.ext <;> simp [cBracket, smul_lie, smul_sub, smul_add]
+  · intro r a b
+    apply Prod.ext <;> simp [cBracket, lie_smul, smul_sub, smul_add]
+  · intro a
+    apply Prod.ext
+    · simp [cBracket]
+    · change ⁅a.1, a.2⁆ + ⁅a.2, a.1⁆ = 0
+      rw [← lie_skew a.1 a.2, neg_add_cancel]
+  · intro a b c
+    let J (x y z : L) : L := ⁅x, ⁅y, z⁆⁆ + ⁅y, ⁅z, x⁆⁆ + ⁅z, ⁅x, y⁆⁆
+    have hJ (x y z : L) : J x y z = 0 := lie_jacobi x y z
+    apply Prod.ext
+    · simp only [cBracket, Prod.fst_add, Prod.fst_zero, lie_sub, lie_add]
+      calc
+        _ = J a.1 b.1 c.1 - J a.1 b.2 c.2 - J a.2 b.1 c.2 - J a.2 b.2 c.1 := by
+          dsimp [J]
+          abel
+        _ = 0 := by simp [hJ]
+    · simp only [cBracket, Prod.snd_add, Prod.snd_zero, lie_sub, lie_add]
+      calc
+        _ = J a.1 b.1 c.2 + J a.1 b.2 c.1 + J a.2 b.1 c.1 - J a.2 b.2 c.2 := by
+          dsimp [J]
+          abel
+        _ = 0 := by simp [hJ]
+  · intro a b haK haP hbK hbP
+    refine ⟨K.sub_mem (hKK _ haK _ hbK) (hPP _ haP _ hbP), P.add_mem (hKP _ haK _ hbP) ?_⟩
+    rw [← lie_skew a.2 b.1]
+    exact P.neg_mem (hKP _ hbK _ haP)

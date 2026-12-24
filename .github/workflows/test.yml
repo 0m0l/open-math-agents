@@ -79,7 +79,7 @@ jobs:
         id: lint
         run: python3 -I tests/test_lint.py && python3 -I tests/test_lint_already_proved.py
       - name: Proof checker verdicts
-        run: python3 -I tests/test_check.py
+        run: python3 -I tests/test_check.py && python3 -I tests/test_check_proof_workflow.py
       - name: leanfast client and live shadow
         run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
       - name: Checking boxes (pinned receipt keys, each client's server URL)
@@ -105,6 +105,7 @@ jobs:
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
+          bash tests/test_git_merge_physics_pin.sh
           bash tests/test_git_merge_intake.sh
           bash tests/test_git_merge_negotiate.sh
           bash tests/test_thin_heads.sh
@@ -427,14 +428,26 @@ jobs:
       - *open-tree   # (bash, git, jq and python only: no Node here)
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
         run: bash tests/test_site_batch.sh
+      - name: Opt-in site landing coalescing (local bare origins)
+        run: bash tests/test_site_land_coalesce.sh
       - name: This run's one read of the repository (.github/read_tree.sh, a Git that refuses reads)
         run: bash tests/test_read_tree.sh
       - name: The other readers (CodeQL, physics-check), and GitHub's archive over HTTP (redirect, export attributes, submodules)
         run: bash tests/test_read_tree_users.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
         run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_git_wait.sh && bash tests/test_main_clone.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh && bash tests/test_site_claim_twice.sh && bash tests/test_lanes_push_gap.sh && bash tests/test_review_blob.sh && bash tests/test_site_on_main_unread.sh
+      - name: Mirror base artifacts (offline build, publication, disk and fetch retries)
+        run: bash tests/test_mirror.sh --artifact-only
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh
+      - name: Mirror exact-parent checks, history and queue protocol (no sockets)
+        run: |
+          python3 -I tests/test_landing_recheck.py
+          python3 -I tests/test_mirror_history.py
+          python3 -I tests/test_mock_site_github.py
+          python3 -I tests/test_mirror_requeue.py
+      - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
+        run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
       - name: When each site lane ends (batch-pr.yml, SITE_LANE_STAGGER)
@@ -466,20 +479,22 @@ jobs:
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action, --main-observe)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh && bash tests/test_main_observe.sh
       - name: Status and queue pages (rules, collector, alerts)
-        run: node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs tests/parts.test.mjs tests/livefeed.test.mjs
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
         id: team
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs
       - name: Contributor badges, chart series, submission snapshots, profile handle case, announced claims and queue place estimates (display only)
         id: badges
         run: node --experimental-strip-types --no-warnings --test tests/badges.test.mjs tests/profile-handle.test.mjs tests/pending-snapshot.test.mjs tests/earliest-pr.test.mjs tests/taken-core.test.mjs tests/otherprs.test.mjs tests/queueplace.test.mjs tests/upstreamdecls.test.mjs tests/auditstatic.test.mjs tests/catalog-integrity.test.mjs tests/auditors.test.mjs tests/levels.test.mjs tests/claims.test.mjs
+      - name: PDF certificates (what they say, their code, the file; lib/cert.ts needs transform-types)
+        run: node --experimental-transform-types --no-warnings --test tests/certpdf.test.mjs tests/cert-fallback.test.mjs
       - name: Rewritten statements (content/rewrites, scripts/rewrites.mjs, scripts/rewrites_pack.py)
         id: rewrites
         run: node --no-warnings --test tests/rewrites.test.mjs
       - name: Search-engine helpers (sitemap index and children, JSON-LD, problem descriptions)
         run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs
       - name: Light and dark (the script in the page head, the remembered choice, the colours)
-        run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs tests/mobile.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)
         run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)
@@ -532,7 +547,7 @@ jobs:
       - name: Log in with GitHub, Google, X and LinkedIn (state and PKCE, signed cookies, providers off unless set, profiles claimed only through GitHub OAuth; the login tables on PostgreSQL)
         id: auth
         run: |
-          node --experimental-strip-types --no-warnings --test tests/auth.test.mjs tests/password.test.mjs tests/mail.test.mjs tests/account-work.test.mjs tests/legal.test.mjs
+          node --experimental-strip-types --no-warnings --test tests/auth.test.mjs tests/password.test.mjs tests/mail.test.mjs tests/account-work.test.mjs tests/follow.test.mjs tests/profile-light.test.mjs tests/signout.test.mjs tests/legal.test.mjs
           # the runner's preinstalled PostgreSQL (off by default), for supabase/migrations/030_social_login.sql
           sudo systemctl start postgresql.service
           for i in $(seq 1 30); do pg_isready -q && break; sleep 1; done
@@ -541,6 +556,9 @@ jobs:
           PGDATABASE=postgres bash tests/test_password_sql.sh
           PGDATABASE=postgres bash tests/test_mail_sql.sh
           PGDATABASE=postgres bash tests/test_work_sql.sh
+          # the page a person arrives on after login, and its first view, sent before every read has answered
+          node --experimental-strip-types --no-warnings --test tests/page-limit.test.mjs tests/account-fast.test.mjs tests/account-home.test.mjs
+          PGDATABASE=postgres bash tests/test_follow_sql.sh
           PGDATABASE=postgres bash tests/test_account_migrations.sh
       - name: Public research exports and evaluation protocol
         run: |
@@ -551,7 +569,7 @@ jobs:
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
       - name: Catalogue performance, response size and desk compatibility
-        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/ledger-renew.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/nearrows.test.mjs tests/ledger-renew.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/desk-site-held.test.mjs tests/desk-holds-store.test.mjs tests/track-cache.test.mjs tests/desk-handout-stop.test.mjs tests/click-cost.test.mjs
       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
         run: |
           (npx vite preview --port 3123 > preview.log 2>&1 &)

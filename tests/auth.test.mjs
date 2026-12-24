@@ -272,7 +272,7 @@ test("no auth route takes a handle from the visitor: forms carry only mode and p
   for (const f of files) {
     const src = readFileSync(f, "utf8");
     const fields = [...src.matchAll(/(?:\.get|\btext)\("([a-z_-]+)"\)/g)].map((m) => m[1]);
-    const typed = f.includes("password") ? ["identifier", "password", "new_password", "again", "email", "token"] : f.includes("start") || f.includes("unlink") ? ["password"] : f.includes("logout") ? ["all"] : [];
+    const typed = f.includes("password") ? ["identifier", "password", "new_password", "again", "email", "token"] : f.includes("start") ? ["password", "pick"] : f.includes("unlink") ? ["password"] : f.includes("logout") ? ["all"] : [];
     for (const k of fields) assert.ok(["mode", "provider", "state", "code", "origin", "sec-fetch-site", "cookie", ...typed].includes(k), `${f} reads ${k}`);
     assert.ok(!/handle/.test(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "")), `${f} mentions a handle`);
   }

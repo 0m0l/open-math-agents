@@ -1,68 +1,47 @@
 import OMAStatements.S_mo_116540
-import Mathlib
 
-namespace OMA_H_S
-
-open Finset
-
-variable {R M : Type} [CommRing R] [AddCommGroup M] [Module R M]
-
-def sol (T : M →ₗ[R] M) (f : ℕ → M) (d n : ℕ) : M :=
-  ∑ k ∈ range d, (T ^ k) (f (n+1+k))
-
-lemma sol_rec (T : M →ₗ[R] M) (f : ℕ → M) (d : ℕ) (hd : ∀ n, d ≤ n → f n = 0) (n : ℕ) :
-    f (n+1) = sol T f d n - T (sol T f d (n+1)) := by
-  have h1 : sol T f d n = ∑ k ∈ range (d+1), (T ^ k) (f (n+1+k)) := by
-    rw [sum_range_succ, hd (n+1+d) (by omega), map_zero, add_zero]; rfl
-  have h2 : T (sol T f d (n+1)) = ∑ k ∈ range d, (T ^ (k+1)) (f (n+1+(k+1))) := by
-    unfold sol
-    rw [map_sum]
-    refine sum_congr rfl (fun k _ => ?_)
-    rw [pow_succ', Module.End.mul_apply]
-    congr 3
-    omega
-  rw [h1, h2, sum_range_succ']
-  simp
-
-
-end OMA_H_S
+open OMA.S_mo_116540
 
 theorem OMA.solution : type_of% @OMA.S_mo_116540.main := by
-  intro R M _ _ _ T f hf
+  rintro R M _ _ _ T f ⟨d, hd⟩
   constructor
-  · obtain ⟨d, hd⟩ := hf
-    have hs := OMA_H_S.sol_rec T f d hd
-    have hfin : ∀ n, d ≤ n → OMA_H_S.sol T f d n = 0 := by
-      intro n hn
-      refine Finset.sum_eq_zero (fun k _ => ?_)
-      rw [hd _ (by omega), map_zero]
-    refine ⟨(f 0 + T (OMA_H_S.sol T f d 0), OMA_H_S.sol T f d), ⟨⟨d, hfin⟩, by simp, hs⟩, ?_⟩
-    rintro ⟨c, g⟩ ⟨⟨e, he⟩, h0, h⟩
-    simp only at he h0 h
-    have key : g = OMA_H_S.sol T f d := by
-      have step : ∀ n, g n - OMA_H_S.sol T f d n = T (g (n+1) - OMA_H_S.sol T f d (n+1)) := by
-        intro n
-        have a := h n
-        rw [hs n] at a
-        rw [map_sub]
-        rw [sub_eq_sub_iff_sub_eq_sub] at a
-        rw [← neg_sub, a, neg_sub]
-      have zero : ∀ k n, max d e ≤ n + k → g n - OMA_H_S.sol T f d n = 0 := by
-        intro k
-        induction k with
-        | zero =>
-          intro n hn
-          rw [he n (by omega), hfin n (by omega), sub_zero]
-        | succ k ih =>
-          intro n hn
-          rw [step n, ih (n+1) (by omega), map_zero]
-      funext n
-      exact sub_eq_zero.mp (zero (max d e) n (by omega))
-    subst key
-    rw [Prod.mk.injEq]
-    exact ⟨by rw [h0]; simp, rfl⟩
-  · intro N _ _ S u hu p hp
-    obtain ⟨⟨e, he⟩, h0, h⟩ := hp
-    refine ⟨⟨e, fun n hn => by simp [he n hn]⟩, ?_, fun n => ?_⟩
-    · simp [h0, hu]
-    · simp [h n, hu]
+  · have existence : ∃ p, Division T f p := by
+      induction d generalizing f with
+      | zero =>
+        exact ⟨(0, fun _ => 0), ⟨0, fun _ _ => rfl⟩,
+          by simp [hd 0 le_rfl], fun n => by simp [hd (n+1) (Nat.zero_le _)]⟩
+      | succ d ih =>
+        obtain ⟨⟨c, g⟩, ⟨b, hb⟩, h0, hs⟩ := ih (fun n => f (n+1))
+          (fun n h => hd (n+1) (Nat.succ_le_succ h))
+        let q : ℕ → M := fun n => Nat.casesOn n c g
+        refine ⟨(f 0 + T c, q), ⟨b+1, ?_⟩, ?_, ?_⟩
+        · rintro (_ | n) h
+          · omega
+          exact hb n (by omega)
+        · exact (add_sub_cancel_right (f 0) (T c)).symm
+        · rintro (_ | n)
+          · exact h0
+          exact hs n
+    obtain ⟨p, hp⟩ := existence
+    refine ⟨p, hp, ?_⟩
+    intro q hq
+    obtain ⟨a, ha⟩ := hp.1
+    obtain ⟨b, hb⟩ := hq.1
+    have aux (k n : ℕ) (h : a+b ≤ n+k) : q.2 n = p.2 n := by
+      induction k generalizing n with
+      | zero => rw [ha n (by omega), hb n (by omega)]
+      | succ k ih =>
+        have e := (hq.2.2 n).symm.trans (hp.2.2 n)
+        rw [ih (n+1) (by omega)] at e
+        simp only [sub_eq_add_neg] at e
+        exact add_right_cancel e
+    have eq : q.2 = p.2 := funext fun n => aux (a+b) n (by omega)
+    have e := hq.2.1.symm.trans hp.2.1
+    rw [eq] at e
+    simp only [sub_eq_add_neg] at e
+    exact Prod.ext (add_right_cancel e) eq
+  · rintro N _ _ S u hu p ⟨⟨b, hb⟩, h0, hs⟩
+    refine ⟨⟨b, fun n h => ?_⟩, ?_, fun n => ?_⟩
+    · exact (congrArg u (hb n h)).trans (map_zero u)
+    · simpa only [Function.comp_apply, map_sub, hu] using congrArg u h0
+    · simpa only [Function.comp_apply, map_sub, hu] using congrArg u (hs n)

@@ -134,13 +134,17 @@ export async function unlinkIdentity(idHash: string, provider: string, hash: str
   }
 }
 
-/** Ends every session of the account, this one included. */
-export async function endAllSessions(idHash: string): Promise<boolean> {
-  try { return (await deskCall<{ ok?: boolean } | null>("auth_logout_all", { session: idHash }))?.ok === true; } catch { console.error("auth: logout failed"); return false; }
+/** Ends every session of the account, this one included. "gone": this one had already ended, so its account is not known any more. */
+export async function endAllSessions(idHash: string): Promise<"ended" | "gone" | "failed"> {
+  try {
+    const r = await deskCall<{ ok?: boolean } | null>("auth_logout_all", { session: idHash });
+    return r?.ok === true ? "ended" : r?.ok === false ? "gone" : "failed";
+  } catch { console.error("auth: logout failed"); return "failed"; }
 }
 
-export async function endSession(idHash: string): Promise<void> {
-  try { await deskCall("auth_logout", { id_hash: idHash }); } catch { console.error("auth: logout failed"); }
+/** Ends one session (one already ended is fine); false when the database did not say so. */
+export async function endSession(idHash: string): Promise<boolean> {
+  try { return (await deskCall<{ ok?: boolean } | null>("auth_logout", { id_hash: idHash }))?.ok === true; } catch { console.error("auth: logout failed"); return false; }
 }
 
 export { authOn, claimedHandle };

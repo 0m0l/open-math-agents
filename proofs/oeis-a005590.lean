@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a005590
 
+-- Shortened from the upstream argument.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e365addd0889b331ab5b42500d85b3d84f65a8cb/proofs/oeis-a005590.lean
+
 namespace Stern5590
 open OMA.S_oeis_a005590
 
@@ -73,22 +76,15 @@ theorem tz (n : ℕ) : a (3 * n) = 0 ↔ IsFibbinary n := by
     by_cases hz : n = 0
     · subst n
       exact iff_of_true z rfl
-    by_cases he : n % 2 = 0
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 2*k := ⟨n/2, by omega⟩
-      rw [show 3*(2*k)=2*(3*k) by ring, e, fd]
-      exact ih k (by omega)
-    by_cases h1 : n % 4 = 1
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 4*k+1 := ⟨n/4, by omega⟩
-      rw [show 3*(4*k+1)=4*(3*k)+3 by ring, ft, show 4*k+1 = 2*(2*k)+1 by ring, fo, fd]
-      simpa using ih k (by omega)
-    · obtain ⟨k, rfl⟩ : ∃ k, n = 4*k+3 := ⟨n/4, by omega⟩
-      refine iff_of_false ?_ ?_
-      · rw [show 3*(4*k+3)=4*(3*k+2)+1 by ring]
-        exact nf _
-      · rw [show 4*k+3 = 2*(2*k+1)+1 by ring, fo, Nat.even_iff]
-        omega
+    obtain ⟨k,rfl|rfl⟩ := Nat.even_or_odd' n
+    · rw [show 3*(2*k)=2*(3*k) by ring, e, fd, ih k (by omega)]
+    rw [fo]
+    obtain ⟨m,rfl|rfl⟩ := Nat.even_or_odd' k
+    · rw [show 3*(2*(2*m)+1)=4*(3*m)+3 by ring, ft, fd, ih m (by omega)]
+      simp
+    · rw [show 3*(2*(2*m+1)+1)=4*(3*m+2)+1 by ring]
+      simp [nf]
 
 end Stern5590
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a005590.main := by
-  exact Stern5590.tz
+theorem OMA.solution : type_of% @OMA.S_oeis_a005590.main := Stern5590.tz

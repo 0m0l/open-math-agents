@@ -103,7 +103,7 @@ if [[ ${OMA_PUBLISHER_MIRROR:-} == 1 ]]; then
   export OMA_MIRROR_TOKEN OMA_SITE_BLOB_TOKEN
   export OMA_SITE_BLOB_URL OMA_SITE_BLOB_WORKERS OMA_LANE_OBJECT_DIR OMA_LANE_OBJECT_URL
   export OMA_LANE_OBJECT_ENDPOINT OMA_LANE_OBJECT_BUCKET OMA_LANE_OBJECT_PREFIX
-  export OMA_PUBLISHER_TURN_BYTES OMA_PUBLISHER_PREPARE_WORKERS
+  export OMA_PUBLISHER_TURN_BYTES OMA_PUBLISHER_PREPARE_WORKERS OMA_PUBLISHER_FETCH_HEADS
   export OMA_MIRROR_FINAL_CREDIT
 fi
 merger_files_sha() {  # $@ file names under base/tools: one sha1 over them (a missing file counts as a change)
@@ -596,6 +596,12 @@ restore_durable_writer() {
 # to the branch merger-state, as one commit that replaces the previous one, and read back by the next merger: a
 # hand-over used to drop the whole queue (2,805 items on 28 November). Git, not the API: no budget. Never main.
 state_save() {
+  local CHECKPOINT_LOCK=(-w 30) SHARED_LOCK=(-w 15)
+  if [[ -n ${OMA_RETRY_DEADLINE:-} && -f "$ROOT/base/.github/merger-retry" ]]; then
+    # The retry tick cannot wait for workers. A busy lock fails this save,
+    # leaving its intent uncheckpointed and preventing a POST this tick.
+    CHECKPOINT_LOCK=(-n); SHARED_LOCK=(-n)
+  fi
   local D="$ROOT/state_out" G="git -C $ROOT/base" T C F INTAKE_OFF; rm -rf "$D" && mkdir -p "$D" || return 1
   # An unreadable queue or receipt directory must leave the previous checkpoint in place.
   : > "$D/writer-turns.tsv" || return 1
@@ -604,7 +610,7 @@ state_save() {
   # A finishing worker must still have its row here if the receipt listing
   # below saw only its provisional run marker. Release the lock before Git I/O.
   (
-    flock -x -w 30 9 && ls "$ROOT/done" > "$D/done.list" || exit 1
+    flock -x "${CHECKPOINT_LOCK[@]}" 9 && ls "$ROOT/done" > "$D/done.list" || exit 1
     # An unresolved hold may have left the live queue before its archive arrived.
     # Carry the exact recovery target before matching saved writer turns to queued rows.
     if [[ -s "$ROOT/restored-queue.tsv" && -s "$ROOT/base/.github/merger-batch-recovery" ]]; then
@@ -617,7 +623,7 @@ state_save() {
   # Workers record publication before marking a review done. Snapshot in
   # reverse order so a completed review cannot lose its confirmation.
   (
-    flock -s -w 15 9 || exit 1
+    flock -s "${SHARED_LOCK[@]}" 9 || exit 1
     python3 -IS -c '
 import re, sys, time
 now = int(time.time())
@@ -638,7 +644,7 @@ for line in sys.stdin.buffer:
   # Snapshot the receipt cursor and credits under the same lock used by
   # recovery. A torn pair can lose a credit or replay a confirmed one.
   (
-    flock -s -w 15 9 || exit 1
+    flock -s "${SHARED_LOCK[@]}" 9 || exit 1
     if [[ -s "$ROOT/writer-receipt.cursor" ]]; then
       cp "$ROOT/writer-receipt.cursor" "$D/writer-receipt.cursor" || exit 1
     else
@@ -697,7 +703,11 @@ for line in sys.stdin.buffer:
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 1
   # Round 8: a failed push is a failed save (it returned 0, so no caller's "could not save" line ever fired). The
   # checkpoint clock still moves on, so slow_poll retries after 120 s, as before, not every 10 s.
-  if timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null; then
+  local PUSH=(timeout 60 $G push -q --force origin "$C:refs/heads/merger-state")
+  if [[ -n ${OMA_RETRY_DEADLINE:-} && -f "$ROOT/base/.github/merger-retry" ]]; then
+    PUSH=(env "OMA_RETRY_ROOT=$ROOT" python3 -I "$ROOT/base/tools/merger_retry.py" checkpoint-push "$C")
+  fi
+  if "${PUSH[@]}" 2>/dev/null; then
     echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"; LAST_STATE=$(date -u +%s)
   else
     LAST_STATE=$(date -u +%s)

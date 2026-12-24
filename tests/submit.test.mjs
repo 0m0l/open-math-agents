@@ -4065,3 +4065,39 @@ test("a failed first selection can retry the same claim id; a completed id canno
   assert.deepEqual((await store.claim(1, 8e6, "newrequest02", 3600, now, FAR)).map(f => f.seq), [2]);
   db.close();
 });
+test("the queue: large files take at most their share of a claim's bytes while others wait (app/api/queue/route.ts LARGE)", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const L = { large: { file: 1000, bytes: 3000 } }, t0 = new Date();
+  const fill = async (big, small) => {
+    const db = new sqlite.DatabaseSync(":memory:"), s = new D1SubmitStore(d1(db));
+    const add = async (h, p, size) => {
+      const keys = new Map([["alice", ED], ["bob", OTHER]]);
+      const r = await acceptSubmission(s, lookup, await body(h, { [p]: (p + " ").padEnd(size, "x") }, keys.get(h).key), t0, { live: true });
+      assert.ok(r.ok, JSON.stringify(r));
+    };
+    for (let i = 0; i < Math.max(big, small); i++) for (const h of ["alice", "bob"]) {
+      if (i < big) await add(h, `proofs/${h}-big${i}.lean`, 1500);
+      if (i < small) await add(h, `proofs/${h}-small${i}.lean`, 100);
+    }
+    return { db, s };
+  };
+  const size = (fs) => fs.reduce((a, f) => a + f.content.length, 0), big = (fs) => fs.filter((f) => f.content.length >= 1000);
+  // as before without the option: the claim is full of bytes, small files left behind
+  const old = await (await fill(6, 10)).s.claim(200, 8000, "claimlarge00", 3600, t0, FAR);
+  assert.ok(big(old).length === 5 && old.length < 25, `${old.length} ${big(old).length}`);
+  // with it: every small file, two large ones; the bytes within the claim's
+  const a = await fill(6, 10);
+  const x = await a.s.claim(22, 8000, "claimlarge01", 3600, t0, FAR, L);
+  assert.deepEqual([x.length, big(x).length], [22, 2]);
+  assert.ok(size(x) <= 8000);
+  // only large files wait: the share is lifted, the claim fills its bytes as before, and no file is in both claims
+  const y = await a.s.claim(200, 8000, "claimlarge02", 3600, t0, FAR, L);
+  assert.deepEqual([y.length, big(y).length], [5, 5]);
+  assert.equal(y.filter((f) => x.some((g) => g.seq === f.seq)).length, 0);
+  // small files run out: the room left goes to the large ones, nothing is left empty
+  const b = await fill(6, 2);
+  const z = await b.s.claim(200, 8000, "claimlarge03", 3600, t0, FAR, L);
+  assert.deepEqual([z.length, big(z).length], [9, 5]);
+  // the first of an empty claim always goes, whatever its size
+  const c = await fill(1, 0);
+  assert.equal((await c.s.claim(200, 1000, "claimlarge04", 3600, t0, FAR, { large: { file: 1000, bytes: 1 } })).length, 1);
+});

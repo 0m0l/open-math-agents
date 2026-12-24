@@ -1,148 +1,114 @@
 import OMAStatements.S_mo_310397
-import Mathlib
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+import Mathlib.Data.ZMod.Basic
 
 open OMA.S_mo_310397
 
-namespace OMA.P_mo_310397
+namespace BaseChangeProof
 
-lemma theta_theta (n : ℕ) (g : Matrix.GeneralLinearGroup (Fin n) ℂ) :
-    unitaryTheta n (unitaryTheta n g) = g := by
-  have h1 : unitaryLAction n (Multiplicative.ofAdd (1 : ZMod 2)) = unitaryTheta n := by
-    change (if Multiplicative.toAdd (Multiplicative.ofAdd (1 : ZMod 2)) = 0 then 1
-      else unitaryTheta n) = _
-    rw [toAdd_ofAdd, if_neg (by decide)]
-  have hmul := map_mul (unitaryLAction n) (Multiplicative.ofAdd (1 : ZMod 2))
-    (Multiplicative.ofAdd (1 : ZMod 2))
-  have h0 : Multiplicative.ofAdd (1 : ZMod 2) * Multiplicative.ofAdd (1 : ZMod 2) = 1 := by
-    decide
-  rw [h0, map_one, h1] at hmul
-  have hg := congr_arg (fun e : MulAut _ => e g) hmul.symm
-  simpa using hg
+lemma factor {d : ℕ} (hd : 0 < d) (z : ℂ) :
+    1 - z ^ d = ∏ k : Fin d, (1 - Complex.exp (2 * Real.pi * Complex.I / (d : ℂ)) ^ k.val * z) := by
+  classical
+  by_cases hz : z = 0
+  · simp [hz, zero_pow hd.ne']
+  let ζ := Complex.exp (2 * Real.pi * Complex.I / (d : ℂ))
+  have hζ : IsPrimitiveRoot ζ d := Complex.isPrimitiveRoot_exp d hd.ne'
+  have : NeZero d := ⟨hd.ne'⟩
+  have he := congrArg (Polynomial.eval z⁻¹) (Polynomial.X_pow_sub_one_eq_prod hd hζ)
+  simp only [Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one,
+    Polynomial.eval_prod, Polynomial.eval_C] at he
+  calc
+    1 - z ^ d = ((z⁻¹) ^ d - 1) * z ^ d := by
+      rw [sub_mul, ← mul_pow, inv_mul_cancel₀ hz, one_pow, one_mul]
+    _ = (∏ k : Fin d, (z⁻¹ - ζ ^ k.val)) * z ^ d := by
+      rw [he]
+      congr 1
+      symm
+      refine Finset.prod_bij (fun k _ => ζ ^ k.val) ?_ ?_ ?_ (by intros; rfl)
+      · intro k _
+        rw [Polynomial.mem_nthRootsFinset hd, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
+      · intro i _ j _ hij
+        exact Fin.ext (hζ.pow_inj i.isLt j.isLt hij)
+      · intro x hx
+        rw [Polynomial.mem_nthRootsFinset hd] at hx
+        obtain ⟨m, hm, heq⟩ := hζ.eq_pow_of_pow_eq_one hx
+        exact ⟨⟨m, hm⟩, Finset.mem_univ _, heq⟩
+    _ = _ := by
+      have hp : (∏ _k : Fin d, z) = z ^ d := by simp
+      rw [← hp, ← Finset.prod_mul_distrib]
+      simp only [sub_mul, inv_mul_cancel₀ hz, ζ]
 
-lemma theta_val (n : ℕ) (g : Matrix.GeneralLinearGroup (Fin n) ℂ) :
-    (unitaryTheta n g).val = Phi n * g.inv.transpose * ((PhiGL n)⁻¹).val := rfl
-
-lemma phi_diag (n : ℕ) (β : Fin n → ℂ) :
-    Phi n * Matrix.diagonal β = Matrix.diagonal (fun i => β i.rev) * Phi n := by
+lemma theta {n : ℕ} (α : Fin n → ℂ) (ha : ∀ i, α i ≠ 0) :
+    unitaryTheta n (diagGL α ha) =
+      diagGL (fun i => (α i.rev)⁻¹) (fun i => inv_ne_zero (ha i.rev)) := by
+  change PhiGL n * invTransposeAut n (diagGL α ha) * (PhiGL n)⁻¹ = _
+  rw [mul_inv_eq_iff_eq_mul]
+  apply Units.ext
+  change Phi n * (Matrix.diagonal (fun i => (α i)⁻¹)).transpose =
+    Matrix.diagonal (fun i => (α i.rev)⁻¹) * Phi n
   ext i j
-  rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+  rw [Matrix.diagonal_transpose, Matrix.mul_diagonal, Matrix.diagonal_mul]
   simp only [Phi, Matrix.of_apply]
-  split_ifs with h
-  · have hj : j = i.rev := Fin.ext (by rw [Fin.val_rev]; omega)
-    subst hj
-    ring
+  split
+  · have hj : j = i.rev := by apply Fin.ext; rw [Fin.val_rev]; omega
+    rw [hj, mul_comm]
   · simp
 
-lemma theta_diag (n : ℕ) (α : Fin n → ℂ) (hα : ∀ i, α i ≠ 0) :
-    unitaryTheta n (diagGL α hα) =
-      diagGL (fun i => (α i.rev)⁻¹) (fun i => inv_ne_zero (hα i.rev)) := by
-  apply Units.ext
-  rw [theta_val]
-  change Phi n * (Matrix.diagonal (fun i => (α i)⁻¹)).transpose * ((PhiGL n)⁻¹).val =
-    Matrix.diagonal (fun i => (α i.rev)⁻¹)
-  rw [Matrix.diagonal_transpose, phi_diag, Matrix.mul_assoc]
-  have := Units.mul_inv (PhiGL n)
-  change Matrix.diagonal (fun i => (α i.rev)⁻¹) * ((PhiGL n).val * ((PhiGL n)⁻¹).val) = _
-  rw [this, Matrix.mul_one]
+end BaseChangeProof
 
-lemma det_theta (n : ℕ) (g : Matrix.GeneralLinearGroup (Fin n) ℂ) :
-    Matrix.det (g * unitaryTheta n g).val = 1 := by
-  rw [Units.val_mul, theta_val, Matrix.det_mul, Matrix.det_mul, Matrix.det_mul,
-    Matrix.det_transpose]
-  have h1 : g.val.det * g.inv.det = 1 := by rw [← Matrix.det_mul, g.val_inv, Matrix.det_one]
-  have h2 : (Phi n).det * ((PhiGL n)⁻¹).val.det = 1 := by
-    have := Units.mul_inv (PhiGL n)
-    rw [← Matrix.det_mul]
-    change ((PhiGL n).val * ((PhiGL n)⁻¹).val).det = 1
-    rw [this, Matrix.det_one]
-  linear_combination ((Phi n).det * ((PhiGL n)⁻¹).val.det) * h1 + h2
+open BaseChangeProof
 
-end OMA.P_mo_310397
-
-open OMA.P_mo_310397 in
 theorem OMA.solution : type_of% @OMA.S_mo_310397.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n
-    refine ⟨fun p q h => ?_, MonoidHom.ext fun p => rfl⟩
-    have h1 : p.left = q.left := congrArg (fun x => x.left.1) h
-    have h2 : p.right = q.right := congrArg (fun x => x.right) h
-    exact SemidirectProduct.ext h1 h2
-  · intro n α hα
-    show (diagGL α hα, unitaryTheta n (diagGL α hα)) = _
-    rw [theta_diag]
+    refine ⟨?_, rfl⟩
+    intro p q h
+    exact SemidirectProduct.ext
+      (congrArg (fun x : LGroupResGL2 n => x.left.1) h)
+      (congrArg (fun x : LGroupResGL2 n => x.right) h)
+  · intro n α ha
+    exact congrArg (Prod.mk (diagGL α ha)) (theta α ha)
   · intro n g
-    have hact : resGL2LAction n (Multiplicative.ofAdd (1 : ZMod 2)) = MulEquiv.prodComm := by
-      change (if Multiplicative.toAdd (Multiplicative.ofAdd (1 : ZMod 2)) = 0 then 1
-        else MulEquiv.prodComm) = _
-      rw [toAdd_ofAdd, if_neg (by decide)]
-    refine ⟨?_, ?_⟩
+    constructor
     · rw [pow_two]
       apply SemidirectProduct.ext
-      · rw [SemidirectProduct.mul_left]
-        change (g, unitaryTheta n g) * resGL2LAction n (Multiplicative.ofAdd (1 : ZMod 2))
-          (g, unitaryTheta n g) = (g * unitaryTheta n g, unitaryTheta n g * g)
-        rw [hact]
-        rfl
-      · rw [SemidirectProduct.mul_right]
-        exact (by decide : Multiplicative.ofAdd (1 : ZMod 2) * Multiplicative.ofAdd 1 = 1)
-    · rw [map_mul, theta_theta]
-      group
-  · intro n α hα
-    exact det_theta n _
+      · rfl
+      · change Multiplicative.ofAdd (1 : ZMod 2) * Multiplicative.ofAdd (1 : ZMod 2) = 1
+        decide
+    · let s := Multiplicative.ofAdd (1 : ZMod 2)
+      have hs : s * s = 1 := by decide
+      have ht : unitaryTheta n (unitaryTheta n g) = g := by
+        have h := map_mul (unitaryLAction n) s s
+        rw [hs, map_one] at h
+        exact congrArg (fun e : MulAut _ => e g) h.symm
+      rw [map_mul, ht, inv_mul_cancel_left]
+  · intro n α ha
+    let c := diagGL α ha
+    change Matrix.det (c.val * ((PhiGL n).val * c.inv.transpose * (PhiGL n).inv)) = 1
+    have hc := congrArg Matrix.det c.val_inv
+    have hp := congrArg Matrix.det (PhiGL n).val_inv
+    simp only [Matrix.det_mul, Matrix.det_one] at hc hp
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
+    calc
+      _ = (c.val.det * c.inv.det) * ((PhiGL n).val.det * (PhiGL n).inv.det) := by ring
+      _ = 1 := by rw [hc, hp, one_mul]
   · intro n d hd
-    refine ⟨fun p q h => ?_, fun g x => rfl, fun g => ?_, fun X α => ?_⟩
-    · have h1 : p.1 = q.1 := congrArg (fun x => x.left 0) h
-      have h2 : p.2 = q.2 := congrArg (fun x => x.right) h
-      exact Prod.ext h1 h2
-    · have key : ∀ k : ℕ, (baseChangeGL n d (g, Multiplicative.ofAdd (1 : ZMod d))) ^ k =
-          ⟨fun _ => g ^ k, Multiplicative.ofAdd (1 : ZMod d) ^ k⟩ := by
-        intro k
-        induction k with
-        | zero =>
-          rw [pow_zero]
-          apply SemidirectProduct.ext
-          · funext j
-            simp
-          · simp
-        | succ k ih =>
-          rw [pow_succ, ih]
-          apply SemidirectProduct.ext
-          · funext j
-            rw [pow_succ]
-            rfl
-          · exact (pow_succ _ k).symm
-      rw [key]
+    refine ⟨?_, fun _ _ => rfl, ?_, ?_⟩
+    · intro p q h
+      exact Prod.ext (congrArg (fun x : LGroupResGL n d => x.left 0) h)
+        (congrArg (fun x : LGroupResGL n d => x.right) h)
+    · intro g
+      rw [← map_pow]
       apply SemidirectProduct.ext
       · rfl
-      · show Multiplicative.ofAdd (1 : ZMod d) ^ d = 1
-        rw [← ofAdd_nsmul, nsmul_one, ZMod.natCast_self]
+      · change (Multiplicative.ofAdd (1 : ZMod d)) ^ d = 1
+        rw [← ofAdd_nsmul, nsmul_eq_mul, mul_one, ZMod.natCast_self]
         rfl
-    · have hζ := Complex.isPrimitiveRoot_exp d (by omega)
-      have hne : NeZero d := ⟨by omega⟩
-      have key : ∀ y : ℂ, 1 - y ^ d = ∏ k : Fin d,
-          (1 - (Complex.exp (2 * Real.pi * Complex.I / (d : ℂ))) ^ k.val * y) := by
-        intro y
-        rw [show (1 : ℂ) - y ^ d = 1 ^ d - y ^ d by rw [one_pow],
-          hζ.pow_sub_pow_eq_prod_sub_mul 1 y hd]
-        symm
-        apply Finset.prod_bij (fun k _ => (Complex.exp (2 * Real.pi * Complex.I / (d : ℂ))) ^ k.val)
-        · intro k _
-          rw [Polynomial.mem_nthRootsFinset hd]
-          rw [← pow_mul, mul_comm k.val d, pow_mul, hζ.pow_eq_one, one_pow]
-        · intro a _ b _ h
-          exact Fin.ext (hζ.pow_inj a.isLt b.isLt h)
-        · intro ξ hξ
-          obtain ⟨i, hi, e⟩ := hζ.eq_pow_of_pow_eq_one ((Polynomial.mem_nthRootsFinset hd 1).1 hξ)
-          exact ⟨⟨i, hi⟩, Finset.mem_univ _, e⟩
-        · intro k _
-          rfl
+    · intro X α
       simp only [Matrix.diagonal_pow, ← Matrix.diagonal_smul, ← Matrix.diagonal_one,
-        Matrix.diagonal_sub, Matrix.det_diagonal]
-      rw [Finset.prod_comm]
+        Matrix.diagonal_sub, Matrix.det_diagonal, Pi.sub_apply, Pi.smul_apply,
+        Pi.pow_apply, smul_eq_mul]
+      rw [Finset.prod_comm (s := Finset.univ (α := Fin d))]
       apply Finset.prod_congr rfl
       intro i _
-      simp only [Pi.smul_apply, Pi.pow_apply, smul_eq_mul]
-      rw [← mul_pow, key]
-      apply Finset.prod_congr rfl
-      intro k _
-      ring
+      simpa only [mul_pow, mul_assoc] using factor hd (X * α i)

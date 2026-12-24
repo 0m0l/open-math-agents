@@ -1,193 +1,175 @@
 import OMAStatements.S_mo_69591
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import Mathlib.Topology.Algebra.Field
 import Mathlib.Tactic
 
 open Matrix OMA.S_mo_69591
 
-namespace OMA.P_mo_69591
+namespace Cayley69591
 
 abbrev M := Matrix (Fin 3) (Fin 3) ℝ
-abbrev SO := Matrix.specialOrthogonalGroup (Fin 3) ℝ
-abbrev D := { A : SO // A ∉ branchCut }
+abbrev V := Fin 3 → ℝ
+abbrev G := Matrix.specialOrthogonalGroup (Fin 3) ℝ
+abbrev U := { A : G // A ∉ branchCut }
 
-lemma det_branch (A : SO) : (1 + A.val).det = 2 * (1 + A.val.trace) := by
-  have h := mem_specialOrthogonalGroup_iff.mp A.property
-  have ho := (mem_orthogonalGroup_iff' (Fin 3) ℝ).mp h.1
+lemma orth (A : G) : A.valᵀ * A.val = 1 := by
+  rw [← mem_orthogonalGroup_iff']
+  exact (mem_specialOrthogonalGroup_iff.mp A.property).1
+
+lemma cut (A : G) : A ∈ branchCut ↔ (1 + A.val).det = 0 := by
+  have hd : A.val.det = 1 := (mem_specialOrthogonalGroup_iff.mp A.property).2
   have ha : A.val.adjugate = A.valᵀ := by
-    rw [← Matrix.inv_eq_left_inv ho, Matrix.inv_def, h.2]
-    simp
-  have he (X : M) : (1 + X).det = 1 + X.det + X.trace + X.adjugate.trace := by
-    simp [Matrix.det_fin_three, Matrix.trace, Fin.sum_univ_three, Matrix.adjugate_fin_three,
-      Matrix.add_apply, Matrix.one_apply, Matrix.cons_val]
-    <;> ring
-  rw [he, ha, Matrix.trace_transpose, h.2]
-  ring
-
-lemma unit_add (A : D) : IsUnit ((1 + A.val.val).det) := by
-  rw [isUnit_iff_ne_zero, det_branch]
-  have h : A.val.val.trace ≠ -1 := A.property
-  intro hz
-  apply h
-  linarith
-
-noncomputable def cay (A : M) : M := (1 - A) * (1 + A)⁻¹
-
-lemma cay_mul (A : M) (h : IsUnit (1 + A).det) : cay A * (1 + A) = 1 - A :=
-  Matrix.nonsing_inv_mul_cancel_right _ _ h
-
-lemma unit_cay (A : M) (h : IsUnit (1 + A).det) : IsUnit (1 + cay A).det := by
-  have hm : (1 + cay A) * (1 + A) = 1 + 1 := by
-    rw [add_mul, one_mul, cay_mul A h]
-    abel
-  have hd := congrArg Matrix.det hm
-  rw [Matrix.det_mul] at hd
-  have ht : Matrix.det ((1 : M) + 1) ≠ 0 := by
-    simp only [Matrix.det_fin_three, Matrix.add_apply, Matrix.one_apply]
-    norm_num [Fin.ext_iff]
-  exact isUnit_iff_ne_zero.mpr fun hz => ht (by simpa [hz] using hd.symm)
-
-lemma cay_cay (A : M) (h : IsUnit (1 + A).det) : cay (cay A) = A := by
-  have hm : (1 + A) * (1 + cay A) = 1 + 1 := by
-    unfold cay
-    rw [mul_add, mul_one, ← Matrix.mul_assoc]
-    have he : (1 + A) * (1 - A) = (1 - A) * (1 + A) := by noncomm_ring
-    rw [he, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ h, Matrix.mul_one]
-    abel
-  have he : A * (1 + cay A) = 1 - cay A := by
-    rw [add_mul, one_mul] at hm
-    apply add_left_cancel (a := 1 + cay A)
-    rw [hm]
-    abel
-  rw [cay, ← he, Matrix.mul_nonsing_inv_cancel_right _ _ (unit_cay A h)]
-
-lemma cancel_sandwich {P X : M} (h : IsUnit P.det)
-    (hx : Pᵀ * (X * P) = 0) : X = 0 := by
-  have ht : IsUnit Pᵀ.det := by simpa using h
-  have hy := congrArg (fun Y : M => Pᵀ⁻¹ * Y) hx
-  simp only [Matrix.nonsing_inv_mul_cancel_left _ _ ht, mul_zero] at hy
-  have hz := congrArg (fun Y : M => Y * P⁻¹) hy
-  simpa only [Matrix.mul_nonsing_inv_cancel_right _ _ h, zero_mul] using hz
-
-lemma cay_skew (A : M) (h : IsUnit (1 + A).det) (ho : Aᵀ * A = 1) :
-    (cay A)ᵀ = -cay A := by
-  have ht : (1 + A)ᵀ * (cay A)ᵀ = (1 - A)ᵀ := by
-    simpa only [Matrix.transpose_mul] using congrArg Matrix.transpose (cay_mul A h)
-  apply eq_neg_of_add_eq_zero_left
-  apply cancel_sandwich h
-  rw [add_mul, mul_add, ← Matrix.mul_assoc (1 + A)ᵀ (cay A)ᵀ, ht, cay_mul A h]
-  simp only [Matrix.transpose_sub, Matrix.transpose_add, Matrix.transpose_one]
-  rw [show (1 - Aᵀ) * (1 + A) + (1 + Aᵀ) * (1 - A) =
-      (1 - Aᵀ * A) + (1 - Aᵀ * A) by noncomm_ring, ho]
-  simp
-
-lemma cay_special (S : M) (h : IsUnit (1 + S).det) (hs : Sᵀ = -S) :
-    cay S ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
-  have ht : (1 + S)ᵀ = 1 - S := by
-    simp [hs, sub_eq_add_neg]
-  have hd := congrArg Matrix.det (cay_mul S h)
-  rw [← ht, Matrix.det_transpose, Matrix.det_mul] at hd
-  refine mem_specialOrthogonalGroup_iff.mpr ⟨(mem_orthogonalGroup_iff' (Fin 3) ℝ).mpr ?_, ?_⟩
-  · apply sub_eq_zero.mp
-    apply cancel_sandwich h
     calc
-      _ = (cay S * (1 + S))ᵀ * (cay S * (1 + S)) - (1 + S)ᵀ * (1 + S) := by
-        rw [Matrix.transpose_mul]
-        noncomm_ring
-      _ = 0 := by
-        rw [cay_mul S h, Matrix.transpose_sub, Matrix.transpose_one, hs, ht, sub_neg_eq_add]
-        noncomm_ring
-  · exact mul_right_cancel₀ (isUnit_iff_ne_zero.mp h) (hd.trans (one_mul _).symm)
+      _ = (A.valᵀ * A.val) * A.val.adjugate := by rw [orth, one_mul]
+      _ = _ := by rw [Matrix.mul_assoc, mul_adjugate, hd, one_smul, mul_one]
+  have h (B : M) : (1 + B).det = 1 + B.trace + B.adjugate.trace + B.det := by
+    simp [det_fin_three, trace_fin_three, adjugate_fin_three]
+    ring
+  change A.val.trace = -1 ↔ _
+  rw [h, ha, trace_transpose, hd]
+  constructor <;> intro he <;> linarith
 
-def skew (v : Fin 3 → ℝ) : M :=
+lemma eigen (A : G) : A ∈ branchCut ↔ ∃ v : V, v ≠ 0 ∧ A.val *ᵥ v = -v := by
+  rw [cut, ← Matrix.exists_mulVec_eq_zero_iff]
+  simp only [add_mulVec, one_mulVec, add_eq_zero_iff_neg_eq]
+  exact exists_congr fun v => and_congr_right fun _ => eq_comm
+
+noncomputable def F (X : M) : M := (1 - X) * (1 + X)⁻¹
+
+variable {X : M}
+
+lemma cancel (h : (1 + X).det ≠ 0) : IsUnit (1 + X) :=
+  (isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr h)
+
+lemma prod (h : (1 + X).det ≠ 0) : F X * (1 + X) = 1 - X := by
+  rw [F, Matrix.mul_assoc, nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr h), mul_one]
+
+lemma plus (h : (1 + X).det ≠ 0) : (1 + F X) * (1 + X) = 1 + 1 := by
+  rw [add_mul, one_mul, prod h]
+  abel
+
+lemma good (h : (1 + X).det ≠ 0) : (1 + F X).det ≠ 0 := by
+  have e := congrArg Matrix.det (plus h)
+  rw [det_mul] at e
+  intro hz
+  rw [hz, zero_mul] at e
+  rw [← two_smul ℝ (1 : M), det_smul, det_one] at e
+  norm_num at e
+
+lemma invol (h : (1 + X).det ≠ 0) : F (F X) = X := by
+  apply (cancel (good h)).mul_left_inj.mp
+  rw [prod (good h)]
+  apply (cancel h).mul_left_inj.mp
+  rw [Matrix.mul_assoc, plus h, sub_mul, one_mul, prod h, mul_add, mul_one]
+  abel
+
+lemma continuousF (h : (1 + X).det ≠ 0) : ContinuousAt F X := by
+  have hi := continuousAt_matrix_inv (1 + X) (by
+    rw [Ring.inverse_eq_inv']
+    exact continuousAt_inv₀ h)
+  unfold F
+  exact (continuous_const.sub continuous_id).continuousAt.mul
+    (hi.comp (continuous_const.add continuous_id).continuousAt)
+
+lemma sandwich (h : (1 + X).det ≠ 0) {Y Z : M}
+    (e : (1 + X)ᵀ * Y * (1 + X) = (1 + X)ᵀ * Z * (1 + X)) : Y = Z := by
+  have ht : IsUnit (1 + X)ᵀ := by
+    rw [isUnit_iff_isUnit_det, det_transpose]
+    exact isUnit_iff_ne_zero.mpr h
+  exact ht.mul_right_inj.mp ((cancel h).mul_left_inj.mp e)
+
+lemma tprod (h : (1 + X).det ≠ 0) : (1 + X)ᵀ * (F X)ᵀ = (1 - X)ᵀ := by
+  rw [← transpose_mul, prod h]
+
+lemma skew (h : (1 + X).det ≠ 0) (ho : Xᵀ * X = 1) : (F X)ᵀ = -F X := by
+  apply sandwich h
+  rw [tprod h, mul_neg, neg_mul, Matrix.mul_assoc, prod h,
+    transpose_sub, transpose_add, transpose_one]
+  simp only [sub_mul, add_mul, one_mul, mul_add, mul_sub, mul_one, ho]
+  abel
+
+lemma rotation (h : (1 + X).det ≠ 0) (hs : Xᵀ = -X) : F X ∈ G := by
+  rw [mem_specialOrthogonalGroup_iff, mem_orthogonalGroup_iff']
+  constructor
+  · apply sandwich h
+    rw [← Matrix.mul_assoc, tprod h, Matrix.mul_assoc, prod h, mul_one,
+      transpose_sub, transpose_add, transpose_one, hs, sub_neg_eq_add, ← sub_eq_add_neg]
+    noncomm_ring
+  · have e := congrArg Matrix.det (prod h)
+    rw [det_mul, ← det_transpose (1 - X), transpose_sub, transpose_one, hs, sub_neg_eq_add] at e
+    exact mul_right_cancel₀ h (e.trans (one_mul _).symm)
+
+def mat (v : V) : M :=
   !![0, v 0, v 1; -v 0, 0, v 2; -v 1, -v 2, 0]
 
-def coords (S : M) : Fin 3 → ℝ := ![S 0 1, S 0 2, S 1 2]
+def vec (B : M) : V := ![B 0 1, B 0 2, B 1 2]
 
-lemma skew_transpose (v : Fin 3 → ℝ) : (skew v)ᵀ = -skew v := by
+lemma mat_skew (v : V) : (mat v)ᵀ = -mat v := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [skew, Matrix.cons_val]
+  fin_cases i <;> fin_cases j <;> simp [mat]
 
-lemma unit_skew (v : Fin 3 → ℝ) : IsUnit (1 + skew v).det := by
-  rw [isUnit_iff_ne_zero]
-  have he : (1 + skew v).det = 1 + (v 0)^2 + (v 1)^2 + (v 2)^2 := by
-    simp [skew, Matrix.det_fin_three, Matrix.add_apply, Matrix.one_apply, Matrix.cons_val]
-    <;> ring
-  rw [he]
-  nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2)]
-
-lemma skew_coords (S : M) (h : Sᵀ = -S) : skew (coords S) = S := by
-  have hij (i j : Fin 3) : S j i = -S i j := congrFun (congrFun h i) j
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [skew, coords, Matrix.cons_val] <;>
-    first | exact (hij _ _).symm | linarith [hij 0 0, hij 1 1, hij 2 2]
-
-lemma coords_skew (v : Fin 3 → ℝ) : coords (skew v) = v := by
+lemma vec_mat (v : V) : vec (mat v) = v := by
   funext i
-  fin_cases i <;> simp [coords, skew, Matrix.cons_val]
+  fin_cases i <;> rfl
 
-lemma continuous_cay {X : Type*} [TopologicalSpace X] {f : X → M}
-    (hf : Continuous f) (h : ∀ x, IsUnit (1 + f x).det) :
-    Continuous (fun x => cay (f x)) := by
-  apply continuous_iff_continuousAt.mpr
-  intro x
-  have hi : ContinuousAt (Ring.inverse : ℝ → ℝ) (1 + f x).det := by
-    simpa only [Ring.inverse_eq_inv'] using continuousAt_inv₀ (isUnit_iff_ne_zero.mp (h x))
-  have ha : Continuous (fun y => (1 : M) + f y) := continuous_const.add hf
-  have hb : ContinuousAt (fun y => ((1 : M) + f y)⁻¹) x :=
-    ContinuousAt.comp' (f := fun y => (1 : M) + f y)
-      (continuousAt_matrix_inv ((1 : M) + f x) hi) ha.continuousAt
-  exact (continuous_const.sub hf).continuousAt.mul hb
+lemma mat_vec (hs : Xᵀ = -X) : mat (vec X) = X := by
+  have ht (i j : Fin 3) : X j i = -X i j := congrFun (congrFun hs i) j
+  have hd (i : Fin 3) : X i i = 0 := by linarith [ht i i]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [mat, vec, hd, ht 0 1, ht 0 2, ht 1 2]
 
-noncomputable def back (v : Fin 3 → ℝ) : D :=
-  ⟨⟨cay (skew v), cay_special _ (unit_skew v) (skew_transpose v)⟩, by
-    intro hv
-    have hu := isUnit_iff_ne_zero.mp (unit_cay _ (unit_skew v))
-    apply hu
-    change (1 + (⟨cay (skew v), cay_special _ (unit_skew v) (skew_transpose v)⟩ : SO).val).det = 0
-    rw [det_branch]
-    change (cay (skew v)).trace = -1 at hv
-    simp [hv]⟩
+lemma mat_good (v : V) : (1 + mat v).det ≠ 0 := by
+  have e : (1 + mat v).det = 1 + (v 0)^2 + (v 1)^2 + (v 2)^2 := by
+    simp [det_fin_three, mat]
+    ring
+  rw [e]
+  positivity
 
-lemma continuous_skew : Continuous skew := by
+lemma cont_vec : Continuous vec := by
+  apply continuous_pi
+  intro i
+  fin_cases i <;> exact continuous_id.matrix_elem _ _
+
+lemma cont_mat : Continuous mat := by
   apply continuous_matrix
   intro i j
-  fin_cases i <;> fin_cases j <;> simp [skew, Matrix.cons_val] <;> fun_prop
+  fin_cases i <;> fin_cases j <;> simp [mat] <;> fun_prop
 
-noncomputable def chart : D ≃ₜ (Fin 3 → ℝ) where
-  toFun A := coords (cay A.val.val)
+lemma in_domain (A : U) : (1 + A.val.val).det ≠ 0 :=
+  mt (cut A.val).mpr A.property
+
+noncomputable def back (v : V) : U :=
+  ⟨⟨F (mat v), rotation (mat_good v) (mat_skew v)⟩,
+    fun hc => good (mat_good v) ((cut
+      ⟨F (mat v), rotation (mat_good v) (mat_skew v)⟩).mp hc)⟩
+
+noncomputable def chart : U ≃ₜ V where
+  toFun A := vec (F A.val.val)
   invFun := back
   left_inv A := by
     apply Subtype.ext
     apply Subtype.ext
-    change cay (skew (coords (cay A.val.val))) = A.val.val
-    have ho := (mem_orthogonalGroup_iff' (Fin 3) ℝ).mp (mem_specialOrthogonalGroup_iff.mp A.val.property).1
-    rw [skew_coords _ (cay_skew _ (unit_add A) ho), cay_cay _ (unit_add A)]
+    change F (mat (vec (F A.val.val))) = A.val.val
+    rw [mat_vec (skew (in_domain A) (orth A.val)), invol (in_domain A)]
   right_inv v := by
-    change coords (cay (cay (skew v))) = v
-    rw [cay_cay _ (unit_skew v), coords_skew]
+    change vec (F (F (mat v))) = v
+    rw [invol (mat_good v), vec_mat]
   continuous_toFun := by
-    have hc := continuous_cay (continuous_subtype_val.comp continuous_subtype_val) unit_add
-    apply continuous_pi
-    intro i
-    fin_cases i <;> simpa [coords] using
-      (by first | exact hc.matrix_elem 0 1 | exact hc.matrix_elem 0 2 | exact hc.matrix_elem 1 2)
-  continuous_invFun := (continuous_cay continuous_skew unit_skew).subtype_mk _ |>.subtype_mk _
+    refine cont_vec.comp (f := fun B : U => F B.val.val) ?_
+    refine continuous_iff_continuousAt.mpr fun A => ?_
+    have hc : Continuous (fun B : U => B.val.val) := continuous_subtype_val.subtype_val
+    exact (continuousF (in_domain A)).comp (f := fun B : U => B.val.val) hc.continuousAt
+  continuous_invFun := by
+    have hc : Continuous (fun v => F (mat v)) :=
+      continuous_iff_continuousAt.mpr fun v =>
+        (continuousF (mat_good v)).comp cont_mat.continuousAt
+    exact (hc.subtype_mk fun v => rotation (mat_good v) (mat_skew v)).subtype_mk
+      (fun v => (back v).property)
 
-end OMA.P_mo_69591
+end Cayley69591
 
-open OMA.P_mo_69591
+open Cayley69591
 
 theorem OMA.solution : type_of% @OMA.S_mo_69591.main := by
-  refine ⟨?_, ?_, ⟨chart⟩⟩
-  · have hc : Continuous (fun A : SO => A.val.trace) := by
-      simp only [Matrix.trace, Fin.sum_univ_three]
-      fun_prop
-    exact isClosed_singleton.preimage hc
-  · intro A
-    have he : ((1 + A.val).det = 0) ↔ A.val.trace = -1 := by
-      rw [det_branch]
-      constructor <;> intro h <;> linarith
-    change A.val.trace = -1 ↔ _
-    rw [← he, ← Matrix.exists_mulVec_eq_zero_iff]
-    simp only [add_mulVec, one_mulVec, add_eq_zero_iff_neg_eq]
-    exact exists_congr fun _ => and_congr_right fun _ => eq_comm
+  refine ⟨?_, eigen, ⟨chart⟩⟩
+  exact isClosed_eq (continuous_subtype_val.matrix_trace) continuous_const

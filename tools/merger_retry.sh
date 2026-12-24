@@ -16,7 +16,8 @@ merger_retry_tick() (
   (( now - last >= 60 )) || exit 0
   echo "$now" > "$ROOT/merger-retry-tick"
   # All CLI invocations share this monotonic budget, not a fresh network
-  # allowance per command. Local checkpoint/cancel work can still finish.
+  # allowance per command. This also bounds state_save's network push. A local
+  # unclaimed intent can finish validation or POST on a subsequent tick.
   export OMA_RETRY_DEADLINE
   OMA_RETRY_DEADLINE=$(python3 -I -c 'import time; print(time.monotonic() + 8)')
   for deferred in "$ROOT"/retry-ingest.*; do
@@ -26,11 +27,17 @@ merger_retry_tick() (
   done
   key=$(merger_retry_cmd prepare) || exit 1
   if [[ -n $key ]]; then
-    # No request was made if this save failed. A later successful checkpoint
-    # can safely authorize the same intent (without spending an execution).
-    state_save || { merger_retry_cmd cancel "$key"; exit 1; }
+    if merger_retry_cmd checkpoint-needed "$key"; then
+      # A failed/expired save made no POST. Keep the intent so next tick can
+      # checkpoint with its full budget instead of repeating preparation.
+      state_save || exit 1
+      merger_retry_cmd checkpointed "$key" || exit 1
+    else
+      [[ $? == 1 ]] || exit 1
+    fi
     merger_retry_cmd submit "$key" || exit 1
-    state_save || exit 1
+    # The periodic checkpoint will include the claim/result. An older snapshot
+    # is safe on takeover: restore discards all authority to replay an intent.
   fi
   merger_retry_cmd watch >> "$ROOT/watch.txt"
 )

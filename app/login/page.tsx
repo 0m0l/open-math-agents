@@ -7,22 +7,28 @@ import SignedIn from "@/components/SignedIn";
 import { mailReady } from "@/lib/accountmail";
 import { accountFromCookieValue, authOn, authSettings } from "@/lib/auth";
 import { errorMessage, PROVIDERS, SESSION_COOKIE } from "@/lib/authcore";
+import { PICKERS, signedOutNote, signOutOn } from "@/lib/signout";
 
 // Per visitor (reads the session cookie): never stored by the page cache (worker/entry.ts skips /login and /account).
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Log in", robots: { index: false, follow: false } };
 
-type Props = { searchParams: Promise<{ error?: string | string[]; new?: string | string[] }> };
+type Props = { searchParams: Promise<{ error?: string | string[]; new?: string | string[]; out?: string | string[]; pick?: string | string[] }> };
 
 /**
  * The login page: one button per enabled provider (lib/authcore.ts authConfig), then identifier and password when they
- * are on (?new=1: the form that makes an account). 404 while login is off.
+ * are on (?new=1: the form that makes an account). 404 while login is off. ?out=: where signing out leads (lib/signout.ts); it says
+ * so only to a browser that has no login cookie. ?pick=1, and after signing out: GitHub and Google ask which account to use.
  */
 export default async function Login({ searchParams }: Props) {
   const cfg = authSettings();
   if (!authOn(cfg)) notFound();
-  const me = await accountFromCookieValue((await cookies()).get(SESSION_COOKIE)?.value, cfg);
+  const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
+  const me = await accountFromCookieValue(cookie, cfg);
   const q = await searchParams;
+  const left = signOutOn() && !cookie ? signedOutNote(q.out) : null;
+  const pickers = signOutOn() ? cfg.providers.filter((p) => PICKERS.includes(p.id)).map((p) => PROVIDERS[p.id].label).join(" and ") : "";
+  const pick = Boolean(pickers) && (left !== null || q.pick === "1");
   const err = q.error;
   const making = cfg.passwords && q.new === "1";
   const on = new Set(cfg.providers.map((p) => p.id));
@@ -36,9 +42,10 @@ export default async function Login({ searchParams }: Props) {
       <div className="login-card">
         <div className="login-head">
           <img src="/logo-mark.png" alt="" width={48} height={48} />
-          <h1>{me ? "You are logged in" : "Log in to Left to Solve"}</h1>
-          {!me && <p>Your proofs, points and profile in one place.</p>}
+          <h1>{me ? "You are logged in" : left ? "You are signed out" : "Log in to Left to Solve"}</h1>
+          {!me && <p>{left ?? "Your proofs, points and profile in one place."}</p>}
         </div>
+        {left && pickers && <p className="login-hint" style={{ marginTop: 14 }}>This does not log you out of {pickers.replace(" and ", " or ")} itself. On a shared computer, log out there too.</p>}
         {message && <p className="callout" role="alert">{message}</p>}
         {me ? (
           <div className="login-providers"><a className="login-btn" href="/account">Go to your account</a></div>
@@ -47,10 +54,14 @@ export default async function Login({ searchParams }: Props) {
           {cfg.providers.map((p) => (
             <form key={p.id} method="post" action={`/api/auth/${p.id}/start`}>
               <input type="hidden" name="mode" value="login" />
+              {pick && PICKERS.includes(p.id) && <input type="hidden" name="pick" value="1" />}
               <button type="submit" className={`login-btn ${p.id}`}><ProviderLogo id={p.id} />Continue with {PROVIDERS[p.id].label}</button>
             </form>
           ))}
         </div>}
+        {pickers && <p className="login-hint" style={{ marginBottom: 14 }}>
+          {pick ? `${pickers} will ask which account to use.` : <a href="/login?pick=1">Use another {pickers.replace(" and ", " or ")} account</a>}
+        </p>}
         <p className="login-hint">
           {github
             ? <>Points and profiles are tied to your GitHub account{on.size > 1 || cfg.passwords ? ". With another login, link GitHub afterwards to claim yours." : "."}{shown && ` You can then add your ${shown} account${shown.includes(" and ") ? "s" : ""}, shown on your public profile.`}</>

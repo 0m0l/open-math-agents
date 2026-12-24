@@ -408,9 +408,10 @@ git -C "$pc/ws" config remote.origin.uploadpack "$pc/upload-pack"
 git -C "$pc/ws" sparse-checkout set $sparse; git -C "$pc/ws" checkout -q main 2> /dev/null
 ! GIT_NO_LAZY_FETCH=1 git -C "$pc/ws" cat-file -e "main:.github/publisher-lanes" 2> /dev/null || fail "partial clone: the switch's blob is in the clone"
 # (the job's own checkout of main: .github checked out, as batch-pr.yml's actions/checkout steps of the landing jobs do)
+# (four such steps: the loop's batch job, the accept mirror, and the lane split's claim and land jobs)
 mkdir -p "$pc/root/.github"; cp "$pc/seed/.github/publisher-lanes" "$pc/root/.github/"
 awk '/uses: actions\/checkout/ { c = 1; g = 0; next } c && /sparse-checkout: \|/ { s = 1; next } s && /^ *\.github *$/ { g = 1 }
-     s && /^ *- / { s = 0 } /name: Main with history/ { n++; if (c && g) ok++; c = 0; s = 0 } END { exit !(n == 3 && ok == 3) }' "$y" ||
+     s && /^ *- / { s = 0 } /name: Main (with history|tip only)/ { n++; if (c && g) ok++; c = 0; s = 0 } END { exit !(n == 4 && ok == 4) }' "$y" ||
   fail "batch-pr.yml: a job that clones main for its landings does not check .github out"
 # main moves (a lane's landing, no change to .github): the loop fetches it and decides at every claim
 echo s2 > "$pc/seed/statements/s2.lean"; git -C "$pc/seed" add -A; git -C "$pc/seed" commit -qm land; git -C "$pc/seed" push -q "file://$pc/origin.git" main 2> /dev/null

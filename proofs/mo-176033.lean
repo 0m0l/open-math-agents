@@ -3,364 +3,288 @@ import Mathlib
 
 open OMA.S_mo_176033 Matrix
 
-namespace OMA.P_mo_176033
+namespace Reduction
 
-theorem qs {n} (A : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) (x : Fin n → ℝ) :
-    quadForm (t • A) x = t * quadForm A x := by
-  simp [quadForm, smul_mulVec, dotProduct_smul]
+variable {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℝ}
 
-theorem qa {n} (A B : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) :
-    quadForm (A + B) x = quadForm A x + quadForm B x := by
-  simp [quadForm, add_mulVec, dotProduct_add]
+lemma scale (c : ℝ) (hc : 0 < c) (h : IsPosDef A) : IsPosDef (c • A) := by
+  refine ⟨by rw [transpose_smul, h.1], fun x hx => ?_⟩
+  simpa [quadForm, smul_mulVec, dotProduct_smul] using mul_pos hc (h.2 x hx)
 
-theorem ps {n} {A : Matrix (Fin n) (Fin n) ℝ} {t : ℝ}
-    (ht : 0 < t) (hA : IsPosDef A) : IsPosDef (t • A) :=
-  ⟨by rw [transpose_smul, hA.1], fun x hx => qs A t x ▸ mul_pos ht (hA.2 x hx)⟩
+lemma plus (h : IsPosDef A) (g : IsPosDef B) : IsPosDef (A + B) := by
+  refine ⟨by rw [transpose_add, h.1, g.1], fun x hx => ?_⟩
+  simpa [quadForm, add_mulVec, dotProduct_add] using add_pos (h.2 x hx) (g.2 x hx)
 
-theorem pa {n} {A B : Matrix (Fin n) (Fin n) ℝ}
-    (hA : IsPosDef A) (hB : IsPosDef B) : IsPosDef (A + B) :=
-  ⟨by rw [transpose_add, hA.1, hB.1], fun x hx => qa A B x ▸ add_pos (hA.2 x hx) (hB.2 x hx)⟩
-
-theorem pc {n} {A : Matrix (Fin n) (Fin n) ℝ} {U : Matrix (Fin n) (Fin n) ℤ}
-    (hA : IsPosDef A) (hU : U.det = 1 ∨ U.det = -1) :
+lemma act (U : Matrix (Fin n) (Fin n) ℤ) (h : IsPosDef A)
+    (hu : U.det = 1 ∨ U.det = -1) :
     IsPosDef (congrAct A U) ∧ (congrAct A U).det = A.det := by
-  let V := U.map (Int.castRingHom ℝ)
-  change IsPosDef (V.transpose * A * V) ∧ (V.transpose * A * V).det = A.det
-  have hv : V.det = 1 ∨ V.det = -1 := by
-    change (U.map (Int.castRingHom ℝ)).det = 1 ∨ (U.map (Int.castRingHom ℝ)).det = -1
-    change ((Int.castRingHom ℝ).mapMatrix U).det = 1 ∨
-      ((Int.castRingHom ℝ).mapMatrix U).det = -1
-    rw [← RingHom.map_det]
-    rcases hU with h | h <;> simp [h]
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · simp only [transpose_mul, transpose_transpose, hA.1, Matrix.mul_assoc]
-  · intro x hx
-    have hi : Function.Injective V.mulVec := mulVec_injective_of_det_ne_zero (by rcases hv with h|h <;> simp [h])
-    have hz : V.mulVec x ≠ 0 := fun h => hx (hi (h.trans (mulVec_zero V).symm))
+  let V := U.map (Int.cast : ℤ → ℝ)
+  have d : V.det = 1 ∨ V.det = -1 := by
+    unfold V
+    rw [← Int.cast_det]
+    rcases hu with e | e <;> simp [e]
+  change IsPosDef (Vᵀ * A * V) ∧ _
+  refine ⟨⟨by simp [transpose_mul, h.1, Matrix.mul_assoc], fun x hx => ?_⟩, ?_⟩
+  · have u : IsUnit V := V.isUnit_iff_isUnit_det.mpr (by rcases d with e|e <;> simp [e])
     unfold quadForm
-    rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_transpose_mulVec]
-    simpa only [quadForm, dotProduct_comm] using hA.2 _ hz
-  · rw [det_mul, det_mul, det_transpose]
-    rcases hv with h|h <;> rw [h] <;> ring
+    rw [Matrix.mul_assoc, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose,
+      ← mulVec_mulVec]
+    apply h.2
+    exact fun e => hx (mulVec_injective_of_isUnit u (e.trans (mulVec_zero V).symm))
+  · change (Vᵀ * A * V).det = _
+    rw [det_mul, det_mul, det_transpose]
+    rcases d with e|e <;> simp [e]
 
-theorem symm {n} {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsPosDef A) (i j : Fin n) :
-    A j i = A i j := congrFun (congrFun hA.1 i) j
+lemma symm (h : IsPosDef A) (i j : Fin n) : A j i = A i j :=
+  congrArg (fun M : Matrix (Fin n) (Fin n) ℝ => M i j) h.1
 
-theorem diag {n} {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsPosDef A) (i : Fin n) :
-    0 < A i i := by
-  simpa [quadForm, mulVec_single, single_dotProduct] using
-    hA.2 (Pi.single i 1) (by intro h; have := congrFun h i; simpa using this)
+lemma diagPos (h : IsPosDef A) (i : Fin n) : 0 < A i i := by
+  have e : Pi.single i (1 : ℝ) ≠ (0 : Fin n → ℝ) := by
+    intro he
+    simpa using congrFun he i
+  simpa [quadForm, single_dotProduct, mulVec_single_one] using h.2 _ e
 
-theorem tail {n} (k j : Fin n) (h : k ≤ j) (v : Fin n → ℤ) (hv : v j = 1) :
-    IsTailPrimitive k v := by
-  refine ⟨Pi.single j 1, ?_⟩
+lemma test (h : IsMinkowskiReduced A) (k j : Fin n) (hk : k ≤ j)
+    (v : Fin n → ℤ) (hv : v j = 1) : A k k ≤ quadForm A (fun i => (v i : ℝ)) := by
+  apply h.2.1
+  refine ⟨fun i => if i = j then 1 else 0, ?_⟩
   rw [Finset.sum_eq_single j]
-  · simp [h, hv]
+  · simp [hk, hv]
   · intro i _ hi
-    simp [Pi.single_eq_of_ne hi]
+    simp [hi]
   · simp
 
-theorem bounds {n} {A : Matrix (Fin n) (Fin n) ℝ} (h : IsMinkowskiReduced A) :
-    (∀ i, 0 < A i i) ∧ (∀ i j, i ≤ j → A i i ≤ A j j) ∧
-    (∀ i j, i < j → -A i i ≤ 2 * A i j ∧ 2 * A i j ≤ A i i) := by
-  refine ⟨diag h.1, ?_, ?_⟩
-  · intro i j hij
-    have e : (fun k => (((Pi.single j (1 : ℤ) : Fin n → ℤ) k : ℤ) : ℝ)) = Pi.single j 1 := by
-      funext k; by_cases hkj : k = j <;> simp [hkj, Pi.single_apply]
-    simpa [e, quadForm, mulVec_single, single_dotProduct] using
-      h.2.1 i (Pi.single j 1) (tail i j hij _ (by simp))
-  · intro i j hij
-    have H (s : ℤ) :
-        A j j ≤ (s : ℝ) * ((s : ℝ) * A i i + A i j) + ((s : ℝ) * A i j + A j j) := by
-      let v : Fin n → ℤ := Pi.single i s + Pi.single j 1
-      have e : (fun k => (v k : ℝ)) = Pi.single i (s : ℝ) + Pi.single j 1 := by
-        funext k
-        simp only [v, Pi.add_apply, Int.cast_add, Pi.single_apply]
-        split_ifs <;> norm_num
-      have E : quadForm A (fun k => (v k : ℝ)) =
-          (s : ℝ) * ((s : ℝ) * A i i + A i j) + ((s : ℝ) * A i j + A j j) := by
-        rw [e]
-        simp only [quadForm, mulVec_add, mulVec_single, add_dotProduct, single_dotProduct,
-          Pi.add_apply, Pi.smul_apply, op_smul_eq_mul, Matrix.col, Matrix.transpose_apply, symm h.1 i j, mul_one, one_mul]
-        ring
-      rw [← E]
-      exact h.2.1 j v (tail j j le_rfl _ (by simp [v, Pi.single_apply, hij.ne']))
-    have hp := H 1
-    have hm := H (-1)
-    push_cast at hp hm
-    constructor <;> linarith
+lemma castE (i : Fin n) (z : ℤ) :
+    (fun k => (((Pi.single i z : Fin n → ℤ) k) : ℝ)) = (Pi.single i (z : ℝ) : Fin n → ℝ) := by
+  ext k
+  by_cases e : k = i <;> simp [e]
 
-theorem qtwo {A : Matrix (Fin 2) (Fin 2) ℝ} (h : IsPosDef A) (x : Fin 2 → ℝ) :
-    quadForm A x = A 0 0 * x 0 ^ 2 + 2 * A 0 1 * x 0 * x 1 + A 1 1 * x 1 ^ 2 := by
-  simp [quadForm, dotProduct, mulVec, Fin.sum_univ_two, symm h 0 1]
-  ring
+lemma ordered (h : IsMinkowskiReduced A) (i j : Fin n) (ij : i ≤ j) :
+    A i i ≤ A j j := by
+  simpa [castE, quadForm, single_dotProduct, mulVec_single_one] using
+    test h i j ij (Pi.single j 1) (by simp)
 
-theorem intsq (z : ℤ) (hz : z ≠ 0) : 1 ≤ (z : ℝ)^2 := by
-  have hs : 1 ≤ z ∨ z ≤ -1 := by omega
-  rcases hs with hs | hs
-  · have h : (1 : ℝ) ≤ z := by exact_mod_cast hs
-    nlinarith [sq_nonneg ((z : ℝ) - 1)]
-  · have h : (z : ℝ) ≤ -1 := by exact_mod_cast hs
-    nlinarith [sq_nonneg ((z : ℝ) + 1)]
+lemma bounds (h : IsMinkowskiReduced A) (i j : Fin n) (ij : i < j) :
+    -A i i ≤ 2 * A i j ∧ 2 * A i j ≤ A i i := by
+  have t (z : ℤ) := test h j j le_rfl (Pi.single i z + Pi.single j 1)
+    (by simp [ij.ne'])
+  have f (z : ℤ) : A j j ≤ quadForm A
+      (Pi.single i (z : ℝ) + Pi.single j 1) := by
+    simpa [Pi.add_apply, Int.cast_add, castE, ← Pi.add_def] using t z
+  have l := f 1
+  have r := f (-1)
+  simp [quadForm, mulVec_add, add_dotProduct, dotProduct_add, single_dotProduct,
+    symm h.1 i j] at l r
+  constructor <;> linarith
 
-theorem binary (A : Matrix (Fin 2) (Fin 2) ℝ) (h : IsPosDef A) :
-    IsMinkowskiReduced A ↔ A 0 0 ≤ A 1 1 ∧ 0 ≤ 2 * A 0 1 ∧ 2 * A 0 1 ≤ A 0 0 := by
+lemma unitSq (z : ℤ) (hz : z ≠ 0) : 1 ≤ (z : ℝ)^2 := by
+  have : 1 ≤ z^2 := by have := sq_pos_of_ne_zero hz; omega
+  exact_mod_cast this
+
+lemma tailNZ {k : Fin n} {v : Fin n → ℤ} (h : IsTailPrimitive k v) :
+    ∃ j, k ≤ j ∧ v j ≠ 0 := by
+  by_contra! e
+  obtain ⟨w, hw⟩ := h
+  have z : (∑ j, if k ≤ j then w j * v j else 0) = 0 := by
+    apply Finset.sum_eq_zero
+    intro j _
+    by_cases hj : k ≤ j <;> simp [hj, e]
+  omega
+
+variable {C : Matrix (Fin 2) (Fin 2) ℝ}
+
+lemma binary (h : IsPosDef C) :
+    IsMinkowskiReduced C ↔ C 0 0 ≤ C 1 1 ∧ 0 ≤ 2 * C 0 1 ∧ 2 * C 0 1 ≤ C 0 0 := by
   constructor
-  · intro r
-    exact ⟨(bounds r).2.1 0 1 (by decide), mul_nonneg (by norm_num) (show 0 ≤ A 0 1 from r.2.2 0 (by decide)),
-      ((bounds r).2.2 0 1 (by decide)).2⟩
-  · rintro ⟨hac, hb, hab⟩
-    refine ⟨h, ?_, ?_⟩
-    · intro k v hv
-      have hn : v 0 ≠ 0 ∨ v 1 ≠ 0 := by
-        rcases hv with ⟨w, hw⟩
-        by_contra! hh
-        simp [Fin.sum_univ_two, hh.1, hh.2] at hw
-      have hy : k = 1 → v 1 ≠ 0 := by
-        rintro rfl hz
-        rcases hv with ⟨w, hw⟩
-        norm_num [Fin.sum_univ_two, hz] at hw
-      have hp := diag h 0
-      rw [qtwo h]
-      have H : v 1 ≠ 0 → A 1 1 ≤ A 0 0 * (v 0 : ℝ)^2 +
-          2 * A 0 1 * (v 0 : ℝ) * (v 1 : ℝ) + A 1 1 * (v 1 : ℝ)^2 := by
-        intro hz
-        have hy' := intsq _ hz
-        by_cases hx : v 0 = 0
-        · rw [hx]; push_cast
-          nlinarith [mul_nonneg (le_trans hp.le hac) (sub_nonneg.mpr hy')]
-        · have hx' := intsq _ hx
-          nlinarith [mul_nonneg (show 0 ≤ A 0 0 - A 0 1 by linarith)
-              (show 0 ≤ (v 0 : ℝ)^2 + (v 1 : ℝ)^2 - 2 by linarith),
-            mul_nonneg (show 0 ≤ A 0 1 by linarith) (sq_nonneg ((v 0 : ℝ) + v 1)),
-            mul_nonneg (sub_nonneg.mpr hac) (sub_nonneg.mpr hy')]
-      fin_cases k
-      · by_cases hz : v 1 = 0
-        · have hx := intsq _ (hn.resolve_right (fun h => h hz))
-          rw [hz]; push_cast
-          nlinarith [mul_nonneg hp.le (sub_nonneg.mpr hx)]
-        · exact hac.trans (H hz)
-      · exact H (hy rfl)
-    · intro k hk
-      fin_cases k
-      · change 0 ≤ A 0 1; linarith
-      · exact ((by decide : ¬ ((1 : Fin 2).val + 1 < 2)) hk).elim
+  · intro g
+    exact ⟨ordered g 0 1 (by decide), mul_nonneg (by norm_num) (g.2.2 0 (by decide)),
+      (bounds g 0 1 (by decide)).2⟩
+  rintro ⟨ac,b,ba⟩
+  refine ⟨h, ?_, ?_⟩
+  · intro k v hv
+    have a := diagPos h 0
+    simp [quadForm, dotProduct, mulVec, Fin.sum_univ_two, symm h 0 1]
+    by_cases y : v 1 = 0
+    · obtain ⟨j,hj,hv'⟩ := tailNZ hv
+      fin_cases j
+      · change k ≤ 0 at hj
+        change v 0 ≠ 0 at hv'
+        have hk : k = 0 := by omega
+        rw [hk, y]
+        push_cast
+        nlinarith [mul_le_mul_of_nonneg_left (unitSq _ hv') a.le]
+      · exact (hv' y).elim
+    have s : 1 ≤ (v 0 : ℝ)^2 + (v 1 : ℝ)^2 := by nlinarith [unitSq _ y]
+    have t : 1 ≤ (v 0 : ℝ)^2 + (v 0 : ℝ) * v 1 + (v 1 : ℝ)^2 := by
+      by_cases x : v 0 = 0
+      · simpa [x] using unitSq _ y
+      nlinarith [unitSq _ x, unitSq _ y, sq_nonneg ((v 0 : ℝ) + v 1)]
+    have ck : C k k ≤ C 1 1 := by fin_cases k <;> simp [ac]
+    apply ck.trans
+    linarith [mul_le_mul_of_nonneg_left s (sub_nonneg.mpr ba),
+      mul_le_mul_of_nonneg_left t b, mul_le_mul_of_nonneg_left (unitSq _ y) (sub_nonneg.mpr ac)]
+  · intro k hk
+    fin_cases k
+    · change 0 ≤ C 0 1
+      linarith
+    · simp at hk
 
-theorem hermite (B : Matrix (Fin 2) (Fin 2) ℝ) (h : IsPosDef B)
-    (hac : B 0 0 ≤ B 1 1) (hl : -B 0 0 ≤ 2 * B 0 1) (hr : 2 * B 0 1 ≤ B 0 0) :
-    3 * (B 0 0 * B 1 1) ≤ 4 * B.det := by
-  rw [det_fin_two, symm h 0 1]
-  nlinarith [mul_nonneg (diag h 0).le (sub_nonneg.mpr hac),
-    mul_nonneg (sub_nonneg.mpr hr) (show 0 ≤ B 0 0 + 2 * B 0 1 by linarith)]
+abbrev ZM := Matrix (Fin 2) (Fin 2) ℤ
 
-theorem hex : ∃ A : Matrix (Fin 2) (Fin 2) ℝ,
-    IsMinkowskiReduced A ∧ 3 * (A 0 0 * A 1 1) = 4 * A.det := by
-  let A : Matrix (Fin 2) (Fin 2) ℝ := !![1, 1/2; 1/2, 1]
-  have h : IsPosDef A := by
-    refine ⟨?_, fun x hx => ?_⟩
-    · ext i j; fin_cases i <;> fin_cases j <;> rfl
-    · simp [A, quadForm, dotProduct, mulVec, Fin.sum_univ_two]
-      have hn : x 0 ≠ 0 ∨ x 1 ≠ 0 := by
-        by_contra! hh; apply hx; funext i; fin_cases i
-        exacts [hh.1, hh.2]
-      rcases hn with h0 | h1
-      · nlinarith [sq_pos_of_ne_zero h0, sq_nonneg (x 0 + x 1), sq_nonneg (x 1)]
-      · nlinarith [sq_pos_of_ne_zero h1, sq_nonneg (x 0 + x 1), sq_nonneg (x 0)]
-  exact ⟨A, (binary A h).2 (by norm_num [A]), by norm_num [A, det_fin_two_of]⟩
+noncomputable def cost (C : Matrix (Fin 2) (Fin 2) ℝ) := 2 * C 0 0 + C 1 1
 
-end OMA.P_mo_176033
-
-namespace OMA.P_mo_176033
-
-theorem cm {n} (A : Matrix (Fin n) (Fin n) ℝ) (U V : Matrix (Fin n) (Fin n) ℤ) :
-    congrAct A (U * V) = congrAct (congrAct A U) V := by
-  change congrAct A (U * V) = _
-  simp only [congrAct, show (U * V).map (Int.cast : ℤ → ℝ) =
-      U.map Int.cast * V.map Int.cast from Matrix.map_mul (f := Int.castRingHom ℝ),
-    transpose_mul, Matrix.mul_assoc]
-
-theorem cd (A : Matrix (Fin 2) (Fin 2) ℝ) (U : Matrix (Fin 2) (Fin 2) ℤ) (i : Fin 2) :
-    congrAct A U i i = quadForm A (fun j => (U j i : ℝ)) := by
-  simp [congrAct, quadForm, dotProduct, mulVec, Matrix.mul_apply, Fin.sum_univ_two]
-  ring
-
-theorem gauss (A : Matrix (Fin 2) (Fin 2) ℝ) (h : IsPosDef A) :
-    ∃ U : Matrix (Fin 2) (Fin 2) ℤ, U.det = 1 ∧
-      0 < congrAct A U 0 0 ∧ congrAct A U 0 0 ≤ congrAct A U 1 1 ∧
-      -(congrAct A U 0 0) ≤ 2 * congrAct A U 0 1 ∧ 2 * congrAct A U 0 1 ≤ congrAct A U 0 0 := by
-  let a := A 0 0
-  let b := A 0 1
-  let c := A 1 1
-  let d := a*c-b^2
-  have ha : 0 < a := diag h 0
-  have hc : 0 < c := diag h 1
-  have hd : 0 < d := by
-    let x : Fin 2 → ℝ := ![-b / a, 1]
-    have hx : x ≠ 0 := by intro he; have := congrFun he 1; norm_num [x] at this
-    have H := h.2 x hx
-    rw [qtwo h] at H
-    have E : a * quadForm A x = d := by
-      rw [qtwo h]; change a * (a * (-b/a)^2 + 2*b*(-b/a)*1 + c*1^2) = d
-      dsimp [d]; field_simp; ring
-    rw [← E]; exact mul_pos ha (h.2 x hx)
-  let f := fun U : Matrix (Fin 2) (Fin 2) ℤ => congrAct A U 0 0
-  let S := {U | U.det = 1 ∧ f U ≤ a}
-  obtain ⟨N, hN⟩ := exists_int_gt (1 + max (a*c/d) (a*a/d))
-  have bound (x y : ℤ) (hq : a * (x : ℝ)^2 + 2*b*(x : ℝ)*(y : ℝ) + c*(y : ℝ)^2 ≤ a) :
-      (x, y) ∈ Set.Icc (-N, -N) (N, N) := by
-    have Hx : (x : ℝ)^2 ≤ a*c/d := by
-      apply (le_div_iff₀ hd).2
-      nlinarith only [mul_le_mul_of_nonneg_left hq hc.le,
-        sq_nonneg (b * (x : ℝ) + c * (y : ℝ))]
-    have Hy : (y : ℝ)^2 ≤ a*a/d := by
-      apply (le_div_iff₀ hd).2
-      nlinarith only [mul_le_mul_of_nonneg_left hq ha.le,
-        sq_nonneg (a * (x : ℝ) + b * (y : ℝ))]
-    have hbnd (z : ℤ) (hz : (z : ℝ)^2 ≤ max (a*c/d) (a*a/d)) : -N ≤ z ∧ z ≤ N := by
-      have hh : |(z : ℝ)| ≤ 1 + (z : ℝ)^2 := by
-        nlinarith only [sq_nonneg (|(z : ℝ)| - 1), sq_abs (z : ℝ), abs_nonneg (z : ℝ)]
-      have hab := abs_le.mp (show |(z : ℝ)| ≤ N by linarith)
-      exact ⟨by exact_mod_cast hab.1, by exact_mod_cast hab.2⟩
-    obtain ⟨hx1,hx2⟩ := hbnd x (Hx.trans (le_max_left ..))
-    obtain ⟨hy1,hy2⟩ := hbnd y (Hy.trans (le_max_right ..))
-    exact ⟨⟨hx1,hy1⟩,⟨hx2,hy2⟩⟩
-  have hfin : (f '' S).Finite := by
-    let g := fun p : ℤ × ℤ => a*(p.1 : ℝ)^2 + 2*b*(p.1 : ℝ)*(p.2 : ℝ) + c*(p.2 : ℝ)^2
-    apply ((Set.finite_Icc (-N,-N) (N,N)).image g).subset
-    rintro _ ⟨U, hU, rfl⟩
-    have e : f U = g (U 0 0, U 1 0) := by simp [f, g, cd, qtwo h, a, b, c]
-    have he : g (U 0 0, U 1 0) ≤ a := e ▸ hU.2
-    exact ⟨(U 0 0, U 1 0), bound _ _ he, e.symm⟩
-  obtain ⟨U, hU⟩ := Set.Finite.exists_minimalFor' f S hfin
-    ⟨1, by simp [S, f, a, congrAct, map_one]⟩
-  have hmin (W : Matrix (Fin 2) (Fin 2) ℤ) (hw : W.det = 1) : f U ≤ f W := by
-    by_cases hh : f W ≤ a
-    · exact hU.le ⟨hw, hh⟩
-    · exact hU.1.2.trans (le_of_not_ge hh)
-  let B := congrAct A U
-  have hp := (pc h (Or.inl hU.1.1)).1
-  have hB : 0 < B 0 0 := diag hp 0
-  let t : ℤ := ⌊-(B 0 1) / B 0 0 + 1/2⌋
-  let T : Matrix (Fin 2) (Fin 2) ℤ := !![1,t;0,1]
-  let W := U * T
-  have hw : W.det = 1 := by simp [W, T, det_mul, hU.1.1, det_fin_two_of]
-  let C := congrAct A W
-  have he : C = congrAct B T := cm A U T
-  have e0 : C 0 0 = B 0 0 := by
-    rw [he]; simp [congrAct, T, Matrix.mul_apply, Fin.sum_univ_two]
-  have e1 : C 0 1 = B 0 1 + t * B 0 0 := by
-    rw [he]; simp [congrAct, T, Matrix.mul_apply, Fin.sum_univ_two]; ring
-  let J : Matrix (Fin 2) (Fin 2) ℤ := !![0,-1;1,0]
-  have hj : (W * J).det = 1 := by norm_num [det_mul, hw, J, det_fin_two_of]
-  have e2 : f (W * J) = C 1 1 := by
-    dsimp [f]; rw [cm]
-    change congrAct C J 0 0 = C 1 1
-    norm_num [congrAct, J, Matrix.mul_apply, Fin.sum_univ_two]
-  have h01 : C 0 0 ≤ C 1 1 := by rw [e0, ← e2]; exact hmin _ hj
-  have ht := Int.floor_le (-(B 0 1) / B 0 0 + 1/2)
-  have ht' := Int.lt_floor_add_one (-(B 0 1) / B 0 0 + 1/2)
-  have hu : (t : ℝ) - 1/2 ≤ -(B 0 1) / B 0 0 := by dsimp [t]; linarith
-  have hl : -(B 0 1) / B 0 0 ≤ (t : ℝ) + 1/2 := by dsimp [t]; linarith
-  refine ⟨W, hw, ?_, h01, ?_, ?_⟩
-  · change 0 < C 0 0; rwa [e0]
-  · change -C 0 0 ≤ 2 * C 0 1
-    rw [e0, e1]; linarith [(div_le_iff₀ hB).1 hl]
-  · change 2 * C 0 1 ≤ C 0 0
-    rw [e0, e1]; linarith [(le_div_iff₀ hB).1 hu]
-
-noncomputable def five : Matrix (Fin 5) (Fin 5) ℝ :=
-  !![1,1/2,1/2,1/2,1/2;1/2,1,1/16,1/16,1/16;1/2,1/16,1,1/16,1/16;
-     1/2,1/16,1/16,1,1/16;1/2,1/16,1/16,1/16,1]
-
-def poly5 {R : Type*} [CommRing R] (a b c d e : R) : R :=
-  16*a^2 + 16*a*(b+c+d+e) + 15*(b^2+c^2+d^2+e^2) + (b+c+d+e)^2
-
-theorem qfive (x : Fin 5 → ℝ) :
-    16 * quadForm five x = poly5 (x 0) (x 1) (x 2) (x 3) (x 4) := by
-  simp [five, poly5, quadForm, dotProduct, mulVec, Fin.sum_univ_succ]
-  ring
-
-theorem fivePos : IsPosDef five := by
-  refine ⟨?_, fun x hx => ?_⟩
-  · ext i j; fin_cases i <;> fin_cases j <;> rfl
-  · have H := qfive x
-    let a := x 0
-    let b := x 1
-    let c := x 2
-    let d := x 3
-    let e := x 4
-    have E : 16 * quadForm five x = 16*(a+(b+c+d+e)/2)^2 + 3*(b^2+c^2+d^2+e^2) +
-        3*((b-c)^2+(b-d)^2+(b-e)^2+(c-d)^2+(c-e)^2+(d-e)^2) := by
-      rw [H]; change poly5 a b c d e = _; unfold poly5; ring
-    by_contra! hz
-    have hf : a+(b+c+d+e)/2 = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 := by
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> by_contra hn <;>
-        nlinarith only [E, hz, sq_pos_of_ne_zero hn, sq_nonneg (a+(b+c+d+e)/2),
-          sq_nonneg b, sq_nonneg c, sq_nonneg d, sq_nonneg e, sq_nonneg (b-c), sq_nonneg (b-d),
-          sq_nonneg (b-e), sq_nonneg (c-d), sq_nonneg (c-e), sq_nonneg (d-e)]
-    apply hx
-    have ha : a = 0 := by linarith [hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2]
-    funext i; fin_cases i
-    exacts [ha, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2]
-
-def tf (i : Fin 3) : ℤ := (i.val : ℤ) - 1
-
-theorem tcase (z : ℤ) (hz : z = -1 ∨ z = 0 ∨ z = 1) : ∃ i, z = tf i := by
-  rcases hz with rfl|rfl|rfl
-  exacts [⟨0,rfl⟩, ⟨1,rfl⟩, ⟨2,rfl⟩]
-
-set_option maxHeartbeats 1000000 in
-theorem tcheck : ∀ a b c d e : Fin 3, (tf a ≠ 0 ∨ tf b ≠ 0 ∨ tf c ≠ 0 ∨ tf d ≠ 0 ∨ tf e ≠ 0) →
-    16 ≤ poly5 (tf a) (tf b) (tf c) (tf d) (tf e) := by
-  decide +kernel
-
-theorem obstruction :
-    IsPosDef five ∧ (∀ (k : Fin 5) (hk : k.1 + 1 < 5), 0 ≤ five k ⟨k.1 + 1, hk⟩) ∧
-    (∀ (k : Fin 5) (w : Fin 5 → ℤ), (∀ i, w i = -1 ∨ w i = 0 ∨ w i = 1) →
-      IsTailPrimitive k w → five k k ≤ quadForm five (fun i => (w i : ℝ))) ∧
-    ¬ IsMinkowskiReduced five := by
-  have hd : ∀ k, five k k = 1 := by intro k; fin_cases k <;> rfl
-  refine ⟨fivePos, ?_, ?_, ?_⟩
-  · intro k hk; fin_cases k <;> norm_num [five] at *
-  · intro k w hw ht
-    have hn : w 0 ≠ 0 ∨ w 1 ≠ 0 ∨ w 2 ≠ 0 ∨ w 3 ≠ 0 ∨ w 4 ≠ 0 := by
-      by_contra! hz
-      obtain ⟨v,hv⟩ := ht
-      simp [Fin.sum_univ_succ, hz.1, hz.2.1, hz.2.2.1, hz.2.2.2.1, hz.2.2.2.2] at hv
-    obtain ⟨a,ha⟩ := tcase _ (hw 0)
-    obtain ⟨b,hb⟩ := tcase _ (hw 1)
-    obtain ⟨c,hc⟩ := tcase _ (hw 2)
-    obtain ⟨d,hd'⟩ := tcase _ (hw 3)
-    obtain ⟨e,he⟩ := tcase _ (hw 4)
-    rw [ha,hb,hc,hd',he] at hn
-    have hi := tcheck a b c d e hn
-    have hr : (16 : ℝ) ≤ poly5 (tf a : ℝ) (tf b : ℝ) (tf c : ℝ) (tf d : ℝ) (tf e : ℝ) := by
-      unfold poly5 at hi ⊢; exact_mod_cast hi
-    have H := qfive (fun i => (w i : ℝ))
-    simp only [ha,hb,hc,hd',he] at H
-    rw [hd]; linarith
-  · intro h
-    let w : Fin 5 → ℤ := ![-2,1,1,1,1]
-    have h1 := h.2.1 0 w (tail 0 1 (by decide) w rfl)
-    have H := qfive (fun i => (w i : ℝ))
-    simp only [show w 0 = -2 from rfl, show w 1 = 1 from rfl, show w 2 = 1 from rfl,
-      show w 3 = 1 from rfl, show w 4 = 1 from rfl] at H
-    norm_num [poly5] at H
-    rw [hd] at h1
+lemma finiteCost (h : IsPosDef C) :
+    {U : ZM | U.det = 1 ∧ cost (congrAct C U) ≤ cost C}.Finite := by
+  have a := diagPos h 0
+  have c := diagPos h 1
+  have d : 0 < C.det := by
+    have e := h.2 ![-C 0 1, C 0 0] (by
+      intro he
+      have : C 0 0 = 0 := congrFun he 1
+      linarith)
+    simp [quadForm, dotProduct, mulVec, Fin.sum_univ_two, symm h 0 1] at e
+    rw [det_fin_two, symm h 0 1]
+    apply pos_of_mul_pos_right _ a.le
     linarith
+  obtain ⟨N,hn⟩ := exists_nat_gt ((C 0 0 + C 1 1) * cost C / C.det)
+  have hn' := (div_lt_iff₀ d).mp hn
+  let f : ZM → Fin 2 → Fin 2 → ℤ := fun U i j => U i j
+  apply ((Set.finite_Icc (fun _ _ : Fin 2 => -(N : ℤ)) (fun _ _ => (N : ℤ))).preimage
+    (show Function.Injective f from fun _ _ e => e).injOn).subset
+  intro U hu
+  obtain ⟨du,cu⟩ := hu
+  have p := (act U h (Or.inl du)).1
+  have bound (i j : Fin 2) : -(N : ℤ) ≤ U i j ∧ U i j ≤ N := by
+    have r : congrAct C U j j ≤ cost C := by
+      apply le_trans _ cu
+      unfold cost
+      fin_cases j <;> simp <;> linarith [diagPos p 0, diagPos p 1]
+    have m := mul_le_mul_of_nonneg_left r (add_pos a c).le
+    simp [congrAct, Matrix.mul_apply, Fin.sum_univ_two, symm h 0 1] at m
+    have z : ((U 0 j : ℝ)^2 + (U 1 j : ℝ)^2) * C.det < (N : ℝ) * C.det := by
+      rw [det_fin_two, symm h 0 1] at hn' ⊢
+      linarith [sq_nonneg (C 0 0 * (U 0 j : ℝ) + C 0 1 * U 1 j),
+        sq_nonneg (C 0 1 * (U 0 j : ℝ) + C 1 1 * U 1 j)]
+    have w : (U 0 j)^2 + (U 1 j)^2 < (N : ℤ) := by
+      exact_mod_cast (lt_of_mul_lt_mul_right z d.le)
+    fin_cases i <;> simp <;> constructor <;> nlinarith
+  exact ⟨fun i j => (bound i j).1, fun i j => (bound i j).2⟩
 
-end OMA.P_mo_176033
+lemma reduce (h : IsPosDef C) :
+    ∃ U : ZM, U.det = 1 ∧
+      0 < congrAct C U 0 0 ∧ congrAct C U 0 0 ≤ congrAct C U 1 1 ∧
+      -(congrAct C U 0 0) ≤ 2 * congrAct C U 0 1 ∧
+      2 * congrAct C U 0 1 ≤ congrAct C U 0 0 := by
+  obtain ⟨U,⟨du,cu⟩,mi⟩ := Set.exists_min_image _ (fun U => cost (congrAct C U))
+    (finiteCost h) ⟨1, by simp [congrAct, Matrix.map_one]⟩
+  let D := congrAct C U
+  have p := (act U h (Or.inl du)).1
+  have step (V : ZM) (dv : V.det = 1) : cost D ≤ cost (congrAct D V) := by
+    have e : congrAct D V = congrAct C (U * V) := by
+      simp [D, congrAct, map_mul_intCast, transpose_mul, Matrix.mul_assoc]
+    rw [e]
+    by_cases q : cost (congrAct C (U * V)) ≤ cost C
+    · exact mi _ ⟨by rw [det_mul, du, dv, one_mul], q⟩
+    exact le_trans cu (le_of_not_ge q)
+  refine ⟨U, du, diagPos p 0, ?_⟩
+  have s := step !![0,-1;1,0] (by norm_num [det_fin_two])
+  have l := step !![1,1;0,1] (by norm_num [det_fin_two])
+  have r := step !![1,-1;0,1] (by norm_num [det_fin_two])
+  have e : D 1 0 = D 0 1 := symm p 0 1
+  simp [cost, congrAct, Matrix.mul_apply, Fin.sum_univ_two, e] at s l r
+  change D 0 0 ≤ D 1 1 ∧ -D 0 0 ≤ 2 * D 0 1 ∧ 2 * D 0 1 ≤ D 0 0
+  refine ⟨?_, ?_, ?_⟩ <;> linarith
 
-open OMA.P_mo_176033
+lemma sharp : ∃ A : Matrix (Fin 2) (Fin 2) ℝ, IsMinkowskiReduced A ∧
+    3 * (A 0 0 * A 1 1) = 4 * A.det := by
+  let M : Matrix (Fin 2) (Fin 2) ℝ := !![2,1;1,2]
+  have p : IsPosDef M := by
+    refine ⟨by ext i j; fin_cases i <;> fin_cases j <;> rfl, fun x hx => ?_⟩
+    simp [M, quadForm, dotProduct, mulVec, Fin.sum_univ_two]
+    by_cases h : x 0 = 0
+    · have h' : x 1 ≠ 0 := by
+        intro e
+        apply hx
+        ext i
+        fin_cases i <;> assumption
+      rw [h]
+      nlinarith [sq_pos_of_ne_zero h']
+    nlinarith [sq_pos_of_ne_zero h, sq_nonneg (x 0 + x 1)]
+  exact ⟨M, (binary p).2 (by norm_num [M]), by norm_num [M, det_fin_two]⟩
+
+noncomputable def starM : Matrix (Fin 5) (Fin 5) ℝ :=
+  !![9,4,4,4,4;4,9,0,0,0;4,0,9,0,0;4,0,0,9,0;4,0,0,0,9]
+
+noncomputable def leaf (x y : ℝ) := 9*y^2 + 8*x*y
+
+lemma formula (x : Fin 5 → ℝ) :
+    quadForm starM x = 9*(x 0)^2 + leaf (x 0) (x 1) + leaf (x 0) (x 2) +
+      leaf (x 0) (x 3) + leaf (x 0) (x 4) := by
+  simp [starM, quadForm, leaf, dotProduct, mulVec, Fin.sum_univ_succ]
+  ring
+
+lemma starPos : IsPosDef starM := by
+  refine ⟨by ext i j; fin_cases i <;> fin_cases j <;> rfl, fun x hx => ?_⟩
+  rw [formula]
+  unfold leaf
+  have t : 0 < (x 0)^2 + (x 1)^2 + (x 2)^2 + (x 3)^2 + (x 4)^2 := by
+    obtain ⟨i,hi⟩ := Function.ne_iff.mp hx
+    change x i ≠ 0 at hi
+    fin_cases i <;> simp at hi <;> nlinarith [sq_pos_of_ne_zero hi]
+  linarith [sq_nonneg (x 0 + 2*x 1), sq_nonneg (x 0 + 2*x 2),
+    sq_nonneg (x 0 + 2*x 3), sq_nonneg (x 0 + 2*x 4)]
+
+lemma ternary (k : Fin 5) (w : Fin 5 → ℤ)
+    (hw : ∀ i, w i = -1 ∨ w i = 0 ∨ w i = 1) (hp : IsTailPrimitive k w) :
+    starM k k ≤ quadForm starM (fun i => (w i : ℝ)) := by
+  have dk : starM k k = 9 := by fin_cases k <;> rfl
+  rw [dk, formula]
+  by_cases z : w 0 = 0
+  · obtain ⟨i,_,hi⟩ := tailNZ hp
+    simp [leaf, z]
+    fin_cases i <;> simp [z] at hi <;> nlinarith [unitSq _ hi]
+  have g (i : Fin 5) : 0 ≤ leaf (w 0) (w i) := by
+    rcases hw 0 with e|e|e <;> rcases hw i with f|f|f <;> norm_num [leaf,e,f]
+  linarith [unitSq _ z, g 1, g 2, g 3, g 4]
+
+lemma obstruction : ¬ IsMinkowskiReduced starM := by
+  intro h
+  have t := test h 0 1 (by decide) ![-2,1,1,1,1] (by simp)
+  rw [formula] at t
+  change (9 : ℝ) ≤ 9 * ((-2 : ℤ) : ℝ)^2 +
+    leaf ((-2 : ℤ) : ℝ) ((1 : ℤ) : ℝ) + leaf ((-2 : ℤ) : ℝ) ((1 : ℤ) : ℝ) +
+    leaf ((-2 : ℤ) : ℝ) ((1 : ℤ) : ℝ) + leaf ((-2 : ℤ) : ℝ) ((1 : ℤ) : ℝ) at t
+  norm_num [leaf] at t
+
+end Reduction
+
+open Reduction
 
 theorem OMA.solution : type_of% @OMA.S_mo_176033.main := by
-  refine ⟨⟨fun A c hc hA => ps hc hA, fun A B hA hB => pa hA hB, fun A U hA hU => pc hA hU⟩,
-    ⟨?_, ?_, fun A hA => bounds hA⟩, ⟨binary, gauss, hermite, hex⟩, ⟨five, obstruction⟩⟩
-  · intro n A c hc hA
-    refine ⟨ps hc hA.1, fun k v hv => ?_, fun k hk => ?_⟩
-    · rw [qs]; exact mul_le_mul_of_nonneg_left (hA.2.1 k v hv) hc.le
-    · exact mul_nonneg hc.le (hA.2.2 k hk)
-  · intro n A B hA hB
-    refine ⟨pa hA.1 hB.1, fun k v hv => ?_, fun k hk => ?_⟩
-    · rw [qa]; exact add_le_add (hA.2.1 k v hv) (hB.2.1 k v hv)
-    · exact add_nonneg (hA.2.2 k hk) (hB.2.2 k hk)
+  refine ⟨⟨fun {_} _ => Reduction.scale, fun {_} _ _ => plus, fun {_} _ => act⟩,
+    ⟨?_, ?_, ?_⟩, ⟨fun _ h => binary h, fun _ h => Reduction.reduce h, ?_, sharp⟩,
+    ⟨starM, starPos, ?_, ternary, obstruction⟩⟩
+  · intro n A c hc h
+    refine ⟨Reduction.scale c hc h.1, ?_, fun k hk => mul_nonneg hc.le (h.2.2 k hk)⟩
+    intro k v hv
+    simpa [quadForm, smul_mulVec, dotProduct_smul] using
+      mul_le_mul_of_nonneg_left (h.2.1 k v hv) hc.le
+  · intro n A B h g
+    refine ⟨plus h.1 g.1, ?_, fun k hk => add_nonneg (h.2.2 k hk) (g.2.2 k hk)⟩
+    intro k v hv
+    simpa [quadForm, add_mulVec, dotProduct_add] using
+      add_le_add (h.2.1 k v hv) (g.2.1 k v hv)
+  · intro n A h
+    exact ⟨diagPos h.1, ordered h, bounds h⟩
+  · intro B h ac l r
+    rw [det_fin_two, Reduction.symm h 0 1]
+    nlinarith [mul_nonneg (sub_nonneg.mpr l) (sub_nonneg.mpr r),
+      mul_le_mul_of_nonneg_left ac (diagPos h 0).le]
+  · intro k hk
+    fin_cases k
+    · change (0 : ℝ) ≤ 4
+      norm_num
+    · exact le_rfl
+    · exact le_rfl
+    · exact le_rfl
+    · simp at hk

@@ -1,432 +1,203 @@
 import OMAReductions.R_ComplexityTheory_P_ne_NP_R4_H1_R2_H1_R1_H2_R1
-import Mathlib.NumberTheory.Bertrand
+import Mathlib
 
-/-!
-Proof of `ComplexityTheory.P_ne_NP.R4.H1.R2.H1.R1.H2.R1.H1`:
-Density of distinct `m`-bit prime pairs in `[2^m, 2^(m+1))` for `n ≥ 40` (`m = n / 2 ≥ 20`).
-Using the central binomial factorization split from Erdős's proof of Bertrand's postulate,
-we show `2^m ≤ 2 * (m + 1) * P`, where `P` is the number of primes in `(2^m, 2^(m+1)]`.
-Injecting distinct prime pairs + remaining bits into the target filtered Finset yields
-`2^(n + k) ≤ n^3 * card`.
+-- Credit: @zy32tang
+/-
+Use the central binomial coefficient to count primes in a dyadic
+interval. Encode two distinct primes by their low bits, leaving the
+extra bit fixed when n is odd. The auxiliary k bits are unrestricted.
 -/
 
-namespace Proof_R4_H1_R2_H1_R1_H2_R1_H1
+/-
+The small-prime estimates adapt the proof of `centralBinom_le_of_no_bertrand_prime`
+in Mathlib/NumberTheory/Bertrand.lean by Patrick Stevens and Bolton Bailey
+(Copyright (c) 2020 Patrick Stevens, Apache 2.0). We retain the prime factors in
+the dyadic interval and bound their contribution in terms of their count.
+-/
 
-open Nat
+open Finset
 
-private lemma sqrt_two_pow_succ_le (m : ℕ) :
-    Nat.sqrt (2 * 2 ^ m) ≤ 2 ^ ((m + 2) / 2) := by
-  have hsq : 2 * 2 ^ m ≤ (2 ^ ((m + 2) / 2)) ^ 2 := by
-    rw [show 2 * 2 ^ m = 2 ^ (m + 1) by rw [pow_succ]; ring, ← pow_mul]
-    exact Nat.pow_le_pow_right (by decide) (by omega)
-  exact le_trans (Nat.sqrt_le_sqrt hsq) (by rw [Nat.sqrt_eq'])
-
-private lemma six_mul_bound : ∀ m : ℕ, 20 ≤ m →
-    6 * (m + 2) * 2 ^ ((m + 2) / 2) ≤ 2 ^ m := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro hm
-    by_cases h20 : m = 20
-    · subst h20; decide
-    · by_cases h21 : m = 21
-      · subst h21; decide
-      · have hprev := ih (m - 2) (by omega) (by omega)
-        have hdiv : (m + 2) / 2 = (m - 2 + 2) / 2 + 1 := by omega
-        have hpow1 : 2 ^ ((m + 2) / 2) = 2 * 2 ^ ((m - 2 + 2) / 2) := by
-          rw [hdiv, pow_succ]; ring
-        have hpow2 : 2 ^ m = 4 * 2 ^ (m - 2) := by
-          have : m = (m - 2) + 2 := by omega
-          conv_lhs => rw [this, pow_add]
-          ring
-        rw [hpow1, hpow2]
-        have hlin : 6 * (m + 2) * 2 ≤ 4 * (6 * (m - 2 + 2)) := by omega
-        calc 6 * (m + 2) * (2 * 2 ^ ((m - 2 + 2) / 2))
-            = (6 * (m + 2) * 2) * 2 ^ ((m - 2 + 2) / 2) := by ring
-          _ ≤ (4 * (6 * (m - 2 + 2))) * 2 ^ ((m - 2 + 2) / 2) :=
-              Nat.mul_le_mul_right _ hlin
-          _ = 4 * (6 * (m - 2 + 2) * 2 ^ ((m - 2 + 2) / 2)) := by ring
-          _ ≤ 4 * 2 ^ (m - 2) := Nat.mul_le_mul_left 4 hprev
-
-private lemma centralBinom_le_with_primes (M : ℕ) (hM : 2 < M) :
-    M.centralBinom ≤
-      (2 * M) ^ Nat.sqrt (2 * M) * 4 ^ (2 * M / 3) *
-        (2 * M) ^ ((Finset.Ioc M (2 * M)).filter Nat.Prime).card := by
-  have hM_pos : 0 < M := by omega
-  have h2M_pos : 1 ≤ 2 * M := by omega
-  let f : ℕ → ℕ := fun x => x ^ M.centralBinom.factorization x
-  have hprod : M.centralBinom = ∏ x ∈ Finset.range (2 * M + 1), f x :=
-    M.prod_pow_factorization_centralBinom.symm
-  rw [hprod, ← Finset.prod_filter_mul_prod_filter_not (Finset.range (2 * M + 1)) (· ≤ 2 * M / 3)]
-  apply Nat.mul_le_mul
-  · -- First part: factors ≤ 2 * M / 3
-    have hsub : (Finset.range (2 * M + 1)).filter (· ≤ 2 * M / 3) = Finset.range (2 * M / 3 + 1) := by
-      ext x
-      simp only [Finset.mem_filter, Finset.mem_range]
+private lemma central_bound (M : ℕ) (hM : 2 < M) :
+    M.centralBinom ≤ (2*M)^(Nat.sqrt (2*M) + ((Ico M (2*M)).filter Nat.Prime).card) *
+      4^(2*M/3) := by
+  let L := (range (2 * M / 3 + 1)).filter Nat.Prime
+  let P := (Ico M (2 * M)).filter Nat.Prime
+  let f (p : ℕ) := p ^ M.centralBinom.factorization p
+  have sep : Disjoint L P := by
+    apply Finset.disjoint_left.mpr
+    intro p hp hq
+    have := mem_range.mp (mem_filter.mp hp).1
+    have := (mem_Ico.mp (mem_filter.mp hq).1).1
+    omega
+  have factors : M.centralBinom = (∏ p ∈ L, f p) * (∏ p ∈ P, f p) := by
+    rw [← prod_union sep]
+    refine (Eq.trans ?_ M.prod_pow_factorization_centralBinom).symm
+    apply Finset.prod_subset
+    · intro p hp
+      simp only [L, P, mem_union, mem_filter, mem_range, mem_Ico] at hp
+      rw [mem_range]
       omega
-    rw [hsub]
-    let S := (Finset.range (2 * M / 3 + 1)).filter Nat.Prime
-    have hS : ∏ x ∈ S, f x = ∏ x ∈ Finset.range (2 * M / 3 + 1), f x := by
-      refine Finset.prod_filter_of_ne fun p _ h => ?_
-      contrapose h; dsimp only [f]
-      rw [Nat.factorization_eq_zero_of_not_prime M.centralBinom h, pow_zero]
-    rw [← hS, ← Finset.prod_filter_mul_prod_filter_not S (· ≤ Nat.sqrt (2 * M))]
-    apply Nat.mul_le_mul
-    · refine (Finset.prod_le_prod' fun p _ => (?_ : f p ≤ 2 * M)).trans ?_
-      · exact Nat.pow_factorization_choose_le (by omega)
-      have hcard : (Finset.Icc 1 (Nat.sqrt (2 * M))).card = Nat.sqrt (2 * M) := by
-        rw [Nat.card_Icc, Nat.add_sub_cancel]
-      rw [Finset.prod_const]
-      refine Nat.pow_le_pow_right h2M_pos ((Finset.card_le_card fun x hx => ?_).trans hcard.le)
-      obtain ⟨h1, h2⟩ := Finset.mem_filter.1 hx
-      exact Finset.mem_Icc.mpr ⟨(Finset.mem_filter.1 h1).2.one_lt.le, h2⟩
-    · refine le_trans ?_ (primorial_le_four_pow (2 * M / 3))
-      refine (Finset.prod_le_prod' fun p hp => (?_ : f p ≤ p)).trans ?_
-      · obtain ⟨h1, h2⟩ := Finset.mem_filter.1 hp
-        have hp_prime : p.Prime := (Finset.mem_filter.1 h1).2
-        refine (Nat.pow_le_pow_right hp_prime.one_lt.le ?_).trans (pow_one p).le
-        exact Nat.factorization_choose_le_one (Nat.sqrt_lt'.mp (not_le.1 h2))
-      refine Finset.prod_le_prod_of_subset_of_one_le' (Finset.filter_subset _ _) ?_
-      exact fun p hp _ => (Finset.mem_filter.1 hp).2.one_lt.le
-  · -- Second part: factors > 2 * M / 3 reduce to primes in (M, 2 * M]
-    let Pset := (Finset.Ioc M (2 * M)).filter Nat.Prime
-    have hPeq : ∏ x ∈ Pset, f x = ∏ x ∈ (Finset.range (2 * M + 1)).filter (fun x => ¬ x ≤ 2 * M / 3), f x := by
-      apply Finset.prod_subset
-      · intro x hx
-        simp only [Pset, Finset.mem_filter, Finset.mem_Ioc, Finset.mem_range] at hx ⊢
-        exact ⟨by omega, by omega⟩
-      · intro x hx hxP
-        simp only [Finset.mem_filter, Finset.mem_range] at hx
-        simp only [Pset, Finset.mem_filter, Finset.mem_Ioc] at hxP
-        dsimp only [f]
-        by_cases hpr : x.Prime
-        · have hxM : x ≤ M := by
-            by_contra hgt
-            exact hxP ⟨⟨by omega, by omega⟩, hpr⟩
-          have h3x : 2 * M < 3 * x := by omega
-          rw [Nat.factorization_centralBinom_of_two_mul_self_lt_three_mul hM hxM h3x, pow_zero]
-        · rw [Nat.factorization_eq_zero_of_not_prime M.centralBinom hpr, pow_zero]
-    rw [← hPeq]
-    refine (Finset.prod_le_prod' fun p _ => (?_ : f p ≤ 2 * M)).trans ?_
-    · exact Nat.pow_factorization_choose_le (by omega)
-    rw [Finset.prod_const]
-
-private lemma prime_count_lower (m : ℕ) (hm : 20 ≤ m) :
-    2 ^ m ≤ 2 * (m + 1) * ((Finset.Ioc (2 ^ m) (2 * 2 ^ m)).filter Nat.Prime).card := by
-  set M := 2 ^ m
-  set P := ((Finset.Ioc M (2 * M)).filter Nat.Prime).card
-  have hM_ge : 512 ≤ M := le_trans (by decide : 512 ≤ 2 ^ 20) (Nat.pow_le_pow_right (by decide) hm)
-  have hlt := Nat.four_pow_lt_mul_centralBinom M (by omega)
-  have hcb := centralBinom_le_with_primes M (by omega)
-  have hcomb : 4 ^ M < M * ((2 * M) ^ Nat.sqrt (2 * M) * 4 ^ (2 * M / 3) * (2 * M) ^ P) :=
-    lt_of_lt_of_le hlt (Nat.mul_le_mul_left M hcb)
-  have h4M : 4 ^ M = 2 ^ (2 * M) := by
-    rw [show (4 : ℕ) = 2 ^ 2 by rfl, ← pow_mul]
-  have h2M : 2 * M = 2 ^ (m + 1) := by
-    dsimp only [M]; rw [pow_succ]; ring
-  have h4d : 4 ^ (2 * M / 3) = 2 ^ (2 * (2 * M / 3)) := by
-    rw [show (4 : ℕ) = 2 ^ 2 by rfl, ← pow_mul]
-  have hpow1 : (2 * M) ^ Nat.sqrt (2 * M) = 2 ^ ((m + 1) * Nat.sqrt (2 * M)) := by
-    rw [h2M, ← pow_mul]
-  have hpow2 : (2 * M) ^ P = 2 ^ ((m + 1) * P) := by
-    rw [h2M, ← pow_mul]
-  have hrhs : M * ((2 * M) ^ Nat.sqrt (2 * M) * 4 ^ (2 * M / 3) * (2 * M) ^ P) =
-      2 ^ (m + (m + 1) * Nat.sqrt (2 * M) + 2 * (2 * M / 3) + (m + 1) * P) := by
-    rw [hpow1, h4d, hpow2]
-    change 2 ^ m * (2 ^ ((m + 1) * Nat.sqrt (2 * M)) * 2 ^ (2 * (2 * M / 3)) * 2 ^ ((m + 1) * P)) = _
-    simp only [← pow_add, Nat.add_assoc]
-  rw [h4M, hrhs] at hcomb
-  have hexp : 2 * M < m + (m + 1) * Nat.sqrt (2 * M) + 2 * (2 * M / 3) + (m + 1) * P :=
-    (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp hcomb
-  have hsq : Nat.sqrt (2 * M) ≤ 2 ^ ((m + 2) / 2) := sqrt_two_pow_succ_le m
-  have hsmall : 6 * (m + (m + 1) * Nat.sqrt (2 * M)) ≤ M := by
-    have h1 : 6 * (m + (m + 1) * Nat.sqrt (2 * M)) ≤ 6 * (m + 2) * 2 ^ ((m + 2) / 2) := by
-      have hpos : 1 ≤ 2 ^ ((m + 2) / 2) := Nat.one_le_pow _ 2 (by decide)
-      have hmul : (m + 1) * Nat.sqrt (2 * M) ≤ (m + 1) * 2 ^ ((m + 2) / 2) :=
-        Nat.mul_le_mul_left _ hsq
-      have hm1 : m ≤ 1 * 2 ^ ((m + 2) / 2) := by
-        have h2 : m / 2 + 1 ≤ (m + 2) / 2 := by omega
-        have h3 : 2 * (m / 2 + 1) ≤ 2 ^ (m / 2 + 1) := by
-          have htwo : ∀ k : ℕ, 1 ≤ k → 2 * k ≤ 2 ^ k := by
-            intro k; induction k with
-            | zero => intro h; omega
-            | succ t ih =>
-              intro _
-              cases t with
-              | zero => decide
-              | succ u => have := ih (by omega); rw [pow_succ]; omega
-          exact htwo (m / 2 + 1) (by omega)
-        have h4 : 2 ^ (m / 2 + 1) ≤ 2 ^ ((m + 2) / 2) := Nat.pow_le_pow_right (by decide) h2
+    intro p hp hnot
+    unfold f
+    by_cases prime : p.Prime
+    · have ne : p ≠ 2 * M := by
+        rintro rfl
+        have := prime.eq_one_or_self_of_dvd 2 (dvd_mul_right 2 M)
         omega
+      rw [mem_range] at hp
+      simp only [L, P, mem_union, mem_filter, mem_range, mem_Ico, prime, and_true] at hnot
+      rw [Nat.factorization_centralBinom_of_two_mul_self_lt_three_mul hM
+        (show p ≤ M by omega) (by omega), pow_zero]
+    · rw [Nat.factorization_eq_zero_of_not_prime _ prime, pow_zero]
+  have crude (p : ℕ) : f p ≤ 2 * M := Nat.pow_factorization_choose_le (by omega)
+  have high : (∏ p ∈ P, f p) ≤ (2 * M) ^ P.card := by
+    simpa only [prod_const] using (prod_le_prod' (s := P) fun p _ => crude p)
+  have low : (∏ p ∈ L, f p) ≤ (2 * M) ^ Nat.sqrt (2 * M) * 4 ^ (2 * M / 3) := by
+    rw [← prod_filter_mul_prod_filter_not L (· ≤ Nat.sqrt (2 * M))]
+    apply Nat.mul_le_mul
+    · refine (prod_le_prod' fun p _ => crude p).trans ?_
+      rw [prod_const]
+      apply Nat.pow_le_pow_right (by omega)
+      have sub : L.filter (· ≤ Nat.sqrt (2 * M)) ⊆ Icc 1 (Nat.sqrt (2 * M)) := by
+        intro p hp
+        obtain ⟨hl, hs⟩ := mem_filter.mp hp
+        exact mem_Icc.mpr ⟨(mem_filter.mp hl).2.pos, hs⟩
+      simpa using card_le_card sub
+    · refine le_trans ?_ (primorial_le_four_pow (2 * M / 3))
+      refine (prod_le_prod' fun p hp => (?_ : f p ≤ p)).trans ?_
+      · obtain ⟨hl, hs⟩ := mem_filter.mp hp
+        refine (Nat.pow_le_pow_right (mem_filter.mp hl).2.pos ?_).trans (pow_one p).le
+        exact Nat.factorization_choose_le_one (Nat.sqrt_lt'.mp (not_le.mp hs))
+      refine prod_le_prod_of_subset_of_one_le' (filter_subset _ _) ?_
+      exact fun p hp _ => (mem_filter.mp hp).2.pos
+  rw [factors, pow_add, mul_right_comm ((2 * M) ^ Nat.sqrt (2 * M))]
+  exact Nat.mul_le_mul low high
+
+private def valBits (bs : List Bool) : ℕ :=
+  bs.foldl (fun j b => 2 * j + cond b 1 0) 0
+
+private def halves (bs : List Bool) : ℕ × ℕ :=
+  let n := bs.length / 2
+  (2 ^ n + valBits (bs.take n), 2 ^ n + valBits ((bs.drop n).take n))
+
+private lemma valBits_exists (m j : ℕ) (hj : j < 2 ^ m) :
+    ∃ bs : List Bool, bs.length = m ∧ valBits bs = j := by
+  induction m generalizing j with
+  | zero =>
+    rw [pow_zero] at hj
+    exact ⟨[], rfl, show 0 = j by omega⟩
+  | succ m ih =>
+    rw [pow_succ] at hj
+    obtain ⟨bs, hlen, hval⟩ := ih (j / 2) (by omega)
+    let b := decide (j % 2 = 1)
+    have hb : (cond b 1 0 : ℕ) = j % 2 := by
+      by_cases h : j % 2 = 1 <;> simp [b, h]
+      omega
+    refine ⟨bs ++ [b], by simp [hlen], ?_⟩
+    unfold valBits
+    rw [List.foldl_append]
+    change 2 * valBits bs + cond b 1 0 = j
+    rw [hval, hb]
+    omega
+
+private lemma halves_count (n k : ℕ) :
+    let P := (Ico (2 ^ (n / 2)) (2 * 2 ^ (n / 2))).filter Nat.Prime
+    P.card * (P.card - 1) * 2 ^ k ≤
+      (univ.filter (fun z : (Fin n → Bool) × (Fin k → Bool) =>
+        let a := halves (List.ofFn z.1)
+        a.1.Prime ∧ a.2.Prime ∧ a.1 ≠ a.2)).card := by
+  intro P
+  have word (p : ℕ) (hp : p ∈ P) :
+      ∃ bs : List Bool, bs.length = n / 2 ∧ 2 ^ (n / 2) + valBits bs = p := by
+    obtain ⟨h₁, h₂⟩ := mem_Ico.mp (mem_filter.mp hp).1
+    obtain ⟨bs, hl, hv⟩ := valBits_exists (n / 2) (p - 2 ^ (n / 2)) (by omega)
+    exact ⟨bs, hl, by rw [hv, Nat.add_sub_of_le h₁]⟩
+  have asFn (bs : List Bool) (m : ℕ) (h : bs.length = m) :
+      ∃ f : Fin m → Bool, List.ofFn f = bs := by
+    subst m
+    exact ⟨bs.get, List.ofFn_get bs⟩
+  have hc : (P.offDiag ×ˢ (univ : Finset (Fin k → Bool))).card =
+      P.card * (P.card - 1) * 2 ^ k := by
+    simp [Nat.mul_sub]
+  rw [← hc]
+  refine card_le_card_of_surjOn (fun z => (halves (List.ofFn z.1), z.2)) ?_
+  rintro ⟨⟨p, q⟩, g⟩ h
+  obtain ⟨hp, hq, hne⟩ := mem_offDiag.mp (mem_product.mp h).1
+  obtain ⟨a, ha, ea⟩ := word p hp
+  obtain ⟨b, hb, eb⟩ := word q hq
+  let pad := List.replicate (n % 2) false
+  obtain ⟨f, hf⟩ := asFn (a ++ (b ++ pad)) n (by simp [ha, hb, pad]; omega)
+  have enc : halves (List.ofFn f) = (p, q) := by
+    unfold halves
+    rw [List.length_ofFn]
+    simp only [hf, List.take_left' ha, List.drop_left' ha, List.take_left' hb, ea, eb]
+  refine ⟨(f, g), mem_filter.mpr ⟨mem_univ _, ?_⟩, ?_⟩
+  · simp only [enc]
+    exact ⟨(mem_filter.mp hp).2, (mem_filter.mp hq).2, hne⟩
+  · exact Prod.ext enc rfl
+
+/-- In a dyadic interval, retain enough primes even after excluding one
+specified operand. The square-root term comes from small prime powers. -/
+private lemma prime_count (m : ℕ) (hm : 20 ≤ m) :
+    let M := 2 ^ m
+    let P := (Ico M (2*M)).filter Nat.Prime
+    M ≤ 4 * (m+1) * (P.card - 1) := by
+  intro M P
+  have large : 32 * (m+1)^2 ≤ 2^m := by
+    clear P M
+    induction m, hm using Nat.le_induction with
+    | base => decide
+    | succ m hm ih =>
+      rw [pow_succ 2 m]
       nlinarith
-    exact le_trans h1 (six_mul_bound m hm)
-  have hmul_P : 2 * (m + 1) * P = 2 * ((m + 1) * P) := by ring
+  change 32 * (m+1)^2 ≤ M at large
+  have hM : 4 ≤ M := by nlinarith
+  have hs : 4 * (m+1) * Nat.sqrt (2*M) ≤ M := by
+    apply (Nat.pow_le_pow_iff_left (by decide : 2 ≠ 0)).mp
+    calc
+      _ = 16 * (m+1)^2 * Nat.sqrt (2*M)^2 := by ring
+      _ ≤ 16 * (m+1)^2 * (2*M) := Nat.mul_le_mul_left _ (Nat.sqrt_le' _)
+      _ = (32 * (m+1)^2) * M := by ring
+      _ ≤ M^2 := by rw [sq M]; exact Nat.mul_le_mul_right M large
+  have first : 4^M < M * ((2*M)^(Nat.sqrt (2*M) + P.card) * 4^(2*M/3)) :=
+    (Nat.four_pow_lt_mul_centralBinom M hM).trans_le
+      (Nat.mul_le_mul_left _ (central_bound M (by omega)))
+  have lower : 2*M < m + ((m+1)*(Nat.sqrt (2*M) + P.card) + 2*(2*M/3)) := by
+    apply (Nat.pow_lt_pow_iff_right (by decide : 1 < (2 : ℕ))).mp
+    rw [pow_add, pow_add, pow_mul, pow_mul, pow_mul, pow_succ' 2 m]
+    exact first
+  rw [mul_add] at lower
+  have slack : 12 * (2*m+1) ≤ M := by nlinarith only [large, Nat.zero_le m, Nat.zero_le (m^2)]
+  rw [mul_assoc 4 (m+1) (Nat.sqrt (2*M))] at hs
+  rw [mul_assoc, Nat.mul_sub, mul_one]
   omega
 
-private def bitsOf (m : ℕ) (v : ℕ) : Fin m → Bool :=
-  fun i => Nat.testBit v (m - 1 - i.val)
-
-private lemma value_ofFn_bitsOf :
-    ∀ (m v : ℕ), v < 2 ^ m →
-      (List.ofFn (bitsOf m v)).foldl (fun j b => 2 * j + cond b 1 0) 0 = v := by
-  intro m
-  induction m with
-  | zero => intro v hv; simp at hv; simp [hv]
-  | succ m ih =>
-    intro v hv
-    have hshift : ∀ (l : List Bool) (a : ℕ),
-        l.foldl (fun acc b => 2 * acc + cond b 1 0) a =
-          a * 2 ^ l.length + l.foldl (fun acc b => 2 * acc + cond b 1 0) 0 := by
-      intro l
-      induction l with
-      | nil => intro a; simp
-      | cons b rest ihr =>
-        intro a
-        simp only [List.foldl_cons, List.length_cons, Nat.mul_zero, Nat.zero_add]
-        rw [ihr (2 * a + cond b 1 0), ihr (cond b 1 0), pow_succ]
-        ring
-    rw [List.ofFn_succ]
-    simp only [List.foldl_cons, Nat.mul_zero, Nat.zero_add]
-    rw [hshift, List.length_ofFn]
-    have htail : (fun i : Fin m => bitsOf (m + 1) v i.succ) = bitsOf m (v % 2 ^ m) := by
-      funext i
-      dsimp only [bitsOf, Fin.val_succ]
-      have hidx : m + 1 - 1 - (i.val + 1) = m - 1 - i.val := by omega
-      rw [hidx, Nat.testBit_mod_two_pow]
-      have hlt : m - 1 - i.val < m := by omega
-      simp [hlt]
-    rw [htail, ih (v % 2 ^ m) (Nat.mod_lt v (Nat.two_pow_pos m))]
-    have hmsb : bitsOf (m + 1) v 0 = decide (v / 2 ^ m = 1) := by
-      dsimp only [bitsOf]
-      simp only [Fin.val_zero]
-      have hsub : m + 1 - 1 - 0 = m := by omega
-      rw [hsub, Nat.testBit_eq_decide_div_mod_eq]
-      have hdiv : v / 2 ^ m < 2 := by
-        rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos m)]
-        simpa [pow_succ, Nat.mul_comm] using hv
-      have hmod : (v / 2 ^ m) % 2 = v / 2 ^ m := Nat.mod_eq_of_lt hdiv
-      rw [hmod]
-    rw [hmsb]
-    have hlt2 : v / 2 ^ m < 2 := by
-      rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos m)]
-      simpa [pow_succ, Nat.mul_comm] using hv
-    have hdiv : v / 2 ^ m = 0 ∨ v / 2 ^ m = 1 := by
-      cases hq : v / 2 ^ m with
-      | zero => left; rfl
-      | succ k =>
-        rw [hq] at hlt2
-        have hk : k = 0 := by omega
-        right; omega
-    have hmod_div := Nat.div_add_mod v (2 ^ m)
-    rcases hdiv with h0 | h1
-    · rw [h0] at hmod_div ⊢; simp at hmod_div ⊢; omega
-    · rw [h1] at hmod_div ⊢; simp at hmod_div ⊢; omega
-
-end Proof_R4_H1_R2_H1_R1_H2_R1_H1
-
-open Proof_R4_H1_R2_H1_R1_H2_R1_H1
+private lemma pair_count (n : ℕ) (hn : 40 ≤ n) :
+    let M := 2 ^ (n/2)
+    let P := (Ico M (2*M)).filter Nat.Prime
+    2^n ≤ n^3 * (P.card * (P.card-1)) := by
+  intro M P
+  have h : M ≤ 4 * (n/2+1) * (P.card-1) := prime_count (n/2) (by omega)
+  have a : M ≤ 4 * n * (P.card-1) :=
+    h.trans (Nat.mul_le_mul_right _ (by omega))
+  have b : M ≤ 4 * n * P.card := a.trans (Nat.mul_le_mul_left _ (Nat.sub_le _ _))
+  calc
+    2^n ≤ 2^(1+n/2+n/2) := Nat.pow_le_pow_right (by decide) (by omega)
+    _ = 2 * (M*M) := by rw [add_assoc, pow_add, pow_one, pow_add]
+    _ ≤ 2 * ((4*n*P.card) * (4*n*(P.card-1))) := Nat.mul_le_mul_left 2 (Nat.mul_le_mul b a)
+    _ = 32 * (n^2 * (P.card * (P.card-1))) := by ring
+    _ ≤ n * (n^2 * (P.card * (P.card-1))) := Nat.mul_le_mul_right _ (by omega)
+    _ = _ := by ring
 
 theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R4_H1_R2_H1_R1_H2_R1.H1 := by
   intro n k hn
-  set m := n / 2
-  have hm : 20 ≤ m := by omega
-  set M := 2 ^ m
-  set Pset := (Finset.Ioc M (2 * M)).filter Nat.Prime
-  set P := Pset.card
-  have hP_lb : M ≤ 2 * (m + 1) * P := prime_count_lower m hm
-  have hM_ge : 1048576 ≤ M := le_trans (by decide : 1048576 ≤ 2 ^ 20) (Nat.pow_le_pow_right (by decide) hm)
-  have hP_ge : 2 ≤ P := by
-    by_contra hlt
-    push_neg at hlt
-    have hP1 : P ≤ 1 := by omega
-    have : M ≤ 2 * (m + 1) := by nlinarith
-    have h2 : 2 * (m + 1) < M := by
-      have h6 := six_mul_bound m hm
-      have hpos : 1 ≤ 2 ^ ((m + 2) / 2) := Nat.one_le_pow _ 2 (by decide)
-      dsimp only [M]
-      nlinarith
-    omega
-  -- Target Finset
-  let value : List Bool → ℕ := fun bs => bs.foldl (fun j b => 2 * j + cond b 1 0) 0
-  let operands : List Bool → ℕ × ℕ := fun bs =>
-    let half := bs.length / 2
-    (2 ^ half + value (bs.take half), 2 ^ half + value ((bs.drop half).take half))
-  let target : Finset ((Fin n → Bool) × (Fin k → Bool)) :=
-    @Finset.filter ((Fin n → Bool) × (Fin k → Bool)) (fun z =>
-      let bs := List.ofFn z.1
-      let a := (operands bs).1
-      let b := (operands bs).2
-      a.Prime ∧ b.Prime ∧ a ≠ b)
-      (fun _ => Classical.propDecidable _) Finset.univ
-  -- Domain Finset: distinct prime pairs × remaining (n - 2*m) bits × k coin bits
-  let pairs : Finset (ℕ × ℕ) := (Pset ×ˢ Pset).filter (fun p => p.1 ≠ p.2)
-  let remBits : Finset (Fin (n - 2 * m) → Bool) := Finset.univ
-  let coinBits : Finset (Fin k → Bool) := Finset.univ
-  let dom : Finset ((ℕ × ℕ) × (Fin (n - 2 * m) → Bool) × (Fin k → Bool)) :=
-    pairs ×ˢ (remBits ×ˢ coinBits)
-  let emb : ((ℕ × ℕ) × (Fin (n - 2 * m) → Bool) × (Fin k → Bool)) →
-      (Fin n → Bool) × (Fin k → Bool) := fun ⟨⟨a, b⟩, r, c⟩ =>
-    (fun i : Fin n =>
-      if h1 : i.val < m then bitsOf m (a - M) ⟨i.val, h1⟩
-      else if h2 : i.val < 2 * m then bitsOf m (b - M) ⟨i.val - m, by omega⟩
-      else r ⟨i.val - 2 * m, by omega⟩,
-     c)
-  have hemb_mem : ∀ x ∈ dom, emb x ∈ target := by
-    rintro ⟨⟨a, b⟩, r, c⟩ hx
-    simp only [dom, pairs, remBits, coinBits, Finset.mem_product, Finset.mem_filter,
-      Finset.mem_univ, and_true, true_and] at hx
-    obtain ⟨⟨ha, hb⟩, hab⟩ := hx
-    simp only [Pset, Finset.mem_filter, Finset.mem_Ioc] at ha hb
-    have ha_lt : a < 2 * M := by
-      rcases lt_or_eq_of_le ha.1.2 with h | h
-      · exact h
-      · exfalso
-        have hnot : ¬ (2 * M).Prime := Nat.not_prime_mul (by decide) (by omega)
-        exact hnot (h ▸ ha.2)
-    have hb_lt : b < 2 * M := by
-      rcases lt_or_eq_of_le hb.1.2 with h | h
-      · exact h
-      · exfalso
-        have hnot : ¬ (2 * M).Prime := Nat.not_prime_mul (by decide) (by omega)
-        exact hnot (h ▸ hb.2)
-    have htake : (List.ofFn (emb ((a, b), r, c)).1).take m = List.ofFn (bitsOf m (a - M)) := by
-      apply List.ext_getElem
-      · simp [m]; omega
-      · intro i hi1 hi2
-        simp only [List.getElem_take, List.getElem_ofFn, emb]
-        have hi : i < m := by simpa using hi2
-        rw [dif_pos hi]
-    have hdrop : ((List.ofFn (emb ((a, b), r, c)).1).drop m).take m = List.ofFn (bitsOf m (b - M)) := by
-      apply List.ext_getElem
-      · simp [m]; omega
-      · intro i hi1 hi2
-        simp only [List.getElem_take, List.getElem_drop, List.getElem_ofFn, emb]
-        have hi : i < m := by simpa using hi2
-        have hnot1 : ¬ (m + i < m) := by omega
-        have h2 : m + i < 2 * m := by omega
-        rw [dif_neg hnot1, dif_pos h2]
-        congr 1
-        exact Fin.ext (by dsimp only; omega)
-    have hvalA : value ((List.ofFn (emb ((a, b), r, c)).1).take m) = a - M := by
-      rw [htake]; exact value_ofFn_bitsOf m (a - M) (by omega)
-    have hvalB : value (((List.ofFn (emb ((a, b), r, c)).1).drop m).take m) = b - M := by
-      rw [hdrop]; exact value_ofFn_bitsOf m (b - M) (by omega)
-    simp only [target, Finset.mem_filter, Finset.mem_univ, true_and, operands, List.length_ofFn]
-    have hop1 : M + value ((List.ofFn (emb ((a, b), r, c)).1).take m) = a := by
-      rw [hvalA]; omega
-    have hop2 : M + value (((List.ofFn (emb ((a, b), r, c)).1).drop m).take m) = b := by
-      rw [hvalB]; omega
-    exact ⟨by simpa [m, M, hop1] using ha.2, by simpa [m, M, hop2] using hb.2,
-      by simpa [m, M, hop1, hop2] using hab⟩
-  have hemb_inj : Set.InjOn emb dom := by
-    rintro ⟨⟨a1, b1⟩, r1, c1⟩ hx1 ⟨⟨a2, b2⟩, r2, c2⟩ hx2 heq
-    have hc : c1 = c2 := congrArg Prod.snd heq
-    have hf : (emb ((a1, b1), r1, c1)).1 = (emb ((a2, b2), r2, c2)).1 := congrArg Prod.fst heq
-    simp only [Finset.mem_coe, dom, pairs, remBits, coinBits, Finset.mem_product, Finset.mem_filter,
-      Finset.mem_univ, and_true] at hx1 hx2
-    obtain ⟨⟨ha1, hb1⟩, _⟩ := hx1
-    obtain ⟨⟨ha2, hb2⟩, _⟩ := hx2
-    simp only [Pset, Finset.mem_filter, Finset.mem_Ioc] at ha1 hb1 ha2 hb2
-    have hlt_prime : ∀ p, M < p → p ≤ 2 * M → p.Prime → p < 2 * M := fun p _ hle hpr => by
-      rcases lt_or_eq_of_le hle with h | h
-      · exact h
-      · exfalso; exact (Nat.not_prime_mul (by decide) (by omega)) (h ▸ hpr)
-    have ha1_lt := hlt_prime a1 ha1.1.1 ha1.1.2 ha1.2
-    have ha2_lt := hlt_prime a2 ha2.1.1 ha2.1.2 ha2.2
-    have hb1_lt := hlt_prime b1 hb1.1.1 hb1.1.2 hb1.2
-    have hb2_lt := hlt_prime b2 hb2.1.1 hb2.1.2 hb2.2
-    have hba : bitsOf m (a1 - M) = bitsOf m (a2 - M) := by
-      funext i
-      have hfi := congrFun hf ⟨i.val, by have := i.isLt; omega⟩
-      simpa [emb, i.isLt] using hfi
-    have hbb : bitsOf m (b1 - M) = bitsOf m (b2 - M) := by
-      funext i
-      have hfi := congrFun hf ⟨m + i.val, by have := i.isLt; omega⟩
-      have h1 : ¬ (m + i.val < m) := by omega
-      have h2 : m + i.val < 2 * m := by have := i.isLt; omega
-      simp only [emb, dif_neg h1, dif_pos h2] at hfi
-      have hfin : (⟨m + i.val - m, by omega⟩ : Fin m) = i := Fin.ext (by dsimp only; omega)
-      simpa [hfin] using hfi
-    have hr : r1 = r2 := by
-      funext i
-      have hfi := congrFun hf ⟨2 * m + i.val, by have := i.isLt; omega⟩
-      have h1 : ¬ (2 * m + i.val < m) := by omega
-      have h2 : ¬ (2 * m + i.val < 2 * m) := by omega
-      simp only [emb, dif_neg h1, dif_neg h2] at hfi
-      have hfin : (⟨2 * m + i.val - 2 * m, by omega⟩ : Fin (n - 2 * m)) = i := Fin.ext (by dsimp only; omega)
-      simpa [hfin] using hfi
-    have ha_eq : a1 = a2 := by
-      have h1 := value_ofFn_bitsOf m (a1 - M) (by omega)
-      have h2 := value_ofFn_bitsOf m (a2 - M) (by omega)
-      rw [hba] at h1
-      omega
-    have hb_eq : b1 = b2 := by
-      have h1 := value_ofFn_bitsOf m (b1 - M) (by omega)
-      have h2 := value_ofFn_bitsOf m (b2 - M) (by omega)
-      rw [hbb] at h1
-      omega
-    subst ha_eq; subst hb_eq; subst hr; subst hc; rfl
-  have hcard_le : dom.card ≤ target.card :=
-    Finset.card_le_card_of_injOn emb hemb_mem hemb_inj
-  have hpairs_card : pairs.card = P * (P - 1) := by
-    let diag := Pset.image (fun x => (x, x))
-    have hdiag_sub : diag ⊆ Pset ×ˢ Pset := by
-      intro p hp
-      simp only [diag, Finset.mem_image] at hp
-      obtain ⟨x, hx, rfl⟩ := hp
-      exact Finset.mem_product.mpr ⟨hx, hx⟩
-    have hpairs_eq : pairs = (Pset ×ˢ Pset) \ diag := by
-      ext ⟨x, y⟩
-      simp only [pairs, diag, Finset.mem_filter, Finset.mem_product, Finset.mem_sdiff,
-        Finset.mem_image, Prod.mk.injEq]
-      constructor
-      · rintro ⟨⟨hx, hy⟩, hne⟩
-        refine ⟨⟨hx, hy⟩, ?_⟩
-        rintro ⟨a, _, rfl, rfl⟩
-        exact hne rfl
-      · rintro ⟨⟨hx, hy⟩, hnot⟩
-        refine ⟨⟨hx, hy⟩, ?_⟩
-        intro hxy; subst hxy
-        exact hnot ⟨x, hx, rfl, rfl⟩
-    have hdiag_card : diag.card = P :=
-      Finset.card_image_of_injective _ (fun _ _ h => (Prod.mk.inj h).1)
-    rw [hpairs_eq, Finset.card_sdiff_of_subset hdiag_sub, Finset.card_product, hdiag_card]
-    change P * P - P = P * (P - 1)
-    rw [Nat.mul_sub_one]
-  have hdom_card : dom.card = P * (P - 1) * 2 ^ (n - 2 * m) * 2 ^ k := by
-    simp only [dom, Finset.card_product, hpairs_card, remBits, coinBits,
-      Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
-    ring
-  have hmain : 2 ^ (2 * m) ≤ n ^ 3 * (P * (P - 1)) := by
-    have hP_sq : M ^ 2 ≤ 4 * (m + 1) ^ 2 * P ^ 2 := by
-      have := Nat.pow_le_pow_left hP_lb 2
-      calc M ^ 2 ≤ (2 * (m + 1) * P) ^ 2 := this
-        _ = 4 * (m + 1) ^ 2 * P ^ 2 := by ring
-    have hP_half : P ^ 2 ≤ 2 * (P * (P - 1)) := by
-      have : P ≤ 2 * (P - 1) := by omega
-      calc P ^ 2 = P * P := by ring
-        _ ≤ P * (2 * (P - 1)) := Nat.mul_le_mul_left P this
-        _ = 2 * (P * (P - 1)) := by ring
-    have h8 : 8 * (m + 1) ^ 2 ≤ n ^ 3 := by
-      have hm_le : m + 1 ≤ n := by omega
-      have hsq : (m + 1) ^ 2 ≤ n ^ 2 := Nat.pow_le_pow_left hm_le 2
-      have h8n : 8 * (m + 1) ^ 2 ≤ 8 * n ^ 2 := Nat.mul_le_mul_left 8 hsq
-      have h8n2 : 8 * n ^ 2 ≤ n * n ^ 2 := Nat.mul_le_mul_right (n ^ 2) (by omega)
-      have hcube : n * n ^ 2 = n ^ 3 := by ring
-      omega
-    have h2m : 2 ^ (2 * m) = M ^ 2 := by dsimp only [M]; rw [← pow_mul, Nat.mul_comm]
-    rw [h2m]
-    calc M ^ 2 ≤ 4 * (m + 1) ^ 2 * P ^ 2 := hP_sq
-      _ ≤ 4 * (m + 1) ^ 2 * (2 * (P * (P - 1))) := Nat.mul_le_mul_left _ hP_half
-      _ = 8 * (m + 1) ^ 2 * (P * (P - 1)) := by ring
-      _ ≤ n ^ 3 * (P * (P - 1)) := Nat.mul_le_mul_right _ h8
-  have hpow_split : 2 ^ (n + k) = 2 ^ (2 * m) * 2 ^ (n - 2 * m) * 2 ^ k := by
-    rw [← pow_add, ← pow_add]
-    congr 1; omega
-  rw [hpow_split]
-  calc 2 ^ (2 * m) * 2 ^ (n - 2 * m) * 2 ^ k
-      ≤ n ^ 3 * (P * (P - 1)) * 2 ^ (n - 2 * m) * 2 ^ k :=
-        Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hmain)
-    _ = n ^ 3 * (P * (P - 1) * 2 ^ (n - 2 * m) * 2 ^ k) := by ring
-    _ = n ^ 3 * dom.card := by rw [hdom_card]
-    _ ≤ n ^ 3 * target.card := Nat.mul_le_mul_left _ hcard_le
+  let P := (Ico (2^(n/2)) (2*2^(n/2))).filter Nat.Prime
+  rw [pow_add]
+  refine le_trans (Nat.mul_le_mul_right (2^k) (pair_count n hn)) ?_
+  change n^3 * (P.card * (P.card-1)) * 2^k ≤ _
+  rw [mul_assoc]
+  apply Nat.mul_le_mul_left
+  refine (halves_count n k).trans (card_le_card ?_)
+  intro z hz
+  simp only [mem_filter] at hz ⊢
+  exact hz

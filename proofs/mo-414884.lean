@@ -1,167 +1,129 @@
 import OMAStatements.S_mo_414884
 
-open OMA.S_mo_414884
-open scoped DirectSum BigOperators
-
 namespace OMA.P_mo_414884
+open OMA.S_mo_414884 Polynomial
 
-variable {V : ℕ × ℤ → Type} [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
+variable (V : ℕ × ℤ → Type) [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
 
-private theorem raises_mul {S T : Operator V} {i k : ℕ} {j l : ℤ}
-    (hS : Raises V S i j) (hT : Raises V T k l) :
-    Raises V (S * T) (i + k) (j + l) := by
-  intro b x
-  obtain ⟨y, hy⟩ := hT b x
-  obtain ⟨z, hz⟩ := hS (shift b k l) y
-  have he : shift (shift b k l) i j = shift b (i + k) (j + l) := by
-    simp [shift, add_comm, add_left_comm]
-  rw [← he]
-  exact ⟨z, by rw [Module.End.mul_apply, hy, hz]⟩
+def Supp (T : Operator V) (i : ℕ) (j : ℤ) : Prop :=
+  ∀ (b : ℕ × ℤ) (x : V b) (c : ℕ × ℤ), c ≠ shift b i j →
+    T (DirectSum.lof ℝ _ V b x) c = 0
 
-private theorem raises_sum {ι : Type} (s : Finset ι) (F : ι → Operator V) {i : ℕ} {j : ℤ}
-    (hF : ∀ a ∈ s, Raises V (F a) i j) :
-    Raises V (∑ a ∈ s, F a) i j := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    intro b x
-    exact ⟨0, by simp⟩
-  | @insert a s ha ih =>
-    intro b x
-    obtain ⟨y, hy⟩ := hF a (Finset.mem_insert_self a s) b x
-    obtain ⟨z, hz⟩ := ih (fun c hc => hF c (Finset.mem_insert_of_mem hc)) b x
-    exact ⟨y + z, by rw [Finset.sum_insert ha]; simp only [LinearMap.add_apply, hy, hz, map_add]⟩
+variable {V}
 
-private theorem raises_coeff_mul_self (P : Polynomial (Operator V))
-    (hP : ∀ i : ℕ, Raises V (P.coeff i) i (1 - (i : ℤ))) (n : ℕ) :
-    Raises V ((P * P).coeff n) n (2 - (n : ℤ)) := by
-  rw [Polynomial.coeff_mul]
-  apply raises_sum
-  intro p hp
-  have he : p.1 + p.2 = n := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-  have hi : (1 - (p.1 : ℤ)) + (1 - (p.2 : ℤ)) = 2 - (n : ℤ) := by
-    omega
-  simpa only [he, hi] using raises_mul (hP p.1) (hP p.2)
+lemma supp_of_raises {T : Operator V} {i : ℕ} {j : ℤ} (h : Raises V T i j) : Supp V T i j := by
+  intro b x c hc
+  obtain ⟨y, hy⟩ := h b x
+  rw [hy, DirectSum.lof_eq_of]
+  exact DirectSum.of_eq_of_ne _ _ _ hc
 
-private theorem total_eq_sum (P : Polynomial (Operator V)) :
-    total V P = ∑ i ∈ P.support, P.coeff i := by
-  simp [total, Polynomial.eval_eq_sum, Polynomial.sum_def]
+lemma supp_comp {T1 T2 : Operator V} {i k i' : ℕ} {j l j' : ℤ} (h1 : Raises V T1 i j)
+    (h2 : Supp V T2 k l) (hi : i' = i + k) (hj : j' = j + l) : Supp V (T2 * T1) i' j' := by
+  intro b x c hc
+  obtain ⟨y, hy⟩ := h1 b x
+  rw [Module.End.mul_apply, hy]
+  apply h2
+  intro h
+  apply hc
+  rw [h, hi, hj]
+  simp only [shift, Prod.mk.injEq]
+  constructor <;> ring
 
-private theorem eq_zero_of_total_eq_zero (Q : Polynomial (Operator V)) (w : ℤ)
-    (hQ : ∀ i : ℕ, Raises V (Q.coeff i) i (w - (i : ℤ))) (h : total V Q = 0) :
-    Q = 0 := by
-  classical
-  apply Polynomial.ext
-  intro n
-  rw [Polynomial.coeff_zero]
-  by_cases hn : n ∈ Q.support
-  · apply DirectSum.linearMap_ext
-    intro b
-    apply LinearMap.ext
-    intro x
-    let u := DirectSum.lof ℝ _ V b x
-    let v := shift b n (w - (n : ℤ))
-    let proj := DirectSum.component ℝ _ V v
-    obtain ⟨y, hy⟩ := hQ n b x
-    change Q.coeff n u = 0
-    change Q.coeff n u = DirectSum.lof ℝ _ V v y at hy
-    have hz := congrArg (fun T : Operator V => proj (T u)) h
-    rw [total_eq_sum] at hz
-    change proj ((∑ i ∈ Q.support, Q.coeff i) u) = proj ((0 : Operator V) u) at hz
-    simp only [LinearMap.sum_apply, map_sum, LinearMap.zero_apply, map_zero] at hz
-    have hs : (∑ i ∈ Q.support, proj (Q.coeff i u)) = proj (Q.coeff n u) := by
-      refine Finset.sum_eq_single_of_mem n hn ?_
-      intro i _ hi
-      obtain ⟨z, hzi⟩ := hQ i b x
-      change Q.coeff i u = DirectSum.lof ℝ _ V (shift b i (w - (i : ℤ))) z at hzi
-      have hdeg : shift b i (w - (i : ℤ)) ≠ v := by
-        intro he
-        have hfst := congrArg Prod.fst he
-        exact hi (Nat.add_left_cancel hfst)
-      rw [hzi]
-      change DirectSum.component ℝ _ V v
-        (DirectSum.lof ℝ _ V (shift b i (w - (i : ℤ))) z) = 0
-      simp [DirectSum.component.of, hdeg]
-    rw [hs, hy] at hz
-    have hy0 : y = 0 := by
-      simpa [proj] using hz
-    rw [hy, hy0, map_zero]
-  · exact Polynomial.notMem_support_iff.mp hn
+lemma supp_sum {ι : Type} (s : Finset ι) (T : ι → Operator V) {i : ℕ} {j : ℤ}
+    (h : ∀ p ∈ s, Supp V (T p) i j) : Supp V (∑ p ∈ s, T p) i j := by
+  intro b x c hc
+  rw [LinearMap.sum_apply, DirectSum.sum_apply]
+  exact Finset.sum_eq_zero fun p hp => h p hp b x c hc
 
-private theorem total_mul (P Q : Polynomial (Operator V)) :
-    total V (P * Q) = total V P * total V Q := by
-  unfold total Polynomial.eval
-  exact Polynomial.eval₂_mul_noncomm _ _ (fun _ => Commute.one_right _)
+lemma expand4 (f : ℕ × ℕ → Operator V) (n : ℕ) :
+    ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (n + 4), f p =
+      f (0, n + 4) + f (n + 4, 0) + (f (1, n + 3) + f (n + 3, 1)) +
+        ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n, f (p.1 + 2, p.2 + 2) := by
+  rw [Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ',
+    Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ']
+  abel
 
-private theorem coeff_sq_zero (P : Polynomial (Operator V)) :
-    (P * P).coeff 0 = P.coeff 0 * P.coeff 0 := by
-  simp [Polynomial.coeff_mul]
-
-private theorem coeff_sq_one (P : Polynomial (Operator V)) :
-    (P * P).coeff 1 = P.coeff 0 * P.coeff 1 + P.coeff 1 * P.coeff 0 := by
-  rw [Polynomial.coeff_mul]
-  simp [Finset.Nat.sum_antidiagonal_succ (n := 0)]
-
-private theorem coeff_sq_two (P : Polynomial (Operator V)) :
-    (P * P).coeff 2 = P.coeff 0 * P.coeff 2 + P.coeff 2 * P.coeff 0 +
+lemma ce_iff (P : Polynomial (Operator V)) :
+    ComponentEquations V P ↔ ∀ n, (P * P).coeff n = 0 := by
+  have h0 : (P * P).coeff 0 = P.coeff 0 * P.coeff 0 := by
+    rw [coeff_mul]; simp
+  have h1 : (P * P).coeff 1 = P.coeff 0 * P.coeff 1 + P.coeff 1 * P.coeff 0 := by
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_succ]; simp
+  have h2 : (P * P).coeff 2 = P.coeff 0 * P.coeff 2 + P.coeff 2 * P.coeff 0 +
       P.coeff 1 * P.coeff 1 := by
-  rw [Polynomial.coeff_mul]
-  simp only [Finset.Nat.sum_antidiagonal_succ (n := 1),
-    Finset.Nat.sum_antidiagonal_succ (n := 0), Finset.Nat.antidiagonal_zero,
-    Finset.sum_singleton]
-  ac_rfl
-
-private theorem coeff_sq_three (P : Polynomial (Operator V)) :
-    (P * P).coeff 3 = P.coeff 0 * P.coeff 3 + P.coeff 3 * P.coeff 0 +
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ]
+    simp; abel
+  have h3 : (P * P).coeff 3 = P.coeff 0 * P.coeff 3 + P.coeff 3 * P.coeff 0 +
       (P.coeff 1 * P.coeff 2 + P.coeff 2 * P.coeff 1) := by
-  rw [Polynomial.coeff_mul]
-  simp only [Finset.Nat.sum_antidiagonal_succ (n := 2),
-    Finset.Nat.sum_antidiagonal_succ (n := 1), Finset.Nat.sum_antidiagonal_succ (n := 0),
-    Finset.Nat.antidiagonal_zero, Finset.sum_singleton]
-  ac_rfl
-
-private theorem coeff_sq_higher (P : Polynomial (Operator V)) (n : ℕ) :
-    (P * P).coeff (n + 4) = P.coeff 0 * P.coeff (n + 4) + P.coeff (n + 4) * P.coeff 0 +
-      (P.coeff 1 * P.coeff (n + 3) + P.coeff (n + 3) * P.coeff 1) +
-      (∑ p ∈ Finset.HasAntidiagonal.antidiagonal n, P.coeff (p.1 + 2) * P.coeff (p.2 + 2)) := by
-  rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_succ (n := n + 3),
-    Finset.Nat.sum_antidiagonal_succ (n := n + 2),
-    Finset.Nat.sum_antidiagonal_succ' (n := n + 1),
-    Finset.Nat.sum_antidiagonal_succ' (n := n)]
-  change P.coeff 0 * P.coeff (n + 4) +
-    (P.coeff 1 * P.coeff (n + 3) +
-      (P.coeff (n + 4) * P.coeff 0 +
-        (P.coeff (n + 3) * P.coeff 1 +
-          ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n, P.coeff (p.1 + 2) * P.coeff (p.2 + 2)))) = _
-  ac_rfl
-
-theorem mul_self_eq_zero_iff (P : Polynomial (Operator V))
-    (hP : ∀ i : ℕ, Raises V (P.coeff i) i (1 - (i : ℤ))) :
-    total V P * total V P = 0 ↔ ComponentEquations V P := by
-  rw [← total_mul]
-  have hs : total V (P * P) = 0 ↔ P * P = 0 := by
-    refine ⟨eq_zero_of_total_eq_zero (P * P) 2 (raises_coeff_mul_self P hP), ?_⟩
-    intro h
-    simp [h, total]
-  rw [hs]
-  unfold ComponentEquations
-  simp only [← coeff_sq_zero, ← coeff_sq_one, ← coeff_sq_two, ← coeff_sq_three, ← coeff_sq_higher]
-  constructor
-  · intro h
-    simp [h]
-  · rintro ⟨h0, h1, h2, h3, h4⟩
-    apply Polynomial.ext
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_succ, Finset.Nat.sum_antidiagonal_succ,
+      Finset.Nat.sum_antidiagonal_succ]
+    simp; abel
+  have h4 : ∀ n, (P * P).coeff (n + 4) = P.coeff 0 * P.coeff (n + 4) +
+      P.coeff (n + 4) * P.coeff 0 + (P.coeff 1 * P.coeff (n + 3) + P.coeff (n + 3) * P.coeff 1) +
+      ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n, P.coeff (p.1 + 2) * P.coeff (p.2 + 2) := by
     intro n
-    rw [Polynomial.coeff_zero]
+    rw [coeff_mul, expand4 (fun p => P.coeff p.1 * P.coeff p.2)]
+  simp only [ComponentEquations]
+  constructor
+  · rintro ⟨e0, e1, e2, e3, e4⟩ n
     match n with
-    | 0 => exact h0
-    | 1 => exact h1
-    | 2 => exact h2
-    | 3 => exact h3
-    | n + 4 => exact h4 n
+    | 0 => rw [h0]; exact e0
+    | 1 => rw [h1]; exact e1
+    | 2 => rw [h2]; exact e2
+    | 3 => rw [h3]; exact e3
+    | n + 4 => rw [h4]; exact e4 n
+  · intro h
+    refine ⟨?_, ?_, ?_, ?_, fun n => ?_⟩
+    · rw [← h0]; exact h 0
+    · rw [← h1]; exact h 1
+    · rw [← h2]; exact h 2
+    · rw [← h3]; exact h 3
+    · rw [← h4]; exact h (n + 4)
+
+lemma total_sq (P : Polynomial (Operator V)) : total V P * total V P = (P * P).eval 1 := by
+  simp only [total, Polynomial.eval]
+  rw [Polynomial.eval₂_mul_noncomm]
+  intro k
+  exact Commute.one_right _
 
 end OMA.P_mo_414884
 
 theorem OMA.solution : type_of% @OMA.S_mo_414884.main := by
-  intro V _ _ P hP
-  exact OMA.P_mo_414884.mul_self_eq_zero_iff P hP
+  intro V _ _ P hR
+  rw [OMA.P_mo_414884.ce_iff, OMA.P_mo_414884.total_sq]
+  constructor
+  · intro h n
+    have hS : ∀ m, OMA.P_mo_414884.Supp V ((P * P).coeff m) m (2 - m) := by
+      intro m
+      rw [Polynomial.coeff_mul]
+      apply OMA.P_mo_414884.supp_sum
+      intro p hp
+      rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+      exact OMA.P_mo_414884.supp_comp (hR p.2) (OMA.P_mo_414884.supp_of_raises (hR p.1))
+        (by omega) (by rw [← hp]; push_cast; ring)
+    by_cases hn : n ≤ (P * P).natDegree
+    swap
+    · exact Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    refine DirectSum.linearMap_ext ℝ fun b => LinearMap.ext fun x => ?_
+    simp only [LinearMap.comp_apply, LinearMap.zero_apply]
+    refine DFinsupp.ext fun c => ?_
+    rw [DirectSum.zero_apply]
+    by_cases hc : c = OMA.S_mo_414884.shift b n (2 - n)
+    · subst hc
+      have h1 := congrArg (fun T : OMA.S_mo_414884.Operator V =>
+        T (DirectSum.lof ℝ _ V b x) (OMA.S_mo_414884.shift b n (2 - n))) h
+      simp only [Polynomial.eval_eq_sum_range, one_pow, mul_one, LinearMap.sum_apply, DirectSum.sum_apply, LinearMap.zero_apply,
+        DirectSum.zero_apply] at h1
+      rw [Finset.sum_eq_single n] at h1
+      · exact h1
+      · intro m _ hmn
+        apply hS m
+        simp only [OMA.S_mo_414884.shift, ne_eq, Prod.mk.injEq, not_and]
+        intro h'
+        omega
+      · intro hn'
+        exact absurd (Finset.mem_range.2 (by omega)) hn'
+    · exact hS n b x c hc
+  · intro h
+    have : P * P = 0 := Polynomial.ext fun n => by simpa using h n
+    rw [this, Polynomial.eval_zero]

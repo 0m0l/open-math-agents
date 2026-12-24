@@ -26,7 +26,7 @@ on:
       dry_run: { description: "Check and report in the job log only (no merge, credit or comment)", type: boolean, default: false }
       credit_only: { description: "Send the credit of a batch already merged again (e.g. once the site lists statements it added); without a pull request, the held credit that became due", type: boolean, default: false }
       site_release: { description: "Receipt number of a site submission quarantined for lapsed claims: release it to the queue (docs/site-submissions.md); nothing else runs", required: false }
-      lane: { description: "A site lane alone (site-0 to site-6, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml)", required: false }
+      lane: { description: "A site lane alone (site-0 to site-6, tools/site_lane.sh) in its own concurrency group; started by the loop's shard 0 and by the lane's previous run. gate: the site gate's workers (site-gate.yml). mirror: the accept mirror (tools/accept_mirror.sh; off unless the variable SITE_ACCEPT_MIRROR is 1)", required: false }
       after_failure: { description: "A loop or site lane started once after its previous run failed before work (a clone or setup step): if this one fails so too, it does not restart after setup failure again", required: false }
       empties: { description: "A site lane's run under the site lane split: how many of the lane's runs in a row before it found nothing for the checking server (set by the lane's previous run; from 3 the lane's next run starts after a pause, and at SITE_LANE_MAX_EMPTIES (8) the lane stops starting itself)", required: false }
 permissions:
@@ -66,7 +66,8 @@ jobs:
     # (the input lane=gate: the site gate's workers, the job gate below, instead; lane=gate with pr, dry_run, credit_only
     # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
-    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
+    # (the input lane=mirror: the accept mirror, the job accept_mirror below, instead; the same rule as gate)
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((inputs.lane != 'gate' && inputs.lane != 'mirror' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
     runs-on: ubuntu-latest
     # The lane on a new checking server (SITE_AX_LANE, docs/checking-boxes.md): one job at a time, whatever the variable
     # becomes meanwhile (a second lane named waits for the first one's run to end). Any other job: a group of its own,
@@ -212,6 +213,7 @@ jobs:
         # queue. A lane whose time ran out starts its next run itself (Start this lane again). Best effort: a few
         # seconds, never the shard's failure; a lane not started now is started by the next loop run. The site gate too
         # (lane gate, site-gate.yml) while the repository variable SITE_GATE_WORKERS is over 0: its plan reads its switches.
+        # The accept mirror too (lane mirror, the job accept_mirror) while the repository variable SITE_ACCEPT_MIRROR is 1.
         if: ${{ matrix.shard == 0 && !inputs.lane && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 3
@@ -219,6 +221,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GATE_WORKERS: ${{ vars.SITE_GATE_WORKERS || '0' }}
           LANE_COUNT: ${{ vars.SITE_LANE_COUNT || '2' }}
+          ACCEPT_MIRROR: ${{ vars.SITE_ACCEPT_MIRROR || '0' }}
         run: |
           if ! runs=$(timeout 30 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json displayTitle,status --jq \
             '.[] | select(.status != "completed") | .displayTitle'); then
@@ -228,7 +231,8 @@ jobs:
           # (the first SITE_LANE_COUNT lanes: the variable, default 2, clamped to 1..6; 7: site-6 too; not a number: 2)
           nl=2; [[ ${LANE_COUNT:-} =~ ^[0-9]{1,3}$ ]] && nl=$(( 10#$LANE_COUNT )); (( nl >= 1 )) || nl=1; (( nl <= 7 )) || nl=6
           lanes=""; for l in $SITE_LANES; do [[ $l =~ ^site-([0-9])$ ]] && (( ${BASH_REMATCH[1]} < nl )) && lanes="$lanes $l"; done
-          for lane in $lanes $gate; do
+          mirror=""; [[ $ACCEPT_MIRROR == 1 ]] && mirror=mirror
+          for lane in $lanes $gate $mirror; do
             if grep -qxF "batch-pr site lane $lane" <<< "$runs"; then echo "$lane: a run is queued or running"; continue; fi
             for t in 1 2; do
               d0=$(date +%s)
@@ -294,10 +298,12 @@ jobs:
           g_bulk() { GIT_NO_LAZY_FETCH=1 timeout -k 10 900 git "$@"; }
           checkout_sparse() {
             local dir=$1
+            # Artifact take needs actions/checkout first. Keep that trusted checkout when only WS needs a fallback.
+            [[ ! -d $GITHUB_WORKSPACE/.git ]] || return 0
             git -C "$dir" sparse-checkout set tools data .github
             timeout -k 10 180 git -C "$dir" checkout -q main
             git -C "$dir" remote set-url origin "$URL"
-            # GITHUB_WORKSPACE is empty before actions/checkout on these GitHub-hosted runners.
+            # A caller without an existing checkout must provide an empty workspace.
             [[ -z $(ls -A "$GITHUB_WORKSPACE") ]] || { echo 'bootstrap workspace is not empty'; return 1; }
             shopt -s dotglob
             mv "$dir"/* "$GITHUB_WORKSPACE/"
@@ -618,47 +624,16 @@ jobs:
               for inc in m['chain']:
                   print(inc['from'], inc['to'], inc['sha256'], inc['size'], inc['url'])
           OMA_BOOTSTRAP_EOF
-      - name: Main from the mirror
-        id: mirror
-        if: ${{ env.OMA_MIRROR_URL != '' }}
-        continue-on-error: true
-        timeout-minutes: 25
-        env:
-          URL: https://github.com/${{ github.repository }}
-          OMA_MIRROR_R2_READ_KEY_ID: ${{ secrets.OMA_MIRROR_R2_READ_KEY_ID }}
-          OMA_MIRROR_R2_READ_SECRET: ${{ secrets.OMA_MIRROR_R2_READ_SECRET }}
-        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror
-      - uses: actions/cache/restore@v4
-        id: mirror_cache
-        if: ${{ env.OMA_MIRROR_URL != '' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') }}
-        continue-on-error: true
-        timeout-minutes: 10
-        with:
-          path: /mnt/oma/ws/.git
-          key: oma-ws-v1-${{ steps.mirror_boot.outputs.day }}
-          restore-keys: oma-ws-v1-
-      - name: Main from the fallback cache
-        id: mirror_cache_use
-        if: ${{ env.OMA_MIRROR_URL != '' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache.outputs.cache-matched-key != '' }}
-        continue-on-error: true
-        timeout-minutes: 25
-        env:
-          URL: https://github.com/${{ github.repository }}
-          RESTORED: ${{ steps.mirror_cache.outputs.cache-matched-key }}
-          TODAY: ${{ steps.mirror_boot.outputs.day }}
-          WS_FETCH_BUDGET: "200"
-        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" cache
       # END mirror bootstrap
       - uses: actions/checkout@v4
         id: co1
-        if: ${{ env.OMA_MIRROR_URL == '' || ((steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache_use.outputs.ok != '1') }}
         continue-on-error: true
         # Git itself waits and tries again after an HTTP 429 (22 Dec: one refused blob fetch of the sparse checkout killed
         # the job; the action retries its fetch only). Git counts the first request: 2 more tries, 60 s apart or the
         # server's Retry-After, up to 300 s each.
         # (22 Dec, 09:10-09:40Z: GitHub refused about one checkout in four, and a refused one ended the lane until the
         # loop's next run: site-1 and site-3 with these retries on. So a failed checkout is done again, twice, after a
-        # pause; only the third failure fails the job.)
+        # pause; the third failure fails the job unless the configured mirror/cache recovers its checkout.)
         env:
           GIT_HTTP_MAX_RETRIES: '3'
           GIT_HTTP_RETRY_AFTER: '60'
@@ -694,7 +669,9 @@ jobs:
         if: ${{ steps.co2.outcome == 'failure' }}
         run: d=$(( 180 + RANDOM % 120 )); echo "::warning title=batch-pr::the checkout of main failed; try 3 in $d s"; sleep "$d"
       - uses: actions/checkout@v4
+        id: co3
         if: ${{ steps.co2.outcome == 'failure' }}
+        continue-on-error: ${{ env.OMA_MIRROR_URL != '' }}
         env:
           GIT_HTTP_MAX_RETRIES: '3'
           GIT_HTTP_RETRY_AFTER: '60'
@@ -707,6 +684,53 @@ jobs:
             tools
             data
             .github
+      # BEGIN checkout recovery (tools/mirror_workflow.py)
+      - name: Recover checkout from the mirror
+        id: co_mirror
+        if: ${{ env.OMA_MIRROR_URL != '' && steps.co3.outcome == 'failure' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          URL: https://github.com/${{ github.repository }}
+          OMA_MIRROR_R2_READ_KEY_ID: ${{ secrets.OMA_MIRROR_R2_READ_KEY_ID }}
+          OMA_MIRROR_R2_READ_SECRET: ${{ secrets.OMA_MIRROR_R2_READ_SECRET }}
+        run: |
+          # A failed checkout can leave .git and partial files; none is a successful trusted checkout.
+          shopt -s dotglob nullglob
+          rm -rf -- "${GITHUB_WORKSPACE:?}/"*
+          bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror
+      - uses: actions/cache/restore@v4
+        id: co_cache
+        if: ${{ env.OMA_MIRROR_URL != '' && steps.co3.outcome == 'failure' && (steps.co_mirror.outcome != 'success' || steps.co_mirror.outputs.ok != '1') }}
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ steps.mirror_boot.outputs.day }}
+          restore-keys: oma-ws-v1-
+      - name: Recover checkout from the fallback cache
+        id: co_cache_use
+        if: ${{ env.OMA_MIRROR_URL != '' && steps.co3.outcome == 'failure' && (steps.co_mirror.outcome != 'success' || steps.co_mirror.outputs.ok != '1') && steps.co_cache.outputs.cache-matched-key != '' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          URL: https://github.com/${{ github.repository }}
+          RESTORED: ${{ steps.co_cache.outputs.cache-matched-key }}
+          TODAY: ${{ steps.mirror_boot.outputs.day }}
+          WS_FETCH_BUDGET: "200"
+        run: |
+          # A failed mirror can leave .git before the sparse checkout files finish moving.
+          shopt -s dotglob nullglob
+          rm -rf -- "${GITHUB_WORKSPACE:?}/"*
+          bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" cache
+      - name: Require a recovered checkout
+        id: co_ready
+        if: ${{ env.OMA_MIRROR_URL != '' && steps.co3.outcome == 'failure' }}
+        env:
+          READY: ${{ (steps.co_mirror.outcome == 'success' && steps.co_mirror.outputs.ok == '1') || (steps.co_cache_use.outcome == 'success' && steps.co_cache_use.outputs.ok == '1') }}
+        run: |
+          [[ $READY == true ]] || { echo "::error title=batch-pr::checkout retries and mirror/cache checkout recovery failed"; exit 1; }
+      # END checkout recovery
       - name: Check the site lanes started
         # (the lanes Start the site lanes dispatched, ~60 s on: a run that failed to start, startup_failure, dispatched
         # again once, tools/lane_dispatch.sh; best effort, never the shard's failure)
@@ -818,11 +842,11 @@ jobs:
       # First, the clone main-clone.yml gives out every two hours (the artifact oma-ws-clone, .github/main_clone.sh): the
       # day's save is too old within hours (23 Dec: main moves on by about 500 commits an hour, 1 GB a day, and the 200 s
       # below bring two or three hours of it). It goes on through the same checks and fetch. None, not a good one, or the
-      # repository variable MAIN_CLONE_ARTIFACT=0: the day's save, as before; a job that started from it saves none
+      # repository variable MAIN_CLONE_ARTIFACT=0: the mirror if configured, then the day's save; an artifact job saves none
       # (main-clone.yml renews the day's save itself, every other day)
       - name: Main's clone from main-clone's artifact
         id: ws_art
-        if: ${{ steps.stagger.outputs.past != '1' && (vars.MAIN_CLONE_ARTIFACT || '1') != '0' && env.OMA_MIRROR_URL == '' }}
+        if: ${{ (env.OMA_MIRROR_URL == '' || steps.co3.outcome != 'failure') && steps.stagger.outputs.past != '1' && (vars.MAIN_CLONE_ARTIFACT || '1') != '0' }}
         continue-on-error: true
         timeout-minutes: 32
         env:
@@ -865,6 +889,41 @@ jobs:
           TODAY: ${{ steps.ws_day.outputs.day }}
           URL: https://github.com/${{ github.repository }}
         run: bash tools/ws_cache_fetch.sh
+      # An artifact/cache rejected by ws_reuse: try the configured mirror, then its day-cache fallback, before a whole clone.
+      # BEGIN mirror fallback (tools/mirror_workflow.py)
+      - name: Main from the mirror
+        id: mirror
+        if: ${{ env.OMA_MIRROR_URL != '' && steps.co3.outcome != 'failure' && steps.stagger.outputs.past != '1' && steps.ws_reuse.outputs.ok != '1' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          URL: https://github.com/${{ github.repository }}
+          OMA_MIRROR_R2_READ_KEY_ID: ${{ secrets.OMA_MIRROR_R2_READ_KEY_ID }}
+          OMA_MIRROR_R2_READ_SECRET: ${{ secrets.OMA_MIRROR_R2_READ_SECRET }}
+        run: |
+          bash .github/main_clone.sh clean
+          bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror
+      - uses: actions/cache/restore@v4
+        id: mirror_cache
+        if: ${{ env.OMA_MIRROR_URL != '' && steps.co3.outcome != 'failure' && steps.stagger.outputs.past != '1' && steps.ws_reuse.outputs.ok != '1' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') }}
+        continue-on-error: true
+        timeout-minutes: 10
+        with:
+          path: /mnt/oma/ws/.git
+          key: oma-ws-v1-${{ steps.mirror_boot.outputs.day }}
+          restore-keys: oma-ws-v1-
+      - name: Main from the fallback cache
+        id: mirror_cache_use
+        if: ${{ env.OMA_MIRROR_URL != '' && steps.co3.outcome != 'failure' && steps.stagger.outputs.past != '1' && steps.ws_reuse.outputs.ok != '1' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache.outputs.cache-matched-key != '' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          URL: https://github.com/${{ github.repository }}
+          RESTORED: ${{ steps.mirror_cache.outputs.cache-matched-key }}
+          TODAY: ${{ steps.mirror_boot.outputs.day }}
+          WS_FETCH_BUDGET: "200"
+        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" cache
+      # END mirror fallback
       - name: Main with history, for the checks and the batch commit
         if: ${{ steps.stagger.outputs.past != '1' }}
         # 18 Dec: the clone took 25-30 min (a slow GitHub); with no limit it could take the job past its 300 min. A cap,
@@ -874,7 +933,7 @@ jobs:
         # are not made together
         timeout-minutes: 82
         env:
-          REUSED: ${{ (steps.mirror.outcome == 'success' && steps.mirror.outputs.ok) || steps.mirror_cache_use.outputs.ws_ok || steps.ws_reuse.outputs.ok }}
+          REUSED: ${{ (steps.co_mirror.outcome == 'success' && steps.co_mirror.outputs.ok) || steps.co_cache_use.outputs.ws_ok || (steps.mirror.outcome == 'success' && steps.mirror.outputs.ok) || steps.mirror_cache_use.outputs.ws_ok || steps.ws_reuse.outputs.ok }}
           SHARD: ${{ matrix.shard }}
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
         run: |
@@ -914,7 +973,7 @@ jobs:
       # restored clone kept stale, Main's clone from the cache: its main is not today's)
       - name: Room for main's cached clone
         id: ws_room
-        if: ${{ steps.ws_art.outputs.ok != '1' && steps.stagger.outputs.past != '1' && steps.ws_cache.outputs.cache-hit != 'true' && steps.mirror_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && steps.mirror_cache_use.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        if: ${{ steps.ws_art.outputs.ok != '1' && steps.stagger.outputs.past != '1' && steps.ws_cache.outputs.cache-hit != 'true' && steps.mirror_cache.outputs.cache-hit != 'true' && steps.co_cache.outputs.cache-hit != 'true' && steps.ws_reuse.outputs.stale != '1' && steps.mirror_cache_use.outputs.stale != '1' && steps.co_cache_use.outputs.stale != '1' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' && !inputs.lane || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         continue-on-error: true
         timeout-minutes: 12
         env:
@@ -1651,6 +1710,98 @@ jobs:
     uses: ./.github/workflows/site-gate.yml
     secrets:
       OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+  # The accept mirror (the input lane=mirror: a run of its own, group batch-pr-mirror, "batch-pr site lane mirror";
+  # tools/accept_mirror.sh, docs/accept-mirror.md): the files the site credited at the checking server's signed accept
+  # (sub_queue 'accepted', mirror_state 'pending') put on main in few big commits, up to ACCEPT_MIRROR_MAX (2000) files
+  # each, with the landings' push etiquette (the merger's turn, the push gap). Never credit. OFF unless the repository
+  # variable SITE_ACCEPT_MIRROR is 1 (then the loop's shard 0 starts it, and it starts its own next run). In this
+  # workflow: the site takes the queue's OIDC token from batch-pr.yml on main only. A lane runs alone: lane=mirror with
+  # pr, dry_run, credit_only or site_release runs the batch job, whose input check refuses it.
+  accept_mirror:
+    name: accept-mirror
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && vars.SITE_ACCEPT_MIRROR == '1' && inputs.lane == 'mirror' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    permissions:
+      contents: write   # the mirror's push to main
+      id-token: write   # the site's queue: mirror_pending, mirrored (lib/ghoidc.ts)
+      actions: write    # its next run
+    env:
+      SITE_ACCEPT_MIRROR: ${{ vars.SITE_ACCEPT_MIRROR || '0' }}
+      # ({key_id: base64 raw Ed25519 public key} of hz1's PRODUCTION keys, key_id the first 16 hex of the key's sha256:
+      # MANDATORY, every receipt's signature is checked again here; without it the job fails, nothing read or pushed.
+      # Test key ids (hz1-test*, any id with "test") are never taken)
+      ACCEPT_MIRROR_KEYS: ${{ vars.ACCEPT_MIRROR_KEYS }}
+    steps:
+      - name: The job's start
+        id: on
+        run: |
+          echo "MIRROR_T0=$(date +%s)" >> "$GITHUB_ENV"
+          if [[ $SITE_ACCEPT_MIRROR != 1 ]]; then echo "SITE_ACCEPT_MIRROR is not 1: nothing read, nothing pushed"; exit 0; fi
+          if [[ -z ${ACCEPT_MIRROR_KEYS:-} ]]; then
+            echo "::error title=Accept mirror::SITE_ACCEPT_MIRROR is 1 but ACCEPT_MIRROR_KEYS (hz1's pinned production keys) is not set: the mirror refuses to run"
+            exit 1
+          fi
+          echo "on=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: ${{ steps.on.outputs.on == '1' }}
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          # (.github: the lanes' switch, read by tools/accept_mirror.sh from here when main's blob is the same; a switch
+          # edited since: its blob fetched once, unreadable: nothing pushed)
+          sparse-checkout: |
+            tools
+            .github
+      # Mirror only: the tip and its trees, never parent history. Ancestry uses GitHub compare.
+      # Other lanes keep their existing history-dependent clones. Seven-minute cap, one retry.
+      - name: Main tip only (depth 1), blob-less, no checkout
+        if: ${{ steps.on.outputs.on == '1' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mirror"
+          for t in 1 2; do
+            rm -rf "$RUNNER_TEMP/mirror/ws"
+            if timeout -k 10 420 git clone -q --depth 1 --single-branch --branch main --no-tags --filter=blob:none --no-checkout \
+                 "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/mirror/ws"; then exit 0; fi
+            echo "the clone of main failed or took over 7 min (try $t of 2)" >&2
+            (( t == 2 )) || sleep 30
+          done
+          exit 1
+      - name: Mirror the accepted files
+        id: mirror
+        if: ${{ steps.on.outputs.on == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPT_MIRROR_MAX: ${{ vars.ACCEPT_MIRROR_MAX || '2000' }}
+          SITE_LAND_YIELD_CAP: ${{ vars.SITE_LAND_YIELD_CAP || '600' }}
+        run: |
+          D=$RUNNER_TEMP/mirror; rc=0
+          [[ $MIRROR_T0 =~ ^[0-9]{10}$ ]] || MIRROR_T0=$(date +%s)
+          end=$(( MIRROR_T0 + 115 * 60 ))
+          # (rounds back to back while a full batch is pending; else a pass every 5 minutes until the run's end. 3: a switch
+          # on main stops it (publisher lanes, the land audit stop); 5: a 'mirrored' report failed (the next pass reports
+          # it): not failures, the same 5-minute pause, never a restart of the job (a new clone) in a tight loop)
+          while (( $(date +%s) + 600 < end )); do
+            rc=0
+            WS="$D/ws" BC="$D/bc" ACCEPT_MIRROR_ROUNDS=20 ACCEPT_MIRROR_DEADLINE=$end BATCH_STARVED_GAP=0 BATCH_PUSH_GAP=150 \
+              BATCH_PUSH_STAMP="$D/last-push" bash tools/accept_mirror.sh || rc=$?
+            (( rc == 0 || rc == 3 || rc == 5 )) || break
+            sleep 300
+          done
+          (( rc == 3 || rc == 5 )) && rc=0
+          exit "$rc"
+      - name: Start this lane again
+        if: ${{ !cancelled() && steps.on.outputs.on == '1' && steps.mirror.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
+            "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\" and .displayTitle == \"batch-pr site lane mirror\")] | length") && [[ $others =~ ^[0-9]+$ ]]; then
+            if (( others > 0 )); then echo "another run of the mirror is queued or running: not starting one"; exit 0; fi
+            timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main -f lane=mirror && { echo "started the mirror's next run"; exit 0; }
+          fi
+          echo "could not start the mirror's next run; the loop's next run starts it" >&2
   # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
   # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim, and the rented runner holds no
   # write access, no OIDC token, no cache of main's and nothing that can land a file. Every job here is GitHub-hosted.
@@ -1667,7 +1818,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane && inputs.lane != 'gate' && inputs.lane != 'mirror' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
     # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)

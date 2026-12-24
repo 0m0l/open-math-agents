@@ -1,468 +1,368 @@
 import OMAStatements.S_mo_348543
+import Mathlib
 
-namespace OMA.S_mo_348543_Proof
+open OMA.S_mo_348543 BoundedContinuousFunction Filter Set
+open scoped Topology
 
-open OMA.S_mo_348543 BoundedContinuousFunction Filter
+namespace OMA.P_mo_348543
 
-private lemma shift_zero {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    (T : LinearOp X) : shiftOp T 0 = T.toFun := by
-  simp [shiftOp]
+variable {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-private lemma onto_dense {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    (T : LinearOp X) (lam : ℂ) (h : InResolventSet T lam) : InDResolventSet T lam :=
-  ⟨h.1, h.2.1.range_eq.symm ▸ dense_univ, h.2.2⟩
+lemma shift_apply (T : LinearOp X) (l : ℂ) (x : T.dom) :
+    shiftOp T l x = T.toFun x - l • (x : X) := rfl
 
-private lemma closed_of_resolvent {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    (T : LinearOp X) (h : ∃ lam : ℂ, InResolventSet T lam) : IsClosedOp T := by
-  rcases h with ⟨lam, hinj, hsurj, C, _, hC⟩
-  let S : T.dom →ₗ[ℂ] X := shiftOp T lam
-  let e : T.dom ≃ₗ[ℂ] X := LinearEquiv.ofBijective S ⟨hinj, hsurj⟩
-  let R₀ : X →ₗ[ℂ] X := T.dom.subtype.comp e.symm.toLinearMap
-  have hR₀ (z : X) : ‖R₀ z‖ ≤ C * ‖z‖ := by
-    have hz := hC (e.symm z)
-    change ‖R₀ z‖ ≤ C * ‖e (e.symm z)‖ at hz
-    rwa [e.apply_symm_apply] at hz
-  let R : X →L[ℂ] X := R₀.mkContinuous C hR₀
-  have hgraph : opGraph T = {p : X × X | R (p.2 - lam • p.1) = p.1} := by
-    ext ⟨x, y⟩
-    change (∃ h : x ∈ T.dom, T.toFun ⟨x, h⟩ = y) ↔ R (y - lam • x) = x
-    constructor
-    · rintro ⟨hx, hTx⟩
-      have hs : e ⟨x, hx⟩ = y - lam • x := by
-        change T.toFun ⟨x, hx⟩ - lam • x = y - lam • x
-        rw [hTx]
-      change (e.symm (y - lam • x) : X) = x
-      rw [← hs, e.symm_apply_apply]
-    · intro hr
-      let u := e.symm (y - lam • x)
-      have hu : (u : X) = x := hr
-      have hx : x ∈ T.dom := hu ▸ u.2
-      have he : u = ⟨x, hx⟩ := Subtype.ext hu
-      have hs : e ⟨x, hx⟩ = y - lam • x := by
-        rw [← he]
-        exact e.apply_symm_apply _
-      change T.toFun ⟨x, hx⟩ - lam • x = y - lam • x at hs
-      exact ⟨hx, sub_left_inj.mp hs⟩
-  rw [IsClosedOp, hgraph]
-  exact isClosed_eq (R.continuous.comp (continuous_snd.sub (continuous_const.smul continuous_fst)))
-    continuous_fst
+lemma shift_zero (T : LinearOp X) : shiftOp T 0 = T.toFun := by
+  ext x
+  simp [shift_apply]
 
-private lemma resolvent_iff {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-    (T : LinearOp X) (hclosed : IsClosedOp T) (lam : ℂ) :
-    InResolventSet T lam ↔ InDResolventSet T lam := by
-  refine ⟨onto_dense T lam, ?_⟩
-  rintro ⟨hinj, hdense, C, hC₀, hC⟩
-  refine ⟨hinj, fun y => ?_, C, hC₀, hC⟩
-  let S : T.dom →ₗ[ℂ] X := shiftOp T lam
-  have hy : y ∈ closure (Set.range S) := hdense y
-  have hs : ∀ n : ℕ, ∃ x : T.dom, dist y (S x) < 1 / ((n : ℝ) + 1) := by
-    intro n
-    obtain ⟨_, ⟨x, rfl⟩, hx⟩ :=
-      Metric.mem_closure_iff.mp hy (1 / ((n : ℝ) + 1)) (by positivity)
-    exact ⟨x, hx⟩
-  choose x hx using hs
-  have hS : Tendsto (fun n => S (x n)) atTop (nhds y) := by
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
-    refine ⟨N, fun n hn => ?_⟩
-    rw [dist_comm]
-    calc
-      dist y (S (x n)) < 1 / ((n : ℝ) + 1) := hx n
-      _ ≤ 1 / ((N : ℝ) + 1) := by gcongr
-      _ < ε := hN
-  have hc : CauchySeq (fun n => (x n : X)) := by
-    rw [Metric.cauchySeq_iff]
-    intro ε hε
-    have hpos : 0 < C + 1 := by linarith
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hS.cauchySeq (ε / (C + 1)) (div_pos hε hpos)
-    refine ⟨N, fun m hm n hn => ?_⟩
-    have hd := hC (x m - x n)
-    change ‖((x m - x n : T.dom) : X)‖ ≤ C * ‖S (x m - x n)‖ at hd
-    rw [Submodule.coe_sub, map_sub, ← dist_eq_norm, ← dist_eq_norm] at hd
-    calc
-      dist (x m : X) (x n : X) ≤ C * dist (S (x m)) (S (x n)) := hd
-      _ ≤ (C + 1) * dist (S (x m)) (S (x n)) :=
-        mul_le_mul_of_nonneg_right (by linarith) dist_nonneg
-      _ < (C + 1) * (ε / (C + 1)) := mul_lt_mul_of_pos_left (hN m hm n hn) hpos
-      _ = ε := mul_div_cancel₀ _ hpos.ne'
-  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hc
-  have ht : Tendsto (fun n => T.toFun (x n)) atTop (nhds (y + lam • z)) := by
-    have heq : (fun n => T.toFun (x n)) = fun n => S (x n) + lam • (x n : X) := by
+lemma onto_dense (T : LinearOp X) (l : ℂ) (h : InResolventSet T l) :
+    InDResolventSet T l :=
+  ⟨h.1, h.2.1.denseRange, h.2.2⟩
+
+lemma onto_closed (T : LinearOp X) (h : ∃ l, InResolventSet T l) : IsClosedOp T := by
+  obtain ⟨l, hi, hs, C, _, hb⟩ := h
+  let e := LinearEquiv.ofBijective (shiftOp T l) ⟨hi, hs⟩
+  have he (y : X) : shiftOp T l (e.symm y) = y := e.apply_symm_apply y
+  let f := e.symm.toLinearMap.mkContinuous C (fun y => by
+    change ‖((e.symm y : T.dom) : X)‖ ≤ C * ‖y‖
+    simpa only [he] using hb (e.symm y))
+  have hf : Continuous (fun p : X × X => (f (p.2 - l • p.1) : X)) :=
+    continuous_subtype_val.comp (f.continuous.comp (continuous_snd.sub (continuous_const.smul continuous_fst)))
+  change IsClosed (opGraph T)
+  convert isClosed_eq hf continuous_fst using 1
+  ext p
+  change (∃ hm : p.1 ∈ T.dom, T.toFun ⟨p.1, hm⟩ = p.2) ↔
+    (e.symm (p.2 - l • p.1) : X) = p.1
+  constructor
+  · rintro ⟨hm, hh⟩
+    have hh' : shiftOp T l (⟨p.1, hm⟩ : T.dom) = p.2 - l • p.1 := by rw [shift_apply, hh]
+    exact congrArg Subtype.val (hi ((he _).trans hh'.symm))
+  · intro hp
+    have hh := he (p.2 - l • p.1)
+    rw [shift_apply, hp, sub_left_inj] at hh
+    have hm : p.1 ∈ T.dom := hp ▸ (e.symm (p.2 - l • p.1)).2
+    refine ⟨hm, ?_⟩
+    rw [← (Subtype.ext hp : e.symm (p.2 - l • p.1) = ⟨p.1, hm⟩)]
+    exact hh
+
+lemma closed_eq [CompleteSpace X] (T : LinearOp X) (hc : IsClosedOp T) (l : ℂ) :
+    InResolventSet T l ↔ InDResolventSet T l := by
+  refine ⟨onto_dense T l, ?_⟩
+  rintro ⟨hi, hd, C, hC, hb⟩
+  refine ⟨hi, ?_, C, hC, hb⟩
+  intro y
+  obtain ⟨v, hv, hvl⟩ := mem_closure_iff_seq_limit.mp (hd y)
+  choose x hx using hv
+  have hy : Tendsto (fun n => shiftOp T l (x n)) atTop (𝓝 y) := by simpa only [hx] using hvl
+  have hdist (m n : ℕ) : dist (x m : X) (x n : X) ≤ C * dist (shiftOp T l (x m)) (shiftOp T l (x n)) := by
+    simpa only [dist_eq_norm, Submodule.coe_sub, map_sub] using hb (x m - x n)
+  have hcx : CauchySeq (fun n => (x n : X)) := by
+    refine Metric.cauchySeq_iff.mpr fun ε hε => ?_
+    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hy.cauchySeq (ε / (C + 1)) (by positivity)
+    refine ⟨N, fun m hm n hn => (hdist m n).trans_lt ?_⟩
+    have hmn := hN m hm n hn
+    have hh : dist (shiftOp T l (x m)) (shiftOp T l (x n)) * (C + 1) < ε :=
+      (lt_div_iff₀ (by positivity)).mp hmn
+    nlinarith [dist_nonneg (x := shiftOp T l (x m)) (y := shiftOp T l (x n))]
+  obtain ⟨z, hz⟩ := cauchySeq_tendsto_of_complete hcx
+  have ht : Tendsto (fun n => T.toFun (x n)) atTop (𝓝 (y + l • z)) := by
+    have hl : Tendsto (fun n => l • (x n : X)) atTop (𝓝 (l • z)) :=
+      tendsto_const_nhds.smul hz
+    have he : (fun n => shiftOp T l (x n) + l • (x n : X)) = fun n => T.toFun (x n) := by
       funext n
-      change T.toFun (x n) = T.toFun (x n) - lam • (x n : X) + lam • (x n : X)
-      rw [sub_add_cancel]
-    rw [heq]
-    exact hS.add (tendsto_const_nhds.smul hz)
-  obtain ⟨hdom, hT⟩ : (z, y + lam • z) ∈ opGraph T :=
-    hclosed.mem_of_tendsto (hz.prodMk_nhds ht) (Eventually.of_forall fun n => ⟨(x n).2, rfl⟩)
-  refine ⟨⟨z, hdom⟩, ?_⟩
-  change T.toFun ⟨z, hdom⟩ - lam • z = y
-  rw [hT, add_sub_cancel_right]
+      rw [shift_apply, sub_add_cancel]
+    simpa only [he] using hy.add hl
+  obtain ⟨hm, he⟩ := hc.isSeqClosed (fun n => ⟨(x n).2, rfl⟩) (hz.prodMk_nhds ht)
+  exact ⟨⟨z, hm⟩, by rw [shift_apply, he]; exact add_sub_cancel_right _ _⟩
 
-private lemma closed_of_bounded {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    (T : LinearOp X) (hdom : T.dom = ⊤)
-    (hbd : ∃ M : ℝ, 0 ≤ M ∧ ∀ x : T.dom, ‖T.toFun x‖ ≤ M * ‖(x : X)‖) : IsClosedOp T := by
-  rcases hbd with ⟨M, _, hM⟩
-  have hmem (x : X) : x ∈ T.dom := hdom ▸ Submodule.mem_top
-  let L₀ : X →ₗ[ℂ] X :=
-    { toFun := fun x => T.toFun ⟨x, hmem x⟩
-      map_add' := fun x y => T.toFun.map_add ⟨x, hmem x⟩ ⟨y, hmem y⟩
-      map_smul' := fun c x => T.toFun.map_smul c ⟨x, hmem x⟩ }
-  let L : X →L[ℂ] X := L₀.mkContinuous M fun x => hM ⟨x, hmem x⟩
-  have hgraph : opGraph T = {p : X × X | L p.1 = p.2} := by
-    ext ⟨x, y⟩
-    change (∃ hx : x ∈ T.dom, T.toFun ⟨x, hx⟩ = y) ↔ T.toFun ⟨x, hmem x⟩ = y
-    exact ⟨fun ⟨_, hy⟩ => hy, fun hy => ⟨hmem x, hy⟩⟩
-  rw [IsClosedOp, hgraph]
-  exact isClosed_eq (L.continuous.comp continuous_fst) continuous_snd
+lemma full_closed (T : LinearOp X) (ht : T.dom = ⊤)
+    (h : ∃ M : ℝ, 0 ≤ M ∧ ∀ x : T.dom, ‖T.toFun x‖ ≤ M * ‖(x : X)‖) : IsClosedOp T := by
+  obtain ⟨M, _, hM⟩ := h
+  let f := T.toFun.mkContinuous M hM
+  have hc : Continuous (fun x : X => f ⟨x, ht.symm ▸ Submodule.mem_top⟩) :=
+    f.continuous.comp (continuous_id.subtype_mk _)
+  change IsClosed (opGraph T)
+  have he : opGraph T = {p | f ⟨p.1, ht.symm ▸ Submodule.mem_top⟩ = p.2} := by
+    ext p
+    exact ⟨fun ⟨_, hp⟩ => hp, fun hp => ⟨ht.symm ▸ Submodule.mem_top, hp⟩⟩
+  rw [he]
+  exact isClosed_eq (hc.comp continuous_fst) continuous_snd
 
-private lemma closed_closable {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    (T : LinearOp X) (h : IsClosedOp T) : IsClosableOp T := by
-  intro y hy
-  rw [h.closure_eq] at hy
-  obtain ⟨h₀, hT⟩ := hy
-  have hz : (⟨0, h₀⟩ : T.dom) = 0 := rfl
-  rw [hz, map_zero] at hT
-  exact hT.symm
+abbrev B := ℕ →ᵇ ℂ
 
-private lemma c0_complete : CompleteSpace c0Space := by
-  have hc : IsClosed (c0Space : Set (ℕ →ᵇ ℂ)) := by
-    rw [← closure_subset_iff_isClosed]
-    intro f hf
-    change Tendsto f atTop (nhds 0)
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨g, hg, hfg⟩ := Metric.mem_closure_iff.mp hf (ε / 2) (half_pos hε)
-    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (show Tendsto g atTop (nhds 0) from hg)
-      (ε / 2) (half_pos hε)
-    refine ⟨N, fun n hn => ?_⟩
-    calc
-      dist (f n) 0 ≤ dist (f n) (g n) + dist (g n) 0 := dist_triangle _ _ _
-      _ ≤ dist f g + dist (g n) 0 := add_le_add (dist_coe_le_dist n) le_rfl
-      _ < ε / 2 + ε / 2 := add_lt_add hfg (hN n hn)
-      _ = ε := add_halves ε
-  exact hc.completeSpace_coe
+lemma c0_complete : CompleteSpace c0Space := by
+  apply IsComplete.completeSpace_coe
+  apply IsClosed.isComplete
+  apply IsSeqClosed.isClosed
+  intro u f hu hf
+  apply Metric.tendsto_atTop.mpr
+  intro ε hε
+  obtain ⟨k, hk⟩ := Metric.tendsto_atTop.mp hf (ε / 2) (by positivity)
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (hu k : Tendsto (u k : B) atTop (𝓝 0)) (ε / 2) (by positivity)
+  refine ⟨N, fun n hn => (dist_triangle (f n) (u k n) 0).trans_lt ?_⟩
+  have hdist : dist (f n) (u k n) < ε / 2 := by
+    rw [dist_comm]
+    exact (dist_coe_le_dist n).trans_lt (hk k le_rfl)
+  exact (add_lt_add hdist (hN n hn)).trans_eq (add_halves ε)
 
-private noncomputable def finiteSeq (a : ℕ → ℂ) (N : ℕ) (hN : ∀ n, N ≤ n → a n = 0) :
-    c00Submodule :=
-  let B : ℝ := ∑ k ∈ Finset.range N, ‖a k‖
-  ⟨⟨mkOfBound ⟨a, continuous_of_discreteTopology⟩ (2 * B) (by
-      have hb (k : ℕ) : ‖a k‖ ≤ B := by
-        by_cases hk : k < N
-        · exact Finset.single_le_sum (fun _ _ => norm_nonneg _) (Finset.mem_range.mpr hk)
-        · rw [hN k (by omega), norm_zero]
-          exact Finset.sum_nonneg fun _ _ => norm_nonneg _
-      intro m n
-      calc
-        dist (a m) (a n) ≤ ‖a m‖ + ‖a n‖ := dist_le_norm_add_norm _ _
-        _ ≤ B + B := add_le_add (hb m) (hb n)
-        _ = 2 * B := by ring),
-    tendsto_atTop_of_eventually_const (i₀ := N) hN⟩, ⟨N, hN⟩⟩
+set_option maxHeartbeats 1200000 in
+noncomputable def cut (f : c0Space) (N : ℕ) : c00Submodule :=
+  ⟨⟨mkOfBound ⟨fun n => if n < N then (f : B) n else 0, continuous_of_discreteTopology⟩
+      (2 * ‖f‖) (fun m n => by
+        apply (dist_le_norm_add_norm _ _).trans
+        change ‖(if m < N then (f : B) m else 0)‖ + ‖(if n < N then (f : B) n else 0)‖ ≤ _
+        have hb (j : ℕ) : ‖(if j < N then (f : B) j else 0)‖ ≤ ‖f‖ := by
+          split_ifs
+          · exact norm_coe_le_norm (f : B) j
+          · rw [norm_zero]; exact norm_nonneg f
+        linarith [hb m, hb n]),
+    tendsto_atTop_of_eventually_const (i₀ := N) (fun n hn => if_neg (not_lt.mpr hn))⟩,
+    ⟨N, fun n hn => if_neg (not_lt.mpr hn)⟩⟩
 
-private lemma c00_dense : Dense (c00Submodule : Set c0Space) := by
+set_option maxHeartbeats 1200000 in
+lemma cut_dense : Dense (c00Submodule : Set c0Space) := by
   rw [Metric.dense_iff]
   intro f ε hε
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp f.2 (ε / 2) (half_pos hε)
-  let a (n : ℕ) := if n < N then f.1 n else 0
-  let g := finiteSeq a N fun n hn => if_neg (by omega)
-  refine ⟨g.1, ?_, g.2⟩
-  rw [Metric.mem_ball, dist_comm, dist_eq_norm]
-  have hb : ‖f - g.1‖ ≤ ε / 2 := by
-    change ‖f.1 - g.1.1‖ ≤ ε / 2
-    refine (BoundedContinuousFunction.norm_le (le_of_lt (half_pos hε))).2 fun n => ?_
-    change ‖f.1 n - (if n < N then f.1 n else 0)‖ ≤ ε / 2
-    split_ifs with h
-    · simpa using (half_pos hε).le
-    · rw [sub_zero]
-      simpa only [dist_zero_right] using (hN n (by omega)).le
-  exact hb.trans_lt (by linarith)
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp f.2 (ε / 2) (by positivity)
+  refine ⟨(cut f N).1, (?_ : dist (cut f N).1 f < ε), (cut f N).2⟩
+  apply lt_of_le_of_lt _ (by linarith : ε / 2 < ε)
+  apply (dist_le (by positivity) (f := ((cut f N).1 : B)) (g := (f : B))).mpr
+  intro n
+  change dist (if n < N then (f : B) n else 0) ((f : B) n) ≤ ε / 2
+  split_ifs with h
+  · rw [dist_self]; positivity
+  · rw [dist_comm]
+    exact (hN n (le_of_not_gt h)).le
 
-private lemma geometric_ne (n : ℕ) : ex2Vec.1 n ≠ 0 := by
-  change Complex.ofReal ((1 / 2 : ℝ) ^ n) ≠ 0
-  rw [ne_eq, Complex.ofReal_eq_zero]
-  positivity
+lemma vec_eval (n : ℕ) : (ex2Vec : B) n = (1 / 2 : ℂ) ^ n := by
+  change Complex.ofReal ((1 / 2 : ℝ) ^ n) = _
+  norm_num
 
-private lemma geometric_not_finite : ex2Vec ∉ c00Submodule := by
+lemma vec_not_mem : ex2Vec ∉ c00Submodule := by
   rintro ⟨N, hN⟩
-  exact geometric_ne N (hN N le_rfl)
+  have hh := hN N le_rfl
+  rw [vec_eval] at hh
+  exact (pow_ne_zero _ (by norm_num)) hh
 
-private lemma ex1_props :
-    InDResolventSet ex1Op 0 ∧ ¬ InResolventSet ex1Op 0 ∧
-      ¬ IsClosedOp ex1Op ∧ IsClosableOp ex1Op := by
-  have hr : Set.range ex1Op.toFun = (c00Submodule : Set c0Space) := by
-    ext y
-    exact ⟨fun ⟨x, hx⟩ => hx ▸ x.2, fun hy => ⟨⟨y, hy⟩, rfl⟩⟩
-  have hd : InDResolventSet ex1Op 0 := by
-    unfold InDResolventSet
-    rw [shift_zero, hr]
-    exact ⟨Subtype.val_injective, c00_dense, 1, zero_le_one, fun x => by
-      change ‖(x : c0Space)‖ ≤ 1 * ‖(x : c0Space)‖
-      rw [one_mul]⟩
-  have hn : ¬ InResolventSet ex1Op 0 := by
-    intro h
-    have hm : ex2Vec ∈ Set.range (shiftOp ex1Op 0) := h.2.1 ex2Vec
-    rw [shift_zero, hr] at hm
-    exact geometric_not_finite hm
-  let : CompleteSpace c0Space := c0_complete
-  refine ⟨hd, hn, fun hc => hn ((resolvent_iff ex1Op hc 0).2 hd), ?_⟩
+lemma ex1_dense : InDResolventSet ex1Op 0 := by
+  rw [InDResolventSet, shift_zero]
+  refine ⟨Subtype.val_injective, ?_, 1, zero_le_one, fun x => ?_⟩
+  swap
+  · change ‖(x : c0Space)‖ ≤ 1 * ‖(x : c0Space)‖
+    rw [one_mul]
+  exact cut_dense.mono (fun x hx => ⟨⟨x, hx⟩, rfl⟩)
+
+lemma ex1_not_closed : ¬ IsClosedOp ex1Op := by
+  intro hc
+  have hm := closure_mono (t := opGraph ex1Op) (s := (fun x : c0Space => (x, x)) '' (c00Submodule : Set c0Space))
+    (by rintro _ ⟨x, hx, rfl⟩; exact ⟨hx, rfl⟩)
+  have hdiag : Continuous (fun x : c0Space => (x, x)) := continuous_id.prodMk continuous_id
+  have hh := mem_closure_image hdiag.continuousAt (cut_dense ex2Vec)
+  rw [hc.closure_eq] at hm
+  exact vec_not_mem ((hm hh).choose)
+
+lemma eval_cont : Continuous (fun f : c0Space => (f : B) 0) :=
+  (BoundedContinuousFunction.evalCLM ℂ (β := ℂ) (0 : ℕ)).continuous.comp continuous_subtype_val
+
+lemma R_eval (f : c0Space) (n : ℕ) : (ex2R f : B) n = (f : B) n - (f : B) 0 * (ex2Vec : B) n := rfl
+
+lemma ex2_props : InDResolventSet ex2Op 0 ∧ ¬ IsClosableOp ex2Op := by
+  have hchoose (x : ex2Op.dom) : ex2Op.toFun x ∈ c00Submodule ∧ ex2R (ex2Op.toFun x) = (x : c0Space) :=
+    Classical.choose_spec x.2
+  have hker (g : c0Space) (hg : g ∈ c00Submodule) (he : ex2R g = 0) : g = 0 := by
+    obtain ⟨N, hN⟩ := hg
+    have hv n := congrArg (fun f : c0Space => (f : B) n) he
+    simp only [R_eval] at hv
+    change ∀ n, (g : B) n - (g : B) 0 * (ex2Vec : B) n = 0 at hv
+    have h0 := hv N
+    rw [hN N le_rfl, vec_eval, zero_sub, neg_eq_zero] at h0
+    have hz := (mul_eq_zero.mp h0).resolve_right (pow_ne_zero _ (by norm_num))
+    exact Subtype.ext (BoundedContinuousFunction.ext fun n => by simpa [hz] using hv n)
+  have hinv (g : c0Space) (hg : g ∈ c00Submodule) :
+      ex2Op.toFun ⟨ex2R g, ⟨g, hg, rfl⟩⟩ = g := by
+    let x : ex2Op.dom := ⟨ex2R g, ⟨g, hg, rfl⟩⟩
+    exact sub_eq_zero.mp (hker _ (c00Submodule.sub_mem (hchoose x).1 hg)
+      (by rw [map_sub, (hchoose x).2]; exact sub_self _))
+  have hR : Continuous (fun g : c0Space => ex2R g) :=
+    continuous_id.sub (eval_cont.smul continuous_const)
+  constructor
+  · rw [InDResolventSet, shift_zero]
+    refine ⟨fun x y h => Subtype.ext (by rw [← (hchoose x).2, ← (hchoose y).2, h]),
+      cut_dense.mono (fun g hg => ⟨_, hinv g hg⟩), 1 + ‖ex2Vec‖, by positivity, ?_⟩
+    intro x
+    rw [← (hchoose x).2]
+    let g := ex2Op.toFun x
+    change ‖g - (g : B) 0 • ex2Vec‖ ≤ _
+    calc
+      _ ≤ ‖g‖ + ‖(g : B) 0 • ex2Vec‖ := norm_sub_le _ _
+      _ ≤ ‖g‖ + ‖g‖ * ‖ex2Vec‖ := by rw [norm_smul]; gcongr; exact norm_coe_le_norm _ _
+      _ = _ := by change _ = (1 + ‖ex2Vec‖) * ‖g‖; ring
+  · intro hc
+    have hz : ex2R ex2Vec = 0 := by
+      change ex2Vec - (ex2Vec : B) 0 • ex2Vec = 0
+      rw [vec_eval, pow_zero, one_smul, sub_self]
+    have hprod : Continuous (fun g : c0Space => (ex2R g, g)) := hR.prodMk continuous_id
+    have hh : (ex2R ex2Vec, ex2Vec) ∈ closure ((fun g : c0Space => (ex2R g, g)) '' (c00Submodule : Set c0Space)) :=
+      mem_closure_image hprod.continuousAt (cut_dense ex2Vec)
+    rw [hz] at hh
+    exact vec_not_mem (hc _ (closure_mono
+      (show (fun g : c0Space => (ex2R g, g)) '' (c00Submodule : Set c0Space) ⊆ opGraph ex2Op by
+        rintro _ ⟨g, hg, rfl⟩; exact ⟨⟨g, hg, rfl⟩, hinv g hg⟩) hh) ▸ c00Submodule.zero_mem)
+
+lemma ex2_not_closed (h : ¬ IsClosableOp ex2Op) : ¬ IsClosedOp ex2Op := by
+  intro hc
+  apply h
   intro y hy
-  have hsub : opGraph ex1Op ⊆ {p : c0Space × c0Space | p.1 = p.2} := by
-    rintro ⟨x, z⟩ ⟨hx, hT⟩
-    exact hT
-  exact (show (0 : c0Space) = y from
-    closure_minimal hsub (isClosed_eq continuous_fst continuous_snd) hy).symm
+  rw [hc.closure_eq] at hy
+  obtain ⟨hm, he⟩ := hy
+  exact he.symm.trans (ex2Op.toFun.map_zero)
 
-private lemma R_apply (g : c0Space) : ex2R g = g - g.1 0 • ex2Vec := rfl
+abbrev D := ↥c00Submodule
+noncomputable abbrev atD (g : D) (n : ℕ) : ℂ := (g.1 : B) n
 
-private lemma R_finite_inj {g : c0Space} (hg : g ∈ c00Submodule) (hR : ex2R g = 0) :
-    g = 0 := by
-  have he : g = g.1 0 • ex2Vec := sub_eq_zero.mp ((R_apply g).symm.trans hR)
-  obtain ⟨N, hN⟩ := hg
-  have hmul : g.1 0 * ex2Vec.1 N = 0 := by
-    rw [← hN N le_rfl]
-    exact (congrArg (fun z : c0Space => z.1 N) he).symm
-  rw [(mul_eq_zero.mp hmul).resolve_right (geometric_ne N), zero_smul] at he
-  exact he
+abbrev NormedLinear (V : Type) [NormedAddCommGroup V] [NormedSpace ℂ V] := V →ₗ[ℂ] V
 
-private lemma ex2_apply {g : c0Space} (hg : g ∈ c00Submodule) :
-    (ex2R g, g) ∈ opGraph ex2Op := by
-  have hx : ex2R g ∈ ex2Op.dom := Submodule.mem_map_of_mem hg
-  refine ⟨hx, ?_⟩
-  obtain ⟨hm, he⟩ := Classical.choose_spec hx
-  change Classical.choose hx = g
+noncomputable def A : NormedLinear D where
+  toFun g := ex3Op.toFun ⟨g, Submodule.mem_top⟩
+  map_add' g h := ex3Op.toFun.map_add ⟨g, Submodule.mem_top⟩ ⟨h, Submodule.mem_top⟩
+  map_smul' c g := ex3Op.toFun.map_smul c ⟨g, Submodule.mem_top⟩
+
+variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
+
+def remaining (a : V →ₗ[ℂ] V) : V →ₗ[ℂ] V := LinearMap.id - a
+
+lemma remaining_apply (a : V →ₗ[ℂ] V) (g : V) : remaining a g = g - a g := rfl
+
+lemma a_zero (g : D) : atD (A g) 0 = atD g 0 := rfl
+
+lemma a_succ (g : D) (n : ℕ) :
+    atD (A g) (n + 1) = atD g (n + 1) - (1 / 2 : ℂ) * atD g n := rfl
+
+lemma s_bound (g : D) : ‖remaining A g‖ ≤ (1 / 2 : ℝ) * ‖g‖ := by
+  apply (BoundedContinuousFunction.norm_le (by positivity)).mpr
+  intro n
+  change ‖atD g n - atD (A g) n‖ ≤ _
+  cases n with
+  | zero => rw [a_zero, sub_self, norm_zero]; positivity
+  | succ n =>
+    rw [a_succ, sub_sub_cancel, norm_mul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
+    gcongr
+    exact norm_coe_le_norm _ _
+
+lemma decompose (a : V →ₗ[ℂ] V) (g : V) : a g + remaining a g = g := by
+  rw [remaining_apply, add_sub_cancel]
+
+lemma a_bound (a : V →ₗ[ℂ] V) (hs : ∀ g, ‖remaining a g‖ ≤ (1 / 2 : ℝ) * ‖g‖) (g : V) :
+    ‖a g‖ ≤ 2 * ‖g‖ := by
+  have he : a g = g - remaining a g := (sub_sub_cancel _ _).symm
+  rw [he]
+  linarith [norm_sub_le g (remaining a g), hs g, norm_nonneg g]
+
+lemma a_lower (a : V →ₗ[ℂ] V) (hs : ∀ g, ‖remaining a g‖ ≤ (1 / 2 : ℝ) * ‖g‖) (g : V) :
+    ‖g‖ ≤ 2 * ‖a g‖ := by
+  have ht := norm_add_le (a g) (remaining a g)
+  rw [decompose] at ht
+  linarith [hs g]
+
+lemma a_inj (a : V →ₗ[ℂ] V) (hs : ∀ g, ‖remaining a g‖ ≤ (1 / 2 : ℝ) * ‖g‖) :
+    Function.Injective a := by
+  intro x y h
   apply sub_eq_zero.mp
-  apply R_finite_inj (c00Submodule.sub_mem hm hg)
-  rw [map_sub, he, sub_self]
+  apply norm_eq_zero.mp
+  apply le_antisymm _ (norm_nonneg _)
+  simpa only [map_sub, h, sub_self, norm_zero, mul_zero] using a_lower a hs (x - y)
 
-private lemma R_bound (g : c0Space) : ‖ex2R g‖ ≤ 2 * ‖g‖ := by
-  have hvec : ‖ex2Vec‖ ≤ 1 := by
-    change ‖ex2Vec.1‖ ≤ 1
-    refine (BoundedContinuousFunction.norm_le zero_le_one).2 fun n => ?_
-    change ‖Complex.ofReal ((1 / 2 : ℝ) ^ n)‖ ≤ 1
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    exact pow_le_one₀ (by norm_num) (by norm_num)
-  rw [R_apply]
-  calc
-    ‖g - g.1 0 • ex2Vec‖ ≤ ‖g‖ + ‖g.1 0 • ex2Vec‖ := norm_sub_le _ _
-    _ = ‖g‖ + ‖g.1 0‖ * ‖ex2Vec‖ := by rw [norm_smul]
-    _ ≤ ‖g‖ + ‖g‖ * 1 := by
-      gcongr
-      exact norm_coe_le_norm g.1 0
-    _ = 2 * ‖g‖ := by ring
-
-private lemma ex2_props :
-    InDResolventSet ex2Op 0 ∧ (∀ lam : ℂ, ¬ InResolventSet ex2Op lam) ∧
-      ¬ IsClosedOp ex2Op ∧ ¬ IsClosableOp ex2Op := by
-  have hre (x : ex2Op.dom) : ex2R (ex2Op.toFun x) = (x : c0Space) :=
-    (Classical.choose_spec x.2).2
-  have hd : InDResolventSet ex2Op 0 := by
-    unfold InDResolventSet
-    rw [shift_zero]
-    refine ⟨?_, c00_dense.mono ?_, 2, by norm_num, ?_⟩
-    · intro x y he
-      exact Subtype.ext ((hre x).symm.trans ((congrArg ex2R he).trans (hre y)))
-    · intro g hg
-      obtain ⟨hx, hT⟩ := ex2_apply hg
-      exact ⟨⟨ex2R g, hx⟩, hT⟩
-    · intro x
-      rw [← hre x]
-      exact R_bound _
-  have hn : ¬ IsClosableOp ex2Op := by
-    intro h
-    let R : c0Space →L[ℂ] c0Space := ex2R.mkContinuous 2 R_bound
-    let F : c0Space → c0Space × c0Space := fun g => (R g, g)
-    have hF : Continuous F := R.continuous.prodMk continuous_id
-    have hs : (c00Submodule : Set c0Space) ⊆ F ⁻¹' closure (opGraph ex2Op) :=
-      fun _ hg => subset_closure (ex2_apply hg)
-    have hc := closure_minimal hs (isClosed_closure.preimage hF) (c00_dense ex2Vec)
-    have hz : R ex2Vec = 0 := by
-      change ex2R ex2Vec = 0
-      have h₀ : ex2Vec.1 0 = 1 := by
-        change Complex.ofReal ((1 / 2 : ℝ) ^ 0) = 1
-        simp
-      rw [R_apply, h₀, one_smul, sub_self]
-    change (R ex2Vec, ex2Vec) ∈ closure (opGraph ex2Op) at hc
-    rw [hz] at hc
-    exact geometric_not_finite ((h ex2Vec hc).symm ▸ c00Submodule.zero_mem)
-  have hc : ¬ IsClosedOp ex2Op := fun h => hn (closed_closable ex2Op h)
-  exact ⟨hd, fun lam h => hc (closed_of_resolvent ex2Op ⟨lam, h⟩), hc, hn⟩
-
-private lemma ex3_zero (x : ex3Op.dom) : (ex3Op.toFun x).1.1 0 = x.1.1.1 0 := rfl
-
-private lemma ex3_succ (x : ex3Op.dom) (n : ℕ) :
-    (ex3Op.toFun x).1.1 (n + 1) = x.1.1.1 (n + 1) - (1 / 2 : ℂ) * x.1.1.1 n := rfl
-
-private lemma norm_half : ‖(1 / 2 : ℂ)‖ = 1 / 2 := by norm_num
-
-private lemma ex3_bound (x : ex3Op.dom) : ‖ex3Op.toFun x‖ ≤ (3 / 2 : ℝ) * ‖x.1‖ := by
-  let f := x.1.1.1
-  change ‖(ex3Op.toFun x).1.1‖ ≤ (3 / 2 : ℝ) * ‖f‖
-  refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun n => ?_
-  cases n with
-  | zero =>
-    rw [ex3_zero]
-    have h := norm_coe_le_norm f 0
-    have h₀ : 0 ≤ ‖f‖ := norm_nonneg _
-    change ‖f 0‖ ≤ (3 / 2 : ℝ) * ‖f‖
-    linarith
-  | succ k =>
-    rw [ex3_succ]
-    change ‖f (k + 1) - (1 / 2 : ℂ) * f k‖ ≤ (3 / 2 : ℝ) * ‖f‖
-    have h₁ := norm_coe_le_norm f (k + 1)
-    have h₂ := norm_coe_le_norm f k
-    calc
-      ‖f (k + 1) - (1 / 2 : ℂ) * f k‖ ≤ ‖f (k + 1)‖ + ‖(1 / 2 : ℂ) * f k‖ :=
-        norm_sub_le _ _
-      _ = ‖f (k + 1)‖ + (1 / 2 : ℝ) * ‖f k‖ := by rw [norm_mul, norm_half]
-      _ ≤ (3 / 2 : ℝ) * ‖f‖ := by linarith
-
-private lemma ex3_lower (x : ex3Op.dom) : ‖x.1‖ ≤ 2 * ‖ex3Op.toFun x‖ := by
-  let f := x.1.1.1
-  let g := (ex3Op.toFun x).1.1
-  change ‖f‖ ≤ 2 * ‖g‖
-  refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun n => ?_
-  induction n with
-  | zero =>
-    have h : f 0 = g 0 := (ex3_zero x).symm
-    rw [h]
-    have h₁ := norm_coe_le_norm g 0
-    have h₀ : 0 ≤ ‖g‖ := norm_nonneg _
-    linarith
-  | succ k ih =>
-    have h : f (k + 1) = g (k + 1) + (1 / 2 : ℂ) * f k :=
-      eq_add_of_sub_eq (ex3_succ x k).symm
-    rw [h]
-    have h₁ := norm_coe_le_norm g (k + 1)
-    calc
-      ‖g (k + 1) + (1 / 2 : ℂ) * f k‖ ≤ ‖g (k + 1)‖ + ‖(1 / 2 : ℂ) * f k‖ :=
-        norm_add_le _ _
-      _ = ‖g (k + 1)‖ + (1 / 2 : ℝ) * ‖f k‖ := by rw [norm_mul, norm_half]
-      _ ≤ 2 * ‖g‖ := by linarith
-
-private noncomputable def inverseSeq (y : ℕ → ℂ) : ℕ → ℂ
-  | 0 => y 0
-  | n + 1 => y (n + 1) + (1 / 2 : ℂ) * inverseSeq y n
-
-private lemma ex3_dense : Dense (Set.range ex3Op.toFun) := by
-  rw [Metric.dense_iff]
-  intro y ε hε
-  obtain ⟨N, hN⟩ := y.2
-  let a := inverseSeq fun n => y.1.1 n
-  have ha (m : ℕ) : a (N + m) = (1 / 2 : ℂ) ^ m * a N := by
-    induction m with
-    | zero => simp
-    | succ k ih =>
-      change y.1.1 (N + k + 1) + (1 / 2 : ℂ) * a (N + k) = _
-      rw [hN (N + k + 1) (by omega), zero_add, ih, pow_succ', mul_assoc]
-  have ht : Tendsto (fun m : ℕ => (1 / 2 : ℝ) ^ m * ‖a N‖) atTop (nhds 0) := by
-    have hp : Tendsto (fun m : ℕ => (1 / 2 : ℝ) ^ m) atTop (nhds 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-    simpa using hp.mul_const ‖a N‖
-  obtain ⟨m, hm⟩ := Metric.tendsto_atTop.mp ht ε hε
-  have hsmall : (1 / 2 : ℝ) ^ (m + 1) * ‖a N‖ < ε := by
-    have he := hm (m + 1) (by omega)
-    rw [dist_zero_right, Real.norm_eq_abs, abs_of_nonneg (by positivity)] at he
-    exact he
-  let M := N + m + 1
-  let b (n : ℕ) := if n < M then a n else 0
-  let x : ex3Op.dom := ⟨finiteSeq b M (fun n hn => if_neg (by omega)), Submodule.mem_top⟩
-  have hx (n : ℕ) : x.1.1.1 n = b n := rfl
-  refine ⟨ex3Op.toFun x, ?_, x, rfl⟩
-  rw [Metric.mem_ball]
-  change dist (ex3Op.toFun x).1.1 y.1.1 < ε
-  rw [dist_eq_norm]
-  refine lt_of_le_of_lt ((BoundedContinuousFunction.norm_le (by positivity)).2 fun n => ?_) hsmall
-  change ‖(ex3Op.toFun x).1.1 n - y.1.1 n‖ ≤ _
-  cases n with
-  | zero =>
-    rw [ex3_zero, hx]
-    have hb : b 0 = y.1.1 0 := if_pos (by omega)
-    rw [hb, sub_self, norm_zero]
-    positivity
-  | succ k =>
-    rw [ex3_succ, hx, hx]
-    by_cases hk : k + 1 < M
-    · have h₁ : b (k + 1) = a (k + 1) := if_pos hk
-      have h₂ : b k = a k := if_pos (by omega)
-      have hs : a (k + 1) = y.1.1 (k + 1) + (1 / 2 : ℂ) * a k := rfl
-      rw [h₁, h₂, hs, add_sub_cancel_right, sub_self, norm_zero]
-      positivity
-    · have h₁ : b (k + 1) = 0 := if_neg hk
-      rw [h₁, hN (k + 1) (by omega)]
-      by_cases he : k + 1 = M
-      · have hk' : k = N + m := by omega
-        have h₂ : b k = a (N + m) := by
-          rw [hk']
-          exact if_pos (by omega)
-        rw [h₂, zero_sub, sub_zero, norm_neg, norm_mul, ha m, norm_mul, norm_pow,
-          norm_half, ← mul_assoc, ← pow_succ']
-      · have h₂ : b k = 0 := if_neg (by omega)
-        rw [h₂, mul_zero, sub_zero, sub_zero, norm_zero]
-        positivity
-
-private lemma ex3_not_onto : ¬ Function.Surjective ex3Op.toFun := by
-  intro h
-  let δ : c00Submodule :=
-    finiteSeq (fun n => if n = 0 then 1 else 0) 1 (fun n hn => if_neg (by omega))
-  obtain ⟨x, hx⟩ := h δ
-  have hp (n : ℕ) : x.1.1.1 n = (1 / 2 : ℂ) ^ n := by
+lemma a_dense (a : V →ₗ[ℂ] V) (hs : ∀ g, ‖remaining a g‖ ≤ (1 / 2 : ℝ) * ‖g‖) : DenseRange a := by
+  intro g
+  let S := remaining a
+  let u : ℕ → V := Nat.rec 0 (fun _ x => g + S x)
+  have he (n : ℕ) : g - a (u (n + 1)) = S (g - a (u n)) := by
+    change g - a (g + S (u n)) = _
+    rw [map_add, map_sub, show a (S (u n)) = S (a (u n)) by simp [S, remaining_apply, map_sub]]
+    have hg : S g = g - a g := rfl
+    rw [hg]
+    abel
+  have hb (n : ℕ) : ‖g - a (u n)‖ ≤ (1 / 2 : ℝ) ^ n * ‖g‖ := by
     induction n with
-    | zero =>
-      rw [← ex3_zero x, hx]
-      change (if (0 : ℕ) = 0 then (1 : ℂ) else 0) = (1 / 2 : ℂ) ^ 0
-      simp
-    | succ k ih =>
-      have hs := congrArg (fun z : c00Submodule => z.1.1 (k + 1)) hx
-      have hδ : δ.1.1 (k + 1) = 0 := by
-        change (if k + 1 = 0 then (1 : ℂ) else 0) = 0
-        exact if_neg (by omega)
-      change (ex3Op.toFun x).1.1 (k + 1) = δ.1.1 (k + 1) at hs
-      rw [ex3_succ, hδ, ih] at hs
-      rw [sub_eq_zero.mp hs, pow_succ']
-  obtain ⟨N, hN⟩ := x.1.2
-  exact pow_ne_zero N (by norm_num : (1 / 2 : ℂ) ≠ 0) ((hp N).symm.trans (hN N le_rfl))
+    | zero => change ‖g - a 0‖ ≤ _; simp
+    | succ n ih =>
+      rw [he, pow_succ']
+      exact (hs _).trans (by rw [mul_assoc]; gcongr)
+  refine mem_closure_iff_seq_limit.mpr ⟨fun n => a (u n), fun n => ⟨u n, rfl⟩, ?_⟩
+  have hpow : Tendsto (fun n : ℕ => (1 / 2 : ℝ) ^ n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  apply tendsto_iff_dist_tendsto_zero.mpr
+  refine squeeze_zero (g := fun n => (1 / 2 : ℝ) ^ n * ‖g‖) (fun _ => dist_nonneg) ?_ ?_
+  · intro n
+    rw [dist_comm, dist_eq_norm]
+    exact hb n
+  · simpa only [zero_mul] using hpow.mul_const ‖g‖
 
-private lemma ex3_props :
-    ex3Op.dom = ⊤ ∧
-      (∃ M : ℝ, 0 ≤ M ∧ ∀ x : ex3Op.dom, ‖ex3Op.toFun x‖ ≤ M * ‖(x : c00Submodule)‖) ∧
-      IsClosedOp ex3Op ∧ InDResolventSet ex3Op 0 ∧ ¬ InResolventSet ex3Op 0 := by
-  have hb : ∃ M : ℝ, 0 ≤ M ∧ ∀ x : ex3Op.dom, ‖ex3Op.toFun x‖ ≤ M * ‖(x : c00Submodule)‖ :=
-    ⟨3 / 2, by norm_num, ex3_bound⟩
-  refine ⟨rfl, hb, closed_of_bounded ex3Op rfl hb, ?_, ?_⟩
-  · unfold InDResolventSet
-    rw [shift_zero]
-    refine ⟨?_, ex3_dense, 2, by norm_num, ex3_lower⟩
-    intro x y he
-    have hz : ex3Op.toFun (x - y) = 0 := by rw [map_sub, he, sub_self]
-    have hl := ex3_lower (x - y)
-    have hz' : ‖ex3Op.toFun (x - y)‖ = 0 := by
-      rw [hz]
-      change ‖(0 : ℕ →ᵇ ℂ)‖ = 0
-      exact norm_zero
-    rw [hz', mul_zero] at hl
-    apply sub_eq_zero.mp
-    apply Subtype.ext
-    apply Subtype.ext
-    apply Subtype.ext
-    change (x - y).1.1.1 = (0 : ℕ →ᵇ ℂ)
-    change ‖(x - y).1.1.1‖ ≤ (0 : ℝ) at hl
-    exact norm_le_zero_iff.mp hl
+lemma a_not_onto : ¬ Function.Surjective A := by
+  intro hs
+  obtain ⟨g, hg⟩ := hs (cut ex2Vec 1)
+  have he (n : ℕ) : atD g n = (ex2Vec : B) n := by
+    induction n with
+    | zero => exact (a_zero g).symm.trans (congrArg (fun x => atD x 0) hg)
+    | succ n ih =>
+      have h := congrArg (fun x => atD x (n + 1)) hg
+      change atD (A g) (n + 1) = (if n + 1 < 1 then (ex2Vec : B) (n + 1) else 0) at h
+      rw [a_succ, ih, if_neg (by omega)] at h
+      rw [vec_eval, pow_succ', ← vec_eval]
+      exact sub_eq_zero.mp h
+  apply vec_not_mem
+  obtain ⟨N, hN⟩ := g.2
+  exact ⟨N, fun n hn => (he n).symm.trans (hN n hn)⟩
+
+lemma a_on_subtype (x : ex3Op.dom) : A x.1 = ex3Op.toFun x := rfl
+
+set_option maxHeartbeats 1200000 in
+lemma ex3_claim : ex3Op.dom = ⊤ ∧
+    (∃ M : ℝ, 0 ≤ M ∧ ∀ x : ex3Op.dom, ‖ex3Op.toFun x‖ ≤ M * ‖(x : D)‖) ∧
+    IsClosedOp ex3Op ∧ InDResolventSet ex3Op 0 ∧ ¬ InResolventSet ex3Op 0 := by
+  have hupper := a_bound A s_bound
+  have hlower := a_lower A s_bound
+  have hinj := a_inj A s_bound
+  have hd := a_dense A s_bound
+  have hb : ∃ M : ℝ, 0 ≤ M ∧ ∀ x : ex3Op.dom, ‖ex3Op.toFun x‖ ≤ M * ‖(x : D)‖ := by
+    refine ⟨2, by norm_num, fun x => ?_⟩
+    rw [← a_on_subtype x]
+    exact hupper x.1
+  refine ⟨rfl, hb, full_closed _ rfl hb, ?_, ?_⟩
+  · rw [InDResolventSet, shift_zero]
+    refine ⟨?_, ?_, 2, by norm_num, ?_⟩
+    · intro x y h
+      apply Subtype.ext
+      apply hinj
+      rw [a_on_subtype, a_on_subtype, h]
+    · apply hd.mono
+      rintro _ ⟨g, hg⟩
+      let x : ex3Op.dom := ⟨g, Submodule.mem_top⟩
+      exact ⟨x, (a_on_subtype x).symm.trans hg⟩
+    · intro x
+      rw [← a_on_subtype x]
+      exact hlower x.1
   · intro h
-    apply ex3_not_onto
-    simpa only [shift_zero] using h.2.1
+    have hs := h.2.1
+    rw [shift_zero] at hs
+    apply a_not_onto
+    intro y
+    obtain ⟨x, hx⟩ := hs y
+    exact ⟨x.1, (a_on_subtype x).trans hx⟩
 
-end OMA.S_mo_348543_Proof
+end OMA.P_mo_348543
 
-open OMA.S_mo_348543_Proof in
+open OMA.P_mo_348543
+
 theorem OMA.solution : type_of% @OMA.S_mo_348543.main := by
-  refine ⟨?_, ?_, ?_, ?_, ⟨c0_complete, ex1_props, ex2_props⟩, ex3_props⟩
-  · intro X _ _ T lam h
-    exact onto_dense T lam h
-  · intro X _ _ T h
-    exact closed_of_resolvent T h
-  · intro X _ _ _ T hc lam
-    exact resolvent_iff T hc lam
-  · intro X _ _ _ T hdom hb
-    have hc := closed_of_bounded T hdom hb
-    exact ⟨hc, resolvent_iff T hc⟩
+  obtain ⟨hd, hn⟩ := ex2_props
+  have hc := ex2_not_closed hn
+  refine ⟨fun _ _ _ => onto_dense, fun _ _ _ => onto_closed, fun _ _ _ _ => closed_eq, ?_,
+    ⟨c0_complete, ⟨ex1_dense, fun h => ex1_not_closed (onto_closed _ ⟨0, h⟩),
+      ex1_not_closed, ?_⟩, ⟨hd, fun l h => hc (onto_closed _ ⟨l, h⟩), hc, hn⟩⟩, ex3_claim⟩
+  · intro X _ _ _ T ht hb
+    exact ⟨full_closed T ht hb, closed_eq T (full_closed T ht hb)⟩
+  · intro y hy
+    have hs : opGraph ex1Op ⊆ {p : c0Space × c0Space | p.1 = p.2} :=
+      fun _ ⟨_, hp⟩ => hp
+    exact ((closure_minimal hs (isClosed_eq continuous_fst continuous_snd)) hy).symm

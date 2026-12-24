@@ -1,399 +1,288 @@
 import OMAStatements.S_mo_491828
 
-namespace OMA.P_mo_491828
-
 open OMA.S_mo_491828
 
-private lemma SmallPShHom.ext {A : SymMonCat} {F G : SmallPSh A} {α β : SmallPShHom F G}
-    (h : ∀ (a : A.Obj) (x : F.obj a), α.app a x = β.app a x) : α = β := by
-  cases α
-  cases β
-  congr 1
+namespace OMA.P_mo_491828
+
+lemma sh_ext {A : SymMonCat} {F G : SmallPSh A} {f g : SmallPShHom F G}
+    (h : ∀ a x, f.app a x = g.app a x) : f = g := by
+  cases f
+  cases g
+  congr
   funext a x
   exact h a x
 
-private lemma LargePShHom.ext {A : SymMonCat} {X Y : LargePSh A} {α β : LargePShHom X Y}
-    (h : ∀ (a : A.Obj) (x : X.obj a), α.app a x = β.app a x) : α = β := by
-  cases α
-  cases β
-  congr 1
+lemma lh_ext {A : SymMonCat} {F G : LargePSh A} {f g : LargePShHom F G}
+    (h : ∀ a x, f.app a x = g.app a x) : f = g := by
+  cases f
+  cases g
+  congr
   funext a x
   exact h a x
 
-private lemma MetaPShHom.ext {A : SymMonCat} {X Y : MetaPSh A} {α β : MetaPShHom X Y}
-    (h : ∀ (F : SmallPSh A) (x : X.obj F), α.app F x = β.app F x) : α = β := by
-  cases α
-  cases β
-  congr 1
-  funext F x
-  exact h F x
+lemma mh_ext {A : SymMonCat} {F G : MetaPSh A} {f g : MetaPShHom F G}
+    (h : ∀ a x, f.app a x = g.app a x) : f = g := by
+  cases f
+  cases g
+  congr
+  funext a x
+  exact h a x
 
-/-- Yoneda morphism `y(a) → F` corresponding to `x ∈ F(a)`. -/
-private def yonedaMap (A : SymMonCat) (F : SmallPSh A) (a : A.Obj) (x : F.obj a) :
+def elem {A : SymMonCat} {F : SmallPSh A} {a : A.Obj} (x : F.obj a) :
     SmallPShHom (smallYoneda A a) F where
-  app _ g := F.map g x
-  nat h g := F.map_comp g h x
+  app _ f := F.map f x
+  nat f g := F.map_comp g f x
 
-private lemma yonedaMap_id (A : SymMonCat) (a : A.Obj) :
-    yonedaMap A (smallYoneda A a) a (A.id a) = SmallPShHom.id (smallYoneda A a) := by
-  apply SmallPShHom.ext
+lemma elem_eval {A : SymMonCat} {F : SmallPSh A} {a : A.Obj}
+    (f : SmallPShHom (smallYoneda A a) F) :
+    elem (f.app a (A.id a)) = f := by
+  apply sh_ext
+  intro b g
+  change F.map g (f.app a (A.id a)) = f.app b g
+  rw [← f.nat]
+  change f.app b (A.comp (A.id a) g) = f.app b g
+  rw [A.id_comp]
+
+lemma elem_comp {A : SymMonCat} {F G : SmallPSh A} {a : A.Obj}
+    (f : SmallPShHom F G) (x : F.obj a) :
+    SmallPShHom.comp f (elem x) = elem (f.app a x) := by
+  apply sh_ext
+  intro b g
+  exact f.nat g x
+
+lemma elem_map {A : SymMonCat} {F : SmallPSh A} {a b : A.Obj}
+    (f : A.Hom a b) (x : F.obj b) :
+    SmallPShHom.comp (elem x) (smallYonedaMap f) = elem (F.map f x) := by
+  apply sh_ext
+  intro c g
+  exact F.map_comp f g x
+
+lemma yon_id {A : SymMonCat} (a : A.Obj) :
+    smallYonedaMap (A.id a) = SmallPShHom.id (smallYoneda A a) := by
+  apply sh_ext
   intro b g
   exact A.id_comp g
 
-private lemma yonedaMap_map {A : SymMonCat} (F : SmallPSh A) {a b : A.Obj}
-    (u : A.Hom a b) (x : F.obj b) :
-    yonedaMap A F a (F.map u x) = SmallPShHom.comp (yonedaMap A F b x) (smallYonedaMap u) := by
-  apply SmallPShHom.ext
-  intro c g
-  exact (F.map_comp u g x).symm
+def dayInner {A : SymMonCat} (X Y : MetaPSh A) {F G : SmallPSh A}
+    {a : A.Obj} (x : X.obj F) (y : Y.obj G) :
+    (smallDayConv A F G).obj a →
+      (largeDayConv A (precompYoneda A X) (precompYoneda A Y)).obj a :=
+  Quot.lift (fun d => Quot.mk _ ⟨d.a₁, d.a₂, X.map (elem d.x₁) x, Y.map (elem d.x₂) y, d.mor⟩)
+    (by
+      intro _ _ h
+      cases h with
+      | step u v p q f =>
+        have hh := Quot.sound (LargeDayRel.step (X := precompYoneda A X) (Y := precompYoneda A Y)
+          u v (X.map (elem p) x) (Y.map (elem q) y) f)
+        change Quot.mk (LargeDayRel (X := precompYoneda A X) (Y := precompYoneda A Y)) ⟨_, _, X.map (smallYonedaMap u) (X.map (elem p) x), Y.map (smallYonedaMap v) (Y.map (elem q) y), f⟩ = _ at hh
+        rw [← X.map_comp, ← Y.map_comp, elem_map, elem_map] at hh
+        exact hh)
 
-private lemma yonedaMap_comp {A : SymMonCat} {F G : SmallPSh A} (p : SmallPShHom F G)
-    (a : A.Obj) (x : F.obj a) :
-    yonedaMap A G a (p.app a x) = SmallPShHom.comp p (yonedaMap A F a x) := by
-  apply SmallPShHom.ext
-  intro b g
-  exact (p.nat g x).symm
-
-private lemma smallPShHom_eq_yonedaMap {A : SymMonCat} {F : SmallPSh A} {a : A.Obj}
-    (α : SmallPShHom (smallYoneda A a) F) :
-    α = yonedaMap A F a (α.app a (A.id a)) := by
-  apply SmallPShHom.ext
-  intro b g
-  change α.app b g = F.map g (α.app a (A.id a))
-  rw [← α.nat g (A.id a)]
-  change α.app b g = α.app b (A.comp (A.id a) g)
-  rw [A.id_comp]
-
-private lemma smallPShHom_eq_smallYonedaMap {A : SymMonCat} {a b : A.Obj}
-    (α : SmallPShHom (smallYoneda A a) (smallYoneda A b)) :
-    α = smallYonedaMap (α.app a (A.id a)) := by
-  apply SmallPShHom.ext
-  intro c g
-  have hnat := α.nat g (A.id a)
-  change α.app c (A.comp (A.id a) g) = A.comp (α.app a (A.id a)) g at hnat
-  rw [A.id_comp] at hnat
-  exact hnat
-
-/-! ### Part 1: Yoneda factorization `y^*(ŷ(F)) ≅ lift(F)` -/
-
-private lemma precompLargeYonedaToLift_bijective (A : SymMonCat) (F : SmallPSh A) (a : A.Obj) :
-    Function.Bijective ((precompLargeYonedaToLift A F).app a) := by
-  refine ⟨fun α₁ α₂ h => ?_, fun x => ⟨ULift.up (yonedaMap A F a x.down), ?_⟩⟩
-  · have hv : α₁.down.app a (A.id a) = α₂.down.app a (A.id a) := congrArg ULift.down h
-    cases α₁ with
-    | up f₁ =>
-      cases α₂ with
-      | up f₂ =>
-        apply congrArg ULift.up
-        rw [smallPShHom_eq_yonedaMap f₁, smallPShHom_eq_yonedaMap f₂, hv]
-  · apply congrArg ULift.up
-    exact F.map_id a x.down
-
-/-! ### Part 2: Question 1 — Strong symmetric monoidality of `y^*` -/
-
-private lemma precompUnitMap_bijective (A : SymMonCat) (a : A.Obj) :
-    Function.Bijective ((precompUnitMap A).app a) := by
-  refine ⟨fun f₁ f₂ h => ?_, fun α => ⟨ULift.up (α.down.app a (A.id a)), ?_⟩⟩
-  · cases f₁ with
-    | up u₁ =>
-      cases f₂ with
-      | up u₂ =>
-        have hm : smallYonedaMap u₁ = smallYonedaMap u₂ := congrArg ULift.down h
-        have happ := congrArg (fun φ : SmallPShHom (smallYoneda A a) (smallYoneda A A.unit) =>
-          φ.app a (A.id a)) hm
-        change A.comp u₁ (A.id a) = A.comp u₂ (A.id a) at happ
-        exact congrArg ULift.up ((A.comp_id u₁).symm.trans (happ.trans (A.comp_id u₂)))
-  · cases α with
-    | up φ =>
-      apply congrArg ULift.up
-      exact (smallPShHom_eq_smallYonedaMap φ).symm
-
-/-- Inverse of `(precompDayMap A X Y).app a`, obtained by applying the co-Yoneda lemma inside
-the Day convolution coend. -/
-private def precompDayInv (A : SymMonCat) (X Y : MetaPSh A) (a : A.Obj) :
+def dayInv {A : SymMonCat} (X Y : MetaPSh A) (a : A.Obj) :
     (precompYoneda A (metaDayConv A X Y)).obj a →
       (largeDayConv A (precompYoneda A X) (precompYoneda A Y)).obj a :=
-  Quot.lift
-    (fun d => Quot.lift
-      (fun s => Quot.mk _ (LargeDayGen.mk (X := precompYoneda A X) (Y := precompYoneda A Y)
-        s.a₁ s.a₂
-        (X.map (yonedaMap A d.G₁ s.a₁ s.x₁) d.x₁)
-        (Y.map (yonedaMap A d.G₂ s.a₂ s.x₂) d.x₂)
-        s.mor))
-      (fun _ _ h => by
-        cases h with
-        | step u v x₁ x₂ m =>
-          rw [yonedaMap_map, yonedaMap_map, X.map_comp, Y.map_comp]
-          exact Quot.sound (LargeDayRel.step (X := precompYoneda A X) (Y := precompYoneda A Y)
-            u v (X.map (yonedaMap A d.G₁ _ x₁) d.x₁) (Y.map (yonedaMap A d.G₂ _ x₂) d.x₂) m))
-      (d.mor.app a (A.id a)))
-    (fun _ _ h => by
+  Quot.lift (fun d => dayInner X Y d.x₁ d.x₂ (d.mor.app a (A.id a)))
+    (by
+      intro _ _ h
       cases h with
-      | step p q x₁ x₂ φ =>
-        have hq : ∀ (t : (smallDayConv A _ _).obj a),
-            Quot.lift
-              (fun s => Quot.mk _ (LargeDayGen.mk (X := precompYoneda A X) (Y := precompYoneda A Y)
-                s.a₁ s.a₂
-                (X.map (yonedaMap A _ s.a₁ s.x₁) (X.map p x₁))
-                (Y.map (yonedaMap A _ s.a₂ s.x₂) (Y.map q x₂))
-                s.mor))
-              (fun _ _ h => by
-                cases h with
-                | step u v g₁ g₂ m =>
-                  rw [yonedaMap_map, yonedaMap_map, X.map_comp, Y.map_comp]
-                  exact Quot.sound (LargeDayRel.step (X := precompYoneda A X) (Y := precompYoneda A Y)
-                    u v (X.map (yonedaMap A _ _ g₁) (X.map p x₁))
-                    (Y.map (yonedaMap A _ _ g₂) (Y.map q x₂)) m))
-              t =
-            Quot.lift
-              (fun s => Quot.mk _ (LargeDayGen.mk (X := precompYoneda A X) (Y := precompYoneda A Y)
-                s.a₁ s.a₂
-                (X.map (yonedaMap A _ s.a₁ s.x₁) x₁)
-                (Y.map (yonedaMap A _ s.a₂ s.x₂) x₂)
-                s.mor))
-              (fun _ _ h => by
-                cases h with
-                | step u v g₁ g₂ m =>
-                  rw [yonedaMap_map, yonedaMap_map, X.map_comp, Y.map_comp]
-                  exact Quot.sound (LargeDayRel.step (X := precompYoneda A X) (Y := precompYoneda A Y)
-                    u v (X.map (yonedaMap A _ _ g₁) x₁) (Y.map (yonedaMap A _ _ g₂) x₂) m))
-              ((smallDayMap p q).app a t) := by
-          refine Quot.ind (fun s => ?_)
-          change Quot.mk _ (LargeDayGen.mk (X := precompYoneda A X) (Y := precompYoneda A Y)
-              s.a₁ s.a₂
-              (X.map (yonedaMap A _ s.a₁ s.x₁) (X.map p x₁))
-              (Y.map (yonedaMap A _ s.a₂ s.x₂) (Y.map q x₂))
-              s.mor) =
-            Quot.mk _ (LargeDayGen.mk (X := precompYoneda A X) (Y := precompYoneda A Y)
-              s.a₁ s.a₂
-              (X.map (yonedaMap A _ s.a₁ (p.app s.a₁ s.x₁)) x₁)
-              (Y.map (yonedaMap A _ s.a₂ (q.app s.a₂ s.x₂)) x₂)
-              s.mor)
-          rw [yonedaMap_comp, yonedaMap_comp, X.map_comp, Y.map_comp]
-        exact hq (φ.app a (A.id a)))
+      | step p q x y phi =>
+        change dayInner X Y (X.map p x) (Y.map q y) (phi.app a (A.id a)) =
+          dayInner X Y x y ((smallDayMap p q).app a (phi.app a (A.id a)))
+        generalize phi.app a (A.id a) = z
+        induction z using Quot.ind with
+        | _ d =>
+          change Quot.mk (LargeDayRel (X := precompYoneda A X) (Y := precompYoneda A Y)) ⟨_, _, X.map (elem d.x₁) (X.map p x), Y.map (elem d.x₂) (Y.map q y), d.mor⟩ =
+            Quot.mk (LargeDayRel (X := precompYoneda A X) (Y := precompYoneda A Y)) ⟨_, _, X.map (elem (p.app d.a₁ d.x₁)) x, Y.map (elem (q.app d.a₂ d.x₂)) y, d.mor⟩
+          rw [← X.map_comp, ← Y.map_comp, elem_comp, elem_comp])
 
-private lemma precompDayInv_left_inv (A : SymMonCat) (X Y : MetaPSh A) (a : A.Obj)
+lemma day_left {A : SymMonCat} (X Y : MetaPSh A) (a : A.Obj)
     (z : (largeDayConv A (precompYoneda A X) (precompYoneda A Y)).obj a) :
-    precompDayInv A X Y a ((precompDayMap A X Y).app a z) = z := by
-  revert z
-  refine Quot.ind (fun d => ?_)
-  cases d with
-  | mk a₁ a₂ x₁ x₂ mor =>
-    apply congrArg (Quot.mk _)
-    change LargeDayGen.mk (X := precompYoneda A X) (Y := precompYoneda A Y)
-        a₁ a₂
-        (X.map (yonedaMap A (smallYoneda A a₁) a₁ (A.id a₁)) x₁)
-        (Y.map (yonedaMap A (smallYoneda A a₂) a₂ (A.id a₂)) x₂)
-        (A.comp mor (A.id a)) =
-      LargeDayGen.mk a₁ a₂ x₁ x₂ mor
-    rw [yonedaMap_id, yonedaMap_id]
-    congr 1
-    · exact X.map_id (smallYoneda A a₁) x₁
-    · exact Y.map_id (smallYoneda A a₂) x₂
-    · exact A.comp_id mor
-
-private lemma precompDayInv_right_inv (A : SymMonCat) (X Y : MetaPSh A) (a : A.Obj)
-    (w : (precompYoneda A (metaDayConv A X Y)).obj a) :
-    (precompDayMap A X Y).app a (precompDayInv A X Y a w) = w := by
-  revert w
-  refine Quot.ind (fun d => ?_)
-  have haux : ∀ (q : (smallDayConv A d.G₁ d.G₂).obj a),
-      d.mor.app a (A.id a) = q →
-      (precompDayMap A X Y).app a (Quot.lift
-        (fun s => Quot.mk _ (LargeDayGen.mk (X := precompYoneda A X) (Y := precompYoneda A Y)
-          s.a₁ s.a₂
-          (X.map (yonedaMap A d.G₁ s.a₁ s.x₁) d.x₁)
-          (Y.map (yonedaMap A d.G₂ s.a₂ s.x₂) d.x₂)
-          s.mor))
-        (fun _ _ h => by
-          cases h with
-          | step u v x₁ x₂ m =>
-            rw [yonedaMap_map, yonedaMap_map, X.map_comp, Y.map_comp]
-            exact Quot.sound (LargeDayRel.step (X := precompYoneda A X) (Y := precompYoneda A Y)
-              u v (X.map (yonedaMap A d.G₁ _ x₁) d.x₁) (Y.map (yonedaMap A d.G₂ _ x₂) d.x₂) m))
-        q) = Quot.mk _ d := by
-    refine Quot.ind (fun s hq => ?_)
-    let φs : SmallPShHom (smallYoneda A a) (smallDayConv A (smallYoneda A s.a₁) (smallYoneda A s.a₂)) := {
-      app := fun b g => Quot.mk _ (SmallDayGen.mk (F := smallYoneda A s.a₁) (G := smallYoneda A s.a₂)
-        s.a₁ s.a₂ (A.id s.a₁) (A.id s.a₂) (A.comp s.mor g))
-      nat := fun h g => by
-        change Quot.mk _ (SmallDayGen.mk (F := smallYoneda A s.a₁) (G := smallYoneda A s.a₂)
-            s.a₁ s.a₂ (A.id s.a₁) (A.id s.a₂) (A.comp s.mor (A.comp g h))) =
-          Quot.mk _ (SmallDayGen.mk (F := smallYoneda A s.a₁) (G := smallYoneda A s.a₂)
-            s.a₁ s.a₂ (A.id s.a₁) (A.id s.a₂) (A.comp (A.comp s.mor g) h))
-        rw [A.comp_assoc]
-    }
-    have hrel := Quot.sound (MetaDayRel.step (X := X) (Y := Y) (F := smallYoneda A a)
-      (yonedaMap A d.G₁ s.a₁ s.x₁) (yonedaMap A d.G₂ s.a₂ s.x₂) d.x₁ d.x₂ φs)
-    refine hrel.trans ?_
-    congr 1
+    dayInv X Y a ((precompDayMap A X Y).app a z) = z := by
+  induction z using Quot.ind with
+  | _ d =>
     cases d with
-    | mk G₁ G₂ x₁ x₂ mor =>
-      congr 1
-      apply SmallPShHom.ext
-      intro b g
-      change Quot.mk _ (SmallDayGen.mk (F := G₁) (G := G₂)
-          s.a₁ s.a₂ (G₁.map (A.id s.a₁) s.x₁) (G₂.map (A.id s.a₂) s.x₂) (A.comp s.mor g)) =
-        mor.app b g
-      rw [G₁.map_id, G₂.map_id]
-      have hnat := mor.nat g (A.id a)
-      change mor.app b (A.comp (A.id a) g) = (smallDayConv A G₁ G₂).map g (mor.app a (A.id a)) at hnat
-      rw [A.id_comp, hq] at hnat
-      exact hnat.symm
-  exact haux (d.mor.app a (A.id a)) rfl
+    | mk b c x y f =>
+      change X.obj (smallYoneda A b) at x
+      change Y.obj (smallYoneda A c) at y
+      change Quot.mk (LargeDayRel (X := precompYoneda A X) (Y := precompYoneda A Y)) ⟨b, c, X.map (elem (A.id b)) x, Y.map (elem (A.id c)) y, A.comp f (A.id a)⟩ = _
+      have h (b : A.Obj) : elem (F := smallYoneda A b) (A.id b) = SmallPShHom.id (smallYoneda A b) := by
+        apply sh_ext
+        intro c g
+        exact A.id_comp g
+      rw [h, h, X.map_id, Y.map_id, A.comp_id]
 
-private lemma precompDayMap_bijective (A : SymMonCat) (X Y : MetaPSh A) (a : A.Obj) :
-    Function.Bijective ((precompDayMap A X Y).app a) := by
-  refine ⟨fun z₁ z₂ h => ?_, fun w => ⟨precompDayInv A X Y a w, precompDayInv_right_inv A X Y a w⟩⟩
-  rw [← precompDayInv_left_inv A X Y a z₁, ← precompDayInv_left_inv A X Y a z₂, h]
+lemma day_right {A : SymMonCat} (X Y : MetaPSh A) (a : A.Obj)
+    (z : (precompYoneda A (metaDayConv A X Y)).obj a) :
+    (precompDayMap A X Y).app a (dayInv X Y a z) = z := by
+  induction z using Quot.ind with
+  | _ d =>
+    cases d with
+    | mk F G x y phi =>
+      have hv := elem_eval phi
+      generalize he : phi.app a (A.id a) = v at hv
+      induction v using Quot.ind with
+      | _ w =>
+        cases w with
+        | mk b c p q f =>
+          let k : SmallPShHom (smallYoneda A a) (smallDayConv A (smallYoneda A b) (smallYoneda A c)) :=
+            elem (Quot.mk _ ⟨b,c,A.id b,A.id c,f⟩)
+          have hm : SmallPShHom.comp (smallDayMap (elem p) (elem q)) k = phi := by
+            rw [← hv]
+            apply sh_ext
+            intro i g
+            change Quot.mk (SmallDayRel (F := F) (G := G)) ⟨b,c,F.map (A.id b) p,G.map (A.id c) q,A.comp f g⟩ = Quot.mk (SmallDayRel (F := F) (G := G)) ⟨b,c,p,q,A.comp f g⟩
+            rw [F.map_id, G.map_id]
+          have hh := Quot.sound (MetaDayRel.step (X := X) (Y := Y) (elem p) (elem q) x y k)
+          rw [hm] at hh
+          change (precompDayMap A X Y).app a (dayInner X Y x y (phi.app a (A.id a))) = _
+          rw [he]
+          exact hh
 
-/-! ### Part 3: Question 2 — Adjoint triple `Lan_y ⊣ y^* ⊣ Ran_y` and full faithfulness -/
-
-private def lanAdjEquiv (A : SymMonCat) (H : LargePSh A) (X : MetaPSh A) :
-    MetaPShHom (lanYoneda A H) X ≃ LargePShHom H (precompYoneda A X) where
-  toFun Φ := {
-    app := fun a h => Φ.app (smallYoneda A a) (Quot.mk _ ⟨a, h, SmallPShHom.id (smallYoneda A a)⟩)
-    nat := fun {a b} f h => by
-      have hnat := Φ.nat (smallYonedaMap f)
-        (Quot.mk (@LanRel A H (smallYoneda A b)) ⟨b, h, SmallPShHom.id (smallYoneda A b)⟩)
-      have hrel := Quot.sound (LanRel.step (H := H) (F := smallYoneda A a)
-        f h (SmallPShHom.id (smallYoneda A a)))
-      exact (congrArg (Φ.app (smallYoneda A a)) hrel).trans hnat
-  }
-  invFun ψ := {
-    app := fun F => Quot.lift
-      (fun d => X.map d.mor (ψ.app d.a d.val))
-      (fun _ _ h => by
-        cases h with
-        | step f x α =>
-          have hnat := ψ.nat f x
-          change X.map α (ψ.app _ (H.map f x)) =
-            X.map (SmallPShHom.comp (smallYonedaMap f) α) (ψ.app _ x)
-          rw [hnat]
-          exact (X.map_comp (smallYonedaMap f) α (ψ.app _ x)).symm)
-    nat := fun α => Quot.ind (fun d => by
-      change X.map (SmallPShHom.comp d.mor α) (ψ.app d.a d.val) =
-        X.map α (X.map d.mor (ψ.app d.a d.val))
-      exact X.map_comp d.mor α (ψ.app d.a d.val))
-  }
-  left_inv Φ := by
-    apply MetaPShHom.ext
-    intro F
-    refine Quot.ind (fun d => ?_)
-    have hnat := Φ.nat d.mor
-      (Quot.mk (@LanRel A H (smallYoneda A d.a)) ⟨d.a, d.val, SmallPShHom.id (smallYoneda A d.a)⟩)
-    exact hnat.symm
-  right_inv ψ := by
-    apply LargePShHom.ext
-    intro a h
-    change X.map (SmallPShHom.id (smallYoneda A a)) (ψ.app a h) = ψ.app a h
-    exact X.map_id (smallYoneda A a) (ψ.app a h)
-
-private def lanUnitInv (A : SymMonCat) (H : LargePSh A) (a : A.Obj) :
-    (precompYoneda A (lanYoneda A H)).obj a → H.obj a :=
-  Quot.lift
-    (fun d => H.map (d.mor.app a (A.id a)) d.val)
-    (fun _ _ h => by
+def lanEval {A : SymMonCat} (H : LargePSh A) (a : A.Obj) :
+    (lanYoneda A H).obj (smallYoneda A a) → H.obj a :=
+  Quot.lift (fun d => H.map (d.mor.app a (A.id a)) d.val)
+    (by
+      intro _ _ h
       cases h with
-      | step f x α =>
-        change H.map (α.app a (A.id a)) (H.map f x) = H.map (A.comp f (α.app a (A.id a))) x
-        exact (H.map_comp f (α.app a (A.id a)) x).symm)
+      | step f x alpha =>
+        change H.map (alpha.app a (A.id a)) (H.map f x) = H.map (A.comp f (alpha.app a (A.id a))) x
+        exact (H.map_comp _ _ _).symm)
 
-private lemma lanUnit_bijective (A : SymMonCat) (H : LargePSh A) (a : A.Obj) :
-    Function.Bijective ((lanUnit A H).app a) := by
-  refine ⟨fun x₁ x₂ h => ?_, fun w => ⟨lanUnitInv A H a w, ?_⟩⟩
-  · have hi := congrArg (lanUnitInv A H a) h
-    change H.map (A.id a) x₁ = H.map (A.id a) x₂ at hi
-    rw [H.map_id, H.map_id] at hi
-    exact hi
-  · revert w
-    refine Quot.ind (fun d => ?_)
-    change Quot.mk _ (LanGen.mk a (H.map (d.mor.app a (A.id a)) d.val)
-        (SmallPShHom.id (smallYoneda A a))) =
-      Quot.mk _ d
-    have hrel := Quot.sound (LanRel.step (H := H) (F := smallYoneda A a)
-      (d.mor.app a (A.id a)) d.val (SmallPShHom.id (smallYoneda A a)))
-    refine hrel.trans ?_
-    congr 1
-    cases d with
-    | mk b val mor =>
-      congr 1
-      exact (smallPShHom_eq_smallYonedaMap mor).symm
+def lanHom {A : SymMonCat} (H : LargePSh A) (X : MetaPSh A)
+    (f : LargePShHom H (precompYoneda A X)) : MetaPShHom (lanYoneda A H) X where
+  app F := Quot.lift (fun d => X.map d.mor (f.app d.a d.val)) (by
+    intro _ _ h
+    cases h with
+    | step g x alpha =>
+      change X.map alpha (f.app _ (H.map g x)) = X.map (SmallPShHom.comp (smallYonedaMap g) alpha) (f.app _ x)
+      exact (congrArg (X.map alpha) (f.nat g x)).trans (X.map_comp _ _ _).symm)
+  nat alpha := Quot.ind (fun d => (X.map_comp _ _ _))
 
-private def ranAdjEquiv (A : SymMonCat) (X : MetaPSh A) (H : LargePSh A) :
-    LargePShHom (precompYoneda A X) H ≃ MetaPShHom X (ranYoneda A H) where
-  toFun φ := {
-    app := fun F x => {
-      app := fun a u => φ.app a (X.map (yonedaMap A F a u.down) x)
-      nat := fun {a b} f u => by
-        change φ.app a (X.map (yonedaMap A F a (F.map f u.down)) x) =
-          H.map f (φ.app b (X.map (yonedaMap A F b u.down) x))
-        rw [yonedaMap_map, X.map_comp]
-        exact φ.nat f (X.map (yonedaMap A F b u.down) x)
-    }
-    nat := fun α x => by
-      apply LargePShHom.ext
-      intro a u
-      change φ.app a (X.map (yonedaMap A _ a u.down) (X.map α x)) =
-        φ.app a (X.map (yonedaMap A _ a (α.app a u.down)) x)
-      rw [yonedaMap_comp, X.map_comp]
-  }
-  invFun Φ := {
-    app := fun a x => (Φ.app (smallYoneda A a) x).app a (ULift.up (A.id a))
-    nat := fun {a b} f x => by
-      change (Φ.app (smallYoneda A a) (X.map (smallYonedaMap f) x)).app a (ULift.up (A.id a)) =
-        H.map f ((Φ.app (smallYoneda A b) x).app b (ULift.up (A.id b)))
-      rw [Φ.nat (smallYonedaMap f) x]
-      change (Φ.app (smallYoneda A b) x).app a (ULift.up (A.comp f (A.id a))) =
-        H.map f ((Φ.app (smallYoneda A b) x).app b (ULift.up (A.id b)))
-      rw [A.comp_id, ← (Φ.app (smallYoneda A b) x).nat f (ULift.up (A.id b))]
-      change (Φ.app (smallYoneda A b) x).app a (ULift.up f) =
-        (Φ.app (smallYoneda A b) x).app a (ULift.up (A.comp (A.id b) f))
-      rw [A.id_comp]
-  }
-  left_inv φ := by
-    apply LargePShHom.ext
-    intro a x
-    change φ.app a (X.map (yonedaMap A (smallYoneda A a) a (A.id a)) x) = φ.app a x
-    rw [yonedaMap_id]
-    exact congrArg (φ.app a) (X.map_id (smallYoneda A a) x)
-  right_inv Φ := by
-    apply MetaPShHom.ext
-    intro F x
-    apply LargePShHom.ext
-    intro a u
-    cases u with
-    | up u0 =>
-      change (Φ.app (smallYoneda A a) (X.map (yonedaMap A F a u0) x)).app a (ULift.up (A.id a)) =
-        (Φ.app F x).app a (ULift.up u0)
-      rw [Φ.nat (yonedaMap A F a u0) x]
-      change (Φ.app F x).app a (ULift.up (F.map (A.id a) u0)) = (Φ.app F x).app a (ULift.up u0)
-      rw [F.map_id]
+def lanRes {A : SymMonCat} (H : LargePSh A) (X : MetaPSh A)
+    (f : MetaPShHom (lanYoneda A H) X) : LargePShHom H (precompYoneda A X) where
+  app a x := f.app _ ((lanUnit A H).app a x)
+  nat g x := by
+    rw [(lanUnit A H).nat]
+    exact f.nat (smallYonedaMap g) ((lanUnit A H).app _ x)
 
-private lemma ranCounit_bijective (A : SymMonCat) (H : LargePSh A) (a : A.Obj) :
-    Function.Bijective ((ranCounit A H).app a) := by
-  refine ⟨fun ψ₁ ψ₂ h => ?_, fun x => ⟨{
-    app := fun _ u => H.map u.down x
-    nat := fun f u => H.map_comp u.down f x
-  }, H.map_id a x⟩⟩
-  apply LargePShHom.ext
-  intro b u
-  have h1 := ψ₁.nat u.down (ULift.up (A.id a))
-  have h2 := ψ₂.nat u.down (ULift.up (A.id a))
-  change ψ₁.app b (ULift.up (A.comp (A.id a) u.down)) =
-    H.map u.down (ψ₁.app a (ULift.up (A.id a))) at h1
-  change ψ₂.app b (ULift.up (A.comp (A.id a) u.down)) =
-    H.map u.down (ψ₂.app a (ULift.up (A.id a))) at h2
-  rw [A.id_comp] at h1 h2
-  exact h1.trans ((congrArg (H.map u.down) h).trans h2.symm)
+def ranHom {A : SymMonCat} (X : MetaPSh A) (H : LargePSh A)
+    (f : LargePShHom (precompYoneda A X) H) : MetaPShHom X (ranYoneda A H) where
+  app F x := {
+    app := fun a y => f.app a (X.map (elem y.down) x)
+    nat := fun {a b} g y => by
+      change ULift.{1,0} (F.obj b) at y
+      change f.app _ (X.map (elem (F.map g y.down)) x) = H.map g (f.app _ (X.map (elem y.down) x))
+      have hh := f.nat g (X.map (elem y.down) x)
+      change f.app a (X.map (smallYonedaMap g) (X.map (elem y.down) x)) = _ at hh
+      rw [← hh, ← X.map_comp, elem_map] }
+  nat g x := by
+    apply lh_ext
+    intro a y
+    change f.app a (X.map (elem y.down) (X.map g x)) = f.app a (X.map (elem (g.app a y.down)) x)
+    rw [← X.map_comp, elem_comp]
+
+def ranRes {A : SymMonCat} (X : MetaPSh A) (H : LargePSh A)
+    (f : MetaPShHom X (ranYoneda A H)) : LargePShHom (precompYoneda A X) H where
+  app a x := (ranCounit A H).app a (f.app _ x)
+  nat {a b} g x := by
+    change X.obj (smallYoneda A b) at x
+    change (ranCounit A H).app _ (f.app _ (X.map (smallYonedaMap g) x)) = _
+    rw [f.nat]
+    exact (ranCounit A H).nat g (f.app _ x)
 
 end OMA.P_mo_491828
 
-theorem OMA.solution : type_of% @OMA.S_mo_491828.main :=
-  ⟨OMA.P_mo_491828.precompLargeYonedaToLift_bijective,
-   OMA.P_mo_491828.precompUnitMap_bijective,
-   OMA.P_mo_491828.precompDayMap_bijective,
-   fun A H X => ⟨OMA.P_mo_491828.lanAdjEquiv A H X⟩,
-   OMA.P_mo_491828.lanUnit_bijective,
-   fun A X H => ⟨OMA.P_mo_491828.ranAdjEquiv A X H⟩,
-   OMA.P_mo_491828.ranCounit_bijective⟩
+open OMA.P_mo_491828
+
+theorem OMA.solution : type_of% @OMA.S_mo_491828.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro A F a
+    refine ⟨?_, ?_⟩
+    · intro x y h
+      have h' := congrArg ULift.down h
+      exact congrArg ULift.up ((elem_eval x.down).symm.trans ((congrArg elem h').trans (elem_eval y.down)))
+    · intro x
+      refine ⟨ULift.up (elem x.down), ?_⟩
+      exact congrArg ULift.up (F.map_id _ _)
+  · intro A a
+    refine ⟨?_, ?_⟩
+    · intro x y h
+      change ULift.{1,0} (A.Hom a A.unit) at x y
+      have h' := congrArg (fun v => v.down.app a (A.id a)) h
+      change A.comp x.down (A.id a) = A.comp y.down (A.id a) at h'
+      rw [A.comp_id, A.comp_id] at h'
+      exact congrArg ULift.up h'
+    · intro x
+      refine ⟨ULift.up (x.down.app a (A.id a)), ?_⟩
+      apply congrArg ULift.up
+      apply sh_ext
+      intro b g
+      have hh := congrArg (fun h : SmallPShHom (smallYoneda A a) (smallDayUnit A) => h.app b g) (elem_eval x.down)
+      exact hh
+  · intro A X Y a
+    exact ⟨fun _ _ h => by simpa only [day_left] using congrArg (dayInv X Y a) h,
+      fun z => ⟨dayInv X Y a z, day_right X Y a z⟩⟩
+  · intro A H X
+    refine ⟨⟨lanRes H X, lanHom H X, ?_, ?_⟩⟩
+    · intro f
+      apply mh_ext
+      intro F z
+      induction z using Quot.ind with
+      | _ d =>
+        exact (f.nat d.mor (Quot.mk _ ⟨d.a,d.val,SmallPShHom.id _⟩)).symm
+    · intro f
+      apply lh_ext
+      intro a x
+      exact X.map_id _ _
+  · intro A H a
+    constructor
+    · intro x y h
+      have hh := congrArg (lanEval H a) h
+      change H.map (A.id a) x = H.map (A.id a) y at hh
+      simpa only [H.map_id] using hh
+    · intro z
+      induction z using Quot.ind with
+      | _ d =>
+        refine ⟨H.map (d.mor.app a (A.id a)) d.val, ?_⟩
+        have hh := Quot.sound (LanRel.step (H := H) (d.mor.app a (A.id a)) d.val (SmallPShHom.id (smallYoneda A a)))
+        have he : smallYonedaMap (d.mor.app a (A.id a)) = d.mor := by
+          exact elem_eval d.mor
+        change Quot.mk _ _ = _
+        exact hh.trans (by rw [he]; rfl)
+  · intro A X H
+    refine ⟨⟨ranHom X H, ranRes X H, ?_, ?_⟩⟩
+    · intro f
+      apply lh_ext
+      intro a x
+      change X.obj (smallYoneda A a) at x
+      change f.app a (X.map (elem (A.id a)) x) = f.app a x
+      have h : elem (F := smallYoneda A a) (A.id a) = SmallPShHom.id (smallYoneda A a) := by
+        apply sh_ext
+        intro b g
+        exact A.id_comp g
+      rw [h, X.map_id]
+    · intro f
+      apply mh_ext
+      intro F x
+      apply lh_ext
+      intro a y
+      have hh := congrArg (fun g : LargePShHom (liftPSh A (smallYoneda A a)) H => g.app a (ULift.up (A.id a))) (f.nat (elem y.down) x)
+      change (f.app _ (X.map (elem y.down) x)).app a (ULift.up (A.id a)) =
+        (f.app F x).app a (ULift.up (F.map (A.id a) y.down)) at hh
+      rw [F.map_id] at hh
+      exact hh
+  · intro A H a
+    constructor
+    · intro x y h
+      apply lh_ext
+      intro b g
+      have hx := x.nat g.down (ULift.up (A.id a))
+      have hy := y.nat g.down (ULift.up (A.id a))
+      change x.app b (ULift.up (A.comp (A.id a) g.down)) = _ at hx
+      change y.app b (ULift.up (A.comp (A.id a) g.down)) = _ at hy
+      rw [A.id_comp] at hx hy
+      exact hx.trans ((congrArg (H.map g.down) h).trans hy.symm)
+    · intro x
+      refine ⟨{ app := fun b g => H.map g.down x, nat := ?_ }, H.map_id a x⟩
+      intro b c f g
+      exact H.map_comp _ _ _

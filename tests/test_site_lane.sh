@@ -536,15 +536,29 @@ job = w["jobs"]["batch"]
 assert job["env"]["SITE_LANES"] == "site-0 site-1 site-2 site-3 site-4 site-5 site-6"
 m = job["strategy"]["matrix"]["shard"]
 assert "inputs.lane && format('[{0}]', toJSON(inputs.lane))" in m and "'[0]'" in m and "'[0, 1, 2, 3, 4, 5]'" in m and "site-" not in m, m
-# main from the mirror: four steps between the checkout's wait and the checkout, each skipped while the repository variable
-# OMA_MIRROR_URL is unset; without them the job's order is as before (the assertions below)
+# Mirror preparation stays before checkout; exhausted retries recover before checkout-dependent setup, otherwise
+# the fallback follows artifact/cache validation. All mirror steps are skipped with OMA_MIRROR_URL unset.
 assert job["env"]["OMA_MIRROR_URL"] == "${{ vars.OMA_MIRROR_URL || '' }}", job["env"]["OMA_MIRROR_URL"]
-mirror = job["steps"][6:10]
+mirror_ids = ("mirror_boot", "mirror", "mirror_cache", "mirror_cache_use")
+mirror = [s for s in job["steps"] if s.get("id") in mirror_ids]
 assert [s.get("id") for s in mirror] == ["mirror_boot", "mirror", "mirror_cache", "mirror_cache_use"], [s.get("id") for s in mirror]
-on, missed = "${{ env.OMA_MIRROR_URL != '' }}", "${{ env.OMA_MIRROR_URL != '' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') }}"
-assert [s["if"] for s in mirror] == [on, on, missed, missed[:-3] + " && steps.mirror_cache.outputs.cache-matched-key != '' }}"], [s["if"] for s in mirror]
+on = "${{ env.OMA_MIRROR_URL != '' }}"
+fallback = on[:-3] + " && steps.co3.outcome != 'failure' && steps.stagger.outputs.past != '1' && steps.ws_reuse.outputs.ok != '1' }}"
+missed = fallback[:-3] + " && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') }}"
+assert [s["if"] for s in mirror] == [on, fallback, missed, missed[:-3] + " && steps.mirror_cache.outputs.cache-matched-key != '' }}"], [s["if"] for s in mirror]
+ids = [s.get("id") for s in job["steps"]]
+assert ids.index("mirror_boot") == 6 and ids.index("co1") < ids.index("ws_art") < ids.index("ws_left") < ids.index("ws_reuse") < ids.index("mirror")
 assert all(s["continue-on-error"] is True and s["timeout-minutes"] <= 25 for s in mirror[1:]), mirror[1:]
-job["steps"] = job["steps"][:6] + job["steps"][10:]
+recovery_ids = ("co_mirror", "co_cache", "co_cache_use", "co_ready")
+recovery = [s for s in job["steps"] if s.get("id") in recovery_ids]
+recover = on[:-3] + " && steps.co3.outcome == 'failure' }}"
+missed_recovery = recover[:-3] + " && (steps.co_mirror.outcome != 'success' || steps.co_mirror.outputs.ok != '1') }}"
+assert [s["if"] for s in recovery] == [recover, missed_recovery, missed_recovery[:-3] + " && steps.co_cache.outputs.cache-matched-key != '' }}", recover]
+assert ids[ids.index("co3") + 1:ids.index("co3") + 5] == list(recovery_ids)
+assert all(s["continue-on-error"] is True for s in recovery[:3]) and "continue-on-error" not in recovery[3]
+assert "steps.co_cache_use.outputs.ok == '1'" in recovery[3]["env"]["READY"]   # ws_ok alone cannot supply tools
+assert ids.index("co_ready") < ids.index("stagger") < ids.index("fc") < ids.index("ws_art")
+job["steps"] = [s for s in job["steps"] if s.get("id") not in (*mirror_ids, *recovery_ids)]
 steps = {s.get("name"): s for s in job["steps"]}
 names = [s.get("name") or s.get("uses") for s in job["steps"]]
 assert names[:7] == ["Rented runner, this repository's main only", "The job's start", "Lean on this runner (SITE_NO_LOCAL_LEAN)", "The site lane asked for", "Start the site lanes", "Stagger the checkout", "actions/checkout@v4"], names
@@ -553,11 +567,11 @@ assert names[:7] == ["Rented runner, this repository's main only", "The job's st
 assert steps["The job's start"]["run"].strip() == 'date +%s > "$RUNNER_TEMP/job-start"' and "if" not in steps["The job's start"], steps["The job's start"]
 assert steps["Stagger the checkout"]["if"] == "${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}", steps["Stagger the checkout"]
 assert job["steps"][6]["env"] == {"GIT_HTTP_MAX_RETRIES": "3", "GIT_HTTP_RETRY_AFTER": "60", "GIT_HTTP_MAX_RETRY_TIME": "300"}, job["steps"][6]
-# (22 Dec) a refused checkout is done again after a pause, twice, the same way; only the third failure fails the job
+# A refused checkout is done again after a pause, twice; OFF still fails on the third failure.
 co = job["steps"][6:11]
 assert names[7:11] == ["Main could not be read, wait before try 2", "actions/checkout@v4", "Main could not be read, wait before try 3", "actions/checkout@v4"], names
-assert [c.get("id") for c in co] == ["co1", None, "co2", None, None] and [c.get("continue-on-error") for c in co] == [True, None, True, None, None], co
-assert co[0]["if"] == "${{ env.OMA_MIRROR_URL == '' || ((steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache_use.outputs.ok != '1') }}", co[0]["if"]
+assert [c.get("id") for c in co] == ["co1", None, "co2", None, "co3"] and [c.get("continue-on-error") for c in co] == [True, None, True, None, "${{ env.OMA_MIRROR_URL != '' }}"], co
+assert "if" not in co[0], co[0]   # checkout supplies main_clone.sh in both modes
 assert [c["if"] for c in co[1:]] == ["${{ steps.co1.outcome == 'failure' }}"] * 2 + ["${{ steps.co2.outcome == 'failure' }}"] * 2, co
 assert co[0]["with"] == co[2]["with"] == co[4]["with"] and co[0]["env"] == co[2]["env"] == co[4]["env"], co
 # the rented runner's guard: first, only off GitHub-hosted runners (hosted runs unchanged)

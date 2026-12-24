@@ -1,487 +1,307 @@
 import OMAStatements.S_mo_403704
-import Mathlib
-
-namespace OMA.S_mo_403704.Sol
+import Mathlib.NumberTheory.BernoulliPolynomials
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Tactic
 
 open OMA.S_mo_403704
 open Polynomial
 
-noncomputable def toPoly : List Rat → Polynomial ℚ
+namespace OMA.P_mo_403704
+
+noncomputable def F : List ℚ → ℚ[X]
   | [] => 0
-  | a :: p => C a + X * toPoly p
+  | a :: p => C a + X * F p
 
-lemma eval_eq_toPoly (p : List Rat) (x : Rat) : eval p x = (toPoly p).eval x := by
-  induction p with
-  | nil => simp [eval, toPoly]
-  | cons a p ih => simp [eval, toPoly, ih]
+@[simp] lemma fe (p : List ℚ) (x : ℚ) : (F p).eval x = eval p x := by
+  induction p <;> simp_all [F, OMA.S_mo_403704.eval]
 
-lemma polyEq_iff (p q : List Rat) : polyEq p q ↔ toPoly p = toPoly q := by
-  constructor
-  · intro h
-    apply Polynomial.funext
-    intro x
-    simpa [eval_eq_toPoly] using h x
-  · intro h x
-    simp [eval_eq_toPoly, h]
-
-lemma toPoly_polyAdd (p q : List Rat) : toPoly (polyAdd p q) = toPoly p + toPoly q := by
+@[simp] lemma fa (p q : List ℚ) : F (polyAdd p q) = F p + F q := by
   induction p generalizing q with
-  | nil => simp [polyAdd, toPoly]
-  | cons a p ih =>
-    cases q with
-    | nil => simp [polyAdd, toPoly]
-    | cons b q =>
-      simp only [polyAdd, toPoly, ih, map_add]
-      ring
+  | nil => simp [polyAdd, F]
+  | cons a p ih => cases q <;> simp [polyAdd, F, ih, map_add] <;> ring
 
-lemma toPoly_polySmul (c : Rat) (p : List Rat) : toPoly (polySmul c p) = C c * toPoly p := by
-  induction p with
-  | nil => simp [polySmul, toPoly]
-  | cons a p ih =>
-    simp only [polySmul, toPoly, ih, map_mul]
-    ring
+@[simp] lemma fs (a : ℚ) (p : List ℚ) : F (polySmul a p) = C a * F p := by
+  induction p <;> simp_all [polySmul, F, map_mul] <;> ring
 
-lemma toPoly_polyMul (p q : List Rat) : toPoly (polyMul p q) = toPoly p * toPoly q := by
-  induction p with
-  | nil => simp [polyMul, toPoly]
-  | cons a p ih =>
-    simp only [polyMul, toPoly, toPoly_polyAdd, toPoly_polySmul, ih, map_zero, zero_add]
-    ring
+@[simp] lemma fm (p q : List ℚ) : F (polyMul p q) = F p * F q := by
+  induction p <;> simp_all [polyMul, F] <;> ring
 
-lemma toPoly_polyShift (s : Rat) (p : List Rat) :
-    toPoly (polyShift s p) = (toPoly p).comp (X + C s) := by
-  induction p with
-  | nil => simp [polyShift, toPoly]
-  | cons a p ih =>
-    simp only [polyShift, toPoly, toPoly_polyAdd, toPoly_polyMul, ih,
-      add_comp, C_comp, X_comp, mul_comp, mul_zero, add_zero, map_one, mul_one]
-    ring
+@[simp] lemma ft (s : ℚ) (p : List ℚ) :
+    F (polyShift s p) = (F p).comp (X + C s) := by
+  induction p <;> simp_all [polyShift, F, add_comp, mul_comp] <;> ring <;> simp
 
-lemma toPoly_centralDiff (p : List Rat) :
-    toPoly (centralDiff p) = (toPoly p).comp (X + C (1 / 2)) - (toPoly p).comp (X - C (1 / 2)) := by
-  simp only [centralDiff, toPoly_polyAdd, toPoly_polySmul, toPoly_polyShift]
-  have h : C (-1 : ℚ) = -1 := by norm_num
-  have h2 : C (-1 / 2 : ℚ) = -C (1 / 2) := by rw [← map_neg]; norm_num
-  rw [h, h2]
-  ring
+@[simp] lemma fdAux (k : ℕ) (p : List ℚ) :
+    F (derivAux k p) = C (k : ℚ) * F p + X * derivative (F p) := by
+  induction p generalizing k <;>
+    simp_all [derivAux, F, derivative_mul, Nat.cast_add, map_add, map_mul] <;> ring
 
-lemma toPoly_monomial (n : Nat) : toPoly (monomial n) = X ^ n := by
-  induction n with
-  | zero => simp [monomial, toPoly]
-  | succ n ih =>
-    simp only [monomial, toPoly, ih, map_zero, zero_add, pow_succ']
+@[simp] lemma fd (p : List ℚ) : F (deriv p) = derivative (F p) := by
+  cases p <;> simp [deriv, F, derivative_mul, add_comm]
 
-lemma toPoly_derivAux (k : Nat) (p : List Rat) :
-    toPoly (derivAux k p) = (k : ℚ) • toPoly p + X * Polynomial.derivative (toPoly p) := by
-  induction p generalizing k with
-  | nil => simp [derivAux, toPoly]
-  | cons a p ih =>
-    simp only [derivAux, toPoly, ih]
-    simp only [smul_eq_C_mul, derivative_C, derivative_mul, derivative_X,
-      map_mul, Nat.cast_add, Nat.cast_one, map_add, map_one]
-    ring
-
-lemma toPoly_deriv (p : List Rat) : toPoly (deriv p) = Polynomial.derivative (toPoly p) := by
-  cases p with
-  | nil => simp [deriv, toPoly]
-  | cons a p =>
-    simp only [deriv, toPoly_derivAux, toPoly, derivative_add, derivative_C, derivative_mul,
-      derivative_X, zero_add, one_mul, Nat.cast_one, one_smul]
-
-lemma derivAux_antiDerivAux (k : Nat) (p : List Rat) :
-    derivAux (k + 1) (antiDerivAux k p) = p := by
+lemma antiAux (k : ℕ) (p : List ℚ) : derivAux (k + 1) (antiDerivAux k p) = p := by
   induction p generalizing k with
   | nil => rfl
   | cons a p ih =>
-    simp only [antiDerivAux, derivAux, ih]
-    congr 1
-    have hk : ((k + 1 : Nat) : Rat) ≠ 0 := by positivity
-    field_simp
+    simp only [antiDerivAux, derivAux, ih, div_mul_cancel₀ _ (show ((k + 1 : ℕ) : ℚ) ≠ 0 by positivity)]
 
-lemma deriv_antiDeriv (p : List Rat) : deriv (antiDeriv p) = p := by
-  simpa [antiDeriv, deriv] using derivAux_antiDerivAux 0 p
+@[simp] lemma da (p : List ℚ) : derivative (F (antiDeriv p)) = F p := by
+  rw [← fd]
+  exact congrArg F (antiAux 0 p)
 
-lemma toPoly_antiDeriv_deriv (p : List Rat) :
-    Polynomial.derivative (toPoly (antiDeriv p)) = toPoly p := by
-  rw [← toPoly_deriv, deriv_antiDeriv]
+@[simp] lemma ae (p : List ℚ) : (F (antiDeriv p)).eval 0 = 0 := by
+  simp only [antiDeriv, F, eval_add, eval_C, eval_mul, eval_X, zero_mul, add_zero]
 
-lemma eval_toPoly_antiDeriv_zero (p : List Rat) : (toPoly (antiDeriv p)).eval 0 = 0 := by
-  simp [antiDeriv, toPoly]
+lemma reconstruct {p q : ℚ[X]} (h : derivative p = derivative q) :
+    p = C (p.eval 0 - q.eval 0) + q := by
+  have hc : derivative (p - q) = 0 := by simp [h]
+  have := eq_C_of_derivative_eq_zero hc
+  rw [coeff_zero_eq_eval_zero, eval_sub] at this
+  linear_combination this
 
-lemma eq_of_derivative_eq_of_eval_zero {P Q : Polynomial ℚ}
-    (h1 : Polynomial.derivative P = Polynomial.derivative Q)
-    (h2 : P.eval 0 = Q.eval 0) : P = Q := by
-  have hd : Polynomial.derivative (P - Q) = 0 := by
-    rw [derivative_sub, h1, sub_self]
-  have hc := eq_C_of_derivative_eq_zero hd
-  have h0 : (P - Q).coeff 0 = 0 := by rw [coeff_zero_eq_eval_zero, eval_sub, h2, sub_self]
-  rw [h0, map_zero] at hc
-  exact sub_eq_zero.mp hc
-
-lemma eq_zero_of_forall_nat_eval {P : Polynomial ℚ} (h : ∀ n : ℕ, P.eval (n : ℚ) = 0) : P = 0 := by
-  by_contra hP
-  let S : Finset ℚ := (Finset.range (P.natDegree + 1)).image (Nat.cast : ℕ → ℚ)
-  have hS_sub : S ⊆ P.roots.toFinset := by
-    intro x hx
-    rcases Finset.mem_image.mp hx with ⟨n, _, rfl⟩
-    rw [Multiset.mem_toFinset, mem_roots hP]
-    exact h n
-  have hcard : P.natDegree + 1 ≤ P.natDegree := by
-    calc P.natDegree + 1
-        = (Finset.range (P.natDegree + 1)).card := (Finset.card_range _).symm
-      _ = S.card := (Finset.card_image_of_injective _ Nat.cast_injective).symm
-      _ ≤ P.roots.toFinset.card := Finset.card_le_card hS_sub
-      _ ≤ P.roots.card := Multiset.toFinset_card_le _
-      _ ≤ P.natDegree := Polynomial.card_roots' P
-  omega
-
-lemma eq_C_of_centralDiff_eq_zero {P : Polynomial ℚ}
-    (h : P.comp (X + C (1 / 2)) - P.comp (X - C (1 / 2)) = 0) :
-    P = C (P.eval 0) := by
-  have hshift : ∀ x : ℚ, P.eval (x + 1) = P.eval x := by
-    intro x
-    have := congr_arg (fun R : Polynomial ℚ => R.eval (x + 1 / 2)) h
-    simp only [eval_sub, eval_comp, eval_add, eval_X, eval_C, eval_zero] at this
-    have h1 : x + 1 / 2 + 1 / 2 = x + 1 := by ring
-    have h2 : x + 1 / 2 - 1 / 2 = x := by ring
-    rw [h1, h2] at this
-    exact sub_eq_zero.mp this
-  have hnat : ∀ n : ℕ, (P - C (P.eval 0)).eval (n : ℚ) = 0 := by
-    intro n
-    simp only [eval_sub, eval_C]
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Nat.cast_succ, hshift (n : ℚ)]
-      exact ih
-  exact sub_eq_zero.mp (eq_zero_of_forall_nat_eval hnat)
-
-lemma toPoly_bernoulliPoly_succ (n : Nat) :
-    toPoly (bernoulliPoly (n + 1)) =
-      C (-eval (antiDeriv (polySmul ((n + 1 : Nat) : Rat) (antiDeriv (bernoulliPoly n)))) 1) +
-        C ((n + 1 : Nat) : Rat) * toPoly (antiDeriv (bernoulliPoly n)) := by
-  simp only [bernoulliPoly, toPoly_polyAdd, toPoly_polySmul, toPoly]
-  ring
-
-lemma derivative_toPoly_bernoulliPoly_succ (n : Nat) :
-    Polynomial.derivative (toPoly (bernoulliPoly (n + 1))) =
-      C ((n + 1 : Nat) : Rat) * toPoly (bernoulliPoly n) := by
-  rw [toPoly_bernoulliPoly_succ]
-  simp only [derivative_add, derivative_C, derivative_mul, zero_add, zero_mul,
-    toPoly_antiDeriv_deriv]
-
-lemma eval_antiDeriv_bernoulliPoly_succ_one (n : Nat) :
-    (toPoly (antiDeriv (bernoulliPoly (n + 1)))).eval 1 = 0 := by
-  have h : toPoly (antiDeriv (bernoulliPoly (n + 1))) =
-      -(C (eval (antiDeriv (polySmul ((n + 1 : Nat) : Rat) (antiDeriv (bernoulliPoly n)))) 1) * X) +
-        toPoly (antiDeriv (polySmul ((n + 1 : Nat) : Rat) (antiDeriv (bernoulliPoly n)))) := by
-    apply eq_of_derivative_eq_of_eval_zero
-    · rw [toPoly_antiDeriv_deriv, toPoly_bernoulliPoly_succ, derivative_add, derivative_neg,
-        derivative_C_mul_X, toPoly_antiDeriv_deriv, toPoly_polySmul, map_neg]
-    · simp [eval_toPoly_antiDeriv_zero]
-  rw [h]
-  simp [eval_eq_toPoly]
-
-lemma eval_bernoulliPoly_succ_diff_zero (n : Nat) :
-    (toPoly (bernoulliPoly (n + 2))).eval 1 - (toPoly (bernoulliPoly (n + 2))).eval 0 = 0 := by
-  rw [toPoly_bernoulliPoly_succ (n + 1)]
-  simp only [eval_add, eval_C, eval_mul, eval_antiDeriv_bernoulliPoly_succ_one,
-    eval_toPoly_antiDeriv_zero, mul_zero, add_zero, sub_self]
-
-lemma toPoly_bernoulliPoly_diff (n : Nat) :
-    (toPoly (bernoulliPoly (n + 1))).comp (X + 1) - toPoly (bernoulliPoly (n + 1)) =
-      C ((n + 1 : Nat) : Rat) * X ^ n := by
+@[simp] lemma fb (n : ℕ) : F (bernoulliPoly n) = Polynomial.bernoulli n := by
   induction n with
-  | zero =>
-    have hb1 : bernoulliPoly 1 = [-1 / 2, 1] := by decide +kernel
-    rw [hb1]
-    simp only [toPoly, add_comp, C_comp, X_comp, mul_comp, pow_zero, mul_one, mul_zero, add_zero]
-    norm_num
+  | zero => simp [bernoulliPoly, F, Polynomial.bernoulli_zero]
   | succ n ih =>
-    apply eq_of_derivative_eq_of_eval_zero
-    · have hL : Polynomial.derivative ((toPoly (bernoulliPoly (n + 1 + 1))).comp (X + 1) -
-          toPoly (bernoulliPoly (n + 1 + 1))) =
-          C ((n + 1 + 1 : Nat) : Rat) *
-            ((toPoly (bernoulliPoly (n + 1))).comp (X + 1) - toPoly (bernoulliPoly (n + 1))) := by
-        rw [derivative_sub, derivative_comp, derivative_toPoly_bernoulliPoly_succ, mul_comp, C_comp,
-          derivative_add, derivative_X, derivative_one, add_zero, one_mul, mul_sub]
-      rw [hL, ih, derivative_C_mul_X_pow]
-      simp only [Nat.add_sub_cancel]
-      rw [← mul_assoc, ← map_mul]
-    · simp only [eval_sub, eval_comp, eval_add, eval_X, eval_one, zero_add,
-        eval_bernoulliPoly_succ_diff_zero, eval_mul, eval_C, eval_pow]
-      simp
+    let q := polySmul ((n + 1 : ℕ) : ℚ) (antiDeriv (bernoulliPoly n))
+    let b := Polynomial.bernoulli (n + 1)
+    have hq : derivative (F q) = derivative b := by
+      simp [q, b, derivative_mul, ih, derivative_bernoulli_add_one, Nat.cast_add]
+    have hq0 : (F q).eval 0 = 0 := by simp only [q, fs, eval_mul, ae, mul_zero]
+    have hb : F q = C (-b.eval 0) + b := by simpa [hq0] using reconstruct hq
+    let r : ℚ := ((n + 2 : ℕ) : ℚ)⁻¹
+    let a := C r * Polynomial.bernoulli (n + 2) - C (b.eval 0) * X
+    have ha : derivative a = F q := by
+      rw [hb]
+      simp only [a, derivative_sub, derivative_mul, derivative_C, zero_mul, zero_add,
+        derivative_X, mul_one, derivative_bernoulli_add_one]
+      have hn : ((n + 2 : ℕ) : ℚ) ≠ 0 := by positivity
+      have hm : C r * ((n + 1 : ℕ) + 1 : ℚ[X]) = 1 := by
+        rw [show ((n + 1 : ℕ) : ℚ[X]) + 1 = ((n + 2 : ℕ) : ℚ[X]) by push_cast; ring,
+          ← C_eq_natCast, ← map_mul]
+        change C ((((n + 2 : ℕ) : ℚ)⁻¹) * ((n + 2 : ℕ) : ℚ)) = 1
+        rw [inv_mul_cancel₀ hn, C_1]
+      rw [← mul_assoc, hm, one_mul, sub_eq_add_neg, map_neg, add_comm]
+    have hz := reconstruct (show derivative (F (antiDeriv q)) = derivative a by simp [ha])
+    have hone : (Polynomial.bernoulli (n + 2)).eval 1 =
+        (Polynomial.bernoulli (n + 2)).eval 0 := by
+      simpa using bernoulli_eval_one_add (n + 2) 0
+    have hint : eval (antiDeriv q) 1 = -b.eval 0 := by
+      rw [← fe, hz]
+      simp only [ae]
+      simp [a, hone] <;> ring
+    change F (polyAdd [-eval (antiDeriv q) 1] q) = b
+    rw [fa, hint, neg_neg, hb]
+    simp [F, ← map_add, ← add_assoc]
 
-lemma toPoly_antiDeriv_monomial (n : Nat) :
-    toPoly (antiDeriv (monomial n)) = C (1 / ((n + 1 : Nat) : ℚ)) * X ^ (n + 1) := by
-  apply eq_of_derivative_eq_of_eval_zero
-  · rw [toPoly_antiDeriv_deriv, toPoly_monomial, derivative_C_mul_X_pow, Nat.add_sub_cancel]
-    have hn : ((n + 1 : Nat) : ℚ) ≠ 0 := by positivity
-    rw [div_mul_cancel₀ _ hn, map_one, one_mul]
-  · simp [eval_toPoly_antiDeriv_zero]
+noncomputable def shift (s : ℚ) (p : ℚ[X]) := p.comp (X + C s)
+noncomputable def delta (p : ℚ[X]) := shift (1 / 2) p - shift (-1 / 2) p
 
-lemma toPoly_antiDeriv_antiDeriv_monomial (n : Nat) :
-    toPoly (antiDeriv (antiDeriv (monomial n))) =
-      C (1 / (((n + 1 : Nat) : ℚ) * ((n + 2 : Nat) : ℚ))) * X ^ (n + 2) := by
-  apply eq_of_derivative_eq_of_eval_zero
-  · rw [toPoly_antiDeriv_deriv, toPoly_antiDeriv_monomial, derivative_C_mul_X_pow]
-    congr 2
-    have h1 : ((n + 1 : Nat) : ℚ) ≠ 0 := by positivity
-    have h2 : ((n + 2 : Nat) : ℚ) ≠ 0 := by positivity
-    field_simp
-  · simp [eval_toPoly_antiDeriv_zero]
+@[simp] lemma fdelta (p : List ℚ) : F (centralDiff p) = delta (F p) := by
+  simp [centralDiff, delta, shift, sub_eq_add_neg]
 
-lemma toPoly_centralDiffInvAux_monomial (k n : Nat) :
-    toPoly (centralDiffInvAux k (monomial n)) =
-      C (1 / ((k + n + 1 : Nat) : ℚ)) *
-        (toPoly (bernoulliPoly (k + n + 1))).comp (X + C (1 / 2)) := by
+@[simp] lemma ed (p : ℚ[X]) (x : ℚ) :
+    (delta p).eval x = p.eval (x + 1 / 2) - p.eval (x - 1 / 2) := by
+  simp only [delta, shift, eval_sub, eval_comp, eval_add, eval_X, eval_C]
+  rw [show x + (-1 / 2) = x - 1 / 2 by ring]
+
+lemma db (n : ℕ) (x : ℚ) :
+    (Polynomial.bernoulli (n + 1)).eval (x + 1) -
+      (Polynomial.bernoulli (n + 1)).eval x = (n + 1 : ℚ) * x ^ n := by
+  rw [add_comm x 1, bernoulli_eval_one_add]
+  simp
+
+lemma invRight (k : ℕ) (p : List ℚ) (x : ℚ) :
+    (delta (F (centralDiffInvAux k p))).eval x = x ^ k * (F p).eval x := by
+  induction p generalizing k with
+  | nil => simp [centralDiffInvAux, F]
+  | cons a p ih =>
+    have step := db k x
+    simp only [centralDiffInvAux, fa, fs, ft, fb, ed, eval_add, eval_mul, eval_C, eval_comp,
+      eval_X, F, show x + 1 / 2 + 1 / 2 = x + 1 by ring,
+      show x - 1 / 2 + 1 / 2 = x by ring]
+    rw [show x ^ k * (a + x * (F p).eval x) =
+      x ^ k * a + x ^ (k + 1) * (F p).eval x by rw [pow_succ]; ring, ← ih (k + 1), ed]
+    push_cast
+    have hc : a / ((k : ℚ) + 1) *
+        ((Polynomial.bernoulli (k + 1)).eval (x + 1) -
+          (Polynomial.bernoulli (k + 1)).eval x) = x ^ k * a := by
+      rw [step, ← mul_assoc, div_mul_cancel₀ _ (by positivity)]
+      ring
+    linear_combination hc
+
+@[simp] lemma fmon (n : ℕ) : F (OMA.S_mo_403704.monomial n) = X ^ n := by
+  induction n <;> simp_all [OMA.S_mo_403704.monomial, F, pow_succ, mul_comm]
+
+lemma antiPow {p : List ℚ} {n : ℕ} {a : ℚ} (h : F p = C a * X ^ n) :
+    F (antiDeriv p) = C (a / (n + 1)) * X ^ (n + 1) := by
+  have hd : derivative (F (antiDeriv p)) =
+      derivative (C (a / (n + 1)) * X ^ (n + 1)) := by
+    rw [da, h]
+    simp only [derivative_mul, derivative_C, zero_mul, zero_add, derivative_X_pow_succ]
+    rw [← mul_assoc, ← map_mul, div_mul_cancel₀ _ (by positivity)]
+  simpa only [ae, eval_mul, eval_C, eval_pow, eval_X, zero_pow (Nat.succ_ne_zero n),
+    mul_zero, sub_zero, C_0, zero_add] using reconstruct hd
+
+lemma dmon (k n : ℕ) :
+    derivative (F (centralDiffInvAux k (OMA.S_mo_403704.monomial n))) =
+      shift (1 / 2) (Polynomial.bernoulli (k + n)) := by
   induction n generalizing k with
   | zero =>
-    simp only [monomial, centralDiffInvAux, toPoly_polyAdd, toPoly_polySmul,
-      toPoly_polyShift, toPoly, add_zero]
-    all_goals norm_num
+    simp only [OMA.S_mo_403704.monomial, centralDiffInvAux, fa, fs, ft, fb, F, add_zero,
+      derivative_mul, derivative_C, zero_mul, zero_add, derivative_comp, derivative_add,
+      derivative_X, derivative_bernoulli_add_one, mul_comp, add_comp, natCast_comp, one_comp,
+      mul_one, one_mul, shift]
+    have hc : C (1 / ((k + 1 : ℕ) : ℚ)) * ((k : ℚ[X]) + 1) = 1 := by
+      rw [← Nat.cast_succ (R := ℚ[X]) k, ← C_eq_natCast, ← map_mul,
+        div_mul_cancel₀ _ (by positivity), C_1]
+    rw [← mul_assoc, hc, one_mul]
   | succ n ih =>
-    simp only [monomial, centralDiffInvAux, toPoly_polyAdd, toPoly_polySmul, ih]
-    have h0 : (0 : Rat) / ((k + 1 : Nat) : Rat) = 0 := zero_div _
-    rw [h0, map_zero, zero_mul, zero_add]
-    have hk : k + 1 + n + 1 = k + (n + 1) + 1 := by omega
-    rw [hk]
+    simpa only [OMA.S_mo_403704.monomial, centralDiffInvAux, fa, fs, zero_div, C_0, zero_mul,
+      zero_add, Nat.add_right_comm, Nat.add_assoc] using ih (k + 1)
 
-lemma toPoly_deriv_centralDiffInv_monomial (n : Nat) :
-    toPoly (deriv (centralDiffInv (monomial n))) =
-      (toPoly (bernoulliPoly n)).comp (X + C (1 / 2)) := by
-  rw [toPoly_deriv, centralDiffInv, toPoly_centralDiffInvAux_monomial 0 n, Nat.zero_add,
-    derivative_C_mul, derivative_comp, derivative_toPoly_bernoulliPoly_succ, derivative_add,
-    derivative_X, derivative_C, add_zero, one_mul, mul_comp, C_comp, ← mul_assoc, ← map_mul]
-  have hn : ((n + 1 : Nat) : ℚ) ≠ 0 := by positivity
-  rw [div_mul_cancel₀ _ hn, map_one, one_mul]
+lemma deltaBase (a : ℚ) (p : ℚ[X]) :
+    delta (C a * X + p) = C a + delta p := by
+  apply Polynomial.funext
+  intro x
+  simp only [ed, eval_add, eval_mul, eval_C, eval_X]
+  ring
 
-lemma toPoly_centralDiff_centralDiffInvAux (k : Nat) (P : List Rat) :
-    toPoly (centralDiff (centralDiffInvAux k P)) = X ^ k * toPoly P := by
-  induction P generalizing k with
-  | nil =>
-    simp [centralDiffInvAux, toPoly_centralDiff, toPoly]
-  | cons a p ih =>
-    simp only [centralDiffInvAux]
-    rw [toPoly_centralDiff, toPoly_polyAdd, add_comp, add_comp]
-    have ih' := ih (k + 1)
-    rw [toPoly_centralDiff] at ih'
-    have hterm : (toPoly (polySmul (a / ((k + 1 : Nat) : Rat))
-        (polyShift (1 / 2) (bernoulliPoly (k + 1))))).comp (X + C (1 / 2)) -
-        (toPoly (polySmul (a / ((k + 1 : Nat) : Rat))
-        (polyShift (1 / 2) (bernoulliPoly (k + 1))))).comp (X - C (1 / 2)) = C a * X ^ k := by
-      simp only [toPoly_polySmul, toPoly_polyShift, mul_comp, C_comp]
-      have hcomp1 : ((toPoly (bernoulliPoly (k + 1))).comp (X + C (1 / 2))).comp (X + C (1 / 2)) =
-          (toPoly (bernoulliPoly (k + 1))).comp (X + 1) := by
-        rw [comp_assoc]
-        congr 1
-        simp only [add_comp, X_comp, C_comp]
-        have hhalf : C (1 / 2 : ℚ) + C (1 / 2 : ℚ) = 1 := by rw [← map_add]; norm_num
-        rw [add_assoc, hhalf]
-      have hcomp2 : ((toPoly (bernoulliPoly (k + 1))).comp (X + C (1 / 2))).comp (X - C (1 / 2)) =
-          toPoly (bernoulliPoly (k + 1)) := by
-        rw [comp_assoc]
-        have hsub : (X + C (1 / 2 : ℚ)).comp (X - C (1 / 2 : ℚ)) = X := by
-          simp only [add_comp, X_comp, C_comp]
-          ring
-        rw [hsub, comp_X]
-      rw [hcomp1, hcomp2, ← mul_sub, toPoly_bernoulliPoly_diff k]
-      have hk : ((k + 1 : Nat) : ℚ) ≠ 0 := by positivity
-      rw [← mul_assoc, ← map_mul, div_mul_cancel₀ _ hk]
-    rw [toPoly]
-    linear_combination hterm + ih'
+lemma deltaConst (a : ℚ) (p : ℚ[X]) : delta (C a + p) = delta p := by
+  apply Polynomial.funext
+  intro x
+  simp only [ed, eval_add, eval_C]
+  ring
 
-lemma toPoly_phi (c : Rat) (f : List Rat) :
-    toPoly (phi c f) = C c + ((toPoly (antiDeriv (antiDeriv f))).comp (X + C (1 / 2)) -
-      (toPoly (antiDeriv (antiDeriv f))).comp (X - C (1 / 2))) := by
-  simp only [phi, toPoly_polyAdd, toPoly, toPoly_centralDiff, mul_zero, add_zero]
+lemma phiF (c : ℚ) (f : List ℚ) :
+    F (phi c f) = delta (C c * X + F (antiDeriv (antiDeriv f))) := by
+  simp [phi, F, deltaBase]
 
-lemma toPoly_phi_psi (P : List Rat) : toPoly (phi (psi P).1 (psi P).2) = toPoly P := by
-  set Q := toPoly (centralDiffInv P) with hQ
-  set R := toPoly (antiDeriv (antiDeriv (psi P).2)) with hRdef
-  have hQ2 : toPoly (psi P).2 = Polynomial.derivative (Polynomial.derivative Q) := by
-    simp [psi, toPoly_deriv, Q]
-  have hR1 : Polynomial.derivative R = Polynomial.derivative Q - C ((Polynomial.derivative Q).eval 0) := by
-    apply eq_of_derivative_eq_of_eval_zero
-    · rw [hRdef, toPoly_antiDeriv_deriv, toPoly_antiDeriv_deriv, hQ2]
-      simp
-    · rw [hRdef, toPoly_antiDeriv_deriv]
-      simp [eval_toPoly_antiDeriv_zero]
-  have hR0 : R = Q - C (Q.eval 0) - C ((Polynomial.derivative Q).eval 0) * X := by
-    apply eq_of_derivative_eq_of_eval_zero
-    · rw [hR1]
-      simp
-    · rw [hRdef]
-      simp [eval_toPoly_antiDeriv_zero]
-  have h1 : (psi P).1 = (Polynomial.derivative Q).eval 0 := by
-    simp [psi, eval_eq_toPoly, toPoly_deriv, Q]
-  rw [toPoly_phi, ← hRdef, hR0, h1]
-  simp only [sub_comp, C_comp, mul_comp, X_comp]
-  have hCD : Q.comp (X + C (1 / 2)) - Q.comp (X - C (1 / 2)) = toPoly P := by
-    have := toPoly_centralDiff_centralDiffInvAux 0 P
-    rw [toPoly_centralDiff, pow_zero, one_mul] at this
-    exact this
-  have h12 : (C (1 / 2 : ℚ)) + C (1 / 2) = 1 := by rw [← map_add]; norm_num
-  linear_combination hCD - C ((Polynomial.derivative Q).eval 0) * h12
+lemma psiPhiRight (P : List ℚ) : F (phi (psi P).1 (psi P).2) = F P := by
+  let q := centralDiffInv P
+  have h₁ : derivative (F q) = C ((derivative (F q)).eval 0) +
+      F (antiDeriv (deriv (deriv q))) := by
+    have h := reconstruct (p := derivative (F q)) (q := F (antiDeriv (deriv (deriv q))))
+      (by simp only [da, fd])
+    simpa only [ae, sub_zero] using h
+  have h₂ : F q = C ((F q).eval 0) +
+      (C ((derivative (F q)).eval 0) * X + F (antiDeriv (antiDeriv (deriv (deriv q))))) := by
+    have h := reconstruct (p := F q)
+      (q := C ((derivative (F q)).eval 0) * X + F (antiDeriv (antiDeriv (deriv (deriv q)))))
+      (by simpa only [derivative_add, derivative_mul, derivative_C, zero_mul, zero_add,
+        derivative_X, mul_one, da] using h₁)
+    simpa only [eval_add, eval_mul, eval_C, eval_X, ae, mul_zero, add_zero, sub_zero] using h
+  change F (phi (eval (deriv q) 0) (deriv (deriv q))) = F P
+  rw [phiF, ← fe, fd, ← deltaConst ((F q).eval 0), ← h₂]
+  apply Polynomial.funext
+  intro x
+  simpa only [q, centralDiffInv, pow_zero, one_mul] using invRight 0 P x
 
-lemma psi_phi (c : Rat) (f : List Rat) : extEq (psi (phi c f)) (c, f) := by
-  set c' := (psi (phi c f)).1 with hc'
-  set f' := (psi (phi c f)).2 with hf'
-  have hphi : toPoly (phi c' f') = toPoly (phi c f) := toPoly_phi_psi (phi c f)
-  set D := toPoly (antiDeriv (antiDeriv f')) - toPoly (antiDeriv (antiDeriv f)) with hD
-  have hmain : C (c' - c) + (D.comp (X + C (1 / 2)) - D.comp (X - C (1 / 2))) = 0 := by
-    rw [toPoly_phi, toPoly_phi] at hphi
-    rw [hD, sub_comp, sub_comp, map_sub]
-    linear_combination hphi
-  have hdiff : (Polynomial.derivative D).comp (X + C (1 / 2)) -
-      (Polynomial.derivative D).comp (X - C (1 / 2)) = 0 := by
-    have hd := congr_arg Polynomial.derivative hmain
-    simpa only [derivative_add, derivative_C, zero_add, derivative_sub, derivative_comp,
-      derivative_X, sub_zero, add_zero, one_mul, derivative_zero] using hd
-  have hderivC := eq_C_of_centralDiff_eq_zero hdiff
-  have hd0 : (Polynomial.derivative D).eval 0 = 0 := by
-    rw [hD, derivative_sub, toPoly_antiDeriv_deriv, toPoly_antiDeriv_deriv, eval_sub,
-      eval_toPoly_antiDeriv_zero, eval_toPoly_antiDeriv_zero, sub_self]
-  have hd_zero : Polynomial.derivative D = 0 := by
-    rw [hderivC, hd0, map_zero]
-  have hf : toPoly f' = toPoly f := by
-    have hd2 := congr_arg Polynomial.derivative hd_zero
-    rw [hD, derivative_sub, derivative_sub, toPoly_antiDeriv_deriv, toPoly_antiDeriv_deriv,
-      toPoly_antiDeriv_deriv, toPoly_antiDeriv_deriv, derivative_zero] at hd2
-    exact sub_eq_zero.mp hd2
-  have hD0 : D = 0 := by
-    apply eq_of_derivative_eq_of_eval_zero
-    · rw [hd_zero, derivative_zero]
-    · rw [hD, eval_sub, eval_toPoly_antiDeriv_zero, eval_toPoly_antiDeriv_zero, sub_self, eval_zero]
-  have hc : c' = c := by
-    simp only [hD0, zero_comp, sub_self, add_zero, C_eq_zero] at hmain
-    exact sub_eq_zero.mp hmain
-  exact ⟨hc, (polyEq_iff f' f).mpr hf⟩
+lemma deltaKernel {p : ℚ[X]} (h : delta p = 0) : p = C (p.eval 0) := by
+  have hs (x : ℚ) : p.eval (x + 1) = p.eval x := by
+    have he := congrArg (Polynomial.eval (x + 1 / 2)) h
+    simpa only [ed, eval_zero, sub_eq_zero,
+      show x + 1 / 2 + 1 / 2 = x + 1 by ring,
+      show x + 1 / 2 - 1 / 2 = x by ring] using he
+  apply eq_of_infinite_eval_eq
+  refine (Set.infinite_range_of_injective (Nat.cast_injective (R := ℚ))).mono ?_
+  rintro x ⟨n, rfl⟩
+  change p.eval (n : ℚ) = (C (p.eval 0)).eval (n : ℚ)
+  rw [eval_C]
+  induction n with
+  | zero => simp
+  | succ n ih => simpa only [Nat.cast_succ, hs] using ih
 
-lemma toPoly_centralDiffInvAux_congr {k : Nat} {P Q : List Rat} (h : toPoly P = toPoly Q) :
-    toPoly (centralDiffInvAux k P) = toPoly (centralDiffInvAux k Q) := by
-  induction P generalizing k Q with
-  | nil =>
-    induction Q generalizing k with
-    | nil => rfl
-    | cons b q ihq =>
-      simp only [toPoly] at h
-      have hb : b = 0 := by
-        have := congr_arg (fun R : Polynomial ℚ => R.eval 0) h
-        simpa using this.symm
-      have hq : toPoly [] = toPoly q := by
-        rw [hb, map_zero, zero_add] at h
-        have hx : X * toPoly q = X * 0 := by rw [← h, mul_zero]
-        exact (mul_left_cancel₀ X_ne_zero hx).symm
-      simp only [centralDiffInvAux, toPoly_polyAdd, toPoly_polySmul, hb, zero_div, map_zero,
-        zero_mul, zero_add]
-      exact ihq hq
-  | cons a p ihp =>
-    cases Q with
-    | nil =>
-      simp only [toPoly] at h
-      have ha : a = 0 := by
-        have := congr_arg (fun R : Polynomial ℚ => R.eval 0) h
-        simpa using this
-      have hp : toPoly p = toPoly [] := by
-        rw [ha, map_zero, zero_add] at h
-        have hx : X * toPoly p = X * 0 := by rw [h, mul_zero]
-        exact mul_left_cancel₀ X_ne_zero hx
-      simp only [centralDiffInvAux, toPoly_polyAdd, toPoly_polySmul, ha, zero_div, map_zero,
-        zero_mul, zero_add]
-      exact ihp hp
-    | cons b q =>
-      simp only [toPoly] at h
-      have hab : a = b := by
-        have := congr_arg (fun R : Polynomial ℚ => R.eval 0) h
-        simpa using this
-      have hpq : toPoly p = toPoly q := by
-        rw [hab] at h
-        exact mul_left_cancel₀ X_ne_zero (add_left_cancel h)
-      simp only [centralDiffInvAux, toPoly_polyAdd, toPoly_polySmul, hab, ihp hpq]
+lemma deltaSub (p q : ℚ[X]) : delta (p - q) = delta p - delta q := by
+  apply Polynomial.funext
+  intro x
+  simp only [ed, eval_sub]
+  ring
 
-lemma psi_congr {P Q : List Rat} (h : toPoly P = toPoly Q) : extEq (psi P) (psi Q) := by
-  have hinv : toPoly (centralDiffInv P) = toPoly (centralDiffInv Q) :=
-    toPoly_centralDiffInvAux_congr h
-  refine ⟨?_, (polyEq_iff _ _).mpr ?_⟩
-  · simp only [psi, eval_eq_toPoly, toPoly_deriv, hinv]
-  · simp only [psi, toPoly_deriv, hinv]
+lemma eqv (p q : List ℚ) : polyEq p q ↔ F p = F q :=
+  ⟨fun h => Polynomial.funext fun x => by simpa only [fe] using h x,
+    fun h x => by rw [← fe, ← fe, h]⟩
 
-lemma toPoly_phi_one_nil : toPoly (phi 1 []) = 1 := by
-  have h : phi 1 [] = [1, 0, 0] := by decide +kernel
-  rw [h]
-  simp [toPoly]
+lemma left (c : ℚ) (f : List ℚ) : extEq (psi (phi c f)) (c, f) := by
+  let u := psi (phi c f)
+  let p := C u.1 * X + F (antiDeriv (antiDeriv u.2))
+  let q := C c * X + F (antiDeriv (antiDeriv f))
+  have hd : delta p = delta q := by simpa only [p, q, u, ← phiF] using psiPhiRight (phi c f)
+  have hk := deltaKernel (p := p - q) (by rw [deltaSub, hd, sub_self])
+  have h := congrArg derivative hk
+  simp only [derivative_sub, derivative_C, sub_eq_zero, p, q, derivative_add, derivative_mul,
+    zero_mul, zero_add, derivative_X, mul_one, da] at h
+  refine ⟨?_, (eqv _ _).2 ?_⟩
+  · simpa only [eval_add, eval_C, ae, add_zero] using congrArg (Polynomial.eval 0) h
+  · simpa only [derivative_add, derivative_C, da, zero_add] using congrArg derivative h
 
-end OMA.S_mo_403704.Sol
+lemma psiEq {p q : List ℚ} (h : F p = F q) : extEq (psi p) (psi q) := by
+  have hh : delta (F (centralDiffInv p) - F (centralDiffInv q)) = 0 := by
+    rw [deltaSub, sub_eq_zero]
+    apply Polynomial.funext
+    intro x
+    simpa only [centralDiffInv, invRight, pow_zero, one_mul, h]
+  have hd := congrArg derivative (deltaKernel hh)
+  simp only [derivative_sub, derivative_C, sub_eq_zero] at hd
+  exact ⟨by simpa only [psi, ← fe, fd] using congrArg (Polynomial.eval 0) hd,
+    (eqv _ _).2 (by simpa only [psi, fd] using congrArg derivative hd)⟩
+
+end OMA.P_mo_403704
+
+open OMA.P_mo_403704
 
 theorem OMA.solution : type_of% @OMA.S_mo_403704.main := by
-  open OMA.S_mo_403704 OMA.S_mo_403704.Sol Polynomial in
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun n x => ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, left⟩,
+    ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · simp only [← fe, fd, fb, derivative_bernoulli_add_one, eval_mul,
+      eval_add, eval_natCast, eval_one, Nat.cast_add, Nat.cast_one]
+  · simpa only [fe, fb, ← fe, Nat.cast_add, Nat.cast_one] using db n x
+  · intro n t
+    have h := antiPow (a := 1) (n := n) (p := OMA.S_mo_403704.monomial n) (by simp)
+    have hh := antiPow h
+    rw [← fe, phiF, C_0, zero_mul, zero_add, hh, ed]
+    simp only [eval_mul, eval_C, eval_pow, eval_X, Nat.cast_add, Nat.cast_one]
+    field_simp <;> ring
+  · intro n
+    simp only [psi, centralDiffInv, ← fe, fd, dmon, zero_add, fb, shift, eval_comp,
+      eval_add, eval_X, eval_C]
   · intro n x
-    constructor
-    · simp only [eval_eq_toPoly, toPoly_deriv, derivative_toPoly_bernoulliPoly_succ, eval_mul, eval_C]
-    · have h := congr_arg (fun R : Polynomial ℚ => R.eval x) (toPoly_bernoulliPoly_diff n)
-      simpa only [eval_eq_toPoly, eval_sub, eval_comp, eval_add, eval_X, eval_one,
-        eval_mul, eval_C, eval_pow] using h
-  · refine ⟨?_, ?_, ?_⟩
-    · intro n t
-      rw [eval_eq_toPoly, toPoly_phi, toPoly_antiDeriv_antiDeriv_monomial]
-      simp only [eval_add, eval_sub, eval_comp, eval_mul, eval_C, eval_pow, eval_X, map_zero,
-        zero_add]
-      ring
-    · intro n
-      have hev := congr_arg (fun R : Polynomial ℚ => R.eval 0) (toPoly_deriv_centralDiffInv_monomial n)
-      simpa only [psi, eval_eq_toPoly, eval_comp, eval_add, eval_X, eval_C, zero_add] using hev
-    · intro n x
-      have hd : toPoly (psi (monomial (n + 1))).2 =
-          C ((n + 1 : Nat) : ℚ) * (toPoly (bernoulliPoly n)).comp (X + C (1 / 2)) := by
-        show toPoly (deriv (deriv (centralDiffInv (monomial (n + 1))))) = _
-        rw [toPoly_deriv, toPoly_deriv_centralDiffInv_monomial, derivative_comp,
-          derivative_toPoly_bernoulliPoly_succ, derivative_add, derivative_X, derivative_C,
-          add_zero, one_mul, mul_comp, C_comp]
-      rw [eval_eq_toPoly, hd]
-      simp [eval_eq_toPoly]
-  · refine ⟨?_, ?_, ?_⟩
-    · intro P
-      refine (polyEq_iff _ _).mpr ?_
-      have := toPoly_centralDiff_centralDiffInvAux 0 P
-      rw [pow_zero, one_mul] at this
-      exact this
-    · intro P
-      exact (polyEq_iff _ _).mpr (toPoly_phi_psi P)
-    · exact psi_phi
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · intro u v
-      apply psi_congr
-      simp only [toPoly_polyMul, mul_comm]
-    · intro u v w
-      apply psi_congr
-      have huv : toPoly (phi (umbralMul u v).1 (umbralMul u v).2) =
-          toPoly (phi u.1 u.2) * toPoly (phi v.1 v.2) := by
-        rw [umbralMul, toPoly_phi_psi, toPoly_polyMul]
-      have hvw : toPoly (phi (umbralMul v w).1 (umbralMul v w).2) =
-          toPoly (phi v.1 v.2) * toPoly (phi w.1 w.2) := by
-        rw [umbralMul, toPoly_phi_psi, toPoly_polyMul]
-      rw [toPoly_polyMul, toPoly_polyMul, huv, hvw, mul_assoc]
-    · intro u
-      have h1 : extEq (umbralMul (1, []) u) (psi (phi u.1 u.2)) := by
-        apply psi_congr
-        rw [toPoly_polyMul, toPoly_phi_one_nil, one_mul]
-      have h2 := psi_phi u.1 u.2
-      exact ⟨h1.1.trans h2.1, fun x => (h1.2 x).trans (h2.2 x)⟩
-    · intro u v
-      exact (polyEq_iff _ _).mpr (by rw [umbralMul, toPoly_phi_psi])
+    simp only [psi, centralDiffInv, ← fe, fd, dmon, zero_add, fb, shift, derivative_comp,
+      derivative_add, derivative_X, derivative_C, add_zero, mul_one, one_mul,
+      derivative_bernoulli_add_one, mul_comp, natCast_comp, eval_mul, eval_comp,
+      eval_add, eval_X, eval_C, eval_natCast, eval_one, Nat.cast_add, Nat.cast_one]
+  · intro P x
+    simpa only [centralDiffInv, ← fe, fdelta, pow_zero, one_mul] using invRight 0 P x
+  · exact fun P => (eqv _ _).2 (psiPhiRight P)
+  · intro u v
+    apply psiEq
+    simp only [fm, mul_comm]
+  · intro u v w
+    apply psiEq
+    simp only [fm, umbralMul, psiPhiRight, mul_assoc]
+  · intro u
+    have h : F (phi 1 []) = 1 := by
+      apply Polynomial.funext
+      intro x
+      norm_num [phiF, deltaBase, antiDeriv, antiDerivAux, F, ed]
+    refine ⟨?_, ?_⟩
+    · exact (psiEq (by rw [fm]; simpa only [h, one_mul] :
+        F (polyMul (phi 1 []) (phi u.1 u.2)) = F (phi u.1 u.2))).1.trans (left u.1 u.2).1
+    · exact fun x => ((psiEq (by rw [fm]; simpa only [h, one_mul] :
+        F (polyMul (phi 1 []) (phi u.1 u.2)) = F (phi u.1 u.2))).2 x).trans
+          ((left u.1 u.2).2 x)
+  · exact fun u v => (eqv _ _).2 (psiPhiRight _)
   · constructor
-    · have h : umbralMul (0, [0, 1]) (0, [0, 1]) =
-          (1 / 180, [0, -1 / 6, 0, 1, 0, 0, 0, 0, 0]) := by decide +kernel
+    · decide +kernel
+    · intro x
+      have h : (umbralMul (0, [0, 1]) (0, [0, 1])).2 =
+          [0, -1 / 6, 0, 1, 0, 0, 0, 0, 0] := by decide +kernel
       rw [h]
-      refine ⟨rfl, fun x => ?_⟩
-      simp only [OMA.S_mo_403704.eval]
-      ring
-    · have h : umbralMul (0, [-4, 1, -3, 2]) (0, [1, -3, 2]) =
-          (127 / 420, [-113 / 120, -63 / 10, 1007 / 60, -41 / 3, 10, -17 / 2, 7 / 3,
-            0, 0, 0, 0, 0]) := by decide +kernel
+      simp [OMA.S_mo_403704.eval]
+  · constructor
+    · decide +kernel
+    · intro x
+      have h : (umbralMul (0, [-4, 1, -3, 2]) (0, [1, -3, 2])).2 =
+          [-113 / 120, -63 / 10, 1007 / 60, -41 / 3, 10, -17 / 2, 7 / 3, 0, 0, 0, 0, 0] := by
+        decide +kernel
       rw [h]
-      refine ⟨rfl, fun x => ?_⟩
-      simp only [OMA.S_mo_403704.eval]
-      ring
+      simp [OMA.S_mo_403704.eval]

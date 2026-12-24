@@ -1,450 +1,229 @@
 import OMAStatements.S_mo_346063
-
-namespace OMA.P_mo_346063
+import Mathlib
 
 open OMA.S_mo_346063
 
-section RingHelpers
+namespace OMA.P_mo_346063
 
-variable {K : Type} (R : PosRingData K)
+abbrev groupOf {A : Type} (z : A) (a : A → A → A) (n : A → A)
+    (ha : ∀ x y t, a (a x y) t = a x (a y t)) (hz : ∀ x, a z x = x)
+    (hc : ∀ x y, a x y = a y x) (hn : ∀ x, a x (n x) = z) : AddCommGroup A :=
+  letI : Zero A := ⟨z⟩
+  letI : Add A := ⟨a⟩
+  letI : Neg A := ⟨n⟩
+  { AddGroup.ofRightAxioms ha (fun x => (hc x z).trans (hz x)) hn with add_comm := hc }
 
-private theorem r_add_zero (a : K) : R.add a R.zero = a := by
-  rw [R.add_comm, R.zero_add]
+abbrev kg {K : Type} (R : PosRingData K) :=
+  groupOf R.zero R.add R.neg R.add_assoc R.zero_add R.add_comm R.add_neg
 
-private theorem r_neg_add (a : K) : R.add (R.neg a) a = R.zero := by
-  rw [R.add_comm, R.add_neg]
+abbrev mg {K V : Type} {R : PosRingData K} (M : InnerModData R V) :=
+  groupOf M.zero M.add M.neg M.add_assoc M.zero_add M.add_comm M.add_neg
 
-private theorem r_add_left_cancel {a b c : K} (h : R.add a b = R.add a c) : b = c := by
-  have h1 := congrArg (R.add (R.neg a)) h
-  rw [← R.add_assoc, ← R.add_assoc, r_neg_add, R.zero_add, R.zero_add] at h1
-  exact h1
+def hom {A B : Type} [AddGroup A] [AddGroup B] (f : A → B)
+    (hf : ∀ x y, f (x + y) = f x + f y) : A →+ B :=
+  { toFun := f
+    map_add' := hf
+    map_zero' := by
+      apply add_right_cancel (b := f 0)
+      calc
+        f 0 + f 0 = f (0 + 0) := (hf 0 0).symm
+        _ = f 0 := congrArg f (zero_add 0)
+        _ = 0 + f 0 := (zero_add _).symm }
 
-private theorem r_neg_zero : R.neg R.zero = R.zero := by
-  have h : R.add R.zero (R.neg R.zero) = R.add R.zero R.zero := by
-    rw [R.add_neg, R.zero_add]
-  exact r_add_left_cancel R h
+lemma ipZero {K V : Type} {R : PosRingData K} (M : InnerModData R V) (y : V) :
+    M.ip M.zero y = R.zero :=
+  letI := kg R
+  letI := mg M
+  (hom (fun x => M.ip x y) (fun x t => M.ip_add_left x t y)).map_zero
 
-private theorem r_neg_unique {a b : K} (h : R.add a b = R.zero) : b = R.neg a := by
-  apply r_add_left_cancel R (a := a)
-  rw [h, R.add_neg]
+section
+variable {K U V W : Type} {R : PosRingData K}
+  {A : InnerModData R U} {B : InnerModData R V} {E : InnerModData R W}
+  (C : DolbeaultComplex A B E)
 
-end RingHelpers
+lemma energy (x y : V) : B.ip (laplacian C x) y =
+    R.add (A.ip (C.d₀s x) (C.d₀s y)) (E.ip (C.d₁ x) (C.d₁ y)) := by
+  rw [laplacian, B.ip_add_left, C.d₀_adj, B.ip_symm (C.d₁s _), ← C.d₁_adj, E.ip_symm]
 
-section ModHelpers
-
-variable {K V : Type} {R : PosRingData K} (M : InnerModData R V)
-
-private theorem m_add_zero (x : V) : M.add x M.zero = x := by
-  rw [M.add_comm, M.zero_add]
-
-private theorem m_neg_add (x : V) : M.add (M.neg x) x = M.zero := by
-  rw [M.add_comm, M.add_neg]
-
-private theorem m_add_left_cancel {x y z : V} (h : M.add x y = M.add x z) : y = z := by
-  have h1 := congrArg (M.add (M.neg x)) h
-  rw [← M.add_assoc, ← M.add_assoc, m_neg_add, M.zero_add, M.zero_add] at h1
-  exact h1
-
-private theorem m_neg_unique {x y : V} (h : M.add x y = M.zero) : y = M.neg x := by
-  apply m_add_left_cancel M (x := x)
-  rw [h, M.add_neg]
-
-private theorem m_neg_zero : M.neg M.zero = M.zero := by
-  symm
-  exact m_neg_unique M (M.zero_add M.zero)
-
-private theorem m_neg_neg (x : V) : M.neg (M.neg x) = x := by
-  symm
-  exact m_neg_unique M (m_neg_add M x)
-
-private theorem m_neg_add_distrib (x y : V) : M.neg (M.add x y) = M.add (M.neg x) (M.neg y) := by
-  symm
-  apply m_neg_unique M
-  rw [M.add_assoc, ← M.add_assoc y (M.neg x) (M.neg y), M.add_comm y (M.neg x),
-      M.add_assoc (M.neg x) y (M.neg y), M.add_neg, m_add_zero, M.add_neg]
-
-private theorem m_eq_of_add_neg_zero {x y : V} (h : M.add x (M.neg y) = M.zero) : x = y := by
-  have h1 := congrArg (fun t => M.add t y) h
-  rw [M.add_assoc, m_neg_add, m_add_zero, M.zero_add] at h1
-  exact h1
-
-private theorem m_sub_add_cancel (x y : V) : M.add (M.add x (M.neg y)) y = x := by
-  rw [M.add_assoc, m_neg_add, m_add_zero]
-
-private theorem m_ip_add_right (x y z : V) : M.ip x (M.add y z) = R.add (M.ip x y) (M.ip x z) := by
-  rw [M.ip_symm, M.ip_add_left, M.ip_symm y x, M.ip_symm z x]
-
-private theorem m_ip_zero_left (y : V) : M.ip M.zero y = R.zero := by
-  have h1 : M.ip M.zero y = R.add (M.ip M.zero y) (M.ip M.zero y) := by
-    conv => lhs; rw [← M.zero_add M.zero]
-    exact M.ip_add_left M.zero M.zero y
-  have h2 : R.add (M.ip M.zero y) R.zero = R.add (M.ip M.zero y) (M.ip M.zero y) := by
-    rw [r_add_zero, ← h1]
-  exact (r_add_left_cancel R h2).symm
-
-private theorem m_ip_zero_right (x : V) : M.ip x M.zero = R.zero := by
-  rw [M.ip_symm, m_ip_zero_left]
-
-private theorem m_ip_neg_left (x y : V) : M.ip (M.neg x) y = R.neg (M.ip x y) := by
-  apply r_neg_unique R
-  rw [← M.ip_add_left, M.add_neg, m_ip_zero_left]
-
-private theorem m_ortho_sum_zero {x y : V} (hortho : M.ip x y = R.zero)
-    (hsum : M.add x y = M.zero) : x = M.zero ∧ y = M.zero := by
-  have h0 : M.ip (M.add x y) (M.add x y) = R.zero := by
-    rw [hsum, m_ip_zero_left]
-  rw [M.ip_add_left, m_ip_add_right, m_ip_add_right, hortho, M.ip_symm y x, hortho,
-      r_add_zero, R.zero_add] at h0
-  have ⟨hx, hy⟩ := R.nonneg_add_eq_zero _ _ (M.ip_nonneg x) (M.ip_nonneg y) h0
-  exact ⟨M.ip_self_zero x hx, M.ip_self_zero y hy⟩
-
-private theorem m_ortho3_sum_zero {x y z : V}
-    (hxy : M.ip x y = R.zero) (hxz : M.ip x z = R.zero) (hyz : M.ip y z = R.zero)
-    (hsum : M.add x (M.add y z) = M.zero) : x = M.zero ∧ y = M.zero ∧ z = M.zero := by
-  have hxyz : M.ip x (M.add y z) = R.zero := by
-    rw [m_ip_add_right, hxy, hxz, R.zero_add]
-  have ⟨hx, hyz_sum⟩ := m_ortho_sum_zero M hxyz hsum
-  have ⟨hy, hz⟩ := m_ortho_sum_zero M hyz hyz_sum
-  exact ⟨hx, hy, hz⟩
-
-private theorem add_map_zero {W : Type} (N : InnerModData R W) (f : V → W)
-    (hf : ∀ x y, f (M.add x y) = N.add (f x) (f y)) : f M.zero = N.zero := by
-  have h1 : f M.zero = N.add (f M.zero) (f M.zero) := by
-    conv => lhs; rw [← M.zero_add M.zero]
-    exact hf M.zero M.zero
-  have h2 : N.add (f M.zero) N.zero = N.add (f M.zero) (f M.zero) := by
-    rw [m_add_zero, ← h1]
-  exact (m_add_left_cancel N h2).symm
-
-private theorem add_map_neg {W : Type} (N : InnerModData R W) (f : V → W)
-    (hf : ∀ x y, f (M.add x y) = N.add (f x) (f y)) (x : V) :
-    f (M.neg x) = N.neg (f x) := by
-  apply m_neg_unique N
-  rw [← hf, M.add_neg, add_map_zero M N f hf]
-
-end ModHelpers
-
-section Part1
-
-variable {K V₀ V₁ V₂ : Type} {R : PosRingData K}
-variable {M₀ : InnerModData R V₀} {M₁ : InnerModData R V₁} {M₂ : InnerModData R V₂}
-variable (C : DolbeaultComplex M₀ M₁ M₂)
-
-private theorem d0_zero : C.d₀ M₀.zero = M₁.zero :=
-  add_map_zero M₀ M₁ C.d₀ C.d₀_add
-
-private theorem d1_zero : C.d₁ M₁.zero = M₂.zero :=
-  add_map_zero M₁ M₂ C.d₁ C.d₁_add
-
-private theorem d0s_zero : C.d₀s M₁.zero = M₀.zero :=
-  add_map_zero M₁ M₀ C.d₀s C.d₀s_add
-
-private theorem d1s_zero : C.d₁s M₂.zero = M₁.zero :=
-  add_map_zero M₂ M₁ C.d₁s C.d₁s_add
-
-private theorem d0_neg (x : V₀) : C.d₀ (M₀.neg x) = M₁.neg (C.d₀ x) :=
-  add_map_neg M₀ M₁ C.d₀ C.d₀_add x
-
-private theorem d1_neg (x : V₁) : C.d₁ (M₁.neg x) = M₂.neg (C.d₁ x) :=
-  add_map_neg M₁ M₂ C.d₁ C.d₁_add x
-
-private theorem d0s_neg (x : V₁) : C.d₀s (M₁.neg x) = M₀.neg (C.d₀s x) :=
-  add_map_neg M₁ M₀ C.d₀s C.d₀s_add x
-
-private theorem d1s_neg (x : V₂) : C.d₁s (M₂.neg x) = M₁.neg (C.d₁s x) :=
-  add_map_neg M₂ M₁ C.d₁s C.d₁s_add x
-
-private theorem lap_add (α β : V₁) :
-    laplacian C (M₁.add α β) = M₁.add (laplacian C α) (laplacian C β) := by
-  unfold laplacian
-  rw [C.d₀s_add, C.d₀_add, C.d₁_add, C.d₁s_add]
-  rw [M₁.add_assoc, M₁.add_assoc]
-  congr 1
-  rw [← M₁.add_assoc, M₁.add_comm (C.d₀ (C.d₀s β)) (C.d₁s (C.d₁ α)), M₁.add_assoc]
-
-private theorem lap_zero : laplacian C M₁.zero = M₁.zero :=
-  add_map_zero M₁ M₁ (laplacian C) (lap_add C)
-
-private theorem lap_neg (α : V₁) : laplacian C (M₁.neg α) = M₁.neg (laplacian C α) :=
-  add_map_neg M₁ M₁ (laplacian C) (lap_add C) α
-
-private theorem lap_self_adj (α β : V₁) :
-    M₁.ip (laplacian C α) β = M₁.ip α (laplacian C β) := by
-  unfold laplacian
-  rw [M₁.ip_add_left, m_ip_add_right]
-  congr 1
-  · rw [C.d₀_adj, M₁.ip_symm α (C.d₀ (C.d₀s β)), C.d₀_adj, M₀.ip_symm]
-  · rw [M₁.ip_symm (C.d₁s (C.d₁ α)) β, ← C.d₁_adj, M₂.ip_symm, C.d₁_adj]
-
-private theorem lap_energy (α : V₁) :
-    M₁.ip (laplacian C α) α =
-      R.add (M₀.ip (C.d₀s α) (C.d₀s α)) (M₂.ip (C.d₁ α) (C.d₁ α)) := by
-  unfold laplacian
-  rw [M₁.ip_add_left, C.d₀_adj, M₁.ip_symm (C.d₁s (C.d₁ α)) α, ← C.d₁_adj]
-
-private theorem harmonic_iff (α : V₁) :
-    laplacian C α = M₁.zero ↔ C.d₁ α = M₂.zero ∧ C.d₀s α = M₀.zero := by
+lemma harm (x : V) : laplacian C x = B.zero ↔ C.d₁ x = E.zero ∧ C.d₀s x = A.zero := by
   constructor
   · intro h
-    have he := lap_energy C α
-    rw [h, m_ip_zero_left] at he
-    have ⟨h0, h1⟩ :=
-      R.nonneg_add_eq_zero _ _ (M₀.ip_nonneg (C.d₀s α)) (M₂.ip_nonneg (C.d₁ α)) he.symm
-    exact ⟨M₂.ip_self_zero _ h1, M₀.ip_self_zero _ h0⟩
-  · rintro ⟨h1, h0⟩
-    unfold laplacian
-    rw [h0, h1, d0_zero, d1s_zero, M₁.zero_add]
+    have he := energy C x x
+    rw [h, ipZero] at he
+    obtain ⟨a, b⟩ := R.nonneg_add_eq_zero _ _ (A.ip_nonneg _) (E.ip_nonneg _) he.symm
+    exact ⟨E.ip_self_zero _ b, A.ip_self_zero _ a⟩
+  · rintro ⟨a, b⟩
+    let := mg A
+    let := mg B
+    let := mg E
+    have h₀ : C.d₀ A.zero = B.zero := (hom C.d₀ C.d₀_add).map_zero
+    have h₁ : C.d₁s E.zero = B.zero := (hom C.d₁s C.d₁s_add).map_zero
+    rw [laplacian, a, b, h₀, h₁, B.zero_add]
 
-private theorem hodge_ortho (h : V₁) (β : V₀) (γ : V₂) (hh : laplacian C h = M₁.zero) :
-    M₁.ip h (C.d₀ β) = R.zero ∧ M₁.ip h (C.d₁s γ) = R.zero ∧ M₁.ip (C.d₀ β) (C.d₁s γ) = R.zero := by
-  have ⟨hd1, hd0s⟩ := (harmonic_iff C h).mp hh
-  refine ⟨?_, ?_, ?_⟩
-  · rw [M₁.ip_symm, C.d₀_adj, hd0s, m_ip_zero_right]
-  · rw [← C.d₁_adj, hd1, m_ip_zero_left]
-  · rw [← C.d₁_adj, C.dd_zero, m_ip_zero_left]
+lemma sameImage {K U V : Type} {R : PosRingData K} {A : InnerModData R U} {B : InnerModData R V}
+    (f : U → V) (g : V → U) (fa : ∀ x y, f (A.add x y) = B.add (f x) (f y))
+    (ga : ∀ x y, g (B.add x y) = A.add (g x) (g y))
+    (adj : ∀ x y, B.ip (f x) y = A.ip x (g y))
+    (x y : U) (h : g (f x) = g (f y)) : f x = f y := by
+  let := mg A
+  let := mg B
+  let F := hom f fa
+  let G := hom g ga
+  change G (F x) = G (F y) at h
+  apply sub_eq_zero.mp
+  change F x - F y = 0
+  rw [← map_sub]
+  apply B.ip_self_zero
+  change B.ip (f (x - y)) (F (x - y)) = R.zero
+  rw [adj]
+  change A.ip (x - y) (G (F (x - y))) = R.zero
+  rw [map_sub, map_sub, h, sub_self, A.ip_symm]
+  exact ipZero A _
 
-private theorem hodge_unique (h₁ h₂ : V₁) (β₁ β₂ : V₀) (γ₁ γ₂ : V₂)
-    (hh₁ : laplacian C h₁ = M₁.zero) (hh₂ : laplacian C h₂ = M₁.zero)
-    (heq : M₁.add h₁ (M₁.add (C.d₀ β₁) (C.d₁s γ₁)) =
-      M₁.add h₂ (M₁.add (C.d₀ β₂) (C.d₁s γ₂))) :
-    h₁ = h₂ ∧ C.d₀ β₁ = C.d₀ β₂ ∧ C.d₁s γ₁ = C.d₁s γ₂ := by
-  let dh := M₁.add h₁ (M₁.neg h₂)
-  let dβ := M₀.add β₁ (M₀.neg β₂)
-  let dγ := M₂.add γ₁ (M₂.neg γ₂)
-  have hdh : laplacian C dh = M₁.zero := by
-    rw [lap_add, lap_neg, hh₁, hh₂, m_neg_zero, M₁.zero_add]
-  have hd0 : C.d₀ dβ = M₁.add (C.d₀ β₁) (M₁.neg (C.d₀ β₂)) := by
-    rw [C.d₀_add, d0_neg]
-  have hd1s : C.d₁s dγ = M₁.add (C.d₁s γ₁) (M₁.neg (C.d₁s γ₂)) := by
-    rw [C.d₁s_add, d1s_neg]
-  have hsum : M₁.add dh (M₁.add (C.d₀ dβ) (C.d₁s dγ)) = M₁.zero := by
-    have hsub : M₁.add (M₁.add h₁ (M₁.add (C.d₀ β₁) (C.d₁s γ₁)))
-        (M₁.neg (M₁.add h₂ (M₁.add (C.d₀ β₂) (C.d₁s γ₂)))) = M₁.zero := by
-      rw [heq, M₁.add_neg]
-    rw [m_neg_add_distrib, m_neg_add_distrib] at hsub
-    have hrearr :
-        M₁.add (M₁.add h₁ (M₁.add (C.d₀ β₁) (C.d₁s γ₁)))
-          (M₁.add (M₁.neg h₂) (M₁.add (M₁.neg (C.d₀ β₂)) (M₁.neg (C.d₁s γ₂)))) =
-        M₁.add dh (M₁.add (C.d₀ dβ) (C.d₁s dγ)) := by
-      rw [hd0, hd1s]
-      simp only [dh]
-      -- Rearrange 6-term abelian sum cleanly
-      have h4 : ∀ a b c d : V₁,
-          M₁.add (M₁.add a b) (M₁.add c d) = M₁.add (M₁.add a c) (M₁.add b d) := fun a b c d => by
-        rw [M₁.add_assoc, M₁.add_assoc]
-        congr 1
-        rw [← M₁.add_assoc, M₁.add_comm b c, M₁.add_assoc]
-      rw [h4 h₁ (M₁.add (C.d₀ β₁) (C.d₁s γ₁)) (M₁.neg h₂)
-            (M₁.add (M₁.neg (C.d₀ β₂)) (M₁.neg (C.d₁s γ₂)))]
-      congr 1
-      exact h4 (C.d₀ β₁) (C.d₁s γ₁) (M₁.neg (C.d₀ β₂)) (M₁.neg (C.d₁s γ₂))
-    rw [← hrearr, hsub]
-  have ⟨ho1, ho2, ho3⟩ := hodge_ortho C dh dβ dγ hdh
-  have ⟨hz1, hz2, hz3⟩ := m_ortho3_sum_zero M₁ ho1 ho2 ho3 hsum
-  rw [hd0] at hz2
-  rw [hd1s] at hz3
-  exact ⟨m_eq_of_add_neg_zero M₁ hz1, m_eq_of_add_neg_zero M₁ hz2, m_eq_of_add_neg_zero M₁ hz3⟩
+lemma reverseAdj (x : W) (y : V) : B.ip (C.d₁s x) y = E.ip x (C.d₁ y) := by
+  rw [B.ip_symm, ← C.d₁_adj, E.ip_symm]
 
-private theorem cohom_refl (α : V₁) : CohomEq C α α :=
-  ⟨M₀.zero, by rw [M₁.add_neg, d0_zero]⟩
+lemma adjZero (x : W) : C.d₀s (C.d₁s x) = A.zero := by
+  apply A.ip_self_zero
+  rw [← C.d₀_adj, ← C.d₁_adj, C.dd_zero, ipZero]
 
-private theorem cohom_symm {α β : V₁} (h : CohomEq C α β) : CohomEq C β α := by
-  rcases h with ⟨x, hx⟩
-  refine ⟨M₀.neg x, ?_⟩
-  rw [d0_neg, ← hx, m_neg_add_distrib, m_neg_neg, M₁.add_comm]
+lemma unique {h j : V} {a b : U} {p q : W}
+    (hh : laplacian C h = B.zero) (hj : laplacian C j = B.zero)
+    (e : B.add h (B.add (C.d₀ a) (C.d₁s p)) = B.add j (B.add (C.d₀ b) (C.d₁s q))) :
+    h = j ∧ C.d₀ a = C.d₀ b ∧ C.d₁s p = C.d₁s q := by
+  obtain ⟨hh₁, hh₀⟩ := (harm C h).mp hh
+  obtain ⟨hj₁, hj₀⟩ := (harm C j).mp hj
+  have ea := congrArg C.d₀s e
+  simp only [C.d₀s_add, adjZero C, hh₀, hj₀, A.zero_add,
+    show ∀ x, A.add x A.zero = x from fun x => (A.add_comm x _).trans (A.zero_add x)] at ea
+  have ep := congrArg C.d₁ e
+  simp only [C.d₁_add, C.dd_zero, hh₁, hj₁, E.zero_add] at ep
+  have ha := sameImage C.d₀ C.d₀s C.d₀_add C.d₀s_add C.d₀_adj _ _ ea
+  have hp := sameImage C.d₁s C.d₁ C.d₁s_add C.d₁_add (reverseAdj C) _ _ ep
+  rw [ha, hp] at e
+  let := mg B
+  exact ⟨add_right_cancel e, ha, hp⟩
 
-private theorem cohom_trans {α β γ : V₁} (h1 : CohomEq C α β) (h2 : CohomEq C β γ) :
-    CohomEq C α γ := by
-  rcases h1 with ⟨x, hx⟩
-  rcases h2 with ⟨y, hy⟩
-  refine ⟨M₀.add x y, ?_⟩
-  rw [C.d₀_add, ← hx, ← hy, M₁.add_assoc, ← M₁.add_assoc (M₁.neg β) β (M₁.neg γ),
-      m_neg_add, M₁.zero_add]
+lemma closedRep {x h : V} {a : U} {p : W} (hx : C.d₁ x = E.zero)
+    (hh : laplacian C h = B.zero) (e : x = B.add h (B.add (C.d₀ a) (C.d₁s p))) :
+    B.add x (B.neg h) = C.d₀ a := by
+  have ep := congrArg C.d₁ e
+  simp only [C.d₁_add, C.dd_zero, ((harm C h).mp hh).1, hx, E.zero_add] at ep
+  have hp : C.d₁s p = B.zero := B.ip_self_zero _ (by rw [reverseAdj C, ← ep, E.ip_symm, ipZero])
+  let := mg B
+  change x - h = C.d₀ a
+  apply sub_eq_iff_eq_add.mpr
+  rw [e, hp]
+  show h + (C.d₀ a + 0) = C.d₀ a + h
+  rw [add_zero, add_comm]
 
-private theorem cohom_harmonic_iff (h₁ h₂ : V₁)
-    (hh₁ : laplacian C h₁ = M₁.zero) (hh₂ : laplacian C h₂ = M₁.zero) :
-    CohomEq C h₁ h₂ ↔ h₁ = h₂ := by
-  constructor
-  · rintro ⟨β, hβ⟩
-    have heq : M₁.add h₁ (M₁.add (C.d₀ M₀.zero) (C.d₁s M₂.zero)) =
-        M₁.add h₂ (M₁.add (C.d₀ β) (C.d₁s M₂.zero)) := by
-      rw [d0_zero, d1s_zero, M₁.zero_add, m_add_zero, m_add_zero, ← hβ, M₁.add_comm h₂,
-          m_sub_add_cancel]
-    exact (hodge_unique C h₁ h₂ M₀.zero β M₂.zero M₂.zero hh₁ hh₂ heq).1
-  · intro heq
-    rw [heq]
-    exact cohom_refl C h₂
+lemma cohUnique {x h j : V} (hh : laplacian C h = B.zero) (hj : laplacian C j = B.zero)
+    (ha : CohomEq C x h) (hb : CohomEq C x j) : h = j := by
+  obtain ⟨a, ha⟩ := ha
+  obtain ⟨b, hb⟩ := hb
+  let := mg B
+  let := mg E
+  have hz : C.d₁s E.zero = B.zero := (hom C.d₁s C.d₁s_add).map_zero
+  change x - h = C.d₀ a at ha
+  change x - j = C.d₀ b at hb
+  exact (unique C (a := a) (b := b) (p := E.zero) (q := E.zero) hh hj (by
+    rw [hz]
+    change h + (C.d₀ a + 0) = j + (C.d₀ b + 0)
+    rw [add_zero, add_zero, add_comm h, add_comm j, ← sub_eq_iff_eq_add.mp ha, ← sub_eq_iff_eq_add.mp hb])).1
 
-private theorem closed_decomp_coexact_zero {α h : V₁} {β : V₀} {γ : V₂}
-    (hclosed : C.d₁ α = M₂.zero) (hh : laplacian C h = M₁.zero)
-    (hdec : α = M₁.add h (M₁.add (C.d₀ β) (C.d₁s γ))) :
-    C.d₁s γ = M₁.zero := by
-  have hd1h : C.d₁ h = M₂.zero := ((harmonic_iff C h).mp hh).1
-  have hd1d1s : C.d₁ (C.d₁s γ) = M₂.zero := by
-    have h1 := congrArg C.d₁ hdec
-    rw [hclosed, C.d₁_add, C.d₁_add, hd1h, C.dd_zero, M₂.zero_add, M₂.zero_add] at h1
-    exact h1.symm
-  apply M₁.ip_self_zero
-  rw [← C.d₁_adj, hd1d1s, m_ip_zero_left]
-
-private theorem hodge_iso
-    (hdecomp : ∀ α, ∃ h β γ, laplacian C h = M₁.zero ∧
-      α = M₁.add h (M₁.add (C.d₀ β) (C.d₁s γ)))
-    (α : V₁) (hclosed : C.d₁ α = M₂.zero) :
-    ∃ h, laplacian C h = M₁.zero ∧ CohomEq C α h ∧
-      ∀ h', laplacian C h' = M₁.zero → CohomEq C α h' → h' = h := by
-  rcases hdecomp α with ⟨h, β, γ, hh, hdec⟩
-  have hγ : C.d₁s γ = M₁.zero := closed_decomp_coexact_zero C hclosed hh hdec
-  have hcohom : CohomEq C α h := by
-    refine ⟨β, ?_⟩
-    rw [hdec, hγ, m_add_zero, M₁.add_comm h (C.d₀ β), M₁.add_assoc, M₁.add_neg, m_add_zero]
-  refine ⟨h, hh, hcohom, fun h' hh' hcohom' => ?_⟩
-  exact (cohom_harmonic_iff C h' h hh' hh).mp (cohom_trans C (cohom_symm C hcohom') hcohom)
-
-end Part1
-
-section Part2
-
-variable {K V₀ V₁ V₂ W₀ W₁ W₂ : Type} {R : PosRingData K}
-variable {M₀ : InnerModData R V₀} {M₁ : InnerModData R V₁} {M₂ : InnerModData R V₂}
-variable {N₀ : InnerModData R W₀} {N₁ : InnerModData R W₁} {N₂ : InnerModData R W₂}
-variable (C : DolbeaultComplex M₀ M₁ M₂) (D : DolbeaultComplex N₀ N₁ N₂)
-variable (S : HodgeStarData C D)
-
-private theorem star1_lap (α : V₁) :
-    S.star1 (laplacian C α) = laplacian D (S.star1 α) := by
-  unfold laplacian
-  rw [S.star1_add, S.star1_d0, S.star0_d0s, D.d₁s_smul, ← N₁.smul_mul, S.ε₀_sq, N₁.smul_one]
-  rw [S.star1_d1s, S.star2_d1, D.d₀_smul, ← N₁.smul_mul, S.ε₁_sq, N₁.smul_one]
-  exact N₁.add_comm _ _
-
-private theorem star1_zero : S.star1 M₁.zero = N₁.zero :=
-  add_map_zero M₁ N₁ S.star1 S.star1_add
-
-private theorem star1_harmonic_iff (α : V₁) :
-    laplacian C α = M₁.zero ↔ laplacian D (S.star1 α) = N₁.zero := by
-  constructor
-  · intro h
-    rw [← star1_lap C D S, h, star1_zero C D S]
-  · intro h
-    have h1 : S.star1 (laplacian C α) = S.star1 M₁.zero := by
-      rw [star1_lap C D S, h, star1_zero C D S]
-    have h2 := congrArg S.inv1 h1
-    rw [S.inv1_star1, S.inv1_star1] at h2
-    exact h2
-
-private theorem star1_harmonic_bij (β : W₁) (hβ : laplacian D β = N₁.zero) :
-    ∃ α, laplacian C α = M₁.zero ∧ S.star1 α = β ∧ ∀ α', S.star1 α' = β → α' = α := by
-  refine ⟨S.inv1 β, ?_, S.star1_inv1 β, ?_⟩
-  · exact (star1_harmonic_iff C D S (S.inv1 β)).mpr (by rw [S.star1_inv1, hβ])
-  · intro α' hα'
-    rw [← hα', S.inv1_star1]
-
-end Part2
-
-section Part3
-
-variable {K V₀ V₁ V₂ : Type} {R : PosRingData K}
-variable {M₀ : InnerModData R V₀} {M₁ : InnerModData R V₁} {M₂ : InnerModData R V₂}
-variable (C : DolbeaultComplex M₀ M₁ M₂) (GD : GreenData C)
-
-private theorem green_of_decomp {α h : V₁} {β : V₀} {γ : V₂}
-    (hh : laplacian C h = M₁.zero) (hdec : α = M₁.add h (M₁.add (C.d₀ β) (C.d₁s γ))) :
-    GD.H α = h := by
-  have heq : M₁.add (GD.H α) (M₁.add (C.d₀ (C.d₀s (GD.G α))) (C.d₁s (C.d₁ (GD.G α)))) =
-      M₁.add h (M₁.add (C.d₀ β) (C.d₁s γ)) := by
-    rw [← hdec]
-    exact (GD.decomp α).symm
-  exact (hodge_unique C (GD.H α) h (C.d₀s (GD.G α)) β (C.d₁ (GD.G α)) γ
-    (GD.lap_H α) hh heq).1
-
-private theorem green_H_harmonic (h : V₁) (hh : laplacian C h = M₁.zero) :
-    GD.H h = h :=
-  green_of_decomp C GD hh (by rw [d0_zero, d1s_zero, M₁.zero_add, m_add_zero])
-
-private theorem green_H_idem (α : V₁) : GD.H (GD.H α) = GD.H α :=
-  green_H_harmonic C GD (GD.H α) (GD.lap_H α)
-
-private theorem green_H_exact (β : V₀) : GD.H (C.d₀ β) = M₁.zero :=
-  green_of_decomp C GD (lap_zero C) (by rw [d1s_zero, m_add_zero, M₁.zero_add])
-
-private theorem green_H_coexact (γ : V₂) : GD.H (C.d₁s γ) = M₁.zero :=
-  green_of_decomp C GD (lap_zero C) (by rw [d0_zero, M₁.zero_add, M₁.zero_add])
-
-private theorem green_H_lap (α : V₁) : GD.H (laplacian C α) = M₁.zero :=
-  green_of_decomp C GD (lap_zero C) (by unfold laplacian; rw [M₁.zero_add])
-
-private theorem green_cohom_closed (α : V₁) (hclosed : C.d₁ α = M₂.zero) :
-    CohomEq C α (GD.H α) := by
-  have hdec : α = M₁.add (GD.H α) (M₁.add (C.d₀ (C.d₀s (GD.G α))) (C.d₁s (C.d₁ (GD.G α)))) :=
-    GD.decomp α
-  have hγ : C.d₁s (C.d₁ (GD.G α)) = M₁.zero :=
-    closed_decomp_coexact_zero C hclosed (GD.lap_H α) hdec
-  refine ⟨C.d₀s (GD.G α), ?_⟩
-  have h1 : α = M₁.add (GD.H α) (C.d₀ (C.d₀s (GD.G α))) := by
-    rw [hγ, m_add_zero] at hdec; exact hdec
-  calc M₁.add α (M₁.neg (GD.H α))
-      = M₁.add (M₁.add (GD.H α) (C.d₀ (C.d₀s (GD.G α)))) (M₁.neg (GD.H α)) := by rw [← h1]
-    _ = M₁.add (M₁.add (C.d₀ (C.d₀s (GD.G α))) (GD.H α)) (M₁.neg (GD.H α)) := by rw [M₁.add_comm (GD.H α)]
-    _ = M₁.add (C.d₀ (C.d₀s (GD.G α))) (M₁.add (GD.H α) (M₁.neg (GD.H α))) := by rw [M₁.add_assoc]
-    _ = C.d₀ (C.d₀s (GD.G α)) := by rw [M₁.add_neg, m_add_zero]
-
-private theorem green_cohom_iff (α₁ α₂ : V₁)
-    (h1 : C.d₁ α₁ = M₂.zero) (h2 : C.d₁ α₂ = M₂.zero) :
-    CohomEq C α₁ α₂ ↔ GD.H α₁ = GD.H α₂ := by
-  constructor
-  · rintro ⟨β, hβ⟩
-    apply m_eq_of_add_neg_zero M₁
-    rw [← add_map_neg M₁ M₁ GD.H GD.H_add, ← GD.H_add, hβ, green_H_exact]
-  · intro heq
-    have hc1 := green_cohom_closed C GD α₁ h1
-    have hc2 := green_cohom_closed C GD α₂ h2
-    rw [heq] at hc1
-    exact cohom_trans C hc1 (cohom_symm C hc2)
-
-end Part3
-
-section Part4
-
-variable {K : Type} (R : PosRingData K)
-
-private theorem witness_lap (x y : K) :
-    laplacian (witnessComplex R) (x, y) = (x, R.zero) := by
-  show (R.add x R.zero, R.add R.zero R.zero) = (x, R.zero)
-  exact Prod.ext (r_add_zero R x) (R.zero_add R.zero)
-
-private theorem dual_witness_lap (x y : K) :
-    laplacian (dualWitnessComplex R) (x, y) = (R.zero, y) := by
-  show (R.add R.zero R.zero, R.add R.zero y) = (R.zero, y)
-  exact Prod.ext (R.zero_add R.zero) (R.zero_add y)
-
-private theorem witness_not_cohom_zero (hne : R.one ≠ R.zero) :
-    ¬ CohomEq (witnessComplex R) (R.zero, R.one) (R.zero, R.zero) := by
-  rintro ⟨β, hβ⟩
-  have hsnd : R.add R.one (R.neg R.zero) = R.zero := congrArg Prod.snd hβ
-  rw [r_neg_zero, r_add_zero] at hsnd
-  exact hne hsnd
-
-end Part4
-
-theorem main_proof : type_of% @OMA.S_mo_346063.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro _ _ _ _ _ _ _ _ C
-    exact ⟨lap_self_adj C, lap_energy C, harmonic_iff C, hodge_ortho C,
-      hodge_unique C, cohom_harmonic_iff C, hodge_iso C⟩
-  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ C D S
-    exact ⟨star1_lap C D S, star1_harmonic_iff C D S, star1_harmonic_bij C D S⟩
-  · intro _ _ _ _ _ _ _ _ C GD
-    exact ⟨green_H_idem C GD, green_H_harmonic C GD, green_H_exact C GD,
-      green_H_coexact C GD, green_H_lap C GD, green_cohom_closed C GD, green_cohom_iff C GD⟩
-  · intro _ R hne
-    exact ⟨witness_lap R, dual_witness_lap R,
-      fun x y => star1_lap (witnessComplex R) (dualWitnessComplex R) (witnessHodgeStar R) (x, y),
-      witness_lap R R.zero R.one,
-      fun h => hne (congrArg Prod.snd h),
-      witness_not_cohom_zero R hne,
-      rfl⟩
-
+end
 end OMA.P_mo_346063
 
-theorem OMA.solution : type_of% @OMA.S_mo_346063.main := OMA.P_mo_346063.main_proof
+open OMA.P_mo_346063
+
+theorem OMA.solution : type_of% @OMA.S_mo_346063.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro K U V W R A B E C
+    let := mg A
+    let := mg B
+    have reflC (x : V) : CohomEq C x x :=
+      ⟨A.zero, (sub_self x).trans (hom C.d₀ C.d₀_add).map_zero.symm⟩
+    refine ⟨?_, fun x => energy C x x, harm C, ?_, fun _ _ _ _ _ _ => unique C, ?_, ?_⟩
+    · intro x y
+      rw [energy, B.ip_symm x, energy, A.ip_symm (C.d₀s x), E.ip_symm (C.d₁ x)]
+    · intro h a p hh
+      obtain ⟨h₁, h₀⟩ := (harm C h).mp hh
+      refine ⟨?_, ?_, ?_⟩
+      · rw [B.ip_symm, C.d₀_adj, h₀, A.ip_symm, ipZero]
+      · rw [← C.d₁_adj, h₁, ipZero]
+      · rw [← C.d₁_adj, C.dd_zero, ipZero]
+    · intro h j hh hj
+      exact ⟨fun e => cohUnique C hh hj (reflC h) e, fun e => e ▸ reflC h⟩
+    · intro decomp x hx
+      obtain ⟨h, a, p, hh, e⟩ := decomp x
+      have hc : CohomEq C x h := ⟨a, closedRep C hx hh e⟩
+      exact ⟨h, hh, hc, fun j hj h' => cohUnique C hj hh h' hc⟩
+  · intro K U V W U' V' W' R A B E A' B' E' C D S
+    let := mg B
+    let := mg B'
+    have inter (x : V) : S.star1 (laplacian C x) = laplacian D (S.star1 x) := by
+      rw [laplacian, S.star1_add, S.star1_d0, S.star1_d1s, S.star0_d0s, S.star2_d1,
+        D.d₁s_smul, D.d₀_smul, ← B'.smul_mul, ← B'.smul_mul, S.ε₀_sq, S.ε₁_sq,
+        B'.smul_one, B'.smul_one, laplacian, B'.add_comm]
+    have inj : Function.Injective S.star1 := fun _ _ e => by
+      simpa only [S.inv1_star1] using congrArg S.inv1 e
+    have hz : S.star1 B.zero = B'.zero := (hom S.star1 S.star1_add).map_zero
+    have equiv (x : V) : laplacian C x = B.zero ↔ laplacian D (S.star1 x) = B'.zero :=
+      ⟨fun e => (inter x).symm.trans ((congrArg S.star1 e).trans hz),
+       fun e => inj ((inter x).trans (e.trans hz.symm))⟩
+    exact ⟨inter, equiv, fun y hy => ⟨S.inv1 y, (equiv _).mpr (by rwa [S.star1_inv1]),
+      S.star1_inv1 y, fun z hz' => inj (hz'.trans (S.star1_inv1 y).symm)⟩⟩
+  · intro K U V W R A B E C GD
+    let := mg A
+    let := mg B
+    let := mg E
+    let F := hom C.d₀ C.d₀_add
+    let G := hom C.d₁s C.d₁s_add
+    let H := hom GD.H GD.H_add
+    have hz : laplacian C B.zero = B.zero :=
+      (harm C _).mpr ⟨(hom C.d₁ C.d₁_add).map_zero, (hom C.d₀s C.d₀s_add).map_zero⟩
+    have decomp (x : V) : x = H x + (F (C.d₀s (GD.G x)) + G (C.d₁ (GD.G x))) := GD.decomp x
+    have compEq (x h : V) (a : U) (p : W) (hh : laplacian C h = B.zero)
+        (ex : x = h + (F a + G p)) : H x = h :=
+      (unique C (GD.lap_H x) hh ((decomp x).symm.trans ex)).1
+    have fixH (x : V) (hx : laplacian C x = B.zero) : GD.H x = x :=
+      compEq x x 0 0 hx (by simp only [map_zero, add_zero])
+    have killF (a : U) : H (F a) = 0 :=
+      compEq (F a) 0 a 0 hz (by simp only [map_zero, add_zero, zero_add])
+    have killG (p : W) : H (G p) = 0 :=
+      compEq (G p) 0 0 p hz (by simp only [map_zero, zero_add])
+    have rep (x : V) (hx : C.d₁ x = E.zero) :
+        x - H x = F (C.d₀s (GD.G x)) := closedRep C hx (GD.lap_H x) (decomp x)
+    refine ⟨fun x => fixH _ (GD.lap_H x), fixH, killF, killG, ?_, ?_, ?_⟩
+    · intro x
+      change H (F _ + G _) = 0
+      rw [map_add, killF, killG, add_zero]
+    · exact fun x hx => ⟨_, rep x hx⟩
+    · intro x y hx hy
+      constructor
+      · rintro ⟨a, ha⟩
+        change x - y = F a at ha
+        have e := congrArg H ha
+        rw [map_sub, killF] at e
+        exact sub_eq_zero.mp e
+      · intro e
+        change H x = H y at e
+        refine ⟨C.d₀s (GD.G x) - C.d₀s (GD.G y), ?_⟩
+        change x - y = F (_ - _)
+        rw [map_sub, ← rep x hx, ← rep y hy, e]
+        abel
+  · intro K R hn
+    let := kg R
+    have l (x y : K) : laplacian (witnessComplex R) (x, y) = (x, R.zero) :=
+      Prod.ext (add_zero x) (add_zero (0 : K))
+    have d (x y : K) : laplacian (dualWitnessComplex R) (x, y) = (R.zero, y) :=
+      Prod.ext (zero_add (0 : K)) (zero_add y)
+    refine ⟨l, d, fun x y => ?_, l _ _, fun e => hn (congrArg Prod.snd e), ?_, rfl⟩
+    · rw [l]
+      exact (d y x).symm
+    · rintro ⟨a, e⟩
+      apply hn
+      have he := congrArg Prod.snd e
+      change R.one + -(0 : K) = 0 at he
+      change R.one = (0 : K)
+      simpa only [neg_zero, add_zero] using he

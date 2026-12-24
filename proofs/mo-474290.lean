@@ -1,273 +1,190 @@
 import OMAStatements.S_mo_474290
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
-open MeasureTheory Polynomial
-open OMA.S_mo_474290
+open OMA.S_mo_474290 MeasureTheory Polynomial
+open scoped BigOperators Polynomial
 
-namespace WeylProof
+namespace OMA.P_mo_474290
 
-noncomputable section
-
-private def jac {R : Type*} [CommRing R] {m : ℕ}
-    (A : Matrix (Fin m) (Fin m) R) : R[X] :=
-  (1 + (X : R[X]) • A.map C).det
-
-private lemma jac_eval₂ {R S : Type*} [CommRing R] [CommRing S] {m : ℕ}
-    (A : Matrix (Fin m) (Fin m) R) (f : R →+* S) (t : S) :
-    (jac A).eval₂ f t = (1 + t • A.map f).det := by
-  classical
-  change (eval₂RingHom f t) _ = _
-  rw [jac, RingHom.map_det]
+lemma evalJac {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) (t : ℝ) :
+    ((1 + (X : ℝ[X]) • A.map C).det).eval t = (1 + t • A).det := by
+  rw [show (1 + (X : ℝ[X]) • A.map C).det.eval t =
+    evalRingHom t (1 + (X : ℝ[X]) • A.map C).det from rfl, RingHom.map_det]
+  congr 1
+  change (evalRingHom t).mapMatrix (1 + (X : ℝ[X]) • A.map C) = 1 + t • A
+  rw [map_add, map_one]
   congr 1
   ext i j
-  simp [Matrix.one_apply, Matrix.smul_apply, smul_eq_mul, apply_ite]
-  exact mul_comm _ _
+  change eval t (X * C (A i j)) = t * A i j
+  rw [eval_mul, eval_X, eval_C]
 
-private lemma jac_zero {R : Type*} [CommRing R] {m : ℕ}
-    (A : Matrix (Fin m) (Fin m) R) : (jac A).coeff 0 = 1 := by
-  simpa [eval₂_at_zero] using jac_eval₂ A (RingHom.id R) 0
+lemma intDet {M ι : Type*} [MeasurableSpace M] [Fintype ι] [DecidableEq ι]
+    (μ : Measure M) [IsFiniteMeasure μ] (A : M → Matrix ι ι ℝ)
+    (hm : ∀ i j, AEStronglyMeasurable (fun p => A p i j) μ)
+    (B : ℝ) (hb : ∀ p i j, |A p i j| ≤ B) :
+    Integrable (fun p => (A p).det) μ := by
+  have hA : AEMeasurable (fun (p : M) (i j : ι) => A p i j) μ :=
+    aemeasurable_pi_lambda _ fun i =>
+      aemeasurable_pi_lambda _ fun j => (hm i j).aemeasurable
+  have hc : Continuous (fun B : ι → ι → ℝ => Matrix.det B) :=
+    Continuous.matrix_det (A := fun B : ι → ι → ℝ => B) continuous_id
+  apply Integrable.of_bound
+    (hc.measurable.comp_aemeasurable hA).aestronglyMeasurable
+    (∑ σ : Equiv.Perm ι, ∏ _i : ι, B)
+  apply Filter.Eventually.of_forall
+  intro p
+  change ‖(A p).det‖ ≤ _
+  rw [Matrix.det_apply]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun σ _ => ?_)
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;>
+    rw [h] <;> simp only [Units.neg_smul, one_smul, norm_neg, norm_prod] <;>
+    exact Finset.prod_le_prod (fun _ _ => norm_nonneg _) (fun i _ => hb p (σ i) i)
 
-private lemma jac_one {R : Type*} [CommRing R] {m : ℕ}
-    (A : Matrix (Fin m) (Fin m) R) : (jac A).coeff 1 = A.trace :=
-  Matrix.coeff_det_one_add_X_smul_one A
-
-private lemma det_deriv {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) :
-    HasDerivAt (fun t : ℝ => (1 + t • A).det) A.trace 0 := by
-  have he (t : ℝ) : (jac A).eval t = (1 + t • A).det := by
-    change (jac A).eval₂ (RingHom.id ℝ) t = _
-    simpa using jac_eval₂ A (RingHom.id ℝ) t
-  have hd : (jac A).derivative.eval 0 = A.trace := by
-    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-    simp [jac_one]
-  simpa only [he, hd] using (jac A).hasDerivAt 0
-
-private def bounded {M : Type*} [MeasurableSpace M] (μ : Measure M) :
-    Subring (M → ℝ) where
-  carrier := {f | AEStronglyMeasurable f μ ∧ ∃ c : ℝ, ∀ p, |f p| ≤ c}
-  zero_mem' := ⟨aestronglyMeasurable_const, 0, by simp⟩
-  one_mem' := ⟨aestronglyMeasurable_const, 1, by simp⟩
-  neg_mem' := by
-    rintro f ⟨hf, c, hc⟩
-    exact ⟨hf.neg, c, fun p => by simpa using hc p⟩
-  add_mem' := by
-    rintro f g ⟨hf, c, hc⟩ ⟨hg, d, hd⟩
-    exact ⟨hf.add hg, c + d, fun p => (abs_add_le (f p) (g p)).trans
-      (add_le_add (hc p) (hd p))⟩
-  mul_mem' := by
-    rintro f g ⟨hf, c, hc⟩ ⟨hg, d, hd⟩
-    refine ⟨hf.mul hg, c * d, fun p => ?_⟩
-    change |f p * g p| ≤ c * d
-    rw [abs_mul]
-    exact mul_le_mul (hc p) (hd p) (abs_nonneg _) ((abs_nonneg _).trans (hc p))
-
-private def atPoint {M : Type*} [MeasurableSpace M] (μ : Measure M) (p : M) :
-    bounded μ →+* ℝ where
-  toFun f := f.val p
-  map_zero' := rfl
-  map_one' := rfl
-  map_add' _ _ := rfl
-  map_mul' _ _ := rfl
-
-private lemma bounded_integrable {M : Type*} [MeasurableSpace M] (μ : Measure M)
-    [IsFiniteMeasure μ] (f : bounded μ) : Integrable f.val μ := by
-  obtain ⟨hf, c, hc⟩ := f.property
-  exact Integrable.of_bound hf c (ae_of_all _ fun p => by simpa [Real.norm_eq_abs] using hc p)
-
-private def integratePoly {M : Type*} [MeasurableSpace M] (μ : Measure M)
-    (q : (bounded μ)[X]) : ℝ[X] :=
-  ∑ n ∈ q.support, monomial n (∫ p, (q.coeff n).val p ∂μ)
-
-private lemma integratePoly_coeff {M : Type*} [MeasurableSpace M] (μ : Measure M)
-    (q : (bounded μ)[X]) (n : ℕ) :
-    (integratePoly μ q).coeff n = ∫ p, (q.coeff n).val p ∂μ := by
+lemma areaPoly {M : Type} [MeasurableSpace M] {m : ℕ}
+    (μ : Measure M) [IsFiniteMeasure μ] (A : M → Matrix (Fin m) (Fin m) ℝ)
+    (hm : ∀ i j, AEStronglyMeasurable (fun p => A p i j) μ)
+    (B : ℝ) (hb : ∀ p i j, |A p i j| ≤ B) :
+    ∃ Q : ℝ[X], tubeArea μ A = (fun t => Q.eval t) ∧
+      Q.coeff 1 = ∫ p, (A p).trace ∂μ := by
   classical
-  rw [integratePoly, finsetSum_coeff]
-  simp only [coeff_monomial]
-  by_cases hn : n ∈ q.support
-  · rw [Finset.sum_eq_single_of_mem n hn (fun i _ hi => if_neg hi), if_pos rfl]
-  · rw [Finset.sum_eq_zero, notMem_support_iff.mp hn]
-    · simp
-    · intro i hi
-      exact if_neg (by intro h; subst i; exact hn hi)
+  let P (p : M) := (1 + (X : ℝ[X]) • (A p).map C).det
+  have hi (k : ℕ) : Integrable (fun p => (P p).coeff k) μ := by
+    simp only [P, Matrix.coeff_det_one_add_X_smul_eq_sum_minors]
+    exact integrable_finsetSum _ fun (s : Finset (Fin m)) _ =>
+      intDet μ (fun p => (A p).submatrix (Subtype.val : s → Fin m) (Subtype.val : s → Fin m))
+        (fun i j => hm i.val j.val) B (fun p i j => hb p i.val j.val)
+  let Q : ℝ[X] := ∑ k ∈ Finset.range (m + 2), C (∫ p, (P p).coeff k ∂μ) * X ^ k
+  refine ⟨Q, ?_, ?_⟩
+  · funext t
+    have hdeg (p : M) : (P p).natDegree < m + 2 := by
+      have h := natDegree_det_X_add_C_le (A p) (1 : Matrix (Fin m) (Fin m) ℝ)
+      rw [Matrix.map_one C (map_zero _) (map_one _), add_comm] at h
+      have h' : (P p).natDegree ≤ m := by simpa [P] using h
+      omega
+    simp only [tubeArea, ← evalJac, show ∀ p t, ((1 + (X : ℝ[X]) •
+      (A p).map C).det).eval t = (P p).eval t from fun _ _ => rfl]
+    simp_rw [Polynomial.eval_eq_sum_range' (hdeg _)]
+    rw [integral_finsetSum _ (fun k _ => (hi k).mul_const (t ^ k))]
+    simp [Q, integral_mul_const, Polynomial.eval_finsetSum]
+  · simp only [Q, finsetSum_coeff, coeff_C_mul_X_pow]
+    rw [Finset.sum_eq_single 1]
+    · simp [P, Matrix.coeff_det_one_add_X_smul_one]
+    · intro k _ hk
+      simp [Ne.symm hk]
+    · simp [Finset.mem_range]
 
-private lemma integratePoly_eval {M : Type*} [MeasurableSpace M] (μ : Measure M)
-    [IsFiniteMeasure μ] (q : (bounded μ)[X]) (t : ℝ) :
-    (integratePoly μ q).eval t = ∫ p, q.eval₂ (atPoint μ p) t ∂μ := by
-  simp only [integratePoly, eval_finsetSum, eval_monomial, eval₂_eq_sum, sum_def, atPoint,
-    RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
-  rw [integral_finsetSum q.support (fun i _ => (bounded_integrable μ (q.coeff i)).mul_const _)]
-  simp only [integral_mul_const]
+lemma cubicD (a b c d x : ℝ) :
+    HasDerivAt (fun t : ℝ => a + b * t + c * t^2 + d * t^3)
+      (b + 2*c*x + 3*d*x^2) x := by
+  have hx := hasDerivAt_id' x
+  exact ((((hx.const_mul b).const_add a).add ((hx.pow 2).const_mul c)).add
+    ((hx.pow 3).const_mul d)).congr_deriv (by norm_num <;> ring)
 
-private def liftField {M : Type*} [MeasurableSpace M] {m : ℕ} (μ : Measure M)
-    (A : M → Matrix (Fin m) (Fin m) ℝ)
-    (h : ∀ i j, AEStronglyMeasurable (fun p => A p i j) μ)
-    (b : ∃ c : ℝ, ∀ p i j, |A p i j| ≤ c) :
-    Matrix (Fin m) (Fin m) (bounded μ) :=
-  fun i j => ⟨fun p => A p i j, h i j, b.imp fun _ hc p => hc p i j⟩
+lemma cubicD3 (a b c d x : ℝ) :
+    HasDerivAt (deriv (deriv (fun t : ℝ => a + b * t + c * t^2 + d * t^3))) (6*d) x := by
+  have h₁ : deriv (fun t : ℝ => a + b * t + c * t^2 + d * t^3) =
+      fun t => b + 2*c*t + 3*d*t^2 := funext fun t => (cubicD a b c d t).deriv
+  have h₂ : deriv (fun t : ℝ => b + 2*c*t + 3*d*t^2) = fun t => 2*c + 6*d*t := by
+    funext t
+    have hx := hasDerivAt_id' t
+    have h : HasDerivAt (fun t => b + 2*c*t + 3*d*t^2) (2*c + 6*d*t) t :=
+      ((((hx.const_mul (2*c)).const_add b).add ((hx.pow 2).const_mul (3*d)))).congr_deriv
+        (by norm_num <;> ring)
+    exact h.deriv
+  rw [h₁, h₂]
+  simpa using ((hasDerivAt_id x).const_mul (6*d)).const_add (2*c)
 
-private lemma atPoint_trace {M : Type*} [MeasurableSpace M] {m : ℕ} (μ : Measure M)
-    (B : Matrix (Fin m) (Fin m) (bounded μ)) (p : M) :
-    atPoint μ p B.trace = (B.map (atPoint μ p)).trace := by
-  simp [Matrix.trace, map_sum]
+end OMA.P_mo_474290
 
-private lemma tube_derivatives {M : Type*} [MeasurableSpace M] {m : ℕ}
-    (μ : Measure M) [IsFiniteMeasure μ] (V : ℝ) (A : M → Matrix (Fin m) (Fin m) ℝ)
-    (h : ∀ i j, AEStronglyMeasurable (fun p => A p i j) μ)
-    (b : ∃ c : ℝ, ∀ p i j, |A p i j| ≤ c) :
-    HasDerivAt (tubeVolume V μ A) (μ.real Set.univ) 0 ∧
-    HasDerivAt (tubeArea μ A) (∫ p, (A p).trace ∂μ) 0 := by
-  let B := liftField μ A h b
-  let P := integratePoly μ (jac B)
-  have he (t : ℝ) : P.eval t = tubeArea μ A t := by
-    rw [show P = integratePoly μ (jac B) from rfl, integratePoly_eval, tubeArea]
-    simp_rw [jac_eval₂]
-    rfl
-  have hc : Continuous (tubeArea μ A) := by
-    simpa only [he] using P.continuous
-  have h0 : tubeArea μ A 0 = μ.real Set.univ := by
-    simp [tubeArea, integral_const, smul_eq_mul]
-  constructor
-  · rw [← h0]
-    change HasDerivAt (fun r => V + ∫ t in (0 : ℝ)..r, tubeArea μ A t) _ 0
-    apply HasDerivAt.const_add
-    exact intervalIntegral.integral_hasDerivAt_right
-      (hc.intervalIntegrable _ _) hc.aestronglyMeasurable.stronglyMeasurableAtFilter
-      hc.continuousAt
-  · have hd : P.derivative.eval 0 = ∫ p, (A p).trace ∂μ := by
-      rw [← coeff_zero_eq_eval_zero, coeff_derivative]
-      simp only [Nat.cast_zero, zero_add, mul_one]
-      rw [show P = integratePoly μ (jac B) from rfl, integratePoly_coeff, jac_one]
-      exact congrArg (fun f : M → ℝ => ∫ p, f p ∂μ) (funext (atPoint_trace μ B))
-    simpa only [he, hd] using P.hasDerivAt 0
-
-private lemma det_two (A : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) :
-    (1 + t • A).det = 1 + A.trace * t + A.det * t ^ 2 := by
-  norm_num [Matrix.det_fin_two, Matrix.trace_fin_two, Matrix.one_apply,
-    Matrix.smul_apply, smul_eq_mul]
-  ring
-
-private lemma tube_cubic {M : Type*} [MeasurableSpace M]
-    (μ : Measure M) [IsFiniteMeasure μ] (V : ℝ) (A : M → Matrix (Fin 2) (Fin 2) ℝ)
-    (h : ∀ i j, AEStronglyMeasurable (fun p => A p i j) μ)
-    (b : ∃ c : ℝ, ∀ p i j, |A p i j| ≤ c) (r : ℝ) :
-    tubeVolume V μ A r =
-      V + μ.real Set.univ * r + (∫ p, (A p).trace ∂μ) / 2 * r ^ 2 +
-        (∫ p, (A p).det ∂μ) / 3 * r ^ 3 := by
-  let B := liftField μ A h b
-  have ht : Integrable (fun p => (A p).trace) μ := by
-    have eq : B.trace.val = fun p => (A p).trace := funext (atPoint_trace μ B)
-    rw [← eq]
-    exact bounded_integrable μ B.trace
-  have hd : Integrable (fun p => (A p).det) μ := by
-    have eq : B.det.val = fun p => (A p).det := funext fun p => (atPoint μ p).map_det B
-    rw [← eq]
-    exact bounded_integrable μ B.det
-  let c := μ.real Set.univ
-  let d := ∫ p, (A p).trace ∂μ
-  let e := ∫ p, (A p).det ∂μ
-  have ha (t : ℝ) : tubeArea μ A t = c + d * t + e * t ^ 2 := by
-    simp only [tubeArea, det_two]
-    have hsum := integral_add ((integrable_const 1).add (ht.mul_const t))
-      (hd.mul_const (t ^ 2))
-    have hlin := integral_add (integrable_const (1 : ℝ)) (ht.mul_const t)
-    simp only [Pi.add_apply] at hsum hlin
-    rw [hsum, hlin]
-    simp [c, d, e, integral_const, smul_eq_mul, integral_mul_const]
-  have h₁ : IntervalIntegrable (fun t : ℝ => d * t) volume 0 r :=
-    (show Continuous (fun t : ℝ => d * t) by fun_prop).intervalIntegrable _ _
-  have h₂ : IntervalIntegrable (fun t : ℝ => e * t ^ 2) volume 0 r :=
-    (show Continuous (fun t : ℝ => e * t ^ 2) by fun_prop).intervalIntegrable _ _
-  change V + (∫ t in (0 : ℝ)..r, tubeArea μ A t) =
-    V + c * r + d / 2 * r ^ 2 + e / 3 * r ^ 3
-  simp only [ha]
-  rw [intervalIntegral.integral_add (intervalIntegrable_const.add h₁) h₂,
-    intervalIntegral.integral_add intervalIntegrable_const h₁,
-    intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul, integral_id, integral_pow]
-  norm_num [smul_eq_mul]
-  ring
-
-private lemma cubic_third (a b c d : ℝ) :
-    HasDerivAt (deriv (deriv (fun x : ℝ => a + b * x + c * x ^ 2 + d * x ^ 3)))
-      (6 * d) 0 := by
-  have h₁ (x : ℝ) :
-      HasDerivAt (fun y : ℝ => a + b * y + c * y ^ 2 + d * y ^ 3)
-        (b + 2 * c * x + 3 * d * x ^ 2) x := by
-    convert (((hasDerivAt_id x).const_mul b).const_add a).add
-      (((hasDerivAt_id x).pow 2).const_mul c) |>.add
-      (((hasDerivAt_id x).pow 3).const_mul d) using 1 <;> (try rfl) <;> (try simp only [id_eq]) <;> ring
-  have h₂ (x : ℝ) :
-      HasDerivAt (fun y : ℝ => b + 2 * c * y + 3 * d * y ^ 2)
-        (2 * c + 6 * d * x) x := by
-    convert (((hasDerivAt_id x).const_mul (2 * c)).const_add b).add
-      (((hasDerivAt_id x).pow 2).const_mul (3 * d)) using 1 <;> (try rfl) <;> (try simp only [id_eq]) <;> ring
-  rw [show deriv (fun x : ℝ => a + b * x + c * x ^ 2 + d * x ^ 3) =
-    (fun x => b + 2 * c * x + 3 * d * x ^ 2) from funext fun x => (h₁ x).deriv,
-    show deriv (fun x : ℝ => b + 2 * c * x + 3 * d * x ^ 2) =
-    (fun x => 2 * c + 6 * d * x) from funext fun x => (h₂ x).deriv]
-  simpa [id] using ((hasDerivAt_id (0 : ℝ)).const_mul (6 * d)).const_add (2 * c)
-
-private lemma disk (r : ℝ) :
-    HasDerivAt (fun x : ℝ => Real.pi * x ^ 2) (2 * Real.pi * r) r := by
-  convert ((hasDerivAt_id r).pow 2).const_mul Real.pi using 1 <;>
-    (try rfl) <;> (try simp only [id_eq]) <;> ring
-
-private lemma sphere (R : ℝ) :
-    HasDerivAt (fun r : ℝ => (4 / 3 : ℝ) * Real.pi * (R + r) ^ 3)
-      (4 * Real.pi * R ^ 2) 0 ∧
-    HasDerivAt (deriv (deriv (fun r : ℝ => (4 / 3 : ℝ) * Real.pi * (R + r) ^ 3)))
-      (8 * Real.pi * (1 - (0 : ℕ))) 0 := by
-  constructor
-  · convert ((((hasDerivAt_id (0 : ℝ)).const_add R).pow 3).const_mul
-      ((4 / 3 : ℝ) * Real.pi)) using 1 <;> (try rfl) <;> simp [id] <;> ring
-  · have eq : (fun r : ℝ => (4 / 3 : ℝ) * Real.pi * (R + r) ^ 3) =
-        (fun r => (4 / 3 : ℝ) * Real.pi * R ^ 3 + (4 * Real.pi * R ^ 2) * r +
-          (4 * Real.pi * R) * r ^ 2 + ((4 / 3 : ℝ) * Real.pi) * r ^ 3) := by
-      funext r
-      ring
-    rw [eq]
-    convert cubic_third _ _ _ _ using 1 <;> (try rfl) <;> norm_num <;> ring
-
-private lemma torus (R r₀ : ℝ) :
-    HasDerivAt (fun r : ℝ => 2 * Real.pi ^ 2 * R * (r₀ + r) ^ 2)
-      (4 * Real.pi ^ 2 * R * r₀) 0 ∧
-    HasDerivAt (deriv (deriv (fun r : ℝ => 2 * Real.pi ^ 2 * R * (r₀ + r) ^ 2)))
-      (8 * Real.pi * (1 - (1 : ℕ))) 0 := by
-  constructor
-  · convert ((((hasDerivAt_id (0 : ℝ)).const_add r₀).pow 2).const_mul
-      (2 * Real.pi ^ 2 * R)) using 1 <;> (try rfl) <;> simp [id] <;> ring
-  · have eq : (fun r : ℝ => 2 * Real.pi ^ 2 * R * (r₀ + r) ^ 2) =
-        (fun r => 2 * Real.pi ^ 2 * R * r₀ ^ 2 + (4 * Real.pi ^ 2 * R * r₀) * r +
-          (2 * Real.pi ^ 2 * R) * r ^ 2 + 0 * r ^ 3) := by
-      funext r
-      ring
-    rw [eq]
-    convert cubic_third _ _ _ _ using 1 <;> (try rfl) <;> norm_num
-
-private lemma scaling (n : ℕ) (V : ℝ) :
-    HasDerivAt (fun r : ℝ => r ^ n * V) ((n : ℝ) * V) 1 := by
-  simpa [id] using (((hasDerivAt_id (1 : ℝ)).pow n).mul_const V)
-
-end
-
-end WeylProof
+open OMA.P_mo_474290
 
 theorem OMA.solution : type_of% @OMA.S_mo_474290.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro m A
-    exact ⟨by simp, WeylProof.det_deriv A⟩
-  · intro M _ m μ _ V A h b
-    exact WeylProof.tube_derivatives μ V A h b
-  · intro M _ μ _ V A h b
-    have hc := WeylProof.tube_cubic μ V A h b
-    refine ⟨hc, ?_⟩
+    refine ⟨by simp, ?_⟩
+    simpa only [evalJac, Matrix.derivative_det_one_add_X_smul] using
+      (Polynomial.hasDerivAt (1 + (X : ℝ[X]) • A.map C).det 0)
+  · intro M _ m μ _ V A hm hB
+    obtain ⟨B, hb⟩ := hB
+    obtain ⟨Q, hQ, hcoeff⟩ := areaPoly μ A hm B hb
+    have hc : Continuous (tubeArea μ A) := hQ.symm ▸ Q.continuous
+    have h0 : tubeArea μ A 0 = μ.real Set.univ := by simp [tubeArea, smul_eq_mul]
+    constructor
+    · rw [← h0]
+      change HasDerivAt (fun r : ℝ => V + ∫ t in (0 : ℝ)..r, tubeArea μ A t) _ 0
+      exact (intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 0)
+        hc.aestronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt).const_add V
+    · rw [hQ, ← hcoeff]
+      simpa [← coeff_zero_eq_eval_zero, coeff_derivative] using Q.hasDerivAt 0
+  · intro M _ μ _ V A hm hB
+    obtain ⟨B, hb⟩ := hB
+    have hT : Integrable (fun p => (A p).trace) μ := by
+      simp only [Matrix.trace_fin_two]
+      exact (Integrable.of_bound (hm 0 0) B (Filter.Eventually.of_forall fun p => hb p 0 0)).add
+        (Integrable.of_bound (hm 1 1) B (Filter.Eventually.of_forall fun p => hb p 1 1))
+    have hD := intDet μ A hm B hb
+    let T := ∫ p, (A p).trace ∂μ
+    let D := ∫ p, (A p).det ∂μ
+    have harea (t : ℝ) : tubeArea μ A t = μ.real Set.univ + T*t + D*t^2 := by
+      have expand (p : M) : (1 + t • A p).det =
+          1 + (A p).trace*t + (A p).det*t^2 := by
+        simp [Matrix.det_fin_two, Matrix.trace_fin_two, Matrix.add_apply, Matrix.smul_apply,
+          Matrix.one_apply, smul_eq_mul] <;> ring
+      simp only [tubeArea, expand]
+      have hi : Integrable (fun p => 1 + (A p).trace*t) μ :=
+        (integrable_const (1 : ℝ)).add (hT.mul_const t)
+      rw [integral_add hi (hD.mul_const (t^2)),
+        integral_add (integrable_const (1 : ℝ)) (hT.mul_const t)]
+      simp [T, D, integral_mul_const, smul_eq_mul]
+    have hv (r : ℝ) : tubeVolume V μ A r =
+        V + μ.real Set.univ*r + T/2*r^2 + D/3*r^3 := by
+      have hd (x : ℝ) : HasDerivAt (fun t => 0 + μ.real Set.univ*t + T/2*t^2 + D/3*t^3)
+          (tubeArea μ A x) x := by
+        rw [harea]
+        convert cubicD 0 (μ.real Set.univ) (T/2) (D/3) x using 1 <;> ring
+      have hc : Continuous (tubeArea μ A) := by
+        rw [funext harea]
+        fun_prop
+      rw [tubeVolume, intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
+        (hc.intervalIntegrable 0 r)]
+      ring
+    refine ⟨hv, ?_⟩
     intro g hg
-    rw [funext hc]
-    convert WeylProof.cubic_third V (μ.real Set.univ)
-      ((∫ p, (A p).trace ∂μ) / 2) ((∫ p, (A p).det ∂μ) / 3) using 1
+    rw [funext hv]
+    convert cubicD3 V (μ.real Set.univ) (T/2) (D/3) 0 using 1
+    dsimp [D]
     rw [hg]
     ring
-  · exact ⟨WeylProof.disk, WeylProof.sphere, WeylProof.torus, WeylProof.scaling⟩
+  · intro r
+    exact (((hasDerivAt_id' r).pow 2).const_mul Real.pi).congr_deriv
+      (by norm_num <;> ring)
+  · intro R
+    let k : ℝ := 4/3 * Real.pi
+    have h : (fun r : ℝ => k*(R+r)^3) =
+        fun r => k*R^3 + (3*k*R^2)*r + (3*k*R)*r^2 + k*r^3 := by
+      funext r
+      ring
+    change HasDerivAt (fun r : ℝ => k*(R+r)^3) _ 0 ∧
+      HasDerivAt (deriv (deriv (fun r : ℝ => k*(R+r)^3))) _ 0
+    rw [h]
+    constructor
+    · exact (cubicD (k*R^3) (3*k*R^2) (3*k*R) k 0).congr_deriv (by simp; dsimp [k]; ring <;> simp)
+    · convert cubicD3 (k*R^3) (3*k*R^2) (3*k*R) k 0 using 1 <;>
+        norm_num [k] <;> ring
+  · intro R r₀
+    let k : ℝ := 2 * Real.pi^2 * R
+    have h : (fun r : ℝ => k*(r₀+r)^2) =
+        fun r => k*r₀^2 + (2*k*r₀)*r + k*r^2 + 0*r^3 := by
+      funext r
+      ring
+    change HasDerivAt (fun r : ℝ => k*(r₀+r)^2) _ 0 ∧
+      HasDerivAt (deriv (deriv (fun r : ℝ => k*(r₀+r)^2))) _ 0
+    rw [h]
+    constructor
+    · exact (cubicD (k*r₀^2) (2*k*r₀) k 0 0).congr_deriv (by simp; dsimp [k]; ring <;> simp)
+    · convert cubicD3 (k*r₀^2) (2*k*r₀) k 0 0 using 1 <;> norm_num
+  · intro n V
+    simpa using ((hasDerivAt_id (1 : ℝ)).pow n).mul_const V

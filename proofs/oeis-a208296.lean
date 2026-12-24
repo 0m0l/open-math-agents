@@ -1,77 +1,60 @@
 import OMAStatements.S_oeis_a208296
-import Mathlib
-
-namespace OMA.OEISA208296
 
 open OMA.S_oeis_a208296
 
-theorem units3 : ∀ a : (ZMod 3)ˣ, a = 1 ∨ a = -1 := by decide
+namespace OMA.P_oeis_a208296
 
-theorem nine : IsCyclic (ModdUnits (3 * 3)) := by
-  haveI : IsCyclic (ZMod (3 * 3))ˣ :=
-    (ZMod.isCyclic_units_iff (3 * 3)).mpr
-      (Or.inr (Or.inr (Or.inr (Or.inr
-        ⟨3, 2, Nat.prime_three, by decide, by norm_num, Or.inl (by norm_num)⟩))))
-  exact isCyclic_of_surjective (QuotientGroup.mk' (signs (3 * 3))) (QuotientGroup.mk'_surjective _)
+lemma units_three (a : (ZMod 3)ˣ) : a = 1 ∨ a = -1 := by
+  have h : ∀ x : ZMod 3, x ≠ 0 → x = 1 ∨ x = -1 := by decide
+  rcases h (a : ZMod 3) (Units.ne_zero a) with h1 | h2
+  · exact Or.inl (Units.ext h1)
+  · exact Or.inr (Units.ext h2)
 
-noncomputable def E (p : ℕ) (h : Nat.Coprime 3 p) : (ZMod (3 * p))ˣ ≃* (ZMod 3)ˣ × (ZMod p)ˣ :=
-  (Units.mapEquiv (ZMod.chineseRemainder h).toMulEquiv).trans MulEquiv.prodUnits
+end OMA.P_oeis_a208296
 
-theorem E_neg_one (p : ℕ) (h : Nat.Coprime 3 p) : E p h (-1) = (-1, -1) := by
-  refine Prod.ext (Units.ext ?_) (Units.ext ?_)
-  · show ((ZMod.chineseRemainder h) (-1 : ZMod (3 * p))).1 = -1
-    rw [map_neg, map_one]
-    rfl
-  · show ((ZMod.chineseRemainder h) (-1 : ZMod (3 * p))).2 = -1
-    rw [map_neg, map_one]
-    rfl
-
-noncomputable def ψ (p : ℕ) (h : Nat.Coprime 3 p) : (ZMod p)ˣ →* ModdUnits (3 * p) :=
-  (QuotientGroup.mk' (signs (3 * p))).comp
-    ((E p h).symm.toMonoidHom.comp (MonoidHom.inr (ZMod 3)ˣ (ZMod p)ˣ))
-
-theorem ψ_apply (p : ℕ) (h : Nat.Coprime 3 p) (b : (ZMod p)ˣ) :
-    ψ p h b = QuotientGroup.mk' (signs (3 * p)) ((E p h).symm (1, b)) := rfl
-
-theorem coprime_case (p : ℕ) (hp : p.Prime) (h : Nat.Coprime 3 p) :
-    IsCyclic (ModdUnits (3 * p)) := by
-  haveI : Fact p.Prime := ⟨hp⟩
-  refine isCyclic_of_surjective (ψ p h) ?_
-  intro x
-  obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective (signs (3 * p)) x
-  rcases units3 (E p h u).1 with ha | ha
-  · refine ⟨(E p h u).2, ?_⟩
-    rw [ψ_apply]
-    have hu : (E p h).symm (1, (E p h u).2) = u := by
-      have h1 : ((1 : (ZMod 3)ˣ), (E p h u).2) = E p h u := Prod.ext ha.symm rfl
-      rw [h1, MulEquiv.symm_apply_apply]
-    rw [hu]
-  · refine ⟨-(E p h u).2, ?_⟩
-    rw [ψ_apply]
-    have hu : (E p h).symm (1, -(E p h u).2) = -1 * u := by
-      apply (E p h).injective
-      rw [MulEquiv.apply_symm_apply, map_mul, E_neg_one]
-      refine Prod.ext ?_ ?_
-      · show (1 : (ZMod 3)ˣ) = -1 * (E p h u).1
-        rw [ha]
-        simp
-      · show -(E p h u).2 = -1 * (E p h u).2
-        simp
-    rw [hu]
-    show ((-1 * u : (ZMod (3 * p))ˣ) : ModdUnits (3 * p)) = (u : ModdUnits (3 * p))
-    apply QuotientGroup.eq.mpr
-    have h2 : (-1 * u)⁻¹ * u = (-1 : (ZMod (3 * p))ˣ) := by
-      rw [mul_inv, inv_mul_cancel_right]
-      simp
-    rw [h2]
-    exact Subgroup.mem_zpowers _
-
-end OMA.OEISA208296
+open OMA.P_oeis_a208296
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a208296.main := by
   intro p hp _
   by_cases h3 : p = 3
-  · subst h3
-    exact OMA.OEISA208296.nine
-  · exact OMA.OEISA208296.coprime_case p hp
-      ((Nat.coprime_primes Nat.prime_three hp).mpr (Ne.symm h3))
+  · subst p
+    haveI : IsCyclic (ZMod (3 * 3))ˣ :=
+      ZMod.isCyclic_units_of_prime_pow 3 (by decide) (by decide) 2
+    exact isCyclic_of_surjective (QuotientGroup.mk' (signs (3 * 3)))
+      (QuotientGroup.mk'_surjective _)
+  have hc : Nat.Coprime 3 p := Nat.prime_three.coprime_iff_not_dvd.mpr
+    (fun hd => h3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).mp hd).symm)
+  let e : (ZMod (3 * p))ˣ ≃* (ZMod 3)ˣ × (ZMod p)ˣ :=
+    (Units.mapEquiv (ZMod.chineseRemainder hc).toMulEquiv).trans MulEquiv.prodUnits
+  have hn : e (-1) = (-1, -1) := by
+    apply Prod.ext
+    · apply Units.ext
+      change ((ZMod.chineseRemainder hc) (-1)).1 = -1
+      rw [map_neg, map_one]
+      rfl
+    · apply Units.ext
+      change ((ZMod.chineseRemainder hc) (-1)).2 = -1
+      rw [map_neg, map_one]
+      rfl
+  let f : (ZMod p)ˣ →* ModdUnits (3 * p) :=
+    (QuotientGroup.mk' (signs (3 * p))).comp
+      (e.symm.toMonoidHom.comp (MonoidHom.inr _ _))
+  haveI : IsCyclic (ZMod p)ˣ := ZMod.isCyclic_units_prime hp
+  apply isCyclic_of_surjective f
+  intro y
+  obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective (signs (3 * p)) y
+  rcases units_three (e u).1 with h | h
+  · refine ⟨(e u).2, ?_⟩
+    change QuotientGroup.mk' _ (e.symm (1, (e u).2)) = QuotientGroup.mk' _ u
+    congr 1
+    apply e.injective
+    rw [MulEquiv.apply_symm_apply]
+    exact Prod.ext h.symm rfl
+  · refine ⟨-(e u).2, ?_⟩
+    change QuotientGroup.mk' (signs _) (e.symm (1, -(e u).2)) =
+      QuotientGroup.mk' (signs _) u
+    apply (QuotientGroup.mk'_eq_mk' _).2
+    refine ⟨-1, Subgroup.mem_zpowers _, ?_⟩
+    apply e.injective
+    rw [map_mul, MulEquiv.apply_symm_apply, hn]
+    exact Prod.ext (by simp [h]) (by simp)

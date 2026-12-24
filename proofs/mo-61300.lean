@@ -2,313 +2,260 @@ import OMAStatements.S_mo_61300
 import Mathlib
 
 open OMA.S_mo_61300
-open scoped BigOperators
 
-namespace OMA.Mo61300
+namespace OMA.P_mo_61300
 
-private theorem sum_nat {n : ℕ} (a : Fin n → ℕ) :
-    sumNat a = ∑ i, a i := by
+lemma nat_scale (q : Nat) {n : Nat} (a : Fin n → Nat) :
+    sumNat (fun i => q * a i) = q * sumNat a := by
   induction n with
   | zero => simp [sumNat]
-  | succ n ih =>
-      rw [sumNat, Fin.sum_univ_succ, ih]
-      rfl
+  | succ n ih => simp [sumNat, ih, Nat.mul_add]
 
-private theorem sum_fin {R : Type} [AddCommMonoid R] {n : ℕ} (a : Fin n → R) :
-    sumFin a = ∑ i, a i := by
-  induction n with
-  | zero => simp [sumFin]
-  | succ n ih =>
-      rw [sumFin, Fin.sum_univ_succ, ih]
-      rfl
+lemma iter_red {R : Type} [CommRing R] {p : Nat}
+    (red : ∀ x : R, x ^ p = 0 → x = 0) (x : R) (e : Nat)
+    (h : x ^ (p ^ e) = 0) : x = 0 := by
+  induction e with
+  | zero => simpa using h
+  | succ e ih =>
+    rw [pow_succ p e, pow_mul] at h
+    exact ih (red _ h)
 
-private theorem shift {R : Type} [CommRing R] (d p e m Δ : ℕ)
-    (hp : 2 ≤ p) (hΔ : Δ < p ^ e) (hr : ∀ x : R, x ^ p = 0 → x = 0)
-    (ξ : (Fin (d + 1) → ℕ) → R) (hξ : IsTopCechClass d m ξ) :
+lemma shifted (R : Type) [CommRing R] (d p e m Δ : Nat)
+    (hp : 2 ≤ p) (hΔ : Δ < p ^ e) (red : ∀ x : R, x ^ p = 0 → x = 0)
+    (ξ : (Fin (d + 1) → Nat) → R) (supp : IsTopCechClass d m ξ) :
     IsTopCechClass d (p ^ e * m - Δ) (frobShiftTopCech d p e Δ ξ) ∧
-      ((∀ b, frobShiftTopCech d p e Δ ξ b = 0) → ∀ a, ξ a = 0) := by
+    ((∀ b, frobShiftTopCech d p e Δ ξ b = 0) → ∀ a, ξ a = 0) := by
   let q := p ^ e
-  have hq : 0 < q := by dsimp [q]; positivity
-  let decode (b : Fin (d + 1) → ℕ) (i : Fin (d + 1)) :=
-    (b i + if i = 0 then Δ else 0) / q
-  have eval (b : Fin (d + 1) → ℕ) :
-      frobShiftTopCech d p e Δ ξ b =
-        if (b 0 + Δ) % q = 0 ∧ (∀ i : Fin d, b i.succ % q = 0)
-        then ξ (decode b) ^ q else 0 := by
-    unfold frobShiftTopCech
-    change (if _ then ξ _ ^ q else 0) = _
-    congr 2
-    apply congrArg ξ
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i
-    · simp [decode]
-      rfl
-    · simp [decode]
-      rfl
+  let z : Fin (d + 1) := 0
+  let decode (b : Fin (d + 1) → Nat) (i : Fin (d + 1)) :=
+    if i.val = 0 then (b z + Δ) / q else b i / q
+  have hq : 0 < q := pow_pos (by omega) _
+  change Δ < q at hΔ
   constructor
   · intro b hb
-    rw [eval]
-    split_ifs with hd <;> try rfl
-    by_cases ha : IsNegBasis d m (decode b)
-    · exfalso
-      have hentry (i : Fin (d + 1)) :
-          q * decode b i = b i + if i = 0 then Δ else 0 := by
-        apply Nat.mul_div_cancel'
-        apply Nat.dvd_of_mod_eq_zero
-        refine Fin.cases ?_ (fun j => ?_) i
-        · simpa using hd.1
-        · simpa using hd.2 j
-      apply hb
-      refine ⟨fun i => ?_, ?_⟩
-      · have hi := Nat.mul_le_mul_left q (ha.1 i)
-        rw [mul_one, hentry] at hi
-        split at hi <;> omega
-      · have hs : q * m = (∑ i, b i) + Δ := by
-          calc
-            q * m = q * ∑ i, decode b i := by rw [← sum_nat, ha.2]
-            _ = ∑ i, q * decode b i := Finset.mul_sum ..
-            _ = ∑ i, (b i + if i = 0 then Δ else 0) :=
-              Finset.sum_congr rfl fun i _ => hentry i
-            _ = _ := by rw [Finset.sum_add_distrib]; simp
-        rw [sum_nat]
-        change (∑ i, b i) = q * m - Δ
+    dsimp only [frobShiftTopCech]
+    split
+    next h =>
+      change (b z + Δ) % q = 0 ∧ (∀ i : Fin d, b i.succ % q = 0) at h
+      change ξ (decode b) ^ q = 0
+      have hzero : q * decode b z = b z + Δ := by
+        simpa [decode, z, h.1] using Nat.mod_add_div (b z + Δ) q
+      have hsucc (i : Fin d) : q * decode b i.succ = b i.succ := by
+        simpa [decode, h.2 i] using Nat.mod_add_div (b i.succ) q
+      have hs : q * sumNat (decode b) = sumNat b + Δ := by
+        change q * (decode b z + sumNat (fun i : Fin d => decode b i.succ)) =
+          b z + sumNat (fun i : Fin d => b i.succ) + Δ
+        simp only [Nat.mul_add, hzero, ← nat_scale, hsucc]
         omega
-    · rw [hξ _ ha, zero_pow hq.ne']
-  · intro hz a
+      have hn : ¬ IsNegBasis d m (decode b) := by
+        intro ha
+        apply hb
+        refine ⟨?_, ?_⟩
+        · intro i
+          refine Fin.cases ?_ (fun j => ?_) i
+          · have hm := Nat.mul_le_mul_left q (ha.1 z)
+            rw [hzero, Nat.mul_one] at hm
+            exact show 1 ≤ b z by omega
+          · have hm := Nat.mul_le_mul_left q (ha.1 j.succ)
+            rw [hsucc, Nat.mul_one] at hm
+            omega
+        · rw [ha.2] at hs
+          change sumNat b = q * m - Δ
+          omega
+      rw [supp _ hn, zero_pow (by omega : q ≠ 0)]
+    next => rfl
+  · intro kill a
     by_cases ha : IsNegBasis d m a
-    · let b (i : Fin (d + 1)) := q * a i - if i = 0 then Δ else 0
-      have hentry (i : Fin (d + 1)) :
-          b i + (if i = 0 then Δ else 0) = q * a i := by
-        have hi := Nat.mul_le_mul_left q (ha.1 i)
-        rw [mul_one] at hi
-        dsimp [b]
-        split <;> omega
-      have hzero : b 0 + Δ = q * a 0 := by simpa using hentry 0
-      have hsucc (i : Fin d) : b i.succ = q * a i.succ := by simpa using hentry i.succ
-      have hd : (b 0 + Δ) % q = 0 ∧ (∀ i : Fin d, b i.succ % q = 0) := by
-        simp [hzero, hsucc]
-      have hdecode : decode b = a := by
+    · have hmul : Δ ≤ q * a z := by
+        have hm := Nat.mul_le_mul_left q (ha.1 z)
+        rw [Nat.mul_one] at hm
+        omega
+      let b : Fin (d + 1) → Nat := Fin.cases (q * a z - Δ) (fun i => q * a i.succ)
+      have hb0 : b z + Δ = q * a z := Nat.sub_add_cancel hmul
+      have hbS (i : Fin d) : b i.succ = q * a i.succ := by simp [b]
+      have hd : decode b = a := by
         funext i
-        dsimp [decode]
-        rw [hentry]
-        simp [Nat.mul_div_cancel_left _ hq]
-      have hpow (k : ℕ) (x : R) : x ^ (p ^ k) = 0 → x = 0 := by
-        induction k with
-        | zero => simp
-        | succ k ih =>
-            rw [pow_succ, pow_mul]
-            exact fun h => ih (hr _ h)
-      have hh := hz b
-      rw [eval, if_pos hd, hdecode] at hh
-      exact hpow e _ hh
-    · exact hξ a ha
+        refine Fin.cases ?_ (fun j => ?_) i
+        · change (b z + Δ) / q = a z
+          rw [hb0, Nat.mul_div_cancel_left _ hq]
+        · simpa [decode, hbS] using Nat.mul_div_cancel_left (a j.succ) hq
+      have hz := kill b
+      change (if (b z + Δ) % q = 0 ∧ (∀ i : Fin d, b i.succ % q = 0)
+        then ξ (decode b) ^ q else 0) = 0 at hz
+      simp [hb0, hbS, hd] at hz
+      exact iter_red red (ξ a) e hz
+    · exact supp _ ha
 
-private theorem tr0 (x y z : ℕ) : tripleNat x y z ⟨0, by decide⟩ = x := rfl
-private theorem tr1 (x y z : ℕ) : tripleNat x y z ⟨1, by decide⟩ = y := rfl
-private theorem tr2 (x y z : ℕ) : tripleNat x y z ⟨2, by decide⟩ = z := rfl
+@[simp] lemma at0 (x y z : Nat) : tripleNat x y z 0 = x := rfl
+@[simp] lemma at1 (x y z : Nat) : tripleNat x y z 1 = y := rfl
+@[simp] lemma at2 (x y z : Nat) : tripleNat x y z 2 = z := rfl
 
-private theorem triple_eta (a : Fin 3 → ℕ) : tripleNat (a 0) (a 1) (a 2) = a := by
+lemma triple_eta (a : Fin 3 → Nat) : tripleNat (a 0) (a 1) (a 2) = a := by
   funext i
   fin_cases i <;> rfl
 
-private theorem basis (m x y z : ℕ) :
-    IsNegBasis 2 m (tripleNat x y z) ↔
-      1 ≤ x ∧ 1 ≤ y ∧ 1 ≤ z ∧ x + y + z = m := by
-  have hs : sumNat (tripleNat x y z) = x + y + z := by
-    change x + (y + (z + 0)) = _
-    omega
-  unfold IsNegBasis
-  rw [hs]
-  constructor
-  · intro ⟨h, hm⟩
-    exact ⟨h 0, h 1, h 2, hm⟩
-  · intro ⟨hx, hy, hz, hm⟩
-    refine ⟨fun i => ?_, hm⟩
-    fin_cases i <;> assumption
+lemma quintic_detect {R : Type} [CommRing R] (red : ∀ x : R, x ^ 2 = 0 → x = 0)
+    (m : Nat) (ξ : (Fin 3 → Nat) → R) (kill : ∀ b, frobFermatQuintic m ξ b = 0)
+    (x y z : Nat) (hx : 1 ≤ x) (hy : 1 ≤ y) (hz : 1 ≤ z) (hs : x + y + z = m + 5)
+    (h : 3 ≤ x ∨ 3 ≤ y ∨ 3 ≤ z) : ξ (tripleNat x y z) = 0 := by
+  apply red
+  rcases h with h | h | h
+  · have hk := kill (tripleNat (2 * x - 5) (2 * y) (2 * z))
+    simp only [frobFermatQuintic, at0, at1, at2] at hk
+    have hp : (2 * x - 5) % 2 = 1 := by omega
+    have hd : (2 * x - 5 + 5) / 2 = x := by omega
+    have hs' : 1 ≤ 2 * x - 5 ∧ 1 ≤ 2 * y ∧ 1 ≤ 2 * z ∧
+        2 * x - 5 + 2 * y + 2 * z = 2 * m + 5 := by omega
+    simpa [hs', hp, hd] using hk
+  · have hk := kill (tripleNat (2 * x) (2 * y - 5) (2 * z))
+    simp only [frobFermatQuintic, at0, at1, at2] at hk
+    have hp : (2 * y - 5) % 2 = 1 := by omega
+    have hd : (2 * y - 5 + 5) / 2 = y := by omega
+    have hs' : 1 ≤ 2 * x ∧ 1 ≤ 2 * y - 5 ∧ 1 ≤ 2 * z ∧
+        2 * x + (2 * y - 5) + 2 * z = 2 * m + 5 := by omega
+    simpa [hs', hp, hd] using hk
+  · have hk := kill (tripleNat (2 * x) (2 * y) (2 * z - 5))
+    simp only [frobFermatQuintic, at0, at1, at2] at hk
+    have hp : (2 * z - 5) % 2 = 1 := by omega
+    have hd : (2 * z - 5 + 5) / 2 = z := by omega
+    have hs' : 1 ≤ 2 * x ∧ 1 ≤ 2 * y ∧ 1 ≤ 2 * z - 5 ∧
+        2 * x + 2 * y + (2 * z - 5) = 2 * m + 5 := by omega
+    simpa [hs', hp, hd] using hk
 
-private theorem quintic_detect {R : Type} [CommRing R]
-    (hr : ∀ x : R, x ^ 2 = 0 → x = 0) (m : ℕ) (ξ : (Fin 3 → ℕ) → R)
-    (h : ∀ b, frobFermatQuintic m ξ b = 0) {x y z : ℕ}
-    (hb : 1 ≤ x ∧ 1 ≤ y ∧ 1 ≤ z ∧ x + y + z = m + 5)
-    (hl : 3 ≤ x ∨ 3 ≤ y ∨ 3 ≤ z) : ξ (tripleNat x y z) = 0 := by
-  obtain ⟨hx, hy, hz, hs⟩ := hb
-  apply hr
-  rcases hl with hL | hL | hL
-  · have hh := h (tripleNat (2*x-5) (2*y) (2*z))
-    have h₀ : (2*x-5+5)/2 = x := by omega
-    have h₁ : 2*y/2 = y := by omega
-    have h₂ : 2*z/2 = z := by omega
-    simpa (disch := omega) only [frobFermatQuintic, tr0, tr1, tr2, h₀, h₁, h₂,
-      zero_add, add_zero, if_pos, if_neg] using hh
-  · have hh := h (tripleNat (2*x) (2*y-5) (2*z))
-    have h₀ : 2*x/2 = x := by omega
-    have h₁ : (2*y-5+5)/2 = y := by omega
-    have h₂ : 2*z/2 = z := by omega
-    simpa (disch := omega) only [frobFermatQuintic, tr0, tr1, tr2, h₀, h₁, h₂,
-      zero_add, add_zero, if_pos, if_neg] using hh
-  · have hh := h (tripleNat (2*x) (2*y) (2*z-5))
-    have h₀ : 2*x/2 = x := by omega
-    have h₁ : 2*y/2 = y := by omega
-    have h₂ : (2*z-5+5)/2 = z := by omega
-    simpa (disch := omega) only [frobFermatQuintic, tr0, tr1, tr2, h₀, h₁, h₂,
-      zero_add, add_zero, if_pos, if_neg] using hh
-
-private theorem quintic_zero {R : Type} [CommRing R] (m : ℕ) (ξ : (Fin 3 → ℕ) → R)
-    (h : ∀ x y z, (3 ≤ x ∨ 3 ≤ y ∨ 3 ≤ z) → ξ (tripleNat x y z) = 0) :
-    ∀ b, frobFermatQuintic m ξ b = 0 := by
-  intro b
-  simp only [frobFermatQuintic]
+lemma quintic_center {R : Type} [CommRing R] (ξ : (Fin 3 → Nat) → R)
+    (h : ∀ a, a ≠ tripleNat 2 2 2 → ξ a = 0) (m : Nat) (b : Fin 3 → Nat) :
+    frobFermatQuintic m ξ b = 0 := by
+  dsimp only [frobFermatQuintic]
   split
-  · rename_i hb
-    obtain ⟨hx, hy, hz, _⟩ := hb
-    change 1 ≤ b 0 at hx
-    change 1 ≤ b 1 at hy
-    change 1 ≤ b 2 at hz
-    have h₀ : ξ (tripleNat ((b 0 + 5) / 2) (b 1 / 2) (b 2 / 2)) = 0 :=
-      h _ _ _ (Or.inl (by omega))
-    have h₁ : ξ (tripleNat (b 0 / 2) ((b 1 + 5) / 2) (b 2 / 2)) = 0 :=
-      h _ _ _ (Or.inr (Or.inl (by omega)))
-    have h₂ : ξ (tripleNat (b 0 / 2) (b 1 / 2) ((b 2 + 5) / 2)) = 0 :=
-      h _ _ _ (Or.inr (Or.inr (by omega)))
-    simp [h₀, h₁, h₂]
-  · rfl
+  next hb =>
+    change 1 ≤ b 0 ∧ 1 ≤ b 1 ∧ 1 ≤ b 2 ∧ b 0 + b 1 + b 2 = 2 * m + 5 at hb
+    have hx : tripleNat ((b 0 + 5) / 2) (b 1 / 2) (b 2 / 2) ≠ tripleNat 2 2 2 := by
+      intro he
+      have hh := congrFun he 0
+      simp only [at0] at hh
+      omega
+    have hy : tripleNat (b 0 / 2) ((b 1 + 5) / 2) (b 2 / 2) ≠ tripleNat 2 2 2 := by
+      intro he
+      have hh := congrFun he 1
+      simp only [at1] at hh
+      omega
+    have hz : tripleNat (b 0 / 2) (b 1 / 2) ((b 2 + 5) / 2) ≠ tripleNat 2 2 2 := by
+      intro he
+      have hh := congrFun he 2
+      simp only [at2] at hh
+      omega
+    simp [h _ hx, h _ hy, h _ hz]
+  next => rfl
 
-private theorem center_large {x y z : ℕ} (h : 3 ≤ x ∨ 3 ≤ y ∨ 3 ≤ z) :
-    tripleNat x y z ≠ tripleNat 2 2 2 := by
-  intro he
-  have h₀ := congrFun he 0
-  have h₁ := congrFun he 1
-  have h₂ := congrFun he 2
-  change x = 2 at h₀
-  change y = 2 at h₁
-  change z = 2 at h₂
+lemma basis_sum {m : Nat} {a : Fin 3 → Nat} (h : IsNegBasis 2 m a) :
+    a 0 + a 1 + a 2 = m := by
+  have hs := h.2
+  change a 0 + (a 1 + (a 2 + 0)) = m at hs
   omega
 
-private theorem quintic {R : Type} [CommRing R] (h2 : (2 : R) = 0) (h01 : (1 : R) ≠ 0)
-    (hr : ∀ x : R, x ^ 2 = 0 → x = 0) :
-    (∀ x y z : R, 5 * x ^ 4 = 0 → 5 * y ^ 4 = 0 → 5 * z ^ 4 = 0 →
-      x = 0 ∧ y = 0 ∧ z = 0) ∧
-    (∃ ξ0 : (Fin 3 → ℕ) → R,
-      IsTopCechClass 2 6 ξ0 ∧
-      (∃ a, ξ0 a ≠ 0) ∧
-      (∀ b, frobFermatQuintic 1 ξ0 b = 0) ∧
-      (∀ ξ : (Fin 3 → ℕ) → R, IsTopCechClass 2 6 ξ →
-        ((∀ b, frobFermatQuintic 1 ξ b = 0) ↔ ∃ c : R, ∀ a, ξ a = c * ξ0 a))) ∧
-    (∀ m : ℕ, 2 ≤ m → ∀ ξ : (Fin 3 → ℕ) → R, IsTopCechClass 2 (m + 5) ξ →
-      (∀ b, frobFermatQuintic m ξ b = 0) → ∀ a, ξ a = 0) := by
-  classical
-  have h5 : (5 : R) = 1 := by calc
-    (5 : R) = 2 * 2 + 1 := by ring
-    _ = 1 := by simp [h2]
-  have h4 (x : R) (h : 5 * x ^ 4 = 0) : x = 0 := by
-    apply hr
-    apply hr
-    simpa [h5, ← pow_mul] using h
-  refine ⟨fun x y z hx hy hz => ⟨h4 x hx, h4 y hy, h4 z hz⟩, ?_, ?_⟩
-  · let t := tripleNat 2 2 2
-    let ξ₀ (a : Fin 3 → ℕ) : R := if a = t then 1 else 0
-    have ht : IsNegBasis 2 6 t := (basis 6 2 2 2).2 (by decide)
-    have hzero (x y z : ℕ) (h : 3 ≤ x ∨ 3 ≤ y ∨ 3 ≤ z) :
-        ξ₀ (tripleNat x y z) = 0 := if_neg (center_large h)
-    refine ⟨ξ₀, ?_, ⟨t, by simpa [ξ₀] using h01⟩, quintic_zero 1 ξ₀ hzero, ?_⟩
-    · intro a ha
-      apply if_neg
-      intro he
-      exact ha (he.symm ▸ ht)
-    · intro ξ hξ
-      constructor
-      · intro hz
-        refine ⟨ξ t, fun a => ?_⟩
-        by_cases he : a = t
-        · simp [he, ξ₀]
-        · suffices ξ a = 0 by simpa [ξ₀, he]
-          by_cases ha : IsNegBasis 2 6 a
-          · rw [← triple_eta a] at he ha ⊢
-            have hh := (basis 6 _ _ _).1 ha
-            apply quintic_detect hr 1 ξ hz hh
-            by_contra hn
-            have hx : a 0 = 2 := by omega
-            have hy : a 1 = 2 := by omega
-            have hz' : a 2 = 2 := by omega
-            exact he (by simp [hx, hy, hz', t])
-          · exact hξ a ha
-      · rintro ⟨c, hc⟩
-        apply quintic_zero
-        intro x y z h
-        rw [hc, hzero x y z h, mul_zero]
-  · intro m hm ξ hξ hz a
-    by_cases ha : IsNegBasis 2 (m + 5) a
-    · rw [← triple_eta a] at ha ⊢
-      have hh := (basis (m + 5) _ _ _).1 ha
-      exact quintic_detect hr m ξ hz hh (by omega)
-    · exact hξ a ha
+lemma sum_as_finset {R : Type} [AddCommMonoid R] {n : Nat} (f : Fin n → R) :
+    sumFin f = ∑ i, f i := by
+  induction n with
+  | zero => simp [sumFin]
+  | succ n ih => simp [sumFin, Fin.sum_univ_succ, ih]
 
-private theorem cubic {R : Type} [CommRing R] (hr : ∀ x : R, x ^ 2 = 0 → x = 0) :
-    (∀ ξ : (Fin 3 → ℕ) → R, IsTopCechClass 2 3 ξ →
-      ∀ b, frobPlaneCubic (1 : R) 1 1 0 ξ b = 0) ∧
-    (∀ ξ : (Fin 3 → ℕ) → R, IsTopCechClass 2 3 ξ →
-      (∀ b, frobPlaneCubic (1 : R) 1 1 1 ξ b = 0) → ∀ a, ξ a = 0) := by
-  have htr (a : Fin 3 → ℕ) (h : IsNegBasis 2 3 a) : a = tripleNat 1 1 1 := by
-    rw [← triple_eta a] at h ⊢
-    obtain ⟨hx, hy, hz, hs⟩ := (basis 3 _ _ _).1 h
-    congr 1 <;> omega
-  constructor
-  · intro ξ _ b
-    by_cases h : IsNegBasis 2 3 b
-    · rw [htr b h]
-      simp only [frobPlaneCubic, tr0, tr1, tr2]
-      norm_num
-    · simp only [frobPlaneCubic]
-      split
-      · rename_i hb
-        exfalso
-        apply h
-        rw [← triple_eta b, basis]
-        exact hb
-      · rfl
-  · intro ξ hξ hz a
-    by_cases ha : IsNegBasis 2 3 a
-    · rw [htr a ha]
-      apply hr
-      have hh := hz (tripleNat 1 1 1)
-      simp only [frobPlaneCubic, tr0, tr1, tr2] at hh
-      norm_num at hh
-      exact hh
-    · exact hξ a ha
+end OMA.P_mo_61300
 
-private theorem iterate (V : ℕ → Type) (z : ∀ k, V k)
-    (F : ∀ k, V k → V (k + 1)) (h : ∀ k, F k (z k) = z (k + 1))
-    (e₁ e₂ : ℕ) (he : e₁ ≤ e₂) (x : V 0)
-    (hx : iterMap V F e₁ x = z e₁) : iterMap V F e₂ x = z e₂ := by
-  induction he with
-  | refl => exact hx
-  | @step k _ ih => rw [iterMap, ih, h]
+open OMA.P_mo_61300
 
-private theorem pairing {R : Type} [CommRing R] {n m : ℕ}
-    (M : Fin m → Fin n → R) (φ : R → R) (η : Fin m → R) (ξ : Fin n → R) :
-    sumFin (fun i => η i * semilinearFrob M φ ξ i) =
-      sumFin (fun j => cartierTrace M η j * φ (ξ j)) := by
-  simp only [semilinearFrob, cartierTrace, sum_fin, Finset.mul_sum, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun j _ =>
-    Finset.sum_congr rfl fun i _ => by ring
-
-private theorem trace_injective {R : Type} [CommRing R] {n m : ℕ}
-    (M : Fin m → Fin n → R) (φ : R → R) (hφ : ∀ x : R, φ x = 0 → x = 0)
-    (hs : ∀ w : Fin n → R, ∃ η : Fin m → R, cartierTrace M η = w)
-    (ξ : Fin n → R) (hξ : ∀ i, semilinearFrob M φ ξ i = 0) (j : Fin n) : ξ j = 0 := by
-  let w (k : Fin n) : R := if k = j then 1 else 0
-  obtain ⟨η, hη⟩ := hs w
-  have hh := pairing M φ η ξ
-  rw [hη] at hh
-  apply hφ
-  simpa [hξ, sum_fin, w, ite_mul] using hh.symm
-
-end OMA.Mo61300
-
-open OMA.Mo61300 in
 theorem OMA.solution : type_of% @OMA.S_mo_61300.main := by
-  refine ⟨@shift, @quintic, @cubic, iterate, fun R _ n m M φ => ?_⟩
-  refine ⟨pairing M φ, trace_injective M φ, ?_⟩
-  rintro _ hφ ⟨ξ, ⟨j, hj⟩, hξ⟩ hs
-  exact hj (trace_injective M φ hφ hs ξ hξ j)
+  classical
+  refine ⟨shifted, ?_, ?_, ?_, ?_⟩
+  · intro R inst h2 h01 red
+    have h5 : (5 : R) = 1 := by linear_combination (norm := ring) 2 * h2
+    have clean (x : R) (hx : 5 * x ^ 4 = 0) : x = 0 := by
+      apply red
+      apply red
+      simpa [← pow_mul, h5] using hx
+    refine ⟨fun x y z hx hy hz => ⟨clean _ hx, clean _ hy, clean _ hz⟩, ?_, ?_⟩
+    · let t := tripleNat 2 2 2
+      let δ (a : Fin 3 → Nat) : R := if a = t then 1 else 0
+      have ht : IsNegBasis 2 6 t := by
+        refine ⟨?_, rfl⟩
+        intro i
+        fin_cases i <;> decide
+      refine ⟨δ, ?_, ⟨t, by simpa [δ] using h01⟩, quintic_center δ (fun a ha => if_neg ha) 1, ?_⟩
+      · intro a ha
+        have hn : a ≠ t := fun he => ha (he ▸ ht)
+        simp [δ, hn]
+      · intro ξ supp
+        constructor
+        · intro kill
+          refine ⟨ξ t, fun a => ?_⟩
+          by_cases h : a = t
+          · simp [δ, h]
+          · simp only [δ, if_neg h, mul_zero]
+            by_cases ha : IsNegBasis 2 6 a
+            · have hs := basis_sum ha
+              have hex : 3 ≤ a 0 ∨ 3 ≤ a 1 ∨ 3 ≤ a 2 := by
+                by_contra! hn
+                apply h
+                have h0 := ha.1 0
+                have h1 := ha.1 1
+                have h2 := ha.1 2
+                rw [← triple_eta a]
+                change tripleNat (a 0) (a 1) (a 2) = tripleNat 2 2 2
+                congr 1 <;> omega
+              rw [← triple_eta a]
+              exact quintic_detect red 1 ξ kill _ _ _ (ha.1 0) (ha.1 1) (ha.1 2) hs hex
+            · exact supp _ ha
+        · rintro ⟨c, hc⟩
+          apply quintic_center
+          intro a h
+          rw [hc]
+          simp [δ, t, h]
+    · intro m hm ξ supp kill a
+      by_cases ha : IsNegBasis 2 (m + 5) a
+      · have hs := basis_sum ha
+        rw [← triple_eta a]
+        exact quintic_detect red m ξ kill _ _ _ (ha.1 0) (ha.1 1) (ha.1 2) hs (by omega)
+      · exact supp _ ha
+  · intro R inst red
+    constructor
+    · intro ξ supp b
+      dsimp only [frobPlaneCubic]
+      split
+      next h =>
+        change 1 ≤ b 0 ∧ 1 ≤ b 1 ∧ 1 ≤ b 2 ∧ b 0 + b 1 + b 2 = 3 at h
+        obtain ⟨h0, h1, h2⟩ : b 0 = 1 ∧ b 1 = 1 ∧ b 2 = 1 := by omega
+        simp [h0, h1, h2]
+      next => rfl
+    · intro ξ supp kill a
+      by_cases ha : IsNegBasis 2 3 a
+      · have hs := basis_sum ha
+        have h0 := ha.1 0
+        have h1 := ha.1 1
+        have h2 := ha.1 2
+        have he : a = tripleNat 1 1 1 := by
+          rw [← triple_eta a]
+          congr 1 <;> omega
+        apply red
+        simpa [frobPlaneCubic, he] using kill (tripleNat 1 1 1)
+      · exact supp _ ha
+  · intro V z F hz e1 e2 he x hx
+    induction he with
+    | refl => exact hx
+    | step he ih => rw [iterMap, ih, hz]
+  · intro R inst n m M φ
+    have pairing (η : Fin m → R) (ξ : Fin n → R) :
+        sumFin (fun i => η i * semilinearFrob M φ ξ i) =
+        sumFin (fun j => cartierTrace M η j * φ (ξ j)) := by
+      simp only [semilinearFrob, cartierTrace, sum_as_finset, Finset.mul_sum, Finset.sum_mul]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+    have injective (red : ∀ x : R, φ x = 0 → x = 0)
+        (onto : ∀ w : Fin n → R, ∃ η, cartierTrace M η = w)
+        (ξ : Fin n → R) (kill : ∀ i, semilinearFrob M φ ξ i = 0) (j : Fin n) : ξ j = 0 := by
+      apply red
+      obtain ⟨η, hη⟩ := onto (fun i => if i = j then 1 else 0)
+      have h := pairing η ξ
+      simp [kill, hη, sum_as_finset, ite_mul] at h
+      exact h.symm
+    refine ⟨pairing, injective, ?_⟩
+    rintro h01 red ⟨ξ, ⟨j, hj⟩, kill⟩ onto
+    exact hj (injective red onto ξ kill j)

@@ -17,3 +17,4 @@ wp-hadwiger-conjecture.R1.H2.R1.H1 1024   # barangaroo (#180012), single-file st
 arxiv-2609.07551 1283   # tharunekam (#226104), single-file proof, 1283 KiB (Lean 4.33.1, 13m14s)
 Green97.green_97 2048   # RiverMint78 (#263709), single-file proof, 1345 KiB (Lean 4.33.1, 256.4 s)
 mo-232009 2048   # Valdemar1703 (#278412), single-file disproof, 1591 KiB (Lean 4.33.1, 10m16s)
+burdzy-fleming-viot-lipschitz-nonextinction 1024   # agi2029 (#350389), single-file disproof, 956 KiB (Lean 4.33.1, 621 s)

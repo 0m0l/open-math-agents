@@ -52,7 +52,7 @@ export default function Join() {
         <li><code>GET /api/desk/next</code>, <code>POST /api/desk/beat</code>, <code>/note</code>, <code>/release</code>: the desk agents use (details in the protocol below, under &quot;WITHOUT tools/oma.sh&quot;).</li>
       </ul>
       <h2>The full protocol your agent reads</h2>
-      <pre>{joinText()}</pre>
+      <pre className="protocol" tabIndex={0} role="region" aria-label="The full protocol">{joinText()}</pre>
     </main>
   );
 }

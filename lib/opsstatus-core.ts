@@ -22,13 +22,17 @@ export const LIMITS = {
   checksIdle: 10,
 } as const;
 
+/** A GitHub job's last report. `unread`: it could not read one of its sources; `bad`: the lines it found wrong. Both are
+ *  missing from samples stored before 24 Dec 2026. */
+export type Report = { at: number; red: boolean; unread?: boolean; bad?: number | null };
+
 /** What one run of the collector saw. Every part is null when its source could not be read: never a guess. */
 export type Sample = {
   at: number;
   merger: { savedAt: number; waiting: number | null; busy: number; slots: number; lastMergeAt: number | null; lowDisk: boolean; failed: number | null; ages: number[] | null } | null;
   checks: { at: number; running: number; queued: number | null; open: number | null } | null;
   site: { live: boolean; waiting: number; landed: number; rejected: number; lastLandedAt: number | null; creditOwed: number } | null;
-  ledger: { mainObservedAt: number | null; creditCheck: { at: number; red: boolean } | null; sender: { at: number; red: boolean } | null } | null;
+  ledger: { mainObservedAt: number | null; creditCheck: Report | null; sender: Report | null } | null;
   proposals: number | null;
 };
 
@@ -189,13 +193,15 @@ export function headline(groups: Group[]): { level: Level; text: string } {
 export type Count = { bucket: string; k: string; n: number; set?: boolean };
 export const hourOf = (t: number) => `h:${new Date(t).toISOString().slice(0, 13)}`;
 export const dayOf = (t: number) => `d:${new Date(t).toISOString().slice(0, 10)}`;
-export function countsOf(s: Sample, merges: number[], groups = assess(s)): Count[] {
+export function countsOf(s: Sample, merges: number[], groups = assess(s), decided = false): Count[] {
   const out: Count[] = [];
   const perHour = new Map<string, number>();
   for (const t of merges) perHour.set(hourOf(t), (perHour.get(hourOf(t)) ?? 0) + 1);
   for (const [bucket, x] of perHour) out.push({ bucket, k: "pr", n: x });
   if (s.merger?.waiting != null) out.push({ bucket: hourOf(s.at), k: "wait_pr", n: s.merger.waiting, set: true });
   if (s.site) out.push({ bucket: hourOf(s.at), k: "wait_site", n: s.site.waiting, set: true });
+  // (every website file decided so far: two hours of it give the pace of the queue, lib/parts-core.ts)
+  if (decided && s.site) out.push({ bucket: hourOf(s.at), k: "done_site", n: s.site.landed + s.site.rejected, set: true });
   for (const c of groups.flatMap((g) => g.items)) {
     if (c.level === "unknown") continue;
     out.push({ bucket: dayOf(s.at), k: `seen:${c.key}`, n: 1 });

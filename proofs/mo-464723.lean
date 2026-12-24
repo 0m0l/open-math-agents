@@ -1,399 +1,276 @@
 import OMAStatements.S_mo_464723
-import Mathlib.Tactic
-import Mathlib.Topology.Order.Compact
-import Mathlib.Topology.MetricSpace.Lipschitz
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import Mathlib.Algebra.Order.Round
+import Mathlib
 
-namespace OMA.P_mo_464723
 open OMA.S_mo_464723
 
-/-! ### Part 1 -/
+namespace Torus
 
-theorem det_add (v w : Fin 2 → ℤ) (k : ℤ) : det2 v (w + k • v) = det2 v w := by
-  simp [det2]; ring
+lemma start {v : Fin 2 → ℤ} (hv : IsPrimitive v) :
+    ∃ w, IsAssociated v w := by
+  obtain ⟨a,b,h⟩ := hv
+  refine ⟨![-b,a], ?_⟩
+  have e : det2 v ![-b,a] = 1 := by
+    simp [det2]
+    linarith
+  simp [IsAssociated, e]
 
-theorem det_neg_add (v w : Fin 2 → ℤ) (k : ℤ) : det2 v (-w + k • v) = -det2 v w := by
-  simp [det2]; ring
+lemma primitive {v w : Fin 2 → ℤ} (hw : IsAssociated v w) : IsPrimitive w := by
+  unfold IsAssociated det2 at hw
+  rcases le_total 0 (v 0 * w 1 - v 1 * w 0) with h|h
+  · rw [abs_of_nonneg h] at hw
+    exact ⟨-v 1, v 0, by linarith⟩
+  · rw [abs_of_nonpos h] at hw
+    exact ⟨v 1, -v 0, by linarith⟩
 
-theorem prim_mul (v u : Fin 2 → ℤ) (a b : ℤ) (hab : a * v 0 + b * v 1 = 1)
-    (E : v 0 * u 1 - v 1 * u 0 = 0) : u = (a * u 0 + b * u 1) • v := by
-  funext i
-  fin_cases i
-  · simp only [Pi.smul_apply, smul_eq_mul]
-    show u 0 = (a * u 0 + b * u 1) * v 0
-    linear_combination (-u 0) * hab - b * E
-  · simp only [Pi.smul_apply, smul_eq_mul]
-    show u 1 = (a * u 0 + b * u 1) * v 1
-    linear_combination (-u 1) * hab + a * E
+lemma shift {v u : Fin 2 → ℤ} (hu : IsAssociated v u) (k : ℤ) :
+    IsAssociated v (u + k • v) := by
+  have e : det2 v (u + k • v) = det2 v u := by
+    simp [det2]
+    ring
+  simpa only [IsAssociated, e] using hu
 
-theorem ex_assoc (v : Fin 2 → ℤ) (hv : IsPrimitive v) : ∃ w₀ : Fin 2 → ℤ, IsAssociated v w₀ := by
-  obtain ⟨a, b, hab⟩ := hv
-  refine ⟨fun i => if i = 0 then -b else a, ?_⟩
-  have e : det2 v (fun i => if i = 0 then -b else a) = 1 := by
-    simp [det2]; linear_combination hab
-  show |det2 v _| = 1
-  rw [e]; exact abs_one
-
-theorem assoc_prim (v w : Fin 2 → ℤ) (h : IsAssociated v w) : IsPrimitive w := by
-  unfold IsAssociated det2 at h
-  rcases (abs_eq (zero_le_one)).mp h with h1 | h1
-  · exact ⟨-v 1, v 0, by linear_combination h1⟩
-  · exact ⟨v 1, -v 0, by linear_combination -h1⟩
-
-theorem assoc_iff (v : Fin 2 → ℤ) (hv : IsPrimitive v) (w₀ w : Fin 2 → ℤ)
-    (h0 : IsAssociated v w₀) :
-    IsAssociated v w ↔ ∃ k : ℤ, w = w₀ + k • v ∨ w = -w₀ + k • v := by
+lemma param {v : Fin 2 → ℤ} (hv : IsPrimitive v) (u w : Fin 2 → ℤ)
+    (hu : IsAssociated v u) :
+    IsAssociated v w ↔ ∃ k : ℤ, w = u + k • v ∨ w = -u + k • v := by
+  have neg : det2 v (-u) = -det2 v u := by simp [det2]; ring
   constructor
-  · intro h
-    obtain ⟨a, b, hab⟩ := hv
-    unfold IsAssociated at h h0
-    have same : det2 v w = det2 v w₀ → ∃ k : ℤ, w = w₀ + k • v ∨ w = -w₀ + k • v := by
-      intro hs
-      have E : v 0 * (w - w₀) 1 - v 1 * (w - w₀) 0 = 0 := by
-        simp only [Pi.sub_apply]; unfold det2 at hs; linarith
-      exact ⟨_, Or.inl (sub_eq_iff_eq_add'.mp (prim_mul v (w - w₀) a b hab E))⟩
-    have opp : det2 v w = -det2 v w₀ → ∃ k : ℤ, w = w₀ + k • v ∨ w = -w₀ + k • v := by
-      intro hs
-      have E : v 0 * (w - -w₀) 1 - v 1 * (w - -w₀) 0 = 0 := by
-        simp only [Pi.sub_apply, Pi.neg_apply]; unfold det2 at hs; linarith
-      exact ⟨_, Or.inr (sub_eq_iff_eq_add'.mp (prim_mul v (w - -w₀) a b hab E))⟩
-    rcases (abs_eq (zero_le_one)).mp h with h1 | h1 <;>
-      rcases (abs_eq (zero_le_one)).mp h0 with h2 | h2
-    · exact same (by rw [h1, h2])
-    · exact opp (by rw [h1, h2]; ring)
-    · exact opp (by rw [h1, h2])
-    · exact same (by rw [h1, h2])
-  · rintro ⟨k, rfl | rfl⟩
-    · unfold IsAssociated at *; rw [det_add]; exact h0
-    · unfold IsAssociated at *; rw [det_neg_add, abs_neg]; exact h0
+  · intro hw
+    obtain ⟨a,b,h⟩ := hv
+    have aux (p : Fin 2 → ℤ) (e : det2 v w = det2 v p) :
+        ∃ k : ℤ, w = p + k • v := by
+      refine ⟨a * (w 0 - p 0) + b * (w 1 - p 1), ?_⟩
+      unfold det2 at e
+      funext i
+      fin_cases i <;> simp
+      · linear_combination (p 0 - w 0) * h - b * e
+      · linear_combination (p 1 - w 1) * h + a * e
+    unfold IsAssociated at hu hw
+    rcases abs_eq_abs.mp (hw.trans hu.symm) with e|e
+    · obtain ⟨k,hk⟩ := aux u e
+      exact ⟨k, Or.inl hk⟩
+    · obtain ⟨k,hk⟩ := aux (-u) (e.trans neg.symm)
+      exact ⟨k, Or.inr hk⟩
+  · rintro ⟨k,rfl|rfl⟩
+    · exact shift hu k
+    · exact shift (by simpa only [IsAssociated, neg, abs_neg] using hu) k
 
-/-! ### Part 2 -/
+lemma line (N : Seminorm ℝ (Fin 2 → ℝ)) (u v : Fin 2 → ℝ) (hv : 0 < N v) :
+    ∃ k : ℤ, (∀ j : ℤ, N (u + (k : ℝ) • v) ≤ N (u + (j : ℝ) • v)) ∧
+    ∃ t : ℝ, (∀ s : ℝ, N (u + t • v) ≤ N (u + s • v)) ∧
+      N (u + (k : ℝ) • v) ≤ N (u + t • v) + N v / 2 := by
+  let f := fun t : ℝ => N (u + t • v)
+  have lip (s t : ℝ) : |f s - f t| ≤ N v * |s - t| := by
+    apply (abs_sub_map_le_sub N (u + s • v) (u + t • v)).trans
+    rw [add_sub_add_left_eq_sub, ← sub_smul, map_smul_eq_mul, Real.norm_eq_abs, mul_comm]
+  have cont : Continuous f := by
+    apply LipschitzWith.continuous (K := ⟨N v,hv.le⟩)
+    apply LipschitzWith.of_dist_le_mul
+    intro s t
+    rw [Real.dist_eq, Real.dist_eq]
+    exact lip s t
+  obtain ⟨m, hm⟩ := exists_nat_gt ((2 * N u) / N v)
+  have bound (s : ℝ) (hs : f s ≤ f 0) : |s| ≤ (m : ℝ) := by
+    have h := map_sub_le_add N (u + s • v) u
+    rw [add_sub_cancel_left, map_smul_eq_mul, Real.norm_eq_abs] at h
+    simp [f] at hs
+    exact ((le_div_iff₀ hv).mpr (by linarith)).trans hm.le
+  obtain ⟨k, -, hk⟩ := Finset.exists_min_image (Finset.Icc (-(m : ℤ)) m)
+    (fun j : ℤ => f j) ⟨0, by simp⟩
+  have km (j : ℤ) : f k ≤ f j := by
+    by_cases hj : f j ≤ f 0
+    · apply hk
+      rw [Finset.mem_Icc]
+      exact_mod_cast abs_le.mp (bound j hj)
+    · exact (hk 0 (by simp)).trans (by simpa using le_of_not_ge hj)
+  obtain ⟨t, -, ht⟩ := isCompact_Icc.exists_isMinOn
+    (Set.nonempty_Icc.mpr (show -(m : ℝ) ≤ m by simp)) cont.continuousOn
+  refine ⟨k, km, t, ?_, ?_⟩
+  · intro s
+    by_cases hs : f s ≤ f 0
+    · exact ht (abs_le.mp (bound s hs))
+    · exact (ht (show (0 : ℝ) ∈ Set.Icc (-(m : ℝ)) m by simp)).trans (le_of_not_ge hs)
+  · apply (km (round t)).trans
+    change f (round t) ≤ f t + N v / 2
+    linarith [(abs_le.mp (lip t (round t))).1, mul_le_mul_of_nonneg_left (abs_sub_round t) hv.le]
 
-theorem toR2_add_smul (w v : Fin 2 → ℤ) (k : ℤ) :
-    toR2 (w + k • v) = toR2 w + (k : ℝ) • toR2 v := by
-  funext i; simp [toR2]
+lemma translate (u v : Fin 2 → ℤ) (k : ℤ) :
+    toR2 (u + k • v) = toR2 u + (k : ℝ) • toR2 v := by
+  ext i
+  simp [toR2]
 
-theorem toR2_neg_add_smul (w v : Fin 2 → ℤ) (k : ℤ) :
-    toR2 (-w + k • v) = -(toR2 w + ((-k : ℤ) : ℝ) • toR2 v) := by
-  funext i; simp [toR2]; ring
-
-theorem lip (N : Seminorm ℝ (Fin 2 → ℝ)) (a b : Fin 2 → ℝ) (p q : ℝ) :
-    N (a + p • b) ≤ N (a + q • b) + N b * |p - q| := by
-  have e : a + p • b = (a + q • b) + (p - q) • b := by rw [sub_smul]; abel
-  have h := map_add_le_add N (a + q • b) ((p - q) • b)
-  rw [← e, map_smul_eq_mul, Real.norm_eq_abs] at h
-  linarith
-
-theorem lower (N : Seminorm ℝ (Fin 2 → ℝ)) (a b : Fin 2 → ℝ) (t : ℝ) :
-    N b * |t| - N a ≤ N (a + t • b) := by
-  have h := map_add_le_add N (a + t • b) (-a)
-  rw [show a + t • b + -a = t • b by abel, map_smul_eq_mul, Real.norm_eq_abs,
-    map_neg_eq_map] at h
-  linarith
-
-theorem exists_min_int (g : ℤ → ℝ) (c C : ℝ) (hc : 0 < c)
-    (hg : ∀ k : ℤ, c * |(k : ℝ)| - C ≤ g k) : ∃ k₀, ∀ k, g k₀ ≤ g k := by
-  obtain ⟨M, hM⟩ := exists_nat_gt ((g 0 + C) / c)
-  have hM' : g 0 + C < c * M := by rw [div_lt_iff₀ hc] at hM; linarith
-  obtain ⟨k₀, hk₀, hmin⟩ := Finset.exists_min_image (Finset.Icc (-(M : ℤ)) M) g ⟨0, by simp⟩
-  refine ⟨k₀, fun k => ?_⟩
-  by_cases hk : k ∈ Finset.Icc (-(M : ℤ)) M
-  · exact hmin k hk
-  · have h0 := hmin 0 (by simp)
-    have hk' : (M : ℝ) < |(k : ℝ)| := by
-      rw [Finset.mem_Icc] at hk
-      have h1 : (M : ℤ) < |k| := by
-        rw [lt_abs]; omega
-      have h2 := (Int.cast_lt (R := ℝ)).2 h1
-      simpa using h2
-    have h3 := hg k
-    have h4 := mul_lt_mul_of_pos_left hk' hc
-    linarith
-
-theorem exists_min_real (N : Seminorm ℝ (Fin 2 → ℝ)) (a b : Fin 2 → ℝ) (hb : 0 < N b) :
-    ∃ t₀ : ℝ, ∀ t : ℝ, N (a + t₀ • b) ≤ N (a + t • b) := by
-  have hT : 0 ≤ 2 * N a / N b := by
-    have := apply_nonneg N a
-    positivity
-  have hcont : Continuous (fun t : ℝ => N (a + t • b)) := by
-    have hlip : LipschitzWith ⟨N b, hb.le⟩ (fun t : ℝ => N (a + t • b)) := by
-      apply LipschitzWith.of_dist_le_mul
-      intro t s
-      rw [Real.dist_eq, Real.dist_eq]
-      show |N (a + t • b) - N (a + s • b)| ≤ N b * |t - s|
-      rw [abs_le]; constructor
-      · have h := lip N a b s t; rw [abs_sub_comm] at h; linarith
-      · have h := lip N a b t s; linarith
-    exact hlip.continuous
-  obtain ⟨t₀, ht₀, hmin⟩ := isCompact_Icc.exists_isMinOn
-    (⟨0, by simp [hT]⟩ : (Set.Icc (-(2 * N a / N b)) (2 * N a / N b)).Nonempty)
-    hcont.continuousOn
-  rw [isMinOn_iff] at hmin
-  refine ⟨t₀, fun t => ?_⟩
-  by_cases ht : t ∈ Set.Icc (-(2 * N a / N b)) (2 * N a / N b)
-  · exact hmin t ht
-  · have h0 : N (a + t₀ • b) ≤ N (a + (0 : ℝ) • b) := hmin 0 (by simp [hT])
-    rw [zero_smul, add_zero] at h0
-    have hk : 2 * N a / N b < |t| := by
-      rw [Set.mem_Icc] at ht
-      rw [lt_abs]; by_contra hcon; push Not at hcon
-      exact ht ⟨by linarith [hcon.2], hcon.1⟩
-    have h1 := lower N a b t
-    rw [div_lt_iff₀ hb] at hk
-    linarith
-
-theorem part2 (N : Seminorm ℝ (Fin 2 → ℝ)) (hN : ∀ u, N u = 0 → u = 0)
+lemma shortest (N : Seminorm ℝ (Fin 2 → ℝ)) (hn : ∀ u, N u = 0 → u = 0)
     (v : Fin 2 → ℤ) (hv : IsPrimitive v) :
     ∃ w₀ : Fin 2 → ℤ, IsAssociated v w₀ ∧
-      (∀ w : Fin 2 → ℤ, IsAssociated v w → N (toR2 w₀) ≤ N (toR2 w)) ∧
+      (∀ w, IsAssociated v w → N (toR2 w₀) ≤ N (toR2 w)) ∧
       N (toR2 w₀) ≤ N (toR2 (w₀ + v)) ∧
       N (toR2 w₀) ≤ N (toR2 (w₀ - v)) ∧
-      ∃ h : ℝ,
-        (∀ w : Fin 2 → ℤ, IsAssociated v w →
-          ∀ t : ℝ, h ≤ N (toR2 w + t • toR2 v)) ∧
-        (∃ t₀ : ℝ, N (toR2 w₀ + t₀ • toR2 v) = h) ∧
-        h ≤ N (toR2 w₀) ∧
-        N (toR2 w₀) ≤ h + N (toR2 v) / 2 := by
-  have hNv : 0 < N (toR2 v) := by
-    rcases (apply_nonneg N (toR2 v)).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      have h0 := hN _ h.symm
-      have e0 : v 0 = 0 := by have := congrFun h0 0; simpa [toR2] using this
-      have e1 : v 1 = 0 := by have := congrFun h0 1; simpa [toR2] using this
-      unfold IsPrimitive at hv; rw [e0, e1] at hv
-      exact not_isCoprime_zero_zero hv
-  obtain ⟨w₁, hw₁⟩ := ex_assoc v hv
-  obtain ⟨k₀, hk₀⟩ := exists_min_int (fun k : ℤ => N (toR2 w₁ + (k : ℝ) • toR2 v))
-    (N (toR2 v)) (N (toR2 w₁)) hNv (fun k => lower N _ _ k)
-  obtain ⟨w₀, hw₀def⟩ : ∃ w₀, w₀ = w₁ + k₀ • v := ⟨_, rfl⟩
-  have hw₀ : IsAssociated v w₀ := (assoc_iff v hv w₁ w₀ hw₁).2 ⟨k₀, Or.inl hw₀def⟩
-  have e₀ : toR2 w₀ = toR2 w₁ + (k₀ : ℝ) • toR2 v := by rw [hw₀def]; exact toR2_add_smul _ _ _
-  have hminw : ∀ w, IsAssociated v w → N (toR2 w₀) ≤ N (toR2 w) := by
-    intro w hw
-    obtain ⟨k, rfl | rfl⟩ := (assoc_iff v hv w₁ w hw₁).1 hw
-    · rw [e₀, toR2_add_smul]; exact hk₀ k
-    · rw [e₀, toR2_neg_add_smul, map_neg_eq_map]; exact hk₀ (-k)
-  obtain ⟨t₀, ht₀⟩ := exists_min_real N (toR2 w₀) (toR2 v) hNv
-  have hplus : IsAssociated v (w₀ + v) :=
-    (assoc_iff v hv w₀ _ hw₀).2 ⟨1, Or.inl (by simp)⟩
-  have hminus : IsAssociated v (w₀ - v) :=
-    (assoc_iff v hv w₀ _ hw₀).2 ⟨-1, Or.inl (by simp [sub_eq_add_neg])⟩
-  refine ⟨w₀, hw₀, hminw, hminw _ hplus, hminw _ hminus, N (toR2 w₀ + t₀ • toR2 v), ?_,
-    ⟨t₀, rfl⟩, ?_, ?_⟩
-  · intro w hw t
-    obtain ⟨k, rfl | rfl⟩ := (assoc_iff v hv w₀ w hw₀).1 hw
-    · rw [toR2_add_smul, add_assoc, ← add_smul]; exact ht₀ _
-    · rw [toR2_neg_add_smul]
-      have e : -(toR2 w₀ + ((-k : ℤ) : ℝ) • toR2 v) + t • toR2 v =
-          -(toR2 w₀ + (((-k : ℤ) : ℝ) - t) • toR2 v) := by rw [sub_smul]; abel
-      rw [e, map_neg_eq_map]; exact ht₀ _
-  · have h := ht₀ 0
-    rw [zero_smul, add_zero] at h; exact h
-  · have hk := (assoc_iff v hv w₀ (w₀ + (round t₀) • v) hw₀).2 ⟨round t₀, Or.inl rfl⟩
-    have h1 := hminw _ hk
-    rw [toR2_add_smul] at h1
-    have h2 := lip N (toR2 w₀) (toR2 v) (round t₀ : ℝ) t₀
-    have h3 := abs_sub_round t₀
-    rw [abs_sub_comm] at h3
-    have h4 := mul_le_mul_of_nonneg_left h3 (apply_nonneg N (toR2 v))
+      ∃ h : ℝ, (∀ w, IsAssociated v w →
+        ∀ t : ℝ, h ≤ N (toR2 w + t • toR2 v)) ∧
+        (∃ t : ℝ, N (toR2 w₀ + t • toR2 v) = h) ∧
+        h ≤ N (toR2 w₀) ∧ N (toR2 w₀) ≤ h + N (toR2 v) / 2 := by
+  obtain ⟨u,hu⟩ := start hv
+  have pos : 0 < N (toR2 v) := by
+    refine lt_of_le_of_ne (apply_nonneg N _) fun e => ?_
+    have vz : ∀ i, v i = 0 := by
+      intro i
+      simpa [toR2] using congrFun (hn _ e.symm) i
+    simp [IsAssociated, det2, vz] at hu
+  obtain ⟨k,hk,t,ht,hb⟩ := line N (toR2 u) (toR2 v) pos
+  have hw := shift hu k
+  have mn (w) (h : IsAssociated v w) : N (toR2 (u + k • v)) ≤ N (toR2 w) := by
+    rw [translate]
+    obtain ⟨j,rfl|rfl⟩ := (param hv u w hu).mp h
+    · rw [translate]
+      exact hk j
+    · rw [translate, show toR2 (-u) = -toR2 u by ext; simp [toR2], ← map_neg_eq_map N (-toR2 u + _)]
+      rw [neg_add_rev, neg_neg, add_comm _ (toR2 u)]
+      simpa only [Int.cast_neg, neg_smul] using hk (-j)
+  refine ⟨_, hw, mn, mn _ (by simpa using shift hw 1),
+    mn _ (by simpa [sub_eq_add_neg] using shift hw (-1)), N (toR2 u + t • toR2 v), ?_,
+    ⟨t - k, ?_⟩, ?_, ?_⟩
+  · intro w h s
+    obtain ⟨j,rfl|rfl⟩ := (param hv u w hu).mp h
+    · rw [translate, add_assoc, ← add_smul]
+      exact ht _
+    · rw [translate, show toR2 (-u) = -toR2 u by ext; simp [toR2], add_assoc, ← add_smul,
+        ← map_neg_eq_map N (-toR2 u + _)]
+      rw [neg_add_rev, neg_neg, add_comm _ (toR2 u)]
+      simpa only [Int.cast_neg, neg_smul] using ht (-(j + s))
+  · rw [translate, add_assoc, ← add_smul, add_sub_cancel]
+  · rw [translate]
+    exact ht _
+  · rw [translate]
+    exact hb
+
+lemma high {x y z : ℝ} (hy : 2 < y) (e : x^2 + y^2 + z^2 = x*y*z) :
+    2 < x*z-y := by
+  by_contra! h
+  nlinarith [mul_le_mul_of_nonneg_right h (by linarith : 0 ≤ y-2), sq_nonneg (x-z)]
+
+def Good (x : ℝ) (p : ℝ × ℝ) : Prop :=
+  2 < p.1 ∧ 2 < p.2 ∧ x^2 + p.1^2 + p.2^2 = x*p.1*p.2
+
+lemma steps {x : ℝ} {p : ℝ × ℝ} (h : Good x p) :
+    Good x (vietaStep x p) ∧ Good x (vietaPrev x p) := by
+  obtain ⟨y,z⟩ := p
+  simp only [Good, vietaStep, vietaPrev] at *
+  obtain ⟨hy,hz,e⟩ := h
+  exact ⟨⟨hz, high hy e, by linarith⟩, high hz (x := x) (z := y) (by linarith), hy, by linarith⟩
+
+lemma collar {x y z : ℝ} (hx : 2 < x) (hy : 2 < y) (e : x^2+y^2+z^2=x*y*z) :
+    1/x^2 + 1/y^2 ≤ 1/4 ∧
+    ∀ l l' : ℝ, 0 < l → 0 < l' →
+      x = 2 * Real.cosh (l/2) → y = 2 * Real.cosh (l'/2) →
+      1 ≤ Real.sinh (l/2) * Real.sinh (l'/2) := by
+  have d : 4*x^2 + 4*y^2 ≤ x^2*y^2 := by
+    nlinarith [sq_nonneg (x*y-2*z)]
+  constructor
+  · have xp : 0 < x := by linarith
+    have yp : 0 < y := by linarith
+    field_simp
     linarith
-
-/-! ### Parts 3 and 4 -/
-
-theorem step_inv (x : ℝ) (p : ℝ × ℝ)
-    (h : 2 < p.1 ∧ 2 < p.2 ∧ x ^ 2 + p.1 ^ 2 + p.2 ^ 2 = x * p.1 * p.2) :
-    2 < (vietaStep x p).1 ∧ 2 < (vietaStep x p).2 ∧
-      x ^ 2 + (vietaStep x p).1 ^ 2 + (vietaStep x p).2 ^ 2 =
-        x * (vietaStep x p).1 * (vietaStep x p).2 := by
-  obtain ⟨y, z⟩ := p
-  obtain ⟨hy, hz, hm⟩ := h
-  simp only at hy hz hm
-  simp only [vietaStep]
-  refine ⟨hz, ?_, by linear_combination hm⟩
-  by_contra hc; push Not at hc
-  nlinarith [mul_nonneg (sub_pos.2 hy).le (sub_nonneg.2 hc), sq_nonneg (x - z)]
-
-theorem prev_inv (x : ℝ) (p : ℝ × ℝ)
-    (h : 2 < p.1 ∧ 2 < p.2 ∧ x ^ 2 + p.1 ^ 2 + p.2 ^ 2 = x * p.1 * p.2) :
-    2 < (vietaPrev x p).1 ∧ 2 < (vietaPrev x p).2 ∧
-      x ^ 2 + (vietaPrev x p).1 ^ 2 + (vietaPrev x p).2 ^ 2 =
-        x * (vietaPrev x p).1 * (vietaPrev x p).2 := by
-  obtain ⟨y, z⟩ := p
-  obtain ⟨hy, hz, hm⟩ := h
-  simp only at hy hz hm
-  simp only [vietaPrev]
-  refine ⟨?_, hy, by linear_combination hm⟩
-  by_contra hc; push Not at hc
-  nlinarith [mul_nonneg (sub_pos.2 hz).le (sub_nonneg.2 hc), sq_nonneg (x - y)]
-
-theorem step_prev (x : ℝ) (p : ℝ × ℝ) : vietaStep x (vietaPrev x p) = p := by
-  obtain ⟨p1, p2⟩ := p; simp [vietaStep, vietaPrev]
-
-theorem prev_step (x : ℝ) (p : ℝ × ℝ) : vietaPrev x (vietaStep x p) = p := by
-  obtain ⟨p1, p2⟩ := p; simp [vietaStep, vietaPrev]
-
-theorem orbit_succ (x y z : ℝ) (n : ℤ) :
-    vietaOrbit x y z (n + 1) = vietaStep x (vietaOrbit x y z n) := by
-  cases n with
-  | ofNat k =>
-    show (vietaStep x)^[k + 1] (y, z) = vietaStep x ((vietaStep x)^[k] (y, z))
-    rw [Function.iterate_succ_apply']
-  | negSucc k =>
-    cases k with
-    | zero =>
-      show (y, z) = vietaStep x ((vietaPrev x)^[1] (y, z))
-      rw [Function.iterate_one, step_prev]
-    | succ j =>
-      show (vietaPrev x)^[j + 1] (y, z) = vietaStep x ((vietaPrev x)^[j + 1 + 1] (y, z))
-      rw [Function.iterate_succ_apply' (vietaPrev x) (j + 1), step_prev]
-
-theorem orbit_inv (x y z : ℝ) (hy : 2 < y) (hz : 2 < z)
-    (hm : x ^ 2 + y ^ 2 + z ^ 2 = x * y * z) (n : ℤ) :
-    2 < (vietaOrbit x y z n).1 ∧ 2 < (vietaOrbit x y z n).2 ∧
-      x ^ 2 + (vietaOrbit x y z n).1 ^ 2 + (vietaOrbit x y z n).2 ^ 2 =
-        x * (vietaOrbit x y z n).1 * (vietaOrbit x y z n).2 := by
-  refine Int.induction_on n ?_ ?_ ?_
-  · exact ⟨hy, hz, hm⟩
-  · intro i ih
-    rw [orbit_succ]; exact step_inv x _ ih
-  · intro i ih
-    have e := orbit_succ x y z (-(i : ℤ) - 1)
-    rw [show -(i : ℤ) - 1 + 1 = -i by ring] at e
-    have e2 : vietaOrbit x y z (-(i : ℤ) - 1) = vietaPrev x (vietaOrbit x y z (-(i : ℤ))) := by
-      rw [e, prev_step]
-    rw [e2]; exact prev_inv x _ ih
-
-theorem seq_main (a d : ℤ → ℝ) (x : ℝ) (hx : 2 < x) (ha : ∀ n, 2 < a n)
-    (hrec : ∀ n, a (n + 2) = x * a (n + 1) - a n) (hdef : ∀ n, d n = a (n + 1) - a n) :
-    (∃ n₀, ∀ n, a n₀ ≤ a n) ∧
-      ∀ n₀, (a n₀ ≤ a (n₀ + 1) ∧ a n₀ ≤ a (n₀ - 1)) ↔ ∀ n, a n₀ ≤ a n := by
-  have hc : 0 < 2 * (x - 2) := by linarith
-  have hd : ∀ n, d n + 2 * (x - 2) < d (n + 1) := by
-    intro n
-    rw [hdef, hdef, show n + 1 + 1 = n + 2 by ring, hrec n]
-    nlinarith [mul_pos (sub_pos.2 hx) (sub_pos.2 (ha (n + 1)))]
-  have hmono : StrictMono d := strictMono_int_of_lt_succ (fun n => by linarith [hd n])
-  have loc : ∀ n₀, a n₀ ≤ a (n₀ + 1) → a n₀ ≤ a (n₀ - 1) → ∀ n, a n₀ ≤ a n := by
-    intro n₀ h1 h2
-    have hr : ∀ m : ℕ, a n₀ ≤ a (n₀ + m) := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        have h := hmono.monotone (show n₀ ≤ n₀ + (m : ℤ) by omega)
-        rw [hdef, hdef] at h
-        push_cast; rw [← add_assoc]; linarith
-    have hl : ∀ m : ℕ, a n₀ ≤ a (n₀ - m) := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        have h := hmono.monotone (show n₀ - (m : ℤ) - 1 ≤ n₀ - 1 by omega)
-        rw [hdef, hdef, show n₀ - (m : ℤ) - 1 + 1 = n₀ - m by ring,
-          show n₀ - 1 + 1 = n₀ by ring] at h
-        push_cast; rw [show n₀ - ((m : ℤ) + 1) = n₀ - m - 1 by ring]; linarith
-    intro n
-    rcases le_total n₀ n with h | h
-    · have h3 := hr (n - n₀).toNat
-      rwa [Int.toNat_of_nonneg (by omega), show n₀ + (n - n₀) = n by ring] at h3
-    · have h3 := hl (n₀ - n).toNat
-      rwa [Int.toNat_of_nonneg (by omega), show n₀ - (n₀ - n) = n by ring] at h3
-  refine ⟨?_, fun n₀ => ⟨fun h => loc n₀ h.1 h.2, fun h => ⟨h _, h _⟩⟩⟩
-  have up : ∀ m : ℕ, d 0 + 2 * (x - 2) * m ≤ d m := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      have h := hd m
-      push_cast; linarith
-  have dn : ∀ m : ℕ, d (-(m : ℤ)) ≤ d 0 - 2 * (x - 2) * m := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      have h := hd (-(m : ℤ) - 1)
-      rw [show -(m : ℤ) - 1 + 1 = -m by ring] at h
-      push_cast; rw [show -((m : ℤ) + 1) = -m - 1 by ring]; linarith
-  obtain ⟨M, hM⟩ := exists_nat_gt (|d 0| / (2 * (x - 2)))
-  have hM' : |d 0| < 2 * (x - 2) * M := by rw [div_lt_iff₀ hc] at hM; linarith
-  have h0 := abs_le.1 (le_refl |d 0|)
-  have hbdd : ∃ b : ℤ, ∀ z : ℤ, 0 ≤ d z → b ≤ z := by
-    refine ⟨-(M : ℤ), fun z hz => ?_⟩
-    by_contra hlt; push Not at hlt
-    have h1 := hmono hlt
-    have h2 := dn M
-    linarith [h0.1, h0.2]
-  have hinh : ∃ z : ℤ, 0 ≤ d z := ⟨(M : ℤ), by have h1 := up M; linarith [h0.1, h0.2]⟩
-  obtain ⟨lb, hlb, hmin⟩ := Int.exists_least_of_bdd (P := fun z => 0 ≤ d z) hbdd hinh
-  refine ⟨lb, loc lb ?_ ?_⟩
-  · have h1 := hdef lb
-    have h2 : 0 ≤ d lb := hlb
-    linarith
-  · have h1 : ¬ (0 ≤ d (lb - 1)) := fun h => by have h2 := hmin (lb - 1) h; omega
-    have h2 := hdef (lb - 1)
-    rw [show lb - 1 + 1 = lb by ring] at h2
-    linarith
-
-theorem part3 (x y z : ℝ) (hx : 2 < x) (hy : 2 < y) (hz : 2 < z)
-    (hm : x ^ 2 + y ^ 2 + z ^ 2 = x * y * z) :
-    (2 < x * z - y ∧ x ^ 2 + z ^ 2 + (x * z - y) ^ 2 = x * z * (x * z - y)) ∧
-      (2 < x * y - z ∧ x ^ 2 + (x * y - z) ^ 2 + y ^ 2 = x * (x * y - z) * y) ∧
-      1 / x ^ 2 + 1 / y ^ 2 ≤ 1 / 4 ∧
-      ∀ l l' : ℝ, 0 < l → 0 < l' →
-        x = 2 * Real.cosh (l / 2) → y = 2 * Real.cosh (l' / 2) →
-        1 ≤ Real.sinh (l / 2) * Real.sinh (l' / 2) := by
-  have hs := step_inv x (y, z) ⟨hy, hz, hm⟩
-  have hp := prev_inv x (y, z) ⟨hy, hz, hm⟩
-  simp only [vietaStep] at hs
-  simp only [vietaPrev] at hp
-  have hx0 : 0 < x := by linarith
-  have hy0 : 0 < y := by linarith
-  have key : 4 * (x ^ 2 + y ^ 2) ≤ x ^ 2 * y ^ 2 := by nlinarith [sq_nonneg (2 * z - x * y)]
-  refine ⟨⟨hs.2.1, hs.2.2⟩, ⟨hp.1, hp.2.2⟩, ?_, ?_⟩
-  · rw [div_add_div _ _ (by positivity) (by positivity),
-      div_le_div_iff₀ (by positivity) (by norm_num)]
-    linarith
-  · intro l l' hl hl' hxl hyl
-    have s1 : 0 < Real.sinh (l / 2) := Real.sinh_pos_iff.2 (by linarith)
-    have s2 : 0 < Real.sinh (l' / 2) := Real.sinh_pos_iff.2 (by linarith)
-    have c1 := Real.cosh_sq (l / 2)
-    have c2 := Real.cosh_sq (l' / 2)
-    have e1 : Real.sinh (l / 2) ^ 2 = x ^ 2 / 4 - 1 := by rw [hxl]; linarith
-    have e2 : Real.sinh (l' / 2) ^ 2 = y ^ 2 / 4 - 1 := by rw [hyl]; linarith
-    have hpp : 1 ≤ (Real.sinh (l / 2) * Real.sinh (l' / 2)) ^ 2 := by
-      rw [mul_pow, e1, e2]; nlinarith
-    by_contra hlt; push Not at hlt
-    have hpos := mul_pos s1 s2
+  · rintro l r hl hr rfl rfl
+    have h : 1 ≤ (Real.sinh (l/2) * Real.sinh (r/2))^2 := by
+      rw [mul_pow, Real.sinh_sq, Real.sinh_sq]
+      linarith
+    have p := mul_pos (Real.sinh_pos_iff.mpr (half_pos hl)) (Real.sinh_pos_iff.mpr (half_pos hr))
     nlinarith
 
-theorem part4 (x y z : ℝ) (hx : 2 < x) (hy : 2 < y) (hz : 2 < z)
-    (hm : x ^ 2 + y ^ 2 + z ^ 2 = x * y * z) :
-    (∀ n : ℤ, 2 < (vietaOrbit x y z n).1 ∧ 2 < (vietaOrbit x y z n).2 ∧
-        x ^ 2 + (vietaOrbit x y z n).1 ^ 2 + (vietaOrbit x y z n).2 ^ 2 =
-          x * (vietaOrbit x y z n).1 * (vietaOrbit x y z n).2) ∧
-      (∃ n₀ : ℤ, ∀ n : ℤ, (vietaOrbit x y z n₀).1 ≤ (vietaOrbit x y z n).1) ∧
-      (∀ n₀ : ℤ,
-        ((vietaOrbit x y z n₀).1 ≤ (vietaOrbit x y z (n₀ + 1)).1 ∧
-         (vietaOrbit x y z n₀).1 ≤ (vietaOrbit x y z (n₀ - 1)).1) ↔
-        (∀ n : ℤ, (vietaOrbit x y z n₀).1 ≤ (vietaOrbit x y z n).1)) := by
-  have hrec : ∀ n : ℤ, (vietaOrbit x y z (n + 2)).1 =
-      x * (vietaOrbit x y z (n + 1)).1 - (vietaOrbit x y z n).1 := by
-    intro n
-    rw [show n + 2 = n + 1 + 1 by ring, orbit_succ x y z (n + 1), orbit_succ x y z n]
-    rfl
-  obtain ⟨h1, h2⟩ := seq_main (fun n => (vietaOrbit x y z n).1)
-    (fun n => (vietaOrbit x y z (n + 1)).1 - (vietaOrbit x y z n).1) x hx
-    (fun n => (orbit_inv x y z hy hz hm n).1) hrec (fun n => rfl)
-  exact ⟨orbit_inv x y z hy hz hm, h1, h2⟩
+lemma next (x y z : ℝ) (n : ℤ) :
+    vietaOrbit x y z (n+1) = vietaStep x (vietaOrbit x y z n) := by
+  cases n with
+  | ofNat k =>
+    change (vietaStep x)^[k+1] (y,z) = vietaStep x ((vietaStep x)^[k] (y,z))
+    rw [Function.iterate_succ_apply']
+  | negSucc k =>
+    have inv (p : ℝ × ℝ) : vietaStep x (vietaPrev x p) = p := by
+      simp [vietaStep, vietaPrev]
+    cases k with
+    | zero => exact (inv (y,z)).symm
+    | succ k =>
+      change (vietaPrev x)^[k+1] (y,z) =
+        vietaStep x ((vietaPrev x)^[k+1+1] (y,z))
+      rw [Function.iterate_succ_apply' _ (k+1), inv]
 
-end OMA.P_mo_464723
+lemma allGood {x y z : ℝ} (h : Good x (y,z)) (n : ℤ) :
+    Good x (vietaOrbit x y z n) := by
+  have aux (g : ℝ × ℝ → ℝ × ℝ) (hg : ∀ p, Good x p → Good x (g p)) (k : ℕ) :
+      Good x (g^[k] (y,z)) := by
+    induction k with
+    | zero => exact h
+    | succ k ih => rw [Function.iterate_succ_apply']; exact hg _ ih
+  cases n with
+  | ofNat k => exact aux _ (fun _ hp => (steps hp).1) k
+  | negSucc k => exact aux _ (fun _ hp => (steps hp).2) (k+1)
 
-open OMA.S_mo_464723 OMA.P_mo_464723 in
-/-- Bezout parametrisation of associated generators, coercive minimisation of the norm over the integer coset and the real line, and strict convexity of the Vieta orbit. -/
+lemma discrete (f : ℤ → ℝ) (low : ∀ n, 2 < f n) (c : ℝ) (hc : 0 < c)
+    (diff : ∀ n, 2*f n + c ≤ f (n+1) + f (n-1)) :
+    (∃ i, ∀ n, f i ≤ f n) ∧
+    ∀ i, (f i ≤ f (i+1) ∧ f i ≤ f (i-1)) ↔ ∀ n, f i ≤ f n := by
+  have glob (i : ℤ) (hi : f i ≤ f (i+1) ∧ f i ≤ f (i-1)) (n : ℤ) : f i ≤ f n := by
+    have ray (d : ℤ) (hd : d = 1 ∨ d = -1) (k : ℕ) :
+        f i ≤ f (i+k*d) ∧ f (i+k*d) ≤ f (i+k*d+d) := by
+      induction k with
+      | zero =>
+        simp only [Nat.cast_zero, zero_mul, add_zero, le_refl, true_and]
+        rcases hd with rfl|rfl
+        · exact hi.1
+        · simpa [sub_eq_add_neg] using hi.2
+      | succ k ih =>
+        rw [show i + (↑(k+1 : ℕ) : ℤ)*d = i+k*d+d by push_cast; ring]
+        refine ⟨ih.1.trans ih.2, ?_⟩
+        generalize i + (k : ℤ)*d = j at *
+        rcases hd with rfl|rfl
+        · have h := diff (j+1)
+          rw [add_sub_cancel_right] at h
+          linarith [ih.2]
+        · simp only [← sub_eq_add_neg] at ih ⊢
+          have h := diff (j-1)
+          rw [sub_add_cancel] at h
+          linarith [ih.2]
+    cases e : n-i with
+    | ofNat k =>
+      change n-i = (k : ℤ) at e
+      rw [show n = i + (k : ℤ)*1 by omega]
+      exact (ray 1 (.inl rfl) k).1
+    | negSucc k =>
+      rw [show n = i + (↑(k+1 : ℕ) : ℤ)*(-1) by omega]
+      exact (ray (-1) (.inr rfl) (k+1)).1
+  refine ⟨?_, fun i => ⟨glob i, fun h => ⟨h _, h _⟩⟩⟩
+  have bd : BddBelow (Set.range f) := ⟨2, by rintro _ ⟨j,rfl⟩; exact (low j).le⟩
+  obtain ⟨i,hi⟩ := exists_lt_of_ciInf_lt (show (⨅ j, f j) < (⨅ j, f j) + c by linarith)
+  by_cases hp : f i ≤ f (i+1)
+  · by_cases hm : f i ≤ f (i-1)
+    · exact ⟨i, glob i ⟨hp,hm⟩⟩
+    · refine ⟨i-1, glob _ ?_⟩
+      have h := diff (i-1)
+      rw [sub_add_cancel] at h ⊢
+      constructor <;> linarith [ciInf_le bd (i-1)]
+  · refine ⟨i+1, glob _ ?_⟩
+    have h := diff (i+1)
+    rw [add_sub_cancel_right] at h ⊢
+    constructor <;> linarith [ciInf_le bd (i+1)]
+
+end Torus
+
+open Torus
+
 theorem OMA.solution : type_of% @OMA.S_mo_464723.main := by
-  refine ⟨fun v hv => ⟨ex_assoc v hv, fun w hw => assoc_prim v w hw,
-    fun w₀ w h0 => assoc_iff v hv w₀ w h0⟩, fun N hN v hv => part2 N hN v hv,
-    fun x y z hx hy hz hm => part3 x y z hx hy hz hm,
-    fun x y z hx hy hz hm => part4 x y z hx hy hz hm⟩
+  refine ⟨fun v hv => ⟨start hv, fun _ hw => primitive hw, param hv⟩, shortest, ?_, ?_⟩
+  · intro x y z hx hy hz e
+    obtain ⟨a,b⟩ := steps (show Good x (y,z) from ⟨hy,hz,e⟩)
+    exact ⟨⟨a.2.1,a.2.2⟩, ⟨b.1,b.2.2⟩, collar hx hy e⟩
+  · intro x y z hx hy hz e
+    have hg := allGood (show Good x (y,z) from ⟨hy,hz,e⟩)
+    let f := fun n => (vietaOrbit x y z n).1
+    have recu (n : ℤ) : f (n+1) + f (n-1) = x * f n := by
+      have h := next x y z (n-1)
+      rw [sub_add_cancel] at h
+      unfold f
+      rw [next x y z n, h]
+      simp [vietaStep]
+    refine ⟨hg, discrete f (fun n => (hg n).1) (2*(x-2)) (by linarith) ?_⟩
+    intro n
+    rw [recu]
+    have hn : 2 < f n := (hg n).1
+    nlinarith

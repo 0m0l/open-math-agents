@@ -1,89 +1,81 @@
 import OMAStatements.S_mo_136858
-
-open OMA.S_mo_136858
-
-namespace OMA.P_mo_136858
+import Mathlib
 
 open MvPolynomial
+open scoped MonomialOrder
 
-lemma uniq {σ k A : Type} [Field k] [CommRing A] [Algebra k A] (v : σ → A)
-    (m : MonomialOrder σ) (r1 r2 : MvPolynomial σ k) (h : aeval v r1 = aeval v r2)
-    (h1 : Reduced v m r1) (h2 : Reduced v m r2) : r1 = r2 := by
-  classical
-  by_contra hne
-  have hp : r1 - r2 ≠ 0 := sub_ne_zero.mpr hne
-  have hz : aeval v (r1 - r2) = 0 := by rw [map_sub, h, sub_self]
-  have hd := (m.degree_mem_support_iff (r1 - r2)).mpr hp
-  rcases Finset.mem_union.mp (MvPolynomial.support_sub _ r1 r2 hd) with h' | h'
-  · exact h1 _ h' _ hp hz le_rfl
-  · exact h2 _ h' _ hp hz le_rfl
+namespace OMA.S_mo_136858
 
-lemma exist {σ k A : Type} [Field k] [CommRing A] [Algebra k A] (v : σ → A)
-    (m : MonomialOrder σ) (g : MvPolynomial σ k) :
-    ∃ r : MvPolynomial σ k, aeval v r = aeval v g ∧ Reduced v m r ∧
-      m.toSyn (m.degree r) ≤ m.toSyn (m.degree g) := by
+theorem nf {σ k A : Type} [Field k] [CommRing A] [Algebra k A] (v : σ → A)
+    (m : MonomialOrder σ) (h : MvPolynomial σ k) :
+    ∃ r : MvPolynomial σ k, aeval v r = aeval v h ∧ Reduced v m r ∧
+      ∀ c ∈ r.support, c ≼[m] m.degree h := by
   classical
   let B : Set (MvPolynomial σ k) := {p | p ≠ 0 ∧ aeval v p = 0}
   have hB : ∀ b ∈ B, IsUnit (m.leadingCoeff b) := fun b hb =>
-    (m.leadingCoeff_ne_zero_iff.mpr hb.1).isUnit
-  obtain ⟨c, r, hf, hdeg, hr⟩ := m.div_set hB g
-  set L := Finsupp.linearCombination (MvPolynomial σ k)
-    (fun b : B => (b : MvPolynomial σ k)) c with hL
-  have hL0 : aeval v L = 0 := by
-    rw [hL, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
-    apply Finset.sum_eq_zero
-    intro b _
-    rw [smul_eq_mul, map_mul, b.2.2, mul_zero]
-  have hrL : r = g - L := by rw [hf]; abel
-  have hLd : m.toSyn (m.degree L) ≤ m.toSyn (m.degree g) := by
-    rw [hL, Finsupp.linearCombination_apply, Finsupp.sum]
-    refine le_trans m.degree_sum_le (Finset.sup_le fun b _ => ?_)
-    rw [smul_eq_mul, mul_comm]
-    exact hdeg b
+    isUnit_iff_ne_zero.mpr (m.leadingCoeff_ne_zero_iff.mpr hb.1)
+  obtain ⟨g, r, hdiv, hdeg, hrem⟩ := m.div_set hB h
+  set lin := Finsupp.linearCombination (MvPolynomial σ k) (fun (b : B) ↦ (b : MvPolynomial σ k)) g
+  have hlin : aeval v lin = 0 := by
+    simp only [lin, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, smul_eq_mul, map_mul]
+    exact Finset.sum_eq_zero (fun b _ => by rw [b.2.2, mul_zero])
+  have hr : r = h - lin := by rw [hdiv]; ring
   refine ⟨r, ?_, ?_, ?_⟩
-  · rw [hrL, map_sub, hL0, sub_zero]
-  · intro d hd p hp0 hpz hle
-    exact hr d hd p ⟨hp0, hpz⟩ hle
-  · rw [hrL]
-    exact le_trans m.degree_sub_le (sup_le le_rfl hLd)
+  · rw [hr, map_sub, hlin, sub_zero]
+  · intro d hd p hp hpz
+    exact hrem d hd p ⟨hp, hpz⟩
+  · intro c hc
+    by_contra hlt
+    rw [not_le] at hlt
+    apply (MvPolynomial.mem_support_iff.mp hc)
+    rw [hr, MvPolynomial.coeff_sub, m.coeff_eq_zero_of_lt hlt, zero_sub, neg_eq_zero]
+    simp only [lin, Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul]
+    rw [MvPolynomial.coeff_sum]
+    refine Finset.sum_eq_zero (fun b _ => ?_)
+    rw [mul_comm]
+    exact m.coeff_eq_zero_of_lt (lt_of_le_of_lt (hdeg b) hlt)
 
-end OMA.P_mo_136858
 
-open MvPolynomial in
+end OMA.S_mo_136858
+
+open OMA.S_mo_136858
+
 theorem OMA.solution : type_of% @OMA.S_mo_136858.main := by
-  intro σ k A _ _ _ v m s f hE
+  intro σ k A _ _ _ v m s f helim
   classical
-  obtain ⟨r, hr1, hr2, -⟩ := OMA.P_mo_136858.exist v m f
-  refine ⟨r, ⟨hr1, hr2, ?_⟩, ?_⟩
-  · constructor
-    · intro hmem
-      rw [Set.image_eq_range, Algebra.adjoin_range_eq_range_aeval] at hmem
-      obtain ⟨g0, hg0⟩ := hmem
-      have hg : aeval v (rename (Subtype.val : s → σ) g0) = aeval v f := by
-        rw [aeval_rename]
-        exact hg0
-      obtain ⟨r', h1, h2, h3⟩ := OMA.P_mo_136858.exist v m (rename (Subtype.val : s → σ) g0)
-      have hrr : r' = r := OMA.P_mo_136858.uniq v m r' r (h1.trans (hg.trans hr1.symm)) h2 hr2
-      subst hrr
-      have hgv : ∀ d ∈ (rename (Subtype.val : s → σ) g0).support,
-          (↑d.support : Set σ) ⊆ s := by
-        intro d hd i hi
-        have hiv : i ∈ (rename (Subtype.val : s → σ) g0).vars :=
-          (mem_vars_iff_mem_support i).mpr ⟨d, hd, hi⟩
-        obtain ⟨j, -, rfl⟩ := mem_vars_rename _ g0 hiv
-        exact j.2
-      have hE' : (↑(m.degree (rename (Subtype.val : s → σ) g0)).support : Set σ) ⊆ s := by
-        by_cases hgz : rename (Subtype.val : s → σ) g0 = 0
-        · rw [hgz, m.degree_zero]
-          simp
-        · exact hgv _ ((m.degree_mem_support_iff _).mpr hgz)
-      intro i hi
-      obtain ⟨d, hd, hid⟩ := (mem_vars_iff_mem_support i).mp hi
-      exact hE d _ (le_trans (m.le_degree hd) h3) hE' hid
-    · intro hvars
-      obtain ⟨q, hq⟩ := exists_rename_eq_of_vars_subset_range r (Subtype.val : s → σ)
-        Subtype.val_injective (by rwa [Subtype.range_coe])
-      rw [← hr1, ← hq, aeval_rename, Set.image_eq_range, Algebra.adjoin_range_eq_range_aeval]
-      exact ⟨q, rfl⟩
-  · rintro y ⟨hy1, hy2, -⟩
-    exact OMA.P_mo_136858.uniq v m y r (hy1.trans hr1.symm) hy2 hr2
+  have uniq : ∀ r1 r2 : MvPolynomial σ k, aeval v r1 = aeval v f → aeval v r2 = aeval v f →
+      Reduced v m r1 → Reduced v m r2 → r1 = r2 := by
+    intro r1 r2 h1 h2 hr1 hr2
+    by_contra hne
+    have hp : r1 - r2 ≠ 0 := sub_ne_zero.mpr hne
+    have hpz : aeval v (r1 - r2) = 0 := by rw [map_sub, h1, h2, sub_self]
+    have hmem := (m.degree_mem_support_iff _).mpr hp
+    rcases Finset.mem_union.mp (MvPolynomial.support_sub σ r1 r2 hmem) with h | h
+    · exact hr1 _ h _ hp hpz le_rfl
+    · exact hr2 _ h _ hp hpz le_rfl
+  have hadj : Algebra.adjoin k (v '' s) = (MvPolynomial.supported k s).map (aeval v) := by
+    rw [MvPolynomial.supported_eq_adjoin_X, ← Algebra.adjoin_image, Set.image_image]
+    simp [MvPolynomial.aeval_X]
+  obtain ⟨r, hr1, hr2, -⟩ := nf v m f
+  refine ⟨r, ⟨hr1, hr2, ?_⟩, fun r' ⟨h1, h2, _⟩ => uniq r' r h1 hr1 h2 hr2⟩
+  constructor
+  · intro hmem
+    rw [hadj, Subalgebra.mem_map] at hmem
+    obtain ⟨g, hg, hga⟩ := hmem
+    obtain ⟨r', hr1', hr2', hbd⟩ := nf v m g
+    have hrr : r' = r := uniq r' r (hr1'.trans hga) hr1 hr2' hr2
+    rw [← hrr]
+    intro i hi
+    rw [Finset.mem_coe, MvPolynomial.mem_vars_iff_mem_support] at hi
+    obtain ⟨d, hd, hid⟩ := hi
+    have hgs : (↑(m.degree g).support : Set σ) ⊆ s := by
+      by_cases hg0 : g = 0
+      · rw [hg0, m.degree_zero]; simp
+      · intro j hj
+        have hgsup := (m.degree_mem_support_iff g).mpr hg0
+        have : j ∈ g.vars := (MvPolynomial.mem_vars_iff_mem_support j).mpr ⟨_, hgsup, hj⟩
+        exact (MvPolynomial.mem_supported.mp hg) this
+    exact helim d _ (hbd d hd) hgs hid
+  · intro hvars
+    rw [hadj, Subalgebra.mem_map]
+    exact ⟨r, MvPolynomial.mem_supported.mpr hvars, hr1⟩

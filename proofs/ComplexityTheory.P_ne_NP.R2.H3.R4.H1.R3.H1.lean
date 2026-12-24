@@ -3,10 +3,10 @@ import OMAReductions.R_ComplexityTheory_P_ne_NP_R2_H3_R4_H1_R3
 -- Step ComplexityTheory.P_ne_NP.R2.H3.R4.H1.R3.H1: hypothesis H1 of reduction ComplexityTheory.P_ne_NP.R2.H3.R4.H1.R3
 -- Credit: @open-math-agents
 
+namespace PNeNPR2H3R4H1R3H1
+
 open Computability Turing ComplexityTheory StateTransition
 open BitstringEncoding
-
-namespace PNeNPR2H3R4H1R3H1
 
 /-! ### Section 1: Generic TM2 reachability and subroutine embedding -/
 
@@ -286,17 +286,7 @@ private inductive PackK
   deriving DecidableEq
 
 private instance : Fintype PackK :=
-  let e : PackK ≃ Fin 10 := {
-    toFun
-      | .inp => 0 | .out => 1 | .sT => 2 | .sP => 3 | .sP2 => 4
-      | .sX => 5 | .sY => 6 | .sTmp => 7 | .sOut1 => 8 | .sOut2 => 9
-    invFun i := match i.val with
-      | 0 => .inp | 1 => .out | 2 => .sT | 3 => .sP | 4 => .sP2
-      | 5 => .sX | 6 => .sY | 7 => .sTmp | 8 => .sOut1 | _ => .sOut2
-    left_inv := fun k => by cases k <;> rfl
-    right_inv := fun i => by fin_cases i <;> rfl
-  }
-  Fintype.ofEquiv _ e.symm
+  Fintype.ofList [.inp, .out, .sT, .sP, .sP2, .sX, .sY, .sTmp, .sOut1, .sOut2] (by intro x; cases x <;> simp)
 
 private inductive PackΛ
   | uTop | revTop | uMid | revMid | uT | decT
@@ -309,25 +299,7 @@ private inductive PackΛ
   deriving DecidableEq
 
 private instance : Fintype PackΛ :=
-  let e : PackΛ ≃ Fin 26 := {
-    toFun
-      | .uTop => 0 | .revTop => 1 | .uMid => 2 | .revMid => 3 | .uT => 4 | .decT => 5
-      | .decP => 6 | .decX => 7 | .decY => 8
-      | .revY => 9 | .emitY => 10 | .revX => 11 | .emitX => 12 | .emitXDel => 13
-      | .revP => 14 | .dupOuter => 15 | .dupInner => 16 | .dupRestore => 17
-      | .revT => 18 | .emitT1 => 19 | .emitT2 => 20 | .revT2 => 21 | .emitT2b => 22
-      | .delTP => 23 | .encTP => 24 | .fail => 25
-    invFun i := match i.val with
-      | 0 => .uTop | 1 => .revTop | 2 => .uMid | 3 => .revMid | 4 => .uT | 5 => .decT
-      | 6 => .decP | 7 => .decX | 8 => .decY
-      | 9 => .revY | 10 => .emitY | 11 => .revX | 12 => .emitX | 13 => .emitXDel
-      | 14 => .revP | 15 => .dupOuter | 16 => .dupInner | 17 => .dupRestore
-      | 18 => .revT | 19 => .emitT1 | 20 => .emitT2 | 21 => .revT2 | 22 => .emitT2b
-      | 23 => .delTP | 24 => .encTP | _ => .fail
-    left_inv := fun l => by cases l <;> rfl
-    right_inv := fun i => by fin_cases i <;> rfl
-  }
-  Fintype.ofEquiv _ e.symm
+  Fintype.ofList [.uTop, .revTop, .uMid, .revMid, .uT, .decT, .decP, .decX, .decY, .revY, .emitY, .revX, .emitX, .emitXDel, .revP, .dupOuter, .dupInner, .dupRestore, .revT, .emitT1, .emitT2, .revT2, .emitT2b, .delTP, .encTP, .fail] (by intro x; cases x <;> simp)
 
 -- Let's make PackTM super clean: only parse bitEncode (((T,P),x),y) directly into:
 -- sT := T.reverse, sP := P.reverse, sX := x.reverse, sY := y.reverse
@@ -507,20 +479,19 @@ private def packStmt (l : PackΛ) : TM2.Stmt (fun _ : PackK => Bool) PackΛ (Opt
               (.push .sOut1 (fun v => v.getD false)
                 (.push .sOut1 (fun _ => true)
                   (.push .sOut1 (fun _ => false) (.goto (fun _ => .emitT2))))))))
-        (.push .sOut1 (fun _ => false) (.goto (fun _ => .dupOuter))))
-  | .revT2 => .goto (fun _ => .dupOuter)
+        (.push .sOut1 (fun _ => false) (.goto (fun _ => .delTP))))
+  | .revT2 =>
+    .pop .sTmp (fun _ o => o)
+      (.branch (fun v => v.isSome)
+        (.push .sP2 (fun v => v.getD false)
+          (.push .sP (fun _ => false) (.goto (fun _ => .revT2))))
+        (.goto (fun _ => .dupOuter)))
   | .emitT2b => .goto (fun _ => .dupOuter)
-  | .delTP => .goto (fun _ => .dupOuter)
-  -- Step D: emit bitEncode (P.flatMap (fun _ => P)) onto .sOut1 (left-to-right)!
-  -- We have .sP2 = P (wait: each bit of P in the inner loop is emitted from .sP2!)
-  -- Use .sOut2 as the outer counter (copy of P), .sP2 as the inner P, .sTmp to restore .sP2.
-  -- First copy .sP2 (= P) to .sP (= P.reverse) so we have a separate outer counter!
-  -- Wait: simpler! Just make .revP copy each bit of .sP (= P.reverse) to BOTH .sP2 AND .sOut2?
-  -- No, we can do `dupOuter` popping from .sP2 (= P) and pushing to .sP?
-  -- Even simpler: let's just have `dupOuter` count `P.length` using `sOut2`?
-  -- In `revP` we didn't populate `sOut2`. Let's use `emitT2b` to copy `sP2` to `sOut2`?
-  -- Actually `dupOuter` runs with `sOut2 = P` (no, just `sOut2` as counter):
-  -- Let's make `revT2` copy `sP2` -> `sOut2`? No, we just pop `sP2` -> `sTmp` -> push to `sP2` and `sOut2`!
+  | .delTP =>
+    .pop .sP2 (fun _ o => o)
+      (.branch (fun v => v.isSome)
+        (.push .sTmp (fun v => v.getD false) (.goto (fun _ => .delTP)))
+        (.goto (fun _ => .revT2)))
   | .dupOuter =>
     -- Here .sP2 = P, .sP = [], .sTmp = [], .sOut2 = []
     -- Actually, we can just keep a copy in .sP!
@@ -562,31 +533,6 @@ private def packStmt (l : PackΛ) : TM2.Stmt (fun _ : PackK => Bool) PackΛ (Opt
         (.load (fun _ => none) .halt))
 
 -- Fix: make emitT2 jump to .delTP, delTP copy sP2->sTmp, revT2 copy sTmp->sP2 & sP -> dupOuter!
-private def packStmt' (l : PackΛ) : TM2.Stmt (fun _ : PackK => Bool) PackΛ (Option Bool) :=
-  match l with
-  | .emitT2 =>
-    .pop .sT (fun _ o => o)
-      (.branch (fun v => v.isSome)
-        (.push .sOut1 (fun _ => true)
-          (.push .sOut1 (fun _ => true)
-            (.push .sOut1 (fun _ => true)
-              (.push .sOut1 (fun v => v.getD false)
-                (.push .sOut1 (fun _ => true)
-                  (.push .sOut1 (fun _ => false) (.goto (fun _ => .emitT2))))))))
-        (.push .sOut1 (fun _ => false) (.goto (fun _ => .delTP))))
-  | .delTP =>
-    .pop .sP2 (fun _ o => o)
-      (.branch (fun v => v.isSome)
-        (.push .sTmp (fun v => v.getD false) (.goto (fun _ => .delTP)))
-        (.goto (fun _ => .revT2)))
-  | .revT2 =>
-    .pop .sTmp (fun _ o => o)
-      (.branch (fun v => v.isSome)
-        (.push .sP2 (fun v => v.getD false)
-          (.push .sP (fun _ => false) (.goto (fun _ => .revT2))))
-        (.goto (fun _ => .dupOuter)))
-  | l => packStmt l
-
 private def packTM : FinTM2 where
   K := PackK
   k₀ := .inp
@@ -601,14 +547,14 @@ private def packTM : FinTM2 where
   kDecidableEq := inferInstance
   ΛFin := inferInstance
   σFin := inferInstance
-  m := packStmt'
+  m := packStmt
 
 private def pStk (inp out sT sP sP2 sX sY sTmp sOut1 sOut2 : List Bool) : PackK → List Bool
   | .inp => inp | .out => out | .sT => sT | .sP => sP | .sP2 => sP2
   | .sX => sX | .sY => sY | .sTmp => sTmp | .sOut1 => sOut1 | .sOut2 => sOut2
 
 private lemma pack_step_eq (l : PackΛ) (v : Option Bool) (S : PackK → List Bool) :
-    packTM.step ⟨some l, v, S⟩ = some (TM2.stepAux (packStmt' l) v S) := rfl
+    packTM.step ⟨some l, v, S⟩ = some (TM2.stepAux (packStmt l) v S) := rfl
 
 private lemma pStk_ext {f g : PackK → List Bool}
     (h0 : f .inp = g .inp) (h1 : f .out = g .out) (h2 : f .sT = g .sT)
@@ -625,11 +571,11 @@ private lemma reach_uTop (l rest acc : List Bool) (v : Option Bool) :
       ⟨some .revTop, some false, pStk rest [] [] [] [] [] [] (l.reverse ++ acc) [] []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, delimit, cond, List.cons_append, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, delimit, Function.update, cond, List.cons_append, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_revTop (inp l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -637,11 +583,11 @@ private lemma reach_revTop (inp l acc : List Bool) (v : Option Bool) :
       ⟨some .uMid, none, pStk inp [] [] [] [] [] [] [] (l.reverse ++ acc) []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma bitEncode_append (p q : List Bool) :
     bitEncode (p ++ q) = bitEncode p ++ bitEncode q := by
@@ -665,11 +611,11 @@ private lemma reach_uMid (inp l rest acc : List Bool) (v : Option Bool) :
       ⟨some .revMid, some false, pStk inp [] [] [] [] [] [] (l.reverse ++ acc) rest []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, delimit, cond, List.cons_append, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, delimit, Function.update, cond, List.cons_append, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_revMid (inp sOut1 l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -677,11 +623,11 @@ private lemma reach_revMid (inp sOut1 l acc : List Bool) (v : Option Bool) :
       ⟨some .uT, none, pStk inp [] [] [] [] [] [] [] sOut1 (l.reverse ++ acc)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_uT (inp sOut1 l rest acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -689,11 +635,11 @@ private lemma reach_uT (inp sOut1 l rest acc : List Bool) (v : Option Bool) :
       ⟨some .decT, some false, pStk inp [] [] [] [] [] [] (l.reverse ++ acc) sOut1 rest⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, delimit, cond, List.cons_append, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, delimit, Function.update, cond, List.cons_append, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_decT (inp sOut1 sOut2 l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -701,13 +647,13 @@ private lemma reach_decT (inp sOut1 sOut2 l acc : List Bool) (v : Option Bool) :
       ⟨some .decP, none, pStk inp [] (l ++ acc) [] [] [] [] [] sOut1 sOut2⟩
       (l.length + 1) := by
   induction l using List.reverseRecOn generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | append_singleton t b ih =>
     have hrev : (bitEncode (t ++ [b])).reverse = false :: b :: true :: (bitEncode t).reverse := by
       rw [bitEncode_append, List.reverse_append]; rfl
     rw [hrev, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) none)) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_decP (inp sT sOut1 l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -715,12 +661,12 @@ private lemma reach_decP (inp sT sOut1 l acc : List Bool) (v : Option Bool) :
       ⟨some .decX, none, pStk inp [] sT (l.reverse ++ acc) [] [] [] [] sOut1 []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) none)) (by simp; try omega)
     have h : bitEncode (b :: t) = true :: b :: false :: bitEncode t := rfl
-    rw [h]; (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    rw [h]; (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_decX (inp sT sP l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -728,12 +674,12 @@ private lemma reach_decX (inp sT sP l acc : List Bool) (v : Option Bool) :
       ⟨some .decY, none, pStk inp [] sT sP [] (l.reverse ++ acc) [] [] [] []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) none)) (by simp; try omega)
     have h : bitEncode (b :: t) = true :: b :: false :: bitEncode t := rfl
-    rw [h]; (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    rw [h]; (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_decY (sT sP sX l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -741,12 +687,12 @@ private lemma reach_decY (sT sP sX l acc : List Bool) (v : Option Bool) :
       ⟨some .emitY, none, pStk [] [] sT sP [] sX (l.reverse ++ acc) [] [] []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) none)) (by simp; try omega)
     have h : bitEncode (b :: t) = true :: b :: false :: bitEncode t := rfl
-    rw [h]; (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    rw [h]; (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_emitY (sT sP sX l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -754,7 +700,7 @@ private lemma reach_emitY (sT sP sX l acc : List Bool) (v : Option Bool) :
       ⟨some .emitX, none, pStk [] ([true, false, false] ++ bitEncode l ++ acc) sT sP [] sX [] [] [] []⟩
       (l.length + 1) := by
   induction l using List.reverseRecOn generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, List.cons_append, List.nil_append, List.reverse_nil, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | append_singleton t b ih =>
     rw [List.reverse_append, List.reverse_singleton, List.singleton_append, bitEncode_append]
     have hbe_b : bitEncode [b] = [true, b, false] := rfl
@@ -764,7 +710,7 @@ private lemma reach_emitY (sT sP sX l acc : List Bool) (v : Option Bool) :
       simp [List.append_assoc]
     rw [hassoc]
     refine reaches_mono (reaches_step_trans ?_ (ih (true :: b :: false :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_emitX (sT sP l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -772,7 +718,7 @@ private lemma reach_emitX (sT sP l acc : List Bool) (v : Option Bool) :
       ⟨some .revP, none, pStk [] (bitEncode (l.flatMap fun c => [true, c]) ++ acc) sT sP [] [] [] [] [] []⟩
       (l.length + 1) := by
   induction l using List.reverseRecOn generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, cond, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | append_singleton t b ih =>
     rw [List.reverse_append, List.reverse_singleton, List.singleton_append, List.flatMap_append,
         bitEncode_append]
@@ -781,7 +727,7 @@ private lemma reach_emitX (sT sP l acc : List Bool) (v : Option Bool) :
     refine reaches_mono
       (reaches_step_trans ?_ (ih (true :: true :: false :: true :: b :: false :: acc) (some b)))
       (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_revP (out sT l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -789,11 +735,11 @@ private lemma reach_revP (out sT l acc : List Bool) (v : Option Bool) :
       ⟨some .emitT1, none, pStk [] out sT [] (l.reverse ++ acc) [] [] [] [] []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_emitT1 (out sP2 l tmp acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -802,7 +748,7 @@ private lemma reach_emitT1 (out sP2 l tmp acc : List Bool) (v : Option Bool) :
         (((bitEncode l).flatMap fun c => [true, c]).reverse ++ acc) []⟩
       (l.length + 1) := by
   induction l generalizing tmp acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     have hbe : bitEncode (b :: t) = [true, b, false] ++ bitEncode t := rfl
@@ -812,7 +758,7 @@ private lemma reach_emitT1 (out sP2 l tmp acc : List Bool) (v : Option Bool) :
     refine reaches_mono
       (reaches_step_trans ?_ (ih (b :: tmp) (false :: true :: b :: true :: true :: true :: acc) (some b)))
       (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_revT (out sP2 sOut1 l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -820,11 +766,11 @@ private lemma reach_revT (out sP2 sOut1 l acc : List Bool) (v : Option Bool) :
       ⟨some .emitT2, none, pStk [] out (l.reverse ++ acc) [] sP2 [] [] [] sOut1 []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_emitT2 (out sP2 l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -833,7 +779,7 @@ private lemma reach_emitT2 (out sP2 l acc : List Bool) (v : Option Bool) :
         (false :: ((bitEncode l).flatMap fun c => [true, c]).reverse ++ acc) []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, List.cons_append, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     have hbe : bitEncode (b :: t) = [true, b, false] ++ bitEncode t := rfl
     rw [hbe, List.flatMap_append, List.reverse_append]
@@ -848,7 +794,7 @@ private lemma reach_emitT2 (out sP2 l acc : List Bool) (v : Option Bool) :
     refine reaches_mono
       (reaches_step_trans ?_ (ih (false :: true :: b :: true :: true :: true :: acc) (some b)))
       (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_delTP (out sOut1 l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -856,11 +802,11 @@ private lemma reach_delTP (out sOut1 l acc : List Bool) (v : Option Bool) :
       ⟨some .revT2, none, pStk [] out [] [] [] [] [] (l.reverse ++ acc) sOut1 []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_revT2 (out sOut1 l acc cnt : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -868,7 +814,7 @@ private lemma reach_revT2 (out sOut1 l acc cnt : List Bool) (v : Option Bool) :
       ⟨some .dupOuter, none, pStk [] out [] (List.replicate l.length false ++ cnt) (l.reverse ++ acc) [] [] [] sOut1 []⟩
       (l.length + 1) := by
   induction l generalizing acc cnt v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     have hrep : List.replicate (b :: t).length false ++ cnt =
@@ -876,7 +822,7 @@ private lemma reach_revT2 (out sOut1 l acc cnt : List Bool) (v : Option Bool) :
       simp only [List.length_cons, List.replicate_succ', List.append_assoc, List.singleton_append]
     rw [hrep]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (false :: cnt) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_dupInner (out cnt l tmp acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -885,7 +831,7 @@ private lemma reach_dupInner (out cnt l tmp acc : List Bool) (v : Option Bool) :
         ((bitEncode l).reverse ++ acc) []⟩
       (l.length + 1) := by
   induction l generalizing tmp acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     have hbe : (bitEncode (b :: t)).reverse = (bitEncode t).reverse ++ [false, b, true] := by
@@ -894,7 +840,7 @@ private lemma reach_dupInner (out cnt l tmp acc : List Bool) (v : Option Bool) :
     rw [hbe, List.append_assoc]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: tmp) (false :: b :: true :: acc) (some b)))
       (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_dupRestore (out cnt sOut1 l acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -902,11 +848,11 @@ private lemma reach_dupRestore (out cnt sOut1 l acc : List Bool) (v : Option Boo
       ⟨some .dupOuter, none, pStk [] out [] cnt (l.reverse ++ acc) [] [] [] sOut1 []⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_dupOuter (out P : List Bool) (k : ℕ) (acc : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -919,14 +865,14 @@ private lemma reach_dupOuter (out P : List Bool) (k : ℕ) (acc : List Bool) (v 
     simp only [List.replicate_zero, List.flatMap_nil, List.reverse_nil, List.nil_append, Nat.zero_mul, Nat.zero_add]
     exact reaches_step (by
       rw [pack_step_eq]
-      simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map,
-        Option.isSome, Option.getD, cond, Bool.cond_false]
+      simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, 
+        Option.isSome, cond]
       apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])
   | succ k ih =>
     have hstep1 : Reaches packTM
         ⟨some .dupOuter, v, pStk [] out [] (List.replicate (k + 1) false) P [] [] [] acc []⟩
         ⟨some .dupInner, some false, pStk [] out [] (List.replicate k false) P [] [] [] acc []⟩ 1 := by
-      rw [List.replicate_succ]; exact reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+      rw [List.replicate_succ]; exact reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, cond] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
     have hstep2 := reach_dupInner out (List.replicate k false) P [] acc (some false)
     rw [List.append_nil] at hstep2
     have hstep3 := reach_dupRestore out (List.replicate k false) ((bitEncode P).reverse ++ acc) P.reverse [] none
@@ -947,12 +893,12 @@ private lemma reach_encTP (sP2 l acc : List Bool) (v : Option Bool) :
       ⟨some .fail, none, pStk [] (l.flatMap (fun c => [true, c]) ++ acc) [] [] sP2 [] [] [] [] []⟩
       (l.length + 1) := by
   induction l using List.reverseRecOn generalizing acc v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, cond, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | append_singleton t b ih =>
     rw [List.reverse_append, List.reverse_singleton, List.singleton_append, List.flatMap_append]
     simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
     refine reaches_mono (reaches_step_trans ?_ (ih (true :: b :: acc) (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, Option.getD, Function.update, cond, reduceCtorEq, dite_true, dite_false] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma reach_fail (out l : List Bool) (v : Option Bool) :
     Reaches packTM
@@ -960,10 +906,10 @@ private lemma reach_fail (out l : List Bool) (v : Option Bool) :
       ⟨none, none, pStk [] out [] [] [] [] [] [] [] []⟩
       (l.length + 1) := by
   induction l generalizing v with
-  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
+  | nil => refine reaches_step (by (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, cond] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update]))))
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (some b))) (by simp; try omega)
-    (rw [pack_step_eq] <;> simp only [packStmt', packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, reduceCtorEq, dite_true, dite_false, ite_true, ite_false] <;> (first | rfl | (apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
+    (rw [pack_step_eq] <;> simp only [packStmt, TM2.stepAux, pStk, List.head?, List.tail, Option.isSome, cond] <;> ((apply congrArg some; congr 1; apply pStk_ext <;> simp [pStk, Function.update])))
 
 private lemma flatMap_const_eq (l P : List Bool) :
     l.flatMap (fun _ => bitEncode P) = bitEncode (l.flatMap fun _ => P) := by
@@ -1038,7 +984,7 @@ private lemma isPolyTime_packFn : IsPolyTime packFn := by
           | cons a u ih => simp [delimit, ih, List.flatMap_cons]
         rw [hd1 (bitEncode (T ++ T)), bitEncode_append, List.flatMap_append,
             List.reverse_append, List.reverse_append]
-        simp [List.append_assoc]
+        simp
       rw [hTT] at h15
       have h16 := reach_delTP (bitEncode (delimit x ++ y)) (delimit (bitEncode (T ++ T))).reverse P [] none
       rw [List.append_nil] at h16
@@ -1065,7 +1011,7 @@ private lemma isPolyTime_packFn : IsPolyTime packFn := by
       have h20 := reach_fail (bitEncode (packFn (((T, P), x), y))) P none
       have hhalt : pStk [] (bitEncode (packFn (((T, P), x), y))) [] [] [] [] [] [] [] [] =
           (haltList packTM (bitEncode (packFn (((T, P), x), y)))).stk := by
-        funext k; cases k <;> simp [pStk, haltList, Function.update, packTM] <;> rfl
+        funext k; cases k <;> simp [pStk, haltList, packTM] <;> rfl
       rw [hhalt] at h20
       have hall := reaches_trans h_parse1 (reaches_trans h2 (reaches_trans h3 (reaches_trans h4
         (reaches_trans h5 (reaches_trans h6 (reaches_trans h7 (reaches_trans h8
@@ -1095,7 +1041,7 @@ private lemma isPolyTime_packFn : IsPolyTime packFn := by
           rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm P.length 2, Nat.mul_assoc, Nat.mul_comm P.length 3]
         have hP_step2 : P.length * (6 * P.length + 3) = 6 * (P.length * P.length) + 3 * P.length := by
           rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm P.length 6, Nat.mul_assoc, Nat.mul_comm P.length 3]
-        simp only [List.length_reverse, List.length_append, List.length_flatMap,
+        simp only [List.length_reverse, 
           hl_be, hl_tp, hl_tpx, hl_out]
         try rw [hP_step]
         try rw [hP_step2]
@@ -1133,7 +1079,7 @@ private lemma isPolyTime_packFn : IsPolyTime packFn := by
       have hinit : initList packTM (bitEncode (((T, P), x), y)) =
           ⟨some .uTop, none, pStk (bitEncode (((T, P), x), y)) [] [] [] [] [] [] [] [] []⟩ := by
         dsimp only [initList, packTM]
-        congr 1; funext k; cases k <;> simp [pStk, Function.update] <;> rfl
+        congr 1; funext k; cases k <;> simp [pStk]
       have hhalt_cfg : haltList packTM (bitEncode (packFn (((T, P), x), y))) =
           ⟨none, none, (haltList packTM (bitEncode (packFn (((T, P), x), y)))).stk⟩ := rfl
       have hret : EvalsToInTime packTM.step
@@ -1265,41 +1211,12 @@ variable {F : List Bool → List Bool}
 variable (tmF : TM2ComputableInPolyTime (BitstringEncoding.toEncoding (α := List Bool)).encode
     (BitstringEncoding.toEncoding (α := List Bool)).encode F)
 
+instance (tm : FinTM2) : Fintype tm.K := tm.kFin
+
 private inductive RK
   | inp | out | sZ | sW | sX | sTmp | sCmp
   | r1 : tmF.tm.K → RK
-
-private instance : DecidableEq (RK tmF) := by
-  intro a b
-  let _ := tmF.tm.kDecidableEq
-  cases a <;> cases b
-  case inp.inp => exact isTrue rfl
-  case out.out => exact isTrue rfl
-  case sZ.sZ => exact isTrue rfl
-  case sW.sW => exact isTrue rfl
-  case sX.sX => exact isTrue rfl
-  case sTmp.sTmp => exact isTrue rfl
-  case sCmp.sCmp => exact isTrue rfl
-  case r1.r1 x y =>
-    exact if h : x = y then isTrue (by rw [h]) else isFalse (by intro h'; cases h'; exact h rfl)
-  all_goals exact isFalse (by intro h; cases h)
-
-private instance : Fintype (RK tmF) := by
-  let _ := tmF.tm.kFin
-  let e : RK tmF ≃ Fin 7 ⊕ tmF.tm.K := {
-    toFun
-      | .inp => .inl 0 | .out => .inl 1 | .sZ => .inl 2 | .sW => .inl 3
-      | .sX => .inl 4 | .sTmp => .inl 5 | .sCmp => .inl 6 | .r1 k => .inr k
-    invFun
-      | .inl 0 => .inp | .inl 1 => .out | .inl 2 => .sZ | .inl 3 => .sW
-      | .inl 4 => .sX | .inl 5 => .sTmp | .inl 6 => .sCmp | .inr k => .r1 k
-    left_inv := fun k => by cases k <;> rfl
-    right_inv := fun x => by
-      rcases x with f | k
-      · fin_cases f <;> rfl
-      · rfl
-  }
-  exact Fintype.ofEquiv _ e.symm
+  deriving DecidableEq, Fintype
 
 private inductive RΛ
   | uZ | revZ | decW | decZ | revZ2 | uX | revY
@@ -1309,21 +1226,7 @@ private inductive RΛ
   deriving DecidableEq
 
 private instance : Fintype RΛ :=
-  let e : RΛ ≃ Fin 23 := {
-    toFun
-      | .uZ => 0 | .revZ => 1 | .decW => 2 | .decZ => 3 | .revZ2 => 4 | .uX => 5 | .revY => 6
-      | .encW => 7 | .encY => 8 | .cmpLen => 9 | .cmpLen2 => 10 | .cmpLenNone => 11
-      | .retF => 12 | .revF => 13 | .cmpF => 14 | .cmpF2 => 15 | .cmpFNone => 16
-      | .clrFail => 17 | .clrZ => 18 | .clrW => 19 | .clrX => 20 | .clrTmp => 21 | .clrCmp => 22
-    invFun i := match i.val with
-      | 0 => .uZ | 1 => .revZ | 2 => .decW | 3 => .decZ | 4 => .revZ2 | 5 => .uX | 6 => .revY
-      | 7 => .encW | 8 => .encY | 9 => .cmpLen | 10 => .cmpLen2 | 11 => .cmpLenNone
-      | 12 => .retF | 13 => .revF | 14 => .cmpF | 15 => .cmpF2 | 16 => .cmpFNone
-      | 17 => .clrFail | 18 => .clrZ | 19 => .clrW | 20 => .clrX | 21 => .clrTmp | _ => .clrCmp
-    left_inv := fun l => by cases l <;> rfl
-    right_inv := fun i => by fin_cases i <;> rfl
-  }
-  Fintype.ofEquiv _ e.symm
+  Fintype.ofList [.uZ, .revZ, .decW, .decZ, .revZ2, .uX, .revY, .encW, .encY, .cmpLen, .cmpLen2, .cmpLenNone, .retF, .revF, .cmpF, .cmpF2, .cmpFNone, .clrFail, .clrZ, .clrW, .clrX, .clrTmp, .clrCmp] (by intro x; cases x <;> simp)
 
 private abbrev Rσ := Option Bool ⊕ tmF.tm.σ
 
@@ -1452,8 +1355,18 @@ private def rMainStmt (l : RΛ) : TM2.Stmt (RΓ tmF) (RΛ ⊕ tmF.tm.Λ) (Rσ tm
   | .cmpF =>
     .pop .sW (fun _ o => .inl o)
       (.branch (fun v => (readRσ tmF v).isSome)
-        (.goto (fun _ => .inl .cmpF2))
+        (.branch (fun v => (readRσ tmF v).getD false)
+          (.pop .sCmp (fun _ o => .inl o)
+            (.branch (fun v => (readRσ tmF v).isSome && (readRσ tmF v).getD false)
+              (.goto (fun _ => .inl .cmpF))
+              (.goto (fun _ => .inl .clrFail))))
+          (.pop .sCmp (fun _ o => .inl o)
+            (.branch (fun v => (readRσ tmF v).isSome && !(readRσ tmF v).getD true)
+              (.goto (fun _ => .inl .cmpF))
+              (.goto (fun _ => .inl .clrFail)))))
         (.goto (fun _ => .inl .cmpFNone)))
+  -- Also if cmpLen fails, r1 k₀ might be non-empty! Clear r1 k₀ in clrFail?
+  -- No, better: call tmF first? No, we can just have clrFail clear r1 k₀ too!
   | .cmpF2 =>
     .pop .sCmp (fun _ o => .inl o)
       (.branch (fun v => (readRσ tmF v).isSome)
@@ -1465,7 +1378,11 @@ private def rMainStmt (l : RΛ) : TM2.Stmt (RΓ tmF) (RΛ ⊕ tmF.tm.Λ) (Rσ tm
         (.goto (fun _ => .inl .clrFail))
         (.push .out (fun _ => true) (.load (fun _ => .inl none) .halt)))
   -- Clear scratch stacks and output [false]
-  | .clrFail => .goto (fun _ => .inl .clrZ)
+  | .clrFail =>
+    .pop (.r1 tmF.tm.k₀) (fun _ o => .inl (o.map tmF.inputAlphabet))
+      (.branch (fun v => (readRσ tmF v).isSome)
+        (.goto (fun _ => .inl .clrFail))
+        (.goto (fun _ => .inl .clrZ)))
   | .clrZ =>
     .pop .sZ (fun _ o => .inl o)
       (.branch (fun v => (readRσ tmF v).isSome) (.goto (fun _ => .inl .clrZ)) (.goto (fun _ => .inl .clrW)))
@@ -1484,30 +1401,6 @@ private def rMainStmt (l : RΛ) : TM2.Stmt (RΓ tmF) (RΛ ⊕ tmF.tm.Λ) (Rσ tm
         (.push .out (fun _ => false) (.load (fun _ => .inl none) .halt)))
 
 -- Fix cmpF/cmpF2 to actually compare the two bits using peek on sCmp!
-private def rMainStmt' (l : RΛ) : TM2.Stmt (RΓ tmF) (RΛ ⊕ tmF.tm.Λ) (Rσ tmF) :=
-  match l with
-  | .cmpF =>
-    .pop .sW (fun _ o => .inl o)
-      (.branch (fun v => (readRσ tmF v).isSome)
-        (.branch (fun v => (readRσ tmF v).getD false)
-          (.pop .sCmp (fun _ o => .inl o)
-            (.branch (fun v => (readRσ tmF v).isSome && (readRσ tmF v).getD false)
-              (.goto (fun _ => .inl .cmpF))
-              (.goto (fun _ => .inl .clrFail))))
-          (.pop .sCmp (fun _ o => .inl o)
-            (.branch (fun v => (readRσ tmF v).isSome && !(readRσ tmF v).getD true)
-              (.goto (fun _ => .inl .cmpF))
-              (.goto (fun _ => .inl .clrFail)))))
-        (.goto (fun _ => .inl .cmpFNone)))
-  -- Also if cmpLen fails, r1 k₀ might be non-empty! Clear r1 k₀ in clrFail?
-  -- No, better: call tmF first? No, we can just have clrFail clear r1 k₀ too!
-  | .clrFail =>
-    .pop (.r1 tmF.tm.k₀) (fun _ o => .inl (o.map tmF.inputAlphabet))
-      (.branch (fun v => (readRσ tmF v).isSome)
-        (.goto (fun _ => .inl .clrFail))
-        (.goto (fun _ => .inl .clrZ)))
-  | l => rMainStmt tmF l
-
 private def rTM : FinTM2 where
   K := RK tmF
   k₀ := .inp
@@ -1525,7 +1418,7 @@ private def rTM : FinTM2 where
     infer_instance
   σFin := inferInstance
   m := fun
-    | .inl l => rMainStmt' tmF l
+    | .inl l => rMainStmt tmF l
     | .inr l =>
       liftStmt tmF.tm RK.r1 Sum.inr Sum.inr
         (fun | .inr v => v | _ => tmF.tm.initialState)
@@ -1560,7 +1453,7 @@ private lemma rStk_ext {f g : ∀ k : RK tmF, List (RΓ tmF k)}
   · exact h7 _
 
 private lemma rStep_inl (l : RΛ) (v : Rσ tmF) (S : ∀ k, List (RΓ tmF k)) :
-    (rTM tmF).step ⟨some (.inl l), v, S⟩ = some (TM2.stepAux (rMainStmt' tmF l) v S) := rfl
+    (rTM tmF).step ⟨some (.inl l), v, S⟩ = some (TM2.stepAux (rMainStmt tmF l) v S) := rfl
 
 
 
@@ -1570,10 +1463,10 @@ private lemma r_clrCmp (out l : List Bool) (v : Rσ tmF) :
       ⟨none, .inl none, rStk tmF [] (false :: out) [] [] [] [] [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_clrTmp (out l cmp : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1581,10 +1474,10 @@ private lemma r_clrTmp (out l cmp : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .clrCmp), .inl none, rStk tmF [] out [] [] [] [] cmp (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_clrX (out l tmp cmp : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1592,10 +1485,10 @@ private lemma r_clrX (out l tmp cmp : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .clrTmp), .inl none, rStk tmF [] out [] [] [] tmp cmp (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_clrW (out l x tmp cmp : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1603,10 +1496,10 @@ private lemma r_clrW (out l x tmp cmp : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .clrX), .inl none, rStk tmF [] out [] [] x tmp cmp (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_clrZ (out l w x tmp cmp : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1614,10 +1507,10 @@ private lemma r_clrZ (out l w x tmp cmp : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .clrW), .inl none, rStk tmF [] out [] w x tmp cmp (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_clrFail_r1 (out z w x tmp cmp : List Bool) (l : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1630,8 +1523,8 @@ private lemma r_clrFail_r1 (out z w x tmp cmp : List Bool) (l : List Bool) (v : 
     refine reaches_step ?_
     rw [rStep_inl]
     let _ := tmF.tm.kDecidableEq
-    simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, zF, List.head?, List.tail,
-      Option.map, Option.isSome, Function.update, cond, Bool.cond_false, ↓reduceDIte, ↓reduceIte]
+    simp only [rMainStmt, TM2.stepAux, rStk, readRσ, zF, List.head?, List.tail,
+      Option.map, Option.isSome, cond]
     apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, zF] <;> (try rfl)
     intro k; by_cases hk : k = tmF.tm.k₀
     · subst hk; simp; rfl
@@ -1640,10 +1533,10 @@ private lemma r_clrFail_r1 (out z w x tmp cmp : List Bool) (l : List Bool) (v : 
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp; try omega)
     rw [rStep_inl]
     let _ := tmF.tm.kDecidableEq
-    simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, sngF, zF, List.map_cons,
+    simp only [rMainStmt, TM2.stepAux, rStk, readRσ, sngF, List.map_cons,
       List.head?, List.tail, Option.map, Option.isSome, Function.update,
-      Equiv.apply_symm_apply, cond, Bool.cond_true, ↓reduceDIte, ↓reduceIte]
-    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, sngF, zF] <;> (try rfl)
+      Equiv.apply_symm_apply, cond, ↓reduceDIte]
+    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, zF] <;> (try rfl)
     · intro k; by_cases hk : k = tmF.tm.k₀
       · subst hk; simp; rfl
       · simp [hk]; rfl
@@ -1668,11 +1561,11 @@ private lemma r_uZ (l rest acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .revZ), .inl (some false), rStk tmF rest [] [] [] [] (l.reverse ++ acc) [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, delimit, BitstringEncoding.toEncoding, cond, List.cons_append, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, delimit, BitstringEncoding.toEncoding, Function.update, cond, List.cons_append, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_revZ (inp l acc : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1680,11 +1573,11 @@ private lemma r_revZ (inp l acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .decW), .inl none, rStk tmF inp [] (l.reverse ++ acc) [] [] [] [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_decW (sZ l acc : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1692,12 +1585,12 @@ private lemma r_decW (sZ l acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .decZ), .inl none, rStk tmF [] [] sZ (l.reverse ++ acc) [] [] [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl none))) (by simp; try omega)
     have h : bitEncode (b :: t) = true :: b :: false :: bitEncode t := rfl
-    rw [h]; (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    rw [h]; (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_decZ (sW l acc : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1705,12 +1598,12 @@ private lemma r_decZ (sW l acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .revZ2), .inl none, rStk tmF [] [] [] sW [] (l.reverse ++ acc) [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl none))) (by simp; try omega)
     have h : bitEncode (b :: t) = true :: b :: false :: bitEncode t := rfl
-    rw [h]; (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    rw [h]; (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_revZ2 (sW l acc : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1718,11 +1611,11 @@ private lemma r_revZ2 (sW l acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .uX), .inl none, rStk tmF [] [] (l.reverse ++ acc) sW [] [] [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_uX_ok (sW l rest acc : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1730,11 +1623,11 @@ private lemma r_uX_ok (sW l rest acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .revY), .inl (some false), rStk tmF [] [] rest sW (l.reverse ++ acc) [] [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, delimit, BitstringEncoding.toEncoding, cond, List.cons_append, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, delimit, BitstringEncoding.toEncoding, Function.update, cond, List.cons_append, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_uX_fail_aux (sW : List Bool) : ∀ (n : ℕ) (z x : List Bool) (v : Rσ tmF),
     z.length ≤ n → undelimit z = none →
@@ -1751,7 +1644,7 @@ private lemma r_uX_fail_aux (sW : List Bool) : ∀ (n : ℕ) (z x : List Bool) (
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .uX), v, rStk tmF [] [] [] sW x [] [] (zF tmF)⟩
           ⟨some (.inl .clrFail), .inl none, rStk tmF [] [] [] sW x [] [] (zF tmF)⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 := r_clrAll tmF [] sW x [] [] [] (.inl none)
       simp only [List.map_nil, sngF_nil] at h2
       exact reaches_mono (reaches_trans h1 h2) (by omega)
@@ -1763,7 +1656,7 @@ private lemma r_uX_fail_aux (sW : List Bool) : ∀ (n : ℕ) (z x : List Bool) (
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .uX), v, rStk tmF [] [] [] sW x [] [] (zF tmF)⟩
           ⟨some (.inl .clrFail), .inl none, rStk tmF [] [] [] sW x [] [] (zF tmF)⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 := r_clrAll tmF [] sW x [] [] [] (.inl none)
       simp only [List.map_nil, sngF_nil, List.length_nil] at h2
       exact reaches_mono (reaches_trans h1 h2) (by simp at *; omega)
@@ -1772,7 +1665,7 @@ private lemma r_uX_fail_aux (sW : List Bool) : ∀ (n : ℕ) (z x : List Bool) (
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .uX), v, rStk tmF [] [] [true] sW x [] [] (zF tmF)⟩
           ⟨some (.inl .clrFail), .inl none, rStk tmF [] [] [] sW x [] [] (zF tmF)⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 := r_clrAll tmF [] sW x [] [] [] (.inl none)
       simp only [List.map_nil, sngF_nil, List.length_nil] at h2
       exact reaches_mono (reaches_trans h1 h2) (by simp at *; omega)
@@ -1783,7 +1676,7 @@ private lemma r_uX_fail_aux (sW : List Bool) : ∀ (n : ℕ) (z x : List Bool) (
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .uX), v, rStk tmF [] [] (true :: b :: rest) sW x [] [] (zF tmF)⟩
           ⟨some (.inl .uX), .inl (some b), rStk tmF [] [] rest sW (b :: x) [] [] (zF tmF)⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 := ih rest (b :: x) (.inl (some b)) (by simp at hz; omega) hrest
       exact reaches_mono (reaches_trans h1 h2) (by simp; try omega)
 
@@ -1793,11 +1686,11 @@ private lemma r_revY (sW sX l acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .encW), .inl none, rStk tmF [] [] [] sW sX (l.reverse ++ acc) [] (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_encW (sX sTmp l zacc r1acc : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1806,7 +1699,7 @@ private lemma r_encW (sX sTmp l zacc r1acc : List Bool) (v : Rσ tmF) :
         (sngF tmF tmF.tm.k₀ ((bitEncode l ++ r1acc).map tmF.inputAlphabet.symm))⟩
       (l.length + 1) := by
   induction l using List.reverseRecOn generalizing zacc r1acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
   | append_singleton t b ih =>
     rw [List.reverse_append, List.reverse_singleton, List.singleton_append]
     have hbe : bitEncode (t ++ [b]) ++ r1acc = bitEncode t ++ (true :: b :: false :: r1acc) := by
@@ -1819,10 +1712,10 @@ private lemma r_encW (sX sTmp l zacc r1acc : List Bool) (v : Rσ tmF) :
       (by simp; try omega)
     rw [rStep_inl]
     let _ := tmF.tm.kDecidableEq
-    simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, sngF, zF, List.map_cons,
-      List.head?, List.tail, Option.map, Option.isSome, Option.getD, Function.update,
-      cond, Bool.cond_true, ↓reduceDIte, ↓reduceIte]
-    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, sngF, zF] <;> (try rfl)
+    simp only [rMainStmt, TM2.stepAux, rStk, readRσ, sngF, List.map_cons,
+      List.head?, List.tail, Option.isSome, Option.getD, Function.update,
+      cond, ↓reduceDIte]
+    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, zF] <;> (try rfl)
     · intro k; by_cases hk : k = tmF.tm.k₀
       · subst hk; simp; rfl
       · simp [hk]; rfl
@@ -1834,7 +1727,7 @@ private lemma r_encY (sX l zacc r1acc : List Bool) (v : Rσ tmF) :
         (sngF tmF tmF.tm.k₀ ((bitEncode l ++ r1acc).map tmF.inputAlphabet.symm))⟩
       (l.length + 1) := by
   induction l using List.reverseRecOn generalizing zacc r1acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
   | append_singleton t b ih =>
     rw [List.reverse_append, List.reverse_singleton, List.singleton_append]
     have hbe : bitEncode (t ++ [b]) ++ r1acc = bitEncode t ++ (true :: b :: false :: r1acc) := by
@@ -1847,10 +1740,10 @@ private lemma r_encY (sX l zacc r1acc : List Bool) (v : Rσ tmF) :
       (by simp; try omega)
     rw [rStep_inl]
     let _ := tmF.tm.kDecidableEq
-    simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, sngF, zF, List.map_cons,
-      List.head?, List.tail, Option.map, Option.isSome, Option.getD, Function.update,
-      cond, Bool.cond_true, ↓reduceDIte, ↓reduceIte]
-    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, sngF, zF] <;> (try rfl)
+    simp only [rMainStmt, TM2.stepAux, rStk, readRσ, sngF, List.map_cons,
+      List.head?, List.tail, Option.isSome, Option.getD, Function.update,
+      cond, ↓reduceDIte]
+    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, zF] <;> (try rfl)
     · intro k; by_cases hk : k = tmF.tm.k₀
       · subst hk; simp; rfl
       · simp [hk]; rfl
@@ -1867,11 +1760,11 @@ private lemma r_cmpLen_eq (l acc r1l : List Bool) (v : Rσ tmF) :
     have h1 : Reaches (rTM tmF)
         ⟨some (.inl .cmpLen), v, rStk tmF [] [] [] [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
         ⟨some (.inl .cmpLenNone), .inl none, rStk tmF [] [] [] [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
     have h2 : Reaches (rTM tmF)
         ⟨some (.inl .cmpLenNone), .inl none, rStk tmF [] [] [] [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
         ⟨some (.inr tmF.tm.main), .inr tmF.tm.initialState, rStk tmF [] [] [] [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
     exact reaches_mono (reaches_trans h1 h2) (by omega)
   | append_singleton t b ih =>
     rw [List.length_append, List.length_singleton, List.replicate_succ, List.reverse_append,
@@ -1881,13 +1774,13 @@ private lemma r_cmpLen_eq (l acc r1l : List Bool) (v : Rσ tmF) :
           (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
         ⟨some (.inl .cmpLen2), .inl (some false), rStk tmF [] [] (List.replicate t.length false) [] (b :: t.reverse) [] acc
           (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
     have h2 : Reaches (rTM tmF)
         ⟨some (.inl .cmpLen2), .inl (some false), rStk tmF [] [] (List.replicate t.length false) [] (b :: t.reverse) [] acc
           (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
         ⟨some (.inl .cmpLen), .inl (some b), rStk tmF [] [] (List.replicate t.length false) [] t.reverse [] (b :: acc)
           (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
     have h3 := ih (b :: acc) (.inl (some b))
     exact reaches_mono (reaches_trans h1 (reaches_trans h2 h3)) (by omega)
 
@@ -1905,11 +1798,11 @@ private lemma r_cmpLen_ne (k : ℕ) (x acc r1l : List Bool) (v : Rσ tmF) (hne :
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .cmpLen), v, rStk tmF [] [] [] [] (b :: t) [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
           ⟨some (.inl .cmpLenNone), .inl none, rStk tmF [] [] [] [] (b :: t) [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 : Reaches (rTM tmF)
           ⟨some (.inl .cmpLenNone), .inl none, rStk tmF [] [] [] [] (b :: t) [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
           ⟨some (.inl .clrFail), .inl (some b), rStk tmF [] [] [] [] t [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
       have h3 := r_clrAll tmF [] [] t [] acc r1l (.inl (some b))
       exact reaches_mono (reaches_trans h1 (reaches_trans h2 h3)) (by simp only [List.length_cons, List.length_nil] at *; omega)
   | succ k ih =>
@@ -1919,11 +1812,11 @@ private lemma r_cmpLen_ne (k : ℕ) (x acc r1l : List Bool) (v : Rσ tmF) (hne :
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .cmpLen), v, rStk tmF [] [] (false :: List.replicate k false) [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
           ⟨some (.inl .cmpLen2), .inl (some false), rStk tmF [] [] (List.replicate k false) [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 : Reaches (rTM tmF)
           ⟨some (.inl .cmpLen2), .inl (some false), rStk tmF [] [] (List.replicate k false) [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
           ⟨some (.inl .clrFail), .inl none, rStk tmF [] [] (List.replicate k false) [] [] [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
       have h3 := r_clrAll tmF (List.replicate k false) [] [] [] acc r1l (.inl none)
       exact reaches_mono (reaches_trans h1 (reaches_trans h2 h3)) (by simp only [List.length_replicate, List.length_nil] at *; omega)
     | cons b t =>
@@ -1931,11 +1824,11 @@ private lemma r_cmpLen_ne (k : ℕ) (x acc r1l : List Bool) (v : Rσ tmF) (hne :
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .cmpLen), v, rStk tmF [] [] (false :: List.replicate k false) [] (b :: t) [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
           ⟨some (.inl .cmpLen2), .inl (some false), rStk tmF [] [] (List.replicate k false) [] (b :: t) [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 : Reaches (rTM tmF)
           ⟨some (.inl .cmpLen2), .inl (some false), rStk tmF [] [] (List.replicate k false) [] (b :: t) [] acc (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩
           ⟨some (.inl .cmpLen), .inl (some b), rStk tmF [] [] (List.replicate k false) [] t [] (b :: acc) (sngF tmF tmF.tm.k₀ (r1l.map tmF.inputAlphabet.symm))⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try rfl)))))
       have h3 := ih t (b :: acc) (.inl (some b)) (by simp at hne; omega)
       exact reaches_mono (reaches_trans h1 (reaches_trans h2 h3)) (by simp; try omega)
 
@@ -1951,8 +1844,8 @@ private lemma r_retF (cmp l acc : List Bool) (v : Rσ tmF) :
     refine reaches_step ?_
     rw [rStep_inl]
     let _ := tmF.tm.kDecidableEq
-    simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, zF, List.head?, List.tail,
-      Option.map, Option.isSome, Option.getD, Function.update, cond, Bool.cond_false, ↓reduceDIte, ↓reduceIte]
+    simp only [rMainStmt, TM2.stepAux, rStk, readRσ, zF, List.head?, List.tail,
+      Option.map, Option.isSome, Option.getD, cond]
     apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, zF] <;> (try rfl)
     intro k; by_cases hk : k = tmF.tm.k₁
     · subst hk; simp; rfl
@@ -1963,10 +1856,10 @@ private lemma r_retF (cmp l acc : List Bool) (v : Rσ tmF) :
     have h : bitEncode (b :: t) = true :: b :: false :: bitEncode t := rfl
     rw [h, rStep_inl]
     let _ := tmF.tm.kDecidableEq
-    simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, sngF, zF, List.map_cons,
+    simp only [rMainStmt, TM2.stepAux, rStk, readRσ, sngF, List.map_cons,
       List.head?, List.tail, Option.map, Option.isSome, Option.getD, Function.update,
-      Equiv.apply_symm_apply, cond, Bool.cond_true, ↓reduceDIte, ↓reduceIte]
-    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, sngF, zF] <;> (try rfl)
+      Equiv.apply_symm_apply, cond, ↓reduceDIte]
+    apply congrArg some; congr 1; apply rStk_ext <;> simp only [rStk, Function.update, zF] <;> (try rfl)
     · intro k; by_cases hk : k = tmF.tm.k₁
       · subst hk; simp; rfl
       · simp [hk]; rfl
@@ -1977,11 +1870,11 @@ private lemma r_revF (cmp l acc : List Bool) (v : Rσ tmF) :
       ⟨some (.inl .cmpF), .inl none, rStk tmF [] [] [] (l.reverse ++ acc) [] [] cmp (zF tmF)⟩
       (l.length + 1) := by
   induction l generalizing acc v with
-  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+  | nil => exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond, List.nil_append, List.reverse_nil] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp; try omega)
-    (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_cmpF_eq (l : List Bool) (v : Rσ tmF) :
     Reaches (rTM tmF)
@@ -1993,15 +1886,15 @@ private lemma r_cmpF_eq (l : List Bool) (v : Rσ tmF) :
     have h1 : Reaches (rTM tmF)
         ⟨some (.inl .cmpF), v, rStk tmF [] [] [] [] [] [] [] (zF tmF)⟩
         ⟨some (.inl .cmpFNone), .inl none, rStk tmF [] [] [] [] [] [] [] (zF tmF)⟩ 1 :=
-      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
     have h2 : Reaches (rTM tmF)
         ⟨some (.inl .cmpFNone), .inl none, rStk tmF [] [] [] [] [] [] [] (zF tmF)⟩
         ⟨none, .inl none, rStk tmF [] [true] [] [] [] [] [] (zF tmF)⟩ 1 :=
-      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+      reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, Function.update, cond, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
     exact reaches_mono (reaches_trans h1 h2) (by omega)
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp; try omega)
-    cases b <;> (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl))))
+    cases b <;> (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, Bool.and_true, Bool.not_false, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl))))
 
 private lemma r_cmpF_ne (a b : List Bool) (v : Rσ tmF) (hne : a ≠ b) :
     Reaches (rTM tmF)
@@ -2016,11 +1909,11 @@ private lemma r_cmpF_ne (a b : List Bool) (v : Rσ tmF) (hne : a ≠ b) :
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .cmpF), v, rStk tmF [] [] [] [] [] [] (y :: ys) (zF tmF)⟩
           ⟨some (.inl .cmpFNone), .inl none, rStk tmF [] [] [] [] [] [] (y :: ys) (zF tmF)⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 : Reaches (rTM tmF)
           ⟨some (.inl .cmpFNone), .inl none, rStk tmF [] [] [] [] [] [] (y :: ys) (zF tmF)⟩
           ⟨some (.inl .clrFail), .inl (some y), rStk tmF [] [] [] [] [] [] ys (zF tmF)⟩ 1 :=
-        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, BitstringEncoding.toEncoding, cond] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
       have h3 := r_clrAll tmF [] [] [] [] ys [] (.inl (some y))
       simp only [List.map_nil, sngF_nil] at h3
       exact reaches_mono (reaches_trans h1 (reaches_trans h2 h3)) (by simp; try omega)
@@ -2030,7 +1923,7 @@ private lemma r_cmpF_ne (a b : List Bool) (v : Rσ tmF) (hne : a ≠ b) :
       have h1 : Reaches (rTM tmF)
           ⟨some (.inl .cmpF), v, rStk tmF [] [] [] (x :: xs) [] [] [] (zF tmF)⟩
           ⟨some (.inl .clrFail), .inl none, rStk tmF [] [] [] xs [] [] [] (zF tmF)⟩ 1 := by
-        cases x <;> exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+        cases x <;> exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, Bool.and_false, Bool.not_true, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
       have h2 := r_clrAll tmF [] xs [] [] [] [] (.inl none)
       simp only [List.map_nil, sngF_nil] at h2
       exact reaches_mono (reaches_trans h1 h2) (by simp; try omega)
@@ -2040,13 +1933,13 @@ private lemma r_cmpF_ne (a b : List Bool) (v : Rσ tmF) (hne : a ≠ b) :
         have h1 : Reaches (rTM tmF)
             ⟨some (.inl .cmpF), v, rStk tmF [] [] [] (x :: xs) [] [] (x :: ys) (zF tmF)⟩
             ⟨some (.inl .cmpF), .inl (some x), rStk tmF [] [] [] xs [] [] ys (zF tmF)⟩ 1 := by
-          cases x <;> exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+          cases x <;> exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, Bool.and_true, Bool.not_false, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
         have h2 := ih ys (.inl (some x)) (fun h => hne (by rw [h]))
         exact reaches_mono (reaches_trans h1 h2) (by simp; try omega)
       · have h1 : Reaches (rTM tmF)
             ⟨some (.inl .cmpF), v, rStk tmF [] [] [] (x :: xs) [] [] (y :: ys) (zF tmF)⟩
             ⟨some (.inl .clrFail), .inl (some y), rStk tmF [] [] [] xs [] [] ys (zF tmF)⟩ 1 := by
-          cases x <;> cases y <;> first | exact absurd rfl hxy | exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt', rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.map, Option.isSome, Option.getD, delimit, bitEncode, BitstringEncoding.toEncoding, List.map_nil, List.flatten_nil, Function.update, cond, Bool.cond_true, Bool.cond_false, List.cons_append, List.nil_append, List.reverse_nil, List.reverse_cons, Bool.and_true, Bool.and_false, Bool.true_and, Bool.false_and, Bool.not_true, Bool.not_false, Equiv.apply_symm_apply, reduceCtorEq, ↓reduceDIte, ↓reduceIte, dite_true, dite_false, ite_true, ite_false, zF] <;> (first | rfl | (apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, sngF, zF] <;> (try intro k) <;> (try (split <;> simp)) <;> (try rfl)))))
+          cases x <;> cases y <;> first | exact absurd rfl hxy | exact reaches_step (by (rw [rStep_inl] <;> simp only [rMainStmt, TM2.stepAux, rStk, readRσ, List.head?, List.tail, Option.isSome, Option.getD, BitstringEncoding.toEncoding, Function.update, cond, Bool.and_false, Bool.not_true, reduceCtorEq, ↓reduceDIte] <;> ((apply congrArg some; congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> (try rfl)))))
         have h2 := r_clrAll tmF [] xs [] [] ys [] (.inl (some y))
         simp only [List.map_nil, sngF_nil] at h2
         exact reaches_mono (reaches_trans h1 h2) (by simp; try omega)
@@ -2080,10 +1973,10 @@ private lemma isPolyTime_rFn {F : List Bool → List Bool} (hF : IsPolyTime F) :
       have hinit : initList (rTM tmF) (bitEncode (z, w)) =
           ⟨some (.inl .uZ), .inl none, rStk tmF (bitEncode (z, w)) [] [] [] [] [] [] (zF tmF)⟩ := by
         dsimp only [initList, rTM]
-        congr 1; apply rStk_ext <;> simp [rStk, Function.update, zF] <;> (try intro k) <;> rfl
+        congr 1; apply rStk_ext <;> simp [rStk, zF] <;> (try intro k) <;> rfl
       have hhalt_eq : ∀ b : Bool, rStk tmF [] [b] [] [] [] [] [] (zF tmF) =
           (haltList (rTM tmF) [b]).stk := fun b => by
-        apply rStk_ext <;> simp [rStk, haltList, Function.update, rTM, zF] <;> (try intro k) <;> rfl
+        apply rStk_ext <;> simp [rStk, haltList, rTM, zF] <;> (try intro k) <;> rfl
       have hPeval : P_time.eval L = (3 * M + 1) * tmF.time.eval (3 * L) + 40 * L + 80 := by
         simp [P_time, Polynomial.eval_comp]
       have hmain : Reaches (rTM tmF)
@@ -2097,7 +1990,7 @@ private lemma isPolyTime_rFn {F : List Bool → List Bool} (hF : IsPolyTime F) :
           rw [hr, ← hhalt_eq false]
           have h6 := r_uX_fail_aux tmF w.reverse z.length z [] (.inl none) le_rfl hux
           exact reaches_mono (reaches_trans hprefix h6) (by
-            simp only [len_bitEncode_list, List.length_reverse, List.length_nil, List.length_append] at *; omega)
+            simp only [len_bitEncode_list, List.length_reverse, List.length_nil] at *; omega)
         | some xy =>
           rcases xy with ⟨x, y⟩
           have hz_eq : z = delimit x ++ y := by
@@ -2146,7 +2039,7 @@ private lemma isPolyTime_rFn {F : List Bool → List Bool} (hF : IsPolyTime F) :
               constructor
               · intro k
                 let _ := tmF.tm.kDecidableEq
-                simp [rStk, sngF, zF, initList]
+                simp [rStk, sngF, initList]
                 by_cases hk : k = tmF.tm.k₀
                 · subst hk; simp only [Function.update, dite_true]; exact List.map_id _
                 · simp only [Function.update, hk, dite_false] <;> rfl
@@ -2165,7 +2058,7 @@ private lemma isPolyTime_rFn {F : List Bool → List Bool} (hF : IsPolyTime F) :
                 have h1' := hm_f.1 k'
                 change List.map id _ = _ at h1'; rw [List.map_id] at h1'
                 by_cases hk : k' = tmF.tm.k₁
-                · subst hk; simp [rStk, sngF, zF, haltList, Function.update] at h1' ⊢; exact h1'
+                · subst hk; simp [rStk, sngF, haltList, Function.update] at h1' ⊢; exact h1'
                 · simp [rStk, sngF, zF, haltList, Function.update, hk] at h1' ⊢; exact h1'
               | inp => exact hm_f.2 .inp (fun _ h => by cases h)
               | out => exact hm_f.2 .out (fun _ h => by cases h)

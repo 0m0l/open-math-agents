@@ -32,6 +32,11 @@ fi
 exec {GIT} "$@"
 """
 GH = f"""#!/bin/bash
+if [[ $2 == graphql ]]; then
+  cat >> "$HUB/../queries"; echo >> "$HUB/../queries"
+  [[ $GRAPH != 429 ]] || {{ echo "HTTP 429" >&2; exit 1; }}
+  echo "$ANSWER"; exit
+fi
 # GitHub's description of a file: repos/hub/contents/<path>?ref=<commit>
 [[ ${{NO_API:-}} != 1 ]] || {{ echo "gh: API rate limit exceeded (HTTP 403)" >&2; exit 1; }}
 if [[ $2 == rate_limit ]]; then echo "${{SPARE:-15000}}"; exit; fi
@@ -41,7 +46,7 @@ if [[ $4 == repos/hub/git/blobs/* ]]; then
   exit
 fi
 if [[ -n ${{ONCE:-}} && ! -e $ASKED.once ]]; then touch "$ASKED.once"; echo "gh: secondary rate limit (HTTP 429)" >&2; exit 1; fi
-file=${{2#repos/hub/contents/}} commit=${{2#*?ref=}}
+file=${{2#repos/*/contents/}} commit=${{2#*?ref=}}
 file=$(python3 -c 'import sys, urllib.parse as u; print(u.unquote(sys.argv[1]))' "${{file%?ref=*}}")
 echo "$file" >> "$ASKED"
 printf '%s\\t%s\\n' "$({GIT} -C "$HUB" cat-file -s "$commit:$file")" "$({GIT} -C "$HUB" rev-parse "$commit:$file")"
@@ -70,7 +75,7 @@ class Round(unittest.TestCase):
         git(self.hub, "config", "uploadpack.allowFilter", "true")
         git(self.hub, "config", "uploadpack.allowAnySHA1InWant", "true")
         for name in ("tools/batch_routes.py", "tools/batch_check.sh", "tools/lint.py", "tools/prooflen.py", "tools/proof_checkout.py",
-                     "tools/large_proofs.txt", ".github/batch_round.py"):
+                     "tools/large_proofs.txt", "tools/verify_writer_head.py", ".github/batch_round.py"):
             self.put(name, (ROOT / name).read_text())
         for name, text in {"data/catalog.json": "{}", "statements/Other.lean": "x", "reductions/Other.R1.lean": "x",
                            # a step's reduction, the statement it reduces, and a statement that one imports
@@ -484,6 +489,30 @@ class Round(unittest.TestCase):
         code, output, log = self.run_round()
         self.assertIn("1", {row[1] for row in self.rows()}, log)                             # its turn: however long
 
+    def test_retry_long_file_returns_after_week_without_resetting_attempts(self):
+        self.put('.github/merger-retry', '')
+        self.put('tools/merger_retry.py', (ROOT / 'tools/merger_retry.py').read_text())
+        git(self.hub, 'add', '-A'); git(self.hub, 'commit', '-qm', 'enable retries')
+        head = self.pull(1, 'proofs/P1.lean', text='-- long\n' * 2000)  # 2,001 lines with fixture header
+        now = int(time.time())
+        key = f'1:{head}:proofs/P1.lean'
+        row = dict(key=key, pr=1, head=head, file='proofs/P1.lean', run='91', observed=1,
+                   attempts=1, due=now - 1, queued_at=now - 300, status='batch_wait', failures=0, links=[], seen=[])
+        self.census()
+        (self.out / 'merger-retry.jsonl').write_text(json.dumps(row) + '\n')
+        code, output, log = self.run_round()
+        self.assertEqual((code, output.get('count')), (0, '0'), log)
+        self.assertIn('2,001 lines, set aside', log)
+        for age, count in ((6, '0'), (8, '1')):
+            (self.out / 'memory.tsv').write_text(f'1\t{head}\t0\t{now - age * 86400}\n')
+            (self.out / 'round-at').write_text('0\n')
+            code, output, log = self.run_round()
+            self.assertEqual((code, output.get('count')), (0, count), f'day {age}: {log}')
+        self.assertEqual(self.numbers(), [1])
+        self.assertEqual(json.loads((self.out / 'merger-retry.jsonl').read_text()), row)
+        reservation = json.loads((self.out / 'retry-batches.jsonl').read_text())
+        self.assertEqual((reservation['key'], reservation['attempt']), (key, 2))
+
     def test_refused_reads_are_asked_again(self):
         self.pull(1, "proofs/P1.lean")
         self.census()
@@ -673,6 +702,35 @@ fi
                 self.assertEqual((code, output["count"]), (0, "1"), log)
                 self.assertEqual(sum("--depth 2" in read for read in self.reads), 1)
                 self.assertEqual(self.tries(), {1: 1, 2: 1})
+
+    def test_only_a_verified_merge_only_recheck_enters_the_round(self):
+        head = self.pull(1, "proofs/P1.lean")
+        merge = git(self.hub, "rev-parse", "refs/pull/1/merge")
+        git(self.hub, "update-ref", "-d", "refs/pull/1/head")
+        self.pull(2, "proofs/P2.lean")
+        git(self.hub, "update-ref", "-d", "refs/pull/2/head")
+        self.pull(3, "proofs/P3.lean")
+        self.census(recheck=[(1, head, 0)])
+        answer = {"nameWithOwner": "o/r",
+                  "p1": dict(number=1, state="OPEN", isDraft=False, baseRefName="main",
+                             headRefOid=head, headRefName="branch", headRepository={"nameWithOwner": "u/r"},
+                             headRef=dict(name="branch", repository={"nameWithOwner": "u/r"}, target={"oid": head})),
+                  "m1": dict(oid=merge, parents=dict(totalCount=2, nodes=[{}, {"oid": head}]))}
+        for case in ("429", "malformed", "fork", "parent", "ok"):
+            (self.out / "round-at").write_text("0\n")
+            (self.out / "tried.tsv").write_text("")
+            reply = json.loads(json.dumps(answer))
+            if case == "fork":
+                reply["p1"]["headRef"]["target"]["oid"] = "0" * 40
+            if case == "parent":
+                reply["m1"]["parents"]["nodes"][1]["oid"] = "0" * 40
+            code, out, log = self.run_round(GITHUB_REPOSITORY="o/r", GRAPH=case,
+                                             ANSWER="[]" if case == "malformed" else json.dumps({"data": {"repository": reply}}))
+            self.assertEqual(code, 0, log)
+            self.assertEqual(self.numbers(), [1, 3] if case == "ok" else [3], log)
+            self.assertEqual((self.t / "queries").read_text().splitlines()[-1].count("pullRequest("), 1)
+        self.assertEqual(len((self.t / "queries").read_text().splitlines()), 5)
+        self.assertEqual(self.rows()[0][1:4], ["1", head, merge])
 
     def test_head_without_merge_ref_gets_a_deferred_record(self):
         head = self.pull(1, "proofs/P1.lean", merge=False)

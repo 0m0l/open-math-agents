@@ -113,16 +113,22 @@ for switch in unset 0 1; do
 done
 
 # Settings must reach actual child processes, without printing their values.
+unset OMA_PUBLISHER_FETCH_HEADS
+eval "$settings" > "$ROOT/log"
+[[ ! -s $ROOT/log ]]
+bash -c '[[ ! ${OMA_PUBLISHER_FETCH_HEADS+x} ]]'  # Exporting an unset knob must not opt in.
 OMA_LANE_OBJECT_ENDPOINT=fixture-endpoint
 OMA_LANE_OBJECT_BUCKET=fixture-bucket
 OMA_LANE_OBJECT_PREFIX=fixture-prefix
-export -n OMA_LANE_OBJECT_ENDPOINT OMA_LANE_OBJECT_BUCKET OMA_LANE_OBJECT_PREFIX
+OMA_PUBLISHER_FETCH_HEADS=200
+export -n OMA_LANE_OBJECT_ENDPOINT OMA_LANE_OBJECT_BUCKET OMA_LANE_OBJECT_PREFIX OMA_PUBLISHER_FETCH_HEADS
 eval "$settings" > "$ROOT/log"
 [[ ! -s $ROOT/log ]]
 bash -c '[[ $OMA_LANE_OBJECT_ENDPOINT == fixture-endpoint &&
             $OMA_LANE_OBJECT_BUCKET == fixture-bucket &&
-            $OMA_LANE_OBJECT_PREFIX == fixture-prefix ]]'
-echo 'merger loop startup: 20 cases passed (19 barrier cases plus child exports)'
+            $OMA_LANE_OBJECT_PREFIX == fixture-prefix &&
+            $OMA_PUBLISHER_FETCH_HEADS == 200 ]]'
+echo 'merger loop startup: 21 cases passed (19 barrier cases plus unset knob and child exports)'
 
 # Carry the fully finalized prefix to replacement runners only in mirror mode.
 save_cursor=$(sed -n '/^  local FINAL_CURSOR=()/,/^  fi$/p' "$loop")

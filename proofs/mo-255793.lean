@@ -1,350 +1,246 @@
 import OMAStatements.S_mo_255793
 
-open Set Metric OMA.S_mo_255793
+open Set OMA.S_mo_255793
 
-namespace OMA.P_mo_255793
+namespace NoncompactnessProof
 
-lemma dist_le_twice {E : Type} [MetricSpace E] {x y z : E} {r : ℝ}
-    (hx : dist x z ≤ r) (hy : dist y z ≤ r) : dist x y ≤ 2 * r := by
-  have ht := dist_triangle_right x y z
-  linarith
+variable {X : Type} [MetricSpace X] {s : Set X}
 
-lemma ball_to_diameter {E : Type} [MetricSpace E] {s : Set E} {r : ℝ}
-    (h : BallCover s r) : DiameterCover s (2 * r) := by
-  obtain ⟨C, hC, hc⟩ := h
-  refine ⟨(fun c => closedBall c r) '' C, hC.image _, ?_, ?_⟩
-  · intro x hx
-    obtain ⟨c, hcC, hxc⟩ := hc x hx
-    exact ⟨closedBall c r, ⟨c, hcC, rfl⟩, hxc⟩
-  · rintro A ⟨c, _, rfl⟩ x hx y hy
-    exact dist_le_twice hx hy
+private lemma diamExists (hs : Bornology.IsBounded s) :
+    {r | 0 ≤ r ∧ DiameterCover s r}.Nonempty := by
+  obtain ⟨b, hb⟩ := Metric.isBounded_iff.mp hs
+  refine ⟨max 0 b, le_max_left _ _, {s}, finite_singleton _, ?_, ?_⟩
+  · exact fun x hx => ⟨s, rfl, hx⟩
+  · rintro A (rfl : A = s) x hx y hy
+    exact (hb hx hy).trans (le_max_right _ _)
 
-lemma ball_exists {E : Type} [MetricSpace E] {s : Set E} {c : E}
-    (hs : Bornology.IsBounded s) : ∃ r, 0 ≤ r ∧ BallCover s r := by
-  obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall c).mp hs
-  refine ⟨max r 0, le_max_right _ _, {c}, finite_singleton c, ?_⟩
-  exact fun x hx => ⟨c, rfl, le_trans (hr hx) (le_max_left _ _)⟩
+private lemma ballsExist [Nonempty X] (hs : Bornology.IsBounded s) :
+    {r | 0 ≤ r ∧ BallCover s r}.Nonempty := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨b, hb⟩ := (Metric.isBounded_iff_subset_closedBall x).mp hs
+  exact ⟨max 0 b, le_max_left _ _, {x}, finite_singleton _, fun y hy =>
+    ⟨x, rfl, (Metric.mem_closedBall.mp (hb hy)).trans (le_max_right _ _)⟩⟩
 
-lemma beta_bdd {E : Type} [MetricSpace E] {s : Set E} {c : E}
-    (hs : Bornology.IsBounded s) :
-    BddAbove (({0} : Set ℝ) ∪ {r | 0 ≤ r ∧ Separated s r}) := by
-  obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall c).mp hs
-  refine ⟨2 * max r 0, ?_⟩
-  rintro a (ha | ha)
-  · rw [mem_singleton_iff.mp ha]
-    positivity
-  · obtain ⟨_, f, hf, hdist⟩ := ha
-    have hbound : dist (f 0) (f 1) ≤ 2 * r := dist_le_twice (hr (hf 0)) (hr (hf 1))
-    have hlt := hdist 0 1 (by decide)
-    linarith [le_max_left r 0]
+private lemma sepBound (hs : Bornology.IsBounded s) :
+    BddAbove ({0} ∪ {r | 0 ≤ r ∧ Separated s r}) := by
+  obtain ⟨b, hb⟩ := Metric.isBounded_iff.mp hs
+  refine ⟨max 0 b, ?_⟩
+  rintro r (hr | ⟨_, f, hf, h⟩)
+  · exact (mem_singleton_iff.mp hr).le.trans (le_max_left _ _)
+  · exact (h 0 1 zero_ne_one).le.trans ((hb (hf 0) (hf 1)).trans (le_max_right _ _))
 
-lemma measure_nonneg {E : Type} [MetricSpace E] (s : Set E) (φ : MeasureKind) :
+private lemma nonneg (φ : MeasureKind) (hs : Bornology.IsBounded s) :
     0 ≤ measure φ s := by
-  cases φ
-  · exact Real.sInf_nonneg fun _ h => h.1
-  · exact Real.sSup_nonneg' ⟨0, Or.inl rfl, le_rfl⟩
-  · exact Real.sInf_nonneg fun _ h => h.1
+  cases φ with
+  | kuratowski => exact Real.sInf_nonneg fun _ h => h.1
+  | hausdorff => exact Real.sInf_nonneg fun _ h => h.1
+  | istratescu => exact le_csSup (sepBound hs) (Or.inl rfl)
 
-lemma diameter_above {E : Type} [MetricSpace E] {s : Set E} {c : E}
-    (hs : Bornology.IsBounded s) {r : ℝ} (hr : measure .kuratowski s < r) :
-    DiameterCover s r := by
-  obtain ⟨b, hb, hbC⟩ := ball_exists (c := c) hs
-  have hn : {a | 0 ≤ a ∧ DiameterCover s a}.Nonempty :=
-    ⟨2 * b, mul_nonneg (by norm_num) hb, ball_to_diameter hbC⟩
-  obtain ⟨a, ⟨_, C, hC, hh, hd⟩, ha⟩ := exists_lt_of_csInf_lt hn hr
-  exact ⟨C, hC, hh, fun A hA x hx y hy => (hd A hA x hx y hy).trans ha.le⟩
+private lemma repeatLabel {α : Type} {C : Set α} (hC : C.Finite) (P : ℕ → α → Prop)
+    (h : ∀ i, ∃ a ∈ C, P i a) :
+    ∃ i j, i ≠ j ∧ ∃ a ∈ C, P i a ∧ P j a := by
+  have : Finite C := hC.to_subtype
+  have he : ∀ i, ∃ a : C, P i a.val := by
+    intro i
+    obtain ⟨a, ha, hp⟩ := h i
+    exact ⟨⟨a, ha⟩, hp⟩
+  choose c hc using he
+  obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite c
+  exact ⟨i, j, hij, c i, (c i).property, hc i, by rw [heq]; exact hc j⟩
 
-lemma ball_above {E : Type} [MetricSpace E] {s : Set E} {c : E}
-    (hs : Bornology.IsBounded s) {r : ℝ} (hr : measure .hausdorff s < r) :
-    BallCover s r := by
-  obtain ⟨a, ⟨_, C, hC, hh⟩, ha⟩ :=
-    exists_lt_of_csInf_lt (show {a | 0 ≤ a ∧ BallCover s a}.Nonempty from ball_exists (c := c) hs) hr
-  refine ⟨C, hC, fun x hx => ?_⟩
-  obtain ⟨y, hy, hd⟩ := hh x hx
-  exact ⟨y, hy, hd.trans ha.le⟩
-
-lemma measure_le_diameter {E : Type} [MetricSpace E] {s : Set E} {r : ℝ}
-    (hr : 0 ≤ r) (h : DiameterCover s r) : measure .kuratowski s ≤ r :=
-  csInf_le ⟨0, fun _ h => h.1⟩ ⟨hr, h⟩
-
-lemma measure_le_ball {E : Type} [MetricSpace E] {s : Set E} {r : ℝ}
-    (hr : 0 ≤ r) (h : BallCover s r) : measure .hausdorff s ≤ r :=
-  csInf_le ⟨0, fun _ h => h.1⟩ ⟨hr, h⟩
-
-lemma separation_le_beta {E : Type} [MetricSpace E] {s : Set E} {c : E}
-    (hs : Bornology.IsBounded s) {r : ℝ} (hr : 0 ≤ r) (h : Separated s r) :
-    r ≤ measure .istratescu s :=
-  le_csSup (beta_bdd (c := c) hs) (Or.inr ⟨hr, h⟩)
-
-lemma positive_of_separated {E : Type} [MetricSpace E] {s : Set E} {c : E}
-    (hs : Bornology.IsBounded s) {r : ℝ} (hr : 0 < r) (h : Separated s r)
-    (φ : MeasureKind) : 0 < measure φ s := by
-  classical
-  have hn : ¬ DiameterCover s r := by
-    rintro ⟨C, hC, hc, hd⟩
-    obtain ⟨f, hf, hsep⟩ := h
-    choose A hA hx using fun i => hc (f i) (hf i)
-    let : Finite C := hC
-    obtain ⟨i, j, hij, he⟩ :=
-      Finite.exists_ne_map_eq_of_infinite (fun i : ℕ => (⟨A i, hA i⟩ : C))
-    have he' : A i = A j := congrArg Subtype.val he
-    exact (hsep i j hij).not_ge
-      (hd (A i) (hA i) (f i) (hx i) (f j) (he'.symm ▸ hx j))
-  cases φ
-  · exact hr.trans_le (le_of_not_gt fun hlt => hn (diameter_above (c := c) hs hlt))
-  · exact hr.trans_le (separation_le_beta (c := c) hs hr.le h)
-  · have hlow : r / 2 ≤ measure .hausdorff s := by
-      apply le_of_not_gt
-      intro hlt
-      have hD := ball_to_diameter (ball_above (c := c) hs hlt)
-      rw [show 2 * (r / 2) = r by ring] at hD
-      exact hn hD
-    exact (half_pos hr).trans_le hlow
-
-lemma separated_of_not_totallyBounded {E : Type} [MetricSpace E] {s : Set E}
-    (hs : ¬ TotallyBounded s) : ∃ r, 0 < r ∧ Separated s r := by
-  classical
-  rw [Metric.totallyBounded_iff] at hs
-  push Not at hs
-  obtain ⟨a, ha, hn⟩ := hs
-  refine ⟨a / 2, half_pos ha, ?_⟩
-  have hb : ∀ C : Finset E, (∀ x ∈ C, x ∈ s) →
-      ∃ y ∈ s, ∀ x ∈ C, a / 2 < dist x y := by
-    intro C _
-    obtain ⟨y, hy, hyC⟩ := Set.not_subset.mp (hn (C : Set E) C.finite_toSet)
-    refine ⟨y, hy, fun x hx => ?_⟩
-    have hxy : a ≤ dist y x := by
-      apply le_of_not_gt
-      intro hd
-      exact hyC (mem_iUnion₂.mpr ⟨x, hx, hd⟩)
-    rw [dist_comm]
+private lemma positive [Nonempty X] (φ : MeasureKind) (hs : Bornology.IsBounded s)
+    (hnt : ¬ TotallyBounded s) : 0 < measure φ s := by
+  rw [Metric.totallyBounded_iff] at hnt
+  push Not at hnt
+  obtain ⟨ε, hε, hcov⟩ := hnt
+  have step : ∀ t : Finset X, (∀ x ∈ t, x ∈ s) →
+      ∃ y ∈ s, ∀ x ∈ t, ε ≤ dist x y := by
+    intro t _
+    by_contra h
+    push Not at h
+    apply hcov (t : Set X) t.finite_toSet
+    intro y hy
+    obtain ⟨x, hx, hxy⟩ := h y hy
+    exact mem_iUnion₂.mpr ⟨x, hx, Metric.mem_ball.mpr (by rwa [dist_comm])⟩
+  obtain ⟨f, hf, hd⟩ := exists_seq_of_forall_finset_exists (fun x => x ∈ s)
+    (fun x y => ε ≤ dist x y) step
+  have sep : ∀ i j, i ≠ j → ε ≤ dist (f i) (f j) := by
+    intro i j hij
+    rcases lt_or_gt_of_ne hij with h | h
+    · exact hd i j h
+    · rw [dist_comm]; exact hd j i h
+  cases φ with
+  | kuratowski =>
+    refine hε.trans_le (le_csInf (diamExists hs) ?_)
+    rintro r ⟨_, C, hC, hc, hdiam⟩
+    obtain ⟨i, j, hij, A, ha, hi, hj⟩ :=
+      repeatLabel hC (fun i A => f i ∈ A) (fun i => hc _ (hf i))
+    exact (sep i j hij).trans (hdiam A ha _ hi _ hj)
+  | hausdorff =>
+    refine (half_pos hε).trans_le (le_csInf (ballsExist hs) ?_)
+    rintro r ⟨_, C, hC, hc⟩
+    obtain ⟨i, j, hij, c, _, hi, hj⟩ :=
+      repeatLabel hC (fun i c => dist (f i) c ≤ r) (fun i => hc _ (hf i))
+    have h := (sep i j hij).trans (dist_triangle_right (f i) (f j) c)
     linarith
-  obtain ⟨f, hf, hdist⟩ := exists_seq_of_forall_finset_exists (· ∈ s)
-    (fun x y => a / 2 < dist x y) hb
-  refine ⟨f, hf, fun i j hij => ?_⟩
-  rcases lt_or_gt_of_ne hij with hlt | hgt
-  · exact hdist i j hlt
-  · rw [dist_comm]
-    exact hdist j i hgt
-
-section Operator
+  | istratescu =>
+    exact (half_pos hε).trans_le (le_csSup (sepBound hs)
+      (Or.inr ⟨(half_pos hε).le, f, hf, fun i j hij => (half_lt_self hε).trans_le (sep i j hij)⟩))
 
 variable {E F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {T K : E →L[ℝ] F} {k : ℝ} {u : Set E}
 
-lemma compact_ball_cover {K : E →L[ℝ] F} (hK : IsCompactOperator K) {s : Set E}
-    (hs : Bornology.IsBounded s) {δ : ℝ} (hδ : 0 < δ) : BallCover (K '' s) δ := by
-  obtain ⟨C, hC, hsub⟩ := hK.image_subset_compact_of_bounded (f := K.toLinearMap) hs
-  obtain ⟨D, hD, hd⟩ := Metric.totallyBounded_iff.mp hC.totallyBounded δ hδ
-  refine ⟨D, hD, fun x hx => ?_⟩
-  obtain ⟨y, hy, hyx⟩ := mem_iUnion₂.mp (hd (hsub hx))
-  exact ⟨y, hy, hyx.le⟩
+private lemma estimate (hk : ‖T - K‖ ≤ k) (x y : E) (d : F) :
+    dist (T x) ((T - K) y + d) ≤ k * dist x y + dist (K x) d := by
+  rw [dist_eq_norm, dist_eq_norm x y, dist_eq_norm (K x) d]
+  have he : T x - ((T - K) y + d) = (T - K) (x - y) + (K x - d) := by
+    simp only [sub_apply, map_sub]
+    abel
+  rw [he]
+  exact (norm_add_le _ _).trans (add_le_add
+    (((T - K).le_opNorm _).trans (mul_le_mul_of_nonneg_right hk (norm_nonneg _))) le_rfl)
 
-lemma dist_split (T K : E →L[ℝ] F) (x y : E) :
-    dist (T x) (T y) ≤ ‖T - K‖ * dist x y + dist (K x) (K y) := by
-  have hsplit (z : E) : T z = (T - K) z + K z := by
-    simp
-  calc
-    dist (T x) (T y) = dist ((T - K) x + K x) ((T - K) y + K y) := by
-      rw [← hsplit x, ← hsplit y]
-    _ ≤ dist ((T - K) x) ((T - K) y) + dist (K x) (K y) := dist_add_add_le _ _ _ _
-    _ ≤ _ := add_le_add ((T - K).dist_le_opNorm x y) le_rfl
+private lemma pairEstimate (hk : ‖T - K‖ ≤ k) (x y : E) :
+    dist (T x) (T y) ≤ k * dist x y + dist (K x) (K y) := by
+  simpa only [sub_apply, sub_add_cancel] using estimate hk x y (K y)
 
-lemma transfer_diameter (T K : E →L[ℝ] F) {s : Set E} {r δ : ℝ}
-    (hin : DiameterCover s r) (hK : BallCover (K '' s) δ) :
-    DiameterCover (T '' s) (‖T - K‖ * r + 2 * δ) := by
-  obtain ⟨C, hC, hc, hcdiam⟩ := hin
-  obtain ⟨D, hD, hd⟩ := hK
-  let part (A : Set E) (c : F) := T '' {x ∈ s ∩ A | dist (K x) c ≤ δ}
-  refine ⟨image2 part C D, Set.Finite.image2 part hC hD, ?_, ?_⟩
+private lemma diamEstimate (hk : ‖T - K‖ ≤ k) (hk0 : 0 < k)
+    (ht : TotallyBounded (K '' u)) (hu : Bornology.IsBounded u) :
+    measure .kuratowski (T '' u) ≤ k * measure .kuratowski u := by
+  rw [← div_le_iff₀' hk0]
+  refine le_csInf (diamExists hu) ?_
+  rintro r ⟨hr, C, hC, hc, hdiam⟩
+  rw [div_le_iff₀' hk0]
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  obtain ⟨D, hD, hd⟩ := Metric.totallyBounded_iff.mp ht (ε / 2) (half_pos hε)
+  let B : Set E × F → Set F := fun p => T '' (p.1 ∩ K ⁻¹' Metric.ball p.2 (ε / 2))
+  refine csInf_le ⟨0, fun _ h => h.1⟩
+    ⟨by positivity, B '' (C ×ˢ D), (hC.prod hD).image B, ?_, ?_⟩
   · rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨A, hA, hxA⟩ := hc x hx
-    obtain ⟨c, hcD, hxc⟩ := hd (K x) ⟨x, hx, rfl⟩
-    exact ⟨part A c, mem_image2_of_mem hA hcD, ⟨x, ⟨⟨hx, hxA⟩, hxc⟩, rfl⟩⟩
-  · rintro B ⟨A, hA, c, _, rfl⟩ _ ⟨x, ⟨⟨_, hxA⟩, hxc⟩, rfl⟩
-      _ ⟨y, ⟨⟨_, hyA⟩, hyc⟩, rfl⟩
-    exact (dist_split T K x y).trans
-      (add_le_add (mul_le_mul_of_nonneg_left (hcdiam A hA x hxA y hyA) (norm_nonneg _))
-        (dist_le_twice hxc hyc))
+    obtain ⟨A, ha, hxa⟩ := hc x hx
+    obtain ⟨d, hdD, hxd⟩ := mem_iUnion₂.mp (hd (mem_image_of_mem K hx))
+    exact ⟨B (A, d), ⟨(A, d), ⟨ha, hdD⟩, rfl⟩, x, ⟨hxa, hxd⟩, rfl⟩
+  · rintro _ ⟨⟨A, d⟩, ⟨ha, _⟩, rfl⟩ _ ⟨x, ⟨hxa, hxd⟩, rfl⟩ _ ⟨y, ⟨hya, hyd⟩, rfl⟩
+    have hxy : dist (K x) (K y) ≤ ε := by
+      calc
+        _ ≤ dist (K x) d + dist (K y) d := dist_triangle_right _ _ _
+        _ ≤ ε / 2 + ε / 2 := add_le_add (Metric.mem_ball.mp hxd).le (Metric.mem_ball.mp hyd).le
+        _ = ε := add_halves _
+    exact (pairEstimate hk x y).trans
+      (add_le_add (mul_le_mul_of_nonneg_left (hdiam A ha x hxa y hya) hk0.le) hxy)
 
-lemma transfer_ball (T K : E →L[ℝ] F) {s : Set E} {r δ : ℝ}
-    (hin : BallCover s r) (hK : BallCover (K '' s) δ) :
-    BallCover (T '' s) (‖T - K‖ * r + δ) := by
-  obtain ⟨C, hC, hc⟩ := hin
-  obtain ⟨D, hD, hd⟩ := hK
-  let center (a : E) (b : F) := (T - K) a + b
-  refine ⟨image2 center C D, Set.Finite.image2 center hC hD, ?_⟩
+private lemma ballEstimate (hk : ‖T - K‖ ≤ k) (hk0 : 0 < k)
+    (ht : TotallyBounded (K '' u)) (hu : Bornology.IsBounded u) :
+    measure .hausdorff (T '' u) ≤ k * measure .hausdorff u := by
+  rw [← div_le_iff₀' hk0]
+  refine le_csInf (ballsExist hu) ?_
+  rintro r ⟨hr, C, hC, hc⟩
+  rw [div_le_iff₀' hk0]
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  obtain ⟨D, hD, hd⟩ := Metric.totallyBounded_iff.mp ht ε hε
+  let b : E × F → F := fun p => (T - K) p.1 + p.2
+  refine csInf_le ⟨0, fun _ h => h.1⟩
+    ⟨by positivity, b '' (C ×ˢ D), (hC.prod hD).image b, ?_⟩
   rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨a, ha, hxa⟩ := hc x hx
-  obtain ⟨b, hb, hxb⟩ := hd (K x) ⟨x, hx, rfl⟩
-  refine ⟨center a b, mem_image2_of_mem ha hb, ?_⟩
-  have he : T x = (T - K) x + K x := by simp
-  calc
-    dist (T x) (center a b) =
-        dist ((T - K) x + K x) ((T - K) a + b) :=
-      congrArg (fun z => dist z (center a b)) he
-    _ ≤ dist ((T - K) x) ((T - K) a) + dist (K x) b := dist_add_add_le _ _ _ _
-    _ ≤ _ := add_le_add (((T - K).dist_le_opNorm x a).trans
-      (mul_le_mul_of_nonneg_left hxa (norm_nonneg _))) hxb
+  obtain ⟨c, hcC, hxc⟩ := hc x hx
+  obtain ⟨d, hdD, hxd⟩ := mem_iUnion₂.mp (hd (mem_image_of_mem K hx))
+  exact ⟨b (c, d), ⟨(c, d), ⟨hcC, hdD⟩, rfl⟩, (estimate hk x c d).trans
+    (add_le_add (mul_le_mul_of_nonneg_left hxc hk0.le) (Metric.mem_ball.mp hxd).le)⟩
 
-lemma transfer_separation (T K : E →L[ℝ] F) {s : Set E} {r δ : ℝ}
-    (hK : BallCover (K '' s) δ) (hout : Separated (T '' s) (‖T - K‖ * r + 2 * δ)) :
-    Separated s r := by
-  classical
-  obtain ⟨f, hf, hdist⟩ := hout
-  obtain ⟨C, hC, hc⟩ := hK
-  choose x hx he using hf
-  choose a ha hd using fun i => hc (K (x i)) ⟨x i, hx i, rfl⟩
-  let color (i : ℕ) : C := ⟨a i, ha i⟩
-  let : Finite C := hC
-  obtain ⟨b, hb⟩ := Finite.exists_infinite_fiber color
-  let g := hb.natEmbedding _
-  refine ⟨fun i => x (g i).val, fun i => hx _, fun i j hij => ?_⟩
-  let u := (g i).val
-  let v := (g j).val
-  have huv : u ≠ v := fun h => hij (g.injective (Subtype.ext h))
-  have hsame : a u = a v := by
-    have hu : color u = b := (g i).property
-    have hv : color v = b := (g j).property
-    exact congrArg Subtype.val (hu.trans hv.symm)
-  have hk : dist (K (x u)) (K (x v)) ≤ 2 * δ :=
-    dist_le_twice (hd u) (hsame ▸ hd v)
-  have hbig := hdist u v huv
-  rw [← he u, ← he v] at hbig
-  change r < dist (x u) (x v)
-  apply lt_of_not_ge
-  intro hle
-  have hm := mul_le_mul_of_nonneg_left hle (norm_nonneg (T - K))
-  linarith [dist_split T K (x u) (x v)]
+private lemma sepEstimate (hk : ‖T - K‖ ≤ k) (hk0 : 0 < k)
+    (ht : IsCompact (closure (K '' u))) (hu : Bornology.IsBounded u) :
+    measure .istratescu (T '' u) ≤ k * measure .istratescu u := by
+  refine csSup_le ⟨0, Or.inl rfl⟩ ?_
+  rintro r (hr | ⟨_, f, hf, hsep⟩)
+  · rw [mem_singleton_iff.mp hr]
+    exact mul_nonneg hk0.le (nonneg _ hu)
+  by_contra! h
+  obtain ⟨a, ha, har⟩ := exists_between ((lt_div_iff₀' hk0).mpr h)
+  have he : 0 < r - k * a := sub_pos.mpr ((lt_div_iff₀' hk0).mp har)
+  choose g hg heq using hf
+  obtain ⟨z, _, v, hv, hlim⟩ := ht.tendsto_subseq
+    (x := fun i => K (g i)) (fun i => subset_closure (mem_image_of_mem K (hg i)))
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hlim.cauchySeq _ he
+  apply ha.not_ge
+  refine le_csSup (sepBound hu) (Or.inr ⟨(nonneg .istratescu hu).trans ha.le,
+    fun i => g (v (N + i)), fun i => hg _, ?_⟩)
+  intro i j hij
+  have hd : dist (K (g (v (N + i)))) (K (g (v (N + j)))) < r - k * a :=
+    hN (N + i) (Nat.le_add_right _ _) (N + j) (Nat.le_add_right _ _)
+  have hne : v (N + i) ≠ v (N + j) := hv.injective.ne (by omega)
+  have hpair := pairEstimate hk (g (v (N + i))) (g (v (N + j)))
+  rw [heq, heq] at hpair
+  apply lt_of_mul_lt_mul_left _ hk0.le
+  linarith only [hd, hsep _ _ hne, hpair]
 
-lemma le_of_linear_error {a b c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ e > 0, a ≤ c * (b + e) + 2 * e) : a ≤ c * b := by
-  apply le_of_forall_pos_le_add
-  intro e he
-  have hn : 0 < c + 2 := by linarith
-  calc
-    a ≤ c * (b + e / (c + 2)) + 2 * (e / (c + 2)) :=
-      h _ (div_pos he hn)
-    _ = c * b + (e / (c + 2)) * (c + 2) := by ring
-    _ = c * b + e := by rw [div_mul_cancel₀ _ hn.ne']
+private lemma admissibleAbove (φ : MeasureKind) (hK : IsCompactOperator K)
+    (hk : ‖T - K‖ < k) : Admissible φ T k := by
+  have hk0 := (norm_nonneg _).trans_lt hk
+  refine ⟨hk0, fun u hu => ?_⟩
+  have ht := hK.isCompact_closure_image_of_bounded hu
+  cases φ with
+  | kuratowski => exact diamEstimate hk.le hk0 (ht.totallyBounded.subset subset_closure) hu
+  | hausdorff => exact ballEstimate hk.le hk0 (ht.totallyBounded.subset subset_closure) hu
+  | istratescu => exact sepEstimate hk.le hk0 ht hu
 
-lemma measure_image_le (T K : E →L[ℝ] F) (hK : IsCompactOperator K)
-    (φ : MeasureKind) {s : Set E} (hs : Bornology.IsBounded s) :
-    measure φ (T '' s) ≤ ‖T - K‖ * measure φ s := by
-  apply le_of_linear_error (norm_nonneg _)
-  intro e he
-  have hKcover := compact_ball_cover hK hs he
-  have hr : 0 ≤ measure φ s + e := add_nonneg (measure_nonneg s φ) he.le
-  have hr' : measure φ s < measure φ s + e := lt_add_of_pos_right _ he
-  cases φ
-  · exact measure_le_diameter (by positivity)
-      (transfer_diameter T K (diameter_above (c := 0) hs hr') hKcover)
-  · have ht := T.lipschitz.isBounded_image hs
-    apply csSup_le (show (({0} : Set ℝ) ∪ {r | 0 ≤ r ∧ Separated (T '' s) r}).Nonempty
-      from ⟨0, Or.inl rfl⟩)
-    rintro a (ha | ha)
-    · rw [mem_singleton_iff.mp ha]
-      positivity
-    · apply le_of_not_gt
-      intro hlt
-      obtain ⟨f, hf, hd⟩ := ha.2
-      have hout : Separated (T '' s) (‖T - K‖ * (measure .istratescu s + e) + 2 * e) :=
-        ⟨f, hf, fun i j hij => hlt.trans (hd i j hij)⟩
-      exact hr'.not_ge (separation_le_beta (c := 0) hs hr (transfer_separation T K hKcover hout))
-  · have hb := measure_le_ball (by positivity)
-      (transfer_ball T K (ball_above (c := 0) hs hr') hKcover)
-    linarith
-
-lemma coefficient_nonneg (T : E →L[ℝ] F) (φ : MeasureKind) : 0 ≤ coefficient φ T :=
-  Real.sInf_nonneg fun _ h => h.1.le
-
-lemma admissible_of_gt (T K : E →L[ℝ] F) (hK : IsCompactOperator K)
-    (φ : MeasureKind) {k : ℝ} (hk : ‖T - K‖ < k) : Admissible φ T k :=
-  ⟨(norm_nonneg _).trans_lt hk, fun s hs => (measure_image_le T K hK φ hs).trans
-    (mul_le_mul_of_nonneg_right hk.le (measure_nonneg s φ))⟩
-
-lemma coefficient_le_remainder (T K : E →L[ℝ] F) (hK : IsCompactOperator K)
-    (φ : MeasureKind) : coefficient φ T ≤ ‖T - K‖ := by
-  apply le_of_forall_pos_le_add
-  intro e he
+private lemma coeffBound (φ : MeasureKind) (T K : E →L[ℝ] F) (hK : IsCompactOperator K) :
+    coefficient φ T ≤ ‖T - K‖ := by
+  refine le_of_forall_pos_le_add fun ε hε => ?_
   exact csInf_le ⟨0, fun _ h => h.1.le⟩
-    (admissible_of_gt T K hK φ (lt_add_of_pos_right _ he))
+    (admissibleAbove φ hK (lt_add_of_pos_right _ hε))
 
-lemma essential_norm_nonempty (T : E →L[ℝ] F) :
+private lemma normSet (T : E →L[ℝ] F) :
     {r | ∃ K : E →L[ℝ] F, IsCompactOperator K ∧ r = ‖T - K‖}.Nonempty :=
-  ⟨‖T - 0‖, 0, isCompactOperator_zero, rfl⟩
+  ⟨‖T‖, 0, isCompactOperator_zero, by simp⟩
 
-lemma essential_norm_bdd (T : E →L[ℝ] F) :
-    BddBelow {r | ∃ K : E →L[ℝ] F, IsCompactOperator K ∧ r = ‖T - K‖} := by
-  refine ⟨0, ?_⟩
-  rintro _ ⟨K, _, rfl⟩
-  exact norm_nonneg _
+private lemma positiveCoeff [CompleteSpace F] (T : E →L[ℝ] F) (φ : MeasureKind)
+    (hn : ¬ IsCompactOperator T) : 0 < coefficient φ T := by
+  let B := Metric.closedBall (0 : E) 1
+  have hb : Bornology.IsBounded B := Metric.isBounded_closedBall
+  have hnt : ¬ TotallyBounded (T '' B) := by
+    intro ht
+    apply hn
+    apply (isCompactOperator_iff_isCompact_closure_image_closedBall T.toLinearMap zero_lt_one).mpr
+    exact isCompact_iff_totallyBounded_isComplete.mpr ⟨ht.closure, isClosed_closure.isComplete⟩
+  have hp := positive φ (T.lipschitz.isBounded_image hb) hnt
+  have hd : 0 < measure φ B + 1 := add_pos_of_nonneg_of_pos (nonneg φ hb) zero_lt_one
+  have ne : {k | Admissible φ T k}.Nonempty :=
+    ⟨‖T - 0‖ + 1, admissibleAbove φ (K := 0) isCompactOperator_zero (lt_add_one _)⟩
+  refine (div_pos hp hd).trans_le (le_csInf ne ?_)
+  rintro k ⟨hk, h⟩
+  exact (div_le_iff₀ hd).mpr ((h B hb).trans
+    (mul_le_mul_of_nonneg_left (lt_add_one _).le hk.le))
 
-lemma coefficient_le_essential (T : E →L[ℝ] F) (φ : MeasureKind) :
-    coefficient φ T ≤ essentialNorm T := by
-  apply le_csInf (essential_norm_nonempty T)
-  rintro _ ⟨K, hK, rfl⟩
-  exact coefficient_le_remainder T K hK φ
+end NoncompactnessProof
 
-lemma essential_le_norm (T : E →L[ℝ] F) : essentialNorm T ≤ ‖T‖ := by
-  apply csInf_le (essential_norm_bdd T)
-  exact ⟨0, isCompactOperator_zero, by simp⟩
-
-lemma coefficient_pos_iff [CompleteSpace F] (T : E →L[ℝ] F) (φ : MeasureKind) :
-    0 < coefficient φ T ↔ ¬ IsCompactOperator T := by
-  constructor
-  · intro h hp
-    have hz := coefficient_le_remainder T T hp φ
-    exact h.not_ge (by simpa using hz)
-  · intro h
-    let B : Set E := closedBall 0 1
-    have hB : Bornology.IsBounded B := isBounded_closedBall
-    have hn : ¬ TotallyBounded (T '' B) := by
-      intro ht
-      exact h ((isCompactOperator_iff_isCompact_closure_image_closedBall T.toLinearMap
-        (show (0 : ℝ) < 1 by norm_num)).mpr (ht.closure.isCompact_of_isClosed isClosed_closure))
-    obtain ⟨r, hr, hsep⟩ := separated_of_not_totallyBounded hn
-    have hpos := positive_of_separated (c := 0) (T.lipschitz.isBounded_image hB) hr hsep φ
-    have hadm : {k | Admissible φ T k}.Nonempty := by
-      refine ⟨‖T - 0‖ + 1, admissible_of_gt T 0 isCompactOperator_zero φ ?_⟩
-      linarith
-    obtain ⟨k, hk⟩ := hadm
-    have hkBound := hk.2 B hB
-    have hm : 0 < measure φ B := by
-      by_contra! hm
-      have hn := mul_nonpos_of_nonneg_of_nonpos hk.1.le hm
-      linarith
-    refine (div_pos hpos hm).trans_le (le_csInf ⟨k, hk⟩ ?_)
-    intro a ha
-    exact (div_le_iff₀ hm).mpr (by simpa [mul_comm] using ha.2 B hB)
-
-lemma coefficient_comp {D : Type} [NormedAddCommGroup D] [NormedSpace ℝ D]
-    (T : E →L[ℝ] F) (S : D →L[ℝ] E) (φ : MeasureKind) :
-    coefficient φ (T.comp S) ≤ essentialNorm T * ‖S‖ := by
-  rw [mul_comm (essentialNorm T)]
-  apply le_of_linear_error (norm_nonneg S)
-  intro e he
-  obtain ⟨r, ⟨K, hK, hr⟩, hlt⟩ :=
-    exists_lt_of_csInf_lt (essential_norm_nonempty T) (lt_add_of_pos_right (essentialNorm T) he)
-  have heq : T.comp S - K.comp S = (T - K).comp S := by
-    ext x
-    simp
-  have hbound := coefficient_le_remainder (T.comp S) (K.comp S) (hK.comp_clm S) φ
-  rw [heq] at hbound
-  calc
-    coefficient φ (T.comp S) ≤ ‖(T - K).comp S‖ := hbound
-    _ ≤ r * ‖S‖ := hr ▸ (T - K).opNorm_comp_le S
-    _ ≤ ‖S‖ * (essentialNorm T + e) + 2 * e := by
-      have hd := mul_le_mul_of_nonneg_right hlt.le (norm_nonneg S)
-      rw [mul_comm ‖S‖]
-      linarith
-
-end Operator
-
-end OMA.P_mo_255793
+open NoncompactnessProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_255793.main := by
   intro E F _ _ _ _ _ T φ
-  open OMA.P_mo_255793 in
-  exact ⟨coefficient_nonneg T φ, coefficient_le_essential T φ, essential_le_norm T,
-    coefficient_pos_iff T φ, fun {_} [_] [_] S => coefficient_comp T S φ⟩
+  refine ⟨Real.sInf_nonneg (fun _ h => h.1.le), le_csInf (normSet T) ?_, ?_, ?_, ?_⟩
+  · rintro r ⟨K, hK, rfl⟩
+    exact coeffBound φ T K hK
+  · refine csInf_le ?_ ⟨0, isCompactOperator_zero, by simp⟩
+    refine ⟨0, ?_⟩
+    rintro r ⟨K, _, rfl⟩
+    exact norm_nonneg _
+  · refine ⟨fun hp hT => ?_, positiveCoeff T φ⟩
+    have h := coeffBound φ T T hT
+    rw [sub_self, norm_zero] at h
+    exact hp.not_ge h
+  · intro D _ _ S
+    have hbound : ∀ K : E →L[ℝ] F, IsCompactOperator K →
+        coefficient φ (T.comp S) ≤ ‖T - K‖ * ‖S‖ := by
+      intro K hK
+      refine (coeffBound φ (T.comp S) (K.comp S) (hK.comp_clm S)).trans ?_
+      rw [← ContinuousLinearMap.sub_comp]
+      exact ContinuousLinearMap.opNorm_comp_le (T - K) S
+    rcases (norm_nonneg S).eq_or_lt with hz | hp
+    · have h := hbound 0 isCompactOperator_zero
+      rw [← hz, mul_zero] at h ⊢
+      exact h
+    · rw [← div_le_iff₀ hp]
+      refine le_csInf (normSet T) ?_
+      rintro r ⟨K, hK, rfl⟩
+      exact (div_le_iff₀ hp).mpr (hbound K hK)

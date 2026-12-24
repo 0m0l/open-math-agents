@@ -1,12 +1,14 @@
 import OMAStatements.S_mo_236100
+import Mathlib
 
-open OMA.S_mo_236100
+-- Credit: @pankajarm
 
+open OMA.S_mo_236100 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_236100.main) := by
   intro h
-  obtain ⟨e⟩ := h (fun _ => 1) (fun s => s / 2 + 1) contDiffOn_const (fun _ _ => one_pos)
-    (fun s _ => by simpa using ((hasDerivAt_id s).div_const 2).add_const 1)
-  obtain ⟨p⟩ : Nonempty (PrimeSpectrum invAlg) := inferInstance
-  obtain ⟨⟨z, hz⟩, -⟩ := Quotient.exists_rep (e.symm p)
-  have h0 := Complex.normSq_nonneg (z : ℂ)
+  obtain ⟨e⟩ := h (fun _ => 2) (fun s => s + 1) contDiffOn_const (fun _ _ => by norm_num)
+    (fun s _ => by simpa using (hasDerivAt_id s).add_const 1)
+  obtain ⟨x⟩ := (inferInstance : Nonempty (PrimeSpectrum invAlg))
+  obtain ⟨⟨z, hz⟩⟩ := e.symm x
+  have := Complex.normSq_nonneg (z : ℂ)
   linarith

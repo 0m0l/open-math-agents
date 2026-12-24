@@ -1,17 +1,14 @@
 import OMAStatements.S_mo_286949
-import Mathlib.Topology.Sets.Opens
+import Mathlib
+-- Credit: @pankajarm
 
 open TopologicalSpace
 
 theorem OMA.solution : type_of% @OMA.S_mo_286949.main := by
-  constructor
+  refine ⟨?_, ?_⟩
   · intro X _ U ι V
-    ext x
-    simp only [Opens.coe_inf, Opens.coe_iSup, Set.mem_inter_iff, Set.mem_iUnion]
-    exact ⟨fun ⟨hxU, i, hxV⟩ => ⟨i, hxU, hxV⟩, fun ⟨i, hxU, hxV⟩ => ⟨hxU, i, hxV⟩⟩
+    exact inf_iSup_eq U V
   · intro X Y _ _ f hf
-    refine ⟨fun U => ⟨f ⁻¹' U, U.isOpen.preimage hf⟩, ?_, ?_, ?_, ?_⟩
-    · ext x; simp
-    · ext x; simp
-    · intro U V; ext x; simp
-    · intro ι V; ext x; simp
+    refine ⟨Opens.comap ⟨f, hf⟩, map_bot _, map_top _, fun U V => map_inf _ U V, ?_⟩
+    intro ι V
+    exact map_iSup _ V

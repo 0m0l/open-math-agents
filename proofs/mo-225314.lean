@@ -1,229 +1,177 @@
 import OMAStatements.S_mo_225314
 import Mathlib.Tactic
-import Mathlib.Data.Finset.Prod
-
-namespace OMA.S_mo_225314_aux
+import Mathlib.Data.Fintype.Prod
+import Mathlib.Algebra.Group.Nat.Even
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 
 open OMA.S_mo_225314
 
-private lemma pair_sum_mul_eq {K : Type*} [Field K] {x₁ y₁ x₂ y₂ : K}
-    (hsum : x₁ + y₁ = x₂ + y₂) (hmul : x₁ * y₁ = x₂ * y₂) :
-    (x₁ = x₂ ∧ y₁ = y₂) ∨ (x₁ = y₂ ∧ y₁ = x₂) := by
-  have hprod : (x₁ - x₂) * (x₁ - y₂) = 0 := by
-    calc
-      (x₁ - x₂) * (x₁ - y₂) = x₁ ^ 2 - (x₂ + y₂) * x₁ + x₂ * y₂ := by ring
-      _ = x₁ ^ 2 - (x₁ + y₁) * x₁ + x₁ * y₁ := by rw [← hsum, ← hmul]
-      _ = 0 := by ring
-  rcases mul_eq_zero.mp hprod with hx | hx
-  · have hx' := sub_eq_zero.mp hx
-    exact Or.inl ⟨hx', by linear_combination hsum - hx'⟩
-  · have hx' := sub_eq_zero.mp hx
-    exact Or.inr ⟨hx', by linear_combination hsum - hx'⟩
+namespace OMA.P_mo_225314
 
-private lemma branchLine_mul {K : Type*} [CommRing K] {g : ℕ}
-    (a : Fin (2 * g + 2) → K) (i : Fin (2 * g + 2)) (x₁ x₂ : K) :
-    branchLine a i (x₁ + x₂) (x₁ * x₂) = (x₁ - a i) * (x₂ - a i) := by
+lemma unordered {K : Type*} [Field K] {a b c d : K}
+    (hs : a + b = c + d) (hp : a * b = c * d) :
+    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
+  have h : (c - a) * (c - b) = 0 := by linear_combination -c * hs + hp
+  rcases mul_eq_zero.mp h with h | h
+  · have hc := sub_eq_zero.mp h
+    exact Or.inl ⟨hc.symm, by linear_combination hs + hc⟩
+  · have hc := sub_eq_zero.mp h
+    exact Or.inr ⟨by linear_combination hs + hc, hc.symm⟩
+
+lemma aligned {K : Type*} [Field K] {g : ℕ} {a : Fin (2 * g + 2) → K}
+    {p q r s : K × K} (hp : OnCurve a p) (hq : OnCurve a q)
+    (hr : OnCurve a r) (hs : OnCurve a s) (hx : p.1 = r.1) (hy : q.1 = s.1)
+    (hz : p.2 * q.2 = r.2 * s.2) :
+    (r = p ∧ s = q) ∨ (r = hypInv p ∧ s = hypInv q) := by
+  unfold OnCurve at hp hq hr hs
+  have hu : r.2 ^ 2 = p.2 ^ 2 := (by rw [← hx] at hr; exact hr.trans hp.symm)
+  have hv : s.2 ^ 2 = q.2 ^ 2 := (by rw [← hy] at hs; exact hs.trans hq.symm)
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hu with hu | hu
+  · by_cases h : p.2 = 0
+    · rcases sq_eq_sq_iff_eq_or_eq_neg.mp hv with hv | hv
+      · exact Or.inl ⟨Prod.ext hx.symm hu, Prod.ext hy.symm hv⟩
+      · exact Or.inr ⟨Prod.ext hx.symm (by simpa [hypInv, h] using hu),
+          Prod.ext hy.symm hv⟩
+    · exact Or.inl ⟨Prod.ext hx.symm hu,
+        Prod.ext hy.symm (mul_left_cancel₀ h (by simpa only [hu] using hz.symm))⟩
+  · by_cases h : p.2 = 0
+    · rcases sq_eq_sq_iff_eq_or_eq_neg.mp hv with hv | hv
+      · exact Or.inl ⟨Prod.ext hx.symm (by simpa [h] using hu), Prod.ext hy.symm hv⟩
+      · exact Or.inr ⟨Prod.ext hx.symm hu, Prod.ext hy.symm hv⟩
+    · have he : (-p.2) * s.2 = (-p.2) * (-q.2) := by
+        simpa only [neg_mul_neg, hu] using hz.symm
+      exact Or.inr ⟨Prod.ext hx.symm hu, Prod.ext hy.symm (mul_left_cancel₀ (neg_ne_zero.mpr h) he)⟩
+
+lemma line_factor {K : Type*} [Field K] {g : ℕ} (a : Fin (2 * g + 2) → K)
+    (i : Fin (2 * g + 2)) (x y : K) :
+    branchLine a i (x + y) (x * y) = (x - a i) * (y - a i) := by
   unfold branchLine
   ring
 
-private lemma branchSurfacePoly_quotient {K : Type*} [CommRing K] {g : ℕ}
-    (a : Fin (2 * g + 2) → K) (x₁ x₂ : K) :
-    branchSurfacePoly a (x₁ + x₂) (x₁ * x₂) = branchPoly a x₁ * branchPoly a x₂ := by
-  unfold branchSurfacePoly branchPoly
-  simp only [branchLine_mul, Finset.prod_mul_distrib]
+lemma fixed_y {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) {x : K} (h : -x = x) :
+    x = 0 := by
+  exact (mul_eq_zero.mp (show (2 : K) * x = 0 by linear_combination -h)).resolve_left h2
 
-private lemma quotientMap_comm {K : Type*} [CommRing K] (p q : K × K) :
-    quotientMap q p = quotientMap p q := by
-  simp [quotientMap, add_comm, mul_comm]
+lemma twice_pairs (g : ℕ) (hg : 1 ≤ g) :
+    (pairCount g : ℤ) * 2 = (g : ℤ) * ((g : ℤ) - 1) := by
+  have h : pairCount g * 2 = g * (g - 1) :=
+    Nat.div_mul_cancel (Nat.even_mul_pred_self g).two_dvd
+  have hZ : (pairCount g : ℤ) * 2 = (g : ℤ) * ((g - 1 : ℕ) : ℤ) := by
+    exact_mod_cast h
+  simpa only [Nat.cast_sub hg, Nat.cast_one] using hZ
 
-private lemma quotientMap_hypInv {K : Type*} [CommRing K] (p q : K × K) :
-    quotientMap (hypInv p) (hypInv q) = quotientMap p q := by
-  simp [quotientMap, hypInv]
+lemma nodes (g : ℕ) : nodeCount g = (g + 1) * (2 * g + 1) := by
+  have h := twice_pairs (2 * g + 2) (by omega)
+  change (nodeCount g : ℤ) * 2 = _ at h
+  push_cast at h ⊢
+  have hh : (nodeCount g : ℤ) = ((g : ℤ) + 1) * (2 * (g : ℤ) + 1) := by
+    nlinarith
+  exact_mod_cast hh
 
-private lemma eq_neg_self_iff {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (x : K) :
-    x = -x ↔ x = 0 := by
-  constructor
-  · intro h
-    have h2x : (2 : K) * x = 0 := by linear_combination h
-    exact (mul_eq_zero.mp h2x).resolve_left h2
-  · rintro rfl
-    simp
+end OMA.P_mo_225314
 
-private lemma hypInv_self_iff {K : Type*} [Field K] (h2 : (2 : K) ≠ 0) (p : K × K) :
-    hypInv p = p ↔ p.2 = 0 := by
-  rw [hypInv, Prod.ext_iff]
-  simp only [true_and]
-  rw [eq_comm, eq_neg_self_iff h2]
+open OMA.P_mo_225314
 
-private lemma orbit_same_fst {K : Type*} [Field K] (h2 : (2 : K) ≠ 0)
-    {g : ℕ} {a : Fin (2 * g + 2) → K} {p₁ q₁ p₂ q₂ : K × K}
-    (hp₁ : OnCurve a p₁) (hq₁ : OnCurve a q₁) (hp₂ : OnCurve a p₂) (hq₂ : OnCurve a q₂)
-    (hx : p₁.1 = p₂.1) (hy : q₁.1 = q₂.1) (hymul : p₁.2 * q₁.2 = p₂.2 * q₂.2) :
-    (p₂ = p₁ ∧ q₂ = q₁) ∨ (p₂ = hypInv p₁ ∧ q₂ = hypInv q₁) := by
-  unfold OnCurve at hp₁ hq₁ hp₂ hq₂
-  have hp_sq : p₂.2 ^ 2 = p₁.2 ^ 2 := by rw [hp₂, hp₁, hx]
-  have hq_sq : q₂.2 ^ 2 = q₁.2 ^ 2 := by rw [hq₂, hq₁, hy]
-  have zero_factor (h : p₁.2 * q₁.2 = -(p₁.2 * q₁.2)) : p₁.2 = 0 ∨ q₁.2 = 0 :=
-    mul_eq_zero.mp ((eq_neg_self_iff h2 _).mp h)
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hp_sq with hp_eq | hp_neg <;>
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hq_sq with hq_eq | hq_neg
-  · exact Or.inl ⟨Prod.ext hx.symm hp_eq, Prod.ext hy.symm hq_eq⟩
-  · rw [hp_eq, hq_neg, mul_neg] at hymul
-    rcases zero_factor hymul with hp0 | hq0
-    · exact Or.inr ⟨Prod.ext hx.symm (by simp [hypInv, hp_eq, hp0]), Prod.ext hy.symm hq_neg⟩
-    · exact Or.inl ⟨Prod.ext hx.symm hp_eq, Prod.ext hy.symm (by simp [hq_neg, hq0])⟩
-  · rw [hp_neg, hq_eq, neg_mul] at hymul
-    rcases zero_factor hymul with hp0 | hq0
-    · exact Or.inl ⟨Prod.ext hx.symm (by simp [hp_neg, hp0]), Prod.ext hy.symm hq_eq⟩
-    · exact Or.inr ⟨Prod.ext hx.symm hp_neg, Prod.ext hy.symm (by simp [hypInv, hq_eq, hq0])⟩
-  · exact Or.inr ⟨Prod.ext hx.symm hp_neg, Prod.ext hy.symm hq_neg⟩
-
-private lemma two_mul_pairCount (n : ℕ) : 2 * pairCount n = n * (n - 1) := by
-  exact Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd
-
-private lemma card_lt_fin (n : ℕ) :
-    (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2)).card = pairCount n := by
-  simpa [Nat.choose_two_right, pairCount] using
-    (Finset.card_product_filter_lt (s := (Finset.univ : Finset (Fin n))))
-
-end OMA.S_mo_225314_aux
-
-open OMA.S_mo_225314 OMA.S_mo_225314_aux in
 theorem OMA.solution : type_of% @OMA.S_mo_225314.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro K _ h2 g a
-    refine ⟨?_, ?_⟩
+  · intro K _ _ g a
+    have swap (p q : K × K) : quotientMap q p = quotientMap p q := by
+      simp [quotientMap, add_comm, mul_comm]
+    have inv (p q : K × K) : quotientMap (hypInv p) (hypInv q) = quotientMap p q := by
+      simp [quotientMap, hypInv]
+    constructor
     · intro p q hp hq
-      refine ⟨?_, quotientMap_comm p q, quotientMap_hypInv p q⟩
-      unfold OnCurve at hp hq
-      change (p.2 * q.2) ^ 2 = branchSurfacePoly a (p.1 + q.1) (p.1 * q.1)
-      rw [branchSurfacePoly_quotient, ← hp, ← hq]
-      ring
-    · intro p₁ q₁ p₂ q₂ hp₁ hq₁ hp₂ hq₂
+      refine ⟨?_, swap p q, inv p q⟩
+      simp only [OnDoublePlane, quotientMap, mul_pow, show p.2 ^ 2 = _ from hp,
+        show q.2 ^ 2 = _ from hq, branchPoly, branchSurfacePoly,
+        ← Finset.prod_mul_distrib, line_factor]
+    · intro p q r s hp hq hr hs
       constructor
-      · intro hqm
-        unfold quotientMap at hqm
-        rcases Prod.ext_iff.mp hqm with ⟨hsum, hrest⟩
-        rcases Prod.ext_iff.mp hrest with ⟨hmul, hymul⟩
-        rcases pair_sum_mul_eq hsum hmul with ⟨hx, hy⟩ | ⟨hx, hy⟩
-        · rcases orbit_same_fst h2 hp₁ hq₁ hp₂ hq₂ hx hy hymul with h | h
+      · intro h
+        obtain ⟨ha, hb⟩ := Prod.ext_iff.mp h
+        obtain ⟨hb, hc⟩ := Prod.ext_iff.mp hb
+        rcases unordered ha hb with ⟨hx, hy⟩ | ⟨hx, hy⟩
+        · rcases aligned hp hq hr hs hx hy hc with h | h
           · exact Or.inl h
           · exact Or.inr (Or.inl h)
-        · rcases orbit_same_fst h2 hp₁ hq₁ hq₂ hp₂ hx hy
-            (hymul.trans (mul_comm p₂.2 q₂.2)) with ⟨hp, hq⟩ | ⟨hp, hq⟩
-          · exact Or.inr (Or.inr (Or.inl ⟨hq, hp⟩))
-          · exact Or.inr (Or.inr (Or.inr ⟨hq, hp⟩))
-      · intro horbit
-        rcases horbit with ⟨hp, hq⟩ | ⟨hp, hq⟩ | ⟨hp, hq⟩ | ⟨hp, hq⟩
-        · rw [hp, hq]
-        · rw [hp, hq, quotientMap_hypInv]
-        · rw [hp, hq, quotientMap_comm p₁ q₁]
-        · rw [hp, hq, quotientMap_hypInv, quotientMap_comm p₁ q₁]
+        · rcases aligned hq hp hr hs hy hx ((mul_comm _ _).trans hc) with h | h
+          · exact Or.inr (Or.inr (Or.inl h))
+          · exact Or.inr (Or.inr (Or.inr h))
+      · rintro (⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩) <;> rw [h₁, h₂]
+        · exact (inv p q).symm
+        · exact (swap p q).symm
+        · exact ((inv q p).trans (swap p q)).symm
   · intro K _ h2 g a hinj
-    refine ⟨?_, ?_, card_lt_fin (2 * g + 2), ?_, ?_, ?_⟩
-    · intro i t
-      unfold OnDiscConic branchLine
-      constructor <;> ring
+    have tangent (i : Fin (2 * g + 2)) (t : K) :
+        branchLine a i (2 * t) (t ^ 2) = (t - a i) ^ 2 := by unfold branchLine; ring
+    refine ⟨fun i t => ⟨by unfold OnDiscConic; ring, tangent i t⟩, ?_, ?_, ?_, ?_, ?_⟩
     · intro i j hij
-      have hne : a i - a j ≠ 0 := sub_ne_zero.mpr (hinj.ne hij)
+      have hab : a i - a j ≠ 0 := sub_ne_zero.mpr (fun h => hij (hinj h))
       refine ⟨?_, ?_, ?_, ?_⟩
       · intro u v
         constructor
         · rintro ⟨hi, hj⟩
           unfold branchLine at hi hj
-          have hlin : (a i - a j) * (u - (a i + a j)) = 0 := by
-            linear_combination hj - hi
-          have hu : u = a i + a j :=
-            sub_eq_zero.mp ((mul_eq_zero.mp hlin).resolve_left hne)
-          have hv : v = a i * a j := by linear_combination hi + a i * hu
-          exact Prod.ext hu hv
-        · intro huv
-          have hu : u = a i + a j := congrArg Prod.fst huv
-          have hv : v = a i * a j := congrArg Prod.snd huv
-          rw [hu, hv, branchLine_mul, branchLine_mul]
-          simp
+          have hu : (a i - a j) * (u - (a i + a j)) = 0 := by linear_combination hj - hi
+          have hsum := sub_eq_zero.mp ((mul_eq_zero.mp hu).resolve_left hab)
+          exact Prod.ext hsum (show v = a i * a j by linear_combination hi + a i * hsum)
+        · rintro h
+          cases h
+          simp [nodePoint, line_factor]
       · change (a i + a j) ^ 2 - 4 * (a i * a j) ≠ 0
-        rw [show (a i + a j) ^ 2 - 4 * (a i * a j) = (a i - a j) ^ 2 by ring]
-        exact pow_ne_zero 2 hne
+        convert pow_ne_zero 2 hab using 1 <;> ring
       · intro k hki hkj
-        change branchLine a k (a i + a j) (a i * a j) ≠ 0
-        rw [branchLine_mul]
-        exact mul_ne_zero (sub_ne_zero.mpr (hinj.ne hki.symm))
-          (sub_ne_zero.mpr (hinj.ne hkj.symm))
+        simp only [nodePoint, line_factor]
+        exact mul_ne_zero (sub_ne_zero.mpr (fun h => hki (hinj h.symm)))
+          (sub_ne_zero.mpr (fun h => hkj (hinj h.symm)))
       · intro i' j' _
         constructor
-        · intro hnp
-          have hsum : a i + a j = a i' + a j' := congrArg Prod.fst hnp
-          have hmul : a i * a j = a i' * a j' := congrArg Prod.snd hnp
-          rcases pair_sum_mul_eq hsum hmul with ⟨hi, hj⟩ | ⟨hi, hj⟩
-          · exact Or.inl ⟨hinj hi, hinj hj⟩
-          · exact Or.inr ⟨hinj hi, hinj hj⟩
+        · intro h
+          rcases unordered (congrArg Prod.fst h) (congrArg Prod.snd h) with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+          · exact Or.inl ⟨hinj h₁, hinj h₂⟩
+          · exact Or.inr ⟨hinj h₁, hinj h₂⟩
         · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
           · rfl
           · simp [nodePoint, add_comm, mul_comm]
+    · rw [Fintype.card_product_filter_lt, Fintype.card_fin, Nat.choose_two_right, nodeCount, pairCount]
     · intro t z
-      constructor
-      · change z ^ 2 = branchSurfacePoly a (2 * t) (t ^ 2) ↔ _
-        rw [show 2 * t = t + t by ring, pow_two t, branchSurfacePoly_quotient,
-          ← pow_two (branchPoly a t)]
-        exact sq_eq_sq_iff_eq_or_eq_neg
-      · rw [eq_neg_self_iff h2]
-        unfold branchPoly
-        rw [Finset.prod_eq_zero_iff]
-        simp [sub_eq_zero]
+      refine ⟨?_, ?_⟩
+      · simp only [OnDoublePlane, branchSurfacePoly, tangent, branchPoly, Finset.prod_pow,
+          sq_eq_sq_iff_eq_or_eq_neg]
+      · have hz : branchPoly a t = 0 ↔ ∃ i, t = a i := by
+          simp [branchPoly, Finset.prod_eq_zero_iff, sub_eq_zero]
+        exact ⟨fun h => hz.mp (fixed_y h2 h.symm), fun h => by simp [hz.mpr h]⟩
     · intro p hp
-      unfold OnCurve at hp
-      constructor
-      · apply Prod.ext (by change p.1 + p.1 = 2 * p.1; ring)
-        apply Prod.ext (by change p.1 * p.1 = p.1 ^ 2; ring)
-        simpa [quotientMap, pow_two] using hp
-      · apply Prod.ext (by change p.1 + p.1 = 2 * p.1; ring)
-        apply Prod.ext (by change p.1 * p.1 = p.1 ^ 2; ring)
-        simpa [quotientMap, hypInv, pow_two] using congrArg Neg.neg hp
+      change p.2 ^ 2 = branchPoly a p.1 at hp
+      simp only [quotientMap, hypInv, ← two_mul, ← pow_two, mul_neg, hp, and_self]
     · intro p q
-      rw [hypInv_self_iff h2 p, hypInv_self_iff h2 q]
       constructor
-      · rintro (⟨hp, hq⟩ | ⟨hpq, _⟩)
-        · exact Or.inr ⟨hp, hq⟩
-        · exact Or.inl hpq.symm
+      · rintro (⟨hp, hq⟩ | ⟨hp, _⟩)
+        · exact Or.inr ⟨fixed_y h2 (congrArg Prod.snd hp), fixed_y h2 (congrArg Prod.snd hq)⟩
+        · exact Or.inl hp.symm
       · rintro (rfl | ⟨hp, hq⟩)
         · exact Or.inr ⟨rfl, by simp [hypInv]⟩
-        · exact Or.inl ⟨hp, hq⟩
-  · refine ⟨?_, ?_, ?_⟩
+        · exact Or.inl ⟨Prod.ext rfl (by simp [hypInv, hp]), Prod.ext rfl (by simp [hypInv, hq])⟩
+  · refine ⟨?_, by decide, ?_⟩
     · intro g hg
-      have hnc : nodeCount g = (g + 1) * (2 * g + 1) := by
-        unfold nodeCount pairCount
-        rw [show 2 * g + 2 - 1 = 2 * g + 1 by omega]
-        rw [show (2 * g + 2) * (2 * g + 1) = 2 * ((g + 1) * (2 * g + 1)) by ring]
-        omega
-      have htop : topEulerChar g = 4 * (g : ℤ) ^ 2 + 2 * (g : ℤ) + 4 := by
+      have hn := nodes g
+      have hnZ : (nodeCount g : ℤ) = ((g : ℤ) + 1) * (2 * (g : ℤ) + 1) := by exact_mod_cast hn
+      have hp := twice_pairs g (by omega)
+      have he : topEulerChar g = 4 * (g : ℤ) ^ 2 + 2 * (g : ℤ) + 4 := by
         unfold topEulerChar
-        rw [hnc]
-        push_cast
+        rw [hnZ]
         ring
-      refine ⟨hnc, ?_, htop, ?_, ?_⟩
-      · unfold contractedSelfInt g21SelfInt
-        ring
-      · rw [htop]
+      have hgZ : (2 : ℤ) ≤ g := by exact_mod_cast hg
+      refine ⟨hn, by unfold contractedSelfInt g21SelfInt; ring, he, ?_, ?_⟩
+      · rw [he]
         unfold holEulerChar geometricGenus canonicalSquare
-        have hcast : (2 : ℤ) * (pairCount g : ℤ) = (g : ℤ) * ((g - 1 : ℕ) : ℤ) := by
-          exact_mod_cast two_mul_pairCount g
-        rw [Nat.cast_sub (show 1 ≤ g by omega), Nat.cast_one] at hcast
-        linear_combination 6 * hcast
-      · rw [htop]
+        nlinarith
+      · rw [he]
         unfold canonicalSquare
-        nlinarith [sq_nonneg (g : ℤ), show (0 : ℤ) ≤ g by positivity]
-    · norm_num [nodeCount, pairCount, contractedSelfInt, canonicalSquare, geometricGenus,
-        holEulerChar, topEulerChar]
+        nlinarith [sq_nonneg (g : ℤ)]
     · intro g hg
-      refine ⟨?_, ?_, ?_⟩
-      · unfold canonicalSquare
-        have h : (0 : ℤ) < (g : ℤ) - 2 := by omega
-        exact mul_pos (by norm_num) (pow_pos h 2)
-      · have hprod : 3 * 2 ≤ g * (g - 1) := Nat.mul_le_mul hg (by omega)
-        have hcount := two_mul_pairCount g
-        have hgen : 3 ≤ pairCount g := by omega
-        unfold geometricGenus
-        exact_mod_cast hgen
-      · unfold contractedSelfInt
-        omega
+      have hgZ : (3 : ℤ) ≤ g := by exact_mod_cast hg
+      have hp := twice_pairs g (by omega)
+      unfold canonicalSquare geometricGenus contractedSelfInt
+      exact ⟨by nlinarith [sq_nonneg ((g : ℤ) - 3)],
+        by nlinarith [sq_nonneg ((g : ℤ) - 3)], by omega⟩

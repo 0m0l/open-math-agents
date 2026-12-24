@@ -268,7 +268,7 @@ noncomputable def rc (S : Finset ℕ) (n : ℕ) : ℝ := ((S.filter (· ∣ n)).
 /-- A θ-family at `z` (`C0 = 200`). -/
 def IsFam (z : ℝ) (S : Finset ℕ) : Prop := ∀ s ∈ S, z < s ∧ (s : ℝ) ≤ z ^ 200 ∧ Rough z s
 
-/-- `T` is a union of `J` θ-families ("blocks") at `z_0, z_1 ≥ z_0^200, ...`.
+/-- `T` is a union of `J` θ-families (blocks) at `z_0, z_1 ≥ z_0^200, ...`.
 A single family is the case `J = 1`. -/
 def IsBlocks (J : ℕ) (T : Finset ℕ) : Prop :=
   ∃ (z : ℕ → ℝ) (S : ℕ → Finset ℕ), (∀ j < J, 3 ≤ z j ∧ IsFam (z j) (S j)) ∧
@@ -1135,6 +1135,21 @@ lemma mertens_prod_bound : ∃ C > 0, ∀ u v : ℝ, 2 ≤ u → u ≤ v →
           rw [Real.exp_neg, hL, inv_div]
           ring
 
+/-- The lower half of the product form: `∏ (1 - 1/p) ≤ C log u / log v`. -/
+lemma prod_lower_bound : ∃ C > 0, ∀ u v : ℝ, 2 ≤ u → u ≤ v →
+    ∏ p ∈ primesIoc u v, (1 - 1 / (p : ℝ)) ≤ C * Real.log u / Real.log v := by
+  obtain ⟨C0, hC0, hS⟩ := mertens_bound
+  refine ⟨Real.exp (C0 / Real.log 2), Real.exp_pos _, fun u v hu huv => ?_⟩
+  have hlu : 0 < Real.log u := Real.log_pos (by linarith)
+  have hlv : 0 < Real.log v := hlu.trans_le (Real.log_le_log (by linarith) huv)
+  calc ∏ p ∈ primesIoc u v, (1 - 1 / (p : ℝ))
+      ≤ Real.exp (-∑ p ∈ primesIoc u v, 1 / (p : ℝ)) := prod_lower u v
+    _ ≤ Real.exp (-Real.log (Real.log v / Real.log u) + C0 / Real.log 2) := by
+        have := div_le_div_of_nonneg_left hC0.le (Real.log_pos (by norm_num : (1 : ℝ) < 2))
+          (Real.log_le_log (by norm_num) hu)
+        exact Real.exp_le_exp.mpr (by linarith [(abs_le.mp (hS u v hu huv)).1])
+    _ = _ := by rw [Real.exp_add, Real.exp_neg, Real.exp_log (div_pos hlv hlu), inv_div]; ring
+
 end E424.T10Aux
 end
 
@@ -1380,43 +1395,31 @@ lemma abs_cs_le (x : ℕ → ℝ) {T F : Finset ℕ} (hx : ∀ p ∈ T, 0 ≤ x 
 
 /-- Sieve weights `lp, lm` on the subsets of `S` with loss `t` and levels `Qp, Qm`. -/
 structure Sys (x : ℕ → ℝ) (S : Finset ℕ) (t Qp Qm : ℝ) (lp lm : Finset ℕ → ℝ) : Prop where
-  lo : ∀ R ⊆ S, ∑ D ∈ R.powerset, lm D ≤ if R = ∅ then 1 else 0
   hi : ∀ R ⊆ S, (if R = ∅ then (1 : ℝ) else 0) ≤ ∑ D ∈ R.powerset, lp D
   abs_lp : ∀ D, |lp D| ≤ 1
   supp_p : ∀ D ⊆ S, lp D ≠ 0 → (∏ p ∈ D, (p : ℝ)) ≤ Qp
-  supp_m : ∀ D ⊆ S, lm D ≠ 0 → (∏ p ∈ D, (p : ℝ)) ≤ Qm
   V_le : ∏ p ∈ S, (1 - x p) ≤ cs x S lp ∅
   le_V : cs x S lm ∅ ≤ ∏ p ∈ S, (1 - x p)
   ratio : (1 - t) * cs x S lp ∅ ≤ cs x S lm ∅
-  coef_p : ∀ E ⊆ S, |cs x S lp E| ≤ cs x S lp ∅ * (12 ^ #E * ∏ p ∈ E, x p)
-  coef_m : ∀ E ⊆ S, |cs x S lm E| ≤ (1 + t) * cs x S lp ∅ * (24 ^ #E * ∏ p ∈ E, x p)
 
 /-- The empty system. -/
 lemma sys_empty (x : ℕ → ℝ) {t Qp Qm : ℝ} (ht : 0 ≤ t) (hp : 1 ≤ Qp) (hm : 1 ≤ Qm) :
     Sys x ∅ t Qp Qm (fun _ => 1) (fun _ => 1) := by
   have h : cs x ∅ (fun _ => 1) ∅ = 1 := by simp [cs]
-  refine ⟨?_, ?_, by simp, ?_, ?_, by simp [h], by simp [h], by simp [h, ht], ?_, ?_⟩
-  · intro R hR; simp [subset_empty.1 hR]
+  refine ⟨?_, by simp, ?_, by simp [h], by simp [h], by simp [h, ht]⟩
   · intro R hR; simp [subset_empty.1 hR]
   · intro R hR; simpa [subset_empty.1 hR] using hp
-  · intro R hR; simpa [subset_empty.1 hR] using hm
-  · intro R hR; simp [subset_empty.1 hR, h]
-  · intro R hR; simp [subset_empty.1 hR, h, ht]
 
 /-- One layer `T` with truncation `b`, loss `ε`. -/
 structure Layer (x : ℕ → ℝ) (T : Finset ℕ) (ε w : ℝ) (b : ℕ) (yp ym : Finset ℕ → ℝ) : Prop where
-  lo : ∀ R ⊆ T, ∑ D ∈ R.powerset, ym D ≤ if R = ∅ then 1 else 0
   hi : ∀ R ⊆ T, (if R = ∅ then (1 : ℝ) else 0) ≤ ∑ D ∈ R.powerset, yp D
   abs_yp : ∀ D, |yp D| ≤ 1
   supp_p : ∀ D ⊆ T, yp D ≠ 0 → (∏ p ∈ D, (p : ℝ)) ≤ w ^ b
-  supp_m : ∀ D ⊆ T, yp D - ym D ≠ 0 → (∏ p ∈ D, (p : ℝ)) ≤ w ^ (b + 1)
   pos : 0 < cs x T yp ∅
   V_le : ∏ p ∈ T, (1 - x p) ≤ cs x T yp ∅
   le_V : cs x T ym ∅ ≤ ∏ p ∈ T, (1 - x p)
   loss_nonneg : 0 ≤ cs x T yp ∅ - cs x T ym ∅
   loss : cs x T yp ∅ - cs x T ym ∅ ≤ ε * cs x T yp ∅
-  coef_p : ∀ F ⊆ T, F ≠ ∅ → |cs x T yp F| ≤ cs x T yp ∅ * (12 ^ #F * ∏ p ∈ F, x p)
-  coef_m : ∀ F ⊆ T, F ≠ ∅ → |cs x T yp F - cs x T ym F| ≤ cs x T yp ∅ * (12 ^ #F * ∏ p ∈ F, x p)
 
 lemma sys_step {x : ℕ → ℝ} {S T : Finset ℕ} {t ε Qp Qm w : ℝ} {b : ℕ}
     {lp lm yp ym : Finset ℕ → ℝ} (hd : Disjoint S T) (hx : ∀ p ∈ S ∪ T, 0 ≤ x p ∧ x p ≤ 1)
@@ -1441,31 +1444,7 @@ lemma sys_step {x : ℕ → ℝ} {S T : Finset ℕ} {t ε Qp Qm w : ℝ} {b : �
     prod_nonneg fun p hp => by linarith [(hx p (mem_union_right _ hp)).2]
   have hMp : 0 ≤ cs x S lp ∅ := hVS.trans hs.V_le
   have hYp := hl.pos
-  have hcard : ∀ E ⊆ S ∪ T, #E = #(E ∩ S) + #(E ∩ T) := fun E hE => by
-    rw [← card_union_of_disjoint (hd.mono inter_subset_right inter_subset_right),
-      ← inter_union_distrib_left, inter_eq_left.2 hE]
-  have hxpos : ∀ E ⊆ S ∪ T, 0 ≤ ∏ p ∈ E, x p := fun E hE =>
-    prod_nonneg fun p hp => (hx p (hE hp)).1
-  have hcp : ∀ F ⊆ T, |cs x T yp F| ≤ cs x T yp ∅ * (12 ^ #F * ∏ p ∈ F, x p) := fun F hF => by
-    by_cases h : F = ∅
-    · simp [h, abs_of_pos hYp]
-    · exact hl.coef_p F hF h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro R hR
-    rw [sum_sub_distrib, sum_split hd hR lm yp, sum_split hd hR lp (fun D => yp D - ym D),
-      sum_sub_distrib]
-    have a1 := hs.lo (R ∩ S) inter_subset_right
-    have a2 := hs.hi (R ∩ S) inter_subset_right
-    have b1 := hl.lo (R ∩ T) inter_subset_right
-    have b2 := hl.hi (R ∩ T) inter_subset_right
-    have hRe : R = ∅ ↔ R ∩ S = ∅ ∧ R ∩ T = ∅ := by
-      rw [← union_eq_empty, ← inter_union_distrib_left, inter_eq_left.2 hR]
-    simp only [hRe]
-    generalize ∑ D ∈ (R ∩ S).powerset, lm D = am at *
-    generalize ∑ D ∈ (R ∩ S).powerset, lp D = ap at *
-    generalize ∑ D ∈ (R ∩ T).powerset, ym D = bm at *
-    generalize ∑ D ∈ (R ∩ T).powerset, yp D = bp at *
-    by_cases c1 : R ∩ S = ∅ <;> by_cases c2 : R ∩ T = ∅ <;> simp [c1, c2] at * <;> nlinarith
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro R hR
     rw [sum_split hd hR lp yp]
     have a2 := hs.hi (R ∩ S) inter_subset_right
@@ -1482,19 +1461,6 @@ lemma sys_step {x : ℕ → ℝ} {S T : Finset ℕ} {t ε Qp Qm w : ℝ} {b : �
     rw [prod_split hd hD (fun p => (p : ℝ))]
     exact mul_le_mul (hs.supp_p _ inter_subset_right n1) (hl.supp_p _ inter_subset_right n2)
       (prod_nonneg fun _ _ => Nat.cast_nonneg _) hQp
-  · intro D hD h
-    rw [prod_split hd hD (fun p => (p : ℝ))]
-    have hn : ∀ B : Finset ℕ, 0 ≤ ∏ p ∈ B, (p : ℝ) :=
-      fun B => prod_nonneg fun _ _ => Nat.cast_nonneg _
-    by_cases c : lm (D ∩ S) * yp (D ∩ T) = 0
-    · have c2 : lp (D ∩ S) * (yp (D ∩ T) - ym (D ∩ T)) ≠ 0 := by
-        intro c2; exact h (by simp only [c, c2, sub_zero])
-      obtain ⟨n1, n2⟩ := mul_ne_zero_iff.1 c2
-      exact (mul_le_mul (hs.supp_p _ inter_subset_right n1) (hl.supp_m _ inter_subset_right n2)
-        (hn _) hQp).trans h2
-    · obtain ⟨n1, n2⟩ := mul_ne_zero_iff.1 c
-      exact (mul_le_mul (hs.supp_m _ inter_subset_right n1) (hl.supp_p _ inter_subset_right n2)
-        (hn _) ((hn _).trans (hs.supp_m _ inter_subset_right n1))).trans h1
   · rw [prod_union hd, hempS]
     exact mul_le_mul hs.V_le hl.V_le hVT hMp
   · rw [prod_union hd, hm0]
@@ -1508,60 +1474,6 @@ lemma sys_step {x : ℕ → ℝ} {S T : Finset ℕ} {t ε Qp Qm w : ℝ} {b : �
     have e1 := mul_le_mul_of_nonneg_right hs.ratio hYp.le
     have e2 := mul_le_mul_of_nonneg_left hl.loss hMp
     nlinarith
-  · intro E hE
-    rw [cs_split hd hE, hempS, abs_mul, hcard E hE, prod_split hd hE, pow_add]
-    calc _ ≤ _ := mul_le_mul (hs.coef_p _ inter_subset_right) (hcp _ inter_subset_right)
-          (abs_nonneg _) ((abs_nonneg _).trans (hs.coef_p _ inter_subset_right))
-      _ = _ := by ring
-  · intro E hE
-    rw [hsplit E hE, hempS, hcard E hE, prod_split hd hE, pow_add]
-    have c1 := hs.coef_m (E ∩ S) inter_subset_right
-    have c2 := hs.coef_p (E ∩ S) inter_subset_right
-    have c3 := hcp (E ∩ T) inter_subset_right
-    have wS := hxpos (E ∩ S) (inter_subset_left.trans hE)
-    have wT := hxpos (E ∩ T) (inter_subset_left.trans hE)
-    have hpow : (12 : ℝ) ^ #(E ∩ S) ≤ 24 ^ #(E ∩ S) := by gcongr; norm_num
-    have hMY := mul_nonneg hMp hYp.le
-    set mS := ∏ p ∈ E ∩ S, x p
-    set mT := ∏ p ∈ E ∩ T, x p
-    set a := cs x S lp ∅
-    set y := cs x T yp ∅
-    have c2' : |cs x S lp (E ∩ S)| ≤ a * (24 ^ #(E ∩ S) * mS) :=
-      c2.trans (by gcongr)
-    have k1 : |cs x S lm (E ∩ S) * cs x T yp (E ∩ T)| ≤
-        (1 + t) * a * (24 ^ #(E ∩ S) * mS) * (y * (12 ^ #(E ∩ T) * mT)) := by
-      rw [abs_mul]
-      exact mul_le_mul c1 c3 (abs_nonneg _) ((abs_nonneg _).trans c1)
-    have hZ : 0 ≤ a * y * (24 ^ #(E ∩ S) * mS) := by positivity
-    by_cases h : E ∩ T = ∅
-    · have hmT : mT = 1 := by simp [mT, h]
-      have k2 : |cs x S lp (E ∩ S) * (cs x T yp (E ∩ T) - cs x T ym (E ∩ T))| ≤
-          a * (24 ^ #(E ∩ S) * mS) * (ε * y) := by
-        rw [abs_mul, h, abs_of_nonneg hl.loss_nonneg]
-        exact mul_le_mul c2' hl.loss hl.loss_nonneg ((abs_nonneg _).trans c2')
-      refine (abs_sub _ _).trans ((add_le_add k1 k2).trans ?_)
-      rw [hmT, h]
-      simp only [card_empty, pow_zero]
-      nlinarith
-    · have k2 : |cs x S lp (E ∩ S) * (cs x T yp (E ∩ T) - cs x T ym (E ∩ T))| ≤
-          a * (24 ^ #(E ∩ S) * mS) * (y * (12 ^ #(E ∩ T) * mT)) := by
-        rw [abs_mul]
-        exact mul_le_mul c2' (hl.coef_m _ inter_subset_right h) (abs_nonneg _)
-          ((abs_nonneg _).trans c2')
-      refine (abs_sub _ _).trans ((add_le_add k1 k2).trans ?_)
-      have hc : #(E ∩ T) ≠ 0 := card_ne_zero.2 (nonempty_iff_ne_empty.2 h)
-      have h24 : (2 : ℝ) * 12 ^ #(E ∩ T) ≤ 24 ^ #(E ∩ T) := by
-        rw [show (24 : ℝ) = 2 * 12 by norm_num, mul_pow]
-        gcongr
-        exact le_self_pow₀ (by norm_num) hc
-      calc _ = a * y * (24 ^ #(E ∩ S) * mS) * mT * (2 + t) * 12 ^ #(E ∩ T) := by ring
-        _ ≤ a * y * (24 ^ #(E ∩ S) * mS) * mT * ((1 + (t + ε)) * 2) * 12 ^ #(E ∩ T) := by
-            gcongr; linarith
-        _ = a * y * (24 ^ #(E ∩ S) * mS) * mT * (1 + (t + ε)) * (2 * 12 ^ #(E ∩ T)) := by ring
-        _ ≤ a * y * (24 ^ #(E ∩ S) * mS) * mT * (1 + (t + ε)) * 24 ^ #(E ∩ T) := by
-            have : 0 ≤ a * y * (24 ^ #(E ∩ S) * mS) * mT * (1 + (t + ε)) := by positivity
-            exact mul_le_mul_of_nonneg_left h24 this
-        _ = _ := by ring
 
 lemma one_sub_sum_le (x : ℕ → ℝ) (T : Finset ℕ) (hx : ∀ p ∈ T, 0 ≤ x p ∧ x p ≤ 1) :
     1 - ∑ p ∈ T, x p ≤ ∏ p ∈ T, (1 - x p) := by
@@ -1609,30 +1521,7 @@ lemma layer_tr (x : ℕ → ℝ) (T : Finset ℕ) (hx : ∀ p ∈ T, 0 ≤ x p �
           prod_le_prod (fun _ _ => Nat.cast_nonneg _) fun p hp => hTw p (hD hp)
       _ = w ^ #D := prod_const w
       _ ≤ w ^ c := pow_le_pow_right₀ hw hc
-  have hexp : ∏ p ∈ T, (1 + x p) ≤ 3 := by
-    calc ∏ p ∈ T, (1 + x p) ≤ ∏ p ∈ T, Real.exp (x p) :=
-          prod_le_prod (fun p hp => by linarith [(hx p hp).1]) fun p _ => by
-            linarith [Real.add_one_le_exp (x p)]
-      _ = Real.exp (∑ p ∈ T, x p) := (Real.exp_sum _ _).symm
-      _ ≤ Real.exp 1 := Real.exp_le_exp.2 (by linarith)
-      _ ≤ 3 := by linarith [Real.exp_one_lt_d9]
-  have hcoef : ∀ f : Finset ℕ → ℝ, (∀ B, |f B| ≤ 1) → ∀ F ⊆ T, F ≠ ∅ →
-      |cs x T f F| ≤ cs x T (tr b) ∅ * (12 ^ #F * ∏ p ∈ F, x p) := fun f hf F hF hne => by
-    have h1 := abs_cs_le x (fun p hp => (hx p hp).1) hF f hf
-    have hwF : 0 ≤ ∏ p ∈ F, x p := prod_nonneg fun p hp => (hx p (hF hp)).1
-    have h12 : (12 : ℝ) ≤ 12 ^ #F :=
-      le_self_pow₀ (by norm_num) (card_ne_zero.2 (nonempty_iff_ne_empty.2 hne))
-    have hM : (1 : ℝ) / 4 ≤ cs x T (tr b) ∅ := by linarith
-    calc _ ≤ (∏ p ∈ F, x p) * 3 := h1.trans (by gcongr)
-      _ ≤ (∏ p ∈ F, x p) * (cs x T (tr b) ∅ * 12 ^ #F) := by
-          gcongr; nlinarith
-      _ = _ := by ring
-  refine ⟨?_, ?_, habs b, ?_, ?_, by linarith, by linarith, by linarith, ?_, ?_,
-    hcoef _ (habs b), ?_⟩
-  · intro R _
-    have := hR R (b + 1)
-    rw [pow_succ, hb.neg_one_pow] at this
-    linarith
+  refine ⟨?_, habs b, ?_, by linarith, by linarith, by linarith, ?_, ?_⟩
   · intro R _
     have := hR R b
     rw [hb.neg_one_pow] at this
@@ -1641,10 +1530,6 @@ lemma layer_tr (x : ℕ → ℝ) (T : Finset ℕ) (hx : ∀ p ∈ T, 0 ≤ x p �
     refine hsupp D hD b ?_
     by_contra hc
     exact h (by simp [tr, hc])
-  · intro D hD h
-    refine hsupp D hD (b + 1) ?_
-    by_contra hc
-    exact h (by rw [hdiff, if_neg (by omega)])
   · rw [hloss]
     exact sum_nonneg fun B hB => prod_nonneg fun p hp =>
       (hx p (mem_powerset.1 (mem_filter.1 hB).1 hp)).1
@@ -1655,9 +1540,6 @@ lemma layer_tr (x : ℕ → ℝ) (T : Finset ℕ) (hx : ∀ p ∈ T, 0 ≤ x p �
     have hM : (1 : ℝ) / 4 ≤ cs x T (tr b) ∅ := by linarith
     have h0 : (0 : ℝ) ≤ (3 / 4) ^ (b + 1) / ((b + 1).factorial : ℝ) := by positivity
     nlinarith
-  · intro F hF hne
-    rw [← cs_sub]
-    exact hcoef _ (fun B => by rw [hdiff]; split_ifs <;> simp) F hF hne
 
 end E424.BH
 end
@@ -1891,23 +1773,15 @@ open BH
 
 /-- **T2**, Brun-Hooley in dimension 1 (Hooley's lower sieve with the coefficient bound).
 `|λ⁺| ≤ 1` is not in v2 but T3 needs it. -/
-theorem T2_brun_hooley : ∃ c C : ℝ, ∃ K : ℕ, 0 < c ∧ 1 ≤ C ∧ 2 ≤ K ∧
-    ∀ (K0 : ℕ) (z : ℝ), K ≤ K0 → (K0 : ℝ) ≤ z → ∃ lm lp : ℕ → ℝ,
-      (∀ d : ℕ, z ^ 12 < d → lm d = 0 ∧ lp d = 0) ∧ (∀ d, |lp d| ≤ 1) ∧
-      (∀ n : ℕ,
-        ∑ d ∈ (∏ p ∈ primesIoc K0 z, p).divisors with d ∣ n, lm d ≤
-          (if n.Coprime (∏ p ∈ primesIoc K0 z, p) then 1 else 0) ∧
-        (if n.Coprime (∏ p ∈ primesIoc K0 z, p) then (1 : ℝ) else 0) ≤
+theorem T2_brun_hooley : ∃ C : ℝ, ∃ K : ℕ, 1 ≤ C ∧ 2 ≤ K ∧
+    ∀ (K0 : ℕ) (z : ℝ), K ≤ K0 → (K0 : ℝ) ≤ z → ∃ lp : ℕ → ℝ,
+      (∀ d : ℕ, z ^ 12 < d → lp d = 0) ∧ (∀ d, |lp d| ≤ 1) ∧
+      (∀ n : ℕ, (if n.Coprime (∏ p ∈ primesIoc K0 z, p) then (1 : ℝ) else 0) ≤
           ∑ d ∈ (∏ p ∈ primesIoc K0 z, p).divisors with d ∣ n, lp d) ∧
-      c * ∏ p ∈ primesIoc K0 z, (1 - 1 / (p : ℝ)) ≤
-        ∑ d ∈ (∏ p ∈ primesIoc K0 z, p).divisors, lm d / d ∧
       ∑ d ∈ (∏ p ∈ primesIoc K0 z, p).divisors, lp d / d ≤
-        C * ∏ p ∈ primesIoc K0 z, (1 - 1 / (p : ℝ)) ∧
-      ∀ e ∈ (∏ p ∈ primesIoc K0 z, p).divisors,
-        |∑ d ∈ (∏ p ∈ primesIoc K0 z, p).divisors with e ∣ d, lm d / d| ≤
-          C * (∏ p ∈ primesIoc K0 z, (1 - 1 / (p : ℝ))) * C ^ e.primeFactors.card / e := by
+        C * ∏ p ∈ primesIoc K0 z, (1 - 1 / (p : ℝ)) := by
   obtain ⟨A, hA, hMert⟩ := T10_mertens
-  refine ⟨7 / 16, 24, ⌈Real.exp (20 * A)⌉₊ + 2, by norm_num, by norm_num, by omega, ?_⟩
+  refine ⟨24, ⌈Real.exp (20 * A)⌉₊ + 2, by norm_num, by omega, ?_⟩
   intro K0 z hK0 hz
   have hK2 : 2 ≤ K0 := by omega
   have hK2' : (2 : ℝ) ≤ K0 := by exact_mod_cast hK2
@@ -1935,57 +1809,30 @@ theorem T2_brun_hooley : ∃ c C : ℝ, ∃ K : ℕ, 0 < c ∧ 1 ≤ C ∧ 2 ≤
   set S := primesIoc K0 z with hSdef
   have hS : ∀ p ∈ S, p.Prime := fun p hp => (mem_filter.1 hp).2
   simp only [pow_zero, div_one, mul_zero, zero_add] at hs
-  have hV := hs.V_le
   have hV2 := hs.le_V
   have hr := hs.ratio
-  refine ⟨wt S lm, wt S lp, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨wt S lp, ?_, ?_, ?_, ?_⟩
   · intro d hd
-    have q1 : z ^ 9 ≤ z ^ 12 := pow_le_pow_right₀ hz1 (by norm_num)
     have q2 : z ^ 8 ≤ z ^ 12 := pow_le_pow_right₀ hz1 (by norm_num)
-    exact ⟨wt_supp hS hs.supp_m (q1.trans_lt hd), wt_supp hS hs.supp_p (q2.trans_lt hd)⟩
+    exact wt_supp hS hs.supp_p (q2.trans_lt hd)
   · intro d
     unfold wt
     split_ifs
     · exact hs.abs_lp _
     · simp
   · intro n
-    rw [sum_wt_dvd hS, sum_wt_dvd hS]
+    rw [sum_wt_dvd hS]
     have hc : n.Coprime (∏ p ∈ S, p) ↔ S.filter (· ∣ n) = ∅ := by
       rw [Nat.coprime_prod_right_iff, filter_eq_empty_iff]
       refine forall₂_congr fun p hp => ?_
       rw [Nat.coprime_comm, (hS p hp).coprime_iff_not_dvd]
     simp only [hc]
-    exact ⟨hs.lo _ (filter_subset _ _), hs.hi _ (filter_subset _ _)⟩
-  · rw [sum_wt_div_all hS]
-    linarith
+    exact hs.hi _ (filter_subset _ _)
   · rw [sum_wt_div_all hS]
     have hV0 : 0 ≤ ∏ p ∈ S, (1 - 1 / (p : ℝ)) := prod_nonneg fun p hp => by
       have : (1 : ℝ) ≤ p := by exact_mod_cast (hS p hp).one_le
       rw [sub_nonneg, div_le_one (by linarith)]; exact this
     linarith
-  · intro e he
-    have hed := Nat.dvd_of_mem_divisors he
-    have hP : (∏ p ∈ S, p) ≠ 0 := prod_ne_zero_iff.2 fun p hp => (hS p hp).ne_zero
-    rw [sum_wt_div hS lm hed]
-    have hsub := Nat.primeFactors_mono hed hP
-    rw [primeFactors_P hS] at hsub
-    have h1 := hs.coef_m _ hsub
-    have h2 : ∏ p ∈ e.primeFactors, 1 / (p : ℝ) = 1 / e := by
-      simp only [one_div, prod_inv_distrib]
-      rw [← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree
-        ((squarefree_P hS).squarefree_of_dvd hed)]
-    rw [h2] at h1
-    refine h1.trans ?_
-    have h3 : (1 + 9 / 16) * cs (fun p => 1 / (p : ℝ)) S lp ∅ ≤
-        24 * ∏ p ∈ S, (1 - 1 / (p : ℝ)) := by
-      have hV0 : 0 ≤ ∏ p ∈ S, (1 - 1 / (p : ℝ)) := prod_nonneg fun p hp => by
-        have : (1 : ℝ) ≤ p := by exact_mod_cast (hS p hp).one_le
-        rw [sub_nonneg, div_le_one (by linarith)]; exact this
-      linarith
-    calc _ ≤ (24 * ∏ p ∈ S, (1 - 1 / (p : ℝ))) * (24 ^ #e.primeFactors * (1 / (e : ℝ))) :=
-          mul_le_mul_of_nonneg_right h3 (by positivity)
-      _ = _ := by ring
-
 end E424
 end
 
@@ -2025,8 +1872,8 @@ lemma abs_card_multiples_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {d : ℕ} 
 theorem T3_rough_interval : ∃ C > 0, ∀ z y x : ℝ, 2 ≤ z → z ≤ y → 0 ≤ x →
     ∀ s : Finset ℕ, (∀ n ∈ s, x < n ∧ (n : ℝ) ≤ x + y ∧ Rough z n) →
     (s.card : ℝ) ≤ C * y / Real.log z := by
-  obtain ⟨c, C, K, -, hC, hK, hT2⟩ := T2_brun_hooley
-  obtain ⟨A, hA, hT10⟩ := T10_mertens_prod
+  obtain ⟨C, K, hC, hK, hT2⟩ := T2_brun_hooley
+  obtain ⟨A, hA, hT10⟩ := T10Aux.prod_lower_bound
   have hK' : (2 : ℝ) ≤ K := by exact_mod_cast hK
   have hlK : 0 < Real.log K := Real.log_pos (by linarith)
   refine ⟨48 * Real.log K + 24 * C * A * Real.log K + 2, by positivity, ?_⟩
@@ -2059,14 +1906,14 @@ theorem T3_rough_interval : ∃ C > 0, ∀ z y x : ℝ, 2 ≤ z → z ≤ y → 
           gcongr
           have : 0 ≤ 24 * C * A * Real.log K := by positivity
           linarith
-  · obtain ⟨lm, lp, hsupp, habs, hpt, -, hM, -⟩ := hT2 K w le_rfl hwK
+  · obtain ⟨lp, hsupp, habs, hpt, hM⟩ := hT2 K w le_rfl hwK
     set S := primesIoc K w with hSdef
     set P := ∏ p ∈ S, p with hP
     have hS : ∀ p ∈ S, p.Prime ∧ (p : ℝ) ≤ w := fun p hp => by
       obtain ⟨h1, h2⟩ := mem_filter.1 hp
       exact ⟨h2, (Nat.le_floor_iff (by linarith)).1 (mem_Ioc.1 h1).2⟩
     have hlw0 : 0 < Real.log w := by linarith
-    have hV := (hT10 K w hK' hwK).2
+    have hV := hT10 K w hK' hwK
     set q := w ^ 12 with hq
     have hqq : q * q = z := by rw [hq, ← hw24]; ring
     have hwz : w ≤ z := by rw [← hw24]; exact le_self_pow₀ hw1 (by norm_num)
@@ -2081,7 +1928,7 @@ theorem T3_rough_interval : ∃ C > 0, ∀ z y x : ℝ, 2 ≤ z → z ≤ y → 
             rw [sum_congr rfl fun n hn => if_pos (hcop n hn)]; simp
         _ ≤ ∑ n ∈ I, if n.Coprime P then (1 : ℝ) else 0 :=
             sum_le_sum_of_subset_of_nonneg hsI fun n _ _ => by split_ifs <;> norm_num
-        _ ≤ _ := sum_le_sum fun n _ => (hpt n).2
+        _ ≤ _ := sum_le_sum fun n _ => hpt n
     have h2 : ∑ n ∈ I, ∑ d ∈ P.divisors with d ∣ n, lp d =
         ∑ d ∈ P.divisors, lp d * (#{n ∈ I | d ∣ n} : ℝ) := by
       simp_rw [sum_filter]
@@ -2100,7 +1947,7 @@ theorem T3_rough_interval : ∃ C > 0, ∀ z y x : ℝ, 2 ≤ z → z ≤ y → 
           exact mul_le_one₀ (habs d) (abs_nonneg _) e
         calc _ = y * (lp d / d) + lp d * ((#{n ∈ I | d ∣ n} : ℝ) - y / d) := by ring
           _ ≤ _ := by linarith
-      · rw [(hsupp d (not_le.1 hdq)).2]; simp
+      · rw [hsupp d (not_le.1 hdq)]; simp
     have hq0 : 0 < q := by positivity
     have h4 : (∑ d ∈ P.divisors, if (d : ℝ) ≤ q then (1 : ℝ) else 0) ≤ q := by
       rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]

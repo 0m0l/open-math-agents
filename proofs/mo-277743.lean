@@ -1,130 +1,79 @@
 import OMAStatements.S_mo_277743
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Finset.Powerset
-import Mathlib.Data.Finset.Max
 
-private lemma card_le_of_indep_spanning {X : Type} [DecidableEq X] (cl : Set X → Set X)
-    (hext : ∀ A : Set X, A ⊆ cl A)
-    (hmono : ∀ A B : Set X, A ⊆ B → cl A ⊆ cl B)
-    (hidem : ∀ A : Set X, cl (cl A) ⊆ cl A)
-    (hexch : ∀ (A : Set X) (a b : X), b ∈ cl (insert a A) → b ∉ cl A → a ∈ cl (insert b A)) :
-    ∀ (k : ℕ) (I S : Finset X),
-      (I \ S).card = k →
-      (∀ x ∈ I, x ∉ cl ((I : Set X) \ {x})) →
-      (∀ x : X, x ∈ cl (S : Set X)) →
-      I.card ≤ S.card := by
-  intro k
-  classical
-  induction k with
-  | zero =>
-    intro I S hk _ _
-    have hsub : I ⊆ S := Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hk)
-    exact Finset.card_le_card hsub
-  | succ k ih =>
-    intro I S hk hind hspan
-    have hne : (I \ S).Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨a, ha⟩ := hne
-    have haI : a ∈ I := (Finset.mem_sdiff.mp ha).1
-    have haS : a ∉ S := (Finset.mem_sdiff.mp ha).2
-    let I0 : Finset X := I ∩ S
-    have haI0 : a ∉ cl (I0 : Set X) := by
-      intro hmem
-      have hsub : (I0 : Set X) ⊆ (I : Set X) \ {a} := by
-        intro x hx
-        rw [Finset.mem_coe, Finset.mem_inter] at hx
-        refine ⟨hx.1, ?_⟩
-        intro hxa
-        rw [Set.mem_singleton_iff] at hxa
-        subst hxa
-        exact haS hx.2
-      exact hind a haI (hmono _ _ hsub hmem)
-    let P : Finset (Finset X) :=
-      (S \ I).powerset.filter (fun T => a ∈ cl ((I0 : Set X) ∪ (T : Set X)))
-    have hPne : P.Nonempty := by
-      refine ⟨S \ I, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.Subset.refl _), ?_⟩⟩
-      have hsub : (S : Set X) ⊆ (I0 : Set X) ∪ ((S \ I : Finset X) : Set X) := by
-        intro x hx
-        by_cases hxI : x ∈ I
-        · exact Or.inl (Finset.mem_coe.mpr (Finset.mem_inter.mpr ⟨hxI, hx⟩))
-        · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_sdiff.mpr ⟨hx, hxI⟩))
-      exact hmono _ _ hsub (hspan a)
-    obtain ⟨T, hTP, hTmin⟩ := Finset.exists_min_image P Finset.card hPne
-    have hTsub : T ⊆ S \ I := Finset.mem_powerset.mp (Finset.mem_filter.mp hTP).1
-    have haT : a ∈ cl ((I0 : Set X) ∪ (T : Set X)) := (Finset.mem_filter.mp hTP).2
-    have hTne : T.Nonempty := by
-      by_contra hTe
-      rw [Finset.not_nonempty_iff_eq_empty] at hTe
-      subst hTe
-      simp only [Finset.coe_empty, Set.union_empty] at haT
-      exact haI0 haT
-    obtain ⟨b, hbT⟩ := hTne
-    have hbS : b ∈ S := (Finset.mem_sdiff.mp (hTsub hbT)).1
-    have hbI : b ∉ I := (Finset.mem_sdiff.mp (hTsub hbT)).2
-    have ha_not_erase : a ∉ cl ((I0 : Set X) ∪ ((T.erase b : Finset X) : Set X)) := by
-      intro hmem
-      have her_mem : T.erase b ∈ P :=
-        Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ((Finset.erase_subset b T).trans hTsub), hmem⟩
-      have hle := hTmin (T.erase b) her_mem
-      have hlt : (T.erase b).card < T.card := Finset.card_erase_lt_of_mem hbT
-      omega
-    have hins_eq : insert b ((I0 : Set X) ∪ ((T.erase b : Finset X) : Set X)) =
-        (I0 : Set X) ∪ (T : Set X) := by
-      ext x
-      simp only [Set.mem_insert_iff, Set.mem_union, Finset.mem_coe, Finset.mem_erase]
-      by_cases hxb : x = b
-      · subst hxb; simp [hbT]
-      · simp [hxb]
-    have hb_cl : b ∈ cl (insert a ((I0 : Set X) ∪ ((T.erase b : Finset X) : Set X))) :=
-      hexch _ b a (by rw [hins_eq]; exact haT) ha_not_erase
-    let S' : Finset X := insert a (S.erase b)
-    have hS'_sub : insert a ((I0 : Set X) ∪ ((T.erase b : Finset X) : Set X)) ⊆ (S' : Set X) := by
-      intro x hx
-      rcases hx with rfl | hx1 | hx2
-      · exact Finset.mem_coe.mpr (Finset.mem_insert_self x _)
-      · rw [Finset.mem_coe, Finset.mem_inter] at hx1
-        have hxb : x ≠ b := fun h => hbI (h ▸ hx1.1)
-        exact Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hxb, hx1.2⟩))
-      · rw [Finset.mem_coe, Finset.mem_erase] at hx2
-        have hxS : x ∈ S := (Finset.mem_sdiff.mp (hTsub hx2.2)).1
-        exact Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hx2.1, hxS⟩))
-    have hb_S' : b ∈ cl (S' : Set X) := hmono _ _ hS'_sub hb_cl
-    have hS_sub_cl : (S : Set X) ⊆ cl (S' : Set X) := by
-      intro x hx
-      by_cases hxb : x = b
-      · subst hxb; exact hb_S'
-      · exact hext _ (Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hxb, hx⟩)))
-    have hspan' : ∀ x : X, x ∈ cl (S' : Set X) := fun x =>
-      hidem _ (hmono _ _ hS_sub_cl (hspan x))
-    have hcard_S' : S'.card = S.card := by
-      have ha_not_er : a ∉ S.erase b := fun h => haS (Finset.mem_of_mem_erase h)
-      rw [Finset.card_insert_of_notMem ha_not_er, Finset.card_erase_add_one hbS]
-    have hsdiff_eq : I \ S' = (I \ S).erase a := by
-      ext x
-      simp only [Finset.mem_sdiff, Finset.mem_erase, S', Finset.mem_insert]
-      constructor
-      · rintro ⟨hxI, hxS'⟩
-        have hxa : x ≠ a := fun h => hxS' (Or.inl h)
-        have hxS : x ∉ S := by
-          intro hS
-          have hxb : x ≠ b := fun h => hbI (h ▸ hxI)
-          exact hxS' (Or.inr ⟨hxb, hS⟩)
-        exact ⟨hxa, hxI, hxS⟩
-      · rintro ⟨hxa, hxI, hxS⟩
-        refine ⟨hxI, ?_⟩
-        rintro (rfl | ⟨_, hS⟩)
-        · exact hxa rfl
-        · exact hxS hS
-    have hk' : (I \ S').card = k := by
-      rw [hsdiff_eq, Finset.card_erase_of_mem ha]
-      omega
-    rw [← hcard_S']
-    exact ih I S' hk' hind hspan'
+namespace OMA.ExchangeCardinality
+
+variable {X : Type} {cl : Set X → Set X}
+
+private theorem replacement [DecidableEq X]
+    (mono : ∀ A B, A ⊆ B → cl A ⊆ cl B)
+    (exchange : ∀ (A : Set X) (a b : X),
+      b ∈ cl (insert a A) → b ∉ cl A → a ∈ cl (insert b A))
+    (I : Set X) (x : X) (hx : x ∉ cl I) (T : Finset X)
+    (hT : x ∈ cl (I ∪ (T : Set X))) :
+    ∃ y ∈ T, y ∈ cl (insert x I ∪ (T.erase y : Set X)) := by
+  induction T using Finset.induction_on with
+  | empty => exact (hx (by simpa using hT)).elim
+  | @insert a T ha ih =>
+    by_cases h : x ∈ cl (I ∪ (T : Set X))
+    · obtain ⟨y, hy, hrepl⟩ := ih h
+      refine ⟨y, Finset.mem_insert_of_mem hy, mono _ _ ?_ hrepl⟩
+      intro z hz
+      rcases hz with hz | hz
+      · exact Or.inl hz
+      · obtain ⟨hne, hzT⟩ := Finset.mem_erase.mp hz
+        exact Or.inr (Finset.mem_erase.mpr ⟨hne, Finset.mem_insert_of_mem hzT⟩)
+    · refine ⟨a, Finset.mem_insert_self a T, ?_⟩
+      rw [Finset.erase_insert ha, Set.insert_union]
+      apply exchange _ a x _ h
+      simpa only [Finset.coe_insert, Set.union_insert] using hT
+
+private theorem card_le_of_spans [DecidableEq X]
+    (extensive : ∀ A, A ⊆ cl A)
+    (mono : ∀ A B, A ⊆ B → cl A ⊆ cl B)
+    (idem : ∀ A, cl (cl A) ⊆ cl A)
+    (exchange : ∀ (A : Set X) (a b : X),
+      b ∈ cl (insert a A) → b ∉ cl A → a ∈ cl (insert b A))
+    (S T : Finset X) (I : Set X)
+    (hind : ∀ x ∈ S, x ∉ cl (I ∪ ((S : Set X) \ {x})))
+    (hspan : ∀ x, x ∈ cl (I ∪ (T : Set X))) : S.card ≤ T.card := by
+  induction S using Finset.induction_on generalizing T I with
+  | empty => simp
+  | @insert x S hx ih =>
+    have hxind := hind x (Finset.mem_insert_self x S)
+    have hxI : x ∉ cl I := fun h =>
+      hxind (mono _ _ (fun _ hz => Or.inl hz) h)
+    obtain ⟨y, hy, hrepl⟩ := replacement mono exchange I x hxI T (hspan x)
+    have hind' : ∀ z ∈ S, z ∉ cl (insert x I ∪ ((S : Set X) \ {z})) := by
+      intro z hz h
+      apply hind z (Finset.mem_insert_of_mem hz)
+      refine mono _ _ ?_ h
+      intro w hw
+      rcases hw with hw | hw
+      · rcases Set.mem_insert_iff.mp hw with heq | hw
+        · subst w
+          exact Or.inr ⟨Finset.mem_insert_self x S, fun he => hx ((Set.mem_singleton_iff.mp he) ▸ hz)⟩
+        · exact Or.inl hw
+      · exact Or.inr ⟨Finset.mem_insert_of_mem hw.1, hw.2⟩
+    have hspan' : ∀ z, z ∈ cl (insert x I ∪ (T.erase y : Set X)) := by
+      intro z
+      apply idem
+      refine mono _ _ ?_ (hspan z)
+      intro w hw
+      rcases hw with hw | hw
+      · exact extensive _ (Or.inl (Set.mem_insert_of_mem x hw))
+      · by_cases he : w = y
+        · exact he.symm ▸ hrepl
+        · exact extensive _ (Or.inr (Finset.mem_erase.mpr ⟨he, hw⟩))
+    rw [Finset.card_insert_of_notMem hx, ← Finset.card_erase_add_one hy]
+    exact Nat.succ_le_succ (ih (T.erase y) (insert x I) hind' hspan')
+
+end OMA.ExchangeCardinality
 
 theorem OMA.solution : type_of% @OMA.S_mo_277743.main := by
-  intro X cl hext hmono hidem hexch B₁ B₂ h1i h1s h2i h2s
   classical
-  have hle1 : B₁.card ≤ B₂.card :=
-    card_le_of_indep_spanning cl hext hmono hidem hexch (B₁ \ B₂).card B₁ B₂ rfl h1i h2s
-  have hle2 : B₂.card ≤ B₁.card :=
-    card_le_of_indep_spanning cl hext hmono hidem hexch (B₂ \ B₁).card B₂ B₁ rfl h2i h1s
-  exact le_antisymm hle1 hle2
+  intro X cl extensive mono idem exchange B₁ B₂ hind₁ hspan₁ hind₂ hspan₂
+  apply Nat.le_antisymm
+  · exact OMA.ExchangeCardinality.card_le_of_spans extensive mono idem exchange B₁ B₂ ∅
+      (by simpa using hind₁) (by simpa using hspan₂)
+  · exact OMA.ExchangeCardinality.card_le_of_spans extensive mono idem exchange B₂ B₁ ∅
+      (by simpa using hind₂) (by simpa using hspan₁)

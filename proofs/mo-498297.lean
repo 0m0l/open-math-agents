@@ -1,134 +1,136 @@
 import OMAStatements.S_mo_498297
-import Mathlib.Tactic
-import Mathlib.Algebra.Ring.MinimalAxioms
+import Mathlib
 
 open OMA.S_mo_498297
 
-namespace OMA.P_mo_498297
+namespace DiagramProof
 
 lemma dynExt {D : DynkinDiagram} {f g : DynkinAut D}
     (h : f.toFun = g.toFun) : f = g := by
-  have hi : f.invFun = g.invFun := funext fun v => by
-    calc
-      f.invFun v = f.invFun (g.toFun (g.invFun v)) := by rw [g.right_inv]
-      _ = g.invFun v := by rw [← h, f.left_inv]
+  have k : f.invFun = g.invFun := by
+    funext x
+    symm
+    exact (f.left_inv (g.invFun x)).symm.trans (by rw [h, g.right_inv])
   cases f
   cases g
-  cases h
-  cases hi
-  rfl
+  congr
 
 lemma satExt {S : SatakeDiagram} {f g : SatakeAut S}
     (h : f.toDynkin = g.toDynkin) : f = g := by
   cases f
   cases g
-  cases h
-  rfl
+  congr
 
-lemma groupLaws (S : SatakeDiagram) (f : SatakeAut S) :
-    satakeAutComp (satakeAutId S) f = f ∧
-    satakeAutComp f (satakeAutId S) = f ∧
-    satakeAutComp f (satakeAutInv f) = satakeAutId S ∧
-    satakeAutComp (satakeAutInv f) f = satakeAutId S :=
-  ⟨satExt (dynExt rfl), satExt (dynExt rfl),
-    satExt (dynExt (funext f.toDynkin.right_inv)),
-    satExt (dynExt (funext f.toDynkin.left_inv))⟩
+abbrev plain (V : Type) : DynkinDiagram := ⟨V, fun _ _ => 0⟩
 
-def starCartan {n : ℕ} (u v : Fin n) : ℤ :=
-  if u = v then 2 else if u.val = 0 ∨ v.val = 0 then -1 else 0
+abbrev T := Fin 3
 
-def star (n : ℕ) : DynkinDiagram := ⟨Fin n, starCartan⟩
+def perm (f g : T → T) (h : ∀ i, g (f i) = i) (k : ∀ i, f (g i) = i) :
+    DynkinAut (plain T) := ⟨f, g, h, k, fun _ _ => rfl⟩
 
-def table4 (a b c e : Fin 4) : Fin 4 → Fin 4 := ![a,b,c,e]
+def p := perm ![0,2,1] ![0,2,1] (by decide) (by decide)
+def q := perm ![1,0,2] ![1,0,2] (by decide) (by decide)
+def r := perm ![1,2,0] ![2,0,1] (by decide) (by decide)
+def u := perm ![2,0,1] ![1,2,0] (by decide) (by decide)
+def v := perm ![2,1,0] ![2,1,0] (by decide) (by decide)
+abbrev e := dynkinAutId (plain T)
 
-def table3 (a b c : Fin 3) : Fin 3 → Fin 3 := ![a,b,c]
+def triple (d : DynkinAut (plain T)) : T × T × T :=
+  (d.toFun (0 : T), d.toFun (1 : T), d.toFun (2 : T))
 
-def mkAut {n : ℕ} (p q : Fin n → Fin n) (hl : ∀ i, q (p i) = i)
-    (hr : ∀ i, p (q i) = i)
-    (hc : ∀ i j, (star n).cartan (p i) (p j) = (star n).cartan i j) :
-    DynkinAut (star n) := ⟨p, q, hl, hr, hc⟩
+lemma inj {d f : DynkinAut (plain T)} (h : triple d = triple f) : d = f := by
+  have h₁ := congrArg Prod.fst h
+  have h₂ := congrArg (fun x => x.2.1) h
+  have h₃ := congrArg (fun x => x.2.2) h
+  apply dynExt
+  funext i
+  change T at i
+  fin_cases i
+  · exact h₁
+  · exact h₂
+  · exact h₃
 
-def p4 (i : Fin 6) : Fin 4 → Fin 4 :=
-  (![![0, 1, 2, 3], ![0, 1, 3, 2], ![0, 2, 1, 3],
-     ![0, 2, 3, 1], ![0, 3, 1, 2], ![0, 3, 2, 1]] : Fin 6 → Fin 4 → Fin 4) i
+lemma classify (d : DynkinAut (plain T)) :
+    d = e ∨ d = p ∨ d = q ∨ d = r ∨ d = u ∨ d = v := by
+  have enum : ∀ a b c : T, a ≠ b → a ≠ c → b ≠ c →
+      (a,b,c) = triple e ∨ (a,b,c) = triple p ∨ (a,b,c) = triple q ∨
+      (a,b,c) = triple r ∨ (a,b,c) = triple u ∨ (a,b,c) = triple v := by decide
+  have hi : Function.Injective d.toFun := Function.LeftInverse.injective d.left_inv
+  have h := enum (d.toFun (0 : T)) (d.toFun (1 : T)) (d.toFun (2 : T))
+    (hi.ne (show (0 : T) ≠ 1 by decide)) (hi.ne (show (0 : T) ≠ 2 by decide))
+    (hi.ne (show (1 : T) ≠ 2 by decide))
+  simp only [← show ∀ f : DynkinAut (plain T), triple d = triple f ↔ d = f from
+    fun _ => ⟨inj, fun h => congrArg triple h⟩]
+  exact h
 
-def d4 (i : Fin 6) : DynkinAut (star 4) :=
-  mkAut (p4 i) (p4 ((![0, 1, 2, 4, 3, 5] : Fin 6 → Fin 6) i))
-    ((by decide +kernel : ∀ i j, p4 ((![0, 1, 2, 4, 3, 5] : Fin 6 → Fin 6) i) (p4 i j) = j) i)
-    ((by decide +kernel : ∀ i j, p4 i (p4 ((![0, 1, 2, 4, 3, 5] : Fin 6 → Fin 6) i) j) = j) i)
-    ((by decide +kernel : ∀ i u v, starCartan (p4 i u) (p4 i v) = starCartan u v) i)
+abbrev black : SatakeDiagram where
+  dynkin := plain T
+  isBlack := fun i : T => decide (i = 0)
+  tau := id
+  tau_invol _ := rfl
+  tau_cartan _ _ := rfl
+  tau_black _ _ := rfl
 
-lemma d4Ne {i j : Fin 6} (h : i ≠ j) : d4 i ≠ d4 j := by
-  have test : ∀ i j : Fin 6, i ≠ j → ∃ v, p4 i v ≠ p4 j v := by decide +kernel
-  obtain ⟨v, hv⟩ := test i j h
-  exact fun e => hv (congrArg (fun d : DynkinAut (star 4) => d.toFun v) e)
+def twist : SatakeDiagram where
+  dynkin := plain T
+  isBlack := fun _ => false
+  tau := p.toFun
+  tau_invol := p.left_inv
+  tau_cartan := p.map_cartan
+  tau_black _ h := by cases h
 
-set_option maxHeartbeats 1000000 in
-lemma d4All (d : DynkinAut (star 4)) : ∃ i, d = d4 i := by
-  have test : ∀ a b c e : Fin 4, (∀ u v, table4 a b c e u = table4 a b c e v → u = v) →
-      (∀ u v, starCartan (table4 a b c e u) (table4 a b c e v) = starCartan u v) →
-      ∃ i, ∀ v, table4 a b c e v = p4 i v := by decide +kernel
-  have hp : table4 (d.toFun (0 : Fin 4)) (d.toFun (1 : Fin 4)) (d.toFun (2 : Fin 4)) (d.toFun (3 : Fin 4)) =
-      d.toFun := by funext v; fin_cases v <;> rfl
-  specialize test (d.toFun (0 : Fin 4)) (d.toFun (1 : Fin 4)) (d.toFun (2 : Fin 4)) (d.toFun (3 : Fin 4))
-  rw [hp] at test
-  obtain ⟨i, hi⟩ := test (fun u v h => by
-    exact (d.left_inv u).symm.trans ((congrArg d.invFun h).trans (d.left_inv v))) d.map_cartan
-  exact ⟨i, dynExt (funext hi)⟩
+def b : SatakeAut black := ⟨p, by intro i; change T at i; fin_cases i <;> rfl, fun _ => rfl⟩
+def t : SatakeAut twist := ⟨p, fun _ => rfl, fun _ => rfl⟩
 
-def sd4 : SatakeDiagram :=
-  ⟨star 4, fun (v : Fin 4) => decide (v = 1), id, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+lemma fixed (d : DynkinAut (plain T)) (h : d.toFun (0 : T) = (0 : T)) :
+    d = e ∨ d = p := by
+  rcases classify d with hd | hd | hd | hd | hd | hd
+  · exact .inl hd
+  · exact .inr hd
+  all_goals subst d; first | exact absurd h (show (1 : T) ≠ 0 by decide) | exact absurd h (show (2 : T) ≠ 0 by decide)
 
-def s4 : SatakeAut sd4 :=
-  ⟨d4 1, by change ∀ v : Fin 4, decide (p4 1 v = 1) = decide (v = 1); decide +kernel, fun _ => rfl⟩
+variable (R : RealLikeRing)
 
-lemma s4All (s : SatakeAut sd4) : s = satakeAutId sd4 ∨ s = s4 := by
-  obtain ⟨i, hi⟩ := d4All s.toDynkin
-  have hb := s.map_black (1 : Fin 4)
-  rw [hi] at hb
-  change decide (p4 i 1 = 1) = true at hb
-  have test : ∀ i : Fin 6, p4 i 1 = 1 → i = 0 ∨ i = 1 := by decide +kernel
-  rcases test i (of_decide_eq_true hb) with rfl | rfl
-  · apply Or.inl
-    apply satExt (hi.trans (dynExt (funext ?_)))
-    change ∀ v : Fin 4, p4 0 v = v
-    decide +kernel
-  · exact Or.inr (satExt hi)
+lemma az (x : R.carrier) : R.add x R.zero = x := by
+  rw [R.add_comm, R.zero_add]
 
-def p3 : Fin 3 → Fin 3 := ![0, 2, 1]
+lemma uniqueNeg {x y : R.carrier} (h : R.add x y = R.zero) : R.neg x = y := by
+  calc
+    R.neg x = R.add (R.add x y) (R.neg x) := by rw [h, R.zero_add]
+    _ = y := by rw [R.add_comm x, R.add_assoc, R.add_neg_cancel, az]
 
-def d3 : DynkinAut (star 3) :=
-  mkAut p3 p3 (by decide +kernel) (by decide +kernel)
-    (by change ∀ i j, starCartan (p3 i) (p3 j) = starCartan i j; decide +kernel)
+lemma nn (x : R.carrier) : R.neg (R.neg x) = x :=
+  uniqueNeg R (by rw [R.add_comm, R.add_neg_cancel])
 
-def sa3 : SatakeDiagram :=
-  ⟨star 3, fun _ => false, p3, d3.left_inv, d3.map_cartan, by simp⟩
+lemma nz : R.neg R.zero = R.zero := uniqueNeg R (R.zero_add _)
 
-def s3 : SatakeAut sa3 := ⟨d3, fun _ => rfl, fun _ => rfl⟩
+lemma na (x y : R.carrier) :
+    R.neg (R.add x y) = R.add (R.neg x) (R.neg y) := by
+  apply uniqueNeg
+  rw [R.add_assoc, ← R.add_assoc y, R.add_comm y, R.add_assoc (R.neg x),
+    R.add_neg_cancel, az, R.add_neg_cancel]
 
-lemma s3All (s : SatakeAut sa3) : s = satakeAutId sa3 ∨ s = s3 := by
-  let d : DynkinAut (star 3) := s.toDynkin
-  have test : ∀ a b c : Fin 3, (∀ u v, table3 a b c u = table3 a b c v → u = v) →
-      (∀ u v, starCartan (table3 a b c u) (table3 a b c v) = starCartan u v) →
-      (∀ v, table3 a b c v = v) ∨ (∀ v, table3 a b c v = p3 v) := by decide +kernel
-  have hp : table3 (d.toFun (0 : Fin 3)) (d.toFun (1 : Fin 3)) (d.toFun (2 : Fin 3)) =
-      d.toFun := by funext v; fin_cases v <;> rfl
-  specialize test (d.toFun (0 : Fin 3)) (d.toFun (1 : Fin 3)) (d.toFun (2 : Fin 3))
-  rw [hp] at test
-  rcases test (fun u v h => by
-    exact (d.left_inv u).symm.trans ((congrArg d.invFun h).trans (d.left_inv v))) d.map_cartan with h | h
-  · exact Or.inl (satExt (dynExt (funext h)))
-  · exact Or.inr (satExt (dynExt (funext h)))
+lemma mz (x : R.carrier) : R.mul x R.zero = R.zero := by
+  have h := R.left_distrib x R.zero R.zero
+  rw [R.zero_add] at h
+  have k := congrArg (fun y => R.add y (R.neg (R.mul x R.zero))) h
+  rw [R.add_assoc, R.add_neg_cancel, az] at k
+  exact k.symm
 
-def sa1 : SatakeDiagram :=
-  ⟨star 1, fun _ => false, id, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+lemma mn (x y : R.carrier) : R.mul x (R.neg y) = R.neg (R.mul x y) := by
+  symm
+  apply uniqueNeg
+  rw [← R.left_distrib, R.add_neg_cancel, mz]
 
-def intRing : RealLikeRing where
+lemma nm (x y : R.carrier) : R.mul (R.neg x) y = R.neg (R.mul x y) := by
+  rw [R.mul_comm, mn, R.mul_comm y]
+
+def integers : RealLikeRing where
   carrier := ℤ
   zero := 0
   one := 1
   add := (· + ·)
-  neg := (- ·)
+  neg := Neg.neg
   mul := (· * ·)
   add_comm := add_comm
   add_assoc := add_assoc
@@ -139,73 +141,51 @@ def intRing : RealLikeRing where
   one_mul := one_mul
   left_distrib := mul_add
   two_ne_zero := by decide
-  sq_ne_neg_one := fun a h => by linarith [mul_self_nonneg a]
+  sq_ne_neg_one a := ne_of_gt (lt_of_lt_of_le (by decide : (-1 : ℤ) < 0) (mul_self_nonneg a))
 
-def asRing (R : RealLikeRing) : CommRing R.carrier :=
-  letI : Add R.carrier := ⟨R.add⟩
-  letI : Mul R.carrier := ⟨R.mul⟩
-  letI : Neg R.carrier := ⟨R.neg⟩
-  letI : Zero R.carrier := ⟨R.zero⟩
-  letI : One R.carrier := ⟨R.one⟩
-  CommRing.ofMinimalAxioms R.add_assoc R.zero_add
-    (fun a => (R.add_comm (R.neg a) a).trans (R.add_neg_cancel a))
-    R.mul_assoc R.mul_comm R.one_mul R.left_distrib
+end DiagramProof
 
-lemma outerLaws (R : RealLikeRing) :
-      (∀ x y : Sl2 R, sl2Outer R (sl2Add R x y) = sl2Add R (sl2Outer R x) (sl2Outer R y)) ∧
-      (∀ x y : Sl2 R,
-        sl2Outer R (sl2Bracket R x y) = sl2Bracket R (sl2Outer R x) (sl2Outer R y)) ∧
-      (∀ x : Sl2 R, sl2Outer R (sl2Outer R x) = x) ∧
-      (∃ x : Sl2 R, sl2Outer R x ≠ x) ∧
-      (∀ (a b c d : R.carrier),
-        R.add (R.mul a d) (R.neg (R.mul b c)) = R.one →
-        ∃ x : Sl2 R, sl2Ad R a b c d x ≠ sl2Outer R x) := by
-  letI : CommRing R.carrier := asRing R
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro ⟨h,e,f⟩ ⟨j,k,l⟩
-    change (h+j, -(e+k), -(f+l)) = (h+j, -e + -k, -f + -l)
-    rw [neg_add, neg_add]
-  · intro ⟨h,e,f⟩ ⟨j,k,l⟩
-    let t : R.carrier := 1 + 1
-    change (e*l + -(f*k), -(t*(h*k + -(e*j))), -(t*(f*j + -(h*l)))) =
-      ((-e)*(-l) + -((-f)*(-k)), t*(h*(-k) + -((-e)*j)),
-        t*((-f)*j + -(h*(-l))))
-    congr 2 <;> ring
-  · intro ⟨h,e,f⟩
-    change (h, - -e, - -f) = (h,e,f)
-    simp
-  · refine ⟨(R.zero,R.one,R.zero), fun he => R.two_ne_zero ?_⟩
-    have hh := congrArg (fun x : Sl2 R => x.2.1) he
-    change -(1 : R.carrier) = 1 at hh
-    change (1 : R.carrier) + 1 = 0
-    exact (congrArg (fun x => x + 1) hh.symm).trans (neg_add_cancel 1)
-  · intro a b c d _
-    refine ⟨(R.zero,R.one,R.zero), fun he => R.sq_ne_neg_one a ?_⟩
-    have hh := congrArg (fun x : Sl2 R => x.2.1) he
-    change -((1+1)*((a*b)*0)) + (a*a)*1 + -((b*b)*0) = -(1 : R.carrier) at hh
-    change a * a = -(1 : R.carrier)
-    simpa using hh
-
-end OMA.P_mo_498297
-
-open OMA.P_mo_498297
+open DiagramProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_498297.main := by
-  refine ⟨?_, ?_, ?_, ?_, ⟨intRing, by change (1 : ℤ) ≠ 0; decide⟩, outerLaws⟩
+  refine ⟨?_, ?_, ?_, ?_, ⟨integers, show (1 : ℤ) ≠ 0 by decide⟩, ?_⟩
   · intro S
-    exact ⟨fun _ _ _ => rfl, groupLaws S, fun _ _ => rfl,
-      fun _ _ => satExt⟩
-  · refine ⟨sd4, d4 0, d4 1, d4 2, d4 3, d4 4, d4 5, satakeAutId sd4, s4,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, s4All⟩
-    all_goals try (apply d4Ne; decide)
-    · intro d
-      obtain ⟨i, h⟩ := d4All d
-      fin_cases i <;> tauto
-    · intro h
-      exact (by decide : (2 : Fin 4) ≠ 3)
-        (congrArg (fun s : SatakeAut sd4 => s.toDynkin.toFun (2 : Fin 4)) h)
-  · refine ⟨sa3, satakeAutId sa3, s3, ⟨(1 : Fin 3), by change p3 1 ≠ 1; decide +kernel⟩, ?_, s3All⟩
-    intro h
-    exact (by decide : (1 : Fin 3) ≠ 2)
-      (congrArg (fun s : SatakeAut sa3 => s.toDynkin.toFun (1 : Fin 3)) h)
-  · exact ⟨sa1, fun _ => satExt (dynExt (funext fun _ => Subsingleton.elim (α := Fin 1) _ _))⟩
+    refine ⟨fun _ _ _ => rfl, ?_, fun _ _ => rfl, fun _ _ h => satExt h⟩
+    intro f
+    exact ⟨rfl, rfl, satExt (dynExt (funext f.toDynkin.right_inv)),
+      satExt (dynExt (funext f.toDynkin.left_inv))⟩
+  · refine ⟨black, e, p, q, r, u, v, satakeAutId black, b, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, classify, ?_, ?_⟩
+    all_goals try exact fun h => absurd (congrArg triple h) (by decide)
+    · exact fun h => absurd (congrArg (fun s : SatakeAut black => triple s.toDynkin) h)
+        (show triple e ≠ triple p by decide)
+    · intro s
+      have h := s.map_black (0 : T)
+      change decide ((s.toDynkin.toFun (0 : T) : T) = 0) = true at h
+      exact (fixed s.toDynkin (of_decide_eq_true h)).imp satExt satExt
+  · refine ⟨twist, satakeAutId twist, t, ⟨(1 : T), show (2 : T) ≠ 1 by decide⟩, ?_, ?_⟩
+    · exact fun h => absurd (congrArg (fun s : SatakeAut twist => triple s.toDynkin) h)
+        (show triple e ≠ triple p by decide)
+    · intro s
+      have h : ∀ i : T, i = (p.toFun i : T) → i = 0 := by decide
+      exact (fixed s.toDynkin (h _ (s.comm_tau (0 : T)))).imp satExt satExt
+  · refine ⟨⟨plain Unit, fun _ => false, id, fun _ => rfl, fun _ _ => rfl,
+        fun _ _ => rfl⟩, fun s => satExt (dynExt (funext ?_))⟩
+    intro i
+    exact Subsingleton.elim (α := Unit) _ _
+  · intro R
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro x y
+      simp only [sl2Outer, sl2Add, na]
+    · intro x y
+      simp only [sl2Outer, sl2Bracket, R.left_distrib, nm, mn, nn, na]
+    · intro x
+      simp only [sl2Outer, nn]
+    · refine ⟨(R.zero, R.one, R.zero), fun h => R.two_ne_zero ?_⟩
+      have k : R.neg R.one = R.one := congrArg (fun x : Sl2 R => x.2.1) h
+      simpa only [k] using R.add_neg_cancel R.one
+    · intro a b c d _
+      refine ⟨(R.zero, R.one, R.zero), fun h => R.sq_ne_neg_one a ?_⟩
+      have k := congrArg (fun x : Sl2 R => x.2.1) h
+      have mo : ∀ z, R.mul z R.one = z := fun z => by rw [R.mul_comm, R.one_mul]
+      simpa only [sl2Ad, sl2Outer, mz, mo, nz, R.zero_add, az] using k

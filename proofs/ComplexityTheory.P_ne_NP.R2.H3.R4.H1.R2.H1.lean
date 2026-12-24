@@ -3,10 +3,10 @@ import OMAReductions.R_ComplexityTheory_P_ne_NP_R2_H3_R4_H1_R2
 -- Step ComplexityTheory.P_ne_NP.R2.H3.R4.H1.R2.H1: hypothesis H1 of reduction ComplexityTheory.P_ne_NP.R2.H3.R4.H1.R2
 -- Credit: @open-math-agents
 
+namespace PNeNPR2H3R4H1R2H1
+
 open Computability Turing ComplexityTheory StateTransition
 open BitstringEncoding
-
-namespace PNeNPR2H3R4H1R2H1
 
 /-! ### Section 1: Generic TM2 reachability and subroutine embedding -/
 
@@ -301,56 +301,14 @@ variable (tmStep : TM2ComputableInPolyTime (BitstringEncoding.toEncoding (α := 
 variable (tmOut : TM2ComputableInPolyTime (BitstringEncoding.toEncoding (α := List Bool)).encode
     (BitstringEncoding.toEncoding (α := Bool)).encode out)
 
+instance (tm : FinTM2) : Fintype tm.K := tm.kFin
+
 private inductive SimK
   | inp | out | s1 | s2 | s3 | s4 | s5 | s6
   | r1 : tmInit.tm.K → SimK
   | r2 : tmStep.tm.K → SimK
   | r3 : tmOut.tm.K → SimK
-
-private instance : DecidableEq (SimK tmInit tmStep tmOut) := by
-  intro a b
-  let _ := tmInit.tm.kDecidableEq
-  let _ := tmStep.tm.kDecidableEq
-  let _ := tmOut.tm.kDecidableEq
-  cases a <;> cases b
-  case inp.inp => exact isTrue rfl
-  case out.out => exact isTrue rfl
-  case s1.s1 => exact isTrue rfl
-  case s2.s2 => exact isTrue rfl
-  case s3.s3 => exact isTrue rfl
-  case s4.s4 => exact isTrue rfl
-  case s5.s5 => exact isTrue rfl
-  case s6.s6 => exact isTrue rfl
-  case r1.r1 x y =>
-    exact if h : x = y then isTrue (by rw [h]) else isFalse (by intro h'; cases h'; exact h rfl)
-  case r2.r2 x y =>
-    exact if h : x = y then isTrue (by rw [h]) else isFalse (by intro h'; cases h'; exact h rfl)
-  case r3.r3 x y =>
-    exact if h : x = y then isTrue (by rw [h]) else isFalse (by intro h'; cases h'; exact h rfl)
-  all_goals exact isFalse (by intro h; cases h)
-
-private instance : Fintype (SimK tmInit tmStep tmOut) := by
-  let _ := tmInit.tm.kFin
-  let _ := tmStep.tm.kFin
-  let _ := tmOut.tm.kFin
-  let e : SimK tmInit tmStep tmOut ≃ Fin 8 ⊕ (tmInit.tm.K ⊕ (tmStep.tm.K ⊕ tmOut.tm.K)) := {
-    toFun
-      | .inp => .inl 0 | .out => .inl 1 | .s1 => .inl 2 | .s2 => .inl 3
-      | .s3 => .inl 4 | .s4 => .inl 5 | .s5 => .inl 6 | .s6 => .inl 7
-      | .r1 k => .inr (.inl k) | .r2 k => .inr (.inr (.inl k)) | .r3 k => .inr (.inr (.inr k))
-    invFun
-      | .inl 0 => .inp | .inl 1 => .out | .inl 2 => .s1 | .inl 3 => .s2
-      | .inl 4 => .s3 | .inl 5 => .s4 | .inl 6 => .s5 | .inl 7 => .s6
-      | .inr (.inl k) => .r1 k | .inr (.inr (.inl k)) => .r2 k | .inr (.inr (.inr k)) => .r3 k
-    left_inv := fun k => by cases k <;> rfl
-    right_inv := fun x => by
-      rcases x with f | (k | k | k)
-      · fin_cases f <;> rfl
-      · rfl
-      · rfl
-      · rfl
-  }
-  exact Fintype.ofEquiv _ e.symm
+  deriving DecidableEq, Fintype
 
 private inductive SimΛ
   | parsePair
@@ -383,25 +341,7 @@ private inductive SimΛ
   deriving DecidableEq
 
 private instance : Fintype SimΛ :=
-  let e : SimΛ ≃ Fin 27 := {
-    toFun
-      | .parsePair => 0 | .revPair => 1 | .decX => 2 | .decW => 3 | .cmp1 => 4
-      | .cmp2Some => 5 | .cmp2None => 6 | .revW => 7 | .pushW => 8 | .revX => 9
-      | .pushX => 10 | .encInit => 11 | .retInit => 12 | .revInitOut => 13 | .foldLoop => 14
-      | .revState => 15 | .delStateToStep => 16 | .retStep => 17 | .revStepOut => 18
-      | .toOutRev => 19 | .toOutPush => 20 | .retOut => 21 | .failClear => 22
-      | .clrS1 => 23 | .clrS2 => 24 | .clrS3 => 25 | .clrS4 => 26
-    invFun i := match i.val with
-      | 0 => .parsePair | 1 => .revPair | 2 => .decX | 3 => .decW | 4 => .cmp1
-      | 5 => .cmp2Some | 6 => .cmp2None | 7 => .revW | 8 => .pushW | 9 => .revX
-      | 10 => .pushX | 11 => .encInit | 12 => .retInit | 13 => .revInitOut | 14 => .foldLoop
-      | 15 => .revState | 16 => .delStateToStep | 17 => .retStep | 18 => .revStepOut
-      | 19 => .toOutRev | 20 => .toOutPush | 21 => .retOut | 22 => .failClear
-      | 23 => .clrS1 | 24 => .clrS2 | 25 => .clrS3 | _ => .clrS4
-    left_inv := fun l => by cases l <;> rfl
-    right_inv := fun i => by fin_cases i <;> rfl
-  }
-  Fintype.ofEquiv _ e.symm
+  Fintype.ofList [.parsePair, .revPair, .decX, .decW, .cmp1, .cmp2Some, .cmp2None, .revW, .pushW, .revX, .pushX, .encInit, .retInit, .revInitOut, .foldLoop, .revState, .delStateToStep, .retStep, .revStepOut, .toOutRev, .toOutPush, .retOut, .failClear, .clrS1, .clrS2, .clrS3, .clrS4] (by intro x; cases x <;> simp)
 
 private abbrev Simσ := Option Bool ⊕ (tmInit.tm.σ ⊕ (tmStep.tm.σ ⊕ tmOut.tm.σ))
 
@@ -762,12 +702,12 @@ private lemma reach_parsePair (l rest acc : List Bool) (v : Simσ tmInit tmStep 
   induction l generalizing acc v with
   | nil =>
     refine reaches_step (tm := simTM tmInit tmStep tmOut) (by
-      simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_inp, readSσ, delimit]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+      simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_inp, readSσ, delimit]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl)))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_inp, simStk_upd_s1, readSσ, delimit]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_inp, simStk_s1, readSσ, delimit]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_revPair (inp l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -778,12 +718,12 @@ private lemma reach_revPair (inp l acc : List Bool) (v : Simσ tmInit tmStep tmO
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    refine reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    refine reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s3, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_decX (inp l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -795,7 +735,7 @@ private lemma reach_decX (inp l acc : List Bool) (v : Simσ tmInit tmStep tmOut)
   induction l generalizing acc v with
   | nil =>
     exact reaches_step (by
-      simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s3, readSσ]
+      simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s3, simStk_upd_s3, readSσ]
       rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
@@ -803,7 +743,7 @@ private lemma reach_decX (inp l acc : List Bool) (v : Simσ tmInit tmStep tmOut)
     rw [hbe]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some false))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s3, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_decW (s1 l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -815,7 +755,7 @@ private lemma reach_decW (s1 l acc : List Bool) (v : Simσ tmInit tmStep tmOut) 
   induction l generalizing acc v with
   | nil =>
     exact reaches_step (by
-      simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_inp, readSσ]
+      simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_inp, simStk_s2, simStk_upd_inp, readSσ]
       rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
@@ -823,7 +763,7 @@ private lemma reach_decW (s1 l acc : List Bool) (v : Simσ tmInit tmStep tmOut) 
     rw [hbe]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some false))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_inp, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_inp, simStk_s2, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_cmp_eq (a b acc1 acc2 : List Bool) (v : Simσ tmInit tmStep tmOut)
     (hlen : a.length = b.length) :
@@ -838,8 +778,8 @@ private lemma reach_cmp_eq (a b acc1 acc2 : List Bool) (v : Simσ tmInit tmStep 
     cases b with
     | nil =>
       refine reaches_mono (reaches_step_trans (c₂ := ⟨some (Sum.inl SimΛ.cmp2None), (Sum.inl none : Simσ tmInit tmStep tmOut), simStk tmInit tmStep tmOut [] [] [] [] acc1 acc2 [] [] (z1 tmInit) (z2 tmStep) (z3 tmOut)⟩) ?_ (reaches_step ?_)) (by omega)
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s2, simStk_upd_s2, readSσ]; rfl
     | cons _ _ => simp at hlen
   | cons x xs ih =>
     cases b with
@@ -850,8 +790,8 @@ private lemma reach_cmp_eq (a b acc1 acc2 : List Bool) (v : Simσ tmInit tmStep 
         List.singleton_append, List.singleton_append]
       refine reaches_mono (reaches_step_trans (c₂ := ⟨some (Sum.inl SimΛ.cmp2Some), (Sum.inl (some x) : Simσ tmInit tmStep tmOut), simStk tmInit tmStep tmOut [] [] xs (y :: ys) (x :: acc1) acc2 [] [] (z1 tmInit) (z2 tmStep) (z3 tmOut)⟩) ?_ (reaches_step_trans ?_ (ih ys (x :: acc1) (y :: acc2) (.inl (some y)) hlen)))
         (by simp only [List.length_cons]; omega)
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, simStk_upd_s4, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s3, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_s4, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_clrS4 (l : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -862,10 +802,10 @@ private lemma reach_clrS4 (l : List Bool) (v : Simσ tmInit tmStep tmOut) :
       (l.length + 1) := by
   induction l generalizing v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s4, simStk_upd_out, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, cond, simStk_out, simStk_s4, simStk_upd_s4, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl)))
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s4, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s4, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_clrS3 (s3 s4 : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -877,10 +817,10 @@ private lemma reach_clrS3 (s3 s4 : List Bool) (v : Simσ tmInit tmStep tmOut) :
   induction s3 generalizing v with
   | nil =>
     refine reaches_mono (reaches_step_trans ?_ (reach_clrS4 tmInit tmStep tmOut s4 (.inl none))) (by simp only [List.length_nil]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s3, simStk_upd_s3, readSσ]; rfl
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s3, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_clrS2 (s2 s3 s4 : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -892,10 +832,10 @@ private lemma reach_clrS2 (s2 s3 s4 : List Bool) (v : Simσ tmInit tmStep tmOut)
   induction s2 generalizing v with
   | nil =>
     refine reaches_mono (reaches_step_trans ?_ (reach_clrS3 tmInit tmStep tmOut s3 s4 (.inl none))) (by simp only [List.length_nil]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s2, simStk_upd_s2, readSσ]; rfl
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s2, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_clrS1 (s1 s2 s3 s4 : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -907,10 +847,10 @@ private lemma reach_clrS1 (s1 s2 s3 s4 : List Bool) (v : Simσ tmInit tmStep tmO
   induction s1 generalizing v with
   | nil =>
     refine reaches_mono (reaches_step_trans ?_ (reach_clrS2 tmInit tmStep tmOut s2 s3 s4 (.inl none))) (by simp only [List.length_nil]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl
   | cons b t ih =>
     refine reaches_mono (reaches_step_trans ?_ (ih (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s1, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_failClear (s1 s2 s3 s4 : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -919,7 +859,7 @@ private lemma reach_failClear (s1 s2 s3 s4 : List Bool) (v : Simσ tmInit tmStep
       ⟨none, .inl none,
         simStk tmInit tmStep tmOut [] [false] [] [] [] [] [] [] (z1 tmInit) (z2 tmStep) (z3 tmOut)⟩
       (s1.length + s2.length + s3.length + s4.length + 5) :=
-  reaches_step_trans (by simp [simStep_inl, simMainStmt, TM2.stepAux]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+  reaches_step_trans (by simp [simStep_inl, simMainStmt, TM2.stepAux]; rfl)
     (reach_clrS1 tmInit tmStep tmOut s1 s2 s3 s4 v)
 
 private lemma reach_cmp_ne (a b acc1 acc2 : List Bool) (v : Simσ tmInit tmStep tmOut)
@@ -937,21 +877,21 @@ private lemma reach_cmp_ne (a b acc1 acc2 : List Bool) (v : Simσ tmInit tmStep 
     | cons y ys =>
       refine reaches_mono (reaches_step_trans (c₂ := ⟨some (Sum.inl SimΛ.cmp2None), (Sum.inl none : Simσ tmInit tmStep tmOut), simStk tmInit tmStep tmOut [] [] [] (y :: ys) acc1 acc2 [] [] (z1 tmInit) (z2 tmStep) (z3 tmOut)⟩) ?_ (reaches_step_trans ?_
         (reach_failClear tmInit tmStep tmOut [] ys acc1 acc2 (.inl (some y))))) (by simp only [List.length_cons]; omega)
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s2, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
   | cons x xs ih =>
     cases b with
     | nil =>
       refine reaches_mono (reaches_step_trans (c₂ := ⟨some (Sum.inl SimΛ.cmp2Some), (Sum.inl (some x) : Simσ tmInit tmStep tmOut), simStk tmInit tmStep tmOut [] [] xs [] (x :: acc1) acc2 [] [] (z1 tmInit) (z2 tmStep) (z3 tmOut)⟩) ?_ (reaches_step_trans ?_
         (reach_failClear tmInit tmStep tmOut xs [] (x :: acc1) acc2 (.inl none)))) (by simp only [List.length_cons]; omega)
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s3, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_upd_s2, readSσ]; rfl
     | cons y ys =>
       have hne' : xs.length ≠ ys.length := by intro h; apply hlen; simp [h]
       refine reaches_mono (reaches_step_trans (c₂ := ⟨some (Sum.inl SimΛ.cmp2Some), (Sum.inl (some x) : Simσ tmInit tmStep tmOut), simStk tmInit tmStep tmOut [] [] xs (y :: ys) (x :: acc1) acc2 [] [] (z1 tmInit) (z2 tmStep) (z3 tmOut)⟩) ?_ (reaches_step_trans ?_
         (ih ys (x :: acc1) (y :: acc2) (.inl (some y)) hne'))) (by simp only [List.length_cons]; omega)
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
-      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, simStk_upd_s4, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s3, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
+      · simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_s4, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_revW (s3 l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -962,12 +902,12 @@ private lemma reach_revW (s3 l acc : List Bool) (v : Simσ tmInit tmStep tmOut) 
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s4, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s4, simStk_upd_s4, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s4, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_s4, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_pushW (s3 l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -978,12 +918,12 @@ private lemma reach_pushW (s3 l acc : List Bool) (v : Simσ tmInit tmStep tmOut)
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_upd_s2, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, simStk_upd_s6, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_s6, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_revX (l acc acc5 s6 : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -994,7 +934,7 @@ private lemma reach_revX (l acc acc5 s6 : List Bool) (v : Simσ tmInit tmStep tm
       (l.length + 1) := by
   induction l generalizing acc acc5 v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s3, simStk_upd_s3, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     have hrep : List.replicate (b :: t).length false ++ acc5 =
@@ -1003,7 +943,7 @@ private lemma reach_revX (l acc acc5 s6 : List Bool) (v : Simσ tmInit tmStep tm
     rw [hrep]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (false :: acc5) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s3, simStk_upd_s2, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_s3, simStk_s5, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_pushX (l s5 acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -1014,12 +954,12 @@ private lemma reach_pushX (l s5 acc : List Bool) (v : Simσ tmInit tmStep tmOut)
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_upd_s2, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s2, simStk_upd_s6, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s2, simStk_s6, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_encInit (rem : List Bool) (l : List Bool)
     (acc : List (tmInit.tm.Γ tmInit.tm.k₀)) (v : Simσ tmInit tmStep tmOut) :
@@ -1034,7 +974,7 @@ private lemma reach_encInit (rem : List Bool) (l : List Bool)
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, cond, simStk_s5, simStk_upd_s5, readSσ]; rfl)
   | cons b t ih =>
     have hfm : (b :: t).reverse.flatMap (fun _ => [tmInit.inputAlphabet.symm true,
           tmInit.inputAlphabet.symm false, tmInit.inputAlphabet.symm false]) ++ acc =
@@ -1048,7 +988,7 @@ private lemma reach_encInit (rem : List Bool) (l : List Bool)
       (ih (tmInit.inputAlphabet.symm true :: tmInit.inputAlphabet.symm false ::
         tmInit.inputAlphabet.symm false :: acc) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s5, simStk_upd_r1, sng1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, cond, simStk_s5, simStk_r1, sng1, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [SimK.r1.injEq] <;> try rfl)))
 
 private lemma reach_retInit (rem l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -1061,11 +1001,11 @@ private lemma reach_retInit (rem l acc : List Bool) (v : Simσ tmInit tmStep tmO
   | nil =>
     have hru : Function.update (z1 tmInit) tmInit.tm.k₁ [] = z1 tmInit := sng1_nil tmInit tmInit.tm.k₁
     have hz : z1 tmInit tmInit.tm.k₁ = [] := rfl
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_r1, sng1, readSσ, hru, hz]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, simStk_r1, sng1, readSσ, hru, hz]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [SimK.r1.injEq] <;> try rfl))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_r1, sng1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, simStk_s1, simStk_r1, simStk_upd_s1, simStk_upd_r1, sng1, readSσ]; rfl
 
 private lemma reach_revInitOut (rem l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -1076,11 +1016,11 @@ private lemma reach_revInitOut (rem l acc : List Bool) (v : Simσ tmInit tmStep 
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s5, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_revState (rem l acc : List Bool) (r2 : ∀ k, List (tmStep.tm.Γ k))
     (v : Simσ tmInit tmStep tmOut) :
@@ -1092,11 +1032,11 @@ private lemma reach_revState (rem l acc : List Bool) (r2 : ∀ k, List (tmStep.t
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s5, simStk_upd_s5, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s5, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_delStateToStep (rem l : List Bool) (tail : List (tmStep.tm.Γ tmStep.tm.k₀))
     (v : Simσ tmInit tmStep tmOut) :
@@ -1109,7 +1049,7 @@ private lemma reach_delStateToStep (rem l : List Bool) (tail : List (tmStep.tm.�
       (l.length + 1) := by
   induction l generalizing tail v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl)
   | cons c u ih =>
     have hfm : (c :: u).reverse.flatMap (fun d => [tmStep.inputAlphabet.symm true, tmStep.inputAlphabet.symm d]) ++ tail =
         u.reverse.flatMap (fun d => [tmStep.inputAlphabet.symm true, tmStep.inputAlphabet.symm d]) ++
@@ -1118,7 +1058,7 @@ private lemma reach_delStateToStep (rem l : List Bool) (tail : List (tmStep.tm.�
     rw [hfm]
     refine reaches_mono (reaches_step_trans ?_ (ih (tmStep.inputAlphabet.symm true :: tmStep.inputAlphabet.symm c :: tail) (.inl (some c))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_r2, sng2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_r2, sng2, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r2.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [SimK.r2.injEq] <;> try rfl)))
 
 private lemma reach_retStep (rem l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -1131,11 +1071,11 @@ private lemma reach_retStep (rem l acc : List Bool) (v : Simσ tmInit tmStep tmO
   | nil =>
     have hru : Function.update (z2 tmStep) tmStep.tm.k₁ [] = z2 tmStep := sng2_nil tmStep tmStep.tm.k₁
     have hz : z2 tmStep tmStep.tm.k₁ = [] := rfl
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_r2, sng2, readSσ, hru, hz]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, simStk_r2, sng2, readSσ, hru, hz]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r2.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [SimK.r2.injEq] <;> try rfl))))
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_r2, sng2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, simStk_s1, simStk_r2, simStk_upd_s1, simStk_upd_r2, sng2, readSσ]; rfl
 
 private lemma reach_revStepOut (rem l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -1146,11 +1086,11 @@ private lemma reach_revStepOut (rem l acc : List Bool) (v : Simσ tmInit tmStep 
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s5, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_toOutRev (l acc : List Bool) (v : Simσ tmInit tmStep tmOut) :
     Reaches (simTM tmInit tmStep tmOut)
@@ -1161,11 +1101,11 @@ private lemma reach_toOutRev (l acc : List Bool) (v : Simσ tmInit tmStep tmOut)
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s5, simStk_upd_s5, readSσ]; rfl)
   | cons b t ih =>
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine reaches_mono (reaches_step_trans ?_ (ih (b :: acc) (.inl (some b)))) (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_s5, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_s5, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> (try rfl))
 
 private lemma reach_toOutPush (l : List Bool) (acc : List (tmOut.tm.Γ tmOut.tm.k₀))
     (v : Simσ tmInit tmStep tmOut) :
@@ -1178,7 +1118,7 @@ private lemma reach_toOutPush (l : List Bool) (acc : List (tmOut.tm.Γ tmOut.tm.
       (l.length + 1) := by
   induction l generalizing acc v with
   | nil =>
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_upd_s1, readSσ]; rfl)
   | cons b t ih =>
     have hmp : (b :: t).reverse.map tmOut.inputAlphabet.symm ++ acc =
         t.reverse.map tmOut.inputAlphabet.symm ++ (tmOut.inputAlphabet.symm b :: acc) := by
@@ -1186,7 +1126,7 @@ private lemma reach_toOutPush (l : List Bool) (acc : List (tmOut.tm.Γ tmOut.tm.
     rw [hmp]
     refine reaches_mono (reaches_step_trans ?_ (ih (tmOut.inputAlphabet.symm b :: acc) (.inl (some b))))
       (by simp only [List.length_cons]; omega)
-    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s1, simStk_upd_r3, sng3, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl)))
+    simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s1, simStk_r3, sng3, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [SimK.r3.injEq] <;> try rfl)))
 
 private lemma reach_foldLoop {n : ℕ}
     (hBound : ∀ (m : ℕ) (v : List Bool), v.length ≤ 2 * m →
@@ -1205,8 +1145,8 @@ private lemma reach_foldLoop {n : ℕ}
   intro q qf Q
   induction rem generalizing pref with
   | nil =>
-    simp only [List.length_nil, Nat.zero_mul, Nat.zero_add, List.foldl_nil]
-    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s6, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq] <;> rfl))
+    simp only [List.length_nil, Nat.zero_mul, Nat.zero_add]
+    exact reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s6, simStk_upd_s6, readSσ]; rfl)
   | cons b t ih =>
     set q0 := pref.foldl (fun s b => step (s, b)) (init (List.replicate n false))
     set q1 := step (q0, b)
@@ -1225,7 +1165,7 @@ private lemma reach_foldLoop {n : ℕ}
         ⟨some (.inl .revState), .inl (some b),
           simStk tmInit tmStep tmOut [] [] [] [] [] [] (bitEncode q0) t (z1 tmInit)
             (sng2 tmStep tmStep.tm.k₀ [tmStep.inputAlphabet.symm false, tmStep.inputAlphabet.symm b]) (z3 tmOut)⟩ 1 :=
-      reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_s6, simStk_upd_r2, sng2, readSσ]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+      reaches_step (by simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.isSome, Option.getD, cond, simStk_s6, simStk_r2, sng2, readSσ]; (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r2.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [SimK.r2.injEq] <;> try rfl))))
     have h2 := reach_revState tmInit tmStep tmOut t (bitEncode q0) []
       (sng2 tmStep tmStep.tm.k₀ [tmStep.inputAlphabet.symm false, tmStep.inputAlphabet.symm b]) (.inl (some b))
     rw [List.append_nil] at h2
@@ -1237,7 +1177,7 @@ private lemma reach_foldLoop {n : ℕ}
         (bitEncode (q0, b)).map tmStep.inputAlphabet.symm := by
       change _ = (delimit (bitEncode q0) ++ [b]).map tmStep.inputAlphabet.symm
       rw [delimit_eq_flatMap, List.append_assoc, List.map_append, List.map_flatMap]
-      simp [List.map_cons, List.flatMap_assoc]
+      simp [List.map_cons]
     rw [hpush] at h3
     obtain ⟨⟨steps_s, hev_s⟩, hle_s⟩ := tmStep.outputsFun (q0, b)
     have hstk_s : StkMatch (simTM tmInit tmStep tmOut) tmStep.tm SimK.r2 (fun _ => Equiv.refl _)
@@ -1248,7 +1188,7 @@ private lemma reach_foldLoop {n : ℕ}
       constructor
       · intro k
         let _ := tmStep.tm.kDecidableEq
-        simp [simStk, sng2, z2, initList]
+        simp [simStk, sng2, initList]
         by_cases hk : k = tmStep.tm.k₀
         · subst hk; simp only [Function.update, dite_true]; exact List.map_id _
         · simp only [Function.update, hk, dite_false] <;> rfl
@@ -1270,8 +1210,8 @@ private lemma reach_foldLoop {n : ℕ}
         have h1' := hm_s.1 k'
         change (List.map id _) = _ at h1'; rw [List.map_id] at h1'
         by_cases hk : k' = tmStep.tm.k₁
-        · subst hk; simp [simStk, sng2, z2, haltList, Function.update, q1] at h1' ⊢; exact h1'
-        · simp [simStk, sng2, z2, haltList, Function.update, hk, q1] at h1' ⊢; exact h1'
+        · subst hk; simp [simStk, sng2, haltList, Function.update, q1] at h1' ⊢; exact h1'
+        · simp [simStk, sng2, z2, haltList, Function.update, hk] at h1' ⊢; exact h1'
       | inp => exact hm_s.2 .inp (fun _ h => by cases h)
       | out => exact hm_s.2 .out (fun _ h => by cases h)
       | s1 => exact hm_s.2 .s1 (fun _ h => by cases h)
@@ -1387,7 +1327,7 @@ private lemma simTM_reaches
       constructor
       · intro k
         let _ := tmInit.tm.kDecidableEq
-        simp [simStk, sng1, z1, initList]
+        simp [simStk, sng1, initList]
         by_cases hk : k = tmInit.tm.k₀
         · subst hk; simp only [Function.update, dite_true]; exact List.map_id _
         · simp only [Function.update, hk, dite_false] <;> rfl
@@ -1409,8 +1349,8 @@ private lemma simTM_reaches
         have h1' := hm_i.1 k'
         change (List.map id _) = _ at h1'; rw [List.map_id] at h1'
         by_cases hk : k' = tmInit.tm.k₁
-        · subst hk; simp [simStk, sng1, z1, haltList, Function.update, q0] at h1' ⊢; exact h1'
-        · simp [simStk, sng1, z1, haltList, Function.update, hk, q0] at h1' ⊢; exact h1'
+        · subst hk; simp [simStk, sng1, haltList, Function.update, q0] at h1' ⊢; exact h1'
+        · simp [simStk, sng1, z1, haltList, Function.update, hk] at h1' ⊢; exact h1'
       | inp => exact hm_i.2 .inp (fun _ h => by cases h)
       | out => exact hm_i.2 .out (fun _ h => by cases h)
       | s1 => exact hm_i.2 .s1 (fun _ h => by cases h)
@@ -1429,7 +1369,7 @@ private lemma simTM_reaches
     have h14 := reach_foldLoop tmInit tmStep tmOut (n := x.length) hBound (x ++ w) [] (by simp [heq]; omega)
     have h14' := reaches_mono h14 (by
       have hsub : tmStep.time.eval (6 * (4 * x.length + 2) + 2) ≤ tmStep.time.eval (6 * Q + 2) :=
-        eval_mono_nat tmStep.time (by simp only [List.length_cons] at *; omega)
+        eval_mono_nat tmStep.time (by simp only at *; omega)
       have : (x ++ w).length ≤ 2 * L := by simp [heq]; omega
       exact Nat.add_le_add_right (Nat.mul_le_mul this (Nat.add_le_add_right (Nat.add_le_add hsub (Nat.mul_le_mul_left 12 hQ_le)) 10)) 1)
     have h15 := reach_toOutRev tmInit tmStep tmOut (bitEncode qf) [] (.inl none)
@@ -1446,7 +1386,7 @@ private lemma simTM_reaches
       constructor
       · intro k
         let _ := tmOut.tm.kDecidableEq
-        simp [simStk, sng3, z3, initList]
+        simp [simStk, sng3, initList]
         by_cases hk : k = tmOut.tm.k₀
         · subst hk; simp only [Function.update, dite_true]; exact List.map_id _
         · simp only [Function.update, hk, dite_false] <;> rfl
@@ -1468,8 +1408,8 @@ private lemma simTM_reaches
         have h1' := hm_o.1 k'
         change (List.map id _) = _ at h1'; rw [List.map_id] at h1'
         by_cases hk : k' = tmOut.tm.k₁
-        · subst hk; simp [simStk, sng3, z3, haltList, Function.update, bitEncode] at h1' ⊢; exact h1'
-        · simp [simStk, sng3, z3, haltList, Function.update, hk, bitEncode] at h1' ⊢; exact h1'
+        · subst hk; simp [simStk, sng3, haltList, Function.update] at h1' ⊢; exact h1'
+        · simp [simStk, sng3, z3, haltList, Function.update, hk] at h1' ⊢; exact h1'
       | inp => exact hm_o.2 .inp (fun _ h => by cases h)
       | out => exact hm_o.2 .out (fun _ h => by cases h)
       | s1 => exact hm_o.2 .s1 (fun _ h => by cases h)
@@ -1489,7 +1429,7 @@ private lemma simTM_reaches
           simStk tmInit tmStep tmOut [] [out qf] [] [] [] [] [] [] (z1 tmInit) (z2 tmStep) (z3 tmOut)⟩ 1 := by
       have hru : Function.update (z3 tmOut) tmOut.tm.k₁ [] = z3 tmOut := sng3_nil tmOut tmOut.tm.k₁
       exact reaches_step (by
-        simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.isSome, Option.getD, cond, Bool.cond_true, Bool.cond_false, simStk_inp, simStk_out, simStk_s1, simStk_s2, simStk_s3, simStk_s4, simStk_s5, simStk_s6, simStk_r1, simStk_r2, simStk_r3, simStk_upd_r3, simStk_upd_out, sng3, readSσ, hru]; first | rfl | (apply congrArg some; congr 1; funext k; cases k <;> simp [simStk, Function.update, reduceCtorEq, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> (try rfl) <;> (try (split_ifs with h <;> (try cases h) <;> simp_all [Function.update, SimK.r1.injEq, SimK.r2.injEq, SimK.r3.injEq] <;> try rfl))))
+        simp [simStep_inl, simMainStmt, TM2.stepAux, Function.update, List.head?, List.tail, Option.map, Option.getD, simStk_out, simStk_r3, simStk_upd_r3, simStk_upd_out, sng3, readSσ, hru]; rfl)
     have ht_i_le : tmInit.time.eval (bitEncode (List.replicate x.length false)).length ≤ tmInit.time.eval (3 * L) :=
       eval_mono_nat tmInit.time (by rw [len_bitEncode_list, List.length_replicate]; omega)
     have ht_o_le : tmOut.time.eval (bitEncode qf).length ≤ tmOut.time.eval (3 * Q) :=

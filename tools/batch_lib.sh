@@ -3079,7 +3079,7 @@ catalogue_changed() {  # $1 a statement, reduction or proof path, $2 the paths c
 }
 prerequisite_of() {  # the statement or reduction a submission is checked against (none for a statement)
   local p=$1 id target
-  id=$(basename "$p" .lean)
+  id=${p##*/}; id=${id%.lean}
   case "$p" in
     statements/*) return 1 ;;
     reductions/*)

@@ -1,348 +1,316 @@
 import OMAReductions.R_Erdos273_erdos_273_R1_H2_R2_H1_R1
+import Mathlib
 
-/- Berge's bicolouring theorem. The induction on retained columns follows
-the proof of (83.4) in Schrijver, Combinatorial Optimization, Section 83.2,
-as suggested by Ethant35 in the parent reduction. At each stage the rows
-of trace size two define a bipartite graph. Use a maximal connected set
-with a neighbour outside it to find a removable vertex, then extend the
-colouring of the remaining columns to that vertex. -/
+/-
+Berge's bicolouring theorem as stated in Schrijver, Combinatorial
+Optimization, (83.7), using the deletion argument in (83.4) cited by
+@Ethant35. https://www.lamsade.dauphine.fr/~cornaz/Enseignement/M2_MODO/DATA/C8.PDF
 
-open Finset SimpleGraph
-open scoped Classical
-noncomputable section
-namespace BergeColour
+Use the graph whose edges are the two-element traces on the current
+vertex set. We obtain a deletable vertex by growing a connected set
+one vertex at a time. The last vertex has all its neighbours in the
+previous connected set. Any two of those neighbours are linked there
+by a path. Closing it through the deleted vertex gives a submatrix
+with two ones in every row and column, so the path has even length.
+-/
 
-def Balanced (F : Finset (Finset ℕ)) : Prop :=
+open Finset
+namespace BergeColouring
+
+private abbrev Family := Finset (Finset ℕ)
+
+private def Balanced (F : Family) : Prop :=
   ∀ G ⊆ F, ∀ U : Finset ℕ, G.card = U.card →
     (∀ e ∈ G, (e ∩ U).card = 2) →
     (∀ d ∈ U, (G.filter fun e => d ∈ e).card = 2) → Even U.card
 
-def pairs (F : Finset (Finset ℕ)) (A : Finset ℕ) : SimpleGraph ℕ where
-  Adj x y := x ≠ y ∧ ∃ e ∈ F, e ∩ A = {x,y}
-  symm := by
-    constructor
-    intro x y
-    rintro ⟨h,e,he,hp⟩
-    exact ⟨h.symm,e,he, by rw [hp, pair_comm]⟩
-  loopless := ⟨fun _ h => h.1 rfl⟩
+private def Adj (F : Family) (W : Finset ℕ) (x y : ℕ) : Prop :=
+  x ≠ y ∧ ∃ e ∈ F, e ∩ W = {x, y}
 
-theorem mem_left {F : Finset (Finset ℕ)} {A : Finset ℕ} {u v : ℕ} (h : (pairs F A).Adj u v) :
-    u ∈ A := by
-  obtain ⟨_,e,_,he⟩ := h
-  exact (mem_inter.mp (show u ∈ e ∩ A by simp [he])).2
+private def Good (F : Family) (W : Finset ℕ) (f : ℕ → Bool) : Prop :=
+  ∀ e ∈ F, ∀ x ∈ e ∩ W, ∀ y ∈ e ∩ W, x ≠ y →
+    ∀ t : Bool, ∃ z ∈ e ∩ W, f z = t
 
+variable {F G : Family} {W U S e : Finset ℕ} {a b c : ℕ}
 
-/-- Repetition before the final step splits an odd loop into two shorter loops. -/
-private theorem shortLoop_unique {G : SimpleGraph ℕ} {v : ℕ} (w : G.Walk v v)
-    (ho : ¬ Even w.length)
-    (hs : ∀ u (y : G.Walk u u), y.length < w.length → Even y.length)
-    {i j : ℕ} (hij : i < j) (hj : j < w.length) : w.getVert i ≠ w.getVert j := by
-  intro he
-  have ha : ((w.drop i).take (j-i)).length = j-i := by
-    rw [Walk.take_length, Walk.drop_length]
-    exact inf_eq_left.mpr (by omega)
-  have he' : (w.drop i).getVert (j-i) = w.getVert i := by
-    rw [Walk.drop_getVert,Nat.add_sub_of_le hij.le,he]
-  let a := ((w.drop i).take (j-i)).copy rfl he'
-  let b := (w.take i).append ((w.drop j).copy he.symm rfl)
-  have hla : a.length = j-i := by unfold a; rw [Walk.length_copy, ha]
-  have hlb : b.length = i+(w.length-j) := by
-    unfold b
-    rw [Walk.length_append, Walk.length_copy, Walk.drop_length, Walk.take_length,
-      inf_eq_left.mpr (show i ≤ w.length by omega)]
-  have heven := (hs _ a (by omega)).add (hs _ b (by omega))
-  rw [show a.length + b.length = w.length by omega] at heven
-  exact ho heven
+private lemma Adj.symm (h : Adj F W a b) : Adj F W b a := by
+  obtain ⟨hn, e, he, htr⟩ := h
+  exact ⟨hn.symm, e, he, htr.trans (pair_comm _ _)⟩
 
-private theorem shortOddLoop (G : SimpleGraph ℕ) (h : ¬ G.Colorable 2) :
-    ∃ (v : ℕ) (w : G.Walk v v), ¬ Even w.length ∧
-      ∀ u (y : G.Walk u u), y.length < w.length → Even y.length := by
-  rw [two_colorable_iff_forall_loop_even] at h
-  have ex : ∃ n : ℕ, ∃ (v : ℕ) (w : G.Walk v v), w.length = n ∧ ¬ Even n := by
-    obtain ⟨v,hv⟩ := not_forall.mp h
-    obtain ⟨w,hw⟩ := not_forall.mp hv
-    exact ⟨w.length,v,w,rfl,hw⟩
-  obtain ⟨v,w,hw,ho⟩ := Nat.find_spec ex
-  refine ⟨v,w,hw.symm ▸ ho,?_⟩
-  intro u y hy
-  by_contra hn
-  exact Nat.find_min ex (hy.trans_eq hw) ⟨u,y,rfl,hn⟩
+private lemma Adj.right (h : Adj F W a b) : b ∈ W := by
+  obtain ⟨_, e, _, htr⟩ := h
+  have : b ∈ e ∩ W := by simp [htr]
+  exact (mem_inter.mp this).2
 
-/-- Orient a shortest odd closed walk. Its successor map is injective on
-its vertices and has no two-cycle. -/
-theorem oddCycle (G : SimpleGraph ℕ) (h : ¬ G.Colorable 2) :
-    ∃ (U : Finset ℕ) (s : ℕ → ℕ), ¬ Even U.card ∧ (∀ x ∈ U, s x ∈ U) ∧
-      (∀ x ∈ U, G.Adj x (s x)) ∧ (∀ x ∈ U, s (s x) ≠ x) ∧ Set.InjOn s (↑U : Set ℕ) := by
-  obtain ⟨v,w,ho,hs⟩ := shortOddLoop G h
-  have h0 : w.length ≠ 0 := by intro hl; exact ho (by rw [hl]; exact ⟨0,rfl⟩)
-  have h1 : w.length ≠ 1 := by
-    intro hl
-    have e := w.adj_getVert_succ (i := 0) (by omega)
-    rw [w.getVert_zero, show 0+1 = w.length from hl.symm,w.getVert_length] at e
-    exact e.ne rfl
-  have h2 : w.length ≠ 2 := by intro hl; exact ho (by rw [hl]; exact ⟨1,rfl⟩)
-  have hl : 3 ≤ w.length := by omega
-  have hinj {i j : ℕ} (hi : i < w.length) (hj : j < w.length)
-      (he : w.getVert i = w.getVert j) : i = j := by
-    rcases lt_trichotomy i j with hij|hij|hij
-    · exact (shortLoop_unique w ho hs hij hj he).elim
-    · exact hij
-    · exact (shortLoop_unique w ho hs hij hi he.symm).elim
-  let U := (range w.length).image w.getVert
-  have hcard : U.card = w.length := by
-    unfold U
-    rw [card_image_of_injOn,card_range]
-    exact fun i hi j hj => hinj (mem_range.mp hi) (mem_range.mp hj)
-  have repr (x : ℕ) (hx : x ∈ U) : ∃ i < w.length, w.getVert i = x := by
-    obtain ⟨i,hi,he⟩ := mem_image.mp hx
-    exact ⟨i,mem_range.mp hi,he⟩
-  let idx (x : ℕ) := if hx : x ∈ U then (repr x hx).choose else 0
-  have mem (i : ℕ) (hi : i < w.length) : w.getVert i ∈ U :=
-    mem_image_of_mem _ (mem_range.mpr hi)
-  have index (i : ℕ) (hi : i < w.length) : idx (w.getVert i) = i := by
-    unfold idx
-    rw [dif_pos (mem i hi)]
-    obtain ⟨hj,he⟩ := (repr _ (mem i hi)).choose_spec
-    exact hinj hj hi he
-  let nextIdx (i : ℕ) := if i+1 < w.length then i+1 else 0
-  have hn (i : ℕ) : nextIdx i < w.length := by unfold nextIdx; split <;> omega
-  let s (x : ℕ) := w.getVert (nextIdx (idx x))
-  have hs' (i : ℕ) (hi : i < w.length) : s (w.getVert i) = w.getVert (nextIdx i) := by
-    unfold s
-    rw [index i hi]
-  refine ⟨U,s,by rwa [hcard],?_,?_,?_,?_⟩
-  · intro x hx
-    exact mem _ (hn _)
-  · intro x hx
-    obtain ⟨i,hi,rfl⟩ := repr x hx
-    rw [hs' i hi]
-    have hadj := w.adj_getVert_succ hi
-    unfold nextIdx
-    split
-    · exact hadj
-    · rw [show i+1 = w.length by omega,w.getVert_length] at hadj
-      rwa [w.getVert_zero]
-  · intro x hx
-    obtain ⟨i,hi,rfl⟩ := repr x hx
-    rw [hs' i hi,hs' _ (hn i)]
-    intro he
-    have hh := hinj (hn _) hi he
-    unfold nextIdx at hh
-    split_ifs at hh <;> omega
-  · intro x hx y hy he
-    obtain ⟨i,hi,rfl⟩ := repr x hx
-    obtain ⟨j,hj,rfl⟩ := repr y hy
-    rw [hs' i hi,hs' j hj] at he
-    have hh := hinj (hn _) (hn _) he
-    apply congrArg w.getVert
-    unfold nextIdx at hh
-    split_ifs at hh <;> omega
+private lemma trace_restrict (h : e ∩ W = {a, b}) (hw : U ⊆ W)
+    (ha : a ∈ U) (hb : b ∈ U) : e ∩ U = {a, b} := by
+  ext x
+  simp only [mem_inter, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨he, hx⟩
+    have : x ∈ e ∩ W := mem_inter.mpr ⟨he, hw hx⟩
+    simpa [h] using this
+  · intro hx
+    have : x ∈ e ∩ W := by simpa [h] using hx
+    exact ⟨(mem_inter.mp this).1, by rcases hx with rfl|rfl <;> assumption⟩
 
+private lemma Good.opposite {f : ℕ → Bool} (hg : Good F U f) (hw : U ⊆ W)
+    (ha : a ∈ U) (hb : b ∈ U) (hab : Adj F W a b) : f a ≠ f b := by
+  obtain ⟨hn, e, he, htr⟩ := hab
+  have tr := trace_restrict htr hw ha hb
+  obtain ⟨z, hz, hz'⟩ := hg e he a (by simp [tr]) b (by simp [tr]) hn (!f a)
+  simp only [tr, mem_insert, mem_singleton] at hz
+  intro h
+  have hza : f z = f a := by rcases hz with rfl|rfl <;> simp_all
+  rw [hza] at hz'
+  cases hfa : f a <;> simp [hfa] at hz'
 
-/-- The two-element traces have a bipartite graph. An odd cycle would
-give a square submatrix of odd order with row and column sums two. -/
-theorem bipartite (F : Finset (Finset ℕ)) (A : Finset ℕ) (h : Balanced F) :
-    ∃ g : ℕ → Bool, ∀ x y, (pairs F A).Adj x y → g x ≠ g y := by
-  suffices hc : (pairs F A).Colorable 2 by
-    let c : (pairs F A).Coloring Bool := hc.toColoring (by simp)
-    exact ⟨c,fun _ _ hxy => c.valid hxy⟩
-  by_contra hn
-  obtain ⟨U,s,ho,hs,hadj,ht,hi⟩ := oddCycle _ hn
-  have ha : U ⊆ A := fun x hx => mem_left (hadj x hx)
-  have ex (x : ℕ) (hx : x ∈ U) : ∃ e : Finset ℕ, e ∈ F ∧ e ∩ A = {x, s x} := by
-    obtain ⟨_,e,he,hp⟩ := hadj x hx
-    exact ⟨e,he,hp⟩
-  choose! r hr using ex
-  have trace (x : ℕ) (hx : x ∈ U) : r x ∩ U = {x, s x} := by
-    calc
-      _ = (r x ∩ A) ∩ U := by rw [inter_assoc, inter_eq_right.mpr ha]
-      _ = _ := by
-        rw [(hr x hx).2, inter_eq_left]
-        exact insert_subset hx (singleton_subset_iff.mpr (hs x hx))
-  have incid (d : ℕ) (hd : d ∈ U) (x : ℕ) (hx : x ∈ U) :
-      d ∈ r x ↔ d = x ∨ d = s x := by
-    have hh := congrArg (fun e : Finset ℕ => d ∈ e) (trace x hx)
-    simpa [hd] using iff_of_eq hh
-  have inj : Set.InjOn r (↑U : Set ℕ) := by
-    intro x hx y hy he
-    by_contra hne
-    have he1 : x = s y := ((incid x hx y hy).mp (by
-      rw [← he]; exact (incid x hx x hx).mpr (Or.inl rfl))).resolve_left hne
-    have he2 : y = s x := ((incid y hy x hx).mp (by
-      rw [he]; exact (incid y hy y hy).mpr (Or.inl rfl))).resolve_left (Ne.symm hne)
-    exact ht x hx (by rw [← he2, ← he1])
-  have sur : U.image s = U :=
-    eq_of_subset_of_card_le (image_subset_iff.mpr hs) (card_image_of_injOn hi).ge
-  apply ho
-  refine h (U.image r) (image_subset_iff.mpr (fun x hx => (hr x hx).1)) U
-    (card_image_of_injOn inj) ?_ ?_
-  · intro e he
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp he
-    rw [trace x hx]
-    exact card_pair (hadj x hx).ne
+-- The two endpoint contributions coincide for a path of length zero.
+private structure Chain (F : Family) (W : Finset ℕ) (G : Family) (U : Finset ℕ)
+    (a b : ℕ) : Prop where
+  rows : G ⊆ F
+  cols : U ⊆ W
+  left : a ∈ U
+  right : b ∈ U
+  count : G.card + 1 = U.card
+  two : ∀ e ∈ G, (e ∩ W).card = 2 ∧ e ∩ W ⊆ U
+  deg : ∀ d ∈ U, (G.filter fun e => d ∈ e).card + (if d = a then 1 else 0) +
+    (if d = b then 1 else 0) = 2
+  parity : ∀ f : ℕ → Bool,
+    (∀ x ∈ U, ∀ y ∈ U, Adj F W x y → f x ≠ f y) → (Even U.card ↔ f a ≠ f b)
+
+private lemma Chain.single (F : Family) (ha : a ∈ W) : Chain F W ∅ {a} a a := by
+  refine ⟨by simp, by simpa using ha, by simp, by simp, by simp, by simp, ?_, ?_⟩
+  · simp
+  · simp
+
+private lemma Chain.symm (h : Chain F W G U a b) : Chain F W G U b a := by
+  refine ⟨h.rows, h.cols, h.right, h.left, h.count, h.two, ?_, ?_⟩
   · intro d hd
-    obtain ⟨a,ha',had⟩ := mem_image.mp (show d ∈ U.image s by rwa [sur])
-    have hne : r d ≠ r a := by
-      intro he
-      exact (hadj a ha').ne ((inj hd ha' he).symm.trans had.symm)
-    have col : ((U.image r).filter fun e => d ∈ e) = {r d, r a} := by
-      ext e
-      rw [mem_filter, mem_insert, mem_singleton]
-      constructor
-      · rintro ⟨he,hd'⟩
-        obtain ⟨x,hx,rfl⟩ := mem_image.mp he
-        rcases (incid d hd x hx).mp hd' with hdx | hsx
-        · exact Or.inl (congrArg r hdx.symm)
-        · exact Or.inr (congrArg r (hi hx ha' (hsx.symm.trans had.symm)))
-      · rintro (rfl | rfl)
-        · exact ⟨mem_image_of_mem _ hd,(incid d hd d hd).mpr (Or.inl rfl)⟩
-        · exact ⟨mem_image_of_mem _ ha',(incid d hd a ha').mpr (Or.inr had.symm)⟩
-    rw [col]
-    exact card_pair hne
+    rw [add_right_comm]; exact h.deg d hd
+  · intro f hf
+    exact (h.parity f hf).trans ne_comm
 
-private theorem bool_compare : ∀ a b c d : Bool,
-    a ≠ b → c ≠ d → (a = c ↔ b = d) := by decide
+private lemma Chain.fresh (h : Chain F W G U a b) (hc : c ∈ W) (hcu : c ∉ U)
+    (hce : c ∈ e) : e ∉ G := fun he => hcu ((h.two e he).2 (mem_inter.mpr ⟨hce, hc⟩))
 
-private theorem bool_same : ∀ a b c d : Bool,
-    (a = c ↔ b = d) → c = d → a = b := by decide
+private lemma deg_insert (hne : e ∉ G) (d : ℕ) :
+    ((insert e G).filter fun r => d ∈ r).card =
+      (G.filter fun r => d ∈ r).card + (if d ∈ e then 1 else 0) := by
+  rw [filter_insert]
+  split
+  · rw [card_insert_of_notMem (fun he => hne (mem_filter.mp he).1)]
+  · simp
 
-/-- Grow a connected set while keeping an adjacent vertex outside it.
-At a maximal such set, every neighbour of that vertex lies inside. -/
-theorem removable (F : Finset (Finset ℕ)) (A : Finset ℕ) (ha : A.Nonempty)
-    (g : ℕ → Bool) (hg : ∀ x y, (pairs F A).Adj x y → g x ≠ g y) :
-    ∃ u ∈ A, ∀ f : ℕ → Bool,
-      (∀ x y, x ≠ u → y ≠ u → (pairs F A).Adj x y → f x ≠ f y) →
-      ∀ x y, (pairs F A).Adj u x → (pairs F A).Adj u y → f x = f y := by
-  let G := pairs F A
-  let linked (B : Finset ℕ) := ∀ h : ℕ → Prop,
-    (∀ x ∈ B, ∀ y ∈ B, G.Adj x y → (h x ↔ h y)) →
-    ∃ q : Prop, ∀ x ∈ B, h x ↔ q
-  let S := A.powerset.filter fun B => linked B ∧
-    ∃ u ∈ A, u ∉ B ∧ (B.Nonempty → ∃ x ∈ B, G.Adj u x)
-  have hs : S.Nonempty := by
-    obtain ⟨a,ha⟩ := ha
-    refine ⟨∅, mem_filter.mpr ⟨mem_powerset.mpr (empty_subset _), ?_, a, ha, ?_, ?_⟩⟩
-    · exact fun _ _ => ⟨True, by simp⟩
-    · simp
-    · simp
-  obtain ⟨B,hB,hmax⟩ := Finset.exists_max_image S Finset.card hs
-  obtain ⟨hsub,hlink,u,hu,hout,hattach⟩ := mem_filter.mp hB
-  have hBA := mem_powerset.mp hsub
-  have hstep : linked (insert u B) := by
-    intro h hh
-    obtain ⟨q,hq⟩ := hlink h (fun x hx y hy => hh x (mem_insert_of_mem hx) y
-      (mem_insert_of_mem hy))
-    refine ⟨h u, ?_⟩
-    intro x hx
-    rcases mem_insert.mp hx with rfl | hx
-    · rfl
-    obtain ⟨v,hv,hv'⟩ := hattach ⟨x,hx⟩
-    exact (hq x hx).trans ((hq v hv).symm.trans
-      (hh v (mem_insert_of_mem hv) u (mem_insert_self _ _) hv'.symm))
-  have hall (x : ℕ) (hx : G.Adj u x) : x ∈ B := by
-    by_contra hn
-    have hh : insert u B ∈ S := by
-      refine mem_filter.mpr ⟨mem_powerset.mpr (insert_subset hu hBA), hstep,
-        x, mem_left hx.symm, ?_, fun _ => ⟨u,mem_insert_self _ _,hx.symm⟩⟩
-      exact fun he => (mem_insert.mp he).elim hx.ne.symm hn
-    have hcard := hmax (insert u B) hh
-    rw [card_insert_of_notMem hout] at hcard
-    omega
-  refine ⟨u,hu,?_⟩
-  intro f hf x y hx hy
-  have hne (z : ℕ) (hz : z ∈ B) : z ≠ u := fun h => hout (h ▸ hz)
-  obtain ⟨q,hq⟩ := hlink (fun z => f z = g z) (fun v hv w hw he =>
-    bool_compare _ _ _ _ (hf v w (hne v hv) (hne w hw) he) (hg v w he))
-  have hxy : g x = g y := by
-    have h₁ := hg u x hx
-    have h₂ := hg u y hy
-    exact bool_same _ _ _ _ (iff_of_false h₁.symm h₂.symm) rfl
-  exact bool_same _ _ _ _ ((hq x (hall x hx)).trans (hq y (hall y hy)).symm) hxy
+private lemma Chain.extend (h : Chain F W G U a b) (hc : c ∈ W) (hcu : c ∉ U)
+    (he : e ∈ F) (htr : e ∩ W = {c, a}) : Chain F W (insert e G) (insert c U) c b := by
+  have hca : c ≠ a := fun hh => hcu (hh.symm ▸ h.left)
+  have hcb : c ≠ b := fun hh => hcu (hh.symm ▸ h.right)
+  have hce : c ∈ e := (mem_inter.mp (show c ∈ e ∩ W by simp [htr])).1
+  have hne := h.fresh hc hcu hce
+  have su : U ⊆ insert c U := subset_insert _ _
+  refine ⟨insert_subset he h.rows, insert_subset hc h.cols, mem_insert_self _ _, su h.right,
+    ?_, ?_, ?_, ?_⟩
+  · rw [card_insert_of_notMem hne, card_insert_of_notMem hcu, h.count]
+  · intro r hr
+    rcases mem_insert.mp hr with rfl|hr
+    · rw [htr]
+      exact ⟨card_pair hca, by simp [h.left]⟩
+    · exact ⟨(h.two _ hr).1, (h.two _ hr).2.trans su⟩
+  · intro d hd
+    rw [deg_insert hne]
+    rcases mem_insert.mp hd with rfl|hd
+    · have hzero : (G.filter fun r => d ∈ r) = ∅ := by
+        apply eq_empty_of_forall_notMem
+        intro r hr
+        exact h.fresh hc hcu (mem_filter.mp hr).2 (mem_filter.mp hr).1
+      simp [hzero, hce, hcb]
+    · have hdc : d ≠ c := fun eq => hcu (eq ▸ hd)
+      have heq : d ∈ e ↔ d = a := by
+        have : d ∈ e ∩ W ↔ d = a := by simp [htr, hdc]
+        simpa [h.cols hd] using this
+      simp only [heq, if_neg hdc, add_zero]
+      exact h.deg d hd
+  · intro f hf
+    have hpar := h.parity f (fun x hx y hy => hf x (su hx) y (su hy))
+    have hn := hf c (mem_insert_self _ _) a (su h.left) ⟨hca, e, he, htr⟩
+    rw [card_insert_of_notMem hcu, Nat.even_add_one, hpar, not_not, Bool.eq_not_of_ne hn]
+    cases f a <;> cases f b <;> decide
 
+-- One more row closes a nontrivial path. The row is assumed unused.
+private lemma Chain.close (h : Chain F W G U a b) (hbal : Balanced F)
+    (he : e ∈ F) (hne : e ∉ G) (htr : e ∩ W = {a, b}) (hab : a ≠ b) : Even U.card := by
+  apply hbal (insert e G) (insert_subset he h.rows) U
+  · rw [card_insert_of_notMem hne, h.count]
+  · intro r hr
+    rcases mem_insert.mp hr with rfl|hr
+    · rw [trace_restrict htr h.cols h.left h.right, card_pair hab]
+    · obtain ⟨hc, hs⟩ := h.two r hr
+      have eq : r ∩ U = r ∩ W := by
+        exact Subset.antisymm (inter_subset_inter_left h.cols)
+          (fun d hd => mem_inter.mpr ⟨(mem_inter.mp hd).1, hs hd⟩)
+      exact eq ▸ hc
+  · intro d hd
+    rw [deg_insert hne]
+    have hm : d ∈ e ↔ d = a ∨ d = b := by
+      have : d ∈ e ∩ W ↔ d = a ∨ d = b := by simp [htr]
+      simpa [h.cols hd] using this
+    have hdeg := h.deg d hd
+    by_cases ha : d = a
+    · subst d; simpa [hm, hab] using hdeg
+    · simp only [hm, ha, false_or, if_false, add_zero] at hdeg ⊢
+      exact hdeg
 
+private lemma Chain.same_colour (h : Chain F W G U a b) (hbal : Balanced F)
+    (hc : c ∈ W) (hcu : c ∉ U) (hca : Adj F W c a) (hcb : Adj F W c b)
+    {f : ℕ → Bool} (hopp : ∀ x ∈ U, ∀ y ∈ U, Adj F W x y → f x ≠ f y) : f a = f b := by
+  by_cases hab : a = b
+  · exact congrArg f hab
+  obtain ⟨_, e, he, htr⟩ := hca
+  obtain ⟨hn, r, hr, htr'⟩ := hcb
+  have hre : r ≠ e := by
+    intro heq
+    subst r
+    have : b ∈ e ∩ W := by simp [htr']
+    simp [htr, hn.symm, Ne.symm hab] at this
+  have hcr : c ∈ r := (mem_inter.mp (show c ∈ r ∩ W by simp [htr'])).1
+  have hnew : r ∉ insert e G := by simp [hre, h.fresh hc hcu hcr]
+  have even := (h.extend hc hcu he htr).close hbal hr hnew htr' hn
+  rw [card_insert_of_notMem hcu, Nat.even_add_one, h.parity f hopp, not_not] at even
+  exact even
 
-/-- The finite recolouring induction from Schrijver, (83.4). Remove a vertex
-whose neighbours are forced to share a colour, and give it the other one.
-An edge with at least two remaining vertices already meets both colours. -/
-private theorem colour_finite (F : Finset (Finset ℕ)) (h : Balanced F) (A : Finset ℕ) :
-    ∃ f : ℕ → Bool, ∀ e ∈ F, ∀ x ∈ e ∩ A, ∀ y ∈ e ∩ A, x ≠ y →
-      ∀ t : Bool, ∃ z ∈ e ∩ A, f z = t := by
-  induction A using Finset.strongInductionOn with
-  | _ A ih =>
-    by_cases ha : A.Nonempty
-    · obtain ⟨g,hg⟩ := bipartite F A h
-      obtain ⟨u,hu,rem⟩ := removable F A ha g hg
-      obtain ⟨f,hf⟩ := ih (A.erase u) (erase_ssubset hu)
-      have proper : ∀ x y, x ≠ u → y ≠ u → (pairs F A).Adj x y → f x ≠ f y := by
-        intro x y xu yu adj eq
-        obtain ⟨ne,e,he,pair⟩ := adj
-        have hx : x ∈ e ∩ A := by simp [pair]
-        have hy : y ∈ e ∩ A := by simp [pair]
-        obtain ⟨z,hz,hcol⟩ := hf e he x
-          (mem_inter.mpr ⟨(mem_inter.mp hx).1,mem_erase.mpr ⟨xu,(mem_inter.mp hx).2⟩⟩) y
-          (mem_inter.mpr ⟨(mem_inter.mp hy).1,mem_erase.mpr ⟨yu,(mem_inter.mp hy).2⟩⟩) ne (!f y)
-        have hz' : z ∈ e ∩ A :=
-          mem_inter.mpr ⟨(mem_inter.mp hz).1,(mem_erase.mp (mem_inter.mp hz).2).2⟩
-        rw [pair,mem_insert,mem_singleton] at hz'
-        rcases hz' with rfl | rfl
-        · simp [eq] at hcol
-        · simp at hcol
-      have same := rem f proper
-      obtain ⟨c,hc⟩ : ∃ c : Bool, ∀ v, (pairs F A).Adj u v → f v = c := by
-        by_cases hit : ∃ v, (pairs F A).Adj u v
-        · obtain ⟨v,hv⟩ := hit
-          exact ⟨f v,fun x hx => same x v hx hv⟩
-        · exact ⟨false,fun x hx => (hit ⟨x,hx⟩).elim⟩
-      refine ⟨fun z => if z = u then !c else f z, ?_⟩
-      intro e he x hx y hy ne t
-      have keep {v : ℕ} (h : v ∈ e ∩ A) (hn : v ≠ u) : v ∈ e ∩ A.erase u :=
-        mem_inter.mpr ⟨(mem_inter.mp h).1,mem_erase.mpr ⟨hn,(mem_inter.mp h).2⟩⟩
-      by_cases many : ∃ a ∈ e ∩ A.erase u, ∃ b ∈ e ∩ A.erase u, a ≠ b
-      · obtain ⟨a,ha',b,hb,ab⟩ := many
-        obtain ⟨z,hz,hcol⟩ := hf e he a ha' b hb ab t
-        obtain ⟨ze,za⟩ := mem_inter.mp hz
-        obtain ⟨zu,zA⟩ := mem_erase.mp za
-        exact ⟨z,mem_inter.mpr ⟨ze,zA⟩,by simp [zu,hcol]⟩
-      · have ue : u ∈ e ∩ A := by
-          by_contra miss
-          exact many ⟨x,keep hx (by rintro rfl; contradiction),
-            y,keep hy (by rintro rfl; contradiction),ne⟩
-        obtain ⟨v,hv,vu⟩ : ∃ v ∈ e ∩ A, v ≠ u := by
-          by_cases xu : x = u
-          · exact ⟨y,hy,by rw [←xu]; exact ne.symm⟩
-          · exact ⟨x,hx,xu⟩
-        have pair : e ∩ A = {u,v} := by
-          ext z
-          rw [mem_insert,mem_singleton]
-          constructor
-          · intro hz
-            by_cases zu : z = u
-            · exact Or.inl zu
-            · exact Or.inr (Classical.byContradiction fun zv => many ⟨z,keep hz zu,v,keep hv vu,zv⟩)
-          · rintro (rfl | rfl)
-            · exact ue
-            · exact hv
-        have hvc := hc v ⟨vu.symm,e,he,pair⟩
-        by_cases tc : t = c
-        · exact ⟨v,hv,by simp [vu,hvc,tc]⟩
-        · have other : (!c) = t := (show ∀ x y : Bool, x ≠ y → (!y) = x by decide) t c tc
-          exact ⟨u,ue,by simp [other]⟩
-    · exact ⟨fun _ => false, fun e _ x hx => (ha ⟨x,(mem_inter.mp hx).2⟩).elim⟩
+-- Only require chains whose columns stay within the set. Row traces
+-- are always taken on the full current ground set W.
+private def Linked (F : Family) (W S : Finset ℕ) : Prop :=
+  ∀ x ∈ S, ∀ y ∈ S, ∃ G U, Chain F W G U x y ∧ U ⊆ S
 
-theorem colour (F : Finset (Finset ℕ)) (h : Balanced F) (V : Set ℕ) :
-    ∃ f : ℕ → Bool, ∀ e ∈ F, ∀ x ∈ e, ∀ y ∈ e, x ≠ y → x ∈ V → y ∈ V →
-      ∀ t : Bool, ∃ z ∈ e, z ∈ V ∧ f z = t := by
-  let A := (F.biUnion id).filter (· ∈ V)
-  obtain ⟨f,hf⟩ := colour_finite F h A
-  refine ⟨f,?_⟩
-  intro e he x hx y hy ne xv yv t
-  have inside {a : ℕ} (ha : a ∈ e) (av : a ∈ V) : a ∈ e ∩ A :=
-    mem_inter.mpr ⟨ha,mem_filter.mpr ⟨mem_biUnion.mpr ⟨e,he,ha⟩,av⟩⟩
-  obtain ⟨z,hz,hcol⟩ := hf e he x (inside hx xv) y (inside hy yv) ne t
-  exact ⟨z,(mem_inter.mp hz).1,(mem_filter.mp (mem_inter.mp hz).2).2,hcol⟩
+private lemma Linked.grow (hl : Linked F W S) (ha : a ∈ S) (hadj : Adj F W a b)
+    (hb : b ∉ S) : Linked F W (insert b S) := by
+  have hbw := hadj.right
+  have hs : S ⊆ insert b S := subset_insert _ _
+  obtain ⟨_, e, he, htr⟩ := hadj.symm
+  have step : ∀ y ∈ S, ∃ G U, Chain F W G U b y ∧ U ⊆ insert b S := by
+    intro y hy
+    obtain ⟨G, U, h, hu⟩ := hl a ha y hy
+    exact ⟨_, _, h.extend hbw (fun hu' => hb (hu hu')) he htr,
+      insert_subset (mem_insert_self _ _) (hu.trans hs)⟩
+  intro x hx y hy
+  rcases mem_insert.mp hx with rfl|hxS
+  · rcases mem_insert.mp hy with hxy|hy
+    · subst y
+      exact ⟨_, _, Chain.single F hbw, by simp⟩
+    · exact step y hy
+  · rcases mem_insert.mp hy with rfl|hy
+    · obtain ⟨G, U, h, hu⟩ := step x hxS
+      exact ⟨G, U, h.symm, hu⟩
+    · obtain ⟨G, U, h, hu⟩ := hl x hxS y hy
+      exact ⟨G, U, h, hu.trans hs⟩
 
-end BergeColour
-end
+-- Take a largest set built by successive attachments. The last
+-- attachment is a vertex whose neighbours remain linked upon deletion.
+private lemma deletable (F : Family) (hw : W.Nonempty) :
+    ∃ c ∈ W, ∃ S ⊆ W.erase c, Linked F W S ∧ ∀ b, Adj F W c b → b ∈ S := by
+  classical
+  let candidates := W.powerset.filter fun T =>
+    Linked F W T ∧ ∃ c ∈ T, Linked F W (T.erase c)
+  have hn : candidates.Nonempty := by
+    obtain ⟨c, hc⟩ := hw
+    refine ⟨{c}, mem_filter.mpr ⟨mem_powerset.mpr (singleton_subset_iff.mpr hc), ?_, c,
+      by simp, ?_⟩⟩
+    · intro x hx y hy
+      rw [mem_singleton] at hx hy
+      subst x y
+      exact ⟨_, _, Chain.single F hc, Subset.rfl⟩
+    · simp [Linked]
+  obtain ⟨T, ht, hmax⟩ := exists_max_image candidates card hn
+  obtain ⟨htw, hl, c, hc, he⟩ := mem_filter.mp ht
+  have htw' := mem_powerset.mp htw
+  refine ⟨c, htw' hc, T.erase c, erase_subset_erase c htw', he, ?_⟩
+  intro b hadj
+  refine mem_erase.mpr ⟨hadj.1.symm, ?_⟩
+  by_contra hb
+  have hbig : insert b T ∈ candidates := by
+    refine mem_filter.mpr ⟨mem_powerset.mpr (insert_subset hadj.right htw'),
+      hl.grow hc hadj hb, b, mem_insert_self _ _, ?_⟩
+    simpa [hb] using hl
+  have hh := hmax _ hbig
+  rw [card_insert_of_notMem hb] at hh
+  omega
 
-theorem OMA.solution : OMA.R_Erdos273_erdos_273_R1_H2_R2_H1_R1.H2 :=
-  BergeColour.colour
+private lemma extension_colour (hbal : Balanced F) (hc : c ∈ W)
+    (hs : S ⊆ W.erase c) (hl : Linked F W S) (hn : ∀ b, Adj F W c b → b ∈ S)
+    {f : ℕ → Bool} (hf : Good F (W.erase c) f) : ∃ t : Bool, ∀ b, Adj F W c b → t ≠ f b := by
+  by_cases h : ∃ a, Adj F W c a
+  · obtain ⟨a, ha⟩ := h
+    refine ⟨!f a, ?_⟩
+    intro b hb
+    obtain ⟨G, U, path, hu⟩ := hl a (hn a ha) b (hn b hb)
+    have hsub := hu.trans hs
+    have hcu : c ∉ U := fun h' => (mem_erase.mp (hsub h')).1 rfl
+    have eq := path.same_colour hbal hc hcu ha hb (fun _ hx _ hy =>
+      hf.opposite (erase_subset _ _) (hsub hx) (hsub hy))
+    simp [eq]
+  · exact ⟨false, fun b hb => (h ⟨b, hb⟩).elim⟩
+
+private lemma lift_colour {t : Bool} {f : ℕ → Bool} (hf : Good F (W.erase c) f)
+    (ht : ∀ b, Adj F W c b → t ≠ f b) : Good F W (fun x => if x = c then t else f x) := by
+  intro e he x hx y hy hxy col
+  by_cases h : ∃ a ∈ e ∩ W.erase c, ∃ b ∈ e ∩ W.erase c, a ≠ b
+  · obtain ⟨a, ha, b, hb, hab⟩ := h
+    obtain ⟨z, hz, hz'⟩ := hf e he a ha b hb hab col
+    obtain ⟨hze, hzw⟩ := mem_inter.mp hz
+    obtain ⟨hzc, hzw⟩ := mem_erase.mp hzw
+    exact ⟨z, mem_inter.mpr ⟨hze, hzw⟩, by simpa [hzc] using hz'⟩
+  have keep : ∀ d ∈ e ∩ W, d ≠ c → d ∈ e ∩ W.erase c := by
+    intro d hd hdc
+    exact mem_inter.mpr ⟨(mem_inter.mp hd).1, mem_erase.mpr ⟨hdc, (mem_inter.mp hd).2⟩⟩
+  have hc : c ∈ e ∩ W := by
+    by_contra hc'
+    exact h ⟨x, keep x hx (fun hxc => hc' (hxc ▸ hx)), y,
+      keep y hy (fun hyc => hc' (hyc ▸ hy)), hxy⟩
+  obtain ⟨b, hb, hbc⟩ : ∃ b ∈ e ∩ W, b ≠ c := by
+    by_cases hxc : x = c
+    · exact ⟨y, hy, by subst x; exact hxy.symm⟩
+    · exact ⟨x, hx, hxc⟩
+  have tr : e ∩ W = {c, b} := by
+    apply Subset.antisymm
+    · intro d hd
+      by_cases hdc : d = c
+      · simp [hdc]
+      · have eq : d = b := by
+          by_contra hdb
+          exact h ⟨d, keep d hd hdc, b, keep b hb hbc, hdb⟩
+        simp [eq]
+    · exact insert_subset hc (singleton_subset_iff.mpr hb)
+  have hn := ht b ⟨hbc.symm, e, he, tr⟩
+  by_cases htc : t = col
+  · exact ⟨c, hc, by simp [htc]⟩
+  · refine ⟨b, hb, ?_⟩
+    simp only [if_neg hbc]
+    revert hn htc
+    cases t <;> cases col <;> cases f b <;> decide
+
+private theorem bicolour (hbal : Balanced F) (W : Finset ℕ) : ∃ f, Good F W f := by
+  induction W using Finset.strongInductionOn with
+  | _ W ih =>
+    by_cases hw : W.Nonempty
+    · obtain ⟨c, hc, S, hs, hl, hn⟩ := deletable F hw
+      obtain ⟨f, hf⟩ := ih _ (erase_ssubset hc)
+      obtain ⟨t, ht⟩ := extension_colour hbal hc hs hl hn hf
+      exact ⟨_, lift_colour hf ht⟩
+    · rw [not_nonempty_iff_eq_empty.mp hw]
+      exact ⟨fun _ => false, by simp [Good]⟩
+
+end BergeColouring
+
+theorem OMA.solution : OMA.R_Erdos273_erdos_273_R1_H2_R2_H1_R1.H2 := by
+  classical
+  intro F hbal V
+  let W := (F.biUnion id).filter (· ∈ V)
+  obtain ⟨f, hf⟩ := BergeColouring.bicolour (F := F) hbal W
+  refine ⟨f, ?_⟩
+  intro e he x hx y hy hxy hxV hyV col
+  have keep : ∀ a ∈ e, a ∈ V → a ∈ e ∩ W := fun a ha hv =>
+    mem_inter.mpr ⟨ha, mem_filter.mpr ⟨mem_biUnion.mpr ⟨e, he, ha⟩, hv⟩⟩
+  obtain ⟨z, hz, hz'⟩ := hf e he x (keep x hx hxV) y (keep y hy hyV) hxy col
+  exact ⟨z, (mem_inter.mp hz).1, (mem_filter.mp (mem_inter.mp hz).2).2, hz'⟩

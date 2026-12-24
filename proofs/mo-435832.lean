@@ -1,122 +1,91 @@
 import OMAStatements.S_mo_435832
-
-namespace OMA.BanachMazurProof
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Data.List.GetD
+import Mathlib.Data.List.OfFn
 
 open OMA.S_mo_435832
 
-private def cylinder (s : List ℕ) : Set (ℕ → ℕ) :=
-  {i : ℕ | i < s.length}.pi (fun i => {s.getD i 0})
+namespace OMA.P_mo_435832
 
-private theorem isOpen_cylinder (s : List ℕ) : IsOpen (cylinder s) := by
-  exact isOpen_set_pi (Set.finite_lt_nat _) (fun _ _ => isOpen_discrete _)
+def cylinder (s : List ℕ) : Set (ℕ → ℕ) :=
+  (↑(Finset.range s.length) : Set ℕ).pi fun i => {s.getD i 0}
 
-private theorem getD_in_bounds (s : List ℕ) (i : ℕ) (hi : i < s.length) :
-    s.getD i 0 = s[i] := by
-  simp [List.getD_eq_getElem?_getD, hi]
+theorem mem_cylinder {s : List ℕ} {f : ℕ → ℕ} :
+    f ∈ cylinder s ↔ ∀ i < s.length, f i = s.getD i 0 := by
+  simp [cylinder, Set.mem_pi]
 
-private theorem extend (S : Set (ℕ → ℕ)) (hS : interior (closure S) = ∅)
-    (s : List ℕ) :
-    ∃ t : {l : List ℕ // l ≠ []}, cylinder (s ++ t.val) ⊆ (closure S)ᶜ := by
+theorem extend {N : Set (ℕ → ℕ)} (hN : interior (closure N) = ∅) (s : List ℕ) :
+    ∃ t : {l : List ℕ // l ≠ []}, cylinder (s ++ t.val) ⊆ (closure N)ᶜ := by
   classical
-  have hs : (fun i => s.getD i 0) ∈ cylinder s := fun _ _ => rfl
-  have hx : ∃ x ∈ cylinder s, x ∈ (closure S)ᶜ := by
-    by_contra! h
-    have hsub : cylinder s ⊆ closure S := fun x hx => by
-      simpa using h x hx
-    have hempty := interior_maximal hsub (isOpen_cylinder s) hs
-    simpa [hS] using hempty
-  obtain ⟨x, hxs, hxS⟩ := hx
-  obtain ⟨I, u, hu, hsub⟩ := isOpen_pi_iff.mp isClosed_closure.isOpen_compl x hxS
-  obtain ⟨m, hm⟩ := I.exists_nat_subset_range
-  let t := List.ofFn (fun j : Fin (m + 1) => x (s.length + j))
-  have ht : t.length = m + 1 := List.length_ofFn
-  have hne : t ≠ [] := by
-    intro he
-    simp [he] at ht
-  refine ⟨⟨t, hne⟩, ?_⟩
-  intro y hy
+  have ho : IsOpen (cylinder s) :=
+    isOpen_set_pi (Finset.range s.length).finite_toSet fun i _ => isOpen_discrete _
+  have hn : (cylinder s).Nonempty := ⟨fun i => s.getD i 0, mem_cylinder.mpr fun _ _ => rfl⟩
+  obtain ⟨f, hfs, hf⟩ :=
+    (interior_eq_empty_iff_dense_compl.mp hN).inter_open_nonempty _ ho hn
+  obtain ⟨I, u, hu, hsub⟩ := isOpen_pi_iff.mp isClosed_closure.isOpen_compl f hf
+  let t : List ℕ := List.ofFn (n := I.sup id + 1) fun j => f (s.length + j.val)
+  have ht : t.length = I.sup id + 1 := by simp [t]
+  refine ⟨⟨t, List.length_pos_iff_ne_nil.mp (by omega)⟩, ?_⟩
+  intro g hg
   apply hsub
   intro i hi
-  change i ∈ I at hi
-  have him := Finset.mem_range.mp (hm hi)
-  have hil : i < (s ++ t).length := by
-    simp only [List.length_append, ht]
-    omega
-  have hyi : y i = (s ++ t).getD i 0 := hy i hil
-  have heq : y i = x i := by
-    rw [hyi, getD_in_bounds _ _ hil]
+  have hI : i ≤ I.sup id := Finset.le_sup (f := id) hi
+  have hgi := mem_cylinder.mp hg i (by simp only [List.length_append, ht]; omega)
+  have heq : g i = f i := by
     by_cases h : i < s.length
-    · rw [List.getElem_append_left h, ← getD_in_bounds s i h]
-      exact (hxs i h).symm
+    · rw [hgi, List.getD_append _ _ _ _ h, mem_cylinder.mp hfs i h]
     · have hle : s.length ≤ i := by omega
-      rw [List.getElem_append_right hle]
-      change (List.ofFn _)[i - s.length] = _
-      rw [List.getElem_ofFn]
-      congr 1
-      change s.length + (i - s.length) = i
-      omega
+      have hj : i - s.length < t.length := by omega
+      rw [hgi, List.getD_append_right _ _ _ _ hle, List.getD_eq_getElem t 0 hj]
+      simp only [t, List.getElem_ofFn, Nat.add_sub_of_le hle]
   rw [heq]
   exact (hu i hi).2
 
-private theorem prefix_length (p : ℕ → {l : List ℕ // l ≠ []})
-    (σ : ℕ → List ℕ → {l : List ℕ // l ≠ []}) (n : ℕ) :
-    n ≤ (playPrefix p σ n).length := by
-  induction n with
-  | zero => exact Nat.zero_le _
-  | succ n ih =>
-    have hp := List.length_pos_iff_ne_nil.mpr (p n).property
-    simp only [playPrefix, List.length_append]
-    omega
+variable (p : ℕ → {l : List ℕ // l ≠ []})
+  (σ : ℕ → List ℕ → {l : List ℕ // l ≠ []})
 
-private theorem prefix_length_mono (p : ℕ → {l : List ℕ // l ≠ []})
-    (σ : ℕ → List ℕ → {l : List ℕ // l ≠ []}) :
-    Monotone (fun n => (playPrefix p σ n).length) := by
-  apply monotone_nat_of_le_succ
-  intro n
+theorem prefix_grows (n : ℕ) :
+    (playPrefix p σ n).length + 1 ≤ (playPrefix p σ (n + 1)).length := by
+  have hp := List.length_pos_iff_ne_nil.mpr (p n).property
   simp only [playPrefix, List.length_append]
   omega
 
-private theorem prefix_agree (p : ℕ → {l : List ℕ // l ≠ []})
-    (σ : ℕ → List ℕ → {l : List ℕ // l ≠ []}) {n m k : ℕ}
-    (hnm : n ≤ m) (hk : k < (playPrefix p σ n).length) :
-    (playPrefix p σ m).getD k 0 = (playPrefix p σ n).getD k 0 := by
-  induction m, hnm using Nat.le_induction with
-  | base => rfl
-  | succ m hnm ih =>
-    have hkm : k < (playPrefix p σ m).length :=
-      lt_of_lt_of_le hk (prefix_length_mono p σ hnm)
-    have hleft : k < (playPrefix p σ m ++ (p m).val).length := by
+theorem prefix_length_mono : Monotone (fun n => (playPrefix p σ n).length) :=
+  monotone_nat_of_le_succ fun n => (Nat.le_succ _).trans (prefix_grows p σ n)
+
+theorem prefix_length (n : ℕ) : n ≤ (playPrefix p σ n).length := by
+  induction n with
+  | zero => exact Nat.zero_le _
+  | succ n ih => exact (Nat.succ_le_succ ih).trans (prefix_grows p σ n)
+
+theorem prefix_getD {a b k : ℕ} (hab : a ≤ b) (hk : k < (playPrefix p σ a).length) :
+    (playPrefix p σ b).getD k 0 = (playPrefix p σ a).getD k 0 := by
+  induction hab with
+  | refl => rfl
+  | @step b hab ih =>
+    have hb : k < (playPrefix p σ b).length := lt_of_lt_of_le hk (prefix_length_mono p σ hab)
+    have hb' : k < (playPrefix p σ b ++ (p b).val).length := by
       simp only [List.length_append]
       omega
-    have hnext : k < (playPrefix p σ (m + 1)).length := by
-      simp only [playPrefix, List.length_append]
-      simp only [List.length_append] at hleft
-      omega
-    rw [← ih, getD_in_bounds _ _ hnext, getD_in_bounds _ _ hkm]
-    simp only [playPrefix, List.getElem_append_left hleft, List.getElem_append_left hkm]
+    rw [playPrefix, List.getD_append _ _ _ _ hb', List.getD_append _ _ _ _ hb, ih]
 
-private theorem outcome_mem (p : ℕ → {l : List ℕ // l ≠ []})
-    (σ : ℕ → List ℕ → {l : List ℕ // l ≠ []}) (n : ℕ) :
-    playOutcome p σ ∈ cylinder (playPrefix p σ n) := by
+theorem outcome_mem (n : ℕ) : playOutcome p σ ∈ cylinder (playPrefix p σ n) := by
+  apply mem_cylinder.mpr
   intro k hk
-  change k < (playPrefix p σ n).length at hk
-  change (playPrefix p σ (k + 1)).getD k 0 = (playPrefix p σ n).getD k 0
-  rcases Nat.le_total n (k + 1) with h | h
-  · exact prefix_agree p σ h hk
-  · have hlen := prefix_length p σ (k + 1)
-    exact (prefix_agree p σ h (by omega)).symm
+  have hk' : k < (playPrefix p σ (k + 1)).length :=
+    lt_of_lt_of_le (Nat.lt_succ_self k) (prefix_length p σ (k + 1))
+  exact (prefix_getD p σ (le_max_left (k + 1) n) hk').symm.trans
+    (prefix_getD p σ (le_max_right (k + 1) n) hk)
 
-end OMA.BanachMazurProof
+end OMA.P_mo_435832
 
-open OMA.BanachMazurProof OMA.S_mo_435832 in
+open OMA.P_mo_435832
+
 theorem OMA.solution : type_of% @OMA.S_mo_435832.main := by
   classical
-  intro A hA
-  obtain ⟨N, hN, hcover⟩ := hA
-  let σ := fun n s => Classical.choose (extend (N n) (hN n) s)
-  refine ⟨σ, ?_⟩
-  intro p hp
-  obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (hcover hp)
-  have havoid : cylinder (playPrefix p σ (n + 1)) ⊆ (closure (N n))ᶜ :=
-    Classical.choose_spec (extend (N n) (hN n) (playPrefix p σ n ++ (p n).val))
+  rintro A ⟨N, hN, hA⟩
+  let σ := fun n s => (extend (hN n) s).choose
+  refine ⟨σ, fun p hp => ?_⟩
+  obtain ⟨n, hn⟩ := Set.mem_iUnion.mp (hA hp)
+  have havoid := (extend (hN n) (playPrefix p σ n ++ (p n).val)).choose_spec
   exact (havoid (outcome_mem p σ (n + 1))) (subset_closure hn)

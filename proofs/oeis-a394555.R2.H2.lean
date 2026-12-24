@@ -3,6 +3,10 @@ import OMAReductions.R_oeis_a394555_R2
 /-!
 # Two-prime obstructions for OEIS A394555
 
+Original proof by @YizhiJiao (1686a903). Shortened by @bravehon8690.
+The residue now follows directly from the first row of the sum, and
+folding powers follows from folding repunits by an affine transformation.
+
 Dividing the same-radical prefix by `p*q` separates the two-prime sum into
 geometric rows. The first obstruction applies to prime repunits. The second
 bounds the exponents of widely separated primes. Together with a finite
@@ -18,60 +22,6 @@ def smoothPrefix (p q x : ℕ) : Finset ℕ :=
   (Icc 1 x).filter fun n => n.primeFactors ⊆ {p, q}
 
 def repunit (p t : ℕ) : ℕ := ∑ i ∈ range t, p ^ i
-
-private theorem pure_power {p q n : ℕ} (hn : n ≠ 0)
-    (hs : n.primeFactors ⊆ {p, q}) (hq : ¬ q ∣ n) :
-    ∃ e : ℕ, n = p ^ e := by
-  refine ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd hn ?_⟩
-  intro d hd hdvd
-  have hm := hs (Nat.mem_primeFactors.mpr ⟨hd, hdvd, hn⟩)
-  simp only [mem_insert, mem_singleton] at hm
-  exact hm.resolve_right fun h => hq (h ▸ hdvd)
-
-private theorem row_set {p q x : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hpq : p ≠ q) (hx : x ≠ 0) :
-    (smoothPrefix p q x).filter (fun n => ¬ q ∣ n) =
-      (range (Nat.log p x + 1)).image (fun i => p ^ i) := by
-  ext n
-  constructor
-  · intro hn
-    obtain ⟨hn, hnd⟩ := mem_filter.mp hn
-    obtain ⟨hb, hs⟩ := mem_filter.mp hn
-    obtain ⟨hl, hu⟩ := mem_Icc.mp hb
-    obtain ⟨e, rfl⟩ := pure_power (by omega) hs hnd
-    exact mem_image.mpr ⟨e, mem_range.mpr (by
-      have := Nat.le_log_of_pow_le hp.one_lt hu
-      omega), rfl⟩
-  · intro hn
-    obtain ⟨e, he, rfl⟩ := mem_image.mp hn
-    have hbound : p ^ e ≤ x := Nat.pow_le_of_le_log hx (by
-      have := mem_range.mp he
-      omega)
-    refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_Icc.mpr ⟨pow_pos hp.pos _, hbound⟩, ?_⟩, ?_⟩
-    · intro d hd
-      obtain ⟨hdp, hdvd, _⟩ := Nat.mem_primeFactors.mp hd
-      have h := (Nat.dvd_prime hp).mp (hdp.dvd_of_dvd_pow hdvd)
-      simp [h.resolve_left hdp.ne_one]
-    · intro hd
-      exact hpq (((Nat.dvd_prime hp).mp (hq.dvd_of_dvd_pow hd)).resolve_left hq.ne_one).symm
-
-/-- The normalized prefix modulo the second prime is one geometric sum. -/
-theorem row_residue {p q x : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hpq : p ≠ q) (hx : x ≠ 0) :
-    (∑ n ∈ smoothPrefix p q x, n) ≡ repunit p (Nat.log p x + 1) [MOD q] := by
-  let F := smoothPrefix p q x
-  have hsplit := sum_filter_add_sum_filter_not F (fun n => ¬ q ∣ n) (fun n => n)
-  have hdiv : q ∣ ∑ n ∈ F.filter (fun n => ¬ ¬ q ∣ n), n :=
-    dvd_sum fun n hn => not_not.mp (mem_filter.mp hn).2
-  have hrow : (∑ n ∈ F.filter (fun n => ¬ q ∣ n), n) = repunit p (Nat.log p x + 1) := by
-    change (∑ n ∈ (smoothPrefix p q x).filter (fun n => ¬ q ∣ n), n) = _
-    rw [row_set hp hq hpq hx, sum_image]
-    · rfl
-    · intro i _ j _ h
-      exact (pow_right_injective₀ hp.pos hp.ne_one) h
-  change (∑ n ∈ F, n) ≡ _ [MOD q]
-  rw [← hsplit, hrow]
-  simpa using (Nat.modEq_zero_iff_dvd.mpr hdiv).add_left (repunit p (Nat.log p x + 1))
 
 private theorem support_iff {m k : ℕ} :
     rad m = rad k ↔ m.primeFactors = k.primeFactors := by
@@ -98,10 +48,9 @@ private theorem factor_prefix {k p q : ℕ} (hp : p.Prime) (hq : q.Prime)
     obtain ⟨hb, he⟩ := mem_filter.mp hm
     obtain ⟨hpos, hle⟩ := mem_Icc.mp hb
     have hpf := (support_iff.mp he).trans hs
-    have hpm : p ∣ m := (Nat.mem_primeFactors.mp (hpf ▸ (by simp : p ∈ ({p,q} : Finset ℕ)))).2.1
-    have hqm : q ∣ m := (Nat.mem_primeFactors.mp (hpf ▸ (by simp : q ∈ ({p,q} : Finset ℕ)))).2.1
-    obtain ⟨n, rfl⟩ := (hp.coprime_iff_not_dvd.mpr (fun h =>
-      hpq (((Nat.dvd_prime hq).mp h).resolve_left hp.ne_one))).mul_dvd_of_dvd_of_dvd hpm hqm
+    have hd := Nat.prod_primeFactors_dvd m
+    rw [hpf, Finset.prod_pair hpq] at hd
+    obtain ⟨n,rfl⟩ := hd
     have hn : n ≠ 0 := by rintro rfl; simp at hpos
     refine mem_image.mpr ⟨n, mem_filter.mpr ⟨mem_Icc.mpr ⟨by omega, ?_⟩, ?_⟩, rfl⟩
     · exact (Nat.le_div_iff_mul_le hr).mpr (by simpa [Nat.mul_comm] using hle)
@@ -169,13 +118,8 @@ private theorem fold_repunit (p t n : ℕ) :
 
 private theorem fold_power {p : ℕ} (hp : 0 < p) (t n : ℕ) :
     p^n ≡ p^(n%t) [MOD repunit p t] := by
-  have hh : p^t ≡ 1 [MOD repunit p t] := by
-    rw [pow_eq_repunit_mul_add_one hp t]
-    simp [Nat.ModEq]
-  calc
-    p^n = p^(n%t) * (p^t)^(n/t) := by rw [← pow_mul, ← pow_add, Nat.mod_add_div]
-    _ ≡ p^(n%t) * 1^(n/t) [MOD repunit p t] := (hh.pow _).mul_left _
-    _ = _ := by simp
+  rw [pow_eq_repunit_mul_add_one hp n, pow_eq_repunit_mul_add_one hp (n%t)]
+  exact ((fold_repunit p t n).mul_left _).add_right _
 
 private theorem pow_lt_repunit {p t i : ℕ} (hp : 0 < p) (ht : 2 ≤ t) (hi : i < t) :
     p^i < repunit p t := by
@@ -188,55 +132,13 @@ private theorem pow_lt_repunit {p t i : ℕ} (hp : 0 < p) (ht : 2 ≤ t) (hi : i
 
 private theorem repunit_ne_power {p r : ℕ} (hp : 1 < p) (hr : 2 ≤ r) (j : ℕ) :
     repunit p r ≠ p^j := by
-  have hbig : 1 < repunit p r := by
-    simpa [repunit] using (repunit_strict (by omega : 0 < p) (show 1 < r by omega))
   intro he
-  cases j with
-  | zero => simp at he; omega
-  | succ j =>
-    obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show r ≠ 0 by omega)
-    have hmod : repunit p (s+1) % p = 1 := by
-      rw [Nat.add_comm s 1, repunit_add]
-      simp [repunit, Nat.mod_eq_of_lt hp]
-    rw [he, Nat.mod_eq_zero_of_dvd (dvd_pow_self p (Nat.succ_ne_zero _))] at hmod
-    omega
-
-/-- If the two primes supporting an A394555 term are `p` and a prime base-`p`
-repunit of length `t`, the number of powers of `p` up to `k/(p*q)` is
-congruent to zero or one modulo `t`. -/
-theorem prime_repunit_obstruction {k p q t : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hpq : p ≠ q) (ht : 2 ≤ t) (hrep : q = repunit p t)
-    (hs : k.primeFactors = {p,q}) (h : InSeq k) :
-    (Nat.log p (k/(p*q)) + 1) % t ≤ 1 := by
-  let x := k/(p*q)
-  let e := Nat.log p x + 1
-  let r := e%t
-  let s := ∑ n ∈ smoothPrefix p q x, n
-  change r ≤ 1
-  by_contra! hlarge
-  have hdiv : p*q ∣ k := by
-    have hd := Nat.prod_primeFactors_dvd k
-    rwa [hs, Finset.prod_pair hpq] at hd
-  have hx : x ≠ 0 := (Nat.div_pos (Nat.le_of_dvd h.1.1 hdiv) (Nat.mul_pos hp.pos hq.pos)).ne'
-  have hrow : s ≡ repunit p e [MOD q] := row_residue hp hq hpq hx
-  have hred : s ≡ repunit p r [MOD q] := hrow.trans (hrep ▸ fold_repunit p t e)
-  have hrt : r < t := Nat.mod_lt _ (by omega)
-  have hbound : repunit p r < q := hrep ▸ repunit_strict hp.pos hrt
-  have hbig : 1 < repunit p r := by
-    simpa [repunit] using (repunit_strict hp.pos hlarge)
-  by_cases hdivs : q ∣ s
-  · have hzero := hred.symm.trans (Nat.modEq_zero_iff_dvd.mpr hdivs)
-    change repunit p r % q = 0 % q at hzero
-    rw [Nat.mod_eq_of_lt hbound, Nat.zero_mod] at hzero
-    omega
-  · have hsn : s ≠ 0 := fun hz => hdivs (hz ▸ dvd_zero q)
-    obtain ⟨j, hj⟩ := pure_power hsn (prefix_support hp hq hpq hs h) hdivs
-    have hpow : p^j ≡ p^(j%t) [MOD q] := hrep ▸ fold_power hp.pos t j
-    have heq := hred.symm.trans (hj ▸ hpow)
-    change repunit p r % q = p^(j%t) % q at heq
-    have hpb : p^(j%t) < q := hrep ▸ pow_lt_repunit hp.pos ht (Nat.mod_lt _ (by omega))
-    rw [Nat.mod_eq_of_lt hbound, Nat.mod_eq_of_lt hpb] at heq
-    exact repunit_ne_power hp.one_lt hlarge _ heq
+  by_cases h : j < r
+  · exact (pow_lt_repunit (by omega) hr h).ne he.symm
+  have hle := Nat.pow_le_pow_right (by omega : 0 < p) (le_of_not_gt h)
+  have ht := pow_eq_repunit_mul_add_one (by omega : 0 < p) r
+  have := Nat.le_mul_of_pos_left (repunit p r) (by omega : 0 < p-1)
+  omega
 
 private theorem supported_product {p q i j : ℕ} (hp : p.Prime) (hq : q.Prime) :
     (q^j * p^i).primeFactors ⊆ {p,q} := by
@@ -311,6 +213,52 @@ theorem row_sum {p q x : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) (hx 
   rw [← hbij]
   simp [rows, sum_sigma, repunit, mul_sum]
 
+/-- If the two primes supporting an A394555 term are `p` and a prime base-`p`
+repunit of length `t`, the number of powers of `p` up to `k/(p*q)` is
+congruent to zero or one modulo `t`. -/
+theorem prime_repunit_obstruction {k p q t : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hpq : p ≠ q) (ht : 2 ≤ t) (hrep : q = repunit p t)
+    (hs : k.primeFactors = {p,q}) (h : InSeq k) :
+    (Nat.log p (k/(p*q)) + 1) % t ≤ 1 := by
+  let x := k/(p*q)
+  let e := Nat.log p x + 1
+  let r := e%t
+  let s := ∑ n ∈ smoothPrefix p q x, n
+  change r ≤ 1
+  by_contra! hlarge
+  have hdiv : p*q ∣ k := by
+    have hd := Nat.prod_primeFactors_dvd k
+    rwa [hs, Finset.prod_pair hpq] at hd
+  have hx : x ≠ 0 := (Nat.div_pos (Nat.le_of_dvd h.1.1 hdiv) (Nat.mul_pos hp.pos hq.pos)).ne'
+  have hrow : s ≡ repunit p e [MOD q] := by
+    unfold s
+    rw [row_sum hp hq hpq hx, sum_range_succ', pow_zero, one_mul, Nat.div_one, add_comm]
+    have hd : q ∣ ∑ j ∈ range (Nat.log q x),
+        q^(j+1) * repunit p (Nat.log p (x/q^(j+1))+1) :=
+      dvd_sum fun j _ => dvd_mul_of_dvd_left (dvd_pow_self q (by omega)) _
+    simpa [e] using (Nat.modEq_zero_iff_dvd.mpr hd).add_left (repunit p e)
+  have hred : s ≡ repunit p r [MOD q] := hrow.trans (hrep ▸ fold_repunit p t e)
+  have hrt : r < t := Nat.mod_lt _ (by omega)
+  have hbound : repunit p r < q := hrep ▸ repunit_strict hp.pos hrt
+  have hbig : 1 < repunit p r := by
+    simpa [repunit] using (repunit_strict hp.pos hlarge)
+  by_cases hdivs : q ∣ s
+  · have hzero := hred.symm.trans (Nat.modEq_zero_iff_dvd.mpr hdivs)
+    change repunit p r % q = 0 % q at hzero
+    rw [Nat.mod_eq_of_lt hbound, Nat.zero_mod] at hzero
+    omega
+  · have hsn : s ≠ 0 := fun hz => hdivs (hz ▸ dvd_zero q)
+    let j := s.factorization p
+    have hj : s = p^j := by
+      simpa [j,Nat.factorization_eq_zero_of_not_dvd hdivs] using
+        factor_pair hpq hsn (prefix_support hp hq hpq hs h)
+    have hpow : p^j ≡ p^(j%t) [MOD q] := hrep ▸ fold_power hp.pos t j
+    have heq := hred.symm.trans (hj ▸ hpow)
+    change repunit p r % q = p^(j%t) % q at heq
+    have hpb : p^(j%t) < q := hrep ▸ pow_lt_repunit hp.pos ht (Nat.mod_lt _ (by omega))
+    rw [Nat.mod_eq_of_lt hbound, Nat.mod_eq_of_lt hpb] at heq
+    exact repunit_ne_power hp.one_lt hlarge _ heq
+
 private theorem repunit_lt_twice_last {p : ℕ} (hp : 2 ≤ p) (r : ℕ) :
     repunit p (r+1) < 2*p^r := by
   induction r with
@@ -345,13 +293,9 @@ theorem large_prime_obstruction {p q a b : ℕ} (hp : p.Prime) (hq : q.Prime)
     have := Nat.le_mul_of_pos_left (p^a) (by positivity : 0 < 2*(b+1))
     omega
   have hlog : Nat.log q x = b := by
-    have hlo : q^b ≤ x := Nat.le_mul_of_pos_left _ (pow_pos hp.pos _)
-    have hup : x < q^(b+1) := by
-      rw [pow_succ, Nat.mul_comm]
-      exact Nat.mul_lt_mul_of_pos_right hsmall (pow_pos hq.pos b)
-    have := Nat.le_log_of_pow_le hq.one_lt hlo
-    have := Nat.log_lt_of_lt_pow hxp.ne' hup
-    omega
+    apply Nat.log_eq_of_pow_le_of_lt_pow (Nat.le_mul_of_pos_left _ (pow_pos hp.pos _))
+    rw [pow_succ, Nat.mul_comm]
+    exact Nat.mul_lt_mul_of_pos_left hsmall (pow_pos hq.pos b)
   have hrows : s = ∑ j ∈ range (b+1), q^j * repunit p (Nat.log p (x/q^j) + 1) := by
     simpa only [s, hlog] using row_sum hp hq hpq hxp.ne'
   have hrowmin (j : ℕ) (hj : j ∈ range (b+1)) : p^a ≤ x/q^j := by
@@ -385,36 +329,24 @@ theorem large_prime_obstruction {p q a b : ℕ} (hp : p.Prime) (hq : q.Prime)
     have hxmem : x ∈ smoothPrefix p q x := by
       refine mem_filter.mpr ⟨mem_Icc.mpr ⟨hxp, le_rfl⟩, ?_⟩
       simpa [x,Nat.mul_comm] using (supported_product (i:=a) (j:=b) hp hq)
-    have hset : ({1,x} : Finset ℕ) ⊆ smoothPrefix p q x := by
-      intro n hn
-      rcases (by simpa using hn : n = 1 ∨ n = x) with rfl | rfl
-      · exact hone
-      · exact hxmem
-    have hle := sum_le_sum_of_subset_of_nonneg (f := fun n : ℕ => n) hset (by intros; omega)
-    rw [sum_pair (by omega : 1 ≠ x)] at hle
-    change 1+x ≤ s at hle
-    omega
+    have hle := sum_le_sum_of_subset (f := fun n : ℕ => n)
+      (show ({1,x} : Finset ℕ) ⊆ smoothPrefix p q x from
+        insert_subset_iff.mpr ⟨hone,singleton_subset_iff.mpr hxmem⟩)
+    rw [sum_pair hxlarge.ne] at hle
+    exact (show x < 1+x by omega).trans_le hle
   have hfac := factor_pair hpq (show s ≠ 0 by omega) hsub
   have hqexp : s.factorization q ≤ b := by
     by_contra! hbad
-    have h1 := Nat.pow_le_pow_right hq.pos hbad
-    have h2 : q^(s.factorization q) ≤ s := by
-      calc
-        _ ≤ q^(s.factorization q)*p^(s.factorization p) :=
-          Nat.le_mul_of_pos_right _ (pow_pos hp.pos _)
-        _ = s := hfac.symm
-    exact (not_le_of_gt upper) (h1.trans h2)
+    have hd := (hq.pow_dvd_iff_le_factorization (by omega : s ≠ 0)).mpr
+      (show b+1 ≤ s.factorization q by omega)
+    exact upper.not_ge (Nat.le_of_dvd (by omega) hd)
   have hpexp : a+1 ≤ s.factorization p := by
     by_contra! hbad
     have hle := Nat.mul_le_mul (Nat.pow_le_pow_right hq.pos hqexp)
       (Nat.pow_le_pow_right hp.pos (show s.factorization p ≤ a by omega))
     rw [← hfac, Nat.mul_comm (q^b)] at hle
     exact (not_le_of_gt hlo) hle
-  have hd : p^(a+1) ∣ s := by
-    calc
-      _ ∣ p^(s.factorization p) := Nat.pow_dvd_pow p hpexp
-      _ ∣ q^(s.factorization q)*p^(s.factorization p) := dvd_mul_left _ _
-      _ = s := hfac.symm
+  have hd := (hp.pow_dvd_iff_le_factorization (by omega : s ≠ 0)).mpr hpexp
   have hsum : p^(a+1) ∣ (p-1)*s + repunit q (b+1) := by
     change p^(a+1) ∣ (p-1)*s + ∑ j ∈ range (b+1), q^j
     rw [hrows, mul_sum, ← sum_add_distrib]
@@ -434,20 +366,13 @@ private theorem supported_dvd_power {s p q : ℕ} (hp : p.Prime) (hq : q.Prime)
     (hpq : p ≠ q) (hs : s ≠ 0) (h : s.primeFactors ⊆ {p,q}) :
     s ∣ (p*q)^(Nat.log 2 s) := by
   have he := factor_pair hpq hs h
-  have hse (r : ℕ) (hr : r.Prime) (hb : r^(s.factorization r) ≤ s) :
-      s.factorization r ≤ Nat.log 2 s :=
-    Nat.le_log_of_pow_le (by decide)
-      ((Nat.pow_le_pow_left hr.two_le _).trans hb)
-  have hqle := hse q hq (calc
-    _ ≤ q^(s.factorization q)*p^(s.factorization p) := Nat.le_mul_of_pos_right _ (pow_pos hp.pos _)
-    _ = s := he.symm)
-  have hple := hse p hp (calc
-    _ ≤ q^(s.factorization q)*p^(s.factorization p) := Nat.le_mul_of_pos_left _ (pow_pos hq.pos _)
-    _ = s := he.symm)
+  have hse (r : ℕ) (hr : r.Prime) : s.factorization r ≤ Nat.log 2 s :=
+    Nat.le_log_of_pow_le (by decide) ((Nat.pow_le_pow_left hr.two_le _).trans
+      (Nat.le_of_dvd (Nat.pos_of_ne_zero hs) ((hr.pow_dvd_iff_le_factorization hs).mpr le_rfl)))
   calc
     s = q^(s.factorization q)*p^(s.factorization p) := he
     _ ∣ q^(Nat.log 2 s)*p^(Nat.log 2 s) :=
-      Nat.mul_dvd_mul (Nat.pow_dvd_pow q hqle) (Nat.pow_dvd_pow p hple)
+      Nat.mul_dvd_mul (Nat.pow_dvd_pow q (hse q hq)) (Nat.pow_dvd_pow p (hse p hp))
     _ = (p*q)^(Nat.log 2 s) := by rw [mul_pow, Nat.mul_comm]
 
 private def cubePrefix (q : ℕ) : ℕ :=

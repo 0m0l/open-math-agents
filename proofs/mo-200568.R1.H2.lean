@@ -1,496 +1,317 @@
 import OMAReductions.R_mo_200568_R1
 
 /-!
-# Five crossing points for two commuting interval maps
+# Five crossings for two commuting interval maps
 
-Jeff Norden's question: https://mathoverflow.net/questions/200568
-W. M. Boyce, Houston J. Math. 7 (1981), for the background on crossing points
-and permutations: https://oeis.org/A001181/a001181_4.pdf
-
-This proves the five-crossing case of @UlteriorAI's reduction (#126548).
-The factor exchange and gap constraints were discussed by @para1lel and
-@ordinarybob (H2 notes 2339985, 2409024, 2409785). Credit also to @asieke for
-the gap-extrema approach (root note 2402421; see #261682 and the attribution
-in @vavo's separate nine-crossing submission #295212).
-
-Normalize to the word [3, 4, 5, 2, 1]. The main quantities are the maximum A
-of f on the second gap and the minimum B of g on the third. Each is attained
-both through an outer region and via an end gap. These two ways of reaching
-the extrema force an overshoot in the region beyond the last crossing.
-We use only the weak displacement signs, so extra touching points cause
-no problem. Neither the finiteness nor the cardinality bound is needed here.
+Let A and D be the first and last gaps between the five marked points.
+We propagate the extrema of the product on A and D through both orders
+of composition. These extrema force a common fixed point using just the
+signs on A, D and the two exterior intervals. The bound on the number
+of fixed points of the product is unnecessary.
 -/
 
-namespace FiveCrossings
-
 open Set
+namespace FiveCrossingRanges
 
-section
+private theorem cover {f : ℝ → ℝ} {a b y z : ℝ} (cf : ContinuousOn f (Icc a b))
+    (hy : y ∈ f '' Icc a b) (hz : z ∈ f '' Icc a b) : Icc y z ⊆ f '' Icc a b := by
+  obtain ⟨i, hi, rfl⟩ := hy
+  obtain ⟨j, hj, rfl⟩ := hz
+  exact isPreconnected_Icc.intermediate_value hi hj cf
 
-variable {f : ℝ → ℝ} {a b z : ℝ}
-
-/-- Use the interval in either orientation, with continuity restricted to the domain. -/
-theorem hit (hf : ContinuousOn f (Icc 0 1)) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1)
-    (hz : f a ≤ z ∧ z ≤ f b ∨ f b ≤ z ∧ z ≤ f a) :
-    ∃ t ∈ Icc a b, f t = z := by
-  have hc := hf.mono (Icc_subset_Icc ha hb)
-  rcases hz with h | h
-  · exact intermediate_value_Icc hab hc h
-  · exact intermediate_value_Icc' hab hc h
-
-/-- A value excluded in the interior is a barrier, even with equality at an endpoint. -/
-theorem below (hf : ContinuousOn f (Icc 0 1)) (ha : 0 ≤ a) (hb : b ≤ 1)
-    (hu : ∀ t ∈ Ioo a b, f t ≠ z) (hs : f a < z ∨ f b < z) :
-    ∀ t ∈ Icc a b, f t ≤ z := by
-  rintro t ⟨l, r⟩
-  by_contra! h
-  rcases hs with H | H
-  · obtain ⟨v, ⟨i, j⟩, hv⟩ := hit hf ha l (r.trans hb) (Or.inl ⟨H.le, h.le⟩)
-    exact hu v ⟨lt_of_le_of_ne i (by rintro rfl; exact H.ne hv),
-      lt_of_lt_of_le (lt_of_le_of_ne j (by rintro rfl; exact h.ne' hv)) r⟩ hv
-  · obtain ⟨v, ⟨i, j⟩, hv⟩ := hit hf (ha.trans l) r hb (Or.inr ⟨H.le, h.le⟩)
-    exact hu v ⟨lt_of_le_of_lt l (lt_of_le_of_ne i (by rintro rfl; exact h.ne' hv)),
-      lt_of_le_of_ne j (by rintro rfl; exact H.ne hv)⟩ hv
-
-theorem above (hf : ContinuousOn f (Icc 0 1)) (ha : 0 ≤ a) (hb : b ≤ 1)
-    (hu : ∀ t ∈ Ioo a b, f t ≠ z) (hs : z < f a ∨ z < f b) :
-    ∀ t ∈ Icc a b, z ≤ f t := by
-  have H : ∀ t ∈ Ioo a b, (-f) t ≠ -z := by
-    intro t ht h
-    exact hu t ht (neg_injective h)
-  have S : (-f) a < -z ∨ (-f) b < -z :=
-    hs.imp (fun h => neg_lt_neg h) (fun h => neg_lt_neg h)
-  exact fun t ht => neg_le_neg_iff.mp (below hf.neg ha hb H S t ht)
-
-end
-
-section
-
-/-- Normalize the first permutation, exchanging the maps if necessary. -/
-structure Frame (f g : ℝ → ℝ) (a b c d e : ℝ) : Prop where
-  cf : ContinuousOn f (Icc 0 1)
-  cg : ContinuousOn g (Icc 0 1)
-  mf : MapsTo f (Icc 0 1) (Icc 0 1)
-  mg : MapsTo g (Icc 0 1) (Icc 0 1)
-  comm : ∀ t ∈ Icc (0:ℝ) 1, f (g t) = g (f t)
-  ha : 0 ≤ a
-  ab : a < b
-  bc : b < c
-  cd : c < d
-  de : d < e
-  he : e ≤ 1
-  fa : f a = c
-  fb : f b = d
-  fc : f c = e
-  fd : f d = b
-  fe : f e = a
-  ga : g a = e
-  gb : g b = d
-  gc : g c = a
-  gd : g d = b
-  ge : g e = c
-  s0 : ∀ t ∈ Icc 0 a, t ≤ f (g t)
-  s1 : ∀ t ∈ Icc a b, f (g t) ≤ t
-  s2 : ∀ t ∈ Icc b c, t ≤ f (g t)
-  s3 : ∀ t ∈ Icc c d, f (g t) ≤ t
-  s4 : ∀ t ∈ Icc d e, t ≤ f (g t)
-  s5 : ∀ t ∈ Icc e 1, f (g t) ≤ t
-
-variable {f g : ℝ → ℝ} {a b c d e : ℝ}
-
-/-- The four gaps are I = [a, b], J = [b, c], K = [c, d], L = [d, e].
-The sign in each gap forbids either factor from attaining a particular marked point
-in its interior: for instance, hitting d in I would give b ≤ t < b. -/
-theorem bands (h : Frame f g a b c d e) :
-    MapsTo f (Icc a b) (Icc b d) ∧
-    (∀ t ∈ Icc a b, d ≤ g t) ∧
-    (∀ t ∈ Icc b c, d ≤ f t) ∧
-    (∀ t ∈ Icc c d, g t ≤ b) ∧
-    (∀ t ∈ Icc d e, f t ≤ b) ∧
-    MapsTo g (Icc d e) (Icc b d) := by
-  have ha := h.ha
-  have hb := ha.trans h.ab.le
-  have hc := hb.trans h.bc.le
-  have hd := hc.trans h.cd.le
-  have e1 := h.he
-  have d1 := h.de.le.trans e1
-  have c1 := h.cd.le.trans d1
-  have b1 := h.bc.le.trans c1
-  have bd := h.bc.trans h.cd
-  have I : ∀ t ∈ Ioo a b, f (g t) < b := fun t ht =>
-    (h.s1 t (Ioo_subset_Icc_self ht)).trans_lt ht.2
-  have I' : ∀ t ∈ Ioo a b, g (f t) < b := by
-    intro t ht
-    rw [← h.comm t ⟨ha.trans ht.1.le, ht.2.le.trans b1⟩]
-    exact I t ht
-  have L : ∀ t ∈ Ioo d e, d < f (g t) := fun t ht =>
-    ht.1.trans_le (h.s4 t (Ioo_subset_Icc_self ht))
-  have L' : ∀ t ∈ Ioo d e, d < g (f t) := by
-    intro t ht
-    rw [← h.comm t ⟨hd.trans ht.1.le, ht.2.le.trans e1⟩]
-    exact L t ht
-  refine ⟨fun t ht => ⟨?_, ?_⟩, ?_, ?_, ?_, ?_, fun t ht => ⟨?_, ?_⟩⟩
-  · refine above h.cf ha b1 ?_ (Or.inl (h.fa.symm ▸ h.bc)) t ht
-    intro x hx H
-    have hh := I' x hx
-    rw [H, h.gb] at hh
-    exact bd.asymm hh
-  · refine below h.cf ha b1 ?_ (Or.inl (h.fa.symm ▸ h.cd)) t ht
-    intro x hx H
-    have hh := I' x hx
-    rw [H, h.gd] at hh
-    exact hh.false
-  · refine above h.cg ha b1 ?_ (Or.inl (h.ga.symm ▸ h.de))
-    intro x hx H
-    have hh := I x hx
-    rw [H, h.fd] at hh
-    exact hh.false
-  · refine above h.cf hb c1 ?_ (Or.inr (h.fc.symm ▸ h.de))
-    intro x hx H
-    have hh := h.s2 x (Ioo_subset_Icc_self hx)
-    rw [h.comm x ⟨hb.trans hx.1.le, hx.2.le.trans c1⟩, H, h.gd] at hh
-    exact hx.1.not_ge hh
-  · refine below h.cg hc d1 ?_ (Or.inl (h.gc.symm ▸ h.ab))
-    intro x hx H
-    have hh := h.s3 x (Ioo_subset_Icc_self hx)
-    rw [H, h.fb] at hh
-    exact hx.2.not_ge hh
-  · refine below h.cf hd e1 ?_ (Or.inr (h.fe.symm ▸ h.ab))
-    intro x hx H
-    have hh := L' x hx
-    rw [H, h.gb] at hh
-    exact hh.false
-  · refine above h.cg hd e1 ?_ (Or.inr (h.ge.symm ▸ h.bc)) t ht
-    intro x hx H
-    have hh := L x hx
-    rw [H, h.fb] at hh
-    exact hh.false
-  · refine below h.cg hd e1 ?_ (Or.inr (h.ge.symm ▸ h.cd)) t ht
-    intro x hx H
-    have hh := L x hx
-    rw [H, h.fd] at hh
-    exact bd.asymm hh
-
-end
-
-section
-
-variable {f g : ℝ → ℝ} {a b c d e A B : ℝ}
-
-/-- A = max f(J), B = min g(K). -/
-structure Extremes (f g : ℝ → ℝ) (b c d A B : ℝ) : Prop where
-  top : ∃ t ∈ Icc b c, f t = A
-  bot : ∃ t ∈ Icc c d, g t = B
-  up : ∀ t ∈ Icc b c, f t ≤ A
-  lo : ∀ t ∈ Icc c d, B ≤ g t
-
-theorem extrema (h : Frame f g a b c d e) : ∃ A B, Extremes f g b c d A B := by
-  have hb := h.ha.trans h.ab.le
-  have d1 := h.de.le.trans h.he
-  obtain ⟨u, hu, H⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr h.bc.le)
-    (h.cf.mono (Icc_subset_Icc hb (h.cd.le.trans d1)))
-  obtain ⟨v, hv, G⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.mpr h.cd.le)
-    (h.cg.mono (Icc_subset_Icc (hb.trans h.bc.le) d1))
-  exact ⟨f u, g v, ⟨u, hu, rfl⟩, ⟨v, hv, rfl⟩, fun _ ht => H ht, fun _ ht => G ht⟩
-
-theorem limits (h : Frame f g a b c d e) (s : Extremes f g b c d A B) :
-    0 ≤ B ∧ B ≤ a ∧ e ≤ A ∧ A ≤ 1 := by
-  have hb := h.ha.trans h.ab.le
-  have d1 := h.de.le.trans h.he
-  obtain ⟨u, ⟨l, r⟩, hu⟩ := s.top
-  obtain ⟨v, ⟨i, j⟩, hv⟩ := s.bot
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [← hv]
-    exact (h.mg ⟨(hb.trans h.bc.le).trans i, j.trans d1⟩).1
-  · rw [← h.gc]
-    exact s.lo c (left_mem_Icc.mpr h.cd.le)
-  · rw [← h.fc]
-    exact s.up c (right_mem_Icc.mpr h.bc.le)
-  · rw [← hu]
-    exact (h.mf ⟨hb.trans l, (r.trans h.cd.le).trans d1⟩).2
-
-/-- Pull the extrema through the two middle gaps using commutation. The preimages
-of A under g and of B under f thus produced are in the two *outer* regions. -/
-theorem outer (h : Frame f g a b c d e) (s : Extremes f g b c d A B) :
-    (∃ p ∈ Ioc e A, g p = A) ∧ (∃ q ∈ Ico B a, f q = B) := by
-  obtain ⟨fi, _, fj, gk, _, gl⟩ := bands h
-  obtain ⟨_, ba, ea, _⟩ := limits h s
-  have hb := h.ha.trans h.ab.le
-  have hc := hb.trans h.bc.le
-  have d1 := h.de.le.trans h.he
-  have c1 := h.cd.le.trans d1
+/-- The sign of the product on the two outside landmark gaps confines
+the corresponding factor images to the middle two gaps. -/
+private theorem barriers {a b c d e : ℝ} {f g : ℝ → ℝ}
+    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e)
+    (cf : ContinuousOn f (Icc a b)) (cg : ContinuousOn g (Icc d e))
+    (fa : f a = c) (fb : f b = d) (fd : f d = b)
+    (gb : g b = d) (gd : g d = b) (ge : g e = c)
+    (left : ∀ t ∈ Icc a b, g (f t) ≤ t) (right : ∀ t ∈ Icc d e, t ≤ f (g t)) :
+    f '' Icc a b ⊆ Icc b d ∧ g '' Icc d e ⊆ Icc b d := by
+  have bd := bc.trans cd
   constructor
-  · obtain ⟨u, ⟨bl, br⟩, hu⟩ := s.top
-    obtain ⟨y, hy, hyu⟩ := hit (z := u) h.cg hb h.bc.le c1
-      (Or.inr (by rw [h.gc, h.gb]; exact ⟨h.ab.le.trans bl, br.trans h.cd.le⟩))
-    have H : g (f y) = A := by
-      rw [← h.comm y ⟨hb.trans hy.1, hy.2.trans c1⟩, hyu, hu]
-    refine ⟨f y, ⟨?_, s.up y hy⟩, H⟩
-    by_contra! hle
-    have hgd := (gl ⟨fj y hy, hle⟩).2
-    rw [H] at hgd
-    exact h.de.not_ge (ea.trans hgd)
-  · obtain ⟨v, ⟨cl, cr⟩, hv⟩ := s.bot
-    obtain ⟨y, hy, hyv⟩ := hit (z := v) h.cf hc h.cd.le d1
-      (Or.inr (by rw [h.fd, h.fc]; exact ⟨h.bc.le.trans cl, cr.trans h.de.le⟩))
-    have H : f (g y) = B := by
-      rw [h.comm y ⟨hc.trans hy.1, hy.2.trans d1⟩, hyv, hv]
-    refine ⟨g y, ⟨s.lo y hy, ?_⟩, H⟩
-    by_contra! hle
-    have hfb := (fi ⟨hle, gk y hy⟩).1
-    rw [H] at hfb
-    exact h.ab.not_ge (hfb.trans ba)
+  · rintro _ ⟨x,hx,rfl⟩
+    constructor
+    · by_contra! lt
+      obtain ⟨t,ht,eq⟩ := isPreconnected_Icc.intermediate_value hx (left_mem_Icc.mpr ab.le) cf
+        (show b ∈ Icc (f x) (f a) by rw [fa]; exact ⟨lt.le,bc.le⟩)
+      have h := left t ht
+      rw [eq,gb] at h
+      exact bd.not_ge (h.trans ht.2)
+    · by_contra! lt
+      have xb : x < b := lt_of_le_of_ne hx.2 (by rintro rfl; exact lt.ne fb.symm)
+      have sub : Icc a x ⊆ Icc a b := Icc_subset_Icc le_rfl hx.2
+      obtain ⟨t,ht,eq⟩ := intermediate_value_Icc hx.1 (cf.mono sub)
+        (show d ∈ Icc (f a) (f x) by rw [fa]; exact ⟨cd.le,lt.le⟩)
+      have h := left t (sub ht)
+      rw [eq,gd] at h
+      exact xb.not_ge (h.trans ht.2)
+  · rintro _ ⟨x,hx,rfl⟩
+    constructor
+    · by_contra! lt
+      have dx : d < x := lt_of_le_of_ne hx.1 (by rintro rfl; exact lt.ne gd)
+      have sub : Icc x e ⊆ Icc d e := Icc_subset_Icc hx.1 le_rfl
+      obtain ⟨t,ht,eq⟩ := intermediate_value_Icc hx.2 (cg.mono sub)
+        (show b ∈ Icc (g x) (g e) by rw [ge]; exact ⟨lt.le,bc.le⟩)
+      have h := right t (sub ht)
+      rw [eq,fb] at h
+      exact dx.not_ge (ht.1.trans h)
+    · by_contra! lt
+      obtain ⟨t,ht,eq⟩ := isPreconnected_Icc.intermediate_value (right_mem_Icc.mpr de.le) hx cg
+        (show d ∈ Icc (g e) (g x) by rw [ge]; exact ⟨cd.le,lt.le⟩)
+      have h := right t ht
+      rw [eq,fd] at h
+      exact bd.not_ge (ht.1.trans h)
 
-/-- Overshooting on either middle gap would let us hit one of the outer
-preimages from the previous lemma, contradicting the sign on that gap. -/
-theorem middle (h : Frame f g a b c d e) (s : Extremes f g b c d A B) :
-    (∀ t ∈ Icc b d, B ≤ g t) ∧ (∀ t ∈ Icc b d, f t ≤ A) := by
-  obtain ⟨_, ba, ea, _⟩ := limits h s
-  obtain ⟨⟨p, ⟨ep, pa⟩, gp⟩, ⟨q, ⟨bq, qa⟩, fq⟩⟩ := outer h s
-  have hb := h.ha.trans h.ab.le
-  have hc := hb.trans h.bc.le
-  have d1 := h.de.le.trans h.he
-  have c1 := h.cd.le.trans d1
-  have bd := h.bc.trans h.cd
-  constructor
-  · rintro t ⟨l, r⟩
-    rcases le_total t c with tc | ct
-    · by_contra! H
-      obtain ⟨x, ⟨i, j⟩, gx⟩ := hit (z := q) h.cg hb l (tc.trans c1)
-        (Or.inr ⟨H.le.trans bq, by rw [h.gb]; exact (qa.trans (h.ab.trans bd)).le⟩)
-      have S := h.s2 x ⟨i, j.trans tc⟩
-      rw [gx, fq] at S
-      exact h.ab.not_ge ((i.trans S).trans ba)
-    · exact s.lo t ⟨ct, r⟩
-  · rintro t ⟨l, r⟩
-    rcases le_total t c with tc | ct
-    · exact s.up t ⟨l, tc⟩
-    · by_contra! H
-      obtain ⟨x, ⟨i, j⟩, fx⟩ := hit (z := p) h.cf (hc.trans ct) r d1
-        (Or.inr ⟨by rw [h.fd]; exact (bd.trans (h.de.trans ep)).le, pa.trans H.le⟩)
-      have S := h.s3 x ⟨ct.trans i, j⟩
-      rw [h.comm x ⟨(hc.trans ct).trans i, j.trans d1⟩, fx, gp] at S
-      exact h.de.not_ge ((ea.trans S).trans j)
+/-- Extremize the product on the two outer gaps. Transporting the
+whole images through the two factorizations forces long exterior ranges. -/
+private theorem ranges {l r a b c d e : ℝ} {f g : ℝ → ℝ}
+    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e)
+    (la : l ≤ a) (er : e ≤ r)
+    (cf : ContinuousOn f (Icc l r)) (cg : ContinuousOn g (Icc l r))
+    (mf : MapsTo f (Icc l r) (Icc l r)) (mg : MapsTo g (Icc l r) (Icc l r))
+    (comm : ∀ t ∈ Icc l r, f (g t) = g (f t))
+    (fa : f a = c) (fb : f b = d) (fc : f c = e) (fd : f d = b) (fe : f e = a)
+    (ga : g a = e) (gb : g b = d) (gc : g c = a) (gd : g d = b) (ge : g e = c)
+    (left : ∀ t ∈ Icc a b, f (g t) ≤ t) (right : ∀ t ∈ Icc d e, t ≤ f (g t)) :
+    ∃ u v, l ≤ u ∧ u ≤ a ∧ e ≤ v ∧ v ≤ r ∧
+      (fun t => f (g t)) '' Icc a b = Icc u b ∧
+      (fun t => f (g t)) '' Icc d e = Icc d v ∧
+      f '' Icc d e ⊆ Icc u b ∧ g '' Icc a b ⊆ Icc d v ∧
+      Icc u c ⊆ f '' Icc u a ∧ Icc c v ⊆ g '' Icc e v := by
+  have bd := bc.trans cd
+  have lb := la.trans ab.le
+  have lc := lb.trans bc.le
+  have ld := lc.trans cd.le
+  have dr := de.le.trans er
+  have cr := cd.le.trans dr
+  have br := bc.le.trans cr
+  have A : Icc a b ⊆ Icc l r := Icc_subset_Icc la br
+  have B : Icc b c ⊆ Icc l r := Icc_subset_Icc lb cr
+  have C : Icc c d ⊆ Icc l r := Icc_subset_Icc lc dr
+  have D : Icc d e ⊆ Icc l r := Icc_subset_Icc ld er
+  have aA := left_mem_Icc.mpr ab.le
+  have bA := right_mem_Icc.mpr ab.le
+  have dD := left_mem_Icc.mpr de.le
+  have eD := right_mem_Icc.mpr de.le
+  obtain ⟨fA,gD⟩ := barriers ab bc cd de (cf.mono A) (cg.mono D) fa fb fd gb gd ge
+    (fun t ht => (comm t (A ht)).symm.trans_le (left t ht)) right
+  let h := fun t => f (g t)
+  have ch : ContinuousOn h (Icc l r) := cf.comp cg mg
+  have alt (x : ℝ) (hx : x ∈ Icc l r) : h x = g (f x) := comm x hx
+  obtain ⟨s,hs,hmin⟩ := isCompact_Icc.exists_isMinOn ⟨a,aA⟩ (ch.mono A)
+  obtain ⟨t,ht,hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨e,eD⟩ (ch.mono D)
+  let u := h s
+  let v := h t
+  have lu : l ≤ u := (mf (mg (A hs))).1
+  have vr : v ≤ r := (mf (mg (D ht))).2
+  have ua : u ≤ a := (hmin aA).trans (left a aA)
+  have ev : e ≤ v := (right e eD).trans (hmax eD)
+  have hA : h '' Icc a b = Icc u b := by
+    apply Subset.antisymm
+    · rintro _ ⟨x,hx,rfl⟩
+      exact ⟨hmin hx,(left x hx).trans hx.2⟩
+    · exact cover (ch.mono A) ⟨s,hs,rfl⟩ ⟨b,bA,by simp only [h,gb,fd]⟩
+  have hD : h '' Icc d e = Icc d v := by
+    apply Subset.antisymm
+    · rintro _ ⟨x,hx,rfl⟩
+      exact ⟨hx.1.trans (right x hx),hmax hx⟩
+    · exact cover (ch.mono D) ⟨d,dD,by simp only [h,gd,fb]⟩ ⟨t,ht,rfl⟩
+  have gC : g '' Icc c d ⊆ Icc u b := by
+    rintro _ ⟨y,hy,rfl⟩
+    obtain ⟨x,hx,rfl⟩ := cover (cf.mono A) ⟨a,aA,fa⟩ ⟨b,bA,fb⟩ hy
+    rw [← hA]
+    exact ⟨x,hx,alt x (A hx)⟩
+  have fB : f '' Icc b c ⊆ Icc d v := by
+    rintro _ ⟨y,hy,rfl⟩
+    obtain ⟨x,hx,rfl⟩ := cover (cg.mono D) ⟨d,dD,gd⟩ ⟨e,eD,ge⟩ hy
+    rw [← hD]
+    exact ⟨x,hx,rfl⟩
+  refine ⟨u,v,lu,ua,ev,vr,hA,hD,?_,?_,?_,?_⟩
+  · rintro _ ⟨y,hy,rfl⟩
+    obtain ⟨x,hx,rfl⟩ := cover (cg.mono A) ⟨b,bA,gb⟩ ⟨a,aA,ga⟩ hy
+    rw [← hA]
+    exact ⟨x,hx,rfl⟩
+  · rintro _ ⟨y,hy,rfl⟩
+    obtain ⟨x,hx,rfl⟩ := cover (cf.mono D) ⟨e,eD,fe⟩ ⟨d,dD,fd⟩ hy
+    rw [← hD]
+    exact ⟨x,hx,alt x (D hx)⟩
+  · have hfs := fA (mem_image_of_mem f hs)
+    obtain ⟨z,hz,heq⟩ := cover (cf.mono C) ⟨d,right_mem_Icc.mpr cd.le,fd⟩
+      ⟨c,left_mem_Icc.mpr cd.le,fc⟩ (show f s ∈ Icc b e from ⟨hfs.1,hfs.2.trans de.le⟩)
+    have hu : f (g z) = u := (comm z (C hz)).trans ((congrArg g heq).trans (alt s (A hs)).symm)
+    have gz := gC (mem_image_of_mem g hz)
+    have low : g z ≤ a := by
+      by_contra! high
+      have hle := (fA (mem_image_of_mem f (show g z ∈ Icc a b from ⟨high.le,gz.2⟩))).1
+      exact ab.not_ge (hle.trans (hu.trans_le ua))
+    exact cover (cf.mono (Icc_subset_Icc lu (ab.le.trans br)))
+      ⟨g z,⟨gz.1,low⟩,hu⟩ ⟨a,right_mem_Icc.mpr ua,fa⟩
+  · have hgt := gD (mem_image_of_mem g ht)
+    obtain ⟨z,hz,heq⟩ := cover (cg.mono B) ⟨c,right_mem_Icc.mpr bc.le,gc⟩
+      ⟨b,left_mem_Icc.mpr bc.le,gb⟩ (show g t ∈ Icc a d from ⟨ab.le.trans hgt.1,hgt.2⟩)
+    have hv : g (f z) = v := (comm z (B hz)).symm.trans (congrArg f heq)
+    have fz := fB (mem_image_of_mem f hz)
+    have high : e ≤ f z := by
+      by_contra! low
+      have hle := (gD (mem_image_of_mem g (show f z ∈ Icc d e from ⟨fz.1,low.le⟩))).2
+      exact de.not_ge (ev.trans (hv.symm.trans_le hle))
+    exact cover (cg.mono (Icc_subset_Icc (ld.trans de.le) vr))
+      ⟨e,left_mem_Icc.mpr ev,ge⟩ ⟨f z,⟨high,fz.2⟩,hv⟩
 
-end
+private theorem finish_ranges {l r a b c d e u v : ℝ} {f g : ℝ → ℝ}
+    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e)
+    (lu : l ≤ u) (ua : u ≤ a) (ev : e ≤ v) (vr : v ≤ r)
+    (cf : ContinuousOn f (Icc l r)) (cg : ContinuousOn g (Icc l r))
+    (comm : ∀ t ∈ Icc l r, f (g t) = g (f t))
+    (fa : f a = c) (ga : g a = e)
+    (fe : f e = a) (ge : g e = c)
+    (pos : ∀ t ∈ Icc l a, t ≤ f (g t)) (neg : ∀ t ∈ Icc e r, f (g t) ≤ t)
+    (hA : (fun t => f (g t)) '' Icc a b = Icc u b)
+    (hD : (fun t => f (g t)) '' Icc d e = Icc d v)
+    (fD : f '' Icc d e ⊆ Icc u b) (gA : g '' Icc a b ⊆ Icc d v)
+    (fP : Icc u c ⊆ f '' Icc u a) (gQ : Icc c v ⊆ g '' Icc e v) :
+    ∃ t ∈ Icc l r, f t = t ∧ g t = t := by
+  have ac := ab.trans bc
+  have bd := bc.trans cd
+  have ce := cd.trans de
+  have ad := ac.trans cd
+  have be := bd.trans de
+  have ae := ad.trans de
+  have er := ev.trans vr
+  have la := lu.trans ua
+  have ar := ae.le.trans er
+  have ub := ua.trans_lt ab
+  have dv := de.trans_le ev
+  have ud := ua.trans_lt ad
+  have bv := be.trans_le ev
+  have subA : Icc a b ⊆ Icc l r := Icc_subset_Icc la (be.le.trans er)
+  have subD : Icc d e ⊆ Icc l r := Icc_subset_Icc (la.trans ad.le) er
+  have subP : Icc u a ⊆ Icc l r := Icc_subset_Icc lu ar
+  have subQ : Icc e v ⊆ Icc l r := Icc_subset_Icc (la.trans ae.le) vr
+  -- If g also reaches the lower extremum on the left, the sign there
+  -- forces the whole transition from f = u to f = y to occur at u.
+  have left (y : ℝ) (hy : y ∈ Icc u a) (gy : g y = u) :
+      ∃ t ∈ Icc l r, f t = t ∧ g t = t := by
+    obtain ⟨p,hp,fp⟩ := fP (show u ∈ Icc u c from ⟨le_rfl,ua.trans ac.le⟩)
+    have sub : Icc p a ⊆ Icc u a := Icc_subset_Icc hp.1 le_rfl
+    obtain ⟨t,ht,ft⟩ := intermediate_value_Icc hp.2 (cf.mono (sub.trans subP))
+      (show y ∈ Icc (f p) (f a) by rw [fp,fa]; exact ⟨hy.1,hy.2.trans ac.le⟩)
+    have tu := pos t ⟨(subP (sub ht)).1,ht.2⟩
+    rw [comm t (subP (sub ht)),ft,gy] at tu
+    have pt := le_antisymm ht.1 (tu.trans hp.1)
+    have yu : y = u := ft.symm.trans ((congrArg f pt.symm).trans fp)
+    have pu := le_antisymm (ht.1.trans tu) hp.1
+    exact ⟨u,⟨lu,ua.trans ar⟩,(congrArg f pu.symm).trans fp,(congrArg g yu.symm).trans gy⟩
+  have right (y : ℝ) (hy : y ∈ Icc e v) (fy : f y = v) :
+      ∃ t ∈ Icc l r, f t = t ∧ g t = t := by
+    obtain ⟨q,hq,gq⟩ := gQ (show v ∈ Icc c v from ⟨ce.le.trans ev,le_rfl⟩)
+    have sub : Icc e q ⊆ Icc e v := Icc_subset_Icc le_rfl hq.2
+    obtain ⟨t,ht,gt⟩ := intermediate_value_Icc hq.1 (cg.mono (sub.trans subQ))
+      (show y ∈ Icc (g e) (g q) by rw [ge,gq]; exact ⟨ce.le.trans hy.1,hy.2⟩)
+    have vt := neg t ⟨ht.1,(subQ (sub ht)).2⟩
+    rw [gt,fy] at vt
+    have tq := le_antisymm ht.2 (hq.2.trans vt)
+    have yv : y = v := gt.symm.trans ((congrArg g tq).trans gq)
+    have qv := le_antisymm hq.2 (vt.trans ht.2)
+    exact ⟨v,⟨(la.trans ae.le).trans ev,vr⟩,(congrArg f yv.symm).trans fy,
+      (congrArg g qv.symm).trans gq⟩
+  obtain ⟨s,hs,hsu⟩ := hA.symm ▸ (show u ∈ Icc u b from ⟨le_rfl,ub.le⟩)
+  obtain ⟨t,ht,htv⟩ := hD.symm ▸ (show v ∈ Icc d v from ⟨dv.le,le_rfl⟩)
+  change f (g s) = u at hsu
+  change f (g t) = v at htv
+  rw [comm t (subD ht)] at htv
+  have gs := gA (mem_image_of_mem g hs)
+  have ft := fD (mem_image_of_mem f ht)
+  -- The whole left exterior lies in f(D) in this case. Its image under
+  -- g stays in h(D), yet its image under the composite must reach v.
+  by_cases h : u ∈ f '' Icc d e
+  · obtain ⟨p,hp,fp⟩ := fP (show f t ∈ Icc u c from ⟨ft.1,ft.2.trans bc.le⟩)
+    have high : f (g p) = v := by rw [comm p (subP hp),fp,htv]
+    have ha : a ∈ f '' Icc d e := ⟨e,⟨de.le,le_rfl⟩,fe⟩
+    obtain ⟨w,hw,fw⟩ := cover (cf.mono subD) h ha hp
+    have gp : g p ∈ Icc d v := by
+      rw [← hD]
+      exact ⟨w,hw,(comm w (subD hw)).trans (congrArg g fw)⟩
+    have ep : e ≤ g p := by
+      by_contra! low
+      have wrong := (fD (mem_image_of_mem f (show g p ∈ Icc d e from ⟨gp.1,low.le⟩))).2
+      rw [high] at wrong
+      exact bv.not_ge wrong
+    exact right (g p) ⟨ep,gp.2⟩ high
+  by_cases k : v ∈ g '' Icc a b
+  · obtain ⟨q,hq,gq⟩ := gQ (show g s ∈ Icc c v from ⟨cd.le.trans gs.1,gs.2⟩)
+    have low : g (f q) = u := by rw [← comm q (subQ hq),gq,hsu]
+    have he : e ∈ g '' Icc a b := ⟨a,⟨le_rfl,ab.le⟩,ga⟩
+    obtain ⟨w,hw,gw⟩ := cover (cg.mono subA) he k hq
+    have fq : f q ∈ Icc u b := by
+      rw [← hA]
+      exact ⟨w,hw,congrArg f gw⟩
+    have qa : f q ≤ a := by
+      by_contra! high
+      have wrong := (gA (mem_image_of_mem g (show f q ∈ Icc a b from ⟨high.le,fq.2⟩))).1
+      rw [low] at wrong
+      exact ud.not_ge wrong
+    exact left (f q) ⟨fq.1,qa⟩ low
+  -- Otherwise g traverses g(s) strictly after f(t), taking h to u too late.
+  have es : e < g s := by
+    by_contra! bad
+    exact h ⟨g s,⟨gs.1,bad⟩,hsu⟩
+  have sv : g s < v := lt_of_le_of_ne gs.2 (fun eq => k ⟨s,hs,eq⟩)
+  have ta : f t < a := by
+    by_contra! bad
+    exact k ⟨f t,⟨bad,ft.2⟩,htv⟩
+  have sub : Icc (f t) a ⊆ Icc u a := Icc_subset_Icc ft.1 le_rfl
+  obtain ⟨w,hw,gw⟩ := intermediate_value_Icc' ta.le (cg.mono (sub.trans subP))
+    (show g s ∈ Icc (g a) (g (f t)) by rw [ga,htv]; exact ⟨es.le,sv.le⟩)
+  have wu := pos w ⟨(subP (sub hw)).1,hw.2⟩
+  rw [gw,hsu] at wu
+  have wt := le_antisymm (wu.trans ft.1) hw.1
+  exact (sv.ne (gw.symm.trans ((congrArg g wt).trans htv))).elim
 
-section
-
-variable {f g : ℝ → ℝ} {a b c d e A B : ℝ}
-
-/-- The composite must send the two end gaps back into the indicated ranges.
-These also bound g(I) and f(L), since f(L) covers I and g(I) covers L. -/
-structure Ranges (f g : ℝ → ℝ) (a b d e A B : ℝ) : Prop where
-  fg : MapsTo f (g '' Icc a b) (Icc B b)
-  gf : MapsTo g (f '' Icc d e) (Icc d A)
-  gI : MapsTo g (Icc a b) (Icc d A)
-  fL : MapsTo f (Icc d e) (Icc B b)
-
-theorem ranges (h : Frame f g a b c d e) (s : Extremes f g b c d A B) :
-    Ranges f g a b d e A B := by
-  obtain ⟨fi, _, _, _, _, gl⟩ := bands h
-  obtain ⟨gg, ff⟩ := middle h s
-  have hd := ((h.ha.trans h.ab.le).trans h.bc.le).trans h.cd.le
-  have b1 := h.bc.le.trans (h.cd.le.trans (h.de.le.trans h.he))
-  have FG : MapsTo f (g '' Icc a b) (Icc B b) := by
-    rintro _ ⟨x, hx, rfl⟩
-    refine ⟨?_, (h.s1 x hx).trans hx.2⟩
-    rw [h.comm x ⟨h.ha.trans hx.1, hx.2.trans b1⟩]
-    exact gg _ (fi hx)
-  have GF : MapsTo g (f '' Icc d e) (Icc d A) := by
-    rintro _ ⟨x, hx, rfl⟩
-    rw [← h.comm x ⟨hd.trans hx.1, hx.2.trans h.he⟩]
-    exact ⟨hx.1.trans (h.s4 x hx), ff _ (gl hx)⟩
-  refine ⟨FG, GF, ?_, ?_⟩
-  · intro t ht
-    apply GF
-    exact hit (z := t) h.cf hd h.de.le h.he (Or.inr (by rw [h.fe, h.fd]; exact ht))
-  · intro t ht
-    apply FG
-    exact hit (z := t) h.cg h.ha h.ab.le b1 (Or.inr (by rw [h.gb, h.ga]; exact ht))
-
-/-- A and B can also be reached via the end gaps: hit a minimizing or maximizing
-argument by the inside factor, then commute. -/
-theorem reach (h : Frame f g a b c d e) (s : Extremes f g b c d A B) :
-    (∃ z ∈ g '' Icc a b, f z = B) ∧ (∃ w ∈ f '' Icc d e, g w = A) := by
-  have hd := ((h.ha.trans h.ab.le).trans h.bc.le).trans h.cd.le
-  have b1 := h.bc.le.trans (h.cd.le.trans (h.de.le.trans h.he))
-  constructor
-  · obtain ⟨v, hv, gv⟩ := s.bot
-    obtain ⟨i, hi, fi⟩ := hit (z := v) h.cf h.ha h.ab.le b1
-      (Or.inl (by rw [h.fa, h.fb]; exact hv))
-    refine ⟨g i, ⟨i, hi, rfl⟩, ?_⟩
-    rw [h.comm i ⟨h.ha.trans hi.1, hi.2.trans b1⟩, fi, gv]
-  · obtain ⟨u, hu, fu⟩ := s.top
-    obtain ⟨j, hj, gj⟩ := hit (z := u) h.cg hd h.de.le h.he
-      (Or.inl (by rw [h.gd, h.ge]; exact hu))
-    refine ⟨f j, ⟨j, hj, rfl⟩, ?_⟩
-    rw [← h.comm j ⟨hd.trans hj.1, hj.2.trans h.he⟩, gj, fu]
-
-/-- In the absence of a common fixed point, neither extremum can be attained by
-the same map in the corresponding outer band. The weak signs are enough:
-any surviving case of equality would force an actual common fixed point. -/
-theorem avoid (h : Frame f g a b c d e) (s : Extremes f g b c d A B)
-    (none : ¬ ∃ t ∈ Icc (0:ℝ) 1, f t = t ∧ g t = t) :
-    (∀ u ∈ Icc B b, g u ≠ B) ∧ (∀ u ∈ Icc d A, f u ≠ A) := by
-  obtain ⟨_, gi, _, _, fl, _⟩ := bands h
-  obtain ⟨ob, ba, ea, a1⟩ := limits h s
-  obtain ⟨⟨p, ⟨ep, pa⟩, gp⟩, ⟨q, ⟨bq, qa⟩, fq⟩⟩ := outer h s
-  have bd := h.bc.trans h.cd
-  have ae := h.ab.trans (bd.trans h.de)
-  have a1' := ae.le.trans h.he
-  have oe := h.ha.trans ae.le
-  constructor
-  · rintro u ⟨bu, ub⟩ gu
-    have ua : u < a := by
-      by_contra! H
-      have hh := gi u ⟨H, ub⟩
-      rw [gu] at hh
-      exact (h.ab.trans bd).not_ge (hh.trans ba)
-    obtain ⟨v, ⟨i, j⟩, gv⟩ := hit (z := q) h.cg (ob.trans bu) ua.le a1'
-      (Or.inl (by rw [gu, h.ga]; exact ⟨bq, (qa.trans ae).le⟩))
-    have S := h.s0 v ⟨(ob.trans bu).trans i, j⟩
-    rw [gv, fq] at S
-    have uv := i.antisymm (S.trans bu)
-    subst v
-    have V := bu.antisymm S
-    subst u
-    refine none ⟨B, ⟨ob, ba.trans a1'⟩, ?_, gu⟩
-    rw [gu] at gv
-    exact gv.symm ▸ fq
-  · rintro u ⟨du, ua⟩ fu
-    have eu : e < u := by
-      by_contra! H
-      have hh := fl u ⟨du, H⟩
-      rw [fu] at hh
-      exact (bd.trans h.de).not_ge (ea.trans hh)
-    obtain ⟨v, ⟨i, j⟩, fv⟩ := hit (z := p) h.cf oe eu.le (ua.trans a1)
-      (Or.inl (by rw [h.fe, fu]; exact ⟨(ae.trans ep).le, pa⟩))
-    have S := h.s5 v ⟨i, j.trans (ua.trans a1)⟩
-    rw [h.comm v ⟨oe.trans i, j.trans (ua.trans a1)⟩, fv, gp] at S
-    have vu := j.antisymm (ua.trans S)
-    subst v
-    have V := ua.antisymm S
-    subst u
-    refine none ⟨A, ⟨oe.trans ea, a1⟩, fu, ?_⟩
-    rw [fu] at fv
-    exact fv.symm ▸ gp
-
-end
-
-section
-
-variable {f g : ℝ → ℝ} {a b c d e A B : ℝ}
-
-/-- If g(I) reaches A, it covers [d, A]. Then g([e, p]) covers the point z from
-`reach`. At its preimage r we have f(g(r)) = B, yet f(r) lies in [B, b],
-where g is forbidden to attain B. The other exclusion is dual. -/
-theorem narrow (h : Frame f g a b c d e) (s : Extremes f g b c d A B)
-    (none : ¬ ∃ t ∈ Icc (0:ℝ) 1, f t = t ∧ g t = t) :
-    A ∉ g '' Icc a b ∧ B ∉ f '' Icc d e := by
-  obtain ⟨ob, _, _, a1⟩ := limits h s
-  obtain ⟨⟨p, ⟨ep, pa⟩, gp⟩, ⟨q, ⟨bq, qa⟩, fq⟩⟩ := outer h s
-  obtain ⟨⟨z, zi, fz⟩, ⟨w, wl, gw⟩⟩ := reach h s
-  have R := ranges h s
-  have Z := R.gI.image_subset zi
-  have W := R.fL.image_subset wl
-  obtain ⟨G, F⟩ := avoid h s none
-  have hd := ((h.ha.trans h.ab.le).trans h.bc.le).trans h.cd.le
-  have oe := hd.trans h.de.le
-  have b1 := h.bc.le.trans (h.cd.le.trans (h.de.le.trans h.he))
-  have a1' := h.ab.le.trans b1
-  constructor
-  · rintro ⟨x, ⟨l, u⟩, gx⟩
-    obtain ⟨r, ⟨i, j⟩, gr⟩ := hit (z := z) h.cg oe ep.le (pa.trans a1)
-      (Or.inl (by rw [h.ge, gp]; exact ⟨h.cd.le.trans Z.1, Z.2⟩))
-    have rg : r ∈ g '' Icc a b := by
-      obtain ⟨t, ⟨k, m⟩, gt⟩ := hit (z := r) h.cg (h.ha.trans l) u b1
-        (Or.inr (by rw [h.gb, gx]; exact ⟨h.de.le.trans i, j.trans pa⟩))
-      exact ⟨t, ⟨l.trans k, m⟩, gt⟩
-    apply G _ (R.fg rg)
-    rw [← h.comm r ⟨oe.trans i, (j.trans pa).trans a1⟩, gr, fz]
-  · rintro ⟨x, ⟨l, u⟩, fx⟩
-    obtain ⟨r, ⟨i, j⟩, fr⟩ := hit (z := w) h.cf (ob.trans bq) qa.le a1'
-      (Or.inl (by rw [fq, h.fa]; exact ⟨W.1, W.2.trans h.bc.le⟩))
-    have rf : r ∈ f '' Icc d e := by
-      obtain ⟨t, ⟨k, m⟩, ft⟩ := hit (z := r) h.cf hd l (u.trans h.he)
-        (Or.inr (by rw [fx, h.fd]; exact ⟨bq.trans i, j.trans h.ab.le⟩))
-      exact ⟨t, ⟨k, m.trans u⟩, ft⟩
-    apply F _ (R.gf rf)
-    rw [h.comm r ⟨(ob.trans bq).trans i, j.trans a1'⟩, fr, gw]
-
-/-- Now z lies strictly beyond e but below A, and B < w < a.
-Between e and z, the composite must therefore attain A too early. -/
-theorem common (h : Frame f g a b c d e) :
+private theorem forward {a b c d e : ℝ} {f g : ℝ → ℝ}
+    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e)
+    (la : 0 ≤ a) (er : e ≤ 1)
+    (cf : ContinuousOn f (Icc 0 1)) (cg : ContinuousOn g (Icc 0 1))
+    (mf : MapsTo f (Icc 0 1) (Icc 0 1)) (mg : MapsTo g (Icc 0 1) (Icc 0 1))
+    (comm : ∀ t ∈ Icc (0:ℝ) 1, f (g t) = g (f t))
+    (fa : f a = c) (fb : f b = d) (fc : f c = e) (fd : f d = b) (fe : f e = a)
+    (ga : g a = e) (gb : g b = d) (gc : g c = a) (gd : g d = b) (ge : g e = c)
+    (left : ∀ t ∈ Icc a b, f (g t) ≤ t) (right : ∀ t ∈ Icc d e, t ≤ f (g t))
+    (pos : ∀ t ∈ Icc 0 a, t ≤ f (g t)) (neg : ∀ t ∈ Icc e 1, f (g t) ≤ t) :
     ∃ t ∈ Icc (0:ℝ) 1, f t = t ∧ g t = t := by
-  by_contra none
-  obtain ⟨A, B, s⟩ := extrema h
-  obtain ⟨ag, bf⟩ := narrow h s none
-  obtain ⟨⟨z, zi, fz⟩, ⟨w, wl, gw⟩⟩ := reach h s
-  have R := ranges h s
-  have Z := R.gI.image_subset zi
-  have W := R.fL.image_subset wl
-  have za : z < A := lt_of_le_of_ne Z.2 (by rintro rfl; exact ag zi)
-  have ez : e < z := by
-    by_contra! hze
-    exact bf ⟨z, ⟨Z.1, hze⟩, fz⟩
-  have wa : w < a := by
-    by_contra! haw
-    exact ag ⟨w, ⟨haw, W.2⟩, gw⟩
-  have oe := h.ha.trans (h.ab.le.trans (h.bc.le.trans (h.cd.le.trans h.de.le)))
-  have z1 := Z.2.trans (limits h s).2.2.2
-  obtain ⟨x, ⟨i, j⟩, fx⟩ := hit (z := w) h.cf oe ez.le z1
-    (Or.inr (by rw [fz, h.fe]; exact ⟨W.1, wa.le⟩))
-  have S := h.s5 x ⟨i, j.trans z1⟩
-  rw [h.comm x ⟨oe.trans i, j.trans z1⟩, fx, gw] at S
-  exact za.not_ge (S.trans j)
+  obtain ⟨u,v,lu,ua,ev,vr,hA,hD,fD,gA,fP,gQ⟩ :=
+    ranges ab bc cd de la er cf cg mf mg comm fa fb fc fd fe ga gb gc gd ge left right
+  exact finish_ranges ab bc cd de lu ua ev vr cf cg comm fa ga fe ge pos neg hA hD fD gA fP gQ
 
-end
+end FiveCrossingRanges
 
-end FiveCrossings
-
-open FiveCrossings
-
+open FiveCrossingRanges in
 theorem OMA.solution : OMA.R_mo_200568_R1.H2 := by
-  intro f g cf cg mf mg comm _ _ word hw x hx pts signs s0 s5
-  have ab := hx (show 1 < 2 by decide)
-  have bc := hx (show 2 < 3 by decide)
-  have cd := hx (show 3 < 4 by decide)
-  have de := hx (show 4 < 5 by decide)
-  obtain ⟨A, fa, ga⟩ := pts 1 (by decide) (by decide)
-  obtain ⟨B, fb, gb⟩ := pts 2 (by decide) (by decide)
-  obtain ⟨C, fc, gc⟩ := pts 3 (by decide) (by decide)
-  obtain ⟨D, fd, gd⟩ := pts 4 (by decide) (by decide)
-  obtain ⟨E, fe, ge⟩ := pts 5 (by decide) (by decide)
-  have s1 : ∀ t ∈ Set.Icc (x 1) (x 2), f (g t) ≤ t := signs 1 (by decide) (by decide)
-  have s2 : ∀ t ∈ Set.Icc (x 2) (x 3), t ≤ f (g t) := signs 2 (by decide) (by decide)
-  have s3 : ∀ t ∈ Set.Icc (x 3) (x 4), f (g t) ≤ t := signs 3 (by decide) (by decide)
-  have s4 : ∀ t ∈ Set.Icc (x 4) (x 5), t ≤ f (g t) := signs 4 (by decide) (by decide)
+  intro f g cf cg mf mg comm _ _ word hw x xs marks signs pos neg
+  have ab := xs (by decide : 1 < 2)
+  have bc := xs (by decide : 2 < 3)
+  have cd := xs (by decide : 3 < 4)
+  have de := xs (by decide : 4 < 5)
+  have left : ∀ t ∈ Icc (x 1) (x 2), f (g t) ≤ t := signs 1 (by decide) (by decide)
+  have right : ∀ t ∈ Icc (x 4) (x 5), t ≤ f (g t) := signs 4 (by decide) (by decide)
+  obtain ⟨ha,fa,ga⟩ := marks 1 (by decide) (by decide)
+  obtain ⟨_,fb,gb⟩ := marks 2 (by decide) (by decide)
+  obtain ⟨_,fc,gc⟩ := marks 3 (by decide) (by decide)
+  obtain ⟨_,fd,gd⟩ := marks 4 (by decide) (by decide)
+  obtain ⟨he,fe,ge⟩ := marks 5 (by decide) (by decide)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl
-  · exact common (a := x 1) (b := x 2) (c := x 3) (d := x 4) (e := x 5)
-      ⟨cf, cg, mf, mg, comm, A.1, ab, bc, cd, de, E.2,
-       fa, fb, fc, fd, fe, ga, gb, gc, gd, ge, s0, s1, s2, s3, s4, s5⟩
-  · have H : Frame g f (x 1) (x 2) (x 3) (x 4) (x 5) := by
-      refine ⟨cg, cf, mg, mf, fun t ht => (comm t ht).symm, A.1, ab, bc, cd, de, E.2,
-        ga, gb, gc, gd, ge, fa, fb, fc, fd, fe, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · intro t ht
-        rw [← comm t ⟨ht.1, ht.2.trans A.2⟩]
-        exact s0 t ht
-      · intro t ht
-        rw [← comm t ⟨A.1.trans ht.1, ht.2.trans B.2⟩]
-        exact s1 t ht
-      · intro t ht
-        rw [← comm t ⟨B.1.trans ht.1, ht.2.trans C.2⟩]
-        exact s2 t ht
-      · intro t ht
-        rw [← comm t ⟨C.1.trans ht.1, ht.2.trans D.2⟩]
-        exact s3 t ht
-      · intro t ht
-        rw [← comm t ⟨D.1.trans ht.1, ht.2.trans E.2⟩]
-        exact s4 t ht
-      · intro t ht
-        rw [← comm t ⟨E.1.trans ht.1, ht.2⟩]
-        exact s5 t ht
-    obtain ⟨t, ht, gt, ft⟩ := common H
-    exact ⟨t, ht, ft, gt⟩
+  · exact forward ab bc cd de ha.1 he.2 cf cg mf mg comm
+      fa fb fc fd fe ga gb gc gd ge left right pos neg
+  · have subA : Icc (x 1) (x 2) ⊆ Icc (0:ℝ) 1 :=
+      Icc_subset_Icc ha.1 ((xs.monotone (by decide : 2 ≤ 5)).trans he.2)
+    have subD : Icc (x 4) (x 5) ⊆ Icc (0:ℝ) 1 :=
+      Icc_subset_Icc (ha.1.trans (xs.monotone (by decide : 1 ≤ 4))) he.2
+    obtain ⟨t,ht,hg,hf⟩ := forward ab bc cd de ha.1 he.2 cg cf mg mf
+      (fun t ht => (comm t ht).symm) ga gb gc gd ge fa fb fc fd fe
+      (fun t ht => (comm t (subA ht)).symm.trans_le (left t ht))
+      (fun t ht => (right t ht).trans_eq (comm t (subD ht)))
+      (fun t ht => (pos t ht).trans_eq (comm t ⟨ht.1,ht.2.trans ha.2⟩))
+      (fun t ht => (comm t ⟨he.1.trans ht.1,ht.2⟩).symm.trans_le (neg t ht))
+    exact ⟨t,ht,hf,hg⟩

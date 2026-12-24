@@ -24,10 +24,12 @@ g() { GIT_NO_LAZY_FETCH=1 timeout -k 10 180 git "$@"; }
 g_bulk() { GIT_NO_LAZY_FETCH=1 timeout -k 10 900 git "$@"; }
 checkout_sparse() {
   local dir=$1
+  # Artifact take needs actions/checkout first. Keep that trusted checkout when only WS needs a fallback.
+  [[ ! -d $GITHUB_WORKSPACE/.git ]] || return 0
   git -C "$dir" sparse-checkout set tools data .github
   timeout -k 10 180 git -C "$dir" checkout -q main
   git -C "$dir" remote set-url origin "$URL"
-  # GITHUB_WORKSPACE is empty before actions/checkout on these GitHub-hosted runners.
+  # A caller without an existing checkout must provide an empty workspace.
   [[ -z $(ls -A "$GITHUB_WORKSPACE") ]] || { echo 'bootstrap workspace is not empty'; return 1; }
   shopt -s dotglob
   mv "$dir"/* "$GITHUB_WORKSPACE/"

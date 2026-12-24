@@ -1,9 +1,7 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R2_H1_R2_H1_R2_H2_R1
-import Mathlib
 
 namespace GenVN
 
-open Finset Real
 
 /-- One-step Cauchy-Schwarz elimination of a bounded factor `g i x` from a linear-form sum on `ZMod q`. -/
 lemma elim_one_factor {q : ℕ} [NeZero q] {ι : Type*} [Fintype ι]
@@ -77,6 +75,10 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (Fact.out : q.Prime).pos
   let T : ℝ := ∑ x : ZMod q, ∑ d : ZMod q,
     g₀ (x + u₀ * d) * g₁ (x + u₁ * d) * g₂ (x + u₂ * d) * f (x + u₃ * d)
+  let U : ℝ := ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
+    f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
+    f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃)
+  change T ^ 8 ≤ (q : ℝ) ^ 12 * U
   -- Step 1: Shift x ↦ x - u₀ * d and eliminate g₀
   let G₁ (h₁ x : ZMod q) : ℝ := g₁ x * g₁ (x + (u₁ - u₀) * h₁)
   let G₂ (h₁ x : ZMod q) : ℝ := g₂ x * g₂ (x + (u₂ - u₀) * h₁)
@@ -194,9 +196,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       rw [b3]
     rwa [hEq] at hel
   -- Step 4: Evaluate S₃ = q * U^3(f) by reindexing x and scaling h₁, h₂, h₃ by units
-  have hS₃ : S₃ = (q : ℝ) * ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
-      f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
-      f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃) := by
+  have hS₃ : S₃ = (q : ℝ) * U := by
     have hd_drop : S₃ = (q : ℝ) * ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q, ∑ x : ZMod q,
         F₃ h₁ h₂ h₃ x := by
       dsimp only [S₃]
@@ -214,6 +214,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       simp [ZMod.card]
     rw [hd_drop]
     congr 1
+    dsimp only [U]
     let e0 : ZMod q ≃ ZMod q := Equiv.mulLeft₀ (u₃ - u₀) h0
     let e1 : ZMod q ≃ ZMod q := Equiv.mulLeft₀ (u₃ - u₁) h1
     let e2 : ZMod q ≃ ZMod q := Equiv.mulLeft₀ (u₃ - u₂) h2
@@ -229,12 +230,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       rw [← Equiv.sum_comp e2]
       refine Finset.sum_congr rfl fun h₃ _ => Finset.sum_congr rfl fun x _ => ?_
       simp only [F₃, F₂, F₁, e0, e1, e2, Equiv.mulLeft₀_apply]
-      have s1 : x + (u₃ - u₁) * h₂ + (u₃ - u₀) * h₁ = x + (u₃ - u₀) * h₁ + (u₃ - u₁) * h₂ := by ring
-      have s2 : x + (u₃ - u₂) * h₃ + (u₃ - u₀) * h₁ = x + (u₃ - u₀) * h₁ + (u₃ - u₂) * h₃ := by ring
-      have s3 : x + (u₃ - u₂) * h₃ + (u₃ - u₁) * h₂ = x + (u₃ - u₁) * h₂ + (u₃ - u₂) * h₃ := by ring
-      have s4 : x + (u₃ - u₂) * h₃ + (u₃ - u₁) * h₂ + (u₃ - u₀) * h₁ =
-          x + (u₃ - u₀) * h₁ + (u₃ - u₁) * h₂ + (u₃ - u₂) * h₃ := by ring
-      rw [s4, s3, s2, s1]
+      simp only [add_assoc, add_comm, add_left_comm]
       ring
     rw [hre]
     -- Move x to outermost sum
@@ -264,12 +260,8 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       _ ≤ (q : ℝ) ^ 8 * ((q : ℝ) ^ 3 * S₃) := mul_le_mul_of_nonneg_left hStep3 (by positivity)
       _ = (q : ℝ) ^ 11 * S₃ := by ring
   rw [hS₃] at hT8
-  calc T ^ 8 ≤ (q : ℝ) ^ 11 * ((q : ℝ) * ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
-        f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
-        f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃)) := hT8
-    _ = (q : ℝ) ^ 12 * ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
-        f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
-        f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃) := by ring
+  calc T ^ 8 ≤ (q : ℝ) ^ 11 * ((q : ℝ) * U) := hT8
+    _ = (q : ℝ) ^ 12 * U := by ring
 
 lemma zmod_nat_ne_zero {q : ℕ} [Fact q.Prime] {m : ℕ} (hm0 : 0 < m) (hmq : m < q) :
     (m : ZMod q) ≠ 0 := by
@@ -357,12 +349,8 @@ lemma u3_gen_von_neumann_4ap_free (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : 
       dsimp only [A0, A1, A2]
       simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
-      have h0 : ind x = α + f x := by dsimp [ind, f]; ring
-      have h1 : ind (x + d) = α + f (x + d) := by dsimp [ind, f]; ring
-      have h2 : ind (x + 2 * d) = α + f (x + 2 * d) := by dsimp [ind, f]; ring
-      have h3 : ind (x + 3 * d) = α + f (x + 3 * d) := by dsimp [ind, f]; ring
-      simp only [zero_mul, one_mul, add_zero]
-      rw [h0, h1, h2, h3]
+      have hif : ∀ y, ind y = α + f y := fun y => by dsimp [ind, f]; ring
+      simp only [zero_mul, one_mul, add_zero, hif]
       ring
     rw [hcomb, hlast, add_zero]
   let U3 : ℝ := ∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q,
@@ -413,29 +401,26 @@ lemma u3_gen_von_neumann_4ap_free (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : 
       linarith
     linarith [htele, hle1, hle2]
   let M : ℝ := max |A0| (max |A1| |A2|)
-  have hM0 : 0 ≤ M := le_trans (abs_nonneg A0) (le_max_left _ _)
   have hsum_le : |A0| + |A1| + |A2| ≤ 3 * M := by
-    have m0 : |A0| ≤ M := le_max_left _ _
-    have m1 : |A1| ≤ M := le_trans (le_max_left _ _) (le_max_right _ _)
-    have m2 : |A2| ≤ M := le_trans (le_max_right _ _) (le_max_right _ _)
-    linarith
+    dsimp only [M]
+    nlinarith [le_max_left |A0| (max |A1| |A2|),
+      le_max_left |A1| |A2|, le_max_right |A1| |A2|,
+      le_max_right |A0| (max |A1| |A2|)]
   have hM8 : M ^ 8 ≤ (q : ℝ) ^ 12 * U3 := by
     rcases le_total |A1| |A2| with h12 | h21
-    · have hmax2 : max |A1| |A2| = |A2| := max_eq_right h12
-      rcases le_total |A0| |A2| with h02 | h20
-      · have hM_eq : M = |A2| := by dsimp [M]; rw [hmax2, max_eq_right h02]
-        rw [hM_eq, show |A2| ^ 8 = (|A2| ^ 2) ^ 4 by ring, sq_abs, show (A2 ^ 2) ^ 4 = A2 ^ 8 by ring]
+    · rcases le_total |A0| |A2| with h02 | h20
+      · have hM_eq : M = |A2| := by dsimp [M]; rw [max_eq_right h12, max_eq_right h02]
+        rw [hM_eq, ← abs_pow, abs_of_nonneg (by positivity)]
         exact hA2
-      · have hM_eq : M = |A0| := by dsimp [M]; rw [hmax2, max_eq_left h20]
-        rw [hM_eq, show |A0| ^ 8 = (|A0| ^ 2) ^ 4 by ring, sq_abs, show (A0 ^ 2) ^ 4 = A0 ^ 8 by ring]
+      · have hM_eq : M = |A0| := by dsimp [M]; rw [max_eq_right h12, max_eq_left h20]
+        rw [hM_eq, ← abs_pow, abs_of_nonneg (by positivity)]
         exact hA0
-    · have hmax2 : max |A1| |A2| = |A1| := max_eq_left h21
-      rcases le_total |A0| |A1| with h01 | h10
-      · have hM_eq : M = |A1| := by dsimp [M]; rw [hmax2, max_eq_right h01]
-        rw [hM_eq, show |A1| ^ 8 = (|A1| ^ 2) ^ 4 by ring, sq_abs, show (A1 ^ 2) ^ 4 = A1 ^ 8 by ring]
+    · rcases le_total |A0| |A1| with h01 | h10
+      · have hM_eq : M = |A1| := by dsimp [M]; rw [max_eq_left h21, max_eq_right h01]
+        rw [hM_eq, ← abs_pow, abs_of_nonneg (by positivity)]
         exact hA1
-      · have hM_eq : M = |A0| := by dsimp [M]; rw [hmax2, max_eq_left h10]
-        rw [hM_eq, show |A0| ^ 8 = (|A0| ^ 2) ^ 4 by ring, sq_abs, show (A0 ^ 2) ^ 4 = A0 ^ 8 by ring]
+      · have hM_eq : M = |A0| := by dsimp [M]; rw [max_eq_left h21, max_eq_left h10]
+        rw [hM_eq, ← abs_pow, abs_of_nonneg (by positivity)]
         exact hA0
   have h8 : (α ^ 4 * (q : ℝ) ^ 2 / 8) ^ 8 ≤ M ^ 8 := by
     have hle : α ^ 4 * (q : ℝ) ^ 2 / 8 ≤ M := by linarith [hdiff, hsum_le, show 0 ≤ α ^ 4 * (q : ℝ) ^ 2 by positivity]

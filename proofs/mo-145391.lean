@@ -1,14 +1,11 @@
 import OMAStatements.S_mo_145391
-
-open OMA.S_mo_145391
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_145391.main := by
-  intro V W X _ _ G H K f π choices hc hadj
+  intro V W X _ _ G H K f π choices hπ hadj
+  rw [Finset.all_card_le_biUnion_card_iff_exists_injective]
   constructor
-  · intro hall
-    obtain ⟨g, hg, hgc⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective choices).mp hall
-    refine ⟨⟨g, fun {u v} huv => hadj u v huv (g u) (hgc u) (g v) (hgc v)⟩, hg, hgc, ?_⟩
-    intro v
-    exact hc v (g v) (hgc v)
+  · rintro ⟨g, hg, hgc⟩
+    exact ⟨⟨g, fun huv => hadj _ _ huv _ (hgc _) _ (hgc _)⟩, hg, hgc, fun v => hπ v _ (hgc v)⟩
   · rintro ⟨g, hg, hgc, -⟩
-    exact (Finset.all_card_le_biUnion_card_iff_exists_injective choices).mpr ⟨g, hg, hgc⟩
+    exact ⟨g, hg, hgc⟩
