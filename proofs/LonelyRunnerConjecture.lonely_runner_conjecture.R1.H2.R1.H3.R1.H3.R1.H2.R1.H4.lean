@@ -1,23 +1,24 @@
 import OMAReductions.R_LonelyRunnerConjecture_lonely_runner_conjecture_R1_H2_R1_H3_R1_H3_R1_H2_R1
 import Mathlib
 
+-- Step LonelyRunnerConjecture.lonely_runner_conjecture.R1.H2.R1.H3.R1.H3.R1.H2.R1.H4: hypothesis H4 of reduction LonelyRunnerConjecture.lonely_runner_conjecture.R1.H2.R1.H3.R1.H3.R1.H2.R1
+-- Credit: @ehsanmok
+
 /-!
-# Eight lonely runners: the prime sieve on 137 (a1 12..19)
+# Eight lonely runners: the prime sieve (p = 137 with a1 in [12, 19])
 
-Step `LonelyRunnerConjecture.lonely_runner_conjecture.R1.H2.R1.H3.R1.H3.R1.H2.R1.H4`: for every sorted residue tuple `a` (`a 0 = 1`, `a` monotone,
-`a 6 ≤ p / 2`) in the range above and every lift `y` of `a` with one to five even entries and an
-entry divisible by 8, some `s` has `s * y i % (8 * p)` in `[p, 7p]` for all `i`.
+Step `LonelyRunnerConjecture.lonely_runner_conjecture.R1.H2.R1.H3.R1.H3.R1.H2.R1.H4`: for every sorted residue tuple `a` (`a 0 = 1`, `a` monotone, `a 6 ≤ p / 2`) in the
+range above and every lift `y` of `a` with one to five even entries and an entry divisible by 8,
+some `s` has `s * y i % (8 * p)` in `[p, 7p]` for all `i`, so `s / (8p)` is a lonely time.
 
-Proof. The kernel checks every tuple (`mainCheck`, `mainCheck2`, by `decide +kernel`): either some
-`s ≤ p / 2` puts the seven residues in `[p/8, 7p/8]` mod `p`, or a certificate of boxes `(α, β)` at
-levels `L ∈ {2, 4, 8}` (time `s = Lα + pβ`) covers every lift (`liftCheck`). In this range 151 tuples
-need a certificate; the certificates were generated for this file.
-
-The framework below (namespace `LR8`, definitions and soundness theorems up to `leaf`) is taken
-unchanged from the merged proof of the sibling step
-`LonelyRunnerConjecture.lonely_runner_conjecture.R1.H2.R1.H3.R1.H1.R1.H2.R1.H3` by @jleguina.
-The sieve is that of Rosenfeld (arXiv:2509.14111), with the setup of Trakulthongchai
-(arXiv:2511.22427).
+Proof. For each tuple the kernel (`mainCheck`, `mainCheck2`, by `decide +kernel`) either finds
+`s ≤ p / 2` putting the seven residues in `[p/8, 7p/8]` mod `p`, so that `8s` works mod `8p`,
+or checks a certificate for every lift: with `s = Lα + pβ` at level `L ∈ {2, 4, 8}`, the boxes
+`(α, β)` cover the lifts mod `L` (`liftCheck`; `okL_sound`). The checker infrastructure below is
+copied verbatim from the merged sibling proof
+`proofs/LonelyRunnerConjecture.lonely_runner_conjecture.R1.H2.R1.H3.R1.H2.R1.H3.R1.H3.lean` (by jleguina);
+only the certificates and the case split are new. The sieve is that of Rosenfeld (arXiv:2509.14111),
+with the setup of Trakulthongchai (arXiv:2511.22427).
 -/
 
 namespace LR8
@@ -900,24 +901,28 @@ theorem leaf {p lo n : ℕ} {cs cs' : List ℕ} (h : mainCheck p lo n cs = some 
   · simp [h0]
   all_goals rfl
 
--- p = 137, a1 = 12, a2 in [12, 20], 10 certified tuples
-theorem c0 : mainCheck2 137 12 12 9
+-- p = 137, a1 = 12, a2 in [12, 16], 7 certified tuples
+theorem c0 : mainCheck2 137 12 12 5
     [0x930a90af09408f0ad,
     0x9808409b0ab0940ad,
     0xc50830b809308d09b0ab,
-    0x8e0890000c30a800004d0280000d908f0e209908d08908409100006c00009408d09a0bd09308309b096,
+    0x8e0890000c30a800004d02800018f08f19809908d08908409100006c00009408d09a0bd09308309b096,
     0x9609e0990940ac0a708a,
     0x9b0930860a309f096,
-    0xa00a10b70940a609b095084,
-    0x9c0910980940ab0a5,
-    0xa80a00990850b10a5,
-    0x9f0b60a00920990b1] = some [] := by
+    0xa00a10b70940a609b095084] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 12, a2 in [21, 68], 12 certified tuples
-theorem c1 : mainCheck2 137 12 21 48
-    [0x9f0a10880970b20ac,
-    0x870980a10960ab0a6,
+-- p = 137, a1 = 12, a2 in [17, 23], 4 certified tuples
+theorem c1 : mainCheck2 137 12 17 7
+    [0x9c0910980940ab0a5,
+    0xa80a00990850b10a5,
+    0x9f0b60a00920990b1,
+    0x9f0a10880970b20ac] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 12, a2 in [24, 36], 9 certified tuples
+theorem c2 : mainCheck2 137 12 24 13
+    [0x870980a10960ab0a6,
     0x1860860000380000b60a109909309c0840960ab09b,
     0xa50b309c0920970ad,
     0xa90ab0920970ad0a7,
@@ -925,61 +930,82 @@ theorem c1 : mainCheck2 137 12 21 48
     0x970a10940a60ac084,
     0xab0a70a009c095084,
     0x9b0bd0940a60ac084,
-    0x830a50b20ae0a60ac,
-    0xa10b209c0c30c2083,
+    0x830a50b20ae0a60ac] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 12, a2 in [37, 68], 2 certified tuples
+theorem c3 : mainCheck2 137 12 37 32
+    [0xa10b209c0c30c2083,
     0xb20a10950a0096083] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 13, a2 in [13, 22], 11 certified tuples
-theorem c2 : mainCheck2 137 13 13 10
+-- p = 137, a1 = 13, a2 in [13, 17], 6 certified tuples
+theorem c4 : mainCheck2 137 13 13 5
     [0x9c0990a709b091096,
     0x980970af0880ad09f,
     0x930a40b00ad087096,
     0x9d09a09f09b087096,
     0x9309a09f09109b096,
-    0xa20a509109b09609f,
-    0xb00a709e0830ad0a1,
+    0xa20a509109b09609f] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 13, a2 in [18, 24], 10 certified tuples
+theorem c5 : mainCheck2 137 13 18 7
+    [0xb00a709e0830ad0a1,
     0xa20b30af0830a9096,
     0x950930c40a808f09d,
     0x980b90960990b8083,
-    0x9609f09d093089098] = some [] := by
-  decide +kernel
-
--- p = 137, a1 = 13, a2 in [23, 68], 9 certified tuples
-theorem c3 : mainCheck2 137 13 23 46
-    [0x9b0a909c096093083,
+    0x9609f09d093089098,
+    0x9b0a909c096093083,
     0x960980a20a408809d,
     0x9c08309b0a3096093,
     0xa609b0ac0a9093083,
-    0x940ac0af0a4099083,
-    0xa50ae09c09708d0ad,
+    0x940ac0af0a4099083] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 13, a2 in [25, 41], 4 certified tuples
+theorem c6 : mainCheck2 137 13 25 17
+    [0xa50ae09c09708d0ad,
     0x9b09708d0ad0a409d,
     0x9b0ad0970b209d08a09809f,
     0x9b0a00a90990a2089] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 14, a2 in [14, 25], 4 certified tuples
-theorem c4 : mainCheck2 137 14 14 12
+-- p = 137, a1 = 13, a2 in [42, 68], 0 certified tuples
+theorem c7 : mainCheck2 137 13 42 27
+    [] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 14, a2 in [14, 19], 2 certified tuples
+theorem c8 : mainCheck2 137 14 14 6
     [0x850a20950ad09709e093,
-    0x990a70ac0950840aa0970a0,
-    0xa00960bd0a1083098,
+    0x990a70ac0950840aa0970a0] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 14, a2 in [20, 28], 2 certified tuples
+theorem c9 : mainCheck2 137 14 20 9
+    [0xa00960bd0a1083098,
     0x980a109a09e08e09b] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 14, a2 in [26, 68], 4 certified tuples
-theorem c5 : mainCheck2 137 14 26 43
+-- p = 137, a1 = 14, a2 in [29, 68], 4 certified tuples
+theorem c10 : mainCheck2 137 14 29 40
     [0x9e09209c0970a009d,
     0x9e0b509c0c30bf083,
     0xb20af0a10a0096083,
     0xac0b20970a1093083] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 15, a2 in [15, 28], 10 certified tuples
-theorem c6 : mainCheck2 137 15 15 14
+-- p = 137, a1 = 15, a2 in [15, 20], 3 certified tuples
+theorem c11 : mainCheck2 137 15 15 6
     [0x9b0c40a20ba08f08409c,
     0x960a409d0ba0870ad,
-    0xa709e09d0b90830ac,
-    0x990940a309509109e,
+    0xa709e09d0b90830ac] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 15, a2 in [21, 30], 7 certified tuples
+theorem c12 : mainCheck2 137 15 21 10
+    [0x990940a309509109e,
     0x9b0b50970860a609a,
     0x9709409b09e095088,
     0x820950990b209e096,
@@ -988,8 +1014,8 @@ theorem c6 : mainCheck2 137 15 15 14
     0xaf0b509609a0880a70ad] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 15, a2 in [29, 68], 6 certified tuples
-theorem c7 : mainCheck2 137 15 29 40
+-- p = 137, a1 = 15, a2 in [31, 68], 6 certified tuples
+theorem c13 : mainCheck2 137 15 31 38
     [0x970b50aa0ae0ac084,
     0x860af0b50a909d09b0840b1,
     0x9909f0970860a609a,
@@ -998,54 +1024,67 @@ theorem c7 : mainCheck2 137 15 29 40
     0x830a90b20aa0ae0ac] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 16, a2 in [16, 31], 9 certified tuples
-theorem c8 : mainCheck2 137 16 16 16
-    [0x970b00930ac0bf086082099,
-    0x930a108809d098095,
+-- p = 137, a1 = 16, a2 in [16, 22], 1 certified tuples
+theorem c14 : mainCheck2 137 16 16 7
+    [0x970b00930ac0bf086082099] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 16, a2 in [23, 34], 9 certified tuples
+theorem c15 : mainCheck2 137 16 23 12
+    [0x930a108809d098095,
     0x9909408b09709b09d,
     0x940960b50b308b095,
     0x9309909c0ae08b095,
     0xb20ae0b60b70a1083,
     0x9309909c08b0a90a1,
     0x930a50ad0ae08b095,
-    0x830ad0980a80a50a3] = some [] := by
+    0x830ad0980a80a50a3,
+    0x9f0970b009b09d088] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 16, a2 in [32, 68], 5 certified tuples
-theorem c9 : mainCheck2 137 16 32 37
-    [0x9f0970b009b09d088,
-    0xa10b209c0c30bf083,
+-- p = 137, a1 = 16, a2 in [35, 68], 4 certified tuples
+theorem c16 : mainCheck2 137 16 35 34
+    [0xa10b209c0c30bf083,
     0xb209d0990b70a1083,
     0xb20960940930880950bf0830a1,
     0x9409708f0870a60a70bd084] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 17, a2 in [17, 37], 7 certified tuples
-theorem c10 : mainCheck2 137 17 17 21
+-- p = 137, a1 = 17, a2 in [17, 23], 7 certified tuples
+theorem c17 : mainCheck2 137 17 17 7
     [0xa10940970930870b4,
     0x9e08f09309509d099,
     0x9708f09309d095099,
     0x9e09d0a10930830ac,
     0x9709309d0b90870b4,
-    0xf100009a00005c0230000870820ef0930840830ce08600007a0000a40980a30940c008c0aa0ac,
-    0xbd0aa0a900009908608500007c0430000e40930840830cf0870ce08600003a0000aa0840c30930980970ab083] = some [] := by
+    0x19a00009a00005c02300008708219c09308408318608600007a0000a40980a30940c008c0aa0ac,
+    0xbd0aa0a900009908608500007c04300019c09308408318708718608600003a0000aa0840c30930980970ab083] = some [] := by
   decide +kernel
 
--- p = 137, a1 = 17, a2 in [38, 68], 0 certified tuples
-theorem c11 : mainCheck2 137 17 38 31
+-- p = 137, a1 = 17, a2 in [24, 39], 0 certified tuples
+theorem c18 : mainCheck2 137 17 24 16
     [] = some [] := by
   decide +kernel
 
--- p = 137, a1 in [18, 18], 24 certified tuples
-theorem c12 : mainCheck 137 18 1
+-- p = 137, a1 = 17, a2 in [40, 68], 0 certified tuples
+theorem c19 : mainCheck2 137 17 40 29
+    [] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 18, a2 in [18, 24], 7 certified tuples
+theorem c20 : mainCheck2 137 18 18 7
     [0x930b509908b0b10a5,
-    0xd50b600003c0000aa0990950a20b90920b109e,
+    0x1b60b600003c0000aa0990950a20b90920b109e,
     0xb20b709e0bc099082,
-    0xb00ab00008c08700005a0330000d20980db0d609108408d00006c0000ae09408a0b20b708209e099,
+    0xb00ab00008c08700005a03300018a09819318e09108408d00006c0000ae09408a0b20b708209e099,
     0xbe0940a40820ae09e0b1,
     0x9509909a097096086,
-    0xad0a90a50a109708209a09d,
-    0xa50b309c0970920ad,
+    0xad0a90a50a109708209a09d] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 18, a2 in [25, 38], 13 certified tuples
+theorem c21 : mainCheck2 137 18 25 14
+    [0xa50b309c0970920ad,
     0x9b0a40970920ad09d,
     0xa908309c0970ad09d,
     0x950ac0960a208209a,
@@ -1057,15 +1096,19 @@ theorem c12 : mainCheck 137 18 1
     0x820a909809e0930a1,
     0x9609b0920b10940a7,
     0x8209a09e0930a1098,
-    0x990a209e09a096086,
-    0x950960860a209909a,
+    0x990a209e09a096086] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 18, a2 in [39, 68], 4 certified tuples
+theorem c22 : mainCheck2 137 18 39 30
+    [0x950960860a209909a,
     0x9e0b50a20c30bf082,
     0xb509509d0a1096082,
     0xab09708509f0a20990b1] = some [] := by
   decide +kernel
 
--- p = 137, a1 in [19, 19], 40 certified tuples
-theorem c13 : mainCheck 137 19 1
+-- p = 137, a1 = 19, a2 in [19, 23], 36 certified tuples
+theorem c23 : mainCheck2 137 19 19 5
     [0xb20bc0990b70c1082,
     0x950980820940b2097,
     0xa30980940910b209e,
@@ -1082,7 +1125,7 @@ theorem c13 : mainCheck 137 19 1
     0x990b90b10980840a4097,
     0x930ac0820a00990aa,
     0x990970a30c309808a0b2,
-    0xcc0bd0aa08400009808709908608500007e0510000e409308a0850840cf0870ce08600002e0000850c00940820990970aa0ab098,
+    0x2840bd0aa08400009808709908608500007e05100019c09308a08508418708718608600002e0000850c00940820990970aa0ab098,
     0xa80a00990850b10a5,
     0xaf0a00990850aa09e,
     0xa80a00850990aa09e,
@@ -1096,16 +1139,25 @@ theorem c13 : mainCheck 137 19 1
     0x820990a60ab0a70aa,
     0x980b60a00990920aa,
     0x980bd0a00920990b1,
-    0xbd0aa0a90bc0a400009908609808708500006e0410000ce0930e408608408308f0d60b500002e00009b0840aa0980ab09c0990970c0083,
+    0xbd0aa0a90bc0a400009908609808708500006e04100018609319c08608408308f1b50b500002e00009b0840aa0980ab09c0990970c0083,
     0x980b60a00990920aa,
     0x980b60a00920990aa,
     0x950970a608309c099,
     0x9809c08a099095094,
-    0x9509809c099094083,
-    0xaa0ae09c09708d0b2,
+    0x9509809c099094083] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 19, a2 in [24, 38], 4 certified tuples
+theorem c24 : mainCheck2 137 19 24 15
+    [0xaa0ae09c09708d0b2,
     0x970940a70a00870a4,
     0x9908209309b0a509f,
     0x960a70820950980b2] = some [] := by
+  decide +kernel
+
+-- p = 137, a1 = 19, a2 in [39, 68], 0 certified tuples
+theorem c25 : mainCheck2 137 19 39 30
+    [] = some [] := by
   decide +kernel
 
 end LR8
@@ -1115,36 +1167,62 @@ theorem OMA.solution : OMA.R_LonelyRunnerConjecture_lonely_runner_conjecture_R1_
   have h12 : a 1 ≤ a 2 := hmono (show (1 : Fin 7) ≤ 2 by decide)
   have h2h : a 2 ≤ a 6 := hmono (show (2 : Fin 7) ≤ 6 by decide)
   rcases hreg with ⟨rfl, hlo, hhi⟩
-  rcases Nat.lt_or_ge (a 1) 13 with hc | hc
-  · have ha1 : a 1 = 12 := by omega
-    rcases Nat.lt_or_ge (a 2) 21 with hd | hd
-    · exact LR8.leaf2 LR8.c0 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-    exact LR8.leaf2 LR8.c1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-  rcases Nat.lt_or_ge (a 1) 14 with hc | hc
-  · have ha1 : a 1 = 13 := by omega
-    rcases Nat.lt_or_ge (a 2) 23 with hd | hd
-    · exact LR8.leaf2 LR8.c2 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-    exact LR8.leaf2 LR8.c3 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-  rcases Nat.lt_or_ge (a 1) 15 with hc | hc
-  · have ha1 : a 1 = 14 := by omega
-    rcases Nat.lt_or_ge (a 2) 26 with hd | hd
-    · exact LR8.leaf2 LR8.c4 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-    exact LR8.leaf2 LR8.c5 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-  rcases Nat.lt_or_ge (a 1) 16 with hc | hc
-  · have ha1 : a 1 = 15 := by omega
-    rcases Nat.lt_or_ge (a 2) 29 with hd | hd
-    · exact LR8.leaf2 LR8.c6 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-    exact LR8.leaf2 LR8.c7 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-  rcases Nat.lt_or_ge (a 1) 17 with hc | hc
-  · have ha1 : a 1 = 16 := by omega
-    rcases Nat.lt_or_ge (a 2) 32 with hd | hd
-    · exact LR8.leaf2 LR8.c8 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-    exact LR8.leaf2 LR8.c9 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-  rcases Nat.lt_or_ge (a 1) 18 with hc | hc
-  · have ha1 : a 1 = 17 := by omega
-    rcases Nat.lt_or_ge (a 2) 38 with hd | hd
-    · exact LR8.leaf2 LR8.c10 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-    exact LR8.leaf2 LR8.c11 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-  rcases Nat.lt_or_ge (a 1) 19 with hc | hc
-  · exact LR8.leaf LR8.c12 a (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
-  exact LR8.leaf LR8.c13 a (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+  · rcases Nat.lt_or_ge (a 1) 13 with hc | hc
+    · have ha1 : a 1 = 12 := by omega
+      rcases Nat.lt_or_ge (a 2) 17 with hd | hd
+      · exact LR8.leaf2 LR8.c0 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 24 with hd | hd
+      · exact LR8.leaf2 LR8.c1 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 37 with hd | hd
+      · exact LR8.leaf2 LR8.c2 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.c3 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    rcases Nat.lt_or_ge (a 1) 14 with hc | hc
+    · have ha1 : a 1 = 13 := by omega
+      rcases Nat.lt_or_ge (a 2) 18 with hd | hd
+      · exact LR8.leaf2 LR8.c4 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 25 with hd | hd
+      · exact LR8.leaf2 LR8.c5 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 42 with hd | hd
+      · exact LR8.leaf2 LR8.c6 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.c7 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    rcases Nat.lt_or_ge (a 1) 15 with hc | hc
+    · have ha1 : a 1 = 14 := by omega
+      rcases Nat.lt_or_ge (a 2) 20 with hd | hd
+      · exact LR8.leaf2 LR8.c8 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 29 with hd | hd
+      · exact LR8.leaf2 LR8.c9 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.c10 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    rcases Nat.lt_or_ge (a 1) 16 with hc | hc
+    · have ha1 : a 1 = 15 := by omega
+      rcases Nat.lt_or_ge (a 2) 21 with hd | hd
+      · exact LR8.leaf2 LR8.c11 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 31 with hd | hd
+      · exact LR8.leaf2 LR8.c12 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.c13 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    rcases Nat.lt_or_ge (a 1) 17 with hc | hc
+    · have ha1 : a 1 = 16 := by omega
+      rcases Nat.lt_or_ge (a 2) 23 with hd | hd
+      · exact LR8.leaf2 LR8.c14 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 35 with hd | hd
+      · exact LR8.leaf2 LR8.c15 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.c16 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    rcases Nat.lt_or_ge (a 1) 18 with hc | hc
+    · have ha1 : a 1 = 17 := by omega
+      rcases Nat.lt_or_ge (a 2) 24 with hd | hd
+      · exact LR8.leaf2 LR8.c17 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 40 with hd | hd
+      · exact LR8.leaf2 LR8.c18 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.c19 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    rcases Nat.lt_or_ge (a 1) 19 with hc | hc
+    · have ha1 : a 1 = 18 := by omega
+      rcases Nat.lt_or_ge (a 2) 25 with hd | hd
+      · exact LR8.leaf2 LR8.c20 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      rcases Nat.lt_or_ge (a 2) 39 with hd | hd
+      · exact LR8.leaf2 LR8.c21 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+      exact LR8.leaf2 LR8.c22 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    have ha1 : a 1 = 19 := by omega
+    rcases Nat.lt_or_ge (a 2) 24 with hd | hd
+    · exact LR8.leaf2 LR8.c23 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    rcases Nat.lt_or_ge (a 2) 39 with hd | hd
+    · exact LR8.leaf2 LR8.c24 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
+    exact LR8.leaf2 LR8.c25 a ha1 (by omega) (by omega) h0 hmono h6 y hy he1 he2 h8
