@@ -26,8 +26,8 @@ const MAX_FILES = 200, MAX_BYTES = 8_000_000;
  * 24 Dec, 07:30-11:17Z, all 33 claims stopped at 8 MB with 47-156 files; the files of 256 KB and more were 12% of the
  * files claimed and 57% of their bytes. A submission whose files are LARGE.file bytes or more on average counts as
  * large; all of them together take at most LARGE.bytes of a claim while anything else can be claimed (one always
- * goes first in an empty claim as before, and once a round takes nothing else the share is lifted, so the room is never
- * left empty). The claim's order, its other shares, its files and its bytes in all are as before.
+ * goes in every claim, whatever its size, and the share is lifted once a round takes nothing else, or from the fourth
+ * round on, so the room is not left empty). The claim's order, its other shares, its files and its bytes in all are as before.
  */
 const LARGE = { file: 256 * 1024, bytes: 3_000_000 };
 

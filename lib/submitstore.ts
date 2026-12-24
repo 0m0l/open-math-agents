@@ -1445,6 +1445,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const large = opts.large, isLarge = (g: { files: number; size: number }) => !!large && Number(g.size) >= large.file * Number(g.files);
     let largeBytes = 0, largeOff = !large;   // (the large files' share, app/api/queue/route.ts LARGE)
     for (let round = 0; round < 6 && got < n; round++) {
+      if (round >= 3) largeOff = true;   // (large files held back still fill the window: the last rounds take them, so the claim is not left short)
       // The window: the 200 first in turns (penalized handles last), once the claim has taken something only of those
       // that can still be taken (that fit the room left, not claimed alone), so a later round's window is not filled
       // again with what was passed over; and, outside it, at most one more row only the
@@ -1574,8 +1575,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
         // (one that does not fit is passed over, not the end of the claim: in turns, the next handle's may fit)
         if (got > 0 && (got + Number(g.files) > n || bytes + Number(g.size) > maxBytes)) continue;
         if (opts.strictN && got + Number(g.files) > n) continue;   // (strictN, the accept lane: never more than n, even a first submission)
-        // (the large files' share is taken)
-        if (!largeOff && got > 0 && isLarge(g) && largeBytes + Number(g.size) > large!.bytes) { largeHeld = true; continue; }
+        // (the large files' share is taken; one alone over the share still goes when it is the claim's first large one)
+        if (!largeOff && got > 0 && isLarge(g) && largeBytes > 0 && largeBytes + Number(g.size) > large!.bytes) { largeHeld = true; continue; }
         const took = changes(await holding((hd) => this.db.prepare(
           // (an attempt is counted when a QUEUED file is claimed; one taken again after its lease ran out was held by a job
           // that died or lost it: not the author's doing, so not another attempt. attempts = fault reports + this claim)
