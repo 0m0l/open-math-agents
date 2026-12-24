@@ -1,108 +1,76 @@
 import OMAStatements.S_arxiv_2404_05727
+import Mathlib
 
-open OMA.S_arxiv_2404_05727
 open scoped BigOperators
 
-namespace OMA.P_arxiv_2404_05727
-
-lemma ell_sq {d : ℕ} (i : ZMod d) : ell i ^ 2 = 0 := by
-  unfold ell
-  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.subset_span ⟨i, rfl⟩
-
-lemma crossing {d : ℕ} [NeZero d] (S : Finset (ZMod d))
-    (he : S ≠ ∅) (hu : S ≠ Finset.univ) :
-    ∃ i, i ∉ S ∧ i + 1 ∈ S := by
-  classical
-  by_contra h
-  have step (i : ZMod d) (hi : i ∉ S) : i + 1 ∉ S :=
-    fun hn => h ⟨i, hi, hn⟩
-  have hsub : ¬ Finset.univ ⊆ S := fun hs =>
-    hu (Finset.Subset.antisymm (Finset.subset_univ S) hs)
-  obtain ⟨a, -, ha⟩ := Finset.not_subset.mp hsub
-  obtain ⟨b, hb⟩ := Finset.nonempty_iff_ne_empty.mpr he
-  have all (n : ℕ) : a + (n : ZMod d) ∉ S := by
-    induction n with
-    | zero => simpa using ha
-    | succ n ih => simpa only [Nat.cast_succ, ← add_assoc] using step _ ih
-  apply all (b - a).val
-  rwa [ZMod.natCast_zmod_val, add_comm a, sub_add_cancel]
-
-lemma mixed {d : ℕ} [NeZero d] (q : R d) (c : ZMod d → R d)
-    (S : Finset (ZMod d)) (he : S ≠ ∅) (hu : S ≠ Finset.univ) :
-    (∏ i ∈ S, q * ell i) * (∏ i ∈ Sᶜ, c i * ell (i + 1)) = 0 := by
-  classical
-  obtain ⟨i, hi, hj⟩ := crossing S he hu
-  have hic : i ∈ Sᶜ := Finset.mem_compl.mpr hi
-  rw [← Finset.mul_prod_erase S (fun j => q * ell j) hj,
-    ← Finset.mul_prod_erase Sᶜ (fun j => c j * ell (j + 1)) hic]
-  calc
-    _ = ell (i + 1) ^ 2 *
-        (q * c i * (∏ j ∈ S.erase (i + 1), q * ell j) *
-          (∏ j ∈ Sᶜ.erase i, c j * ell (j + 1))) := by ring
-    _ = 0 := by rw [ell_sq, zero_mul]
-
-end OMA.P_arxiv_2404_05727
-
-open OMA.P_arxiv_2404_05727
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2404_05727.main := by
+  intro d p _ hp I J hc
   classical
-  intro d p hd _ I J hcard
-  let q : R d := p
-  change (∏ i ∈ I, (q * ell i - ell (i + 1))) *
-    (∏ i ∈ (Jᶜ : Finset (ZMod d)), (q * ell i + ell (i + 1))) =
-    if I = J then (q ^ d + (-1 : R d) ^ I.card) * (∏ i : ZMod d, ell i) else 0
-  by_cases hIJ : I = J
-  · subst J
-    rw [if_pos rfl]
-    let c (i : ZMod d) : R d := if i ∈ I then -1 else 1
-    have combine :
-        (∏ i ∈ I, (q * ell i - ell (i + 1))) *
-            (∏ i ∈ Iᶜ, (q * ell i + ell (i + 1))) =
-          ∏ i : ZMod d, (q * ell i + c i * ell (i + 1)) := by
-      rw [← Finset.prod_mul_prod_compl I (fun i => q * ell i + c i * ell (i + 1))]
-      congr 1
-      · refine Finset.prod_congr rfl fun i hi => ?_
-        rw [show c i = (-1 : R d) from if_pos hi]
-        ring
-      · exact Finset.prod_congr rfl (fun i hi => by simp [c, Finset.mem_compl.mp hi])
-    have sign : (∏ i : ZMod d, c i) = (-1 : R d) ^ I.card := by
-      rw [← Finset.prod_mul_prod_compl I c]
-      have h₁ : (∏ i ∈ I, c i) = ∏ _i ∈ I, (-1 : R d) :=
-        Finset.prod_congr rfl (fun i hi => if_pos hi)
-      have h₂ : (∏ i ∈ Iᶜ, c i) = ∏ _i ∈ Iᶜ, (1 : R d) :=
-        Finset.prod_congr rfl (fun i hi => if_neg (Finset.mem_compl.mp hi))
-      rw [h₁, h₂]
-      simp
-    have rotate : (∏ i : ZMod d, ell (i + 1)) = ∏ i : ZMod d, ell i :=
-      Fintype.prod_equiv (Equiv.addRight (1 : ZMod d)) _ _ (fun _ => rfl)
-    let T (S : Finset (ZMod d)) : R d :=
-      (∏ i ∈ S, q * ell i) * (∏ i ∈ Sᶜ, c i * ell (i + 1))
-    have reduce : (∑ S : Finset (ZMod d), T S) = ∑ S ∈ {∅, Finset.univ}, T S := by
-      symm
-      apply Finset.sum_subset (Finset.subset_univ _)
-      intro S _ hS
-      have h : S ≠ ∅ ∧ S ≠ Finset.univ := by simpa using hS
-      exact mixed q c S h.1 h.2
-    rw [combine, Fintype.prod_add]
-    change (∑ S, T S) = _
-    rw [reduce]
-    have hne : (∅ : Finset (ZMod d)) ∉ ({Finset.univ} : Finset (Finset (ZMod d))) := by
-      simp [Ne.symm (Finset.univ_nonempty : (Finset.univ : Finset (ZMod d)).Nonempty).ne_empty]
-    rw [Finset.sum_insert hne, Finset.sum_singleton]
-    simp only [T, Finset.prod_empty, Finset.compl_empty, Finset.compl_univ, one_mul, mul_one,
-      Finset.prod_mul_distrib, sign, rotate, Finset.prod_const, Finset.card_univ, ZMod.card]
-    rw [add_comm, add_mul]
-    simp
-  · rw [if_neg hIJ]
-    have hn : ¬ I ⊆ J := fun hs => hIJ (Finset.eq_of_subset_of_card_le hs hcard.ge)
-    obtain ⟨i, hi, hj⟩ := Finset.not_subset.mp hn
-    have hjc : i ∈ Jᶜ := Finset.mem_compl.mpr hj
-    rw [← Finset.mul_prod_erase I (fun j => q * ell j - ell (j + 1)) hi,
-      ← Finset.mul_prod_erase Jᶜ (fun j => q * ell j + ell (j + 1)) hjc]
-    calc
-      _ = (q ^ 2 * ell i ^ 2 - ell (i + 1) ^ 2) *
-          ((∏ j ∈ I.erase i, (q * ell j - ell (j + 1))) *
-            (∏ j ∈ Jᶜ.erase i, (q * ell j + ell (j + 1)))) := by ring
-      _ = 0 := by simp [ell_sq]
+  have sq : ∀ i : ZMod d, OMA.S_arxiv_2404_05727.ell i ^ 2 = 0 := by
+    intro i
+    unfold OMA.S_arxiv_2404_05727.ell
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.subset_span ⟨i, rfl⟩
+  generalize hx : (OMA.S_arxiv_2404_05727.ell : ZMod d → OMA.S_arxiv_2404_05727.R d) = x at sq ⊢
+  split_ifs with h
+  · subst h
+    have e1 : I.prod (fun i => (p : OMA.S_arxiv_2404_05727.R d) * x i - x (i + 1))
+        = I.prod (fun i => (p : OMA.S_arxiv_2404_05727.R d) * x i + (if i ∈ I then -1 else 1) * x (i+1)) := by
+      apply Finset.prod_congr rfl
+      intro i hi
+      rw [if_pos hi]; ring
+    have e2 : (Iᶜ : Finset (ZMod d)).prod (fun i => (p : OMA.S_arxiv_2404_05727.R d) * x i + x (i + 1))
+        = (Iᶜ : Finset (ZMod d)).prod (fun i => (p : OMA.S_arxiv_2404_05727.R d) * x i + (if i ∈ I then -1 else 1) * x (i+1)) := by
+      apply Finset.prod_congr rfl
+      intro i hi
+      rw [if_neg (Finset.mem_compl.1 hi)]; ring
+    rw [e1, e2, Finset.prod_mul_prod_compl, Finset.prod_add]
+    have shift : ∏ i : ZMod d, x (i+1) = ∏ i : ZMod d, x i :=
+      Equiv.prod_comp (Equiv.addRight (1 : ZMod d)) x
+    have sign : (∏ i : ZMod d, (if i ∈ I then (-1 : OMA.S_arxiv_2404_05727.R d) else 1)) = (-1) ^ I.card := by
+      rw [Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const]
+    have ne : (Finset.univ : Finset (ZMod d)) ≠ ∅ := Finset.univ_nonempty.ne_empty
+    rw [Finset.sum_eq_add (Finset.univ : Finset (ZMod d)) ∅ ne]
+    · rw [Finset.sdiff_self, Finset.prod_empty, Finset.prod_empty, Finset.sdiff_empty,
+        Finset.prod_mul_distrib, Finset.prod_mul_distrib, shift, sign, Finset.prod_const,
+        Finset.card_univ, ZMod.card]
+      ring
+    · intro S _ hS
+      have : ∃ i, i ∉ S ∧ i + 1 ∈ S := by
+        by_contra hcon
+        push Not at hcon
+        obtain ⟨a, ha⟩ : ∃ a, a ∉ S := by
+          by_contra h2
+          push Not at h2
+          exact hS.1 (Finset.eq_univ_iff_forall.2 h2)
+        have all : ∀ n : ℕ, a + (n : ZMod d) ∉ S := by
+          intro n
+          induction n with
+          | zero => simpa using ha
+          | succ n ih =>
+            rw [Nat.cast_succ, ← add_assoc]
+            exact hcon _ ih
+        apply hS.2
+        rw [Finset.eq_empty_iff_forall_notMem]
+        intro b
+        have := all (b - a).val
+        rwa [ZMod.natCast_zmod_val, add_sub_cancel] at this
+      obtain ⟨i, hi, hi1⟩ := this
+      rw [← Finset.mul_prod_erase S _ hi1,
+        ← Finset.mul_prod_erase (Finset.univ \ S) _ (Finset.mem_sdiff.2 ⟨Finset.mem_univ i, hi⟩)]
+      have z : x (i+1) * x (i+1) = 0 := by rw [← pow_two]; exact sq _
+      linear_combination ((p : OMA.S_arxiv_2404_05727.R d) * (if i ∈ I then -1 else 1) *
+        (∏ j ∈ S.erase (i+1), (p : OMA.S_arxiv_2404_05727.R d) * x j) *
+        (∏ j ∈ (Finset.univ \ S).erase i, (if j ∈ I then -1 else 1) * x (j+1))) * z
+    · intro h; exact absurd (Finset.mem_powerset.2 (Finset.Subset.refl _)) h
+    · intro h; exact absurd (Finset.empty_mem_powerset _) h
+  · have : ∃ i, i ∈ I ∧ i ∉ J := by
+      by_contra hcon
+      push Not at hcon
+      exact h (Finset.eq_of_subset_of_card_le hcon hc.ge)
+    obtain ⟨i, hi, hj⟩ := this
+    rw [← Finset.mul_prod_erase I _ hi,
+      ← Finset.mul_prod_erase Jᶜ _ (Finset.mem_compl.2 hj)]
+    have z : ((p : OMA.S_arxiv_2404_05727.R d) * x i - x (i+1)) * ((p : OMA.S_arxiv_2404_05727.R d) * x i + x (i+1)) = 0 := by
+      linear_combination (p : OMA.S_arxiv_2404_05727.R d)^2 * sq i - sq (i+1)
+    rw [mul_mul_mul_comm, z, zero_mul]
