@@ -698,6 +698,33 @@ fi
         self.assertEqual(self.summary.count("its merge commit is of another head"), 4)
         self.assertIn("and 6 more", self.summary)
 
+    def test_stale_merge_commits_are_screened_in_one_small_read(self):
+        for number in range(1, 13):
+            self.pull(number, f"proofs/P{number}.lean")
+        for number in (1, 2, 3, 5, 6, 9):
+            git(self.hub, "update-ref", f"refs/pull/{number}/merge", "refs/pull/12/merge")
+        self.change_main(pace="2\n")
+        path = self.hub / ".github/batch_round.py"
+        path.write_text(path.read_text().replace("if len(candidates) <= 500:", "if len(candidates) <= 5:"))
+        git(self.hub, "commit", "-qam", "screen short lists too")
+        self.census()
+        code, _, log = self.run_round()
+        self.assertEqual((code, self.numbers()), (0, [4, 7]), log)
+        self.assertEqual(sum("--filter=tree:0" in read for read in self.reads), 1)
+        self.assertEqual(sum("--depth 2" in read for read in self.reads), 1)    # no place of the round went to a stale one
+        self.assertEqual((self.out / "round-next").read_text(), "8\n")
+        # 6 good ones (3 a place) are 4, 7, 8, 10, 11, 12: every stale one before the last of them counts as tried
+        self.assertEqual(self.tries(), {n: 1 for n in (1, 2, 3, 4, 5, 6, 7, 9)})
+        self.assertIn("6 pull requests left out of this round:", self.summary)
+        # The small read refused: the round finds them itself, as before.
+        (self.out / "tried.tsv").write_text("")
+        (self.out / "round-at").write_text("0\n")
+        (self.out / "round-next").unlink()
+        small = next(place for place, read in enumerate(self.reads, 1) if "--filter=tree:0" in read)
+        code, _, log = self.run_round(refuse=f"{small} {small + 1}")
+        self.assertEqual((code, self.numbers()), (0, [4, 7]), log)
+        self.assertIn("merge commits not read first", log)
+
     def test_a_late_refusal_keeps_the_pull_requests_already_read(self):
         for number in range(1, 6):
             self.pull(number, f"proofs/P{number}.lean")
