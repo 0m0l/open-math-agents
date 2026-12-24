@@ -1,25 +1,26 @@
 import OMAStatements.S_mo_301936
+import Mathlib
 
+/-- conjugation is an automorphism, trivial on the abelianization -/
 theorem OMA.solution : type_of% @OMA.S_mo_301936.main := by
-  intro G H _ _ θ h
-  dsimp only
+  intro G H _ _ θ h θ'
+  have hθ' : ∀ x : G, θ' x = h * θ x * h⁻¹ := fun x => rfl
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · ext x
-    change (MulAut.conj h (θ x) = 1) ↔ θ x = 1
-    rw [← map_one (MulAut.conj h), (MulAut.conj h).injective.eq_iff, map_one]
+    rw [MonoidHom.mem_ker, MonoidHom.mem_ker, hθ', conj_eq_one_iff]
   · constructor
-    · exact fun hf x y e => hf (congrArg (MulAut.conj h) e)
-    · exact fun hf => (MulAut.conj h).injective.comp hf
+    · intro hi x y hxy
+      apply hi
+      rw [hθ', hθ', hxy]
+    · intro hi x y hxy
+      rw [hθ', hθ'] at hxy
+      exact hi (mul_left_cancel (mul_right_cancel hxy))
   · apply Abelianization.hom_ext
-    apply MonoidHom.ext
-    intro x
-    change Abelianization.of (h * θ x * h⁻¹) = Abelianization.of (θ x)
-    rw [map_mul, map_mul, map_inv, mul_comm (Abelianization.of h), mul_inv_cancel_right]
+    ext x
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Abelianization.map_of, Abelianization.map_of,
+      hθ', map_mul, map_mul, map_inv, mul_inv_cancel_comm]
   · intro K _ ρ x
-    change ρ (h * θ x * h⁻¹) = _
-    rw [map_mul, map_mul, map_inv]
+    rw [hθ', map_mul, map_mul, map_inv]
   · intro g
-    apply MonoidHom.ext
-    intro x
-    change θ (g * x * g⁻¹) = θ g * θ x * (θ g)⁻¹
-    rw [map_mul, map_mul, map_inv]
+    ext x
+    simp

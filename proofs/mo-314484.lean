@@ -1,22 +1,17 @@
 import OMAStatements.S_mo_314484
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Topology.Algebra.Module.Alternating.Topology
 
-open OMA.S_mo_314484 MeasureTheory
+open MeasureTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_314484.main := by
-  intro E _ μ n k ω ω' bound c x₀ s hs hmeas hω_int hω'_meas hbound hbound_int hdiff
-  refine ⟨?_, ?_⟩
+  intro E m μ n k ω ω' bound c x₀ s hs hm hi hm' hb hbi hd
+  constructor
   · intro v
-    let ev : ContinuousAlternatingMap ℝ (Fin n → ℝ) ℝ (Fin k) →L[ℝ] ℝ :=
-      { toFun := fun α => α v
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl
-        cont := continuous_eval_const v }
-    have hcomm := ev.integral_comp_comm hω_int
-    change c * ev (∫ t, ω t x₀ ∂μ) = c * ∫ t, ev (ω t x₀) ∂μ
-    rw [hcomm]
-  · have hfd : HasFDerivAt (fun x => ∫ t, ω t x ∂μ) (∫ t, ω' t x₀ ∂μ) x₀ :=
-      hasFDerivAt_integral_of_dominated_of_fderiv_le hs hmeas hω_int hω'_meas hbound hbound_int
-        hdiff
-    exact hfd.const_smul c
+    exact congrArg (fun r : ℝ => c * r)
+      ((ContinuousAlternatingMap.apply ℝ (Fin n → ℝ) ℝ v).integral_comp_comm hi).symm
+  · exact (hasFDerivAt_integral_of_dominated_of_fderiv_le
+      (F := fun x t => ω t x) (F' := fun x t => ω' t x)
+      hs hm hi hm' hb hbi hd).const_smul c
