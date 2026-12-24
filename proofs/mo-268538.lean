@@ -1,79 +1,65 @@
 import OMAStatements.S_mo_268538
-import Mathlib
+
+/-!
+Credit: @yhay81 for the Lean statement of this special case of MathOverflow 268538.
+Source: https://mathoverflow.net/questions/268538
+
+The adjunction and blow-up identities follow from integer arithmetic. Nonnegative off-diagonal entries force the coefficient of a negatively intersected component to be nonzero. For the intersection form, expand the weighted squared differences as two transposed row terms minus twice the form. Each row term sums to zero by the given kernel condition. All remaining weights off the diagonal are nonnegative, giving negative semidefiniteness.
+-/
 
 theorem OMA.solution : type_of% @OMA.S_mo_268538.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · -- 1. Castelnuovo (-1)-curve criterion from adjunction
-    intro pa E2 KE hpa hE2 hadj
-    constructor
-    · constructor <;> intro h <;> omega
-    · constructor <;> intro h <;> omega
-  · -- 2. Non-minimal component must appear with positive multiplicity in any effective K
-    intro ι S a B i₀ hi₀ hpos hneg _
-    by_contra hlt
-    have ha0 : a i₀ = 0 := by omega
-    have hnn : 0 ≤ ∑ i ∈ S, (a i : ℤ) * B i i₀ := by
-      refine Finset.sum_nonneg fun i hi ↦ ?_
-      by_cases heq : i = i₀
-      · subst heq; simp [ha0]
-      · exact mul_nonneg (Nat.cast_nonneg _) (hpos i hi i₀ hi₀ heq)
-    linarith
-  · -- 3. Purely horizontal effective K has non-negative intersection with vertical E
-    intro ι S a b hb
-    exact Finset.sum_nonneg fun i hi ↦ mul_nonneg (Nat.cast_nonneg _) (hb i hi)
-  · -- 4. Blow-up formulas: K'^2 = K^2 - 1, arithmetic genus drop m(m-1)/2
-    intro K2 KD D2 m
-    refine ⟨by ring, by ring, fun hm ↦ ?_⟩
-    by_cases h0 : m = 0
-    · subst h0; norm_num
-    · have h1 : 1 ≤ m := by omega
-      nlinarith
-  · -- 5. Zariski's lemma on vertical fibers of an arithmetic surface
-    intro ι I m c B hm hsym hnn hfib
-    have hexpand :
-        ∑ i ∈ I, ∑ j ∈ I, m i * m j * B i j * (c i / m i - c j / m j) ^ 2 =
-        -2 * ∑ i ∈ I, ∑ j ∈ I, c i * c j * B i j := by
-      have hterm : ∀ i ∈ I, ∀ j ∈ I,
-          m i * m j * B i j * (c i / m i - c j / m j) ^ 2 =
-          (c i ^ 2 / m i) * (m j * B i j) + (c j ^ 2 / m j) * (m i * B i j) -
-            2 * (c i * c j * B i j) := by
-        intro i hi j hj
-        have hmi : m i ≠ 0 := (hm i hi).ne'
-        have hmj : m j ≠ 0 := (hm j hj).ne'
-        field_simp [hmi, hmj]; ring
-      calc ∑ i ∈ I, ∑ j ∈ I, m i * m j * B i j * (c i / m i - c j / m j) ^ 2
-          = ∑ i ∈ I, ∑ j ∈ I,
-              ((c i ^ 2 / m i) * (m j * B i j) + (c j ^ 2 / m j) * (m i * B i j) -
-                2 * (c i * c j * B i j)) :=
-            Finset.sum_congr rfl fun i hi ↦ Finset.sum_congr rfl fun j hj ↦ hterm i hi j hj
-        _ = (∑ i ∈ I, (c i ^ 2 / m i) * ∑ j ∈ I, m j * B i j) +
-            (∑ j ∈ I, (c j ^ 2 / m j) * ∑ i ∈ I, m i * B j i) -
-            2 * ∑ i ∈ I, ∑ j ∈ I, c i * c j * B i j := by
-          simp_rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-          congr 1
-          congr 1
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun j hj ↦ ?_
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun i hi ↦ ?_
-          rw [hsym i hi j hj]
-        _ = -2 * ∑ i ∈ I, ∑ j ∈ I, c i * c j * B i j := by
-          have hA : ∑ i ∈ I, (c i ^ 2 / m i) * ∑ j ∈ I, m j * B i j = 0 :=
-            Finset.sum_eq_zero fun i hi ↦ by rw [hfib i hi, mul_zero]
-          have hB : ∑ j ∈ I, (c j ^ 2 / m j) * ∑ i ∈ I, m i * B j i = 0 :=
-            Finset.sum_eq_zero fun j hj ↦ by rw [hfib j hj, mul_zero]
-          rw [hA]; ring
-    have heq : ∑ i ∈ I, ∑ j ∈ I, c i * c j * B i j =
-        -(∑ i ∈ I, ∑ j ∈ I, m i * m j * B i j * (c i / m i - c j / m j) ^ 2) / 2 := by
-      linarith
-    refine ⟨heq, ?_⟩
-    rw [heq]
-    have hsum_nn : 0 ≤ ∑ i ∈ I, ∑ j ∈ I, m i * m j * B i j * (c i / m i - c j / m j) ^ 2 := by
-      refine Finset.sum_nonneg fun i hi ↦ Finset.sum_nonneg fun j hj ↦ ?_
-      by_cases hij : i = j
-      · subst hij; simp
-      · have := hnn i hi j hj hij
-        have hmi := (hm i hi).le
-        have hmj := (hm j hj).le
-        positivity
-    linarith
+  · intro pa E2 KE hp hE hadj
+    omega
+  · intro ι S a B i hi hB hsum _
+    by_contra! h
+    have hz : a i = 0 := by omega
+    apply (not_le_of_gt hsum)
+    refine Finset.sum_nonneg (fun j hj => ?_)
+    by_cases e : j = i
+    · simp [e, hz]
+    · exact mul_nonneg (by positivity) (hB j hj i hi e)
+  · intro ι S a b hb
+    exact Finset.sum_nonneg fun i hi => mul_nonneg (by positivity) (hb i hi)
+  · intro K2 KD D2 m
+    refine ⟨by ring, by ring, ?_⟩
+    intro hm
+    by_cases e : m = 0
+    · simp [e]
+    · exact mul_nonneg hm (by omega)
+  · intro ι I m c B hm hs ho hk
+    let D := fun i j => (c i ^ 2 / m i) * (m j * B i j)
+    let W := fun i j => m i * m j * B i j * (c i / m i - c j / m j) ^ 2
+    let Q := fun i j => c i * c j * B i j
+    have hd : ∑ i ∈ I, ∑ j ∈ I, D i j = 0 := by
+      apply Finset.sum_eq_zero
+      intro i hi
+      unfold D
+      rw [← Finset.mul_sum, hk i hi, mul_zero]
+    have ht : ∑ i ∈ I, ∑ j ∈ I, D j i = 0 := by
+      rw [Finset.sum_comm]
+      exact hd
+    have hW : ∑ i ∈ I, ∑ j ∈ I, W i j =
+        (∑ i ∈ I, ∑ j ∈ I, D i j) + (∑ i ∈ I, ∑ j ∈ I, D j i)
+          - 2 * (∑ i ∈ I, ∑ j ∈ I, Q i j) := by
+      simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+      apply Finset.sum_congr rfl
+      intro i hi
+      apply Finset.sum_congr rfl
+      intro j hj
+      have hmi := (hm i hi).ne'
+      have hmj := (hm j hj).ne'
+      unfold W Q D
+      rw [hs j hj i hi]
+      field_simp
+      <;> ring
+    have hw : 0 ≤ ∑ i ∈ I, ∑ j ∈ I, W i j := by
+      refine Finset.sum_nonneg (fun i hi => Finset.sum_nonneg (fun j hj => ?_))
+      by_cases h : i = j
+      · simp [W, h]
+      · exact mul_nonneg (mul_nonneg (mul_nonneg (hm i hi).le (hm j hj).le)
+          (ho i hi j hj h)) (sq_nonneg _)
+    rw [hd, ht] at hW
+    change (∑ i ∈ I, ∑ j ∈ I, Q i j) = -(∑ i ∈ I, ∑ j ∈ I, W i j) / 2 ∧
+      (∑ i ∈ I, ∑ j ∈ I, Q i j) ≤ 0
+    constructor <;> linarith only [hw, hW]
