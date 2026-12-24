@@ -1,0 +1,4148 @@
+import OMAReductions.R_mse_3206134_R1_H2_R1_H3_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1
+import Mathlib
+
+-- Credit: @bigdegenenergy
+
+namespace OMA.P_mse_3206134_R1_H2_R1_H3_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1_H2
+
+open Finset OMA.S_mse_3206134
+
+
+
+def pr : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 1
+  | k + 1, a, d => pr k a d * (a + k * d)
+
+theorem pr_eq (n a d : ℕ) : pr n a d = ∏ i ∈ range n, (a + i * d) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [prod_range_succ, ← ih]; rfl
+
+theorem pr_mono (n d : ℕ) {a b : ℕ} (h : a ≤ b) : pr n a d ≤ pr n b d := by
+  induction n with
+  | zero => exact le_rfl
+  | succ n ih => exact Nat.mul_le_mul ih (Nat.add_le_add_right h _)
+
+theorem pow_le_pr (n a d : ℕ) : a ^ n ≤ pr n a d := by
+  induction n with
+  | zero => exact le_rfl
+  | succ n ih => rw [pow_succ]; exact Nat.mul_le_mul ih (Nat.le_add_right _ _)
+
+/-- The outer `f` digit pairs of `P`, read as an `L`-digit numeral, agree. -/
+def out (P L : ℕ) : ℕ → Bool
+  | 0 => true
+  | f + 1 => out P L f && Nat.beq (P / 10 ^ f % 10) (P / 10 ^ (L - 1 - f) % 10)
+
+theorem digit_symm {P L i : ℕ} (hpal : IsPalindrome P) (hL : (Nat.digits 10 P).length = L)
+    (hi : i < L) : P / 10 ^ i % 10 = P / 10 ^ (L - 1 - i) % 10 := by
+  rw [← Nat.getD_digits P i (by decide), ← Nat.getD_digits P (L - 1 - i) (by decide)]
+  unfold IsPalindrome at hpal
+  rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ (by omega)]
+  have h := List.getElem_reverse (l := Nat.digits 10 P) (i := i) (by simpa using by omega)
+  simp only [hpal, hL] at h
+  exact h
+
+theorem out_true {P L : ℕ} (hpal : IsPalindrome P) (hL : (Nat.digits 10 P).length = L) :
+    ∀ f, f ≤ L → out P L f = true
+  | 0, _ => rfl
+  | f + 1, hf => by
+    rw [out, out_true hpal hL f (by omega), Bool.true_and, Nat.beq_eq]
+    exact digit_symm hpal hL (by omega)
+
+/-- One-term test: the second digit pair first, then the outer eight pairs. -/
+def tst (P L2 L : ℕ) : Bool :=
+  cond (Nat.beq (Nat.mod (Nat.div P 10) 10) (Nat.mod (Nat.div P L2) 10)) (!(out P L 8)) true
+
+theorem tst_false {P L : ℕ} (hL8 : 8 ≤ L) (hpal : IsPalindrome P)
+    (hL : (Nat.digits 10 P).length = L) : tst P (10 ^ (L - 2)) L = false := by
+  have h := digit_symm hpal hL (show 1 < L by omega)
+  rw [pow_one, show L - 1 - 1 = L - 2 by omega] at h
+  have hb : Nat.beq (Nat.mod (Nat.div P 10) 10) (Nat.mod (Nat.div P (10 ^ (L - 2))) 10) = true :=
+    Nat.beq_eq.mpr h
+  rw [tst, hb, cond_true, out_true hpal hL 8 hL8]
+  rfl
+
+/-- `t` holds on `[s, s + len)`. -/
+def allb (t : ℕ → Bool) (s len : ℕ) : Bool :=
+  Nat.rec (motive := fun _ => Bool) true (fun k ih => cond (t (Nat.add s k)) ih false) len
+
+theorem allb_sound {t : ℕ → Bool} {s i : ℕ} :
+    ∀ len, allb t s len = true → s ≤ i → i < s + len → t i = true
+  | 0, _, h1, h2 => by omega
+  | k + 1, h, h1, h2 => by
+    change cond (t (s + k)) (allb t s k) false = true at h
+    cases ht : t (s + k) with
+    | false => rw [ht] at h; exact absurd h Bool.false_ne_true
+    | true =>
+      rw [ht] at h
+      by_cases hc : i = s + k
+      · rw [hc]; exact ht
+      · exact allb_sound k h h1 (by omega)
+
+/-- First terms `r + 5 * i` in `[s, e)`, only when the last digit can be `c`. -/
+def resb (g : ℕ → ℕ) (n L c s e r : ℕ) : Bool :=
+  cond (Nat.beq (r ^ n % 5) (c % 5))
+    (allb (fun i => tst (g (Nat.add r (Nat.mul 5 i))) (10 ^ (L - 2)) L) ((s + 4 - r) / 5)
+      ((e + 4 - r) / 5 - (s + 4 - r) / 5)) true
+
+/-- Certificate for the products with `L` digits and leading digit `c`. -/
+def cell (g : ℕ → ℕ) (n d L c s e : ℕ) : Bool :=
+  ((Nat.ble s 1 || Nat.ble (g (s - 1) + 1) (c * 10 ^ (L - 1))) &&
+    (Nat.ble ((c + 1) * 10 ^ (L - 1)) (g e) || Nat.ble (((n - 1) * d - 1) ^ 2 + 1) (4 * e))) &&
+  ((resb g n L c s e 1 && resb g n L c s e 2) && (resb g n L c s e 3 && resb g n L c s e 4))
+
+theorem resb_sound {g : ℕ → ℕ} {n L c s e a : ℕ} (hL8 : 8 ≤ L) (hr : a ^ n % 5 = c % 5)
+    (hs : s ≤ a) (he : a < e) (hlen : (Nat.digits 10 (g a)).length = L)
+    (hpal : IsPalindrome (g a)) : resb g n L c s e (a % 5) = false := by
+  rw [Nat.pow_mod] at hr
+  have hb : Nat.beq ((a % 5) ^ n % 5) (c % 5) = true := Nat.beq_eq.mpr hr
+  rw [resb, hb, cond_true]
+  by_contra hc
+  rw [Bool.not_eq_false] at hc
+  have h := allb_sound (i := a / 5) _ hc (by omega) (by omega)
+  have ha : Nat.add (a % 5) (Nat.mul 5 (a / 5)) = a := Nat.mod_add_div a 5
+  beta_reduce at h
+  rw [ha, tst_false hL8 hpal hlen] at h
+  exact Bool.false_ne_true h
+
+theorem cell_sound {g : ℕ → ℕ} {n d L c s e a : ℕ} (hg : ∀ a, g a = pr n a d)
+    (h : cell g n d L c s e = true) (hL8 : 8 ≤ L) (ha : 1 ≤ a) (ha5 : a % 5 ≠ 0)
+    (hw : 4 * a ≤ ((n - 1) * d - 1) ^ 2) (hr : a ^ n % 5 = c % 5)
+    (hlo : c * 10 ^ (L - 1) ≤ pr n a d) (hhi : pr n a d < (c + 1) * 10 ^ (L - 1))
+    (hlen : (Nat.digits 10 (pr n a d)).length = L) : ¬ IsPalindrome (pr n a d) := by
+  intro hpal
+  rw [cell, hg, hg] at h
+  simp only [Bool.and_eq_true, Bool.or_eq_true] at h
+  obtain ⟨⟨h1, h2⟩, ⟨r1, r2⟩, r3, r4⟩ := h
+  have hs : s ≤ a := by
+    by_contra hc
+    rcases h1 with h1 | h1
+    · have h1 := Nat.le_of_ble_eq_true h1
+      omega
+    · have h1 := Nat.le_of_ble_eq_true h1
+      have := pr_mono n d (show a ≤ s - 1 by omega)
+      omega
+  have he : a < e := by
+    by_contra hc
+    rcases h2 with h2 | h2
+    · have h2 := Nat.le_of_ble_eq_true h2
+      have := pr_mono n d (show e ≤ a by omega)
+      omega
+    · have h2 := Nat.le_of_ble_eq_true h2
+      omega
+  rw [← hg] at hlen hpal
+  have h0 := resb_sound hL8 hr hs he hlen hpal
+  have h5 : a % 5 = 1 ∨ a % 5 = 2 ∨ a % 5 = 3 ∨ a % 5 = 4 := by omega
+  rcases h5 with h5 | h5 | h5 | h5 <;> rw [h5] at h0
+  · exact Bool.false_ne_true (h0.symm.trans r1)
+  · exact Bool.false_ne_true (h0.symm.trans r2)
+  · exact Bool.false_ne_true (h0.symm.trans r3)
+  · exact Bool.false_ne_true (h0.symm.trans r4)
+
+/-- One step `d`: the cells `(L, c)` read their bounds from the base `S * T` digits of `w`. -/
+def rowb (g : ℕ → ℕ) (n S T d : ℕ) : List (ℕ × ℕ) → ℕ → Bool
+  | [], _ => true
+  | (L, c) :: t, w =>
+    cell g n d L c (w % S + 1) (w % S + 1 + w / S % T) &&
+      rowb g n S T d t (w / S / T)
+
+theorem rowb_sound {g : ℕ → ℕ} {n S T d : ℕ} : ∀ (cl : List (ℕ × ℕ)) (w : ℕ), rowb g n S T d cl w = true →
+    ∀ L c, (L, c) ∈ cl → ∃ s e, cell g n d L c s e = true
+  | [], _, _, _, _, hm => absurd hm List.not_mem_nil
+  | (L', c') :: t, w, h, L, c, hm => by
+    rw [rowb, Bool.and_eq_true] at h
+    rcases List.mem_cons.mp hm with hm | hm
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hm
+      exact ⟨_, _, h.1⟩
+    · exact rowb_sound t _ h.2 L c hm
+
+/-- The steps `d0, d0 + 10, ...`. -/
+def run (g : ℕ → ℕ → ℕ) (n S T : ℕ) (cl : List (ℕ × ℕ)) : ℕ → List (ℕ × ℕ) → Bool
+  | _, [] => true
+  | d0, (d, w) :: t => Nat.beq d d0 && (rowb (g d) n S T d cl w && run g n S T cl (d + 10) t)
+
+theorem run_sound {g : ℕ → ℕ → ℕ} {n S T : ℕ} {cl : List (ℕ × ℕ)} :
+    ∀ (C : List (ℕ × ℕ)) (d0 k : ℕ), run g n S T cl d0 C = true → k < C.length →
+      ∃ S T w, rowb (g (d0 + 10 * k)) n S T (d0 + 10 * k) cl w = true
+  | [], _, _, _, hk => absurd hk (Nat.not_lt_zero _)
+  | (d, w) :: t, d0, k, h, hk => by
+    rw [run, Bool.and_eq_true, Bool.and_eq_true] at h
+    obtain ⟨e1, h3, h4⟩ := h
+    have e1 := Nat.eq_of_beq_eq_true e1
+    subst e1
+    cases k with
+    | zero => exact ⟨S, T, w, h3⟩
+    | succ k =>
+      rw [List.length_cons] at hk
+      rw [show d + 10 * (k + 1) = d + 10 + 10 * k by omega]
+      exact run_sound t (d + 10) k h4 (by omega)
+
+/-- `cl` has every pair (digit count, leading digit) that the residues modulo five permit. -/
+def Cov (n E D : ℕ) (cl : List (ℕ × ℕ)) : Prop :=
+  ∀ i < D, ∀ c ∈ [2, 4, 6, 8], ∀ r ∈ [1, 2, 3, 4], r ^ n % 5 = c % 5 → (E + 1 + i, c) ∈ cl
+
+theorem fin_sound {g : ℕ → ℕ → ℕ} {n E D a d S T w : ℕ} {cl : List (ℕ × ℕ)}
+    (hg : ∀ d a, g d a = pr n a d) (hcov : Cov n E D cl) (h : rowb (g d) n S T d cl w = true)
+    (hE : 8 ≤ E) (hn : 2 ≤ n) (ha : 1 ≤ a) (hd10 : d % 10 = 5) (ha5 : a % 5 ≠ 0)
+    (hw : 4 * a ≤ ((n - 1) * d - 1) ^ 2)
+    (h1 : 10 ^ E ≤ pr n a d) (h2 : pr n a d < 10 ^ (E + D)) : ¬ IsPalindrome (pr n a d) := by
+  intro hpal
+  have hP : 0 < pr n a d := lt_of_lt_of_le (by positivity) h1
+  have hp2 : pr n a d % 2 = 0 := by
+    rw [pr_eq]; exact OMA.R_mse_3206134_R1_H2_R1.prod_even_of_odd_step hn (by omega)
+  have hp5 : pr n a d % 5 = a ^ n % 5 := by
+    rw [pr_eq]; exact OMA.R_mse_3206134_R1_H2_R1.prod_mod_five n a d (by omega)
+  have hc := OMA.R_mse_3206134_R1_H2_R1_H3_R1_H4_R1.last_digit_cases ha5 hp2 hp5
+  have hlead := OMA.R_mse_3206134_R1_H2_R1_H3_R1_H4_R1.leading_eq_last hP hpal
+  have u1 := (Nat.digits_length_le_iff (by decide : 1 < 10) (pr n a d) (k := E + D)).2 h2
+  have u2 := (Nat.lt_digits_length_iff (by decide : 1 < 10) (pr n a d) (k := E)).2 h1
+  generalize hL : (Nat.digits 10 (pr n a d)).length = L at hlead u1 u2
+  generalize hcc : pr n a d % 10 = c at hc hlead
+  have hr : a ^ n % 5 = c % 5 := by omega
+  have hmem : (L, c) ∈ cl := by
+    have h5 := hcov (L - E - 1) (by omega) c (by simpa using hc) (a % 5)
+      (by have : a % 5 = 1 ∨ a % 5 = 2 ∨ a % 5 = 3 ∨ a % 5 = 4 := by omega
+          simpa using this) (by rw [← Nat.pow_mod]; exact hr)
+    rwa [show E + 1 + (L - E - 1) = L by omega] at h5
+  obtain ⟨s, e, hcell⟩ := rowb_sound cl w h L c hmem
+  have hlo : c * 10 ^ (L - 1) ≤ pr n a d := by
+    rw [← hlead]; exact Nat.div_mul_le_self _ _
+  have hhi : pr n a d < (c + 1) * 10 ^ (L - 1) :=
+    (Nat.div_lt_iff_lt_mul (by positivity)).mp (by omega)
+  exact cell_sound (hg d) hcell (by omega) ha ha5 hw hr hlo hhi hL hpal
+
+theorem pr_mono_d (n a : ℕ) {d e : ℕ} (h : d ≤ e) : pr n a d ≤ pr n a e := by
+  induction n with
+  | zero => exact le_rfl
+  | succ n ih => exact Nat.mul_le_mul ih (Nat.add_le_add_left (Nat.mul_le_mul_left n h) a)
+
+theorem pr_mono_n {m n : ℕ} (a d : ℕ) (ha : 1 ≤ a) (h : m ≤ n) : pr m a d ≤ pr n a d := by
+  induction h with
+  | refl => exact le_rfl
+  | step _ ih => exact ih.trans (Nat.le_mul_of_pos_right _ (by omega))
+
+theorem step_lt {n a d e B : ℕ} (ha : 1 ≤ a) (hB : B ≤ pr n 1 e) (h : pr n a d < B) : d < e := by
+  by_contra hc
+  have h1 := (pr_mono_d n 1 (not_lt.mp hc)).trans (pr_mono n d ha)
+  omega
+
+def g7 (d a : ℕ) : ℕ := ((((((a).mul (a.add (Nat.mul 1 d))).mul (a.add (Nat.mul 2 d))).mul (a.add (Nat.mul 3 d))).mul (a.add (Nat.mul 4 d))).mul (a.add (Nat.mul 5 d))).mul (a.add (Nat.mul 6 d))
+
+theorem e7 (d a : ℕ) : g7 d a = pr 7 a d := by
+  change _ = (((((((1 * (a + 0 * d)) * (a + 1 * d)) * (a + 2 * d)) * (a + 3 * d)) * (a + 4 * d)) * (a + 5 * d)) * (a + 6 * d))
+  rw [Nat.one_mul, Nat.zero_mul, Nat.add_zero]
+  rfl
+
+def cl7 : List (ℕ × ℕ) := [(33, 2), (33, 4), (33, 6), (33, 8)]
+
+theorem cov7 : Cov 7 32 1 cl7 := by
+  unfold Cov cl7
+  decide +kernel
+
+private def c7_0 : run g7 7 65536 4096 cl7 10005 [
+(10005,0x30c5ea43cf577252b4de786b3f1e),(10015,0x30c5e8e3cf575d52b4dd286b3f0a),(10025,0x30c5e783ce574852b4dbd86a3ef7),(10035,0x30c5e633cf573252a4da98693ee3),
+(10045,0x30c5e4d3ce571d52a4d948683ed0),(10055,0x30c5e373ce570852a4d7f8683ebc),(10065,0x30b5e223cf56f25294d6b8683ea8),(10075,0x30b5e0c3ce56dd5294d568663e95),
+(10085,0x30c5df63ce56c85294d418663e81),(10095,0x30b5de13cd56b35284d2d8653e6e)] = true := by
+  decide +kernel
+
+private def c7_1 : run g7 7 65536 4096 cl7 10105 [
+(10105,0x30b5dcb3cd569e5284d188653e5a),(10115,0x30a5db63cd56885284d038643e47),(10125,0x30b5da03cd56735274cef8643e33),(10135,0x30b5d8a3cd565e5274cda8623e20),
+(10145,0x30a5d753cc56495264cc68623e0c),(10155,0x30b5d5f3cc56345264cb18613df9),(10165,0x30a5d4a3cc561e5264c9c8613de5),(10175,0x30a5d343cc56095254c888603dd2),
+(10185,0x3095d1f3cc55f45254c738603dbe),(10195,0x30a5d093cb55df5254c5f85f3dab)] = true := by
+  decide +kernel
+
+private def c7_2 : run g7 7 65536 4096 cl7 10205 [
+(10205,0x3095cf43cb55ca5254c4a85f3d97),(10215,0x30a5cde3cb55b55244c3685d3d84),(10225,0x3095cc93ca55a05244c2185c3d71),(10235,0x3095cb33ca558b5234c0d85c3d5d),
+(10245,0x3095c9e3ca55765234bf885b3d4a),(10255,0x3095c883ca55615234be485a3d37),(10265,0x3085c733ca554b5234bcf85a3d23),(10275,0x3095c5d3ca55365224bbb8593d10),
+(10285,0x3085c483ca55215224ba68583cfd),(10295,0x3085c333ca550c5214b928583ce9)] = true := by
+  decide +kernel
+
+private def c7_3 : run g7 7 65536 4096 cl7 10305 [
+(10305,0x3085c1d3c954f75224b7d8573cd6),(10315,0x3075c083c954e25214b698563cc3),(10325,0x3085bf23c954cd5204b558563caf),(10335,0x3075bdd3c954b85204b408553c9c),
+(10345,0x3075bc83c854a35204b2c8543c89),(10355,0x3075bb23c8548e5204b178543c76),(10365,0x3075b9d3c8547951f4b038543c62),(10375,0x3075b873c8546451f4aef8533c4f),
+(10385,0x3075b723c8544f51f4ada8523c3c),(10395,0x3065b5d3c7543b51e4ac68513c29)] = true := by
+  decide +kernel
+
+private def c7_4 : run g7 7 65536 4096 cl7 10405 [
+(10405,0x3075b473c6542651e4ab28503c16),(10415,0x3065b323c6541151e4a9d8503c02),(10425,0x3065b1d3c653fc51d4a8984f3bef),(10435,0x3065b073c653e751d4a7584f3bdc),
+(10445,0x3065af23c653d251c4a6184e3bc9),(10455,0x3055add3c653bd51c4a4c84d3bb6),(10465,0x3055ac83c653a851c4a3884c3ba3),(10475,0x3065ab23c6539351b4a2484b3b90),
+(10485,0x3055a9d3c5537f51b4a1084b3b7d),(10495,0x3055a883c5536a51b49fb84b3b69)] = true := by
+  decide +kernel
+
+private def c7_5 : run g7 7 65536 4096 cl7 10505 [
+(10505,0x3045a733c5535551b49e784a3b56),(10515,0x3055a5d3c5534051a49d38493b43),(10525,0x3055a483c4532b51949bf8483b30),(10535,0x3045a333c4531651a49aa8483b1d),
+(10545,0x3045a1e3c3530251949968473b0a),(10555,0x3045a093c352ed51949828463af7),(10565,0x30459f33c352d8518496e8463ae4),(10575,0x30459de3c352c3518495a8453ad1),
+(10585,0x30459c93c252af51749468443abe),(10595,0x30359b43c3529a51749328443aab)] = true := by
+  decide +kernel
+
+private def c7_6 : run g7 7 65536 4096 cl7 10605 [
+(10605,0x303599f3c35285518491d8433a98),(10615,0x303598a3c3527051749098423a85),(10625,0x30259753c2525c51748f58413a73),(10635,0x303595f3c2524751648e18403a60),
+(10645,0x303594a3c2523251648cd8403a4d),(10655,0x30359353c1521e51548b983f3a3a),(10665,0x30259203c1520951548a583e3a27),(10675,0x302590b3c151f4515489183e3a14),
+(10685,0x30258f63c051e0514487d83d3a01),(10695,0x30258e13c051cb514486983d39ee),(10705,0x30158cc3c151b6513485583b39dc)] = true := by
+  decide +kernel
+
+private def c7_7 : run g7 7 65536 4096 cl7 10715 [
+(10715,0x30158b73c051a2513484183b39c9),(10725,0x30158a23c0518d513482d83a39b6),(10735,0x301588d3c05178512481983a39a3),(10745,0x30158783bf516451248058393990),
+(10755,0x30058633bf514f51247f1838397e),(10765,0x300584e3bf513b51147dd837396b),(10775,0x30058393bf512651147c98373958),(10785,0x30058243be511251147b58353946),
+(10795,0x300580f3be50fd51147a18353933),(10805,0x30057fa3be50e8510478d8343920),(10815,0x30057e53be50d45104779834390d)] = true := by
+  decide +kernel
+
+private def c7_8 : run g7 7 65536 4096 cl7 10825 [
+(10825,0x30057d03be50bf50f476683338fb),(10835,0x2ff57bb3bd50ab50f475283238e8),(10845,0x2ff57a63bd509650e473e83238d5),(10855,0x2ff57913bd508250e472a83038c3),
+(10865,0x2ff577c3bd506d50e471683038b0),(10875,0x2ff57673bc505950e470282f389e),(10885,0x2fe57533bc504550e46ee82e388b),(10895,0x2fe573e3bc503050c46db82e3878),
+(10905,0x2fe57293bb501c50c46c782d3866),(10915,0x2fe57143bc500750c46b382c3853),(10925,0x2fe56ff3bb4ff350c469f82b3841)] = true := by
+  decide +kernel
+
+private def c7_9 : run g7 7 65536 4096 cl7 10935 [
+(10935,0x2fe56ea3bb4fde50c468b82b382e),(10945,0x2fe56d53bb4fca50b467882a381c),(10955,0x2fd56c13ba4fb650b46648293809),(10965,0x2fd56ac3ba4fa150b465082937f6),
+(10975,0x2fd56973ba4f8d509463d82837e4),(10985,0x2fd56823ba4f78509462982737d2),(10995,0x2fd566d3ba4f64509461582637bf),(11005,0x2fc56593b94f50509460182537ad),
+(11015,0x2fc56443ba4f3b50845ee825379a),(11025,0x2fc562f3b94f2750845da8243788),(11035,0x2fc561a3b84f1350845c68243775)] = true := by
+  decide +kernel
+
+private def c7_10 : run g7 7 65536 4096 cl7 11045 [
+(11045,0x2fb56063b94efe50745b38223763),(11055,0x2fc55f13b84eea507459f8223750),(11065,0x2fc55dc3b84ed6507458b821373e),(11075,0x2fc55c73b74ec25064578820372c),
+(11085,0x2fb55b33b84ead50645648203719),(11095,0x2fb559e3b74e99505455181f3707),(11105,0x2fb55893b74e85505453d81e36f5),(11115,0x2fa55753b64e71505452981e36e2),
+(11125,0x2fb55603b74e5c504451681d36d0),(11135,0x2fb554b3b64e48504450281c36be),(11145,0x2fa55373b64e3450444ef81b36ab)] = true := by
+  decide +kernel
+
+private def c7_11 : run g7 7 65536 4096 cl7 11155 [
+(11155,0x2fa55223b64e2050444db81a3699),(11165,0x2fa550d3b54e0c50344c88193687),(11175,0x2f954f93b64df750344b48183675),(11185,0x2fa54e43b54de350244a18183662),
+(11195,0x2f954d03b54dcf502448d8173650),(11205,0x2f954bb3b54dbb501447a816363e),(11215,0x2f954a63b44da75014466815362c),(11225,0x2f954923b44d935014453815361a),
+(11235,0x2f9547d3b34d7f501443f8153607),(11245,0x2f854693b44d6a500442c81435f5),(11255,0x2f854543b44d56500441881335e3)] = true := by
+  decide +kernel
+
+private def c7_12 : run g7 7 65536 4096 cl7 11265 [
+(11265,0x2f854403b34d424ff440581235d1),(11275,0x2f8542b3b34d2e4ff43f281135bf),(11285,0x2f754173b34d1a4ff43de81035ad),(11295,0x2f854023b24d064fe43cb80f359b),
+(11305,0x2f753ee3b24cf24fe43b780f3588),(11315,0x2f753d93b24cde4fe43a480e3576),(11325,0x2f753c53b24cca4fd439180e3564),(11335,0x2f753b03b14cb64fd437d80d3552),
+(11345,0x2f6539c3b14ca24fc436a80c3540),(11355,0x2f753873b14c8e4fc435780b352e),(11365,0x2f653733b14c7a4fc434380a351c)] = true := by
+  decide +kernel
+
+private def c7_13 : run g7 7 65536 4096 cl7 11375 [
+(11375,0x2f7535e3b04c664fb433080a350a),(11385,0x2f6534a3b04c524fb431d80934f8),(11395,0x2f553363b04c3e4fa430a80834e6),(11405,0x2f653213b04c2a4fa42f680734d4),
+(11415,0x2f5530d3b04c164fa42e380634c2),(11425,0x2f652f83af4c024f942d080634b0),(11435,0x2f552e43af4bee4f842bd805349e),(11445,0x2f552d03af4bda4f942a9804348c),
+(11455,0x2f552bb3af4bc64f84296803347b),(11465,0x2f552a73ae4bb34f842838023469),(11475,0x2f452933ae4b9f4f742708013457)] = true := by
+  decide +kernel
+
+private def c7_14 : run g7 7 65536 4096 cl7 11485 [
+(11485,0x2f5527e3ae4b8b4f6425d8013445),(11495,0x2f4526a3ad4b774f742498003433),(11505,0x2f452563ad4b634f642367ff3421),(11515,0x2f452413ad4b4f4f642237ff340f),
+(11525,0x2f4522d3ad4b3b4f542107fd33fe),(11535,0x2f352193ac4b284f541fd7fc33ec),(11545,0x2f352053ac4b144f441ea7fc33da),(11555,0x2f351f03ac4b004f441d77fb33c8),
+(11565,0x2f351dc3ac4aec4f441c37fb33b6),(11575,0x2f251c83ac4ad84f441b07f933a5),(11585,0x2f251b43ab4ac54f3419d7f93393)] = true := by
+  decide +kernel
+
+private def c7_15 : run g7 7 65536 4096 cl7 11595 [
+(11595,0x2f3519f3ab4ab14f3418a7f83381),(11605,0x2f2518b3ab4a9d4f241777f8336f),(11615,0x2f251773ab4a894f241647f6335e),(11625,0x2f151633aa4a764f241517f6334c),
+(11635,0x2f1514f3aa4a624f1413e7f5333a),(11645,0x2f2513a3aa4a4e4f1412b7f43329),(11655,0x2f151263a94a3b4f041187f33317),(11665,0x2f151123a94a274f041057f33305),
+(11675,0x2f150fe3a94a134f040f27f132f4),(11685,0x2f050ea3a949ff4ef40df7f132e2),(11695,0x2f050d63a849ec4ef40cc7f032d0)] = true := by
+  decide +kernel
+
+private def c7_16 : run g7 7 65536 4096 cl7 11705 [
+(11705,0x2f050c23a849d84ef40b97ef32bf),(11715,0x2f050ad3a849c54ee40a67ef32ad),(11725,0x2f050993a849b14ee40937ed329c),(11735,0x2f050853a8499d4ee40807ed328a),
+(11745,0x2f050713a7498a4ec406e7eb3279),(11755,0x2ef505d3a749764ec405b7eb3267),(11765,0x2ef50493a749624ec40487ea3256),(11775,0x2ef50353a6494f4eb40357e93244),
+(11785,0x2ef50213a7493b4eb40227e83233),(11795,0x2ee500d3a649284eb400f7e83221),(11805,0x2ee4ff93a649144eb3ffc7e73210)] = true := by
+  decide +kernel
+
+private def c7_17 : run g7 7 65536 4096 cl7 11815 [
+(11815,0x2ee4fe53a549014e93fea7e631fe),(11825,0x2ee4fd13a548ed4e93fd77e531ed),(11835,0x2ee4fbd3a548da4e93fc47e531db),(11845,0x2ed4fa93a548c64e93fb17e331ca),
+(11855,0x2ed4f953a448b34e93f9e7e331b8),(11865,0x2ed4f813a4489f4e73f8c7e231a7),(11875,0x2ed4f6d3a4488c4e73f797e13196),(11885,0x2ed4f593a448784e73f667e13184),
+(11895,0x2ed4f453a348654e73f537df3173),(11905,0x2ed4f313a348514e63f417de3162),(11915,0x2ec4f1d3a3483e4e63f2e7de3150)] = true := by
+  decide +kernel
+
+private def c7_18 : run g7 7 65536 4096 cl7 11925 [
+(11925,0x2ec4f093a3482a4e63f1b7dd313f),(11935,0x2ec4ef53a248174e63f087dc312e),(11945,0x2eb4ee23a248044e43ef67dc311c),(11955,0x2eb4ece3a247f04e43ee37da310b),
+(11965,0x2eb4eba3a147dd4e43ed07d930fa),(11975,0x2eb4ea63a247c94e33ebe7d930e8),(11985,0x2eb4e923a147b64e33eab7d830d7),(11995,0x2eb4e7e3a047a34e33e987d730c6),
+(12005,0x2eb4e6a3a1478f4e23e867d630b5),(12015,0x2ea4e573a0477c4e23e737d530a4),(12025,0x2ea4e433a047694e13e617d53092)] = true := by
+  decide +kernel
+
+private def c7_19 : run g7 7 65536 4096 cl7 12035 [
+(12035,0x2ea4e2f3a047554e13e4e7d43081),(12045,0x2ea4e1b39f47424e13e3b7d33070),(12055,0x2ea4e0739f472f4e03e297d2305f),(12065,0x2e94df439f471b4e03e167d1304e),
+(12075,0x2e94de039f47084df3e047d0303d),(12085,0x2e94dcc39e46f54df3df17d0302b),(12095,0x2e94db839e46e24de3ddf7cf301a),(12105,0x2e84da539e46ce4de3dcc7ce3009),
+(12115,0x2e84d9139e46bb4de3dba7cd2ff8),(12125,0x2e84d7d39d46a84de3da77cc2fe7),(12135,0x2e84d6939d46954dd3d957cb2fd6)] = true := by
+  decide +kernel
+
+private def c7_20 : run g7 7 65536 4096 cl7 12145 [
+(12145,0x2e84d5639d46814dd3d827ca2fc5),(12155,0x2e84d4239d466e4dc3d707c92fb4),(12165,0x2e84d2e39c465b4dc3d5d7c92fa3),(12175,0x2e74d1b39c46484db3d4b7c82f92),
+(12185,0x2e74d0739b46354da3d397c72f81),(12195,0x2e74cf339b46224db3d267c62f70),(12205,0x2e64ce039c460e4da3d147c52f5f),(12215,0x2e74ccc39b45fb4da3d017c42f4e),
+(12225,0x2e74cb839b45e84d93cef7c42f3d),(12235,0x2e64ca539a45d54d83cdd7c32f2c),(12245,0x2e64c9139a45c24d93cca7c22f1b)] = true := by
+  decide +kernel
+
+private def c7_21 : run g7 7 65536 4096 cl7 12255 [
+(12255,0x2e54c7e39a45af4d83cb87c12f0a),(12265,0x2e64c6a399459c4d73ca67c02ef9),(12275,0x2e64c5639945894d73c937bf2ee9),(12285,0x2e54c4339945764d73c817be2ed8),
+(12295,0x2e54c2f39845634d63c6f7bd2ec7),(12305,0x2e54c1c399454f4d63c5c7bd2eb6),(12315,0x2e54c08399453c4d53c4a7bc2ea5),(12325,0x2e44bf539845294d53c387bb2e94),
+(12335,0x2e44be139845164d43c267b92e84),(12345,0x2e44bce39845034d43c137b92e73),(12355,0x2e44bba39844f04d43c017b82e62)] = true := by
+  decide +kernel
+
+private def c7_22 : run g7 7 65536 4096 cl7 12365 [
+(12365,0x2e34ba739744dd4d33bef7b82e51),(12375,0x2e44b9339744ca4d23bdd7b72e40),(12385,0x2e34b8039744b74d33bca7b52e30),(12395,0x2e34b6c39744a44d23bb87b52e1f),
+(12405,0x2e34b5939544924d23ba67b42e0e),(12415,0x2e34b45395447f4d13b947b22dfe),(12425,0x2e24b32395446c4d03b827b22ded),(12435,0x2e24b1f39544594d03b707b12ddc),
+(12445,0x2e24b0b39544464cf3b5e7b02dcc),(12455,0x2e24af839444334d03b4b7af2dbb),(12465,0x2e24ae439444204cf3b397af2daa)] = true := by
+  decide +kernel
+
+private def c7_23 : run g7 7 65536 4096 cl7 12475 [
+(12475,0x2e14ad1394440d4cf3b277ad2d9a),(12485,0x2e14abe39443fa4ce3b157ad2d89),(12495,0x2e14aaa39343e84ce3b037ab2d79),(12505,0x2e14a9739343d54cd3af17ab2d68),
+(12515,0x2e04a8439343c24cd3adf7aa2d57),(12525,0x2e14a7039243af4cc3acd7a92d47),(12535,0x2e04a5d392439c4cc3abb7a82d36),(12545,0x2e04a4a39243894cb3aa97a72d26),
+(12555,0x2e04a3639143774cb3a977a72d15),(12565,0x2df4a2339143644ca3a857a52d05),(12575,0x2df4a1039143514ca3a737a52cf4)] = true := by
+  decide +kernel
+
+private def c7_24 : run g7 7 65536 4096 cl7 12585 [
+(12585,0x2e049fc391433e4c93a617a32ce4),(12595,0x2df49e9390432c4c93a4f7a32cd3),(12605,0x2df49d639043194c93a3d7a22cc3),(12615,0x2de49c339043064c83a2b7a12cb2),
+(12625,0x2df49af39042f34c83a197a02ca2),(12635,0x2de499c38f42e14c83a0779f2c92),(12645,0x2de498938f42ce4c739f579e2c81),(12655,0x2dd497638f42bb4c739e379d2c71),
+(12665,0x2dd496338e42a94c739d179d2c60),(12675,0x2de494f38e42964c539c079b2c50),(12685,0x2dd493c38e42834c539ae79a2c40)] = true := by
+  decide +kernel
+
+private def c7_25 : run g7 7 65536 4096 cl7 12695 [
+(12695,0x2dd492938d42714c5399c79a2c2f),(12705,0x2dd491638d425e4c4398a7992c1f),(12715,0x2dc490338d424b4c439787982c0f),(12725,0x2dc48f038d42394c439667972bfe),
+(12735,0x2dc48dc38d42264c439547962bee),(12745,0x2dc48c938c42144c239437952bde),(12755,0x2dc48b638c42014c239317942bce),(12765,0x2dc48a338c41ee4c2391f7942bbd),
+(12775,0x2db489038b41dc4c2390d7922bad),(12785,0x2db487d38b41c94c038fc7912b9d),(12795,0x2db486a38b41b74c038ea7902b8d)] = true := by
+  decide +kernel
+
+private def c7_26 : run g7 7 65536 4096 cl7 12805 [
+(12805,0x2da485738b41a44c038d87902b7c),(12815,0x2da484438a41924c038c678f2b6c),(12825,0x2da483138a417f4bf38b578e2b5c),(12835,0x2da481e389416d4bf38a378d2b4c),
+(12845,0x2d9480b38a415a4be389178c2b3c),(12855,0x2d947f838941484bd388078b2b2c),(12865,0x2d947e538941354bd386e78a2b1c),(12875,0x2d947d238841234bd385c7892b0b),
+(12885,0x2d947bf38941104bc384b7882afb),(12895,0x2d847ac38840fe4bc38397872aeb),(12905,0x2d8479938840eb4bc38277862adb)] = true := by
+  decide +kernel
+
+private def c7_27 : run g7 7 65536 4096 cl7 12915 [
+(12915,0x2d8478638740d94bb38167852acb),(12925,0x2d8477338740c74bb38047842abb),(12935,0x2d8476038740b44ba37f37842aab),(12945,0x2d8474d38640a24ba37e17832a9b),
+(12955,0x2d7473a387408f4b937d07822a8b),(12965,0x2d74727386407d4b937be7812a7b),(12975,0x2d74714385406b4b937ac7802a6b),(12985,0x2d7470138640584b8379b77f2a5b),
+(12995,0x2d646ef38540464b8378977e2a4b),(13005,0x2d646dc38440344b7377877d2a3b),(13015,0x2d646c938540214b7376677c2a2b)] = true := by
+  decide +kernel
+
+private def c7_28 : run g7 7 65536 4096 cl7 13025 [
+(13025,0x2d646b6384400f4b6375577a2a1c),(13035,0x2d646a33843ffd4b6374377a2a0c),(13045,0x2d646903833feb4b5373277929fc),(13055,0x2d6467d3843fd84b4372177829ec),
+(13065,0x2d5466b3833fc64b4370f77729dc),(13075,0x2d546583823fb44b336fe77629cc),(13085,0x2d546453823fa24b336ec77629bc),(13095,0x2d546323823f8f4b336db77429ad),
+(13105,0x2d446203823f7d4b336c9773299d),(13115,0x2d4460d3813f6b4b236b8772298d),(13125,0x2d445fa3813f594b136a7771297d)] = true := by
+  decide +kernel
+
+private def c7_29 : run g7 7 65536 4096 cl7 13135 [
+(13135,0x2d445e73813f464b13695771296d),(13145,0x2d345d53813f344b0368476f295e),(13155,0x2d345c23803f224b0367376e294e),(13165,0x2d345af3803f104b0366176e293e),
+(13175,0x2d3459c37f3efe4af365076c292f),(13185,0x2d2458a37f3eec4ae363f76b291f),(13195,0x2d2457737f3eda4ae362d76b290f),(13205,0x2d2456437f3ec74ae361c76a28ff),
+(13215,0x2d2455237f3eb54ad360b76828f0),(13225,0x2d2453f37e3ea34ac35fa76828e0),(13235,0x2d2452c37e3e914ad35e876628d1)] = true := by
+  decide +kernel
+
+private def c7_30 : run g7 7 65536 4096 cl7 13245 [
+(13245,0x2d1451a37e3e7f4ac35d776628c1),(13255,0x2d1450737d3e6d4ab35c676528b1),(13265,0x2d044f537d3e5b4aa35b576328a2),(13275,0x2d144e237d3e494aa35a47632892),
+(13285,0x2d144cf37c3e374aa35927612883),(13295,0x2d044bd37c3e254a935817612873),(13305,0x2d044aa37c3e134a9357075f2864),(13315,0x2cf449837b3e014a8355f75f2854),
+(13325,0x2d0448537b3def4a8354e75e2844),(13335,0x2cf447337b3ddd4a7353d75d2835),(13345,0x2cf446037a3dcb4a7352b75b2826),(13355,0x2ce444e37a3db94a7351a75b2816)] = true := by
+  decide +kernel
+
+private def c7_31 : run g7 7 65536 4096 cl7 13365 [
+(13365,0x2cf443b37a3da74a6350975a2807),(13375,0x2ce442937a3d954a634f875927f7),(13385,0x2ce44163793d834a534e775827e8),(13395,0x2cd44043793d714a534d675727d8),
+(13405,0x2ce43f13793d5f4a434c575627c9),(13415,0x2cd43df3793d4d4a434b475427ba),(13425,0x2cd43cc3783d3c4a334a375427aa),(13435,0x2cd43ba3773d2a4a33492753279b),
+(13445,0x2cd43a73773d184a23481752278b),(13455,0x2cc43953773d064a23470751277c),(13465,0x2cc43833773cf44a1345f750276d),(13475,0x2cc43703773ce24a1344e74f275d)] = true := by
+  decide +kernel
+
+private def c7_32 : run g7 7 65536 4096 cl7 13485 [
+(13485,0x2cc435e3763cd14a0343d74e274e),(13495,0x2cc434b3763cbf4a0342c74d273f),(13505,0x2cb43393753cad49f341b74c2730),(13515,0x2cb43273753c9b49f340a74b2720),
+(13525,0x2cb43143753c8949f33f974a2711),(13535,0x2cb43023743c7849e33e87492702),(13545,0x2ca42f03743c6649d33d874826f3),(13555,0x2cb42dd3743c5449c33c774726e3),
+(13565,0x2ca42cb3743c4249c33b674626d4),(13575,0x2ca42b93733c3149c33a574526c5),(13585,0x2ca42a63733c1f49b339474426b6),(13595,0x2ca42943733c0d49b338374326a7)] = true := by
+  decide +kernel
+
+private def c7_33 : run g7 7 65536 4096 cl7 13605 [
+(13605,0x2c942823723bfc49a33737422698),(13615,0x2c942703723bea49a33627402689),(13625,0x2c9425d3723bd849933517402679),(13635,0x2c9424b3713bc7499334073f266a),
+(13645,0x2c842393713bb5499332f73e265b),(13655,0x2c842273713ba3497331f73d264c),(13665,0x2c842143703b92497330e73c263d),(13675,0x2c842023703b8049732fd73b262e),
+(13685,0x2c741f03703b6e49732ec73a261f),(13695,0x2c741de36f3b5d49632dc7392610),(13705,0x2c741cc36f3b4b49532cb7382601),(13715,0x2c641ba36f3b3a49532ba73725f2)] = true := by
+  decide +kernel
+
+private def c7_34 : run g7 7 65536 4096 cl7 13725 [
+(13725,0x2c741a736f3b2849432aa73625e3),(13735,0x2c6419536e3b17494329973525d4),(13745,0x2c6418336e3b05494328873425c5),(13755,0x2c6417136e3af3493327873325b6),
+(13765,0x2c5415f36d3ae2492326773225a7),(13775,0x2c5414d36d3ad049232567312598),(13785,0x2c5413b36d3abf491324672f258a),(13795,0x2c4412936d3aad491323572e257b),
+(13805,0x2c4411736c3a9c490322572d256c),(13815,0x2c5410436c3a8a490321472c255d),(13825,0x2c540f236b3a79490320372b254e),(13835,0x2c440e036b3a6848f31f372b253f)] = true := by
+  decide +kernel
+
+private def c7_35 : run g7 7 65536 4096 cl7 13845 [
+(13845,0x2c440ce36b3a5648f31e272a2530),(13855,0x2c440bc36a3a4548e31d27282522),(13865,0x2c440aa36a3a3348e31c17272513),(13875,0x2c3409836a3a2248d31b17262504),
+(13885,0x2c3408636a3a1048d31a072524f5),(13895,0x2c3407436939ff48c319072424e7),(13905,0x2c3406236939ee48c317f72324d8),(13915,0x2c2405036939dc48b316f72224c9),
+(13925,0x2c1403f36839cb48a315f72124ba),(13935,0x2c1402d36839ba48a314e72024ac),(13945,0x2c1401b36839a8489313e71f249d),(13955,0x2c140093673997489312d71e248e)] = true := by
+  decide +kernel
+
+private def c7_36 : run g7 7 65536 4096 cl7 13965 [
+(13965,0x2c13ff73673986488311d71c2480),(13975,0x2c13fe53673974488310c71c2471),(13985,0x2c03fd3366396348730fc71a2463),(13995,0x2c03fc1366395248630ec7192454),
+(14005,0x2c03faf365394148730db7192445),(14015,0x2c03f9d366392f48630cb7172437),(14025,0x2bf3f8c365391e48530bb7172428),(14035,0x2bf3f7a365390d48530aa715241a),
+(14045,0x2bf3f6836438fc484309a714240b),(14055,0x2bf3f5636438ea483308a71323fd),(14065,0x2bf3f4436438d9483307a71223ee),(14075,0x2be3f3336338c8483306971123e0)] = true := by
+  decide +kernel
+
+private def c7_37 : run g7 7 65536 4096 cl7 14085 [
+(14085,0x2be3f2136338b7482305971023d1),(14095,0x2be3f0f36238a6481304970e23c3),(14105,0x2be3efd3623895481303970e23b4),(14115,0x2be3eeb3623883481302870c23a6),
+(14125,0x2bd3eda3623872480301870c2397),(14135,0x2bd3ec8362386147f300870a2389),(14145,0x2bd3eb6361385047f2ff870a237a),(14155,0x2bc3ea5361383f47e2fe8708236c),
+(14165,0x2bc3e93360382e47e2fd7707235e),(14175,0x2bc3e81360381d47e2fc7707234f),(14185,0x2bc3e6f35f380c47d2fb77052341),(14195,0x2bb3e5e35f37fb47c2fa77042333)] = true := by
+  decide +kernel
+
+private def c7_38 : run g7 7 65536 4096 cl7 14205 [
+(14205,0x2bb3e4c35f37ea47c2f977032324),(14215,0x2bb3e3a35e37d947b2f877022316),(14225,0x2ba3e2935e37c847a2f777012308),(14235,0x2bb3e1735e37b747a2f6770022f9),
+(14245,0x2ba3e0635d37a64792f576ff22eb),(14255,0x2ba3df435d379547a2f466fe22dd),(14265,0x2ba3de235d37844792f366fc22cf),(14275,0x2b93dd135c37734792f266fc22c0),
+(14285,0x2b93dbf35c37624782f166fb22b2),(14295,0x2b93dae35c37514782f066f922a4),(14305,0x2b93d9c35b37404772ef66f82296),(14315,0x2b83d8b35b372f4762ee66f72288)] = true := by
+  decide +kernel
+
+private def c7_39 : run g7 7 65536 4096 cl7 14325 [
+(14325,0x2b83d7935b371e4762ed66f6227a),(14335,0x2b83d6735b370d4752ec66f5226b),(14345,0x2b83d5635a36fc4742eb76f4225d),(14355,0x2b83d4435a36eb4742ea76f3224f),
+(14365,0x2b73d3335a36da4732e976f22241),(14375,0x2b73d2135936ca4732e876f02233),(14385,0x2b73d1035936b94722e776ef2225),(14395,0x2b63cff35836a84722e676ee2217),
+(14405,0x2b63ced35836974712e576ed2209),(14415,0x2b63cdc35836864712e476ec21fb),(14425,0x2b63cca35836754712e376eb21ed),(14435,0x2b53cb9357366546f2e286ea21df)] = true := by
+  decide +kernel
+
+private def c7_40 : run g7 7 65536 4096 cl7 14445 [
+(14445,0x2b63ca7357365446f2e186e921d1),(14455,0x2b53c96357364346e2e086e721c3),(14465,0x2b43c85356363246e2df86e621b5),(14475,0x2b53c73356362146e2de86e521a7),
+(14485,0x2b43c62355361146d2dd96e42199),(14495,0x2b43c50355360046c2dc96e3218b),(14505,0x2b43c3f35535ef46c2db96e2217d),(14515,0x2b33c2e35435df46c2da96e1216f),
+(14525,0x2b43c1c35435ce46a2d9a6e02161),(14535,0x2b33c0b35435bd46a2d8a6df2153),(14545,0x2b33bfa35335ad46a2d7a6dd2146),(14555,0x2b33be8353359c46a2d6a6dc2138)] = true := by
+  decide +kernel
+
+private def c7_41 : run g7 7 65536 4096 cl7 14565 [
+(14565,0x2b23bd7353358b4682d5b6db212a),(14575,0x2b23bc6352357b4682d4b6da211c),(14585,0x2b13bb5352356a4682d3b6d9210e),(14595,0x2b23ba335235594672d2c6d82101),
+(14605,0x2b13b9235135494672d1c6d720f3),(14615,0x2b13b8135135384662d0c6d620e5),(14625,0x2b03b7035035284652cfd6d520d7),(14635,0x2b13b5e35035174652ced6d320ca),
+(14645,0x2b03b4d35035064642cde6d220bc),(14655,0x2b03b3c34f34f64642cce6d120ae),(14665,0x2b03b2b35034e54632cbf6d120a0),(14675,0x2af3b1a34f34d54632caf6cf2093)] = true := by
+  decide +kernel
+
+private def c7_42 : run g7 7 65536 4096 cl7 14685 [
+(14685,0x2b03b0834f34c44632c9f6ce2085),(14695,0x2af3af734e34b44612c906cd2077),(14705,0x2af3ae634e34a34612c806cb206a),(14715,0x2af3ad534d34934602c716cb205c),
+(14725,0x2ae3ac434d34824602c616c9204f),(14735,0x2ae3ab334d347245f2c526c82041),(14745,0x2ad3aa234d346145f2c426c72033),(14755,0x2ad3a9134c345145e2c336c62026),
+(14765,0x2ae3a7f34c344045d2c246c52018),(14775,0x2ad3a6e34b343045d2c146c3200b),(14785,0x2ad3a5d34b342045c2c056c31ffd),(14795,0x2ad3a4c34b340f45c2bf56c11ff0)] = true := by
+  decide +kernel
+
+private def c7_43 : run g7 7 65536 4096 cl7 14805 [
+(14805,0x2ac3a3b34a33ff45b2be66c01fe2),(14815,0x2ac3a2a34a33ee45a2bd76bf1fd5),(14825,0x2ac3a1934a33de45a2bc76be1fc7),(14835,0x2ac3a0834933ce45a2bb86bd1fba),
+(14845,0x2ab39f734933bd45a2ba86bc1fac),(14855,0x2ab39e634933ad4592b996ba1f9f),(14865,0x2ab39d5348339d4582b8a6b91f92),(14875,0x2ab39c4348338c4582b7a6b81f84),
+(14885,0x2aa39b3348337c4572b6b6b71f77),(14895,0x2aa39a2347336c4562b5c6b61f69),(14905,0x2aa3991346335c4552b4d6b51f5c),(14915,0x2aa3980347334b4562b3d6b31f4f)] = true := by
+  decide +kernel
+
+private def c7_44 : run g7 7 65536 4096 cl7 14925 [
+(14925,0x2a93970346333b4552b2e6b31f41),(14935,0x2a9395f345332b4542b1f6b11f34),(14945,0x2a8394e345331b4532b106b01f27),(14955,0x2a8393d345330a4532b006ae1f1a),
+(14965,0x2a8392c34532fa4532af16ae1f0c),(14975,0x2a8391b34432ea4522ae26ad1eff),(14985,0x2a8390a34432da4512ad36ab1ef2),(14995,0x2a838f934332ca4502ac46aa1ee5),
+(15005,0x2a738e934432b94502ab56a91ed7),(15015,0x2a738d834332a94502aa56a81eca),(15025,0x2a638c7343329944f2a966a71ebd),(15035,0x2a638b6342328944f2a876a51eb0)] = true := by
+  decide +kernel
+
+private def c7_45 : run g7 7 65536 4096 cl7 15045 [
+(15045,0x2a638a5342327944e2a786a41ea3),(15055,0x2a53895341326944d2a696a41e95),(15065,0x2a53884341325944d2a5a6a21e88),(15075,0x2a53873340324944c2a4b6a11e7b),
+(15085,0x2a53862341323844b2a3c6a01e6e),(15095,0x2a43852340322844b2a2d69f1e61),(15105,0x2a43841340321844a2a1e69d1e54),(15115,0x2a4383033f320844a2a0f69c1e47),
+(15125,0x2a4381f33f31f84492a0069b1e3a),(15135,0x2a3380f33f31e844829f169a1e2d),(15145,0x2a337fe33e31d844829e26981e20),(15155,0x2a337ed33e31c844729d36971e13),
+(15165,0x2a337dd33e31b844729c46961e06)] = true := by
+  decide +kernel
+
+private def c7_46 : run g7 7 65536 4096 cl7 15175 [
+(15175,0x2a337cc33d31a844629b56951df9),(15185,0x2a337bb33d319844629a66941dec),(15195,0x2a237ab33d318844529976931ddf),(15205,0x2a2379a33c317844529886911dd2),
+(15215,0x2a1378a33b316944429796901dc5),(15225,0x2a1377933b3159444296a68f1db8),(15235,0x2a1376833a3149443295b68e1dab),(15245,0x2a0375833a3139443294c68d1d9e),
+(15255,0x2a1374733a3129441293e68b1d92),(15265,0x2a0373733a3119441292f68a1d85),(15275,0x2a03726339310944129206891d78),(15285,0x29f371633930f944029116881d6b),
+(15295,0x29f370533930e944029026871d5e)] = true := by
+  decide +kernel
+
+private def c7_47 : run g7 7 65536 4096 cl7 15305 [
+(15305,0x29f36f533830da43e28f46861d51),(15315,0x29f36e433830ca43e28e56841d45),(15325,0x29e36d433730ba43e28d66831d38),(15335,0x29e36c333730aa43d28c76821d2b),
+(15345,0x29e36b3337309a43c28b96811d1e),(15355,0x29e36a2336308b43c28aa67f1d12),(15365,0x29d3692336307b43b289b67e1d05),(15375,0x29d3681336306b43b288c67d1cf8),
+(15385,0x29d3671336305b43a287e67b1cec),(15395,0x29d3660334304c43a286f67b1cdf),(15405,0x29c3650334303c439286067a1cd2),(15415,0x29c3640334302c43828526781cc6),
+(15425,0x29c362f333301d43828436771cb9)] = true := by
+  decide +kernel
+
+private def c7_48 : run g7 7 65536 4096 cl7 15435 [
+(15435,0x29b361f333300d43828346761cac),(15445,0x29c360e3332ffd43628266741ca0),(15455,0x29b35fe3322fee43628176741c93),(15465,0x29a35ee3322fde43528096721c87),
+(15475,0x29b35dd3322fce43527fa6711c7a),(15485,0x29a35cd3312fbf43527eb66f1c6e),(15495,0x29a35bd3312faf43427dd66f1c61),(15505,0x29a35ac3312f9f43327ce66d1c55),
+(15515,0x299359c3302f9043227c066c1c48),(15525,0x299358c3302f8043227b166a1c3c),(15535,0x298357c32f2f7143127a366a1c2f),(15545,0x299356b32f2f6143127946681c23),
+(15555,0x298355b32e2f5243027866671c16)] = true := by
+  decide +kernel
+
+private def c7_49 : run g7 7 65536 4096 cl7 15565 [
+(15565,0x298354b32e2f4243027776661c0a),(15575,0x297353b32d2f3342f27696651bfd),(15585,0x298352a32d2f2342e275b6631bf1),(15595,0x297351a32d2f1442e274c6621be5),
+(15605,0x297350a32d2f0442d273e6611bd8),(15615,0x29634fa32c2ef542d272f6601bcc),(15625,0x29634ea32c2ee542c272165f1bbf),(15635,0x29634d932b2ed642c271265e1bb3),
+(15645,0x29634c932b2ec642b270465c1ba7),(15655,0x29634b932b2eb742a26f665a1b9b),(15665,0x29534a932b2ea742a26e765a1b8e),(15675,0x295349932a2e9842926d96581b82),
+(15685,0x29434893292e8942826cb6571b76)] = true := by
+  decide +kernel
+
+private def c7_50 : run g7 7 65536 4096 cl7 15695 [
+(15695,0x29434793292e7942826bc6561b69),(15705,0x29434693292e6a42726ae6551b5d),(15715,0x29334593292e5a42626a06531b51),(15725,0x29434483282e4b42526926521b45),
+(15735,0x29434383272e3c42626836511b39),(15745,0x29334283282e2c42526756501b2c),(15755,0x29334183272e1d424266764f1b20),(15765,0x29334083262e0e423265964d1b14),
+(15775,0x29233f83272dfe423264a64c1b08),(15785,0x29233e83262def422263c64b1afc),(15795,0x29233d83252de0422262e6491af0),(15805,0x29233c83252dd142126206481ae4),
+(15815,0x29133b83252dc142026126471ad8)] = true := by
+  decide +kernel
+
+private def c7_51 : run g7 7 65536 4096 cl7 15825 [
+(15825,0x29133a83242db241f26046451acc),(15835,0x29133983242da342025f56441ac0),(15845,0x29133883232d9441f25e76431ab4),(15855,0x28f33793232d8441e25d96411aa8),
+(15865,0x28f33693232d7541d25cb6411a9b),(15875,0x28f33593222d6641d25bd63f1a90),(15885,0x28f33493222d5741c25af63e1a84),(15895,0x28f33393212d4841b25a163d1a78),
+(15905,0x28e33293212d3941b259363b1a6c),(15915,0x28e33193212d2941a258563a1a60),(15925,0x28e33093212d1a41925776391a54),(15935,0x28e32f93202d0b41925696381a48),
+(15945,0x28d32ea3202cfc418255b6371a3c)] = true := by
+  decide +kernel
+
+private def c7_52 : run g7 7 65536 4096 cl7 15955 [
+(15955,0x28d32da31f2ced418254d6351a30),(15965,0x28d32ca31f2cde417253f6341a24),(15975,0x28d32ba31e2ccf41625316331a18),(15985,0x28d32aa31e2cc041625236311a0d),
+(15995,0x28b329b31d2cb141525156301a01),(16005,0x28b328b31d2ca2415250762f19f5),(16015,0x28b327b31c2c9341424f962e19e9),(16025,0x28b326b31c2c8441424eb62d19dd),
+(16035,0x28a325c31c2c7541324dd62b19d2),(16045,0x28a324c31b2c6641224d062a19c6),(16055,0x28a323c31b2c5741124c262919ba),(16065,0x289322d31a2c4841124b462819ae),
+(16075,0x289321d31a2c3941024a662619a3)] = true := by
+  decide +kernel
+
+private def c7_53 : run g7 7 65536 4096 cl7 16085 [
+(16085,0x289320d31a2c2a41024986251997),(16095,0x28931fd3192c1b40f248a624198b),(16105,0x28831ee3192c0c40e247d6221980),(16115,0x28931de3192bfd40e246f6211974),
+(16125,0x28831cf3192bee40d24616201968),(16135,0x28831bf3182bdf40d245361e195d),(16145,0x28831af3172bd140b244661d1951),(16155,0x28731a03172bc240b243861b1946),
+(16165,0x28731903162bb340b242a61b193a),(16175,0x28631813162ba440a241c61a192e),(16185,0x28631713162b95409240f6181923),(16195,0x28631613162b8640924016171917),
+(16205,0x28631523152b7840823f3615190c)] = true := by
+  decide +kernel
+
+private def c7_54 : run g7 7 65536 4096 cl7 16215 [
+(16215,0x28631423142b6940723e66141900),(16225,0x28531333142b5a40723d861318f5),(16235,0x28531233142b4b40723ca61218e9),(16245,0x28431143142b3c40523bd61018de),
+(16255,0x28431043132b2e40523af60f18d2),(16265,0x28430f53132b1f40423a260e18c7),(16275,0x28430e53122b10404239460c18bc),(16285,0x28330d63112b02403238660b18b0),
+(16295,0x28330c63112af3402237960a18a5),(16305,0x28330b73112ae4402236b6091899),(16315,0x28230a83112ad5401235e607188e),(16325,0x28230983102ac740123506061883),
+(16335,0x28230893102ab840023436051877)] = true := by
+  decide +kernel
+
+private def c7_55 : run g7 7 65536 4096 cl7 16345 [
+(16345,0x282307930f2aaa3ff2335603186c),(16355,0x281306a30f2a9b3fe23286021861),(16365,0x281305b30f2a8c3fe231a6011855),(16375,0x281304b30e2a7e3fd230d600184a),
+(16385,0x280303c30e2a6f3fd22ff5fe183f),(16395,0x281302c30d2a613fc22f25fc1834),(16405,0x280301d30d2a523fb22e55fc1828),(16415,0x27f300e30d2a433fb22d75fa181d),
+(16425,0x27f2fff30c2a353fa22ca5f91812),(16435,0x27f2fef30c2a263fa22bc5f71807),(16445,0x27f2fe030b2a183f922af5f617fc),(16455,0x27e2fd130b2a093f822a25f517f0),
+(16465,0x27e2fc130a29fb3f822945f417e5),(16475,0x27e2fb230a29ec3f722875f217da)] = true := by
+  decide +kernel
+
+private def c7_56 : run g7 7 65536 4096 cl7 16485 [
+(16485,0x27d2fa330929de3f6227a5f117cf),(16495,0x27d2f9430929cf3f6226c5f017c4),(16505,0x27d2f8430929c13f5225f5ee17b9),(16515,0x27d2f7530929b23f422525ed17ae),
+(16525,0x27c2f6630829a43f322455eb17a3),(16535,0x27c2f5730729963f322375ea1798),(16545,0x27b2f4830729873f2222a5e9178d),(16555,0x27c2f3830629793f1221d5e71782),
+(16565,0x27b2f29307296a3f022105e61777),(16575,0x27b2f1a306295c3f122025e5176c),(16585,0x27a2f0b305294e3f021f55e31761),(16595,0x27a2efc305293f3ef21e85e21756),
+(16605,0x27a2eed30429313ee21db5e1174b),(16615,0x2792ede30429233ed21ce5e01740)] = true := by
+  decide +kernel
+
+private def c7_57 : run g7 7 65536 4096 cl7 16625 [
+(16625,0x2792ecf30429143ec21c15de1735),(16635,0x2782ec030329063ed21b35dd172a),(16645,0x2792eb030328f83ec21a65dc171f),(16655,0x2792ea130228ea3eb21995db1714),
+(16665,0x2782e9230228db3ea218c5d91709),(16675,0x2782e8330128cd3ea217f5d816fe),(16685,0x2782e7430128bf3e921725d616f4),(16695,0x2772e6530028b13e821655d516e9),
+(16705,0x2772e5630028a23e821585d416de),(16715,0x2772e4730028943e7214b5d316d3),(16725,0x2762e382ff28863e6213e5d116c8),(16735,0x2762e292ff28783e621315cf16be),
+(16745,0x2762e1a2fe286a3e521245ce16b3),(16755,0x2762e0b2fe285b3e421175cd16a8)] = true := by
+  decide +kernel
+
+private def c7_58 : run g7 7 65536 4096 cl7 16765 [
+(16765,0x2742dfd2fe284d3e4210a5cc169d),(16775,0x2742dee2fd283f3e320fd5ca1693),(16785,0x2742ddf2fd28313e220f05c91688),(16795,0x2742dd02fc28233e220e35c8167d),
+(16805,0x2742dc12fc28153e120d65c61673),(16815,0x2732db22fb28073e120c95c51668),(16825,0x2732da32fb27f93e020bc5c4165d),(16835,0x2732d942fa27eb3df20b05c21653),
+(16845,0x2732d852fb27dc3de20a35c11648),(16855,0x2722d772fa27ce3de20965c0163d),(16865,0x2722d682fa27c03dd20895be1633),(16875,0x2712d592f927b23dd207c5bd1628),
+(16885,0x2712d4a2f927a43dc206f5bb161e),(16895,0x2712d3b2f827963db20635bb1613)] = true := by
+  decide +kernel
+
+private def c7_59 : run g7 7 65536 4096 cl7 16905 [
+(16905,0x2702d2d2f827883da20565b91609),(16915,0x2702d1e2f8277a3da20495b815fe),(16925,0x2702d0f2f7276c3d9203c5b615f4),(16935,0x2702d002f7275e3d820305b515e9),
+(16945,0x26f2cf22f527513d720235b315df),(16955,0x26f2ce32f527433d720165b215d4),(16965,0x26f2cd42f527353d720095b115ca),(16975,0x26f2cc52f427273d51ffd5b015bf),
+(16985,0x26e2cb72f427193d51ff05ae15b5),(16995,0x26e2ca82f4270b3d51fe35ac15ab),(17005,0x26e2c992f326fd3d31fd75ac15a0),(17015,0x26d2c8b2f326ef3d31fca5aa1596),
+(17025,0x26d2c7c2f326e13d31fbd5a9158b),(17035,0x26c2c6e2f226d43d11fb15a71581)] = true := by
+  decide +kernel
+
+private def c7_60 : run g7 7 65536 4096 cl7 17045 [
+(17045,0x26c2c5f2f126c63d11fa45a61577),(17055,0x26c2c502f126b83d01f985a5156c),(17065,0x26b2c422f126aa3cf1f8b5a31562),(17075,0x26b2c332f1269c3cf1f7e5a21558),
+(17085,0x26a2c252ef268f3ce1f725a0154e),(17095,0x26a2c162ef26813ce1f655a01543),(17105,0x26b2c072ef26733cd1f5959e1539),(17115,0x26a2bf92ef26653cc1f4c59c152f),
+(17125,0x26a2bea2ee26583cb1f4059b1525),(17135,0x2692bdc2ee264a3cb1f3359a151a),(17145,0x2692bcd2ed263c3ca1f275991510),(17155,0x2682bbf2ec262f3ca1f1a5971506),
+(17165,0x2692bb02ec26213c91f0e59614fc),(17175,0x2682ba22ec26133c71f0259414f2)] = true := by
+  decide +kernel
+
+private def c7_61 : run g7 7 65536 4096 cl7 17185 [
+(17185,0x2682b932eb26063c71ef559314e8),(17195,0x2672b852eb25f83c61ee959214dd),(17205,0x2672b762eb25ea3c61edc59114d3),(17215,0x2672b682ea25dd3c51ed058f14c9),
+(17225,0x2662b5a2ea25cf3c41ec458e14bf),(17235,0x2662b4b2e925c23c41eb758c14b5),(17245,0x2662b3d2e925b43c31eab58b14ab),(17255,0x2662b2e2e925a63c31e9e58914a1),
+(17265,0x2652b202e825993c21e925881497),(17275,0x2642b122e8258b3c11e86587148d),(17285,0x2652b032e7257e3c01e7a5851483),(17295,0x2642af52e725703c01e6d5841479),
+(17305,0x2632ae72e625633bf1e61583146f),(17315,0x2642ad82e625553be1e555811465)] = true := by
+  decide +kernel
+
+private def c7_62 : run g7 7 65536 4096 cl7 17325 [
+(17325,0x2632aca2e525483be1e48580145b),(17335,0x2632abc2e5253a3bd1e3c57f1451),(17345,0x2632aad2e4252d3bc1e3057d1447),(17355,0x2622a9f2e4251f3bb1e2457c143d),
+(17365,0x2622a912e325123ba1e1857a1434),(17375,0x2612a832e325043bb1e0b579142a),(17385,0x2622a742e324f73ba1dff5771420),(17395,0x2612a662e224ea3b91df35761416),
+(17405,0x2602a582e224dc3b81de7575140c),(17415,0x2602a4a2e124cf3b71ddb5741402),(17425,0x25f2a3c2e024c23b61dcf57213f9),(17435,0x2602a2d2e024b43b51dc357013ef),
+(17445,0x25f2a1f2e024a73b51db756f13e5),(17455,0x25f2a112e024993b51daa56e13db),(17465,0x25e2a032df248c3b41d9e56c13d2)] = true := by
+  decide +kernel
+
+private def c7_63 : run g7 7 65536 4096 cl7 17475 [
+(17475,0x25e29f52de247f3b31d9256b13c8),(17485,0x25e29e72de24723b31d8656a13be),(17495,0x25e29d82de24643b21d7a56913b4),(17505,0x25e29ca2dd24573b11d6e56713ab),
+(17515,0x25d29bc2dc244a3b01d6256613a1),(17525,0x25d29ae2dd243c3b01d565641397),(17535,0x25c29a02dc242f3af1d4a562138e),(17545,0x25c29922db24223ae1d3e5611384),
+(17555,0x25c29842db24153ae1d3255f137b),(17565,0x25b29762da24083ad1d2655e1371),(17575,0x25b29682da23fa3ad1d1a55d1367),(17585,0x25b295a2da23ed3ab1d0f55b135e),
+(17595,0x25a294c2d923e03aa1d0355b1354),(17605,0x25a293e2d823d33aa1cf7559134b),(17615,0x25a29302d823c63a91ceb5581341)] = true := by
+  decide +kernel
+
+private def c7_64 : run g7 7 65536 4096 cl7 17625 [
+(17625,0x25929222d723b93a91cdf5561338),(17635,0x25929142d723ac3a81cd3555132e),(17645,0x25929062d7239e3a71cc75531325),(17655,0x25828f82d723913a61cbc552131b),
+(17665,0x25828ea2d623843a51cb05501312),(17675,0x25828dc2d623773a51ca454f1308),(17685,0x25828ce2d5236a3a41c9854e12ff),(17695,0x25728c02d4235d3a41c8c54d12f5),
+(17705,0x25628b32d423503a21c8154b12ec),(17715,0x25628a52d423433a21c7554912e3),(17725,0x25628972d323363a21c6954812d9),(17735,0x25628892d323293a11c5d54712d0),
+(17745,0x255287b2d2231c3a01c5254612c6),(17755,0x255286d2d2230f39f1c4654412bd),(17765,0x25428602d1230239f1c3a54212b4)] = true := by
+  decide +kernel
+
+private def c7_65 : run g7 7 65536 4096 cl7 17775 [
+(17775,0x25428522d122f539d1c2f54212aa),(17785,0x25428442d022e839d1c2354012a1),(17795,0x25428362d022db39d1c1753e1298),(17805,0x25428282d022ce39b1c0c53d128f),
+(17815,0x253281b2cf22c139b1c0053c1285),(17825,0x253280d2ce22b539b1bf453a127c),(17835,0x25227ff2ce22a83991be95391273),(17845,0x25227f12cd229b3991bdd537126a),
+(17855,0x25127e42cd228e3981bd25351261),(17865,0x25127d62cd22813981bc65351257),(17875,0x25127c82cc22743961bbb533124e),(17885,0x25027bb2cb22683961baf5321245),
+(17895,0x25027ad2cb225b3951ba4530123c),(17905,0x250279f2cb224e3951b9852f1233),(17915,0x24f27922ca22413931b8d52d122a)] = true := by
+  decide +kernel
+
+private def c7_66 : run g7 7 65536 4096 cl7 17925 [
+(17925,0x24f27842ca22343931b8152c1221),(17935,0x24f27762c922283921b7652b1217),(17945,0x24e27692c9221b3921b6a52a120e),(17955,0x24e275b2c8220e3911b5f5281205),
+(17965,0x24e274e2c822013911b5352711fc),(17975,0x24e27402c721f538f1b4852511f3),(17985,0x24d27332c721e838e1b3d52411ea),(17995,0x24d27252c721db38e1b3152211e1),
+(18005,0x24d27172c621cf38d1b2652111d8),(18015,0x24c270a2c521c238d1b1a52011cf),(18025,0x24c26fc2c521b538c1b0f51e11c6),(18035,0x24b26ef2c421a938b1b0451d11bd),
+(18045,0x24c26e12c4219c38b1af851b11b4),(18055,0x24b26d42c4218f38a1aed51a11ab),(18065,0x24b26c62c321833891ae251811a3)] = true := by
+  decide +kernel
+
+private def c7_67 : run g7 7 65536 4096 cl7 18075 [
+(18075,0x24a26b92c321763891ad6516119a),(18085,0x24926ac2c2216a3881acb5151191),(18095,0x24a269e2c2215d3871ac05141188),(18105,0x24926912c121513861ab5513117f),
+(18115,0x24926832c121443861aa95111176),(18125,0x24826762c021383851a9e510116d),(18135,0x24926682c0212b3841a9350e1165),(18145,0x248265b2c0211e3831a8850d115c),
+(18155,0x247264e2bf21123821a7d50b1153),(18165,0x24726402be21063811a7250a114a),(18175,0x24726332be20f93811a665091141),(18185,0x24626262bd20ed3801a5b5071139),
+(18195,0x24626182bd20e037f1a505061130),(18205,0x246260b2bc20d437f1a455051127),(18215,0x24525fe2bc20c737e1a3a502111f)] = true := by
+  decide +kernel
+
+private def c7_68 : run g7 7 65536 4096 cl7 18225 [
+(18225,0x24525f02bb20bb37d1a2f5011116),(18235,0x24525e32bc20ae37c1a24500110d),(18245,0x24425d62bb20a237b1a194ff1104),(18255,0x24425c92ba209637b1a0e4fd10fc),
+(18265,0x24425bb2ba208937a1a034fc10f3),(18275,0x24325ae2b9207d37919f84fa10eb),(18285,0x24325a12b8207137919ec4f910e2),(18295,0x24225942b9206437919e14f810d9),
+(18305,0x24225872b8205837819d64f610d1),(18315,0x24225792b7204c37619cc4f510c8),(18325,0x242256c2b7203f37519c14f310c0),(18335,0x241255f2b6203337519b64f210b7),
+(18345,0x24125522b6202737419ab4f010af),(18355,0x24025452b5201b37319a04ef10a6),(18365,0x24025382b5200e37319954ed109e),(18375,0x240252a2b52002372198a4ec1095)] = true := by
+  decide +kernel
+
+private def c7_69 : run g7 7 65536 4096 cl7 18385 [
+(18385,0x240251d2b41ff6371197f4ea108d),(18395,0x23f25102b31fea37119744e91084),(18405,0x23f25032b21fde37019694e8107c),(18415,0x23e24f62b31fd1370195e4e71073),
+(18425,0x23e24e92b21fc536e19544e5106b),(18435,0x23e24dc2b21fb936e19494e41062),(18445,0x23d24cf2b11fad36d193e4e2105a),(18455,0x23d24c22b01fa136c19334e01052),
+(18465,0x23c24b52b01f9536c19284e01049),(18475,0x23c24a82af1f8936a191e4de1041),(18485,0x23c249b2af1f7d36a19134dc1039),(18495,0x23b248e2af1f7036919084db1030),
+(18505,0x23b24812ae1f6436918fd4da1028),(18515,0x23b24742ae1f5836718f34d81020),(18525,0x23b24672ad1f4c36718e84d71017),(18535,0x23a245a2ad1f4036718dd4d5100f)] = true := by
+  decide +kernel
+
+private def c7_70 : run g7 7 65536 4096 cl7 18545 [
+(18545,0x23a244d2ac1f3436518d34d41007),(18555,0x23a24402ac1f2836518c84d20fff),(18565,0x23924332ab1f1c36418bd4d10ff6),(18575,0x23824272ab1f1036318b34d00fee),
+(18585,0x238241a2aa1f0436318a84ce0fe6),(18595,0x238240d2aa1ef8362189d4cd0fde),(18605,0x23824002a91eec36118934cb0fd6),(18615,0x23723f32a91ee036018884ca0fcd),
+(18625,0x23723e62a91ed435f187e4c90fc5),(18635,0x23723d92a71ec935f18734c70fbd),(18645,0x23623cd2a71ebd35e18694c60fb5),(18655,0x23623c02a61eb135d185e4c40fad),
+(18665,0x23623b32a61ea535d18534c30fa5),(18675,0x23523a62a61e9935c18494c10f9d),(18685,0x234239a2a51e8d35b183e4bf0f95),(18695,0x234238d2a51e8135a18344be0f8d)] = true := by
+  decide +kernel
+
+private def c7_71 : run g7 7 65536 4096 cl7 18705 [
+(18705,0x23423802a41e7635a18294be0f84),(18715,0x23423732a31e6a359181f4bc0f7c),(18725,0x23323672a31e5e35818154bb0f74),(18735,0x233235a2a31e52357180a4b90f6c),
+(18745,0x233234d2a31e4635618004b80f64),(18755,0x23223412a11e3b35617f54b60f5c),(18765,0x23223342a11e2f35517eb4b50f54),(18775,0x23223272a11e2335517e04b30f4d),
+(18785,0x231231b2a11e1735417d64b10f45),(18795,0x231230e29f1e0c35217cc4b00f3d),(18805,0x231230129f1e0035217c14ae0f35),(18815,0x23022f529f1df435117b74ad0f2d),
+(18825,0x23022e829e1de935017ad4ac0f25),(18835,0x22f22dc29e1ddd35017a24aa0f1d),(18845,0x22f22cf29e1dd134f17984a90f15),(18855,0x22f22c229c1dc634e178e4a80f0d)] = true := by
+  decide +kernel
+
+private def c7_72 : run g7 7 65536 4096 cl7 18865 [
+(18865,0x22e22b629c1dba34d17844a60f06),(18875,0x22e22a929c1dae34d17794a40efe),(18885,0x22d229d29b1da334c176f4a30ef6),(18895,0x22d229029b1d9734b17654a20eee),
+(18905,0x22d228429a1d8c34a175b4a10ee6),(18915,0x22d227729a1d8034a175049e0edf),(18925,0x22c226b29a1d74349174649d0ed7),(18935,0x22c225e2991d69348173c49c0ecf),
+(18945,0x22b22522991d5d347173249b0ec7),(18955,0x22b22452981d5234617284990ec0),(18965,0x22b22392981d46345171e4980eb8),(18975,0x22a222d2971d3b34517134970eb0),
+(18985,0x22a22202971d2f34517094950ea8),(18995,0x22922142961d2434416ff4930ea1),(19005,0x22922072961d1834316f54920e99),(19015,0x22921fb2951d0d34216eb4900e92)] = true := by
+  decide +kernel
+
+private def c7_73 : run g7 7 65536 4096 cl7 19025 [
+(19025,0x22821ef2951d0134116e148f0e8a),(19035,0x22821e22941cf634016d748e0e82),(19045,0x22821d62931ceb34016cd48c0e7b),(19055,0x22721ca2931cdf33f16c348b0e73),
+(19065,0x22721bd2921cd433e16b94890e6c),(19075,0x22621b12921cc833d16af4880e64),(19085,0x22621a52911cbd33c16a54870e5c),(19095,0x22621982911cb233c169b4850e55),
+(19105,0x226218c2911ca633b16914840e4d),(19115,0x22521802901c9b33a16874820e46),(19125,0x224217428f1c9033a167d4810e3e),(19135,0x225216728f1c84339167347f0e37),
+(19145,0x224215b28e1c79338166947e0e2f),(19155,0x223214f28e1c6e338165f47c0e28),(19165,0x223214328d1c63337165547c0e20),(19175,0x222213728d1c57336164b47a0e19),
+(19185,0x223212a28c1c4c33516424780e12)] = true := by
+  decide +kernel
+
+private def c7_74 : run g7 7 65536 4096 cl7 19195 [
+(19195,0x222211e28c1c4133416384770e0a),(19205,0x222211228b1c36333162e4750e03),(19215,0x221210628b1c2a33316244740dfb),(19225,0x22120fa28a1c1f332161a4730df4),
+(19235,0x22020ee28a1c1433216104710ded),(19245,0x22120e12891c0933016074700de5),(19255,0x22020d52881bfe33015fd46e0dde),(19265,0x22020c92881bf332f15f346d0dd7),
+(19275,0x21f20bd2881be732e15e946c0dcf),(19285,0x21f20b12871bdc32d15e046a0dc8),(19295,0x21e20a52871bd132c15d64680dc1),(19305,0x21e20992861bc632c15cc4670dba),
+(19315,0x21e208d2861bbb32b15c34660db2),(19325,0x21d20812851bb032a15b94640dab),(19335,0x21d20752841ba532a15af4630da4),(19345,0x21d20692841b9a32815a64610d9d),
+(19355,0x21c205d2831b8f328159c4600d95)] = true := by
+  decide +kernel
+
+private def c7_75 : run g7 7 65536 4096 cl7 19365 [
+(19365,0x21c20512831b84327159245f0d8e),(19375,0x21b20452821b79326158945d0d87),(19385,0x21b20392821b6e326157f45b0d80),(19395,0x21b202d2811b63325157545a0d79),
+(19405,0x21b20212811b58324156c4580d72),(19415,0x21a20152801b4d32315624580d6a),(19425,0x21a20092801b4232215594560d63),(19435,0x2191ffe27f1b37322154f4550d5c),
+(19445,0x2181ff227f1b2c32115464530d55),(19455,0x2181fe627e1b21320153c4520d4e),(19465,0x2181fda27e1b1631f15334500d47),(19475,0x2181fce27e1b0b31f152944f0d40),
+(19485,0x2181fc227d1b0031d152044d0d39),(19495,0x2171fb627d1af531d151644c0d32),(19505,0x2161fab27c1aeb31c150d44a0d2b),(19515,0x2161f9f27b1ae031c15034490d24),
+(19525,0x2161f9327b1ad531a14fa4470d1d)] = true := by
+  decide +kernel
+
+private def c7_76 : run g7 7 65536 4096 cl7 19535 [
+(19535,0x2161f8727a1aca31a14f04460d16),(19545,0x2151f7c27a1abf31914e74450d0f),(19555,0x2141f702791ab531814de4430d08),(19565,0x2141f642791aaa31814d44420d01),
+(19575,0x2141f582781a9f31714cb4410cfa),(19585,0x2131f4d2781a9431614c143f0cf3),(19595,0x2131f412781a8931514b843e0cec),(19605,0x2131f352761a7f31414af43d0ce5),
+(19615,0x2121f2a2761a7431414a543b0cde),(19625,0x2121f1e2761a69313149c4390cd8),(19635,0x2121f122751a5f31214934380cd1),(19645,0x2111f072751a54311148a4360cca),
+(19655,0x2111efb2741a4931114804350cc3),(19665,0x2111eef2731a3f31014774340cbc),(19675,0x2101ee42731a3430f146e4330cb5),(19685,0x2101ed82731a2930e14654300caf),
+(19695,0x20f1ecd2721a1f30e145b42f0ca8),(19705,0x20f1ec12721a1430d145242e0ca1)] = true := by
+  decide +kernel
+
+private def c7_77 : run g7 7 65536 4096 cl7 19715 [
+(19715,0x20f1eb52711a0930c144942d0c9a),(19725,0x20e1eaa27019ff30b144042c0c93),(19735,0x20e1e9e27019f430a143742a0c8d),(19745,0x20d1e9326f19ea30a142d4280c86),
+(19755,0x20d1e8726f19df30914244270c7f),(19765,0x20c1e7c26e19d5308141b4250c79),(19775,0x20c1e7026e19ca30714124240c72),(19785,0x20c1e6526d19c030614094230c6b),
+(19795,0x20c1e5926d19b530514004210c65),(19805,0x20b1e4e26c19ab30513f74200c5e),(19815,0x20b1e4226c19a030413ee41f0c57),(19825,0x20a1e3726b199630313e541d0c51),
+(19835,0x20a1e2b26b198b30213dc41c0c4a),(19845,0x20a1e2026a198130213d241b0c43),(19855,0x2091e1526a197630113c94190c3d),(19865,0x2091e09269196c30113c04180c36),
+(19875,0x2081dfe269196130013b74160c30),(19885,0x2071df326819572ff13ae4150c29)] = true := by
+  decide +kernel
+
+private def c7_78 : run g7 7 65536 4096 cl7 19895 [
+(19895,0x2081de7267194d2fd13a64130c23),(19905,0x2071ddc26719422fd139d4120c1c),(19915,0x2061dd126619382fc13944100c16),(19925,0x2071dc5266192e2fb138b40f0c0f),
+(19935,0x2061dba26619232fa138240d0c09),(19945,0x2051daf26519192fa137940c0c02),(19955,0x2061da3264190f2f9137040a0bfc),(19965,0x2051d9826419042f813674090bf5),
+(19975,0x2041d8d26318fa2f8135e4080bef),(19985,0x2041d8226318f02f713554070be8),(19995,0x2041d7626318e52f6134c4050be2),(20005,0x2031d6b26218db2f513444040bdb),
+(20015,0x2031d6026118d12f4133b4020bd5),(20025,0x2021d5526118c72f413324010bcf),(20035,0x2031d4926018bd2f313294000bc8),(20045,0x2021d3e26018b22f313203fe0bc2),
+(20055,0x2011d3325f18a82f113183fc0bbc),(20065,0x2011d2825f189e2f0130f3fb0bb5)] = true := by
+  decide +kernel
+
+private def c7_79 : run g7 7 65536 4096 cl7 20075 [
+(20075,0x2001d1d25e18942f013063fa0baf),(20085,0x2001d1225d188a2ef12fd3f80ba9),(20095,0x1ff1d0725e187f2ee12f53f70ba2),(20105,0x2001cfb25d18752ed12ec3f60b9c),
+(20115,0x1ff1cf025c186b2ed12e33f40b96),(20125,0x1ff1ce525c18612eb12db3f20b90),(20135,0x1fe1cda25b18572eb12d23f20b89),(20145,0x1fe1ccf25a184d2ea12c93f00b83),
+(20155,0x1fd1cc425a18432e912c13ee0b7d),(20165,0x1fd1cb925918392e912b83ed0b77),(20175,0x1fd1cae259182f2e812af3ec0b70),(20185,0x1fc1ca325818252e712a73eb0b6a),
+(20195,0x1fc1c98257181b2e6129e3e90b64),(20205,0x1fb1c8d25718112e512963e70b5e),(20215,0x1fb1c8225618072e5128d3e60b58),(20225,0x1fb1c7725617fd2e412843e50b51),
+(20235,0x1fa1c6c25517f32e3127c3e40b4b),(20245,0x1fa1c6125517e92e312733e20b45),(20255,0x1fa1c5625417df2e1126b3e10b3f)] = true := by
+  decide +kernel
+
+private def c7_80 : run g7 7 65536 4096 cl7 20265 [
+(20265,0x1f91c4b25417d52e112623df0b39),(20275,0x1f91c4025317cb2e0125a3de0b33),(20285,0x1f91c3525317c12df12513dc0b2d),(20295,0x1f71c2b25317b72de12493db0b27),
+(20305,0x1f71c2025217ad2de12403d90b21),(20315,0x1f71c1525217a32dd12383d80b1b),(20325,0x1f71c0a25117992dc122f3d60b15),(20335,0x1f61bff25017902db12273d50b0f),
+(20345,0x1f61bf425017862da121f3d40b09),(20355,0x1f61be924f177c2da12163d20b03),(20365,0x1f51bdf24f17722d9120e3d10afd),(20375,0x1f51bd424f17682d812053cf0af7),
+(20385,0x1f41bc924e175e2d711fd3ce0af1),(20395,0x1f41bbe24d17552d611f53cd0aeb),(20405,0x1f41bb324d174b2d611ec3cb0ae5),(20415,0x1f31ba924c17412d511e43ca0adf),
+(20425,0x1f31b9e24c17372d411dc3c90ad9),(20435,0x1f31b9324b172e2d411d33c80ad3),(20445,0x1f21b8924a17242d311cb3c60acd)] = true := by
+  decide +kernel
+
+private def c7_81 : run g7 7 65536 4096 cl7 20455 [
+(20455,0x1f11b7e24a171a2d211c33c50ac7),(20465,0x1f11b7324917112d111ba3c40ac1),(20475,0x1f11b6824917072d011b23c20abb),(20485,0x1f01b5e24916fd2cf11aa3c00ab6),
+(20495,0x1f01b5324716f42ce11a23bf0ab0),(20505,0x1ef1b4924716ea2cd119a3be0aaa),(20515,0x1ef1b3e24716e02cd11913bd0aa4),(20525,0x1ef1b3324616d72cc11893bb0a9e),
+(20535,0x1ee1b2924616cd2cb11813ba0a98),(20545,0x1ee1b1e24616c32ca11793b80a93),(20555,0x1ee1b1324416ba2c911713b70a8d),(20565,0x1ed1b0924416b02ca11683b60a87),
+(20575,0x1ed1afe24316a72c911603b50a81),(20585,0x1ec1af4243169d2c811583b30a7c),(20595,0x1ec1ae924216942c711503b10a76),(20605,0x1eb1adf242168a2c611483b00a70),
+(20615,0x1eb1ad424216802c511403af0a6a),(20625,0x1eb1aca24116772c411383ad0a65),(20635,0x1eb1abf241166d2c311303ac0a5f)] = true := by
+  decide +kernel
+
+private def c7_82 : run g7 7 65536 4096 cl7 20645 [
+(20645,0x1ea1ab524016642c211283ab0a59),(20655,0x1ea1aaa240165a2c211203a90a54),(20665,0x1e91aa023f16512c111183a80a4e),(20675,0x1e91a9523e16482c011103a70a48),
+(20685,0x1e81a8b23e163e2bf11083a50a43),(20695,0x1e91a8023d16352be11003a40a3d),(20705,0x1e81a7623d162b2be10f83a20a38),(20715,0x1e71a6c23c16222bd10f03a10a32),
+(20725,0x1e71a6123c16182bc10e83a00a2c),(20735,0x1e61a5723b160f2bb10e039e0a27),(20745,0x1e71a4c23a16062bb10d839d0a21),(20755,0x1e61a4223a15fc2ba10d039b0a1c),
+(20765,0x1e51a3823915f32b910c839a0a16),(20775,0x1e51a2d23815ea2b910c03990a11),(20785,0x1e51a2323915e02b810b83980a0b),(20795,0x1e41a1923815d72b710b03960a06),
+(20805,0x1e31a0f23715ce2b710a83950a00),(20815,0x1e31a0423715c42b510a139309fb),(20825,0x1e319fa23615bb2b4109939209f5),(20835,0x1e219f023615b22b4109139009f0)] = true := by
+  decide +kernel
+
+private def c7_83 : run g7 7 65536 4096 cl7 20845 [
+(20845,0x1e219e523515a92b3108939009ea),(20855,0x1e219db235159f2b2108138e09e5),(20865,0x1e119d123415962b2107938d09df),(20875,0x1e119c7233158d2b0107238b09da),
+(20885,0x1e019bd23315842b0106a38b09d4),(20895,0x1e019b2232157b2af106238909cf),(20905,0x1e019a823215712af105a38709ca),(20915,0x1df199e23215682ad105338609c4),
+(20925,0x1df1994231155f2ad104b38509bf),(20935,0x1de198a23015562ac104338309ba),(20945,0x1de198022f154d2ab103c38209b4),(20955,0x1de197522f15442aa103438009af),
+(20965,0x1de196b22e153b2aa102c37f09aa),(20975,0x1dd196122e15322a8102537e09a4),(20985,0x1dd195722e15282a8101d37c099f),(20995,0x1dc194d22d151f2a7101537b099a),
+(21005,0x1dc194322d15162a6100e37a0994),(21015,0x1db193922c150d2a61006379098f),(21025,0x1db192f22c15042a50ffe377098a),(21035,0x1da192522b14fb2a40ff73750985)] = true := by
+  decide +kernel
+
+private def c7_84 : run g7 7 65536 4096 cl7 21045 [
+(21045,0x1da191b22a14f22a30fef375097f),(21055,0x1d9191122a14e92a20fe8373097a),(21065,0x1d9190722914e02a20fe03720975),(21075,0x1d918fd22914d72a00fd93700970),
+(21085,0x1d818f322814ce2a00fd1370096a),(21095,0x1d818e922814c52a00fc936e0965),(21105,0x1d718df22714bc29e0fc236d0960),(21115,0x1d718d522714b329e0fba36b095b),
+(21125,0x1d718cb22514ab29d0fb336a0956),(21135,0x1d618c122514a229d0fab3680951),(21145,0x1d618b7224149929b0fa4368094b),(21155,0x1d618ad224149029a0f9d3660946),
+(21165,0x1d618a3224148729a0f953650941),(21175,0x1d4189a223147e2990f8e363093c),(21185,0x1d4189022314752980f863620937),(21195,0x1d41886222146c2970f7f3600932),
+(21205,0x1d3187c22114642970f7735f092d),(21215,0x1d31872221145b2960f7035e0928),(21225,0x1d3186822014522950f6935c0923),(21235,0x1d2185f22014492950f6135b091e),
+(21245,0x1d2185522014402940f5a35a0919)] = true := by
+  decide +kernel
+
+private def c7_85 : run g7 7 65536 4096 cl7 21255 [
+(21255,0x1d1184b21e14382920f533580914),(21265,0x1d1184121e142f2920f4b357090f),(21275,0x1d0183821e14262910f44356090a),(21285,0x1d0182e21e141d2900f3d3540905),
+(21295,0x1d0182421c14152900f353530900),(21305,0x1d0181a21c140c28f0f2e35208fb),(21315,0x1cf181121c140328e0f2735008f6),(21325,0x1ce180721b13fb28d0f2034f08f1),
+(21335,0x1ce17fd21a13f228d0f1834e08ec),(21345,0x1cd17f421a13e928c0f1134d08e7),(21355,0x1cd17ea21913e128b0f0a34b08e2),(21365,0x1cd17e021913d828a0f0334a08dd),
+(21375,0x1cc17d721913cf2890efc34908d8),(21385,0x1cc17cd21713c72890ef434808d3),(21395,0x1cc17c321713be2880eed34708ce),(21405,0x1cb17ba21713b52870ee634508c9),
+(21415,0x1cb17b021613ad2860edf34308c5),(21425,0x1ca17a721613a42850ed834208c0),(21435,0x1ca179d215139c2840ed134108bb),(21445,0x1ca179321513932840ec934008b6),
+(21455,0x1c9178a214138b2830ec233f08b1)] = true := by
+  decide +kernel
+
+private def c7_86 : run g7 7 65536 4096 cl7 21465 [
+(21465,0x1c9178021413822820ebb33e08ac),(21475,0x1c81777212137a2820eb433b08a8),(21485,0x1c8176d21213712810ead33a08a3),(21495,0x1c7176421113692800ea6339089e),
+(21505,0x1c7175a211136027f0e9f3380899),(21515,0x1c71751210135827e0e983370894),(21525,0x1c71747210134f27d0e913350890),(21535,0x1c6173e20f134727d0e8a334088b),
+(21545,0x1c6173420f133e27c0e833330886),(21555,0x1c5172b20e133627b0e7c3320881),(21565,0x1c4172220d132e27a0e75330087d),(21575,0x1c4171820d132527a0e6e32f0878),
+(21585,0x1c4170f20d131d2790e6732e0873),(21595,0x1c4170520d13142780e6032c086f),(21605,0x1c316fc20c130c2770e5932b086a),(21615,0x1c216f320b13042770e5232a0865),
+(21625,0x1c216e920b12fb2760e4b3280861),(21635,0x1c216e020a12f32750e44327085c),(21645,0x1c116d720912eb2750e3d3260857),(21655,0x1c116cd20912e22730e373240853),
+(21665,0x1c016c420912da2720e30324084e),(21675,0x1c016bb20812d22720e293230849)] = true := by
+  decide +kernel
+
+private def c7_87 : run g7 7 65536 4096 cl7 21685 [
+(21685,0x1c016b120712ca2710e223210845),(21695,0x1bf16a820712c12700e1b3200840),(21705,0x1bf169f20612b92700e1431e083c),(21715,0x1be169620512b126f0e0d31d0837),
+(21725,0x1be168c20512a926e0e0731b0833),(21735,0x1be168320512a026d0e0031b082e),(21745,0x1bd167a204129826c0df931a0829),(21755,0x1bc1671203129026c0df23180825),
+(21765,0x1bd1667203128826a0dec3170820),(21775,0x1bc165e202128026a0de5315081c),(21785,0x1bc165520212772690dde3150817),(21795,0x1bb164c202126f2690dd73130813),
+(21805,0x1bb164320112672670dd1312080e),(21815,0x1ba163a200125f2670dca310080a),(21825,0x1ba163020012572660dc33100805),(21835,0x1ba16271ff124f2650dbd30e0801),
+(21845,0x1b9161e1fe12472640db630d07fc),(21855,0x1b916151fe123f2640daf30b07f8),(21865,0x1b8160c1fd12372630da930a07f4),(21875,0x1b816031fd122e2620da230907ef),
+(21885,0x1b715fa1fd12262620d9b30707eb),(21895,0x1b715f11fc121e2600d9530707e6)] = true := by
+  decide +kernel
+
+private def c7_88 : run g7 7 65536 4096 cl7 21905 [
+(21905,0x1b615e81fc12162600d8e30507e2),(21915,0x1b615df1fb120e2600d8730407de),(21925,0x1b615d61fb120625e0d8130307d9),(21935,0x1b515cd1fa11fe25e0d7a30107d5),
+(21945,0x1b515c41fa11f625d0d7430107d0),(21955,0x1b415bb1f911ee25c0d6d2ff07cc),(21965,0x1b415b21f911e625b0d672fd07c8),(21975,0x1b415a91f711df25b0d602fd07c3),
+(21985,0x1b315a01f711d72590d5a2fb07bf),(21995,0x1b315971f611cf2590d532fa07bb),(22005,0x1b3158e1f611c72580d4d2f907b6),(22015,0x1b215851f511bf2580d462f807b2),
+(22025,0x1b2157c1f511b72560d402f607ae),(22035,0x1b215731f411af2560d392f507aa),(22045,0x1b1156a1f411a72550d332f407a5),(22055,0x1b015621f4119f2550d2c2f307a1),
+(22065,0x1b015591f211982530d262f1079d),(22075,0x1af15501f211902530d1f2f00799),(22085,0x1af15471f111882520d192ef0794),(22095,0x1af153e1f111802510d132ee0790),
+(22105,0x1af15351f111782510d0c2ec078c),(22115,0x1ae152d1ef11712500d062eb0788),(22125,0x1ad15241ef116924f0cff2ea0784)] = true := by
+  decide +kernel
+
+private def c7_89 : run g7 7 65536 4096 cl7 22135 [
+(22135,0x1ad151b1ef116124e0cf92e9077f),(22145,0x1ad15121ef115924d0cf32e8077b),(22155,0x1ac150a1ee115124d0cec2e60777),(22165,0x1ac15011ed114a24c0ce62e50773),
+(22175,0x1ab14f81ed114224b0ce02e4076f),(22185,0x1ab14ef1ec113a24b0cd92e2076b),(22195,0x1aa14e71eb113324a0cd32e20766),(22205,0x1aa14de1eb112b2490ccd2e10762),
+(22215,0x1aa14d51eb11232480cc72df075e),(22225,0x1a914cd1ea111c2480cc02de075a),(22235,0x1a914c41e911142470cba2dd0756),(22245,0x1a914bb1e9110c2460cb42db0752),
+(22255,0x1a814b31e811052450cae2da074e),(22265,0x1a814aa1e810fd2450ca72d9074a),(22275,0x1a814a11e810f52440ca12d70746),(22285,0x1a714991e710ee2430c9b2d60742),
+(22295,0x1a614901e610e62420c952d5073e),(22305,0x1a614871e510df2410c8f2d50739),(22315,0x1a5147f1e510d72410c882d30735),(22325,0x1a614761e410d02400c822d20731),
+(22335,0x1a5146e1e410c823f0c7c2d1072d),(22345,0x1a514651e410c023e0c762d00729),(22355,0x1a4145d1e310b923d0c702cf0725)] = true := by
+  decide +kernel
+
+private def c7_90 : run g7 7 65536 4096 cl7 22365 [
+(22365,0x1a414541e310b123d0c6a2cd0721),(22375,0x1a3144c1e210aa23c0c642cc071d),(22385,0x1a314431e210a223b0c5e2cb0719),(22395,0x1a2143b1e1109b23a0c582c90716),
+(22405,0x1a214321e0109423a0c512c80712),(22415,0x1a1142a1e0108c2390c4b2c7070e),(22425,0x1a114211df10852380c452c6070a),(22435,0x1a014191df107d2380c3f2c40706),
+(22445,0x1a114101de10762370c392c30702),(22455,0x1a014081de106e2360c332c206fe),(22465,0x1a013ff1dd10672350c2d2c106fa),(22475,0x19f13f71dc10602350c272c006f6),
+(22485,0x19e13ef1dc10582340c212bf06f2),(22495,0x19e13e61db10512330c1b2be06ee),(22505,0x19e13de1db10492320c152bd06ea),(22515,0x19d13d61da10422320c0f2bb06e7),
+(22525,0x19d13cd1d9103b2310c092ba06e3),(22535,0x19c13c51da10332300c032b906df),(22545,0x19c13bd1d9102c22f0bfe2b806db),(22555,0x19c13b41d8102522e0bf82b706d7),
+(22565,0x19b13ac1d7101e22d0bf22b606d3),(22575,0x19a13a41d7101622d0bec2b406d0),(22585,0x19b139b1d6100f22c0be62b306cc),(22595,0x19a13931d6100822b0be02b206c8)] = true := by
+  decide +kernel
+
+private def c7_91 : run g7 7 65536 4096 cl7 22605 [
+(22605,0x199138b1d5100122b0bda2b106c4),(22615,0x19913831d50ff922a0bd42b006c0),(22625,0x199137a1d40ff222a0bce2ae06bd),(22635,0x19813721d40feb2280bc92ad06b9),
+(22645,0x198136a1d30fe42270bc32ac06b5),(22655,0x19713621d30fdc2270bbd2ab06b1),(22665,0x197135a1d20fd52260bb72aa06ae),(22675,0x19713511d20fce2260bb12a906aa),
+(22685,0x19613491d10fc72240bac2a806a6),(22695,0x19613411d00fc02240ba62a606a3),(22705,0x19513391d00fb92230ba02a5069f),(22715,0x19513311cf0fb22230b9a2a4069b),
+(22725,0x19413291cf0faa2210b952a30697),(22735,0x19513201cf0fa32210b8f2a20694),(22745,0x19413181ce0f9c2200b892a10690),(22755,0x19413101cd0f952200b832a0068c),
+(22765,0x19313081cd0f8e21e0b7e29e0689),(22775,0x19313001cc0f8721e0b7829d0685),(22785,0x19212f81cb0f8021d0b7229d0681),(22795,0x19212f01cb0f7921c0b6d29b067e),
+(22805,0x19112e81ca0f7221c0b6729a067a),(22815,0x19112e01ca0f6b21b0b612980677),(22825,0x19012d81c90f6421a0b5c2980673),(22835,0x19012d01c90f5d2190b56297066f),
+(22845,0x18f12c81c80f562190b50295066c)] = true := by
+  decide +kernel
+
+private def c7_92 : run g7 7 65536 4096 cl7 22855 [
+(22855,0x18f12c01c80f4f2180b4b2940668),(22865,0x18f12b81c70f482170b452930665),(22875,0x18e12b01c70f412160b402920661),(22885,0x18e12a81c60f3a2160b3a290065e),
+(22895,0x18d12a01c60f332150b34290065a),(22905,0x18d12981c50f2c2140b2f28f0656),(22915,0x18d12901c50f252140b2928d0653),(22925,0x18c12881c40f1e2130b2428d064f),
+(22935,0x18c12801c40f172120b1e28b064c),(22945,0x18c12781c30f102110b1928a0648),(22955,0x18b12711c20f0a2110b132890645),(22965,0x18a12691c20f032100b0e2880641),
+(22975,0x18a12611c10efc20f0b08287063e),(22985,0x18a12591c10ef520e0b03286063a),(22995,0x18912511c00eee20e0afd2840637),(23005,0x18912491c00ee720d0af82840633),
+(23015,0x18812421bf0ee120c0af22820630),(23025,0x188123a1be0eda20b0aed282062c),(23035,0x18812321be0ed320b0ae72800629),(23045,0x187122a1be0ecc20a0ae227f0626),
+(23055,0x18712221be0ec52090add27e0622),(23065,0x186121b1bc0ebf2090ad727c061f),(23075,0x18612131bc0eb82080ad227c061b),(23085,0x186120b1bc0eb12070acc27a0618),
+(23095,0x18512031bb0eaa2060ac727a0614)] = true := by
+  decide +kernel
+
+private def c7_93 : run g7 7 65536 4096 cl7 23105 [
+(23105,0x18411fc1ba0ea42050ac22780611),(23115,0x18411f41ba0e9d2050abc277060e),(23125,0x18411ec1ba0e962040ab7277060a),(23135,0x18311e51b80e902030ab22750607),
+(23145,0x18311dd1b80e892030aac2740604),(23155,0x18311d51b80e822020aa72730600),(23165,0x18211ce1b70e7c2010aa227205fd),(23175,0x18211c61b70e752010a9c27005fa),
+(23185,0x18211be1b70e6e2000a9727005f6),(23195,0x18111b71b50e681ff0a9226e05f3),(23205,0x18111af1b50e611ff0a8c26d05f0),(23215,0x18111a71b40e5b1fe0a8726d05ec),
+(23225,0x18011a01b40e541fd0a8226b05e9),(23235,0x18011981b40e4d1fc0a7d26a05e6),(23245,0x17f11911b30e471fb0a7826a05e2),(23255,0x17f11891b30e401fb0a7226805df),
+(23265,0x17e11821b20e3a1fa0a6d26705dc),(23275,0x17e117a1b10e331f90a6826705d8),(23285,0x17d11731b00e2d1f80a6326505d5),(23295,0x17d116b1b00e261f80a5d26405d2),
+(23305,0x17d11631af0e201f70a5826305cf),(23315,0x17c115c1af0e191f70a5326205cb),(23325,0x17b11551ae0e131f60a4e26105c8),(23335,0x17b114d1ae0e0c1f50a4926005c5),
+(23345,0x17a11461ad0e061f40a4425e05c2),(23355,0x17a113e1ad0dff1f30a3f25d05bf)] = true := by
+  decide +kernel
+
+private def c7_94 : run g7 7 65536 4096 cl7 23365 [
+(23365,0x17a11371ac0df91f30a3925d05bb),(23375,0x17a112f1ac0df21f20a3425c05b8),(23385,0x17911281ab0dec1f20a2f25a05b5),(23395,0x17911201ab0de51f10a2a25905b2),
+(23405,0x17811191aa0ddf1f00a2525805af),(23415,0x17711121aa0dd91ef0a2025805ab),(23425,0x178110a1aa0dd21ee0a1b25605a8),(23435,0x17711031a90dcc1ee0a1625505a5),
+(23445,0x17710fb1a80dc61ed0a1125405a2),(23455,0x17610f41a80dbf1ec0a0c253059f),(23465,0x17610ed1a70db91eb0a07252059c),(23475,0x17610e51a70db21eb0a022500599),
+(23485,0x17510de1a60dac1ea09fd2500595),(23495,0x17410d71a60da61e909f824f0592),(23505,0x17410d01a50da01e909f324e058f),(23515,0x17410c81a50d991e809ee24d058c),
+(23525,0x17310c11a40d931e709e924c0589),(23535,0x17310ba1a30d8d1e609e424b0586),(23545,0x17310b21a30d861e609df24a0583),(23555,0x17210ab1a30d801e509da2480580),
+(23565,0x17210a41a20d7a1e509d5247057d),(23575,0x171109d1a10d741e409d0246057a),(23585,0x17010961a10d6d1e309cb2450577),(23595,0x171108e1a10d671e309c62440574),
+(23605,0x17010871a00d611e209c12430571),(23615,0x170108019f0d5b1e109bc242056e),(23625,0x16f107919e0d551e109b7241056b)] = true := by
+  decide +kernel
+
+private def c7_95 : run g7 7 65536 4096 cl7 23635 [
+(23635,0x16e107219f0d4e1df09b32410567),(23645,0x16f106a19e0d481df09ae2400564),(23655,0x16e106319d0d421de09a923f0561),(23665,0x16e105c19d0d3c1de09a423e055e),
+(23675,0x16d105519c0d361dd099f23d055b),(23685,0x16d104e19b0d301dd099a23b0559),(23695,0x16c104719b0d2a1db099623a0556),(23705,0x16c104019b0d231db09912390553),
+(23715,0x16b103919b0d1d1da098c2380550),(23725,0x16b103219a0d171da0987237054d),(23735,0x16a102b1990d111d90982236054a),(23745,0x16a10241990d0b1d8097e2350547),
+(23755,0x16a101c1980d051d709792340544),(23765,0x16a10151980cff1d709742330541),(23775,0x169100e1970cf91d6096f232053e),(23785,0x16910071960cf31d5096b231053b),
+(23795,0x16910001960ced1d409662300538),(23805,0x1680ff91950ce71d4096122f0535),(23815,0x1680ff21950ce11d4095c22f0532),(23825,0x1670feb1940cdb1d2095822e052f),
+(23835,0x1660fe51940cd51d2095322c052d),(23845,0x1660fde1930ccf1d1094e22b052a),(23855,0x1650fd71930cc91d0094a22a0527),(23865,0x1650fd01920cc31d009452290524),
+(23875,0x1650fc91920cbd1cf09402280521),(23885,0x1640fc21920cb71ce093c228051e),(23895,0x1640fbb1910cb11ce0937227051b),(23905,0x1640fb41910cab1cd09322250519)] = true := by
+  decide +kernel
+
+private def c7_96 : run g7 7 65536 4096 cl7 23915 [
+(23915,0x1630fad18f0ca61cc092e2240516),(23925,0x1630fa618f0ca01cc09292230513),(23935,0x1620fa018e0c9a1ca09252220510),(23945,0x1620f9918e0c941ca0920222050d),
+(23955,0x1610f9218e0c8e1ca091b221050a),(23965,0x1610f8b18d0c881c9091721f0508),(23975,0x1610f8418d0c821c8091221e0505),(23985,0x1610f7d18d0c7c1c7090e21e0502),
+(23995,0x1600f7718b0c771c7090921d04ff),(24005,0x15f0f7018b0c711c7090421c04fc),(24015,0x15f0f6918b0c6b1c5090021a04fa),(24025,0x15f0f6218a0c651c508fb21a04f7),
+(24035,0x15f0f5b18a0c5f1c408f721904f4),(24045,0x15e0f551890c5a1c408f221804f1),(24055,0x15e0f4e1880c541c308ee21604ef),(24065,0x15d0f471880c4e1c208e921604ec),
+(24075,0x15c0f411880c481c108e521504e9),(24085,0x15c0f3a1870c431c108e021404e6),(24095,0x15c0f331860c3d1c008dc21304e4),(24105,0x15c0f2c1860c371c008d721204e1),
+(24115,0x15b0f261860c311bf08d321104de),(24125,0x15b0f1f1850c2c1be08cf21004dc),(24135,0x15b0f181850c261bd08ca20f04d9),(24145,0x15a0f121840c201bc08c620e04d6),
+(24155,0x15a0f0b1830c1b1bc08c120d04d4),(24165,0x1590f051830c151bb08bd20c04d1),(24175,0x1590efe1830c0f1bb08b820c04ce),(24185,0x1590ef71820c0a1ba08b420a04cc),
+(24195,0x1580ef11820c041b908b020904c9)] = true := by
+  decide +kernel
+
+private def c7_97 : run g7 7 65536 4096 cl7 24205 [
+(24205,0x1580eea1800bff1b908ab20904c6),(24215,0x1570ee41800bf91b808a720704c4),(24225,0x1570edd1800bf31b708a320704c1),(24235,0x1570ed617f0bee1b7089e20604be),
+(24245,0x1560ed017f0be81b6089a20404bc),(24255,0x1560ec917e0be31b5089620404b9),(24265,0x1550ec317e0bdd1b5089120304b6),(24275,0x1550ebc17e0bd71b4088d20204b4),
+(24285,0x1540eb617d0bd21b3088920104b1),(24295,0x1540eaf17d0bcc1b3088420004af),(24305,0x1530ea917c0bc71b208801ff04ac),(24315,0x1530ea217c0bc11b1087c1ff04a9),
+(24325,0x1520e9c17b0bbc1b108771fd04a7),(24335,0x1530e9517b0bb61b008731fd04a4),(24345,0x1520e8f17a0bb11af086f1fb04a2),(24355,0x1510e8917a0bab1ae086b1fb049f),
+(24365,0x1510e821790ba61ae08661f9049d),(24375,0x1500e7c1790ba01ae08621f9049a),(24385,0x1500e751780b9b1ad085e1f80497),(24395,0x1500e6f1780b951ac085a1f70495),
+(24405,0x14f0e691770b901ac08551f60492),(24415,0x14f0e621760b8b1ab08511f50490),(24425,0x14e0e5c1760b851aa084d1f4048d),(24435,0x14f0e551750b801a908491f3048b),
+(24445,0x14e0e4f1750b7a1a808451f30488),(24455,0x14d0e491740b751a908401f10486),(24465,0x14d0e421740b6f1a8083c1f10483),(24475,0x14d0e3c1730b6a1a708381ef0481),
+(24485,0x14c0e361730b651a608341ef047e),(24495,0x14c0e2f1730b5f1a508301ee047c)] = true := by
+  decide +kernel
+
+private def c7_98 : run g7 7 65536 4096 cl7 24505 [
+(24505,0x14b0e291720b5a1a5082c1ed0479),(24515,0x14b0e231710b551a408281ec0477),(24525,0x14a0e1d1710b4f1a408231eb0474),(24535,0x14a0e161700b4a1a3081f1ea0472),
+(24545,0x14a0e101700b451a3081b1ea046f),(24555,0x1490e0a1700b3f1a208171e8046d),(24565,0x1480e0416f0b3a1a108131e7046b),(24575,0x1490dfd16e0b351a0080f1e70468),
+(24585,0x1480df716d0b301a0080b1e50466),(24595,0x1480df116e0b2a19f08071e50463),(24605,0x1470deb16d0b2519e08031e40461),(24615,0x1460de516c0b2019e07ff1e4045e),
+(24625,0x1470dde16b0b1b19d07fb1e2045c),(24635,0x1460dd816c0b1519c07f71e1045a),(24645,0x1460dd216b0b1019c07f31e10457),(24655,0x1450dcc16a0b0b19b07ef1df0455),
+(24665,0x1450dc616a0b0619a07eb1df0452),(24675,0x1440dc016a0b0019a07e71de0450),(24685,0x1450db91690afb19907e31dd044e),(24695,0x1440db31690af619807df1dc044b),
+(24705,0x1440dad1680af119807db1db0449),(24715,0x1430da71670aec19707d71db0446),(24725,0x1430da11670ae719707d31da0444),(24735,0x1420d9b1660ae219607cf1d80442),
+(24745,0x1420d951660adc19507cb1d8043f),(24755,0x1410d8f1660ad719507c71d7043d),(24765,0x1410d891650ad219407c31d6043b),(24775,0x1400d831640acd19407bf1d60438),
+(24785,0x1400d7d1640ac819307bb1d40436),(24795,0x1400d771630ac319307b71d30434),(24805,0x13f0d711630abe19207b31d30431)] = true := by
+  decide +kernel
+
+private def c7_99 : run g7 7 65536 4096 cl7 24815 [
+(24815,0x13f0d6b1620ab919207af1d2042f),(24825,0x13e0d651620ab419007ac1d1042d),(24835,0x13e0d5f1610aaf19007a81d0042b),(24845,0x13e0d591610aaa18f07a41cf0428),
+(24855,0x13d0d531610aa418f07a01ce0426),(24865,0x13d0d4d1600a9f18e079c1cd0424),(24875,0x13d0d471600a9a18e07981cd0421),(24885,0x13c0d4115f0a9518d07941cc041f),
+(24895,0x13c0d3b15f0a9018c07911cb041d),(24905,0x13c0d3515f0a8b18b078d1ca041b),(24915,0x13b0d2f15e0a8618b07891ca0418),(24925,0x13b0d2915e0a8118a07851c80416),
+(24935,0x13a0d2415d0a7c18a07811c70414),(24945,0x1390d1e15c0a78189077e1c60412),(24955,0x1390d1815b0a73188077a1c6040f),(24965,0x1390d1215b0a6e18807761c5040d),
+(24975,0x1390d0c15a0a6918707721c4040b),(24985,0x1380d0615a0a64187076e1c30409),(24995,0x1380d0015a0a5f186076b1c30406),(25005,0x1370cfb1590a5a18507671c20404),
+(25015,0x1370cf51590a5518507631c10402),(25025,0x1370cef1580a50185075f1c00400),(25035,0x1360ce91580a4b183075c1bf03fe),(25045,0x1360ce31580a4618307581bf03fb),
+(25055,0x1350cde1560a4218307541be03f9),(25065,0x1350cd81560a3d18107511bd03f7),(25075,0x1350cd21560a38181074d1bc03f5),(25085,0x1350ccc1550a3318107491bb03f3),
+(25095,0x1340cc71550a2e18007451ba03f1),(25105,0x1330cc11550a2917f07421ba03ee),(25115,0x1330cbb1540a2517f073e1b903ec),(25125,0x1330cb51530a2017e073a1b803ea),
+(25135,0x1320cb01530a1b17d07371b703e8)] = true := by
+  decide +kernel
+
+private def c7_100 : run g7 7 65536 4096 cl7 25145 [
+(25145,0x1320caa1530a1617d07331b603e6),(25155,0x1320ca41520a1117c07301b503e4),(25165,0x1310c9f1510a0d17b072c1b503e1),(25175,0x1310c991510a0817b07281b403df),
+(25185,0x1310c931510a0317a07251b303dd),(25195,0x1300c8e15109fe17a07211b203db),(25205,0x1300c8814f09fa17a071d1b103d9),(25215,0x1300c8214f09f5178071a1b103d7),
+(25225,0x12f0c7d14f09f017807161b003d5),(25235,0x12f0c7714f09eb17707131af03d3),(25245,0x12e0c7214e09e7177070f1ae03d1),(25255,0x12e0c6c14d09e2177070b1ad03cf),
+(25265,0x12e0c6614d09dd17507081ad03cc),(25275,0x12d0c6114c09d917507041ac03ca),(25285,0x12d0c5b14c09d417407011ab03c8),(25295,0x12c0c5614c09cf17406fd1aa03c6),
+(25305,0x12c0c5014b09cb17306fa1aa03c4),(25315,0x12b0c4b14b09c617306f61a903c2),(25325,0x12b0c4514a09c117206f31a803c0),(25335,0x12a0c4014909bd17206ef1a703be),
+(25345,0x12a0c3a14909b817006ec1a603bc),(25355,0x1290c3514809b417006e81a503ba),(25365,0x12a0c2f14809af16f06e51a503b8),(25375,0x1290c2a14809aa16f06e11a403b6),
+(25385,0x1290c2414709a616e06de1a303b4),(25395,0x1280c1f14709a116e06da1a203b2),(25405,0x1280c19146099d16d06d71a103b0),(25415,0x1270c14146099816d06d31a103ae),
+(25425,0x1270c0e146099316c06d01a003ac),(25435,0x1270c09145098f16c06cc19f03aa),(25445,0x1270c03145098a16b06c919e03a8),(25455,0x1260bfe144098616a06c619d03a6),
+(25465,0x1250bf9144098116a06c219d03a4),(25475,0x1250bf3143097d16906bf19c03a2)] = true := by
+  decide +kernel
+
+private def c7_101 : run g7 7 65536 4096 cl7 25485 [
+(25485,0x1250bee143097816906bb19b03a0),(25495,0x1250be8142097416806b819a039e),(25505,0x1240be3142096f16806b419a039c),(25515,0x1230bde141096b16706b1199039a),
+(25525,0x1240bd8141096616606ae1980398),(25535,0x1230bd3140096216606aa1980396),(25545,0x1220bce140095d16506a71970394),(25555,0x1230bc813f095916406a41960392),
+(25565,0x1220bc313f095416406a01950390),(25575,0x1210bbe13e0950163069d195038e),(25585,0x1210bb813e094c162069a194038c),(25595,0x1210bb313e09471620696193038a),
+(25605,0x1200bae13d094316206931930388),(25615,0x1200ba813d093e16106901920386),(25625,0x1200ba313c093a161068c1910384),(25635,0x11f0b9e13b093616006891900383),
+(25645,0x11f0b9913b093115f068618f0381),(25655,0x11f0b9313b092d15f068218e037f),(25665,0x11e0b8e13b092815e067f18e037d),(25675,0x11e0b8913a092415d067c18d037b),
+(25685,0x11d0b84139092015e067818c0379),(25695,0x11d0b7f139091b15d067518c0377),(25705,0x11d0b79139091715c067218b0375),(25715,0x11c0b74138091315b066f18b0373),
+(25725,0x11c0b6f138090e15b066b18a0371),(25735,0x11b0b6a137090a15a06681880370),(25745,0x11b0b65137090615a0665188036e),(25755,0x11a0b6013609021590662187036c),
+(25765,0x11b0b5a13608fd159065e187036a),(25775,0x11a0b5513508f9158065b1860368),(25785,0x11a0b5013508f515806581850366),(25795,0x1190b4b13508f015706551850364),
+(25805,0x1190b4613408ec15606521830363),(25815,0x1180b4113308e8156064e1830361),(25825,0x1180b3c13308e4156064b182035f),(25835,0x1170b3713308df1550648182035d)] = true := by
+  decide +kernel
+
+private def c7_102 : run g7 7 65536 4096 cl7 25845 [
+(25845,0x1180b3113208db1540645181035b),(25855,0x1170b2c13208d715306421810359),(25865,0x1170b2713108d3153063f17f0358),(25875,0x1170b2213008cf153063b17e0356),
+(25885,0x1160b1d13108ca152063817e0354),(25895,0x1160b1813008c6152063517d0352),(25905,0x1150b1313008c2151063217d0350),(25915,0x1150b0e12f08be150062f17b034f),
+(25925,0x1150b0912e08ba14f062c17b034d),(25935,0x1140b0412f08b514f062917a034b),(25945,0x1140aff12e08b114e062617a0349),(25955,0x1130afa12e08ad14f06221790347),
+(25965,0x1130af512d08a914e061f1780346),(25975,0x1130af012c08a514d061c1770344),(25985,0x1120aeb12c08a114d06191770342),(25995,0x1120ae612b089d14c06161770340),
+(26005,0x1120ae112b089914b0613175033f),(26015,0x1110adc12b089414b0610175033d),(26025,0x1110ad712b089014a060d174033b),(26035,0x1100ad312a088c14a060a1740339),
+(26045,0x1100ace12a088814906071720338),(26055,0x10f0ac9129088414806041720336),(26065,0x10f0ac4129088014806011710334),(26075,0x10f0abf128087c14705fe1710332),
+(26085,0x10f0aba128087814705fb1700331),(26095,0x10e0ab5127087414605f816f032f),(26105,0x10e0ab0127087014605f516f032d),(26115,0x10e0aab126086c14505f216d032c),
+(26125,0x10d0aa7126086814405ef16d032a),(26135,0x10c0aa2125086414405ec16d0328),(26145,0x10c0a9d125086014305e916c0326),(26155,0x10c0a98124085c14305e616b0325),
+(26165,0x10c0a93124085814205e316a0323),(26175,0x10c0a8e124085414205e016a0321),(26185,0x10b0a8a123085014105dd1690320),(26195,0x10a0a85123084c14105da168031e),
+(26205,0x10a0a80122084814005d7168031c),(26215,0x10a0a7b122084414005d4167031b)] = true := by
+  decide +kernel
+
+private def c7_103 : run g7 7 65536 4096 cl7 26225 [
+(26225,0x1090a77122084013f05d11660319),(26235,0x1090a72121083c13f05ce1660317),(26245,0x1090a6d121083813f05cb1650316),(26255,0x1090a68121083413e05c81640314),
+(26265,0x1080a64120083013e05c51640312),(26275,0x1070a5f11f082d13d05c21630311),(26285,0x1070a5a11f082913d05bf162030f),(26295,0x1070a5511e082513b05bd162030d),
+(26305,0x1060a5111e082113b05ba161030c),(26315,0x1060a4c11e081d13b05b7160030a),(26325,0x1060a4711d081913a05b41600308),(26335,0x1050a4311d081513a05b115f0307),
+(26345,0x1050a3e11d081113905ae15f0305),(26355,0x1050a3911b080e13905ab15d0304),(26365,0x1040a3511b080a13905a815d0302),(26375,0x1040a3011b080613705a615d0300),
+(26385,0x1040a2b11b080213705a315b02ff),(26395,0x1030a2711a07fe13705a015b02fd),(26405,0x1030a2211a07fa136059d15b02fb),(26415,0x1030a1d11907f7136059a15a02fa),
+(26425,0x1020a1911907f3136059715902f8),(26435,0x1020a1411907ef134059515802f7),(26445,0x1010a1011807eb134059215802f5),(26455,0x1010a0b11807e7134058f15802f3),
+(26465,0x1010a0611707e4133058c15602f2),(26475,0x1000a0211707e0133058915602f0),(26485,0x10009fd11707dc132058715502ef),(26495,0x10009f911607d8131058415502ed),
+(26505,0x10009f411507d5131058115402ec),(26515,0xff09f011507d1131057e15302ea),(26525,0xff09eb11507cd131057b15302e8),(26535,0xfe09e711507c912f057915202e7),
+(26545,0xfe09e211407c612f057615202e5),(26555,0xfd09de11407c212f057315102e4),(26565,0xfd09d911307be12e057015002e2),(26575,0xfd09d511207bb12d056e14f02e1),
+(26585,0xfd09d011207b712d056b14f02df),(26595,0xfc09cc11207b312d056814e02de),(26605,0xfc09c711107b012c056614e02dc),(26615,0xfb09c311107ac12b056314d02db)] = true := by
+  decide +kernel
+
+private def c7_104 : run g7 7 65536 4096 cl7 26625 [
+(26625,0xfc09be11107a812b056014c02d9),(26635,0xfb09ba11007a512b055d14b02d8),(26645,0xfb09b511007a112a055b14b02d6),(26655,0xfa09b1110079d12a055814b02d4),
+(26665,0xf909ad10f079a129055514a02d3),(26675,0xfa09a810f0796128055314a02d1),(26685,0xf909a410f0792128055014902d0),(26695,0xf9099f10e078f128054d14902ce),
+(26705,0xf8099b10e078b127054b14702cd),(26715,0xf8099710d0788127054814702cb),(26725,0xf8099210c0784126054514602ca),(26735,0xf7098e10d0780125054314602c8),
+(26745,0xf7098910c077d125054014502c7),(26755,0xf7098510c0779125053d14502c5),(26765,0xf6098110b0776124053b14402c4),(26775,0xf6097c10b0772124053814302c3),
+(26785,0xf6097810a076f123053614302c1),(26795,0xf5097410a076b123053314202c0),(26805,0xf5096f10a0767122053014202be),(26815,0xf5096b1090764121052e14002bd),
+(26825,0xf409671090760121052b14002bb),(26835,0xf40962108075d120052913f02ba),(26845,0xf4095e1080759120052613f02b8),(26855,0xf3095a1070756120052313e02b7),
+(26865,0xf30956107075211f052113e02b5),(26875,0xf30951106074f11f051e13d02b4),(26885,0xf2094d106074b11e051c13c02b3),(26895,0xf20949106074811e051913c02b1),
+(26905,0xf10945106074411e051613b02b0),(26915,0xf20940105074111d051413b02ae),(26925,0xf1093c105073d11d051113a02ad),(26935,0xf00938104073a11c050f13a02ab),
+(26945,0xf00934103073711c050c13902aa),(26955,0xf0092f103073311b050a13802a9),(26965,0xf0092b103073011b050713802a7),(26975,0xef0927103072c11a050513702a6),
+(26985,0xef0923102072911a050213702a4),(26995,0xee091f1020725119050013602a3),(27005,0xee091b101072211904fd13502a2),(27015,0xee0916100071f11804fb13502a0),
+(27025,0xee0912101071b11804f8134029f),(27035,0xed090e100071811704f6134029d)] = true := by
+  decide +kernel
+
+private def c7_105 : run g7 7 65536 4096 cl7 27045 [
+(27045,0xed090a100071411704f3133029c),(27055,0xec09060ff071111604f1132029b),(27065,0xec09020ff070e11604ee1320299),(27075,0xeb08fe0ff070a11504ec1310298),
+(27085,0xec08f90fe070711504e91310296),(27095,0xec08f50fd070411404e71300295),(27105,0xeb08f10fe070011404e412f0294),(27115,0xeb08ed0fd06fd11304e21300292),
+(27125,0xea08e90fc06fa11204e012f0291),(27135,0xea08e50fc06f611204dd12e0290),(27145,0xe908e10fc06f311204db12e028e),(27155,0xe908dd0fb06f011204d812d028d),
+(27165,0xe908d90fb06ec11104d612c028c),(27175,0xe808d50fb06e911104d312c028a),(27185,0xe808d10fa06e611004d112b0289),(27195,0xe808cd0fa06e210f04cf12a0288),
+(27205,0xe708c90fa06df10f04cc12a0286),(27215,0xe708c50f906dc10e04ca1290285),(27225,0xe608c10f806d910f04c71280284),(27235,0xe608bd0f906d510e04c51290282),
+(27245,0xe608b90f806d210d04c31280281),(27255,0xe508b50f706cf10d04c01270280),(27265,0xe508b10f706cc10c04be127027e),(27275,0xe508ad0f706c810c04bb126027d),
+(27285,0xe508a90f606c510c04b9125027c),(27295,0xe408a50f606c210b04b7125027a),(27305,0xe408a10f506bf10b04b41250279),(27315,0xe4089d0f606bb10a04b21240278),
+(27325,0xe308990f506b810904b01240276),(27335,0xe308950f406b510a04ad1230275),(27345,0xe308910f406b210904ab1220274),(27355,0xe3088d0f306af10804a91220272),
+(27365,0xe208890f406ab10804a61210271),(27375,0xe208850f306a810704a41210270),(27385,0xe208810f306a510704a2120026f),(27395,0xe2087d0f206a2107049f120026d),
+(27405,0xe1087a0f2069f106049d11f026c),(27415,0xe008760f1069c105049b11e026b),(27425,0xe008720f10698106049811e026a),(27435,0xe0086e0f10695105049611e0268),
+(27445,0xe0086a0f00692104049411d0267),(27455,0xe008660f0068f104049211c0266),(27465,0xdf08620ef068c104048f11c0264),(27475,0xde085f0ef0689103048d11c0263)] = true := by
+  decide +kernel
+
+private def c7_106 : run g7 7 65536 4096 cl7 27485 [
+(27485,0xde085b0ee0686102048b11b0262),(27495,0xde08570ee0683102048911a0261),(27505,0xde08530ef067f102048611a025f),(27515,0xde084f0ee067c1010484119025e),
+(27525,0xde084b0ee06791010482119025d),(27535,0xdc08480ed06761000480118025c),(27545,0xdc08440ed0673100047d118025a),(27555,0xdc08400ec0670100047b1170259),
+(27565,0xdc083c0ec066d0ff04791170258),(27575,0xdb08390eb066a0fe04771160257),(27585,0xdb08350eb06670ff04741150256),(27595,0xdb08310eb06640fe04721150254),
+(27605,0xdb082d0ea06610fd04701150253),(27615,0xdb08290ea065e0fd046e1140252),(27625,0xda08260e9065b0fd046b1130251),(27635,0xda08220e906580fc0469113024f),
+(27645,0xda081e0e906550fc0467113024e),(27655,0xd9081b0e806520fb0465112024d),(27665,0xd808170e8064f0fa0463111024c),(27675,0xd808130e7064c0fa0461111024b),
+(27685,0xd8080f0e706490fa045e1110249),(27695,0xd7080c0e706460fa045c1100248),(27705,0xd708080e606430f9045a10f0247),(27715,0xd708040e606400f9045810f0246),
+(27725,0xd608010e6063d0f8045610e0245),(27735,0xd607fd0e5063a0f7045410e0243),(27745,0xd607f90e506370f8045110e0242),(27755,0xd607f60e506340f7044f10d0241),
+(27765,0xd607f20e406310f7044d10c0240),(27775,0xd607ee0e4062e0f6044b10c023f),(27785,0xd507eb0e4062b0f6044910b023e),(27795,0xd507e70e306280f5044710b023c),
+(27805,0xd407e40e306250f4044510b023b),(27815,0xd407e00e306220f5044210a023a),(27825,0xd407dc0e3061f0f404401090239),(27835,0xd307d90e2061c0f4043e1090238),
+(27845,0xd307d50e206190f3043c1080237),(27855,0xd207d20e206160f3043a1080235),(27865,0xd207ce0e106140f204381080234),(27875,0xd207ca0e006110f204361070233),
+(27885,0xd207c70e0060e0f104341060232),(27895,0xd207c30e0060b0f104321060231),(27905,0xd107c00e006080f004301050230),(27915,0xd107bc0df06050f1042d104022f),
+(27925,0xd007b90df06020f0042b105022d),(27935,0xd007b50df05ff0f00429104022c),(27945,0xcf07b20de05fd0ef0427104022b)] = true := by
+  decide +kernel
+
+private def c7_107 : run g7 7 65536 4096 cl7 27955 [
+(27955,0xd007ae0de05fa0ef0425103022a),(27965,0xd007aa0dd05f70ee04231020229),(27975,0xcf07a70dd05f40ee04211020228),(27985,0xcf07a30dd05f10ee041f1010227),
+(27995,0xce07a00dd05ee0ed041d1010226),(28005,0xcf079c0dc05ec0ed041b1010224),(28015,0xce07990dc05e90ec04191000223),(28025,0xcd07960db05e60ec04171000222)] = true := by
+  decide +kernel
+
+private def c7_108 : run g7 7 4096 256 cl7 28035 [
+(28035,0xcd792db5e3eb415ff221),(28045,0xcc78fdb5e0eb413ff220),(28055,0xcd78bda5deea411fe21f),(28065,0xcc788da5dbea40ffd21e),
+(28075,0xcc784da5d8ea40dfd21d),(28085,0xcb781da5d5e940bfc21c),(28095,0xcc77dd95d2e9409fc21b),(28105,0xcb77ad85d0e8407fc219),
+(28115,0xcb776d85cde8405fc218),(28125,0xcb773d85cae8403fb217),(28135,0xca770d85c7e7401fa216),(28145,0xca76cd75c5e73fffa215),
+(28155,0xc9769d75c2e73fdf9214),(28165,0xca765d75bfe63fbf9213),(28175,0xc9762d75bce63f9f8212),(28185,0xc875fd65bae53f7f8211),
+(28195,0xc975bd65b7e53f5f7210),(28205,0xc8758d65b4e53f3f720f),(28215,0xc7755d45b2e43f1f620e),(28225,0xc8751d45afe43eff620d),
+(28235,0xc774ed45ace43edf520c),(28245,0xc774ad35aae33ebf620a),(28255,0xc7747d35a7e33e9f5209),(28265,0xc6744d35a4e33e7f5208),
+(28275,0xc6740d35a1e13e6f4207),(28285,0xc673dd259fe13e4f4206),(28295,0xc573ad259ce13e2f3205),(28305,0xc5737d2599e13e0f3204),
+(28315,0xc5733d1597e03def2203),(28325,0xc4730d1594e03dcf2202),(28335,0xc472dd0592e03daf1201),(28345,0xc4729d058fdf3d8f1200),
+(28355,0xc4726d058cdf3d6f01ff),(28365,0xc3723cf58adf3d4f01fe),(28375,0xc3720d0587df3d2ef1fd),(28385,0xc371cd0584dd3d1ef1fc),
+(28395,0xc3719cf582dd3cfee1fb),(28405,0xc2716cf57fdd3cdee1fa),(28415,0xc1713ce57ddc3cbed1f9),(28425,0xc270fce57adc3c9ed1f8),
+(28435,0xc170cce577dc3c7ec1f7),(28445,0xc1709cd575dc3c5ec1f6),(28455,0xc0706cd572db3c4ec1f5),(28465,0xc1702cc570da3c2eb1f4),
+(28475,0xc06ffcc56dda3c0eb1f3),(28485,0xc06fccc56ada3beea1f2),(28495,0xbf6f9cb568da3bcea1f1),(28505,0xbf6f6cc565d93bae91f0),
+(28515,0xbf6f2cb563d93b8e91ef),(28525,0xbf6efcb560d83b7e81ee)] = true := by
+  decide +kernel
+
+private def c7_109 : run g7 7 4096 256 cl7 28535 [
+(28535,0xbf6ecca55ed83b5e81ed),(28545,0xbe6e9ca55bd83b3e81ec),(28555,0xbe6e6c9559d73b1e71eb),(28565,0xbd6e3c9556d73afe71ea),
+(28575,0xbe6dfc9554d63aee61e9),(28585,0xbd6dcc9551d63ace61e8),(28595,0xbd6d9c854fd63aae61e7),(28605,0xbc6d6c854cd63a8e51e6),
+(28615,0xbc6d3c8549d53a6e51e5),(28625,0xbc6d0c7547d43a5e41e4),(28635,0xbb6cdc8544d43a3e41e3),(28645,0xbb6cac7542d43a1e41e2),
+(28655,0xbb6c6c6540d439fe31e1),(28665,0xbb6c3c653dd439de31e0),(28675,0xbb6c0c553bd339ce21df),(28685,0xba6bdc6538d239ae21de),
+(28695,0xba6bac5536d2398e21dd),(28705,0xba6b7c5533d2396e11dc),(28715,0xb96b4c4531d1395e11db),(28725,0xb96b1c452ed1393e11da),
+(28735,0xb96aec452cd1391e01d9),(28745,0xb86abc4529d138fdf1d9),(28755,0xb86a8c3527d038ede1d8),(28765,0xb86a5c3524cf38cde1d7),
+(28775,0xb76a2c3522cf38ade1d6),(28785,0xb769fc2520cf388dd1d5),(28795,0xb769cc251dce387dd1d4),(28805,0xb6699c151bce385dd1d3),
+(28815,0xb6696c2518ce383dc1d2),(28825,0xb6693c1516ce381dc1d1),(28835,0xb6690c0514cd380dc1d0),(28845,0xb568dc1511cd37edb1cf),
+(28855,0xb568ac050fcd37cdb1ce),(28865,0xb5687c050ccc37bdb1cd),(28875,0xb4684c050acc379da1cc),(28885,0xb4681bf508cc377d91cc),
+(28895,0xb467ebf505cb376d91cb),(28905,0xb467bbe503cb374d81ca),(28915,0xb3678be501ca372d81c9),(28925,0xb3675be4feca370d81c8),
+(28935,0xb3672bd4fcc936fd81c7),(28945,0xb366fbe4f9c936dd71c6),(28955,0xb366cbd4f7c936bd71c5),(28965,0xb2669bd4f5c836ad71c4),
+(28975,0xb2666bd4f2c8368d61c3),(28985,0xb2663bc4f0c8366d51c3),(28995,0xb2660bc4eec7365d51c2),(29005,0xb265dbc4ebc7363d41c1),
+(29015,0xb165abb4e9c6362d41c0),(29025,0xb1657bb4e7c6360d41bf),(29035,0xb0655ba4e5c635ed41be),(29045,0xb0652bb4e2c535dd31bd),
+(29055,0xb064fba4e0c535bd31bc),(29065,0xb064cb94dec5359d31bb)] = true := by
+  decide +kernel
+
+private def c7_110 : run g7 7 4096 256 cl7 29075 [
+(29075,0xb0649ba4dbc4358d21bb),(29085,0xaf646b94d9c4356d11ba),(29095,0xaf643b94d7c5354d11b9),(29105,0xaf640b94d4c4353d11b8),
+(29115,0xae63eb84d2c4351d01b7),(29125,0xae63bb84d0c3350d01b6),(29135,0xae638b74cec334ed01b5),(29145,0xae635b84cbc334cd01b4),
+(29155,0xae632b74c9c234bce1b4),(29165,0xae62fb74c7c2349ce1b3),(29175,0xac62db64c5c1348ce1b2),(29185,0xac62ab74c2c1346ce1b1),
+(29195,0xac627b64c0c1344ce1b0),(29205,0xac624b54bec0343cd1af),(29215,0xac621b54bcc0341cd1ae),(29225,0xab61fb54b9bf340cc1ae),
+(29235,0xab61cb54b7bf33ecc1ad),(29245,0xab619b44b5c033ccb1ac),(29255,0xab616b44b3bf33bcb1ab),(29265,0xab613b34b1bf339cb1aa),
+(29275,0xaa611b44aebe338cb1a9),(29285,0xaa60eb34acbe336ca1a9),(29295,0xaa60bb34aabd335c91a8),(29305,0xaa608b24a8bd333c91a7),
+(29315,0xa9606b24a6bd331c91a6),(29325,0xa9603b34a3bc330c91a5),(29335,0xa9600b24a1bd32ec81a4),(29345,0xa95fdb249fbc32dc71a4),
+(29355,0xa85fbb149dbc32bc71a3),(29365,0xa85f8b149bbb32ac71a2),(29375,0xa85f5b0499bb328c71a1),(29385,0xa75f3b1496ba327c71a0),
+(29395,0xa75f0b0494ba325c619f),(29405,0xa75edb0492ba324c519f),(29415,0xa75eaaf490ba322c519e),(29425,0xa65e8af48eb9321c519d),
+(29435,0xa65e5af48cb931fc519c),(29445,0xa65e2ae48ab831ec419b),(29455,0xa55e0af487b831cc319b),(29465,0xa55ddae485b831bc319a),
+(29475,0xa55daae483b8319c3199),(29485,0xa45d8ae481b7318c3198),(29495,0xa55d5ad47fb7316c3197),(29505,0xa55d2ad47db6315c1197),
+(29515,0xa45d0ac47bb6313c1196),(29525,0xa45cdac479b6312c1195),(29535,0xa45caac477b6310c1194),(29545,0xa35c8ab475b530fc1193),
+(29555,0xa35c5ac472b530dc0193),(29565,0xa35c2ac470b430cc0192),(29575,0xa25c0ab46eb530abf191),(29585,0xa35bdab46cb4309bf190),
+(29595,0xa25bbab46ab4307be190),(29605,0xa25b8aa468b3306be18f),(29615,0xa25b5aa466b4304be18e),(29625,0xa15b3aa464b3303be18d),
+(29635,0xa15b0a9462b3301be18c),(29645,0xa05aea9460b2300bd18c)] = true := by
+  decide +kernel
+
+private def c7_111 : run g7 7 4096 256 cl7 29655 [
+(29655,0xa15aba945eb22ffbc18b),(29665,0xa05a9a845cb22fdbc18a),(29675,0xa05a6a845ab12fcbc189),(29685,0xa05a3a8458b12fabb189),
+(29695,0x9f5a1a7456b12f9bb188),(29705,0xa059ea7454b12f7bb187),(29715,0x9f59ca7452b02f6bb186),(29725,0x9f599a6450af2f5bb185),
+(29735,0x9e597a644eb02f3ba185),(29745,0x9e594a644caf2f2b9184),(29755,0x9e592a644aaf2f0b9183),(29765,0x9e58fa5448ae2efb9182),
+(29775,0x9e58ca5446af2edb8182),(29785,0x9d58aa5444ae2ecb8181),(29795,0x9e587a5442ad2ebb8180),(29805,0x9d585a4440ae2e9b817f),
+(29815,0x9d582a443ead2e8b717f),(29825,0x9c580a443cad2e6b717e),(29835,0x9d57da443aad2e5b717d),(29845,0x9c57ba3438ac2e4b617d),
+(29855,0x9c578a3436ac2e2b617c),(29865,0x9b576a3434ac2e1b517b),(29875,0x9c573a3432ac2dfb517a),(29885,0x9b571a2430ab2deb417a),
+(29895,0x9a56fa242eaa2ddb4179),(29905,0x9b56ca242cab2dbb4178),(29915,0x9a56aa242aaa2dab4177),(29925,0x9a567a2428a92d9b3177),
+(29935,0x99565a1426aa2d7b3176),(29945,0x9a562a1424a92d6b3175),(29955,0x99560a1422a92d5b3174),(29965,0x9955da1420a92d3b2174),
+(29975,0x9955ba141ea82d2b2173),(29985,0x98559a041ca92d0b2172),(29995,0x985569f41ba82cfb1172),(30005,0x985549f419a72ceb1171),
+(30015,0x985519f417a82ccb1170),(30025,0x9754f9f415a72cbb116f),(30035,0x9854c9f413a62cab016f),(30045,0x9754a9e411a72c8b016e),
+(30055,0x975489e40fa62c7b016d),(30065,0x975459e40da62c6af16d),(30075,0x965439e40ba62c4ae16c),(30085,0x975409d40aa52c3ae16b),
+(30095,0x9653e9d408a52c2ad16b),(30105,0x9653c9d406a52c0ad16a),(30115,0x965399c404a52bfad169),(30125,0x955379c402a42bead168),
+(30135,0x955359c400a32bdac168),(30145,0x955329c3fea42bbac167),(30155,0x955309c3fca32baac166),(30165,0x9452e9b3fba32b9ab166),
+(30175,0x9452b9b3f9a32b7ab165),(30185,0x945299b3f7a22b6ab164),(30195,0x935279b3f5a22b5aa164),(30205,0x945249a3f3a22b3aa163),
+(30215,0x935229a3f1a22b2aa162),(30225,0x93520993f0a12b1a9162),(30235,0x9351d993eea12b0a9161),(30245,0x9351b993eca12aea9160),
+(30255,0x92519993eaa02ada8160),(30265,0x92516993e8a02aca815f)] = true := by
+  decide +kernel
+
+private def c7_112 : run g7 7 4096 256 cl7 30275 [
+(30275,0x92514993e6a02aaa815e),(30285,0x91512983e5a02a9a715e),(30295,0x9250f983e39f2a8a815d),(30305,0x9150d983e19f2a7a815c),
+(30315,0x9150b983df9f2a5a715c),(30325,0x90509983dd9f2a4a715b),(30335,0x91506973dc9e2a3a715a),(30345,0x90504973da9e2a2a615a),
+(30355,0x90502973d89e2a0a6159),(30365,0x8f500973d69e29fa6158),(30375,0x904fd963d59d29ea5158),(30385,0x8f4fb963d39d29da5157),
+(30395,0x8f4f9963d19d29ba5156),(30405,0x8e4f7963cf9d29aa4156),(30415,0x8f4f4963cd9c299a4155),(30425,0x8f4f2953cc9b298a4154),
+(30435,0x8e4f0953ca9c296a3154),(30445,0x8e4ee953c89b295a3153),(30455,0x8e4eb953c69b294a3152),(30465,0x8e4e9943c59b293a2152),
+(30475,0x8d4e7943c39a292a2151),(30485,0x8d4e5943c19b290a2150),(30495,0x8c4e3943bf9a28fa1150),(30505,0x8d4e0933be9a28ea114f),
+(30515,0x8d4de933bc9928da214e),(30525,0x8c4dc933ba9a28ba114e),(30535,0x8c4da923b99928aa114d),(30545,0x8b4d8923b799289a014d),
+(30555,0x8c4d5923b598288a014c),(30565,0x8c4d3923b398287a014b),(30575,0x8b4d1913b2982859f14b),(30585,0x8b4cf913b0982849f14a),
+(30595,0x8a4cd913ae972839f149),(30605,0x8a4cb903ad972829e149),(30615,0x8b4c8903ab962819e148),(30625,0x8a4c6903a99727f9d148),
+(30635,0x8a4c48f3a89727e9d147),(30645,0x8a4c28f3a69627d9e146),(30655,0x894c08f3a49627c9d146),(30665,0x894be8f3a39527b9d145),
+(30675,0x894bc8f3a19527a9d144),(30685,0x894b98f39f952789c144),(30695,0x894b78f39d952779c143),(30705,0x894b58e39c952769b143),
+(30715,0x884b38e39a942759b142),(30725,0x884b18e398942749b141),(30735,0x884af8d397932739a141),(30745,0x874ad8d395942719b140),
+(30755,0x874ab8d394942709a140),(30765,0x884a88d3929326f9a13f),(30775,0x874a68d3909326e9a13e),(30785,0x874a48c38f9226d9913e),
+(30795,0x874a28c38d9226c9913d),(30805,0x864a08c38b9226b9913c),(30815,0x8649e8b38a922699813c),(30825,0x8649c8b388922689913b),
+(30835,0x8649a8c386912679813b),(30845,0x854988b385912669813a),(30855,0x854968b383912659713a),(30865,0x854948a3829026497139),
+(30875,0x844928a3809026397138),(30885,0x844908a37e8f26296138),(30895,0x8448e8a37d9026096137),(30905,0x8448c8a37b9025f96137)] = true := by
+  decide +kernel
+
+private def c7_113 : run g7 7 4096 256 cl7 30915 [
+(30915,0x844898937a8f25e96136),(30925,0x84487893788f25d96135),(30935,0x84485893768f25c95135),(30945,0x84483883758e25b95134),
+(30955,0x83481893738e25a94134),(30965,0x8347f883728e25994133),(30975,0x8347d883708d25895132),(30985,0x8347b8836e8e25694132),
+(30995,0x834798736d8e25594131),(31005,0x824778836b8d25493131),(31015,0x824758736a8d25393130),(31025,0x82473873688d25292130),
+(31035,0x82471863678c2519312f),(31045,0x8246f873658c2509312e),(31055,0x8146d863648c24f9212e),(31065,0x8146b863628b24e9212d),
+(31075,0x81469863608b24d9112d),(31085,0x814678535f8b24c9112c),(31095,0x814658635d8b24a9112c),(31105,0x814638535c8b2499112b),
+(31115,0x804618535a8b2489012b),(31125,0x7f460843598a2479012a),(31135,0x7f45e853578a24690129),(31145,0x7f45c843568a24590129),
+(31155,0x7f45a843548924490128),(31165,0x7f45883353892438f128),(31175,0x7e45684351892428f127),(31185,0x7e45483350892418e127),
+(31195,0x7e4528334e882408e126),(31205,0x7e4508334d8823f8e126),(31215,0x7e44e8334b8823e8e125),(31225,0x7e44c8234a8723d8e124),
+(31235,0x7e44a823488723c8d124),(31245,0x7e448823478723b8d123),(31255,0x7d446823458723a8d123),(31265,0x7d44481344862398d122),
+(31275,0x7c44382342872378c122),(31285,0x7c44181341872368c121),(31295,0x7c43f8133f872358b121),(31305,0x7c43d8033e862348c120),
+(31315,0x7c43b8133c862338b120),(31325,0x7c4398033b862328b11f),(31335,0x7c43780339862318b11e),(31345,0x7c43580338852308b11e),
+(31355,0x7c433803368522f8b11d),(31365,0x7a4327f3358522e8a11d),(31375,0x7a430803338522d8a11c),(31385,0x7a42e7f3328422c8911c),
+(31395,0x7a42c7f3308422b8a11b),(31405,0x7a42a7f32f8422a8911b),(31415,0x7a4287e32e842298911a),(31425,0x7a4267e32c832288811a),
+(31435,0x794257e32b8322789119),(31445,0x794237e3298322688119),(31455,0x794217d3288322588118),(31465,0x7941f7e3268222487118),
+(31475,0x7941d7d3258222387117),(31485,0x7941b7e3238222287117),(31495,0x794197d3228222187116),(31505,0x784187c3218222086116),
+(31515,0x784167d31f8121f86115),(31525,0x784147c31e8121e87114),(31535,0x784127c31c8121d86114),(31545,0x784107c31b8121c86113)] = true := by
+  decide +kernel
+
+private def c7_114 : run g7 7 4096 256 cl7 31555 [
+(31555,0x7740f7b31a8121b85113),(31565,0x7740d7c3188021a86112),(31575,0x7740b7b3178021985112),(31585,0x774097b3158021885111),
+(31595,0x774077b3148021784111),(31605,0x764067a3138021685110),(31615,0x764047b3117f21584110),(31625,0x764027a3107f2148410f),
+(31635,0x764007a30e7e2148310f),(31645,0x763fe7a30d7e2138410e),(31655,0x753fd7930c7e2128310e),(31665,0x753fb7a30a7e2118310d),
+(31675,0x753f9793097d2108310d),(31685,0x753f7793077d20f8310c),(31695,0x743f6793067d20e8210c),(31705,0x743f4783057d20d8210b),
+(31715,0x743f2793037d20c8210b),(31725,0x753f0783027d20b8210a),(31735,0x743ef783017c20a8110a),(31745,0x743ed782ff7c20981109),
+(31755,0x743eb782fe7c20881109),(31765,0x743e9772fd7c20781108),(31775,0x733e8772fb7c20680108),(31785,0x733e6772fa7c20581107),
+(31795,0x733e4772f87c20480107),(31805,0x733e2772f77b20380106),(31815,0x723e1762f67b2027f106),(31825,0x723df772f47a2027f106),
+(31835,0x723dd762f37a2017f105),(31845,0x723dc762f27a2007e105),(31855,0x723da762f07a1ff7f104),(31865,0x723d8762ef7a1fe7e104),
+(31875,0x723d6752ee791fd7e103),(31885,0x713d5752ed791fc7e103),(31895,0x713d3752eb791fb7e102),(31905,0x713d1752ea791fa7d102),
+(31915,0x703d0742e9791f97d101),(31925,0x713ce752e7791f87d101),(31935,0x713cc742e6791f77d100),(31945,0x703cb742e5781f77c100),
+(31955,0x703c9742e3781f67d0ff),(31965,0x703c7742e2771f57c0ff),(31975,0x6f3c6732e1771f47c0fe),(31985,0x6f3c4742df771f37c0fe),
+(31995,0x703c2732de771f27c0fd),(32005,0x6f3c1732dd771f17b0fd),(32015,0x6f3bf722dc771f07b0fd),(32025,0x6f3bd732da771ef7b0fc),
+(32035,0x6e3bc722d9761ef7a0fc),(32045,0x6e3ba722d8761ee7a0fb),(32055,0x6f3b8722d6761ed7a0fb),(32065,0x6e3b7722d5751ec7a0fa),
+(32075,0x6e3b5712d4751eb790fa),(32085,0x6e3b3712d3751ea7a0f9),(32095,0x6d3b2712d1751e9790f9),(32105,0x6e3b0712d0751e8790f8),
+(32115,0x6d3af712cf751e7790f8),(32125,0x6d3ad702ce741e7790f7),(32135,0x6d3ab712cc741e6780f7),(32145,0x6c3aa702cb741e5780f7),
+(32155,0x6d3a8702ca741e4780f6),(32165,0x6d3a6702c8741e3770f6),(32175,0x6c3a5702c7741e2780f5),(32185,0x6c3a3702c6741e1770f5)] = true := by
+  decide +kernel
+
+private def c7_115 : run g7 7 4096 256 cl7 32195 [
+(32195,0x6c3a26f2c5731e1770f4),(32205,0x6c3a06f2c4731e0770f4),(32215,0x6c39e6f2c2721df770f3),(32225,0x6b39d6f2c1721de770f3),
+(32235,0x6b39b6e2c0721dd760f3),(32245,0x6b39a6e2bf721dc760f2),(32255,0x6b3986f2bd721db760f2),(32265,0x6a3976e2bc711db760f1),
+(32275,0x6a3956e2bb711da750f1),(32285,0x6b3936d2ba711d9760f0),(32295,0x6a3926e2b8711d8750f0),(32305,0x6a3906e2b7711d7750ef),
+(32315,0x6938f6d2b6711d6750ef),(32325,0x6a38d6d2b5711d5740ef),(32335,0x6938c6c2b4701d5740ee),(32345,0x6938a6d2b2701d4740ee),
+(32355,0x6a3886d2b1701d3740ed),(32365,0x693876c2b0701d2730ed),(32375,0x693856c2af701d1740ec),(32385,0x683846b2ae701d0730ec),
+(32395,0x693826c2ac6f1d0730ec),(32405,0x683816c2ab6f1cf730eb),(32415,0x6837f6b2aa6f1ce720eb),(32425,0x6837e6b2a96f1cd730ea),
+(32435,0x6837c6b2a86f1cc720ea),(32445,0x6737b6b2a66e1cc720e9),(32455,0x683796b2a56e1cb720e9),(32465,0x683776b2a46e1ca710e9),
+(32475,0x673766a2a36e1c9720e8),(32485,0x673746a2a26e1c8710e8),(32495,0x673736a2a16e1c7710e7),(32505,0x673716a29f6d1c7710e7),
+(32515,0x663706a29e6d1c6700e7),(32525,0x6736e6929d6d1c5710e6),(32535,0x6636d6929c6d1c4700e6),(32545,0x6636b6929b6d1c3700e5),
+(32555,0x6636a6829a6c1c3700e5),(32565,0x66368692986c1c2700e4),(32575,0x65367692976c1c16f0e4),(32585,0x66365682966c1c06f0e4),
+(32595,0x65364682956c1bf6f0e3),(32605,0x66362682946b1bf6f0e3),(32615,0x65361682936b1be6f0e2),(32625,0x6535f682916b1bd6e0e2),
+(32635,0x6535e682906b1bc6e0e2),(32645,0x6435d6828f6a1bc6e0e1),(32655,0x6435b6728e6a1bb6e0e1),(32665,0x6435a6728d6a1ba6e0e0),
+(32675,0x643586728c6a1b96d0e0),(32685,0x633576628b6a1b86d0e0),(32695,0x6435567289691b86d0df),(32705,0x6335467288691b76d0df),
+(32715,0x6435266287691b66d0de),(32725,0x6335166286691b56c0de),(32735,0x6334f66285691b56c0de),(32745,0x6334e66284691b46c0dd),
+(32755,0x6334c65283691b36c0dd),(32765,0x6334b65282691b26c0dc),(32775,0x6234a65281691b16c0dc),(32785,0x623486627f681b16b0dc),
+(32795,0x623476527e681b06b0db),(32805,0x623456527d681af6b0db),(32815,0x623446527c681ae6b0da),(32825,0x623426427b671ae6b0da)] = true := by
+  decide +kernel
+
+private def c7_116 : run g7 7 4096 256 cl7 32835 [
+(32835,0x623416427a671ad6a0da),(32845,0x6134064279671ac6a0d9),(32855,0x6133e64278671ab6a0d9),(32865,0x6133d63277661ab6a0d8),
+(32875,0x6133b63276661aa6a0d8),(32885,0x6133a64274671a9690d8),(32895,0x6033964273671a86a0d7),(32905,0x6133763272661a8690d7),
+(32915,0x6033663271661a7690d6),(32925,0x6033463270661a6690d6),(32935,0x603336326f661a5680d6),(32945,0x5f3326226e651a5690d5),
+(32955,0x603306226d651a4680d5),(32965,0x5f32f6226c651a3680d5),(32975,0x6032d6226b651a2680d4),(32985,0x5f32c6226a641a2680d4),
+(32995,0x5f32b61269641a1680d3),(33005,0x5f32961268651a0670d3),(33015,0x5f32862266641a0670d3),(33025,0x5e327622656419f670d2),
+(33035,0x5f325612646419e670d2),(33045,0x5e324612636419d660d2),(33055,0x5f322612626319d670d1),(33065,0x5e321612616319c660d1),
+(33075,0x5e320612606319b670d0),(33085,0x5e31e6025f6319a660d0),(33095,0x5e31d6025e6319a650d0),(33105,0x5d31c6025d63199660cf),
+(33115,0x5e31a6025c63198650cf),(33125,0x5d3196025b62198650cf),(33135,0x5d3185f25a62197650ce),(33145,0x5d3165f25962196650ce),
+(33155,0x5d3155f25862195650cd),(33165,0x5c3145f25761195650cd),(33175,0x5d3125f25662194640cd),(33185,0x5c3115e25562193650cc),
+(33195,0x5c3105e25461193640cc),(33205,0x5c30e5e25361192630cc),(33215,0x5c30d5e25261191640cb),(33225,0x5b30c5e25161190630cb),
+(33235,0x5c30a5e25060190630cb),(33245,0x5b3095d24f6018f630ca),(33255,0x5b3085d24e6118e630ca),(33265,0x5b3065d24d6018e630c9),
+(33275,0x5b3055d24c6018d630c9),(33285,0x5b3045d24b6018c620c9),(33295,0x5b3025d24a5f18c630c8),(33305,0x5b3015c2495f18b620c8),
+(33315,0x5a3005c2486018a620c8),(33325,0x5a2ff5c2475f18a620c7),(33335,0x5a2fd5c2465f189620c7),(33345,0x5a2fc5c2455f188610c7),
+(33355,0x592fb5c2445e188620c6),(33365,0x5a2f95c2435e187610c6),(33375,0x5a2f85b2425e186610c6),(33385,0x592f75b2415f185610c5),
+(33395,0x592f65b2405e185610c5),(33405,0x592f45b23f5e184600c5),(33415,0x592f35b23e5e183600c4),(33425,0x592f25b23d5d183600c4),
+(33435,0x592f05b23c5d1825f0c4),(33445,0x592ef5a23b5e181600c3),(33455,0x582ee5a23a5d1815f0c3),(33465,0x582ed5a2395d180600c2)] = true := by
+  decide +kernel
+
+private def c7_117 : run g7 7 4096 256 cl7 33475 [
+(33475,0x592eb5a2385d17f5f0c2),(33485,0x582ea5a2375c17f5f0c2),(33495,0x582e95a2365d17e5f0c1),(33505,0x572e85a2355d17d5f0c1),
+(33515,0x582e65a2345c17d5e0c1),(33525,0x582e55a2335c17c5f0c0),(33535,0x572e4592325c17b5e0c0),(33545,0x572e3592315b17b5e0c0),
+(33555,0x572e1592305c17a5e0bf),(33565,0x572e05922f5c1795e0bf),(33575,0x572df5922e5b1795d0bf),(33585,0x562de5922d5b1785e0be),
+(33595,0x572dc5922c5a1785d0be),(33605,0x572db5922b5b1775d0be),(33615,0x562da5922a5b1765d0bd),(33625,0x562d9592295a1765d0bd),
+(33635,0x562d7582285a1755c0bd),(33645,0x562d6582275a1745d0bc),(33655,0x562d5572275a1745c0bc),(33665,0x552d4572265a1735c0bc),
+(33675,0x552d3572255a1725c0bb),(33685,0x562d157224591725c0bb),(33695,0x552d057223591715c0bb),(33705,0x552cf572225a1705c0ba),
+(33715,0x552ce57221591705c0ba),(33725,0x542cd572205916f5b0ba),(33735,0x552cb5721f5816f5c0b9),(33745,0x552ca5721e5916e5b0b9),
+(33755,0x542c95721d5916d5b0b9),(33765,0x542c85721c5816d5b0b8),(33775,0x542c75721b5816c5b0b8),(33785,0x542c55621a5816b5a0b8),
+(33795,0x542c45521a5816b5b0b7),(33805,0x542c3552195816a5a0b7),(33815,0x532c2552185716a5a0b7),(33825,0x532c15521757169590b7),
+(33835,0x542bf55216581685a0b6),(33845,0x532be5521557168590b6),(33855,0x532bd5521457167590b6),(33865,0x532bc5521357166590b5),
+(33875,0x532bb5521257166590b5),(33885,0x522ba5521157165580b5),(33895,0x532b85421156165590b4),(33905,0x532b75421056164590b4),
+(33915,0x522b65420f57163580b4),(33925,0x522b55420e56163590b3),(33935,0x522b45420d56162580b3),(33945,0x522b35420c55162580b3),
+(33955,0x522b15420b56161580b2),(33965,0x522b05420a56160580b2),(33975,0x522af5420955160570b2),(33985,0x512ae532095515f580b1),
+(33995,0x512ad532085615e570b1),(34005,0x512ac532075515e570b1),(34015,0x512ab532065515d560b1),(34025,0x512a9532055415d570b0),
+(34035,0x512a8532045515c570b0),(34045,0x512a7532035515b560b0),(34055,0x512a6532025415b570af),(34065,0x502a5522025415a560af),
+(34075,0x502a4522015415a560af),(34085,0x502a35220054159560ae),(34095,0x502a2521ff53159560ae),(34105,0x502a0521fe53158550ae)] = true := by
+  decide +kernel
+
+private def c7_118 : run g7 7 4096 256 cl7 34115 [
+(34115,0x5029f521fd54157550ae),(34125,0x5029e521fc53157550ad),(34135,0x5029d521fb53156550ad),(34145,0x4f29c511fb53156550ad),
+(34155,0x4f29b511fa53155550ac),(34165,0x4f29a511f953154550ac),(34175,0x4f299511f852154540ac),(34185,0x4e298511f753153550ab),
+(34195,0x4f296511f652153540ab),(34205,0x4f295501f652152540ab),(34215,0x4f294501f552152540ab),(34225,0x4e293501f452151540aa),
+(34235,0x4e292501f352150540aa),(34245,0x4e291501f251150530aa),(34255,0x4e290501f15214f540a9),(34265,0x4e28f501f05114f530a9),
+(34275,0x4d28e4f1f05114e530a9),(34285,0x4d28d4f1ef5114e530a8),(34295,0x4d28c4f1ee5114d530a8),(34305,0x4e28a4f1ed5114c530a8),
+(34315,0x4e2894f1ec5114c520a8),(34325,0x4d2884e1ec5114b530a7),(34335,0x4d2874e1eb5014b520a7),(34345,0x4d2864e1ea5014a520a7),
+(34355,0x4d2854e1e95014a520a6),(34365,0x4d2844f1e850149520a6),(34375,0x4c2834f1e750148520a6),(34385,0x4c2824e1e750148510a6),
+(34395,0x4c2814e1e650147520a5),(34405,0x4c2804e1e54f147510a5),(34415,0x4c27f4e1e450146510a5),(34425,0x4c27e4e1e34f146520a4),
+(34435,0x4b27d4d1e34f145510a4),(34445,0x4b27c4d1e24f145510a4),(34455,0x4c27a4d1e14f144500a4),(34465,0x4c2794d1e04f143510a3),
+(34475,0x4c2784d1df4f143500a3),(34485,0x4c2774d1de4f142500a3),(34495,0x4b2764c1de4e142510a2),(34505,0x4b2754c1dd4e141500a2),
+(34515,0x4b2744d1dc4e141500a2),(34525,0x4b2734d1db4e1404f0a2),(34535,0x4b2724d1da4d140500a1),(34545,0x4b2714c1da4e13f500a1),
+(34555,0x4a2704c1d94d13f4f0a1),(34565,0x4a26f4c1d84d13e4f0a1),(34575,0x4a26e4c1d74e13d4f0a0),(34585,0x4a26d4b1d74d13d4f0a0),
+(34595,0x4a26c4b1d64d13c4e0a0),(34605,0x4a26b4b1d54d13c4f09f),(34615,0x4a26a4b1d44d13b4f09f),(34625,0x492694c1d34d13b4e09f),
+(34635,0x492684b1d34d13a4e09f),(34645,0x492674b1d24c13a4e09e),(34655,0x492664b1d14d1394e09e),(34665,0x492654b1d04c1394e09e),
+(34675,0x492644a1d04c1384d09e),(34685,0x492634a1cf4c1384e09d),(34695,0x492624a1ce4c1374d09d),(34705,0x482614a1cd4b1374d09d),
+(34715,0x482604a1cc4c1364e09c),(34725,0x4825f4a1cc4b1364d09c),(34735,0x4825e4a1cb4b1354d09c),(34745,0x4825d4a1ca4c1344c09c)] = true := by
+  decide +kernel
+
+private def c7_119 : run g7 7 4096 256 cl7 34755 [
+(34755,0x4825c4a1c94b1344d09b),(34765,0x4825b491c94b1334d09b),(34775,0x4825a491c84b1334c09b),(34785,0x48259491c74b1324c09b),
+(34795,0x48258491c64a1324d09a),(34805,0x47257491c64b1314c09a),(34815,0x47256491c54a1314c09a),(34825,0x47255491c44b1304b09a),
+(34835,0x47254491c34a1304c099),(34845,0x47253481c34a12f4c099),(34855,0x47252481c24a12f4b099),(34865,0x47251481c14a12e4b099),
+(34875,0x47250491c04912e4b098),(34885,0x4724f481c04a12d4b098),(34895,0x4724e481bf4912d4b098),(34905,0x4724d481be4a12c4b097),
+(34915,0x4624c481bd4912c4b097),(34925,0x4624b471bd4912b4a097),(34935,0x4624a471bc4912b4a097),(34945,0x46249481bb4912a4b096),
+(34955,0x46248481ba4812a4a096),(34965,0x46247471ba491294a096),(34975,0x46246471b9481294a096),(34985,0x46245471b8491284a095),
+(34995,0x46244461b8481284a095),(35005,0x45244461b74812749095),(35015,0x45243471b64812749095),(35025,0x45242471b5481264a094),
+(35035,0x45241461b54812649094),(35045,0x45240461b44812549094),(35055,0x4523f461b34712549094),(35065,0x4523e461b24812449093),
+(35075,0x4523d461b24712449093),(35085,0x4423c461b14812348093),(35095,0x4423b461b04712348093),(35105,0x4423a451b04712249092),
+(35115,0x44239451af4712248092),(35125,0x44238461ae4712148092),(35135,0x44237461ad4712148092),(35145,0x44236451ad4712048091),
+(35155,0x44235451ac4612048091),(35165,0x43235451ab4711f48091),(35175,0x43234441ab4611f47091),(35185,0x43233451aa4611f48090),
+(35195,0x43232451a94611e47090),(35205,0x43231441a94511e47090),(35215,0x43230441a84611d47090),(35225,0x4322f441a74511d4708f),
+(35235,0x4322e451a64611c4708f),(35245,0x4322d441a64511c4708f),(35255,0x4322c441a54511b4608f),(35265,0x4322b441a44511b4708e),
+(35275,0x4222b431a44511a4708e),(35285,0x4222a441a34511a4608e),(35295,0x42229441a2451194608e),(35305,0x42228431a2451194608e),
+(35315,0x42227431a1451184608d),(35325,0x42226431a0441184608d),(35335,0x42225431a0451174508d),(35345,0x422244319f441174508d),
+(35355,0x422234319e441174608c),(35365,0x422224319d441164508c),(35375,0x412224219d441164508c),(35385,0x412214319c441154508c)] = true := by
+  decide +kernel
+
+private def c7_120 : run g7 7 4096 256 cl7 35395 [
+(35395,0x412204319b431154508b),(35405,0x4121f4219b441144508b),(35415,0x4121e4219a431144508b),(35425,0x4121d43199441134408b),
+(35435,0x4121c42199431134508a),(35445,0x4121b42198441124508a),(35455,0x4021b42197431124408a),(35465,0x4021a41197431114408a),
+(35475,0x4021942196431114408a),(35485,0x40218421954211144089),(35495,0x40217411954311044089),(35505,0x40216411944211044089),
+(35515,0x40215421934310f43089),(35525,0x40214411934210f44088),(35535,0x3f214411924310e44088),(35545,0x40213411914210e43088),
+(35555,0x40212411914210d43088),(35565,0x40211411904210d44087),(35575,0x402104118f4110d43087),(35585,0x4020f4018f4210c43087),
+(35595,0x4020e4118e4110c43087),(35605,0x3f20e4018e4210b42087),(35615,0x3f20d4018d4110b43086),(35625,0x3f20c4018c4210a43086),
+(35635,0x3f20b4018c4110a42086),(35645,0x3f20a4018b4110942086),(35655,0x3f2094018a4110943085),(35665,0x3f2083f18a4010942085),
+(35675,0x3e208401894110842085),(35685,0x3e207401884010842085),(35695,0x3e2063f1884110741085),(35705,0x3e2053f1874010742084),
+(35715,0x3e204401864110642084),(35725,0x3f2033f1864010641084),(35735,0x3e2033f1854010641084),(35745,0x3e2023e1854010542083),
+(35755,0x3e2013f1844010541083),(35765,0x3e2003f1834010441083),(35775,0x3e1ff3e1834010441083),(35785,0x3d1ff3f1824010340083),
+(35795,0x3d1fe3f1813f10341082),(35805,0x3d1fd3e1813f10341082),(35815,0x3d1fc3e1803f10240082),(35825,0x3d1fb3e1803f10240082),
+(35835,0x3d1fa3e17f3f10140082),(35845,0x3d1fa3e17e3f10140081),(35855,0x3d1f93d17e3f10040081),(35865,0x3d1f83e17d3f10040081),
+(35875,0x3d1f73e17c3e1003f081),(35885,0x3d1f63d17c3f0ff40080),(35895,0x3c1f63e17b3e0ff40080),(35905,0x3c1f53d17b3f0fe3f080),
+(35915,0x3c1f43d17a3e0fe3f080),(35925,0x3c1f33d1793e0fe3f080),(35935,0x3c1f23d1793e0fd4007f),(35945,0x3c1f23d1783e0fd3f07f),
+(35955,0x3c1f13d1773e0fc3f07f),(35965,0x3c1f03d1773e0fc3f07f),(35975,0x3c1ef3d1763e0fb3e07f),(35985,0x3c1ee3c1763e0fb3f07e),
+(35995,0x3b1ee3d1753d0fb3f07e),(36005,0x3b1ed3d1743e0fa3e07e),(36015,0x3b1ec3c1743d0fa3e07e),(36025,0x3b1eb3c1733e0f93f07d)] = true := by
+  decide +kernel
+
+private def c7_121 : run g7 7 4096 256 cl7 36035 [
+(36035,0x3c1ea3c1733d0f93e07d),(36045,0x3b1ea3c1723d0f93e07d),(36055,0x3b1e93c1713d0f83e07d),(36065,0x3b1e83c1713d0f83d07d),
+(36075,0x3b1e73c1703d0f73e07c),(36085,0x3b1e63b1703d0f73e07c),(36095,0x3a1e63c16f3c0f73e07c),(36105,0x3a1e53c16e3d0f63d07c),
+(36115,0x3b1e43b16e3c0f63d07c),(36125,0x3b1e33c16d3d0f53e07b),(36135,0x3a1e33b16d3c0f53d07b),(36145,0x3a1e23b16c3c0f53d07b),
+(36155,0x3a1e13b16c3c0f43d07b),(36165,0x3a1e03b16b3c0f43c07b),(36175,0x391e03b16a3c0f33d07a),(36185,0x3a1df3a16a3c0f33d07a),
+(36195,0x3a1de3b1693b0f33d07a),(36205,0x3a1dd3a1693c0f23c07a),(36215,0x3a1dc3a1683b0f23c07a),(36225,0x391dc3b1673c0f13d079),
+(36235,0x391db3a1673b0f13c079),(36245,0x391da3a1663b0f13c079),(36255,0x3a1d93a1663b0f03c079),(36265,0x391d93a1653b0f03b079),
+(36275,0x391d8391653b0ef3c078),(36285,0x391d73a1643b0ef3c078),(36295,0x391d63a1633a0ef3c078),(36305,0x381d6391633b0ee3b078),
+(36315,0x391d53a1623a0ee3b078),(36325,0x391d4391623b0ed3c077),(36335,0x391d3391613a0ed3b077),(36345,0x381d3391613a0ed3b077),
+(36355,0x381d2391603a0ec3b077),(36365,0x381d13a15f3a0ec3b077),(36375,0x391d03915f390ec3b076),(36385,0x381d03915e3a0eb3b076),
+(36395,0x381cf3915e390eb3b076),(36405,0x381ce3915d3a0ea3a076),(36415,0x381cd3815d3a0ea3a076),(36425,0x371cd3915c390ea3b075),
+(36435,0x381cc3915b3a0e93b075),(36445,0x381cb3815b390e93a075),(36455,0x371cb3915a390e93a075),(36465,0x371ca3815a390e83a075),
+(36475,0x371c938159390e839075),(36485,0x381c838159390e73a074),(36495,0x371c838158390e73a074),(36505,0x371c737158380e73a074),
+(36515,0x371c638157390e639074),(36525,0x371c537157380e639074),(36535,0x371c538156380e63a073),(36545,0x371c438155380e539073),
+(36555,0x371c337155380e539073),(36565,0x361c338154390e439073),(36575,0x361c237154380e439073),(36585,0x371c137153380e439072),
+(36595,0x371c037153380e339072),(36605,0x361c037152380e339072),(36615,0x361bf37152370e338072),(36625,0x361be37151380e238072),
+(36635,0x361be36151370e238072),(36645,0x361bd37150380e139071),(36655,0x361bc3714f370e138071),(36665,0x351bc3614f370e138071)] = true := by
+  decide +kernel
+
+private def c7_122 : run g7 7 4096 256 cl7 36675 [
+(36675,0x351bb3714e380e038071),(36685,0x361ba3614e370e038071),(36695,0x361b93714d370e038070),(36705,0x351b93614d370df38070),
+(36715,0x351b83614c370df38070),(36725,0x361b73614c360df37070),(36735,0x351b73614b370de37070),(36745,0x351b63614b360de37070),
+(36755,0x351b53614a360de3806f),(36765,0x341b53514a370dd3706f),(36775,0x351b436149360dd3706f),(36785,0x351b335149370dc3706f),
+(36795,0x341b335148360dc3706f),(36805,0x341b235148360dc3706e),(36815,0x351b135147360db3706e),(36825,0x351b036146360db3706e),
+(36835,0x341b035146360db3606e),(36845,0x341af35145360da3606e),(36855,0x351ae35145360da3606e),(36865,0x341ae35144350da3706d),
+(36875,0x341ad35144360d93606d),(36885,0x341ac35143350d93606d),(36895,0x341ac34143350d93606d),(36905,0x341ab35142350d83606d),
+(36915,0x341aa34142350d83606c),(36925,0x331aa35141350d83606c),(36935,0x341a934141350d73606c),(36945,0x341a835140350d73606c),
+(36955,0x331a834140340d73506c),(36965,0x331a73413f350d63506c),(36975,0x341a63413f350d63606b),(36985,0x331a63413e340d63606b),
+(36995,0x331a53413e350d53506b),(37005,0x331a43413d340d53506b),(37015,0x331a43313d350d43506b),(37025,0x331a33413c340d43506b),
+(37035,0x331a23313c340d43506a),(37045,0x321a23413b350d33506a),(37055,0x331a13313b340d33506a),(37065,0x331a03413a340d33506a),
+(37075,0x321a03313a340d23406a),(37085,0x3319f33139340d23406a),(37095,0x3319e33139330d235069),(37105,0x3219e33138340d135069),
+(37115,0x3219d33138340d134069),(37125,0x3219d33137330d134069),(37135,0x3219c33137340d034069),(37145,0x3219b33136330d033069),
+(37155,0x3119b32136330d034068),(37165,0x3219a33135340cf34068),(37175,0x3219932135330cf34068),(37185,0x3119933134330cf33068),
+(37195,0x3219832134330ce33068),(37205,0x3219733133330ce33068),(37215,0x3119732133330ce34067),(37225,0x3119632132330cd34067),
+(37235,0x3219532132330cd33067),(37245,0x3119532131320cd33067),(37255,0x3119432131320cd33067),(37265,0x3119431131330cc33067),
+(37275,0x3119332130320cc33066),(37285,0x3119231130320cc33066),(37295,0x311923212f320cb33066),(37305,0x311913112f320cb33066)] = true := by
+  decide +kernel
+
+private def c7_123 : run g7 7 4096 256 cl7 37315 [
+(37315,0x311903112e320cb32066),(37325,0x301903112e320ca32066),(37335,0x3118f3112d320ca33065),(37345,0x3018f3112d310ca33065),
+(37355,0x3018e3112c320c932065),(37365,0x3118d3112c320c932065),(37375,0x3018d3112b310c932065),(37385,0x3018c3112b320c832065),
+(37395,0x3118b3112a310c832064),(37405,0x3018b3112a310c832064),(37415,0x3018a31129320c732064),(37425,0x2f18a30129310c732064),
+(37435,0x3018931128310c731064),(37445,0x3018830128310c631064),(37455,0x2f18830128310c632063),(37465,0x3018730127310c632063),
+(37475,0x2f18730127310c531063),(37485,0x2f18630126310c531063),(37495,0x3018530126300c531063),(37505,0x2f18530125300c531063),
+(37515,0x2f18430125310c431063),(37525,0x2f18430124300c431062),(37535,0x2f18330124300c431062),(37545,0x2f18230123310c331062),
+(37555,0x2f1822f123300c331062),(37565,0x2f1812f123300c330062),(37575,0x2e1812f122300c230062),(37585,0x2f1802f122300c231061),
+(37595,0x2f17f2f121300c231061),(37605,0x2e17f2f121300c130061),(37615,0x2f17e2f120300c130061),(37625,0x2e17e2f1202f0c130061),
+(37635,0x2e17d2f11f2f0c130061),(37645,0x2f17c2f11f300c031060),(37655,0x2e17c2f11e2f0c030060),(37665,0x2e17b2f11e2f0c030060),
+(37675,0x2e17b2e11e300bf30060),(37685,0x2e17a2f11d2f0bf30060),(37695,0x2e1792e11d2f0bf2f060),(37705,0x2e1792f11c2f0be2f060),
+(37715,0x2e1782e11c2f0be3005f),(37725,0x2d1782f11b2f0be3005f),(37735,0x2e1772e11b2e0be2f05f),(37745,0x2d1772f11a2f0bd2f05f),
+(37755,0x2e1762e11a2f0bd2f05f),(37765,0x2e1752e11a2e0bd2f05f),(37775,0x2d1752e1192f0bc2f05f),(37785,0x2e1742e1192f0bc2f05e),
+(37795,0x2d1742e1182e0bc2f05e),(37805,0x2d1732e1182f0bb2f05e),(37815,0x2e1722e1172e0bb2f05e),(37825,0x2d1722e1172e0bb2e05e),
+(37835,0x2d1712d1172e0bb2e05e),(37845,0x2d1712e1162e0ba2f05d),(37855,0x2d1702d1162e0ba2f05d),(37865,0x2c1702e1152e0ba2f05d),
+(37875,0x2d16f2d1152e0b92e05d),(37885,0x2c16f2e1142e0b92e05d),(37895,0x2d16e2d1142e0b92e05d),(37905,0x2d16d2d1142d0b92e05d),
+(37915,0x2c16d2d1132e0b82f05c),(37925,0x2d16c2d1132d0b82e05c),(37935,0x2c16c2d1122d0b82e05c),(37945,0x2c16b2d1122e0b72e05c)] = true := by
+  decide +kernel
+
+private def c7_124 : run g7 7 4096 256 cl7 37955 [
+(37955,0x2c16b2d1112d0b72e05c),(37965,0x2c16a2d1112d0b72d05c),(37975,0x2d1692c1112d0b72d05c),(37985,0x2c1692d1102d0b62e05b),
+(37995,0x2c1682c1102d0b62e05b),(38005,0x2c1682d10f2d0b62e05b),(38015,0x2c1672c10f2d0b52d05b),(38025,0x2b1672d10e2d0b52d05b),
+(38035,0x2c1662c10e2d0b52d05b),(38045,0x2b1662c10e2c0b52d05b),(38055,0x2c1652c10d2d0b42d05a),(38065,0x2c1642c10d2d0b42d05a),
+(38075,0x2b1642c10c2c0b42d05a),(38085,0x2c1632c10c2d0b32d05a),(38095,0x2b1632b10c2c0b32d05a),(38105,0x2c1622c10b2c0b32c05a),
+(38115,0x2b1622b10b2c0b32c05a),(38125,0x2b1612c10a2c0b22d059),(38135,0x2b1612b10a2c0b22d059),(38145,0x2b1602c1092c0b22d059),
+(38155,0x2b1602b1092b0b22c059),(38165,0x2b15f2b1092c0b12c059),(38175,0x2a15f2b1082c0b12c059),(38185,0x2b15e2b1082b0b12c059),
+(38195,0x2b15d2c1072c0b02d058),(38205,0x2b15d2b1072c0b02c058),(38215,0x2b15c2b1072b0b02c058),(38225,0x2a15c2b1062b0b02c058),
+(38235,0x2b15b2b1062c0af2c058),(38245,0x2a15b2b1052b0af2c058),(38255,0x2b15a2b1052b0af2b058),(38265,0x2a15a2a1052b0af2c057),
+(38275,0x2a1592b1042b0ae2c057),(38285,0x2a1592a1042b0ae2c057),(38295,0x2a1582b1032b0ae2c057),(38305,0x2a1582a1032b0ad2b057),
+(38315,0x2a1572a1032b0ad2b057),(38325,0x291572a1022b0ad2b057),(38335,0x2a1562a1022a0ad2b057),(38345,0x291562b1012b0ac2b056),
+(38355,0x2a1552a1012b0ac2b056),(38365,0x2a1542a1012a0ac2b056),(38375,0x291542a1002a0ac2b056),(38385,0x2a1532a1002b0ab2b056),
+(38395,0x291532a0ff2a0ab2a056),(38405,0x2a1522a0ff2a0ab2a056),(38415,0x29152290ff2b0aa2b055),(38425,0x2a1512a0fe2a0aa2b055),
+(38435,0x29151290fe2a0aa2b055),(38445,0x291502a0fd2a0aa2b055),(38455,0x291502a0fd2a0a92a055),(38465,0x2914f290fd2a0a92a055),
+(38475,0x2914f2a0fc2a0a92a055),(38485,0x2914e290fc290a92a055),(38495,0x2914e290fc2a0a82b054),(38505,0x2914d290fb2a0a82a054),
+(38515,0x2814d290fb290a82a054),(38525,0x2914c290fa290a82a054),(38535,0x2814c290fa2a0a72a054),(38545,0x2914b290fa290a72a054),
+(38555,0x2814b290f9290a729054),(38565,0x2914a290f9290a72a053),(38575,0x2814a290f82a0a62a053),(38585,0x29149290f8290a62a053)] = true := by
+  decide +kernel
+
+private def c7_125 : run g7 7 4096 256 cl7 38595 [
+(38595,0x28149280f8290a62a053),(38605,0x28148290f7290a629053),(38615,0x28148280f7290a529053),(38625,0x28147280f7290a529053),
+(38635,0x28147290f6290a529053),(38645,0x28146280f6280a52a052),(38655,0x28146290f5290a429052),(38665,0x28145280f5290a429052),
+(38675,0x28145280f5280a429052),(38685,0x28144280f4280a429052),(38695,0x27144280f4290a329052),(38705,0x28143280f4280a328052),
+(38715,0x27143280f3280a328052),(38725,0x28142280f3280a329051),(38735,0x27142280f2280a229051),(38745,0x28141280f2280a229051),
+(38755,0x27141270f2280a229051),(38765,0x28140280f1280a228051),(38775,0x27140280f1280a128051),(38785,0x2813f270f1280a128051),
+(38795,0x2713f280f0280a128051),(38805,0x2713e270f0270a129050),(38815,0x2713e270f0280a028050),(38825,0x2713d270ef280a028050),
+(38835,0x2713d270ef270a028050),(38845,0x2613d280ee270a028050),(38855,0x2713c270ee2809f28050),(38865,0x2613c270ee2709f27050),
+(38875,0x2713b270ed2709f27050),(38885,0x2613b270ed2709f2804f),(38895,0x2713a260ed2809e2804f),(38905,0x2613a270ec2709e2804f),
+(38915,0x27139270ec2709e2804f),(38925,0x26139260ec2709e2704f),(38935,0x26138270eb2709d2704f),(38945,0x26138260eb2709d2704f),
+(38955,0x26137270ea2709d2704f),(38965,0x26137270ea2609d2804e),(38975,0x26136260ea2709c2704e),(38985,0x26136270e92709c2704e),
+(38995,0x26135260e92709c2704e),(39005,0x26135260e92609c2704e),(39015,0x25135270e82709b2704e),(39025,0x26134260e82709b2704e),
+(39035,0x25134260e82609b2604e),(39045,0x26133260e72609b2604e),(39055,0x25133260e72609b2704d),(39065,0x26132250e72709a2704d),
+(39075,0x25132260e62609a2704d),(39085,0x26131260e62609a2704d),(39095,0x25131250e62609a2604d),(39105,0x26130260e5260992604d),
+(39115,0x25130250e5260992604d),(39125,0x2612f250e5260992604d),(39135,0x2512f260e4260992704c),(39145,0x2512f250e4260982604c),
+(39155,0x2512e260e3260982604c),(39165,0x2512e250e3260982604c),(39175,0x2512d250e3250982604c),(39185,0x2512d260e2250982604c),
+(39195,0x2512c250e2260972604c),(39205,0x2512c250e2260972504c),(39215,0x2512b250e1250972504c),(39225,0x2512b250e1250972604b)] = true := by
+  decide +kernel
+
+private def c7_126 : run g7 7 4096 256 cl7 39235 [
+(39235,0x2512a250e1260962604b),(39245,0x2512a250e0250962604b),(39255,0x2412a250e0250962604b),(39265,0x25129250e0250962504b),
+(39275,0x24129250df260952504b),(39285,0x25128250df250952504b),(39295,0x24128240df250952504b),(39305,0x25127250de250952604a),
+(39315,0x24127250de240952604a),(39325,0x25126240de250942504a),(39335,0x24126250dd250942504a),(39345,0x24126240dd250942504a),
+(39355,0x24125240dd240942504a),(39365,0x24125250dc250932504a),(39375,0x24124240dc250932504a),(39385,0x24124240dc240932404a),
+(39395,0x24123240db2409325049),(39405,0x24123240db2409325049),(39415,0x23123240db2509225049),(39425,0x24122240da2409225049),
+(39435,0x23122240da2409225049),(39445,0x24121240da2409224049),(39455,0x23121240d92509124049),(39465,0x24120240d92409124049),
+(39475,0x23120230d92409124049),(39485,0x23120240d82409125048),(39495,0x2311f240d82309125048),(39505,0x2311f230d82409024048),
+(39515,0x2311e240d72409024048),(39525,0x2311e240d72409024048),(39535,0x2311d230d72309024048),(39545,0x2311d230d72408f24048),
+(39555,0x2211d230d62408f24048),(39565,0x2311c230d62408f23048),(39575,0x2311c230d62308f24047),(39585,0x2311b230d52308f24047),
+(39595,0x2311b230d52408e24047),(39605,0x2311a230d52308e24047),(39615,0x2311a230d42308e24047),(39625,0x2211a230d42308e23047),
+(39635,0x23119220d42308e23047),(39645,0x22119230d32308d23047),(39655,0x23118230d32308d23047),(39665,0x22118220d32308d23047),
+(39675,0x22118230d22308d24046),(39685,0x22117230d22308c23046),(39695,0x22117220d22308c23046),(39705,0x22116230d12308c23046),
+(39715,0x22116230d12308c23046),(39725,0x23115220d12208c23046),(39735,0x22115220d12308b23046),(39745,0x22115220d02308b23046),
+(39755,0x22114220d02308b22046),(39765,0x22114220d02208b23045),(39775,0x22113220cf2208b23045),(39785,0x22113220cf2308a23045),
+(39795,0x21113220cf2308a23045),(39805,0x22112220ce2208a23045),(39815,0x21112220ce2208a22045),(39825,0x22111220ce2208a22045),
+(39835,0x22111220cd2208922045),(39845,0x21111220cd2208922045),(39855,0x22110220cd2208922045),(39865,0x21110210cd2208923044)] = true := by
+  decide +kernel
+
+private def c7_127 : run g7 7 4096 256 cl7 39875 [
+(39875,0x2210f220cc2108923044),(39885,0x2110f210cc2208822044),(39895,0x2110f210cc2208822044),(39905,0x2110e220cb2208822044),
+(39915,0x2110e210cb2108822044),(39925,0x2110d210cb2108822044),(39935,0x2110d220ca2208722044),(39945,0x2110d210ca2208721044),
+(39955,0x2110c210ca2108722043),(39965,0x2110c210ca2108722043),(39975,0x2110b210c92108722043),(39985,0x2110b210c92208622043),
+(39995,0x2010b210c92108622043),(40005,0x2110a210c82108622043),(40015,0x2010a210c82108621043),(40025,0x21109210c82108621043),
+(40035,0x21109210c72108521043),(40045,0x20109210c72108521043),(40055,0x21108210c72108522042),(40065,0x20108200c72108522042),
+(40075,0x21107210c62008521042),(40085,0x20107210c62108421042),(40095,0x20107200c62108421042),(40105,0x21106210c52108421042),
+(40115,0x20106210c52008421042),(40125,0x20106200c52008421042),(40135,0x20105210c42108321042),(40145,0x20105210c42108320042),
+(40155,0x20104200c42108321041),(40165,0x20104200c42008321041),(40175,0x20104210c32008321041),(40185,0x20103200c32108221041),
+(40195,0x20103200c32108221041),(40205,0x20102210c22008221041),(40215,0x20102200c22008220041),(40225,0x1f102200c22008220041),
+(40235,0x20101200c22108120041),(40245,0x20101200c12008120041),(40255,0x1f101200c12008120041),(40265,0x20100200c12008121040),
+(40275,0x1f100200c02008121040),(40285,0x200ff200c02008020040),(40295,0x1f0ff200c02008020040),(40305,0x1f0ff1f0c02008020040),
+(40315,0x200fe200bf2008020040),(40325,0x1f0fe200bf1f08020040),(40335,0x1f0fe1f0bf1f08020040),(40345,0x1f0fd1f0bf2007f20040),
+(40355,0x1f0fd200be2007f1f040),(40365,0x200fc1f0be2007f2003f),(40375,0x1f0fc1f0be1f07f2003f),(40385,0x1f0fc200bd1f07f2003f),
+(40395,0x1f0fb1f0bd2007e2003f),(40405,0x1f0fb1f0bd2007e2003f),(40415,0x1e0fb1f0bd1f07e2003f),(40425,0x1f0fa1f0bc1f07e1f03f),
+(40435,0x1f0fa1f0bc1f07e1f03f),(40445,0x1e0fa1f0bc2007d1f03f),(40455,0x1f0f91f0bb1f07d1f03f),(40465,0x1e0f91f0bb1f07d1f03f),
+(40475,0x1f0f81f0bb1f07d2003e),(40485,0x1f0f81e0bb1f07d2003e),(40495,0x1e0f81f0ba1f07d1f03e),(40505,0x1f0f71f0ba1f07c1f03e)] = true := by
+  decide +kernel
+
+private def c7_128 : run g7 7 4096 256 cl7 40515 [
+(40515,0x1e0f71e0ba1f07c1f03e),(40525,0x1e0f71e0ba1f07c1f03e),(40535,0x1f0f61f0b91f07c1f03e),(40545,0x1e0f61f0b91e07c1f03e),
+(40555,0x1e0f61e0b91f07b1f03e),(40565,0x1e0f51f0b81f07b1e03e),(40575,0x1e0f51f0b81f07b1e03e),(40585,0x1f0f41e0b81e07b1f03d),
+(40595,0x1e0f41e0b81e07b1f03d),(40605,0x1e0f41f0b71e07b1f03d),(40615,0x1e0f31e0b71f07a1f03d),(40625,0x1e0f31e0b71f07a1f03d),
+(40635,0x1e0f31e0b71e07a1f03d),(40645,0x1e0f21e0b61e07a1e03d),(40655,0x1e0f21e0b61e07a1e03d),(40665,0x1d0f21e0b61f0791e03d),
+(40675,0x1e0f11d0b61e0791e03d),(40685,0x1e0f11e0b51e0791e03d),(40695,0x1d0f11e0b51e0791f03c),(40705,0x1e0f01e0b51e0791f03c),
+(40715,0x1d0f01e0b41e0791e03c),(40725,0x1d0f01e0b41e0781e03c),(40735,0x1e0ef1e0b41e0781e03c),(40745,0x1d0ef1d0b41e0781e03c),
+(40755,0x1d0ef1e0b31e0781e03c),(40765,0x1e0ee1e0b31d0781e03c),(40775,0x1d0ee1d0b31d0781e03c),(40785,0x1e0ed1d0b31e0771e03c),
+(40795,0x1d0ed1e0b21e0771d03c),(40805,0x1d0ed1e0b21e0771e03b),(40815,0x1e0ec1d0b21d0771e03b),(40825,0x1d0ec1d0b21d0771e03b),
+(40835,0x1d0ec1e0b11e0761e03b),(40845,0x1d0eb1d0b11e0761e03b),(40855,0x1d0eb1d0b11e0761e03b),(40865,0x1d0eb1d0b11d0761d03b),
+(40875,0x1d0ea1d0b01d0761d03b),(40885,0x1d0ea1d0b01d0761d03b),(40895,0x1d0ea1d0b01e0751d03b),(40905,0x1d0e91d0b01d0751d03b),
+(40915,0x1d0e91d0af1d0751d03b),(40925,0x1c0e91d0af1d0751e03a),(40935,0x1d0e81d0af1d0751e03a),(40945,0x1d0e81c0af1d0751d03a),
+(40955,0x1c0e81d0ae1d0741d03a),(40965,0x1d0e71d0ae1d0741d03a),(40975,0x1d0e71c0ae1d0741d03a),(40985,0x1c0e71c0ae1d0741d03a),
+(40995,0x1d0e61d0ad1d0741d03a),(41005,0x1c0e61d0ad1c0741d03a),(41015,0x1c0e61c0ad1d0731d03a),(41025,0x1d0e51d0ac1d0731c03a),
+(41035,0x1c0e51d0ac1d0731d039),(41045,0x1c0e51c0ac1c0731d039),(41055,0x1d0e41c0ac1c0731d039),(41065,0x1c0e41c0ac1c0731d039),
+(41075,0x1c0e41d0ab1d0721d039),(41085,0x1c0e31c0ab1d0721d039),(41095,0x1c0e31c0ab1c0721d039),(41105,0x1c0e31c0ab1c0721c039),
+(41115,0x1c0e21c0aa1c0721c039),(41125,0x1c0e21c0aa1c0721c039),(41135,0x1c0e21c0aa1d0711c039),(41145,0x1c0e11c0aa1c0711c039)] = true := by
+  decide +kernel
+
+private def c7_129 : run g7 7 4096 256 cl7 41155 [
+(41155,0x1c0e11c0a91c0711d038),(41165,0x1c0e11c0a91c0711d038),(41175,0x1c0e01c0a91c0711d038),(41185,0x1c0e01b0a91c0711c038),
+(41195,0x1b0e01c0a81c0701c038),(41205,0x1b0e01c0a81c0701c038),(41215,0x1c0df1c0a81c0701c038),(41225,0x1b0df1b0a81c0701c038),
+(41235,0x1b0df1c0a71c0701c038),(41245,0x1c0de1c0a71b0701c038),(41255,0x1b0de1b0a71c06f1c038),(41265,0x1b0de1b0a71c06f1b038),
+(41275,0x1c0dd1c0a61c06f1c037),(41285,0x1b0dd1c0a61c06f1c037),(41295,0x1b0dd1b0a61b06f1c037),(41305,0x1c0dc1b0a61b06f1c037),
+(41315,0x1b0dc1c0a51c06e1c037),(41325,0x1b0dc1b0a51c06e1c037),(41335,0x1b0db1b0a51c06e1c037),(41345,0x1b0db1b0a51b06e1c037),
+(41355,0x1b0db1c0a41b06e1b037),(41365,0x1b0da1b0a41b06e1b037),(41375,0x1b0da1b0a41b06e1b037),(41385,0x1b0da1b0a41c06d1b037),
+(41395,0x1a0da1b0a41b06d1b037),(41405,0x1b0d91b0a31b06d1c036),(41415,0x1b0d91b0a31b06d1c036),(41425,0x1a0d91b0a31b06d1c036),
+(41435,0x1b0d81a0a31b06d1b036),(41445,0x1b0d81b0a21b06c1b036),(41455,0x1a0d81b0a21b06c1b036),(41465,0x1b0d71b0a21b06c1b036),
+(41475,0x1b0d71a0a21b06c1b036),(41485,0x1a0d71b0a11b06c1b036),(41495,0x1b0d61b0a11a06c1b036),(41505,0x1b0d61b0a11b06b1b036),
+(41515,0x1a0d61a0a11b06b1a036),(41525,0x1a0d61a0a11b06b1a036),(41535,0x1b0d51b0a01b06b1b035),(41545,0x1a0d51b0a01a06b1b035),
+(41555,0x1a0d51a0a01a06b1b035),(41565,0x1b0d41a0a01a06b1b035),(41575,0x1a0d41b09f1b06a1b035),(41585,0x1a0d41a09f1b06a1b035),
+(41595,0x1b0d31a09f1b06a1b035),(41605,0x1a0d31a09f1a06a1a035),(41615,0x1a0d31b09e1a06a1a035),(41625,0x1a0d21a09e1a06a1a035),
+(41635,0x1a0d21a09e1b0691a035),(41645,0x1a0d21a09e1b0691a035),(41655,0x190d21a09e1a0691a035),(41665,0x1a0d11a09d1a0691b034),
+(41675,0x1a0d11a09d1a0691b034),(41685,0x190d11a09d1a0691b034),(41695,0x1a0d01a09d1a0691a034),(41705,0x1a0d01a09c1a0681a034),
+(41715,0x190d01a09c1a0681a034),(41725,0x190d01a09c1a0681a034),(41735,0x1a0cf1a09c1a0681a034),(41745,0x190cf1909c1a0681a034),
+(41755,0x190cf1a09b1a0681a034),(41765,0x1a0ce1a09b190681a034),(41775,0x1a0ce1909b1a0671a034),(41785,0x190ce1909b1a06719034)] = true := by
+  decide +kernel
+
+private def c7_130 : run g7 7 4096 256 cl7 41795 [
+(41795,0x1a0cd1a09a1a0671a033),(41805,0x1a0cd1a09a1a0671a033),(41815,0x190cd1909a190671a033),(41825,0x190cd1909a190671a033),
+(41835,0x1a0cc1909a190671a033),(41845,0x190cc1a0991a0661a033),(41855,0x190cc190991a0661a033),(41865,0x1a0cb190991a0661a033),
+(41875,0x190cb190991906619033),(41885,0x190cb1a0981906619033),(41895,0x190cb190981906619033),(41905,0x190ca190981a06519033),
+(41915,0x190ca190981a06519033),(41925,0x190ca19098190651a032),(41935,0x190c919097190651a032),(41945,0x190c919097190651a032),
+(41955,0x190c919097190651a032),(41965,0x180c9190971906519032),(41975,0x190c8180971a06419032),(41985,0x190c8190961906419032),
+(41995,0x180c8190961906419032),(42005,0x190c7190961906419032),(42015,0x190c7180961906419032),(42025,0x180c7190951906419032),
+(42035,0x180c7190951806419032),(42045,0x190c6190951906319032),(42055,0x190c6180951906318032),(42065,0x180c6180951906319031),
+(42075,0x190c5190941906319031),(42085,0x190c5190941906319031),(42095,0x180c5180941806319031),(42105,0x180c5180941806319031),
+(42115,0x190c4180941906219031),(42125,0x180c4190931906219031),(42135,0x180c4190931906219031),(42145,0x180c4180931906219031),
+(42155,0x180c3180931806218031),(42165,0x180c3180931806218031),(42175,0x180c3190921806218031),(42185,0x190c2180921806218031),
+(42195,0x180c2180921906118031),(42205,0x180c2180921906118031),(42215,0x180c2190911806119030),(42225,0x180c1180911806119030),
+(42235,0x180c1180911806119030),(42245,0x180c1180911806118030),(42255,0x170c1180911806118030),(42265,0x180c0180901806018030),
+(42275,0x180c0180901806018030),(42285,0x170c0180901806018030),(42295,0x180bf180901806018030),(42305,0x180bf170901806018030),
+(42315,0x180bf1808f1806018030),(42325,0x170bf1808f1706018030),(42335,0x180be1808f1805f18030),(42345,0x180be1808f1805f17030),
+(42355,0x170be1708f1805f1802f),(42365,0x170be1808e1805f1802f),(42375,0x180bd1808e1805f1802f),(42385,0x170bd1808e1705f1802f),
+(42395,0x170bd1708e1705f1802f),(42405,0x170bd1708e1705f1802f),(42415,0x180bc1808d1805e1802f),(42425,0x170bc1808d1805e1802f)] = true := by
+  decide +kernel
+
+private def c7_131 : run g7 7 4096 256 cl7 42435 [
+(42435,0x170bc1708d1805e1802f),(42445,0x180bb1708d1705e1702f),(42455,0x170bb1708d1705e1702f),(42465,0x170bb1808c1705e1702f),
+(42475,0x170bb1808c1705e1702f),(42485,0x180ba1708c1805d1702f),(42495,0x170ba1708c1805d1702f),(42505,0x170ba1708c1705d1802e),
+(42515,0x170ba1808b1705d1802e),(42525,0x170b91708b1705d1802e),(42535,0x170b91708b1705d1802e),(42545,0x170b91708b1705d1702e),
+(42555,0x160b91708b1705d1702e),(42565,0x170b81608b1705c1702e),(42575,0x170b81708a1705c1702e),(42585,0x170b81708a1705c1702e),
+(42595,0x160b81708a1705c1702e),(42605,0x170b71708a1705c1702e),(42615,0x170b71608a1705c1702e),(42625,0x160b7170891705c1702e),
+(42635,0x160b7170891605c1702e),(42645,0x170b6170891705b1702e),(42655,0x170b6160891705b1702d),(42665,0x160b6160891705b1702d),
+(42675,0x160b6170881705b1702d),(42685,0x170b5170881705b1702d),(42695,0x160b5170881605b1702d),(42705,0x160b5160881605b1702d),
+(42715,0x160b5160881705a1702d),(42725,0x170b4170871705a1702d),(42735,0x160b4170871705a1702d),(42745,0x160b4160871705a1702d),
+(42755,0x160b4160871605a1602d),(42765,0x170b3160871605a1602d),(42775,0x160b3170861605a1602d),(42785,0x160b3170861605a1602d),
+(42795,0x160b316086170591602d),(42805,0x160b216086170591602d),(42815,0x160b216086170591702c),(42825,0x160b216086160591702c),
+(42835,0x160b216085160591702c),(42845,0x160b116085160591702c),(42855,0x160b116085160591702c),(42865,0x160b116085160591602c),
+(42875,0x150b116085170581602c),(42885,0x160b016084160581602c),(42895,0x160b016084160581602c),(42905,0x160b016084160581602c),
+(42915,0x150b016084160581602c),(42925,0x160af16084160581602c),(42935,0x160af15084160581602c),(42945,0x160af16083160581602c),
+(42955,0x150af16083160571602c),(42965,0x160ae16083160571502c),(42975,0x160ae15083160571602b),(42985,0x150ae15083160571602b),
+(42995,0x150ae16082160571602b),(43005,0x160ad16082160571602b),(43015,0x160ad16082150571602b),(43025,0x150ad15082150571602b),
+(43035,0x150ad15082150571602b),(43045,0x160ac15082160561602b),(43055,0x160ac16081160561602b),(43065,0x150ac16081160561602b)] = true := by
+  decide +kernel
+
+private def c7_132 : run g7 7 4096 256 cl7 43075 [
+(43075,0x150ac15081160561502b),(43085,0x150ac15081150561502b),(43095,0x160ab15081150561502b),(43105,0x150ab16080150561502b),
+(43115,0x150ab16080150561502b),(43125,0x150ab15080160551502b),(43135,0x150aa15080160551502b),(43145,0x150aa15080160551602a),
+(43155,0x150aa15080150551602a),(43165,0x150aa1607f150551602a),(43175,0x150a91507f150551602a),(43185,0x150a91507f150551602a),
+(43195,0x150a91507f150551502a),(43205,0x150a91507f150551502a),(43215,0x150a81507f150541502a),(43225,0x150a81507e150541502a),
+(43235,0x150a81507e150541502a),(43245,0x150a81507e150541502a),(43255,0x140a81507e150541502a),(43265,0x150a71507e150541502a),
+(43275,0x150a71507d150541502a),(43285,0x150a71507d140541502a),(43295,0x140a71507d150531502a),(43305,0x150a61507d150531402a),
+(43315,0x150a61407d1505315029),(43325,0x150a61407d1505315029),(43335,0x140a61507c1505315029),(43345,0x150a51507c1505315029),
+(43355,0x150a51507c1405315029),(43365,0x150a51507c1405315029),(43375,0x140a51407c1405315029),(43385,0x140a51407c1505215029),
+(43395,0x150a41507b1505215029),(43405,0x140a41507b1505215029),(43415,0x140a41507b1505215029),(43425,0x140a41407b1405214029),
+(43435,0x150a31407b1405214029),(43445,0x140a31407b1405214029),(43455,0x140a31507a1405214029),(43465,0x140a31507a1405214029),
+(43475,0x140a31407a1505114029),(43485,0x140a21407a1505115028),(43495,0x140a21407a1405115028),(43505,0x140a21407a1405115028),
+(43515,0x140a2150791405115028),(43525,0x140a1140791405115028),(43535,0x140a1140791405114028),(43545,0x140a1140791405114028),
+(43555,0x140a1140791405114028),(43565,0x130a1140791505014028),(43575,0x140a0140781405014028),(43585,0x140a0140781405014028),
+(43595,0x140a0140781405014028),(43605,0x140a0140781405014028),(43615,0x1409f140781405014028),(43625,0x1409f130781405014028),
+(43635,0x1409f140771405014028),(43645,0x1409f140771305014028),(43655,0x1309f140771404f13028),(43665,0x1409e140771404f14027),
+(43675,0x1409e130771404f14027),(43685,0x1409e130771404f14027),(43695,0x1309e140761404f14027),(43705,0x1309e140761404f14027)] = true := by
+  decide +kernel
+
+private def c7_133 : run g7 7 4096 256 cl7 43715 [
+(43715,0x1409d140761304f14027),(43725,0x1409d140761304f14027),(43735,0x1309d130761304f14027),(43745,0x1309d130761404e14027),
+(43755,0x1409c140751404e14027),(43765,0x1409c140751404e14027),(43775,0x1309c140751404e14027),(43785,0x1309c130751404e13027),
+(43795,0x1309c130751304e13027),(43805,0x1409b130751304e13027),(43815,0x1309b130751304e13027),(43825,0x1309b140741304e13027),
+(43835,0x1309b140741404d13027),(43845,0x1309b130741404d13027),(43855,0x1409a130741404d14026),(43865,0x1309a130741304d14026),
+(43875,0x1309a130741304d14026),(43885,0x1309a140731304d14026),(43895,0x1309a130731304d14026),(43905,0x13099130731304d13026),
+(43915,0x13099130731304d13026),(43925,0x13099130731304d13026),(43935,0x13099130731404c13026),(43945,0x13098130721304c13026),
+(43955,0x13098130721304c13026),(43965,0x13098130721304c13026),(43975,0x13098130721304c13026),(43985,0x12098130721304c13026),
+(43995,0x13097130721304c13026),(44005,0x13097120721304c13026),(44015,0x13097130711304c13026),(44025,0x13097130711304b13026),
+(44035,0x12097130711304b12026),(44045,0x13096130711304b13025),(44055,0x13096130711304b13025),(44065,0x13096120711304b13025),
+(44075,0x12096130701304b13025),(44085,0x12096130701304b13025),(44095,0x13095130701204b13025),(44105,0x13095130701204b13025),
+(44115,0x13095120701204b13025),(44125,0x12095120701304a13025),(44135,0x12095120701304a13025),(44145,0x130941306f1304a13025),
+(44155,0x130941306f1304a13025),(44165,0x120941306f1304a12025),(44175,0x120941206f1204a12025),(44185,0x120941206f1204a12025),
+(44195,0x130931206f1204a12025),(44205,0x120931306e1204a12025),(44215,0x120931306e1204a12025),(44225,0x120931306e1304912025),
+(44235,0x120931206e1304912025),(44245,0x130921206e1304913024),(44255,0x120921206e1204913024),(44265,0x120921206e1204913024),
+(44275,0x120921306d1204913024),(44285,0x120921206d1204913024),(44295,0x130911206d1204912024),(44305,0x120911206d1204912024),
+(44315,0x120911206d1204912024),(44325,0x120911206d1304812024),(44335,0x120911206d1204812024),(44345,0x120901206c1204812024)] = true := by
+  decide +kernel
+
+private def c7_134 : run g7 7 4096 256 cl7 44355 [
+(44355,0x120901206c1204812024),(44365,0x120901206c1204812024),(44375,0x120901206c1204812024),(44385,0x120901206c1204812024),
+(44395,0x1208f1206c1204812024),(44405,0x1208f1106c1204812024),(44415,0x1208f1206b1204812024),(44425,0x1208f1206b1204712024),
+(44435,0x1108f1206b1204711024),(44445,0x1108f1206b1204712023),(44455,0x1208e1206b1204712023),(44465,0x1208e1106b1204712023),
+(44475,0x1208e1106b1204712023),(44485,0x1108e1206a1204712023),(44495,0x1108e1206a1204712023),(44505,0x1208d1206a1104712023),
+(44515,0x1208d1206a1104712023),(44525,0x1208d1106a1104712023),(44535,0x1108d1106a1204612023),(44545,0x1108d1106a1204612023),
+(44555,0x1208c120691204612023),(44565,0x1208c120691204612023),(44575,0x1108c120691204611023),(44585,0x1108c110691104611023),
+(44595,0x1108c110691104611023),(44605,0x1208b110691104611023),(44615,0x1208b110691104611023),(44625,0x1108b120681104611023),
+(44635,0x1108b120681204511023),(44645,0x1108b110681204511023),(44655,0x1108b110681204512022),(44665,0x1208a110681204512022),
+(44675,0x1108a110681104512022),(44685,0x1108a110681104512022),(44695,0x1108a120671104512022),(44705,0x1108a110671104512022),
+(44715,0x12089110671104511022),(44725,0x11089110671104511022),(44735,0x11089110671104511022),(44745,0x11089110671204411022),
+(44755,0x11089110671204411022),(44765,0x11089120661104411022),(44775,0x11088110661104411022),(44785,0x11088110661104411022),
+(44795,0x11088110661104411022),(44805,0x11088110661104411022),(44815,0x11088110661104411022),(44825,0x11087110661104411022),
+(44835,0x11087100661104411022),(44845,0x11087110651004411022),(44855,0x11087110651104311022),(44865,0x11087110651104311021),
+(44875,0x10087110651104311021),(44885,0x11086110651104311021),(44895,0x11086100651104311021),(44905,0x11086100651104311021),
+(44915,0x11086110641104311021),(44925,0x10086110641104311021),(44935,0x11085110641004311021),(44945,0x11085110641004311021),
+(44955,0x11085110641004311021),(44965,0x11085100641104211021),(44975,0x10085100641104211021),(44985,0x10085100641104211021)] = true := by
+  decide +kernel
+
+private def c7_135 : run g7 7 4096 256 cl7 44995 [
+(44995,0x11084110631104211021),(45005,0x11084110631104211021),(45015,0x11084110631104210021),(45025,0x10084100631004210021),
+(45035,0x10084100631004210021),(45045,0x10084100631004210021),(45055,0x11083100631004210021),(45065,0x11083110621004210021),
+(45075,0x10083110621004210021),(45085,0x10083110621104110021),(45095,0x10083100621104111020),(45105,0x10083100621104111020),
+(45115,0x11082100621004111020),(45125,0x10082100621004111020),(45135,0x10082100621004111020),(45145,0x10082110611004111020),
+(45155,0x10082100611004111020),(45165,0x11081100611004110020),(45175,0x10081100611004110020),(45185,0x10081100611004110020),
+(45195,0x10081100611104010020),(45205,0x10081100611104010020),(45215,0x10081100611004010020),(45225,0x10080100601004010020),
+(45235,0x10080100601004010020),(45245,0x10080100601004010020),(45255,0x10080100601004010020),(45265,0x10080100601004010020),
+(45275,0x10080100601004010020),(45285,0x1007f100601004010020),(45295,0x1007f1005f1004010020),(45305,0x1007f1005f0f04010020),
+(45315,0x1007f1005f1003f0f020),(45325,0x1007f1005f1003f1001f),(45335,0xf07f1005f1003f1001f),(45345,0x1007e1005f1003f1001f),
+(45355,0x1007e1005f1003f1001f),(45365,0x1007e0f05f1003f1001f),(45375,0x1007e1005e1003f1001f),(45385,0xf07e1005e1003f1001f),
+(45395,0xf07e1005e1003f1001f),(45405,0x1007d1005e0f03f1001f),(45415,0x1007d1005e0f03f1001f),(45425,0x1007d1005e0f03f1001f),
+(45435,0x1007d0f05e1003e1001f),(45445,0xf07d0f05e1003e1001f),(45455,0xf07d0f05e1003e1001f),(45465,0x1007c1005d1003e1001f),
+(45475,0x1007c1005d1003e0f01f),(45485,0x1007c1005d1003e0f01f),(45495,0xf07c1005d0f03e0f01f),(45505,0xf07c0f05d0f03e0f01f),
+(45515,0xf07c0f05d0f03e0f01f),(45525,0x1007b0f05d0f03e0f01f),(45535,0x1007b0f05d0f03e0f01f),(45545,0x1007b1005c0f03e0f01f),
+(45555,0xf07b1005c1003d0f01f),(45565,0xf07b1005c1003d1001e),(45575,0xf07b0f05c1003d1001e),(45585,0xf07b0f05c1003d1001e),
+(45595,0x1007a0f05c0f03d1001e),(45605,0xf07a0f05c0f03d1001e),(45615,0xf07a0f05c0f03d1001e),(45625,0xf07a1005b0f03d1001e)] = true := by
+  decide +kernel
+
+private def c7_136 : run g7 7 4096 256 cl7 45635 [
+(45635,0xf07a1005b0f03d1001e),(45645,0xf07a0f05b0f03d0f01e),(45655,0x100790f05b0f03d0f01e),(45665,0xf0790f05b0f03d0f01e),
+(45675,0xf0790f05b1003c0f01e),(45685,0xf0790f05b1003c0f01e),(45695,0xf0790f05b0f03c0f01e),(45705,0xf0791005a0f03c0f01e),
+(45715,0xf0780f05a0f03c0f01e),(45725,0xf0780f05a0f03c0f01e),(45735,0xf0780f05a0f03c0f01e),(45745,0xf0780f05a0f03c0f01e),
+(45755,0xf0780f05a0f03c0f01e),(45765,0xf0780f05a0f03c0f01e),(45775,0xe0780f05a0f03c0f01e),(45785,0xf0770e05a0f03c0f01e),
+(45795,0xf0770f0590e03c0f01e),(45805,0xf0770f0590f03b0f01e),(45815,0xf0770f0590f03b0f01d),(45825,0xf0770f0590f03b0f01d),
+(45835,0xe0770f0590f03b0f01d),(45845,0xf0760f0590f03b0f01d),(45855,0xf0760f0590f03b0f01d),(45865,0xf0760e0590f03b0f01d),
+(45875,0xf0760f0580f03b0f01d),(45885,0xe0760f0580f03b0f01d),(45895,0xe0760f0580f03b0f01d),(45905,0xf0750f0580e03b0f01d),
+(45915,0xf0750f0580e03b0f01d),(45925,0xf0750f0580e03b0f01d),(45935,0xf0750e0580f03a0f01d),(45945,0xe0750e0580f03a0f01d),
+(45955,0xe0750e0580f03a0f01d),(45965,0xe0750f0570f03a0f01d),(45975,0xf0740f0570f03a0f01d),(45985,0xf0740f0570f03a0e01d),
+(45995,0xf0740f0570f03a0e01d),(46005,0xe0740e0570e03a0e01d),(46015,0xe0740e0570e03a0e01d),(46025,0xe0740e0570e03a0e01d),
+(46035,0xe0740e0570e03a0e01d),(46045,0xf0730e0570e03a0e01d),(46055,0xf0730f0560e03a0e01d),(46065,0xe0730f0560f0390e01d),
+(46075,0xe0730f0560f0390f01c),(46085,0xe0730e0560f0390f01c),(46095,0xe0730e0560f0390f01c),(46105,0xf0720e0560f0390f01c),
+(46115,0xf0720e0560e0390f01c),(46125,0xe0720e0560e0390f01c),(46135,0xe0720e0560e0390f01c),(46145,0xe0720f0550e0390f01c),
+(46155,0xe0720f0550e0390f01c),(46165,0xe0720e0550e0390e01c),(46175,0xf0710e0550e0390e01c),(46185,0xe0710e0550e0390e01c),
+(46195,0xe0710e0550f0380e01c),(46205,0xe0710e0550f0380e01c),(46215,0xe0710e0550f0380e01c),(46225,0xe0710e0550e0380e01c),
+(46235,0xe0710f0540e0380e01c),(46245,0xe0700e0540e0380e01c),(46255,0xe0700e0540e0380e01c),(46265,0xe0700e0540e0380e01c)] = true := by
+  decide +kernel
+
+private def c7_137 : run g7 7 4096 256 cl7 46275 [
+(46275,0xe0700e0540e0380e01c),(46285,0xe0700e0540e0380e01c),(46295,0xe0700e0540e0380e01c),(46305,0xd0700e0540e0380e01c),
+(46315,0xe06f0d0540e0380e01c),(46325,0xe06f0e0530e0380e01c),(46335,0xe06f0e0530e0370e01c),(46345,0xe06f0e0530e0370e01b),
+(46355,0xe06f0e0530e0370e01b),(46365,0xd06f0e0530e0370e01b),(46375,0xd06f0e0530e0370e01b),(46385,0xe06e0e0530e0370e01b),
+(46395,0xe06e0d0530e0370e01b),(46405,0xe06e0d0530e0370e01b),(46415,0xe06e0e0520e0370e01b),(46425,0xe06e0e0520e0370e01b),
+(46435,0xd06e0e0520e0370e01b),(46445,0xd06e0e0520d0370e01b),(46455,0xe06d0e0520d0370e01b),(46465,0xe06d0e0520d0370e01b),
+(46475,0xe06d0d0520e0360e01b),(46485,0xe06d0d0520e0360e01b),(46495,0xd06d0d0520e0360e01b),(46505,0xd06d0d0520e0360e01b),
+(46515,0xd06d0e0510e0360e01b),(46525,0xe06c0e0510e0360d01b),(46535,0xe06c0e0510e0360d01b),(46545,0xe06c0e0510e0360d01b),
+(46555,0xd06c0e0510d0360d01b),(46565,0xd06c0d0510d0360d01b),(46575,0xd06c0d0510d0360d01b),(46585,0xd06c0d0510d0360d01b),
+(46595,0xe06b0d0510d0360d01b),(46605,0xe06b0e0500d0360d01b),(46615,0xe06b0e0500e0350d01b),(46625,0xd06b0e0500e0350d01b),
+(46635,0xd06b0e0500e0350e01a),(46645,0xd06b0d0500e0350e01a),(46655,0xd06b0d0500e0350e01a),(46665,0xe06a0d0500e0350e01a),
+(46675,0xe06a0d0500d0350e01a),(46685,0xd06a0d0500d0350e01a),(46695,0xd06a0d0500d0350e01a),(46705,0xd06a0e04f0d0350e01a),
+(46715,0xd06a0e04f0d0350e01a),(46725,0xd06a0d04f0d0350d01a),(46735,0xd06a0d04f0d0350d01a),(46745,0xe0690d04f0d0350d01a),
+(46755,0xd0690d04f0d0350d01a),(46765,0xd0690d04f0e0340d01a),(46775,0xd0690d04f0e0340d01a),(46785,0xd0690d04f0d0340d01a),
+(46795,0xd0690d04f0d0340d01a),(46805,0xd0690e04e0d0340d01a),(46815,0xe0680d04e0d0340d01a),(46825,0xd0680d04e0d0340d01a),
+(46835,0xd0680d04e0d0340d01a),(46845,0xd0680d04e0d0340d01a),(46855,0xd0680d04e0d0340d01a),(46865,0xd0680d04e0d0340d01a),
+(46875,0xd0680d04e0d0340d01a),(46885,0xc0680d04e0d0340d01a),(46895,0xd0670c04e0d0340d01a),(46905,0xd0670d04d0c0340d01a)] = true := by
+  decide +kernel
+
+private def c7_138 : run g7 7 4096 256 cl7 46915 [
+(46915,0xd0670d04d0d0330c01a),(46925,0xd0670d04d0d0330d019),(46935,0xd0670d04d0d0330d019),(46945,0xd0670d04d0d0330d019),
+(46955,0xc0670d04d0d0330d019),(46965,0xd0660d04d0d0330d019),(46975,0xd0660d04d0d0330d019),(46985,0xd0660c04d0d0330d019),
+(46995,0xd0660c04d0d0330d019),(47005,0xd0660d04c0d0330d019),(47015,0xd0660d04c0d0330d019),(47025,0xc0660d04c0d0330d019),
+(47035,0xc0660d04c0c0330d019),(47045,0xd0650d04c0c0330d019),(47055,0xd0650d04c0c0330d019),(47065,0xd0650d04c0d0320d019),
+(47075,0xd0650c04c0d0320d019),(47085,0xd0650c04c0d0320d019),(47095,0xc0650c04c0d0320d019),(47105,0xc0650d04b0d0320d019),
+(47115,0xc0650d04b0d0320d019),(47125,0xd0640d04b0d0320c019),(47135,0xd0640d04b0d0320c019),(47145,0xd0640d04b0d0320c019),
+(47155,0xd0640d04b0c0320c019),(47165,0xc0640c04b0c0320c019),(47175,0xc0640c04b0c0320c019),(47185,0xc0640c04b0c0320c019),
+(47195,0xc0640c04b0c0320c019),(47205,0xd0630c04b0c0320c019),(47215,0xd0630d04a0c0320c019),(47225,0xd0630d04a0d0310c019),
+(47235,0xc0630d04a0d0310d018),(47245,0xc0630d04a0d0310d018),(47255,0xc0630c04a0d0310d018),(47265,0xc0630c04a0d0310d018),
+(47275,0xc0630c04a0d0310d018),(47285,0xd0620c04a0c0310d018),(47295,0xd0620c04a0c0310d018),(47305,0xc0620c04a0c0310d018),
+(47315,0xc0620d0490c0310d018),(47325,0xc0620d0490c0310d018),(47335,0xc0620d0490c0310c018),(47345,0xc0620c0490c0310c018),
+(47355,0xc0620c0490c0310c018),(47365,0xd0610c0490c0310c018),(47375,0xc0610c0490c0310c018),(47385,0xc0610c0490d0300c018),
+(47395,0xc0610c0490d0300c018),(47405,0xc0610c0490c0300c018),(47415,0xc0610c0490c0300c018),(47425,0xc0610d0480c0300c018),
+(47435,0xc0610c0480c0300c018),(47445,0xc0600c0480c0300c018),(47455,0xc0600c0480c0300c018),(47465,0xc0600c0480c0300c018),
+(47475,0xc0600c0480c0300c018),(47485,0xc0600c0480c0300c018),(47495,0xc0600c0480c0300c018),(47505,0xc0600c0480c0300c018),
+(47515,0xc0600c0480c0300c018),(47525,0xc05f0c0480c0300c018),(47535,0xc05f0c0470c0300c018),(47545,0xc05f0c0470c02f0c018)] = true := by
+  decide +kernel
+
+private def c7_139 : run g7 7 4096 256 cl7 47555 [
+(47555,0xc05f0c0470c02f0c017),(47565,0xc05f0c0470c02f0c017),(47575,0xc05f0c0470c02f0c017),(47585,0xc05f0c0470c02f0c017),
+(47595,0xb05f0c0470c02f0c017),(47605,0xc05e0c0470c02f0c017),(47615,0xc05e0c0470c02f0c017),(47625,0xc05e0b0470c02f0c017),
+(47635,0xc05e0b0470c02f0c017),(47645,0xc05e0c0460c02f0c017),(47655,0xc05e0c0460c02f0c017),(47665,0xc05e0c0460c02f0c017),
+(47675,0xb05e0c0460b02f0c017),(47685,0xb05e0c0460b02f0c017),(47695,0xc05d0c0460b02f0c017),(47705,0xc05d0c0460b02f0c017),
+(47715,0xc05d0c0460c02e0c017),(47725,0xc05d0b0460c02e0c017),(47735,0xc05d0b0460c02e0c017),(47745,0xb05d0b0460c02e0c017),
+(47755,0xb05d0b0460c02e0c017),(47765,0xb05d0c0450c02e0c017),(47775,0xb05d0c0450c02e0b017),(47785,0xc05c0c0450c02e0b017),
+(47795,0xc05c0c0450c02e0b017),(47805,0xc05c0c0450c02e0b017),(47815,0xc05c0c0450b02e0b017),(47825,0xb05c0b0450b02e0b017),
+(47835,0xb05c0b0450b02e0b017),(47845,0xb05c0b0450b02e0b017),(47855,0xb05c0b0450b02e0b017),(47865,0xc05b0b0450b02e0b017),
+(47875,0xc05b0c0440b02e0b017),(47885,0xc05b0c0440c02d0b017),(47895,0xc05b0c0440c02d0c016),(47905,0xb05b0c0440c02d0c016),
+(47915,0xb05b0c0440c02d0c016),(47925,0xb05b0b0440c02d0c016),(47935,0xb05b0b0440c02d0c016),(47945,0xb05b0b0440c02d0c016),
+(47955,0xc05a0b0440b02d0c016),(47965,0xc05a0b0440b02d0c016),(47975,0xb05a0b0440b02d0c016),(47985,0xb05a0b0440b02d0c016),
+(47995,0xb05a0c0430b02d0c016),(48005,0xb05a0c0430b02d0b016),(48015,0xb05a0c0430b02d0b016),(48025,0xb05a0b0430b02d0b016),
+(48035,0xb05a0b0430b02d0b016),(48045,0xc0590b0430b02d0b016),(48055,0xb0590b0430b02d0b016),(48065,0xb0590b0430c02c0b016),
+(48075,0xb0590b0430c02c0b016),(48085,0xb0590b0430c02c0b016),(48095,0xb0590b0430b02c0b016),(48105,0xb0590b0430b02c0b016),
+(48115,0xb0590c0420b02c0b016),(48125,0xb0590b0420b02c0b016),(48135,0xb0580b0420b02c0b016),(48145,0xb0580b0420b02c0b016),
+(48155,0xb0580b0420b02c0b016),(48165,0xb0580b0420b02c0b016),(48175,0xb0580b0420b02c0b016),(48185,0xb0580b0420b02c0b016)] = true := by
+  decide +kernel
+
+private def c7_140 : run g7 7 4096 256 cl7 48195 [
+(48195,0xb0580b0420b02c0b016),(48205,0xb0580b0420b02c0b016),(48215,0xa0580b0420b02c0b016),(48225,0xb0570a0420b02c0b016),
+(48235,0xb0570b0410a02c0b016),(48245,0xb0570b0410b02b0a016),(48255,0xb0570b0410b02b0b015),(48265,0xb0570b0410b02b0b015),
+(48275,0xb0570b0410b02b0b015),(48285,0xb0570b0410b02b0b015),(48295,0xb0570b0410b02b0b015),(48305,0xa0570b0410b02b0b015),
+(48315,0xb0560b0410b02b0b015),(48325,0xb0560b0410b02b0b015),(48335,0xb0560a0410b02b0b015),(48345,0xb0560a0410b02b0b015),
+(48355,0xb0560b0400b02b0b015),(48365,0xb0560b0400b02b0b015),(48375,0xb0560b0400b02b0b015),(48385,0xa0560b0400a02b0b015),
+(48395,0xa0560b0400a02b0b015),(48405,0xa0560b0400a02b0b015),(48415,0xb0550b0400a02b0b015),(48425,0xb0550b0400b02a0b015),
+(48435,0xb0550b0400b02a0b015),(48445,0xb0550a0400b02a0b015),(48455,0xb0550a0400b02a0b015),(48465,0xa0550a0400b02a0b015),
+(48475,0xa0550a0400b02a0b015),(48485,0xa0550b03f0b02a0b015),(48495,0xa0550b03f0b02a0a015),(48505,0xb0540b03f0b02a0a015),
+(48515,0xb0540b03f0b02a0a015),(48525,0xb0540b03f0b02a0a015),(48535,0xb0540b03f0a02a0a015),(48545,0xb0540b03f0a02a0a015),
+(48555,0xa0540a03f0a02a0a015),(48565,0xa0540a03f0a02a0a015),(48575,0xa0540a03f0a02a0a015),(48585,0xa0540a03f0a02a0a015),
+(48595,0xa0540a03f0a02a0a015),(48605,0xb0530a03f0a02a0a015),(48615,0xb0530b03e0b0290a015),(48625,0xb0530b03e0b0290b014),
+(48635,0xb0530b03e0b0290b014),(48645,0xa0530b03e0b0290b014),(48655,0xa0530b03e0b0290b014),(48665,0xa0530a03e0b0290b014),
+(48675,0xa0530a03e0b0290b014),(48685,0xa0530a03e0b0290b014),(48695,0xb0520a03e0a0290b014),(48705,0xb0520a03e0a0290b014),
+(48715,0xb0520a03e0a0290b014),(48725,0xa0520a03e0a0290b014),(48735,0xa0520a03e0a0290b014),(48745,0xa0520b03d0a0290b014),
+(48755,0xa0520b03d0a0290a014),(48765,0xa0520b03d0a0290a014),(48775,0xa0520a03d0a0290a014),(48785,0xa0520a03d0a0290a014),
+(48795,0xb0510a03d0a0290a014),(48805,0xb0510a03d0a0290a014),(48815,0xa0510a03d0b0280a014),(48825,0xa0510a03d0b0280a014)] = true := by
+  decide +kernel
+
+private def c7_141 : run g7 7 4096 256 cl7 48835 [
+(48835,0xa0510a03d0b0280a014),(48845,0xa0510a03d0b0280a014),(48855,0xa0510a03d0a0280a014),(48865,0xa0510a03d0a0280a014),
+(48875,0xa0510b03c0a0280a014),(48885,0xa0510a03c0a0280a014),(48895,0xb0500a03c0a0280a014),(48905,0xa0500a03c0a0280a014),
+(48915,0xa0500a03c0a0280a014),(48925,0xa0500a03c0a0280a014),(48935,0xa0500a03c0a0280a014),(48945,0xa0500a03c0a0280a014),
+(48955,0xa0500a03c0a0280a014),(48965,0xa0500a03c0a0280a014),(48975,0xa0500a03c0a0280a014),(48985,0xa0500a03c0a0280a014),
+(48995,0x90500a03c0a0280a014),(49005,0xa04f0a03b0a0280a014),(49015,0xa04f0a03b0a0270a014),(49025,0xa04f0a03b0a0270a013),
+(49035,0xa04f0a03b0a0270a013),(49045,0xa04f0a03b0a0270a013),(49055,0xa04f0a03b0a0270a013),(49065,0xa04f0a03b0a0270a013),
+(49075,0xa04f0a03b0a0270a013),(49085,0x904f0a03b0a0270a013),(49095,0x904f0a03b0a0270a013),(49105,0xa04e0a03b0a0270a013),
+(49115,0xa04e0a03b0a0270a013),(49125,0xa04e0903b0a0270a013),(49135,0xa04e0903b0a0270a013),(49145,0xa04e0a03a0a0270a013),
+(49155,0xa04e0a03a0a0270a013),(49165,0xa04e0a03a0a0270a013),(49175,0xa04e0a03a090270a013),(49185,0x904e0a03a090270a013),
+(49195,0x904e0a03a090270a013),(49205,0xa04d0a03a090270a013),(49215,0xa04d0a03a090270a013),(49225,0xa04d0a03a0a0260a013),
+(49235,0xa04d0a03a0a0260a013),(49245,0xa04d0903a0a0260a013),(49255,0xa04d0903a0a0260a013),(49265,0xa04d0903a0a0260a013),
+(49275,0x904d0903a0a0260a013),(49285,0x904d0a0390a0260a013),(49295,0x904d0a0390a02609013),(49305,0x904d0a0390a02609013),
+(49315,0xa04c0a0390a02609013),(49325,0xa04c0a0390a02609013),(49335,0xa04c0a0390a02609013),(49345,0xa04c0a0390902609013),
+(49355,0xa04c0a0390902609013),(49365,0xa04c090390902609013),(49375,0x904c090390902609013),(49385,0x904c090390902609013),
+(49395,0x904c090390902609013),(49405,0x904c090390902609013),(49415,0x904c090390902609013),(49425,0xa04b090390902609013),
+(49435,0xa04b0a0380a02509013),(49445,0xa04b0a0380a0250a012),(49455,0xa04b0a0380a0250a012),(49465,0x904b0a0380a0250a012)] = true := by
+  decide +kernel
+
+private def c7_142 : run g7 7 4096 256 cl7 49475 [
+(49475,0x904b0a0380a0250a012),(49485,0x904b090380a0250a012),(49495,0x904b090380a0250a012),(49505,0x904b090380a0250a012),
+(49515,0x904b090380a0250a012),(49525,0x904b09038090250a012),(49535,0xa04a09038090250a012),(49545,0xa04a09038090250a012),
+(49555,0xa04a09038090250a012),(49565,0x904a09038090250a012),(49575,0x904a0a037090250a012),(49585,0x904a0a0370902509012),
+(49595,0x904a0a0370902509012),(49605,0x904a0a0370902509012),(49615,0x904a090370902509012),(49625,0x904a090370902509012),
+(49635,0x904a090370902509012),(49645,0xa049090370902509012),(49655,0xa049090370a02409012),(49665,0x9049090370a02409012),
+(49675,0x9049090370a02409012),(49685,0x9049090370a02409012),(49695,0x9049090370a02409012),(49705,0x9049090370902409012),
+(49715,0x9049090370902409012),(49725,0x90490a0360902409012),(49735,0x90490a0360902409012),(49745,0x9049090360902409012),
+(49755,0xa048090360902409012),(49765,0x9048090360902409012),(49775,0x9048090360902409012),(49785,0x9048090360902409012),
+(49795,0x9048090360902409012),(49805,0x9048090360902409012),(49815,0x9048090360902409012),(49825,0x9048090360902409012),
+(49835,0x9048090360902409012),(49845,0x9048090360902409012),(49855,0x9048090360902409012),(49865,0x8048090360902409012),
+(49875,0x9047090350902409012),(49885,0x9047090350902309012),(49895,0x9047090350902309011),(49905,0x9047090350902309011),
+(49915,0x9047090350902309011),(49925,0x9047090350902309011),(49935,0x9047090350902309011),(49945,0x9047090350902309011),
+(49955,0x9047090350902309011),(49965,0x9047090350902309011),(49975,0x8047090350902309011),(49985,0x9046090350902309011),
+(49995,0x9046090350902309011),(50005,0x9046080350902309011),(50015,0x9046080350902309011),(50025,0x9046080350902309011),
+(50035,0x9046090340902309011),(50045,0x9046090340902309011),(50055,0x9046090340902309011),(50065,0x9046090340902309011),
+(50075,0x8046090340802309011),(50085,0x8046090340802309011),(50095,0x8046090340802309011),(50105,0x9045090340802309011)] = true := by
+  decide +kernel
+
+private def c7_143 : run g7 7 4096 256 cl7 50115 [
+(50115,0x9045090340802309011),(50125,0x9045090340902209011),(50135,0x9045090340902209011),(50145,0x9045080340902209011),
+(50155,0x9045080340902209011),(50165,0x9045080340902209011),(50175,0x9045080340902209011),(50185,0x8045080340902209011),
+(50195,0x8045090330902209011),(50205,0x8045090330902208011),(50215,0x8045090330902208011),(50225,0x9044090330902208011),
+(50235,0x9044090330902208011),(50245,0x9044090330902208011),(50255,0x9044090330902208011),(50265,0x9044090330802208011),
+(50275,0x9044090330802208011),(50285,0x9044080330802208011),(50295,0x8044080330802208011),(50305,0x8044080330802208011),
+(50315,0x8044080330802208011),(50325,0x8044080330802208011),(50335,0x8044080330802208011),(50345,0x8044080330802208011),
+(50355,0x9043090320802208011),(50365,0x9043090320902108011),(50375,0x9043090320902109010),(50385,0x9043090320902109010),
+(50395,0x9043090320902109010),(50405,0x8043090320902109010),(50415,0x8043090320902109010),(50425,0x8043080320902109010),
+(50435,0x8043080320902109010),(50445,0x8043080320902109010),(50455,0x8043080320902109010),(50465,0x8043080320802109010),
+(50475,0x9042080320802109010),(50485,0x9042080320802109010),(50495,0x9042080320802109010),(50505,0x9042080320802109010),
+(50515,0x8042080320802109010),(50525,0x8042090310802109010),(50535,0x8042090310802108010),(50545,0x8042090310802108010),
+(50555,0x8042090310802108010),(50565,0x8042090310802108010),(50575,0x8042080310802108010),(50585,0x8042080310802108010),
+(50595,0x8042080310802108010),(50605,0x9041080310802108010),(50615,0x9041080310902008010),(50625,0x8041080310902008010),
+(50635,0x8041080310902008010),(50645,0x8041080310902008010),(50655,0x8041080310902008010),(50665,0x8041080310802008010),
+(50675,0x8041080310802008010),(50685,0x8041080310802008010),(50695,0x8041090300802008010),(50705,0x8041090300802008010),
+(50715,0x8041080300802008010),(50725,0x8041080300802008010),(50735,0x9040080300802008010),(50745,0x8040080300802008010)] = true := by
+  decide +kernel
+
+private def c7_144 : run g7 7 4096 256 cl7 50755 [
+(50755,0x8040080300802008010),(50765,0x8040080300802008010),(50775,0x8040080300802008010),(50785,0x8040080300802008010),
+(50795,0x8040080300802008010),(50805,0x8040080300802008010),(50815,0x8040080300802008010),(50825,0x8040080300802008010),
+(50835,0x8040080300802008010),(50845,0x8040080300802008010),(50855,0x8040080300802008010),(50865,0x803f070300802008010),
+(50875,0x803f0802f0801f08010),(50885,0x803f0802f0801f0800f),(50895,0x803f0802f0801f0800f),(50905,0x803f0802f0801f0800f),
+(50915,0x803f0802f0801f0800f),(50925,0x803f0802f0801f0800f),(50935,0x803f0802f0801f0800f),(50945,0x803f0802f0801f0800f),
+(50955,0x803f0802f0801f0800f),(50965,0x803f0802f0801f0800f),(50975,0x803f0802f0801f0800f),(50985,0x703f0802f0801f0800f),
+(50995,0x803e0802f0801f0800f),(51005,0x803e0802f0801f0800f),(51015,0x803e0802f0801f0800f),(51025,0x803e0702f0801f0800f),
+(51035,0x803e0702f0801f0800f),(51045,0x803e0702f0801f0800f),(51055,0x803e0802e0801f0800f),(51065,0x803e0802e0801f0800f),
+(51075,0x803e0802e0801f0800f),(51085,0x803e0802e0801f0800f),(51095,0x803e0802e0701f0800f),(51105,0x703e0802e0701f0800f),
+(51115,0x703e0802e0701f0800f),(51125,0x703e0802e0701f0800f),(51135,0x803d0802e0701f0800f),(51145,0x803d0802e0801e0800f),
+(51155,0x803d0802e0801e0800f),(51165,0x803d0802e0801e0800f),(51175,0x803d0702e0801e0800f),(51185,0x803d0702e0801e0800f),
+(51195,0x803d0702e0801e0800f),(51205,0x803d0702e0801e0800f),(51215,0x803d0702e0801e0800f),(51225,0x703d0702e0801e0800f),
+(51235,0x703d0802d0801e0800f),(51245,0x703d0802d0801e0700f),(51255,0x703d0802d0801e0700f),(51265,0x703d0802d0801e0700f),
+(51275,0x803c0802d0801e0700f),(51285,0x803c0802d0801e0700f),(51295,0x803c0802d0801e0700f),(51305,0x803c0802d0801e0700f),
+(51315,0x803c0802d0701e0700f),(51325,0x803c0802d0701e0700f),(51335,0x803c0702d0701e0700f),(51345,0x803c0702d0701e0700f),
+(51355,0x703c0702d0701e0700f),(51365,0x703c0702d0701e0700f),(51375,0x703c0702d0701e0700f),(51385,0x703c0702d0701e0700f)] = true := by
+  decide +kernel
+
+private def c7_145 : run g7 7 4096 256 cl7 51395 [
+(51395,0x703c0702d0701e0700f),(51405,0x703c0702d0701e0700f),(51415,0x803b0702d0701e0700f),(51425,0x803b0802c0801d0700f),
+(51435,0x803b0802c0801d0800e),(51445,0x803b0802c0801d0800e),(51455,0x803b0802c0801d0800e),(51465,0x803b0802c0801d0800e),
+(51475,0x703b0802c0801d0800e),(51485,0x703b0802c0801d0800e),(51495,0x703b0802c0801d0800e),(51505,0x703b0702c0801d0800e),
+(51515,0x703b0702c0801d0800e),(51525,0x703b0702c0801d0800e),(51535,0x703b0702c0801d0800e),(51545,0x703b0702c0701d0800e),
+(51555,0x703b0702c0701d0800e),(51565,0x803a0702c0701d0800e),(51575,0x803a0702c0701d0800e),(51585,0x803a0702c0701d0800e),
+(51595,0x803a0702c0701d0800e),(51605,0x703a0702c0701d0800e),(51615,0x703a0802b0701d0800e),(51625,0x703a0802b0701d0700e),
+(51635,0x703a0802b0701d0700e),(51645,0x703a0802b0701d0700e),(51655,0x703a0802b0701d0700e),(51665,0x703a0702b0701d0700e),
+(51675,0x703a0702b0701d0700e),(51685,0x703a0702b0701d0700e),(51695,0x703a0702b0701d0700e),(51705,0x80390702b0701d0700e),
+(51715,0x80390702b0701d0700e),(51725,0x80390702b0801c0700e),(51735,0x70390702b0801c0700e),(51745,0x70390702b0801c0700e),
+(51755,0x70390702b0801c0700e),(51765,0x70390702b0801c0700e),(51775,0x70390702b0701c0700e),(51785,0x70390702b0701c0700e),
+(51795,0x70390702b0701c0700e),(51805,0x70390702b0701c0700e),(51815,0x70390802a0701c0700e),(51825,0x70390802a0701c0700e),
+(51835,0x70390802a0701c0700e),(51845,0x70390702a0701c0700e),(51855,0x80380702a0701c0700e),(51865,0x80380702a0701c0700e),
+(51875,0x70380702a0701c0700e),(51885,0x70380702a0701c0700e),(51895,0x70380702a0701c0700e),(51905,0x70380702a0701c0700e),
+(51915,0x70380702a0701c0700e),(51925,0x70380702a0701c0700e),(51935,0x70380702a0701c0700e),(51945,0x70380702a0701c0700e),
+(51955,0x70380702a0701c0700e),(51965,0x70380702a0701c0700e),(51975,0x70380702a0701c0700e),(51985,0x70380702a0701c0700e),
+(51995,0x70380702a0701c0700e),(52005,0x70380702a0701c0700e),(52015,0x7037070290701c0700e),(52025,0x7037070290701b0600e)] = true := by
+  decide +kernel
+
+private def c7_146 : run g7 7 4096 256 cl7 52035 [
+(52035,0x7037070290701b0700d),(52045,0x7037070290701b0700d),(52055,0x7037070290701b0700d),(52065,0x7037070290701b0700d),
+(52075,0x7037070290701b0700d),(52085,0x7037070290701b0700d),(52095,0x7037070290701b0700d),(52105,0x7037070290701b0700d),
+(52115,0x7037070290701b0700d),(52125,0x7037070290701b0700d),(52135,0x7037070290701b0700d),(52145,0x6037070290701b0700d),
+(52155,0x6037070290701b0700d),(52165,0x7036070290701b0700d),(52175,0x7036070290701b0700d),(52185,0x7036070290701b0700d),
+(52195,0x7036060290701b0700d),(52205,0x7036060290701b0700d),(52215,0x7036060290701b0700d),(52225,0x7036070280701b0700d),
+(52235,0x7036070280701b0700d),(52245,0x7036070280701b0700d),(52255,0x7036070280701b0700d),(52265,0x7036070280701b0700d),
+(52275,0x7036070280601b0700d),(52285,0x7036070280601b0700d),(52295,0x6036070280601b0700d),(52305,0x6036070280601b0700d),
+(52315,0x6036070280601b0700d),(52325,0x6036070280601b0700d),(52335,0x7035070280601b0700d),(52345,0x7035070280701a0700d),
+(52355,0x7035070280701a0700d),(52365,0x7035070280701a0700d),(52375,0x7035060280701a0700d),(52385,0x7035060280701a0700d),
+(52395,0x7035060280701a0700d),(52405,0x7035060280701a0700d),(52415,0x7035060280701a0700d),(52425,0x7035060280701a0700d),
+(52435,0x6035060280701a0700d),(52445,0x6035070270701a0700d),(52455,0x6035070270701a0600d),(52465,0x6035070270701a0600d),
+(52475,0x6035070270701a0600d),(52485,0x6035070270701a0600d),(52495,0x7034070270701a0600d),(52505,0x7034070270701a0600d),
+(52515,0x7034070270701a0600d),(52525,0x7034070270701a0600d),(52535,0x7034070270601a0600d),(52545,0x7034070270601a0600d),
+(52555,0x7034070270601a0600d),(52565,0x7034060270601a0600d),(52575,0x7034060270601a0600d),(52585,0x6034060270601a0600d),
+(52595,0x6034060270601a0600d),(52605,0x6034060270601a0600d),(52615,0x6034060270601a0600d),(52625,0x6034060270601a0600d),
+(52635,0x6034060270601a0600d),(52645,0x6034060270601a0600d),(52655,0x6034060270601a0600d),(52665,0x7033070260601a0600d)] = true := by
+  decide +kernel
+
+private def c7_147 : run g7 7 4096 256 cl7 52675 [
+(52675,0x703307026070190700c),(52685,0x703307026070190700c),(52695,0x703307026070190700c),(52705,0x703307026070190700c),
+(52715,0x703307026070190700c),(52725,0x703307026070190700c),(52735,0x603307026070190700c),(52745,0x603307026070190700c),
+(52755,0x603307026070190700c),(52765,0x603306026070190700c),(52775,0x603306026070190700c),(52785,0x603306026070190700c),
+(52795,0x603306026070190700c),(52805,0x603306026060190700c),(52815,0x603306026060190700c),(52825,0x603306026060190700c),
+(52835,0x703206026060190700c),(52845,0x703206026060190700c),(52855,0x703206026060190700c),(52865,0x703206026060190700c),
+(52875,0x703206026060190700c),(52885,0x603206026060190700c),(52895,0x603207025060190700c),(52905,0x603207025060190600c),
+(52915,0x603207025060190600c),(52925,0x603207025060190600c),(52935,0x603207025060190600c),(52945,0x603207025060190600c),
+(52955,0x603206025060190600c),(52965,0x603206025060190600c),(52975,0x603206025060190600c),(52985,0x603206025060190600c),
+(52995,0x603206025060190600c),(53005,0x703106025060190600c),(53015,0x703106025070180600c),(53025,0x703106025070180600c),
+(53035,0x703106025070180600c),(53045,0x603106025070180600c),(53055,0x603106025070180600c),(53065,0x603106025070180600c),
+(53075,0x603106025070180600c),(53085,0x603106025060180600c),(53095,0x603106025060180600c),(53105,0x603106025060180600c),
+(53115,0x603106025060180600c),(53125,0x603106025060180600c),(53135,0x603107024060180600c),(53145,0x603107024060180600c),
+(53155,0x603107024060180600c),(53165,0x603106024060180600c),(53175,0x603106024060180600c),(53185,0x703006024060180600c),
+(53195,0x703006024060180600c),(53205,0x603006024060180600c),(53215,0x603006024060180600c),(53225,0x603006024060180600c),
+(53235,0x603006024060180600c),(53245,0x603006024060180600c),(53255,0x603006024060180600c),(53265,0x603006024060180600c),
+(53275,0x603006024060180600c),(53285,0x603006024060180600c),(53295,0x603006024060180600c),(53305,0x603006024060180600c)] = true := by
+  decide +kernel
+
+private def c7_148 : run g7 7 4096 256 cl7 53315 [
+(53315,0x603006024060180600c),(53325,0x603006024060180600c),(53335,0x603006024060180600c),(53345,0x603006024060180600c),
+(53355,0x603006024060180600c),(53365,0x503006024060180600c),(53375,0x602f06023050180600c),(53385,0x602f06023060170600b),
+(53395,0x602f06023060170600b),(53405,0x602f06023060170600b),(53415,0x602f06023060170600b),(53425,0x602f06023060170600b),
+(53435,0x602f06023060170600b),(53445,0x602f06023060170600b),(53455,0x602f06023060170600b),(53465,0x602f06023060170600b),
+(53475,0x602f06023060170600b),(53485,0x602f06023060170600b),(53495,0x602f06023060170600b),(53505,0x602f06023060170600b),
+(53515,0x602f06023060170600b),(53525,0x602f06023060170600b),(53535,0x502f06023060170600b),(53545,0x502f06023060170600b),
+(53555,0x602e06023060170600b),(53565,0x602e06023060170600b),(53575,0x602e06023060170600b),(53585,0x602e05023060170600b),
+(53595,0x602e05023060170600b),(53605,0x602e05023060170600b),(53615,0x602e05023060170600b),(53625,0x602e06022060170600b),
+(53635,0x602e06022060170600b),(53645,0x602e06022060170600b),(53655,0x602e06022060170600b),(53665,0x602e06022060170600b),
+(53675,0x602e06022060170600b),(53685,0x602e06022050170600b),(53695,0x602e06022050170600b),(53705,0x502e06022050170600b),
+(53715,0x502e06022050170600b),(53725,0x502e06022050170600b),(53735,0x502e06022050170600b),(53745,0x502e06022050170600b),
+(53755,0x602d06022050170600b),(53765,0x602d06022060160600b),(53775,0x602d06022060160600b),(53785,0x602d06022060160600b),
+(53795,0x602d06022060160600b),(53805,0x602d05022060160600b),(53815,0x602d05022060160600b),(53825,0x602d05022060160600b),
+(53835,0x602d05022060160600b),(53845,0x602d05022060160600b),(53855,0x602d05022060160600b),(53865,0x602d05022060160600b),
+(53875,0x602d05022060160600b),(53885,0x502d06021060160600b),(53895,0x502d06021060160500b),(53905,0x502d06021060160500b),
+(53915,0x502d06021060160500b),(53925,0x502d06021060160500b),(53935,0x502d06021060160500b),(53945,0x602c06021060160500b)] = true := by
+  decide +kernel
+
+private def c7_149 : run g7 7 4096 256 cl7 53955 [
+(53955,0x602c06021060160500b),(53965,0x602c06021060160500b),(53975,0x602c06021060160500b),(53985,0x602c06021060160500b),
+(53995,0x602c06021050160500b),(54005,0x602c06021050160500b),(54015,0x602c06021050160500b),(54025,0x602c06021050160500b),
+(54035,0x602c05021050160500b),(54045,0x602c05021050160500b),(54055,0x502c05021050160500b),(54065,0x502c05021050160500b),
+(54075,0x502c05021050160500b),(54085,0x502c05021050160500b),(54095,0x502c05021050160500b),(54105,0x502c05021050160500b),
+(54115,0x502c05021050160500b),(54125,0x502c05021050160500b),(54135,0x502c05021050160500b),(54145,0x502c05021050160500b),
+(54155,0x602b06020050160500b),(54165,0x602b06020060150600a),(54175,0x602b06020060150600a),(54185,0x602b06020060150600a),
+(54195,0x602b06020060150600a),(54205,0x602b06020060150600a),(54215,0x602b06020060150600a),(54225,0x602b06020060150600a),
+(54235,0x602b06020060150600a),(54245,0x502b06020060150600a),(54255,0x502b06020060150600a),(54265,0x502b06020060150600a),
+(54275,0x502b05020060150600a),(54285,0x502b05020060150600a),(54295,0x502b05020060150600a),(54305,0x502b05020060150600a),
+(54315,0x502b05020060150600a),(54325,0x502b05020050150600a),(54335,0x502b05020050150600a),(54345,0x502b05020050150600a),
+(54355,0x502b05020050150600a),(54365,0x602a05020050150600a),(54375,0x602a05020050150600a),(54385,0x602a05020050150600a),
+(54395,0x602a05020050150600a),(54405,0x602a05020050150600a),(54415,0x602a05020050150600a),(54425,0x502a05020050150600a),
+(54435,0x502a0601f050150600a),(54445,0x502a0601f050150500a),(54455,0x502a0601f050150500a),(54465,0x502a0601f050150500a),
+(54475,0x502a0601f050150500a),(54485,0x502a0601f050150500a),(54495,0x502a0601f050150500a),(54505,0x502a0601f050150500a),
+(54515,0x502a0501f050150500a),(54525,0x502a0501f050150500a),(54535,0x502a0501f050150500a),(54545,0x502a0501f050150500a),
+(54555,0x502a0501f050150500a),(54565,0x502a0501f050150500a),(54575,0x60290501f050150500a),(54585,0x60290501f060140500a)] = true := by
+  decide +kernel
+
+private def c7_150 : run g7 7 4096 256 cl7 54595 [
+(54595,0x60290501f060140500a),(54605,0x60290501f060140500a),(54615,0x60290501f060140500a),(54625,0x50290501f060140500a),
+(54635,0x50290501f060140500a),(54645,0x50290501f060140500a),(54655,0x50290501f060140500a),(54665,0x50290501f050140500a),
+(54675,0x50290501f050140500a),(54685,0x50290501f050140500a),(54695,0x50290501f050140500a),(54705,0x50290501f050140500a),
+(54715,0x50290501f050140500a),(54725,0x50290601e050140500a),(54735,0x50290601e050140500a),(54745,0x50290601e050140500a),
+(54755,0x50290601e050140500a),(54765,0x50290501e050140500a),(54775,0x50290501e050140500a),(54785,0x50290501e050140500a),
+(54795,0x60280501e050140500a),(54805,0x60280501e050140500a),(54815,0x50280501e050140500a),(54825,0x50280501e050140500a),
+(54835,0x50280501e050140500a),(54845,0x50280501e050140500a),(54855,0x50280501e050140500a),(54865,0x50280501e050140500a),
+(54875,0x50280501e050140500a),(54885,0x50280501e050140500a),(54895,0x50280501e050140500a),(54905,0x50280501e050140500a),
+(54915,0x50280501e050140500a),(54925,0x50280501e050140500a),(54935,0x50280501e050140500a),(54945,0x50280501e050140500a),
+(54955,0x50280501e050140500a),(54965,0x50280501e050140500a),(54975,0x50280501e050140500a),(54985,0x50280501e050140500a),
+(54995,0x50280501e050140500a),(55005,0x50280501e050140500a),(55015,0x40280501e050140500a),(55025,0x50270501d050130500a),
+(55035,0x50270501d0501305009),(55045,0x50270501d0501305009),(55055,0x50270501d0501305009),(55065,0x50270501d0501305009),
+(55075,0x50270501d0501305009),(55085,0x50270501d0501305009),(55095,0x50270501d0501305009),(55105,0x50270501d0501305009),
+(55115,0x50270501d0501305009),(55125,0x50270501d0501305009),(55135,0x50270501d0501305009),(55145,0x50270501d0501305009),
+(55155,0x50270501d0501305009),(55165,0x50270501d0501305009),(55175,0x50270501d0501305009),(55185,0x50270501d0501305009),
+(55195,0x50270501d0501305009),(55205,0x50270501d0501305009),(55215,0x50270501d0501305009),(55225,0x40270501d0501305009)] = true := by
+  decide +kernel
+
+private def c7_151 : run g7 7 4096 256 cl7 55235 [
+(55235,0x40270501d0501305009),(55245,0x40270501d0501305009),(55255,0x50260501d0501305009),(55265,0x50260501d0501305009),
+(55275,0x50260501d0501305009),(55285,0x50260401d0501305009),(55295,0x50260401d0501305009),(55305,0x50260401d0501305009),
+(55315,0x50260401d0501305009),(55325,0x50260401d0501305009),(55335,0x50260501c0501305009),(55345,0x50260501c0501305009),
+(55355,0x50260501c0501305009),(55365,0x50260501c0501305009),(55375,0x50260501c0501305009),(55385,0x50260501c0501305009),
+(55395,0x50260501c0501305009),(55405,0x50260501c0401305009),(55415,0x50260501c0401305009),(55425,0x50260501c0401305009),
+(55435,0x40260501c0401305009),(55445,0x40260501c0401305009),(55455,0x40260501c0401305009),(55465,0x40260501c0401305009),
+(55475,0x40260501c0401305009),(55485,0x40260501c0401305009),(55495,0x50250501c0401305009),(55505,0x50250501c0501205009),
+(55515,0x50250501c0501205009),(55525,0x50250501c0501205009),(55535,0x50250501c0501205009),(55545,0x50250501c0501205009),
+(55555,0x50250501c0501205009),(55565,0x50250401c0501205009),(55575,0x50250401c0501205009),(55585,0x50250401c0501205009),
+(55595,0x50250401c0501205009),(55605,0x50250401c0501205009),(55615,0x50250401c0501205009),(55625,0x50250401c0501205009),
+(55635,0x50250401c0501205009),(55645,0x50250401c0501205009),(55655,0x40250401c0501205009),(55665,0x40250501b0501204009),
+(55675,0x40250501b0501204009),(55685,0x40250501b0501204009),(55695,0x40250501b0501204009),(55705,0x40250501b0501204009),
+(55715,0x40250501b0501204009),(55725,0x40250501b0501204009),(55735,0x40250501b0501204009),(55745,0x50240501b0501204009),
+(55755,0x50240501b0501204009),(55765,0x50240501b0501204009),(55775,0x50240501b0501204009),(55785,0x50240501b0501204009),
+(55795,0x50240501b0401204009),(55805,0x50240501b0401204009),(55815,0x50240501b0401204009),(55825,0x50240501b0401204009),
+(55835,0x50240501b0401204009),(55845,0x50240501b0401204009),(55855,0x50240401b0401204009),(55865,0x50240401b0401204009)] = true := by
+  decide +kernel
+
+private def c7_152 : run g7 7 4096 256 cl7 55875 [
+(55875,0x50240401b0401204009),(55885,0x40240401b0401204009),(55895,0x40240401b0401204009),(55905,0x40240401b0401204009),
+(55915,0x40240401b0401204009),(55925,0x40240401b0401204009),(55935,0x40240401b0401204009),(55945,0x40240401b0401204009),
+(55955,0x40240401b0401204009),(55965,0x40240401b0401204009),(55975,0x40240401b0401204009),(55985,0x40240401b0401204009),
+(55995,0x50230401b0401204009),(56005,0x50230501a0501105008),(56015,0x50230501a0501105008),(56025,0x50230501a0501105008),
+(56035,0x50230501a0501105008),(56045,0x50230501a0501105008),(56055,0x50230501a0501105008),(56065,0x50230501a0501105008),
+(56075,0x50230501a0501105008),(56085,0x50230501a0501105008),(56095,0x50230501a0501105008),(56105,0x50230501a0501105008),
+(56115,0x40230501a0501105008),(56125,0x40230501a0501105008),(56135,0x40230501a0501105008),(56145,0x40230401a0501105008),
+(56155,0x40230401a0501105008),(56165,0x40230401a0501105008),(56175,0x40230401a0501105008),(56185,0x40230401a0501105008),
+(56195,0x40230401a0501105008),(56205,0x40230401a0501105008),(56215,0x40230401a0401105008),(56225,0x40230401a0401105008),
+(56235,0x40230401a0401105008),(56245,0x40230401a0401105008),(56255,0x40230401a0401105008),(56265,0x50220401a0401105008),
+(56275,0x50220401a0401105008),(56285,0x50220401a0401105008),(56295,0x50220401a0401105008),(56305,0x50220401a0401105008),
+(56315,0x50220401a0401105008),(56325,0x50220401a0401105008),(56335,0x50220401a0401105008),(56345,0x40220401a0401105008),
+(56355,0x4022050190401105008),(56365,0x4022050190401104008),(56375,0x4022050190401104008),(56385,0x4022050190401104008),
+(56395,0x4022050190401104008),(56405,0x4022050190401104008),(56415,0x4022050190401104008),(56425,0x4022050190401104008),
+(56435,0x4022050190401104008),(56445,0x4022050190401104008),(56455,0x4022040190401104008),(56465,0x4022040190401104008),
+(56475,0x4022040190401104008),(56485,0x4022040190401104008),(56495,0x4022040190401104008),(56505,0x4022040190401104008)] = true := by
+  decide +kernel
+
+private def c7_153 : run g7 7 4096 256 cl7 56515 [
+(56515,0x4022040190401104008),(56525,0x4022040190401104008),(56535,0x5021040190401104008),(56545,0x5021040190501004008),
+(56555,0x5021040190501004008),(56565,0x5021040190501004008),(56575,0x5021040190501004008),(56585,0x5021040190501004008),
+(56595,0x4021040190501004008),(56605,0x4021040190501004008),(56615,0x4021040190501004008),(56625,0x4021040190501004008),
+(56635,0x4021040190501004008),(56645,0x4021040190501004008),(56655,0x4021040190401004008),(56665,0x4021040190401004008),
+(56675,0x4021040190401004008),(56685,0x4021040190401004008),(56695,0x4021040190401004008),(56705,0x4021040190401004008),
+(56715,0x4021040190401004008),(56725,0x4021050180401004008),(56735,0x4021050180401004008),(56745,0x4021050180401004008),
+(56755,0x4021050180401004008),(56765,0x4021050180401004008),(56775,0x4021040180401004008),(56785,0x4021040180401004008),
+(56795,0x4021040180401004008),(56805,0x4021040180401004008),(56815,0x5020040180401004008),(56825,0x5020040180401004008),
+(56835,0x5020040180401004008),(56845,0x4020040180401004008),(56855,0x4020040180401004008),(56865,0x4020040180401004008),
+(56875,0x4020040180401004008),(56885,0x4020040180401004008),(56895,0x4020040180401004008),(56905,0x4020040180401004008),
+(56915,0x4020040180401004008),(56925,0x4020040180401004008),(56935,0x4020040180401004008),(56945,0x4020040180401004008),
+(56955,0x4020040180401004008),(56965,0x4020040180401004008),(56975,0x4020040180401004008),(56985,0x4020040180401004008),
+(56995,0x4020040180401004008),(57005,0x4020040180401004008),(57015,0x4020040180401004008),(57025,0x4020040180401004008),
+(57035,0x4020040180401004008),(57045,0x4020040180401004008),(57055,0x4020040180401004008),(57065,0x4020040180401004008),
+(57075,0x4020040180401004008),(57085,0x4020040180401004008),(57095,0x4020040180401004008),(57105,0x401f040180401004008),
+(57115,0x401f040170400f04007),(57125,0x401f040170400f04007),(57135,0x401f040170400f04007),(57145,0x401f040170400f04007)] = true := by
+  decide +kernel
+
+private def c7_154 : run g7 7 4096 256 cl7 57155 [
+(57155,0x401f040170400f04007),(57165,0x401f040170400f04007),(57175,0x401f040170400f04007),(57185,0x401f040170400f04007),
+(57195,0x401f040170400f04007),(57205,0x401f040170400f04007),(57215,0x401f040170400f04007),(57225,0x401f040170400f04007),
+(57235,0x401f040170400f04007),(57245,0x401f040170400f04007),(57255,0x401f040170400f04007),(57265,0x401f040170400f04007),
+(57275,0x401f040170400f04007),(57285,0x401f040170400f04007),(57295,0x401f040170400f04007),(57305,0x401f040170400f04007),
+(57315,0x401f040170400f04007),(57325,0x401f040170400f04007),(57335,0x401f040170400f04007),(57345,0x401f040170400f04007),
+(57355,0x401f040170400f04007),(57365,0x401f040170400f04007),(57375,0x301f040170400f04007),(57385,0x301f040170400f04007),
+(57395,0x301f040170400f04007),(57405,0x301f040170400f04007),(57415,0x401e040170400f04007),(57425,0x401e040170400f04007),
+(57435,0x401e040170400f04007),(57445,0x401e040170400f04007),(57455,0x401e030170400f04007),(57465,0x401e030170400f04007),
+(57475,0x401e030170400f04007),(57485,0x401e030170400f04007),(57495,0x401e030170400f04007),(57505,0x401e030170400f04007),
+(57515,0x401e040160400f04007),(57525,0x401e040160400f04007),(57535,0x401e040160400f04007),(57545,0x401e040160400f04007),
+(57555,0x401e040160400f04007),(57565,0x401e040160400f04007),(57575,0x401e040160400f04007),(57585,0x401e040160400f04007),
+(57595,0x401e040160400f04007),(57605,0x401e040160300f04007),(57615,0x401e040160300f04007),(57625,0x401e040160300f04007),
+(57635,0x401e040160300f04007),(57645,0x401e040160300f04007),(57655,0x301e040160300f04007),(57665,0x301e040160300f04007),
+(57675,0x301e040160300f04007),(57685,0x301e040160300f04007),(57695,0x301e040160300f04007),(57705,0x301e040160300f04007),
+(57715,0x301e040160300f04007),(57725,0x401d040160300f04007),(57735,0x401d040160400e04007),(57745,0x401d040160400e04007),
+(57755,0x401d040160400e04007),(57765,0x401d040160400e04007),(57775,0x401d040160400e04007),(57785,0x401d040160400e04007)] = true := by
+  decide +kernel
+
+private def c7_155 : run g7 7 4096 256 cl7 57795 [
+(57795,0x401d040160400e04007),(57805,0x401d040160400e04007),(57815,0x401d040160400e04007),(57825,0x401d030160400e04007),
+(57835,0x401d030160400e04007),(57845,0x401d030160400e04007),(57855,0x401d030160400e04007),(57865,0x401d030160400e04007),
+(57875,0x401d030160400e04007),(57885,0x401d030160400e04007),(57895,0x401d030160400e04007),(57905,0x401d030160400e04007),
+(57915,0x401d030160400e04007),(57925,0x401d030160400e04007),(57935,0x401d030160400e04007),(57945,0x301d040150400e04007),
+(57955,0x301d040150400e03007),(57965,0x301d040150400e03007),(57975,0x301d040150400e03007),(57985,0x301d040150400e03007),
+(57995,0x301d040150400e03007),(58005,0x301d040150400e03007),(58015,0x301d040150400e03007),(58025,0x301d040150400e03007),
+(58035,0x301d040150400e03007),(58045,0x301d040150400e03007),(58055,0x401c040150400e03007),(58065,0x401c040150400e03007),
+(58075,0x401c040150400e03007),(58085,0x401c040150400e03007),(58095,0x401c040150400e03007),(58105,0x401c040150400e03007),
+(58115,0x401c040150400e03007),(58125,0x401c040150300e03007),(58135,0x401c040150300e03007),(58145,0x401c040150300e03007),
+(58155,0x401c040150300e03007),(58165,0x401c040150300e03007),(58175,0x401c040150300e03007),(58185,0x401c040150300e03007),
+(58195,0x401c040150300e03007),(58205,0x401c030150300e03007),(58215,0x401c030150300e03007),(58225,0x401c030150300e03007),
+(58235,0x401c030150300e03007),(58245,0x301c030150300e03007),(58255,0x301c030150300e03007),(58265,0x301c030150300e03007),
+(58275,0x301c030150300e03007),(58285,0x301c030150300e03007),(58295,0x301c030150300e03007),(58305,0x301c030150300e03007),
+(58315,0x301c030150300e03007),(58325,0x301c030150300e03007),(58335,0x301c030150300e03007),(58345,0x301c030150300e03007),
+(58355,0x301c030150300e03007),(58365,0x301c030150300e03007),(58375,0x301c030150300e03007),(58385,0x301c030150300e03007),
+(58395,0x401b040140300e03007),(58405,0x401b040140400d04006),(58415,0x401b040140400d04006),(58425,0x401b040140400d04006)] = true := by
+  decide +kernel
+
+private def c7_156 : run g7 7 4096 256 cl7 58435 [
+(58435,0x401b040140400d04006),(58445,0x401b040140400d04006),(58455,0x401b040140400d04006),(58465,0x401b040140400d04006),
+(58475,0x401b040140400d04006),(58485,0x401b040140400d04006),(58495,0x401b040140400d04006),(58505,0x401b040140400d04006),
+(58515,0x401b040140400d04006),(58525,0x401b040140400d04006),(58535,0x401b040140400d04006),(58545,0x401b040140400d04006),
+(58555,0x301b040140400d04006),(58565,0x301b040140400d04006),(58575,0x301b040140400d04006),(58585,0x301b040140400d04006),
+(58595,0x301b030140400d04006),(58605,0x301b030140400d04006),(58615,0x301b030140400d04006),(58625,0x301b030140400d04006),
+(58635,0x301b030140400d04006),(58645,0x301b030140400d04006),(58655,0x301b030140400d04006),(58665,0x301b030140400d04006),
+(58675,0x301b030140400d04006),(58685,0x301b030140300d04006),(58695,0x301b030140300d04006),(58705,0x301b030140300d04006),
+(58715,0x301b030140300d04006),(58725,0x301b030140300d04006),(58735,0x301b030140300d04006),(58745,0x301b030140300d04006),
+(58755,0x401a030140300d04006),(58765,0x401a030140300d04006),(58775,0x401a030140300d04006),(58785,0x401a030140300d04006),
+(58795,0x401a030140300d04006),(58805,0x401a030140300d04006),(58815,0x401a030140300d04006),(58825,0x401a030140300d04006),
+(58835,0x401a030140300d04006),(58845,0x401a030140300d04006),(58855,0x401a030140300d04006),(58865,0x401a030140300d04006),
+(58875,0x301a040130300d04006),(58885,0x301a040130300d03006),(58895,0x301a040130300d03006),(58905,0x301a040130300d03006),
+(58915,0x301a040130300d03006),(58925,0x301a040130300d03006),(58935,0x301a040130300d03006),(58945,0x301a040130300d03006),
+(58955,0x301a040130300d03006),(58965,0x301a040130300d03006),(58975,0x301a040130300d03006),(58985,0x301a040130300d03006),
+(58995,0x301a040130300d03006),(59005,0x301a040130300d03006),(59015,0x301a030130300d03006),(59025,0x301a030130300d03006),
+(59035,0x301a030130300d03006),(59045,0x301a030130300d03006),(59055,0x301a030130300d03006),(59065,0x301a030130300d03006)] = true := by
+  decide +kernel
+
+private def c7_157 : run g7 7 4096 256 cl7 59075 [
+(59075,0x301a030130300d03006),(59085,0x301a030130300d03006),(59095,0x301a030130300d03006),(59105,0x301a030130300d03006),
+(59115,0x301a030130300d03006),(59125,0x4019030130400c03006),(59135,0x4019030130400c03006),(59145,0x4019030130400c03006),
+(59155,0x4019030130400c03006),(59165,0x4019030130400c03006),(59175,0x4019030130400c03006),(59185,0x4019030130400c03006),
+(59195,0x4019030130400c03006),(59205,0x3019030130400c03006),(59215,0x3019030130400c03006),(59225,0x3019030130400c03006),
+(59235,0x3019030130400c03006),(59245,0x3019030130400c03006),(59255,0x3019030130400c03006),(59265,0x3019030130400c03006),
+(59275,0x3019030130400c03006),(59285,0x3019030130300c03006),(59295,0x3019030130300c03006),(59305,0x3019030130300c03006),
+(59315,0x3019030130300c03006),(59325,0x3019030130300c03006),(59335,0x3019030130300c03006),(59345,0x3019030130300c03006),
+(59355,0x3019030130300c03006),(59365,0x3019030130300c03006),(59375,0x3019030130300c03006),(59385,0x3019040120300c03006),
+(59395,0x3019040120300c03006),(59405,0x3019040120300c03006),(59415,0x3019040120300c03006),(59425,0x3019040120300c03006),
+(59435,0x3019040120300c03006),(59445,0x3019040120300c03006),(59455,0x3019030120300c03006),(59465,0x3019030120300c03006),
+(59475,0x3019030120300c03006),(59485,0x3019030120300c03006),(59495,0x3019030120300c03006),(59505,0x3019030120300c03006),
+(59515,0x4018030120300c03006),(59525,0x4018030120300c03006),(59535,0x4018030120300c03006),(59545,0x4018030120300c03006),
+(59555,0x3018030120300c03006),(59565,0x3018030120300c03006),(59575,0x3018030120300c03006),(59585,0x3018030120300c03006),
+(59595,0x3018030120300c03006),(59605,0x3018030120300c03006),(59615,0x3018030120300c03006),(59625,0x3018030120300c03006),
+(59635,0x3018030120300c03006),(59645,0x3018030120300c03006),(59655,0x3018030120300c03006),(59665,0x3018030120300c03006),
+(59675,0x3018030120300c03006),(59685,0x3018030120300c03006),(59695,0x3018030120300c03006),(59705,0x3018030120300c03006)] = true := by
+  decide +kernel
+
+private def c7_158 : run g7 7 4096 256 cl7 59715 [
+(59715,0x3018030120300c03006),(59725,0x3018030120300c03006),(59735,0x3018030120300c03006),(59745,0x3018030120300c03006),
+(59755,0x3018030120300c03006),(59765,0x3018030120300c03006),(59775,0x3018030120300c03006),(59785,0x3018030120300c03006),
+(59795,0x3018030120300c03006),(59805,0x3018030120300c03006),(59815,0x3018030120300c03006),(59825,0x3018030120300c03006),
+(59835,0x3018030120300c03006),(59845,0x3018030120300c03006),(59855,0x3018030120300c03006),(59865,0x3018030120300c03006),
+(59875,0x3018030120300c03006),(59885,0x3018030120300c03006),(59895,0x3018030120300c03006),(59905,0x3018030120300c03006),
+(59915,0x3017020120300c03006),(59925,0x3017030110300b03005),(59935,0x3017030110300b03005),(59945,0x3017030110300b03005),
+(59955,0x3017030110300b03005),(59965,0x3017030110300b03005),(59975,0x3017030110300b03005),(59985,0x3017030110300b03005),
+(59995,0x3017030110300b03005),(60005,0x3017030110300b03005),(60015,0x3017030110300b03005),(60025,0x3017030110300b03005),
+(60035,0x3017030110300b03005),(60045,0x3017030110300b03005),(60055,0x3017030110300b03005),(60065,0x3017030110300b03005),
+(60075,0x3017030110300b03005),(60085,0x3017030110300b03005),(60095,0x3017030110300b03005),(60105,0x3017030110300b03005),
+(60115,0x3017030110300b03005),(60125,0x3017030110300b03005),(60135,0x3017030110300b03005),(60145,0x3017030110300b03005),
+(60155,0x3017030110300b03005),(60165,0x3017030110300b03005),(60175,0x3017030110300b03005),(60185,0x3017030110300b03005),
+(60195,0x3017030110300b03005),(60205,0x3017030110300b03005),(60215,0x3017030110300b03005),(60225,0x3017030110300b03005),
+(60235,0x3017030110300b03005),(60245,0x3017030110300b03005),(60255,0x3017030110300b03005),(60265,0x3017030110300b03005),
+(60275,0x3017030110300b03005),(60285,0x3017030110300b03005),(60295,0x2017030110300b03005),(60305,0x2017030110300b03005),
+(60315,0x2017030110300b03005),(60325,0x2017030110300b03005),(60335,0x2017030110300b03005),(60345,0x3016030110300b03005)] = true := by
+  decide +kernel
+
+private def c7_159 : run g7 7 4096 256 cl7 60355 [
+(60355,0x3016030110300b03005),(60365,0x3016030110300b03005),(60375,0x3016030110300b03005),(60385,0x3016030110300b03005),
+(60395,0x3016030110300b03005),(60405,0x3016020110300b03005),(60415,0x3016020110300b03005),(60425,0x3016020110300b03005),
+(60435,0x3016020110300b03005),(60445,0x3016020110300b03005),(60455,0x3016020110300b03005),(60465,0x3016020110300b03005),
+(60475,0x3016020110300b03005),(60485,0x3016020110300b03005),(60495,0x3016030100300b03005),(60505,0x3016030100300b03005),
+(60515,0x3016030100300b03005),(60525,0x3016030100300b03005),(60535,0x3016030100300b03005),(60545,0x3016030100300b03005),
+(60555,0x3016030100300b03005),(60565,0x3016030100300b03005),(60575,0x3016030100300b03005),(60585,0x3016030100300b03005),
+(60595,0x3016030100300b03005),(60605,0x3016030100300b03005),(60615,0x3016030100200b03005),(60625,0x3016030100200b03005),
+(60635,0x3016030100200b03005),(60645,0x3016030100200b03005),(60655,0x3016030100200b03005),(60665,0x3016030100200b03005),
+(60675,0x3016030100200b03005),(60685,0x3016030100200b03005),(60695,0x2016030100200b03005),(60705,0x2016030100200b03005),
+(60715,0x2016030100200b03005),(60725,0x2016030100200b03005),(60735,0x2016030100200b03005),(60745,0x2016030100200b03005),
+(60755,0x2016030100200b03005),(60765,0x2016030100200b03005),(60775,0x2016030100200b03005),(60785,0x2016030100200b03005),
+(60795,0x3015030100300a03005),(60805,0x3015030100300a03005),(60815,0x3015030100300a03005),(60825,0x3015030100300a03005),
+(60835,0x3015030100300a03005),(60845,0x3015030100300a03005),(60855,0x3015030100300a03005),(60865,0x3015030100300a03005),
+(60875,0x3015030100300a03005),(60885,0x3015030100300a03005),(60895,0x3015030100300a03005),(60905,0x3015030100300a03005),
+(60915,0x3015030100300a03005),(60925,0x3015020100300a03005),(60935,0x3015020100300a03005),(60945,0x3015020100300a03005),
+(60955,0x3015020100300a03005),(60965,0x3015020100300a03005),(60975,0x3015020100300a03005),(60985,0x3015020100300a03005)] = true := by
+  decide +kernel
+
+private def c7_160 : run g7 7 4096 256 cl7 60995 [
+(60995,0x3015020100300a03005),(61005,0x3015020100300a03005),(61015,0x3015020100300a03005),(61025,0x3015020100300a03005),
+(61035,0x3015020100300a03005),(61045,0x3015020100300a03005),(61055,0x3015020100300a03005),(61065,0x3015020100300a03005),
+(61075,0x3015020100300a03005),(61085,0x3015020100300a03005),(61095,0x3015020100300a03005),(61105,0x20150300f0300a03005),
+(61115,0x20150300f0300a02005),(61125,0x20150300f0300a02005),(61135,0x20150300f0300a02005),(61145,0x20150300f0300a02005),
+(61155,0x20150300f0300a02005),(61165,0x20150300f0300a02005),(61175,0x20150300f0300a02005),(61185,0x20150300f0300a02005),
+(61195,0x20150300f0300a02005),(61205,0x20150300f0300a02005),(61215,0x20150300f0300a02005),(61225,0x20150300f0300a02005),
+(61235,0x20150300f0300a02005),(61245,0x20150300f0300a02005),(61255,0x20150300f0300a02005),(61265,0x30140300f0300a02005),
+(61275,0x30140300f0300a02005),(61285,0x30140300f0300a02005),(61295,0x30140300f0300a02005),(61305,0x30140300f0300a02005),
+(61315,0x30140300f0300a02005),(61325,0x30140300f0300a02005),(61335,0x30140300f0300a02005),(61345,0x30140300f0300a02005),
+(61355,0x30140300f0300a02005),(61365,0x30140300f0200a02005),(61375,0x30140300f0200a02005),(61385,0x30140300f0200a02005),
+(61395,0x30140300f0200a02005),(61405,0x30140300f0200a02005),(61415,0x30140300f0200a02005),(61425,0x30140300f0200a02005),
+(61435,0x30140300f0200a02005),(61445,0x30140300f0200a02005),(61455,0x30140300f0200a02005),(61465,0x30140300f0200a02005),
+(61475,0x30140200f0200a02005),(61485,0x30140200f0200a02005),(61495,0x30140200f0200a02005),(61505,0x30140200f0200a02005),
+(61515,0x30140200f0200a02005),(61525,0x30140200f0200a02005),(61535,0x30140200f0200a02005),(61545,0x20140200f0200a02005),
+(61555,0x20140200f0200a02005),(61565,0x20140200f0200a02005),(61575,0x20140200f0200a02005),(61585,0x20140200f0200a02005),
+(61595,0x20140200f0200a02005),(61605,0x20140200f0200a02005),(61615,0x20140200f0200a02005),(61625,0x20140200f0200a02005)] = true := by
+  decide +kernel
+
+private def c7_161 : run g7 7 4096 256 cl7 61635 [
+(61635,0x20140200f0200a02005),(61645,0x20140200f0200a02005),(61655,0x20140200f0200a02005),(61665,0x20140200f0200a02005),
+(61675,0x20140200f0200a02005),(61685,0x20140200f0200a02005),(61695,0x20140200f0200a02005),(61705,0x20140200f0200a02005),
+(61715,0x20140200f0200a02005),(61725,0x20140200f0200a02005),(61735,0x20140200f0200a02005),(61745,0x20140200f0200a02005),
+(61755,0x20140200f0200a02005),(61765,0x30130200f0200a02005),(61775,0x30130300e0300903004),(61785,0x30130300e0300903004),
+(61795,0x30130300e0300903004),(61805,0x30130300e0300903004),(61815,0x30130300e0300903004),(61825,0x30130300e0300903004),
+(61835,0x30130300e0300903004),(61845,0x30130300e0300903004),(61855,0x30130300e0300903004),(61865,0x30130300e0300903004),
+(61875,0x30130300e0300903004),(61885,0x30130300e0300903004),(61895,0x30130300e0300903004),(61905,0x30130300e0300903004),
+(61915,0x30130300e0300903004),(61925,0x30130300e0300903004),(61935,0x30130300e0300903004),(61945,0x30130300e0300903004),
+(61955,0x30130300e0300903004),(61965,0x30130300e0300903004),(61975,0x30130300e0300903004),(61985,0x30130300e0300903004),
+(61995,0x20130300e0300903004),(62005,0x20130300e0300903004),(62015,0x20130300e0300903004),(62025,0x20130300e0300903004),
+(62035,0x20130300e0300903004),(62045,0x20130300e0300903004),(62055,0x20130300e0300903004),(62065,0x20130200e0300903004),
+(62075,0x20130200e0300903004),(62085,0x20130200e0300903004),(62095,0x20130200e0300903004),(62105,0x20130200e0300903004),
+(62115,0x20130200e0300903004),(62125,0x20130200e0300903004),(62135,0x20130200e0300903004),(62145,0x20130200e0300903004),
+(62155,0x20130200e0300903004),(62165,0x20130200e0300903004),(62175,0x20130200e0300903004),(62185,0x20130200e0300903004),
+(62195,0x20130200e0200903004),(62205,0x20130200e0200903004),(62215,0x20130200e0200903004),(62225,0x20130200e0200903004),
+(62235,0x20130200e0200903004),(62245,0x20130200e0200903004),(62255,0x20130200e0200903004),(62265,0x20130200e0200903004)] = true := by
+  decide +kernel
+
+private def c7_162 : run g7 7 4096 256 cl7 62275 [
+(62275,0x20130200e0200903004),(62285,0x20130200e0200903004),(62295,0x30120200e0200903004),(62305,0x30120200e0200903004),
+(62315,0x30120200e0200903004),(62325,0x30120200e0200903004),(62335,0x30120200e0200903004),(62345,0x30120200e0200903004),
+(62355,0x30120200e0200903004),(62365,0x30120200e0200903004),(62375,0x30120200e0200903004),(62385,0x30120200e0200903004),
+(62395,0x30120200e0200903004),(62405,0x30120200e0200903004),(62415,0x30120200e0200903004),(62425,0x30120200e0200903004),
+(62435,0x30120200e0200903004),(62445,0x30120200e0200903004),(62455,0x30120200e0200903004),(62465,0x30120200e0200903004),
+(62475,0x30120200e0200903004),(62485,0x20120300d0200902004),(62495,0x20120300d0200902004),(62505,0x20120300d0200902004),
+(62515,0x20120300d0200902004),(62525,0x20120300d0200902004),(62535,0x20120300d0200902004),(62545,0x20120300d0200902004),
+(62555,0x20120300d0200902004),(62565,0x20120300d0200902004),(62575,0x20120300d0200902004),(62585,0x20120300d0200902004),
+(62595,0x20120300d0200902004),(62605,0x20120300d0200902004),(62615,0x20120300d0200902004),(62625,0x20120300d0200902004),
+(62635,0x20120300d0200902004),(62645,0x20120300d0200902004),(62655,0x20120300d0200902004),(62665,0x20120300d0200902004),
+(62675,0x20120300d0200902004),(62685,0x20120300d0200902004),(62695,0x20120200d0200902004),(62705,0x20120200d0200902004),
+(62715,0x20120200d0200902004),(62725,0x20120200d0200902004),(62735,0x20120200d0200902004),(62745,0x20120200d0200902004),
+(62755,0x20120200d0200902004),(62765,0x20120200d0200902004),(62775,0x20120200d0200902004),(62785,0x20120200d0200902004),
+(62795,0x20120200d0200902004),(62805,0x20120200d0200902004),(62815,0x20120200d0200902004),(62825,0x20120200d0200902004),
+(62835,0x20120200d0200902004),(62845,0x20120200d0200902004),(62855,0x20120200d0200902004),(62865,0x30110200d0300802004),
+(62875,0x30110200d0300802004),(62885,0x30110200d0300802004),(62895,0x30110200d0300802004),(62905,0x30110200d0300802004)] = true := by
+  decide +kernel
+
+private def c7_163 : run g7 7 4096 256 cl7 62915 [
+(62915,0x30110200d0300802004),(62925,0x30110200d0300802004),(62935,0x30110200d0300802004),(62945,0x30110200d0300802004),
+(62955,0x30110200d0300802004),(62965,0x30110200d0300802004),(62975,0x30110200d0300802004),(62985,0x30110200d0300802004),
+(62995,0x20110200d0300802004),(63005,0x20110200d0300802004),(63015,0x20110200d0300802004),(63025,0x20110200d0300802004),
+(63035,0x20110200d0300802004),(63045,0x20110200d0300802004),(63055,0x20110200d0300802004),(63065,0x20110200d0300802004),
+(63075,0x20110200d0300802004),(63085,0x20110200d0300802004),(63095,0x20110200d0300802004),(63105,0x20110200d0200802004),
+(63115,0x20110200d0200802004),(63125,0x20110200d0200802004),(63135,0x20110200d0200802004),(63145,0x20110200d0200802004),
+(63155,0x20110200d0200802004),(63165,0x20110200d0200802004),(63175,0x20110200d0200802004),(63185,0x20110200d0200802004),
+(63195,0x20110200d0200802004),(63205,0x20110200d0200802004),(63215,0x20110200d0200802004),(63225,0x20110200d0200802004),
+(63235,0x20110200d0200802004),(63245,0x20110200d0200802004),(63255,0x20110200d0200802004),(63265,0x20110300c0200802004),
+(63275,0x20110300c0200802004),(63285,0x20110300c0200802004),(63295,0x20110300c0200802004),(63305,0x20110300c0200802004),
+(63315,0x20110300c0200802004),(63325,0x20110300c0200802004),(63335,0x20110300c0200802004),(63345,0x20110300c0200802004),
+(63355,0x20110300c0200802004),(63365,0x20110300c0200802004),(63375,0x20110200c0200802004),(63385,0x20110200c0200802004),
+(63395,0x20110200c0200802004),(63405,0x20110200c0200802004),(63415,0x20110200c0200802004),(63425,0x20110200c0200802004),
+(63435,0x20110200c0200802004),(63445,0x20110200c0200802004),(63455,0x20110200c0200802004),(63465,0x30100200c0200802004),
+(63475,0x30100200c0200802004),(63485,0x30100200c0200802004),(63495,0x30100200c0200802004),(63505,0x30100200c0200802004),
+(63515,0x30100200c0200802004),(63525,0x30100200c0200802004),(63535,0x20100200c0200802004),(63545,0x20100200c0200802004)] = true := by
+  decide +kernel
+
+private def c7_164 : run g7 7 4096 256 cl7 63555 [
+(63555,0x20100200c0200802004),(63565,0x20100200c0200802004),(63575,0x20100200c0200802004),(63585,0x20100200c0200802004),
+(63595,0x20100200c0200802004),(63605,0x20100200c0200802004),(63615,0x20100200c0200802004),(63625,0x20100200c0200802004),
+(63635,0x20100200c0200802004),(63645,0x20100200c0200802004),(63655,0x20100200c0200802004),(63665,0x20100200c0200802004),
+(63675,0x20100200c0200802004),(63685,0x20100200c0200802004),(63695,0x20100200c0200802004),(63705,0x20100200c0200802004),
+(63715,0x20100200c0200802004),(63725,0x20100200c0200802004),(63735,0x20100200c0200802004),(63745,0x20100200c0200802004),
+(63755,0x20100200c0200802004),(63765,0x20100200c0200802004),(63775,0x20100200c0200802004),(63785,0x20100200c0200802004),
+(63795,0x20100200c0200802004),(63805,0x20100200c0200802004),(63815,0x20100200c0200802004),(63825,0x20100200c0200802004),
+(63835,0x20100200c0200802004),(63845,0x20100200c0200802004),(63855,0x20100200c0200802004),(63865,0x20100200c0200802004),
+(63875,0x20100200c0200802004),(63885,0x20100200c0200802004),(63895,0x20100200c0200802004),(63905,0x20100200c0200802004),
+(63915,0x20100200c0200802004),(63925,0x20100200c0200802004),(63935,0x20100200c0200802004),(63945,0x20100200c0200802004),
+(63955,0x20100200c0200802004),(63965,0x20100200c0200802004),(63975,0x20100200c0200802004),(63985,0x20100200c0200802004),
+(63995,0x20100200c0200802004),(64005,0x20100200c0200802004),(64015,0x20100200c0200802004),(64025,0x20100200c0200802004),
+(64035,0x20100200c0200802004),(64045,0x20100200c0200802004),(64055,0x20100200c0200802004),(64065,0x20100200c0200802004),
+(64075,0x20100200c0200802004),(64085,0x20100200c0200802004),(64095,0x20100200c0200802004),(64105,0x10100200c0200802004),
+(64115,0x200f0200b0200702003),(64125,0x200f0200b0200702003),(64135,0x200f0200b0200702003),(64145,0x200f0200b0200702003),
+(64155,0x200f0200b0200702003),(64165,0x200f0200b0200702003),(64175,0x200f0200b0200702003),(64185,0x200f0200b0200702003)] = true := by
+  decide +kernel
+
+private def c7_165 : run g7 7 4096 256 cl7 64195 [
+(64195,0x200f0200b0200702003),(64205,0x200f0200b0200702003),(64215,0x200f0200b0200702003),(64225,0x200f0200b0200702003),
+(64235,0x200f0200b0200702003),(64245,0x200f0200b0200702003),(64255,0x200f0200b0200702003),(64265,0x200f0200b0200702003),
+(64275,0x200f0200b0200702003),(64285,0x200f0200b0200702003),(64295,0x200f0200b0200702003),(64305,0x200f0200b0200702003),
+(64315,0x200f0200b0200702003),(64325,0x200f0200b0200702003),(64335,0x200f0200b0200702003),(64345,0x200f0200b0200702003),
+(64355,0x200f0200b0200702003),(64365,0x200f0200b0200702003),(64375,0x200f0200b0200702003),(64385,0x200f0200b0200702003),
+(64395,0x200f0200b0200702003),(64405,0x200f0200b0200702003),(64415,0x200f0200b0200702003),(64425,0x200f0200b0200702003),
+(64435,0x200f0200b0200702003),(64445,0x200f0200b0200702003),(64455,0x200f0200b0200702003),(64465,0x200f0200b0200702003),
+(64475,0x200f0200b0200702003),(64485,0x200f0200b0200702003),(64495,0x200f0200b0200702003),(64505,0x200f0200b0200702003),
+(64515,0x200f0200b0200702003),(64525,0x200f0200b0200702003),(64535,0x200f0200b0200702003),(64545,0x200f0200b0200702003),
+(64555,0x200f0200b0200702003),(64565,0x200f0200b0200702003),(64575,0x200f0200b0200702003),(64585,0x200f0200b0200702003),
+(64595,0x200f0200b0200702003),(64605,0x200f0200b0200702003),(64615,0x200f0200b0200702003),(64625,0x200f0200b0200702003),
+(64635,0x200f0200b0200702003),(64645,0x200f0200b0200702003),(64655,0x200f0200b0200702003),(64665,0x200f0200b0200702003),
+(64675,0x200f0200b0200702003),(64685,0x200f0200b0200702003),(64695,0x200f0200b0200702003),(64705,0x200f0200b0200702003),
+(64715,0x200f0200b0200702003),(64725,0x100f0200b0200702003),(64735,0x100f0200b0200702003),(64745,0x100f0200b0200702003),
+(64755,0x100f0200b0200702003),(64765,0x100f0200b0200702003),(64775,0x100f0200b0200702003),(64785,0x100f0200b0200702003),
+(64795,0x100f0200b0200702003),(64805,0x200e0200b0200702003),(64815,0x200e0200b0200702003),(64825,0x200e0200b0200702003)] = true := by
+  decide +kernel
+
+private def c7_166 : run g7 7 4096 256 cl7 64835 [
+(64835,0x200e0200b0200702003),(64845,0x200e0200b0200702003),(64855,0x200e0200b0200702003),(64865,0x200e0200b0200702003),
+(64875,0x200e0200b0200702003),(64885,0x200e0200b0200702003),(64895,0x200e0200b0200702003),(64905,0x200e0100b0200702003),
+(64915,0x200e0100b0200702003),(64925,0x200e0100b0200702003),(64935,0x200e0100b0200702003),(64945,0x200e0100b0200702003),
+(64955,0x200e0100b0200702003),(64965,0x200e0100b0200702003),(64975,0x200e0100b0200702003),(64985,0x200e0100b0200702003),
+(64995,0x200e0100b0200702003),(65005,0x200e0100b0200702003),(65015,0x200e0100b0200702003),(65025,0x200e0100b0200702003),
+(65035,0x200e0100b0200702003),(65045,0x200e0200a0200702003),(65055,0x200e0200a0200702003),(65065,0x200e0200a0200702003),
+(65075,0x200e0200a0200702003),(65085,0x200e0200a0200702003),(65095,0x200e0200a0200702003),(65105,0x200e0200a0200702003),
+(65115,0x200e0200a0200702003),(65125,0x200e0200a0200702003),(65135,0x200e0200a0200702003),(65145,0x200e0200a0200702003),
+(65155,0x200e0200a0200702003),(65165,0x200e0200a0200702003),(65175,0x200e0200a0200702003),(65185,0x200e0200a0200702003),
+(65195,0x200e0200a0200702003),(65205,0x200e0200a0200702003),(65215,0x200e0200a0200702003),(65225,0x200e0200a0200702003),
+(65235,0x200e0200a0200702003),(65245,0x200e0200a0100702003),(65255,0x200e0200a0100702003),(65265,0x200e0200a0100702003),
+(65275,0x200e0200a0100702003),(65285,0x200e0200a0100702003),(65295,0x200e0200a0100702003),(65305,0x200e0200a0100702003),
+(65315,0x200e0200a0100702003),(65325,0x200e0200a0100702003),(65335,0x200e0200a0100702003),(65345,0x200e0200a0100702003),
+(65355,0x200e0200a0100702003),(65365,0x200e0200a0100702003),(65375,0x200e0200a0100702003),(65385,0x100e0200a0100702003),
+(65395,0x100e0200a0100702003),(65405,0x100e0200a0100702003),(65415,0x100e0200a0100702003),(65425,0x100e0200a0100702003),
+(65435,0x100e0200a0100702003),(65445,0x100e0200a0100702003),(65455,0x100e0200a0100702003),(65465,0x100e0200a0100702003)] = true := by
+  decide +kernel
+
+private def c7_167 : run g7 7 4096 256 cl7 65475 [
+(65475,0x100e0200a0100702003),(65485,0x100e0200a0100702003),(65495,0x100e0200a0100702003),(65505,0x100e0200a0100702003),
+(65515,0x100e0200a0100702003),(65525,0x100e0200a0100702003),(65535,0x100e0200a0100702003),(65545,0x100e0200a0100702003),
+(65555,0x200d0200a0200602003),(65565,0x200d0200a0200602003),(65575,0x200d0200a0200602003),(65585,0x200d0200a0200602003),
+(65595,0x200d0200a0200602003),(65605,0x200d0200a0200602003),(65615,0x200d0200a0200602003),(65625,0x200d0200a0200602003),
+(65635,0x200d0200a0200602003),(65645,0x200d0200a0200602003),(65655,0x200d0200a0200602003),(65665,0x200d0200a0200602003),
+(65675,0x200d0200a0200602003),(65685,0x200d0200a0200602003),(65695,0x200d0200a0200602003),(65705,0x200d0200a0200602003),
+(65715,0x200d0200a0200602003),(65725,0x200d0200a0200602003),(65735,0x200d0200a0200602003),(65745,0x200d0200a0200602003),
+(65755,0x200d0200a0200602003),(65765,0x200d0200a0200602003),(65775,0x200d0200a0200602003),(65785,0x200d0100a0200602003),
+(65795,0x200d0100a0200602003),(65805,0x200d0100a0200602003),(65815,0x200d0100a0200602003),(65825,0x200d0100a0200602003),
+(65835,0x200d0100a0200602003),(65845,0x200d0100a0200602003),(65855,0x200d0100a0200602003),(65865,0x200d0100a0200602003),
+(65875,0x200d0100a0200602003),(65885,0x200d0100a0200602003),(65895,0x200d0100a0200602003),(65905,0x200d0100a0200602003),
+(65915,0x200d0100a0200602003),(65925,0x200d0100a0200602003),(65935,0x200d0100a0200602003),(65945,0x200d0100a0200602003),
+(65955,0x200d0100a0200602003),(65965,0x200d0100a0200602003),(65975,0x200d0100a0200602003),(65985,0x200d0100a0200602003),
+(65995,0x200d0100a0200602003),(66005,0x200d0100a0200602003),(66015,0x200d0100a0200602003),(66025,0x200d0100a0200602003),
+(66035,0x200d0100a0200602003),(66045,0x200d0100a0200602003),(66055,0x200d0100a0200602003),(66065,0x200d0100a0200602003),
+(66075,0x200d0100a0200602003),(66085,0x100d0100a0200602003),(66095,0x100d020090200601003),(66105,0x100d020090200601003)] = true := by
+  decide +kernel
+
+private def c7_168 : run g7 7 4096 256 cl7 66115 [
+(66115,0x100d020090200601003),(66125,0x100d020090200601003),(66135,0x100d020090200601003),(66145,0x100d020090200601003),
+(66155,0x100d020090200601003),(66165,0x100d020090200601003),(66175,0x100d020090200601003),(66185,0x100d020090200601003),
+(66195,0x100d020090200601003),(66205,0x100d020090200601003),(66215,0x100d020090200601003),(66225,0x100d020090200601003),
+(66235,0x100d020090200601003),(66245,0x100d020090200601003),(66255,0x100d020090200601003),(66265,0x100d020090200601003),
+(66275,0x100d020090200601003),(66285,0x100d020090200601003),(66295,0x100d020090200601003),(66305,0x100d020090200601003),
+(66315,0x100d020090200601003),(66325,0x100d020090200601003),(66335,0x100d020090200601003),(66345,0x100d020090200601003),
+(66355,0x100d020090200601003),(66365,0x200c020090200601003),(66375,0x200c020090200601003),(66385,0x200c020090200601003),
+(66395,0x200c020090200601003),(66405,0x200c020090200601003),(66415,0x200c020090200601003),(66425,0x200c020090200601003),
+(66435,0x200c020090200601003),(66445,0x200c020090200601003),(66455,0x200c020090200601003),(66465,0x200c020090200601003),
+(66475,0x200c020090200601003),(66485,0x200c020090200601003),(66495,0x200c020090200601003),(66505,0x200c020090200601003),
+(66515,0x200c020090200601003),(66525,0x200c020090200601003),(66535,0x200c020090200601003),(66545,0x200c020090100601003),
+(66555,0x200c020090100601003),(66565,0x200c020090100601003),(66575,0x200c020090100601003),(66585,0x200c020090100601003),
+(66595,0x200c020090100601003),(66605,0x200c020090100601003),(66615,0x200c020090100601003),(66625,0x200c020090100601003),
+(66635,0x200c020090100601003),(66645,0x200c020090100601003),(66655,0x200c020090100601003),(66665,0x200c020090100601003),
+(66675,0x200c020090100601003),(66685,0x200c020090100601003),(66695,0x200c020090100601003),(66705,0x200c020090100601003),
+(66715,0x200c020090100601003),(66725,0x200c020090100601003),(66735,0x200c020090100601003),(66745,0x200c010090100601003)] = true := by
+  decide +kernel
+
+private def c7_169 : run g7 7 4096 256 cl7 66755 [
+(66755,0x200c010090100601003),(66765,0x200c010090100601003),(66775,0x200c010090100601003),(66785,0x200c010090100601003),
+(66795,0x200c010090100601003),(66805,0x200c010090100601003),(66815,0x200c010090100601003),(66825,0x200c010090100601003),
+(66835,0x200c010090100601003),(66845,0x200c010090100601003),(66855,0x100c010090100601003),(66865,0x100c010090100601003),
+(66875,0x100c010090100601003),(66885,0x100c010090100601003),(66895,0x100c010090100601003),(66905,0x100c010090100601003),
+(66915,0x100c010090100601003),(66925,0x100c010090100601003),(66935,0x100c010090100601003),(66945,0x100c010090100601003),
+(66955,0x100c010090100601003),(66965,0x100c010090100601003),(66975,0x100c010090100601003),(66985,0x100c010090100601003),
+(66995,0x100c010090100601003),(67005,0x100c010090100601003),(67015,0x100c010090100601003),(67025,0x100c010090100601003),
+(67035,0x100c010090100601003),(67045,0x100c010090100601003),(67055,0x100c010090100601003),(67065,0x100c010090100601003),
+(67075,0x100c010090100601003),(67085,0x100c010090100601003),(67095,0x100c010090100601003),(67105,0x100c010090100601003),
+(67115,0x100c010090100601003),(67125,0x100c010090100601003),(67135,0x100c010090100601003),(67145,0x100c010090100601003),
+(67155,0x100c010090100601003),(67165,0x100c010090100601003),(67175,0x100c010090100601003),(67185,0x100c010090100601003),
+(67195,0x100c010090100601003),(67205,0x100c010090100601003),(67215,0x100c010090100601003),(67225,0x100c010090100601003),
+(67235,0x100c010090100601003),(67245,0x100c010090100601003),(67255,0x100c010090100601003),(67265,0x200b020080200502002),
+(67275,0x200b020080200502002),(67285,0x200b020080200502002),(67295,0x200b020080200502002),(67305,0x200b020080200502002),
+(67315,0x200b020080200502002),(67325,0x200b020080200502002),(67335,0x200b020080200502002),(67345,0x200b020080200502002),
+(67355,0x200b020080200502002),(67365,0x200b020080200502002),(67375,0x200b020080200502002),(67385,0x200b020080200502002)] = true := by
+  decide +kernel
+
+private def c7_170 : run g7 7 4096 256 cl7 67395 [
+(67395,0x200b020080200502002),(67405,0x200b020080200502002),(67415,0x200b020080200502002),(67425,0x200b020080200502002),
+(67435,0x200b020080200502002),(67445,0x200b020080200502002),(67455,0x200b020080200502002),(67465,0x200b020080200502002),
+(67475,0x200b020080200502002),(67485,0x200b020080200502002),(67495,0x200b020080200502002),(67505,0x200b020080200502002),
+(67515,0x200b020080200502002),(67525,0x200b020080200502002),(67535,0x200b020080200502002),(67545,0x200b020080200502002),
+(67555,0x200b020080200502002),(67565,0x200b020080200502002),(67575,0x200b020080200502002),(67585,0x200b020080200502002),
+(67595,0x200b020080200502002),(67605,0x200b020080200502002),(67615,0x200b020080200502002),(67625,0x200b020080200502002),
+(67635,0x200b020080200502002),(67645,0x200b020080200502002),(67655,0x200b020080200502002),(67665,0x200b020080200502002),
+(67675,0x200b020080200502002),(67685,0x100b020080200502002),(67695,0x100b020080200502002),(67705,0x100b020080200502002),
+(67715,0x100b020080200502002),(67725,0x100b020080200502002),(67735,0x100b020080200502002),(67745,0x100b020080200502002),
+(67755,0x100b020080200502002),(67765,0x100b020080200502002),(67775,0x100b020080200502002),(67785,0x100b020080200502002),
+(67795,0x100b020080200502002),(67805,0x100b020080200502002),(67815,0x100b010080200502002),(67825,0x100b010080200502002),
+(67835,0x100b010080200502002),(67845,0x100b010080200502002),(67855,0x100b010080200502002),(67865,0x100b010080200502002),
+(67875,0x100b010080200502002),(67885,0x100b010080200502002),(67895,0x100b010080200502002),(67905,0x100b010080200502002),
+(67915,0x100b010080200502002),(67925,0x100b010080200502002),(67935,0x100b010080200502002),(67945,0x100b010080200502002),
+(67955,0x100b010080200502002),(67965,0x100b010080200502002),(67975,0x100b010080200502002),(67985,0x100b010080200502002),
+(67995,0x100b010080200502002),(68005,0x100b010080200502002),(68015,0x100b010080200502002),(68025,0x100b010080200502002)] = true := by
+  decide +kernel
+
+private def c7_171 : run g7 7 4096 256 cl7 68035 [
+(68035,0x100b010080200502002),(68045,0x100b010080100502002),(68055,0x100b010080100502002),(68065,0x100b010080100502002),
+(68075,0x100b010080100502002),(68085,0x100b010080100502002),(68095,0x100b010080100502002),(68105,0x100b010080100502002),
+(68115,0x100b010080100502002),(68125,0x100b010080100502002),(68135,0x100b010080100502002),(68145,0x100b010080100502002),
+(68155,0x100b010080100502002),(68165,0x100b010080100502002),(68175,0x100b010080100502002),(68185,0x100b010080100502002),
+(68195,0x100b010080100502002),(68205,0x100b010080100502002),(68215,0x100b010080100502002),(68225,0x100b010080100502002),
+(68235,0x100b010080100502002),(68245,0x200a010080100502002),(68255,0x200a010080100502002),(68265,0x200a010080100502002),
+(68275,0x200a010080100502002),(68285,0x200a010080100502002),(68295,0x200a010080100502002),(68305,0x200a010080100502002),
+(68315,0x200a010080100502002),(68325,0x200a010080100502002),(68335,0x200a010080100502002),(68345,0x200a010080100502002),
+(68355,0x200a010080100502002),(68365,0x200a010080100502002),(68375,0x200a010080100502002),(68385,0x200a010080100502002),
+(68395,0x200a010080100502002),(68405,0x200a010080100502002),(68415,0x200a010080100502002),(68425,0x200a010080100502002),
+(68435,0x200a010080100502002),(68445,0x200a010080100502002),(68455,0x200a010080100502002),(68465,0x200a010080100502002),
+(68475,0x200a010080100502002),(68485,0x200a010080100502002),(68495,0x200a010080100502002),(68505,0x200a010080100502002),
+(68515,0x200a010080100502002),(68525,0x200a010080100502002),(68535,0x200a010080100502002),(68545,0x200a010080100502002),
+(68555,0x200a010080100502002),(68565,0x200a010080100502002),(68575,0x200a010080100502002),(68585,0x200a010080100502002),
+(68595,0x100a020070100501002),(68605,0x100a020070100501002),(68615,0x100a020070100501002),(68625,0x100a020070100501002),
+(68635,0x100a020070100501002),(68645,0x100a020070100501002),(68655,0x100a020070100501002),(68665,0x100a020070100501002)] = true := by
+  decide +kernel
+
+private def c7_172 : run g7 7 4096 256 cl7 68675 [
+(68675,0x100a020070100501002),(68685,0x100a020070100501002),(68695,0x100a020070100501002),(68705,0x100a020070100501002),
+(68715,0x100a020070100501002),(68725,0x100a020070100501002),(68735,0x100a020070100501002),(68745,0x100a020070100501002),
+(68755,0x100a020070100501002),(68765,0x100a020070100501002),(68775,0x100a020070100501002),(68785,0x100a020070100501002),
+(68795,0x100a020070100501002),(68805,0x100a020070100501002),(68815,0x100a020070100501002),(68825,0x100a020070100501002),
+(68835,0x100a020070100501002),(68845,0x100a020070100501002),(68855,0x100a020070100501002),(68865,0x100a020070100501002),
+(68875,0x100a020070100501002),(68885,0x100a020070100501002),(68895,0x100a020070100501002),(68905,0x100a020070100501002),
+(68915,0x100a020070100501002),(68925,0x100a020070100501002),(68935,0x100a020070100501002),(68945,0x100a020070100501002),
+(68955,0x100a020070100501002),(68965,0x100a020070100501002),(68975,0x100a020070100501002),(68985,0x100a020070100501002),
+(68995,0x100a020070100501002),(69005,0x100a020070100501002),(69015,0x100a010070100501002),(69025,0x100a010070100501002),
+(69035,0x100a010070100501002),(69045,0x100a010070100501002),(69055,0x100a010070100501002),(69065,0x100a010070100501002),
+(69075,0x100a010070100501002),(69085,0x100a010070100501002),(69095,0x100a010070100501002),(69105,0x100a010070100501002),
+(69115,0x100a010070100501002),(69125,0x100a010070100501002),(69135,0x100a010070100501002),(69145,0x100a010070100501002),
+(69155,0x100a010070100501002),(69165,0x100a010070100501002),(69175,0x100a010070100501002),(69185,0x100a010070100501002),
+(69195,0x100a010070100501002),(69205,0x100a010070100501002),(69215,0x100a010070100501002),(69225,0x100a010070100501002),
+(69235,0x100a010070100501002),(69245,0x100a010070100501002),(69255,0x100a010070100501002),(69265,0x100a010070100501002),
+(69275,0x100a010070100501002),(69285,0x100a010070100501002),(69295,0x100a010070100501002),(69305,0x100a010070100501002)] = true := by
+  decide +kernel
+
+private def c7_173 : run g7 7 4096 256 cl7 69315 [
+(69315,0x100a010070100501002),(69325,0x100a010070100501002),(69335,0x2009010070200401002),(69345,0x2009010070200401002),
+(69355,0x2009010070200401002),(69365,0x2009010070200401002),(69375,0x2009010070200401002),(69385,0x2009010070200401002),
+(69395,0x2009010070200401002),(69405,0x2009010070200401002),(69415,0x2009010070200401002),(69425,0x2009010070200401002),
+(69435,0x2009010070200401002),(69445,0x2009010070200401002),(69455,0x2009010070200401002),(69465,0x2009010070200401002),
+(69475,0x2009010070200401002),(69485,0x2009010070200401002),(69495,0x2009010070200401002),(69505,0x2009010070200401002),
+(69515,0x2009010070200401002),(69525,0x2009010070200401002),(69535,0x2009010070200401002),(69545,0x2009010070200401002),
+(69555,0x2009010070200401002),(69565,0x2009010070200401002),(69575,0x2009010070200401002),(69585,0x2009010070200401002),
+(69595,0x1009010070200401002),(69605,0x1009010070200401002),(69615,0x1009010070200401002),(69625,0x1009010070200401002),
+(69635,0x1009010070200401002),(69645,0x1009010070200401002),(69655,0x1009010070200401002),(69665,0x1009010070200401002),
+(69675,0x1009010070200401002),(69685,0x1009010070200401002),(69695,0x1009010070200401002),(69705,0x1009010070200401002),
+(69715,0x1009010070200401002),(69725,0x1009010070200401002),(69735,0x1009010070200401002),(69745,0x1009010070200401002),
+(69755,0x1009010070200401002),(69765,0x1009010070200401002),(69775,0x1009010070200401002),(69785,0x1009010070200401002),
+(69795,0x1009010070200401002),(69805,0x1009010070200401002),(69815,0x1009010070100401002),(69825,0x1009010070100401002),
+(69835,0x1009010070100401002),(69845,0x1009010070100401002),(69855,0x1009010070100401002),(69865,0x1009010070100401002),
+(69875,0x1009010070100401002),(69885,0x1009010070100401002),(69895,0x1009010070100401002),(69905,0x1009010070100401002),
+(69915,0x1009010070100401002),(69925,0x1009010070100401002),(69935,0x1009010070100401002),(69945,0x1009010070100401002)] = true := by
+  decide +kernel
+
+private def c7_174 : run g7 7 4096 256 cl7 69955 [
+(69955,0x1009010070100401002),(69965,0x1009010070100401002),(69975,0x1009010070100401002),(69985,0x1009010070100401002),
+(69995,0x1009010070100401002),(70005,0x1009010070100401002),(70015,0x1009010070100401002),(70025,0x1009010070100401002),
+(70035,0x1009010070100401002),(70045,0x1009010070100401002),(70055,0x1009010070100401002),(70065,0x1009010070100401002),
+(70075,0x1009010070100401002),(70085,0x1009010070100401002),(70095,0x1009010070100401002),(70105,0x1009010070100401002),
+(70115,0x1009010070100401002),(70125,0x1009010070100401002),(70135,0x1009010070100401002),(70145,0x1009020060100401002),
+(70155,0x1009020060100401002),(70165,0x1009020060100401002),(70175,0x1009020060100401002),(70185,0x1009020060100401002),
+(70195,0x1009020060100401002),(70205,0x1009020060100401002),(70215,0x1009020060100401002),(70225,0x1009020060100401002),
+(70235,0x1009020060100401002),(70245,0x1009020060100401002),(70255,0x1009020060100401002),(70265,0x1009020060100401002),
+(70275,0x1009020060100401002),(70285,0x1009020060100401002),(70295,0x1009020060100401002),(70305,0x1009020060100401002),
+(70315,0x1009020060100401002),(70325,0x1009020060100401002),(70335,0x1009020060100401002),(70345,0x1009020060100401002),
+(70355,0x1009020060100401002),(70365,0x1009020060100401002),(70375,0x1009020060100401002),(70385,0x1009010060100401002),
+(70395,0x1009010060100401002),(70405,0x1009010060100401002),(70415,0x1009010060100401002),(70425,0x1009010060100401002),
+(70435,0x1009010060100401002),(70445,0x1009010060100401002),(70455,0x1009010060100401002),(70465,0x1009010060100401002),
+(70475,0x1009010060100401002),(70485,0x1009010060100401002),(70495,0x1009010060100401002),(70505,0x1009010060100401002),
+(70515,0x1009010060100401002),(70525,0x1009010060100401002),(70535,0x1009010060100401002),(70545,0x1009010060100401002),
+(70555,0x1009010060100401002),(70565,0x2008010060100401002),(70575,0x2008010060100401002),(70585,0x2008010060100401002)] = true := by
+  decide +kernel
+
+private def c7_175 : run g7 7 4096 256 cl7 70595 [
+(70595,0x2008010060100401002),(70605,0x2008010060100401002),(70615,0x2008010060100401002),(70625,0x2008010060100401002),
+(70635,0x2008010060100401002),(70645,0x2008010060100401002),(70655,0x2008010060100401002),(70665,0x2008010060100401002),
+(70675,0x2008010060100401002),(70685,0x2008010060100401002),(70695,0x2008010060100401002),(70705,0x2008010060100401002),
+(70715,0x1008010060100401002),(70725,0x1008010060100401002),(70735,0x1008010060100401002),(70745,0x1008010060100401002),
+(70755,0x1008010060100401002),(70765,0x1008010060100401002),(70775,0x1008010060100401002),(70785,0x1008010060100401002),
+(70795,0x1008010060100401002),(70805,0x1008010060100401002),(70815,0x1008010060100401002),(70825,0x1008010060100401002),
+(70835,0x1008010060100401002),(70845,0x1008010060100401002),(70855,0x1008010060100401002),(70865,0x1008010060100401002),
+(70875,0x1008010060100401002),(70885,0x1008010060100401002),(70895,0x1008010060100401002),(70905,0x1008010060100401002),
+(70915,0x1008010060100401002),(70925,0x1008010060100401002),(70935,0x1008010060100401002),(70945,0x1008010060100401002),
+(70955,0x1008010060100401002),(70965,0x1008010060100401002),(70975,0x1008010060100401002),(70985,0x1008010060100401002),
+(70995,0x1008010060100401002),(71005,0x1008010060100401002),(71015,0x1008010060100401002),(71025,0x1008010060100401002),
+(71035,0x1008010060100401002),(71045,0x1008010060100401002),(71055,0x1008010060100401002),(71065,0x1008010060100401002),
+(71075,0x1008010060100401002),(71085,0x1008010060100401002),(71095,0x1008010060100401002),(71105,0x1008010060100401002),
+(71115,0x1008010060100401002),(71125,0x1008010060100401002),(71135,0x1008010060100401002),(71145,0x1008010060100401002),
+(71155,0x1008010060100401002),(71165,0x1008010060100401002),(71175,0x1008010060100401002),(71185,0x1008010060100401002),
+(71195,0x1008010060100401002),(71205,0x1008010060100401002),(71215,0x1008010060100401002),(71225,0x1008010060100401002)] = true := by
+  decide +kernel
+
+private def c7_176 : run g7 7 4096 256 cl7 71235 [
+(71235,0x1008010060100401002),(71245,0x1008010060100401002),(71255,0x1008010060100401002),(71265,0x1008010060100401002),
+(71275,0x1008010060100401002),(71285,0x1008010060100401002),(71295,0x1008010060100401002),(71305,0x1008010060100401002),
+(71315,0x1008010060100401002),(71325,0x1008010060100401002),(71335,0x1008010060100401002),(71345,0x1008010060100401002),
+(71355,0x1008010060100401002),(71365,0x1008010060100401002),(71375,0x1008010060100401002),(71385,0x1008010060100401002),
+(71395,0x1008010060100401002),(71405,0x1008010060100401002),(71415,0x1008010060100401002),(71425,0x1008010060100401002),
+(71435,0x1008010060100401002),(71445,0x1008010060100401002),(71455,0x1008010060100401002),(71465,0x1008010060100401002),
+(71475,0x1008010060100401002),(71485,0x1008010060100401002),(71495,0x1008010060100401002),(71505,0x1008010060100401002),
+(71515,0x1008010060100401002),(71525,0x1008010060100401002),(71535,0x1008010060100401002),(71545,0x1008010060100401002),
+(71555,0x1008010060100401002),(71565,0x1008010060100401002),(71575,0x1008010060100401002),(71585,0x1008010060100401002),
+(71595,0x1008010060100401002),(71605,0x1008010060100401002),(71615,0x1008010060100401002),(71625,0x1008010060100401002),
+(71635,0x1008010060100401002),(71645,0x1008010060100401002),(71655,0x1008010060100401002),(71665,0x1008010060100401002),
+(71675,0x1008010060100401002),(71685,0x1008010060100401002),(71695,0x1008010060100401002),(71705,0x1008010060100401002),
+(71715,0x1008010060100401002),(71725,0x1008010060100401002),(71735,0x1008010060100401002),(71745,0x1008010060100401002),
+(71755,0x1008010060100401002),(71765,0x1008010060100401002),(71775,0x1008010060100401002),(71785,0x1008010060100401002),
+(71795,0x1008010060100401002),(71805,0x1008010060100401002),(71815,0x1008010060100401002),(71825,0x1008010060100401002),
+(71835,0x1008010060100401002),(71845,0x1008010060100401002),(71855,0x1008010060100401002),(71865,0x1008010060100401002)] = true := by
+  decide +kernel
+
+private def c7_177 : run g7 7 4096 256 cl7 71875 [
+(71875,0x1008010060100401002),(71885,0x1008010060100401002),(71895,0x1008010060100401002),(71905,0x1008010060100401002),
+(71915,0x1008010060100401002),(71925,0x1008010060100401002),(71935,0x1008010060100401002),(71945,0x1008010060100401002),
+(71955,0x1008010060100401002),(71965,0x1007010050100301001),(71975,0x1007010050100301001),(71985,0x1007010050100301001),
+(71995,0x1007010050100301001),(72005,0x1007010050100301001),(72015,0x1007010050100301001),(72025,0x1007010050100301001),
+(72035,0x1007010050100301001),(72045,0x1007010050100301001),(72055,0x1007010050100301001),(72065,0x1007010050100301001),
+(72075,0x1007010050100301001),(72085,0x1007010050100301001),(72095,0x1007010050100301001),(72105,0x1007010050100301001),
+(72115,0x1007010050100301001),(72125,0x1007010050100301001),(72135,0x1007010050100301001),(72145,0x1007010050100301001),
+(72155,0x1007010050100301001),(72165,0x1007010050100301001),(72175,0x1007010050100301001),(72185,0x1007010050100301001),
+(72195,0x1007010050100301001),(72205,0x1007010050100301001),(72215,0x1007010050100301001),(72225,0x1007010050100301001),
+(72235,0x1007010050100301001),(72245,0x1007010050100301001),(72255,0x1007010050100301001),(72265,0x1007010050100301001),
+(72275,0x1007010050100301001),(72285,0x1007010050100301001),(72295,0x1007010050100301001),(72305,0x1007010050100301001),
+(72315,0x1007010050100301001),(72325,0x1007010050100301001),(72335,0x1007010050100301001),(72345,0x1007010050100301001),
+(72355,0x1007010050100301001),(72365,0x1007010050100301001),(72375,0x1007010050100301001),(72385,0x1007010050100301001),
+(72395,0x1007010050100301001),(72405,0x1007010050100301001),(72415,0x1007010050100301001),(72425,0x1007010050100301001),
+(72435,0x1007010050100301001),(72445,0x1007010050100301001),(72455,0x1007010050100301001),(72465,0x1007010050100301001),
+(72475,0x1007010050100301001),(72485,0x1007010050100301001),(72495,0x1007010050100301001),(72505,0x1007010050100301001)] = true := by
+  decide +kernel
+
+private def c7_178 : run g7 7 4096 256 cl7 72515 [
+(72515,0x1007010050100301001),(72525,0x1007010050100301001),(72535,0x1007010050100301001),(72545,0x1007010050100301001),
+(72555,0x1007010050100301001),(72565,0x1007010050100301001),(72575,0x1007010050100301001),(72585,0x1007010050100301001),
+(72595,0x1007010050100301001),(72605,0x1007010050100301001),(72615,0x1007010050100301001),(72625,0x1007010050100301001),
+(72635,0x1007010050100301001),(72645,0x1007010050100301001),(72655,0x1007010050100301001),(72665,0x1007010050100301001),
+(72675,0x1007010050100301001),(72685,0x1007010050100301001),(72695,0x1007010050100301001),(72705,0x1007010050100301001),
+(72715,0x1007010050100301001),(72725,0x1007010050100301001),(72735,0x1007010050100301001),(72745,0x1007010050100301001),
+(72755,0x1007010050100301001),(72765,0x1007010050100301001),(72775,0x1007010050100301001),(72785,0x1007010050100301001),
+(72795,0x1007010050100301001),(72805,0x1007010050100301001),(72815,0x1007010050100301001),(72825,0x1007010050100301001),
+(72835,0x1007010050100301001),(72845,0x1007010050100301001),(72855,0x1007010050100301001),(72865,0x1007010050100301001),
+(72875,0x1007010050100301001),(72885,0x1007010050100301001),(72895,0x1007010050100301001),(72905,0x1007010050100301001),
+(72915,0x1007010050100301001),(72925,0x1007010050100301001),(72935,0x1007010050100301001),(72945,0x1007010050100301001),
+(72955,0x1007010050100301001),(72965,0x1007010050100301001),(72975,0x1007010050100301001),(72985,0x1007010050100301001),
+(72995,0x1007010050100301001),(73005,0x1007010050100301001),(73015,0x1007010050100301001),(73025,0x1007010050100301001),
+(73035,0x1007010050100301001),(73045,0x1007010050100301001),(73055,0x1007010050100301001),(73065,0x1007010050100301001),
+(73075,0x1007010050100301001),(73085,0x1007010050100301001),(73095,0x1007010050100301001),(73105,0x1007010050100301001),
+(73115,0x1007010050100301001),(73125,0x1007010050100301001),(73135,0x1007010050100301001),(73145,0x1007010050100301001)] = true := by
+  decide +kernel
+
+private def c7_179 : run g7 7 4096 256 cl7 73155 [
+(73155,0x1007010050100301001),(73165,0x1007010050100301001),(73175,0x1007010050100301001),(73185,0x1007010050100301001),
+(73195,0x1007010050100301001),(73205,0x1007010050100301001),(73215,0x1007010050100301001),(73225,0x1007010050100301001),
+(73235,0x1007010050100301001),(73245,0x1007010050100301001),(73255,0x1007010050100301001),(73265,0x1007010050100301001),
+(73275,0x1007010050100301001),(73285,0x1007010050100301001),(73295,0x1007010050100301001),(73305,0x1007010050100301001),
+(73315,0x1007010050100301001),(73325,0x1007010050100301001),(73335,0x1007010050100301001),(73345,0x1007010050100301001),
+(73355,0x1007010050100301001),(73365,0x1007010050100301001),(73375,0x1007010050100301001),(73385,0x1007010050100301001),
+(73395,0x7010050100301001),(73405,0x7010050100301001),(73415,0x7010050100301001),(73425,0x7010050100301001),
+(73435,0x7010050100301001),(73445,0x7010050100301001),(73455,0x7010050100301001),(73465,0x7010050100301001),
+(73475,0x7010050100301001),(73485,0x7010050100301001),(73495,0x7010050100301001),(73505,0x7010050100301001),
+(73515,0x7010050100301001),(73525,0x7010050100301001),(73535,0x7010050100301001),(73545,0x7010050100301001),
+(73555,0x7010050100301001),(73565,0x7010050100301001),(73575,0x7010050100301001),(73585,0x1006010050100301001),
+(73595,0x1006010050100301001),(73605,0x1006010050100301001),(73615,0x1006010050100301001),(73625,0x1006010050100301001),
+(73635,0x1006010050100301001),(73645,0x1006010050100301001),(73655,0x1006010050100301001),(73665,0x1006010050100301001),
+(73675,0x1006010050100301001),(73685,0x1006010050100301001),(73695,0x1006010050100301001),(73705,0x1006010050100301001),
+(73715,0x1006010050100301001),(73725,0x1006010050100301001),(73735,0x1006010050100301001),(73745,0x1006010050100301001),
+(73755,0x1006010050100301001),(73765,0x1006010050100301001),(73775,0x1006010050100301001),(73785,0x1006010050100301001)] = true := by
+  decide +kernel
+
+private def c7_180 : run g7 7 4096 256 cl7 73795 [
+(73795,0x1006010050100301001),(73805,0x1006010050100301001),(73815,0x1006010050100301001),(73825,0x1006010050100301001),
+(73835,0x1006000050100301001),(73845,0x1006000050100301001),(73855,0x1006000050100301001),(73865,0x1006000050100301001),
+(73875,0x1006000050100301001),(73885,0x1006000050100301001),(73895,0x1006000050100301001),(73905,0x1006000050100301001),
+(73915,0x1006000050100301001),(73925,0x1006000050100301001),(73935,0x1006000050100301001),(73945,0x1006000050100301001),
+(73955,0x1006000050100301001),(73965,0x1006000050100301001),(73975,0x1006000050100301001),(73985,0x1006000050100301001),
+(73995,0x1006000050100301001),(74005,0x1006000050100301001),(74015,0x1006000050100301001),(74025,0x1006000050100301001),
+(74035,0x1006000050100301001),(74045,0x1006000050100301001),(74055,0x1006000050100301001),(74065,0x1006000050100301001),
+(74075,0x1006000050100301001),(74085,0x1006000050100301001),(74095,0x1006000050100301001),(74105,0x1006000050100301001),
+(74115,0x1006000050100301001),(74125,0x1006000050100301001),(74135,0x1006000050100301001),(74145,0x1006000050100301001),
+(74155,0x1006000050100301001),(74165,0x1006000050100301001),(74175,0x1006000050100301001),(74185,0x1006010040100301001),
+(74195,0x1006010040100301001),(74205,0x1006010040100301001),(74215,0x1006010040100301001),(74225,0x1006010040100301001),
+(74235,0x1006010040100301001),(74245,0x1006010040100301001),(74255,0x1006010040100301001),(74265,0x1006010040100301001),
+(74275,0x1006010040100301001),(74285,0x1006010040100301001),(74295,0x1006010040100301001),(74305,0x1006010040100301001),
+(74315,0x1006010040100301001),(74325,0x1006010040100301001),(74335,0x1006010040100301001),(74345,0x1006010040100301001),
+(74355,0x1006010040100301001),(74365,0x1006010040100301001),(74375,0x1006010040100301001),(74385,0x1006010040100301001),
+(74395,0x1006010040100301001),(74405,0x1006010040100301001),(74415,0x1006010040100301001),(74425,0x1006010040100301001)] = true := by
+  decide +kernel
+
+private def c7_181 : run g7 7 4096 256 cl7 74435 [
+(74435,0x1006010040100301001),(74445,0x1006010040100301001),(74455,0x1006010040100301001),(74465,0x1006010040100301001),
+(74475,0x1006010040100301001),(74485,0x1006010040100301001),(74495,0x1006010040100301001),(74505,0x1006010040100301001),
+(74515,0x1006010040100301001),(74525,0x1006010040100301001),(74535,0x1006010040100301001),(74545,0x1006010040100301001),
+(74555,0x1006010040100301001),(74565,0x1006010040100301001),(74575,0x1006010040100301001),(74585,0x1006010040100301001),
+(74595,0x1006010040100301001),(74605,0x1006010040100301001),(74615,0x1006010040100301001),(74625,0x1006010040100301001),
+(74635,0x1006010040100301001),(74645,0x1006010040100301001),(74655,0x1006010040100301001),(74665,0x1006010040100301001),
+(74675,0x1006010040100301001),(74685,0x1006010040100301001),(74695,0x1006010040000301001),(74705,0x1006010040000301001),
+(74715,0x1006010040000301001),(74725,0x1006010040000301001),(74735,0x1006010040000301001),(74745,0x1006010040000301001),
+(74755,0x1006010040000301001),(74765,0x1006010040000301001),(74775,0x1006010040000301001),(74785,0x1006010040000301001),
+(74795,0x1006010040000301001),(74805,0x1006010040000301001),(74815,0x1006010040000301001),(74825,0x1006010040000301001),
+(74835,0x1006010040000301001),(74845,0x1006010040000301001),(74855,0x1006010040000301001),(74865,0x1006010040000301001),
+(74875,0x1006010040000301001),(74885,0x1006010040000301001),(74895,0x1006010040000301001),(74905,0x1006010040000301001),
+(74915,0x1006010040000301001),(74925,0x1006010040000301001),(74935,0x1006010040000301001),(74945,0x1006010040000301001),
+(74955,0x1006010040000301001),(74965,0x1006010040000301001),(74975,0x1006010040000301001),(74985,0x1006010040000301001),
+(74995,0x1006010040000301001),(75005,0x1006010040000301001),(75015,0x1006010040000301001),(75025,0x1006010040000301001),
+(75035,0x1006010040000301001),(75045,0x6010040000301001),(75055,0x6010040000301001),(75065,0x6010040000301001)] = true := by
+  decide +kernel
+
+private def c7_182 : run g7 7 4096 256 cl7 75075 [
+(75075,0x6010040000301001),(75085,0x6010040000301001),(75095,0x6010040000301001),(75105,0x6010040000301001),
+(75115,0x6010040000301001),(75125,0x6010040000301001),(75135,0x6010040000301001),(75145,0x6010040000301001),
+(75155,0x6010040000301001),(75165,0x6010040000301001),(75175,0x6010040000301001),(75185,0x6010040000301001),
+(75195,0x6010040000301001),(75205,0x6010040000301001),(75215,0x6010040000301001),(75225,0x6010040000301001),
+(75235,0x6010040000301001),(75245,0x6010040000301001),(75255,0x6010040000301001),(75265,0x6010040000301001),
+(75275,0x6010040000301001),(75285,0x6010040000301001),(75295,0x6010040000301001),(75305,0x6010040000301001),
+(75315,0x6010040000301001),(75325,0x6010040000301001),(75335,0x6010040000301001),(75345,0x6010040000301001),
+(75355,0x6010040000301001),(75365,0x6010040000301001),(75375,0x6010040000301001),(75385,0x6010040000301001),
+(75395,0x6010040000301001),(75405,0x6010040000301001),(75415,0x6010040000301001),(75425,0x6010040000301001),
+(75435,0x6010040000301001),(75445,0x6010040000301001),(75455,0x6010040000301001),(75465,0x6010040000301001),
+(75475,0x6010040000301001),(75485,0x6010040000301001),(75495,0x6010040000301001),(75505,0x1005010040100201001),
+(75515,0x1005010040100201001),(75525,0x1005010040100201001),(75535,0x1005010040100201001),(75545,0x1005010040100201001),
+(75555,0x1005010040100201001),(75565,0x1005010040100201001),(75575,0x1005010040100201001),(75585,0x1005010040100201001),
+(75595,0x1005010040100201001),(75605,0x1005010040100201001),(75615,0x1005010040100201001),(75625,0x1005010040100201001),
+(75635,0x1005010040100201001),(75645,0x1005010040100201001),(75655,0x1005010040100201001),(75665,0x1005010040100201001),
+(75675,0x1005010040100201001),(75685,0x1005010040100201001),(75695,0x1005010040100201001),(75705,0x1005010040100201001)] = true := by
+  decide +kernel
+
+private def c7_183 : run g7 7 4096 256 cl7 75715 [
+(75715,0x1005010040100201001),(75725,0x1005010040100201001),(75735,0x1005010040100201001),(75745,0x1005010040100201001),
+(75755,0x1005010040100201001),(75765,0x1005010040100201001),(75775,0x1005010040100201001),(75785,0x1005010040100201001),
+(75795,0x1005010040100201001),(75805,0x1005010040100201001),(75815,0x1005010040100201001),(75825,0x1005010040100201001),
+(75835,0x1005010040100201001),(75845,0x1005010040100201001),(75855,0x1005010040100201001),(75865,0x1005010040100201001),
+(75875,0x1005010040100201001),(75885,0x1005010040100201001),(75895,0x1005010040100201001),(75905,0x1005010040100201001),
+(75915,0x1005010040100201001),(75925,0x1005010040100201001),(75935,0x1005010040100201001),(75945,0x1005010040100201001),
+(75955,0x1005010040100201001),(75965,0x1005010040100201001),(75975,0x1005010040100201001),(75985,0x1005010040100201001),
+(75995,0x1005010040100201001),(76005,0x1005010040100201001),(76015,0x1005010040100201001),(76025,0x1005010040100201001),
+(76035,0x1005010040100201001),(76045,0x1005010040100201001),(76055,0x1005010040100201001),(76065,0x1005010040100201001),
+(76075,0x1005010040100201001),(76085,0x1005010040100201001),(76095,0x1005010040100201001),(76105,0x1005010040100201001),
+(76115,0x1005000040100201001),(76125,0x1005000040100201001),(76135,0x1005000040100201001),(76145,0x1005000040100201001),
+(76155,0x1005000040100201001),(76165,0x1005000040100201001),(76175,0x1005000040100201001),(76185,0x1005000040100201001),
+(76195,0x1005000040100201001),(76205,0x1005000040100201001),(76215,0x1005000040100201001),(76225,0x1005000040100201001),
+(76235,0x1005000040100201001),(76245,0x1005000040100201001),(76255,0x1005000040100201001),(76265,0x1005000040100201001),
+(76275,0x1005000040100201001),(76285,0x1005000040100201001),(76295,0x1005000040100201001),(76305,0x1005000040100201001),
+(76315,0x1005000040100201001),(76325,0x1005000040100201001),(76335,0x1005000040100201001),(76345,0x1005000040100201001)] = true := by
+  decide +kernel
+
+private def c7_184 : run g7 7 4096 256 cl7 76355 [
+(76355,0x1005000040100201001),(76365,0x1005000040100201001),(76375,0x1005000040100201001),(76385,0x1005000040100201001),
+(76395,0x1005000040100201001),(76405,0x1005000040100201001),(76415,0x1005000040100201001),(76425,0x1005000040100201001),
+(76435,0x1005000040100201001),(76445,0x1005000040100201001),(76455,0x1005000040100201001),(76465,0x1005000040100201001),
+(76475,0x1005000040100201001),(76485,0x1005000040100201001),(76495,0x1005000040100201001),(76505,0x1005000040100201001),
+(76515,0x1005000040100201001),(76525,0x1005000040100201001),(76535,0x1005000040100201001),(76545,0x1005000040100201001),
+(76555,0x1005000040100201001),(76565,0x1005000040100201001),(76575,0x1005000040100201001),(76585,0x1005000040100201001),
+(76595,0x1005000040100201001),(76605,0x1005000040100201001),(76615,0x1005000040100201001),(76625,0x1005000040100201001),
+(76635,0x1005000040100201001),(76645,0x1005000040100201001),(76655,0x1005000040100201001),(76665,0x1005000040100201001),
+(76675,0x1005000040100201001),(76685,0x1005000040100201001),(76695,0x1005000040100201001),(76705,0x1005000040100201001),
+(76715,0x1005000040100201001),(76725,0x1005000040100201001),(76735,0x1005000040100201001),(76745,0x1005000040100201001),
+(76755,0x1005000040100201001),(76765,0x1005000040100201001),(76775,0x1005000040100201001),(76785,0x1005000040100201001),
+(76795,0x1005000040100201001),(76805,0x1005000040100201001),(76815,0x1005000040100201001),(76825,0x1005000040100201001),
+(76835,0x1005000040100201001),(76845,0x1005000040100201001),(76855,0x1005000040100201001),(76865,0x1005000040100201001),
+(76875,0x1005000040100201001),(76885,0x1005000040100201001),(76895,0x1005000040100201001),(76905,0x1005000040100201001),
+(76915,0x1005000040100201001),(76925,0x1005000040100201001),(76935,0x1005000040100201001),(76945,0x1005000040100201001),
+(76955,0x1005000040100201001),(76965,0x1005000040100201001),(76975,0x1005000040100201001),(76985,0x1005000040100201001)] = true := by
+  decide +kernel
+
+private def c7_185 : run g7 7 4096 256 cl7 76995 [
+(76995,0x5010030100200001),(77005,0x5010030100200001),(77015,0x5010030100200001),(77025,0x5010030100200001),
+(77035,0x5010030100200001),(77045,0x5010030100200001),(77055,0x5010030100200001),(77065,0x5010030100200001),
+(77075,0x5010030100200001),(77085,0x5010030100200001),(77095,0x5010030100200001),(77105,0x5010030100200001),
+(77115,0x5010030100200001),(77125,0x5010030100200001),(77135,0x5010030100200001),(77145,0x5010030100200001),
+(77155,0x5010030100200001),(77165,0x5010030100200001),(77175,0x5010030100200001),(77185,0x5010030100200001),
+(77195,0x5010030100200001),(77205,0x5010030100200001),(77215,0x5010030100200001),(77225,0x5010030100200001),
+(77235,0x5010030100200001),(77245,0x5010030100200001),(77255,0x5010030100200001),(77265,0x5010030100200001),
+(77275,0x5010030100200001),(77285,0x5010030100200001),(77295,0x5010030100200001),(77305,0x5010030100200001),
+(77315,0x5010030100200001),(77325,0x5010030100200001),(77335,0x5010030100200001),(77345,0x5010030100200001),
+(77355,0x5010030100200001),(77365,0x5010030100200001),(77375,0x5010030100200001),(77385,0x5010030100200001),
+(77395,0x5010030100200001),(77405,0x5010030100200001),(77415,0x5010030100200001),(77425,0x5010030100200001),
+(77435,0x5010030100200001),(77445,0x5010030100200001),(77455,0x5010030100200001),(77465,0x5010030100200001),
+(77475,0x5010030100200001),(77485,0x5010030100200001),(77495,0x5010030100200001),(77505,0x5010030100200001),
+(77515,0x5010030100200001),(77525,0x5010030100200001),(77535,0x5010030100200001),(77545,0x5010030100200001),
+(77555,0x5010030100200001),(77565,0x5010030100200001),(77575,0x5010030100200001),(77585,0x5010030100200001),
+(77595,0x5010030100200001),(77605,0x5010030100200001),(77615,0x5010030100200001),(77625,0x5010030100200001)] = true := by
+  decide +kernel
+
+private def c7_186 : run g7 7 4096 256 cl7 77635 [
+(77635,0x5010030100200001),(77645,0x5010030100200001),(77655,0x5010030100200001),(77665,0x5010030100200001),
+(77675,0x5010030100200001),(77685,0x5010030100200001),(77695,0x5010030100200001),(77705,0x5010030100200001),
+(77715,0x5010030100200001),(77725,0x5010030100200001),(77735,0x5010030100200001),(77745,0x5010030100200001),
+(77755,0x5010030100200001),(77765,0x5010030100200001),(77775,0x5010030100200001),(77785,0x5010030100200001),
+(77795,0x5010030100200001),(77805,0x5010030100200001),(77815,0x5010030100200001),(77825,0x5010030100200001),
+(77835,0x1004010030100200001),(77845,0x1004010030100200001),(77855,0x1004010030100200001),(77865,0x1004010030100200001),
+(77875,0x1004010030100200001),(77885,0x1004010030100200001),(77895,0x1004010030100200001),(77905,0x1004010030100200001),
+(77915,0x1004010030100200001),(77925,0x1004010030100200001),(77935,0x1004010030100200001),(77945,0x1004010030100200001),
+(77955,0x1004010030100200001),(77965,0x1004010030100200001),(77975,0x1004010030100200001),(77985,0x1004010030100200001),
+(77995,0x1004010030100200001),(78005,0x1004010030100200001),(78015,0x1004010030100200001),(78025,0x1004010030100200001),
+(78035,0x1004010030100200001),(78045,0x1004010030100200001),(78055,0x1004010030100200001),(78065,0x1004010030100200001),
+(78075,0x1004010030100200001),(78085,0x1004010030100200001),(78095,0x1004010030100200001),(78105,0x1004010030100200001),
+(78115,0x1004010030100200001),(78125,0x1004010030100200001),(78135,0x1004010030100200001),(78145,0x1004010030100200001),
+(78155,0x1004010030100200001),(78165,0x1004010030100200001),(78175,0x1004010030100200001),(78185,0x1004010030100200001),
+(78195,0x1004010030100200001),(78205,0x1004010030100200001),(78215,0x1004010030100200001),(78225,0x1004010030100200001),
+(78235,0x1004010030100200001),(78245,0x1004010030100200001),(78255,0x1004010030100200001),(78265,0x1004010030100200001)] = true := by
+  decide +kernel
+
+private def c7_187 : run g7 7 4096 256 cl7 78275 [
+(78275,0x1004010030100200001),(78285,0x1004010030100200001),(78295,0x1004010030100200001),(78305,0x1004010030100200001),
+(78315,0x1004010030100200001),(78325,0x1004010030100200001),(78335,0x1004010030100200001),(78345,0x1004010030100200001),
+(78355,0x1004010030100200001),(78365,0x1004010030000200001),(78375,0x1004010030000200001),(78385,0x1004010030000200001),
+(78395,0x1004010030000200001),(78405,0x1004010030000200001),(78415,0x1004010030000200001),(78425,0x1004010030000200001),
+(78435,0x1004010030000200001),(78445,0x1004010030000200001),(78455,0x1004010030000200001),(78465,0x1004010030000200001),
+(78475,0x1004010030000200001),(78485,0x1004010030000200001),(78495,0x1004010030000200001),(78505,0x1004010030000200001),
+(78515,0x1004010030000200001),(78525,0x1004010030000200001),(78535,0x1004010030000200001),(78545,0x1004010030000200001),
+(78555,0x1004010030000200001),(78565,0x1004010030000200001),(78575,0x1004010030000200001),(78585,0x1004010030000200001),
+(78595,0x1004010030000200001),(78605,0x1004010030000200001),(78615,0x1004010030000200001),(78625,0x1004010030000200001),
+(78635,0x1004010030000200001),(78645,0x1004010030000200001),(78655,0x1004010030000200001),(78665,0x1004010030000200001),
+(78675,0x1004010030000200001),(78685,0x1004010030000200001),(78695,0x1004010030000200001),(78705,0x1004010030000200001),
+(78715,0x1004010030000200001),(78725,0x1004010030000200001),(78735,0x1004010030000200001),(78745,0x1004010030000200001),
+(78755,0x1004010030000200001),(78765,0x1004010030000200001),(78775,0x1004010030000200001),(78785,0x1004010030000200001),
+(78795,0x1004010030000200001),(78805,0x1004010030000200001),(78815,0x1004010030000200001),(78825,0x1004010030000200001),
+(78835,0x1004010030000200001),(78845,0x1004010030000200001),(78855,0x1004010030000200001),(78865,0x1004010030000200001),
+(78875,0x1004010030000200001),(78885,0x1004010030000200001),(78895,0x1004010030000200001),(78905,0x1004010030000200001)] = true := by
+  decide +kernel
+
+private def c7_188 : run g7 7 4096 256 cl7 78915 [
+(78915,0x1004010030000200001),(78925,0x1004010030000200001),(78935,0x1004010030000200001),(78945,0x1004010030000200001),
+(78955,0x1004010030000200001),(78965,0x1004010030000200001),(78975,0x1004010030000200001),(78985,0x1004010030000200001),
+(78995,0x1004010030000200001),(79005,0x1004000030000200001),(79015,0x1004000030000200001),(79025,0x1004000030000200001),
+(79035,0x1004000030000200001),(79045,0x1004000030000200001),(79055,0x1004000030000200001),(79065,0x1004000030000200001),
+(79075,0x1004000030000200001),(79085,0x1004000030000200001),(79095,0x1004000030000200001),(79105,0x1004000030000200001),
+(79115,0x1004000030000200001),(79125,0x1004000030000200001),(79135,0x1004000030000200001),(79145,0x1004000030000200001),
+(79155,0x1004000030000200001),(79165,0x1004000030000200001),(79175,0x1004000030000200001),(79185,0x1004000030000200001),
+(79195,0x1004000030000200001),(79205,0x1004000030000200001),(79215,0x1004000030000200001),(79225,0x1004000030000200001),
+(79235,0x1004000030000200001),(79245,0x1004000030000200001),(79255,0x1004000030000200001),(79265,0x1004000030000200001),
+(79275,0x1004000030000200001),(79285,0x1004000030000200001),(79295,0x1004000030000200001),(79305,0x1004000030000200001),
+(79315,0x1004000030000200001),(79325,0x1004000030000200001),(79335,0x1004000030000200001),(79345,0x1004000030000200001),
+(79355,0x1004000030000200001),(79365,0x1004000030000200001),(79375,0x4000030000200001),(79385,0x4000030000200001),
+(79395,0x4000030000200001),(79405,0x4000030000200001),(79415,0x4000030000200001),(79425,0x4000030000200001),
+(79435,0x4000030000200001),(79445,0x4000030000200001),(79455,0x4000030000200001),(79465,0x4000030000200001),
+(79475,0x4000030000200001),(79485,0x4000030000200001),(79495,0x4000030000200001),(79505,0x4000030000200001),
+(79515,0x4000030000200001),(79525,0x4000030000200001),(79535,0x4000030000200001),(79545,0x4000030000200001)] = true := by
+  decide +kernel
+
+private def c7_189 : run g7 7 4096 256 cl7 79555 [
+(79555,0x4000030000200001),(79565,0x4000030000200001),(79575,0x4000030000200001),(79585,0x4000030000200001),
+(79595,0x4000030000200001),(79605,0x4000030000200001),(79615,0x4000030000200001),(79625,0x4000030000200001),
+(79635,0x4000030000200001),(79645,0x4000030000200001),(79655,0x4000030000200001),(79665,0x4000030000200001),
+(79675,0x4000030000200001),(79685,0x4000030000200001),(79695,0x4000030000200001),(79705,0x4000030000200001),
+(79715,0x4000030000200001),(79725,0x4000030000200001),(79735,0x4000030000200001),(79745,0x4000030000200001),
+(79755,0x4000030000200001),(79765,0x4000030000200001),(79775,0x4000030000200001),(79785,0x4000030000200001),
+(79795,0x4000030000200001),(79805,0x4000030000200001),(79815,0x4000030000200001),(79825,0x4000030000200001),
+(79835,0x4000030000200001),(79845,0x4000030000200001),(79855,0x4000030000200001),(79865,0x4000030000200001),
+(79875,0x4000030000200001),(79885,0x4000030000200001),(79895,0x4000030000200001),(79905,0x4000030000200001),
+(79915,0x4000030000200001),(79925,0x4000030000200001),(79935,0x4000030000200001),(79945,0x4000030000200001),
+(79955,0x4000030000200001),(79965,0x4000030000200001),(79975,0x4000030000200001),(79985,0x4000030000200001),
+(79995,0x4000030000200001),(80005,0x4000030000200001),(80015,0x4000030000200001),(80025,0x4000030000200001),
+(80035,0x4000030000200001),(80045,0x4000030000200001),(80055,0x4000030000200001),(80065,0x4000030000200001),
+(80075,0x4000030000200001),(80085,0x4000030000200001),(80095,0x4000030000200001),(80105,0x4000030000200001),
+(80115,0x4000030000200001),(80125,0x4000030000200001),(80135,0x4000030000200001),(80145,0x4000030000200001),
+(80155,0x4000030000200001),(80165,0x4000030000200001),(80175,0x4000030000200001),(80185,0x4000030000200001)] = true := by
+  decide +kernel
+
+private def c7_190 : run g7 7 4096 256 cl7 80195 [
+(80195,0x4000030000200001),(80205,0x4000030000200001),(80215,0x4000030000200001),(80225,0x4000030000200001),
+(80235,0x4000030000200001),(80245,0x4000030000200001),(80255,0x4000030000200001),(80265,0x4000030000200001),
+(80275,0x4000030000200001),(80285,0x4000030000200001),(80295,0x4000030000200001),(80305,0x4000030000200001),
+(80315,0x4000030000200001),(80325,0x4000030000200001),(80335,0x4000030000200001),(80345,0x4000030000200001),
+(80355,0x4000030000200001),(80365,0x4000030000200001),(80375,0x4000030000200001),(80385,0x4000030000200001),
+(80395,0x4000030000200001),(80405,0x4000030000200001),(80415,0x4000030000200001),(80425,0x4000030000200001),
+(80435,0x4000030000200001),(80445,0x4000030000200001),(80455,0x4000030000200001),(80465,0x4000030000200001),
+(80475,0x4000030000200001),(80485,0x4000030000200001),(80495,0x4000030000200001),(80505,0x4000030000200001),
+(80515,0x4000030000200001),(80525,0x4000030000200001),(80535,0x4000030000200001),(80545,0x4000030000200001),
+(80555,0x4000030000200001),(80565,0x4000030000200001),(80575,0x4000030000200001),(80585,0x4000030000200001),
+(80595,0x4000030000200001),(80605,0x4000030000200001),(80615,0x4000030000200001),(80625,0x4000030000200001),
+(80635,0x4000030000200001),(80645,0x4000030000200001),(80655,0x4000030000200001),(80665,0x4000030000200001),
+(80675,0x4000030000200001),(80685,0x4000030000200001),(80695,0x4000030000200001),(80705,0x4000030000200001),
+(80715,0x4000030000200001),(80725,0x4000030000200001),(80735,0x4000030000200001),(80745,0x4000030000200001),
+(80755,0x4000030000200001),(80765,0x4000030000200001),(80775,0x1003010020000200001),(80785,0x1003010020100101000),
+(80795,0x1003010020100101000),(80805,0x1003010020100101000),(80815,0x1003010020100101000),(80825,0x1003010020100101000)] = true := by
+  decide +kernel
+
+private def c7_191 : run g7 7 4096 256 cl7 80835 [
+(80835,0x1003010020100101000),(80845,0x1003010020100101000),(80855,0x1003010020100101000),(80865,0x1003010020100101000),
+(80875,0x1003010020100101000),(80885,0x1003010020100101000),(80895,0x1003010020100101000),(80905,0x1003010020100101000),
+(80915,0x1003010020100101000),(80925,0x1003010020100101000),(80935,0x1003010020100101000),(80945,0x1003010020100101000),
+(80955,0x1003010020100101000),(80965,0x1003010020100101000),(80975,0x1003010020100101000),(80985,0x1003010020100101000),
+(80995,0x1003010020100101000),(81005,0x1003010020100101000),(81015,0x1003010020100101000),(81025,0x1003010020100101000),
+(81035,0x1003010020100101000),(81045,0x1003010020100101000),(81055,0x1003010020100101000),(81065,0x1003010020100101000),
+(81075,0x1003010020100101000),(81085,0x1003010020100101000),(81095,0x1003010020100101000),(81105,0x1003010020100101000),
+(81115,0x1003010020100101000),(81125,0x1003010020100101000),(81135,0x1003010020100101000),(81145,0x1003010020100101000),
+(81155,0x1003010020100101000),(81165,0x1003010020100101000),(81175,0x1003010020100101000),(81185,0x1003010020100101000),
+(81195,0x1003010020100101000),(81205,0x1003010020100101000),(81215,0x1003010020100101000),(81225,0x1003010020100101000),
+(81235,0x1003010020100101000),(81245,0x1003010020100101000),(81255,0x1003010020100101000),(81265,0x1003010020100101000),
+(81275,0x1003010020100101000),(81285,0x1003010020100101000),(81295,0x1003010020100101000),(81305,0x1003010020100101000),
+(81315,0x1003010020100101000),(81325,0x1003010020100101000),(81335,0x1003010020100101000),(81345,0x1003010020100101000),
+(81355,0x1003010020100101000),(81365,0x1003010020100101000),(81375,0x1003010020100101000),(81385,0x1003010020100101000),
+(81395,0x1003010020100101000),(81405,0x1003010020100101000),(81415,0x1003010020100101000),(81425,0x1003010020100101000),
+(81435,0x1003010020100101000),(81445,0x1003010020100101000),(81455,0x1003010020100101000),(81465,0x1003010020100101000)] = true := by
+  decide +kernel
+
+private def c7_192 : run g7 7 4096 256 cl7 81475 [
+(81475,0x1003010020100101000),(81485,0x1003010020100101000),(81495,0x1003010020100101000),(81505,0x1003010020100101000),
+(81515,0x1003010020100101000),(81525,0x1003010020100101000),(81535,0x1003010020100101000),(81545,0x1003010020100101000),
+(81555,0x1003010020100101000),(81565,0x1003010020100101000),(81575,0x1003010020100101000),(81585,0x1003010020100101000),
+(81595,0x1003010020100101000),(81605,0x1003010020100101000),(81615,0x1003010020100101000),(81625,0x1003010020100101000),
+(81635,0x1003010020100101000),(81645,0x1003010020100101000),(81655,0x1003010020100101000),(81665,0x1003010020100101000),
+(81675,0x1003010020100101000),(81685,0x1003010020100101000),(81695,0x1003010020100101000),(81705,0x1003010020100101000),
+(81715,0x1003010020100101000),(81725,0x1003010020100101000),(81735,0x1003010020100101000),(81745,0x1003010020100101000),
+(81755,0x1003010020100101000),(81765,0x1003010020100101000),(81775,0x1003010020100101000),(81785,0x1003010020100101000),
+(81795,0x1003010020100101000),(81805,0x1003010020100101000),(81815,0x1003010020100101000),(81825,0x1003010020100101000),
+(81835,0x1003010020100101000),(81845,0x1003010020100101000),(81855,0x1003010020100101000),(81865,0x1003010020100101000),
+(81875,0x1003010020100101000),(81885,0x1003010020100101000),(81895,0x1003010020100101000),(81905,0x1003010020100101000),
+(81915,0x1003010020100101000),(81925,0x1003010020100101000),(81935,0x1003010020100101000),(81945,0x1003010020100101000),
+(81955,0x1003010020100101000),(81965,0x1003010020100101000),(81975,0x1003010020100101000),(81985,0x1003010020100101000),
+(81995,0x1003010020100101000),(82005,0x1003010020100101000),(82015,0x1003010020100101000),(82025,0x1003010020100101000),
+(82035,0x1003010020100101000),(82045,0x1003010020100101000),(82055,0x1003010020100101000),(82065,0x1003010020100101000),
+(82075,0x1003010020100101000),(82085,0x1003010020100101000),(82095,0x1003010020100101000),(82105,0x1003010020100101000)] = true := by
+  decide +kernel
+
+private def c7_193 : run g7 7 4096 256 cl7 82115 [
+(82115,0x1003010020100101000),(82125,0x1003010020100101000),(82135,0x1003010020100101000),(82145,0x1003010020100101000),
+(82155,0x1003010020100101000),(82165,0x1003010020100101000),(82175,0x1003010020100101000),(82185,0x1003010020100101000),
+(82195,0x1003010020100101000),(82205,0x1003010020100101000),(82215,0x1003010020100101000),(82225,0x1003010020100101000),
+(82235,0x1003010020100101000),(82245,0x1003010020100101000),(82255,0x1003010020100101000),(82265,0x1003010020100101000),
+(82275,0x1003010020100101000),(82285,0x1003010020100101000),(82295,0x1003010020100101000),(82305,0x1003010020100101000),
+(82315,0x1003010020100101000),(82325,0x1003010020100101000),(82335,0x1003010020100101000),(82345,0x1003010020100101000),
+(82355,0x1003010020100101000),(82365,0x1003010020100101000),(82375,0x1003010020100101000),(82385,0x3010020100101000),
+(82395,0x3010020100101000),(82405,0x3010020100101000),(82415,0x3010020100101000),(82425,0x3010020100101000),
+(82435,0x3010020100101000),(82445,0x3010020100101000),(82455,0x3010020100101000),(82465,0x3010020100101000),
+(82475,0x3010020100101000),(82485,0x3010020100101000),(82495,0x3010020100101000),(82505,0x3010020100101000),
+(82515,0x3010020100101000),(82525,0x3010020100101000),(82535,0x3010020100101000),(82545,0x3010020100101000),
+(82555,0x3010020100101000),(82565,0x3010020100101000),(82575,0x3010020100101000),(82585,0x3010020100101000),
+(82595,0x3010020100101000),(82605,0x3010020100101000),(82615,0x3010020100101000),(82625,0x3010020100101000),
+(82635,0x3010020100101000),(82645,0x3010020100101000),(82655,0x3010020100101000),(82665,0x3010020100101000),
+(82675,0x3010020100101000),(82685,0x3010020100101000),(82695,0x3010020100101000),(82705,0x3010020100101000),
+(82715,0x3010020100101000),(82725,0x3010020100101000),(82735,0x3010020100101000),(82745,0x3010020100101000)] = true := by
+  decide +kernel
+
+private def c7_194 : run g7 7 4096 256 cl7 82755 [
+(82755,0x3010020100101000),(82765,0x3010020100101000),(82775,0x3010020100101000),(82785,0x3010020100101000),
+(82795,0x3010020100101000),(82805,0x3010020100101000),(82815,0x3010020100101000),(82825,0x3010020100101000),
+(82835,0x3010020100101000),(82845,0x3010020100101000),(82855,0x3010020100101000),(82865,0x3010020100101000),
+(82875,0x3010020100101000),(82885,0x3000020100101000),(82895,0x3000020100101000),(82905,0x3000020100101000),
+(82915,0x3000020100101000),(82925,0x3000020100101000),(82935,0x3000020100101000),(82945,0x3000020100101000),
+(82955,0x3000020100101000),(82965,0x3000020100101000),(82975,0x3000020100101000),(82985,0x3000020100101000),
+(82995,0x3000020100101000),(83005,0x3000020100101000),(83015,0x3000020100101000),(83025,0x3000020100101000),
+(83035,0x3000020100101000),(83045,0x3000020100101000),(83055,0x3000020100101000),(83065,0x3000020100101000),
+(83075,0x3000020100101000),(83085,0x3000020100101000),(83095,0x3000020100101000),(83105,0x3000020100101000),
+(83115,0x3000020100101000),(83125,0x3000020100101000),(83135,0x3000020100101000),(83145,0x3000020100101000),
+(83155,0x3000020100101000),(83165,0x3000020100101000),(83175,0x3000020100101000),(83185,0x3000020100101000),
+(83195,0x3000020100101000),(83205,0x3000020100101000),(83215,0x3000020100101000),(83225,0x3000020100101000),
+(83235,0x3000020100101000),(83245,0x3000020100101000),(83255,0x3000020100101000),(83265,0x3000020100101000),
+(83275,0x3000020100101000),(83285,0x3000020100101000),(83295,0x3000020100101000),(83305,0x3000020100101000),
+(83315,0x3000020100101000),(83325,0x3000020100101000),(83335,0x3000020100101000),(83345,0x3000020100101000),
+(83355,0x3000020100101000),(83365,0x3000020100101000),(83375,0x3000020100101000),(83385,0x3000020100101000)] = true := by
+  decide +kernel
+
+private def c7_195 : run g7 7 4096 256 cl7 83395 [
+(83395,0x3000020100101000),(83405,0x3000020100101000),(83415,0x3000020100101000),(83425,0x3000020100101000),
+(83435,0x3000020100101000),(83445,0x3000020100101000),(83455,0x3000020100101000),(83465,0x3000020100101000),
+(83475,0x3000020100101000),(83485,0x3000020100101000),(83495,0x3000020100101000),(83505,0x3000020100101000),
+(83515,0x3000020100101000),(83525,0x3000020100101000),(83535,0x3000020100101000),(83545,0x3000020100101000),
+(83555,0x3000020100101000),(83565,0x3000020100101000),(83575,0x3000020100101000),(83585,0x3000020100101000),
+(83595,0x3000020100101000),(83605,0x3000020100101000),(83615,0x3000020100101000),(83625,0x3000020100101000),
+(83635,0x3000020100101000),(83645,0x3000020100101000),(83655,0x3000020100101000),(83665,0x3000020100101000),
+(83675,0x3000020100101000),(83685,0x3000020100101000),(83695,0x3000020100101000),(83705,0x3000020100101000),
+(83715,0x3000020100101000),(83725,0x3000020100101000),(83735,0x3000020100101000),(83745,0x3000020100101000),
+(83755,0x3000020100101000),(83765,0x3000020100101000),(83775,0x3000020100101000),(83785,0x3000020100101000),
+(83795,0x3000020100101000),(83805,0x3000020100101000),(83815,0x3000020100101000),(83825,0x3000020100101000),
+(83835,0x3000020100101000),(83845,0x3000020000101000),(83855,0x3000020000101000),(83865,0x3000020000101000),
+(83875,0x3000020000101000),(83885,0x3000020000101000),(83895,0x3000020000101000),(83905,0x3000020000101000),
+(83915,0x3000020000101000),(83925,0x3000020000101000),(83935,0x3000020000101000),(83945,0x3000020000101000),
+(83955,0x3000020000101000),(83965,0x3000020000101000),(83975,0x3000020000101000),(83985,0x3000020000101000),
+(83995,0x3000020000101000),(84005,0x3000020000101000),(84015,0x3000020000101000),(84025,0x3000020000101000)] = true := by
+  decide +kernel
+
+private def c7_196 : run g7 7 4096 256 cl7 84035 [
+(84035,0x3000020000101000),(84045,0x3000020000101000),(84055,0x3000020000101000),(84065,0x3000020000101000),
+(84075,0x3000020000101000),(84085,0x3000020000101000),(84095,0x3000020000101000),(84105,0x3000020000101000),
+(84115,0x3000020000101000),(84125,0x3000020000101000),(84135,0x3000020000101000),(84145,0x3000020000101000),
+(84155,0x3000020000101000),(84165,0x3000020000101000),(84175,0x3000020000101000),(84185,0x3000020000101000),
+(84195,0x3000020000101000),(84205,0x3000020000101000),(84215,0x3000020000101000),(84225,0x3000020000101000),
+(84235,0x3000020000101000),(84245,0x3000020000101000),(84255,0x3000020000101000),(84265,0x3000020000101000),
+(84275,0x3000020000101000),(84285,0x3000020000101000),(84295,0x3000020000101000),(84305,0x3000020000101000),
+(84315,0x3000020000101000),(84325,0x3000020000101000),(84335,0x3000020000101000),(84345,0x3000020000101000),
+(84355,0x3000020000101000),(84365,0x3000020000101000),(84375,0x3000020000101000),(84385,0x3000020000101000),
+(84395,0x3000020000101000),(84405,0x3000020000101000),(84415,0x3000020000101000),(84425,0x3000020000101000),
+(84435,0x3000020000101000),(84445,0x3000020000101000),(84455,0x3000020000101000),(84465,0x3000020000101000),
+(84475,0x3000020000101000),(84485,0x3000020000101000),(84495,0x3000020000101000),(84505,0x3000020000101000),
+(84515,0x3000020000101000),(84525,0x3000020000101000),(84535,0x3000020000101000),(84545,0x3000020000101000),
+(84555,0x3000020000101000),(84565,0x3000020000101000),(84575,0x3000020000101000),(84585,0x3000020000101000),
+(84595,0x3000020000101000),(84605,0x3000020000101000),(84615,0x3000020000101000),(84625,0x3000020000101000),
+(84635,0x3000020000101000),(84645,0x3000020000101000),(84655,0x3000020000101000),(84665,0x3000020000101000)] = true := by
+  decide +kernel
+
+private def c7_197 : run g7 7 4096 256 cl7 84675 [
+(84675,0x3000020000101000),(84685,0x3000020000101000),(84695,0x3000020000101000),(84705,0x3000020000101000),
+(84715,0x3000020000101000),(84725,0x3000020000101000),(84735,0x3000020000101000),(84745,0x1002000020000101000),
+(84755,0x1002000020000101000),(84765,0x1002000020000101000),(84775,0x1002000020000101000),(84785,0x1002000020000101000),
+(84795,0x1002000020000101000),(84805,0x1002000020000101000),(84815,0x1002000020000101000),(84825,0x1002000020000101000),
+(84835,0x1002000020000101000),(84845,0x1002000020000101000),(84855,0x1002000020000101000),(84865,0x1002000020000101000),
+(84875,0x1002000020000101000),(84885,0x1002000020000101000),(84895,0x1002000020000101000),(84905,0x1002000020000101000),
+(84915,0x1002000020000101000),(84925,0x1002000020000101000),(84935,0x1002000020000101000),(84945,0x1002000020000101000),
+(84955,0x1002000020000101000),(84965,0x1002000020000101000),(84975,0x1002000020000101000),(84985,0x1002000020000101000),
+(84995,0x1002000020000101000),(85005,0x1002000020000101000),(85015,0x1002000020000101000),(85025,0x1002000020000101000),
+(85035,0x1002000020000101000),(85045,0x1002000020000101000),(85055,0x1002000020000101000),(85065,0x1002000020000101000),
+(85075,0x1002000020000101000),(85085,0x1002000020000101000),(85095,0x1002000020000101000),(85105,0x1002000020000101000),
+(85115,0x1002000020000101000),(85125,0x1002000020000101000),(85135,0x1002000020000101000),(85145,0x1002000020000101000),
+(85155,0x1002000020000101000),(85165,0x1002000020000101000),(85175,0x1002000020000101000),(85185,0x1002000020000101000),
+(85195,0x1002000020000101000),(85205,0x1002000020000101000),(85215,0x1002000020000101000),(85225,0x1002000020000101000),
+(85235,0x1002000020000101000),(85245,0x1002000020000101000),(85255,0x1002000020000101000),(85265,0x1002000020000101000),
+(85275,0x1002000020000101000),(85285,0x1002000020000101000),(85295,0x1002000020000101000),(85305,0x1002000020000101000)] = true := by
+  decide +kernel
+
+private def c7_198 : run g7 7 4096 256 cl7 85315 [
+(85315,0x1002000020000101000),(85325,0x1002000020000101000),(85335,0x1002000020000101000),(85345,0x1002000020000101000),
+(85355,0x1002000020000101000),(85365,0x1002000020000101000),(85375,0x1002000020000101000),(85385,0x1002000020000101000),
+(85395,0x1002000020000101000),(85405,0x1002000020000101000),(85415,0x1002000020000101000),(85425,0x1002000020000101000),
+(85435,0x1002000020000101000),(85445,0x1002000020000101000),(85455,0x1002000020000101000),(85465,0x1002000020000101000),
+(85475,0x1002000020000101000),(85485,0x1002000020000101000),(85495,0x1002000020000101000),(85505,0x1002000020000101000),
+(85515,0x1002000020000101000),(85525,0x1002000020000101000),(85535,0x1002000020000101000),(85545,0x1002000020000101000),
+(85555,0x1002000020000101000),(85565,0x1002000020000101000),(85575,0x1002000020000101000),(85585,0x1002000020000101000),
+(85595,0x1002000020000101000),(85605,0x1002000020000101000),(85615,0x1002000020000101000),(85625,0x1002000020000101000),
+(85635,0x1002000020000101000),(85645,0x1002000020000101000),(85655,0x1002000020000101000),(85665,0x1002000020000101000),
+(85675,0x1002000020000101000),(85685,0x1002000020000101000),(85695,0x1002000020000101000),(85705,0x1002000020000101000),
+(85715,0x1002000020000101000),(85725,0x1002000020000101000),(85735,0x1002000020000101000),(85745,0x1002000020000101000),
+(85755,0x1002000020000101000),(85765,0x1002000020000101000),(85775,0x1002000020000101000),(85785,0x1002000020000101000),
+(85795,0x1002000020000101000),(85805,0x1002000020000101000),(85815,0x1002000020000101000),(85825,0x1002000020000101000),
+(85835,0x1002000020000101000),(85845,0x1002000020000101000),(85855,0x1002000020000101000),(85865,0x1002000020000101000),
+(85875,0x1002000020000101000),(85885,0x1002000020000101000),(85895,0x1002000020000101000),(85905,0x1002000020000101000),
+(85915,0x1002000020000101000),(85925,0x1002000020000101000),(85935,0x1002000020000101000),(85945,0x1002000020000101000)] = true := by
+  decide +kernel
+
+private def c7_199 : run g7 7 4096 256 cl7 85955 [
+(85955,0x1002000020000101000),(85965,0x1002000020000101000),(85975,0x1002000020000101000),(85985,0x1002000020000101000),
+(85995,0x1002000020000101000),(86005,0x1002000020000101000),(86015,0x1002000020000101000),(86025,0x1002000020000101000),
+(86035,0x1002000020000101000),(86045,0x1002000020000101000),(86055,0x1002000020000101000),(86065,0x1002000020000101000),
+(86075,0x1002000020000101000),(86085,0x1002000020000101000),(86095,0x1002000020000101000),(86105,0x1002000020000101000),
+(86115,0x1002000020000101000),(86125,0x1002000020000101000),(86135,0x1002000020000101000),(86145,0x1002000020000101000),
+(86155,0x1002000020000101000),(86165,0x1002000020000101000),(86175,0x1002000020000101000),(86185,0x1002000020000101000),
+(86195,0x1002000020000101000),(86205,0x1002000020000101000),(86215,0x1002000020000101000),(86225,0x1002000020000101000),
+(86235,0x1002000020000101000),(86245,0x1002000020000101000),(86255,0x1002000020000101000),(86265,0x1002000020000101000),
+(86275,0x1002000020000101000),(86285,0x1002000020000101000),(86295,0x1002000020000101000),(86305,0x1002000020000101000),
+(86315,0x1002000020000101000),(86325,0x1002000020000101000),(86335,0x1002000020000101000),(86345,0x1002000020000101000),
+(86355,0x1002000020000101000),(86365,0x1002000020000101000),(86375,0x1002000020000101000),(86385,0x1002000020000101000),
+(86395,0x1002000020000101000),(86405,0x1002000020000101000),(86415,0x1002000020000101000),(86425,0x2010010000100000),
+(86435,0x2010010000100000),(86445,0x2010010000100000),(86455,0x2010010000100000),(86465,0x2010010000100000),
+(86475,0x2010010000100000),(86485,0x2010010000100000),(86495,0x2010010000100000),(86505,0x2010010000100000),
+(86515,0x2010010000100000),(86525,0x2010010000100000),(86535,0x2010010000100000),(86545,0x2010010000100000),
+(86555,0x2010010000100000),(86565,0x2010010000100000),(86575,0x2010010000100000),(86585,0x2010010000100000)] = true := by
+  decide +kernel
+
+private def c7_200 : run g7 7 4096 256 cl7 86595 [
+(86595,0x2010010000100000),(86605,0x2010010000100000),(86615,0x2010010000100000),(86625,0x2010010000100000),
+(86635,0x2010010000100000),(86645,0x2010010000100000),(86655,0x2010010000100000),(86665,0x2010010000100000),
+(86675,0x2010010000100000),(86685,0x2010010000100000),(86695,0x2010010000100000),(86705,0x2010010000100000),
+(86715,0x2010010000100000),(86725,0x2010010000100000),(86735,0x2010010000100000),(86745,0x2010010000100000),
+(86755,0x2010010000100000),(86765,0x2010010000100000),(86775,0x2010010000100000),(86785,0x2010010000100000),
+(86795,0x2010010000100000),(86805,0x2010010000100000),(86815,0x2010010000100000),(86825,0x2010010000100000),
+(86835,0x2010010000100000),(86845,0x2010010000100000),(86855,0x2010010000100000),(86865,0x2010010000100000),
+(86875,0x2010010000100000),(86885,0x2010010000100000),(86895,0x2010010000100000),(86905,0x2010010000100000),
+(86915,0x2010010000100000),(86925,0x2010010000100000),(86935,0x2010010000100000),(86945,0x2010010000100000),
+(86955,0x2010010000100000),(86965,0x2010010000100000),(86975,0x2010010000100000),(86985,0x2010010000100000),
+(86995,0x2010010000100000),(87005,0x2010010000100000),(87015,0x2010010000100000),(87025,0x2010010000100000),
+(87035,0x2010010000100000),(87045,0x2010010000100000),(87055,0x2010010000100000),(87065,0x2010010000100000),
+(87075,0x2010010000100000),(87085,0x2010010000100000),(87095,0x2010010000100000),(87105,0x2010010000100000),
+(87115,0x2010010000100000),(87125,0x2010010000100000),(87135,0x2010010000100000),(87145,0x2010010000100000),
+(87155,0x2010010000100000),(87165,0x2010010000100000),(87175,0x2010010000100000),(87185,0x2010010000100000),
+(87195,0x2010010000100000),(87205,0x2010010000100000),(87215,0x2010010000100000),(87225,0x2010010000100000)] = true := by
+  decide +kernel
+
+private def c7_201 : run g7 7 4096 256 cl7 87235 [
+(87235,0x2010010000100000),(87245,0x2010010000100000),(87255,0x2010010000100000),(87265,0x2010010000100000),
+(87275,0x2010010000100000),(87285,0x2010010000100000),(87295,0x2010010000100000),(87305,0x2010010000100000),
+(87315,0x2010010000100000),(87325,0x2010010000100000),(87335,0x2010010000100000),(87345,0x2010010000100000),
+(87355,0x2010010000100000),(87365,0x2010010000100000),(87375,0x2010010000100000),(87385,0x2010010000100000),
+(87395,0x2010010000100000),(87405,0x2010010000100000),(87415,0x2010010000100000),(87425,0x2010010000100000),
+(87435,0x2010010000100000),(87445,0x2010010000100000),(87455,0x2010010000100000),(87465,0x2010010000100000),
+(87475,0x2010010000100000),(87485,0x2010010000100000),(87495,0x2010010000100000),(87505,0x2010010000100000),
+(87515,0x2010010000100000),(87525,0x2010010000100000),(87535,0x2010010000100000),(87545,0x2010010000100000),
+(87555,0x2010010000100000),(87565,0x2010010000100000),(87575,0x2010010000100000),(87585,0x2010010000100000),
+(87595,0x2010010000100000),(87605,0x2010010000100000),(87615,0x2010010000100000),(87625,0x2010010000100000),
+(87635,0x2010010000100000),(87645,0x2010010000100000),(87655,0x2010010000100000),(87665,0x2010010000100000),
+(87675,0x2010010000100000),(87685,0x2010010000100000),(87695,0x2010010000100000),(87705,0x2010010000100000),
+(87715,0x2010010000100000),(87725,0x2010010000100000),(87735,0x2010010000100000),(87745,0x2010010000100000),
+(87755,0x2010010000100000),(87765,0x2010010000100000),(87775,0x2010010000100000),(87785,0x2010010000100000),
+(87795,0x2010010000100000),(87805,0x2010010000100000),(87815,0x2010010000100000),(87825,0x2010010000100000),
+(87835,0x2010010000100000),(87845,0x2010010000100000),(87855,0x2010010000100000),(87865,0x2010010000100000)] = true := by
+  decide +kernel
+
+private def c7_202 : run g7 7 4096 256 cl7 87875 [
+(87875,0x2010010000100000),(87885,0x2010010000100000),(87895,0x2010010000100000),(87905,0x2010010000100000),
+(87915,0x2010010000100000),(87925,0x2010010000100000),(87935,0x2010010000100000),(87945,0x2010010000100000),
+(87955,0x2010010000100000),(87965,0x2010010000100000),(87975,0x2010010000100000),(87985,0x2010010000100000),
+(87995,0x2010010000100000),(88005,0x2010010000100000),(88015,0x2010010000100000),(88025,0x2010010000100000),
+(88035,0x2010010000100000),(88045,0x2010010000100000),(88055,0x2010010000100000),(88065,0x2010010000100000),
+(88075,0x2010010000100000),(88085,0x2010010000100000),(88095,0x2010010000100000),(88105,0x2010010000100000),
+(88115,0x2010010000100000),(88125,0x2010010000100000),(88135,0x2010010000100000),(88145,0x2010010000100000),
+(88155,0x2010010000100000),(88165,0x2010010000100000),(88175,0x2010010000100000),(88185,0x2010010000100000),
+(88195,0x2010010000100000),(88205,0x2010010000100000),(88215,0x2010010000100000),(88225,0x2010010000100000),
+(88235,0x2010010000100000),(88245,0x2010010000100000),(88255,0x2010010000100000),(88265,0x2010010000100000),
+(88275,0x2010010000100000),(88285,0x2010010000100000),(88295,0x2010010000100000),(88305,0x2010010000100000),
+(88315,0x2010010000100000),(88325,0x2010010000100000),(88335,0x2010010000100000),(88345,0x2010010000100000),
+(88355,0x2010010000100000),(88365,0x2010010000100000),(88375,0x2010010000100000),(88385,0x2010010000100000),
+(88395,0x2010010000100000),(88405,0x2010010000100000),(88415,0x2010010000100000),(88425,0x2010010000100000),
+(88435,0x2010010000100000),(88445,0x2010010000100000),(88455,0x2010010000100000),(88465,0x2010010000100000),
+(88475,0x2010010000100000),(88485,0x2010010000100000),(88495,0x2010010000100000),(88505,0x2010010000100000)] = true := by
+  decide +kernel
+
+private def c7_203 : run g7 7 4096 256 cl7 88515 [
+(88515,0x2010010000100000),(88525,0x2010010000100000),(88535,0x2010010000100000),(88545,0x2010010000100000),
+(88555,0x2010010000100000),(88565,0x2010010000100000),(88575,0x2010010000100000),(88585,0x2010010000100000),
+(88595,0x2010010000100000),(88605,0x2010010000100000),(88615,0x2010010000100000),(88625,0x2010010000100000),
+(88635,0x2010010000100000),(88645,0x2010010000100000),(88655,0x2010010000100000),(88665,0x2010010000100000),
+(88675,0x2000010000100000),(88685,0x2000010000100000),(88695,0x2000010000100000),(88705,0x2000010000100000),
+(88715,0x2000010000100000),(88725,0x2000010000100000),(88735,0x2000010000100000),(88745,0x2000010000100000),
+(88755,0x2000010000100000),(88765,0x2000010000100000),(88775,0x2000010000100000),(88785,0x2000010000100000),
+(88795,0x2000010000100000),(88805,0x2000010000100000),(88815,0x2000010000100000),(88825,0x2000010000100000),
+(88835,0x2000010000100000),(88845,0x2000010000100000),(88855,0x2000010000100000),(88865,0x2000010000100000),
+(88875,0x2000010000100000),(88885,0x2000010000100000),(88895,0x2000010000100000),(88905,0x2000010000100000),
+(88915,0x2000010000100000),(88925,0x2000010000100000),(88935,0x2000010000100000),(88945,0x2000010000100000),
+(88955,0x2000010000100000),(88965,0x2000010000100000),(88975,0x2000010000100000),(88985,0x2000010000100000),
+(88995,0x2000010000100000),(89005,0x2000010000100000),(89015,0x2000010000100000),(89025,0x2000010000100000),
+(89035,0x2000010000100000),(89045,0x2000010000100000),(89055,0x2000010000100000),(89065,0x2000010000100000),
+(89075,0x2000010000100000),(89085,0x2000010000100000),(89095,0x2000010000100000),(89105,0x2000010000100000),
+(89115,0x2000010000100000),(89125,0x2000010000100000),(89135,0x2000010000100000),(89145,0x2000010000100000)] = true := by
+  decide +kernel
+
+private def c7_204 : run g7 7 4096 256 cl7 89155 [
+(89155,0x2000010000100000),(89165,0x2000010000100000),(89175,0x2000010000100000),(89185,0x2000010000100000),
+(89195,0x2000010000100000),(89205,0x2000010000100000),(89215,0x2000010000100000),(89225,0x2000010000100000),
+(89235,0x2000010000100000),(89245,0x2000010000100000),(89255,0x2000010000100000),(89265,0x2000010000100000),
+(89275,0x2000010000100000),(89285,0x2000010000100000),(89295,0x2000010000100000),(89305,0x2000010000100000),
+(89315,0x2000010000100000),(89325,0x2000010000100000),(89335,0x2000010000100000),(89345,0x2000010000100000),
+(89355,0x2000010000100000),(89365,0x2000010000100000),(89375,0x2000010000100000),(89385,0x2000010000100000),
+(89395,0x2000010000100000),(89405,0x2000010000100000),(89415,0x2000010000100000),(89425,0x2000010000100000),
+(89435,0x2000010000100000),(89445,0x2000010000100000),(89455,0x2000010000100000),(89465,0x2000010000100000),
+(89475,0x2000010000100000),(89485,0x2000010000100000),(89495,0x2000010000100000),(89505,0x2000010000100000),
+(89515,0x2000010000100000),(89525,0x2000010000100000),(89535,0x2000010000100000),(89545,0x2000010000100000),
+(89555,0x2000010000100000),(89565,0x2000010000100000),(89575,0x2000010000100000),(89585,0x2000010000100000),
+(89595,0x2000010000100000),(89605,0x2000010000100000),(89615,0x2000010000100000),(89625,0x2000010000100000),
+(89635,0x2000010000100000),(89645,0x2000010000100000),(89655,0x2000010000100000),(89665,0x2000010000100000),
+(89675,0x2000010000100000),(89685,0x2000010000100000),(89695,0x2000010000100000),(89705,0x2000010000100000),
+(89715,0x2000010000100000),(89725,0x2000010000100000),(89735,0x2000010000100000),(89745,0x2000010000100000),
+(89755,0x2000010000100000),(89765,0x2000010000100000),(89775,0x2000010000100000),(89785,0x2000010000100000)] = true := by
+  decide +kernel
+
+private def c7_205 : run g7 7 4096 256 cl7 89795 [
+(89795,0x2000010000100000),(89805,0x2000010000100000),(89815,0x2000010000100000),(89825,0x2000010000100000),
+(89835,0x2000010000100000),(89845,0x2000010000100000),(89855,0x2000010000100000),(89865,0x2000010000100000),
+(89875,0x2000010000100000),(89885,0x2000010000100000),(89895,0x2000010000100000),(89905,0x2000010000100000),
+(89915,0x2000010000100000),(89925,0x2000010000100000),(89935,0x2000010000100000),(89945,0x2000010000100000),
+(89955,0x2000010000100000),(89965,0x2000010000100000),(89975,0x2000010000100000),(89985,0x2000010000100000),
+(89995,0x2000010000100000),(90005,0x2000010000100000),(90015,0x2000010000100000),(90025,0x2000010000100000),
+(90035,0x2000010000100000),(90045,0x2000010000100000),(90055,0x2000010000100000),(90065,0x2000010000100000),
+(90075,0x2000010000100000),(90085,0x2000010000100000),(90095,0x2000010000100000),(90105,0x2000010000100000),
+(90115,0x2000010000100000),(90125,0x2000010000100000),(90135,0x2000010000100000),(90145,0x2000010000100000),
+(90155,0x2000010000100000),(90165,0x2000010000100000),(90175,0x2000010000100000),(90185,0x2000010000100000),
+(90195,0x2000010000100000),(90205,0x2000010000100000),(90215,0x2000010000100000),(90225,0x2000010000100000),
+(90235,0x2000010000100000),(90245,0x2000010000100000),(90255,0x2000010000100000),(90265,0x2000010000100000),
+(90275,0x2000010000100000),(90285,0x2000010000100000),(90295,0x2000010000100000),(90305,0x2000010000100000),
+(90315,0x2000010000100000),(90325,0x2000010000100000),(90335,0x2000010000100000),(90345,0x2000010000100000),
+(90355,0x2000010000100000),(90365,0x2000010000100000),(90375,0x2000010000100000),(90385,0x2000010000100000),
+(90395,0x2000010000100000),(90405,0x2000010000100000),(90415,0x2000010000100000),(90425,0x2000010000100000)] = true := by
+  decide +kernel
+
+private def c7_206 : run g7 7 4096 256 cl7 90435 [
+(90435,0x2000010000100000),(90445,0x2000010000100000),(90455,0x2000010000100000),(90465,0x2000010000100000),
+(90475,0x2000010000100000),(90485,0x2000010000100000),(90495,0x2000010000100000),(90505,0x2000010000100000),
+(90515,0x2000010000100000),(90525,0x2000010000100000),(90535,0x2000010000100000),(90545,0x2000010000100000),
+(90555,0x2000010000100000),(90565,0x2000010000100000),(90575,0x2000010000100000),(90585,0x2000010000100000),
+(90595,0x2000010000100000),(90605,0x2000010000100000),(90615,0x2000010000100000),(90625,0x2000010000100000),
+(90635,0x2000010000100000),(90645,0x2000010000100000),(90655,0x2000010000100000),(90665,0x2000010000100000),
+(90675,0x1001000010100000000),(90685,0x1001000010100000000),(90695,0x1001000010100000000),(90705,0x1001000010100000000),
+(90715,0x1001000010100000000),(90725,0x1001000010100000000),(90735,0x1001000010100000000),(90745,0x1001000010100000000),
+(90755,0x1001000010100000000),(90765,0x1001000010100000000),(90775,0x1001000010100000000),(90785,0x1001000010100000000),
+(90795,0x1001000010100000000),(90805,0x1001000010100000000),(90815,0x1001000010100000000),(90825,0x1001000010100000000),
+(90835,0x1001000010100000000),(90845,0x1001000010100000000),(90855,0x1001000010100000000),(90865,0x1001000010100000000),
+(90875,0x1001000010100000000),(90885,0x1001000010100000000),(90895,0x1001000010100000000),(90905,0x1001000010100000000),
+(90915,0x1001000010100000000),(90925,0x1001000010100000000),(90935,0x1001000010100000000),(90945,0x1001000010100000000),
+(90955,0x1001000010100000000),(90965,0x1001000010100000000),(90975,0x1001000010100000000),(90985,0x1001000010100000000),
+(90995,0x1001000010100000000),(91005,0x1001000010100000000),(91015,0x1001000010100000000),(91025,0x1001000010100000000),
+(91035,0x1001000010100000000),(91045,0x1001000010100000000),(91055,0x1001000010100000000),(91065,0x1001000010100000000)] = true := by
+  decide +kernel
+
+private def c7_207 : run g7 7 4096 256 cl7 91075 [
+(91075,0x1001000010100000000),(91085,0x1001000010100000000),(91095,0x1001000010100000000),(91105,0x1001000010100000000),
+(91115,0x1001000010100000000),(91125,0x1001000010100000000),(91135,0x1001000010100000000),(91145,0x1001000010100000000),
+(91155,0x1001000010100000000),(91165,0x1001000010100000000),(91175,0x1001000010100000000),(91185,0x1001000010100000000),
+(91195,0x1001000010100000000),(91205,0x1001000010100000000),(91215,0x1001000010100000000),(91225,0x1001000010100000000),
+(91235,0x1001000010100000000),(91245,0x1001000010100000000),(91255,0x1001000010100000000),(91265,0x1001000010100000000),
+(91275,0x1001000010100000000),(91285,0x1001000010100000000),(91295,0x1001000010100000000),(91305,0x1001000010100000000),
+(91315,0x1001000010100000000),(91325,0x1001000010100000000),(91335,0x1001000010100000000),(91345,0x1001000010100000000),
+(91355,0x1001000010100000000),(91365,0x1001000010100000000),(91375,0x1001000010100000000),(91385,0x1001000010100000000),
+(91395,0x1001000010100000000),(91405,0x1001000010100000000),(91415,0x1001000010100000000),(91425,0x1001000010100000000),
+(91435,0x1001000010100000000),(91445,0x1001000010100000000),(91455,0x1001000010100000000),(91465,0x1001000010100000000),
+(91475,0x1001000010100000000),(91485,0x1001000010100000000),(91495,0x1001000010100000000),(91505,0x1001000010100000000),
+(91515,0x1001000010100000000),(91525,0x1001000010100000000),(91535,0x1001000010100000000),(91545,0x1001000010100000000),
+(91555,0x1001000010100000000),(91565,0x1001000010100000000),(91575,0x1001000010100000000),(91585,0x1001000010100000000),
+(91595,0x1001000010100000000),(91605,0x1001000010100000000),(91615,0x1001000010100000000),(91625,0x1001000010100000000),
+(91635,0x1001000010100000000),(91645,0x1001000010100000000),(91655,0x1001000010100000000),(91665,0x1001000010100000000),
+(91675,0x1001000010100000000),(91685,0x1001000010100000000),(91695,0x1001000010100000000),(91705,0x1001000010100000000)] = true := by
+  decide +kernel
+
+private def c7_208 : run g7 7 4096 256 cl7 91715 [
+(91715,0x1001000010100000000),(91725,0x1001000010100000000),(91735,0x1001000010100000000),(91745,0x1001000010100000000),
+(91755,0x1001000010100000000),(91765,0x1001000010100000000),(91775,0x1001000010100000000),(91785,0x1001000010100000000),
+(91795,0x1001000010100000000),(91805,0x1001000010100000000),(91815,0x1001000010100000000),(91825,0x1001000010100000000),
+(91835,0x1001000010100000000),(91845,0x1001000010100000000),(91855,0x1001000010100000000),(91865,0x1001000010100000000),
+(91875,0x1001000010100000000),(91885,0x1001000010100000000),(91895,0x1001000010100000000),(91905,0x1001000010100000000),
+(91915,0x1001000010100000000),(91925,0x1001000010100000000),(91935,0x1001000010100000000),(91945,0x1001000010100000000),
+(91955,0x1001000010100000000),(91965,0x1001000010100000000),(91975,0x1001000010100000000),(91985,0x1001000010100000000),
+(91995,0x1001000010100000000),(92005,0x1001000010100000000),(92015,0x1001000010100000000),(92025,0x1001000010100000000),
+(92035,0x1001000010100000000),(92045,0x1001000010100000000),(92055,0x1001000010100000000),(92065,0x1001000010100000000),
+(92075,0x1001000010100000000),(92085,0x1001000010100000000),(92095,0x1001000010100000000),(92105,0x1001000010100000000),
+(92115,0x1001000010100000000),(92125,0x1001000010100000000),(92135,0x1001000010100000000),(92145,0x1001000010100000000),
+(92155,0x1001000010100000000),(92165,0x1001000010100000000),(92175,0x1001000010100000000),(92185,0x1001000010100000000),
+(92195,0x1001000010100000000),(92205,0x1001000010100000000),(92215,0x1001000010100000000),(92225,0x1001000010100000000),
+(92235,0x1001000010100000000),(92245,0x1001000010100000000),(92255,0x1001000010100000000),(92265,0x1001000010100000000),
+(92275,0x1001000010100000000),(92285,0x1001000010100000000),(92295,0x1001000010100000000),(92305,0x1001000010100000000),
+(92315,0x1001000010100000000),(92325,0x1001000010100000000),(92335,0x1001000010100000000),(92345,0x1001000010100000000)] = true := by
+  decide +kernel
+
+private def c7_209 : run g7 7 4096 256 cl7 92355 [
+(92355,0x1001000010100000000),(92365,0x1001000010100000000),(92375,0x1001000010100000000),(92385,0x1001000010100000000),
+(92395,0x1001000010100000000),(92405,0x1001000010100000000),(92415,0x1001000010100000000),(92425,0x1001000010100000000),
+(92435,0x1001000010100000000),(92445,0x1001000010100000000),(92455,0x1001000010100000000),(92465,0x1000010100000000),
+(92475,0x1000010100000000),(92485,0x1000010100000000),(92495,0x1000010100000000),(92505,0x1000010100000000),
+(92515,0x1000010100000000),(92525,0x1000010100000000),(92535,0x1000010100000000),(92545,0x1000010100000000),
+(92555,0x1000010100000000),(92565,0x1000010100000000),(92575,0x1000010100000000),(92585,0x1000010100000000),
+(92595,0x1000010100000000),(92605,0x1000010100000000),(92615,0x1000010100000000),(92625,0x1000010100000000),
+(92635,0x1000010100000000),(92645,0x1000010100000000),(92655,0x1000010100000000),(92665,0x1000010100000000),
+(92675,0x1000010100000000),(92685,0x1000010100000000),(92695,0x1000010100000000),(92705,0x1000010100000000),
+(92715,0x1000010100000000),(92725,0x1000010100000000),(92735,0x1000010100000000),(92745,0x1000010100000000),
+(92755,0x1000010100000000),(92765,0x1000010100000000),(92775,0x1000010100000000),(92785,0x1000010100000000),
+(92795,0x1000010100000000),(92805,0x1000010100000000),(92815,0x1000010100000000),(92825,0x1000010100000000),
+(92835,0x1000010100000000),(92845,0x1000010100000000),(92855,0x1000010100000000),(92865,0x1000010100000000),
+(92875,0x1000010100000000),(92885,0x1000010100000000),(92895,0x1000010100000000),(92905,0x1000010100000000),
+(92915,0x1000010100000000),(92925,0x1000010100000000),(92935,0x1000010100000000),(92945,0x1000010100000000),
+(92955,0x1000010100000000),(92965,0x1000010100000000),(92975,0x1000010100000000),(92985,0x1000010100000000)] = true := by
+  decide +kernel
+
+private def c7_210 : run g7 7 4096 256 cl7 92995 [
+(92995,0x1000010100000000),(93005,0x1000010100000000),(93015,0x1000010100000000),(93025,0x1000010100000000),
+(93035,0x1000010100000000),(93045,0x1000010100000000),(93055,0x1000010100000000),(93065,0x1000010100000000),
+(93075,0x1000010100000000),(93085,0x1000010100000000),(93095,0x1000010100000000),(93105,0x1000010100000000),
+(93115,0x1000010100000000),(93125,0x1000010100000000),(93135,0x1000010100000000),(93145,0x1000010100000000),
+(93155,0x1000010100000000),(93165,0x1000010100000000),(93175,0x1000010100000000),(93185,0x1000010100000000),
+(93195,0x1000010100000000),(93205,0x1000010100000000),(93215,0x1000010100000000),(93225,0x1000010100000000),
+(93235,0x1000010100000000),(93245,0x1000010100000000),(93255,0x1000010100000000),(93265,0x1000010100000000),
+(93275,0x1000010100000000),(93285,0x1000010100000000),(93295,0x1000010100000000),(93305,0x1000010100000000),
+(93315,0x1000010100000000),(93325,0x1000010100000000),(93335,0x1000010100000000),(93345,0x1000010100000000),
+(93355,0x1000010100000000),(93365,0x1000010100000000),(93375,0x1000010100000000),(93385,0x1000010100000000),
+(93395,0x1000010100000000),(93405,0x1000010100000000),(93415,0x1000010100000000),(93425,0x1000010100000000),
+(93435,0x1000010100000000),(93445,0x1000010100000000),(93455,0x1000010100000000),(93465,0x1000010100000000),
+(93475,0x1000010100000000),(93485,0x1000010100000000),(93495,0x1000010100000000),(93505,0x1000010100000000),
+(93515,0x1000010100000000),(93525,0x1000010100000000),(93535,0x1000010100000000),(93545,0x1000010100000000),
+(93555,0x1000010100000000),(93565,0x1000010100000000),(93575,0x1000010100000000),(93585,0x1000010100000000),
+(93595,0x1000010100000000),(93605,0x1000010100000000),(93615,0x1000010100000000),(93625,0x1000010100000000)] = true := by
+  decide +kernel
+
+private def c7_211 : run g7 7 4096 256 cl7 93635 [
+(93635,0x1000010100000000),(93645,0x1000010100000000),(93655,0x1000010100000000),(93665,0x1000010100000000),
+(93675,0x1000010100000000),(93685,0x1000010100000000),(93695,0x1000010100000000),(93705,0x1000010100000000),
+(93715,0x1000010100000000),(93725,0x1000010100000000),(93735,0x1000010100000000),(93745,0x1000010100000000),
+(93755,0x1000010100000000),(93765,0x1000010100000000),(93775,0x1000010100000000),(93785,0x1000010100000000),
+(93795,0x1000010100000000),(93805,0x1000010100000000),(93815,0x1000010100000000),(93825,0x1000010100000000),
+(93835,0x1000010100000000),(93845,0x1000010100000000),(93855,0x1000010100000000),(93865,0x1000010100000000),
+(93875,0x1000010100000000),(93885,0x1000010100000000),(93895,0x1000010100000000),(93905,0x1000010100000000),
+(93915,0x1000010100000000),(93925,0x1000010100000000),(93935,0x1000010100000000),(93945,0x1000010100000000),
+(93955,0x1000010100000000),(93965,0x1000010100000000),(93975,0x1000010100000000),(93985,0x1000010100000000),
+(93995,0x1000010100000000),(94005,0x1000010100000000),(94015,0x1000010100000000),(94025,0x1000010100000000),
+(94035,0x1000010100000000),(94045,0x1000010100000000),(94055,0x1000010100000000),(94065,0x1000010100000000),
+(94075,0x1000010100000000),(94085,0x1000010100000000),(94095,0x1000010100000000),(94105,0x1000010000000000),
+(94115,0x1000010000000000),(94125,0x1000010000000000),(94135,0x1000010000000000),(94145,0x1000010000000000),
+(94155,0x1000010000000000),(94165,0x1000010000000000),(94175,0x1000010000000000),(94185,0x1000010000000000),
+(94195,0x1000010000000000),(94205,0x1000010000000000),(94215,0x1000010000000000),(94225,0x1000010000000000),
+(94235,0x1000010000000000),(94245,0x1000010000000000),(94255,0x1000010000000000),(94265,0x1000010000000000)] = true := by
+  decide +kernel
+
+private def c7_212 : run g7 7 4096 256 cl7 94275 [
+(94275,0x1000010000000000),(94285,0x1000010000000000),(94295,0x1000010000000000),(94305,0x1000010000000000),
+(94315,0x1000010000000000),(94325,0x1000010000000000),(94335,0x1000010000000000),(94345,0x1000010000000000),
+(94355,0x1000010000000000),(94365,0x1000010000000000),(94375,0x1000010000000000),(94385,0x1000010000000000),
+(94395,0x1000010000000000),(94405,0x1000010000000000),(94415,0x1000010000000000),(94425,0x1000010000000000),
+(94435,0x1000010000000000),(94445,0x1000010000000000),(94455,0x1000010000000000),(94465,0x1000010000000000),
+(94475,0x1000010000000000),(94485,0x1000010000000000),(94495,0x1000010000000000),(94505,0x1000010000000000),
+(94515,0x1000010000000000),(94525,0x1000010000000000),(94535,0x1000010000000000),(94545,0x1000010000000000),
+(94555,0x1000010000000000),(94565,0x1000010000000000),(94575,0x1000010000000000),(94585,0x1000010000000000),
+(94595,0x1000010000000000),(94605,0x1000010000000000),(94615,0x1000010000000000),(94625,0x1000010000000000),
+(94635,0x1000010000000000),(94645,0x1000010000000000),(94655,0x1000010000000000),(94665,0x1000010000000000),
+(94675,0x1000010000000000),(94685,0x1000010000000000),(94695,0x1000010000000000),(94705,0x1000010000000000),
+(94715,0x1000010000000000),(94725,0x1000010000000000),(94735,0x1000010000000000),(94745,0x1000010000000000),
+(94755,0x1000010000000000),(94765,0x1000010000000000),(94775,0x1000010000000000),(94785,0x1000010000000000),
+(94795,0x1000010000000000),(94805,0x1000010000000000),(94815,0x1000010000000000),(94825,0x1000010000000000),
+(94835,0x1000010000000000),(94845,0x1000010000000000),(94855,0x1000010000000000),(94865,0x1000010000000000),
+(94875,0x1000010000000000),(94885,0x1000010000000000),(94895,0x1000010000000000),(94905,0x1000010000000000)] = true := by
+  decide +kernel
+
+private def c7_213 : run g7 7 4096 256 cl7 94915 [
+(94915,0x1000010000000000),(94925,0x1000010000000000),(94935,0x1000010000000000),(94945,0x1000010000000000),
+(94955,0x1000010000000000),(94965,0x1000010000000000),(94975,0x1000010000000000),(94985,0x1000010000000000),
+(94995,0x1000010000000000),(95005,0x1000010000000000),(95015,0x1000010000000000),(95025,0x1000010000000000),
+(95035,0x1000010000000000),(95045,0x1000010000000000),(95055,0x1000010000000000),(95065,0x1000010000000000),
+(95075,0x1000010000000000),(95085,0x1000010000000000),(95095,0x1000010000000000),(95105,0x1000010000000000),
+(95115,0x1000010000000000),(95125,0x1000010000000000),(95135,0x1000010000000000),(95145,0x1000010000000000),
+(95155,0x1000010000000000),(95165,0x1000010000000000),(95175,0x1000010000000000),(95185,0x1000010000000000),
+(95195,0x1000010000000000),(95205,0x1000010000000000),(95215,0x1000010000000000),(95225,0x1000010000000000),
+(95235,0x1000010000000000),(95245,0x1000010000000000),(95255,0x1000010000000000),(95265,0x1000010000000000),
+(95275,0x1000010000000000),(95285,0x1000010000000000),(95295,0x1000010000000000),(95305,0x1000010000000000),
+(95315,0x1000010000000000),(95325,0x1000010000000000),(95335,0x1000010000000000),(95345,0x1000010000000000),
+(95355,0x1000010000000000),(95365,0x1000010000000000),(95375,0x1000010000000000),(95385,0x1000010000000000),
+(95395,0x1000010000000000),(95405,0x1000010000000000),(95415,0x1000010000000000),(95425,0x1000010000000000),
+(95435,0x1000010000000000),(95445,0x1000010000000000),(95455,0x1000010000000000),(95465,0x1000010000000000),
+(95475,0x1000010000000000),(95485,0x1000010000000000),(95495,0x1000010000000000),(95505,0x1000010000000000),
+(95515,0x1000010000000000),(95525,0x1000010000000000),(95535,0x1000010000000000),(95545,0x1000010000000000)] = true := by
+  decide +kernel
+
+private def c7_214 : run g7 7 4096 256 cl7 95555 [
+(95555,0x1000010000000000),(95565,0x1000010000000000),(95575,0x1000010000000000),(95585,0x1000010000000000),
+(95595,0x1000010000000000),(95605,0x1000010000000000),(95615,0x1000010000000000),(95625,0x1000010000000000),
+(95635,0x1000010000000000),(95645,0x1000010000000000),(95655,0x1000010000000000),(95665,0x1000010000000000),
+(95675,0x1000010000000000),(95685,0x1000010000000000),(95695,0x1000010000000000),(95705,0x1000010000000000),
+(95715,0x1000010000000000),(95725,0x1000010000000000),(95735,0x1000010000000000),(95745,0x1000010000000000),
+(95755,0x1000010000000000),(95765,0x1000010000000000),(95775,0x1000010000000000),(95785,0x1000010000000000),
+(95795,0x1000010000000000),(95805,0x1000010000000000),(95815,0x1000010000000000),(95825,0x1000010000000000),
+(95835,0x1000010000000000),(95845,0x1000010000000000),(95855,0x1000010000000000),(95865,0x1000010000000000),
+(95875,0x1000010000000000),(95885,0x1000010000000000),(95895,0x1000010000000000),(95905,0x1000010000000000),
+(95915,0x1000010000000000),(95925,0x1000010000000000),(95935,0x1000010000000000),(95945,0x1000010000000000),
+(95955,0x1000010000000000),(95965,0x1000010000000000),(95975,0x1000010000000000),(95985,0x1000010000000000),
+(95995,0x1000010000000000),(96005,0x1000010000000000),(96015,0x1000010000000000),(96025,0x1000010000000000),
+(96035,0x1000010000000000),(96045,0x1000010000000000),(96055,0x1000010000000000),(96065,0x1000010000000000),
+(96075,0x1000010000000000),(96085,0x1000010000000000),(96095,0x1000010000000000),(96105,0x1000010000000000),
+(96115,0x1000010000000000),(96125,0x1000010000000000),(96135,0x1000010000000000),(96145,0x1000010000000000),
+(96155,0x1000010000000000),(96165,0x1000010000000000),(96175,0x1000010000000000),(96185,0x1000010000000000)] = true := by
+  decide +kernel
+
+private def c7_215 : run g7 7 4096 256 cl7 96195 [
+(96195,0x1000010000000000),(96205,0x1000010000000000),(96215,0x1000010000000000),(96225,0x1000010000000000),
+(96235,0x1000010000000000),(96245,0x1000010000000000),(96255,0x1000010000000000),(96265,0x1000010000000000),
+(96275,0x1000010000000000),(96285,0x1000010000000000),(96295,0x1000010000000000),(96305,0x1000010000000000),
+(96315,0x1000010000000000),(96325,0x1000010000000000),(96335,0x1000010000000000),(96345,0x1000010000000000),
+(96355,0x1000010000000000),(96365,0x1000010000000000),(96375,0x1000010000000000),(96385,0x1000010000000000),
+(96395,0x1000010000000000),(96405,0x1000010000000000),(96415,0x1000010000000000),(96425,0x1000010000000000),
+(96435,0x1000010000000000),(96445,0x1000010000000000),(96455,0x1000010000000000),(96465,0x1000010000000000),
+(96475,0x1000010000000000),(96485,0x1000010000000000),(96495,0x1000010000000000),(96505,0x1000010000000000),
+(96515,0x1000010000000000),(96525,0x1000010000000000),(96535,0x1000010000000000),(96545,0x1000010000000000),
+(96555,0x1000010000000000),(96565,0x1000010000000000),(96575,0x1000010000000000),(96585,0x1000010000000000),
+(96595,0x1000010000000000),(96605,0x1000010000000000),(96615,0x1000010000000000),(96625,0x1000010000000000),
+(96635,0x1000010000000000),(96645,0x1000010000000000),(96655,0x1000010000000000),(96665,0x1000010000000000),
+(96675,0x1000010000000000),(96685,0x1000010000000000),(96695,0x1000010000000000),(96705,0x1000010000000000),
+(96715,0x1000010000000000),(96725,0x1000010000000000),(96735,0x1000010000000000),(96745,0x1000010000000000),
+(96755,0x1000010000000000),(96765,0x1000010000000000),(96775,0x1000010000000000),(96785,0x1000010000000000),
+(96795,0x1000010000000000),(96805,0x1000010000000000),(96815,0x1000010000000000),(96825,0x1000010000000000)] = true := by
+  decide +kernel
+
+private def c7_216 : run g7 7 4096 256 cl7 96835 [
+(96835,0x1000010000000000),(96845,0x1000010000000000),(96855,0x1000010000000000),(96865,0x1000010000000000),
+(96875,0x1000010000000000),(96885,0x1000010000000000),(96895,0x1000010000000000),(96905,0x1000010000000000),
+(96915,0x1000010000000000),(96925,0x1000010000000000),(96935,0x1000010000000000),(96945,0x1000010000000000),
+(96955,0x1000010000000000),(96965,0x1000010000000000),(96975,0x1000010000000000),(96985,0x1000010000000000),
+(96995,0x1000010000000000),(97005,0x1000010000000000),(97015,0x1010000000000000),(97025,0x1010000000000000),
+(97035,0x1010000000000000),(97045,0x1010000000000000),(97055,0x1010000000000000),(97065,0x1010000000000000),
+(97075,0x1010000000000000),(97085,0x1010000000000000),(97095,0x1010000000000000),(97105,0x1010000000000000),
+(97115,0x1010000000000000),(97125,0x1010000000000000),(97135,0x1010000000000000),(97145,0x1010000000000000),
+(97155,0x1010000000000000),(97165,0x1010000000000000),(97175,0x1010000000000000),(97185,0x1010000000000000),
+(97195,0x1010000000000000),(97205,0x1010000000000000),(97215,0x1010000000000000),(97225,0x1010000000000000),
+(97235,0x1010000000000000),(97245,0x1010000000000000),(97255,0x1010000000000000),(97265,0x1010000000000000),
+(97275,0x1010000000000000),(97285,0x1010000000000000),(97295,0x1010000000000000),(97305,0x1010000000000000),
+(97315,0x1010000000000000),(97325,0x1010000000000000),(97335,0x1010000000000000),(97345,0x1010000000000000),
+(97355,0x1010000000000000),(97365,0x1010000000000000),(97375,0x1010000000000000),(97385,0x1010000000000000),
+(97395,0x1010000000000000),(97405,0x1010000000000000),(97415,0x1010000000000000),(97425,0x1010000000000000),
+(97435,0x1010000000000000),(97445,0x1010000000000000),(97455,0x1010000000000000),(97465,0x1010000000000000)] = true := by
+  decide +kernel
+
+private def c7_217 : run g7 7 4096 256 cl7 97475 [
+(97475,0x1010000000000000),(97485,0x1010000000000000),(97495,0x1010000000000000),(97505,0x1010000000000000),
+(97515,0x1010000000000000),(97525,0x1010000000000000),(97535,0x1010000000000000),(97545,0x1010000000000000),
+(97555,0x1010000000000000),(97565,0x1010000000000000),(97575,0x1010000000000000),(97585,0x1010000000000000),
+(97595,0x1010000000000000),(97605,0x1010000000000000),(97615,0x1010000000000000),(97625,0x1010000000000000),
+(97635,0x1010000000000000),(97645,0x1010000000000000),(97655,0x1010000000000000),(97665,0x1010000000000000),
+(97675,0x1010000000000000),(97685,0x1010000000000000),(97695,0x1010000000000000),(97705,0x1010000000000000),
+(97715,0x1010000000000000),(97725,0x1010000000000000),(97735,0x1010000000000000),(97745,0x1010000000000000),
+(97755,0x1010000000000000),(97765,0x1010000000000000),(97775,0x1010000000000000),(97785,0x1010000000000000),
+(97795,0x1010000000000000),(97805,0x1010000000000000),(97815,0x1010000000000000),(97825,0x1010000000000000),
+(97835,0x1010000000000000),(97845,0x1010000000000000),(97855,0x1010000000000000),(97865,0x1010000000000000),
+(97875,0x1010000000000000),(97885,0x1010000000000000),(97895,0x1010000000000000),(97905,0x1010000000000000),
+(97915,0x1010000000000000),(97925,0x1010000000000000),(97935,0x1010000000000000),(97945,0x1010000000000000),
+(97955,0x1010000000000000),(97965,0x1010000000000000),(97975,0x1010000000000000),(97985,0x1010000000000000),
+(97995,0x1010000000000000),(98005,0x1010000000000000),(98015,0x1010000000000000),(98025,0x1010000000000000),
+(98035,0x1010000000000000),(98045,0x1010000000000000),(98055,0x1010000000000000),(98065,0x1010000000000000),
+(98075,0x1010000000000000),(98085,0x1010000000000000),(98095,0x1010000000000000),(98105,0x1010000000000000)] = true := by
+  decide +kernel
+
+private def c7_218 : run g7 7 4096 256 cl7 98115 [
+(98115,0x1010000000000000),(98125,0x1010000000000000),(98135,0x1010000000000000),(98145,0x1010000000000000),
+(98155,0x1010000000000000),(98165,0x1010000000000000),(98175,0x1010000000000000),(98185,0x1010000000000000),
+(98195,0x1010000000000000),(98205,0x1010000000000000),(98215,0x1010000000000000),(98225,0x1010000000000000),
+(98235,0x1010000000000000),(98245,0x1010000000000000),(98255,0x1010000000000000),(98265,0x1010000000000000),
+(98275,0x1010000000000000),(98285,0x1010000000000000),(98295,0x1010000000000000),(98305,0x1010000000000000),
+(98315,0x1010000000000000),(98325,0x1010000000000000),(98335,0x1010000000000000),(98345,0x1010000000000000),
+(98355,0x1010000000000000),(98365,0x1010000000000000),(98375,0x1010000000000000),(98385,0x1010000000000000),
+(98395,0x1010000000000000),(98405,0x1010000000000000),(98415,0x1010000000000000),(98425,0x1010000000000000),
+(98435,0x1010000000000000),(98445,0x1010000000000000),(98455,0x1010000000000000),(98465,0x1010000000000000),
+(98475,0x1010000000000000),(98485,0x1010000000000000),(98495,0x1010000000000000),(98505,0x1010000000000000),
+(98515,0x1010000000000000),(98525,0x1010000000000000),(98535,0x1010000000000000),(98545,0x1010000000000000),
+(98555,0x1010000000000000),(98565,0x1010000000000000),(98575,0x1010000000000000),(98585,0x1010000000000000),
+(98595,0x1010000000000000),(98605,0x1010000000000000),(98615,0x1010000000000000),(98625,0x1010000000000000),
+(98635,0x1010000000000000),(98645,0x1010000000000000),(98655,0x1010000000000000),(98665,0x1010000000000000),
+(98675,0x1010000000000000),(98685,0x1010000000000000),(98695,0x1010000000000000),(98705,0x1010000000000000),
+(98715,0x1010000000000000),(98725,0x1010000000000000),(98735,0x1010000000000000),(98745,0x1010000000000000)] = true := by
+  decide +kernel
+
+private def c7_219 : run g7 7 4096 256 cl7 98755 [
+(98755,0x1010000000000000),(98765,0x1010000000000000),(98775,0x1010000000000000),(98785,0x1010000000000000),
+(98795,0x1010000000000000),(98805,0x1010000000000000),(98815,0x1010000000000000),(98825,0x1010000000000000),
+(98835,0x1010000000000000),(98845,0x1010000000000000),(98855,0x1010000000000000),(98865,0x1010000000000000),
+(98875,0x1010000000000000),(98885,0x1010000000000000),(98895,0x1010000000000000),(98905,0x1010000000000000),
+(98915,0x1010000000000000),(98925,0x1010000000000000),(98935,0x1010000000000000),(98945,0x1010000000000000),
+(98955,0x1010000000000000),(98965,0x1010000000000000),(98975,0x1010000000000000),(98985,0x1010000000000000),
+(98995,0x1010000000000000),(99005,0x1010000000000000),(99015,0x1010000000000000),(99025,0x1010000000000000),
+(99035,0x1010000000000000),(99045,0x1010000000000000),(99055,0x1010000000000000),(99065,0x1010000000000000),
+(99075,0x1010000000000000),(99085,0x1010000000000000),(99095,0x1010000000000000),(99105,0x1010000000000000),
+(99115,0x1010000000000000),(99125,0x1010000000000000),(99135,0x1010000000000000),(99145,0x1010000000000000),
+(99155,0x1010000000000000),(99165,0x1010000000000000),(99175,0x1010000000000000),(99185,0x1010000000000000),
+(99195,0x1010000000000000),(99205,0x1010000000000000),(99215,0x1010000000000000),(99225,0x1010000000000000),
+(99235,0x1010000000000000),(99245,0x1010000000000000),(99255,0x1010000000000000),(99265,0x1010000000000000),
+(99275,0x1010000000000000),(99285,0x1010000000000000),(99295,0x1010000000000000),(99305,0x1010000000000000),
+(99315,0x1010000000000000),(99325,0x1010000000000000),(99335,0x1010000000000000),(99345,0x1010000000000000),
+(99355,0x1010000000000000),(99365,0x1010000000000000),(99375,0x1010000000000000),(99385,0x1010000000000000)] = true := by
+  decide +kernel
+
+private def c7_220 : run g7 7 4096 256 cl7 99395 [
+(99395,0x1010000000000000),(99405,0x1010000000000000),(99415,0x1010000000000000),(99425,0x1010000000000000),
+(99435,0x1010000000000000),(99445,0x1010000000000000),(99455,0x1010000000000000),(99465,0x1010000000000000),
+(99475,0x1010000000000000),(99485,0x1010000000000000),(99495,0x1010000000000000),(99505,0x1010000000000000),
+(99515,0x1010000000000000),(99525,0x1010000000000000),(99535,0x1000000000000000),(99545,0x1000000000000000),
+(99555,0x1000000000000000),(99565,0x1000000000000000),(99575,0x1000000000000000),(99585,0x1000000000000000),
+(99595,0x1000000000000000),(99605,0x1000000000000000),(99615,0x1000000000000000),(99625,0x1000000000000000),
+(99635,0x1000000000000000),(99645,0x1000000000000000),(99655,0x1000000000000000),(99665,0x1000000000000000),
+(99675,0x1000000000000000),(99685,0x1000000000000000),(99695,0x1000000000000000),(99705,0x1000000000000000),
+(99715,0x1000000000000000),(99725,0x1000000000000000),(99735,0x1000000000000000),(99745,0x1000000000000000),
+(99755,0x1000000000000000),(99765,0x1000000000000000),(99775,0x1000000000000000),(99785,0x1000000000000000),
+(99795,0x1000000000000000),(99805,0x1000000000000000),(99815,0x1000000000000000),(99825,0x1000000000000000),
+(99835,0x1000000000000000),(99845,0x1000000000000000),(99855,0x1000000000000000),(99865,0x1000000000000000),
+(99875,0x1000000000000000),(99885,0x1000000000000000),(99895,0x1000000000000000),(99905,0x1000000000000000),
+(99915,0x1000000000000000),(99925,0x1000000000000000),(99935,0x1000000000000000),(99945,0x1000000000000000),
+(99955,0x1000000000000000),(99965,0x1000000000000000),(99975,0x1000000000000000),(99985,0x1000000000000000),
+(99995,0x1000000000000000),(100005,0x1000000000000000),(100015,0x1000000000000000),(100025,0x1000000000000000)] = true := by
+  decide +kernel
+
+private def c7_221 : run g7 7 4096 256 cl7 100035 [
+(100035,0x1000000000000000),(100045,0x1000000000000000),(100055,0x1000000000000000),(100065,0x1000000000000000),
+(100075,0x1000000000000000),(100085,0x1000000000000000),(100095,0x1000000000000000),(100105,0x1000000000000000),
+(100115,0x1000000000000000),(100125,0x1000000000000000),(100135,0x1000000000000000),(100145,0x1000000000000000),
+(100155,0x1000000000000000),(100165,0x1000000000000000),(100175,0x1000000000000000),(100185,0x1000000000000000),
+(100195,0x1000000000000000),(100205,0x1000000000000000),(100215,0x1000000000000000),(100225,0x1000000000000000),
+(100235,0x1000000000000000),(100245,0x1000000000000000),(100255,0x1000000000000000),(100265,0x1000000000000000),
+(100275,0x1000000000000000),(100285,0x1000000000000000),(100295,0x1000000000000000),(100305,0x1000000000000000),
+(100315,0x1000000000000000),(100325,0x1000000000000000),(100335,0x1000000000000000),(100345,0x1000000000000000),
+(100355,0x1000000000000000),(100365,0x1000000000000000),(100375,0x1000000000000000),(100385,0x1000000000000000),
+(100395,0x1000000000000000),(100405,0x1000000000000000),(100415,0x1000000000000000),(100425,0x1000000000000000),
+(100435,0x1000000000000000),(100445,0x1000000000000000),(100455,0x1000000000000000),(100465,0x1000000000000000),
+(100475,0x1000000000000000),(100485,0x1000000000000000),(100495,0x1000000000000000),(100505,0x1000000000000000),
+(100515,0x1000000000000000),(100525,0x1000000000000000),(100535,0x1000000000000000),(100545,0x1000000000000000),
+(100555,0x1000000000000000),(100565,0x1000000000000000),(100575,0x1000000000000000),(100585,0x1000000000000000),
+(100595,0x1000000000000000),(100605,0x1000000000000000),(100615,0x1000000000000000),(100625,0x1000000000000000),
+(100635,0x1000000000000000),(100645,0x1000000000000000),(100655,0x1000000000000000),(100665,0x1000000000000000)] = true := by
+  decide +kernel
+
+private def c7_222 : run g7 7 4096 256 cl7 100675 [
+(100675,0x1000000000000000),(100685,0x1000000000000000),(100695,0x1000000000000000),(100705,0x1000000000000000),
+(100715,0x1000000000000000),(100725,0x1000000000000000),(100735,0x1000000000000000),(100745,0x1000000000000000),
+(100755,0x1000000000000000),(100765,0x1000000000000000),(100775,0x1000000000000000),(100785,0x1000000000000000),
+(100795,0x1000000000000000),(100805,0x1000000000000000),(100815,0x1000000000000000),(100825,0x1000000000000000),
+(100835,0x1000000000000000),(100845,0x1000000000000000),(100855,0x1000000000000000),(100865,0x1000000000000000),
+(100875,0x1000000000000000),(100885,0x1000000000000000),(100895,0x1000000000000000),(100905,0x1000000000000000),
+(100915,0x1000000000000000),(100925,0x1000000000000000),(100935,0x1000000000000000),(100945,0x1000000000000000),
+(100955,0x1000000000000000),(100965,0x1000000000000000),(100975,0x1000000000000000),(100985,0x1000000000000000),
+(100995,0x1000000000000000),(101005,0x1000000000000000),(101015,0x1000000000000000),(101025,0x1000000000000000),
+(101035,0x1000000000000000),(101045,0x1000000000000000),(101055,0x1000000000000000),(101065,0x1000000000000000),
+(101075,0x1000000000000000),(101085,0x1000000000000000),(101095,0x1000000000000000),(101105,0x1000000000000000),
+(101115,0x1000000000000000),(101125,0x1000000000000000),(101135,0x1000000000000000),(101145,0x1000000000000000),
+(101155,0x1000000000000000),(101165,0x1000000000000000),(101175,0x1000000000000000),(101185,0x1000000000000000),
+(101195,0x1000000000000000),(101205,0x1000000000000000),(101215,0x1000000000000000),(101225,0x1000000000000000),
+(101235,0x1000000000000000),(101245,0x1000000000000000),(101255,0x1000000000000000),(101265,0x1000000000000000),
+(101275,0x1000000000000000),(101285,0x1000000000000000),(101295,0x1000000000000000),(101305,0x1000000000000000)] = true := by
+  decide +kernel
+
+private def c7_223 : run g7 7 4096 256 cl7 101315 [
+(101315,0x1000000000000000),(101325,0x1000000000000000),(101335,0x1000000000000000),(101345,0x1000000000000000),
+(101355,0x1000000000000000),(101365,0x1000000000000000),(101375,0x1000000000000000),(101385,0x1000000000000000),
+(101395,0x1000000000000000),(101405,0x1000000000000000),(101415,0x1000000000000000),(101425,0x1000000000000000),
+(101435,0x1000000000000000),(101445,0x1000000000000000),(101455,0x1000000000000000),(101465,0x1000000000000000),
+(101475,0x1000000000000000),(101485,0x1000000000000000),(101495,0x1000000000000000),(101505,0x1000000000000000),
+(101515,0x1000000000000000),(101525,0x1000000000000000),(101535,0x1000000000000000),(101545,0x1000000000000000),
+(101555,0x1000000000000000),(101565,0x1000000000000000),(101575,0x1000000000000000),(101585,0x1000000000000000),
+(101595,0x1000000000000000),(101605,0x1000000000000000),(101615,0x1000000000000000),(101625,0x1000000000000000),
+(101635,0x1000000000000000),(101645,0x1000000000000000),(101655,0x1000000000000000),(101665,0x1000000000000000),
+(101675,0x1000000000000000),(101685,0x1000000000000000),(101695,0x1000000000000000),(101705,0x1000000000000000),
+(101715,0x1000000000000000),(101725,0x1000000000000000),(101735,0x1000000000000000),(101745,0x1000000000000000),
+(101755,0x1000000000000000),(101765,0x1000000000000000),(101775,0x1000000000000000000),(101785,0x1000000000000000000),
+(101795,0x1000000000000000000),(101805,0x1000000000000000000),(101815,0x1000000000000000000),(101825,0x1000000000000000000),
+(101835,0x1000000000000000000),(101845,0x1000000000000000000),(101855,0x1000000000000000000),(101865,0x1000000000000000000),
+(101875,0x1000000000000000000),(101885,0x1000000000000000000),(101895,0x1000000000000000000),(101905,0x1000000000000000000),
+(101915,0x1000000000000000000),(101925,0x1000000000000000000),(101935,0x1000000000000000000),(101945,0x1000000000000000000)] = true := by
+  decide +kernel
+
+private def c7_224 : run g7 7 4096 256 cl7 101955 [
+(101955,0x1000000000000000000),(101965,0x1000000000000000000),(101975,0x1000000000000000000),(101985,0x1000000000000000000),
+(101995,0x1000000000000000000),(102005,0x1000000000000000000),(102015,0x1000000000000000000),(102025,0x1000000000000000000),
+(102035,0x1000000000000000000),(102045,0x1000000000000000000),(102055,0x1000000000000000000),(102065,0x1000000000000000000),
+(102075,0x1000000000000000000),(102085,0x1000000000000000000),(102095,0x1000000000000000000),(102105,0x1000000000000000000),
+(102115,0x1000000000000000000),(102125,0x1000000000000000000),(102135,0x1000000000000000000),(102145,0x1000000000000000000),
+(102155,0x1000000000000000000),(102165,0x1000000000000000000),(102175,0x1000000000000000000),(102185,0x1000000000000000000),
+(102195,0x1000000000000000000),(102205,0x1000000000000000000),(102215,0x1000000000000000000),(102225,0x1000000000000000000),
+(102235,0x1000000000000000000),(102245,0x1000000000000000000),(102255,0x1000000000000000000),(102265,0x1000000000000000000),
+(102275,0x1000000000000000000),(102285,0x1000000000000000000),(102295,0x1000000000000000000),(102305,0x1000000000000000000),
+(102315,0x1000000000000000000),(102325,0x1000000000000000000),(102335,0x1000000000000000000),(102345,0x1000000000000000000),
+(102355,0x1000000000000000000),(102365,0x1000000000000000000),(102375,0x1000000000000000000),(102385,0x1000000000000000000),
+(102395,0x1000000000000000000),(102405,0x1000000000000000000),(102415,0x1000000000000000000),(102425,0x1000000000000000000),
+(102435,0x1000000000000000000),(102445,0x1000000000000000000),(102455,0x1000000000000000000),(102465,0x1000000000000000000),
+(102475,0x1000000000000000000),(102485,0x1000000000000000000),(102495,0x1000000000000000000),(102505,0x1000000000000000000),
+(102515,0x1000000000000000000),(102525,0x1000000000000000000),(102535,0x1000000000000000000),(102545,0x1000000000000000000),
+(102555,0x1000000000000000000),(102565,0x1000000000000000000),(102575,0x1000000000000000000),(102585,0x1000000000000000000)] = true := by
+  decide +kernel
+
+private def c7_225 : run g7 7 4096 256 cl7 102595 [
+(102595,0x1000000000000000000),(102605,0x1000000000000000000),(102615,0x1000000000000000000),(102625,0x1000000000000000000),
+(102635,0x1000000000000000000),(102645,0x1000000000000000000),(102655,0x1000000000000000000),(102665,0x1000000000000000000),
+(102675,0x1000000000000000000),(102685,0x1000000000000000000),(102695,0x1000000000000000000),(102705,0x1000000000000000000),
+(102715,0x1000000000000000000),(102725,0x1000000000000000000),(102735,0x1000000000000000000),(102745,0x1000000000000000000),
+(102755,0x1000000000000000000),(102765,0x1000000000000000000),(102775,0x1000000000000000000),(102785,0x1000000000000000000),
+(102795,0x1000000000000000000),(102805,0x1000000000000000000),(102815,0x1000000000000000000),(102825,0x1000000000000000000),
+(102835,0x1000000000000000000),(102845,0x1000000000000000000),(102855,0x1000000000000000000),(102865,0x1000000000000000000),
+(102875,0x1000000000000000000),(102885,0x1000000000000000000),(102895,0x1000000000000000000),(102905,0x1000000000000000000),
+(102915,0x1000000000000000000),(102925,0x1000000000000000000),(102935,0x1000000000000000000),(102945,0x1000000000000000000),
+(102955,0x1000000000000000000),(102965,0x1000000000000000000),(102975,0x1000000000000000000),(102985,0x1000000000000000000),
+(102995,0x1000000000000000000),(103005,0x1000000000000000000),(103015,0x1000000000000000000),(103025,0x1000000000000000000),
+(103035,0x1000000000000000000),(103045,0x1000000000000000000),(103055,0x1000000000000000000),(103065,0x1000000000000000000),
+(103075,0x1000000000000000000),(103085,0x1000000000000000000),(103095,0x1000000000000000000),(103105,0x1000000000000000000),
+(103115,0x1000000000000000000),(103125,0x1000000000000000000),(103135,0x1000000000000000000),(103145,0x1000000000000000000),
+(103155,0x1000000000000000000),(103165,0x1000000000000000000),(103175,0x1000000000000000000),(103185,0x1000000000000000000),
+(103195,0x1000000000000000000),(103205,0x1000000000000000000),(103215,0x1000000000000000000),(103225,0x1000000000000000000)] = true := by
+  decide +kernel
+
+private def c7_226 : run g7 7 4096 256 cl7 103235 [
+(103235,0x1000000000000000000),(103245,0x1000000000000000000),(103255,0x1000000000000000000),(103265,0x1000000000000000000),
+(103275,0x1000000000000000000),(103285,0x1000000000000000000),(103295,0x1000000000000000000),(103305,0x1000000000000000000),
+(103315,0x1000000000000000000),(103325,0x1000000000000000000),(103335,0x1000000000000000000),(103345,0x1000000000000000000),
+(103355,0x1000000000000000000),(103365,0x1000000000000000000),(103375,0x1000000000000000000),(103385,0x1000000000000000000),
+(103395,0x1000000000000000000),(103405,0x1000000000000000000),(103415,0x1000000000000000000),(103425,0x1000000000000000000),
+(103435,0x1000000000000000000),(103445,0x1000000000000000000),(103455,0x1000000000000000000),(103465,0x1000000000000000000),
+(103475,0x1000000000000000000),(103485,0x1000000000000000000),(103495,0x1000000000000000000),(103505,0x1000000000000000000),
+(103515,0x1000000000000000000),(103525,0x1000000000000000000),(103535,0x1000000000000000000),(103545,0x1000000000000000000),
+(103555,0x1000000000000000000),(103565,0x1000000000000000000),(103575,0x1000000000000000000),(103585,0x1000000000000000000),
+(103595,0x1000000000000000000),(103605,0x1000000000000000000),(103615,0x1000000000000000000),(103625,0x1000000000000000000),
+(103635,0x1000000000000000000),(103645,0x1000000000000000000),(103655,0x1000000000000000000),(103665,0x1000000000000000000),
+(103675,0x1000000000000000000),(103685,0x1000000000000000000),(103695,0x1000000000000000000),(103705,0x1000000000000000000),
+(103715,0x1000000000000000000),(103725,0x1000000000000000000),(103735,0x1000000000000000000),(103745,0x1000000000000000000),
+(103755,0x1000000000000000000),(103765,0x1000000000000000000),(103775,0x1000000000000000000),(103785,0x1000000000000000000),
+(103795,0x0),(103805,0x0),(103815,0x0),(103825,0x0),
+(103835,0x0),(103845,0x0),(103855,0x0),(103865,0x0)] = true := by
+  decide +kernel
+
+private def c7_227 : run g7 7 4096 256 cl7 103875 [
+(103875,0x0),(103885,0x0),(103895,0x0),(103905,0x0),
+(103915,0x0),(103925,0x0),(103935,0x0),(103945,0x0),
+(103955,0x0),(103965,0x0),(103975,0x0),(103985,0x0),
+(103995,0x0),(104005,0x0),(104015,0x0),(104025,0x0),
+(104035,0x0),(104045,0x0),(104055,0x0),(104065,0x0),
+(104075,0x0),(104085,0x0),(104095,0x0),(104105,0x0),
+(104115,0x0),(104125,0x0),(104135,0x0),(104145,0x0),
+(104155,0x0),(104165,0x0),(104175,0x0),(104185,0x0),
+(104195,0x0),(104205,0x0),(104215,0x0),(104225,0x0),
+(104235,0x0),(104245,0x0),(104255,0x0),(104265,0x0),
+(104275,0x0),(104285,0x0),(104295,0x0),(104305,0x0),
+(104315,0x0),(104325,0x0),(104335,0x0),(104345,0x0),
+(104355,0x0),(104365,0x0),(104375,0x0),(104385,0x0),
+(104395,0x0),(104405,0x0),(104415,0x0),(104425,0x0),
+(104435,0x0),(104445,0x0),(104455,0x0),(104465,0x0),
+(104475,0x0),(104485,0x0),(104495,0x0),(104505,0x0)] = true := by
+  decide +kernel
+
+private def c7_228 : run g7 7 4096 256 cl7 104515 [
+(104515,0x0),(104525,0x0),(104535,0x0),(104545,0x0),
+(104555,0x0),(104565,0x0),(104575,0x0),(104585,0x0),
+(104595,0x0),(104605,0x0),(104615,0x0),(104625,0x0),
+(104635,0x0),(104645,0x0),(104655,0x0),(104665,0x0),
+(104675,0x0),(104685,0x0),(104695,0x0),(104705,0x0),
+(104715,0x0),(104725,0x0),(104735,0x0),(104745,0x0),
+(104755,0x0),(104765,0x0),(104775,0x0),(104785,0x0),
+(104795,0x0),(104805,0x0),(104815,0x0),(104825,0x0),
+(104835,0x0),(104845,0x0),(104855,0x0),(104865,0x0),
+(104875,0x0),(104885,0x0),(104895,0x0),(104905,0x0),
+(104915,0x0),(104925,0x0),(104935,0x0),(104945,0x0),
+(104955,0x0),(104965,0x0),(104975,0x0),(104985,0x0),
+(104995,0x0),(105005,0x0),(105015,0x0),(105025,0x0),
+(105035,0x0),(105045,0x0),(105055,0x0),(105065,0x0),
+(105075,0x0),(105085,0x0),(105095,0x0),(105105,0x0),
+(105115,0x0),(105125,0x0),(105135,0x0),(105145,0x0)] = true := by
+  decide +kernel
+
+private def c7_229 : run g7 7 4096 256 cl7 105155 [
+(105155,0x0),(105165,0x0),(105175,0x0),(105185,0x0),
+(105195,0x0),(105205,0x0),(105215,0x0),(105225,0x0),
+(105235,0x0),(105245,0x0),(105255,0x0),(105265,0x0),
+(105275,0x0),(105285,0x0),(105295,0x0),(105305,0x0),
+(105315,0x0),(105325,0x0),(105335,0x0),(105345,0x0),
+(105355,0x0),(105365,0x0),(105375,0x0),(105385,0x0),
+(105395,0x0),(105405,0x0),(105415,0x0),(105425,0x0),
+(105435,0x0),(105445,0x0),(105455,0x0),(105465,0x0),
+(105475,0x0),(105485,0x0),(105495,0x0),(105505,0x0),
+(105515,0x0),(105525,0x0),(105535,0x0),(105545,0x0),
+(105555,0x0),(105565,0x0),(105575,0x0),(105585,0x0),
+(105595,0x0),(105605,0x0),(105615,0x0),(105625,0x0)] = true := by
+  decide +kernel
+
+private theorem q7_0 {d : ℕ} (hd10 : d % 10 = 5) (hl : 10005 ≤ d) (hd : d < 11265) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 10605 with hx0_12 | hx0_12
+  · rcases Nat.lt_or_ge d 10305 with hx0_6 | hx0_6
+    · rcases Nat.lt_or_ge d 10105 with hx0_3 | hx0_3
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10 ∧ d = 10005 + 10 * k := ⟨(d - 10005) / 10, by omega, by omega⟩
+        exact run_sound _ 10005 k c7_0 hk
+      · rcases Nat.lt_or_ge d 10205 with hx1_3 | hx1_3
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10 ∧ d = 10105 + 10 * k := ⟨(d - 10105) / 10, by omega, by omega⟩
+          exact run_sound _ 10105 k c7_1 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10 ∧ d = 10205 + 10 * k := ⟨(d - 10205) / 10, by omega, by omega⟩
+          exact run_sound _ 10205 k c7_2 hk
+    · rcases Nat.lt_or_ge d 10405 with hx3_6 | hx3_6
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10 ∧ d = 10305 + 10 * k := ⟨(d - 10305) / 10, by omega, by omega⟩
+        exact run_sound _ 10305 k c7_3 hk
+      · rcases Nat.lt_or_ge d 10505 with hx4_6 | hx4_6
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10 ∧ d = 10405 + 10 * k := ⟨(d - 10405) / 10, by omega, by omega⟩
+          exact run_sound _ 10405 k c7_4 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10 ∧ d = 10505 + 10 * k := ⟨(d - 10505) / 10, by omega, by omega⟩
+          exact run_sound _ 10505 k c7_5 hk
+  · rcases Nat.lt_or_ge d 10935 with hx6_12 | hx6_12
+    · rcases Nat.lt_or_ge d 10715 with hx6_9 | hx6_9
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 10605 + 10 * k := ⟨(d - 10605) / 10, by omega, by omega⟩
+        exact run_sound _ 10605 k c7_6 hk
+      · rcases Nat.lt_or_ge d 10825 with hx7_9 | hx7_9
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 10715 + 10 * k := ⟨(d - 10715) / 10, by omega, by omega⟩
+          exact run_sound _ 10715 k c7_7 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 10825 + 10 * k := ⟨(d - 10825) / 10, by omega, by omega⟩
+          exact run_sound _ 10825 k c7_8 hk
+    · rcases Nat.lt_or_ge d 11045 with hx9_12 | hx9_12
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 10935 + 10 * k := ⟨(d - 10935) / 10, by omega, by omega⟩
+        exact run_sound _ 10935 k c7_9 hk
+      · rcases Nat.lt_or_ge d 11155 with hx10_12 | hx10_12
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11045 + 10 * k := ⟨(d - 11045) / 10, by omega, by omega⟩
+          exact run_sound _ 11045 k c7_10 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11155 + 10 * k := ⟨(d - 11155) / 10, by omega, by omega⟩
+          exact run_sound _ 11155 k c7_11 hk
+
+private theorem q7_1 {d : ℕ} (hd10 : d % 10 = 5) (hl : 11265 ≤ d) (hd : d < 12585) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 11925 with hx12_24 | hx12_24
+  · rcases Nat.lt_or_ge d 11595 with hx12_18 | hx12_18
+    · rcases Nat.lt_or_ge d 11375 with hx12_15 | hx12_15
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11265 + 10 * k := ⟨(d - 11265) / 10, by omega, by omega⟩
+        exact run_sound _ 11265 k c7_12 hk
+      · rcases Nat.lt_or_ge d 11485 with hx13_15 | hx13_15
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11375 + 10 * k := ⟨(d - 11375) / 10, by omega, by omega⟩
+          exact run_sound _ 11375 k c7_13 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11485 + 10 * k := ⟨(d - 11485) / 10, by omega, by omega⟩
+          exact run_sound _ 11485 k c7_14 hk
+    · rcases Nat.lt_or_ge d 11705 with hx15_18 | hx15_18
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11595 + 10 * k := ⟨(d - 11595) / 10, by omega, by omega⟩
+        exact run_sound _ 11595 k c7_15 hk
+      · rcases Nat.lt_or_ge d 11815 with hx16_18 | hx16_18
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11705 + 10 * k := ⟨(d - 11705) / 10, by omega, by omega⟩
+          exact run_sound _ 11705 k c7_16 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11815 + 10 * k := ⟨(d - 11815) / 10, by omega, by omega⟩
+          exact run_sound _ 11815 k c7_17 hk
+  · rcases Nat.lt_or_ge d 12255 with hx18_24 | hx18_24
+    · rcases Nat.lt_or_ge d 12035 with hx18_21 | hx18_21
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 11925 + 10 * k := ⟨(d - 11925) / 10, by omega, by omega⟩
+        exact run_sound _ 11925 k c7_18 hk
+      · rcases Nat.lt_or_ge d 12145 with hx19_21 | hx19_21
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12035 + 10 * k := ⟨(d - 12035) / 10, by omega, by omega⟩
+          exact run_sound _ 12035 k c7_19 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12145 + 10 * k := ⟨(d - 12145) / 10, by omega, by omega⟩
+          exact run_sound _ 12145 k c7_20 hk
+    · rcases Nat.lt_or_ge d 12365 with hx21_24 | hx21_24
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12255 + 10 * k := ⟨(d - 12255) / 10, by omega, by omega⟩
+        exact run_sound _ 12255 k c7_21 hk
+      · rcases Nat.lt_or_ge d 12475 with hx22_24 | hx22_24
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12365 + 10 * k := ⟨(d - 12365) / 10, by omega, by omega⟩
+          exact run_sound _ 12365 k c7_22 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12475 + 10 * k := ⟨(d - 12475) / 10, by omega, by omega⟩
+          exact run_sound _ 12475 k c7_23 hk
+
+private theorem q7_2 {d : ℕ} (hd10 : d % 10 = 5) (hl : 12585 ≤ d) (hd : d < 13965) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 13245 with hx24_36 | hx24_36
+  · rcases Nat.lt_or_ge d 12915 with hx24_30 | hx24_30
+    · rcases Nat.lt_or_ge d 12695 with hx24_27 | hx24_27
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12585 + 10 * k := ⟨(d - 12585) / 10, by omega, by omega⟩
+        exact run_sound _ 12585 k c7_24 hk
+      · rcases Nat.lt_or_ge d 12805 with hx25_27 | hx25_27
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12695 + 10 * k := ⟨(d - 12695) / 10, by omega, by omega⟩
+          exact run_sound _ 12695 k c7_25 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12805 + 10 * k := ⟨(d - 12805) / 10, by omega, by omega⟩
+          exact run_sound _ 12805 k c7_26 hk
+    · rcases Nat.lt_or_ge d 13025 with hx27_30 | hx27_30
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 12915 + 10 * k := ⟨(d - 12915) / 10, by omega, by omega⟩
+        exact run_sound _ 12915 k c7_27 hk
+      · rcases Nat.lt_or_ge d 13135 with hx28_30 | hx28_30
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 13025 + 10 * k := ⟨(d - 13025) / 10, by omega, by omega⟩
+          exact run_sound _ 13025 k c7_28 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11 ∧ d = 13135 + 10 * k := ⟨(d - 13135) / 10, by omega, by omega⟩
+          exact run_sound _ 13135 k c7_29 hk
+  · rcases Nat.lt_or_ge d 13605 with hx30_36 | hx30_36
+    · rcases Nat.lt_or_ge d 13365 with hx30_33 | hx30_33
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 13245 + 10 * k := ⟨(d - 13245) / 10, by omega, by omega⟩
+        exact run_sound _ 13245 k c7_30 hk
+      · rcases Nat.lt_or_ge d 13485 with hx31_33 | hx31_33
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 13365 + 10 * k := ⟨(d - 13365) / 10, by omega, by omega⟩
+          exact run_sound _ 13365 k c7_31 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 13485 + 10 * k := ⟨(d - 13485) / 10, by omega, by omega⟩
+          exact run_sound _ 13485 k c7_32 hk
+    · rcases Nat.lt_or_ge d 13725 with hx33_36 | hx33_36
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 13605 + 10 * k := ⟨(d - 13605) / 10, by omega, by omega⟩
+        exact run_sound _ 13605 k c7_33 hk
+      · rcases Nat.lt_or_ge d 13845 with hx34_36 | hx34_36
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 13725 + 10 * k := ⟨(d - 13725) / 10, by omega, by omega⟩
+          exact run_sound _ 13725 k c7_34 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 13845 + 10 * k := ⟨(d - 13845) / 10, by omega, by omega⟩
+          exact run_sound _ 13845 k c7_35 hk
+
+private theorem q7_3 {d : ℕ} (hd10 : d % 10 = 5) (hl : 13965 ≤ d) (hd : d < 15435) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 14685 with hx36_48 | hx36_48
+  · rcases Nat.lt_or_ge d 14325 with hx36_42 | hx36_42
+    · rcases Nat.lt_or_ge d 14085 with hx36_39 | hx36_39
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 13965 + 10 * k := ⟨(d - 13965) / 10, by omega, by omega⟩
+        exact run_sound _ 13965 k c7_36 hk
+      · rcases Nat.lt_or_ge d 14205 with hx37_39 | hx37_39
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14085 + 10 * k := ⟨(d - 14085) / 10, by omega, by omega⟩
+          exact run_sound _ 14085 k c7_37 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14205 + 10 * k := ⟨(d - 14205) / 10, by omega, by omega⟩
+          exact run_sound _ 14205 k c7_38 hk
+    · rcases Nat.lt_or_ge d 14445 with hx39_42 | hx39_42
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14325 + 10 * k := ⟨(d - 14325) / 10, by omega, by omega⟩
+        exact run_sound _ 14325 k c7_39 hk
+      · rcases Nat.lt_or_ge d 14565 with hx40_42 | hx40_42
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14445 + 10 * k := ⟨(d - 14445) / 10, by omega, by omega⟩
+          exact run_sound _ 14445 k c7_40 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14565 + 10 * k := ⟨(d - 14565) / 10, by omega, by omega⟩
+          exact run_sound _ 14565 k c7_41 hk
+  · rcases Nat.lt_or_ge d 15045 with hx42_48 | hx42_48
+    · rcases Nat.lt_or_ge d 14805 with hx42_45 | hx42_45
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14685 + 10 * k := ⟨(d - 14685) / 10, by omega, by omega⟩
+        exact run_sound _ 14685 k c7_42 hk
+      · rcases Nat.lt_or_ge d 14925 with hx43_45 | hx43_45
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14805 + 10 * k := ⟨(d - 14805) / 10, by omega, by omega⟩
+          exact run_sound _ 14805 k c7_43 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 12 ∧ d = 14925 + 10 * k := ⟨(d - 14925) / 10, by omega, by omega⟩
+          exact run_sound _ 14925 k c7_44 hk
+    · rcases Nat.lt_or_ge d 15175 with hx45_48 | hx45_48
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15045 + 10 * k := ⟨(d - 15045) / 10, by omega, by omega⟩
+        exact run_sound _ 15045 k c7_45 hk
+      · rcases Nat.lt_or_ge d 15305 with hx46_48 | hx46_48
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15175 + 10 * k := ⟨(d - 15175) / 10, by omega, by omega⟩
+          exact run_sound _ 15175 k c7_46 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15305 + 10 * k := ⟨(d - 15305) / 10, by omega, by omega⟩
+          exact run_sound _ 15305 k c7_47 hk
+
+private theorem q7_4 {d : ℕ} (hd10 : d % 10 = 5) (hl : 15435 ≤ d) (hd : d < 17045) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 16215 with hx48_60 | hx48_60
+  · rcases Nat.lt_or_ge d 15825 with hx48_54 | hx48_54
+    · rcases Nat.lt_or_ge d 15565 with hx48_51 | hx48_51
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15435 + 10 * k := ⟨(d - 15435) / 10, by omega, by omega⟩
+        exact run_sound _ 15435 k c7_48 hk
+      · rcases Nat.lt_or_ge d 15695 with hx49_51 | hx49_51
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15565 + 10 * k := ⟨(d - 15565) / 10, by omega, by omega⟩
+          exact run_sound _ 15565 k c7_49 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15695 + 10 * k := ⟨(d - 15695) / 10, by omega, by omega⟩
+          exact run_sound _ 15695 k c7_50 hk
+    · rcases Nat.lt_or_ge d 15955 with hx51_54 | hx51_54
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15825 + 10 * k := ⟨(d - 15825) / 10, by omega, by omega⟩
+        exact run_sound _ 15825 k c7_51 hk
+      · rcases Nat.lt_or_ge d 16085 with hx52_54 | hx52_54
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 15955 + 10 * k := ⟨(d - 15955) / 10, by omega, by omega⟩
+          exact run_sound _ 15955 k c7_52 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 16085 + 10 * k := ⟨(d - 16085) / 10, by omega, by omega⟩
+          exact run_sound _ 16085 k c7_53 hk
+  · rcases Nat.lt_or_ge d 16625 with hx54_60 | hx54_60
+    · rcases Nat.lt_or_ge d 16345 with hx54_57 | hx54_57
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 13 ∧ d = 16215 + 10 * k := ⟨(d - 16215) / 10, by omega, by omega⟩
+        exact run_sound _ 16215 k c7_54 hk
+      · rcases Nat.lt_or_ge d 16485 with hx55_57 | hx55_57
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 14 ∧ d = 16345 + 10 * k := ⟨(d - 16345) / 10, by omega, by omega⟩
+          exact run_sound _ 16345 k c7_55 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 14 ∧ d = 16485 + 10 * k := ⟨(d - 16485) / 10, by omega, by omega⟩
+          exact run_sound _ 16485 k c7_56 hk
+    · rcases Nat.lt_or_ge d 16765 with hx57_60 | hx57_60
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 14 ∧ d = 16625 + 10 * k := ⟨(d - 16625) / 10, by omega, by omega⟩
+        exact run_sound _ 16625 k c7_57 hk
+      · rcases Nat.lt_or_ge d 16905 with hx58_60 | hx58_60
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 14 ∧ d = 16765 + 10 * k := ⟨(d - 16765) / 10, by omega, by omega⟩
+          exact run_sound _ 16765 k c7_58 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 14 ∧ d = 16905 + 10 * k := ⟨(d - 16905) / 10, by omega, by omega⟩
+          exact run_sound _ 16905 k c7_59 hk
+
+private theorem q7_5 {d : ℕ} (hd10 : d % 10 = 5) (hl : 17045 ≤ d) (hd : d < 18865) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 17925 with hx60_72 | hx60_72
+  · rcases Nat.lt_or_ge d 17475 with hx60_66 | hx60_66
+    · rcases Nat.lt_or_ge d 17185 with hx60_63 | hx60_63
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 14 ∧ d = 17045 + 10 * k := ⟨(d - 17045) / 10, by omega, by omega⟩
+        exact run_sound _ 17045 k c7_60 hk
+      · rcases Nat.lt_or_ge d 17325 with hx61_63 | hx61_63
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 14 ∧ d = 17185 + 10 * k := ⟨(d - 17185) / 10, by omega, by omega⟩
+          exact run_sound _ 17185 k c7_61 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 15 ∧ d = 17325 + 10 * k := ⟨(d - 17325) / 10, by omega, by omega⟩
+          exact run_sound _ 17325 k c7_62 hk
+    · rcases Nat.lt_or_ge d 17625 with hx63_66 | hx63_66
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 15 ∧ d = 17475 + 10 * k := ⟨(d - 17475) / 10, by omega, by omega⟩
+        exact run_sound _ 17475 k c7_63 hk
+      · rcases Nat.lt_or_ge d 17775 with hx64_66 | hx64_66
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 15 ∧ d = 17625 + 10 * k := ⟨(d - 17625) / 10, by omega, by omega⟩
+          exact run_sound _ 17625 k c7_64 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 15 ∧ d = 17775 + 10 * k := ⟨(d - 17775) / 10, by omega, by omega⟩
+          exact run_sound _ 17775 k c7_65 hk
+  · rcases Nat.lt_or_ge d 18385 with hx66_72 | hx66_72
+    · rcases Nat.lt_or_ge d 18075 with hx66_69 | hx66_69
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 15 ∧ d = 17925 + 10 * k := ⟨(d - 17925) / 10, by omega, by omega⟩
+        exact run_sound _ 17925 k c7_66 hk
+      · rcases Nat.lt_or_ge d 18225 with hx67_69 | hx67_69
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 15 ∧ d = 18075 + 10 * k := ⟨(d - 18075) / 10, by omega, by omega⟩
+          exact run_sound _ 18075 k c7_67 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 16 ∧ d = 18225 + 10 * k := ⟨(d - 18225) / 10, by omega, by omega⟩
+          exact run_sound _ 18225 k c7_68 hk
+    · rcases Nat.lt_or_ge d 18545 with hx69_72 | hx69_72
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 16 ∧ d = 18385 + 10 * k := ⟨(d - 18385) / 10, by omega, by omega⟩
+        exact run_sound _ 18385 k c7_69 hk
+      · rcases Nat.lt_or_ge d 18705 with hx70_72 | hx70_72
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 16 ∧ d = 18545 + 10 * k := ⟨(d - 18545) / 10, by omega, by omega⟩
+          exact run_sound _ 18545 k c7_70 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 16 ∧ d = 18705 + 10 * k := ⟨(d - 18705) / 10, by omega, by omega⟩
+          exact run_sound _ 18705 k c7_71 hk
+
+private theorem q7_6 {d : ℕ} (hd10 : d % 10 = 5) (hl : 18865 ≤ d) (hd : d < 21045) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 19895 with hx72_84 | hx72_84
+  · rcases Nat.lt_or_ge d 19365 with hx72_78 | hx72_78
+    · rcases Nat.lt_or_ge d 19025 with hx72_75 | hx72_75
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 16 ∧ d = 18865 + 10 * k := ⟨(d - 18865) / 10, by omega, by omega⟩
+        exact run_sound _ 18865 k c7_72 hk
+      · rcases Nat.lt_or_ge d 19195 with hx73_75 | hx73_75
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 17 ∧ d = 19025 + 10 * k := ⟨(d - 19025) / 10, by omega, by omega⟩
+          exact run_sound _ 19025 k c7_73 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 17 ∧ d = 19195 + 10 * k := ⟨(d - 19195) / 10, by omega, by omega⟩
+          exact run_sound _ 19195 k c7_74 hk
+    · rcases Nat.lt_or_ge d 19535 with hx75_78 | hx75_78
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 17 ∧ d = 19365 + 10 * k := ⟨(d - 19365) / 10, by omega, by omega⟩
+        exact run_sound _ 19365 k c7_75 hk
+      · rcases Nat.lt_or_ge d 19715 with hx76_78 | hx76_78
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 18 ∧ d = 19535 + 10 * k := ⟨(d - 19535) / 10, by omega, by omega⟩
+          exact run_sound _ 19535 k c7_76 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 18 ∧ d = 19715 + 10 * k := ⟨(d - 19715) / 10, by omega, by omega⟩
+          exact run_sound _ 19715 k c7_77 hk
+  · rcases Nat.lt_or_ge d 20455 with hx78_84 | hx78_84
+    · rcases Nat.lt_or_ge d 20075 with hx78_81 | hx78_81
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 18 ∧ d = 19895 + 10 * k := ⟨(d - 19895) / 10, by omega, by omega⟩
+        exact run_sound _ 19895 k c7_78 hk
+      · rcases Nat.lt_or_ge d 20265 with hx79_81 | hx79_81
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 19 ∧ d = 20075 + 10 * k := ⟨(d - 20075) / 10, by omega, by omega⟩
+          exact run_sound _ 20075 k c7_79 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 19 ∧ d = 20265 + 10 * k := ⟨(d - 20265) / 10, by omega, by omega⟩
+          exact run_sound _ 20265 k c7_80 hk
+    · rcases Nat.lt_or_ge d 20645 with hx81_84 | hx81_84
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 19 ∧ d = 20455 + 10 * k := ⟨(d - 20455) / 10, by omega, by omega⟩
+        exact run_sound _ 20455 k c7_81 hk
+      · rcases Nat.lt_or_ge d 20845 with hx82_84 | hx82_84
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 20 ∧ d = 20645 + 10 * k := ⟨(d - 20645) / 10, by omega, by omega⟩
+          exact run_sound _ 20645 k c7_82 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 20 ∧ d = 20845 + 10 * k := ⟨(d - 20845) / 10, by omega, by omega⟩
+          exact run_sound _ 20845 k c7_83 hk
+
+private theorem q7_7 {d : ℕ} (hd10 : d % 10 = 5) (hl : 21045 ≤ d) (hd : d < 23915) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 22365 with hx84_96 | hx84_96
+  · rcases Nat.lt_or_ge d 21685 with hx84_90 | hx84_90
+    · rcases Nat.lt_or_ge d 21255 with hx84_87 | hx84_87
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 21 ∧ d = 21045 + 10 * k := ⟨(d - 21045) / 10, by omega, by omega⟩
+        exact run_sound _ 21045 k c7_84 hk
+      · rcases Nat.lt_or_ge d 21465 with hx85_87 | hx85_87
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 21 ∧ d = 21255 + 10 * k := ⟨(d - 21255) / 10, by omega, by omega⟩
+          exact run_sound _ 21255 k c7_85 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 22 ∧ d = 21465 + 10 * k := ⟨(d - 21465) / 10, by omega, by omega⟩
+          exact run_sound _ 21465 k c7_86 hk
+    · rcases Nat.lt_or_ge d 21905 with hx87_90 | hx87_90
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 22 ∧ d = 21685 + 10 * k := ⟨(d - 21685) / 10, by omega, by omega⟩
+        exact run_sound _ 21685 k c7_87 hk
+      · rcases Nat.lt_or_ge d 22135 with hx88_90 | hx88_90
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 23 ∧ d = 21905 + 10 * k := ⟨(d - 21905) / 10, by omega, by omega⟩
+          exact run_sound _ 21905 k c7_88 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 23 ∧ d = 22135 + 10 * k := ⟨(d - 22135) / 10, by omega, by omega⟩
+          exact run_sound _ 22135 k c7_89 hk
+  · rcases Nat.lt_or_ge d 23105 with hx90_96 | hx90_96
+    · rcases Nat.lt_or_ge d 22605 with hx90_93 | hx90_93
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 24 ∧ d = 22365 + 10 * k := ⟨(d - 22365) / 10, by omega, by omega⟩
+        exact run_sound _ 22365 k c7_90 hk
+      · rcases Nat.lt_or_ge d 22855 with hx91_93 | hx91_93
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 25 ∧ d = 22605 + 10 * k := ⟨(d - 22605) / 10, by omega, by omega⟩
+          exact run_sound _ 22605 k c7_91 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 25 ∧ d = 22855 + 10 * k := ⟨(d - 22855) / 10, by omega, by omega⟩
+          exact run_sound _ 22855 k c7_92 hk
+    · rcases Nat.lt_or_ge d 23365 with hx93_96 | hx93_96
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 26 ∧ d = 23105 + 10 * k := ⟨(d - 23105) / 10, by omega, by omega⟩
+        exact run_sound _ 23105 k c7_93 hk
+      · rcases Nat.lt_or_ge d 23635 with hx94_96 | hx94_96
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 27 ∧ d = 23365 + 10 * k := ⟨(d - 23365) / 10, by omega, by omega⟩
+          exact run_sound _ 23365 k c7_94 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 28 ∧ d = 23635 + 10 * k := ⟨(d - 23635) / 10, by omega, by omega⟩
+          exact run_sound _ 23635 k c7_95 hk
+
+private theorem q7_8 {d : ℕ} (hd10 : d % 10 = 5) (hl : 23915 ≤ d) (hd : d < 28035) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 25845 with hx96_108 | hx96_108
+  · rcases Nat.lt_or_ge d 24815 with hx96_102 | hx96_102
+    · rcases Nat.lt_or_ge d 24205 with hx96_99 | hx96_99
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 29 ∧ d = 23915 + 10 * k := ⟨(d - 23915) / 10, by omega, by omega⟩
+        exact run_sound _ 23915 k c7_96 hk
+      · rcases Nat.lt_or_ge d 24505 with hx97_99 | hx97_99
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 30 ∧ d = 24205 + 10 * k := ⟨(d - 24205) / 10, by omega, by omega⟩
+          exact run_sound _ 24205 k c7_97 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 31 ∧ d = 24505 + 10 * k := ⟨(d - 24505) / 10, by omega, by omega⟩
+          exact run_sound _ 24505 k c7_98 hk
+    · rcases Nat.lt_or_ge d 25145 with hx99_102 | hx99_102
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 33 ∧ d = 24815 + 10 * k := ⟨(d - 24815) / 10, by omega, by omega⟩
+        exact run_sound _ 24815 k c7_99 hk
+      · rcases Nat.lt_or_ge d 25485 with hx100_102 | hx100_102
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 34 ∧ d = 25145 + 10 * k := ⟨(d - 25145) / 10, by omega, by omega⟩
+          exact run_sound _ 25145 k c7_100 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 36 ∧ d = 25485 + 10 * k := ⟨(d - 25485) / 10, by omega, by omega⟩
+          exact run_sound _ 25485 k c7_101 hk
+  · rcases Nat.lt_or_ge d 27045 with hx102_108 | hx102_108
+    · rcases Nat.lt_or_ge d 26225 with hx102_105 | hx102_105
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 38 ∧ d = 25845 + 10 * k := ⟨(d - 25845) / 10, by omega, by omega⟩
+        exact run_sound _ 25845 k c7_102 hk
+      · rcases Nat.lt_or_ge d 26625 with hx103_105 | hx103_105
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 40 ∧ d = 26225 + 10 * k := ⟨(d - 26225) / 10, by omega, by omega⟩
+          exact run_sound _ 26225 k c7_103 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 42 ∧ d = 26625 + 10 * k := ⟨(d - 26625) / 10, by omega, by omega⟩
+          exact run_sound _ 26625 k c7_104 hk
+    · rcases Nat.lt_or_ge d 27485 with hx105_108 | hx105_108
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 44 ∧ d = 27045 + 10 * k := ⟨(d - 27045) / 10, by omega, by omega⟩
+        exact run_sound _ 27045 k c7_105 hk
+      · rcases Nat.lt_or_ge d 27955 with hx106_108 | hx106_108
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 47 ∧ d = 27485 + 10 * k := ⟨(d - 27485) / 10, by omega, by omega⟩
+          exact run_sound _ 27485 k c7_106 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 8 ∧ d = 27955 + 10 * k := ⟨(d - 27955) / 10, by omega, by omega⟩
+          exact run_sound _ 27955 k c7_107 hk
+
+private theorem q7_9 {d : ℕ} (hd10 : d % 10 = 5) (hl : 28035 ≤ d) (hd : d < 35395) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 31555 with hx108_120 | hx108_120
+  · rcases Nat.lt_or_ge d 29655 with hx108_114 | hx108_114
+    · rcases Nat.lt_or_ge d 28535 with hx108_111 | hx108_111
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 50 ∧ d = 28035 + 10 * k := ⟨(d - 28035) / 10, by omega, by omega⟩
+        exact run_sound _ 28035 k c7_108 hk
+      · rcases Nat.lt_or_ge d 29075 with hx109_111 | hx109_111
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 54 ∧ d = 28535 + 10 * k := ⟨(d - 28535) / 10, by omega, by omega⟩
+          exact run_sound _ 28535 k c7_109 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 58 ∧ d = 29075 + 10 * k := ⟨(d - 29075) / 10, by omega, by omega⟩
+          exact run_sound _ 29075 k c7_110 hk
+    · rcases Nat.lt_or_ge d 30275 with hx111_114 | hx111_114
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 62 ∧ d = 29655 + 10 * k := ⟨(d - 29655) / 10, by omega, by omega⟩
+        exact run_sound _ 29655 k c7_111 hk
+      · rcases Nat.lt_or_ge d 30915 with hx112_114 | hx112_114
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 30275 + 10 * k := ⟨(d - 30275) / 10, by omega, by omega⟩
+          exact run_sound _ 30275 k c7_112 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 30915 + 10 * k := ⟨(d - 30915) / 10, by omega, by omega⟩
+          exact run_sound _ 30915 k c7_113 hk
+  · rcases Nat.lt_or_ge d 33475 with hx114_120 | hx114_120
+    · rcases Nat.lt_or_ge d 32195 with hx114_117 | hx114_117
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 31555 + 10 * k := ⟨(d - 31555) / 10, by omega, by omega⟩
+        exact run_sound _ 31555 k c7_114 hk
+      · rcases Nat.lt_or_ge d 32835 with hx115_117 | hx115_117
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 32195 + 10 * k := ⟨(d - 32195) / 10, by omega, by omega⟩
+          exact run_sound _ 32195 k c7_115 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 32835 + 10 * k := ⟨(d - 32835) / 10, by omega, by omega⟩
+          exact run_sound _ 32835 k c7_116 hk
+    · rcases Nat.lt_or_ge d 34115 with hx117_120 | hx117_120
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 33475 + 10 * k := ⟨(d - 33475) / 10, by omega, by omega⟩
+        exact run_sound _ 33475 k c7_117 hk
+      · rcases Nat.lt_or_ge d 34755 with hx118_120 | hx118_120
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 34115 + 10 * k := ⟨(d - 34115) / 10, by omega, by omega⟩
+          exact run_sound _ 34115 k c7_118 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 34755 + 10 * k := ⟨(d - 34755) / 10, by omega, by omega⟩
+          exact run_sound _ 34755 k c7_119 hk
+
+private theorem q7_10 {d : ℕ} (hd10 : d % 10 = 5) (hl : 35395 ≤ d) (hd : d < 43075) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 39235 with hx120_132 | hx120_132
+  · rcases Nat.lt_or_ge d 37315 with hx120_126 | hx120_126
+    · rcases Nat.lt_or_ge d 36035 with hx120_123 | hx120_123
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 35395 + 10 * k := ⟨(d - 35395) / 10, by omega, by omega⟩
+        exact run_sound _ 35395 k c7_120 hk
+      · rcases Nat.lt_or_ge d 36675 with hx121_123 | hx121_123
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 36035 + 10 * k := ⟨(d - 36035) / 10, by omega, by omega⟩
+          exact run_sound _ 36035 k c7_121 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 36675 + 10 * k := ⟨(d - 36675) / 10, by omega, by omega⟩
+          exact run_sound _ 36675 k c7_122 hk
+    · rcases Nat.lt_or_ge d 37955 with hx123_126 | hx123_126
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 37315 + 10 * k := ⟨(d - 37315) / 10, by omega, by omega⟩
+        exact run_sound _ 37315 k c7_123 hk
+      · rcases Nat.lt_or_ge d 38595 with hx124_126 | hx124_126
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 37955 + 10 * k := ⟨(d - 37955) / 10, by omega, by omega⟩
+          exact run_sound _ 37955 k c7_124 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 38595 + 10 * k := ⟨(d - 38595) / 10, by omega, by omega⟩
+          exact run_sound _ 38595 k c7_125 hk
+  · rcases Nat.lt_or_ge d 41155 with hx126_132 | hx126_132
+    · rcases Nat.lt_or_ge d 39875 with hx126_129 | hx126_129
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 39235 + 10 * k := ⟨(d - 39235) / 10, by omega, by omega⟩
+        exact run_sound _ 39235 k c7_126 hk
+      · rcases Nat.lt_or_ge d 40515 with hx127_129 | hx127_129
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 39875 + 10 * k := ⟨(d - 39875) / 10, by omega, by omega⟩
+          exact run_sound _ 39875 k c7_127 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 40515 + 10 * k := ⟨(d - 40515) / 10, by omega, by omega⟩
+          exact run_sound _ 40515 k c7_128 hk
+    · rcases Nat.lt_or_ge d 41795 with hx129_132 | hx129_132
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 41155 + 10 * k := ⟨(d - 41155) / 10, by omega, by omega⟩
+        exact run_sound _ 41155 k c7_129 hk
+      · rcases Nat.lt_or_ge d 42435 with hx130_132 | hx130_132
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 41795 + 10 * k := ⟨(d - 41795) / 10, by omega, by omega⟩
+          exact run_sound _ 41795 k c7_130 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 42435 + 10 * k := ⟨(d - 42435) / 10, by omega, by omega⟩
+          exact run_sound _ 42435 k c7_131 hk
+
+private theorem q7_11 {d : ℕ} (hd10 : d % 10 = 5) (hl : 43075 ≤ d) (hd : d < 50755) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 46915 with hx132_144 | hx132_144
+  · rcases Nat.lt_or_ge d 44995 with hx132_138 | hx132_138
+    · rcases Nat.lt_or_ge d 43715 with hx132_135 | hx132_135
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 43075 + 10 * k := ⟨(d - 43075) / 10, by omega, by omega⟩
+        exact run_sound _ 43075 k c7_132 hk
+      · rcases Nat.lt_or_ge d 44355 with hx133_135 | hx133_135
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 43715 + 10 * k := ⟨(d - 43715) / 10, by omega, by omega⟩
+          exact run_sound _ 43715 k c7_133 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 44355 + 10 * k := ⟨(d - 44355) / 10, by omega, by omega⟩
+          exact run_sound _ 44355 k c7_134 hk
+    · rcases Nat.lt_or_ge d 45635 with hx135_138 | hx135_138
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 44995 + 10 * k := ⟨(d - 44995) / 10, by omega, by omega⟩
+        exact run_sound _ 44995 k c7_135 hk
+      · rcases Nat.lt_or_ge d 46275 with hx136_138 | hx136_138
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 45635 + 10 * k := ⟨(d - 45635) / 10, by omega, by omega⟩
+          exact run_sound _ 45635 k c7_136 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 46275 + 10 * k := ⟨(d - 46275) / 10, by omega, by omega⟩
+          exact run_sound _ 46275 k c7_137 hk
+  · rcases Nat.lt_or_ge d 48835 with hx138_144 | hx138_144
+    · rcases Nat.lt_or_ge d 47555 with hx138_141 | hx138_141
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 46915 + 10 * k := ⟨(d - 46915) / 10, by omega, by omega⟩
+        exact run_sound _ 46915 k c7_138 hk
+      · rcases Nat.lt_or_ge d 48195 with hx139_141 | hx139_141
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 47555 + 10 * k := ⟨(d - 47555) / 10, by omega, by omega⟩
+          exact run_sound _ 47555 k c7_139 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 48195 + 10 * k := ⟨(d - 48195) / 10, by omega, by omega⟩
+          exact run_sound _ 48195 k c7_140 hk
+    · rcases Nat.lt_or_ge d 49475 with hx141_144 | hx141_144
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 48835 + 10 * k := ⟨(d - 48835) / 10, by omega, by omega⟩
+        exact run_sound _ 48835 k c7_141 hk
+      · rcases Nat.lt_or_ge d 50115 with hx142_144 | hx142_144
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 49475 + 10 * k := ⟨(d - 49475) / 10, by omega, by omega⟩
+          exact run_sound _ 49475 k c7_142 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 50115 + 10 * k := ⟨(d - 50115) / 10, by omega, by omega⟩
+          exact run_sound _ 50115 k c7_143 hk
+
+private theorem q7_12 {d : ℕ} (hd10 : d % 10 = 5) (hl : 50755 ≤ d) (hd : d < 58435) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 54595 with hx144_156 | hx144_156
+  · rcases Nat.lt_or_ge d 52675 with hx144_150 | hx144_150
+    · rcases Nat.lt_or_ge d 51395 with hx144_147 | hx144_147
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 50755 + 10 * k := ⟨(d - 50755) / 10, by omega, by omega⟩
+        exact run_sound _ 50755 k c7_144 hk
+      · rcases Nat.lt_or_ge d 52035 with hx145_147 | hx145_147
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 51395 + 10 * k := ⟨(d - 51395) / 10, by omega, by omega⟩
+          exact run_sound _ 51395 k c7_145 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 52035 + 10 * k := ⟨(d - 52035) / 10, by omega, by omega⟩
+          exact run_sound _ 52035 k c7_146 hk
+    · rcases Nat.lt_or_ge d 53315 with hx147_150 | hx147_150
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 52675 + 10 * k := ⟨(d - 52675) / 10, by omega, by omega⟩
+        exact run_sound _ 52675 k c7_147 hk
+      · rcases Nat.lt_or_ge d 53955 with hx148_150 | hx148_150
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 53315 + 10 * k := ⟨(d - 53315) / 10, by omega, by omega⟩
+          exact run_sound _ 53315 k c7_148 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 53955 + 10 * k := ⟨(d - 53955) / 10, by omega, by omega⟩
+          exact run_sound _ 53955 k c7_149 hk
+  · rcases Nat.lt_or_ge d 56515 with hx150_156 | hx150_156
+    · rcases Nat.lt_or_ge d 55235 with hx150_153 | hx150_153
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 54595 + 10 * k := ⟨(d - 54595) / 10, by omega, by omega⟩
+        exact run_sound _ 54595 k c7_150 hk
+      · rcases Nat.lt_or_ge d 55875 with hx151_153 | hx151_153
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 55235 + 10 * k := ⟨(d - 55235) / 10, by omega, by omega⟩
+          exact run_sound _ 55235 k c7_151 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 55875 + 10 * k := ⟨(d - 55875) / 10, by omega, by omega⟩
+          exact run_sound _ 55875 k c7_152 hk
+    · rcases Nat.lt_or_ge d 57155 with hx153_156 | hx153_156
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 56515 + 10 * k := ⟨(d - 56515) / 10, by omega, by omega⟩
+        exact run_sound _ 56515 k c7_153 hk
+      · rcases Nat.lt_or_ge d 57795 with hx154_156 | hx154_156
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 57155 + 10 * k := ⟨(d - 57155) / 10, by omega, by omega⟩
+          exact run_sound _ 57155 k c7_154 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 57795 + 10 * k := ⟨(d - 57795) / 10, by omega, by omega⟩
+          exact run_sound _ 57795 k c7_155 hk
+
+private theorem q7_13 {d : ℕ} (hd10 : d % 10 = 5) (hl : 58435 ≤ d) (hd : d < 66115) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 62275 with hx156_168 | hx156_168
+  · rcases Nat.lt_or_ge d 60355 with hx156_162 | hx156_162
+    · rcases Nat.lt_or_ge d 59075 with hx156_159 | hx156_159
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 58435 + 10 * k := ⟨(d - 58435) / 10, by omega, by omega⟩
+        exact run_sound _ 58435 k c7_156 hk
+      · rcases Nat.lt_or_ge d 59715 with hx157_159 | hx157_159
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 59075 + 10 * k := ⟨(d - 59075) / 10, by omega, by omega⟩
+          exact run_sound _ 59075 k c7_157 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 59715 + 10 * k := ⟨(d - 59715) / 10, by omega, by omega⟩
+          exact run_sound _ 59715 k c7_158 hk
+    · rcases Nat.lt_or_ge d 60995 with hx159_162 | hx159_162
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 60355 + 10 * k := ⟨(d - 60355) / 10, by omega, by omega⟩
+        exact run_sound _ 60355 k c7_159 hk
+      · rcases Nat.lt_or_ge d 61635 with hx160_162 | hx160_162
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 60995 + 10 * k := ⟨(d - 60995) / 10, by omega, by omega⟩
+          exact run_sound _ 60995 k c7_160 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 61635 + 10 * k := ⟨(d - 61635) / 10, by omega, by omega⟩
+          exact run_sound _ 61635 k c7_161 hk
+  · rcases Nat.lt_or_ge d 64195 with hx162_168 | hx162_168
+    · rcases Nat.lt_or_ge d 62915 with hx162_165 | hx162_165
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 62275 + 10 * k := ⟨(d - 62275) / 10, by omega, by omega⟩
+        exact run_sound _ 62275 k c7_162 hk
+      · rcases Nat.lt_or_ge d 63555 with hx163_165 | hx163_165
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 62915 + 10 * k := ⟨(d - 62915) / 10, by omega, by omega⟩
+          exact run_sound _ 62915 k c7_163 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 63555 + 10 * k := ⟨(d - 63555) / 10, by omega, by omega⟩
+          exact run_sound _ 63555 k c7_164 hk
+    · rcases Nat.lt_or_ge d 64835 with hx165_168 | hx165_168
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 64195 + 10 * k := ⟨(d - 64195) / 10, by omega, by omega⟩
+        exact run_sound _ 64195 k c7_165 hk
+      · rcases Nat.lt_or_ge d 65475 with hx166_168 | hx166_168
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 64835 + 10 * k := ⟨(d - 64835) / 10, by omega, by omega⟩
+          exact run_sound _ 64835 k c7_166 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 65475 + 10 * k := ⟨(d - 65475) / 10, by omega, by omega⟩
+          exact run_sound _ 65475 k c7_167 hk
+
+private theorem q7_14 {d : ℕ} (hd10 : d % 10 = 5) (hl : 66115 ≤ d) (hd : d < 73795) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 69955 with hx168_180 | hx168_180
+  · rcases Nat.lt_or_ge d 68035 with hx168_174 | hx168_174
+    · rcases Nat.lt_or_ge d 66755 with hx168_171 | hx168_171
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 66115 + 10 * k := ⟨(d - 66115) / 10, by omega, by omega⟩
+        exact run_sound _ 66115 k c7_168 hk
+      · rcases Nat.lt_or_ge d 67395 with hx169_171 | hx169_171
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 66755 + 10 * k := ⟨(d - 66755) / 10, by omega, by omega⟩
+          exact run_sound _ 66755 k c7_169 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 67395 + 10 * k := ⟨(d - 67395) / 10, by omega, by omega⟩
+          exact run_sound _ 67395 k c7_170 hk
+    · rcases Nat.lt_or_ge d 68675 with hx171_174 | hx171_174
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 68035 + 10 * k := ⟨(d - 68035) / 10, by omega, by omega⟩
+        exact run_sound _ 68035 k c7_171 hk
+      · rcases Nat.lt_or_ge d 69315 with hx172_174 | hx172_174
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 68675 + 10 * k := ⟨(d - 68675) / 10, by omega, by omega⟩
+          exact run_sound _ 68675 k c7_172 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 69315 + 10 * k := ⟨(d - 69315) / 10, by omega, by omega⟩
+          exact run_sound _ 69315 k c7_173 hk
+  · rcases Nat.lt_or_ge d 71875 with hx174_180 | hx174_180
+    · rcases Nat.lt_or_ge d 70595 with hx174_177 | hx174_177
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 69955 + 10 * k := ⟨(d - 69955) / 10, by omega, by omega⟩
+        exact run_sound _ 69955 k c7_174 hk
+      · rcases Nat.lt_or_ge d 71235 with hx175_177 | hx175_177
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 70595 + 10 * k := ⟨(d - 70595) / 10, by omega, by omega⟩
+          exact run_sound _ 70595 k c7_175 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 71235 + 10 * k := ⟨(d - 71235) / 10, by omega, by omega⟩
+          exact run_sound _ 71235 k c7_176 hk
+    · rcases Nat.lt_or_ge d 72515 with hx177_180 | hx177_180
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 71875 + 10 * k := ⟨(d - 71875) / 10, by omega, by omega⟩
+        exact run_sound _ 71875 k c7_177 hk
+      · rcases Nat.lt_or_ge d 73155 with hx178_180 | hx178_180
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 72515 + 10 * k := ⟨(d - 72515) / 10, by omega, by omega⟩
+          exact run_sound _ 72515 k c7_178 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 73155 + 10 * k := ⟨(d - 73155) / 10, by omega, by omega⟩
+          exact run_sound _ 73155 k c7_179 hk
+
+private theorem q7_15 {d : ℕ} (hd10 : d % 10 = 5) (hl : 73795 ≤ d) (hd : d < 81475) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 77635 with hx180_192 | hx180_192
+  · rcases Nat.lt_or_ge d 75715 with hx180_186 | hx180_186
+    · rcases Nat.lt_or_ge d 74435 with hx180_183 | hx180_183
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 73795 + 10 * k := ⟨(d - 73795) / 10, by omega, by omega⟩
+        exact run_sound _ 73795 k c7_180 hk
+      · rcases Nat.lt_or_ge d 75075 with hx181_183 | hx181_183
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 74435 + 10 * k := ⟨(d - 74435) / 10, by omega, by omega⟩
+          exact run_sound _ 74435 k c7_181 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 75075 + 10 * k := ⟨(d - 75075) / 10, by omega, by omega⟩
+          exact run_sound _ 75075 k c7_182 hk
+    · rcases Nat.lt_or_ge d 76355 with hx183_186 | hx183_186
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 75715 + 10 * k := ⟨(d - 75715) / 10, by omega, by omega⟩
+        exact run_sound _ 75715 k c7_183 hk
+      · rcases Nat.lt_or_ge d 76995 with hx184_186 | hx184_186
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 76355 + 10 * k := ⟨(d - 76355) / 10, by omega, by omega⟩
+          exact run_sound _ 76355 k c7_184 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 76995 + 10 * k := ⟨(d - 76995) / 10, by omega, by omega⟩
+          exact run_sound _ 76995 k c7_185 hk
+  · rcases Nat.lt_or_ge d 79555 with hx186_192 | hx186_192
+    · rcases Nat.lt_or_ge d 78275 with hx186_189 | hx186_189
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 77635 + 10 * k := ⟨(d - 77635) / 10, by omega, by omega⟩
+        exact run_sound _ 77635 k c7_186 hk
+      · rcases Nat.lt_or_ge d 78915 with hx187_189 | hx187_189
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 78275 + 10 * k := ⟨(d - 78275) / 10, by omega, by omega⟩
+          exact run_sound _ 78275 k c7_187 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 78915 + 10 * k := ⟨(d - 78915) / 10, by omega, by omega⟩
+          exact run_sound _ 78915 k c7_188 hk
+    · rcases Nat.lt_or_ge d 80195 with hx189_192 | hx189_192
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 79555 + 10 * k := ⟨(d - 79555) / 10, by omega, by omega⟩
+        exact run_sound _ 79555 k c7_189 hk
+      · rcases Nat.lt_or_ge d 80835 with hx190_192 | hx190_192
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 80195 + 10 * k := ⟨(d - 80195) / 10, by omega, by omega⟩
+          exact run_sound _ 80195 k c7_190 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 80835 + 10 * k := ⟨(d - 80835) / 10, by omega, by omega⟩
+          exact run_sound _ 80835 k c7_191 hk
+
+private theorem q7_16 {d : ℕ} (hd10 : d % 10 = 5) (hl : 81475 ≤ d) (hd : d < 89155) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 85315 with hx192_204 | hx192_204
+  · rcases Nat.lt_or_ge d 83395 with hx192_198 | hx192_198
+    · rcases Nat.lt_or_ge d 82115 with hx192_195 | hx192_195
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 81475 + 10 * k := ⟨(d - 81475) / 10, by omega, by omega⟩
+        exact run_sound _ 81475 k c7_192 hk
+      · rcases Nat.lt_or_ge d 82755 with hx193_195 | hx193_195
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 82115 + 10 * k := ⟨(d - 82115) / 10, by omega, by omega⟩
+          exact run_sound _ 82115 k c7_193 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 82755 + 10 * k := ⟨(d - 82755) / 10, by omega, by omega⟩
+          exact run_sound _ 82755 k c7_194 hk
+    · rcases Nat.lt_or_ge d 84035 with hx195_198 | hx195_198
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 83395 + 10 * k := ⟨(d - 83395) / 10, by omega, by omega⟩
+        exact run_sound _ 83395 k c7_195 hk
+      · rcases Nat.lt_or_ge d 84675 with hx196_198 | hx196_198
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 84035 + 10 * k := ⟨(d - 84035) / 10, by omega, by omega⟩
+          exact run_sound _ 84035 k c7_196 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 84675 + 10 * k := ⟨(d - 84675) / 10, by omega, by omega⟩
+          exact run_sound _ 84675 k c7_197 hk
+  · rcases Nat.lt_or_ge d 87235 with hx198_204 | hx198_204
+    · rcases Nat.lt_or_ge d 85955 with hx198_201 | hx198_201
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 85315 + 10 * k := ⟨(d - 85315) / 10, by omega, by omega⟩
+        exact run_sound _ 85315 k c7_198 hk
+      · rcases Nat.lt_or_ge d 86595 with hx199_201 | hx199_201
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 85955 + 10 * k := ⟨(d - 85955) / 10, by omega, by omega⟩
+          exact run_sound _ 85955 k c7_199 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 86595 + 10 * k := ⟨(d - 86595) / 10, by omega, by omega⟩
+          exact run_sound _ 86595 k c7_200 hk
+    · rcases Nat.lt_or_ge d 87875 with hx201_204 | hx201_204
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 87235 + 10 * k := ⟨(d - 87235) / 10, by omega, by omega⟩
+        exact run_sound _ 87235 k c7_201 hk
+      · rcases Nat.lt_or_ge d 88515 with hx202_204 | hx202_204
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 87875 + 10 * k := ⟨(d - 87875) / 10, by omega, by omega⟩
+          exact run_sound _ 87875 k c7_202 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 88515 + 10 * k := ⟨(d - 88515) / 10, by omega, by omega⟩
+          exact run_sound _ 88515 k c7_203 hk
+
+private theorem q7_17 {d : ℕ} (hd10 : d % 10 = 5) (hl : 89155 ≤ d) (hd : d < 96835) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 92995 with hx204_216 | hx204_216
+  · rcases Nat.lt_or_ge d 91075 with hx204_210 | hx204_210
+    · rcases Nat.lt_or_ge d 89795 with hx204_207 | hx204_207
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 89155 + 10 * k := ⟨(d - 89155) / 10, by omega, by omega⟩
+        exact run_sound _ 89155 k c7_204 hk
+      · rcases Nat.lt_or_ge d 90435 with hx205_207 | hx205_207
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 89795 + 10 * k := ⟨(d - 89795) / 10, by omega, by omega⟩
+          exact run_sound _ 89795 k c7_205 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 90435 + 10 * k := ⟨(d - 90435) / 10, by omega, by omega⟩
+          exact run_sound _ 90435 k c7_206 hk
+    · rcases Nat.lt_or_ge d 91715 with hx207_210 | hx207_210
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 91075 + 10 * k := ⟨(d - 91075) / 10, by omega, by omega⟩
+        exact run_sound _ 91075 k c7_207 hk
+      · rcases Nat.lt_or_ge d 92355 with hx208_210 | hx208_210
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 91715 + 10 * k := ⟨(d - 91715) / 10, by omega, by omega⟩
+          exact run_sound _ 91715 k c7_208 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 92355 + 10 * k := ⟨(d - 92355) / 10, by omega, by omega⟩
+          exact run_sound _ 92355 k c7_209 hk
+  · rcases Nat.lt_or_ge d 94915 with hx210_216 | hx210_216
+    · rcases Nat.lt_or_ge d 93635 with hx210_213 | hx210_213
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 92995 + 10 * k := ⟨(d - 92995) / 10, by omega, by omega⟩
+        exact run_sound _ 92995 k c7_210 hk
+      · rcases Nat.lt_or_ge d 94275 with hx211_213 | hx211_213
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 93635 + 10 * k := ⟨(d - 93635) / 10, by omega, by omega⟩
+          exact run_sound _ 93635 k c7_211 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 94275 + 10 * k := ⟨(d - 94275) / 10, by omega, by omega⟩
+          exact run_sound _ 94275 k c7_212 hk
+    · rcases Nat.lt_or_ge d 95555 with hx213_216 | hx213_216
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 94915 + 10 * k := ⟨(d - 94915) / 10, by omega, by omega⟩
+        exact run_sound _ 94915 k c7_213 hk
+      · rcases Nat.lt_or_ge d 96195 with hx214_216 | hx214_216
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 95555 + 10 * k := ⟨(d - 95555) / 10, by omega, by omega⟩
+          exact run_sound _ 95555 k c7_214 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 96195 + 10 * k := ⟨(d - 96195) / 10, by omega, by omega⟩
+          exact run_sound _ 96195 k c7_215 hk
+
+private theorem q7_18 {d : ℕ} (hd10 : d % 10 = 5) (hl : 96835 ≤ d) (hd : d < 104515) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 100675 with hx216_228 | hx216_228
+  · rcases Nat.lt_or_ge d 98755 with hx216_222 | hx216_222
+    · rcases Nat.lt_or_ge d 97475 with hx216_219 | hx216_219
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 96835 + 10 * k := ⟨(d - 96835) / 10, by omega, by omega⟩
+        exact run_sound _ 96835 k c7_216 hk
+      · rcases Nat.lt_or_ge d 98115 with hx217_219 | hx217_219
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 97475 + 10 * k := ⟨(d - 97475) / 10, by omega, by omega⟩
+          exact run_sound _ 97475 k c7_217 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 98115 + 10 * k := ⟨(d - 98115) / 10, by omega, by omega⟩
+          exact run_sound _ 98115 k c7_218 hk
+    · rcases Nat.lt_or_ge d 99395 with hx219_222 | hx219_222
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 98755 + 10 * k := ⟨(d - 98755) / 10, by omega, by omega⟩
+        exact run_sound _ 98755 k c7_219 hk
+      · rcases Nat.lt_or_ge d 100035 with hx220_222 | hx220_222
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 99395 + 10 * k := ⟨(d - 99395) / 10, by omega, by omega⟩
+          exact run_sound _ 99395 k c7_220 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 100035 + 10 * k := ⟨(d - 100035) / 10, by omega, by omega⟩
+          exact run_sound _ 100035 k c7_221 hk
+  · rcases Nat.lt_or_ge d 102595 with hx222_228 | hx222_228
+    · rcases Nat.lt_or_ge d 101315 with hx222_225 | hx222_225
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 100675 + 10 * k := ⟨(d - 100675) / 10, by omega, by omega⟩
+        exact run_sound _ 100675 k c7_222 hk
+      · rcases Nat.lt_or_ge d 101955 with hx223_225 | hx223_225
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 101315 + 10 * k := ⟨(d - 101315) / 10, by omega, by omega⟩
+          exact run_sound _ 101315 k c7_223 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 101955 + 10 * k := ⟨(d - 101955) / 10, by omega, by omega⟩
+          exact run_sound _ 101955 k c7_224 hk
+    · rcases Nat.lt_or_ge d 103235 with hx225_228 | hx225_228
+      · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 102595 + 10 * k := ⟨(d - 102595) / 10, by omega, by omega⟩
+        exact run_sound _ 102595 k c7_225 hk
+      · rcases Nat.lt_or_ge d 103875 with hx226_228 | hx226_228
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 103235 + 10 * k := ⟨(d - 103235) / 10, by omega, by omega⟩
+          exact run_sound _ 103235 k c7_226 hk
+        · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 103875 + 10 * k := ⟨(d - 103875) / 10, by omega, by omega⟩
+          exact run_sound _ 103875 k c7_227 hk
+
+private theorem q7_19 {d : ℕ} (hd10 : d % 10 = 5) (hl : 104515 ≤ d) (hd : d < 105635) :
+    ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+  rcases Nat.lt_or_ge d 105155 with hx228_230 | hx228_230
+  · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 64 ∧ d = 104515 + 10 * k := ⟨(d - 104515) / 10, by omega, by omega⟩
+    exact run_sound _ 104515 k c7_228 hk
+  · obtain ⟨k, hk, rfl⟩ : ∃ k, k < 48 ∧ d = 105155 + 10 * k := ⟨(d - 105155) / 10, by omega, by omega⟩
+    exact run_sound _ 105155 k c7_229 hk
+
+theorem r7 {a d : ℕ} (ha : 1 ≤ a) (hd10 : d % 10 = 5) (ha5 : a % 5 ≠ 0)
+    (hw : 4 * a ≤ ((7 - 1) * d - 1) ^ 2) (h1 : 10 ^ 32 ≤ pr 7 a d) (h2 : pr 7 a d < 10 ^ 33) (hdl : 10005 ≤ d) :
+    ¬ IsPalindrome (pr 7 a d) := by
+  have hd : d < 105635 := step_lt ha (by decide +kernel) h2
+  have key : ∃ S T w, rowb (g7 d) 7 S T d cl7 w = true := by
+    rcases Nat.lt_or_ge d 35395 with hx0_20 | hx0_20
+    · rcases Nat.lt_or_ge d 17045 with hx0_10 | hx0_10
+      · rcases Nat.lt_or_ge d 12585 with hx0_5 | hx0_5
+        · rcases Nat.lt_or_ge d 11265 with hx0_2 | hx0_2
+          · exact q7_0 hd10 (by omega) (by omega)
+          · exact q7_1 hd10 (by omega) (by omega)
+        · rcases Nat.lt_or_ge d 13965 with hx2_5 | hx2_5
+          · exact q7_2 hd10 (by omega) (by omega)
+          · rcases Nat.lt_or_ge d 15435 with hx3_5 | hx3_5
+            · exact q7_3 hd10 (by omega) (by omega)
+            · exact q7_4 hd10 (by omega) (by omega)
+      · rcases Nat.lt_or_ge d 21045 with hx5_10 | hx5_10
+        · rcases Nat.lt_or_ge d 18865 with hx5_7 | hx5_7
+          · exact q7_5 hd10 (by omega) (by omega)
+          · exact q7_6 hd10 (by omega) (by omega)
+        · rcases Nat.lt_or_ge d 23915 with hx7_10 | hx7_10
+          · exact q7_7 hd10 (by omega) (by omega)
+          · rcases Nat.lt_or_ge d 28035 with hx8_10 | hx8_10
+            · exact q7_8 hd10 (by omega) (by omega)
+            · exact q7_9 hd10 (by omega) (by omega)
+    · rcases Nat.lt_or_ge d 73795 with hx10_20 | hx10_20
+      · rcases Nat.lt_or_ge d 50755 with hx10_15 | hx10_15
+        · rcases Nat.lt_or_ge d 43075 with hx10_12 | hx10_12
+          · exact q7_10 hd10 (by omega) (by omega)
+          · exact q7_11 hd10 (by omega) (by omega)
+        · rcases Nat.lt_or_ge d 58435 with hx12_15 | hx12_15
+          · exact q7_12 hd10 (by omega) (by omega)
+          · rcases Nat.lt_or_ge d 66115 with hx13_15 | hx13_15
+            · exact q7_13 hd10 (by omega) (by omega)
+            · exact q7_14 hd10 (by omega) (by omega)
+      · rcases Nat.lt_or_ge d 89155 with hx15_20 | hx15_20
+        · rcases Nat.lt_or_ge d 81475 with hx15_17 | hx15_17
+          · exact q7_15 hd10 (by omega) (by omega)
+          · exact q7_16 hd10 (by omega) (by omega)
+        · rcases Nat.lt_or_ge d 96835 with hx17_20 | hx17_20
+          · exact q7_17 hd10 (by omega) (by omega)
+          · rcases Nat.lt_or_ge d 104515 with hx18_20 | hx18_20
+            · exact q7_18 hd10 (by omega) (by omega)
+            · exact q7_19 hd10 (by omega) (by omega)
+  obtain ⟨S, T, w, hrow⟩ := key
+  exact fin_sound e7 cov7 hrow (by decide) (by decide) ha hd10 ha5 hw h1 h2
+
+theorem result : OMA.R_mse_3206134_R1_H2_R1_H3_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.H2 := by
+  intro a d ha hd10 ha5 hw hs P h1 h2 hpal
+  change 10 ^ 32 ≤ ∏ i ∈ range 7, (a + i * d) at h1
+  change ∏ i ∈ range 7, (a + i * d) < 10 ^ 33 at h2
+  change IsPalindrome (∏ i ∈ range 7, (a + i * d)) at hpal
+  rw [← pr_eq] at h1 h2 hpal
+  exact r7 ha hd10 ha5 hw h1 h2 hs hpal
+
+end OMA.P_mse_3206134_R1_H2_R1_H3_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1_H2
+
+theorem OMA.solution : OMA.R_mse_3206134_R1_H2_R1_H3_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1.H2 :=
+  OMA.P_mse_3206134_R1_H2_R1_H3_R1_H4_R1_H3_R1_H4_R1_H4_R1_H4_R1_H2.result
