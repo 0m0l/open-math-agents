@@ -1,532 +1,289 @@
 import OMAStatements.S_mo_79194
-import Mathlib
+import Mathlib.Algebra.Ring.Int.Defs
+
 -- Credit: @pankajarm
 
-namespace OMA.S_mo_79194
+open OMA.S_mo_79194
 
-theorem x79_part2 (E₁ B₁ E₂ B₂ N L : Type)
-       [TopologicalSpace E₁] [TopologicalSpace B₁]
-       [TopologicalSpace E₂] [TopologicalSpace B₂]
-       [TopologicalSpace N] [TopologicalSpace L]
-       (p₁ : E₁ → B₁) (p₂ : E₂ → B₂) (pN : N → L)
-       (f₁ : E₁ → N) (fB₁ : B₁ → L) (f₂ : E₂ → N) (fB₂ : B₂ → L)
-       (hf₁ : IsBundleHom p₁ pN f₁ fB₁) (hf₂ : IsBundleHom p₂ pN f₂ fB₂)
-       (hc₁ : Continuous p₁) (hc₂ : Continuous p₂) :
-       Continuous (bundlePullbackProj hf₁.2.2 hf₂.2.2) ∧
-       ∀ (W C : Type) [TopologicalSpace W] [TopologicalSpace C]
-         (q : W → C) (g₁ : W → E₁) (gB₁ : C → B₁) (g₂ : W → E₂) (gB₂ : C → B₂),
-         IsBundleHom q p₁ g₁ gB₁ → IsBundleHom q p₂ g₂ gB₂ →
-         (∀ w, f₁ (g₁ w) = f₂ (g₂ w)) → (∀ c, fB₁ (gB₁ c) = fB₂ (gB₂ c)) →
-         ∃! (h : (W → PullbackSpace f₁ f₂) × (C → PullbackSpace fB₁ fB₂)),
-           IsBundleHom q (bundlePullbackProj hf₁.2.2 hf₂.2.2) h.1 h.2 ∧
-           (∀ w, (h.1 w).1.1 = g₁ w) ∧ (∀ w, (h.1 w).1.2 = g₂ w) ∧
-           (∀ c, (h.2 c).1.1 = gB₁ c) ∧ (∀ c, (h.2 c).1.2 = gB₂ c) := by
-  refine ⟨?_, ?_⟩
-  · unfold bundlePullbackProj
-    exact Continuous.subtype_mk ((hc₁.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-      (hc₂.comp (continuous_snd.comp continuous_subtype_val))) _
-  intro W C _ _ q g₁ gB₁ g₂ gB₂ hg₁ hg₂ hw hc
-  refine ⟨(fun w => ⟨(g₁ w, g₂ w), hw w⟩, fun c => ⟨(gB₁ c, gB₂ c), hc c⟩), ⟨⟨?_, ?_, ?_⟩,
-    fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩, ?_⟩
-  · exact Continuous.subtype_mk (hg₁.1.prodMk hg₂.1) _
-  · exact Continuous.subtype_mk (hg₁.2.1.prodMk hg₂.2.1) _
-  · intro w
-    apply Subtype.ext
-    simp only [bundlePullbackProj]
-    rw [hg₁.2.2 w, hg₂.2.2 w]
-  · rintro ⟨h1, h2⟩ ⟨_, e1, e2, e3, e4⟩
-    simp only at e1 e2 e3 e4
-    refine Prod.ext (funext fun w => Subtype.ext (Prod.ext (e1 w) (e2 w)))
-      (funext fun c => Subtype.ext (Prod.ext (e3 c) (e4 c)))
+namespace OMA.P_mo_79194
 
-theorem x79_univ1 (M₁ M₂ N : Type)
-       [TopologicalSpace M₁] [TopologicalSpace M₂] [TopologicalSpace N]
-       (p₁ : M₁ → N) (p₂ : M₂ → N) :
-       (∀ (T : Type) [TopologicalSpace T] (g₁ : T → M₁) (g₂ : T → M₂),
-         Continuous g₁ → Continuous g₂ → (∀ t, p₁ (g₁ t) = p₂ (g₂ t)) →
-         ∃! (h : T → PullbackSpace p₁ p₂),
-           Continuous h ∧ (∀ t, (h t).1.1 = g₁ t) ∧ (∀ t, (h t).1.2 = g₂ t)) := by
-  intro T _ g₁ g₂ hg₁ hg₂ ht
-  refine ⟨fun t => ⟨(g₁ t, g₂ t), ht t⟩, ⟨Continuous.subtype_mk (hg₁.prodMk hg₂) _,
-    fun _ => rfl, fun _ => rfl⟩, ?_⟩
-  rintro h ⟨_, e1, e2⟩
-  exact funext fun t => Subtype.ext (Prod.ext (e1 t) (e2 t))
+lemma chartBase {E B V : Type} {p : E → B} {U : Set B}
+    {φ : {e : E // p e ∈ U} → U × V} {ψ : U × V → {e : E // p e ∈ U}}
+    (r : ∀ y, φ (ψ y) = y) (b : ∀ x, (φ x).1.1 = p x.1) (y : U × V) :
+    p (ψ y).1 = y.1.1 := by rw [← b, r]
 
-theorem x79_part3a (K : Type) [CommRing K] [TopologicalSpace K]
-       (h01 : (0 : K) ≠ 1) (hdom : ∀ x y : K, x * y = 0 → x = 0 ∨ y = 0)
-       (hmul : Continuous (fun p : K × K => p.1 * p.2)) (hopen : ¬ IsOpen ({(0 : K)} : Set K)) :
-       let f₁ : K × K → K × K := fun p => (p.1, p.1 * p.2)
-       let f₂ : K × Unit → K × K := fun p => (p.1, 0)
-       IsBundleHom Prod.fst Prod.fst f₁ id ∧ IsBundleHom Prod.fst Prod.fst f₂ id ∧
-       ∀ (F : Type) [TopologicalSpace F],
-         ¬ IsLocTrivBundle (F := F) (fun q : PullbackSpace f₁ f₂ => q.1.1.1) := by
-  intro f₁ f₂
-  refine ⟨⟨continuous_fst.prodMk hmul, continuous_id, fun _ => rfl⟩,
-    ⟨continuous_fst.prodMk continuous_const, continuous_id, fun _ => rfl⟩, ?_⟩
-  intro F _ hloc
-  obtain ⟨U, hU, h0U, φ, ψ, _, _, hl, hr, hp⟩ := hloc.2 0
-  have hx : ∃ x ∈ U, x ≠ 0 := by
-    by_contra hcon
-    push_neg at hcon
-    apply hopen
-    have : U = {0} := by
-      ext y; constructor
-      · intro hy; exact hcon y hy
-      · intro hy; rw [Set.mem_singleton_iff.1 hy]; exact h0U
-    rw [← this]; exact hU
-  obtain ⟨x, hxU, hx0⟩ := hx
-  -- fiber over x is a singleton
-  have hfib : ∀ y : U × F, y.1.1 = x →
-      (ψ y).1.1.1.1 = x ∧ (ψ y).1.1.1.2 = 0 ∧ (ψ y).1.1.2.1 = x := by
-    intro y hy
-    have h1 : (φ (ψ y)).1.1 = (ψ y).1.1.1.1 := hp (ψ y)
-    rw [hr] at h1
-    have hb : (ψ y).1.1.1.1 = x := by rw [← h1, hy]
-    have hq := (ψ y).1.2
-    simp only [f₁, f₂, Prod.mk.injEq] at hq
-    refine ⟨hb, ?_, ?_⟩
-    · rcases hdom _ _ hq.2 with h | h
-      · exact absurd (hb ▸ h) hx0
-      · exact h
-    · rw [← hq.1, hb]
-  have hsub : ∀ a b : F, a = b := by
-    intro a b
-    have ha := hfib (⟨x, hxU⟩, a) rfl
-    have hb := hfib (⟨x, hxU⟩, b) rfl
-    have heq : ψ (⟨x, hxU⟩, a) = ψ (⟨x, hxU⟩, b) := by
-      apply Subtype.ext; apply Subtype.ext
-      refine Prod.ext (Prod.ext (ha.1.trans hb.1.symm) (ha.2.1.trans hb.2.1.symm))
-        (Prod.ext (ha.2.2.trans hb.2.2.symm) rfl)
-    have := congrArg φ heq
-    rw [hr, hr] at this
-    exact (Prod.mk.inj this).2
-  let q : K → {e : PullbackSpace f₁ f₂ // e.1.1.1 ∈ U} := fun v =>
-    ⟨⟨((0, v), (0, ())), by simp [f₁, f₂]⟩, h0U⟩
-  have hq : φ (q 0) = φ (q 1) := by
-    refine Prod.ext (Subtype.ext ?_) (hsub _ _)
-    exact (hp (q 0)).trans (hp (q 1)).symm
-  have := congrArg ψ hq
-  rw [hl, hl] at this
-  have h2 := congrArg (fun e => e.1.1.1.2) this
-  exact h01 h2
-
-theorem x79_part3b : ∃ (K : Type) (_ : CommRing K) (_ : TopologicalSpace K),
-       (0 : K) ≠ 1 ∧ (∀ x y : K, x * y = 0 → x = 0 ∨ y = 0) ∧
-       Continuous (fun p : K × K => p.1 * p.2) ∧ ¬ IsOpen ({(0 : K)} : Set K) := by
-  refine ⟨ℤ, inferInstance, ⊤, by norm_num, fun x y h => mul_eq_zero.mp h, continuous_top, ?_⟩
-  intro h
-  rw [TopologicalSpace.isOpen_top_iff] at h
-  rcases h with h | h
-  · exact (Set.singleton_ne_empty (0 : ℤ)) h
-  · have : (1 : ℤ) ∈ ({0} : Set ℤ) := by rw [h]; trivial
-    simp at this
-
-theorem x79_fp {M₁ M₂ N F₁ F₂ : Type}
-    [TopologicalSpace M₁] [TopologicalSpace M₂] [TopologicalSpace N]
-    [TopologicalSpace F₁] [TopologicalSpace F₂]
-    {p₁ : M₁ → N} {p₂ : M₂ → N} (hc₁ : Continuous p₁) {U₁ U₂ : Set N}
-    (φ₁ : {e // p₁ e ∈ U₁} → U₁ × F₁) (ψ₁ : U₁ × F₁ → {e // p₁ e ∈ U₁})
-    (hφ₁ : Continuous φ₁) (hψ₁ : Continuous ψ₁) (hl₁ : ∀ x, ψ₁ (φ₁ x) = x)
-    (hr₁ : ∀ y, φ₁ (ψ₁ y) = y) (hp₁ : ∀ x, (φ₁ x).1.1 = p₁ x.1)
-    (φ₂ : {e // p₂ e ∈ U₂} → U₂ × F₂) (ψ₂ : U₂ × F₂ → {e // p₂ e ∈ U₂})
-    (hφ₂ : Continuous φ₂) (hψ₂ : Continuous ψ₂) (hl₂ : ∀ x, ψ₂ (φ₂ x) = x)
-    (hr₂ : ∀ y, φ₂ (ψ₂ y) = y) (hp₂ : ∀ x, (φ₂ x).1.1 = p₂ x.1) :
-    ∃ (φ : {q : PullbackSpace p₁ p₂ // pullbackProj q ∈ U₁ ∩ U₂} → ↥(U₁ ∩ U₂) × (F₁ × F₂))
-      (ψ : ↥(U₁ ∩ U₂) × (F₁ × F₂) → {q : PullbackSpace p₁ p₂ // pullbackProj q ∈ U₁ ∩ U₂}),
-      Continuous φ ∧ Continuous ψ ∧ (∀ x, ψ (φ x) = x) ∧ (∀ y, φ (ψ y) = y) ∧
-      (∀ x, (φ x).1.1 = pullbackProj x.1) ∧
-      (∀ y, (ψ y).1.1 = ((ψ₁ (Set.inclusion Set.inter_subset_left y.1, y.2.1)).1,
-        (ψ₂ (Set.inclusion Set.inter_subset_right y.1, y.2.2)).1)) := by
-  have hb₁ : ∀ z, p₁ (ψ₁ z).1 = z.1.1 := fun z => by rw [← hp₁, hr₁]
-  have hb₂ : ∀ z, p₂ (ψ₂ z).1 = z.1.1 := fun z => by rw [← hp₂, hr₂]
-  let φ : {q : PullbackSpace p₁ p₂ // pullbackProj q ∈ U₁ ∩ U₂} → ↥(U₁ ∩ U₂) × (F₁ × F₂) :=
-    fun x => (⟨pullbackProj x.1, x.2⟩, ((φ₁ ⟨x.1.1.1, x.2.1⟩).2,
-      (φ₂ ⟨x.1.1.2, by rw [← x.1.2]; exact x.2.2⟩).2))
-  let ψ : ↥(U₁ ∩ U₂) × (F₁ × F₂) → {q : PullbackSpace p₁ p₂ // pullbackProj q ∈ U₁ ∩ U₂} :=
-    fun y => ⟨⟨((ψ₁ (Set.inclusion Set.inter_subset_left y.1, y.2.1)).1,
-      (ψ₂ (Set.inclusion Set.inter_subset_right y.1, y.2.2)).1), by rw [hb₁, hb₂]⟩,
-      by
-        show p₁ (ψ₁ (Set.inclusion Set.inter_subset_left y.1, y.2.1)).1 ∈ U₁ ∩ U₂
-        rw [hb₁]; exact y.1.2⟩
-  have hcP : Continuous (fun x : {q : PullbackSpace p₁ p₂ // pullbackProj q ∈ U₁ ∩ U₂} =>
-      pullbackProj x.1) :=
-    hc₁.comp (continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val))
-  refine ⟨φ, ψ, ?_, ?_, ?_, ?_, fun x => rfl, fun y => rfl⟩
-  · refine Continuous.prodMk (Continuous.subtype_mk hcP _) (Continuous.prodMk ?_ ?_)
-    · exact continuous_snd.comp (hφ₁.comp (Continuous.subtype_mk
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val)) _))
-    · exact continuous_snd.comp (hφ₂.comp (Continuous.subtype_mk
-        (continuous_snd.comp (continuous_subtype_val.comp continuous_subtype_val)) _))
-  · refine Continuous.subtype_mk (Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _) _
-    · exact continuous_subtype_val.comp (hψ₁.comp (Continuous.prodMk
-        ((continuous_inclusion (Set.inter_subset_left (s := U₁) (t := U₂))).comp continuous_fst)
-        (continuous_fst.comp continuous_snd)))
-    · exact continuous_subtype_val.comp (hψ₂.comp (Continuous.prodMk
-        ((continuous_inclusion (Set.inter_subset_right (s := U₁) (t := U₂))).comp continuous_fst)
-        (continuous_snd.comp continuous_snd)))
+lemma productChart {E D B V W : Type}
+    [TopologicalSpace E] [TopologicalSpace D] [TopologicalSpace B]
+    [TopologicalSpace V] [TopologicalSpace W]
+    {p : E → B} {q : D → B} {U T : Set B}
+    {φ : {e : E // p e ∈ U} → U × V} {ψ : U × V → {e : E // p e ∈ U}}
+    {χ : {d : D // q d ∈ T} → T × W} {ω : T × W → {d : D // q d ∈ T}}
+    (cp : Continuous p) (cφ : Continuous φ) (cψ : Continuous ψ)
+    (lφ : ∀ x, ψ (φ x) = x) (rφ : ∀ y, φ (ψ y) = y) (bφ : ∀ x, (φ x).1.1 = p x.1)
+    (cχ : Continuous χ) (cω : Continuous ω)
+    (lχ : ∀ x, ω (χ x) = x) (rχ : ∀ y, χ (ω y) = y) (bχ : ∀ x, (χ x).1.1 = q x.1) :
+    ∃ (A : {x : PullbackSpace p q // pullbackProj x ∈ U ∩ T} → (U ∩ T : Set B) × (V × W))
+      (Z : (U ∩ T : Set B) × (V × W) → {x : PullbackSpace p q // pullbackProj x ∈ U ∩ T}),
+      Continuous A ∧ Continuous Z ∧ (∀ x, Z (A x) = x) ∧ (∀ y, A (Z y) = y) ∧
+      (∀ x, (A x).1.1 = pullbackProj x.1) ∧
+      ∀ y, (Z y).1.1 = ((ψ (⟨y.1.1, y.1.2.1⟩, y.2.1)).1, (ω (⟨y.1.1, y.1.2.2⟩, y.2.2)).1) := by
+  let A := fun x : {x : PullbackSpace p q // pullbackProj x ∈ U ∩ T} =>
+    ((⟨pullbackProj x.1, x.2⟩ : (U ∩ T : Set B)), (φ ⟨x.1.1.1, x.2.1⟩ |>.2,
+      χ ⟨x.1.1.2, x.1.2 ▸ x.2.2⟩ |>.2))
+  let Z := fun y : (U ∩ T : Set B) × (V × W) =>
+    let e := ψ (⟨y.1.1, y.1.2.1⟩, y.2.1)
+    let d := ω (⟨y.1.1, y.1.2.2⟩, y.2.2)
+    (⟨⟨(e.1, d.1), (chartBase rφ bφ _).trans (chartBase rχ bχ (⟨y.1.1, y.1.2.2⟩, y.2.2)).symm⟩,
+      show p e.1 ∈ U ∩ T from (chartBase rφ bφ _).symm ▸ y.1.2⟩ :
+      {x : PullbackSpace p q // pullbackProj x ∈ U ∩ T})
+  refine ⟨A, Z, ?_, ?_, ?_, ?_, fun _ => rfl, fun _ => rfl⟩
+  · dsimp [A, pullbackProj]; fun_prop
+  · dsimp [Z]; fun_prop
   · intro x
-    apply Subtype.ext; apply Subtype.ext
-    refine Prod.ext ?_ ?_
-    · show (ψ₁ (Set.inclusion Set.inter_subset_left ⟨pullbackProj x.1, x.2⟩,
-        (φ₁ ⟨x.1.1.1, x.2.1⟩).2)).1 = x.1.1.1
-      have e : (Set.inclusion Set.inter_subset_left ⟨pullbackProj x.1, x.2⟩,
-          (φ₁ ⟨x.1.1.1, x.2.1⟩).2) = φ₁ ⟨x.1.1.1, x.2.1⟩ :=
-        Prod.ext (Subtype.ext (by rw [hp₁]; rfl)) rfl
-      rw [e, hl₁]
-    · show (ψ₂ (Set.inclusion Set.inter_subset_right ⟨pullbackProj x.1, x.2⟩,
-        (φ₂ ⟨x.1.1.2, by rw [← x.1.2]; exact x.2.2⟩).2)).1 = x.1.1.2
-      have e : (Set.inclusion Set.inter_subset_right ⟨pullbackProj x.1, x.2⟩,
-          (φ₂ ⟨x.1.1.2, by rw [← x.1.2]; exact x.2.2⟩).2) =
-          φ₂ ⟨x.1.1.2, by rw [← x.1.2]; exact x.2.2⟩ :=
-        Prod.ext (Subtype.ext (by rw [hp₂]; exact x.1.2)) rfl
-      rw [e, hl₂]
+    apply Subtype.ext; apply Subtype.ext; apply Prod.ext
+    · change (ψ (⟨p x.1.1.1, _⟩, (φ ⟨x.1.1.1, _⟩).2)).1 = _
+      have h : (⟨p x.1.1.1, x.2.1⟩ : U) = (φ ⟨x.1.1.1, x.2.1⟩).1 :=
+        Subtype.ext (bφ ⟨x.1.1.1, x.2.1⟩).symm
+      rw [h, Prod.mk.eta, lφ]
+    · change (ω (⟨p x.1.1.1, _⟩, (χ ⟨x.1.1.2, _⟩).2)).1 = _
+      have h : (⟨p x.1.1.1, x.2.2⟩ : T) = (χ ⟨x.1.1.2, x.1.2 ▸ x.2.2⟩).1 :=
+        Subtype.ext (x.1.2.trans (bχ ⟨x.1.1.2, x.1.2 ▸ x.2.2⟩).symm)
+      rw [h, Prod.mk.eta, lχ]
   · intro y
-    refine Prod.ext (Subtype.ext (hb₁ _)) (Prod.ext ?_ ?_)
-    · show (φ₁ ⟨(ψ₁ (Set.inclusion Set.inter_subset_left y.1, y.2.1)).1, _⟩).2 = y.2.1
-      rw [hr₁]
-    · show (φ₂ ⟨(ψ₂ (Set.inclusion Set.inter_subset_right y.1, y.2.2)).1, _⟩).2 = y.2.2
-      rw [hr₂]
+    apply Prod.ext
+    · exact Subtype.ext (chartBase rφ bφ _)
+    · apply Prod.ext
+      · exact congrArg Prod.snd (rφ (⟨y.1.1, y.1.2.1⟩, y.2.1))
+      · have hr := congrArg Prod.snd (rχ (⟨y.1.1, y.1.2.2⟩, y.2.2))
+        exact hr
 
-theorem x79_part1 (M₁ M₂ N F₁ F₂ : Type)
-       [TopologicalSpace M₁] [TopologicalSpace M₂] [TopologicalSpace N]
-       [TopologicalSpace F₁] [TopologicalSpace F₂]
-       (p₁ : M₁ → N) (p₂ : M₂ → N)
-       (h₁ : IsLocTrivBundle (F := F₁) p₁) (h₂ : IsLocTrivBundle (F := F₂) p₂) :
-       IsLocTrivBundle (F := F₁ × F₂) (pullbackProj (f := p₁) (g := p₂)) := by
-  refine ⟨h₁.1.comp (continuous_fst.comp continuous_subtype_val), fun b => ?_⟩
-  obtain ⟨U₁, hU₁, hb₁, φ₁, ψ₁, a1, a2, a3, a4, a5⟩ := h₁.2 b
-  obtain ⟨U₂, hU₂, hb₂, φ₂, ψ₂, c1, c2, c3, c4, c5⟩ := h₂.2 b
-  obtain ⟨φ, ψ, d1, d2, d3, d4, d5, -⟩ :=
-    x79_fp h₁.1 φ₁ ψ₁ a1 a2 a3 a4 a5 φ₂ ψ₂ c1 c2 c3 c4 c5
-  exact ⟨U₁ ∩ U₂, hU₁.inter hU₂, ⟨hb₁, hb₂⟩, φ, ψ, d1, d2, d3, d4, d5⟩
+lemma universal {X Y Z T : Type} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace T]
+    {f : X → Z} {g : Y → Z} (a : T → X) (b : T → Y)
+    (ha : Continuous a) (hb : Continuous b) (h : ∀ t, f (a t) = g (b t)) :
+    ∃! k : T → PullbackSpace f g, Continuous k ∧
+      (∀ t, (k t).1.1 = a t) ∧ (∀ t, (k t).1.2 = b t) := by
+  refine ⟨fun t => ⟨(a t, b t), h t⟩, ⟨by fun_prop, fun _ => rfl, fun _ => rfl⟩, ?_⟩
+  intro k hk
+  exact funext fun t => Subtype.ext (Prod.ext (hk.2.1 t) (hk.2.2 t))
 
-theorem x79_part5 (K : Type) [CommRing K]
-       (M₁ M₂ N L V₁ V₂ : Type)
-       [TopologicalSpace M₁] [TopologicalSpace M₂] [TopologicalSpace N]
-       [TopologicalSpace V₁] [TopologicalSpace V₂]
-       [AddCommMonoid V₁] [Module K V₁]
-       [AddCommMonoid V₂] [Module K V₂]
-       (p₁ : M₁ → N) (zero₁ : N → M₁) (add₁ : M₁ → M₁ → M₁) (smul₁ : K → M₁ → M₁)
-       (p₂ : M₂ → N) (zero₂ : N → M₂) (add₂ : M₂ → M₂ → M₂) (smul₂ : K → M₂ → M₂)
-       (pN : N → L)
-       (hp₁ : IsLocTrivVecBundle K (V := V₁) p₁ zero₁ add₁ smul₁)
-       (hp₂ : IsLocTrivVecBundle K (V := V₂) p₂ zero₂ add₂ smul₂) :
-       (∃ (addW : PullbackSpace p₁ p₂ → PullbackSpace p₁ p₂ → PullbackSpace p₁ p₂),
-         (∀ q₁ q₂, pullbackProj q₁ = pullbackProj q₂ →
-           (addW q₁ q₂).1 = (add₁ q₁.1.1 q₂.1.1, add₂ q₁.1.2 q₂.1.2)) ∧
-         IsLocTrivVecBundle K (V := V₁ × V₂) (pullbackProj (f := p₁) (g := p₂))
-           (whitneyZero zero₁ zero₂ hp₁.2.1 hp₂.2.1)
-           addW
-           (whitneySmul smul₁ smul₂ hp₁.2.2.2.1 hp₂.2.2.2.1)) ∧
-       ∀ (ℓ : L) (n₁ n₂ : N), pN n₁ = ℓ → pN n₂ = ℓ → n₁ ≠ n₂ →
-         ¬ ∃ (z : { q : PullbackSpace p₁ p₂ // pN (pullbackProj q) = ℓ }),
-           ∀ (x : { q : PullbackSpace p₁ p₂ // pN (pullbackProj q) = ℓ }),
-             whitneySmul smul₁ smul₂ hp₁.2.2.2.1 hp₂.2.2.2.1 (0 : K) x.1 = z.1 := by
-  classical
-  refine ⟨?_, ?_⟩
-  · have hadd : ∀ q₁ q₂ : PullbackSpace p₁ p₂, pullbackProj q₁ = pullbackProj q₂ →
-        p₁ (add₁ q₁.1.1 q₂.1.1) = p₂ (add₂ q₁.1.2 q₂.1.2) := by
-      intro q₁ q₂ h
-      have h' : p₁ q₁.1.1 = p₁ q₂.1.1 := h
-      rw [hp₁.2.2.1 _ _ h', hp₂.2.2.1 _ _ (by rw [← q₁.2, ← q₂.2]; exact h'), q₁.2]
-    let addW : PullbackSpace p₁ p₂ → PullbackSpace p₁ p₂ → PullbackSpace p₁ p₂ :=
-      fun q₁ q₂ => if h : pullbackProj q₁ = pullbackProj q₂ then
-        ⟨(add₁ q₁.1.1 q₂.1.1, add₂ q₁.1.2 q₂.1.2), hadd q₁ q₂ h⟩ else q₁
-    have haddW : ∀ q₁ q₂, pullbackProj q₁ = pullbackProj q₂ →
-        (addW q₁ q₂).1 = (add₁ q₁.1.1 q₂.1.1, add₂ q₁.1.2 q₂.1.2) := by
-      intro q₁ q₂ h
-      simp only [addW, dif_pos h]
-    refine ⟨addW, haddW, ?_, ?_, ?_, ?_, ?_⟩
-    · exact hp₁.1.comp (continuous_fst.comp continuous_subtype_val)
-    · intro b; show p₁ (zero₁ b) = b; exact hp₁.2.1 b
-    · intro e₁ e₂ h
-      show p₁ (addW e₁ e₂).1.1 = p₁ e₁.1.1
-      rw [haddW _ _ h]
-      exact hp₁.2.2.1 _ _ h
-    · intro c e
-      show p₁ (smul₁ c e.1.1) = p₁ e.1.1
-      exact hp₁.2.2.2.1 c e.1.1
+lemma obstruction {K : Type} [CommRing K] [TopologicalSpace K]
+    (hne : (0 : K) ≠ 1) (hz : ∀ x y : K, x * y = 0 → x = 0 ∨ y = 0)
+    (ho : ¬ IsOpen ({(0 : K)} : Set K)) (F : Type) [TopologicalSpace F] :
+    ¬ IsLocTrivBundle (F := F)
+      (fun q : PullbackSpace (fun p : K × K => (p.1, p.1 * p.2))
+                            (fun p : K × Unit => (p.1, 0)) => q.1.1.1) := by
+  intro h
+  obtain ⟨U, hU, h0, φ, ψ, _, _, l, r, b⟩ := h.2 0
+  obtain ⟨a, ha, hna⟩ : ∃ a ∈ U, a ≠ 0 := by
+    by_contra! H
+    apply ho
+    convert hU using 1
+    ext x
+    exact ⟨fun e => (Set.mem_singleton_iff.mp e).symm ▸ h0, fun e => H x e⟩
+  let x (v : K) := (⟨⟨((0, v), (0, ())), by simp⟩, h0⟩ :
+    {q : PullbackSpace (fun p : K × K => (p.1, p.1 * p.2))
+      (fun p : K × Unit => (p.1, 0)) // q.1.1.1 ∈ U})
+  have fiber (u v : F) : u = v := by
+    have unique (w : F) : (ψ (⟨a, ha⟩, w)).1.1 = ((a, 0), (a, ())) := by
+      have he := (ψ (⟨a, ha⟩, w)).1.2
+      have hb := chartBase r b (⟨a, ha⟩, w)
+      exact Prod.ext (Prod.ext hb ((hz _ _ (congrArg Prod.snd he)).resolve_left (hb ▸ hna)))
+        (Prod.ext ((congrArg Prod.fst he).symm.trans hb) (Subsingleton.elim _ _))
+    exact congrArg Prod.snd ((r _).symm.trans ((congrArg φ
+      (Subtype.ext (Subtype.ext ((unique u).trans (unique v).symm)))).trans (r _)))
+  have he : φ (x 0) = φ (x 1) :=
+    Prod.ext (Subtype.ext ((b (x 0)).trans (b (x 1)).symm)) (fiber _ _)
+  exact hne (congrArg (fun e => e.1.1.1.2) ((l _).symm.trans ((congrArg ψ he).trans (l _))))
+
+end OMA.P_mo_79194
+
+open OMA.P_mo_79194
+
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_79194.main := by
+  refine ⟨?_, ?_, ⟨?_, ?_⟩, ?_, ?_⟩
+  · intro M₁ M₂ N F₁ F₂ _ _ _ _ _ p q hp hq
+    refine ⟨⟨hp.1.comp (continuous_fst.comp continuous_subtype_val), ?_⟩, fun T _ => universal⟩
+    intro n
+    obtain ⟨U, hU, hn, φ, ψ, cφ, cψ, lφ, rφ, bφ⟩ := hp.2 n
+    obtain ⟨V, hV, hm, χ, ω, cχ, cω, lχ, rχ, bχ⟩ := hq.2 n
+    obtain ⟨A, Z, ca, cz, l, r, b, _⟩ :=
+      productChart hp.1 cφ cψ lφ rφ bφ cχ cω lχ rχ bχ
+    exact ⟨U ∩ V, hU.inter hV, ⟨hn, hm⟩, A, Z, ca, cz, l, r, b⟩
+  · intro E₁ B₁ E₂ B₂ N L _ _ _ _ _ _ p₁ p₂ pN f₁ fB₁ f₂ fB₂ hf₁ hf₂ cp₁ cp₂
+    refine ⟨by unfold bundlePullbackProj; fun_prop, ?_⟩
+    intro W C _ _ q g₁ gB₁ g₂ gB₂ h₁ h₂ ht hb
+    obtain ⟨a, ⟨ca, a₁, a₂⟩, ua⟩ := universal g₁ g₂ h₁.1 h₂.1 ht
+    obtain ⟨b, ⟨cb, b₁, b₂⟩, ub⟩ := universal gB₁ gB₂ h₁.2.1 h₂.2.1 hb
+    refine ⟨(a, b), ⟨⟨ca, cb, ?_⟩, a₁, a₂, b₁, b₂⟩, ?_⟩
+    · intro w
+      apply Subtype.ext; apply Prod.ext
+      · exact (congrArg p₁ (a₁ w)).trans ((h₁.2.2 w).trans (b₁ _).symm)
+      · exact (congrArg p₂ (a₂ w)).trans ((h₂.2.2 w).trans (b₂ _).symm)
+    · rintro ⟨x, y⟩ ⟨⟨cx, cy, _⟩, x₁, x₂, y₁, y₂⟩
+      exact Prod.ext (ua x ⟨cx, x₁, x₂⟩) (ub y ⟨cy, y₁, y₂⟩)
+  · intro K _ _ hne hz cm ho
+    exact ⟨⟨by fun_prop, continuous_id, fun _ => rfl⟩,
+      ⟨by fun_prop, continuous_id, fun _ => rfl⟩, obstruction hne hz ho⟩
+  · refine ⟨Int, inferInstance, ⊤, zero_ne_one, fun x y h => mul_eq_zero.mp h, continuous_top, ?_⟩
+    intro h
+    rcases (TopologicalSpace.isOpen_top_iff _).mp h with h | h
+    · have : (0 : Int) ∈ (∅ : Set Int) := h ▸ Set.mem_singleton 0
+      exact this
+    · have : (1 : Int) ∈ ({0} : Set Int) := h.symm ▸ Set.mem_univ 1
+      exact one_ne_zero (Set.mem_singleton_iff.mp this)
+  · classical
+    intro K _ E₁ B₁ E₂ B₂ N L V W D _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+      p z a s q w d t pN zN aN sN f g j k h₁ hq h₂
+    obtain ⟨⟨⟨cf, cg, fg⟩, fz, fa, fs⟩, ⟨cp, zp, ap, sp, _⟩, _, split⟩ := h₁
+    obtain ⟨⟨cj, ck, jk⟩, jz, ja, js⟩ := h₂
+    obtain ⟨cq, zq, aq, sq, local₂⟩ := hq
+    let P := bundlePullbackProj fg jk
+    let addP (x y : PullbackSpace f j) :=
+      if h : P x = P y then pullbackAdd a d aN fa ja x y
+        (congrArg (fun b => b.1.1) h) (congrArg (fun b => b.1.2) h) else x
+    have add_eq (x y) (h₁ : p x.1.1 = p y.1.1) (h₂ : q x.1.2 = q y.1.2) :
+        addP x y = pullbackAdd a d aN fa ja x y h₁ h₂ := by
+      have h : P x = P y := Subtype.ext (Prod.ext h₁ h₂)
+      simp [addP, h]
+    refine ⟨addP, add_eq, ?_⟩
+    refine ⟨(cp.comp (continuous_fst.comp continuous_subtype_val)).prodMk
+      (cq.comp (continuous_snd.comp continuous_subtype_val)) |>.subtype_mk _,
+      fun b => Subtype.ext (Prod.ext (zp _) (zq _)), ?_,
+      fun c x => Subtype.ext (Prod.ext (sp c x.1.1) (sq c x.1.2)), ?_⟩
+    · intro x y h
+      have h₁ := congrArg (fun b => b.1.1) h
+      have h₂ := congrArg (fun b => b.1.2) h
+      change P (addP x y) = P x
+      rw [add_eq x y h₁ h₂]
+      exact Subtype.ext (Prod.ext (ap _ _ h₁) (aq _ _ h₂))
     · intro b
-      obtain ⟨U₁, hU₁, hb₁, φ₁, ψ₁, a1, a2, a3, a4, a5, a6, a7, a8⟩ := hp₁.2.2.2.2 b
-      obtain ⟨U₂, hU₂, hb₂, φ₂, ψ₂, c1, c2, c3, c4, c5, c6, c7, c8⟩ := hp₂.2.2.2.2 b
-      obtain ⟨φ, ψ, d1, d2, d3, d4, d5, d6⟩ :=
-        x79_fp hp₁.1 φ₁ ψ₁ a1 a2 a3 a4 a5 φ₂ ψ₂ c1 c2 c3 c4 c5
-      refine ⟨U₁ ∩ U₂, hU₁.inter hU₂, ⟨hb₁, hb₂⟩, φ, ψ, d1, d2, d3, d4, d5, ?_, ?_, ?_⟩
-      · intro u
+      obtain ⟨U, R, hU, bu, hR, _, hm, φ, ψ, θ, η, cφ, cψ, lφ, rφ, bφ, zφ, aφ, sφ,
+        cθ, cη, lθ, rθ, bθ, zθ, aθ, sθ, compat⟩ := split b.1.1
+      obtain ⟨T, hT, bt, χ, ω, cχ, cω, lχ, rχ, bχ, zχ, aχ, sχ⟩ := local₂ b.1.2
+      let S : Set (PullbackSpace g k) := {b | b.1.1 ∈ U ∧ b.1.2 ∈ T}
+      have hS : IsOpen S := (hU.preimage (by fun_prop)).inter (hT.preimage (by fun_prop))
+      let u (y : S) : U := ⟨y.1.1.1, y.2.1⟩
+      let v (y : S) : T := ⟨y.1.1.2, y.2.2⟩
+      let r (y : S) : R := ⟨g (u y).1, hm _ (u y).2⟩
+      let J (y : S) (e : D) : V := (θ ⟨j (ω (v y, e)).1, by
+        rw [jk, chartBase rχ bχ _, ← y.1.2]; exact (r y).2⟩).2
+      have matchN (y : S) (e : D) : (η (r y, J y e)).1 = j (ω (v y, e)).1 := by
+        let n : {n : N // pN n ∈ R} := ⟨j (ω (v y, e)).1, by
+          rw [jk, chartBase rχ bχ _, ← y.1.2]; exact (r y).2⟩
+        have he : (r y, J y e) = θ n := Prod.ext (Subtype.ext (by
+          rw [bθ, jk, chartBase rχ bχ _]; exact y.1.2)) rfl
+        rw [he, lθ]
+      have injN (y : S) {x x' : V} (h : (η (r y, x)).1 = (η (r y, x')).1) : x = x' :=
+        congrArg Prod.snd ((rθ _).symm.trans ((congrArg θ (Subtype.ext h)).trans (rθ _)))
+      have Jz (y : S) : J y 0 = 0 := by
+        apply injN y
+        rw [matchN, zχ, jz, zθ]
+        exact congrArg zN y.1.2.symm
+      have Ja (y : S) (x x' : D) : J y (x + x') = J y x + J y x' := by
+        apply injN y
+        rw [matchN, aθ, matchN, matchN, aχ, ja]
+        exact (chartBase rχ bχ (v y, x)).trans (chartBase rχ bχ (v y, x')).symm
+      have Js (y : S) (c : K) (x : D) : J y (c • x) = c • J y x := by
+        apply injN y
+        rw [matchN, sθ, matchN, sχ, js]
+      let A (x : {x : PullbackSpace f j // P x ∈ S}) : S × (W × D) :=
+        (⟨P x.1, x.2⟩, ((φ ⟨x.1.1.1, x.2.1⟩).2.2, (χ ⟨x.1.1.2, x.2.2⟩).2))
+      let Z (y : S × (W × D)) : {x : PullbackSpace f j // P x ∈ S} :=
+        let e := ψ (u y.1, (J y.1 y.2.2, y.2.1))
+        let e' := ω (v y.1, y.2.2)
+        ⟨⟨(e.1, e'.1), (compat _ _).trans (matchN _ _)⟩, e.2, e'.2⟩
+      have proj (y) : P (Z y).1 = y.1.1 :=
+        Subtype.ext (Prod.ext (chartBase rφ bφ _) (chartBase rχ bχ _))
+      refine ⟨S, hS, ⟨bu, bt⟩, A, Z, ?_, ?_, ?_, ?_, fun _ => rfl, ?_, ?_, ?_⟩
+      · dsimp [A, P, bundlePullbackProj]; fun_prop
+      · dsimp [Z, J, u, v]; fun_prop
+      · intro x
+        let y := (A x).1
+        let e := (⟨x.1.1.1, x.2.1⟩ : {e : E₁ // p e ∈ U})
+        let e' := (⟨x.1.1.2, x.2.2⟩ : {e : E₂ // q e ∈ T})
+        have hu : u y = (φ e).1 := Subtype.ext (bφ e).symm
+        have hv : (v y, (χ e').2) = χ e' := Prod.ext (Subtype.ext (bχ e').symm) rfl
+        have hn : J y (χ e').2 = (φ e).2.1 := by
+          apply injN y
+          rw [matchN, hv, lχ]
+          have h := compat (u y) (φ e).2
+          rw [show (u y, (φ e).2) = φ e from Prod.ext hu rfl, lφ] at h
+          exact x.1.2.symm.trans h
+        apply Subtype.ext; apply Subtype.ext; apply Prod.ext
+        · have harg : (u y, (J y (χ e').2, (φ e).2.2)) = φ e :=
+            Prod.ext hu (Prod.ext hn rfl)
+          exact congrArg Subtype.val ((congrArg ψ harg).trans (lφ e))
+        · exact congrArg Subtype.val ((congrArg ω hv).trans (lχ e'))
+      · intro y
+        apply Prod.ext
+        · exact Subtype.ext (proj y)
+        · apply Prod.ext
+          · exact congrArg (fun a => a.2.2) (rφ (u y.1, (J y.1 y.2.2, y.2.1)))
+          · have hr := congrArg Prod.snd (rχ (v y.1, y.2.2))
+            exact hr
+      · intro y
         apply Subtype.ext
-        rw [d6]
-        exact Prod.ext (a6 _) (c6 _)
-      · intro u v₁ v₂
-        have hpr : pullbackProj (ψ (u, v₁)).1 = pullbackProj (ψ (u, v₂)).1 := by
-          rw [← d5, ← d5, d4, d4]
+        change ((ψ (u y, (J y 0, 0))).1, (ω (v y, 0)).1) = _
+        rw [Jz]
+        exact Prod.ext (zφ _) (zχ _)
+      · intro y x x'
+        have he := (proj (y, x)).trans (proj (y, x')).symm
+        rw [add_eq _ _ (congrArg (fun b => b.1.1) he) (congrArg (fun b => b.1.2) he)]
         apply Subtype.ext
-        rw [haddW _ _ hpr, d6, d6, d6]
-        exact Prod.ext (a7 _ _ _) (c7 _ _ _)
-      · intro u c v
+        change ((ψ (u y, (J y (x.2 + x'.2), x.1 + x'.1))).1, (ω (v y, x.2 + x'.2)).1) = _
+        rw [Ja]
+        exact Prod.ext (aφ (u y) (J y x.2, x.1) (J y x'.2, x'.1)) (aχ (v y) x.2 x'.2)
+      · intro y c x
         apply Subtype.ext
-        show (ψ (u, c • v)).1.1 = (smul₁ c (ψ (u, v)).1.1.1, smul₂ c (ψ (u, v)).1.1.2)
-        rw [d6, d6]
-        exact Prod.ext (a8 _ _ _) (c8 _ _ _)
-  · intro ℓ n₁ n₂ h₁ h₂ hne
-    rintro ⟨z, hz⟩
-    have key : ∀ n, pN n = ℓ → pullbackProj z.1 = n := by
-      intro n hn
-      let x : { q : PullbackSpace p₁ p₂ // pN (pullbackProj q) = ℓ } :=
-        ⟨whitneyZero zero₁ zero₂ hp₁.2.1 hp₂.2.1 n, by
-          show pN (p₁ (zero₁ n)) = ℓ
-          rw [hp₁.2.1]; exact hn⟩
-      have := hz x
-      rw [← this]
-      show p₁ (smul₁ 0 (zero₁ n)) = n
-      rw [hp₁.2.2.2.1, hp₁.2.1]
-    exact hne ((key n₁ h₁).symm.trans (key n₂ h₂))
-
-end OMA.S_mo_79194
-
-namespace OMA.S_mo_79194
-
-theorem x79_part4 (K : Type) [CommRing K]
-       (E₁ B₁ E₂ B₂ N L V_N W₁ V₂ : Type)
-       [TopologicalSpace E₁] [TopologicalSpace B₁]
-       [TopologicalSpace E₂] [TopologicalSpace B₂]
-       [TopologicalSpace N] [TopologicalSpace L]
-       [TopologicalSpace V_N] [TopologicalSpace W₁] [TopologicalSpace V₂]
-       [AddCommMonoid V_N] [Module K V_N]
-       [AddCommMonoid W₁] [Module K W₁]
-       [AddCommMonoid V₂] [Module K V₂]
-       (p₁ : E₁ → B₁) (zero₁ : B₁ → E₁) (add₁ : E₁ → E₁ → E₁) (smul₁ : K → E₁ → E₁)
-       (p₂ : E₂ → B₂) (zero₂ : B₂ → E₂) (add₂ : E₂ → E₂ → E₂) (smul₂ : K → E₂ → E₂)
-       (pN : N → L) (zeroN : L → N) (addN : N → N → N) (smulN : K → N → N)
-       (f₁ : E₁ → N) (fB₁ : B₁ → L) (f₂ : E₂ → N) (fB₂ : B₂ → L)
-       (hf₁ : IsLocallySplitSubmersion K (V_N := V_N) (W₁ := W₁)
-         p₁ zero₁ add₁ smul₁ pN zeroN addN smulN f₁ fB₁)
-       (hp₂ : IsLocTrivVecBundle K (V := V₂) p₂ zero₂ add₂ smul₂)
-       (hf₂ : IsVecBundleHom K p₂ zero₂ add₂ smul₂ pN zeroN addN smulN f₂ fB₂) :
-       ∃ (addP : PullbackSpace f₁ f₂ → PullbackSpace f₁ f₂ → PullbackSpace f₁ f₂),
-         (∀ q₁ q₂ (hp₁ : p₁ q₁.1.1 = p₁ q₂.1.1) (hp₂ : p₂ q₁.1.2 = p₂ q₂.1.2),
-           addP q₁ q₂ = pullbackAdd add₁ add₂ addN hf₁.1.2.2.1 hf₂.2.2.1 q₁ q₂ hp₁ hp₂) ∧
-         IsLocTrivVecBundle K (V := W₁ × V₂)
-           (bundlePullbackProj hf₁.1.1.2.2 hf₂.1.2.2)
-           (pullbackZero zero₁ zero₂ zeroN hf₁.1.2.1 hf₂.2.1)
-           addP
-           (pullbackSmul smul₁ smul₂ smulN hf₁.1.2.2.2 hf₂.2.2.2) := by
-  classical
-  set P := bundlePullbackProj (p₁ := p₁) (p₂ := p₂) hf₁.1.1.2.2 hf₂.1.2.2 with hPdef
-  let addP : PullbackSpace f₁ f₂ → PullbackSpace f₁ f₂ → PullbackSpace f₁ f₂ :=
-    fun q₁ q₂ => if h : p₁ q₁.1.1 = p₁ q₂.1.1 ∧ p₂ q₁.1.2 = p₂ q₂.1.2 then
-      pullbackAdd add₁ add₂ addN hf₁.1.2.2.1 hf₂.2.2.1 q₁ q₂ h.1 h.2 else q₁
-  have haddP : ∀ q₁ q₂ (hp₁ : p₁ q₁.1.1 = p₁ q₂.1.1) (hp₂ : p₂ q₁.1.2 = p₂ q₂.1.2),
-      addP q₁ q₂ = pullbackAdd add₁ add₂ addN hf₁.1.2.2.1 hf₂.2.2.1 q₁ q₂ hp₁ hp₂ := by
-    intro q₁ q₂ h1 h2
-    simp only [addP, dif_pos (And.intro h1 h2)]
-  have hc₁ : Continuous p₁ := hf₁.2.1.1
-  have hc₂ : Continuous p₂ := hp₂.1
-  have hPc : Continuous P := by
-    rw [hPdef]; unfold bundlePullbackProj
-    exact Continuous.subtype_mk ((hc₁.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-      (hc₂.comp (continuous_snd.comp continuous_subtype_val))) _
-  have hPeq : ∀ q₁ q₂ : PullbackSpace f₁ f₂, P q₁ = P q₂ →
-      p₁ q₁.1.1 = p₁ q₂.1.1 ∧ p₂ q₁.1.2 = p₂ q₂.1.2 := by
-    intro q₁ q₂ h
-    have h' := congrArg Subtype.val h
-    exact Prod.mk.inj h'
-  refine ⟨addP, haddP, hPc, ?_, ?_, ?_, ?_⟩
-  · intro b
-    apply Subtype.ext
-    exact Prod.ext (hf₁.2.1.2.1 _) (hp₂.2.1 _)
-  · intro e₁ e₂ h
-    obtain ⟨h1, h2⟩ := hPeq e₁ e₂ h
-    rw [haddP _ _ h1 h2]
-    apply Subtype.ext
-    exact Prod.ext (hf₁.2.1.2.2.1 _ _ h1) (hp₂.2.2.1 _ _ h2)
-  · intro c e
-    apply Subtype.ext
-    exact Prod.ext (hf₁.2.1.2.2.2.1 _ _) (hp₂.2.2.2.1 _ _)
-  intro b
-  obtain ⟨U₁, U_L, hU₁, hbU₁, hU_L, hbU_L, hMap, φ₁, ψ₁, φN, ψN, a1, a2, a3, a4, a5, a6, a7, a8,
-    n1, n2, n3, n4, n5, n6, n7, n8, hf⟩ := hf₁.2.2.2 b.1.1
-  obtain ⟨U₂, hU₂, hbU₂, φ₂, ψ₂, c1, c2, c3, c4, c5, c6, c7, c8⟩ := hp₂.2.2.2.2 b.1.2
-  have hcomm₂ : ∀ e, pN (f₂ e) = fB₂ (p₂ e) := hf₂.1.2.2
-  have hcf₂ : Continuous f₂ := hf₂.1.1
-  let U : Set (PullbackSpace fB₁ fB₂) := {c | c.1.1 ∈ U₁ ∧ c.1.2 ∈ U₂}
-  have hUo : IsOpen U :=
-    (hU₁.preimage (continuous_fst.comp continuous_subtype_val)).inter
-      (hU₂.preimage (continuous_snd.comp continuous_subtype_val))
-  have hbU : b ∈ U := ⟨hbU₁, hbU₂⟩
-  -- basic lemmas
-  have hb₁ : ∀ z, p₁ (ψ₁ z).1 = z.1.1 := fun z => by rw [← a5, a4]
-  have hb₂ : ∀ z, p₂ (ψ₂ z).1 = z.1.1 := fun z => by rw [← c5, c4]
-  have hbN : ∀ z, pN (ψN z).1 = z.1.1 := fun z => by rw [← n5, n4]
-  have lemA : ∀ (z : U_L × V_N) (h : pN (ψN z).1 ∈ U_L), (φN ⟨(ψN z).1, h⟩).2 = z.2 := by
-    intro z h
-    have : (⟨(ψN z).1, h⟩ : {n // pN n ∈ U_L}) = ψN z := rfl
-    rw [this, n4]
-  have lemB : ∀ (n : N) (h : pN n ∈ U_L) (uL : U_L), uL.1 = pN n →
-      (ψN (uL, (φN ⟨n, h⟩).2)).1 = n := by
-    intro n h uL huL
-    have : (uL, (φN ⟨n, h⟩).2) = φN ⟨n, h⟩ := Prod.ext (Subtype.ext (by rw [n5]; exact huL)) rfl
-    rw [this, n3]
-  -- membership facts
-  have hmemL : ∀ (c : U) (e : {e // p₂ e ∈ U₂}), p₂ e.1 = c.1.1.2 → pN (f₂ e.1) ∈ U_L := by
-    intro c e he
-    rw [hcomm₂, he, ← c.1.2]
-    exact hMap _ c.2.1
-  let uL : U → U_L := fun c => ⟨fB₁ c.1.1.1, hMap _ c.2.1⟩
-  let e₂ : U × (W₁ × V₂) → {e // p₂ e ∈ U₂} := fun y => ψ₂ (⟨y.1.1.1.2, y.1.2.2⟩, y.2.2)
-  have he₂ : ∀ y, p₂ (e₂ y).1 = y.1.1.1.2 := fun y => hb₂ _
-  let ν : U × (W₁ × V₂) → V_N := fun y => (φN ⟨f₂ (e₂ y).1, hmemL y.1 (e₂ y) (he₂ y)⟩).2
-  let e₁ : U × (W₁ × V₂) → {e // p₁ e ∈ U₁} := fun y => ψ₁ (⟨y.1.1.1.1, y.1.2.1⟩, (ν y, y.2.1))
-  have he₁ : ∀ y, p₁ (e₁ y).1 = y.1.1.1.1 := fun y => hb₁ _
-  have hf₂e : ∀ y, f₂ (e₂ y).1 = (ψN (uL y.1, ν y)).1 := by
-    intro y
-    refine (lemB _ _ _ ?_).symm
-    show fB₁ y.1.1.1.1 = pN (f₂ (e₂ y).1)
-    rw [hcomm₂, he₂]
-    exact y.1.1.2
-  have hf₁e : ∀ y, f₁ (e₁ y).1 = f₂ (e₂ y).1 := by
-    intro y
-    rw [hf₂e, hf]
-  let ψ : U × (W₁ × V₂) → {q : PullbackSpace f₁ f₂ // P q ∈ U} := fun y =>
-    ⟨⟨((e₁ y).1, (e₂ y).1), hf₁e y⟩, by
-      show (p₁ (e₁ y).1, p₂ (e₂ y).1) ∈ {x : B₁ × B₂ | x.1 ∈ U₁ ∧ x.2 ∈ U₂}
-      rw [he₁, he₂]
-      exact y.1.2⟩
-  have hPψ : ∀ y, P (ψ y).1 = y.1.1 := by
-    intro y
-    apply Subtype.ext
-    exact Prod.ext (he₁ y) (he₂ y)
-  let φ : {q : PullbackSpace f₁ f₂ // P q ∈ U} → U × (W₁ × V₂) := fun x =>
-    (⟨P x.1, x.2⟩, ((φ₁ ⟨x.1.1.1, x.2.1⟩).2.2, (φ₂ ⟨x.1.1.2, x.2.2⟩).2))
-  -- continuity
-  have hce₂ : Continuous e₂ := c2.comp (Continuous.prodMk (Continuous.subtype_mk
-    (continuous_snd.comp (continuous_subtype_val.comp (continuous_subtype_val.comp
-      continuous_fst))) _) (continuous_snd.comp continuous_snd))
-  have hcν : Continuous ν := continuous_snd.comp (n1.comp (Continuous.subtype_mk
-    (hcf₂.comp (continuous_subtype_val.comp hce₂)) _))
-  have hce₁ : Continuous e₁ := a2.comp (Continuous.prodMk (Continuous.subtype_mk
-    (continuous_fst.comp (continuous_subtype_val.comp (continuous_subtype_val.comp
-      continuous_fst))) _) (Continuous.prodMk hcν (continuous_fst.comp continuous_snd)))
-  have hcψ : Continuous ψ := Continuous.subtype_mk (Continuous.subtype_mk
-    (Continuous.prodMk (continuous_subtype_val.comp hce₁)
-      (continuous_subtype_val.comp hce₂)) _) _
-  have hcφ : Continuous φ := by
-    refine Continuous.prodMk (Continuous.subtype_mk (hPc.comp continuous_subtype_val) _)
-      (Continuous.prodMk ?_ ?_)
-    · exact continuous_snd.comp (continuous_snd.comp (a1.comp (Continuous.subtype_mk
-        (continuous_fst.comp (continuous_subtype_val.comp continuous_subtype_val)) _)))
-    · exact continuous_snd.comp (c1.comp (Continuous.subtype_mk
-        (continuous_snd.comp (continuous_subtype_val.comp continuous_subtype_val)) _))
-  refine ⟨U, hUo, hbU, φ, ψ, hcφ, hcψ, ?_, ?_, fun x => rfl, ?_, ?_, ?_⟩
-  · -- left inverse
-    intro x
-    have hx2 : e₂ (φ x) = ⟨x.1.1.2, x.2.2⟩ := by
-      show ψ₂ (⟨(P x.1).1.2, _⟩, (φ₂ ⟨x.1.1.2, x.2.2⟩).2) = _
-      have : ((⟨(P x.1).1.2, x.2.2⟩ : U₂), (φ₂ ⟨x.1.1.2, x.2.2⟩).2) = φ₂ ⟨x.1.1.2, x.2.2⟩ :=
-        Prod.ext (Subtype.ext (by rw [c5]; rfl)) rfl
-      rw [this, c3]
-    have hx1 : e₁ (φ x) = ⟨x.1.1.1, x.2.1⟩ := by
-      have hν : ν (φ x) = (φ₁ ⟨x.1.1.1, x.2.1⟩).2.1 := by
-        have k1 := hf₂e (φ x)
-        rw [hx2] at k1
-        have k2 := hf (φ₁ ⟨x.1.1.1, x.2.1⟩).1 (φ₁ ⟨x.1.1.1, x.2.1⟩).2
-        rw [a3] at k2
-        have k3 : (ψN (uL (φ x).1, ν (φ x))).1 =
-            (ψN (⟨fB₁ (φ₁ ⟨x.1.1.1, x.2.1⟩).1.1, hMap _ (φ₁ ⟨x.1.1.1, x.2.1⟩).1.2⟩,
-              (φ₁ ⟨x.1.1.1, x.2.1⟩).2.1)).1 := by
-          rw [← k1, ← k2]
-          exact x.1.2.symm
-        have k4 := congrArg (fun n => (φN n).2)
-          (Subtype.ext k3 : ψN (uL (φ x).1, ν (φ x)) = ψN (⟨fB₁ (φ₁ ⟨x.1.1.1, x.2.1⟩).1.1,
-            hMap _ (φ₁ ⟨x.1.1.1, x.2.1⟩).1.2⟩, (φ₁ ⟨x.1.1.1, x.2.1⟩).2.1))
-        simp only [n4] at k4
-        exact k4
-      show ψ₁ (⟨(P x.1).1.1, _⟩, (ν (φ x), (φ₁ ⟨x.1.1.1, x.2.1⟩).2.2)) = _
-      have : ((⟨(P x.1).1.1, x.2.1⟩ : U₁), (ν (φ x), (φ₁ ⟨x.1.1.1, x.2.1⟩).2.2)) =
-          φ₁ ⟨x.1.1.1, x.2.1⟩ :=
-        Prod.ext (Subtype.ext (by rw [a5]; rfl)) (Prod.ext hν rfl)
-      rw [this, a3]
-    apply Subtype.ext; apply Subtype.ext
-    show ((e₁ (φ x)).1, (e₂ (φ x)).1) = x.1.1
-    rw [hx1, hx2]
-  · -- right inverse
-    intro y
-    refine Prod.ext (Subtype.ext (hPψ y)) (Prod.ext ?_ ?_)
-    · show (φ₁ ⟨(e₁ y).1, _⟩).2.2 = y.2.1
-      have : (⟨(e₁ y).1, (ψ y).2.1⟩ : {e // p₁ e ∈ U₁}) = e₁ y := rfl
-      rw [this]
-      show (φ₁ (ψ₁ _)).2.2 = y.2.1
-      rw [a4]
-    · show (φ₂ ⟨(e₂ y).1, _⟩).2 = y.2.2
-      have : (⟨(e₂ y).1, (ψ y).2.2⟩ : {e // p₂ e ∈ U₂}) = e₂ y := rfl
-      rw [this]
-      show (φ₂ (ψ₂ _)).2 = y.2.2
-      rw [c4]
-  · -- zero
-    intro u
-    have hz2 : (e₂ (u, 0)).1 = zero₂ u.1.1.2 := c6 _
-    have hν0 : ν (u, 0) = 0 := by
-      have k1 := hf₂e (u, 0)
-      rw [hz2, hf₂.2.1, ← u.1.2] at k1
-      have k2 := n6 (uL u)
-      have k3 : ψN (uL u, ν (u, 0)) = ψN (uL u, 0) := Subtype.ext (k1.symm.trans k2.symm)
-      have k4 := congrArg (fun n => (φN n).2) k3
-      simp only [n4] at k4
-      exact k4
-    apply Subtype.ext
-    show ((e₁ (u, 0)).1, (e₂ (u, 0)).1) = (zero₁ u.1.1.1, zero₂ u.1.1.2)
-    refine Prod.ext ?_ hz2
-    show (ψ₁ (⟨u.1.1.1, u.2.1⟩, (ν (u, 0), (0 : W₁)))).1 = _
-    rw [hν0, show ((0 : V_N), (0 : W₁)) = (0 : V_N × W₁) from rfl, a6]
-  · -- add
-    intro u v w
-    have hpe : P (ψ (u, v)).1 = P (ψ (u, w)).1 := by rw [hPψ, hPψ]
-    obtain ⟨h1, h2⟩ := hPeq _ _ hpe
-    rw [haddP _ _ h1 h2]
-    have ha2 : (e₂ (u, v + w)).1 = add₂ (e₂ (u, v)).1 (e₂ (u, w)).1 := c7 _ _ _
-    have hνa : ν (u, v + w) = ν (u, v) + ν (u, w) := by
-      have k1 := hf₂e (u, v + w)
-      rw [ha2, hf₂.2.2.1 _ _ h2, hf₂e, hf₂e, ← n7] at k1
-      have k3 : ψN (uL u, ν (u, v + w)) = ψN (uL u, ν (u, v) + ν (u, w)) := Subtype.ext k1.symm
-      have k4 := congrArg (fun n => (φN n).2) k3
-      simp only [n4] at k4
-      exact k4
-    apply Subtype.ext
-    show ((e₁ (u, v + w)).1, (e₂ (u, v + w)).1) =
-      (add₁ (e₁ (u, v)).1 (e₁ (u, w)).1, add₂ (e₂ (u, v)).1 (e₂ (u, w)).1)
-    refine Prod.ext ?_ ha2
-    show (ψ₁ (⟨u.1.1.1, u.2.1⟩, (ν (u, v + w), (v + w).1))).1 = _
-    rw [hνa, show (ν (u, v) + ν (u, w), (v + w).1) = (ν (u, v), v.1) + (ν (u, w), w.1) from rfl,
-      a7]
-  · -- smul
-    intro u c v
-    have hs2 : (e₂ (u, c • v)).1 = smul₂ c (e₂ (u, v)).1 := c8 _ _ _
-    have hνs : ν (u, c • v) = c • ν (u, v) := by
-      have k1 := hf₂e (u, c • v)
-      rw [hs2, hf₂.2.2.2, hf₂e, ← n8] at k1
-      have k3 : ψN (uL u, ν (u, c • v)) = ψN (uL u, c • ν (u, v)) := Subtype.ext k1.symm
-      have k4 := congrArg (fun n => (φN n).2) k3
-      simp only [n4] at k4
-      exact k4
-    apply Subtype.ext
-    show ((e₁ (u, c • v)).1, (e₂ (u, c • v)).1) =
-      (smul₁ c (e₁ (u, v)).1, smul₂ c (e₂ (u, v)).1)
-    refine Prod.ext ?_ hs2
-    show (ψ₁ (⟨u.1.1.1, u.2.1⟩, (ν (u, c • v), (c • v).1))).1 = _
-    rw [hνs, show (c • ν (u, v), (c • v).1) = c • (ν (u, v), v.1) from rfl, a8]
-
-theorem x79_all : type_of% @OMA.S_mo_79194.main := by
-  refine ⟨fun M₁ M₂ N F₁ F₂ _ _ _ _ _ p₁ p₂ h₁ h₂ =>
-      ⟨x79_part1 M₁ M₂ N F₁ F₂ p₁ p₂ h₁ h₂, x79_univ1 M₁ M₂ N p₁ p₂⟩,
-    fun E₁ B₁ E₂ B₂ N L _ _ _ _ _ _ p₁ p₂ pN f₁ fB₁ f₂ fB₂ hf₁ hf₂ hc₁ hc₂ =>
-      x79_part2 E₁ B₁ E₂ B₂ N L p₁ p₂ pN f₁ fB₁ f₂ fB₂ hf₁ hf₂ hc₁ hc₂,
-    ⟨fun K _ _ h01 hdom hmul hopen => x79_part3a K h01 hdom hmul hopen, x79_part3b⟩,
-    fun K _ E₁ B₁ E₂ B₂ N L V_N W₁ V₂ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ p₁ zero₁ add₁ smul₁
-      p₂ zero₂ add₂ smul₂ pN zeroN addN smulN f₁ fB₁ f₂ fB₂ hf₁ hp₂ hf₂ =>
-      x79_part4 K E₁ B₁ E₂ B₂ N L V_N W₁ V₂ p₁ zero₁ add₁ smul₁ p₂ zero₂ add₂ smul₂
-        pN zeroN addN smulN f₁ fB₁ f₂ fB₂ hf₁ hp₂ hf₂,
-    fun K _ M₁ M₂ N L V₁ V₂ _ _ _ _ _ _ _ _ _ p₁ zero₁ add₁ smul₁ p₂ zero₂ add₂ smul₂ pN hp₁ hp₂ =>
-      x79_part5 K M₁ M₂ N L V₁ V₂ p₁ zero₁ add₁ smul₁ p₂ zero₂ add₂ smul₂ pN hp₁ hp₂⟩
-
-end OMA.S_mo_79194
-
-theorem OMA.solution : type_of% @OMA.S_mo_79194.main := OMA.S_mo_79194.x79_all
+        change ((ψ (u y, (J y (c • x.2), c • x.1))).1, (ω (v y, c • x.2)).1) = _
+        rw [Js]
+        exact Prod.ext (sφ (u y) c (J y x.2, x.1)) (sχ (v y) c x.2)
+  · classical
+    intro K _ M₁ M₂ N L V₁ V₂ _ _ _ _ _ _ _ _ _ p z a s q w d t pN hp hq
+    obtain ⟨cp, zp, ap, sp, lp⟩ := hp
+    obtain ⟨cq, zq, aq, sq, lq⟩ := hq
+    let P := pullbackProj (f := p) (g := q)
+    let addW (x y : PullbackSpace p q) : PullbackSpace p q :=
+      if h : P x = P y then
+        ⟨(a x.1.1 y.1.1, d x.1.2 y.1.2), (ap _ _ h).trans
+          (x.2.trans (aq _ _ (x.2.symm.trans (h.trans y.2))).symm)⟩ else x
+    have addW_eq (x y) (h : P x = P y) :
+        (addW x y).1 = (a x.1.1 y.1.1, d x.1.2 y.1.2) := by simp [addW, h]
+    refine ⟨⟨addW, addW_eq, ?_⟩, ?_⟩
+    · refine ⟨cp.comp (continuous_fst.comp continuous_subtype_val), zp, ?_, fun c x => sp c x.1.1, ?_⟩
+      · intro x y h
+        change p (addW x y).1.1 = P x
+        rw [addW_eq _ _ h]; exact ap _ _ h
+      · intro n
+        obtain ⟨U, hU, hn, φ, ψ, cφ, cψ, lφ, rφ, bφ, zφ, aφ, sφ⟩ := lp n
+        obtain ⟨V, hV, hm, χ, ω, cχ, cω, lχ, rχ, bχ, zχ, aχ, sχ⟩ := lq n
+        obtain ⟨A, Z, ca, cz, l, r, b, e⟩ :=
+          productChart cp cφ cψ lφ rφ bφ cχ cω lχ rχ bχ
+        refine ⟨U ∩ V, hU.inter hV, ⟨hn, hm⟩, A, Z, ca, cz, l, r, b, ?_, ?_, ?_⟩
+        · intro u
+          apply Subtype.ext
+          rw [e]
+          exact Prod.ext (zφ _) (zχ _)
+        · intro u v₁ v₂
+          apply Subtype.ext
+          rw [e, addW_eq]
+          · simp only [e]
+            exact Prod.ext (aφ _ _ _) (aχ _ _ _)
+          · change p (Z (u, v₁)).1.1.1 = p (Z (u, v₂)).1.1.1
+            simp only [e]
+            exact (chartBase rφ bφ (⟨u.1, u.2.1⟩, v₁.1)).trans
+              (chartBase rφ bφ (⟨u.1, u.2.1⟩, v₂.1)).symm
+        · intro u c v
+          apply Subtype.ext
+          rw [e]
+          change _ = (s c (Z (u, v)).1.1.1, t c (Z (u, v)).1.1.2)
+          rw [e]
+          exact Prod.ext (sφ _ _ _) (sχ _ _ _)
+    · intro ℓ n₁ n₂ hn₁ hn₂ hne ⟨o, ho⟩
+      let x (n : N) (h : pN n = ℓ) : {q' : PullbackSpace p q // pN (P q') = ℓ} :=
+        ⟨whitneyZero z w zp zq n, by change pN (p (z n)) = ℓ; rw [zp, h]⟩
+      have h := congrArg P ((ho (x n₁ hn₁)).trans (ho (x n₂ hn₂)).symm)
+      change p (s 0 (z n₁)) = p (s 0 (z n₂)) at h
+      rw [sp, sp, zp, zp] at h
+      exact hne h
