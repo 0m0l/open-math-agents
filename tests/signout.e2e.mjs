@@ -17,7 +17,7 @@ const count = async () => (await ctl()).sessions;
 
 const start = await count();
 let a = await open("acc-a");
-ok("a test session opens /account", (await get("/account", a)).status === 200);
+ok("a test session opens /account/settings", (await get("/account/settings", a)).status === 200);
 
 // other sites
 for (const [name, headers] of [["another site", { Origin: "https://evil.example" }], ["a page without an address", { Origin: "null" }], ["no Origin, cross-site", { "Sec-Fetch-Site": "cross-site" }], ["no Origin at all", {}], ["www", { Origin: "https://www.lefttosolve.com" }]]) {
@@ -34,8 +34,8 @@ ok("signs out: 303 to the page that says so, whatever the form asks", r.status =
 ok("both cookies are removed, with the flags they were set with", gone(r), r.headers.getSetCookie().join(" | "));
 ok("the answer is never stored", r.headers.get("cache-control") === "no-store");
 ok("the session is ended in the database, and only that one", (await count()) === start + 1);
-ok("the old cookie, kept or stolen, opens nothing", to(await get("/account", a)) === "/login" && to(await get("/account/work", a)) === "/login" && (await get("/account/export", a)).status === 401);
-ok("the other browser stays logged in", (await get("/account", b)).status === 200);
+ok("the old cookie, kept or stolen, opens nothing", to(await get("/account/settings", a)) === "/login" && to(await get("/account/work", a)) === "/login" && (await get("/account/export", a)).status === 401);
+ok("the other browser stays logged in", (await get("/account/settings", b)).status === 200);
 
 // already ended, expired, forged, absent
 for (const [name, cookie] of [["already ended", a], ["forged", `${SESSION_COOKIE}=abc.def`], ["absent", ""]]) {
@@ -52,17 +52,27 @@ ok("everywhere, from an ended session: this browser is out and told that the oth
 // everywhere
 const [d1, d2, other] = [await open("acc-d"), await open("acc-d"), await open("acc-e")];
 r = await post("/api/auth/logout", d1, "all=1");
-ok("everywhere ends every session of the account", to(r) === "/login?out=all" && gone(r) && to(await get("/account", d2)) === "/login", to(r));
-ok("... and nobody else's", (await get("/account", other)).status === 200);
+ok("everywhere ends every session of the account", to(r) === "/login?out=all" && gone(r) && to(await get("/account/settings", d2)) === "/login", to(r));
+ok("... and nobody else's", (await get("/account/settings", other)).status === 200);
+
+// /account leads on (lib/accounthome.ts)
+for (const [q, want] of [["", "/account/work"], ["?utm_source=x", "/account/work"], ["?error=bad_password", "/account/settings?error=bad_password"], ["?linked=github", "/account/settings?linked=github"], ["?mail=check", "/account/settings?mail=check"], ["?error=//evil.example", "/account/work"]])
+  ok(`/account${q} leads to ${want}`, to(await get(`/account${q}`, other)) === want, to(await get(`/account${q}`, other)));
+ok("whoever is not logged in ends at /login", to(await get("/account/work")) === "/login" && to(await get("/account/settings?error=forbidden")) === "/login");
+{
+  const none = await open("acc-none", [{ provider: "google", handle: null, name: "Sample data" }]);
+  const h = await (await get("/account/work", none)).text();
+  ok("without GitHub: the page says how to link it, with its button", h.includes("none is linked to this login") && /action="\/api\/auth\/github\/start"/.test(h) && h.includes('name="mode" value="link"') && h.includes("/account/settings"));
+}
 
 // what may be kept by a browser or a shared cache
-for (const p of ["/account", "/account/work", "/account/export", "/login", "/login?out=1"]) for (const cookie of [other, ""]) {
+for (const p of ["/account", "/account/settings", "/account/work", "/account/export", "/login", "/login?out=1"]) for (const cookie of [other, ""]) {
   const x = await get(p, cookie), cc = x.headers.get("cache-control") ?? "";
   ok(`${p} ${cookie ? "signed in" : "signed out"} (${x.status}): no-store`, /no-store/.test(cc) && !/public|s-maxage/.test(cc) && !x.headers.has("x-page-cache"), cc);
 }
 {
-  const x = await get("/account?_rsc", other, { rsc: "1", accept: "text/x-component" }), cc = x.headers.get("cache-control") ?? "";
-  ok("/account asked by the client router: no-store", /no-store/.test(cc) && !/public|s-maxage/.test(cc) && !x.headers.has("x-page-cache"), cc);
+  const x = await get("/account/settings?_rsc", other, { rsc: "1", accept: "text/x-component" }), cc = x.headers.get("cache-control") ?? "";
+  ok("/account/settings asked by the client router: no-store", /no-store/.test(cc) && !/public|s-maxage/.test(cc) && !x.headers.has("x-page-cache"), cc);
 }
 
 // the page after

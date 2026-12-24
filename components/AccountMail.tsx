@@ -14,7 +14,7 @@ const NOTES: Record<string, string> = {
   off: "Saved: no more emails about your pull requests and proofs.",
 };
 
-/** The email part of /account, for its signed-in owner only: the address, its confirmation, and the box for the
+/** The email part of /account/settings, for its signed-in owner only: the address, its confirmation, and the box for the
  * "accepted" emails (not ticked until its owner does). Adding, changing or removing it asks for the password, unless this login was just made with
  * GitHub or Google (the database decides: oma_auth_who). Nothing while mail is off. `session`: its SHA-256. `github`: a GitHub login is linked. `query`: the page's searchParams (?mail=). */
 export default async function AccountMail({ session, github, query }: { session: string; github: boolean; query: Promise<object> }) {

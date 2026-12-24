@@ -342,7 +342,7 @@ export function noticeMessage(base: string, what: "change" | "remove"): Message 
   const todo = what === "change"
     ? "If it was not you, log in now, change your password if your account has one (that also stops the change, while it is not confirmed), and check the address on your account page."
     : "If it was not you, log in now, change your password if your account has one, and add your address again.";
-  const url = `${base}/account`;
+  const url = `${base}/account/settings`;
   return {
     kind: "notice", subject: title, headers: {},
     text: `${title}\n\n${did}\n\nIf it was you, there is nothing to do.\n\n${todo}\n\n${url}\n\nLeft to Solve\n`,
@@ -353,7 +353,7 @@ export function noticeMessage(base: string, what: "change" | "remove"): Message 
 
 /** To the account's address, once a way to log in was added or removed: `what` is a provider's name or "an identifier and a password". */
 export function loginMessage(base: string, what: string, how: "added" | "removed"): Message {
-  const url = `${base}/account`, title = how === "added" ? "A new way to log in to your account" : "A way to log in to your account was removed";
+  const url = `${base}/account/settings`, title = how === "added" ? "A new way to log in to your account" : "A way to log in to your account was removed";
   const did = how === "added" ? `Somebody, probably you, added ${what} as a way to log in to your account on Left to Solve.`
     : `Somebody, probably you, removed ${what} from the ways to log in to your account on Left to Solve. Every other browser logged in to it was logged out.`;
   const todo = `If it was not you, log in now, change your password if your account has one (that logs out every other browser), and ${how === "added" ? "unlink what you do not know" : "check the linked logins"} on your account page.`;
