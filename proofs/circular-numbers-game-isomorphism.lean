@@ -1,1221 +1,480 @@
 import OMAStatements.S_circular_numbers_game_isomorphism
 import Mathlib
 
-/-!
-# Proof of `circular-numbers-game-isomorphism`
-
-Conjecture 49 of A. Abram, N. Chapelier-Laget and C. Reutenauer,
-*An order on circular permutations*, Electron. J. Combin. 28(3) (2021), #P3.31.
-
-We establish a poset isomorphism between the `(n + 1)`-cycles `CircPerm n` under
-`circStep n` and the type `A_n` numbers-game poset `Reach n` under `gameStep n`
-for every `n ≥ 1`.
-
-Each circular permutation `σ` admits a unique lifted position vector
-`p : Fin (n + 1) → ℤ` such that:
-1. `a ↦ (p a : ZMod (n + 1))` is a bijection whose inverse cyclic word
-   `w : ZMod (n + 1) ≃ Fin (n + 1)` satisfies `σ (w i) = w (i + 1)`;
-2. `∑ a, p a = (n + 1) * n / 2`;
-3. `0 < p (k + 1) - p k < n + 1` for all `k + 1 < n`, and
-   `0 < p (n - 1) - p n < n + 1`.
-
-Sending `σ` to the cyclic difference vector `v i = w (i + 1) - w i` maps the
-base cycle `(0 1 ... n)` to `start n`, is injective, and intertwines
-`circStep n` (conjugating by `(r s)` where `σ s = r` and `r + 2 ≤ s`) with
-`gameStep n` (firing `i = p s mod (n + 1)`, which increments `p s` by `1` and
-decrements `p r` by `1` while preserving all three conditions). Finally,
-every `(n + 1)`-cycle is reachable from `(0 1 ... n)` by strong induction on
-the energy `∑ a, a * p a`.
--/
-
-namespace CircularNumbersGameIso
-
-open OMA.S_circular_numbers_game_isomorphism
+-- Credit: @chelindos-eng (first submitted proof)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/347654
+-- Credit: @a458312 (shorter proof using normalized integer positions and quadratic energy)
 
 /-!
-Proof outline (using canonical lifted position vectors `p : Fin (n + 1) → ℤ`):
-
-Each circular permutation `σ` on `{0, ..., n}` has a unique integer position function
-`p : Fin (n + 1) → ℤ` such that:
-1. `a ↦ (p a : ZMod (n + 1))` is a bijection whose inverse cyclic word `w : ZMod (n + 1) ≃ Fin (n + 1)`
-   represents `σ`, i.e., `σ (w i) = w (i + 1)`;
-2. `∑ a, p a = (n + 1) * n / 2`;
-3. `0 < p (k + 1) - p k < n + 1` for all `k + 1 < n`, and `0 < p (n - 1) - p n < n + 1`.
-
-Mapping `σ` to the cyclic difference vector `v i = w (i + 1) - w i` sends the base cycle
-`(0 1 ... n)` to `start n`, is injective, intertwines `circStep n` (conjugating by `(r s)` for
-`σ s = r` with `r + 2 ≤ s`) precisely with `gameStep n` (firing `i = p s mod (n + 1)`, which
-increments `p s` by `1` and decrements `p r` by `1` while preserving all three conditions), and
-every `(n + 1)`-cycle is reachable from `(0 1 ... n)` by induction on `∑ a, a * p a`.
+Encode a word by the integer positions of its letters. Consecutive labels
+have positive position gaps strictly smaller than the circumference.
+Normalize the sum of all positions to that of the initial word. This fixes
+the rotation and is preserved when adjacent nonconsecutive letters trade
+places. The sum of squares drops at each reverse move, proving reachability.
 -/
 
-private structure ValidP (n : ℕ) (p : Fin (n + 1) → ℤ) : Prop where
-  bij : Function.Bijective (fun a : Fin (n + 1) => (p a : ZMod (n + 1)))
-  sum_eq : ∑ a : Fin (n + 1), p a = (((n + 1) * n / 2 : ℕ) : ℤ)
-  step_bounds : ∀ k : ℕ, (hk : k + 1 < n) →
-    0 < p ⟨k + 1, by omega⟩ - p ⟨k, by omega⟩ ∧
-    p ⟨k + 1, by omega⟩ - p ⟨k, by omega⟩ < (n + 1 : ℤ)
-  last_bounds : 1 ≤ n →
-    0 < p ⟨n - 1, by omega⟩ - p ⟨n, by omega⟩ ∧
-    p ⟨n - 1, by omega⟩ - p ⟨n, by omega⟩ < (n + 1 : ℤ)
+namespace CycleGame
+open OMA.S_circular_numbers_game_isomorphism Equiv Equiv.Perm Finset Relation
+variable {n : ℕ}
 
-private noncomputable def wOfP {n : ℕ} {p : Fin (n + 1) → ℤ} (hp : ValidP n p) :
-    ZMod (n + 1) ≃ Fin (n + 1) :=
-  (Equiv.ofBijective _ hp.bij).symm
+abbrev Lab (n : ℕ) := Fin (n+1)
+abbrev Slot (n : ℕ) := ZMod (n+1)
+abbrev Lay (n : ℕ) := Lab n ≃ Slot n
+def straight (n : ℕ) : Lay n := (ZMod.finEquiv (n+1)).toEquiv
 
-private lemma wOfP_cast {n : ℕ} {p : Fin (n + 1) → ℤ} (hp : ValidP n p) (a : Fin (n + 1)) :
-    wOfP hp (p a : ZMod (n + 1)) = a := by
-  exact (Equiv.ofBijective _ hp.bij).symm_apply_apply a
+def cycleOf (p : Lay n) : Perm (Lab n) :=
+  (p.trans (Equiv.addRight 1)).trans p.symm
 
-private lemma cast_wOfP {n : ℕ} {p : Fin (n + 1) → ℤ} (hp : ValidP n p) (i : ZMod (n + 1)) :
-    (p (wOfP hp i) : ZMod (n + 1)) = i := by
-  exact (Equiv.ofBijective _ hp.bij).apply_symm_apply i
+lemma edge (p : Lay n) (x y : Lab n) : cycleOf p x = y ↔ p y = p x + 1 := by
+  change p.symm (p x + 1) = y ↔ _
+  rw [symm_apply_eq,eq_comm]
 
-private def permOfW {n : ℕ} (w : ZMod (n + 1) ≃ Fin (n + 1)) : Equiv.Perm (Fin (n + 1)) :=
-  w.symm.trans ((Equiv.addRight (1 : ZMod (n + 1))).trans w)
-
-private lemma permOfW_apply {n : ℕ} (w : ZMod (n + 1) ≃ Fin (n + 1)) (i : ZMod (n + 1)) :
-    permOfW w (w i) = w (i + 1) := by
-  simp [permOfW]
-
-private lemma permOfW_pow_apply {n : ℕ} (w : ZMod (n + 1) ≃ Fin (n + 1))
-    (i : ZMod (n + 1)) (k : ℕ) :
-    (permOfW w)^[k] (w i) = w (i + (k : ZMod (n + 1))) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, permOfW_apply]
-    push_cast
-    ring_nf
-
-private lemma permOfW_isCircPerm {n : ℕ} (hn : 1 ≤ n) (w : ZMod (n + 1) ≃ Fin (n + 1)) :
-    (permOfW w).IsCycle ∧ (permOfW w).support = Finset.univ := by
-  have hne : ∀ i : ZMod (n + 1), i + 1 ≠ i := by
-    intro i h
-    have : Fact (1 < n + 1) := ⟨by omega⟩
-    have h1 : (1 : ZMod (n + 1)) = 0 := by linear_combination h
-    have := congr_arg ZMod.val h1
-    rw [ZMod.val_one, ZMod.val_zero] at this
-    exact one_ne_zero this
-  have hsupp : (permOfW w).support = Finset.univ := by
-    ext x
-    simp only [Equiv.Perm.mem_support, Finset.mem_univ, iff_true]
-    have hx : x = w (w.symm x) := (w.apply_symm_apply x).symm
-    rw [hx, permOfW_apply]
-    intro heq
-    exact hne (w.symm x) (w.injective heq)
-  refine ⟨?_, hsupp⟩
-  refine ⟨w 0, ?_, ?_⟩
-  · rw [permOfW_apply]
-    intro heq
-    exact hne 0 (w.injective heq)
-  · intro y _
-    refine ⟨((w.symm y).val : ℤ), ?_⟩
-    rw [zpow_natCast, Equiv.Perm.coe_pow, permOfW_pow_apply]
-    simp
-
-private def vOfW {n : ℕ} (w : ZMod (n + 1) ≃ Fin (n + 1)) : ZMod (n + 1) → ℤ :=
-  fun i => ((w (i + 1)).val : ℤ) - ((w i).val : ℤ)
-
-private lemma vOfW_injective {n : ℕ} : Function.Injective (@vOfW n) := by
-  intro w₁ w₂ h
-  have hdiff : ∀ k : ℕ,
-      ((w₁ (k : ZMod (n + 1))).val : ℤ) - ((w₁ 0).val : ℤ) =
-      ((w₂ (k : ZMod (n + 1))).val : ℤ) - ((w₂ 0).val : ℤ) := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hk := congr_fun h (k : ZMod (n + 1))
-      simp only [vOfW] at hk
-      have hcast : ((k + 1 : ℕ) : ZMod (n + 1)) = (k : ZMod (n + 1)) + 1 := by push_cast; rfl
-      rw [hcast]
-      linarith
-  have hall : ∀ i : ZMod (n + 1),
-      ((w₁ i).val : ℤ) - ((w₂ i).val : ℤ) = ((w₁ 0).val : ℤ) - ((w₂ 0).val : ℤ) := by
-    intro i
-    have hi : (i.val : ZMod (n + 1)) = i := ZMod.natCast_zmod_val i
-    have := hdiff i.val
-    rw [hi] at this
-    linarith
-  obtain ⟨i₁, hi₁⟩ := w₁.surjective 0
-  obtain ⟨i₂, hi₂⟩ := w₂.surjective 0
-  have hle : ((w₁ 0).val : ℤ) - ((w₂ 0).val : ℤ) ≤ 0 := by
-    have := hall i₁; rw [hi₁] at this; simp only [Fin.val_zero, Nat.cast_zero] at this; omega
-  have hge : 0 ≤ ((w₁ 0).val : ℤ) - ((w₂ 0).val : ℤ) := by
-    have := hall i₂; rw [hi₂] at this; simp only [Fin.val_zero, Nat.cast_zero] at this; omega
-  have hc : ((w₁ 0).val : ℤ) - ((w₂ 0).val : ℤ) = 0 := by omega
-  ext i
-  have := hall i
-  have : (w₁ i).val = (w₂ i).val := by omega
-  exact Fin.ext this
-
-private def swapP {n : ℕ} (p : Fin (n + 1) → ℤ) (r s : Fin (n + 1)) : Fin (n + 1) → ℤ :=
-  fun a => if a = s then p a + 1 else if a = r then p a - 1 else p a
-
-private lemma zmod_ne_zero_of_lt {n : ℕ} {d : ℤ} (h1 : 0 < d) (h2 : d < (n + 1 : ℤ)) :
-    (d : ZMod (n + 1)) ≠ 0 := by
-  intro h
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h
-  obtain ⟨q, hq⟩ := h
-  have hq0 : q = 0 := by
-    push_cast at hq
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have : ((n : ℤ) + 1) * q ≤ -((n : ℤ) + 1) := by nlinarith
-      linarith
-    · have : (n : ℤ) + 1 ≤ ((n : ℤ) + 1) * q := by nlinarith
-      linarith
-  subst hq0
-  omega
-
-private lemma int_eq_zero_of_abs_lt_zmod_eq_zero {n : ℕ} {d : ℤ}
-    (h1 : -(n + 1 : ℤ) < d) (h2 : d < (n + 1 : ℤ)) (hz : (d : ZMod (n + 1)) = 0) :
-    d = 0 := by
-  rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at hz
-  obtain ⟨q, hq⟩ := hz
-  have hq0 : q = 0 := by
-    push_cast at hq
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have : ((n : ℤ) + 1) * q ≤ -((n : ℤ) + 1) := by nlinarith
-      linarith
-    · have : (n : ℤ) + 1 ≤ ((n : ℤ) + 1) * q := by nlinarith
-      linarith
-  subst hq0
-  omega
-
-private lemma swapP_valid {n : ℕ} {p : Fin (n + 1) → ℤ} (hp : ValidP n p)
-    {r s : Fin (n + 1)} (hrs : r.val + 2 ≤ s.val)
-    (hadj : (p r : ZMod (n + 1)) = (p s : ZMod (n + 1)) + 1) :
-    ValidP n (swapP p r s) := by
-  have hrne : r ≠ s := by intro h; subst h; omega
-  have hcast : ∀ a : Fin (n + 1),
-      (swapP p r s a : ZMod (n + 1)) =
-        Equiv.swap (p s : ZMod (n + 1)) ((p s : ZMod (n + 1)) + 1) (p a : ZMod (n + 1)) := by
-    intro a
-    by_cases has : a = s
-    · subst has; simp [swapP]
-    · by_cases har : a = r
-      · subst har; simp [swapP, hrne, hadj]
-      · simp only [swapP, has, har, if_false]
-        have h1 : (p a : ZMod (n + 1)) ≠ (p s : ZMod (n + 1)) := fun h => has (hp.bij.1 h)
-        have h2 : (p a : ZMod (n + 1)) ≠ (p s : ZMod (n + 1)) + 1 := by
-          rw [← hadj]; exact fun h => har (hp.bij.1 h)
-        exact (Equiv.swap_apply_of_ne_of_ne h1 h2).symm
-  have hbij : Function.Bijective (fun a : Fin (n + 1) => (swapP p r s a : ZMod (n + 1))) := by
-    have : (fun a : Fin (n + 1) => (swapP p r s a : ZMod (n + 1))) =
-        (Equiv.swap (p s : ZMod (n + 1)) ((p s : ZMod (n + 1)) + 1)) ∘
-        (fun a : Fin (n + 1) => (p a : ZMod (n + 1))) := funext hcast
-    rw [this]
-    exact (Equiv.bijective _).comp hp.bij
-  have hsum : ∑ a : Fin (n + 1), swapP p r s a = (((n + 1) * n / 2 : ℕ) : ℤ) := by
-    rw [← hp.sum_eq]
-    have hdiff : ∀ a : Fin (n + 1),
-        swapP p r s a - p a = (if a = s then (1 : ℤ) else 0) - (if a = r then (1 : ℤ) else 0) := by
-      intro a
-      by_cases has : a = s
-      · subst has; simp [swapP, hrne.symm]
-      · by_cases har : a = r
-        · subst har; simp [swapP, hrne]
-        · simp [swapP, has, har]
-    have : ∑ a : Fin (n + 1), (swapP p r s a - p a) = 0 := by
-      simp_rw [hdiff]
-      simp [Finset.sum_sub_distrib]
-    linarith [Finset.sum_sub_distrib (s := Finset.univ) (f := swapP p r s) (g := p)]
-  have hpair : ∀ x y : Fin (n + 1), x ≠ y →
-      ¬(x = r ∧ y = s) → ¬(x = s ∧ y = r) →
-      0 < p x - p y → p x - p y < (n + 1 : ℤ) →
-      0 < swapP p r s x - swapP p r s y ∧ swapP p r s x - swapP p r s y < (n + 1 : ℤ) := by
-    intro x y hxy h1 h2 hlt hgt
-    have hdelta : -1 ≤ (swapP p r s x - swapP p r s y) - (p x - p y) ∧
-        (swapP p r s x - swapP p r s y) - (p x - p y) ≤ 1 := by
-      dsimp only [swapP]
-      split_ifs <;> simp_all
-    have h0 : swapP p r s x - swapP p r s y ≠ 0 := by
-      intro hz
-      have : (swapP p r s x : ZMod (n + 1)) = (swapP p r s y : ZMod (n + 1)) := by
-        have := congr_arg (fun t : ℤ => (t : ZMod (n + 1))) (sub_eq_zero.mp hz)
-        exact this
-      exact hxy (hbij.1 this)
-    have hn1 : swapP p r s x - swapP p r s y ≠ (n + 1 : ℤ) := by
-      intro hz
-      have hx : swapP p r s x = swapP p r s y + (n + 1 : ℤ) := by omega
-      have : (swapP p r s x : ZMod (n + 1)) = (swapP p r s y : ZMod (n + 1)) := by
-        have := congr_arg (fun t : ℤ => (t : ZMod (n + 1))) hx
-        simpa using this
-      exact hxy (hbij.1 this)
-    omega
-  refine ⟨hbij, hsum, ?_, ?_⟩
-  · intro k hk
-    have hb := hp.step_bounds k hk
-    exact hpair ⟨k + 1, by omega⟩ ⟨k, by omega⟩
-      (by intro h; simp [Fin.ext_iff] at h)
-      (by rintro ⟨h1, h2⟩; simp [Fin.ext_iff] at h1 h2; omega)
-      (by rintro ⟨h1, h2⟩; simp [Fin.ext_iff] at h1 h2; omega)
-      hb.1 hb.2
-  · intro hn
-    have hb := hp.last_bounds hn
-    exact hpair ⟨n - 1, by omega⟩ ⟨n, by omega⟩
-      (by intro h; simp [Fin.ext_iff] at h; omega)
-      (by rintro ⟨h1, h2⟩; simp [Fin.ext_iff] at h1 h2; omega)
-      (by rintro ⟨h1, h2⟩; simp [Fin.ext_iff] at h1 h2; omega)
-      hb.1 hb.2
-
-private lemma wOfP_swapP {n : ℕ} {p : Fin (n + 1) → ℤ} (hp : ValidP n p)
-    {r s : Fin (n + 1)} (hrs : r.val + 2 ≤ s.val)
-    (hadj : (p r : ZMod (n + 1)) = (p s : ZMod (n + 1)) + 1)
-    (j : ZMod (n + 1)) :
-    wOfP (swapP_valid hp hrs hadj) j =
-      wOfP hp (Equiv.swap (p s : ZMod (n + 1)) ((p s : ZMod (n + 1)) + 1) j) := by
-  set hp' := swapP_valid hp hrs hadj
-  set i := (p s : ZMod (n + 1))
-  have hrne : r ≠ s := by intro h; subst h; omega
-  have hcast : ∀ a : Fin (n + 1),
-      (swapP p r s a : ZMod (n + 1)) = Equiv.swap i (i + 1) (p a : ZMod (n + 1)) := by
-    intro a
-    by_cases has : a = s
-    · subst has; simp [swapP, i]
-    · by_cases har : a = r
-      · subst har; simp [swapP, hrne, hadj, i]
-      · simp only [swapP, has, har, if_false]
-        have h1 : (p a : ZMod (n + 1)) ≠ i := fun h => has (hp.bij.1 h)
-        have h2 : (p a : ZMod (n + 1)) ≠ i + 1 := by
-          rw [← hadj]; exact fun h => har (hp.bij.1 h)
-        exact (Equiv.swap_apply_of_ne_of_ne h1 h2).symm
-  apply hp'.bij.1
-  change (swapP p r s (wOfP hp' j) : ZMod (n + 1)) =
-    (swapP p r s (wOfP hp (Equiv.swap i (i + 1) j)) : ZMod (n + 1))
-  rw [cast_wOfP, hcast, cast_wOfP, Equiv.swap_apply_self]
-
-private lemma zmod_ne_add1 {n : ℕ} (hn : 1 ≤ n) (i : ZMod (n + 1)) : i + 1 ≠ i := by
-  intro h
-  have : Fact (1 < n + 1) := ⟨by omega⟩
-  have h1 : (1 : ZMod (n + 1)) = 0 := by linear_combination h
-  have := congr_arg ZMod.val h1
-  rw [ZMod.val_one, ZMod.val_zero] at this
-  exact one_ne_zero this
-
-private lemma zmod_add1_ne_sub1 {n : ℕ} (hn : 2 ≤ n) (i : ZMod (n + 1)) : i + 1 ≠ i - 1 := by
-  intro h
-  have h1 : ((2 : ℕ) : ZMod (n + 1)) = 0 := by push_cast; linear_combination h
-  have h2 : (2 : ℕ) % (n + 1) = 0 := by
-    have := congr_arg ZMod.val h1
-    rw [ZMod.val_natCast, ZMod.val_zero] at this
-    exact this
-  rw [Nat.mod_eq_of_lt (by omega)] at h2; omega
-
-private lemma permOfW_swapP {n : ℕ} {p : Fin (n + 1) → ℤ} (hp : ValidP n p)
-    {r s : Fin (n + 1)} (hrs : r.val + 2 ≤ s.val)
-    (hadj : (p r : ZMod (n + 1)) = (p s : ZMod (n + 1)) + 1) :
-    permOfW (wOfP (swapP_valid hp hrs hadj)) =
-      Equiv.swap r s * permOfW (wOfP hp) * Equiv.swap r s := by
-  have hn2 : 2 ≤ n := by omega
-  set i := (p s : ZMod (n + 1))
-  set w := wOfP hp
-  set w' := wOfP (swapP_valid hp hrs hadj)
-  have hws : w i = s := wOfP_cast hp s
-  have hwr : w (i + 1) = r := by rw [← hadj]; exact wOfP_cast hp r
-  have hw' : ∀ j, w' j = w (Equiv.swap i (i + 1) j) := wOfP_swapP hp hrs hadj
-  have hi_ne_add1 : i + 1 ≠ i := zmod_ne_add1 (by omega) i
-  have hi_ne_sub1 : i - 1 ≠ i := fun h => hi_ne_add1 (by linear_combination -h)
-  have hi_add1_ne_sub1 : i + 1 ≠ i - 1 := zmod_add1_ne_sub1 hn2 i
-  have hstep : ∀ j : ZMod (n + 1),
-      permOfW w' (w j) = (Equiv.swap r s * permOfW w * Equiv.swap r s) (w j) := by
-    intro j
-    rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-    by_cases hji : j = i
-    · subst hji
-      rw [hws, Equiv.swap_apply_right, ← hwr, permOfW_apply]
-      have h1 : w' (i + 1) = w i := by rw [hw', Equiv.swap_apply_right]
-      have h2 : w' (i + 1 + 1) = w (i + 1 + 1) := by
-        rw [hw', Equiv.swap_apply_of_ne_of_ne]
-        · intro h; exact hi_add1_ne_sub1 (by linear_combination h)
-        · intro h; exact hi_ne_add1 (by linear_combination h)
-      rw [← hws, ← h1, permOfW_apply, h2]
-      have hne_r : w (i + 1 + 1) ≠ r := by
-        rw [← hwr]; intro h
-        exact hi_ne_add1 (by linear_combination w.injective h)
-      have hne_s : w (i + 1 + 1) ≠ s := by
-        rw [← hws]; intro h
-        exact hi_add1_ne_sub1 (by linear_combination w.injective h)
-      rw [h1, hws, hwr]
-      exact (Equiv.swap_apply_of_ne_of_ne hne_r hne_s).symm
-    · by_cases hji1 : j = i + 1
-      · subst hji1
-        rw [hwr, Equiv.swap_apply_left, ← hws, permOfW_apply, hwr]
-        have h1 : w' i = w (i + 1) := by rw [hw', Equiv.swap_apply_left]
-        have h2 : w' (i + 1) = w i := by rw [hw', Equiv.swap_apply_right]
-        rw [← hwr, ← h1, permOfW_apply, h2, hws, Equiv.swap_apply_left]
-      · by_cases hjm1 : j = i - 1
-        · subst hjm1
-          have hne_r : w (i - 1) ≠ r := fun h => hi_add1_ne_sub1 (w.injective (h.trans hwr.symm)).symm
-          have hne_s : w (i - 1) ≠ s := fun h => hi_ne_sub1 (w.injective (h.trans hws.symm))
-          rw [Equiv.swap_apply_of_ne_of_ne hne_r hne_s, permOfW_apply]
-          have h1 : w' (i - 1) = w (i - 1) := by
-            rw [hw', Equiv.swap_apply_of_ne_of_ne hi_ne_sub1 hi_add1_ne_sub1.symm]
-          have h2 : w' i = w (i + 1) := by rw [hw', Equiv.swap_apply_left]
-          rw [← h1, permOfW_apply, show i - 1 + 1 = i by ring, h2, hws, hwr,
-            Equiv.swap_apply_right]
-        · have hne_r : w j ≠ r := fun h => hji1 (w.injective (h.trans hwr.symm))
-          have hne_s : w j ≠ s := fun h => hji (w.injective (h.trans hws.symm))
-          have hj1_ne_i : j + 1 ≠ i := fun h => hjm1 (by linear_combination h)
-          have hj1_ne_i1 : j + 1 ≠ i + 1 := fun h => hji (by linear_combination h)
-          have h1 : w' j = w j := by rw [hw', Equiv.swap_apply_of_ne_of_ne hji hji1]
-          have h2 : w' (j + 1) = w (j + 1) := by rw [hw', Equiv.swap_apply_of_ne_of_ne hj1_ne_i hj1_ne_i1]
-          rw [Equiv.swap_apply_of_ne_of_ne hne_r hne_s, permOfW_apply, ← h1, permOfW_apply, h2]
-          have hne_r' : w (j + 1) ≠ r := fun h => hj1_ne_i1 (w.injective (h.trans hwr.symm))
-          have hne_s' : w (j + 1) ≠ s := fun h => hj1_ne_i (w.injective (h.trans hws.symm))
-          exact (Equiv.swap_apply_of_ne_of_ne hne_r' hne_s').symm
-  ext x
-  obtain ⟨j, rfl⟩ := w.surjective x
-  exact congr_arg Fin.val (hstep j)
-
-private lemma vOfW_swapP {n : ℕ} {p : Fin (n + 1) → ℤ} (hp : ValidP n p)
-    {r s : Fin (n + 1)} (hrs : r.val + 2 ≤ s.val)
-    (hadj : (p r : ZMod (n + 1)) = (p s : ZMod (n + 1)) + 1) :
-    vOfW (wOfP (swapP_valid hp hrs hadj)) = fire n (p s : ZMod (n + 1)) (vOfW (wOfP hp)) := by
-  have hn2 : 2 ≤ n := by omega
-  set i := (p s : ZMod (n + 1))
-  set w := wOfP hp
-  set w' := wOfP (swapP_valid hp hrs hadj)
-  have hw' : ∀ j, w' j = w (Equiv.swap i (i + 1) j) := wOfP_swapP hp hrs hadj
-  have hi_ne_add1 : i + 1 ≠ i := zmod_ne_add1 (by omega) i
-  have hi_ne_sub1 : i - 1 ≠ i := fun h => hi_ne_add1 (by linear_combination -h)
-  have hi_add1_ne_sub1 : i + 1 ≠ i - 1 := zmod_add1_ne_sub1 hn2 i
-  funext j
-  simp only [vOfW, fire, cartan]
-  by_cases hji : j = i
-  · subst hji
-    simp [hi_ne_add1.symm, hi_ne_sub1.symm, hw']
-    try ring
-  · by_cases hji1 : j = i + 1
-    · subst hji1
-      have h2_ne_i : i + 1 + 1 ≠ i := fun h => hi_add1_ne_sub1 (by linear_combination h)
-      have h2_ne_i1 : i + 1 + 1 ≠ i + 1 := fun h => hi_ne_add1 (by linear_combination h)
-      simp [hi_ne_add1, hi_add1_ne_sub1, hw',
-        Equiv.swap_apply_of_ne_of_ne h2_ne_i h2_ne_i1]
-      try ring
-    · by_cases hjm1 : j = i - 1
-      · subst hjm1
-        simp [hi_ne_sub1, hi_add1_ne_sub1.symm, hw',
-          Equiv.swap_apply_of_ne_of_ne hi_ne_sub1 hi_add1_ne_sub1.symm]
-        try ring
-      · have hj1_ne_i : j + 1 ≠ i := fun h => hjm1 (by linear_combination h)
-        have hj1_ne_i1 : j + 1 ≠ i + 1 := fun h => hji (by linear_combination h)
-        simp [hji, hji1, hjm1, hw',
-          Equiv.swap_apply_of_ne_of_ne hji hji1,
-          Equiv.swap_apply_of_ne_of_ne hj1_ne_i hj1_ne_i1]
-
-private lemma exists_w_of_circPerm {n : ℕ} (hn : 1 ≤ n) (σ : CircPerm n) :
-    ∃ w : ZMod (n + 1) ≃ Fin (n + 1), permOfW w = σ.1 := by
-  have hcard_supp : σ.1.support.card = n + 1 := by
-    rw [σ.2.2]; simp
-  have hord : orderOf σ.1 = n + 1 := by
-    rw [σ.2.1.orderOf, hcard_supp]
-  let f : ZMod (n + 1) → Fin (n + 1) := fun i => σ.1^[i.val] 0
-  have hpow : ∀ k : ℕ, σ.1^[k] 0 = f (k : ZMod (n + 1)) := by
-    intro k
-    dsimp only [f]
-    rw [ZMod.val_natCast]
-    have : σ.1 ^ k = σ.1 ^ (k % (n + 1)) := by
-      have hp := pow_mod_orderOf σ.1 k
-      rw [hord] at hp
-      exact hp.symm
-    simpa [Equiv.Perm.coe_pow] using congr_arg (fun e : Equiv.Perm (Fin (n + 1)) => e 0) this
-  have hsurj : Function.Surjective f := by
-    intro y
-    have h0 : (0 : Fin (n + 1)) ∈ σ.1.support := by rw [σ.2.2]; simp
-    have hy : y ∈ σ.1.support := by rw [σ.2.2]; simp
-    have hsc : σ.1.SameCycle 0 y :=
-      σ.2.1.sameCycle (Equiv.Perm.mem_support.mp h0) (Equiv.Perm.mem_support.mp hy)
-    obtain ⟨m, hm⟩ := hsc
-    have hm' : σ.1 ^ m = σ.1 ^ (m % ((n + 1 : ℕ) : ℤ)) := by
-      have hp := zpow_mod_orderOf σ.1 m
-      rw [hord] at hp
-      exact hp.symm
-    have hnn : 0 ≤ m % ((n + 1 : ℕ) : ℤ) := Int.emod_nonneg m (by omega)
-    let k : ℕ := (m % ((n + 1 : ℕ) : ℤ)).toNat
-    have hk : (k : ℤ) = m % ((n + 1 : ℕ) : ℤ) := Int.toNat_of_nonneg hnn
-    refine ⟨(k : ZMod (n + 1)), ?_⟩
-    rw [← hpow k, ← Equiv.Perm.coe_pow, ← zpow_natCast, hk, ← hm', hm]
-  have hcard : Fintype.card (ZMod (n + 1)) = Fintype.card (Fin (n + 1)) := by simp
-  have hbij : Function.Bijective f := (Fintype.bijective_iff_surjective_and_card f).mpr ⟨hsurj, hcard⟩
-  refine ⟨Equiv.ofBijective f hbij, ?_⟩
-  ext x
-  obtain ⟨i, rfl⟩ := (Equiv.ofBijective f hbij).surjective x
-  have h1 := permOfW_apply (Equiv.ofBijective f hbij) i
-  have h2 : σ.1 (f i) = f (i + 1) := by
-    have : f (i + 1) = f ((i.val + 1 : ℕ) : ZMod (n + 1)) := by
-      congr 1; push_cast; simp
-    rw [this, ← hpow (i.val + 1), Function.iterate_succ_apply']
-  exact congr_arg Fin.val (h1.trans h2.symm)
-
-private def qNat {n : ℕ} (w : ZMod (n + 1) ≃ Fin (n + 1)) : ℕ → ℤ
-  | 0 => 0
-  | k + 1 => qNat w k +
-      if h : k + 1 < n then
-        ((w.symm ⟨k + 1, by omega⟩ - w.symm ⟨k, by omega⟩).val : ℤ)
-      else 0
-
-private lemma qNat_cast {n : ℕ} (_hn : 1 ≤ n) (w : ZMod (n + 1) ≃ Fin (n + 1)) :
-    ∀ k : ℕ, (hk : k < n) →
-      (qNat w k : ZMod (n + 1)) = w.symm ⟨k, by omega⟩ - w.symm 0 := by
-  intro k
-  induction k with
-  | zero =>
-    intro _
-    simp [qNat]
-  | succ k ih =>
-    intro hk
-    simp only [qNat, hk, ↓reduceDIte, Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val]
-    rw [ih (by omega)]
-    ring
-
-private lemma validP_exists {n : ℕ} (hn : 1 ≤ n) (σ : CircPerm n) :
-    ∃ (p : Fin (n + 1) → ℤ) (hp : ValidP n p), permOfW (wOfP hp) = σ.1 := by
-  obtain ⟨w, hw⟩ := exists_w_of_circPerm hn σ
-  let q : Fin (n + 1) → ℤ := fun a =>
-    if a.val < n then qNat w a.val
-    else qNat w (n - 1) - ((w.symm ⟨n - 1, by omega⟩ - w.symm ⟨n, by omega⟩).val : ℤ)
-  have hq_cast : ∀ a : Fin (n + 1), (q a : ZMod (n + 1)) = w.symm a - w.symm 0 := by
-    intro a
-    by_cases ha : a.val < n
-    · simp only [q, ha, ↓reduceIte]
-      exact qNat_cast hn w a.val ha
-    · have han : a = ⟨n, by omega⟩ := Fin.ext (by have := a.isLt; simp only; omega)
-      rw [han]
-      simp only [lt_irrefl, ↓reduceIte, q, Int.cast_sub, Int.cast_natCast, ZMod.natCast_zmod_val]
-      rw [qNat_cast hn w (n - 1) (by omega)]
-      ring
-  have hsum_dvd : ((n + 1 : ℕ) : ℤ) ∣ (((n + 1) * n / 2 : ℕ) : ℤ) - ∑ a : Fin (n + 1), q a := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    rw [Int.cast_sub, Int.cast_sum]
-    have hsum_q : ∑ a : Fin (n + 1), (q a : ZMod (n + 1)) =
-        ∑ a : Fin (n + 1), (w.symm a - w.symm 0) :=
-      Finset.sum_congr rfl fun a _ => hq_cast a
-    rw [hsum_q]
-    have hshift : ∑ a : Fin (n + 1), (w.symm a - w.symm 0) =
-        ∑ i : ZMod (n + 1), i := by
-      have : ∑ a : Fin (n + 1), (w.symm a - w.symm 0) =
-          ∑ i : ZMod (n + 1), (i - w.symm 0) :=
-        Equiv.sum_comp w.symm (fun i => i - w.symm 0)
-      rw [this]
-      exact Equiv.sum_comp (Equiv.subRight (w.symm 0)) id
-    rw [hshift]
-    have hzsum : ∑ i : ZMod (n + 1), i = (((n + 1) * n / 2 : ℕ) : ZMod (n + 1)) := by
-      let ef : Fin (n + 1) ≃ ZMod (n + 1) :=
-        Equiv.ofBijective (fun k : Fin (n + 1) => (k.val : ZMod (n + 1))) <| by
-          refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨?_, by simp⟩
-          intro a b hab
-          have := congr_arg ZMod.val hab
-          rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt a.isLt,
-            Nat.mod_eq_of_lt b.isLt] at this
-          exact Fin.ext this
-      have he : ∑ i : ZMod (n + 1), i = ∑ k : Fin (n + 1), (k.val : ZMod (n + 1)) :=
-        (Equiv.sum_comp ef (fun i : ZMod (n + 1) => i)).symm
-      rw [he, Fin.sum_univ_eq_sum_range (fun k : ℕ => (k : ZMod (n + 1))) (n + 1),
-        ← Nat.cast_sum, Finset.sum_range_id]
-      simp
-    rw [hzsum, Int.cast_natCast, sub_self]
-  obtain ⟨s, hs⟩ := hsum_dvd
-  let p : Fin (n + 1) → ℤ := fun a => q a + s
-  have hp_cast : ∀ a : Fin (n + 1),
-      (p a : ZMod (n + 1)) = w.symm a - w.symm 0 + (s : ZMod (n + 1)) := by
-    intro a
-    simp only [p, Int.cast_add, hq_cast]
-  have hbij : Function.Bijective (fun a : Fin (n + 1) => (p a : ZMod (n + 1))) := by
-    let e : Fin (n + 1) ≃ ZMod (n + 1) :=
-      w.symm.trans (Equiv.addRight (-w.symm 0 + (s : ZMod (n + 1))))
-    have he : (fun a : Fin (n + 1) => (p a : ZMod (n + 1))) = e := by
-      funext a
-      rw [hp_cast]
-      dsimp [e]
-      ring
-    rw [he]
-    exact e.bijective
-  have hsum : ∑ a : Fin (n + 1), p a = (((n + 1) * n / 2 : ℕ) : ℤ) := by
-    simp only [p, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul]
-    linarith
-  have hstep : ∀ k : ℕ, (hk : k + 1 < n) →
-      0 < p ⟨k + 1, by omega⟩ - p ⟨k, by omega⟩ ∧
-      p ⟨k + 1, by omega⟩ - p ⟨k, by omega⟩ < (n + 1 : ℤ) := by
-    intro k hk
-    have h1 : k < n := by omega
-    simp only [p, q, hk, h1, ↓reduceIte, qNat, ↓reduceDIte]
-    have hdiff_ne : w.symm ⟨k + 1, by omega⟩ - w.symm ⟨k, by omega⟩ ≠ 0 := by
-      intro hz
-      have := w.symm.injective (sub_eq_zero.mp hz)
-      simp [Fin.ext_iff] at this
-    have hpos : 0 < (w.symm ⟨k + 1, by omega⟩ - w.symm ⟨k, by omega⟩).val :=
-      Nat.pos_of_ne_zero (fun h => hdiff_ne ((ZMod.val_eq_zero _).mp h))
-    have hlt : (w.symm ⟨k + 1, by omega⟩ - w.symm ⟨k, by omega⟩).val < n + 1 := ZMod.val_lt _
-    omega
-  have hlast : 1 ≤ n →
-      0 < p ⟨n - 1, by omega⟩ - p ⟨n, by omega⟩ ∧
-      p ⟨n - 1, by omega⟩ - p ⟨n, by omega⟩ < (n + 1 : ℤ) := by
-    intro _
-    have h1 : n - 1 < n := by omega
-    have h2 : ¬(n < n) := by omega
-    simp only [p, q, h1, h2, ↓reduceIte]
-    have hdiff_ne : w.symm ⟨n - 1, by omega⟩ - w.symm ⟨n, by omega⟩ ≠ 0 := by
-      intro hz
-      have := w.symm.injective (sub_eq_zero.mp hz)
-      simp [Fin.ext_iff] at this
-      omega
-    have hpos : 0 < (w.symm ⟨n - 1, by omega⟩ - w.symm ⟨n, by omega⟩).val :=
-      Nat.pos_of_ne_zero (fun h => hdiff_ne ((ZMod.val_eq_zero _).mp h))
-    have hlt : (w.symm ⟨n - 1, by omega⟩ - w.symm ⟨n, by omega⟩).val < n + 1 := ZMod.val_lt _
-    omega
-  let hp : ValidP n p := ⟨hbij, hsum, hstep, hlast⟩
-  refine ⟨p, hp, ?_⟩
-  have hw_eq : ∀ j : ZMod (n + 1), wOfP hp j = w (j + w.symm 0 - (s : ZMod (n + 1))) := by
-    intro j
-    apply hp.bij.1
-    change (p (wOfP hp j) : ZMod (n + 1)) = (p (w (j + w.symm 0 - (s : ZMod (n + 1)))) : ZMod (n + 1))
-    rw [cast_wOfP, hp_cast]
-    simp
-    ring
-  rw [← hw]
-  ext x
-  obtain ⟨j, rfl⟩ := (wOfP hp).surjective x
-  rw [permOfW_apply, hw_eq, hw_eq]
-  rw [show j + 1 + w.symm 0 - (s : ZMod (n + 1)) = (j + w.symm 0 - (s : ZMod (n + 1))) + 1 by ring]
-  exact congr_arg Fin.val (permOfW_apply w _).symm
-
-private lemma validP_unique {n : ℕ} (hn : 1 ≤ n) {p₁ p₂ : Fin (n + 1) → ℤ}
-    (hp₁ : ValidP n p₁) (hp₂ : ValidP n p₂)
-    (hperm : permOfW (wOfP hp₁) = permOfW (wOfP hp₂)) : p₁ = p₂ := by
-  set c : ZMod (n + 1) := (p₂ 0 : ZMod (n + 1)) - (p₁ 0 : ZMod (n + 1))
-  have hc : ∀ a : Fin (n + 1), (p₂ a : ZMod (n + 1)) = (p₁ a : ZMod (n + 1)) + c := by
-    intro a
-    set k : ℕ := ((p₁ a : ZMod (n + 1)) - (p₁ 0 : ZMod (n + 1))).val
-    have hk : (k : ZMod (n + 1)) = (p₁ a : ZMod (n + 1)) - (p₁ 0 : ZMod (n + 1)) :=
-      ZMod.natCast_zmod_val _
-    have h1 : (permOfW (wOfP hp₁))^[k] 0 = a := by
-      rw [← wOfP_cast hp₁ 0, permOfW_pow_apply, hk]
-      have : (p₁ 0 : ZMod (n + 1)) + ((p₁ a : ZMod (n + 1)) - (p₁ 0 : ZMod (n + 1))) =
-          (p₁ a : ZMod (n + 1)) := by ring
-      rw [this, wOfP_cast]
-    have h2 : (permOfW (wOfP hp₂))^[k] 0 = wOfP hp₂ ((p₂ 0 : ZMod (n + 1)) + (k : ZMod (n + 1))) := by
-      have h0 : wOfP hp₂ (p₂ 0 : ZMod (n + 1)) = 0 := wOfP_cast hp₂ 0
-      rw [← h0, permOfW_pow_apply, h0]
-    have ha : a = wOfP hp₂ ((p₂ 0 : ZMod (n + 1)) + (k : ZMod (n + 1))) := by
-      rw [← h1, hperm, h2]
-    have hpa : (p₂ a : ZMod (n + 1)) = (p₂ 0 : ZMod (n + 1)) + (k : ZMod (n + 1)) := by
-      calc (p₂ a : ZMod (n + 1))
-          = (p₂ (wOfP hp₂ ((p₂ 0 : ZMod (n + 1)) + (k : ZMod (n + 1)))) : ZMod (n + 1)) := by
-            rw [← ha]
-        _ = (p₂ 0 : ZMod (n + 1)) + (k : ZMod (n + 1)) := cast_wOfP hp₂ _
-    rw [hpa, hk]
-    ring
-  have hpair_eq : ∀ x y : Fin (n + 1),
-      0 < p₁ x - p₁ y → p₁ x - p₁ y < (n + 1 : ℤ) →
-      0 < p₂ x - p₂ y → p₂ x - p₂ y < (n + 1 : ℤ) →
-      p₂ x - p₁ x = p₂ y - p₁ y := by
-    intro x y h1l h1r h2l h2r
-    have hz : (((p₂ x - p₁ x) - (p₂ y - p₁ y) : ℤ) : ZMod (n + 1)) = 0 := by
-      push_cast; rw [hc x, hc y]; ring
-    have heq := int_eq_zero_of_abs_lt_zmod_eq_zero (by omega) (by omega) hz
-    omega
-  have hd_lt : ∀ k : ℕ, (hk : k < n) →
-      p₂ ⟨k, by omega⟩ - p₁ ⟨k, by omega⟩ = p₂ 0 - p₁ 0 := by
-    intro k
-    induction k with
-    | zero => intro _; rfl
-    | succ k ih =>
-      intro hk
-      have hb1 := hp₁.step_bounds k hk
-      have hb2 := hp₂.step_bounds k hk
-      rw [hpair_eq ⟨k + 1, by omega⟩ ⟨k, by omega⟩ hb1.1 hb1.2 hb2.1 hb2.2]
-      exact ih (by omega)
-  have hd_all : ∀ a : Fin (n + 1), p₂ a - p₁ a = p₂ 0 - p₁ 0 := by
-    intro a
-    by_cases ha : a.val < n
-    · exact hd_lt a.val ha
-    · have han : a = ⟨n, by omega⟩ := Fin.ext (by have := a.isLt; simp only; omega)
-      rw [han]
-      have hb1 := hp₁.last_bounds hn
-      have hb2 := hp₂.last_bounds hn
-      have := hpair_eq ⟨n - 1, by omega⟩ ⟨n, by omega⟩ hb1.1 hb1.2 hb2.1 hb2.2
-      rw [← this]
-      exact hd_lt (n - 1) (by omega)
-  have hsum : ∑ a : Fin (n + 1), (p₂ a - p₁ a) = 0 := by
-    rw [Finset.sum_sub_distrib, hp₁.sum_eq, hp₂.sum_eq, sub_self]
-  have hd_zero : p₂ 0 - p₁ 0 = 0 := by
-    simp_rw [hd_all] at hsum
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-    have hpos : (n + 1 : ℤ) ≠ 0 := by omega
-    exact (mul_eq_zero.mp hsum).resolve_left hpos
-  funext a
-  have := hd_all a
-  omega
-
-private noncomputable def pOf {n : ℕ} (hn : 1 ≤ n) (σ : CircPerm n) : Fin (n + 1) → ℤ :=
-  (validP_exists hn σ).choose
-
-private lemma pOf_valid {n : ℕ} (hn : 1 ≤ n) (σ : CircPerm n) : ValidP n (pOf hn σ) :=
-  (validP_exists hn σ).choose_spec.1
-
-private lemma pOf_perm {n : ℕ} (hn : 1 ≤ n) (σ : CircPerm n) :
-    permOfW (wOfP (pOf_valid hn σ)) = σ.1 :=
-  (validP_exists hn σ).choose_spec.2
-
-private lemma pOf_unique {n : ℕ} (hn : 1 ≤ n) (σ : CircPerm n)
-    {p : Fin (n + 1) → ℤ} (hp : ValidP n p) (hperm : permOfW (wOfP hp) = σ.1) :
-    p = pOf hn σ :=
-  validP_unique hn hp (pOf_valid hn σ) (hperm.trans (pOf_perm hn σ).symm)
-
-private noncomputable def valOf {n : ℕ} (hn : 1 ≤ n) (σ : CircPerm n) : ZMod (n + 1) → ℤ :=
-  vOfW (wOfP (pOf_valid hn σ))
-
-private lemma valOf_injective {n : ℕ} (hn : 1 ≤ n) : Function.Injective (valOf hn) := by
-  intro σ τ h
-  have hw : wOfP (pOf_valid hn σ) = wOfP (pOf_valid hn τ) := vOfW_injective h
-  apply Subtype.ext
-  rw [← pOf_perm hn σ, ← pOf_perm hn τ, hw]
-
-private lemma circStep_to_gameStep {n : ℕ} (hn : 1 ≤ n) {σ τ : CircPerm n}
-    (h : circStep n σ τ) : gameStep n (valOf hn σ) (valOf hn τ) := by
-  obtain ⟨r, s, hrs, hsr, hτ⟩ := h
-  set p := pOf hn σ
-  set hp := pOf_valid hn σ
-  set i := (p s : ZMod (n + 1))
-  have hws : wOfP hp i = s := wOfP_cast hp s
-  have hwr : wOfP hp (i + 1) = r := by
-    have := permOfW_apply (wOfP hp) i
-    rw [pOf_perm hn σ, hws, hsr] at this
-    exact this.symm
-  have hadj : (p r : ZMod (n + 1)) = i + 1 := by
-    rw [← hwr, cast_wOfP]
-  have hvi : valOf hn σ i < -1 := by
-    simp only [valOf, vOfW, hws, hwr]
-    omega
-  have hp' := swapP_valid hp hrs hadj
-  have hperm' : permOfW (wOfP hp') = τ.1 := by
-    rw [permOfW_swapP hp hrs hadj, pOf_perm hn σ, hτ]
-  have heq : swapP p r s = pOf hn τ := pOf_unique hn τ hp' hperm'
-  refine ⟨i, hvi, ?_⟩
-  have hveq : valOf hn τ = vOfW (wOfP hp') := by
-    unfold valOf
-    congr 1
-    ext j
-    have : pOf hn τ = swapP p r s := heq.symm
-    have hw_eq : ∀ q₁ q₂ (hq₁ : ValidP n q₁) (hq₂ : ValidP n q₂), q₁ = q₂ →
-        wOfP hq₁ = wOfP hq₂ := by
-      rintro q₁ _ hq₁ hq₂ rfl; rfl
-    rw [hw_eq _ _ (pOf_valid hn τ) hp' this]
-  rw [hveq, vOfW_swapP hp hrs hadj]
+lemma plain : cycleOf (straight n) = finRotate (n+1) := by
+  ext x : 1
+  rw [edge, finRotate_apply]
   rfl
 
-private lemma gameStep_to_circStep {n : ℕ} (hn : 1 ≤ n) {σ : CircPerm n}
-    {v' : ZMod (n + 1) → ℤ} (h : gameStep n (valOf hn σ) v') :
-    ∃ τ : CircPerm n, circStep n σ τ ∧ valOf hn τ = v' := by
-  obtain ⟨i, hvi, rfl⟩ := h
-  set p := pOf hn σ
-  set hp := pOf_valid hn σ
-  set s := wOfP hp i
-  set r := wOfP hp (i + 1)
-  have hrs : r.val + 2 ≤ s.val := by
-    simp only [valOf, vOfW] at hvi
-    omega
-  have hsr : σ.1 s = r := by
-    have := permOfW_apply (wOfP hp) i
-    rw [pOf_perm hn σ] at this
-    exact this
-  have hpi : (p s : ZMod (n + 1)) = i := cast_wOfP hp i
-  have hadj : (p r : ZMod (n + 1)) = (p s : ZMod (n + 1)) + 1 := by
-    rw [hpi]; exact cast_wOfP hp (i + 1)
-  have hp' := swapP_valid hp hrs hadj
-  let τ : CircPerm n := ⟨permOfW (wOfP hp'), permOfW_isCircPerm hn (wOfP hp')⟩
-  have hτ_eq : τ.1 = Equiv.swap r s * σ.1 * Equiv.swap r s := by
-    dsimp only [τ]
-    rw [permOfW_swapP hp hrs hadj, pOf_perm hn σ]
-  have hstep : circStep n σ τ := ⟨r, s, hrs, hsr, hτ_eq⟩
-  refine ⟨τ, hstep, ?_⟩
-  have hveq : valOf hn τ = vOfW (wOfP hp') := by
-    have heq : swapP p r s = pOf hn τ := pOf_unique hn τ hp' rfl
-    unfold valOf
-    congr 1
-    have hw_eq : ∀ q₁ q₂ (hq₁ : ValidP n q₁) (hq₂ : ValidP n q₂), q₁ = q₂ →
-        wOfP hq₁ = wOfP hq₂ := by
-      rintro q₁ _ hq₁ hq₂ rfl; rfl
-    rw [hw_eq _ _ (pOf_valid hn τ) hp' heq.symm]
-  rw [hveq, vOfW_swapP hp hrs hadj, hpi]
-  rfl
+lemma relabel (p : Lay n) (u : Perm (Lab n)) :
+    cycleOf (u.trans p) = u⁻¹ * cycleOf p * u := rfl
 
-private lemma reflTrans_of_game {n : ℕ} (hn : 1 ≤ n) {v w : ZMod (n + 1) → ℤ}
-    (h : Relation.ReflTransGen (gameStep n) v w) :
-    ∀ σ : CircPerm n, valOf hn σ = v →
-      ∃ τ : CircPerm n, Relation.ReflTransGen (circStep n) σ τ ∧ valOf hn τ = w := by
-  induction h using Relation.ReflTransGen.head_induction_on with
-  | refl =>
-    intro σ hσ
-    exact ⟨σ, .refl, hσ⟩
-  | @head x y hxy _ ih =>
-    intro σ hσ
-    rw [← hσ] at hxy
-    obtain ⟨σ', hstep, hσ'⟩ := gameStep_to_circStep hn hxy
-    obtain ⟨τ, hrest, hτ⟩ := ih σ' hσ'
-    exact ⟨τ, .head hstep hrest, hτ⟩
-
-private lemma reflTrans_iff {n : ℕ} (hn : 1 ≤ n) (σ τ : CircPerm n) :
-    Relation.ReflTransGen (circStep n) σ τ ↔
-      Relation.ReflTransGen (gameStep n) (valOf hn σ) (valOf hn τ) := by
+lemma cycle_ok (hn : 1 ≤ n) (p : Lay n) : (cycleOf p).IsCycle ∧ (cycleOf p).support = univ := by
+  have hm : 2 ≤ n+1 := by omega
+  let u := p.trans (straight n).symm
+  have he : u.trans (straight n) = p := by ext a : 1; exact (straight n).apply_symm_apply (p a)
+  rw [← he,relabel,plain]
   constructor
-  · intro h
-    induction h with
-    | refl => exact .refl
-    | tail _ hstep ih => exact ih.tail (circStep_to_gameStep hn hstep)
-  · intro h
-    obtain ⟨τ', hrest, hτ'⟩ := reflTrans_of_game hn h σ rfl
-    have : τ' = τ := valOf_injective hn hτ'
-    rwa [this] at hrest
+  · simpa using IsCycle.conj (g := u⁻¹) (isCycle_finRotate_of_le hm)
+  · ext a
+    simp only [mem_support, mem_univ, iff_true, mul_apply]
+    change u.symm (finRotate (n+1) (u a)) ≠ a
+    rw [ne_eq,symm_apply_eq]
+    exact mem_support.mp (show u a ∈ (finRotate (n+1)).support by
+      rw [support_finRotate_of_le hm]; exact mem_univ _)
 
-private def p0 (n : ℕ) : Fin (n + 1) → ℤ :=
-  fun a => if a.val < n then (a.val : ℤ) + 1 else 0
+lemma represent (hn : 1 ≤ n) (c : CircPerm n) : ∃ p : Lay n, cycleOf p = c.1 := by
+  obtain ⟨cy,fu⟩ := cycle_ok hn (straight n)
+  obtain ⟨u,hu⟩ := isConj_iff.mp
+    (cy.isConj c.2.1 (by rw [fu,c.2.2]))
+  exact ⟨(u⁻¹).trans (straight n),by rw [relabel,inv_inv];exact hu⟩
 
-private lemma p0_valid {n : ℕ} (hn : 1 ≤ n) : ValidP n (p0 n) := by
-  have hcast : ∀ a : Fin (n + 1), (p0 n a : ZMod (n + 1)) = (a.val : ZMod (n + 1)) + 1 := by
+lemma constant_add {G : Type} (f : Slot n → G) (hf : ∀ i, f (i+1) = f i)
+    (i : Slot n) : f i = f 0 := by
+  rw [← ZMod.natCast_zmod_val i]
+  induction i.val with
+  | zero => simp
+  | succ a ih => rw [Nat.cast_succ,hf,ih]
+
+lemma shifted {p q : Lay n} (e : cycleOf p = cycleOf q) :
+    ∃ c : Slot n, ∀ a, q a - p a = c := by
+  let f := fun z => q (p.symm z) - z
+  have h : ∀ i, f (i+1) = f i := by
+    intro i
+    have H := (edge q (p.symm i) (p.symm (i+1))).mp
+      (by rw [← e,edge, apply_symm_apply,apply_symm_apply])
+    dsimp [f]
+    rw [H]
+    abel
+  exact ⟨f 0,fun a => by simpa [f] using constant_add f h (p a)⟩
+
+/-- Integral lifts choose a representative without picking a cut on the circle. -/
+structure Good (p : Lay n) (h : Lab n → ℤ) : Prop where
+  cast : ∀ a, (h a : Slot n) = p a
+  gap : ∀ i : Fin n, 0 < h i.succ - h i.castSucc ∧ h i.succ - h i.castSucc < (n : ℤ)+1
+  total : ∑ a, h a = ∑ a : Lab n, (a.val : ℤ)
+
+abbrev Chosen (n : ℕ) := {p : Lay n // ∃ h, Good p h}
+
+lemma base_good (hn : 1 ≤ n) : Good (straight n) (fun a => (a.val : ℤ)) := by
+  refine ⟨fun a => ?_,fun i => ?_,rfl⟩
+  · rw [Int.cast_natCast]
+    exact ZMod.natCast_zmod_val (straight n a)
+  · simp [Fin.val_succ]; omega
+
+lemma delta {p : Lay n} {h : Lab n → ℤ} (g : Good p h) (i : Fin n) :
+    ((p i.succ - p i.castSucc).val : ℤ) = h i.succ - h i.castSucc := by
+  rw [← g.cast, ← g.cast, ← Int.cast_sub, ZMod.val_intCast]
+  have := g.gap i
+  exact Int.emod_eq_of_lt (by omega) (by omega)
+
+lemma unique_positions {p q : Lay n} {h k : Lab n → ℤ} (g : Good p h) (t : Good q k)
+    (e : ∀ i : Fin n, p i.succ - p i.castSucc = q i.succ - q i.castSucc) : p = q := by
+  have fix : ∀ a, h a - k a = h 0 - k 0 := by
     intro a
-    by_cases ha : a.val < n
-    · simp [p0, ha]
-    · have han : a.val = n := by have := a.isLt; omega
-      simp only [p0, han, lt_irrefl, ↓reduceIte, Int.cast_zero]
-      have : ((n : ℕ) : ZMod (n + 1)) + 1 = ((n + 1 : ℕ) : ZMod (n + 1)) := by push_cast; rfl
-      rw [this, ZMod.natCast_self]
-  have hbij : Function.Bijective (fun a : Fin (n + 1) => (p0 n a : ZMod (n + 1))) := by
-    have hinj : Function.Injective (fun a : Fin (n + 1) => (p0 n a : ZMod (n + 1))) := by
-      intro a b hab
-      dsimp only at hab
-      rw [hcast, hcast] at hab
-      have h1 : (a.val : ZMod (n + 1)) = (b.val : ZMod (n + 1)) := add_right_cancel hab
-      have := congr_arg ZMod.val h1
-      rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt a.isLt,
-        Nat.mod_eq_of_lt b.isLt] at this
-      exact Fin.ext this
-    exact (Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, by simp⟩
-  have hsum : ∑ a : Fin (n + 1), p0 n a = (((n + 1) * n / 2 : ℕ) : ℤ) := by
-    have : ∑ a : Fin (n + 1), p0 n a =
-        ∑ k ∈ Finset.range (n + 1), (if k < n then (k : ℤ) + 1 else 0) := by
-      exact Fin.sum_univ_eq_sum_range (fun k => if k < n then (k : ℤ) + 1 else 0) (n + 1)
-    rw [this, Finset.sum_range_succ]
-    simp only [lt_irrefl, ↓reduceIte, add_zero]
-    have hlt : ∑ k ∈ Finset.range n, (if k < n then (k : ℤ) + 1 else 0) =
-        ∑ k ∈ Finset.range n, ((k + 1 : ℕ) : ℤ) := by
-      apply Finset.sum_congr rfl
-      intro k hk
-      rw [Finset.mem_range] at hk
-      simp [hk]
-    rw [hlt, ← Nat.cast_sum]
-    congr 1
-    calc ∑ k ∈ Finset.range n, (k + 1)
-        = (∑ k ∈ Finset.range n, k) + n := by rw [Finset.sum_add_distrib]; simp
-      _ = n * (n - 1) / 2 + n := by rw [Finset.sum_range_id]
-      _ = (n + 1) * n / 2 := by
-        have := Finset.sum_range_id (n + 1)
-        rw [Finset.sum_range_succ, Finset.sum_range_id] at this
-        simpa [Nat.add_sub_cancel] using this
-  have hstep : ∀ k : ℕ, (hk : k + 1 < n) →
-      0 < p0 n ⟨k + 1, by omega⟩ - p0 n ⟨k, by omega⟩ ∧
-      p0 n ⟨k + 1, by omega⟩ - p0 n ⟨k, by omega⟩ < (n + 1 : ℤ) := by
-    intro k hk
-    have h1 : k < n := by omega
-    simp only [p0, hk, h1, ↓reduceIte]
-    omega
-  have hlast : 1 ≤ n →
-      0 < p0 n ⟨n - 1, by omega⟩ - p0 n ⟨n, by omega⟩ ∧
-      p0 n ⟨n - 1, by omega⟩ - p0 n ⟨n, by omega⟩ < (n + 1 : ℤ) := by
-    intro _
-    have h1 : n - 1 < n := by omega
-    have h2 : ¬(n < n) := by omega
-    simp only [p0, h1, h2, ↓reduceIte]
-    omega
-  exact ⟨hbij, hsum, hstep, hlast⟩
+    induction a using Fin.induction with
+    | zero => rfl
+    | succ i ih =>
+      have u := delta g i
+      rw [e,delta t] at u
+      omega
+  have fs : ∑ a, (h a - k a) = ∑ _ : Lab n, (h 0 - k 0) := sum_congr rfl fun a _ => fix a
+  rw [sum_sub_distrib,g.total,t.total,sub_self,sum_const,card_univ,Fintype.card_fin,
+    nsmul_eq_mul] at fs
+  have H := (mul_eq_zero.mp fs.symm).resolve_left (by positivity)
+  apply Equiv.ext
+  intro a
+  rw [← g.cast,← t.cast, sub_eq_zero.mp ((fix a).trans H)]
 
-private noncomputable def baseCirc {n : ℕ} (hn : 1 ≤ n) : CircPerm n :=
-  ⟨permOfW (wOfP (p0_valid hn)), permOfW_isCircPerm hn _⟩
+lemma same_cycle (x y : Chosen n) (e : cycleOf x.val = cycleOf y.val) : x = y := by
+  obtain ⟨h,g⟩ := x.property
+  obtain ⟨k,t⟩ := y.property
+  obtain ⟨c,f⟩ := shifted e
+  apply Subtype.ext (unique_positions g t (fun i => ?_))
+  rw [sub_eq_iff_eq_add.mp (f i.succ),sub_eq_iff_eq_add.mp (f i.castSucc)]
+  abel
 
-private lemma valOf_baseCirc {n : ℕ} (hn : 1 ≤ n) : valOf hn (baseCirc hn) = start n := by
-  have heq : p0 n = pOf hn (baseCirc hn) := pOf_unique hn (baseCirc hn) (p0_valid hn) rfl
-  have hw0 : ∀ j : ZMod (n + 1),
-      (wOfP (p0_valid hn) j).val = if j = 0 then n else j.val - 1 := by
+/-- For every circular word the total offset is an integral multiple of the circumference. -/
+lemma choose_rotation (p : Lay n) : ∃ q : Chosen n, cycleOf q.val = cycleOf p := by
+  let d := fun i : Fin n => ((p i.succ - p i.castSucc).val : ℤ)
+  let h := Fin.induction (motive := fun _ : Lab n => ℤ) ((p 0).val : ℤ)
+    (fun i v => v + d i)
+  have cut : ∀ i : Fin n, h i.succ = h i.castSucc + d i := by
+    intro i
+    unfold h
+    rw [Fin.induction_succ]
+  have lift : ∀ a, (h a : Slot n) = p a := by
+    intro a
+    induction a using Fin.induction with
+    | zero => exact (Int.cast_natCast _).trans (ZMod.natCast_zmod_val _)
+    | succ i ih =>
+      rw [cut, Int.cast_add,ih]
+      dsimp [d]
+      rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+      abel
+  obtain ⟨b,hb⟩ : ((n+1 : ℕ) : ℤ) ∣ (∑ a, h a) - ∑ a : Lab n, (a.val : ℤ) := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_sum, Int.cast_sum,sub_eq_zero]
+    have f : ∀ a : Lab n, ((a.val : ℤ) : Slot n) = straight n a := by
+      intro a
+      rw [Int.cast_natCast];exact ZMod.natCast_zmod_val (straight n a)
+    simp_rw [lift,f]
+    exact (p.sum_comp id).trans ((straight n).sum_comp id).symm
+  let q := p.trans (Equiv.addRight (-(b : Slot n)))
+  have g : Good q (fun a => h a - b) := by
+    constructor
+    · intro a
+      rw [Int.cast_sub,lift,sub_eq_add_neg]
+      rfl
+    · intro i
+      rw [cut]
+      have nz : (p i.succ - p i.castSucc).val ≠ 0 := by
+        rw [ne_eq,ZMod.val_eq_zero,sub_eq_zero,p.injective.eq_iff]
+        exact ne_of_gt Fin.castSucc_lt_succ
+      have := (p i.succ - p i.castSucc).val_lt
+      dsimp [d]
+      omega
+    · rw [sum_sub_distrib,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul]
+      exact sub_eq_iff_eq_add.mpr ((sub_eq_iff_eq_add.mp hb).trans (add_comm _ _))
+  refine ⟨⟨q,_,g⟩,?_⟩
+  ext a : 1
+  rw [edge]
+  change p (cycleOf p a) + -(b : Slot n) = p a + -(b : Slot n) + 1
+  rw [(edge p a _).mp rfl]
+  abel
+
+/-- Game amplitudes are the cyclic first differences of the labels. -/
+def label (p : Lay n) (j : Slot n) : ℤ := (p.symm j).val
+
+def amp (p : Lay n) (j : Slot n) := label p j - label p (j-1)
+
+lemma start_amp (hn : 1 ≤ n) : amp (straight n) = start n := by
+  ext j
+  change (j.val : ℤ) - ((j-1).val : ℤ) = if j = 0 then -(n : ℤ) else 1
+  split_ifs with h
+  · rw [h,zero_sub,ZMod.val_neg_one]
+    simp
+  have d : 0 < j.val := Nat.pos_of_ne_zero (mt (ZMod.val_eq_zero j).mp h)
+  let : Fact (1 < n+1) := ⟨by omega⟩
+  have u := ZMod.val_one (n+1)
+  rw [ZMod.val_sub (u.le.trans d), u]
+  omega
+
+lemma recover {p q : Lay n} (e : amp p = amp q) : p = q := by
+  let f := fun j => label p j - label q j
+  have hf : ∀ j, f (j+1) = f j := by
     intro j
-    by_cases hj : j = 0
-    · subst hj
-      have : wOfP (p0_valid hn) 0 = ⟨n, by omega⟩ := by
-        apply (p0_valid hn).bij.1
-        change (p0 n (wOfP (p0_valid hn) 0) : ZMod (n + 1)) = (p0 n ⟨n, by omega⟩ : ZMod (n + 1))
-        rw [cast_wOfP]
-        simp [p0]
-      simp [this]
-    · have hjpos : 1 ≤ j.val := Nat.pos_of_ne_zero (fun h => hj ((ZMod.val_eq_zero _).mp h))
-      have hjlt : j.val - 1 < n := by have := ZMod.val_lt j; omega
-      have : wOfP (p0_valid hn) j = ⟨j.val - 1, by omega⟩ := by
-        apply (p0_valid hn).bij.1
-        change (p0 n (wOfP (p0_valid hn) j) : ZMod (n + 1)) =
-          (p0 n ⟨j.val - 1, by omega⟩ : ZMod (n + 1))
-        rw [cast_wOfP]
-        simp only [p0, hjlt, ↓reduceIte]
-        have : ((j.val - 1 : ℕ) : ℤ) + 1 = (j.val : ℤ) := by omega
-        rw [this]
-        simp
-      simp [hj, this]
-  have hveq : valOf hn (baseCirc hn) = vOfW (wOfP (p0_valid hn)) := by
-    unfold valOf
-    congr 1
-    have hw_eq : ∀ q₁ q₂ (hq₁ : ValidP n q₁) (hq₂ : ValidP n q₂), q₁ = q₂ →
-        wOfP hq₁ = wOfP hq₂ := by
-      rintro q₁ _ hq₁ hq₂ rfl; rfl
-    rw [hw_eq _ _ (pOf_valid hn (baseCirc hn)) (p0_valid hn) heq.symm]
-  rw [hveq]
-  funext j
-  simp only [vOfW, start, hw0]
-  have : Fact (1 < n + 1) := ⟨by omega⟩
-  have hval1 : (1 : ZMod (n + 1)).val = 1 := ZMod.val_one (n + 1)
-  by_cases hj : j = 0
-  · subst hj
-    have h1 : (1 : ZMod (n + 1)) ≠ 0 := by
-      intro h
-      have := congr_arg ZMod.val h
-      rw [hval1, ZMod.val_zero] at this
-      omega
-    simp only [zero_add, h1, ↓reduceIte, hval1, Nat.sub_self, Nat.cast_zero]
+    have := congrFun e (j+1)
+    rw [amp,amp,add_sub_cancel_right] at this
+    dsimp [f]
     omega
-  · simp only [hj, ↓reduceIte]
-    have hjpos : 1 ≤ j.val := Nat.pos_of_ne_zero (fun h => hj ((ZMod.val_eq_zero _).mp h))
-    have hjlt : j.val < n + 1 := ZMod.val_lt j
-    by_cases hjn : j.val = n
-    · have hj1 : j + 1 = 0 := by
-        apply ZMod.val_injective (n + 1)
-        rw [ZMod.val_add, hval1, ZMod.val_zero, hjn]
-        simp
-      simp only [hj1, ↓reduceIte, hjn]
-      omega
-    · have hj1val : (j + 1).val = j.val + 1 := by
-        rw [ZMod.val_add, hval1, Nat.mod_eq_of_lt (by omega)]
-      have hj1 : j + 1 ≠ 0 := by
-        intro h
-        have := congr_arg ZMod.val h
-        rw [hj1val, ZMod.val_zero] at this
+  have zero : ∀ j, f j = 0 := by
+    intro j
+    have t : f j = f (p 0) := (constant_add f hf _).trans (constant_add f hf _).symm
+    have u : f j = f (q 0) := (constant_add f hf _).trans (constant_add f hf _).symm
+    simp only [f,label,symm_apply_apply,Fin.val_zero,Nat.cast_zero] at t u ⊢
+    omega
+  apply Equiv.symm_bijective.injective
+  apply Equiv.ext
+  intro j
+  apply Fin.ext
+  have h := sub_eq_zero.mp (zero j)
+  unfold label at h
+  exact_mod_cast h
+
+lemma amp_at (p : Lay n) {x y : Lab n} (e : p y = p x+1) :
+    amp p (p y) = (y.val : ℤ) - x.val := by
+  simp only [amp,label,symm_apply_apply,show p y-1=p x by rw [e,add_sub_cancel_right]]
+
+def exchange (p : Lay n) (x y : Lab n) : Lay n := (swap x y).trans p
+
+lemma amp_exchange (p : Lay n) (x y : Lab n) (e : p y = p x+1) (ne : x ≠ y) :
+    amp (exchange p x y) = fire n (p y) (amp p) := by
+  have H (j : Slot n) : label (exchange p x y) j =
+      label p j + ((if j = p x then 1 else 0) - (if j = p y then 1 else 0))*amp p (p y) := by
+    rw [amp_at p e]
+    change ((swap x y (p.symm j)).val : ℤ) = _
+    by_cases h : j = p x
+    · simp [h,label,ne]
+    by_cases h' : j = p y
+    · simp [h',label,Ne.symm ne]
+    rw [swap_apply_of_ne_of_ne (mt (symm_apply_eq _).mp h) (mt (symm_apply_eq _).mp h'),
+      if_neg h,if_neg h']
+    simp [label]
+  ext j
+  rw [fire,cartan,amp,H,H]
+  have z : p x = p y - 1 := by rw [e,add_sub_cancel_right]
+  simp only [show (j-1=p x) ↔ j=p y by rw [sub_eq_iff_eq_add,e],
+    show (j-1=p y) ↔ j=p y+1 from sub_eq_iff_eq_add]
+  rw [z]
+  unfold amp
+  split_ifs <;> ring
+
+def bump (h : Lab n → ℤ) (x y a : Lab n) :=
+  h a + (if a=x then 1 else 0) - (if a=y then 1 else 0)
+
+/-- A gap changes by at most one. A collision modulo n+1 excludes either endpoint. -/
+lemma good_exchange {p : Lay n} {h : Lab n → ℤ} (g : Good p h) (x y : Lab n)
+    (e : p y = p x+1) (sep : x.val+2 ≤ y.val ∨ y.val+2 ≤ x.val) :
+    Good (exchange p x y) (bump h x y) := by
+  have ne : x ≠ y := by intro hxy; subst y; omega
+  have res : ∀ a, (bump h x y a : Slot n) = exchange p x y a := by
+    intro a
+    change _ = p (swap x y a)
+    by_cases h1 : a = x
+    · simp [bump,h1,g.cast,e,ne]
+    by_cases h2 : a = y
+    · simp [bump,h2,g.cast,e,Ne.symm ne]
+    simp [bump,h1,h2,g.cast,swap_apply_of_ne_of_ne]
+  refine ⟨res,?_,?_⟩
+  · intro i
+    let d := bump h x y i.succ - bump h x y i.castSucc
+    have le : 0 ≤ d ∧ d ≤ (n:ℤ)+1 := by
+      have := g.gap i
+      have nxt : i.succ.val = i.castSucc.val + 1 := rfl
+      unfold d bump
+      split_ifs <;> subst_vars <;> omega
+    have nz : (d : Slot n) ≠ 0 := by
+      dsimp [d]
+      rw [Int.cast_sub,res,res,sub_eq_zero,(exchange p x y).injective.eq_iff]
+      exact ne_of_gt Fin.castSucc_lt_succ
+    have low : d ≠ 0 := fun u => nz (by rw [u,Int.cast_zero])
+    have high : d ≠ (n:ℤ)+1 := by
+      intro u
+      apply nz
+      rw [u,← Nat.cast_succ,Int.cast_natCast,ZMod.natCast_self]
+    change 0 < d ∧ d < (n:ℤ)+1
+    omega
+  · simp [bump,sum_add_distrib,sum_sub_distrib,g.total]
+
+lemma energy {p : Lay n} {h : Lab n → ℤ} (g : Good p h) (x y : Lab n)
+    (lt : x.val+2 ≤ y.val) :
+    (∑ a, (bump h x y a)^2).toNat < (∑ a, (h a)^2).toNat := by
+  have mono : StrictMono h := Fin.strictMono_iff_lt_succ.mpr fun i => sub_pos.mp (g.gap i).1
+  let z : Lab n := ⟨x.val+1,by omega⟩
+  have h1 := mono (show x < z from Nat.lt_succ_self _)
+  have h2 := mono (show z < y from lt)
+  have ins (a : Lab n) : (bump h x y a)^2 = (h a)^2 +
+      (if a=x then 2*h x+1 else 0) + (if a=y then -2*h y+1 else 0) := by
+    have ne : x ≠ y := by intro hxy; subst y; omega
+    unfold bump
+    split_ifs <;> subst_vars <;> first | contradiction | ring
+  simp_rw [ins]
+  simp only [sum_add_distrib, sum_ite_eq', mem_univ, if_true]
+  have pos : 0 ≤ ∑ a, (bump h x y a)^2 := Finset.sum_nonneg fun a _ => sq_nonneg _
+  simp_rw [ins] at pos
+  simp only [sum_add_distrib, sum_ite_eq', mem_univ, if_true] at pos
+  omega
+
+/-- If no backward move is possible, the initial segment 0,1,... extends around the whole circle. -/
+lemma ordered (hn : 1 ≤ n) {p : Lay n} {h : Lab n → ℤ} (g : Good p h)
+    (none : ∀ x y, p y = p x+1 → y.val ≤ x.val+1) : p = straight n := by
+  have B : ∀ a : Lab n, ∀ b : Lab n, b ≤ a → p b = p 0 + (b.val : Slot n) := by
+    intro a
+    induction a using Fin.induction with
+    | zero =>
+      intro b le
+      rw [show b = 0 from le_antisymm le (Fin.zero_le _)]
+      simp
+    | succ i ih =>
+      intro b le
+      by_cases small : b ≤ i.castSucc
+      · exact ih b small
+      have nxt : i.succ.val = i.castSucc.val + 1 := rfl
+      have bb : b = i.succ := by
+        apply Fin.ext
+        change b.val ≤ i.succ.val at le
+        change ¬ b.val ≤ i.castSucc.val at small
         omega
-      simp only [hj1, ↓reduceIte, hj1val]
-      omega
+      subst b
+      let y := cycleOf p i.castSucc
+      have e : p y = p i.castSucc+1 := (edge p _ _).mp rfl
+      have l := none i.castSucc y e
+      rw [ih _ le_rfl, add_assoc, ← Nat.cast_succ, Fin.val_castSucc] at e
+      have eq : y = i.succ := by
+        by_contra h'
+        have c : y ≤ i.castSucc := by
+          have neq : y.val ≠ i.succ.val := fun H => h' (Fin.ext H)
+          change y.val ≤ i.castSucc.val
+          omega
+        rw [ih _ c,add_left_cancel_iff] at e
+        have v := congrArg ZMod.val e
+        rw [ZMod.val_natCast_of_lt y.isLt,
+          ZMod.val_natCast_of_lt (by omega : i.val+1 < n+1)] at v
+        exact h' (Fin.ext v)
+      rw [eq] at e
+      exact e
+  apply unique_positions g (base_good hn)
+  intro i
+  rw [B _ i.succ le_rfl, B _ i.castSucc le_rfl, add_sub_add_left_eq_sub]
+  exact congrArg₂ (· - ·) (ZMod.natCast_zmod_val (straight n i.succ))
+    (ZMod.natCast_zmod_val (straight n i.castSucc))
 
-private lemma baseCirc_apply_lt {n : ℕ} (hn : 1 ≤ n) (k : ℕ) (hk : k < n) :
-    (baseCirc hn).1 ⟨k, by omega⟩ = ⟨k + 1, by omega⟩ := by
-  have hw_eq : ∀ j : ZMod (n + 1),
-      wOfP (p0_valid hn) j = ⟨if j = 0 then n else j.val - 1, by
-        by_cases h : j = 0
-        · simp [h]
-        · simp [h]; have := ZMod.val_lt j; omega⟩ := by
-    intro j
-    apply (p0_valid hn).bij.1
-    change (p0 n (wOfP (p0_valid hn) j) : ZMod (n + 1)) =
-      (p0 n ⟨if j = 0 then n else j.val - 1, _⟩ : ZMod (n + 1))
-    rw [cast_wOfP]
-    by_cases h : j = 0
-    · subst h; simp [p0]
-    · have hjpos : 1 ≤ j.val := Nat.pos_of_ne_zero (fun hz => h ((ZMod.val_eq_zero _).mp hz))
-      have hjlt : j.val - 1 < n := by have := ZMod.val_lt j; omega
-      simp only [h, ↓reduceIte, p0, hjlt]
-      have : ((j.val - 1 : ℕ) : ℤ) + 1 = (j.val : ℤ) := by omega
-      rw [this]; simp
-  have h1 : wOfP (p0_valid hn) ((k + 1 : ℕ) : ZMod (n + 1)) = ⟨k, by omega⟩ := by
-    rw [hw_eq]
-    have hval : ((k + 1 : ℕ) : ZMod (n + 1)).val = k + 1 := by
-      rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
-    have hne : ((k + 1 : ℕ) : ZMod (n + 1)) ≠ 0 := by
-      intro h; have := congr_arg ZMod.val h; rw [hval, ZMod.val_zero] at this; omega
-    apply Fin.ext
-    change (if ((k + 1 : ℕ) : ZMod (n + 1)) = 0 then n else ((k + 1 : ℕ) : ZMod (n + 1)).val - 1) = k
-    rw [if_neg hne, hval]
+lemma forward (p : Lay n) (x y : Lab n) (e : p y = p x+1) (lt : y.val+2 ≤ x.val) :
+    gameStep n (amp p) (amp (exchange p x y)) := by
+  exact ⟨p y,by rw [amp_at p e];omega,
+    amp_exchange p x y e (by intro eq; subst y;omega)⟩
+
+lemma exchange_left (p : Lay n) (x y : Lab n) : exchange p x y x = p y := by
+  change p (swap x y x) = _
+  rw [swap_apply_left]
+
+lemma exchange_right (p : Lay n) (x y : Lab n) : exchange p x y y = p x := by
+  change p (swap x y y) = _
+  rw [swap_apply_right]
+
+lemma undo (p : Lay n) (x y : Lab n) : exchange (exchange p x y) y x = p := by
+  apply Equiv.ext
+  intro i
+  change p (swap x y (swap y x i)) = p i
+  rw [swap_comm y x, swap_apply_self]
+
+/-- Sort by backward moves. The square sum is a nonnegative integer. -/
+theorem reachable (hn : 1 ≤ n) (p : Lay n) (h : Lab n → ℤ) (g : Good p h) :
+    ReflTransGen (gameStep n) (start n) (amp p) := by
+  by_cases none : ∀ x y, p y = p x+1 → y.val ≤ x.val+1
+  · rw [ordered hn g none,start_amp hn]
+  push Not at none
+  obtain ⟨x,y,e,lt⟩ := none
+  have b := reachable hn _ _ (good_exchange g x y e (.inl lt))
+  have a := forward (exchange p x y) y x (by rw [exchange_left,exchange_right,e]) lt
+  rw [undo] at a
+  exact b.tail a
+termination_by (∑ a, (h a)^2).toNat
+decreasing_by exact energy g x y lt
+
+def asCycle (hn : 1 ≤ n) (w : Chosen n) : CircPerm n :=
+  ⟨cycleOf w.val,cycle_ok hn w.val⟩
+
+def asGame (hn : 1 ≤ n) (w : Chosen n) : Reach n :=
+  ⟨amp w.val,by obtain ⟨h,g⟩ := w.property; exact reachable hn _ h g⟩
+
+theorem cycleBij (hn : 1 ≤ n) : Function.Bijective (asCycle hn) := by
+  constructor
+  · exact fun a b e => same_cycle a b (congrArg Subtype.val e)
+  · intro c
+    obtain ⟨p,e⟩ := represent hn c
+    obtain ⟨q,f⟩ := choose_rotation p
+    exact ⟨q,Subtype.ext (f.trans e)⟩
+
+lemma match_step (hn : 1 ≤ n) (w : Chosen n) (x y : Lab n)
+    (e : w.val y = w.val x + 1) (lt : y.val+2 ≤ x.val) :
+    ∃ v : Chosen n, v.val = exchange w.val x y ∧
+      (asCycle hn v).val = swap y x * (asCycle hn w).val * swap y x := by
+  obtain ⟨h,g⟩ := w.property
+  refine ⟨⟨_,_,good_exchange g x y e (.inr lt)⟩,rfl,?_⟩
+  change cycleOf ((swap x y).trans w.val) = swap y x * cycleOf w.val * swap y x
+  rw [relabel,swap_comm y x]
+  rfl
+
+theorem play (hn : 1 ≤ n) (w v : Chosen n)
+    (e : circStep n (asCycle hn w) (asCycle hn v)) :
+    gameStep n (amp w.val) (amp v.val) := by
+  obtain ⟨y,x,lt,xy,eq⟩ := e
+  have h := (edge w.val x y).mp xy
+  obtain ⟨u,r,s⟩ := match_step hn w x y h lt
+  have vu : v = u := (cycleBij hn).1 (Subtype.ext (eq.trans s.symm))
+  rw [vu,r]
+  exact forward w.val x y h lt
+
+theorem follow (hn : 1 ≤ n) (w : Chosen n) {a : Slot n → ℤ}
+    (m : gameStep n (amp w.val) a) :
+    ∃ v : Chosen n, amp v.val = a ∧ circStep n (asCycle hn w) (asCycle hn v) := by
+  obtain ⟨i,lt,rfl⟩ := m
+  let x := w.val.symm (i-1)
+  let y := w.val.symm i
+  have hx : w.val x = i-1 := w.val.apply_symm_apply _
+  have hy : w.val y = i := w.val.apply_symm_apply _
+  have e : w.val y = w.val x + 1 := by rw [hx,hy,sub_add_cancel]
+  have gap : y.val + 2 ≤ x.val := by
+    rw [← hy,amp_at w.val e] at lt
     omega
-  have h2 : wOfP (p0_valid hn) (((k + 1 : ℕ) : ZMod (n + 1)) + 1) = ⟨k + 1, by omega⟩ := by
-    rw [hw_eq]
-    have hcast : ((k + 1 : ℕ) : ZMod (n + 1)) + 1 = ((k + 2 : ℕ) : ZMod (n + 1)) := by
-      push_cast; ring
-    rw [hcast]
-    by_cases hlast : k + 1 = n
-    · have h0 : ((k + 2 : ℕ) : ZMod (n + 1)) = 0 := by
-        rw [show k + 2 = n + 1 by omega, ZMod.natCast_self]
-      apply Fin.ext
-      change (if ((k + 2 : ℕ) : ZMod (n + 1)) = 0 then n else ((k + 2 : ℕ) : ZMod (n + 1)).val - 1) = k + 1
-      rw [if_pos h0]; omega
-    · have hval : ((k + 2 : ℕ) : ZMod (n + 1)).val = k + 2 := by
-        rw [ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
-      have hne : ((k + 2 : ℕ) : ZMod (n + 1)) ≠ 0 := by
-        intro h; have := congr_arg ZMod.val h; rw [hval, ZMod.val_zero] at this; omega
-      apply Fin.ext
-      change (if ((k + 2 : ℕ) : ZMod (n + 1)) = 0 then n else ((k + 2 : ℕ) : ZMod (n + 1)).val - 1) = k + 1
-      rw [if_neg hne, hval]; omega
-  dsimp only [baseCirc]
-  rw [← h1, permOfW_apply, h2]
+  obtain ⟨v,r,s⟩ := match_step hn w x y e gap
+  refine ⟨v,?_,y,x,gap,(edge w.val x y).mpr e,s⟩
+  rw [r,amp_exchange _ _ _ e (by intro eq; rw [eq] at gap; omega),hy]
 
-private def energyP {n : ℕ} (p : Fin (n + 1) → ℤ) : ℤ :=
-  ∑ a : Fin (n + 1), (a.val : ℤ) * p a
+theorem gameBij (hn : 1 ≤ n) : Function.Bijective (asGame hn) := by
+  constructor
+  · exact fun _ _ e => Subtype.ext (recover (congrArg Subtype.val e))
+  · rintro ⟨a,ha⟩
+    suffices ∃ w : Chosen n, amp w.val = a by
+      obtain ⟨w,hw⟩ := this
+      exact ⟨w,Subtype.ext hw⟩
+    induction ha with
+    | refl => exact ⟨⟨_,_,base_good hn⟩,start_amp hn⟩
+    | tail _ m ih =>
+      obtain ⟨w,rfl⟩ := ih
+      obtain ⟨v,e,_⟩ := follow hn w m
+      exact ⟨v,e⟩
 
-private lemma energyP_swapP {n : ℕ} (p : Fin (n + 1) → ℤ) {r s : Fin (n + 1)} (hrs : r ≠ s) :
-    energyP (swapP p r s) = energyP p + ((s.val : ℤ) - (r.val : ℤ)) := by
-  have hdiff : ∀ a : Fin (n + 1),
-      (a.val : ℤ) * swapP p r s a - (a.val : ℤ) * p a =
-      (if a = s then (s.val : ℤ) else 0) - (if a = r then (r.val : ℤ) else 0) := by
-    intro a
-    by_cases has : a = s
-    · subst has; simp [swapP, hrs.symm]; ring
-    · by_cases har : a = r
-      · subst har; simp [swapP, hrs]; ring
-      · simp [swapP, has, har]
-  have : ∑ a : Fin (n + 1), ((a.val : ℤ) * swapP p r s a - (a.val : ℤ) * p a) =
-      (s.val : ℤ) - (r.val : ℤ) := by
-    simp_rw [hdiff]
-    simp [Finset.sum_sub_distrib]
-  simp only [energyP] at *
-  linarith [Finset.sum_sub_distrib (s := Finset.univ)
-    (f := fun a : Fin (n + 1) => (a.val : ℤ) * swapP p r s a)
-    (g := fun a : Fin (n + 1) => (a.val : ℤ) * p a)]
+/-- Transport finite paths in both directions. -/
+lemma travel (hn : 1 ≤ n) (w v : Chosen n) :
+    ReflTransGen (circStep n) (asCycle hn w) (asCycle hn v) ↔
+      ReflTransGen (gameStep n) (amp w.val) (amp v.val) := by
+  constructor
+  · intro path
+    let E := Equiv.ofBijective _ (cycleBij hn)
+    let f := fun c => amp (E.symm c).val
+    have H (a b) (ab : circStep n a b) : gameStep n (f a) (f b) := by
+      apply play hn
+      change circStep n (E (E.symm a)) (E (E.symm b))
+      simpa using ab
+    have G := ReflTransGen.lift f H _ _ path
+    change ReflTransGen (gameStep n) (amp (E.symm (E w)).val) (amp (E.symm (E v)).val) at G
+    simpa using G
+  · intro path
+    have back (a) (ha : ReflTransGen (gameStep n) (amp w.val) a) :
+        ∃ u : Chosen n, amp u.val = a ∧ ReflTransGen (circStep n) (asCycle hn w) (asCycle hn u) := by
+      induction ha with
+      | refl => exact ⟨w,rfl,.refl⟩
+      | tail _ step ih =>
+        obtain ⟨u,rfl,hu⟩ := ih
+        obtain ⟨z,e,hz⟩ := follow hn u step
+        exact ⟨z,e,hu.tail hz⟩
+    obtain ⟨u,e,g⟩ := back _ path
+    have uv : u = v := Subtype.ext (recover e)
+    exact uv ▸ g
 
-private lemma circPerm_reach_all {n : ℕ} (hn : 1 ≤ n) :
-    ∀ σ : CircPerm n, Relation.ReflTransGen (circStep n) (baseCirc hn) σ := by
-  let B : ℤ := 2 * (n + 1 : ℤ) ^ 4
-  have hbound : ∀ p : Fin (n + 1) → ℤ, ValidP n p → -B ≤ energyP p := by
-    intro p hp
-    have hstep_abs : ∀ k : ℕ, (hk : k < n) →
-        |p ⟨k, by omega⟩ - p 0| ≤ (k : ℤ) * (n + 1 : ℤ) := by
-      intro k
-      induction k with
-      | zero => intro _; simp
-      | succ k ih =>
-        intro hk
-        have hb := hp.step_bounds k hk
-        have hih := ih (by omega)
-        have htri : |p ⟨k + 1, by omega⟩ - p 0| ≤
-            |p ⟨k + 1, by omega⟩ - p ⟨k, by omega⟩| + |p ⟨k, by omega⟩ - p 0| :=
-          abs_sub_le _ _ _
-        have habs : |p ⟨k + 1, by omega⟩ - p ⟨k, by omega⟩| ≤ (n + 1 : ℤ) := by
-          rw [abs_le]; omega
-        push_cast; linarith
-    have hlast_abs : |p ⟨n, by omega⟩ - p 0| ≤ (n : ℤ) * (n + 1 : ℤ) := by
-      have hb := hp.last_bounds hn
-      have hih := hstep_abs (n - 1) (by omega)
-      have htri : |p ⟨n, by omega⟩ - p 0| ≤
-          |p ⟨n, by omega⟩ - p ⟨n - 1, by omega⟩| + |p ⟨n - 1, by omega⟩ - p 0| :=
-        abs_sub_le _ _ _
-      have habs : |p ⟨n, by omega⟩ - p ⟨n - 1, by omega⟩| ≤ (n + 1 : ℤ) := by
-        rw [abs_le]; omega
-      have hn1 : ((n - 1 : ℕ) : ℤ) + 1 = (n : ℤ) := by omega
-      nlinarith
-    have hall_abs : ∀ a : Fin (n + 1), |p a - p 0| ≤ (n : ℤ) * (n + 1 : ℤ) := by
-      intro a
-      by_cases ha : a.val < n
-      · have := hstep_abs a.val ha
-        have hle : (a.val : ℤ) ≤ (n : ℤ) := by omega
-        nlinarith
-      · have han : a = ⟨n, by omega⟩ := Fin.ext (by have := a.isLt; simp only; omega)
-        rw [han]; exact hlast_abs
-    have hp0_ge : -(n : ℤ) * (n + 1 : ℤ) ≤ p 0 := by
-      have hsum_le : ∑ a : Fin (n + 1), p a ≤
-          (n + 1 : ℤ) * (p 0 + (n : ℤ) * (n + 1 : ℤ)) := by
-        calc ∑ a : Fin (n + 1), p a
-            ≤ ∑ _a : Fin (n + 1), (p 0 + (n : ℤ) * (n + 1 : ℤ)) := by
-              apply Finset.sum_le_sum; intro a _; have := (abs_le.mp (hall_abs a)).2; linarith
-          _ = (n + 1 : ℤ) * (p 0 + (n : ℤ) * (n + 1 : ℤ)) := by simp
-      have hsum_nn : 0 ≤ ∑ a : Fin (n + 1), p a := by rw [hp.sum_eq]; positivity
-      nlinarith
-    have hp_ge : ∀ a : Fin (n + 1), -2 * (n + 1 : ℤ) ^ 2 ≤ p a := by
-      intro a
-      have := (abs_le.mp (hall_abs a)).1
-      nlinarith
-    have hE_ge : ∑ a : Fin (n + 1), (a.val : ℤ) * (-2 * (n + 1 : ℤ) ^ 2) ≤ energyP p := by
-      apply Finset.sum_le_sum
-      intro a _
-      exact mul_le_mul_of_nonneg_left (hp_ge a) (by positivity)
-    have hlower : -B ≤ ∑ a : Fin (n + 1), (a.val : ℤ) * (-2 * (n + 1 : ℤ) ^ 2) := by
-      have hterm : ∑ a : Fin (n + 1), (a.val : ℤ) * (-2 * (n + 1 : ℤ) ^ 2) =
-          (-2 * (n + 1 : ℤ) ^ 2) * ∑ a : Fin (n + 1), (a.val : ℤ) := by
-        rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro a _; ring
-      have hsum_le : ∑ a : Fin (n + 1), (a.val : ℤ) ≤ (n + 1 : ℤ) ^ 2 := by
-        calc ∑ a : Fin (n + 1), (a.val : ℤ)
-            ≤ ∑ _a : Fin (n + 1), (n + 1 : ℤ) := by
-              apply Finset.sum_le_sum; intro a _; omega
-          _ = (n + 1 : ℤ) ^ 2 := by simp [sq]
-      rw [hterm]
-      dsimp only [B]
-      nlinarith
-    exact hlower.trans hE_ge
-  have hmain : ∀ m : ℕ, ∀ σ : CircPerm n, (energyP (pOf hn σ) + B).toNat = m →
-      Relation.ReflTransGen (circStep n) (baseCirc hn) σ := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      intro σ hm
-      by_cases heq : σ = baseCirc hn
-      · rw [heq]
-      · -- There exists k < n such that σ k ≠ k + 1
-        have hex : ∃ k : ℕ, ∃ hk : k < n, (σ.1 ⟨k, by omega⟩).val ≠ k + 1 := by
-          by_contra hall
-          push Not at hall
-          apply heq
-          apply Subtype.ext
-          ext x
-          by_cases hx : x.val < n
-          · have h1 := hall x.val hx
-            have h2 := baseCirc_apply_lt hn x.val hx
-            have hx_eq : x = ⟨x.val, x.isLt⟩ := rfl
-            rw [hx_eq, h2, h1]
-          · have hxn : x = ⟨n, by omega⟩ := Fin.ext (by have := x.isLt; simp only; omega)
-            have hne_lt : ∀ k : ℕ, (hk : k < n) → (σ.1 ⟨n, by omega⟩).val ≠ k + 1 := by
-              intro k hk he
-              have : σ.1 ⟨n, by omega⟩ = σ.1 ⟨k, by omega⟩ := Fin.ext (by rw [he, hall k hk])
-              have := σ.1.injective this
-              have : n = k := congr_arg Fin.val this
-              omega
-            have hσn : (σ.1 ⟨n, by omega⟩).val = 0 := by
-              by_contra hz
-              have hlt := (σ.1 ⟨n, by omega⟩).isLt
-              exact hne_lt ((σ.1 ⟨n, by omega⟩).val - 1) (by omega) (by omega)
-            have hbn : ((baseCirc hn).1 ⟨n, by omega⟩).val = 0 := by
-              have hne_lt' : ∀ k : ℕ, (hk : k < n) → ((baseCirc hn).1 ⟨n, by omega⟩).val ≠ k + 1 := by
-                intro k hk he
-                have h2 := baseCirc_apply_lt hn k hk
-                have : (baseCirc hn).1 ⟨n, by omega⟩ = (baseCirc hn).1 ⟨k, by omega⟩ :=
-                  Fin.ext (by rw [he, h2])
-                have := (baseCirc hn).1.injective this
-                have : n = k := congr_arg Fin.val this
-                omega
-              by_contra hz
-              have hlt := ((baseCirc hn).1 ⟨n, by omega⟩).isLt
-              exact hne_lt' (((baseCirc hn).1 ⟨n, by omega⟩).val - 1) (by omega) (by omega)
-            rw [hxn, hσn, hbn]
-        let k := Nat.find hex
-        have hk_spec := Nat.find_spec hex
-        have hk_lt : k < n := hk_spec.1
-        have hk_ne : (σ.1 ⟨k, by omega⟩).val ≠ k + 1 := hk_spec.2
-        have hk_min : ∀ j : ℕ, (hj : j < k) → (σ.1 ⟨j, by omega⟩).val = j + 1 := by
-          intro j hj
-          have := Nat.find_min hex hj
-          push Not at this
-          exact this (by omega)
-        have hiter : ∀ j : ℕ, (hj : j ≤ k) → σ.1^[j] 0 = ⟨j, by omega⟩ := by
-          intro j
-          induction j with
-          | zero => intro _; rfl
-          | succ j ihj =>
-            intro hj
-            rw [Function.iterate_succ_apply', ihj (by omega)]
-            exact Fin.ext (hk_min j (by omega))
-        have hσk_ne0 : (σ.1 ⟨k, by omega⟩).val ≠ 0 := by
-          intro hz
-          have hcyc : σ.1^[k + 1] 0 = 0 := by
-            rw [Function.iterate_succ_apply', hiter k le_rfl]
-            exact Fin.ext hz
-          have hord : orderOf σ.1 = n + 1 := by
-            rw [σ.2.1.orderOf, σ.2.2]; simp
-          have hdvd : orderOf σ.1 ∣ k + 1 := by
-            have hpow : ∀ t : Fin (n + 1), (σ.1 ^ (k + 1)) t = t := by
-              intro t
-              have h0 : (0 : Fin (n + 1)) ∈ σ.1.support := by rw [σ.2.2]; simp
-              have ht : t ∈ σ.1.support := by rw [σ.2.2]; simp
-              obtain ⟨z, hz_eq⟩ := σ.2.1.sameCycle
-                (Equiv.Perm.mem_support.mp h0) (Equiv.Perm.mem_support.mp ht)
-              rw [← hz_eq, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add]
-              rw [show ((k + 1 : ℕ) : ℤ) + z = z + ((k + 1 : ℕ) : ℤ) by ring, zpow_add,
-                Equiv.Perm.mul_apply, zpow_natCast, Equiv.Perm.coe_pow, hcyc]
-            have h1 : σ.1 ^ (k + 1) = 1 := Equiv.ext hpow
-            exact orderOf_dvd_of_pow_eq_one h1
-          rw [hord] at hdvd
-          have := Nat.le_of_dvd (by omega) hdvd
-          omega
-        have hσk_gt : k + 2 ≤ (σ.1 ⟨k, by omega⟩).val := by
-          by_contra hle
-          have hlt : (σ.1 ⟨k, by omega⟩).val ≤ k := by omega
-          have hpos : 1 ≤ (σ.1 ⟨k, by omega⟩).val := Nat.pos_of_ne_zero hσk_ne0
-          let j := (σ.1 ⟨k, by omega⟩).val - 1
-          have hj_lt : j < k := by omega
-          have he : σ.1 ⟨k, by omega⟩ = σ.1 ⟨j, by omega⟩ := by
-            apply Fin.ext; rw [hk_min j hj_lt]; omega
-          have := σ.1.injective he
-          simp [Fin.ext_iff] at this; omega
-        set r : Fin (n + 1) := ⟨k, by omega⟩
-        set s : Fin (n + 1) := σ.1 r
-        have hrs : r.val + 2 ≤ s.val := hσk_gt
-        have hτ_eq : (Equiv.swap r s * σ.1 * Equiv.swap r s) s = r := by
-          rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, Equiv.swap_apply_right]
-          exact Equiv.swap_apply_right r s
-        have hτ_cyc : (Equiv.swap r s * σ.1 * Equiv.swap r s).IsCycle := by
-          have : Equiv.swap r s * σ.1 * Equiv.swap r s =
-              Equiv.swap r s * σ.1 * (Equiv.swap r s)⁻¹ := by
-            simp [Equiv.swap_inv]
-          rw [this]
-          exact σ.2.1.conj
-        have hτ_supp : (Equiv.swap r s * σ.1 * Equiv.swap r s).support = Finset.univ := by
-          have : Equiv.swap r s * σ.1 * Equiv.swap r s =
-              Equiv.swap r s * σ.1 * (Equiv.swap r s)⁻¹ := by
-            simp [Equiv.swap_inv]
-          rw [this, Equiv.Perm.support_conj, σ.2.2]
-          simp
-        let σ' : CircPerm n := ⟨Equiv.swap r s * σ.1 * Equiv.swap r s, hτ_cyc, hτ_supp⟩
-        have hstep : circStep n σ' σ := by
-          refine ⟨r, s, hrs, hτ_eq, ?_⟩
-          dsimp only [σ']
-          group
-          simp [Equiv.swap_mul_self]
-        -- Show energyP (pOf σ') < energyP (pOf σ)
-        have hE_lt : energyP (pOf hn σ') < energyP (pOf hn σ) := by
-          set p' := pOf hn σ'
-          set hp' := pOf_valid hn σ'
-          set i := (p' s : ZMod (n + 1))
-          have hws : wOfP hp' i = s := wOfP_cast hp' s
-          have hwr : wOfP hp' (i + 1) = r := by
-            have := permOfW_apply (wOfP hp') i
-            rw [pOf_perm hn σ', hws, hτ_eq] at this
-            exact this.symm
-          have hadj : (p' r : ZMod (n + 1)) = i + 1 := by rw [← hwr, cast_wOfP]
-          have hp_swap := swapP_valid hp' hrs hadj
-          have hperm_swap : permOfW (wOfP hp_swap) = σ.1 := by
-            rw [permOfW_swapP hp' hrs hadj, pOf_perm hn σ']
-            dsimp only [σ']
-            have hsw : Equiv.swap r s * Equiv.swap r s = 1 := Equiv.swap_mul_self r s
-            calc Equiv.swap r s * (Equiv.swap r s * σ.1 * Equiv.swap r s) * Equiv.swap r s
-                = (Equiv.swap r s * Equiv.swap r s) * σ.1 * (Equiv.swap r s * Equiv.swap r s) := by
-                  group
-              _ = σ.1 := by simp [hsw]
-          have heq_p : swapP p' r s = pOf hn σ := pOf_unique hn σ hp_swap hperm_swap
-          have hrne : r ≠ s := by
-            intro h
-            have := congr_arg Fin.val h
-            omega
-          rw [← heq_p, energyP_swapP p' hrne]
-          omega
-        have hnn' : 0 ≤ energyP (pOf hn σ') + B := by linarith [hbound (pOf hn σ') (pOf_valid hn σ')]
-        have hnn : 0 ≤ energyP (pOf hn σ) + B := by linarith [hbound (pOf hn σ) (pOf_valid hn σ)]
-        have hlt_nat : (energyP (pOf hn σ') + B).toNat < m := by
-          rw [← hm]; omega
-        exact (ih _ hlt_nat σ' rfl).tail hstep
-  intro σ
-  exact hmain (energyP (pOf hn σ) + B).toNat σ rfl
+theorem solve (hn : 1 ≤ n) :
+    ∃ f : CircPerm n ≃ Reach n, ∀ σ τ : CircPerm n,
+      ReflTransGen (circStep n) σ τ ↔
+        ReflTransGen (gameStep n) (f σ).1 (f τ).1 := by
+  let c := Equiv.ofBijective _ (cycleBij hn)
+  let a := Equiv.ofBijective _ (gameBij hn)
+  refine ⟨c.symm.trans a,fun x y => ?_⟩
+  have t := travel hn (c.symm x) (c.symm y)
+  change ReflTransGen (circStep n) (c (c.symm x)) (c (c.symm y)) ↔ _ at t
+  rw [apply_symm_apply,apply_symm_apply] at t
+  exact t
 
-
-end CircularNumbersGameIso
+end CycleGame
 
 theorem OMA.solution : type_of% @OMA.S_circular_numbers_game_isomorphism.main := by
-  intro n hn
-  let val : OMA.S_circular_numbers_game_isomorphism.CircPerm n →
-      OMA.S_circular_numbers_game_isomorphism.Reach n := fun σ =>
-    ⟨CircularNumbersGameIso.valOf hn σ, by
-      rw [← CircularNumbersGameIso.valOf_baseCirc hn]
-      exact (CircularNumbersGameIso.reflTrans_iff hn (CircularNumbersGameIso.baseCirc hn) σ).mp
-        (CircularNumbersGameIso.circPerm_reach_all hn σ)⟩
-  have hbij : Function.Bijective val := by
-    refine ⟨?_, ?_⟩
-    · intro σ τ h
-      exact CircularNumbersGameIso.valOf_injective hn (congr_arg Subtype.val h)
-    · rintro ⟨v, hv⟩
-      rw [← CircularNumbersGameIso.valOf_baseCirc hn] at hv
-      obtain ⟨τ, _, hτ⟩ := CircularNumbersGameIso.reflTrans_of_game hn hv
-        (CircularNumbersGameIso.baseCirc hn) rfl
-      exact ⟨τ, Subtype.ext hτ⟩
-  refine ⟨Equiv.ofBijective val hbij, ?_⟩
-  intro σ τ
-  exact CircularNumbersGameIso.reflTrans_iff hn σ τ
+  exact fun n hn => CycleGame.solve hn
