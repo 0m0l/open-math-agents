@@ -1,38 +1,33 @@
 import OMAStatements.S_mo_308954
 import Mathlib
+
+-- Credit: @AndrewG179 (first Lean counterexample using unbounded coefficients)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/171714
+-- Source: https://mathoverflow.net/a/308962 (GG1, second construction)
+-- Credit: @a458312 (shorter disproof with uniformly bounded coefficients on ℓ¹ × ℝ)
+
 open Filter Topology
-private abbrev H := lp (fun _ : ℕ => ℝ) 2
+private abbrev H := lp (fun _ : ℕ => ℝ) 1
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_308954.main) := by
   intro h
-  let e : ℕ → H × ℝ := fun i => (lp.single 2 i 1, 0)
-  let f : ℕ → (H × ℝ) →L[ℝ] ℝ := fun i => (lp.evalCLM ℝ (fun _ : ℕ => ℝ) 2 i).comp (.fst ℝ H ℝ) + (i : ℝ) • .snd ℝ H ℝ
-  have hf (i : ℕ) (x : H × ℝ) : f i x = (x.1 : ℕ → ℝ) i + i * x.2 := rfl
+  let e : ℕ → H × ℝ := fun i => (lp.single 1 i 1, 0)
+  let f : ℕ → (H × ℝ) →L[ℝ] ℝ := fun i =>
+    (lp.evalCLM ℝ (fun _ : ℕ => ℝ) 1 i).comp (.fst ℝ H ℝ) + .snd ℝ H ℝ
+  have hf (i : ℕ) (x : H × ℝ) : f i x = (x.1 : ℕ → ℝ) i + x.2 := rfl
   have bio (i j : ℕ) : f i (e j) = if i = j then 1 else 0 := by
-    rw [hf]; simp [e, lp.single_apply, Pi.single_apply]
-  have he : (Submodule.span ℝ (Set.range e)).topologicalClosure ≤ (ContinuousLinearMap.snd ℝ H ℝ).ker := by
-    apply Submodule.topologicalClosure_minimal _ _ (ContinuousLinearMap.snd ℝ H ℝ).isClosed_ker
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i,rfl⟩; rfl
-  have basic (x : H × ℝ) (hx : x ∈ (Submodule.span ℝ (Set.range e)).topologicalClosure) : Tendsto (fun N => ∑ i ∈ Finset.range N, f i x • e i) atTop (𝓝 x) := by
-    obtain ⟨y,t⟩ := x
-    have ht : t = 0 := he hx
+    simp [hf, e, lp.single_apply, Pi.single_apply]
+  obtain ⟨C, hC⟩ := (h _ e f bio).mp (by
+    rintro ⟨x, t⟩ hx
+    have ht : t = 0 := by
+      refine Submodule.topologicalClosure_minimal (Submodule.span ℝ (Set.range e)) ?_ (ContinuousLinearMap.snd ℝ H ℝ).isClosed_ker hx
+      exact Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; rfl)
     subst t
-    have hs := (lp.hasSum_single (p := 2) ENNReal.ofNat_ne_top y).prodMk (hasSum_zero (β := ℕ) (α := ℝ))
     apply HasSum.tendsto_sum_nat
-    convert hs using 1
-    funext i
-    ext1
-    · simp [hf,e,← lp.single_smul]
-    · simp [e]
-  obtain ⟨C,hC⟩ := (h (H × ℝ) e f bio).mp basic
-  let a (i : ℕ) := f i (0,1) • e i
-  have bound (N : ℕ) : ‖∑ i ∈ Finset.range N, a i‖ ≤ C := by simpa [a,Prod.norm_def] using hC N (0,1)
-  obtain ⟨n,hn⟩ := exists_nat_gt (C+C)
-  have hd : a n = (∑ i ∈ Finset.range (n+1), a i) - ∑ i ∈ Finset.range n, a i := by rw [Finset.sum_range_succ]; abel
-  have hn' := calc
-    ‖a n‖ = ‖(∑ i ∈ Finset.range (n+1), a i) - ∑ i ∈ Finset.range n, a i‖ := congrArg norm hd
-    _ ≤ _ := norm_sub_le _ _
-    _ ≤ C + C := add_le_add (bound _) (bound _)
-  have ha : ‖a n‖ = n := by simp [a,hf,e,norm_smul,Prod.norm_def,lp.norm_single (by norm_num : (0:ENNReal)<2)]
-  linarith
+    simpa [hf, e, Prod.smul_mk, ← lp.single_smul] using
+      (lp.hasSum_single ENNReal.one_ne_top x).prodMk (hasSum_zero (β := ℕ) (α := ℝ)))
+  obtain ⟨n, hn⟩ := exists_nat_gt C
+  have hs := lp.norm_sum_single (E := fun _ : ℕ => ℝ) (p := 1)
+    (by simp) (fun _ => 1) (Finset.range n)
+  simp at hs
+  exact hn.not_ge (by simpa [hf, e, Prod.norm_def, Prod.fst_sum, Prod.snd_sum, hs] using hC n (0, 1))
