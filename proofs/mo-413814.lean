@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_413814
 import Mathlib
+open Real
 
 set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_413814.main := by
@@ -24,42 +25,42 @@ theorem OMA.solution : type_of% @OMA.S_mo_413814.main := by
   have hq : 0 < q := mul_pos hp2 hJ
   let C : ℝ := q ^ (k/(2*p)) / (A ^ k * (2*u) ^ u * ((p+1)*v) ^ v)
   have hC : 0 < C := by dsimp [C]; positivity
-  let F := fun (x y : ℝ) => u * Real.log x + v * Real.log y
-  let R := fun (z : ℝ) => (k/(2*p))*Real.log z - k*Real.log A
+  let F := fun (x y : ℝ) => u * log x + v * log y
+  let R := fun (z : ℝ) => (k/(2*p))*log z - k*log A
   let M := fun (x y : ℝ) => (x/(2*u)) ^ u * (y/((p+1)*v)) ^ v
-  have hlmul (x y : ℝ) (hx : 0 < x) (hy : 0 < y) : Real.log (x*y) = Real.log x + Real.log y := Real.log_mul hx.ne' hy.ne'
+  have hlmul (x y : ℝ) (hx : 0 < x) (hy : 0 < y) : log (x*y) = log x + log y := log_mul hx.ne' hy.ne'
   have hmpos (x y : ℝ) (hx : 0 < x) (hy : 0 < y) : 0 < M x y := by dsimp [M]; positivity
   have hm (x y : ℝ) (hx : 0 < x) (hy : 0 < y) : C ≤ M x y ↔ R q ≤ F x y := by
-    rw [← Real.log_le_log_iff hC (hmpos x y hx hy)]
+    rw [← log_le_log_iff hC (hmpos x y hx hy)]
     dsimp [C,M,R,F]
-    rw [Real.log_div (by positivity) (by positivity), hlmul _ _ (by positivity) (by positivity), hlmul _ _ (by positivity) (by positivity)]
+    rw [log_div (by positivity) (by positivity), hlmul _ _ (by positivity) (by positivity), hlmul _ _ (by positivity) (by positivity)]
     rw [hlmul _ _ (by positivity) (by positivity)]
-    rw [Real.log_rpow hq, Real.log_rpow hA, Real.log_rpow (by positivity : 0 < 2*u), Real.log_rpow (by positivity : 0 < (p+1)*v)]
-    rw [Real.log_rpow (by positivity : 0 < x/(2*u)), Real.log_rpow (by positivity : 0 < y/((p+1)*v))]
-    rw [Real.log_div hx.ne' (by positivity), Real.log_div hy.ne' (by positivity)]
+    rw [log_rpow hq, log_rpow hA, log_rpow (by positivity : 0 < 2*u), log_rpow (by positivity : 0 < (p+1)*v)]
+    rw [log_rpow (by positivity : 0 < x/(2*u)), log_rpow (by positivity : 0 < y/((p+1)*v))]
+    rw [log_div hx.ne' (by positivity), log_div hy.ne' (by positivity)]
     constructor <;> intro h <;> linarith
   have hgn (x y z : ℝ) (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) :
       z ^ (1/(2*p)) ≤ A * (x ^ (1/2:ℝ)) ^ θ * (y ^ (1/(p+1))) ^ (1-θ) ↔ R z ≤ F x y := by
-    rw [← Real.log_le_log_iff (by positivity) (by positivity)]
-    rw [Real.log_rpow hz, hlmul _ _ (by positivity) (by positivity), hlmul _ _ hA (by positivity)]
-    rw [Real.log_rpow (by positivity : 0 < x ^ (1/2:ℝ)), Real.log_rpow (by positivity : 0 < y ^ (1/(p+1))), Real.log_rpow hx, Real.log_rpow hy]
+    rw [← log_le_log_iff (by positivity) (by positivity)]
+    rw [log_rpow hz, hlmul _ _ (by positivity) (by positivity), hlmul _ _ hA (by positivity)]
+    rw [log_rpow (by positivity : 0 < x ^ (1/2:ℝ)), log_rpow (by positivity : 0 < y ^ (1/(p+1))), log_rpow hx, log_rpow hy]
     dsimp [R,F]
-    have he : k * ((1/(2*p))*Real.log z) = (k/(2*p))*Real.log z := by ring
-    have he₁ : k * (θ * ((1/2)*Real.log x)) = u * Real.log x := by rw [← mul_assoc θ, ← mul_assoc k, ht₁]
-    have he₂ : k * ((1-θ) * ((1/(p+1))*Real.log y)) = v * Real.log y := by rw [← mul_assoc (1-θ), ← mul_assoc k, ht₂]
+    have he : k * ((1/(2*p))*log z) = (k/(2*p))*log z := by ring
+    have he₁ : k * (θ * ((1/2)*log x)) = u * log x := by rw [← mul_assoc θ, ← mul_assoc k, ht₁]
+    have he₂ : k * ((1-θ) * ((1/(p+1))*log y)) = v * log y := by rw [← mul_assoc (1-θ), ← mul_assoc k, ht₂]
     rw [← mul_le_mul_iff_right₀ hk, mul_add, mul_add, he, he₁, he₂]
     constructor <;> intro h <;> linarith
   have hdF (x y t : ℝ) (hx : 0 < x) (hy : 0 < y) (ht : 0 < t) :
       F (t^a*x) (t^(-b)*y) = F x y := by
     dsimp [F]
-    rw [hlmul _ _ (by positivity) hx, hlmul _ _ (by positivity) hy, Real.log_rpow ht, Real.log_rpow ht]
-    linear_combination Real.log t * hcancel
+    rw [hlmul _ _ (by positivity) hx, hlmul _ _ (by positivity) hy, log_rpow ht, log_rpow ht]
+    linear_combination log t * hcancel
   have hamF (x y z s : ℝ) (hx : 0 < x) (hy : 0 < y) (hz : 0 < z) (hs : 0 < s) :
       R (s ^ (2*p)*z) ≤ F (s ^ (2:ℝ)*x) (s ^ (p+1)*y) ↔ R z ≤ F x y := by
     dsimp [R,F]
     rw [hlmul _ _ (by positivity) hx, hlmul _ _ (by positivity) hy, hlmul _ _ (by positivity) hz]
-    simp only [Real.log_rpow hs]
-    have hh : k / (2*p) * (2*p * Real.log s) = k * Real.log s := by field_simp
+    simp only [log_rpow hs]
+    have hh : k / (2*p) * (2*p * log s) = k * log s := by field_simp
     rw [mul_add, hh]
     constructor <;> intro h <;> dsimp [k] at * <;> linarith
   constructor
@@ -68,17 +69,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_413814.main := by
     change z = q at he
     subst z
     apply le_trans ((hm x y hx hy).2 ((hgn x y q hx hy hq).1 (H x y q hz)))
-    calc M x y ≤ u * (x/(2*u)) + v * (y/((p+1)*v)) := Real.geom_mean_le_arith_mean2_weighted hu.le hv.le (by positivity) (by positivity) huv
+    calc M x y ≤ u * (x/(2*u)) + v * (y/((p+1)*v)) := geom_mean_le_arith_mean2_weighted hu.le hv.le (by positivity) (by positivity) huv
          _ = x/2 + y/(p+1) := by field_simp <;> ring
   · intro H x y z hz
     obtain ⟨hx,hy,hz0⟩ := hpos x y z hz
-    let s := Real.exp ((Real.log q - Real.log z)/(2*p))
-    have hs : 0 < s := Real.exp_pos _
+    let s := exp ((log q - log z)/(2*p))
+    have hs : 0 < s := exp_pos _
     have hsq : s ^ (2*p)*z = q := by
-      apply Real.log_injOn_pos (show 0 < s ^ (2*p)*z by positivity) hq
-      rw [hlmul _ _ (by positivity) hz0, Real.log_rpow hs]
+      apply log_injOn_pos (show 0 < s ^ (2*p)*z by positivity) hq
+      rw [hlmul _ _ (by positivity) hz0, log_rpow hs]
       dsimp [s]
-      rw [Real.log_exp]
+      rw [log_exp]
       field_simp
       <;> ring
     let X := s ^ (2:ℝ)*x
@@ -86,24 +87,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_413814.main := by
     have hX : 0 < X := by dsimp [X]; positivity
     have hY : 0 < Y := by dsimp [Y]; positivity
     have hXY : (X,Y,q) ∈ S := by rw [← hsq]; exact hamp x y z hz s hs
-    let t := Real.exp ((Real.log (Y/((p+1)*v)) - Real.log (X/(2*u)))/(a+b))
-    have ht : 0 < t := Real.exp_pos _
+    let t := exp ((log (Y/((p+1)*v)) - log (X/(2*u)))/(a+b))
+    have ht : 0 < t := exp_pos _
     let U := t^a*X
     let V := t^(-b)*Y
     have hU : 0 < U := by dsimp [U]; positivity
     have hV : 0 < V := by dsimp [V]; positivity
     have hUV : U/(2*u) = V/((p+1)*v) := by
-      apply Real.log_injOn_pos (show 0 < U/(2*u) by positivity) (show 0 < V/((p+1)*v) by positivity)
+      apply log_injOn_pos (show 0 < U/(2*u) by positivity) (show 0 < V/((p+1)*v) by positivity)
       dsimp [U,V]
-      rw [Real.log_div (by positivity) (by positivity), Real.log_div (by positivity) (by positivity)]
-      rw [hlmul _ _ (by positivity) hX, hlmul _ _ (by positivity) hY, Real.log_rpow ht, Real.log_rpow ht]
+      rw [log_div (by positivity) (by positivity), log_div (by positivity) (by positivity)]
+      rw [hlmul _ _ (by positivity) hX, hlmul _ _ (by positivity) hY, log_rpow ht, log_rpow ht]
       dsimp [t]
-      rw [Real.log_exp, Real.log_div hX.ne' (by positivity), Real.log_div hY.ne' (by positivity)]
+      rw [log_exp, log_div hX.ne' (by positivity), log_div hY.ne' (by positivity)]
       field_simp
       <;> ring
     have hbal : M U V = U/2 + V/(p+1) := by
       dsimp [M]
-      rw [← hUV, ← Real.rpow_add (by positivity : 0 < U/(2*u)), huv, Real.rpow_one]
+      rw [← hUV, ← rpow_add (by positivity : 0 < U/(2*u)), huv, rpow_one]
       have he₁ : u * (U/(2*u)) = U/2 := by field_simp
       have he₂ : v * (V/((p+1)*v)) = V/(p+1) := by field_simp
       rw [← he₁, ← he₂, ← hUV, ← add_mul, huv, one_mul]
