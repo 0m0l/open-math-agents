@@ -1,24 +1,25 @@
 import OMAStatements.S_arxiv_2307_06194
+import Mathlib
 
-open CategoryTheory CategoryTheory.Limits in
+-- ID: arxiv-2307.06194
+-- UTC: 2026-12-22T15:10:33Z
+-- SHA: 6cac7419107a173b2b8301a3a73fcacaa76385e2
+-- Model: GPT-6
+
+open CategoryTheory CategoryTheory.Limits
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2307_06194.main := by
-  intro C _ _ G H F V hVF hex f fT hF hV hfT
-  subst hfT
-  have hfF : f ≫ F = 0 := by rw [hF, comp_zero]
-  have hVf : V ≫ f = 0 := by rw [hV, zero_comp]
-  haveI := hex.epi_kernelLift
-  have hιf : kernel.ι F ≫ f = 0 := by
-    rw [← cancel_epi (kernel.lift F V hVF), comp_zero, ← Category.assoc, kernel.lift_ι]
-    exact hVf
-  have hg'F : cokernel.desc (kernel.ι F) f hιf ≫ F = 0 := by
-    rw [← cancel_epi (cokernel.π (kernel.ι F)), comp_zero, ← Category.assoc, cokernel.π_desc]
-    exact hfF
-  have h1 : cokernel.π (kernel.ι F) ≫ kernel.lift F (cokernel.desc (kernel.ι F) f hιf) hg'F ≫
-      kernel.ι F = f := by
-    rw [kernel.lift_ι, cokernel.π_desc]
-  refine ⟨⟨kernel.lift F (cokernel.desc (kernel.ι F) f hιf) hg'F, h1⟩, ?_⟩
-  have h2 : f ≫ f = (cokernel.π (kernel.ι F) ≫
-      kernel.lift F (cokernel.desc (kernel.ι F) f hιf) hg'F ≫ kernel.ι F) ≫ f := by
-    rw [h1]
-  rw [h2]
-  simp only [Category.assoc, hιf, comp_zero]
+  intro C _ _ G H F V hVF hex f fTwist hF hV hfTwist
+  rw [hfTwist, comp_zero] at hF
+  rw [hfTwist, zero_comp] at hV
+  have : Epi (kernel.lift F V hVF) := hex.epi_kernelLift
+  have hk : kernel.ι F ≫ f = 0 := by
+    rw [← cancel_epi (kernel.lift F V hVF), kernel.lift_ι_assoc, hV, comp_zero]
+  have hl : kernel.ι F ≫ kernel.lift F f hF = 0 := by
+    rw [← cancel_mono (kernel.ι F), Category.assoc, kernel.lift_ι, hk, zero_comp]
+  constructor
+  · refine ⟨cokernel.desc (kernel.ι F) (kernel.lift F f hF) hl, ?_⟩
+    rw [cokernel.π_desc_assoc, kernel.lift_ι]
+  · calc
+      f ≫ f = (kernel.lift F f hF ≫ kernel.ι F) ≫ f := by rw [kernel.lift_ι]
+      _ = 0 := by rw [Category.assoc, hk, comp_zero]
