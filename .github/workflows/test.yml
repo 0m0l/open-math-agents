@@ -194,6 +194,24 @@ jobs:
         run: bash tests/test_fleet.sh
       - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
         run: bash tests/test_oma_batch.sh
+      - name: Report which step failed
+        if: failure()
+        run: echo "::error title=failed steps::client=${{ steps.client.outcome }}"
+  batch_maps:
+    # (apart from client_batch: together they went past the 30 minutes on 24 Dec)
+    needs: [source, batch_scope]
+    # A skipped, failed or inconclusive batch_scope must still run these tests.
+    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}
+    name: test (batch discovery and open map)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Without the Lean files, as in client_batch.
+      - *get-tree
+      - *open-tree
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Shared batch proof discovery
         id: discovery
         run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_open_map_throttle.sh && bash tests/test_open_map_rest.sh && bash tests/test_open_map_hold.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
@@ -202,7 +220,7 @@ jobs:
         run: bash tests/test_batch_map_rest_main.sh && bash tests/test_batch_map_rest_main_stale.sh && bash tests/test_batch_map_kept_stale.sh && bash tests/test_batch_map_whole.sh   # (the first one runs test_batch_map_rest_main_backoff.py and test_batch_map_kept.sh too)
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::client=${{ steps.client.outcome }} discovery=${{ steps.discovery.outcome }} map_main=${{ steps.map_main.outcome }}"
+        run: echo "::error title=failed steps::discovery=${{ steps.discovery.outcome }} map_main=${{ steps.map_main.outcome }}"
   writer_database:
     name: test (writer and publisher with PostgreSQL)
     needs: [source, batch_scope]
@@ -309,8 +327,8 @@ jobs:
   # must never turn this into a successful skipped job: only the end of the whole run, by a newer one, skips it.
   merger:
     name: test (merger, writer, client)
-    # When batch_scope says that no changed file can matter to these jobs, all three must be skipped, and this job is green.
-    needs: [merger_core, writer_database, client_batch, batch_scope]
+    # When batch_scope says that no changed file can matter to these jobs, all four must be skipped, and this job is green.
+    needs: [merger_core, writer_database, client_batch, batch_maps, batch_scope]
     # (22 Dec: always() ran it in a run that a newer one had cancelled, and its red result stayed on the commit that the
     # newer run was testing. A job that failed, was skipped, or was stopped by its time limit still turns it red.)
     if: ${{ (github.repository == 'lefttosolve2/open-math-agents' || github.ref != 'refs/heads/main') && !cancelled() }}
@@ -322,6 +340,7 @@ jobs:
           CORE: ${{ needs.merger_core.result }}
           DATABASE: ${{ needs.writer_database.result }}
           CLIENT: ${{ needs.client_batch.result }}
+          MAPS: ${{ needs.batch_maps.result }}
           SCOPE: ${{ needs.batch_scope.result }} ${{ needs.batch_scope.outputs.skip_infra }}
         run: |
           set -eu
@@ -330,6 +349,7 @@ jobs:
           test "$CORE" = "$want"
           test "$DATABASE" = "$want"
           test "$CLIENT" = "$want"
+          test "$MAPS" = "$want"
   # Can this pull request change what the merger, writer, client and batch tests do? The answer comes from the files that
   # differ between the exact merge GitHub is testing and its first parent, without checking out PR files or running
   # contributor code. skip_infra=true only when every one of them is on the short list below. Anything else (another path,
