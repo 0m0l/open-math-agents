@@ -84,7 +84,7 @@ test("a proved problem is solved, and not handed out; one whose statement was mi
     assert.ok(read(f).includes(`await ${fn}(`), f);
     assert.doesNotMatch(read(f), /chem(Status|Extras)\(p\)/, f);
   }
-  assert.match(read("app/chemistry/p/[id]/page.tsx"), /href=\{`\/p\/\$\{encodeURIComponent\(p\.id\)\}`\}/);
+  assert.match(read("app/chemistry/p/[id]/page.tsx"), /(?:href=|a: )\{?`\/p\/\$\{encodeURIComponent\(p\.id\)\}`/);
 });
 
 test("no working note in a public text: refused by the build script, none in the data", () => {

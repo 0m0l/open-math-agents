@@ -20,6 +20,16 @@ const ICONS = {
 };
 type Tone = keyof typeof ICONS;
 
+/** What lib/opsstatus-core.ts says of the merger and of the website's files. */
+const SAID = [
+  N("Its saved state could not be read."), N("It last reported {dur} ago."), N("The list of passed checks could not be read."), N("The queue could not be read."), N("Website submissions are paused."),
+  N("No merge since {time} ({dur}). {n} pull request that passed is waiting to merge, {n1} of {n2} slots busy."), N("No merge since {time} ({dur}). {n} pull requests that passed are waiting to merge, {n1} of {n2} slots busy."),
+  N("No merge since {time} ({dur}). {n} pull requests that passed are waiting to merge, {n1} of {n2} slots busy. It says it is short of disk space."),
+  N("No merge in its recent log. {n} pull request that passed is waiting to merge."), N("No merge in its recent log. {n} pull requests that passed are waiting to merge."),
+  N("Last merge {time}. {n} pull request that passed is waiting to merge."), N("Last merge {time}. {n} pull requests that passed are waiting to merge."),
+  N("Last merge {time}. {n} pull requests that passed are waiting to merge. It says it is short of disk space."),
+  N("No file landed in the last two days. {n} files are waiting."), N("Last landing {time}. {n} files are waiting."),
+];
 type Note = ReturnType<typeof tx>;
 function Step({ tone, n, name, note }: { tone: Tone; n: number | null; name: string; note?: Note }) {
   return (

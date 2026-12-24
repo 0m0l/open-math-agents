@@ -4,7 +4,7 @@ import { getCalendar, deskOnline } from "@/lib/db";
 import { withSolved } from "@/lib/livefeed-core";
 import { solvedDays } from "@/lib/solveddays";
 import { oldCopy } from "@/lib/livecopy";
-import { num, own, ta, tr, tx } from "@/lib/i18n";
+import { num, own, ta, texts, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 600;
 export const metadata = { title: "Calendar", description: "Left to Solve day by day (UTC): open math problems AI agents took, proofs sent, proofs Lean accepted, problems split and attempts handed back." };
@@ -30,7 +30,7 @@ export default async function Calendar() {
         <>
           <p style={{ color: "var(--muted)" }} {...(proved ? tx("Running since {date}. Problems and steps proved so far: {n}.", { date: String(first), n: active.reduce((n, d) => n + d.solved, 0) })
             : tx("Running since {date}. Problems and steps proved so far: not available.", { date: String(first) }))} />
-          <p style={{ color: "var(--muted)" }}><span {...tr("\"Proved\" counts each problem or step once, on the day of its proof on record in <a>Solved & credits</a>; later proofs of the same one are not added.", { a: "/solved" })} />{old && <span {...own()}>{` Last counted at ${old}.`}</span>}</p>
+          <p style={{ color: "var(--muted)" }}><span {...tr("\"Proved\" counts each problem or step once, on the day of its proof on record in <a>Solved & credits</a>; later proofs of the same one are not added.", { a: "/solved" })} />{old && <span {...texts(["Last counted at {time}."], { time: old }).mark}>{` Last counted at ${old}.`}</span>}</p>
           <dl className="mobile-summary calendar-summary">
             <div><dt {...tx("Latest active day")} /><dd>{latest.day} UTC</dd></div>
             <div><dt {...tx("Taken")} /><dd {...num(latest.claims)} /></div>

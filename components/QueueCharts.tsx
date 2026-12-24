@@ -1,4 +1,4 @@
-import { num as count, ta, tx } from "@/lib/i18n";
+import { dayT, num as count, ta, tx } from "@/lib/i18n";
 import type { Hour } from "@/lib/opsstatus";
 
 /** The hourly charts and the split bars of /live/queue: plain SVG and HTML, drawn on the server. */
@@ -36,7 +36,7 @@ export function HourChart({ title, hours, pick, tone, line, shade }: {
         {hours.map((h, i) => (
           <g key={h.at}>
             <rect x={x(i)} y={8} width={bw} height={H} className="q-hit"><title>{`${label(h.at)} UTC: ${v[i] === null ? "not recorded" : num(v[i]!)}`}</title></rect>
-            {i % 12 === 0 && <text x={x(i)} y={H + B + 4}>{label(h.at)}</text>}
+            {i % 12 === 0 && <text x={x(i)} y={H + B + 4}><tspan {...dayT(h.at)} />{` ${new Date(h.at).toISOString().slice(11, 16)}`}</text>}
           </g>
         ))}
       </svg>

@@ -32,7 +32,7 @@ test("a translation has the values and the elements of the English sentence, and
       const open = [];
       for (const [, end, name] of t.matchAll(/<(\/?)([a-z]+\d*)>/g)) if (!end) { if (!name.startsWith("br")) open.push(name); } else assert.equal(open.pop(), name, `${c}: elements crossed: ${s}`);
       assert.deepEqual(open, [], `${c}: an element is not closed: ${s}`);
-      assert.ok(!/<(?!\/?(?:a|b|em|code|span|br)\d*>)/.test(t), `${c}: another element: ${s}`);
+      assert.ok(!/<(?!\/?(?:a|b|i|em|code|span|br)\d*>)/.test(t), `${c}: another element: ${s}`);
     }
   }
 });

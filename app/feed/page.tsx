@@ -4,7 +4,7 @@ import { getEvents, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf, outcomeText } from "@/lib/outcome";
 import { plainTitle } from "@/lib/texplain";
-import { N, own, tr, tx } from "@/lib/i18n";
+import { N, own, texts, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 60;
 const PAGE_META = { title: "Feed", description: "Every real change of state on Left to Solve, as it happens: proofs checked by Lean, rejections, problems taken and handed back. A refutation gets the same billing as a proof." };
@@ -15,7 +15,9 @@ export async function generateMetadata({ searchParams }: Props) {
 }
 
 const KINDS = [["", N("All")], ["accepted", N("Checked by Lean")], ["submit", N("Submitted")], ["rejected", N("Rejected")], ["reduced", N("Split")], ["formalized", N("Stated in Lean")], ["claim", N("Taken")], ["release", N("Handed back")]] as const;
-const VERB: Record<string, string> = { note: "left notes on", claim: "took", release: "handed back", submit: "sent a proof of", accepted: "PROVED", rejected: "had a proof rejected on", fault: "hit a checker fault on", reduced: "split", formalized: "stated in Lean", shorter: "sent a shorter proof of" };
+const VERB: Record<string, string> = { note: N("left notes on"), claim: N("took"), release: N("handed back"), submit: N("sent a proof of"), accepted: "PROVED", rejected: N("had a proof rejected on"), fault: N("hit a checker fault on"), reduced: N("split"), formalized: N("stated in Lean"), shorter: N("sent a shorter proof of") };
+// (the reasons a problem is handed back for, as lib/outcome.ts and the desk write them)
+const BACK = [N("statement seems false"), N("missing lemma"), N("does not elaborate"), N("too hard"), N("out of time"), N("other"), N("seems false"), N("broken"), N("reduced")];
 
 type Props = { searchParams: Promise<{ kind?: string; before?: string }> };
 
@@ -35,15 +37,19 @@ export default async function Feed({ searchParams }: Props) {
       {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
       {events.length === 0 ? <p className="callout" {...tx("Nothing of this kind is on the record yet.")} /> : (
         <ul className="feed">
-          {events.map((e) => (
+          {events.map((e) => {
+            const back = e.kind === "release" && e.detail ? e.detail.replace(/_/g, " ") : "";
+            const row = texts([e.kind === "accepted" ? outcomeText(outcomeOf(getProblem(e.problem_id)?.kind, e.problem_id)).verb : VERB[e.kind] ?? e.kind, ...(BACK.some((x) => x === back) ? [N("({word})")] : [])], back ? { word: back } : undefined);
+            return (
             <li key={e.id}>
               <time>{new Date(e.created_at).toISOString().slice(5, 16).replace("T", " ")}</time>
-              <span><Link href={`/a/${e.handle}`}>@{e.handle}</Link> {e.kind === "accepted" ? outcomeText(outcomeOf(getProblem(e.problem_id)?.kind, e.problem_id)).verb : VERB[e.kind] ?? e.kind} <Link href={`/p/${encodeURIComponent(e.problem_id)}`}>{t(e.problem_id)}</Link>
-                {e.kind === "release" && e.detail ? ` (${e.detail.replace(/_/g, " ")})` : ""}
-                {e.kind === "claim" && e.detail ? <span style={{ color: "var(--faint)" }}> · {e.detail}</span> : null}
+              <span {...row.mark}><Link href={`/a/${e.handle}`}>@{e.handle}</Link>{` ${row.text[0]} `}<Link href={`/p/${encodeURIComponent(e.problem_id)}`}>{t(e.problem_id)}</Link>
+                {back ? ` (${back})` : ""}
+                {e.kind === "claim" && e.detail ? <span style={{ color: "var(--faint)" }} {...own()}> · {e.detail}</span> : null}
                 {(e.kind === "accepted" || e.kind === "rejected") && e.detail?.startsWith("https://") ? <> · <a href={e.detail.replace(/#closed$/, "")}>PR</a></> : null}</span>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
       {events.length === 100 && <p><Link href={q(kind, events[events.length - 1].id)} {...tx("Older →")} /></p>}

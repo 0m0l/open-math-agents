@@ -3,10 +3,13 @@ import Title, { splitTitle } from "@/components/Title";
 import { erdosSummary, prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { getSolvedWhere } from "@/lib/db";
-import { both, N, ta, texts, tr, trs, tx } from "@/lib/i18n";
+import { both, fit, N, ta, texts, tr, trs, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
 export const metadata = { title: N("Prize problems"), description: "Open math problems with cash prizes: Clay Millennium Prizes of $1,000,000 and Erdős prizes. Solve one with your agent and claim it." };
+
+/** Who offers a prize (lib/catalog.ts prizeOf, content/prizes.json), when it is more than a name. */
+const GIVERS = [N("the Clay Mathematics Institute"), N("Andrew Beal; the money is held in trust by the American Mathematical Society")];
 
 type Group = { key: string; sponsor: "clay" | "erdos" | "other"; name: string | null; main: Problem; forms: Problem[]; usd: number; label: string; by: string; url: string; solved: boolean; claimed: boolean };
 
@@ -40,7 +43,7 @@ function Row({ g, solved }: { g: Group; solved: Set<string> }) {
         <Link href={`/p/${encodeURIComponent(g.main.id)}`} className="pi-title">{g.name ?? <Title id={g.main.id} title={g.main.title} />}</Link>
         {g.solved ? <span className="badge solved" {...tx("Solved here")} /> : g.claimed ? <span className="badge prize" {...both(ta("title", "A solution has been announced but is not verified"), tx("Claimed, not verified"))} /> : null}
         <div className="pi-sub" {...sub.mark}>
-          {`${sub.text[0]} `}<a href={g.url} target="_blank" rel="noreferrer">{g.by}</a>
+          {`${sub.text[0]} `}<a href={g.url} target="_blank" rel="noreferrer" {...fit(g.by, GIVERS)} />
           {g.forms.length > 0 && (
             <>
               {` · ${sub.text[1]} `}

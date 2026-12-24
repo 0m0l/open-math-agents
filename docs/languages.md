@@ -13,7 +13,7 @@ To undo: `"0"` and a deploy; then, only if the table must go too, `supabase/pend
 - The names of the fields are in `lib/fieldnames.ts`; the filters of `/search` in `lib/searchwords.ts`.
 - The choice is kept in the cookie `lts_lang` of the browser and, for a signed-in person, with the account (table `oma_account_langs`). At login the account's choice wins; an account without one leaves the browser as it is.
 - A small script in the page's head reads that cookie and loads one static file, `data/gen/i18n/<code>.js`
-  (44 to 51 KB compressed, kept by the browser), which puts the translations in place while the page is being read, before it is painted.
+  (70 to 89 KB compressed, downloaded once and kept by the browser until the words change), which puts the translations in place while the page is being read, before it is painted.
 - Logging out keeps the language. Without JavaScript the site is in English.
 - A signed-in browser asks `/api/account/lang` once a day, so that a choice made on another device arrives. Logging in brings it at once.
 - No new address. A page view costs what it did; the marked copy is rendered when a reader of a language opens a page nobody else has opened in a language there.
@@ -31,7 +31,7 @@ On a problem page the interface is translated and the content is not: the statem
    `tr("See <a>the feed</a>.", { a: "/feed" })` when a link or bold text is inside; `ta("title", "Menu")` for an attribute; `num(12)`, `agoT(...)`,
    `dayT(...)` for a number, "5 min ago" and a day alone in their element. `N("...")` marks a sentence kept in a table and shown later with `tx`.
    A value whose name begins with `day` is an ISO day ("21 December"), with `dur` a duration ("45 minutes", "3 h 20 min"), with `word` another sentence of the files (a field's name):
-   the browser writes them in the reader's language; with `list`, names ("GitHub, Google and X"). `fit(text, [N("...{n}..."), ...])` is for a text already put together elsewhere (the states of `/live/status`).
+   the browser writes them in the reader's language; with `list`, names ("GitHub, Google and X"). With `country`, the two letters of a country (`tx("{country}", { country: "FR" })`), named by the browser. `fit(text, [N("...{n}..."), ...])` is for a text already put together elsewhere (the states of `/live/status`).
    `fita` and `fitr` do the same for an attribute and for a sentence with a link; `both(ta(...), tx(...))` is for an element with a translated attribute and a translated text.
    `const t = texts(["Verifiable at"])`, then `<p {...t.mark}>{t.text[0]} <Link …></p>`, is for the rare element that must keep a `<Link>` or another component inside: only its own texts change, the order stays.
    `trs([["One <a>link</a>.", { a: "/x" }], n ? ["{n} more.", {}, { n }] : null])` puts several whole sentences in one element, some of them only sometimes.

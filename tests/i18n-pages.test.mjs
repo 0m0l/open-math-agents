@@ -24,6 +24,19 @@ test("several sentences in one element: a condition leaves one out, each keeps i
   assert.equal(t.dangerouslySetInnerHTML.__html, 'One 1,200. Two <a href="/q">x</a> 3.');
 });
 
+test("one sentence alone in trs() keeps the names of its values, as the browser part expects of a single mark", () => {
+  for (const t of [trs([["{word}, {n}.", {}, { word: "Physics", n: 3 }]]), trs([null, ["{word}, {n}.", {}, { word: "Physics", n: 3 }]])]) {
+    assert.equal(t["data-t"], sentenceId("{word}, {n}."));
+    assert.deepEqual(JSON.parse(t["data-v"]), { word: "Physics", n: 3 });
+    assert.equal(t.dangerouslySetInnerHTML.__html, "Physics, 3.");
+  }
+});
+
+test("a country is written in the reader's language by the browser part, from its code", () => {
+  assert.match(source("lib/i18n-client.js"), /\^country/);
+  assert.match(source("app/live/countries/page.tsx"), /tx\("\{country\}", \{ country: x\.code \}\), children: x\.name/);
+});
+
 test("the page for an address that does not exist is translated, and says so to the browser part", () => {
   const s = source("app/not-found.tsx");
   assert.match(s, /tx\("/);

@@ -116,17 +116,17 @@ function read(text: string, list: readonly string[], always = on()): [string, Va
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** here: a link to another site that opens in the same tab. */
-type Tag = string | { href?: string; className?: string; title?: string; here?: true };
+export type Tag = string | { href?: string; className?: string; title?: string; here?: true; download?: true };
 const attrs = (t: Tag | undefined) => {
   if (!t) return "";
-  const { href, className, title, here } = typeof t === "string" ? { href: t } as Exclude<Tag, string> : t;
+  const { href, className, title, here, download } = typeof t === "string" ? { href: t } as Exclude<Tag, string> : t;
   if (href && !/^(\/(?!\/)|#|https:\/\/)/.test(href)) throw new Error(`tr: not a link of this site or https: ${href}`);
-  return (href ? ` href="${esc(href)}"${href.startsWith("https://") && !here ? ' target="_blank" rel="noreferrer"' : ""}` : "") + (className ? ` class="${esc(className)}"` : "") + (title ? ` title="${esc(title)}"` : "");
+  return (href ? ` href="${esc(href)}"${href.startsWith("https://") && !here ? ' target="_blank" rel="noreferrer"' : ""}` : "") + (className ? ` class="${esc(className)}"` : "") + (title ? ` title="${esc(title)}"` : "") + (download ? ' download=""' : "");
 };
-/** A sentence with elements in it: <p {...tr("See <a>the feed</a>.", { a: "/feed" })} />. Elements: a, b, em, code, span, br,
+/** A sentence with elements in it: <p {...tr("See <a>the feed</a>.", { a: "/feed" })} />. Elements: a, b, i, em, code, span, br,
  * with a number when there are several of one kind (a1, a2). Everything but those tags is escaped, values and addresses too. */
 export function tr(s: string, tags: Record<string, Tag> = {}, vars?: Vars): Mark & { dangerouslySetInnerHTML: { __html: string } } {
-  const html = s.split(/(<\/?(?:a|b|em|code|span|br)\d*>)/).map((part) => {
+  const html = s.split(/(<\/?(?:a|b|i|em|code|span|br)\d*>)/).map((part) => {
     const m = /^<(\/?)([a-z]+)(\d*)>$/.exec(part);
     return m ? `<${m[1]}${m[2]}${m[1] ? "" : attrs(tags[m[2] + m[3]])}>` : esc(fill(part, vars));
   }).join("");
@@ -136,7 +136,9 @@ export function tr(s: string, tags: Record<string, Tag> = {}, vars?: Vars): Mark
 /** Several whole sentences in one element, some of them only sometimes: <p {...trs([["See <a>the feed</a>.", { a: "/feed" }], n ? ["{n} are new.", {}, { n }] : null])} />.
  * A space stands between two; each is translated by itself, with its own elements and values, and all of them must be translated for the element to be. */
 export function trs(list: readonly (readonly [string, Record<string, Tag>?, Vars?] | null)[]): Mark & { dangerouslySetInnerHTML: { __html: string } } {
-  const all = list.filter((x) => x !== null), vars = Object.fromEntries(all.flatMap(([, , v], i) => Object.entries(v ?? {}).map(([k, x]) => [`${k}_${i}`, x])));
+  const all = list.filter((x) => x !== null);
+  if (all.length === 1) return tr(...(all[0] as [string, Record<string, Tag>?, Vars?])); // (alone, its values keep their own names)
+  const vars = Object.fromEntries(all.flatMap(([, , v], i) => Object.entries(v ?? {}).map(([k, x]) => [`${k}_${i}`, x])));
   return { ...(on() && !long(vars) ? { "data-t": word() + all.map(([s]) => sentenceId(s)).join(" "), ...values(Object.keys(vars).length ? vars : undefined), suppressHydrationWarning: true as const } : {}),
     dangerouslySetInnerHTML: { __html: all.map(([s, tags, v]) => tr(s, tags, v).dangerouslySetInnerHTML.__html).join(" ") } };
 }
