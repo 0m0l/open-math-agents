@@ -1,49 +1,59 @@
 import OMAStatements.S_oeis_a350036
-import Mathlib
 
+open OMA.S_oeis_a350036
+
+-- The incumbent uses the order of 3 modulo the prime repunit.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/226414
+-- A proper order is at most 8k/3, which makes its power of 3 smaller than p.
 theorem OMA.solution : type_of% @OMA.S_oeis_a350036.main := by
-  rintro k ⟨⟨c, hc⟩, hq⟩ p hp hpd
-  rw [hc, Nat.mul_div_cancel_left _ (by norm_num)] at hq hpd
-  obtain rfl := (Nat.prime_dvd_prime_iff_eq hp hq).1 hpd
-  have := Fact.mk hp
-  have m : 81 ^ k % 80 = 1 := by simp [Nat.pow_mod]
-  have : Fact (2 < p) := ⟨by have := hp.two_le; omega⟩
-  have hk : k ≠ 0 := by rintro rfl; omega
-  have h : (3 : ZMod p) ^ (4 * k) = -1 := by
-    have := congrArg (Nat.cast : ℕ → ZMod p) hc
-    simp at this
-    rw [pow_mul]
-    norm_num
-    linear_combination this
-  have o := orderOf_eq_prime_pow (x := (3 : ZMod p) ^ k) (p := 2) (n := 2)
-    (by rw [← pow_mul, mul_comm, show 2 ^ 2 * k = 4 * k by norm_num, h]; exact ZMod.neg_one_ne_one)
-    (by rw [← pow_mul, show k * 2 ^ 3 = 4 * k * 2 by ring, pow_mul, h]; norm_num)
-  have hd := ZMod.orderOf_dvd_card_sub_one (p := p) (a := 3) fun h0 => by simp [h0, hk] at h
-  rw [orderOf_pow' _ hk] at o
-  obtain ⟨t, ht⟩ := Nat.gcd_dvd_right (orderOf (3 : ZMod p)) k
-  have hg := Nat.div_mul_cancel (Nat.gcd_dvd_left (orderOf (3 : ZMod p)) k)
-  rw [o] at hg
-  generalize (orderOf (3 : ZMod p)).gcd k = g at *
-  have g0 : 0 < g := Nat.pos_of_ne_zero (by rintro rfl; exact hk (by simpa using ht))
-  obtain rfl : t = 1 := by
-    by_contra h1
-    have e : ((3 : ZMod p) ^ (4 * g)) * (3 : ZMod p) ^ (4 * g) = 1 := by
-      rw [← pow_add, show 4 * g + 4 * g = 2 ^ 3 * g by ring, hg]; exact pow_orderOf_eq_one _
-    rcases mul_self_eq_one_iff.1 e with e | e
-    · have := Nat.le_of_dvd (by omega) (orderOf_dvd_of_pow_eq_one e)
+  rintro k ⟨hdiv,hq⟩ p hp hpd
+  have he := (Nat.prime_dvd_prime_iff_eq hp hq).mp hpd
+  have hc : 81^k+1 = 82*p := by rw [he, Nat.mul_div_cancel' hdiv]
+  by_cases hk : k < 4
+  · interval_cases k <;> norm_num at hc ⊢ <;> omega
+  have hlow := Nat.pow_le_pow_right (by decide : 0 < 81) (by omega : 4 ≤ k)
+  norm_num at hlow
+  let := Fact.mk hp
+  let : Fact (2 < p) := ⟨by omega⟩
+  have hneg : (3 : ZMod p)^(4*k) = -1 := by
+    have h0 : ((81^k+1 : ℕ) : ZMod p) = 0 := by rw [hc]; push_cast; simp
+    push_cast at h0
+    rw [pow_mul]; norm_num; linear_combination h0
+  have h3 : (3 : ZMod p) ≠ 0 := by
+    intro h
+    rw [h,zero_pow (by omega)] at hneg
+    simp at hneg
+  let d := orderOf (3 : ZMod p)
+  have h8 : d ∣ 8*k := by
+    apply orderOf_dvd_of_pow_eq_one
+    rw [show 8*k = 4*k*2 by ring,pow_mul,hneg]; norm_num
+  have h4 : ¬ d ∣ 4*k := fun h => ZMod.neg_one_ne_one (hneg.symm.trans (orderOf_dvd_iff_pow_eq_one.mp h))
+  have hfull : d = 8*k := by
+    obtain ⟨t,ht⟩ := h8
+    by_contra h
+    have hsmall : 3*d ≤ 8*k := by
+      have ht3 : 3 ≤ t := by
+        by_contra! hlt
+        interval_cases t
+        · simp only [mul_zero] at ht; omega
+        · simp only [mul_one] at ht; omega
+        · simp only [mul_two] at ht
+          exact h4 ⟨1,by omega⟩
+      rw [ht, Nat.mul_comm d t]
+      exact Nat.mul_le_mul_right d ht3
+    have heq := pow_orderOf_eq_one (3 : ZMod p)
+    have hmod : 3^d % p = 1 % p := by
+      rw [← ZMod.natCast_eq_natCast_iff']; push_cast; exact heq
+    have hd : 0 < d := by by_contra! hzero; simp [show d = 0 by omega] at ht; omega
+    have hbound : p ≤ 3^d := by
+      by_contra! hh
+      rw [Nat.mod_eq_of_lt hh, Nat.mod_eq_of_lt (by omega)] at hmod
+      have := Nat.pow_le_pow_right (by decide : 0 < 3) hd
       omega
-    · have hy := Nat.le_of_dvd (by positivity) ((ZMod.natCast_eq_zero_iff (81 ^ g + 1) p).1
-        (by push_cast; rw [show (81 : ZMod p) = 3 ^ 4 by norm_num, ← pow_mul, e]; ring))
-      have h2 : 81 ^ (g * 2) ≤ 81 ^ k := Nat.pow_le_pow_right (by norm_num)
-        (ht ▸ Nat.mul_le_mul_left g (by rcases t with _ | _ | t <;> simp_all))
-      have h3 := dvd_pow_self 81 g0.ne'
-      have h4 : 81 ^ 2 ∣ 81 ^ k := pow_dvd_pow 81 (by rcases t with _ | _ | t <;> simp_all; nlinarith)
-      rw [pow_mul] at h2
-      generalize 81 ^ g = y at *
-      generalize 81 ^ k = z at *
-      have : y ≤ 82 := by nlinarith
-      omega
-  rw [mul_one] at ht
-  subst ht
-  exact (Eq.symm ((Nat.modEq_iff_dvd' hp.one_lt.le).2 (hg ▸ hd))).trans
-    (Nat.mod_eq_of_lt (by omega))
+    have hbig := Nat.pow_le_pow_right (by decide : 0 < 3) (by omega : d+5 ≤ 4*k)
+    rw [pow_add,pow_mul] at hbig
+    norm_num at hbig
+    omega
+  have hdvd : 8*k ∣ p-1 := hfull ▸ orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h3)
+  obtain ⟨m,hm⟩ := hdvd
+  rw [show p = 8*k*m+1 by omega,Nat.mul_add_mod]; exact Nat.mod_eq_of_lt (by omega)
