@@ -557,7 +557,7 @@ jobs:
           PGDATABASE=postgres bash tests/test_mail_sql.sh
           PGDATABASE=postgres bash tests/test_work_sql.sh
           # the page a person arrives on after login, and its first view, sent before every read has answered
-          node --experimental-strip-types --no-warnings --test tests/account-fast.test.mjs tests/account-home.test.mjs
+          node --experimental-strip-types --no-warnings --test tests/page-limit.test.mjs tests/account-fast.test.mjs tests/account-home.test.mjs
           PGDATABASE=postgres bash tests/test_follow_sql.sh
           PGDATABASE=postgres bash tests/test_account_migrations.sh
       - name: Public research exports and evaluation protocol

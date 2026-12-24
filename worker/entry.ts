@@ -450,6 +450,28 @@ async function problemLimited(req: Request, env: unknown): Promise<Response | nu
   );
 }
 
+// Certificates and searches are made for each request, never served from the page cache or only for one minute: a certificate
+// asks the database that holds the claims for one row and the queue's D1 for a few, a search reads the catalogue's index, which
+// the desk reads too. An address may make PAGE_RL (120) of the two together a minute per Cloudflare location, and all crawlers
+// together the same (each accepted result has a certificate link, tens of thousands of them). No binding, or the limiter
+// failing: no limit.
+const COSTLY = /^\/(c\/|api\/(certificate|search)$|search$)/;
+async function pageLimited(req: Request, url: URL, env: unknown): Promise<Response | null> {
+  const limiter = (env as { PAGE_RL?: Limiter } | null)?.PAGE_RL;
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!limiter || !ip || !COSTLY.test(url.pathname) || (url.pathname === "/search" && !url.search)) return null;
+  const key = CRAWLER.test(req.headers.get("user-agent") ?? "") ? "crawlers" : ip;
+  try {
+    if ((await limiter.limit({ key })).success) return null;
+  } catch {
+    return null;
+  }
+  const headers = { "retry-after": "60", "cache-control": "no-store" };
+  return url.pathname.startsWith("/api/")
+    ? new Response(JSON.stringify({ error: "rate_limited", hint: "Too many requests from this address. Retry in a minute." }), { status: 429, headers: { ...headers, "content-type": "application/json", "access-control-allow-origin": "*" } })
+    : new Response("Too many requests from this address. Try again in a minute.\n", { status: 429, headers: { ...headers, "content-type": "text/plain; charset=utf-8" } });
+}
+
 async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const sp = url.searchParams;
   const handle = /^[A-Za-z0-9-]{1,39}$/.test(sp.get("handle") ?? "") ? sp.get("handle")! : "";
@@ -520,6 +542,10 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     }
     if (req.method === "GET" && API_PROBLEM.test(url.pathname)) {
       const limited = await problemLimited(req, env);
+      if (limited) return limited;
+    }
+    if (req.method === "GET" || req.method === "HEAD") {
+      const limited = await pageLimited(req, url, env);
       if (limited) return limited;
     }
     if (cache && rscEligible(req, url)) return rscRoute(req, url, env, ctx, cache);

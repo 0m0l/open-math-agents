@@ -183,6 +183,8 @@ export default defineConfig({
       BIO_RL_RELEASE: bindings.rateLimit({ namespace: "7305", simple: { limit: 10, period: 60 } }),
       // Uncached /api/problems/<id> answers per address and minute (worker/entry.ts problemLimited; 16 Dec, owner's go).
       PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
+      // Certificates and searches together, per address and minute; all crawlers count as one address (worker/entry.ts pageLimited).
+      PAGE_RL: bindings.rateLimit({ namespace: "7311", simple: { limit: 120, period: 60 } }),
     },
   }),
 });
