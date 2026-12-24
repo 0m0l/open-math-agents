@@ -8536,6 +8536,305 @@
     "jswiergo"
    ],
    "issue": 187032
+  },
+  "mo-475438": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/475438",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187036"
+   ],
+   "reason": "Community review (issue 187036): The formal theorem proves only the standard quantitative Greendlinger boundary-arc inequality rather than identifying any qualitative improvement or distinct theorem that requires lambda 1/6. Because the source question already states Greendlinger's lemma for C'(1/6) and asks what strictly improves when lambda 1/6, this misses the mathematical point of the question. Source question: https://mathoverflow.net/questions/475438",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187036
+  },
+  "mo-481113": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/481113",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187037"
+   ],
+   "reason": "Community review (issue 187037): The formal theorem does not use any property of the Karhunen-Loeve expansion or covariance eigenfunctions; instead, it assumes the process already equals an additive combination containing a scalar random variable whose conditional law is absolutely continuous with respect to Lebesgue measure. All six Karhunen-Loeve hypotheses in the theorem are discarded unused in the proof. Source question: https://mathoverflow.net/questions/481113",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187037
+  },
+  "mo-483306": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/483306",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187038"
+   ],
+   "reason": "Community review (issue 187038): The formal proof refutes only a literal unit-constant version of an estimate from Burq and Zworski's paper by evaluating a constant positive potential shift at the zero Fourier mode. It ignores the question's actual focus on norm equivalence between the Laplacian and Schrodinger operators, which the MathOverflow thread already clarifies holds up to a multiplicative equivalence constant. Source question: https://mathoverflow.net/questions/483306",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187038
+  },
+  "mo-485367": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/485367",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485367.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485367.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187039"
+   ],
+   "reason": "Community review (issue 187039): The MathOverflow post defines an auxiliary graph `H(G)` on connected vertex subsets of `G`, notes as background that `H` being a minor of `G` embeds `H` into `H(G)` and that `K_t` is a minor of `G` if and only if `H(G)` has a `K_t` clique, and goes on after the excerpt cutoff to ask about applying this reformulation to Hadwiger's conjecture. Rather than addressing the actual question (which also has an answer on MathOverflow), `statements/mo-485367.lean` formalizes only those two background observations already proved in the post's preamble. Source: https://mathoverflow.net/questions/485367 Verbatim source excerpt: If $H$ is a minor of $G$ then $\\mathcal{H}(G)$ will contain $H$ as a subgraph. The implication in the other direction isn't true for any general $H$, however when $H$ is a complete graph $K_t$ for some $t$, then the opposite is true as well, i. e. $K_t$ is a minor of $G$ if and only if $\\mathcal{H}(G)$ contains $K_t$ as a subgraph. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485367.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485367.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187039
+  },
+  "mo-59833": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/59833",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187043"
+   ],
+   "reason": "Community review (issue 187043): The formal theorem drops the reductive group G, the G-ring R, and the R-G-module structure completely, replacing them with generic lemmas about truncated multivariate polynomials, sparse univariate power series, and vector-space dimensions. Because none of the representation-theoretic or ring-theoretic structure is present, it does not address the MathOverflow question. Source question: https://mathoverflow.net/questions/59833",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187043
+  },
+  "mo-21860": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/21860",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-21860.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-21860.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187045"
+   ],
+   "reason": "Community review (issue 187045): The MathOverflow post asks what typical or desirable probability measures exist on sets of finite `p`-groups of order `p^n` or nilpotency class at most `c` (analogous to the Cohen-Lenstra measure). Instead of addressing probability measures on `p`-groups or class-`c` families, `statements/mo-21860.lean` drops the primality of `p` completely in `proofs/mo-21860.lean` and proves only the elementary orbit-stabilizer count `|Copies G (Fin m)| / |Laws| = (m! / |Laws|) / |Aut G|` for labelled group multiplication tables of cardinality `m = p^n`. Source: https://mathoverflow.net/questions/21860 Verbatim source excerpt: What are the typical or desirable ways of doing this for finite p-groups? In other words, what are the typical measures that we can assign to various sets of finite p-groups Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-21860.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-21860.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187045
+  },
+  "mo-232090": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/232090",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-232090.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-232090.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187046"
+   ],
+   "reason": "Community review (issue 187046): The MathOverflow source at https://mathoverflow.net/questions/232090 truncates mid-sentence before stating the actual question about the cohomology class `c(V)` (which web search shows concerns `c(V)` in the context of the Hochschild cohomology of `S(V) ⋊ G`). Rather than formalizing that question, the Lean statement invents and proves an unrelated Shapiro-lemma characterization restricting conjugation cocycles to group centralizers. **Source question ( https://mathoverflow.net/questions/232090 , truncated):** ... when we use a bar resolution of the $G$-module $\\ZZ G^\\ad$ (which is the permutation $G$-module constructed from the conjugation action of $G$ on itself) We may therefore take its class … **Mismatch in `statements/mo-232090.lean` (lines 17-24):** [code] - **Truncated prompt and invented claim:** Nothing about the origin of `c(V)` or its connection to `S(V) ⋊ G` appears in `statements/mo-232090.lean`; `proofs/mo-232090.lean` (lines 18-49) simply constructs an explicit coboundary across conjugacy classes (`classify`) to show two conjugation cocycles are cohomologous iff they agree on commuting elements `(h, g)`. Statement: https://github.com/lefttosolve2/open-math-agents/bl…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187046
+  },
+  "mo-250089": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/250089",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-250089.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-250089.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187048"
+   ],
+   "reason": "Community review (issue 187048): The Lean theorem does not compute `H^1(S_3, U_L)` or its order for a sextic `S_3` number field, and it does not even use `[NumberField L]`, `[IsGalois ℚ L]`, or `finrank ℚ L = 6`. Instead, it merely records that a 1-cocycle on `S_3` is determined by its values on the two generators `(s, t)` and equates `Nat.card` of the quotient with the isomorphic subgroup index. **Source question ( https://mathoverflow.net/questions/250089 , 0 answers):** I want to find that \"Is there a explicit way for direct computation of cocycles and coboundaries in the first group cohomology of $S_3$ with coefficients in $U_L$, $H^1(S_3, U_L)$?\" ... at least I wish to find that \"What is the order of Galois cohomology group of $H^1(S_3, U_L)$?\" **Mismatch in `statements/mo-250089.lean` (lines 51-60) and `proofs/mo-250089.lean` (lines 51, 81):** [code] - **No unit-group reduction or order computation:** Dirichlet's unit theorem is never invoked, `NumberField L` and `Module.finrank ℚ L = 6` are discarded immediately (`intro L _ _ _ _ ε` at `proofs/mo-250089.lean` line 51), finiteness of `H^1(S_3, U_L)` is never proved, and the final equality is proved in one tactic from isomorphism (`Nat.card_congr E.toEquiv` a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187048
+  },
+  "mo-261270": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/261270",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-261270.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-261270.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187049"
+   ],
+   "reason": "Community review (issue 187049): The Lean statement asks for a deterministic ODE on `ℝ^d` (`d ≥ 3`) with exponential separation of nearby points and a compactly supported measure `μ` reproducing i.i.d. Bernoulli processes, but omits any requirement that the compact set `K` or measure `μ` be invariant under the flow `Φ` (or that trajectories remain bounded). Consequently, the proof uses an unbounded diagonal linear ODE (`x₀(t) = 4^t x₀`) combined with discontinuous modulo-1 base-4 digit extraction rather than genuine chaotic dynamics. **Source question ( https://mathoverflow.net/questions/261270 , 0 answers):** Is there a rigorous sense in terms of which a stochastic process may be considered as an approximation to a chaotic but deterministic ODE in a higher-dimensional state space, in a manner that significant theorems about the approximability exist? **Missing invariance and loophole in `statements/mo-261270.lean` (line 61) and `proofs/mo-261270.lean` (lines 10-14, 111-118):** [code] - **No flow invariance:** `statements/mo-261270.lean` (lines 60-64) requires `IsCompact K ∧ μ Kᶜ = 0` without `Φ t '' K ⊆ K` or `Measure.map (Φ t) μ = μ`, so `K` is swept out to `+∞` by `4^t`. - **Linear digit-encoding bypass:** `emb…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187049
+  },
+  "mo-266368": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/266368",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-266368.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-266368.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187051"
+   ],
+   "reason": "Community review (issue 187051): This MathOverflow post asks a literature-survey question about whether the maximal-cyclic normal covering number `γ_c(G)` has been studied thoroughly in finite group theory. The Lean statement completely omits that question and instead proves only a routine background fact already taken as definitional in the prompt: that `maxCyclic G` minimizes the conjugacy-class count among cyclic normal covers. **Source question ( https://mathoverflow.net/questions/266368 , 0 answers):** In the latter case we would then count the number of conjugacy classes of maximal cyclic subgroups of $G$ (let us denote this number of $\\gamma_c(G)$). Has the quantity $\\gamma_c(G)$ been investigated thoroughly in the literature? I have only found very little information. **Mismatch in `statements/mo-266368.lean` (lines 22-24):** [code] - **Does not answer the question:** Proving that any cyclic cover of `G` contains all maximal cyclic subgroups does not address whether `γ_c(G)` has been investigated in the group-theory literature. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-266368.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-266368.le…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187051
+  },
+  "mo-69395": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/69395",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187052"
+   ],
+   "reason": "Community review (issue 187052): The formal theorem drops manifolds with boundary, universal covers, and existence of the volume-growth limit, proving only that the upper growth rate via limsup is independent of basepoint in an arbitrary metric measure space. This elementary triangle-inequality calculation does not address the geometric question of defining volume entropy on manifolds with boundary. Source question: https://mathoverflow.net/questions/69395",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187052
+  },
+  "mo-157448": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/157448",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187054"
+   ],
+   "reason": "Community review (issue 187054): The formal theorem reduces a MathOverflow question asking for a description of a characteristic subgroup in terms of known group-theoretic objects to a purely logical Skolem-choice rewrite of its definition. Instead of relating the subgroup to established group invariants, it just chooses one non-commuting element per non-central element. Source question: https://mathoverflow.net/questions/157448",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187054
+  },
+  "mo-186186": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/186186",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-186186.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-186186.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187056"
+   ],
+   "reason": "Community review (issue 187056): The MathOverflow post sets up sheaves `C`, `F`, `K`, `G`, and `Z` with `G = F · K` locally and explicitly derives inside the question text that global sections of `Z` lifting to `G(M)` outside `F(M)` correspond to Čech discrepancies in `H^1(U, C)` becoming trivial in `H^1(U, K)`, asking whether this matches a familiar general construction in Čech cohomology. Rather than identifying any general cohomological framework or reference, `statements/mo-186186.lean` merely formalizes the OP's own local-to-global sheaf-gluing coboundary equivalence. Source: https://mathoverflow.net/questions/186186 Verbatim source excerpt: My question is whether the following is somehow a familiar/general construction concerning Čech cohomology. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-186186.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-186186.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187056
+  },
+  "mo-270758": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/270758",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187058"
+   ],
+   "reason": "Community review (issue 187058): The formal theorem does not address the MathOverflow question about choosing subsets of Cayley graphs that trap many reduced walks. Instead, it specializes to the cyclic group ZMod n with generators {1, -1} and sets the walk length to n - 1, creating a trivial pigeonhole contradiction whenever |B| = n/2. Source question: https://mathoverflow.net/questions/270758",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187058
+  },
+  "mo-323029": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/323029",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187064"
+   ],
+   "reason": "Community review (issue 187064): The MathOverflow question asks conceptually what the analogue of a difference operator `f(x) → f(x+1) - f(x)` should be in Drinfeld module theory. Rather than defining Drinfeld modules, `𝔽_q[T]`-actions, or twisted Ore-polynomial rings `K{τ}`, `statements/mo-323029.lean` omits Drinfeld modules completely and proves only an explicit rank-1 recurrence for Carlitz polynomials: `(∀ z, difference T (carlitz (p ^ r) T 0) z = 0) ∧ (∀ n z, difference T (carlitz (p ^ r) T (n + 1)) z = (carlitz (p ^ r) T n z) ^ (p ^ r))`. https://mathoverflow.net/questions/323029 Defining `difference T f z := f (T * z) - T * f z` on an arbitrary `CharP K p` field checks an algebraic identity for Carlitz's normalized polynomials without formalizing Drinfeld modules or answering the general difference-operator question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-323029.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-323029.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187064
+  },
+  "mo-348075": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/348075",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-348075.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-348075.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187065"
+   ],
+   "reason": "Community review (issue 187065): The MathOverflow question asks whether the étale fundamental group permutes local copies of a finite étale cover over étale neighborhoods in the same way as a topological covering space, despite being defined on geometric fibers, and what pitfalls one should watch out for. The formalization leaves schemes, finite étale morphisms, étale neighborhoods, and geometric fibers completely out of `theorem main`. Source: https://mathoverflow.net/questions/348075 Part 1 of `theorem main` merely proves that for any category `C`, any functor `F : C ⥤ Type w`, and any object `Y : C`, natural automorphisms `Aut F` act by `g.hom.app Y` on `F.obj Y` and conjugate along any bijection `e : F.obj Y ≃ Fin d`. Part 2 adds only elementary finite-field facts for `L = GaloisField 2 2` over `k = ZMod 2` (`Subsingleton (PrimeSpectrum L)`, two `k`-embeddings into `AlgebraicClosure k`, swapped by `x ↦ x^2`), without formalizing the algebraic-geometry setting or addressing the compatibility subtlety. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-348075.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-348075.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187065
+  },
+  "mo-368509": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/368509",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187070"
+   ],
+   "reason": "Community review (issue 187070): The formal theorem replaces explicit convex constraints with a black-box single-point membership oracle model that fails for the same reason even on linear polygons. Because Barvinok's algorithm operates on explicit constraint descriptions rather than point-membership trees, the oracle lower bound does not address the MathOverflow question. Source question: https://mathoverflow.net/questions/368509",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187070
+  },
+  "mo-384126": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/384126",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187071"
+   ],
+   "reason": "Community review (issue 187071): The formal theorem drops the group metric and topological Lie-group structure of G and instead assumes two identical Svarc-Milnor action packages on the symmetric space X. Because both word metrics are compared trivially through the same orbit distance in X while injectivity, finiteness, and compactness are discarded unused, the proof begs the question of why Gamma embeds quasi-isometrically into G rather than X = G/K. Source question: https://mathoverflow.net/questions/384126",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187071
+  },
+  "mo-391836": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/391836",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187072"
+   ],
+   "reason": "Community review (issue 187072): The formal theorem ignores the truncated projective-geometry claim in the source and reduces the problem to an elementary representation-theory inequality for an injective equivariant linear map. Projective space, subvarieties, the degree-p hypersurface example, and even the finiteness of the group are absent or unused. Source question: https://mathoverflow.net/questions/391836",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187072
+  },
+  "mo-392653": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/392653",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187073"
+   ],
+   "reason": "Community review (issue 187073): The formal theorem discards the rank hypothesis and proves only an elementary abelian-group prime-factorization identity that holds for any Galois module, without addressing when the elliptic-curve trace map is surjective. Source question: https://mathoverflow.net/questions/392653",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187073
   }
  },
  "known": {
@@ -23175,6 +23474,89 @@
     "tox5tox5"
    ],
    "issue": 187033
+  },
+  "mo-209932": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/209932",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-209932.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-209932.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187044"
+   ],
+   "reason": "Community review (issue 187044): The MathOverflow thread https://mathoverflow.net/questions/209932 asks for proofs of two geodesic distance inequalities from lecture notes by Mark Pollicott, and thread commenters directly reference Werner Ballmann's \"Lectures on Spaces of Nonpositive Curvature\" (Chapter I, Proposition 5.4) and Karl-Theodor Sturm on metric convexity in nonpositive curvature. Ballmann Proposition 5.4 states verbatim that for two geodesics `σ_1, σ_2` in a Hadamard space, `d(σ_1(t), σ_2(t))` is convex in `t`, which immediately implies both `dist (σ t) (τ t) ≤ dist (σ 0) (τ 0) + dist (σ T) (τ T)` and the unit-interval supremum corollary `D t ≤ D 0 + D T` formalized from `CAT(0)` axioms in `statements/mo-209932.lean` lines 11-25. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-209932.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-209932.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187044
+  },
+  "mo-272517": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/272517",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-272517.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-272517.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187059"
+   ],
+   "reason": "Community review (issue 187059): The MathOverflow question asks whether a slightly weaker version of the Bombieri–Vinogradov theorem holds for smaller moduli such as `Q = x^δ`. As already explained in the MathOverflow answers, any Bombieri–Vinogradov bound for `Q ≤ x^{1/2} (log x)^{-A}` immediately implies an `O(x (log x)^{-B})` bound for every smaller `Q` (including `Q = x^δ`) by dropping nonnegative terms from the sum over `q`. https://mathoverflow.net/questions/272517 In `statements/mo-272517.lean` and `proofs/mo-272517.lean`, the theorem proves this exact monotonicity truncation (`total x Q ≤ total x (cutoff x (B+5)) ≤ C*x/(Real.log x)^B`) via `Finset.Icc_subset_Icc`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-272517.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-272517.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187059
+  },
+  "mo-280231": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/280231",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280231.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280231.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187060"
+   ],
+   "reason": "Community review (issue 187060): The MathOverflow question asks what it precisely means for the induced Hodge filtration on a graded quotient `W_i / W_{i-1}` of a mixed Hodge structure to be \"pure of weight `i`\". As answered in the discussion on MathOverflow, this is Pierre Deligne's standard condition from *Théorie de Hodge II* (Définition 2.3.1), characterizing `n`-opposed filtrations `F^p ⊕ conj(F^{n-p+1}) = V` by the existence of a Hodge decomposition `⨁_{p+q=n} H^{p,q}`. https://mathoverflow.net/questions/280231 In `statements/mo-280231.lean`, the theorem formalizes this textbook pure-Hodge equivalence on a complex vector space `(V, c, F)` without modeling mixed weight filtrations `W_i`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280231.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280231.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187060
+  },
+  "mo-299912": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/299912",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-299912.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-299912.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187062"
+   ],
+   "reason": "Community review (issue 187062): The MathOverflow question asks whether the Weil conjectures generalize to non-smooth geometrically connected varieties and requests examples. As noted in the MathOverflow discussion, this is already settled by Dwork's rationality theorem and Deligne's *Weil II* via compactly supported étale cohomology `H_c^i` with mixed weights. https://mathoverflow.net/questions/299912 Meanwhile, `statements/mo-299912.lean` only counts points on the split nodal cubic `p.2 ^ 2 = p.1 ^ 2 * (p.1 + 1)` (`Option` for the point at infinity), proved in `proofs/mo-299912.lean` by the standard rational parametrization `t ↦ (t^2 - 1, t * (t^2 - 1))` without defining a zeta function or Frobenius weights. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-299912.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-299912.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187062
+  },
+  "mo-364408": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/364408",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-364408.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-364408.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187069"
+   ],
+   "reason": "Community review (issue 187069): This formalizes an elementary representation-theory textbook question already cited from Lehrer and Taylor's *Unitary Reflection Groups* and directly confirmed on MathOverflow. In the question itself, the author identifies the invariant subspace `M^G` as the trivial isotypic component and notes that any basis `{v_1, ..., v_k}` splits `M^G` into a direct sum of 1-dimensional trivial submodules. Source: https://mathoverflow.net/questions/364408 Live verification of the MathOverflow thread confirms that the posted answer explicitly validated the author's derivation (`what is said about M^G is correct`), confirming that `M^G` equals the trivial isotypic component and decomposes as the direct sum of the 1-dimensional subspaces spanned by a basis of `M^G`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-364408.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-364408.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187069
   }
  },
  "checked": {
@@ -25917,6 +26299,20 @@
     "tox5tox5"
    ],
    "issue": 187035
+  },
+  "oeis-a179776": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187041"
+   ],
+   "reason": "Community review (issue 187041): **Finding, in detail.** The statement encodes the rows of triangle A122245 with an explicit bit-level generator, following Karttunen's genA122245 linked in the statement, and reads the column bit the entry quadrisects. My Python port of the Lean `rowStep`/`entry` reproduces both the full column A179775 (rows 1 to 102) and all 102 data terms of A179776. All three conjuncts of the conjecture are stated. The proof is not a data readback: it decodes rows into binary trees, kernel-checks the first 659 tree steps, and then proves a period-4 shape invariant that forces the bit to be 1 forever. I found no earlier proof. I am fairly confident in this confirmation. **Pull request.** #86217 (DanielZagaynov, merged 2026-12-02 02:41 UTC). The statement was added by romechenko in commit 4e38bc7ec4 (2026-11-29, commit message \"proof: oeis-a179776\"); the REST lookup of its PR number failed with 5xx errors. **Source.** OEIS A179776 (Antti Karttunen, Aug 03 2010), \"Quadrisection of the fourth central column of triangle A122245, a(n) = A179775((4*n)-2).\", offset 1. The comment line has no separate attribution, so it is from the entry author (Antti Karttunen, Aug 03 2010): Conjecture: the last zero (1…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187041
   }
  }
 }
