@@ -3,143 +3,143 @@ import Mathlib.RingTheory.Ideal.Quotient.Defs
 
 open OMA.S_mo_484138
 
-namespace OMA.P_mo_484138
+namespace TruncationProof
 
-variable {A : Type} [Ring A] {gr : ℤ → AddSubgroup A} {d : A →+ A}
+variable {A : Type} [Ring A] {g : ℤ → AddSubgroup A} {d : A →+ A}
+  {n : ℤ} {x : A}
 
-lemma tr (n : ℤ) (x : A) :
-    x ∈ truncLe0 A gr d n ↔ x = 0 ∨ (n ≤ 0 ∧ x ∈ gr n ∧ (n = 0 → d x = 0)) := by
-  rcases lt_trichotomy n 0 with hn | rfl | hn
-  · simp only [truncLe0, if_pos hn, hn.le, hn.ne, false_implies, and_true, true_and]
-    exact ⟨Or.inr, fun h => h.elim (fun e => e ▸ zero_mem _) id⟩
-  · change (x ∈ gr 0 ∧ d x = 0) ↔ x = 0 ∨ (0 ≤ (0 : ℤ) ∧ x ∈ gr 0 ∧ (0 = (0 : ℤ) → d x = 0))
-    simp only [le_refl, true_and, true_implies]
-    exact ⟨Or.inr, fun h => h.elim (by rintro rfl; exact ⟨zero_mem _, map_zero _⟩) id⟩
-  · simp [truncLe0, hn.not_gt, hn.ne', hn.not_ge]
+lemma atZero : x ∈ truncLe0 A g d 0 ↔ x ∈ g 0 ∧ d x = 0 := by
+  unfold truncLe0
+  rw [if_neg (by decide), if_pos rfl]
+  rfl
 
-lemma tr_le {n : ℤ} {x : A} (hx : x ∈ truncLe0 A gr d n) : x ∈ gr n := by
-  rcases (tr n x).mp hx with rfl | h
-  · exact zero_mem _
-  · exact h.2.1
+lemma positive (hn : 0 < n) (hx : x ∈ truncLe0 A g d n) : x = 0 := by
+  simpa [truncLe0, hn.not_gt, hn.ne'] using hx
 
-lemma tr_cycle {n : ℤ} {x : A} (hn : n ≤ 0) (hx : x ∈ gr n) (hc : d x = 0) :
-    x ∈ truncLe0 A gr d n :=
-  (tr n x).mpr (Or.inr ⟨hn, hx, fun _ => hc⟩)
+lemma incl (hx : x ∈ truncLe0 A g d n) : x ∈ g n := by
+  rcases lt_trichotomy n 0 with h | rfl | h
+  · simpa [truncLe0, h] using hx
+  · exact (atZero.mp hx).1
+  · rw [positive h hx]
+    exact zero_mem _
 
-lemma images (dg : IsDGAlgebra A gr d)
-    (acy : ∀ n : ℤ, n ≠ 0 → IsSubAcyclicAt A gr d n) :
-    IsDGAlgebra A (truncLe0 A gr d) d ∧
-    IsDGMorphism A A (truncLe0 A gr d) d gr d (RingHom.id A) ∧
-    (∀ n : ℤ, IsCohomIsoAt A A (truncLe0 A gr d) d gr d (RingHom.id A) n) ∧
-    ∃ (Z0 : Subring A) (H0 : Type) (_ : Ring H0) (π : Z0 →+* H0),
-      (∀ x : A, x ∈ Z0 ↔ x ∈ truncLe0 A gr d 0) ∧
-      (∀ x : Z0, ∀ y : A, y ∈ gr (-1) →
-        ∃ dy : Z0, (dy : A) = d y ∧ π (x + dy) = π x) ∧
-      (∀ x : Z0, π x = 0 → ∃ y : A, y ∈ gr (-1) ∧ d y = (x : A)) ∧
-      (∀ h : H0, ∃ x : Z0, π x = h) ∧
-      (∀ n : ℤ, n ≠ 0 → IsSubAcyclicAt A (truncLe0 A gr d) d n ∧
-        IsSubAcyclicAt H0 (concDeg0 H0) 0 n) := by
-  obtain ⟨one_gr, mul_gr, dd, dg_gr, leib⟩ := dg
-  have mul_cycle (a b : A) (ha : a ∈ gr 0) (hda : d a = 0) (hdb : d b = 0) :
-      d (a * b) = 0 := by rw [leib 0 a b ha]; simp [hda, hdb]
-  have tr_prev {n : ℤ} {x y : A} (hx : x ∈ truncLe0 A gr d n)
-      (hy : y ∈ gr (n - 1)) (he : d y = x) :
-      ∃ z : A, z ∈ truncLe0 A gr d (n - 1) ∧ d z = x := by
-    rcases (tr n x).mp hx with rfl | h
-    · exact ⟨0, zero_mem _, map_zero _⟩
-    · exact ⟨y, (tr _ _).mpr (Or.inr ⟨by omega, hy, fun e => by omega⟩), he⟩
-  refine ⟨⟨tr_cycle le_rfl one_gr (by simpa using leib 0 1 1 one_gr), ?_, dd, ?_, ?_⟩,
-    ⟨fun _ _ hx => tr_le hx, fun _ => rfl⟩, ?_, ?_⟩
-  · intro m n a b ha hb
-    rcases (tr m a).mp ha with rfl | ⟨hm, hga, hda⟩
-    · simpa using (zero_mem (truncLe0 A gr d (m + n)))
-    rcases (tr n b).mp hb with rfl | ⟨hn, hgb, hdb⟩
-    · simpa using (zero_mem (truncLe0 A gr d (m + n)))
-    refine (tr _ _).mpr (Or.inr ⟨by omega, mul_gr m n a b hga hgb, fun e => ?_⟩)
-    obtain rfl : m = 0 := by omega
-    obtain rfl : n = 0 := by omega
-    exact mul_cycle a b hga (hda rfl) (hdb rfl)
-  · intro n x hx
-    rcases (tr n x).mp hx with rfl | ⟨hn, hg, hc⟩
-    · simpa using (zero_mem (truncLe0 A gr d (n + 1)))
-    by_cases h : n = 0
-    · rw [hc h]
-      exact zero_mem _
-    · exact tr_cycle (by omega) (dg_gr n x hg) (dd x)
-  · exact fun m a b ha => leib m a b (tr_le ha)
-  · intro n
-    constructor
-    · rintro x hx _ ⟨y, hy, he⟩
-      exact tr_prev hx hy he
-    · intro x hx hc
-      by_cases h : n ≤ 0
-      · exact ⟨x, tr_cycle h hx hc, hc, 0, zero_mem _, by simp⟩
-      · obtain ⟨y, hy, he⟩ := acy n (by omega) x hx hc
-        exact ⟨0, zero_mem _, map_zero _, y, hy, by simpa using he.symm⟩
-  let Z : Subring A :=
-    { toAddSubgroup := truncLe0 A gr d 0
-      one_mem' := tr_cycle le_rfl one_gr (by simpa using leib 0 1 1 one_gr)
-      mul_mem' := by
-        intro a b ha hb
-        change a ∈ gr 0 ∧ d a = 0 at ha
-        change b ∈ gr 0 ∧ d b = 0 at hb
-        exact tr_cycle le_rfl (by simpa using mul_gr 0 0 a b ha.1 hb.1)
-          (mul_cycle a b ha.1 ha.2 hb.2) }
-  have zmem (x : Z) : (x : A) ∈ gr 0 ∧ d (x : A) = 0 := x.property
-  let I : Ideal Z :=
-    { carrier := {x | ∃ y : A, y ∈ gr (-1) ∧ d y = (x : A)}
-      zero_mem' := ⟨0, zero_mem _, map_zero _⟩
-      add_mem' := by
-        rintro a b ⟨y, hy, hdy⟩ ⟨z, hz, hdz⟩
-        exact ⟨y + z, add_mem hy hz, by rw [map_add, hdy, hdz]; rfl⟩
-      smul_mem' := by
-        rintro a b ⟨y, hy, hdy⟩
-        refine ⟨(a : A) * y, by simpa using mul_gr 0 (-1) a y (zmem a).1 hy, ?_⟩
-        change d ((a : A) * y) = (a : A) * (b : A)
-        rw [leib 0 _ _ (zmem a).1]
-        simp [(zmem a).2, hdy] }
-  letI : I.IsTwoSided := ⟨by
-    rintro a b ⟨y, hy, hdy⟩
-    refine ⟨y * b, by simpa using mul_gr (-1) 0 y b hy (zmem b).1, ?_⟩
-    change d (y * (b : A)) = (a : A) * (b : A)
-    rw [leib (-1) _ _ hy]
-    simp [(zmem b).2, hdy]⟩
-  refine ⟨Z, Z ⧸ I, inferInstance, Ideal.Quotient.mk I, fun _ => Iff.rfl, ?_,
-    fun _ hx => Ideal.Quotient.eq_zero_iff_mem.mp hx, Ideal.Quotient.mk_surjective, ?_⟩
-  · intro x y hy
-    let dy : Z := ⟨d y, tr_cycle le_rfl (by simpa using dg_gr (-1) y hy) (dd y)⟩
-    have hz : Ideal.Quotient.mk I dy = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ⟨y, hy, rfl⟩
-    exact ⟨dy, rfl, by rw [map_add, hz, add_zero]⟩
-  · intro n hn
-    constructor
-    · intro x hx hc
-      obtain ⟨y, hy, he⟩ := acy n hn x (tr_le hx) hc
-      exact tr_prev hx hy he
-    · intro x hx _
-      have h : x = 0 := by simpa [concDeg0, hn] using hx
-      exact ⟨0, zero_mem _, by simp [h]⟩
+lemma cycle (hn : n ≤ 0) (hx : x ∈ g n) (hd : d x = 0) :
+    x ∈ truncLe0 A g d n := by
+  rcases hn.eq_or_lt with rfl | h
+  · exact atZero.mpr ⟨hx, hd⟩
+  · simpa [truncLe0, h] using hx
 
-end OMA.P_mo_484138
+end TruncationProof
+
+open TruncationProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_484138.main := by
-  refine ⟨fun A _ gr d => OMA.P_mo_484138.images, ?_, ?_⟩
-  · refine ⟨ℤ, inferInstance, fun _ => ⊤, 0, ⟨by simp, by simp, by simp, by simp, ?_⟩, ?_, ?_⟩
-    · intro m a b _
+  refine ⟨?_, ?_, ?_⟩
+  · intro A inst g d dg ac
+    obtain ⟨unit, mul, sq, shift, leib⟩ := dg
+    have du : d 1 = 0 := by
+      have h := leib 0 1 1 unit
+      simpa using h.symm
+    have tr : IsDGAlgebra A (truncLe0 A g d) d := by
+      refine ⟨atZero.mpr ⟨unit, du⟩, ?_, sq, ?_,
+        fun m a b ha => leib m a b (incl ha)⟩
+      · intro m n a b ha hb
+        by_cases hm : 0 < m
+        · rw [positive hm ha, zero_mul]
+          exact zero_mem _
+        by_cases hn : 0 < n
+        · rw [positive hn hb, mul_zero]
+          exact zero_mem _
+        have hab := mul m n a b (incl ha) (incl hb)
+        by_cases h : m + n < 0
+        · simpa [truncLe0, h] using hab
+        have em : m = 0 := by omega
+        have en : n = 0 := by omega
+        subst m n
+        apply cycle (by decide) hab
+        rw [leib 0 a b (incl ha), (atZero.mp ha).2, (atZero.mp hb).2]
+        simp
+      · intro n x hx
+        rcases lt_trichotomy n 0 with h | rfl | h
+        · exact cycle (by omega) (shift n x (incl hx)) (sq x)
+        · rw [(atZero.mp hx).2]
+          exact zero_mem _
+        · rw [positive h hx, map_zero]
+          exact zero_mem _
+    have liftB (n : ℤ) (x : A) (hx : x ∈ truncLe0 A g d n)
+        (hb : ∃ y, y ∈ g (n - 1) ∧ d y = x) :
+        ∃ y, y ∈ truncLe0 A g d (n - 1) ∧ d y = x := by
+      by_cases h : 0 < n
+      · exact ⟨0, zero_mem _, (map_zero d).trans (positive h hx).symm⟩
+      obtain ⟨y, hy, e⟩ := hb
+      exact ⟨y, by simpa [truncLe0, show n - 1 < 0 by omega] using hy, e⟩
+    refine ⟨tr, ⟨fun _ _ hx => incl hx, fun _ => rfl⟩, ?_, ?_⟩
+    · intro n
+      refine ⟨fun x hx _ => liftB n x hx, ?_⟩
+      intro x hx dx
+      by_cases h : n ≤ 0
+      · exact ⟨x, cycle h hx dx, dx, 0, zero_mem _, by simp⟩
+      obtain ⟨y, hy, e⟩ := ac n (by omega) x hx dx
+      exact ⟨0, zero_mem _, map_zero _, y, hy, by simp [e]⟩
+    let Z : Subring A :=
+      { truncLe0 A g d 0 with
+        one_mem' := tr.1
+        mul_mem' := fun {a b} ha hb => by
+          simpa using tr.2.1 0 0 a b ha hb }
+    have closed (a : Z) : (a : A) ∈ g 0 ∧ d (a : A) = 0 :=
+      atZero.mp a.property
+    let I : Ideal Z :=
+      { carrier := {a | ∃ y : A, y ∈ g (-1) ∧ d y = (a : A)}
+        zero_mem' := ⟨0, zero_mem _, map_zero d⟩
+        add_mem' := by
+          rintro a b ⟨y, hy, ey⟩ ⟨z, hz, ez⟩
+          exact ⟨y + z, add_mem hy hz, by rw [map_add, ey, ez]; rfl⟩
+        smul_mem' := by
+          rintro a b ⟨y, hy, ey⟩
+          refine ⟨(a : A) * y, by simpa using mul 0 (-1) a y (closed a).1 hy, ?_⟩
+          change d _ = (a : A) * (b : A)
+          rw [leib 0 a y (closed a).1, (closed a).2, ey]
+          simp }
+    letI : I.IsTwoSided := by
+      constructor
+      rintro a b ⟨y, hy, ey⟩
+      refine ⟨y * (b : A), by simpa using mul (-1) 0 y b hy (closed b).1, ?_⟩
+      change d _ = (a : A) * (b : A)
+      rw [leib (-1) y b hy, ey, (closed b).2]
+      simp
+    refine ⟨Z, Z ⧸ I, inferInstance, Ideal.Quotient.mk I, fun _ => Iff.rfl,
+      ?_, fun _ h => Ideal.Quotient.eq_zero_iff_mem.mp h, Ideal.Quotient.mk_surjective, ?_⟩
+    · intro x y hy
+      let z : Z := ⟨d y, atZero.mpr ⟨by simpa using shift (-1) y hy, sq y⟩⟩
+      have hz : z ∈ I := ⟨y, hy, rfl⟩
+      exact ⟨z, rfl, by rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hz, add_zero]⟩
+    · intro n hn
+      refine ⟨fun x hx dx => liftB n x hx (ac n hn x (incl hx) dx), ?_⟩
+      intro x hx _
+      have e : x = 0 := by simpa [concDeg0, hn] using hx
+      exact ⟨0, zero_mem _, by simp [e]⟩
+  · refine ⟨ℤ, inferInstance, fun _ => ⊤, 0, ?_, ?_, ?_⟩
+    · refine ⟨by simp, by simp, by simp, by simp, ?_⟩
+      intro m a b _
       simp
     · intro h
-      obtain ⟨y, _, hy⟩ := h 1 (by simp) (by simp)
-      simpa using hy
-    · intro H0 _ φ h hIso
-      have hz : φ 1 = 0 := by simpa [concDeg0] using h.1 1 1 (by simp)
-      obtain ⟨y, _, hy⟩ := hIso.1 1 (by simp) (by simp) ⟨0, zero_mem _, by simpa using hz.symm⟩
-      simpa using hy
-  · intro R _ B C _ _ _ _ dB dC p σ hB hC hp hσ hc
-    obtain ⟨s, hs⟩ := hc
-    refine ⟨fun n c hz => ⟨s n c, by simpa [hz] using hs n c⟩, ?_⟩
-    let t (n : ℤ) := (dB n).comp ((σ n).comp (s n)) +
-      (σ (n + 1)).comp ((s (n + 1)).comp (dC (n + 1)))
-    refine ⟨t, ?_, ?_⟩
-    · intro n c
-      simpa [t, hp, hσ] using hs n c
-    · intro n c
-      simp [t, hB, hC]
+      obtain ⟨y, _, e⟩ := h 1 (by simp) rfl
+      exact zero_ne_one e
+    · intro H inst φ f iso
+      have h := f.1 1 1 (by simp)
+      have e : φ 1 = 0 := by simpa only [concDeg0, if_neg (show (1 : ℤ) ≠ 0 by decide),
+        AddSubgroup.mem_bot] using h
+      obtain ⟨y, _, ey⟩ := iso.1 1 (by simp) rfl ⟨0, zero_mem _, e.symm⟩
+      exact zero_ne_one ey
+  · intro R inst B C bAdd bMod cAdd cMod dB dC p σ sqB sqC comm sec contract
+    obtain ⟨s, hs⟩ := contract
+    constructor
+    · intro n c hc
+      exact ⟨s n c, by simpa [hc] using hs n c⟩
+    · refine ⟨fun n => (dB n).comp ((σ n).comp (s n)) +
+        (σ (n + 1)).comp ((s (n + 1)).comp (dC (n + 1))), ?_, ?_⟩
+      · intro n c
+        simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, comm, sec, hs]
+      · intro n c
+        simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, sqB, sqC,
+          map_zero, zero_add, add_zero]
