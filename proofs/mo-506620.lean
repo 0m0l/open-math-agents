@@ -3,37 +3,27 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_506620.main := by
   refine ⟨?_, ?_, ?_⟩
-  · -- 1. Gysin bijectivity when B_0 = H_3 = 0, and exact coset fiber in general
-    intro B₀ B H₁ H₃ _ _ _ _ i r δ hex1 hex2
-    constructor
-    · intro hB0 hH3
-      constructor
-      · intro x₁ x₂ heq
-        have h0 : r (x₁ - x₂) = 0 := by rw [map_sub, heq, sub_self]
-        obtain ⟨b, hb⟩ := (hex1 (x₁ - x₂)).mp h0
-        have hb0 : b = 0 := Subsingleton.elim b 0
-        rw [hb0, map_zero] at hb
-        exact sub_eq_zero.mp hb.symm
-      · intro y
-        exact (hex2 y).mp (Subsingleton.elim (δ y) 0)
-    · intro x₁ x₂
-      constructor
-      · intro heq
-        have h0 : r (x₁ - x₂) = 0 := by rw [map_sub, heq, sub_self]
-        obtain ⟨b, hb⟩ := (hex1 (x₁ - x₂)).mp h0
-        exact ⟨b, hb.symm⟩
-      · rintro ⟨b, hb⟩
-        have h0 : r (x₁ - x₂) = 0 := (hex1 (x₁ - x₂)).mpr ⟨b, hb.symm⟩
-        rw [map_sub] at h0
-        exact sub_eq_zero.mp h0
-  · -- 2. 2-torsion propagation through Gysin sequence
-    intro B₀ B H₁ _ _ _ i r hex htor
-    have hmem : ∀ x : B, 2 • x ∈ i.range := fun x ↦
-      (hex (2 • x)).mp (by rw [map_nsmul, htor (r x)])
-    refine ⟨hmem, fun hB0 x ↦ ?_⟩
-    obtain ⟨b, hb⟩ := hmem x
-    rw [Subsingleton.elim b 0, map_zero] at hb
-    exact hb.symm
-  · -- 3. Translation invariance of residue under constant Brauer classes
-    intro B₀ B H₁ _ _ _ i r hex y _ b x hx
-    rw [map_add, hx, (hex (i b)).mpr ⟨b, rfl⟩, add_zero]
+  · intro B₀ B H₁ H₃ _ _ _ _ i r δ h1 h2
+    have key : ∀ x₁ x₂ : B, r x₁ = r x₂ ↔ ∃ b : B₀, x₁ - x₂ = i b := by
+      intro x y
+      rw [← sub_eq_zero, ← map_sub, h1]
+      exact ⟨fun ⟨b, hb⟩ => ⟨b, hb.symm⟩, fun ⟨b, hb⟩ => ⟨b, hb.symm⟩⟩
+    refine ⟨fun hB hH => ⟨?_, ?_⟩, key⟩
+    · intro x y h
+      obtain ⟨b, hb⟩ := (key x y).1 h
+      rw [Subsingleton.elim b 0, map_zero, sub_eq_zero] at hb
+      exact hb
+    · intro y
+      exact (h2 y).1 (Subsingleton.elim _ _)
+  · intro B₀ B H₁ _ _ _ i r h1 h2
+    have k : ∀ x : B, 2 • x ∈ i.range := by
+      intro x
+      apply (h1 _).1
+      rw [map_nsmul]
+      exact h2 _
+    refine ⟨k, fun hB x => ?_⟩
+    obtain ⟨b, hb⟩ := k x
+    rw [← hb, Subsingleton.elim b 0, map_zero]
+  · intro B₀ B H₁ _ _ _ i r h1 y _ b x hx
+    have : r (i b) = 0 := (h1 _).2 ⟨b, rfl⟩
+    rw [map_add, this, add_zero, hx]
