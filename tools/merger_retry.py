@@ -28,9 +28,13 @@ FILE = re.compile(r"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
 MEMORY = re.compile(r"out.of.memory|memory|oom|bad_alloc|allocation failed|exit (?:code )?137", re.I)
 TRANSIENT = re.compile(r"timeout|timed out|download|HTTP (?:429|5\d\d)|connection|network|runner|rate.limit|unavailable|EOF", re.I)
 TERMINAL = {"exhausted", "memory-held", "human", "settled", "stale", "superseded"}
-COMMAND_BUDGET = 3
+# A guarded submission needs at least four reads before its POST. Commands may
+# use the whole tick, but never extend the dispatcher's shared deadline.
+COMMAND_BUDGET = 8
 API_TIMEOUT = 2
 POST_MIN_BUDGET = 1.5
+MAX_RESUMES = 3
+PREPARED_TTL = 120
 POLL = 300
 QUARANTINE = "merger-retry-quarantine.jsonl"
 # Legacy censuses have no reservation owner or only a boolean result marker.
@@ -65,9 +69,13 @@ def valid_row(r):
     for name in ("observed", "due", "failures"):
         assert type(r[name]) is int and r[name] >= 0
     for name in ("poll_after", "watch_after", "pending_at", "completed_at", "queued_at",
-                 "read_failures", "watch_ready", "awaiting_result"):
+                 "read_failures", "watch_ready", "awaiting_result", "selected_at", "resumes", "validated_at"):
         if name in r:
             assert type(r[name]) is int and r[name] >= 0
+    if "checkpointed" in r:
+        assert type(r["checkpointed"]) is bool
+    if "comment_body" in r:
+        assert isinstance(r["comment_body"], str)
     assert isinstance(r["status"], str)
     if r.get("discovery") is True:
         assert r["observed"] > 0
@@ -118,21 +126,43 @@ def quarantine_matches(lines, *, run=None, head=None, pr=None):
         except (ValueError, RecursionError):
             row = None
         if not isinstance(row, dict):
-            return True  # Unknown identity: never assume the caller is unrelated.
+            # A truncated object may still identify a lost retry. Recover only
+            # complete scalar identity fields, never arbitrary text/JSON values.
+            row = {}
+            if raw.lstrip().startswith(b"{"):
+                for name, pattern in (
+                        ("pr", rb'([1-9][0-9]*)'), ("seed_pr", rb'([1-9][0-9]*)'),
+                        ("head", rb'"([0-9a-f]{40})"'), ("run", rb'"([1-9][0-9]*)"')):
+                    values = set(re.findall(rb'(?:\{|,)\s*"' + name.encode() + rb'"\s*:\s*'
+                                            + pattern + rb'\s*(?=[,}]|$)', raw))
+                    if len(values) == 1:
+                        value = values.pop().decode("ascii")
+                        try:
+                            row[name] = int(value) if name in {"pr", "seed_pr"} else value
+                        except ValueError:
+                            pass  # e.g. an integer beyond Python's parsing limit
         saved_run = str(row.get("run", ""))
         saved_head = row.get("head")
         saved_pr = row.get("pr", row.get("seed_pr"))
         known_run = re.fullmatch(r"[1-9][0-9]*", saved_run)
         known_head = isinstance(saved_head, str) and HEAD.fullmatch(saved_head)
         known_pr = type(saved_pr) is int and saved_pr > 0
-        if not (known_run or known_head or known_pr):
-            return True
-        if ((run is not None and known_run and str(run) == saved_run)
-                or (head is not None and known_head and head == saved_head)
-                or (pr is not None and known_pr and pr == saved_pr and not known_head)):
-            return True
-        # The caller cannot exclude a record identified only by PR.
-        if pr is None and not (known_run or known_head):
+        # Execution budgets belong to the PR/head, even across workflow or
+        # synthetic batch run IDs. Run/artifact-only lookups remain specific.
+        if pr is not None and head and known_pr and known_head:
+            if pr == saved_pr and head == saved_head:
+                return True
+            continue
+        matches = []
+        if run is not None and known_run:
+            matches.append(str(run) == saved_run)
+        if head and known_head:
+            matches.append(head == saved_head)
+        if pr is not None and known_pr:
+            matches.append(pr == saved_pr)
+        # Unknown identity is audit evidence, not a wildcard. All comparable
+        # fields must agree: one shared head must not poison another PR/run.
+        if matches and all(matches):
             return True
     return False
 
@@ -270,24 +300,41 @@ class Retry:
             remaining = self.deadline - time.monotonic()
             if remaining <= 0 or (method == "POST" and remaining < POST_MIN_BUDGET):
                 raise BudgetExpired("retry tick budget; retry next tick")
-            # Kill the wrapper AND its gh children: killing only the shell can
-            # leave captured pipes open and defeat communicate's timeout.
-            with subprocess.Popen(cmd, env=env, text=True, stdout=subprocess.PIPE,
-                                  stderr=subprocess.PIPE, start_new_session=True) as p:
-                try:
-                    stdout, stderr = p.communicate(timeout=min(API_TIMEOUT, remaining))
-                except subprocess.TimeoutExpired:
-                    with contextlib.suppress(ProcessLookupError):
-                        os.killpg(p.pid, signal.SIGKILL)
-                    p.communicate()
-                    raise
+            stdout, stderr, code = self.process(cmd, env=env)
         except subprocess.TimeoutExpired as e:
             if method == "GET":
                 raise BudgetExpired("retry read timed out; retry next tick") from e
             raise APIError("ambiguous timeout") from e
-        if p.returncode:
+        if code:
             raise APIError(stderr[-500:])
         return json.loads(stdout) if stdout.strip() else None
+
+    def process(self, cmd, *, env=None, limit=None):
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise BudgetExpired("retry tick budget; retry next tick")
+        # Bound checkpoint pushes as well as API calls. Kill the whole process
+        # group so wrappers/transport children cannot outlive the deadline.
+        with subprocess.Popen(cmd, env=env, text=True, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, start_new_session=True) as p:
+            try:
+                stdout, stderr = p.communicate(timeout=min(API_TIMEOUT if limit is None else limit, remaining))
+            except subprocess.TimeoutExpired:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(p.pid, signal.SIGKILL)
+                p.communicate()
+                raise
+        return stdout, stderr, p.returncode
+
+    def checkpoint_push(self, commit):
+        try:
+            _, stderr, code = self.process(
+                ["git", "-C", str(self.base), "push", "-q", "--force", "origin",
+                 f"{commit}:refs/heads/merger-state"], limit=COMMAND_BUDGET)
+        except subprocess.TimeoutExpired as error:
+            raise APIError("retry checkpoint timed out") from error
+        if code:
+            raise APIError(stderr[-500:])
 
     def paged(self, endpoint, field=None):
         rows = []
@@ -308,10 +355,10 @@ class Retry:
         key = target(int(pr), head, file)
         r = self.rows.get(key)
         if r is None:
-            r = dict(key=key, pr=int(pr), head=head, file=file, run=str(run), observed=0,
+            r = dict(key=key, pr=int(pr), head=head, file=file, run=str(batch['run'] if batch else run), observed=0,
                      attempts=0, due=self.now, status="waiting", failures=0, links=[], seen=[])
             self.rows[key] = r
-        if quarantine_matches(quarantine_lines(self.path), run=run, head=head, pr=int(pr)):
+        if r.get("needs_reconciliation") or quarantine_matches(quarantine_lines(self.path), run=run, head=head, pr=int(pr)):
             r.update(needs_reconciliation=True, status="human", note="quarantined retry requires reconciliation")
             return r
         # A delivery timeout stops submissions, but must not discard the result
@@ -355,7 +402,7 @@ class Retry:
         r["seen"].append(event)
         rid = batch["run"] if batch else run
         r["links"] = list(dict.fromkeys([*r["links"], str(rid)]))
-        r.pop("intent", None)
+        self.clear_intent(r)
         r.pop("pending_at", None)
         r.pop("poll_after", None)
         r.pop("watch_ready", None)
@@ -547,7 +594,12 @@ class Retry:
                 return ""
             except APIError as error:
                 self.read_failed(r, error)
-        for r in list(self.rows.values()):
+        # Drain validated, durable intents while their lease is still live;
+        # otherwise a busy queue can rotate them until every lease expires.
+        for r in sorted(self.rows.values(), key=lambda r: (
+                not (r.get("intent") and r.get("checkpointed") and "validated_at" in r
+                     and 0 <= self.now - r["validated_at"] <= PREPARED_TTL),
+                r.get("selected_at", 0), r["key"])):
             if r.get("discovery"):
                 continue
             if (self.root / "done" / f"pr.{r['pr']}.{r['head']}").exists():
@@ -557,6 +609,7 @@ class Retry:
                 continue
             if time.monotonic() >= self.deadline:
                 break
+            r["selected_at"] = self.now
             before = copy.deepcopy(r)
             try:
                 key = self.prepare_row(r)
@@ -572,6 +625,17 @@ class Retry:
         return ""
 
     def prepare_row(self, r):
+        if r.get("intent"):
+            if r.get("resumes", 0) >= MAX_RESUMES:
+                self.clear_intent(r)
+                r.update(status="human", needs_reconciliation=True,
+                         note="retry preparation repeatedly deferred; reconcile before retrying")
+                return
+            r["resumes"] = r.get("resumes", 0) + 1
+            if r["intent"] == "comment" and not (self.base / ".github/merger-retry-comment").is_file():
+                self.unposted(r)
+                return
+            return r["key"]
         if r["status"] == "exhausted":
             if (self.base / ".github/merger-retry-comment").is_file() and not r.get("comment"):
                 r["poll_after"] = self.now + POLL
@@ -638,8 +702,15 @@ class Retry:
         r.update(status="pending", intent="rerun", pending_at=self.now)
         return r["key"]
 
-    def unposted(self, r):
+    @staticmethod
+    def clear_intent(r):
         intent = r.pop("intent", None)
+        for name in ("checkpointed", "validated_at", "comment_body", "resumes"):
+            r.pop(name, None)
+        return intent
+
+    def unposted(self, r):
+        intent = self.clear_intent(r)
         r.pop("pending_at", None)
         if intent == "comment":
             r.pop("comment", None)
@@ -650,11 +721,14 @@ class Retry:
     def claim(self, r):
         # Persist the one-shot claim only after network guards, then release the
         # lock before POST. A concurrent result or settlement invalidates it.
-        if (self.deadline - time.monotonic() < POST_MIN_BUDGET or r.get("needs_reconciliation")
+        if (r.get("needs_reconciliation")
                 or self.held(r) or (self.root / "done" / f"pr.{r['pr']}.{r['head']}").exists()):
             self.unposted(r)
             return False
-        r.pop("intent", None)
+        if self.deadline - time.monotonic() < POST_MIN_BUDGET:
+            r["poll_after"] = self.now + 60
+            return False  # completed validation is saved for the next tick
+        self.clear_intent(r)
         return r["key"] in self.commit()
 
     def submit(self, key):
@@ -662,21 +736,43 @@ class Retry:
         if not r or not r.get("intent"):
             return
         try:
-            if not self.guard(r):
+            if r["intent"] == "comment" and not (self.base / ".github/merger-retry-comment").is_file():
                 self.unposted(r)
                 return
-            if r["intent"] == "comment":
-                if not (self.base / ".github/merger-retry-comment").is_file():
+            # Cache the expensive PR/file/listing guards, but recheck execution
+            # state for reruns: another actor may have rerun since validation.
+            validated = "validated_at" in r and 0 <= self.now - r["validated_at"] <= PREPARED_TTL
+            if not validated:
+                if not self.guard(r):
                     self.unposted(r)
                     return
-                marker = f"<!-- merger-retry:{key} -->"
-                if any(marker in x.get("body", "") for x in self.paged(f"issues/{r['pr']}/comments")):
-                    r["comment"] = "sent"
-                    r.pop("intent", None)
+                if r["intent"] == "comment":
+                    marker = f"<!-- merger-retry:{key} -->"
+                    if any(marker in x.get("body", "") for x in self.paged(f"issues/{r['pr']}/comments")):
+                        r["comment"] = "sent"
+                        self.clear_intent(r)
+                        return
+                    links = " ".join(f"[Run {rid}](https://github.com/{os.environ['REPO']}/actions/runs/{rid})" for rid in r["links"])
+                    r["comment_body"] = (f"{marker}\nChecking infrastructure failed after {r['attempts']} runs for `{r['head']}` / `{r['file']}`. "
+                                         f"This is not a rejection; the PR remains unjudged. A maintainer must inspect the runs and repair the checker before retrying. {links}")
+            if r["intent"] == "rerun":
+                run = self.read_for(r, f"actions/runs/{r['run']}")
+                if run is None:
+                    self.unposted(r)
                     return
-                links = " ".join(f"[Run {rid}](https://github.com/{os.environ['REPO']}/actions/runs/{rid})" for rid in r["links"])
-                body = (f"{marker}\nChecking infrastructure failed after {r['attempts']} runs for `{r['head']}` / `{r['file']}`. "
-                        f"This is not a rejection; the PR remains unjudged. A maintainer must inspect the runs and repair the checker before retrying. {links}")
+                try:
+                    attempt = int(run["run_attempt"])
+                except (KeyError, TypeError, ValueError) as error:
+                    raise APIError("unreadable retry run state") from error
+                if (attempt != r["observed"] or run.get("status") != "completed"
+                        or run.get("conclusion") not in {"failure", "timed_out"}
+                        or run.get("path") != ".github/workflows/check-proof.yml"):
+                    self.unposted(r)
+                    return
+            if not validated:
+                r["validated_at"] = self.now
+            if r["intent"] == "comment":
+                body = r["comment_body"]
                 if not self.claim(r):
                     return
                 try:
@@ -688,22 +784,11 @@ class Retry:
                 except APIError:
                     r["comment"] = "uncertain"
                 return
-            run = self.read_for(r, f"actions/runs/{r['run']}")
-            if run is None:
-                self.unposted(r)
-                return
-            if (int(run["run_attempt"]) != r["observed"] or run.get("status") != "completed"
-                    or run.get("conclusion") not in {"failure", "timed_out"}
-                    or run.get("path") != ".github/workflows/check-proof.yml"):
-                self.unposted(r)
-                return
         except APIError as error:
-            # No POST was attempted: a hold or read refusal cannot strand an
-            # unsubmitted request in the ambiguous-request state.
-            self.unposted(r)
             if isinstance(error, BudgetExpired):
                 r["poll_after"] = self.now + 60
             else:
+                self.unposted(r)
                 self.read_failed(r, error)
             return
         gate = Path(os.environ.get("OMA_RERUN_GATE", "/tmp/oma-rerun-gate"))
@@ -1005,25 +1090,44 @@ def main():
         with q.locked():
             kept = q.ingest(args[0])
         atomic(args[0], kept)
+    elif cmd == "checkpoint-push":
+        q.checkpoint_push(args[0])
     elif cmd == "restore":
         if len(args) > 1:
             quarantine_lines(q.path, Path(args[1]).read_bytes().splitlines(keepends=True))
         quarantine_lines(q.path, quarantine_lines(args[0]))
         restored = read_rows(args[0])
         quarantine_lines(q.path, quarantine_lines(args[0]))
+        # A checkpoint predates the local claim. Even if GitHub still shows the
+        # old attempt, a POST may already be in flight: never replay its intent.
+        for r in restored.values():
+            intent = q.clear_intent(r)
+            if intent:
+                r["note"] = "restored intent requires reconciliation; request may already have been sent"
+                if intent == "comment":
+                    r["comment"] = "uncertain"
+                else:
+                    r["status"] = "pending"
         with q.locked():
             q.rows = restored
-    elif cmd in {"cancel", "watch"}:
+    elif cmd in {"cancel", "watch", "checkpointed"}:
         with q.locked():
             if cmd == "watch":
                 q.watch()
             elif args[0] in q.rows:
-                q.unposted(q.rows[args[0]])
+                if cmd == "checkpointed":
+                    if q.rows[args[0]].get("intent"):
+                        q.rows[args[0]]["checkpointed"] = True
+                else:
+                    q.unposted(q.rows[args[0]])
     else:
         q.load()
         if cmd == "snapshot":
             atomic(Path(args[0]) / QUARANTINE, b"".join(quarantine_lines(q.path)))
             atomic(Path(args[0]) / q.path.name, encoded(q.rows))
+        elif cmd == "checkpoint-needed":
+            r = q.rows.get(args[0], {})
+            return 0 if r.get("intent") and not r.get("checkpointed") else 1
         elif cmd == "run-managed":
             if quarantine_matches(quarantine_lines(q.path), run=args[0], head=args[1]):
                 raise APIError("quarantined retry requires reconciliation")

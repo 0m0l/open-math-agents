@@ -489,6 +489,30 @@ class Round(unittest.TestCase):
         code, output, log = self.run_round()
         self.assertIn("1", {row[1] for row in self.rows()}, log)                             # its turn: however long
 
+    def test_retry_long_file_returns_after_week_without_resetting_attempts(self):
+        self.put('.github/merger-retry', '')
+        self.put('tools/merger_retry.py', (ROOT / 'tools/merger_retry.py').read_text())
+        git(self.hub, 'add', '-A'); git(self.hub, 'commit', '-qm', 'enable retries')
+        head = self.pull(1, 'proofs/P1.lean', text='-- long\n' * 2000)  # 2,001 lines with fixture header
+        now = int(time.time())
+        key = f'1:{head}:proofs/P1.lean'
+        row = dict(key=key, pr=1, head=head, file='proofs/P1.lean', run='91', observed=1,
+                   attempts=1, due=now - 1, queued_at=now - 300, status='batch_wait', failures=0, links=[], seen=[])
+        self.census()
+        (self.out / 'merger-retry.jsonl').write_text(json.dumps(row) + '\n')
+        code, output, log = self.run_round()
+        self.assertEqual((code, output.get('count')), (0, '0'), log)
+        self.assertIn('2,001 lines, set aside', log)
+        for age, count in ((6, '0'), (8, '1')):
+            (self.out / 'memory.tsv').write_text(f'1\t{head}\t0\t{now - age * 86400}\n')
+            (self.out / 'round-at').write_text('0\n')
+            code, output, log = self.run_round()
+            self.assertEqual((code, output.get('count')), (0, count), f'day {age}: {log}')
+        self.assertEqual(self.numbers(), [1])
+        self.assertEqual(json.loads((self.out / 'merger-retry.jsonl').read_text()), row)
+        reservation = json.loads((self.out / 'retry-batches.jsonl').read_text())
+        self.assertEqual((reservation['key'], reservation['attempt']), (key, 2))
+
     def test_refused_reads_are_asked_again(self):
         self.pull(1, "proofs/P1.lean")
         self.census()

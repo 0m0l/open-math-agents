@@ -211,7 +211,7 @@ def choose(out, open_heads, first, hints, hold, now, count=0):
     for key in open_heads:
         if key in retry_blocked or key in reviewed or key in queued or f"|{key[0]}@{key[1]}|" in hold:
             continue
-        if key in retry_first and key in kept:
+        if key in retry_first and key in kept and kept[key][0] > 0:
             continue  # no larger runner route: memory stays held indefinitely
         if key in kept:
             times, last = map(int, tried.get(key) or (0, 0))
