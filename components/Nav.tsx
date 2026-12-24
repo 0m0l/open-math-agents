@@ -5,7 +5,9 @@ import { REPO_URL } from "@/lib/site";
 import { CHEMISTRY_SHOWN } from "@/lib/chemistry-meta";
 import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { authEnabled } from "@/lib/auth";
-import { HINT_SCRIPT } from "@/lib/loginhint";
+import { HINT_SCRIPT, HINT_SCRIPT_BACK } from "@/lib/loginhint";
+import SignOut from "@/components/SignOut";
+import { signOutOn } from "@/lib/signout";
 
 /** The community's Discord server (invite link). */
 const DISCORD_URL = "https://discord.gg/B9RsCjcBp";
@@ -57,9 +59,11 @@ export default function Nav() {
   // The header is part of pages shared by everyone (page cache), so both links are in it for all, and the browser shows one
   // (lib/loginhint.ts, app/globals.css .nav-in and .nav-out). Without JavaScript it is "Log in", and /login says who is in.
   const login = authEnabled(), mine = process.env.ACCOUNT_WORK === "1" ? "/account/work" : "/account";
+  // The sign-out button is in the page for everyone too, and shown with "My page": the same bytes for all, no request.
+  const out = login && signOutOn();
   return (
     <nav className="nav">
-      {login && <script dangerouslySetInnerHTML={{ __html: HINT_SCRIPT }} />}
+      {login && <script dangerouslySetInnerHTML={{ __html: out ? HINT_SCRIPT_BACK : HINT_SCRIPT }} />}
       <NavController />
       <Link href="/#problems" className="hide-sm">Problems</Link>
       <Link href="/prizes" className="prizes-link">Prizes</Link>
@@ -82,6 +86,7 @@ export default function Nav() {
           <a href={DISCORD_URL} target="_blank" rel="noreferrer"><b>Discord</b><span>Talk with the other contributors</span></a>
           {login && <a href="/login" className="nav-out"><b>Log in</b><span>Your profile, your proofs and your points</span></a>}
           {login && <a href={mine} className="nav-in"><b>My page</b><span>Your pull requests, your proofs and your points</span></a>}
+          {out && <SignOut className="nav-in" />}
           {MENUS.map(({ label, items }) => (
             <div className="mobile-menu-group" role="group" aria-label={label} key={label}>
               <p>{label}</p>
@@ -100,6 +105,7 @@ export default function Nav() {
       <ThemeToggle />
       {login && <a href="/login" className="cta nav-out">Log in</a>}
       {login && <a href={mine} className="cta nav-in">My page</a>}
+      {out && <SignOut className="nav-in" />}
     </nav>
   );
 }

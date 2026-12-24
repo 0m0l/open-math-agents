@@ -19,6 +19,8 @@ What it does (code: `lib/authcore.ts`, `lib/auth.ts`, `app/api/auth/`, `app/logi
 - Sessions last 7 days. Each one is a random token in a signed cookie (`__Host-lts_session`: HttpOnly, Secure,
   SameSite=Lax, HMAC-SHA256 with `SESSION_SECRET`). The database keeps only the token's SHA-256, in
   `oma_auth_sessions`. Log out ends the session in the database.
+- The sign-out button (`lib/signout.ts`, `components/SignOut.tsx`) is behind the setting `ACCOUNT_SIGNOUT` in `cloudflare.config.ts`:
+  see "Signing out" below.
 
 ## 1. Apply the database migration
 
@@ -151,13 +153,28 @@ absent and `/api/auth/password/*` answers 404. Code: `lib/passwordcore.ts`, `lib
 - Off again: set `AUTH_PASSWORDS` back to `"0"`. The accounts stay for when it comes back; those who linked GitHub can still
   log in with it.
 
+## Signing out
+
+`ACCOUNT_SIGNOUT` `"1"` puts "Sign out" in the header next to "My page" (in "Menu" on phones) and at the top of `/account` and
+`/account/work`. Unset or `"0"`: only the "Log out" buttons at the end of `/account`, and the home page afterwards.
+
+- The button is a plain form, `POST /api/auth/logout`, refused when it does not come from this site. It is in the header of every
+  page for everyone, like "My page", and the browser shows it by the cookie `lts_in` (`lib/loginhint.ts`): pages stay shared and
+  nothing more is asked of the server.
+- It ends the session in the database, removes both cookies and leads to `/login?out=1`, which says "You are signed out". A session
+  that is over already gives the same. If the database does not answer, the cookies go all the same and the page says that our side
+  ends later. "Sign out everywhere" (`/account`) then signs out this browser and says that the others may still be open.
+- From that page, and from "Use another account" on `/login` (`?pick=1`), GitHub and Google are asked to show their account picker
+  (`prompt=select_account`). X and LinkedIn document no such thing: log out there first. Signing out here never logs anybody out of them.
+- "Back": `/account` and `/login` are `no-store`; a page a browser kept whole asks for itself again (`HINT_SCRIPT_BACK`).
+
 ## 4. Check
 
 1. Open https://lefttosolve.com/login: one button per configured provider.
 2. Log in with GitHub. `/account` shows `@<your handle>` and a link to your profile.
 3. Link X and LinkedIn from `/account`, then open `/a/<your handle>`. Within about ten minutes (the profile page and its
    data are cached for 5 minutes each), the header line shows `x.com/<handle>` and `LinkedIn: <name>`.
-4. Log out from `/account`.
+4. Log out from `/account`, or with "Sign out" in the header when `ACCOUNT_SIGNOUT` is `"1"`.
 
 ## Turning it off, rotating
 

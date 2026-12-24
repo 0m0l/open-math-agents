@@ -6,6 +6,8 @@ import { info } from "@/components/ProfileView";
 import { getProblem, settledEntry } from "@/lib/catalog";
 import { statementUnderReview } from "@/lib/outcome";
 import { profileStats, topBars } from "@/lib/profilestats";
+import SignOut from "@/components/SignOut";
+import { signOutOn } from "@/lib/signout";
 import { texPlain } from "@/lib/texplain";
 import { pendingFor } from "@/lib/queueplace";
 import { submissionMeaning, type PublishedPr } from "@/lib/submissions";
@@ -209,7 +211,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
     <main className="wrap profile">
       <section>
         <div className="eyebrow2">Only you can see this page</div>
-        <h1>Your work · @{h}</h1>
+        {signOutOn() ? <div className="signout-head"><h1>Your work · @{h}</h1><SignOut /></div> : <h1>Your work · @{h}</h1>}
         <nav className="section-links" aria-label="Sections">
           <a className="btn" href="#waiting">Waiting</a>
           <a className="btn" href="#proofs">All your proofs</a>

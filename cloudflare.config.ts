@@ -48,6 +48,8 @@ export default defineConfig({
       // A signed-in person's own page (app/account/work and its file, app/account/export): "1" switches it on, and only while
       // login itself is on and 042 is applied. "0": both answer 404 and /account has no link to them.
       ACCOUNT_WORK: bindings.text("1"),
+      // "Sign out" in the header, on /account and on /account/work (lib/signout.ts, docs/auth-setup.md); "0": only "Log out" at the end of /account.
+      ACCOUNT_SIGNOUT: bindings.text("1"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),

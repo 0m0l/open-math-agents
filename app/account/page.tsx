@@ -6,9 +6,11 @@ import AccountPassword from "@/components/AccountPassword";
 import Link from "@/components/Link";
 import { PasswordField } from "@/components/PasswordFields";
 import SignedIn from "@/components/SignedIn";
+import SignOut from "@/components/SignOut";
 import { accountFromCookieValue, authOn, authSettings, linkState } from "@/lib/auth";
 import { claimedHandle, errorMessage, isProvider, linkRefusal, PROVIDER_IDS, PROVIDERS, publicSocial, SESSION_COOKIE, unlinkRefusal } from "@/lib/authcore";
 import { pwAccount } from "@/lib/passwordauth";
+import { signOutOn, SIGN_OUT_ALL } from "@/lib/signout";
 import { workEnabled } from "@/lib/work";
 
 // Per visitor (reads the session cookie): never stored by the page cache (worker/entry.ts skips /login and /account).
@@ -47,10 +49,13 @@ export default async function Account({ searchParams }: Props) {
   // adding or removing a way in takes more than an open session (038 oma_auth_may): what this one has, or must type
   const proof = toLink.length + toUnlink.length > 0 ? await linkState(me.idHash) : null;
   const ask = !proof?.may && Boolean(proof?.password) && cfg.passwords;
+  const out = signOutOn();
+  const who = handle ? `@${handle}` : ids.find((i) => i.name)?.name ?? password?.identifier ?? null;
   return (
     <main className="wrap prose" style={{ maxWidth: 720 }}>
       <SignedIn on />
       <h1>Your account</h1>
+      {out && <div className="signout-row"><p>{who ? <>Logged in as <b>{who}</b></> : "You are logged in"}</p><SignOut /></div>}
       {message && <p className="callout" role="alert">{message}</p>}
       {linked && !message && <p className="callout" role="status">{linked} is now linked.</p>}
       {done && !message && (
@@ -135,16 +140,19 @@ export default async function Account({ searchParams }: Props) {
       {password && <AccountPassword me={password} />}
       <AccountMail session={me.idHash} github={Boolean(handle)} query={searchParams} />
 
-      <h2>Log out</h2>
-      <form method="post" action="/api/auth/logout">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <button type="submit" className="btn">Log out</button>
-          <button type="submit" name="all" value="1" className="btn">Log out everywhere</button>
-        </div>
-        {me.account.identities.some((i) => i.provider === "x" || i.provider === "linkedin") && (
-          <p className="sub" style={{ marginTop: 10 }}>If you logged in with X or LinkedIn, &quot;everywhere&quot; means the logins made the same way. To end all of them, log in with GitHub, Google or your password first.</p>
-        )}
-      </form>
+      <h2>{out ? SIGN_OUT_ALL : "Log out"}</h2>
+      {out && <p>This ends your logins on every browser and device, this one included.</p>}
+      {out ? <SignOut everywhere /> : (
+        <form method="post" action="/api/auth/logout">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <button type="submit" className="btn">Log out</button>
+            <button type="submit" name="all" value="1" className="btn">Log out everywhere</button>
+          </div>
+        </form>
+      )}
+      {ids.some((i) => i.provider === "x" || i.provider === "linkedin") && (
+        <p className="sub" style={{ marginTop: 10 }}>If you logged in with X or LinkedIn, &quot;everywhere&quot; means the logins made the same way. To end all of them, log in with GitHub, Google or your password first.</p>
+      )}
     </main>
   );
 }
