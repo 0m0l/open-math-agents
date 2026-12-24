@@ -3,30 +3,25 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_307010.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro U V _ _ _ _ _ _ res h
-    by_contra hc
-    push Not at hc
-    have hs : Function.Surjective res := hc
-    have := LinearMap.finrank_le_finrank_of_injective (f := (res.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hs)).choose) (by
-      have hg := (res.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hs)).choose_spec
-      intro x y hxy
-      have := congrArg res hxy
-      have e : ∀ z, res ((res.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hs)).choose z) = z := fun z => LinearMap.congr_fun hg z
-      rwa [e, e] at this)
+  · -- 1. Rank jump forces non-extendable divisor class
+    intro U V _ _ _ _ _ _ res hlt
+    by_contra hall
+    push Not at hall
+    have hsurj : Function.Surjective res := hall
+    have hle : Module.finrank ℚ V ≤ Module.finrank ℚ U :=
+      LinearMap.finrank_le_finrank_of_surjective hsurj
     omega
-  · refine ⟨?_, ?_, ?_⟩
-    · simp [Matrix.det_fin_two]
-    · intro a b h1 h2
-      constructor <;> linarith
-    · rintro ⟨q, h1, h2⟩
-      linarith
-  · intro d hd
-    subst hd
-    norm_num
-  · intro α _ U hU
-    by_contra hc
-    push Not at hc
-    have h1 : (⋃ n, U n).Countable := Set.countable_iUnion fun n => (hU n).finite.countable
-    have h2 : (⋃ n, U n) = Set.univ := Set.eq_univ_of_forall fun x => Set.mem_iUnion.2 (hc x)
-    rw [h2] at h1
-    exact Set.not_countable_univ h1
+  · -- 2. Quartic K3 + line Gram matrix [[4,1],[1,-2]] has det = -9 != 0
+    refine ⟨?_, fun a b h1 h2 ↦ ⟨by linarith, by linarith⟩, fun ⟨q, h1, h2⟩ ↦ by linarith⟩
+    rw [Matrix.det_fin_two]; simp
+  · -- 3. K3 trivial canonical class and (-2)-line adjunction
+    intro d hd; subst hd; norm_num
+  · -- 4. Uncountable base escapes countable union of singletons
+    intro α _ U hsub
+    have hcnt : (⋃ n : ℕ, U n).Countable :=
+      Set.countable_iUnion fun n ↦ (hsub n).countable
+    have hne : (⋃ n : ℕ, U n) ≠ Set.univ := fun heq ↦ by
+      have : (Set.univ : Set α).Countable := heq ▸ hcnt
+      exact not_countable_iff.mpr inferInstance (Set.countable_univ_iff.mp this)
+    obtain ⟨x, hx⟩ := Set.nonempty_compl.mpr hne
+    exact ⟨x, fun n hn ↦ hx (Set.mem_iUnion.mpr ⟨n, hn⟩)⟩
