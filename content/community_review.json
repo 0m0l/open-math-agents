@@ -16705,6 +16705,488 @@
     "jswiergo"
    ],
    "issue": 189843
+  },
+  "mo-99150": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/99150",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-99150.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-99150.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189844"
+   ],
+   "reason": "Community review (issue 189844): The formal statement in statements/mo-99150.lean degenerates the multivariate subalgebra and fraction-field isomorphism decision questions of MathOverflow 99150 to a single polynomial variable and a single nonconstant generator, where every such subalgebra is trivially isomorphic to Q[X]. It omits ambient dimension n 1, multiple generators, fraction fields, and any algorithm completely. Source: https://mathoverflow.net/questions/99150 Verbatim source excerpt: \"Q1: Is there a finite time (efficient) algorithm that allows one to say when is $B\\simeq C$ as $\\mathbf{Q}$-algebra? Q2: Is there a finite time (efficient) algorithm that allows one to say when is $Frac(B)\\simeq Frac(C)$?\" Verbatim formal statement (`statements/mo-99150.lean`): - Docstring: `\"This does not resolve the general algorithmic question with several ambient variables or generators.\"` - Theorem: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-99150.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-99150.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189844
+  },
+  "mse-4507749": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://math.stackexchange.com/questions/4507749/are-there-conjectured-closed-forms-for-factorial-rational-zeta-series",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-4507749.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-4507749.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189850"
+   ],
+   "reason": "Community review (issue 189850): The formal statement in statements/mse-4507749.lean omits closed forms and general factorial rational zeta series completely, proving only a Tonelli sum-interchange identity rewriting sum_{n=2} zeta(n)/n! as another infinite series sum_{k=1} (exp(1/k) - 1 - 1/k). As its own header admits, it does not formalize or assert any closed form for the series asked about in MSE 4507749. Source: https://math.stackexchange.com/questions/4507749/are-there-conjectured-closed-forms-for-factorial-rational-zeta-series Verbatim source title: \"Are there conjectured closed forms for factorial rational zeta series?\" Verbatim formal statement (`statements/mse-4507749.lean`): - Header comment: `\"This gives a series transformation for C₁, without asserting a closed form.\"` - Theorem: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mse-4507749.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mse-4507749.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 189850
+  },
+  "mo-212236": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/212236",
+    "https://mathoverflow.net/a/394082",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-212236.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-212236.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189851"
+   ],
+   "reason": "Community review (issue 189851): The formal statement in `statements/mo-212236.lean` weakens MathOverflow 212236 from metric cones over arbitrary Alexandrov spaces of curvature = 1 without boundary to ordinary real vector spaces. Cones over non-spherical Alexandrov spaces of curvature = 1 (such as real projective spaces or singular spherical suspensions) are not vector spaces, so a proof of the Lean statement does not settle the MathOverflow question, which was also already answered affirmatively on MathOverflow in May 2021. Verbatim comparison: - Source https://mathoverflow.net/questions/212236 asks: `Let \\Sigma be an Alexandrov space of curvature \\geq 1 without boundary. Let X be the cone over \\Sigma. ... Let f\\colon X\\to \\mathbb{R} be a concave function ... Assume in addition that f is 1-homogeneous and f\\geq 0. Does it follow that f\\equiv 0?` - Statement `statements/mo-212236.lean` writes: `theorem main : ∀ (E : Type) [AddCommGroup E] [Module ℝ E] (f : E → ℝ) (hc : ConcaveOn ℝ Set.univ f) (hn : ∀ x, 0 ≤ f x) (hh : ∀ t : ℝ, 0 ≤ t → ∀ x, f (t • x) = t * f x), ∀ x, f x = 0`, and its docstring admits `This applies to cones over round spheres; it does not settle arbitrary Alexandrov cones.` - Existing affirmative a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189851
+  },
+  "mo-412635": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/412635",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-412635.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-412635.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189857"
+   ],
+   "reason": "Community review (issue 189857): The MathOverflow question asks about the general relationship between controllability of the ODE `x'(t) = v(x) + u(t)` and the controlled transport PDE with spatially localized control on a subset `omega`. The Lean statement omits `v`, `u`, `omega`, and the transport PDE completely, stating only that straight lines join points on `ℝ` and that functions with zero time derivative are constant in time. **Source** ( https://mathoverflow.net/questions/412635 ): What is the relationship between the controllability of the ODE $$\\dot x(t) = v(x) + u(t)$$ using a control $u$ and the controllabilty of the transport equation $$\\rho_t(t,x) + \\mathrm{div}(v(x) \\rho(t,x) + \\mathbf{1}_\\omega u(t)) = 0$$ where $\\omega \\subset \\mathbb R^n$ with a control $\\mathbf{1}_\\omega u(t)$? Does one imply the other? Are they equivalent? **Lean statement** (`statements/mo-412635.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-412635.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-412635.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189857
+  },
+  "mo-442862": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/442862",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442862.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442862.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189859"
+   ],
+   "reason": "Community review (issue 189859): The MathOverflow question asks whether a Jacobi field `Y` along a geodesic in a cocompact Hadamard manifold must satisfy `Y'(t) = 0` everywhere if `Y'(t) = 0` for all `t = 0` (to which the live answer constructs a smooth counterexample). The formalized statement drops manifolds, curvature, and geodesics altogether, assuming `V' = 0` in a flat normed space `E` and proving the flat-case claim instead. **Source** ( https://mathoverflow.net/questions/442862 ): Let $M$ be a Hadamard manifold and let $c: \\mathbb{R}\\rightarrow M$ be a geodesic. A Jacobi field $Y$ along $c$ is called parallel if $Y'(t) = 0$ for every $t\\in \\mathbb{R}$. If we assume that $M$ is cocompact (i.e. there exists a compact subset $K$ of $M$ such that for any $p\\in M$ there is an isometry $\\varphi$ of $M$ such that $\\varphi(p)\\in K$) does it then hold that if $Y$ is a Jacobi field along $c$ such that $Y'(t) = 0$ for every $t\\geq 0$, then $Y'(t) = 0$ for every $t\\in \\mathbb{R}$? **Lean statement** (`statements/mo-442862.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442862.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442862.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189859
+  },
+  "mo-150125": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/150125",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-150125.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-150125.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189860"
+   ],
+   "reason": "Community review (issue 189860): The MathOverflow question asks whether any two subsets `A` and `B` of `ℝ^2` homeomorphic to the open annulus (or a finitely punctured disk) always admit a smooth diffeomorphism commuting with every Euclidean isometry that preserves both `A` and `B`. The Lean statement replaces arbitrary topological annuli with two concentric round shells `{1 ||x|| 2}` and `{2 ||x|| 4}` and proves only elementary properties of scaling `x ↦ 2 • x`. **Source** ( https://mathoverflow.net/questions/150125 ): Suppose $A$ and $B$ are subsets of $\\mathbb{R}^2$ homeomorphic (and thus $C^\\infty$ diffeomorphic) to the open annulus (punctured $\\mathbb{B}^2$) and let $G$ be the group of isometries of ${\\mathbb R}^2$ that preserve both $A$ and $B$ $\\big(\\phi (A)=A$ and $\\phi (B)=B$, for any $\\phi\\in G \\big)$. Question: is there always a smooth diffeomorphism $f:A\\rightarrow B$ such that $$f\\circ \\phi=\\phi \\circ f$$ for any $\\phi\\in G$, i.e, a $G$-equivariant $C^\\infty$ diffeomorphism between $A$ and $B$ ? **Lean statement** (`statements/mo-150125.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-150125.lean Proof: https://github.com/lefttosolve2/open-math-agents/b…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189860
+  },
+  "mo-450236": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/450236",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-450236.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-450236.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189870"
+   ],
+   "reason": "Community review (issue 189870): The Lean statement replaces the request in MathOverflow 450236 for explicit formulas for the curvatures of the two constant-curvature model planes embedding an arbitrary 4-element metric space with a hardcoded calculation on the regular tetrahedron of unit side length. Arbitrary 4-point distance matrices `[d(x_i, x_j)]` and general curvature formulas are completely absent from `statements/mo-450236.lean` for https://mathoverflow.net/questions/450236 . - Source post ( https://mathoverflow.net/questions/450236 ): \"Let ({x_0, x_1, x_2, x_3}, d) be a 4-element metric space. I'm interested in whether there is an explicit formula for the curvatures of these model planes reliant solely on the values of the metric d. (Equivalently, in terms of the elements of the distance matrix [d(x_i, x_j)]_{i,j=0}^{3} of X).\" - Lean formalization (`statements/mo-450236.lean`): fixes `vertices := ![![1,1,1], ![1,-1,-1], ![-1,1,-1], ![-1,-1,1]]` and `radius := 1 / Real.arccos (-1/3)`, stating only `dot i i = 1`, `radius 0`, and `radius * Real.arccos (dot i j) = 1` for `i ≠ j` (docstring: \"consider the special case in which all six distances are 1\"). Statement: https://github.com/lefttosolve2/open-math-age…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189870
+  },
+  "mo-121134": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/121134",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-121134.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-121134.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189874"
+   ],
+   "reason": "Community review (issue 189874): The MathOverflow post asks whether a 2D oscillatory integral involving Bessel functions `J_0`, `Sinc`, and denominator `(ω_0/c)^2 - (ρ^2 + k_z^2)` weighted by `ρ` has an analytical closed form. The Lean statement omits the 2D integral, the Bessel/`Sinc` numerator, the `ρ` Jacobian weight, and closed-form evaluation, asserting only that the bare 1D slice `1/(1 - k^2)` fails to be Lebesgue integrable on `[1/2, 3/2]`. **Source** ( https://mathoverflow.net/questions/121134 ): $$(\\frac{1}{2\\pi})^2\\int_0^\\infty\\int_{-\\infty}^\\infty \\frac{J_0(\\rho R_0)J_0(\\rho r)L*Sinc(\\frac{Lk_z}{2})e^{jk_zz}}{(\\frac{\\omega_0}{c})^2-(\\rho^2+k_z^2)}\\rho\\operatorname{d}k_z\\operatorname{d}\\rho$$ Is this integral have an analytical solution? **Lean statement** (`statements/mo-121134.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-121134.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-121134.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189874
+  },
+  "mo-149436": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/149436",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-149436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-149436.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189875"
+   ],
+   "reason": "Community review (issue 189875): The Lean statement replaces the parabolic PDE spatial-maximum regularity problem in MathOverflow 149436 with a single calculus evaluation on the initial Gaussian profile `3 * exp(-x^2)` at `x = 0`. Neither the evolving PDE solution `u(x, t)` nor `g(t) = max_x u(x, t)` nor continuity of `g'(t)` and `g''(t)` is formalized at https://mathoverflow.net/questions/149436 . - Source post ( https://mathoverflow.net/questions/149436 ): considers `u_xx + u_x - u_t = u(u - 2)(u - 1)` with `u(x,0) = 3e^(-x^2)` and `g(t) = max_x u(x, t)`, asking \"Is there anything that can be said about g(t)? In particular, are g'(t) and g''(t) continuous?\" - Lean formalization (`statements/mo-149436.lean`): defines `f := fun x = 3 * Real.exp (-x ^ 2)` and asserts only `f 0 = 3 ∧ (∀ x, f x ≤ 3) ∧ deriv (deriv f) 0 + deriv f 0 - f 0 * (f 0 - 2) * (f 0 - 1) = -12`, admitting \"differentiability of the evolving maximum is not asserted.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-149436.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-149436.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 189875
+  },
+  "mo-282000": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/282000",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-282000.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-282000.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189879"
+   ],
+   "reason": "Community review (issue 189879): The MathOverflow post asks whether an `O((n^k log B)^c)`-time algorithm exists to decompose a vector `v` as `(u_1 ⊗ ... ⊗ u_k) T` for a matrix `T` over `F_q` or `Z`. The Lean statement omits `T`, `Z`, general order `k` and dimension `n`, and all algorithmic complexity, asserting only that a `2 x 2` matrix over a field factors as an outer product iff `a*d = b*c`. **Source** ( https://mathoverflow.net/questions/282000 ): Suppose we have a matrix $T\\in\\Bbb K^{n^k\\times m}$ and a target vector $v\\in\\Bbb F_q^m$ where $mn^k$ and $1k$ holds. We need to find $k$ vectors $u_1,\\dots,u_k\\in\\Bbb K^n$ such that $v=uT$ holds where $u=(u_1\\otimes\\dots\\otimes u_k)$ is true. Is there an $O((n^k\\log B)^c)$ algorithm for this where $\\Bbb K=\\Bbb F_q\\implies B=q$ and $\\Bbb K=\\Bbb Z\\implies B=\\max(\\max|T_{ij}|,\\max|v_j|)?$ **Lean statement** (`statements/mo-282000.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-282000.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-282000.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 189879
+  },
+  "mo-204275": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/204275",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-204275.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-204275.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189893"
+   ],
+   "reason": "Community review (issue 189893): Confirming a Category 1 statement mismatch for PR #174713 against https://mathoverflow.net/questions/204275 and `statements/mo-204275.lean`. The MathOverflow question asks whether every smooth real algebraic surface `X_R ⊂ ℝ^3` defined over `ℚ` with dense rational points `X_Q` admits a local rational parametrization `g : V - U` (refuted in the thread for degree `d = 4`). Instead, `statements/mo-204275.lean` only checks the algebraic identities for stereographic projection on the single example of the unit sphere `S^2`. Verbatim question text from https://mathoverflow.net/questions/204275 : - `Let f(u,v,z)\\in \\mathbb{Q}[u,v,z] be a polynomial in three variables such that X_{\\mathbb{R}}\\subset \\mathbb{R}^{3} (the associated surface of real solution) is smooth. Suppose that the set of rational solutions X_{\\mathbb{Q}} is dense in X_{\\mathbb{R}}. ... Is there an open set U\\subset X_{\\mathbb{R}} such that locally we have a diffeomorphism g: V\\subset \\mathbb{R}^{2}\\longrightarrow U` Verbatim Lean code in `statements/mo-204275.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-204275.lean Proof: https://github.com/lefttosolve2/open-math-agent…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189893
+  },
+  "mo-207209": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/207209",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-207209.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-207209.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189897"
+   ],
+   "reason": "Community review (issue 189897): Confirming a Category 1 statement mismatch for PR #175179 against https://mathoverflow.net/questions/207209 and `statements/mo-207209.lean`. The MathOverflow question asks whether a smooth function `f : M - R` on a manifold can be perturbed to a Morse function while keeping finitely many regular level sets `f^{-1}(c_i)` fixed. `statements/mo-207209.lean` drops manifolds and Morse conditions completely, stating only an elementary 1D derivative calculation for `c + (f z - c) * Real.exp (g z)` at a single point `x : ℝ`. Verbatim question text from https://mathoverflow.net/questions/207209 : - `Now suppose I have a finite set of regular values c_1,...,c_n of f, so f^{-1}(c_1),...,f^{-1}(c_n) do not contain critical points. Can I deform f slightly to \\tilde f, such that it becomes a Morse function, but the level sets of c_1,..,c_n remain unchanged, i.e. f^{-1}(c_i)=\\tilde f^{-1}(c_i)?` Verbatim Lean code in `statements/mo-207209.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-207209.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-207209.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189897
+  },
+  "mo-298284": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/298284",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-298284.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-298284.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189906"
+   ],
+   "reason": "Community review (issue 189906): Confirming a Category 1 statement mismatch for PR #174536 against https://mathoverflow.net/questions/298284 and `statements/mo-298284.lean`. The MathOverflow question asks for a proof or reference for the surface spectral zeta identity `ζ'(Δ, 0) = (1/12) ∫_M K dA`. `statements/mo-298284.lean` omits surfaces, Laplacians, spectral zeta functions, and curvature altogether, stating only the 1D derivative product rule for `f s * c^s` at `0`. Verbatim question text from https://mathoverflow.net/questions/298284 : - `Where can I find a proof or reference of the following identity? If M is a surface: \\zeta'(\\Delta, 0) = \\frac{1}{12}\\int_M K dA` Verbatim Lean code in `statements/mo-298284.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-298284.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-298284.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189906
+  },
+  "mo-224714": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/224714",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-224714.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-224714.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189914"
+   ],
+   "reason": "Community review (issue 189914): The formal statement in `statements/mo-224714.lean` drops both planarity and the requested characterization question from MathOverflow 224714. Instead of characterizing planar bipartite graphs admitting a partition into an induced tree and an independent set, it only verifies a single subset construction on arbitrary (including non-planar and infinite) complete bipartite graphs, as its docstring explicitly admits. Verbatim comparison: - Source https://mathoverflow.net/questions/224714 asks: `Let G = (V, E) be a planar bipartite graph such that there is a partition (V1, V2) of V where V1 induces a tree and V2 induces an independent set. Is there a characterization of such graphs in the literature?` - Statement `statements/mo-224714.lean` states only `theorem main : ∀ (A B : Type) (a : A), ((completeBipartiteGraph A B).induce (treePart a)).IsTree ∧ (∀ x ∉ treePart a, ∀ y ∉ treePart a, ¬ (completeBipartiteGraph A B).Adj x y)`, while its docstring notes: `This is an example family; the general characterization and planarity are not proved.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-224714.lean Proof: https://github.com/lefttosolve2/open-math-ag…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189914
+  },
+  "mo-299405": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/299405",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-299405.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-299405.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189915"
+   ],
+   "reason": "Community review (issue 189915): Confirming a Category 1 statement mismatch for PR #174258 against https://mathoverflow.net/questions/299405 and `statements/mo-299405.lean`. The MathOverflow question asks whether there are concentration inequalities specialized for the empirical log-likelihood `L(X_1, ..., X_n) = (1/n) ∑ log f(X_i)` of i.i.d. samples. `statements/mo-299405.lean` omits probability measures, random variables, general densities, and concentration bounds entirely, stating only the elementary algebraic expansion of `∑ Real.log (density (x i))` for the standard normal density. Verbatim question text from https://mathoverflow.net/questions/299405 : - `Are there any concentration inequalities that are specialized for L(X_1,\\ldots,X_n)?` Verbatim Lean code in `statements/mo-299405.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-299405.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-299405.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189915
+  },
+  "mo-304070": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/304070",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304070.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304070.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189919"
+   ],
+   "reason": "Community review (issue 189919): The formal statement in `statements/mo-304070.lean` drops algebra counting over `F_q`, the parameters `r` and `l`, and the asymptotic ratio `w_{r,l,q}/u_{r,l,q} → 0` asked on MathOverflow 304070. Instead, it only verifies symmetry, associativity, and nondegeneracy of a pairing on a single 4-tuple algebra modeling `K[x,y]/(x^2, y^2)`. Verbatim comparison: - Source https://mathoverflow.net/questions/304070 asks: `Is it true that w_{r,l,q}/u_{r,l,q} goes to zero for l - \\infty for any r,q? Can one even give asymptotics for spcific values of r and q? What if we restrict to commutative algebras?` - Statement `statements/mo-304070.lean` defines `mul K u v` and `pairing K u v` on `Fin 4 → K` and states only bilinear pairing properties, while its docstring notes: `this one example does not address the asymptotic counting question.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304070.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304070.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189919
+  },
+  "mo-254138": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/254138",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-254138.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-254138.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189923"
+   ],
+   "reason": "Community review (issue 189923): The MathOverflow post asks how to rigorously define and study the integral of positive innovations `max[dX(s), 0]` of an Itô diffusion process `X(t)` solving an SDE. The Lean statement omits Itô processes, SDEs, probability, and continuum limits completely, asserting only the deterministic finite-sum identity `2 * ∑ max(x_{i+1} - x_i, 0) = ∑ |x_{i+1} - x_i| + x_n - x_0`. **Source** ( https://mathoverflow.net/questions/254138 ): Consider the Itô-Process $$X(t) = X_{0} + \\int_{0}^{t}\\mu(s,X(s))\\,ds + \\int_{0}^{t}\\sigma(s,X(s))\\,dW(s)$$ ... I am interested in any tools that would help me to make sense of / investigate an integral of the form $$``\\;Y(t)=\\int_{0}^{t}\\max[\\,dX(s),0\\,]\\,ds\\;``$$ **Lean statement** (`statements/mo-254138.lean`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-254138.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-254138.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189923
+  },
+  "mo-255393": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/255393",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255393.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255393.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189926"
+   ],
+   "reason": "Community review (issue 189926): The Lean statement replaces the special-function evaluation problem for the oscillatory Fourier integral in MathOverflow 255393 with a trivial observation that its modulus `t^(-2)` is not Lebesgue integrable on `(0, 1)`. Neither the improper oscillatory integral nor any hypergeometric or special-function representation is formalized at https://mathoverflow.net/questions/255393 . - Source post ( https://mathoverflow.net/questions/255393 ): asks of `∫_{-∞}^∞ dt (1/t^2) exp(i t^3/3 + i Y t + i λ^2/(4t))`, \"Is it possible to express this integral in terms of some special functions, say hypergeometric functions or confluent hypergeometric functions?\" - Lean formalization (`statements/mo-255393.lean`): `theorem main : ∀ Y L : ℝ, (∀ t : ℝ, 0 t → ‖integrand Y L t‖ = t^(-2:ℝ)) ∧ ¬ MeasureTheory.IntegrableOn (integrand Y L) (Set.Ioo (0:ℝ) 1) := by sorry`, whose header concedes \"This does not rule out a suitably interpreted oscillatory improper integral.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255393.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255393.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189926
+  },
+  "mo-235103": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/235103",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-235103.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-235103.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189928"
+   ],
+   "reason": "Community review (issue 189928): Confirming a Category 1 statement mismatch for PR #174713 against https://mathoverflow.net/questions/235103 and `statements/mo-235103.lean`. The MathOverflow question asks to prove the probability equality `P(∀ s in [a,b], W_s != 0) = P(sup_{0 = v = b-a} W_hat_v |W_a|) = P(sqrt(b-a)|Y| = sqrt(a)|X|)` for a standard Wiener process `W_t` and independent standard normal random variables `X, Y`. Instead, `statements/mo-235103.lean` omits probability and Brownian motion entirely, asserting only an intermediate-value positivity equivalence for arbitrary deterministic continuous functions `f : ℝ → ℝ`. Verbatim question text from https://mathoverflow.net/questions/235103 : - `\\mathbb P\\left(\\forall s\\in[a,b], W_s\\neq 0\\right)=\\mathbb P\\left(\\sup_{ 0\\leq v\\leq b-a} \\hat {W}_v |W_a|\\right)=\\mathbb P\\left(\\sqrt{b-a}|Y|\\leq \\sqrt{a}|X|\\right)` Verbatim Lean code in `statements/mo-235103.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-235103.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-235103.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189928
+  },
+  "mo-238476": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/238476",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-238476.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-238476.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189931"
+   ],
+   "reason": "Community review (issue 189931): Confirming a Category 1 statement mismatch for PR #175386 against https://mathoverflow.net/questions/238476 and `statements/mo-238476.lean`. The MathOverflow question asks for the local equation defining `φ^{-1}(X)` in the secant incidence variety `S_X` of a smooth projective variety `X ⊊ ℙ^N`. Instead, `statements/mo-238476.lean` omits projective geometry, `S_X`, and `φ^{-1}(X)` completely, stating only that the closure of spans of vectors in the hyperplane `z₂ = 0` in `ℂ^3` stays in `z₂ = 0`. Verbatim question text from https://mathoverflow.net/questions/238476 : - `Accordingly, \\varphi^{-1}(X) is a hypersurface in S_{X}. Which is the equation defining \\varphi^{-1}(X) in S_{X} in a neigbourhood of a point p\\in \\varphi^{-1}(X)?` Verbatim Lean code in `statements/mo-238476.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-238476.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-238476.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189931
+  },
+  "mo-423906": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/423906",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-423906.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-423906.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189935"
+   ],
+   "reason": "Community review (issue 189935): Confirming a Category 1 statement mismatch for PR #174258 against https://mathoverflow.net/questions/423906 and `statements/mo-423906.lean`. The MathOverflow question asks for analytic formulas or bounds for the limiting expectations `E trace(e^S)` and `E trace(S e^S)` of a Wishart matrix `S = X^T X / n` as `n, d → ∞`, `d/n → γ`. Instead, `statements/mo-423906.lean` omits randomness, matrix exponentials, and limits completely, stating only that `(X.transpose * X).trace` equals the sum of squared entries and is nonnegative. Verbatim question text from https://mathoverflow.net/questions/423906 : - `Question. Are there analytic formulae for the limiting values of \\mathbb E\\operatorname{trace}(T) and \\mathbb E\\operatorname{trace}(TS), say in terms of the Machenko-Pastur density ?` Verbatim Lean code in `statements/mo-423906.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-423906.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-423906.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189935
+  },
+  "mo-46692": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/46692",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-46692.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-46692.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189936"
+   ],
+   "reason": "Community review (issue 189936): The formal statement in `statements/mo-46692.lean` omits finite-dimensional Banach spaces, smooth strictly convex norms, unit spheres, induced Riemannian metrics, and geodesics from MathOverflow 46692. Instead, it only computes first and second single-variable derivatives of `(x^2 + y^2)/2`, as its own docstring acknowledges. Verbatim comparison: - Source https://mathoverflow.net/questions/46692 asks about the Riemannian structure `g_q(u,v)=D_q(dL)(u)(v)` on the unit sphere `S` of a smooth strictly convex Banach space: `What is known about this structure? What are the geodesics, for instance? What are their lengths?` - Statement `statements/mo-46692.lean` computes only `deriv (fun t : ℝ = (t^2+y^2)/2) x = x` and its second derivative `1`, while its docstring states: `No claim about general Banach norms or their geodesics is made.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-46692.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-46692.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189936
+  },
+  "mo-108364": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/108364",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-108364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-108364.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189941"
+   ],
+   "reason": "Community review (issue 189941): The Lean statement replaces the asymptotic scaling question for self-avoiding lattice paths in MathOverflow 108364 with the elementary parity observation that every nearest-neighbor walk on `ℤ²` changes `x + y` by `±1` per step. Neither self-avoidingness, path counts `P_d(x, n)`, nor scaling asymptotics is formalized at https://mathoverflow.net/questions/108364 . - Source post ( https://mathoverflow.net/questions/108364 ): defines `P_d(x, n)` as the number of self-avoiding paths of length `n` from `0` to `x` on `ℤ²` or `ℤ³` and asks \"do we know how P_d(x,n) scales, e.g. in terms of the coefficients x_j of x, as well as n?\" - Lean formalization (`statements/mo-108364.lean`): `theorem main : ∀ steps : List (ℤ × ℤ), (∀ v ∈ steps, v = (1,0) ∨ v = (-1,0) ∨ v = (0,1) ∨ v = (0,-1)) → (steps.map (fun v = v.1+v.2)).sum % 2 = (steps.length : ℤ) % 2 := by sorry`, admitting \"This is a parity obstruction, not an asymptotic count.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-108364.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-108364.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189941
+  },
+  "mo-109471": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/109471",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-109471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189943"
+   ],
+   "reason": "Community review (issue 189943): The Lean statement replaces the multivariate Gaussian conditional expectation problem in MathOverflow 109471 (`E[X | X^T b = c]` for `X ~ N(0, Σ)`) with the deterministic Pythagorean identity for orthogonal projection onto a hyperplane in an inner product space. Probability distributions, Gaussian measures, conditional expectations, and covariance matrices `Σ` are omitted completely at https://mathoverflow.net/questions/109471 . - Source post ( https://mathoverflow.net/questions/109471 ): for `X ~ N(0, Σ)`, asks to compute `E[X | X^T b = c]` and \"whether there is a known closed form solution for the above expectation and/or if there is a specific parametrization I could use to simplify the solution.\" - Lean formalization (`statements/mo-109471.lean`): `theorem main : ∀ (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] (b x : H) (c : ℝ), b ≠ 0 → let v := (c / ‖b‖ ^ 2) • b; inner ℝ b v = c ∧ (inner ℝ b x = c → ‖x‖ ^ 2 = ‖v‖ ^ 2 + ‖x - v‖ ^ 2) := by sorry`, admitting \"no conditional distribution or non-isotropic covariance is formalized.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-109471.lean Proof: https://github.com/lefttosolve2/open…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189943
+  },
+  "mo-16303": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/16303",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-16303.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-16303.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189966"
+   ],
+   "reason": "Community review (issue 189966): The formal statement drops the infinite lattice sum, the `T → ∞` asymptotic limit, and the uniform error term in `a ∈ ℤ^n`, checking only a pointwise identity for one Gaussian summand. The question at https://mathoverflow.net/questions/16303 seeks results on the uniform asymptotic error term of `∑_{k ∈ ℤ^n} exp(-(|k|^2 + |k+a|^2)/(2T))` as `T → ∞`, whereas `statements/mo-16303.lean` only completes the square for a single term. Source: https://mathoverflow.net/questions/16303 I'm looking for a description of the error term in the asymptotics of $\\sum_{k\\in \\mathbb{Z}^n} \\exp(-(|k|^2+|k+a|^2)/(2 T))$ as $T \\to \\infty$, which should be uniform in the parameter $a \\in \\mathbb{Z}^n$. Formal statement (`statements/mo-16303.lean`): [code] The file docstring confirms: `It does not formalize the infinite lattice sum or its asymptotic error term.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-16303.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-16303.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189966
+  },
+  "mo-176222": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/176222",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-176222.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-176222.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189967"
+   ],
+   "reason": "Community review (issue 189967): The Lean statement replaces the representation-theoretic question in MathOverflow 176222—evaluating `∑_{k ≥ 0} f_{λ_k} x^k` along growing sequences of Young diagrams `λ_k`—with the trivial single-row specialization where `f_{(n)} = 1` and the series is `∑ q^n = 1/(1 - q)`. General Young diagrams, growing shapes, and representation theory are omitted completely at https://mathoverflow.net/questions/176222 . - Source post ( https://mathoverflow.net/questions/176222 ): for growing Young diagrams `λ_0, λ_1, λ_2, ...` (e.g. a Plancherel growth process), asks \"if there's a representation-theoretic interpretation of the sum f(x) = ∑_{k≥0} f_{λ_k} x^k\" and \"if there's a general method or theory behind the evaluation of above functions f(x).\" - Lean formalization (`statements/mo-176222.lean`): defines `rowCount n := Fintype.card {f : Fin n → Fin n // StrictMono f}` and proves `(∀ n, rowCount n = 1) ∧ ∀ q : ℂ, ‖q‖ 1 → (∑' n : ℕ, (rowCount n : ℂ)*q^n) = 1/(1-q)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-176222.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-176222.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189967
+  },
+  "mo-134452": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/134452",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-134452.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-134452.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189972"
+   ],
+   "reason": "Community review (issue 189972): The MathOverflow question asks about the topology and algebraic geometry of the matrix commutator variety `{A, B ∈ GL(n, ℂ) : A B A⁻¹ B⁻¹ = E}` for diagonal `E`, specifically whether it is a variety or scheme and how many components it has. Rather than formalizing any topological space, scheme, or connected components, `theorem main` proves only that the diagonal entries of `A B A⁻¹ B⁻¹` must have product `1`. - Source question: https://mathoverflow.net/questions/134452 - Verbatim question excerpt: \"Is there any discussion of topology of space of matrices $ ABA^{-1}B^{-1} = E $ with $E$ diagonal matrix, $A,B \\in \\mathrm{GL}(n,\\mathbb{C})$? E.g. is this a variety of just a scheme? How many components?\" - Formalized Lean statement (`statements/mo-134452.lean`): [code] - The docstring in `statements/mo-134452.lean` explicitly admits: \"This necessary condition does not classify the solution space or its topology.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-134452.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-134452.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189972
+  },
+  "mo-191179": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/191179",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-191179.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189991"
+   ],
+   "reason": "Community review (issue 189991): The formal statement replaces a question about nonlinear solutions extending continuously to the closure of a bounded domain `D` for variable-coefficient PDEs (whose ellipticity or hyperbolicity may degenerate on the boundary) with an explicit global quadratic polynomial for constant scalar coefficients. Neither the bounded domain `D`, variable coefficients `A(x,y)`, `B(x,y)`, `C(x,y)`, nor the condition on `AC - B^2` is formalized in `statements/mo-191179.lean`. Source: https://mathoverflow.net/questions/191179 Verbatim source excerpt: Consider an elliptic (hyperbolic) equation $A(x,y) u_{xx} + 2B(x,y) u_{xy} + C(x,y) u_{yy} = 0$ in a bounded open plane set $D$, with real-valued functions $A$, $B$, and $C$. Is it true that at least one nontrivial solution $u$ can be continuously extended to the closure $\\bar D$? ... It is assumed that ellipticity (hyperbolicity) may be lost on the boundary of $D$; that is, $AC – B^2 0$ in $D$ and $\\ge 0$ in $\\bar D$ (or $AC – B^2 0$ in $D$ and $\\le 0$ in $\\bar D$). Verbatim Lean code in `statements/mo-191179.lean`: [code] The module docstring explicitly acknowledges this narrowing: \"In particular, the existence question has a positive answer for c…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 189991
+  },
+  "mo-198156": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/198156",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-198156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-198156.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189998"
+   ],
+   "reason": "Community review (issue 189998): The formal statement replaces a general question about minimum-degree injective polynomial self-maps fixing any `m` points on `S^n` with a single reflection on the circle fixing `(1, 0)` and `(-1, 0)`. At https://mathoverflow.net/questions/198156 the author asks about arbitrary `m`-point configurations on `S^n` and minimum polynomial degree, whereas `statements/mo-198156.lean` checks only `(x, y) ↦ (x, -y)` on `ℝ × ℝ`. Source: https://mathoverflow.net/questions/198156 Given $m$ points on $S^n$, is there an explicit polynomial self $1-1$ map of minimum degree $f:S^n\\rightarrow S^n$ that fixes only these $m$ points? Can we say something about symmetry group of $f$ if $m$ points chosen have some symmetry? Formal statement (`statements/mo-198156.lean`): [code] The file header admits: `arbitrary configurations and dimensions are not addressed.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-198156.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-198156.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "matthewalbert-tech"
+   ],
+   "issue": 189998
+  },
+  "mo-218827": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/218827",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218827.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218827.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/190007"
+   ],
+   "reason": "Community review (issue 190007): The formal statement in `statements/mo-218827.lean` drops self-avoidance, general dimension `d`, the three-neighbor statistic `f(ω)`, the subsets `B_{n,k}`, and the asymptotic rescaling question on MathOverflow 218827. Instead, it proves only the elementary bipartite parity fact that closed walks in `ℤ × ℤ` have even length. Verbatim comparison: - Source https://mathoverflow.net/questions/218827 asks for returning self-avoiding paths `A_n` in `\\mathbb{Z}^d` and `B_{n,k} = \\{\\omega \\in A_n : f(\\omega) \\le k\\}`: `How should one rescale k with n in order to have |B_{n,k}|/|A_n| going to a constant 0 C 1 as n is large?` - Statement `statements/mo-218827.lean` states only `(steps.map (fun v = v.1+v.2)).sum = 0 → (steps.length : ℤ) % 2 = 0` for nearest-neighbor steps in `ℤ × ℤ`, while its docstring notes `Self-avoidance is not needed for this parity obstruction.` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218827.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218827.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 190007
   }
  },
  "known": {
@@ -32981,6 +33463,20 @@
     "jswiergo"
    ],
    "issue": 189831
+  },
+  "oeis-a231817": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/thatnealpatel/proofs/blob/73c60084c16432ff145c7730e8e31504320257b9/Proofs/NumberComplexity/A231817MultiplicativeDigitalRoot.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/189975"
+   ],
+   "reason": "Community review (issue 189975): An earlier public Lean 4 formalization already proves the conjecture that `main` states: [Proofs/NumberComplexity/A231817MultiplicativeDigitalRoot.lean](https://github.com/thatnealpatel/proofs/blob/73c60084c16432ff145c7730e8e31504320257b9/Proofs/NumberComplexity/A231817MultiplicativeDigitalRoot.lean) in thatnealpatel/proofs (one of the public libraries that the problem briefs list for the \"already solved?\" check). The file was first added on 2026-10-21, and the solve here was recorded on 2026-11-29. The file contains no `sorry` and no `axiom`. Its final theorem is `a231817_density_zero`. The file's docstring: A231817 — multiplicative digital root of the concatenation of divisors is almost always 0 The unsigned conjecture in OEIS A231817: the multiplicative digital root of the concatenation of the divisors is zero for almost all positive `n`. 'Almost all' is read as natural density: the set where `a n ≠ 0` has density zero. ## Proof outline The concatenation of the divisors of `n` ends with the decimal digits of `n` itself, so a digit `0` of `n` is a digit `0` of the concatenation, whose digit product is then `0`; hence `a n ≠ 0` forces `n` to be zeroless. Zeroless numbers below `10…",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 189975
   }
  },
  "checked": {
