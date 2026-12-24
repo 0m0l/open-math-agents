@@ -1710,15 +1710,35 @@ hf_delivery_wave() {
 }
 
 # round_next: this job's next pull request of the round, "pr head merge" ($BATCH_ROUND: job, pr, head, merge commit, file).
-# Not one being checked or waiting for a check alone, nor one answered; after a fault it comes again, last, 3 times in all.
+# Not one being checked or waiting for a check alone (here or, hand_on, in the next round), nor one answered; after a fault it comes again, last, 3 times in all.
 round_next() {
   local job p h m _ best=3 pick="" busy=" ${LANE_ITEM[*]:-} ${SOLO[*]:-} "
   while read -r job p h m _; do
     [[ $job == "$SHARD" && $busy != *" $p $h $m "* ]] || continue
-    (( ${ROUND_RUNS[$p]:-0} < best )) && ! grep -q "^$p"$'\t'"$h" "$BC/done.tsv" "$BC/hf-wait.tsv" 2>/dev/null || continue
+    (( ${ROUND_RUNS[$p]:-0} < best )) && ! grep -q "^$p"$'\t'"$h" "$BC/done.tsv" "$BC/hf-wait.tsv" "$BC/pub/alone.tsv" "$BC/late.tsv" 2>/dev/null || continue
     best=${ROUND_RUNS[$p]:-0} pick="$p $h $m"
   done < "$BATCH_ROUND"
   echo "$pick"
+}
+
+# hand_on: the pull requests of this job's round that wait for a check alone, to the next round, which gives each one a
+# job's first turn (.github/batch_round.py). No verdict is kept of them here: the check that was not alone decides nothing.
+# One that had this first turn here and got no verdict is not handed on again, else it could take every round's for ever:
+# the census has counted the round as a try, and it comes back as any other without a verdict.
+hand_on() {
+  local item p h _
+  [[ -n ${BATCH_ROUND:-} ]] || return 0
+  for item in "${SOLO[@]}"; do
+    read -r p h _ <<< "$item"
+    if awk -v p="$p" '$2 == p && $6 == "alone" { found = 1 } END { exit !found }' "$BATCH_ROUND"; then
+      printf '%s\t%s\n' "$p" "$h" >> "$BC/late.tsv"
+      log "#$p ${h:0:10}: no verdict in this round, and no time to check it alone again"
+      continue
+    fi
+    printf '%s\t%s\t%s\n' "$p" "$h" "$(date -u +%s)" >> "$BC/pub/alone.tsv"
+    log "#$p ${h:0:10}: to check alone, first thing in the next round"
+  done
+  SOLO=()
 }
 
 worker() {
@@ -1741,6 +1761,9 @@ worker() {
     receipt_refresh_at=$(( $(date -u +%s) + 900 ))
   fi
   local -a SOLO=()
+  if [[ -n ${BATCH_ROUND:-} ]]; then   # (what an earlier round handed on: alone, before anything else)
+    mapfile -t SOLO < <(awk -v job="$SHARD" '$1 == job && $6 == "alone" { print $2, $3, $4 }' "$BATCH_ROUND")
+  fi
   local -A HF_SOLO=()
   local hf_rc
   local -A LANE_OVERLAP=() SHARED_EXTRA=()
@@ -1781,6 +1804,8 @@ worker() {
     fi
     # a check to repeat alone: wait until the runner is free, then run it in the foreground
     if (( ${#SOLO[@]} )); then
+      # (a round's next one starts when its last job ends: a check alone, 30 minutes at most, does not start late)
+      if [[ -n ${BATCH_ROUND:-} ]] && (( $(date -u +%s) >= ${BATCH_ALONE_UNTIL:-$BATCH_DEADLINE} )); then hand_on; continue; fi
       [ "$(busy)" = 0 ] || { sleep 2; continue; }
       local P H M; read -r P H M <<< "${SOLO[0]}"; SOLO=("${SOLO[@]:1}")
       local T0; T0=$(date -u +%s)
@@ -1912,6 +1937,7 @@ worker() {
     fi
     LANE_PID[$L]=$!
   done
+  hand_on
   log "worker: stopped"
   touch "$BC/worker.done"
 }

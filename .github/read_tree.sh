@@ -15,10 +15,13 @@
 #                                from job to job): the repository and its files are written to the current directory.
 #   read_tree.sh fill REPOSITORY  one try, from GitHub's archive alone: every file of GITHUB_SHA into a repository that has this
 #                                commit and its folders already. Nothing else of the repository changes. Exit 1: not read.
+#   read_tree.sh part REPOSITORY  one try, from GitHub's archive alone: into a repository made as a partial clone (batch-check.yml's
+#                                census), what its own Git read of main brings: the commit, every folder, and of the files those
+#                                that $PATTERNS selects. refs/remotes/origin/main is then GITHUB_SHA. Exit 1: no reference and no file changed.
 #   read_tree.sh sparse [COMMIT [DEPTH]]
 #                                two Git reads: the commit and its folders, then the files that $PATTERNS (sparse-checkout
 #                                lines) selects, all at once. The files are written to the current directory.
-# In: GITHUB_SHA (the commit under test, the default COMMIT), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_API_URL (share, whole),
+# In: GITHUB_SHA (the commit under test, the default COMMIT), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_API_URL (share, whole, fill, part),
 # GH_TOKEN. The token is given to Git by its environment and to curl by its standard input, so it is never written to a
 # repository or an archive. Runs no code from the files read.
 set -euo pipefail
@@ -218,7 +221,32 @@ whole() {
   [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test"
 }
 
+chosen() { # <file>: the ids of the contents of $sha, the current repository's HEAD, that $PATTERNS selects
+  printf '%s\n' "${PATTERNS:?}" | git sparse-checkout set --no-cone --stdin || return 1
+  # The index of the commit, each file marked in or out by the patterns, nothing written yet: the contents to read.
+  # (read-tree alone marks every file in: without the second command, all the contents were read)
+  git read-tree -m "$sha" && git sparse-checkout reapply || return 1
+  git ls-files -s -t | awk '$1 != "S" && $2 != "160000" { print $3 }' | sort -u > "$1"
+}
+
+part() { # <repository>: one try. The archive is opened elsewhere: only what a partial clone would hold goes into the repository.
+  local to full list rc=0
+  to=$(git -C "$1" rev-parse --absolute-git-dir) || return 1
+  full=$(mktemp -d) list=$(mktemp)
+  # (.promisor, as after the clone's own reads: the contents left out are GitHub's to give, not an error)
+  { git init -q "$full" && cd "$full" && archive_read && git update-ref --no-deref HEAD "$sha" && chosen "$list" && [[ -s $list ]] &&
+      git rev-list --objects --no-object-names --filter=blob:none "$sha" >> "$list" &&
+      sort -u "$list" | git pack-objects -q --stdout | git --git-dir="$to" index-pack --stdin --promisor > /dev/null &&
+      { [[ ! -s $to/shallow ]] || cat "$to/shallow"; echo "$sha"; } | sort -u > "$list" && cp "$list" "$to/shallow" &&
+      git --git-dir="$to" update-ref refs/remotes/origin/main "$sha"; } || rc=1
+  cd / && rm -rf "$full" "$list"
+  return $rc
+}
+
 case ${1:-} in
+  part)
+    part "${2:?}" || { echo "The files of $sha were not read from GitHub's archive."; exit 1; }
+    echo "The files of $sha, from GitHub's archive (${SECONDS}s)." ;;
   fill)
     cd "${2:?}" && folder_of "$sha" > /dev/null || die "no repository with the commit $sha"
     archive_files || { git update-ref -d refs/archive || true; rm -f -- "$(git rev-parse --absolute-git-dir)"/fast_import_crash_*; echo "The files of $sha were not read from GitHub's archive."; exit 1; }
@@ -233,17 +261,12 @@ case ${1:-} in
     git config remote.origin.partialclonefilter blob:none
     patiently git_read /dev/null --depth="$depth" --filter=blob:none origin "$sha"
     git update-ref --no-deref HEAD "$sha"
-    printf '%s\n' "${PATTERNS:?}" | git sparse-checkout set --no-cone --stdin
-    # The index of the commit, each file marked in or out by the patterns, nothing written yet: the contents to read.
-    # (read-tree alone marks every file in: without the second command, all the contents were read)
-    git read-tree -m "$sha"
-    git sparse-checkout reapply
     list=$(mktemp)
-    git ls-files -s -t | awk '$1 != "S" && $2 != "160000" { print $3 }' | sort -u > "$list"
+    chosen "$list" || die "the files that the patterns select cannot be listed"
     [[ -s $list ]] || die "no file matches the patterns"
     patiently git_read "$list" --filter=blob:none --no-write-fetch-head --stdin origin
     rm -f "$list"
     git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
     [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
-  *) die "usage: read_tree.sh share OUT | whole | fill REPOSITORY | sparse [COMMIT [DEPTH]]" ;;
+  *) die "usage: read_tree.sh share OUT | whole | fill REPOSITORY | part REPOSITORY | sparse [COMMIT [DEPTH]]" ;;
 esac

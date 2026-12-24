@@ -16,6 +16,8 @@
 #   tried.tsv, round-at, round-next  what earlier rounds took, when, and where the next scan resumes (carried from
 #                   the previous census; .github/batch_round.py runs next and adds this run's round.tsv)
 #   memory.tsv      heads whose check ran out of memory: how many times, when last (carried from census to census)
+#   alone.tsv       heads that a round's job had no time left to check alone, and when it handed them on, oldest first (from
+#                   the shards' artifacts and the previous census, for a week): .github/batch_round.py takes them first
 #   cursor          the last covered scan boundary
 #   rejection-gaps.tsv  unreadable intervals (status, start, end). When present, the positive history is stored
 #                   in rej-partial.tsv so workers that require a complete rej.tsv cannot use it.
@@ -191,6 +193,9 @@ for K in $(seq 0 $(( MAX_SHARDS - 1 ))); do
   fi
 done
 if (( ARTIFACTS_OK )); then echo ok > "$OUT/artifacts-ok"; fi
+cat "$T/prev/alone.tsv" "$T"/s*/alone.tsv 2>/dev/null |
+  awk -F'\t' -v old=$(( $(date -u +%s) - 604800 )) 'NF == 3 && $1 ~ /^[1-9][0-9]*$/ && $2 ~ /^[0-9a-f]+$/ && length($2) == 40 && $3 ~ /^[0-9]+$/ && $3 > old' |
+  sort -u | sort -s -t$'\t' -k3,3n > "$OUT/alone.tsv"
 DISCOVERY_PID=""; DISCOVERY_T0=$EPOCHSECONDS   # (the clock itself: the wait below counts real seconds)
 if (( ${CENSUS_DISCOVERY_BUDGET:-0} > 0 )); then
   OLD_DISCOVERY="$T/prev/discovery.tsv"

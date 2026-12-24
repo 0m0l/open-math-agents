@@ -6,11 +6,13 @@ ROUNDS identical pairs of steps: "publish" (waits up to two minutes for new verd
 bv-<shard> (overwritten each time; the merger reads the newest). GitHub Actions has no loop over steps, hence the
 generated list. Usage: python3 tools/batch_check_yml.py > .github/workflows/batch-check.yml
 """
-SHARDS = 16         # parallel jobs at most (tools/batch_verdicts.sh reads this line; .github/batch_round.py has the same)
+SHARDS = 32         # parallel jobs at most (tools/batch_verdicts.sh reads this line; .github/batch_round.py has the same)
 MAX_SHARDS = 96     # the census reads the artifacts bv-0 .. bv-<MAX_SHARDS - 1>: keep it >= every shard count used so far
 LANES = 2           # checks at once in a job; 3 overran the 16 GB runner (shards killed, exit 143); 2 with the cap: no deaths,
                     # ~29 verdicts per shard-hour, about 1 in 10 checks redone alone
 CHECK_MEM = "6G"    # memory cap of one check (cgroup): a heavy proof fails alone instead of taking the runner down
+ALONE_MINUTES = 30  # nor one that has to run alone after this: the next round does it first (30 minutes each at most, and the
+                    # next round waits for the last job; 23 Dec: two such checks held a round up for 25 of its 90 minutes)
 ROUNDS = 100        # publish rounds per job: new verdicts go out at most once a minute, a round waits 2 minutes at most
 JOB_MINUTES = 45    # no new check starts after this; the job then publishes and ends (the next run takes over).
                     # Short runs: a dead shard loses less and the next run (same concurrency group) starts sooner
@@ -46,7 +48,7 @@ jobs:
     # count was) and heads check-proof rejected (tools/batch_census.sh); then the round (.github/batch_round.py)
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     outputs:
       count: ${{{{ steps.round.outputs.count }}}}
       shards: ${{{{ steps.round.outputs.shards }}}}
@@ -71,10 +73,22 @@ jobs:
           git sparse-checkout set --no-cone /tools/ /data/ .github /content/open_review.json /content/community_review.json
           # (a minute at least after a refusal, and up to half more at random, as tools/batch_lib.sh git_wait, which is
           # not here yet; main once read is not read again when only its files were refused)
+          # From the second refusal on: the same from GitHub's REST archive of main, no Git read (.github/read_tree.sh part: used
+          # only when its files give the commit's own ids; the repository is then as after the fetch). Not at once: it takes
+          # five to six minutes (320 s on 23 Dec), the first wait one and a half at most.
+          archive() {{
+            local main
+            main=$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) && [[ $main =~ ^[0-9a-f]{{40}}$ ]] &&
+              timeout 60 gh api -H "Accept: application/vnd.github.raw+json" \
+                "repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main" > "$RUNNER_TEMP/read_tree.sh" &&
+              GITHUB_SHA=$main PATTERNS=$(git sparse-checkout list) bash "$RUNNER_TEMP/read_tree.sh" part .
+          }}
           got=0
           for pause in 60 120 240 240 0; do
             (( got )) || {{ git fetch -q --no-tags --depth 1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main && got=1; }} || :
             if (( got )) && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
+            if (( pause != 60 )) && echo "GitHub refused the Git read of main twice: its REST archive instead" && archive &&
+               got=1 && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
             (( pause )) || exit 1
             pause=$((pause + RANDOM % (pause / 2 + 1)))
             echo "GitHub refused the read of main: asked again in $pause s"
@@ -151,7 +165,7 @@ jobs:
       SHARDS: "{SHARDS}"
       LANES: "{LANES}"
       CHECK_MEM: "{CHECK_MEM}"
-      PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: 16 shards, one upload each 3 minutes at most
+      PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: {SHARDS} shards, one upload each 3 minutes at most
       PUBLISH_WAIT: "240"
     steps:
 """
@@ -256,7 +270,7 @@ START = f"""\
         run: |
           if [ "${{BATCH_REMOTE:-0}}" != 1 ]; then unset LEANFAST_KEY_ID LEANFAST_SECRET; fi
           export WS="$GITHUB_WORKSPACE"
-          export BATCH_DEADLINE=$(( $(date -u +%s) + {JOB_MINUTES} * 60 ))
+          export BATCH_DEADLINE=$(( $(date -u +%s) + {JOB_MINUTES} * 60 )) BATCH_ALONE_UNTIL=$(( $(date -u +%s) + {ALONE_MINUTES} * 60 ))
           unset BATCH_HF_LOCAL_HOLD
           if [[ -n $BATCH_HF_INDEX_SHA256 ]] &&
              local_hold=$(timeout -k 1 5 python3 -IB tools/hf_gate.py --shard-hold); then

@@ -29,7 +29,7 @@ jobs:
     # count was) and heads check-proof rejected (tools/batch_census.sh); then the round (.github/batch_round.py)
     if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     outputs:
       count: ${{ steps.round.outputs.count }}
       shards: ${{ steps.round.outputs.shards }}
@@ -54,10 +54,21 @@ jobs:
           git sparse-checkout set --no-cone /tools/ /data/ .github /content/open_review.json /content/community_review.json
           # (a minute at least after a refusal, and up to half more at random, as tools/batch_lib.sh git_wait, which is
           # not here yet; main once read is not read again when only its files were refused)
+          # From the second refusal on: the same from GitHub's REST archive of main, no Git read (.github/read_tree.sh part: used
+          # only when its files give the commit's own ids; the repository is then as after the fetch). Not at once: it takes
+          # five to six minutes (320 s on 23 Dec), the first wait one and a half at most.
+          archive() {
+            local main
+            main=$(timeout 60 gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) && [[ $main =~ ^[0-9a-f]{40}$ ]] &&
+              timeout 60 gh api -H "Accept: application/vnd.github.raw+json"                 "repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main" > "$RUNNER_TEMP/read_tree.sh" &&
+              GITHUB_SHA=$main PATTERNS=$(git sparse-checkout list) bash "$RUNNER_TEMP/read_tree.sh" part .
+          }
           got=0
           for pause in 60 120 240 240 0; do
             (( got )) || { git fetch -q --no-tags --depth 1 --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main && got=1; } || :
             if (( got )) && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
+            if (( pause != 60 )) && echo "GitHub refused the Git read of main twice: its REST archive instead" && archive &&
+               got=1 && git checkout -q -f --detach refs/remotes/origin/main; then exit 0; fi
             (( pause )) || exit 1
             pause=$((pause + RANDOM % (pause / 2 + 1)))
             echo "GitHub refused the read of main: asked again in $pause s"
@@ -122,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.census.outputs.shards) }}   # 0 to 15 at most
+        shard: ${{ fromJSON(needs.census.outputs.shards) }}   # 0 to 31 at most
     env:
       GIT_NO_LAZY_FETCH: "1"   # everything is in bsource: a missing object is an error here, never a read from GitHub
       # Temporary hold only. This contains no keys or verdicts.
@@ -131,10 +142,10 @@ jobs:
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
       SHARD: ${{ matrix.shard }}
-      SHARDS: "16"
+      SHARDS: "32"
       LANES: "2"
       CHECK_MEM: "6G"
-      PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: 16 shards, one upload each 3 minutes at most
+      PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: 32 shards, one upload each 3 minutes at most
       PUBLISH_WAIT: "240"
     steps:
       - uses: actions/download-artifact@v4
@@ -233,7 +244,7 @@ jobs:
         run: |
           if [ "${BATCH_REMOTE:-0}" != 1 ]; then unset LEANFAST_KEY_ID LEANFAST_SECRET; fi
           export WS="$GITHUB_WORKSPACE"
-          export BATCH_DEADLINE=$(( $(date -u +%s) + 45 * 60 ))
+          export BATCH_DEADLINE=$(( $(date -u +%s) + 45 * 60 )) BATCH_ALONE_UNTIL=$(( $(date -u +%s) + 30 * 60 ))
           unset BATCH_HF_LOCAL_HOLD
           if [[ -n $BATCH_HF_INDEX_SHA256 ]] &&
              local_hold=$(timeout -k 1 5 python3 -IB tools/hf_gate.py --shard-hold); then
