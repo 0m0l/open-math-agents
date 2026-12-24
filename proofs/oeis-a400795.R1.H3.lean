@@ -1,38 +1,30 @@
 import OMAReductions.R_oeis_a400795_R1
-import Mathlib.Data.Nat.GCD.Basic
-import Mathlib.Tactic.Ring
 
-/-!
-Verifies the explicit witness in H3 of the accepted reduction.
-Credit: @dwilfand-sys, reduction PR16688 and statement PR12595.
--/
+open OMA.S_oeis_a400795
 
 theorem OMA.solution : OMA.R_oeis_a400795_R1.H3 := by
-  intro n q _ hq hlt hd hcop
-  let m := (n+1)/q
-  have hm : q*m=n+1 := Nat.mul_div_cancel' hd
-  have hm2 : 2 ≤ m := by
-    by_contra! h
-    have := Nat.mul_le_mul_left q (by omega : m ≤ 1)
-    omega
-  have ha : q-1+1=q := by omega
-  have hb : 2*m-1+1=2*m := by omega
-  have hsum : (q-1)*(2*m-1)+(q-1)+(2*m-1)+1=2*(n+1) := by
-    calc
-      _ = (q-1+1)*(2*m-1+1) := by ring
-      _ = q*(2*m) := by rw [ha,hb]
-      _ = 2*(q*m) := by ring
-      _ = _ := by rw [hm]
-  have he : 2*n+1=(2*m-1)+(2*m)*(q-1) := by
-    calc
-      _ = (q-1)*(2*m-1)+(q-1)+(2*m-1) := by omega
-      _ = (q-1)*(2*m-1+1)+(2*m-1) := by ring
-      _ = (q-1)*(2*m)+(2*m-1) := by rw [hb]
-      _ = _ := by ring
-  have hcop' : Nat.Coprime (q-1) (2*m-1) := by
-    rwa [he,Nat.coprime_add_mul_right_right] at hcop
-  refine ⟨by omega,by omega,?_⟩
-  change ((q-1)*(2*m-1)+(q-1)+(2*m-1)-Nat.gcd (q-1) (2*m-1))/2=n
-  rw [hcop'.gcd_eq_one]
+  intro n q hq hq2 hqn hdvd hcop
+  obtain ⟨k, hk⟩ := hdvd
+  have hk2 : 2 ≤ k := by nlinarith
+  have hdiv : (n + 1) / q = k := by
+    rw [hk, Nat.mul_div_cancel_left k hq.pos]
+  rw [hdiv]
+  refine ⟨by omega, by omega, ?_⟩
+  unfold triangleCount
+  have hq1 : 1 ≤ q := by omega
+  have hk1 : 1 ≤ 2 * k := by omega
+  have hgcd : Nat.gcd (q - 1) (2 * k - 1) = 1 := by
+    have h2n : 2 * n + 1 = (q - 1) * (2 * k) + (2 * k - 1) := by
+      zify [hq1, hk1] at hk ⊢
+      linarith
+    have h1 : Nat.gcd (q - 1) (2 * n + 1) = Nat.gcd (q - 1) (2 * k - 1) := by
+      rw [h2n, Nat.gcd_mul_left_add_right]
+    rw [← h1]
+    exact hcop
+  rw [hgcd]
+  have h1 : 1 ≤ (q - 1) * (2 * k - 1) + (q - 1) + (2 * k - 1) := by omega
+  have hprod : (q - 1) * (2 * k - 1) + (q - 1) + (2 * k - 1) - 1 = 2 * n := by
+    zify [hq1, hk1, h1] at hk ⊢
+    linarith
+  rw [hprod]
   omega
-
