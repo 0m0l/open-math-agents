@@ -1,100 +1,80 @@
 import OMAStatements.S_wpc_syz_conjecture
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_wpc_syz_conjecture
-
-open Manifold
+namespace OMA.SYZAux
+open OMA.S_wpc_syz_conjecture Manifold
 open scoped Manifold ContDiff
 
-namespace OMA.P_wpc_syz_conjecture
+abbrev Sph := Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * 1 + 1))) 1
 
-open Manifold
-open scoped Manifold ContDiff
+instance sphCompact : CompactSpace Sph := Metric.sphere.compactSpace _ _
 
-abbrev M2 := Metric.sphere (0 : EuclideanSpace ℝ (Fin (2 * 1 + 1))) 1
+instance sphManifold : IsManifold (𝓡 (2 * 1)) ∞ Sph := IsManifold.of_le (n := ω) le_top
 
-def Jl : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) where
-  toFun v := WithLp.toLp 2 ![-(v.ofLp 1), v.ofLp 0]
-  map_add' v w := by
-    ext i; fin_cases i <;> simp [add_comm]
-  map_smul' c v := by
-    ext i; fin_cases i <;> simp
+def rot : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) where
+  toFun v := WithLp.toLp 2 ![-v 1, v 0]
+  map_add' v w := by ext i; fin_cases i <;> simp <;> ring
+  map_smul' c v := by ext i; fin_cases i <;> simp
 
-def om (v w : EuclideanSpace ℝ (Fin 2)) : ℝ := v.ofLp 0 * w.ofLp 1 - v.ofLp 1 * w.ofLp 0
-
-lemma Jl_apply0 (v : EuclideanSpace ℝ (Fin 2)) : (Jl v).ofLp 0 = -(v.ofLp 1) := rfl
-lemma Jl_apply1 (v : EuclideanSpace ℝ (Fin 2)) : (Jl v).ofLp 1 = v.ofLp 0 := rfl
-
-lemma pos (v : EuclideanSpace ℝ (Fin 2)) (hv : v ≠ 0) : 0 < om v (Jl v) := by
-  simp only [om, Jl_apply0, Jl_apply1]
-  by_contra hc
+lemma sq_pos_of_ne (v : EuclideanSpace ℝ (Fin 2)) (hv : v ≠ 0) : 0 < v 0 * v 0 + v 1 * v 1 := by
+  by_contra h
   apply hv
-  have h0 : v.ofLp 0 = 0 := by nlinarith [sq_nonneg (v.ofLp 0), sq_nonneg (v.ofLp 1)]
-  have h1 : v.ofLp 1 = 0 := by nlinarith [sq_nonneg (v.ofLp 0), sq_nonneg (v.ofLp 1)]
-  ext i; fin_cases i
-  · simpa using h0
-  · simpa using h1
+  have h0 : v 0 = 0 := by nlinarith [mul_self_nonneg (v 0), mul_self_nonneg (v 1)]
+  have h1 : v 1 = 0 := by nlinarith [mul_self_nonneg (v 0), mul_self_nonneg (v 1)]
+  ext i; fin_cases i <;> simp [h0, h1]
 
-lemma kahler : IsKahlerCompatible om Jl := by
-  refine ⟨?_, ?_, pos⟩
-  · intro v; ext i; fin_cases i <;> simp [Jl_apply0, Jl_apply1]
-  · intro v w; simp only [om, Jl_apply0, Jl_apply1]; ring
+abbrev E2 := EuclideanSpace ℝ (Fin 2)
 
-lemma sympl : IsSymplecticForm om := by
-  refine ⟨?_, ?_⟩
-  · intro v w; simp only [om]; ring
-  · intro v hv; exact ⟨Jl v, (pos v hv).ne'⟩
+def om (v w : E2) : ℝ := v 0 * w 1 - v 1 * w 0
 
-noncomputable def CY : CalabiYau 1 M2 := by
-  classical
-  exact
-  { omega := fun _ => om
-    J := fun _ => Jl
-    vol := fun _ vs => if vs = 0 then 1 else -1
-    symplectic := fun _ => sympl
-    kahler := fun _ => kahler
-    volume_ne_zero := fun _ => ⟨0, by simp⟩ }
+noncomputable def volf (vs : Fin 1 → E2) : ℂ := by
+  classical exact if vs 0 = 0 then 1 else -1
 
-lemma vol_ne (x : M2) (vs : Fin 1 → TangentSpace (𝓡 (2 * 1)) x) (h : vs ≠ 0) :
-    CY.vol x vs = -1 := by
-  unfold CY
-  dsimp only
-  split_ifs with hc
-  · exact absurd hc h
-  · rfl
+lemma volf_zero : volf (fun _ => 0) = 1 := by simp [volf]
 
-lemma vol_zero (x : M2) : CY.vol x 0 = 1 := by
-  unfold CY
-  dsimp only
-  split_ifs with hc
-  · rfl
-  · exact absurd rfl hc
+lemma volf_ne (v : E2) (hv : v ≠ 0) : volf (fun _ => v) = -1 := by simp [volf, hv]
 
-end OMA.P_wpc_syz_conjecture
+lemma om_symp : IsSymplecticForm om := by
+  refine ⟨fun v w => by simp only [om]; ring, fun v hv => ⟨rot v, ?_⟩⟩
+  have := sq_pos_of_ne v hv
+  simp [rot, om]; nlinarith
 
-open OMA.P_wpc_syz_conjecture in
+lemma om_kahler : IsKahlerCompatible om rot := by
+  refine ⟨fun v => ?_, fun v w => ?_, fun v hv => ?_⟩
+  · ext i; fin_cases i <;> simp [rot]
+  · simp [rot, om]; ring
+  · have := sq_pos_of_ne v hv
+    simp [rot, om]; nlinarith
+
+noncomputable def cy : CalabiYau 1 Sph where
+  omega _ := om
+  J _ := rot
+  vol _ := volf
+  symplectic _ := om_symp
+  kahler _ := om_kahler
+  volume_ne_zero _ := ⟨fun _ => (0 : E2), by rw [volf_zero]; simp⟩
+
+end OMA.SYZAux
+
+open OMA.SYZAux Manifold in
+open scoped Manifold ContDiff in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_wpc_syz_conjecture.main) := by
-  classical
   intro h
-  obtain ⟨F, _⟩ := h 1 M2 CY
+  obtain ⟨F, -⟩ := h 1 Sph cy
   let _ := F.topB
   let _ := F.chartB
-  have _ := F.manB
-  let x0 : M2 := ⟨EuclideanSpace.single 0 1, by simp⟩
-  let f := mfderiv (𝓡 (2 * 1)) (𝓡 1) F.π x0
-  let g : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 1) :=
-    { toFun := fun v => f v
-      map_add' := fun a b => f.map_add a b
-      map_smul' := fun c a => f.map_smul c a }
-  have hk : LinearMap.ker g ≠ ⊥ :=
+  let _ := F.manB
+  let x : Sph := ⟨EuclideanSpace.single 0 1, by simp⟩
+  let f : E2 →L[ℝ] EuclideanSpace ℝ (Fin 1) := mfderiv (𝓡 (2 * 1)) (𝓡 1) F.π x
+  have hker : LinearMap.ker (f : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 1)) ≠ ⊥ :=
     LinearMap.ker_ne_bot_of_finrank_lt (by simp)
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hk
-  have h0 : (fun _ : Fin 1 => v) ≠ 0 := fun hc => hv0 (congrFun hc 0)
-  have e0 := F.special (F.π x0) x0 rfl 0 (fun i => by simp [IsVertical])
-    (by rw [vol_zero]; exact one_ne_zero)
-  have e1 := F.special (F.π x0) x0 rfl (fun _ => v) (fun _ => LinearMap.mem_ker.mp hv)
-    (by rw [vol_ne x0 _ h0]; norm_num)
-  rw [vol_zero] at e0
-  rw [vol_ne x0 _ h0] at e1
-  simp at e0 e1
-  rw [← e0] at e1
-  exact Real.pi_ne_zero e1
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
+  have h1 := F.special (F.π x) x rfl (fun _ => (0 : E2)) (fun _ => map_zero f) (by simp only [cy]; rw [volf_zero]; simp)
+  have h2 := F.special (F.π x) x rfl (fun _ => v) (fun _ => LinearMap.mem_ker.mp hv) (by simp only [cy]; rw [volf_ne v hv0]; simp)
+  simp only [cy] at h1 h2
+  rw [volf_zero] at h1
+  rw [volf_ne v hv0] at h2
+  simp at h1 h2
+  rw [← h1] at h2
+  exact Real.pi_ne_zero h2
