@@ -1,77 +1,61 @@
 import OMAStatements.S_mo_209580
 
-namespace BinomialMatrixProof
-
 open OMA.S_mo_209580
 
-private theorem binomInt_natIndex (n k : ℕ) :
-    binomInt n (k : ℤ) = (Nat.choose n k : ℤ) := by
-  simp only [binomInt, if_pos (Int.natCast_nonneg k), Int.toNat_natCast]
+namespace OMA.P_mo_209580
 
-private theorem binomMat_diag {t : ℕ} (a : Fin t → ℕ) (c : ℕ) (i : Fin t) :
-    binomMat a c i i = (Nat.choose (a i + c) (a i) : ℤ) := by
-  simp only [binomMat, Matrix.of_apply, Int.sub_add_cancel, binomInt_natIndex]
+lemma binom_nat (n k : ℕ) : binomInt n (k : ℤ) = (n.choose k : ℤ) := by
+  simp [binomInt]
 
-private theorem det_zero_parameter (t : ℕ) (a : Fin t → ℕ) :
-    (binomMat a 0).det = 1 := by
-  have htri : (binomMat a 0).IsLowerTriangular := by
-    intro i j hij
-    have hlt : i.val < j.val := Fin.lt_def.mp (OrderDual.toDual_lt_toDual.mp hij)
-    have hindex : (a i : ℤ) - (i.val : ℤ) + (j.val : ℤ) =
-        ((a i + (j.val - i.val) : ℕ) : ℤ) := by
-      rw [Int.natCast_add, Int.ofNat_sub (Nat.le_of_lt hlt)]
-      omega
-    have hchoose : Nat.choose (a i) (a i + (j.val - i.val)) = 0 :=
-      Nat.choose_eq_zero_of_lt (by omega)
-    simp only [binomMat, Matrix.of_apply, Nat.add_zero, hindex, binomInt_natIndex,
-      hchoose, Int.natCast_zero]
-  rw [Matrix.det_of_isLowerTriangular _ htri]
-  simp only [binomMat_diag, Nat.add_zero, Nat.choose_self, Int.natCast_one,
-    Finset.prod_const_one]
+lemma zero_c (t : ℕ) (a : Fin t → ℕ) : (binomMat a 0).det = 1 := by
+  classical
+  rw [Matrix.det_of_isLowerTriangular]
+  · apply Finset.prod_eq_one
+    intro i hi
+    simp [binomMat, binomInt]
+  · intro i j hij
+    change i.val < j.val at hij
+    change binomInt (a i + 0) ((a i : ℤ) - (i.val : ℤ) + (j.val : ℤ)) = 0
+    unfold binomInt
+    rw [if_pos (by omega)]
+    rw [Nat.choose_eq_zero_of_lt (by omega)]
+    simp
 
-private theorem choose_succ_mul_int (n k d : ℕ) (h : n - k = d) :
-    (Nat.choose n (k + 1) : ℤ) * (k + 1 : ℤ) =
-      (Nat.choose n k : ℤ) * (d : ℤ) := by
-  have hNat := Nat.choose_succ_right_eq n k
-  rw [h] at hNat
-  simpa only [Int.natCast_mul, Int.natCast_add, Int.natCast_one] using
-    congrArg (fun x : ℕ => (x : ℤ)) hNat
+lemma two (a b c : ℕ) (hb : 1 ≤ b) :
+    ((a + 1 : ℤ) * (c + 1 : ℤ)) * (binomMat ![a, b] c).det =
+      ((Nat.choose (a + c) a : ℤ) * (Nat.choose (b + c) b : ℤ)) *
+        ((a + 1 : ℤ) * (c + 1 : ℤ) - (c : ℤ) * (b : ℤ)) := by
+  have e00 : binomMat ![a,b] c 0 0 = (Nat.choose (a+c) a : ℤ) := by
+    simp [binomMat, binom_nat]
+  have e11 : binomMat ![a,b] c 1 1 = (Nat.choose (b+c) b : ℤ) := by
+    simp [binomMat, binom_nat]
+  have e01 : binomMat ![a,b] c 0 1 = (Nat.choose (a+c) (a+1) : ℤ) := by
+    simp [binomMat]
+    rw [← binom_nat]
+    congr 1 <;> omega
+  have e10 : binomMat ![a,b] c 1 0 = (Nat.choose (b+c) (b-1) : ℤ) := by
+    simp [binomMat]
+    rw [← binom_nat]
+    congr 1 <;> omega
+  have h1n := Nat.choose_succ_right_eq (a+c) a
+  rw [show a+c-a=c by omega] at h1n
+  have h1 : (Nat.choose (a+c) (a+1) : ℤ) * (a+1 : ℤ) =
+      (Nat.choose (a+c) a : ℤ) * c := by exact_mod_cast h1n
+  have h2n := Nat.choose_succ_right_eq (b+c) (b-1)
+  rw [show b - 1 + 1 = b by omega, show b+c-(b-1)=c+1 by omega] at h2n
+  have h2 : (Nat.choose (b+c) b : ℤ) * b =
+      (Nat.choose (b+c) (b-1) : ℤ) * (c+1 : ℤ) := by exact_mod_cast h2n
+  rw [Matrix.det_fin_two, e00, e11, e01, e10]
+  calc
+    _ = (a+1 : ℤ) * (c+1 : ℤ) * ((Nat.choose (a+c) a : ℤ) * (Nat.choose (b+c) b : ℤ)) -
+      ((Nat.choose (a+c) (a+1) : ℤ) * (a+1 : ℤ)) *
+      ((Nat.choose (b+c) (b-1) : ℤ) * (c+1 : ℤ)) := by ring
+    _ = _ := by rw [h1, ← h2]; ring
 
-private theorem det_two_formula (a₁ a₂ c : ℕ) (ha₂ : 1 ≤ a₂) :
-    ((a₁ + 1 : ℤ) * (c + 1 : ℤ)) * (binomMat ![a₁, a₂] c).det =
-      ((Nat.choose (a₁ + c) a₁ : ℤ) * (Nat.choose (a₂ + c) a₂ : ℤ)) *
-        ((a₁ + 1 : ℤ) * (c + 1 : ℤ) - (c : ℤ) * (a₂ : ℤ)) := by
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, a₂ = k + 1 := ⟨a₂ - 1, by omega⟩
-  have h01 : binomMat ![a₁, k + 1] c 0 1 = (Nat.choose (a₁ + c) (a₁ + 1) : ℤ) := by
-    change binomInt (a₁ + c) ((a₁ : ℤ) - 0 + 1) = _
-    have hindex : (a₁ : ℤ) - 0 + 1 = ((a₁ + 1 : ℕ) : ℤ) := by omega
-    rw [hindex, binomInt_natIndex]
-  have h10 : binomMat ![a₁, k + 1] c 1 0 = (Nat.choose (k + 1 + c) k : ℤ) := by
-    change binomInt (k + 1 + c) (((k + 1 : ℕ) : ℤ) - 1 + 0) = _
-    have hindex : ((k + 1 : ℕ) : ℤ) - 1 + 0 = (k : ℤ) := by omega
-    rw [hindex, binomInt_natIndex]
-  have hfirst := choose_succ_mul_int (a₁ + c) a₁ c (Nat.add_sub_cancel_left a₁ c)
-  have hsecond := choose_succ_mul_int (k + 1 + c) k (c + 1) (by omega)
-  have hcross := congrArg₂ (fun x y : ℤ => x * y) hfirst hsecond.symm
-  simp only [Int.natCast_add, Int.natCast_one] at hcross
-  simp only [Matrix.det_fin_two, h01, h10, binomMat_diag, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Int.natCast_add, Int.natCast_one]
-  linear_combination -hcross
+end OMA.P_mo_209580
 
-theorem main_proof :
-    (∀ (t : ℕ) (a : Fin t → ℕ), (binomMat a 0).det = 1) ∧
-    (∀ (a₁ a₂ c : ℕ), 1 ≤ a₂ →
-      ((a₁ + 1 : ℤ) * (c + 1 : ℤ)) * (binomMat ![a₁, a₂] c).det =
-        ((Nat.choose (a₁ + c) a₁ : ℤ) * (Nat.choose (a₂ + c) a₂ : ℤ)) *
-          ((a₁ + 1 : ℤ) * (c + 1 : ℤ) - (c : ℤ) * (a₂ : ℤ))) ∧
-    (∀ (a c : ℕ), 1 ≤ a →
-      ((a + 1 : ℤ) * (c + 1 : ℤ)) * (binomMat ![a, a] c).det =
-        ((Nat.choose (a + c) a : ℤ) ^ 2) * ((a + c + 1 : ℤ))) := by
-  refine ⟨det_zero_parameter, det_two_formula, ?_⟩
+theorem OMA.solution : type_of% @OMA.S_mo_209580.main := by
+  refine ⟨OMA.P_mo_209580.zero_c, OMA.P_mo_209580.two, ?_⟩
   intro a c ha
-  rw [det_two_formula a a c ha]
-  simp (config := { failIfUnchanged := false }) only [Int.natCast_add, Int.natCast_one] <;> ring
-
-end BinomialMatrixProof
-
-theorem OMA.solution : type_of% @OMA.S_mo_209580.main := BinomialMatrixProof.main_proof
+  rw [OMA.P_mo_209580.two a a c ha]
+  ring
