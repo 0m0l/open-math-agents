@@ -396,11 +396,11 @@ test("review, point 2: nobody is told to close, and an earlier filer is told to 
 test("review, points 7 and 8: what is not listed is said, on the page and in the file; one is singular", () => {
   const view = read("components/WorkView.tsx");
   assert.match(C.UNLISTED, /Only pull requests whose title is a problem id are listed.*\[batch\].*not shown here/);
-  assert.match(view, /<p className="sub">\{UNLISTED\}<\/p>/);
+  assert.match(view, /<p className="sub" \{\.\.\.fit\(UNLISTED, ABOUT\)\} \/>/);
   assert.doesNotMatch(view, /No open pull request of yours/);
   assert.match(read("lib/workcore.ts"), /openPullRequestsNote: UNLISTED/);
-  assert.match(view, /s1\(list\.queue\.perHour, "verdict"\)/);
-  assert.match(view, /"pull request is", "pull requests are"/);
+  assert.match(view, /list\.queue\.perHour === 1 \? "your place divided by the \{n\} verdict of/);
+  assert.match(view, /aside\.length === 1 \? "\{n\} pull request is set aside/);
 });
 test("set aside for memory: said so, with the day of its next try", () => {
   for (const [pr, why] of [[5, /its file \(2,209 lines\) is too long for the memory of our machines/], [6, /its check ran out of memory/]]) {

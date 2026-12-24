@@ -6,6 +6,7 @@ import { getLiveCounts } from "@/lib/db";
 import { mailSettings } from "@/lib/accountmail";
 import { opsView, statusPartsOn, type OpsView } from "@/lib/opsstatus";
 import { assess, downMinutes, headline, LEVEL_TEXT, LIMITS, SAMPLE_STALE_MS, spell, type Day } from "@/lib/opsstatus-core";
+import { tx } from "@/lib/i18n";
 import "../live.css";
 
 export const dynamic = "force-dynamic"; // (stored for a minute by worker/entry.ts, never served older)
@@ -18,7 +19,7 @@ function Bars({ days }: { days: Day[] }) {
       <div className="s-bars" role="img" aria-label={`${stopped} minutes stopped in the ${seen} days recorded`}>
         {days.map((d) => <i key={d.day} className={!d.seen ? "none" : downMinutes(d) >= 60 ? "down" : d.down ? "slow" : "ok"} title={`${d.day}: ${!d.seen ? "not recorded" : d.down ? `stopped for about ${downMinutes(d)} minutes` : "no stop seen"}`} />)}
       </div>
-      <div className="s-ends"><span>{days.length - 1} days ago</span><span>today</span></div>
+      <div className="s-ends"><span {...tx("{n} days ago", { n: days.length - 1 })} /><span {...tx("today")} /></div>
     </>
   );
 }
@@ -32,9 +33,9 @@ export default async function Status() {
   const head = stale ? { level: "unknown" as const, text: `Not known: the last reading is ${spell(now - s!.at)} old` } : headline(groups);
   return (
     <main className="wrap prose" style={{ maxWidth: 960 }}>
-      <h1>Status</h1>
+      <h1 {...tx("Status")} />
       <LiveTabs at="/live/status" />
-      {!s ? <p className="callout" role="status">Nothing has been recorded yet.</p> : (
+      {!s ? <p className="callout" role="status" {...tx("Nothing has been recorded yet.")} /> : (
         <>
           <AutoRefresh at={new Date(s.at).toISOString()} seconds={60} />
           <p className={`s-head ${head.level}`} role="status"><i aria-hidden="true" />{head.text}</p>

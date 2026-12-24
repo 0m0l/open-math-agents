@@ -4,6 +4,7 @@ import Finder from "@/components/Finder";
 import { FIELDS, META, SOURCES } from "@/lib/catalog";
 import { answer, optionsOf } from "@/lib/find";
 import { SEARCH_ENABLED } from "@/lib/flags";
+import { tx } from "@/lib/i18n";
 import { filtersOf, queryOf } from "@/lib/searchwords";
 
 // Reads nothing of the request but its query, so that worker/entry.ts keeps one copy per address for everybody.
@@ -36,8 +37,8 @@ export default async function SearchPage({ searchParams }: Props) {
   const [first, options] = await Promise.all([answer(f), optionsOf()]);
   return (
     <main className="wrap" id="problems" style={{ paddingBottom: 60 }}>
-      <h1 className="ptitle">Search the problems</h1>
-      <p className="find-lead">Plain words, a name, or a number such as Erdős 535, A007598 or arXiv 2512.20878.</p>
+      <h1 className="ptitle" {...tx("Search the problems")} />
+      <p className="find-lead" {...tx("Plain words, a name, or a number such as Erdős 535, A007598 or arXiv 2512.20878.")} />
       <Finder key={clean} filters={f} first={first} options={options} />
     </main>
   );

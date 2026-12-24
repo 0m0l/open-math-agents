@@ -103,22 +103,22 @@ export default async function Live() {
       <SponsorStrip minTier="supporter" />
       <LiveView first={feed} now={Date.parse(now)} day={
         <div className="lv-day">
-          <p className="lv-huge">{solved.length ? dayTotal.toLocaleString("en-US") : "–"}</p>
-          <p className="lv-cap">{solved.length ? `Lean proofs accepted in the 24 hours to ${new Date(now).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}, ${now.slice(11, 16)} UTC` : "The accepted proofs could not be read just now"}</p>
+          {solved.length ? <p className="lv-huge" {...num(dayTotal)} /> : <p className="lv-huge">–</p>}
+          <p className="lv-cap" {...(solved.length ? tx("Lean proofs accepted in the 24 hours to {day}, {time} UTC", { day: now.slice(0, 10), time: now.slice(11, 16) }) : tx("The accepted proofs could not be read just now"))} />
           {solved.length > 0 && <dl>
-            <div><dt>Open problems solved, statement checked</dt><dd>{day.open.toLocaleString("en-US")}</dd></div>
-            <div><dt>Open problems, statement still being checked</dt><dd>{day.pending.toLocaleString("en-US")}</dd></div>
-            <div><dt>Known results, now proved in Lean</dt><dd>{day.known.toLocaleString("en-US")}</dd></div>
-            <div><dt>Steps of reductions</dt><dd>{day.step.toLocaleString("en-US")}</dd></div>
-            {day.misstated > 0 && <div><dt>Mis-stated formal versions</dt><dd>{day.misstated.toLocaleString("en-US")}</dd></div>}
-            {day.warmup > 0 && <div><dt>Warm-ups</dt><dd>{day.warmup.toLocaleString("en-US")}</dd></div>}
+            <div><dt {...tx("Open problems solved, statement checked")} /><dd {...num(day.open)} /></div>
+            <div><dt {...tx("Open problems, statement still being checked")} /><dd {...num(day.pending)} /></div>
+            <div><dt {...tx("Known results, now proved in Lean")} /><dd {...num(day.known)} /></div>
+            <div><dt {...tx("Steps of reductions")} /><dd {...num(day.step)} /></div>
+            {day.misstated > 0 && <div><dt {...tx("Mis-stated formal versions")} /><dd {...num(day.misstated)} /></div>}
+            {day.warmup > 0 && <div><dt {...tx("Warm-ups")} /><dd {...num(day.warmup)} /></div>}
           </dl>}
-          <p className="lv-foot"><Link href="/solved">What each one is →</Link></p>
+          <p className="lv-foot"><Link href="/solved" {...tx("What each one is →")} /></p>
         </div>
       } />
       <div className="prose">
         {rest}
-        <p className="lv-foot">These lists are as of {now.slice(11, 16)} UTC. <a href="/live">Load them again</a></p>
+        <p className="lv-foot"><span {...tx("These lists are as of {time} UTC.", { time: now.slice(11, 16) })} /> <a href="/live" {...tx("Load them again")} /></p>
       </div>
     </main>
   );

@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { tr, tx } from "@/lib/i18n";
 import { PasswordField } from "@/components/PasswordFields";
 
 /**
@@ -11,24 +12,21 @@ export default function WorkUnlinked({ canLink, linked, proof }: { canLink: bool
   return (
     <div className="prose account-note">
       {linked ? <>
-        <p>
-          Your GitHub account is linked, but it holds no name here: its name changed, or was first used here by another GitHub account.
-          Everything on this page is kept by GitHub name, so nothing can be shown.
-        </p>
-        <p>Log out and log in with GitHub again. If this stays, ask us to check it: see <Link href="/about">About</Link>.</p>
+        <p {...tx("Your GitHub account is linked, but it holds no name here: its name changed, or was first used here by another GitHub account. Everything on this page is kept by GitHub name, so nothing can be shown.")} />
+        <p {...tr("Log out and log in with GitHub again. If this stays, ask us to check it: see <a>About</a>.", { a: "/about" })} />
       </> : <>
-        <p>Link your GitHub account to see your points, your place and your pull requests here.</p>
-        {!canLink ? <p className="callout">Linking GitHub is not available right now.</p> : proof === "now" || proof === "password" ? (
+        <p {...tx("Link your GitHub account to see your points, your place and your pull requests here.")} />
+        {!canLink ? <p className="callout" {...tx("Linking GitHub is not available right now.")} /> : proof === "now" || proof === "password" ? (
           <form method="post" action="/api/auth/github/start">
             <input type="hidden" name="mode" value="link" />
             {proof === "password" && <PasswordField />}
-            <button type="submit" className="btn primary">Link GitHub</button>
+            <button type="submit" className="btn primary" {...tx("Link GitHub")} />
           </form>
-        ) : proof === "again" ? <p className="callout">To link GitHub, log out and log in again first: it must be done within 15 minutes of logging in. The button is then here.</p>
-          : <p className="callout">GitHub cannot be linked just now. Please try again in a few minutes.</p>}
-        <details><summary>What linking brings here, and what it does not</summary><ul>
-          <li><b>Files sent with the desk&rsquo;s script, yes:</b> each one is signed with a key of the sender&rsquo;s GitHub account. Linking that account proves they are yours, and they appear at once.</li>
-          <li><b>Proposals sent with the form on the site, no:</b> the name and email typed there are not checked, so we cannot say whose they are. The private status link you were given when sending one still opens it.</li>
+        ) : proof === "again" ? <p className="callout" {...tx("To link GitHub, log out and log in again first: it must be done within 15 minutes of logging in. The button is then here.")} />
+          : <p className="callout" {...tx("GitHub cannot be linked just now. Please try again in a few minutes.")} />}
+        <details><summary {...tx("What linking brings here, and what it does not")} /><ul>
+          <li {...tr("<b>Files sent with the desk's script, yes:</b> each one is signed with a key of the sender's GitHub account. Linking that account proves they are yours, and they appear at once.")} />
+          <li {...tr("<b>Proposals sent with the form on the site, no:</b> the name and email typed there are not checked, so we cannot say whose they are. The private status link you were given when sending one still opens it.")} />
         </ul></details>
       </>}
     </div>

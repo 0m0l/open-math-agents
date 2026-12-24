@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { tx } from "@/lib/i18n";
 import type { CertSheet } from "@/lib/certsheet-core";
 
 /** The PDF of a certificate, made in the browser from what the page already holds: no request to the site but static
@@ -33,9 +34,9 @@ export default function CertPdf({ sheet }: { sheet: CertSheet }) {
   }, [make]);
   return (
     <>
-      <button type="button" className="btn primary" onClick={make} disabled={state === "busy"}>{state === "busy" ? "Making the PDF…" : "Download the PDF"}</button>
+      <button type="button" className="btn primary" onClick={make} disabled={state === "busy"} {...tx(state === "busy" ? "Making the PDF…" : "Download the PDF")} />
       <span className="cert-pdf-note" role="status">
-        {state === "done" ? "The PDF is in your downloads." : state === "error" ? "The PDF could not be made. Reload the page and try again, or print this page." : ""}
+        {state === "done" ? <span {...tx("The PDF is in your downloads.")} /> : state === "error" ? <span {...tx("The PDF could not be made. Reload the page and try again, or print this page.")} /> : ""}
       </span>
     </>
   );

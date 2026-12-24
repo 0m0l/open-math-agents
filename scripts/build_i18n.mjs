@@ -48,6 +48,10 @@ export async function sentences() {
   for (const m of outcomes.matchAll(/\b(?:badge|refuted|verb|short|explain|section):\s*("(?:[^"\\]|\\.)*")/g)) if (!m[0].startsWith("short")) add(JSON.parse(m[1]), "lib/outcome.ts");
   const states = fs.readFileSync(path.join(ROOT, "lib/profileHistory.ts"), "utf8").split("export const states")[1].split("};")[0];
   for (const m of states.matchAll(/\w+: ("[^"]+")/g)) add(JSON.parse(m[1]), "lib/profileHistory.ts");
+  const { LEVELS, SORTS, STATES } = await import("../lib/searchwords.ts");
+  for (const [, name] of [...LEVELS, ...SORTS, ...STATES]) add(name, "lib/searchwords.ts");
+  const held = fs.readFileSync(path.join(ROOT, "lib/find.ts"), "utf8").split("const HELD_TEXT = {")[1].split("} as const")[0];
+  for (const m of held.matchAll(/\w+: ("(?:[^"\\]|\\.)*")/g)) add(JSON.parse(m[1]), "lib/find.ts");
   return out;
 }
 

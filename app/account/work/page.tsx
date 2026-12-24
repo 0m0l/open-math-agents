@@ -50,8 +50,8 @@ export default async function WorkPage({ searchParams }: { searchParams: Promise
         ? <Otherwise instead={<Unread />}><Suspense fallback={<WorkLoading />}><Soon handle={handle} account={me.account} cfg={cfg} query={searchParams} fast={fast} /></Suspense></Otherwise>
         : <Unlinked s={s!} cfg={cfg} />}
       {s ? <AccountSettings me={me} cfg={cfg} s={s} query={searchParams} open={open || !work} />
-        : <Otherwise instead={<p className="callout" role="status">Your settings could not be read just now. Please try again in a few minutes.</p>}>
-          <Suspense fallback={<p className="sub work-loading" role="status">Account settings: being read…</p>}><Later me={me} cfg={cfg} reading={reading} query={searchParams} /></Suspense>
+        : <Otherwise instead={<p className="callout" role="status" {...tx("Your settings could not be read just now. Please try again in a few minutes.")} />}>
+          <Suspense fallback={<p className="sub work-loading" role="status" {...tx("Account settings: being read…")} />}><Later me={me} cfg={cfg} reading={reading} query={searchParams} /></Suspense>
         </Otherwise>}
       <AccountOpen />
       {/* What is read later arrives in hidden blocks that a script puts in place. Without scripts they are shown where they are. */}
@@ -66,23 +66,23 @@ function Who({ me, handle, own }: { me: Me; handle: string | null; own: string |
   const how = ids.map((i) => i.provider).filter(isProvider).map((p) => PROVIDERS[p].label);
   return (
     <section>
-      <div className="eyebrow2">Only you can see this page</div>
+      <div className="eyebrow2" {...tx("Only you can see this page")} />
       <div className="signout-head">
         <div className="account-who">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {handle && <img src={avatarUrl(handle, 128)} alt="" width={64} height={64} />}
           <div>
-            <h1>{handle ? `@${handle}` : "Your work"}</h1>
+            <h1 {...(handle ? { children: `@${handle}` } : tx("Your work"))} />
             <p className="sub"><span {...(name ? tr("Logged in as <b>{who}</b>", {}, { who: name }) : tx("You are logged in"))} />{how.length > 0 && ` · ${how.join(", ")}`}</p>
           </div>
         </div>
-        <div className="signout"><a className="btn" href="#settings">Settings</a>{out && <SignOut />}</div>
+        <div className="signout"><a className="btn" href="#settings" {...tx("Settings")} />{out && <SignOut />}</div>
       </div>
     </section>
   );
 }
 
-const Unread = () => <p className="callout" role="status">Your work could not be read just now. Nothing is lost: reload in a minute.</p>;
+const Unread = () => <p className="callout" role="status" {...tx("Your work could not be read just now. Nothing is lost: reload in a minute.")} />;
 
 async function Later({ me, cfg, reading, query }: { me: Me; cfg: AuthConfig; reading: Promise<Settings>; query: Promise<AccountQuery> }) {
   return <AccountSettings me={me} cfg={cfg} s={await reading} query={query} open={false} />;

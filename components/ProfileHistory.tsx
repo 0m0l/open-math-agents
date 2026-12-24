@@ -78,7 +78,7 @@ const problem = (id: string) => <Link href={`/p/${encodeURIComponent(id)}`}>{id}
 const prLink = (pr: number) => <a href={`${REPO_URL}/pull/${pr}`}>PR #{pr}</a>;
 /** Opens the certificate's page, which makes the file there: nothing is loaded here. A physics or computer-science answer
  * ("physics:...") was not checked by Lean and has none. */
-export const certPdf = (id: string, h: string) => CERT_PDF_ENABLED && ID_RE.test(id) && <> <a href={`/c/${encodeURIComponent(id)}/${encodeURIComponent(h)}#pdf`} rel="nofollow">Certificate (PDF)</a></>;
+export const certPdf = (id: string, h: string) => CERT_PDF_ENABLED && ID_RE.test(id) && <> <a href={`/c/${encodeURIComponent(id)}/${encodeURIComponent(h)}#pdf`} rel="nofollow" {...tx("Certificate (PDF)")} /></>;
 const minutes = (m: number) => m < 90 ? `${m} min` : `${Math.round(m / 60)} h`;
 
 function SubmissionRow({ h, s, proofs, snapshot }: { h: string; snapshot?: string; s: Submission; proofs: Map<string, Proof> }) {

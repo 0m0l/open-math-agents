@@ -1,3 +1,4 @@
+import { num as count, tx } from "@/lib/i18n";
 import type { Hour } from "@/lib/opsstatus";
 
 /** The hourly charts and the split bars of /live/queue: plain SVG and HTML, drawn on the server. */
@@ -50,9 +51,9 @@ export function SplitBar({ title, parts }: { title: string; parts: Part[] }) {
   if (!total) return null;
   return (
     <div className="q-split">
-      <h3>{title}</h3>
+      <h3 {...tx(title)} />
       <div className="q-splitbar" aria-hidden="true">{parts.map((p) => p.n > 0 && <i key={p.label} className={p.tone} style={{ flexGrow: p.n }} />)}</div>
-      <ul>{parts.map((p) => <li key={p.label}><i className={p.tone} aria-hidden="true" /><b>{num(p.n)}</b> {p.label}</li>)}</ul>
+      <ul>{parts.map((p) => <li key={p.label}><i className={p.tone} aria-hidden="true" /><b {...count(p.n)} /> <span {...tx(p.label)} /></li>)}</ul>
     </div>
   );
 }

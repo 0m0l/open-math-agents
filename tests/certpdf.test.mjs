@@ -119,7 +119,7 @@ test("a missing file is told as missing: no reason invented, the credit left alo
 test("the pages say it the same way: no \"withdrawn\", and the ordinary certificate stays under the note", () => {
   const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), page = read("app/c/[id]/[handle]/page.tsx"), check = read("components/CertCheck.tsx");
   assert.doesNotMatch(page + check, /withdr/i);
-  const note = page.indexOf("{missing && <CertNote"), card = page.indexOf('<article className="cert">', note), json = page.indexOf('json + "&download=1"');
+  const note = page.indexOf("{missing && <CertNote"), card = page.indexOf('<article className="cert" lang="en">', note), json = page.indexOf('json + "&download=1"');
   assert.ok(note > 0 && card > note && json > card);
   assert.match(page, /&& !missing \? await makeSheet/); // (no sheet, so no PDF button)
   assert.match(page, /<CertPdf sheet=\{sheet\} \/> : !missing && <PrintButton \/>/); // (nor "Print or save as PDF")
