@@ -20,18 +20,20 @@ const stubs = {
   ].map(v => JSON.stringify(v)).join("\n"))}`,
   "@/data/gen/variant_states.json": "export default {}",
   "@/data/placeholders.json": "export default {}",
-  "@/data/status_overrides.json": "export default {entries:[]}",
+  "@/data/status_overrides.json": "export default {entries:[{id: 'h', status: 'open', summary: 'Editorial.', sources: ['https://example.invalid/proof', 'https://example.invalid/note']}]}",
   "@/content/prizes.json": "export default {prizes:{}}",
   "@/lib/outcome": "export const outcomeOf = () => 'open'",
   "@/lib/levelcore": "export const levels = a => a.map(() => 1)",
-  "@/lib/d1": "export const catalogSearch = null, problemDetail = null, problemDetails = null, excerpts = null",
+  "@/data/settled_elsewhere/not_handed_out/list.json": "const e = {kind: 'settled', sources: ['https://example.invalid/proof']}; export default {entries: {a: e, h: e}}",
+  "@/lib/d1": "export const catalogSearch = null, problemDetail = async () => ({}), problemDetails = null, excerpts = null",
 };
 registerHooks({
   resolve(s, context, next) {
+    if (s === "@/lib/handoutstop") return next(new URL("../lib/handoutstop.ts", import.meta.url).href, context);   // the real one
     return Object.hasOwn(stubs, s) ? {url: "data:text/javascript," + encodeURIComponent(stubs[s]), shortCircuit: true} : next(s, context);
   },
 });
-const { prizeOf, prizeBoard, erdosSummary } = await import("../lib/catalog.ts");
+const { prizeOf, prizeBoard, erdosSummary, getFull, getProblem } = await import("../lib/catalog.ts");
 const { list, erdosCount, erdosTotal } = prizeBoard();
 
 test("summary parsing cannot remove listed prizes or change their labels", () => {
@@ -66,4 +68,15 @@ test("both headlines conditionally show totals without a shared maximum", () => 
     assert.doesNotMatch(text, /erdosMax|Erdős prizes.*up to/);
     assert.match(text, /erdosTotal &&/);
   }
+});
+
+test("a problem no longer handed out keeps its kind and place in the catalogue; its page and brief say why", async () => {
+  const [a, b, h] = [await getFull("a"), await getFull("b"), await getFull("h")];
+  const why = "Settled elsewhere, see the source. Pull requests already open are still checked.";
+  assert.deepEqual(a.note, { summary: why, sources: ["https://example.invalid/proof"] });
+  // an editorial note does not hide it: the reason first, then the note, each source once
+  assert.deepEqual(h.note, { summary: `${why} Editorial.`, sources: ["https://example.invalid/proof", "https://example.invalid/note"] });
+  assert.equal(b.note, undefined);
+  assert.equal(a.kind, "open");
+  assert.equal(getProblem("a").kind, "open");
 });
