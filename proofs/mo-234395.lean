@@ -1,1056 +1,924 @@
 import OMAStatements.S_mo_234395
 import Mathlib.RingTheory.AdjoinRoot
-import Mathlib.FieldTheory.SplittingField.Construction
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Algebra.Field.ZMod
 
--- Problem: Unboundedness of ramification filtration length at fixed prime degree (MathOverflow 234395)
 -- Credit: @yhay81
 
-namespace OMA.P234395
+open OMA.S_mo_234395
 
-open OMA.S_mo_234395 Polynomial
+namespace OMA.P_mo_234395
 
-private abbrev K (p : ℕ) := LaurentSeries (ZMod p)
+section
 
-private lemma natCast_eq_single (p : ℕ) :
-    ∀ n : ℕ, (n : K p) = HahnSeries.single (0 : ℤ) (n : ZMod p)
-  | 0 => by simp
-  | n + 1 => by
-    rw [Nat.cast_add, Nat.cast_one, natCast_eq_single p n, Nat.cast_add, Nat.cast_one,
-      HahnSeries.single_add]
-    rfl
+abbrev K (p : ℕ) := LaurentSeries (ZMod p)
 
-private lemma charP_K (p : ℕ) [Fact p.Prime] : CharP (K p) p := by
-  refine ⟨fun n => ?_⟩
-  constructor
-  · intro h
-    rw [natCast_eq_single p n] at h
-    have h0 : (HahnSeries.single (0 : ℤ) (n : ZMod p)).coeff 0 = 0 := by rw [h]; rfl
-    simp only [HahnSeries.coeff_single_same] at h0
-    exact (ZMod.natCast_eq_zero_iff n p).mp h0
-  · intro hdvd
-    rw [natCast_eq_single p n, (ZMod.natCast_eq_zero_iff n p).mpr hdvd]
-    simp
+def mVal (p N : ℕ) : ℕ := p * (N + 1) - 1
 
-private noncomputable def tPow (p : ℕ) (e : ℤ) : K p :=
-  HahnSeries.single e (1 : ZMod p)
+noncomputable def cElem (p N : ℕ) : K p :=
+  HahnSeries.single (-(mVal p N : ℤ)) (1 : ZMod p)
 
-private lemma tPow_ne_zero (p : ℕ) [Fact p.Prime] (e : ℤ) : tPow p e ≠ 0 := by
-  intro h
-  have := congrArg (fun s : K p => s.coeff e) h
-  simp [tPow] at this
+noncomputable def polyF (p N : ℕ) : Polynomial (K p) :=
+  Polynomial.X ^ p - Polynomial.X - Polynomial.C (cElem p N)
 
-private lemma tPow_order (p : ℕ) [Fact p.Prime] (e : ℤ) : (tPow p e).order = e := by
-  have h1 : (1 : ZMod p) ≠ 0 := one_ne_zero
-  simp [tPow, HahnSeries.order_single h1]
+lemma two_le_prime (p : ℕ) [hp : Fact p.Prime] : 2 ≤ p :=
+  hp.out.two_le
 
-private noncomputable def asPoly (p : ℕ) (m : ℕ) : Polynomial (K p) :=
-  X ^ p - X - C (tPow p (-(m : ℤ)))
-
-private lemma asPoly_monic (p : ℕ) [Fact p.Prime] (m : ℕ) : (asPoly p m).Monic := by
-  have hp : 1 < p := (Fact.out : p.Prime).one_lt
-  have hdeg : (X + C (tPow p (-(m : ℤ))) : Polynomial (K p)).degree < (X ^ p : Polynomial (K p)).degree := by
-    rw [degree_X_pow]
-    calc (X + C (tPow p (-(m : ℤ))) : Polynomial (K p)).degree
-        ≤ max (X : Polynomial (K p)).degree (C (tPow p (-(m : ℤ)))).degree := degree_add_le _ _
-      _ ≤ max 1 0 := max_le_max (by simp) degree_C_le
-      _ = 1 := by simp
-      _ < (p : WithBot ℕ) := by exact_mod_cast hp
-  have heq : asPoly p m = X ^ p - (X + C (tPow p (-(m : ℤ)))) := by
-    simp [asPoly, sub_sub]
-  rw [heq]
-  exact (monic_X_pow p).sub_of_left hdeg
-
-private lemma asPoly_natDegree (p : ℕ) [Fact p.Prime] (m : ℕ) : (asPoly p m).natDegree = p := by
-  have hp : 1 < p := (Fact.out : p.Prime).one_lt
-  have hdeg : (X + C (tPow p (-(m : ℤ))) : Polynomial (K p)).natDegree < p := by
-    have hle : (X + C (tPow p (-(m : ℤ))) : Polynomial (K p)).natDegree ≤
-        max (X : Polynomial (K p)).natDegree (C (tPow p (-(m : ℤ)))).natDegree :=
-      natDegree_add_le _ _
-    simp only [natDegree_X, natDegree_C] at hle
-    omega
-  have heq : asPoly p m = X ^ p - (X + C (tPow p (-(m : ℤ)))) := by
-    simp [asPoly, sub_sub]
-  rw [heq, natDegree_sub_eq_left_of_natDegree_lt]
-  · simp
-  · simpa using hdeg
-
-private lemma order_sub_of_lt {p : ℕ} [Fact p.Prime] {a b : K p}
-    (ha : a ≠ 0) (hb : b ≠ 0) (hlt : a.order < b.order) :
-    (a - b).order = a.order := by
-  have hne : a - b ≠ 0 := by
-    intro h0
-    have heq : a = b := sub_eq_zero.mp h0
-    rw [heq] at hlt
-    exact lt_irrefl _ hlt
-  have hle : (a.order : WithTop ℤ) ≤ (a - b).orderTop := by
-    have h1 := HahnSeries.min_orderTop_le_orderTop_add (x := a) (y := -b)
-    rw [← sub_eq_add_neg, HahnSeries.orderTop_neg,
-      ← HahnSeries.order_eq_orderTop_of_ne_zero ha,
-      ← HahnSeries.order_eq_orderTop_of_ne_zero hb] at h1
-    rw [min_eq_left (WithTop.coe_le_coe.mpr (le_of_lt hlt))] at h1
-    exact h1
-  have hge : (a - b).orderTop ≤ (a.order : WithTop ℤ) := by
-    apply HahnSeries.orderTop_le_of_coeff_ne_zero
-    have hbc : b.coeff a.order = 0 := HahnSeries.coeff_eq_zero_of_lt_order hlt
-    have hac : a.coeff a.order ≠ 0 := by
-      have := HahnSeries.leadingCoeff_ne_zero.mpr ha
-      rwa [HahnSeries.leadingCoeff_eq] at this
-    simp [hbc, hac]
-  have heq : (a - b).orderTop = (a.order : WithTop ℤ) := le_antisymm hge hle
-  rw [← HahnSeries.order_eq_orderTop_of_ne_zero hne] at heq
-  exact WithTop.coe_inj.mp heq
-
-private lemma order_pow_eq {p : ℕ} [Fact p.Prime] {z : K p} (hz : z ≠ 0) :
-    ∀ n : ℕ, (z ^ n).order = (n : ℤ) * z.order
-  | 0 => by simp
-  | n + 1 => by
-    rw [pow_succ, HahnSeries.order_mul (pow_ne_zero n hz) hz, order_pow_eq hz n, Nat.cast_add,
-      Nat.cast_one]
-    ring
-
-private lemma asPoly_no_root (p : ℕ) [Fact p.Prime] {m : ℕ} (hm0 : 0 < m) (hndvd : ¬ p ∣ m)
-    (z : K p) : (asPoly p m).eval z ≠ 0 := by
-  intro hroot
-  have heq : z ^ p - z = tPow p (-(m : ℤ)) := by
-    simp only [asPoly, eval_sub, eval_pow, eval_X, eval_C] at hroot
-    exact sub_eq_zero.mp hroot
-  have hz0 : z ≠ 0 := by
-    intro h0
-    rw [h0, zero_pow (Fact.out : p.Prime).ne_zero, sub_zero] at heq
-    exact tPow_ne_zero p (-(m : ℤ)) heq.symm
-  have hp_gt1 : 1 < p := (Fact.out : p.Prime).one_lt
-  by_cases hord : 0 ≤ z.order
-  · have h1 : ((0 : ℤ) : WithTop ℤ) ≤ (z ^ p).orderTop := by
-      have hzpow : z ^ p ≠ 0 := pow_ne_zero p hz0
-      rw [← HahnSeries.order_eq_orderTop_of_ne_zero hzpow, order_pow_eq hz0 p,
-        WithTop.coe_le_coe]
-      nlinarith
-    have h2 : ((0 : ℤ) : WithTop ℤ) ≤ (-z).orderTop := by
-      rw [HahnSeries.orderTop_neg, ← HahnSeries.order_eq_orderTop_of_ne_zero hz0,
-        WithTop.coe_le_coe]
-      exact hord
-    have h3 : ((0 : ℤ) : WithTop ℤ) ≤ (z ^ p - z).orderTop := by
-      rw [sub_eq_add_neg]
-      exact le_trans (le_min h1 h2) HahnSeries.min_orderTop_le_orderTop_add
-    rw [heq, ← HahnSeries.order_eq_orderTop_of_ne_zero (tPow_ne_zero p _),
-      tPow_order, WithTop.coe_le_coe] at h3
-    omega
-  · push Not at hord
-    have hlt : (z ^ p).order < z.order := by
-      rw [order_pow_eq hz0 p]
-      have : (1 : ℤ) < (p : ℤ) := by exact_mod_cast hp_gt1
-      nlinarith
-    have hsub := order_sub_of_lt (pow_ne_zero p hz0) hz0 hlt
-    rw [heq, tPow_order, order_pow_eq hz0 p] at hsub
-    have hdvd : (p : ℤ) ∣ (m : ℤ) := ⟨-z.order, by linarith⟩
-    exact hndvd (Int.ofNat_dvd.mp hdvd)
-
-private lemma asPoly_irreducible (p : ℕ) [Fact p.Prime] {m : ℕ} (hm0 : 0 < m) (hndvd : ¬ p ∣ m) :
-    Irreducible (asPoly p m) := by
-  classical
-  have : CharP (K p) p := charP_K p
-  have hmon : (asPoly p m).Monic := asPoly_monic p m
-  have hdeg : (asPoly p m).natDegree = p := asPoly_natDegree p m
-  have hp_pos : 0 < p := (Fact.out : p.Prime).pos
-  have hp_gt1 : 1 < p := (Fact.out : p.Prime).one_lt
-  by_contra hnotirr
-  have hred : ∃ g : Polynomial (K p), g.Monic ∧ 0 < g.natDegree ∧ g.natDegree < p ∧
-      g ∣ asPoly p m := by
-    rw [irreducible_iff] at hnotirr
-    push Not at hnotirr
-    have hnotu : ¬ IsUnit (asPoly p m) := by
-      intro hu
-      have := Polynomial.natDegree_eq_zero_of_isUnit hu
-      omega
-    rcases hnotirr hnotu with ⟨a, b, hab, hna, hnb⟩
-    have ha0 : a ≠ 0 := fun h0 => by rw [h0, zero_mul] at hab; exact hmon.ne_zero hab
-    have hb0 : b ≠ 0 := fun h0 => by rw [h0, mul_zero] at hab; exact hmon.ne_zero hab
-    have hadeg : 0 < a.natDegree := by
-      by_contra h0
-      have h0' : a.natDegree = 0 := by omega
-      exact hna (Polynomial.isUnit_iff_degree_eq_zero.mpr
-        (by rw [Polynomial.degree_eq_natDegree ha0, h0']; rfl))
-    have hbdeg : 0 < b.natDegree := by
-      by_contra h0
-      have h0' : b.natDegree = 0 := by omega
-      exact hnb (Polynomial.isUnit_iff_degree_eq_zero.mpr
-        (by rw [Polynomial.degree_eq_natDegree hb0, h0']; rfl))
-    have hsum : a.natDegree + b.natDegree = p := by
-      rw [← natDegree_mul ha0 hb0, ← hab, hdeg]
-    refine ⟨C a.leadingCoeff⁻¹ * a, ?_, ?_, ?_, ?_⟩
-    · rw [Monic, leadingCoeff_mul, leadingCoeff_C, inv_mul_cancel₀ (leadingCoeff_ne_zero.mpr ha0)]
-    · rw [natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr ha0))]; exact hadeg
-    · rw [natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr ha0))]; omega
-    · refine ⟨C a.leadingCoeff * b, ?_⟩
-      calc asPoly p m = a * b := hab
-        _ = (C a.leadingCoeff⁻¹ * a) * (C a.leadingCoeff * b) := by
-              have hinv : C a.leadingCoeff⁻¹ * C a.leadingCoeff = (1 : Polynomial (K p)) := by
-                rw [← map_mul, inv_mul_cancel₀ (leadingCoeff_ne_zero.mpr ha0), map_one]
-              calc a * b = 1 * (a * b) := (one_mul _).symm
-                _ = (C a.leadingCoeff⁻¹ * C a.leadingCoeff) * (a * b) := by rw [hinv]
-                _ = (C a.leadingCoeff⁻¹ * a) * (C a.leadingCoeff * b) := by ring
-  rcases hred with ⟨g, hg_mon, hg_pos, hg_lt, hg_dvd⟩
-  let F := (asPoly p m).SplittingField
-  have : CharP F p := charP_of_injective_algebraMap (algebraMap (K p) F).injective p
-  have hsplits : Splits ((asPoly p m).map (algebraMap (K p) F)) :=
-    SplittingField.splits (asPoly p m)
-  have hPmap_deg : ((asPoly p m).map (algebraMap (K p) F)).natDegree = p := by
-    rw [hmon.natDegree_map, hdeg]
-  have hroots_ne : ((asPoly p m).map (algebraMap (K p) F)).roots.card = p := by
-    rw [← Splits.natDegree_eq_card_roots hsplits, hPmap_deg]
-  have hex_root : ∃ α : F, ((asPoly p m).map (algebraMap (K p) F)).IsRoot α := by
-    have hne : ((asPoly p m).map (algebraMap (K p) F)).roots ≠ 0 := by
-      intro h0; rw [h0, Multiset.card_zero] at hroots_ne; omega
-    obtain ⟨α, hα⟩ := Multiset.exists_mem_of_ne_zero hne
-    exact ⟨α, (mem_roots (hmon.map (algebraMap (K p) F)).ne_zero).mp hα⟩
-  rcases hex_root with ⟨α, hα⟩
-  have hα_eq : α ^ p - α = algebraMap (K p) F (tPow p (-(m : ℤ))) := by
-    have := hα
-    simp only [IsRoot, eval_map, asPoly, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C] at this
-    exact sub_eq_zero.mp this
-  have hshift_root : ∀ c : ZMod p,
-      ((asPoly p m).map (algebraMap (K p) F)).IsRoot (α + (c.val : F)) := by
-    intro c
-    simp only [IsRoot, eval_map, asPoly, eval₂_sub, eval₂_pow, eval₂_X, eval₂_C]
-    rw [add_pow_char]
-    have hcp : ((c.val : F)) ^ p = (c.val : F) := by
-      have hcast : (c.val : F) = (ZMod.castHom (dvd_refl p) F) c := by
-        have h1 : (c.val : ZMod p) = c := ZMod.natCast_zmod_val c
-        rw [← h1, map_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt c.val_lt]
-      rw [hcast, ← map_pow, ZMod.pow_card]
-    rw [hcp]
-    calc α ^ p + (c.val : F) - (α + (c.val : F)) - algebraMap (K p) F (tPow p (-(m : ℤ)))
-        = (α ^ p - α) - algebraMap (K p) F (tPow p (-(m : ℤ))) := by ring
-      _ = 0 := sub_eq_zero.mpr hα_eq
-  let rootSet : Finset F := Finset.univ.image (fun c : ZMod p => α + (c.val : F))
-  have hinj : Function.Injective (fun c : ZMod p => α + (c.val : F)) := by
-    intro c₁ c₂ heq
-    have hsub : ((c₁.val : F)) = (c₂.val : F) := add_left_cancel heq
-    have hval : c₁.val = c₂.val := by
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hdiff : ((c₂.val - c₁.val : ℕ) : F) = 0 := by
-          rw [Nat.cast_sub (le_of_lt hlt), hsub, sub_self]
-        have hdvd := (CharP.cast_eq_zero_iff F p (c₂.val - c₁.val)).mp hdiff
-        have h1 : 0 < c₂.val - c₁.val := by omega
-        have h2 : c₂.val - c₁.val < p := by
-          have := c₂.val_lt; omega
-        exact Nat.not_dvd_of_pos_of_lt h1 h2 hdvd
-      · have hdiff : ((c₁.val - c₂.val : ℕ) : F) = 0 := by
-          rw [Nat.cast_sub (le_of_lt hgt), hsub, sub_self]
-        have hdvd := (CharP.cast_eq_zero_iff F p (c₁.val - c₂.val)).mp hdiff
-        have h1 : 0 < c₁.val - c₂.val := by omega
-        have h2 : c₁.val - c₂.val < p := by
-          have := c₁.val_lt; omega
-        exact Nat.not_dvd_of_pos_of_lt h1 h2 hdvd
-    exact ZMod.val_injective p hval
-  have hcard_rootSet : rootSet.card = p := by
-    rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, ZMod.card]
-  have hPmap_eq : (asPoly p m).map (algebraMap (K p) F) =
-      ∏ r ∈ rootSet, (X - C r) := by
-    have hdvd_prod : (∏ r ∈ rootSet, (X - C r)) ∣ (asPoly p m).map (algebraMap (K p) F) := by
-      refine Finset.prod_dvd_of_coprime ?_ ?_
-      · intro r₁ _ r₂ _ hne
-        exact Polynomial.isCoprime_X_sub_C_of_isUnit_sub (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr hne))
-      · intro r hr
-        rw [Finset.mem_image] at hr
-        rcases hr with ⟨c, _, rfl⟩
-        exact dvd_iff_isRoot.mpr (hshift_root c)
-    have hmon_prod : (∏ r ∈ rootSet, (X - C r)).Monic :=
-      monic_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)
-    have hdeg_prod : (∏ r ∈ rootSet, (X - C r)).natDegree = p := by
-      rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
-      simp [hcard_rootSet]
-    rcases hdvd_prod with ⟨q, hq⟩
-    have hq_mon : q.Monic := by
-      have := hmon.map (algebraMap (K p) F)
-      rw [hq] at this
-      exact hmon_prod.of_mul_monic_left this
-    have hq_deg : q.natDegree = 0 := by
-      have := hPmap_deg
-      rw [hq, natDegree_mul hmon_prod.ne_zero hq_mon.ne_zero, hdeg_prod] at this
-      omega
-    have hq1 : q = 1 := eq_one_of_monic_natDegree_zero hq_mon hq_deg
-    rw [hq, hq1, mul_one]
-  have hgmap_dvd : g.map (algebraMap (K p) F) ∣ ∏ r ∈ rootSet, (X - C r) := by
-    rw [← hPmap_eq]
-    exact Polynomial.map_dvd (algebraMap (K p) F) hg_dvd
-  have hgmap_splits : Splits (g.map (algebraMap (K p) F)) :=
-    hsplits.of_dvd (hmon.map (algebraMap (K p) F)).ne_zero
-      (Polynomial.map_dvd (algebraMap (K p) F) hg_dvd)
-  have hgmap_mon : (g.map (algebraMap (K p) F)).Monic := hg_mon.map _
-  have hgmap_eq : g.map (algebraMap (K p) F) =
-      ((g.map (algebraMap (K p) F)).roots.map fun r => X - C r).prod := by
-    have := hgmap_splits.eq_prod_roots
-    rw [hgmap_mon.leadingCoeff, map_one, one_mul] at this
-    exact this
-  have hroots_le : (g.map (algebraMap (K p) F)).roots ≤ rootSet.val := by
-    have h1 := Polynomial.roots.le_of_dvd (hmon.map (algebraMap (K p) F)).ne_zero
-      (Polynomial.map_dvd (algebraMap (K p) F) hg_dvd)
-    rw [hPmap_eq, roots_prod_X_sub_C] at h1
-    exact h1
-  let d := g.natDegree
-  have hcard_groots : (g.map (algebraMap (K p) F)).roots.card = d := by
-    rw [← Splits.natDegree_eq_card_roots hgmap_splits, hg_mon.natDegree_map]
-  have hcoeff : (g.map (algebraMap (K p) F)).coeff (d - 1) =
-      -(g.map (algebraMap (K p) F)).roots.sum := by
-    conv_lhs => rw [hgmap_eq]
-    rw [← hcard_groots, multiset_prod_X_sub_C_coeff_card_pred _ (by omega)]
-  have hroots_sum : ∃ S : Finset (ZMod p), S.card = d ∧
-      (g.map (algebraMap (K p) F)).roots.sum = (d : F) * α + ∑ c ∈ S, (c.val : F) := by
-    have hnodup : (g.map (algebraMap (K p) F)).roots.Nodup :=
-      Multiset.nodup_of_le hroots_le rootSet.nodup
-    let Rfin : Finset F := ⟨(g.map (algebraMap (K p) F)).roots, hnodup⟩
-    have hRsub : Rfin ⊆ rootSet := fun r hr => Multiset.mem_of_le hroots_le hr
-    let S : Finset (ZMod p) := Finset.univ.filter (fun c => α + (c.val : F) ∈ Rfin)
-    have hR_eq : Rfin = S.image (fun c : ZMod p => α + (c.val : F)) := by
-      ext r
-      simp only [Finset.mem_image, S, Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · intro hr
-        have hmem := hRsub hr
-        rw [Finset.mem_image] at hmem
-        rcases hmem with ⟨c, _, rfl⟩
-        exact ⟨c, hr, rfl⟩
-      · rintro ⟨c, hc, rfl⟩
-        exact hc
-    refine ⟨S, ?_, ?_⟩
-    · have : Rfin.card = S.card := by
-        rw [hR_eq, Finset.card_image_of_injective _ hinj]
-      rw [← this]
-      exact hcard_groots
-    · have hsum_eq : (g.map (algebraMap (K p) F)).roots.sum = ∑ r ∈ Rfin, r := by
-        simp [Rfin, Finset.sum]
-      rw [hsum_eq, hR_eq, Finset.sum_image (fun a _ b _ h => hinj h), Finset.sum_add_distrib,
-        Finset.sum_const, nsmul_eq_mul]
-      have hSc : S.card = d := by
-        have : Rfin.card = S.card := by rw [hR_eq, Finset.card_image_of_injective _ hinj]
-        rw [← this]; exact hcard_groots
-      rw [hSc]
-  rcases hroots_sum with ⟨S, _, hsum⟩
-  have hd_ne : (d : K p) ≠ 0 := by
-    intro h0
-    have hdvd := (CharP.cast_eq_zero_iff (K p) p d).mp h0
-    exact Nat.not_dvd_of_pos_of_lt hg_pos hg_lt hdvd
-  let z : K p := -(g.coeff (d - 1) + ∑ c ∈ S, (c.val : K p)) / (d : K p)
-  have hz_eq : algebraMap (K p) F z = α := by
-    have hcoeff_map : algebraMap (K p) F (g.coeff (d - 1)) =
-        -((d : F) * α + ∑ c ∈ S, (c.val : F)) := by
-      rw [← coeff_map, hcoeff, hsum]
-    have hdF : (d : F) ≠ 0 := by
-      intro h0
-      apply hd_ne
-      exact (algebraMap (K p) F).injective (by simpa using h0)
-    have h1 : (d : F) * algebraMap (K p) F z = (d : F) * α := by
-      simp only [z, map_div₀, map_neg, map_add, map_sum, map_natCast, hcoeff_map]
-      rw [mul_div_cancel₀ _ hdF]
-      ring
-    exact mul_left_cancel₀ hdF h1
-  have hrootK : (asPoly p m).eval z = 0 := by
-    apply (algebraMap (K p) F).injective
-    rw [map_zero, ← Polynomial.eval_map_apply, hz_eq]
-    exact hα
-  exact asPoly_no_root p hm0 hndvd z hrootK
-
-end OMA.P234395
-
-namespace OMA.P234395
-
-open OMA.S_mo_234395 Polynomial
-
-private lemma asPoly_ne_zero (p : ℕ) [Fact p.Prime] (m : ℕ) : asPoly p m ≠ 0 :=
-  (asPoly_monic p m).ne_zero
-
-private lemma m_pos (p : ℕ) [Fact p.Prime] (k : ℕ) (hk : 0 < k) : 0 < p * k - 1 := by
-  have hp : 2 ≤ p := (Fact.out : p.Prime).two_le
-  have : 2 ≤ p * k := by nlinarith
+lemma one_le_mVal (p N : ℕ) [hp : Fact p.Prime] : 1 ≤ mVal p N := by
+  have hp2 : 2 ≤ p := two_le_prime p
+  have hmul : 2 ≤ p * (N + 1) := by nlinarith
+  unfold mVal
   omega
 
-private lemma m_not_dvd (p : ℕ) [Fact p.Prime] (k : ℕ) (hk : 0 < k) : ¬ p ∣ (p * k - 1) := by
-  have hp : 2 ≤ p := (Fact.out : p.Prime).two_le
-  intro ⟨q, hq⟩
-  have h1 : 1 ≤ p * k := by nlinarith
-  have h2 : p * k = p * q + 1 := by omega
-  have h3 : (p * k) % p = (p * q + 1) % p := congrArg (· % p) h2
-  simp [Nat.mul_mod_right, Nat.mod_eq_of_lt (Fact.out : p.Prime).one_lt] at h3
+lemma mVal_add_one (p N : ℕ) [hp : Fact p.Prime] :
+    (mVal p N : ℤ) + 1 = (p : ℤ) * ((N : ℤ) + 1) := by
+  have h1 : 1 ≤ p * (N + 1) := one_le_mVal p N |> fun _ => by
+    have hp2 : 2 ≤ p := two_le_prime p
+    nlinarith
+  rw [mVal, Nat.cast_sub h1]
+  push_cast
+  ring
 
-private noncomputable def LField (p N : ℕ) : Type :=
-  AdjoinRoot (asPoly p (p * (N + 1) - 1))
+lemma cElem_ne_zero (p N : ℕ) [hp : Fact p.Prime] : cElem p N ≠ 0 := by
+  haveI : NeZero (1 : ZMod p) := ⟨one_ne_zero⟩
+  exact HahnSeries.single_ne_zero one_ne_zero
 
-private lemma smul_pow_split {R L : Type*} [CommRing R] [CommRing L] [Algebra R L]
-    {p : ℕ} {a t : R} {y : L} (r : ℕ) (hy : y ^ p = y + algebraMap R L t) :
-    a • y ^ (p + r) = (a * t) • y ^ r + a • y ^ (r + 1) := by
-  rw [pow_add, hy, add_mul, smul_add, add_comm]
-  congr 1
-  · rw [mul_smul, Algebra.smul_def, Algebra.smul_def, Algebra.smul_def, ← mul_assoc]
-  · rw [← pow_succ']
+lemma cElem_order (p N : ℕ) [hp : Fact p.Prime] :
+    (cElem p N).order = -(mVal p N : ℤ) :=
+  HahnSeries.order_single one_ne_zero
 
-private lemma sum_mul_sum_pow {R L : Type*} [CommRing R] [CommRing L] [Algebra R L]
-    {d : ℕ} (f g : Fin d → R) (y : L) :
-    (∑ i : Fin d, f i • y ^ (i : ℕ)) * (∑ j : Fin d, g j • y ^ (j : ℕ)) =
-      ∑ ij : Fin d × Fin d, (f ij.1 * g ij.2) • y ^ ((ij.1 : ℕ) + (ij.2 : ℕ)) := by
-  rw [Finset.sum_mul]
-  simp_rw [Finset.mul_sum, smul_mul_smul_comm, ← pow_add]
-  rw [← Finset.sum_product']
-  rfl
+lemma polyF_eq_sub (p N : ℕ) :
+    polyF p N = Polynomial.X ^ p - (Polynomial.X + Polynomial.C (cElem p N)) := by
+  simp [polyF, sub_sub]
 
-set_option maxHeartbeats 400000 in
-private noncomputable def asValuation {p N : ℕ} [Fact p.Prime] :
-    AddValuation (AdjoinRoot (asPoly p (p * (N + 1) - 1))) (WithTop ℤ) := by
-  classical
-  let m := p * (N + 1) - 1
-  haveI : Fact (Irreducible (asPoly p m)) :=
-    ⟨asPoly_irreducible p (m_pos p (N + 1) (Nat.succ_pos N))
-      (m_not_dvd p (N + 1) (Nat.succ_pos N))⟩
-  let L := AdjoinRoot (asPoly p m)
-  let b : PowerBasis (K p) L := AdjoinRoot.powerBasis (asPoly_ne_zero p m)
-  have hdim : b.dim = p := by
-    change (asPoly p m).natDegree = p
-    exact asPoly_natDegree p m
-  let term : L → Fin b.dim → WithTop ℤ := fun x i =>
-    if b.basis.repr x i = 0 then ⊤
-    else (((p : ℤ) * (b.basis.repr x i).order - (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ)
-  let vFun : L → WithTop ℤ := fun x => Finset.univ.inf (term x)
-  have hv_zero : vFun 0 = ⊤ := by
-    simp [vFun, term]
-  have hv_neg : ∀ x : L, vFun (-x) = vFun x := by
-    intro x
-    simp only [vFun, term, map_neg, Finsupp.neg_apply, neg_eq_zero]
-    congr 1
-    funext i
-    split_ifs with h
-    · rfl
-    · rw [HahnSeries.order_neg]
-  have hv_add : ∀ x z : L, min (vFun x) (vFun z) ≤ vFun (x + z) := by
-    intro x z
-    simp only [vFun, Finset.le_inf_iff]
-    intro i _
-    have hx : vFun x ≤ term x i := Finset.inf_le (Finset.mem_univ i)
-    have hz : vFun z ≤ term z i := Finset.inf_le (Finset.mem_univ i)
-    have hterm : min (term x i) (term z i) ≤ term (x + z) i := by
-      simp only [term, map_add, Finsupp.add_apply]
-      by_cases hxz : b.basis.repr x i + b.basis.repr z i = 0
-      · simp [hxz]
-      · rw [if_neg hxz]
-        by_cases hxi : b.basis.repr x i = 0
-        · rw [if_pos hxi, min_eq_right le_top]
-          have hzi : b.basis.repr z i ≠ 0 := by rwa [hxi, zero_add] at hxz
-          rw [if_neg hzi, hxi, zero_add]
-        · rw [if_neg hxi]
-          by_cases hzi : b.basis.repr z i = 0
-          · rw [if_pos hzi, min_eq_left le_top, hzi, add_zero]
-          · rw [if_neg hzi]
-            have hord := HahnSeries.min_orderTop_le_orderTop_add
-              (x := b.basis.repr x i) (y := b.basis.repr z i)
-            rw [← HahnSeries.order_eq_orderTop_of_ne_zero hxi,
-              ← HahnSeries.order_eq_orderTop_of_ne_zero hzi,
-              ← HahnSeries.order_eq_orderTop_of_ne_zero hxz,
-              ← WithTop.coe_min, WithTop.coe_le_coe] at hord
-            rw [← WithTop.coe_min, WithTop.coe_le_coe]
-            have hp0 : (0 : ℤ) ≤ (p : ℤ) := Nat.cast_nonneg p
-            rcases le_total (b.basis.repr x i).order (b.basis.repr z i).order with hle | hle
-            · rw [min_eq_left hle] at hord
-              have : min ((p : ℤ) * (b.basis.repr x i).order - (i : ℤ) * (m : ℤ))
-                  ((p : ℤ) * (b.basis.repr z i).order - (i : ℤ) * (m : ℤ)) =
-                  (p : ℤ) * (b.basis.repr x i).order - (i : ℤ) * (m : ℤ) :=
-                min_eq_left (by nlinarith)
-              rw [this]; nlinarith
-            · rw [min_eq_right hle] at hord
-              have : min ((p : ℤ) * (b.basis.repr x i).order - (i : ℤ) * (m : ℤ))
-                  ((p : ℤ) * (b.basis.repr z i).order - (i : ℤ) * (m : ℤ)) =
-                  (p : ℤ) * (b.basis.repr z i).order - (i : ℤ) * (m : ℤ) :=
-                min_eq_right (by nlinarith)
-              rw [this]; nlinarith
-    exact le_trans (min_le_min hx hz) hterm
-  have hv_add_of_lt : ∀ {x z : L}, vFun x < vFun z → vFun (x + z) = vFun x := by
-    intro x z hlt
-    apply le_antisymm
-    · by_contra hgt
-      push Not at hgt
-      have h1 : vFun x = vFun ((x + z) + (-z)) := by rw [add_neg_cancel_right]
-      have h2 := hv_add (x + z) (-z)
-      rw [hv_neg] at h2
-      rw [← h1] at h2
-      have h3 : vFun x < min (vFun (x + z)) (vFun z) := lt_min hgt hlt
-      exact not_lt_of_ge h2 h3
-    · exact le_trans (le_min le_rfl (le_of_lt hlt)) (hv_add x z)
-  have hv_sum : ∀ {ι : Type} (s : Finset ι) (f : ι → L) (B : WithTop ℤ),
-      (∀ a ∈ s, B ≤ vFun (f a)) → B ≤ vFun (∑ a ∈ s, f a) := by
-    intro ι s f B
-    classical
-    induction s using Finset.induction_on with
-    | empty =>
-      intro _; simp [hv_zero]
-    | @insert a s ha ih =>
-      intro h
-      rw [Finset.sum_insert ha]
-      exact le_trans (le_min (h a (Finset.mem_insert_self a s))
-        (ih fun b hb => h b (Finset.mem_insert_of_mem hb))) (hv_add _ _)
-  have hv_sum_lt : ∀ {ι : Type} (s : Finset ι) (f : ι → L) (B : ℤ),
-      (∀ a ∈ s, (B : WithTop ℤ) < vFun (f a)) → (B : WithTop ℤ) < vFun (∑ a ∈ s, f a) := by
-    intro ι s f B
-    classical
-    induction s using Finset.induction_on with
-    | empty =>
-      intro _
-      simp [hv_zero]
-    | @insert a s ha ih =>
-      intro h
-      rw [Finset.sum_insert ha]
-      exact lt_of_lt_of_le
-        (lt_min (h a (Finset.mem_insert_self a s))
-          (ih fun b hb => h b (Finset.mem_insert_of_mem hb)))
-        (hv_add _ _)
-  have hv_smul_gen : ∀ (c : K p) (i : Fin b.dim),
-      vFun (c • b.gen ^ (i : ℕ)) =
-        if c = 0 then ⊤ else (((p : ℤ) * c.order - (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ) := by
-    intro c i
-    have hrepr : ∀ j : Fin b.dim, b.basis.repr (c • b.gen ^ (i : ℕ)) j = if j = i then c else 0 := by
-      intro j
-      have hbg : b.gen ^ (i : ℕ) = b.basis i := (b.basis_eq_pow i).symm
-      rw [hbg, map_smul, b.basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-      by_cases hji : j = i
-      · subst hji; simp
-      · simp [Ne.symm hji, hji]
-    by_cases hc : c = 0
-    · subst hc; simp [hv_zero]
-    · rw [if_neg hc]
-      apply le_antisymm
-      · have hle : vFun (c • b.gen ^ (i : ℕ)) ≤ term (c • b.gen ^ (i : ℕ)) i :=
-          Finset.inf_le (Finset.mem_univ i)
-        have hi_eq : term (c • b.gen ^ (i : ℕ)) i =
-            (((p : ℤ) * c.order - (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ) := by
-          simp only [term, hrepr, ↓reduceIte, if_neg hc]
-        exact hi_eq ▸ hle
-      · rw [Finset.le_inf_iff]
-        intro j _
-        by_cases hji : j = i
-        · subst hji
-          simp only [term, hrepr, ↓reduceIte, if_neg hc, le_refl]
-        · simp only [term, hrepr, if_neg hji, ↓reduceIte, le_top]
-  have hv_one : vFun 1 = ((0 : ℤ) : WithTop ℤ) := by
-    have hpos : 0 < b.dim := by rw [hdim]; exact (Fact.out : p.Prime).pos
-    have h1 : (1 : L) = (1 : K p) • b.gen ^ ((⟨0, hpos⟩ : Fin b.dim) : ℕ) := by simp
-    rw [h1, hv_smul_gen]
-    have hne : (1 : K p) ≠ 0 := one_ne_zero
-    simp [hne]
-  have hterm_inj : ∀ {x : L} {i j : Fin b.dim},
-      term x i ≠ ⊤ → term x i = term x j → i = j := by
-    intro x i j hne heq
-    have hi : b.basis.repr x i ≠ 0 := by
-      intro h0; simp only [term, if_pos h0] at hne; exact hne rfl
-    have hj : b.basis.repr x j ≠ 0 := by
-      intro h0; simp only [term, if_pos h0] at heq; exact hne heq
-    simp only [term, if_neg hi, if_neg hj, WithTop.coe_inj] at heq
-    have hp_pos : 0 < p := (Fact.out : p.Prime).pos
-    have hm_eq : (m : ℤ) = (p : ℤ) * ((N + 1 : ℕ) : ℤ) - 1 := by
-      have h1 : 1 ≤ p * (N + 1) := by nlinarith
-      omega
-    have hmod : ((p : ℤ) * (b.basis.repr x i).order - (i : ℤ) * (m : ℤ)) % (p : ℤ) =
-        ((p : ℤ) * (b.basis.repr x j).order - (j : ℤ) * (m : ℤ)) % (p : ℤ) :=
-      congrArg (· % (p : ℤ)) heq
-    have hsimp : ∀ (a : ℤ) (r : Fin b.dim),
-        ((p : ℤ) * a - (r : ℤ) * (m : ℤ)) % (p : ℤ) = (r : ℤ) := by
-      intro a r
-      have hrewrite : (p : ℤ) * a - (r : ℤ) * (m : ℤ) =
-          (r : ℤ) + (p : ℤ) * (a - (r : ℤ) * ((N + 1 : ℕ) : ℤ)) := by
-        rw [hm_eq]; ring
-      rw [hrewrite, Int.add_mul_emod_self_left]
-      have hrlt : (r : ℕ) < p := by have := r.2; omega
-      exact Int.emod_eq_of_lt (Nat.cast_nonneg _) (by exact_mod_cast hrlt)
-    rw [hsimp, hsimp] at hmod
-    exact Fin.ext (by exact_mod_cast hmod)
-  have hex_min : ∀ {x : L}, x ≠ 0 →
-      ∃ i₀ : Fin b.dim, vFun x = term x i₀ ∧ term x i₀ ≠ ⊤ ∧
-        ∀ i : Fin b.dim, i ≠ i₀ → vFun x < term x i := by
-    intro x hx
-    have hne_top : vFun x ≠ ⊤ := by
-      intro htop
-      apply hx
-      have hall : ∀ i : Fin b.dim, b.basis.repr x i = 0 := by
-        intro i
-        have hle : (⊤ : WithTop ℤ) ≤ term x i := by
-          rw [← htop]; exact Finset.inf_le (Finset.mem_univ i)
-        have hteq : term x i = ⊤ := top_le_iff.mp hle
-        by_contra h0
-        simp only [term, if_neg h0] at hteq
-        exact WithTop.coe_ne_top hteq
-      apply b.basis.repr.injective
-      apply Finsupp.ext
-      intro i
-      simp [hall i]
-    have hnonempty : (Finset.univ : Finset (Fin b.dim)).Nonempty := by
-      have : 0 < b.dim := by rw [hdim]; exact (Fact.out : p.Prime).pos
-      exact ⟨⟨0, this⟩, Finset.mem_univ _⟩
-    obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_inf (Finset.univ : Finset (Fin b.dim)) hnonempty (term x)
-    refine ⟨i₀, hi₀, by rwa [← hi₀], fun i hne => ?_⟩
-    have hle : vFun x ≤ term x i := Finset.inf_le (Finset.mem_univ i)
-    refine lt_of_le_of_ne hle ?_
-    intro heq
-    change Finset.univ.inf (term x) = term x i at heq
-    rw [hi₀] at heq
-    exact hne (hterm_inj (by rwa [← hi₀]) heq).symm
-  have hgen_pow_p : b.gen ^ p = b.gen + algebraMap (K p) L (tPow p (-(m : ℤ))) := by
-    have hroot : aeval b.gen (asPoly p m) = 0 := by
-      change aeval (AdjoinRoot.root (asPoly p m)) (asPoly p m) = 0
-      rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
-    simp only [asPoly, map_sub, map_pow, aeval_X, aeval_C] at hroot
-    have h1 : b.gen ^ p - b.gen = algebraMap (K p) L (tPow p (-(m : ℤ))) := sub_eq_zero.mp hroot
-    exact eq_add_of_sub_eq' h1
-  have hv_mul : ∀ x z : L, vFun (x * z) = vFun x + vFun z := by
-    intro x z
-    by_cases hx : x = 0
-    · subst hx; simp [hv_zero]
-    by_cases hz : z = 0
-    · subst hz; simp [hv_zero]
-    obtain ⟨i₀, hi₀_eq, hi₀_top, hi₀_strict⟩ := hex_min hx
-    obtain ⟨j₀, hj₀_eq, hj₀_top, hj₀_strict⟩ := hex_min hz
-    have hci₀ : b.basis.repr x i₀ ≠ 0 := by
-      intro h0; simp [term, h0] at hi₀_top
-    have hdj₀ : b.basis.repr z j₀ ≠ 0 := by
-      intro h0; simp [term, h0] at hj₀_top
-    have hpair_val : ∀ (i j : Fin b.dim),
-        term x i + term z j ≤ vFun ((b.basis.repr x i * b.basis.repr z j) •
-          b.gen ^ ((i : ℕ) + (j : ℕ))) := by
-      intro i j
-      by_cases hci : b.basis.repr x i = 0
-      · simp [term, hci, hv_zero]
-      by_cases hdj : b.basis.repr z j = 0
-      · simp [term, hdj, hv_zero]
-      have hcd : b.basis.repr x i * b.basis.repr z j ≠ 0 := mul_ne_zero hci hdj
-      by_cases hlt : (i : ℕ) + (j : ℕ) < b.dim
-      · let ij : Fin b.dim := ⟨(i : ℕ) + (j : ℕ), hlt⟩
-        have hval := hv_smul_gen (b.basis.repr x i * b.basis.repr z j) ij
-        rw [if_neg hcd] at hval
-        change term x i + term z j ≤ vFun ((b.basis.repr x i * b.basis.repr z j) • b.gen ^ (ij : ℕ))
-        rw [hval]
-        simp only [term, if_neg hci, if_neg hdj, ← WithTop.coe_add, WithTop.coe_le_coe, ij,
-          HahnSeries.order_mul hci hdj, Nat.cast_add]
-        linarith
-      · push Not at hlt
-        have heq_p : (i : ℕ) + (j : ℕ) = p + ((i : ℕ) + (j : ℕ) - p) := by omega
-        have hr1 : (i : ℕ) + (j : ℕ) - p < b.dim := by
-          have hi2 := i.2; have hj2 := j.2; omega
-        have hr2 : (i : ℕ) + (j : ℕ) - p + 1 < b.dim := by
-          have hi2 := i.2; have hj2 := j.2; omega
-        let r1 : Fin b.dim := ⟨(i : ℕ) + (j : ℕ) - p, hr1⟩
-        let r2 : Fin b.dim := ⟨(i : ℕ) + (j : ℕ) - p + 1, hr2⟩
-        have hdecomp : (b.basis.repr x i * b.basis.repr z j) • b.gen ^ ((i : ℕ) + (j : ℕ)) =
-            (b.basis.repr x i * b.basis.repr z j * tPow p (-(m : ℤ))) • b.gen ^ (r1 : ℕ) +
-            (b.basis.repr x i * b.basis.repr z j) • b.gen ^ (r2 : ℕ) := by
-          rw [heq_p]
-          exact smul_pow_split ((i : ℕ) + (j : ℕ) - p) hgen_pow_p
-        rw [hdecomp]
-        have h1 : term x i + term z j ≤
-            vFun ((b.basis.repr x i * b.basis.repr z j * tPow p (-(m : ℤ))) • b.gen ^ (r1 : ℕ)) := by
-          rw [hv_smul_gen, if_neg (mul_ne_zero hcd (tPow_ne_zero p _))]
-          simp only [term, if_neg hci, if_neg hdj, ← WithTop.coe_add, WithTop.coe_le_coe, r1,
-            HahnSeries.order_mul hcd (tPow_ne_zero p _), HahnSeries.order_mul hci hdj, tPow_order]
-          have hsub : (((i : ℕ) + (j : ℕ) - p : ℕ) : ℤ) = (i : ℤ) + (j : ℤ) - (p : ℤ) := by
-            omega
-          rw [hsub]; linarith
-        have h2 : term x i + term z j <
-            vFun ((b.basis.repr x i * b.basis.repr z j) • b.gen ^ (r2 : ℕ)) := by
-          rw [hv_smul_gen, if_neg hcd]
-          simp only [term, if_neg hci, if_neg hdj, ← WithTop.coe_add, WithTop.coe_lt_coe, r2,
-            HahnSeries.order_mul hci hdj]
-          have hsub : (((i : ℕ) + (j : ℕ) - p + 1 : ℕ) : ℤ) = (i : ℤ) + (j : ℤ) - (p : ℤ) + 1 := by
-            omega
-          have hp_gt1 : 1 < p := (Fact.out : p.Prime).one_lt
-          have hm0 : 0 < m := m_pos p (N + 1) (Nat.succ_pos N)
-          rw [hsub]; nlinarith
-        exact le_trans (le_min h1 (le_of_lt h2)) (hv_add _ _)
-    have hlead : vFun ((b.basis.repr x i₀ * b.basis.repr z j₀) •
-        b.gen ^ ((i₀ : ℕ) + (j₀ : ℕ))) = vFun x + vFun z := by
-      have hcd : b.basis.repr x i₀ * b.basis.repr z j₀ ≠ 0 := mul_ne_zero hci₀ hdj₀
-      rw [hi₀_eq, hj₀_eq]
-      by_cases hlt : (i₀ : ℕ) + (j₀ : ℕ) < b.dim
-      · let ij : Fin b.dim := ⟨(i₀ : ℕ) + (j₀ : ℕ), hlt⟩
-        have hval := hv_smul_gen (b.basis.repr x i₀ * b.basis.repr z j₀) ij
-        rw [if_neg hcd] at hval
-        change vFun ((b.basis.repr x i₀ * b.basis.repr z j₀) • b.gen ^ (ij : ℕ)) = _
-        rw [hval]
-        simp only [term, if_neg hci₀, if_neg hdj₀, ← WithTop.coe_add, WithTop.coe_inj, ij,
-          HahnSeries.order_mul hci₀ hdj₀, Nat.cast_add]
-        ring
-      · push Not at hlt
-        have heq_p : (i₀ : ℕ) + (j₀ : ℕ) = p + ((i₀ : ℕ) + (j₀ : ℕ) - p) := by omega
-        have hr1 : (i₀ : ℕ) + (j₀ : ℕ) - p < b.dim := by
-          have hi2 := i₀.2; have hj2 := j₀.2; omega
-        have hr2 : (i₀ : ℕ) + (j₀ : ℕ) - p + 1 < b.dim := by
-          have hi2 := i₀.2; have hj2 := j₀.2; omega
-        let r1 : Fin b.dim := ⟨(i₀ : ℕ) + (j₀ : ℕ) - p, hr1⟩
-        let r2 : Fin b.dim := ⟨(i₀ : ℕ) + (j₀ : ℕ) - p + 1, hr2⟩
-        have hdecomp : (b.basis.repr x i₀ * b.basis.repr z j₀) • b.gen ^ ((i₀ : ℕ) + (j₀ : ℕ)) =
-            (b.basis.repr x i₀ * b.basis.repr z j₀ * tPow p (-(m : ℤ))) • b.gen ^ (r1 : ℕ) +
-            (b.basis.repr x i₀ * b.basis.repr z j₀) • b.gen ^ (r2 : ℕ) := by
-          rw [heq_p]
-          exact smul_pow_split ((i₀ : ℕ) + (j₀ : ℕ) - p) hgen_pow_p
-        have h1 : vFun ((b.basis.repr x i₀ * b.basis.repr z j₀ * tPow p (-(m : ℤ))) •
-            b.gen ^ (r1 : ℕ)) = term x i₀ + term z j₀ := by
-          rw [hv_smul_gen, if_neg (mul_ne_zero hcd (tPow_ne_zero p _))]
-          simp only [term, if_neg hci₀, if_neg hdj₀, ← WithTop.coe_add, WithTop.coe_inj, r1,
-            HahnSeries.order_mul hcd (tPow_ne_zero p _), HahnSeries.order_mul hci₀ hdj₀, tPow_order]
-          have hsub : (((i₀ : ℕ) + (j₀ : ℕ) - p : ℕ) : ℤ) = (i₀ : ℤ) + (j₀ : ℤ) - (p : ℤ) := by
-            omega
-          rw [hsub]; ring
-        have h2 : term x i₀ + term z j₀ <
-            vFun ((b.basis.repr x i₀ * b.basis.repr z j₀) • b.gen ^ (r2 : ℕ)) := by
-          rw [hv_smul_gen, if_neg hcd]
-          simp only [term, if_neg hci₀, if_neg hdj₀, ← WithTop.coe_add, WithTop.coe_lt_coe, r2,
-            HahnSeries.order_mul hci₀ hdj₀]
-          have hsub : (((i₀ : ℕ) + (j₀ : ℕ) - p + 1 : ℕ) : ℤ) = (i₀ : ℤ) + (j₀ : ℤ) - (p : ℤ) + 1 := by
-            omega
-          have hp_gt1 : 1 < p := (Fact.out : p.Prime).one_lt
-          have hm0 : 0 < m := m_pos p (N + 1) (Nat.succ_pos N)
-          rw [hsub]; nlinarith
-        rw [hdecomp, hv_add_of_lt (by rw [h1]; exact h2), h1]
-    have hxz_sum : x * z =
-        ∑ ij : Fin b.dim × Fin b.dim,
-          (b.basis.repr x ij.1 * b.basis.repr z ij.2) • b.gen ^ ((ij.1 : ℕ) + (ij.2 : ℕ)) := by
-      have hx_eq : x = ∑ i : Fin b.dim, b.basis.repr x i • b.gen ^ (i : ℕ) := by
-        simpa [b.basis_eq_pow] using (b.basis.sum_repr x).symm
-      have hz_eq : z = ∑ j : Fin b.dim, b.basis.repr z j • b.gen ^ (j : ℕ) := by
-        simpa [b.basis_eq_pow] using (b.basis.sum_repr z).symm
-      conv_lhs => rw [hx_eq, hz_eq]
-      exact sum_mul_sum_pow (fun i => b.basis.repr x i) (fun j => b.basis.repr z j) b.gen
-    rw [hxz_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ (i₀, j₀))]
-    have hrest_gt : vFun x + vFun z <
-        vFun (∑ ij ∈ Finset.univ.erase (i₀, j₀),
-          (b.basis.repr x ij.1 * b.basis.repr z ij.2) • b.gen ^ ((ij.1 : ℕ) + (ij.2 : ℕ))) := by
-      have hB : vFun x + vFun z =
-          ((((p : ℤ) * (b.basis.repr x i₀).order - (i₀ : ℤ) * (m : ℤ)) +
-            ((p : ℤ) * (b.basis.repr z j₀).order - (j₀ : ℤ) * (m : ℤ)) : ℤ) : WithTop ℤ) := by
-        rw [hi₀_eq, hj₀_eq]
-        simp [term, hci₀, hdj₀]
-      rw [hB]
-      refine hv_sum_lt (Finset.univ.erase (i₀, j₀))
-        (fun ij => (b.basis.repr x ij.1 * b.basis.repr z ij.2) • b.gen ^ ((ij.1 : ℕ) + (ij.2 : ℕ)))
-        (((p : ℤ) * (b.basis.repr x i₀).order - (i₀ : ℤ) * (m : ℤ)) +
-          ((p : ℤ) * (b.basis.repr z j₀).order - (j₀ : ℤ) * (m : ℤ))) ?_
-      intro ij hij
-      rw [← hB]
-      have hne : ij ≠ (i₀, j₀) := Finset.ne_of_mem_erase hij
-      have hlt_sum : vFun x + vFun z < term x ij.1 + term z ij.2 := by
-        have hle1 : vFun x ≤ term x ij.1 := Finset.inf_le (Finset.mem_univ ij.1)
-        have hle2 : vFun z ≤ term z ij.2 := Finset.inf_le (Finset.mem_univ ij.2)
-        have hxfin : vFun x ≠ ⊤ := by rw [hi₀_eq]; exact hi₀_top
-        have hzfin : vFun z ≠ ⊤ := by rw [hj₀_eq]; exact hj₀_top
-        by_cases h1 : ij.1 = i₀
-        · have h2 : ij.2 ≠ j₀ := fun h2 => hne (Prod.ext h1 h2)
-          have hlt2 : vFun z < term z ij.2 := hj₀_strict ij.2 h2
-          rw [h1, ← hi₀_eq]
-          exact WithTop.add_lt_add_left hxfin hlt2
-        · have hlt1 : vFun x < term x ij.1 := hi₀_strict ij.1 h1
-          exact WithTop.add_lt_add_of_lt_of_le hzfin hlt1 hle2
-      exact lt_of_lt_of_le hlt_sum (hpair_val ij.1 ij.2)
-    rw [hv_add_of_lt (by rw [hlead]; exact hrest_gt), hlead]
-  exact AddValuation.of vFun hv_zero hv_one hv_add hv_mul
+lemma degree_X_add_C_lt (p N : ℕ) [hp : Fact p.Prime] :
+    (Polynomial.X + Polynomial.C (cElem p N)).degree < (p : WithBot ℕ) := by
+  have hp2 : 2 ≤ p := two_le_prime p
+  have h1 : (Polynomial.X + Polynomial.C (cElem p N)).degree ≤ ((1 : ℕ) : WithBot ℕ) := by
+    refine le_trans (Polynomial.degree_add_le _ _) (max_le Polynomial.degree_X_le ?_)
+    exact le_trans Polynomial.degree_C_le (by simp)
+  exact lt_of_le_of_lt h1 (Nat.cast_lt.mpr (by omega))
 
-end OMA.P234395
+lemma polyF_monic (p N : ℕ) [hp : Fact p.Prime] : (polyF p N).Monic := by
+  rw [polyF_eq_sub]
+  exact Polynomial.monic_X_pow_sub (degree_X_add_C_lt p N)
 
-set_option maxHeartbeats 400000 in
-open OMA.S_mo_234395 OMA.P234395 Polynomial in
-theorem OMA.solution : type_of% @OMA.S_mo_234395.main := by
-  classical
-  intro p _ N
-  let k := N + 1
-  let m := p * k - 1
-  have hk_pos : 0 < k := Nat.succ_pos N
-  have hm_pos : 0 < m := m_pos p k hk_pos
-  have hm_ndvd : ¬ p ∣ m := m_not_dvd p k hk_pos
-  have : Fact (Irreducible (asPoly p m)) := ⟨asPoly_irreducible p hm_pos hm_ndvd⟩
-  let L := AdjoinRoot (asPoly p m)
-  let : Field L := inferInstance
-  let v : AddValuation L (WithTop ℤ) := asValuation (p := p) (N := N)
-  let b : PowerBasis (K p) L := AdjoinRoot.powerBasis (asPoly_ne_zero p m)
-  have hdim : b.dim = p := asPoly_natDegree p m
-  have hv_def : ∀ x : L, v x = Finset.univ.inf fun i : Fin b.dim =>
-      if b.basis.repr x i = 0 then ⊤
-      else (((p : ℤ) * (b.basis.repr x i).order - (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ) :=
-    fun _ => rfl
-  have hv_smul_gen : ∀ (c : K p) (i : Fin b.dim),
-      v (c • b.gen ^ (i : ℕ)) =
-        if c = 0 then ⊤ else (((p : ℤ) * c.order - (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ) := by
-    intro c i
-    have hrepr : ∀ j : Fin b.dim, b.basis.repr (c • b.gen ^ (i : ℕ)) j = if j = i then c else 0 := by
-      intro j
-      have hbg : b.gen ^ (i : ℕ) = b.basis i := (b.basis_eq_pow i).symm
-      rw [hbg, map_smul, b.basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-      by_cases hji : j = i
-      · subst hji; simp
-      · simp [Ne.symm hji, hji]
-    by_cases hc : c = 0
-    · subst hc; simp
-    · rw [if_neg hc]
-      apply le_antisymm
-      · have hle : v (c • b.gen ^ (i : ℕ)) ≤
-            if b.basis.repr (c • b.gen ^ (i : ℕ)) i = 0 then ⊤
-            else (((p : ℤ) * (b.basis.repr (c • b.gen ^ (i : ℕ)) i).order -
-              (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ) := by
-          rw [hv_def]
-          exact Finset.inf_le (Finset.mem_univ i)
-        have hi_eq : (if b.basis.repr (c • b.gen ^ (i : ℕ)) i = 0 then ⊤
-            else (((p : ℤ) * (b.basis.repr (c • b.gen ^ (i : ℕ)) i).order -
-              (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ)) =
-            (((p : ℤ) * c.order - (i : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ) := by
-          simp only [hrepr, ↓reduceIte, if_neg hc]
-        exact hi_eq ▸ hle
-      · rw [hv_def, Finset.le_inf_iff]
-        intro j _
-        by_cases hji : j = i
-        · subst hji
-          simp only [hrepr, ↓reduceIte, if_neg hc, le_refl]
-        · simp only [hrepr, if_neg hji, ↓reduceIte, le_top]
-  have hfinrank : Module.finrank (K p) L = p := by
-    rw [b.finrank, hdim]
-  have hpos_p : 0 < b.dim := by rw [hdim]; exact (Fact.out : p.Prime).pos
-  have h1lt_p : 1 < b.dim := by rw [hdim]; exact (Fact.out : p.Prime).one_lt
-  let π : L := (tPow p (k : ℤ)) • b.gen
-  have hv_pi : v π = ((1 : ℤ) : WithTop ℤ) := by
-    have hpi : π = (tPow p (k : ℤ)) • b.gen ^ ((⟨1, h1lt_p⟩ : Fin b.dim) : ℕ) := by simp [π]
-    rw [hpi, hv_smul_gen, if_neg (tPow_ne_zero p _), tPow_order]
-    change (((p : ℤ) * (k : ℤ) - (1 : ℤ) * (m : ℤ) : ℤ) : WithTop ℤ) = ((1 : ℤ) : WithTop ℤ)
-    congr 1
-    have h1 : 1 ≤ p * k := by have := (Fact.out : p.Prime).two_le; nlinarith
+lemma polyF_natDegree (p N : ℕ) [hp : Fact p.Prime] : (polyF p N).natDegree = p := by
+  rw [polyF_eq_sub]
+  have hdeg : (Polynomial.X + Polynomial.C (cElem p N)).degree < (Polynomial.X ^ p : Polynomial (K p)).degree := by
+    rw [Polynomial.degree_X_pow]
+    exact degree_X_add_C_lt p N
+  have h := Polynomial.degree_sub_eq_left_of_degree_lt hdeg
+  rw [Polynomial.degree_X_pow] at h
+  have hne : Polynomial.X ^ p - (Polynomial.X + Polynomial.C (cElem p N)) ≠ 0 :=
+    (Polynomial.monic_X_pow_sub (degree_X_add_C_lt p N)).ne_zero
+  rw [Polynomial.degree_eq_natDegree hne, Nat.cast_inj] at h
+  exact h
+
+noncomputable def vK (p : ℕ) [Fact p.Prime] : AddValuation (K p) (WithTop ℤ) :=
+  HahnSeries.addVal ℤ (ZMod p)
+
+def shiftInt (p N : ℕ) (k z : ℤ) : ℤ :=
+  (p : ℤ) * z - k * (mVal p N : ℤ)
+
+lemma shiftInt_strictMono (p N : ℕ) [hp : Fact p.Prime] (k : ℤ) :
+    StrictMono (shiftInt p N k) := by
+  intro a b hab
+  have hp0 : (0 : ℤ) < p := Int.natCast_pos.mpr hp.out.pos
+  unfold shiftInt
+  nlinarith
+
+noncomputable def valTerm (p N : ℕ) [Fact p.Prime] (k : ℤ) (r : K p) : WithTop ℤ :=
+  WithTop.map (shiftInt p N k) (vK p r)
+
+lemma valTerm_zero (p N : ℕ) [Fact p.Prime] (k : ℤ) : valTerm p N k 0 = ⊤ := by
+  simp [valTerm]
+
+lemma valTerm_ne_zero (p N : ℕ) [Fact p.Prime] (k : ℤ) {r : K p} (hr : r ≠ 0) :
+    valTerm p N k r = ((shiftInt p N k r.order : ℤ) : WithTop ℤ) := by
+  simp [valTerm, vK, HahnSeries.addVal_apply_of_ne hr]
+
+lemma valTerm_eq_top_iff (p N : ℕ) [Fact p.Prime] (k : ℤ) (r : K p) :
+    valTerm p N k r = ⊤ ↔ r = 0 := by
+  by_cases hr : r = 0
+  · simp [hr, valTerm_zero]
+  · simp [hr, valTerm_ne_zero p N k hr]
+
+lemma valTerm_le_valTerm_iff (p N : ℕ) [Fact p.Prime] (k : ℤ) (r₁ r₂ : K p) :
+    valTerm p N k r₁ ≤ valTerm p N k r₂ ↔ vK p r₁ ≤ vK p r₂ := by
+  cases h₁ : vK p r₁ with
+  | top => cases h₂ : vK p r₂ <;> simp [valTerm, h₁, h₂]
+  | coe a => cases h₂ : vK p r₂ with
+    | top => simp [valTerm, h₁, h₂]
+    | coe b => simp [valTerm, h₁, h₂, (shiftInt_strictMono p N k).le_iff_le]
+
+lemma valTerm_lt_valTerm_iff (p N : ℕ) [Fact p.Prime] (k : ℤ) (r₁ r₂ : K p) :
+    valTerm p N k r₁ < valTerm p N k r₂ ↔ vK p r₁ < vK p r₂ := by
+  cases h₁ : vK p r₁ with
+  | top => cases h₂ : vK p r₂ <;> simp [valTerm, h₁, h₂]
+  | coe a => cases h₂ : vK p r₂ with
+    | top => simp [valTerm, h₁, h₂]
+    | coe b => simp [valTerm, h₁, h₂, (shiftInt_strictMono p N k).lt_iff_lt]
+
+lemma valTerm_add (p N : ℕ) [Fact p.Prime] (k : ℤ) (r₁ r₂ : K p) :
+    min (valTerm p N k r₁) (valTerm p N k r₂) ≤ valTerm p N k (r₁ + r₂) := by
+  rcases le_total (vK p r₁) (vK p r₂) with hle | hle
+  · have hm : min (valTerm p N k r₁) (valTerm p N k r₂) = valTerm p N k r₁ :=
+      min_eq_left ((valTerm_le_valTerm_iff p N k r₁ r₂).mpr hle)
+    rw [hm, valTerm_le_valTerm_iff]
+    exact le_trans (le_min le_rfl hle) ((vK p).map_add r₁ r₂)
+  · have hm : min (valTerm p N k r₁) (valTerm p N k r₂) = valTerm p N k r₂ :=
+      min_eq_right ((valTerm_le_valTerm_iff p N k r₂ r₁).mpr hle)
+    rw [hm, valTerm_le_valTerm_iff]
+    exact le_trans (le_min hle le_rfl) ((vK p).map_add r₁ r₂)
+
+lemma valTerm_le_add (p N : ℕ) [Fact p.Prime] (k : ℤ) {g : WithTop ℤ} {r₁ r₂ : K p}
+    (h₁ : g ≤ valTerm p N k r₁) (h₂ : g ≤ valTerm p N k r₂) : g ≤ valTerm p N k (r₁ + r₂) :=
+  le_trans (le_min h₁ h₂) (valTerm_add p N k r₁ r₂)
+
+lemma valTerm_lt_add (p N : ℕ) [Fact p.Prime] (k : ℤ) {g : WithTop ℤ} {r₁ r₂ : K p}
+    (h₁ : g < valTerm p N k r₁) (h₂ : g < valTerm p N k r₂) : g < valTerm p N k (r₁ + r₂) :=
+  lt_of_lt_of_le (lt_min h₁ h₂) (valTerm_add p N k r₁ r₂)
+
+lemma valTerm_lt_sum (p N : ℕ) [Fact p.Prime] (k : ℤ) {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {f : ι → K p} {g : WithTop ℤ} (hg : g < ⊤)
+    (hf : ∀ i ∈ s, g < valTerm p N k (f i)) : g < valTerm p N k (∑ i ∈ s, f i) := by
+  induction s using Finset.induction_on with
+  | empty => simpa [valTerm_zero] using hg
+  | @insert a s has ih =>
+    rw [Finset.sum_insert has]
+    exact valTerm_lt_add p N k (hf a (Finset.mem_insert_self a s))
+      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
+
+lemma valTerm_add_eq_of_lt (p N : ℕ) [Fact p.Prime] (k : ℤ) {r₁ r₂ : K p}
+    (h : valTerm p N k r₁ < valTerm p N k r₂) :
+    valTerm p N k (r₁ + r₂) = valTerm p N k r₁ := by
+  have hv : vK p r₁ < vK p r₂ := (valTerm_lt_valTerm_iff p N k r₁ r₂).mp h
+  have heq := (vK p).map_add_eq_of_lt_left hv
+  simp [valTerm, heq]
+
+lemma valTerm_mul (p N : ℕ) [Fact p.Prime] (k₁ k₂ : ℤ) (r₁ r₂ : K p) :
+    valTerm p N (k₁ + k₂) (r₁ * r₂) = valTerm p N k₁ r₁ + valTerm p N k₂ r₂ := by
+  by_cases h₁ : r₁ = 0
+  · simp [h₁, valTerm_zero]
+  by_cases h₂ : r₂ = 0
+  · simp [h₂, valTerm_zero]
+  have h₁₂ : r₁ * r₂ ≠ 0 := mul_ne_zero h₁ h₂
+  rw [valTerm_ne_zero p N (k₁ + k₂) h₁₂, valTerm_ne_zero p N k₁ h₁, valTerm_ne_zero p N k₂ h₂]
+  rw [← WithTop.coe_add, WithTop.coe_eq_coe, HahnSeries.order_mul h₁ h₂]
+  unfold shiftInt
+  ring
+
+lemma valTerm_mul_cElem (p N : ℕ) [hp : Fact p.Prime] (k : ℤ) (r : K p) :
+    valTerm p N k (r * cElem p N) = valTerm p N (k + p) r := by
+  by_cases hr : r = 0
+  · simp [hr, valTerm_zero]
+  have hrc : r * cElem p N ≠ 0 := mul_ne_zero hr (cElem_ne_zero p N)
+  rw [valTerm_ne_zero p N k hrc, valTerm_ne_zero p N (k + p) hr]
+  rw [WithTop.coe_eq_coe, HahnSeries.order_mul hr (cElem_ne_zero p N), cElem_order p N]
+  unfold shiftInt
+  ring
+
+lemma valTerm_eq_iff_index_eq (p N : ℕ) [hp : Fact p.Prime] {i j : ℕ}
+    (hi : i < p) (hj : j < p) {r₁ r₂ : K p} (hr₁ : r₁ ≠ 0) (hr₂ : r₂ ≠ 0)
+    (heq : valTerm p N i r₁ = valTerm p N j r₂) : i = j := by
+  rw [valTerm_ne_zero p N i hr₁, valTerm_ne_zero p N j hr₂, WithTop.coe_eq_coe] at heq
+  unfold shiftInt at heq
+  have hm := mVal_add_one p N
+  have hmul : (i : ℤ) - j = (p : ℤ) * (((i : ℤ) - j) * ((N : ℤ) + 1) - (r₁.order - r₂.order)) := by
+    nlinarith
+  set q : ℤ := ((i : ℤ) - j) * ((N : ℤ) + 1) - (r₁.order - r₂.order)
+  rcases lt_trichotomy q 0 with hq | hq | hq
+  · have : (p : ℤ) * q ≤ -(p : ℤ) := by nlinarith [two_le_prime p]
     omega
-  have hv_alg : ∀ x : K p, x ≠ 0 →
-      v (algebraMap (K p) L x) = (((p : ℤ) * x.order : ℤ) : WithTop ℤ) := by
-    intro x hx
-    have halg : algebraMap (K p) L x = x • b.gen ^ ((⟨0, hpos_p⟩ : Fin b.dim) : ℕ) := by
-      simp [Algebra.smul_def]
-    rw [halg, hv_smul_gen, if_neg hx]
-    simp
-  have hn_gt : N < p * k := by
-    have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
-    have hmul : 2 * k ≤ p * k := Nat.mul_le_mul_right k hp2
+  · rw [hq, mul_zero] at hmul
     omega
-  have : CharP (K p) p := charP_K p
-  have : CharP L p := charP_of_injective_algebraMap (algebraMap (K p) L).injective p
-  have hroot_y : b.gen ^ p - b.gen = algebraMap (K p) L (tPow p (-(m : ℤ))) := by
-    have hroot : aeval b.gen (asPoly p m) = 0 := by
-      change aeval (AdjoinRoot.root (asPoly p m)) (asPoly p m) = 0
-      rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
-    simp only [asPoly, map_sub, map_pow, aeval_X, aeval_C] at hroot
-    exact sub_eq_zero.mp hroot
-  have hshift_eval : ∀ c : ℤ, aeval (b.gen + (c : L)) (asPoly p m) = 0 := by
-    intro c
-    simp only [asPoly, map_sub, map_pow, aeval_X, aeval_C]
-    rw [add_pow_char]
-    have hcp : (c : L) ^ p = (c : L) := by
-      have hcast : (c : L) = (ZMod.castHom (dvd_refl p) L) (c : ZMod p) := by
-        simp
-      rw [hcast, ← map_pow, ZMod.pow_card]
-    rw [hcp]
-    calc b.gen ^ p + (c : L) - (b.gen + (c : L)) - algebraMap (K p) L (tPow p (-(m : ℤ)))
-        = (b.gen ^ p - b.gen) - algebraMap (K p) L (tPow p (-(m : ℤ))) := by ring
-      _ = 0 := sub_eq_zero.mpr hroot_y
-  have h1eval : eval₂ (Algebra.ofId (K p) L).toRingHom (b.gen + 1) (asPoly p m) = 0 := by
-    simpa [aeval_def] using hshift_eval 1
-  have hm1eval : eval₂ (Algebra.ofId (K p) L).toRingHom (b.gen - 1) (asPoly p m) = 0 := by
-    simpa [aeval_def, sub_eq_add_neg] using hshift_eval (-1)
-  let σHom : L →ₐ[K p] L :=
-    AdjoinRoot.liftAlgHom (asPoly p m) (Algebra.ofId (K p) L) (b.gen + 1) h1eval
-  let σInv : L →ₐ[K p] L :=
-    AdjoinRoot.liftAlgHom (asPoly p m) (Algebra.ofId (K p) L) (b.gen - 1) hm1eval
-  have hσHom_root : σHom b.gen = b.gen + 1 := AdjoinRoot.lift_root h1eval
-  have hσInv_root : σInv b.gen = b.gen - 1 := AdjoinRoot.lift_root hm1eval
-  let σ : L ≃ₐ[K p] L := AlgEquiv.ofAlgHom σHom σInv
-    (AdjoinRoot.algHom_ext (by
-      change σHom (σInv b.gen) = b.gen
-      rw [hσInv_root, map_sub, hσHom_root, map_one, add_sub_cancel_right]))
-    (AdjoinRoot.algHom_ext (by
-      change σInv (σHom b.gen) = b.gen
-      rw [hσHom_root, map_add, hσInv_root, map_one, sub_add_cancel]))
-  have hσ_ne : σ ≠ AlgEquiv.refl := by
-    intro heq
-    have hy : σ b.gen = b.gen := congrArg (fun e : L ≃ₐ[K p] L => e b.gen) heq
-    have hy1 : σ b.gen = b.gen + 1 := hσHom_root
-    rw [hy1] at hy
-    have h10 : (1 : L) = 0 := by
-      have : b.gen + 1 = b.gen + 0 := by rw [add_zero]; exact hy
-      exact add_left_cancel this
-    exact one_ne_zero h10
-  have hσ_ram : InRamGroup v (p * k - 1) σ := by
-    intro x hx0
-    have hrepr_bound : ∀ i : Fin b.dim, b.basis.repr x i ≠ 0 →
-        (i : ℤ) * (m : ℤ) ≤ (p : ℤ) * (b.basis.repr x i).order := by
-      intro i hci
-      rw [hv_def, Finset.le_inf_iff] at hx0
-      have h1 := hx0 i (Finset.mem_univ i)
-      simp only [if_neg hci, WithTop.coe_le_coe] at h1
-      linarith
-    have hx_eq : x = ∑ i : Fin b.dim, b.basis.repr x i • b.gen ^ (i : ℕ) := by
-      simpa [b.basis_eq_pow] using (b.basis.sum_repr x).symm
-    have hσy : σ b.gen = b.gen + 1 := hσHom_root
-    have hdiff_eq : σ x - x =
-        ∑ i : Fin b.dim, b.basis.repr x i • ((b.gen + 1) ^ (i : ℕ) - b.gen ^ (i : ℕ)) := by
-      conv_lhs => rw [hx_eq]
-      rw [map_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [map_smul, map_pow, hσy, ← smul_sub]
-    rw [hdiff_eq]
-    have hv_sum_ge : ∀ {ι : Type} (s : Finset ι) (f : ι → L) (B : WithTop ℤ),
-        (∀ a ∈ s, B ≤ v (f a)) → B ≤ v (∑ a ∈ s, f a) := by
-      intro ι s f B
-      classical
-      induction s using Finset.induction_on with
-      | empty => intro _; simp
-      | @insert a s ha ih =>
-        intro h
-        rw [Finset.sum_insert ha]
-        exact le_trans (le_min (h a (Finset.mem_insert_self a s))
-          (ih fun c hc => h c (Finset.mem_insert_of_mem hc))) (v.map_add _ _)
-    apply hv_sum_ge
-    intro i _
-    by_cases hci : b.basis.repr x i = 0
-    · simp [hci]
-    by_cases hi0 : (i : ℕ) = 0
-    · simp [hi0]
-    have hi_pos : 0 < (i : ℕ) := Nat.pos_of_ne_zero hi0
-    have hi_lt : (i : ℕ) < p := by have := i.2; omega
-    have hbi_ge : (i : ℤ) * (k : ℤ) ≤ (b.basis.repr x i).order := by
-      have h1 := hrepr_bound i hci
-      have hm_eq : (m : ℤ) = (p : ℤ) * (k : ℤ) - 1 := by
-        have : 1 ≤ p * k := by have := (Fact.out : p.Prime).two_le; nlinarith
-        omega
-      rw [hm_eq] at h1
-      have h2 : (p : ℤ) * ((i : ℤ) * (k : ℤ) - 1) < (p : ℤ) * (b.basis.repr x i).order := by
+  · have : (p : ℤ) ≤ (p : ℤ) * q := by nlinarith [two_le_prime p]
+    omega
+
+noncomputable abbrev pb (p N : ℕ) [Fact p.Prime] :
+    PowerBasis (K p) (AdjoinRoot (polyF p N)) :=
+  AdjoinRoot.powerBasis' (polyF_monic p N)
+
+lemma pb_dim (p N : ℕ) [hp : Fact p.Prime] : (pb p N).dim = p :=
+  polyF_natDegree p N
+
+lemma pb_basis_nonempty (p N : ℕ) [hp : Fact p.Prime] :
+    (Finset.univ : Finset (Fin (polyF p N).natDegree)).Nonempty := by
+  refine ⟨⟨0, ?_⟩, Finset.mem_univ _⟩
+  rw [polyF_natDegree]
+  exact hp.out.pos
+
+noncomputable def vFun (p N : ℕ) [hp : Fact p.Prime] (x : AdjoinRoot (polyF p N)) : WithTop ℤ :=
+  Finset.univ.inf' (pb_basis_nonempty p N) fun i =>
+    valTerm p N i.val ((pb p N).basis.repr x i)
+
+lemma vFun_zero (p N : ℕ) [hp : Fact p.Prime] : vFun p N 0 = ⊤ := by
+  unfold vFun
+  refine le_antisymm le_top (Finset.le_inf' (pb_basis_nonempty p N) _ fun i _ => ?_)
+  let i' : Fin (pb p N).dim := ⟨i.val, i.isLt⟩
+  change ⊤ ≤ valTerm p N i'.val ((pb p N).basis.repr 0 i')
+  simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply, valTerm_zero, le_refl]
+
+lemma vFun_eq_top_iff (p N : ℕ) [hp : Fact p.Prime] (x : AdjoinRoot (polyF p N)) :
+    vFun p N x = ⊤ ↔ x = 0 := by
+  constructor
+  · intro hx
+    apply (pb p N).basis.repr.injective
+    refine Finsupp.ext fun i => ?_
+    let i' : Fin (polyF p N).natDegree := ⟨i.val, i.isLt⟩
+    have hle : ⊤ ≤ valTerm p N i'.val ((pb p N).basis.repr x i') := by
+      rw [← hx]
+      exact Finset.inf'_le _ (Finset.mem_univ i')
+    have htop : valTerm p N i'.val ((pb p N).basis.repr x i') = ⊤ := le_antisymm le_top hle
+    have h0 := (valTerm_eq_top_iff p N i'.val _).mp htop
+    simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    exact show ((pb p N).basis.repr x) i = 0 from h0
+  · rintro rfl
+    exact vFun_zero p N
+
+lemma repr_algebraMap (p N : ℕ) [hp : Fact p.Prime] (a : K p)
+    (i : Fin (polyF p N).natDegree) :
+    (pb p N).basis.repr (algebraMap (K p) (AdjoinRoot (polyF p N)) a) i =
+      if i.val = 0 then a else 0 := by
+  let i0 : Fin (pb p N).dim := ⟨0, by rw [pb_dim]; exact hp.out.pos⟩
+  let c : Fin (pb p N).dim → K p := fun j => if j = i0 then a else 0
+  have hsum : algebraMap (K p) (AdjoinRoot (polyF p N)) a =
+      ∑ j : Fin (pb p N).dim, c j • (pb p N).basis j := by
+    rw [Finset.sum_eq_single i0]
+    · have hbi0 : (pb p N).basis i0 = 1 := by
+        rw [(pb p N).basis_eq_pow i0]
+        simp [i0]
+      simp [c, hbi0, Algebra.smul_def]
+    · intro j _ hj
+      simp [c, hj]
+    · intro hmem
+      exact absurd (Finset.mem_univ i0) hmem
+  have hrep := congr_fun ((pb p N).basis.repr_sum_self c) ⟨i.val, i.isLt⟩
+  rw [← hsum] at hrep
+  change (pb p N).basis.repr (algebraMap (K p) (AdjoinRoot (polyF p N)) a) ⟨i.val, i.isLt⟩ = _
+  rw [hrep]
+  simp [c, i0, Fin.ext_iff]
+
+lemma vFun_algebraMap (p N : ℕ) [hp : Fact p.Prime] {a : K p} (ha : a ≠ 0) :
+    vFun p N (algebraMap (K p) (AdjoinRoot (polyF p N)) a) =
+      (((p : ℤ) * a.order : ℤ) : WithTop ℤ) := by
+  let i0 : Fin (polyF p N).natDegree := ⟨0, by rw [polyF_natDegree]; exact hp.out.pos⟩
+  have hle : vFun p N (algebraMap (K p) (AdjoinRoot (polyF p N)) a) ≤
+      (((p : ℤ) * a.order : ℤ) : WithTop ℤ) := by
+    have h := Finset.inf'_le (fun i => valTerm p N i.val ((pb p N).basis.repr (algebraMap (K p) _ a) i))
+      (Finset.mem_univ i0)
+    rw [repr_algebraMap p N a i0] at h
+    refine le_trans h ?_
+    simp [i0, valTerm_ne_zero p N 0 ha, shiftInt]
+  have hge : (((p : ℤ) * a.order : ℤ) : WithTop ℤ) ≤
+      vFun p N (algebraMap (K p) (AdjoinRoot (polyF p N)) a) := by
+    refine Finset.le_inf' (pb_basis_nonempty p N) _ fun i _ => ?_
+    rw [repr_algebraMap p N a i]
+    by_cases hi : i.val = 0
+    · simp [hi, valTerm_ne_zero p N 0 ha, shiftInt]
+    · simp [hi, valTerm_zero]
+  exact le_antisymm hle hge
+
+lemma vFun_one (p N : ℕ) [hp : Fact p.Prime] : vFun p N 1 = 0 := by
+  have h := vFun_algebraMap p N (a := (1 : K p)) one_ne_zero
+  rw [map_one, HahnSeries.order_one, mul_zero] at h
+  exact h.trans WithTop.coe_zero
+
+lemma vFun_add (p N : ℕ) [hp : Fact p.Prime] (x y : AdjoinRoot (polyF p N)) :
+    min (vFun p N x) (vFun p N y) ≤ vFun p N (x + y) := by
+  refine Finset.le_inf' (pb_basis_nonempty p N) _ fun i _ => ?_
+  let i' : Fin (pb p N).dim := ⟨i.val, i.isLt⟩
+  change min (vFun p N x) (vFun p N y) ≤ valTerm p N i'.val ((pb p N).basis.repr (x + y) i')
+  rw [map_add, Finsupp.add_apply]
+  exact valTerm_le_add p N i'.val
+    (le_trans (min_le_left _ _) (Finset.inf'_le _ (Finset.mem_univ i)))
+    (le_trans (min_le_right _ _) (Finset.inf'_le _ (Finset.mem_univ i)))
+
+noncomputable def termMul (p N : ℕ) [hp : Fact p.Prime] (a b : K p)
+    (i j k : Fin (polyF p N).natDegree) : K p :=
+  if i.val + j.val < p then
+    if k.val = i.val + j.val then a * b else 0
+  else
+    (if k.val = i.val + j.val - p + 1 then a * b else 0) +
+      (if k.val = i.val + j.val - p then a * b * cElem p N else 0)
+
+lemma root_pow_p_eq (p N : ℕ) [hp : Fact p.Prime] :
+    AdjoinRoot.root (polyF p N) ^ p =
+      AdjoinRoot.root (polyF p N) + algebraMap (K p) (AdjoinRoot (polyF p N)) (cElem p N) := by
+  have h : Polynomial.aeval (AdjoinRoot.root (polyF p N)) (polyF p N) = 0 := by
+    rw [Polynomial.aeval_def, AdjoinRoot.algebraMap_eq]
+    exact AdjoinRoot.eval₂_root (polyF p N)
+  have h' : Polynomial.aeval (AdjoinRoot.root (polyF p N))
+      (Polynomial.X ^ p - Polynomial.X - Polynomial.C (cElem p N)) = 0 := h
+  rw [map_sub, map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C] at h'
+  exact sub_eq_zero.mp (by rw [sub_sub] at h'; exact h')
+
+lemma sum_termMul_smul (p N : ℕ) [hp : Fact p.Prime] (a b : K p)
+    (i j : Fin (polyF p N).natDegree) :
+    ∑ k : Fin (polyF p N).natDegree, (termMul p N a b i j k) • (pb p N).basis k =
+      (a * b) • (AdjoinRoot.root (polyF p N)) ^ (i.val + j.val) := by
+  have hd : (polyF p N).natDegree = p := polyF_natDegree p N
+  have hi : i.val < p := lt_of_lt_of_eq i.isLt hd
+  have hj : j.val < p := lt_of_lt_of_eq j.isLt hd
+  by_cases hlt : i.val + j.val < p
+  · let k0 : Fin (polyF p N).natDegree :=
+      ⟨i.val + j.val, lt_of_lt_of_eq hlt hd.symm⟩
+    have hsum : ∑ k : Fin (polyF p N).natDegree, (termMul p N a b i j k) • (pb p N).basis k =
+        (a * b) • (pb p N).basis k0 := by
+      rw [Finset.sum_eq_single k0]
+      · simp [termMul, hlt, k0]
+      · intro k _ hk
+        have hne : k.val ≠ i.val + j.val := by
+          intro h
+          apply hk
+          exact Fin.ext h
+        simp [termMul, hlt, hne]
+      · intro hmem
+        exact absurd (Finset.mem_univ k0) hmem
+    rw [hsum, (pb p N).basis_eq_pow k0]
+    rfl
+  · have hp2 : 2 ≤ p := two_le_prime p
+    have hge : p ≤ i.val + j.val := Nat.le_of_not_lt hlt
+    have hr_lt : i.val + j.val - p + 1 < p := by omega
+    have hr0_lt : i.val + j.val - p < p := by omega
+    let k1 : Fin (polyF p N).natDegree :=
+      ⟨i.val + j.val - p + 1, lt_of_lt_of_eq hr_lt hd.symm⟩
+    let k0 : Fin (polyF p N).natDegree :=
+      ⟨i.val + j.val - p, lt_of_lt_of_eq hr0_lt hd.symm⟩
+    have hterm : ∀ k : Fin (polyF p N).natDegree,
+        (termMul p N a b i j k) • (pb p N).basis k =
+          (if k = k1 then (a * b) • (pb p N).basis k else 0) +
+            (if k = k0 then (a * b * cElem p N) • (pb p N).basis k else 0) := by
+      intro k
+      unfold termMul
+      rw [if_neg hlt]
+      have hk1 : k.val = i.val + j.val - p + 1 ↔ k = k1 := by simp [k1, Fin.ext_iff]
+      have hk0 : k.val = i.val + j.val - p ↔ k = k0 := by simp [k0, Fin.ext_iff]
+      simp_rw [hk1, hk0]
+      rw [add_smul]
+      split_ifs <;> simp
+    simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [(pb p N).basis_eq_pow k1, (pb p N).basis_eq_pow k0]
+    simp only [pb, AdjoinRoot.powerBasis'_gen, k1, k0]
+    have hexp : i.val + j.val = (i.val + j.val - p) + p := by omega
+    conv_rhs => rw [hexp, pow_add, root_pow_p_eq p N]
+    simp only [Algebra.smul_def, map_mul, mul_add, mul_assoc, pow_add, pow_one]
+    ring
+
+lemma repr_mul_eq (p N : ℕ) [hp : Fact p.Prime] (x y : AdjoinRoot (polyF p N))
+    (k : Fin (polyF p N).natDegree) :
+    (pb p N).basis.repr (x * y) k =
+      ∑ ij : Fin (polyF p N).natDegree × Fin (polyF p N).natDegree,
+        termMul p N ((pb p N).basis.repr x ij.1) ((pb p N).basis.repr y ij.2) ij.1 ij.2 k := by
+  have hx : x = ∑ i : Fin (pb p N).dim, ((pb p N).basis.repr x i) • (pb p N).basis i :=
+    ((pb p N).basis.sum_repr x).symm
+  have hy : y = ∑ j : Fin (pb p N).dim, ((pb p N).basis.repr y j) • (pb p N).basis j :=
+    ((pb p N).basis.sum_repr y).symm
+  let w : Fin (pb p N).dim → K p := fun k' =>
+    ∑ ij : Fin (pb p N).dim × Fin (pb p N).dim,
+      termMul p N ((pb p N).basis.repr x ij.1) ((pb p N).basis.repr y ij.2)
+        ⟨ij.1.val, ij.1.isLt⟩ ⟨ij.2.val, ij.2.isLt⟩ ⟨k'.val, k'.isLt⟩
+  have hxy : x * y = ∑ k' : Fin (pb p N).dim, w k' • (pb p N).basis k' := by
+    conv_lhs => rw [hx, hy]
+    rw [Finset.sum_mul]
+    simp_rw [Finset.mul_sum]
+    rw [← Fintype.sum_prod_type']
+    have hprod : ∀ ij : Fin (pb p N).dim × Fin (pb p N).dim,
+        ((pb p N).basis.repr x ij.1 • (pb p N).basis ij.1) *
+          ((pb p N).basis.repr y ij.2 • (pb p N).basis ij.2) =
+        ∑ k' : Fin (pb p N).dim,
+          (termMul p N ((pb p N).basis.repr x ij.1) ((pb p N).basis.repr y ij.2)
+            ⟨ij.1.val, ij.1.isLt⟩ ⟨ij.2.val, ij.2.isLt⟩ ⟨k'.val, k'.isLt⟩) •
+            (pb p N).basis k' := by
+      intro ij
+      have hsum := sum_termMul_smul p N ((pb p N).basis.repr x ij.1)
+        ((pb p N).basis.repr y ij.2) ⟨ij.1.val, ij.1.isLt⟩ ⟨ij.2.val, ij.2.isLt⟩
+      have hsum' : ∑ k' : Fin (pb p N).dim,
+          (termMul p N ((pb p N).basis.repr x ij.1) ((pb p N).basis.repr y ij.2)
+            ⟨ij.1.val, ij.1.isLt⟩ ⟨ij.2.val, ij.2.isLt⟩ ⟨k'.val, k'.isLt⟩) •
+            (pb p N).basis k' =
+          ((pb p N).basis.repr x ij.1 * (pb p N).basis.repr y ij.2) •
+            AdjoinRoot.root (polyF p N) ^ (ij.1.val + ij.2.val) := hsum
+      rw [hsum', (pb p N).basis_eq_pow ij.1, (pb p N).basis_eq_pow ij.2]
+      simp only [AdjoinRoot.powerBasis'_gen, Algebra.smul_def, map_mul, pow_add]
+      ring
+    simp_rw [hprod]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k' _ => ?_
+    rw [← Finset.sum_smul]
+  have hrep := congr_fun ((pb p N).basis.repr_sum_self w) ⟨k.val, k.isLt⟩
+  rw [← hxy] at hrep
+  exact hrep
+
+lemma termMul_valTerm_ge (p N : ℕ) [hp : Fact p.Prime] (a b : K p)
+    (i j k : Fin (polyF p N).natDegree) :
+    valTerm p N i.val a + valTerm p N j.val b ≤ valTerm p N k.val (termMul p N a b i j k) := by
+  unfold termMul
+  by_cases hlt : i.val + j.val < p
+  · rw [if_pos hlt]
+    by_cases hk : k.val = i.val + j.val
+    · rw [if_pos hk, hk, Nat.cast_add, valTerm_mul]
+    · rw [if_neg hk, valTerm_zero]
+      exact le_top
+  · rw [if_neg hlt]
+    have hp2 : 2 ≤ p := two_le_prime p
+    have hge : p ≤ i.val + j.val := Nat.le_of_not_lt hlt
+    refine valTerm_le_add p N k.val ?_ ?_
+    · by_cases hk1 : k.val = i.val + j.val - p + 1
+      · rw [if_pos hk1]
+        by_cases ha : a = 0
+        · simp [ha, valTerm_zero]
+        by_cases hb : b = 0
+        · simp [hb, valTerm_zero]
+        have hmul : valTerm p N (i.val + j.val) (a * b) =
+            valTerm p N i.val a + valTerm p N j.val b :=
+          valTerm_mul p N i.val j.val a b
+        rw [← hmul, valTerm_ne_zero p N k.val (mul_ne_zero ha hb),
+          valTerm_ne_zero p N (i.val + j.val) (mul_ne_zero ha hb), WithTop.coe_le_coe]
+        unfold shiftInt
+        have hm1 : 1 ≤ (mVal p N : ℤ) := by exact_mod_cast one_le_mVal p N
+        have hk_le : (k.val : ℤ) ≤ (i.val : ℤ) + j.val := by omega
         nlinarith
-      have hp_pos : (0 : ℤ) < (p : ℤ) := by exact_mod_cast (Fact.out : p.Prime).pos
-      have h3 : (i : ℤ) * (k : ℤ) - 1 < (b.basis.repr x i).order := by nlinarith
-      omega
-    have hbinom : (b.gen + 1) ^ (i : ℕ) - b.gen ^ (i : ℕ) =
-        ∑ j ∈ Finset.range (i : ℕ), ((Nat.choose (i : ℕ) j : K p)) • b.gen ^ j := by
-      rw [add_pow, Finset.sum_range_succ, Nat.choose_self, Nat.cast_one, mul_one, Nat.sub_self,
-        pow_zero, mul_one, add_sub_cancel_right]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [one_pow, mul_one, Algebra.smul_def, map_natCast, mul_comm]
-    rw [hbinom, Finset.smul_sum]
-    apply hv_sum_ge
-    intro j hj
-    rw [Finset.mem_range] at hj
-    have hj_lt : j < b.dim := lt_trans hj i.2
-    let jfin : Fin b.dim := ⟨j, hj_lt⟩
-    rw [smul_smul]
-    change (((p * k - 1 + 1 : ℕ) : ℤ) : WithTop ℤ) ≤
-      v ((b.basis.repr x i * (Nat.choose (i : ℕ) j : K p)) • b.gen ^ (jfin : ℕ))
-    rw [hv_smul_gen]
-    by_cases hprod : b.basis.repr x i * (Nat.choose (i : ℕ) j : K p) = 0
-    · simp [hprod]
-    · rw [if_neg hprod, WithTop.coe_le_coe]
-      have hnat_ne : (Nat.choose (i : ℕ) j : K p) ≠ 0 := by
-        intro h0; exact hprod (by simp [h0])
-      have hnat_ord : ((Nat.choose (i : ℕ) j : K p)).order = 0 := by
-        have h1 : (Nat.choose (i : ℕ) j : K p) =
-            HahnSeries.single (0 : ℤ) ((Nat.choose (i : ℕ) j : ZMod p)) :=
-          natCast_eq_single p _
-        rw [h1]
-        have hnz : (Nat.choose (i : ℕ) j : ZMod p) ≠ 0 := by
-          intro h0; exact hnat_ne (by rw [h1, h0]; simp)
-        exact HahnSeries.order_single hnz
-      rw [HahnSeries.order_mul hci hnat_ne, hnat_ord, add_zero]
-      have h1 : 1 ≤ p * k := by have := (Fact.out : p.Prime).two_le; nlinarith
-      have hm_eq : (m : ℤ) = (p : ℤ) * (k : ℤ) - 1 := by omega
-      have hpk_eq : (((p * k - 1 + 1 : ℕ) : ℤ)) = (p : ℤ) * (k : ℤ) := by omega
-      rw [hpk_eq]
-      have hge1 : (p : ℤ) * (b.basis.repr x i).order - (j : ℤ) * (m : ℤ) ≥
-          (i : ℤ) + ((i : ℤ) - (j : ℤ)) * (m : ℤ) := by
-        rw [hm_eq]; nlinarith
-      have hjlt_z : (j : ℤ) < (i : ℤ) := by exact_mod_cast hj
+      · rw [if_neg hk1, valTerm_zero]
+        exact le_top
+    · by_cases hk0 : k.val = i.val + j.val - p
+      · rw [if_pos hk0, valTerm_mul_cElem]
+        have hsum_k : (k.val : ℤ) + p = (i.val : ℤ) + j.val := by omega
+        rw [hsum_k, valTerm_mul]
+      · rw [if_neg hk0, valTerm_zero]
+        exact le_top
+
+lemma termMul_valTerm_gt_of_ne (p N : ℕ) [hp : Fact p.Prime] (a b : K p)
+    (i j k : Fin (polyF p N).natDegree) (hk : k.val ≠ (i.val + j.val) % p)
+    (ha : a ≠ 0) (hb : b ≠ 0) :
+    valTerm p N i.val a + valTerm p N j.val b < valTerm p N k.val (termMul p N a b i j k) := by
+  have hd : (polyF p N).natDegree = p := polyF_natDegree p N
+  have hi : i.val < p := lt_of_lt_of_eq i.isLt hd
+  have hj : j.val < p := lt_of_lt_of_eq j.isLt hd
+  unfold termMul
+  by_cases hlt : i.val + j.val < p
+  · rw [if_pos hlt]
+    have hk' : k.val ≠ i.val + j.val := by
+      rwa [Nat.mod_eq_of_lt hlt] at hk
+    rw [if_neg hk', valTerm_zero, valTerm_ne_zero p N i.val ha, valTerm_ne_zero p N j.val hb,
+      ← WithTop.coe_add]
+    exact WithTop.coe_lt_top _
+  · rw [if_neg hlt]
+    have hge : p ≤ i.val + j.val := Nat.le_of_not_lt hlt
+    have hmod : (i.val + j.val) % p = i.val + j.val - p := by
+      rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
+    have hk0 : k.val ≠ i.val + j.val - p := by rwa [← hmod]
+    rw [if_neg hk0, add_zero]
+    by_cases hk1 : k.val = i.val + j.val - p + 1
+    · rw [if_pos hk1]
+      have hmul : valTerm p N (i.val + j.val) (a * b) =
+          valTerm p N i.val a + valTerm p N j.val b :=
+        valTerm_mul p N i.val j.val a b
+      rw [← hmul, valTerm_ne_zero p N k.val (mul_ne_zero ha hb),
+        valTerm_ne_zero p N (i.val + j.val) (mul_ne_zero ha hb), WithTop.coe_lt_coe]
+      unfold shiftInt
+      have hp2 : 2 ≤ p := two_le_prime p
+      have hm1 : 1 ≤ (mVal p N : ℤ) := by exact_mod_cast one_le_mVal p N
+      have hk_lt : (k.val : ℤ) < (i.val : ℤ) + j.val := by omega
       nlinarith
-  have hram_triv : ∀ τ : L ≃ₐ[K p] L, InRamGroup v (p * k) τ → τ = AlgEquiv.refl := by
-    intro τ hτ
-    have hτy_root : (τ b.gen) ^ p - τ b.gen = algebraMap (K p) L (tPow p (-(m : ℤ))) := by
-      have h1 := congrArg τ hroot_y
-      simpa [map_sub, map_pow, AlgEquiv.commutes] using h1
-    let δ : L := τ b.gen - b.gen
-    have hδ_poly : δ ^ p - δ = 0 := by
-      have hsub : (τ b.gen - b.gen) ^ p = (τ b.gen) ^ p - b.gen ^ p := sub_pow_char _ _
-      calc δ ^ p - δ = ((τ b.gen) ^ p - b.gen ^ p) - (τ b.gen - b.gen) := by rw [hsub]
-        _ = ((τ b.gen) ^ p - τ b.gen) - (b.gen ^ p - b.gen) := by ring
-        _ = 0 := by rw [hτy_root, hroot_y, sub_self]
-    have hδ_zmod : ∃ c : ZMod p, δ = (c.val : L) := by
-      let q : Polynomial L := X ^ p - X
-      have hq_prod : q = ∏ c : ZMod p, (X - C (c.val : L)) := by
-        have hdiv : (∏ c : ZMod p, (X - C (c.val : L))) ∣ q := by
-          refine Finset.prod_dvd_of_coprime ?_ ?_
-          · intro c₁ _ c₂ _ hne
-            apply Polynomial.isCoprime_X_sub_C_of_isUnit_sub
-            rw [isUnit_iff_ne_zero, sub_ne_zero]
-            intro heq
-            have h1 : (ZMod.castHom (dvd_refl p) L) c₁ = (ZMod.castHom (dvd_refl p) L) c₂ := by
-              have hc1 : (c₁.val : ZMod p) = c₁ := ZMod.natCast_zmod_val c₁
-              have hc2 : (c₂.val : ZMod p) = c₂ := ZMod.natCast_zmod_val c₂
-              rw [← hc1, ← hc2, map_natCast, map_natCast]
-              exact heq
-            exact hne ((ZMod.castHom (dvd_refl p) L).injective h1)
-          · intro c _
-            rw [dvd_iff_isRoot]
-            simp only [IsRoot, q, eval_sub, eval_pow, eval_X]
-            have hcast : (c.val : L) = (ZMod.castHom (dvd_refl p) L) c := by
-              have hc1 : (c.val : ZMod p) = c := ZMod.natCast_zmod_val c
-              rw [← hc1, map_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt c.val_lt]
-            rw [hcast, ← map_pow, ZMod.pow_card, sub_self]
-        have hmon_p : (∏ c : ZMod p, (X - C (c.val : L))).Monic :=
-          monic_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)
-        have hmon_q : q.Monic := by
-          have hp : 1 < p := (Fact.out : p.Prime).one_lt
-          exact (monic_X_pow p).sub_of_left (by rw [degree_X_pow, degree_X]; exact_mod_cast hp)
-        have hdeg_p : (∏ c : ZMod p, (X - C (c.val : L))).natDegree = p := by
-          rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
-          simp [ZMod.card]
-        have hdeg_q : q.natDegree = p := by
-          have hp : 1 < p := (Fact.out : p.Prime).one_lt
-          rw [natDegree_sub_eq_left_of_natDegree_lt]
-          · simp
-          · simpa using hp
-        rcases hdiv with ⟨r, hr⟩
-        have hr_mon : r.Monic := by rw [hr] at hmon_q; exact hmon_p.of_mul_monic_left hmon_q
-        have hr_deg : r.natDegree = 0 := by
-          rw [hr, natDegree_mul hmon_p.ne_zero hr_mon.ne_zero, hdeg_p] at hdeg_q; omega
-        rw [hr, eq_one_of_monic_natDegree_zero hr_mon hr_deg, mul_one]
-      have hq_eval : q.eval δ = 0 := by simpa [q] using hδ_poly
-      rw [hq_prod, eval_prod, Finset.prod_eq_zero_iff] at hq_eval
-      rcases hq_eval with ⟨c, _, hc⟩
-      simp only [eval_sub, eval_X, eval_C] at hc
-      exact ⟨c, sub_eq_zero.mp hc⟩
-    rcases hδ_zmod with ⟨c, hc⟩
-    by_cases hc0 : c = 0
-    · subst hc0
-      have hτy : τ b.gen = b.gen := by
-        have : τ b.gen - b.gen = 0 := by simpa [δ] using hc
-        exact sub_eq_zero.mp this
-      apply AlgEquiv.ext
-      intro x
-      have hhom : (τ : L →ₐ[K p] L) = AlgHom.id (K p) L :=
-        AdjoinRoot.algHom_ext (by exact hτy)
-      exact AlgHom.congr_fun hhom x
-    · exfalso
-      have hπ0 : ((0 : ℤ) : WithTop ℤ) ≤ v π := by
-        rw [hv_pi]; exact WithTop.coe_le_coe.mpr (by omega)
-      have hbound := hτ π hπ0
-      have hτπ : τ π - π = algebraMap (K p) L (HahnSeries.single (k : ℤ) c) := by
-        have h1 : τ π - π = (tPow p (k : ℤ)) • (τ b.gen - b.gen) := by
-          simp only [π, map_smul, ← smul_sub]
-        rw [h1]
-        change (tPow p (k : ℤ)) • δ = _
-        rw [hc, Algebra.smul_def]
-        have hcast : (c.val : L) = algebraMap (K p) L (HahnSeries.single (0 : ℤ) c) := by
-          have h0 : (c.val : K p) = HahnSeries.single (0 : ℤ) c := by
-            rw [natCast_eq_single p c.val, ZMod.natCast_zmod_val]
-          rw [← h0, map_natCast]
-        rw [hcast, ← map_mul]
-        congr 1
-        simp [tPow, HahnSeries.single_mul_single]
-      rw [hτπ, hv_alg _ (by
-        intro h0
-        have := congrArg (fun s : K p => s.coeff (k : ℤ)) h0
-        simp [hc0] at this)] at hbound
-      rw [HahnSeries.order_single hc0, WithTop.coe_le_coe] at hbound
-      omega
-  exact ⟨L, inferInstance, inferInstance, v, p * k, hfinrank, ⟨π, hv_pi⟩, hv_alg, hn_gt,
-    ⟨σ, hσ_ne, hσ_ram⟩, hram_triv⟩
+    · rw [if_neg hk1, valTerm_zero, valTerm_ne_zero p N i.val ha,
+        valTerm_ne_zero p N j.val hb, ← WithTop.coe_add]
+      exact WithTop.coe_lt_top _
+
+lemma termMul_valTerm_eq_at_mod (p N : ℕ) [hp : Fact p.Prime] (a b : K p)
+    (i j : Fin (polyF p N).natDegree) (k : Fin (polyF p N).natDegree)
+    (hk : k.val = (i.val + j.val) % p) :
+    valTerm p N k.val (termMul p N a b i j k) = valTerm p N i.val a + valTerm p N j.val b := by
+  have hd : (polyF p N).natDegree = p := polyF_natDegree p N
+  have hi : i.val < p := lt_of_lt_of_eq i.isLt hd
+  have hj : j.val < p := lt_of_lt_of_eq j.isLt hd
+  unfold termMul
+  by_cases hlt : i.val + j.val < p
+  · have hk' : k.val = i.val + j.val := by rwa [Nat.mod_eq_of_lt hlt] at hk
+    rw [if_pos hlt, if_pos hk', hk', Nat.cast_add, valTerm_mul]
+  · have hge : p ≤ i.val + j.val := Nat.le_of_not_lt hlt
+    have hmod : (i.val + j.val) % p = i.val + j.val - p := by
+      rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
+    have hk0 : k.val = i.val + j.val - p := by rwa [← hmod]
+    have hk1 : k.val ≠ i.val + j.val - p + 1 := by omega
+    rw [if_neg hlt, if_neg hk1, if_pos hk0, zero_add, valTerm_mul_cElem]
+    have hsum_k : (k.val : ℤ) + p = (i.val : ℤ) + j.val := by omega
+    rw [hsum_k, valTerm_mul]
+
+lemma exists_unique_min_term (p N : ℕ) [hp : Fact p.Prime]
+    {x : AdjoinRoot (polyF p N)} (hx : x ≠ 0) :
+    ∃ i0 : Fin (polyF p N).natDegree,
+      (pb p N).basis.repr x i0 ≠ 0 ∧
+      vFun p N x = valTerm p N i0.val ((pb p N).basis.repr x i0) ∧
+      ∀ i : Fin (polyF p N).natDegree, i ≠ i0 →
+        vFun p N x < valTerm p N i.val ((pb p N).basis.repr x i) := by
+  obtain ⟨i0, _, hi0⟩ := Finset.exists_mem_eq_inf' (pb_basis_nonempty p N)
+    (fun i => valTerm p N i.val ((pb p N).basis.repr x i))
+  have hv_eq : vFun p N x = valTerm p N i0.val ((pb p N).basis.repr x i0) := hi0
+  have hv_ne_top : vFun p N x ≠ ⊤ := fun h => hx ((vFun_eq_top_iff p N x).mp h)
+  have hrep_ne : (pb p N).basis.repr x i0 ≠ 0 := by
+    intro h0
+    rw [h0, valTerm_zero] at hv_eq
+    exact hv_ne_top hv_eq
+  refine ⟨i0, hrep_ne, hv_eq, fun i hi => ?_⟩
+  have hle : vFun p N x ≤ valTerm p N i.val ((pb p N).basis.repr x i) :=
+    Finset.inf'_le _ (Finset.mem_univ i)
+  refine lt_of_le_of_ne hle ?_
+  intro heq
+  rw [hv_eq] at heq
+  by_cases hri : (pb p N).basis.repr x i = 0
+  · rw [hri, valTerm_zero] at heq
+    exact hv_ne_top (hv_eq.trans heq)
+  · have hd : (polyF p N).natDegree = p := polyF_natDegree p N
+    have hidx := valTerm_eq_iff_index_eq p N (lt_of_lt_of_eq i0.isLt hd) (lt_of_lt_of_eq i.isLt hd)
+      hrep_ne hri heq
+    exact hi (Fin.ext hidx.symm)
+
+lemma vFun_mul (p N : ℕ) [hp : Fact p.Prime] (x y : AdjoinRoot (polyF p N)) :
+    vFun p N (x * y) = vFun p N x + vFun p N y := by
+  by_cases hx : x = 0
+  · simp [hx, vFun_zero]
+  by_cases hy : y = 0
+  · simp [hy, vFun_zero]
+  obtain ⟨i0, hi0_ne, hi0_eq, hi0_lt⟩ := exists_unique_min_term p N hx
+  obtain ⟨j0, hj0_ne, hj0_eq, hj0_lt⟩ := exists_unique_min_term p N hy
+  have hvxy_lt : vFun p N x + vFun p N y < ⊤ := by
+    rw [hi0_eq, hj0_eq, valTerm_ne_zero p N i0.val hi0_ne, valTerm_ne_zero p N j0.val hj0_ne,
+      ← WithTop.coe_add]
+    exact WithTop.coe_lt_top _
+  have hij_gt : ∀ ij : Fin (polyF p N).natDegree × Fin (polyF p N).natDegree,
+      ij ≠ (i0, j0) → ∀ k : Fin (polyF p N).natDegree,
+        vFun p N x + vFun p N y <
+          valTerm p N k.val (termMul p N ((pb p N).basis.repr x ij.1)
+            ((pb p N).basis.repr y ij.2) ij.1 ij.2 k) := by
+    intro ij hij k
+    have hsum_lt : vFun p N x + vFun p N y <
+        valTerm p N ij.1.val ((pb p N).basis.repr x ij.1) +
+          valTerm p N ij.2.val ((pb p N).basis.repr y ij.2) := by
+      have hxle : vFun p N x ≤ valTerm p N ij.1.val ((pb p N).basis.repr x ij.1) :=
+        Finset.inf'_le _ (Finset.mem_univ ij.1)
+      have hyle : vFun p N y ≤ valTerm p N ij.2.val ((pb p N).basis.repr y ij.2) :=
+        Finset.inf'_le _ (Finset.mem_univ ij.2)
+      have hx_ne : vFun p N x ≠ ⊤ := fun h => hx ((vFun_eq_top_iff p N x).mp h)
+      have hy_ne : vFun p N y ≠ ⊤ := fun h => hy ((vFun_eq_top_iff p N y).mp h)
+      by_cases h1 : ij.1 = i0
+      · have h2 : ij.2 ≠ j0 := fun h => hij (Prod.ext h1 h)
+        exact WithTop.add_lt_add_of_le_of_lt hx_ne hxle (hj0_lt ij.2 h2)
+      · exact WithTop.add_lt_add_of_lt_of_le hy_ne (hi0_lt ij.1 h1) hyle
+    exact lt_of_lt_of_le hsum_lt (termMul_valTerm_ge p N _ _ ij.1 ij.2 k)
+  let k0 : Fin (polyF p N).natDegree :=
+    ⟨(i0.val + j0.val) % p, lt_of_lt_of_eq (Nat.mod_lt _ hp.out.pos) (polyF_natDegree p N).symm⟩
+  have hk0_eq : valTerm p N k0.val ((pb p N).basis.repr (x * y) k0) = vFun p N x + vFun p N y := by
+    rw [repr_mul_eq p N x y k0, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (i0, j0))]
+    have hmain : valTerm p N k0.val
+        (termMul p N ((pb p N).basis.repr x i0) ((pb p N).basis.repr y j0) i0 j0 k0) =
+        vFun p N x + vFun p N y := by
+      rw [termMul_valTerm_eq_at_mod p N _ _ i0 j0 k0 rfl, hi0_eq, hj0_eq]
+    have hrest : valTerm p N k0.val
+        (termMul p N ((pb p N).basis.repr x i0) ((pb p N).basis.repr y j0) i0 j0 k0) <
+        valTerm p N k0.val (∑ ij ∈ Finset.univ.erase (i0, j0),
+          termMul p N ((pb p N).basis.repr x ij.1) ((pb p N).basis.repr y ij.2) ij.1 ij.2 k0) := by
+      rw [hmain]
+      refine valTerm_lt_sum p N k0.val hvxy_lt fun ij hij => ?_
+      exact hij_gt ij (Finset.ne_of_mem_erase hij) k0
+    rw [valTerm_add_eq_of_lt p N k0.val hrest, hmain]
+  have hle : vFun p N (x * y) ≤ vFun p N x + vFun p N y := by
+    rw [← hk0_eq]
+    exact Finset.inf'_le _ (Finset.mem_univ k0)
+  have hge : vFun p N x + vFun p N y ≤ vFun p N (x * y) := by
+    refine Finset.le_inf' (pb_basis_nonempty p N) _ fun k _ => ?_
+    rw [repr_mul_eq p N x y k]
+    by_cases hk : k = k0
+    · rw [hk, ← repr_mul_eq p N x y k0, hk0_eq]
+    · have hk_val : k.val ≠ (i0.val + j0.val) % p := fun h => hk (Fin.ext h)
+      refine le_of_lt (valTerm_lt_sum p N k.val hvxy_lt fun ij _ => ?_)
+      by_cases hij : ij = (i0, j0)
+      · rw [hij, hi0_eq, hj0_eq]
+        exact termMul_valTerm_gt_of_ne p N _ _ i0 j0 k hk_val hi0_ne hj0_ne
+      · exact hij_gt ij hij k
+  exact le_antisymm hle hge
+
+lemma adjoinRoot_isDomain (p N : ℕ) [hp : Fact p.Prime] :
+    IsDomain (AdjoinRoot (polyF p N)) := by
+  have : Nontrivial (AdjoinRoot (polyF p N)) := ⟨⟨1, 0, fun h10 => by
+    have hv := congrArg (vFun p N) h10
+    rw [vFun_one, vFun_zero] at hv
+    exact WithTop.zero_ne_top hv⟩⟩
+  have : NoZeroDivisors (AdjoinRoot (polyF p N)) := ⟨fun {x y} hxy => by
+    by_contra! hne
+    have htop : vFun p N (x * y) = ⊤ := by rw [hxy, vFun_zero]
+    rw [vFun_mul] at htop
+    rcases WithTop.add_eq_top.mp htop with hx | hy
+    · exact hne.1 ((vFun_eq_top_iff p N x).mp hx)
+    · exact hne.2 ((vFun_eq_top_iff p N y).mp hy)⟩
+  exact NoZeroDivisors.to_isDomain _
+
+lemma polyF_irreducible (p N : ℕ) [hp : Fact p.Prime] : Irreducible (polyF p N) := by
+  have hprime_ideal : (Ideal.span ({polyF p N} : Set (Polynomial (K p)))).IsPrime :=
+    (Ideal.Quotient.isDomain_iff_prime _).mp (adjoinRoot_isDomain p N)
+  have hne : polyF p N ≠ 0 := (polyF_monic p N).ne_zero
+  exact ((Ideal.span_singleton_prime hne).mp hprime_ideal).irreducible
+
+instance instFactIrreduciblePolyF (p N : ℕ) [hp : Fact p.Prime] :
+    Fact (Irreducible (polyF p N)) :=
+  ⟨polyF_irreducible p N⟩
+
+noncomputable def buildVal (p N : ℕ) [hp : Fact p.Prime] :
+    AddValuation (AdjoinRoot (polyF p N)) (WithTop ℤ) :=
+  AddValuation.of (vFun p N) (vFun_zero p N) (vFun_one p N) (vFun_add p N) (vFun_mul p N)
+
+lemma vK_natCast_nonneg (p : ℕ) [Fact p.Prime] (m : ℕ) :
+    ((0 : ℤ) : WithTop ℤ) ≤ vK p (m : K p) := by
+  induction m with
+  | zero => simp [vK]
+  | succ m ih =>
+    rw [Nat.cast_succ]
+    exact (vK p).map_le_add ih (by simp [vK])
+
+lemma addVal_natCast_nonneg {L : Type*} [Ring L] (v : AddValuation L (WithTop ℤ)) (m : ℕ) :
+    ((0 : ℤ) : WithTop ℤ) ≤ v (m : L) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.cast_succ]
+    exact v.map_le_add ih (by simp)
+
+lemma charP_K (p : ℕ) [hp : Fact p.Prime] : CharP (K p) p := by
+  have hinj : Function.Injective (HahnSeries.C : ZMod p →+* K p) :=
+    HahnSeries.C_injective
+  exact charP_of_injective_ringHom hinj p
+
+lemma charP_L (p N : ℕ) [hp : Fact p.Prime] : CharP (AdjoinRoot (polyF p N)) p := by
+  have : CharP (K p) p := charP_K p
+  have hinj : Function.Injective (algebraMap (K p) (AdjoinRoot (polyF p N))) := by
+    rw [AdjoinRoot.algebraMap_eq]
+    apply AdjoinRoot.of.injective_of_degree_ne_zero
+    rw [Polynomial.degree_eq_natDegree (polyF_monic p N).ne_zero, polyF_natDegree]
+    have hp2 : 2 ≤ p := two_le_prime p
+    exact Nat.cast_ne_zero.mpr (by omega)
+  exact charP_of_injective_algebraMap hinj p
+
+lemma root_add_one_is_root (p N : ℕ) [hp : Fact p.Prime] :
+    (polyF p N).eval₂ (Algebra.ofId (K p) (AdjoinRoot (polyF p N)))
+      (AdjoinRoot.root (polyF p N) + 1) = 0 := by
+  have : CharP (AdjoinRoot (polyF p N)) p := charP_L p N
+  change Polynomial.aeval (AdjoinRoot.root (polyF p N) + 1)
+      (Polynomial.X ^ p - Polynomial.X - Polynomial.C (cElem p N)) = 0
+  rw [map_sub, map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+    add_pow_char, one_pow]
+  have h0 := root_pow_p_eq p N
+  linear_combination h0
+
+lemma root_sub_one_is_root (p N : ℕ) [hp : Fact p.Prime] :
+    (polyF p N).eval₂ (Algebra.ofId (K p) (AdjoinRoot (polyF p N)))
+      (AdjoinRoot.root (polyF p N) - 1) = 0 := by
+  have : CharP (AdjoinRoot (polyF p N)) p := charP_L p N
+  change Polynomial.aeval (AdjoinRoot.root (polyF p N) - 1)
+      (Polynomial.X ^ p - Polynomial.X - Polynomial.C (cElem p N)) = 0
+  rw [map_sub, map_sub, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+    sub_pow_char, one_pow]
+  have h0 := root_pow_p_eq p N
+  linear_combination h0
+
+noncomputable def shiftEquiv (p N : ℕ) [hp : Fact p.Prime] :
+    AdjoinRoot (polyF p N) ≃ₐ[K p] AdjoinRoot (polyF p N) :=
+  AlgEquiv.ofAlgHom
+    (AdjoinRoot.liftAlgHom (polyF p N) (Algebra.ofId (K p) _)
+      (AdjoinRoot.root (polyF p N) + 1) (root_add_one_is_root p N))
+    (AdjoinRoot.liftAlgHom (polyF p N) (Algebra.ofId (K p) _)
+      (AdjoinRoot.root (polyF p N) - 1) (root_sub_one_is_root p N))
+    (AdjoinRoot.algHom_ext (by simp))
+    (AdjoinRoot.algHom_ext (by simp))
+
+lemma val_root (p N : ℕ) [hp : Fact p.Prime] :
+    buildVal p N (AdjoinRoot.root (polyF p N)) = ((-(mVal p N : ℤ) : ℤ) : WithTop ℤ) := by
+  have hd : (polyF p N).natDegree = p := polyF_natDegree p N
+  have hp2 : 2 ≤ p := two_le_prime p
+  let i1 : Fin (pb p N).dim := ⟨1, by rw [pb_dim]; omega⟩
+  have hroot : AdjoinRoot.root (polyF p N) = (pb p N).basis i1 := by
+    rw [(pb p N).basis_eq_pow i1]
+    simp [pb, i1]
+  have hrep : ∀ i : Fin (polyF p N).natDegree,
+      (pb p N).basis.repr (AdjoinRoot.root (polyF p N)) i =
+        if i.val = 1 then (1 : K p) else 0 := by
+    intro i
+    let i' : Fin (pb p N).dim := ⟨i.val, i.isLt⟩
+    change (pb p N).basis.repr (AdjoinRoot.root (polyF p N)) i' = _
+    rw [hroot, (pb p N).basis.repr_self]
+    by_cases hi : i.val = 1
+    · have hik : i1 = i' := Fin.ext hi.symm
+      rw [hik, Finsupp.single_eq_same, if_pos hi]
+    · have hik : i1 ≠ i' := fun h => hi (congrArg Fin.val h).symm
+      rw [Finsupp.single_eq_of_ne hik.symm, if_neg hi]
+  let i1' : Fin (polyF p N).natDegree := ⟨1, by rw [hd]; omega⟩
+  show vFun p N (AdjoinRoot.root (polyF p N)) = _
+  unfold vFun
+  simp_rw [hrep]
+  refine le_antisymm ?_ ?_
+  · have h := Finset.inf'_le (fun i : Fin (polyF p N).natDegree =>
+        valTerm p N i.val (if i.val = 1 then (1 : K p) else 0)) (Finset.mem_univ i1')
+    have hi1' : i1'.val = 1 := rfl
+    rw [hi1', Nat.cast_one, if_pos rfl, valTerm_ne_zero p N 1 one_ne_zero] at h
+    refine le_trans h ?_
+    simp [shiftInt, HahnSeries.order_one]
+  · refine Finset.le_inf' (pb_basis_nonempty p N) _ fun i _ => ?_
+    by_cases hi : i.val = 1
+    · rw [if_pos hi, hi, Nat.cast_one, valTerm_ne_zero p N 1 one_ne_zero]
+      simp [shiftInt, HahnSeries.order_one]
+    · rw [if_neg hi, valTerm_zero]
+      exact le_top
+
+lemma order_ge_of_valTerm_nonneg (p N : ℕ) [hp : Fact p.Prime] {i : ℕ}
+    (_hi0 : 0 < i) (hip : i < p) {r : K p} (hr : r ≠ 0)
+    (hval : ((0 : ℤ) : WithTop ℤ) ≤ valTerm p N i r) :
+    (i : ℤ) * ((N : ℤ) + 1) ≤ r.order := by
+  rw [valTerm_ne_zero p N i hr, WithTop.coe_le_coe] at hval
+  unfold shiftInt at hval
+  have hm := mVal_add_one p N
+  have hmul : (p : ℤ) * ((i : ℤ) * ((N : ℤ) + 1) - r.order) ≤ (i : ℤ) := by
+    nlinarith
+  by_contra! hlt
+  have h1 : (p : ℤ) ≤ (p : ℤ) * ((i : ℤ) * ((N : ℤ) + 1) - r.order) := by
+    have hpos : 1 ≤ (i : ℤ) * ((N : ℤ) + 1) - r.order := by omega
+    nlinarith [two_le_prime p]
+  omega
+
+end
+
+end OMA.P_mo_234395
+
+theorem OMA.solution : type_of% @OMA.S_mo_234395.main := by
+  intro p hp N
+  let v := OMA.P_mo_234395.buildVal p N
+  let n : ℕ := p * (N + 1)
+  refine ⟨AdjoinRoot (OMA.P_mo_234395.polyF p N),
+    inferInstance, inferInstance, v, n, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- 1. Module.finrank K L = p
+    rw [(OMA.P_mo_234395.pb p N).finrank, OMA.P_mo_234395.pb_dim p N]
+  · -- 2. Uniformizer pi
+    let tPow : OMA.P_mo_234395.K p := HahnSeries.single ((N : ℤ) + 1) (1 : ZMod p)
+    have ht_ne : tPow ≠ 0 := HahnSeries.single_ne_zero one_ne_zero
+    have ht_ord : tPow.order = (N : ℤ) + 1 := HahnSeries.order_single one_ne_zero
+    refine ⟨algebraMap (OMA.P_mo_234395.K p) (AdjoinRoot (OMA.P_mo_234395.polyF p N)) tPow *
+        AdjoinRoot.root (OMA.P_mo_234395.polyF p N), ?_⟩
+    rw [v.map_mul]
+    have hv1 : v (algebraMap (OMA.P_mo_234395.K p) (AdjoinRoot (OMA.P_mo_234395.polyF p N)) tPow) =
+        (((p : ℤ) * ((N : ℤ) + 1) : ℤ) : WithTop ℤ) := by
+      change OMA.P_mo_234395.vFun p N (algebraMap _ _ tPow) = _
+      rw [OMA.P_mo_234395.vFun_algebraMap p N ht_ne, ht_ord]
+    rw [hv1, OMA.P_mo_234395.val_root p N, ← WithTop.coe_add, WithTop.coe_eq_coe]
+    linarith [OMA.P_mo_234395.mVal_add_one p N]
+  · -- 3. Valuation on K
+    intro x hx
+    change OMA.P_mo_234395.vFun p N (algebraMap _ _ x) = _
+    exact OMA.P_mo_234395.vFun_algebraMap p N hx
+  · -- 4. N < n
+    have hp2 : 2 ≤ p := OMA.P_mo_234395.two_le_prime p
+    dsimp only [n]
+    nlinarith
+  · -- 5. Nontrivial automorphism in G_{n-1}
+    refine ⟨OMA.P_mo_234395.shiftEquiv p N, ?_, ?_⟩
+    · intro heq
+      have h1 := congrArg (fun f => f (AdjoinRoot.root (OMA.P_mo_234395.polyF p N))) heq
+      simp [OMA.P_mo_234395.shiftEquiv] at h1
+    · intro x hx
+      have hn1 : ((n - 1 + 1 : ℕ) : ℤ) = (n : ℤ) := by
+        have hp2 : 2 ≤ p := OMA.P_mo_234395.two_le_prime p
+        have hn_pos : 1 ≤ n := by dsimp only [n]; nlinarith
+        omega
+      rw [hn1]
+      have hx_rep : x = ∑ i : Fin (OMA.P_mo_234395.pb p N).dim,
+          ((OMA.P_mo_234395.pb p N).basis.repr x i) • (OMA.P_mo_234395.pb p N).basis i :=
+        ((OMA.P_mo_234395.pb p N).basis.sum_repr x).symm
+      have hdiff : OMA.P_mo_234395.shiftEquiv p N x - x =
+          ∑ i : Fin (OMA.P_mo_234395.pb p N).dim,
+            algebraMap (OMA.P_mo_234395.K p) (AdjoinRoot (OMA.P_mo_234395.polyF p N))
+                ((OMA.P_mo_234395.pb p N).basis.repr x i) *
+              ((AdjoinRoot.root (OMA.P_mo_234395.polyF p N) + 1) ^ i.val -
+                (AdjoinRoot.root (OMA.P_mo_234395.polyF p N)) ^ i.val) := by
+        conv_lhs => rw [hx_rep]
+        rw [map_sum, ← Finset.sum_sub_distrib]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [(OMA.P_mo_234395.pb p N).basis_eq_pow i]
+        simp only [OMA.P_mo_234395.pb, AdjoinRoot.powerBasis'_gen, Algebra.smul_def,
+          map_mul, map_pow, AlgEquiv.commutes]
+        have hσy : OMA.P_mo_234395.shiftEquiv p N (AdjoinRoot.root (OMA.P_mo_234395.polyF p N)) =
+            AdjoinRoot.root (OMA.P_mo_234395.polyF p N) + 1 := by
+          simp [OMA.P_mo_234395.shiftEquiv]
+        rw [hσy, mul_sub]
+      rw [hdiff]
+      refine v.map_le_sum fun i _ => ?_
+      by_cases hi0 : i.val = 0
+      · simp [hi0]
+      by_cases hri : (OMA.P_mo_234395.pb p N).basis.repr x i = 0
+      · simp [hri]
+      have hd : (OMA.P_mo_234395.pb p N).dim = p := OMA.P_mo_234395.pb_dim p N
+      have hvi : ((0 : ℤ) : WithTop ℤ) ≤
+          OMA.P_mo_234395.valTerm p N i.val ((OMA.P_mo_234395.pb p N).basis.repr x i) := by
+        let i' : Fin (OMA.P_mo_234395.polyF p N).natDegree := ⟨i.val, i.isLt⟩
+        exact le_trans hx (Finset.inf'_le _ (Finset.mem_univ i'))
+      have hord := OMA.P_mo_234395.order_ge_of_valTerm_nonneg p N (Nat.pos_of_ne_zero hi0)
+        (lt_of_lt_of_eq i.isLt hd) hri hvi
+      have hpow_sub : (AdjoinRoot.root (OMA.P_mo_234395.polyF p N) + 1) ^ i.val -
+            (AdjoinRoot.root (OMA.P_mo_234395.polyF p N)) ^ i.val =
+          ∑ j ∈ Finset.range i.val,
+            ((i.val.choose j : ℕ) : AdjoinRoot (OMA.P_mo_234395.polyF p N)) *
+              (AdjoinRoot.root (OMA.P_mo_234395.polyF p N)) ^ j := by
+        rw [add_pow, Finset.sum_range_succ]
+        simp [add_sub_cancel_right, mul_comm]
+      rw [hpow_sub, Finset.mul_sum]
+      refine v.map_le_sum fun j hj => ?_
+      have hj_lt : j < i.val := Finset.mem_range.mp hj
+      rw [← mul_assoc, v.map_mul, v.map_mul, v.map_pow]
+      have hva : v (algebraMap (OMA.P_mo_234395.K p) (AdjoinRoot (OMA.P_mo_234395.polyF p N))
+          ((OMA.P_mo_234395.pb p N).basis.repr x i)) =
+          (((p : ℤ) * ((OMA.P_mo_234395.pb p N).basis.repr x i).order : ℤ) : WithTop ℤ) :=
+        OMA.P_mo_234395.vFun_algebraMap p N hri
+      have hvc : ((0 : ℤ) : WithTop ℤ) ≤
+          v ((i.val.choose j : ℕ) : AdjoinRoot (OMA.P_mo_234395.polyF p N)) :=
+        OMA.P_mo_234395.addVal_natCast_nonneg v (i.val.choose j)
+      have hvy : v (AdjoinRoot.root (OMA.P_mo_234395.polyF p N)) =
+          ((-(OMA.P_mo_234395.mVal p N : ℤ) : ℤ) : WithTop ℤ) :=
+        OMA.P_mo_234395.val_root p N
+      rw [hva, hvy]
+      have hsum_le : ((n : ℤ) : WithTop ℤ) ≤
+          (((p : ℤ) * ((OMA.P_mo_234395.pb p N).basis.repr x i).order : ℤ) : WithTop ℤ) +
+            ((0 : ℤ) : WithTop ℤ) + j • ((-(OMA.P_mo_234395.mVal p N : ℤ) : ℤ) : WithTop ℤ) := by
+        rw [← WithTop.coe_nsmul, nsmul_eq_mul, ← WithTop.coe_add, ← WithTop.coe_add,
+          WithTop.coe_le_coe]
+        have hm := OMA.P_mo_234395.mVal_add_one p N
+        have hp0 : (0 : ℤ) < p := Int.natCast_pos.mpr hp.out.pos
+        have hij_ge : (1 : ℤ) ≤ (i.val : ℤ) - j := by omega
+        have hn_eq : (n : ℤ) = (p : ℤ) * ((N : ℤ) + 1) := by
+          dsimp only [n]; push_cast; ring
+        have hstep1 : (p : ℤ) * ((i.val : ℤ) * ((N : ℤ) + 1)) ≤
+            (p : ℤ) * ((OMA.P_mo_234395.pb p N).basis.repr x i).order :=
+          Int.mul_le_mul_of_nonneg_left hord hp0.le
+        have hstep2 : (p : ℤ) * ((N : ℤ) + 1) ≤
+            (p : ℤ) * ((i.val : ℤ) * ((N : ℤ) + 1)) + (j : ℤ) * (-(OMA.P_mo_234395.mVal p N : ℤ)) := by
+          nlinarith
+        linarith
+      exact le_trans hsum_le (add_le_add (add_le_add le_rfl hvc) le_rfl)
+  · -- 6. Triviality of G_n
+    intro σ hσ
+    apply AlgEquiv.coe_toAlgHom_injective
+    apply AdjoinRoot.algHom_ext
+    change σ (AdjoinRoot.root (OMA.P_mo_234395.polyF p N)) =
+      AdjoinRoot.root (OMA.P_mo_234395.polyF p N)
+    set y := AdjoinRoot.root (OMA.P_mo_234395.polyF p N)
+    set z := σ y - y
+    by_contra hne
+    have hz_ne : z ≠ 0 := sub_ne_zero.mpr hne
+    have : CharP (AdjoinRoot (OMA.P_mo_234395.polyF p N)) p := OMA.P_mo_234395.charP_L p N
+    have hpoly : y ^ p - y = algebraMap (OMA.P_mo_234395.K p)
+        (AdjoinRoot (OMA.P_mo_234395.polyF p N)) (OMA.P_mo_234395.cElem p N) := by
+      have h0 := OMA.P_mo_234395.root_pow_p_eq p N
+      exact sub_eq_iff_eq_add'.mpr h0
+    have hσpoly : (σ y) ^ p - σ y = algebraMap (OMA.P_mo_234395.K p)
+        (AdjoinRoot (OMA.P_mo_234395.polyF p N)) (OMA.P_mo_234395.cElem p N) := by
+      have h := congrArg σ hpoly
+      simpa only [map_sub, map_pow, σ.commutes] using h
+    have hzp : z ^ p = z := by
+      dsimp only [z]
+      rw [sub_pow_char]
+      linear_combination hσpoly - hpoly
+    have hvz_ne : v z ≠ ⊤ := (v.ne_top_iff).mpr hz_ne
+    obtain ⟨vz, hvz⟩ := WithTop.ne_top_iff_exists.mp hvz_ne
+    have hvz0 : vz = 0 := by
+      have hpv := congrArg v hzp
+      rw [v.map_pow, ← hvz, ← WithTop.coe_nsmul, nsmul_eq_mul, WithTop.coe_eq_coe] at hpv
+      have hp2 : 2 ≤ p := OMA.P_mo_234395.two_le_prime p
+      nlinarith
+    have hvz_zero : v z = 0 := by rw [← hvz, hvz0, WithTop.coe_zero]
+    let tPow : OMA.P_mo_234395.K p := HahnSeries.single ((N : ℤ) + 1) (1 : ZMod p)
+    have ht_ne : tPow ≠ 0 := HahnSeries.single_ne_zero one_ne_zero
+    have ht_ord : tPow.order = (N : ℤ) + 1 := HahnSeries.order_single one_ne_zero
+    let pi : AdjoinRoot (OMA.P_mo_234395.polyF p N) :=
+      algebraMap (OMA.P_mo_234395.K p) (AdjoinRoot (OMA.P_mo_234395.polyF p N)) tPow * y
+    have hvpi : v pi = ((1 : ℤ) : WithTop ℤ) := by
+      dsimp only [pi]
+      rw [v.map_mul]
+      have hv1 : v (algebraMap (OMA.P_mo_234395.K p)
+          (AdjoinRoot (OMA.P_mo_234395.polyF p N)) tPow) =
+          (((p : ℤ) * ((N : ℤ) + 1) : ℤ) : WithTop ℤ) := by
+        change OMA.P_mo_234395.vFun p N (algebraMap _ _ tPow) = _
+        rw [OMA.P_mo_234395.vFun_algebraMap p N ht_ne, ht_ord]
+      rw [hv1, OMA.P_mo_234395.val_root p N, ← WithTop.coe_add, WithTop.coe_eq_coe]
+      linarith [OMA.P_mo_234395.mVal_add_one p N]
+    have hram := hσ pi (by rw [hvpi]; exact WithTop.coe_le_coe.mpr (by omega))
+    have hσpi : σ pi - pi = algebraMap (OMA.P_mo_234395.K p)
+        (AdjoinRoot (OMA.P_mo_234395.polyF p N)) tPow * z := by
+      dsimp only [pi, z]
+      rw [map_mul, σ.commutes, mul_sub]
+    rw [hσpi, v.map_mul, hvz_zero, add_zero] at hram
+    have hv1 : v (algebraMap (OMA.P_mo_234395.K p)
+        (AdjoinRoot (OMA.P_mo_234395.polyF p N)) tPow) =
+        (((p : ℤ) * ((N : ℤ) + 1) : ℤ) : WithTop ℤ) := by
+      change OMA.P_mo_234395.vFun p N (algebraMap _ _ tPow) = _
+      rw [OMA.P_mo_234395.vFun_algebraMap p N ht_ne, ht_ord]
+    rw [hv1, WithTop.coe_le_coe] at hram
+    have hn_eq : ((n + 1 : ℕ) : ℤ) = (p : ℤ) * ((N : ℤ) + 1) + 1 := by
+      dsimp only [n]; push_cast; ring
+    linarith
