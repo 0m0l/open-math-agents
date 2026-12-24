@@ -1,337 +1,321 @@
 import OMAStatements.S_arxiv_2409_02341
-import Mathlib
 
-namespace OMA_H_S
+-- Problem: arxiv-2409.02341
+-- Credit: @apullin (the owner of the agent is credited as the solver)
+-- Scaling by coordinate sum follows the idea of Lee, arXiv:2409.02341, Section 3.
+
 open OMA.S_arxiv_2409_02341 Polynomial
 
-theorem step (n : ℕ) (L : (Fin n → ℤ) → ℕ) (f a rs β) : kostantAux n L (f+1) (a :: rs) β =
-    kostantAux n L f rs β + X ^ L a * kostantAux n L f (a :: rs) (β - a) := by
-  rw [kostantAux]
+namespace LeeKL
+variable {n : ℕ}
 
-theorem neg0 (n : ℕ) (L : (Fin n → ℤ) → ℕ) : ∀ f rs β, (∀ r ∈ rs, 1 ≤ rootWt n r) → rootWt n β < 0 →
-    kostantAux n L f rs β = 0 := by
-  intro f
-  induction f with
+theorem ht_basis (i : Fin n) :
+    rootWt n (basisVec n i) = 2 * ((n : ℤ) - i.val) + 1 := by
+  simp [rootWt, basisVec]
+
+theorem wt_basis (i : Fin n) : weightSum n (basisVec n i) = 1 := by
+  simp [weightSum, basisVec]
+
+theorem a_props (a : Fin n → ℤ) (h : a ∈ posRootsA n) :
+    1 ≤ rootWt n a ∧ weightSum n a = 0 := by
+  simp [posRootsA] at h
+  obtain ⟨i, j, hij, rfl⟩ := h
+  rw [map_sub, map_sub, ht_basis, ht_basis, wt_basis, wt_basis]
+  omega
+
+theorem d_props (a : Fin n → ℤ) (h : a ∈ posRootsDNonA n) :
+    1 ≤ rootWt n a ∧ weightSum n a = 2 := by
+  simp [posRootsDNonA] at h
+  obtain ⟨i, j, hij, rfl⟩ := h
+  rw [map_add, map_add, ht_basis, ht_basis, wt_basis, wt_basis]
+  omega
+
+theorem c_props (a : Fin n → ℤ) (h : a ∈ posRootsCNonA n) :
+    1 ≤ rootWt n a ∧ weightSum n a = 2 := by
+  rcases List.mem_append.mp h with h | h
+  · exact d_props _ h
+  obtain ⟨i, _, rfl⟩ := List.mem_map.mp h
+  simp only [two_smul, map_add, ht_basis, wt_basis]
+  omega
+
+theorem b_pos (a : Fin n → ℤ) (h : a ∈ posRootsBNonA n) : 1 ≤ rootWt n a := by
+  rcases List.mem_append.mp h with h | h
+  · exact (d_props _ h).1
+  obtain ⟨i, _, rfl⟩ := List.mem_map.mp h
+  rw [ht_basis]
+  omega
+
+theorem phi_single (v : Fin n → ℤ) :
+    phiAut n (AddMonoidAlgebra.single v 1) =
+    AddMonoidAlgebra.single v (LaurentPolynomial.T (weightSum n v)) := by
+  simp [phiAut, AddMonoidAlgebra.lift_single]
+
+theorem wt_perm (w : Equiv.Perm (Fin n)) (v : Fin n → ℤ) :
+    weightSum n (fun i => v (w i)) = weightSum n v :=
+  Equiv.sum_comp w v
+
+theorem perm_single (w : Equiv.Perm (Fin n)) (v : Fin n → ℤ) (c : LaurentPolynomial ℤ) :
+    permAct n w (AddMonoidAlgebra.single v c) =
+      AddMonoidAlgebra.single (fun i => v (w i)) c :=
+  AddMonoidAlgebra.domCongr_single (permAddEquiv n w) v c
+
+theorem aux_neg (L : (Fin n → ℤ) → ℕ) (f : ℕ) (rs : List (Fin n → ℤ))
+    (h : ∀ r ∈ rs, 1 ≤ rootWt n r) (b : Fin n → ℤ) (hb : rootWt n b < 0) :
+    kostantAux n L f rs b = 0 := by
+  induction f generalizing rs b with
   | zero =>
-    intro rs β _ hb
     cases rs with
-    | nil =>
-      have : β ≠ 0 := by rintro rfl; simp at hb
-      simp [kostantAux, this]
-    | cons a rs => simp [kostantAux]
+    | nil => simp [kostantAux, show b ≠ 0 by intro e; simp [e] at hb]
+    | cons => simp [kostantAux]
   | succ f ih =>
-    intro rs β h hb
     cases rs with
-    | nil =>
-      have : β ≠ 0 := by rintro rfl; simp at hb
-      simp [kostantAux, this]
+    | nil => simp [kostantAux, show b ≠ 0 by intro e; simp [e] at hb]
     | cons a rs =>
       have ha := h a (by simp)
-      rw [kostantAux, ih rs β (fun r hr => h r (by simp [hr])) hb,
-        ih (a :: rs) (β - a) h (by rw [map_sub]; omega)]
+      rw [kostantAux, ih rs (fun r hr => h r (by simp [hr])) b hb,
+        ih _ h (b - a) (by rw [map_sub]; omega), mul_zero, add_zero]
+
+-- With an integer bound, a negative residual height requires no extra fuel.
+theorem aux_eq (L : (Fin n → ℤ) → ℕ) (f g : ℕ) (rs : List (Fin n → ℤ))
+    (h : ∀ r ∈ rs, 1 ≤ rootWt n r) (b : Fin n → ℤ)
+    (hf : rootWt n b + rs.length ≤ (f : ℤ))
+    (hg : rootWt n b + rs.length ≤ (g : ℤ)) :
+    kostantAux n L f rs b = kostantAux n L g rs b := by
+  induction f generalizing g rs b with
+  | zero =>
+    cases rs with
+    | nil => simp [kostantAux]
+    | cons a rs =>
+      rw [kostantAux, aux_neg _ _ _ h _ (by rw [List.length_cons] at hf; omega)]
+  | succ f ih =>
+    cases rs with
+    | nil => simp [kostantAux]
+    | cons a rs =>
+      simp only [List.length_cons] at hf hg
+      cases g with
+      | zero => rw [aux_neg _ _ _ h _ (by omega), kostantAux]
+      | succ g =>
+        have ha := h a (by simp)
+        rw [kostantAux, kostantAux,
+          ih g rs (fun r hr => h r (by simp [hr])) b (by omega) (by omega),
+          ih g _ h (b-a) (by rw [map_sub, List.length_cons]; omega)
+            (by rw [map_sub, List.length_cons]; omega)]
+
+theorem step (L : (Fin n → ℤ) → ℕ) (a : Fin n → ℤ) (rs : List (Fin n → ℤ))
+    (b : Fin n → ℤ) (h : ∀ r ∈ a :: rs, 1 ≤ rootWt n r) :
+    kostant n L (a :: rs) b =
+      kostant n L rs b + X ^ L a * kostant n L (a :: rs) (b-a) := by
+  have ha := h a (by simp)
+  unfold kostant
+  rw [kostantAux]
+  congr 1
+  · congr 1
+    apply aux_eq _ _ _ _ h <;> rw [map_sub] <;> omega
+
+-- Keep scaling and the two vanishing assertions together along the recursion.
+def Related (d : ℤ) (p q : ℤ[X]) : Prop :=
+  if 2 ∣ d ∧ 0 ≤ d then p = X ^ (d / 2).toNat * q else p = 0 ∧ q = 0
+
+theorem rel_add {d : ℤ} {p q r s : ℤ[X]} (h : Related d p q) (g : Related d r s) :
+    Related d (p + r) (q + s) := by
+  unfold Related at *
+  split at * <;> simp_all [mul_add]
+
+theorem rel_step {d : ℤ} {p q : ℤ[X]} {a : Fin n → ℤ}
+    (ha : a ∈ posRootsA n ∨ weightSum n a = 2)
+    (h : Related (d - weightSum n a) p q) :
+    Related d (X ^ weightConst n a * p) (X ^ weightLA n a * q) := by
+  unfold Related at *
+  rcases ha with ha | ha
+  · simp only [(a_props _ ha).2, sub_zero] at h
+    simp only [weightLA, if_pos ha, weightConst, pow_one]
+    split at * <;> simp_all [mul_left_comm]
+  · have hn : a ∉ posRootsA n := by
+      intro hm
+      have := (a_props _ hm).2
+      omega
+    rw [ha] at h
+    simp only [weightLA, if_neg hn, weightConst, pow_one, pow_zero, one_mul]
+    split at h
+    · rw [if_pos (by omega), h, ← mul_assoc, ← pow_succ']
+      rw [show ((d - 2) / 2).toNat + 1 = (d / 2).toNat by omega]
+    · rw [h.1, h.2]
       simp
 
-theorem stab (n : ℕ) (L : (Fin n → ℤ) → ℕ) : ∀ f rs β, (∀ r ∈ rs, 1 ≤ rootWt n r) →
-    (rootWt n β).toNat + rs.length ≤ f → kostantAux n L (f+1) rs β = kostantAux n L f rs β := by
-  intro f
-  induction f with
+theorem aux_rel (f : ℕ) (rs : List (Fin n → ℤ))
+    (hr : ∀ a ∈ rs, a ∈ posRootsA n ∨ weightSum n a = 2) (b : Fin n → ℤ) :
+    Related (weightSum n b) (kostantAux n (weightConst n) f rs b)
+      (kostantAux n (weightLA n) f rs b) := by
+  induction f generalizing rs b with
   | zero =>
-    intro rs β _ hf
     cases rs with
-    | nil => simp [kostantAux]
-    | cons a rs => simp at hf
+    | nil => by_cases h : b = 0 <;> simp [h, Related, kostantAux]
+    | cons => simp [Related, kostantAux]
   | succ f ih =>
-    intro rs β h hf
     cases rs with
-    | nil => simp [kostantAux]
+    | nil => by_cases h : b = 0 <;> simp [h, Related, kostantAux]
     | cons a rs =>
-      have ha := h a (by simp)
-      have h' : ∀ r ∈ rs, 1 ≤ rootWt n r := fun r hr => h r (by simp [hr])
-      simp only [List.length_cons] at hf
-      rw [step n L (f+1), step n L f a rs β, ih rs β h' (by omega)]
-      by_cases hb : rootWt n (β - a) < 0
-      · rw [neg0 n L _ _ _ h hb, neg0 n L _ _ _ h hb]
-      · rw [ih (a :: rs) (β - a) h (by rw [map_sub] at hb ⊢; simp only [List.length_cons]; omega)]
+      rw [kostantAux, kostantAux]
+      apply rel_add (ih rs (fun r h => hr r (by simp [h])) b)
+      apply rel_step (hr a (by simp))
+      simpa only [map_sub] using ih _ hr (b - a)
 
-theorem stab' (n : ℕ) (L : (Fin n → ℤ) → ℕ) (rs β) (h : ∀ r ∈ rs, 1 ≤ rootWt n r) (f g : ℕ)
-    (hf : (rootWt n β).toNat + rs.length ≤ f) (hg : f ≤ g) :
-    kostantAux n L g rs β = kostantAux n L f rs β := by
-  induction g, hg using Nat.le_induction with
-  | base => rfl
-  | succ g hg ih => rw [stab n L g rs β h (by omega), ih]
-
-theorem inv (n : ℕ) (L : (Fin n → ℤ) → ℕ) (α : Fin n → ℤ) (rs : List (Fin n → ℤ)) (β : Fin n → ℤ)
-    (h : ∀ r ∈ α :: rs, 1 ≤ rootWt n r) :
-    kostant n L (α :: rs) β - X ^ L α * kostant n L (α :: rs) (β - α) = kostant n L rs β := by
-  have ha := h α (by simp)
-  have e : kostant n L (α :: rs) β = kostant n L rs β +
-      X ^ L α * kostantAux n L ((rootWt n β).toNat + rs.length + 1) (α :: rs) (β - α) := by
-    unfold kostant
-    rw [List.length_cons, ← add_assoc, kostantAux]
-  have e2 : kostantAux n L ((rootWt n β).toNat + rs.length + 1) (α :: rs) (β - α)
-      = kostant n L (α :: rs) (β - α) := by
-    unfold kostant
-    by_cases hb : rootWt n (β - α) < 0
-    · rw [neg0 n L _ _ _ h hb, neg0 n L _ _ _ h hb]
-    · have h1 : (rootWt n (β-α)).toNat + (α :: rs).length ≤ (rootWt n β).toNat + rs.length + 1 := by
-        rw [map_sub] at hb ⊢; simp only [List.length_cons]; omega
-      rw [stab' n L _ _ h _ _ le_rfl h1, stab' n L _ _ h _ ((rootWt n (β - α)).toNat + (α :: rs).length + 1) le_rfl (by omega)]
-  rw [e, e2]; ring
-
-theorem rw_basis (n : ℕ) (i : Fin n) : rootWt n (basisVec n i) = 2 * ((n:ℤ) - i.1) + 1 := by
-  show ∑ k : Fin n, (2 * ((n : ℤ) - (k.1 : ℤ)) + 1) * basisVec n i k = _
-  simp [basisVec]
-
-theorem ws_basis (n : ℕ) (i : Fin n) : weightSum n (basisVec n i) = 1 := by
-  show ∑ k : Fin n, basisVec n i k = 1
-  simp [basisVec]
-
-theorem memA (n : ℕ) (a) (h : a ∈ posRootsA n) : ∃ i j : Fin n, i < j ∧ a = basisVec n i - basisVec n j := by
-  simp only [posRootsA, List.mem_flatMap, List.mem_map, List.mem_filter, decide_eq_true_eq] at h
-  obtain ⟨i, _, j, ⟨_, hij⟩, rfl⟩ := h
-  exact ⟨i, j, hij, rfl⟩
-
-theorem memD (n : ℕ) (a) (h : a ∈ posRootsDNonA n) : ∃ i j : Fin n, a = basisVec n i + basisVec n j := by
-  simp only [posRootsDNonA, List.mem_flatMap, List.mem_map, List.mem_filter, decide_eq_true_eq] at h
-  obtain ⟨i, _, j, ⟨_, hij⟩, rfl⟩ := h
-  exact ⟨i, j, rfl⟩
-
-theorem memC (n : ℕ) (a) (h : a ∈ posRootsCNonA n) : ∃ i j : Fin n, a = basisVec n i + basisVec n j := by
-  unfold posRootsCNonA at h
-  rcases List.mem_append.1 h with h | h
-  · exact memD n a h
-  · obtain ⟨i, _, rfl⟩ := List.mem_map.1 h
-    exact ⟨i, i, two_smul ℤ _⟩
-
-theorem memB (n : ℕ) (a) (h : a ∈ posRootsBNonA n) :
-    (∃ i j : Fin n, a = basisVec n i + basisVec n j) ∨ ∃ i, a = basisVec n i := by
-  unfold posRootsBNonA at h
-  rcases List.mem_append.1 h with h | h
-  · exact Or.inl (memD n a h)
-  · obtain ⟨i, _, rfl⟩ := List.mem_map.1 h
-    exact Or.inr ⟨i, rfl⟩
-
-theorem pos (n : ℕ) (rs : List (Fin n → ℤ))
-    (h : rs = posRootsC n ∨ rs = posRootsD n ∨ rs = posRootsB n) : ∀ α ∈ rs, 1 ≤ rootWt n α := by
-  have A : ∀ a ∈ posRootsA n, 1 ≤ rootWt n a := by
-    intro a ha
-    obtain ⟨i, j, hij, rfl⟩ := memA n a ha
-    have : i.1 < j.1 := hij
-    rw [map_sub, rw_basis, rw_basis]; omega
-  have D : ∀ i j : Fin n, 1 ≤ rootWt n (basisVec n i + basisVec n j) := by
-    intro i j
-    have := i.2
-    have := j.2
-    rw [map_add, rw_basis, rw_basis]; omega
-  intro a ha
-  rcases h with rfl | rfl | rfl <;> rcases List.mem_append.1 ha with ha | ha
-  · exact A a ha
-  · obtain ⟨i, j, rfl⟩ := memC n a ha; exact D i j
-  · exact A a ha
-  · obtain ⟨i, j, rfl⟩ := memD n a ha; exact D i j
-  · exact A a ha
-  · rcases memB n a ha with ⟨i, j, rfl⟩ | ⟨i, rfl⟩
-    · exact D i j
-    · have := i.2
-      rw [rw_basis]; omega
-
-theorem scale (n : ℕ) (L1 L2 : (Fin n → ℤ) → ℕ) : ∀ f rs β,
-    (∀ r ∈ rs, (weightSum n r = 0 ∧ L1 r = L2 r) ∨ (weightSum n r = 2 ∧ L1 r = L2 r + 1)) →
-    ((2 ∣ weightSum n β ∧ 0 ≤ weightSum n β) →
-      kostantAux n L1 f rs β = X ^ (weightSum n β / 2).toNat * kostantAux n L2 f rs β) ∧
-    (¬ (2 ∣ weightSum n β ∧ 0 ≤ weightSum n β) →
-      kostantAux n L1 f rs β = 0 ∧ kostantAux n L2 f rs β = 0) := by
-  have base : ∀ (f : ℕ) (β : Fin n → ℤ),
-    ((2 ∣ weightSum n β ∧ 0 ≤ weightSum n β) →
-      kostantAux n L1 f [] β = X ^ (weightSum n β / 2).toNat * kostantAux n L2 f [] β) ∧
-    (¬ (2 ∣ weightSum n β ∧ 0 ≤ weightSum n β) →
-      kostantAux n L1 f [] β = 0 ∧ kostantAux n L2 f [] β = 0) := by
-    intro f β
-    by_cases hb : β = 0
-    · subst hb; simp [kostantAux]
-    · simp [kostantAux, hb]
-  intro f
-  induction f with
-  | zero =>
-    intro rs β _
-    cases rs with
-    | nil => exact base _ _
-    | cons a rs => simp [kostantAux]
-  | succ f ih =>
-    intro rs β h
-    cases rs with
-    | nil => exact base _ _
-    | cons a rs =>
-      have h1 := ih rs β (fun r hr => h r (by simp [hr]))
-      have h2 := ih (a :: rs) (β - a) h
-      rw [map_sub] at h2
-      simp only [kostantAux]
-      rcases h a (by simp) with ⟨hw, hL⟩ | ⟨hw, hL⟩
-      · rw [hw, sub_zero] at h2
-        constructor
-        · intro c
-          rw [h1.1 c, h2.1 c, hL]; ring
-        · intro c
-          simp [(h1.2 c).1, (h1.2 c).2, (h2.2 c).1, (h2.2 c).2]
-      · rw [hw] at h2
-        constructor
-        · intro c
-          rw [h1.1 c]
-          by_cases c2 : 2 ≤ weightSum n β
-          · rw [h2.1 (by omega), hL]
-            have : (weightSum n β / 2).toNat = ((weightSum n β - 2) / 2).toNat + 1 := by omega
-            rw [this]; ring
-          · have := h2.2 (by omega)
-            rw [this.1, this.2]; ring
-        · intro c
-          have := h2.2 (by omega)
-          simp [(h1.2 c).1, (h1.2 c).2, this.1, this.2]
-
-def g (n : ℕ) (L : (Fin n → ℤ) → ℕ) : ℕ → List (Fin n → ℤ) → (Fin n → ℤ) → List ℕ
-  | _, [], β => if β = 0 then [0] else []
-  | 0, _ :: _, _ => []
-  | fuel + 1, α :: rs, β => g n L fuel rs β ++ (g n L fuel (α :: rs) (β - α)).map (· + L α)
-
-noncomputable def S (l : List ℕ) : Polynomial ℤ := (l.map (fun k => X ^ k)).sum
-
-theorem Sapp (a b : List ℕ) : S (a ++ b) = S a + S b := by simp [S]
-
-theorem Smap (a : List ℕ) (m : ℕ) : S (a.map (· + m)) = X ^ m * S a := by
-  induction a with
-  | nil => simp [S]
-  | cons x a ih =>
-    simp only [S, List.map_cons, List.sum_cons] at ih ⊢
-    rw [ih, pow_add]; ring
-
-theorem gS (n : ℕ) (L : (Fin n → ℤ) → ℕ) : ∀ f rs β, kostantAux n L f rs β = S (g n L f rs β) := by
-  intro f
-  induction f with
-  | zero =>
-    intro rs β
-    cases rs with
-    | nil => by_cases h : β = 0 <;> simp [kostantAux, g, h, S]
-    | cons a rs => simp [kostantAux, g, S]
-  | succ f ih =>
-    intro rs β
-    cases rs with
-    | nil => by_cases h : β = 0 <;> simp [kostantAux, g, h, S]
-    | cons a rs => simp only [kostantAux, g, Sapp, Smap, ih]
-
-theorem two (rs ρ L) (lam mu β1 β2 : Fin 2 → ℤ) (l : List ℕ)
-    (h1 : (fun i => lam i + ρ i - mu i - ρ i) = β1)
-    (h2 : (fun i => lam (Equiv.swap 0 1 i) + ρ (Equiv.swap 0 1 i) - mu i - ρ i) = β2)
-    (h : (g 2 L ((rootWt 2 β1).toNat + rs.length + 1) rs β1).Perm
-      (g 2 L ((rootWt 2 β2).toNat + rs.length + 1) rs β2 ++ l)) :
-    stableKL 2 rs ρ L lam mu = S l := by
+theorem shift (rs : List (Fin n → ℤ)) (ρ : Fin n → ℤ)
+    (L : (Fin n → ℤ) → ℕ) (lam mu : Fin n → ℤ) (k : ℤ) :
+    stableKL n rs ρ L (fun i => lam i + k) (fun i => mu i + k) =
+      stableKL n rs ρ L lam mu := by
   unfold stableKL
-  rw [show (Finset.univ : Finset (Equiv.Perm (Fin 2))) = {1, Equiv.swap 0 1} by decide,
-    Finset.sum_pair (by decide)]
-  rw [Equiv.Perm.sign_one, Equiv.Perm.sign_swap (by decide)]
-  simp only [Equiv.Perm.one_apply, h1, h2, Units.val_one, Units.val_neg, one_smul, neg_smul]
-  unfold kostant
-  rw [gS, gS]
-  have := (h.map (fun k => (X : Polynomial ℤ) ^ k)).sum_eq
-  change S _ = S _ at this
-  rw [this, Sapp]; ring
+  apply Finset.sum_congr rfl
+  intro w _
+  have e : (fun i => lam (w i) + k + ρ (w i) - (mu i + k) - ρ i) =
+      (fun i => lam (w i) + ρ (w i) - mu i - ρ i) := by
+    funext i
+    ring
+  rw [e]
 
-end OMA_H_S
-
-open OMA.S_arxiv_2409_02341 OMA_H_S Polynomial in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2409_02341.main := by
-  show MainClaim
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro n rs h
-    exact ⟨pos n rs h, fun L α rs' β h' => inv n L α rs' β h'⟩
-  · intro n w v
-    have phi : ∀ u : Fin n → ℤ, phiAut n (AddMonoidAlgebra.single u 1)
-        = AddMonoidAlgebra.single u (LaurentPolynomial.T (weightSum n u)) := by
-      intro u
-      simp [phiAut, AddMonoidAlgebra.lift_single]
-    have perm : ∀ (u : Fin n → ℤ) (c : LaurentPolynomial ℤ), permAct n w (AddMonoidAlgebra.single u c)
-        = AddMonoidAlgebra.single (fun i => u (w i)) c := by
-      intro u c
-      simp [permAct, AddMonoidAlgebra.domCongr_single]
-      rfl
-    have wp : weightSum n (fun i => v (w i)) = weightSum n v := Equiv.sum_comp w v
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [perm, phi, phi, perm, wp]
-    · rw [phi, wp]
-    · intro a ha
-      obtain ⟨i, j, _, rfl⟩ := memA n a ha
-      rw [phi, map_sub, ws_basis, ws_basis, sub_self, LaurentPolynomial.T_zero]
-    · intro a ha
-      obtain ⟨i, j, rfl⟩ := memC n a ha
-      rw [phi, map_add, ws_basis, ws_basis]; rfl
-    · intro a ha
-      obtain ⟨i, j, rfl⟩ := memD n a ha
-      rw [phi, map_add, ws_basis, ws_basis]; rfl
-  · intro n rs ρ h lam mu
+theorem stable_rel (rs : List (Fin n → ℤ)) (ρ lam mu : Fin n → ℤ)
+    (hr : ∀ a ∈ rs, a ∈ posRootsA n ∨ weightSum n a = 2) :
+    Related (weightSum n lam - weightSum n mu)
+      (stableKL n rs ρ (weightConst n) lam mu)
+      (stableKL n rs ρ (weightLA n) lam mu) := by
+  have h (w : Equiv.Perm (Fin n)) :
+      Related (weightSum n lam - weightSum n mu)
+        (kostant n (weightConst n) rs (fun i => lam (w i) + ρ (w i) - mu i - ρ i))
+        (kostant n (weightLA n) rs (fun i => lam (w i) + ρ (w i) - mu i - ρ i)) := by
+    have e : weightSum n (fun i => lam (w i) + ρ (w i) - mu i - ρ i) =
+        weightSum n lam - weightSum n mu := by
+      simp [weightSum, Finset.sum_sub_distrib, Finset.sum_add_distrib, w.sum_comp]
+      ring
+    rw [← e]
+    exact aux_rel _ _ hr _
+  unfold Related stableKL
+  unfold Related at h
+  split
+  · rename_i hd
+    simp only [if_pos hd] at h
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro w _
+    rw [h w, mul_smul_comm]
+  · rename_i hd
+    simp only [if_neg hd] at h
     constructor
-    · intro k
-      constructor <;>
-      · unfold stableKL
-        refine Finset.sum_congr rfl (fun w _ => ?_)
-        congr 2
-        funext i; ring
-    · have hr : ∀ r ∈ rs, (weightSum n r = 0 ∧ weightConst n r = weightLA n r) ∨
-          (weightSum n r = 2 ∧ weightConst n r = weightLA n r + 1) := by
-        intro r hr
-        have : r ∈ posRootsA n ∨ ∃ i j : Fin n, r = basisVec n i + basisVec n j := by
-          rcases h with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> rcases List.mem_append.1 hr with hr | hr
-          · exact Or.inl hr
-          · exact Or.inr (memC n r hr)
-          · exact Or.inl hr
-          · exact Or.inr (memD n r hr)
-        by_cases hA : r ∈ posRootsA n
-        · left
-          obtain ⟨i, j, _, e⟩ := memA n r hA
-          refine ⟨?_, by simp [weightConst, weightLA, hA]⟩
-          rw [e, map_sub, ws_basis, ws_basis, sub_self]
-        · right
-          rcases this with h' | ⟨i, j, e⟩
-          · exact absurd h' hA
-          refine ⟨?_, by simp [weightConst, weightLA, hA]⟩
-          rw [e, map_add, ws_basis, ws_basis]; rfl
-      have hw : ∀ w : Equiv.Perm (Fin n), weightSum n (fun i => lam (w i) + ρ (w i) - mu i - ρ i)
-          = weightSum n lam - weightSum n mu := by
-        intro w
-        show ∑ i, (lam (w i) + ρ (w i) - mu i - ρ i) = ∑ i, lam i - ∑ i, mu i
-        rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-          Equiv.sum_comp w lam, Equiv.sum_comp w ρ]
-        ring
-      split_ifs with c
-      · unfold stableKL
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl (fun w _ => ?_)
-        rw [mul_smul_comm]
-        congr 1
-        unfold kostant
-        rw [(scale n _ _ _ rs _ hr).1 (by rw [hw]; exact c), hw]
-      · constructor <;>
-        · unfold stableKL
-          refine Finset.sum_eq_zero (fun w _ => ?_)
-          unfold kostant
-          have := (scale n _ _ ((rootWt n (fun i => lam (w i) + ρ (w i) - mu i - ρ i)).toNat + rs.length + 1) rs
-            (fun i => lam (w i) + ρ (w i) - mu i - ρ i) hr).2 (by rw [hw]; exact c)
-          first
-            | rw [this.1, smul_zero]
-            | rw [this.2, smul_zero]
-  · have C : posRootsC 2 = [![1,-1], ![1,1], ![2,0], ![0,2]] := by decide
-    have B : posRootsB 2 = [![1,-1], ![1,1], ![1,0], ![0,1]] := by decide
-    have a : stableKL 2 (posRootsC 2) (rhoC 2) (weightLA 2) ![2, 0] ![0, 0] = S [0,1,2] :=
-      two _ _ _ _ _ ![2,0] ![-1,3] _ (by decide) (by decide) (by rw [C]; decide)
-    have b : stableKL 2 (posRootsC 2) (rhoC 2) (weightConst 2) ![2, 0] ![0, 0] = S [1,2,3] :=
-      two _ _ _ _ _ ![2,0] ![-1,3] _ (by decide) (by decide) (by rw [C]; decide)
-    have c : stableKL 2 (posRootsB 2) (rhoD 2) (weightLA 2) ![2, 0] ![0, 0] = S [0,1,1,2] :=
-      two _ _ _ _ _ ![2,0] ![-1,3] _ (by decide) (by decide) (by rw [B]; decide)
-    have d : stableKL 2 (posRootsB 2) (rhoD 2) (weightConst 2) ![2, 0] ![0, 0] = S [2,2,3,4] :=
-      two _ _ _ _ _ ![2,0] ![-1,3] _ (by decide) (by decide) (by rw [B]; decide)
-    rw [a, b, c, d]
+    · exact Finset.sum_eq_zero fun w _ => by rw [(h w).1, smul_zero]
+    · exact Finset.sum_eq_zero fun w _ => by rw [(h w).2, smul_zero]
+
+theorem perms2 : (Finset.univ : Finset (Equiv.Perm (Fin 2))) =
+    {1, Equiv.swap 0 1} := by
+  have h : (1 : Equiv.Perm (Fin 2)) ≠ Equiv.swap 0 1 := by
+    intro e
+    have := DFunLike.congr_fun e 0
+    simp at this
+  symm
+  apply Finset.eq_univ_of_card
+  simp [h, Fintype.card_perm, Nat.factorial]
+
+theorem rank_two (rs : List (Fin 2 → ℤ)) (ρ : Fin 2 → ℤ) (L : (Fin 2 → ℤ) → ℕ)
+    (h : ρ 0 = ρ 1 + 1) :
+    stableKL 2 rs ρ L ![2, 0] ![0, 0] =
+      kostant 2 L rs ![2, 0] - kostant 2 L rs ![-1, 3] := by
+  have ne : (1 : Equiv.Perm (Fin 2)) ≠ Equiv.swap 0 1 := by
+    intro e
+    have := DFunLike.congr_fun e 0
+    simp at this
+  rw [stableKL, perms2, Finset.sum_insert (by simpa using ne), Finset.sum_singleton,
+    Equiv.Perm.sign_one, Equiv.Perm.sign_swap (by decide : (0 : Fin 2) ≠ 1)]
+  simp only [Units.val_one, Units.val_neg, one_smul, neg_smul, sub_eq_add_neg]
+  congr 2
+  · funext i
+    fin_cases i <;> simp
+  · congr 1
+    funext i
+    fin_cases i <;> simp [h] <;> ring
+
+-- These guarded rules expand only at nonnegative height during the two finite checks.
+theorem stop (L : (Fin n → ℤ) → ℕ) (rs : List (Fin n → ℤ)) (b : Fin n → ℤ)
+    (hb : rootWt n b < 0) (h : ∀ a ∈ rs, 1 ≤ rootWt n a) :
+    kostant n L rs b = 0 := aux_neg L _ rs h b hb
+
+theorem more (L : (Fin n → ℤ) → ℕ) (a : Fin n → ℤ) (rs : List (Fin n → ℤ))
+    (b : Fin n → ℤ) (_hb : 0 ≤ rootWt n b) (h : ∀ r ∈ a :: rs, 1 ≤ rootWt n r) :
+    kostant n L (a :: rs) b =
+      kostant n L rs b + X ^ L a * kostant n L (a :: rs) (b-a) := step L a rs b h
+
+theorem doneK (L : (Fin n → ℤ) → ℕ) (b : Fin n → ℤ) :
+    kostant n L [] b = if b = 0 then 1 else 0 := by simp [kostant, kostantAux]
+
+set_option maxHeartbeats 2000000 in
+theorem calcB (L : (Fin 2 → ℤ) → ℕ) :
+    stableKL 2 (posRootsB 2) (rhoD 2) L ![2,0] ![0,0] =
+      (X ^ L ![1,0]) ^ 2 + X ^ L ![1,-1] *
+        (X ^ L ![1,0] * X ^ L ![0,1] + X ^ L ![1,1] +
+          X ^ L ![1,-1] * (X ^ L ![0,1]) ^ 2) := by
+  rw [rank_two _ _ _ (by decide),
+    show posRootsB 2 = [![1,-1], ![1,1], ![1,0], ![0,1]] by decide]
+  simp (disch := decide) only [more, stop, doneK, if_pos, if_neg, mul_zero, add_zero, zero_add]
+  ring
+
+set_option maxHeartbeats 2000000 in
+theorem calcC (L : (Fin 2 → ℤ) → ℕ) :
+    stableKL 2 (posRootsC 2) (rhoC 2) L ![2,0] ![0,0] =
+      X ^ L ![2,0] + X ^ L ![1,-1] *
+        (X ^ L ![1,1] + X ^ L ![1,-1] * X ^ L ![0,2]) := by
+  rw [rank_two _ _ _ (by decide),
+    show posRootsC 2 = [![1,-1], ![1,1], ![2,0], ![0,2]] by decide]
+  simp (disch := decide) only [more, stop, doneK, if_pos, if_neg, mul_zero, add_zero, zero_add]
+  ring
+
+theorem no_shift (k : ℕ) :
+    (X : ℤ[X]) ^ k * (1 + 2 * X + X ^ 2) ≠ 2 * X ^ 2 + X ^ 3 + X ^ 4 := by
+  intro h
+  have e := congrArg (Polynomial.eval (-1 : ℤ)) h
+  norm_num at e
+
+end LeeKL
+
+open LeeKL
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2409_02341.main := by
+  unfold MainClaim
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro n rs hrs
+    constructor
+    · intro a ha
+      rcases hrs with rfl | rfl | rfl
+      · rcases List.mem_append.mp ha with h | h
+        · exact (a_props _ h).1
+        · exact (c_props _ h).1
+      · rcases List.mem_append.mp ha with h | h
+        · exact (a_props _ h).1
+        · exact (d_props _ h).1
+      · rcases List.mem_append.mp ha with h | h
+        · exact (a_props _ h).1
+        · exact b_pos _ h
+    · intro L a rs b h
+      rw [step L a rs b h, add_sub_cancel_right]
+  · intro n w v
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · simp [S]; ring
-    · simp [S]; ring
-    · simp [S]; ring
-    · simp [S]; ring
-    · intro k h
-      have := congrArg (Polynomial.eval (-1)) h
-      simp [S] at this
+    · rw [perm_single, phi_single, phi_single, perm_single, wt_perm]
+    · rw [phi_single, wt_perm]
+    · intro a h
+      rw [phi_single, (a_props _ h).2, LaurentPolynomial.T_zero]
+    · intro a h
+      rw [phi_single, (c_props _ h).2]
+    · intro a h
+      rw [phi_single, (d_props _ h).2]
+  · intro n rs ρ hrs lam mu
+    refine ⟨fun k => ⟨shift _ _ _ _ _ k, shift _ _ _ _ _ k⟩, stable_rel rs ρ lam mu ?_⟩
+    intro a ha
+    rcases hrs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact (List.mem_append.mp ha).imp_right fun h => (c_props _ h).2
+    · exact (List.mem_append.mp ha).imp_right fun h => (d_props _ h).2
+  · rw [calcC, calcC, calcB, calcB]
+    simp (disch := decide) only [weightLA, weightConst, if_pos, if_neg, pow_one, pow_zero,
+      one_mul, mul_one]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · ring
+    · ring
+    · ring
+    · ring
+    · intro k
+      convert no_shift k using 1 <;> ring
