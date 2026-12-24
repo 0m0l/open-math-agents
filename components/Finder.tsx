@@ -122,7 +122,7 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
         <p>Difficulty is the level shown next to each problem, an estimate from 1 to 100 by rank in the catalogue, cut in four: easier 1 to 25, medium 26 to 50, hard 51 to 75, very hard 76 to 100.</p>
         <p>The year is the one a question was asked on MathOverflow or a paper was posted on arXiv. {num(options.total - options.noYear)} of the {num(options.total)} problems have one. The other {num(options.noYear)}, from Erdős, the OEIS, Wikipedia and other lists, have no year in our data.</p>
         <p>&quot;Reported solved elsewhere, being checked&quot; means someone sent a link to a published solution. It is not confirmed yet, and the desk does not offer the problem meanwhile.</p>
-        <p>&quot;Not handed out now&quot; means a solution has been announced but not checked, the formal statement was found wrong and is not fixed yet, or the problem is listed twice and the other listing has an accepted proof.</p>
+        <p>&quot;Not handed out now&quot; means an answer or a proof was published elsewhere, a solution has been announced but not checked, the formal statement was found wrong and is not fixed yet, or the problem is listed twice and the other listing has an accepted proof.</p>
       </details>
 
       {on.length > 0 && <p className="find-on">{on.map((k) => <a key={k} className="badge" {...go({ [k]: "" })} aria-label={`Remove the filter ${NAMES[k]}: ${valueOf(s, k)}`}>{NAMES[k]}: {valueOf(s, k)} <span aria-hidden="true">×</span></a>)}

@@ -87,7 +87,7 @@ export function ask(q: string, exact = false): Asked {
       continue;
     }
     const w = words[i++];
-    if (LEVEL_WORDS[w] && words.length > 1) { level = LEVEL_WORDS[w]; continue; }
+    if (Object.hasOwn(LEVEL_WORDS, w) && words.length > 1) { level = LEVEL_WORDS[w]; continue; }
     groups.push({ typed: w, any: [w], weak: WEAK.has(w) || STOP.has(w) });
   }
   // Without any other word, the small words are the query ("open", "numbers").

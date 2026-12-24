@@ -19,7 +19,7 @@ const P = [
   ["mo-1000", "Planar graph coloring", "MathOverflow", "unformalized", ["Combinatorics"], 60, 40], ["mo-500000", "Riemann hypothesis and graphs", "MathOverflow", "open", ["Number Theory"], 40, 45],
   ["arxiv-2512.20878", "Total colouring of circulant graphs", "arXiv", "known", ["Combinatorics"], 20, 40], ["wp-riemann", "Grand Riemann hypothesis", "Wikipedia", "open", ["Number Theory"], 94, 85],
   ["sum-two-primes-variant", "Sums of two primes and even numbers in short intervals", "arXiv", "open", ["Number Theory"], 40, 30], ["largest-set", "Largest set of integers without 3-term arithmetic progressions", "MathOverflow", "open", ["Combinatorics"], 40, 34],
-  ["Twice.a", "A pair listed twice", "Wikipedia", "open", ["Geometry"], 10, 50], ["Gone.a", "A withdrawn problem", "Wikipedia", "open", ["Geometry"], 10, 50],
+  ["Twice.a", "A pair listed twice", "Wikipedia", "open", ["Geometry"], 10, 50], ["Gone.a", "A withdrawn problem", "Wikipedia", "open", ["Geometry"], 10, 50], ["Stopped.a", "A theorem published elsewhere", "Wikipedia", "open", ["Geometry"], 10, 50],
   ["mo-7", "Zeta zeros and the Riemann function", "MathOverflow", "open", ["Number Theory"], 30, 40], ["flagged-one", "A flagged problem about knots", "Wikipedia", "open", ["Geometry"], 10, 50],
 ].map(([id, title, source, kind, fields, level, fame, erdos = null]) => ({ id, title, source, kind, fields, level, fame, erdos, difficulty: level, tags: [] }));
 // More titles with one word than are read at first (2,000), the problem looked for last of all; and one whose title does not say it.
@@ -38,6 +38,7 @@ const STUBS = {
   "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStats = async () => ({ solved: [] }); export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
   "@/data/elsewhere_cleared.json": "export default { entries: { 'mo-1000': { date: '2026-12-01' } } };",
   "@/lib/withdrawn": "export const withdrawnFrom = (id) => id === 'Gone.a' ? { id, why: 'x', list: 'cs' } : null;",
+  "@/lib/handoutstop": "export const handoutStop = (id) => id === 'Stopped.a' ? { kind: 'published', sources: [] } : null;",
   "@/lib/taken-core": "export const twinOf = (id) => id === 'Twice.a' ? 'mo-7' : undefined;",
   "@/lib/outcome": "export const outcomeOf = (k) => k === 'open' ? 'pending' : 'known'; export const shownSolved = (s, k, id) => s.has(id) && k !== 'open'; export const statementUnderReview = (id) => id === 'flagged-one';",
   "@/lib/catalog": `const P = globalThis.__findtest.P; export const PROBLEMS = P, META = { upstreamCommit: "test", total: P.length }, FIELDS = [...new Set(P.flatMap((p) => p.fields))].sort(), SOURCES = [...new Set(P.map((p) => p.source))].sort();
@@ -84,6 +85,11 @@ test("nothing typed is ever an operator of the index", async () => {
   }
 });
 
+test("a word every JavaScript object has is a word like the others", async () => {
+  assert.equal(S.ask("constructor primes").level, null);
+  assert.equal((await run("q=constructor+primes")).read.level, "");
+});
+
 test("a problem named by its number comes first, and 53 is not 535", async () => {
   assert.deepEqual(ids(await run("q=Erdos+535")), ["Erdos535.erdos_535"]);
   assert.deepEqual(ids(await run("q=" + encodeURIComponent("Erdős problem #53"))), ["Erdos53.erdos_53"]);
@@ -115,10 +121,10 @@ test("filters combine, and nothing found says which one to drop", async () => {
 test("a problem the desk holds back is never shown as open", async () => {
   const held = ["TwinPrimes.twin_primes", "oeis-a007598"];
   const open = await run("state=open", ["mo-7"], held);
-  for (const id of [...held, "flagged-one", "Gone.a", "Twice.a"]) assert.ok(!ids(open).includes(id), id);
+  for (const id of [...held, "flagged-one", "Gone.a", "Twice.a", "Stopped.a"]) assert.ok(!ids(open).includes(id), id);
   assert.ok(ids(open).includes("wp-riemann"));
   assert.deepEqual(new Set(ids(await run("state=reported", ["mo-7"], held))), new Set(held));
-  assert.deepEqual(new Set(ids(await run("state=held", ["mo-7"], held))), new Set(["flagged-one", "Gone.a", "Twice.a"]));
+  assert.deepEqual(new Set(ids(await run("state=held", ["mo-7"], held))), new Set(["flagged-one", "Gone.a", "Twice.a", "Stopped.a"]));
   const [row] = (await run("q=twin+primes", [], held)).items;
   assert.deepEqual([row.id, row.state, row.stateText, row.solved], ["TwinPrimes.twin_primes", "reported", "Reported solved elsewhere, being checked", false]);
   assert.match(row.stateWhy, /not confirmed yet/);
@@ -176,7 +182,7 @@ test("a result page is stored a minute and never served older", async () => {
 });
 
 test("a state is what the desk and the reviews say", async () => {
-  assert.deepEqual(new Set(ids(await run("state=held"))), new Set(["flagged-one", "Gone.a"]));
+  assert.deepEqual(new Set(ids(await run("state=held"))), new Set(["flagged-one", "Gone.a", "Stopped.a"]));
   assert.deepEqual(ids(await run("state=checking", ["wp-riemann"])), ["wp-riemann"]);
   assert.ok(!ids(await run("state=open", ["wp-riemann"])).some((id) => id === "wp-riemann" || id === "flagged-one"));
   assert.deepEqual(ids(await run("state=done", ["oeis-a007598"])), ["oeis-a007598"]);

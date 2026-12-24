@@ -5,6 +5,7 @@ import { cachedJSON } from "@/lib/edgecache";
 import CLEARED from "@/data/elsewhere_cleared.json";
 import { getElsewhereReports, getLiveMap, getStats } from "@/lib/db";
 import { openReports, type Cleared } from "@/lib/elsewherestore";
+import { handoutStop } from "@/lib/handoutstop";
 import { outcomeOf, shownSolved, statementUnderReview } from "@/lib/outcome";
 import { solvedIds } from "@/lib/solved-index";
 import { twinOf } from "@/lib/taken-core";
@@ -46,9 +47,10 @@ async function hitsOf(expr: string, text: boolean, most: number): Promise<{ ids:
  * report is not decided yet. */
 export type Known = { solved: ReadonlySet<string>; reported: ReadonlySet<string> };
 
-/** Why the desk does not offer a problem that has no proof here (app/api/desk/next: elsewhere, underReview, twinTaken), or null. */
-export function heldWhy(p: Problem, k: Known): "reported" | "claimed" | "statement" | "withdrawn" | "twin" | null {
+/** Why the desk does not offer a problem that has no proof here (app/api/desk/next: elsewhere, handoutStop, underReview, twinTaken), or null. */
+export function heldWhy(p: Problem, k: Known): "reported" | "stopped" | "claimed" | "statement" | "withdrawn" | "twin" | null {
   if (k.reported.has(p.id)) return "reported";
+  if (handoutStop(p.id)) return "stopped";
   if (p.claim) return "claimed";
   if (statementUnderReview(p.id)) return "statement";
   if (withdrawnFrom(p.id)) return "withdrawn";
@@ -57,6 +59,7 @@ export function heldWhy(p: Problem, k: Known): "reported" | "claimed" | "stateme
 }
 const HELD_TEXT = {
   reported: "Someone sent a link to a solution published elsewhere. It is not confirmed yet, and the desk does not offer the problem until it is checked",
+  stopped: "An answer or a proof was published elsewhere, so the desk no longer offers this problem. The source is on its page",
   claimed: "The desk does not offer this problem for now", withdrawn: "Withdrawn from its list, so the desk does not offer it",
   statement: "The formal statement was found wrong and is not fixed yet, so the desk does not offer this problem",
   twin: "The same problem is listed twice and a proof of the other listing was accepted, so the desk does not offer this one",
