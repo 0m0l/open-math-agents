@@ -1,83 +1,84 @@
 import OMAStatements.S_mo_428676
-import Mathlib
+
 -- Credit: @pankajarm
-open CategoryTheory OMA.S_mo_428676
 
-theorem x214w8_homext {G X : Type} [Group G] [MulAction G X] {x y : ActionGroupoid G X}
-    (f g : x ⟶ y) (h : (f : {g : G // g • x.obj = y.obj}).1 = (g : {g : G // g • x.obj = y.obj}).1) :
-    f = g := Subtype.ext h
+open OMA.S_mo_428676
+open CategoryTheory
 
-def x214w8_toAut {G X : Type} [Group G] [MulAction G X] (x : X)
-    (s : MulAction.stabilizer G x) : Aut (ActionGroupoid.mk (G := G) x) where
-  hom := (⟨s.1, s.2⟩ : {g : G // g • x = x})
-  inv := (⟨s.1⁻¹, by rw [inv_smul_eq_iff]; exact s.2.symm⟩ : {g : G // g • x = x})
-  hom_inv_id := Subtype.ext (inv_mul_cancel s.1)
-  inv_hom_id := Subtype.ext (mul_inv_cancel s.1)
+namespace OMA.P_mo_428676
 
-def x214w8_autEquiv {G X : Type} [Group G] [MulAction G X] (x : X) :
+variable {G X : Type} [Group G] [MulAction G X]
+
+def stabilizerAut (x : X) (g : MulAction.stabilizer G x) :
+    Aut (ActionGroupoid.mk (G := G) x) where
+  hom := ⟨g.val, g.property⟩
+  inv := ⟨g.val⁻¹, by
+    have hx : g.val • x = x := g.property
+    calc
+      g.val⁻¹ • x = g.val⁻¹ • (g.val • x) := congrArg (fun y => g.val⁻¹ • y) hx.symm
+      _ = x := by rw [← mul_smul, inv_mul_cancel, one_smul]⟩
+  hom_inv_id := Subtype.ext (inv_mul_cancel g.val)
+  inv_hom_id := Subtype.ext (mul_inv_cancel g.val)
+
+def autEquiv (x : X) :
     Aut (ActionGroupoid.mk (G := G) x) ≃* MulAction.stabilizer G x where
-  toFun φ := ⟨(φ.hom : {g : G // g • x = x}).1, (φ.hom : {g : G // g • x = x}).2⟩
-  invFun s := x214w8_toAut x s
-  left_inv φ := by
-    apply Aut.ext
-    rfl
-  right_inv s := rfl
-  map_mul' φ ψ := rfl
+  toFun f := f.hom
+  invFun := stabilizerAut x
+  left_inv f := Aut.ext rfl
+  right_inv g := rfl
+  map_mul' f g := rfl
 
-theorem x214w8_free {G X : Type} [Group G] [MulAction G X]
-    (hfree : ∀ (g : G) (x : X), g • x = x → g = 1) (x y : ActionGroupoid G X)
-    (f g : x ⟶ y) : f = g := by
-  apply x214w8_homext
-  have hf := (f : {g : G // g • x.obj = y.obj}).2
-  have hg := (g : {g : G // g • x.obj = y.obj}).2
-  have := hfree ((g : {g : G // g • x.obj = y.obj}).1⁻¹ * (f : {g : G // g • x.obj = y.obj}).1)
-    x.obj (by rw [mul_smul, hf]; exact inv_smul_eq_iff.mpr hg.symm)
-  rw [inv_mul_eq_one] at this
-  exact this.symm
+def orbitClass (x : ActionGroupoid G X) : MulAction.orbitRel.Quotient G X :=
+  Quotient.mk (MulAction.orbitRel G X) x.obj
 
-def x214w8_F (G X : Type) [Group G] [MulAction G X] :
-    ActionGroupoid G X ⥤ Discrete (MulAction.orbitRel.Quotient G X) where
-  obj x := ⟨Quotient.mk (MulAction.orbitRel G X) x.obj⟩
-  map {x y} f := Discrete.eqToHom (by
-    show Quotient.mk (MulAction.orbitRel G X) x.obj = Quotient.mk (MulAction.orbitRel G X) y.obj
-    apply Quotient.sound
-    refine MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ?_)
-    exact ⟨(f : {g : G // g • x.obj = y.obj}).1⁻¹, by
-      exact inv_smul_eq_iff.mpr (f : {g : G // g • x.obj = y.obj}).2.symm⟩)
+def toOrbits : ActionGroupoid G X ⥤ Discrete (MulAction.orbitRel.Quotient G X) where
+  obj x := Discrete.mk (orbitClass x)
+  map {x y} f := Discrete.eqToHom' (Quotient.sound
+    (show MulAction.orbitRel G X y.obj x.obj from ⟨f.val, f.property⟩)).symm
   map_id _ := Subsingleton.elim _ _
   map_comp _ _ := Subsingleton.elim _ _
 
+end OMA.P_mo_428676
+
+open OMA.P_mo_428676
+
 theorem OMA.solution : type_of% @OMA.S_mo_428676.main := by
   intro G X _ _
-  refine ⟨fun x => ⟨x214w8_autEquiv x⟩, ?_, ?_⟩
-  · constructor
-    · intro h g x hg
-      have := Subsingleton.elim (x214w8_toAut (G := G) x ⟨g, hg⟩) 1
-      exact congrArg (fun φ : Aut (ActionGroupoid.mk (G := G) x) =>
-        (φ.hom : {g : G // g • x = x}).1) this
-    · intro hfree x
-      constructor
-      intro φ ψ
-      apply Aut.ext
-      exact x214w8_free hfree _ _ _ _
-  · intro hfree
-    let F := x214w8_F G X
-    have hfull : F.Full := by
-      constructor
-      intro x y f
-      have h := Discrete.eq_of_hom f
-      have h' : Quotient.mk (MulAction.orbitRel G X) x.obj =
-          Quotient.mk (MulAction.orbitRel G X) y.obj := h
-      have h2 := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp (Quotient.exact h'))
-      obtain ⟨g, hg⟩ := h2
-      refine ⟨(⟨g⁻¹, by rw [← hg, inv_smul_smul]⟩ : {g : G // g • x.obj = y.obj}), ?_⟩
-      exact Subsingleton.elim _ _
-    have hfaith : F.Faithful := ⟨fun {_ _} f g _ => x214w8_free hfree _ _ f g⟩
-    have hess : F.EssSurj := by
-      constructor
-      intro d
-      refine ⟨⟨d.as.out⟩, ⟨Discrete.eqToIso ?_⟩⟩
-      show Quotient.mk (MulAction.orbitRel G X) d.as.out = d.as
-      exact Quotient.out_eq d.as
-    have : F.IsEquivalence := ⟨hfaith, hfull, hess⟩
+  refine ⟨fun x => ⟨autEquiv x⟩, ⟨?_, ?_⟩, ?_⟩
+  · intro h g x hg
+    let a : MulAction.stabilizer G x := ⟨g, hg⟩
+    have he := (h x).elim ((autEquiv x).symm a) ((autEquiv x).symm 1)
+    exact congrArg Subtype.val ((autEquiv x).symm.injective he)
+  · intro h x
+    refine ⟨fun f k => (autEquiv x).injective ?_⟩
+    apply Subtype.ext
+    exact (h _ x ((autEquiv x) f).property).trans
+      (h _ x ((autEquiv x) k).property).symm
+  · intro h
+    let F : ActionGroupoid G X ⥤ Discrete (MulAction.orbitRel.Quotient G X) := toOrbits
+    letI : F.IsEquivalence := {
+      faithful := ⟨by
+        intro x y f k _
+        change (f : {g : G // g • x.obj = y.obj}) = k
+        apply Subtype.ext
+        have hk : k.val • x.obj = y.obj := k.property
+        have hf : f.val • x.obj = y.obj := f.property
+        have hs : (k.val⁻¹ * f.val) • x.obj = x.obj := by
+          calc
+            (k.val⁻¹ * f.val) • x.obj = k.val⁻¹ • (f.val • x.obj) := mul_smul _ _ _
+            _ = k.val⁻¹ • (k.val • x.obj) := congrArg (fun z => k.val⁻¹ • z) (hf.trans hk.symm)
+            _ = x.obj := by rw [← mul_smul, inv_mul_cancel, one_smul]
+        have he := congrArg (fun g : G => k.val * g) (h _ _ hs)
+        simpa only [← mul_assoc, mul_inv_cancel, one_mul, mul_one] using he⟩
+      full := ⟨by
+        intro x y f
+        have he : orbitClass y = orbitClass x := (Discrete.eq_of_hom f).symm
+        have hr : MulAction.orbitRel G X y.obj x.obj := Quotient.exact he
+        obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.mp hr
+        exact ⟨⟨g, hg⟩, Subsingleton.elim _ _⟩⟩
+      essSurj := Functor.essSurj_of_surj (by
+        rintro ⟨q⟩
+        refine Quotient.inductionOn q ?_
+        intro x
+        exact ⟨⟨x⟩, rfl⟩) }
     exact ⟨F.asEquivalence⟩
