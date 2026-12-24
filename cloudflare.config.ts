@@ -5,9 +5,9 @@ export default defineConfig({
     name: "open-math-agents",
     entrypoint: "./worker/entry.ts",
     compatibilityDate: "2026-11-10",
-    // Custom domains (zones on this account). Kept here so a forced deploy never drops them. shipfastwith.me is the old
-    // address: a redirect rule on its zone sends every request to lefttosolve.com before it reaches the Worker.
-    domains: ["lefttosolve.com", "www.lefttosolve.com", "shipfastwith.me", "www.shipfastwith.me"],
+    // Custom domains (zones on this account). Kept here so a forced deploy never drops them. Only zones on this account:
+    // with any other, the deploy uploads the code and then fails ("Can't infer zone from route", code 10082, 24 Dec).
+    domains: ["lefttosolve.com", "www.lefttosolve.com"],
     // No open-math-agents.openmathagents.workers.dev address: requests there skip the lefttosolve.com zone's rules (WAF,
     // the per-IP rate limit on /api/submit and /api/queue: docs/site-submissions.md). Set here because a forced deploy
     // re-applies this file. (The deploy workflow's smoke test uses lefttosolve.com.)
