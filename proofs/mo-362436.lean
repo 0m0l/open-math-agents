@@ -1,370 +1,212 @@
 import OMAStatements.S_mo_362436
-
-namespace OMA.P_mo_362436
+import Mathlib.Tactic
 
 open OMA.S_mo_362436
 
-/-! ### Helpers: Monotonicity, Galois Connection, `opSupLat (opSupLat P) ≅ P`, `dualObj.sSup` -/
+namespace OMA.P_mo_362436
 
-private lemma supHom_mono {P Q : SupLat} (f : SupHom P Q) {x y : P.P} (h : P.le x y) :
-    Q.le (f.fn x) (f.fn y) := by
-  have hy : y = P.sSup (fun z => z = x ∨ z = y) := by
-    apply P.le_antisymm
-    · exact P.le_sSup _ y (Or.inr rfl)
-    · apply P.sSup_le
-      intro z hz
-      cases hz with
-      | inl hzx => rw [hzx]; exact h
-      | inr hzy => rw [hzy]; exact P.le_refl y
-  rw [hy, f.map_sSup]
-  exact Q.le_sSup _ (f.fn x) ⟨x, Or.inl rfl, rfl⟩
+theorem hext {A B : SupLat} {f g : SupHom A B} (h : ∀ x, f.fn x = g.fn x) : f = g := by
+  cases f with
+  | mk f hf =>
+    cases g with
+    | mk g hg =>
+      have e : f = g := funext h
+      cases e
+      rfl
 
-private lemma galois_rightAdj {P Q : SupLat} (f : SupHom P Q) (x : P.P) (y : Q.P) :
-    Q.le (f.fn x) y ↔ P.le x ((rightAdj f).fn y) := by
+theorem mono {A B : SupLat} (f : SupHom A B) {x y : A.P} (h : A.le x y) :
+    B.le (f.fn x) (f.fn y) := by
+  have e : A.sSup (fun z => A.le z y) = y :=
+    A.le_antisymm (A.sSup_le _ _ fun _ hz => hz) (A.le_sSup _ _ (A.le_refl y))
+  rw [← e, f.map_sSup]
+  exact B.le_sSup _ _ ⟨x, h, rfl⟩
+
+theorem adj {A B : SupLat} (f : SupHom A B) (x : A.P) (y : B.P) :
+    A.le x ((rightAdj f).fn y) ↔ B.le (f.fn x) y := by
   constructor
   · intro h
-    exact P.le_sSup (fun z => Q.le (f.fn z) y) x h
-  · intro h
-    have h1 : Q.le (f.fn x) (f.fn (P.sSup (fun z => Q.le (f.fn z) y))) := supHom_mono f h
-    rw [f.map_sSup] at h1
-    exact Q.le_trans h1 (Q.sSup_le _ y (fun _ ⟨z, hz, hzw⟩ => hzw ▸ hz))
+    apply B.le_trans (mono f h)
+    change B.le (f.fn (A.sSup fun z => B.le (f.fn z) y)) y
+    rw [f.map_sSup]
+    exact B.sSup_le _ _ (by rintro _ ⟨z, hz, rfl⟩; exact hz)
+  · exact A.le_sSup (fun z => B.le (f.fn z) y) x
 
-private lemma supHom_ext {P Q : SupLat} {f g : SupHom P Q} (h : ∀ x : P.P, f.fn x = g.fn x) :
-    f = g := by
-  cases f; cases g
-  simp only [SupHom.mk.injEq]
-  funext x
-  exact h x
-
-private lemma opOp_sSup (P : SupLat) (S : P.P → Prop) :
-    (opSupLat (opSupLat P)).sSup S = P.sSup S := by
-  apply P.le_antisymm
-  · exact (opSupLat (opSupLat P)).sSup_le S (P.sSup S) (fun x hx => P.le_sSup S x hx)
-  · exact P.sSup_le S ((opSupLat (opSupLat P)).sSup S) (fun x hx => (opSupLat (opSupLat P)).le_sSup S x hx)
-
-private def opOpTo (P : SupLat) : SupHom (opSupLat (opSupLat P)) P where
-  fn x := x
-  map_sSup S := (opOp_sSup P S).trans ((idSupHom P).map_sSup S)
-
-private def toOpOp (P : SupLat) : SupHom P (opSupLat (opSupLat P)) where
-  fn x := x
-  map_sSup S := ((idSupHom P).map_sSup S).trans (opOp_sSup P _).symm
-
-private lemma rightAdj_opOpTo_fn (P : SupLat) (x : P.P) :
-    (rightAdj (opOpTo P)).fn x = x := by
-  apply P.le_antisymm
-  · exact (opSupLat (opSupLat P)).sSup_le _ x (fun _ hx => hx)
-  · exact (opSupLat (opSupLat P)).le_sSup _ x (P.le_refl x)
-
-private lemma rightAdj_toOpOp_fn (P : SupLat) (x : P.P) :
-    (rightAdj (toOpOp P)).fn x = x := by
-  apply P.le_antisymm
-  · exact P.sSup_le _ x (fun _ hx => hx)
-  · exact P.le_sSup _ x (P.le_refl x)
-
-private lemma dualObj_sSup_iff (T : Prop → Prop) :
-    dualObj.sSup T ↔ ∀ a : Prop, T a → a := by
-  constructor
-  · intro ⟨c, hc, hct⟩ a ha
-    exact hc a ha hct
-  · intro h
-    exact ⟨∀ a : Prop, T a → a, fun a ha hf => hf a ha, h⟩
-
-/-! ### Part 1a: Contravariant Involution `rightAdj` -/
-
-private lemma part1a_id (P : SupLat) : rightAdj (idSupHom P) = idSupHom (opSupLat P) := by
-  apply supHom_ext
-  intro y
-  apply P.le_antisymm
-  · exact P.sSup_le _ y (fun _ hx => hx)
-  · exact P.le_sSup _ y (P.le_refl y)
-
-private lemma part1a_comp (P Q R : SupLat) (g : SupHom Q R) (f : SupHom P Q) :
-    rightAdj (compSupHom g f) = compSupHom (rightAdj f) (rightAdj g) := by
-  apply supHom_ext
-  intro z
-  apply P.le_antisymm
-  · apply P.sSup_le
-    intro x hx
-    exact (galois_rightAdj f x ((rightAdj g).fn z)).mp ((galois_rightAdj g (f.fn x) z).mp hx)
-  · apply P.le_sSup
-    exact (galois_rightAdj g (f.fn ((rightAdj f).fn ((rightAdj g).fn z))) z).mpr
-      ((galois_rightAdj f ((rightAdj f).fn ((rightAdj g).fn z)) ((rightAdj g).fn z)).mpr
-        (P.le_refl _))
-
-private lemma part1a_invol (P Q : SupLat) (f : SupHom P Q) (x : P.P) :
-    (rightAdj (rightAdj f)).fn x = f.fn x := by
-  apply Q.le_antisymm
-  · exact (opSupLat Q).le_sSup (fun y => (opSupLat P).le ((rightAdj f).fn y) x) (f.fn x)
-      ((galois_rightAdj f x (f.fn x)).mp (Q.le_refl (f.fn x)))
-  · exact (opSupLat Q).sSup_le (fun y => (opSupLat P).le ((rightAdj f).fn y) x) (f.fn x)
-      (fun y hy => (galois_rightAdj f x y).mpr hy)
-
-/-! ### Part 1b: Dualizing Object `dualObj = Prop^op` -/
-
-private lemma dual_eval_iff (P : SupLat) (f : SupHom P dualObj) (x : P.P) :
-    f.fn x ↔ P.le x (P.sSup (fun z => f.fn z)) := by
-  constructor
-  · intro hx
-    exact P.le_sSup (fun z => f.fn z) x hx
-  · intro hle
-    have hmono : dualObj.le (f.fn x) (f.fn (P.sSup (fun z => f.fn z))) := supHom_mono f hle
-    apply hmono
-    let S : P.P → Prop := fun z => f.fn z
-    have hmap : f.fn (P.sSup S) = dualObj.sSup (fun y => ∃ z : P.P, S z ∧ f.fn z = y) :=
-      f.map_sSup S
-    have hgoal : dualObj.sSup (fun y => ∃ z : P.P, S z ∧ f.fn z = y) :=
-      (dualObj_sSup_iff _).mpr (fun _ ⟨_, hz, hza⟩ => Eq.mp hza hz)
-    exact Eq.mp hmap.symm hgoal
-
-private def fromOpHom (P : SupLat) : SupHom (opSupLat P) (ihom P dualObj) where
-  fn p :=
-    { fn := fun x => P.le x p
-      map_sSup := fun S => by
-        apply propext
-        constructor
-        · intro h
-          exact (dualObj_sSup_iff _).mpr (fun _ ⟨x, hx, hxa⟩ => Eq.mp hxa (P.le_trans (P.le_sSup S x hx) h))
-        · intro h
-          have h' := (dualObj_sSup_iff _).mp h
-          exact P.sSup_le S p (fun x hx => h' (P.le x p) ⟨x, hx, rfl⟩) }
+def gcHom {A B : SupLat} (f : A.P → B.P) (g : B.P → A.P)
+    (h : ∀ x y, B.le (f x) y ↔ A.le x (g y)) : SupHom A B where
+  fn := f
   map_sSup S := by
-    apply supHom_ext
-    intro x
+    apply B.le_antisymm
+    · apply (h _ _).2
+      apply A.sSup_le
+      intro x hx
+      exact (h _ _).1 (B.le_sSup _ _ ⟨x, hx, rfl⟩)
+    · apply B.sSup_le
+      rintro _ ⟨x, hx, rfl⟩
+      exact (h _ _).2 (A.le_trans (A.le_sSup _ _ hx) ((h _ _).1 (B.le_refl _)))
+
+theorem adj2 {A B : SupLat} (f : SupHom A B) (x : A.P) :
+    (rightAdj (rightAdj f)).fn x = f.fn x := by
+  apply B.le_antisymm
+  · exact (adj (rightAdj f) _ x).2 ((adj f x _).2 (B.le_refl _))
+  · exact (adj f x _).1 ((adj (rightAdj f) _ x).1 (B.le_refl _))
+
+def back {A B : SupLat} (g : SupHom (opSupLat B) (opSupLat A)) : SupHom A B :=
+  gcHom (rightAdj g).fn g.fn (fun x y => adj g y x)
+
+theorem adjback {A B : SupLat} (g : SupHom (opSupLat B) (opSupLat A)) :
+    rightAdj (back g) = g := by
+  apply hext
+  intro y
+  apply A.le_antisymm
+  · exact (adj g y _).1 ((adj (back g) _ y).1 (A.le_refl _))
+  · exact (adj (back g) _ y).2 ((adj g y _).2 (A.le_refl _))
+
+def adjEquiv (A B : SupLat) : SupHom A B ≃ SupHom (opSupLat B) (opSupLat A) where
+  toFun := rightAdj
+  invFun := back
+  left_inv f := hext (adj2 f)
+  right_inv := adjback
+
+def isoHom {A B : SupLat} (e : A.P ≃ B.P)
+    (h : ∀ x y, B.le (e x) (e y) ↔ A.le x y) : SupHom A B :=
+  gcHom e e.symm (by intro x y; simpa using h x (e.symm y))
+
+def postIso (A : SupLat) {B C : SupLat} (e : B.P ≃ C.P)
+    (h : ∀ x y, C.le (e x) (e y) ↔ B.le x y) : SupHom A B ≃ SupHom A C where
+  toFun f := compSupHom (isoHom e h) f
+  invFun g := compSupHom (isoHom e.symm (by intro x y; simpa using (h (e.symm x) (e.symm y)).symm)) g
+  left_inv f := hext (by intro x; change e.symm (e (f.fn x)) = _; simp)
+  right_inv g := hext (by intro x; change e (e.symm (g.fn x)) = _; simp)
+
+def dbl (A : SupLat) : (opSupLat (opSupLat A)).P ≃ A.P := Equiv.refl _
+
+def flipE (A B : SupLat) : SupHom (opSupLat A) B ≃ SupHom (opSupLat B) A :=
+  (adjEquiv _ _).trans (postIso _ (dbl A) (fun _ _ => Iff.rfl))
+
+theorem evalMap {A B C : SupLat} (f : SupHom A (ihom B C)) (S : A.P → Prop) (b : B.P) :
+    (f.fn (A.sSup S)).fn b = C.sSup (fun z => ∃ x, S x ∧ (f.fn x).fn b = z) := by
+  rw [f.map_sSup]
+  change C.sSup (fun z => ∃ g : SupHom B C, (∃ x, S x ∧ f.fn x = g) ∧ g.fn b = z) = _
+  apply congrArg C.sSup
+  funext z
+  apply propext
+  change (∃ g : SupHom B C, (∃ x, S x ∧ f.fn x = g) ∧ g.fn b = z) ↔ _
+  constructor
+  · rintro ⟨g, ⟨x, hx, rfl⟩, hz⟩
+    exact ⟨x, hx, hz⟩
+  · rintro ⟨x, hx, hz⟩
+    exact ⟨f.fn x, ⟨x, hx, rfl⟩, hz⟩
+
+def swap {A B C : SupLat} (f : SupHom A (ihom B C)) : SupHom B (ihom A C) where
+  fn b := ⟨fun a => (f.fn a).fn b, fun S => evalMap f S b⟩
+  map_sSup S := by
+    apply hext
+    intro a
+    change (f.fn a).fn (B.sSup S) = _
+    rw [(f.fn a).map_sSup]
+    congr 1
+    funext z
     apply propext
+    change (∃ b, S b ∧ (f.fn a).fn b = z) ↔
+      (∃ g : SupHom A C, (∃ b, S b ∧ _ = g) ∧ g.fn a = z)
+    constructor
+    · rintro ⟨b, hb, hz⟩
+      exact ⟨⟨fun a => (f.fn a).fn b, fun T => evalMap f T b⟩, ⟨b, hb, rfl⟩, hz⟩
+    · rintro ⟨g, ⟨b, hb, rfl⟩, hz⟩
+      exact ⟨b, hb, hz⟩
+
+def swapE (A B C : SupLat) : SupHom A (ihom B C) ≃ SupHom B (ihom A C) :=
+  ⟨swap, swap, fun f => hext fun _ => hext fun _ => rfl, fun f => hext fun _ => hext fun _ => rfl⟩
+
+def charHom (A : SupLat) (a : A.P) : SupHom A dualObj where
+  fn x := A.le x a
+  map_sSup S := by
+    apply propext
+    change A.le (A.sSup S) a ↔ ∃ p : Prop, (∀ q : Prop, (∃ x, S x ∧ A.le x a = q) → (p → q)) ∧ p
     constructor
     · intro h
-      refine (dualObj_sSup_iff _).mpr ?_
-      intro a ⟨g, ⟨p, hp, hpg⟩, hga⟩
-      rw [← hga, ← hpg]
-      exact P.le_trans h (P.sSup_le _ p (fun _ hb => hb p hp))
-    · intro h
-      have h' := (dualObj_sSup_iff _).mp h
-      apply P.le_sSup
-      intro p hp
-      exact h' (P.le x p) ⟨_, ⟨p, hp, rfl⟩, rfl⟩
-
-private def toOpHomClean (P : SupLat) : SupHom (ihom P dualObj) (opSupLat P) where
-  fn f := P.sSup (fun x => f.fn x)
-  map_sSup S := by
-    apply P.le_antisymm
-    · apply P.sSup_le
+      refine ⟨True, ?_, trivial⟩
+      rintro _ ⟨x, hx, rfl⟩ _
+      exact A.le_trans (A.le_sSup _ _ hx) h
+    · rintro ⟨p, hp, ht⟩
+      apply A.sSup_le
       intro x hx
-      apply P.le_sSup
-      intro y ⟨f, hf, hfy⟩
-      rw [← hfy]
-      have hxs := (dualObj_sSup_iff _).mp hx
-      exact P.le_sSup (fun z => f.fn z) x (hxs (f.fn x) ⟨f, hf, rfl⟩)
-    · apply P.sSup_le
-      intro b hb
-      apply P.le_sSup
-      refine (dualObj_sSup_iff _).mpr ?_
-      intro a ⟨f, hf, hfa⟩
-      rw [← hfa]
-      exact (dual_eval_iff P f b).mpr (hb (P.sSup (fun z => f.fn z)) ⟨f, hf, rfl⟩)
+      exact hp _ ⟨x, hx, rfl⟩ ht
 
-private lemma part1b (P : SupLat) :
-    ∃ (toOp : SupHom (ihom P dualObj) (opSupLat P))
-      (fromOp : SupHom (opSupLat P) (ihom P dualObj)),
-      compSupHom fromOp toOp = idSupHom (ihom P dualObj) ∧
-      compSupHom toOp fromOp = idSupHom (opSupLat P) := by
-  refine ⟨toOpHomClean P, fromOpHom P, ?_, ?_⟩
-  · apply supHom_ext
-    intro f
-    apply supHom_ext
+def charE (A : SupLat) : (opSupLat A).P ≃ (ihom A dualObj).P where
+  toFun := charHom A
+  invFun f := (rightAdj f).fn True
+  left_inv a := by
+    apply A.le_antisymm
+    · exact (adj (charHom A a) _ True).1 (A.le_refl _) trivial
+    · exact (adj (charHom A a) _ True).2 (fun _ => A.le_refl _)
+  right_inv f := hext (by
     intro x
-    exact propext (dual_eval_iff P f x).symm
-  · apply supHom_ext
-    intro p
-    apply P.le_antisymm
-    · exact P.sSup_le _ p (fun _ hx => hx)
-    · exact P.le_sSup _ p (P.le_refl p)
+    apply propext
+    exact (adj f x True).trans ⟨fun h => h trivial, fun h _ => h⟩)
 
-/-! ### Part 1c: Tensor-Hom Adjunction `SupHom (P ⊗ Q) R ≃ SupHom P [Q, R]` -/
+theorem charOrder (A : SupLat) (a b : (opSupLat A).P) :
+    (ihom A dualObj).le (charE A a) (charE A b) ↔ (opSupLat A).le a b := by
+  change (∀ x, A.le x b → A.le x a) ↔ A.le b a
+  exact ⟨fun h => h b (A.le_refl b), fun h _ hx => A.le_trans hx h⟩
 
-private def evalAt {P Q : SupLat} (x : P.P) : SupHom (ihom P Q) Q where
-  fn f := f.fn x
-  map_sSup S := by
-    apply Q.le_antisymm
-    · apply Q.sSup_le
-      intro y ⟨f, hf, hfy⟩
-      exact Q.le_sSup _ y ⟨f, hf, hfy⟩
-    · apply Q.sSup_le
-      intro y ⟨f, hf, hfy⟩
-      exact Q.le_sSup _ y ⟨f, hf, hfy⟩
+theorem adjOrder {A B : SupLat} (f g : SupHom A B) :
+    (ihom (opSupLat B) (opSupLat A)).le (rightAdj f) (rightAdj g) ↔ (ihom A B).le f g := by
+  constructor
+  · intro h x
+    exact (adj f x _).1 (A.le_trans ((adj g x _).2 (B.le_refl _)) (h (g.fn x)))
+  · intro h y
+    exact (adj f _ y).2 (B.le_trans (h _) ((adj g _ y).1 (A.le_refl _)))
 
-private def rightAdjUnop {P Q R : SupLat} (F : SupHom (tensor P Q) R) :
-    SupHom (opSupLat R) (ihom P (opSupLat Q)) :=
-  compSupHom (opOpTo (ihom P (opSupLat Q))) (rightAdj F)
+theorem adjOrderBack {A B : SupLat} (f g : SupHom (opSupLat B) (opSupLat A)) :
+    (ihom A B).le (back f) (back g) ↔ (ihom (opSupLat B) (opSupLat A)).le f g := by
+  rw [← adjOrder, adjback, adjback]
 
-private def tensorToIhomClean (P Q R : SupLat) (F : SupHom (tensor P Q) R) : SupHom P (ihom Q R) where
-  fn x :=
-    compSupHom (opOpTo R)
-      (compSupHom (rightAdj (compSupHom (evalAt x) (rightAdjUnop F))) (toOpOp Q))
-  map_sSup S := by
-    apply supHom_ext
-    intro y
-    have hgal : ∀ (x' : P.P) (r : R.P),
-        R.le ((rightAdj (compSupHom (evalAt x') (rightAdjUnop F))).fn y) r ↔
-        Q.le y (((rightAdjUnop F).fn r).fn x') := fun x' r =>
-      (galois_rightAdj (compSupHom (evalAt x') (rightAdjUnop F)) r y).symm
-    let rhsR : R.P := R.sSup (fun z => ∃ h : SupHom Q R,
-      (∃ x : P.P, S x ∧ compSupHom (opOpTo R)
-        (compSupHom (rightAdj (compSupHom (evalAt x) (rightAdjUnop F))) (toOpOp Q)) = h) ∧
-      h.fn y = z)
-    apply R.le_antisymm
-    · change R.le ((rightAdj (compSupHom (evalAt (P.sSup S)) (rightAdjUnop F))).fn y) rhsR
-      rw [hgal]
-      have hmap := ((rightAdjUnop F).fn rhsR).map_sSup S
-      rw [hmap]
-      apply Q.le_sSup
-      intro q ⟨x, hx, hxq⟩
-      rw [← hxq, ← hgal x]
-      exact R.le_sSup _ _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-    · apply R.sSup_le
-      intro z ⟨h, ⟨x, hx, hxh⟩, hhz⟩
-      rw [← hhz, ← hxh]
-      let lhsR : R.P := (rightAdj (compSupHom (evalAt (P.sSup S)) (rightAdjUnop F))).fn y
-      change R.le ((rightAdj (compSupHom (evalAt x) (rightAdjUnop F))).fn y) lhsR
-      rw [hgal]
-      have hmono : (opSupLat Q).le (((rightAdjUnop F).fn lhsR).fn x) (((rightAdjUnop F).fn lhsR).fn (P.sSup S)) :=
-        supHom_mono ((rightAdjUnop F).fn lhsR) (P.le_sSup S x hx)
-      exact Q.le_trans ((hgal (P.sSup S) lhsR).mp (R.le_refl lhsR)) hmono
-
-private def ihomToAdj {P Q R : SupLat} (G : SupHom P (ihom Q R)) :
-    SupHom (opSupLat R) (ihom P (opSupLat Q)) where
-  fn r :=
-    { fn := fun x => (rightAdj (G.fn x)).fn r
-      map_sSup := fun S => by
-        apply Q.le_antisymm
-        · apply Q.sSup_le
-          intro b hb
-          apply Q.le_sSup
-          intro q ⟨x, hx, hxq⟩
-          rw [← hxq]
-          have hle : R.le ((G.fn x).fn b) ((G.fn (P.sSup S)).fn b) :=
-            (supHom_mono G (P.le_sSup S x hx)) b
-          exact (galois_rightAdj (G.fn x) b r).mp (R.le_trans hle hb)
-        · apply Q.sSup_le
-          intro b hb
-          apply Q.le_sSup
-          rw [G.map_sSup S]
-          apply R.sSup_le
-          intro z ⟨h, ⟨x, hx, hxh⟩, hhz⟩
-          rw [← hhz, ← hxh]
-          exact (galois_rightAdj (G.fn x) b r).mpr
-            (hb ((rightAdj (G.fn x)).fn r) ⟨x, hx, rfl⟩) }
-  map_sSup S := by
-    apply supHom_ext
-    intro x
-    change (rightAdj (G.fn x)).fn ((opSupLat R).sSup S) = _
-    rw [(rightAdj (G.fn x)).map_sSup S]
-    apply Q.le_antisymm
-    · apply Q.sSup_le
-      intro b hb
-      apply Q.le_sSup
-      intro q ⟨k, ⟨r, hr, hrk⟩, hkq⟩
-      rw [← hkq, ← hrk]
-      exact hb ((rightAdj (G.fn x)).fn r) ⟨r, hr, rfl⟩
-    · apply Q.sSup_le
-      intro b hb
-      apply Q.le_sSup
-      intro q ⟨r, hr, hrq⟩
-      rw [← hrq]
-      exact hb ((rightAdj (G.fn x)).fn r) ⟨_, ⟨r, hr, rfl⟩, rfl⟩
-
-private def ihomToTensor (P Q R : SupLat) (G : SupHom P (ihom Q R)) : SupHom (tensor P Q) R :=
-  compSupHom (opOpTo R) (rightAdj (ihomToAdj G))
-
-private lemma tensor_ihom_equiv (P Q R : SupLat) :
-    Nonempty (SupHom (tensor P Q) R ≃ SupHom P (ihom Q R)) := by
-  refine ⟨⟨tensorToIhomClean P Q R, ihomToTensor P Q R, ?_, ?_⟩⟩
-  · intro F
-    apply supHom_ext
-    intro h
-    have hadj : ihomToAdj (tensorToIhomClean P Q R F) = rightAdjUnop F := by
-      apply supHom_ext
-      intro r
-      apply supHom_ext
-      intro x
-      simp only [ihomToAdj, tensorToIhomClean]
-      rw [part1a_comp, part1a_comp]
-      let g := compSupHom (evalAt x) (rightAdjUnop F)
-      let r' : R.P := r
-      have h1 : (rightAdj (opOpTo R)).fn r' = r' := rightAdj_opOpTo_fn R r'
-      have h2 : (rightAdj (rightAdj g)).fn r' = g.fn r' := part1a_invol (opSupLat R) (opSupLat Q) g r'
-      have h3 : (rightAdj (toOpOp Q)).fn (g.fn r') = g.fn r' := rightAdj_toOpOp_fn Q (g.fn r')
-      exact (congrArg (fun u => (rightAdj (toOpOp Q)).fn ((rightAdj (rightAdj g)).fn u)) h1).trans
-        ((congrArg (fun v => (rightAdj (toOpOp Q)).fn v) h2).trans h3)
-    change (rightAdj (ihomToAdj (tensorToIhomClean P Q R F))).fn h = F.fn h
-    rw [hadj]
-    have h1 : rightAdj (rightAdjUnop F) =
-        compSupHom (rightAdj (rightAdj F)) (rightAdj (opOpTo (ihom P (opSupLat Q)))) :=
-      part1a_comp _ _ _ (opOpTo (ihom P (opSupLat Q))) (rightAdj F)
-    rw [h1]
-    let h' : (ihom P (opSupLat Q)).P := h
-    have hEq : (rightAdj (opOpTo (ihom P (opSupLat Q)))).fn h' = h' :=
-      rightAdj_opOpTo_fn (ihom P (opSupLat Q)) h'
-    change (rightAdj (rightAdj F)).fn ((rightAdj (opOpTo (ihom P (opSupLat Q)))).fn h') = F.fn h'
-    rw [hEq]
-    exact part1a_invol (tensor P Q) R F h'
-  · intro G
-    apply supHom_ext
-    intro x
-    apply supHom_ext
-    intro y
-    simp only [tensorToIhomClean]
-    have h1 : rightAdjUnop (ihomToTensor P Q R G) = ihomToAdj G := by
-      apply supHom_ext
-      intro r
-      let r' : R.P := r
-      change (rightAdj (compSupHom (opOpTo R) (rightAdj (ihomToAdj G)))).fn r' = (ihomToAdj G).fn r'
-      rw [part1a_comp]
-      have hR : (rightAdj (opOpTo R)).fn r' = r' := rightAdj_opOpTo_fn R r'
-      change (rightAdj (rightAdj (ihomToAdj G))).fn ((rightAdj (opOpTo R)).fn r') = (ihomToAdj G).fn r'
-      rw [hR]
-      exact part1a_invol (opSupLat R) (ihom P (opSupLat Q)) (ihomToAdj G) r'
-    rw [h1]
-    have h2 : compSupHom (evalAt x) (ihomToAdj G) = rightAdj (G.fn x) := by
-      apply supHom_ext
-      intro r
-      rfl
-    rw [h2]
-    exact part1a_invol Q R (G.fn x) y
-
-/-! ### Part 2: Obstruction — `Set` is Not Self-Dual -/
-
-private lemma not_setSelfDuality : ¬ Nonempty SetSelfDuality := by
-  intro ⟨D⟩
-  have hEmpty : D.F Unit → False := fun u =>
-    Empty.elim (((D.homEquiv Unit Empty).symm (fun _ => u)) ())
-  let f1 : Unit → Bool := fun _ => false
-  let f2 : Unit → Bool := fun _ => true
-  have hEq : D.homEquiv Unit Bool f1 = D.homEquiv Unit Bool f2 := by
-    funext x
-    exact False.elim (hEmpty (D.homEquiv Unit Bool f1 x))
-  have hf : f1 = f2 := (D.homEquiv Unit Bool).injective hEq
-  exact Bool.false_ne_true (congrFun hf ())
-
-/-! ### Part 3: Concrete Non-Degenerate `SupLat` Witness (`Prop`) -/
-
-private lemma part3 :
-    ∃ (P : SupLat) (a b : P.P),
-      a ≠ b ∧ P.le a b ∧ ¬ P.le b a ∧ (opSupLat P).le b a ∧ ¬ (opSupLat P).le a b :=
-  ⟨propSupLat, False, True,
-    fun h => Eq.mp h.symm trivial,
-    fun h => False.elim h,
-    fun h => h trivial,
-    fun h => False.elim h,
-    fun h => h trivial⟩
+theorem setObstruction : ¬ Nonempty SetSelfDuality := by
+  rintro ⟨d⟩
+  have h : ∀ x y : d.F Unit, x = y := by
+    intro x y
+    obtain ⟨f, hf⟩ := (d.homEquiv Unit Unit).surjective (fun _ => x)
+    obtain ⟨g, hg⟩ := (d.homEquiv Unit Unit).surjective (fun _ => y)
+    have e : f = g := funext fun _ => Subsingleton.elim _ _
+    exact congrFun (hf.symm.trans (e ▸ hg)) x
+  have e : (fun _ : Unit => true) = (fun _ : Unit => false) :=
+    (d.homEquiv Unit Bool).injective (funext fun _ => h _ _)
+  exact Bool.noConfusion (congrFun e ())
 
 end OMA.P_mo_362436
 
-theorem OMA.solution : type_of% @OMA.S_mo_362436.main :=
-  ⟨OMA.P_mo_362436.part1a_id,
-   OMA.P_mo_362436.part1a_comp,
-   OMA.P_mo_362436.part1a_invol,
-   OMA.P_mo_362436.part1b,
-   OMA.P_mo_362436.tensor_ihom_equiv,
-   OMA.P_mo_362436.not_setSelfDuality,
-   OMA.P_mo_362436.part3⟩
+open OMA.P_mo_362436
+
+theorem OMA.solution : type_of% @OMA.S_mo_362436.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, setObstruction, ?_⟩
+  · intro P
+    apply hext
+    intro x
+    exact P.le_antisymm ((adj (idSupHom P) _ x).1 (P.le_refl _)) ((adj (idSupHom P) x x).2 (P.le_refl _))
+  · intro P Q R g f
+    apply hext
+    intro x
+    apply P.le_antisymm
+    · apply (adj f _ _).2
+      apply (adj g _ _).2
+      exact (adj (compSupHom g f) _ x).1 (P.le_refl _)
+    · apply (adj (compSupHom g f) _ x).2
+      exact (adj g _ x).1 ((adj f _ _).1 (P.le_refl _))
+  · intro P Q f x
+    exact adj2 f x
+  · intro P
+    refine ⟨isoHom (charE P).symm (by intro x y; simpa using (charOrder P ((charE P).symm x) ((charE P).symm y)).symm),
+      isoHom (charE P) (charOrder P), ?_, ?_⟩
+    · exact hext (by intro x; change charE P ((charE P).symm x) = x; simp)
+    · exact hext (by intro x; change (charE P).symm (charE P x) = x; simp)
+  · intro P Q R
+    exact ⟨(flipE (ihom P (opSupLat Q)) R).trans ((swapE (opSupLat R) P (opSupLat Q)).trans
+      (postIso P (adjEquiv Q R).symm (adjOrderBack (A := Q) (B := R))))⟩
+  · refine ⟨propSupLat, False, True, ?_, ?_, ?_, ?_, ?_⟩
+    · intro h
+      exact (Eq.mp h.symm trivial : False)
+    · exact False.elim
+    · exact fun h => h trivial
+    · exact False.elim
+    · exact fun h => h trivial
