@@ -1,55 +1,45 @@
 import OMAStatements.S_mo_283730
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_283730
+theorem OMA.S_mo_283730_part1 {E : Type} [AddCommGroup E] [Module ℝ E]
+      (S : Set E) (hS : Convex ℝ S) (c a : E →ₗ[ℝ] ℝ) (b : ℝ) (p : E)
+      (hp : p ∈ S) (hmax : ∀ x ∈ S, c x ≤ c p) :
+      (a p ≤ b → ∀ x ∈ S, a x ≤ b → c x ≤ c p) ∧
+      (b < a p → ∀ x ∈ S, a x ≤ b →
+        ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1 ∧
+          let z := (1 - t) • x + t • p
+          z ∈ S ∧ a z = b ∧ c x ≤ c z) := by
+  refine ⟨fun _ x hx _ => hmax x hx, fun hb x hx hxb => ?_⟩
+  have hpos : 0 < a p - a x := by linarith
+  refine ⟨(b - a x) / (a p - a x), div_nonneg (by linarith) hpos.le,
+    (div_le_one hpos).2 (by linarith), ?_⟩
+  set t := (b - a x) / (a p - a x) with ht
+  have ht0 : 0 ≤ t := div_nonneg (by linarith) hpos.le
+  have ht1 : t ≤ 1 := (div_le_one hpos).2 (by linarith)
+  have key : t * (a p - a x) = b - a x := by rw [ht]; field_simp
+  refine ⟨hS hx hp (by linarith) ht0 (by ring), ?_, ?_⟩
+  · simp only [map_add, map_smul, smul_eq_mul]
+    linarith
+  · simp only [map_add, map_smul, smul_eq_mul]
+    have := hmax x hx
+    nlinarith
 
 theorem OMA.solution : type_of% @OMA.S_mo_283730.main := by
-  refine ⟨?_, ?_⟩
-  · intro E _ _ S hS c a b p hp hopt
-    refine ⟨fun _ x hx _ => hopt x hx, ?_⟩
-    intro hb x hx hax
-    have hden : 0 < a p - a x := by linarith
-    obtain ⟨t, ht⟩ : ∃ t : ℝ, t = (b - a x) / (a p - a x) := ⟨_, rfl⟩
-    have ht0 : 0 ≤ t := by
-      rw [ht]
-      exact div_nonneg (by linarith) hden.le
-    have ht1 : t ≤ 1 := by
-      rw [ht]
-      exact (div_le_one hden).mpr (by linarith)
-    have hmul : t * (a p - a x) = b - a x := by
-      rw [ht]
-      exact div_mul_cancel₀ _ hden.ne'
-    refine ⟨t, ht0, ht1, ?_⟩
-    intro z
-    refine ⟨?_, ?_, ?_⟩
-    · exact hS hx hp (by linarith) ht0 (by ring)
-    · show a ((1 - t) • x + t • p) = b
-      rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-      linear_combination hmul
-    · show c x ≤ c ((1 - t) • x + t • p)
-      rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-      nlinarith [mul_nonneg ht0 (sub_nonneg.mpr (hopt x hx))]
-  · intro S c a p q d
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · show (0:ℝ) ≤ (1:ℝ) ∧ (1:ℝ) ≤ 1 ∧ (0:ℝ) ≤ (1:ℝ) ∧ (1:ℝ) ≤ 1
-      norm_num
-    · rintro ⟨x1, x2⟩ ⟨h1, h2, h3, h4⟩
-      show 2 * x1 + x2 ≤ 2 * (1:ℝ) + 1
-      simp only at h1 h2 h3 h4
-      linarith
-    · show (1:ℝ) < (1:ℝ) + 1
-      norm_num
-    · show (0:ℝ) ≤ (1 / 2:ℝ) ∧ (1 / 2:ℝ) ≤ 1 ∧ (0:ℝ) ≤ (1 / 2:ℝ) ∧ (1 / 2:ℝ) ≤ 1
-      norm_num
-    · show (1 / 2:ℝ) + 1 / 2 = 1
-      norm_num
-    · rintro ⟨x1, x2⟩ hx
-      have hx' : x1 + x2 = 1 := hx
-      show ((1 / 2:ℝ) - 1) ^ 2 + ((1 / 2:ℝ) - 1) ^ 2 ≤ (x1 - 1) ^ 2 + (x2 - 1) ^ 2
-      nlinarith [sq_nonneg (x1 - x2)]
-    · refine ⟨(1, 0), ?_, ?_, ?_⟩
-      · show (0:ℝ) ≤ (1:ℝ) ∧ (1:ℝ) ≤ 1 ∧ (0:ℝ) ≤ (0:ℝ) ∧ (0:ℝ) ≤ 1
-        norm_num
-      · show (1:ℝ) + 0 ≤ 1
-        norm_num
-      · show 2 * (1 / 2:ℝ) + 1 / 2 < 2 * (1:ℝ) + 0
-        norm_num
+  refine ⟨fun S hS c a b p hp hmax => OMA.S_mo_283730_part1 S hS c a b p hp hmax, ?_⟩
+  intro S c a p q d
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp [S, p]
+  · rintro x ⟨h1, h2, h3, h4⟩
+    simp only [c, p]; linarith
+  · simp only [a, p]; norm_num
+  · simp only [S, q]; norm_num
+  · simp only [a, q]; norm_num
+  · intro x hx
+    simp only [a] at hx
+    simp only [d, q, p]
+    nlinarith [sq_nonneg (x.1 - x.2)]
+  · refine ⟨(1, 0), ?_, ?_, ?_⟩
+    · simp [S]
+    · simp [a]
+    · simp only [c, q]; norm_num

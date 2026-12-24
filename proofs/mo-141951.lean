@@ -1,114 +1,108 @@
 import OMAStatements.S_mo_141951
-import Mathlib
 
-/-!
-Take g = [[1, X], [X, 1 + X^2]] and h = [[1, 1], [X^2, 1 + X^2]]: both have determinant one and
-the same trace, hence the same (nonzero) discriminant X^2 (4 + X^2). When the entry b is 1 the
-relations are exactly the kernel of the surjective form (a - d) w + y + c z, so the cotangent
-module is free of rank one and torsion free: defect h = 0. For g all relations have second
-coordinate with zero constant coefficient, while X kills the class of (0, 1, -1); this class is a
-nonzero torsion element, so defect g is nonzero.
--/
+namespace OMA.P_mo_141951
+open OMA.S_mo_141951 PowerSeries
 
-open PowerSeries in
-theorem OMA.solution : type_of% @OMA.S_mo_141951.main := by
-  have hfree : ∀ M : OMA.S_mo_141951.Matrix₂, M.b = 1 → OMA.S_mo_141951.defect M = 0 := by
-    intro M hb
-    have key : ∀ v ∈ OMA.S_mo_141951.relations M,
-        (M.a - M.d) * v.1 + v.2.1 + M.c * v.2.2 = 0 := by
-      intro v hv
-      rw [OMA.S_mo_141951.relations] at hv
-      induction hv using Submodule.span_induction with
-      | mem x hx =>
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-        rcases hx with rfl | rfl | rfl
-        · simp only [OMA.S_mo_141951.relation₁, hb]; ring
-        · simp only [OMA.S_mo_141951.relation₂, hb]; ring
-        · simp only [OMA.S_mo_141951.relation₃]; ring
-      | zero => simp
-      | add x y _ _ hx hy =>
-        simp only [Prod.fst_add, Prod.snd_add]; linear_combination hx + hy
-      | smul r x _ hx =>
-        simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; linear_combination r * hx
-    have hsub : ∀ v : OMA.S_mo_141951.LinearForms,
-        (M.a - M.d) * v.1 + v.2.1 + M.c * v.2.2 = 0 → v ∈ OMA.S_mo_141951.relations M := by
-      intro v hv
-      have e : v = v.1 • OMA.S_mo_141951.relation₂ M + (-v.2.2) • OMA.S_mo_141951.relation₁ M := by
-        obtain ⟨w, y, z⟩ := v
-        simp only [OMA.S_mo_141951.relation₁, OMA.S_mo_141951.relation₂, hb] at hv ⊢
-        simp only [Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, Prod.mk.injEq]
-        exact ⟨by ring, by linear_combination hv, by ring⟩
-      rw [e, OMA.S_mo_141951.relations]
-      exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-        (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-    have hz : ∀ x : Submodule.torsion (PowerSeries ℂ) (OMA.S_mo_141951.Cotangent M),
-        (x : OMA.S_mo_141951.Cotangent M) = 0 := by
-      rintro ⟨x, hx⟩
-      rw [Submodule.mem_torsion_iff] at hx
-      obtain ⟨⟨r, hr⟩, hrx⟩ := hx
-      obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      change r • (Submodule.Quotient.mk v : OMA.S_mo_141951.Cotangent M) = 0 at hrx
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hrx
-      have h1 := key _ hrx
-      simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h1
-      have h2 : r * ((M.a - M.d) * v.1 + v.2.1 + M.c * v.2.2) = 0 := by
-        linear_combination h1
-      have hr0 : r ≠ 0 := nonZeroDivisors.ne_zero hr
-      have h3 := (mul_eq_zero.mp h2).resolve_left hr0
-      exact (Submodule.Quotient.mk_eq_zero _).mpr (hsub v h3)
-    rw [OMA.S_mo_141951.defect, Module.length_eq_zero_iff]
-    exact ⟨fun x y => Subtype.ext (by rw [hz x, hz y])⟩
-  have hg : ∀ M : OMA.S_mo_141951.Matrix₂, M.b = X → M.c = X →
-      constantCoeff (M.d - M.a) = 0 → OMA.S_mo_141951.defect M ≠ 0 := by
-    intro M hb hc hda
-    have key : ∀ v ∈ OMA.S_mo_141951.relations M, constantCoeff v.2.1 = 0 := by
-      intro v hv
-      rw [OMA.S_mo_141951.relations] at hv
-      induction hv using Submodule.span_induction with
-      | mem x hx =>
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-        rcases hx with rfl | rfl | rfl
-        · simp [OMA.S_mo_141951.relation₁, hc]
-        · simpa [OMA.S_mo_141951.relation₂] using hda
-        · simp [OMA.S_mo_141951.relation₃]
-      | zero => simp
-      | add x y _ _ hx hy => simp [hx, hy]
-      | smul r x _ hx => simp [hx]
-    have hx0 : (Submodule.Quotient.mk ((0, 1, -1) : OMA.S_mo_141951.LinearForms) :
-        OMA.S_mo_141951.Cotangent M) ∈
-        Submodule.torsion (PowerSeries ℂ) (OMA.S_mo_141951.Cotangent M) := by
-      rw [Submodule.mem_torsion_iff]
-      refine ⟨⟨X, mem_nonZeroDivisors_of_ne_zero X_ne_zero⟩, ?_⟩
-      change (X : PowerSeries ℂ) • (Submodule.Quotient.mk ((0, 1, -1) : OMA.S_mo_141951.LinearForms) :
-        OMA.S_mo_141951.Cotangent M) = 0
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-      have e : (X : PowerSeries ℂ) • ((0, 1, -1) : OMA.S_mo_141951.LinearForms) =
-          OMA.S_mo_141951.relation₁ M := by
-        simp only [OMA.S_mo_141951.relation₁, hb, hc, Prod.smul_mk, smul_eq_mul, mul_zero,
-          mul_one, mul_neg]
-      rw [e, OMA.S_mo_141951.relations]
-      exact Submodule.subset_span (by simp)
-    rw [OMA.S_mo_141951.defect, Ne, Module.length_eq_zero_iff, not_subsingleton_iff_nontrivial]
-    refine ⟨⟨⟨_, hx0⟩, 0, ?_⟩⟩
-    intro e
-    have e2 : (Submodule.Quotient.mk ((0, 1, -1) : OMA.S_mo_141951.LinearForms) :
-        OMA.S_mo_141951.Cotangent M) = 0 := congrArg Subtype.val e
-    rw [Submodule.Quotient.mk_eq_zero] at e2
-    have := key _ e2
-    simp at this
-  have h4 : (4 + X ^ 2 : PowerSeries ℂ) ≠ 0 := by
-    intro e
-    have := congrArg constantCoeff e
-    have h4' : constantCoeff (4 : PowerSeries ℂ) = 4 := map_ofNat constantCoeff 4
-    simp only [map_add, map_pow, constantCoeff_X, h4', map_zero] at this
-    norm_num at this
-  have hdisc : ((1 : PowerSeries ℂ) + (1 + X ^ 2)) ^ 2 - 4 ≠ 0 := by
-    rw [show ((1 : PowerSeries ℂ) + (1 + X ^ 2)) ^ 2 - 4 = X ^ 2 * (4 + X ^ 2) by ring]
-    exact mul_ne_zero (pow_ne_zero _ X_ne_zero) h4
-  refine ⟨⟨1, X, X, 1 + X ^ 2⟩, ⟨1, 1, X ^ 2, 1 + X ^ 2⟩, ?_, ?_, hdisc, hdisc, rfl, ?_⟩
-  · show (1 : PowerSeries ℂ) * (1 + X ^ 2) - X * X = 1
-    ring
-  · show (1 : PowerSeries ℂ) * (1 + X ^ 2) - 1 * X ^ 2 = 1
-    ring
-  · rw [hfree ⟨1, 1, X ^ 2, 1 + X ^ 2⟩ rfl]
-    exact hg _ rfl rfl (by simp)
+noncomputable def g : Matrix₂ := ⟨1, X, X, 1 + X ^ 2⟩
+noncomputable def h : Matrix₂ := ⟨1, 1, X ^ 2, 1 + X ^ 2⟩
+
+noncomputable def φ : LinearForms →ₗ[R] R where
+  toFun v := -(X ^ 2) * v.1 + v.2.1 + X ^ 2 * v.2.2
+  map_add' := by intro v w; simp only [Prod.fst_add, Prod.snd_add]; ring
+  map_smul' := by intro r v; simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, RingHom.id_apply]; ring
+
+lemma det_g : det g = 1 := by
+  show (1 : R) * (1 + X ^ 2) - X * X = 1
+  ring
+
+lemma det_h : det h = 1 := by
+  show (1 : R) * (1 + X ^ 2) - 1 * X ^ 2 = 1
+  ring
+
+lemma disc_g : discriminant g ≠ 0 := by
+  show ((1 : R) + (1 + X ^ 2)) ^ 2 - 4 ≠ 0
+  have e : ((1 : R) + (1 + X ^ 2)) ^ 2 - 4 = X ^ 2 * (4 + X ^ 2) := by ring
+  rw [e]
+  refine mul_ne_zero (pow_ne_zero _ X_ne_zero) ?_
+  intro hc
+  have := congrArg (constantCoeff (R := ℂ)) hc
+  simp at this
+  rw [map_ofNat] at this
+  norm_num at this
+
+lemma defect_h : defect h = 0 := by
+  unfold defect
+  rw [Module.length_eq_zero_iff]
+  have hle : relations h ≤ LinearMap.ker φ := by
+    unfold relations
+    rw [Submodule.span_le]
+    rintro v hv
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
+    simp only [SetLike.mem_coe, LinearMap.mem_ker]
+    rcases hv with rfl | rfl | rfl <;>
+      · simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, relation₁, relation₂, relation₃, h]
+        ring
+  refine ⟨fun x y => ?_⟩
+  suffices H : ∀ z : Submodule.torsion R (Cotangent h), z = 0 by rw [H x, H y]
+  rintro ⟨z, hz⟩
+  obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff z).1 hz
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  apply Subtype.ext
+  show Submodule.Quotient.mk v = 0
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at ha
+  have h1 : φ ((a : R) • v) = 0 := hle ha
+  rw [map_smul, smul_eq_mul] at h1
+  have h2 : φ v = 0 := (mul_eq_zero.1 h1).resolve_left (nonZeroDivisors.coe_ne_zero a)
+  rw [Submodule.Quotient.mk_eq_zero]
+  have hv : v = v.1 • relation₂ h - v.2.2 • relation₁ h := by
+    obtain ⟨x, y, z⟩ := v
+    have h2' : -(X ^ 2) * x + y + X ^ 2 * z = 0 := h2
+    simp only [relation₁, relation₂, h, Prod.smul_mk, smul_eq_mul, Prod.mk_sub_mk]
+    refine Prod.ext (by ring) (Prod.ext ?_ (by ring))
+    show y = x * (1 + X ^ 2 - 1) - z * X ^ 2
+    linear_combination h2'
+  rw [hv]
+  unfold relations
+  refine Submodule.sub_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ?_))
+    (Submodule.smul_mem _ _ (Submodule.subset_span ?_)) <;> simp
+
+lemma defect_g : defect g ≠ 0 := by
+  unfold defect
+  rw [Ne, Module.length_eq_zero_iff]
+  intro hs
+  let S : Submodule R LinearForms :=
+    Submodule.prod (RingHom.ker (constantCoeff (R := ℂ))) (Submodule.prod
+      (RingHom.ker (constantCoeff (R := ℂ))) (RingHom.ker (constantCoeff (R := ℂ))))
+  have hle : relations g ≤ S := by
+    unfold relations
+    rw [Submodule.span_le]
+    rintro v hv
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
+    rcases hv with rfl | rfl | rfl <;>
+      simp [S, RingHom.mem_ker, relation₁, relation₂, relation₃, g]
+  let v : LinearForms := (0, 1, -1)
+  have hmem : (Submodule.Quotient.mk v : Cotangent g) ∈ Submodule.torsion R (Cotangent g) := by
+    rw [Submodule.mem_torsion_iff]
+    refine ⟨⟨X, mem_nonZeroDivisors_of_ne_zero X_ne_zero⟩, ?_⟩
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    unfold relations
+    have e : (X : R) • v = relation₁ g := by
+      simp [v, relation₁, g, Prod.smul_mk]
+    rw [show (⟨X, mem_nonZeroDivisors_of_ne_zero X_ne_zero⟩ : nonZeroDivisors R) • v = (X : R) • v from rfl, e]
+    exact Submodule.subset_span (by simp)
+  have hne : (Submodule.Quotient.mk v : Cotangent g) ≠ 0 := by
+    rw [Ne, Submodule.Quotient.mk_eq_zero]
+    intro hv
+    have := hle hv
+    simp [S, Submodule.mem_prod, RingHom.mem_ker, v] at this
+  apply hne
+  have := Subsingleton.elim (⟨_, hmem⟩ : Submodule.torsion R (Cotangent g)) 0
+  exact congrArg Subtype.val this
+
+end OMA.P_mo_141951
+
+/-- g = [[1,X],[X,1+X^2]] is scalar mod X so its cotangent module has the nonzero torsion class of (0,1,-1), while h = [[1,1],[X^2,1+X^2]] has the same trace but a torsion-free cotangent module (kernel of an explicit surjection onto R). -/
+theorem OMA.solution : type_of% @OMA.S_mo_141951.main :=
+  ⟨OMA.P_mo_141951.g, OMA.P_mo_141951.h, OMA.P_mo_141951.det_g, OMA.P_mo_141951.det_h,
+    OMA.P_mo_141951.disc_g, OMA.P_mo_141951.disc_g, rfl,
+    by rw [OMA.P_mo_141951.defect_h]; exact OMA.P_mo_141951.defect_g⟩
