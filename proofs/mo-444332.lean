@@ -1,103 +1,100 @@
 import OMAStatements.S_mo_444332
-import Mathlib
+import Mathlib.LinearAlgebra.Pi
+
 -- Credit: @pankajarm
 
-namespace OMA.X214W6G
+open OMA.S_mo_444332
 
-universe u v
+namespace OMA.P_mo_444332
 
-theorem degen (k : Type u) [Field k]
-    (E : ℕ → ℤ → ℤ → Type v)
+theorem supported (k : Type*) [Field k]
+    (E : ℕ → ℤ → ℤ → Type*)
     [∀ r p q, AddCommGroup (E r p q)]
     [∀ r p q, Module k (E r p q)]
     (d : ∀ r p q, E r p q →ₗ[k] E r (p + r) (q - r + 1))
     (hsub : ∀ r p q, Subsingleton (E r p q) → Subsingleton (E (r + 1) p q))
-    (hiso : ∀ r p q,
-        d r p q = 0 →
-        (∀ x : E r (p - r) (q + r - 1),
-          (d r (p - r) (q + r - 1) x) = 0) →
-        Nonempty (E (r + 1) p q ≃ₗ[k] E r p q))
-    (Z : ℤ → ℤ → Prop) (hZ : ∀ p q, Z p q → Subsingleton (E 2 p q))
-    (hcov : ∀ r : ℕ, 2 ≤ r → ∀ p q : ℤ, Z p q ∨ Z (p + r) (q - r + 1)) :
-    (∀ r : ℕ, 2 ≤ r → ∀ p q : ℤ, d r p q = 0) ∧
-      (∀ r : ℕ, 2 ≤ r → ∀ p q : ℤ, Nonempty (E r p q ≃ₗ[k] E 2 p q)) := by
-  have hS : ∀ r : ℕ, 2 ≤ r → ∀ p q, Z p q → Subsingleton (E r p q) := by
+    (hiso : ∀ r p q, d r p q = 0 →
+      (∀ x : E r (p - r) (q + r - 1), d r (p - r) (q + r - 1) x = 0) →
+      Nonempty (E (r + 1) p q ≃ₗ[k] E r p q))
+    (good : ℤ → ℤ → Prop)
+    (hgood : ∀ r : ℕ, 2 ≤ r → ∀ p q, good p q → ¬ good (p + r) (q - r + 1))
+    (hbase : ∀ p q, ¬ good p q → Subsingleton (E 2 p q)) :
+    (∀ r : ℕ, 2 ≤ r → ∀ p q, d r p q = 0) ∧
+    (∀ r : ℕ, 2 ≤ r → ∀ p q, Nonempty (E r p q ≃ₗ[k] E 2 p q)) := by
+  classical
+  have hsupport : ∀ r : ℕ, 2 ≤ r → ∀ p q, ¬ good p q → Subsingleton (E r p q) := by
     intro r hr
     induction r, hr using Nat.le_induction with
-    | base => exact hZ
-    | succ n hn ih => exact fun p q h => hsub n p q (ih p q h)
-  have hd : ∀ r : ℕ, 2 ≤ r → ∀ p q : ℤ, d r p q = 0 := by
+    | base => exact hbase
+    | succ r hr ih =>
+      intro p q hpq
+      exact hsub r p q (ih p q hpq)
+  have hzero : ∀ r : ℕ, 2 ≤ r → ∀ p q, d r p q = 0 := by
     intro r hr p q
-    rcases hcov r hr p q with h | h
-    · haveI := hS r hr p q h
-      ext x
-      rw [Subsingleton.elim x 0, map_zero]
-      rfl
-    · haveI := hS r hr _ _ h
-      ext x
+    apply LinearMap.ext
+    intro x
+    change d r p q x = 0
+    by_cases hpq : good p q
+    · letI := hsupport r hr (p + r) (q - r + 1) (hgood r hr p q hpq)
       exact Subsingleton.elim _ _
-  refine ⟨hd, ?_⟩
+    · letI := hsupport r hr p q hpq
+      rw [Subsingleton.elim x (0 : E r p q), map_zero]
+  refine ⟨hzero, ?_⟩
   intro r hr
   induction r, hr using Nat.le_induction with
-  | base => exact fun p q => ⟨LinearEquiv.refl k _⟩
-  | succ n hn ih =>
+  | base =>
     intro p q
-    obtain ⟨e1⟩ := hiso n p q (hd n hn p q) (fun x => by rw [hd n hn]; rfl)
-    obtain ⟨e2⟩ := ih p q
-    exact ⟨e1.trans e2⟩
+    exact ⟨LinearEquiv.refl k _⟩
+  | succ r hr ih =>
+    intro p q
+    obtain ⟨e⟩ := hiso r p q (hzero r hr p q) (by
+      intro x
+      rw [hzero r hr (p - r) (q + r - 1)]
+      rfl)
+    obtain ⟨f⟩ := ih p q
+    exact ⟨e.trans f⟩
 
-def nn (p q : ℤ) : ℕ := if (p = 0 ∧ q = 1) ∨ (p = 2 ∧ q = 0) then 1 else 0
+abbrev Spot (r : ℕ) (p q : ℤ) :=
+  { _u : Unit // r = 2 ∧ ((p = 0 ∧ q = 1) ∨ (p = 2 ∧ q = 0)) }
 
-def sumMap (k : Type) [Field k] (a b : ℕ) : (Fin a → k) →ₗ[k] (Fin b → k) where
-  toFun v := fun _ => ∑ i, v i
-  map_add' v w := by
-    funext j
-    simp [Finset.sum_add_distrib]
-  map_smul' c v := by
-    funext j
-    simp [Finset.mul_sum]
+end OMA.P_mo_444332
 
-theorem example_ss (k : Type) [Field k] :
-    ∃ (E : ℕ → ℤ → ℤ → Type)
-        (_ : ∀ r p q, AddCommGroup (E r p q))
-        (_ : ∀ r p q, Module k (E r p q))
-        (d : ∀ r p q, E r p q →ₗ[k] E r (p + r) (q - r + 1)),
-        (∀ r p q, (p < 0 ∨ 2 < p ∨ q < 0 ∨ 1 < q) → Subsingleton (E r p q)) ∧
-        d 2 0 1 ≠ 0 := by
-  refine ⟨fun _ p q => Fin (nn p q) → k, fun _ _ _ => inferInstance, fun _ _ _ => inferInstance,
-    fun r p q => sumMap k (nn p q) (nn (p + r) (q - r + 1)), ?_, ?_⟩
-  · intro r p q h
-    have h0 : nn p q = 0 := by
-      unfold nn
-      rw [if_neg]
-      omega
-    show Subsingleton (Fin (nn p q) → k)
-    rw [h0]
-    infer_instance
-  · intro h
-    have h1 : nn 0 1 = 1 := by unfold nn; rw [if_pos]; omega
-    have h2 : 0 < nn ((0 : ℤ) + ((2 : ℕ) : ℤ)) (1 - ((2 : ℕ) : ℤ) + 1) := by
-      unfold nn; rw [if_pos]; · omega
-      omega
-    have := congrFun (LinearMap.congr_fun h (fun _ => (1 : k))) ⟨0, h2⟩
-    change (∑ _i : Fin (nn 0 1), (1 : k)) = 0 at this
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, h1] at this
-    simp at this
-
-end OMA.X214W6G
+open OMA.P_mo_444332
 
 theorem OMA.solution : type_of% @OMA.S_mo_444332.main := by
-  refine ⟨fun k _ E _ _ d hsub hiso => ⟨?_, ?_⟩, OMA.X214W6G.example_ss⟩
-  · rintro ⟨q₀, hq⟩
-    refine OMA.X214W6G.degen k E d hsub hiso (fun _ q => q ≠ q₀) (fun p q h => hq p q h) ?_
-    intro r hr p q
-    by_cases h : q = q₀
-    · right; omega
-    · left; exact h
-  · rintro ⟨p₀, hp⟩
-    refine OMA.X214W6G.degen k E d hsub hiso (fun p _ => p ≠ p₀ ∧ p ≠ p₀ + 1)
-      (fun p q h => hp p q h.1 h.2) ?_
-    intro r hr p q
-    by_cases h : p ≠ p₀ ∧ p ≠ p₀ + 1
-    · left; exact h
-    · right; omega
+  constructor
+  · intro k _ E _ _ d hsub hiso
+    constructor
+    · rintro ⟨q₀, h⟩
+      apply supported k E d hsub hiso (fun _ q => q = q₀) _ h
+      intro r hr p q hq htarget
+      change q = q₀ at hq
+      change q - (r : ℤ) + 1 = q₀ at htarget
+      omega
+    · rintro ⟨p₀, h⟩
+      apply supported k E d hsub hiso (fun p _ => p = p₀ ∨ p = p₀ + 1)
+      · intro r hr p q hp htarget
+        change p = p₀ ∨ p = p₀ + 1 at hp
+        change p + (r : ℤ) = p₀ ∨ p + (r : ℤ) = p₀ + 1 at htarget
+        omega
+      · intro p q hp
+        exact h p q (fun he => hp (Or.inl he)) (fun he => hp (Or.inr he))
+  · intro k _
+    let E (r : ℕ) (p q : ℤ) := Spot r p q → k
+    let d (r : ℕ) (p q : ℤ) : E r p q →ₗ[k] E r (p + r) (q - r + 1) :=
+      if h : r = 2 ∧ p = 0 ∧ q = 1 then
+        LinearMap.const.comp (LinearMap.proj ⟨(), h.1, Or.inl h.2⟩)
+      else 0
+    refine ⟨E, inferInstance, inferInstance, d, ?_, ?_⟩
+    · intro r p q hout
+      constructor
+      intro f g
+      funext i
+      have hi := i.property
+      change r = 2 ∧ ((p = 0 ∧ q = 1) ∨ (p = 2 ∧ q = 0)) at hi
+      omega
+    · intro hz
+      have hx := LinearMap.congr_fun hz (fun _ => (1 : k))
+      have hy := congrFun hx (⟨(), by decide⟩ : Spot 2 2 0)
+      change (1 : k) = 0 at hy
+      exact one_ne_zero hy
