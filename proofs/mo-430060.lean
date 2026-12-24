@@ -1,224 +1,173 @@
 import OMAStatements.S_mo_430060
-import Mathlib.Analysis.Calculus.LHopital
 import Mathlib.Algebra.Field.GeomSum
 
-open scoped BigOperators Topology
-open Filter Finset
 open OMA.S_mo_430060
+open Filter Finset
 
-namespace ToddProof
+namespace OMA.P_mo_430060
 
-private lemma difference {t : ℝ} (ht : t ≠ 0) : Real.exp t - 1 ≠ 0 :=
-  sub_ne_zero.mpr fun h => ht (Real.exp_injective (h.trans Real.exp_zero.symm))
+private lemma sub_exp_ne {t : ℝ} (ht : t ≠ 0) : 1 - Real.exp (-t) ≠ 0 :=
+  sub_ne_zero.mpr (Ne.symm fun h => ht (neg_eq_zero.mp ((Real.exp_eq_one_iff (x := -t)).mp h)))
 
-private lemma factor {a b : ℝ} (h : a ≠ b) :
-    toddFunc (a - b) / (a - b) = Real.exp a / (Real.exp a - Real.exp b) := by
-  have hd : a - b ≠ 0 := sub_ne_zero.mpr h
-  have he : Real.exp a - Real.exp b ≠ 0 :=
-    sub_ne_zero.mpr (Real.exp_injective.ne h)
-  rw [toddFunc, neg_sub, Real.exp_sub]
-  have hz : 1 - Real.exp b / Real.exp a ≠ 0 := by
-    intro hz
-    apply he
-    have := (div_eq_iff (Real.exp_ne_zero a)).mp (sub_eq_zero.mp hz).symm
-    exact sub_eq_zero.mpr (by simpa only [one_mul] using this.symm)
-  field_simp
+private lemma todd_div {t : ℝ} (ht : t ≠ 0) :
+    toddFunc t / t = 1 / (1 - Real.exp (-t)) := by
+  unfold toddFunc
+  field_simp [ht, sub_exp_ne ht]
 
-private lemma todd_eq {t : ℝ} (ht : t ≠ 0) :
-    toddFunc t = t + t / (Real.exp t - 1) := by
-  have h := factor (a := t) (b := 0) (by exact ht)
-  rw [sub_zero, Real.exp_zero, div_eq_iff ht] at h
-  rw [h]
-  field_simp [difference ht]
+private lemma punctured_ne : ∀ᶠ t : ℝ in nhdsWithin 0 {0}ᶜ, t ≠ 0 := by
+  filter_upwards [show ({0} : Set ℝ)ᶜ ∈ nhdsWithin 0 {0}ᶜ from self_mem_nhdsWithin] with t ht
+  simpa using ht
+
+private lemma todd_limits :
+    Tendsto toddFunc (nhdsWithin 0 {0}ᶜ) (nhds 1) ∧
+    Tendsto (fun t : ℝ => (toddFunc t - 1) / t) (nhdsWithin 0 {0}ᶜ) (nhds (1 / 2 : ℝ)) := by
+  let q (t : ℝ) := (Real.exp (-t) - (1 - t + t ^ 2 / 2)) / t ^ 2
+  have hneg : Tendsto (fun t : ℝ => -t) (nhdsWithin 0 {0}ᶜ) (nhds 0) := by
+    simpa using (tendsto_id (x := nhds (0 : ℝ))).neg.mono_left nhdsWithin_le_nhds
+  have hq : Tendsto q (nhdsWithin 0 {0}ᶜ) (nhds 0) := by
+    convert (Real.exp_sub_sum_range_succ_isLittleO_pow 2).tendsto_div_nhds_zero.comp hneg using 1
+    funext t
+    simp [q, Function.comp_def, Finset.sum_range_succ, pow_two, Nat.factorial]
+    ring
+  let p (t : ℝ) := 1 / 2 + q t
+  have hp : Tendsto p (nhdsWithin 0 {0}ᶜ) (nhds (1 / 2 : ℝ)) := by
+    simpa [p] using (tendsto_const_nhds (x := (1 / 2 : ℝ))).add hq
+  have hid : Tendsto id (nhdsWithin 0 {0}ᶜ) (nhds (0 : ℝ)) := nhdsWithin_le_nhds
+  have hd : Tendsto (fun t => 1 - t * p t) (nhdsWithin 0 {0}ᶜ) (nhds 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (hid.mul hp)
+  have he : ∀ t : ℝ, t ≠ 0 → 1 - Real.exp (-t) = t * (1 - t * p t) := by
+    intro t ht
+    dsimp [p, q]
+    field_simp
+    ring
+  have hh : ∀ t : ℝ, t ≠ 0 → toddFunc t = 1 / (1 - t * p t) := by
+    intro t ht
+    rw [toddFunc, he t ht, div_eq_div_iff]
+    · ring
+    · rw [← he t ht]
+      exact sub_exp_ne ht
+    · exact fun h => sub_exp_ne ht (by simp [he t ht, h])
+  constructor
+  · have h := (tendsto_const_nhds (x := (1 : ℝ))).div hd one_ne_zero
+    simpa using h.congr' (punctured_ne.mono fun t ht => (hh t ht).symm)
+  · have h := hp.div hd one_ne_zero
+    rw [div_one] at h
+    apply h.congr'
+    filter_upwards [punctured_ne] with t ht
+    have hn : 1 - t * p t ≠ 0 := fun h => sub_exp_ne ht (by simp [he t ht, h])
+    change p t / (1 - t * p t) = (toddFunc t - 1) / t
+    rw [hh t ht]
+    field_simp [ht, hn, show 1 - p t * t ≠ 0 by rwa [mul_comm]]
+    <;> ring
+
+private lemma exp_factor (a b : ℝ) :
+    Real.exp a * (1 - Real.exp (-(a - b))) = Real.exp a - Real.exp b := by
+  rw [mul_sub, mul_one, ← Real.exp_add]
+  congr 1
   ring
 
-private lemma functional (t : ℝ) (ht : t ≠ 0) :
-    toddFunc t - toddFunc (-t) = t := by
-  have h := factor (a := 0) (b := t) (Ne.symm ht)
-  rw [zero_sub, Real.exp_zero, div_eq_iff (neg_ne_zero.mpr ht)] at h
-  rw [h, todd_eq ht]
-  have he := difference ht
-  have he' : 1 - Real.exp t ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp he).symm
-  field_simp [he, he']
-  ring
-
-private noncomputable def mat {n : ℕ} (x : Fin n → ℝ) :
-    Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.projVandermonde (fun _ => 1) (fun i => Real.exp (x i))
-
-private lemma mat_apply {n : ℕ} (x : Fin n → ℝ) (i j : Fin n) :
-    mat x i j = Real.exp (weylRho n j * x i) := by
-  simp only [mat, Matrix.projVandermonde, Matrix.rectVandermonde, one_pow, one_mul,
-    weylRho, Real.exp_nat_mul, Nat.sub_sub, Nat.add_comm 1]
-  rfl
-
-private lemma det_product {n : ℕ} (x : Fin n → ℝ) :
-    (mat x).det = Real.exp (∑ i, weylRho n i * x i) * weylDenom x := by
-  rw [mat, Matrix.det_projVandermonde, Real.exp_sum, weylDenom, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
-  intro i _
-  simp only [one_mul]
-  rw [weylRho, Real.exp_nat_mul, ← Fin.card_Ioi, ← Finset.prod_const,
-    ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
-  intro j _
-  rw [neg_sub, Real.exp_sub]
-  field_simp [Real.exp_ne_zero (x i)]
-
-private lemma denominator {n : ℕ} (x : Fin n → ℝ) :
-    (∑ σ : Equiv.Perm (Fin n),
-      (Equiv.Perm.sign σ : ℝ) * Real.exp (∑ i, weylRho n i * x (σ i))) =
+private lemma denom_det {n : ℕ} (x : Fin n → ℝ) :
+    (Matrix.projVandermonde 1 (fun i => Real.exp (x i))).det =
       Real.exp (∑ i, weylRho n i * x i) * weylDenom x := by
-  rw [← det_product, Matrix.det_apply']
-  simp_rw [mat_apply, Real.exp_sum]
+  rw [Matrix.det_projVandermonde, Real.exp_sum, weylDenom, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  simp only [Pi.one_apply, one_mul, ← exp_factor, Finset.prod_mul_distrib,
+    Finset.prod_const, Fin.card_Ioi, weylRho, Real.exp_nat_mul]
 
-private lemma det_nonzero {n : ℕ} {x : Fin n → ℝ} (hx : Function.Injective x) :
-    (mat x).det ≠ 0 := by
-  rw [mat, Matrix.det_projVandermonde]
+private lemma denom_sum {n : ℕ} (x : Fin n → ℝ) :
+    (∑ σ : Equiv.Perm (Fin n),
+        (Equiv.Perm.sign σ : ℝ) * Real.exp (∑ i, weylRho n i * x (σ i))) =
+      Real.exp (∑ i, weylRho n i * x i) * weylDenom x := by
+  rw [← denom_det, Matrix.det_apply']
+  simp only [Matrix.projVandermonde_apply, Pi.one_apply, one_pow, one_mul, Fin.val_rev,
+    weylRho, Real.exp_sum, Real.exp_nat_mul, Nat.sub_sub, Nat.add_comm 1]
+
+private lemma denom_ne {n : ℕ} {x : Fin n → ℝ} (hx : Function.Injective x) :
+    weylDenom x ≠ 0 := by
   refine Finset.prod_ne_zero_iff.mpr fun i _ => Finset.prod_ne_zero_iff.mpr fun j hj => ?_
-  simpa only [one_mul] using
-    sub_ne_zero.mpr (Real.exp_injective.ne (hx.ne (Finset.mem_Ioi.mp hj).ne))
+  exact sub_exp_ne (sub_ne_zero.mpr (hx.ne (Finset.mem_Ioi.mp hj).ne))
 
-private lemma localization {n : ℕ} (μ x : Fin n → ℝ)
-    (hx : Function.Injective x) (σ : Equiv.Perm (Fin n)) :
+private lemma local_term {n : ℕ} (μ x : Fin n → ℝ) (hx : Function.Injective x)
+    (σ : Equiv.Perm (Fin n)) :
     toddLocalizationTerm μ x σ =
-      ((Equiv.Perm.sign σ : ℝ) *
-        Real.exp (∑ i, (μ i + weylRho n i) * x (σ i))) /
+      (Equiv.Perm.sign σ : ℝ) * Real.exp (∑ i, (μ i + weylRho n i) * x (σ i)) /
         (Real.exp (∑ i, weylRho n i * x i) * weylDenom x) := by
   let y : Fin n → ℝ := x ∘ σ
-  have hy : Function.Injective y := hx.comp σ.injective
-  have hdet : (mat y).det = (Equiv.Perm.sign σ : ℝ) * (mat x).det := by
-    exact Matrix.det_permute σ (mat x)
-  have hp :
-      (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (toddFunc (y i - y j) / (y i - y j))) =
-        Real.exp (∑ i, weylRho n i * y i) / (mat y).det := by
-    rw [mat, Matrix.det_projVandermonde, Real.exp_sum, ← Finset.prod_div_distrib]
-    apply Finset.prod_congr rfl
-    intro i _
-    simp only [one_mul]
-    rw [weylRho, Real.exp_nat_mul, ← Fin.card_Ioi, ← Finset.prod_const,
-      ← Finset.prod_div_distrib]
-    apply Finset.prod_congr rfl
-    intro j hj
-    exact factor (hy.ne (Finset.mem_Ioi.mp hj).ne)
+  have d := Matrix.det_permute σ (Matrix.projVandermonde (1 : Fin n → ℝ) (fun i => Real.exp (x i)))
+  change (Matrix.projVandermonde 1 (fun i => Real.exp (y i))).det = _ at d
+  rw [denom_det, denom_det] at d
   have hs : (Equiv.Perm.sign σ : ℝ) * (Equiv.Perm.sign σ : ℝ) = 1 := by
     rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+  have hprod : (∏ i : Fin n, ∏ j ∈ Ioi i, toddFunc (y i - y j) / (y i - y j)) =
+      (weylDenom y)⁻¹ := by
+    rw [weylDenom, ← Finset.prod_inv_distrib]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    rw [← Finset.prod_inv_distrib]
+    refine Finset.prod_congr rfl fun j hj => ?_
+    rw [todd_div (sub_ne_zero.mpr ((hx.comp σ.injective).ne (mem_Ioi.mp hj).ne)), one_div]
   change Real.exp (∑ i, μ i * y i) *
-    (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (toddFunc (y i - y j) / (y i - y j))) = _
-  rw [hp, hdet, ← det_product]
+    (∏ i : Fin n, ∏ j ∈ Ioi i, toddFunc (y i - y j) / (y i - y j)) = _
+  rw [hprod]
   simp only [add_mul, Finset.sum_add_distrib, Real.exp_add]
-  change Real.exp (∑ i, μ i * y i) * _ =
-    (Equiv.Perm.sign σ : ℝ) *
-      (Real.exp (∑ i, μ i * y i) * Real.exp (∑ i, weylRho n i * y i)) / (mat x).det
-  have hinv : (Equiv.Perm.sign σ : ℝ)⁻¹ = (Equiv.Perm.sign σ : ℝ) :=
-    inv_eq_of_mul_eq_one_right hs
-  simp only [div_eq_mul_inv, mul_inv, hinv]
-  ring
+  change Real.exp (∑ i, μ i * y i) * (weylDenom y)⁻¹ =
+    _ * (Real.exp (∑ i, μ i * y i) * Real.exp (∑ i, weylRho n i * y i)) / _
+  have h := congrArg ((Equiv.Perm.sign σ : ℝ) * ·) d
+  simp only [← mul_assoc, hs, one_mul] at h
+  rw [← h]
+  have hy := denom_ne (hx.comp σ.injective)
+  field_simp [hy, Real.exp_ne_zero]
 
-private lemma summed {n : ℕ} (μ x : Fin n → ℝ) (hx : Function.Injective x) :
-    (∑ σ : Equiv.Perm (Fin n), toddLocalizationTerm μ x σ) = weylCharSum μ x := by
-  rw [weylCharSum, div_eq_mul_inv, Finset.sum_mul]
-  simp_rw [localization μ x hx, div_eq_mul_inv]
-
-private lemma genus {n : ℕ} (x : Fin n → ℝ) (hx : Function.Injective x) :
-    (∑ σ : Equiv.Perm (Fin n), toddLocalizationTerm (fun _ => 0) x σ) = 1 := by
-  rw [summed _ _ hx, weylCharSum]
-  simp only [zero_add]
-  rw [denominator, ← det_product, div_self (det_nonzero hx)]
-
-private lemma rank_two (m : ℕ) (a b : ℝ) (h : a ≠ b) :
+private lemma rank_two (m : ℕ) (a b : ℝ) (hab : a ≠ b) :
     Real.exp ((m : ℝ) * a) * (toddFunc (a - b) / (a - b)) +
-        Real.exp ((m : ℝ) * b) * (toddFunc (b - a) / (b - a)) =
+      Real.exp ((m : ℝ) * b) * (toddFunc (b - a) / (b - a)) =
       ∑ k ∈ Finset.range (m + 1), Real.exp ((k : ℝ) * a + ((m - k : ℕ) : ℝ) * b) := by
-  have he := Real.exp_injective.ne h
-  rw [factor h, factor h.symm]
+  have ha := sub_exp_ne (sub_ne_zero.mpr hab)
+  have hb := sub_exp_ne (sub_ne_zero.mpr hab.symm)
+  have hd := sub_ne_zero.mpr (Real.exp_injective.ne hab)
   simp_rw [Real.exp_add, Real.exp_nat_mul]
-  rw [show (∑ k ∈ Finset.range (m + 1), Real.exp a ^ k * Real.exp b ^ (m - k)) =
-      (Real.exp a ^ (m + 1) - Real.exp b ^ (m + 1)) / (Real.exp a - Real.exp b) by
-    simpa only [Nat.add_sub_cancel] using
-      (Commute.all (Real.exp a) (Real.exp b)).geom_sum₂ he (m + 1)]
-  simp only [pow_succ]
-  field_simp [sub_ne_zero.mpr he, sub_ne_zero.mpr he.symm]
-  ring
+  have hg := geom₂_sum (Real.exp_injective.ne hab) (m + 1)
+  rw [Nat.add_sub_cancel] at hg
+  rw [hg, todd_div (sub_ne_zero.mpr hab), todd_div (sub_ne_zero.mpr hab.symm)]
+  have ea : Real.exp a ^ m * (1 / (1 - Real.exp (-(a - b)))) =
+      Real.exp a ^ (m + 1) / (Real.exp a - Real.exp b) := by
+    rw [← exp_factor a b, pow_succ]
+    field_simp [ha, Real.exp_ne_zero]
+  have eb : Real.exp b ^ m * (1 / (1 - Real.exp (-(b - a)))) =
+      -(Real.exp b ^ (m + 1) / (Real.exp a - Real.exp b)) := by
+    rw [show Real.exp a - Real.exp b = -(Real.exp b * (1 - Real.exp (-(b - a)))) by
+      rw [exp_factor]; ring, pow_succ]
+    field_simp [hb, Real.exp_ne_zero]
+    <;> ring
+  rw [ea, eb, ← sub_eq_add_neg, sub_div]
 
-private lemma exp_slope :
-    Tendsto (fun t : ℝ => (Real.exp t - 1) / t) (𝓝[≠] 0) (𝓝 1) := by
-  simpa only [slope_fun_def_field, sub_zero, Real.exp_zero] using
-    (hasDerivAt_iff_tendsto_slope.mp (Real.hasDerivAt_exp 0))
+end OMA.P_mo_430060
 
-private lemma exp_remainder :
-    Tendsto (fun t : ℝ => (Real.exp t - 1 - t) / t ^ 2) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
-  have hf (t : ℝ) : HasDerivAt (fun x : ℝ => Real.exp x - 1 - x) (Real.exp t - 1) t := by
-    exact ((Real.hasDerivAt_exp t).sub_const 1).sub (hasDerivAt_id t)
-  have hg (t : ℝ) : HasDerivAt (fun x : ℝ => x ^ 2) (2 * t) t := by
-    have h : HasDerivAt (fun x : ℝ => x * x) (1 * t + t * 1) t :=
-      (hasDerivAt_id t).mul (hasDerivAt_id t)
-    simpa only [pow_two, two_mul, one_mul, mul_one] using h
-  have hf0 : Tendsto (fun t : ℝ => Real.exp t - 1 - t) (𝓝 0) (𝓝 0) := by
-    simpa using (hf 0).continuousAt.tendsto
-  have hg0 : Tendsto (fun t : ℝ => t ^ 2) (𝓝 0) (𝓝 0) := by
-    simpa using (hg 0).continuousAt.tendsto
-  have hdiv : Tendsto (fun t : ℝ => (Real.exp t - 1) / (2 * t))
-      (𝓝[≠] 0) (𝓝 (1 / 2)) := by
-    have h : Tendsto (fun t : ℝ => ((Real.exp t - 1) / t) / 2)
-        (𝓝[≠] 0) (𝓝 (1 / 2)) :=
-      exp_slope.div tendsto_const_nhds (by norm_num : (2 : ℝ) ≠ 0)
-    convert h using 1
-    funext t
-    rw [div_div, mul_comm t 2]
-  rw [← nhdsLT_sup_nhdsGT, tendsto_sup]
-  constructor
-  · exact HasDerivAt.lhopital_zero_left_on_Ioo (a := -1) (by norm_num)
-      (fun t _ => hf t) (fun t _ => hg t)
-      (fun t ht => mul_ne_zero (by norm_num) ht.2.ne)
-      (hf0.mono_left nhdsWithin_le_nhds) (hg0.mono_left nhdsWithin_le_nhds)
-      (hdiv.mono_left (nhdsLT_le_nhdsNE 0))
-  · exact HasDerivAt.lhopital_zero_right_on_Ioo (b := 1) (by norm_num)
-      (fun t _ => hf t) (fun t _ => hg t)
-      (fun t ht => mul_ne_zero (by norm_num) ht.1.ne.symm)
-      (hf0.mono_left nhdsWithin_le_nhds) (hg0.mono_left nhdsWithin_le_nhds)
-      (hdiv.mono_left (nhdsGT_le_nhdsNE 0))
+open OMA.P_mo_430060
 
-private lemma todd_limit : Tendsto toddFunc (𝓝[≠] (0 : ℝ)) (𝓝 1) := by
-  have h : Tendsto (fun t : ℝ => t + ((Real.exp t - 1) / t)⁻¹) (𝓝[≠] 0) (𝓝 1) := by
-    simpa using (tendsto_id.mono_left nhdsWithin_le_nhds).add (exp_slope.inv₀ one_ne_zero)
-  refine tendsto_nhdsWithin_congr (fun t ht => ?_) h
-  rw [todd_eq (by simpa using ht), inv_div]
-
-private lemma todd_slope :
-    Tendsto (fun t : ℝ => (toddFunc t - 1) / t) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
-  have h : Tendsto (fun t : ℝ => 1 - ((Real.exp t - 1 - t) / t ^ 2) / ((Real.exp t - 1) / t))
-      (𝓝[≠] 0) (𝓝 (1 / 2)) := by
-    have h' : Tendsto
-        (fun t : ℝ => 1 - ((Real.exp t - 1 - t) / t ^ 2) / ((Real.exp t - 1) / t))
-        (𝓝[≠] 0) (𝓝 (1 - (1 / 2) / 1)) :=
-      tendsto_const_nhds.sub (exp_remainder.div exp_slope one_ne_zero)
-    convert h' using 1
-    norm_num
-  refine tendsto_nhdsWithin_congr (fun t ht => ?_) h
-  have ht' : t ≠ 0 := by simpa using ht
-  rw [todd_eq ht']
-  field_simp [ht', difference ht']
-  ring
-
-private lemma rank_two_limit (m : ℕ) :
-    Tendsto (fun t : ℝ => Real.exp ((m : ℝ) * t) * (toddFunc t / t) +
-      toddFunc (-t) / (-t)) (𝓝[≠] 0) (𝓝 ((m : ℝ) + 1)) := by
-  have hcont : Continuous fun t : ℝ => ∑ k ∈ Finset.range (m + 1), Real.exp ((k : ℝ) * t) := by
-    exact continuous_finsetSum _ fun _ _ => by fun_prop
-  have h := (hcont.continuousAt (x := 0)).tendsto.mono_left
-    (show 𝓝[≠] (0 : ℝ) ≤ 𝓝 0 from nhdsWithin_le_nhds)
-  simp only [mul_zero, Real.exp_zero, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-    mul_one, Nat.cast_add, Nat.cast_one] at h
-  refine tendsto_nhdsWithin_congr (fun t ht => ?_) h
-  simpa only [sub_zero, zero_sub, mul_zero, Real.exp_zero, one_mul, add_zero] using
-    (rank_two m t 0 (by simpa using ht)).symm
-
-end ToddProof
-
-open ToddProof in
 theorem OMA.solution : type_of% @OMA.S_mo_430060.main := by
-  exact ⟨⟨functional, todd_limit, todd_slope⟩,
-    fun _ μ x hx => ⟨localization μ x hx, summed μ x hx⟩,
-    fun _ x => denominator x, fun _ x hx => genus x hx,
-    fun m => ⟨rank_two m, rank_two_limit m⟩⟩
+  refine ⟨⟨?_, todd_limits⟩, ?_, ?_, ?_, ?_⟩
+  · intro t ht
+    have hn : 1 - Real.exp t ≠ 0 := by simpa using sub_exp_ne (neg_ne_zero.mpr ht)
+    have h := exp_factor t 0
+    simp only [sub_zero, Real.exp_zero] at h
+    unfold toddFunc
+    rw [neg_neg]
+    field_simp [sub_exp_ne ht, hn]
+    linear_combination h
+  · intro n μ x hx
+    refine ⟨local_term μ x hx, ?_⟩
+    simp_rw [local_term μ x hx, weylCharSum, div_eq_mul_inv, Finset.sum_mul]
+  · exact fun _ x => denom_sum x
+  · intro n x hx
+    simp_rw [local_term (fun _ => 0) x hx, zero_add, div_eq_mul_inv]
+    rw [← Finset.sum_mul, denom_sum, mul_inv_cancel₀ (mul_ne_zero (Real.exp_ne_zero _) (denom_ne hx))]
+  · intro m
+    refine ⟨rank_two m, ?_⟩
+    have hc : Continuous (fun t : ℝ => ∑ k ∈ Finset.range (m + 1),
+        Real.exp ((k : ℝ) * t + ((m - k : ℕ) : ℝ) * 0)) := by fun_prop
+    have h := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := ({0} : Set ℝ)ᶜ))
+    have hs : Tendsto (fun t : ℝ => ∑ k ∈ Finset.range (m + 1), Real.exp ((k : ℝ) * t))
+        (nhdsWithin 0 {0}ᶜ) (nhds ((m : ℝ) + 1)) := by simpa using h
+    apply hs.congr'
+    filter_upwards [punctured_ne] with t ht
+    simpa using (rank_two m t 0 ht).symm

@@ -1,2578 +1,2094 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H3_R2_H3_R1_H1_R1_H2_R1_H3_R1_H2_R1_H1_R1_H2_R1_H2_R1_H3_R1
+import Mathlib
 
-/-! Proof of Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H3.R2.H3.R1.H1.R1.H2.R1.H3.R1.H2.R1.H1.R1.H2.R1.H2.R1.H3.R1.H1. The link fixes the prefix 3^1 * 7^b1 * 11^b2 * 17^b3 * 19^b4 and leaves 4 more primes, the first at least 49; the premise covers b1 at least 2 with first prime 53. This file ports the general gap method of the s199/s223 file proofs/Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H3.R2.H3.R1.H1.R1.H2.R1.H3.R1.H3.R1.H2.R1.H1.lean on main (itself the s185, s188, s193, s199, s206 and s223 method, with divisor-sum lemmas, subset-sum intervals and the complement lemma after the box proofs of bdolan02, PRs 235310 and 235023) to the base 74613 = 3*7*11*17*19: the small sums other than 2, 5, 6, 9, 13, 16 come from divisors of 74613, the ratio bound becomes sigma(A)/A at least 1852/1000, and the search after the first prime has one more level (gBB 2 over the second and third primes, then the last-prime check). For every exponent box a kernel table checks, for each first prime and exponent, the size bound, the premise, a gcd test (g at least 14 and no hole a multiple of g), the search, or the abundance cut. -/
-namespace Erdos470C19N49
+-- Credit: @mjkang-estrella
+/-!
+First certify a consecutive interval of subset sums of the proper
+divisors of the minimum fixed part. To raise an exponent, scale all
+these sums by the prime and add a small representative of each residue
+class from the divisors avoiding that prime. This preserves coverage
+up to half the number.
 
-private def sigmaPE (p : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | e + 1 => sigmaPE p e + p ^ (e + 1)
+Search the remaining primes in increasing order, splitting off branches
+already covered by the hypotheses. Bound each prime by
+size and abundance. For A times the last prime power q^b, set T = σ(A)
+and D = 2A-T. If b=1 then the excess over twice the number is T-Dq.
+If b>1 then deficiency of Aq and abundance of the full number pin down
+q to 1+floor(T/D). The recurrence D ↦ Dq-T handles all further powers.
+In either case the search proves that the excess lies above the start
+of the interval. Its upper bound follows from deficiency of the proper
+divisors. Represent the excess and remove those divisors to obtain a
+pseudoperfect decomposition.
+-/
+namespace FillExcess
+open Finset
 
-private lemma sigmaPE_pos (p e : ℕ) : 0 < sigmaPE p e := by
-  induction e with
-  | zero => simp [sigmaPE]
-  | succ e ih => simp only [sigmaPE]; exact Nat.add_pos_left ih _
+def Can (F : Finset ℕ) (t : ℕ) := ∃ A ⊆ F, ∑ i ∈ A, i = t
 
-private lemma sigmaPE_ge_pow (p e : ℕ) : p ^ e ≤ sigmaPE p e := by
-  cases e with
-  | zero => simp [sigmaPE]
-  | succ e => simp only [sigmaPE]; exact Nat.le_add_left _ _
+def Band (F : Finset ℕ) (l h : ℕ) := ∀ t, l ≤ t → t ≤ h → Can F t
 
-private lemma sigmaPE_eq_sum (p e : ℕ) :
-    sigmaPE p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
-  induction e with
-  | zero => simp [sigmaPE]
-  | succ e ih => rw [sigmaPE, Finset.sum_range_succ, ih]
+variable {F G : Finset ℕ} {x y d C U T p q B S D K : ℕ}
 
-private lemma sum_divisors_prime_pow_eq_sigmaPE {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    ∑ d ∈ (p ^ e).divisors, d = sigmaPE p e := by
-  rw [Nat.sum_divisors_prime_pow hp, sigmaPE_eq_sum]
+lemma Can.up (h : Can F x) (f : F ⊆ G) : Can G x := by
+  obtain ⟨A,u,e⟩ := h
+  exact ⟨A,u.trans f,e⟩
 
-private lemma sigmaPE_succ_eq (p e : ℕ) :
-    sigmaPE p (e + 1) = 1 + p * sigmaPE p e := by
-  induction e with
-  | zero => simp [sigmaPE]
-  | succ e ih =>
-    change sigmaPE p (e + 1) + p ^ (e + 2) = 1 + p * (sigmaPE p e + p ^ (e + 1))
-    rw [ih]
-    have hpow : p * p ^ (e + 1) = p ^ (e + 2) := by rw [← pow_succ']
-    rw [mul_add, hpow]; ring
+lemma Can.ins (h : Can F x) (hd : d ∉ F) : Can (insert d F) (d+x) := by
+  obtain ⟨A,u,e⟩ := h
+  exact ⟨insert d A,insert_subset_insert _ u,by rw [sum_insert (fun v => hd (u v)),e]⟩
 
-private lemma sum_divisors_mul_coprime {a b : ℕ} (h : Nat.Coprime a b) :
-    ∑ d ∈ (a * b).divisors, d = (∑ d ∈ a.divisors, d) * (∑ d ∈ b.divisors, d) := by
-  have h1 : (ArithmeticFunction.sigma 1) (a * b) =
-      (ArithmeticFunction.sigma 1) a * (ArithmeticFunction.sigma 1) b :=
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  simpa [ArithmeticFunction.sigma_apply] using h1
+lemma Band.ins (h : Band F C U) (hd : d ∉ F) (gap : C+d ≤ U+1) :
+    Band (insert d F) C (U+d) := by
+  intro t a b
+  rcases le_or_gt t U with h'|h'
+  · exact (h _ a h').up (subset_insert _ _)
+  have e := (h (t-d) (by omega) (by omega)).ins hd
+  rwa [Nat.add_sub_of_le (by omega : d ≤ t)] at e
 
-private lemma pseudoperfect_of_complement {n : ℕ} (hn : 0 < n)
-    (hAb : 2 * n < ∑ d ∈ n.divisors, d)
-    {T : Finset ℕ} (hT : T ⊆ n.properDivisors)
-    (hsum : ∑ d ∈ T, d = (∑ d ∈ n.divisors, d) - 2 * n) :
-    n.Pseudoperfect := by
-  have hsplit : ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-    rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]; omega
-  refine ⟨hn, n.properDivisors \ T, Finset.sdiff_subset, ?_⟩
-  have hsdiff := Finset.sum_sdiff (f := fun d : ℕ => d) hT
-  omega
+def bits : List ℕ → ℕ
+  | [] => 1
+  | a::l => bits l ||| (bits l <<< a)
 
-private def ValidIvs (S : Finset ℕ) (ivs : List (ℕ × ℕ)) : Prop :=
-  ∀ iv ∈ ivs, ∀ t, iv.1 ≤ t → t ≤ iv.2 → ∃ T ⊆ S, ∑ d ∈ T, d = t
-
-private def pushIv (iv : ℕ × ℕ) : List (ℕ × ℕ) → List (ℕ × ℕ)
-  | [] => [iv]
-  | (a, b) :: rest =>
-    if a ≤ iv.1 ∧ iv.1 ≤ b + 1 then (a, max b iv.2) :: rest
-    else iv :: (a, b) :: rest
-
-private lemma validIvs_pushIv {S : Finset ℕ} {iv : ℕ × ℕ} {acc : List (ℕ × ℕ)}
-    (hiv : ∀ t, iv.1 ≤ t → t ≤ iv.2 → ∃ T ⊆ S, ∑ d ∈ T, d = t)
-    (hacc : ValidIvs S acc) :
-    ValidIvs S (pushIv iv acc) := by
-  cases acc with
+lemma bit_sum {L : List ℕ} (h : L.Nodup) (e : (bits L).testBit x = true) :
+    Can L.toFinset x := by
+  induction L generalizing x with
   | nil =>
-    intro j hj t ht1 ht2
-    simp only [pushIv, List.mem_singleton] at hj
-    subst hj
-    exact hiv t ht1 ht2
-  | cons hd tl =>
-    rcases hd with ⟨a, b⟩
-    dsimp only [pushIv]
-    split_ifs with h
-    · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
-      · by_cases htb : t ≤ b
-        · exact hacc (a, b) (List.mem_cons_self ..) t ht1 htb
-        · exact hiv t (by omega) (by omega)
-      · exact hacc j (List.mem_cons_of_mem _ htl) t ht1 ht2
-    · intro j hj t ht1 ht2
-      rcases List.mem_cons.mp hj with rfl | htl
-      · exact hiv t ht1 ht2
-      · exact hacc j htl t ht1 ht2
+    have : x=0 := by
+      by_contra hn
+      have hlt : (1:ℕ) < 2^x := one_lt_pow₀ (by decide) hn
+      simp [bits,Nat.testBit_lt_two_pow hlt] at e
+    exact ⟨∅,empty_subset _,by simp [this]⟩
+  | cons a l ih =>
+    rw [List.nodup_cons] at h
+    rw [List.toFinset_cons]
+    rw [bits,Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftLeft,Bool.and_eq_true,
+       decide_eq_true_eq] at e
+    rcases e with e|⟨le,e⟩
+    · exact (ih h.2 e).up (subset_insert _ _)
+    have m := (ih h.2 e).ins (d:=a) (by simpa using h.1)
+    rwa [Nat.add_sub_of_le le] at m
 
-private def mergeIvsRev : ℕ → List (ℕ × ℕ) → List (ℕ × ℕ) → List (ℕ × ℕ) → List (ℕ × ℕ)
-  | 0, xs, ys, acc => xs ++ ys ++ acc
-  | _ + 1, [], [], acc => acc
-  | fuel + 1, x :: xs, [], acc => mergeIvsRev fuel xs [] (pushIv x acc)
-  | fuel + 1, [], y :: ys, acc => mergeIvsRev fuel [] ys (pushIv y acc)
-  | fuel + 1, x :: xs, y :: ys, acc =>
-    if x.1 ≤ y.1 then mergeIvsRev fuel xs (y :: ys) (pushIv x acc)
-    else mergeIvsRev fuel (x :: xs) ys (pushIv y acc)
+def trail (C : ℕ) : ℕ → List ℕ → Bool
+  | _, [] => true
+  | u, a::l => Nat.ble (C+a) (u+1) && trail C (u+a) l
 
-private lemma validIvs_mergeIvsRev {S : Finset ℕ} :
-    ∀ (fuel : ℕ) (xs ys acc : List (ℕ × ℕ)),
-      ValidIvs S xs → ValidIvs S ys → ValidIvs S acc →
-      ValidIvs S (mergeIvsRev fuel xs ys acc)
-  | 0, xs, ys, acc, hxs, hys, hacc => by
-    intro j hj t ht1 ht2
-    simp only [mergeIvsRev, List.mem_append] at hj
-    rcases hj with (h | h) | h
-    · exact hxs j h t ht1 ht2
-    · exact hys j h t ht1 ht2
-    · exact hacc j h t ht1 ht2
-  | _ + 1, [], [], acc, _, _, hacc => hacc
-  | fuel + 1, x :: xs, [], acc, hxs, _, hacc =>
-    validIvs_mergeIvsRev fuel xs [] (pushIv x acc)
-      (fun j hj => hxs j (List.mem_cons_of_mem _ hj))
-      (fun _ h => nomatch h)
-      (validIvs_pushIv (hxs x (List.mem_cons_self ..)) hacc)
-  | fuel + 1, [], y :: ys, acc, _, hys, hacc =>
-    validIvs_mergeIvsRev fuel [] ys (pushIv y acc)
-      (fun _ h => nomatch h)
-      (fun j hj => hys j (List.mem_cons_of_mem _ hj))
-      (validIvs_pushIv (hys y (List.mem_cons_self ..)) hacc)
-  | fuel + 1, x :: xs, y :: ys, acc, hxs, hys, hacc => by
-    dsimp only [mergeIvsRev]
-    split_ifs
-    · exact validIvs_mergeIvsRev fuel xs (y :: ys) (pushIv x acc)
-        (fun j hj => hxs j (List.mem_cons_of_mem _ hj)) hys
-        (validIvs_pushIv (hxs x (List.mem_cons_self ..)) hacc)
-    · exact validIvs_mergeIvsRev fuel (x :: xs) ys (pushIv y acc)
-        hxs (fun j hj => hys j (List.mem_cons_of_mem _ hj))
-        (validIvs_pushIv (hys y (List.mem_cons_self ..)) hacc)
+lemma grow {L : List ℕ} (h : Band F C U) (dis : Disjoint F L.toFinset)
+    (nd : L.Nodup) (e : trail C U L = true) : Band (F ∪ L.toFinset) C (U+L.sum) := by
+  induction L generalizing F U with
+  | nil => simpa
+  | cons a l ih =>
+    rw [List.nodup_cons] at nd
+    rw [trail,Bool.and_eq_true,Nat.ble_eq] at e
+    rw [List.toFinset_cons,disjoint_insert_right] at dis
+    have hs := h.ins dis.1 e.1
+    have u := ih hs (by simp [disjoint_insert_left,nd.1,dis.2]) nd.2 e.2
+    simpa only [List.toFinset_cons, List.sum_cons,insert_union,union_insert,Nat.add_assoc] using u
 
-private def mergeIvs (xs ys : List (ℕ × ℕ)) : List (ℕ × ℕ) :=
-  (mergeIvsRev (xs.length + ys.length + 1) xs ys []).reverse
+lemma checked (A L : List ℕ) (C U w B : ℕ)
+    (nd : (A++L).Nodup)
+    (divs : ((A++L).all fun d => (d < B) && (B%d == 0)) = true)
+    (lo : ((List.range w).all fun i => (bits A).testBit (C+i)) = true)
+    (rest : trail C (C+w-1) L = true) (cw : 0 < w) (last : U ≤ C+w-1+L.sum) :
+    Band B.properDivisors C U := by
+  rw [List.nodup_append] at nd
+  have dis : Disjoint A.toFinset L.toFinset := by
+    rw [disjoint_left]
+    exact fun i h k => nd.2.2 i (List.mem_toFinset.mp h) i (List.mem_toFinset.mp k) rfl
+  have ha : Band A.toFinset C (C+w-1) := by
+    intro t a b
+    have h := List.all_eq_true.mp lo (t-C) (List.mem_range.mpr (by omega))
+    rw [Nat.add_sub_of_le a] at h
+    exact bit_sum nd.1 h
+  intro t a b
+  apply (grow ha dis nd.2.1 rest t a (by omega)).up
+  intro i hi
+  rw [← List.toFinset_append,List.mem_toFinset] at hi
+  have z := List.all_eq_true.mp divs i hi
+  simp only [Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at z
+  exact Nat.mem_properDivisors.mpr ⟨Nat.dvd_of_mod_eq_zero z.2,z.1⟩
 
-private lemma validIvs_mergeIvs {S : Finset ℕ} {xs ys : List (ℕ × ℕ)}
-    (hxs : ValidIvs S xs) (hys : ValidIvs S ys) :
-    ValidIvs S (mergeIvs xs ys) := by
-  intro j hj t ht1 ht2
-  exact validIvs_mergeIvsRev _ xs ys [] hxs hys (fun _ h => nomatch h) j (List.mem_reverse.mp hj) t ht1 ht2
+def scale (p : ℕ) (F : Finset ℕ) := F.image (fun x => p*x)
 
-private def stepIvs (ivs : List (ℕ × ℕ)) (x : ℕ) : List (ℕ × ℕ) :=
-  mergeIvs ivs (ivs.map fun iv => (iv.1 + x, iv.2 + x))
+lemma Can.sum_mul (h : Can F x) (k : Can G y) (hp : 0 < p)
+    (dis : Disjoint F (scale p G)) : Can (F ∪ scale p G) (x+p*y) := by
+  obtain ⟨A,a,ha⟩ := h
+  obtain ⟨L,b,hb⟩ := k
+  have sub : scale p L ⊆ scale p G := image_mono _ b
+  have sep := Disjoint.mono a sub dis
+  refine ⟨A ∪ scale p L,union_subset_union a sub,?_⟩
+  rw [sum_union sep,ha,← hb,mul_sum]
+  unfold scale
+  rw [sum_image (fun l _ m _ e => Nat.eq_of_mul_eq_mul_left hp e)]
 
-private lemma validIvs_stepIvs {S : Finset ℕ} {x : ℕ} {ivs : List (ℕ × ℕ)}
-    (hx : x ∉ S) (h : ValidIvs S ivs) :
-    ValidIvs (insert x S) (stepIvs ivs x) := by
-  apply validIvs_mergeIvs
-  · intro j hj t ht1 ht2
-    obtain ⟨T, hT, hs⟩ := h j hj t ht1 ht2
-    exact ⟨T, Finset.Subset.trans hT (Finset.subset_insert x S), hs⟩
-  · intro j hj t ht1 ht2
-    obtain ⟨iv, hiv, rfl⟩ := List.mem_map.mp hj
-    obtain ⟨T, hT, hs⟩ := h iv hiv (t - x) (by omega) (by omega)
-    have hnx : x ∉ T := fun hxt => hx (hT hxt)
-    refine ⟨insert x T, Finset.insert_subset_insert x hT, ?_⟩
-    rw [Finset.sum_insert hnx, hs]; omega
+lemma Band.extend (h : Band F C T) (k : Band G C U)
+    (hp : 0 < p) (hc : 0 < C) (hu : C ≤ U) (gap : C+C*p ≤ T+1)
+    (dis : Disjoint F (scale p G)) : Band (F ∪ scale p G) C (T+p*U) := by
+  intro t ht he
+  by_cases e : t ≤ T
+  · exact (h t ht e).up subset_union_left
+  let v := min U ((t-C)/p)
+  have hv : C ≤ v := le_min hu ((Nat.le_div_iff_mul_le hp).mpr (by omega))
+  have hw : v ≤ U := min_le_left _ _
+  have vp : v*p ≤ t-C :=
+    (Nat.le_div_iff_mul_le hp).mp (min_le_right _ _)
+  have vl : C+p*v ≤ t := by rw [mul_comm p];omega
+  have vh : t ≤ T+p*v := by
+    by_cases w : U ≤ (t-C)/p
+    · simpa only [v,min_eq_left w] using he
+    have g : t-C < (((t-C)/p)+1)*p :=
+      (Nat.div_lt_iff_lt_mul hp).mp (Nat.lt_succ_self _)
+    rw [Nat.add_mul,one_mul] at g
+    have a : p ≤ C*p := Nat.le_mul_of_pos_left p hc
+    rw [show v = (t-C)/p from min_eq_right (le_of_not_ge w),Nat.mul_comm p]
+    omega
+  have hf := (h (t-p*v) (by omega) (by omega)).sum_mul (k v hv hw) hp dis
+  rwa [Nat.sub_add_cancel (by omega : p*v ≤ t)] at hf
 
-private def subsetSumIvs : List ℕ → List (ℕ × ℕ)
-  | [] => [(0, 0)]
-  | x :: xs => stepIvs (subsetSumIvs xs) x
-
-private lemma validIvs_subsetSumIvs : ∀ (l : List ℕ), l.Nodup → ValidIvs l.toFinset (subsetSumIvs l)
-  | [], _ => by
-    intro j hj t ht1 ht2
-    simp only [subsetSumIvs, List.mem_singleton] at hj
-    subst hj
-    refine ⟨∅, Finset.empty_subset _, ?_⟩
-    simp; omega
-  | x :: xs, hnd => by
-    obtain ⟨hx, hnd'⟩ := List.nodup_cons.mp hnd
-    have hnot : x ∉ xs.toFinset := by simpa [List.mem_toFinset] using hx
-    have ih := validIvs_subsetSumIvs xs hnd'
-    have hstep := validIvs_stepIvs hnot ih
-    simpa [subsetSumIvs, List.toFinset_cons] using hstep
-
-private def nodupBool : List ℕ → Bool
-  | [] => true
-  | x :: xs => !(xs.contains x) && nodupBool xs
-
-private lemma nodup_of_nodupBool : ∀ {l : List ℕ}, nodupBool l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: xs, h => by
-    simp only [nodupBool, Bool.and_eq_true, Bool.not_eq_true'] at h
-    refine List.nodup_cons.mpr ⟨?_, nodup_of_nodupBool h.2⟩
-    intro hmem
-    have : xs.contains x = true := List.contains_iff_mem.mpr hmem
-    rw [h.1] at this; cases this
-
-private lemma validIvs_sub {A B : Finset ℕ} {ivs : List (ℕ × ℕ)} (hAB : A ⊆ B) (h : ValidIvs A ivs) :
-    ValidIvs B ivs := by
-  intro iv hiv t h1 h2
-  obtain ⟨T, hT, hs⟩ := h iv hiv t h1 h2
-  exact ⟨T, hT.trans hAB, hs⟩
-
-private def insD (x : ℕ) : List ℕ → List ℕ
-  | [] => [x]
-  | y :: ys => bif Nat.ble y x then x :: y :: ys else y :: insD x ys
-
-private def divsD (fs : List (ℕ × ℕ)) : List ℕ :=
-  (fs.foldr (fun pe acc => acc.flatMap (fun d => (List.range (pe.2 + 1)).map (fun i => d * pe.1 ^ i))) [1]).foldr insD []
-
-private def containedB (ivs' ivs : List (ℕ × ℕ)) : Bool :=
-  ivs'.all (fun iv => ivs.any (fun iv0 => decide (iv0.1 ≤ iv.1) && decide (iv.2 ≤ iv0.2)))
-
-private lemma validIvs_contained {S : Finset ℕ} {ivs ivs' : List (ℕ × ℕ)} (hv : ValidIvs S ivs)
-    (hc : containedB ivs' ivs = true) : ValidIvs S ivs' := by
-  intro iv hiv t h1 h2
-  obtain ⟨iv0, hiv0, h0⟩ := List.any_eq_true.mp (List.all_eq_true.mp hc iv hiv)
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h0
-  exact hv iv0 hiv0 t (by omega) (by omega)
-
-private lemma sum_div_split {n : ℕ} (hn : 0 < n) :
-    ∑ d ∈ n.divisors, d = (∑ d ∈ n.properDivisors, d) + n := by
-  rw [← Nat.insert_self_properDivisors hn.ne', Finset.sum_insert Nat.self_notMem_properDivisors]
-  omega
-
-private lemma combine {A q B : ℕ} (hA : 0 < A) (hq : q.Prime) (hqA : ¬ q ∣ A) (hAB : A ∣ B)
-    (hB : 0 < B) {U V : Finset ℕ} (hU : U ⊆ A.divisors) (hV : V ⊆ B.properDivisors) :
-    ∃ T ⊆ (q * B).properDivisors, ∑ d ∈ T, d = ∑ d ∈ U, d + q * ∑ d ∈ V, d := by
-  refine ⟨U ∪ V.image (fun v => q * v), ?_, ?_⟩
-  · intro x hx
-    rcases Finset.mem_union.mp hx with hx | hx
-    · have hxA := Nat.mem_divisors.mp (hU hx)
-      have h1 := Nat.le_of_dvd hA hxA.1
-      have h2 := Nat.le_of_dvd hB hAB
-      have h3 := hq.two_le
-      rw [Nat.mem_properDivisors]
-      refine ⟨dvd_trans hxA.1 (dvd_trans hAB (dvd_mul_left B q)), ?_⟩
-      nlinarith
-    · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hx
-      have hv' := Nat.mem_properDivisors.mp (hV hv)
-      rw [Nat.mem_properDivisors]
-      exact ⟨Nat.mul_dvd_mul_left q hv'.1, Nat.mul_lt_mul_of_pos_left hv'.2 hq.pos⟩
-  · have hdisj : Disjoint U (V.image (fun v => q * v)) := by
-      rw [Finset.disjoint_left]
-      intro x hxU hxV
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hxV
-      exact hqA (dvd_trans (dvd_mul_right q v) (Nat.mem_divisors.mp (hU hxU)).1)
-    rw [Finset.sum_union hdisj, Finset.sum_image
-      (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hq.pos h), Finset.mul_sum]
-
-private lemma sig_mul_pow {A q : ℕ} (hq : q.Prime) (hqA : ¬ q ∣ A) (j : ℕ) :
-    ∑ d ∈ (A * q ^ j).divisors, d = (∑ d ∈ A.divisors, d) * sigmaPE q j := by
-  rw [sum_divisors_mul_coprime
-    (Nat.Coprime.pow_right _ ((Nat.Prime.coprime_iff_not_dvd hq).mpr hqA).symm),
-    sum_divisors_prime_pow_eq_sigmaPE hq]
+lemma Band.prime_step {A : ℕ} (h : Band A.properDivisors C T)
+    (k : Band B.properDivisors C U) (hba : B ∣ A) (hp : 0 < p) (hn : ¬p ∣ A)
+    (hc : 0 < C) (hu : C ≤ U) (gap : C+C*p ≤ T+1) :
+    Band (A*p).properDivisors C (T+p*U) := by
+  have sep : Disjoint A.properDivisors (scale p B.properDivisors) := by
+    rw [disjoint_left]
+    intro i hi hj
+    obtain ⟨j,_,rfl⟩ := mem_image.mp hj
+    exact hn (dvd_trans (dvd_mul_right _ _) (Nat.mem_properDivisors.mp hi).1)
+  intro t ht hi
+  apply (h.extend k hp hc hu gap sep t ht hi).up
+  intro i hi
+  apply Nat.mem_properDivisors.mpr
+  rcases mem_union.mp hi with hu'|hu'
+  · obtain ⟨a,b⟩ := Nat.mem_properDivisors.mp hu'
+    exact ⟨dvd_mul_of_dvd_left a _, b.trans_le (Nat.le_mul_of_pos_right _ hp)⟩
+  obtain ⟨j,hj,rfl⟩ := mem_image.mp hu'
+  obtain ⟨a,b⟩ := Nat.mem_properDivisors.mp hj
+  have ha := Nat.le_of_dvd (show 0 < A by
+    by_contra! hz
+    exact hn (by rw [show A = 0 by omega]; exact dvd_zero _)) hba
+  rw [mul_comm p]
+  exact ⟨mul_dvd_mul_right (a.trans hba) p,Nat.mul_lt_mul_of_pos_right (b.trans_le ha) hp⟩
 
 
-private def nlt (a b : ℕ) : Bool := Nat.blt a b
+variable {A H : ℕ}
 
-private def nle (a b : ℕ) : Bool := Nat.ble a b
+def Rep (B p H : ℕ) := ∀ j, j < p → ∃ R : Finset ℕ,
+    (∀ r ∈ R, r ∣ B ∧ ¬p ∣ r) ∧ (∑ r ∈ R, r) ≤ H ∧ (∑ r ∈ R, r) % p = j
 
-private def neq (a b : ℕ) : Bool := Nat.beq a b
+lemma rep_checked (B p H : ℕ) (L : List ℕ) (f : ℕ → ℕ)
+    (h : L.Nodup) (e : (L.all fun i => (B%i == 0) && (i%p != 0)) = true)
+    (w : ((List.range p).all fun j =>
+      (bits L).testBit (f j) && Nat.ble (f j) H && (f j%p == j)) = true) :
+    Rep B p H := by
+  intro j hj
+  have a := List.all_eq_true.mp w _ (List.mem_range.mpr hj)
+  simp only [Bool.and_eq_true,Nat.ble_eq,beq_iff_eq] at a
+  obtain ⟨R,u,v⟩ := bit_sum h a.1.1
+  refine ⟨R,?_,by rw [v]; exact a.1.2,?_⟩
+  · intro r hr
+    have t := List.all_eq_true.mp e r (List.mem_toFinset.mp (u hr))
+    simp only [Bool.and_eq_true,bne_iff_ne,beq_iff_eq] at t
+    exact ⟨Nat.dvd_of_mod_eq_zero t.1,fun d => t.2 (Nat.mod_eq_zero_of_dvd d)⟩
+  · rw [v]
+    exact a.2
 
-private def nne (a b : ℕ) : Bool := !Nat.beq a b
+lemma Band.reps (h : Band B.properDivisors C U) (hp : 0 < p)
+    (hn : ¬p ∣ B) (hu : C+p ≤ U) : Rep B p (C+p) := by
+  intro j hj
+  let t := (j+p-(C%p))%p
+  have hm : (C+t)%p = j := by
+    have ht := Nat.mod_lt C hp
+    rw [show t = (j+p-C%p)%p from rfl,Nat.add_mod_mod,← Nat.mod_add_mod,
+      show C%p+(j+p-C%p) = j+p by omega,Nat.add_mod_right,Nat.mod_eq_of_lt hj]
+  have ht : t < p := Nat.mod_lt _ hp
+  obtain ⟨R,u,e⟩ := h (C+t) (by omega) (by omega)
+  refine ⟨R,?_,by omega,by rwa [e]⟩
+  intro r hr
+  have hd := (Nat.mem_properDivisors.mp (u hr)).1
+  exact ⟨hd, fun g => hn (g.trans hd)⟩
 
-private lemma nlt_eq (a b : ℕ) : nlt a b = decide (a < b) := by
-  unfold nlt; rw [Bool.eq_iff_iff, Nat.blt_eq, decide_eq_true_iff]
+def Dense (C A : ℕ) := Band A.properDivisors C (A/2)
 
-private lemma nle_eq (a b : ℕ) : nle a b = decide (a ≤ b) := by
-  unfold nle; rw [Bool.eq_iff_iff, Nat.ble_eq, decide_eq_true_iff]
-
-private lemma neq_eq (a b : ℕ) : neq a b = (a == b) := by
-  unfold neq; rw [Bool.eq_iff_iff, Nat.beq_eq, beq_iff_eq]
-
-private lemma nne_eq (a b : ℕ) : nne a b = (a != b) := by
-  unfold nne; rw [bne, ← neq_eq]; rfl
-
-private lemma sigmaPE_one (q : ℕ) : sigmaPE q 1 = q + 1 := by
-  simp only [sigmaPE]; ring
-
-/- ### Subset sums grow along a coprime prime power (threshold 27) -/
-
-private def PP (A : ℕ) : Prop :=
-  ∀ t, 27 ≤ t → t + 27 + A ≤ ∑ d ∈ A.divisors, d → ∃ U ⊆ A.properDivisors, ∑ d ∈ U, d = t
-
-private def holes : List ℕ := [2, 5, 6, 9, 13, 16]
-
-private def bad (b : ℕ) : Bool := holes.any (fun h => neq h b)
-
-private lemma bad_contains (b : ℕ) : bad b = holes.contains b := by
-  unfold bad
-  rw [Bool.eq_iff_iff, List.any_eq_true, List.contains_iff_mem]
-  constructor
-  · rintro ⟨h, hm, he⟩
-    rw [neq_eq, beq_iff_eq] at he
-    exact he ▸ hm
-  · intro hm
-    exact ⟨b, hm, by rw [neq_eq, beq_iff_eq]⟩
-
-private def holesOK (g : ℕ) : Bool := holes.all (fun h => nne (h % g) 0)
-
-private def rep : ℕ → List ℕ
-  | 1 => [1]
-  | 3 => [3]
-  | 4 => [1, 3]
-  | 7 => [7]
-  | 8 => [1, 7]
-  | 10 => [3, 7]
-  | 11 => [1, 3, 7]
-  | 12 => [1, 11]
-  | 14 => [3, 11]
-  | 15 => [1, 3, 11]
-  | 17 => [17]
-  | 18 => [7, 11]
-  | 19 => [1, 7, 11]
-  | 20 => [3, 17]
-  | 21 => [3, 7, 11]
-  | 22 => [1, 3, 7, 11]
-  | 23 => [1, 3, 19]
-  | 24 => [7, 17]
-  | 25 => [1, 7, 17]
-  | 26 => [7, 19]
-  | _ => []
-
-private def shf : ℕ → ℕ
-  | 2 => 1
-  | 5 => 1
-  | 6 => 2
-  | 9 => 1
-  | 13 => 1
-  | 16 => 1
-  | _ => 0
-
-private lemma rep_ok : ∀ b, b < 27 → bad b = false →
-    (rep b).sum = b ∧ (rep b).Nodup ∧ ∀ x ∈ rep b, 74613 % x = 0 ∧ x < 74613 := by decide
-
-private lemma shift_ok : ∀ b, b < 27 → bad b = true →
-    bad (b - shf b) = false ∧ shf b ≤ b ∧ shf b ≤ 2 := by decide
-
-private lemma holes_bad {g G : ℕ} (hh : holesOK g = true) (hd : g ∣ G) : bad G = false := by
-  cases hb : bad G
-  · rfl
-  · exfalso
-    have hm : G ∈ holes := List.contains_iff_mem.mp ((bad_contains _).symm.trans hb)
-    have h2 := List.all_eq_true.mp hh G hm
-    rw [Nat.mod_eq_zero_of_dvd hd] at h2
-    exact absurd h2 (by decide)
-
-private lemma small_rep {B b : ℕ} (hP0 : 74613 ∣ B) (hB : 74613 ≤ B) (hb : b < 27) (hbad : bad b = false) :
-    ∃ V ⊆ B.properDivisors, ∑ d ∈ V, d = b := by
-  obtain ⟨hs, hnd, hx⟩ := rep_ok b hb hbad
-  refine ⟨(rep b).toFinset, ?_, ?_⟩
-  · intro x hxm
-    have hx' := hx x (List.mem_toFinset.mp hxm)
-    rw [Nat.mem_properDivisors]
-    exact ⟨dvd_trans (Nat.dvd_of_mod_eq_zero hx'.1) hP0, by omega⟩
-  · rw [List.sum_toFinset _ hnd]
-    simpa using hs
-
-private lemma half_core {A q B : ℕ} (hA : 74613 ≤ A) (hP0 : 74613 ∣ A) (hq : q.Prime) (hqA : ¬ q ∣ A)
-    (hAB : A ∣ B) (hAleB : A ≤ B) (hPA : PP A) (hPB : PP B)
-    (h1 : 3 * q + 53 + A ≤ ∑ d ∈ A.divisors, d)
-    (h2 : (∑ d ∈ A.divisors, d) + 54 * q + q * A ≤ q * ∑ d ∈ A.divisors, d)
-    (hmono : (∑ d ∈ A.divisors, d) + B ≤ (∑ d ∈ B.divisors, d) + A)
-    (t : ℕ) (ht : 27 ≤ t)
-    (ht2 : 2 * t + q * B ≤ (∑ d ∈ A.divisors, d) + q * ∑ d ∈ B.divisors, d) :
-    ∃ U ⊆ (q * B).properDivisors, ∑ d ∈ U, d = t := by
-  have hq2 := hq.two_le
-  have hdm := Nat.div_add_mod (t - 27) q
-  have hml := Nat.mod_lt (t - 27) hq.pos
-  obtain ⟨a, b, hab, ha3, haq, hbb, hbt⟩ : ∃ a b, t = a + q * b ∧ 27 ≤ a ∧ a ≤ 3 * q + 26 ∧
-      (b < 27 → bad b = false) ∧ q * b + 27 ≤ t := by
-    by_cases hbad : (t - 27) / q < 27 ∧ bad ((t - 27) / q) = true
-    · obtain ⟨hb1, hb2, hb3⟩ := shift_ok _ hbad.1 hbad.2
-      have hqs : q * shf ((t - 27) / q) ≤ q * 2 := Nat.mul_le_mul_left q hb3
-      have hqb : q * shf ((t - 27) / q) ≤ q * ((t - 27) / q) := Nat.mul_le_mul_left q hb2
-      have hsub : q * ((t - 27) / q - shf ((t - 27) / q)) =
-          q * ((t - 27) / q) - q * shf ((t - 27) / q) := Nat.mul_sub _ _ _
-      exact ⟨27 + (t - 27) % q + q * shf ((t - 27) / q), (t - 27) / q - shf ((t - 27) / q),
-        by omega, by omega, by omega, fun _ => hb1, by omega⟩
-    · refine ⟨27 + (t - 27) % q, (t - 27) / q, by omega, by omega, by omega, ?_, by omega⟩
-      intro hlt
-      cases hbq : bad ((t - 27) / q)
-      · rfl
-      · exact absurd ⟨hlt, hbq⟩ hbad
-  obtain ⟨U, hU, hUs⟩ := hPA a ha3 (by omega)
-  have hV : ∃ V ⊆ B.properDivisors, ∑ d ∈ V, d = b := by
-    rcases Nat.lt_or_ge b 27 with hb | hb
-    · exact small_rep (dvd_trans hP0 hAB) (by omega) hb (hbb hb)
-    · refine hPB b hb ?_
-      by_contra hc
-      have e1 : q * (∑ d ∈ B.divisors, d) < q * (b + 27 + B) :=
-        Nat.mul_lt_mul_of_pos_left (by omega) hq.pos
-      have e2 : q * ((∑ d ∈ A.divisors, d) + B) ≤ q * ((∑ d ∈ B.divisors, d) + A) :=
-        Nat.mul_le_mul_left q hmono
-      simp only [Nat.mul_add] at e1 e2
+lemma Dense.step (h : Dense C A) (hp : 1 < p) (hb : B ∣ A) (r : Rep B p H)
+    (ha : 0 < A) (gap : 2*(H+C*p) ≤ A) : Dense C (A*p) := by
+  intro t ht he
+  have sub : A.properDivisors ⊆ (A*p).properDivisors := by
+    intro i hi
+    obtain ⟨a,b⟩ := Nat.mem_properDivisors.mp hi
+    exact Nat.mem_properDivisors.mpr ⟨dvd_mul_of_dvd_left a _,
+      b.trans_le (Nat.le_mul_of_pos_right _ (by omega))⟩
+  by_cases small : t ≤ A/2
+  · exact (h t ht small).up sub
+  have pos : 0 < p := by omega
+  obtain ⟨R,hR,hH,hm⟩ := r _ (Nat.mod_lt t pos)
+  let u := ∑ i ∈ R,i
+  have hu : u ≤ H := hH
+  have hd : p ∣ t-u := Nat.dvd_of_mod_eq_zero (by
+    have ht' : u%p = t%p := hm
+    have h1 := Nat.mod_add_div t p
+    have h2 := Nat.mod_add_div u p
+    have le : u/p ≤ t/p := Nat.div_le_div_right (by omega)
+    have hz : t-u = p*(t/p-u/p) := by
+      rw [Nat.mul_sub]
       omega
-  obtain ⟨V, hVs, hVsum⟩ := hV
-  obtain ⟨W, hW, hWs⟩ := combine (by omega) hq hqA hAB (by omega)
-    (hU.trans Nat.properDivisors_subset_divisors) hVs
-  exact ⟨W, hW, by rw [hWs, hUs, hVsum, hab]⟩
-
-private lemma step {A q : ℕ} (hA : 74613 ≤ A) (hP0 : 74613 ∣ A) (hq : q.Prime) (hqA : ¬ q ∣ A) (hP : PP A)
-    (h1 : 3 * q + 53 + A ≤ ∑ d ∈ A.divisors, d)
-    (h2 : (∑ d ∈ A.divisors, d) + 54 * q + q * A ≤ q * ∑ d ∈ A.divisors, d) :
-    ∀ j, PP (A * q ^ j) := by
-  intro j
-  induction j with
-  | zero => simpa using hP
-  | succ j ih =>
-    have hq2 := hq.two_le
-    have hX : 1 ≤ q ^ j := Nat.one_le_pow _ _ hq.pos
-    have hXY := sigmaPE_ge_pow q j
-    have hBpos : 0 < A * q ^ j := Nat.mul_pos (by omega) (by omega)
-    have hAleB : A ≤ A * q ^ j := Nat.le_mul_of_pos_right A hX
-    have hN : A * q ^ (j + 1) = q * (A * q ^ j) := by rw [pow_succ]; ring
-    have hσB := sig_mul_pow hq hqA j
-    have hσN : ∑ d ∈ (A * q ^ (j + 1)).divisors, d =
-        (∑ d ∈ A.divisors, d) + q * ∑ d ∈ (A * q ^ j).divisors, d := by
-      rw [sig_mul_pow hq hqA (j + 1), sigmaPE_succ_eq, hσB]; ring
-    have hsA := sum_div_split (show 0 < A by omega)
-    have hAσ : A ≤ ∑ d ∈ A.divisors, d := by omega
-    have hmono : (∑ d ∈ A.divisors, d) + A * q ^ j ≤ (∑ d ∈ (A * q ^ j).divisors, d) + A := by
-      rw [hσB]
-      have k1 : (∑ d ∈ A.divisors, d) * q ^ j ≤ (∑ d ∈ A.divisors, d) * sigmaPE q j :=
-        Nat.mul_le_mul_left _ hXY
-      have k2 : ((∑ d ∈ A.divisors, d) - A) * 1 ≤ ((∑ d ∈ A.divisors, d) - A) * q ^ j :=
-        Nat.mul_le_mul_left _ hX
-      rw [Nat.sub_mul, Nat.sub_mul, mul_one] at k2
-      have k3 : A * q ^ j ≤ (∑ d ∈ A.divisors, d) * q ^ j := Nat.mul_le_mul_right _ hAσ
+    rw [hz, Nat.mul_mod_right])
+  let v := (t-u)/p
+  have ve : v*p = t-u := Nat.div_mul_cancel hd
+  have vl : C ≤ v := (Nat.le_div_iff_mul_le pos).mpr (by omega)
+  have vh : v ≤ A/2 := by
+    have a : 2*v ≤ A := by
+      by_contra! ha'
+      have := Nat.mul_lt_mul_of_pos_right ha' pos
+      rw [Nat.mul_assoc 2] at this
       omega
-    have hsN := sum_div_split (show 0 < A * q ^ (j + 1) by rw [hN]; exact Nat.mul_pos hq.pos hBpos)
-    intro t ht3 htle
-    rw [hσN] at htle hsN
-    rw [hN] at htle hsN ⊢
-    by_cases hh : 2 * t + q * (A * q ^ j) ≤
-        (∑ d ∈ A.divisors, d) + q * ∑ d ∈ (A * q ^ j).divisors, d
-    · exact half_core hA hP0 hq hqA (dvd_mul_right A _) hAleB hP ih h1 h2 hmono t ht3 hh
-    · obtain ⟨U, hU, hUs⟩ := half_core hA hP0 hq hqA (dvd_mul_right A _) hAleB hP ih h1 h2 hmono
-        ((∑ d ∈ A.divisors, d) + q * (∑ d ∈ (A * q ^ j).divisors, d) - q * (A * q ^ j) - t)
-        (by omega) (by omega)
-      refine ⟨(q * (A * q ^ j)).properDivisors \ U, Finset.sdiff_subset, ?_⟩
-      have := Finset.sum_sdiff (f := fun d : ℕ => d) hU
-      omega
-
-/- ### Growing the base: the condition h2 comes from the ratio sigma(A)/A >= 1852/1000 -/
-
-private lemma grow' {A q : ℕ} (hA : 74613 ≤ A) (hP0 : 74613 ∣ A) (hP : PP A)
-    (hr : 1852 * A ≤ 1000 * ∑ d ∈ A.divisors, d)
-    (hq : q.Prime) (hqA : ¬ q ∣ A) (hlo : 33 ≤ q)
-    (h1 : 3 * q + 53 + A ≤ ∑ d ∈ A.divisors, d) (e : ℕ) :
-    PP (A * q ^ e) ∧ 1852 * (A * q ^ e) ≤ 1000 * ∑ d ∈ (A * q ^ e).divisors, d := by
-  have h2 : (∑ d ∈ A.divisors, d) + 54 * q + q * A ≤ q * ∑ d ∈ A.divisors, d := by
-    have k1 : q * (1852 * A) ≤ q * (1000 * ∑ d ∈ A.divisors, d) := Nat.mul_le_mul_left q hr
-    have k2 : 33 * (∑ d ∈ A.divisors, d) ≤ q * ∑ d ∈ A.divisors, d := Nat.mul_le_mul_right _ hlo
-    have k3 : q * 74613 ≤ q * A := Nat.mul_le_mul_left q hA
-    have e1 : q * (1852 * A) = 1852 * (q * A) := by ring
-    have e2 : q * (1000 * ∑ d ∈ A.divisors, d) = 1000 * (q * ∑ d ∈ A.divisors, d) := by ring
-    rw [e1, e2] at k1
     omega
-  refine ⟨step hA hP0 hq hqA hP h1 h2 e, ?_⟩
-  rw [sig_mul_pow hq hqA e]
-  calc 1852 * (A * q ^ e) = (1852 * A) * q ^ e := by ring
-    _ ≤ (1000 * ∑ d ∈ A.divisors, d) * q ^ e := Nat.mul_le_mul_right _ hr
-    _ ≤ (1000 * ∑ d ∈ A.divisors, d) * sigmaPE q e := Nat.mul_le_mul_left _ (sigmaPE_ge_pow q e)
-    _ = 1000 * ((∑ d ∈ A.divisors, d) * sigmaPE q e) := by ring
+  have sep : Disjoint R (scale p A.properDivisors) := by
+    rw [disjoint_left]
+    rintro x hx hy
+    obtain ⟨a,_,rfl⟩ := mem_image.mp hy
+    exact (hR _ hx).2 (dvd_mul_right _ _)
+  have id : Can R u := ⟨R,Subset.rfl,rfl⟩
+  have e := id.sum_mul (h v vl vh) pos sep
+  rw [Nat.mul_comm p,ve,Nat.add_sub_of_le (by omega : u ≤ t)] at e
+  apply e.up
+  intro i hi
+  apply Nat.mem_properDivisors.mpr
+  rcases mem_union.mp hi with hi|hi
+  · have hi' := (hR i hi).1.trans hb
+    exact ⟨dvd_mul_of_dvd_left hi' _,(Nat.le_of_dvd ha hi').trans_lt
+      (lt_mul_of_one_lt_right ha hp)⟩
+  obtain ⟨a,hf,rfl⟩ := mem_image.mp hi
+  obtain ⟨v,w⟩ := Nat.mem_properDivisors.mp hf
+  rw [mul_comm p]
+  exact ⟨mul_dvd_mul_right v _,Nat.mul_lt_mul_of_pos_right w pos⟩
 
-private lemma grow {A q : ℕ} (hA : 74613 ≤ A) (hP0 : 74613 ∣ A) (hP : PP A)
-    (hr : 1852 * A ≤ 1000 * ∑ d ∈ A.divisors, d)
-    (hq : q.Prime) (hqA : ¬ q ∣ A) (hlo : 33 ≤ q) (hs : 4 * q + 61 ≤ A) (e : ℕ) :
-    PP (A * q ^ e) ∧ 1852 * (A * q ^ e) ≤ 1000 * ∑ d ∈ (A * q ^ e).divisors, d :=
-  grow' hA hP0 hP hr hq hqA hlo (by omega) e
+lemma Dense.raise (h : Dense C A) (hp : 1 < p) (hb : B ∣ A) (r : Rep B p H)
+    (ha : 0 < A) (gap : 2*(H+C*p) ≤ A) (e : ℕ) : Dense C (A*p^e) := by
+  induction e with
+  | zero => simpa
+  | succ e ih =>
+    rw [pow_succ,← mul_assoc]
+    exact ih.step hp (dvd_mul_of_dvd_left hb _) r (Nat.mul_pos ha (by positivity))
+      (gap.trans (Nat.le_mul_of_pos_right _ (by positivity)))
 
-private lemma size_ok {A q k M : ℕ} (QB : ℕ) (h : A * q ^ k < 10 ^ 21) (hM : M ≤ A)
-    (hc : 4 * QB + 61 ≤ M + 4) (hbig : 10 ^ 21 ≤ M * QB ^ k) : 4 * q + 61 ≤ A := by
-  by_contra hc'
-  have hq : QB ≤ q := by omega
-  have := Nat.mul_le_mul hM (Nat.pow_le_pow_left hq k)
-  omega
 
-private lemma carry {A q g e : ℕ} (hq : q.Prime) (hqA : ¬ q ∣ A) (h1 : g ∣ ∑ d ∈ A.divisors, d)
-    (h2 : g ∣ 2 * A) : g ∣ ∑ d ∈ (A * q ^ e).divisors, d ∧ g ∣ 2 * (A * q ^ e) :=
-  ⟨by rw [sig_mul_pow hq hqA e]; exact Dvd.dvd.mul_right h1 _,
-   by rw [← mul_assoc]; exact Dvd.dvd.mul_right h2 _⟩
+-- A kernel-checked search. Each stage carries the number and its divisor sum.
+def geo (p : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | e+1 => geo p e * p + 1
 
-/- ### The last prime: g divides sigma(n) - 2n and 2b - sigma(b) for b = n/r -/
+def lim : ℕ := 10^21
 
-private lemma finish {A r e g : ℕ} (hA : 74613 ≤ A) (hP0 : 74613 ∣ A) (hP : PP A)
-    (hr0 : 1852 * A ≤ 1000 * ∑ d ∈ A.divisors, d)
-    (hr : r.Prime) (hrA : ¬ r ∣ A) (hlo : 37 ≤ r) (he : 0 < e)
-    (hg1 : g ∣ ∑ d ∈ A.divisors, d) (hg2 : g ∣ 2 * A) (hgm : 14 ≤ g) (hho : holesOK g = true)
-    (hab : (A * r ^ e).Abundant)
-    (hdef : ∀ d ∈ (A * r ^ e).properDivisors, d.Deficient) :
-    (A * r ^ e).Pseudoperfect := by
-  obtain ⟨k, rfl⟩ : ∃ k, e = k + 1 := ⟨e - 1, by omega⟩
-  have hr2 := hr.two_le
-  have hX : 1 ≤ r ^ k := Nat.one_le_pow _ _ hr.pos
-  have hApos : 0 < A := by omega
-  have hBpos : 0 < A * r ^ k := Nat.mul_pos hApos (by omega)
-  have hN : A * r ^ (k + 1) = r * (A * r ^ k) := by rw [pow_succ]; ring
-  have hNpos : 0 < A * r ^ (k + 1) := by rw [hN]; exact Nat.mul_pos hr.pos hBpos
-  have hBmem : A * r ^ k ∈ (A * r ^ (k + 1)).properDivisors := by
-    rw [Nat.mem_properDivisors, hN]
-    refine ⟨dvd_mul_left _ _, ?_⟩
-    have := Nat.mul_le_mul_right (A * r ^ k) hr2
-    omega
-  have hBdef := hdef _ hBmem
-  unfold Nat.Deficient at hBdef
-  unfold Nat.Abundant at hab
-  have hsB := sum_div_split hBpos
-  have hsN := sum_div_split hNpos
-  have hσB := sig_mul_pow hr hrA k
-  have hσN : ∑ d ∈ (A * r ^ (k + 1)).divisors, d =
-      (∑ d ∈ A.divisors, d) + r * ∑ d ∈ (A * r ^ k).divisors, d := by
-    rw [sig_mul_pow hr hrA (k + 1), sigmaPE_succ_eq, hσB]; ring
-  have gB := carry (e := k) hr hrA hg1 hg2
-  have gN := carry (e := k + 1) hr hrA hg1 hg2
-  have gD : g ∣ 2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d := Nat.dvd_sub gB.2 gB.1
-  have hDg : g ≤ 2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d := Nat.le_of_dvd (by omega) gD
-  have gG : g ∣ (∑ d ∈ (A * r ^ (k + 1)).divisors, d) - 2 * (A * r ^ (k + 1)) := Nat.dvd_sub gN.1 gN.2
-  have hGg : g ≤ (∑ d ∈ (A * r ^ (k + 1)).divisors, d) - 2 * (A * r ^ (k + 1)) :=
-    Nat.le_of_dvd (by omega) gG
-  have k1 : r * g ≤ r * (2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d) := Nat.mul_le_mul_left r hDg
-  have k2 : r * (2 * (A * r ^ k) - ∑ d ∈ (A * r ^ k).divisors, d) + r * ∑ d ∈ (A * r ^ k).divisors, d =
-      r * (2 * (A * r ^ k)) := by
-    rw [← Nat.mul_add]; congr 1; omega
-  have k3 : r * 14 ≤ r * g := Nat.mul_le_mul_left r hgm
-  have k4 : r * (2 * (A * r ^ k)) = 2 * (r * (A * r ^ k)) := by ring
-  have h1 : 3 * r + 53 + A ≤ ∑ d ∈ A.divisors, d := by omega
-  obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA (by omega) h1 (k + 1)
-  have hP0N : 74613 ∣ A * r ^ (k + 1) := Dvd.dvd.mul_right hP0 _
-  have hP0le : 74613 ≤ A * r ^ (k + 1) := by rw [hN]; nlinarith
-  have K1 : 2 * (A * r ^ (k + 1)) < ∑ d ∈ (A * r ^ (k + 1)).divisors, d := by omega
-  by_cases hbig : 27 ≤ (∑ d ∈ (A * r ^ (k + 1)).divisors, d) - 2 * (A * r ^ (k + 1))
-  · obtain ⟨U, hU, hUs⟩ := hPN _ hbig (by omega)
-    exact pseudoperfect_of_complement hNpos K1 hU hUs
-  · obtain ⟨U, hU, hUs⟩ := small_rep hP0N hP0le (by omega) (holes_bad hho gG)
-    exact pseudoperfect_of_complement hNpos K1 hU hUs
-
-/- ### Base boxes: subset sums of the proper divisors by intervals -/
-
-private def descB : List ℕ → Bool
-  | x :: y :: ys => Nat.blt y x && descB (y :: ys)
-  | _ => true
-
-private lemma descB_lt : ∀ {x : ℕ} {l : List ℕ}, descB (x :: l) = true → ∀ z ∈ l, z < x
-  | _, [], _, z, hz => by simp at hz
-  | x, y :: ys, h, z, hz => by
-    simp only [descB, Bool.and_eq_true, Nat.blt_eq] at h
-    rcases List.mem_cons.mp hz with rfl | hz
-    · exact h.1
-    · exact lt_trans (descB_lt h.2 z hz) h.1
-
-private lemma nodup_of_descB : ∀ {l : List ℕ}, descB l = true → l.Nodup
-  | [], _ => List.nodup_nil
-  | x :: l, h => by
-    refine List.nodup_cons.mpr ⟨fun hx => lt_irrefl x (descB_lt h x hx), ?_⟩
-    cases l with
-    | nil => exact List.nodup_nil
-    | cons y ys =>
-      simp only [descB, Bool.and_eq_true] at h
-      exact nodup_of_descB h.2
-
-private def mergeD : List ℕ → List ℕ → List ℕ
-  | [], ys => ys
-  | x :: xs, ys => ys.takeWhile (fun y => Nat.blt x y) ++ x :: mergeD xs (ys.dropWhile (fun y => Nat.blt x y))
-
-private def ppowD (p : ℕ) (L : List ℕ) : ℕ → List ℕ
-  | 0 => L
-  | a + 1 => mergeD (L.map (fun d => d * p ^ (a + 1))) (ppowD p L a)
-
-private def divsS (fs : List (ℕ × ℕ)) : List ℕ := fs.foldr (fun pe acc => ppowD pe.1 acc pe.2) [1]
-
-private def baseOK (P S : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
-  descB (divsS fs) &&
-  ((divsS fs).filter (fun d => decide (d < P))).all (fun d => decide (P % d = 0)) &&
-  (decide (S < P + 54) ||
-    containedB [(27, S - P - 27)] (subsetSumIvs ((divsS fs).filter (fun d => decide (d < P))))) &&
-  decide (1852 * P ≤ 1000 * S)
-
-private lemma pp_of_baseOK {P S : ℕ} {fs : List (ℕ × ℕ)} (hS : ∑ d ∈ P.divisors, d = S)
-    (hok : baseOK P S fs = true) : PP P ∧ 1852 * P ≤ 1000 * ∑ d ∈ P.divisors, d := by
-  unfold baseOK at hok
-  simp only [Bool.and_eq_true, Bool.or_eq_true] at hok
-  obtain ⟨⟨⟨hnd, hdv⟩, hc⟩, hr⟩ := hok
-  refine ⟨?_, by rw [hS]; exact of_decide_eq_true hr⟩
-  have hv : ValidIvs P.properDivisors
-      (subsetSumIvs ((divsS fs).filter (fun d => decide (d < P)))) := by
-    refine validIvs_sub ?_ (validIvs_subsetSumIvs _ ((nodup_of_descB hnd).filter _))
-    intro d hd
-    rw [List.mem_toFinset] at hd
-    have h4 := of_decide_eq_true (List.all_eq_true.mp hdv d hd)
-    have h5 := of_decide_eq_true (List.mem_filter.mp hd).2
-    exact Nat.mem_properDivisors.mpr ⟨Nat.dvd_of_mod_eq_zero h4, h5⟩
-  intro t ht htle
-  rw [hS] at htle
-  rcases hc with hc | hc
-  · have := of_decide_eq_true hc
-    omega
-  · exact validIvs_contained hv hc _ (List.mem_singleton_self _) t ht (by simp only; omega)
-
-private lemma nd_contra {N d : ℕ} (hdef : ∀ x ∈ N.properDivisors, x.Deficient) (hd : d ∣ N)
-    (hlt : d < N) (h : 2 * d ≤ ∑ x ∈ d.divisors, x) : False := by
-  have hdp : 0 < d := Nat.pos_of_dvd_of_pos hd (by omega)
-  have h1 := hdef d (Nat.mem_properDivisors.mpr ⟨hd, hlt⟩)
-  unfold Nat.Deficient at h1
-  have := sum_div_split hdp
-  omega
-
-private def smallDiv (q : ℕ) : Bool := [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251].any (fun d => decide (2 ≤ d) && decide (d < q) && q % d == 0)
-
-private lemma smallDiv_false {q : ℕ} (hq : q.Prime) : smallDiv q = false := by
-  unfold smallDiv
-  rw [List.any_eq_false]
-  intro d _ hc
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
-  obtain ⟨⟨hd2, hdq'⟩, hm⟩ := hc
-  have hdq : d ∣ q := Nat.dvd_of_mod_eq_zero hm
-  rcases hq.eq_one_or_self_of_dvd d hdq with h1 | h1 <;> omega
-
-private lemma ndvd_mul2 {q a b : ℕ} (hq : q.Prime) (h1 : ¬ q ∣ a) (h2 : ¬ q ∣ b) : ¬ q ∣ a * b :=
-  fun h => ((Nat.Prime.dvd_mul hq).mp h).elim h1 h2
-
-private lemma ndvd_pow {q p e : ℕ} (hq : q.Prime) (hp : p.Prime) (hne : q ≠ p) : ¬ q ∣ p ^ e :=
-  fun h => hne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow h))
-
-/- ### s199: small-gcd cases by a tree over the middle primes and a direct check on the last prime -/
-
-private def svL : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997]
-
-private def svP : ℕ := 19590340644999083431262508198206381046123972390589368223882605328968666316379870661851951648789482321596229559115436019149189529725215266728292282990852649023362731392404017939142010958261393634959471483757196721672243410067118516227661133135192488848989914892157188308679896875137439519338903968094905549750386407106033836586660683539201011635917900039904495065203299749542985993134669814805318474080581207891125910
-
-private lemma svP_eq : svP = svL.prod := by decide +kernel
-
-private lemma svL_le : svL.all (fun a => decide (0 < a) && decide (a ≤ 1000)) = true := by decide +kernel
-
-private def sv (q : ℕ) : Bool :=
-  (nlt 1000 q && nne (Nat.gcd q svP) 1) ||
-  (nle q 1000 && [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47].any (fun d => nlt d q && neq (q % d) 0))
-
-private lemma sv_false {q : ℕ} (hq : q.Prime) : sv q = false := by
-  have h1 : (nlt 1000 q && nne (Nat.gcd q svP) 1) = false := by
-    rw [nlt_eq, nne_eq]
-    by_contra hc
-    simp only [Bool.not_eq_false, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at hc
-    obtain ⟨hlt, hg⟩ := hc
-    have hgq : Nat.gcd q svP = q := by
-      rcases hq.eq_one_or_self_of_dvd _ (Nat.gcd_dvd_left q svP) with h | h
-      · exact absurd h hg
-      · exact h
-    have hdv : q ∣ svL.prod := by
-      have := Nat.gcd_dvd_right q svP
-      rw [hgq, svP_eq] at this
-      exact this
-    obtain ⟨a, ha, hqa⟩ := (Prime.dvd_prod_iff hq.prime).mp hdv
-    have ha2 := List.all_eq_true.mp svL_le a ha
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at ha2
-    have := Nat.le_of_dvd ha2.1 hqa
-    omega
-  have h2 : [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47].any (fun d => nlt d q && neq (q % d) 0) = false := by
-    simp only [nlt_eq, neq_eq]
-    rw [List.any_eq_false]
-    intro d hd hc
-    have h2 : 2 ≤ d := by simp only [List.mem_cons, List.not_mem_nil, or_false] at hd; omega
-    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
-    obtain ⟨hdq', hm⟩ := hc
-    have hdq : d ∣ q := Nat.dvd_of_mod_eq_zero hm
-    rcases hq.eq_one_or_self_of_dvd d hdq with h1 | h1 <;> omega
-  unfold sv
-  rw [h1, h2]
-  simp
-
-private def gtest (num den : ℕ) : Bool :=
-  nle (2 * den) (num) || (nle (14) (Nat.gcd num (2 * den)) && holesOK (Nat.gcd num (2 * den)))
-
-private def floop (S A r cap : ℕ) : ℕ → ℕ → ℕ → Bool
+def powers (F : ℕ → ℕ → Bool) (only : Bool) (scaleBy p s : ℕ) :
+    ℕ → ℕ → ℕ → Bool
   | 0, _, _ => false
-  | n + 1, pw, s => nlt (cap) (pw) || (!bad (S * s - 2 * (A * pw)) && floop S A r cap n (pw * r) (1 + r * s))
+  | k+1, u, v =>
+    if lim ≤ u * scaleBy then true
+    else F u v && (only || powers F only scaleBy p s k (u*p) (v*p+s))
 
-private def leafD (lo cap S A d : ℕ) : Bool :=
-  nle (2 * A) (S) || nlt (cap) (lo) || nlt ((2 * A - 1) / d) (lo) ||
-  (nle (3 * min cap ((2 * A - 1) / d) + 53 + A) (S) &&
-    holes.all (fun h => nle (S) (h) || nne ((S - h) % d) 0 || nlt ((S - h) / d) (lo) ||
-      nlt (cap) ((S - h) / d)) &&
-    (neq (S % d) 0 || nlt (S / d + 1) (lo) ||
-      floop S A (S / d + 1) cap 100 ((S / d + 1) ^ 2) (1 + (S / d + 1) * (S / d + 1 + 1))))
+def lastPowers (C T q : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | k+1, D =>
+    if D*q < T then Nat.ble (C+D*q) T
+    else if T+D ≤ D*q then true
+    else lastPowers C T q k (D*q-T)
 
-private def leafOK (lo cap S A : ℕ) : Bool := leafD lo cap S A (2 * A - S)
+def checkLast (C p A T : ℕ) : Bool :=
+  let D := 2*A-T
+  if D = 0 then true
+  else Nat.ble (8*C) D && Nat.ble (C-1) ((T-1)%D) &&
+    (let q := T/D+1
+     if q ≤ p then true else lastPowers C T q 16 D)
 
-private def eloop (rec : ℕ → ℕ → ℕ → ℕ → Bool) (j q cap num den : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, _, _ => false
-  | n + 1, pw, s => nlt (cap) (pw * q ^ j) ||
-      ((gtest (num * s) (den * pw) || rec (q + 2) (cap / pw) (num * s) (den * pw)) &&
-        eloop rec j q cap num den n (pw * q) (1 + q * s))
+def checkP (C B S p : ℕ) : Bool :=
+  if lim ≤ B*p*p then true
+  else powers (checkLast C p) false p p S 22 (B*p) (S*(p+1))
 
-private def tN : ℕ → ℕ → ℕ
-  | q, 0 => q
-  | q, k + 1 => q * tN (q + 2) k
 
-private def tD : ℕ → ℕ → ℕ
-  | q, 0 => q - 1
-  | q, k + 1 => (q - 1) * tD (q + 2) k
+-- Screening out multiples of the primes through 19 keeps most intervals small.
+def screen (F : ℕ → Bool) (K n : ℕ) : Bool :=
+  (List.range (n/125+1)).all fun i => (List.range (min n 125)).all fun j =>
+    let off := i*125+j
+    let v := K+off
+    if n ≤ off then true
+    else if Nat.gcd v 9699690 == 1 then F v else true
 
-private def qloop (rec : ℕ → ℕ → ℕ → ℕ → Bool) (j : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, _, _, _ => false
-  | n + 1, q, cap, num, den => nlt (cap) (q ^ (j + 1)) || nle (num * tN q j) (2 * den * tD q j) ||
-      ((sv q || eloop rec j q cap num den 100 q (q + 1)) && qloop rec j n (q + 2) cap num den)
+def two (C K B S : ℕ) : Bool :=
+  if 2*B ≤ S then true
+  else
+    let L := min ((2*B+S)/(2*B-S)) (Nat.sqrt ((lim-1)/B))
+    Nat.ble (2*(C+L+C*L)) B && screen (checkP C B S) K (L+1-K)
 
-private def jmp (lo num den : ℕ) : ℕ := max lo (2 * ((num / (2 * den - num) + 1) / 2) + 1)
+def rootCap (k B : ℕ) := 2^(((lim-1)/B).log2/k+1)
 
-private def gBB : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, lo, cap, num, den => leafOK lo cap num den
-  | k + 1, lo, cap, num, den => nle (2 * den) (num) || qloop (gBB k) (k + 1) 100000 (jmp lo num den) cap num den
+def scan (C : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
+  | 0, K,B,S => two C K B S
+  | r+1,K,B,S =>
+    if 2*B ≤ S then true
+    else
+      let L := min ((2*B*(r+3))/(2*B-S)) (rootCap (r+3) B)
+      Nat.ble (2*(C+L+C*L)) B &&
+        screen (fun p => powers (scan C r (p+2)) false ((p+2)^(r+2)) p S 22 (B*p) (S*(p+1)))
+          K (L+1-K)
 
-private def tailC : ℕ → ℕ → ℕ → ℕ → Prop
-  | 0, lo, A, N => ∃ r f, N = A * r ^ f ∧ r.Prime ∧ lo ≤ r ∧ ¬ r ∣ A ∧ 0 < f ∧
-      PP A ∧ 1852 * A ≤ 1000 * ∑ d ∈ A.divisors, d
-  | k + 1, lo, A, N => ∃ q e, q.Prime ∧ lo ≤ q ∧ ¬ q ∣ A ∧ 0 < e ∧ tailC k (q + 2) (A * q ^ e) N
+abbrev Slot := ℕ × ℕ × Bool
 
-private lemma tail_low : ∀ (k lo A N : ℕ), tailC k lo A N → ∃ M, N = A * M ∧ lo ^ (k + 1) ≤ M
-  | 0, lo, A, N, h => by
-    obtain ⟨r, f, rfl, -, hlo, -, hf, -⟩ := h
-    refine ⟨r ^ f, rfl, ?_⟩
-    calc lo ^ (0 + 1) = lo := by ring
-      _ ≤ r := hlo
-      _ ≤ r ^ f := Nat.le_self_pow hf.ne' r
-  | k + 1, lo, A, N, h => by
-    obtain ⟨q, e, -, hlo, -, he, ht⟩ := h
-    obtain ⟨M, rfl, hM⟩ := tail_low k (q + 2) (A * q ^ e) N ht
-    refine ⟨q ^ e * M, by ring, ?_⟩
-    have k1 : lo ^ (k + 1) ≤ (q + 2) ^ (k + 1) := Nat.pow_le_pow_left (by omega) _
-    have k2 : lo ≤ q ^ e := hlo.trans (Nat.le_self_pow he.ne' q)
-    calc lo ^ (k + 1 + 1) = lo * lo ^ (k + 1) := by ring
-      _ ≤ q ^ e * M := Nat.mul_le_mul k2 (k1.trans hM)
+def slots (C K z : ℕ) : List Slot → ℕ → ℕ → Bool
+  | [], B, S => scan C z K B S
+  | (p,e,same)::l, B,S =>
+    powers (slots C K z l) same (K^(z+2)) p S 46 (B*p^e) (S*geo p e)
 
-private lemma gcd_tail : ∀ (k lo A N g : ℕ), tailC k lo A N → 74613 ≤ A → 74613 ∣ A → 37 ≤ lo + 2 * k →
-    g ∣ ∑ d ∈ A.divisors, d → g ∣ 2 * A → 14 ≤ g → holesOK g = true →
-    N.Abundant → (∀ d ∈ N.properDivisors, d.Deficient) → N.Pseudoperfect
-  | 0, lo, A, N, g, h, hA, hP0, hlo, hg1, hg2, hgm, hho, hab, hdef => by
-    obtain ⟨r, f, rfl, hr, hrlo, hrA, hf, hPP, hr0⟩ := h
-    exact finish hA hP0 hPP hr0 hr hrA (by omega) hf hg1 hg2 hgm hho hab hdef
-  | k + 1, lo, A, N, g, h, hA, hP0, hlo, hg1, hg2, hgm, hho, hab, hdef => by
-    obtain ⟨q, e, hq, hqlo, hqA, he, ht⟩ := h
-    have c := carry (e := e) hq hqA hg1 hg2
-    have hX : 1 ≤ q ^ e := Nat.one_le_pow _ _ hq.pos
-    exact gcd_tail k (q + 2) (A * q ^ e) N g ht (le_trans hA (Nat.le_mul_of_pos_right A hX))
-      (Dvd.dvd.mul_right hP0 _) (by omega) c.1 c.2 hgm hho hab hdef
 
-private lemma geo_sig (s f : ℕ) : s * sigmaPE (s + 1) f + 1 = (s + 1) * (s + 1) ^ f := by
-  induction f with
-  | zero => simp [sigmaPE]
-  | succ f ih => rw [sigmaPE_succ_eq, pow_succ', ← ih]; ring
+variable {u v r k e a b M L : ℕ}
 
-private lemma abund_key {A S r f : ℕ} (hr : 2 ≤ r) (hS : S < 2 * A)
-    (K1 : 2 * (A * r ^ f) < S * sigmaPE r f) : r * (2 * A - S) < 2 * A := by
-  obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
-  have hg := geo_sig s f
-  have hs : 0 < s := by omega
-  have k1 : s * (2 * (A * (s + 1) ^ f)) < s * (S * sigmaPE (s + 1) f) := Nat.mul_lt_mul_of_pos_left K1 hs
-  have k2 : s * (S * sigmaPE (s + 1) f) ≤ S * ((s + 1) * (s + 1) ^ f) := by
-    rw [show s * (S * sigmaPE (s + 1) f) = S * (s * sigmaPE (s + 1) f) by ring]
-    exact Nat.mul_le_mul_left S (by omega)
-  have k3 : (2 * A * s) * (s + 1) ^ f < (S * (s + 1)) * (s + 1) ^ f := by
-    calc (2 * A * s) * (s + 1) ^ f = s * (2 * (A * (s + 1) ^ f)) := by ring
-      _ < s * (S * sigmaPE (s + 1) f) := k1
-      _ ≤ S * ((s + 1) * (s + 1) ^ f) := k2
-      _ = (S * (s + 1)) * (s + 1) ^ f := by ring
-  have hkey := Nat.lt_of_mul_lt_mul_right k3
-  have e1 : (s + 1) * (2 * A - S) + (s + 1) * S = 2 * A * s + 2 * A := by
-    rw [← Nat.mul_add, Nat.sub_add_cancel hS.le]; ring
-  have e2 : S * (s + 1) = (s + 1) * S := by ring
+lemma geo_pos (p : ℕ) (e : ℕ) : 0 < geo p e := by
+  cases e <;> simp [geo]
+
+lemma geo_id (p e : ℕ) : geo p e * p + 1 = geo p e + p^e*p := by
+  induction e with
+  | zero => simp [geo, Nat.add_comm]
+  | succ e ih =>
+    rw [geo,pow_succ]
+    linarith only [congrArg (fun x => x*p) ih]
+
+lemma sigma_pow (hp : Nat.Prime p) (e : ℕ) :
+    ∑ d ∈ (p^e).divisors, d = geo p e := by
+  rw [← ArithmeticFunction.sigma_one_apply,
+    ArithmeticFunction.sigma_one_apply_prime_pow hp]
+  induction e with
+  | zero => simp [geo]
+  | succ j ih => rw [sum_range_succ,ih,geo,geo_id,pow_succ]
+
+lemma sigma_mul (hp : Nat.Prime p) (co : A.Coprime p)
+    (sum : ∑ d ∈ A.divisors, d = T) (e : ℕ) :
+    ∑ d ∈ (A*p^e).divisors, d = T*geo p e := by
+  rw [(co.pow_right e).sum_divisors_mul,sum,sigma_pow hp]
+
+lemma geo_lt (p : ℕ) (e : ℕ) : geo p e * p < geo p e + p^e*p := by
+  have := geo_id p e
   omega
 
-private lemma floop_ok {S A r cap : ℕ} (hr : 1 ≤ r) : ∀ (n f F : ℕ),
-    floop S A r cap n (r ^ f) (sigmaPE r f) = true → f ≤ F → r ^ F ≤ cap →
-    bad (S * sigmaPE r F - 2 * (A * r ^ F)) = false
-  | 0, f, F, h, _, _ => by simp [floop] at h
-  | n + 1, f, F, h, hfF, hF => by
-    simp only [floop, Bool.or_eq_true, Bool.and_eq_true, nlt_eq, decide_eq_true_eq, Bool.not_eq_true'] at h
-    rcases h with h | ⟨h1, h2⟩
-    · exfalso
-      have := Nat.pow_le_pow_right hr hfF
-      omega
-    · rcases Nat.eq_or_lt_of_le hfF with rfl | hlt
-      · exact h1
-      · rw [← pow_succ, ← sigmaPE_succ_eq] at h2
-        exact floop_ok hr n (f + 1) F h2 hlt hF
-
-private lemma leaf_bad {lo cap S A r f : ℕ} (hr2 : 2 ≤ r) (hlo : lo ≤ r) (hf : 0 < f) (hcap : r ^ f ≤ cap)
-    (hS : S < 2 * A) (K1 : 2 * (A * r ^ f) < S * sigmaPE r f) (K2 : 2 ≤ f → S * (r + 1) < 2 * (A * r))
-    (hok : leafOK lo cap S A = true) :
-    3 * r + 53 + A ≤ S ∧ bad (S * sigmaPE r f - 2 * (A * r ^ f)) = false := by
-  have hkey := abund_key hr2 hS K1
-  have hrf : r ≤ r ^ f := Nat.le_self_pow hf.ne' r
-  unfold leafOK at hok
-  generalize hdd : 2 * A - S = d at hok hkey
-  have hd0 : 0 < d := by omega
-  have hrd : r ≤ (2 * A - 1) / d := (Nat.le_div_iff_mul_le hd0).mpr (by omega)
-  unfold leafD at hok
-  simp only [Bool.or_eq_true, Bool.and_eq_true, nlt_eq, nle_eq, neq_eq, nne_eq, decide_eq_true_eq, beq_iff_eq] at hok
-  rcases hok with ((ha | hb) | hc) | ⟨⟨hD, hE⟩, hF⟩
-  · omega
-  · omega
-  · omega
-  have hmin : r ≤ min cap ((2 * A - 1) / d) := le_min (by omega) hrd
-  have hJ := Nat.mul_le_mul_left 3 hmin
-  refine ⟨by omega, ?_⟩
-  have e3 : 2 * (A * r) = r * d + r * S := by
-    rw [← Nat.mul_add, show d + S = 2 * A by omega]; ring
-  have e4 : S * (r + 1) = r * S + S := by ring
-  have hrd0 : 0 < r * d := Nat.mul_pos (by omega) hd0
-  rcases Nat.lt_or_ge f 2 with hf1 | hf2
-  · obtain rfl : f = 1 := by omega
-    rw [pow_one, sigmaPE_one] at K1 ⊢
-    rw [pow_one] at hcap
-    generalize hg : S * (r + 1) - 2 * (A * r) = gap
-    have hgS : gap + r * d = S := by omega
-    cases hb : bad gap
-    · rfl
-    · exfalso
-      have hm : gap ∈ holes := List.contains_iff_mem.mp ((bad_contains _).symm.trans hb)
-      have h2 := List.all_eq_true.mp hE gap hm
-      rw [show S - gap = r * d by omega, Nat.mul_mod_left, Nat.mul_div_cancel r hd0] at h2
-      simp only [Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, not_true_eq_false, or_false] at h2
-      rcases h2 with (h | h) | h <;> omega
-  · have k2 := K2 hf2
-    have hSr : S < r * d := by omega
-    have hm := Nat.mod_add_div S d
-    have hml := Nat.mod_lt S hd0
-    have hlt1 : S / d < r := (Nat.div_lt_iff_lt_mul hd0).mpr hSr
-    have hreq : S / d + 1 = r := by
-      by_contra hne
-      have c1 : S / d + 2 ≤ r := by omega
-      have c2 := Nat.mul_le_mul_right d c1
-      have c3 : (S / d + 2) * d = d * (S / d) + 2 * d := by ring
-      omega
-    rcases hF with (hF | hF) | hF
-    · have c1 : d * (S / d) < d * r := by rw [Nat.mul_comm d r]; omega
-      have c2 : d * r < d * (S / d + 1) := by rw [Nat.mul_comm d r, Nat.mul_add, Nat.mul_one]; omega
-      have := Nat.lt_of_mul_lt_mul_left c1
-      have := Nat.lt_of_mul_lt_mul_left c2
-      omega
-    · omega
-    · rw [hreq] at hF
-      have hs2 : 1 + r * (r + 1) = sigmaPE r 2 := by rw [sigmaPE_succ_eq, sigmaPE_one]
-      rw [hs2] at hF
-      exact floop_ok (by omega) 100 2 f hF hf2 hcap
-
-private lemma leaf_sound {lo cap A r f : ℕ} (hA : 74613 ≤ A) (hP0 : 74613 ∣ A) (hP : PP A)
-    (hr0 : 1852 * A ≤ 1000 * ∑ d ∈ A.divisors, d) (hr : r.Prime) (hrA : ¬ r ∣ A)
-    (hQ : 33 ≤ lo) (hlo : lo ≤ r) (hf : 0 < f) (hcap : r ^ f ≤ cap)
-    (hok : leafOK lo cap (∑ d ∈ A.divisors, d) A = true)
-    (hab : (A * r ^ f).Abundant) (hdef : ∀ d ∈ (A * r ^ f).properDivisors, d.Deficient) :
-    (A * r ^ f).Pseudoperfect := by
-  have hr2 := hr.two_le
-  have hApos : 0 < A := by omega
-  have hrf : r ≤ r ^ f := Nat.le_self_pow hf.ne' r
-  have hNpos : 0 < A * r ^ f := Nat.mul_pos hApos (by omega)
-  have hAmem : A ∈ (A * r ^ f).properDivisors := by
-    rw [Nat.mem_properDivisors]
-    refine ⟨dvd_mul_right _ _, ?_⟩
-    have := Nat.mul_le_mul_left A (show 2 ≤ r ^ f by omega)
-    omega
-  have hAdef := hdef _ hAmem
-  unfold Nat.Deficient at hAdef
-  have hsA := sum_div_split hApos
-  have hσN := sig_mul_pow hr hrA f
-  unfold Nat.Abundant at hab
-  have hsN := sum_div_split hNpos
-  have K1 : 2 * (A * r ^ f) < ∑ d ∈ (A * r ^ f).divisors, d := by omega
-  have K2 : 2 ≤ f → (∑ d ∈ A.divisors, d) * (r + 1) < 2 * (A * r) := by
-    intro hf2
-    have hBpos : 0 < A * r := Nat.mul_pos hApos (by omega)
-    have hBmem : A * r ∈ (A * r ^ f).properDivisors := by
-      rw [Nat.mem_properDivisors]
-      have k1 : r ^ 2 ≤ r ^ f := Nat.pow_le_pow_right (by omega) hf2
-      have k2 : r * 2 ≤ r ^ 2 := by rw [pow_two]; exact Nat.mul_le_mul_left r hr2
-      refine ⟨Nat.mul_dvd_mul_left A (dvd_pow_self r (by omega)), ?_⟩
-      have := Nat.mul_le_mul_left A (show r * 2 ≤ r ^ f by omega)
-      rw [show A * (r * 2) = A * r * 2 by ring] at this
-      omega
-    have hBdef := hdef _ hBmem
-    unfold Nat.Deficient at hBdef
-    have hsB := sum_div_split hBpos
-    have hσB := sig_mul_pow hr hrA 1
-    rw [pow_one, sigmaPE_one] at hσB
-    omega
-  rw [hσN] at K1
-  obtain ⟨h1, hbad⟩ := leaf_bad hr2 hlo hf hcap (by omega) K1 K2 hok
-  obtain ⟨hPN, -⟩ := grow' hA hP0 hP hr0 hr hrA (by omega) h1 f
-  have hP0N : 74613 ∣ A * r ^ f := Dvd.dvd.mul_right hP0 _
-  have hP0le : 74613 ≤ A * r ^ f := le_trans hA (Nat.le_mul_of_pos_right A (by omega))
-  have K1' : 2 * (A * r ^ f) < ∑ d ∈ (A * r ^ f).divisors, d := by rw [hσN]; exact K1
-  by_cases hbig : 27 ≤ (∑ d ∈ (A * r ^ f).divisors, d) - 2 * (A * r ^ f)
-  · obtain ⟨U, hU, hUs⟩ := hPN _ hbig (by omega)
-    exact pseudoperfect_of_complement hNpos K1' hU hUs
-  · rw [← hσN] at hbad
-    obtain ⟨U, hU, hUs⟩ := small_rep hP0N hP0le (by omega) hbad
-    exact pseudoperfect_of_complement hNpos K1' hU hUs
-
-private lemma tD_pos : ∀ (k q : ℕ), 2 ≤ q → 0 < tD q k
-  | 0, q, h => by simp only [tD]; omega
-  | k + 1, q, h => by simp only [tD]; exact Nat.mul_pos (by omega) (tD_pos k (q + 2) (by omega))
-
-private lemma sig_ratio {q l : ℕ} (e : ℕ) (hl : 2 ≤ l) (hlq : l ≤ q) :
-    sigmaPE q e * (l - 1) ≤ q ^ e * l := by
-  obtain ⟨s, rfl⟩ : ∃ s, q = s + 1 := ⟨q - 1, by omega⟩
-  obtain ⟨m, rfl⟩ : ∃ m, l = m + 1 := ⟨l - 1, by omega⟩
-  have hg := geo_sig s e
-  rw [Nat.add_sub_cancel]
-  have hms : m * (s + 1) ≤ (m + 1) * s := by nlinarith
-  have k1 : sigmaPE (s + 1) e * m * (s + 1) ≤ (m + 1) * (s * sigmaPE (s + 1) e) := by
-    calc sigmaPE (s + 1) e * m * (s + 1) = sigmaPE (s + 1) e * (m * (s + 1)) := by ring
-      _ ≤ sigmaPE (s + 1) e * ((m + 1) * s) := Nat.mul_le_mul_left _ hms
-      _ = (m + 1) * (s * sigmaPE (s + 1) e) := by ring
-  have k2 : (m + 1) * (s * sigmaPE (s + 1) e) < (m + 1) * ((s + 1) * (s + 1) ^ e) :=
-    Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-  have k3 : (sigmaPE (s + 1) e * m) * (s + 1) < ((s + 1) ^ e * (m + 1)) * (s + 1) := by
-    calc (sigmaPE (s + 1) e * m) * (s + 1) ≤ (m + 1) * (s * sigmaPE (s + 1) e) := k1
-      _ < (m + 1) * ((s + 1) * (s + 1) ^ e) := k2
-      _ = ((s + 1) ^ e * (m + 1)) * (s + 1) := by ring
-  exact (Nat.lt_of_mul_lt_mul_right k3).le
-
-private lemma tail_sig : ∀ (k lo A N : ℕ), tailC k lo A N → 0 < A → ∀ l, 2 ≤ l → l ≤ lo →
-    (∑ d ∈ N.divisors, d) * (A * tD l k) ≤ (∑ d ∈ A.divisors, d) * (N * tN l k)
-  | 0, lo, A, N, h, hA, l, hl, hllo => by
-    obtain ⟨r, f, rfl, hr, hlo, hrA, hf, -, -⟩ := h
-    rw [sig_mul_pow hr hrA f]
-    have kr := sig_ratio f hl (hllo.trans hlo)
-    simp only [tD, tN]
-    calc (∑ d ∈ A.divisors, d) * sigmaPE r f * (A * (l - 1))
-        = (∑ d ∈ A.divisors, d) * A * (sigmaPE r f * (l - 1)) := by ring
-      _ ≤ (∑ d ∈ A.divisors, d) * A * (r ^ f * l) := Nat.mul_le_mul_left _ kr
-      _ = (∑ d ∈ A.divisors, d) * (A * r ^ f * l) := by ring
-  | k + 1, lo, A, N, h, hA, l, hl, hllo => by
-    obtain ⟨q, e, hq, hqlo, hqA, he, ht⟩ := h
-    have hpos : 0 < q ^ e := pow_pos hq.pos e
-    have ih := tail_sig k (q + 2) (A * q ^ e) N ht (Nat.mul_pos hA hpos) (l + 2) (by omega) (by omega)
-    rw [sig_mul_pow hq hqA e] at ih
-    have kr := sig_ratio e hl (hllo.trans hqlo)
-    simp only [tD, tN]
-    have k1 : (∑ d ∈ N.divisors, d) * (A * ((l - 1) * tD (l + 2) k)) * q ^ e ≤
-        (∑ d ∈ A.divisors, d) * (N * (l * tN (l + 2) k)) * q ^ e := by
-      calc (∑ d ∈ N.divisors, d) * (A * ((l - 1) * tD (l + 2) k)) * q ^ e
-          = (∑ d ∈ N.divisors, d) * (A * q ^ e * tD (l + 2) k) * (l - 1) := by ring
-        _ ≤ (∑ d ∈ A.divisors, d) * sigmaPE q e * (N * tN (l + 2) k) * (l - 1) := Nat.mul_le_mul_right _ ih
-        _ = (∑ d ∈ A.divisors, d) * (N * tN (l + 2) k) * (sigmaPE q e * (l - 1)) := by ring
-        _ ≤ (∑ d ∈ A.divisors, d) * (N * tN (l + 2) k) * (q ^ e * l) := Nat.mul_le_mul_left _ kr
-        _ = (∑ d ∈ A.divisors, d) * (N * (l * tN (l + 2) k)) * q ^ e := by ring
-    exact Nat.le_of_mul_le_mul_right k1 hpos
-
-private lemma ab_cut {k lo A N : ℕ} (ht : tailC k lo A N) (hA : 0 < A) (hlo : 2 ≤ lo)
-    (hc : (∑ d ∈ A.divisors, d) * tN lo k ≤ 2 * A * tD lo k) (hab : N.Abundant) : False := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp [Nat.Abundant] at hab
-  have h1 := tail_sig k lo A N ht hA lo hlo le_rfl
-  have hD := tD_pos k lo hlo
-  have hs := sum_div_split hN
-  unfold Nat.Abundant at hab
-  have h2 : (∑ d ∈ N.divisors, d) * (A * tD lo k) ≤ (2 * N) * (A * tD lo k) := by
-    calc (∑ d ∈ N.divisors, d) * (A * tD lo k) ≤ (∑ d ∈ A.divisors, d) * (N * tN lo k) := h1
-      _ = N * ((∑ d ∈ A.divisors, d) * tN lo k) := by ring
-      _ ≤ N * (2 * A * tD lo k) := Nat.mul_le_mul_left _ hc
-      _ = (2 * N) * (A * tD lo k) := by ring
-  have h3 := Nat.le_of_mul_le_mul_right h2 (Nat.mul_pos hA hD)
-  omega
-
-private lemma jmp_props {lo num den : ℕ} (hodd : lo % 2 = 1) :
-    lo ≤ jmp lo num den ∧ jmp lo num den % 2 = 1 ∧
-    ∀ q, q % 2 = 1 → lo ≤ q → q < jmp lo num den → q ≤ num / (2 * den - num) := by
-  unfold jmp
-  generalize num / (2 * den - num) = t
-  rcases le_total lo (2 * ((t + 1) / 2) + 1) with h | h
-  · rw [max_eq_right h]; exact ⟨h, by omega, fun q h1 h2 h3 => by omega⟩
-  · rw [max_eq_left h]; exact ⟨le_rfl, hodd, fun q h1 h2 h3 => by omega⟩
-
-private lemma jmp_nd {A q S : ℕ} (hS : S < 2 * A) (h : q ≤ S / (2 * A - S)) :
-    2 * (A * q) ≤ S * (q + 1) := by
-  have hpos : 0 < 2 * A - S := by omega
-  have h1 := (Nat.le_div_iff_mul_le hpos).mp h
-  obtain ⟨d, hd⟩ : ∃ d, 2 * A = S + d := ⟨2 * A - S, by omega⟩
-  rw [show 2 * A - S = d by omega] at h1
-  have e1 : 2 * (A * q) = S * q + q * d := by rw [← mul_assoc, hd]; ring
-  have e2 : S * (q + 1) = S * q + S := by ring
-  rw [e1, e2]
-  omega
-
-private lemma tNtD_base {a b : ℕ} (h : a ≤ b) (h1 : 1 ≤ a) : b * (a - 1) ≤ a * (b - 1) := by
-  obtain ⟨x, rfl⟩ : ∃ x, a = x + 1 := ⟨a - 1, by omega⟩
-  obtain ⟨y, rfl⟩ : ∃ y, b = x + 1 + y := ⟨b - (x + 1), by omega⟩
-  rw [show x + 1 + y - 1 = x + y by omega, Nat.add_sub_cancel]
-  nlinarith
-
-private lemma tNtD_mono : ∀ (k a b : ℕ), a ≤ b → 1 ≤ a → tN b k * tD a k ≤ tN a k * tD b k
-  | 0, a, b, h, h1 => by
-    simp only [tN, tD]
-    exact tNtD_base h h1
-  | k + 1, a, b, h, h1 => by
-    simp only [tN, tD]
-    have ih := tNtD_mono k (a + 2) (b + 2) (by omega) (by omega)
-    have h0 := tNtD_base h h1
-    calc b * tN (b + 2) k * ((a - 1) * tD (a + 2) k)
-        = (b * (a - 1)) * (tN (b + 2) k * tD (a + 2) k) := by ring
-      _ ≤ (a * (b - 1)) * (tN (a + 2) k * tD (b + 2) k) := Nat.mul_le_mul h0 ih
-      _ = a * tN (a + 2) k * ((b - 1) * tD (b + 2) k) := by ring
-
-private lemma gBB_sound : ∀ (k lo cap A N : ℕ), gBB k lo cap (∑ d ∈ A.divisors, d) A = true →
-    tailC k lo A N → N / A ≤ cap → 74613 ≤ A → 74613 ∣ A → 33 ≤ lo → 37 ≤ lo + 2 * k →
-    lo % 2 = 1 → N.Abundant → (∀ d ∈ N.properDivisors, d.Deficient) → N.Pseudoperfect := by
-  intro k
-  induction k with
-  | zero =>
-    intro lo cap A N h ht hcap hA hP0 hQ hR hodd hab hdef
-    obtain ⟨r, f, rfl, hr, hlo, hrA, hf, hPP, hr0⟩ := ht
-    have hApos : 0 < A := by omega
-    rw [Nat.mul_div_cancel_left _ hApos] at hcap
-    rw [gBB] at h
-    exact leaf_sound hA hP0 hPP hr0 hr hrA hQ hlo hf hcap h hab hdef
+lemma pick_pow {F : ℕ → ℕ → Bool} {same : Bool} (hp : 0 < p)
+    (h : powers F same M p S k (B*p^r) (S*geo p r) = true)
+    (hle : r ≤ e) (he : same = true → r = e) (hb : B*p^e*M < lim) :
+    F (B*p^e) (S*geo p e) = true := by
+  induction k generalizing r with
+  | zero => simp [powers] at h
   | succ k ih =>
-    intro lo cap A N h ht hcap hA hP0 hQ hR hodd hab hdef
-    have hApos : 0 < A := by omega
-    obtain ⟨q, e, hq, hqlo, hqA, he, ht'⟩ := ht
-    obtain ⟨M, hNM, hM⟩ := tail_low k (q + 2) (A * q ^ e) N ht'
-    have hpos : 0 < q ^ e := pow_pos hq.pos e
-    have hNdiv : N / A = q ^ e * M := by rw [hNM, mul_assoc, Nat.mul_div_cancel_left _ hApos]
-    rw [hNdiv] at hcap
-    have hqk : q ^ (k + 1) ≤ M := le_trans (Nat.pow_le_pow_left (by omega) _) hM
-    have hM2 : 2 ≤ M := le_trans (by omega) (le_trans (Nat.le_self_pow (Nat.succ_ne_zero k) (q + 2)) hM)
-    have hσq := sig_mul_pow hq hqA e
-    have hdvN : A * q ^ e ∣ N := ⟨M, hNM⟩
-    have hltN : A * q ^ e < N := by
-      have := Nat.mul_le_mul_left (A * q ^ e) hM2
-      have := Nat.mul_pos hApos hpos
-      rw [hNM]; omega
-    have hqodd : q % 2 = 1 := by
-      by_contra hc
-      have h2 : 2 ∣ q := by omega
-      rcases hq.eq_one_or_self_of_dvd 2 h2 with h | h <;> omega
-    have hAq : 74613 ≤ A * q ^ e := le_trans hA (Nat.le_mul_of_pos_right A hpos)
-    have final_e : gtest ((∑ d ∈ A.divisors, d) * sigmaPE q e) (A * q ^ e) = true ∨
-        gBB k (q + 2) (cap / q ^ e) ((∑ d ∈ A.divisors, d) * sigmaPE q e) (A * q ^ e) = true →
-        N.Pseudoperfect := by
-      intro hh
-      rw [← hσq] at hh
-      rcases hh with hg | hg
-      · unfold gtest at hg
-        simp only [Bool.or_eq_true, Bool.and_eq_true, nle_eq, decide_eq_true_eq] at hg
-        rcases hg with hg | ⟨hgm, hho⟩
-        · exact (nd_contra hdef hdvN hltN hg).elim
-        · exact gcd_tail k (q + 2) (A * q ^ e) N _ ht' hAq (Dvd.dvd.mul_right hP0 _) (by omega)
-            (Nat.gcd_dvd_left _ _) (Nat.gcd_dvd_right _ _) hgm hho hab hdef
-      · refine ih (q + 2) (cap / q ^ e) (A * q ^ e) N hg ht' ?_ hAq (Dvd.dvd.mul_right hP0 _)
-          (by omega) (by omega) (by omega) hab hdef
-        rw [hNM, Nat.mul_div_cancel_left _ (Nat.mul_pos hApos hpos), Nat.le_div_iff_mul_le hpos,
-          Nat.mul_comm]
-        exact hcap
-    have keyE : ∀ (n e' pw s : ℕ), pw = q ^ e' → s = sigmaPE q e' → 0 < e' → e' ≤ e →
-        eloop (gBB k) (k + 1) q cap (∑ d ∈ A.divisors, d) A n pw s = true → N.Pseudoperfect := by
-      intro n
-      induction n with
-      | zero => intro e' pw s _ _ _ _ h; simp [eloop] at h
-      | succ n ihn =>
-        intro e' pw s hpw hs he0 hee h
-        subst hpw hs
-        simp only [eloop, Bool.or_eq_true, Bool.and_eq_true, nlt_eq, decide_eq_true_eq] at h
-        rcases h with h | ⟨h1, h2⟩
-        · exfalso
-          have c1 : q ^ e' ≤ q ^ e := Nat.pow_le_pow_right hq.pos hee
-          have c2 := Nat.mul_le_mul c1 hqk
-          omega
-        · rcases Nat.eq_or_lt_of_le hee with heq | hlt
-          · subst heq
-            exact final_e h1
-          · exact ihn (e' + 1) _ _ (pow_succ q e').symm (sigmaPE_succ_eq q e').symm (by omega) hlt h2
-    have keyQ : ∀ (n q' : ℕ), q' % 2 = 1 → lo ≤ q' → q' ≤ q →
-        qloop (gBB k) (k + 1) n q' cap (∑ d ∈ A.divisors, d) A = true → N.Pseudoperfect := by
-      intro n
-      induction n with
-      | zero => intro q' _ _ _ h; simp [qloop] at h
-      | succ n ihn =>
-        intro q' hq'o hlq' hq'q h
-        simp only [qloop, Bool.or_eq_true, Bool.and_eq_true, nlt_eq, nle_eq, decide_eq_true_eq] at h
-        rcases h with (h | hc) | ⟨h1, h2⟩
-        · exfalso
-          have c1 : q' ^ (k + 1 + 1) ≤ q ^ (k + 1 + 1) := Nat.pow_le_pow_left hq'q _
-          have c2 : q ^ (k + 1 + 1) ≤ q ^ e * M := by
-            rw [pow_succ']
-            exact Nat.mul_le_mul (Nat.le_self_pow he.ne' q) hqk
-          omega
-        · exact (ab_cut (k := k + 1) (lo := q') ⟨q, e, hq, hq'q, hqA, he, ht'⟩ hApos (by omega) hc hab).elim
-        · rcases Nat.eq_or_lt_of_le hq'q with heq | hlt
-          · subst heq
-            rcases h1 with h1 | h1
-            · rw [sv_false hq] at h1; exact absurd h1 (by decide)
-            · exact keyE 100 1 _ _ (pow_one _).symm (sigmaPE_one _).symm one_pos he h1
-          · exact ihn (q' + 2) (by omega) (by omega) (by omega) h2
-    rw [gBB] at h
-    simp only [Bool.or_eq_true, nle_eq, decide_eq_true_eq] at h
-    have hAdv : A ∣ N := Dvd.dvd.trans (dvd_mul_right A (q ^ e)) hdvN
-    have hAlt : A < N := lt_of_le_of_lt (Nat.le_mul_of_pos_right A hpos) hltN
-    by_cases hA2 : 2 * A ≤ ∑ d ∈ A.divisors, d
-    · exact (nd_contra hdef hAdv hAlt hA2).elim
-    rcases h with h | h
-    · exact absurd h hA2
-    obtain ⟨hj1, hj2, hj3⟩ := jmp_props (num := ∑ d ∈ A.divisors, d) (den := A) hodd
-    by_cases hqj : q < jmp lo (∑ d ∈ A.divisors, d) A
-    · exfalso
-      have hq1 := jmp_nd (by omega) (hj3 q hqodd hqlo hqj)
-      have hσ1 := sig_mul_pow hq hqA 1
-      rw [pow_one, sigmaPE_one] at hσ1
-      have hd1 : A * q ∣ N := Dvd.dvd.trans (Nat.mul_dvd_mul_left A (dvd_pow_self q he.ne')) hdvN
-      have hl1 : A * q < N := lt_of_le_of_lt (Nat.mul_le_mul_left A (Nat.le_self_pow he.ne' q)) hltN
-      exact nd_contra hdef hd1 hl1 (by rw [hσ1]; exact hq1)
-    · exact keyQ 100000 _ hj2 hj1 (by omega) h
+    have lo := (Nat.mul_le_mul_right M (Nat.mul_le_mul_left B (Nat.pow_le_pow_right hp hle))).trans_lt hb
+    rw [powers,if_neg (not_le.mpr lo),Bool.and_eq_true] at h
+    rcases eq_or_lt_of_le hle with x|x
+    · exact x ▸ h.1
+    have hs : same = false := Bool.eq_false_iff.mpr (fun hs => x.ne (he hs))
+    have hw := h.2
+    simp only [hs,Bool.false_or] at hw
+    apply ih (r:=r+1) _ x (fun h => by simp_all)
+    rw [pow_succ,geo,Nat.mul_add,Nat.mul_one,← Nat.mul_assoc,← Nat.mul_assoc]
+    rwa [hs]
 
-/- ### s206: growing PP by one more power of a prime already present (no per-box tables) -/
+lemma pick_slot {z : ℕ} {same : Bool} {l : List Slot} (hp : 0 < p)
+    (h : slots C K z ((p,r,same)::l) B S = true)
+    (hle : r ≤ e) (he : same = true → r=e) (hb : B*p^e*(K^(z+2)) < lim) :
+    slots C K z l (B*p^e) (S*geo p e) = true := by
+  rw [slots] at h
+  exact pick_pow hp h hle he hb
 
-private lemma bump {m a q w : ℕ} (hq : q.Prime) (hqm : ¬ q ∣ m) (hm : 0 < m) (hP : PP (m * q ^ a))
-    (hrun : ∀ s, w ≤ s → s ≤ w + q - 1 → ∃ U ⊆ m.divisors, ∑ d ∈ U, d = s)
-    (hH : w + q * 27 + 27 ≤ (∑ d ∈ (m * q ^ a).divisors, d) - m * q ^ a + 1)
-    (hM : (∑ d ∈ m.divisors, d) + 54 * q + q * (m * q ^ a) ≤ q * ∑ d ∈ (m * q ^ a).divisors, d) :
-    PP (m * q ^ (a + 1)) := by
-  have hq2 := hq.two_le
-  have hApos : 0 < m * q ^ a := Nat.mul_pos hm (pow_pos hq.pos _)
-  have hN : m * q ^ (a + 1) = q * (m * q ^ a) := by rw [pow_succ]; ring
-  have hσN : ∑ d ∈ (q * (m * q ^ a)).divisors, d =
-      (∑ d ∈ m.divisors, d) + q * ∑ d ∈ (m * q ^ a).divisors, d := by
-    rw [← hN, sig_mul_pow hq hqm (a + 1), sigmaPE_succ_eq, sig_mul_pow hq hqm a]; ring
-  have hsA := sum_div_split hApos
-  have hsN := sum_div_split (Nat.mul_pos hq.pos hApos)
-  have hsub : (m * q ^ a).properDivisors ⊆ (q * (m * q ^ a)).properDivisors := by
+
+lemma wheel (hp : p.Prime) (h : 20 ≤ p) : Nat.gcd p 9699690 = 1 := by
+  have hh (x : ℕ) (hx : 0 < x) (hl : x ≤ 19) : Nat.Coprime p x :=
+    hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hx (by omega))
+  rw [show 9699690 = 2*3*5*7*11*13*17*19 by decide]
+  apply Nat.Coprime.gcd_eq_one
+  simp only [Nat.coprime_mul_iff_right]
+  repeat' (first | apply And.intro | exact hh _ (by decide) (by decide))
+
+lemma screened {F : ℕ → Bool} (ht : screen F K L = true) (hk : K ≤ p)
+    (hl : p < K+L) (hp : p.Prime) (hp' : 20 ≤ p) : F p = true := by
+  have hh : (p-K)/125 < L/125+1 := by omega
+  have h' : (p-K)%125 < min L 125 := by omega
+  have a := List.all_eq_true.mp ht _ (List.mem_range.mpr hh)
+  have b := List.all_eq_true.mp a _ (List.mem_range.mpr h')
+  have x : (p-K)/125*125+(p-K)%125 = p-K := by omega
+  simpa only [x,if_neg (by omega : ¬L ≤ p-K),Nat.add_sub_of_le hk,wheel hp hp',beq_self_eq_true,if_true] using b
+
+lemma rootCap_le (hb : 0 < B) (hk : 0 < k) (hx : B*p^k < lim) :
+    p ≤ rootCap k B := by
+  have le : p^k ≤ (lim-1)/B :=
+    (Nat.le_div_iff_mul_le hb).mpr (by rw [mul_comm];exact Nat.le_sub_one_of_lt hx)
+  let z := ((lim-1)/B).log2
+  have ht : z < (z/k+1)*k :=
+    (Nat.div_lt_iff_lt_mul hk).mp (Nat.lt_succ_self _)
+  have u : p^k < (2^(z/k+1))^k := by
+    rw [← pow_mul]
+    exact le.trans_lt (Nat.lt_log2_self.trans_le (Nat.pow_le_pow_right (by decide) ht))
+  exact ((Nat.pow_lt_pow_iff_left hk.ne').mp u).le
+
+
+variable {E : ℕ}
+
+-- Deficiencies along the last prime power, ending with a positive excess.
+def Falls (T q E : ℕ) : ℕ → ℕ → Prop
+  | 0,_ => False
+  | k+1,D => D*q+E = T ∨ (T < D*q ∧ Falls T q E k (D*q-T))
+
+lemma falls_of {i : ℕ} (hb : 0 < b)
+    (hv : 2*(A*q^(i+b))+E = T*geo q (i+b))
+    (hd : ∀ j, j < i+b → T*geo q j < 2*(A*q^j)) :
+    Falls T q E b (2*(A*q^i)-T*geo q i) := by
+  induction b generalizing i with
+  | zero =>
+    exact (Nat.not_lt_zero _ hb).elim
+  | succ k ih =>
+    have hj := hd i (by omega)
+    have mul : (2*(A*q^i)-T*geo q i)*q + T*geo q i*q = 2*(A*q^i)*q := by
+      rw [Nat.sub_mul,Nat.sub_add_cancel (Nat.mul_le_mul_right q hj.le)]
+    rw [Falls]
+    by_cases hk : k=0
+    · subst k
+      left
+      simp only [Nat.zero_add] at hv
+      rw [pow_succ,geo] at hv
+      linarith only [hv,mul]
+    right
+    have hp := hd (i+1) (by omega)
+    rw [pow_succ,geo] at hp
+    have fl : T < (2*(A*q^i)-T*geo q i)*q := by linarith only [hp,mul]
+    refine ⟨fl,?_⟩
+    have hh : i+1+k = i+(k+1) := by omega
+    have h := ih (i:=i+1) (by omega) (by rwa [hh]) (by rwa [hh])
+    have hD : 2*(A*q^(i+1))-T*geo q (i+1) = (2*(A*q^i)-T*geo q i)*q-T := by
+      rw [pow_succ,geo,Nat.mul_add,Nat.mul_one,← Nat.mul_assoc T,
+        ← Nat.mul_assoc A,← Nat.mul_assoc 2]
+      omega
+    rwa [hD] at h
+
+lemma shrinks (_hq : 1 < q) (he : 0 < E) (h : Falls T q E b D) :
+    D*q < T+D := by
+  induction b generalizing D with
+  | zero => exact False.elim h
+  | succ k ih =>
+    rw [Falls] at h
+    rcases h with h|⟨ht,f⟩
+    · omega
+    have hl := ih f
+    by_contra! hn
+    have hv : D ≤ D*q-T := by omega
+    have := Nat.mul_le_mul_right q hv
+    omega
+
+lemma read_last (hq : 1 < q) (he : 0 < E) (h : Falls T q E b D)
+    (w : lastPowers C T q k D = true) : C ≤ E := by
+  induction k generalizing D b with
+  | zero => simp [lastPowers] at w
+  | succ k ih =>
+    have lt := shrinks hq he h
+    rw [lastPowers] at w
+    cases b with
+    | zero => exact False.elim h
+    | succ b =>
+      rw [Falls] at h
+      rcases h with h|⟨ht,f⟩
+      · rw [if_pos (by omega : D*q < T),Nat.ble_eq] at w
+        omega
+      rw [if_neg (not_lt.mpr ht.le),if_neg (not_le.mpr lt)] at w
+      exact ih f w
+
+lemma last_bound (hpq : p < q) (hq : 1 < q) (he : 0 < E)
+    (h : Falls T q E b D) (hd : 0 < D)
+    (w : checkLast C p A T = true) (eq : D = 2*A-T) :
+    8*C ≤ D ∧ C ≤ E ∧ E ≤ T := by
+  have lt := shrinks hq he h
+  unfold checkLast at w
+  dsimp only at w
+  rw [← eq,if_neg hd.ne',Bool.and_eq_true,Bool.and_eq_true,Nat.ble_eq,Nat.ble_eq] at w
+  refine ⟨w.1.1,?_,?_⟩
+  · cases b with
+    | zero => exact False.elim h
+    | succ b =>
+      have h' := h
+      rw [Falls] at h'
+      rcases h' with h'|⟨ht,_⟩
+      · have hr := w.1.2
+        have hx : E-1+D*q = T-1 := by omega
+        rw [← hx,Nat.add_mul_mod_self_left] at hr
+        have := Nat.mod_le (E-1) D
+        omega
+      · have sub : (q-1)*D ≤ T := by
+          rw [Nat.sub_mul,one_mul,Nat.mul_comm q]
+          omega
+        have hdq := Nat.div_eq_of_lt_le sub (by rw [Nat.sub_add_cancel (by omega : 1 ≤ q),Nat.mul_comm];exact ht)
+        have hx : T/D+1=q := by omega
+        have cert := w.2
+        rw [hx,if_neg (not_le.mpr hpq)] at cert
+        exact read_last hq he h cert
+  · clear w eq hd lt
+    induction b generalizing D with
+    | zero => exact False.elim h
+    | succ k ih =>
+      rw [Falls] at h
+      rcases h with h|⟨ht,f⟩
+      · omega
+      exact ih f
+
+
+lemma geo_ge (p a : ℕ) : p^a ≤ geo p a := by
+  induction a with
+  | zero => simp [geo]
+  | succ a ih =>
+    rw [geo,pow_succ]
+    exact (Nat.mul_le_mul_right p ih).trans (by omega)
+
+lemma p_range (hp : 1 < p) (ha : 0 < a)
+    (eqa : A = B*p^a) (eqt : T = S*geo p a)
+    (ht : T < 2*A) (hm : A*p < lim) (hs : (2*A-T)*p < T) :
+    S < 2*B ∧ p ≤ min ((2*B+S)/(2*B-S)) (Nat.sqrt ((lim-1)/B)) := by
+  have ds : S < 2*B := by
+    apply Nat.lt_of_mul_lt_mul_right (a:=p^a)
+    have h := Nat.mul_le_mul_left S (geo_ge p a)
+    rw [eqa,eqt,← Nat.mul_assoc] at ht
+    exact h.trans_lt ht
+  have da := Nat.sub_add_cancel (Nat.mul_le_mul_right p ht.le)
+  rw [Nat.sub_mul] at hs
+  have sp : 2*A*p < T*(p+1) := by rw [Nat.mul_add,Nat.mul_one];omega
+  have gt : T*(p-1) ≤ S*p^a*p := by
+    rw [eqt,mul_assoc S,Nat.mul_sub,Nat.mul_one,mul_assoc S]
+    exact Nat.mul_le_mul_left S (by have := geo_id p a; omega)
+  have hu : 2*A*p*(p-1) < S*p^a*p*(p+1) := by
+    apply (Nat.mul_lt_mul_of_pos_right sp (by omega : 0 < p-1)).trans_le
+    rw [Nat.mul_right_comm T]
+    exact Nat.mul_le_mul_right _ gt
+  have hu' : 2*B*(p-1) < S*(p+1) := by
+    apply Nat.lt_of_mul_lt_mul_right (a:=p^a*p)
+    rw [eqa] at hu
+    linarith only [hu]
+  refine ⟨ds,le_min ?_ ?_⟩
+  · apply (Nat.le_div_iff_mul_le (Nat.sub_pos_of_lt ds)).mpr
+    rw [mul_comm p,Nat.sub_mul]
+    rw [Nat.mul_sub,Nat.mul_one,Nat.mul_add,Nat.mul_one] at hu'
+    omega
+  · have bp : 0 < B := by omega
+    rw [Nat.le_sqrt,Nat.le_div_iff_mul_le bp,mul_comm _ B,← Nat.mul_assoc]
+    have le : p ≤ p^a := by simpa using Nat.pow_le_pow_right (by omega : 0 < p) ha
+    rw [eqa] at hm
+    exact Nat.le_sub_one_of_lt ((Nat.mul_le_mul_right p (Nat.mul_le_mul_left B le)).trans_lt hm)
+
+lemma read_two (h : two C K B S = true) (prime : p.Prime) (hp20 : 20 ≤ p) (pq : p < q) (hk : K ≤ p)
+    (ha : 0 < a) (hb : 0 < b) (eqa : A = B*p^a) (eqt : T = S*geo p a)
+    (hm : A*q^b < lim) (ht : T < 2*A) (he : 0 < E) (hf : Falls T q E b (2*A-T)) :
+    2*(C+p+C*p) ≤ B ∧ 8*C ≤ 2*A-T ∧ C ≤ E ∧ E ≤ T := by
+  have hp := prime.one_lt
+  have hq : 1 < q := by omega
+  have hs := shrinks hq he hf
+  have su := Nat.mul_le_mul_left (2*A-T) pq
+  rw [Nat.succ_eq_add_one,Nat.mul_add,Nat.mul_one] at su
+  have hy : p ≤ q^b := pq.le.trans (by simpa using Nat.pow_le_pow_right (by omega : 0<q) hb)
+  have hl := (Nat.mul_le_mul_left A hy).trans_lt hm
+  obtain ⟨ds,up⟩ := p_range hp ha eqa eqt ht hl (by omega)
+  unfold two at h
+  rw [if_neg (not_le.mpr ds)] at h
+  dsimp only at h
+  rw [Bool.and_eq_true,Nat.ble_eq] at h
+  have ck := screened h.2 hk (by omega) prime hp20
+  have le : p ≤ p^a := by simpa using Nat.pow_le_pow_right (by omega : 0<p) ha
+  rw [eqa] at hl
+  have hl' := (Nat.mul_le_mul_right p (Nat.mul_le_mul_left B le)).trans_lt hl
+  rw [checkP,if_neg (not_le.mpr hl')] at ck
+  have chk : powers (checkLast C p) false p p S 22 (B*p^1) (S*geo p 1) = true := by
+    simpa only [pow_one, geo, one_mul] using ck
+  have m := pick_pow (by omega : 0 < p) chk ha (by simp) hl
+  rw [← eqa,← eqt] at m
+  exact ⟨le_trans (Nat.mul_le_mul_left 2 (Nat.add_le_add (Nat.add_le_add_left up C)
+    (Nat.mul_le_mul_left C up))) h.1,last_bound pq hq he hf (by omega) m rfl⟩
+
+
+lemma deficient {n : ℕ} (h : n.Deficient) :
+    ∑ i ∈ n.divisors, i < 2*n := by
+  unfold Nat.Deficient at h
+  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  omega
+
+lemma finish {n : ℕ} (h : n.Weird) (hn : 0 < n)
+    (e : 2*n+E = ∑ i ∈ n.divisors, i)
+    (s : Can n.properDivisors E) : False := by
+  obtain ⟨F,hf,eq⟩ := s
+  apply h.2
+  refine ⟨hn,n.properDivisors \ F,sdiff_subset,?_⟩
+  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self] at e
+  have := sum_sdiff (f:=fun i => i) hf
+  omega
+
+lemma cover (ha : 2 ≤ A) (h : Dense C A) (hc : 0 < C)
+    (hq : q.Prime) (k : 5 ≤ q) (hb : 0 < b) (co : A.Coprime q)
+    (ht : T < 2*A) (he : 0 < E) (hf : Falls T q E b (2*A-T))
+    (bd : 8*C ≤ 2*A-T) (le : C ≤ E) (ue : E ≤ T) :
+    Can (A*q^b).properDivisors E := by
+  have hs := shrinks hq.one_lt he hf
+  have ds := Nat.sub_add_cancel ht.le
+  have v := Nat.mul_le_mul_right q bd
+  rw [Nat.mul_assoc 8] at v
+  have w : C ≤ C*q := Nat.le_mul_of_pos_right C hq.pos
+  have g := Band.prime_step h h (dvd_refl _) hq.pos
+    (hq.coprime_iff_not_dvd.mp co.symm) hc (by omega) (by omega)
+  have h₁ : 2 ≤ A/2+1 := by omega
+  have h₂ := Nat.mul_le_mul_right (A/2) k
+  have hv : E ≤ A/2 + q*(A/2) := by omega
+  apply (g _ le hv).up
+  have d : A*q ∣ A*q^b := mul_dvd_mul_left A (dvd_pow_self q hb.ne')
+  intro i hi
+  obtain ⟨u,j⟩ := Nat.mem_properDivisors.mp hi
+  exact Nat.mem_properDivisors.mpr
+    ⟨u.trans d,j.trans_le (Nat.le_of_dvd (by positivity) d)⟩
+
+lemma solve (hp : Nat.Prime p) (hq : Nat.Prime q) (k : 20 ≤ p)
+    (hk : K ≤ p) (pq : p < q) (ha : 0 < a) (hb : 0 < b)
+    (hc : 0 < C) (b0 : 0 < B)
+    (co : B.Coprime p) (co' : B.Coprime q)
+    (sum : ∑ d ∈ B.divisors,d = S) (dense : Dense C B)
+    (calcOK : two C K B S = true)
+    (hm : B*p^a*q^b < lim)
+    (w : (B*p^a*q^b).Weird)
+    (md : ∀ d ∈ (B*p^a*q^b).properDivisors, d.Deficient) : False := by
+  let A := B*p^a
+  let T := S*geo p a
+  have sa : ∑ d ∈ A.divisors, d = T := sigma_mul hp co sum a
+  have cop : A.Coprime q :=
+    co'.mul_left (((Nat.coprime_primes hp hq).mpr pq.ne).pow_left _)
+  have sq := sigma_mul hq cop sa b
+  have ad : 0 < A := Nat.mul_pos b0 (Nat.pow_pos hp.pos)
+  have hd : ∀ j, j < b → T*geo q j < 2*(A*q^j) := by
+    intro j hj
+    have m : A*q^j ∈ (A*q^b).properDivisors :=
+      Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left _ (Nat.pow_dvd_pow q hj.le),
+        Nat.mul_lt_mul_of_pos_left (pow_lt_pow_right₀ hq.one_lt hj) ad⟩
+    rw [← sigma_mul hq cop sa j]
+    exact deficient (md _ m)
+  have ht : T < 2*A := by simpa [geo] using hd 0 hb
+  have hw : 2*(A*q^b) < T*geo q b := (Nat.abundant_iff_sum_divisors.mp w.1).trans_eq sq
+  let E := T*geo q b - 2*(A*q^b)
+  have ep : 0 < E := Nat.sub_pos_of_lt hw
+  have ee : 2*(A*q^b)+E = T*geo q b := Nat.add_sub_of_le hw.le
+  have hf : Falls T q E b (2*A-T) := by
+    have u := falls_of (i:=0) (A:=A) (q:=q) (T:=T) (E:=E) hb
+      (by simpa only [zero_add] using ee) (by simpa only [zero_add] using hd)
+    simpa only [pow_zero,geo,mul_one] using u
+  obtain ⟨gap,bd,lo,hi⟩ := read_two calcOK hp k pq hk ha hb
+    (show A = B*p^a from rfl) (show T = S*geo p a from rfl) hm ht ep hf
+  have r := Band.reps dense hp.pos (hp.coprime_iff_not_dvd.mp co.symm) (by omega)
+  have hA : Dense C A := dense.raise hp.one_lt (dvd_refl B) r b0 gap a
+  have h₂ : 2 ≤ A := by
+    have v : B ≤ A := Nat.le_mul_of_pos_right _ (Nat.pow_pos hp.pos)
+    omega
+  exact finish w (Nat.mul_pos ad (Nat.pow_pos hq.pos)) (ee.trans sq.symm)
+    (cover h₂ hA hc hq (by omega) hb cop ht ep hf bd lo hi)
+
+
+
+abbrev Pairs := List (ℕ × ℕ)
+def value (l : Pairs) := (l.map fun (p,a) => p^a).prod
+
+def Tail (K : ℕ) (l : Pairs) : Prop :=
+  l.foldr (fun x rest cutoff =>
+    cutoff ≤ x.1 ∧ 2 < x.1 ∧ x.1.Prime ∧ Odd x.1 ∧ 0 < x.2 ∧ rest (x.1 + 2))
+    (fun _ : ℕ => True) K
+
+def Separate (B : ℕ) (l : Pairs) : Prop := ∀ t ∈ l, B.Coprime t.1
+
+variable {l : Pairs}
+
+lemma Tail.min' (h : Tail K l) : ∀ t ∈ l, K ≤ t.1 := by
+  induction l generalizing K with
+  | nil => simp
+  | cons z l ih =>
+    obtain ⟨hk,_,_,_,_,rest⟩ := h
+    intro t ht
+    rcases List.mem_cons.mp ht with rfl|ht
+    · exact hk
+    · exact (hk.trans (Nat.le_add_right _ 2)).trans (ih rest _ ht)
+
+lemma Separate.step (c : Separate B ((p,a)::l)) (h : Tail (p+2) l)
+    (hp : Nat.Prime p) : Separate (B*p^a) l := by
+  intro t ht
+  have h1 := h.min' _ ht
+  have h2 : Nat.Coprime t.1 p := by
+    have ht' : t.1.Prime := by
+      have prime (l : Pairs) (K : ℕ) (h : Tail K l) : ∀ t ∈ l, Nat.Prime t.1 := by
+        induction l generalizing K with
+        | nil => simp
+        | cons z l ih =>
+          obtain ⟨_,_,hz,_,_,ht⟩ := h
+          intro r hr
+          rcases List.mem_cons.mp hr with rfl|hr
+          · exact hz
+          · exact ih _ ht _ hr
+      exact prime l _ h t ht
+    exact (Nat.coprime_primes ht' hp).mpr (by omega)
+  exact (c t (List.mem_cons_of_mem _ ht)).mul_left (h2.symm.pow_left _)
+
+lemma Tail.lower (h : Tail K l) : K^l.length ≤ value l := by
+  induction l generalizing K with
+  | nil => simp [value]
+  | cons z l ih =>
+    obtain ⟨p,a⟩ := z
+    change K ≤ p ∧ 2 < p ∧ p.Prime ∧ Odd p ∧ 0 < a ∧ Tail (p+2) l at h
+    obtain ⟨hk,_,hp,_,ha,r⟩ := h
+    rw [List.length_cons,pow_succ']
+    have h' : p ≤ p^a := by simpa using Nat.pow_le_pow_right hp.pos ha
+    exact Nat.mul_le_mul (hk.trans h') ((Nat.pow_le_pow_left (show K ≤ p+2 by omega) _).trans (ih r))
+
+-- If the product is abundant then its next prime p satisfies
+-- (2B-σ(B))*p ≤ 2B times the number of still missing primes.
+lemma drop_factor (hp : 0 < p) (eq : A = B*p^a) (et : T = S*geo p a)
+    (ih : (2*A-T)*p ≤ 2*A*r) : (2*B-S)*p ≤ 2*B*(r+1) := by
+  by_cases hs : 2*B ≤ S
+  · simp [Nat.sub_eq_zero_of_le hs]
+  have e : (2*B-S)*p*p^a + S + T*p = 2*A*p + T := by
+    rw [eq,et]
+    have v := congrArg (fun z => z*p*p^a) (Nat.sub_add_cancel (by omega : S ≤ 2*B))
+    have g := congrArg (fun z => S*z) (geo_id p a)
+    linarith only [v,g]
+  have m : (2*B-S)*p*p^a ≤ 2*A*r+2*A := by
+    rcases le_total T (2*A) with h|h
+    · have h' := congrArg (fun x => x*p) (Nat.sub_add_cancel h)
+      linarith only [h,h',ih,e, Nat.zero_le S]
+    · have h' : T-2*A ≤ (T-2*A)*p := Nat.le_mul_of_pos_right _ hp
+      have u := congrArg (fun x => x*p) (Nat.sub_add_cancel h)
+      have v := Nat.sub_add_cancel h
+      linarith only [v,u,h',e,Nat.zero_le S,Nat.zero_le (2*A*r)]
+  apply Nat.le_of_mul_le_mul_right _ (Nat.pow_pos (n:=a) hp)
+  rw [eq] at m
+  linarith only [m]
+
+lemma budget (hk : 0 < K) (hs : ∑ d ∈ B.divisors, d = S)
+    (h : Tail K l) (c : Separate B l) (hw : (B*value l).Abundant) :
+    (2*B-S)*K ≤ 2*B*l.length := by
+  induction l generalizing K B S with
+  | nil =>
+    simp [value,Nat.abundant_iff_sum_divisors,hs] at hw
+    simp [Nat.sub_eq_zero_of_le hw.le]
+  | cons z l ih =>
+    obtain ⟨p,a⟩ := z
+    change K ≤ p ∧ 2 < p ∧ p.Prime ∧ Odd p ∧ 0 < a ∧ Tail (p+2) l at h
+    obtain ⟨le,_,hp,_,ha,r⟩ := h
+    change (B*(p^a*value l)).Abundant at hw
+    rw [← Nat.mul_assoc] at hw
+    have cop : B.Coprime p := c _ List.mem_cons_self
+    have h := ih (by omega : 0 < p+2) (sigma_mul hp cop hs a) r (c.step r hp) hw
+    rw [List.length_cons]
+    exact (Nat.mul_le_mul_left _ le).trans
+      (drop_factor hp.pos (a:=a) rfl rfl ((Nat.mul_le_mul_left _ (Nat.le_add_right p 2)).trans h))
+
+
+
+lemma remainder {r : ℕ} (hk : 20 ≤ K) (hc : 0 < C) (hb : 0 < B)
+    (h : Tail K l) (hc' : Separate B l) (hl : l.length = r+2)
+    (hs : ∑ d ∈ B.divisors,d = S) (de : Dense C B)
+    (ck : scan C r K B S = true)
+    (lim' : B * value l < lim)
+    (hw : (B * value l).Weird)
+    (defic : ∀ d ∈ (B*value l).properDivisors, d.Deficient) : False := by
+  induction r generalizing l B S K with
+  | zero =>
+    obtain ⟨⟨p,a⟩,⟨q,b⟩,rfl⟩ := List.length_eq_two.mp hl
+    change K ≤ p ∧ 2 < p ∧ p.Prime ∧ Odd p ∧ 0 < a ∧
+      p+2 ≤ q ∧ 2 < q ∧ q.Prime ∧ Odd q ∧ 0 < b ∧ True at h
+    obtain ⟨kp,_,hp,_,ha,pq,_,hq,_,hb',_⟩ := h
+    have cp : B.Coprime p := hc' (p,a) (by simp)
+    have cq : B.Coprime q := hc' (q,b) (by simp)
+    simp only [value,List.map_cons,List.map_nil,List.prod_cons,List.prod_nil,
+      Nat.mul_one,← Nat.mul_assoc] at lim' hw defic
+    exact solve hp hq (by omega) kp (by omega) ha hb' hc hb cp cq hs de ck lim' hw defic
+  | succ r ih =>
+    cases l with
+    | nil => simp at hl
+    | cons z tl =>
+      obtain ⟨p,a⟩ := z
+      change K ≤ p ∧ 2 < p ∧ p.Prime ∧ Odd p ∧ 0 < a ∧ Tail (p+2) tl at h
+      obtain ⟨kp,pp,hp,op,ha,tail⟩ := h
+      have tr : tl.length = r+2 := by rw [List.length_cons] at hl; omega
+      have hpa : p ≤ p^a := by simpa using Nat.pow_le_pow_right hp.pos ha
+      have ht := tail.lower
+      rw [tr] at ht
+      have sub : p^(r+3) ≤ value ((p,a)::tl) := by
+        rw [pow_succ']
+        exact Nat.mul_le_mul hpa ((Nat.pow_le_pow_left (Nat.le_add_right p 2) _).trans ht)
+      have gt : 1 < value ((p,a)::tl) :=
+        lt_of_lt_of_le (one_lt_pow₀ hp.one_lt (by omega : r+3 ≠ 0)) sub
+      have df := deficient (defic B (Nat.mem_properDivisors.mpr
+        ⟨dvd_mul_right _ _,lt_mul_of_one_lt_right hb gt⟩))
+      rw [hs] at df
+      have bud := budget (K:=p) (l:=(p,a)::tl) hp.pos hs
+        ⟨le_rfl,pp,hp,op,ha,tail⟩ hc' hw.1
+      rw [List.length_cons,tr] at bud
+      have cmp : p ≤ min (2*B*(r+3)/(2*B-S)) (rootCap (r+3) B) := by
+        refine le_min ?_ (rootCap_le hb (by omega) ((Nat.mul_le_mul_left _ sub).trans_lt lim'))
+        exact (Nat.le_div_iff_mul_le (Nat.sub_pos_of_lt df)).mpr (by rw [mul_comm]; exact bud)
+      rw [scan,if_neg (not_le.mpr df)] at ck
+      dsimp only at ck
+      rw [Bool.and_eq_true,Nat.ble_eq] at ck
+      have gap : 2*(C+p+C*p) ≤ B :=
+        (Nat.mul_le_mul_left 2 (Nat.add_le_add (Nat.add_le_add_left cmp C)
+          (Nat.mul_le_mul_left C cmp))).trans ck.1
+      have cp : B.Coprime p := hc' _ List.mem_cons_self
+      have rep := Band.reps de hp.pos (hp.coprime_iff_not_dvd.mp cp.symm) (by omega)
+      have nextD := de.raise hp.one_lt (dvd_refl B) rep hb gap a
+      have ph := screened ck.2 kp (by omega) hp (by omega)
+      have ph' : powers (scan C r (p+2)) false ((p+2)^(r+2)) p S 22
+          (B*p^1) (S*geo p 1) = true := by simpa only [pow_one,geo,one_mul] using ph
+      have eq : B*value ((p,a)::tl) = B*p^a*value tl := Nat.mul_assoc _ _ _ |>.symm
+      rw [eq] at hw defic lim'
+      have sel := pick_pow hp.pos ph' ha (by simp) ((Nat.mul_le_mul_left _ ht).trans_lt lim')
+      exact ih (by omega : 20 ≤ p+2) (Nat.mul_pos hb (Nat.pow_pos hp.pos)) tail
+        (hc'.step tail hp) tr (sigma_mul hp cp hs a) nextD sel lim' hw defic
+
+
+-- Divide the finite check at exponent boundaries to limit kernel memory.
+lemma unchanged {F : ℕ → ℕ → Bool} (h : F u v = true) :
+    powers F true M p S (k+1) u v = true := by
+  rw [powers]
+  split <;> simp [h]
+
+lemma next_exp {F : ℕ → ℕ → Bool} (h : F u v = true)
+    (r : powers F false M p S k (u*p) (v*p+S) = true) :
+    powers F false M p S (k+1) u v = true := by
+  rw [powers]
+  split <;> simp [h,r]
+
+lemma max_exp {F : ℕ → ℕ → Bool} (r : lim ≤ u*M) :
+    powers F false M p S (k+1) u v = true := by
+  rw [powers,if_pos r]
+
+
+-- The interval checks can be proved in blocks, keeping each reduction small.
+lemma in_window {F : ℕ → Bool} (h : screen F K L = true) (lo : K ≤ p)
+    (hi : p < K+L) (g : Nat.gcd p 9699690 = 1) : F p = true := by
+  have a : (p-K)/125 < L/125+1 := by omega
+  have b : (p-K)%125 < min L 125 := by omega
+  have v := List.all_eq_true.mp h _ (List.mem_range.mpr a)
+  have w := List.all_eq_true.mp v _ (List.mem_range.mpr b)
+  have e : (p-K)/125*125+(p-K)%125 = p-K := by omega
+  simpa only [e,if_neg (by omega : ¬ L ≤ p-K),Nat.add_sub_of_le lo,g,beq_self_eq_true,if_true] using w
+
+lemma window {F : ℕ → Bool} (h : ∀ p, K ≤ p → p < K+L →
+    Nat.gcd p 9699690 = 1 → F p = true) : screen F K L = true := by
+  unfold screen
+  refine List.all_eq_true.mpr fun i _ => List.all_eq_true.mpr fun j _ => ?_
+  dsimp only
+  split
+  · rfl
+  split
+  · exact h _ (by omega) (by omega) (by simpa only [beq_iff_eq] using ‹(_ == (1:ℕ)) = true›)
+  · rfl
+
+lemma window_cat {F : ℕ → Bool} {m n : ℕ} (a : screen F K m = true)
+    (b : screen F (K+m) n = true) : screen F K (m+n) = true := by
+  apply window
+  intro p u v g
+  by_cases z : p < K+m
+  · exact in_window a u z g
+  · exact in_window b (le_of_not_gt z) (by omega) g
+
+lemma window_one {F : ℕ → Bool} (h : F K = true) : screen F K 1 = true := by
+  apply window
+  intro p u v _
+  rwa [show p=K by omega]
+
+def nextPrime (C r B S p : ℕ) : Bool :=
+  powers (scan C r (p+2)) false ((p+2)^(r+2)) p S 22 (B*p) (S*(p+1))
+
+lemma pair_cert (h : S < 2*B)
+    (hu : min ((2*B+S)/(2*B-S)) (Nat.sqrt ((lim-1)/B)) = L)
+    (hgap : 2*(C+L+C*L) ≤ B)
+    (hcheck : screen (checkP C B S) K (L+1-K) = true) : scan C 0 K B S = true := by
+  rw [scan,two,if_neg (not_le.mpr h),hu]
+  dsimp only
+  rw [Bool.and_eq_true,Nat.ble_eq]
+  exact ⟨hgap,hcheck⟩
+
+lemma many_cert (h : S < 2*B)
+    (hu : min ((2*B*(r+3))/(2*B-S)) (rootCap (r+3) B) = L)
+    (hgap : 2*(C+L+C*L) ≤ B)
+    (hcheck : screen (nextPrime C r B S) K (L+1-K) = true) :
+    scan C (r+1) K B S = true := by
+  rw [scan,if_neg (not_le.mpr h),hu]
+  dsimp only
+  rw [Bool.and_eq_true,Nat.ble_eq]
+  exact ⟨hgap,hcheck⟩
+
+
+/- Move the next prime to the prescribed prefix, or retain it in the
+   suffix with an improved lower bound.  Exponents can also be split
+   into the minimal one and the strict tail. -/
+def SlotOK (s : Slot) (x : ℕ × ℕ) :=
+  x.1.Prime ∧ s.1 = x.1 ∧ s.2.1 ≤ x.2 ∧ (s.2.2 = true → s.2.1 = x.2)
+
+def Close (D : List Slot) (K r : ℕ) : Prop :=
+  ∀ xs ys : Pairs,
+    List.Forall₂ SlotOK D xs ∧ Tail K ys ∧ ys.length = r →
+    ((∀ x ∈ xs ++ ys, x.1.Prime) ∧ (xs ++ ys).Pairwise (fun x y => x.1 < y.1)) →
+    let n := value (xs ++ ys)
+    n < 10^21 → n.Weird → (∀ d ∈ n.properDivisors, d.Deficient) → False
+
+lemma firstCut {D : List Slot} {r p : ℕ} (oddp : Odd p)
+    (head : Close (D ++ [(p,1,false)]) (p+2) r)
+    (rest : Close D (p+2) (r+1)) : Close D p (r+1) := by
+  intro xs ys h
+  obtain ⟨ha,ht,hl⟩ := h
+  cases ys with
+  | nil => simp at hl
+  | cons x ys =>
+    obtain ⟨q,e⟩ := x
+    change p ≤ q ∧ 2 < q ∧ q.Prime ∧ Odd q ∧ 0 < e ∧ Tail (q+2) ys at ht
+    obtain ⟨lo,gt,hq,ho,he,hys⟩ := ht
+    by_cases eq : p = q
+    · subst q
+      have one : List.Forall₂ SlotOK [(p,1,false)] [(p,e)] :=
+        .cons ⟨hq,rfl,he,by simp⟩ .nil
+      have step := head (xs ++ [(p,e)]) ys
+        ⟨List.rel_append ha one, hys, by simpa using hl⟩
+      simpa only [List.append_assoc,List.cons_append,List.nil_append] using step
+    · have hi : p+2 ≤ q := by
+        by_contra! hn
+        obtain ⟨a,ha⟩ := ho
+        obtain ⟨b,hb⟩ := oddp
+        omega
+      exact rest xs ((q,e)::ys) ⟨ha, ⟨hi,gt,hq,ho,he,hys⟩, hl⟩
+
+lemma noPrime {D : List Slot} {K L r : ℕ}
+    (gap : ∀ p ∈ Finset.Ico K L, ¬ Nat.Prime p)
+    (b : Close D L r) : Close D K r := by
+  intro xs ys h
+  obtain ⟨ha,ht,hl⟩ := h
+  cases ys with
+  | nil => exact b xs [] ⟨ha,trivial,hl⟩
+  | cons x ys =>
+    obtain ⟨lo,gt,hp,ho,he,hys⟩ := ht
+    have hi : L ≤ x.1 := le_of_not_gt fun t => gap x.1 (Finset.mem_Ico.mpr ⟨lo,t⟩) hp
+    exact b xs (x::ys) ⟨ha, ⟨hi,gt,hp,ho,he,hys⟩, hl⟩
+
+lemma raiseExp {p e : ℕ} {D : List Slot} (A : List Slot) {xs : Pairs}
+    (h : List.Forall₂ SlotOK (A ++ (p,e,false)::D) xs) :
+    List.Forall₂ SlotOK (A ++ (p,e,true)::D) xs ∨
+    List.Forall₂ SlotOK (A ++ (p,e+1,false)::D) xs := by
+  induction A generalizing xs with
+  | nil =>
+    cases h with
+    | cons h t =>
+      obtain ⟨hp,eq,le,_⟩ := h
+      rcases le.eq_or_lt with h|h
+      · exact .inl (.cons ⟨hp,eq,le,fun _ => h⟩ t)
+      · exact .inr (.cons ⟨hp,eq,h,by simp⟩ t)
+  | cons a A ih =>
+    cases h with
+    | cons h t => exact (ih t).imp (.cons h) (.cons h)
+
+lemma splitExp (A : List Slot) {p e K r : ℕ} {D : List Slot}
+    (one : Close (A ++ (p,e,true)::D) K r)
+    (more : Close (A ++ (p,e+1,false)::D) K r) :
+    Close (A ++ (p,e,false)::D) K r := by
+  intro xs ys h
+  rcases raiseExp A h.1 with eq|gt
+  · exact one xs ys ⟨eq,h.2⟩
+  · exact more xs ys ⟨gt,h.2⟩
+
+lemma contains {A B : List Slot} (h : List.Forall₂
+    (fun (s t : Slot) => s.1 = t.1 ∧ t.2.1 ≤ s.2.1 ∧
+       (t.2.2 = true → s.2.2 = true ∧ t.2.1 = s.2.1)) A B)
+    {xs : Pairs} (ha : List.Forall₂ SlotOK A xs) : List.Forall₂ SlotOK B xs := by
+  induction h generalizing xs with
+  | nil => exact ha
+  | cons h t ih =>
+    cases ha with
+    | cons hs rest =>
+      obtain ⟨e,le,ex⟩ := h
+      exact .cons ⟨hs.1,e.symm.trans hs.2.1,le.trans hs.2.2.1,
+        fun y => (ex y).2.trans (hs.2.2.2 (ex y).1)⟩ (ih rest)
+
+lemma subsume {A B : List Slot} {K L r : ℕ} (kl : L ≤ K)
+    (ref : List.Forall₂
+      (fun (s t : Slot) => s.1 = t.1 ∧ t.2.1 ≤ s.2.1 ∧
+       (t.2.2 = true → s.2.2 = true ∧ t.2.1 = s.2.1)) A B)
+    (b : Close B L r) : Close A K r := by
+  intro xs ys h
+  refine b xs ys ⟨contains ref h.1,?_,h.2.2⟩
+  cases ys with
+  | nil => trivial
+  | cons y ys => exact ⟨kl.trans h.2.1.1, h.2.1.2⟩
+namespace Part0
+
+def small : List ℕ := [1, 3, 7, 11, 17, 19]
+def middle : List ℕ := [21, 33, 51, 57, 77, 119, 133, 187, 209, 231, 323, 357, 399, 561, 627, 969, 1309, 1463, 2261, 3553, 3927, 4389, 6783, 10659, 24871]
+
+set_option maxHeartbeats 1600000 in
+lemma start : Dense 17 74613 :=
+  checked small middle 17 (74613/2) 25 74613 (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide) (by decide +kernel)
+
+lemma factor (p e t : ℕ) (hle : e ≤ t) : p^t = p^e * p^(t-e) := by
+  rw [← pow_add,Nat.add_sub_of_le hle]
+
+lemma cp {p q : ℕ} (e : ℕ) (hq : Nat.Prime q) (hp : 0 < p)
+    (lt : p < q) : Nat.Coprime (p^e) q :=
+  (hq.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hp lt)).symm.pow_left e
+
+lemma lift_dense {p h B A C : ℕ} (s : Dense C A) (hp : 1 < p)
+    (b : B ∣ A) (r : Rep B p h) (a : 0 < A) (gap : 2*(h+C*p) ≤ B) (e : ℕ) :
+    Dense C (A*p^e) ∧ B ∣ A*p^e ∧ 0 < A*p^e :=
+  ⟨s.raise hp b r a (gap.trans (Nat.le_of_dvd a b)) e,dvd_mul_of_dvd_left b _,
+   Nat.mul_pos a (Nat.pow_pos (by omega))⟩
+
+
+lemma res11 : Rep 74613 11 27 :=
+  rep_checked 74613 11 27 [1, 3, 7, 17] (fun i => ([0, 1, 24, 3, 4, 27, 17, 7, 8, 20, 10] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res17 : Rep 74613 17 33 :=
+  rep_checked 74613 17 33 [1, 3, 7, 11, 19] (fun i => ([0, 1, 19, 3, 4, 22, 23, 7, 8, 26, 10, 11, 12, 30, 14, 15, 33] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res19 : Rep 74613 19 35 :=
+  rep_checked 74613 19 35 [1, 3, 7, 11, 17] (fun i => ([0, 1, 21, 3, 4, 24, 25, 7, 8, 28, 10, 11, 12, 32, 14, 15, 35, 17, 18] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 6400000 in
+lemma block3 : slots 17 49 2 [(17,1,false),(19,1,false)] 231 384 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block4 : slots 17 49 2 [(17,1,false),(19,1,false)] 2541 4256 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block5 : slots 17 49 2 [(17,1,false),(19,1,false)] 27951 46848 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block6 : slots 17 49 2 [(17,1,false),(19,1,false)] 307461 515360 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block7 : slots 17 49 2 [(17,1,false),(19,1,false)] 3382071 5668992 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block8 : slots 17 49 2 [(17,1,false),(19,1,false)] 37202781 62358944 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block9 : slots 17 49 2 [(17,1,false),(19,1,false)] 409230591 685948416 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block10 : slots 17 49 2 [(17,1,false),(19,1,false)] 4501536501 7545432608 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block11 : slots 17 49 2 [(17,1,false),(19,1,false)] 49516901511 82999758720 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block12 : slots 17 49 2 [(17,1,false),(19,1,false)] 544685916621 912997345952 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block13 : slots 17 49 2 [(17,1,false),(19,1,false)] 5991545082831 10042970805504 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block14 : slots 17 49 2 [(17,1,false),(19,1,false)] 65906995911141 110472678860576 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block2 : slots 17 49 2 [(11,1,false),(17,1,false),(19,1,false)] 21 32 = true := by
+  rw [slots]
+  refine next_exp block3 ?_
+  refine next_exp block4 ?_
+  refine next_exp block5 ?_
+  refine next_exp block6 ?_
+  refine next_exp block7 ?_
+  refine next_exp block8 ?_
+  refine next_exp block9 ?_
+  refine next_exp block10 ?_
+  refine next_exp block11 ?_
+  refine next_exp block12 ?_
+  refine next_exp block13 ?_
+  refine next_exp block14 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block1 : slots 17 49 2 [(7,1,true),(11,1,false),(17,1,false),(19,1,false)] 3 4 = true := by
+  rw [slots]
+  exact unchanged block2
+
+set_option maxHeartbeats 6400000 in
+lemma all376 : slots 17 49 2 [(3,1,true),(7,1,true),(11,1,false),(17,1,false),(19,1,false)] 1 1 = true := by
+  rw [slots]
+  exact unchanged block1
+
+
+
+set_option maxHeartbeats 2400000 in
+lemma result : Close [(3,1,true),(7,1,true),(11,1,false),(17,1,false),(19,1,false)] 49 4 := by
+  intro xs ys hx hpair n hn hw hd
+  have hxall := hpair.1
+  obtain ⟨hxs,hy,hl⟩ := hx
+  simp only [SlotOK,List.forall₂_cons_left_iff,List.forall₂_nil_left_iff,Prod.exists,true_implies] at hxs
+  obtain ⟨_, _, _, ⟨_, rfl, _, rfl⟩, ⟨_, _, _, ⟨_, rfl, _, rfl⟩, ⟨_, t2, _, ⟨_, rfl, le2, _⟩, ⟨_, t3, _, ⟨_, rfl, le3, _⟩, ⟨_, t4, _, ⟨_, rfl, le4, _⟩, rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := hxs
+  have tail : Tail 49 ys := hy
+  let X := 1 * (3:ℕ)^1 * (7:ℕ)^1 * (11:ℕ)^t2 * (17:ℕ)^t3 * (19:ℕ)^t4
+  have eq : n = X * value ys := by
+    unfold n X value
+    simp only [List.map_append,List.prod_append,List.map_cons,List.map_nil,List.prod_cons,
+      List.prod_nil,Nat.mul_one,Nat.one_mul,← Nat.mul_assoc]
+  rw [eq] at hn hw hd
+  have low := tail.lower
+  rw [hl] at low
+  have b5 : X*(49^4) < lim := (Nat.mul_le_mul_left X low).trans_lt hn
+  unfold X at b5
+  have b4 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (19:ℕ)^t4 by positivity))).trans_lt b5
+  have b3 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (17:ℕ)^t3 by positivity))).trans_lt b4
+  have b2 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (11:ℕ)^t2 by positivity))).trans_lt b3
+  have b1 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (7:ℕ)^1 by positivity))).trans_lt b2
+  have tab1 := pick_slot (p:=3) (r:=1) (e:=1) (by decide) all376 (by decide) (fun _ => rfl) b1
+  have tab2 := pick_slot (p:=7) (r:=1) (e:=1) (by decide) tab1 (by decide) (fun _ => rfl) b2
+  have tab3 := pick_slot (p:=11) (r:=1) (by decide) tab2 le2 (by simp) b3
+  have tab4 := pick_slot (p:=17) (r:=1) (by decide) tab3 le3 (by simp) b4
+  have tab5 := pick_slot (p:=19) (r:=1) (by decide) tab4 le4 (by simp) b5
+  have su0 : ∑ d ∈ Nat.divisors 1, d = 1 := by simp
+  have hp0 : Nat.Prime 3 := by norm_num
+  have su1 := sigma_mul hp0 (Nat.coprime_one_left _) su0 1
+  have hp1 : Nat.Prime 7 := by norm_num
+  have su2 := sigma_mul hp1 ((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp1 (by decide) (by decide))) su1 1
+  have hp2 : Nat.Prime 11 := by norm_num
+  have su3 := sigma_mul hp2 (((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp2 (by decide) (by decide))).mul_left (cp (p:=7) 1 hp2 (by decide) (by decide))) su2 t2
+  have hp3 : Nat.Prime 17 := by norm_num
+  have su4 := sigma_mul hp3 ((((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp3 (by decide) (by decide))).mul_left (cp (p:=7) 1 hp3 (by decide) (by decide))).mul_left (cp (p:=11) t2 hp3 (by decide) (by decide))) su3 t3
+  have hp4 : Nat.Prime 19 := by norm_num
+  have su5 := sigma_mul hp4 (((((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp4 (by decide) (by decide))).mul_left (cp (p:=7) 1 hp4 (by decide) (by decide))).mul_left (cp (p:=11) t2 hp4 (by decide) (by decide))).mul_left (cp (p:=17) t3 hp4 (by decide) (by decide))) su4 t4
+  have cop (x : ℕ) (hx : x.Prime) (kx : 49 ≤ x) : Nat.Coprime X x := by
+    exact ((((((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hx (by decide) (by omega))).mul_left (cp (p:=7) 1 hx (by decide) (by omega))).mul_left (cp (p:=11) t2 hx (by decide) (by omega))).mul_left (cp (p:=17) t3 hx (by decide) (by omega))).mul_left (cp (p:=19) t4 hx (by decide) (by omega)))
+  obtain ⟨den2,dm2,po2⟩ := lift_dense start (by decide : 1 < 11) (dvd_refl 74613) res11 (by decide : 0 < (74613:ℕ)) (by decide +kernel) (t2-1)
+  obtain ⟨den3,dm3,po3⟩ := lift_dense den2 (by decide : 1 < 17) dm2 res17 po2 (by decide +kernel) (t3-1)
+  obtain ⟨den4,dm4,po4⟩ := lift_dense den3 (by decide : 1 < 19) dm3 res19 po3 (by decide +kernel) (t4-1)
+  have full : Dense 17 X := by
+    unfold X
+    rw [factor 11 1 t2 le2,factor 17 1 t3 le3,factor 19 1 t4 le4]
+    convert den4 using 1
+    ring
+  have sep : Separate X ys := by
     intro x hx
-    rw [Nat.mem_properDivisors] at hx ⊢
-    exact ⟨dvd_trans hx.1 (dvd_mul_left _ _), lt_of_lt_of_le hx.2 (Nat.le_mul_of_pos_left _ hq.pos)⟩
-  have low : ∀ t, 27 ≤ t → 2 * t + q * (m * q ^ a) ≤ (∑ d ∈ m.divisors, d) + q * ∑ d ∈ (m * q ^ a).divisors, d →
-      ∃ U ⊆ (q * (m * q ^ a)).properDivisors, ∑ d ∈ U, d = t := by
-    intro t ht hle
-    by_cases hlow : t + 27 + m * q ^ a ≤ ∑ d ∈ (m * q ^ a).divisors, d
-    · obtain ⟨U, hU, hs⟩ := hP t ht hlow
-      exact ⟨U, hU.trans hsub, hs⟩
-    · have hdm := Nat.div_add_mod (t - w) q
-      have hmod := Nat.mod_lt (t - w) hq.pos
-      obtain ⟨U, hU, hUs⟩ := hrun (w + (t - w) % q) (by omega) (by omega)
-      have hs1lo : 27 ≤ (t - w) / q := by
-        rw [Nat.le_div_iff_mul_le hq.pos]; omega
-      have hs1hi : (t - w) / q + 27 + m * q ^ a ≤ ∑ d ∈ (m * q ^ a).divisors, d := by
-        have e1 : q * ((t - w) / q + 27 + m * q ^ a) = q * ((t - w) / q) + 27 * q + q * (m * q ^ a) := by ring
-        have k1 : q * ((t - w) / q + 27 + m * q ^ a) ≤ q * ∑ d ∈ (m * q ^ a).divisors, d := by
-          rw [e1]; omega
-        exact Nat.le_of_mul_le_mul_left k1 hq.pos
-      obtain ⟨V, hV, hVs⟩ := hP _ hs1lo hs1hi
-      obtain ⟨T, hT, hTs⟩ := combine hm hq hqm (dvd_mul_right m _) hApos hU hV
-      exact ⟨T, hT, by rw [hTs, hUs, hVs]; omega⟩
-  intro t ht htle
-  rw [hN] at htle ⊢
-  rw [hσN] at htle
-  rw [hσN] at hsN
-  by_cases hh : 2 * t + q * (m * q ^ a) ≤ (∑ d ∈ m.divisors, d) + q * ∑ d ∈ (m * q ^ a).divisors, d
-  · exact low t ht hh
-  · obtain ⟨U, hU, hUs⟩ := low ((∑ d ∈ m.divisors, d) + q * (∑ d ∈ (m * q ^ a).divisors, d) - q * (m * q ^ a) - t)
-      (by omega) (by omega)
-    refine ⟨(q * (m * q ^ a)).properDivisors \ U, Finset.sdiff_subset, ?_⟩
-    have := Finset.sum_sdiff (f := fun d : ℕ => d) hU
-    omega
-
-private lemma run_of {M lo hi : ℕ} {ds : List ℕ} (hM : 0 < M)
-    (hok : (descB ds && ds.all (fun d => decide (M % d = 0)) &&
-      containedB [(lo, hi)] (subsetSumIvs ds)) = true) :
-    ∀ s, lo ≤ s → s ≤ hi → ∃ U ⊆ M.divisors, ∑ d ∈ U, d = s := by
-  simp only [Bool.and_eq_true] at hok
-  obtain ⟨⟨hnd, hdv⟩, hc⟩ := hok
-  have hv : ValidIvs M.divisors (subsetSumIvs ds) := by
-    refine validIvs_sub ?_ (validIvs_subsetSumIvs _ (nodup_of_descB hnd))
-    intro d hd
-    rw [List.mem_toFinset] at hd
-    have h4 := of_decide_eq_true (List.all_eq_true.mp hdv d hd)
-    exact Nat.mem_divisors.mpr ⟨Nat.dvd_of_mod_eq_zero h4, hM.ne'⟩
-  intro s h1 h2
-  exact validIvs_contained hv hc _ (List.mem_singleton_self _) s h1 h2
-
-/- The link: n = 3^1 * 7^b1 * 11^b2 * 17^b3 * 19^b4 times 4 further primes, the first at least 49. The premise covers b1 at least 2 with first prime 53. -/
-
-private def PF (b1 b2 b3 b4 : ℕ) : ℕ := 3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 17 ^ b3 * 19 ^ b4
-
-private def SF (b1 b2 b3 b4 : ℕ) : ℕ := sigmaPE 3 1 * sigmaPE 7 b1 * sigmaPE 11 b2 * sigmaPE 17 b3 * sigmaPE 19 b4
-
-private lemma sigPF (b1 b2 b3 b4 : ℕ) : ∑ d ∈ (PF b1 b2 b3 b4).divisors, d = SF b1 b2 b3 b4 := by
-  unfold PF SF
-  rw [sig_mul_pow (A := 3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 17 ^ b3) (q := 19) (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b4,
-    sig_mul_pow (A := 3 ^ 1 * 7 ^ b1 * 11 ^ b2) (q := 17) (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b3,
-    sig_mul_pow (A := 3 ^ 1 * 7 ^ b1) (q := 11) (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num))) b2,
-    sig_mul_pow (A := 3 ^ 1) (q := 7) (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num)) b1,
-    sum_divisors_prime_pow_eq_sigmaPE (by norm_num)]
-
-private lemma ndvdPF {b1 b2 b3 b4 q : ℕ} (hq : q.Prime) (h : 19 < q) : ¬ q ∣ PF b1 b2 b3 b4 := by
-  unfold PF
-  exact (ndvd_mul2 hq (ndvd_mul2 hq (ndvd_mul2 hq (ndvd_mul2 hq (ndvd_pow hq (by norm_num) (by omega)) (ndvd_pow hq (by norm_num) (by omega))) (ndvd_pow hq (by norm_num) (by omega))) (ndvd_pow hq (by norm_num) (by omega))) (ndvd_pow hq (by norm_num) (by omega)))
-
-private lemma P0_le {b1 b2 b3 b4 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) : 74613 ≤ PF b1 b2 b3 b4 := by
-  unfold PF
-  calc (74613 : ℕ) = 3 ^ 1 * 7 ^ 1 * 11 ^ 1 * 17 ^ 1 * 19 ^ 1 := by norm_num
-    _ ≤ 3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 17 ^ b3 * 19 ^ b4 := by gcongr; all_goals omega
-
-private lemma P0_dvd {b1 b2 b3 b4 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) : 74613 ∣ PF b1 b2 b3 b4 := by
-  unfold PF
-  rw [show (74613 : ℕ) = 3 ^ 1 * 7 ^ 1 * 11 ^ 1 * 17 ^ 1 * 19 ^ 1 by norm_num]
-  exact (mul_dvd_mul (mul_dvd_mul (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 7 hb1)) (pow_dvd_pow 11 hb2)) (pow_dvd_pow 17 hb3)) (pow_dvd_pow 19 hb4))
-
-private def RQ (q : ℕ) : ℕ := (q + 2) * (q + 4) * (q + 6)
-
-private lemma RQ_mono {a b : ℕ} (h : a ≤ b) : RQ a ≤ RQ b := by
-  unfold RQ; gcongr
-
-private def covB (b1 _b2 _b3 _b4 q : ℕ) : Bool :=
-  decide (2 ≤ b1) && (q == 53)
-
-private def caseOK (b1 b2 b3 b4 q e : ℕ) : Bool :=
-  !decide (PF b1 b2 b3 b4 * q ^ e * RQ q < 10 ^ 21) || covB b1 b2 b3 b4 q ||
-  (decide (14 ≤ Nat.gcd (SF b1 b2 b3 b4 * sigmaPE q e) (2 * (PF b1 b2 b3 b4 * q ^ e))) &&
-    holesOK (Nat.gcd (SF b1 b2 b3 b4 * sigmaPE q e) (2 * (PF b1 b2 b3 b4 * q ^ e)))) ||
-  gBB 2 (q + 2) ((10 ^ 21 - 1) / (PF b1 b2 b3 b4 * q ^ e)) (SF b1 b2 b3 b4 * sigmaPE q e) (PF b1 b2 b3 b4 * q ^ e) ||
-  decide (SF b1 b2 b3 b4 * tN q 3 ≤ 2 * PF b1 b2 b3 b4 * tD q 3)
-
-private def qsR (b1 b2 b3 b4 lo cnt : ℕ) : Bool :=
-  (List.range' lo cnt 2).all (fun q => smallDiv q || (List.range' 1 6).all (fun e => caseOK b1 b2 b3 b4 q e))
-
-private def qsOK (b1 b2 b3 b4 : ℕ) : Bool := qsR b1 b2 b3 b4 49 5354
-
-private def boxOK (b1 b2 b3 b4 : ℕ) : Bool :=
-  !decide (PF b1 b2 b3 b4 * 7284585 < 10 ^ 21) || decide (2 * PF b1 b2 b3 b4 ≤ SF b1 b2 b3 b4) ||
-    qsOK b1 b2 b3 b4
-
-private lemma box_of {b1 b2 b3 b4 : ℕ} (hq : qsOK b1 b2 b3 b4 = true) : boxOK b1 b2 b3 b4 = true := by
-  simp only [boxOK, hq, Bool.or_true]
-
-private lemma qs_cut {b1 b2 b3 b4 : ℕ} (c : ℕ) (h1 : qsR b1 b2 b3 b4 49 c = true)
-    (hout : 10 ^ 21 ≤ PF b1 b2 b3 b4 * (49 + 2 * c) * RQ (49 + 2 * c)) : qsOK b1 b2 b3 b4 = true := by
-  unfold qsOK qsR at *
-  rw [List.all_eq_true] at h1 ⊢
-  intro q hq
-  obtain ⟨i, hi, rfl⟩ := List.mem_range'.mp hq
-  by_cases hic : i < c
-  · exact h1 _ (List.mem_range'.mpr ⟨i, hic, rfl⟩)
-  · have hqq : 49 + 2 * c ≤ 49 + 2 * i := by omega
-    refine Bool.or_eq_true_iff.mpr (Or.inr (List.all_eq_true.mpr fun e he => ?_))
-    rw [List.mem_range'_1] at he
-    have k0 : 49 + 2 * i ≤ (49 + 2 * i) ^ e := Nat.le_self_pow (by omega) _
-    have k1 : PF b1 b2 b3 b4 * (49 + 2 * c) * RQ (49 + 2 * c) ≤ PF b1 b2 b3 b4 * (49 + 2 * i) ^ e * RQ (49 + 2 * i) :=
-      Nat.mul_le_mul (Nat.mul_le_mul_left _ (hqq.trans k0)) (RQ_mono hqq)
-    unfold caseOK
-    simp only [show ¬ (PF b1 b2 b3 b4 * (49 + 2 * i) ^ e * RQ (49 + 2 * i) < 10 ^ 21) by omega, decide_false, Bool.not_false, Bool.true_or]
-
-private lemma qs_cutA {b1 b2 b3 b4 : ℕ} (c : ℕ) (h1 : qsR b1 b2 b3 b4 49 c = true)
-    (hcut : SF b1 b2 b3 b4 * tN (49 + 2 * c) 3 ≤ 2 * PF b1 b2 b3 b4 * tD (49 + 2 * c) 3) : qsOK b1 b2 b3 b4 = true := by
-  unfold qsOK qsR at *
-  rw [List.all_eq_true] at h1 ⊢
-  intro q hq
-  obtain ⟨i, hi, rfl⟩ := List.mem_range'.mp hq
-  by_cases hic : i < c
-  · exact h1 _ (List.mem_range'.mpr ⟨i, hic, rfl⟩)
-  · have hqq : 49 + 2 * c ≤ 49 + 2 * i := by omega
-    refine Bool.or_eq_true_iff.mpr (Or.inr (List.all_eq_true.mpr fun e he => ?_))
-    have hm := tNtD_mono 3 _ _ hqq (by omega)
-    have hD := tD_pos 3 (49 + 2 * c) (by omega)
-    have k1 : SF b1 b2 b3 b4 * tN (49 + 2 * i) 3 ≤ 2 * PF b1 b2 b3 b4 * tD (49 + 2 * i) 3 := by
-      have k2 := Nat.mul_le_mul_right (tD (49 + 2 * i) 3) hcut
-      refine Nat.le_of_mul_le_mul_right ?_ hD
-      calc SF b1 b2 b3 b4 * tN (49 + 2 * i) 3 * tD (49 + 2 * c) 3
-          = SF b1 b2 b3 b4 * (tN (49 + 2 * i) 3 * tD (49 + 2 * c) 3) := by ring
-        _ ≤ SF b1 b2 b3 b4 * (tN (49 + 2 * c) 3 * tD (49 + 2 * i) 3) := Nat.mul_le_mul_left _ hm
-        _ = SF b1 b2 b3 b4 * tN (49 + 2 * c) 3 * tD (49 + 2 * i) 3 := by ring
-        _ ≤ 2 * PF b1 b2 b3 b4 * tD (49 + 2 * c) 3 * tD (49 + 2 * i) 3 := k2
-        _ = 2 * PF b1 b2 b3 b4 * tD (49 + 2 * i) 3 * tD (49 + 2 * c) 3 := by ring
-    unfold caseOK
-    simp only [k1, decide_true, Bool.or_true]
-
-private lemma run7 : ∀ s, 28 ≤ s → s ≤ 28 + 7 - 1 → ∃ U ⊆ (10659 : ℕ).divisors, ∑ d ∈ U, d = s :=
-  run_of (ds := [33, 19, 17, 11, 3, 1]) (by norm_num) (by decide +kernel)
-
-private lemma bp7 {m a : ℕ} (hqm : ¬ 7 ∣ m) (hm0 : 10659 ∣ m) (ha : 1 ≤ a) (hA : 74613 ≤ m * 7 ^ a)
-    (hP : PP (m * 7 ^ a)) (hr : 1852 * (m * 7 ^ a) ≤ 1000 * ∑ d ∈ (m * 7 ^ a).divisors, d) :
-    PP (m * 7 ^ (a + 1)) ∧ 1852 * (m * 7 ^ (a + 1)) ≤ 1000 * ∑ d ∈ (m * 7 ^ (a + 1)).divisors, d := by
-  have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hA)
-  obtain ⟨k, rfl⟩ : ∃ k, a = k + 1 := ⟨a - 1, by omega⟩
-  have hσA := sig_mul_pow (A := m) (q := 7) (by norm_num) hqm (k + 1)
-  have hge := sigmaPE_pos 7 k
-  have k1 : (∑ d ∈ m.divisors, d) * (7 + 1) ≤ ∑ d ∈ (m * 7 ^ (k + 1)).divisors, d := by
-    rw [hσA, sigmaPE_succ_eq]; exact Nat.mul_le_mul_left _ (by omega)
-  have hσN : ∑ d ∈ (m * 7 ^ (k + 1 + 1)).divisors, d =
-      (∑ d ∈ m.divisors, d) + 7 * ∑ d ∈ (m * 7 ^ (k + 1)).divisors, d := by
-    rw [sig_mul_pow (by norm_num) hqm (k + 1 + 1), sigmaPE_succ_eq, hσA]; ring
-  have hN : m * 7 ^ (k + 1 + 1) = 7 * (m * 7 ^ (k + 1)) := by rw [pow_succ]; ring
-  have hrun : ∀ s, 28 ≤ s → s ≤ 28 + 7 - 1 → ∃ U ⊆ m.divisors, ∑ d ∈ U, d = s := fun s h1 h2 => by
-    obtain ⟨U, hU, hs⟩ := run7 s h1 h2
-    exact ⟨U, hU.trans (Nat.divisors_subset_of_dvd hm.ne' hm0), hs⟩
-  refine ⟨bump (by norm_num) hqm hm hP hrun (by omega) (by omega), ?_⟩
-  rw [hσN, hN]; omega
-
-
-private lemma run11 : ∀ s, 36 ≤ s → s ≤ 36 + 11 - 1 → ∃ U ⊆ (6783 : ℕ).divisors, ∑ d ∈ U, d = s :=
-  run_of (ds := [21, 19, 17, 7, 3, 1]) (by norm_num) (by decide +kernel)
-
-private lemma bp11 {m a : ℕ} (hqm : ¬ 11 ∣ m) (hm0 : 6783 ∣ m) (ha : 1 ≤ a) (hA : 74613 ≤ m * 11 ^ a)
-    (hP : PP (m * 11 ^ a)) (hr : 1852 * (m * 11 ^ a) ≤ 1000 * ∑ d ∈ (m * 11 ^ a).divisors, d) :
-    PP (m * 11 ^ (a + 1)) ∧ 1852 * (m * 11 ^ (a + 1)) ≤ 1000 * ∑ d ∈ (m * 11 ^ (a + 1)).divisors, d := by
-  have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hA)
-  obtain ⟨k, rfl⟩ : ∃ k, a = k + 1 := ⟨a - 1, by omega⟩
-  have hσA := sig_mul_pow (A := m) (q := 11) (by norm_num) hqm (k + 1)
-  have hge := sigmaPE_pos 11 k
-  have k1 : (∑ d ∈ m.divisors, d) * (11 + 1) ≤ ∑ d ∈ (m * 11 ^ (k + 1)).divisors, d := by
-    rw [hσA, sigmaPE_succ_eq]; exact Nat.mul_le_mul_left _ (by omega)
-  have hσN : ∑ d ∈ (m * 11 ^ (k + 1 + 1)).divisors, d =
-      (∑ d ∈ m.divisors, d) + 11 * ∑ d ∈ (m * 11 ^ (k + 1)).divisors, d := by
-    rw [sig_mul_pow (by norm_num) hqm (k + 1 + 1), sigmaPE_succ_eq, hσA]; ring
-  have hN : m * 11 ^ (k + 1 + 1) = 11 * (m * 11 ^ (k + 1)) := by rw [pow_succ]; ring
-  have hrun : ∀ s, 36 ≤ s → s ≤ 36 + 11 - 1 → ∃ U ⊆ m.divisors, ∑ d ∈ U, d = s := fun s h1 h2 => by
-    obtain ⟨U, hU, hs⟩ := run11 s h1 h2
-    exact ⟨U, hU.trans (Nat.divisors_subset_of_dvd hm.ne' hm0), hs⟩
-  refine ⟨bump (by norm_num) hqm hm hP hrun (by omega) (by omega), ?_⟩
-  rw [hσN, hN]; omega
-
-
-private lemma run17 : ∀ s, 27 ≤ s → s ≤ 27 + 17 - 1 → ∃ U ⊆ (4389 : ℕ).divisors, ∑ d ∈ U, d = s :=
-  run_of (ds := [33, 21, 19, 11, 7, 3, 1]) (by norm_num) (by decide +kernel)
-
-private lemma bp17 {m a : ℕ} (hqm : ¬ 17 ∣ m) (hm0 : 4389 ∣ m) (ha : 1 ≤ a) (hA : 74613 ≤ m * 17 ^ a)
-    (hP : PP (m * 17 ^ a)) (hr : 1852 * (m * 17 ^ a) ≤ 1000 * ∑ d ∈ (m * 17 ^ a).divisors, d) :
-    PP (m * 17 ^ (a + 1)) ∧ 1852 * (m * 17 ^ (a + 1)) ≤ 1000 * ∑ d ∈ (m * 17 ^ (a + 1)).divisors, d := by
-  have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hA)
-  obtain ⟨k, rfl⟩ : ∃ k, a = k + 1 := ⟨a - 1, by omega⟩
-  have hσA := sig_mul_pow (A := m) (q := 17) (by norm_num) hqm (k + 1)
-  have hge := sigmaPE_pos 17 k
-  have k1 : (∑ d ∈ m.divisors, d) * (17 + 1) ≤ ∑ d ∈ (m * 17 ^ (k + 1)).divisors, d := by
-    rw [hσA, sigmaPE_succ_eq]; exact Nat.mul_le_mul_left _ (by omega)
-  have hσN : ∑ d ∈ (m * 17 ^ (k + 1 + 1)).divisors, d =
-      (∑ d ∈ m.divisors, d) + 17 * ∑ d ∈ (m * 17 ^ (k + 1)).divisors, d := by
-    rw [sig_mul_pow (by norm_num) hqm (k + 1 + 1), sigmaPE_succ_eq, hσA]; ring
-  have hN : m * 17 ^ (k + 1 + 1) = 17 * (m * 17 ^ (k + 1)) := by rw [pow_succ]; ring
-  have hrun : ∀ s, 27 ≤ s → s ≤ 27 + 17 - 1 → ∃ U ⊆ m.divisors, ∑ d ∈ U, d = s := fun s h1 h2 => by
-    obtain ⟨U, hU, hs⟩ := run17 s h1 h2
-    exact ⟨U, hU.trans (Nat.divisors_subset_of_dvd hm.ne' hm0), hs⟩
-  refine ⟨bump (by norm_num) hqm hm hP hrun (by omega) (by omega), ?_⟩
-  rw [hσN, hN]; omega
-
-
-private lemma run19 : ∀ s, 31 ≤ s → s ≤ 31 + 19 - 1 → ∃ U ⊆ (3927 : ℕ).divisors, ∑ d ∈ U, d = s :=
-  run_of (ds := [33, 21, 17, 11, 7, 3, 1]) (by norm_num) (by decide +kernel)
-
-private lemma bp19 {m a : ℕ} (hqm : ¬ 19 ∣ m) (hm0 : 3927 ∣ m) (ha : 1 ≤ a) (hA : 74613 ≤ m * 19 ^ a)
-    (hP : PP (m * 19 ^ a)) (hr : 1852 * (m * 19 ^ a) ≤ 1000 * ∑ d ∈ (m * 19 ^ a).divisors, d) :
-    PP (m * 19 ^ (a + 1)) ∧ 1852 * (m * 19 ^ (a + 1)) ≤ 1000 * ∑ d ∈ (m * 19 ^ (a + 1)).divisors, d := by
-  have hm : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hA)
-  obtain ⟨k, rfl⟩ : ∃ k, a = k + 1 := ⟨a - 1, by omega⟩
-  have hσA := sig_mul_pow (A := m) (q := 19) (by norm_num) hqm (k + 1)
-  have hge := sigmaPE_pos 19 k
-  have k1 : (∑ d ∈ m.divisors, d) * (19 + 1) ≤ ∑ d ∈ (m * 19 ^ (k + 1)).divisors, d := by
-    rw [hσA, sigmaPE_succ_eq]; exact Nat.mul_le_mul_left _ (by omega)
-  have hσN : ∑ d ∈ (m * 19 ^ (k + 1 + 1)).divisors, d =
-      (∑ d ∈ m.divisors, d) + 19 * ∑ d ∈ (m * 19 ^ (k + 1)).divisors, d := by
-    rw [sig_mul_pow (by norm_num) hqm (k + 1 + 1), sigmaPE_succ_eq, hσA]; ring
-  have hN : m * 19 ^ (k + 1 + 1) = 19 * (m * 19 ^ (k + 1)) := by rw [pow_succ]; ring
-  have hrun : ∀ s, 31 ≤ s → s ≤ 31 + 19 - 1 → ∃ U ⊆ m.divisors, ∑ d ∈ U, d = s := fun s h1 h2 => by
-    obtain ⟨U, hU, hs⟩ := run19 s h1 h2
-    exact ⟨U, hU.trans (Nat.divisors_subset_of_dvd hm.ne' hm0), hs⟩
-  refine ⟨bump (by norm_num) hqm hm hP hrun (by omega) (by omega), ?_⟩
-  rw [hσN, hN]; omega
-
-
-private lemma ppS0 : PP (PF 1 1 1 1) ∧ 1852 * PF 1 1 1 1 ≤ 1000 * ∑ d ∈ (PF 1 1 1 1).divisors, d :=
-  pp_of_baseOK (sigPF 1 1 1 1) (fs := [(3, 1), (7, 1), (11, 1), (17, 1), (19, 1)]) (by decide +kernel)
-
-private lemma ppS1 {b1 : ℕ} (hb1 : 1 ≤ b1) : PP (PF b1 1 1 1) ∧ 1852 * PF b1 1 1 1 ≤ 1000 * ∑ d ∈ (PF b1 1 1 1).divisors, d := by
-  induction b1, hb1 using Nat.le_induction with
-  | base => exact ppS0 
-  | succ n hn ih =>
-    have e1 : ∀ x, PF x 1 1 1 = (3 ^ 1 * 11 ^ 1 * 17 ^ 1 * 19 ^ 1) * 7 ^ x := fun x => by unfold PF; ring
-    rw [e1] at ih ⊢
-    have hd : 10659 ∣ 3 ^ 1 * 11 ^ 1 * 17 ^ 1 * 19 ^ 1 := by norm_num
-    have hA : 74613 ≤ (3 ^ 1 * 11 ^ 1 * 17 ^ 1 * 19 ^ 1) * 7 ^ n := by rw [← e1]; exact P0_le hn (le_refl _) (le_refl _) (le_refl _)
-    exact bp7 (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 7 ∣ 3 ^ 1) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 7 ∣ 11 ^ 1)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 7 ∣ 17 ^ 1)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 7 ∣ 19 ^ 1)) hd (by omega) hA ih.1 ih.2
-
-private lemma ppS2 {b1 b2 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) : PP (PF b1 b2 1 1) ∧ 1852 * PF b1 b2 1 1 ≤ 1000 * ∑ d ∈ (PF b1 b2 1 1).divisors, d := by
-  induction b2, hb2 using Nat.le_induction with
-  | base => exact ppS1 hb1
-  | succ n hn ih =>
-    have e1 : ∀ x, PF b1 x 1 1 = (3 ^ 1 * 7 ^ b1 * 17 ^ 1 * 19 ^ 1) * 11 ^ x := fun x => by unfold PF; ring
-    rw [e1] at ih ⊢
-    have hd : 6783 ∣ 3 ^ 1 * 7 ^ b1 * 17 ^ 1 * 19 ^ 1 := by
-      rw [show (6783 : ℕ) = 3 ^ 1 * 7 ^ 1 * 17 ^ 1 * 19 ^ 1 by norm_num]
-      exact (mul_dvd_mul (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 7 hb1)) (dvd_refl _)) (dvd_refl _))
-    have hA : 74613 ≤ (3 ^ 1 * 7 ^ b1 * 17 ^ 1 * 19 ^ 1) * 11 ^ n := by rw [← e1]; exact P0_le hb1 hn (le_refl _) (le_refl _)
-    exact bp11 (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 11 ∣ 3 ^ 1) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 11 ∣ 7 ^ b1)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 11 ∣ 17 ^ 1)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 11 ∣ 19 ^ 1)) hd (by omega) hA ih.1 ih.2
-
-private lemma ppS3 {b1 b2 b3 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) : PP (PF b1 b2 b3 1) ∧ 1852 * PF b1 b2 b3 1 ≤ 1000 * ∑ d ∈ (PF b1 b2 b3 1).divisors, d := by
-  induction b3, hb3 using Nat.le_induction with
-  | base => exact ppS2 hb1 hb2
-  | succ n hn ih =>
-    have e1 : ∀ x, PF b1 b2 x 1 = (3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 19 ^ 1) * 17 ^ x := fun x => by unfold PF; ring
-    rw [e1] at ih ⊢
-    have hd : 4389 ∣ 3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 19 ^ 1 := by
-      rw [show (4389 : ℕ) = 3 ^ 1 * 7 ^ 1 * 11 ^ 1 * 19 ^ 1 by norm_num]
-      exact (mul_dvd_mul (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 7 hb1)) (pow_dvd_pow 11 hb2)) (dvd_refl _))
-    have hA : 74613 ≤ (3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 19 ^ 1) * 17 ^ n := by rw [← e1]; exact P0_le hb1 hb2 hn (le_refl _)
-    exact bp17 (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 17 ∣ 3 ^ 1) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 17 ∣ 7 ^ b1)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 17 ∣ 11 ^ b2)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 17 ∣ 19 ^ 1)) hd (by omega) hA ih.1 ih.2
-
-private lemma ppS4 {b1 b2 b3 b4 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) : PP (PF b1 b2 b3 b4) ∧ 1852 * PF b1 b2 b3 b4 ≤ 1000 * ∑ d ∈ (PF b1 b2 b3 b4).divisors, d := by
-  induction b4, hb4 using Nat.le_induction with
-  | base => exact ppS3 hb1 hb2 hb3
-  | succ n hn ih =>
-    have e1 : ∀ x, PF b1 b2 b3 x = (3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 17 ^ b3) * 19 ^ x := fun x => by unfold PF; ring
-    rw [e1] at ih ⊢
-    have hd : 3927 ∣ 3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 17 ^ b3 := by
-      rw [show (3927 : ℕ) = 3 ^ 1 * 7 ^ 1 * 11 ^ 1 * 17 ^ 1 by norm_num]
-      exact (mul_dvd_mul (mul_dvd_mul (mul_dvd_mul (dvd_refl _) (pow_dvd_pow 7 hb1)) (pow_dvd_pow 11 hb2)) (pow_dvd_pow 17 hb3))
-    have hA : 74613 ≤ (3 ^ 1 * 7 ^ b1 * 11 ^ b2 * 17 ^ b3) * 19 ^ n := by rw [← e1]; exact P0_le hb1 hb2 hb3 hn
-    exact bp19 (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_mul2 (by norm_num) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 19 ∣ 3 ^ 1) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 19 ∣ 7 ^ b1)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 19 ∣ 11 ^ b2)) (ndvd_pow (by norm_num) (by norm_num) (by norm_num) : ¬ 19 ∣ 17 ^ b3)) hd (by omega) hA ih.1 ih.2
-
-private def X0 : PLift (boxOK 1 1 1 1 = true) := ⟨box_of (qs_cutA 1 (by decide +kernel) (by decide +kernel))⟩
-private def X1 : PLift (boxOK 1 1 1 2 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X2 : PLift (boxOK 1 1 1 3 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X3 : PLift (boxOK 1 1 1 4 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X4 : PLift (boxOK 1 1 1 5 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X5 : PLift (boxOK 1 1 1 6 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X6 : PLift (boxOK 1 1 1 7 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X7 : PLift (boxOK 1 1 1 8 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X8 : PLift (boxOK 1 1 2 1 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X9 : PLift (boxOK 1 1 2 2 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X10 : PLift (boxOK 1 1 2 3 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X11 : PLift (boxOK 1 1 2 4 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X12 : PLift (boxOK 1 1 2 5 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X13 : PLift (boxOK 1 1 2 6 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X14 : PLift (boxOK 1 1 2 7 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X15 : PLift (boxOK 1 1 3 1 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X16 : PLift (boxOK 1 1 3 2 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X17 : PLift (boxOK 1 1 3 3 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X18 : PLift (boxOK 1 1 3 4 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X19 : PLift (boxOK 1 1 3 5 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X20 : PLift (boxOK 1 1 3 6 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X21 : PLift (boxOK 1 1 4 1 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X22 : PLift (boxOK 1 1 4 2 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X23 : PLift (boxOK 1 1 4 3 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X24 : PLift (boxOK 1 1 4 4 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X25 : PLift (boxOK 1 1 4 5 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X26 : PLift (boxOK 1 1 5 1 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X27 : PLift (boxOK 1 1 5 2 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X28 : PLift (boxOK 1 1 5 3 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X29 : PLift (boxOK 1 1 5 4 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X30 : PLift (boxOK 1 1 6 1 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X31 : PLift (boxOK 1 1 6 2 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X32 : PLift (boxOK 1 1 6 3 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X33 : PLift (boxOK 1 1 7 1 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X34 : PLift (boxOK 1 1 7 2 = true) := ⟨box_of (qs_cutA 3 (by decide +kernel) (by decide +kernel))⟩
-private def X35 : PLift (boxOK 1 1 8 1 = true) := ⟨box_of (qs_cutA 2 (by decide +kernel) (by decide +kernel))⟩
-private def X36 : PLift (boxOK 1 2 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X37 : PLift (boxOK 1 2 1 2 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X38 : PLift (boxOK 1 2 1 3 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X39 : PLift (boxOK 1 2 1 4 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X40 : PLift (boxOK 1 2 1 5 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X41 : PLift (boxOK 1 2 1 6 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X42 : PLift (boxOK 1 2 1 7 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X43 : PLift (boxOK 1 2 2 1 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X44 : PLift (boxOK 1 2 2 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X45 : PLift (boxOK 1 2 2 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X46 : PLift (boxOK 1 2 2 4 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X47 : PLift (boxOK 1 2 2 5 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X48 : PLift (boxOK 1 2 2 6 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X49 : PLift (boxOK 1 2 3 1 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X50 : PLift (boxOK 1 2 3 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X51 : PLift (boxOK 1 2 3 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X52 : PLift (boxOK 1 2 3 4 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X53 : PLift (boxOK 1 2 3 5 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X54 : PLift (boxOK 1 2 4 1 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X55 : PLift (boxOK 1 2 4 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X56 : PLift (boxOK 1 2 4 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X57 : PLift (boxOK 1 2 4 4 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X58 : PLift (boxOK 1 2 5 1 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X59 : PLift (boxOK 1 2 5 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X60 : PLift (boxOK 1 2 5 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X61 : PLift (boxOK 1 2 6 1 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X62 : PLift (boxOK 1 2 6 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X63 : PLift (boxOK 1 2 7 1 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X64 : PLift (boxOK 1 3 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X65 : PLift (boxOK 1 3 1 2 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X66 : PLift (boxOK 1 3 1 3 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X67 : PLift (boxOK 1 3 1 4 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X68 : PLift (boxOK 1 3 1 5 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X69 : PLift (boxOK 1 3 1 6 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X70 : PLift (boxOK 1 3 2 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X71 : PLift (boxOK 1 3 2 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X72 : PLift (boxOK 1 3 2 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X73 : PLift (boxOK 1 3 2 4 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X74 : PLift (boxOK 1 3 2 5 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X75 : PLift (boxOK 1 3 3 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X76 : PLift (boxOK 1 3 3 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X77 : PLift (boxOK 1 3 3 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X78 : PLift (boxOK 1 3 3 4 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X79 : PLift (boxOK 1 3 4 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X80 : PLift (boxOK 1 3 4 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X81 : PLift (boxOK 1 3 4 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X82 : PLift (boxOK 1 3 5 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X83 : PLift (boxOK 1 3 5 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X84 : PLift (boxOK 1 3 6 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X85 : PLift (boxOK 1 4 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X86 : PLift (boxOK 1 4 1 2 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X87 : PLift (boxOK 1 4 1 3 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X88 : PLift (boxOK 1 4 1 4 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X89 : PLift (boxOK 1 4 1 5 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X90 : PLift (boxOK 1 4 2 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X91 : PLift (boxOK 1 4 2 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X92 : PLift (boxOK 1 4 2 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X93 : PLift (boxOK 1 4 2 4 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X94 : PLift (boxOK 1 4 3 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X95 : PLift (boxOK 1 4 3 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X96 : PLift (boxOK 1 4 3 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X97 : PLift (boxOK 1 4 4 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X98 : PLift (boxOK 1 4 4 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X99 : PLift (boxOK 1 4 5 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X100 : PLift (boxOK 1 5 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X101 : PLift (boxOK 1 5 1 2 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X102 : PLift (boxOK 1 5 1 3 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X103 : PLift (boxOK 1 5 1 4 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X104 : PLift (boxOK 1 5 2 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X105 : PLift (boxOK 1 5 2 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X106 : PLift (boxOK 1 5 2 3 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X107 : PLift (boxOK 1 5 2 4 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X108 : PLift (boxOK 1 5 3 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X109 : PLift (boxOK 1 5 3 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X110 : PLift (boxOK 1 5 3 3 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X111 : PLift (boxOK 1 5 4 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X112 : PLift (boxOK 1 5 4 2 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X113 : PLift (boxOK 1 5 5 1 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X114 : PLift (boxOK 1 6 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X115 : PLift (boxOK 1 6 1 2 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X116 : PLift (boxOK 1 6 1 3 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X117 : PLift (boxOK 1 6 1 4 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X118 : PLift (boxOK 1 6 2 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X119 : PLift (boxOK 1 6 2 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X120 : PLift (boxOK 1 6 2 3 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X121 : PLift (boxOK 1 6 3 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X122 : PLift (boxOK 1 6 3 2 = true) := ⟨box_of (qs_cut 6 (by decide +kernel) (by decide +kernel))⟩
-private def X123 : PLift (boxOK 1 6 4 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X124 : PLift (boxOK 1 7 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X125 : PLift (boxOK 1 7 1 2 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X126 : PLift (boxOK 1 7 1 3 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X127 : PLift (boxOK 1 7 2 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X128 : PLift (boxOK 1 7 2 2 = true) := ⟨box_of (qs_cutA 7 (by decide +kernel) (by decide +kernel))⟩
-private def X129 : PLift (boxOK 1 7 3 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X130 : PLift (boxOK 1 8 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X131 : PLift (boxOK 1 8 1 2 = true) := ⟨box_of (qs_cutA 5 (by decide +kernel) (by decide +kernel))⟩
-private def X132 : PLift (boxOK 1 8 2 1 = true) := ⟨box_of (qs_cutA 6 (by decide +kernel) (by decide +kernel))⟩
-private def X133 : PLift (boxOK 1 9 1 1 = true) := ⟨box_of (qs_cutA 4 (by decide +kernel) (by decide +kernel))⟩
-private def X134 : PLift (boxOK 2 1 1 1 = true) := ⟨box_of (qs_cutA 9 (by decide +kernel) (by decide +kernel))⟩
-private def X135 : PLift (boxOK 2 1 1 2 = true) := ⟨box_of (qs_cutA 10 (by decide +kernel) (by decide +kernel))⟩
-private def X136 : PLift (boxOK 2 1 1 3 = true) := ⟨box_of (qs_cutA 10 (by decide +kernel) (by decide +kernel))⟩
-private def X137 : PLift (boxOK 2 1 1 4 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X138 : PLift (boxOK 2 1 1 5 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X139 : PLift (boxOK 2 1 1 6 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X140 : PLift (boxOK 2 1 1 7 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X141 : PLift (boxOK 2 1 2 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X142 : PLift (boxOK 2 1 2 2 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X143 : PLift (boxOK 2 1 2 3 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X144 : PLift (boxOK 2 1 2 4 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X145 : PLift (boxOK 2 1 2 5 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X146 : PLift (boxOK 2 1 2 6 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X147 : PLift (boxOK 2 1 3 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X148 : PLift (boxOK 2 1 3 2 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X149 : PLift (boxOK 2 1 3 3 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X150 : PLift (boxOK 2 1 3 4 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X151 : PLift (boxOK 2 1 3 5 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X152 : PLift (boxOK 2 1 4 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X153 : PLift (boxOK 2 1 4 2 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X154 : PLift (boxOK 2 1 4 3 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X155 : PLift (boxOK 2 1 4 4 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X156 : PLift (boxOK 2 1 5 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X157 : PLift (boxOK 2 1 5 2 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X158 : PLift (boxOK 2 1 5 3 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X159 : PLift (boxOK 2 1 6 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X160 : PLift (boxOK 2 1 6 2 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X161 : PLift (boxOK 2 1 7 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X162 : PLift (boxOK 2 2 1 1 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X163 : PLift (boxOK 2 2 1 2 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X164 : PLift (boxOK 2 2 1 3 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X165 : PLift (boxOK 2 2 1 4 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X166 : PLift (boxOK 2 2 1 5 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X167 : PLift (boxOK 2 2 1 6 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X168 : PLift (boxOK 2 2 2 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X169 : PLift (boxOK 2 2 2 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X170 : PLift (boxOK 2 2 2 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X171 : PLift (boxOK 2 2 2 4 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X172 : PLift (boxOK 2 2 2 5 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X173 : PLift (boxOK 2 2 3 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X174 : PLift (boxOK 2 2 3 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X175 : PLift (boxOK 2 2 3 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X176 : PLift (boxOK 2 2 3 4 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X177 : PLift (boxOK 2 2 4 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X178 : PLift (boxOK 2 2 4 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X179 : PLift (boxOK 2 2 4 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X180 : PLift (boxOK 2 2 5 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X181 : PLift (boxOK 2 2 5 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X182 : PLift (boxOK 2 2 6 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X183 : PLift (boxOK 2 3 1 1 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X184 : PLift (boxOK 2 3 1 2 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X185 : PLift (boxOK 2 3 1 3 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X186 : PLift (boxOK 2 3 1 4 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X187 : PLift (boxOK 2 3 1 5 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X188 : PLift (boxOK 2 3 2 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X189 : PLift (boxOK 2 3 2 2 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X190 : PLift (boxOK 2 3 2 3 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X191 : PLift (boxOK 2 3 2 4 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X192 : PLift (boxOK 2 3 3 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X193 : PLift (boxOK 2 3 3 2 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X194 : PLift (boxOK 2 3 3 3 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X195 : PLift (boxOK 2 3 3 4 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X196 : PLift (boxOK 2 3 4 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X197 : PLift (boxOK 2 3 4 2 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X198 : PLift (boxOK 2 3 4 3 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X199 : PLift (boxOK 2 3 5 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X200 : PLift (boxOK 2 3 5 2 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X201 : PLift (boxOK 2 3 6 1 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X202 : PLift (boxOK 2 4 1 1 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X203 : PLift (boxOK 2 4 1 2 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X204 : PLift (boxOK 2 4 1 3 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X205 : PLift (boxOK 2 4 1 4 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X206 : PLift (boxOK 2 4 1 5 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X207 : PLift (boxOK 2 4 2 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X208 : PLift (boxOK 2 4 2 2 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X209 : PLift (boxOK 2 4 2 3 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X210 : PLift (boxOK 2 4 2 4 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X211 : PLift (boxOK 2 4 3 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X212 : PLift (boxOK 2 4 3 2 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X213 : PLift (boxOK 2 4 3 3 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X214 : PLift (boxOK 2 4 4 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X215 : PLift (boxOK 2 4 4 2 = true) := ⟨box_of (qs_cut 6 (by decide +kernel) (by decide +kernel))⟩
-private def X216 : PLift (boxOK 2 4 5 1 = true) := ⟨box_of (qs_cut 7 (by decide +kernel) (by decide +kernel))⟩
-private def X217 : PLift (boxOK 2 5 1 1 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X218 : PLift (boxOK 2 5 1 2 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X219 : PLift (boxOK 2 5 1 3 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X220 : PLift (boxOK 2 5 1 4 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X221 : PLift (boxOK 2 5 2 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X222 : PLift (boxOK 2 5 2 2 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X223 : PLift (boxOK 2 5 2 3 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X224 : PLift (boxOK 2 5 3 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X225 : PLift (boxOK 2 5 3 2 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
-private def X226 : PLift (boxOK 2 5 4 1 = true) := ⟨box_of (qs_cut 10 (by decide +kernel) (by decide +kernel))⟩
-private def X227 : PLift (boxOK 2 6 1 1 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X228 : PLift (boxOK 2 6 1 2 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X229 : PLift (boxOK 2 6 1 3 = true) := ⟨box_of (qs_cut 12 (by decide +kernel) (by decide +kernel))⟩
-private def X230 : PLift (boxOK 2 6 2 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X231 : PLift (boxOK 2 6 2 2 = true) := ⟨box_of (qs_cut 13 (by decide +kernel) (by decide +kernel))⟩
-private def X232 : PLift (boxOK 2 6 3 1 = true) := ⟨box_of (qs_cut 15 (by decide +kernel) (by decide +kernel))⟩
-private def X233 : PLift (boxOK 2 7 1 1 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X234 : PLift (boxOK 2 7 1 2 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X235 : PLift (boxOK 2 7 2 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X236 : PLift (boxOK 2 8 1 1 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X237 : PLift (boxOK 2 9 1 1 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X238 : PLift (boxOK 3 1 1 1 = true) := ⟨box_of (qs_cutA 10 (by decide +kernel) (by decide +kernel))⟩
-private def X239 : PLift (boxOK 3 1 1 2 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X240 : PLift (boxOK 3 1 1 3 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X241 : PLift (boxOK 3 1 1 4 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X242 : PLift (boxOK 3 1 1 5 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X243 : PLift (boxOK 3 1 1 6 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X244 : PLift (boxOK 3 1 2 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X245 : PLift (boxOK 3 1 2 2 = true) := ⟨box_of (qs_cutA 14 (by decide +kernel) (by decide +kernel))⟩
-private def X246 : PLift (boxOK 3 1 2 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X247 : PLift (boxOK 3 1 2 4 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X248 : PLift (boxOK 3 1 2 5 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X249 : PLift (boxOK 3 1 3 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X250 : PLift (boxOK 3 1 3 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X251 : PLift (boxOK 3 1 3 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X252 : PLift (boxOK 3 1 3 4 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X253 : PLift (boxOK 3 1 4 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X254 : PLift (boxOK 3 1 4 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X255 : PLift (boxOK 3 1 4 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X256 : PLift (boxOK 3 1 4 4 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X257 : PLift (boxOK 3 1 5 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X258 : PLift (boxOK 3 1 5 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X259 : PLift (boxOK 3 1 5 3 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X260 : PLift (boxOK 3 1 6 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X261 : PLift (boxOK 3 1 6 2 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X262 : PLift (boxOK 3 1 7 1 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X263 : PLift (boxOK 3 2 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X264 : PLift (boxOK 3 2 1 2 = true) := ⟨box_of (qs_cutA 18 (by decide +kernel) (by decide +kernel))⟩
-private def X265 : PLift (boxOK 3 2 1 3 = true) := ⟨box_of (qs_cutA 18 (by decide +kernel) (by decide +kernel))⟩
-private def X266 : PLift (boxOK 3 2 1 4 = true) := ⟨box_of (qs_cutA 18 (by decide +kernel) (by decide +kernel))⟩
-private def X267 : PLift (boxOK 3 2 1 5 = true) := ⟨box_of (qs_cutA 18 (by decide +kernel) (by decide +kernel))⟩
-private def X268 : PLift (boxOK 3 2 1 6 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X269 : PLift (boxOK 3 2 2 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X270 : PLift (boxOK 3 2 2 2 = true) := ⟨box_of (qs_cutA 21 (by decide +kernel) (by decide +kernel))⟩
-private def X271 : PLift (boxOK 3 2 2 3 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X272 : PLift (boxOK 3 2 2 4 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X273 : PLift (boxOK 3 2 2 5 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X274 : PLift (boxOK 3 2 3 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X275 : PLift (boxOK 3 2 3 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X276 : PLift (boxOK 3 2 3 3 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X277 : PLift (boxOK 3 2 3 4 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X278 : PLift (boxOK 3 2 4 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X279 : PLift (boxOK 3 2 4 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X280 : PLift (boxOK 3 2 4 3 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X281 : PLift (boxOK 3 2 5 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X282 : PLift (boxOK 3 2 5 2 = true) := ⟨box_of (qs_cut 6 (by decide +kernel) (by decide +kernel))⟩
-private def X283 : PLift (boxOK 3 2 6 1 = true) := ⟨box_of (qs_cut 7 (by decide +kernel) (by decide +kernel))⟩
-private def X284 : PLift (boxOK 3 3 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X285 : PLift (boxOK 3 3 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X286 : PLift (boxOK 3 3 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X287 : PLift (boxOK 3 3 1 4 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X288 : PLift (boxOK 3 3 1 5 = true) := ⟨box_of (qs_cut 7 (by decide +kernel) (by decide +kernel))⟩
-private def X289 : PLift (boxOK 3 3 2 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X290 : PLift (boxOK 3 3 2 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X291 : PLift (boxOK 3 3 2 3 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X292 : PLift (boxOK 3 3 2 4 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X293 : PLift (boxOK 3 3 3 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X294 : PLift (boxOK 3 3 3 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X295 : PLift (boxOK 3 3 3 3 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
-private def X296 : PLift (boxOK 3 3 4 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X297 : PLift (boxOK 3 3 4 2 = true) := ⟨box_of (qs_cut 10 (by decide +kernel) (by decide +kernel))⟩
-private def X298 : PLift (boxOK 3 3 5 1 = true) := ⟨box_of (qs_cut 11 (by decide +kernel) (by decide +kernel))⟩
-private def X299 : PLift (boxOK 3 4 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X300 : PLift (boxOK 3 4 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X301 : PLift (boxOK 3 4 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X302 : PLift (boxOK 3 4 1 4 = true) := ⟨box_of (qs_cut 12 (by decide +kernel) (by decide +kernel))⟩
-private def X303 : PLift (boxOK 3 4 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X304 : PLift (boxOK 3 4 2 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X305 : PLift (boxOK 3 4 2 3 = true) := ⟨box_of (qs_cut 13 (by decide +kernel) (by decide +kernel))⟩
-private def X306 : PLift (boxOK 3 4 3 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X307 : PLift (boxOK 3 4 3 2 = true) := ⟨box_of (qs_cut 14 (by decide +kernel) (by decide +kernel))⟩
-private def X308 : PLift (boxOK 3 4 4 1 = true) := ⟨box_of (qs_cut 15 (by decide +kernel) (by decide +kernel))⟩
-private def X309 : PLift (boxOK 3 5 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X310 : PLift (boxOK 3 5 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X311 : PLift (boxOK 3 5 1 3 = true) := ⟨box_of (qs_cut 17 (by decide +kernel) (by decide +kernel))⟩
-private def X312 : PLift (boxOK 3 5 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X313 : PLift (boxOK 3 5 2 2 = true) := ⟨box_of (qs_cut 18 (by decide +kernel) (by decide +kernel))⟩
-private def X314 : PLift (boxOK 3 5 3 1 = true) := ⟨box_of (qs_cut 19 (by decide +kernel) (by decide +kernel))⟩
-private def X315 : PLift (boxOK 3 6 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X316 : PLift (boxOK 3 6 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X317 : PLift (boxOK 3 6 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X318 : PLift (boxOK 3 7 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X319 : PLift (boxOK 3 7 1 2 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X320 : PLift (boxOK 3 7 2 1 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X321 : PLift (boxOK 3 8 1 1 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X322 : PLift (boxOK 4 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X323 : PLift (boxOK 4 1 1 2 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X324 : PLift (boxOK 4 1 1 3 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X325 : PLift (boxOK 4 1 1 4 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X326 : PLift (boxOK 4 1 1 5 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X327 : PLift (boxOK 4 1 1 6 = true) := ⟨box_of (qs_cut 6 (by decide +kernel) (by decide +kernel))⟩
-private def X328 : PLift (boxOK 4 1 2 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X329 : PLift (boxOK 4 1 2 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X330 : PLift (boxOK 4 1 2 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X331 : PLift (boxOK 4 1 2 4 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X332 : PLift (boxOK 4 1 2 5 = true) := ⟨box_of (qs_cut 7 (by decide +kernel) (by decide +kernel))⟩
-private def X333 : PLift (boxOK 4 1 3 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X334 : PLift (boxOK 4 1 3 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X335 : PLift (boxOK 4 1 3 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X336 : PLift (boxOK 4 1 3 4 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X337 : PLift (boxOK 4 1 4 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X338 : PLift (boxOK 4 1 4 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X339 : PLift (boxOK 4 1 4 3 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
-private def X340 : PLift (boxOK 4 1 5 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X341 : PLift (boxOK 4 1 5 2 = true) := ⟨box_of (qs_cut 10 (by decide +kernel) (by decide +kernel))⟩
-private def X342 : PLift (boxOK 4 1 6 1 = true) := ⟨box_of (qs_cut 11 (by decide +kernel) (by decide +kernel))⟩
-private def X343 : PLift (boxOK 4 2 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X344 : PLift (boxOK 4 2 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X345 : PLift (boxOK 4 2 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X346 : PLift (boxOK 4 2 1 4 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X347 : PLift (boxOK 4 2 1 5 = true) := ⟨box_of (qs_cut 11 (by decide +kernel) (by decide +kernel))⟩
-private def X348 : PLift (boxOK 4 2 2 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X349 : PLift (boxOK 4 2 2 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X350 : PLift (boxOK 4 2 2 3 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X351 : PLift (boxOK 4 2 2 4 = true) := ⟨box_of (qs_cut 12 (by decide +kernel) (by decide +kernel))⟩
-private def X352 : PLift (boxOK 4 2 3 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X353 : PLift (boxOK 4 2 3 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X354 : PLift (boxOK 4 2 3 3 = true) := ⟨box_of (qs_cut 13 (by decide +kernel) (by decide +kernel))⟩
-private def X355 : PLift (boxOK 4 2 4 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X356 : PLift (boxOK 4 2 4 2 = true) := ⟨box_of (qs_cut 14 (by decide +kernel) (by decide +kernel))⟩
-private def X357 : PLift (boxOK 4 2 5 1 = true) := ⟨box_of (qs_cut 15 (by decide +kernel) (by decide +kernel))⟩
-private def X358 : PLift (boxOK 4 3 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X359 : PLift (boxOK 4 3 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X360 : PLift (boxOK 4 3 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X361 : PLift (boxOK 4 3 1 4 = true) := ⟨box_of (qs_cut 16 (by decide +kernel) (by decide +kernel))⟩
-private def X362 : PLift (boxOK 4 3 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X363 : PLift (boxOK 4 3 2 2 = true) := ⟨box_of (qs_cutA 23 (by decide +kernel) (by decide +kernel))⟩
-private def X364 : PLift (boxOK 4 3 2 3 = true) := ⟨box_of (qs_cut 17 (by decide +kernel) (by decide +kernel))⟩
-private def X365 : PLift (boxOK 4 3 3 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X366 : PLift (boxOK 4 3 3 2 = true) := ⟨box_of (qs_cut 18 (by decide +kernel) (by decide +kernel))⟩
-private def X367 : PLift (boxOK 4 3 4 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X368 : PLift (boxOK 4 4 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X369 : PLift (boxOK 4 4 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X370 : PLift (boxOK 4 4 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X371 : PLift (boxOK 4 4 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X372 : PLift (boxOK 4 4 2 2 = true) := ⟨box_of (qs_cutA 23 (by decide +kernel) (by decide +kernel))⟩
-private def X373 : PLift (boxOK 4 4 3 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X374 : PLift (boxOK 4 5 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X375 : PLift (boxOK 4 5 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X376 : PLift (boxOK 4 5 1 3 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X377 : PLift (boxOK 4 5 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X378 : PLift (boxOK 4 5 2 2 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X379 : PLift (boxOK 4 5 3 1 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X380 : PLift (boxOK 4 6 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X381 : PLift (boxOK 4 6 1 2 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X382 : PLift (boxOK 4 6 2 1 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X383 : PLift (boxOK 4 7 1 1 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
-private def X384 : PLift (boxOK 5 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X385 : PLift (boxOK 5 1 1 2 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X386 : PLift (boxOK 5 1 1 3 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X387 : PLift (boxOK 5 1 1 4 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X388 : PLift (boxOK 5 1 1 5 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X389 : PLift (boxOK 5 1 2 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X390 : PLift (boxOK 5 1 2 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X391 : PLift (boxOK 5 1 2 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X392 : PLift (boxOK 5 1 2 4 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X393 : PLift (boxOK 5 1 3 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X394 : PLift (boxOK 5 1 3 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X395 : PLift (boxOK 5 1 3 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X396 : PLift (boxOK 5 1 4 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X397 : PLift (boxOK 5 1 4 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X398 : PLift (boxOK 5 1 5 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X399 : PLift (boxOK 5 2 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X400 : PLift (boxOK 5 2 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X401 : PLift (boxOK 5 2 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X402 : PLift (boxOK 5 2 1 4 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X403 : PLift (boxOK 5 2 2 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X404 : PLift (boxOK 5 2 2 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X405 : PLift (boxOK 5 2 2 3 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X406 : PLift (boxOK 5 2 3 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X407 : PLift (boxOK 5 2 3 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X408 : PLift (boxOK 5 2 4 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X409 : PLift (boxOK 5 3 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X410 : PLift (boxOK 5 3 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X411 : PLift (boxOK 5 3 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X412 : PLift (boxOK 5 3 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X413 : PLift (boxOK 5 3 2 2 = true) := ⟨box_of (qs_cutA 23 (by decide +kernel) (by decide +kernel))⟩
-private def X414 : PLift (boxOK 5 3 2 3 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X415 : PLift (boxOK 5 3 3 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X416 : PLift (boxOK 5 3 3 2 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X417 : PLift (boxOK 5 3 4 1 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X418 : PLift (boxOK 5 4 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X419 : PLift (boxOK 5 4 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X420 : PLift (boxOK 5 4 1 3 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X421 : PLift (boxOK 5 4 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X422 : PLift (boxOK 5 4 2 2 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X423 : PLift (boxOK 5 4 3 1 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X424 : PLift (boxOK 5 5 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X425 : PLift (boxOK 5 5 1 2 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X426 : PLift (boxOK 5 5 2 1 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
-private def X427 : PLift (boxOK 5 6 1 1 = true) := ⟨box_of (qs_cut 13 (by decide +kernel) (by decide +kernel))⟩
-private def X428 : PLift (boxOK 6 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X429 : PLift (boxOK 6 1 1 2 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X430 : PLift (boxOK 6 1 1 3 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X431 : PLift (boxOK 6 1 1 4 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X432 : PLift (boxOK 6 1 2 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X433 : PLift (boxOK 6 1 2 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X434 : PLift (boxOK 6 1 2 3 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X435 : PLift (boxOK 6 1 3 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X436 : PLift (boxOK 6 1 3 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X437 : PLift (boxOK 6 1 3 3 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X438 : PLift (boxOK 6 1 4 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X439 : PLift (boxOK 6 1 4 2 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X440 : PLift (boxOK 6 1 5 1 = true) := ⟨box_of (qs_cut 2 (by decide +kernel) (by decide +kernel))⟩
-private def X441 : PLift (boxOK 6 2 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X442 : PLift (boxOK 6 2 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X443 : PLift (boxOK 6 2 1 3 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X444 : PLift (boxOK 6 2 1 4 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X445 : PLift (boxOK 6 2 2 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X446 : PLift (boxOK 6 2 2 2 = true) := ⟨box_of (qs_cutA 22 (by decide +kernel) (by decide +kernel))⟩
-private def X447 : PLift (boxOK 6 2 2 3 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X448 : PLift (boxOK 6 2 3 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X449 : PLift (boxOK 6 2 3 2 = true) := ⟨box_of (qs_cut 5 (by decide +kernel) (by decide +kernel))⟩
-private def X450 : PLift (boxOK 6 2 4 1 = true) := ⟨box_of (qs_cut 6 (by decide +kernel) (by decide +kernel))⟩
-private def X451 : PLift (boxOK 6 3 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X452 : PLift (boxOK 6 3 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X453 : PLift (boxOK 6 3 1 3 = true) := ⟨box_of (qs_cut 7 (by decide +kernel) (by decide +kernel))⟩
-private def X454 : PLift (boxOK 6 3 2 1 = true) := ⟨box_of (qs_cutA 20 (by decide +kernel) (by decide +kernel))⟩
-private def X455 : PLift (boxOK 6 3 2 2 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X456 : PLift (boxOK 6 3 3 1 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
-private def X457 : PLift (boxOK 6 4 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X458 : PLift (boxOK 6 4 1 2 = true) := ⟨box_of (qs_cut 12 (by decide +kernel) (by decide +kernel))⟩
-private def X459 : PLift (boxOK 6 4 2 1 = true) := ⟨box_of (qs_cut 13 (by decide +kernel) (by decide +kernel))⟩
-private def X460 : PLift (boxOK 6 5 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X461 : PLift (boxOK 7 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X462 : PLift (boxOK 7 1 1 2 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X463 : PLift (boxOK 7 1 1 3 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X464 : PLift (boxOK 7 1 1 4 = true) := ⟨box_of (qs_cut 6 (by decide +kernel) (by decide +kernel))⟩
-private def X465 : PLift (boxOK 7 1 2 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X466 : PLift (boxOK 7 1 2 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X467 : PLift (boxOK 7 1 2 3 = true) := ⟨box_of (qs_cut 7 (by decide +kernel) (by decide +kernel))⟩
-private def X468 : PLift (boxOK 7 1 3 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X469 : PLift (boxOK 7 1 3 2 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X470 : PLift (boxOK 7 1 4 1 = true) := ⟨box_of (qs_cut 9 (by decide +kernel) (by decide +kernel))⟩
-private def X471 : PLift (boxOK 7 2 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X472 : PLift (boxOK 7 2 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X473 : PLift (boxOK 7 2 1 3 = true) := ⟨box_of (qs_cut 11 (by decide +kernel) (by decide +kernel))⟩
-private def X474 : PLift (boxOK 7 2 2 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X475 : PLift (boxOK 7 2 2 2 = true) := ⟨box_of (qs_cut 12 (by decide +kernel) (by decide +kernel))⟩
-private def X476 : PLift (boxOK 7 2 3 1 = true) := ⟨box_of (qs_cut 13 (by decide +kernel) (by decide +kernel))⟩
-private def X477 : PLift (boxOK 7 3 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X478 : PLift (boxOK 7 3 1 2 = true) := ⟨box_of (qs_cut 16 (by decide +kernel) (by decide +kernel))⟩
-private def X479 : PLift (boxOK 7 3 2 1 = true) := ⟨box_of (qs_cut 18 (by decide +kernel) (by decide +kernel))⟩
-private def X480 : PLift (boxOK 7 4 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X481 : PLift (boxOK 7 5 1 1 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X482 : PLift (boxOK 8 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X483 : PLift (boxOK 8 1 1 2 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X484 : PLift (boxOK 8 1 1 3 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X485 : PLift (boxOK 8 1 2 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X486 : PLift (boxOK 8 1 2 2 = true) := ⟨box_of (qs_cutA 15 (by decide +kernel) (by decide +kernel))⟩
-private def X487 : PLift (boxOK 8 1 3 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X488 : PLift (boxOK 8 2 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X489 : PLift (boxOK 8 2 1 2 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X490 : PLift (boxOK 8 2 2 1 = true) := ⟨box_of (qs_cutA 19 (by decide +kernel) (by decide +kernel))⟩
-private def X491 : PLift (boxOK 8 3 1 1 = true) := ⟨box_of (qs_cutA 17 (by decide +kernel) (by decide +kernel))⟩
-private def X492 : PLift (boxOK 8 3 2 1 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X493 : PLift (boxOK 8 4 1 1 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X494 : PLift (boxOK 9 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X495 : PLift (boxOK 9 1 1 2 = true) := ⟨box_of (qs_cutA 12 (by decide +kernel) (by decide +kernel))⟩
-private def X496 : PLift (boxOK 9 1 2 1 = true) := ⟨box_of (qs_cutA 13 (by decide +kernel) (by decide +kernel))⟩
-private def X497 : PLift (boxOK 9 1 3 1 = true) := ⟨box_of (qs_cut 1 (by decide +kernel) (by decide +kernel))⟩
-private def X498 : PLift (boxOK 9 2 1 1 = true) := ⟨box_of (qs_cutA 16 (by decide +kernel) (by decide +kernel))⟩
-private def X499 : PLift (boxOK 9 2 1 2 = true) := ⟨box_of (qs_cut 3 (by decide +kernel) (by decide +kernel))⟩
-private def X500 : PLift (boxOK 9 2 2 1 = true) := ⟨box_of (qs_cut 4 (by decide +kernel) (by decide +kernel))⟩
-private def X501 : PLift (boxOK 9 3 1 1 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X502 : PLift (boxOK 10 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-private def X503 : PLift (boxOK 10 1 1 2 = true) := ⟨box_of (qs_cut 7 (by decide +kernel) (by decide +kernel))⟩
-private def X504 : PLift (boxOK 10 1 2 1 = true) := ⟨box_of (qs_cut 8 (by decide +kernel) (by decide +kernel))⟩
-private def X505 : PLift (boxOK 10 2 1 1 = true) := ⟨box_of (qs_cut 12 (by decide +kernel) (by decide +kernel))⟩
-private def X506 : PLift (boxOK 11 1 1 1 = true) := ⟨box_of (qs_cutA 11 (by decide +kernel) (by decide +kernel))⟩
-
-private def boxL : List ℕ → Bool
-  | [b1, b2, b3, b4] => boxOK b1 b2 b3 b4
-  | _ => false
-
-private def liveP : List ℕ → Bool
-  | [b1, b2, b3, b4] => decide (PF b1 b2 b3 b4 * 7284585 < 10 ^ 21) && !decide (2 * PF b1 b2 b3 b4 ≤ SF b1 b2 b3 b4)
-  | _ => false
-
-private def liveL0 : List (List ℕ) :=
-  [[1, 1, 1, 1], [1, 1, 1, 2], [1, 1, 1, 3], [1, 1, 1, 4], [1, 1, 1, 5], [1, 1, 1, 6], [1, 1, 1, 7], [1, 1, 1, 8], [1, 1, 2, 1], [1, 1, 2, 2], [1, 1, 2, 3], [1, 1, 2, 4], [1, 1, 2, 5], [1, 1, 2, 6], [1, 1, 2, 7], [1, 1, 3, 1], [1, 1, 3, 2], [1, 1, 3, 3], [1, 1, 3, 4], [1, 1, 3, 5], [1, 1, 3, 6], [1, 1, 4, 1], [1, 1, 4, 2], [1, 1, 4, 3], [1, 1, 4, 4], [1, 1, 4, 5], [1, 1, 5, 1], [1, 1, 5, 2], [1, 1, 5, 3], [1, 1, 5, 4], [1, 1, 6, 1], [1, 1, 6, 2], [1, 1, 6, 3], [1, 1, 7, 1], [1, 1, 7, 2], [1, 1, 8, 1], [1, 2, 1, 1], [1, 2, 1, 2], [1, 2, 1, 3], [1, 2, 1, 4]]
-
-private lemma LC0 : ∀ l ∈ liveL0, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X0.down, List.forall_mem_cons.mpr ⟨X1.down, List.forall_mem_cons.mpr ⟨X2.down, List.forall_mem_cons.mpr ⟨X3.down, List.forall_mem_cons.mpr ⟨X4.down, List.forall_mem_cons.mpr ⟨X5.down, List.forall_mem_cons.mpr ⟨X6.down, List.forall_mem_cons.mpr ⟨X7.down, List.forall_mem_cons.mpr ⟨X8.down, List.forall_mem_cons.mpr ⟨X9.down, List.forall_mem_cons.mpr ⟨X10.down, List.forall_mem_cons.mpr ⟨X11.down, List.forall_mem_cons.mpr ⟨X12.down, List.forall_mem_cons.mpr ⟨X13.down, List.forall_mem_cons.mpr ⟨X14.down, List.forall_mem_cons.mpr ⟨X15.down, List.forall_mem_cons.mpr ⟨X16.down, List.forall_mem_cons.mpr ⟨X17.down, List.forall_mem_cons.mpr ⟨X18.down, List.forall_mem_cons.mpr ⟨X19.down, List.forall_mem_cons.mpr ⟨X20.down, List.forall_mem_cons.mpr ⟨X21.down, List.forall_mem_cons.mpr ⟨X22.down, List.forall_mem_cons.mpr ⟨X23.down, List.forall_mem_cons.mpr ⟨X24.down, List.forall_mem_cons.mpr ⟨X25.down, List.forall_mem_cons.mpr ⟨X26.down, List.forall_mem_cons.mpr ⟨X27.down, List.forall_mem_cons.mpr ⟨X28.down, List.forall_mem_cons.mpr ⟨X29.down, List.forall_mem_cons.mpr ⟨X30.down, List.forall_mem_cons.mpr ⟨X31.down, List.forall_mem_cons.mpr ⟨X32.down, List.forall_mem_cons.mpr ⟨X33.down, List.forall_mem_cons.mpr ⟨X34.down, List.forall_mem_cons.mpr ⟨X35.down, List.forall_mem_cons.mpr ⟨X36.down, List.forall_mem_cons.mpr ⟨X37.down, List.forall_mem_cons.mpr ⟨X38.down, List.forall_mem_cons.mpr ⟨X39.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL1 : List (List ℕ) :=
-  [[1, 2, 1, 5], [1, 2, 1, 6], [1, 2, 1, 7], [1, 2, 2, 1], [1, 2, 2, 2], [1, 2, 2, 3], [1, 2, 2, 4], [1, 2, 2, 5], [1, 2, 2, 6], [1, 2, 3, 1], [1, 2, 3, 2], [1, 2, 3, 3], [1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 1], [1, 2, 4, 2], [1, 2, 4, 3], [1, 2, 4, 4], [1, 2, 5, 1], [1, 2, 5, 2], [1, 2, 5, 3], [1, 2, 6, 1], [1, 2, 6, 2], [1, 2, 7, 1], [1, 3, 1, 1], [1, 3, 1, 2], [1, 3, 1, 3], [1, 3, 1, 4], [1, 3, 1, 5], [1, 3, 1, 6], [1, 3, 2, 1], [1, 3, 2, 2], [1, 3, 2, 3], [1, 3, 2, 4], [1, 3, 2, 5], [1, 3, 3, 1], [1, 3, 3, 2], [1, 3, 3, 3], [1, 3, 3, 4], [1, 3, 4, 1]]
-
-private lemma LC1 : ∀ l ∈ liveL1, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X40.down, List.forall_mem_cons.mpr ⟨X41.down, List.forall_mem_cons.mpr ⟨X42.down, List.forall_mem_cons.mpr ⟨X43.down, List.forall_mem_cons.mpr ⟨X44.down, List.forall_mem_cons.mpr ⟨X45.down, List.forall_mem_cons.mpr ⟨X46.down, List.forall_mem_cons.mpr ⟨X47.down, List.forall_mem_cons.mpr ⟨X48.down, List.forall_mem_cons.mpr ⟨X49.down, List.forall_mem_cons.mpr ⟨X50.down, List.forall_mem_cons.mpr ⟨X51.down, List.forall_mem_cons.mpr ⟨X52.down, List.forall_mem_cons.mpr ⟨X53.down, List.forall_mem_cons.mpr ⟨X54.down, List.forall_mem_cons.mpr ⟨X55.down, List.forall_mem_cons.mpr ⟨X56.down, List.forall_mem_cons.mpr ⟨X57.down, List.forall_mem_cons.mpr ⟨X58.down, List.forall_mem_cons.mpr ⟨X59.down, List.forall_mem_cons.mpr ⟨X60.down, List.forall_mem_cons.mpr ⟨X61.down, List.forall_mem_cons.mpr ⟨X62.down, List.forall_mem_cons.mpr ⟨X63.down, List.forall_mem_cons.mpr ⟨X64.down, List.forall_mem_cons.mpr ⟨X65.down, List.forall_mem_cons.mpr ⟨X66.down, List.forall_mem_cons.mpr ⟨X67.down, List.forall_mem_cons.mpr ⟨X68.down, List.forall_mem_cons.mpr ⟨X69.down, List.forall_mem_cons.mpr ⟨X70.down, List.forall_mem_cons.mpr ⟨X71.down, List.forall_mem_cons.mpr ⟨X72.down, List.forall_mem_cons.mpr ⟨X73.down, List.forall_mem_cons.mpr ⟨X74.down, List.forall_mem_cons.mpr ⟨X75.down, List.forall_mem_cons.mpr ⟨X76.down, List.forall_mem_cons.mpr ⟨X77.down, List.forall_mem_cons.mpr ⟨X78.down, List.forall_mem_cons.mpr ⟨X79.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL2 : List (List ℕ) :=
-  [[1, 3, 4, 2], [1, 3, 4, 3], [1, 3, 5, 1], [1, 3, 5, 2], [1, 3, 6, 1], [1, 4, 1, 1], [1, 4, 1, 2], [1, 4, 1, 3], [1, 4, 1, 4], [1, 4, 1, 5], [1, 4, 2, 1], [1, 4, 2, 2], [1, 4, 2, 3], [1, 4, 2, 4], [1, 4, 3, 1], [1, 4, 3, 2], [1, 4, 3, 3], [1, 4, 4, 1], [1, 4, 4, 2], [1, 4, 5, 1], [1, 5, 1, 1], [1, 5, 1, 2], [1, 5, 1, 3], [1, 5, 1, 4], [1, 5, 2, 1], [1, 5, 2, 2], [1, 5, 2, 3], [1, 5, 2, 4], [1, 5, 3, 1], [1, 5, 3, 2], [1, 5, 3, 3], [1, 5, 4, 1], [1, 5, 4, 2], [1, 5, 5, 1], [1, 6, 1, 1], [1, 6, 1, 2], [1, 6, 1, 3], [1, 6, 1, 4], [1, 6, 2, 1], [1, 6, 2, 2]]
-
-private lemma LC2 : ∀ l ∈ liveL2, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X80.down, List.forall_mem_cons.mpr ⟨X81.down, List.forall_mem_cons.mpr ⟨X82.down, List.forall_mem_cons.mpr ⟨X83.down, List.forall_mem_cons.mpr ⟨X84.down, List.forall_mem_cons.mpr ⟨X85.down, List.forall_mem_cons.mpr ⟨X86.down, List.forall_mem_cons.mpr ⟨X87.down, List.forall_mem_cons.mpr ⟨X88.down, List.forall_mem_cons.mpr ⟨X89.down, List.forall_mem_cons.mpr ⟨X90.down, List.forall_mem_cons.mpr ⟨X91.down, List.forall_mem_cons.mpr ⟨X92.down, List.forall_mem_cons.mpr ⟨X93.down, List.forall_mem_cons.mpr ⟨X94.down, List.forall_mem_cons.mpr ⟨X95.down, List.forall_mem_cons.mpr ⟨X96.down, List.forall_mem_cons.mpr ⟨X97.down, List.forall_mem_cons.mpr ⟨X98.down, List.forall_mem_cons.mpr ⟨X99.down, List.forall_mem_cons.mpr ⟨X100.down, List.forall_mem_cons.mpr ⟨X101.down, List.forall_mem_cons.mpr ⟨X102.down, List.forall_mem_cons.mpr ⟨X103.down, List.forall_mem_cons.mpr ⟨X104.down, List.forall_mem_cons.mpr ⟨X105.down, List.forall_mem_cons.mpr ⟨X106.down, List.forall_mem_cons.mpr ⟨X107.down, List.forall_mem_cons.mpr ⟨X108.down, List.forall_mem_cons.mpr ⟨X109.down, List.forall_mem_cons.mpr ⟨X110.down, List.forall_mem_cons.mpr ⟨X111.down, List.forall_mem_cons.mpr ⟨X112.down, List.forall_mem_cons.mpr ⟨X113.down, List.forall_mem_cons.mpr ⟨X114.down, List.forall_mem_cons.mpr ⟨X115.down, List.forall_mem_cons.mpr ⟨X116.down, List.forall_mem_cons.mpr ⟨X117.down, List.forall_mem_cons.mpr ⟨X118.down, List.forall_mem_cons.mpr ⟨X119.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL3 : List (List ℕ) :=
-  [[1, 6, 2, 3], [1, 6, 3, 1], [1, 6, 3, 2], [1, 6, 4, 1], [1, 7, 1, 1], [1, 7, 1, 2], [1, 7, 1, 3], [1, 7, 2, 1], [1, 7, 2, 2], [1, 7, 3, 1], [1, 8, 1, 1], [1, 8, 1, 2], [1, 8, 2, 1], [1, 9, 1, 1]]
-
-private lemma LC3 : ∀ l ∈ liveL3, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X120.down, List.forall_mem_cons.mpr ⟨X121.down, List.forall_mem_cons.mpr ⟨X122.down, List.forall_mem_cons.mpr ⟨X123.down, List.forall_mem_cons.mpr ⟨X124.down, List.forall_mem_cons.mpr ⟨X125.down, List.forall_mem_cons.mpr ⟨X126.down, List.forall_mem_cons.mpr ⟨X127.down, List.forall_mem_cons.mpr ⟨X128.down, List.forall_mem_cons.mpr ⟨X129.down, List.forall_mem_cons.mpr ⟨X130.down, List.forall_mem_cons.mpr ⟨X131.down, List.forall_mem_cons.mpr ⟨X132.down, List.forall_mem_cons.mpr ⟨X133.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def allB1 : List (List ℕ) :=
-  (List.range' 1 9).flatMap (fun b2 => (List.range' 1 8).flatMap (fun b3 => (List.range' 1 8).map (fun b4 => [1, b2, b3, b4])))
-
-private def cover1 : PLift ((allB1).filter liveP = liveL0 ++ (liveL1 ++ (liveL2 ++ (liveL3)))) := ⟨by decide +kernel⟩
-
-private lemma boxv1 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 1 b2 b3 b4 < 2 * PF 1 b2 b3 b4) (hs : PF 1 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 1 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 9 := by
-    by_contra hc
-    have k1 : PF 1 10 1 1 ≤ PF 1 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 1 10 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 8 := by
-    by_contra hc
-    have k1 : PF 1 1 9 1 ≤ PF 1 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 1 1 9 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 8 := by
-    by_contra hc
-    have k1 : PF 1 1 1 9 ≤ PF 1 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 1 1 1 9 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [1, b2, b3, b4] ∈ allB1 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [1, b2, b3, b4] ∈ liveL0 ++ (liveL1 ++ (liveL2 ++ (liveL3))) := by
-    rw [← cover1.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC0 [1, b2, b3, b4] h
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC1 [1, b2, b3, b4] h
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC2 [1, b2, b3, b4] h
-  exact LC3 [1, b2, b3, b4] hlv
-
-private def liveL4 : List (List ℕ) :=
-  [[2, 1, 1, 1], [2, 1, 1, 2], [2, 1, 1, 3], [2, 1, 1, 4], [2, 1, 1, 5], [2, 1, 1, 6], [2, 1, 1, 7], [2, 1, 2, 1], [2, 1, 2, 2], [2, 1, 2, 3], [2, 1, 2, 4], [2, 1, 2, 5], [2, 1, 2, 6], [2, 1, 3, 1], [2, 1, 3, 2], [2, 1, 3, 3], [2, 1, 3, 4], [2, 1, 3, 5], [2, 1, 4, 1], [2, 1, 4, 2], [2, 1, 4, 3], [2, 1, 4, 4], [2, 1, 5, 1], [2, 1, 5, 2], [2, 1, 5, 3], [2, 1, 6, 1], [2, 1, 6, 2], [2, 1, 7, 1], [2, 2, 1, 1], [2, 2, 1, 2], [2, 2, 1, 3], [2, 2, 1, 4], [2, 2, 1, 5], [2, 2, 1, 6], [2, 2, 2, 1], [2, 2, 2, 2], [2, 2, 2, 3], [2, 2, 2, 4], [2, 2, 2, 5], [2, 2, 3, 1]]
-
-private lemma LC4 : ∀ l ∈ liveL4, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X134.down, List.forall_mem_cons.mpr ⟨X135.down, List.forall_mem_cons.mpr ⟨X136.down, List.forall_mem_cons.mpr ⟨X137.down, List.forall_mem_cons.mpr ⟨X138.down, List.forall_mem_cons.mpr ⟨X139.down, List.forall_mem_cons.mpr ⟨X140.down, List.forall_mem_cons.mpr ⟨X141.down, List.forall_mem_cons.mpr ⟨X142.down, List.forall_mem_cons.mpr ⟨X143.down, List.forall_mem_cons.mpr ⟨X144.down, List.forall_mem_cons.mpr ⟨X145.down, List.forall_mem_cons.mpr ⟨X146.down, List.forall_mem_cons.mpr ⟨X147.down, List.forall_mem_cons.mpr ⟨X148.down, List.forall_mem_cons.mpr ⟨X149.down, List.forall_mem_cons.mpr ⟨X150.down, List.forall_mem_cons.mpr ⟨X151.down, List.forall_mem_cons.mpr ⟨X152.down, List.forall_mem_cons.mpr ⟨X153.down, List.forall_mem_cons.mpr ⟨X154.down, List.forall_mem_cons.mpr ⟨X155.down, List.forall_mem_cons.mpr ⟨X156.down, List.forall_mem_cons.mpr ⟨X157.down, List.forall_mem_cons.mpr ⟨X158.down, List.forall_mem_cons.mpr ⟨X159.down, List.forall_mem_cons.mpr ⟨X160.down, List.forall_mem_cons.mpr ⟨X161.down, List.forall_mem_cons.mpr ⟨X162.down, List.forall_mem_cons.mpr ⟨X163.down, List.forall_mem_cons.mpr ⟨X164.down, List.forall_mem_cons.mpr ⟨X165.down, List.forall_mem_cons.mpr ⟨X166.down, List.forall_mem_cons.mpr ⟨X167.down, List.forall_mem_cons.mpr ⟨X168.down, List.forall_mem_cons.mpr ⟨X169.down, List.forall_mem_cons.mpr ⟨X170.down, List.forall_mem_cons.mpr ⟨X171.down, List.forall_mem_cons.mpr ⟨X172.down, List.forall_mem_cons.mpr ⟨X173.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL5 : List (List ℕ) :=
-  [[2, 2, 3, 2], [2, 2, 3, 3], [2, 2, 3, 4], [2, 2, 4, 1], [2, 2, 4, 2], [2, 2, 4, 3], [2, 2, 5, 1], [2, 2, 5, 2], [2, 2, 6, 1], [2, 3, 1, 1], [2, 3, 1, 2], [2, 3, 1, 3], [2, 3, 1, 4], [2, 3, 1, 5], [2, 3, 2, 1], [2, 3, 2, 2], [2, 3, 2, 3], [2, 3, 2, 4], [2, 3, 3, 1], [2, 3, 3, 2], [2, 3, 3, 3], [2, 3, 3, 4], [2, 3, 4, 1], [2, 3, 4, 2], [2, 3, 4, 3], [2, 3, 5, 1], [2, 3, 5, 2], [2, 3, 6, 1], [2, 4, 1, 1], [2, 4, 1, 2], [2, 4, 1, 3], [2, 4, 1, 4], [2, 4, 1, 5], [2, 4, 2, 1], [2, 4, 2, 2], [2, 4, 2, 3], [2, 4, 2, 4], [2, 4, 3, 1], [2, 4, 3, 2], [2, 4, 3, 3]]
-
-private lemma LC5 : ∀ l ∈ liveL5, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X174.down, List.forall_mem_cons.mpr ⟨X175.down, List.forall_mem_cons.mpr ⟨X176.down, List.forall_mem_cons.mpr ⟨X177.down, List.forall_mem_cons.mpr ⟨X178.down, List.forall_mem_cons.mpr ⟨X179.down, List.forall_mem_cons.mpr ⟨X180.down, List.forall_mem_cons.mpr ⟨X181.down, List.forall_mem_cons.mpr ⟨X182.down, List.forall_mem_cons.mpr ⟨X183.down, List.forall_mem_cons.mpr ⟨X184.down, List.forall_mem_cons.mpr ⟨X185.down, List.forall_mem_cons.mpr ⟨X186.down, List.forall_mem_cons.mpr ⟨X187.down, List.forall_mem_cons.mpr ⟨X188.down, List.forall_mem_cons.mpr ⟨X189.down, List.forall_mem_cons.mpr ⟨X190.down, List.forall_mem_cons.mpr ⟨X191.down, List.forall_mem_cons.mpr ⟨X192.down, List.forall_mem_cons.mpr ⟨X193.down, List.forall_mem_cons.mpr ⟨X194.down, List.forall_mem_cons.mpr ⟨X195.down, List.forall_mem_cons.mpr ⟨X196.down, List.forall_mem_cons.mpr ⟨X197.down, List.forall_mem_cons.mpr ⟨X198.down, List.forall_mem_cons.mpr ⟨X199.down, List.forall_mem_cons.mpr ⟨X200.down, List.forall_mem_cons.mpr ⟨X201.down, List.forall_mem_cons.mpr ⟨X202.down, List.forall_mem_cons.mpr ⟨X203.down, List.forall_mem_cons.mpr ⟨X204.down, List.forall_mem_cons.mpr ⟨X205.down, List.forall_mem_cons.mpr ⟨X206.down, List.forall_mem_cons.mpr ⟨X207.down, List.forall_mem_cons.mpr ⟨X208.down, List.forall_mem_cons.mpr ⟨X209.down, List.forall_mem_cons.mpr ⟨X210.down, List.forall_mem_cons.mpr ⟨X211.down, List.forall_mem_cons.mpr ⟨X212.down, List.forall_mem_cons.mpr ⟨X213.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL6 : List (List ℕ) :=
-  [[2, 4, 4, 1], [2, 4, 4, 2], [2, 4, 5, 1], [2, 5, 1, 1], [2, 5, 1, 2], [2, 5, 1, 3], [2, 5, 1, 4], [2, 5, 2, 1], [2, 5, 2, 2], [2, 5, 2, 3], [2, 5, 3, 1], [2, 5, 3, 2], [2, 5, 4, 1], [2, 6, 1, 1], [2, 6, 1, 2], [2, 6, 1, 3], [2, 6, 2, 1], [2, 6, 2, 2], [2, 6, 3, 1], [2, 7, 1, 1], [2, 7, 1, 2], [2, 7, 2, 1], [2, 8, 1, 1], [2, 9, 1, 1]]
-
-private lemma LC6 : ∀ l ∈ liveL6, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X214.down, List.forall_mem_cons.mpr ⟨X215.down, List.forall_mem_cons.mpr ⟨X216.down, List.forall_mem_cons.mpr ⟨X217.down, List.forall_mem_cons.mpr ⟨X218.down, List.forall_mem_cons.mpr ⟨X219.down, List.forall_mem_cons.mpr ⟨X220.down, List.forall_mem_cons.mpr ⟨X221.down, List.forall_mem_cons.mpr ⟨X222.down, List.forall_mem_cons.mpr ⟨X223.down, List.forall_mem_cons.mpr ⟨X224.down, List.forall_mem_cons.mpr ⟨X225.down, List.forall_mem_cons.mpr ⟨X226.down, List.forall_mem_cons.mpr ⟨X227.down, List.forall_mem_cons.mpr ⟨X228.down, List.forall_mem_cons.mpr ⟨X229.down, List.forall_mem_cons.mpr ⟨X230.down, List.forall_mem_cons.mpr ⟨X231.down, List.forall_mem_cons.mpr ⟨X232.down, List.forall_mem_cons.mpr ⟨X233.down, List.forall_mem_cons.mpr ⟨X234.down, List.forall_mem_cons.mpr ⟨X235.down, List.forall_mem_cons.mpr ⟨X236.down, List.forall_mem_cons.mpr ⟨X237.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def allB2 : List (List ℕ) :=
-  (List.range' 1 9).flatMap (fun b2 => (List.range' 1 7).flatMap (fun b3 => (List.range' 1 7).map (fun b4 => [2, b2, b3, b4])))
-
-private def cover2 : PLift ((allB2).filter liveP = liveL4 ++ (liveL5 ++ (liveL6))) := ⟨by decide +kernel⟩
-
-private lemma boxv2 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 2 b2 b3 b4 < 2 * PF 2 b2 b3 b4) (hs : PF 2 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 2 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 9 := by
-    by_contra hc
-    have k1 : PF 2 10 1 1 ≤ PF 2 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 2 10 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 7 := by
-    by_contra hc
-    have k1 : PF 2 1 8 1 ≤ PF 2 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 2 1 8 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 7 := by
-    by_contra hc
-    have k1 : PF 2 1 1 8 ≤ PF 2 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 2 1 1 8 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [2, b2, b3, b4] ∈ allB2 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [2, b2, b3, b4] ∈ liveL4 ++ (liveL5 ++ (liveL6)) := by
-    rw [← cover2.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC4 [2, b2, b3, b4] h
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC5 [2, b2, b3, b4] h
-  exact LC6 [2, b2, b3, b4] hlv
-
-private def liveL7 : List (List ℕ) :=
-  [[3, 1, 1, 1], [3, 1, 1, 2], [3, 1, 1, 3], [3, 1, 1, 4], [3, 1, 1, 5], [3, 1, 1, 6], [3, 1, 2, 1], [3, 1, 2, 2], [3, 1, 2, 3], [3, 1, 2, 4], [3, 1, 2, 5], [3, 1, 3, 1], [3, 1, 3, 2], [3, 1, 3, 3], [3, 1, 3, 4], [3, 1, 4, 1], [3, 1, 4, 2], [3, 1, 4, 3], [3, 1, 4, 4], [3, 1, 5, 1], [3, 1, 5, 2], [3, 1, 5, 3], [3, 1, 6, 1], [3, 1, 6, 2], [3, 1, 7, 1], [3, 2, 1, 1], [3, 2, 1, 2], [3, 2, 1, 3], [3, 2, 1, 4], [3, 2, 1, 5], [3, 2, 1, 6], [3, 2, 2, 1], [3, 2, 2, 2], [3, 2, 2, 3], [3, 2, 2, 4], [3, 2, 2, 5], [3, 2, 3, 1], [3, 2, 3, 2], [3, 2, 3, 3], [3, 2, 3, 4]]
-
-private lemma LC7 : ∀ l ∈ liveL7, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X238.down, List.forall_mem_cons.mpr ⟨X239.down, List.forall_mem_cons.mpr ⟨X240.down, List.forall_mem_cons.mpr ⟨X241.down, List.forall_mem_cons.mpr ⟨X242.down, List.forall_mem_cons.mpr ⟨X243.down, List.forall_mem_cons.mpr ⟨X244.down, List.forall_mem_cons.mpr ⟨X245.down, List.forall_mem_cons.mpr ⟨X246.down, List.forall_mem_cons.mpr ⟨X247.down, List.forall_mem_cons.mpr ⟨X248.down, List.forall_mem_cons.mpr ⟨X249.down, List.forall_mem_cons.mpr ⟨X250.down, List.forall_mem_cons.mpr ⟨X251.down, List.forall_mem_cons.mpr ⟨X252.down, List.forall_mem_cons.mpr ⟨X253.down, List.forall_mem_cons.mpr ⟨X254.down, List.forall_mem_cons.mpr ⟨X255.down, List.forall_mem_cons.mpr ⟨X256.down, List.forall_mem_cons.mpr ⟨X257.down, List.forall_mem_cons.mpr ⟨X258.down, List.forall_mem_cons.mpr ⟨X259.down, List.forall_mem_cons.mpr ⟨X260.down, List.forall_mem_cons.mpr ⟨X261.down, List.forall_mem_cons.mpr ⟨X262.down, List.forall_mem_cons.mpr ⟨X263.down, List.forall_mem_cons.mpr ⟨X264.down, List.forall_mem_cons.mpr ⟨X265.down, List.forall_mem_cons.mpr ⟨X266.down, List.forall_mem_cons.mpr ⟨X267.down, List.forall_mem_cons.mpr ⟨X268.down, List.forall_mem_cons.mpr ⟨X269.down, List.forall_mem_cons.mpr ⟨X270.down, List.forall_mem_cons.mpr ⟨X271.down, List.forall_mem_cons.mpr ⟨X272.down, List.forall_mem_cons.mpr ⟨X273.down, List.forall_mem_cons.mpr ⟨X274.down, List.forall_mem_cons.mpr ⟨X275.down, List.forall_mem_cons.mpr ⟨X276.down, List.forall_mem_cons.mpr ⟨X277.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL8 : List (List ℕ) :=
-  [[3, 2, 4, 1], [3, 2, 4, 2], [3, 2, 4, 3], [3, 2, 5, 1], [3, 2, 5, 2], [3, 2, 6, 1], [3, 3, 1, 1], [3, 3, 1, 2], [3, 3, 1, 3], [3, 3, 1, 4], [3, 3, 1, 5], [3, 3, 2, 1], [3, 3, 2, 2], [3, 3, 2, 3], [3, 3, 2, 4], [3, 3, 3, 1], [3, 3, 3, 2], [3, 3, 3, 3], [3, 3, 4, 1], [3, 3, 4, 2], [3, 3, 5, 1], [3, 4, 1, 1], [3, 4, 1, 2], [3, 4, 1, 3], [3, 4, 1, 4], [3, 4, 2, 1], [3, 4, 2, 2], [3, 4, 2, 3], [3, 4, 3, 1], [3, 4, 3, 2], [3, 4, 4, 1], [3, 5, 1, 1], [3, 5, 1, 2], [3, 5, 1, 3], [3, 5, 2, 1], [3, 5, 2, 2], [3, 5, 3, 1], [3, 6, 1, 1], [3, 6, 1, 2], [3, 6, 2, 1]]
-
-private lemma LC8 : ∀ l ∈ liveL8, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X278.down, List.forall_mem_cons.mpr ⟨X279.down, List.forall_mem_cons.mpr ⟨X280.down, List.forall_mem_cons.mpr ⟨X281.down, List.forall_mem_cons.mpr ⟨X282.down, List.forall_mem_cons.mpr ⟨X283.down, List.forall_mem_cons.mpr ⟨X284.down, List.forall_mem_cons.mpr ⟨X285.down, List.forall_mem_cons.mpr ⟨X286.down, List.forall_mem_cons.mpr ⟨X287.down, List.forall_mem_cons.mpr ⟨X288.down, List.forall_mem_cons.mpr ⟨X289.down, List.forall_mem_cons.mpr ⟨X290.down, List.forall_mem_cons.mpr ⟨X291.down, List.forall_mem_cons.mpr ⟨X292.down, List.forall_mem_cons.mpr ⟨X293.down, List.forall_mem_cons.mpr ⟨X294.down, List.forall_mem_cons.mpr ⟨X295.down, List.forall_mem_cons.mpr ⟨X296.down, List.forall_mem_cons.mpr ⟨X297.down, List.forall_mem_cons.mpr ⟨X298.down, List.forall_mem_cons.mpr ⟨X299.down, List.forall_mem_cons.mpr ⟨X300.down, List.forall_mem_cons.mpr ⟨X301.down, List.forall_mem_cons.mpr ⟨X302.down, List.forall_mem_cons.mpr ⟨X303.down, List.forall_mem_cons.mpr ⟨X304.down, List.forall_mem_cons.mpr ⟨X305.down, List.forall_mem_cons.mpr ⟨X306.down, List.forall_mem_cons.mpr ⟨X307.down, List.forall_mem_cons.mpr ⟨X308.down, List.forall_mem_cons.mpr ⟨X309.down, List.forall_mem_cons.mpr ⟨X310.down, List.forall_mem_cons.mpr ⟨X311.down, List.forall_mem_cons.mpr ⟨X312.down, List.forall_mem_cons.mpr ⟨X313.down, List.forall_mem_cons.mpr ⟨X314.down, List.forall_mem_cons.mpr ⟨X315.down, List.forall_mem_cons.mpr ⟨X316.down, List.forall_mem_cons.mpr ⟨X317.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL9 : List (List ℕ) :=
-  [[3, 7, 1, 1], [3, 7, 1, 2], [3, 7, 2, 1], [3, 8, 1, 1]]
-
-private lemma LC9 : ∀ l ∈ liveL9, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X318.down, List.forall_mem_cons.mpr ⟨X319.down, List.forall_mem_cons.mpr ⟨X320.down, List.forall_mem_cons.mpr ⟨X321.down, fun _ h => nomatch h⟩⟩⟩⟩
-
-private def allB3 : List (List ℕ) :=
-  (List.range' 1 8).flatMap (fun b2 => (List.range' 1 7).flatMap (fun b3 => (List.range' 1 6).map (fun b4 => [3, b2, b3, b4])))
-
-private def cover3 : PLift ((allB3).filter liveP = liveL7 ++ (liveL8 ++ (liveL9))) := ⟨by decide +kernel⟩
-
-private lemma boxv3 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 3 b2 b3 b4 < 2 * PF 3 b2 b3 b4) (hs : PF 3 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 3 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 8 := by
-    by_contra hc
-    have k1 : PF 3 9 1 1 ≤ PF 3 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 3 9 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 7 := by
-    by_contra hc
-    have k1 : PF 3 1 8 1 ≤ PF 3 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 3 1 8 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 6 := by
-    by_contra hc
-    have k1 : PF 3 1 1 7 ≤ PF 3 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 3 1 1 7 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [3, b2, b3, b4] ∈ allB3 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [3, b2, b3, b4] ∈ liveL7 ++ (liveL8 ++ (liveL9)) := by
-    rw [← cover3.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC7 [3, b2, b3, b4] h
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC8 [3, b2, b3, b4] h
-  exact LC9 [3, b2, b3, b4] hlv
-
-private def liveL10 : List (List ℕ) :=
-  [[4, 1, 1, 1], [4, 1, 1, 2], [4, 1, 1, 3], [4, 1, 1, 4], [4, 1, 1, 5], [4, 1, 1, 6], [4, 1, 2, 1], [4, 1, 2, 2], [4, 1, 2, 3], [4, 1, 2, 4], [4, 1, 2, 5], [4, 1, 3, 1], [4, 1, 3, 2], [4, 1, 3, 3], [4, 1, 3, 4], [4, 1, 4, 1], [4, 1, 4, 2], [4, 1, 4, 3], [4, 1, 5, 1], [4, 1, 5, 2], [4, 1, 6, 1], [4, 2, 1, 1], [4, 2, 1, 2], [4, 2, 1, 3], [4, 2, 1, 4], [4, 2, 1, 5], [4, 2, 2, 1], [4, 2, 2, 2], [4, 2, 2, 3], [4, 2, 2, 4], [4, 2, 3, 1], [4, 2, 3, 2], [4, 2, 3, 3], [4, 2, 4, 1], [4, 2, 4, 2], [4, 2, 5, 1], [4, 3, 1, 1], [4, 3, 1, 2], [4, 3, 1, 3], [4, 3, 1, 4]]
-
-private lemma LC10 : ∀ l ∈ liveL10, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X322.down, List.forall_mem_cons.mpr ⟨X323.down, List.forall_mem_cons.mpr ⟨X324.down, List.forall_mem_cons.mpr ⟨X325.down, List.forall_mem_cons.mpr ⟨X326.down, List.forall_mem_cons.mpr ⟨X327.down, List.forall_mem_cons.mpr ⟨X328.down, List.forall_mem_cons.mpr ⟨X329.down, List.forall_mem_cons.mpr ⟨X330.down, List.forall_mem_cons.mpr ⟨X331.down, List.forall_mem_cons.mpr ⟨X332.down, List.forall_mem_cons.mpr ⟨X333.down, List.forall_mem_cons.mpr ⟨X334.down, List.forall_mem_cons.mpr ⟨X335.down, List.forall_mem_cons.mpr ⟨X336.down, List.forall_mem_cons.mpr ⟨X337.down, List.forall_mem_cons.mpr ⟨X338.down, List.forall_mem_cons.mpr ⟨X339.down, List.forall_mem_cons.mpr ⟨X340.down, List.forall_mem_cons.mpr ⟨X341.down, List.forall_mem_cons.mpr ⟨X342.down, List.forall_mem_cons.mpr ⟨X343.down, List.forall_mem_cons.mpr ⟨X344.down, List.forall_mem_cons.mpr ⟨X345.down, List.forall_mem_cons.mpr ⟨X346.down, List.forall_mem_cons.mpr ⟨X347.down, List.forall_mem_cons.mpr ⟨X348.down, List.forall_mem_cons.mpr ⟨X349.down, List.forall_mem_cons.mpr ⟨X350.down, List.forall_mem_cons.mpr ⟨X351.down, List.forall_mem_cons.mpr ⟨X352.down, List.forall_mem_cons.mpr ⟨X353.down, List.forall_mem_cons.mpr ⟨X354.down, List.forall_mem_cons.mpr ⟨X355.down, List.forall_mem_cons.mpr ⟨X356.down, List.forall_mem_cons.mpr ⟨X357.down, List.forall_mem_cons.mpr ⟨X358.down, List.forall_mem_cons.mpr ⟨X359.down, List.forall_mem_cons.mpr ⟨X360.down, List.forall_mem_cons.mpr ⟨X361.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL11 : List (List ℕ) :=
-  [[4, 3, 2, 1], [4, 3, 2, 2], [4, 3, 2, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 4, 1], [4, 4, 1, 1], [4, 4, 1, 2], [4, 4, 1, 3], [4, 4, 2, 1], [4, 4, 2, 2], [4, 4, 3, 1], [4, 5, 1, 1], [4, 5, 1, 2], [4, 5, 1, 3], [4, 5, 2, 1], [4, 5, 2, 2], [4, 5, 3, 1], [4, 6, 1, 1], [4, 6, 1, 2], [4, 6, 2, 1], [4, 7, 1, 1]]
-
-private lemma LC11 : ∀ l ∈ liveL11, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X362.down, List.forall_mem_cons.mpr ⟨X363.down, List.forall_mem_cons.mpr ⟨X364.down, List.forall_mem_cons.mpr ⟨X365.down, List.forall_mem_cons.mpr ⟨X366.down, List.forall_mem_cons.mpr ⟨X367.down, List.forall_mem_cons.mpr ⟨X368.down, List.forall_mem_cons.mpr ⟨X369.down, List.forall_mem_cons.mpr ⟨X370.down, List.forall_mem_cons.mpr ⟨X371.down, List.forall_mem_cons.mpr ⟨X372.down, List.forall_mem_cons.mpr ⟨X373.down, List.forall_mem_cons.mpr ⟨X374.down, List.forall_mem_cons.mpr ⟨X375.down, List.forall_mem_cons.mpr ⟨X376.down, List.forall_mem_cons.mpr ⟨X377.down, List.forall_mem_cons.mpr ⟨X378.down, List.forall_mem_cons.mpr ⟨X379.down, List.forall_mem_cons.mpr ⟨X380.down, List.forall_mem_cons.mpr ⟨X381.down, List.forall_mem_cons.mpr ⟨X382.down, List.forall_mem_cons.mpr ⟨X383.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def allB4 : List (List ℕ) :=
-  (List.range' 1 7).flatMap (fun b2 => (List.range' 1 6).flatMap (fun b3 => (List.range' 1 6).map (fun b4 => [4, b2, b3, b4])))
-
-private def cover4 : PLift ((allB4).filter liveP = liveL10 ++ (liveL11)) := ⟨by decide +kernel⟩
-
-private lemma boxv4 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 4 b2 b3 b4 < 2 * PF 4 b2 b3 b4) (hs : PF 4 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 4 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 7 := by
-    by_contra hc
-    have k1 : PF 4 8 1 1 ≤ PF 4 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 4 8 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 6 := by
-    by_contra hc
-    have k1 : PF 4 1 7 1 ≤ PF 4 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 4 1 7 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 6 := by
-    by_contra hc
-    have k1 : PF 4 1 1 7 ≤ PF 4 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 4 1 1 7 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [4, b2, b3, b4] ∈ allB4 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [4, b2, b3, b4] ∈ liveL10 ++ (liveL11) := by
-    rw [← cover4.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC10 [4, b2, b3, b4] h
-  exact LC11 [4, b2, b3, b4] hlv
-
-private def liveL12 : List (List ℕ) :=
-  [[5, 1, 1, 1], [5, 1, 1, 2], [5, 1, 1, 3], [5, 1, 1, 4], [5, 1, 1, 5], [5, 1, 2, 1], [5, 1, 2, 2], [5, 1, 2, 3], [5, 1, 2, 4], [5, 1, 3, 1], [5, 1, 3, 2], [5, 1, 3, 3], [5, 1, 4, 1], [5, 1, 4, 2], [5, 1, 5, 1], [5, 2, 1, 1], [5, 2, 1, 2], [5, 2, 1, 3], [5, 2, 1, 4], [5, 2, 2, 1], [5, 2, 2, 2], [5, 2, 2, 3], [5, 2, 3, 1], [5, 2, 3, 2], [5, 2, 4, 1], [5, 3, 1, 1], [5, 3, 1, 2], [5, 3, 1, 3], [5, 3, 2, 1], [5, 3, 2, 2], [5, 3, 2, 3], [5, 3, 3, 1], [5, 3, 3, 2], [5, 3, 4, 1], [5, 4, 1, 1], [5, 4, 1, 2], [5, 4, 1, 3], [5, 4, 2, 1], [5, 4, 2, 2], [5, 4, 3, 1]]
-
-private lemma LC12 : ∀ l ∈ liveL12, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X384.down, List.forall_mem_cons.mpr ⟨X385.down, List.forall_mem_cons.mpr ⟨X386.down, List.forall_mem_cons.mpr ⟨X387.down, List.forall_mem_cons.mpr ⟨X388.down, List.forall_mem_cons.mpr ⟨X389.down, List.forall_mem_cons.mpr ⟨X390.down, List.forall_mem_cons.mpr ⟨X391.down, List.forall_mem_cons.mpr ⟨X392.down, List.forall_mem_cons.mpr ⟨X393.down, List.forall_mem_cons.mpr ⟨X394.down, List.forall_mem_cons.mpr ⟨X395.down, List.forall_mem_cons.mpr ⟨X396.down, List.forall_mem_cons.mpr ⟨X397.down, List.forall_mem_cons.mpr ⟨X398.down, List.forall_mem_cons.mpr ⟨X399.down, List.forall_mem_cons.mpr ⟨X400.down, List.forall_mem_cons.mpr ⟨X401.down, List.forall_mem_cons.mpr ⟨X402.down, List.forall_mem_cons.mpr ⟨X403.down, List.forall_mem_cons.mpr ⟨X404.down, List.forall_mem_cons.mpr ⟨X405.down, List.forall_mem_cons.mpr ⟨X406.down, List.forall_mem_cons.mpr ⟨X407.down, List.forall_mem_cons.mpr ⟨X408.down, List.forall_mem_cons.mpr ⟨X409.down, List.forall_mem_cons.mpr ⟨X410.down, List.forall_mem_cons.mpr ⟨X411.down, List.forall_mem_cons.mpr ⟨X412.down, List.forall_mem_cons.mpr ⟨X413.down, List.forall_mem_cons.mpr ⟨X414.down, List.forall_mem_cons.mpr ⟨X415.down, List.forall_mem_cons.mpr ⟨X416.down, List.forall_mem_cons.mpr ⟨X417.down, List.forall_mem_cons.mpr ⟨X418.down, List.forall_mem_cons.mpr ⟨X419.down, List.forall_mem_cons.mpr ⟨X420.down, List.forall_mem_cons.mpr ⟨X421.down, List.forall_mem_cons.mpr ⟨X422.down, List.forall_mem_cons.mpr ⟨X423.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def liveL13 : List (List ℕ) :=
-  [[5, 5, 1, 1], [5, 5, 1, 2], [5, 5, 2, 1], [5, 6, 1, 1]]
-
-private lemma LC13 : ∀ l ∈ liveL13, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X424.down, List.forall_mem_cons.mpr ⟨X425.down, List.forall_mem_cons.mpr ⟨X426.down, List.forall_mem_cons.mpr ⟨X427.down, fun _ h => nomatch h⟩⟩⟩⟩
-
-private def allB5 : List (List ℕ) :=
-  (List.range' 1 6).flatMap (fun b2 => (List.range' 1 5).flatMap (fun b3 => (List.range' 1 5).map (fun b4 => [5, b2, b3, b4])))
-
-private def cover5 : PLift ((allB5).filter liveP = liveL12 ++ (liveL13)) := ⟨by decide +kernel⟩
-
-private lemma boxv5 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 5 b2 b3 b4 < 2 * PF 5 b2 b3 b4) (hs : PF 5 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 5 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 6 := by
-    by_contra hc
-    have k1 : PF 5 7 1 1 ≤ PF 5 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 5 7 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 5 := by
-    by_contra hc
-    have k1 : PF 5 1 6 1 ≤ PF 5 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 5 1 6 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 5 := by
-    by_contra hc
-    have k1 : PF 5 1 1 6 ≤ PF 5 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 5 1 1 6 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [5, b2, b3, b4] ∈ allB5 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [5, b2, b3, b4] ∈ liveL12 ++ (liveL13) := by
-    rw [← cover5.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  rcases List.mem_append.mp hlv with h | hlv
-  · exact LC12 [5, b2, b3, b4] h
-  exact LC13 [5, b2, b3, b4] hlv
-
-private def liveL14 : List (List ℕ) :=
-  [[6, 1, 1, 1], [6, 1, 1, 2], [6, 1, 1, 3], [6, 1, 1, 4], [6, 1, 2, 1], [6, 1, 2, 2], [6, 1, 2, 3], [6, 1, 3, 1], [6, 1, 3, 2], [6, 1, 3, 3], [6, 1, 4, 1], [6, 1, 4, 2], [6, 1, 5, 1], [6, 2, 1, 1], [6, 2, 1, 2], [6, 2, 1, 3], [6, 2, 1, 4], [6, 2, 2, 1], [6, 2, 2, 2], [6, 2, 2, 3], [6, 2, 3, 1], [6, 2, 3, 2], [6, 2, 4, 1], [6, 3, 1, 1], [6, 3, 1, 2], [6, 3, 1, 3], [6, 3, 2, 1], [6, 3, 2, 2], [6, 3, 3, 1], [6, 4, 1, 1], [6, 4, 1, 2], [6, 4, 2, 1], [6, 5, 1, 1]]
-
-private lemma LC14 : ∀ l ∈ liveL14, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X428.down, List.forall_mem_cons.mpr ⟨X429.down, List.forall_mem_cons.mpr ⟨X430.down, List.forall_mem_cons.mpr ⟨X431.down, List.forall_mem_cons.mpr ⟨X432.down, List.forall_mem_cons.mpr ⟨X433.down, List.forall_mem_cons.mpr ⟨X434.down, List.forall_mem_cons.mpr ⟨X435.down, List.forall_mem_cons.mpr ⟨X436.down, List.forall_mem_cons.mpr ⟨X437.down, List.forall_mem_cons.mpr ⟨X438.down, List.forall_mem_cons.mpr ⟨X439.down, List.forall_mem_cons.mpr ⟨X440.down, List.forall_mem_cons.mpr ⟨X441.down, List.forall_mem_cons.mpr ⟨X442.down, List.forall_mem_cons.mpr ⟨X443.down, List.forall_mem_cons.mpr ⟨X444.down, List.forall_mem_cons.mpr ⟨X445.down, List.forall_mem_cons.mpr ⟨X446.down, List.forall_mem_cons.mpr ⟨X447.down, List.forall_mem_cons.mpr ⟨X448.down, List.forall_mem_cons.mpr ⟨X449.down, List.forall_mem_cons.mpr ⟨X450.down, List.forall_mem_cons.mpr ⟨X451.down, List.forall_mem_cons.mpr ⟨X452.down, List.forall_mem_cons.mpr ⟨X453.down, List.forall_mem_cons.mpr ⟨X454.down, List.forall_mem_cons.mpr ⟨X455.down, List.forall_mem_cons.mpr ⟨X456.down, List.forall_mem_cons.mpr ⟨X457.down, List.forall_mem_cons.mpr ⟨X458.down, List.forall_mem_cons.mpr ⟨X459.down, List.forall_mem_cons.mpr ⟨X460.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def allB6 : List (List ℕ) :=
-  (List.range' 1 5).flatMap (fun b2 => (List.range' 1 5).flatMap (fun b3 => (List.range' 1 4).map (fun b4 => [6, b2, b3, b4])))
-
-private def cover6 : PLift ((allB6).filter liveP = liveL14) := ⟨by decide +kernel⟩
-
-private lemma boxv6 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 6 b2 b3 b4 < 2 * PF 6 b2 b3 b4) (hs : PF 6 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 6 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 5 := by
-    by_contra hc
-    have k1 : PF 6 6 1 1 ≤ PF 6 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 6 6 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 5 := by
-    by_contra hc
-    have k1 : PF 6 1 6 1 ≤ PF 6 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 6 1 6 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 4 := by
-    by_contra hc
-    have k1 : PF 6 1 1 5 ≤ PF 6 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 6 1 1 5 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [6, b2, b3, b4] ∈ allB6 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [6, b2, b3, b4] ∈ liveL14 := by
-    rw [← cover6.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  exact LC14 [6, b2, b3, b4] hlv
-
-private def liveL15 : List (List ℕ) :=
-  [[7, 1, 1, 1], [7, 1, 1, 2], [7, 1, 1, 3], [7, 1, 1, 4], [7, 1, 2, 1], [7, 1, 2, 2], [7, 1, 2, 3], [7, 1, 3, 1], [7, 1, 3, 2], [7, 1, 4, 1], [7, 2, 1, 1], [7, 2, 1, 2], [7, 2, 1, 3], [7, 2, 2, 1], [7, 2, 2, 2], [7, 2, 3, 1], [7, 3, 1, 1], [7, 3, 1, 2], [7, 3, 2, 1], [7, 4, 1, 1], [7, 5, 1, 1]]
-
-private lemma LC15 : ∀ l ∈ liveL15, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X461.down, List.forall_mem_cons.mpr ⟨X462.down, List.forall_mem_cons.mpr ⟨X463.down, List.forall_mem_cons.mpr ⟨X464.down, List.forall_mem_cons.mpr ⟨X465.down, List.forall_mem_cons.mpr ⟨X466.down, List.forall_mem_cons.mpr ⟨X467.down, List.forall_mem_cons.mpr ⟨X468.down, List.forall_mem_cons.mpr ⟨X469.down, List.forall_mem_cons.mpr ⟨X470.down, List.forall_mem_cons.mpr ⟨X471.down, List.forall_mem_cons.mpr ⟨X472.down, List.forall_mem_cons.mpr ⟨X473.down, List.forall_mem_cons.mpr ⟨X474.down, List.forall_mem_cons.mpr ⟨X475.down, List.forall_mem_cons.mpr ⟨X476.down, List.forall_mem_cons.mpr ⟨X477.down, List.forall_mem_cons.mpr ⟨X478.down, List.forall_mem_cons.mpr ⟨X479.down, List.forall_mem_cons.mpr ⟨X480.down, List.forall_mem_cons.mpr ⟨X481.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def allB7 : List (List ℕ) :=
-  (List.range' 1 5).flatMap (fun b2 => (List.range' 1 4).flatMap (fun b3 => (List.range' 1 4).map (fun b4 => [7, b2, b3, b4])))
-
-private def cover7 : PLift ((allB7).filter liveP = liveL15) := ⟨by decide +kernel⟩
-
-private lemma boxv7 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 7 b2 b3 b4 < 2 * PF 7 b2 b3 b4) (hs : PF 7 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 7 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 5 := by
-    by_contra hc
-    have k1 : PF 7 6 1 1 ≤ PF 7 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 7 6 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 4 := by
-    by_contra hc
-    have k1 : PF 7 1 5 1 ≤ PF 7 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 7 1 5 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 4 := by
-    by_contra hc
-    have k1 : PF 7 1 1 5 ≤ PF 7 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 7 1 1 5 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [7, b2, b3, b4] ∈ allB7 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [7, b2, b3, b4] ∈ liveL15 := by
-    rw [← cover7.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  exact LC15 [7, b2, b3, b4] hlv
-
-private def liveL16 : List (List ℕ) :=
-  [[8, 1, 1, 1], [8, 1, 1, 2], [8, 1, 1, 3], [8, 1, 2, 1], [8, 1, 2, 2], [8, 1, 3, 1], [8, 2, 1, 1], [8, 2, 1, 2], [8, 2, 2, 1], [8, 3, 1, 1], [8, 3, 2, 1], [8, 4, 1, 1]]
-
-private lemma LC16 : ∀ l ∈ liveL16, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X482.down, List.forall_mem_cons.mpr ⟨X483.down, List.forall_mem_cons.mpr ⟨X484.down, List.forall_mem_cons.mpr ⟨X485.down, List.forall_mem_cons.mpr ⟨X486.down, List.forall_mem_cons.mpr ⟨X487.down, List.forall_mem_cons.mpr ⟨X488.down, List.forall_mem_cons.mpr ⟨X489.down, List.forall_mem_cons.mpr ⟨X490.down, List.forall_mem_cons.mpr ⟨X491.down, List.forall_mem_cons.mpr ⟨X492.down, List.forall_mem_cons.mpr ⟨X493.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def allB8 : List (List ℕ) :=
-  (List.range' 1 4).flatMap (fun b2 => (List.range' 1 3).flatMap (fun b3 => (List.range' 1 3).map (fun b4 => [8, b2, b3, b4])))
-
-private def cover8 : PLift ((allB8).filter liveP = liveL16) := ⟨by decide +kernel⟩
-
-private lemma boxv8 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 8 b2 b3 b4 < 2 * PF 8 b2 b3 b4) (hs : PF 8 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 8 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 4 := by
-    by_contra hc
-    have k1 : PF 8 5 1 1 ≤ PF 8 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 8 5 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 3 := by
-    by_contra hc
-    have k1 : PF 8 1 4 1 ≤ PF 8 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 8 1 4 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 3 := by
-    by_contra hc
-    have k1 : PF 8 1 1 4 ≤ PF 8 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 8 1 1 4 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [8, b2, b3, b4] ∈ allB8 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [8, b2, b3, b4] ∈ liveL16 := by
-    rw [← cover8.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  exact LC16 [8, b2, b3, b4] hlv
-
-private def liveL17 : List (List ℕ) :=
-  [[9, 1, 1, 1], [9, 1, 1, 2], [9, 1, 2, 1], [9, 1, 3, 1], [9, 2, 1, 1], [9, 2, 1, 2], [9, 2, 2, 1], [9, 3, 1, 1]]
-
-private lemma LC17 : ∀ l ∈ liveL17, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X494.down, List.forall_mem_cons.mpr ⟨X495.down, List.forall_mem_cons.mpr ⟨X496.down, List.forall_mem_cons.mpr ⟨X497.down, List.forall_mem_cons.mpr ⟨X498.down, List.forall_mem_cons.mpr ⟨X499.down, List.forall_mem_cons.mpr ⟨X500.down, List.forall_mem_cons.mpr ⟨X501.down, fun _ h => nomatch h⟩⟩⟩⟩⟩⟩⟩⟩
-
-private def allB9 : List (List ℕ) :=
-  (List.range' 1 3).flatMap (fun b2 => (List.range' 1 3).flatMap (fun b3 => (List.range' 1 2).map (fun b4 => [9, b2, b3, b4])))
-
-private def cover9 : PLift ((allB9).filter liveP = liveL17) := ⟨by decide +kernel⟩
-
-private lemma boxv9 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 9 b2 b3 b4 < 2 * PF 9 b2 b3 b4) (hs : PF 9 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 9 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 3 := by
-    by_contra hc
-    have k1 : PF 9 4 1 1 ≤ PF 9 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 9 4 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 3 := by
-    by_contra hc
-    have k1 : PF 9 1 4 1 ≤ PF 9 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 9 1 4 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 2 := by
-    by_contra hc
-    have k1 : PF 9 1 1 3 ≤ PF 9 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 9 1 1 3 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [9, b2, b3, b4] ∈ allB9 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [9, b2, b3, b4] ∈ liveL17 := by
-    rw [← cover9.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  exact LC17 [9, b2, b3, b4] hlv
-
-private def liveL18 : List (List ℕ) :=
-  [[10, 1, 1, 1], [10, 1, 1, 2], [10, 1, 2, 1], [10, 2, 1, 1]]
-
-private lemma LC18 : ∀ l ∈ liveL18, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X502.down, List.forall_mem_cons.mpr ⟨X503.down, List.forall_mem_cons.mpr ⟨X504.down, List.forall_mem_cons.mpr ⟨X505.down, fun _ h => nomatch h⟩⟩⟩⟩
-
-private def allB10 : List (List ℕ) :=
-  (List.range' 1 2).flatMap (fun b2 => (List.range' 1 2).flatMap (fun b3 => (List.range' 1 2).map (fun b4 => [10, b2, b3, b4])))
-
-private def cover10 : PLift ((allB10).filter liveP = liveL18) := ⟨by decide +kernel⟩
-
-private lemma boxv10 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 10 b2 b3 b4 < 2 * PF 10 b2 b3 b4) (hs : PF 10 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 10 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 2 := by
-    by_contra hc
-    have k1 : PF 10 3 1 1 ≤ PF 10 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 10 3 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 2 := by
-    by_contra hc
-    have k1 : PF 10 1 3 1 ≤ PF 10 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 10 1 3 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 2 := by
-    by_contra hc
-    have k1 : PF 10 1 1 3 ≤ PF 10 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 10 1 1 3 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [10, b2, b3, b4] ∈ allB10 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [10, b2, b3, b4] ∈ liveL18 := by
-    rw [← cover10.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  exact LC18 [10, b2, b3, b4] hlv
-
-private def liveL19 : List (List ℕ) :=
-  [[11, 1, 1, 1]]
-
-private lemma LC19 : ∀ l ∈ liveL19, boxL l = true :=
-  List.forall_mem_cons.mpr ⟨X506.down, fun _ h => nomatch h⟩
-
-private def allB11 : List (List ℕ) :=
-  (List.range' 1 1).flatMap (fun b2 => (List.range' 1 1).flatMap (fun b3 => (List.range' 1 1).map (fun b4 => [11, b2, b3, b4])))
-
-private def cover11 : PLift ((allB11).filter liveP = liveL19) := ⟨by decide +kernel⟩
-
-private lemma boxv11 {b2 b3 b4 : ℕ} (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hna : SF 11 b2 b3 b4 < 2 * PF 11 b2 b3 b4) (hs : PF 11 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK 11 b2 b3 b4 = true := by
-  have u2 : b2 ≤ 1 := by
-    by_contra hc
-    have k1 : PF 11 2 1 1 ≤ PF 11 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 11 2 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u3 : b3 ≤ 1 := by
-    by_contra hc
-    have k1 : PF 11 1 2 1 ≤ PF 11 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 11 1 2 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have u4 : b4 ≤ 1 := by
-    by_contra hc
-    have k1 : PF 11 1 1 2 ≤ PF 11 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 11 1 1 2 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  have hm : [11, b2, b3, b4] ∈ allB11 := List.mem_flatMap.mpr ⟨b2, List.mem_range'_1.mpr ⟨hb2, by omega⟩, List.mem_flatMap.mpr ⟨b3, List.mem_range'_1.mpr ⟨hb3, by omega⟩, List.mem_map.mpr ⟨b4, List.mem_range'_1.mpr ⟨hb4, by omega⟩, rfl⟩⟩⟩
-  have hlv : [11, b2, b3, b4] ∈ liveL19 := by
-    rw [← cover11.down]
-    refine List.mem_filter.mpr ⟨hm, ?_⟩
-    simp only [liveP, decide_eq_true hs, decide_eq_false (Nat.not_le.mpr hna), Bool.not_false, Bool.and_self]
-  exact LC19 [11, b2, b3, b4] hlv
-
-private lemma box_all {b1 b2 b3 b4 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4) (hs : PF b1 b2 b3 b4 * 7284585 < 10 ^ 21) : boxOK b1 b2 b3 b4 = true := by
-  have u1 : b1 ≤ 11 := by
-    by_contra hc
-    have k1 : PF 12 1 1 1 ≤ PF b1 b2 b3 b4 := by unfold PF; gcongr; all_goals omega
-    have k2 : 10 ^ 21 ≤ PF 12 1 1 1 * 7284585 := by norm_num [PF]
-    have k3 := Nat.mul_le_mul_right 7284585 k1
-    omega
-  rcases Nat.lt_or_ge (SF b1 b2 b3 b4) (2 * PF b1 b2 b3 b4) with hna | hab
-  · interval_cases b1
-    · exact boxv1 hb2 hb3 hb4 hna hs
-    · exact boxv2 hb2 hb3 hb4 hna hs
-    · exact boxv3 hb2 hb3 hb4 hna hs
-    · exact boxv4 hb2 hb3 hb4 hna hs
-    · exact boxv5 hb2 hb3 hb4 hna hs
-    · exact boxv6 hb2 hb3 hb4 hna hs
-    · exact boxv7 hb2 hb3 hb4 hna hs
-    · exact boxv8 hb2 hb3 hb4 hna hs
-    · exact boxv9 hb2 hb3 hb4 hna hs
-    · exact boxv10 hb2 hb3 hb4 hna hs
-    · exact boxv11 hb2 hb3 hb4 hna hs
-  · simp only [boxOK, decide_eq_true hab, Bool.or_true, Bool.true_or]
-
-private lemma qs_dec {b1 b2 b3 b4 q e : ℕ} (h : qsOK b1 b2 b3 b4 = true) (hq : q.Prime) (hlo : 49 ≤ q) (hodd : q % 2 = 1)
-    (he : 0 < e) (hs : PF b1 b2 b3 b4 * q ^ e * RQ q < 10 ^ 21) (hP : 74613 ≤ PF b1 b2 b3 b4) : caseOK b1 b2 b3 b4 q e = true := by
-  have k0 : q ≤ q ^ e := Nat.le_self_pow he.ne' q
-  have hqhi : q ≤ 10756 := by
-    by_contra hc
-    have k1 : 10757 * RQ 10757 ≤ q * RQ q := Nat.mul_le_mul (by omega) (RQ_mono (by omega))
-    have k3 : 74613 * (q * RQ q) ≤ PF b1 b2 b3 b4 * q ^ e * RQ q := by
-      calc 74613 * (q * RQ q) = 74613 * q * RQ q := by ring
-        _ ≤ PF b1 b2 b3 b4 * q ^ e * RQ q := Nat.mul_le_mul_right _ (Nat.mul_le_mul hP k0)
-    have k4 : 10 ^ 21 ≤ 74613 * (10757 * RQ 10757) := by norm_num [RQ]
-    have k5 := Nat.mul_le_mul_left 74613 k1
-    omega
-  have heq : e ≤ 6 := by
-    by_contra hc
-    have k1 : 49 ^ 7 ≤ q ^ e := (Nat.pow_le_pow_left hlo _).trans (Nat.pow_le_pow_right (by omega) (by omega))
-    have k2 : 74613 * 49 ^ 7 * RQ 49 ≤ PF b1 b2 b3 b4 * q ^ e * RQ q :=
-      Nat.mul_le_mul (Nat.mul_le_mul hP k1) (RQ_mono hlo)
-    have k4 : 10 ^ 21 ≤ 74613 * 49 ^ 7 * RQ 49 := by norm_num [RQ]
-    omega
-  have hmem : q ∈ List.range' 49 5354 2 := List.mem_range'.mpr ⟨(q - 49) / 2, by omega, by omega⟩
-  have h1 := List.all_eq_true.mp h q hmem
-  have h2 : smallDiv q = false := smallDiv_false hq
-  simp only [h2, Bool.false_or] at h1
-  exact List.all_eq_true.mp h1 e (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
-
-private lemma case_dec {b1 b2 b3 b4 q e : ℕ} (h : caseOK b1 b2 b3 b4 q e = true) (hs : PF b1 b2 b3 b4 * q ^ e * RQ q < 10 ^ 21)
-    (hc : covB b1 b2 b3 b4 q = false) :
-    ((14 ≤ Nat.gcd (SF b1 b2 b3 b4 * sigmaPE q e) (2 * (PF b1 b2 b3 b4 * q ^ e)) ∧
-      holesOK (Nat.gcd (SF b1 b2 b3 b4 * sigmaPE q e) (2 * (PF b1 b2 b3 b4 * q ^ e))) = true) ∨
-    gBB 2 (q + 2) ((10 ^ 21 - 1) / (PF b1 b2 b3 b4 * q ^ e)) (SF b1 b2 b3 b4 * sigmaPE q e) (PF b1 b2 b3 b4 * q ^ e) = true) ∨ SF b1 b2 b3 b4 * tN q 3 ≤ 2 * PF b1 b2 b3 b4 * tD q 3 := by
-  unfold caseOK at h
-  rw [hc, decide_eq_true hs] at h
-  simpa only [Bool.not_true, Bool.false_or, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] using h
-
-private lemma box_dec {b1 b2 b3 b4 : ℕ} (h : boxOK b1 b2 b3 b4 = true) (hs : PF b1 b2 b3 b4 * 7284585 < 10 ^ 21) :
-    2 * PF b1 b2 b3 b4 ≤ SF b1 b2 b3 b4 ∨ qsOK b1 b2 b3 b4 = true := by
-  unfold boxOK at h
-  rw [decide_eq_true hs] at h
-  simpa only [Bool.not_true, Bool.false_or, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] using h
-
-private lemma mainC {b1 b2 b3 b4 q1 q2 q3 q4 f1 f2 f3 f4 : ℕ} (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (hb3 : 1 ≤ b3) (hb4 : 1 ≤ b4)
-    (hp1 : q1.Prime) (hp2 : q2.Prime) (hp3 : q3.Prime) (hp4 : q4.Prime)
-    (l1 : 49 ≤ q1) (hc2 : q1 + 2 ≤ q2) (hc3 : q2 + 2 ≤ q3) (hc4 : q3 + 2 ≤ q4)
-    (hf1 : 0 < f1) (hf2 : 0 < f2) (hf3 : 0 < f3) (hf4 : 0 < f4)
-    (hodd : q1 % 2 = 1) (hcov : covB b1 b2 b3 b4 q1 = false)
-    (hlt : PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 < 10 ^ 21) (hw : (PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4).Weird)
-    (hdef : ∀ d ∈ (PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4).properDivisors, d.Deficient) : False := by
-  have k1 := Nat.le_self_pow hf1.ne' q1
-  have z1 := hp1.pos
-  have k2 := Nat.le_self_pow hf2.ne' q2
-  have z2 := hp2.pos
-  have l2 : 51 ≤ q2 := by omega
-  have k3 := Nat.le_self_pow hf3.ne' q3
-  have z3 := hp3.pos
-  have l3 : 53 ≤ q3 := by omega
-  have k4 := Nat.le_self_pow hf4.ne' q4
-  have z4 := hp4.pos
-  have l4 : 55 ≤ q4 := by omega
-  have hP := P0_le hb1 hb2 hb3 hb4
-  have hPd := P0_dvd hb1 hb2 hb3 hb4
-  have hPpos : 0 < PF b1 b2 b3 b4 := by omega
-  have s0 : PF b1 b2 b3 b4 * 7284585 < 10 ^ 21 := by
-    calc PF b1 b2 b3 b4 * 7284585 = PF b1 b2 b3 b4 * (49 * 51 * 53 * 55) := by norm_num
-      _ ≤ PF b1 b2 b3 b4 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4) := Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (show 49 ≤ q1 ^ f1 by omega) (show 51 ≤ q2 ^ f2 by omega)) (show 53 ≤ q3 ^ f3 by omega)) (show 55 ≤ q4 ^ f4 by omega))
-      _ = PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 := by ring
-      _ < 10 ^ 21 := hlt
-  have s1 : PF b1 b2 b3 b4 * q1 ^ f1 * RQ q1 < 10 ^ 21 := by
-    calc PF b1 b2 b3 b4 * q1 ^ f1 * RQ q1 = PF b1 b2 b3 b4 * q1 ^ f1 * ((q1 + 2) * (q1 + 4) * (q1 + 6)) := by rfl
-      _ ≤ PF b1 b2 b3 b4 * q1 ^ f1 * (q2 ^ f2 * q3 ^ f3 * q4 ^ f4) := Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.mul_le_mul (show q1 + 2 ≤ q2 ^ f2 by omega) (show q1 + 4 ≤ q3 ^ f3 by omega)) (show q1 + 6 ≤ q4 ^ f4 by omega))
-      _ = PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 := by ring
-      _ < 10 ^ 21 := hlt
-  have sz0 : PF b1 b2 b3 b4 * q1 ^ 4 < 10 ^ 21 := by
-    calc PF b1 b2 b3 b4 * q1 ^ 4 = PF b1 b2 b3 b4 * (q1 * q1 * q1 * q1) := by ring
-      _ ≤ PF b1 b2 b3 b4 * (q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4) := Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (show q1 ≤ q1 ^ f1 by omega) (show q1 ≤ q2 ^ f2 by omega)) (show q1 ≤ q3 ^ f3 by omega)) (show q1 ≤ q4 ^ f4 by omega))
-      _ = PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 := by ring
-      _ < 10 ^ 21 := hlt
-  have sz1 : PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ 3 < 10 ^ 21 := by
-    calc PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ 3 = PF b1 b2 b3 b4 * q1 ^ f1 * (q2 * q2 * q2) := by ring
-      _ ≤ PF b1 b2 b3 b4 * q1 ^ f1 * (q2 ^ f2 * q3 ^ f3 * q4 ^ f4) := Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.mul_le_mul (show q2 ≤ q2 ^ f2 by omega) (show q2 ≤ q3 ^ f3 by omega)) (show q2 ≤ q4 ^ f4 by omega))
-      _ = PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 := by ring
-      _ < 10 ^ 21 := hlt
-  have sz2 : PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ 2 < 10 ^ 21 := by
-    calc PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ 2 = PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * (q3 * q3) := by ring
-      _ ≤ PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * (q3 ^ f3 * q4 ^ f4) := Nat.mul_le_mul_left _ (Nat.mul_le_mul (show q3 ≤ q3 ^ f3 by omega) (show q3 ≤ q4 ^ f4 by omega))
-      _ = PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 := by ring
-      _ < 10 ^ 21 := hlt
-  have M1 : 74613 * 49 ≤ PF b1 b2 b3 b4 * q1 ^ f1 := Nat.mul_le_mul hP (show 49 ≤ q1 ^ f1 by omega)
-  have M2 : 74613 * 49 * 51 ≤ PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 := Nat.mul_le_mul M1 (show 51 ≤ q2 ^ f2 by omega)
-  have nd1 : ¬ q1 ∣ PF b1 b2 b3 b4 := ndvdPF hp1 (by omega)
-  have nd2 : ¬ q2 ∣ PF b1 b2 b3 b4 * q1 ^ f1 := ndvd_mul2 hp2 (ndvdPF hp2 (by omega)) (ndvd_pow hp2 hp1 (by omega))
-  have nd3 : ¬ q3 ∣ PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 := ndvd_mul2 hp3 (ndvd_mul2 hp3 (ndvdPF hp3 (by omega)) (ndvd_pow hp3 hp1 (by omega))) (ndvd_pow hp3 hp2 (by omega))
-  have nd4 : ¬ q4 ∣ PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 := ndvd_mul2 hp4 (ndvd_mul2 hp4 (ndvd_mul2 hp4 (ndvdPF hp4 (by omega)) (ndvd_pow hp4 hp1 (by omega))) (ndvd_pow hp4 hp2 (by omega))) (ndvd_pow hp4 hp3 (by omega))
-  have hApos : 0 < PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 := Nat.mul_pos (Nat.mul_pos (Nat.mul_pos hPpos (pow_pos z1 _)) (pow_pos z2 _)) (pow_pos z3 _)
-  have hlt2 : PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * 2 ≤ PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 := Nat.mul_le_mul_left _ (by omega)
-  have hPA : PF b1 b2 b3 b4 ∣ PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 := Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_right (dvd_refl _) _) _) _
-  rcases box_dec (box_all hb1 hb2 hb3 hb4 s0) s0 with hab0 | hqs
-  · have := Nat.le_of_dvd hApos hPA
-    exact nd_contra hdef (d := PF b1 b2 b3 b4) (Dvd.dvd.mul_right hPA _) (by omega) (by rw [sigPF]; exact hab0)
-  obtain ⟨PB, RB⟩ := ppS4 hb1 hb2 hb3 hb4
-  have hcase := case_dec (qs_dec hqs hp1 l1 hodd hf1 s1 hP) s1 hcov
-  have hσ1 : ∑ d ∈ (PF b1 b2 b3 b4 * q1 ^ f1).divisors, d = SF b1 b2 b3 b4 * sigmaPE q1 f1 := by rw [sig_mul_pow hp1 nd1 f1, sigPF]
-  have G1 := grow (by omega) hPd PB RB hp1 nd1 (by omega) (size_ok (QB := 10760) sz0 hP (by norm_num) (by norm_num)) f1
-  have G2 := grow (by omega) (Dvd.dvd.mul_right hPd _) G1.1 G1.2 hp2 nd2 (by omega)
-    (size_ok (QB := 64913) sz1 M1 (by norm_num) (by norm_num)) f2
-  have G3 := grow (by omega) (Dvd.dvd.mul_right (Dvd.dvd.mul_right hPd _) _) G2.1 G2.2 hp3 nd3 (by omega)
-    (size_ok (QB := 2315846) sz2 M2 (by norm_num) (by norm_num)) f3
-  have ht : tailC 2 (q1 + 2) (PF b1 b2 b3 b4 * q1 ^ f1) (PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4) := by
-    simp only [tailC]
-    exact ⟨q2, f2, hp2, hc2, nd2, hf2, q3, f3, hp3, hc3, nd3, hf3, q4, f4, rfl, hp4, hc4, nd4, hf4, G3.1, G3.2⟩
-  have hA1 : 74613 ≤ PF b1 b2 b3 b4 * q1 ^ f1 := le_trans hP (Nat.le_mul_of_pos_right _ (pow_pos z1 _))
-  rcases hcase with (⟨hgm, hho⟩ | hbb) | hcut
-  · have g1 : Nat.gcd (SF b1 b2 b3 b4 * sigmaPE q1 f1) (2 * (PF b1 b2 b3 b4 * q1 ^ f1)) ∣ ∑ d ∈ (PF b1 b2 b3 b4 * q1 ^ f1).divisors, d := by
-      rw [hσ1]; exact Nat.gcd_dvd_left _ _
-    have g2 : Nat.gcd (SF b1 b2 b3 b4 * sigmaPE q1 f1) (2 * (PF b1 b2 b3 b4 * q1 ^ f1)) ∣ 2 * (PF b1 b2 b3 b4 * q1 ^ f1) := Nat.gcd_dvd_right _ _
-    exact hw.2 (gcd_tail 2 (q1 + 2) _ _ _ ht hA1 (Dvd.dvd.mul_right hPd _) (by omega) g1 g2 hgm hho hw.1 hdef)
-  · rw [← hσ1] at hbb
-    have hNle : PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 ≤ 10 ^ 21 - 1 := by omega
-    exact hw.2 (gBB_sound 2 (q1 + 2) _ _ _ hbb ht (Nat.div_le_div_right hNle) hA1 (Dvd.dvd.mul_right hPd _)
-      (by omega) (by omega) (by omega) hw.1 hdef)
-  · have ht3 : tailC 3 q1 (PF b1 b2 b3 b4) (PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4) := by
-      simp only [tailC]
-      exact ⟨q1, f1, hp1, le_rfl, nd1, hf1, q2, f2, hp2, hc2, nd2, hf2, q3, f3, hp3, hc3, nd3, hf3, q4, f4, rfl, hp4, hc4, nd4, hf4, G3.1, G3.2⟩
-    exact ab_cut ht3 hPpos (by omega) (by rw [sigPF]; exact hcut) hw.1
-
-end Erdos470C19N49
-
+    exact cop x.1 ((hxall x (List.mem_append.mpr (Or.inr hx)))) (tail.min' x hx)
+  exact remainder (r:=2) (by decide : 20 ≤ 49) (by decide : 0 < 17) (by unfold X; positivity)
+    tail sep hl su5 full tab5 hn hw hd
+
+end Part0
+
+namespace Part1
+
+def small : List ℕ := [1, 3, 7, 11, 17, 19]
+def middle : List ℕ := [21, 33, 49, 51, 57, 77, 119, 133, 147, 187, 209, 231, 323, 357, 399, 539, 561, 627, 833, 931, 969, 1309, 1463, 1617, 2261, 2499, 2793, 3553, 3927, 4389, 6783, 9163, 10241, 10659, 15827, 24871, 27489, 30723, 47481, 74613, 174097]
+
+set_option maxHeartbeats 1600000 in
+lemma start : Dense 17 522291 :=
+  checked small middle 17 (522291/2) 25 522291 (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide) (by decide +kernel)
+
+lemma factor (p e t : ℕ) (hle : e ≤ t) : p^t = p^e * p^(t-e) := by
+  rw [← pow_add,Nat.add_sub_of_le hle]
+
+lemma cp {p q : ℕ} (e : ℕ) (hq : Nat.Prime q) (hp : 0 < p)
+    (lt : p < q) : Nat.Coprime (p^e) q :=
+  (hq.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hp lt)).symm.pow_left e
+
+lemma lift_dense {p h B A C : ℕ} (s : Dense C A) (hp : 1 < p)
+    (b : B ∣ A) (r : Rep B p h) (a : 0 < A) (gap : 2*(h+C*p) ≤ B) (e : ℕ) :
+    Dense C (A*p^e) ∧ B ∣ A*p^e ∧ 0 < A*p^e :=
+  ⟨s.raise hp b r a (gap.trans (Nat.le_of_dvd a b)) e,dvd_mul_of_dvd_left b _,
+   Nat.mul_pos a (Nat.pow_pos (by omega))⟩
+
+
+lemma res7 : Rep 522291 7 23 :=
+  rep_checked 522291 7 23 [1, 3, 11, 17, 19] (fun i => ([0, 1, 23, 3, 4, 12, 20] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res11 : Rep 522291 11 27 :=
+  rep_checked 522291 11 27 [1, 3, 7, 17] (fun i => ([0, 1, 24, 3, 4, 27, 17, 7, 8, 20, 10] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res17 : Rep 522291 17 33 :=
+  rep_checked 522291 17 33 [1, 3, 7, 11, 19] (fun i => ([0, 1, 19, 3, 4, 22, 23, 7, 8, 26, 10, 11, 12, 30, 14, 15, 33] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res19 : Rep 522291 19 35 :=
+  rep_checked 522291 19 35 [1, 3, 7, 11, 17] (fun i => ([0, 1, 21, 3, 4, 24, 25, 7, 8, 28, 10, 11, 12, 32, 14, 15, 35, 17, 18] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+set_option maxHeartbeats 6400000 in
+lemma block4 : slots 17 55 2 [(19,1,false)] 27489 49248 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block5 : slots 17 55 2 [(19,1,false)] 467313 839952 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block6 : slots 17 55 2 [(19,1,false)] 7944321 14281920 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block7 : slots 17 55 2 [(19,1,false)] 135053457 242795376 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block8 : slots 17 55 2 [(19,1,false)] 2295908769 4127524128 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block9 : slots 17 55 2 [(19,1,false)] 39030449073 70167912912 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block10 : slots 17 55 2 [(19,1,false)] 663517634241 1192854522240 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block11 : slots 17 55 2 [(19,1,false)] 11279799782097 20278526880816 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block3 : slots 17 55 2 [(17,1,false),(19,1,false)] 1617 2736 = true := by
+  rw [slots]
+  refine next_exp block4 ?_
+  refine next_exp block5 ?_
+  refine next_exp block6 ?_
+  refine next_exp block7 ?_
+  refine next_exp block8 ?_
+  refine next_exp block9 ?_
+  refine next_exp block10 ?_
+  refine next_exp block11 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block14 : slots 17 55 2 [] 5745201 10916640 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block15 : slots 17 55 2 [] 109158819 207961992 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block16 : slots 17 55 2 [] 2074017561 3951823680 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block17 : slots 17 55 2 [] 39406333659 75085195752 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block18 : slots 17 55 2 [] 748720339521 1426619265120 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block19 : slots 17 55 2 [] 14225686450899 27105766583112 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block13 : slots 17 55 2 [(19,1,false)] 302379 545832 = true := by
+  rw [slots]
+  refine next_exp block14 ?_
+  refine next_exp block15 ?_
+  refine next_exp block16 ?_
+  refine next_exp block17 ?_
+  refine next_exp block18 ?_
+  refine next_exp block19 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block21 : slots 17 55 2 [] 97668417 186189360 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block22 : slots 17 55 2 [] 1855699923 3546907308 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block23 : slots 17 55 2 [] 35258298537 67400548320 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block24 : slots 17 55 2 [] 669907672203 1280619727548 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block25 : slots 17 55 2 [] 12728245771857 24331784132880 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block20 : slots 17 55 2 [(19,1,false)] 5140443 9309468 = true := by
+  rw [slots]
+  refine next_exp block21 ?_
+  refine next_exp block22 ?_
+  refine next_exp block23 ?_
+  refine next_exp block24 ?_
+  refine next_exp block25 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block26 : slots 17 55 2 [(19,1,false)] 87387531 158291280 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block27 : slots 17 55 2 [(19,1,false)] 1485588027 2690982084 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block28 : slots 17 55 2 [(19,1,false)] 25254996459 45746725752 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block29 : slots 17 55 2 [(19,1,false)] 429334939803 777694368108 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block30 : slots 17 55 2 [(19,1,false)] 7298693976651 13220804288160 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block12 : slots 17 55 2 [(17,1,false),(19,1,false)] 17787 30324 = true := by
+  rw [slots]
+  refine next_exp block13 ?_
+  refine next_exp block20 ?_
+  refine next_exp block26 ?_
+  refine next_exp block27 ?_
+  refine next_exp block28 ?_
+  refine next_exp block29 ?_
+  refine next_exp block30 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block32 : slots 17 55 2 [(19,1,false)] 3326169 6008256 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block33 : slots 17 55 2 [(19,1,false)] 56544873 102474144 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block34 : slots 17 55 2 [(19,1,false)] 961262841 1742394240 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block35 : slots 17 55 2 [(19,1,false)] 16341468297 29621035872 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block36 : slots 17 55 2 [(19,1,false)] 277804961049 503557943616 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block37 : slots 17 55 2 [(19,1,false)] 4722684337833 8560485375264 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block38 : slots 17 55 2 [(19,1,false)] 80285633743161 145528251713280 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block31 : slots 17 55 2 [(17,1,false),(19,1,false)] 195657 333792 = true := by
+  rw [slots]
+  refine next_exp block32 ?_
+  refine next_exp block33 ?_
+  refine next_exp block34 ?_
+  refine next_exp block35 ?_
+  refine next_exp block36 ?_
+  refine next_exp block37 ?_
+  refine next_exp block38 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block40 : slots 17 55 2 [(19,1,false)] 36587859 66094920 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block41 : slots 17 55 2 [(19,1,false)] 621993603 1127285580 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block42 : slots 17 55 2 [(19,1,false)] 10573891251 19167526800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block43 : slots 17 55 2 [(19,1,false)] 179756151267 325851627540 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block44 : slots 17 55 2 [(19,1,false)] 3055854571539 5539481340120 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block45 : slots 17 55 2 [(19,1,false)] 51949527716163 94171186453980 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block39 : slots 17 55 2 [(17,1,false),(19,1,false)] 2152227 3671940 = true := by
+  rw [slots]
+  refine next_exp block40 ?_
+  refine next_exp block41 ?_
+  refine next_exp block42 ?_
+  refine next_exp block43 ?_
+  refine next_exp block44 ?_
+  refine next_exp block45 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block46 : slots 17 55 2 [(17,1,false),(19,1,false)] 23674497 40391568 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block47 : slots 17 55 2 [(17,1,false),(19,1,false)] 260419467 444307476 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block48 : slots 17 55 2 [(17,1,false),(19,1,false)] 2864614137 4887382464 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block49 : slots 17 55 2 [(17,1,false),(19,1,false)] 31510755507 53761207332 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block50 : slots 17 55 2 [(17,1,false),(19,1,false)] 346618310577 591373280880 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block51 : slots 17 55 2 [(17,1,false),(19,1,false)] 3812801416347 6505106089908 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block52 : slots 17 55 2 [(17,1,false),(19,1,false)] 41940815579817 71556166989216 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block2 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 147 228 = true := by
+  rw [slots]
+  refine next_exp block3 ?_
+  refine next_exp block12 ?_
+  refine next_exp block31 ?_
+  refine next_exp block39 ?_
+  refine next_exp block46 ?_
+  refine next_exp block47 ?_
+  refine next_exp block48 ?_
+  refine next_exp block49 ?_
+  refine next_exp block50 ?_
+  refine next_exp block51 ?_
+  refine next_exp block52 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block55 : slots 17 55 2 [(19,1,false)] 192423 345600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block56 : slots 17 55 2 [(19,1,false)] 3271191 5894400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block57 : slots 17 55 2 [(19,1,false)] 55610247 100224000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block58 : slots 17 55 2 [(19,1,false)] 945374199 1703827200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block59 : slots 17 55 2 [(19,1,false)] 16071361383 28965081600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block60 : slots 17 55 2 [(19,1,false)] 273213143511 492406406400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block61 : slots 17 55 2 [(19,1,false)] 4644623439687 8370908928000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block62 : slots 17 55 2 [(19,1,false)] 78958598474679 142305451795200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block54 : slots 17 55 2 [(17,1,false),(19,1,false)] 11319 19200 = true := by
+  rw [slots]
+  refine next_exp block55 ?_
+  refine next_exp block56 ?_
+  refine next_exp block57 ?_
+  refine next_exp block58 ?_
+  refine next_exp block59 ?_
+  refine next_exp block60 ?_
+  refine next_exp block61 ?_
+  refine next_exp block62 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block65 : slots 17 55 2 [] 40216407 76608000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block66 : slots 17 55 2 [] 764111733 1459382400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block67 : slots 17 55 2 [] 14518122927 27732096000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block68 : slots 17 55 2 [] 275844335613 526913654400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block69 : slots 17 55 2 [] 5241042376647 10011363264000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block70 : slots 17 55 2 [] 99579805156293 190215905846400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block64 : slots 17 55 2 [(19,1,false)] 2116653 3830400 = true := by
+  rw [slots]
+  refine next_exp block65 ?_
+  refine next_exp block66 ?_
+  refine next_exp block67 ?_
+  refine next_exp block68 ?_
+  refine next_exp block69 ?_
+  refine next_exp block70 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block72 : slots 17 55 2 [] 683678919 1306592000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block73 : slots 17 55 2 [] 12989899461 24890577600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block74 : slots 17 55 2 [] 246808089759 472986304000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block75 : slots 17 55 2 [] 4689353705421 8986805105600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block76 : slots 17 55 2 [] 89097720402999 170749362336000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block71 : slots 17 55 2 [(19,1,false)] 35983101 65329600 = true := by
+  rw [slots]
+  refine next_exp block72 ?_
+  refine next_exp block73 ?_
+  refine next_exp block74 ?_
+  refine next_exp block75 ?_
+  refine next_exp block76 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block77 : slots 17 55 2 [(19,1,false)] 611712717 1110816000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block78 : slots 17 55 2 [(19,1,false)] 10399116189 18884084800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block79 : slots 17 55 2 [(19,1,false)] 176784975213 321029654400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block80 : slots 17 55 2 [(19,1,false)] 3005344578621 5457504337600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block81 : slots 17 55 2 [(19,1,false)] 51090857836557 92777573952000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block63 : slots 17 55 2 [(17,1,false),(19,1,false)] 124509 212800 = true := by
+  rw [slots]
+  refine next_exp block64 ?_
+  refine next_exp block71 ?_
+  refine next_exp block77 ?_
+  refine next_exp block78 ?_
+  refine next_exp block79 ?_
+  refine next_exp block80 ?_
+  refine next_exp block81 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block83 : slots 17 55 2 [(19,1,false)] 23283183 42163200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block84 : slots 17 55 2 [(19,1,false)] 395814111 719116800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block85 : slots 17 55 2 [(19,1,false)] 6728839887 12227328000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block86 : slots 17 55 2 [(19,1,false)] 114390278079 207866918400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block87 : slots 17 55 2 [(19,1,false)] 1944634727343 3533739955200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block88 : slots 17 55 2 [(19,1,false)] 33058790364831 60073581580800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block82 : slots 17 55 2 [(17,1,false),(19,1,false)] 1369599 2342400 = true := by
+  rw [slots]
+  refine next_exp block83 ?_
+  refine next_exp block84 ?_
+  refine next_exp block85 ?_
+  refine next_exp block86 ?_
+  refine next_exp block87 ?_
+  refine next_exp block88 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block89 : slots 17 55 2 [(17,1,false),(19,1,false)] 15065589 25768000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block90 : slots 17 55 2 [(17,1,false),(19,1,false)] 165721479 283449600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block91 : slots 17 55 2 [(17,1,false),(19,1,false)] 1822936269 3117947200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block92 : slots 17 55 2 [(17,1,false),(19,1,false)] 20052298959 34297420800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block93 : slots 17 55 2 [(17,1,false),(19,1,false)] 220575288549 377271630400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block94 : slots 17 55 2 [(17,1,false),(19,1,false)] 2426328174039 4149987936000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block95 : slots 17 55 2 [(17,1,false),(19,1,false)] 26689609914429 45649867297600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block53 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 1029 1600 = true := by
+  rw [slots]
+  refine next_exp block54 ?_
+  refine next_exp block63 ?_
+  refine next_exp block82 ?_
+  refine next_exp block89 ?_
+  refine next_exp block90 ?_
+  refine next_exp block91 ?_
+  refine next_exp block92 ?_
+  refine next_exp block93 ?_
+  refine next_exp block94 ?_
+  refine next_exp block95 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block98 : slots 17 55 2 [(19,1,false)] 1346961 2420064 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block99 : slots 17 55 2 [(19,1,false)] 22898337 41275536 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block100 : slots 17 55 2 [(19,1,false)] 389271729 701818560 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block101 : slots 17 55 2 [(19,1,false)] 6617619393 11931049968 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block102 : slots 17 55 2 [(19,1,false)] 112499529681 202827983904 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block103 : slots 17 55 2 [(19,1,false)] 1912492004577 3448075860816 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block104 : slots 17 55 2 [(19,1,false)] 32512364077809 58617289768320 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block97 : slots 17 55 2 [(17,1,false),(19,1,false)] 79233 134448 = true := by
+  rw [slots]
+  refine next_exp block98 ?_
+  refine next_exp block99 ?_
+  refine next_exp block100 ?_
+  refine next_exp block101 ?_
+  refine next_exp block102 ?_
+  refine next_exp block103 ?_
+  refine next_exp block104 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block106 : slots 17 55 2 [(19,1,false)] 14816571 26822376 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block107 : slots 17 55 2 [(19,1,false)] 251881707 457470524 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block108 : slots 17 55 2 [(19,1,false)] 4281989019 7778489040 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block109 : slots 17 55 2 [(19,1,false)] 72793813323 132235803812 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block110 : slots 17 55 2 [(19,1,false)] 1237494826491 2248010154936 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block111 : slots 17 55 2 [(19,1,false)] 21037412050347 38216174124044 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block105 : slots 17 55 2 [(17,1,false),(19,1,false)] 871563 1490132 = true := by
+  rw [slots]
+  refine next_exp block106 ?_
+  refine next_exp block107 ?_
+  refine next_exp block108 ?_
+  refine next_exp block109 ?_
+  refine next_exp block110 ?_
+  refine next_exp block111 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block113 : slots 17 55 2 [(19,1,false)] 162982281 295247808 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block114 : slots 17 55 2 [(19,1,false)] 2770698777 5035615392 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block115 : slots 17 55 2 [(19,1,false)] 47101879209 85621864320 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block116 : slots 17 55 2 [(19,1,false)] 800731946553 1455588096096 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block117 : slots 17 55 2 [(19,1,false)] 13612443091401 24745014036288 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block112 : slots 17 55 2 [(17,1,false),(19,1,false)] 9587193 16402656 = true := by
+  rw [slots]
+  refine next_exp block113 ?_
+  refine next_exp block114 ?_
+  refine next_exp block115 ?_
+  refine next_exp block116 ?_
+  refine next_exp block117 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block118 : slots 17 55 2 [(17,1,false),(19,1,false)] 105459123 180440420 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block119 : slots 17 55 2 [(17,1,false),(19,1,false)] 1160050353 1984855824 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block120 : slots 17 55 2 [(17,1,false),(19,1,false)] 12760553883 21833425268 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block121 : slots 17 55 2 [(17,1,false),(19,1,false)] 140366092713 240167689152 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block122 : slots 17 55 2 [(17,1,false),(19,1,false)] 1544027019843 2641844591876 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block123 : slots 17 55 2 [(17,1,false),(19,1,false)] 16984297218273 29060290521840 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block96 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 7203 11204 = true := by
+  rw [slots]
+  refine next_exp block97 ?_
+  refine next_exp block105 ?_
+  refine next_exp block112 ?_
+  refine next_exp block118 ?_
+  refine next_exp block119 ?_
+  refine next_exp block120 ?_
+  refine next_exp block121 ?_
+  refine next_exp block122 ?_
+  refine next_exp block123 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block125 : slots 17 55 2 [(17,1,false),(19,1,false)] 554631 941184 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block127 : slots 17 55 2 [(19,1,false)] 103715997 187766208 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block128 : slots 17 55 2 [(19,1,false)] 1763171949 3202456992 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block129 : slots 17 55 2 [(19,1,false)] 29973923133 54452200320 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block130 : slots 17 55 2 [(19,1,false)] 509556693261 925697836896 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block131 : slots 17 55 2 [(19,1,false)] 8662463785437 15736873658688 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block126 : slots 17 55 2 [(17,1,false),(19,1,false)] 6100941 10431456 = true := by
+  rw [slots]
+  refine next_exp block127 ?_
+  refine next_exp block128 ?_
+  refine next_exp block129 ?_
+  refine next_exp block130 ?_
+  refine next_exp block131 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block132 : slots 17 55 2 [(17,1,false),(19,1,false)] 67110351 114824448 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block133 : slots 17 55 2 [(17,1,false),(19,1,false)] 738213861 1263147360 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block134 : slots 17 55 2 [(17,1,false),(19,1,false)] 8120352471 13894699392 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block135 : slots 17 55 2 [(17,1,false),(19,1,false)] 89323877181 152841771744 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block136 : slots 17 55 2 [(17,1,false),(19,1,false)] 982562648991 1681259567616 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block137 : slots 17 55 2 [(17,1,false),(19,1,false)] 10808189138901 18493855322208 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block124 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 50421 78432 = true := by
+  rw [slots]
+  refine next_exp block125 ?_
+  refine next_exp block126 ?_
+  refine next_exp block132 ?_
+  refine next_exp block133 ?_
+  refine next_exp block134 ?_
+  refine next_exp block135 ?_
+  refine next_exp block136 ?_
+  refine next_exp block137 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block139 : slots 17 55 2 [(17,1,false),(19,1,false)] 3882417 6588336 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block140 : slots 17 55 2 [(17,1,false),(19,1,false)] 42706587 73020724 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block141 : slots 17 55 2 [(17,1,false),(19,1,false)] 469772457 803776992 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block142 : slots 17 55 2 [(17,1,false),(19,1,false)] 5167497027 8842095940 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block143 : slots 17 55 2 [(17,1,false),(19,1,false)] 56842467297 97263604368 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block144 : slots 17 55 2 [(17,1,false),(19,1,false)] 625267140267 1069900197076 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block145 : slots 17 55 2 [(17,1,false),(19,1,false)] 6877938542937 11768902716864 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block146 : slots 17 55 2 [(17,1,false),(19,1,false)] 75657323972307 129457930434532 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block138 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 352947 549028 = true := by
+  rw [slots]
+  refine next_exp block139 ?_
+  refine next_exp block140 ?_
+  refine next_exp block141 ?_
+  refine next_exp block142 ?_
+  refine next_exp block143 ?_
+  refine next_exp block144 ?_
+  refine next_exp block145 ?_
+  refine next_exp block146 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block147 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 2470629 3843200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block148 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 17294403 26902404 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block149 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 121060821 188316832 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block150 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 847425747 1318217828 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block151 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 5931980229 9227524800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block152 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 41523861603 64592673604 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block153 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 290667031221 452148715232 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block154 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 2034669218547 3165041006628 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block155 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 14242684529829 22155287046400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block156 : slots 17 55 2 [(11,1,false),(17,1,false),(19,1,false)] 99698791708803 155087009324804 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block1 : slots 17 55 2 [(7,2,false),(11,1,false),(17,1,false),(19,1,false)] 3 4 = true := by
+  rw [slots]
+  refine next_exp block2 ?_
+  refine next_exp block53 ?_
+  refine next_exp block96 ?_
+  refine next_exp block124 ?_
+  refine next_exp block138 ?_
+  refine next_exp block147 ?_
+  refine next_exp block148 ?_
+  refine next_exp block149 ?_
+  refine next_exp block150 ?_
+  refine next_exp block151 ?_
+  refine next_exp block152 ?_
+  refine next_exp block153 ?_
+  refine next_exp block154 ?_
+  refine next_exp block155 ?_
+  refine next_exp block156 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma all376 : slots 17 55 2 [(3,1,true),(7,2,false),(11,1,false),(17,1,false),(19,1,false)] 1 1 = true := by
+  rw [slots]
+  exact unchanged block1
+
+
+
+set_option maxHeartbeats 2400000 in
+lemma result : Close [(3,1,true),(7,2,false),(11,1,false),(17,1,false),(19,1,false)] 55 4 := by
+  intro xs ys hx hpair n hn hw hd
+  have hxall := hpair.1
+  obtain ⟨hxs,hy,hl⟩ := hx
+  simp only [SlotOK,List.forall₂_cons_left_iff,List.forall₂_nil_left_iff,Prod.exists,true_implies] at hxs
+  obtain ⟨_, _, _, ⟨_, rfl, _, rfl⟩, ⟨_, t1, _, ⟨_, rfl, le1, _⟩, ⟨_, t2, _, ⟨_, rfl, le2, _⟩, ⟨_, t3, _, ⟨_, rfl, le3, _⟩, ⟨_, t4, _, ⟨_, rfl, le4, _⟩, rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := hxs
+  have tail : Tail 55 ys := hy
+  let X := 1 * (3:ℕ)^1 * (7:ℕ)^t1 * (11:ℕ)^t2 * (17:ℕ)^t3 * (19:ℕ)^t4
+  have eq : n = X * value ys := by
+    unfold n X value
+    simp only [List.map_append,List.prod_append,List.map_cons,List.map_nil,List.prod_cons,
+      List.prod_nil,Nat.mul_one,Nat.one_mul,← Nat.mul_assoc]
+  rw [eq] at hn hw hd
+  have low := tail.lower
+  rw [hl] at low
+  have b5 : X*(55^4) < lim := (Nat.mul_le_mul_left X low).trans_lt hn
+  unfold X at b5
+  have b4 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (19:ℕ)^t4 by positivity))).trans_lt b5
+  have b3 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (17:ℕ)^t3 by positivity))).trans_lt b4
+  have b2 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (11:ℕ)^t2 by positivity))).trans_lt b3
+  have b1 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (7:ℕ)^t1 by positivity))).trans_lt b2
+  have tab1 := pick_slot (p:=3) (r:=1) (e:=1) (by decide) all376 (by decide) (fun _ => rfl) b1
+  have tab2 := pick_slot (p:=7) (r:=2) (by decide) tab1 le1 (by simp) b2
+  have tab3 := pick_slot (p:=11) (r:=1) (by decide) tab2 le2 (by simp) b3
+  have tab4 := pick_slot (p:=17) (r:=1) (by decide) tab3 le3 (by simp) b4
+  have tab5 := pick_slot (p:=19) (r:=1) (by decide) tab4 le4 (by simp) b5
+  have su0 : ∑ d ∈ Nat.divisors 1, d = 1 := by simp
+  have hp0 : Nat.Prime 3 := by norm_num
+  have su1 := sigma_mul hp0 (Nat.coprime_one_left _) su0 1
+  have hp1 : Nat.Prime 7 := by norm_num
+  have su2 := sigma_mul hp1 ((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp1 (by decide) (by decide))) su1 t1
+  have hp2 : Nat.Prime 11 := by norm_num
+  have su3 := sigma_mul hp2 (((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp2 (by decide) (by decide))).mul_left (cp (p:=7) t1 hp2 (by decide) (by decide))) su2 t2
+  have hp3 : Nat.Prime 17 := by norm_num
+  have su4 := sigma_mul hp3 ((((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp3 (by decide) (by decide))).mul_left (cp (p:=7) t1 hp3 (by decide) (by decide))).mul_left (cp (p:=11) t2 hp3 (by decide) (by decide))) su3 t3
+  have hp4 : Nat.Prime 19 := by norm_num
+  have su5 := sigma_mul hp4 (((((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hp4 (by decide) (by decide))).mul_left (cp (p:=7) t1 hp4 (by decide) (by decide))).mul_left (cp (p:=11) t2 hp4 (by decide) (by decide))).mul_left (cp (p:=17) t3 hp4 (by decide) (by decide))) su4 t4
+  have cop (x : ℕ) (hx : x.Prime) (kx : 55 ≤ x) : Nat.Coprime X x := by
+    exact ((((((Nat.coprime_one_left _).mul_left (cp (p:=3) 1 hx (by decide) (by omega))).mul_left (cp (p:=7) t1 hx (by decide) (by omega))).mul_left (cp (p:=11) t2 hx (by decide) (by omega))).mul_left (cp (p:=17) t3 hx (by decide) (by omega))).mul_left (cp (p:=19) t4 hx (by decide) (by omega)))
+  obtain ⟨den1,dm1,po1⟩ := lift_dense start (by decide : 1 < 7) (dvd_refl 522291) res7 (by decide : 0 < (522291:ℕ)) (by decide +kernel) (t1-2)
+  obtain ⟨den2,dm2,po2⟩ := lift_dense den1 (by decide : 1 < 11) dm1 res11 po1 (by decide +kernel) (t2-1)
+  obtain ⟨den3,dm3,po3⟩ := lift_dense den2 (by decide : 1 < 17) dm2 res17 po2 (by decide +kernel) (t3-1)
+  obtain ⟨den4,dm4,po4⟩ := lift_dense den3 (by decide : 1 < 19) dm3 res19 po3 (by decide +kernel) (t4-1)
+  have full : Dense 17 X := by
+    unfold X
+    rw [factor 7 2 t1 le1,factor 11 1 t2 le2,factor 17 1 t3 le3,factor 19 1 t4 le4]
+    convert den4 using 1
+    ring
+  have sep : Separate X ys := by
+    intro x hx
+    exact cop x.1 ((hxall x (List.mem_append.mpr (Or.inr hx)))) (tail.min' x hx)
+  exact remainder (r:=2) (by decide : 20 ≤ 55) (by decide : 0 < 17) (by unfold X; positivity)
+    tail sep hl su5 full tab5 hn hw hd
+
+end Part1
+
+end FillExcess
+
+open FillExcess
+
+set_option maxHeartbeats 3200000 in
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H3_R2_H3_R1_H1_R1_H2_R1_H3_R1_H2_R1_H1_R1_H2_R1_H2_R1_H3_R1.H1 := by
-  dsimp only [OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H4_R2_H3_R2_H3_R1_H1_R1_H2_R1_H3_R1_H2_R1_H1_R1_H2_R1_H2_R1_H3_R1.H1]
-  intro hprem xs ys hm hpw
-  obtain ⟨hs, ht, hl⟩ := hm
-  rcases xs with _ | ⟨⟨a0, b0⟩, _ | ⟨⟨a1, b1⟩, _ | ⟨⟨a2, b2⟩, _ | ⟨⟨a3, b3⟩, _ | ⟨⟨a4, b4⟩, _ | ⟨x5, xs⟩⟩⟩⟩⟩⟩ <;> simp at hs
-  obtain ⟨⟨-, rfl, -, hb0⟩, ⟨hpa1, rfl, hb1⟩, ⟨hpa2, rfl, hb2⟩, ⟨hpa3, rfl, hb3⟩, ⟨hpa4, rfl, hb4⟩⟩ := hs
-  subst hb0
-  rcases ys with _ | ⟨⟨q1, f1⟩, ys⟩
-  · simp at hl
-  have ht' := ht
-  simp only [List.foldr_cons] at ht'
-  obtain ⟨hc1, h2q1, hp1, hodd1, hf1, hrest⟩ := ht'
-  by_cases hcv : Erdos470C19N49.covB b1 b2 b3 b4 q1 = true
-  · simp only [Erdos470C19N49.covB, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hcv
-    obtain ⟨hx0, rfl⟩ := hcv
-    exact hprem [(3, 1), (7, b1), (11, b2), (17, b3), (19, b4), (53, f1)] ys ⟨List.Forall₂.cons ⟨by norm_num, rfl, by norm_num, fun _ => rfl⟩ (List.Forall₂.cons ⟨hpa1, rfl, by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.cons ⟨hpa2, rfl, by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.cons ⟨hpa3, rfl, by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.cons ⟨hpa4, rfl, by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.cons ⟨hp1, rfl, show 1 ≤ f1 by omega, fun h => absurd h (by decide)⟩ (List.Forall₂.nil)))))), hrest, by simpa using hl⟩ hpw
-  · have hcv' : Erdos470C19N49.covB b1 b2 b3 b4 q1 = false := by simpa using hcv
-    rcases ys with _ | ⟨⟨q2, f2⟩, _ | ⟨⟨q3, f3⟩, _ | ⟨⟨q4, f4⟩, _ | ⟨y5, ys⟩⟩⟩⟩ <;> simp at hl
-    simp only [List.foldr_cons, List.foldr_nil] at hrest
-    obtain ⟨hc2, -, hp2, -, hf2, hc3, -, hp3, -, hf3, hc4, -, hp4, -, hf4, -⟩ := hrest
-    suffices H : ∀ N : ℕ, N = Erdos470C19N49.PF b1 b2 b3 b4 * q1 ^ f1 * q2 ^ f2 * q3 ^ f3 * q4 ^ f4 → N < 10 ^ 21 → N.Weird →
-        (∀ d ∈ N.properDivisors, d.Deficient) → False by
-      exact H _ (by simp only [Erdos470C19N49.PF, List.cons_append, List.nil_append, List.map_cons, List.map_nil,
-        List.prod_cons, List.prod_nil]; ring)
-    rintro N rfl hlt hw hdef
-    exact Erdos470C19N49.mainC hb1 hb2 hb3 hb4 hp1 hp2 hp3 hp4 hc1 hc2 hc3 hc4 hf1 hf2 hf3 hf4 (Nat.odd_iff.mp hodd1) hcv' hlt hw hdef
+  change (Close [(3,1,true),(7,2,false),(11,1,false),(17,1,false),(19,1,false),(53,1,false)] 55 3) → Close [(3,1,true),(7,1,false),(11,1,false),(17,1,false),(19,1,false)] 49 4
+  intro h0
+  exact (splitExp [(3,1,true)] (p:=7) (e:=1) (D:=[(11,1,false),(17,1,false),(19,1,false)]) Part0.result (noPrime (K:=49) (L:=53) (by decide +kernel) (firstCut (p:=53) (r:=3) (D:=[(3,1,true),(7,2,false),(11,1,false),(17,1,false),(19,1,false)]) (by decide) h0 Part1.result)))
