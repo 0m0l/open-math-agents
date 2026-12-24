@@ -1,63 +1,66 @@
 import OMAStatements.S_mo_127232
-import Mathlib
--- Credit: @pankajarm
 
-namespace OMA.X127232
+-- Credit: @pankajarm
 
 open OMA.S_mo_127232
 
-theorem mul_eq {n : ℕ} (a b : Heis n) :
-    a * b = ⟨a.x + b.x, a.y + b.y, a.z + b.z + ∑ i : Fin n, a.x i * b.y i⟩ := rfl
+namespace OMA.P_mo_127232
 
-theorem inv_eq {n : ℕ} (a : Heis n) :
-    a⁻¹ = ⟨-a.x, -a.y, -a.z + ∑ i : Fin n, a.x i * a.y i⟩ := rfl
+def pairing {n : ℕ} (x y : Fin n → ℝ) : ℝ :=
+  ∑ i : Fin n, x i * y i
 
-theorem comm_eq {n : ℕ} (a b : Heis n) :
-    a * b * a⁻¹ * b⁻¹ = ⟨0, 0, ∑ i : Fin n, (a.x i * b.y i - a.y i * b.x i)⟩ := by
-  rcases a with ⟨ax, ay, az⟩
-  rcases b with ⟨bx, by_, bz⟩
-  simp only [mul_eq, inv_eq, Heis.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩
-  · abel
-  · abel
-  · simp only [Pi.add_apply, Pi.neg_apply, add_mul, mul_neg, Finset.sum_add_distrib,
-      Finset.sum_neg_distrib, Finset.sum_sub_distrib]
-    have : ∑ i : Fin n, ay i * bx i = ∑ i : Fin n, bx i * ay i :=
-      Finset.sum_congr rfl fun i _ => mul_comm _ _
-    rw [this]
-    ring_nf
-    simp only [Finset.sum_neg_distrib]
-    ring
+theorem commutator_formula {n : ℕ} (a b : Heis n) :
+    a * b * a⁻¹ * b⁻¹ =
+      ⟨0, 0, ∑ i : Fin n, (a.x i * b.y i - a.y i * b.x i)⟩ := by
+  let d : ℝ := ∑ i : Fin n, (a.x i * b.y i - a.y i * b.x i)
+  let k : Heis n := ⟨0, 0, d⟩
+  change a * b * a⁻¹ * b⁻¹ = k
+  have hd : d = pairing a.x b.y - pairing b.x a.y := by
+    unfold d pairing
+    rw [Finset.sum_sub_distrib]
+    simp only [mul_comm (a.y _) (b.x _)]
+  have h : a * b = k * (b * a) := by
+    change Heis.mk (a.x + b.x) (a.y + b.y) (a.z + b.z + pairing a.x b.y) =
+      Heis.mk (0 + (b.x + a.x)) (0 + (b.y + a.y))
+        (d + (b.z + a.z + pairing b.x a.y) + pairing 0 (b.y + a.y))
+    have hz : pairing (0 : Fin n → ℝ) (b.y + a.y) = 0 := by simp [pairing]
+    rw [zero_add, zero_add, hz, add_zero, hd]
+    congr 1
+    · exact add_comm _ _
+    · exact add_comm _ _
+    · ring
+  rw [h, ← mul_assoc, mul_inv_cancel_right, mul_inv_cancel_right]
 
-theorem center_iff {n : ℕ} (a : Heis n) : (∀ b : Heis n, a * b = b * a) ↔ a.x = 0 ∧ a.y = 0 := by
+theorem central_of_zero {n : ℕ} (a b : Heis n) (hx : a.x = 0) (hy : a.y = 0) :
+    a * b = b * a := by
+  change Heis.mk (a.x + b.x) (a.y + b.y) (a.z + b.z + pairing a.x b.y) =
+    Heis.mk (b.x + a.x) (b.y + a.y) (b.z + a.z + pairing b.x a.y)
+  simp [hx, hy, pairing, add_comm]
+
+theorem zero_of_central {n : ℕ} (a : Heis n) (h : ∀ b : Heis n, a * b = b * a) :
+    a.x = 0 ∧ a.y = 0 := by
+  have hp (b : Heis n) : pairing a.x b.y = pairing b.x a.y := by
+    have hz := congrArg Heis.z (h b)
+    change a.z + b.z + pairing a.x b.y = b.z + a.z + pairing b.x a.y at hz
+    rw [add_comm b.z a.z] at hz
+    exact add_left_cancel hz
   constructor
-  · intro h
-    constructor
-    · funext i
-      have := congrArg Heis.z (h ⟨0, Pi.single i 1, 0⟩)
-      simp only [mul_eq, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ, if_true, Pi.zero_apply, zero_mul, Finset.sum_const_zero] at this
-      simp only [Pi.zero_apply]
-      linarith
-    · funext i
-      have := congrArg Heis.z (h ⟨Pi.single i 1, 0, 0⟩)
-      simp only [mul_eq, Pi.single_apply, ite_mul, one_mul, zero_mul, 
-        Finset.sum_ite_eq', Finset.mem_univ, if_true, Pi.zero_apply, mul_zero,
-        Finset.sum_const_zero] at this
-      simp only [Pi.zero_apply]
-      linarith
-  · rintro ⟨hx, hy⟩ b
-    rcases a with ⟨ax, ay, az⟩
-    simp only at hx hy
-    subst hx hy
-    simp only [mul_eq, Heis.mk.injEq, Pi.zero_apply, zero_mul, mul_zero, Finset.sum_const_zero]
-    refine ⟨?_, ?_, ?_⟩ <;> abel
+  · funext i
+    let p : Fin n → ℝ := fun j => if j = i then 1 else 0
+    simpa [pairing, p, mul_ite] using hp ⟨0, p, 0⟩
+  · funext i
+    let p : Fin n → ℝ := fun j => if j = i then 1 else 0
+    simpa [pairing, p, ite_mul] using (hp ⟨p, 0, 0⟩).symm
 
-end OMA.X127232
+end OMA.P_mo_127232
+
+open OMA.P_mo_127232
 
 theorem OMA.solution : type_of% @OMA.S_mo_127232.main := by
   intro n
-  refine ⟨OMA.X127232.comm_eq, OMA.X127232.center_iff, ?_⟩
-  intro a b c
-  rw [OMA.X127232.comm_eq]
-  exact ((OMA.X127232.center_iff _).2 ⟨rfl, rfl⟩ c)
+  refine ⟨commutator_formula, ?_, ?_⟩
+  · intro a
+    exact ⟨zero_of_central a, fun ⟨hx, hy⟩ b => central_of_zero a b hx hy⟩
+  · intro a b c
+    rw [commutator_formula]
+    exact central_of_zero _ c rfl rfl
