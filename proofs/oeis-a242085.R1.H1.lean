@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a242085_R1
+-- Credit: @jeonbik
 theorem OMA.solution : OMA.R_oeis_a242085_R1.H1 := by
   intro n h1 h4
   unfold OMA.S_oeis_a242085.a
