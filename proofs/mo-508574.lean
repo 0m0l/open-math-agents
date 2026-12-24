@@ -1,135 +1,83 @@
 import OMAStatements.S_mo_508574
-import Mathlib
 
-namespace OMA_H_C
 open OMA.S_mo_508574
 
-noncomputable def unpack (o : Ordinal.{0}) :
-    Level o ≃ ↥(ZFSet.vonNeumann o) :=
-  (equivShrink _).symm
+namespace OMA.P_mo_508574
 
-theorem collapse {a b : Ordinal.{0}} (e : Level a ≃ Level b)
-    (h : ∀ x y, member a x y ↔ member b (e x) (e y)) :
-    ∀ x, (unpack a x).val = (unpack b (e x)).val := by
-  suffices hh : ∀ z : ZFSet, ∀ x : Level a, (unpack a x).val = z →
-      z = (unpack b (e x)).val by
-    intro x
-    exact hh _ x rfl
-  intro z
-  induction z using ZFSet.mem_wf.induction with
-  | _ z ih =>
-    intro x hx
-    subst z
-    ext w
-    constructor
-    · intro hw
-      let t := (unpack a).symm ⟨w, ZFSet.isTransitive_vonNeumann a _ (unpack a x).property hw⟩
-      have ht : (unpack a t).val = w := by simp [t]
-      have hm : member a t x := by
-        change (unpack a t).val ∈ (unpack a x).val
-        rwa [ht]
-      have hh := ih w hw t ht
-      rw [hh]
-      exact (h t x).mp hm
-    · intro hw
-      let t := e.symm ((unpack b).symm ⟨w, ZFSet.isTransitive_vonNeumann b _
-        (unpack b (e x)).property hw⟩)
-      have ht : (unpack b (e t)).val = w := by simp [t]
-      have hm : member b (e t) (e x) := by
-        change (unpack b (e t)).val ∈ (unpack b (e x)).val
-        rwa [ht]
-      have hm' := (h t x).mpr hm
-      change (unpack a t).val ∈ (unpack a x).val at hm'
-      have hh := ih _ hm' t rfl
-      rwa [← ht, ← hh]
-
-theorem sameLevel {a b : Ordinal.{0}} (e : Level a ≃ Level b)
-    (h : ∀ x y, member a x y ↔ member b (e x) (e y)) : a = b := by
-  apply ZFSet.vonNeumann_injective
-  ext w
-  constructor
-  · intro hw
-    let x := (unpack a).symm ⟨w, hw⟩
-    have hx : (unpack a x).val = w := by simp [x]
-    rw [← hx, collapse e h x]
-    exact (unpack b (e x)).property
-  · intro hw
-    let y := e.symm ((unpack b).symm ⟨w, hw⟩)
-    have hy : (unpack b (e y)).val = w := by simp [y]
-    rw [← hy, ← collapse e h y]
-    exact (unpack a y).property
-
-def base := (memSig 0).addC
-
-def sat (U : ∀ o, Level o → Prop) (S : Sig) (j : Ren base S)
-    (D : Type) (M : Str S D) : Prop :=
-  ∃ (o : Ordinal.{0}) (e : D ≃ Level o),
-    U o (e (M.c (j.c none))) ∧
-    ∀ x y, M.r 0 (j.r 0 ⟨rfl⟩) ![x,y] ↔ member o (e x) (e y)
-
-def basis (U : ∀ o, Level o → Prop) : Basis where
-  code S := Ren base S
-  sat := sat U
-  rename S T j a := ⟨⟨a.c.trans j.c, a.u.trans j.u, a.p.trans j.p,
-    fun n => (a.f n).trans (j.f n), fun n => (a.r n).trans (j.r n)⟩,
-    fun _ _ => Iff.rfl⟩
+def combine (B C : Basis) : Basis where
+  code S := B.code S ⊕ C.code S
+  sat S a := Sum.elim (B.sat S) (C.sat S) a
   iso S a D E M N e h := by
-    have hr (x y : D) :
-        M.r 0 (a.r 0 ⟨rfl⟩) ![x,y] ↔ N.r 0 (a.r 0 ⟨rfl⟩) ![e x,e y] := by
-      have hv : (e ∘ (![x,y] : Fin 2 → D)) = ![e x,e y] := by
-        funext i
-        fin_cases i <;> rfl
-      simpa only [hv] using h.2.2.2.2 0 (a.r 0 ⟨rfl⟩) ![x,y]
-    have hc := h.1 (a.c none)
-    constructor
-    · rintro ⟨o, f, hf, hm⟩
-      refine ⟨o, e.symm.trans f, ?_, fun x y => ?_⟩
-      · simpa only [Equiv.trans_apply, ← hc, Equiv.symm_apply_apply] using hf
-      · simpa only [Equiv.trans_apply, Equiv.apply_symm_apply] using
-          (hr (e.symm x) (e.symm y)).symm.trans (hm (e.symm x) (e.symm y))
-    · rintro ⟨o, f, hf, hm⟩
-      exact ⟨o, e.trans f, by simpa only [Equiv.trans_apply, hc] using hf,
-        fun x y => (hr x y).trans (hm (e x) (e y))⟩
+    cases a with
+    | inl b => exact B.iso S b D E M N e h
+    | inr c => exact C.iso S c D E M N e h
+  rename S T i a := by
+    cases a with
+    | inl b =>
+      obtain ⟨b', hb'⟩ := B.rename S T i b
+      exact ⟨.inl b', hb'⟩
+    | inr c =>
+      obtain ⟨c', hc'⟩ := C.rename S T i c
+      exact ⟨.inr c', hc'⟩
 
-def rid (S : Sig) : Ren S S :=
-  ⟨Function.Embedding.refl _, Function.Embedding.refl _, Function.Embedding.refl _,
-    fun _ => Function.Embedding.refl _, fun _ => Function.Embedding.refl _⟩
+def mapStage {B C : Basis} (f : ∀ S, B.code S → C.code S) :
+    (k : ℕ) → (S : Sig) → Stage B k S → Stage C k S
+  | 0, S, a => f S a
+  | k+1, S, a => show Step S (Stage C k) from
+    match (show Step S (Stage B k) from a) with
+    | .keep b => .keep (mapStage f k S b)
+    | .eq b c => .eq b c
+    | .pred b c => .pred b c
+    | .prop b => .prop b
+    | .graph n b v c => .graph n b v c
+    | .rel n b v => .rel n b v
+    | .neg b => .neg (mapStage f k S b)
+    | .and b c => .and (mapStage f k S b) (mapStage f k S c)
+    | .ex b => .ex (mapStage f k _ b)
+    | .cut A b => .cut A (mapStage f k _ b)
+    | .relativize u b => .relativize u (mapStage f k S b)
+    | .subst b c => .subst (mapStage f k _ b) (mapStage f k _ c)
 
-theorem test (U : ∀ o, Level o → Prop) (b : Ordinal.{0}) (x : Level b) :
-    eval (basis U) 0 base (rid base) _ ((memStr (member b) Fin.elim0).name x) ↔ U b x := by
-  change (∃ (o : Ordinal.{0}) (e : Level b ≃ Level o),
-    U o (e x) ∧ ∀ s t, member b s t ↔ member o (e s) (e t)) ↔ _
-  constructor
-  · rintro ⟨o, e, he, hm⟩
-    obtain rfl := sameLevel e hm
-    have hx : e x = x := (unpack b).injective (Subtype.ext (collapse e hm x).symm)
-    rwa [hx] at he
-  · intro hx
-    exact ⟨b, Equiv.refl _, hx, fun _ _ => Iff.rfl⟩
+theorem eval_mapStage {B C : Basis} (f : ∀ S, B.code S → C.code S)
+    (h : ∀ S a, C.sat S (f S a) = B.sat S a) (k : ℕ) (S : Sig) (a : Stage B k S) :
+    eval C k S (mapStage f k S a) = eval B k S a := by
+  induction k generalizing S with
+  | zero => exact h S a
+  | succ k ih =>
+    change Step S (Stage B k) at a
+    cases a <;> simp only [mapStage, eval, ih]
 
-end OMA_H_C
+theorem spectrum_subset {B C : Basis} (f : ∀ S, B.code S → C.code S)
+    (h : ∀ S a, C.sat S (f S a) = B.sat S a) (φ : Sentence) :
+    spectrum φ C ⊆ spectrum φ B := by
+  intro o ho
+  refine ⟨ho.1, ?_⟩
+  intro n k a v
+  have htest := ho.2 n k (mapStage f k _ a) v
+  rwa [eval_mapStage f h] at htest
 
-open OMA.S_mo_508574 OMA_H_C in
+theorem stationary_cof (a : Ordinal.{0}) (ha : Order.IsSuccLimit a) :
+    Stationary {o | o.cof = a.cof} := by
+  intro t ht
+  let b := (Order.enum t ht.isCofinal a)
+  refine ⟨b.val, ?_, b.property⟩
+  exact Ordinal.cof_map_of_isNormal ht.isNormal_enum ha
+
+end OMA.P_mo_508574
+
+open OMA.P_mo_508574
+open Ordinal Cardinal
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_508574.main) := by
-  classical
-  rintro ⟨φ, _, hunb, hstat⟩
-  let U (o : Ordinal.{0}) : Level o → Prop :=
-    if h : ∃ P : Level o → Prop, ¬ Holds φ _ (member o) P then h.choose else fun _ => False
-  obtain ⟨b, hb, _⟩ := hunb (basis U) 0
-  have hh := hb.2 0 0 (rid base) Fin.elim0
-  have he : (fun x => eval (basis U) 0 base (rid base) _
-      ((memStr (member b) Fin.elim0).name x)) = U b :=
-    funext (fun x => propext (test U b x))
-  change Holds φ _ (member b) (fun x => eval (basis U) 0 base (rid base) _
-      ((memStr (member b) Fin.elim0).name x)) at hh
-  rw [he] at hh
-  have hall (P : Level b → Prop) : Holds φ _ (member b) P := by
-    by_contra hn
-    have hx : ∃ Q : Level b → Prop, ¬ Holds φ _ (member b) Q := ⟨P, hn⟩
-    exact hx.choose_spec (by simpa only [U, dif_pos hx] using hh)
-  have hs : Stationary (Set.Ioi b) := by
-    intro t ht
-    obtain ⟨y, hy, hle⟩ := ht.isCofinal (b + 1)
-    exact ⟨y, (lt_add_one b).trans_le hle, hy⟩
-  obtain ⟨L, hL⟩ := hstat _ hs
-  exact (lt_irrefl b) (hL ⟨hb.1, fun _ _ _ _ => hall _⟩)
+  rintro ⟨φ, _, unbounded, cofinal⟩
+  have hω₁ : Order.IsSuccLimit (ω₁ : Ordinal.{0}) := by
+    rw [← Ordinal.one_lt_cof_iff, Cardinal.cof_omega_one]
+    exact one_lt_aleph0.trans aleph0_lt_aleph_one
+  obtain ⟨B, hB⟩ := cofinal _ (stationary_cof ω isSuccLimit_omega0)
+  obtain ⟨C, hC⟩ := cofinal _ (stationary_cof ω₁ hω₁)
+  obtain ⟨β, hβ, _⟩ := unbounded (combine B C) 0
+  have h₀ : β.cof = (ω : Ordinal.{0}).cof :=
+    hB (spectrum_subset (fun _ => Sum.inl) (fun _ _ => rfl) φ hβ)
+  have h₁ : β.cof = (ω₁ : Ordinal.{0}).cof :=
+    hC (spectrum_subset (fun _ => Sum.inr) (fun _ _ => rfl) φ hβ)
+  exact aleph0_lt_aleph_one.ne (by simpa only [cof_omega0, cof_omega_one] using h₀.symm.trans h₁)
