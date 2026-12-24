@@ -1,59 +1,49 @@
 import OMAStatements.S_mo_119210
+import Mathlib
 
-namespace LogarithmicSummandProof
+-- Credit: @pankajarm
 
-open OMA.S_mo_119210
 open Filter Topology
 
-private theorem log_two_positive : 0 < Real.log 2 :=
-  Real.log_pos (by norm_num)
+lemma x96_integral_eq (x : ℝ) (hx : 2 ≤ x) :
+    (∫ u in Real.log 2..Real.log x, Complex.exp (0 * (u : ℂ)) / (u : ℂ)) =
+      ((Real.log (Real.log x / Real.log 2) : ℝ) : ℂ) := by
+  have h2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hlx : Real.log 2 ≤ Real.log x := Real.log_le_log (by norm_num) hx
+  have hfun : (fun u : ℝ => Complex.exp (0 * (u : ℂ)) / (u : ℂ)) = fun u : ℝ => ((u⁻¹ : ℝ) : ℂ) := by
+    funext u; simp
+  rw [hfun, intervalIntegral.integral_ofReal, integral_inv]
+  · rw [Set.uIcc_of_le hlx]
+    intro h
+    have := h.1
+    linarith
 
-private theorem logarithmicIntegralDifference_zero (x : ℝ) (hx : 2 ≤ x) :
-    logarithmicIntegralDifference 0 x = (Real.log (Real.log x / Real.log 2) : ℂ) := by
-  have hlog : 0 < Real.log x := Real.log_pos (lt_of_lt_of_le (by norm_num) hx)
-  calc
-    logarithmicIntegralDifference 0 x =
-        (∫ u in Real.log 2..Real.log x, ((u⁻¹ : ℝ) : ℂ)) := by
-      simp only [logarithmicIntegralDifference, zero_mul, Complex.exp_zero, one_div,
-        Complex.ofReal_inv]
-    _ = Complex.ofReal (∫ u in Real.log 2..Real.log x, u⁻¹) :=
-      intervalIntegral.integral_ofReal (f := fun u : ℝ ↦ u⁻¹)
-    _ = (Real.log (Real.log x / Real.log 2) : ℂ) :=
-      congrArg Complex.ofReal (integral_inv_of_pos log_two_positive hlog)
-
-private theorem tendsto_log_ratio :
-    Tendsto (fun x : ℝ ↦ Real.log (Real.log x / Real.log 2)) atTop atTop := by
-  have hdiv : Tendsto (fun x : ℝ ↦ Real.log x / Real.log 2) atTop atTop :=
-    (tendsto_div_const_atTop_of_pos log_two_positive).2 Real.tendsto_log_atTop
-  exact Real.tendsto_log_atTop.comp hdiv
-
-theorem main_proof :
-    ∀ (n : ℕ), 0 < n → ∀ (s z : ℂ),
-    (z = 1 ∨ riemannZeta z = 0) → (n : ℂ) * s = z →
-    (∀ x : ℝ, 2 ≤ x →
-      signedSummand n s z x = summandSign z * (Real.log (Real.log x / Real.log 2) : ℂ)) ∧
-    Tendsto (fun x : ℝ ↦ (signedSummand n s z x).re) atTop
-      (if z = 1 then atTop else atBot) := by
-  intro n _hn s z _hz hzs
-  have hvalue : ∀ x : ℝ, 2 ≤ x →
-      signedSummand n s z x = summandSign z * (Real.log (Real.log x / Real.log 2) : ℂ) := by
+theorem OMA.solution : type_of% @OMA.S_mo_119210.main := by
+  intro n hn s z _ hns
+  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
+  have hw : (z - (n : ℂ) * s) / (n : ℂ) = 0 := by rw [hns]; simp
+  have key : ∀ x : ℝ, 2 ≤ x → OMA.S_mo_119210.signedSummand n s z x =
+      OMA.S_mo_119210.summandSign z * (Real.log (Real.log x / Real.log 2) : ℂ) := by
     intro x hx
-    rw [signedSummand, hzs, sub_self, zero_div, logarithmicIntegralDifference_zero x hx]
-  refine ⟨hvalue, ?_⟩
-  have hge : ∀ᶠ x : ℝ in atTop, 2 ≤ x := eventually_ge_atTop 2
+    unfold OMA.S_mo_119210.signedSummand OMA.S_mo_119210.logarithmicIntegralDifference
+    rw [hw, x96_integral_eq x hx]
+  refine ⟨key, ?_⟩
+  have h2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hL : Tendsto (fun x : ℝ => Real.log (Real.log x / Real.log 2)) atTop atTop :=
+    Real.tendsto_log_atTop.comp
+      ((Real.tendsto_log_atTop).atTop_div_const h2)
+  have hev : ∀ᶠ x : ℝ in atTop, (OMA.S_mo_119210.signedSummand n s z x).re =
+      (if z = 1 then 1 else -1) * Real.log (Real.log x / Real.log 2) := by
+    filter_upwards [eventually_ge_atTop (2 : ℝ)] with x hx
+    rw [key x hx]
+    unfold OMA.S_mo_119210.summandSign
+    split_ifs <;> simp
   by_cases hz : z = 1
-  · rw [if_pos hz]
-    refine tendsto_log_ratio.congr' (hge.mono ?_)
-    intro x hx
-    simp only [hvalue x hx, summandSign, if_pos hz, one_mul, Complex.ofReal_re]
-  · rw [if_neg hz]
-    have hneg : Tendsto (fun x : ℝ ↦ -Real.log (Real.log x / Real.log 2)) atTop atBot :=
-      tendsto_neg_atTop_atBot.comp tendsto_log_ratio
-    refine hneg.congr' (hge.mono ?_)
-    intro x hx
-    simp only [hvalue x hx, summandSign, if_neg hz, neg_one_mul, Complex.neg_re,
-      Complex.ofReal_re]
-
-end LogarithmicSummandProof
-
-theorem OMA.solution : type_of% @OMA.S_mo_119210.main := LogarithmicSummandProof.main_proof
+  · simp only [hz, if_true] at hev ⊢
+    refine (tendsto_congr' hev).mpr ?_
+    simpa using hL
+  · simp only [hz, if_false] at hev ⊢
+    refine (tendsto_congr' hev).mpr ?_
+    have := tendsto_neg_atTop_atBot.comp hL
+    refine this.congr ?_
+    intro x; simp
