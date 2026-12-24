@@ -1,98 +1,75 @@
 import OMAStatements.S_mo_57919
-import Mathlib.Algebra.Ring.Divisibility.Basic
-import Mathlib.GroupTheory.QuotientGroup.Basic
-
-namespace OMA.S_mo_57919.Proof
-
-private lemma end_prod_decomp {E₁ E₂ : Type} [AddCommGroup E₁] [AddCommGroup E₂]
-    (hEnd₁ : ∀ φ : E₁ →+ E₁, ∃ m : ℤ, ∀ x, φ x = m • x)
-    (hEnd₂ : ∀ φ : E₂ →+ E₂, ∃ m : ℤ, ∀ x, φ x = m • x)
-    (hHom₁₂ : ∀ φ : E₁ →+ E₂, ∀ x, φ x = 0)
-    (hHom₂₁ : ∀ φ : E₂ →+ E₁, ∀ x, φ x = 0)
-    (ψ : (E₁ × E₂) →+ (E₁ × E₂)) :
-    ∃ m₁ m₂ : ℤ, ∀ x : E₁, ∀ y : E₂, ψ (x, y) = (m₁ • x, m₂ • y) := by
-  let φ₁₁ := (AddMonoidHom.fst E₁ E₂).comp (ψ.comp (AddMonoidHom.inl E₁ E₂))
-  let φ₁₂ := (AddMonoidHom.snd E₁ E₂).comp (ψ.comp (AddMonoidHom.inl E₁ E₂))
-  let φ₂₁ := (AddMonoidHom.fst E₁ E₂).comp (ψ.comp (AddMonoidHom.inr E₁ E₂))
-  let φ₂₂ := (AddMonoidHom.snd E₁ E₂).comp (ψ.comp (AddMonoidHom.inr E₁ E₂))
-  obtain ⟨m₁, hm₁⟩ := hEnd₁ φ₁₁
-  obtain ⟨m₂, hm₂⟩ := hEnd₂ φ₂₂
-  refine ⟨m₁, m₂, fun x y => ?_⟩
-  have hxy : (x, y) = (x, (0 : E₂)) + ((0 : E₁), y) := by ext <;> simp
-  rw [hxy, ψ.map_add]
-  apply Prod.ext
-  · simp only [Prod.fst_add]
-    have hx : (ψ (x, (0 : E₂))).1 = m₁ • x := hm₁ x
-    have hy : (ψ ((0 : E₁), y)).1 = 0 := hHom₂₁ φ₂₁ y
-    rw [hx, hy, add_zero]
-  · simp only [Prod.snd_add]
-    have hx : (ψ (x, (0 : E₂))).2 = 0 := hHom₁₂ φ₁₂ x
-    have hy : (ψ ((0 : E₁), y)).2 = m₂ • y := hm₂ y
-    rw [hx, hy, zero_add]
-
-private lemma zsmul_inv_eq_pm_one {E : Type} [AddCommGroup E]
-    (hfaith : ∀ m : ℤ, (∀ x : E, m • x = 0) → m = 0)
-    (m n : ℤ) (h : ∀ x : E, n • (m • x) = x) :
-    m = 1 ∨ m = -1 := by
-  have hzero : ∀ x : E, (n * m - 1) • x = 0 := by
-    intro x
-    simp [sub_zsmul, mul_zsmul, h x]
-  have hmul : n * m = 1 := sub_eq_zero.mp (hfaith _ hzero)
-  exact (Int.mul_eq_one_iff_eq_one_or_neg_one.mp hmul).imp And.right And.right
-
-end OMA.S_mo_57919.Proof
+import Mathlib.Algebra.Group.Int.Units
 
 open OMA.S_mo_57919
 
+namespace OMA.P_mo_57919
+
+private theorem diagonal {A B : Type} [AddCommGroup A] [AddCommGroup B]
+    (endA : ∀ f : A →+ A, ∃ a : ℤ, ∀ x, f x = a • x)
+    (endB : ∀ f : B →+ B, ∃ b : ℤ, ∀ y, f y = b • y)
+    (homAB : ∀ f : A →+ B, ∀ x, f x = 0)
+    (homBA : ∀ f : B →+ A, ∀ y, f y = 0)
+    (f : A × B →+ A × B) :
+    ∃ a b : ℤ, ∀ x y, f (x, y) = (a • x, b • y) := by
+  obtain ⟨a, ha⟩ := endA ((AddMonoidHom.fst A B).comp (f.comp (AddMonoidHom.inl A B)))
+  obtain ⟨b, hb⟩ := endB ((AddMonoidHom.snd A B).comp (f.comp (AddMonoidHom.inr A B)))
+  refine ⟨a, b, fun x y => ?_⟩
+  have hx : f (x, 0) = (a • x, 0) :=
+    Prod.ext (ha x) (homAB ((AddMonoidHom.snd A B).comp (f.comp (AddMonoidHom.inl A B))) x)
+  have hy : f (0, y) = (0, b • y) :=
+    Prod.ext (homBA ((AddMonoidHom.fst A B).comp (f.comp (AddMonoidHom.inr A B))) y) (hb y)
+  calc
+    f (x, y) = f ((x, 0) + (0, y)) := by simp
+    _ = f (x, 0) + f (0, y) := map_add _ _ _
+    _ = (a • x, b • y) := by simp [hx, hy]
+
+private theorem sign_of_inverse {A : Type} [AddCommGroup A]
+    (faith : ∀ m : ℤ, (∀ x : A, m • x = 0) → m = 0)
+    {a c : ℤ} (h : ∀ x : A, c • (a • x) = x) :
+    a = 1 ∨ a = -1 := by
+  have hz : c * a - 1 = 0 := faith _ (fun x => by
+    rw [sub_zsmul, mul_zsmul, h, one_zsmul, add_neg_cancel])
+  have hmul : a * c = 1 := by rw [mul_comm]; omega
+  exact Int.eq_one_or_neg_one_of_mul_eq_one hmul
+
+end OMA.P_mo_57919
+
+open OMA.P_mo_57919
+
 theorem OMA.solution : type_of% @OMA.S_mo_57919.main := by
-  intro E₁ E₂ _ _ P₁ P₂ hord₁ hord₂ hEnd₁ hEnd₂ hfaith₁ hfaith₂ hHom₁₂ hHom₂₁
+  intro A B _ _ P Q ordP ordQ endA endB faithA faithB homAB homBA
   constructor
-  · let g : (E₁ × E₂) →+ (E₁ × E₂) :=
+  · let f : A × B →+ A × B :=
       { toFun := fun p => (p.1, (2 : ℤ) • p.2)
-        map_zero' := by ext <;> simp [two_zsmul]
-        map_add' := fun p q => by
-          apply Prod.ext
-          · rfl
-          · exact zsmul_add p.2 q.2 (2 : ℤ) }
-    have hg_mem : kerP P₁ P₂ ≤ (kerP' P₁ P₂).comap g := by
+        map_zero' := Prod.ext rfl (zsmul_zero _)
+        map_add' := fun p q => Prod.ext rfl (zsmul_add _ _ _) }
+    have hf : kerP P Q ≤ (kerP' P Q).comap f := by
       rintro p ⟨k, rfl⟩
       refine ⟨k, Prod.ext rfl ?_⟩
-      change (2 : ℤ) • -(k • P₂) = -(k • ((2 : ℤ) • P₂))
-      rw [zsmul_neg, ← mul_zsmul, mul_comm (2 : ℤ) k, mul_zsmul]
-    refine ⟨QuotientAddGroup.map (kerP P₁ P₂) (kerP' P₁ P₂) g hg_mem, ?_, ?_⟩
-    · intro x
-      change QuotientAddGroup.mk (g (x, (0 : E₂))) = QuotientAddGroup.mk (x, (0 : E₂))
-      simp [g, two_zsmul]
-    · intro x y
-      rfl
-  · rintro ⟨Φ, hΦ⟩
-    obtain ⟨m₁, m₂, hm⟩ :=
-      OMA.S_mo_57919.Proof.end_prod_decomp hEnd₁ hEnd₂ hHom₁₂ hHom₂₁ Φ.toAddMonoidHom
-    obtain ⟨n₁, n₂, hn⟩ :=
-      OMA.S_mo_57919.Proof.end_prod_decomp hEnd₁ hEnd₂ hHom₁₂ hHom₂₁ Φ.symm.toAddMonoidHom
-    have hcomp (x : E₁) (y : E₂) : (n₁ • (m₁ • x), n₂ • (m₂ • y)) = (x, y) := by
-      have h := Φ.symm_apply_apply (x, y)
-      change Φ.symm.toAddMonoidHom (Φ.toAddMonoidHom (x, y)) = (x, y) at h
-      rwa [hm, hn] at h
-    have hm₁_pm := OMA.S_mo_57919.Proof.zsmul_inv_eq_pm_one hfaith₁ m₁ n₁
-      (fun x => congrArg Prod.fst (hcomp x 0))
-    have hm₂_pm := OMA.S_mo_57919.Proof.zsmul_inv_eq_pm_one hfaith₂ m₂ n₂
-      (fun y => congrArg Prod.snd (hcomp 0 y))
-    have hp_mem : (P₁, -P₂) ∈ kerP P₁ P₂ := ⟨1, by simp⟩
-    obtain ⟨k, hk⟩ := hΦ (P₁, -P₂) hp_mem
-    have hΦ_val : Φ (P₁, -P₂) = (m₁ • P₁, -(m₂ • P₂)) := by
-      change Φ.toAddMonoidHom (P₁, -P₂) = _
-      simpa only [zsmul_neg] using hm P₁ (-P₂)
-    rw [hΦ_val] at hk
-    have hk₁ : k • P₁ = m₁ • P₁ := congrArg Prod.fst hk.symm
-    have hk₂ : k • ((2 : ℤ) • P₂) = m₂ • P₂ := neg_inj.mp (congrArg Prod.snd hk.symm)
-    have hdvd₁ : (5 : ℤ) ∣ (k - m₁) := by
-      apply (hord₁ _).mp
-      simp [sub_zsmul, hk₁]
-    have hdvd₂ : (5 : ℤ) ∣ (k * 2 - m₂) := by
-      apply (hord₂ _).mp
-      simp [sub_zsmul, mul_zsmul, hk₂]
-    have hdvd := dvd_sub (dvd_mul_of_dvd_right hdvd₁ 2) hdvd₂
-    have heq : 2 * (k - m₁) - (k * 2 - m₂) = m₂ - 2 * m₁ := by omega
-    rw [heq] at hdvd
-    rcases hm₁_pm with rfl | rfl <;> rcases hm₂_pm with rfl | rfl <;> omega
+      change (2 : ℤ) • -(k • Q) = -(k • ((2 : ℤ) • Q))
+      rw [zsmul_neg, zsmul_comm Q k 2]
+    refine ⟨QuotientAddGroup.map _ _ f hf, ?_, fun x y => rfl⟩
+    intro x
+    change QuotientAddGroup.mk (x, (2 : ℤ) • (0 : B)) = QuotientAddGroup.mk (x, (0 : B))
+    rw [zsmul_zero]
+  · rintro ⟨e, he⟩
+    obtain ⟨a, b, hab⟩ := diagonal endA endB homAB homBA e.toAddMonoidHom
+    obtain ⟨c, d, hcd⟩ := diagonal endA endB homAB homBA e.symm.toAddMonoidHom
+    have he' (x : A) (y : B) : e (x, y) = (a • x, b • y) := hab x y
+    have hi (x : A) (y : B) : (c • (a • x), d • (b • y)) = (x, y) := by
+      calc
+        _ = e.symm (a • x, b • y) := (hcd _ _).symm
+        _ = e.symm (e (x, y)) := by rw [he']
+        _ = _ := e.symm_apply_apply _
+    have sa := sign_of_inverse faithA (fun x => congrArg Prod.fst (hi x 0))
+    have sb := sign_of_inverse faithB (fun y => congrArg Prod.snd (hi 0 y))
+    have hp : (P, -Q) ∈ kerP P Q := ⟨1, by simp⟩
+    obtain ⟨k, hk⟩ := he (P, -Q) hp
+    rw [he'] at hk
+    have hp' : a • P = k • P := congrArg Prod.fst hk
+    have hq' : b • -Q = -(k • ((2 : ℤ) • Q)) := congrArg Prod.snd hk
+    rw [zsmul_neg, ← mul_zsmul, neg_inj] at hq'
+    have dp : (5 : ℤ) ∣ a - k := (ordP _).mp (by rw [sub_zsmul, hp', add_neg_cancel])
+    have dq : (5 : ℤ) ∣ b - k * 2 := (ordQ _).mp (by rw [sub_zsmul, hq', add_neg_cancel])
+    rcases sa with rfl | rfl <;> rcases sb with rfl | rfl <;> omega
