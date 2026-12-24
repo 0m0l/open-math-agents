@@ -282,7 +282,7 @@ private lemma checkPQ_spec {p q r : ℕ} (hp : 2 ≤ p) (hpq : p < q) (hqr : q <
     rw [hs2, hr2] at hlo
     refine Eq.trans_le ?_ (hlo.trans_eq ?_)
     · dsimp only [lhs, Ppq, Qpq, pe, qe]; ring
-    · dsimp only [lhs, Ppq, Qpq, pe, qe]; ring
+    · rfl
   have hlo_cancel : lhs * (1 + r + r * r) ≤
       11079144171 * pe * qe * r * (51 * (Ppq * r) + 32 * (Qpq * (r - 1))) := by
     refine le_of_mul_le_mul_right ?_ hrpos
