@@ -1,75 +1,61 @@
 import OMAReductions.R_oeis_a057368_R1_H3_R1_H2_R1_H1_R1_H2_R1
+import Mathlib
 
--- Choose a positive second square in the stated range.
-private abbrev Row (i : ℕ) : Prop :=
-  let n := 8 * i + 1
-  n.Prime → ∃ b : ℕ, 1 ≤ b ∧ b ≤ n ∧ (n^2 + b^2).Prime
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases644 (i : ℕ) (lo : 644 ≤ i) (hi : i ≤ 658) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨10, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨8, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases659 (i : ℕ) (lo : 659 ≤ i) (hi : i ≤ 673) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨10, by norm_num⟩
-  · exact fun _ => ⟨6, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨2, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
-private theorem cases674 (i : ℕ) (lo : 674 ≤ i) (hi : i ≤ 681) : Row i := by
-  interval_cases i
-  · exact fun _ => ⟨8, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨28, by norm_num⟩
-  · exact fun h => absurd h (by norm_num)
-  · exact fun h => absurd h (by norm_num)
-  · exact fun _ => ⟨6, by norm_num⟩
-  · exact fun _ => ⟨4, by norm_num⟩
-
-set_option maxHeartbeats 1500000 in
-private theorem allCases (i : ℕ) (lo : 644 ≤ i) (hi : i ≤ 681) : Row i := by
-  by_cases hb644 : i ≤ 658
-  · exact cases644 i (by omega) hb644
-  by_cases hb659 : i ≤ 673
-  · exact cases659 i (by omega) hb659
-  exact cases674 i (by omega) hi
+private theorem hp_26553413 : Nat.Prime 26553413 := by norm_num
+private theorem hp_27133781 : Nat.Prime 27133781 := by norm_num
+private theorem hp_27384353 : Nat.Prime 27384353 := by norm_num
+private theorem hp_27804629 : Nat.Prime 27804629 := by norm_num
+private theorem hp_27888997 : Nat.Prime 27888997 := by norm_num
+private theorem hp_28058213 : Nat.Prime 28058213 := by norm_num
+private theorem hp_29084513 : Nat.Prime 29084513 := by norm_num
+private theorem hp_29344673 : Nat.Prime 29344673 := by norm_num
+private theorem hp_29604517 : Nat.Prime 29604517 := by norm_num
+private theorem hp_29691617 : Nat.Prime 29691617 := by norm_num
 
 theorem OMA.solution : OMA.R_oeis_a057368_R1_H3_R1_H2_R1_H1_R1_H2_R1.H1 := by
-  intro n hlo hhi hp hm
-  have he : n = 8 * (n / 8) + 1 := by omega
-  have h := allCases (n / 8) (by omega) (by omega)
-  unfold Row at h
-  rw [← he] at h
-  exact h hp
+  intro n hn1 hn2 hp hm
+  have hk1 : 644 ≤ n / 8 := by omega
+  have hk2 : n / 8 ≤ 681 := by omega
+  have hneq : n = 8 * (n / 8) + 1 := by omega
+  rw [hneq] at hp ⊢
+  set k := n / 8
+  clear_value k
+  interval_cases k
+  · exact ⟨2, by omega, by omega, hp_26553413⟩
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · exact ⟨10, by omega, by omega, hp_27133781⟩
+  · norm_num at hp
+  · norm_num at hp
+  · exact ⟨8, by omega, by omega, hp_27384353⟩
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · exact ⟨10, by omega, by omega, hp_27804629⟩
+  · exact ⟨6, by omega, by omega, hp_27888997⟩
+  · norm_num at hp
+  · exact ⟨2, by omega, by omega, hp_28058213⟩
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · norm_num at hp
+  · exact ⟨8, by omega, by omega, hp_29084513⟩
+  · norm_num at hp
+  · norm_num at hp
+  · exact ⟨28, by omega, by omega, hp_29344673⟩
+  · norm_num at hp
+  · norm_num at hp
+  · exact ⟨6, by omega, by omega, hp_29604517⟩
+  · exact ⟨4, by omega, by omega, hp_29691617⟩
