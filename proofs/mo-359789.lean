@@ -1,78 +1,65 @@
 import OMAStatements.S_mo_359789
 
-open Filter
-open scoped Topology
+open OMA.S_mo_359789
 
-namespace OMA.S_mo_359789
-
-private theorem hopf_unit (z : ℂ × ℂ) (hz : z ≠ 0) :
-    ‖(hopfMap z).1‖ ^ 2 + (hopfMap z).2 ^ 2 = 1 := by
-  have hd : 0 < ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 := by
-    by_cases h : z.1 = 0
-    · have h' : z.2 ≠ 0 := by
-        intro h'
-        apply hz
-        exact Prod.ext h h'
-      simpa [h] using pow_pos (norm_pos_iff.mpr h') 2
-    · exact add_pos_of_pos_of_nonneg (pow_pos (norm_pos_iff.mpr h) 2) (sq_nonneg _)
-  simp only [hopfMap, norm_div, norm_mul, Complex.norm_conj, Complex.norm_real,
-    Complex.norm_ofNat, Real.norm_of_nonneg hd.le]
-  field_simp [hd.ne']
-  ring
-
-private theorem hopf_scale (z : ℂ × ℂ) (lam : ℂ) (hlam : lam ≠ 0) :
-    hopfMap (lam * z.1, lam * z.2) = hopfMap z := by
-  have hc : ‖lam‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hlam)
-  have hc' : ((‖lam‖ ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc
-  have hconj : lam * starRingEnd ℂ lam = ((‖lam‖ ^ 2 : ℝ) : ℂ) := by
-    simpa only [Complex.ofReal_pow] using Complex.mul_conj' lam
-  simp only [hopfMap, Prod.mk.injEq, norm_mul, mul_pow, ← mul_add, ← mul_sub]
-  constructor
-  · rw [map_mul, Complex.ofReal_mul]
-    rw [show (2 : ℂ) * (lam * z.1) * (starRingEnd ℂ lam * starRingEnd ℂ z.2) =
-      (lam * starRingEnd ℂ lam) * (2 * z.1 * starRingEnd ℂ z.2) by ring]
-    rw [hconj, mul_div_mul_left _ _ hc']
-  · exact mul_div_mul_left _ _ hc
-
-private theorem value_at_zero {f : ℝ → ℂ × ℝ} (hf : Continuous f)
-    {c : ℂ × ℝ} (hc : ∀ t : ℝ, 0 < t → f t = c) : f 0 = c := by
-  have he : f =ᶠ[𝓝[Set.Ioi (0 : ℝ)] 0] fun _ => c := by
-    filter_upwards [self_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0)] with t ht
-    exact hc t ht
-  exact tendsto_nhds_unique
-    ((hf.tendsto 0).mono_left nhdsWithin_le_nhds) (tendsto_const_nhds.congr' he.symm)
-
-end OMA.S_mo_359789
-
-open OMA.S_mo_359789 in
 theorem OMA.solution : type_of% @OMA.S_mo_359789.main := by
-  have hIntegral :
+  have integral_value :
       (∫ _ in (0 : ℝ)..(2 * Real.pi), ∫ θ in (0 : ℝ)..Real.pi, -Real.sin θ) =
         -(4 * Real.pi) := by
-    rw [intervalIntegral.integral_neg, integral_sin, Real.cos_zero, Real.cos_pi,
-      intervalIntegral.integral_const, smul_eq_mul]
-    ring
-  refine ⟨⟨hIntegral, ?_⟩, ?_, ?_⟩
-  · rw [hIntegral]
-    linarith [Real.pi_pos]
+    simp only [intervalIntegral.integral_neg, integral_sin, Real.cos_zero, Real.cos_pi,
+      intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+    <;> ring
+  refine ⟨⟨integral_value, ?_⟩, ?_, ?_⟩
+  · rw [integral_value]
+    exact ne_of_lt (by linarith [Real.pi_pos])
   · intro z hz
-    exact ⟨hopf_unit z hz, fun lam hlam => hopf_scale z lam hlam⟩
+    have hd : 0 < ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 := by
+      by_cases h₁ : z.1 = 0
+      · have h₂ : z.2 ≠ 0 := fun h₂ => hz (Prod.ext h₁ h₂)
+        have hp := norm_pos_iff.mpr h₂
+        positivity
+      · have hp := norm_pos_iff.mpr h₁
+        positivity
+    constructor
+    · simp only [hopfMap, norm_div, norm_mul, Complex.norm_ofNat, Complex.norm_conj,
+        Complex.norm_of_nonneg hd.le]
+      field_simp [hd.ne'] <;> ring
+    · intro lam hlam
+      have hscale : ‖lam‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.mpr hlam)
+      have hd_scale : ‖lam * z.1‖ ^ 2 + ‖lam * z.2‖ ^ 2 =
+          ‖lam‖ ^ 2 * (‖z.1‖ ^ 2 + ‖z.2‖ ^ 2) := by
+        simp only [norm_mul]
+        ring
+      have hn_scale : ‖lam * z.1‖ ^ 2 - ‖lam * z.2‖ ^ 2 =
+          ‖lam‖ ^ 2 * (‖z.1‖ ^ 2 - ‖z.2‖ ^ 2) := by
+        simp only [norm_mul]
+        ring
+      apply Prod.ext
+      · simp only [hopfMap, hd_scale, Complex.ofReal_mul]
+        have hnum : (2 : ℂ) * (lam * z.1) * starRingEnd ℂ (lam * z.2) =
+            (↑(‖lam‖ ^ 2) : ℂ) * (2 * z.1 * starRingEnd ℂ z.2) := by
+          rw [map_mul, Complex.sq_norm, ← Complex.mul_conj]
+          ring
+        rw [hnum, mul_div_mul_left _ _ (Complex.ofReal_ne_zero.mpr hscale)]
+      · simp only [hopfMap, hd_scale, hn_scale, mul_div_mul_left _ _ hscale]
   · rintro ⟨H, hH, hagree⟩
-    have h₁ : H (0, 0) = (0, 1) := by
-      have hf : Continuous (fun t : ℝ => H ((t : ℂ), 0)) :=
-        hH.comp (Complex.continuous_ofReal.prodMk continuous_const)
-      simpa using value_at_zero hf (c := (0, 1)) (by
-        intro t ht
-        have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-        rw [hagree _ (by simpa using ht')]
-        simp [hopfMap, ht.ne'])
-    have h₂ : H (0, 0) = (0, -1) := by
-      have hf : Continuous (fun t : ℝ => H (0, (t : ℂ))) :=
-        hH.comp (continuous_const.prodMk Complex.continuous_ofReal)
-      simpa using value_at_zero hf (c := (0, -1)) (by
-        intro t ht
-        have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-        rw [hagree _ (by simpa using ht')]
-        simp [hopfMap, ht.ne'])
-    have h := congrArg Prod.snd (h₁.symm.trans h₂)
-    norm_num at h
+    have hdense : Dense ({(0 : ℂ)}ᶜ : Set ℂ) := dense_compl_singleton 0
+    have he₁ : (fun t : ℂ => H (t, 0)) = fun _ => (0, 1) := by
+      apply Continuous.ext_on hdense (hH.comp (continuous_id.prodMk continuous_const))
+        continuous_const
+      intro t ht
+      have ht₀ : t ≠ 0 := ht
+      change H (t, 0) = (0, 1)
+      rw [hagree (t, 0) (fun hz => ht₀ (congrArg Prod.fst hz))]
+      simp [hopfMap, ht₀]
+    have he₂ : (fun t : ℂ => H (0, t)) = fun _ => (0, -1) := by
+      apply Continuous.ext_on hdense (hH.comp (continuous_const.prodMk continuous_id))
+        continuous_const
+      intro t ht
+      have ht₀ : t ≠ 0 := ht
+      change H (0, t) = (0, -1)
+      rw [hagree (0, t) (fun hz => ht₀ (congrArg Prod.snd hz))]
+      simp [hopfMap, ht₀, neg_div]
+    have h₁ : (H (0, 0)).2 = 1 := congrArg Prod.snd (congrFun he₁ 0)
+    have h₂ : (H (0, 0)).2 = -1 := congrArg Prod.snd (congrFun he₂ 0)
+    linarith
