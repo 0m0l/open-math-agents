@@ -175,7 +175,7 @@ test("policy and gate: the five actions only, lane claim ids only; the claim cap
     }
   }
   for (const a of ["release", "credit", "owed", "verdict", "main_sync", "main_invalidate", "purge_candidates", "purge_confirm", "blockers",
-    "mirror_pending", "mirrored", "pr_ledger_put", "recheck", "accept_summary", "", undefined, 5]) {
+    "mirror_pending", "mirrored", "mirror_requeue", "pr_ledger_put", "recheck", "accept_summary", "", undefined, 5]) {
     const r = G({ action: a, claim: CLAIM });
     assert.deepEqual([r.ok, r.status, r.error], [false, 403, "lane_action_refused"], String(a));
   }
@@ -261,7 +261,7 @@ test("route: a valid lane key is refused every action outside its scope, logged 
   const [res, logs] = await quietly(async () => {
     const out = [];
     for (const b of [{ action: "release", seq: 60 }, { action: "credit", results: [{ seq: 60, credit: "ok" }] }, { action: "owed", limit: 10 },
-      { action: "main_sync", commit: ENV }, { action: "mirrored", seqs: [60], mirror_sha: ENV }, { action: "mirror_pending", limit: 10 },
+      { action: "main_sync", commit: ENV }, { action: "mirrored", seqs: [60], mirror_sha: ENV }, { action: "mirror_requeue", seqs: [60], reason: "already_proved:test" }, { action: "mirror_pending", limit: 10 },
       { action: "pr_ledger_put", through_at: ISO(0), rows: [] }, { action: "recheck", results: [{ seq: 60, match: false }] },
       { action: "accept_summary" }, { action: "purge_confirm", confirmed: [] }]) out.push([b.action, ...(await post(b))]);
     out.push(["report landed", ...(await post({ action: "report", claim: CLAIM, results: [{ seq: 60, outcome: "landed", sha: ENV }] }))]);

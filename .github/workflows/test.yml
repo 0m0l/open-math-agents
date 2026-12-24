@@ -440,6 +440,14 @@ jobs:
         run: bash tests/test_mirror.sh --artifact-only
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
         run: bash tests/test_site_gate.sh
+      - name: Mirror exact-parent checks, history and queue protocol (no sockets)
+        run: |
+          python3 -I tests/test_landing_recheck.py
+          python3 -I tests/test_mirror_history.py
+          python3 -I tests/test_mock_site_github.py
+          python3 -I tests/test_mirror_requeue.py
+      - name: The accept mirror (tools/accept_mirror.sh against a mock site and a local origin; batch-pr.yml's job accept_mirror)
+        run: bash tests/test_accept_mirror.sh
       - name: The [batch] and [site] lanes through the publisher (.github/publisher-lanes, PB4; a stubbed decision store)
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
       - name: When each site lane ends (batch-pr.yml, SITE_LANE_STAGGER)

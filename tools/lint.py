@@ -5,6 +5,7 @@ Usage (from the repository root): python3 -I tools/lint.py <file> data/catalog.j
 Prints JSON {ok, type, problem, ..., errors}. Exit code 0 only if ok.
        python3 -I tools/lint.py --merged <Lean project> <module>   (the merged reductions and statements <module> needs)
        python3 -I tools/lint.py --code <file>                      (any other text about to be compiled)
+       python3 -I tools/lint.py --already-proved <repo> <main> <rows.json>  (mirror gate on the exact parent)
 These two apply only the rules shared by every file (what could run code while it compiles) and need no catalogue:
 tools/check.sh runs --merged before compiling merged files on a contributor's machine (tools/oma.sh), and
 tools/oma.sh bundle runs --code on the lemmas it downloads.
@@ -46,12 +47,14 @@ if hasattr(signal, "SIGALRM"):
 # Twins and lineages, for the already-proved rules below (on_base); here so that --base-paths needs no catalogue.
 _STEP = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
 _TWINS_FILE = Path(__file__).resolve().parent.parent / "data" / "twins.json"
+_TWINS_ERROR = None
 try:
     TWIN = {}
     for _a, _b in json.load(open(_TWINS_FILE, encoding="utf-8"))["pairs"]:
         TWIN[_a], TWIN[_b] = _b, _a
-except (OSError, ValueError, KeyError, TypeError):
+except (OSError, ValueError, KeyError, TypeError) as exc:
     TWIN = {}
+    _TWINS_ERROR = exc
 
 
 def lineage(tid):
@@ -78,10 +81,50 @@ def base_paths(rel):
     return [rel] + [f"proofs/{t}.lean" for t in ids]
 
 
+def already_proved_issues(rel, ftype, pid, *, present=None):
+    """Errors for a NEW proof of a twin whose twin is proved on the base, and for a NEW reduction or step proof whose
+    target, an ancestor of it, or their twin, is proved on the base."""
+    if ftype == "proof":
+        twin = TWIN.get(pid)
+        if not twin:
+            return []
+        ask = {f"proofs/{twin}.lean": twin}
+        why = lambda t: (f"already proved: twin {t} of {pid} is on main (proofs/{t}.lean: the same problem, listed "
+                         f"twice, data/twins.json); take another problem")
+    elif ftype in ("step", "reduction"):
+        target = _STEP.fullmatch(pid).group(1) if ftype == "step" else pid.rsplit(".R", 1)[0]
+        ask = {f"proofs/{t}.lean": t for t in lineage(target)}
+        what = "a step proof under" if ftype == "step" else "a reduction of"
+        why = lambda t: (f"already proved: proofs/{t}.lean is on main, so {what} {target} adds nothing "
+                         f"({t} is {'its target' if t == target else 'an ancestor or a twin of it'}); take another problem")
+    else:
+        return []
+    if present is None:
+        present = on_base([rel, *ask])
+    if present is None or rel in present:
+        return []   # no base named, or the file is on it already (a re-check, a shorter replacement): as before
+    ask.pop(rel, None)
+    hit = [t for q, t in ask.items() if q in present]
+    if not hit:
+        return []
+    order = list(ask.values())
+    return [why(min(hit, key=order.index))]
+
+
 # --base-paths <file>: those paths, one per line (a caller that runs lint where git cannot read the base, the batch
 # check's sandbox, lists which of them the base has into OMA_LINT_BASE_FILES).
 if len(sys.argv) == 3 and sys.argv[1] == "--base-paths":
     print("\n".join(base_paths(sys.argv[2])))
+    sys.exit(0)
+
+# The mirror stages this lint and its data from the exact proposed landing parent.
+# Presence is supplied explicitly, so a Git/data error cannot silently skip the rule.
+if len(sys.argv) > 1 and sys.argv[1] == "--already-proved":
+    if _TWINS_ERROR is not None:
+        raise ValueError(f"unreadable twins table: {_TWINS_ERROR}")
+    import runpy
+    gate = runpy.run_path(str(Path(__file__).with_name("landing_recheck.py")))
+    gate["check_main"](*sys.argv[2:], base_paths=base_paths, issues=already_proved_issues, step_re=_STEP)
     sys.exit(0)
 
 MODE = sys.argv[1] if len(sys.argv) > 2 and sys.argv[1] in ("--merged", "--code") else ""
@@ -842,35 +885,6 @@ def on_base(paths):
         print(f"lint: base {rev} unreadable here: the already-proved rules were skipped", file=sys.stderr)
         return None
     return {n for n in r.stdout.decode("utf-8", "replace").split("\0") if n} & set(paths)
-
-
-def already_proved_issues(rel, ftype, pid):
-    """Errors for a NEW proof of a twin whose twin is proved on the base, and for a NEW reduction or step proof whose
-    target, an ancestor of it, or their twin, is proved on the base."""
-    if ftype == "proof":
-        twin = TWIN.get(pid)
-        if not twin:
-            return []
-        ask = {f"proofs/{twin}.lean": twin}
-        why = lambda t: (f"already proved: twin {t} of {pid} is on main (proofs/{t}.lean: the same problem, listed "
-                         f"twice, data/twins.json); take another problem")
-    elif ftype in ("step", "reduction"):
-        target = STEP_RE.fullmatch(pid).group(1) if ftype == "step" else pid.rsplit(".R", 1)[0]
-        ask = {f"proofs/{t}.lean": t for t in lineage(target)}
-        what = "a step proof under" if ftype == "step" else "a reduction of"
-        why = lambda t: (f"already proved: proofs/{t}.lean is on main, so {what} {target} adds nothing "
-                         f"({t} is {'its target' if t == target else 'an ancestor or a twin of it'}); take another problem")
-    else:
-        return []
-    present = on_base([rel, *ask])
-    if present is None or rel in present:
-        return []   # no base named, or the file is on it already (a re-check, a shorter replacement): as before
-    ask.pop(rel, None)
-    hit = [t for q, t in ask.items() if q in present]
-    if not hit:
-        return []
-    order = list(ask.values())
-    return [why(min(hit, key=order.index))]
 
 
 # ---- rules shared by every file ----------------------------------------------------------------
