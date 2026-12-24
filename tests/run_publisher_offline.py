@@ -23,7 +23,8 @@ def cases(suite):
 if __name__ == '__main__':
     os.environ.update(OMA_PUBLISHER_MIRROR='0', OMA_TEST_HANDOFF_DB='0', GIT_ALLOW_PROTOCOL='file')
     modules = sys.argv[1:] or ['test_writer_publish', 'test_publisher_widen', 'test_writer_admission',
-                               'test_publication_guard', 'test_publisher_recheck', 'test_group_receipt']
+                               'test_publication_guard', 'test_publisher_recheck', 'test_group_receipt',
+                               'test_writer_prepare_pool']
     loaded = list(cases(unittest.TestLoader().loadTestsFromNames(modules)))
     selected = [case for case in loaded if 'test_c1f_site_blob' not in case.id()]
     print(f'Excluded {len(loaded) - len(selected)} local HTTPS-server tests (no network).', flush=True)

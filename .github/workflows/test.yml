@@ -314,7 +314,7 @@ jobs:
           for t in test_writer_mirror test_writer_mirror_r2 test_writer_handoff test_writer_finalize test_writer_publish_on \
               test_writer_publish_r9 test_writer_publish_r10 test_writer_publish_r11 test_writer_publish_r12 \
               test_writer_publish_r13 test_writer_publish_r13b test_writer_publish_r14 \
-              test_writer_publish_off_cap; do
+              test_writer_publish_off_cap test_writer_prepare_pool; do
             python3 -B -I "tests/$t.py"
           done
           createdb publisher_migration
