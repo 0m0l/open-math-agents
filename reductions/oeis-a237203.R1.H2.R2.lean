@@ -9,20 +9,6 @@ namespace OMA.R_oeis_a237203_R1_H2_R2
 
 open OMA.S_oeis_a237203
 
-/-- For every even `n > 3000`, there exists `k > 0` below `√n · log(2n)` with
-    `φ(k) · φ(n - k)` a perfect square. -/
-def H1 : Prop :=
-  ∀ n : ℕ, 3000 < n → Even n →
-    ∃ k : ℕ, 0 < k ∧ (k : ℝ) < Real.sqrt n * Real.log (2 * n) ∧
-      IsSquare (Nat.totient k * Nat.totient (n - k))
-
-/-- For every odd `n > 3000`, there exists `k > 0` below `√n · log(2n)` with
-    `φ(k) · φ(n - k)` a perfect square. -/
-def H2 : Prop :=
-  ∀ n : ℕ, 3000 < n → Odd n →
-    ∃ k : ℕ, 0 < k ∧ (k : ℝ) < Real.sqrt n * Real.log (2 * n) ∧
-      IsSquare (Nat.totient k * Nat.totient (n - k))
-
 private lemma two_mul_sqrt_mul_log_lt (n : ℕ) (hn : 3000 < n) :
     2 * Real.sqrt (n : ℝ) * Real.log (2 * (n : ℝ)) < (n : ℝ) := by
   have hnR : (3001 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -102,6 +88,20 @@ private lemma two_mul_sqrt_mul_log_lt (n : ℕ) (hn : 3000 < n) :
     _ < Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) :=
         mul_lt_mul_of_pos_left h2log hsq_pos
     _ = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
+
+/-- For every even `n > 3000`, there exists `k > 0` below `√n · log(2n)` with
+    `φ(k) · φ(n - k)` a perfect square. -/
+def H1 : Prop :=
+  ∀ n : ℕ, 3000 < n → Even n →
+    ∃ k : ℕ, 0 < k ∧ (k : ℝ) < Real.sqrt n * Real.log (2 * n) ∧
+      IsSquare (Nat.totient k * Nat.totient (n - k))
+
+/-- For every odd `n > 3000`, there exists `k > 0` below `√n · log(2n)` with
+    `φ(k) · φ(n - k)` a perfect square. -/
+def H2 : Prop :=
+  ∀ n : ℕ, 3000 < n → Odd n →
+    ∃ k : ℕ, 0 < k ∧ (k : ℝ) < Real.sqrt n * Real.log (2 * n) ∧
+      IsSquare (Nat.totient k * Nat.totient (n - k))
 
 theorem main : H1 → H2 → OMA.R_oeis_a237203_R1.H2 := by
   intro h1 h2 n hn
