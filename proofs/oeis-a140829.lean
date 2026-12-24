@@ -19,20 +19,7 @@ private lemma closedZ (k : ℕ) (hk : 2 ≤ k) :
     (a (2 * k + 4) : ℤ) = 2 * Nat.fib k + Nat.fib (k + 1) + 1 ∧
     (a (2 * k + 5) : ℤ) = 2 * Nat.fib k + 3 * Nat.fib (k + 1) - 1 := by
   induction k, hk using Nat.le_induction with
-  | base =>
-    have h0 : a 0 = 1 := rfl
-    have h1 : a 1 = 1 := step h0 (by omega) (by omega) (by decide) (by decide)
-    have h2 : a 2 = 1 := step h1 (by omega) (by omega) (by decide) (by decide)
-    have h3 : a 3 = 2 := step h2 (by omega) (by omega) (by decide) (by decide)
-    have h4 : a 4 = 2 := step h3 (by omega) (by omega) (by decide) (by decide)
-    have h5 : a 5 = 3 := step h4 (by omega) (by omega) (by decide) (by decide)
-    have h6 : a 6 = 3 := step h5 (by omega) (by omega) (by decide) (by decide)
-    have h7 : a 7 = 5 := step h6 (by omega) (by omega) (by decide) (by decide)
-    have h8 : a 8 = 5 := step h7 (by omega) (by omega) (by decide) (by decide)
-    have h9 : a 9 = 7 := step h8 (by omega) (by omega) (by decide) (by decide)
-    have f2 : Nat.fib 2 = 1 := by decide
-    have f3 : Nat.fib 3 = 2 := by decide
-    rw [show 2 * 2 + 4 = 8 by rfl, show 2 * 2 + 5 = 9 by rfl, h8, h9, f2, f3]; norm_num
+  | base => decide +kernel
   | succ k hk ih =>
     obtain ⟨_, hO⟩ := ih
     have hk0 : 1 ≤ Nat.fib k := Nat.fib_pos.mpr (by omega)
