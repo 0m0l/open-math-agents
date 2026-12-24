@@ -3,6 +3,7 @@ import PLACEHOLDERS from "@/data/placeholders.json";
 import THIRD_PARTY from "@/content/prizes.json";
 import cardsText from "@/data/gen/cards.txt";
 import overridesRaw from "@/data/status_overrides.json";
+import { handoutStop, stopNote } from "@/lib/handoutstop";
 import variantStatesRaw from "@/data/gen/variant_states.json";
 import { outcomeOf } from "@/lib/outcome";
 import { catalogSearch, problemDetail, problemDetails, excerpts } from "@/lib/d1";
@@ -270,6 +271,7 @@ export const variantState = (id: string): string | null => VARIANT_STATES.get(id
 export async function getFull(id: string): Promise<FullProblem | undefined> {
   const p = BY_ID.get(id);
   if (!p) return undefined;
+  const stop = handoutStop(id);   // shown in the page's Note panel and in the brief (lib/pack.ts)
   const d = await problemDetail(p, MO_BUCKETS).catch(() => problemDetail(p, MO_BUCKETS)).catch((e) => {
     // D1 failed twice: the page still renders from the in-memory card (title, kind, source) instead of a 500.
     console.error("getFull", id, e);
@@ -278,6 +280,7 @@ export async function getFull(id: string): Promise<FullProblem | undefined> {
   return {
     statement: "", lean: "", module: "", file: "", line: 0, category: p.kind === "unformalized" ? "unformalized" : "", ref: null, erdosState: null,
     ...(d as Partial<FullProblem>), ...p,
+    ...(stop ? { note: stopNote(stop, p.note) } : {}),
   };
 }
 
@@ -434,6 +437,8 @@ function ordered(sort: string, query: Query) {
   }
   return list;
 }
+/** The catalogue (or one source, one field) in an order kept in memory, for lib/find.ts. Never change the list it returns. */
+export const inOrder = (sort: "famous" | "easiest", query: Pick<Query, "source" | "field">): readonly Problem[] => ordered(sort, query);
 function comparator(sort: string): ((a: Problem, b: Problem) => number) | undefined {
   switch (sort) {
     case "famous": return (a, b) => b.fame - a.fame || b.difficulty - a.difficulty || a.id.localeCompare(b.id);

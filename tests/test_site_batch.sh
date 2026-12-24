@@ -317,6 +317,7 @@ claim <<'EOF'
 24 statements/x2.lean frank x2
 EOF
 MISSING_BATCHES="62 64" run || fail "missing batches: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 1 of 2 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 1 of 2 summary"
 [[ $(reported 23) == "defer an open batch from another author opened before this file was received (#62) could not be read yet"* ]] ||
   fail "a receipt went ahead of an earlier open batch the map could not read: $(reported 23)"
 jq -e 'select(.seq == 23 and (.retryAt | length > 0) and (has("keep") | not))' "$MOCK_SITE/reports.log" > /dev/null || fail "missing batches: the wait has no retry time, or a keep"
@@ -326,16 +327,19 @@ AT="${tie}.400Z" claim <<'EOF'
 25 statements/x3.lean gina x3
 EOF
 MISSING_BATCHES="66" run || fail "missing batch, a tie: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 1 of 1 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 1 of 1 summary"
 [[ $(reported 25) == "defer an open batch from another author opened before this file was received (#66)"* ]] || fail "missing batch, a tie: $(reported 25)"
 # no head on GitHub: logged, and the receipt goes ahead
 echo "26 statements/x4.lean gina x4" | claim
 NOHEAD_BATCHES="62 64" run || fail "no-head batches: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 0 of 1 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 0 of 1 summary"
 [[ $(reported 26) == landed* ]] || fail "a batch with no head held a receipt back: $(reported 26)"
 grep -qx '[0-9:]* not held: 26 statements/x4.lean goes ahead of batch #62 (head missing or unrelated to main: it cannot land)' "$fx/err" || fail "no-head batches: not logged: $(grep -i hold "$fx/err")"
 ! grep -q 'not held: [0-9]* [^ ]* goes ahead of batch #64' "$fx/err" || fail "no-head batches: a batch opened after the receipt logged"
 # SITE_MISSING_HOLD=0: a .missing batch is only logged too
 echo "27 statements/x5.lean gina x5" | claim
 MISSING_BATCHES="62" SITE_MISSING_HOLD=0 run || fail "missing batches, no hold: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 0 of 1 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 0 of 1 summary"
 [[ $(reported 27) == landed* ]] || fail "SITE_MISSING_HOLD=0 held a receipt: $(reported 27)"
 grep -qx '[0-9:]* would hold: 27 statements/x5.lean behind batch #62 (not read in time)' "$fx/err" || fail "missing batches, no hold: not logged: $(grep -i hold "$fx/err")"
 # a held receipt that has waited longer than SITE_MISSING_HOLD_HOURS: no longer held (an error is logged)
@@ -343,6 +347,7 @@ AT=$(ago 7200) claim <<'EOF'
 28 statements/x6.lean gina x6
 EOF
 MISSING_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "missing batch, bound: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 0 of 1 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 0 of 1 summary"
 [[ $(reported 28) == landed* ]] || fail "an unread batch held a receipt past SITE_MISSING_HOLD_HOURS: $(reported 28)"
 grep -q 'error: receipt 28 (statements/x6.lean) has waited over 1 h; batch #62 is still not read' "$fx/err" || fail "missing batch, bound: no error logged"
 # a partial map (heads left unfetched by the time budget): an unread batch is only logged, as the loop does for batches
@@ -350,6 +355,7 @@ AT=$(ago 600) claim <<'EOF'
 32 statements/x10.lean gina x10
 EOF
 PARTIAL_MAP=1 MISSING_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "missing batch, partial map: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 1 of 1 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 1 of 1 summary"
 [[ $(reported 32) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "a partial map let the bound release a receipt: $(reported 32)"
 # (22 Dec, round 2) past the bound, the map partial: held behind one unread for less than a day, though another has been
 # unread for longer (.expired); released once every one that may hold it has; not before the bound
@@ -367,6 +373,7 @@ AT=$(ago 7200) claim <<'EOF'
 134 statements/x134.lean gina x134
 EOF
 PARTIAL_MAP=1 MISSING_BATCHES="62" EXPIRED_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "partial map, expired: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 0 of 1 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 0 of 1 summary"
 [[ $(reported 134) == landed* ]] || fail "a partial map holds a receipt for ever: $(reported 134)"
 grep -q 'error: receipt 134 (statements/x134.lean) has waited over 1 h; batch #62 is still not read' "$fx/err" || fail "partial map, expired: no error logged"
 # an unread batch whose description lists its files holds only the receipts of those files (the map still partial)
@@ -376,12 +383,14 @@ AT=$(ago 600) claim <<'EOF'
 34 statements/x12.lean gina x12
 EOF
 PARTIAL_MAP=1 MISSING_BATCHES="62" run || fail "missing batch with listed files: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 1 of 2 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 1 of 2 summary"
 [[ $(reported 33) == landed* ]] || fail "an unread batch held a receipt of a file it does not list: $(reported 33)"
 [[ $(reported 34) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "an unread batch did not hold a receipt of a file it lists: $(reported 34)"
 jq 'del(.items[0].body)' "$fx/search.json" > "$fx/search.t" && mv -f "$fx/search.t" "$fx/search.json"
 # a claim whose every file waits before any check: exit 6 (the loop claims again)
 echo "98 statements/x12.lean gina x12" | claim
 MISSING_BATCHES="62" run || fail "all waiting: $(tail -5 "$fx/err")"
+[[ $(grep -c 'claim c[0-9]*: 1 of 1 receipts deferred by unread batches in the map$' "$fx/err") == 1 ]] || fail "unread batch metric: expected one 1 of 1 summary"
 (( RC == 6 )) || fail "a claim with nothing checked did not exit 6: $RC"
 # an opening time that cannot be read counts as earlier
 jq '.items[0].created_at = "not a time"' "$fx/search.json" > "$fx/search.t" && mv -f "$fx/search.t" "$fx/search.json"

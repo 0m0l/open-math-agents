@@ -1,1402 +1,914 @@
 import OMAStatements.S_mo_416300
 import Mathlib
 
-namespace LabS
+-- Problem: mo-416300
+-- Upstream: https://mathoverflow.net/questions/416300
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
+namespace OMA.Aux_mo_416300
 open OMA.S_mo_416300
-/-- the element of the totalization in degree n that is x in bidegree (p, q) and zero in every other bidegree -/
-def delta {R : RawGrRing} (M : RawBiGrComplex R) (p q n : Int) (x : (M.comp p q).car) :
-    (totComp M n).car :=
-  fun p' q' _ => if h : p = p' ∧ q = q' then
-    cast (congrArg₂ (fun a b => (M.comp a b).car) h.1 h.2) x else (M.comp p' q').zero
-end LabS
 
-namespace LabG
-open OMA.S_mo_416300
-theorem add_zero :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ x : A.car, A.add x A.zero = x := by
-  intro A hA x
-  exact (hA.add_comm x A.zero).trans (hA.zero_add x)
+abbrev grp {A : RawAbGrp} (h : IsAbGrp A) : AddCommGroup A.car :=
+  letI : Add A.car := ⟨A.add⟩
+  letI : Neg A.car := ⟨A.neg⟩
+  letI : Zero A.car := ⟨A.zero⟩
+  { AddGroup.ofLeftAxioms h.add_assoc h.zero_add
+      (fun a => (h.add_comm _ _).trans (h.add_neg a)) with
+    add_comm := h.add_comm }
 
-theorem neg_add :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ x : A.car, A.add (A.neg x) x = A.zero := by
-  intro A hA x
-  exact (hA.add_comm (A.neg x) x).trans (hA.add_neg x)
+def addHom {A B : RawAbGrp} (ha : IsAbGrp A) (hb : IsAbGrp B)
+    (f : A.car → B.car) (hf : ∀ x y, f (A.add x y) = B.add (f x) (f y)) :
+    letI := grp ha; letI := grp hb; A.car →+ B.car := by
+  letI := grp ha
+  letI := grp hb
+  exact AddMonoidHom.mk' f hf
 
-theorem neg_zero :
-    ∀ {A : RawAbGrp}, IsAbGrp A → A.neg A.zero = A.zero := by
-  intro A hA
-  exact (hA.zero_add (A.neg A.zero)).symm.trans (hA.add_neg A.zero)
+theorem fzero {A B : RawAbGrp} (ha : IsAbGrp A) (hb : IsAbGrp B)
+    (f : A.car → B.car) (hf : ∀ x y, f (A.add x y) = B.add (f x) (f y)) :
+    f A.zero = B.zero := by
+  let := grp ha
+  let := grp hb
+  exact (addHom ha hb f hf).map_zero
 
-theorem neg_neg :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ x : A.car, A.neg (A.neg x) = x := by
-  intro A hA x
-  calc A.neg (A.neg x) = A.add A.zero (A.neg (A.neg x)) := (hA.zero_add _).symm
-    _ = A.add (A.add x (A.neg x)) (A.neg (A.neg x)) := by rw [hA.add_neg x]
-    _ = A.add x (A.add (A.neg x) (A.neg (A.neg x))) := hA.add_assoc _ _ _
-    _ = A.add x A.zero := by rw [hA.add_neg (A.neg x)]
-    _ = x := LabG.add_zero hA x
+theorem fneg {A B : RawAbGrp} (ha : IsAbGrp A) (hb : IsAbGrp B)
+    (f : A.car → B.car) (hf : ∀ x y, f (A.add x y) = B.add (f x) (f y)) (x : A.car) :
+    f (A.neg x) = B.neg (f x) := by
+  let := grp ha
+  let := grp hb
+  exact (addHom ha hb f hf).map_neg x
 
-theorem neg_add_distrib :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ x y : A.car, A.neg (A.add x y) = A.add (A.neg x) (A.neg y) := by
-  intro A hA x y
-  have key : A.add (A.add (A.neg x) (A.neg y)) (A.add x y) = A.zero := by
-    rw [hA.add_assoc (A.neg x) (A.neg y) (A.add x y), hA.add_comm x y,
-      ← hA.add_assoc (A.neg y) y x, LabG.neg_add hA y, hA.zero_add x, LabG.neg_add hA x]
-  calc A.neg (A.add x y) = A.add A.zero (A.neg (A.add x y)) := (hA.zero_add _).symm
-    _ = A.add (A.add (A.add (A.neg x) (A.neg y)) (A.add x y)) (A.neg (A.add x y)) := by rw [key]
-    _ = A.add (A.add (A.neg x) (A.neg y)) (A.add (A.add x y) (A.neg (A.add x y))) :=
-      hA.add_assoc _ _ _
-    _ = A.add (A.add (A.neg x) (A.neg y)) A.zero := by rw [hA.add_neg (A.add x y)]
-    _ = A.add (A.neg x) (A.neg y) := LabG.add_zero hA _
+theorem negneg {A : RawAbGrp} (ha : IsAbGrp A) (x : A.car) : A.neg (A.neg x) = x := by
+  let := grp ha
+  exact neg_neg x
 
-theorem add_left_cancel :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ x y z : A.car, A.add x y = A.add x z → y = z := by
-  intro A hA x y z h
-  calc y = A.add A.zero y := (hA.zero_add y).symm
-    _ = A.add (A.add (A.neg x) x) y := by rw [LabG.neg_add hA x]
-    _ = A.add (A.neg x) (A.add x y) := hA.add_assoc _ _ _
-    _ = A.add (A.neg x) (A.add x z) := by rw [h]
-    _ = A.add (A.add (A.neg x) x) z := (hA.add_assoc _ _ _).symm
-    _ = A.add A.zero z := by rw [LabG.neg_add hA x]
-    _ = z := hA.zero_add z
+theorem negzero {A : RawAbGrp} (ha : IsAbGrp A) : A.neg A.zero = A.zero := by
+  let := grp ha
+  exact neg_zero
 
-theorem eq_of_sub_zero :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ x y : A.car, A.add x (A.neg y) = A.zero → x = y := by
-  intro A hA x y h
-  calc x = A.add x A.zero := (LabG.add_zero hA x).symm
-    _ = A.add x (A.add (A.neg y) y) := by rw [LabG.neg_add hA y]
-    _ = A.add (A.add x (A.neg y)) y := (hA.add_assoc _ _ _).symm
-    _ = A.add A.zero y := by rw [h]
-    _ = y := hA.zero_add y
-
-theorem map_zero :
-    ∀ {A B : RawAbGrp}, IsAbGrp A → IsAbGrp B → ∀ f : A.car → B.car,
-      (∀ x y, f (A.add x y) = B.add (f x) (f y)) → f A.zero = B.zero := by
-  intro A B hA hB f hf
-  apply LabG.add_left_cancel hB (f A.zero)
-  calc B.add (f A.zero) (f A.zero) = f (A.add A.zero A.zero) := (hf _ _).symm
-    _ = f A.zero := by rw [hA.zero_add A.zero]
-    _ = B.add (f A.zero) B.zero := (LabG.add_zero hB _).symm
-
-theorem map_neg :
-    ∀ {A B : RawAbGrp}, IsAbGrp A → IsAbGrp B → ∀ f : A.car → B.car,
-      (∀ x y, f (A.add x y) = B.add (f x) (f y)) → ∀ x, f (A.neg x) = B.neg (f x) := by
-  intro A B hA hB f hf x
-  apply LabG.add_left_cancel hB (f x)
-  calc B.add (f x) (f (A.neg x)) = f (A.add x (A.neg x)) := (hf _ _).symm
-    _ = f A.zero := by rw [hA.add_neg x]
-    _ = B.zero := LabG.map_zero hA hB f hf
-    _ = B.add (f x) (B.neg (f x)) := (hB.add_neg _).symm
-
-theorem sign_zero :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ k : Int, signAct A k A.zero = A.zero := by
-  intro A hA k
+theorem sign_add {A : RawAbGrp} (ha : IsAbGrp A) (k : Int) (x y : A.car) :
+    signAct A k (A.add x y) = A.add (signAct A k x) (signAct A k y) := by
   unfold signAct
-  by_cases hk : k % 2 = 0
-  · rw [if_pos hk]
-  · rw [if_neg hk]
-    exact LabG.neg_zero hA
+  split
+  · rfl
+  · let := grp ha
+    exact neg_add x y
 
-theorem sign_add :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ (k : Int) (x y : A.car),
-      signAct A k (A.add x y) = A.add (signAct A k x) (signAct A k y) := by
-  intro A hA k x y
+theorem sign_zero {A : RawAbGrp} (ha : IsAbGrp A) (k : Int) :
+    signAct A k A.zero = A.zero := by
   unfold signAct
-  by_cases hk : k % 2 = 0
-  · rw [if_pos hk, if_pos hk, if_pos hk]
-  · rw [if_neg hk, if_neg hk, if_neg hk]
-    exact LabG.neg_add_distrib hA x y
+  split
+  · rfl
+  · exact negzero ha
 
-theorem sign_neg :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ (k : Int) (x : A.car),
-      signAct A k (A.neg x) = A.neg (signAct A k x) := by
-  intro A _ k x
-  unfold signAct
-  by_cases hk : k % 2 = 0
-  · rw [if_pos hk, if_pos hk]
-  · rw [if_neg hk, if_neg hk]
-
-theorem sign_sign :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ (k : Int) (x : A.car), signAct A k (signAct A k x) = x := by
-  intro A hA k x
-  unfold signAct
-  by_cases hk : k % 2 = 0
-  · rw [if_pos hk, if_pos hk]
-  · rw [if_neg hk, if_neg hk]
-    exact LabG.neg_neg hA x
-
-theorem sign_mul :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ (i j k : Int), i + j = k → ∀ x : A.car,
-      signAct A i (signAct A j x) = signAct A k x := by
-  intro A hA i j k h x
-  unfold signAct
+theorem sign_sign {A : RawAbGrp} (ha : IsAbGrp A) (i j : Int) (x : A.car) :
+    signAct A i (signAct A j x) = signAct A (i+j) x := by
   by_cases hi : i % 2 = 0 <;> by_cases hj : j % 2 = 0
-  · have hk : k % 2 = 0 := by omega
-    rw [if_pos hi, if_pos hj, if_pos hk]
-  · have hk : ¬ k % 2 = 0 := by omega
-    rw [if_pos hi, if_neg hj, if_neg hk]
-  · have hk : ¬ k % 2 = 0 := by omega
-    rw [if_neg hi, if_pos hj, if_neg hk]
-  · have hk : k % 2 = 0 := by omega
-    rw [if_neg hi, if_neg hj, if_pos hk]
-    exact LabG.neg_neg hA x
+  · simp [signAct, hi, hj, show (i+j)%2=0 by omega]
+  · simp [signAct, hi, hj, show (i+j)%2≠0 by omega]
+  · simp [signAct, hi, hj, show (i+j)%2≠0 by omega]
+  · simp [signAct, hi, hj, show (i+j)%2=0 by omega, negneg ha]
 
-theorem sign_pred :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ (k : Int) (x : A.car),
-      signAct A (k - 1) x = signAct A k (A.neg x) := by
-  intro A hA k x
+theorem sign_self {A : RawAbGrp} (ha : IsAbGrp A) (i : Int) (x : A.car) :
+    signAct A i (signAct A i x) = x := by
+  rw [sign_sign ha]
+  simp [signAct, show (i+i)%2=0 by omega]
+
+theorem fsign {A B : RawAbGrp} (ha : IsAbGrp A) (hb : IsAbGrp B)
+    (f : A.car → B.car) (hf : ∀ x y, f (A.add x y) = B.add (f x) (f y)) (k : Int) (x : A.car) :
+    f (signAct A k x) = signAct B k (f x) := by
   unfold signAct
-  by_cases hk : k % 2 = 0
-  · have hk' : ¬ (k - 1) % 2 = 0 := by omega
-    rw [if_neg hk', if_pos hk]
-  · have hk' : (k - 1) % 2 = 0 := by omega
-    rw [if_pos hk', if_neg hk]
-    exact (LabG.neg_neg hA x).symm
+  split
+  · rfl
+  · exact fneg ha hb f hf x
 
-theorem sign_map :
-    ∀ {A B : RawAbGrp}, IsAbGrp A → IsAbGrp B → ∀ f : A.car → B.car,
-      (∀ x y, f (A.add x y) = B.add (f x) (f y)) → ∀ (k : Int) (x : A.car), f (signAct A k x) = signAct B k (f x) := by
-  intro A B hA hB f hf k x
-  unfold signAct
-  by_cases hk : k % 2 = 0
-  · rw [if_pos hk, if_pos hk]
-  · rw [if_neg hk, if_neg hk]
-    exact LabG.map_neg hA hB f hf x
-
-theorem sign_inj :
-    ∀ {A : RawAbGrp}, IsAbGrp A → ∀ (k : Int) (x y : A.car), signAct A k x = signAct A k y → x = y := by
-  intro A hA k x y h
-  have h2 := congrArg (signAct A k) h
-  rw [LabG.sign_sign hA k x, LabG.sign_sign hA k y] at h2
-  exact h2
-
-theorem sign_tot :
-    ∀ {R : RawGrRing} (M : RawBiGrComplex R) (n k : Int) (x : (totComp M n).car) (p q : Int) (h : p + q = n),
-      signAct (totComp M n) k x p q h = signAct (M.comp p q) k (x p q h) := by
-  intro R M n k x p q h
-  unfold signAct
-  by_cases hk : k % 2 = 0
-  · rw [if_pos hk, if_pos hk]
-  · rw [if_neg hk, if_neg hk] <;> rfl
-
-theorem tot_isAb :
-    ∀ {R : RawGrRing} (M : RawBiGrComplex R), (∀ p q : Int, IsAbGrp (M.comp p q)) →
-      ∀ n : Int, IsAbGrp (totComp M n) := by
-  intro R M hM n
+theorem totAb {R : RawGrRing} {M : RawBiGrComplex R} (hm : IsBiGrComplex M) (n : Int) :
+    IsAbGrp (totComp M n) := by
   constructor
-  · intro x y z
-    funext p q h
-    exact (hM p q).add_assoc (x p q h) (y p q h) (z p q h)
-  · intro x
-    funext p q h
-    exact (hM p q).zero_add (x p q h)
-  · intro x
-    funext p q h
-    exact (hM p q).add_neg (x p q h)
-  · intro x y
-    funext p q h
-    exact (hM p q).add_comm (x p q h) (y p q h)
+  · intro x y z; funext p q h; exact (hm.isAb p q).add_assoc _ _ _
+  · intro x; funext p q h; exact (hm.isAb p q).zero_add _
+  · intro x; funext p q h; exact (hm.isAb p q).add_neg _
+  · intro x y; funext p q h; exact (hm.isAb p q).add_comm _ _
 
-theorem delta_self :
-    ∀ {R : RawGrRing} (M : RawBiGrComplex R) (p q n : Int) (h : p + q = n) (x : (M.comp p q).car),
-      LabS.delta M p q n x p q h = x := by
-  intro R M p q n h x
-  show (if h : p = p ∧ q = q then
-    cast (congrArg₂ (fun a b => (M.comp a b).car) h.1 h.2) x else (M.comp p q).zero) = x
-  rw [dif_pos (⟨rfl, rfl⟩ : p = p ∧ q = q)] <;> rfl
-
-theorem delta_ne :
-    ∀ {R : RawGrRing} (M : RawBiGrComplex R) (p q n : Int) (x : (M.comp p q).car) (p' q' : Int)
-      (h : p' + q' = n), ¬ (p = p' ∧ q = q') → LabS.delta M p q n x p' q' h = (M.comp p' q').zero := by
-  intro R M p q n x p' q' h hne
-  show (if h : p = p' ∧ q = q' then
-    cast (congrArg₂ (fun a b => (M.comp a b).car) h.1 h.2) x else (M.comp p' q').zero) =
-      (M.comp p' q').zero
-  exact dif_neg hne
-
-theorem delta_zero :
-    ∀ {R : RawGrRing} (M : RawBiGrComplex R) (p q n : Int),
-      LabS.delta M p q n (M.comp p q).zero = (totComp M n).zero := by
-  intro R M p q n
-  funext p' q' h
-  by_cases hc : p = p' ∧ q = q'
-  · obtain ⟨h1, h2⟩ := hc
-    subst h1
-    subst h2
-    exact LabG.delta_self M _ _ n h _
-  · exact LabG.delta_ne M p q n _ p' q' h hc
-
-theorem delta_add :
-    ∀ {R : RawGrRing} (M : RawBiGrComplex R), (∀ p q : Int, IsAbGrp (M.comp p q)) →
-      ∀ (p q n : Int) (x y : (M.comp p q).car),
-      LabS.delta M p q n ((M.comp p q).add x y) = (totComp M n).add (LabS.delta M p q n x) (LabS.delta M p q n y) := by
-  intro R M hM p q n x y
-  funext p' q' h
-  by_cases hc : p = p' ∧ q = q'
-  · obtain ⟨h1, h2⟩ := hc
-    subst h1
-    subst h2
-    have e1 := LabG.delta_self M _ _ n h ((M.comp _ _).add x y)
-    have e2 := LabG.delta_self M _ _ n h x
-    have e3 := LabG.delta_self M _ _ n h y
-    exact e1.trans (congrArg₂ (M.comp _ _).add e2.symm e3.symm)
-  · show LabS.delta M p q n ((M.comp p q).add x y) p' q' h =
-      (M.comp p' q').add (LabS.delta M p q n x p' q' h) (LabS.delta M p q n y p' q' h)
-    rw [LabG.delta_ne M p q n _ p' q' h hc, LabG.delta_ne M p q n _ p' q' h hc,
-      LabG.delta_ne M p q n _ p' q' h hc]
-    exact (LabG.add_zero (hM p' q') _).symm
-end LabG
-
-namespace LabT
-open OMA.S_mo_416300
-
-theorem tot_ext {R : RawGrRing} {M : RawBiGrComplex R} {n : Int} (x y : (totComp M n).car)
-    (h : ∀ (p q : Int) (hpq : p + q = n), x p q hpq = y p q hpq) : x = y :=
-  funext fun p => funext fun q => funext fun hpq => h p q hpq
-
-theorem act_one_aux {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M)
-    (n p q0 q : Int) (hq : q0 = q) (h : 0 + q0 = q) (x : (totComp M n).car)
-    (h1 : p + q0 = n) (h2 : p + q = n) :
-    M.act 0 p q0 q h R.one (x p q0 h1) = x p q h2 := by
-  subst hq
-  exact hM.act_one p q0 h (x p q0 h1)
-
-theorem act_mul_aux {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M)
-    (n i j ij p q a b c : Int) (hab : a = b) (hij : i + j = ij)
-    (ha : ij + a = q) (hc : i + c = q) (hb : j + b = c)
-    (r : (R.deg i).car) (s : (R.deg j).car) (x : (totComp M n).car)
-    (h1 : p + a = n) (h2 : p + b = n) :
-    M.act ij p a q ha (R.mul i j ij hij r s) (x p a h1) =
-      M.act i p c q hc r (M.act j p b c hb s (x p b h2)) := by
-  subst hab
-  exact hM.act_mul i j ij p a c q hij hb ha hc r s (x p a h1)
-
-theorem d_add_aux {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M)
-    (p' p q : Int) (hp : p' + 1 = p) (a b : (M.comp p' q).car) :
-    signAct (M.comp p q) q (M.d p' p q hp ((M.comp p' q).add a b)) =
-      (M.comp p q).add (signAct (M.comp p q) q (M.d p' p q hp a))
-        (signAct (M.comp p q) q (M.d p' p q hp b)) := by
-  rw [hM.d_add, LabG.sign_add (hM.isAb p q)]
-
-theorem d_sq_aux {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M)
-    (p'' p' p q : Int) (h1 : p'' + 1 = p') (h2 : p' + 1 = p) (a : (M.comp p'' q).car) :
-    signAct (M.comp p q) q (M.d p' p q h2 (signAct (M.comp p' q) q (M.d p'' p' q h1 a))) =
-      (M.comp p q).zero := by
-  rw [LabG.sign_map (hM.isAb p' q) (hM.isAb p q) (M.d p' p q h2) (hM.d_add p' p q h2) q,
-    hM.d_sq, LabG.sign_zero (hM.isAb p q), LabG.sign_zero (hM.isAb p q)]
-
-theorem leibniz_aux {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M)
-    (i p' p q0 q : Int) (hp : p' + 1 = p) (hq : i + q0 = q)
-    (r : (R.deg i).car) (a : (M.comp p' q0).car) :
-    signAct (M.comp p q) q (M.d p' p q hp (M.act i p' q0 q hq r a)) =
-      signAct (M.comp p q) i
-        (M.act i p q0 q hq r (signAct (M.comp p q0) q0 (M.d p' p q0 hp a))) := by
-  rw [hM.d_act,
-    LabG.sign_map (hM.isAb p q0) (hM.isAb p q) (M.act i p q0 q hq r)
-      (hM.act_add_right i p q0 q hq r) q0,
-    LabG.sign_mul (hM.isAb p q) i q0 q hq]
-
-theorem totIsDg :
-    ∀ (R : RawGrRing), IsGrRing R → ∀ M : RawBiGrComplex R, IsBiGrComplex M → IsDgMod (totMod M) := by
-  intro R _ M hM
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact LabG.tot_isAb M hM.isAb
-  · intro i n m h r₁ r₂ x
-    refine tot_ext _ _ ?_
-    intro p q hpq
-    exact hM.act_add_left i p (q - i) q _ r₁ r₂ _
-  · intro i n m h r x y
-    refine tot_ext _ _ ?_
-    intro p q hpq
-    exact hM.act_add_right i p (q - i) q _ r _ _
-  · intro i j ij n jn ijn hij hjn h1 h2 r s x
-    refine tot_ext _ _ ?_
-    intro p q hpq
-    exact act_mul_aux hM n i j ij p q (q - ij) (q - i - j) (q - i) (by omega) hij _ _ _ r s x _ _
-  · intro n h x
-    refine tot_ext _ _ ?_
-    intro p q hpq
-    exact act_one_aux hM n p (q - 0) q (by omega) _ x _ hpq
-  · intro n m h x y
-    refine tot_ext _ _ ?_
-    intro p q hpq
-    exact d_add_aux hM (p - 1) p q _ _ _
-  · intro i n m n' m' hn hm ha ha' r x
-    refine tot_ext _ _ ?_
-    intro p q hpq
-    refine Eq.trans ?_ (LabG.sign_tot M m' i _ p q hpq).symm
-    exact leibniz_aux hM i (p - 1) p (q - i) q _ _ r _
-  · intro n m k h1 h2 x
-    refine tot_ext _ _ ?_
-    intro p q hpq
-    exact d_sq_aux hM (p - 1 - 1) (p - 1) p q _ _ _
-end LabT
-
-namespace LabB
-open OMA.S_mo_416300
-
-theorem mapId :
-    ∀ (R : RawGrRing) (M : RawBiGrComplex R), totMap (biGrId M) = dgId (totMod M) := by
-  intro R M
-  rfl
-
-theorem mapComp :
-    ∀ (R : RawGrRing) (M N P : RawBiGrComplex R) (g : BiGrHom N P) (f : BiGrHom M N),
-      totMap (biGrComp g f) = dgComp (totMap g) (totMap f) := by
-  intro R M N P g f
-  rfl
-
-theorem mapIsHom :
-    ∀ (R : RawGrRing), IsGrRing R → ∀ (M N : RawBiGrComplex R) (f : BiGrHom M N),
-      IsBiGrComplex M → IsBiGrComplex N → IsBiGrHom f → IsDgHom (totMap f) := by
-  intro R _ M N f hM hN hf
-  refine ⟨?_, ?_, ?_⟩
-  · intro n x y
-    funext p q hpq
-    exact hf.map_add p q _ _
-  · intro i n m h r x
-    funext p q hpq
-    exact hf.map_act _ _ _ _ _ _ _
-  · intro n m h x
-    funext p q hpq
-    exact (LabG.sign_map (hM.isAb p q) (hN.isAb p q) (f.fn p q) (hf.map_add p q) q _).trans
-      (congrArg (signAct (N.comp p q) q) (hf.map_d _ _ _ _ _))
-
-/-- index transport: h applied to a component of an element of totComp, first index changed along e -/
-theorem tr_h {R : RawGrRing} {M N : RawBiGrComplex R}
-    (h : ∀ (p p' q : Int), p' + 1 = p → (M.comp p q).car → (N.comp p' q).car)
-    (n : Int) (x : (totComp M n).car) (p1 p pm q : Int) (e : p1 = p)
-    (h1 : pm + 1 = p1) (h2 : pm + 1 = p) (hx1 : p1 + q = n) (hx : p + q = n) :
-    h p1 pm q h1 (x p1 q hx1) = h p pm q h2 (x p q hx) := by
-  subst e
-  rfl
-
-/-- index transport: M.d applied to a component of an element of totComp, first index changed along e -/
-theorem tr_d {R : RawGrRing} (M : RawBiGrComplex R)
-    (n : Int) (x : (totComp M n).car) (p1 p pp q : Int) (e : p1 = p)
-    (h1 : p1 + 1 = pp) (h2 : p + 1 = pp) (hx1 : p1 + q = n) (hx : p + q = n) :
-    M.d p1 pp q h1 (x p1 q hx1) = M.d p pp q h2 (x p q hx) := by
-  subst e
-  rfl
-
-/-- the totalized homotopy: component (p, q) is the sign (-1)^q times h on component (p + 1, q) -/
-def totHtpy {R : RawGrRing} {M N : RawBiGrComplex R}
-    (h : ∀ (p p' q : Int), p' + 1 = p → (M.comp p q).car → (N.comp p' q).car) :
-    ∀ (n m : Int), m + 1 = n → ((totMod M).comp n).car → ((totMod N).comp m).car :=
-  fun n m hn x p q hpq =>
-    signAct (N.comp p q) q (h (p + 1) p q rfl (x (p + 1) q (by omega)))
-
-theorem homotopy :
-    ∀ (R : RawGrRing), IsGrRing R → ∀ (M N : RawBiGrComplex R) (f g : BiGrHom M N),
-      IsBiGrComplex M → IsBiGrComplex N → IsBiGrHomotopic f g →
-      IsDgHomotopic (totMap f) (totMap g) := by
-  intro R _ M N f g hM hN hfg
-  obtain ⟨h, hadd, hact, hid⟩ := hfg
-  refine ⟨totHtpy h, ?_, ?_, ?_⟩
-  · intro n m hn x y
-    funext p q hpq
-    show signAct (N.comp p q) q (h (p + 1) p q rfl
-        ((M.comp (p + 1) q).add (x (p + 1) q _) (y (p + 1) q _))) =
-      (N.comp p q).add (signAct (N.comp p q) q (h (p + 1) p q rfl (x (p + 1) q _)))
-        (signAct (N.comp p q) q (h (p + 1) p q rfl (y (p + 1) q _)))
-    rw [hadd, LabG.sign_add (hN.isAb p q)]
-  · intro i n m n' m' hn hn' ha hb r x
-    funext p q hpq
-    refine Eq.trans ?_ (LabG.sign_tot N m' i _ p q hpq).symm
-    show signAct (N.comp p q) q (h (p + 1) p q rfl
-        (M.act i (p + 1) (q - i) q _ r (x (p + 1) (q - i) _))) =
-      signAct (N.comp p q) i (N.act i p (q - i) q _ r
-        (signAct (N.comp p (q - i)) (q - i) (h (p + 1) p (q - i) rfl (x (p + 1) (q - i) _))))
-    rw [hact (i := i) (p := p + 1) (p' := p) (q := q - i) (q' := q) rfl,
-      LabG.sign_map (hN.isAb p (q - i)) (hN.isAb p q) (N.act i p (q - i) q _ r)
-        (hN.act_add_right i p (q - i) q _ r) (q - i),
-      LabG.sign_mul (hN.isAb p q) i (q - i) q (by omega)]
-  · intro n nm np hnm hnp x
-    funext p q hpq
-    show (N.comp p q).add (f.fn p q (x p q hpq)) ((N.comp p q).neg (g.fn p q (x p q hpq))) =
-      (N.comp p q).add
-        (signAct (N.comp p q) q (N.d (p - 1) p q _
-          (signAct (N.comp (p - 1) q) q (h (p - 1 + 1) (p - 1) q rfl (x (p - 1 + 1) q _)))))
-        (signAct (N.comp p q) q (h (p + 1) p q rfl
-          (signAct (M.comp (p + 1) q) q (M.d (p + 1 - 1) (p + 1) q _ (x (p + 1 - 1) q _)))))
-    rw [LabG.sign_map (hN.isAb (p - 1) q) (hN.isAb p q) (N.d (p - 1) p q _)
-        (hN.d_add (p - 1) p q _) q,
-      LabG.sign_sign (hN.isAb p q),
-      LabG.sign_map (hM.isAb (p + 1) q) (hN.isAb p q) (h (p + 1) p q rfl)
-        (hadd (p + 1) p q rfl) q,
-      LabG.sign_sign (hN.isAb p q),
-      tr_h h n x (p - 1 + 1) p (p - 1) q (by omega) rfl (by omega) _ hpq,
-      tr_d M n x (p + 1 - 1) p (p + 1) q (by omega) _ rfl _ hpq]
-    exact hid p (p - 1) (p + 1) q _ rfl (x p q hpq)
-end LabB
-
-namespace LabE
-open OMA.S_mo_416300
-
-/-- equal elements of a totalization have equal components -/
-theorem tot_ext_apply {R : RawGrRing} (M : RawBiGrComplex R) (n : Int) (x y : (totComp M n).car)
-    (h : x = y) (p q : Int) (hpq : p + q = n) : x p q hpq = y p q hpq := by
-  subst h
-  rfl
-
-/-- extensionality in a totalization -/
-theorem tot_ext {R : RawGrRing} (M : RawBiGrComplex R) (n : Int) (x y : (totComp M n).car)
-    (h : ∀ (p q : Int) (hpq : p + q = n), x p q hpq = y p q hpq) : x = y :=
-  funext fun p => funext fun q => funext fun hpq => h p q hpq
-
-/-- component formula for the differential of a totalization, with a free index pm -/
-theorem totd_apply {R : RawGrRing} (M : RawBiGrComplex R) (n m : Int) (h : n + 1 = m)
-    (x : (totComp M n).car) (pm p q : Int) (hpm : pm + 1 = p) (hpq : p + q = m)
-    (hpmq : pm + q = n) :
-    (totMod M).d n m h x p q hpq = signAct (M.comp p q) q (M.d pm p q hpm (x pm q hpmq)) := by
-  have e : pm = p - 1 := by omega
-  subst e
-  rfl
-
-/-- every component of a cycle of the totalization is a bigraded cycle -/
-theorem cyc_comp {R : RawGrRing} (M : RawBiGrComplex R) (hM : IsBiGrComplex M) (n np : Int)
-    (hnp : n + 1 = np) (x : (totComp M n).car)
-    (hx : (totMod M).d n np hnp x = (totComp M np).zero) (p pp q : Int) (hpp : p + 1 = pp)
-    (hpq : p + q = n) : M.d p pp q hpp (x p q hpq) = (M.comp pp q).zero := by
-  have hppq : pp + q = np := by omega
-  have h1 : signAct (M.comp pp q) q (M.d p pp q hpp (x p q hpq)) = (M.comp pp q).zero :=
-    (totd_apply M n np hnp x p pp q hpp hppq hpq).symm.trans
-      (tot_ext_apply M np _ _ hx pp q hppq)
-  exact LabG.sign_inj (hM.isAb pp q) q _ _ (h1.trans (LabG.sign_zero (hM.isAb pp q) q).symm)
-
-/-- the differential of the totalization applied to a sign-twisted family -/
-theorem totd_sign {R : RawGrRing} (M : RawBiGrComplex R) (hM : IsBiGrComplex M) (nm n : Int)
-    (hnm : nm + 1 = n) (U : ∀ a b : Int, a + b = nm → (M.comp a b).car) (pm p q : Int)
-    (hpm : pm + 1 = p) (hpq : p + q = n) (h : pm + q = nm) :
-    (totMod M).d nm n hnm (fun (a b : Int) (hab : a + b = nm) => signAct (M.comp a b) b (U a b hab))
-        p q hpq =
-      M.d pm p q hpm (U pm q h) :=
-  (totd_apply M nm n hnm (fun (a b : Int) (hab : a + b = nm) => signAct (M.comp a b) b (U a b hab))
-      pm p q hpm hpq h).trans
-    ((congrArg (signAct (M.comp p q) q)
-      (LabG.sign_map (hM.isAb pm q) (hM.isAb p q) (M.d pm p q hpm) (hM.d_add pm p q hpm) q
-        (U pm q h))).trans
-      (LabG.sign_sign (hM.isAb p q) q (M.d pm p q hpm (U pm q h))))
-
-/-- injectivity on cohomology passes to the totalization -/
-theorem qis_inj {R : RawGrRing} (M N : RawBiGrComplex R) (f : BiGrHom M N)
-    (hM : IsBiGrComplex M) (hN : IsBiGrComplex N)
-    (hfi : ∀ (p pm pp q : Int) (hpm : pm + 1 = p) (hpp : p + 1 = pp) (x : (M.comp p q).car),
-      M.d p pp q hpp x = (M.comp pp q).zero →
-      (∃ w : (N.comp pm q).car, f.fn p q x = N.d pm p q hpm w) →
-      ∃ u : (M.comp pm q).car, x = M.d pm p q hpm u)
-    (n nm np : Int) (hnm : nm + 1 = n) (hnp : n + 1 = np) (x : (totComp M n).car)
-    (hx : (totMod M).d n np hnp x = (totComp M np).zero)
-    (w : (totComp N nm).car) (hw : (totMap f).fn n x = (totMod N).d nm n hnm w) :
-    ∃ u : (totComp M nm).car, x = (totMod M).d nm n hnm u := by
-  have key : ∀ (pm q : Int) (h : pm + q = nm),
-      ∃ u0 : (M.comp pm q).car, x (pm + 1) q (by omega) = M.d pm (pm + 1) q rfl u0 := by
-    intro pm q h
-    have hpq : pm + 1 + q = n := by omega
-    refine hfi (pm + 1) pm (pm + 1 + 1) q rfl rfl (x (pm + 1) q hpq)
-      (cyc_comp M hM n np hnp x hx (pm + 1) (pm + 1 + 1) q rfl hpq)
-      ⟨signAct (N.comp pm q) q (w pm q h), ?_⟩
-    exact ((tot_ext_apply N n _ _ hw (pm + 1) q hpq).trans
-      (totd_apply N nm n hnm w pm (pm + 1) q rfl hpq h)).trans
-      (LabG.sign_map (hN.isAb pm q) (hN.isAb (pm + 1) q) (N.d pm (pm + 1) q rfl)
-        (hN.d_add pm (pm + 1) q rfl) q (w pm q h)).symm
-  choose U hU using key
-  refine ⟨fun (a b : Int) (hab : a + b = nm) => signAct (M.comp a b) b (U a b hab), ?_⟩
-  apply tot_ext M n
-  intro p q hpq
-  obtain ⟨pm, rfl⟩ : ∃ pm, p = pm + 1 := ⟨p - 1, by omega⟩
-  have h : pm + q = nm := by omega
-  exact (hU pm q h).trans (totd_sign M hM nm n hnm U pm (pm + 1) q rfl hpq h).symm
-
-/-- surjectivity on cohomology passes to the totalization -/
-theorem qis_surj {R : RawGrRing} (M N : RawBiGrComplex R) (f : BiGrHom M N)
-    (hM : IsBiGrComplex M) (hN : IsBiGrComplex N)
-    (hfs : ∀ (p pm pp q : Int) (hpm : pm + 1 = p) (hpp : p + 1 = pp) (y : (N.comp p q).car),
-      N.d p pp q hpp y = (N.comp pp q).zero →
-      ∃ x : (M.comp p q).car, ∃ w : (N.comp pm q).car,
-        M.d p pp q hpp x = (M.comp pp q).zero ∧
-        (N.comp p q).add y ((N.comp p q).neg (f.fn p q x)) = N.d pm p q hpm w)
-    (n nm np : Int) (hnm : nm + 1 = n) (hnp : n + 1 = np) (y : (totComp N n).car)
-    (hy : (totMod N).d n np hnp y = (totComp N np).zero) :
-    ∃ x : (totComp M n).car, ∃ w : (totComp N nm).car,
-      (totMod M).d n np hnp x = (totComp M np).zero ∧
-      (totComp N n).add y ((totComp N n).neg ((totMap f).fn n x)) = (totMod N).d nm n hnm w := by
-  have key : ∀ (p q : Int) (hpq : p + q = n),
-      ∃ X : (M.comp p q).car, M.d p (p + 1) q rfl X = (M.comp (p + 1) q).zero ∧
-        ∀ (pm : Int) (hpm : pm + 1 = p), ∃ W : (N.comp pm q).car,
-          (N.comp p q).add (y p q hpq) ((N.comp p q).neg (f.fn p q X)) = N.d pm p q hpm W := by
-    intro p q hpq
-    obtain ⟨X, W, h1, h2⟩ := hfs p (p - 1) (p + 1) q (by omega) rfl (y p q hpq)
-      (cyc_comp N hN n np hnp y hy p (p + 1) q rfl hpq)
-    refine ⟨X, h1, ?_⟩
-    intro pm hpm
-    have e : pm = p - 1 := by omega
-    subst e
-    exact ⟨W, h2⟩
-  choose X hX W hW using key
-  refine ⟨X, fun (a b : Int) (hab : a + b = nm) =>
-    signAct (N.comp a b) b (W (a + 1) b (by omega) a rfl), ?_, ?_⟩
-  · apply tot_ext M np
-    intro p q hpq
-    obtain ⟨pm, rfl⟩ : ∃ pm, p = pm + 1 := ⟨p - 1, by omega⟩
-    have h : pm + q = n := by omega
-    exact (totd_apply M n np hnp X pm (pm + 1) q rfl hpq h).trans
-      ((congrArg (signAct (M.comp (pm + 1) q) q) (hX pm q h)).trans
-        (LabG.sign_zero (hM.isAb (pm + 1) q) q))
-  · apply tot_ext N n
-    intro p q hpq
-    obtain ⟨pm, rfl⟩ : ∃ pm, p = pm + 1 := ⟨p - 1, by omega⟩
-    have h : pm + q = nm := by omega
-    exact (hW (pm + 1) q hpq pm rfl).trans
-      (totd_sign N hN nm n hnm
-        (fun (a b : Int) (hab : a + b = nm) => W (a + 1) b (by omega) a rfl)
-        pm (pm + 1) q rfl hpq h).symm
-
-theorem qisFwd :
-    ∀ (R : RawGrRing), IsGrRing R → ∀ (M N : RawBiGrComplex R) (f : BiGrHom M N),
-      IsBiGrComplex M → IsBiGrComplex N → IsBiGrQuasiIso f → IsDgQuasiIso (totMap f) := by
-  intro R hR M N f hM hN hf
-  obtain ⟨hfh, hfi, hfs⟩ := hf
-  refine ⟨LabB.mapIsHom R hR M N f hM hN hfh, ?_, ?_⟩
-  · intro n nm np hnm hnp x hx hw
-    obtain ⟨w, hw⟩ := hw
-    exact qis_inj M N f hM hN hfi n nm np hnm hnp x hx w hw
-  · intro n nm np hnm hnp y hy
-    exact qis_surj M N f hM hN hfs n nm np hnm hnp y hy
-end LabE
-
-namespace LabF
-open OMA.S_mo_416300
-
-/-- two equal elements of a totalization agree in every bidegree -/
-theorem tot_congr {R : RawGrRing} {M : RawBiGrComplex R} {n : Int} {a b : (totComp M n).car}
-    (h : a = b) (p q : Int) (hpq : p + q = n) : a p q hpq = b p q hpq := by
-  subst h
-  rfl
-
-/-- two elements of a totalization that agree in every bidegree are equal -/
-theorem tot_ext {R : RawGrRing} {M : RawBiGrComplex R} {n : Int} {a b : (totComp M n).car}
-    (h : ∀ (p q : Int) (hpq : p + q = n), a p q hpq = b p q hpq) : a = b :=
-  funext fun p => funext fun q => funext fun hpq => h p q hpq
-
-/-- the component of the total differential, with a free predecessor index -/
-theorem totd_comp {R : RawGrRing} (M : RawBiGrComplex R) (n m : Int) (h : n + 1 = m)
-    (x : (totComp M n).car) (p pm q : Int) (hpq : p + q = m) (hpm : pm + 1 = p) (hq : pm + q = n) :
-    (totMod M).d n m h x p q hpq = signAct (M.comp p q) q (M.d pm p q hpm (x pm q hq)) := by
-  obtain rfl : pm = p - 1 := by omega
-  rfl
-
-/-- the component of the total action, with a free source index -/
-theorem totact_comp {R : RawGrRing} (M : RawBiGrComplex R) (i n m : Int) (h : i + n = m)
-    (r : (R.deg i).car) (x : (totComp M n).car) (p q q0 : Int) (hpq : p + q = m)
-    (hq0 : i + q0 = q) (hx : p + q0 = n) :
-    (totMod M).act i n m h r x p q hpq = M.act i p q0 q hq0 r (x p q0 hx) := by
-  obtain rfl : q0 = q - i := by omega
-  rfl
-
-theorem bd_zero {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M) (p p' q : Int)
-    (h : p + 1 = p') : M.d p p' q h (M.comp p q).zero = (M.comp p' q).zero :=
-  LabG.map_zero (hM.isAb p q) (hM.isAb p' q) (M.d p p' q h) (hM.d_add p p' q h)
-
-theorem bd_sign {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M) (p p' q : Int)
-    (h : p + 1 = p') (k : Int) (x : (M.comp p q).car) :
-    M.d p p' q h (signAct (M.comp p q) k x) = signAct (M.comp p' q) k (M.d p p' q h x) :=
-  LabG.sign_map (hM.isAb p q) (hM.isAb p' q) (M.d p p' q h) (hM.d_add p p' q h) k x
-
-/-- the delta element of a bigraded cycle is a cycle of the totalization -/
-theorem delta_cycle {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M)
-    (p pp q n np : Int) (hpp : p + 1 = pp) (hn : p + q = n) (hnp : n + 1 = np)
-    (x : (M.comp p q).car) (hx : M.d p pp q hpp x = (M.comp pp q).zero) :
-    (totMod M).d n np hnp (LabS.delta M p q n x) = ((totMod M).comp np).zero := by
-  apply tot_ext
-  intro p' q' h'
-  show (totMod M).d n np hnp (LabS.delta M p q n x) p' q' h' = (M.comp p' q').zero
-  by_cases hc : pp = p' ∧ q = q'
-  · obtain ⟨h1, h2⟩ := hc
-    subst h1
-    subst h2
-    rw [totd_comp M n np hnp _ pp p q h' hpp hn, LabG.delta_self, hx]
-    exact LabG.sign_zero (hM.isAb pp q) q
-  · have hne : ¬ (p = p' - 1 ∧ q = q') := fun hh => hc ⟨by have := hh.1; omega, hh.2⟩
-    rw [totd_comp M n np hnp _ p' (p' - 1) q' h' (by omega) (by omega),
-      LabG.delta_ne M p q n x (p' - 1) q' _ hne, bd_zero hM]
-    exact LabG.sign_zero (hM.isAb p' q') q'
-
-theorem f_add {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
-    (hf : IsDgHom (totMap f)) (p q : Int) (x y : (M.comp p q).car) :
-    f.fn p q ((M.comp p q).add x y) = (N.comp p q).add (f.fn p q x) (f.fn p q y) := by
-  have h1 := tot_congr (hf.map_add (p + q) (LabS.delta M p q (p + q) x)
-    (LabS.delta M p q (p + q) y)) p q rfl
-  have h2 : f.fn p q ((M.comp p q).add (LabS.delta M p q (p + q) x p q rfl)
-      (LabS.delta M p q (p + q) y p q rfl)) =
-      (N.comp p q).add (f.fn p q (LabS.delta M p q (p + q) x p q rfl))
-        (f.fn p q (LabS.delta M p q (p + q) y p q rfl)) := h1
-  rw [LabG.delta_self, LabG.delta_self] at h2
-  exact h2
-
-theorem f_zero {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
-    (hM : IsBiGrComplex M) (hN : IsBiGrComplex N)
-    (hadd : ∀ (p q : Int) (x y : (M.comp p q).car),
-      f.fn p q ((M.comp p q).add x y) = (N.comp p q).add (f.fn p q x) (f.fn p q y))
-    (p q : Int) : f.fn p q (M.comp p q).zero = (N.comp p q).zero :=
-  LabG.map_zero (hM.isAb p q) (hN.isAb p q) (f.fn p q) (hadd p q)
-
-theorem f_act {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
-    (hf : IsDgHom (totMap f)) (i p q q' : Int) (h : i + q = q') (r : (R.deg i).car)
-    (x : (M.comp p q).car) :
-    f.fn p q' (M.act i p q q' h r x) = N.act i p q q' h r (f.fn p q x) := by
-  have hh : i + (p + q) = p + q' := by omega
-  have h1 := tot_congr (hf.map_act i (p + q) (p + q') hh r (LabS.delta M p q (p + q) x)) p q' rfl
-  have h2 : f.fn p q' ((totMod M).act i (p + q) (p + q') hh r (LabS.delta M p q (p + q) x) p q' rfl) =
-      (totMod N).act i (p + q) (p + q') hh r ((totMap f).fn (p + q) (LabS.delta M p q (p + q) x))
-        p q' rfl := h1
-  rw [totact_comp M i (p + q) (p + q') hh r _ p q' q rfl h rfl,
-    totact_comp N i (p + q) (p + q') hh r ((totMap f).fn (p + q) (LabS.delta M p q (p + q) x))
-      p q' q rfl h rfl] at h2
-  have h3 : f.fn p q' (M.act i p q q' h r (LabS.delta M p q (p + q) x p q rfl)) =
-      N.act i p q q' h r (f.fn p q (LabS.delta M p q (p + q) x p q rfl)) := h2
-  rw [LabG.delta_self] at h3
-  exact h3
-
-theorem f_d {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
-    (hM : IsBiGrComplex M) (hN : IsBiGrComplex N) (hf : IsDgHom (totMap f))
-    (hadd : ∀ (p q : Int) (x y : (M.comp p q).car),
-      f.fn p q ((M.comp p q).add x y) = (N.comp p q).add (f.fn p q x) (f.fn p q y))
-    (p p' q : Int) (h : p + 1 = p') (x : (M.comp p q).car) :
-    f.fn p' q (M.d p p' q h x) = N.d p p' q h (f.fn p q x) := by
-  have hh : p + q + 1 = p' + q := by omega
-  have h1 := tot_congr (hf.map_d (p + q) (p' + q) hh (LabS.delta M p q (p + q) x)) p' q rfl
-  have h2 : f.fn p' q ((totMod M).d (p + q) (p' + q) hh (LabS.delta M p q (p + q) x) p' q rfl) =
-      (totMod N).d (p + q) (p' + q) hh ((totMap f).fn (p + q) (LabS.delta M p q (p + q) x))
-        p' q rfl := h1
-  rw [totd_comp M (p + q) (p' + q) hh _ p' p q rfl h rfl,
-    totd_comp N (p + q) (p' + q) hh ((totMap f).fn (p + q) (LabS.delta M p q (p + q) x))
-      p' p q rfl h rfl] at h2
-  have h3 : f.fn p' q (signAct (M.comp p' q) q (M.d p p' q h (LabS.delta M p q (p + q) x p q rfl))) =
-      signAct (N.comp p' q) q (N.d p p' q h (f.fn p q (LabS.delta M p q (p + q) x p q rfl))) := h2
-  rw [LabG.delta_self, LabG.sign_map (hM.isAb p' q) (hN.isAb p' q) (f.fn p' q) (hadd p' q)] at h3
-  exact LabG.sign_inj (hN.isAb p' q) q _ _ h3
-
-theorem f_inj {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
-    (hM : IsBiGrComplex M) (hN : IsBiGrComplex N)
-    (hadd : ∀ (p q : Int) (x y : (M.comp p q).car),
-      f.fn p q ((M.comp p q).add x y) = (N.comp p q).add (f.fn p q x) (f.fn p q y))
-    (hinj : ∀ (n nm np : Int) (hnm : nm + 1 = n) (hnp : n + 1 = np) (x : ((totMod M).comp n).car),
-      (totMod M).d n np hnp x = ((totMod M).comp np).zero →
-      (∃ w : ((totMod N).comp nm).car, (totMap f).fn n x = (totMod N).d nm n hnm w) →
-      ∃ u : ((totMod M).comp nm).car, x = (totMod M).d nm n hnm u)
-    (p pm pp q : Int) (hpm : pm + 1 = p) (hpp : p + 1 = pp) (x : (M.comp p q).car)
-    (hx : M.d p pp q hpp x = (M.comp pp q).zero)
-    (hw : ∃ w : (N.comp pm q).car, f.fn p q x = N.d pm p q hpm w) :
-    ∃ u : (M.comp pm q).car, x = M.d pm p q hpm u := by
-  obtain ⟨w, hw⟩ := hw
-  have hnm : pm + q + 1 = p + q := by omega
-  have hnp : p + q + 1 = pp + q := by omega
-  have hcyc := delta_cycle hM p pp q (p + q) (pp + q) hpp rfl hnp x hx
-  have hbd : (totMap f).fn (p + q) (LabS.delta M p q (p + q) x) =
-      (totMod N).d (pm + q) (p + q) hnm
-        (LabS.delta N pm q (pm + q) (signAct (N.comp pm q) q w)) := by
-    apply tot_ext
-    intro p' q' h'
-    show f.fn p' q' (LabS.delta M p q (p + q) x p' q' h') =
-      (totMod N).d (pm + q) (p + q) hnm
-        (LabS.delta N pm q (pm + q) (signAct (N.comp pm q) q w)) p' q' h'
-    by_cases hc : p = p' ∧ q = q'
-    · obtain ⟨h1, h2⟩ := hc
-      subst h1
-      subst h2
-      rw [LabG.delta_self, totd_comp N (pm + q) (p + q) hnm _ p pm q h' hpm rfl,
-        LabG.delta_self, bd_sign hN, LabG.sign_sign (hN.isAb p q)]
-      exact hw
-    · have hne : ¬ (pm = p' - 1 ∧ q = q') := fun hh => hc ⟨by have := hh.1; omega, hh.2⟩
-      rw [LabG.delta_ne M p q (p + q) x p' q' h' hc, f_zero f hM hN hadd,
-        totd_comp N (pm + q) (p + q) hnm _ p' (p' - 1) q' h' (by omega) (by omega),
-        LabG.delta_ne N pm q (pm + q) _ (p' - 1) q' _ hne, bd_zero hN]
-      exact (LabG.sign_zero (hN.isAb p' q') q').symm
-  obtain ⟨u, hu⟩ := hinj (p + q) (pm + q) (pp + q) hnm hnp (LabS.delta M p q (p + q) x) hcyc
-    ⟨_, hbd⟩
-  refine ⟨signAct (M.comp pm q) q (u pm q rfl), ?_⟩
-  have h1 := tot_congr hu p q rfl
-  rw [LabG.delta_self, totd_comp M (pm + q) (p + q) hnm u p pm q rfl hpm rfl] at h1
-  rw [bd_sign hM]
-  exact h1
-
-theorem f_surj {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
-    (hM : IsBiGrComplex M) (hN : IsBiGrComplex N)
-    (hsurj : ∀ (n nm np : Int) (hnm : nm + 1 = n) (hnp : n + 1 = np) (y : ((totMod N).comp n).car),
-      (totMod N).d n np hnp y = ((totMod N).comp np).zero →
-      ∃ x : ((totMod M).comp n).car, ∃ w : ((totMod N).comp nm).car,
-        (totMod M).d n np hnp x = ((totMod M).comp np).zero ∧
-        ((totMod N).comp n).add y (((totMod N).comp n).neg ((totMap f).fn n x)) =
-          (totMod N).d nm n hnm w)
-    (p pm pp q : Int) (hpm : pm + 1 = p) (hpp : p + 1 = pp) (y : (N.comp p q).car)
-    (hy : N.d p pp q hpp y = (N.comp pp q).zero) :
-    ∃ x : (M.comp p q).car, ∃ w : (N.comp pm q).car,
-      M.d p pp q hpp x = (M.comp pp q).zero ∧
-      (N.comp p q).add y ((N.comp p q).neg (f.fn p q x)) = N.d pm p q hpm w := by
-  have hnm : pm + q + 1 = p + q := by omega
-  have hnp : p + q + 1 = pp + q := by omega
-  obtain ⟨x', w', hx', hw'⟩ := hsurj (p + q) (pm + q) (pp + q) hnm hnp
-    (LabS.delta N p q (p + q) y) (delta_cycle hN p pp q (p + q) (pp + q) hpp rfl hnp y hy)
-  refine ⟨x' p q rfl, signAct (N.comp pm q) q (w' pm q rfl), ?_, ?_⟩
-  · have h1 := tot_congr hx' pp q rfl
-    rw [totd_comp M (p + q) (pp + q) hnp x' pp p q rfl hpp rfl] at h1
-    have h2 : signAct (M.comp pp q) q (M.d p pp q hpp (x' p q rfl)) = (M.comp pp q).zero := h1
-    apply LabG.sign_inj (hM.isAb pp q) q
-    rw [LabG.sign_zero (hM.isAb pp q)]
-    exact h2
-  · have h1 := tot_congr hw' p q rfl
-    rw [totd_comp N (pm + q) (p + q) hnm w' p pm q rfl hpm rfl] at h1
-    have h2 : (N.comp p q).add (LabS.delta N p q (p + q) y p q rfl)
-        ((N.comp p q).neg (f.fn p q (x' p q rfl))) =
-        signAct (N.comp p q) q (N.d pm p q hpm (w' pm q rfl)) := h1
-    rw [LabG.delta_self] at h2
-    rw [bd_sign hN]
-    exact h2
-
-theorem qisBwd :
-    ∀ (R : RawGrRing), IsGrRing R → ∀ (M N : RawBiGrComplex R) (f : BiGrHom M N),
-      IsBiGrComplex M → IsBiGrComplex N → IsDgQuasiIso (totMap f) → IsBiGrQuasiIso f := by
-  intro R _ M N f hM hN hq
-  obtain ⟨hf, hinj, hsurj⟩ := hq
-  have hadd := f_add f hf
-  exact ⟨⟨hadd, f_act f hf, f_d f hM hN hf hadd⟩, f_inj f hM hN hadd hinj, f_surj f hM hN hsurj⟩
-end LabF
-
-namespace LabH
-open OMA.S_mo_416300
-
-/-- double negation in an abelian group given by raw data -/
-theorem neg_neg_own {A : RawAbGrp} (hA : IsAbGrp A) (x : A.car) : A.neg (A.neg x) = x :=
-  calc A.neg (A.neg x) = A.add A.zero (A.neg (A.neg x)) := (hA.zero_add _).symm
-    _ = A.add (A.add x (A.neg x)) (A.neg (A.neg x)) := by rw [hA.add_neg x]
-    _ = A.add x (A.add (A.neg x) (A.neg (A.neg x))) := hA.add_assoc _ _ _
-    _ = A.add x A.zero := by rw [hA.add_neg (A.neg x)]
-    _ = A.add A.zero x := hA.add_comm _ _
-    _ = x := hA.zero_add x
-
-/-- the sign of k - 1 is the sign of k composed with negation -/
-theorem sign_pred_own {A : RawAbGrp} (hA : IsAbGrp A) (k : Int) (x : A.car) :
-    signAct A (k - 1) x = signAct A k (A.neg x) := by
+theorem totSign {R : RawGrRing} {M : RawBiGrComplex R} (n k : Int)
+    (x : (totComp M n).car) (p q : Int) (h : p+q=n) :
+    signAct (totComp M n) k x p q h = signAct (M.comp p q) k (x p q h) := by
   unfold signAct
-  by_cases h : k % 2 = 0
-  · have h' : ¬ (k - 1) % 2 = 0 := by omega
-    rw [if_pos h, if_neg h']
-  · have h' : (k - 1) % 2 = 0 := by omega
-    rw [if_pos h', if_neg h, neg_neg_own hA]
+  split <;> rfl
 
-/-- transport of an element of a bigraded component along equalities of both indices -/
-def tr {R : RawGrRing} (M : RawBiGrComplex R) {p p' q q' : Int} (hp : p = p') (hq : q = q')
-    (x : (M.comp p q).car) : (M.comp p' q').car :=
-  cast (congrArg₂ (fun a b => (M.comp a b).car) hp hq) x
-
-theorem tr_tot {R : RawGrRing} (M : RawBiGrComplex R) (n : Int) (x : (totComp M n).car)
-    (p1 q1 p q : Int) (hp : p1 = p) (hq : q1 = q) (h1 : p1 + q1 = n) (h : p + q = n) :
-    tr M hp hq (x p1 q1 h1) = x p q h := by
-  subst hp
-  subst hq
-  rfl
-
-theorem tr_shear {R : RawGrRing} (M : RawBiGrComplex R) (n : Int)
-    (y : (totComp (shearComplex M) n).car)
-    (p1 q1 p q : Int) (hp : p1 = p) (hq : q1 = q) (hp' : p1 + 1 = p + 1) (hq' : q1 - 1 = q - 1)
-    (h1 : p1 + q1 = n) (h : p + q = n) :
-    tr M hp' hq' (y p1 q1 h1) = y p q h := by
-  subst hp
-  subst hq
-  rfl
-
-theorem act_transport {R : RawGrRing} (M : RawBiGrComplex R) (n i P c : Int) (r : (R.deg i).car)
-    (x : (totComp M n).car) (a b : Int) (hab : a = b) (ha : i + a = c) (hb : i + b = c)
-    (hxa : P + a = n) (hxb : P + b = n) :
-    M.act i P a c ha r (x P a hxa) = M.act i P b c hb r (x P b hxb) := by
-  subst hab
-  rfl
-
-theorem d_transport {R : RawGrRing} (M : RawBiGrComplex R) (n c e : Int)
-    (x : (totComp M n).car) (a b : Int) (hab : a = b) (ha : a + 1 = c) (hb : b + 1 = c)
-    (hxa : a + e = n) (hxb : b + e = n) :
-    M.d a c e ha (x a e hxa) = M.d b c e hb (x b e hxb) := by
-  subst hab
-  rfl
-
-/-- the inverse of the shear map: the component at (p, q) is the component at (p - 1, q + 1), transported -/
-def shearInv {R : RawGrRing} (M : RawBiGrComplex R) :
-    DgHom (totMod (shearComplex M)) (totMod M) where
-  fn n y p q hpq :=
-    tr M (Int.sub_add_cancel p 1) (Int.add_sub_cancel q 1)
-      (y (p - 1) (q + 1) (by omega))
-
-theorem shearInv_left {R : RawGrRing} (M : RawBiGrComplex R) (n : Int)
-    (x : ((totMod M).comp n).car) :
-    (shearInv M).fn n ((shearIso M).fn n x) = x := by
-  funext p q hpq
-  exact tr_tot M n x (p - 1 + 1) (q + 1 - 1) p q (Int.sub_add_cancel p 1) (Int.add_sub_cancel q 1)
-    (by omega) hpq
-
-theorem shearInv_right {R : RawGrRing} (M : RawBiGrComplex R) (n : Int)
-    (y : ((totMod (shearComplex M)).comp n).car) :
-    (shearIso M).fn n ((shearInv M).fn n y) = y := by
-  funext p q hpq
-  exact tr_shear M n y (p + 1 - 1) (q - 1 + 1) p q (by omega) (by omega)
-    (Int.sub_add_cancel (p + 1) 1) (Int.add_sub_cancel (q - 1) 1) (by omega) hpq
-
-theorem shear_isDgHom {R : RawGrRing} (M : RawBiGrComplex R) (hM : IsBiGrComplex M) :
-    IsDgHom (shearIso M) where
-  map_add n x y := rfl
-  map_act i n m h r x := by
+theorem totValid {R : RawGrRing} {M : RawBiGrComplex R} (hm : IsBiGrComplex M) :
+    IsDgMod (totMod M) := by
+  constructor
+  · exact totAb hm
+  · intro i n m h r s x
     funext p q hpq
-    exact act_transport M n i (p + 1) (q - 1) r x (q - 1 - i) (q - i - 1) (by omega) (by omega)
-      (by omega) (by omega) (by omega)
-  map_d n m h x := by
+    exact hm.act_add_left .. 
+  · intro i n m h r x y
     funext p q hpq
-    have e1 := sign_pred_own (hM.isAb (p + 1) (q - 1)) q
-      (M.d (p + 1 - 1) (p + 1) (q - 1) (by omega) (x (p + 1 - 1) (q - 1) (by omega)))
-    have e2 := d_transport M n (p + 1) (q - 1) x (p + 1 - 1) (p - 1 + 1) (by omega) (by omega)
-      (by omega) (by omega) (by omega)
-    exact e1.trans (congrArg
-      (fun z => signAct (M.comp (p + 1) (q - 1)) q ((M.comp (p + 1) (q - 1)).neg z)) e2)
+    exact hm.act_add_right ..
+  · intro i j ij n jn ijn hij hjn h1 h2 r s x
+    subst ij
+    funext p q hpq
+    simp only [totMod]
+    have aux (a : Int) (ha : i + j + a = q) (hx : p + a = n)
+        (he : a = q - i - j) :
+        M.act (i+j) p a q ha (R.mul i j (i+j) rfl r s) (x p a hx) =
+        M.act i p (q-i) q (by omega) r (M.act j p (q-i-j) (q-i) (by omega) s
+          (x p (q-i-j) (by omega))) := by
+      subst a
+      exact hm.act_mul ..
+    exact aux _ _ _ (by omega)
+  · intro n h x
+    funext p q hpq
+    simp only [totMod]
+    have aux (a : Int) (ha : 0 + a = q) (hx : p + a = n) (he : a = q) :
+        M.act 0 p a q ha R.one (x p a hx) = x p q hpq := by
+      subst a
+      exact hm.act_one ..
+    exact aux _ _ _ (by omega)
+  · intro n m h x y
+    funext p q hpq
+    simp only [totMod, totComp]
+    rw [hm.d_add, sign_add (hm.isAb _ _)]
+  · intro i n m n' m' hn hmo ha ha' r x
+    funext p q hpq
+    simp only [totMod]
+    erw [totSign, hm.d_act]
+    erw [fsign (hm.isAb _ _) (hm.isAb _ _) _ (hm.act_add_right _ _ _ _ _ _)]
+    rw [sign_sign (hm.isAb _ _)]
+    have he : i + (q-i) = q := by omega
+    rw [he]
+  · intro n m k h1 h2 x
+    funext p q hpq
+    simp only [totMod, totComp]
+    rw [fsign (hm.isAb _ _) (hm.isAb _ _) _ (hm.d_add _ _ _ _), sign_self (hm.isAb _ _)]
+    rw [hm.d_sq]
 
-/-- a two-sided inverse of a dg-module homomorphism is a dg-module homomorphism -/
-theorem inv_isDgHom {R : RawGrRing} {A B : RawDgMod R} (f : DgHom A B) (g : DgHom B A)
-    (hf : IsDgHom f) (hgf : ∀ (n : Int) (x : (A.comp n).car), g.fn n (f.fn n x) = x)
-    (hfg : ∀ (n : Int) (y : (B.comp n).car), f.fn n (g.fn n y) = y) : IsDgHom g where
-  map_add n x y := by
-    have h1 : f.fn n ((A.comp n).add (g.fn n x) (g.fn n y)) = (B.comp n).add x y := by
-      rw [hf.map_add, hfg, hfg]
-    exact (congrArg (g.fn n) h1).symm.trans (hgf n _)
-  map_act i n m h r x := by
-    have h1 : f.fn m (A.act i n m h r (g.fn n x)) = B.act i n m h r x := by
-      rw [hf.map_act, hfg]
-    exact (congrArg (g.fn m) h1).symm.trans (hgf m _)
-  map_d n m h x := by
-    have h1 : f.fn m (A.d n m h (g.fn n x)) = B.d n m h x := by
-      rw [hf.map_d, hfg]
-    exact (congrArg (g.fn m) h1).symm.trans (hgf m _)
+end OMA.Aux_mo_416300
 
-theorem shear :
-    ∀ (R : RawGrRing), IsGrRing R → ∀ (M : RawBiGrComplex R), IsBiGrComplex M → IsDgIso (shearIso M) := by
-  intro R _ M hM
-  unfold IsDgIso
-  exact ⟨shear_isDgHom M hM, shearInv M,
-    inv_isDgHom (shearIso M) (shearInv M) (shear_isDgHom M hM) (shearInv_left M) (shearInv_right M),
-    shearInv_left M, shearInv_right M⟩
-end LabH
-
-namespace LabK
+namespace OMA.Aux_mo_416300
 open OMA.S_mo_416300
 
-theorem tot_ext {R : RawGrRing} (M : RawBiGrComplex R) (n : Int) (X Y : (totComp M n).car)
-    (h : ∀ (p q : Int) (hpq : p + q = n), X p q hpq = Y p q hpq) : X = Y := by
-  funext p q hpq
-  exact h p q hpq
+theorem tot_d_coord {R : RawGrRing} (M : RawBiGrComplex R) (n m p p' q : Int)
+    (hn : n+1=m) (hp : p+1=p') (h : p+q=n) (h' : p'+q=m)
+    (x : (totComp M n).car) :
+    (totMod M).d n m hn x p' q h' = signAct (M.comp p' q) q (M.d p p' q hp (x p q h)) := by
+  have aux (a : Int) (ha : a+1=p') (hx : a+q=n) :
+      signAct (M.comp p' q) q (M.d a p' q ha (x a q hx)) =
+      signAct (M.comp p' q) q (M.d p p' q hp (x p q h)) := by
+    have : a = p := by omega
+    subst a
+    rfl
+  exact aux _ _ _
 
-theorem tot_congr {R : RawGrRing} (M : RawBiGrComplex R) (n : Int) {X Y : (totComp M n).car}
-    (h : X = Y) (p q : Int) (hpq : p + q = n) : X p q hpq = Y p q hpq := by
-  subst h
-  rfl
+theorem tot_act_coord {R : RawGrRing} (M : RawBiGrComplex R) (i n m p q q' : Int)
+    (hn : i+n=m) (hq : i+q=q') (h : p+q=n) (h' : p+q'=m)
+    (r : (R.deg i).car) (x : (totComp M n).car) :
+    (totMod M).act i n m hn r x p q' h' = M.act i p q q' hq r (x p q h) := by
+  have aux (a : Int) (ha : i+a=q') (hx : p+a=n) :
+      M.act i p a q' ha r (x p a hx) = M.act i p q q' hq r (x p q h) := by
+    have : a = q := by omega
+    subst a
+    rfl
+  exact aux _ _ _
 
-theorem tot_act_apply {R : RawGrRing} (M : RawBiGrComplex R) (i n m : Int) (h : i + n = m)
-    (r : (R.deg i).car) (X : (totComp M n).car) (p q : Int) (hpq : p + q = m)
-    (q0 : Int) (hq0 : i + q0 = q) (hpq0 : p + q0 = n) :
-    (totMod M).act i n m h r X p q hpq = M.act i p q0 q hq0 r (X p q0 hpq0) := by
-  have e : q0 = q - i := by omega
-  subst e
-  rfl
+theorem totHom {R : RawGrRing} {M N : RawBiGrComplex R} {f : BiGrHom M N}
+    (hm : IsBiGrComplex M) (hn : IsBiGrComplex N) (hf : IsBiGrHom f) :
+    IsDgHom (totMap f) := by
+  constructor
+  · intro n x y; funext p q hpq; exact hf.map_add ..
+  · intro i n m h r x; funext p q hpq; exact hf.map_act ..
+  · intro n m h x; funext p q hpq
+    simp only [totMap, totMod]
+    rw [fsign (hm.isAb _ _) (hn.isAb _ _) _ (hf.map_add _ _), hf.map_d]
 
-theorem tot_d_apply {R : RawGrRing} (M : RawBiGrComplex R) (n m : Int) (h : n + 1 = m)
-    (X : (totComp M n).car) (p q : Int) (hpq : p + q = m)
-    (p0 : Int) (hp0 : p0 + 1 = p) (hpq0 : p0 + q = n) :
-    (totMod M).d n m h X p q hpq = signAct (M.comp p q) q (M.d p0 p q hp0 (X p0 q hpq0)) := by
-  have e : p0 = p - 1 := by omega
-  subst e
-  rfl
+def emb {R : RawGrRing} (M : RawBiGrComplex R) (p q n : Int) (h : p+q=n)
+    (x : (M.comp p q).car) : (totComp M n).car :=
+  fun a b hab => if hb : b=q then
+    have ha : a=p := by omega
+    ha.symm ▸ hb.symm ▸ x
+  else (M.comp a b).zero
 
-theorem act_zero {R : RawGrRing} (M : RawBiGrComplex R) (hM : IsBiGrComplex M)
-    (i p q q' : Int) (h : i + q = q') (r : (R.deg i).car) :
-    M.act i p q q' h r (M.comp p q).zero = (M.comp p q').zero :=
-  LabG.map_zero (hM.isAb p q) (hM.isAb p q') (M.act i p q q' h r) (hM.act_add_right i p q q' h r)
+theorem emb_eq {R : RawGrRing} {M : RawBiGrComplex R} {p q n : Int} (h : p+q=n)
+    (x : (M.comp p q).car) : emb M p q n h x p q h = x := by
+  simp [emb]
 
-theorem d_zero {R : RawGrRing} (M : RawBiGrComplex R) (hM : IsBiGrComplex M)
-    (p p' q : Int) (h : p + 1 = p') :
-    M.d p p' q h (M.comp p q).zero = (M.comp p' q).zero :=
-  LabG.map_zero (hM.isAb p q) (hM.isAb p' q) (M.d p p' q h) (hM.d_add p p' q h)
+theorem emb_ne {R : RawGrRing} {M : RawBiGrComplex R} {p q n a b : Int} (h : p+q=n)
+    (x : (M.comp p q).car) (hab : a+b=n) (hb : b≠q) :
+    emb M p q n h x a b hab = (M.comp a b).zero := by
+  simp [emb, hb]
 
-theorem act_delta {R : RawGrRing} (M : RawBiGrComplex R) (hM : IsBiGrComplex M)
-    (i p q q' n m : Int) (h : i + q = q') (hn : p + q = n) (hnm : i + n = m)
-    (r : (R.deg i).car) (x : (M.comp p q).car) :
-    (totMod M).act i n m hnm r (LabS.delta M p q n x) =
-      LabS.delta M p q' m (M.act i p q q' h r x) := by
-  apply tot_ext M m
-  intro p1 q1 h1
-  by_cases hc : p = p1 ∧ q' = q1
-  · obtain ⟨hc1, hc2⟩ := hc
-    subst hc1
-    subst hc2
-    rw [tot_act_apply M i n m hnm r _ p q' h1 q h hn]
-    rw [LabG.delta_self M p q n hn x]
-    rw [LabG.delta_self M p q' m h1]
-  · have hne : ¬ (p = p1 ∧ q = q1 - i) := by
-      rintro ⟨h2, h3⟩
-      exact hc ⟨h2, by omega⟩
-    have hq1 : i + (q1 - i) = q1 := by omega
-    have hp1 : p1 + (q1 - i) = n := by omega
-    rw [LabG.delta_ne M p q' m _ p1 q1 h1 hc]
-    rw [tot_act_apply M i n m hnm r _ p1 q1 h1 (q1 - i) hq1 hp1]
-    rw [LabG.delta_ne M p q n x p1 (q1 - i) hp1 hne]
-    exact act_zero M hM i p1 (q1 - i) q1 hq1 r
-
-theorem d_delta {R : RawGrRing} (M : RawBiGrComplex R) (hM : IsBiGrComplex M)
-    (p p' q n m : Int) (h : p + 1 = p') (hn : p + q = n) (hnm : n + 1 = m)
+theorem emb_d {R : RawGrRing} {M : RawBiGrComplex R} (hm : IsBiGrComplex M)
+    (p p' q n n' : Int) (hp : p+1=p') (hn : n+1=n') (h : p+q=n) (h' : p'+q=n')
     (x : (M.comp p q).car) :
-    (totMod M).d n m hnm (LabS.delta M p q n x) =
-      LabS.delta M p' q m (signAct (M.comp p' q) q (M.d p p' q h x)) := by
-  apply tot_ext M m
-  intro p1 q1 h1
-  by_cases hc : p' = p1 ∧ q = q1
-  · obtain ⟨hc1, hc2⟩ := hc
-    subst hc1
-    subst hc2
-    rw [tot_d_apply M n m hnm _ p' q h1 p h hn]
-    rw [LabG.delta_self M p q n hn x]
-    rw [LabG.delta_self M p' q m h1]
-  · have hne : ¬ (p = p1 - 1 ∧ q = q1) := by
-      rintro ⟨h2, h3⟩
-      exact hc ⟨by omega, h3⟩
-    have hp0 : p1 - 1 + 1 = p1 := by omega
-    have hp1 : p1 - 1 + q1 = n := by omega
-    rw [LabG.delta_ne M p' q m _ p1 q1 h1 hc]
-    rw [tot_d_apply M n m hnm _ p1 q1 h1 (p1 - 1) hp0 hp1]
-    rw [LabG.delta_ne M p q n x (p1 - 1) q1 hp1 hne]
-    rw [d_zero M hM (p1 - 1) p1 q1 hp0]
-    exact LabG.sign_zero (hM.isAb p1 q1) q1
+    (totMod M).d n n' hn (emb M p q n h x) =
+      emb M p' q n' h' (signAct (M.comp p' q) q (M.d p p' q hp x)) := by
+  funext a b hab
+  erw [tot_d_coord M n n' (a-1) a b hn (by omega) (by omega) hab]
+  by_cases hb : b=q
+  · subst b
+    have : a=p' := by omega
+    subst a
+    rw [emb_eq]
+    have aux (c : Int) (hc : c+1=p') (hh : c+q=n) :
+        signAct (M.comp p' q) q (M.d c p' q hc (emb M p q n h x c q hh)) =
+        signAct (M.comp p' q) q (M.d p p' q hp x) := by
+      have : c=p := by omega
+      subst c
+      rw [emb_eq]
+    exact aux _ _ _
+  · rw [emb_ne h x _ hb, emb_ne h' _ _ hb,
+      fzero (hm.isAb _ _) (hm.isAb _ _) _ (hm.d_add _ _ _ _), sign_zero (hm.isAb _ _)]
 
-theorem faithful {R : RawGrRing} (M N : RawBiGrComplex R) (f₁ f₂ : BiGrHom M N)
-    (h : totMap f₁ = totMap f₂) : f₁ = f₂ := by
-  cases f₁ with
-  | mk a =>
-    cases f₂ with
-    | mk b =>
-      have key : a = b := by
+theorem emb_zero {R : RawGrRing} {M : RawBiGrComplex R} (p q n : Int) (h : p+q=n) :
+    emb M p q n h (M.comp p q).zero = (totComp M n).zero := by
+  funext a b hab
+  by_cases hb : b=q
+  · subst b
+    have : a=p := by omega
+    subst a
+    exact emb_eq h _
+  · exact emb_ne h _ hab hb
+
+theorem emb_map {R : RawGrRing} {M N : RawBiGrComplex R} {f : BiGrHom M N}
+    (hm : IsBiGrComplex M) (hn : IsBiGrComplex N) (ha : ∀ p q x y,
+      f.fn p q ((M.comp p q).add x y) = (N.comp p q).add (f.fn p q x) (f.fn p q y))
+    (p q n : Int) (h : p+q=n) (x : (M.comp p q).car) :
+    (totMap f).fn n (emb M p q n h x) = emb N p q n h (f.fn p q x) := by
+  funext a b hab
+  change f.fn a b (emb M p q n h x a b hab) = _
+  by_cases hb : b=q
+  · subst b
+    have : a=p := by omega
+    subst a
+    rw [emb_eq, emb_eq]
+  · rw [emb_ne h x _ hb, emb_ne h _ _ hb, fzero (hm.isAb _ _) (hn.isAb _ _) _ (ha _ _)]
+
+end OMA.Aux_mo_416300
+
+namespace OMA.Aux_mo_416300
+open OMA.S_mo_416300
+
+theorem reflectHom {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
+    (hm : IsBiGrComplex M) (hn : IsBiGrComplex N) (hf : IsDgHom (totMap f)) :
+    IsBiGrHom f := by
+  have fmap (p q n : Int) (hp : p+q=n) (x : (M.comp p q).car) :
+      (totMap f).fn n (emb M p q n hp x) p q hp = f.fn p q x := by
+    change f.fn p q (emb M p q n hp x p q hp) = _
+    rw [emb_eq]
+  have hfa (p q : Int) (x y : (M.comp p q).car) :
+      f.fn p q ((M.comp p q).add x y) = (N.comp p q).add (f.fn p q x) (f.fn p q y) := by
+    have h := congrFun (congrFun (congrFun (hf.map_add (p+q) (emb M p q _ rfl x)
+      (emb M p q _ rfl y)) p) q) rfl
+    change f.fn p q ((M.comp p q).add (emb M p q _ rfl x p q rfl) (emb M p q _ rfl y p q rfl)) = _ at h
+    rw [emb_eq, emb_eq] at h
+    exact h.trans (congrArg₂ (N.comp p q).add (fmap p q _ rfl x) (fmap p q _ rfl y))
+  refine ⟨hfa, ?_, ?_⟩
+  · intro i p q q' hh r x
+    have h := congrFun (congrFun (congrFun (hf.map_act i (p+q) (p+q') (by omega) r
+      (emb M p q _ rfl x)) p) q') rfl
+    change f.fn p q' ((totMod M).act _ _ _ _ r (emb M p q _ rfl x) p q' rfl) = _ at h
+    erw [tot_act_coord M i (p+q) (p+q') p q q' (by omega) hh rfl rfl, emb_eq,
+      tot_act_coord N i (p+q) (p+q') p q q' (by omega) hh rfl rfl, fmap] at h
+    exact h
+  · intro p p' q hp x
+    have h := congrFun (congrFun (congrFun (hf.map_d (p+q) (p'+q) (by omega)
+      (emb M p q _ rfl x)) p') q) rfl
+    change f.fn p' q ((totMod M).d _ _ _ (emb M p q _ rfl x) p' q rfl) = _ at h
+    erw [tot_d_coord M (p+q) (p'+q) p p' q (by omega) hp rfl rfl, emb_eq,
+      tot_d_coord N (p+q) (p'+q) p p' q (by omega) hp rfl rfl, fmap,
+      fsign (hm.isAb _ _) (hn.isAb _ _) _ (hfa _ _)] at h
+    have hh := congrArg (signAct (N.comp p' q) q) h
+    simpa only [sign_self (hn.isAb _ _)] using hh
+
+theorem totQI {R : RawGrRing} {M N : RawBiGrComplex R} (f : BiGrHom M N)
+    (hm : IsBiGrComplex M) (hn : IsBiGrComplex N) :
+    IsBiGrQuasiIso f ↔ IsDgQuasiIso (totMap f) := by
+  classical
+  constructor
+  · rintro ⟨hf, hinj, hsur⟩
+    refine ⟨totHom hm hn hf, ?_, ?_⟩
+    · rintro n nm np hnm hnp x hx ⟨w, hw⟩
+      have aux (p pm q : Int) (hpm : pm+1=p) (hp : p+q=n) :
+          ∃ u : (M.comp pm q).car,
+            x p q hp = M.d pm p q hpm u := by
+        have hz := congrFun (congrFun (congrFun hx (p+1)) q) (show p+1+q=np by omega)
+        erw [tot_d_coord M n np p (p+1) q hnp rfl hp] at hz
+        change _ = (M.comp (p+1) q).zero at hz
+        have hz' := congrArg (signAct (M.comp (p+1) q) q) hz
+        rw [sign_self (hm.isAb _ _), sign_zero (hm.isAb _ _)] at hz'
+        have hww := congrFun (congrFun (congrFun hw p) q) hp
+        erw [tot_d_coord N nm n pm p q hnm (by omega) (by omega) hp] at hww
+        refine hinj p pm (p+1) q hpm rfl _ hz' ⟨signAct (N.comp pm q) q (w pm q (by omega)), ?_⟩
+        rw [fsign (hn.isAb _ _) (hn.isAb _ _) _ (hn.d_add _ _ _ _)]
+        exact hww
+      let u : (totComp M nm).car := fun p q hp =>
+        signAct (M.comp p q) q (Classical.choose (aux (p+1) p q rfl (by omega)))
+      refine ⟨u, ?_⟩
+      funext p q hp
+      erw [tot_d_coord M nm n (p-1) p q hnm (by omega) (by omega) hp]
+      have aux' (a : Int) (ha : a+1=p) (hh : a+q=nm) :
+          x p q hp = signAct (M.comp p q) q (M.d a p q ha (u a q hh)) := by
+        subst p
+        dsimp only [u]
+        rw [fsign (hm.isAb _ _) (hm.isAb _ _) _ (hm.d_add _ _ _ _), sign_self (hm.isAb _ _)]
+        exact Classical.choose_spec (aux (a+1) a q rfl (by omega))
+      exact aux' _ (by omega) (by omega)
+    · intro n nm np hnm hnp y hy
+      have aux (p q : Int) (hp : p+q=n) :
+          ∃ x : (M.comp p q).car, ∃ w : (N.comp (p-1) q).car,
+            M.d p (p+1) q rfl x = (M.comp (p+1) q).zero ∧
+            (N.comp p q).add (y p q hp) ((N.comp p q).neg (f.fn p q x)) =
+              N.d (p-1) p q (by omega) w := by
+        have hz := congrFun (congrFun (congrFun hy (p+1)) q) (show p+1+q=np by omega)
+        erw [tot_d_coord N n np p (p+1) q hnp rfl hp] at hz
+        change _ = (N.comp (p+1) q).zero at hz
+        have hz' := congrArg (signAct (N.comp (p+1) q) q) hz
+        rw [sign_self (hn.isAb _ _), sign_zero (hn.isAb _ _)] at hz'
+        exact hsur p (p-1) (p+1) q (by omega) rfl _ hz'
+      let x : (totComp M n).car := fun p q hp => Classical.choose (aux p q hp)
+      have hw (p q : Int) (hp : p+q=nm) :
+          ∃ w : (N.comp p q).car,
+            (N.comp (p+1) q).add (y (p+1) q (by omega))
+              ((N.comp (p+1) q).neg (f.fn (p+1) q (x (p+1) q (by omega)))) =
+            N.d p (p+1) q rfl w := by
+        have a := Classical.choose_spec (aux (p+1) q (by omega))
+        obtain ⟨w, _, hw⟩ := a
+        have h : p+1-1=p := by omega
+        have aux' (b : Int) (hb : b=p) (hh : b+1=p+1) (v : (N.comp b q).car)
+            (hv : (N.comp (p+1) q).add (y (p+1) q (by omega))
+              ((N.comp (p+1) q).neg (f.fn (p+1) q (x (p+1) q (by omega)))) = N.d b (p+1) q hh v) :
+            ∃ w : (N.comp p q).car,
+              (N.comp (p+1) q).add (y (p+1) q (by omega))
+                ((N.comp (p+1) q).neg (f.fn (p+1) q (x (p+1) q (by omega)))) = N.d p (p+1) q rfl w := by
+          subst b
+          exact ⟨v, hv⟩
+        exact aux' _ h _ w hw
+      let w : (totComp N nm).car := fun p q hp => signAct (N.comp p q) q (Classical.choose (hw p q hp))
+      refine ⟨x, w, ?_, ?_⟩
+      · funext p q hp
+        erw [tot_d_coord M n np (p-1) p q hnp (by omega) (by omega) hp]
+        have aux' (a : Int) (ha : a+1=p) (hh : a+q=n) :
+            signAct (M.comp p q) q (M.d a p q ha (x a q hh)) = (M.comp p q).zero := by
+          subst p
+          obtain ⟨_, h, _⟩ := Classical.choose_spec (aux a q hh)
+          change M.d a (a+1) q rfl (x a q hh) = _ at h
+          rw [h, sign_zero (hm.isAb _ _)]
+        exact aux' _ (by omega) (by omega)
+      · funext p q hp
+        change (N.comp p q).add (y p q hp) ((N.comp p q).neg (f.fn p q (x p q hp))) = _
+        erw [tot_d_coord N nm n (p-1) p q hnm (by omega) (by omega) hp]
+        have aux' (a : Int) (ha : a+1=p) (hh : a+q=nm) :
+            (N.comp p q).add (y p q hp) ((N.comp p q).neg (f.fn p q (x p q hp))) =
+              signAct (N.comp p q) q (N.d a p q ha (w a q hh)) := by
+          subst p
+          dsimp only [w]
+          rw [fsign (hn.isAb _ _) (hn.isAb _ _) _ (hn.d_add _ _ _ _), sign_self (hn.isAb _ _)]
+          exact Classical.choose_spec (hw a q hh)
+        exact aux' _ (by omega) (by omega)
+  · rintro ⟨hf, hinj, hsur⟩
+    have hfb := reflectHom f hm hn hf
+    have hfa := hfb.map_add
+    refine ⟨hfb, ?_, ?_⟩
+    · intro p pm pp q hpm hpp x hx
+      rintro ⟨v, hv⟩
+      have h1 : (totMod M).d (p+q) (pp+q) (by omega) (emb M p q _ rfl x) =
+          (totComp M (pp+q)).zero := by
+        rw [emb_d hm p pp q _ _ hpp (by omega) rfl rfl, hx, sign_zero (hm.isAb _ _), emb_zero]
+      have h2 : (totMap f).fn (p+q) (emb M p q _ rfl x) =
+          (totMod N).d (pm+q) (p+q) (by omega) (emb N pm q _ rfl (signAct (N.comp pm q) q v)) := by
+        rw [emb_map hm hn hfa, emb_d hn pm p q _ _ hpm (by omega) rfl rfl,
+          fsign (hn.isAb _ _) (hn.isAb _ _) _ (hn.d_add _ _ _ _), sign_self (hn.isAb _ _), hv]
+      obtain ⟨u, hu⟩ := hinj (p+q) (pm+q) (pp+q) (by omega) (by omega) _ h1 ⟨_, h2⟩
+      have h := congrFun (congrFun (congrFun hu p) q) rfl
+      erw [emb_eq, tot_d_coord M (pm+q) (p+q) pm p q (by omega) hpm rfl rfl] at h
+      refine ⟨signAct (M.comp pm q) q (u pm q rfl), ?_⟩
+      rw [fsign (hm.isAb _ _) (hm.isAb _ _) _ (hm.d_add _ _ _ _)]
+      exact h
+    · intro p pm pp q hpm hpp y hy
+      have h1 : (totMod N).d (p+q) (pp+q) (by omega) (emb N p q _ rfl y) =
+          (totComp N (pp+q)).zero := by
+        rw [emb_d hn p pp q _ _ hpp (by omega) rfl rfl, hy, sign_zero (hn.isAb _ _), emb_zero]
+      obtain ⟨x, w, hx, hw⟩ := hsur (p+q) (pm+q) (pp+q) (by omega) (by omega) _ h1
+      refine ⟨x p q rfl, signAct (N.comp pm q) q (w pm q rfl), ?_, ?_⟩
+      · have h := congrFun (congrFun (congrFun hx pp) q) rfl
+        erw [tot_d_coord M (p+q) (pp+q) p pp q (by omega) hpp rfl rfl] at h
+        change _ = (M.comp pp q).zero at h
+        have h' := congrArg (signAct (M.comp pp q) q) h
+        simpa only [sign_self (hm.isAb _ _), sign_zero (hm.isAb _ _)] using h'
+      · have h := congrFun (congrFun (congrFun hw p) q) rfl
+        change (N.comp p q).add (emb N p q _ rfl y p q rfl) ((N.comp p q).neg (f.fn p q (x p q rfl))) = _ at h
+        erw [emb_eq, tot_d_coord N (pm+q) (p+q) pm p q (by omega) hpm rfl rfl] at h
+        rw [fsign (hn.isAb _ _) (hn.isAb _ _) _ (hn.d_add _ _ _ _)]
+        exact h
+
+end OMA.Aux_mo_416300
+
+namespace OMA.Aux_mo_416300
+open OMA.S_mo_416300
+
+theorem totHtpy {R : RawGrRing} {M N : RawBiGrComplex R} {f g : BiGrHom M N}
+    (hm : IsBiGrComplex M) (hn : IsBiGrComplex N) :
+    IsBiGrHomotopic f g → IsDgHomotopic (totMap f) (totMap g) := by
+  rintro ⟨h, ha, hr, hd⟩
+  let H (n m : Int) (hh : m+1=n) (x : (totComp M n).car) : (totComp N m).car :=
+    fun p q hp => signAct (N.comp p q) q (h (p+1) p q rfl (x (p+1) q (by omega)))
+  have Hcoord (n m p p' q : Int) (hh : m+1=n) (hp : p'+1=p)
+      (hn : p+q=n) (hm : p'+q=m) (x : (totComp M n).car) :
+      H n m hh x p' q hm = signAct (N.comp p' q) q (h p p' q hp (x p q hn)) := by
+    subst p
+    rfl
+  refine ⟨H, ?_, ?_, ?_⟩
+  · intro n m hh x y
+    funext p q hp
+    dsimp only [H, totMod, totComp]
+    rw [ha, sign_add (hn.isAb _ _)]
+  · intro i n m n' m' hnm hnm' hna hma r x
+    funext p q hp
+    change H n' m' hnm' ((totMod M).act i n n' hna r x) p q hp =
+      signAct (totComp N m') i ((totMod N).act i m m' hma r (H n m hnm x)) p q hp
+    erw [Hcoord n' m' (p+1) p q hnm' rfl (by omega) hp,
+      tot_act_coord M i n n' (p+1) (q-i) q hna (by omega) (by omega) (by omega),
+      totSign, tot_act_coord N i m m' p (q-i) q hma (by omega) (by omega) hp,
+      Hcoord n m (p+1) p (q-i) hnm rfl (by omega) (by omega), hr,
+      fsign (hn.isAb _ _) (hn.isAb _ _) _ (hn.act_add_right _ _ _ _ _ _), sign_sign (hn.isAb _ _)]
+    have he : i + (q-i) = q := by omega
+    congr 1
+    exact he.symm
+  · intro n nm np hnm hnp x
+    funext p q hp
+    change (N.comp p q).add (f.fn p q (x p q hp)) ((N.comp p q).neg (g.fn p q (x p q hp))) =
+      (N.comp p q).add ((totMod N).d nm n hnm (H n nm hnm x) p q hp)
+        (H np n hnp ((totMod M).d n np hnp x) p q hp)
+    erw [tot_d_coord N nm n (p-1) p q hnm (by omega) (by omega) hp,
+      Hcoord n nm p (p-1) q hnm (by omega) hp (by omega),
+      Hcoord np n (p+1) p q hnp rfl (by omega) hp,
+      tot_d_coord M n np p (p+1) q hnp rfl hp (by omega),
+      fsign (hn.isAb _ _) (hn.isAb _ _) _ (hn.d_add _ _ _ _), sign_self (hn.isAb _ _),
+      fsign (hm.isAb _ _) (hn.isAb _ _) _ (ha _ _ _ _), sign_self (hn.isAb _ _)]
+    exact hd p (p-1) (p+1) q (by omega) rfl _
+
+theorem sign_shift {A : RawAbGrp} (ha : IsAbGrp A) (q : Int) (x : A.car) :
+    signAct A q (A.neg x) = signAct A (q-1) x := by
+  by_cases h : q%2=0
+  · simp [signAct, h, show (q-1)%2≠0 by omega]
+  · simp [signAct, h, show (q-1)%2=0 by omega, negneg ha]
+
+theorem dgIso_of_inverse {R : RawGrRing} {A B : RawDgMod R} (f : DgHom A B)
+    (hf : IsDgHom f) (g : DgHom B A)
+    (hl : ∀ n x, g.fn n (f.fn n x) = x) (hr : ∀ n y, f.fn n (g.fn n y) = y) : IsDgIso f := by
+  have hi (n : Int) : Function.Injective (f.fn n) := fun x y h => by
+    have z := congrArg (g.fn n) h
+    simpa only [hl] using z
+  refine ⟨hf, g, ⟨?_, ?_, ?_⟩, hl, hr⟩
+  · intro n x y; apply hi n; rw [hr, hf.map_add, hr, hr]
+  · intro i n m h r x; apply hi m; rw [hr, hf.map_act, hr]
+  · intro n m h x; apply hi m; rw [hr, hf.map_d, hr]
+
+theorem coord_cast {F : Int → Int → Type} {n p q a b : Int}
+    (x : ∀ p q : Int, p+q=n → F p q) (hp : p+q=n) (ha : a+b=n)
+    (hpa : a=p) (hqb : b=q) (hT : F a b=F p q) :
+    cast hT (x a b ha) = x p q hp := by
+  subst a
+  subst b
+  rfl
+
+theorem shearValid {R : RawGrRing} {M : RawBiGrComplex R} (hm : IsBiGrComplex M) :
+    IsDgIso (shearIso M) := by
+  let g : DgHom (totMod (shearComplex M)) (totMod M) :=
+    ⟨fun n x p q hp =>
+      cast (show (M.comp (p-1+1) (q+1-1)).car = (M.comp p q).car by
+        rw [sub_add_cancel, add_sub_cancel_right])
+        (x (p-1) (q+1) (by omega))⟩
+  have hshear : IsDgHom (shearIso M) := by
+    constructor
+    · intro n x y; funext p q hp; rfl
+    · intro i n m h r x
+      funext p q hp
+      erw [tot_act_coord (shearComplex M) i n m p (q-i) q h (by omega) (by omega) hp]
+      change (totMod M).act i n m h r x (p+1) (q-1) (by omega) =
+        M.act i (p+1) (q-i-1) (q-1) (by omega) r (x (p+1) (q-i-1) (by omega))
+      exact tot_act_coord M i n m (p+1) (q-i-1) (q-1) h (by omega) (by omega) (by omega) r x
+    · intro n m h x
+      funext p q hp
+      erw [tot_d_coord (shearComplex M) n m (p-1) p q h (by omega) (by omega) hp]
+      change (totMod M).d n m h x (p+1) (q-1) (by omega) =
+        signAct (M.comp (p+1) (q-1)) q
+          ((M.comp (p+1) (q-1)).neg (M.d (p-1+1) (p+1) (q-1) (by omega) (x (p-1+1) (q-1) (by omega))))
+      erw [tot_d_coord M n m (p-1+1) (p+1) (q-1) h (by omega) (by omega) (by omega),
+        sign_shift (hm.isAb _ _)]
+  apply dgIso_of_inverse _ hshear g
+  · intro n x; funext p q hp
+    change cast _ (x (p-1+1) (q+1-1) _) = x p q hp
+    apply coord_cast (F := fun p q => (M.comp p q).car) x hp _ <;> omega
+  · intro n x; funext p q hp
+    change cast _ (x (p+1-1) (q-1+1) _) = x p q hp
+    apply coord_cast (F := fun p q => ((shearComplex M).comp p q).car) x hp _ <;> omega
+
+end OMA.Aux_mo_416300
+
+namespace OMA.Aux_mo_416300
+open OMA.S_mo_416300
+
+theorem partTwo : part2_fixed_internal_full_faithfulness := by
+  intro R M N hR hm hn hm0 hn0
+  constructor
+  · intro f g h
+    cases f with
+    | mk f =>
+      cases g with
+      | mk g =>
+        congr
         funext p q x
-        have h1 := congrArg (fun F : DgHom (totMod M) (totMod N) =>
-          F.fn (p + q) (LabS.delta M p q (p + q) x) p q rfl) h
-        have h2 : a p q (LabS.delta M p q (p + q) x p q rfl) =
-            b p q (LabS.delta M p q (p + q) x p q rfl) := h1
-        rw [LabG.delta_self M p q (p + q) rfl x] at h2
-        exact h2
-      rw [key]
+        have a := congrArg (fun (k : DgHom (totMod M) (totMod N)) =>
+          k.fn (p+q) (emb M p q _ rfl x) p q rfl) h
+        change f p q (emb M p q _ rfl x p q rfl) = g p q (emb M p q _ rfl x p q rfl) at a
+        rw [emb_eq] at a
+        exact a
+  · intro g hg
+    let f : BiGrHom M N := ⟨fun p q x => g.fn (p+q) (emb M p q _ rfl x) p q rfl⟩
+    have he : totMap f = g := by
+      cases g with
+      | mk g =>
+        change DgHom.mk _ = DgHom.mk g
+        congr
+        funext n x p q hp
+        by_cases hq : q=0
+        · subst q
+          subst n
+          have hx : emb M p 0 (p+0) rfl (x p 0 rfl) = x := by
+            funext a b hab
+            by_cases hb : b=0
+            · subst b
+              have : a=p := by omega
+              subst a
+              exact emb_eq rfl _
+            · rw [emb_ne rfl _ _ hb]
+              exact (hm0 a b hb _).symm
+          change g (p+0) (emb M p 0 _ rfl (x p 0 rfl)) p 0 rfl = _
+          erw [hx]
+        · exact (hn0 p q hq _).trans (hn0 p q hq _).symm
+    refine ⟨f, reflectHom f hm hn ?_, he⟩
+    rw [he]
+    exact hg
 
-def fdef {R : RawGrRing} (M N : RawBiGrComplex R) (g : DgHom (totMod M) (totMod N)) :
-    BiGrHom M N :=
-  ⟨fun p q x => g.fn (p + q) (LabS.delta M p q (p + q) x) p q rfl⟩
+end OMA.Aux_mo_416300
 
-theorem fdef_add {R : RawGrRing} (M N : RawBiGrComplex R) (hM : IsBiGrComplex M)
-    (g : DgHom (totMod M) (totMod N)) (hg : IsDgHom g)
-    (p q : Int) (x y : (M.comp p q).car) :
-    (fdef M N g).fn p q ((M.comp p q).add x y) =
-      (N.comp p q).add ((fdef M N g).fn p q x) ((fdef M N g).fn p q y) := by
-  have h1 := hg.map_add (p + q) (LabS.delta M p q (p + q) x) (LabS.delta M p q (p + q) y)
-  have h2 := tot_congr N (p + q) h1 p q rfl
-  have h3 : g.fn (p + q) (LabS.delta M p q (p + q) ((M.comp p q).add x y)) p q rfl =
-      g.fn (p + q) ((totComp M (p + q)).add (LabS.delta M p q (p + q) x)
-        (LabS.delta M p q (p + q) y)) p q rfl := by
-    rw [LabG.delta_add M hM.isAb p q (p + q) x y]
-  exact h3.trans h2
-
-theorem fdef_act {R : RawGrRing} (M N : RawBiGrComplex R) (hM : IsBiGrComplex M)
-    (g : DgHom (totMod M) (totMod N)) (hg : IsDgHom g)
-    (i p q q' : Int) (h : i + q = q') (r : (R.deg i).car) (x : (M.comp p q).car) :
-    (fdef M N g).fn p q' (M.act i p q q' h r x) =
-      N.act i p q q' h r ((fdef M N g).fn p q x) := by
-  have hnm : i + (p + q) = p + q' := by omega
-  have h1 := hg.map_act i (p + q) (p + q') hnm r (LabS.delta M p q (p + q) x)
-  rw [act_delta M hM i p q q' (p + q) (p + q') h rfl hnm r x] at h1
-  have h2 := tot_congr N (p + q') h1 p q' rfl
-  have h3 := tot_act_apply N i (p + q) (p + q') hnm r
-    (g.fn (p + q) (LabS.delta M p q (p + q) x)) p q' rfl q h rfl
-  exact h2.trans h3
-
-theorem fdef_d {R : RawGrRing} (M N : RawBiGrComplex R) (hM : IsBiGrComplex M)
-    (hN : IsBiGrComplex N) (g : DgHom (totMod M) (totMod N)) (hg : IsDgHom g)
-    (p p' q : Int) (h : p + 1 = p') (x : (M.comp p q).car) :
-    (fdef M N g).fn p' q (M.d p p' q h x) = N.d p p' q h ((fdef M N g).fn p q x) := by
-  have hnm : p + q + 1 = p' + q := by omega
-  have h1 := hg.map_d (p + q) (p' + q) hnm (LabS.delta M p q (p + q) x)
-  rw [d_delta M hM p p' q (p + q) (p' + q) h rfl hnm x] at h1
-  have h2 := tot_congr N (p' + q) h1 p' q rfl
-  have h5 := tot_d_apply N (p + q) (p' + q) hnm
-    (g.fn (p + q) (LabS.delta M p q (p + q) x)) p' q rfl p h rfl
-  have h3 : (fdef M N g).fn p' q (signAct (M.comp p' q) q (M.d p p' q h x)) =
-      signAct (N.comp p' q) q (N.d p p' q h ((fdef M N g).fn p q x)) := h2.trans h5
-  have h4 := LabG.sign_map (hM.isAb p' q) (hN.isAb p' q) ((fdef M N g).fn p' q)
-    (fdef_add M N hM g hg p' q) q (M.d p p' q h x)
-  exact LabG.sign_inj (hN.isAb p' q) q _ _ (h4.symm.trans h3)
-
-theorem fdef_tot {R : RawGrRing} (M N : RawBiGrComplex R)
-    (cM : ∀ (p q : Int), q ≠ 0 → ∀ x : (M.comp p q).car, x = (M.comp p q).zero)
-    (cN : ∀ (p q : Int), q ≠ 0 → ∀ y : (N.comp p q).car, y = (N.comp p q).zero)
-    (g : DgHom (totMod M) (totMod N)) : totMap (fdef M N g) = g := by
-  have key : (totMap (fdef M N g)).fn = g.fn := by
-    funext n X
-    apply tot_ext N n
-    intro p q hpq
-    show g.fn (p + q) (LabS.delta M p q (p + q) (X p q hpq)) p q rfl = g.fn n X p q hpq
-    subst hpq
-    by_cases hq : q = 0
-    · subst hq
-      have e : LabS.delta M p 0 (p + 0) (X p 0 rfl) = X := by
-        apply tot_ext M (p + 0)
-        intro p1 q1 h1
-        by_cases hq1 : q1 = 0
-        · subst hq1
-          have hp : p1 = p := by omega
-          subst hp
-          exact LabG.delta_self M _ 0 _ h1 _
-        · exact (cM p1 q1 hq1 _).trans (cM p1 q1 hq1 _).symm
-      rw [e]
-    · exact (cN p q hq _).trans (cN p q hq _).symm
-  cases g with
-  | mk G => exact congrArg DgHom.mk key
-
-theorem ff :
-    part2_fixed_internal_full_faithfulness := by
-  unfold part2_fixed_internal_full_faithfulness
-  intro R M N _ hM hN cM cN
-  exact ⟨fun f₁ f₂ h => faithful M N f₁ f₂ h, fun g hg =>
-    ⟨fdef M N g, ⟨fdef_add M N hM g hg, fdef_act M N hM g hg, fdef_d M N hM hN g hg⟩,
-      fdef_tot M N cM cN g⟩⟩
-end LabK
-
-namespace LabP
+namespace OMA.Aux_mo_416300
 open OMA.S_mo_416300
 
-theorem ofNat_cast (n : Nat) : Int.ofNat n = (n : Int) := rfl
+theorem zeroAbValid : IsAbGrp zeroAbGrp := by
+  constructor <;> intros <;> rfl
 
-theorem intAb : IsAbGrp intAbGrp :=
-  ⟨fun (x y z : Int) => Int.add_assoc x y z, fun (x : Int) => Int.zero_add x,
-    fun (x : Int) => Int.add_right_neg x, fun (x y : Int) => Int.add_comm x y⟩
+theorem intAbValid : IsAbGrp intAbGrp := by
+  exact ⟨Int.add_assoc, Int.zero_add, (fun x => show x + -x = 0 from add_neg_cancel x), Int.add_comm⟩
 
-theorem zeroAb : IsAbGrp zeroAbGrp :=
-  ⟨fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
+def polyVal (i : Int) : (polyDeg i).car → Int :=
+  match i with
+  | .ofNat _ => id
+  | .negSucc _ => fun _ => 0
 
-theorem polyRing :
-    IsGrRing polyGrRing where
-  isAb := by
-    intro i
-    rcases i with i | i
-    · exact intAb
-    · exact zeroAb
-  mul_add_left := by
-    intro i j k h a₁ a₂ b
-    rcases i with i | i <;> rcases j with j | j <;> rcases k with k | k <;>
-      first
-        | rfl
-        | exact Int.add_mul a₁ a₂ b
-  mul_add_right := by
-    intro i j k h a b₁ b₂
-    rcases i with i | i <;> rcases j with j | j <;> rcases k with k | k <;>
-      first
-        | rfl
-        | exact Int.mul_add a b₁ b₂
-  mul_assoc := by
-    intro i j k ij jk ijk hij hjk h1 h2 a b c
-    rcases i with i | i <;> rcases j with j | j <;> rcases k with k | k <;>
-    rcases ij with ij | ij <;> rcases jk with jk | jk <;> rcases ijk with ijk | ijk <;>
-      first
-        | rfl
-        | exact Int.mul_assoc a b c
-        | exact (Int.zero_mul _).trans (Int.mul_zero _).symm
-        | exact Int.zero_mul _
-        | exact (Int.mul_zero _).symm
-        | (exfalso; simp only [ofNat_cast] at *; omega)
-  one_mul := by
-    intro i h a
-    rcases i with i | i
-    · exact Int.one_mul a
-    · rfl
-  mul_one := by
-    intro i h a
-    rcases i with i | i
-    · exact Int.mul_one a
-    · rfl
-  mul_proof_irrel := fun _ _ _ _ _ _ _ => rfl
+theorem polyVal_inj (i : Int) : Function.Injective (polyVal i) := by
+  cases i
+  · exact fun _ _ h => h
+  · intro a b _; cases a; cases b; rfl
 
-theorem augValid :
-    IsBiGrComplex augMod where
-  isAb := by
-    intro p q
-    rcases p with (_ | p) | p <;> rcases q with (_ | q) | q <;>
-      first
-        | exact intAb
-        | exact zeroAb
-  act_add_left := by
-    intro i p q q' h r₁ r₂ x
-    rcases p with (_ | p) | p <;> rcases q' with (_ | q') | q' <;>
-    rcases i with (_ | i) | i <;> rcases q with (_ | q) | q <;>
-      first
-        | rfl
-        | exact Int.add_mul r₁ r₂ x
-  act_add_right := by
-    intro i p q q' h r x y
-    rcases p with (_ | p) | p <;> rcases q' with (_ | q') | q' <;>
-    rcases i with (_ | i) | i <;> rcases q with (_ | q) | q <;>
-      first
-        | rfl
-        | exact Int.mul_add r x y
-  act_mul := by
-    intro i j ij p q jq ijq hij hjq h1 h2 r s x
-    rcases p with (_ | p) | p <;> rcases ijq with (_ | ijq) | ijq <;> try rfl
-    rcases ij with (_ | ij) | ij <;> rcases q with (_ | q) | q <;>
-    rcases i with (_ | i) | i <;> rcases jq with (_ | jq) | jq <;>
-    rcases j with (_ | j) | j <;>
-      first
-        | rfl
-        | exact Int.mul_assoc r s x
-        | exact Int.zero_mul x
-        | exact (Int.mul_zero r).symm
-        | (exfalso; simp only [ofNat_cast] at *; omega)
-  act_one := by
-    intro p q h x
-    rcases p with (_ | p) | p <;> rcases q with (_ | q) | q <;>
-      first
-        | rfl
-        | exact Int.one_mul x
-  d_add := by
-    intro p p' q h x y
-    rcases p' with (_ | p') | p' <;> rcases q with (_ | q) | q <;> rfl
-  d_act := by
-    intro i p p' q q' hp hq r x
-    rcases p' with (_ | p') | p' <;> rcases q' with (_ | q') | q' <;>
-    rcases i with (_ | i) | i <;> rcases q with (_ | q) | q <;>
-      first
-        | rfl
-        | exact (Int.mul_zero r).symm
-  d_sq := fun _ _ _ _ _ _ _ => rfl
+theorem polyVal_zero (i : Int) : polyVal i (polyDeg i).zero = 0 := by
+  cases i <;> rfl
 
-theorem ab_add_zero {A : RawAbGrp} (hA : IsAbGrp A) (x : A.car) : A.add x A.zero = x :=
-  (hA.add_comm x A.zero).trans (hA.zero_add x)
+theorem polyVal_add (i : Int) (a b : (polyDeg i).car) :
+    polyVal i ((polyDeg i).add a b) = polyVal i a + polyVal i b := by
+  cases i <;> rfl
 
-theorem ab_cancel {A : RawAbGrp} (hA : IsAbGrp A) (x y z : A.car)
-    (h : A.add x y = A.add x z) : y = z := by
-  have e : ∀ w : A.car, A.add (A.neg x) (A.add x w) = w := fun w =>
-    (hA.add_assoc (A.neg x) x w).symm.trans
-      ((congrArg (fun t => A.add t w) ((hA.add_comm (A.neg x) x).trans (hA.add_neg x))).trans
-        (hA.zero_add w))
-  exact (e y).symm.trans ((congrArg (A.add (A.neg x)) h).trans (e z))
+theorem polyVal_mul (i j k : Int) (h : i+j=k) (a : (polyDeg i).car) (b : (polyDeg j).car) :
+    polyVal k (polyGrRing.mul i j k h a b) = polyVal i a * polyVal j b := by
+  cases i <;> cases j <;> cases k
+  · rfl
+  · exfalso
+    simp only [Int.ofNat_eq_natCast, Int.negSucc_eq] at h
+    omega
+  · change (0 : Int) = _ * 0
+    exact (mul_zero _).symm
+  · change (0 : Int) = _ * 0
+    exact (mul_zero _).symm
+  · change (0 : Int) = 0 * _
+    exact (zero_mul _).symm
+  · change (0 : Int) = 0 * _
+    exact (zero_mul _).symm
+  · rfl
+  · rfl
 
-theorem ab_neg_neg {A : RawAbGrp} (hA : IsAbGrp A) (x : A.car) : A.neg (A.neg x) = x :=
-  ab_cancel hA (A.neg x) (A.neg (A.neg x)) x
-    ((hA.add_neg (A.neg x)).trans ((hA.add_comm (A.neg x) x).trans (hA.add_neg x)).symm)
+theorem polyValid : IsGrRing polyGrRing := by
+  constructor
+  · intro i; cases i
+    · exact intAbValid
+    · exact zeroAbValid
+  · intro i j k h a b c
+    apply polyVal_inj k
+    change polyVal k (polyGrRing.mul i j k h ((polyDeg i).add a b) c) =
+      polyVal k ((polyDeg k).add (polyGrRing.mul i j k h a c) (polyGrRing.mul i j k h b c))
+    erw [polyVal_mul, polyVal_add, polyVal_add, polyVal_mul, polyVal_mul, add_mul]
+  · intro i j k h a b c
+    apply polyVal_inj k
+    change polyVal k (polyGrRing.mul i j k h a ((polyDeg j).add b c)) =
+      polyVal k ((polyDeg k).add (polyGrRing.mul i j k h a b) (polyGrRing.mul i j k h a c))
+    erw [polyVal_mul, polyVal_add, polyVal_add, polyVal_mul, polyVal_mul, mul_add]
+  · intros
+    apply polyVal_inj
+    erw [polyVal_mul, polyVal_mul, polyVal_mul, polyVal_mul, mul_assoc]
+  · intro i h a
+    apply polyVal_inj i
+    erw [polyVal_mul]
+    change 1 * polyVal i a = polyVal i a
+    exact one_mul _
+  · intro i h a
+    apply polyVal_inj i
+    erw [polyVal_mul]
+    change polyVal i a * 1 = polyVal i a
+    exact mul_one _
+  · intros; rfl
 
-theorem ab_neg_add {A : RawAbGrp} (hA : IsAbGrp A) (x y : A.car) :
-    A.neg (A.add x y) = A.add (A.neg x) (A.neg y) := by
-  have h : A.add (A.add x y) (A.add (A.neg x) (A.neg y)) = A.zero := by
-    rw [hA.add_assoc x y, hA.add_comm (A.neg x) (A.neg y), ← hA.add_assoc y (A.neg y) (A.neg x),
-      hA.add_neg y, hA.zero_add, hA.add_neg x]
-  exact ab_cancel hA (A.add x y) _ _ ((hA.add_neg (A.add x y)).trans h.symm)
+theorem augComp_off (p q : Int) (h : p ≠ 0 ∨ q ≠ 0) :
+    augComp p q = zeroAbGrp := by
+  rcases p with (p|p) <;> rcases q with (q|q)
+  · cases p <;> cases q <;> first | rfl | (change (0 : Int) ≠ 0 ∨ (0 : Int) ≠ 0 at h; simp at h)
+  · cases p <;> rfl
+  · rfl
+  · rfl
 
-theorem ab_map_zero {A B : RawAbGrp} (hA : IsAbGrp A) (hB : IsAbGrp B) (f : A.car → B.car)
-    (hf : ∀ x y, f (A.add x y) = B.add (f x) (f y)) : f A.zero = B.zero :=
-  ab_cancel hB (f A.zero) (f A.zero) B.zero
-    (((hf A.zero A.zero).symm.trans (congrArg f (hA.zero_add A.zero))).trans
-      (ab_add_zero hB (f A.zero)).symm)
+theorem augGrp (p q : Int) : IsAbGrp (augComp p q) := by
+  by_cases h : p=0 ∧ q=0
+  · obtain ⟨rfl, rfl⟩ := h
+    exact intAbValid
+  · rw [augComp_off p q (by omega)]
+    exact zeroAbValid
 
-theorem ab_map_neg {A B : RawAbGrp} (hA : IsAbGrp A) (hB : IsAbGrp B) (f : A.car → B.car)
-    (hf : ∀ x y, f (A.add x y) = B.add (f x) (f y)) (x : A.car) : f (A.neg x) = B.neg (f x) :=
-  ab_cancel hB (f x) (f (A.neg x)) (B.neg (f x))
-    (((hf x (A.neg x)).symm.trans ((congrArg f (hA.add_neg x)).trans (ab_map_zero hA hB f hf))).trans
-      (hB.add_neg (f x)).symm)
+def augVal (p q : Int) (x : (augComp p q).car) : Int :=
+  if h : p=0 ∧ q=0 then cast (by obtain ⟨rfl,rfl⟩ := h; rfl) x else 0
 
-theorem shiftCoh_valid {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M) :
-    IsBiGrComplex (shiftCoh M) where
-  isAb := fun p q => hM.isAb (p + 1) q
-  act_add_left := fun i p q q' h r₁ r₂ x => hM.act_add_left i (p + 1) q q' h r₁ r₂ x
-  act_add_right := fun i p q q' h r x y => hM.act_add_right i (p + 1) q q' h r x y
-  act_mul := fun i j ij p q jq ijq hij hjq h1 h2 r s x =>
-    hM.act_mul i j ij (p + 1) q jq ijq hij hjq h1 h2 r s x
-  act_one := fun p q h x => hM.act_one (p + 1) q h x
-  d_add := fun p p' q h x y =>
-    (congrArg (M.comp (p' + 1) q).neg
-      (hM.d_add (p + 1) (p' + 1) q (congrArg (· + 1) h) x y)).trans
-      (ab_neg_add (hM.isAb (p' + 1) q) _ _)
-  d_act := fun i p p' q q' hp hq r x =>
-    (congrArg (M.comp (p' + 1) q').neg
-      (hM.d_act i (p + 1) (p' + 1) q q' (congrArg (· + 1) hp) hq r x)).trans
-      (ab_map_neg (hM.isAb (p' + 1) q) (hM.isAb (p' + 1) q')
-        (M.act i (p' + 1) q q' hq r)
-        (fun a b => hM.act_add_right i (p' + 1) q q' hq r a b)
-        (M.d (p + 1) (p' + 1) q (congrArg (· + 1) hp) x)).symm
-  d_sq := fun p p' p'' q h1 h2 x =>
-    (congrArg (M.comp (p'' + 1) q).neg
-      ((ab_map_neg (hM.isAb (p' + 1) q) (hM.isAb (p'' + 1) q)
-          (M.d (p' + 1) (p'' + 1) q (congrArg (· + 1) h2))
-          (fun a b => hM.d_add (p' + 1) (p'' + 1) q (congrArg (· + 1) h2) a b)
-          (M.d (p + 1) (p' + 1) q (congrArg (· + 1) h1) x)).trans
-        (congrArg (M.comp (p'' + 1) q).neg
-          (hM.d_sq (p + 1) (p' + 1) (p'' + 1) q (congrArg (· + 1) h1)
-            (congrArg (· + 1) h2) x)))).trans
-      (ab_neg_neg (hM.isAb (p'' + 1) q) _)
+theorem augVal_inj (p q : Int) : Function.Injective (augVal p q) := by
+  by_cases h : p=0 ∧ q=0
+  · obtain ⟨rfl,rfl⟩ := h
+    intro a b h
+    exact h
+  · intro a b _
+    have hh := augComp_off p q (by omega)
+    have hs : Subsingleton (augComp p q).car := by
+      rw [hh]
+      change Subsingleton PUnit
+      infer_instance
+    exact hs.elim a b
 
-theorem shiftIntPos_valid {R : RawGrRing} {M : RawBiGrComplex R} (hM : IsBiGrComplex M) :
-    IsBiGrComplex (shiftIntPos M) where
-  isAb := fun p q => hM.isAb p (q + 1)
-  act_add_left := fun i p q q' h r₁ r₂ x =>
-    hM.act_add_left i p (q + 1) (q' + 1) (by omega) r₁ r₂ x
-  act_add_right := fun i p q q' h r x y =>
-    hM.act_add_right i p (q + 1) (q' + 1) (by omega) r x y
-  act_mul := fun i j ij p q jq ijq hij hjq h1 h2 r s x =>
-    hM.act_mul i j ij p (q + 1) (jq + 1) (ijq + 1) hij (by omega) (by omega) (by omega) r s x
-  act_one := fun p q h x => hM.act_one p (q + 1) (by omega) x
-  d_add := fun p p' q h x y => hM.d_add p p' (q + 1) h x y
-  d_act := fun i p p' q q' hp hq r x =>
-    hM.d_act i p p' (q + 1) (q' + 1) hp (by omega) r x
-  d_sq := fun p p' p'' q h1 h2 x => hM.d_sq p p' p'' (q + 1) h1 h2 x
+theorem augVal_zero (p q : Int) : augVal p q (augComp p q).zero = 0 := by
+  by_cases h : p=0 ∧ q=0
+  · obtain ⟨rfl,rfl⟩ := h; rfl
+  · simp [augVal, h]
 
-theorem shiftCohAug :
-    IsBiGrComplex (shiftCoh augMod) := shiftCoh_valid augValid
+theorem augVal_add (p q : Int) (a b : (augComp p q).car) :
+    augVal p q ((augComp p q).add a b) = augVal p q a + augVal p q b := by
+  by_cases h : p=0 ∧ q=0
+  · obtain ⟨rfl,rfl⟩ := h; rfl
+  · simp [augVal, h]
 
-theorem shiftPosAug :
-    IsBiGrComplex (shiftIntPos augMod) := shiftIntPos_valid augValid
-end LabP
+theorem augVal_neg (p q : Int) (a : (augComp p q).car) :
+    augVal p q ((augComp p q).neg a) = -augVal p q a := by
+  by_cases h : p=0 ∧ q=0
+  · obtain ⟨rfl,rfl⟩ := h; rfl
+  · simp [augVal, h]
 
-namespace LabQ
+theorem augVal_off (p q : Int) (h : p ≠ 0 ∨ q ≠ 0) (x : (augComp p q).car) :
+    augVal p q x = 0 := by
+  simp [augVal, show ¬(p=0 ∧ q=0) by omega]
+
+def scalar (i : Int) (a : (polyDeg i).car) : Int :=
+  if i=0 then polyVal i a else 0
+
+theorem scalar_add (i : Int) (a b : (polyDeg i).car) :
+    scalar i ((polyDeg i).add a b) = scalar i a + scalar i b := by
+  by_cases h : i=0 <;> simp [scalar, h, polyVal_add]
+
+theorem scalar_mul (i j k : Int) (h : i+j=k) (a : (polyDeg i).car) (b : (polyDeg j).car) :
+    scalar k (polyGrRing.mul i j k h a b) = scalar i a * scalar j b := by
+  by_cases hk : k=0
+  · by_cases hi : i=0
+    · have hj : j=0 := by omega
+      simp [scalar, hk, hi, hj, polyVal_mul]
+    · have hj : j≠0 := by omega
+      have hn : i < 0 ∨ j < 0 := by omega
+      have hz (l : Int) (hl : l < 0) (x : (polyDeg l).car) : polyVal l x = 0 := by
+        cases l
+        · simp only [Int.ofNat_eq_natCast] at hl
+          omega
+        · rfl
+      rcases hn with hn | hn
+      · erw [show scalar k (polyGrRing.mul i j k h a b) = polyVal k (polyGrRing.mul i j k h a b) by simp [scalar, hk],
+          polyVal_mul, hz i hn]
+        simp [scalar, hi, hj]
+      · erw [show scalar k (polyGrRing.mul i j k h a b) = polyVal k (polyGrRing.mul i j k h a b) by simp [scalar, hk],
+          polyVal_mul, hz j hn]
+        simp [scalar, hi, hj]
+  · by_cases hi : i=0
+    · have hj : j≠0 := by omega
+      simp [scalar, hk, hi, hj]
+    · simp [scalar, hk, hi]
+
+theorem augVal_act (i p q q' : Int) (h : i+q=q') (r : (polyDeg i).car) (x : (augComp p q).car) :
+    augVal p q' (augMod.act i p q q' h r x) = scalar i r * augVal p q x := by
+  by_cases hp : p=0
+  · subst p
+    by_cases hi : i=0
+    · subst i
+      by_cases hq : q=0
+      · subst q
+        have he : q'=0 := by omega
+        subst he
+        rfl
+      · have hne : q'≠0 := by omega
+        erw [augVal_off _ _ (Or.inr hne), augVal_off _ _ (Or.inr hq), mul_zero]
+    · by_cases hq' : q'=0
+      · subst hq'
+        have hq : q≠0 := by omega
+        have hz : augMod.act i 0 q 0 h r x = (augComp 0 0).zero := by
+          cases i with
+          | ofNat i =>
+            cases i
+            · exact (hi rfl).elim
+            · rfl
+          | negSucc i => rfl
+        erw [hz, augVal_zero]
+        simp [scalar, hi]
+      · erw [augVal_off _ _ (Or.inr hq')]
+        simp [scalar, hi]
+  · erw [augVal_off _ _ (Or.inl hp), augVal_off _ _ (Or.inl hp), mul_zero]
+
+theorem augValid : IsBiGrComplex augMod := by
+  constructor
+  · exact augGrp
+  · intro i p q q' h a b x
+    apply augVal_inj p q'
+    change augVal p q' (augMod.act i p q q' h ((polyDeg i).add a b) x) = _
+    erw [augVal_act, scalar_add, augVal_add, augVal_act, augVal_act, add_mul]
+  · intro i p q q' h a x y
+    apply augVal_inj p q'
+    erw [augVal_act, augVal_add, augVal_add, augVal_act, augVal_act, mul_add]
+  · intros
+    apply augVal_inj
+    erw [augVal_act, scalar_mul, augVal_act, augVal_act, mul_assoc]
+  · intro p q h x
+    apply augVal_inj p q
+    erw [augVal_act]
+    change 1 * augVal p q x = augVal p q x
+    exact one_mul _
+  · intro p p' q h x y
+    exact ((augGrp p' q).zero_add _).symm
+  · intro i p p' q q' hp hq r x
+    symm
+    exact fzero (augGrp p' q)
+      (augGrp p' q')
+      _ (by intro a b; apply augVal_inj p' q'; erw [augVal_act, augVal_add, augVal_add, augVal_act, augVal_act, mul_add])
+  · intros; rfl
+
+end OMA.Aux_mo_416300
+
+namespace OMA.Aux_mo_416300
 open OMA.S_mo_416300
 
-/-- two elements of the totalization of the internally shifted module agree as soon as they agree
-in bidegree (0, -1): every other component is a one-element type -/
-theorem extB (m : Int) (u v : (totComp (shiftIntPos augMod) m).car)
-    (H : ∀ h : Int.ofNat 0 + Int.negSucc 0 = m,
-      u (Int.ofNat 0) (Int.negSucc 0) h = v (Int.ofNat 0) (Int.negSucc 0) h) :
-    u = v := by
-  funext p q hpq
-  rcases p with (_ | k) | k
-  · rcases q with k' | (_ | k')
-    · rfl
-    · exact H hpq
-    · rfl
-  · rfl
-  · rfl
+theorem cohValid {R : RawGrRing} {M : RawBiGrComplex R} (hm : IsBiGrComplex M) :
+    IsBiGrComplex (shiftCoh M) := by
+  constructor
+  · intro p q; exact hm.isAb (p+1) q
+  · intros; exact hm.act_add_left ..
+  · intros; exact hm.act_add_right ..
+  · intros; exact hm.act_mul ..
+  · intros; exact hm.act_one ..
+  · intro p p' q h x y
+    change (M.comp (p'+1) q).neg (M.d (p+1) (p'+1) q _ ((M.comp (p+1) q).add x y)) = _
+    erw [hm.d_add]
+    let := grp (hm.isAb (p'+1) q)
+    exact neg_add _ _
+  · intro i p p' q q' hp hq r x
+    change (M.comp (p'+1) q').neg (M.d (p+1) (p'+1) q' _ (M.act i (p+1) q q' hq r x)) =
+      M.act i (p'+1) q q' hq r ((M.comp (p'+1) q).neg (M.d (p+1) (p'+1) q _ x))
+    erw [hm.d_act, fneg (hm.isAb _ _) (hm.isAb _ _) _ (hm.act_add_right _ _ _ _ _ _)]
+  · intro p p' p'' q h1 h2 x
+    change (M.comp (p''+1) q).neg (M.d (p'+1) (p''+1) q _ ((M.comp (p'+1) q).neg (M.d (p+1) (p'+1) q _ x))) =
+      (M.comp (p''+1) q).zero
+    erw [fneg (hm.isAb _ _) (hm.isAb _ _) _ (hm.d_add _ _ _ _), negneg (hm.isAb _ _), hm.d_sq]
 
-/-- two elements of the totalization of the cohomologically shifted module agree as soon as they
-agree in bidegree (-1, 0): every other component is a one-element type -/
-theorem extA (m : Int) (u v : (totComp (shiftCoh augMod) m).car)
-    (H : ∀ h : Int.negSucc 0 + Int.ofNat 0 = m,
-      u (Int.negSucc 0) (Int.ofNat 0) h = v (Int.negSucc 0) (Int.ofNat 0) h) :
-    u = v := by
-  funext p q hpq
-  rcases p with k | (_ | k)
-  · rfl
-  · rcases q with (_ | k') | k'
-    · exact H hpq
-    · rfl
-    · rfl
-  · rfl
+theorem intPosValid {R : RawGrRing} {M : RawBiGrComplex R} (hm : IsBiGrComplex M) :
+    IsBiGrComplex (shiftIntPos M) := by
+  constructor
+  · intro p q; exact hm.isAb p (q+1)
+  · intros; exact hm.act_add_left ..
+  · intros; exact hm.act_add_right ..
+  · intros; exact hm.act_mul ..
+  · intros; exact hm.act_one ..
+  · intros; exact hm.d_add ..
+  · intros; exact hm.d_act ..
+  · intros; exact hm.d_sq ..
 
-/-- the forward map: the component (0, -1) of the image is the component (-1, 0) of the argument -/
-def fwd : DgHom (totMod (shiftCoh augMod)) (totMod (shiftIntPos augMod)) where
-  fn _ x p q hpq :=
-    match p, q, hpq with
-    | Int.ofNat 0, Int.negSucc 0, h =>
-        x (Int.negSucc 0) (Int.ofNat 0) ((Int.add_comm _ _).trans h)
-    | p, q, _ => ((shiftIntPos augMod).comp p q).zero
+abbrev C := shiftCoh augMod
+abbrev I := shiftIntPos augMod
 
-/-- the backward map: the component (-1, 0) of the image is the component (0, -1) of the argument -/
-def bwd : DgHom (totMod (shiftIntPos augMod)) (totMod (shiftCoh augMod)) where
-  fn _ y p q hpq :=
-    match p, q, hpq with
-    | Int.negSucc 0, Int.ofNat 0, h =>
-        y (Int.ofNat 0) (Int.negSucc 0) ((Int.add_comm _ _).trans h)
-    | p, q, _ => ((shiftCoh augMod).comp p q).zero
+theorem cd_zero (p p' q : Int) (h : p+1=p') (x : (C.comp p q).car) :
+    C.d p p' q h x = (C.comp p' q).zero := by
+  exact negzero (augGrp (p'+1) q)
 
-theorem bwd_fwd (n : Int) (x : ((totMod (shiftCoh augMod)).comp n).car) :
-    bwd.fn n (fwd.fn n x) = x := by
-  refine extA n _ _ ?_
-  intro h
+theorem id_zero (p p' q : Int) (h : p+1=p') (x : (I.comp p q).car) :
+    I.d p p' q h x = (I.comp p' q).zero := rfl
+
+theorem tot_d_zero {R : RawGrRing} {M : RawBiGrComplex R} (hm : IsBiGrComplex M)
+    (hd : ∀ p p' q (h : p+1=p') x, M.d p p' q h x = (M.comp p' q).zero)
+    (n m : Int) (h : n+1=m) (x : (totComp M n).car) :
+    (totMod M).d n m h x = (totComp M m).zero := by
+  funext p q hp
+  erw [tot_d_coord M n m (p-1) p q h (by omega) (by omega) hp, hd, sign_zero (hm.isAb _ _)]
   rfl
 
-theorem fwd_bwd (n : Int) (y : ((totMod (shiftIntPos augMod)).comp n).car) :
-    fwd.fn n (bwd.fn n y) = y := by
-  refine extB n _ _ ?_
-  intro h
-  rfl
+def augIso : DgHom (totMod C) (totMod I) where
+  fn n x p q h :=
+    cast (show (augComp (p-1+1) (q+1)).car = (augComp p (q+1)).car by rw [sub_add_cancel])
+      (x (p-1) (q+1) (by omega))
 
-theorem fwd_hom : IsDgHom fwd where
-  map_add n x y := by
-    refine extB n _ _ ?_
-    intro h
-    rfl
-  map_act i n m h r x := by
-    refine extB m _ _ ?_
-    intro h'
-    rcases i with (_ | k) | k
-    · rfl
-    · rfl
-    · rfl
-  map_d n m h x := by
-    refine extB m _ _ ?_
-    intro h'
-    rfl
+def augInv : DgHom (totMod I) (totMod C) where
+  fn n x p q h :=
+    cast (show (augComp (p+1) (q-1+1)).car = (augComp (p+1) q).car by rw [sub_add_cancel])
+      (x (p+1) (q-1) (by omega))
 
-theorem bwd_hom : IsDgHom bwd where
-  map_add n x y := by
-    refine extA n _ _ ?_
-    intro h
-    rfl
-  map_act i n m h r x := by
-    refine extA m _ _ ?_
-    intro h'
-    rcases i with (_ | k) | k
-    · rfl
-    · rfl
-    · rfl
-  map_d n m h x := by
-    refine extA m _ _ ?_
-    intro h'
-    rfl
+theorem augVal_cast {p q p' q' : Int} (hp : p=p') (hq : q=q')
+    (h : (augComp p q).car = (augComp p' q').car) (x : (augComp p q).car) :
+    augVal p' q' (cast h x) = augVal p q x := by
+  subst p'; subst q'; rfl
 
-theorem iso :
-    ∃ iso : DgHom (totMod (shiftCoh augMod)) (totMod (shiftIntPos augMod)), IsDgIso iso := by
-  refine ⟨fwd, ?_⟩
-  unfold IsDgIso
-  exact ⟨fwd_hom, bwd, bwd_hom, bwd_fwd, fwd_bwd⟩
-end LabQ
+theorem augIso_coord (n p q : Int) (h : p+q=n) (x : (totComp C n).car) :
+    augVal p (q+1) (augIso.fn n x p q h) =
+      augVal (p-1+1) (q+1) (x (p-1) (q+1) (by omega)) := by
+  apply augVal_cast <;> omega
 
-namespace LabN
-open OMA.S_mo_416300
+theorem augIsoValid : IsDgIso augIso := by
+  have hf : IsDgHom augIso := by
+    constructor
+    · intro n x y
+      funext p q hp
+      apply augVal_inj p (q+1)
+      change augVal p (q+1) (augIso.fn n ((totComp C n).add x y) p q hp) =
+        augVal p (q+1) ((augComp p (q+1)).add (augIso.fn n x p q hp) (augIso.fn n y p q hp))
+      erw [augIso_coord, augVal_add, augVal_add, augIso_coord, augIso_coord]
+    · intro i n m h r x
+      funext p q hp
+      apply augVal_inj p (q+1)
+      erw [augIso_coord,
+        tot_act_coord C i n m (p-1) (q-i+1) (q+1) h (by omega) (by omega) (by omega),
+        tot_act_coord I i n m p (q-i) q h (by omega) (by omega) hp]
+      change augVal (p-1+1) (q+1) (augMod.act i (p-1+1) (q-i+1) (q+1) _ r (x (p-1) (q-i+1) _)) =
+        augVal p (q+1) (augMod.act i p (q-i+1) (q+1) _ r (augIso.fn n x p (q-i) _))
+      erw [augVal_act, augVal_act, augIso_coord]
+    · intro n m h x
+      erw [tot_d_zero (cohValid augValid) cd_zero n m h x,
+        tot_d_zero (intPosValid augValid) id_zero n m h (augIso.fn n x)]
+      funext p q hp
+      apply augVal_inj p (q+1)
+      erw [augIso_coord]
+      exact (augVal_zero _ _).trans (augVal_zero _ _).symm
+  apply dgIso_of_inverse augIso hf augInv
+  · intro n x; funext p q hp
+    change cast _ (cast _ (x (p+1-1) (q-1+1) _)) = x p q hp
+    erw [cast_cast]
+    apply coord_cast (F := fun p q => (C.comp p q).car) x hp _ <;> omega
+  · intro n x; funext p q hp
+    change cast _ (cast _ (x (p-1+1) (q+1-1) _)) = x p q hp
+    erw [cast_cast]
+    apply coord_cast (F := fun p q => (I.comp p q).car) x hp _ <;> omega
 
-/-- arithmetic core: an integer that is zero cannot satisfy 1 + (-z) = 0 -/
-theorem int_core (z : Int) (h0 : z = 0) (h1 : Int.add 1 (Int.neg z) = 0) : False := by
-  subst h0
-  exact absurd h1 (by decide)
-
-theorem noRoof :
-    ¬ ∃ (X : RawBiGrComplex polyGrRing)
-      (s : BiGrHom X (shiftCoh augMod))
-      (t : BiGrHom X (shiftIntPos augMod)),
+theorem noRoof : ¬ ∃ (X : RawBiGrComplex polyGrRing)
+      (s : BiGrHom X C) (t : BiGrHom X I),
       IsBiGrComplex X ∧ IsBiGrQuasiIso s ∧ IsBiGrQuasiIso t := by
-  rintro ⟨X, s, t, _, ⟨hs, _, hssurj⟩, ⟨_, htinj, _⟩⟩
-  obtain ⟨x, w, hx, hxw⟩ :=
-    hssurj (Int.negSucc 0) (Int.negSucc 1) (Int.ofNat 0) (Int.ofNat 0) rfl rfl (1 : Int) rfl
-  obtain ⟨u, hu⟩ :=
-    htinj (Int.negSucc 0) (Int.negSucc 1) (Int.ofNat 0) (Int.ofNat 0) rfl rfl x hx ⟨PUnit.unit, rfl⟩
-  have h1 := hs.map_d (Int.negSucc 1) (Int.negSucc 0) (Int.ofNat 0) rfl u
-  rw [← hu] at h1
-  exact int_core (s.fn (Int.negSucc 0) (Int.ofNat 0) x) h1 hxw
+  rintro ⟨X,s,t,hX,hs,ht⟩
+  obtain ⟨x,w,hx,hw⟩ := hs.2.2 (-1) (-2) 0 0 (by decide) (by decide) (1 : Int)
+    (cd_zero (-1) 0 0 (by decide) _)
+  have hz : t.fn (-1) 0 x = I.d (-2) (-1) 0 (by decide) ((I.comp (-2) 0).zero) := by
+    change (_ : PUnit) = _
+    exact Subsingleton.elim _ _
+  obtain ⟨u,hu⟩ := ht.2.1 (-1) (-2) 0 0 (by decide) (by decide) x hx ⟨_,hz⟩
+  have hsz : s.fn (-1) 0 x = (C.comp (-1) 0).zero := by
+    erw [hu, hs.1.map_d, cd_zero]
+  erw [hsz, cd_zero] at hw
+  change (1 : Int) + -0 = 0 at hw
+  omega
 
-end LabN
-
-namespace LabA
-open OMA.S_mo_416300
-theorem p1 : part1_comparison_functor := by
-  unfold part1_comparison_functor
+theorem partOne : part1_comparison_functor := by
   intro R hR
-  exact ⟨LabT.totIsDg R hR, LabB.mapIsHom R hR, LabB.mapId R, LabB.mapComp R, LabB.homotopy R hR,
-    fun M N f hM hN => ⟨LabE.qisFwd R hR M N f hM hN, LabF.qisBwd R hR M N f hM hN⟩, LabH.shear R hR⟩
-theorem p3 : part3_non_inclusion_witness := by
-  unfold part3_non_inclusion_witness
-  exact ⟨LabP.polyRing, LabP.augValid, LabP.shiftCohAug, LabP.shiftPosAug, LabQ.iso, LabN.noRoof⟩
-theorem result : type_of% @OMA.S_mo_416300.main := ⟨p1, LabK.ff, p3⟩
-end LabA
+  refine ⟨fun _ hm => totValid hm, fun _ _ _ hm hn hf => totHom hm hn hf,
+    ?_, ?_, fun _ _ _ _ hm hn h => totHtpy hm hn h,
+    fun _ _ f hm hn => totQI f hm hn, fun _ hm => shearValid hm⟩
+  · intro M; rfl
+  · intro M N P g f; rfl
 
-theorem OMA.solution : type_of% @OMA.S_mo_416300.main := LabA.result
+theorem partThree : part3_non_inclusion_witness :=
+  ⟨polyValid, augValid, cohValid augValid, intPosValid augValid, ⟨augIso, augIsoValid⟩, noRoof⟩
+
+end OMA.Aux_mo_416300
+
+theorem OMA.solution : type_of% @OMA.S_mo_416300.main := by
+  exact ⟨OMA.Aux_mo_416300.partOne, OMA.Aux_mo_416300.partTwo, OMA.Aux_mo_416300.partThree⟩

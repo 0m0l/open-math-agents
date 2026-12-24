@@ -21,215 +21,74 @@ theorem rule_after {a : ℕ→ℕ} (rule : Rule a) (i c : ℕ) (hi : 1 ≤ i) (h
     (unused : ∀ j, 1 ≤ j → a j ≠ c) (h : ok (a i) (a (i+1)) c) : a (i+2) ≤ c :=
   rule i c hi hc (fun j hj _ => unused j hj) h
 
-end GreedyTriple
+-- The construction uses well-founded recursion directly on the index.
+-- The coverage proof below is from @parthag2211, PR 69290.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/69290
 
-namespace GreedyTriple
-open OMA.S_oeis_a338619
+noncomputable def seq (n : ℕ) : ℕ :=
+  if h : 3 ≤ n then
+    sInf {c | 0 < c ∧ (∀ j, 1 ≤ j → ∀ _ : j < n, seq j ≠ c) ∧
+      ok (seq (n-2)) (seq (n-1)) c}
+  else n
+termination_by n
 
-private theorem mem_le_sum {x} {xs : List ℕ} (hx : x ∈ xs) : x ≤ xs.sum := by
-  induction xs with
-  | nil => cases hx
-  | cons y ys ih =>
-    rcases List.mem_cons.mp hx with he|he
-    · subst y; simp
-    · have := ih he
-      simp only [List.sum_cons]
-      omega
+theorem first : seq 1 = 1 := by rw [seq, dif_neg (by decide)]
+theorem second : seq 2 = 2 := by rw [seq, dif_neg (by decide)]
 
-private theorem candidate_exists {xs : List ℕ} {a b : ℕ} (ha : 0 < a) (hb : 1 < b)
-    (amem : a ∈ xs) (bmem : b ∈ xs) :
-    ∃ c, 0 < c ∧ c∉xs ∧ ok a b c := by
-  obtain ⟨q, hq', hq⟩ := Nat.exists_infinite_primes (xs.sum+1)
-  have hqa : ¬ q ∣ a := by
-    intro h
-    have h1 := mem_le_sum amem
-    have h2 := Nat.le_of_dvd ha h
+private theorem available (x y M : ℕ) (hx : 0 < x) (hy : 1 < y) :
+    ∃ c, M < c ∧ ok x y c := by
+  by_cases h : x.gcd y = 1
+  · have hxy : Nat.Coprime x y := h
+    have d : y ∣ y^(M+1) := dvd_pow_self _ (Nat.succ_ne_zero _)
+    exact ⟨y^(M+1), lt_trans (Nat.lt_succ_self M) (Nat.lt_pow_self hy),
+      by simp [ok, h, (hxy.pow_right (M+1)).gcd_eq_one, Nat.gcd_eq_left d,
+        show y ≠ 1 by omega]⟩
+  obtain ⟨p, hp, pr⟩ := Nat.exists_infinite_primes (M+x+y+1)
+  have hc (a : ℕ) (ha : 0 < a) (hlt : a < p) : a.gcd p = 1 :=
+    (pr.coprime_iff_not_dvd.mpr (fun e => hlt.not_ge (Nat.le_of_dvd ha e))).symm
+  exact ⟨p, by omega, by simp [ok, h, hc x hx (by omega), hc y (by omega) (by omega)]⟩
+
+private theorem good (n : ℕ) (hn : 1 ≤ n) :
+    0 < seq n ∧ (∀ j, 1 ≤ j → j < n → seq j ≠ seq n) ∧
+      (3 ≤ n → ok (seq (n-2)) (seq (n-1)) (seq n)) := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases e : 3 ≤ n
+    · obtain ⟨ha, _, _⟩ := ih (n-2) (by omega) (by omega)
+      obtain ⟨hb, hd, _⟩ := ih (n-1) (by omega) (by omega)
+      have ne := hd 1 (by omega) (by omega)
+      rw [first] at ne
+      let S := {c | 0 < c ∧ (∀ j, 1 ≤ j → j < n → seq j ≠ c) ∧
+        ok (seq (n-2)) (seq (n-1)) c}
+      obtain ⟨c, h, ho⟩ := available _ _ ((Finset.range n).sup seq) ha
+        (show 1 < seq (n-1) by omega)
+      have hex : S.Nonempty := by
+        refine ⟨c, by omega, ?_, ho⟩
+        intro j _ hj
+        exact (lt_of_le_of_lt (Finset.le_sup (f := seq) (Finset.mem_range.mpr hj)) h).ne
+      have eq : seq n = sInf S := by rw [seq, dif_pos e]
+      rw [eq]
+      obtain ⟨u,v,w⟩ := Nat.sInf_mem hex
+      exact ⟨u,v,fun _ => w⟩
+    have eq (k : ℕ) (hk : k < 3) : seq k = k := by rw [seq, dif_neg (by omega)]
+    rw [eq n (by omega)]
+    refine ⟨hn, ?_, by omega⟩
+    intro j _ hj
+    rw [eq j (by omega)]
     omega
-  have hqb : ¬ q ∣ b := by
-    intro h
-    have h1 := mem_le_sum bmem
-    have h2 := Nat.le_of_dvd (show 0 < b by omega) h
-    omega
-  have aq : Nat.Coprime a q := (hq.coprime_iff_not_dvd.mpr hqa).symm
-  have bq : Nat.Coprime b q := (hq.coprime_iff_not_dvd.mpr hqb).symm
-  have memq : q ∉ xs := by
-    intro h
-    have := mem_le_sum h
-    omega
-  by_cases hab : Nat.gcd a b = 1
-  · obtain ⟨p, hp, hpb⟩ := Nat.exists_prime_and_dvd (show b ≠ 1 by omega)
-    have ap : Nat.Coprime a p := Nat.Coprime.of_dvd_right hpb (show Nat.Coprime a b from hab)
-    have apq : Nat.gcd a (p*q) = 1 := ap.mul_right aq
-    have bpq : Nat.gcd b (p*q) ≠ 1 := by
-      intro hf
-      have hd := Nat.dvd_gcd hpb (dvd_mul_right p q)
-      rw [hf] at hd
-      exact hp.ne_one (Nat.dvd_one.mp hd)
-    refine ⟨p*q, Nat.mul_pos hp.pos hq.pos, ?_, by simp [ok, hab, apq, bpq]⟩
-    intro h
-    have hs := mem_le_sum h
-    have hle := Nat.le_mul_of_pos_left q hp.pos
-    omega
-  · exact ⟨q, hq.pos, memq, by simp [ok, hab, show Nat.gcd a q=1 from aq, show Nat.gcd b q=1 from bq]⟩
-
-private def old (xs : List ℕ) := xs.tail.headD 2
-private def recent (xs : List ℕ) := xs.headD 2
-private def Cand (xs : List ℕ) (c : ℕ) : Prop :=
-  0 < c ∧ c∉xs ∧ ok (old xs) (recent xs) c
-
-private noncomputable def nextVal (xs : List ℕ) : ℕ := by
-  classical
-  exact if h : ∃ c, Cand xs c then Nat.find h else 0
-
-private theorem nextVal_spec {xs : List ℕ} (h : ∃ c, Cand xs c) :
-    Cand xs (nextVal xs) := by
-  classical
-  unfold nextVal
-  rw [dif_pos h]
-  exact Nat.find_spec h
-
-private theorem nextVal_min {xs : List ℕ} {c : ℕ} (h : Cand xs c) : nextVal xs ≤ c := by
-  classical
-  unfold nextVal
-  have he : ∃ c, Cand xs c := ⟨c, h⟩
-  rw [dif_pos he]
-  exact Nat.find_min' he h
-
-private noncomputable def hist : ℕ → List ℕ
-  | 0 => [2, 1]
-  | n+1 => nextVal (hist n) :: hist n
-
-private theorem hist_nonempty (n : ℕ) : hist n ≠ [] := by cases n <;> simp [hist]
-
-private theorem hist_tail_nonempty (n : ℕ) : (hist n).tail ≠ [] := by
-  cases n with
-  | zero => decide
-  | succ n => simpa [hist] using hist_nonempty n
-
-private theorem recent_mem (n : ℕ) : recent (hist n) ∈ hist n := by
-  cases n <;> simp [hist, recent]
-
-private theorem old_mem (n : ℕ) : old (hist n) ∈ hist n := by
-  cases n with
-  | zero => simp [old, hist]
-  | succ n =>
-    simp only [hist, old, List.tail_cons]
-    exact List.mem_cons_of_mem _ (recent_mem n)
-
-private theorem one_mem (n : ℕ) : 1 ∈ hist n := by
-  induction n with
-  | zero => simp [hist]
-  | succ n ih => exact List.mem_cons_of_mem _ ih
-
-private theorem hist_valid (n : ℕ) :
-    (∀ x ∈ hist n, 0 < x) ∧ 1 < recent (hist n) ∧ Cand (hist n) (nextVal (hist n)) := by
-  induction n with
-  | zero =>
-    have ha : ∀ x ∈ hist 0, 0 < x := by simp [hist]
-    have hb : 1 < recent (hist 0) := by decide
-    refine ⟨ha, hb, ?_⟩
-    exact nextVal_spec (candidate_exists (ha _ (old_mem 0)) hb (old_mem 0) (recent_mem 0))
-  | succ n ih =>
-    have ha : ∀ x ∈ hist (n+1), 0 < x := by
-      intro x hx
-      rcases List.mem_cons.mp hx with he|he
-      · rw [he]
-        exact ih.2.2.1
-      · exact ih.1 x he
-    have hb : 1 < recent (hist (n+1)) := by
-      change 1 < nextVal (hist n)
-      have hn := ih.2.2.1
-      have he : nextVal (hist n) ≠ 1 := by
-        intro eq
-        exact ih.2.2.2.1 (eq ▸ one_mem n)
-      omega
-    refine ⟨ha, hb, ?_⟩
-    exact nextVal_spec (candidate_exists (ha _ (old_mem (n+1))) hb (old_mem (n+1)) (recent_mem (n+1)))
-
-noncomputable def seq : ℕ → ℕ
-  | 0 => 0
-  | 1 => 1
-  | n+2 => recent (hist n)
-
-private theorem seq_hist_pair (n : ℕ) :
-    old (hist n) = seq (n+1) ∧ recent (hist n) = seq (n+2) := by
-  cases n <;> exact ⟨rfl, rfl⟩
-
-private theorem seq_succ (n : ℕ) : seq (n+3) = nextVal (hist n) := rfl
-
-private theorem mem_hist (n x : ℕ) :
-    x ∈ hist n ↔ ∃ i, 1 ≤ i ∧ i ≤ n+2 ∧ seq i=x := by
-  induction n with
-  | zero =>
-    simp only [hist, List.mem_cons, List.not_mem_nil, or_false]
-    constructor
-    · rintro (rfl|rfl)
-      · exact ⟨2, by decide, by decide, rfl⟩
-      · exact ⟨1, by decide, by decide, rfl⟩
-    · rintro ⟨i, hi, h2, hix⟩
-      have : i=1 ∨ i=2 := by omega
-      rcases this with rfl|rfl
-      · exact Or.inr hix.symm
-      · exact Or.inl hix.symm
-  | succ n ih =>
-    simp only [hist, List.mem_cons, ih,← seq_succ]
-    constructor
-    · rintro (rfl|⟨i, hi, h2, rfl⟩)
-      · exact ⟨n+3, by omega, by omega, rfl⟩
-      · exact ⟨i, hi, by omega, rfl⟩
-    · rintro ⟨i, hi, h2, hix⟩
-      by_cases h : i=n+3
-      · subst i
-        exact Or.inl hix.symm
-      · exact Or.inr ⟨i, hi, by omega, hix⟩
-
-private theorem seq_inj_lt {i j : ℕ} (hi : 1 ≤ i) (hij : i < j) : seq i ≠ seq j := by
-  by_cases hj : j ≤ 2
-  · have he : i=1 := by omega
-    have hf : j=2 := by omega
-    subst i; subst j
-    decide
-  · let n := j-3
-    have e : j=n+3 := by omega
-    have ne := (hist_valid n).2.2.2.1
-    intro eq
-    apply ne
-    exact (mem_hist n _).2 ⟨i, hi, by omega, eq.trans (e ▸ seq_succ n)⟩
 
 theorem seq_valid : Valid seq := by
-  constructor
+  refine ⟨fun i hi => (good i hi).1, ?_, ?_⟩
+  · intro i j hi hj eq
+    exact le_antisymm (le_of_not_gt fun h => (good i hi).2.1 j hj h eq.symm)
+      (le_of_not_gt fun h => (good j hj).2.1 i hi h eq)
   · intro i hi
-    apply (hist_valid i).1 (seq i)
-    exact (mem_hist i _).2 ⟨i, hi, by omega, rfl⟩
-  · constructor
-    · intro i j hi hj eq
-      rcases lt_trichotomy i j with lt|e|lt
-      · exact (seq_inj_lt hi lt eq).elim
-      · exact e
-      · exact (seq_inj_lt hj lt eq.symm).elim
-    · intro i hi
-      let n := i-1
-      have he : i=n+1 := by omega
-      rw [he]
-      have h := (hist_valid n).2.2.2.2
-      change ok (old _) (recent _) (nextVal _) at h
-      rw [(seq_hist_pair n).1,(seq_hist_pair n).2,←seq_succ] at h
-      exact h
+    exact (good (i+2) (by omega)).2.2 (by omega)
 
 theorem seq_rule : Rule seq := by
-  intro i c hi pc un hp
-  let n := i-1
-  have he : i=n+1 := by omega
-  rw [he] at un hp ⊢
-  have hc : Cand (hist n) c := by
-    refine ⟨pc, ?_, ?_⟩
-    · intro hm
-      obtain ⟨k, hk, hkn, eq⟩ := (mem_hist n c).1 hm
-      exact un k hk (by omega) eq
-    · rw [(show old (hist n)=seq (n+1) from (seq_hist_pair n).1),
-          (show recent (hist n)=seq (n+2) from (seq_hist_pair n).2)]
-      exact hp
-  exact nextVal_min hc
+  intro i c hi hc un ho
+  rw [seq, dif_pos (by omega)]
+  exact Nat.sInf_le ⟨hc, un, ho⟩
 
 theorem seq_lex : LexMin seq := by
   classical
@@ -252,17 +111,17 @@ theorem seq_lex : LexMin seq := by
     refine Or.inr ⟨k, hk.1, hp, ?_⟩
     have hle : seq k ≤ b k := by
       by_cases h1 : k=1
-      · rw [h1]
+      · rw [h1, first]
         exact hb.1 1 (by decide)
       by_cases h2 : k=2
-      · rw [h2]
+      · rw [h2, second]
         have eq : seq 1 = b 1 := hp 1 (by decide) (by omega)
         have diff : b 2 ≠ b 1 := fun h => by
           have hbad := hb.2.1 2 1 (by decide) (by decide) h
           omega
         change 2 ≤ b 2
         have bp := hb.1 2 (by decide)
-        change 1=b 1 at eq
+        rw [first] at eq
         omega
       · let i := k-2
         have ei : i+2=k := by omega
@@ -289,43 +148,6 @@ theorem lex_eq {a b : ℕ→ℕ} (ha : LexMin a) (hb : LexMin b) :
     omega
   · have qe := hprev l hl h
     omega
-
-end GreedyTriple
-
-namespace GreedyTriple
-open OMA.S_oeis_a338619
-
-private theorem mem_sum {x} {xs : List ℕ} (hx : x ∈ xs) : x ≤ xs.sum := by
-  induction xs with
-  | nil => cases hx
-  | cons y ys ih =>
-    rcases List.mem_cons.mp hx with he|he
-    · subst y; simp
-    · have := ih he
-      simp only [List.sum_cons]
-      omega
-
-theorem escape_of_valid {a : ℕ → ℕ} (hV : Valid a) :
-    ∀ M, ∃ N, ∀ i, N ≤ i → M < a i := by
-  classical
-  intro M
-  let index (m : ℕ) := if h : ∃ i, 1 ≤ i ∧ a i=m then Nat.find h else 0
-  let xs := (List.range (M+1)).map index
-  refine ⟨xs.sum+1, ?_⟩
-  intro i hi
-  by_contra hf
-  have hmi : a i < M+1 := by omega
-  have hpos : 1 ≤ i := by omega
-  have hex : ∃ j, 1 ≤ j ∧ a j=a i := ⟨i, hpos, rfl⟩
-  have he : index (a i) = i := by
-    have h := Nat.find_spec hex
-    unfold index
-    rw [dif_pos hex]
-    exact hV.2.1 _ _ h.1 hpos h.2
-  have hxs : index (a i) ∈ xs :=
-    List.mem_map.mpr ⟨a i, List.mem_range.mpr hmi, rfl⟩
-  have hb := mem_sum hxs
-  omega
 
 end GreedyTriple
 
@@ -657,6 +479,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a338619.main := by
   · intro x hx y hy e
     exact ha.1.2.1 x y hx hy e
   · intro m hm
-    obtain ⟨i, hi, hv⟩ := GreedyTriple.surj_of_rule GreedyTriple.seq_valid GreedyTriple.seq_rule rfl (GreedyTriple.escape_of_valid GreedyTriple.seq_valid) (fun p hp => GreedyTriple.primeInf GreedyTriple.seq_valid GreedyTriple.seq_rule hp) m hm
+    obtain ⟨i, hi, hv⟩ := GreedyTriple.surj_of_rule GreedyTriple.seq_valid GreedyTriple.seq_rule GreedyTriple.first (by
+      intro B
+      obtain ⟨N,hN⟩ := GreedyTriple.escape GreedyTriple.seq_valid B
+      exact ⟨N+1,fun i hi => hN i (by omega) (by omega)⟩) (fun p hp => GreedyTriple.primeInf GreedyTriple.seq_valid GreedyTriple.seq_rule hp) m hm
     exact ⟨i, hi,(eq i hi).trans hv⟩
 

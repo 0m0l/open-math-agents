@@ -1,105 +1,103 @@
 import OMAStatements.S_mo_227091
-import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic
 
 open OMA.S_mo_227091
 
+namespace OMA.P_mo_227091
+
+theorem riccati_algebra (g k s m z : ℝ)
+    (hg : g ^ 2 = k ^ 2 + 2 * s ^ 2 * m)
+    (hd : (g + k) * z + 2 * g ≠ 0) :
+    let v := 2 * m * z / ((g + k) * z + 2 * g)
+    ((2 * m * (g * (z + 1))) * ((g + k) * z + 2 * g) -
+      (2 * m * z) * ((g + k) * (g * (z + 1)))) / ((g + k) * z + 2 * g) ^ 2 =
+      -k * v - (1 / 2 : ℝ) * s ^ 2 * v ^ 2 + m := by
+  dsimp
+  let d := (g + k) * z + 2 * g
+  change ((2 * m * (g * (z + 1))) * d - (2 * m * z) * ((g + k) * (g * (z + 1)))) /
+      d ^ 2 = -k * (2 * m * z / d) - (1 / 2 : ℝ) * s ^ 2 * (2 * m * z / d) ^ 2 + m
+  have hpoly : -k * (2 * m * z) * d - (1 / 2 : ℝ) * s ^ 2 * (2 * m * z) ^ 2 +
+      m * d ^ 2 = 4 * m * g ^ 2 * (z + 1) := by
+    dsimp [d]
+    linear_combination m * z ^ 2 * hg
+  calc
+    _ = (4 * m * g ^ 2 * (z + 1)) / d ^ 2 := by
+      congr 1
+      dsimp [d] <;> ring
+    _ = _ := by
+      rw [← hpoly]
+      have hd' : d ≠ 0 := hd
+      field_simp [hd'] <;> ring
+
+end OMA.P_mo_227091
+
 theorem OMA.solution : type_of% @OMA.S_mo_227091.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · intro A B κ θ σ μ t hA hB
-    have hdt : ∀ x : ℝ,
-        deriv (fun s => cirAnsatz A B s x) t =
-          (-deriv A t - deriv B t * x) * cirAnsatz A B t x := by
-      intro x
-      have h1 : HasDerivAt (fun s => -A s - B s * x) (-deriv A t - deriv B t * x) t :=
-        hA.hasDerivAt.neg.sub (hB.hasDerivAt.mul_const x)
-      have h2 := h1.exp
-      simp only [cirAnsatz]
-      rw [h2.deriv, mul_comm]
-    have hdx_fun : deriv (fun y => cirAnsatz A B t y) =
-        fun y => (-B t) * cirAnsatz A B t y := by
-      ext y
-      have hmul : HasDerivAt (fun z => B t * z) (B t) y := by
-        simpa using (hasDerivAt_id y).const_mul (B t)
-      have h1 : HasDerivAt (fun z => -A t - B t * z) (-B t) y :=
-        hmul.const_sub (-A t)
-      have h2 := h1.exp
-      simp only [cirAnsatz]
-      rw [h2.deriv, mul_comm]
-    have hdxx : ∀ x : ℝ,
-        deriv (deriv (fun y => cirAnsatz A B t y)) x = (B t) ^ 2 * cirAnsatz A B t x := by
-      intro x
-      rw [hdx_fun]
-      have hmul : HasDerivAt (fun z => B t * z) (B t) x := by
-        simpa using (hasDerivAt_id x).const_mul (B t)
-      have h1 : HasDerivAt (fun z => -A t - B t * z) (-B t) x :=
-        hmul.const_sub (-A t)
-      have h2 := h1.exp.const_mul (-B t)
-      simp only [cirAnsatz]
-      rw [h2.deriv]
-      ring
+    have ht (x : ℝ) : deriv (fun s => cirAnsatz A B s x) t =
+        (-deriv A t - deriv B t * x) * cirAnsatz A B t x := by
+      unfold cirAnsatz
+      have h : HasDerivAt (fun s => Real.exp (-A s - B s * x))
+          (Real.exp (-A t - B t * x) * (-deriv A t - deriv B t * x)) t :=
+        (hA.hasDerivAt.neg.sub (hB.hasDerivAt.mul_const x)).exp
+      rw [h.deriv, mul_comm]
+    have hx (x : ℝ) : HasDerivAt (fun y => cirAnsatz A B t y)
+        ((-B t) * cirAnsatz A B t x) x := by
+      unfold cirAnsatz
+      have h := (((hasDerivAt_id' x).const_mul (B t)).const_sub (-A t)).exp
+      simpa only [mul_one, mul_comm (Real.exp _) (-B t)] using h
+    have hxx (x : ℝ) : deriv (deriv (fun y => cirAnsatz A B t y)) x =
+        (-B t) * ((-B t) * cirAnsatz A B t x) := by
+      rw [show deriv (fun y => cirAnsatz A B t y) =
+        (fun y => (-B t) * cirAnsatz A B t y) from funext fun y => (hx y).deriv]
+      exact ((hx x).const_mul (-B t)).deriv
+    have hred (x : ℝ) :
+        (deriv (fun s => cirAnsatz A B s x) t =
+          κ * (θ - x) * deriv (fun y => cirAnsatz A B t y) x +
+            (1 / 2 : ℝ) * σ ^ 2 * x * deriv (deriv (fun y => cirAnsatz A B t y)) x -
+            μ * x * cirAnsatz A B t x) ↔
+        -deriv A t - deriv B t * x =
+          -(κ * θ * B t) + (κ * B t + (1 / 2 : ℝ) * σ ^ 2 * (B t) ^ 2 - μ) * x := by
+      rw [ht, (hx x).deriv, hxx]
+      have he : cirAnsatz A B t x ≠ 0 := Real.exp_ne_zero _
+      rw [show κ * (θ - x) * (-B t * cirAnsatz A B t x) +
+          (1 / 2 : ℝ) * σ ^ 2 * x * (-B t * (-B t * cirAnsatz A B t x)) -
+          μ * x * cirAnsatz A B t x =
+          (-(κ * θ * B t) + (κ * B t + (1 / 2 : ℝ) * σ ^ 2 * (B t) ^ 2 - μ) * x) *
+          cirAnsatz A B t x by ring]
+      exact ⟨mul_right_cancel₀ he, fun h => congrArg (fun a => a * cirAnsatz A B t x) h⟩
     constructor
-    · intro hpde
-      have hcoeff : ∀ x : ℝ,
-          -deriv A t - deriv B t * x =
-            κ * (θ - x) * (-B t) + (1 / 2 : ℝ) * σ ^ 2 * x * (B t) ^ 2 - μ * x := by
-        intro x
-        have hx := hpde x
-        rw [hdt x, hdxx x, hdx_fun] at hx
-        dsimp only at hx
-        have hpos : cirAnsatz A B t x ≠ 0 := Real.exp_ne_zero _
-        apply mul_right_cancel₀ hpos
-        linarith
-      have h0 := hcoeff 0
-      have h1 := hcoeff 1
-      constructor <;> linarith
-    · rintro ⟨hA', hB'⟩ x
-      rw [hdt x, hdxx x, hdx_fun]
-      dsimp only
-      rw [hA', hB']
+    · intro h
+      have h0 := (hred 0).mp (h 0)
+      have h1 := (hred 1).mp (h 1)
+      constructor <;> linarith only [h0, h1]
+    · rintro ⟨ha, hb⟩ x
+      apply (hred x).mpr
+      rw [ha, hb]
       ring
-  · intro κ σ μ hdisc hσμ
-    set γ : ℝ := Real.sqrt (κ ^ 2 + 2 * σ ^ 2 * μ)
-    have hγ_pos : 0 < γ := Real.sqrt_pos.mpr hdisc
-    have hγ_sq : γ ^ 2 = κ ^ 2 + 2 * σ ^ 2 * μ := Real.sq_sqrt (le_of_lt hdisc)
-    have hγ_ge_negκ : 0 ≤ γ + κ := by
-      have hsq : κ ^ 2 ≤ γ ^ 2 := by linarith
-      nlinarith
-    refine ⟨?_, ?_⟩
-    · simp only [cirB, mul_zero, Real.exp_zero, sub_self, mul_zero, zero_div]
+  · intro κ σ μ hrad hmul
+    constructor
+    · simp [cirB]
     · intro t ht
-      have hexp_ge1 : 1 ≤ Real.exp (γ * t) := Real.one_le_exp (mul_nonneg (le_of_lt hγ_pos) ht)
-      have hD_pos : 0 < (γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ := by nlinarith
-      have hD_ne : (γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ ≠ 0 := ne_of_gt hD_pos
-      have hγt : HasDerivAt (fun s => γ * s) γ t := by
-        simpa using (hasDerivAt_id t).const_mul γ
-      have hexp : HasDerivAt (fun s => Real.exp (γ * s)) (Real.exp (γ * t) * γ) t := hγt.exp
-      have hsub : HasDerivAt (fun s => Real.exp (γ * s) - 1) (Real.exp (γ * t) * γ) t :=
-        hexp.sub_const 1
-      have hN : HasDerivAt (fun s => 2 * μ * (Real.exp (γ * s) - 1))
-          (2 * μ * (Real.exp (γ * t) * γ)) t := hsub.const_mul (2 * μ)
-      have hD : HasDerivAt (fun s => (γ + κ) * (Real.exp (γ * s) - 1) + 2 * γ)
-          ((γ + κ) * (Real.exp (γ * t) * γ)) t :=
-        (hsub.const_mul (γ + κ)).add_const (2 * γ)
-      have hdiv := hN.div hD hD_ne
-      have hval :
-          (2 * μ * (Real.exp (γ * t) * γ) * ((γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ) -
-            2 * μ * (Real.exp (γ * t) - 1) * ((γ + κ) * (Real.exp (γ * t) * γ))) /
-            ((γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ) ^ 2 =
-          -κ * cirB κ σ μ t - (1 / 2 : ℝ) * σ ^ 2 * (cirB κ σ μ t) ^ 2 + μ := by
-        dsimp only [cirB]
-        change (2 * μ * (Real.exp (γ * t) * γ) * ((γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ) -
-            2 * μ * (Real.exp (γ * t) - 1) * ((γ + κ) * (Real.exp (γ * t) * γ))) /
-            ((γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ) ^ 2 =
-          -κ * (2 * μ * (Real.exp (γ * t) - 1) / ((γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ)) -
-            (1 / 2 : ℝ) * σ ^ 2 *
-              (2 * μ * (Real.exp (γ * t) - 1) / ((γ + κ) * (Real.exp (γ * t) - 1) + 2 * γ)) ^ 2 +
-            μ
-        field_simp [hD_ne]
-        linear_combination -μ * (Real.exp (γ * t) - 1) ^ 2 * hγ_sq
-      rw [← hval]
-      exact hdiv
+      let g := Real.sqrt (κ ^ 2 + 2 * σ ^ 2 * μ)
+      have hg : g ^ 2 = κ ^ 2 + 2 * σ ^ 2 * μ := Real.sq_sqrt hrad.le
+      have hgpos : 0 < g := Real.sqrt_pos.2 hrad
+      have hgk : 0 ≤ g + κ := by
+        by_contra! hn
+        nlinarith [mul_pos (show 0 < -κ - g by linarith)
+          (show 0 < -κ + g by linarith)]
+      let z := Real.exp (g * t) - 1
+      have hz : 0 ≤ z := sub_nonneg.mpr (Real.one_le_exp_iff.mpr (mul_nonneg hgpos.le ht))
+      have hd : (g + κ) * z + 2 * g ≠ 0 :=
+        (add_pos_of_nonneg_of_pos (mul_nonneg hgk hz) (by positivity)).ne'
+      have hexp := (((hasDerivAt_id' t).const_mul g).exp).sub_const 1
+      have hz' : HasDerivAt (fun u => Real.exp (g * u) - 1) (g * (z + 1)) t := by
+        have heq : Real.exp (g * t) = z + 1 := by dsimp [z]; ring
+        simpa only [mul_one, mul_comm (Real.exp _) g, ← heq] using hexp
+      have hnum := hz'.const_mul (2 * μ)
+      have hden := ((hz'.const_mul (g + κ)).add_const (2 * g))
+      have hquot := hnum.div hden hd
+      rw [OMA.P_mo_227091.riccati_algebra g κ σ μ z hg hd] at hquot
+      exact hquot

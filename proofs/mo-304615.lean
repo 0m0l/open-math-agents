@@ -1,149 +1,135 @@
 import OMAStatements.S_mo_304615
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_304615
+namespace OMA.S_mo_304615
 
-private lemma adj_apply_symm {MY MX : FlatModelCat} (adj : RingedFlatAdjunction MY MX)
-    (A : MY.Obj) (E : MX.Obj) (f : MY.Hom A (adj.pushObj E)) :
-    (adj.adj A E) ((adj.adj A E).symm f) = f :=
-  (adj.adj A E).apply_symm_apply f
+theorem w3_pushTF_of_pullC {MY MX : FlatModelCat} (R : RingedFlatAdjunction MY MX)
+    (hc : ∀ {A B} (i : MY.Hom A B), MY.IsCofib i → MX.IsCofib (R.pullMap i)) :
+    ∀ {E F} (p : MX.Hom E F), MX.IsTrivFib p → MY.IsTrivFib (R.pushMap p) := by
+  intro E F p hp
+  rw [MY.trivFib_iff_rlp_cofib]
+  intro A B i hi u v hcomm
+  obtain ⟨h, h1, h2⟩ := (MX.cofib_iff_llp_trivFib _).1 (hc i hi) p hp ((R.adj A E).symm u) ((R.adj B F).symm v) (by
+    apply (R.adj A F).injective
+    rw [R.adj_nat_right, R.adj_nat_left]
+    simp [hcomm])
+  refine ⟨R.adj B E h, ?_, ?_⟩
+  · rw [← R.adj_nat_left, h1]; simp
+  · rw [← R.adj_nat_right, h2]; simp
 
-private lemma adj_symm_apply {MY MX : FlatModelCat} (adj : RingedFlatAdjunction MY MX)
-    (A : MY.Obj) (E : MX.Obj) (g : MX.Hom (adj.pullObj A) E) :
-    (adj.adj A E).symm ((adj.adj A E) g) = g :=
-  (adj.adj A E).symm_apply_apply g
-
-private lemma adj_inj {MY MX : FlatModelCat} (adj : RingedFlatAdjunction MY MX)
-    (A : MY.Obj) (E : MX.Obj) {g₁ g₂ : MX.Hom (adj.pullObj A) E}
-    (h : (adj.adj A E) g₁ = (adj.adj A E) g₂) : g₁ = g₂ := by
-  have h' := congrArg (adj.adj A E).symm h
-  rw [adj_symm_apply, adj_symm_apply] at h'
-  exact h'
-
-private lemma llp_adj_iff {MY MX : FlatModelCat} (adj : RingedFlatAdjunction MY MX)
-    {A B : MY.Obj} {E F : MX.Obj} (i : MY.Hom A B) (p : MX.Hom E F) :
-    HasLLP MX (adj.pullMap i) p ↔ HasLLP MY i (adj.pushMap p) := by
-  constructor
-  · intro hllp u v hcomm
-    let u' : MX.Hom (adj.pullObj A) E := (adj.adj A E).symm u
-    let v' : MX.Hom (adj.pullObj B) F := (adj.adj B F).symm v
-    have hcomm' : MX.comp p u' = MX.comp v' (adj.pullMap i) := by
-      apply adj_inj adj A F
-      rw [adj.adj_nat_right, adj.adj_nat_left, adj_apply_symm, adj_apply_symm]
-      exact hcomm
-    rcases hllp u' v' hcomm' with ⟨h', h1', h2'⟩
-    refine ⟨(adj.adj B E) h', ?_, ?_⟩
-    · rw [← adj.adj_nat_left, h1', adj_apply_symm]
-    · rw [← adj.adj_nat_right, h2', adj_apply_symm]
-  · intro hllp u' v' hcomm'
-    let u : MY.Hom A (adj.pushObj E) := (adj.adj A E) u'
-    let v : MY.Hom B (adj.pushObj F) := (adj.adj B F) v'
-    have hcomm : MY.comp (adj.pushMap p) u = MY.comp v i := by
-      dsimp only [u, v]
-      rw [← adj.adj_nat_right, ← adj.adj_nat_left, hcomm']
-    rcases hllp u v hcomm with ⟨h, h1, h2⟩
-    let h' : MX.Hom (adj.pullObj B) E := (adj.adj B E).symm h
-    refine ⟨h', ?_, ?_⟩
-    · apply adj_inj adj A E
-      rw [adj.adj_nat_left, adj_apply_symm]
-      exact h1
-    · apply adj_inj adj B F
-      rw [adj.adj_nat_right, adj_apply_symm]
-      exact h2
-
-private lemma push_preserves_fib {MY MX : FlatModelCat} (adj : RingedFlatAdjunction MY MX)
-    {E F : MX.Obj} (p : MX.Hom E F) (hp : MX.IsFib p) : MY.IsFib (adj.pushMap p) := by
-  rw [MY.fib_iff_rlp_trivCofib]
+theorem w3_pullC_of_pushTF {MY MX : FlatModelCat} (R : RingedFlatAdjunction MY MX)
+    (ht : ∀ {E F} (p : MX.Hom E F), MX.IsTrivFib p → MY.IsTrivFib (R.pushMap p)) :
+    ∀ {A B} (i : MY.Hom A B), MY.IsCofib i → MX.IsCofib (R.pullMap i) := by
   intro A B i hi
-  have hpi : MX.IsTrivCofib (adj.pullMap i) := adj.pull_preserves_trivCofib i hi
-  have hllp : HasLLP MX (adj.pullMap i) p := (MX.fib_iff_rlp_trivCofib p).mp hp (adj.pullMap i) hpi
-  exact (llp_adj_iff adj i p).mp hllp
+  rw [MX.cofib_iff_llp_trivFib]
+  intro E F p hp u v hcomm
+  obtain ⟨h, h1, h2⟩ := (MY.trivFib_iff_rlp_cofib _).1 (ht p hp) i hi (R.adj A E u) (R.adj B F v) (by
+    rw [← R.adj_nat_right, ← R.adj_nat_left, hcomm])
+  refine ⟨(R.adj B E).symm h, ?_, ?_⟩
+  · apply (R.adj A E).injective
+    rw [R.adj_nat_left]; simp [h1]
+  · apply (R.adj B F).injective
+    rw [R.adj_nat_right]; simp [h2]
 
-private lemma quillen_iff_criteria {MY MX : FlatModelCat} (adj : RingedFlatAdjunction MY MX) :
-    (IsQuillenAdjunction adj ↔
-      ∀ {A B} (i : MY.Hom A B), MY.IsCofib i → MX.IsCofib (adj.pullMap i)) ∧
-    (IsQuillenAdjunction adj ↔
-      ∀ {E F} (p : MX.Hom E F), MX.IsTrivFib p → MY.IsTrivFib (adj.pushMap p)) := by
-  have h1 : IsQuillenAdjunction adj ↔
-      ∀ {A B} (i : MY.Hom A B), MY.IsCofib i → MX.IsCofib (adj.pullMap i) :=
-    ⟨fun h => h.1, fun hc => ⟨hc, adj.pull_preserves_trivCofib⟩⟩
-  refine ⟨h1, ?_⟩
-  rw [h1]
-  constructor
-  · intro hcof E F p hp
-    rw [MY.trivFib_iff_rlp_cofib]
-    intro A B i hi
-    have hpi : MX.IsCofib (adj.pullMap i) := hcof i hi
-    have hllp : HasLLP MX (adj.pullMap i) p :=
-      (MX.trivFib_iff_rlp_cofib p).mp hp (adj.pullMap i) hpi
-    exact (llp_adj_iff adj i p).mp hllp
-  · intro htf A B i hi
-    rw [MX.cofib_iff_llp_trivFib]
-    intro E F p hp
-    have hpp : MY.IsTrivFib (adj.pushMap p) := htf p hp
-    have hllp : HasLLP MY i (adj.pushMap p) :=
-      (MY.cofib_iff_llp_trivFib i).mp hi (adj.pushMap p) hpp
-    exact (llp_adj_iff adj i p).mpr hllp
+theorem w3_pushF {MY MX : FlatModelCat} (R : RingedFlatAdjunction MY MX) :
+    ∀ {E F} (p : MX.Hom E F), MX.IsFib p → MY.IsFib (R.pushMap p) := by
+  intro E F p hp
+  rw [MY.fib_iff_rlp_trivCofib]
+  intro A B i hi u v hcomm
+  obtain ⟨h, h1, h2⟩ := (MX.trivCofib_iff_llp_fib _).1 (R.pull_preserves_trivCofib i hi) p hp ((R.adj A E).symm u) ((R.adj B F).symm v) (by
+    apply (R.adj A F).injective
+    rw [R.adj_nat_right, R.adj_nat_left]
+    simp [hcomm])
+  refine ⟨R.adj B E h, ?_, ?_⟩
+  · rw [← R.adj_nat_left, h1]; simp
+  · rw [← R.adj_nat_right, h2]; simp
 
-private lemma epiP1ToI1_isTrivFib : SpanSheafModel.IsTrivFib epiP1ToI1 :=
-  ⟨fun y => ⟨y, rfl⟩, fun y => ⟨false, by cases y; rfl⟩, fun y => ⟨y, rfl⟩⟩
+def w3V : F2Mod where
+  Carrier := Bool × Bool
+  zero := (false, false)
+  add a b := (xor a.1 b.1, xor a.2 b.2)
+  add_assoc a b c := by
+    obtain ⟨a1, a2⟩ := a; obtain ⟨b1, b2⟩ := b; obtain ⟨c1, c2⟩ := c
+    cases a1 <;> cases a2 <;> cases b1 <;> cases b2 <;> cases c1 <;> cases c2 <;> rfl
+  add_comm a b := by
+    obtain ⟨a1, a2⟩ := a; obtain ⟨b1, b2⟩ := b
+    cases a1 <;> cases a2 <;> cases b1 <;> cases b2 <;> rfl
+  zero_add a := by obtain ⟨a1, a2⟩ := a; cases a1 <;> cases a2 <;> rfl
+  add_self a := by obtain ⟨a1, a2⟩ := a; cases a1 <;> cases a2 <;> rfl
 
-private lemma push_epiP1ToI1_not_trivFib :
-    ¬ F2ModelStruct.IsTrivFib (spanSheafAdj.pushMap epiP1ToI1) := by
-  intro hsurj
-  let y : (globalSections injSheaf1).Carrier := ⟨(true, ()), rfl⟩
-  rcases hsurj y with ⟨x, hx⟩
-  have hx0 : x.1.1 = false := x.2
-  have hx1 : x.1.1 = true := congrArg (fun z : (globalSections injSheaf1).Carrier => z.1.1) hx
-  rw [hx0] at hx1
-  cases hx1
+def w3E : SpanSheaf where
+  F1 := f2One
+  F12 := w3V
+  F2 := f2One
+  r1 := { toFun := fun a => (a, false), map_zero := rfl,
+          map_add := fun a b => by cases a <;> cases b <;> rfl }
+  r2 := { toFun := fun b => (false, b), map_zero := rfl,
+          map_add := fun a b => by cases a <;> cases b <;> rfl }
 
-private lemma f2ZeroToOne_isCofib :
-    F2ModelStruct.IsCofib (F2Hom.zero f2Zero f2One) := by
-  intro E F p hp u v _
-  rcases hp (v.toFun true) with ⟨x, hx⟩
+theorem w3_ext {V W : F2Mod} {f g : F2Hom V W} (h : ∀ x, f.toFun x = g.toFun x) : f = g := by
+  cases f; cases g; congr; funext x; exact h x
+
+theorem w3_sext {S T : SpanSheaf} {f g : SpanSheafHom S T} (h1 : f.h1 = g.h1) (h12 : f.h12 = g.h12)
+    (h2 : f.h2 = g.h2) : f = g := by
+  cases f; cases g; cases h1; cases h12; cases h2; rfl
+
+def w3p : SpanSheafHom w3E (constSheaf f2One) where
+  h1 := F2Hom.id f2One
+  h12 := { toFun := fun x => xor x.1 x.2, map_zero := rfl,
+           map_add := fun a b => by
+             obtain ⟨a1, a2⟩ := a; obtain ⟨b1, b2⟩ := b
+             cases a1 <;> cases a2 <;> cases b1 <;> cases b2 <;> rfl }
+  h2 := F2Hom.id f2One
+  comm1 := w3_ext (fun a => by cases a <;> rfl)
+  comm2 := w3_ext (fun a => by cases a <;> rfl)
+
+theorem w3_cofib01 : F2IsCofib (F2Hom.zero f2Zero f2One) := by
+  intro E' F' p' hp' u' v' _
+  rcases hp' (v'.toFun true) with ⟨x, hx⟩
   refine ⟨f2FromOne x, ?_, ?_⟩
-  · cases u with | mk uf u0 _ =>
-    simp only [F2Hom.comp, F2Hom.zero, f2FromOne, F2Hom.mk.injEq]
-    funext a; cases a; exact u0.symm
-  · cases v with | mk vf v0 _ =>
-    simp only [F2Hom.comp, f2FromOne, F2Hom.mk.injEq]
-    funext b
+  · apply w3_ext; intro a; cases a; exact u'.map_zero.symm
+  · apply w3_ext; intro b
     cases b with
-    | false => exact p.map_zero.trans v0.symm
+    | false => exact p'.map_zero.trans v'.map_zero.symm
     | true => exact hx
 
-private lemma pull_f2ZeroToOne_not_cofib :
+theorem w3_notCofib :
     ¬ SpanSheafModel.IsCofib (spanSheafAdj.pullMap (F2Hom.zero f2Zero f2One)) := by
-  intro hcof
-  let v : SpanSheafHom (constSheaf f2One) injSheaf1 :=
-    { h1 := F2Hom.id f2One
-      h12 := F2Hom.zero f2One f2Zero
-      h2 := F2Hom.zero f2One f2Zero
-      comm1 := rfl
-      comm2 := rfl }
-  let u : SpanSheafHom (constSheaf f2Zero) projSheaf1 :=
-    SpanSheafHom.zero (constSheaf f2Zero) projSheaf1
-  have hcomm : SpanSheafHom.comp epiP1ToI1 u =
-      SpanSheafHom.comp v (spanSheafAdj.pullMap (F2Hom.zero f2Zero f2One)) := rfl
-  rcases hcof epiP1ToI1 epiP1ToI1_isTrivFib u v hcomm with ⟨h, _, hph⟩
-  have hc1 := congrArg (fun φ : F2Hom f2One f2One => φ.toFun true) h.comm1
-  have hc2 := congrArg (fun φ : F2Hom f2One f2One => φ.toFun true) h.comm2
-  change h.h1.toFun true = h.h12.toFun true at hc1
-  change false = h.h12.toFun true at hc2
-  have hh1 : h.h1.toFun true = false := hc1.trans hc2.symm
-  have hph1 := congrArg (fun φ : SpanSheafHom (constSheaf f2One) injSheaf1 => φ.h1.toFun true) hph
-  change h.h1.toFun true = true at hph1
-  rw [hh1] at hph1
-  cases hph1
+  intro hc
+  have hepi : SpanIsEpi w3p := by
+    refine ⟨fun y => ⟨y, rfl⟩, fun y => ⟨(y, false), by cases y <;> rfl⟩, fun y => ⟨y, rfl⟩⟩
+  obtain ⟨h, _, h2⟩ := hc w3p hepi (SpanSheafHom.zero _ _) (SpanSheafHom.id _)
+    (w3_sext (w3_ext (fun a => by cases a; rfl)) (w3_ext (fun a => by cases a; rfl))
+      (w3_ext (fun a => by cases a; rfl)))
+  have e1 := congrArg (fun φ : SpanSheafHom _ _ => φ.h1.toFun true) h2
+  have e2 := congrArg (fun φ : SpanSheafHom _ _ => φ.h2.toFun true) h2
+  have c1 := congrArg (fun φ : F2Hom _ _ => φ.toFun true) h.comm1
+  have c2 := congrArg (fun φ : F2Hom _ _ => φ.toFun true) h.comm2
+  change (h.h1.toFun true, false) = h.h12.toFun true at c1
+  change (false, h.h2.toFun true) = h.h12.toFun true at c2
+  change h.h1.toFun true = true at e1
+  change h.h2.toFun true = true at e2
+  rw [e1, ← c2, e2] at c1
+  have := congrArg Prod.fst c1
+  exact Bool.noConfusion this
+
+end OMA.S_mo_304615
 
 theorem OMA.solution : type_of% @OMA.S_mo_304615.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro MY MX adj
-    exact ⟨adj.pull_preserves_trivCofib, fun p hp => push_preserves_fib adj p hp⟩
-  · intro MY MX adj
-    exact quillen_iff_criteria adj
-  · exact ⟨fun _ h => h, fun _ h => h⟩
-  · refine ⟨epiP1ToI1_isTrivFib, push_epiP1ToI1_not_trivFib, f2ZeroToOne_isCofib,
-            pull_f2ZeroToOne_not_cofib, ?_⟩
-    intro hq
-    exact pull_f2ZeroToOne_not_cofib (hq.1 (F2Hom.zero f2Zero f2One) f2ZeroToOne_isCofib)
+  open OMA.S_mo_304615 in
+  refine ⟨fun MY MX R => ⟨R.pull_preserves_trivCofib, w3_pushF R⟩,
+    fun MY MX R => ⟨⟨fun h => h.1, fun h => ⟨h, R.pull_preserves_trivCofib⟩⟩,
+      ⟨fun h => w3_pushTF_of_pullC R h.1,
+       fun h => ⟨w3_pullC_of_pushTF R h, R.pull_preserves_trivCofib⟩⟩⟩,
+    ⟨fun _ h => h, idF2Adj.pull_preserves_trivCofib⟩, ?_, ?_, w3_cofib01, w3_notCofib,
+    fun h => w3_notCofib (h.1 _ w3_cofib01)⟩
+  · exact ⟨fun y => ⟨y, rfl⟩, fun y => ⟨true, by cases y; rfl⟩, fun y => ⟨y, rfl⟩⟩
+  · intro h
+    obtain ⟨x, hx⟩ := h ⟨(true, ()), rfl⟩
+    obtain ⟨⟨a, b⟩, hab⟩ := x
+    have hx1 := congrArg (fun z => z.1.1) hx
+    change a = true at hx1
+    change a = false at hab
+    rw [hab] at hx1
+    exact Bool.false_ne_true hx1

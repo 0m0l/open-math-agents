@@ -83,6 +83,11 @@ For a result, check:
 2. **Prior art**: the source itself (OEIS comments and formula lines, sister and parent entries, MathOverflow
    answers and comments), papers cited there, arXiv, erdosproblems.com, public Lean libraries, earlier solves on
    this site, and the proof file's own header (it often credits an earlier public proof).
+   If two catalogue entries look like duplicates, compare each statement with its original source. Even identical
+   Lean statements can describe different source problems. For propositions `P` and `Q`, a proof of `P = Q` by
+   `rfl` establishes definitional equality in the given context. If `rfl` fails, the comparison is inconclusive.
+   For example, given `n : Nat`, `rfl` fails on `(n = 0) = (0 = n)`, but `exact propext eq_comm` proves it.
+   A formal equivalence is evidence to review, not by itself a duplicate verdict.
 3. **Loopholes that make a "result" worthless**:
    - a disproof that only exploits a misprint in the source (a recurrence printed "for n > 5" that holds from
      n > 9, an index shift, a sign);

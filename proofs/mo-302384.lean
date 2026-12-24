@@ -1,548 +1,568 @@
 import OMAStatements.S_mo_302384
 import Mathlib.Algebra.Ring.MinimalAxioms
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.LinearCombination
 
 open OMA.S_mo_302384
 
-namespace OMA.P_mo_302384
+namespace CoverProof
 
-/-! ### A Mathlib commutative ring structure on every `CommRingData` -/
+private instance ringData (R : CommRingData) : CommRing R.El :=
+  letI : Add R.El := ⟨R.add⟩
+  letI : Mul R.El := ⟨R.mul⟩
+  letI : Neg R.El := ⟨R.neg⟩
+  letI : Zero R.El := ⟨R.zero⟩
+  letI : One R.El := ⟨R.one⟩
+  CommRing.ofMinimalAxioms R.add_assoc R.zero_add R.add_left_neg R.mul_assoc
+    R.mul_comm R.one_mul R.left_distrib
 
-abbrev crOf (R : CommRingData) : CommRing R.El :=
-  @CommRing.ofMinimalAxioms R.El ⟨R.add⟩ ⟨R.mul⟩ ⟨R.neg⟩ ⟨R.zero⟩ ⟨R.one⟩
-    R.add_assoc R.zero_add R.add_left_neg R.mul_assoc R.mul_comm R.one_mul R.left_distrib
+variable {U : CechCover}
 
-instance iCR (R : CommRingData) : CommRing R.El := crOf R
+private def transitions (D : DoubleCover U) : CechCocycle U where
+  g := D.tTrans
+  cocycle i j k := by
+    apply D.pi3_inj i j k
+    rw [(D.pi3 i j k).map_mul, ← D.pi3_compat12, ← D.pi3_compat23, ← D.pi3_compat13]
+    apply D.t_nzd3 i j k
+    let S := D.S3 i j k
+    rw [S.mul_comm, S.mul_assoc, ← D.s_compatR, ← (D.sRes23 i j k).map_mul,
+      ← D.t_glue, ← D.s_compatM, ← (D.sRes12 i j k).map_mul, ← D.t_glue,
+      D.s_compatL, D.s_compatR, S.mul_comm, ← (D.sRes13 i j k).map_mul, ← D.t_glue]
 
-theorem aE (R : CommRingData) (a b : R.El) : R.add a b = a + b := rfl
-theorem mE (R : CommRingData) (a b : R.El) : R.mul a b = a * b := rfl
-theorem nE (R : CommRingData) (a : R.El) : R.neg a = -a := rfl
-theorem zE (R : CommRingData) : R.zero = 0 := rfl
-theorem oE (R : CommRingData) : R.one = 1 := rfl
+private def rootClass (D : DoubleCover U) : CechPic U :=
+  Quot.mk _ (transitions D)
 
-section homs
-variable {R S : CommRingData} (f : RingHomData R S)
-theorem fA (a b : R.El) : f.toFun (a + b) = f.toFun a + f.toFun b := f.map_add a b
-theorem fM (a b : R.El) : f.toFun (a * b) = f.toFun a * f.toFun b := f.map_mul a b
-theorem fZ : f.toFun 0 = 0 := f.map_zero
-theorem fO : f.toFun 1 = 1 := f.map_one
-theorem unitImg (u : RingUnit R) : S.mul (f.toFun u.val) (f.toFun u.inv) = S.one := by
-  rw [← f.map_mul, u.mul_inv, f.map_one]
-end homs
+private theorem modT (D : DoubleCover U) (i : U.Idx) (s : (D.S i).El) :
+    ∃ q, (D.S i).add ((D.tau i).toFun s) ((D.S i).neg s) = (D.S i).mul q (D.t i) := by
+  let a := D.evenPart i s
+  let b := D.oddPart i s
+  let p := (D.pi i).toFun
+  refine ⟨-(p b + p b), ?_⟩
+  conv_lhs => rw [D.decomp i s, (D.tau i).map_add, (D.tau i).map_mul,
+    D.tau_pi, D.tau_pi, D.tau_t]
+  change p a + p b * -D.t i + -(p a + p b * D.t i) = -(p b + p b) * D.t i
+  ring
 
-theorem nzd_of_inv (R : CommRingData) (a b : R.El) (h : R.mul b a = R.one) :
-    IsNonZeroDivisor R a := by
-  intro x y hxy
-  simp only [mE, oE] at h hxy
-  linear_combination b * hxy - (x - y) * h
+private theorem normT (D : DoubleCover U) (i : U.Idx) :
+    doubleCoverNorm D i (D.t i) = (U.R i).neg (D.e i) := by
+  have h := D.decomp_unique i (D.evenPart i (D.t i)) (D.oddPart i (D.t i))
+    (U.R i).zero (U.R i).one (by
+      rw [← D.decomp, (D.pi i).map_zero, (D.pi i).map_one, (D.S i).one_mul,
+        (D.S i).zero_add])
+  unfold doubleCoverNorm
+  dsimp only
+  rw [h.1, h.2, (U.R i).one_mul, (U.R i).one_mul]
+  change (0 : (U.R i).El) * 0 + -D.e i = -D.e i
+  ring
 
-/-! ### The quadratic algebra `R[t]/(t² - E)` -/
+private theorem quadratic (R : CommRingData) (d b c : R.El)
+    (hd : (1 + 1) * d = 1) :
+    let w : R.El × R.El := (b, 1 + 1)
+    quadTrace R b w = 0 ∧ quadMul R b c w w = (quadDisc R b c, 0) ∧
+    ∀ p : R.El × R.El, quadTrace R b p = 0 → ∃ r : R.El, p = (r * w.1, r * w.2) := by
+  refine ⟨?_, Prod.ext ?_ ?_, ?_⟩
+  · change b + b + -(b * (1 + 1)) = 0
+    ring
+  · change b * b + -(c * ((1+1)*(1+1))) = b * b + -(((1+1)+(1+1))*c)
+    ring
+  · change b*(1+1) + (1+1)*b + -(b*((1+1)*(1+1))) = 0
+    ring
+  · rintro ⟨x,y⟩ h
+    change x + x + -(b * y) = 0 at h
+    refine ⟨y*d, Prod.ext ?_ ?_⟩
+    · change x = y*d*b
+      calc
+        x = x * ((1+1)*d) - (x+x + -(b*y))*d := by rw [hd, h]; ring
+        _ = _ := by ring
+    · change y = y*d*(1+1)
+      calc
+        y = y * ((1+1)*d) := by rw [hd, mul_one]
+        _ = _ := by ring
 
-def qx (R : CommRingData) (E : R.El) : CommRingData where
+variable {R A : CommRingData}
+
+private def extRing (e : R.El) : CommRingData where
   El := R.El × R.El
-  zero := (0, 0)
-  one := (1, 0)
-  add p q := (p.1 + q.1, p.2 + q.2)
-  neg p := (-p.1, -p.2)
-  mul p q := (p.1 * q.1 + E * (p.2 * q.2), p.1 * q.2 + p.2 * q.1)
-  add_assoc a b c := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
-  add_comm a b := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
-  zero_add a := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
-  add_left_neg a := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
-  mul_assoc a b c := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
-  mul_comm a b := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
-  one_mul a := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
-  left_distrib a b c := Prod.ext (by (try dsimp only); ring) (by (try dsimp only); ring)
+  zero := (0,0)
+  one := (1,0)
+  add x y := (x.1 + y.1, x.2 + y.2)
+  neg x := (-x.1,-x.2)
+  mul x y := (x.1*y.1 + e*x.2*y.2, x.1*y.2 + x.2*y.1)
+  add_assoc _ _ _ := by apply Prod.ext <;> dsimp only <;> ring
+  add_comm _ _ := by apply Prod.ext <;> dsimp only <;> ring
+  zero_add _ := by apply Prod.ext <;> dsimp only <;> ring
+  add_left_neg _ := by apply Prod.ext <;> dsimp only <;> ring
+  mul_assoc _ _ _ := by apply Prod.ext <;> dsimp only <;> ring
+  mul_comm _ _ := by apply Prod.ext <;> dsimp only <;> ring
+  one_mul _ := by apply Prod.ext <;> dsimp only <;> ring
+  left_distrib _ _ _ := by apply Prod.ext <;> dsimp only <;> ring
 
-def qinc (R : CommRingData) (E : R.El) : RingHomData R (qx R E) where
-  toFun a := (a, 0)
+private def incl (e : R.El) : RingHomData R (extRing e) where
+  toFun x := (x,0)
   map_zero := rfl
   map_one := rfl
-  map_add a b := Prod.ext rfl (by dsimp only [qx]; ring)
-  map_mul a b := Prod.ext (by dsimp only [qx]; simp only [mE]; ring) (by dsimp only [qx]; ring)
+  map_add x y := by change (x+y, (0 : R.El)) = (x+y, 0+0); simp
+  map_mul x y := by
+    change (x*y, (0 : R.El)) = (x*y + e*0*0, x*0+0*y)
+    simp
 
-def qhom {R S : CommRingData} (f : RingHomData R S) (E : R.El) (E' : S.El) (c : S.El)
-    (h : f.toFun E = c * c * E') : RingHomData (qx R E) (qx S E') where
-  toFun p := (f.toFun p.1, f.toFun p.2 * c)
-  map_zero := Prod.ext (by dsimp only [qx]; rw [fZ]) (by dsimp only [qx]; rw [fZ]; ring)
-  map_one := Prod.ext (by dsimp only [qx]; rw [fO]) (by dsimp only [qx]; rw [fZ]; ring)
-  map_add a b := Prod.ext (by dsimp only [qx]; rw [fA]) (by dsimp only [qx]; rw [fA]; ring)
-  map_mul a b := Prod.ext (by dsimp only [qx]; simp only [fA, fM, h]; ring)
-    (by dsimp only [qx]; simp only [fA, fM]; ring)
+private def gen (e : R.El) : (extRing e).El := ((0 : R.El),(1 : R.El))
 
-def qtau (R : CommRingData) (E : R.El) : RingHomData (qx R E) (qx R E) where
-  toFun p := (p.1, -p.2)
-  map_zero := Prod.ext rfl (by dsimp only [qx]; ring)
-  map_one := Prod.ext rfl (by dsimp only [qx]; ring)
-  map_add a b := Prod.ext rfl (by dsimp only [qx]; ring)
-  map_mul a b := Prod.ext (by dsimp only [qx]; ring) (by dsimp only [qx]; ring)
+private theorem genSq (e : R.El) :
+    (extRing e).mul (gen e) (gen e) = (incl e).toFun e := by
+  change ((0 : R.El)*0 + e*1*1, (0 : R.El)*1+1*0) = (e,0)
+  simp
 
-/-- Data from which a simply ramified double cover is built. -/
-structure QData (U : CechCover) where
-  e : ∀ i, (U.R i).El
-  g : ∀ i j, RingUnit (U.R2 i j)
-  inv2 : ∀ i, (U.R i).El
-  two_inv2 : ∀ i, (U.R i).mul ((U.R i).add (U.R i).one (U.R i).one) (inv2 i) = (U.R i).one
-  e_nzd : ∀ i, IsNonZeroDivisor (U.R i) (e i)
-  e_nzd3 : ∀ i j k, IsNonZeroDivisor (U.R3 i j k) ((U.res13 i j k).toFun ((U.resR i k).toFun (e k)))
-  coc : ∀ i j k, (U.R3 i j k).mul ((U.res12 i j k).toFun (g i j).val)
-    ((U.res23 i j k).toFun (g j k).val) = (U.res13 i j k).toFun (g i k).val
-  glue : ∀ i j, (U.resL i j).toFun (e i) = (g i j).val * (g i j).val * (U.resR i j).toFun (e j)
+private theorem expand (e a b : R.El) :
+    (extRing e).add ((incl e).toFun a)
+      ((extRing e).mul ((incl e).toFun b) (gen e)) = (a,b) := by
+  change (a+(b*0+e*0*1), 0+(b*1+0*0)) = (a,b)
+  simp
 
-theorem h12 (U : CechCover) (Q : QData U) (i j k : U.Idx) :
-    (U.res12 i j k).toFun ((U.resR i j).toFun (Q.e j)) =
-      (U.res23 i j k).toFun (Q.g j k).val * (U.res23 i j k).toFun (Q.g j k).val *
-        (U.res13 i j k).toFun ((U.resR i k).toFun (Q.e k)) := by
-  rw [U.compatM, Q.glue j k, fM, fM, U.compatR]
+private def conjug (e : R.El) : RingHomData (extRing e) (extRing e) where
+  toFun x := (x.1, -x.2)
+  map_zero := by change ((0 : R.El), -(0 : R.El)) = (0,0); simp
+  map_one := by change ((1 : R.El), -(0 : R.El)) = (1,0); simp
+  map_add x y := by
+    change (x.1+y.1, -(x.2+y.2)) = (x.1+y.1, -x.2 + -y.2)
+    exact Prod.ext rfl (by ring)
+  map_mul x y := by
+    change (x.1*y.1 + e*x.2*y.2, -(x.1*y.2+x.2*y.1)) =
+      (x.1*y.1 + e*(-x.2)*(-y.2), x.1*(-y.2)+(-x.2)*y.1)
+    apply Prod.ext <;> dsimp only <;> ring
 
-theorem h23 (U : CechCover) (Q : QData U) (i j k : U.Idx) :
-    (U.res23 i j k).toFun ((U.resR j k).toFun (Q.e k)) =
-      1 * 1 * (U.res13 i j k).toFun ((U.resR i k).toFun (Q.e k)) := by
-  rw [U.compatR]; ring
+private theorem cancelGen {e : R.El} (he : IsNonZeroDivisor R e) :
+    IsNonZeroDivisor (extRing e) (gen e) := by
+  intro x y h
+  change (0*x.1 + e*1*x.2, 0*x.2+1*x.1) = (0*y.1 + e*1*y.2, 0*y.2+1*y.1) at h
+  simp at h
+  exact Prod.ext h.2 (he _ _ h.1)
 
-def mkDC (U : CechCover) (Q : QData U) : DoubleCover U where
-  S i := qx (U.R i) (Q.e i)
-  S2 i j := qx (U.R2 i j) ((U.resR i j).toFun (Q.e j))
-  S3 i j k := qx (U.R3 i j k) ((U.res13 i j k).toFun ((U.resR i k).toFun (Q.e k)))
-  pi i := qinc _ _
-  pi2 i j := qinc _ _
-  pi3 i j k := qinc _ _
-  sResL i j := qhom (U.resL i j) _ _ (Q.g i j).val (Q.glue i j)
-  sResR i j := qhom (U.resR i j) _ _ 1 (by ring)
-  sRes12 i j k := qhom (U.res12 i j k) _ _ ((U.res23 i j k).toFun (Q.g j k).val) (h12 U Q i j k)
-  sRes23 i j k := qhom (U.res23 i j k) _ _ 1 (h23 U Q i j k)
-  sRes13 i j k := qhom (U.res13 i j k) _ _ 1 (by ring)
-  pi_compatL i j x := Prod.ext rfl (by dsimp only [qhom, qinc]; rw [fZ]; ring)
-  pi_compatR i j x := Prod.ext rfl (by dsimp only [qhom, qinc]; rw [fZ]; ring)
-  s_compatL i j k x := Prod.ext (U.compatL i j k x.1) (by
-    dsimp only [qhom]
-    simp only [fM]
-    rw [U.compatL i j k x.2, ← Q.coc i j k]
-    simp only [mE]; ring)
-  s_compatM i j k x := Prod.ext (U.compatM i j k x.1) (by
-    dsimp only [qhom]
-    simp only [fM, fO]
-    rw [U.compatM i j k x.2]; ring)
-  s_compatR i j k x := Prod.ext (U.compatR i j k x.1) (by
-    dsimp only [qhom]
-    simp only [fM, fO]
-    rw [U.compatR i j k x.2])
-  inv2 := Q.inv2
-  two_inv2 := Q.two_inv2
-  tau i := qtau _ _
-  tau_involution i x := Prod.ext rfl (neg_neg _)
-  tau_pi i a := Prod.ext rfl neg_zero
-  t i := ((0 : (U.R i).El), (1 : (U.R i).El))
-  tau_t i := Prod.ext neg_zero.symm rfl
-  e := Q.e
-  t_sq i := Prod.ext (by dsimp only [qx, qinc]; ring) (by dsimp only [qx, qinc]; ring)
-  e_nzd := Q.e_nzd
-  e_nzd3 := Q.e_nzd3
+private def liftMap (f : RingHomData R A) (e : R.El) (d g : A.El)
+    (h : f.toFun e = g*g*d) : RingHomData (extRing e) (extRing d) where
+  toFun x := (f.toFun x.1, f.toFun x.2 * g)
+  map_zero := by
+    change (f.toFun R.zero, f.toFun R.zero * g) = (0,0)
+    rw [f.map_zero]
+    change ((0 : A.El), 0 * g) = (0,0)
+    simp
+  map_one := by
+    change (f.toFun R.one, f.toFun R.zero * g) = (1,0)
+    rw [f.map_one, f.map_zero]
+    change ((1 : A.El), 0 * g) = (1,0)
+    simp
+  map_add x y := by
+    change (f.toFun (R.add x.1 y.1), f.toFun (R.add x.2 y.2) * g) =
+      (f.toFun x.1 + f.toFun y.1, f.toFun x.2 * g + f.toFun y.2 * g)
+    rw [f.map_add, f.map_add]
+    exact Prod.ext rfl (add_mul _ _ _)
+  map_mul x y := by
+    let F := f.toFun
+    change (f.toFun (R.add (R.mul x.1 y.1) (R.mul (R.mul e x.2) y.2)),
+      f.toFun (R.add (R.mul x.1 y.2) (R.mul x.2 y.1)) * g) =
+      (F x.1 * F y.1 + d * (F x.2*g) * (F y.2*g), F x.1*(F y.2*g)+(F x.2*g)*F y.1)
+    simp only [f.map_add, f.map_mul, h]
+    change (F x.1*F y.1 + g*g*d*F x.2*F y.2, (F x.1*F y.2+F x.2*F y.1)*g) = _
+    apply Prod.ext <;> dsimp only <;> ring
+
+private def plain (f : RingHomData R A) (e : R.El) (d : A.El)
+    (h : f.toFun e = d) : RingHomData (extRing e) (extRing d) :=
+  { liftMap f e d 1 (by simpa using h) with
+    toFun := fun x => (f.toFun x.1, f.toFun x.2)
+    map_zero := Prod.ext f.map_zero f.map_zero
+    map_one := Prod.ext f.map_one f.map_zero
+    map_add := fun _ _ => Prod.ext (f.map_add _ _) (f.map_add _ _)
+    map_mul := fun x y => by
+      have hh := (liftMap f e d 1 (by simpa using h)).map_mul x y
+      dsimp only [liftMap] at hh
+      simp only [mul_one] at hh
+      exact hh }
+
+private theorem plainGen (f : RingHomData R A) (e : R.El) (d : A.El) (h : f.toFun e = d) :
+    (plain f e d h).toFun (gen e) = gen d :=
+  Prod.ext f.map_zero f.map_one
+
+private theorem liftIncl (f : RingHomData R A) (e : R.El) (d g : A.El)
+    (h : f.toFun e = g*g*d) (x : R.El) :
+    (liftMap f e d g h).toFun ((incl e).toFun x) = (incl d).toFun (f.toFun x) := by
+  refine Prod.ext rfl ?_
+  change f.toFun R.zero * g = 0
+  rw [f.map_zero]
+  exact zero_mul _
+
+private theorem liftGen (f : RingHomData R A) (e : R.El) (d g : A.El)
+    (h : f.toFun e = g*g*d) :
+    (liftMap f e d g h).toFun (gen e) =
+      (extRing d).mul ((incl d).toFun g) (gen d) := by
+  change (f.toFun R.zero, f.toFun R.one * g) = (g*0+d*0*1, g*1+0*0)
+  rw [f.map_zero, f.map_one]
+  change ((0 : A.El), 1 * g) = _
+  simp
+
+private def build (E : CartierDiv U) (C : CechCocycle U)
+    (hs : ∀ i j, (E.trans i j).val = (U.R2 i j).mul (C.g i j).val (C.g i j).val)
+    (v : ∀ i, (U.R i).El)
+    (hv : ∀ i, (U.R i).mul ((U.R i).add (U.R i).one (U.R i).one) (v i) = (U.R i).one) :
+    DoubleCover U where
+  S i := extRing (E.eq i)
+  S2 i j := extRing ((U.resR i j).toFun (E.eq j))
+  S3 i j k := extRing ((U.res13 i j k).toFun ((U.resR i k).toFun (E.eq k)))
+  pi _ := incl _
+  pi2 _ _ := incl _
+  pi3 _ _ _ := incl _
+  sResL i j := liftMap (U.resL i j) _ _ (C.g i j).val (by
+    rw [E.glue, hs]; rfl)
+  sResR i j := plain (U.resR i j) _ _ rfl
+  sRes12 i j k := liftMap (U.res12 i j k) _ _ ((U.res23 i j k).toFun (C.g j k).val) (by
+    rw [U.compatM, E.glue, hs, (U.res23 i j k).map_mul, (U.res23 i j k).map_mul,
+      U.compatR]; rfl)
+  sRes23 i j k := plain (U.res23 i j k) _ _ (U.compatR i j k _)
+  sRes13 i j k := plain (U.res13 i j k) _ _ rfl
+  pi_compatL i j x := liftIncl _ _ _ _ _ _
+  pi_compatR i j x := Prod.ext rfl (U.resR i j).map_zero
+  s_compatL i j k x := by
+    refine Prod.ext (U.compatL i j k x.1) ?_
+    let T := U.R3 i j k
+    change T.mul ((U.res12 i j k).toFun ((U.R2 i j).mul
+      ((U.resL i j).toFun x.2) (C.g i j).val)) ((U.res23 i j k).toFun (C.g j k).val) =
+      (U.res13 i j k).toFun ((U.R2 i k).mul ((U.resL i k).toFun x.2) (C.g i k).val)
+    rw [(U.res12 i j k).map_mul, (U.res13 i j k).map_mul, U.compatL, T.mul_assoc, C.cocycle]
+  s_compatM i j k x := by
+    refine Prod.ext (U.compatM i j k x.1) ?_
+    change (U.R3 i j k).mul ((U.res12 i j k).toFun ((U.resR i j).toFun x.2))
+      ((U.res23 i j k).toFun (C.g j k).val) =
+      (U.res23 i j k).toFun ((U.R2 j k).mul ((U.resL j k).toFun x.2) (C.g j k).val)
+    rw [U.compatM, (U.res23 i j k).map_mul]
+  s_compatR i j k x := Prod.ext (U.compatR i j k x.1) (U.compatR i j k x.2)
+  inv2 := v
+  two_inv2 := hv
+  tau _ := conjug _
+  tau_involution _ x := Prod.ext rfl (neg_neg x.2)
+  tau_pi i a := Prod.ext rfl (neg_zero (G := (U.R i).El))
+  t _ := gen _
+  tau_t i := Prod.ext (neg_zero (G := (U.R i).El)).symm rfl
+  e := E.eq
+  t_sq _ := genSq _
+  e_nzd := E.eq_nzd
+  e_nzd3 := E.eq_nzd3
   t_nzd3 i j k := by
-    intro x y hxy
-    have hT : (qhom (U.res13 i j k) _ _ 1 (by ring)).toFun
-        ((qhom (U.resR i k) (Q.e k) _ 1 (by ring)).toFun
-          ((0 : (U.R k).El), (1 : (U.R k).El))) =
-        ((0 : (U.R3 i j k).El), (1 : (U.R3 i j k).El)) := by
-      apply Prod.ext
-      · dsimp only [qhom]; rw [fZ, fZ]
-      · dsimp only [qhom]; simp only [fM, fO]; ring
-    change (qx _ _).mul _ x = (qx _ _).mul _ y at hxy
-    rw [hT] at hxy
-    have h1 := congrArg Prod.fst hxy
-    have h2 := congrArg Prod.snd hxy
-    dsimp only [qx] at h1 h2
-    have hx1 : x.1 = y.1 := by linear_combination h2
-    have hx2 : x.2 = y.2 := by
-      apply Q.e_nzd3 i j k
-      simp only [mE]
-      linear_combination h1
-    exact Prod.ext hx1 hx2
-  pi3_inj i j k x y h := congrArg Prod.fst h
-  pi3_compat12 i j k x := Prod.ext rfl (by dsimp only [qhom, qinc]; rw [fZ]; ring)
-  pi3_compat23 i j k x := Prod.ext rfl (by dsimp only [qhom, qinc]; rw [fZ]; ring)
-  pi3_compat13 i j k x := Prod.ext rfl (by dsimp only [qhom, qinc]; rw [fZ]; ring)
-  pi2_inj i j x y h := congrArg Prod.fst h
-  evenPart i s := s.1
-  oddPart i s := s.2
-  decomp i s := Prod.ext (by dsimp only [qx, qinc]; ring) (by dsimp only [qx, qinc]; ring)
-  decomp_unique i a b a' b' h := by
-    have h1 := congrArg Prod.fst h
-    have h2 := congrArg Prod.snd h
-    dsimp only [qx, qinc] at h1 h2
-    exact ⟨by linear_combination h1, by linear_combination h2⟩
-  tTrans := Q.g
-  t_glue i j := Prod.ext (by dsimp only [qhom, qx, qinc]; rw [fZ, fO, fZ]; ring)
-    (by dsimp only [qhom, qx, qinc]; rw [fO, fZ, fO]; ring)
+    rw [plainGen, plainGen]
+    exact cancelGen (E.eq_nzd3 i j k)
+  pi3_inj _ _ _ _ _ h := congrArg Prod.fst h
+  pi3_compat12 _ _ _ _ := liftIncl _ _ _ _ _ _
+  pi3_compat23 i j k x := Prod.ext rfl (U.res23 i j k).map_zero
+  pi3_compat13 i j k x := Prod.ext rfl (U.res13 i j k).map_zero
+  pi2_inj _ _ _ _ h := congrArg Prod.fst h
+  evenPart _ x := x.1
+  oddPart _ x := x.2
+  decomp i x := (expand (E.eq i) x.1 x.2).symm
+  decomp_unique i a b c d h := by
+    rw [expand, expand] at h
+    exact Prod.mk.inj h
+  tTrans := C.g
+  t_glue _ _ := by rw [plainGen]; exact liftGen _ _ _ _ _
 
-/-! ### Part 1: general double covers -/
-
-theorem tcoc {U : CechCover} (D : DoubleCover U) (i j k : U.Idx) :
-    (U.R3 i j k).mul ((U.res12 i j k).toFun (D.tTrans i j).val)
-      ((U.res23 i j k).toFun (D.tTrans j k).val) = (U.res13 i j k).toFun (D.tTrans i k).val := by
-  apply D.pi3_inj
-  apply D.t_nzd3 i j k
-  have c1 := D.s_compatL i j k (D.t i)
-  have c2 := D.s_compatM i j k (D.t j)
-  have c3 := D.s_compatR i j k (D.t k)
-  rw [D.t_glue i k, (D.sRes13 i j k).map_mul, D.pi3_compat13] at c1
-  rw [D.t_glue i j, (D.sRes12 i j k).map_mul, D.pi3_compat12, c2, D.t_glue j k,
-    (D.sRes23 i j k).map_mul, D.pi3_compat23, c3] at c1
-  rw [(D.pi3 i j k).map_mul]
-  simp only [mE] at c1 ⊢
-  linear_combination c1
-
-def Fc {U : CechCover} (D : DoubleCover U) : CechPic U :=
-  Quot.mk _ ⟨D.tTrans, tcoc D⟩
-
-theorem sqF {U : CechCover} (D : DoubleCover U) :
-    picMul U (Fc D) (Fc D) = divClass U (branchDiv D) := rfl
-
-theorem partA {U : CechCover} (D : DoubleCover U) : ∀ i (s : (D.S i).El),
-    ∃ q : (D.S i).El,
-      (D.S i).add ((D.tau i).toFun s) ((D.S i).neg s) = (D.S i).mul q (D.t i) := by
-  intro i s
-  obtain ⟨a, b, hs⟩ : ∃ a b, s = (D.S i).add ((D.pi i).toFun a)
-      ((D.S i).mul ((D.pi i).toFun b) (D.t i)) := ⟨_, _, D.decomp i s⟩
-  subst hs
-  refine ⟨(D.S i).neg ((D.S i).add ((D.pi i).toFun b) ((D.pi i).toFun b)), ?_⟩
-  rw [(D.tau i).map_add, (D.tau i).map_mul, D.tau_pi, D.tau_pi, D.tau_t]
-  simp only [aE, mE, nE]; ring
-
-theorem partB {U : CechCover} (D : DoubleCover U) :
-    ∀ i, doubleCoverNorm D i (D.t i) = (U.R i).neg (D.e i) := by
-  intro i
-  have hu := D.decomp_unique i (D.evenPart i (D.t i)) (D.oddPart i (D.t i))
-    (U.R i).zero (U.R i).one (by
-      rw [← D.decomp i (D.t i), (D.pi i).map_zero, (D.pi i).map_one]
-      simp only [aE, mE, zE, oE]; ring)
-  obtain ⟨h1, h2⟩ := hu
-  show (U.R i).add ((U.R i).mul (D.evenPart i (D.t i)) (D.evenPart i (D.t i)))
-    ((U.R i).neg ((U.R i).mul ((U.R i).mul (D.oddPart i (D.t i)) (D.oddPart i (D.t i)))
-      (D.e i))) = _
-  rw [h1, h2]
-  simp only [aE, mE, nE, zE, oE]; ring
-
-/-! ### Finite sums in `Fin 3` -/
-
-theorem sF_zero (n : Nat) (f : Nat → Fin 3) (hf : ∀ k, k < n → f k = 0) :
-    sumFin3 n f = 0 := by
+private theorem sumSingle (n a : ℕ) (f : ℕ → Fin 3)
+    (hf : ∀ k, k < n → k ≠ a → f k = 0) :
+    sumFin3 n f = if a < n then f a else 0 := by
   induction n with
   | zero => rfl
-  | succ m ih =>
-    have h1 := ih (fun k hk => hf k (by omega))
-    have h2 := hf m (by omega)
+  | succ n ih =>
+    have h := ih (fun k hk => hf k (by omega))
+    change (⟨((sumFin3 n f).val + (f n).val) % 3, by omega⟩ : Fin 3) = _
     apply Fin.ext
-    show ((sumFin3 m f).val + (f m).val) % 3 = (0 : Fin 3).val
-    rw [h1, h2]; rfl
-
-theorem sF_single (n : Nat) (f : Nat → Fin 3) (i : Nat) (hi : i < n)
-    (hf : ∀ k, k < n → k ≠ i → f k = 0) : sumFin3 n f = f i := by
-  induction n with
-  | zero => omega
-  | succ m ih =>
-    apply Fin.ext
-    show ((sumFin3 m f).val + (f m).val) % 3 = (f i).val
-    have hfi := (f i).isLt
-    by_cases him : i = m
-    · have h0 : sumFin3 m f = 0 := sF_zero m f (fun k hk => hf k (by omega) (by omega))
-      rw [h0, ← him]
-      simp <;> omega
-    · rw [ih (by omega) (fun k hk hki => hf k (by omega) hki),
-        hf m (by omega) (fun h => him h.symm)]
-      simp <;> omega
-
-/-! ### Monomials in `𝔽₃[t, u, u⁻¹]` -/
-
-def monoR (k : Int) : RawPoly2 where
-  coeff m n := if m = 0 ∧ n = k then ⟨1, by decide⟩ else ⟨0, by decide⟩
-  bound := k.natAbs
-  zero_outside m n h := by rw [if_neg (by omega)]
-
-def mono (k : Int) : poly2Ring.El := Quot.mk _ (monoR k)
-
-def cf (x : poly2Ring.El) : Nat → Int → Fin 3 := poly2Coeff x
-
-theorem p2ext (x y : poly2Ring.El) (h : ∀ m n, cf x m n = cf y m n) : x = y := by
-  induction x using Quot.ind with | _ p =>
-  induction y using Quot.ind with | _ q =>
-  exact Quot.sound (funext fun m => funext fun n => h m n)
-
-theorem shift (k : Int) (y : poly2Ring.El) (m : Nat) (n : Int) :
-    cf (poly2Ring.mul (mono k) y) m n = cf y m (n - k) := by
-  induction y using Quot.ind with | _ q =>
-  show (rawPoly2Mul (monoR k) q).coeff m n = q.coeff m (n - k)
-  dsimp only [rawPoly2Mul, monoR]
-  rw [sF_single (m + 1) _ 0 (by omega)]
-  · unfold sumInt3
-    rw [sF_single _ _ (k.natAbs + k).toNat (by omega)]
-    · have e1 : -((k.natAbs : Nat) : Int) + (((k.natAbs + k).toNat : Nat) : Int) = k := by omega
-      rw [e1]
-      apply Fin.ext
-      have := (q.coeff m (n - k)).isLt
-      simp <;> omega
-    · intro k' _ hne
-      apply Fin.ext
-      have hne' : ¬ (-((k.natAbs : Nat) : Int) + (k' : Int) = k) := by omega
-      simp only [hne', and_false, if_false]
+    dsimp only
+    rw [h]
+    by_cases hn : n = a
+    · subst a
+      rw [if_neg (by omega), if_pos (by omega)]
       simp
-  · intro a _ hne
-    unfold sumInt3
-    apply sF_zero
-    intro k' _
-    apply Fin.ext
-    simp [hne]
+    · rw [hf n (by omega) hn]
+      have hiff : a < n + 1 ↔ a < n := by omega
+      simp only [hiff]
+      simp
 
-theorem monoMul (a b : Int) : poly2Ring.mul (mono a) (mono b) = mono (a + b) := by
-  apply p2ext; intro m n
-  rw [shift]
-  show (if m = 0 ∧ n - a = b then (⟨1, by decide⟩ : Fin 3) else ⟨0, by decide⟩) =
-    if m = 0 ∧ n = a + b then ⟨1, by decide⟩ else ⟨0, by decide⟩
-  by_cases h : m = 0 ∧ n = a + b
-  · rw [if_pos h, if_pos (by omega)]
-  · rw [if_neg h, if_neg (by omega)]
+private def atom (a : ℕ) (b : ℤ) : RawPoly2 where
+  coeff m n := if m = a ∧ n = b then 1 else 0
+  bound := a + b.natAbs
+  zero_outside m n h := by rw [if_neg (by omega)]; rfl
 
-theorem mono0 : mono 0 = poly2Ring.one := p2ext _ _ (fun _ _ => rfl)
+private def mon (a : ℕ) (b : ℤ) : poly2Ring.El := Quot.mk _ (atom a b)
 
-theorem monoInv (a b : Int) (h : a + b = 0) : poly2Ring.mul (mono a) (mono b) = poly2Ring.one := by
-  rw [monoMul, h, mono0]
+private theorem coeffMon (a m : ℕ) (b n : ℤ) :
+    poly2Coeff (mon a b) m n = if m = a ∧ n = b then 1 else 0 := rfl
 
-def uU : RingUnit poly2Ring := ⟨mono 1, mono (-1), monoInv 1 (-1) (by norm_num)⟩
-def uI : RingUnit poly2Ring := ⟨mono (-1), mono 1, monoInv (-1) 1 (by norm_num)⟩
+private theorem polyExt {p q : poly2Ring.El}
+    (h : ∀ m n, poly2Coeff p m n = poly2Coeff q m n) : p = q := by
+  induction p using Quot.ind with | _ p =>
+  induction q using Quot.ind with | _ q =>
+  exact Quot.sound (funext fun m => funext (h m))
 
-def u2N : poly2NonnegRing.El := ⟨mono 2, fun m n hn => by
-  show (if m = 0 ∧ n = 2 then (⟨1, by decide⟩ : Fin 3) else ⟨0, by decide⟩) = ⟨0, by decide⟩
-  rw [if_neg (by omega)]⟩
+private theorem shift (a m : ℕ) (b n : ℤ) (p : poly2Ring.El) :
+    poly2Coeff (poly2Ring.mul (mon a b) p) m n =
+      if a ≤ m then poly2Coeff p (m-a) (n-b) else 0 := by
+  induction p using Quot.ind with | _ p =>
+  let B := a + b.natAbs
+  let k := (b + (B : ℤ)).toNat
+  have hk : -(B : ℤ) + (k : ℤ) = b := by omega
+  have hlt : k < 2*B+1 := by omega
+  change (rawPoly2Mul (atom a b) p).coeff m n =
+    if a ≤ m then p.coeff (m-a) (n-b) else 0
+  dsimp only [rawPoly2Mul, sumInt3, atom]
+  rw [sumSingle _ a]
+  · have hm : a < m+1 ↔ a ≤ m := by omega
+    simp only [hm]
+    rw [sumSingle _ k]
+    · rw [if_pos hlt]
+      congr 1
+      apply Fin.ext
+      dsimp only
+      rw [hk, if_pos (by trivial)]
+      simp
+    · intro l _ hl
+      apply Fin.ext
+      dsimp only
+      rw [if_neg (by omega)]
+      simp
+  · intro i _ hi
+    rw [sumSingle _ (2*B+1)]
+    · rw [if_neg (by omega)]
+    · intro l _ _
+      apply Fin.ext
+      dsimp only
+      rw [if_neg (by omega)]
+      simp
 
-theorem glueC (x : poly2NonnegRing.El) (m : Nat) (n : Int) :
-    cf (hilb2Glue.toFun x) m n = cf (poly2Incl.toFun x) m (2 * (m : Int) - n) := by
-  rcases x with ⟨x, hx⟩
+private theorem monMul (a c : ℕ) (b d : ℤ) :
+    poly2Ring.mul (mon a b) (mon c d) = mon (a+c) (b+d) := by
+  apply polyExt
+  intro m n
+  rw [shift, coeffMon, coeffMon]
+  split_ifs <;> first | rfl | omega
+
+private theorem monCancel (a : ℕ) (b : ℤ) : IsNonZeroDivisor poly2Ring (mon a b) := by
+  intro x y h
+  apply polyExt
+  intro m n
+  have hh := congrArg (fun p => poly2Coeff p (a+m) (b+n)) h
+  simpa only [shift, Nat.le_add_right, if_true, Nat.add_sub_cancel_left,
+    add_sub_cancel_left] using hh
+
+private def chartEq : poly2NonnegRing.El :=
+  ⟨mon 1 0, by
+    intro m n hn
+    rw [coeffMon, if_neg (by omega)]
+    rfl⟩
+
+private theorem chartCancel : IsNonZeroDivisor poly2NonnegRing chartEq :=
+  fun _ _ h => Subtype.ext (monCancel 1 0 _ _ (congrArg Subtype.val h))
+
+private theorem glueCoeff (x : poly2NonnegRing.El) (m : ℕ) (n : ℤ) :
+    poly2Coeff (hilb2Glue.toFun x) m n = poly2Coeff x.1 m (2*(m : ℤ)-n) := by
+  rcases x with ⟨x,h⟩
   induction x using Quot.ind with | _ p => rfl
 
-theorem glueU2 : hilb2Glue.toFun u2N = mono (-2) := by
-  apply p2ext; intro m n
-  rw [glueC]
-  show (if m = 0 ∧ 2 * (m : Int) - n = 2 then (⟨1, by decide⟩ : Fin 3) else ⟨0, by decide⟩) =
-    if m = 0 ∧ n = -2 then ⟨1, by decide⟩ else ⟨0, by decide⟩
-  by_cases h : m = 0 ∧ n = -2
-  · rw [if_pos h, if_pos (by omega)]
-  · rw [if_neg h, if_neg (by omega)]
+private theorem glueEq : hilb2Glue.toFun chartEq = mon 1 2 := by
+  apply polyExt
+  intro m n
+  rw [glueCoeff]
+  change poly2Coeff (mon 1 0) m _ = _
+  rw [coeffMon, coeffMon]
+  split_ifs <;> first | rfl | omega
 
-theorem rowZero (x y : poly2Ring.El) (hx : ∀ n, cf x 0 n = ⟨0, by decide⟩) :
-    cf (poly2Ring.mul x y) 0 0 = ⟨0, by decide⟩ := by
+private theorem monOne : mon 0 0 = poly2Ring.one := by
+  apply polyExt
+  intro m n
+  rw [coeffMon]
+  rfl
+
+private def powerUnit (b : ℤ) : RingUnit poly2Ring where
+  val := mon 0 b
+  inv := mon 0 (-b)
+  mul_inv := by rw [monMul, add_neg_cancel]; exact monOne
+
+private def edge : ∀ i j : Fin 2, RingUnit (hilb2Cover.R2 i j)
+  | 0, 0 => unitOne poly2NonnegRing
+  | 0, 1 => powerUnit (-1)
+  | 1, 0 => powerUnit 1
+  | 1, 1 => unitOne poly2NonnegRing
+
+private theorem twoCases {P : Fin 2 → Prop} (x : P 0) (y : P 1) :
+    ∀ i, P i := by
+  rintro ⟨n,h⟩
+  change n < 2 at h
+  rcases (show n = 0 ∨ n = 1 by omega) with rfl | rfl
+  · exact x
+  · exact y
+
+private def coc : CechCocycle hilb2Cover where
+  g := edge
+  cocycle := by
+    apply twoCases <;> apply twoCases <;> apply twoCases
+    · exact poly2NonnegRing.one_mul _
+    · exact poly2Ring.one_mul _
+    · exact (powerUnit (-1)).mul_inv
+    · change poly2Ring.mul (mon 0 (-1)) (hilb2Glue.toFun poly2NonnegRing.one) = mon 0 (-1)
+      rw [hilb2Glue.map_one, poly2Ring.mul_comm, poly2Ring.one_mul]
+    · exact mul_one (mon 0 1)
+    · change poly2Ring.mul (mon 0 1) (mon 0 (-1)) = hilb2Glue.toFun poly2NonnegRing.one
+      rw [hilb2Glue.map_one]
+      exact (powerUnit 1).mul_inv
+    · change poly2Ring.mul (hilb2Glue.toFun poly2NonnegRing.one) (mon 0 1) = mon 0 1
+      rw [hilb2Glue.map_one, poly2Ring.one_mul]
+    · exact poly2NonnegRing.one_mul _
+
+private def branch : CartierDiv hilb2Cover where
+  eq _ := chartEq
+  eq_nzd _ := chartCancel
+  eq_nzd3 := by
+    have hc : IsNonZeroDivisor poly2Ring (hilb2Glue.toFun chartEq) := by
+      rw [glueEq]
+      exact monCancel _ _
+    apply twoCases <;> apply twoCases <;> apply twoCases <;>
+      first | exact chartCancel | exact monCancel 1 0 | exact hc
+  trans i j := unitMul _ (edge i j) (edge i j)
+  glue := by
+    apply twoCases <;> apply twoCases
+    · change chartEq = poly2NonnegRing.mul
+        (poly2NonnegRing.mul poly2NonnegRing.one poly2NonnegRing.one) chartEq
+      rw [poly2NonnegRing.one_mul, poly2NonnegRing.one_mul]
+    · change mon 1 0 = poly2Ring.mul (poly2Ring.mul (mon 0 (-1)) (mon 0 (-1)))
+        (hilb2Glue.toFun chartEq)
+      rw [glueEq, monMul, monMul]
+      rfl
+    · change hilb2Glue.toFun chartEq = poly2Ring.mul (poly2Ring.mul (mon 0 1) (mon 0 1)) (mon 1 0)
+      rw [glueEq, monMul, monMul]
+      rfl
+    · change chartEq = poly2NonnegRing.mul
+        (poly2NonnegRing.mul poly2NonnegRing.one poly2NonnegRing.one) chartEq
+      rw [poly2NonnegRing.one_mul, poly2NonnegRing.one_mul]
+
+private theorem mapUnit (f : RingHomData R A) (u : RingUnit R) :
+    A.mul (f.toFun u.val) (f.toFun u.inv) = A.one := by
+  rw [← f.map_mul, u.mul_inv, f.map_one]
+
+private theorem relSymm {c d : CechCocycle U} (h : CechRel U c d) : CechRel U d c := by
+  obtain ⟨u,hu⟩ := h
+  refine ⟨fun i => ⟨(u i).inv, (u i).val, by rw [(U.R i).mul_comm, (u i).mul_inv]⟩, ?_⟩
+  intro i j
+  dsimp only
+  let T := U.R2 i j
+  rw [hu, ← T.mul_assoc, ← T.mul_assoc, T.mul_comm _ ((U.resL i j).toFun (u i).val),
+    mapUnit, T.one_mul, T.mul_assoc, T.mul_comm ((U.resR i j).toFun (u j).inv),
+    mapUnit, T.mul_comm, T.one_mul]
+
+private theorem relTrans {c d e : CechCocycle U} (h : CechRel U c d)
+    (k : CechRel U d e) : CechRel U c e := by
+  obtain ⟨u,hu⟩ := h
+  obtain ⟨v,hv⟩ := k
+  refine ⟨fun i => unitMul _ (u i) (v i), ?_⟩
+  intro i j
+  dsimp only [unitMul]
+  rw [hu, hv, (U.resL i j).map_mul, (U.resR i j).map_mul]
+  simp only [(U.R2 i j).mul_assoc]
+
+private theorem relOfEq (c d : CechCocycle U)
+    (h : Quot.mk (CechRel U) c = Quot.mk (CechRel U) d) : CechRel U c d := by
+  let f : CechPic U → Prop := Quot.lift (fun x => CechRel U x d)
+    (fun _ _ h => propext ⟨relTrans (relSymm h), relTrans h⟩)
+  change f (Quot.mk (CechRel U) c)
+  rw [h]
+  refine show CechRel U d d from ⟨fun i => unitOne _, ?_⟩
+  intro i j
+  dsimp only [unitOne]
+  rw [(U.resL i j).map_one, (U.resR i j).map_one, (U.R2 i j).one_mul,
+    (U.R2 i j).mul_comm, (U.R2 i j).one_mul]
+
+private theorem atEdge (c : CechCocycle hilb2Cover)
+    (h : Quot.mk (CechRel hilb2Cover) c = picOne hilb2Cover) :
+    ∃ x y : RingUnit poly2NonnegRing,
+      poly2Ring.mul (c.g (0 : Fin 2) (1 : Fin 2)).val (hilb2Glue.toFun y.val) = x.val.1 := by
+  unfold picOne at h
+  obtain ⟨u,hu⟩ := relOfEq _ _ h
+  let x : RingUnit poly2NonnegRing := u (0 : Fin 2)
+  let y : RingUnit poly2NonnegRing := u (1 : Fin 2)
+  refine ⟨x,y,?_⟩
+  have he := hu (0 : Fin 2) (1 : Fin 2)
+  change (c.g (0 : Fin 2) (1 : Fin 2)).val =
+    poly2Ring.mul (poly2Ring.mul x.val.1 poly2Ring.one) (hilb2Glue.toFun y.inv) at he
+  rw [he, poly2Ring.mul_assoc, poly2Ring.mul_comm (hilb2Glue.toFun y.inv), mapUnit,
+    poly2Ring.mul_comm, poly2Ring.one_mul]
+  exact mul_one (poly2Incl.toFun x.val)
+
+private theorem vanishing (x y : poly2NonnegRing.El)
+    (hx : poly2Coeff x.1 0 0 = 0) :
+    poly2Coeff (poly2Ring.mul x.1 y.1) 0 0 = 0 := by
+  rcases x with ⟨x,hx'⟩
+  rcases y with ⟨y,hy⟩
   induction x using Quot.ind with | _ p =>
   induction y using Quot.ind with | _ q =>
-  show (rawPoly2Mul p q).coeff 0 0 = _
-  dsimp only [rawPoly2Mul]
-  apply sF_zero; intro a ha
-  have ha0 : a = 0 := by omega
-  subst ha0
-  unfold sumInt3
-  apply sF_zero; intro k _
-  have h' : p.coeff 0 (-(p.bound : Int) + (k : Int)) = ⟨0, by decide⟩ := hx _
-  apply Fin.ext
-  simp [h']
+  change p.coeff 0 0 = 0 at hx
+  change (rawPoly2Mul p q).coeff 0 0 = 0
+  dsimp only [rawPoly2Mul, sumInt3]
+  rw [sumSingle _ 0]
+  · rw [if_pos (by decide), sumSingle _ (2*p.bound+1)]
+    · rw [if_neg (by omega)]
+    · intro l _ _
+      let b := -(p.bound : ℤ) + (l : ℤ)
+      change (⟨((p.coeff 0 b).val * (q.coeff 0 (0-b)).val)%3, Nat.mod_lt _ (by decide)⟩ : Fin 3) = 0
+      apply Fin.ext
+      dsimp only
+      by_cases h : b ≤ 0
+      · have hb : p.coeff 0 b = 0 := by
+          rcases h.eq_or_lt with he | hl
+          · rw [he, hx]
+          · exact hx' 0 b hl
+        rw [hb]
+        simp
+      · have hb : q.coeff 0 (0-b) = 0 := hy 0 _ (by omega)
+        rw [hb]
+        simp
+  · intro l hl hn
+    omega
 
-theorem nnProp (x : poly2NonnegRing.El) :
-    ∀ m n, n < 0 → cf (poly2Incl.toFun x) m n = ⟨0, by decide⟩ := x.property
+private theorem nontriv (c : CechCocycle hilb2Cover) (b : ℤ) (hb : b < 0)
+    (hc : (c.g (0 : Fin 2) (1 : Fin 2)).val = mon 0 b) :
+    Quot.mk (CechRel hilb2Cover) c ≠ picOne hilb2Cover := by
+  intro h
+  obtain ⟨x,y,hxy⟩ := atEdge c h
+  have hx : poly2Coeff x.val.1 0 0 = 0 := by
+    rw [← hxy, hc, shift, if_pos (by decide), glueCoeff]
+    exact y.val.2 _ _ (by omega)
+  have hz := vanishing x.val x.inv hx
+  change poly2Coeff (poly2Incl.toFun (poly2NonnegRing.mul x.val x.inv)) 0 0 = 0 at hz
+  rw [x.mul_inv, poly2Incl.map_one] at hz
+  exact (by decide : (1 : Fin 3) ≠ 0) hz
 
-/-- The key support argument: `u^k` with `k > 0` is not a product of a unit of the
-first chart and a unit of the second chart. -/
-theorem noTriv (k : Int) (hk : 0 < k) (a b : RingUnit poly2NonnegRing) :
-    mono k ≠ poly2Ring.mul (poly2Incl.toFun a.val) (hilb2Glue.toFun b.val) := by
-  intro H
-  have hA := unitImg poly2Incl a
-  have hB := unitImg hilb2Glue b
-  have E : hilb2Glue.toFun b.val = poly2Ring.mul (mono k) (poly2Incl.toFun a.inv) := by
-    simp only [mE, oE] at H hA ⊢
-    linear_combination (-(poly2Incl.toFun a.inv)) * H + (-(hilb2Glue.toFun b.val)) * hA
-  have Z : ∀ n, cf (hilb2Glue.toFun b.val) 0 n = ⟨0, by decide⟩ := by
-    intro n
-    by_cases hn : 0 < n
-    · rw [glueC]; exact nnProp b.val 0 _ (by omega)
-    · rw [E, shift]; exact nnProp a.inv 0 _ (by omega)
-  have h00 : cf (poly2Ring.mul (hilb2Glue.toFun b.val) (hilb2Glue.toFun b.inv)) 0 0 =
-      cf poly2Ring.one 0 0 := by rw [hB]
-  rw [rowZero _ _ Z] at h00
-  exact absurd (congrArg Fin.val h00) (by decide)
+private theorem twoInv :
+    poly2NonnegRing.mul (poly2NonnegRing.add poly2NonnegRing.one poly2NonnegRing.one)
+      (poly2NonnegRing.neg poly2NonnegRing.one) = poly2NonnegRing.one := by
+  have h : poly2NonnegRing.add poly2NonnegRing.one poly2NonnegRing.one =
+      poly2NonnegRing.neg poly2NonnegRing.one := by
+    apply Subtype.ext
+    apply Quot.sound
+    funext m n
+    dsimp only
+    split <;> rfl
+  rw [h]
+  change (-(1 : poly2NonnegRing.El)) * -1 = 1
+  ring
 
-/-! ### Part 3: the concrete cover -/
+private def blowup : DoubleCover hilb2Cover :=
+  build branch coc (fun _ _ => rfl) (fun _ => poly2NonnegRing.neg poly2NonnegRing.one)
+    (fun _ => twoInv)
 
-theorem three0 : poly2Ring.add (poly2Ring.add poly2Ring.one poly2Ring.one) poly2Ring.one =
-    poly2Ring.zero := by
-  apply Quot.sound
-  funext m n
-  apply Fin.ext
-  by_cases h : m = 0 ∧ n = 0 <;> simp [h]
-
-theorem twoInv : poly2NonnegRing.mul (poly2NonnegRing.add poly2NonnegRing.one poly2NonnegRing.one)
-    (poly2NonnegRing.add poly2NonnegRing.one poly2NonnegRing.one) = poly2NonnegRing.one := by
-  have h3 : poly2NonnegRing.add (poly2NonnegRing.add poly2NonnegRing.one poly2NonnegRing.one)
-      poly2NonnegRing.one = poly2NonnegRing.zero := Subtype.ext three0
-  simp only [aE, mE, zE, oE] at h3 ⊢
-  linear_combination h3
-
-def e0 : Fin 2 → poly2NonnegRing.El := fun i => if i.val = 0 then poly2NonnegRing.one else u2N
-
-def g0 : (i j : Fin 2) → RingUnit (hilb2Cover.R2 i j)
-  | ⟨0, _⟩, ⟨0, _⟩ => unitOne poly2NonnegRing
-  | ⟨0, _⟩, ⟨1, _⟩ => uU
-  | ⟨1, _⟩, ⟨0, _⟩ => uI
-  | ⟨1, _⟩, ⟨1, _⟩ => unitOne poly2NonnegRing
-  | ⟨n + 2, h⟩, _ => absurd h (by omega)
-  | ⟨0, _⟩, ⟨n + 2, h⟩ => absurd h (by omega)
-  | ⟨1, _⟩, ⟨n + 2, h⟩ => absurd h (by omega)
-
-theorem nzdOneN : IsNonZeroDivisor poly2NonnegRing poly2NonnegRing.one :=
-  nzd_of_inv _ _ poly2NonnegRing.one (poly2NonnegRing.one_mul _)
-theorem nzdOneL : IsNonZeroDivisor poly2Ring poly2Ring.one :=
-  nzd_of_inv _ _ poly2Ring.one (poly2Ring.one_mul _)
-theorem nzdGlue : IsNonZeroDivisor poly2Ring (hilb2Glue.toFun u2N) := by
-  rw [glueU2]; exact nzd_of_inv _ _ (mono 2) (monoInv 2 (-2) (by norm_num))
-theorem nzdU2N : IsNonZeroDivisor poly2NonnegRing u2N := by
-  intro x y h
-  apply Subtype.ext
-  exact nzd_of_inv poly2Ring (mono 2) (mono (-2)) (monoInv (-2) 2 (by norm_num)) _ _
-    (congrArg Subtype.val h)
-
-theorem c010 : poly2Ring.mul (mono 1) (mono (-1)) = poly2Ring.one := monoInv 1 (-1) (by norm_num)
-theorem c011 : poly2Ring.mul (mono 1) (hilb2Glue.toFun poly2NonnegRing.one) = mono 1 := by
-  rw [hilb2Glue.map_one, poly2Ring.mul_comm, poly2Ring.one_mul]
-theorem c100 : poly2Ring.mul (mono (-1)) poly2Ring.one = mono (-1) := by
-  rw [poly2Ring.mul_comm, poly2Ring.one_mul]
-theorem c101 : poly2Ring.mul (mono (-1)) (mono 1) = hilb2Glue.toFun poly2NonnegRing.one := by
-  rw [hilb2Glue.map_one]; exact monoInv (-1) 1 (by norm_num)
-theorem c110 : poly2Ring.mul (hilb2Glue.toFun poly2NonnegRing.one) (mono (-1)) = mono (-1) := by
-  rw [hilb2Glue.map_one, poly2Ring.one_mul]
-
-theorem gl00 : poly2NonnegRing.one = poly2NonnegRing.mul
-    (poly2NonnegRing.mul poly2NonnegRing.one poly2NonnegRing.one) poly2NonnegRing.one := by
-  rw [poly2NonnegRing.one_mul, poly2NonnegRing.one_mul]
-theorem gl01 : poly2Ring.one = poly2Ring.mul (poly2Ring.mul (mono 1) (mono 1))
-    (hilb2Glue.toFun u2N) := by
-  rw [glueU2, monoMul, monoMul, show (1 : Int) + 1 + -2 = 0 by norm_num, mono0]
-theorem gl10 : hilb2Glue.toFun u2N = poly2Ring.mul (poly2Ring.mul (mono (-1)) (mono (-1)))
-    poly2Ring.one := by
-  rw [glueU2, ← mono0, monoMul, monoMul, show (-1 : Int) + -1 + 0 = -2 by norm_num]
-theorem gl11 : u2N = poly2NonnegRing.mul
-    (poly2NonnegRing.mul poly2NonnegRing.one poly2NonnegRing.one) u2N := by
-  rw [poly2NonnegRing.one_mul, poly2NonnegRing.one_mul]
-
-def Q0 : QData hilb2Cover where
-  e := e0
-  g := g0
-  inv2 _ := poly2NonnegRing.add poly2NonnegRing.one poly2NonnegRing.one
-  two_inv2 _ := twoInv
-  e_nzd i := by
-    rcases i with ⟨_ | _ | i, hi⟩
-    · exact nzdOneN
-    · exact nzdU2N
-    · omega
-  e_nzd3 i j k := by
-    rcases i with ⟨_ | _ | i, hi⟩ <;> rcases j with ⟨_ | _ | j, hj⟩ <;>
-      rcases k with ⟨_ | _ | k, hk⟩
-    all_goals (try omega)
-    exacts [nzdOneN, nzdGlue, nzdOneL, nzdGlue, nzdOneL, nzdGlue, nzdOneL, nzdU2N]
-  coc i j k := by
-    rcases i with ⟨_ | _ | i, hi⟩ <;> rcases j with ⟨_ | _ | j, hj⟩ <;>
-      rcases k with ⟨_ | _ | k, hk⟩
-    all_goals (try omega)
-    exacts [poly2NonnegRing.one_mul _, poly2Ring.one_mul _, c010, c011, c100, c101, c110,
-      poly2NonnegRing.one_mul _]
-  glue i j := by
-    rcases i with ⟨_ | _ | i, hi⟩ <;> rcases j with ⟨_ | _ | j, hj⟩
-    all_goals (try omega)
-    exacts [gl00, gl01, gl10, gl11]
-
-def v01 (c : CechCocycle hilb2Cover) : poly2Ring.El := (c.g (0 : Fin 2) (1 : Fin 2)).val
-
-def Phi (c : CechCocycle hilb2Cover) : Prop :=
-  ∃ a b : RingUnit poly2NonnegRing,
-    v01 c = poly2Ring.mul (poly2Incl.toFun a.val) (hilb2Glue.toFun b.val)
-
-def invU (u : RingUnit poly2NonnegRing) : RingUnit poly2NonnegRing :=
-  ⟨u.inv, u.val, by rw [poly2NonnegRing.mul_comm]; exact u.mul_inv⟩
-
-theorem PhiStep (h0 h1 : RingUnit poly2NonnegRing) (x1 x2 : poly2Ring.El)
-    (H : x1 = poly2Ring.mul (poly2Ring.mul (poly2Incl.toFun h0.val) x2) (hilb2Glue.toFun h1.inv)) :
-    (∃ a b : RingUnit poly2NonnegRing,
-      x1 = poly2Ring.mul (poly2Incl.toFun a.val) (hilb2Glue.toFun b.val)) ↔
-    (∃ a b : RingUnit poly2NonnegRing,
-      x2 = poly2Ring.mul (poly2Incl.toFun a.val) (hilb2Glue.toFun b.val)) := by
-  have hA := unitImg poly2Incl h0
-  have hB := unitImg hilb2Glue h1
+private theorem distinct :
+    rootClass blowup ≠ picOne hilb2Cover ∧
+    divClass hilb2Cover (branchDiv blowup) ≠ picOne hilb2Cover := by
   constructor
-  · rintro ⟨a, b, hab⟩
-    refine ⟨unitMul poly2NonnegRing (invU h0) a, unitMul poly2NonnegRing b h1, ?_⟩
-    show x2 = poly2Ring.mul (poly2Incl.toFun (poly2NonnegRing.mul h0.inv a.val))
-      (hilb2Glue.toFun (poly2NonnegRing.mul b.val h1.val))
-    rw [poly2Incl.map_mul, hilb2Glue.map_mul]
-    simp only [mE, oE] at H hA hB hab ⊢
-    linear_combination (-(poly2Incl.toFun h0.inv * hilb2Glue.toFun h1.val)) * H +
-      (poly2Incl.toFun h0.inv * hilb2Glue.toFun h1.val) * hab +
-      (-(hilb2Glue.toFun h1.val * hilb2Glue.toFun h1.inv * x2)) * hA + (-x2) * hB
-  · rintro ⟨a, b, hab⟩
-    refine ⟨unitMul poly2NonnegRing h0 a, unitMul poly2NonnegRing b (invU h1), ?_⟩
-    show x1 = poly2Ring.mul (poly2Incl.toFun (poly2NonnegRing.mul h0.val a.val))
-      (hilb2Glue.toFun (poly2NonnegRing.mul b.val h1.inv))
-    rw [poly2Incl.map_mul, hilb2Glue.map_mul]
-    simp only [mE, oE] at H hab ⊢
-    linear_combination H + (poly2Incl.toFun h0.val * hilb2Glue.toFun h1.inv) * hab
+  · exact nontriv coc (-1) (by decide) rfl
+  · exact nontriv (cocycleMul _ coc coc) (-2) (by decide) (monMul 0 0 (-1) (-1))
 
-theorem PhiResp (c1 c2 : CechCocycle hilb2Cover) (hr : CechRel hilb2Cover c1 c2) :
-    Phi c1 = Phi c2 := by
-  obtain ⟨h, hh⟩ := hr
-  exact propext (PhiStep (h (0 : Fin 2)) (h (1 : Fin 2)) (v01 c1) (v01 c2) (hh (0 : Fin 2) (1 : Fin 2)))
+end CoverProof
 
-theorem phiOne : Quot.lift Phi PhiResp (picOne hilb2Cover) := by
-  show Phi _
-  refine ⟨unitOne _, unitOne _, ?_⟩
-  show poly2Ring.one = poly2Ring.mul poly2Ring.one (hilb2Glue.toFun poly2NonnegRing.one)
-  rw [hilb2Glue.map_one, poly2Ring.one_mul]
-
-theorem part3 : ∃ (D : DoubleCover hilb2Cover) (F : CechPic hilb2Cover),
-      picMul hilb2Cover F F = divClass hilb2Cover (branchDiv D) ∧
-      F ≠ picOne hilb2Cover ∧
-      divClass hilb2Cover (branchDiv D) ≠ picOne hilb2Cover := by
-  refine ⟨mkDC hilb2Cover Q0, Fc (mkDC hilb2Cover Q0), sqF _, ?_, ?_⟩
-  · intro hF
-    have h1 := congrArg (Quot.lift Phi PhiResp) hF
-    have hP : Phi ⟨(mkDC hilb2Cover Q0).tTrans, tcoc _⟩ := h1.mpr phiOne
-    obtain ⟨a, b, hab⟩ := hP
-    exact noTriv 1 (by norm_num) a b hab
-  · intro hF
-    have h1 := congrArg (Quot.lift Phi PhiResp) hF
-    have hP : Phi ⟨(branchDiv (mkDC hilb2Cover Q0)).trans, _⟩ := h1.mpr phiOne
-    obtain ⟨a, b, hab⟩ := hP
-    exact noTriv (1 + 1) (by norm_num) a b ((monoMul 1 1).symm.trans hab)
-
-end OMA.P_mo_302384
+open CoverProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_302384.main := by
-  refine ⟨fun U D => ⟨OMA.P_mo_302384.partA D, OMA.P_mo_302384.partB D,
-    ⟨OMA.P_mo_302384.Fc D, OMA.P_mo_302384.sqF D⟩⟩, ?_, OMA.P_mo_302384.part3⟩
-  intro R inv2 b c h2
-  dsimp only
-  refine ⟨?_, ?_, ?_⟩
-  · unfold quadTrace
-    simp only [OMA.P_mo_302384.aE, OMA.P_mo_302384.mE, OMA.P_mo_302384.nE, OMA.P_mo_302384.zE,
-      OMA.P_mo_302384.oE]
-    ring
-  · unfold quadMul quadDisc
-    apply Prod.ext
-    · simp only [OMA.P_mo_302384.aE, OMA.P_mo_302384.mE, OMA.P_mo_302384.nE,
-        OMA.P_mo_302384.zE, OMA.P_mo_302384.oE]
-      ring
-    · simp only [OMA.P_mo_302384.aE, OMA.P_mo_302384.mE, OMA.P_mo_302384.nE,
-        OMA.P_mo_302384.zE, OMA.P_mo_302384.oE]
-      ring
-  · intro p hp
-    refine ⟨R.mul p.2 inv2, Prod.ext ?_ ?_⟩
-    · unfold quadTrace at hp
-      simp only [OMA.P_mo_302384.aE, OMA.P_mo_302384.mE, OMA.P_mo_302384.nE,
-        OMA.P_mo_302384.zE, OMA.P_mo_302384.oE] at hp h2 ⊢
-      linear_combination (-p.1) * h2 + inv2 * hp
-    · simp only [OMA.P_mo_302384.aE, OMA.P_mo_302384.mE, OMA.P_mo_302384.nE,
-        OMA.P_mo_302384.zE, OMA.P_mo_302384.oE] at h2 ⊢
-      linear_combination (-p.2) * h2
+  refine ⟨fun U D => ⟨modT D, normT D, rootClass D, rfl⟩, ?_, ?_⟩
+  · exact fun R d b c hd => quadratic R d b c hd
+  · exact ⟨blowup, rootClass blowup, rfl, distinct⟩

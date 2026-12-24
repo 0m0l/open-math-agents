@@ -1,2304 +1,1242 @@
 import OMAStatements.S_mo_338447
-import Mathlib
 
-namespace OMA_mo_338447
+-- Credit: @Cameron-Lyons
+/-!
+# A linear upper bound for bounded halting
 
+Dmitry Krachun, MathOverflow 338447
+https://mathoverflow.net/questions/338447
+
+We answer the exponential lower bound question in the negative, in
+the precise three-symbol, unary-table model of the statement.
+In fact ClockDecider.linear gives a constant K independent of n and
+a decider with at most K n working states for every positive n.
+
+The key is the quantifier order. Choose a machine B of at most n
+states that runs for the greatest finite time on blank input.
+This is a nonuniform choice, with no requirement of computing B
+from n. Race the input machine against B, giving the input priority
+in case of a tie. Although the time bound may be enormous, the
+clock is just B itself. Neither its running time nor a list of the
+halting machines needs to be stored in the finite control.
+
+The original discussion mentions Chaitin's constant. We use the
+classical Busy Beaver time bound instead. See also @treybeathard-jpg
+in lefttosolve2/open-math-agents pull request 264965 for the clock
+idea in a different model. Here we build the simulator directly,
+including the parser and the compilation to one-cell moves. In
+particular no universal-machine or compilation bound is assumed.
+
+The only varying factor in the control is one state of B. The fixed
+part implements seven Boolean stacks on one tape. One stack initially
+holds the actual input, another keeps the unread suffix, one counts
+records and four represent the two simulated tapes. The machine
+restores the table before each lookup. Intermediate bounded jumps use
+a factor of 15 in the number of states and no extra tape symbols.
+-/
+
+namespace ClockDecider
 open OMA.S_mo_338447
+noncomputable section
 
-/-! ### Section 1: Primitive recursive simulation of encoded tables and ToPartrec.Code -/
+/-! ## Compiling bounded jumps to ordinary transitions -/
+section
 
-/-- Binary encoding of a list of nonzero Fin 3 symbols (1 -> bit 0, 2 -> bit 1, MSB sentinel 1). -/
-def binOfList : List (Fin 3) → ℕ
-  | [] => 1
-  | a :: l => 2 * binOfList l + if a = 2 then 1 else 0
+abbrev Letter := Fin 3
+abbrev Tape := ℤ → Letter
+abbrev Jump (Q : Type) := Q → Letter → Bool ⊕ (Q × Letter × ℤ)
 
-lemma binOfList_pos (l : List (Fin 3)) : 0 < binOfList l := by
-  induction l with
-  | nil => decide
-  | cons a l ih => simp only [binOfList]; omega
+def put (t : Tape) (z : ℤ) (a : Letter) : Tape := fun i => if i=z then a else t i
 
-lemma length_lt_binOfList (l : List (Fin 3)) : l.length < binOfList l := by
-  induction l with
-  | nil => decide
-  | cons a l ih => simp only [List.length_cons, binOfList]; omega
+@[simp] theorem put_read (t : Tape) (z : ℤ) : put t z (t z) = t := by
+  funext i
+  by_cases h : i=z <;> simp [put,h]
 
-lemma trPosNum_bit0 (p : PosNum) :
-    Turing.PartrecToTM2.trPosNum (PosNum.bit0 p) =
-      Turing.PartrecToTM2.Γ'.bit0 :: Turing.PartrecToTM2.trPosNum p := rfl
+def inputTape (w : List Letter) : Tape :=
+  fun i => if 0 ≤ i then w[i.toNat]?.getD 0 else 0
 
-lemma trPosNum_bit1 (p : PosNum) :
-    Turing.PartrecToTM2.trPosNum (PosNum.bit1 p) =
-      Turing.PartrecToTM2.Γ'.bit1 :: Turing.PartrecToTM2.trPosNum p := rfl
+/-- Jumps of up to seven cells. The range needs to hold only along
+the executions used to establish a return value. -/
+inductive Path {Q : Type} (P : Jump Q) : Q → Tape → ℤ → Bool → Prop
+  | stop {q t z b} (e : P q (t z) = .inl b) : Path P q t z b
+  | move {q t z b q' a d} (e : P q (t z) = .inr (q',a,d)) (h : -7≤d ∧ d≤7)
+      (go : Path P q' (put t z a) (z+d) b) : Path P q t z b
 
-lemma posNum_add_self (q : PosNum) : q + q = PosNum.bit0 q := by
-  induction q with
-  | one => rfl
-  | bit0 p ih => change PosNum.bit0 (p + p) = _; rw [ih]
-  | bit1 p ih =>
-    change PosNum.bit0 (PosNum.add p p |>.succ) = _
-    rw [show PosNum.add p p = p + p from rfl, ih]; rfl
+theorem Path.walk {Q : Type} {P : Jump Q} {q q' t z b d}
+    (e : P q (t z) = .inr (q',t z,d)) (h : -7≤d ∧ d≤7) (go : Path P q' t (z+d) b) :
+    Path P q t z b := by
+  apply Path.move e h
+  rwa [put_read]
 
-lemma num_cast_pos (p : PosNum) : ((p : ℕ) : Num) = Num.pos p := by
-  induction p with
-  | one => rfl
-  | bit0 q ih =>
-    have hq : ((PosNum.bit0 q : PosNum) : ℕ) = (q : ℕ) + (q : ℕ) := by
-      simp [PosNum.cast_bit0]
-    rw [hq, Nat.cast_add, ih]
-    exact congrArg Num.pos (posNum_add_self q)
-  | bit1 q ih =>
-    have hq : ((PosNum.bit1 q : PosNum) : ℕ) = (q : ℕ) + (q : ℕ) + 1 := by
-      simp [PosNum.cast_bit1]
-    rw [hq, Nat.cast_add, Nat.cast_add, ih]
-    change Num.pos ((q + q) + 1) = Num.pos q.bit1
-    rw [posNum_add_self q]; rfl
+def slot (d : ℤ) : Fin 15 := ⟨(d+7).toNat%15, Nat.mod_lt _ (by decide)⟩
+def dist (i : Fin 15) : ℤ := (i.val:ℤ)-7
 
-lemma trNat_two_mul {k : ℕ} (hk : 0 < k) :
-    Turing.PartrecToTM2.trNat (2 * k) =
-      Turing.PartrecToTM2.Γ'.bit0 :: Turing.PartrecToTM2.trNat k := by
-  have hk_ne : k ≠ 0 := hk.ne'
-  rcases h : (k : Num) with _ | p
-  · exfalso; exact hk_ne (by simpa using congrArg (fun n : Num => (n : ℕ)) h)
-  · have hp : (p : ℕ) = k := by simpa using congrArg (fun n : Num => (n : ℕ)) h.symm
-    have h2 : ((2 * k : ℕ) : Num) = Num.pos (PosNum.bit0 p) := by
-      have hval : ((PosNum.bit0 p : PosNum) : ℕ) = 2 * k := by simp [PosNum.cast_bit0, hp]; ring
-      rw [← hval, num_cast_pos]
-    simp only [Turing.PartrecToTM2.trNat, h2, h, Turing.PartrecToTM2.trNum, trPosNum_bit0]
+theorem dist_slot {d : ℤ} (h : -7 ≤ d ∧ d ≤ 7) : dist (slot d) = d := by
+  unfold dist slot
+  dsimp
+  omega
 
-lemma trNat_two_mul_add_one {k : ℕ} (hk : 0 < k) :
-    Turing.PartrecToTM2.trNat (2 * k + 1) =
-      Turing.PartrecToTM2.Γ'.bit1 :: Turing.PartrecToTM2.trNat k := by
-  have hk_ne : k ≠ 0 := hk.ne'
-  rcases h : (k : Num) with _ | p
-  · exfalso; exact hk_ne (by simpa using congrArg (fun n : Num => (n : ℕ)) h)
-  · have hp : (p : ℕ) = k := by simpa using congrArg (fun n : Num => (n : ℕ)) h.symm
-    have h2 : ((2 * k + 1 : ℕ) : Num) = Num.pos (PosNum.bit1 p) := by
-      have hval : ((PosNum.bit1 p : PosNum) : ℕ) = 2 * k + 1 := by simp [PosNum.cast_bit1, hp]; ring
-      rw [← hval, num_cast_pos]
-    simp only [Turing.PartrecToTM2.trNat, h2, h, Turing.PartrecToTM2.trNum, trPosNum_bit1]
+@[simp] theorem dist_0 : dist (slot 0) = 0 := by decide
 
-lemma trNat_binOfList (l : List (Fin 3)) :
-    Turing.PartrecToTM2.trNat (binOfList l) =
-      l.map (fun a => if a = 2 then Turing.PartrecToTM2.Γ'.bit1 else Turing.PartrecToTM2.Γ'.bit0) ++
-        [Turing.PartrecToTM2.Γ'.bit1] := by
-  induction l with
-  | nil => rfl
-  | cons a l ih =>
-    simp only [binOfList, List.map_cons, List.cons_append]
-    by_cases ha : a = 2
-    · simp only [ha, ↓reduceIte]
-      rw [trNat_two_mul_add_one (binOfList_pos l), ih]
-    · simp only [ha, ↓reduceIte, add_zero]
-      rw [trNat_two_mul (binOfList_pos l), ih]
+def right (d : ℤ) : Bool := decide (0≤d)
+def shift (b : Bool) : ℤ := if b then 1 else -1
+def nextDist (d : ℤ) := d-shift (right d)
 
-lemma encodeNat_no_zero (m : ℕ) : ∀ a ∈ encodeNat m, a ≠ 0 := by
-  intro a ha
-  unfold encodeNat at ha
-  rcases List.mem_append.mp ha with h1 | h2
-  · rw [List.mem_replicate.mp h1 |>.2]; decide
-  · rw [List.mem_singleton.mp h2]; decide
+theorem nextDist_small {d : ℤ} (h : -7 ≤ d ∧ d ≤ 7) :
+    -7 ≤ nextDist d ∧ nextDist d ≤ 7 := by
+  simp only [nextDist,shift,right, decide_eq_true_eq]
+  split <;> omega
 
-lemma encode_no_zero {s : ℕ} (M : Table s) : ∀ a ∈ encode M, a ≠ 0 := by
-  intro a ha
-  unfold encode at ha
-  rcases List.mem_append.mp ha with h1 | h2
-  · exact encodeNat_no_zero s a h1
-  · rcases List.mem_flatMap.mp h2 with ⟨p, _, hp⟩
-    rcases List.mem_flatMap.mp hp with ⟨b, _, hb⟩
-    cases hM : M p b with
-    | inl out =>
-      rw [hM] at hb
-      rcases List.mem_append.mp hb with h | h <;> exact encodeNat_no_zero _ a h
-    | inr val =>
-      rcases val with ⟨q, c, dir⟩
-      rw [hM] at hb
-      rcases List.mem_append.mp hb with h123 | h4
-      · rcases List.mem_append.mp h123 with h12 | h3
-        · rcases List.mem_append.mp h12 with h1 | h2
-          · exact encodeNat_no_zero _ a h1
-          · exact encodeNat_no_zero _ a h2
-        · exact encodeNat_no_zero _ a h3
-      · exact encodeNat_no_zero _ a h4
+variable {Q : Type} {m : ℕ}
 
-/-- Decode binary natural number back into list of {1, 2} values via bounded fuel. -/
-def decodeFin3Aux : ℕ → ℕ → List ℕ
-  | 0, _ => []
-  | fuel + 1, k =>
-      if k ≤ 1 then []
-      else (if k % 2 = 1 then 2 else 1) :: decodeFin3Aux fuel (k / 2)
+/-- The finite control keeps a signed distance until the next instruction.
+In particular, a zero jump goes right one cell and comes straight back. -/
+def jumpTable (P : Jump Q) (e : Q × Fin 15 ≃ Fin m) : Table m :=
+  fun i a =>
+    let v := e.symm i
+    let d := dist v.2
+    if d = 0 then
+      match P v.1 a with
+      | .inl b => .inl b
+      | .inr (q,u,k) => .inr (e (q,slot (nextDist k)),u,right k)
+    else .inr (e (v.1,slot (nextDist d)),a,right d)
 
-def decodeFin3 (k : ℕ) : List ℕ := decodeFin3Aux k k
+def Finish (M : Table m) (q : Fin m) (t : Tape) (z : ℤ) (b : Bool) : Prop :=
+  ∃ k, (advance M)^[k] (.inr ⟨q,t,z⟩) = .inl b
 
-lemma decodeFin3Aux_binOfList (l : List (Fin 3)) (hl : ∀ a ∈ l, a ≠ 0) :
-    ∀ fuel : ℕ, l.length ≤ fuel → decodeFin3Aux fuel (binOfList l) = l.map Fin.val := by
-  induction l with
-  | nil =>
-    intro fuel _
-    cases fuel with
-    | zero => rfl
-    | succ f => simp [decodeFin3Aux, binOfList]
-  | cons a l ih =>
-    intro fuel hfuel
-    cases fuel with
-    | zero => simp at hfuel
-    | succ f =>
-      have hpos := binOfList_pos l
-      have ha_ne : a ≠ 0 := hl a List.mem_cons_self
-      have hgt1 : ¬ (binOfList (a :: l) ≤ 1) := by
-        simp only [binOfList]; omega
-      simp only [decodeFin3Aux, hgt1, ↓reduceIte, List.map_cons]
-      have hdiv : binOfList (a :: l) / 2 = binOfList l := by
-        simp only [binOfList]; split_ifs <;> omega
-      have hmod : (if binOfList (a :: l) % 2 = 1 then 2 else 1) = a.val := by
-        simp only [binOfList]
-        fin_cases a
-        · exact absurd rfl ha_ne
-        · simp
-        · simp
-      rw [hmod, hdiv, ih (fun b hb => hl b (List.mem_cons_of_mem a hb)) f (by simpa using hfuel)]
+theorem Finish.ret {M : Table m} {q t z b} (h : M q (t z) = .inl b) :
+    Finish M q t z b :=
+  ⟨1,by simp [advance,writeStep,h]⟩
 
-lemma decodeFin3_binOfList (l : List (Fin 3)) (hl : ∀ a ∈ l, a ≠ 0) :
-    decodeFin3 (binOfList l) = l.map Fin.val :=
-  decodeFin3Aux_binOfList l hl (binOfList l) (length_lt_binOfList l).le
-
-/-- Primitive recursive version of decodeFin3 using Nat.rec on (state : ℕ × List ℕ). -/
-def decodeFin3Step (st : ℕ × List ℕ) : ℕ × List ℕ :=
-  if st.1 ≤ 1 then st
-  else (st.1 / 2, (if st.1 % 2 = 1 then 2 else 1) :: st.2)
-
-lemma decodeFin3Step_iter (fuel k : ℕ) (acc : List ℕ) :
-    (decodeFin3Step^[fuel] (k, acc)).2 = (decodeFin3Aux fuel k).reverse ++ acc := by
-  induction fuel generalizing k acc with
-  | zero => simp [decodeFin3Aux]
-  | succ f ih =>
-    rw [Function.iterate_succ_apply]
-    by_cases hk : k ≤ 1
-    · have hfix : ∀ n, decodeFin3Step^[n] (k, acc) = (k, acc) := by
-        intro n; induction n with
-        | zero => rfl
-        | succ m ihm => rw [Function.iterate_succ_apply', ihm]; simp [decodeFin3Step, hk]
-      simp [decodeFin3Step, hk, hfix, decodeFin3Aux]
-    · simp only [decodeFin3Step, hk, ↓reduceIte, decodeFin3Aux, List.reverse_cons, List.append_assoc,
-        List.singleton_append]
-      exact ih (k / 2) ((if k % 2 = 1 then 2 else 1) :: acc)
-
-lemma primrec_decodeFin3Step : Primrec decodeFin3Step := by
-  unfold decodeFin3Step
-  refine Primrec.ite (Primrec.nat_le.comp Primrec.fst (Primrec.const 1)) Primrec.id ?_
-  refine Primrec.pair (Primrec.nat_div.comp Primrec.fst (Primrec.const 2)) ?_
-  refine Primrec.list_cons.comp ?_ Primrec.snd
-  exact Primrec.ite
-    (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.fst (Primrec.const 2)) (Primrec.const 1))
-    (Primrec.const 2) (Primrec.const 1)
-
-lemma primrec_decodeFin3 : Primrec decodeFin3 := by
-  have heq : decodeFin3 = fun k => (decodeFin3Step^[k] (k, ([] : List ℕ))).2.reverse := by
-    ext k
-    rw [decodeFin3Step_iter, List.append_nil, List.reverse_reverse]
+theorem Finish.step {M : Table m} {q t z b q' u r} (h : M q (t z) = .inr (q',u,r))
+    (h' : Finish M q' (put t z u) (z+shift r) b) : Finish M q t z b := by
+  obtain ⟨k,hk⟩ := h'
+  refine ⟨k+1,?_⟩
+  rw [Function.iterate_succ_apply]
+  have hh : advance M (.inr ⟨q,t,z⟩) = .inr ⟨q',put t z u,z+shift r⟩ := by
+    simp [advance,writeStep,h,shift]
     rfl
-  rw [heq]
-  have hiter : Primrec (fun k : ℕ => decodeFin3Step^[k] (k, ([] : List ℕ))) :=
-    Primrec.nat_iterate Primrec.id (Primrec.pair Primrec.id (Primrec.const ([] : List ℕ)))
-      (primrec_decodeFin3Step.comp Primrec.snd)
-  exact Primrec.list_reverse.comp (Primrec.snd.comp hiter)
+  rwa [hh]
 
-/-- Parse unary-delimited Fin 3 codes (2^k 1) into list of natural numbers. -/
-def parseUnaryStep (st : ℕ × List ℕ) (a : ℕ) : ℕ × List ℕ :=
-  if a = 2 then (st.1 + 1, st.2) else (0, st.1 :: st.2)
-
-def parseUnary (l : List ℕ) : List ℕ :=
-  (l.foldl parseUnaryStep (0, ([] : List ℕ))).2.reverse
-
-lemma primrec_parseUnary : Primrec parseUnary := by
-  unfold parseUnary
-  refine Primrec.list_reverse.comp (Primrec.snd.comp ?_)
-  change Primrec (fun l : List ℕ => l.foldl parseUnaryStep (0, ([] : List ℕ)))
-  refine Primrec.list_foldl (f := fun l : List ℕ => l) (g := fun _ => ((0 : ℕ), ([] : List ℕ)))
-    (h := fun _ sb => parseUnaryStep sb.1 sb.2)
-    Primrec.id (Primrec.const ((0 : ℕ), ([] : List ℕ))) ?_
-  unfold parseUnaryStep
-  refine Primrec.ite (Primrec.eq.comp (Primrec.snd.comp Primrec.snd) (Primrec.const 2))
-    (Primrec.pair (Primrec.succ.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.snd)))
-      (Primrec.snd.comp (Primrec.fst.comp Primrec.snd)))
-    (Primrec.pair (Primrec.const 0)
-      (Primrec.list_cons.comp (Primrec.fst.comp (Primrec.fst.comp Primrec.snd))
-        (Primrec.snd.comp (Primrec.fst.comp Primrec.snd))))
-
-lemma foldl_parseUnaryStep_replicate (k acc : ℕ) (out : List ℕ) :
-    (List.replicate k 2).foldl parseUnaryStep (acc, out) = (acc + k, out) := by
-  induction k generalizing acc with
-  | zero => simp
-  | succ m ih =>
-    simp only [List.replicate_succ, List.foldl_cons, parseUnaryStep, ↓reduceIte]
-    rw [ih (acc + 1)]
-    congr 1; omega
-
-lemma foldl_parseUnaryStep_encodeNat (m : ℕ) (out : List ℕ) :
-    ((encodeNat m).map Fin.val).foldl parseUnaryStep (0, out) = (0, m :: out) := by
-  unfold encodeNat
-  rw [List.map_append, List.map_replicate, List.map_singleton, List.foldl_append]
-  have h2 : ((2 : Fin 3) : ℕ) = 2 := rfl
-  have h1 : ((1 : Fin 3) : ℕ) = 1 := rfl
-  rw [h2, h1, foldl_parseUnaryStep_replicate, zero_add]
-  simp [parseUnaryStep]
-
-lemma foldl_parseUnaryStep_encodeNats (ms : List ℕ) (out : List ℕ) :
-    ((ms.flatMap encodeNat).map Fin.val).foldl parseUnaryStep (0, out) = (0, ms.reverse ++ out) := by
-  induction ms generalizing out with
-  | nil => simp
-  | cons m ms ih =>
-    rw [List.flatMap_cons, List.map_append, List.foldl_append, foldl_parseUnaryStep_encodeNat,
-      ih (m :: out), List.reverse_cons, List.append_assoc, List.singleton_append]
-
-/-- Flat integer stream of a Table s before unary encoding. -/
-def tableNums {s : ℕ} (M : Table s) : List ℕ :=
-  s :: (List.finRange s).flatMap (fun p =>
-    (List.finRange 3).flatMap (fun a =>
-      match M p a with
-      | .inl out => [0, out.toNat]
-      | .inr (q, b, dir) => [1, q.val, b.val, dir.toNat]))
-
-lemma encode_eq_flatMap_tableNums {s : ℕ} (M : Table s) :
-    encode M = (tableNums M).flatMap encodeNat := by
-  unfold encode tableNums
-  rw [List.flatMap_cons, List.flatMap_assoc]
-  congr 1
-  refine List.flatMap_congr fun p _ => ?_
-  rw [List.flatMap_assoc]
-  refine List.flatMap_congr fun a _ => ?_
-  cases M p a with
-  | inl out => simp [List.flatMap_cons]
-  | inr val => rcases val with ⟨q, b, dir⟩; simp [List.flatMap_cons, List.append_assoc]
-
-lemma parseUnary_encode {s : ℕ} (M : Table s) :
-    parseUnary ((encode M).map Fin.val) = tableNums M := by
-  unfold parseUnary
-  rw [encode_eq_flatMap_tableNums, foldl_parseUnaryStep_encodeNats, List.append_nil, List.reverse_reverse]
-
-/-- Split the tail of tableNums into a list of transition entries (each [0, out] or [1, q, b, dir]). -/
-def splitEntriesStep (st : ℕ × List ℕ × List (List ℕ)) (x : ℕ) : ℕ × List ℕ × List (List ℕ) :=
-  if st.1 = 0 then
-    if x = 0 then (1, [0], st.2.2) else (3, [1], st.2.2)
-  else if st.1 = 1 then
-    (0, [], (x :: st.2.1).reverse :: st.2.2)
-  else
-    (st.1 - 1, x :: st.2.1, st.2.2)
-
-def splitEntries (ns : List ℕ) : List (List ℕ) :=
-  (ns.foldl splitEntriesStep (0, [], [])).2.2.reverse
-
-lemma primrec_splitEntries : Primrec splitEntries := by
-  unfold splitEntries
-  refine Primrec.list_reverse.comp (Primrec.snd.comp (Primrec.snd.comp ?_))
-  change Primrec (fun ns : List ℕ => ns.foldl splitEntriesStep (0, ([] : List ℕ), ([] : List (List ℕ))))
-  refine Primrec.list_foldl (f := fun ns : List ℕ => ns)
-    (g := fun _ => ((0 : ℕ), ([] : List ℕ), ([] : List (List ℕ))))
-    (h := fun _ sb => splitEntriesStep sb.1 sb.2)
-    Primrec.id (Primrec.const ((0 : ℕ), ([] : List ℕ), ([] : List (List ℕ)))) ?_
-  unfold splitEntriesStep
-  let s1 : Primrec (fun p : List ℕ × (ℕ × List ℕ × List (List ℕ)) × ℕ => p.2.1.1) :=
-    Primrec.fst.comp (Primrec.fst.comp Primrec.snd)
-  let s2 : Primrec (fun p : List ℕ × (ℕ × List ℕ × List (List ℕ)) × ℕ => p.2.1.2.1) :=
-    Primrec.fst.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.snd))
-  let s3 : Primrec (fun p : List ℕ × (ℕ × List ℕ × List (List ℕ)) × ℕ => p.2.1.2.2) :=
-    Primrec.snd.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.snd))
-  let x : Primrec (fun p : List ℕ × (ℕ × List ℕ × List (List ℕ)) × ℕ => p.2.2) :=
-    Primrec.snd.comp Primrec.snd
-  refine Primrec.ite (Primrec.eq.comp s1 (Primrec.const 0))
-    (Primrec.ite (Primrec.eq.comp x (Primrec.const 0))
-      (Primrec.pair (Primrec.const 1) (Primrec.pair (Primrec.const [0]) s3))
-      (Primrec.pair (Primrec.const 3) (Primrec.pair (Primrec.const [1]) s3)))
-    (Primrec.ite (Primrec.eq.comp s1 (Primrec.const 1))
-      (Primrec.pair (Primrec.const 0)
-        (Primrec.pair (Primrec.const [])
-          (Primrec.list_cons.comp (Primrec.list_reverse.comp (Primrec.list_cons.comp x s2)) s3)))
-      (Primrec.pair (Primrec.pred.comp s1)
-        (Primrec.pair (Primrec.list_cons.comp x s2) s3)))
-
-def entryOfCell {s : ℕ} (M : Table s) (p : Fin s) (a : Fin 3) : List ℕ :=
-  match M p a with
-  | .inl out => [0, out.toNat]
-  | .inr (q, b, dir) => [1, q.val, b.val, dir.toNat]
-
-def tableEntries {s : ℕ} (M : Table s) : List (List ℕ) :=
-  (List.finRange s).flatMap fun p => (List.finRange 3).map fun a => entryOfCell M p a
-
-lemma foldl_splitEntriesStep_entry {s : ℕ} (M : Table s) (p : Fin s) (a : Fin 3) (acc : List (List ℕ)) :
-    (entryOfCell M p a).foldl splitEntriesStep (0, [], acc) = (0, [], entryOfCell M p a :: acc) := by
-  unfold entryOfCell
-  cases M p a with
-  | inl out => simp [splitEntriesStep]
-  | inr val => rcases val with ⟨q, b, dir⟩; simp [splitEntriesStep]
-
-lemma foldl_splitEntriesStep_entries (es : List (List ℕ))
-    (hes : ∀ e ∈ es, (∃ out, e = [0, out]) ∨ (∃ q b d, e = [1, q, b, d]))
-    (acc : List (List ℕ)) :
-    es.flatten.foldl splitEntriesStep (0, [], acc) = (0, [], es.reverse ++ acc) := by
-  induction es generalizing acc with
-  | nil => simp
-  | cons e es ih =>
-    rw [List.flatten_cons, List.foldl_append]
-    have he : e.foldl splitEntriesStep (0, [], acc) = (0, [], e :: acc) := by
-      rcases hes e List.mem_cons_self with ⟨out, rfl⟩ | ⟨q, b, d, rfl⟩ <;> simp [splitEntriesStep]
-    rw [he, ih (fun e' h => hes e' (List.mem_cons_of_mem e h)) (e :: acc),
-      List.reverse_cons, List.append_assoc, List.singleton_append]
-
-lemma splitEntries_tableNums_tail {s : ℕ} (M : Table s) :
-    splitEntries (tableNums M).tail = tableEntries M := by
-  unfold splitEntries tableNums tableEntries
-  simp only [List.tail_cons]
-  have hflat : ((List.finRange s).flatMap fun p =>
-      (List.finRange 3).flatMap fun a =>
-        match M p a with
-        | .inl out => [0, out.toNat]
-        | .inr (q, b, dir) => [1, q.val, b.val, dir.toNat]) =
-      ((List.finRange s).flatMap fun p => (List.finRange 3).map fun a => entryOfCell M p a).flatten := by
-    rw [List.flatten_eq_flatMap, List.flatMap_assoc]
-    refine List.flatMap_congr fun p _ => ?_
-    rw [List.flatMap_map]
-    rfl
-  rw [hflat, foldl_splitEntriesStep_entries, List.append_nil, List.reverse_reverse]
-  intro e he
-  rcases List.mem_flatMap.mp he with ⟨p, _, hp⟩
-  rcases List.mem_map.mp hp with ⟨a, _, rfl⟩
-  unfold entryOfCell
-  cases M p a with
-  | inl out => left; exact ⟨out.toNat, rfl⟩
-  | inr val => rcases val with ⟨q, b, dir⟩; right; exact ⟨q.val, b.val, dir.toNat, rfl⟩
-
-lemma tableEntries_getElem? {s : ℕ} (M : Table s) (p : Fin s) (a : Fin 3) :
-    (tableEntries M)[3 * p.val + a.val]? = some (entryOfCell M p a) := by
-  unfold tableEntries
-  have hlen : ∀ (l : List (Fin s)),
-      (l.flatMap fun q => (List.finRange 3).map fun b => entryOfCell M q b).length = 3 * l.length := by
-    intro l; induction l with
-    | nil => simp
-    | cons x xs ih => simp [List.flatMap_cons, ih]; omega
-  have hget : ∀ (l : List (Fin s)) (i : ℕ) (hi : i < l.length) (a : Fin 3),
-      (l.flatMap fun q => (List.finRange 3).map fun b => entryOfCell M q b)[3 * i + a.val]? =
-        some (entryOfCell M (l[i]'hi) a) := by
-    intro l
-    induction l with
-    | nil => intro i hi; simp at hi
-    | cons x xs ih =>
-      intro i hi a
-      rw [List.flatMap_cons]
-      cases i with
-      | zero =>
-        simp only [mul_zero, zero_add, List.getElem_cons_zero]
-        have hlt : a.val < ((List.finRange 3).map fun b => entryOfCell M x b).length := by simp
-        rw [List.getElem?_append_left hlt, List.getElem?_eq_getElem hlt, List.getElem_map, List.getElem_finRange]
-        rfl
-      | succ i' =>
-        have hlen3 : ((List.finRange 3).map fun b => entryOfCell M x b).length = 3 := by simp
-        have hge : ((List.finRange 3).map fun b => entryOfCell M x b).length ≤ 3 * (i' + 1) + a.val := by
-          rw [hlen3]; omega
-        rw [List.getElem?_append_right hge, hlen3]
-        have hsub : 3 * (i' + 1) + a.val - 3 = 3 * i' + a.val := by omega
-        rw [hsub]
-        exact ih i' (by simpa using hi) a
-  have hp_lt : p.val < (List.finRange s).length := by simp
-  rw [hget (List.finRange s) p.val hp_lt a]
-  congr 2
-  exact Fin.ext (by simp)
-
-/-- Shifted-head tape lookup and single simulation step (head position shifted by +t so always in ℕ). -/
-def readTape (tape : List (ℕ × ℕ)) (pos : ℕ) : ℕ :=
-  tape.reverse.foldl (fun acc p => if p.1 = pos then p.2 else acc) 0
-
-lemma readTape_nil (pos : ℕ) : readTape [] pos = 0 := rfl
-
-lemma readTape_cons (pos0 val : ℕ) (tape : List (ℕ × ℕ)) (pos : ℕ) :
-    readTape ((pos0, val) :: tape) pos = if pos0 = pos then val else readTape tape pos := by
-  unfold readTape
-  simp only [List.reverse_cons, List.foldl_append, List.foldl_cons, List.foldl_nil]
-
-lemma primrec_readTape : Primrec₂ readTape := by
-  change Primrec (fun p : List (ℕ × ℕ) × ℕ => readTape p.1 p.2)
-  unfold readTape
-  refine Primrec.list_foldl (f := fun p : List (ℕ × ℕ) × ℕ => p.1.reverse)
-    (g := fun _ => (0 : ℕ)) (h := fun p sb => if sb.2.1 = p.2 then sb.2.2 else sb.1)
-    (Primrec.list_reverse.comp Primrec.fst) (Primrec.const (0 : ℕ)) ?_
-  refine Primrec.ite
-    (Primrec.eq.comp (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)) (Primrec.snd.comp Primrec.fst))
-    (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))
-    (Primrec.fst.comp (Primrec.snd))
-
-/-- Simulation state: (halted, state, shiftedHead, tape). -/
-abbrev SimCfg := Bool × ℕ × ℕ × List (ℕ × ℕ)
-
-def simStep (entries : List (List ℕ)) (cfg : SimCfg) : SimCfg :=
-  if cfg.1 then cfg
-  else
-    let sym := readTape cfg.2.2.2 cfg.2.2.1
-    let e := (entries[3 * cfg.2.1 + sym]?).getD []
-    let tag := (e[0]?).getD 0
-    if tag = 0 then
-      (true, cfg.2.1, cfg.2.2.1, cfg.2.2.2)
-    else
-      let q := (e[1]?).getD 0
-      let b := (e[2]?).getD 0
-      let dir := (e[3]?).getD 0
-      let nextPos := if dir = 1 then cfg.2.2.1 + 1 else cfg.2.2.1 - 1
-      (false, q, nextPos, (cfg.2.2.1, b) :: cfg.2.2.2)
-
-lemma primrec_option_getD {α β : Type*} [Primcodable α] [Primcodable β]
-    {f : α → Option β} {g : α → β} (hf : Primrec f) (hg : Primrec g) :
-    Primrec (fun a => (f a).getD (g a)) := by
-  have heq : (fun a => (f a).getD (g a)) = fun a => Option.casesOn (f a) (g a) (fun b => b) := by
-    ext a; cases f a <;> rfl
-  rw [heq]
-  exact Primrec.option_casesOn hf hg Primrec₂.right
-
-lemma primrec_simStep : Primrec₂ simStep := by
-  unfold simStep
-  let entries : Primrec (fun p : List (List ℕ) × SimCfg => p.1) := Primrec.fst
-  let halted : Primrec (fun p : List (List ℕ) × SimCfg => p.2.1) := Primrec.fst.comp Primrec.snd
-  let st : Primrec (fun p : List (List ℕ) × SimCfg => p.2.2.1) := Primrec.fst.comp (Primrec.snd.comp Primrec.snd)
-  let pos : Primrec (fun p : List (List ℕ) × SimCfg => p.2.2.2.1) :=
-    Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))
-  let tape : Primrec (fun p : List (List ℕ) × SimCfg => p.2.2.2.2) :=
-    Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.snd))
-  let sym : Primrec (fun p : List (List ℕ) × SimCfg => readTape p.2.2.2.2 p.2.2.2.1) :=
-    primrec_readTape.comp tape pos
-  let idx : Primrec (fun p : List (List ℕ) × SimCfg => 3 * p.2.2.1 + readTape p.2.2.2.2 p.2.2.2.1) :=
-    Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 3) st) sym
-  let e : Primrec (fun p : List (List ℕ) × SimCfg => (p.1[3 * p.2.2.1 + readTape p.2.2.2.2 p.2.2.2.1]?).getD []) :=
-    primrec_option_getD (Primrec.list_getElem?.comp entries idx) (Primrec.const [])
-  let getE (k : ℕ) : Primrec (fun p : List (List ℕ) × SimCfg =>
-      (((p.1[3 * p.2.2.1 + readTape p.2.2.2.2 p.2.2.2.1]?).getD [])[k]?).getD 0) :=
-    primrec_option_getD (Primrec.list_getElem?.comp e (Primrec.const k)) (Primrec.const 0)
-  refine Primrec.ite (Primrec.eq.comp halted (Primrec.const true)) Primrec.snd ?_
-  refine Primrec.ite (Primrec.eq.comp (getE 0) (Primrec.const 0))
-    (Primrec.pair (Primrec.const true) (Primrec.pair st (Primrec.pair pos tape))) ?_
-  let nextPos := Primrec.ite (Primrec.eq.comp (getE 3) (Primrec.const 1))
-    (Primrec.succ.comp pos) (Primrec.pred.comp pos)
-  exact Primrec.pair (Primrec.const false)
-    (Primrec.pair (getE 1)
-      (Primrec.pair nextPos (Primrec.list_cons.comp (Primrec.pair pos (getE 2)) tape)))
-
-def simEncoded (code t : ℕ) : Bool :=
-  let entries := splitEntries (parseUnary (decodeFin3 code)).tail
-  ((simStep entries)^[t] (false, 0, t, ([] : List (ℕ × ℕ)))).1
-
-lemma primrec₂_simEncoded : Primrec₂ simEncoded := by
-  unfold simEncoded
-  have hentries : Primrec (fun p : ℕ × ℕ => splitEntries (parseUnary (decodeFin3 p.1)).tail) :=
-    primrec_splitEntries.comp (Primrec.list_tail.comp (primrec_parseUnary.comp (primrec_decodeFin3.comp Primrec.fst)))
-  have hstep2 : Primrec₂ (fun (p : ℕ × ℕ) (cfg : SimCfg) =>
-      simStep (splitEntries (parseUnary (decodeFin3 p.1)).tail) cfg) :=
-    primrec_simStep.comp (hentries.comp Primrec.fst) Primrec.snd
-  have hrec : Primrec (fun p : ℕ × ℕ =>
-      (simStep (splitEntries (parseUnary (decodeFin3 p.1)).tail))^[p.2] (false, 0, p.2, ([] : List (ℕ × ℕ)))) :=
-    Primrec.nat_iterate Primrec.snd
-      (Primrec.pair (Primrec.const false) (Primrec.pair (Primrec.const (0 : ℕ)) (Primrec.pair Primrec.snd (Primrec.const ([] : List (ℕ × ℕ))))))
-      hstep2
-  exact Primrec.fst.comp hrec
-
-/-- Correspondence between simStep iteration and OMA.S_mo_338447.advance iteration. -/
-def CfgMatch {s : ℕ} (offset : ℕ) (sc : SimCfg) : Bool ⊕ Config s → Prop
-  | .inl _ => sc.1 = true
-  | .inr c =>
-      sc.1 = false ∧ sc.2.1 = c.state.val ∧ (sc.2.2.1 : ℤ) = c.head + offset ∧
-      ∀ z : ℤ, (c.tape z).val = if 0 ≤ z + offset then readTape sc.2.2.2 (z + offset).toNat else 0
-
-lemma simStep_match {s : ℕ} (M : Table s) (offset : ℕ) (sc : SimCfg) (mc : Bool ⊕ Config s)
-    (hm : CfgMatch offset sc mc)
-    (hpos_ge : ∀ c : Config s, mc = .inr c → 1 ≤ sc.2.2.1) :
-    CfgMatch offset (simStep (tableEntries M) sc) (advance M mc) := by
-  cases mc with
-  | inl out =>
-    simp only [CfgMatch] at hm
-    simp [advance, simStep, hm, CfgMatch]
-  | inr c =>
-    rcases hm with ⟨hhalted, hst, hhead, htape⟩
-    have hpos1 : 1 ≤ sc.2.2.1 := hpos_ge c rfl
-    have hnn : 0 ≤ c.head + (offset : ℤ) := by omega
-    have htoNat : (c.head + (offset : ℤ)).toNat = sc.2.2.1 := by omega
-    have hsym : readTape sc.2.2.2 sc.2.2.1 = (c.tape c.head).val := by
-      have h1 := htape c.head
-      rw [if_pos hnn, htoNat] at h1
-      exact h1.symm
-    have hidx : (tableEntries M)[3 * sc.2.1 + readTape sc.2.2.2 sc.2.2.1]? =
-        some (entryOfCell M c.state (c.tape c.head)) := by
-      rw [hst, hsym]
-      exact tableEntries_getElem? M c.state (c.tape c.head)
-    simp only [advance, writeStep, simStep, hhalted, Bool.false_eq_true, ↓reduceIte, hidx,
-      Option.getD_some]
-    unfold entryOfCell
-    cases hM : M c.state (c.tape c.head) with
-    | inl out =>
-      simp [CfgMatch]
-    | inr val =>
-      rcases val with ⟨q, b, dir⟩
-      simp only [List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some,
-        one_ne_zero, ↓reduceIte, CfgMatch, true_and]
-      refine ⟨?_, ?_⟩
-      · cases dir <;> simp <;> omega
-      · intro z
-        by_cases hzh : z = c.head
-        · subst hzh
-          rw [if_pos rfl, if_pos hnn, htoNat, readTape_cons, if_pos rfl]
-        · rw [if_neg hzh]
-          by_cases hznn : 0 ≤ z + (offset : ℤ)
-          · rw [if_pos hznn, readTape_cons]
-            have hne : sc.2.2.1 ≠ (z + (offset : ℤ)).toNat := by omega
-            rw [if_neg hne]
-            have h1 := htape z
-            rw [if_pos hznn] at h1
-            exact h1
-          · rw [if_neg hznn]
-            have h1 := htape z
-            rw [if_neg hznn] at h1
-            exact h1
-
-lemma head_bound_advance {s : ℕ} (hs : 0 < s) (M : Table s) (k : ℕ) :
-    ∀ c : Config s, (advance M)^[k] (.inr (starts hs [])) = .inr c →
-      -(k : ℤ) ≤ c.head ∧ c.head ≤ (k : ℤ) := by
-  induction k with
+theorem finish_residual (P : Jump Q) (e : Q × Fin 15 ≃ Fin m) (q : Q) (t : Tape) (b : Bool)
+    (c : ℕ) {z d : ℤ} (hd : -7 ≤ d ∧ d ≤ 7) (hc : - (c:ℤ) ≤ d ∧ d ≤ c)
+    (h : Finish (jumpTable P e) (e (q,slot 0)) t (z+d) b) :
+    Finish (jumpTable P e) (e (q,slot d)) t z b := by
+  induction c generalizing z d with
   | zero =>
-    intro c hc
-    simp only [Function.iterate_zero_apply, Sum.inr.injEq] at hc
-    subst hc
-    simp [starts]
-  | succ k ih =>
-    intro c hc
-    rw [Function.iterate_succ_apply'] at hc
-    cases hprev : (advance M)^[k] (.inr (starts hs [])) with
-    | inl out => rw [hprev] at hc; simp [advance] at hc
-    | inr c0 =>
-      rw [hprev] at hc
-      have hbd := ih c0 hprev
-      simp only [advance, writeStep] at hc
-      cases hM : M c0.state (c0.tape c0.head) with
-      | inl out => rw [hM] at hc; cases hc
-      | inr val =>
-        rcases val with ⟨q, b, dir⟩
-        rw [hM] at hc
-        simp only [Sum.inr.injEq] at hc
-        subst hc
-        cases dir <;> simp <;> omega
+    have : d=0 := by omega
+    simpa [this] using h
+  | succ c ih =>
+    by_cases h0 : d=0
+    · simpa [h0] using h
+    have he : jumpTable P e (e (q,slot d)) (t z) =
+        .inr (e (q,slot (nextDist d)),t z,right d) := by
+      simp [jumpTable,dist_slot hd,h0]
+    apply Finish.step he
+    rw [put_read]
+    apply ih (nextDist_small hd)
+    · simp only [nextDist,shift,right,decide_eq_true_eq]
+      split <;> omega
+    · rwa [show z+shift (right d)+nextDist d = z+d by unfold nextDist; ring]
 
-lemma simEncoded_encode_iff {s : ℕ} (hs : 0 < s) (M : Table s) (t : ℕ) :
-    simEncoded (binOfList (encode M)) t = true ↔
-      ∃ out : Bool, (advance M)^[t] (.inr (starts hs [])) = .inl out := by
-  unfold simEncoded
-  rw [decodeFin3_binOfList (encode M) (encode_no_zero M), parseUnary_encode, splitEntries_tableNums_tail]
-  have hrec : ∀ k, k ≤ t →
-      CfgMatch t ((simStep (tableEntries M))^[k] (false, 0, t, ([] : List (ℕ × ℕ))))
-        ((advance M)^[k] (.inr (starts hs []))) := by
-    intro k hk
-    induction k with
-    | zero =>
-      simp only [Function.iterate_zero_apply, CfgMatch, starts, zero_add]
-      refine ⟨trivial, trivial, trivial, fun z => ?_⟩
-      by_cases h0 : 0 ≤ z
-      · simp [h0, readTape_nil]
-      · simp [h0, readTape_nil]
-    | succ k ih =>
-      have hprev := ih (Nat.le_of_succ_le hk)
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      refine simStep_match M t _ _ hprev fun c hc => ?_
-      have hbd := head_bound_advance hs M k c hc
-      have hhead : (((simStep (tableEntries M))^[k] (false, 0, t, ([] : List (ℕ × ℕ)))).2.2.1 : ℤ) =
-          c.head + t := by
-        rw [hc] at hprev; exact hprev.2.2.1
-      omega
-  have hfin := hrec t le_rfl
-  cases h : (advance M)^[t] (.inr (starts hs [])) with
-  | inl out =>
-    rw [h] at hfin
-    simp only [CfgMatch] at hfin
-    exact ⟨fun _ => ⟨out, rfl⟩, fun _ => hfin⟩
-  | inr c =>
-    rw [h] at hfin
-    simp only [CfgMatch] at hfin
-    exact ⟨fun ht => (by rw [hfin.1] at ht; cases ht), fun ⟨_, heq⟩ => (by cases heq)⟩
+theorem finish_jump (P : Jump Q) (e : Q × Fin 15 ≃ Fin m)
+    {q t z b} (h : Path P q t z b) :
+    Finish (jumpTable P e) (e (q,slot 0)) t z b := by
+  induction h with
+  | stop h => exact Finish.ret (by simp [jumpTable,h])
+  | @move q t z b q' a d h hd _ ih =>
+    have he : jumpTable P e (e (q,slot 0)) (t z) =
+        .inr (e (q',slot (nextDist d)),a,right d) := by
+      simp [jumpTable,h]
+    refine Finish.step he (finish_residual P e _ _ _ 7 (nextDist_small hd)
+      (by have := nextDist_small hd; omega) ?_)
+    rwa [show z+shift (right d)+nextDist d = z+d by unfold nextDist; ring]
 
-/-- Variant of simEncoded that reverses the decoded Fin 3 list first, so that
-    `binOfList l.reverse` decodes directly to `l`. -/
-def simEncodedRev (code t : ℕ) : Bool :=
-  let entries := splitEntries (parseUnary (decodeFin3 code).reverse).tail
-  ((simStep entries)^[t] (false, 0, t, ([] : List (ℕ × ℕ)))).1
+theorem jump_compile [Fintype Q] (P : Jump Q) (q : Q) :
+    ∃ m, ∃ hm : 0 < m, ∃ D : Table m, m = Fintype.card Q * 15 ∧
+      ∀ (w : List Letter) (b : Bool), Path P q (inputTape w) (-1) b → Returns hm D w b := by
+  let f := Fintype.equivFin (Q × Fin 15)
+  let m := Fintype.card (Q × Fin 15)
+  have hm : 0 < m := Fintype.card_pos_iff.mpr ⟨q,slot 0⟩
+  let z : Fin m := ⟨0,hm⟩
+  let e := f.trans (Equiv.swap (f (q,slot (-1))) z)
+  have he : e (q,slot (-1)) = z := by simp [e]
+  refine ⟨m,hm,jumpTable P e,by simp [m],?_⟩
+  intro w b h
+  change Finish _ z (inputTape w) 0 b
+  rw [←he]
+  apply finish_residual P e _ _ _ 1 (by norm_num) (by norm_num)
+  rw [zero_add]
+  exact finish_jump _ _ h
 
-lemma primrec₂_simEncodedRev : Primrec₂ simEncodedRev := by
-  have hdec : Primrec (fun c => (decodeFin3 c).reverse) :=
-    Primrec.list_reverse.comp primrec_decodeFin3
-  have hentries : Primrec (fun c => splitEntries (parseUnary (decodeFin3 c).reverse).tail) :=
-    primrec_splitEntries.comp (Primrec.list_tail.comp (primrec_parseUnary.comp hdec))
-  have hstep2 : Primrec₂ (fun (p : ℕ × ℕ) (sc : SimCfg) =>
-      simStep (splitEntries (parseUnary (decodeFin3 p.1).reverse).tail) sc) :=
-    primrec_simStep.comp (hentries.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd
-  have hrec : Primrec (fun p : ℕ × ℕ =>
-      (simStep (splitEntries (parseUnary (decodeFin3 p.1).reverse).tail))^[p.2]
-        (false, 0, p.2, ([] : List (ℕ × ℕ)))) :=
-    Primrec.nat_iterate Primrec.snd
-      (Primrec.pair (Primrec.const false)
-        (Primrec.pair (Primrec.const (0 : ℕ)) (Primrec.pair Primrec.snd (Primrec.const ([] : List (ℕ × ℕ))))))
-      hstep2
-  exact Primrec.fst.comp hrec
+end
 
-lemma simEncodedRev_encode_iff {s : ℕ} (hs : 0 < s) (M : Table s) (t : ℕ) :
-    simEncodedRev (binOfList (encode M).reverse) t = true ↔
-      ∃ out : Bool, (advance M)^[t] (.inr (starts hs [])) = .inl out := by
-  have hrev_nz : ∀ a ∈ (encode M).reverse, a ≠ 0 := by
-    intro a ha
-    exact encode_no_zero M a (List.mem_reverse.mp ha)
-  have hEq : simEncodedRev (binOfList (encode M).reverse) t = simEncoded (binOfList (encode M)) t := by
-    unfold simEncodedRev simEncoded
-    rw [decodeFin3_binOfList (encode M).reverse hrev_nz, List.map_reverse, List.reverse_reverse,
-      decodeFin3_binOfList (encode M) (encode_no_zero M)]
-  rw [hEq]
-  exact simEncoded_encode_iff hs M t
+/-! ## Disjoint stack addresses and initial alignment -/
+section
 
-/-- The fixed partial recursive decider function:
-    given (codeMRev, codeStar), find first t where M* halts in t steps, then return 1 iff M halts in t steps. -/
-def deciderFn (codeMRev codeStar : ℕ) : Part ℕ :=
-  (Nat.rfind (fun t => Part.some (simEncoded codeStar t))).map
-    (fun t => if simEncodedRev codeMRev t then 1 else 0)
-
-lemma partrec₂_deciderFn : Partrec₂ deciderFn := by
-  have hr : Partrec (fun p : ℕ × ℕ => Nat.rfind (fun t => Part.some (simEncoded p.2 t))) :=
-    Partrec.rfind (primrec₂_simEncoded.comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to_comp.partrec
-  have hm : Primrec₂ (fun (p : ℕ × ℕ) (t : ℕ) => if simEncodedRev p.1 t then (1 : ℕ) else 0) :=
-    Primrec.ite (Primrec.eq.comp (primrec₂_simEncodedRev.comp (Primrec.fst.comp Primrec.fst) Primrec.snd) (Primrec.const true))
-      (Primrec.const 1) (Primrec.const 0)
-  have hb : Partrec (fun p : ℕ × ℕ =>
-      (Nat.rfind (fun t => Part.some (simEncoded p.2 t))).bind (fun t => Part.some (if simEncodedRev p.1 t then (1 : ℕ) else 0))) :=
-    hr.bind hm.to_comp.partrec
-  exact hb.of_eq fun p => by
-    ext x
-    simp only [deciderFn, Part.mem_bind_iff, Part.mem_some_iff, Part.mem_map_iff]
-    constructor <;> rintro ⟨a, ha, h⟩ <;> exact ⟨a, ha, h.symm⟩
-
-lemma exists_decider_code :
-    ∃ c : Turing.ToPartrec.Code, ∀ codeMRev codeStar : ℕ,
-      c.eval [codeMRev, codeStar] = (fun x => [x]) <$> deciderFn codeMRev codeStar := by
-  have hp' : @Nat.Partrec' 2 (fun v => deciderFn v.head v.tail.head) :=
-    Nat.Partrec'.part_iff₂.mpr partrec₂_deciderFn
-  obtain ⟨c, hc⟩ := Turing.ToPartrec.Code.exists_code hp'
-  refine ⟨c, fun codeMRev codeStar => ?_⟩
-  have h := hc ⟨[codeMRev, codeStar], rfl⟩
-  simpa [List.Vector.toList, List.Vector.head, List.Vector.tail, pure] using h
-
-/-! ### Section 2: Compiling the fixed ToPartrec.Code to a fixed finite-state TM0 over Bool -/
-
-open Turing in
-lemma listBlank_append_nth_left {Γ : Type*} [Inhabited Γ] (l : List Γ) (L : ListBlank Γ)
-    {n : ℕ} (hn : n < l.length) :
-    (ListBlank.append l L).nth n = l[n] := by
-  induction l generalizing n with
-  | nil => simp at hn
-  | cons a l ih =>
-    cases n with
-    | zero => simp [ListBlank.append]
-    | succ n =>
-      simp only [ListBlank.append, ListBlank.nth_succ, ListBlank.tail_cons, List.getElem_cons_succ]
-      exact ih (by simpa using hn)
-
-open Turing in
-lemma listBlank_append_nth_right {Γ : Type*} [Inhabited Γ] (l : List Γ) (L : ListBlank Γ)
-    (n : ℕ) :
-    (ListBlank.append l L).nth (l.length + n) = L.nth n := by
-  induction l with
-  | nil => simp [ListBlank.append]
-  | cons a l ih =>
-    simp only [List.length_cons, Nat.succ_add, ListBlank.append, ListBlank.nth_succ, ListBlank.tail_cons]
-    exact ih
-
-open Turing in
-lemma listBlank_flatMap_nth_block {Γ : Type*} [Inhabited Γ] {b : ℕ}
-    (enc : Γ → List.Vector Bool b) (enc0 : enc default = List.Vector.replicate b false)
-    (L : ListBlank Γ) (k : ℕ) (j : Fin b) :
-    (L.flatMap (fun x => (enc x).toList) ⟨b, by
-      simp only [enc0, List.Vector.replicate, Bool.default_bool, List.Vector.toList_mk]⟩).nth
-      (k * b + j.val) = (enc (L.nth k)).get j := by
-  induction k generalizing L with
-  | zero =>
-    obtain ⟨a, L', rfl⟩ := L.exists_cons
-    simp only [zero_mul, zero_add, ListBlank.cons_flatMap, ListBlank.nth_zero, ListBlank.head_cons]
-    have hlen : (enc a).toList.length = b := (enc a).2
-    rw [listBlank_append_nth_left _ _ (by omega)]
-    rw [List.Vector.get_eq_get_toList]
-    rfl
-  | succ k ih =>
-    obtain ⟨a, L', rfl⟩ := L.exists_cons
-    simp only [ListBlank.cons_flatMap, ListBlank.nth_succ, ListBlank.tail_cons]
-    have hlen : (enc a).toList.length = b := (enc a).2
-    have hidx : (k + 1) * b + j.val = (enc a).toList.length + (k * b + j.val) := by
-      rw [hlen]; ring
-    rw [hidx, listBlank_append_nth_right]
-    exact ih L'
-
-open Turing in
-lemma trTape_mk1 {Γ : Type*} [Inhabited Γ] {b : ℕ}
-    (enc : Γ → List.Vector Bool b) (enc0 : enc default = List.Vector.replicate b false)
-    (l : List Γ) :
-    TM1to1.trTape enc0 (Tape.mk₁ l) = Tape.mk₁ (l.flatMap fun a => (enc a).toList) := by
-  have hmk : Tape.mk₁ l = Tape.mk' (∅ : ListBlank Γ) (ListBlank.mk l) := rfl
-  have hmk2 : Tape.mk₁ (l.flatMap fun a => (enc a).toList) =
-      Tape.mk' (∅ : ListBlank Bool) (ListBlank.mk (l.flatMap fun a => (enc a).toList)) := rfl
-  rw [hmk, hmk2, TM1to1.trTape_mk', TM1to1.trTape', ListBlank.flatMap_mk]
-  congr 1
-
-/-- Step relation for a compressed Fin K0 TM0 machine over Bool. -/
-def tm0StepFin {K₀ : ℕ} (M₀ : Fin K₀ → Bool → Option (Fin K₀ × Turing.TM0.Stmt Bool))
-    (cfg : Fin K₀ × Turing.Tape Bool) : Option (Fin K₀ × Turing.Tape Bool) :=
-  (M₀ cfg.1 cfg.2.1).map fun ⟨q', s⟩ =>
-    ⟨q', match s with
-      | Turing.TM0.Stmt.move d => cfg.2.move d
-      | Turing.TM0.Stmt.write a => cfg.2.write a⟩
-
-def mkΓ1 {K : Type*} {Γ : K → Type*} [DecidableEq K] (k : K) (bot : Bool) (a : Γ k) :
-    Turing.TM2to1.Γ' K Γ :=
-  (bot, Function.update (fun _ => none) k (some a))
-
-lemma tm2to1_trInit_cons {K : Type*} {Γ : K → Type*} [DecidableEq K] (k : K) (L : List (Γ k))
-    (a : Γ k) (t : List (Γ k)) (h : L.reverse = a :: t) :
-    Turing.TM2to1.trInit k L = mkΓ1 k true a :: t.map (mkΓ1 k false) := by
-  unfold Turing.TM2to1.trInit mkΓ1
-  rw [h]
-  rfl
-
-lemma tm1_to_tm1_bool_eval {Γ Λ σ : Type*} [Inhabited Γ] [Inhabited Λ] [Inhabited σ]
-    {b : ℕ} (enc : Γ → List.Vector Bool b) (dec : List.Vector Bool b → Γ)
-    (enc0 : enc default = List.Vector.replicate b false) (encdec : ∀ a, dec (enc a) = a)
-    (M₁ : Λ → Turing.TM1.Stmt Γ Λ σ) (L : List Γ) (c₁ : Turing.TM1.Cfg Γ Λ σ)
-    (hc₁ : c₁ ∈ StateTransition.eval (Turing.TM1.step M₁) (Turing.TM1.init L)) :
-    Turing.TM1to1.trCfg enc enc0 c₁ ∈
-      StateTransition.eval (Turing.TM1.step (Turing.TM1to1.tr enc dec M₁))
-        (Turing.TM1.init (L.flatMap fun x => (enc x).toList)) := by
-  have htr := StateTransition.tr_eval (Turing.TM1to1.tr_respects dec M₁ encdec)
-    (a₁ := Turing.TM1.init L) (b₁ := c₁)
-    (a₂ := Turing.TM1to1.trCfg enc enc0 (Turing.TM1.init L)) rfl hc₁
-  obtain ⟨c₂, hc₂_eq, hc₂_mem⟩ := htr
-  rw [hc₂_eq]
-  have hinit2 : Turing.TM1to1.trCfg enc enc0 (Turing.TM1.init L) =
-      Turing.TM1.init (Λ := Turing.TM1to1.Λ' Γ Λ σ) (σ := σ) (L.flatMap fun x => (enc x).toList) := by
-    dsimp only [Turing.TM1to1.trCfg, Turing.TM1.init]
-    congr 1
-    exact trTape_mk1 enc enc0 L
-  rwa [← hinit2]
-
-lemma tm1_bool_to_tm0_fin {Λ σ : Type*} [Inhabited Λ] [Inhabited σ] [Fintype σ]
-    (M₂ : Λ → Turing.TM1.Stmt Bool Λ σ) {S₂ : Finset Λ} (hS₂ : Turing.TM1.Supports M₂ S₂) :
-    ∃ (K₀ : ℕ) (_ : 0 < K₀) (start₀ : Fin K₀)
-      (M₀ : Fin K₀ → Bool → Option (Fin K₀ × Turing.TM0.Stmt Bool)),
-      ∀ (L : List Bool) (c₂ : Turing.TM1.Cfg Bool Λ σ),
-        c₂ ∈ StateTransition.eval (Turing.TM1.step M₂) (Turing.TM1.init L) →
-        ∃ q_end : Fin K₀,
-          tm0StepFin M₀ (q_end, c₂.Tape) = none ∧
-          Relation.ReflTransGen (fun x y => y ∈ tm0StepFin M₀ x)
-            (start₀, Turing.Tape.mk₁ L) (q_end, c₂.Tape) := by
-  classical
-  let M₃ := Turing.TM1to0.tr M₂
-  let S₃ := Turing.TM1to0.trStmts M₂ S₂
-  have hS₃ : Turing.TM0.Supports M₃ ↑S₃ := Turing.TM1to0.tr_supports M₂ hS₂
-  let K₀ := S₃.card
-  have hK₀_pos : 0 < K₀ := Finset.card_pos.mpr ⟨default, hS₃.1⟩
-  let eS : {q // q ∈ S₃} ≃ Fin K₀ :=
-    (Fintype.equivFin {q // q ∈ S₃}).trans (finCongr (Fintype.card_coe S₃))
-  let start₀ : Fin K₀ := eS ⟨default, hS₃.1⟩
-  let M₀ : Fin K₀ → Bool → Option (Fin K₀ × Turing.TM0.Stmt Bool) := fun i a =>
-    match h : M₃ (eS.symm i).1 a with
-    | none => none
-    | some (q', s) => some (eS ⟨q', hS₃.2 h (eS.symm i).2⟩, s)
-  refine ⟨K₀, hK₀_pos, start₀, M₀, fun L c₂ hc₂ => ?_⟩
-  have hinit3 : Turing.TM1to0.trCfg M₂ (Turing.TM1.init L) = Turing.TM0.init L := rfl
-  have htr := StateTransition.tr_eval (Turing.TM1to0.tr_respects M₂)
-    (a₁ := Turing.TM1.init L) (b₁ := c₂) (a₂ := Turing.TM0.init L) hinit3 hc₂
-  obtain ⟨c₃, hc₃_eq, hc₃_mem⟩ := htr
-  obtain ⟨hreach₃, hhalt₃⟩ := StateTransition.mem_eval.mp hc₃_mem
-  have hlift : ∀ c_a c_b : Turing.TM0.Cfg Bool _,
-      Relation.ReflTransGen (fun x y => y ∈ Turing.TM0.step M₃ x) c_a c_b →
-      ∀ (ha : c_a.q ∈ S₃),
-        ∃ (hb : c_b.q ∈ S₃),
-          Relation.ReflTransGen (fun x y => y ∈ tm0StepFin M₀ x)
-            (eS ⟨c_a.q, ha⟩, c_a.Tape) (eS ⟨c_b.q, hb⟩, c_b.Tape) := by
-    intro c_a c_b hrt
-    induction hrt with
-    | refl => intro ha; exact ⟨ha, Relation.ReflTransGen.refl⟩
-    | @tail c_m c_n _ hstep ih =>
-      intro ha
-      obtain ⟨hmid, hrt_mid⟩ := ih ha
-      have hnext_mem : c_n.q ∈ S₃ := Turing.TM0.step_supports M₃ hS₃ hstep hmid
-      refine ⟨hnext_mem, Relation.ReflTransGen.tail hrt_mid ?_⟩
-      simp only [Turing.TM0.step, Option.mem_def, Option.map_eq_some_iff] at hstep
-      rcases hstep with ⟨⟨q', s⟩, hM₃, hcfg_eq⟩
-      subst hcfg_eq
-      have h1 : (eS.symm (eS ⟨c_m.q, hmid⟩)).1 = c_m.q := by simp
-      simp only [tm0StepFin, M₀, Option.mem_def]
-      split
-      · rename_i hnone
-        rw [h1, hM₃] at hnone; cases hnone
-      · rename_i q1 s1 hsome
-        rw [h1, hM₃] at hsome
-        injection hsome with hpair
-        cases hpair
-        simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq]
-        cases s <;> exact ⟨trivial, rfl⟩
-  obtain ⟨hend_mem, hreach₀⟩ := hlift _ _ hreach₃ hS₃.1
-  have hT_eq : c₃.Tape = c₂.Tape := by rw [← hc₃_eq]; rfl
-  have hhalt₀ : tm0StepFin M₀ (eS ⟨c₃.q, hend_mem⟩, c₂.Tape) = none := by
-    rw [← hT_eq]
-    simp only [Turing.TM0.step, Option.map_eq_none_iff] at hhalt₃
-    have h1 : (eS.symm (eS ⟨c₃.q, hend_mem⟩)).1 = c₃.q := by simp
-    simp only [tm0StepFin, M₀]
-    split
-    · rfl
-    · rename_i q1 s1 hsome
-      dsimp only [M₃] at hsome
-      rw [h1, hhalt₃] at hsome; cases hsome
-  refine ⟨eS ⟨c₃.q, hend_mem⟩, hhalt₀, ?_⟩
-  simpa only [hT_eq, Turing.TM0.init, start₀] using hreach₀
-
-lemma tm1_to_tm0_fin {Γ Λ σ : Type*} [Inhabited Γ] [Fintype Γ] [Inhabited Λ] [Inhabited σ] [Fintype σ]
-    {b : ℕ} (enc : Γ → List.Vector Bool b) (dec : List.Vector Bool b → Γ)
-    (enc0 : enc default = List.Vector.replicate b false) (encdec : ∀ a, dec (enc a) = a)
-    (M₁ : Λ → Turing.TM1.Stmt Γ Λ σ) {S₁ : Finset Λ} (hS₁ : Turing.TM1.Supports M₁ S₁) :
-    ∃ (K₀ : ℕ) (_ : 0 < K₀) (start₀ : Fin K₀)
-      (M₀ : Fin K₀ → Bool → Option (Fin K₀ × Turing.TM0.Stmt Bool)),
-      ∀ (L : List Γ) (c₁ : Turing.TM1.Cfg Γ Λ σ),
-        c₁ ∈ StateTransition.eval (Turing.TM1.step M₁) (Turing.TM1.init L) →
-        ∃ q_end : Fin K₀,
-          tm0StepFin M₀ (q_end, (Turing.TM1to1.trCfg enc enc0 c₁).Tape) = none ∧
-          Relation.ReflTransGen (fun x y => y ∈ tm0StepFin M₀ x)
-            (start₀, Turing.Tape.mk₁ (L.flatMap fun x => (enc x).toList))
-            (q_end, (Turing.TM1to1.trCfg enc enc0 c₁).Tape) := by
-  have hS₂ : Turing.TM1.Supports (Turing.TM1to1.tr enc dec M₁) (Turing.TM1to1.trSupp M₁ S₁) :=
-    Turing.TM1to1.tr_supports enc dec M₁ hS₁
-  obtain ⟨K₀, hK₀_pos, start₀, M₀, hM₀_eval⟩ := tm1_bool_to_tm0_fin (Turing.TM1to1.tr enc dec M₁) hS₂
-  refine ⟨K₀, hK₀_pos, start₀, M₀, fun L c₁ hc₁ => ?_⟩
-  exact hM₀_eval (L.flatMap fun x => (enc x).toList) (Turing.TM1to1.trCfg enc enc0 c₁)
-    (tm1_to_tm1_bool_eval enc dec enc0 encdec M₁ L c₁ hc₁)
-
-open Turing in
-lemma trTape_right0 {Γ : Type*} [Inhabited Γ] {b : ℕ}
-    (enc : Γ → List.Vector Bool b) (enc0 : enc default = List.Vector.replicate b false)
-    (T : Tape Γ) :
-    (TM1to1.trTape enc0 T).right₀ =
-      T.right₀.flatMap (fun x => (enc x).toList) ⟨b, by
-        simp only [enc0, List.Vector.replicate, Bool.default_bool, List.Vector.toList_mk]⟩ := by
-  have hmk : T = Tape.mk' T.left T.right₀ := by
-    rcases T with ⟨a, L, R⟩
-    simp [Tape.mk', Tape.right₀]
-  conv_lhs => rw [hmk]
-  rw [TM1to1.trTape_mk', TM1to1.trTape']
-  simp [Tape.mk', Tape.right₀]
-
-lemma exists_fixed_tm0_decider :
-    ∃ (b K₀ : ℕ) (_ : 0 < b) (_ : 0 < K₀)
-      (start₀ : Fin K₀)
-      (M₀ : Fin K₀ → Bool → Option (Fin K₀ × Turing.TM0.Stmt Bool))
-      (readOut : List.Vector Bool b → Bool)
-      (b0 b1 bHead bCons bBit1 : List Bool),
-      b0.length = b ∧ b1.length = b ∧ bHead.length = b ∧ bCons.length = b ∧ bBit1.length = b ∧
-      ∀ (l_in l_star : List (Fin 3)) (ans : ℕ),
-        ans ∈ deciderFn (binOfList l_in.reverse) (binOfList l_star) →
-        (ans = 0 ∨ ans = 1) →
-        let prefBits : List Bool :=
-          bHead ++ ((Turing.PartrecToTM2.trNat (binOfList l_star)).reverse.flatMap
-            (fun g => match g with
-              | Turing.PartrecToTM2.Γ'.bit1 => b1
-              | _ => b0)) ++ bCons ++ bBit1
-        let inBits : List Bool :=
-          l_in.flatMap (fun a => if a = 2 then b1 else b0)
-        ∃ (q_end : Fin K₀) (T_end : Turing.Tape Bool),
-          tm0StepFin M₀ (q_end, T_end) = none ∧
-          Relation.ReflTransGen (fun c₁ c₂ => c₂ ∈ tm0StepFin M₀ c₁)
-            (start₀, Turing.Tape.mk₁ (prefBits ++ inBits)) (q_end, T_end) ∧
-          readOut (List.Vector.ofFn fun j : Fin b => T_end.right₀.nth (b + j.val)) = decide (ans = 1) := by
-  classical
-  obtain ⟨c, hc⟩ := exists_decider_code
-  let _instΛ : Inhabited Turing.PartrecToTM2.Λ' :=
-    ⟨Turing.PartrecToTM2.trNormal c Turing.PartrecToTM2.Cont'.halt⟩
-  let _instK : Fintype Turing.PartrecToTM2.K' :=
-    ⟨{.main, .rev, .aux, .stack}, fun x => by cases x <;> simp⟩
-  -- Stage 2.1: TM2 -> TM1
-  let M_tm2 := Turing.PartrecToTM2.tr
-  let S_tm2 := Turing.PartrecToTM2.codeSupp c Turing.PartrecToTM2.Cont'.halt
-  have hS_tm2 : Turing.TM2.Supports M_tm2 S_tm2 :=
-    Turing.PartrecToTM2.tr_supports c Turing.PartrecToTM2.Cont'.halt
-  let M₁ := Turing.TM2to1.tr M_tm2
-  let S₁ := Turing.TM2to1.trSupp M_tm2 S_tm2
-  have hS₁ : Turing.TM1.Supports M₁ S₁ := Turing.TM2to1.tr_supports M_tm2 hS_tm2
-  -- Stage 2.2-2.4: TM1 -> compressed Fin K₀ TM0 over Bool
-  obtain ⟨b, enc, dec, enc0, encdec⟩ :=
-    Turing.TM1to1.exists_enc_dec (Γ := Turing.TM2to1.Γ' Turing.PartrecToTM2.K' (fun _ => Turing.PartrecToTM2.Γ'))
-  have hb_pos : 0 < b := by
-    by_contra hb0
-    have h0 : b = 0 := by omega
-    subst h0
-    have hne : (true, fun _ : Turing.PartrecToTM2.K' => (none : Option Turing.PartrecToTM2.Γ')) ≠
-        (false, fun _ : Turing.PartrecToTM2.K' => (none : Option Turing.PartrecToTM2.Γ')) := by simp
-    have heq : enc (true, fun _ => none) = enc (false, fun _ => none) := Subsingleton.elim _ _
-    have h1 := congrArg dec heq
-    exact hne ((encdec (true, fun _ => none)).symm.trans (h1.trans (encdec (false, fun _ => none))))
-  obtain ⟨K₀, hK₀_pos, start₀, M₀, hM₀_eval⟩ := tm1_to_tm0_fin enc dec enc0 encdec M₁ hS₁
-  -- Fixed encodings of the key Γ₁ symbols
-  let mkSym (bot : Bool) (g : Turing.PartrecToTM2.Γ') :
-      Turing.TM2to1.Γ' Turing.PartrecToTM2.K' (fun _ => Turing.PartrecToTM2.Γ') :=
-    (bot, Function.update (fun _ => none) Turing.PartrecToTM2.K'.main (some g))
-  let b0 : List Bool := (enc (mkSym false Turing.PartrecToTM2.Γ'.bit0)).toList
-  let b1 : List Bool := (enc (mkSym false Turing.PartrecToTM2.Γ'.bit1)).toList
-  let bHead : List Bool := (enc (mkSym true Turing.PartrecToTM2.Γ'.cons)).toList
-  let bCons : List Bool := (enc (mkSym false Turing.PartrecToTM2.Γ'.cons)).toList
-  let bBit1 : List Bool := (enc (mkSym false Turing.PartrecToTM2.Γ'.bit1)).toList
-  let readOut : List.Vector Bool b → Bool := fun v =>
-    decide ((dec v).2 Turing.PartrecToTM2.K'.main = some Turing.PartrecToTM2.Γ'.bit1)
-  refine ⟨b, K₀, hb_pos, hK₀_pos, start₀, M₀, readOut, b0, b1, bHead, bCons, bBit1,
-    (enc _).2, (enc _).2, (enc _).2, (enc _).2, (enc _).2, ?_⟩
-  intro l_in l_star ans hans hans01
-  -- Show the input list equals the compiled TM1to1.trTape of TM2to1.trInit
-  obtain ⟨L_tm2, hL_tm2⟩ : ∃ L : List Turing.PartrecToTM2.Γ',
-      L = Turing.PartrecToTM2.trList [binOfList l_in.reverse, binOfList l_star] := ⟨_, rfl⟩
-  have hL_rev : L_tm2.reverse =
-      Turing.PartrecToTM2.Γ'.cons ::
-        ((Turing.PartrecToTM2.trNat (binOfList l_star)).reverse ++
-          [Turing.PartrecToTM2.Γ'.cons, Turing.PartrecToTM2.Γ'.bit1] ++
-          l_in.map (fun a => if a = 2 then Turing.PartrecToTM2.Γ'.bit1 else Turing.PartrecToTM2.Γ'.bit0)) := by
-    rw [hL_tm2]
-    have htl : Turing.PartrecToTM2.trList [binOfList l_in.reverse, binOfList l_star] =
-        Turing.PartrecToTM2.trNat (binOfList l_in.reverse) ++ [Turing.PartrecToTM2.Γ'.cons] ++
-        Turing.PartrecToTM2.trNat (binOfList l_star) ++ [Turing.PartrecToTM2.Γ'.cons] := by
-      simp [Turing.PartrecToTM2.trList]
-    rw [htl, trNat_binOfList l_in.reverse]
-    simp [List.append_assoc]
-  have htrInit_eq : (Turing.TM2to1.trInit Turing.PartrecToTM2.K'.main L_tm2).flatMap (fun x => (enc x).toList) =
-      (bHead ++ ((Turing.PartrecToTM2.trNat (binOfList l_star)).reverse.flatMap
-        (fun g => match g with
-          | Turing.PartrecToTM2.Γ'.bit1 => b1
-          | _ => b0)) ++ bCons ++ bBit1) ++
-      l_in.flatMap (fun a => if a = 2 then b1 else b0) := by
-    rw [tm2to1_trInit_cons (Γ := fun _ => Turing.PartrecToTM2.Γ')
-      Turing.PartrecToTM2.K'.main L_tm2 _ _ hL_rev]
-    rw [List.flatMap_cons, List.map_append, List.flatMap_append, List.map_append, List.flatMap_append,
-      List.map_cons, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_cons, List.flatMap_nil,
-      List.append_nil, List.flatMap_map, List.flatMap_map, List.flatMap_map]
-    simp only [List.append_assoc]
-    congr 1
-    congr 1
-    · refine List.flatMap_congr fun g hg => ?_
-      have hbit : g = Turing.PartrecToTM2.Γ'.bit0 ∨ g = Turing.PartrecToTM2.Γ'.bit1 := by
-        rw [List.mem_reverse, trNat_binOfList] at hg
-        rcases List.mem_append.mp hg with h1 | h2
-        · rcases List.mem_map.mp h1 with ⟨a, _, rfl⟩
-          split_ifs <;> simp
-        · right; exact List.mem_singleton.mp h2
-      rcases hbit with rfl | rfl <;> rfl
-    · congr 1
-      congr 1
-      refine List.flatMap_congr fun a _ => ?_
-      split_ifs <;> rfl
-  -- Trace evaluation through PartrecToTM2 -> TM2to1 -> TM1to1 -> TM1to0 -> Fin K₀
-  have hcode_mem : [ans] ∈ c.eval [binOfList l_in.reverse, binOfList l_star] := by
-    rw [hc]
-    exact (Part.mem_map_iff _).mpr ⟨ans, hans, rfl⟩
-  have hinit_eq : Turing.TM2.init Turing.PartrecToTM2.K'.main L_tm2 =
-      Turing.PartrecToTM2.init c [binOfList l_in.reverse, binOfList l_star] := by
-    rw [hL_tm2]
-    unfold Turing.TM2.init Turing.PartrecToTM2.init
-    congr 1
-    ext k
-    cases k <;> rfl
-  have htm2_mem : Turing.PartrecToTM2.trList [ans] ∈
-      Turing.TM2.eval M_tm2 Turing.PartrecToTM2.K'.main L_tm2 := by
-    unfold Turing.TM2.eval
-    rw [hinit_eq]
-    have hev : StateTransition.eval (Turing.TM2.step M_tm2)
-        (Turing.PartrecToTM2.init c [binOfList l_in.reverse, binOfList l_star]) =
-        Turing.PartrecToTM2.halt <$> c.eval [binOfList l_in.reverse, binOfList l_star] :=
-      Turing.PartrecToTM2.tr_eval c [binOfList l_in.reverse, binOfList l_star]
-    rw [hev]
-    exact (Part.mem_map_iff _).mpr
-      ⟨Turing.PartrecToTM2.halt [ans], (Part.mem_map_iff _).mpr ⟨[ans], hcode_mem, rfl⟩, rfl⟩
-  -- TM2 -> TM1 (M₁)
-  have htm1_dom : (Turing.TM1.eval M₁ (Turing.TM2to1.trInit Turing.PartrecToTM2.K'.main L_tm2)).Dom :=
-    (Turing.TM2to1.tr_eval_dom M_tm2 Turing.PartrecToTM2.K'.main L_tm2).mpr (Part.dom_iff_mem.mpr ⟨_, htm2_mem⟩)
-  obtain ⟨L₁, hL₁_mem⟩ := Part.dom_iff_mem.mp htm1_dom
-  obtain ⟨S_out, L', hL'_bot, hL'_proj, hS_out⟩ :=
-    Turing.TM2to1.tr_eval M_tm2 Turing.PartrecToTM2.K'.main L_tm2 hL₁_mem htm2_mem
-  obtain ⟨c₁, hc₁_eval, hc₁_tape⟩ := (Part.mem_map_iff _).mp hL₁_mem
-  -- TM1 (M₁) -> TM0 over Fin K₀ (M₀) via abstract helper
-  obtain ⟨q_end, hhalt₀, hreach₀⟩ := hM₀_eval
-    (Turing.TM2to1.trInit Turing.PartrecToTM2.K'.main L_tm2) c₁ hc₁_eval
-  refine ⟨q_end, (Turing.TM1to1.trCfg enc enc0 c₁).Tape, hhalt₀, ?_, ?_⟩
-  · simpa only [htrInit_eq] using hreach₀
-  · -- Verify readOut on the second b-bit block of (trCfg enc enc0 c₁).Tape.right₀
-    have hT_eq : (Turing.TM1to1.trCfg enc enc0 c₁).Tape.right₀ =
-        L₁.flatMap (fun x => (enc x).toList) ⟨b, by
-          simp only [enc0, List.Vector.replicate, Bool.default_bool, List.Vector.toList_mk]⟩ := by
-      rw [show (Turing.TM1to1.trCfg enc enc0 c₁).Tape = Turing.TM1to1.trTape enc0 c₁.Tape from rfl,
-        trTape_right0 enc enc0 c₁.Tape, hc₁_tape]
-    have hvec_eq : (List.Vector.ofFn fun j : Fin b => (Turing.TM1to1.trCfg enc enc0 c₁).Tape.right₀.nth (b + j.val)) =
-        enc (L₁.nth 1) := by
-      apply List.Vector.ext
-      intro j
-      rw [List.Vector.get_ofFn, hT_eq]
-      have h1 := listBlank_flatMap_nth_block enc enc0 L₁ 1 j
-      simpa only [one_mul] using h1
-    rw [hvec_eq]
-    dsimp [readOut]
-    rw [encdec, ← hL'_bot]
-    have hnth1 : (Turing.TM2to1.addBottom L').nth 1 = (false, L'.nth 1) := by
-      have h1 : (Turing.TM2to1.addBottom L').tail =
-          Turing.ListBlank.map (Γ' := Turing.TM2to1.Γ' Turing.PartrecToTM2.K' (fun _ => Turing.PartrecToTM2.Γ'))
-            { f := Prod.mk false, map_pt' := rfl } L'.tail :=
-        Turing.ListBlank.tail_cons _ _
-      rw [Turing.ListBlank.nth_succ, h1, Turing.ListBlank.nth_map, Turing.ListBlank.nth_succ]
-    rw [hnth1]
-    dsimp only
-    have hproj1 := congrArg (fun lb => lb.nth 1) (hL'_proj Turing.PartrecToTM2.K'.main)
-    simp only [Turing.ListBlank.nth_map, Turing.proj, hS_out] at hproj1
-    apply decide_eq_decide.mpr
-    rw [hproj1]
-    rcases hans01 with rfl | rfl
-    · have h0 : Turing.PartrecToTM2.trList [0] = [Turing.PartrecToTM2.Γ'.cons] := by
-        simp [Turing.PartrecToTM2.trList, Turing.PartrecToTM2.trNat, Turing.PartrecToTM2.trNum]
-      rw [h0]
-      simp
-    · have h1 : Turing.PartrecToTM2.trList [1] =
-          [Turing.PartrecToTM2.Γ'.bit1, Turing.PartrecToTM2.Γ'.cons] := by
-        simp [Turing.PartrecToTM2.trList, Turing.PartrecToTM2.trNat, Turing.PartrecToTM2.trNum,
-          Turing.PartrecToTM2.trPosNum]
-      rw [h1]
-      simp
-
-/-! ### Section 3: Compiling a fixed TM0 machine plus prefix bits into OMA.S_mo_338447.Table m -/
-
-/-- Abstract transition table over an arbitrary state type Q. -/
-abbrev ATable (Q : Type*) := Q → Fin 3 → Bool ⊕ (Q × Fin 3 × Bool)
-
-/-- Abstract configuration over state type Q. -/
-abbrev AConfig (Q : Type*) := Q × (ℤ → Fin 3) × ℤ
-
-def aAdvance {Q : Type*} (A : ATable Q) : Bool ⊕ AConfig Q → Bool ⊕ AConfig Q
-  | .inl out => .inl out
-  | .inr (q, t, h) =>
-    match A q (t h) with
-    | .inl out => .inl out
-    | .inr (q', sym, right) =>
-      .inr (q', Function.update t h sym, h + if right then 1 else -1)
-
-def AReaches {Q : Type*} (A : ATable Q) (s₁ s₂ : Bool ⊕ AConfig Q) : Prop :=
-  ∃ t : ℕ, (aAdvance A)^[t] s₁ = s₂
-
-lemma AReaches.refl {Q : Type*} (A : ATable Q) (s : Bool ⊕ AConfig Q) : AReaches A s s :=
-  ⟨0, rfl⟩
-
-lemma AReaches.single {Q : Type*} (A : ATable Q) {s₁ s₂ : Bool ⊕ AConfig Q}
-    (h : aAdvance A s₁ = s₂) : AReaches A s₁ s₂ :=
-  ⟨1, h⟩
-
-lemma AReaches.trans {Q : Type*} {A : ATable Q} {s₁ s₂ s₃ : Bool ⊕ AConfig Q}
-    (h₁ : AReaches A s₁ s₂) (h₂ : AReaches A s₂ s₃) : AReaches A s₁ s₃ := by
-  rcases h₁ with ⟨t₁, ht₁⟩
-  rcases h₂ with ⟨t₂, ht₂⟩
-  exact ⟨t₂ + t₁, by rw [Function.iterate_add_apply, ht₁, ht₂]⟩
-
-lemma compileATable {Q : Type*} [Fintype Q] [DecidableEq Q] (q0 : Q) (A : ATable Q) :
-    ∃ (hm : 0 < Fintype.card Q) (D : Table (Fintype.card Q)),
-      ∀ (input : List (Fin 3)) (out : Bool),
-        AReaches A (.inr (q0, (starts hm input).tape, 0)) (.inl out) →
-        Returns hm D input out := by
-  have hm : 0 < Fintype.card Q := Fintype.card_pos_iff.mpr ⟨q0⟩
-  let e0 : Q ≃ Fin (Fintype.card Q) := Fintype.equivFin Q
-  let e : Q ≃ Fin (Fintype.card Q) := e0.trans (Equiv.swap (e0 q0) ⟨0, hm⟩)
-  have he0 : e q0 = ⟨0, hm⟩ := by simp [e]
-  let D : Table (Fintype.card Q) := fun i a =>
-    match A (e.symm i) a with
-    | .inl out => .inl out
-    | .inr (q', sym, right) => .inr (e q', sym, right)
-  let mapState : Bool ⊕ AConfig Q → Bool ⊕ Config (Fintype.card Q)
-    | .inl out => .inl out
-    | .inr (q, t, h) => .inr ⟨e q, t, h⟩
-  have hstep : ∀ s, advance D (mapState s) = mapState (aAdvance A s) := by
-    intro s
-    cases s with
-    | inl out => rfl
-    | inr c =>
-      rcases c with ⟨q, t, h⟩
-      simp only [mapState, advance, writeStep, aAdvance, D, Equiv.symm_apply_apply]
-      cases hA : A q (t h) with
-      | inl out => rfl
-      | inr val =>
-        rcases val with ⟨q', sym, right⟩
-        simp only [Sum.inr.injEq]
-        congr 1
-        ext i
-        simp [Function.update]
-  have hiter : ∀ k s, (advance D)^[k] (mapState s) = mapState ((aAdvance A)^[k] s) := by
-    intro k
-    induction k with
-    | zero => intro s; rfl
-    | succ k ih =>
-      intro s
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, hstep]
-  refine ⟨hm, D, fun input out hreach => ?_⟩
-  rcases hreach with ⟨t, ht⟩
-  refine ⟨t, ?_⟩
-  have hstart : mapState (.inr (q0, (starts hm input).tape, 0)) = .inr (starts hm input) := by
-    simp [mapState, starts, he0]
-  have h1 := hiter t (Sum.inr (q0, (starts hm input).tape, 0))
-  rw [hstart, ht] at h1
-  exact h1
-
-/-- Encode a Bool into a nonzero cell of Fin 3 (1 = false, 2 = true). -/
-def encodeBool (b : Bool) : Fin 3 := if b then 2 else 1
-
-/-- Decode a cell of Fin 3 into Bool (2 = true, 0 or 1 = false). -/
-def decodeCell (c : Fin 3) : Bool := decide (c = 2)
-
-lemma encodeBool_ne_zero (b : Bool) : encodeBool b ≠ 0 := by
-  cases b <;> decide
-
-lemma decodeCell_encodeBool (b : Bool) : decodeCell (encodeBool b) = b := by
-  cases b <;> decide
-
-lemma decodeCell_zero : decodeCell 0 = false := by decide
-
-/-- Tape layout for Gadgets 1 and 2:
-    rem sits at [0, rem.length), cell -1 is blank 0 separator,
-    and written (encoded in {1, 2}) sits at [-written.length - 1, -2]. -/
-def g1Tape (written : List Bool) (rem : List (Fin 3)) : ℤ → Fin 3 := fun i =>
-  if 0 ≤ i then rem[i.toNat]?.getD 0
-  else if i = -1 then 0
-  else
-    let idx := i + 1 + (written.length : ℤ)
-    if 0 ≤ idx then (written[idx.toNat]?.map encodeBool).getD 0 else 0
-
-lemma g1Tape_nil_eq_starts {m : ℕ} (hm : 0 < m) (l : List (Fin 3)) :
-    g1Tape [] l = (starts hm l).tape := by
-  funext i
-  unfold g1Tape starts
-  by_cases hi : 0 ≤ i
-  · simp [hi]
-  · by_cases hm1 : i = -1
-    · simp [hm1]
-    · simp [hi, hm1]
-
-lemma g1Tape_at_nonneg (written : List Bool) (rem : List (Fin 3)) {i : ℤ} (hi : 0 ≤ i) :
-    g1Tape written rem i = rem[i.toNat]?.getD 0 := by
-  simp [g1Tape, hi]
-
-lemma g1Tape_at_neg_one (written : List Bool) (rem : List (Fin 3)) :
-    g1Tape written rem (-1) = 0 := by
-  simp [g1Tape]
-
-lemma g1Tape_at_written (written : List Bool) (rem : List (Fin 3)) {k : ℕ} (hk : k < written.length) :
-    g1Tape written rem (-(written.length : ℤ) - 1 + k) = encodeBool written[k] := by
-  unfold g1Tape
-  have h1 : ¬ (0 ≤ -(written.length : ℤ) - 1 + k) := by omega
-  have h2 : -(written.length : ℤ) - 1 + k ≠ -1 := by omega
-  have h3 : -(written.length : ℤ) - 1 + k + 1 + written.length = (k : ℤ) := by ring
-  rw [if_neg h1, if_neg h2, h3]
-  simp [hk]
-
-lemma g1Tape_at_left_zero (written : List Bool) (rem : List (Fin 3)) {i : ℤ}
-    (hi : i ≤ -(written.length : ℤ) - 2) :
-    g1Tape written rem i = 0 := by
-  unfold g1Tape
-  have h1 : ¬ (0 ≤ i) := by omega
-  have h2 : i ≠ -1 := by omega
-  have h3 : ¬ (0 ≤ i + 1 + (written.length : ℤ)) := by omega
-  simp [h1, h2, h3]
-
-lemma g1Tape_update_left (written : List Bool) (rem : List (Fin 3)) (bit : Bool) :
-    Function.update (g1Tape written rem) (-(written.length : ℤ) - 2) (encodeBool bit) =
-      g1Tape (bit :: written) rem := by
-  funext i
-  by_cases hi : i = -(written.length : ℤ) - 2
-  · subst hi
-    rw [Function.update_self]
-    have h := g1Tape_at_written (bit :: written) rem (k := 0) (by simp)
-    simp only [List.length_cons, Nat.cast_add, Nat.cast_one, Nat.cast_zero, add_zero,
-      List.getElem_cons_zero] at h
-    convert h.symm using 2
-    ring
-  · rw [Function.update_of_ne hi]
-    unfold g1Tape
-    by_cases h0 : 0 ≤ i
-    · simp [h0]
-    · by_cases hm1 : i = -1
-      · simp [hm1]
-      · simp only [h0, hm1, ↓reduceIte, List.length_cons, Nat.cast_add, Nat.cast_one]
-        by_cases hpos : 0 ≤ i + 1 + (written.length : ℤ)
-        · have hpos' : 0 ≤ i + 1 + ((written.length : ℤ) + 1) := by omega
-          rw [if_pos hpos, if_pos hpos']
-          have htoNat : (i + 1 + ((written.length : ℤ) + 1)).toNat =
-              (i + 1 + (written.length : ℤ)).toNat + 1 := by omega
-          rw [htoNat, List.getElem?_cons_succ]
-        · have hneg' : ¬ (0 ≤ i + 1 + ((written.length : ℤ) + 1)) := by omega
-          rw [if_neg hpos, if_neg hneg']
-
-lemma g1Tape_erase_last (written : List Bool) (rem : List (Fin 3)) (a : Fin 3) :
-    Function.update (g1Tape written (rem ++ [a])) (rem.length : ℤ) 0 = g1Tape written rem := by
-  funext i
-  by_cases hi : i = (rem.length : ℤ)
-  · subst hi
-    rw [Function.update_self, g1Tape_at_nonneg written rem (by omega)]
-    simp
-  · rw [Function.update_of_ne hi]
-    unfold g1Tape
-    by_cases h0 : 0 ≤ i
-    · simp only [h0, ↓reduceIte]
-      by_cases hlt : i.toNat < rem.length
-      · rw [List.getElem?_append_left hlt]
-      · have hgt : rem.length < i.toNat := by omega
-        rw [List.getElem?_eq_none (by simp; omega), List.getElem?_eq_none (by omega)]
-    · simp [h0]
-
-/-- State space of the 3-gadget compiled machine. -/
-inductive DState (b K₀ P : ℕ) where
-  | init
-  | seekRightEnd
-  | popLast
-  | seekSep (isTwo : Bool)
-  | seekLeftEnd (isTwo : Bool)
-  | writeBlk (isTwo : Bool) (rem : Fin b)
-  | returnToSep
-  | goLeftToPref
-  | walkToPrefStart
-  | writePref (rem : Fin P)
-  | sim (q : Fin K₀)
-  | backLeft (q : Fin K₀)
-  | skipOut (rem : Fin b)
-  | readBits (k : Fin b) (acc : List.Vector Bool k.val)
+inductive Lane where
+  | buf | prog | idx | il | ir | cl | cr
   deriving DecidableEq
 
-/-- Explicit equivalence of DState with a sum of standard finite types. -/
-def dStateEquiv (b K₀ P : ℕ) :
-    DState b K₀ P ≃
-      Fin 6 ⊕ Bool ⊕ Bool ⊕ (Bool × Fin b) ⊕ Fin P ⊕ Fin K₀ ⊕ Fin K₀ ⊕ Fin b ⊕
-        (Σ k : Fin b, List.Vector Bool k.val) where
-  toFun
-    | .init => .inl 0
-    | .seekRightEnd => .inl 1
-    | .popLast => .inl 2
-    | .returnToSep => .inl 3
-    | .goLeftToPref => .inl 4
-    | .walkToPrefStart => .inl 5
-    | .seekSep z => .inr (.inl z)
-    | .seekLeftEnd z => .inr (.inr (.inl z))
-    | .writeBlk z r => .inr (.inr (.inr (.inl (z, r))))
-    | .writePref r => .inr (.inr (.inr (.inr (.inl r))))
-    | .sim q => .inr (.inr (.inr (.inr (.inr (.inl q)))))
-    | .backLeft q => .inr (.inr (.inr (.inr (.inr (.inr (.inl q))))))
-    | .skipOut r => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl r)))))))
-    | .readBits k v => .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨k, v⟩)))))))
-  invFun
-    | .inl ⟨0, _⟩ => .init
-    | .inl ⟨1, _⟩ => .seekRightEnd
-    | .inl ⟨2, _⟩ => .popLast
-    | .inl ⟨3, _⟩ => .returnToSep
-    | .inl ⟨4, _⟩ => .goLeftToPref
-    | .inl ⟨5, _⟩ => .walkToPrefStart
-    | .inr (.inl z) => .seekSep z
-    | .inr (.inr (.inl z)) => .seekLeftEnd z
-    | .inr (.inr (.inr (.inl (z, r)))) => .writeBlk z r
-    | .inr (.inr (.inr (.inr (.inl r)))) => .writePref r
-    | .inr (.inr (.inr (.inr (.inr (.inl q))))) => .sim q
-    | .inr (.inr (.inr (.inr (.inr (.inr (.inl q)))))) => .backLeft q
-    | .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl r))))))) => .skipOut r
-    | .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨k, v⟩))))))) => .readBits k v
-  left_inv s := by cases s <;> rfl
-  right_inv x := by
-    rcases x with (⟨k, hk⟩ | z | z | ⟨z, r⟩ | r | q | q | r | ⟨k, v⟩)
-    · interval_cases k <;> rfl
-    · rfl
-    · rfl
-    · rfl
-    · rfl
-    · rfl
-    · rfl
-    · rfl
-    · rfl
+instance : Fintype Lane :=
+  ⟨{.buf, .prog, .idx, .il, .ir, .cl, .cr}, by intro i; cases i <;> simp⟩
 
-instance instFintypeDState (b K₀ P : ℕ) : Fintype (DState b K₀ P) :=
-  Fintype.ofEquiv _ (dStateEquiv b K₀ P).symm
+structure Store where
+  buf : List Bool := []
+  prog : List Bool := []
+  idx : List Bool := []
+  il : List Bool := []
+  ir : List Bool := []
+  cl : List Bool := []
+  cr : List Bool := []
 
-lemma card_dState (b K₀ P : ℕ) :
-    Fintype.card (DState b K₀ P) =
-      (10 + 3 * b + 2 * K₀ + Fintype.card (Σ k : Fin b, List.Vector Bool k.val)) + P := by
-  rw [Fintype.card_congr (dStateEquiv b K₀ P)]
-  simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_bool, Fintype.card_prod]
-  ring
+def Store.get (s : Store) : Lane → List Bool
+  | .buf => s.buf
+  | .prog => s.prog
+  | .idx => s.idx
+  | .il => s.il
+  | .ir => s.ir
+  | .cl => s.cl
+  | .cr => s.cr
 
-/-- The compiled 3-gadget abstract transition table. -/
-def compiledATable {b K₀ : ℕ} (hb : 0 < b)
-    (start₀ : Fin K₀)
-    (M₀ : Fin K₀ → Bool → Option (Fin K₀ × Turing.TM0.Stmt Bool))
-    (readOut : List.Vector Bool b → Bool)
-    (b0 b1 : List Bool) (hb0 : b0.length = b) (hb1 : b1.length = b)
-    (prefBits : List Bool) (hP : 0 < prefBits.length) :
-    ATable (DState b K₀ prefBits.length) :=
-  let getBlk (isTwo : Bool) (i : ℕ) (hi : i < b) : Bool :=
-    if isTwo then b1[i]'(by omega) else b0[i]'(by omega)
-  fun st c =>
-    match st with
-    | .init =>
-      if c = 0 then .inr (.goLeftToPref, 0, false)
-      else .inr (.seekRightEnd, c, true)
-    | .seekRightEnd =>
-      if c = 0 then .inr (.popLast, 0, false)
-      else .inr (.seekRightEnd, c, true)
-    | .popLast =>
-      .inr (.seekSep (decide (c = 2)), 0, false)
-    | .seekSep isTwo =>
-      if c = 0 then .inr (.seekLeftEnd isTwo, 0, false)
-      else .inr (.seekSep isTwo, c, false)
-    | .seekLeftEnd isTwo =>
-      if c = 0 then
-        .inr (.writeBlk isTwo ⟨b - 1, by omega⟩,
-          encodeBool (getBlk isTwo (b - 1) (by omega)), false)
-      else
-        .inr (.seekLeftEnd isTwo, c, false)
-    | .writeBlk isTwo rem =>
-      if hr : rem.val = 0 then
-        .inr (.returnToSep, 0, true)
-      else
-        .inr (.writeBlk isTwo ⟨rem.val - 1, by omega⟩,
-          encodeBool (getBlk isTwo (rem.val - 1) (by omega)), false)
-    | .returnToSep =>
-      if c = 0 then .inr (.init, 0, true)
-      else .inr (.returnToSep, c, true)
-    | .goLeftToPref =>
-      .inr (.walkToPrefStart, 0, false)
-    | .walkToPrefStart =>
-      if c = 0 then
-        .inr (.writePref ⟨prefBits.length - 1, by omega⟩,
-          encodeBool (prefBits[prefBits.length - 1]'(by omega)), false)
-      else
-        .inr (.walkToPrefStart, c, false)
-    | .writePref rem =>
-      if hr : rem.val = 0 then
-        .inr (.sim start₀, 0, true)
-      else
-        .inr (.writePref ⟨rem.val - 1, by omega⟩,
-          encodeBool (prefBits[rem.val - 1]'(by omega)), false)
-    | .sim q =>
-      match M₀ q (decodeCell c) with
-      | some (q', Turing.TM0.Stmt.move Turing.Dir.left) => .inr (.sim q', c, false)
-      | some (q', Turing.TM0.Stmt.move Turing.Dir.right) => .inr (.sim q', c, true)
-      | some (q', Turing.TM0.Stmt.write a) => .inr (.backLeft q', if a then 2 else 0, true)
-      | none =>
-        if h1 : 1 < b then
-          .inr (.skipOut ⟨b - 2, by omega⟩, c, true)
-        else
-          .inr (.readBits ⟨0, hb⟩ List.Vector.nil, c, true)
-    | .backLeft q =>
-      .inr (.sim q, c, false)
-    | .skipOut rem =>
-      if hr : rem.val = 0 then
-        .inr (.readBits ⟨0, hb⟩ List.Vector.nil, c, true)
-      else
-        .inr (.skipOut ⟨rem.val - 1, by omega⟩, c, true)
-    | .readBits k acc =>
-      let v' : List.Vector Bool (k.val + 1) :=
-        ⟨acc.toList ++ [decodeCell c], by simp⟩
-      if hk : k.val + 1 < b then
-        .inr (.readBits ⟨k.val + 1, hk⟩ v', c, true)
-      else
-        .inl (readOut ⟨v'.1, by rw [v'.2]; omega⟩)
+def Store.set (s : Store) (i : Lane) (l : List Bool) : Store :=
+  match i with
+  | .buf => {s with buf := l}
+  | .prog => {s with prog := l}
+  | .idx => {s with idx := l}
+  | .il => {s with il := l}
+  | .ir => {s with ir := l}
+  | .cl => {s with cl := l}
+  | .cr => {s with cr := l}
 
-/-- Correspondence between the 3-symbol integer tape at head h and a Turing.Tape Bool. -/
-def TapeMatch (h : ℤ) (t : ℤ → Fin 3) (T : Turing.Tape Bool) : Prop :=
-  (∀ n : ℕ, decodeCell (t (h + n)) = T.right₀.nth n) ∧
-  (∀ n : ℕ, decodeCell (t (h - 1 - n)) = T.left.nth n)
+@[simp] theorem Store.get_set (s : Store) (i : Lane) (l : List Bool) :
+    (s.set i l).get i = l := by cases i <;> rfl
 
-lemma TapeMatch.head {h : ℤ} {t : ℤ → Fin 3} {T : Turing.Tape Bool} (hm : TapeMatch h t T) :
-    decodeCell (t h) = T.head := by
-  have h0 := hm.1 0
-  simpa [Turing.Tape.right₀, Turing.ListBlank.nth_zero] using h0
+theorem Store.get_other (s : Store) {i k : Lane} (h : k≠i) (l : List Bool) :
+    (s.set i l).get k = s.get k := by cases i <;> cases k <;> first | rfl | contradiction
 
-lemma TapeMatch.write {h : ℤ} {t : ℤ → Fin 3} {T : Turing.Tape Bool} (hm : TapeMatch h t T) (a : Bool) :
-    TapeMatch h (Function.update t h (if a then 2 else 0)) (T.write a) := by
-  refine ⟨fun n => ?_, fun n => ?_⟩
-  · cases n with
-    | zero =>
-      simp only [Nat.cast_zero, add_zero, Function.update_self, Turing.Tape.write,
-        Turing.Tape.right₀, Turing.ListBlank.nth_zero, Turing.ListBlank.head_cons]
-      cases a <;> decide
-    | succ n =>
-      have hne : h + (n + 1 : ℕ) ≠ h := by omega
-      rw [Function.update_of_ne hne]
-      have hn := hm.1 (n + 1)
-      simpa [Turing.Tape.write, Turing.Tape.right₀, Turing.ListBlank.nth_succ,
-        Turing.ListBlank.tail_cons] using hn
-  · have hne : h - 1 - (n : ℕ) ≠ h := by omega
-    rw [Function.update_of_ne hne]
-    exact hm.2 n
+def digit (b : Bool) : Letter := if b then 2 else 1
 
-lemma TapeMatch.move_right {h : ℤ} {t : ℤ → Fin 3} {T : Turing.Tape Bool} (hm : TapeMatch h t T) :
-    TapeMatch (h + 1) t (T.move Turing.Dir.right) := by
-  refine ⟨fun n => ?_, fun n => ?_⟩
-  · have hidx : h + 1 + (n : ℕ) = h + (n + 1 : ℕ) := by push_cast; ring
-    rw [hidx, hm.1 (n + 1)]
-    rcases T with ⟨hd, L, R⟩
-    simp [Turing.Tape.move, Turing.Tape.right₀, Turing.ListBlank.nth_succ,
-      Turing.ListBlank.tail_cons]
-  · cases n with
-    | zero =>
-      have hidx : h + 1 - 1 - (0 : ℕ) = h := by ring
-      rw [hidx, hm.head]
-      rcases T with ⟨hd, L, R⟩
-      simp [Turing.Tape.move, Turing.ListBlank.nth_zero]
-    | succ n =>
-      have hidx : h + 1 - 1 - (n + 1 : ℕ) = h - 1 - (n : ℕ) := by push_cast; ring
-      rw [hidx, hm.2 n]
-      rcases T with ⟨hd, L, R⟩
-      simp [Turing.Tape.move, Turing.ListBlank.nth_succ]
+def symbol : Option Bool → Letter
+  | none => 0
+  | some b => digit b
 
-lemma TapeMatch.move_left {h : ℤ} {t : ℤ → Fin 3} {T : Turing.Tape Bool} (hm : TapeMatch h t T) :
-    TapeMatch (h - 1) t (T.move Turing.Dir.left) := by
-  refine ⟨fun n => ?_, fun n => ?_⟩
-  · cases n with
-    | zero =>
-      have hidx : h - 1 + (0 : ℕ) = h - 1 - (0 : ℕ) := by ring
-      rw [hidx, hm.2 0]
-      rcases T with ⟨hd, L, R⟩
-      simp [Turing.Tape.move, Turing.Tape.right₀, Turing.ListBlank.nth_zero]
-    | succ n =>
-      have hidx : h - 1 + (n + 1 : ℕ) = h + (n : ℕ) := by push_cast; ring
-      rw [hidx, hm.1 n]
-      rcases T with ⟨hd, L, R⟩
-      simp [Turing.Tape.move, Turing.Tape.right₀, Turing.ListBlank.nth_succ,
-        Turing.ListBlank.tail_cons]
-  · have hidx : h - 1 - 1 - (n : ℕ) = h - 1 - (n + 1 : ℕ) := by push_cast; ring
-    rw [hidx, hm.2 (n + 1)]
-    rcases T with ⟨hd, L, R⟩
-    simp [Turing.Tape.move, Turing.ListBlank.nth_succ]
+def bit (a : Letter) : Bool := decide (a=2)
 
-lemma TapeMatch_g1Tape_mk1 (L : List Bool) :
-    TapeMatch (-(L.length : ℤ) - 1) (g1Tape L []) (Turing.Tape.mk₁ L) := by
-  have hmk : Turing.Tape.mk₁ L = Turing.Tape.mk' (∅ : Turing.ListBlank Bool) (Turing.ListBlank.mk L) := rfl
-  have hright0 : (Turing.Tape.mk₁ L).right₀ = Turing.ListBlank.mk L := by
-    rw [hmk]; simp [Turing.Tape.mk', Turing.Tape.right₀]
-    cases L with
-    | nil =>
-      ext n
-      cases n with
-      | zero =>
-        simp [Turing.ListBlank.nth_zero]
-      | succ n =>
-        simp [Turing.ListBlank.nth_succ]
-    | cons a l => rfl
-  have hleft : (Turing.Tape.mk₁ L).left = (∅ : Turing.ListBlank Bool) := by
-    rw [hmk]; rfl
-  refine ⟨fun n => ?_, fun n => ?_⟩
-  · rw [hright0, Turing.ListBlank.nth_mk]
-    by_cases hn : n < L.length
-    · rw [g1Tape_at_written L [] hn, decodeCell_encodeBool]
-      simp [List.getI, hn]
-    · have hge : 0 ≤ -(L.length : ℤ) - 1 + n ∨ -(L.length : ℤ) - 1 + n = -1 := by omega
-      have hcell : g1Tape L [] (-(L.length : ℤ) - 1 + n) = 0 := by
-        rcases hge with h0 | hm1
-        · rw [g1Tape_at_nonneg L [] h0]; simp
-        · rw [hm1, g1Tape_at_neg_one]
-      rw [hcell, decodeCell_zero]
-      have hnone : L[n]? = none := List.getElem?_eq_none (by omega)
-      simp [List.getI, hnone]
-  · rw [hleft]
-    have hle : -(L.length : ℤ) - 1 - 1 - (n : ℕ) ≤ -(L.length : ℤ) - 2 := by omega
-    rw [g1Tape_at_left_zero L [] hle, decodeCell_zero]
-    show false = (Turing.ListBlank.mk ([] : List Bool)).nth n
-    simp [Turing.ListBlank.nth_mk]
+@[simp] theorem digit_ne (b : Bool) : digit b ≠ 0 := by cases b <;> decide
+@[simp] theorem bit_digit (b : Bool) : bit (digit b) = b := by cases b <;> decide
 
-lemma exists_table_of_tm0 {b K₀ : ℕ} (hb : 0 < b)
-    (start₀ : Fin K₀)
-    (M₀ : Fin K₀ → Bool → Option (Fin K₀ × Turing.TM0.Stmt Bool))
-    (readOut : List.Vector Bool b → Bool)
-    (b0 b1 : List Bool) (hb0 : b0.length = b) (hb1 : b1.length = b)
-    (prefBits : List Bool) (hP : 0 < prefBits.length) :
-    ∃ (m : ℕ) (hm : 0 < m) (D : Table m),
-      m = (10 + 3 * b + 2 * K₀ + Fintype.card (Σ k : Fin b, List.Vector Bool k.val)) + prefBits.length ∧
-      ∀ (l_in : List (Fin 3)), (∀ a ∈ l_in, a ≠ 0) →
-        ∀ (q_end : Fin K₀) (T_end : Turing.Tape Bool),
-          tm0StepFin M₀ (q_end, T_end) = none →
-          Relation.ReflTransGen (fun c₁ c₂ => c₂ ∈ tm0StepFin M₀ c₁)
-            (start₀, Turing.Tape.mk₁ (prefBits ++ l_in.flatMap (fun a => if a = 2 then b1 else b0)))
-            (q_end, T_end) →
-          Returns hm D l_in
-            (readOut (List.Vector.ofFn fun j : Fin b => T_end.right₀.nth (b + j.val))) := by
-  let A := compiledATable hb start₀ M₀ readOut b0 b1 hb0 hb1 prefBits hP
-  obtain ⟨hm, D, hcompile⟩ := compileATable (Q := DState b K₀ prefBits.length) .init A
-  refine ⟨Fintype.card (DState b K₀ prefBits.length), hm, D, card_dState b K₀ prefBits.length, ?_⟩
-  intro l_in hnz q_end T_end hhalt hreach
-  apply hcompile
-  rw [← g1Tape_nil_eq_starts hm l_in]
-  let blkOf (isTwo : Bool) : List Bool := if isTwo then b1 else b0
-  have hblk_len : ∀ z, (blkOf z).length = b := fun z => by cases z <;> simp [blkOf, hb0, hb1]
-  -- Helper 1: seekRightEnd walks right across nonzero prefix of rem to rem.length
-  have hSeekRight : ∀ (written : List Bool) (rem : List (Fin 3)) (j : ℕ),
-      (∀ a ∈ rem, a ≠ 0) → j ≤ rem.length →
-      AReaches A (.inr (.seekRightEnd, g1Tape written rem, (j : ℤ)))
-        (.inr (.popLast, g1Tape written rem, (rem.length : ℤ) - 1)) := by
-    intro written rem j hrem hj
-    have hrec : ∀ d : ℕ, ∀ j' : ℕ, j' + d = rem.length →
-        AReaches A (.inr (.seekRightEnd, g1Tape written rem, (j' : ℤ)))
-          (.inr (.popLast, g1Tape written rem, (rem.length : ℤ) - 1)) := by
-      intro d
-      induction d with
-      | zero =>
-        intro j' hj'
-        have heq : j' = rem.length := by omega
-        subst heq
-        apply AReaches.single
-        have hcell : g1Tape written rem (rem.length : ℤ) = 0 := by
-          rw [g1Tape_at_nonneg written rem (by omega)]; simp
-        have hupd : Function.update (g1Tape written rem) (rem.length : ℤ) 0 = g1Tape written rem := by
-          rw [← hcell, Function.update_eq_self]
-        simp [aAdvance, A, compiledATable, hcell, hupd]
-        ring
-      | succ d ih =>
-        intro j' hj'
-        have hlt : j' < rem.length := by omega
-        have hcell : g1Tape written rem (j' : ℤ) = rem[j'] := by
-          rw [g1Tape_at_nonneg written rem (by omega)]; simp [hlt]
-        have hne : g1Tape written rem (j' : ℤ) ≠ 0 := by
-          rw [hcell]; exact hrem _ (List.getElem_mem hlt)
-        have hstep : aAdvance A (.inr (.seekRightEnd, g1Tape written rem, (j' : ℤ))) =
-            .inr (.seekRightEnd, g1Tape written rem, ((j' + 1 : ℕ) : ℤ)) := by
-          simp only [aAdvance, A, compiledATable, hne, ↓reduceIte, Function.update_eq_self,
-            Nat.cast_add, Nat.cast_one]
-        exact (AReaches.single A hstep).trans (ih (j' + 1) (by omega))
-    exact hrec (rem.length - j) j (by omega)
-  -- Helper 2: seekSep walks left from any pos in [-1, rem.length - 1] to -2 in seekLeftEnd
-  have hSeekSep : ∀ (written : List Bool) (rem : List (Fin 3)) (isTwo : Bool) (k : ℕ),
-      (∀ a ∈ rem, a ≠ 0) → k ≤ rem.length →
-      AReaches A (.inr (.seekSep isTwo, g1Tape written rem, (k : ℤ) - 1))
-        (.inr (.seekLeftEnd isTwo, g1Tape written rem, -2)) := by
-    intro written rem isTwo k hrem hk
-    induction k with
-    | zero =>
-      apply AReaches.single
-      simp only [Nat.cast_zero, zero_sub]
-      have hcell : g1Tape written rem (-1) = 0 := g1Tape_at_neg_one written rem
-      have hupd : Function.update (g1Tape written rem) (-1) 0 = g1Tape written rem := by
-        rw [← hcell, Function.update_eq_self]
-      simp [aAdvance, A, compiledATable, hcell, hupd]
-    | succ k ih =>
-      have hlt : k < rem.length := by omega
-      have hpos : ((k + 1 : ℕ) : ℤ) - 1 = (k : ℤ) := by push_cast; ring
-      have hcell : g1Tape written rem (k : ℤ) = rem[k] := by
-        rw [g1Tape_at_nonneg written rem (by omega)]; simp [hlt]
-      have hne : g1Tape written rem (k : ℤ) ≠ 0 := by
-        rw [hcell]; exact hrem _ (List.getElem_mem hlt)
-      have hstep : aAdvance A (.inr (.seekSep isTwo, g1Tape written rem, ((k + 1 : ℕ) : ℤ) - 1)) =
-          .inr (.seekSep isTwo, g1Tape written rem, (k : ℤ) - 1) := by
-        rw [hpos]
-        simp [aAdvance, A, compiledATable, hne, Function.update_eq_self]
-        ring
-      exact (AReaches.single A hstep).trans (ih (by omega))
-  -- Helper 3: seekLeftEnd walks left from -2 across written to -written.length - 2 and starts writeBlk
-  have hSeekLeft : ∀ (written : List Bool) (rem : List (Fin 3)) (isTwo : Bool),
-      AReaches A (.inr (.seekLeftEnd isTwo, g1Tape written rem, -2))
-        (.inr (.writeBlk isTwo ⟨b - 1, by omega⟩,
-          g1Tape ((blkOf isTwo)[b - 1]'(by rw [hblk_len]; omega) :: written) rem,
-          -(written.length : ℤ) - 3)) := by
-    intro written rem isTwo
-    have hwalk : ∀ d : ℕ, d ≤ written.length →
-        AReaches A (.inr (.seekLeftEnd isTwo, g1Tape written rem, -(written.length : ℤ) - 2 + d))
-          (.inr (.seekLeftEnd isTwo, g1Tape written rem, -(written.length : ℤ) - 2)) := by
-      intro d
-      induction d with
-      | zero => intro _; simpa using AReaches.refl A _
-      | succ d ih =>
-        intro hd
-        have hlt : d < written.length := by omega
-        have hidx : -(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ) = -(written.length : ℤ) - 1 + (d : ℕ) := by
-          push_cast; ring
-        have hcell : g1Tape written rem (-(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ)) =
-            encodeBool written[d] := by
-          rw [hidx]; exact g1Tape_at_written written rem hlt
-        have hne : g1Tape written rem (-(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ)) ≠ 0 := by
-          rw [hcell]; exact encodeBool_ne_zero _
-        have hstep : aAdvance A (.inr (.seekLeftEnd isTwo, g1Tape written rem,
-            -(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ))) =
-            .inr (.seekLeftEnd isTwo, g1Tape written rem, -(written.length : ℤ) - 2 + (d : ℕ)) := by
-          simp only [aAdvance, A, compiledATable, hne, ↓reduceIte, Function.update_eq_self,
-            Bool.false_eq_true, Sum.inr.injEq, Prod.mk.injEq, true_and]
-          push_cast; ring
-        exact (AReaches.single A hstep).trans (ih (by omega))
-    have h0 : -(written.length : ℤ) - 2 + (written.length : ℕ) = -2 := by ring
-    have hw := hwalk written.length le_rfl
-    rw [h0] at hw
-    refine hw.trans (AReaches.single A ?_)
-    have hcell : g1Tape written rem (-(written.length : ℤ) - 2) = 0 :=
-      g1Tape_at_left_zero written rem le_rfl
-    have hbit : (if isTwo then b1[b - 1]'(by omega) else b0[b - 1]'(by omega)) =
-        (blkOf isTwo)[b - 1]'(by rw [hblk_len]; omega) := by
-      cases isTwo <;> rfl
-    simp only [aAdvance, A, compiledATable, hcell, ↓reduceIte, hbit, g1Tape_update_left,
-      Bool.false_eq_true, Sum.inr.injEq, Prod.mk.injEq, true_and]
-    ring
-  -- Helper 4: writeBlk writes remaining bits of blkOf isTwo going left, then moves right to returnToSep
-  have hWriteBlk : ∀ (written : List Bool) (rem : List (Fin 3)) (isTwo : Bool) (r : ℕ) (hr : r < b),
-      AReaches A (.inr (.writeBlk isTwo ⟨r, hr⟩,
-        g1Tape ((blkOf isTwo).drop r ++ written) rem,
-        -(((blkOf isTwo).drop r ++ written).length : ℤ) - 2))
-        (.inr (.returnToSep, g1Tape (blkOf isTwo ++ written) rem,
-          -((blkOf isTwo ++ written).length : ℤ) - 1)) := by
-    intro written rem isTwo r
-    induction r with
-    | zero =>
-      intro hr
-      apply AReaches.single
-      simp only [List.drop_zero]
-      have hcell : g1Tape (blkOf isTwo ++ written) rem
-          (-((blkOf isTwo ++ written).length : ℤ) - 2) = 0 :=
-        g1Tape_at_left_zero _ rem le_rfl
-      have hupd : Function.update (g1Tape (blkOf isTwo ++ written) rem)
-          (-((blkOf isTwo ++ written).length : ℤ) - 2) 0 =
-          g1Tape (blkOf isTwo ++ written) rem := by
-        rw [← hcell, Function.update_eq_self]
-      simp only [aAdvance, A, compiledATable, ↓reduceDIte, hupd, ↓reduceIte,
-        Sum.inr.injEq, Prod.mk.injEq, true_and]
-      ring
-    | succ r ih =>
-      intro hr
-      have hbit : (if isTwo then b1[r]'(by omega) else b0[r]'(by omega)) =
-          (blkOf isTwo)[r]'(by rw [hblk_len]; omega) := by
-        cases isTwo <;> rfl
-      have hcons : (blkOf isTwo)[r]'(by rw [hblk_len]; omega) :: ((blkOf isTwo).drop (r + 1) ++ written) =
-          (blkOf isTwo).drop r ++ written := by
-        rw [← List.cons_append, List.cons_getElem_drop_succ]
-      have hstep : aAdvance A (.inr (.writeBlk isTwo ⟨r + 1, hr⟩,
-          g1Tape ((blkOf isTwo).drop (r + 1) ++ written) rem,
-          -(((blkOf isTwo).drop (r + 1) ++ written).length : ℤ) - 2)) =
-          .inr (.writeBlk isTwo ⟨r, by omega⟩,
-            g1Tape ((blkOf isTwo).drop r ++ written) rem,
-            -(((blkOf isTwo).drop r ++ written).length : ℤ) - 2) := by
-        simp only [aAdvance, A, compiledATable, Nat.succ_ne_zero, ↓reduceDIte,
-          Nat.add_sub_cancel, hbit, g1Tape_update_left, hcons, Bool.false_eq_true, ↓reduceIte,
-          Sum.inr.injEq, Prod.mk.injEq, true_and]
-        have hlen : ((blkOf isTwo).drop r ++ written).length =
-            ((blkOf isTwo).drop (r + 1) ++ written).length + 1 := by
-          rw [← hcons, List.length_cons]
-        omega
-      exact (AReaches.single A hstep).trans (ih (by omega))
-  -- Helper 5: returnToSep walks right across written to -1, then moves right to 0 in init
-  have hReturnToSep : ∀ (written : List Bool) (rem : List (Fin 3)),
-      AReaches A (.inr (.returnToSep, g1Tape written rem, -(written.length : ℤ) - 1))
-        (.inr (.init, g1Tape written rem, 0)) := by
-    intro written rem
-    have hwalk : ∀ d : ℕ, ∀ k : ℕ, k + d = written.length →
-        AReaches A (.inr (.returnToSep, g1Tape written rem, -(written.length : ℤ) - 1 + k))
-          (.inr (.returnToSep, g1Tape written rem, -1)) := by
-      intro d
-      induction d with
-      | zero =>
-        intro k hk
-        have heq : -(written.length : ℤ) - 1 + (k : ℕ) = -1 := by omega
-        rw [heq]; exact AReaches.refl A _
-      | succ d ih =>
-        intro k hk
-        have hlt : k < written.length := by omega
-        have hcell : g1Tape written rem (-(written.length : ℤ) - 1 + k) = encodeBool written[k] :=
-          g1Tape_at_written written rem hlt
-        have hne : g1Tape written rem (-(written.length : ℤ) - 1 + k) ≠ 0 := by
-          rw [hcell]; exact encodeBool_ne_zero _
-        have hstep : aAdvance A (.inr (.returnToSep, g1Tape written rem, -(written.length : ℤ) - 1 + k)) =
-            .inr (.returnToSep, g1Tape written rem, -(written.length : ℤ) - 1 + (k + 1 : ℕ)) := by
-          simp only [aAdvance, A, compiledATable, hne, ↓reduceIte, Function.update_eq_self,
-            Sum.inr.injEq, Prod.mk.injEq, true_and]
-          push_cast; ring
-        exact (AReaches.single A hstep).trans (ih (k + 1) (by omega))
-    have hw := hwalk written.length 0 (by omega)
-    simp only [Nat.cast_zero, add_zero] at hw
-    refine hw.trans (AReaches.single A ?_)
-    have hcell : g1Tape written rem (-1) = 0 := g1Tape_at_neg_one written rem
-    have hupd : Function.update (g1Tape written rem) (-1) 0 = g1Tape written rem := by
-      rw [← hcell, Function.update_eq_self]
-    simp [aAdvance, A, compiledATable, hcell, hupd]
-  -- Helper 6: Full Gadget 1 loop from init at 0 with rem to init at 0 with []
-  have hExpandLoop : ∀ (rem : List (Fin 3)) (written : List Bool),
-      (∀ a ∈ rem, a ≠ 0) →
-      AReaches A (.inr (.init, g1Tape written rem, 0))
-        (.inr (.init, g1Tape (rem.flatMap (fun a => if a = 2 then b1 else b0) ++ written) [], 0)) := by
-    intro rem
-    induction rem using List.reverseRecOn with
-    | nil =>
-      intro written _
-      simpa using AReaches.refl A _
-    | append_singleton rem' a ih =>
-      intro written hrem
-      have hrem' : ∀ x ∈ rem', x ≠ 0 := fun x hx => hrem x (List.mem_append_left _ hx)
-      have hcell0 : g1Tape written (rem' ++ [a]) 0 ≠ 0 := by
-        rw [g1Tape_at_nonneg written (rem' ++ [a]) le_rfl]
-        have hlen : 0 < (rem' ++ [a]).length := by simp
-        simp only [Int.toNat_zero, List.getElem?_eq_getElem hlen, Option.getD_some]
-        exact hrem _ (List.getElem_mem hlen)
-      have h1 : AReaches A (.inr (.init, g1Tape written (rem' ++ [a]), 0))
-          (.inr (.seekRightEnd, g1Tape written (rem' ++ [a]), 1)) := by
-        apply AReaches.single
-        simp [aAdvance, A, compiledATable, hcell0, Function.update_eq_self]
-      have h2 := hSeekRight written (rem' ++ [a]) 1 hrem (by simp)
-      simp only [List.length_append, List.length_singleton, Nat.cast_add, Nat.cast_one,
-        add_sub_cancel_right] at h2
-      have hcell_last : g1Tape written (rem' ++ [a]) (rem'.length : ℤ) = a := by
-        rw [g1Tape_at_nonneg written (rem' ++ [a]) (by omega)]
-        simp
-      have h3 : AReaches A (.inr (.popLast, g1Tape written (rem' ++ [a]), (rem'.length : ℤ)))
-          (.inr (.seekSep (decide (a = 2)), g1Tape written rem', (rem'.length : ℤ) - 1)) := by
-        apply AReaches.single
-        simp [aAdvance, A, compiledATable, hcell_last, g1Tape_erase_last]
-        ring
-      have h4 := hSeekSep written rem' (decide (a = 2)) rem'.length hrem' le_rfl
-      have h5 := hSeekLeft written rem' (decide (a = 2))
-      have hdrop : (blkOf (decide (a = 2))).drop (b - 1) =
-          [(blkOf (decide (a = 2)))[b - 1]'(by rw [hblk_len]; omega)] := by
-        have hlen : (blkOf (decide (a = 2))).length = b := hblk_len _
-        rw [List.drop_eq_getElem_cons (by omega), List.drop_eq_nil_of_le (by omega)]
-      have h6 := hWriteBlk written rem' (decide (a = 2)) (b - 1) (by omega)
-      rw [hdrop, List.singleton_append] at h6
-      have hlen_eq : -(([(blkOf (decide (a = 2)))[b - 1]'(by rw [hblk_len]; omega)] ++ written).length : ℤ) - 2 =
-          -(written.length : ℤ) - 3 := by
-        simp; ring
-      simp only [List.singleton_append] at hlen_eq
-      rw [hlen_eq] at h6
-      have h7 := hReturnToSep (blkOf (decide (a = 2)) ++ written) rem'
-      have hblk_eq : blkOf (decide (a = 2)) = (if a = 2 then b1 else b0) := by
-        by_cases ha2 : a = 2 <;> simp [blkOf, ha2]
-      have hstep_all := h1.trans (h2.trans (h3.trans (h4.trans (h5.trans (h6.trans h7)))))
-      have hih := ih (blkOf (decide (a = 2)) ++ written) hrem'
-      have hfinal : (rem'.flatMap (fun x => if x = 2 then b1 else b0)) ++
-          (blkOf (decide (a = 2)) ++ written) =
-          ((rem' ++ [a]).flatMap (fun x => if x = 2 then b1 else b0)) ++ written := by
-        simp [List.flatMap_append, hblk_eq, List.append_assoc]
-      rw [hfinal] at hih
-      exact hstep_all.trans hih
-  -- Helper 7: Gadget 2 (writePref) from (prefBits.length - 1) to sim start₀
-  have hWritePref : ∀ (written : List Bool) (r : ℕ) (hr : r < prefBits.length),
-      AReaches A (.inr (.writePref ⟨r, hr⟩,
-        g1Tape (prefBits.drop r ++ written) [],
-        -((prefBits.drop r ++ written).length : ℤ) - 2))
-        (.inr (.sim start₀, g1Tape (prefBits ++ written) [],
-          -((prefBits ++ written).length : ℤ) - 1)) := by
-    intro written r
-    induction r with
-    | zero =>
-      intro hr
-      apply AReaches.single
-      simp only [List.drop_zero]
-      have hcell : g1Tape (prefBits ++ written) []
-          (-((prefBits ++ written).length : ℤ) - 2) = 0 :=
-        g1Tape_at_left_zero _ [] le_rfl
-      have hupd : Function.update (g1Tape (prefBits ++ written) [])
-          (-((prefBits ++ written).length : ℤ) - 2) 0 =
-          g1Tape (prefBits ++ written) [] := by
-        rw [← hcell, Function.update_eq_self]
-      simp only [aAdvance, A, compiledATable, ↓reduceDIte, hupd, ↓reduceIte,
-        Sum.inr.injEq, Prod.mk.injEq, true_and]
-      ring
-    | succ r ih =>
-      intro hr
-      have hcons : prefBits[r]'(by omega) :: (prefBits.drop (r + 1) ++ written) =
-          prefBits.drop r ++ written := by
-        rw [← List.cons_append, List.cons_getElem_drop_succ]
-      have hstep : aAdvance A (.inr (.writePref ⟨r + 1, hr⟩,
-          g1Tape (prefBits.drop (r + 1) ++ written) [],
-          -((prefBits.drop (r + 1) ++ written).length : ℤ) - 2)) =
-          .inr (.writePref ⟨r, by omega⟩,
-            g1Tape (prefBits.drop r ++ written) [],
-            -((prefBits.drop r ++ written).length : ℤ) - 2) := by
-        simp only [aAdvance, A, compiledATable, Nat.succ_ne_zero, ↓reduceDIte,
-          Nat.add_sub_cancel, g1Tape_update_left, hcons, Bool.false_eq_true, ↓reduceIte,
-          Sum.inr.injEq, Prod.mk.injEq, true_and]
-        have hlen : (prefBits.drop r ++ written).length =
-            (prefBits.drop (r + 1) ++ written).length + 1 := by
-          rw [← hcons, List.length_cons]
-        omega
-      exact (AReaches.single A hstep).trans (ih (by omega))
-  -- Helper 8: walkToPrefStart walks left across inBits to -inBits.length - 2 and enters writePref
-  have hWalkPref : ∀ (written : List Bool),
-      AReaches A (.inr (.walkToPrefStart, g1Tape written [], -2))
-        (.inr (.sim start₀, g1Tape (prefBits ++ written) [],
-          -((prefBits ++ written).length : ℤ) - 1)) := by
-    intro written
-    have hwalk : ∀ d : ℕ, d ≤ written.length →
-        AReaches A (.inr (.walkToPrefStart, g1Tape written [], -(written.length : ℤ) - 2 + d))
-          (.inr (.walkToPrefStart, g1Tape written [], -(written.length : ℤ) - 2)) := by
-      intro d
-      induction d with
-      | zero => intro _; simpa using AReaches.refl A _
-      | succ d ih =>
-        intro hd
-        have hlt : d < written.length := by omega
-        have hidx : -(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ) = -(written.length : ℤ) - 1 + (d : ℕ) := by
-          push_cast; ring
-        have hcell : g1Tape written [] (-(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ)) =
-            encodeBool written[d] := by
-          rw [hidx]; exact g1Tape_at_written written [] hlt
-        have hne : g1Tape written [] (-(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ)) ≠ 0 := by
-          rw [hcell]; exact encodeBool_ne_zero _
-        have hstep : aAdvance A (.inr (.walkToPrefStart, g1Tape written [],
-            -(written.length : ℤ) - 2 + ((d + 1 : ℕ) : ℤ))) =
-            .inr (.walkToPrefStart, g1Tape written [], -(written.length : ℤ) - 2 + (d : ℕ)) := by
-          simp only [aAdvance, A, compiledATable, hne, ↓reduceIte, Function.update_eq_self,
-            Bool.false_eq_true, Sum.inr.injEq, Prod.mk.injEq, true_and]
-          push_cast; ring
-        exact (AReaches.single A hstep).trans (ih (by omega))
-    have h0 : -(written.length : ℤ) - 2 + (written.length : ℕ) = -2 := by ring
-    have hw := hwalk written.length le_rfl
-    rw [h0] at hw
-    have hstartP : AReaches A (.inr (.walkToPrefStart, g1Tape written [], -(written.length : ℤ) - 2))
-        (.inr (.writePref ⟨prefBits.length - 1, by omega⟩,
-          g1Tape (prefBits.drop (prefBits.length - 1) ++ written) [],
-          -((prefBits.drop (prefBits.length - 1) ++ written).length : ℤ) - 2)) := by
-      apply AReaches.single
-      have hcell : g1Tape written [] (-(written.length : ℤ) - 2) = 0 :=
-        g1Tape_at_left_zero written [] le_rfl
-      have hdropP : prefBits.drop (prefBits.length - 1) =
-          [prefBits[prefBits.length - 1]'(by omega)] := by
-        rw [List.drop_eq_getElem_cons (by omega), List.drop_eq_nil_of_le (by omega)]
-      simp only [aAdvance, A, compiledATable, hcell, ↓reduceIte, g1Tape_update_left,
-        hdropP, List.singleton_append, Bool.false_eq_true, Sum.inr.injEq, Prod.mk.injEq, true_and,
-        List.length_cons, Nat.cast_add, Nat.cast_one]
-      ring
-    exact hw.trans (hstartP.trans (hWritePref written (prefBits.length - 1) (by omega)))
-  -- Combine Gadgets 1 and 2: from (.init, g1Tape [] l_in, 0) to (.sim start₀, g1Tape (prefBits ++ inBits) [], h0)
-  let inBits : List Bool := l_in.flatMap (fun a => if a = 2 then b1 else b0)
-  have hPrep : AReaches A (.inr (.init, g1Tape [] l_in, 0))
-      (.inr (.sim start₀, g1Tape (prefBits ++ inBits) [],
-        -((prefBits ++ inBits).length : ℤ) - 1)) := by
-    have h1 := hExpandLoop l_in [] hnz
-    simp only [List.append_nil] at h1
-    have h2 : AReaches A (.inr (.init, g1Tape inBits [], 0))
-        (.inr (.goLeftToPref, g1Tape inBits [], -1)) := by
-      apply AReaches.single
-      have hcell : g1Tape inBits [] 0 = 0 := by
-        rw [g1Tape_at_nonneg inBits [] le_rfl]; simp
-      have hupd : Function.update (g1Tape inBits []) 0 0 = g1Tape inBits [] := by
-        rw [← hcell, Function.update_eq_self]
-      simp [aAdvance, A, compiledATable, hcell, hupd]
-    have h3 : AReaches A (.inr (.goLeftToPref, g1Tape inBits [], -1))
-        (.inr (.walkToPrefStart, g1Tape inBits [], -2)) := by
-      apply AReaches.single
-      have hcell : g1Tape inBits [] (-1) = 0 := g1Tape_at_neg_one inBits []
-      have hupd : Function.update (g1Tape inBits []) (-1) 0 = g1Tape inBits [] := by
-        rw [← hcell, Function.update_eq_self]
-      simp [aAdvance, A, compiledATable, hupd]
-    exact h1.trans (h2.trans (h3.trans (hWalkPref inBits)))
-  -- Helper 9: Gadget 3 simulation of TM0
-  have hSim : ∀ (c₁ c₂ : Fin K₀ × Turing.Tape Bool),
-      Relation.ReflTransGen (fun x y => y ∈ tm0StepFin M₀ x) c₁ c₂ →
-      ∀ (t₁ : ℤ → Fin 3) (h₁ : ℤ), TapeMatch h₁ t₁ c₁.2 →
-      ∃ (t₂ : ℤ → Fin 3) (h₂ : ℤ), TapeMatch h₂ t₂ c₂.2 ∧
-        AReaches A (.inr (.sim c₁.1, t₁, h₁)) (.inr (.sim c₂.1, t₂, h₂)) := by
-    intro c₁ c₂ hrt
-    induction hrt with
-    | refl => intro t₁ h₁ hm₁; exact ⟨t₁, h₁, hm₁, AReaches.refl A _⟩
-    | @tail cm cn _ hstep ih =>
-      intro t₁ h₁ hm₁
-      obtain ⟨tm, hm_pos, hmatch_m, hreach_m⟩ := ih t₁ h₁ hm₁
-      simp only [tm0StepFin, Option.mem_def, Option.map_eq_some_iff] at hstep
-      rcases hstep with ⟨⟨q', stmt⟩, hM0, hcn⟩
-      have hhead : decodeCell (tm hm_pos) = cm.2.head := hmatch_m.head
-      cases stmt with
-      | move dir =>
-        cases dir with
-        | left =>
-          have hstepA : aAdvance A (.inr (.sim cm.1, tm, hm_pos)) =
-              .inr (.sim q', tm, hm_pos - 1) := by
-            simp only [aAdvance, A, compiledATable, hhead, hM0, Function.update_eq_self]
-            rfl
-          rw [← hcn]
-          exact ⟨tm, hm_pos - 1, hmatch_m.move_left, hreach_m.trans (AReaches.single A hstepA)⟩
-        | right =>
-          have hstepA : aAdvance A (.inr (.sim cm.1, tm, hm_pos)) =
-              .inr (.sim q', tm, hm_pos + 1) := by
-            simp only [aAdvance, A, compiledATable, hhead, hM0, Function.update_eq_self]
-            rfl
-          rw [← hcn]
-          exact ⟨tm, hm_pos + 1, hmatch_m.move_right, hreach_m.trans (AReaches.single A hstepA)⟩
-      | write a =>
-        let t' := Function.update tm hm_pos (if a then 2 else 0)
-        have hstep1 : aAdvance A (.inr (.sim cm.1, tm, hm_pos)) =
-            .inr (.backLeft q', t', hm_pos + 1) := by
-          simp only [aAdvance, A, compiledATable, hhead, hM0, t']
-          rfl
-        have hstep2 : aAdvance A (.inr (.backLeft q', t', hm_pos + 1)) =
-            .inr (.sim q', t', hm_pos) := by
-          simp only [aAdvance, A, compiledATable, Function.update_eq_self, Bool.false_eq_true,
-            ↓reduceIte, Sum.inr.injEq, Prod.mk.injEq, true_and]
-          ring
-        rw [← hcn]
-        exact ⟨t', hm_pos, hmatch_m.write a,
-          hreach_m.trans ((AReaches.single A hstep1).trans (AReaches.single A hstep2))⟩
-  -- Run Gadget 3 simulation on (prefBits ++ inBits)
-  obtain ⟨t_end, h_end, hmatch_end, hSim_reach⟩ :=
-    hSim _ _ hreach (g1Tape (prefBits ++ inBits) []) (-((prefBits ++ inBits).length : ℤ) - 1)
-      (TapeMatch_g1Tape_mk1 (prefBits ++ inBits))
-  -- Helper 10: From halted (sim q_end, t_end, h_end) -> readBits 0 nil at h_end + b
-  have hSkipToRead : AReaches A (.inr (.sim q_end, t_end, h_end))
-      (.inr (.readBits ⟨0, hb⟩ List.Vector.nil, t_end, h_end + (b : ℤ))) := by
-    have hM0_none : M₀ q_end (decodeCell (t_end h_end)) = none := by
-      rw [hmatch_end.head]
-      simpa [tm0StepFin] using hhalt
-    by_cases h1 : 1 < b
-    · have hstep0 : aAdvance A (.inr (.sim q_end, t_end, h_end)) =
-          .inr (.skipOut ⟨b - 2, by omega⟩, t_end, h_end + 1) := by
-        simp only [aAdvance, A, compiledATable, hM0_none, h1, ↓reduceDIte, Function.update_eq_self]
-        rfl
-      have hskip : ∀ r : ℕ, ∀ hr : r < b,
-          AReaches A (.inr (.skipOut ⟨r, hr⟩, t_end, h_end + (b - 1 - r : ℕ)))
-            (.inr (.readBits ⟨0, hb⟩ List.Vector.nil, t_end, h_end + (b : ℤ))) := by
-        intro r
-        induction r with
-        | zero =>
-          intro hr
-          apply AReaches.single
-          simp only [aAdvance, A, compiledATable, ↓reduceDIte, Function.update_eq_self,
-            Nat.sub_zero, ↓reduceIte, Sum.inr.injEq, Prod.mk.injEq, true_and]
-          omega
-        | succ r ih =>
-          intro hr
-          have hstep : aAdvance A (.inr (.skipOut ⟨r + 1, hr⟩, t_end, h_end + (b - 1 - (r + 1) : ℕ))) =
-              .inr (.skipOut ⟨r, by omega⟩, t_end, h_end + (b - 1 - r : ℕ)) := by
-            simp only [aAdvance, A, compiledATable, Nat.succ_ne_zero, ↓reduceDIte,
-              Nat.add_sub_cancel, Function.update_eq_self, ↓reduceIte,
-              Sum.inr.injEq, Prod.mk.injEq, true_and]
-            omega
-          exact (AReaches.single A hstep).trans (ih (by omega))
-      have hsk := hskip (b - 2) (by omega)
-      have hpos : h_end + ((b - 1 - (b - 2) : ℕ) : ℤ) = h_end + 1 := by omega
-      rw [hpos] at hsk
-      exact (AReaches.single A hstep0).trans hsk
-    · have hb1_eq : b = 1 := by omega
-      apply AReaches.single
-      simp only [aAdvance, A, compiledATable, hM0_none, h1, ↓reduceDIte, Function.update_eq_self,
-        ↓reduceIte, Sum.inr.injEq, Prod.mk.injEq, true_and]
-      omega
-  -- Helper 11: readBits reads b cells at h_end + b + 0, ..., h_end + b + (b - 1) and outputs readOut
-  have hReadOut : ∀ d : ℕ, ∀ k : ℕ, (hk : k < b) → k + d + 1 = b →
-      ∀ (acc : List.Vector Bool k),
-        (∀ j : Fin k, acc.get j = T_end.right₀.nth (b + j.val)) →
-        AReaches A (.inr (.readBits ⟨k, hk⟩ acc, t_end, h_end + (b + k : ℕ)))
-          (.inl (readOut (List.Vector.ofFn fun j : Fin b => T_end.right₀.nth (b + j.val)))) := by
-    intro d
-    induction d with
-    | zero =>
-      intro k hk hkd acc hacc
-      have hkb : k + 1 = b := by omega
-      have hnotlt : ¬ (k + 1 < b) := by omega
-      apply AReaches.single
-      simp only [aAdvance, A, compiledATable, hnotlt, ↓reduceDIte, Sum.inl.injEq]
-      congr 1
-      apply List.Vector.ext
-      intro j
-      rw [List.Vector.get_ofFn]
-      have hlen_acc : acc.toList.length = k := acc.2
-      have hcast : List.Vector.get (⟨acc.toList ++ [decodeCell (t_end (h_end + (b + k : ℕ)))],
-          by simp [hlen_acc, hkb]⟩ : List.Vector Bool b) j =
-          (acc.toList ++ [decodeCell (t_end (h_end + (b + k : ℕ)))])[j.val]'(by simp [hlen_acc]; omega) := rfl
-      rw [hcast]
-      by_cases hjk : j.val < k
-      · rw [List.getElem_append_left (by simp [hlen_acc]; exact hjk)]
-        have hj := hacc ⟨j.val, hjk⟩
-        rw [List.Vector.get_eq_get_toList] at hj
-        exact hj
-      · have hjeq : j.val = k := by omega
-        rw [List.getElem_append_right (by simp [hlen_acc]; omega)]
-        simp only [hlen_acc, hjeq, Nat.sub_self, List.getElem_singleton]
-        exact hmatch_end.1 (b + k)
-    | succ d ih =>
-      intro k hk hkd acc hacc
-      have hlt : k + 1 < b := by omega
-      have hlen_acc : acc.toList.length = k := acc.2
-      let acc' : List.Vector Bool (k + 1) :=
-        ⟨acc.toList ++ [decodeCell (t_end (h_end + (b + k : ℕ)))], by simp [hlen_acc]⟩
-      have hstep : aAdvance A (.inr (.readBits ⟨k, hk⟩ acc, t_end, h_end + (b + k : ℕ))) =
-          .inr (.readBits ⟨k + 1, hlt⟩ acc', t_end, h_end + (b + (k + 1) : ℕ)) := by
-        simp only [aAdvance, A, compiledATable, hlt, ↓reduceDIte, Function.update_eq_self, acc',
-          ↓reduceIte, Sum.inr.injEq, Prod.mk.injEq, true_and]
-        push_cast; ring
-      have hacc' : ∀ j : Fin (k + 1), acc'.get j = T_end.right₀.nth (b + j.val) := by
-        intro j
-        have hget : acc'.get j =
-            (acc.toList ++ [decodeCell (t_end (h_end + (b + k : ℕ)))])[j.val]'(by simp [hlen_acc]; omega) := by
-          rw [List.Vector.get_eq_get_toList]
-          rfl
-        rw [hget]
-        by_cases hjk : j.val < k
-        · rw [List.getElem_append_left (by simp [hlen_acc]; exact hjk)]
-          have hj := hacc ⟨j.val, hjk⟩
-          rw [List.Vector.get_eq_get_toList] at hj
-          exact hj
-        · have hjeq : j.val = k := by omega
-          rw [List.getElem_append_right (by simp [hlen_acc]; omega)]
-          simp only [hlen_acc, hjeq, Nat.sub_self, List.getElem_singleton]
-          exact hmatch_end.1 (b + k)
-      exact (AReaches.single A hstep).trans (ih (k + 1) hlt (by omega) acc' hacc')
-  have hRead0 := hReadOut (b - 1) 0 hb (by omega) List.Vector.nil (fun j => Fin.elim0 j)
-  simp only [add_zero] at hRead0
-  exact hPrep.trans (hSim_reach.trans (hSkipToRead.trans hRead0))
+/-- The input occupies the right ray. The other six stacks use
+disjoint residue classes on the left ray. Each stack has a permanent
+blank sentinel immediately before its bottom, in its own lane. -/
+def base : Lane → ℤ
+  | .buf => -1
+  | .prog => -1
+  | .idx => -2
+  | .il => -3
+  | .ir => -4
+  | .cl => -5
+  | .cr => -6
 
-/-! ### Section 4: Quadratic bound via maximal halting clock and final disproof -/
+def stride (i : Lane) : ℤ := if i=.buf then 1 else -6
+def addr (i : Lane) (j : ℕ) : ℤ := base i + j*stride i
 
-lemma encodeNat_length (k : ℕ) : (encodeNat k).length = k + 1 := by
-  simp [encodeNat]
+theorem base_bound (i : Lane) : -6 ≤ base i ∧ base i ≤ -1 := by cases i <;> decide
+theorem stride_bound (i : Lane) : -6 ≤ stride i ∧ stride i ≤ 1 := by cases i <;> decide
 
-lemma encode_length_le {s : ℕ} (M : Table s) :
-    (encode M).length ≤ 3 * s ^ 2 + 22 * s + 1 := by
-  unfold encode
-  rw [List.length_append, encodeNat_length]
-  have hflat : ∀ (q : Fin s),
-      ((List.finRange 3).flatMap fun a =>
-        match M q a with
-        | .inl output => encodeNat 0 ++ encodeNat output.toNat
-        | .inr (p, b, right) =>
-          encodeNat 1 ++ encodeNat p.val ++ encodeNat b.val ++ encodeNat right.toNat).length ≤
-      3 * (s + 7) := by
-    intro q
-    have hcell : ∀ a : Fin 3,
-        (match M q a with
-        | .inl output => encodeNat 0 ++ encodeNat output.toNat
-        | .inr (p, b, right) =>
-          encodeNat 1 ++ encodeNat p.val ++ encodeNat b.val ++ encodeNat right.toNat).length ≤
-        s + 7 := by
-      intro a
-      cases hM : M q a with
-      | inl out =>
-        simp only [List.length_append, encodeNat_length]
-        cases out <;> simp <;> omega
-      | inr val =>
-        rcases val with ⟨p, b, r⟩
-        simp only [List.length_append, encodeNat_length]
-        have hp : p.val < s := p.isLt
-        have hb' : b.val < 3 := b.isLt
-        have hr : r.toNat ≤ 1 := by cases r <;> simp
-        omega
-    have hsum : ∀ l : List (Fin 3),
-        (l.flatMap fun a =>
-          match M q a with
-          | .inl output => encodeNat 0 ++ encodeNat output.toNat
-          | .inr (p, b, right) =>
-            encodeNat 1 ++ encodeNat p.val ++ encodeNat b.val ++ encodeNat right.toNat).length ≤
-        l.length * (s + 7) := by
-      intro l
-      induction l with
-      | nil => simp
-      | cons x xs ih =>
-        simp only [List.flatMap_cons, List.length_append, List.length_cons, Nat.succ_mul]
-        have hx := hcell x
-        omega
-    simpa [List.length_finRange] using hsum (List.finRange 3)
-  have houter : ∀ l : List (Fin s),
-      (l.flatMap fun q =>
-        (List.finRange 3).flatMap fun a =>
-          match M q a with
-          | .inl output => encodeNat 0 ++ encodeNat output.toNat
-          | .inr (p, b, right) =>
-            encodeNat 1 ++ encodeNat p.val ++ encodeNat b.val ++ encodeNat right.toNat).length ≤
-      l.length * (3 * (s + 7)) := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons x xs ih =>
-      simp only [List.flatMap_cons, List.length_append, List.length_cons, Nat.succ_mul]
-      have hx := hflat x
-      linarith
-  have htot := houter (List.finRange s)
-  rw [List.length_finRange] at htot
-  have hsq : s + 1 + s * (3 * (s + 7)) = 3 * s ^ 2 + 22 * s + 1 := by ring
-  exact hsq ▸ Nat.add_le_add_left htot (s + 1)
+@[simp] theorem addr_zero (i : Lane) : addr i 0 = base i := by simp [addr]
+theorem addr_step (i : Lane) (j : ℕ) : addr i j + stride i = addr i (j+1) := by
+  unfold addr; push_cast; ring
+theorem addr_back (i : Lane) (j : ℕ) : addr i (j+1) + -stride i = addr i j := by
+  rw [←addr_step]; ring
 
-lemma advance_inl_iterate {s : ℕ} (M : Table s) (out : Bool) (k : ℕ) :
-    (advance M)^[k] (.inl out) = .inl out := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', ih]; rfl
+@[simp] theorem addr_buf (j : ℕ) : addr .buf (j+1) = (j:ℤ) := by
+  simp [addr,base,stride]
 
-lemma haltsIn_mono {s : ℕ} (hs : 0 < s) (M : Table s) {t₁ t₂ : ℕ} (hle : t₁ ≤ t₂)
-    (h : ∃ out : Bool, (advance M)^[t₁] (.inr (starts hs [])) = .inl out) :
-    ∃ out : Bool, (advance M)^[t₂] (.inr (starts hs [])) = .inl out := by
-  rcases h with ⟨out, hout⟩
-  refine ⟨out, ?_⟩
-  rw [show t₂ = (t₂ - t₁) + t₁ by omega, Function.iterate_add_apply, hout, advance_inl_iterate]
+theorem addr_left {i : Lane} (hi : i≠.buf) (j : ℕ) : addr i (j+1) ≤ -7 := by
+  have := base_bound i
+  simp only [addr,stride,if_neg hi]
+  omega
 
-lemma returns_unique {m : ℕ} (hm : 0 < m) (D : Table m) (input : List (Fin 3)) {out₁ out₂ : Bool}
-    (h₁ : Returns hm D input out₁) (h₂ : Returns hm D input out₂) : out₁ = out₂ := by
-  rcases h₁ with ⟨t₁, ht₁⟩
-  rcases h₂ with ⟨t₂, ht₂⟩
-  by_cases hle : t₁ ≤ t₂
-  · have h1' : (advance D)^[t₂] (.inr (starts hm input)) = .inl out₁ := by
-      rw [show t₂ = (t₂ - t₁) + t₁ by omega, Function.iterate_add_apply, ht₁, advance_inl_iterate]
-    rw [h1'] at ht₂
-    exact Sum.inl.inj ht₂
-  · have h2' : (advance D)^[t₁] (.inr (starts hm input)) = .inl out₂ := by
-      rw [show t₁ = (t₁ - t₂) + t₂ by omega, Function.iterate_add_apply, ht₂, advance_inl_iterate]
-    rw [h2'] at ht₁
-    exact (Sum.inl.inj ht₁).symm
+theorem base_ne_addr (k i : Lane) (j : ℕ) : base k ≠ addr i (j+1) := by
+  have := base_bound k
+  by_cases h : i=.buf
+  · subst i; rw [addr_buf]; omega
+  have := addr_left h j
+  omega
 
-lemma cast_table_halts_iff {s₁ s₂ : ℕ} (heq : s₁ = s₂) (hs₁ : 0 < s₁) (hs₂ : 0 < s₂)
-    (M : Table s₁) (t : ℕ) :
-    (∃ out : Bool, (advance (cast (by rw [heq]) M : Table s₂))^[t] (.inr (starts hs₂ [])) = .inl out) ↔
-      ∃ out : Bool, (advance M)^[t] (.inr (starts hs₁ [])) = .inl out := by
-  subst heq
+theorem addr_inj {k i : Lane} {u v : ℕ} (h : addr k (u+1) = addr i (v+1)) :
+    k=i ∧ u=v := by
+  by_cases hk : k=.buf
+  · subst k
+    rw [addr_buf] at h
+    by_cases hi : i=.buf
+    · subst i; rw [addr_buf] at h; exact ⟨rfl,by omega⟩
+    have := addr_left hi v
+    omega
+  by_cases hi : i=.buf
+  · subst i; rw [addr_buf] at h
+    have := addr_left hk u
+    omega
+  have := base_bound k
+  have := base_bound i
+  simp only [addr,stride,if_neg hi,if_neg hk] at h
+  have hu : u=v := by omega
+  have he : base k = base i := by omega
+  have hinj : ∀ a b : Lane, a ≠ .buf → b ≠ .buf → base a = base b → a=b := by decide
+  exact ⟨hinj k i hk hi he,hu⟩
+
+structure Aligned (t : Tape) (s : Store) : Prop where
+  blank : ∀ i, t (base i)=0
+  data : ∀ i j, t (addr i (j+1)) = symbol ((s.get i).reverse[j]?)
+
+def initial (l : List Bool) : Store := {buf:=l.reverse}
+
+lemma aligned_input (l : List Bool) :
+    Aligned (inputTape (l.map digit)) (initial l) := by
+  constructor
+  · intro i
+    have := base_bound i
+    exact if_neg (by omega)
+  · intro i j
+    by_cases h : i=.buf
+    · subst i
+      simp [inputTape,initial,Store.get]
+      cases l[j]? <;> rfl
+    have := addr_left h j
+    rw [inputTape,if_neg (by omega)]
+    cases i <;> first | contradiction | simp [initial,Store.get,symbol]
+
+end
+
+/-! ## Altering the top cell of a stack -/
+section
+
+variable {i : Lane} {s : Store} {t : Tape}
+
+theorem Aligned.filled (h : Aligned t s) (i : Lane) {j : ℕ} (hj : j < (s.get i).length) :
+    t (addr i (j+1)) ≠ 0 := by
+  rw [h.data,List.getElem?_eq_getElem (by simpa using hj)]
+  exact digit_ne _
+
+theorem Aligned.top (h : Aligned t s) (i : Lane) :
+    t (addr i ((s.get i).length+1)) = 0 := by
+  rw [h.data,List.getElem?_eq_none (by simp)]
   rfl
 
-lemma exists_maximal_clock (n : ℕ) (hn : 1 ≤ n) :
-    ∃ (sStar : ℕ) (hsStar : 0 < sStar) (_ : sStar ≤ n) (MStar : Table sStar) (TStar : ℕ),
-      (∃ out : Bool, (advance MStar)^[TStar] (.inr (starts hsStar [])) = .inl out) ∧
-      (∀ t < TStar, ¬ ∃ out : Bool, (advance MStar)^[t] (.inr (starts hsStar [])) = .inl out) ∧
-      (∀ (s : ℕ) (hs : 0 < s), s ≤ n → ∀ M : Table s,
-        (∃ out : Bool, Returns hs M [] out) →
-        ∃ out : Bool, (advance M)^[TStar] (.inr (starts hs [])) = .inl out) := by
-  classical
-  let PType := Σ s : Fin n, Table (s.val + 1)
-  let HaltsP (p : PType) : Prop :=
-    ∃ t : ℕ, ∃ out : Bool, (advance p.2)^[t] (.inr (starts (Nat.succ_pos p.1.val) [])) = .inl out
-  let S : Finset PType := Finset.univ.filter HaltsP
-  have hS_ne : S.Nonempty := by
-    let p0 : PType := ⟨⟨0, by omega⟩, fun _ _ => .inl false⟩
-    refine ⟨p0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, 1, false, ?_⟩⟩
+theorem Aligned.edit (h : Aligned t s) {l : List Bool} {j : ℕ} {a : Letter}
+    (hch : ∀ k : ℕ, (if k=j then a else symbol ((s.get i).reverse[k]?)) =
+      symbol (l.reverse[k]?)) :
+    Aligned (put t (addr i (j+1)) a) (s.set i l) := by
+  constructor
+  · intro k
+    rw [put, if_neg (base_ne_addr k i j), h.blank]
+  · intro k v
+    rw [put, h.data]
+    by_cases hk : k=i
+    · subst k
+      have he : addr i (v+1)=addr i (j+1) ↔ v=j :=
+        ⟨fun e => (addr_inj e).2,by rintro rfl; rfl⟩
+      simpa only [Store.get_set,he] using hch v
+    · rw [if_neg (fun e => hk (addr_inj e).1),Store.get_other _ hk]
+
+theorem Aligned.push (h : Aligned t s) (i : Lane) (x : Bool) :
+    Aligned (put t (addr i ((s.get i).length+1)) (digit x)) (s.set i (x::s.get i)) := by
+  apply h.edit
+  intro k
+  rw [List.reverse_cons]
+  by_cases hk : k < (s.get i).length
+  · rw [List.getElem?_append_left (by simpa), if_neg hk.ne]
+  · rw [List.getElem?_append_right (by simpa using le_of_not_gt hk),List.length_reverse]
+    by_cases he : k=(s.get i).length
+    · simp [he,symbol]
+    · rw [if_neg he,List.getElem?_eq_none (by simp; omega),List.getElem?_eq_none (by simp; omega)]
+
+theorem Aligned.pop (h : Aligned t s) {x : Bool} {l : List Bool} (he : s.get i = x::l) :
+    t (addr i (l.length+1)) = digit x ∧
+    Aligned (put t (addr i (l.length+1)) 0) (s.set i l) := by
+  constructor
+  · rw [h.data,he,List.reverse_cons,List.getElem?_append_right (by simp)]
+    simp [symbol]
+  · apply h.edit
+    intro k
+    rw [he,List.reverse_cons]
+    by_cases hk : k < l.length
+    · rw [List.getElem?_append_left (by simpa), if_neg hk.ne]
+    · rw [List.getElem?_eq_none (l:=l.reverse) (by simp; omega)]
+      by_cases he' : k=l.length
+      · rw [if_pos he']; rfl
+      · rw [if_neg he',List.getElem?_eq_none (by simp; omega)]
+
+end
+
+/-! ## Finite control for stack operations -/
+section
+
+inductive Op (Q : Type) where
+  | halt (b : Bool)
+  | goto (q : Q)
+  | push (i : Lane) (b : Bool) (q : Q)
+  | pop (i : Lane) (k : Option Bool → Q)
+
+abbrev Program (Q : Type) := Q → Op Q
+variable {Q : Type}
+
+inductive Runs (P : Program Q) : Q → Store → Bool → Prop where
+  | halt {q s b} (e : P q = .halt b) : Runs P q s b
+  | goto {q s b q'} (e : P q = .goto q') (h : Runs P q' s b) : Runs P q s b
+  | push {q s b i x q'} (e : P q = .push i x q')
+      (h : Runs P q' (s.set i (x::s.get i)) b) : Runs P q s b
+  | empty {q s b i k} (e : P q = .pop i k) (h0 : s.get i = [])
+      (h : Runs P (k none) s b) : Runs P q s b
+  | pop {q s b i k x l} (e : P q = .pop i k) (he : s.get i = x::l)
+      (h : Runs P (k (some x)) (s.set i l) b) : Runs P q s b
+
+/-- Start at -1. Phase 0 is at the sentinel, phase 1 seeks the first
+free cell, phase 2 removes the top and phase 3 returns to the sentinel. -/
+abbrev Phase := Option (Lane × Fin 4)
+def engine (P : Program Q) : Jump (Q × Phase) :=
+  fun (q,p) a =>
+    match p with
+    | none =>
+      match P q with
+      | .halt b => .inl b
+      | .goto r => .inr ((r,none),a,0)
+      | .push i _ _ | .pop i _ => .inr ((q,some (i,0)),a,base i+1)
+    | some (i,0) => .inr ((q,some (i,1)),a,stride i)
+    | some (i,1) =>
+      if a=0 then
+        match P q with
+        | .push _ x r => .inr ((r,some (i,3)),digit x,-stride i)
+        | _ => .inr ((q,some (i,2)),a,-stride i)
+      else .inr ((q,p),a,stride i)
+    | some (i,2) =>
+      match P q with
+      | .pop _ k =>
+        if a=0 then .inr ((k none,none),a,-1-base i)
+        else .inr ((k (some (bit a)),some (i,3)),0,-stride i)
+      | _ => .inl false
+    | some (i,_) =>
+      if a=0 then .inr ((q,none),a,-1-base i)
+      else .inr ((q,p),a,-stride i)
+
+theorem base_in (i : Lane) : -7 ≤ base i+1 ∧ base i+1 ≤ 7 := by
+  have := base_bound i
+  omega
+
+theorem base_out (i : Lane) : -7 ≤ -1-base i ∧ -1-base i ≤ 7 := by
+  have := base_bound i
+  omega
+
+theorem step_in (i : Lane) : -7 ≤ stride i ∧ stride i ≤ 7 := by
+  have := stride_bound i
+  omega
+
+theorem step_out (i : Lane) : -7 ≤ -stride i ∧ -stride i ≤ 7 := by
+  have := stride_bound i
+  omega
+
+variable {P : Program Q} {q : Q} {s : Store} {t : Tape} {b : Bool}
+
+theorem rewind (i : Lane) (ht : Aligned t s)
+    (h : Path (engine P) (q,none) t (-1) b) (j : ℕ) (hj : j ≤ (s.get i).length) :
+    Path (engine P) (q,some (i,3)) t (addr i j) b := by
+  induction j with
+  | zero =>
+    rw [addr_zero]
+    refine Path.walk (q':=(q,none)) ?_ (base_out i) ?_
+    · simp [engine, ht.blank]
+    · rwa [show base i + (-1-base i) = -1 by ring]
+  | succ j ih =>
+    refine Path.walk (q':=(q,some (i,3))) ?_ (step_out i) ?_
+    · simp [engine,ht.filled i hj]
+    · rw [addr_back]
+      exact ih (by omega)
+
+theorem scan (i : Lane) (ht : Aligned t s)
+    (h : Path (engine P) (q,some (i,1)) t (addr i ((s.get i).length+1)) b) :
+    Path (engine P) (q,some (i,0)) t (base i) b := by
+  have aux (k j : ℕ) (hk : j+k=(s.get i).length) :
+      Path (engine P) (q,some (i,1)) t (addr i (j+1)) b := by
+    induction k generalizing j with
+    | zero =>
+      simp only [add_zero] at hk
+      rwa [hk]
+    | succ k ih =>
+      refine Path.walk (q':=(q,some (i,1))) ?_ (step_in i) ?_
+      · simp [engine,ht.filled i (j:=j) (by omega)]
+      · rw [addr_step]
+        exact ih _ (by omega)
+  refine Path.walk (q':=(q,some (i,1))) rfl (step_in i) ?_
+  rw [← addr_zero i, addr_step]
+  exact aux _ 0 (Nat.zero_add _)
+
+end
+
+/-! ## Correctness and size of the stack compiler -/
+section
+
+variable {Q : Type} {P : Program Q} {q : Q} {s : Store} {t : Tape} {b : Bool}
+
+theorem Runs.engine_correct (h : Runs P q s b) (ht : Aligned t s) :
+    Path (engine P) (q,none) t (-1) b := by
+  induction h generalizing t with
+  | halt e => exact Path.stop (by simp [engine,e])
+  | @goto q s b q' e _ ih =>
+    refine Path.walk (q':=(q',none)) (d:=0) (by simp [engine,e]) (by decide) ?_
+    rw [add_zero]
+    exact ih ht
+  | @push q s b i x r e _ ih =>
+    refine Path.walk (q':=(q,some (i,0))) (by simp [engine,e]) (base_in i) ?_
+    rw [show -1+(base i+1) = base i by ring]
+    apply scan i ht
+    refine Path.move (q':=(r,some (i,3))) (a:=digit x) ?_ (step_out i) ?_
+    · simp [engine,ht.top,e]
+    rw [addr_back]
+    have ht' := ht.push i x
+    exact rewind i ht' (ih ht') _ (by simp)
+  | @empty q s b i k e h0 _ ih =>
+    refine Path.walk (q':=(q,some (i,0))) (by simp [engine,e]) (base_in i) ?_
+    rw [show -1+(base i+1) = base i by ring]
+    apply scan i ht
+    refine Path.walk (q':=(q,some (i,2))) ?_ (step_out i) ?_
+    · simp [engine,ht.top,e]
+    rw [addr_back,h0,List.length_nil,addr_zero]
+    refine Path.walk (q':=(k none,none)) ?_ (base_out i) ?_
+    · simp [engine,ht.blank,e]
+    rw [show base i + (-1-base i) = -1 by ring]
+    exact ih ht
+  | @pop q s b i k x l e he _ ih =>
+    refine Path.walk (q':=(q,some (i,0))) (by simp [engine,e]) (base_in i) ?_
+    rw [show -1+(base i+1) = base i by ring]
+    apply scan i ht
+    refine Path.walk (q':=(q,some (i,2))) ?_ (step_out i) ?_
+    · simp [engine,ht.top,e]
+    rw [addr_back,he,List.length_cons]
+    obtain ⟨hra,ht'⟩ := ht.pop he
+    refine Path.move (q':=(k (some x),some (i,3))) (a:=0) ?_ (step_out i) ?_
+    · simp [engine,hra,e]
+    rw [addr_back]
+    exact rewind i ht' (ih ht') _ (by simp)
+
+theorem compile [Fintype Q] (P : Program Q) (q : Q) :
+    ∃ m, ∃ hm : 0 < m, ∃ D : Table m, m = Fintype.card Q * Fintype.card Phase * 15 ∧
+      ∀ (l : List Bool) (b : Bool), Runs P q (initial l) b → Returns hm D (l.map digit) b := by
+  obtain ⟨m,hm,D,e,h⟩ := jump_compile (engine P) (q,none)
+  refine ⟨m,hm,D,by rwa [Fintype.card_prod] at e,?_⟩
+  intro l b hl
+  exact h _ _ (hl.engine_correct (aligned_input l))
+
+end
+
+/-! ## The controller and the format of the table -/
+section
+
+/-- Fields of the unary input. Skipping a record means ignoring one
+field after a return tag, or three fields after a transition tag. -/
+inductive Job where
+  | header | skip | one | two | three | tag | copy | letter | dir (a : Letter)
+  deriving DecidableEq, Fintype
+
+/-- Finite instructions independent of both machines' sizes. During a
+simulated move the Boolean c selects the clock tape when true. -/
+inductive Code where
+  | load (a : Letter)
+  | carry (a : Letter) (x : Bool)
+  | count (a : Letter)
+  | select
+  | read (job : Job) (n : Letter)
+  | echo (job : Job) (n : Letter) (x : Bool)
+  | triple (k : Letter)
+  | accept
+  | write (c r : Bool) (w : Letter)
+  | marks (c r : Bool) (w : Letter)
+  | pull (c r : Bool) (v : Letter)
+  | tick (v : Letter)
+  deriving Fintype
+
+def afterField : Job → Letter → Code
+  | .header, _ | .one, _ => .select
+  | .skip, n => if n=0 then .read .one 0 else .read .three 0
+  | .three, _ => .read .two 0
+  | .two, _ => .read .one 0
+  | .tag, n => if n=0 then .accept else .read .copy 0
+  | .copy, _ => .read .letter 0
+  | .letter, a => .read (.dir a) 0
+  | .dir a, n => .write false (decide (n ≠ 0)) a
+
+def side (c r : Bool) : Lane :=
+  if c then (if r then .cl else .cr) else (if r then .il else .ir)
+
+abbrev Control (m : ℕ) := Fin m × Letter × Code
+
+variable {m : ℕ}
+
+/-- The extra letter keeps the clock head while simulating the input,
+and the input head while simulating the clock. The only register whose
+size depends on m is the current state of the clock. -/
+def controller (B : Table m) : Program (Control m) :=
+  fun (q,h,z) =>
+    match z with
+    | .load a => .pop .buf fun x =>
+        (q,h,match x with | none => .count a | some u => .carry a u)
+    | .carry a x => .push .prog x (q,h,.load a)
+    | .count a =>
+      if a=0 then .goto (q,h,.read .header 0)
+      else .push .idx true (q,h,.count (a-1))
+    | .select => .pop .idx fun x =>
+        (q,h,match x with | none => .read .tag 0 | some _ => .read .skip 0)
+    | .read j v => .pop .prog fun x => (q,h,.echo j v (x.getD false))
+    | .echo j v x => .push .buf x (q,h,
+        if x then (if j=.copy then .triple 2 else .read j (v+1)) else afterField j v)
+    | .triple k => .push .idx true (q,h,if k=0 then .read .copy 0 else .triple (k-1))
+    | .accept => .halt true
+    | .write c r w => .push (side c r) false (q,h,.marks c r w)
+    | .marks c r w =>
+      if w=0 then .goto (q,h,.pull c r 0)
+      else .push (side c r) true (q,h,.marks c r (w-1))
+    | .pull c r v => .pop (side c (!r)) fun x =>
+      if x.getD false then (q,h,.pull c r (v+1))
+      else if c then (q,v,.load h) else (q,h,.tick v)
+    | .tick v =>
+      match B q h with
+      | .inl _ => .halt false
+      | .inr (p,w,r) => .goto (p,v,.write true r w)
+
+abbrev Run (B : Table m) (q : Fin m) (h : Letter) (z : Code) (s : Store) (o : Bool) :=
+  Runs (controller B) (q,h,z) s o
+
+def marks (n : ℕ) := List.replicate n true
+def unary (n : ℕ) := marks n ++ [false]
+
+abbrev Entry (n : ℕ) := Bool ⊕ (Fin n × Letter × Bool)
+
+def packet {n : ℕ} : Entry n → List Bool
+  | .inl out => unary 0 ++ unary out.toNat
+  | .inr (p,w,r) => unary 1 ++ unary p.val ++ unary w.val ++ unary r.toNat
+
+def row {n : ℕ} (M : Table n) (p : Fin n) : List (Entry n) :=
+  (List.finRange 3).map (M p)
+
+def tableWord {n : ℕ} (M : Table n) :=
+  unary n ++ ((List.finRange n).flatMap (row M)).flatMap packet
+
+@[simp] theorem unary_map (n : ℕ) : (unary n).map digit = encodeNat n := by
+  simp [unary,marks,digit,encodeNat]
+
+theorem tableWord_map {n : ℕ} (M : Table n) : (tableWord M).map digit = encode M := by
+  unfold tableWord encode
+  rw [List.map_append,unary_map,List.flatMap_assoc,List.map_flatMap]
+  congr 1
+  apply List.flatMap_congr
+  intro p _
+  simp only [row,List.flatMap_map,List.map_flatMap]
+  apply List.flatMap_congr
+  intro a _
+  cases M p a with
+  | inl b => simp [packet]
+  | inr v => rcases v with ⟨p',w,r⟩; simp [packet]
+
+@[simp] theorem marks_reverse (n : ℕ) : (marks n).reverse = marks n := by
+  simp [marks]
+
+theorem marks_add (a b : ℕ) : marks (a+b) = marks a ++ marks b :=
+  List.replicate_add a b true
+
+@[simp] theorem marks_zero : marks 0 = [] := rfl
+
+theorem marks_succ (n : ℕ) : marks (n+1) = true :: marks n := List.replicate_succ
+
+theorem unary_rev (n : ℕ) : (unary n).reverse = false :: marks n := by
+  simp [unary]
+
+theorem unary_succ (n : ℕ) : unary (n+1) = true :: unary n := by
+  simp [unary,marks_succ]
+
+end
+
+/-! ## Reading unary fields and recording a new state -/
+section
+
+def mem (s : Store) (f p i : List Bool) : Store := {s with buf:=f,prog:=p,idx:=i}
+
+variable {m : ℕ} {B : Table m} {q : Fin m} {h : Letter} {o : Bool} {s : Store}
+
+/-- Transfer the used prefix back in front of the unread input. -/
+theorem run_load (a : Letter) (f p i : List Bool)
+    (k : Run B q h (.count a) (mem s [] (f.reverse ++ p) i) o) :
+    Run B q h (.load a) (mem s f p i) o := by
+  induction f generalizing p with
+  | nil => exact Runs.empty rfl rfl k
+  | cons x xs ih =>
+    rw [List.reverse_cons,List.append_assoc,List.singleton_append] at k
+    refine Runs.pop rfl rfl ?_
+    exact Runs.push rfl (ih (x::p) k)
+
+theorem run_count (a : Letter) (p i : List Bool)
+    (k : Run B q h (.read .header 0) (mem s [] p (marks a.val ++ i)) o) :
+    Run B q h (.count a) (mem s [] p i) o := by
+  fin_cases a
+  · exact Runs.goto rfl k
+  · exact Runs.push rfl (Runs.goto rfl k)
+  · exact Runs.push rfl (Runs.push rfl (Runs.goto rfl k))
+
+def letterOf (n : ℕ) : Letter := ⟨n%3,by omega⟩
+
+@[simp] theorem letter_val (a : Letter) : letterOf a.val = a := by
+  apply Fin.ext
+  exact Nat.mod_eq_of_lt a.isLt
+
+theorem letter_succ (n : ℕ) : letterOf (n+1) = letterOf n + 1 := by
+  apply Fin.ext
+  change (n+1)%3 = (n%3+1)%3
+  omega
+
+theorem run_field (j : Job) (hj : j ≠ .copy) (n : ℕ) (v : Letter) (f p i : List Bool)
+    (k : Run B q h (afterField j (v+letterOf n)) (mem s ((unary n).reverse ++ f) p i) o) :
+    Run B q h (.read j v) (mem s f (unary n ++ p) i) o := by
+  induction n generalizing f v with
+  | zero =>
+    rw [show letterOf 0 = 0 by rfl,add_zero] at k
+    exact Runs.pop rfl rfl (Runs.push rfl k)
+  | succ n ih =>
+    rw [unary_succ, List.cons_append]
+    rw [unary_succ,List.reverse_cons,List.append_assoc,List.singleton_append,
+      letter_succ,add_comm (letterOf n) 1,←add_assoc] at k
+    refine Runs.pop rfl rfl ?_
+    refine Runs.push (i:=.buf) (x:=true) (q':=(q,h,.read j (v+1))) ?_ (ih (v+1) (true::f) k)
+    simp [controller,hj]
+
+theorem run_read (j : Job) (hj : j ≠ .copy) (n : ℕ) (f p i : List Bool)
+    (k : Run B q h (afterField j (letterOf n)) (mem s ((unary n).reverse ++ f) p i) o) :
+    Run B q h (.read j 0) (mem s f (unary n ++ p) i) o :=
+  run_field j hj n 0 f p i (by rwa [zero_add])
+
+/-- The new state becomes a record offset of three times its value. -/
+theorem run_copy (n : ℕ) (f p i : List Bool)
+    (k : Run B q h (.read .letter 0)
+      (mem s ((unary n).reverse ++ f) p (marks (3*n) ++ i)) o) :
+    Run B q h (.read .copy 0) (mem s f (unary n ++ p) i) o := by
+  induction n generalizing f i with
+  | zero =>
+    rw [Nat.mul_zero,marks_zero,List.nil_append] at k
+    exact Runs.pop rfl rfl (Runs.push rfl k)
+  | succ n ih =>
+    rw [unary_succ,List.cons_append]
+    rw [unary_succ,List.reverse_cons,List.append_assoc,List.singleton_append,
+      Nat.mul_succ,marks_add,List.append_assoc] at k
+    refine Runs.pop rfl rfl (Runs.push rfl ?_)
+    exact Runs.push rfl (Runs.push rfl (Runs.push rfl
+      (ih (true::f) (true::true::true::i) k)))
+
+end
+
+/-! ## Skipping records and decoding the selected instruction -/
+section
+
+variable {m n : ℕ} {B : Table m} {q : Fin m} {h : Letter} {o : Bool} {s : Store}
+
+theorem run_skip (a : Entry n) (f p i : List Bool)
+    (k : Run B q h .select (mem s ((packet a).reverse ++ f) p i) o) :
+    Run B q h (.read .skip 0) (mem s f (packet a ++ p) i) o := by
+  cases a with
+  | inl b =>
+    simp only [packet,List.append_assoc]
+    refine run_read .skip (by decide) 0 _ _ _ ?_
+    refine run_read .one (by decide) b.toNat _ _ _ ?_
+    simpa only [packet,List.reverse_append,List.append_assoc,afterField] using k
+  | inr v =>
+    rcases v with ⟨p',w,r⟩
+    simp only [packet,List.append_assoc]
+    refine run_read .skip (by decide) 1 _ _ _ ?_
+    refine run_read .three (by decide) p'.val _ _ _ ?_
+    refine run_read .two (by decide) w.val _ _ _ ?_
+    refine run_read .one (by decide) r.toNat _ _ _ ?_
+    simpa only [packet,List.reverse_append,List.append_assoc,afterField] using k
+
+theorem run_select (xs : List (Entry n)) (f p : List Bool)
+    (k : Run B q h (.read .tag 0)
+      (mem s ((xs.flatMap packet).reverse ++ f) p []) o) :
+    Run B q h .select (mem s f (xs.flatMap packet ++ p) (marks xs.length)) o := by
+  induction xs generalizing f with
+  | nil => exact Runs.empty rfl rfl k
+  | cons a xs ih =>
+    rw [List.flatMap_cons,List.reverse_append,List.append_assoc] at k
+    rw [List.flatMap_cons,List.append_assoc,List.length_cons,marks_succ]
+    refine Runs.pop rfl rfl ?_
+    exact run_skip a f _ _ (ih _ k)
+
+theorem run_tag_halt (b : Bool) (f p : List Bool) :
+    Run B q h (.read .tag 0) (mem s f (packet (n:=n) (.inl b) ++ p) []) true := by
+  simp only [packet,List.append_assoc]
+  refine run_read .tag (by decide) 0 _ _ _ ?_
+  exact Runs.halt rfl
+
+theorem run_tag_move (v : Fin n) (w : Letter) (r : Bool) (f p : List Bool)
+    (k : Run B q h (.write false r w)
+       (mem s ((packet (.inr (v,w,r))).reverse ++ f) p (marks (3*v.val))) o) :
+    Run B q h (.read .tag 0) (mem s f (packet (.inr (v,w,r)) ++ p) []) o := by
+  simp only [packet,List.append_assoc]
+  refine run_read .tag (by decide) 1 _ _ _ ?_
+  refine run_copy v.val _ _ _ ?_
+  refine run_read .letter (by decide) w.val _ _ _ ?_
+  simp only [letter_val,afterField]
+  refine run_read (.dir w) (by simp) r.toNat _ _ _ ?_
+  have hr : decide (letterOf r.toNat ≠ 0) = r := by cases r <;> rfl
+  simpa only [packet,List.reverse_append,List.append_assoc,List.append_nil,afterField,hr] using k
+
+end
+
+/-! ## Indexing the encoded transition table -/
+section
+
+variable {m n : ℕ} {B : Table m} {q : Fin m} {h : Letter} {o : Bool} {s : Store}
+
+theorem split_range (p : Fin n) : ∃ xs ys : List (Fin n),
+    List.finRange n = xs ++ p :: ys ∧ xs.length = p.val := by
+  have hp : p.val < (List.finRange n).length := by simp
+  refine ⟨_,(List.finRange n).drop (p.val+1),?_,List.length_take_of_le hp.le⟩
+  have e := List.take_append_drop p.val (List.finRange n)
+  rw [List.drop_eq_getElem_cons hp, List.getElem_finRange] at e
+  exact e.symm
+
+theorem rows_length (M : Table n) (xs : List (Fin n)) :
+    (xs.flatMap (row M)).length = 3*xs.length := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.flatMap_cons,List.length_append,ih]
+    simp [row,Nat.mul_succ,add_comm]
+
+theorem split_table (M : Table n) (p : Fin n) (a : Letter) :
+    ∃ xs ys, (List.finRange n).flatMap (row M) = xs ++ M p a :: ys ∧
+      xs.length = a.val + 3*p.val := by
+  obtain ⟨ps,pt,hp,ep⟩ := split_range p
+  obtain ⟨as',at',ha,ea⟩ := split_range a
+  refine ⟨ps.flatMap (row M) ++ as'.map (M p),at'.map (M p) ++ pt.flatMap (row M),?_,?_⟩
+  · rw [hp,List.flatMap_append,List.flatMap_cons,show row M p = _ from
+        congrArg (List.map (M p)) ha]
+    simp only [List.map_append,List.map_cons,List.append_assoc,List.cons_append]
+  · rw [List.length_append,rows_length,List.length_map,ea,ep,add_comm]
+
+/-- A successful fetch is independent of how much of the table
+was read in the preceding round. -/
+theorem lookup {M : Table n} {p : Fin n} {a : Letter} {f g : List Bool}
+    (ht : f.reverse ++ g = tableWord M)
+    (k : ∀ l r, l.reverse ++ (packet (M p a) ++ r) = tableWord M →
+      Run B q h (.read .tag 0) (mem s l (packet (M p a) ++ r) []) o) :
+    Run B q h (.load a) (mem s f g (marks (3*p.val))) o := by
+  obtain ⟨xs,ys,e,elen⟩ := split_table M p a
+  have hw : tableWord M = unary n ++
+      (xs.flatMap packet ++ (packet (M p a) ++ ys.flatMap packet)) := by
+    rw [tableWord,e,List.flatMap_append,List.flatMap_cons]
+  apply run_load
+  rw [ht,hw]
+  apply run_count
+  rw [← marks_add,← elen]
+  refine run_read .header (by decide) n _ _ _ ?_
+  refine run_select xs _ _ ?_
+  apply k
+  simp only [List.reverse_append,List.reverse_reverse,List.append_nil,List.append_assoc,hw]
+
+theorem lookup_halt {M : Table n} {p : Fin n} {a : Letter} {f g : List Bool} {b : Bool}
+    (ht : f.reverse ++ g = tableWord M) (e : M p a = .inl b) :
+    Run B q h (.load a) (mem s f g (marks (3*p.val))) true := by
+  apply lookup ht
+  rw [e]
+  intro l r _
+  exact run_tag_halt _ _ _
+
+theorem lookup_move {M : Table n} {p v : Fin n} {a w : Letter} {r : Bool} {f g : List Bool}
+    (ht : f.reverse ++ g = tableWord M) (e : M p a = .inr (v,w,r))
+    (k : ∀ f' g', f'.reverse ++ g' = tableWord M →
+      Run B q h (.write false r w) (mem s f' g' (marks (3*v.val))) o) :
+    Run B q h (.load a) (mem s f g (marks (3*p.val))) o := by
+  apply lookup ht
+  rw [e]
+  intro l u hl
+  apply run_tag_move
+  apply k
+  simpa only [List.reverse_append,List.reverse_reverse,List.append_assoc] using hl
+
+end
+
+/-! ## Moving the two simulated tape heads -/
+section
+
+structure Ribbon where
+  l : List Letter
+  a : Letter
+  r : List Letter
+
+def clean : Ribbon := ⟨[],0,[]⟩
+def front (l : List Letter) := l.head?.getD 0
+
+def slide (x : Ribbon) (w : Letter) (r : Bool) : Ribbon :=
+  if r then ⟨w::x.l,front x.r,x.r.tail⟩ else ⟨x.l.tail,front x.l,w::x.r⟩
+
+def pack (l : List Letter) := l.flatMap fun a => unary a.val
+
+def banks (x y : Ribbon) : Store :=
+  {il:=pack x.l,ir:=pack x.r,cl:=pack y.l,cr:=pack y.r}
+
+@[simp] theorem Store.set_set (s : Store) (i : Lane) (l u : List Bool) :
+    (s.set i l).set i u = s.set i u := by cases i <;> rfl
+
+@[simp] theorem Store.set_get (s : Store) (i : Lane) :
+    s.set i (s.get i) = s := by cases i <;> rfl
+
+variable {m : ℕ} {B : Table m} {q : Fin m} {h : Letter} {o : Bool} {s : Store}
+
+def resume (q : Fin m) (h : Letter) (c : Bool) (v : Letter) : Control m :=
+  if c then (q,v,.load h) else (q,h,.tick v)
+
+theorem run_pop_letter (c r : Bool) (n : ℕ) (v : Letter) (u : List Bool)
+    (he : s.get (side c (!r)) = unary n ++ u)
+    (k : Runs (controller B) (resume q h c (v+letterOf n)) (s.set (side c (!r)) u) o) :
+    Run B q h (.pull c r v) s o := by
+  induction n generalizing s v with
+  | zero =>
+    rw [show letterOf 0 = 0 by rfl,add_zero] at k
+    exact Runs.pop rfl he k
+  | succ n ih =>
+    rw [unary_succ,List.cons_append] at he
+    rw [letter_succ,add_comm (letterOf n) 1,←add_assoc] at k
+    refine Runs.pop rfl he ?_
+    refine ih (v+1) (s:=s.set (side c (!r)) (unary n ++ u)) (Store.get_set ..) ?_
+    rwa [Store.set_set]
+
+theorem run_pull (c r : Bool) (l : List Letter)
+    (he : s.get (side c (!r)) = pack l)
+    (k : Runs (controller B) (resume q h c (front l)) (s.set (side c (!r)) (pack l.tail)) o) :
+    Run B q h (.pull c r 0) s o := by
+  cases l with
+  | nil =>
+    rw [List.tail_nil,← he,Store.set_get] at k
+    exact Runs.empty rfl he k
+  | cons a l =>
+    refine run_pop_letter c r a.val 0 (pack l) he ?_
+    rw [zero_add,letter_val]
+    exact k
+
+theorem run_write (c r : Bool) (w : Letter)
+    (k : Run B q h (.pull c r 0)
+      (s.set (side c r) (unary w.val ++ s.get (side c r))) o) :
+    Run B q h (.write c r w) s o := by
+  fin_cases w
+  · exact Runs.push rfl (Runs.goto rfl k)
+  · refine Runs.push rfl (Runs.push rfl (Runs.goto rfl ?_))
+    simp only [Store.get_set,Store.set_set]
+    exact k
+  · refine Runs.push rfl (Runs.push rfl (Runs.push rfl (Runs.goto rfl ?_)))
+    simp only [Store.get_set,Store.set_set]
+    exact k
+
+theorem run_slide (c r : Bool) (w : Letter) (l : List Letter)
+    (he : s.get (side c (!r)) = pack l)
+    (k : Runs (controller B) (resume q h c (front l))
+      ((s.set (side c r) (unary w.val ++ s.get (side c r))).set
+        (side c (!r)) (pack l.tail)) o) :
+    Run B q h (.write c r w) s o := by
+  apply run_write
+  refine run_pull c r l ?_ k
+  rw [Store.get_other _ (by cases c <;> cases r <;> decide)]
+  exact he
+
+theorem run_input (x y : Ribbon) (w : Letter) (r : Bool) (f g i : List Bool)
+    (k : Run B q y.a (.tick (slide x w r).a) (mem (banks (slide x w r) y) f g i) o) :
+    Run B q y.a (.write false r w) (mem (banks x y) f g i) o := by
+  cases r
+  · exact run_slide false false w x.l rfl k
+  · exact run_slide false true w x.r rfl k
+
+theorem run_clock (x y : Ribbon) (w : Letter) (r : Bool) (f g i : List Bool)
+    (k : Run B q (slide y w r).a (.load x.a) (mem (banks x (slide y w r)) f g i) o) :
+    Run B q x.a (.write true r w) (mem (banks x y) f g i) o := by
+  cases r
+  · exact run_slide true false w y.l rfl k
+  · exact run_slide true true w y.r rfl k
+
+end
+
+/-! ## Correspondence with the original integer-indexed tape -/
+section
+
+variable {n : ℕ}
+
+def moved (d : Config n) (p : Fin n) (w : Letter) (r : Bool) : Config n :=
+  ⟨p,put d.tape d.head w,d.head + shift r⟩
+
+structure View (d : Config n) (x : Ribbon) : Prop where
+  here : d.tape d.head = x.a
+  left : ∀ j : ℕ, d.tape (d.head-j-1) = x.l[j]?.getD 0
+  right : ∀ j : ℕ, d.tape (d.head+j+1) = x.r[j]?.getD 0
+
+theorem view_zero (hn : 0 < n) : View (starts hn []) clean := by
+  constructor
+  · rfl
+  · intro j; simp [starts,clean]
+  · intro j; simp [starts,clean]
+
+theorem View.moved_view {d : Config n} {x : Ribbon} (hx : View d x) (p : Fin n)
+    (w : Letter) (r : Bool) : View (moved d p w r) (slide x w r) := by
+  cases r
+  · constructor
+    · change put d.tape d.head w (d.head + -1) = front x.l
+      rw [put,if_neg (by omega),front,List.head?_eq_getElem?]
+      simpa [sub_eq_add_neg] using hx.left 0
+    · intro j
+      change put d.tape d.head w (d.head + -1 - j - 1) = x.l.tail[j]?.getD 0
+      rw [put,if_neg (by omega),List.getElem?_tail,
+        show d.head + -1 - j - 1 = d.head - (↑(j+1 : ℕ)) - 1 by omega]
+      exact hx.left _
+    · intro j
+      change put d.tape d.head w (d.head + -1 + j + 1) = (w::x.r)[j]?.getD 0
+      cases j with
+      | zero => rw [put,if_pos (by omega)]; rfl
+      | succ j =>
+        rw [put,if_neg (by omega),List.getElem?_cons_succ,
+          show d.head + -1 + (↑(j+1 : ℕ)) + 1 = d.head + j + 1 by omega]
+        exact hx.right _
+  · constructor
+    · change put d.tape d.head w (d.head + 1) = front x.r
+      rw [put,if_neg (by omega),front,List.head?_eq_getElem?]
+      simpa using hx.right 0
+    · intro j
+      change put d.tape d.head w (d.head + 1 - j - 1) = (w::x.l)[j]?.getD 0
+      cases j with
+      | zero => rw [put,if_pos (by omega)]; rfl
+      | succ j =>
+        rw [put,if_neg (by omega),List.getElem?_cons_succ,
+          show d.head + 1 - (↑(j+1 : ℕ)) - 1 = d.head - j - 1 by omega]
+        exact hx.left _
+    · intro j
+      change put d.tape d.head w (d.head + 1 + j + 1) = x.r.tail[j]?.getD 0
+      rw [put,if_neg (by omega),List.getElem?_tail,
+        show d.head + 1 + j + 1 = d.head + (↑(j+1 : ℕ)) + 1 by omega]
+      exact hx.right _
+
+end
+
+/-! ## Clock invariants and determinism -/
+section
+
+variable {m n : ℕ} {B : Table m} {M : Table n}
+  {d : Config n} {p : Fin n} {w : Letter} {r b : Bool}
+
+/-- At time k the machine has already halted. -/
+def ByTime (M : Table n) (d : Config n) (k : ℕ) : Prop :=
+  ∃ a, (advance M)^[k] (.inr d) = .inl a
+
+def Stops (M : Table n) (d : Config n) := ∃ k, ByTime M d k
+
+theorem stops_iff_returns (M : Table n) (hn : 0 < n) (l : List Letter) :
+    Stops M (starts hn l) ↔ ∃ b, Returns hn M l b := by
+  unfold Stops ByTime Returns
+  exact exists_comm
+
+@[simp] theorem byTime_zero (M : Table n) (d : Config n) : ¬ ByTime M d 0 := by
+  simp [ByTime]
+
+theorem byTime_halt (e : M d.state (d.tape d.head) = .inl b) : ByTime M d 1 := by
+  exact ⟨b,by simp [advance,writeStep,e]⟩
+
+theorem byTime_move (e : M d.state (d.tape d.head) = .inr (p,w,r)) (k : ℕ) :
+    ByTime M d (k+1) ↔ ByTime M (moved d p w r) k := by
+  have he : advance M (.inr d) = .inr (moved d p w r) := by
+    simp [advance,writeStep,e,moved,shift]
     rfl
-  let hTime (p : PType) : ℕ := if h : HaltsP p then Nat.find h else 0
-  obtain ⟨pStar, hpStar_mem, hpStar_max⟩ := Finset.exists_max_image S hTime hS_ne
-  have hpStar_halts : HaltsP pStar := (Finset.mem_filter.mp hpStar_mem).2
-  let TStar := Nat.find hpStar_halts
-  have hTStar_eq : hTime pStar = TStar := dif_pos hpStar_halts
-  refine ⟨pStar.1.val + 1, Nat.succ_pos pStar.1.val, by omega, pStar.2, TStar,
-    Nat.find_spec hpStar_halts, fun t ht => Nat.find_min hpStar_halts ht, ?_⟩
-  intro s hs hsn M hM_halts
-  rcases hM_halts with ⟨out0, t0, ht0⟩
-  have hs_eq : s = (s - 1) + 1 := by omega
-  let sIdx : Fin n := ⟨s - 1, by omega⟩
-  let M' : Table (sIdx.val + 1) := cast (by rw [hs_eq]) M
-  have hM'_halts : HaltsP ⟨sIdx, M'⟩ :=
-    ⟨t0, (cast_table_halts_iff hs_eq hs (Nat.succ_pos sIdx.val) M t0).mpr ⟨out0, ht0⟩⟩
-  have hmem' : (⟨sIdx, M'⟩ : PType) ∈ S :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, hM'_halts⟩
-  have hle : hTime ⟨sIdx, M'⟩ ≤ hTime pStar := hpStar_max ⟨sIdx, M'⟩ hmem'
-  rw [hTStar_eq, show hTime ⟨sIdx, M'⟩ = Nat.find hM'_halts from dif_pos hM'_halts] at hle
-  have hspec := Nat.find_spec hM'_halts
-  have hmono := haltsIn_mono (Nat.succ_pos sIdx.val) M' hle hspec
-  exact (cast_table_halts_iff hs_eq hs (Nat.succ_pos sIdx.val) M TStar).mp hmono
+  simp only [ByTime,Function.iterate_succ_apply,he]
 
-lemma exists_quadratic_deciders :
-    ∃ (A B : ℝ), ∀ n ≥ 1, ∃ (m : ℕ) (hm : 0 < m) (D : Table m),
-      DecidesThrough hm D n ∧ (m : ℝ) ≤ A * (n : ℝ) ^ 2 + B := by
-  obtain ⟨b, K₀, hb_pos, hK₀_pos, start₀, M₀, readOut, b0, b1, bHead, bCons, bBit1,
-    hb0, hb1, hbHead, hbCons, hbBit1, hdec⟩ := exists_fixed_tm0_decider
-  let C_fixed : ℕ := 10 + 3 * b + 2 * K₀ + Fintype.card (Σ k : Fin b, List.Vector Bool k.val)
-  refine ⟨(25 * b : ℝ), ((C_fixed + 5 * b : ℕ) : ℝ), fun n hn => ?_⟩
-  obtain ⟨sStar, hsStar, hsStar_le, MStar, TStar, hTStar_halt, hTStar_min, hTStar_max⟩ :=
-    exists_maximal_clock n hn
-  let l_star := encode MStar
-  let prefBits : List Bool :=
-    bHead ++ ((Turing.PartrecToTM2.trNat (binOfList l_star)).reverse.flatMap
-      (fun g => match g with
-        | Turing.PartrecToTM2.Γ'.bit1 => b1
-        | _ => b0)) ++ bCons ++ bBit1
-  have hP_pos : 0 < prefBits.length := by
-    simp only [prefBits, List.length_append, hbHead, hbCons, hbBit1]
-    omega
-  have hpref_len : prefBits.length = b * (l_star.length + 4) := by
-    have htr_len : (Turing.PartrecToTM2.trNat (binOfList l_star)).reverse.length = l_star.length + 1 := by
-      rw [List.length_reverse, trNat_binOfList]
-      simp
-    have hflat_len : ∀ l : List Turing.PartrecToTM2.Γ',
-        (l.flatMap fun g => match g with
-          | Turing.PartrecToTM2.Γ'.bit1 => b1
-          | _ => b0).length = l.length * b := by
-      intro l
-      induction l with
-      | nil => simp
-      | cons x xs ih =>
-        simp only [List.flatMap_cons, List.length_append, List.length_cons, Nat.succ_mul, ih]
-        cases x <;> simp [hb0, hb1] <;> omega
-    simp only [prefBits, List.length_append, hbHead, hbCons, hbBit1, hflat_len, htr_len]
-    ring
-  obtain ⟨m, hm, D, hm_eq, hD⟩ :=
-    exists_table_of_tm0 hb_pos start₀ M₀ readOut b0 b1 hb0 hb1 prefBits hP_pos
-  -- Show TStar is the unique result of Nat.rfind for simEncoded (binOfList l_star)
-  have hrfind : TStar ∈ Nat.rfind (fun t => Part.some (simEncoded (binOfList l_star) t)) := by
-    refine (Nat.mem_rfind (p := fun t => Part.some (simEncoded (binOfList l_star) t))).mpr ⟨?_, fun {t} ht => ?_⟩
-    · simp only [Part.mem_some_iff]
-      exact ((simEncoded_encode_iff hsStar MStar TStar).mpr hTStar_halt).symm
-    · simp only [Part.mem_some_iff]
-      cases hsim : simEncoded (binOfList l_star) t with
-      | false => rfl
-      | true =>
-        exfalso
-        exact hTStar_min t ht ((simEncoded_encode_iff hsStar MStar t).mp hsim)
-  refine ⟨m, hm, D, ?_, ?_⟩
-  · -- Prove DecidesThrough hm D n
-    intro s hs hsn M
-    let ans : ℕ := if simEncodedRev (binOfList (encode M).reverse) TStar then 1 else 0
-    have hans_mem : ans ∈ deciderFn (binOfList (encode M).reverse) (binOfList l_star) := by
-      unfold deciderFn
-      exact (Part.mem_map_iff _).mpr ⟨TStar, hrfind, rfl⟩
-    have hans01 : ans = 0 ∨ ans = 1 := by
-      dsimp [ans]; split_ifs <;> simp
-    obtain ⟨q_end, T_end, hhalt_end, hreach_end, hout_end⟩ :=
-      hdec (encode M) l_star ans hans_mem hans01
-    have hret : Returns hm D (encode M) (decide (ans = 1)) := by
-      rw [← hout_end]
-      exact hD (encode M) (encode_no_zero M) q_end T_end hhalt_end hreach_end
-    refine ⟨⟨decide (ans = 1), hret⟩, ?_⟩
-    constructor
-    · intro htrue
-      have hdec1 : decide (ans = 1) = true := returns_unique hm D (encode M) hret htrue
-      have hsim1 : simEncodedRev (binOfList (encode M).reverse) TStar = true := by
-        dsimp [ans] at hdec1
-        cases h : simEncodedRev (binOfList (encode M).reverse) TStar with
-        | true => rfl
-        | false => simp [h] at hdec1
-      obtain ⟨out, hout⟩ := (simEncodedRev_encode_iff hs M TStar).mp hsim1
-      exact ⟨out, TStar, hout⟩
-    · intro hM_halts
-      have hT : ∃ out : Bool, (advance M)^[TStar] (.inr (starts hs [])) = .inl out :=
-        hTStar_max s hs hsn M hM_halts
-      have hsim1 : simEncodedRev (binOfList (encode M).reverse) TStar = true :=
-        (simEncodedRev_encode_iff hs M TStar).mpr hT
-      have hdec1 : decide (ans = 1) = true := by
-        simp [ans, hsim1]
-      rwa [hdec1] at hret
-  · -- Prove the quadratic state bound (m : ℝ) ≤ 25 * b * n^2 + (C_fixed + 5 * b)
-    have hl_le : l_star.length ≤ 3 * sStar ^ 2 + 22 * sStar + 1 := encode_length_le MStar
-    have hs_le : sStar ^ 2 ≤ n ^ 2 := Nat.pow_le_pow_left hsStar_le 2
-    have hn_le : n ≤ n ^ 2 := by nlinarith
-    have hm_nat : m ≤ 25 * b * n ^ 2 + (C_fixed + 5 * b) := by
-      have h1 : l_star.length + 4 ≤ 25 * n ^ 2 + 5 := by nlinarith
-      have h2 : prefBits.length ≤ b * (25 * n ^ 2 + 5) := by
-        rw [hpref_len]; exact Nat.mul_le_mul_left b h1
-      have h3 : m = C_fixed + prefBits.length := hm_eq
-      nlinarith
-    have hm_real : (m : ℝ) ≤ ((25 * b * n ^ 2 + (C_fixed + 5 * b) : ℕ) : ℝ) := by
-      exact_mod_cast hm_nat
-    push_cast at hm_real ⊢
-    linarith
+theorem stops_move (e : M d.state (d.tape d.head) = .inr (p,w,r)) :
+    Stops M d ↔ Stops M (moved d p w r) := by
+  constructor
+  · rintro ⟨_ | k,h⟩
+    · exact (byTime_zero _ _ h).elim
+    · exact ⟨k,(byTime_move e k).mp h⟩
+  · rintro ⟨k,h⟩
+    exact ⟨k+1,(byTime_move e k).mpr h⟩
 
-end OMA_mo_338447
+theorem sticky (M : Table n) {a : Bool} (k : ℕ) :
+    (advance M)^[k] (.inl a) = .inl a :=
+  Function.iterate_fixed (by rfl : advance M (.inl a) = .inl a) k
+
+theorem persists {x : Bool ⊕ Config n} {k t : ℕ} (he : (advance M)^[k] x = .inl b)
+    (h : k ≤ t) : (advance M)^[t] x = .inl b := by
+  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le h
+  rw [add_comm,Function.iterate_add_apply,he,sticky]
+
+theorem ByTime.mono {k t : ℕ} (h : ByTime M d k) (hle : k ≤ t) : ByTime M d t := by
+  obtain ⟨u,hu⟩ := h
+  exact ⟨u,persists hu hle⟩
+
+theorem returns_unique {hn : 0 < n} {l : List Letter} {a : Bool}
+    (h : Returns hn M l a) (h' : Returns hn M l b) : a=b := by
+  obtain ⟨k,hk⟩ := h
+  obtain ⟨j,hj⟩ := h'
+  exact Sum.inl.inj ((persists hk (le_max_left k j)).symm.trans (persists hj (le_max_right k j)))
+
+/-- Whenever the input halts at all, it halts no later than the clock. -/
+def Covers (M : Table n) (d : Config n) (B : Table m) (e : Config m) : Prop :=
+  Stops M d → ∀ k, ByTime B e k → ByTime M d k
+
+theorem Covers.step {e : Config m} {u : Fin m} {a : Letter} {z : Bool}
+    (h : Covers M d B e) (hi : M d.state (d.tape d.head) = .inr (p,w,r))
+    (hc : B e.state (e.tape e.head) = .inr (u,a,z)) :
+    Covers M (moved d p w r) B (moved e u a z) := by
+  intro hs k hb
+  apply (byTime_move hi _).mp
+  exact h ((stops_move hi).mpr hs) _ ((byTime_move hc _).mpr hb)
+
+end
+
+/-! ## Correctness of the race -/
+section
+
+variable {m n : ℕ} {B : Table m} {M : Table n}
+
+/-- Race the clock. At the start of each round the two head symbols
+are in the control and the input state is encoded in the index lane.
+The input gets the first chance to halt, including on a tie. -/
+theorem race {e : Config m} {d : Config n} {x y : Ribbon} {o : Bool}
+    {k : ℕ} (hk : ByTime B e k) (hc : Covers M d B e)
+    (hx : View d x) (hy : View e y) (ho : o=true ↔ Stops M d)
+    {f g : List Bool} (ht : f.reverse ++ g = tableWord M) :
+    Run B e.state y.a (.load x.a)
+      (mem (banks x y) f g (marks (3*d.state.val))) o := by
+  induction k generalizing e d x y f g with
+  | zero => exact (byTime_zero _ _ hk).elim
+  | succ k ih =>
+    cases hi : M d.state (d.tape d.head) with
+    | inl b =>
+      rw [ho.mpr ⟨1,byTime_halt hi⟩]
+      rw [hx.here] at hi
+      exact lookup_halt ht hi
+    | inr u =>
+      rcases u with ⟨p,w,r⟩
+      have ei := hi
+      rw [hx.here] at ei
+      apply lookup_move ht ei
+      intro l t hl
+      apply run_input
+      cases hb : B e.state (e.tape e.head) with
+      | inl b =>
+        have hn : ¬ Stops M d := by
+          intro hs
+          exact byTime_zero _ _ ((byTime_move hi 0).mp (hc hs 1 (byTime_halt hb)))
+        have hf : o=false := Bool.eq_false_iff.mpr (fun he => hn (ho.mp he))
+        rw [hf]
+        rw [hy.here] at hb
+        exact Runs.halt (by simp [controller,hb])
+      | inr v =>
+        rcases v with ⟨u,a,z⟩
+        have h' := ih ((byTime_move hb _).mp hk) (hc.step hi hb) (hx.moved_view p w r)
+          (hy.moved_view u a z) (ho.trans (stops_move hi)) hl
+        rw [hy.here] at hb
+        refine Runs.goto (q':=(u,(slide x w r).a,.write true z a)) ?_ ?_
+        · simp [controller,hb]
+        exact run_clock _ _ _ _ _ _ _ h'
+
+theorem race_start (hm : 0 < m) (hn : 0 < n)
+    (hit : Stops B (starts hm [])) (hc : Covers M (starts hn []) B (starts hm [])) :
+    ∃ o, Run B ⟨0,hm⟩ 0 (.load 0) (initial (tableWord M)) o ∧
+      (o=true ↔ ∃ b, Returns hn M [] b) := by
+  classical
+  obtain ⟨k,hk⟩ := hit
+  let o := decide (Stops M (starts hn []))
+  have ho : o=true ↔ Stops M (starts hn []) := by simp [o]
+  refine ⟨o,?_,ho.trans (stops_iff_returns M hn [])⟩
+  exact race hk hc (view_zero hn) (view_zero hm) ho
+    (f:=(tableWord M).reverse) (g:=[]) (by simp)
+
+end
+
+/-! ## Choosing a clock that covers every halter -/
+section
+
+abbrev Machines (n : ℕ) := (i : Fin (n+1)) × Table i.val
+
+def atBlank {n : ℕ} (a : Machines n) (k : ℕ) : Prop :=
+  ∃ h : 0 < a.1.val, ByTime a.2 (starts h []) k
+
+abbrev Halters (n : ℕ) := {a : Machines n // ∃ k, atBlank a k}
+
+/-- This choice of a clock is nonuniform in n. The decider is not
+asked to compute a maximum, only to have a bounded number of states. -/
+theorem clock_exists {n : ℕ} (hn : 0 < n) :
+    ∃ m, ∃ hm : 0 < m, ∃ B : Table m, m ≤ n ∧ Stops B (starts hm []) ∧
+      ∀ s, ∀ hs : 0 < s, s ≤ n → ∀ M : Table s, Covers M (starts hs []) B (starts hm []) := by
+  classical
+  let lamp : Table 1 := fun _ _ => .inl false
+  have he : ByTime lamp (starts (by decide) []) 1 := by
+    exact byTime_halt (b:=false) rfl
+  let a : Halters n := ⟨⟨⟨1,by omega⟩,lamp⟩,1,Nat.one_pos,he⟩
+  let time : Halters n → ℕ := fun x => Nat.find x.property
+  have hne : (Finset.univ : Finset (Halters n)).Nonempty := ⟨a,Finset.mem_univ _⟩
+  obtain ⟨x,_,hmx⟩ := Finset.exists_max_image Finset.univ time hne
+  have hx : atBlank x.val (time x) := Nat.find_spec x.property
+  obtain ⟨hm,hb⟩ := hx
+  refine ⟨x.val.1.val,hm,x.val.2,Nat.lt_succ_iff.mp x.val.1.isLt,⟨time x,hb⟩,?_⟩
+  intro s hs hle M hstop k hk
+  obtain ⟨t,ht⟩ := hstop
+  let y : Halters n := ⟨⟨⟨s,by omega⟩,M⟩,t,hs,ht⟩
+  have hmin : time x ≤ k := Nat.find_min' x.property ⟨hm,hk⟩
+  have hy : atBlank y.val (time y) := Nat.find_spec y.property
+  obtain ⟨_,hy'⟩ := hy
+  exact hy'.mono ((hmx y (Finset.mem_univ _)).trans hmin)
+
+end
+
+/-! ## The uniform state bound -/
+section
+
+def overhead : ℕ := Fintype.card (Letter × Code) * Fintype.card Phase * 15
+
+/-- A constant multiple of n states suffices. -/
+theorem linear {n : ℕ} (hn : 0 < n) :
+    ∃ m, ∃ hm : 0 < m, ∃ D : Table m, DecidesThrough hm D n ∧ m ≤ n * overhead := by
+  obtain ⟨j,hj,B,hjn,hit,hclock⟩ := clock_exists hn
+  obtain ⟨m,hm,D,em,hd⟩ := compile (controller B) (⟨0,hj⟩,0,.load 0)
+  refine ⟨m,hm,D,?_,?_⟩
+  · intro s hs hle M
+    obtain ⟨o,h,ho⟩ := race_start hj hs hit (hclock s hs hle M)
+    have hr := hd _ _ h
+    rw [tableWord_map] at hr
+    refine ⟨⟨o,hr⟩,?_,?_⟩
+    · exact fun ht => ho.mp (returns_unique hr ht)
+    · intro hstop
+      rwa [← ho.mpr hstop]
+  · rw [em, show Fintype.card (Control j) = j * Fintype.card (Letter × Code) by
+       unfold Control
+       rw [Fintype.card_prod,Fintype.card_fin],mul_assoc j (Fintype.card (Letter × Code)),mul_assoc j]
+    unfold overhead
+    generalize Fintype.card (Letter × Code) = k
+    exact Nat.mul_le_mul_right _ hjn
+
+open Filter
+
+theorem exceeds_linear {c : ℝ} (hc : 1 < c) (L : ℕ) :
+    ∀ᶠ n : ℕ in atTop, ((n*L : ℕ) : ℝ) < c ^ n := by
+  have h := (tendsto_pow_const_div_const_pow_of_one_lt 1 hc).mul_const (L:ℝ)
+  rw [zero_mul] at h
+  filter_upwards [h.eventually (gt_mem_nhds (show (0:ℝ) < 1 by norm_num))] with n hn
+  have hp : 0 < c := by linarith
+  simp only [pow_one,div_mul_eq_mul_div,div_lt_iff₀ (pow_pos hp _),one_mul] at hn
+  simpa using hn
+
+theorem no_exponential (c : ℝ) (hc : 1 < c) (N : ℕ) :
+    ∃ n ≥ N, ∃ m, ∃ hm : 0 < m, ∃ D : Table m, DecidesThrough hm D n ∧ (m:ℝ) < c ^ n := by
+  obtain ⟨n,hn,hN,h⟩ := ((eventually_gt_atTop 0).and
+    ((eventually_ge_atTop N).and (exceeds_linear hc overhead))).exists
+  obtain ⟨m,hm,D,hd,hle⟩ := linear hn
+  exact ⟨n,hN,m,hm,D,hd,lt_of_le_of_lt (Nat.cast_le.mpr hle) h⟩
+
+end
+
+end
+end ClockDecider
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_338447.main) := by
-  rintro ⟨c, hc, N, hN⟩
-  obtain ⟨A, B, hquad⟩ := OMA_mo_338447.exists_quadratic_deciders
-  have h1 : Filter.Tendsto (fun n : ℕ => ((n : ℝ) ^ 2) / c ^ n) Filter.atTop (nhds 0) :=
-    tendsto_pow_const_div_const_pow_of_one_lt 2 hc
-  have h2 : Filter.Tendsto (fun n : ℕ => (c ^ n)⁻¹) Filter.atTop (nhds 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_pow_atTop_atTop_of_one_lt hc)
-  have hlim : Filter.Tendsto (fun n : ℕ => (A * (n : ℝ) ^ 2 + B) / c ^ n) Filter.atTop (nhds 0) := by
-    have hEq : (fun n : ℕ => (A * (n : ℝ) ^ 2 + B) / c ^ n) =
-        fun n : ℕ => A * (((n : ℝ) ^ 2) / c ^ n) + B * (c ^ n)⁻¹ := by
-      funext n; ring
-    rw [hEq]
-    simpa using (h1.const_mul A).add (h2.const_mul B)
-  have hev : ∀ᶠ n : ℕ in Filter.atTop, (A * (n : ℝ) ^ 2 + B) / c ^ n < 1 :=
-    (tendsto_order.mp hlim).2 1 zero_lt_one
-  rw [Filter.eventually_atTop] at hev
-  obtain ⟨M₀, hM₀⟩ := hev
-  let n : ℕ := max (max N 1) M₀
-  have hnN : n ≥ N := le_trans (le_max_left N 1) (le_max_left _ M₀)
-  have hn1 : n ≥ 1 := le_trans (le_max_right N 1) (le_max_left _ M₀)
-  have hnM : n ≥ M₀ := le_max_right _ M₀
-  obtain ⟨m, hm, D, hDec, hm_le⟩ := hquad n hn1
-  have hlow : c ^ n ≤ (m : ℝ) := hN n hnN m hm D hDec
-  have hcn_pos : 0 < c ^ n := pow_pos (by linarith) n
-  have hdiv_ge : 1 ≤ (A * (n : ℝ) ^ 2 + B) / c ^ n := by
-    rw [one_le_div hcn_pos]
-    linarith
-  have hdiv_lt : (A * (n : ℝ) ^ 2 + B) / c ^ n < 1 := hM₀ n hnM
-  linarith
+  rintro ⟨c,hc,N,h⟩
+  obtain ⟨n,hn,m,hm,D,hd,lt⟩ := ClockDecider.no_exponential c hc N
+  exact lt.not_ge (h n hn m hm D hd)

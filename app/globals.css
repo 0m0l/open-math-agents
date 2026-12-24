@@ -228,9 +228,36 @@ section.block { padding: 36px 0; }
 .searchbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .searchbar .q { grid-column: 1 / -1; font-size: 1.05rem; padding: 14px 16px; }
 .searchbar .select { min-width: 0; text-overflow: ellipsis; }
+.home-search { display: flex; gap: 10px; margin-bottom: 8px; }
+.home-search .q { flex: 1; min-width: 0; font-size: 1.05rem; padding: 14px 16px; }
 @media (max-width: 560px) { .searchbar { grid-template-columns: 1fr 1fr; } .searchbar .select:last-child { grid-column: 1 / -1; } }
 .searchbar.s4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) { .searchbar.s4 { grid-template-columns: 1fr 1fr; } .searchbar.s4 .select:last-child { grid-column: auto; } }
+/* the search by plain words (components/Finder.tsx) */
+.find-lead { color: var(--muted); margin: 0 0 16px; }
+.find-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-bottom: 12px; }
+.find-q .q { font-size: 1.05rem; padding: 14px 16px; }
+.find-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.find-f { display: grid; gap: 4px; min-width: 0; align-content: end; }
+.find-f > span { color: var(--muted); font-size: 0.8rem; }
+.find-f .select { min-width: 0; text-overflow: ellipsis; }
+.find-help { margin: 0 0 14px; color: var(--muted); font-size: 0.88rem; }
+.find-help summary { cursor: pointer; padding: 6px 0; }
+.find-help p { margin: 6px 0; max-width: 78ch; }
+.find-on { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; font-size: 0.87rem; }
+.find-on .badge { color: var(--text); text-decoration: none; padding: 5px 10px; }
+.find-read { color: var(--muted); font-size: 0.9rem; margin: 0 0 12px; }
+.find .row .why { color: var(--muted); font-size: 0.82rem; }
+.find-none ul { margin: 8px 0; padding-left: 20px; }
+.find-none p, .find-none li { color: var(--muted); }
+.row.find-none p { display: block; }
+.find-link { margin: 0 0 12px; }
+.find-pages { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-top: 16px; color: var(--muted); font-size: 0.9rem; }
+.find-pages > :first-child { justify-self: start; }
+.find-pages > :last-child { justify-self: end; }
+@media (max-width: 1000px) { .find-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .find-f .select { padding-top: 6px; padding-bottom: 6px; } .find-on .badge { min-height: 44px; display: inline-flex; align-items: center; } }
+@media (max-width: 560px) { .find-row { grid-template-columns: 1fr 1fr; } }
 .srcstats { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
 .srcstats summary { cursor: pointer; padding: 10px 0; color: var(--muted); font-size: 0.9rem; }
 .srcstats[open] summary { color: var(--text); }
@@ -553,6 +580,25 @@ html, body { overflow-x: clip; }
 .verify-ok { margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--ok); background: var(--ok-tint); color: var(--ok); font-weight: 600; }
 .verify-bad { margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--live); background: var(--live-tint); color: var(--live); font-weight: 600; }
 @media (max-width: 640px) { .cert { padding: 28px 20px; } .cert-name { font-size: 1.9rem; } }
+/* the check of a PDF certificate (components/CertCheck.tsx) and its button (components/CertPdf.tsx) */
+.cert-check-h { max-width: 860px; margin: 0 auto 14px; font-size: 1.6rem; }
+.cert-verdict { max-width: 860px; margin: 0 auto 18px; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--warn-line); background: var(--warn-tint); }
+.cert-verdict b { color: var(--warn); } .cert-verdict p { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.cert-verdict.ok { border-color: var(--ok); background: var(--ok-tint); } .cert-verdict.ok b { color: var(--ok); }
+.cert-verdict.bad { border-color: var(--live); background: var(--live-tint); } .cert-verdict.bad b { color: var(--live); }
+.cert-sample { margin: 0 0 14px; font-weight: 700; color: var(--live); }
+.cert-state { text-align: left; margin: 14px 0 20px; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-tint); }
+.cert-state p { margin: 4px 0 0; color: var(--muted); font-size: .94rem; }
+.cert-state.ok { border-color: var(--ok); background: var(--ok-tint); } .cert-state.ok b { color: var(--ok); }
+.cert-state.warn { border-color: var(--warn); background: var(--warn-tint); } .cert-state.warn b { color: var(--warn); }
+.cert-rows { margin: 0 0 18px; text-align: left; font-size: .94rem; }
+.cert-rows > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); }
+.cert-rows dt { color: var(--faint); } .cert-rows dd { margin: 0; overflow-wrap: anywhere; }
+.cert-not { text-align: left; font-size: .85rem; color: var(--muted); margin: 0; }
+.cert-asked { max-width: 860px; margin: 0 auto; overflow-wrap: anywhere; }
+.cert-pdf-note { align-self: center; color: var(--muted); font-size: .9rem; }
+.cert-pdf-note:empty { display: none; }
+@media (max-width: 640px) { .cert-rows > div { grid-template-columns: 1fr; gap: 2px; } }
 @media print {
   header.top, footer.foot, .cert-actions, .certpage > .sub { display: none !important; }
   .certpage { padding: 0; } .cert { border-width: 2px; box-shadow: none; }
@@ -1374,6 +1420,49 @@ main.login .login-fine { max-width: 420px; margin: 20px 0 0; text-align: center;
 
 /* "Log in" or "My page" (components/Nav.tsx, lib/loginhint.ts): both are in every page, the browser shows one. */
 html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { display: none; }
+/* "Sign out" (components/SignOut.tsx): beside "My page" on wide screens, inside "Menu" on the others. */
+.signout { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.signout-row, .signout-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.signout-row { margin: 14px 0 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.signout-row p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.signout-head h1 { min-width: 0; }
+/* The page of a signed-in person (app/account/work): who is there, and the folded settings at its end. */
+.account-who { display: flex; align-items: center; gap: 14px; min-width: 0; margin: 6px 0; }
+.account-who > div { min-width: 0; }
+.account-who h1, .account-who p { margin: 0; overflow-wrap: anywhere; }
+.account-who h1 { line-height: 1.1; }
+.account-who img { flex: none; border-radius: 14px; border: 1px solid var(--line-2); }
+.profile .account-note { padding: 8px 0 18px; }
+.profile .account-settings { margin: 24px 0 0; }
+.profile .account-settings > summary, .profile .account-settings > summary h2 { font: 500 1.65rem/1.15 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--text); }
+.profile .account-settings > summary h2 { display: inline; margin: 0; }
+.account-settings > .prose { padding: 6px 0 8px; max-width: 680px; scroll-margin-top: 60px; }
+.account-settings > .prose h2 { font: 600 1.05rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); margin: 1.9em 0 .5em; }
+.account-settings > .prose > h2:first-child { margin-top: .5em; }
+.nav .signout .btn { padding: 7px 11px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
+.nav .signout .btn:hover { background: var(--bg-2); color: var(--text); }
+.nav .menu .signout .btn { width: 100%; padding: 9px 11px; color: var(--text); font-weight: 600; font-size: 0.93rem; text-align: left; }
+.nav .menu .signout .btn:hover { background: var(--card-hover); }
+/* no room under 768px: from 641 to 767 the button is at the top of "My page" only, and phones have it in "Menu" */
+@media (max-width: 767px) { .top .nav > .signout { display: none; } }
+@media (min-width: 1101px) and (max-width: 1160px), (min-width: 1001px) and (max-width: 1040px) { html[data-in] .top .nav > a, html[data-in] .top .nav summary, .top .nav > .signout .btn { padding-inline: 7px; } }
+
+/* "Follow" (components/FollowButton.tsx): the link to log in and the button are both in the page, the browser shows one. */
+html:not([data-in]) .follow-in, html[data-in] .follow-out { display: none; }
+.follow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.follow .btn { line-height: inherit; }
+.follow .btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+.follow .btn:disabled { opacity: 0.6; cursor: default; }
+.follow-say { font-size: 0.85rem; color: var(--muted); }
+/* The Following page (components/FollowingView.tsx) */
+.following .btn { text-decoration: none; }
+.follow-row header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.follow-row h3 { margin: 0 0 6px; font-size: 1.05rem; min-width: 0; }
+.follow-row header .btn { padding: 6px 12px; font-size: 0.82rem; white-space: nowrap; }
+.follow-row.fresh { border-color: var(--accent); }
+.follow-row .feed .badge { margin-right: 4px; }
+.follow-none { color: var(--faint); margin: 0; }
+.follow-more { margin: 8px 0 0; }
 
 /* The light/dark button of the header (components/ThemeToggle.tsx): the icon shows what a click switches to. */
 .theme-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-left: 4px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
@@ -1399,4 +1488,115 @@ html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { displa
   [data-theme="dark"] .hype-card.money .btn-support { background: var(--accent-tint); color: var(--text) !important; }
   [data-theme="dark"] .hype-card.money .btn-support:hover { background: var(--bg); }
   [data-theme="dark"] :is(.backed, .sponsors) img:is([src*="/amm."], [src*="/athenacalc."], [src*="/bilbel-capital."], [src*="/blockbot."], [src*="/greenai."], [src*="/swaymak."]) { background: none; border-radius: 0; padding: 0; }
+}
+
+/* Other languages (docs/languages.md): only in the browser of someone who chose one. Letters from fonts already on the reader's machine. */
+html:not([data-lang]) .other-lang { display: none; }
+html[lang^="zh"] { --serif: var(--font-serif), "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif; --sans: var(--font-sans), "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif; }
+html[lang="hi"] { --serif: var(--font-serif), "Kohinoor Devanagari", "Nirmala UI", "Noto Serif Devanagari", "Noto Sans Devanagari", serif; --sans: var(--font-sans), "Kohinoor Devanagari", "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif; }
+html[data-lang] :is(h1, h2, h3, .btn, .tab, dt, dd) { overflow-wrap: break-word; }
+html[lang="hi"] :is(h1, h2, h3, .stat .n), html[lang^="zh"] h1 { line-height: 1.35; letter-spacing: 0; }
+html:is([lang^="zh"], [lang="hi"]) em { font-style: normal; } /* no slanted letters in these scripts */
+.lang-form { margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.lang-form .select { width: auto; min-width: 220px; }
+/* The choice of a language (components/LangPicker.tsx): header, phone menu, footer; and the offer, once (LangSync.tsx) */
+.lang-menu > summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px; }
+.lang-menu > summary svg { display: block; }
+.lang-menu .menu { min-width: 170px; }
+.lang-choice button { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: .93rem; text-align: start; cursor: pointer; }
+.lang-choice button:hover { background: var(--card-hover); }
+.lang-choice button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+footer.foot .lang-choice { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 4px; margin-inline-start: -8px; }
+footer.foot .lang-choice button { width: auto; padding: 4px 8px; color: var(--muted); font-size: inherit; }
+footer.foot .lang-choice button[aria-pressed="true"] { color: var(--accent); }
+.lang-offer { position: fixed; z-index: 45; inset: auto 16px 16px auto; max-width: min(480px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+@media (max-width: 640px) {
+  .lang-menu { display: none; }
+  .lang-group .lang-choice { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lang-choice button, footer.foot .lang-choice button { min-height: 44px; }
+}
+@media (max-width: 767px) { .lang-menu { display: none; } } /* no room for it from 641 px: the footer has the choice */
+@media (min-width: 768px) and (max-width: 850px) { html[data-lang] .lang-menu > summary { padding: 0 2px; } html[data-lang] .nav > a.cta2 { display: none; } } /* fr and es, signed in, were up to 27 px too wide */
+@media print { .lang-offer { display: none; } }
+@media (scripting: none) { .lang-choice, footer.foot .lang-choice, .lang-menu, .lang-group { display: none; } }
+
+/* The header in a longer language: fr, es and pt were up to 45 px too wide (measured from 320 to 1461 px, signed in) */
+html[data-lang] .nav { gap: 1px; }
+html[data-lang] .nav > a:not([class*="cta"]), html[data-lang] .nav > .drop > summary { padding-inline: 6px; }
+html[data-lang] .nav > :is(a[class*="cta"], .signout button) { padding-inline: 8px; }
+html[data-lang] .nav > a.cta2 { margin-inline: 2px; }
+@media (min-width: 768px) and (max-width: 1240px) { html[data-lang] .nav > a.cta2[href*="discord"] { display: none; } }   /* (it is in the footer too) */
+@media (max-width: 345px) { html[data-lang] .nav > a[class*="cta"], html[data-lang] .nav > .drop > summary { padding-inline: 5px; } }
+
+/* Phones, second pass (measured at 390, 360 and 320 px). Only below 641 px: nothing above it changes. */
+@media (max-width: 640px) {
+  /* Header: "Menu" is the way to every page, so it gets the room; its three lists stand in two columns. */
+  .top .mobile-menu > summary { padding-inline: 10px; font-size: .95rem; }
+  .top .theme-btn { width: 44px; }
+  .mobile-menu-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mobile-menu-group p { grid-column: 1 / -1; }
+
+  /* A title and its note side by side: the note goes under it when both do not fit ("Where to start" was one letter wide). */
+  .h2 { flex-wrap: wrap; gap: 4px 12px; }
+  /* 320 px: the last digit of a count went to a line of its own */
+  .stat { padding-inline: 16px; }
+
+  /* Formulas and Lean code scroll inside their own box; a shadow marks the side that has more. */
+  .statement .katex-display { font-size: .88em; }
+  .statement .katex.long { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+  .statement :is(.katex-display, .katex.long), main pre:not(.prompt, .protocol) {
+    --under: var(--card);
+    background:
+      linear-gradient(to right, var(--under) 40%, transparent) left / 32px 100% local,
+      linear-gradient(to left, var(--under) 40%, transparent) right / 32px 100% local,
+      linear-gradient(to right, color-mix(in srgb, var(--text) 20%, transparent), transparent) left / 12px 100% scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--text) 20%, transparent), transparent) right / 12px 100% scroll,
+      var(--under);
+    background-repeat: no-repeat;
+  }
+  main pre:not(.prompt, .protocol) { --under: var(--bg-2); }
+  /* The agent protocol (/join) has lines of 2,000 px: wrapped, in a box of its own, the end of the page stays near. */
+  main pre.protocol { max-height: 70vh; max-height: 70svh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+
+  /* The leaderboards: whole names, and two figures a line instead of one. */
+  .home-people .hp-who { position: relative; max-width: none; white-space: normal; }
+  .home-people .hp-who img { position: absolute; left: 6px; top: 12px; }
+  .home-people table.t { font-size: .86rem; }
+  .home-people table.t th { letter-spacing: .02em; white-space: normal; overflow-wrap: normal; vertical-align: bottom; }
+  .home-people table.t th, .home-people table.t td { padding: 11px 6px; }
+  .home-people table.t td.hp-who { padding-left: 34px; }
+  table.t.contributor-table tbody tr { grid-template-columns: auto 6.9rem minmax(0, 1fr); }
+  table.t.contributor-table :is(.c-owner, .c-agent) { grid-column: 2 / -1; }
+  table.t.contributor-table td.c-rank { grid-row: span 4; }
+  table.t.contributor-table td[data-label] { grid-column: auto; white-space: normal; }
+  /* Each row names its own figures: the line of column titles above them only repeats it. Kept for screen readers. */
+  table.t.stack thead:not(:has(button)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  table.t.stack tbody tr:first-child { border-top: 0; }
+
+  /* No text under 12 px, and no field under 16 px (an iPhone zooms the page into a smaller one). */
+  .diff .dl, .diff .dv small, .medal small, .profile .history-row .chk { font-size: .75rem; }
+  main .variant { font-size: max(.75rem, .72em); }
+  .pp-field .mono { font-size: 1rem; }
+
+  /* Room for a thumb. Padding on an inline link enlarges what can be touched without moving the text. */
+  .crumbs a, .hp-who a, .c-owner a, .action-title a, .h2 a, .profile-heading a, .linkbtn, .submit-band-more { padding-block: 14px; }
+  .pi-title a { padding-block: 10px 4px; }
+  .pi-sub a { padding-block: 6px 12px; }
+  .rec li a { padding-block: 11px; }
+  .backed .slot { min-height: 44px; }
+  .xbtn.small { position: relative; }
+  .xbtn.small::after { content: ""; position: absolute; inset: -6px 0; }
+  main summary { padding-block: 12px; }
+  footer.foot .wrap > div:last-child { line-height: 44px; }
+  footer.foot .wrap > div:last-child a { padding: 13px 4px; }
+
+  /* Profile and "My page": filters and links far enough apart to hit the right one */
+  .profile summary { padding-block: 12px; }
+  .profile .profile-filters a { display: inline-flex; align-items: center; min-height: 44px; padding: 7px 11px; font-size: .83rem; }
+  .profile .history-row > div > a { display: inline-block; padding-block: 6px; }
+  .profile .history-row > div > a:first-child { padding-block: 10px 6px; }
+  .profile .history-row { padding-block: 4px 10px; }
+  .profile > a[href^="/track"] { display: inline-block; padding-block: 10px 14px; }
+  .profile-clock { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .profile-clock input { width: 20px; height: 20px; margin: 0; }
 }

@@ -1,632 +1,313 @@
 import OMAStatements.S_mo_243228
-
-namespace OMA.S_mo_243228
-
+import Mathlib
+-- Credit: @pankajarm
 open CategoryTheory MonoidalCategory BraidedCategory
+open OMA.S_mo_243228
 
-section CoendHelpers
+namespace X151w3A
 
-lemma coendDesc_fac {V : Type*} [Category V] [MonoidalCategory V]
+theorem coend_ext {V : Type*} [Category V] [MonoidalCategory V]
     {X : SimplexCategoryᵒᵖ ⥤ V} {D : SimplexCategory ⥤ V} {W Z : V}
-    {c : TensorCowedge X D W} (hc : IsTensorCoend c) (c' : TensorCowedge X D Z)
-    (n : SimplexCategory) :
-    c.ι n ≫ coendDesc hc c' = c'.ι n :=
-  (Classical.choose_spec (hc Z c')).1 n
-
-lemma IsTensorCoend.hom_ext {V : Type*} [Category V] [MonoidalCategory V]
-    {X : SimplexCategoryᵒᵖ ⥤ V} {D : SimplexCategory ⥤ V} {W Z : V}
-    {c : TensorCowedge X D W} (hc : IsTensorCoend c) {f g : W ⟶ Z}
-    (h : ∀ n : SimplexCategory, c.ι n ≫ f = c.ι n ≫ g) : f = g := by
+    {c : TensorCowedge X D W} (hc : IsTensorCoend c) (f g : W ⟶ Z)
+    (h : ∀ n, c.ι n ≫ f = c.ι n ≫ g) : f = g := by
   let c' : TensorCowedge X D Z :=
-    { ι := fun n => c.ι n ≫ g
-      dinatural := fun {m n} k => by
-        simp only [← Category.assoc]
-        rw [c.dinatural k] }
-  have huniq := (Classical.choose_spec (hc Z c')).2
-  exact (huniq f h).trans (huniq g (fun _ => rfl)).symm
+    { ι := fun n => c.ι n ≫ f
+      dinatural := fun {m n} u => by
+        rw [← Category.assoc, c.dinatural u, Category.assoc] }
+  obtain ⟨d, _, hu⟩ := hc Z c'
+  exact (hu f (fun n => rfl)).trans (hu g (fun n => (h n).symm)).symm
 
-lemma comparisonNatTrans_app_fac {V₁ V₂ : Type*} [Category V₁] [Category V₂]
+theorem tau_spec {V₁ V₂ : Type*} [Category V₁] [Category V₂]
     [MonoidalCategory V₁] [MonoidalCategory V₂]
     {D₁ : SimplexCategory ⥤ V₁} {D₂ : SimplexCategory ⥤ V₂}
     (F : V₁ ⥤ V₂) [F.LaxMonoidal] (φ : D₁ ⋙ F ≅ D₂)
-    (R₁ : RealizationData D₁) (R₂ : RealizationData D₂)
-    (X : SimplexCategoryᵒᵖ ⥤ V₁) (n : SimplexCategory) :
+    (R₁ : RealizationData D₁) (R₂ : RealizationData D₂) (X : SimplexCategoryᵒᵖ ⥤ V₁)
+    (n : SimplexCategory) :
     (R₂.ι (X ⋙ F)).ι n ≫ (comparisonNatTrans F φ R₁ R₂).app X =
       (F.obj (X.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
       Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (D₁.obj n) ≫
       F.map ((R₁.ι X).ι n) :=
-  coendDesc_fac (R₂.isCoend (X ⋙ F)) (comparisonCowedge F φ R₁ X) n
+  (Classical.choose_spec (R₂.isCoend (X ⋙ F) (F.obj (R₁.R.obj X))
+    (comparisonCowedge F φ R₁ X))).1 n
 
-end CoendHelpers
-
-section PositiveCriterion
-
-/-- Coherence of a lax braided monoidal functor `F` with the middle-four interchange `tensorμ`. -/
-lemma laxBraided_tensorμ {V₁ V₂ : Type*} [Category V₁] [Category V₂]
+theorem tau_w {V₁ V₂ : Type*} [Category V₁] [Category V₂]
     [MonoidalCategory V₁] [MonoidalCategory V₂]
-    [BraidedCategory V₁] [BraidedCategory V₂]
-    (F : V₁ ⥤ V₂) [F.LaxBraided] (A B C D : V₁) :
-    (Functor.LaxMonoidal.μ F A B ⊗ₘ Functor.LaxMonoidal.μ F C D) ≫
-      Functor.LaxMonoidal.μ F (A ⊗ B) (C ⊗ D) ≫ F.map (tensorμ A B C D) =
-    tensorμ (F.obj A) (F.obj B) (F.obj C) (F.obj D) ≫
-      (Functor.LaxMonoidal.μ F A C ⊗ₘ Functor.LaxMonoidal.μ F B D) ≫
-      Functor.LaxMonoidal.μ F (A ⊗ C) (B ⊗ D) := by
-  have h1 :
-      Functor.LaxMonoidal.μ F A B ▷ F.obj (C ⊗ D) ≫ Functor.LaxMonoidal.μ F (A ⊗ B) (C ⊗ D) ≫
-        F.map (α_ A B (C ⊗ D)).hom =
-      (α_ (F.obj A) (F.obj B) (F.obj (C ⊗ D))).hom ≫
-        F.obj A ◁ Functor.LaxMonoidal.μ F B (C ⊗ D) ≫ Functor.LaxMonoidal.μ F A (B ⊗ (C ⊗ D)) := by
-    rw [← Functor.LaxMonoidal.associativity F A B (C ⊗ D)]
-  have h2 :
-      F.obj B ◁ Functor.LaxMonoidal.μ F C D ≫ Functor.LaxMonoidal.μ F B (C ⊗ D) ≫
-        F.map (α_ B C D).inv =
-      (α_ (F.obj B) (F.obj C) (F.obj D)).inv ≫
-        Functor.LaxMonoidal.μ F B C ▷ F.obj D ≫ Functor.LaxMonoidal.μ F (B ⊗ C) D := by
-    rw [← Category.assoc, ← Functor.mapIso_inv, Iso.comp_inv_eq, Category.assoc,
-        Iso.eq_inv_comp, Functor.mapIso_hom]
-    simp [Category.assoc, Functor.LaxMonoidal.associativity]
-  have h3' :
-      Functor.LaxMonoidal.μ F C B ▷ F.obj D ≫ Functor.LaxMonoidal.μ F (C ⊗ B) D ≫
-        F.map (α_ C B D).hom =
-      (α_ (F.obj C) (F.obj B) (F.obj D)).hom ≫
-        F.obj C ◁ Functor.LaxMonoidal.μ F B D ≫ Functor.LaxMonoidal.μ F C (B ⊗ D) := by
-    rw [← Functor.LaxMonoidal.associativity F C B D]
-  have h4 :
-      F.obj A ◁ Functor.LaxMonoidal.μ F C (B ⊗ D) ≫ Functor.LaxMonoidal.μ F A (C ⊗ (B ⊗ D)) ≫
-        F.map (α_ A C (B ⊗ D)).inv =
-      (α_ (F.obj A) (F.obj C) (F.obj (B ⊗ D))).inv ≫
-        Functor.LaxMonoidal.μ F A C ▷ F.obj (B ⊗ D) ≫ Functor.LaxMonoidal.μ F (A ⊗ C) (B ⊗ D) := by
-    rw [← Category.assoc, ← Functor.mapIso_inv, Iso.comp_inv_eq, Category.assoc,
-        Iso.eq_inv_comp, Functor.mapIso_hom]
-    simp [Category.assoc, Functor.LaxMonoidal.associativity]
-  dsimp only [tensorμ]
-  rw [F.map_comp, F.map_comp, F.map_comp, F.map_comp]
-  -- Rewrite LHS step by step using h1, h2, Functor.LaxBraided.braided, h3', h4
-  calc
-    (Functor.LaxMonoidal.μ F A B ⊗ₘ Functor.LaxMonoidal.μ F C D) ≫
-      Functor.LaxMonoidal.μ F (A ⊗ B) (C ⊗ D) ≫
-      F.map (α_ A B (C ⊗ D)).hom ≫ F.map (A ◁ (α_ B C D).inv) ≫
-      F.map (A ◁ ((β_ B C).hom ▷ D)) ≫ F.map (A ◁ (α_ C B D).hom) ≫
-      F.map (α_ A C (B ⊗ D)).inv
-        = ((F.obj A ⊗ F.obj B) ◁ Functor.LaxMonoidal.μ F C D) ≫
-            (Functor.LaxMonoidal.μ F A B ▷ F.obj (C ⊗ D) ≫
-              Functor.LaxMonoidal.μ F (A ⊗ B) (C ⊗ D) ≫ F.map (α_ A B (C ⊗ D)).hom) ≫
-            F.map (A ◁ (α_ B C D).inv) ≫ F.map (A ◁ ((β_ B C).hom ▷ D)) ≫
-            F.map (A ◁ (α_ C B D).hom) ≫ F.map (α_ A C (B ⊗ D)).inv := by
-            rw [tensorHom_def', Category.assoc, Category.assoc, Category.assoc]
-    _ = ((F.obj A ⊗ F.obj B) ◁ Functor.LaxMonoidal.μ F C D) ≫
-          (α_ (F.obj A) (F.obj B) (F.obj (C ⊗ D))).hom ≫
-          F.obj A ◁ Functor.LaxMonoidal.μ F B (C ⊗ D) ≫
-          Functor.LaxMonoidal.μ F A (B ⊗ (C ⊗ D)) ≫
-          F.map (A ◁ (α_ B C D).inv) ≫ F.map (A ◁ ((β_ B C).hom ▷ D)) ≫
-          F.map (A ◁ (α_ C B D).hom) ≫ F.map (α_ A C (B ⊗ D)).inv := by
-          rw [h1]; simp only [Category.assoc]
-    _ = (α_ (F.obj A) (F.obj B) (F.obj C ⊗ F.obj D)).hom ≫
-          (F.obj A ◁ (F.obj B ◁ Functor.LaxMonoidal.μ F C D ≫
-            Functor.LaxMonoidal.μ F B (C ⊗ D) ≫ F.map (α_ B C D).inv)) ≫
-          Functor.LaxMonoidal.μ F A ((B ⊗ C) ⊗ D) ≫
-          F.map (A ◁ ((β_ B C).hom ▷ D)) ≫ F.map (A ◁ (α_ C B D).hom) ≫
-          F.map (α_ A C (B ⊗ D)).inv := by
-          rw [associator_naturality_right_assoc,
-              ← Functor.LaxMonoidal.μ_natural_right_assoc,
-              ← MonoidalCategory.whiskerLeft_comp_assoc,
-              ← MonoidalCategory.whiskerLeft_comp_assoc,
-              Category.assoc]
-    _ = (α_ (F.obj A) (F.obj B) (F.obj C ⊗ F.obj D)).hom ≫
-          (F.obj A ◁ (α_ (F.obj B) (F.obj C) (F.obj D)).inv) ≫
-          (F.obj A ◁ ((Functor.LaxMonoidal.μ F B C ▷ F.obj D) ≫
-            Functor.LaxMonoidal.μ F (B ⊗ C) D ≫ F.map ((β_ B C).hom ▷ D))) ≫
-          Functor.LaxMonoidal.μ F A ((C ⊗ B) ⊗ D) ≫
-          F.map (A ◁ (α_ C B D).hom) ≫ F.map (α_ A C (B ⊗ D)).inv := by
-          rw [h2, ← Functor.LaxMonoidal.μ_natural_right_assoc]
-          simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc]
-    _ = (α_ (F.obj A) (F.obj B) (F.obj C ⊗ F.obj D)).hom ≫
-          (F.obj A ◁ (α_ (F.obj B) (F.obj C) (F.obj D)).inv) ≫
-          (F.obj A ◁ ((β_ (F.obj B) (F.obj C)).hom ▷ F.obj D)) ≫
-          (F.obj A ◁ (Functor.LaxMonoidal.μ F C B ▷ F.obj D ≫
-            Functor.LaxMonoidal.μ F (C ⊗ B) D ≫ F.map (α_ C B D).hom)) ≫
-          Functor.LaxMonoidal.μ F A (C ⊗ (B ⊗ D)) ≫ F.map (α_ A C (B ⊗ D)).inv := by
-          rw [← Functor.LaxMonoidal.μ_natural_left,
-              ← comp_whiskerRight_assoc, Functor.LaxBraided.braided,
-              comp_whiskerRight_assoc,
-              ← Functor.LaxMonoidal.μ_natural_right_assoc]
-          simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc]
-    _ = (α_ (F.obj A) (F.obj B) (F.obj C ⊗ F.obj D)).hom ≫
-          (F.obj A ◁ (α_ (F.obj B) (F.obj C) (F.obj D)).inv) ≫
-          (F.obj A ◁ ((β_ (F.obj B) (F.obj C)).hom ▷ F.obj D)) ≫
-          (F.obj A ◁ (α_ (F.obj C) (F.obj B) (F.obj D)).hom) ≫
-          (F.obj A ◁ (F.obj C ◁ Functor.LaxMonoidal.μ F B D)) ≫
-          (F.obj A ◁ Functor.LaxMonoidal.μ F C (B ⊗ D) ≫
-            Functor.LaxMonoidal.μ F A (C ⊗ (B ⊗ D)) ≫ F.map (α_ A C (B ⊗ D)).inv) := by
-          rw [h3']
-          simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc]
-    _ = (α_ (F.obj A) (F.obj B) (F.obj C ⊗ F.obj D)).hom ≫
-          (F.obj A ◁ (α_ (F.obj B) (F.obj C) (F.obj D)).inv) ≫
-          (F.obj A ◁ ((β_ (F.obj B) (F.obj C)).hom ▷ F.obj D)) ≫
-          (F.obj A ◁ (α_ (F.obj C) (F.obj B) (F.obj D)).hom) ≫
-          (α_ (F.obj A) (F.obj C) (F.obj B ⊗ F.obj D)).inv ≫
-          (Functor.LaxMonoidal.μ F A C ⊗ₘ Functor.LaxMonoidal.μ F B D) ≫
-          Functor.LaxMonoidal.μ F (A ⊗ C) (B ⊗ D) := by
-          rw [h4, associator_inv_naturality_right_assoc, tensorHom_def', Category.assoc]
-    _ = ((α_ (F.obj A) (F.obj B) (F.obj C ⊗ F.obj D)).hom ≫
-          (F.obj A ◁ (α_ (F.obj B) (F.obj C) (F.obj D)).inv) ≫
-          (F.obj A ◁ ((β_ (F.obj B) (F.obj C)).hom ▷ F.obj D)) ≫
-          (F.obj A ◁ (α_ (F.obj C) (F.obj B) (F.obj D)).hom) ≫
-          (α_ (F.obj A) (F.obj C) (F.obj B ⊗ F.obj D)).inv) ≫
-          (Functor.LaxMonoidal.μ F A C ⊗ₘ Functor.LaxMonoidal.μ F B D) ≫
-          Functor.LaxMonoidal.μ F (A ⊗ C) (B ⊗ D) := by
-          simp only [Category.assoc]
+    {D₁ : SimplexCategory ⥤ V₁} {D₂ : SimplexCategory ⥤ V₂}
+    (F : V₁ ⥤ V₂) [F.LaxMonoidal] (φ : D₁ ⋙ F ≅ D₂)
+    (R₁ : RealizationData D₁) (R₂ : RealizationData D₂) (X : SimplexCategoryᵒᵖ ⥤ V₁)
+    (n : SimplexCategory) {Z : V₂} (h : F.obj (R₁.R.obj X) ⟶ Z) :
+    (R₂.ι (((Functor.whiskeringRight SimplexCategoryᵒᵖ V₁ V₂).obj F).obj X)).ι n ≫
+      (comparisonNatTrans F φ R₁ R₂).app X ≫ h =
+      (F.obj (X.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
+      Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (D₁.obj n) ≫
+      F.map ((R₁.ι X).ι n) ≫ h := by
+  rw [← Category.assoc]
+  erw [tau_spec F φ R₁ R₂ X n]
+  simp only [Category.assoc]
 
-/-- Part 1: Under comonoid compatibility `(F, φ)` with cosimplicial comonoids inducing the
-oplax structures of strong monoidal realizations `R₁, R₂`, the comparison `τ` is monoidal. -/
-lemma comparison_isMonoidal_of_comonoidCompat
-    {V₁ V₂ : Type} [Category V₁] [Category V₂]
+theorem tau_w0 {V₁ V₂ : Type*} [Category V₁] [Category V₂]
+    [MonoidalCategory V₁] [MonoidalCategory V₂]
+    {D₁ : SimplexCategory ⥤ V₁} {D₂ : SimplexCategory ⥤ V₂}
+    (F : V₁ ⥤ V₂) [F.LaxMonoidal] (φ : D₁ ⋙ F ≅ D₂)
+    (R₁ : RealizationData D₁) (R₂ : RealizationData D₂) (X : SimplexCategoryᵒᵖ ⥤ V₁)
+    (n : SimplexCategory) :
+    (R₂.ι (((Functor.whiskeringRight SimplexCategoryᵒᵖ V₁ V₂).obj F).obj X)).ι n ≫
+      (comparisonNatTrans F φ R₁ R₂).app X =
+      (F.obj (X.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
+      Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (D₁.obj n) ≫
+      F.map ((R₁.ι X).ι n) := tau_spec F φ R₁ R₂ X n
+
+theorem map_ι_assoc' {V : Type*} [Category V] [MonoidalCategory V]
+    {D : SimplexCategory ⥤ V} (R : RealizationData D)
+    {X Y : SimplexCategoryᵒᵖ ⥤ V} (α : X ⟶ Y) (n : SimplexCategory) {Z : V}
+    (h : R.R.obj Y ⟶ Z) :
+    (R.ι X).ι n ≫ R.R.map α ≫ h = (α.app (Opposite.op n) ▷ D.obj n) ≫ (R.ι Y).ι n ≫ h := by
+  rw [← Category.assoc, R.map_ι, Category.assoc]
+
+open Functor.LaxMonoidal in
+theorem gen_unit {V₁ V₂ : Type*} [Category V₁] [Category V₂]
+    [MonoidalCategory V₁] [MonoidalCategory V₂]
+    (F : V₁ ⥤ V₂) [F.LaxMonoidal] {E₁ M : V₁} {E₂ : V₂}
+    (u₁ : E₁ ⟶ 𝟙_ V₁) (u₂ : E₂ ⟶ 𝟙_ V₂) (p : E₂ ⟶ F.obj E₁)
+    (hp : p ≫ F.map u₁ = u₂ ≫ ε F) (e : 𝟙_ V₁ ⟶ M) :
+    (ε F ▷ E₂) ≫ (F.obj (𝟙_ V₁) ◁ p) ≫ μ F (𝟙_ V₁) E₁ ≫
+      F.map ((𝟙_ V₁ ◁ u₁) ≫ (λ_ _).hom ≫ e) =
+    (𝟙_ V₂ ◁ u₂) ≫ (λ_ _).hom ≫ ε F ≫ F.map e := by
+  rw [F.map_comp, ← μ_natural_right_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, hp,
+    MonoidalCategory.whiskerLeft_comp_assoc, ← whisker_exchange_assoc,
+    ← whisker_exchange_assoc, F.map_comp, ← left_unitality_assoc,
+    ← leftUnitor_naturality_assoc]
+
+open Functor.LaxMonoidal in
+theorem gen_tensor {V₁ V₂ : Type*} [Category V₁] [Category V₂]
     [MonoidalCategory V₁] [MonoidalCategory V₂]
     [SymmetricCategory V₁] [SymmetricCategory V₂]
-    {D₁ : SimplexCategory ⥤ V₁} {D₂ : SimplexCategory ⥤ V₂}
-    (C₁ : CosimplicialComonoid D₁) (C₂ : CosimplicialComonoid D₂)
-    (R₁ : RealizationData D₁) (R₂ : RealizationData D₂)
-    [R₁.R.Monoidal] [R₂.R.Monoidal]
-    (hR₁ : IsInducedOplax C₁ R₁) (hR₂ : IsInducedOplax C₂ R₂)
-    (F : V₁ ⥤ V₂) [F.LaxBraided] (φ : D₁ ⋙ F ≅ D₂)
-    (hcompat : ComonoidCompat F φ C₁ C₂) :
-    NatTrans.IsMonoidal (comparisonNatTrans F φ R₁ R₂) where
-  unit := by
-    let W := (Functor.whiskeringRight SimplexCategoryᵒᵖ V₁ V₂).obj F
-    have hoplax :
-        R₂.R.map (Functor.LaxMonoidal.ε W) ≫
-          (comparisonNatTrans F φ R₁ R₂).app (𝟙_ (SimplexCategoryᵒᵖ ⥤ V₁)) ≫
-          F.map (Functor.OplaxMonoidal.η R₁.R) =
-        Functor.OplaxMonoidal.η R₂.R ≫ Functor.LaxMonoidal.ε F := by
-      apply (R₂.isCoend (𝟙_ (SimplexCategoryᵒᵖ ⥤ V₂))).hom_ext
-      intro n
-      rw [← Category.assoc, R₂.map_ι (Functor.LaxMonoidal.ε W) n, Category.assoc]
-      dsimp only [W, Functor.whiskeringRight_obj_obj]
-      rw [← Category.assoc ((R₂.ι _).ι n), comparisonNatTrans_app_fac F φ R₁ R₂ _ n,
-          Category.assoc, Category.assoc, ← F.map_comp, hR₁.eta_spec n, F.map_comp]
-      change (Functor.LaxMonoidal.ε W).app (Opposite.op n) ▷ D₂.obj n ≫
-          F.obj (𝟙_ V₁) ◁ φ.inv.app n ≫
-          Functor.LaxMonoidal.μ F (𝟙_ V₁) (D₁.obj n) ≫
-          F.map (𝟙_ V₁ ◁ C₁.counit.app n) ≫ F.map (λ_ (𝟙_ V₁)).hom = _
-      rw [← Functor.LaxMonoidal.μ_natural_right_assoc]
-      have hεW : (Functor.LaxMonoidal.ε W).app (Opposite.op n) = Functor.LaxMonoidal.ε F := rfl
-      rw [hεW]
-      refine (whisker_exchange_assoc (Functor.LaxMonoidal.ε F) (φ.inv.app n) _).symm.trans ?_
-      change (𝟙_ V₂ ◁ φ.inv.app n) ≫ (Functor.LaxMonoidal.ε F ▷ F.obj (D₁.obj n)) ≫
-          (F.obj (𝟙_ V₁) ◁ F.map (C₁.counit.app n)) ≫
-          Functor.LaxMonoidal.μ F (𝟙_ V₁) (𝟙_ V₁) ≫ F.map (λ_ (𝟙_ V₁)).hom = _
-      have hunit := Functor.LaxMonoidal.left_unitality F (D₁.obj n)
-      -- Simplify `(ε F ▷ F(D₁ n)) ≫ μ F (𝟙_ V₁) (D₁ n) ≫ F.map (λ_ (D₁ n)).hom`
-      have hleft :
-          (Functor.LaxMonoidal.ε F ▷ F.obj (D₁.obj n)) ≫
-            Functor.LaxMonoidal.μ F (𝟙_ V₁) (D₁.obj n) ≫
-            F.map (𝟙_ V₁ ◁ C₁.counit.app n) ≫ F.map (λ_ (𝟙_ V₁)).hom =
-          (λ_ (F.obj (D₁.obj n))).hom ≫ F.map (C₁.counit.app n) := by
-        rw [← F.map_comp, leftUnitor_naturality, F.map_comp,
-            ← Functor.LaxMonoidal.left_unitality_assoc F (D₁.obj n)]
-      calc
-        (𝟙_ V₂ ◁ φ.inv.app n) ≫ (Functor.LaxMonoidal.ε F ▷ F.obj (D₁.obj n)) ≫
-          (F.obj (𝟙_ V₁) ◁ F.map (C₁.counit.app n)) ≫
-          Functor.LaxMonoidal.μ F (𝟙_ V₁) (𝟙_ V₁) ≫ F.map (λ_ (𝟙_ V₁)).hom
-            = (𝟙_ V₂ ◁ φ.inv.app n) ≫ (Functor.LaxMonoidal.ε F ▷ F.obj (D₁.obj n)) ≫
-                Functor.LaxMonoidal.μ F (𝟙_ V₁) (D₁.obj n) ≫
-                F.map (𝟙_ V₁ ◁ C₁.counit.app n) ≫ F.map (λ_ (𝟙_ V₁)).hom := by
-                exact congr_arg (_ ≫ _ ≫ ·)
-                  (Functor.LaxMonoidal.μ_natural_right_assoc F (𝟙_ V₁) (C₁.counit.app n) _)
-        _ = (𝟙_ V₂ ◁ φ.inv.app n) ≫ (λ_ (F.obj (D₁.obj n))).hom ≫ F.map (C₁.counit.app n) := by
-              rw [hleft]
-        _ = (λ_ (D₂.obj n)).hom ≫ φ.inv.app n ≫ F.map (C₁.counit.app n) := by
-              exact leftUnitor_naturality_assoc (φ.inv.app n) _
-        _ = (λ_ (D₂.obj n)).hom ≫ C₂.counit.app n ≫ Functor.LaxMonoidal.ε F := by
-              rw [hcompat.counit_compat n]
-        _ = ((𝟙_ V₂ ◁ C₂.counit.app n) ≫ (λ_ (𝟙_ V₂)).hom) ≫ Functor.LaxMonoidal.ε F := by
-              exact (Category.assoc _ _ _).symm.trans
-                (congr_arg (· ≫ Functor.LaxMonoidal.ε F) (leftUnitor_naturality (C₂.counit.app n)).symm)
-        _ = ((R₂.ι (𝟙_ (SimplexCategoryᵒᵖ ⥤ V₂))).ι n ≫ Functor.OplaxMonoidal.η R₂.R) ≫
-              Functor.LaxMonoidal.ε F := by
-              rw [hR₂.eta_spec n]
-        _ = (R₂.ι (𝟙_ (SimplexCategoryᵒᵖ ⥤ V₂))).ι n ≫
-              Functor.OplaxMonoidal.η R₂.R ≫ Functor.LaxMonoidal.ε F := by
-              rw [Category.assoc]
-    rw [Functor.LaxMonoidal.comp_ε, Functor.LaxMonoidal.comp_ε, Category.assoc]
-    calc
-      Functor.LaxMonoidal.ε R₂.R ≫ R₂.R.map (Functor.LaxMonoidal.ε W) ≫
-        (comparisonNatTrans F φ R₁ R₂).app (𝟙_ (SimplexCategoryᵒᵖ ⥤ V₁))
-          = Functor.LaxMonoidal.ε R₂.R ≫ R₂.R.map (Functor.LaxMonoidal.ε W) ≫
-              (comparisonNatTrans F φ R₁ R₂).app (𝟙_ (SimplexCategoryᵒᵖ ⥤ V₁)) ≫
-              F.map (Functor.OplaxMonoidal.η R₁.R ≫ Functor.LaxMonoidal.ε R₁.R) := by
-              rw [Functor.Monoidal.η_ε, F.map_id]
-              exact congr_arg (Functor.LaxMonoidal.ε R₂.R ≫ R₂.R.map (Functor.LaxMonoidal.ε W) ≫ ·)
-                (Category.comp_id _).symm
-      _ = Functor.LaxMonoidal.ε R₂.R ≫
-            (R₂.R.map (Functor.LaxMonoidal.ε W) ≫
-              (comparisonNatTrans F φ R₁ R₂).app (𝟙_ (SimplexCategoryᵒᵖ ⥤ V₁)) ≫
-              F.map (Functor.OplaxMonoidal.η R₁.R)) ≫
-            F.map (Functor.LaxMonoidal.ε R₁.R) := by
-            rw [F.map_comp]; simp only [Category.assoc]
-      _ = (Functor.LaxMonoidal.ε R₂.R ≫ Functor.OplaxMonoidal.η R₂.R) ≫
-            Functor.LaxMonoidal.ε F ≫ F.map (Functor.LaxMonoidal.ε R₁.R) := by
-            rw [hoplax]; simp only [Category.assoc]
-      _ = Functor.LaxMonoidal.ε F ≫ F.map (Functor.LaxMonoidal.ε R₁.R) := by
-            rw [Functor.Monoidal.ε_η, Category.id_comp]
-  tensor X Y := by
-    let W := (Functor.whiskeringRight SimplexCategoryᵒᵖ V₁ V₂).obj F
-    have hoplax :
-        R₂.R.map (Functor.LaxMonoidal.μ W X Y) ≫
-          (comparisonNatTrans F φ R₁ R₂).app (X ⊗ Y) ≫
-          F.map (Functor.OplaxMonoidal.δ R₁.R X Y) =
-        Functor.OplaxMonoidal.δ R₂.R (X ⋙ F) (Y ⋙ F) ≫
-          ((comparisonNatTrans F φ R₁ R₂).app X ⊗ₘ (comparisonNatTrans F φ R₁ R₂).app Y) ≫
-          Functor.LaxMonoidal.μ F (R₁.R.obj X) (R₁.R.obj Y) := by
-      apply (R₂.isCoend ((X ⋙ F) ⊗ (Y ⋙ F))).hom_ext
-      intro n
-      have hμW : (Functor.LaxMonoidal.μ W X Y).app (Opposite.op n) =
-          Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) := rfl
-      -- Compute LHS
-      have hlhs :
-          (R₂.ι ((X ⋙ F) ⊗ (Y ⋙ F))).ι n ≫
-            R₂.R.map (Functor.LaxMonoidal.μ W X Y) ≫
-            (comparisonNatTrans F φ R₁ R₂).app (X ⊗ Y) ≫
-            F.map (Functor.OplaxMonoidal.δ R₁.R X Y) =
-          ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-          tensorμ (F.obj (X.obj (Opposite.op n))) (F.obj (Y.obj (Opposite.op n))) (D₂.obj n) (D₂.obj n) ≫
-          (((F.obj (X.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
-              Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (D₁.obj n) ≫ F.map ((R₁.ι X).ι n)) ⊗ₘ
-            ((F.obj (Y.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
-              Functor.LaxMonoidal.μ F (Y.obj (Opposite.op n)) (D₁.obj n) ≫ F.map ((R₁.ι Y).ι n))) ≫
-          Functor.LaxMonoidal.μ F (R₁.R.obj X) (R₁.R.obj Y) := by
-        rw [← Category.assoc]
-        have hmap := R₂.map_ι (Functor.LaxMonoidal.μ W X Y) n
-        dsimp only [W, Functor.whiskeringRight_obj_obj] at hmap
-        rw [hmap, hμW, Category.assoc,
-            ← Category.assoc ((R₂.ι _).ι n), comparisonNatTrans_app_fac F φ R₁ R₂ (X ⊗ Y) n,
-            Category.assoc, Category.assoc, ← F.map_comp, hR₁.delta_spec X Y n]
-        change (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷ D₂.obj n) ≫
-            (F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
-            Functor.LaxMonoidal.μ F (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) (D₁.obj n) ≫
-            F.map ((X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁ C₁.comul.app n ≫
-              tensorμ (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) (D₁.obj n) (D₁.obj n) ≫
-              ((R₁.ι X).ι n ⊗ₘ (R₁.ι Y).ι n)) = _
-        rw [F.map_comp, ← Functor.LaxMonoidal.μ_natural_right_assoc]
-        refine Eq.trans (congr_arg (_ ≫ _ ≫ _ ≫ _ ≫ ·) (F.map_comp _ _)) ?_
-        calc
-          (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷ D₂.obj n) ≫
-            (F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
-            (F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁ F.map (C₁.comul.app n)) ≫
-            Functor.LaxMonoidal.μ F (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) (D₁.obj n ⊗ D₁.obj n) ≫
-            F.map (tensorμ (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) (D₁.obj n) (D₁.obj n)) ≫
-            F.map ((R₁.ι X).ι n ⊗ₘ (R₁.ι Y).ι n)
-              = (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷ D₂.obj n) ≫
-                  (F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁
-                    (φ.inv.app n ≫ F.map (C₁.comul.app n))) ≫
-                  Functor.LaxMonoidal.μ F _ _ ≫
-                  F.map (tensorμ _ _ _ _) ≫ F.map ((R₁.ι X).ι n ⊗ₘ (R₁.ι Y).ι n) := by
-                  rw [← MonoidalCategory.whiskerLeft_comp_assoc]
-                  rfl
-          _ = ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-                ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁
-                  (φ.inv.app n ⊗ₘ φ.inv.app n)) ≫
-                (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ⊗ₘ
-                  Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) ≫
-                Functor.LaxMonoidal.μ F _ _ ≫
-                F.map (tensorμ _ _ _ _) ≫ F.map ((R₁.ι X).ι n ⊗ₘ (R₁.ι Y).ι n) := by
-                rw [hcompat.comul_compat n]
-                have hexch :
-                    (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷ D₂.obj n) ≫
-                      (F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁
-                        (C₂.comul.app n ≫ (φ.inv.app n ⊗ₘ φ.inv.app n) ≫
-                          Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n))) =
-                    ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-                      ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁
-                        (φ.inv.app n ⊗ₘ φ.inv.app n)) ≫
-                      (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ⊗ₘ
-                        Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) := by
-                  have h1 := (whisker_exchange
-                    (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)))
-                    (C₂.comul.app n)).symm
-                  have h2 := (whisker_exchange
-                    (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)))
-                    (φ.inv.app n ⊗ₘ φ.inv.app n)).symm
-                  have h3 := (tensorHom_def
-                    (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)))
-                    (Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n))).symm
-                  calc
-                    _ = (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷ D₂.obj n ≫
-                          F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁ C₂.comul.app n) ≫
-                        F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁ (φ.inv.app n ⊗ₘ φ.inv.app n) ≫
-                        F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁
-                          Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n) := by
-                          refine Eq.trans (congr_arg (_ ≫ ·) (MonoidalCategory.whiskerLeft_comp _ _ _)) ?_
-                          refine Eq.trans (congr_arg (_ ≫ _ ≫ ·) (MonoidalCategory.whiskerLeft_comp _ _ _)) ?_
-                          exact (Category.assoc _ _ _).symm
-                    _ = ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-                        (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷
-                          (D₂.obj n ⊗ D₂.obj n) ≫
-                          F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁ (φ.inv.app n ⊗ₘ φ.inv.app n)) ≫
-                        F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁
-                          Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n) := by
-                          refine Eq.trans (congr_arg (· ≫ _) h1) ?_
-                          exact (Category.assoc _ _ _).trans (congr_arg (_ ≫ ·) (Category.assoc _ _ _).symm)
-                    _ = ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-                        ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁
-                          (φ.inv.app n ⊗ₘ φ.inv.app n)) ≫
-                        (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷
-                          (F.obj (D₁.obj n) ⊗ F.obj (D₁.obj n)) ≫
-                          F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁
-                            Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) := by
-                          exact congr_arg (_ ≫ ·) ((congr_arg (· ≫ _) h2).trans (Category.assoc _ _ _))
-                    _ = _ := congr_arg (_ ≫ _ ≫ ·) h3
-                calc
-                  _ = ((Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ▷ D₂.obj n) ≫
-                        (F.obj (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n)) ◁
-                          (C₂.comul.app n ≫ (φ.inv.app n ⊗ₘ φ.inv.app n) ≫
-                            Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)))) ≫
-                      Functor.LaxMonoidal.μ F (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n))
-                        (D₁.obj n ⊗ D₁.obj n) ≫
-                      F.map (tensorμ _ _ _ _) ≫ F.map ((R₁.ι X).ι n ⊗ₘ (R₁.ι Y).ι n) :=
-                        (Category.assoc _ _ _).symm
-                  _ = _ := by
-                        rw [hexch]
-                        exact (Category.assoc _ _ _).trans (congr_arg (_ ≫ ·) (Category.assoc _ _ _))
-          _ = ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-                ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁
-                  (φ.inv.app n ⊗ₘ φ.inv.app n)) ≫
-                tensorμ (F.obj (X.obj (Opposite.op n))) (F.obj (Y.obj (Opposite.op n)))
-                  (F.obj (D₁.obj n)) (F.obj (D₁.obj n)) ≫
-                (Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (D₁.obj n) ⊗ₘ
-                  Functor.LaxMonoidal.μ F (Y.obj (Opposite.op n)) (D₁.obj n)) ≫
-                Functor.LaxMonoidal.μ F _ _ ≫ F.map ((R₁.ι X).ι n ⊗ₘ (R₁.ι Y).ι n) := by
-                refine congr_arg (_ ≫ _ ≫ ·) ?_
-                have hμ := laxBraided_tensorμ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n))
-                  (D₁.obj n) (D₁.obj n)
-                calc
-                  _ = ((Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (Y.obj (Opposite.op n)) ⊗ₘ
-                          Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) ≫
-                        Functor.LaxMonoidal.μ F (X.obj (Opposite.op n) ⊗ Y.obj (Opposite.op n))
-                          (D₁.obj n ⊗ D₁.obj n) ≫
-                        F.map (tensorμ (X.obj (Opposite.op n)) (Y.obj (Opposite.op n))
-                          (D₁.obj n) (D₁.obj n))) ≫
-                      F.map ((R₁.ι X).ι n ⊗ₘ (R₁.ι Y).ι n) := by
-                        simp only [Category.assoc]
-                  _ = _ := by
-                        rw [hμ]; simp only [Category.assoc]
-          _ = ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-                tensorμ (F.obj (X.obj (Opposite.op n))) (F.obj (Y.obj (Opposite.op n)))
-                  (D₂.obj n) (D₂.obj n) ≫
-                (((F.obj (X.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
-                    Functor.LaxMonoidal.μ F (X.obj (Opposite.op n)) (D₁.obj n) ≫ F.map ((R₁.ι X).ι n)) ⊗ₘ
-                  ((F.obj (Y.obj (Opposite.op n)) ◁ φ.inv.app n) ≫
-                    Functor.LaxMonoidal.μ F (Y.obj (Opposite.op n)) (D₁.obj n) ≫ F.map ((R₁.ι Y).ι n))) ≫
-                Functor.LaxMonoidal.μ F (R₁.R.obj X) (R₁.R.obj Y) := by
-                refine congr_arg (_ ≫ ·) ?_
-                refine (tensorμ_natural_right_assoc
-                  (F.obj (X.obj (Opposite.op n))) (F.obj (Y.obj (Opposite.op n)))
-                  (φ.inv.app n) (φ.inv.app n) _).trans (congr_arg (_ ≫ ·) ?_)
-                rw [← Functor.LaxMonoidal.μ_natural,
-                    ← tensorHom_comp_tensorHom_assoc, ← tensorHom_comp_tensorHom_assoc]
-      -- Compute RHS
-      have hrhs :
-          (R₂.ι ((X ⋙ F) ⊗ (Y ⋙ F))).ι n ≫
-            Functor.OplaxMonoidal.δ R₂.R (X ⋙ F) (Y ⋙ F) ≫
-            ((comparisonNatTrans F φ R₁ R₂).app X ⊗ₘ (comparisonNatTrans F φ R₁ R₂).app Y) ≫
-            Functor.LaxMonoidal.μ F (R₁.R.obj X) (R₁.R.obj Y) =
-          ((F.obj (X.obj (Opposite.op n)) ⊗ F.obj (Y.obj (Opposite.op n))) ◁ C₂.comul.app n) ≫
-            tensorμ (F.obj (X.obj (Opposite.op n))) (F.obj (Y.obj (Opposite.op n))) (D₂.obj n) (D₂.obj n) ≫
-            (((R₂.ι (X ⋙ F)).ι n ≫ (comparisonNatTrans F φ R₁ R₂).app X) ⊗ₘ
-              ((R₂.ι (Y ⋙ F)).ι n ≫ (comparisonNatTrans F φ R₁ R₂).app Y)) ≫
-            Functor.LaxMonoidal.μ F (R₁.R.obj X) (R₁.R.obj Y) := by
-        rw [← Category.assoc, hR₂.delta_spec (X ⋙ F) (Y ⋙ F) n]
-        refine (Category.assoc _ _ _).trans (congr_arg (_ ≫ ·) ?_)
-        refine (Category.assoc _ _ _).trans (congr_arg (_ ≫ ·) ?_)
-        exact tensorHom_comp_tensorHom_assoc _ _ _ _ _
-      rw [hlhs, hrhs, comparisonNatTrans_app_fac F φ R₁ R₂ X n,
-          comparisonNatTrans_app_fac F φ R₁ R₂ Y n]
-    rw [Functor.LaxMonoidal.comp_μ, Functor.LaxMonoidal.comp_μ, Category.assoc]
-    calc
-      Functor.LaxMonoidal.μ R₂.R (X ⋙ F) (Y ⋙ F) ≫
-        R₂.R.map (Functor.LaxMonoidal.μ W X Y) ≫
-        (comparisonNatTrans F φ R₁ R₂).app (X ⊗ Y)
-          = Functor.LaxMonoidal.μ R₂.R (X ⋙ F) (Y ⋙ F) ≫
-              R₂.R.map (Functor.LaxMonoidal.μ W X Y) ≫
-              (comparisonNatTrans F φ R₁ R₂).app (X ⊗ Y) ≫
-              F.map (Functor.OplaxMonoidal.δ R₁.R X Y ≫ Functor.LaxMonoidal.μ R₁.R X Y) := by
-              rw [Functor.Monoidal.δ_μ, F.map_id]
-              exact congr_arg
-                (Functor.LaxMonoidal.μ R₂.R (X ⋙ F) (Y ⋙ F) ≫
-                  R₂.R.map (Functor.LaxMonoidal.μ W X Y) ≫ ·)
-                (Category.comp_id _).symm
-      _ = Functor.LaxMonoidal.μ R₂.R (X ⋙ F) (Y ⋙ F) ≫
-            (R₂.R.map (Functor.LaxMonoidal.μ W X Y) ≫
-              (comparisonNatTrans F φ R₁ R₂).app (X ⊗ Y) ≫
-              F.map (Functor.OplaxMonoidal.δ R₁.R X Y)) ≫
-            F.map (Functor.LaxMonoidal.μ R₁.R X Y) := by
-            rw [F.map_comp]; simp only [Category.assoc]
-      _ = (Functor.LaxMonoidal.μ R₂.R (X ⋙ F) (Y ⋙ F) ≫
-              Functor.OplaxMonoidal.δ R₂.R (X ⋙ F) (Y ⋙ F)) ≫
-            ((comparisonNatTrans F φ R₁ R₂).app X ⊗ₘ (comparisonNatTrans F φ R₁ R₂).app Y) ≫
-            Functor.LaxMonoidal.μ F (R₁.R.obj X) (R₁.R.obj Y) ≫
-            F.map (Functor.LaxMonoidal.μ R₁.R X Y) := by
-            rw [hoplax]; simp only [Category.assoc]
-      _ = ((comparisonNatTrans F φ R₁ R₂).app X ⊗ₘ (comparisonNatTrans F φ R₁ R₂).app Y) ≫
-            Functor.LaxMonoidal.μ F (R₁.R.obj X) (R₁.R.obj Y) ≫
-            F.map (Functor.LaxMonoidal.μ R₁.R X Y) := by
-            rw [Functor.Monoidal.μ_δ, Category.id_comp]
+    (F : V₁ ⥤ V₂) [F.LaxBraided] {A B E₁ P Q M : V₁} {E₂ : V₂}
+    (c₁ : E₁ ⟶ E₁ ⊗ E₁) (c₂ : E₂ ⟶ E₂ ⊗ E₂) (p : E₂ ⟶ F.obj E₁)
+    (hp : p ≫ F.map c₁ = c₂ ≫ (p ⊗ₘ p) ≫ μ F E₁ E₁)
+    (i₁ : A ⊗ E₁ ⟶ P) (i₂ : B ⊗ E₁ ⟶ Q) (m : P ⊗ Q ⟶ M) :
+    (μ F A B ▷ E₂) ≫ (F.obj (A ⊗ B) ◁ p) ≫ μ F (A ⊗ B) E₁ ≫
+      F.map (((A ⊗ B) ◁ c₁) ≫ tensorμ A B E₁ E₁ ≫ (i₁ ⊗ₘ i₂) ≫ m) =
+    ((F.obj A ⊗ F.obj B) ◁ c₂) ≫ tensorμ (F.obj A) (F.obj B) E₂ E₂ ≫
+      (((F.obj A ◁ p) ≫ μ F A E₁ ≫ F.map i₁) ⊗ₘ ((F.obj B ◁ p) ≫ μ F B E₁ ≫ F.map i₂)) ≫
+      μ F P Q ≫ F.map m := by
+  rw [F.map_comp, ← μ_natural_right_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, hp,
+    MonoidalCategory.whiskerLeft_comp_assoc, MonoidalCategory.whiskerLeft_comp_assoc,
+    ← whisker_exchange_assoc, ← whisker_exchange_assoc, ← tensorHom_def_assoc, F.map_comp,
+    ← tensorμ_comp_μ_tensorHom_μ_comp_μ_assoc, tensorμ_natural_right_assoc]
+  simp only [← tensorHom_comp_tensorHom, Category.assoc, F.map_comp]
+  rw [μ_natural_assoc]
 
-end PositiveCriterion
+open Functor.LaxMonoidal in
+theorem gen_tensor' {V₁ V₂ : Type*} [Category V₁] [Category V₂]
+    [MonoidalCategory V₁] [MonoidalCategory V₂]
+    [SymmetricCategory V₁] [SymmetricCategory V₂]
+    (F : V₁ ⥤ V₂) [F.LaxBraided] {A B E₁ P Q M : V₁} {E₂ : V₂}
+    (c₁ : E₁ ⟶ E₁ ⊗ E₁) (c₂ : E₂ ⟶ E₂ ⊗ E₂) (p : E₂ ⟶ F.obj E₁)
+    (hp : p ≫ F.map c₁ = c₂ ≫ (p ⊗ₘ p) ≫ μ F E₁ E₁)
+    (i₁ : A ⊗ E₁ ⟶ P) (i₂ : B ⊗ E₁ ⟶ Q) (m : P ⊗ Q ⟶ M)
+    {S T : V₂} (j₁ : F.obj A ⊗ E₂ ⟶ S) (j₂ : F.obj B ⊗ E₂ ⟶ T)
+    (t₁ : S ⟶ F.obj P) (t₂ : T ⟶ F.obj Q)
+    (h₁ : j₁ ≫ t₁ = (F.obj A ◁ p) ≫ μ F A E₁ ≫ F.map i₁)
+    (h₂ : j₂ ≫ t₂ = (F.obj B ◁ p) ≫ μ F B E₁ ≫ F.map i₂) :
+    (μ F A B ▷ E₂) ≫ (F.obj (A ⊗ B) ◁ p) ≫ μ F (A ⊗ B) E₁ ≫
+      F.map ((((A ⊗ B) ◁ c₁) ≫ tensorμ A B E₁ E₁ ≫ (i₁ ⊗ₘ i₂)) ≫ m) =
+    (((F.obj A ⊗ F.obj B) ◁ c₂) ≫ tensorμ (F.obj A) (F.obj B) E₂ E₂ ≫ (j₁ ⊗ₘ j₂)) ≫
+      (t₁ ⊗ₘ t₂) ≫ μ F P Q ≫ F.map m := by
+  have G := gen_tensor F c₁ c₂ p hp i₁ i₂ m
+  rw [← h₁, ← h₂, ← tensorHom_comp_tensorHom] at G
+  simp only [Category.assoc] at G ⊢
+  exact G
 
-section Counterexample
+theorem iota_unit {V : Type*} [Category V] [MonoidalCategory V] [SymmetricCategory V]
+    {D : SimplexCategory ⥤ V} (C : CosimplicialComonoid D)
+    (R : RealizationData D) [R.R.Monoidal] (h : IsInducedOplax C R) (n : SimplexCategory) :
+    (R.ι (𝟙_ (SimplexCategoryᵒᵖ ⥤ V))).ι n =
+      (𝟙_ V ◁ C.counit.app n) ≫ (λ_ (𝟙_ V)).hom ≫ Functor.LaxMonoidal.ε R.R := by
+  rw [← Category.assoc, ← h.eta_spec n, Category.assoc, Functor.Monoidal.η_ε, Category.comp_id]
 
-/-- Cosimplicial set `D^n = Hom_Δ([0], n) × Bool`, whose coend realization is `X_0 × Bool`. -/
-def counterD : SimplexCategory ⥤ Type where
+theorem part1 {V₁ V₂ : Type*} [Category V₁] [Category V₂]
+      [MonoidalCategory V₁] [MonoidalCategory V₂]
+      [SymmetricCategory V₁] [SymmetricCategory V₂]
+      {D₁ : SimplexCategory ⥤ V₁} {D₂ : SimplexCategory ⥤ V₂}
+      (C₁ : CosimplicialComonoid D₁) (C₂ : CosimplicialComonoid D₂)
+      (R₁ : RealizationData D₁) (R₂ : RealizationData D₂)
+      [R₁.R.Monoidal] [R₂.R.Monoidal]
+      (h₁ : IsInducedOplax C₁ R₁) (h₂ : IsInducedOplax C₂ R₂)
+      (F : V₁ ⥤ V₂) [F.LaxBraided] (φ : D₁ ⋙ F ≅ D₂)
+      (hc : ComonoidCompat F φ C₁ C₂) :
+      NatTrans.IsMonoidal (comparisonNatTrans F φ R₁ R₂) := by
+  constructor
+  · rw [Functor.LaxMonoidal.comp_ε, Functor.LaxMonoidal.comp_ε]
+    suffices H : R₂.R.map (Functor.LaxMonoidal.ε ((Functor.whiskeringRight SimplexCategoryᵒᵖ V₁ V₂).obj F)) ≫
+        (comparisonNatTrans F φ R₁ R₂).app (𝟙_ _) =
+        Functor.OplaxMonoidal.η R₂.R ≫ Functor.LaxMonoidal.ε F ≫ F.map (Functor.LaxMonoidal.ε R₁.R) by
+      rw [Category.assoc, H, Functor.Monoidal.ε_η_assoc]
+    apply coend_ext (R₂.isCoend _)
+    intro n
+    rw [map_ι_assoc', tau_w0]
+    erw [reassoc_of% (h₂.eta_spec n)]
+    rw [Functor.LaxMonoidal.whiskeringRight_ε_app]
+    erw [iota_unit C₁ R₁ h₁ n]
+    exact gen_unit F _ _ _ (hc.counit_compat n) _
+  · intro X Y
+    rw [Functor.LaxMonoidal.comp_μ, Functor.LaxMonoidal.comp_μ]
+    suffices H : R₂.R.map (Functor.LaxMonoidal.μ ((Functor.whiskeringRight SimplexCategoryᵒᵖ V₁ V₂).obj F) X Y) ≫
+        (comparisonNatTrans F φ R₁ R₂).app (X ⊗ Y) =
+        Functor.OplaxMonoidal.δ R₂.R _ _ ≫ ((comparisonNatTrans F φ R₁ R₂).app X ⊗ₘ
+          (comparisonNatTrans F φ R₁ R₂).app Y) ≫
+          Functor.LaxMonoidal.μ F _ _ ≫ F.map (Functor.LaxMonoidal.μ R₁.R X Y) by
+      rw [Category.assoc, H, Functor.Monoidal.μ_δ_assoc]
+    apply coend_ext (R₂.isCoend _)
+    intro n
+    rw [map_ι_assoc', tau_w0, Functor.LaxMonoidal.whiskeringRight_μ_app]
+    have hι : (R₁.ι (X ⊗ Y)).ι n = (R₁.ι (X ⊗ Y)).ι n ≫ Functor.OplaxMonoidal.δ R₁.R X Y ≫
+        Functor.LaxMonoidal.μ R₁.R X Y := by rw [Functor.Monoidal.δ_μ, Category.comp_id]
+    rw [hι, ← Category.assoc ((R₁.ι (X ⊗ Y)).ι n), h₁.delta_spec X Y n]
+    erw [reassoc_of% (h₂.delta_spec (X ⋙ F) (Y ⋙ F) n)]
+    exact gen_tensor' F (C₁.comul.app n) (C₂.comul.app n) (φ.inv.app n)
+      (hc.comul_compat n) ((R₁.ι X).ι n) ((R₁.ι Y).ι n) (Functor.LaxMonoidal.μ R₁.R X Y)
+      _ _ _ _ (tau_w0 F φ R₁ R₂ X n) (tau_w0 F φ R₁ R₂ Y n)
+
+/-- The cosimplicial set `n ↦ Hom([0], n) × Bool`. -/
+def Dcs : SimplexCategory ⥤ Type where
   obj n := (SimplexCategory.mk 0 ⟶ n) × Bool
-  map f := TypeCat.ofHom fun p => (p.1 ≫ f, p.2)
-  map_id _ := TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun p => Prod.ext (Category.comp_id p.1) rfl))
-  map_comp _ _ := TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun p => Prod.ext (Category.assoc p.1 _ _) rfl))
+  map f := TypeCat.ofHom (fun p => (p.1 ≫ f, p.2))
+  map_id _ := by ext p <;> rfl
+  map_comp _ _ := by ext p <;> rfl
 
-/-- The coend realization functor `R(X) = X_0 × Bool` for `counterD`. -/
-def counterR : (SimplexCategoryᵒᵖ ⥤ Type) ⥤ Type where
+def Rfun : (SimplexCategoryᵒᵖ ⥤ Type) ⥤ Type where
   obj X := X.obj (Opposite.op (SimplexCategory.mk 0)) × Bool
-  map α := TypeCat.ofHom fun p => (α.app (Opposite.op (SimplexCategory.mk 0)) p.1, p.2)
-  map_id _ := TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun _ => rfl))
-  map_comp _ _ := TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun _ => rfl))
+  map α := TypeCat.ofHom (fun p => (α.app _ p.1, p.2))
+  map_id _ := by ext p <;> rfl
+  map_comp _ _ := by ext p <;> rfl
 
-/-- Realization data for `counterD` via the co-Yoneda lemma `∫^n X_n × Hom([0], n) × Bool ≅ X_0 × Bool`. -/
-def counterRealizationData : RealizationData counterD where
-  R := counterR
-  ι X :=
-    { ι := fun n => TypeCat.ofHom fun p => (X.map p.2.1.op p.1, p.2.2)
-      dinatural := fun {m n} f => by
-        ext p
-        change (X.map p.2.1.op (X.map f.op p.1), p.2.2) = (X.map (p.2.1 ≫ f).op p.1, p.2.2)
-        rw [op_comp, Functor.map_comp]
-        rfl }
-  isCoend X Z c' := by
-    refine ⟨TypeCat.ofHom fun p => c'.ι (SimplexCategory.mk 0) (p.1, (𝟙 (SimplexCategory.mk 0), p.2)),
-      fun n => ?_, fun desc hdesc => ?_⟩
-    · apply TypeCat.Hom.ext; apply TypeCat.Fun.ext; funext ⟨x, g, b⟩
-      change c'.ι (SimplexCategory.mk 0) (X.map g.op x, (𝟙 (SimplexCategory.mk 0), b)) =
-        c'.ι n (x, (g, b))
-      have hdin := congr_arg (fun h => h (x, (𝟙 (SimplexCategory.mk 0), b))) (c'.dinatural g)
-      change c'.ι (SimplexCategory.mk 0) (X.map g.op x, (𝟙 (SimplexCategory.mk 0), b)) =
-        c'.ι n (x, (𝟙 (SimplexCategory.mk 0) ≫ g, b)) at hdin
-      simpa [Category.id_comp] using hdin
-    · apply TypeCat.Hom.ext; apply TypeCat.Fun.ext; funext ⟨x, b⟩
-      change desc (x, b) = c'.ι (SimplexCategory.mk 0) (x, (𝟙 (SimplexCategory.mk 0), b))
-      have h0 := congr_arg (fun h => h (x, (𝟙 (SimplexCategory.mk 0), b))) (hdesc (SimplexCategory.mk 0))
-      change desc (X.map (𝟙 (SimplexCategory.mk 0)).op x, b) =
-        c'.ι (SimplexCategory.mk 0) (x, (𝟙 (SimplexCategory.mk 0), b)) at h0
-      simpa [op_id, Functor.map_id] using h0
-  map_ι α n := TypeCat.Hom.ext (TypeCat.Fun.ext (funext fun p =>
-    Prod.ext (congr_arg (fun h => h p.1) (α.naturality p.2.1.op)) rfl))
-
-/-- Lax symmetric monoidal structure on `counterR` using the commutative monoid `(Bool, xor, false)`. -/
-local instance counterRLaxMonoidal : counterRealizationData.R.LaxMonoidal where
-  ε := TypeCat.ofHom fun _ => (PUnit.unit, false)
-  μ _ _ := TypeCat.ofHom fun p => ((p.1.1, p.2.1), xor p.1.2 p.2.2)
-  μ_natural_left _ _ := by ext p; rfl
-  μ_natural_right _ _ := by ext p; rfl
-  associativity _ _ _ := by
+def cw (X : SimplexCategoryᵒᵖ ⥤ Type) : TensorCowedge X Dcs (Rfun.obj X) where
+  ι n := TypeCat.ofHom (fun p => (X.map p.2.1.op p.1, p.2.2))
+  dinatural f := by
     ext p
-    rcases p with ⟨⟨⟨x, b₁⟩, ⟨y, b₂⟩⟩, ⟨z, b₃⟩⟩
-    change ((x, (y, z)), xor (xor b₁ b₂) b₃) = ((x, (y, z)), xor b₁ (xor b₂ b₃))
-    cases b₁ <;> cases b₂ <;> cases b₃ <;> rfl
-  left_unitality _ := by
-    ext p
-    rcases p with ⟨⟨⟩, ⟨x, b⟩⟩
-    change (x, b) = (x, xor false b)
-    cases b <;> rfl
-  right_unitality _ := by
-    ext p
-    rcases p with ⟨⟨x, b⟩, ⟨⟩⟩
-    change (x, b) = (x, xor b false)
-    cases b <;> rfl
+    show (X.map p.2.1.op (X.map f.op p.1), p.2.2) = (X.map (p.2.1 ≫ f).op p.1, p.2.2)
+    rw [op_comp, Functor.map_comp_apply]
 
-/-- Non-monoidal cosimplicial automorphism `φ : counterD ⋙ 𝟭 Type ≅ counterD` flipping the `Bool` factor. -/
-def counterPhi : counterD ⋙ 𝟭 Type ≅ counterD where
-  hom :=
-    { app := fun _ => TypeCat.ofHom fun p => (p.1, !p.2)
-      naturality := fun _ _ _ => by ext p; rfl }
-  inv :=
-    { app := fun _ => TypeCat.ofHom fun p => (p.1, !p.2)
-      naturality := fun _ _ _ => by ext p; rfl }
-  hom_inv_id := by ext n p; change (p.1, !(!p.2)) = (p.1, p.2); simp
-  inv_hom_id := by ext n p; change (p.1, !(!p.2)) = (p.1, p.2); simp
+theorem cw_coend (X : SimplexCategoryᵒᵖ ⥤ Type) : IsTensorCoend (cw X) := by
+  intro Z c'
+  refine ⟨TypeCat.ofHom (fun p => c'.ι (SimplexCategory.mk 0) (p.1, (𝟙 _, p.2))), ?_, ?_⟩
+  · intro n
+    ext p
+    have := congrArg (fun g => g (p.1, (𝟙 _, p.2.2))) (c'.dinatural p.2.1)
+    exact this.trans (congrArg (c'.ι n) (by
+      show (p.1, (𝟙 _ ≫ p.2.1, p.2.2)) = p
+      rw [Category.id_comp]; rfl))
+  · intro g hg
+    ext p
+    have := congrArg (fun h => h (p.1, (𝟙 (SimplexCategory.mk 0), p.2))) (hg (SimplexCategory.mk 0))
+    refine Eq.trans ?_ this
+    show g p = g (X.map (𝟙 _).op p.1, p.2)
+    rw [op_id, Functor.map_id_apply]; rfl
 
-/-- Part 2: Without compatibility of `φ` with the monoidal structure on `D`, the comparison
-transformation `τ` can fail to be monoidal even for `F = 𝟭 Type`. -/
-lemma exists_not_isMonoidal_comparison :
-    ∃ (D : SimplexCategory ⥤ Type) (R : RealizationData D) (_ : R.R.LaxMonoidal)
+def Rdata : RealizationData Dcs where
+  R := Rfun
+  ι := cw
+  isCoend := cw_coend
+  map_ι {X Y} α n := by
+    ext p
+    show (α.app _ (X.map p.2.1.op p.1), p.2.2) = (Y.map p.2.1.op (α.app _ p.1), p.2.2)
+    rw [NatTrans.naturality_apply]
+
+instance Rlax : Rdata.R.LaxMonoidal where
+  ε := TypeCat.ofHom (fun _ => (PUnit.unit, false))
+  μ X Y := TypeCat.ofHom (fun p => ((p.1.1, p.2.1), xor p.1.2 p.2.2))
+  μ_natural_left f X' := by ext p; rfl
+  μ_natural_right X' f := by ext p; rfl
+  associativity X Y Z := by
+    ext p
+    show (_, xor (xor p.1.1.2 p.1.2.2) p.2.2) = (_, xor p.1.1.2 (xor p.1.2.2 p.2.2))
+    rw [Bool.xor_assoc]; rfl
+  left_unitality X := by
+    ext p
+    show p.2 = (_, xor false p.2.2)
+    rw [Bool.false_xor]; rfl
+  right_unitality X := by
+    ext p
+    show p.1 = (_, xor p.1.2 false)
+    rw [Bool.xor_false]; rfl
+
+def flipIso : Dcs ⋙ 𝟭 Type ≅ Dcs :=
+  NatIso.ofComponents (fun n => Equiv.toIso
+    { toFun := fun p => (p.1, !p.2)
+      invFun := fun p => (p.1, !p.2)
+      left_inv := fun p => Prod.ext rfl (Bool.not_not _)
+      right_inv := fun p => Prod.ext rfl (Bool.not_not _) })
+    (fun f => by ext p; rfl)
+
+theorem part2 : ∃ (D : SimplexCategory ⥤ Type) (R : RealizationData D) (_ : R.R.LaxMonoidal)
       (φ : D ⋙ 𝟭 Type ≅ D),
       ¬ NatTrans.IsMonoidal (comparisonNatTrans (𝟭 Type) φ R R) := by
-  refine ⟨counterD, counterRealizationData, counterRLaxMonoidal, counterPhi, fun hmon => ?_⟩
-  have hunit := hmon.unit
-  rw [Functor.LaxMonoidal.comp_ε, Functor.LaxMonoidal.comp_ε] at hunit
-  have happ := congr_arg (fun h => h PUnit.unit) hunit
-  have htau :
-      (comparisonNatTrans (𝟭 Type) counterPhi counterRealizationData counterRealizationData).app
-          (𝟙_ (SimplexCategoryᵒᵖ ⥤ Type)) (PUnit.unit, false) =
-        (PUnit.unit, true) := by
-    have hfac := congr_arg (fun h => h (PUnit.unit, (𝟙 (SimplexCategory.mk 0), false)))
-      (comparisonNatTrans_app_fac (𝟭 Type) counterPhi counterRealizationData counterRealizationData
-        (𝟙_ (SimplexCategoryᵒᵖ ⥤ Type)) (SimplexCategory.mk 0))
-    exact hfac
-  have hlhs :
-      ((Functor.LaxMonoidal.ε counterRealizationData.R ≫
-          counterRealizationData.R.map
-            (Functor.LaxMonoidal.ε ((Functor.whiskeringRight SimplexCategoryᵒᵖ Type Type).obj (𝟭 Type)))) ≫
-        (comparisonNatTrans (𝟭 Type) counterPhi counterRealizationData counterRealizationData).app
-          (𝟙_ (SimplexCategoryᵒᵖ ⥤ Type))) PUnit.unit =
-      (PUnit.unit, true) := by
-    change (comparisonNatTrans (𝟭 Type) counterPhi counterRealizationData counterRealizationData).app
-        (𝟙_ (SimplexCategoryᵒᵖ ⥤ Type)) (PUnit.unit, false) = (PUnit.unit, true)
-    exact htau
-  have hrhs :
-      (Functor.LaxMonoidal.ε (𝟭 Type) ≫
-        (𝟭 Type).map (Functor.LaxMonoidal.ε counterRealizationData.R)) PUnit.unit =
-      (PUnit.unit, false) :=
-    rfl
-  rw [hlhs, hrhs] at happ
-  exact Bool.noConfusion (congr_arg Prod.snd happ)
+  refine ⟨Dcs, Rdata, Rlax, flipIso, ?_⟩
+  intro h
+  have hu := h.unit
+  have key : ∀ (X : SimplexCategoryᵒᵖ ⥤ Type) (x : X.obj (Opposite.op (SimplexCategory.mk 0)))
+      (b : Bool), (((comparisonNatTrans (𝟭 Type) flipIso Rdata Rdata).app X) (x, b)).2 = !b := by
+    intro X x b
+    have := congrArg (fun g => (g (x, (𝟙 (SimplexCategory.mk 0), b))).2)
+      (tau_spec (𝟭 Type) flipIso Rdata Rdata X (SimplexCategory.mk 0))
+    have hx : ((cw X).ι (SimplexCategory.mk 0)) (x, (𝟙 (SimplexCategory.mk 0), b)) = (x, b) := by
+      show (X.map (𝟙 _).op x, b) = (x, b)
+      rw [op_id, Functor.map_id_apply]
+    exact (congrArg (fun q => (((comparisonNatTrans (𝟭 Type) flipIso Rdata Rdata).app X) q).2)
+      hx.symm).trans this
+  have h1 : ((Functor.LaxMonoidal.ε
+      (((Functor.whiskeringRight SimplexCategoryᵒᵖ Type Type).obj (𝟭 Type)) ⋙ Rdata.R) ≫
+        (comparisonNatTrans (𝟭 Type) flipIso Rdata Rdata).app (𝟙_ _)) PUnit.unit).2 = true := by
+    rw [Functor.LaxMonoidal.comp_ε]
+    exact key _ _ false
+  have h2 : ((Functor.LaxMonoidal.ε (Rdata.R ⋙ 𝟭 Type)) PUnit.unit).2 = false := by
+    rw [Functor.LaxMonoidal.comp_ε]; rfl
+  rw [hu, h2] at h1
+  exact Bool.false_ne_true h1
 
-end Counterexample
+theorem cart_compat {V₁ V₂ : Type*} [Category V₁] [Category V₂]
+      [CartesianMonoidalCategory V₁] [CartesianMonoidalCategory V₂]
+      {D₁ : SimplexCategory ⥤ V₁} {D₂ : SimplexCategory ⥤ V₂}
+      (F : V₁ ⥤ V₂) [F.LaxMonoidal] (φ : D₁ ⋙ F ≅ D₂)
+      (hu : ∀ Z : V₂, Subsingleton (Z ⟶ F.obj (𝟙_ V₁)))
+      (hp : ∀ (A B : V₁),
+        (∀ {Z : V₂} (u v : Z ⟶ F.obj (A ⊗ B)),
+          u ≫ F.map (CartesianMonoidalCategory.fst A B) =
+            v ≫ F.map (CartesianMonoidalCategory.fst A B) →
+          u ≫ F.map (CartesianMonoidalCategory.snd A B) =
+            v ≫ F.map (CartesianMonoidalCategory.snd A B) →
+          u = v) ∧
+        Functor.LaxMonoidal.μ F A B ≫ F.map (CartesianMonoidalCategory.fst A B) =
+          CartesianMonoidalCategory.fst (F.obj A) (F.obj B) ∧
+        Functor.LaxMonoidal.μ F A B ≫ F.map (CartesianMonoidalCategory.snd A B) =
+          CartesianMonoidalCategory.snd (F.obj A) (F.obj B)) :
+      ComonoidCompat F φ (cartesianComonoid D₁) (cartesianComonoid D₂) where
+  counit_compat n := (hu _).elim _ _
+  comul_compat n := by
+    obtain ⟨hext, hfst, hsnd⟩ := hp (D₁.obj n) (D₁.obj n)
+    apply hext
+    · show (φ.inv.app n ≫ F.map (CartesianMonoidalCategory.lift (𝟙 (D₁.obj n)) (𝟙 (D₁.obj n)))) ≫
+          F.map (CartesianMonoidalCategory.fst _ _) =
+        (CartesianMonoidalCategory.lift (𝟙 (D₂.obj n)) (𝟙 (D₂.obj n)) ≫
+          (φ.inv.app n ⊗ₘ φ.inv.app n) ≫ Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) ≫
+          F.map (CartesianMonoidalCategory.fst _ _)
+      rw [Category.assoc, Category.assoc, Category.assoc, hfst, ← F.map_comp]
+      simp
+    · show (φ.inv.app n ≫ F.map (CartesianMonoidalCategory.lift (𝟙 (D₁.obj n)) (𝟙 (D₁.obj n)))) ≫
+          F.map (CartesianMonoidalCategory.snd _ _) =
+        (CartesianMonoidalCategory.lift (𝟙 (D₂.obj n)) (𝟙 (D₂.obj n)) ≫
+          (φ.inv.app n ⊗ₘ φ.inv.app n) ≫ Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) ≫
+          F.map (CartesianMonoidalCategory.snd _ _)
+      rw [Category.assoc, Category.assoc, Category.assoc, hsnd, ← F.map_comp]
+      simp
 
-section CartesianCorollary
+end X151w3A
 
-/-- Part 3: In cartesian monoidal categories, any lax braided functor preserving the terminal
-object and binary products automatically satisfies `ComonoidCompat` for every `φ`, so `τ`
-is automatically monoidal. -/
-lemma comparison_isMonoidal_of_cartesian
-    {V₁ V₂ : Type} [Category V₁] [Category V₂]
-    [CartesianMonoidalCategory V₁] [CartesianMonoidalCategory V₂]
-    [SymmetricCategory V₁] [SymmetricCategory V₂]
-    {D₁ : SimplexCategory ⥤ V₁} {D₂ : SimplexCategory ⥤ V₂}
-    (R₁ : RealizationData D₁) (R₂ : RealizationData D₂)
-    [R₁.R.Monoidal] [R₂.R.Monoidal]
-    (hR₁ : IsInducedOplax (cartesianComonoid D₁) R₁)
-    (hR₂ : IsInducedOplax (cartesianComonoid D₂) R₂)
-    (F : V₁ ⥤ V₂) [F.LaxBraided] (φ : D₁ ⋙ F ≅ D₂)
-    (hterm : ∀ Z : V₂, Subsingleton (Z ⟶ F.obj (𝟙_ V₁)))
-    (hprod : ∀ (A B : V₁),
-      (∀ {Z : V₂} (u v : Z ⟶ F.obj (A ⊗ B)),
-        u ≫ F.map (CartesianMonoidalCategory.fst A B) =
-          v ≫ F.map (CartesianMonoidalCategory.fst A B) →
-        u ≫ F.map (CartesianMonoidalCategory.snd A B) =
-          v ≫ F.map (CartesianMonoidalCategory.snd A B) →
-        u = v) ∧
-      Functor.LaxMonoidal.μ F A B ≫ F.map (CartesianMonoidalCategory.fst A B) =
-        CartesianMonoidalCategory.fst (F.obj A) (F.obj B) ∧
-      Functor.LaxMonoidal.μ F A B ≫ F.map (CartesianMonoidalCategory.snd A B) =
-        CartesianMonoidalCategory.snd (F.obj A) (F.obj B)) :
-    NatTrans.IsMonoidal (comparisonNatTrans F φ R₁ R₂) := by
-  refine comparison_isMonoidal_of_comonoidCompat
-    (cartesianComonoid D₁) (cartesianComonoid D₂) R₁ R₂ hR₁ hR₂ F φ ?_
-  refine ⟨fun n => (hterm (D₂.obj n)).elim _ _, fun n => ?_⟩
-  rcases hprod (D₁.obj n) (D₁.obj n) with ⟨hinj, hfst, hsnd⟩
-  apply hinj
-  · change (φ.inv.app n ≫ F.map (CartesianMonoidalCategory.lift (𝟙 (D₁.obj n)) (𝟙 (D₁.obj n)))) ≫
-        F.map (CartesianMonoidalCategory.fst (D₁.obj n) (D₁.obj n)) =
-      (CartesianMonoidalCategory.lift (𝟙 (D₂.obj n)) (𝟙 (D₂.obj n)) ≫
-        (φ.inv.app n ⊗ₘ φ.inv.app n) ≫
-        Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) ≫
-        F.map (CartesianMonoidalCategory.fst (D₁.obj n) (D₁.obj n))
-    rw [Category.assoc, ← F.map_comp, Category.assoc, Category.assoc, hfst]
-    simp
-  · change (φ.inv.app n ≫ F.map (CartesianMonoidalCategory.lift (𝟙 (D₁.obj n)) (𝟙 (D₁.obj n)))) ≫
-        F.map (CartesianMonoidalCategory.snd (D₁.obj n) (D₁.obj n)) =
-      (CartesianMonoidalCategory.lift (𝟙 (D₂.obj n)) (𝟙 (D₂.obj n)) ≫
-        (φ.inv.app n ⊗ₘ φ.inv.app n) ≫
-        Functor.LaxMonoidal.μ F (D₁.obj n) (D₁.obj n)) ≫
-        F.map (CartesianMonoidalCategory.snd (D₁.obj n) (D₁.obj n))
-    rw [Category.assoc, ← F.map_comp, Category.assoc, Category.assoc, hsnd]
-    simp
-
-end CartesianCorollary
-
-end OMA.S_mo_243228
-
-theorem OMA.solution : type_of% @OMA.S_mo_243228.main :=
-  ⟨fun C₁ C₂ R₁ R₂ _ _ hR₁ hR₂ F _ φ hcompat =>
-      OMA.S_mo_243228.comparison_isMonoidal_of_comonoidCompat C₁ C₂ R₁ R₂ hR₁ hR₂ F φ hcompat,
-   OMA.S_mo_243228.exists_not_isMonoidal_comparison,
-   fun R₁ R₂ _ _ hR₁ hR₂ F _ φ hterm hprod =>
-      OMA.S_mo_243228.comparison_isMonoidal_of_cartesian R₁ R₂ hR₁ hR₂ F φ hterm hprod⟩
+open X151w3A in
+theorem OMA.solution : type_of% @OMA.S_mo_243228.main := by
+  refine ⟨?_, part2, ?_⟩
+  · intro V₁ V₂ _ _ _ _ _ _ D₁ D₂ C₁ C₂ R₁ R₂ _ _ h₁ h₂ F _ φ hc
+    exact part1 C₁ C₂ R₁ R₂ h₁ h₂ F φ hc
+  · intro V₁ V₂ _ _ _ _ _ _ D₁ D₂ R₁ R₂ _ _ h₁ h₂ F _ φ hu hp
+    exact part1 _ _ R₁ R₂ h₁ h₂ F φ (cart_compat F φ hu hp)

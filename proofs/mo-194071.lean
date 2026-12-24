@@ -1,911 +1,563 @@
 import OMAStatements.S_mo_194071
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic.Linarith
 
-namespace OMA.S_mo_194071
+open OMA.S_mo_194071
 
-/-! ### General Helpers -/
+namespace OMA.P_mo_194071
 
-private lemma actHom_ext {C : MonCat} {G : MonoidObj C} {X Y : ActObj G}
-    {f g : ActHom X Y} (h : f.toHom = g.toHom) : f = g := by
-  cases f; cases g; dsimp only at h; subst h; rfl
+universe v w
 
-private lemma leftQuillen_preserves_cofibrant {C : Cat.{u}} {D : Cat.{u'}}
-    {L : CatFunctor C D} {R : CatFunctor D C}
+theorem toRight_inj {C : Cat.{v}} {D : Cat.{w}} {L : CatFunctor C D} {R : CatFunctor D C}
+    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} {f g : D.Hom (L.obj x) y}
+    (h : adj.toRight f = adj.toRight g) : f = g := by
+  rw [← adj.left_inv f, h, adj.left_inv]
+
+theorem toLeft_eq {C : Cat.{v}} {D : Cat.{w}} {L : CatFunctor C D} {R : CatFunctor D C}
+    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} (g : C.Hom x (R.obj y)) :
+    adj.toLeft g = D.comp (adj.toLeft (C.id (R.obj y))) (L.map g) := by
+  apply toRight_inj adj
+  rw [adj.right_inv, adj.nat_left, adj.right_inv, C.id_comp]
+
+theorem toLeft_natR {C : Cat.{v}} {D : Cat.{w}} {L : CatFunctor C D} {R : CatFunctor D C}
+    (adj : Adjunction L R) {x : C.Obj} {y₁ y₂ : D.Obj} (g : C.Hom x (R.obj y₁))
+    (v : D.Hom y₁ y₂) : adj.toLeft (C.comp (R.map v) g) = D.comp v (adj.toLeft g) := by
+  apply toRight_inj adj
+  rw [adj.right_inv, adj.nat_right, adj.right_inv]
+
+theorem toLeft_natL {C : Cat.{v}} {D : Cat.{w}} {L : CatFunctor C D} {R : CatFunctor D C}
+    (adj : Adjunction L R) {x₁ x₂ : C.Obj} {y : D.Obj} (g : C.Hom x₂ (R.obj y))
+    (u : C.Hom x₁ x₂) : adj.toLeft (C.comp g u) = D.comp (adj.toLeft g) (L.map u) := by
+  apply toRight_inj adj
+  rw [adj.right_inv, adj.nat_left, adj.right_inv]
+
+theorem eps_nat {C : Cat.{v}} {D : Cat.{w}} {L : CatFunctor C D} {R : CatFunctor D C}
+    (adj : Adjunction L R) {y y' : D.Obj} (f : D.Hom y y') :
+    D.comp (adj.toLeft (C.id (R.obj y'))) (L.map (R.map f)) =
+      D.comp f (adj.toLeft (C.id (R.obj y))) := by
+  rw [← toLeft_eq, ← toLeft_natR, C.comp_id]
+
+theorem eps_toRight {C : Cat.{v}} {D : Cat.{w}} {L : CatFunctor C D} {R : CatFunctor D C}
+    (adj : Adjunction L R) {x : C.Obj} {y : D.Obj} (f : D.Hom (L.obj x) y) :
+    D.comp (adj.toLeft (C.id (R.obj y))) (L.map (adj.toRight f)) = f := by
+  rw [← toLeft_eq, adj.left_inv]
+
+theorem cof_pres {C : Cat.{v}} {D : Cat.{w}} {L : CatFunctor C D} {R : CatFunctor D C}
     (adj : Adjunction L R) (MC : ModelClass C) (MD : ModelClass D)
-    (hQ : IsQuillenAdjunction adj MC MD)
-    (X : C.Obj) (hX : IsCofibrant MC X) : IsCofibrant MD (L.obj X) := by
+    (hQ : IsQuillenAdjunction adj MC MD) (X : C.Obj) (hX : IsCofibrant MC X) :
+    IsCofibrant MD (L.obj X) := by
   intro a b p hp f
-  rcases hX (R.map p) (hQ.2 p hp) (adj.toRight f) with ⟨g, hg⟩
+  obtain ⟨g, hg⟩ := hX (R.map p) (hQ.2 p hp) (adj.toRight f)
   refine ⟨adj.toLeft g, ?_⟩
-  have h1 : adj.toRight (D.comp p (adj.toLeft g)) = adj.toRight f := by
-    rw [adj.nat_right, adj.right_inv, hg]
-  have h2 := congrArg adj.toLeft h1
-  rw [adj.left_inv, adj.left_inv] at h2
-  exact h2
+  rw [← toLeft_natR, hg, adj.left_inv]
 
-/-! ### Part 1: Lifted Adjunction `LG ⊣ RG`, Projective Quillen Adjunction, and Free `G`-Cell -/
+theorem tail {C : Cat.{v}} {x y y' z : C.Obj} {a : C.Hom y z} {b : C.Hom x y}
+    {c : C.Hom y' z} {d : C.Hom x y'} (h : C.comp a b = C.comp c d) :
+    ∀ {u : C.Obj} (k : C.Hom u x), C.comp a (C.comp b k) = C.comp c (C.comp d k) := by
+  intro u k
+  rw [← C.assoc, h, C.assoc]
 
-private def liftActObj {T S : MonCat} (M : MonoidalAdjunction T S) (G : MonoidObj T)
-    (X : ActObj G) : ActObj (liftMonoid M G) where
-  carrier := M.L.obj X.carrier
-  act := S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)
-  act_assoc := by
-    dsimp only [liftMonoid]
-    have hspL : S.tensorHom (S.cat.comp (M.L.map G.mul) (M.μHom G.carrier G.carrier))
-                            (S.cat.id (M.L.obj X.carrier)) =
-                S.cat.comp (S.tensorHom (M.L.map G.mul) (S.cat.id (M.L.obj X.carrier)))
-                           (S.tensorHom (M.μHom G.carrier G.carrier) (S.cat.id (M.L.obj X.carrier))) := by
-      rw [← S.tensor_comp, S.cat.id_comp]
-    have hspR : S.tensorHom (S.cat.id (M.L.obj G.carrier))
-                            (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)) =
-                S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.L.map X.act))
-                           (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.μHom G.carrier X.carrier)) := by
-      rw [← S.tensor_comp, S.cat.id_comp]
-    have hL :
-        S.cat.comp (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier))
-          (S.tensorHom (S.cat.comp (M.L.map G.mul) (M.μHom G.carrier G.carrier))
-                       (S.cat.id (M.L.obj X.carrier))) =
-        S.cat.comp (M.L.map (T.cat.comp X.act (T.tensorHom G.mul (T.cat.id X.carrier))))
-          (S.cat.comp (M.μHom (T.tensorObj G.carrier G.carrier) X.carrier)
-            (S.tensorHom (M.μHom G.carrier G.carrier) (S.cat.id (M.L.obj X.carrier)))) := by
-      rw [S.cat.assoc, hspL, ← S.cat.assoc (M.μHom G.carrier X.carrier),
-          ← M.L.map_id X.carrier, ← M.μ_nat G.mul (T.cat.id X.carrier),
-          M.L.map_id X.carrier, ← S.cat.assoc (M.L.map X.act),
-          ← S.cat.assoc (M.L.map X.act), ← M.L.map_comp, S.cat.assoc]
-    have hR :
-        S.cat.comp (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier))
-          (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier))
-                                   (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)))
-                      (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) (M.L.obj X.carrier))) =
-        S.cat.comp (M.L.map (T.cat.comp X.act (T.tensorHom (T.cat.id G.carrier) X.act)))
-          (S.cat.comp (M.μHom G.carrier (T.tensorObj G.carrier X.carrier))
-            (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.μHom G.carrier X.carrier))
-              (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) (M.L.obj X.carrier)))) := by
-      rw [S.cat.assoc, ← S.cat.assoc (M.μHom G.carrier X.carrier), hspR,
-          ← S.cat.assoc (M.μHom G.carrier X.carrier),
-          ← M.L.map_id G.carrier, ← M.μ_nat (T.cat.id G.carrier) X.act,
-          M.L.map_id G.carrier, ← S.cat.assoc (M.L.map X.act),
-          ← S.cat.assoc (M.L.map X.act), ← S.cat.assoc (M.L.map X.act),
-          ← M.L.map_comp, S.cat.assoc, S.cat.assoc]
-    rw [hL, hR, X.act_assoc, M.L.map_comp, M.L.map_comp, S.cat.assoc, S.cat.assoc,
-        M.μ_assoc G.carrier G.carrier X.carrier, ← S.cat.assoc (M.L.map X.act), ← M.L.map_comp]
-  act_one := by
-    dsimp only [liftMonoid]
-    have hsp : S.tensorHom (S.cat.comp (M.L.map G.one) M.εHom) (S.cat.id (M.L.obj X.carrier)) =
-               S.cat.comp (S.tensorHom (M.L.map G.one) (S.cat.id (M.L.obj X.carrier)))
-                          (S.tensorHom M.εHom (S.cat.id (M.L.obj X.carrier))) := by
-      rw [← S.tensor_comp, S.cat.id_comp]
-    rw [S.cat.assoc, hsp, ← S.cat.assoc (M.μHom G.carrier X.carrier),
-        ← M.L.map_id X.carrier, ← M.μ_nat G.one (T.cat.id X.carrier),
-        M.L.map_id X.carrier, ← S.cat.assoc (M.L.map X.act),
-        ← S.cat.assoc (M.L.map X.act), ← M.L.map_comp, X.act_one, S.cat.assoc]
-    exact M.μ_leftUnit X.carrier
+theorem tmerge (C : MonCat) {x₁ y₁ z₁ x₂ y₂ z₂ u : C.cat.Obj}
+    (g₁ : C.cat.Hom y₁ z₁) (f₁ : C.cat.Hom x₁ y₁) (g₂ : C.cat.Hom y₂ z₂) (f₂ : C.cat.Hom x₂ y₂)
+    (k : C.cat.Hom u (C.tensorObj x₁ x₂)) :
+    C.cat.comp (C.tensorHom g₁ g₂) (C.cat.comp (C.tensorHom f₁ f₂) k) =
+      C.cat.comp (C.tensorHom (C.cat.comp g₁ f₁) (C.cat.comp g₂ f₂)) k := by
+  rw [← C.cat.assoc, ← C.tensor_comp]
 
-private def liftL {T S : MonCat} (M : MonoidalAdjunction T S) (G : MonoidObj T) :
-    CatFunctor (actCat G) (actCat (liftMonoid M G)) where
-  obj := liftActObj M G
-  map := fun {X Y} f =>
-    { toHom := M.L.map f.toHom
-      equivar := by
-        dsimp only [liftActObj, liftMonoid]
-        rw [← S.cat.assoc, ← M.L.map_comp, f.equivar, M.L.map_comp, S.cat.assoc,
-            M.μ_nat (T.cat.id G.carrier) f.toHom, M.L.map_id, ← S.cat.assoc] }
-  map_id := fun X => actHom_ext (M.L.map_id X.carrier)
-  map_comp := fun g f => actHom_ext (M.L.map_comp g.toHom f.toHom)
+theorem tidL (C : MonCat) {x y z w : C.cat.Obj} (g : C.cat.Hom y z) (f : C.cat.Hom x y) :
+    C.tensorHom (C.cat.id w) (C.cat.comp g f) =
+      C.cat.comp (C.tensorHom (C.cat.id w) g) (C.tensorHom (C.cat.id w) f) := by
+  rw [← C.tensor_comp, C.cat.id_comp]
 
-private def adjCounit {T S : MonCat} (M : MonoidalAdjunction T S) (y : S.cat.Obj) :
-    S.cat.Hom (M.L.obj (M.R.obj y)) y :=
-  M.adj.toLeft (T.cat.id (M.R.obj y))
+theorem tidR (C : MonCat) {x y z w : C.cat.Obj} (g : C.cat.Hom y z) (f : C.cat.Hom x y) :
+    C.tensorHom (C.cat.comp g f) (C.cat.id w) =
+      C.cat.comp (C.tensorHom g (C.cat.id w)) (C.tensorHom f (C.cat.id w)) := by
+  rw [← C.tensor_comp, C.cat.id_comp]
 
-private lemma adj_toLeft_eq_counit {T S : MonCat} (M : MonoidalAdjunction T S)
-    {x : T.cat.Obj} {y : S.cat.Obj} (g : T.cat.Hom x (M.R.obj y)) :
-    M.adj.toLeft g = S.cat.comp (adjCounit M y) (M.L.map g) := by
-  have h : M.adj.toRight (M.adj.toLeft g) = M.adj.toRight (S.cat.comp (adjCounit M y) (M.L.map g)) := by
-    rw [M.adj.right_inv, M.adj.nat_left, adjCounit, M.adj.right_inv, T.cat.id_comp]
-  have h2 := congrArg M.adj.toLeft h
-  rw [M.adj.left_inv, M.adj.left_inv] at h2
-  exact h2
+theorem actHom_ext {C : MonCat} {G : MonoidObj C} {X Y : ActObj G} {f g : ActHom X Y}
+    (h : f.toHom = g.toHom) : f = g := by
+  cases f; cases g; cases h; rfl
 
-private lemma adjCounit_nat {T S : MonCat} (M : MonoidalAdjunction T S)
-    {y₁ y₂ : S.cat.Obj} (v : S.cat.Hom y₁ y₂) :
-    S.cat.comp v (adjCounit M y₁) = S.cat.comp (adjCounit M y₂) (M.L.map (M.R.map v)) := by
-  have h : M.adj.toRight (S.cat.comp v (adjCounit M y₁)) =
-      M.adj.toRight (S.cat.comp (adjCounit M y₂) (M.L.map (M.R.map v))) := by
-    rw [M.adj.nat_right, M.adj.nat_left, adjCounit, adjCounit, M.adj.right_inv, M.adj.right_inv,
-        T.cat.comp_id, T.cat.id_comp]
-  have h2 := congrArg M.adj.toLeft h
-  rw [M.adj.left_inv, M.adj.left_inv] at h2
-  exact h2
+theorem zgHom_ext {G : FinGroup} {X Y : ZGModule G} {f g : ZGModHom X Y}
+    (h : f.toFun = g.toFun) : f = g := by
+  cases f; cases g; cases h; rfl
 
-private lemma adj_toRight_inj {T S : MonCat} (M : MonoidalAdjunction T S)
-    {x : T.cat.Obj} {y : S.cat.Obj} {f₁ f₂ : S.cat.Hom (M.L.obj x) y}
-    (h : M.adj.toRight f₁ = M.adj.toRight f₂) : f₁ = f₂ := by
-  have h2 := congrArg M.adj.toLeft h
-  rw [M.adj.left_inv, M.adj.left_inv] at h2
-  exact h2
 
-private lemma adj_toLeft_inj {T S : MonCat} (M : MonoidalAdjunction T S)
-    {x : T.cat.Obj} {y : S.cat.Obj} {g₁ g₂ : T.cat.Hom x (M.R.obj y)}
-    (h : M.adj.toLeft g₁ = M.adj.toLeft g₂) : g₁ = g₂ := by
-  have h2 := congrArg M.adj.toRight h
-  rw [M.adj.right_inv, M.adj.right_inv] at h2
-  exact h2
 
-private def rightActMor {T S : MonCat} (M : MonoidalAdjunction T S) (G : MonoidObj T)
-    (Y : ActObj (liftMonoid M G)) :
-    T.cat.Hom (T.tensorObj G.carrier (M.R.obj Y.carrier)) (M.R.obj Y.carrier) :=
-  M.adj.toRight (S.cat.comp Y.act
-    (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier))
-      (M.μInv G.carrier (M.R.obj Y.carrier))))
+def freeMod (G : FinGroup) : ZGModule G where
+  Carrier := Fin G.order → Int
+  zero := fun _ => 0
+  add := fun φ ψ i => φ i + ψ i
+  neg := fun φ i => -φ i
+  smul := fun g φ h => φ (G.mul h g)
+  add_assoc := fun _ _ _ => funext fun _ => Int.add_assoc _ _ _
+  zero_add := fun _ => funext fun _ => Int.zero_add _
+  add_neg := fun _ => funext fun _ => Int.add_right_neg _
+  add_comm := fun _ _ => funext fun _ => Int.add_comm _ _
+  smul_one := fun φ => funext fun h => by
+    show φ (G.mul h G.one) = φ h
+    rw [G.mul_one]
+  smul_mul := fun g h φ => funext fun k => by
+    show φ (G.mul k (G.mul g h)) = φ (G.mul (G.mul k g) h)
+    rw [G.mul_assoc]
+  smul_add := fun _ _ _ => rfl
 
-private def liftRActObj {T S : MonCat} (M : MonoidalAdjunction T S) (G : MonoidObj T)
-    (Y : ActObj (liftMonoid M G)) : ActObj G where
+theorem mulRight_bij (G : FinGroup) (g : Fin G.order) :
+    Function.Bijective (fun i => G.mul i g) := by
+  apply Finite.injective_iff_bijective.mp
+  intro i j hij
+  have h2 : G.mul (G.mul i g) (G.inv g) = G.mul (G.mul j g) (G.inv g) := by
+    simp only at hij; rw [hij]
+  rwa [G.mul_assoc, G.mul_assoc, G.mul_inv, G.mul_one, G.mul_one] at h2
+
+def augHom (G : FinGroup) : ZGModHom (freeMod G) (zTrivMod G) where
+  toFun := fun (φ : Fin G.order → Int) => (∑ i, φ i : Int)
+  map_add φ ψ := (Finset.sum_add_distrib : (∑ i, (φ i + ψ i) : Int) = _)
+  map_smul g φ := by
+    show ∑ i, φ (G.mul i g) = ∑ i, φ i
+    exact Fintype.sum_bijective _ (mulRight_bij G g) _ _ (fun _ => rfl)
+
+theorem aug_surj (G : FinGroup) :
+    ∀ b : Int, ∃ a : Fin G.order → Int, (augHom G).toFun a = b := by
+  intro b
+  refine ⟨fun i => if i = G.one then b else 0, ?_⟩
+  show (∑ i, if i = G.one then b else 0) = b
+  simp
+
+def idZ (G : FinGroup) : ZGModHom (zTrivMod G) (zTrivMod G) :=
+  { toFun := fun x => x, map_add := fun _ _ => rfl, map_smul := fun _ _ => rfl }
+
+theorem noSection (G : FinGroup) (hG : 2 ≤ G.order) (s : ZGModHom (zTrivMod G) (freeMod G))
+    (hs : ∀ x, (augHom G).toFun (s.toFun x) = x) : False := by
+  let c : Fin G.order → Int := s.toFun (1 : Int)
+  have hconst : ∀ g, c g = c G.one := by
+    intro g
+    have h := congrFun (s.map_smul g (1 : Int)) G.one
+    change c G.one = c (G.mul G.one g) at h
+    rw [G.one_mul] at h
+    exact h.symm
+  have h1 := hs (1 : Int)
+  change (∑ i, c i) = (1 : Int) at h1
+  simp only [hconst, Finset.sum_const, Finset.card_univ, Fintype.card_fin, Int.nsmul_eq_mul] at h1
+  have h2 : (2 : Int) ≤ (G.order : Int) := by exact_mod_cast hG
+  rcases le_or_gt (c G.one) 0 with h3 | h3
+  · nlinarith
+  · nlinarith
+
+theorem notProj (G : FinGroup) (hG : 2 ≤ G.order) : ¬ IsProjectiveZGMod G (zTrivMod G) := by
+  intro h
+  obtain ⟨s, hs⟩ := h (augHom G) (aug_surj G) (idZ G)
+  exact noSection G hG s hs
+
+theorem notCof (G : FinGroup) (hG : 2 ≤ G.order) : ¬ IsCofibrant (zgModProjClass G) (zTrivMod G) := by
+  intro h
+  obtain ⟨s, hs⟩ := h (a := freeMod G) (b := zTrivMod G) (augHom G) ⟨aug_surj G, aug_surj G⟩ (idZ G)
+  exact noSection G hG s (fun x => congrFun (congrArg ZGModHom.toFun hs) x)
+
+instance zgZ {G : FinGroup} (A : ZGModule G) : Zero A.Carrier := ⟨A.zero⟩
+instance zgA {G : FinGroup} (A : ZGModule G) : Add A.Carrier := ⟨A.add⟩
+instance zgN {G : FinGroup} (A : ZGModule G) : Neg A.Carrier := ⟨A.neg⟩
+
+def zgACG {G : FinGroup} (A : ZGModule G) : AddCommGroup A.Carrier where
+  add := A.add
+  zero := A.zero
+  neg := A.neg
+  add_assoc := A.add_assoc
+  zero_add := A.zero_add
+  add_zero := fun x => (A.add_comm x A.zero).trans (A.zero_add x)
+  neg_add_cancel := fun x => (A.add_comm (A.neg x) x).trans (A.add_neg x)
+  add_comm := A.add_comm
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  nsmul_zero := fun _ => rfl
+  nsmul_succ := fun _ _ => rfl
+  zsmul_zero' := fun _ => rfl
+  zsmul_succ' := fun _ _ => rfl
+  zsmul_neg' := fun _ _ => rfl
+  sub_eq_add_neg := fun _ _ => rfl
+
+theorem trivProj : IsProjectiveZGMod trivialGroup (zTrivMod trivialGroup) := by
+  intro A B p hp f
+  obtain ⟨a, ha⟩ := hp (f.toFun (1 : Int))
+  letI : AddCommGroup A.Carrier := zgACG A
+  letI : AddCommGroup B.Carrier := zgACG B
+  let pH : A.Carrier →+ B.Carrier := AddMonoidHom.mk' p.toFun p.map_add
+  let fH : Int →+ B.Carrier := AddMonoidHom.mk' (fun (n : Int) => f.toFun n) f.map_add
+  refine ⟨⟨fun (n : Int) => n • a, ?_, ?_⟩, ?_⟩
+  · intro (n : Int) (m : Int)
+    show ((n + m : Int)) • a = (n : Int) • a + (m : Int) • a
+    exact add_zsmul a n m
+  · intro g (n : Int)
+    have hg : g = trivialGroup.one := by
+      apply Fin.ext
+      have h1 := g.isLt
+      change g.val < 1 at h1
+      change g.val = 0
+      omega
+    subst hg
+    show (n : Int) • a = A.smul trivialGroup.one ((n : Int) • a)
+    rw [A.smul_one]
+  · intro (n : Int)
+    show pH ((n : Int) • a) = fH n
+    have e : (n : Int) • (1 : Int) = n := Int.mul_one n
+    rw [map_zsmul, show pH a = fH 1 from ha, ← map_zsmul, e]
+
+theorem trivCof : IsCofibrant (zgModProjClass trivialGroup) (zTrivMod trivialGroup) := by
+  intro a b p hp f
+  obtain ⟨s, hs⟩ := trivProj p hp.1 f
+  exact ⟨s, zgHom_ext (funext hs)⟩
+
+
+theorem tail3 {C : Cat.{v}} {x y z w y' z' : C.Obj} {a : C.Hom z w} {b : C.Hom y z}
+    {c : C.Hom x y} {d : C.Hom z' w} {e : C.Hom y' z'} {f : C.Hom x y'}
+    (h : C.comp a (C.comp b c) = C.comp d (C.comp e f)) {u : C.Obj} (k : C.Hom u x) :
+    C.comp a (C.comp b (C.comp c k)) = C.comp d (C.comp e (C.comp f k)) := by
+  rw [← C.assoc b c k, ← C.assoc a, h]
+  simp only [C.assoc]
+
+theorem tail_id {C : Cat.{v}} {x y z w : C.Obj} {a : C.Hom w x} {b : C.Hom z w}
+    {c : C.Hom y z} {d : C.Hom x y} (h : C.comp a (C.comp b (C.comp c d)) = C.id x)
+    {u : C.Obj} (k : C.Hom u x) : C.comp a (C.comp b (C.comp c (C.comp d k))) = k := by
+  rw [← C.assoc c d k, ← C.assoc b, ← C.assoc a, h, C.id_comp]
+
+section Mon
+variable {T S : MonCat} (M : MonoidalAdjunction T S)
+
+theorem μI_nat {x₁ y₁ x₂ y₂ : T.cat.Obj} (f : T.cat.Hom x₁ y₁) (g : T.cat.Hom x₂ y₂) :
+    S.cat.comp (M.μInv y₁ y₂) (M.L.map (T.tensorHom f g)) =
+      S.cat.comp (S.tensorHom (M.L.map f) (M.L.map g)) (M.μInv x₁ x₂) := by
+  have h := M.μ_nat f g
+  calc S.cat.comp (M.μInv y₁ y₂) (M.L.map (T.tensorHom f g))
+      = S.cat.comp (M.μInv y₁ y₂) (S.cat.comp (S.cat.comp (M.L.map (T.tensorHom f g))
+          (M.μHom x₁ x₂)) (M.μInv x₁ x₂)) := by
+        rw [S.cat.assoc, M.μ_right_inv, S.cat.comp_id]
+    _ = _ := by
+        rw [h, S.cat.assoc, ← S.cat.assoc (M.μInv y₁ y₂), M.μ_left_inv, S.cat.id_comp]
+
+theorem μI_assoc (x y z : T.cat.Obj) :
+    S.cat.comp (S.tensorHom (S.cat.id (M.L.obj x)) (M.μInv y z))
+      (S.cat.comp (M.μInv x (T.tensorObj y z)) (M.L.map (T.assocHom x y z))) =
+    S.cat.comp (S.assocHom (M.L.obj x) (M.L.obj y) (M.L.obj z))
+      (S.cat.comp (S.tensorHom (M.μInv x y) (S.cat.id (M.L.obj z)))
+        (M.μInv (T.tensorObj x y) z)) := by
+  have hQ : S.cat.comp (M.μHom (T.tensorObj x y) z)
+      (S.cat.comp (S.tensorHom (M.μHom x y) (S.cat.id (M.L.obj z)))
+        (S.cat.comp (S.tensorHom (M.μInv x y) (S.cat.id (M.L.obj z)))
+          (M.μInv (T.tensorObj x y) z))) = S.cat.id _ := by
+    rw [← S.cat.assoc (S.tensorHom (M.μHom x y) _), ← S.tensor_comp, M.μ_right_inv,
+      S.cat.id_comp, S.tensor_id, S.cat.id_comp, M.μ_right_inv]
+  have hP : S.cat.comp (S.tensorHom (S.cat.id (M.L.obj x)) (M.μInv y z))
+      (S.cat.comp (M.μInv x (T.tensorObj y z))
+        (S.cat.comp (M.μHom x (T.tensorObj y z))
+          (S.tensorHom (S.cat.id (M.L.obj x)) (M.μHom y z)))) = S.cat.id _ := by
+    rw [← S.cat.assoc (M.μInv x _), M.μ_left_inv, S.cat.id_comp, ← S.tensor_comp,
+      M.μ_left_inv, S.cat.id_comp, S.tensor_id]
+  have hA := M.μ_assoc x y z
+  calc _ = S.cat.comp (S.tensorHom (S.cat.id (M.L.obj x)) (M.μInv y z))
+        (S.cat.comp (M.μInv x (T.tensorObj y z)) (S.cat.comp (M.L.map (T.assocHom x y z))
+          (S.cat.comp (M.μHom (T.tensorObj x y) z)
+            (S.cat.comp (S.tensorHom (M.μHom x y) (S.cat.id (M.L.obj z)))
+              (S.cat.comp (S.tensorHom (M.μInv x y) (S.cat.id (M.L.obj z)))
+                (M.μInv (T.tensorObj x y) z)))))) := by rw [hQ, S.cat.comp_id]
+    _ = S.cat.comp (S.tensorHom (S.cat.id (M.L.obj x)) (M.μInv y z))
+        (S.cat.comp (M.μInv x (T.tensorObj y z)) (S.cat.comp (M.μHom x (T.tensorObj y z))
+          (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj x)) (M.μHom y z))
+            (S.cat.comp (S.assocHom (M.L.obj x) (M.L.obj y) (M.L.obj z))
+              (S.cat.comp (S.tensorHom (M.μInv x y) (S.cat.id (M.L.obj z)))
+                (M.μInv (T.tensorObj x y) z)))))) := by rw [tail3 hA]
+    _ = _ := tail_id hP _
+
+theorem Llam (x : T.cat.Obj) :
+    M.L.map (T.leftUnitor x) = S.cat.comp (S.leftUnitor (M.L.obj x))
+      (S.cat.comp (S.tensorHom M.εInv (S.cat.id (M.L.obj x))) (M.μInv T.unit x)) := by
+  rw [← M.μ_leftUnit x]
+  simp only [S.cat.assoc]
+  rw [← S.cat.assoc (S.tensorHom M.εHom _), ← S.tensor_comp, M.ε_right_inv, S.cat.id_comp,
+    S.tensor_id, S.cat.id_comp, M.μ_right_inv, S.cat.comp_id]
+
+variable (G : MonoidObj T)
+
+def actL (Y : ActObj (liftMonoid M G)) :
+    S.cat.Hom (S.tensorObj (M.L.obj G.carrier) Y.carrier) Y.carrier := Y.act
+
+def kY (Y : ActObj (liftMonoid M G)) :
+    S.cat.Hom (M.L.obj (T.tensorObj G.carrier (M.R.obj Y.carrier))) Y.carrier :=
+  S.cat.comp (actL M G Y) (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier))
+    (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier)))) (M.μInv G.carrier (M.R.obj Y.carrier)))
+
+theorem kY_assoc (Y : ActObj (liftMonoid M G)) :
+    S.cat.comp (kY M G Y) (M.L.map (T.tensorHom G.mul (T.cat.id (M.R.obj Y.carrier)))) =
+      S.cat.comp (kY M G Y) (S.cat.comp (M.L.map (T.tensorHom (T.cat.id G.carrier)
+        (M.adj.toRight (kY M G Y)))) (M.L.map (T.assocHom G.carrier G.carrier
+          (M.R.obj Y.carrier)))) := by
+  have hYA : S.cat.comp (actL M G Y) (S.tensorHom (S.cat.comp (M.L.map G.mul)
+      (M.μHom G.carrier G.carrier)) (S.cat.id Y.carrier)) =
+      S.cat.comp (actL M G Y) (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (actL M G Y))
+        (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) Y.carrier)) := Y.act_assoc
+  have hsplit : S.tensorHom (M.L.map G.mul) (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier))) =
+      S.cat.comp (S.tensorHom (S.cat.comp (M.L.map G.mul) (M.μHom G.carrier G.carrier))
+        (S.cat.id Y.carrier)) (S.tensorHom (M.μInv G.carrier G.carrier)
+          (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier)))) := by
+    rw [← S.tensor_comp, S.cat.assoc, M.μ_right_inv, S.cat.comp_id, S.cat.id_comp]
+  trans S.cat.comp (actL M G Y) (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (actL M G Y))
+    (S.cat.comp (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) Y.carrier)
+      (S.cat.comp (S.tensorHom (M.μInv G.carrier G.carrier)
+        (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier))))
+        (M.μInv (T.tensorObj G.carrier G.carrier) (M.R.obj Y.carrier)))))
+  · unfold kY
+    simp only [S.cat.assoc]
+    rw [μI_nat, tmerge, S.cat.id_comp,
+      M.L.map_id, S.cat.comp_id, hsplit]
+    simp only [S.cat.assoc]
+    rw [tail hYA]
+    simp only [S.cat.assoc]
+  · symm
+    unfold kY
+    simp only [S.cat.assoc]
+    rw [tail (μI_nat M _ _), tmerge,
+      S.cat.id_comp, M.L.map_id, eps_toRight, tidL, tidL]
+    simp only [S.cat.assoc]
+    rw [μI_assoc, ← tail (S.assoc_nat _ _ _),
+      tmerge, S.tensor_id,
+      S.cat.id_comp, S.cat.comp_id]
+
+theorem RG_assoc (Y : ActObj (liftMonoid M G)) :
+    T.cat.comp (M.adj.toRight (kY M G Y)) (T.tensorHom G.mul (T.cat.id (M.R.obj Y.carrier))) =
+      T.cat.comp (M.adj.toRight (kY M G Y)) (T.cat.comp (T.tensorHom (T.cat.id G.carrier)
+        (M.adj.toRight (kY M G Y))) (T.assocHom G.carrier G.carrier (M.R.obj Y.carrier))) := by
+  rw [← M.adj.nat_left, ← T.cat.assoc, ← M.adj.nat_left, ← M.adj.nat_left, S.cat.assoc,
+    kY_assoc]
+
+theorem kY_one (Y : ActObj (liftMonoid M G)) :
+    S.cat.comp (kY M G Y) (M.L.map (T.tensorHom G.one (T.cat.id (M.R.obj Y.carrier)))) =
+      S.cat.comp (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier)))
+        (M.L.map (T.leftUnitor (M.R.obj Y.carrier))) := by
+  have hY1 : S.cat.comp (actL M G Y) (S.tensorHom (S.cat.comp (M.L.map G.one) M.εHom)
+      (S.cat.id Y.carrier)) = S.leftUnitor Y.carrier := Y.act_one
+  have hsplit1 : S.tensorHom (M.L.map G.one) (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier))) =
+      S.cat.comp (S.tensorHom (S.cat.comp (M.L.map G.one) M.εHom) (S.cat.id Y.carrier))
+        (S.tensorHom M.εInv (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier)))) := by
+    rw [← S.tensor_comp, S.cat.assoc, M.ε_right_inv, S.cat.comp_id, S.cat.id_comp]
+  have hsplit2 : S.tensorHom M.εInv (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier))) =
+      S.cat.comp (S.tensorHom (S.cat.id S.unit) (M.adj.toLeft (T.cat.id (M.R.obj Y.carrier))))
+        (S.tensorHom M.εInv (S.cat.id (M.L.obj (M.R.obj Y.carrier)))) := by
+    rw [← S.tensor_comp, S.cat.id_comp, S.cat.comp_id]
+  unfold kY
+  simp only [S.cat.assoc]
+  rw [μI_nat, tmerge, S.cat.id_comp,
+    M.L.map_id, S.cat.comp_id, hsplit1]
+  simp only [S.cat.assoc]
+  rw [← S.cat.assoc (actL M G Y), hY1, hsplit2]
+  simp only [S.cat.assoc]
+  rw [tail (S.leftUnitor_nat _), ← Llam]
+
+theorem RG_one (Y : ActObj (liftMonoid M G)) :
+    T.cat.comp (M.adj.toRight (kY M G Y)) (T.tensorHom G.one (T.cat.id (M.R.obj Y.carrier))) =
+      T.leftUnitor (M.R.obj Y.carrier) := by
+  rw [← M.adj.nat_left, kY_one, ← toLeft_eq, M.adj.right_inv]
+
+def RGo (Y : ActObj (liftMonoid M G)) : ActObj G where
   carrier := M.R.obj Y.carrier
-  act := rightActMor M G Y
-  act_assoc := by
-    apply adj_toLeft_inj M
-    -- Precompose both sides with μ(G⊗G, R Y) ∘ (μ(G, G) ⊗ id)
-    let iso : S.cat.Hom (S.tensorObj (S.tensorObj (M.L.obj G.carrier) (M.L.obj G.carrier)) (M.L.obj (M.R.obj Y.carrier)))
-        (M.L.obj (T.tensorObj (T.tensorObj G.carrier G.carrier) (M.R.obj Y.carrier))) :=
-      S.cat.comp (M.μHom (T.tensorObj G.carrier G.carrier) (M.R.obj Y.carrier))
-        (S.tensorHom (M.μHom G.carrier G.carrier) (S.cat.id (M.L.obj (M.R.obj Y.carrier))))
-    let isoInv : S.cat.Hom (M.L.obj (T.tensorObj (T.tensorObj G.carrier G.carrier) (M.R.obj Y.carrier)))
-        (S.tensorObj (S.tensorObj (M.L.obj G.carrier) (M.L.obj G.carrier)) (M.L.obj (M.R.obj Y.carrier))) :=
-      S.cat.comp (S.tensorHom (M.μInv G.carrier G.carrier) (S.cat.id (M.L.obj (M.R.obj Y.carrier))))
-        (M.μInv (T.tensorObj G.carrier G.carrier) (M.R.obj Y.carrier))
-    have hiso : S.cat.comp iso isoInv = S.cat.id _ := by
-      dsimp only [iso, isoInv]
-      rw [S.cat.assoc, ← S.cat.assoc (S.tensorHom (M.μHom G.carrier G.carrier) _),
-          ← S.tensor_comp, M.μ_right_inv, S.cat.id_comp, S.tensor_id, S.cat.id_comp, M.μ_right_inv]
-    suffices h : S.cat.comp (M.adj.toLeft (T.cat.comp (rightActMor M G Y) (T.tensorHom G.mul (T.cat.id (M.R.obj Y.carrier))))) iso =
-        S.cat.comp (M.adj.toLeft (T.cat.comp (rightActMor M G Y)
-          (T.cat.comp (T.tensorHom (T.cat.id G.carrier) (rightActMor M G Y))
-            (T.assocHom G.carrier G.carrier (M.R.obj Y.carrier))))) iso by
-      have h2 := congrArg (fun k => S.cat.comp k isoInv) h
-      rw [S.cat.assoc _ iso isoInv, S.cat.assoc _ iso isoInv, hiso, S.cat.comp_id, S.cat.comp_id] at h2
-      exact h2
-    let yAct : S.cat.Hom (S.tensorObj (M.L.obj G.carrier) Y.carrier) Y.carrier := Y.act
-    -- Simplify LHS
-    have hL : S.cat.comp (M.adj.toLeft (T.cat.comp (rightActMor M G Y) (T.tensorHom G.mul (T.cat.id (M.R.obj Y.carrier))))) iso =
-        S.cat.comp yAct
-          (S.cat.comp (S.tensorHom (S.cat.comp (M.L.map G.mul) (M.μHom G.carrier G.carrier)) (S.cat.id Y.carrier))
-            (S.tensorHom (S.cat.id (S.tensorObj (M.L.obj G.carrier) (M.L.obj G.carrier))) (adjCounit M Y.carrier))) := by
-      rw [adj_toLeft_eq_counit, M.L.map_comp, ← S.cat.assoc (adjCounit M Y.carrier), ← adj_toLeft_eq_counit]
-      dsimp only [rightActMor, iso]
-      change S.cat.comp (S.cat.comp (M.adj.toLeft (M.adj.toRight (S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)) (M.μInv G.carrier (M.R.obj Y.carrier))))))
-            (M.L.map (T.tensorHom G.mul (T.cat.id (M.R.obj Y.carrier)))))
-          (S.cat.comp (M.μHom (T.tensorObj G.carrier G.carrier) (M.R.obj Y.carrier)) (S.tensorHom (M.μHom G.carrier G.carrier) (S.cat.id (M.L.obj (M.R.obj Y.carrier))))) = _
-      rw [M.adj.left_inv, S.cat.assoc, S.cat.assoc yAct, S.cat.assoc (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)),
-          ← S.cat.assoc (M.L.map (T.tensorHom G.mul (T.cat.id (M.R.obj Y.carrier)))),
-          M.μ_nat G.mul (T.cat.id (M.R.obj Y.carrier)), M.L.map_id,
-          ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-          ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-          M.μ_left_inv, S.cat.id_comp, ← S.cat.assoc,
-          ← S.tensor_comp, S.cat.id_comp,
-          S.cat.assoc yAct, ← S.tensor_comp, S.cat.id_comp, S.cat.comp_id,
-          ← S.tensor_comp, S.cat.comp_id, S.cat.id_comp]
-    -- Simplify RHS
-    have hR : S.cat.comp (M.adj.toLeft (T.cat.comp (rightActMor M G Y)
-          (T.cat.comp (T.tensorHom (T.cat.id G.carrier) (rightActMor M G Y))
-            (T.assocHom G.carrier G.carrier (M.R.obj Y.carrier))))) iso =
-        S.cat.comp yAct
-          (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) yAct)
-            (S.cat.comp (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) Y.carrier)
-              (S.tensorHom (S.cat.id (S.tensorObj (M.L.obj G.carrier) (M.L.obj G.carrier))) (adjCounit M Y.carrier)))) := by
-      rw [adj_toLeft_eq_counit, M.L.map_comp, ← S.cat.assoc (adjCounit M Y.carrier), ← adj_toLeft_eq_counit]
-      dsimp only [rightActMor, iso]
-      change S.cat.comp (S.cat.comp (M.adj.toLeft (M.adj.toRight (S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)) (M.μInv G.carrier (M.R.obj Y.carrier))))))
-            (M.L.map (T.cat.comp (T.tensorHom (T.cat.id G.carrier) (rightActMor M G Y)) (T.assocHom G.carrier G.carrier (M.R.obj Y.carrier)))))
-          (S.cat.comp (M.μHom (T.tensorObj G.carrier G.carrier) (M.R.obj Y.carrier)) (S.tensorHom (M.μHom G.carrier G.carrier) (S.cat.id (M.L.obj (M.R.obj Y.carrier))))) = _
-      rw [M.adj.left_inv, M.L.map_comp, S.cat.assoc, S.cat.assoc, S.cat.assoc, S.cat.assoc,
-          M.μ_assoc G.carrier G.carrier (M.R.obj Y.carrier),
-          ← S.cat.assoc (M.L.map (T.tensorHom (T.cat.id G.carrier) (rightActMor M G Y))),
-          M.μ_nat (T.cat.id G.carrier) (rightActMor M G Y), M.L.map_id,
-          ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-          ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-          M.μ_left_inv, S.cat.id_comp,
-          ← S.cat.assoc (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)),
-          ← S.tensor_comp, S.cat.id_comp, ← adj_toLeft_eq_counit]
-      have hact : M.adj.toLeft (rightActMor M G Y) =
-          S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)) (M.μInv G.carrier (M.R.obj Y.carrier))) :=
-        M.adj.left_inv _
-      rw [hact]
-      have hmid : S.cat.comp
-          (S.tensorHom (S.cat.id (M.L.obj G.carrier))
-            (S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)) (M.μInv G.carrier (M.R.obj Y.carrier)))))
-          (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.μHom G.carrier (M.R.obj Y.carrier))) =
-          S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) yAct)
-            (S.tensorHom (S.cat.id (M.L.obj G.carrier))
-              (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier))) := by
-        rw [← S.tensor_comp, S.cat.id_comp, S.cat.assoc, S.cat.assoc, M.μ_left_inv, S.cat.comp_id,
-            ← S.tensor_comp, S.cat.id_comp]
-      rw [← S.cat.assoc (S.tensorHom (S.cat.id (M.L.obj G.carrier)) _), hmid, S.cat.assoc,
-          ← S.assoc_nat (S.cat.id (M.L.obj G.carrier)) (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier),
-          S.tensor_id]
-    have hYassoc : S.cat.comp yAct (S.tensorHom (S.cat.comp (M.L.map G.mul) (M.μHom G.carrier G.carrier)) (S.cat.id Y.carrier)) =
-        S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) yAct) (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) Y.carrier)) :=
-      Y.act_assoc
-    have hL' : S.cat.comp (M.adj.toLeft (T.cat.comp (rightActMor M G Y) (T.tensorHom G.mul (T.cat.id (M.R.obj Y.carrier))))) iso =
-        S.cat.comp (S.cat.comp yAct (S.tensorHom (S.cat.comp (M.L.map G.mul) (M.μHom G.carrier G.carrier)) (S.cat.id Y.carrier)))
-          (S.tensorHom (S.cat.id (S.tensorObj (M.L.obj G.carrier) (M.L.obj G.carrier))) (adjCounit M Y.carrier)) := by
-      rw [S.cat.assoc]; exact hL
-    have hR' : S.cat.comp (M.adj.toLeft (T.cat.comp (rightActMor M G Y)
-          (T.cat.comp (T.tensorHom (T.cat.id G.carrier) (rightActMor M G Y))
-            (T.assocHom G.carrier G.carrier (M.R.obj Y.carrier))))) iso =
-        S.cat.comp (S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) yAct) (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) Y.carrier)))
-          (S.tensorHom (S.cat.id (S.tensorObj (M.L.obj G.carrier) (M.L.obj G.carrier))) (adjCounit M Y.carrier)) := by
-      rw [S.cat.assoc, S.cat.assoc]; exact hR
-    rw [hL', hR', hYassoc]
-  act_one := by
-    apply adj_toLeft_inj M
-    let iso : S.cat.Hom (S.tensorObj S.unit (M.L.obj (M.R.obj Y.carrier)))
-        (M.L.obj (T.tensorObj T.unit (M.R.obj Y.carrier))) :=
-      S.cat.comp (M.μHom T.unit (M.R.obj Y.carrier))
-        (S.tensorHom M.εHom (S.cat.id (M.L.obj (M.R.obj Y.carrier))))
-    let isoInv : S.cat.Hom (M.L.obj (T.tensorObj T.unit (M.R.obj Y.carrier)))
-        (S.tensorObj S.unit (M.L.obj (M.R.obj Y.carrier))) :=
-      S.cat.comp (S.tensorHom M.εInv (S.cat.id (M.L.obj (M.R.obj Y.carrier))))
-        (M.μInv T.unit (M.R.obj Y.carrier))
-    have hiso : S.cat.comp iso isoInv = S.cat.id _ := by
-      dsimp only [iso, isoInv]
-      rw [S.cat.assoc, ← S.cat.assoc (S.tensorHom M.εHom _),
-          ← S.tensor_comp, M.ε_right_inv, S.cat.id_comp, S.tensor_id, S.cat.id_comp, M.μ_right_inv]
-    suffices h : S.cat.comp (M.adj.toLeft (T.cat.comp (rightActMor M G Y) (T.tensorHom G.one (T.cat.id (M.R.obj Y.carrier))))) iso =
-        S.cat.comp (M.adj.toLeft (T.leftUnitor (M.R.obj Y.carrier))) iso by
-      have h2 := congrArg (fun k => S.cat.comp k isoInv) h
-      rw [S.cat.assoc _ iso isoInv, S.cat.assoc _ iso isoInv, hiso, S.cat.comp_id, S.cat.comp_id] at h2
-      exact h2
-    rw [adj_toLeft_eq_counit, M.L.map_comp, ← S.cat.assoc (adjCounit M Y.carrier), ← adj_toLeft_eq_counit]
-    rw [adj_toLeft_eq_counit (M := M) (T.leftUnitor (M.R.obj Y.carrier))]
-    dsimp only [rightActMor, iso]
-    let yAct : S.cat.Hom (S.tensorObj (M.L.obj G.carrier) Y.carrier) Y.carrier := Y.act
-    have hYone : S.cat.comp yAct (S.tensorHom (S.cat.comp (M.L.map G.one) M.εHom) (S.cat.id Y.carrier)) =
-        S.leftUnitor Y.carrier := Y.act_one
-    change S.cat.comp (S.cat.comp (M.adj.toLeft (M.adj.toRight (S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)) (M.μInv G.carrier (M.R.obj Y.carrier))))))
-          (M.L.map (T.tensorHom G.one (T.cat.id (M.R.obj Y.carrier)))))
-        (S.cat.comp (M.μHom T.unit (M.R.obj Y.carrier)) (S.tensorHom M.εHom (S.cat.id (M.L.obj (M.R.obj Y.carrier))))) =
-      S.cat.comp (S.cat.comp (adjCounit M Y.carrier) (M.L.map (T.leftUnitor (M.R.obj Y.carrier))))
-        (S.cat.comp (M.μHom T.unit (M.R.obj Y.carrier)) (S.tensorHom M.εHom (S.cat.id (M.L.obj (M.R.obj Y.carrier)))))
-    rw [S.cat.assoc (adjCounit M Y.carrier), M.μ_leftUnit (M.R.obj Y.carrier),
-        M.adj.left_inv, S.cat.assoc, S.cat.assoc yAct, S.cat.assoc (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)),
-        ← S.cat.assoc (M.L.map (T.tensorHom G.one (T.cat.id (M.R.obj Y.carrier)))),
-        M.μ_nat G.one (T.cat.id (M.R.obj Y.carrier)), M.L.map_id,
-        ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-        ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-        M.μ_left_inv, S.cat.id_comp, ← S.cat.assoc,
-        ← S.tensor_comp, S.cat.id_comp,
-        S.cat.assoc yAct, ← S.tensor_comp, S.cat.id_comp, S.cat.comp_id]
-    have h1 : S.tensorHom (S.cat.comp (M.L.map G.one) M.εHom) (adjCounit M Y.carrier) =
-        S.cat.comp (S.tensorHom (S.cat.comp (M.L.map G.one) M.εHom) (S.cat.id Y.carrier))
-          (S.tensorHom (S.cat.id S.unit) (adjCounit M Y.carrier)) := by
-      rw [← S.tensor_comp, S.cat.comp_id, S.cat.id_comp]
-    rw [h1, ← S.cat.assoc, hYone, S.leftUnitor_nat]
+  act := M.adj.toRight (kY M G Y)
+  act_assoc := RG_assoc M G Y
+  act_one := RG_one M G Y
 
-private def liftR {T S : MonCat} (M : MonoidalAdjunction T S) (G : MonoidObj T) :
-    CatFunctor (actCat (liftMonoid M G)) (actCat G) where
-  obj := liftRActObj M G
-  map := fun {Y₁ Y₂} f =>
-    { toHom := M.R.map f.toHom
-      equivar := by
-        change ActObj (liftMonoid M G) at Y₁ Y₂
-        change ActHom Y₁ Y₂ at f
-        let f0 : S.cat.Hom Y₁.carrier Y₂.carrier := f.toHom
-        let y1Act : S.cat.Hom (S.tensorObj (M.L.obj G.carrier) Y₁.carrier) Y₁.carrier := Y₁.act
-        let y2Act : S.cat.Hom (S.tensorObj (M.L.obj G.carrier) Y₂.carrier) Y₂.carrier := Y₂.act
-        have hfEq : S.cat.comp f0 y1Act = S.cat.comp y2Act (S.tensorHom (S.cat.id (M.L.obj G.carrier)) f0) := f.equivar
-        change T.cat.comp (M.R.map f0)
-            (M.adj.toRight (S.cat.comp y1Act (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y₁.carrier)) (M.μInv G.carrier (M.R.obj Y₁.carrier))))) =
-          T.cat.comp
-            (M.adj.toRight (S.cat.comp y2Act (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y₂.carrier)) (M.μInv G.carrier (M.R.obj Y₂.carrier)))))
-            (T.tensorHom (T.cat.id G.carrier) (M.R.map f0))
-        rw [← M.adj.nat_right, ← M.adj.nat_left]
-        apply congrArg M.adj.toRight
-        rw [← S.cat.assoc, ← S.cat.assoc, hfEq, S.cat.assoc, S.cat.assoc, S.cat.assoc]
-        apply congrArg (S.cat.comp y2Act)
-        have hμ : S.cat.comp (M.μInv G.carrier (M.R.obj Y₂.carrier))
-            (M.L.map (T.tensorHom (T.cat.id G.carrier) (M.R.map f0))) =
-            S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.L.map (M.R.map f0)))
-              (M.μInv G.carrier (M.R.obj Y₁.carrier)) := by
-          have h1 := M.μ_nat (T.cat.id G.carrier) (M.R.map f0)
-          rw [M.L.map_id] at h1
-          have h2 := congrArg (fun k => S.cat.comp (M.μInv G.carrier (M.R.obj Y₂.carrier))
-            (S.cat.comp k (M.μInv G.carrier (M.R.obj Y₁.carrier)))) h1
-          rw [S.cat.assoc, S.cat.assoc, M.μ_right_inv, S.cat.comp_id,
-              ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y₂.carrier)),
-              M.μ_left_inv, S.cat.id_comp] at h2
-          exact h2
-        rw [S.cat.assoc, hμ, ← S.cat.assoc, ← S.cat.assoc, ← S.tensor_comp, ← S.tensor_comp,
-            S.cat.id_comp, adjCounit_nat M f0] }
+theorem RG_map_eq {Y Y' : ActObj (liftMonoid M G)} (f : ActHom Y Y') :
+    T.cat.comp (M.R.map f.toHom) (M.adj.toRight (kY M G Y)) =
+      T.cat.comp (M.adj.toRight (kY M G Y')) (T.tensorHom (T.cat.id G.carrier)
+        (M.R.map f.toHom)) := by
+  have hf : S.cat.comp f.toHom (actL M G Y) =
+      S.cat.comp (actL M G Y') (S.tensorHom (S.cat.id (M.L.obj G.carrier)) f.toHom) := f.equivar
+  rw [← M.adj.nat_right, ← M.adj.nat_left]
+  congr 1
+  unfold kY
+  simp only [S.cat.assoc]
+  rw [μI_nat, tmerge, S.cat.id_comp,
+    M.L.map_id, eps_nat, ← S.cat.assoc f.toHom, hf, S.cat.assoc,
+    tmerge, S.cat.id_comp]
+
+def RGf : CatFunctor (actCat (liftMonoid M G)) (actCat G) where
+  obj := RGo M G
+  map := fun f => ⟨M.R.map f.toHom, RG_map_eq M G f⟩
   map_id := fun Y => actHom_ext (M.R.map_id Y.carrier)
   map_comp := fun g f => actHom_ext (M.R.map_comp g.toHom f.toHom)
 
-private def liftAdj {T S : MonCat} (M : MonoidalAdjunction T S) (G : MonoidObj T) :
-    Adjunction (liftL M G) (liftR M G) where
-  toRight := fun {X Y} f =>
-    { toHom := M.adj.toRight f.toHom
-      equivar := by
-        change ActObj G at X
-        change ActObj (liftMonoid M G) at Y
-        change ActHom (liftActObj M G X) Y at f
-        let f0 : S.cat.Hom (M.L.obj X.carrier) Y.carrier := f.toHom
-        let yAct : S.cat.Hom (S.tensorObj (M.L.obj G.carrier) Y.carrier) Y.carrier := Y.act
-        have hfEq : S.cat.comp f0 (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)) =
-            S.cat.comp yAct (S.tensorHom (S.cat.id (M.L.obj G.carrier)) f0) := f.equivar
-        change T.cat.comp (M.adj.toRight f0) X.act =
-          T.cat.comp (M.adj.toRight (S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)) (M.μInv G.carrier (M.R.obj Y.carrier)))))
-            (T.tensorHom (T.cat.id G.carrier) (M.adj.toRight f0))
-        rw [← M.adj.nat_left, ← M.adj.nat_left]
-        apply congrArg M.adj.toRight
-        have hμ : S.cat.comp (M.μInv G.carrier (M.R.obj Y.carrier))
-            (M.L.map (T.tensorHom (T.cat.id G.carrier) (M.adj.toRight f0))) =
-            S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.L.map (M.adj.toRight f0)))
-              (M.μInv G.carrier X.carrier) := by
-          have h1 := M.μ_nat (T.cat.id G.carrier) (M.adj.toRight f0)
-          rw [M.L.map_id] at h1
-          have h2 := congrArg (fun k => S.cat.comp (M.μInv G.carrier (M.R.obj Y.carrier))
-            (S.cat.comp k (M.μInv G.carrier X.carrier))) h1
-          rw [S.cat.assoc, S.cat.assoc, M.μ_right_inv, S.cat.comp_id,
-              ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-              M.μ_left_inv, S.cat.id_comp] at h2
-          exact h2
-        rw [S.cat.assoc, S.cat.assoc, hμ, ← S.cat.assoc (S.tensorHom _ (adjCounit M Y.carrier)),
-            ← S.tensor_comp, S.cat.id_comp, ← adj_toLeft_eq_counit, M.adj.left_inv,
-            ← S.cat.assoc yAct, ← hfEq, S.cat.assoc, S.cat.assoc, M.μ_right_inv, S.cat.comp_id] }
-  toLeft := fun {X Y} g =>
-    { toHom := M.adj.toLeft g.toHom
-      equivar := by
-        change ActObj G at X
-        change ActObj (liftMonoid M G) at Y
-        change ActHom X (liftRActObj M G Y) at g
-        let g0 : T.cat.Hom X.carrier (M.R.obj Y.carrier) := g.toHom
-        let yAct : S.cat.Hom (S.tensorObj (M.L.obj G.carrier) Y.carrier) Y.carrier := Y.act
-        change S.cat.comp (M.adj.toLeft g0) (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)) =
-          S.cat.comp yAct (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.adj.toLeft g0))
-        suffices h : S.cat.comp (S.cat.comp (M.adj.toLeft g0) (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)))
-              (M.μInv G.carrier X.carrier) =
-            S.cat.comp (S.cat.comp yAct (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.adj.toLeft g0)))
-              (M.μInv G.carrier X.carrier) by
-          have h2 := congrArg (fun k => S.cat.comp k (M.μHom G.carrier X.carrier)) h
-          rw [S.cat.assoc, S.cat.assoc (S.cat.comp yAct _), M.μ_left_inv, S.cat.comp_id, S.cat.comp_id] at h2
-          exact h2
-        apply adj_toRight_inj M
-        rw [S.cat.assoc (M.adj.toLeft g0), S.cat.assoc (M.L.map X.act), M.μ_right_inv,
-            S.cat.comp_id, M.adj.nat_left, M.adj.right_inv]
-        have hgEq : T.cat.comp g0 X.act =
-            T.cat.comp (M.adj.toRight (S.cat.comp yAct (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (adjCounit M Y.carrier)) (M.μInv G.carrier (M.R.obj Y.carrier)))))
-              (T.tensorHom (T.cat.id G.carrier) g0) := g.equivar
-        rw [hgEq, ← M.adj.nat_left]
-        apply congrArg M.adj.toRight
-        rw [S.cat.assoc, S.cat.assoc, S.cat.assoc]
-        apply congrArg (S.cat.comp yAct)
-        have hμ : S.cat.comp (M.μInv G.carrier (M.R.obj Y.carrier))
-            (M.L.map (T.tensorHom (T.cat.id G.carrier) g0)) =
-            S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.L.map g0))
-              (M.μInv G.carrier X.carrier) := by
-          have h2 := M.μ_nat (T.cat.id G.carrier) g0
-          rw [M.L.map_id] at h2
-          have h3 := congrArg (fun k => S.cat.comp (M.μInv G.carrier (M.R.obj Y.carrier))
-            (S.cat.comp k (M.μInv G.carrier X.carrier))) h2
-          rw [S.cat.assoc, S.cat.assoc, M.μ_right_inv, S.cat.comp_id,
-              ← S.cat.assoc (M.μInv G.carrier (M.R.obj Y.carrier)),
-              M.μ_left_inv, S.cat.id_comp] at h3
-          exact h3
-        rw [hμ, ← S.cat.assoc, ← S.tensor_comp, S.cat.id_comp, ← adj_toLeft_eq_counit] }
+theorem LG_assoc (X : ActObj G) :
+    S.cat.comp (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier))
+      (S.tensorHom (S.cat.comp (M.L.map G.mul) (M.μHom G.carrier G.carrier))
+        (S.cat.id (M.L.obj X.carrier))) =
+    S.cat.comp (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier))
+      (S.cat.comp (S.tensorHom (S.cat.id (M.L.obj G.carrier))
+        (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)))
+        (S.assocHom (M.L.obj G.carrier) (M.L.obj G.carrier) (M.L.obj X.carrier))) := by
+  have hXA := X.act_assoc
+  rw [tidR]
+  simp only [S.cat.assoc]
+  rw [show S.tensorHom (M.L.map G.mul) (S.cat.id (M.L.obj X.carrier)) =
+      S.tensorHom (M.L.map G.mul) (M.L.map (T.cat.id X.carrier)) by rw [M.L.map_id],
+    ← tail (M.μ_nat _ _), ← S.cat.assoc (M.L.map X.act), ← M.L.map_comp, hXA, M.L.map_comp,
+    M.L.map_comp]
+  simp only [S.cat.assoc]
+  rw [M.μ_assoc, tail (M.μ_nat _ _), M.L.map_id, tidL]
+  simp only [S.cat.assoc]
+
+theorem LG_one (X : ActObj G) :
+    S.cat.comp (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier))
+      (S.tensorHom (S.cat.comp (M.L.map G.one) M.εHom) (S.cat.id (M.L.obj X.carrier))) =
+    S.leftUnitor (M.L.obj X.carrier) := by
+  have hX1 := X.act_one
+  rw [tidR]
+  simp only [S.cat.assoc]
+  rw [show S.tensorHom (M.L.map G.one) (S.cat.id (M.L.obj X.carrier)) =
+      S.tensorHom (M.L.map G.one) (M.L.map (T.cat.id X.carrier)) by rw [M.L.map_id],
+    ← tail (M.μ_nat G.one (T.cat.id X.carrier)), ← S.cat.assoc (M.L.map X.act), ← M.L.map_comp, hX1, M.μ_leftUnit]
+
+def LGo (X : ActObj G) : ActObj (liftMonoid M G) where
+  carrier := M.L.obj X.carrier
+  act := S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)
+  act_assoc := LG_assoc M G X
+  act_one := LG_one M G X
+
+theorem LG_map_eq {X X' : ActObj G} (f : ActHom X X') :
+    S.cat.comp (M.L.map f.toHom) (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)) =
+      S.cat.comp (S.cat.comp (M.L.map X'.act) (M.μHom G.carrier X'.carrier))
+        (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.L.map f.toHom)) := by
+  rw [← S.cat.assoc, ← M.L.map_comp, f.equivar, M.L.map_comp, S.cat.assoc, M.μ_nat,
+    M.L.map_id, S.cat.assoc]
+
+def LGf : CatFunctor (actCat G) (actCat (liftMonoid M G)) where
+  obj := LGo M G
+  map := fun f => ⟨M.L.map f.toHom, LG_map_eq M G f⟩
+  map_id := fun X => actHom_ext (M.L.map_id X.carrier)
+  map_comp := fun g f => actHom_ext (M.L.map_comp g.toHom f.toHom)
+
+theorem tR_eq {X : ActObj G} {Y : ActObj (liftMonoid M G)}
+    (f : S.cat.Hom (M.L.obj X.carrier) Y.carrier)
+    (hf : S.cat.comp f (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)) =
+      S.cat.comp (actL M G Y) (S.tensorHom (S.cat.id (M.L.obj G.carrier)) f)) :
+    T.cat.comp (M.adj.toRight f) X.act =
+      T.cat.comp (M.adj.toRight (kY M G Y)) (T.tensorHom (T.cat.id G.carrier)
+        (M.adj.toRight f)) := by
+  rw [← M.adj.nat_left, ← M.adj.nat_left]
+  congr 1
+  unfold kY
+  simp only [S.cat.assoc]
+  rw [μI_nat, tmerge, S.cat.id_comp,
+    M.L.map_id, eps_toRight, ← S.cat.assoc (actL M G Y), ← hf]
+  simp only [S.cat.assoc]
+  rw [M.μ_right_inv, S.cat.comp_id]
+
+theorem tL_eq {X : ActObj G} {Y : ActObj (liftMonoid M G)}
+    (g : T.cat.Hom X.carrier (M.R.obj Y.carrier))
+    (hg : T.cat.comp g X.act = T.cat.comp (M.adj.toRight (kY M G Y))
+      (T.tensorHom (T.cat.id G.carrier) g)) :
+    S.cat.comp (M.adj.toLeft g) (S.cat.comp (M.L.map X.act) (M.μHom G.carrier X.carrier)) =
+      S.cat.comp (actL M G Y) (S.tensorHom (S.cat.id (M.L.obj G.carrier)) (M.adj.toLeft g)) := by
+  rw [← S.cat.assoc, ← toLeft_natL, hg, toLeft_natL, M.adj.left_inv]
+  unfold kY
+  simp only [S.cat.assoc]
+  rw [tail (μI_nat M _ _), M.μ_left_inv, S.cat.comp_id, ← S.tensor_comp, S.cat.id_comp,
+    M.L.map_id, ← toLeft_eq]
+
+def adjGf : Adjunction (LGf M G) (RGf M G) where
+  toRight := fun f => ⟨M.adj.toRight f.toHom, tR_eq M G f.toHom f.equivar⟩
+  toLeft := fun g => ⟨M.adj.toLeft g.toHom, tL_eq M G g.toHom g.equivar⟩
   left_inv := fun f => actHom_ext (M.adj.left_inv f.toHom)
   right_inv := fun g => actHom_ext (M.adj.right_inv g.toHom)
   nat_left := fun u f => actHom_ext (M.adj.nat_left u.toHom f.toHom)
   nat_right := fun f v => actHom_ext (M.adj.nat_right f.toHom v.toHom)
 
-private lemma freeMonoidAct_cofibrant {T : MonCat} (G : MonoidObj T) (MT : ModelClass T.cat)
-    (hUnit : IsCofibrant MT T.unit) :
+end Mon
+
+section Free
+variable {T : MonCat}
+
+theorem ρI_nat {x y : T.cat.Obj} (f : T.cat.Hom x y) :
+    T.cat.comp (T.rightUnitorInv y) f =
+      T.cat.comp (T.tensorHom f (T.cat.id T.unit)) (T.rightUnitorInv x) := by
+  calc T.cat.comp (T.rightUnitorInv y) f
+      = T.cat.comp (T.rightUnitorInv y) (T.cat.comp f (T.cat.comp (T.rightUnitor x)
+          (T.rightUnitorInv x))) := by rw [T.rightUnitor_right_inv, T.cat.comp_id]
+    _ = T.cat.comp (T.rightUnitorInv y) (T.cat.comp (T.rightUnitor y)
+          (T.cat.comp (T.tensorHom f (T.cat.id T.unit)) (T.rightUnitorInv x))) := by
+        rw [← T.cat.assoc f, ← T.rightUnitor_nat, T.cat.assoc]
+    _ = _ := by rw [← T.cat.assoc (T.rightUnitorInv y), T.rightUnitor_left_inv, T.cat.id_comp]
+
+theorem αρI (x y : T.cat.Obj) :
+    T.cat.comp (T.assocHom x y T.unit) (T.rightUnitorInv (T.tensorObj x y)) =
+      T.tensorHom (T.cat.id x) (T.rightUnitorInv y) := by
+  calc _ = T.cat.comp (T.cat.comp (T.tensorHom (T.cat.id x) (T.rightUnitorInv y))
+        (T.tensorHom (T.cat.id x) (T.rightUnitor y)))
+        (T.cat.comp (T.assocHom x y T.unit) (T.rightUnitorInv (T.tensorObj x y))) := by
+        rw [← T.tensor_comp, T.cat.id_comp, T.rightUnitor_left_inv, T.tensor_id, T.cat.id_comp]
+    _ = T.cat.comp (T.tensorHom (T.cat.id x) (T.rightUnitorInv y))
+        (T.cat.comp (T.rightUnitor (T.tensorObj x y)) (T.rightUnitorInv (T.tensorObj x y))) := by
+        rw [T.cat.assoc, ← T.cat.assoc (T.tensorHom (T.cat.id x) (T.rightUnitor y)),
+          T.rightUnitor_tensor]
+    _ = _ := by rw [T.rightUnitor_right_inv, T.cat.comp_id]
+
+theorem freeLift (G : MonoidObj T) {a b : ActObj G} (pH : T.cat.Hom a.carrier b.carrier)
+    (hpe : T.cat.comp pH a.act = T.cat.comp b.act (T.tensorHom (T.cat.id G.carrier) pH))
+    (fH : T.cat.Hom G.carrier b.carrier)
+    (hf : T.cat.comp fH G.mul = T.cat.comp b.act (T.tensorHom (T.cat.id G.carrier) fH))
+    (h : T.cat.Hom T.unit a.carrier) (hh : T.cat.comp pH h = T.cat.comp fH G.one) :
+    T.cat.comp pH (T.cat.comp a.act (T.cat.comp (T.tensorHom (T.cat.id G.carrier) h)
+      (T.rightUnitorInv G.carrier))) = fH := by
+  rw [← T.cat.assoc, hpe, T.cat.assoc, ← T.cat.assoc (T.tensorHom _ pH),
+    ← T.tensor_comp, T.cat.id_comp, hh, tidL]
+  simp only [T.cat.assoc]
+  rw [← T.cat.assoc b.act, ← hf, T.cat.assoc, ← T.cat.assoc G.mul, G.mul_one,
+    T.rightUnitor_right_inv, T.cat.comp_id]
+
+theorem freeCof (G : MonoidObj T) (MT : ModelClass T.cat) (hU : IsCofibrant MT T.unit) :
     IsCofibrant (projModelClass MT G) (freeMonoidAct G) := by
-  intro A B p hp f
-  change ActObj G at A B
-  change ActHom A B at p
-  change ActHom (freeMonoidAct G) B at f
-  rcases hUnit p.toHom hp (T.cat.comp f.toHom G.one) with ⟨g0, hg0⟩
-  let gHom : T.cat.Hom G.carrier A.carrier :=
-    T.cat.comp A.act (T.cat.comp (T.tensorHom (T.cat.id G.carrier) g0) (T.rightUnitorInv G.carrier))
-  have hgEq : T.cat.comp gHom G.mul =
-      T.cat.comp A.act (T.tensorHom (T.cat.id G.carrier) gHom) := by
-    dsimp only [gHom]
-    have hru : T.cat.comp (T.rightUnitorInv G.carrier) G.mul =
-        T.cat.comp (T.tensorHom G.mul (T.cat.id T.unit)) (T.rightUnitorInv (T.tensorObj G.carrier G.carrier)) := by
-      have h1 := T.rightUnitor_nat G.mul
-      have h2 := congrArg (fun k => T.cat.comp (T.rightUnitorInv G.carrier)
-        (T.cat.comp k (T.rightUnitorInv (T.tensorObj G.carrier G.carrier)))) h1
-      rw [T.cat.assoc G.mul, T.rightUnitor_right_inv, T.cat.comp_id,
-          ← T.cat.assoc (T.rightUnitorInv G.carrier), ← T.cat.assoc (T.rightUnitorInv G.carrier),
-          T.rightUnitor_left_inv, T.cat.id_comp] at h2
-      exact h2.symm
-    have hru2 : T.cat.comp (T.tensorHom (T.cat.id G.carrier) (T.rightUnitorInv G.carrier)) (T.cat.id _) =
-        T.cat.comp (T.assocHom G.carrier G.carrier T.unit) (T.rightUnitorInv (T.tensorObj G.carrier G.carrier)) := by
-      rw [T.cat.comp_id]
-      have h1 := T.rightUnitor_tensor G.carrier G.carrier
-      have h2 := congrArg (fun k => T.cat.comp (T.tensorHom (T.cat.id G.carrier) (T.rightUnitorInv G.carrier))
-        (T.cat.comp k (T.rightUnitorInv (T.tensorObj G.carrier G.carrier)))) h1
-      rw [T.rightUnitor_right_inv, T.cat.comp_id,
-          ← T.cat.assoc (T.tensorHom (T.cat.id G.carrier) (T.rightUnitorInv G.carrier)),
-          ← T.cat.assoc (T.tensorHom (T.cat.id G.carrier) (T.rightUnitorInv G.carrier)),
-          ← T.tensor_comp, T.cat.id_comp, T.rightUnitor_left_inv, T.tensor_id, T.cat.id_comp] at h2
-      exact h2.symm
-    rw [T.cat.assoc, T.cat.assoc, hru, ← T.cat.assoc (T.tensorHom (T.cat.id G.carrier) g0),
-        ← T.tensor_comp, T.cat.id_comp, T.cat.comp_id]
-    have hspL : T.tensorHom G.mul g0 =
-        T.cat.comp (T.tensorHom G.mul (T.cat.id A.carrier))
-          (T.tensorHom (T.cat.id (T.tensorObj G.carrier G.carrier)) g0) := by
-      rw [← T.tensor_comp, T.cat.comp_id, T.cat.id_comp]
-    rw [hspL, T.cat.assoc (T.tensorHom G.mul (T.cat.id A.carrier)),
-        ← T.cat.assoc A.act (T.tensorHom G.mul (T.cat.id A.carrier)), A.act_assoc,
-        T.cat.assoc, T.cat.assoc,
-        ← T.cat.assoc (T.assocHom G.carrier G.carrier A.carrier),
-        ← T.tensor_id G.carrier G.carrier,
-        T.assoc_nat (T.cat.id G.carrier) (T.cat.id G.carrier) g0,
-        T.cat.assoc]
-    rw [← hru2, T.cat.comp_id, ← T.cat.assoc (T.tensorHom (T.cat.id G.carrier) A.act),
-        ← T.tensor_comp, T.cat.id_comp, ← T.tensor_comp, T.cat.id_comp, T.cat.assoc A.act]
-  refine ⟨⟨gHom, hgEq⟩, actHom_ext ?_⟩
-  let f0 : T.cat.Hom G.carrier B.carrier := f.toHom
-  have hfEq : T.cat.comp f0 G.mul = T.cat.comp B.act (T.tensorHom (T.cat.id G.carrier) f0) := f.equivar
-  have hg0' : T.cat.comp p.toHom g0 = T.cat.comp f0 G.one := hg0
-  change T.cat.comp p.toHom gHom = f0
-  dsimp only [gHom]
-  rw [← T.cat.assoc p.toHom A.act, p.equivar, T.cat.assoc, ← T.cat.assoc (T.tensorHom (T.cat.id G.carrier) p.toHom),
-      ← T.tensor_comp, T.cat.id_comp, hg0']
-  have hsp : T.tensorHom (T.cat.id G.carrier) (T.cat.comp f0 G.one) =
-      T.cat.comp (T.tensorHom (T.cat.id G.carrier) f0) (T.tensorHom (T.cat.id G.carrier) G.one) := by
-    rw [← T.tensor_comp, T.cat.id_comp]
-  rw [hsp, T.cat.assoc (T.tensorHom (T.cat.id G.carrier) f0),
-      ← T.cat.assoc B.act (T.tensorHom (T.cat.id G.carrier) f0), ← hfEq,
-      T.cat.assoc f0, ← T.cat.assoc G.mul, G.mul_one, T.rightUnitor_right_inv, T.cat.comp_id]
+  intro (a : ActObj G) (b : ActObj G) (p : ActHom a b) hp (f : ActHom (freeMonoidAct G) b)
+  obtain ⟨h, hh⟩ := hU p.toHom hp (@Cat.comp T.cat T.unit G.carrier b.carrier f.toHom G.one)
+  have hf : T.cat.comp f.toHom G.mul =
+      T.cat.comp b.act (T.tensorHom (T.cat.id G.carrier) f.toHom) := f.equivar
+  have hA := a.act_assoc
+  refine ⟨⟨T.cat.comp a.act (T.cat.comp (T.tensorHom (T.cat.id G.carrier) h)
+    (T.rightUnitorInv G.carrier)), ?_⟩, ?_⟩
+  · show T.cat.comp (T.cat.comp a.act (T.cat.comp (T.tensorHom (T.cat.id G.carrier) h)
+        (T.rightUnitorInv G.carrier))) G.mul = T.cat.comp a.act (T.tensorHom
+        (T.cat.id G.carrier) (T.cat.comp a.act (T.cat.comp (T.tensorHom (T.cat.id G.carrier) h)
+        (T.rightUnitorInv G.carrier))))
+    simp only [T.cat.assoc]
+    rw [ρI_nat, ← T.cat.assoc (T.tensorHom (T.cat.id _) h), ← T.tensor_comp, T.cat.id_comp,
+      T.cat.comp_id]
+    rw [show T.tensorHom G.mul h = T.cat.comp (T.tensorHom G.mul (T.cat.id a.carrier))
+      (T.tensorHom (T.cat.id (T.tensorObj G.carrier G.carrier)) h) by
+        rw [← T.tensor_comp, T.cat.comp_id, T.cat.id_comp]]
+    simp only [T.cat.assoc]
+    rw [tail hA]
+    simp only [T.cat.assoc]
+    rw [← T.tensor_id G.carrier G.carrier, tail (T.assoc_nat _ _ _), αρI, tidL, tidL]
+  · exact actHom_ext (freeLift G p.toHom p.equivar f.toHom hf h hh)
 
-private lemma part1 {T S : MonCat} (M : MonoidalAdjunction T S) (G : MonoidObj T)
-    (MT : ModelClass T.cat) (MS : ModelClass S.cat)
-    (hQ : IsQuillenAdjunction M.adj MT MS) :
-    ∃ (LG : CatFunctor (actCat G) (actCat (liftMonoid M G)))
-      (RG : CatFunctor (actCat (liftMonoid M G)) (actCat G))
-      (adjG : Adjunction LG RG),
-      CatFunctor.comp (forgetAct G) RG = CatFunctor.comp M.R (forgetAct (liftMonoid M G)) ∧
-      IsQuillenAdjunction adjG (projModelClass MT G) (projModelClass MS (liftMonoid M G)) ∧
-      (∀ X : (actCat G).Obj,
-        IsCofibrant (projModelClass MT G) X →
-        IsCofibrant (projModelClass MS (liftMonoid M G)) (LG.obj X)) ∧
-      (IsCofibrant MT T.unit →
-        IsCofibrant (projModelClass MT G) (freeMonoidAct G) ∧
-        IsCofibrant (projModelClass MS (liftMonoid M G)) (LG.obj (freeMonoidAct G))) := by
-  have hQG : IsQuillenAdjunction (liftAdj M G) (projModelClass MT G) (projModelClass MS (liftMonoid M G)) :=
-    ⟨fun p hp => hQ.1 p.toHom hp, fun p hp => hQ.2 p.toHom hp⟩
-  refine ⟨liftL M G, liftR M G, liftAdj M G, rfl, hQG,
-    fun X hX => leftQuillen_preserves_cofibrant (liftAdj M G) _ _ hQG X hX,
-    fun hU => ?_⟩
-  have hF : IsCofibrant (projModelClass MT G) (freeMonoidAct G) := freeMonoidAct_cofibrant G MT hU
-  exact ⟨hF, leftQuillen_preserves_cofibrant (liftAdj M G) _ _ hQG (freeMonoidAct G) hF⟩
+end Free
 
-/-! ### Part 2: Exact `ℤ[G]`-Augmentation Obstruction for Finite Groups of Order `≥ 2` -/
+end OMA.P_mo_194071
 
-private def sumFin : ∀ (n : Nat), (Fin n → Int) → Int
-  | 0, _ => 0
-  | n + 1, f => Int.add (f ⟨0, Nat.zero_lt_succ n⟩) (sumFin n (fun i => f i.succ))
-
-private lemma sumFin_add : ∀ (n : Nat) (f g : Fin n → Int),
-    sumFin n (fun i => Int.add (f i) (g i)) = Int.add (sumFin n f) (sumFin n g)
-  | 0, _, _ => rfl
-  | n + 1, f, g => by
-    dsimp only [sumFin]
-    rw [sumFin_add n]
-    change (f ⟨0, Nat.zero_lt_succ n⟩ + g ⟨0, Nat.zero_lt_succ n⟩) +
-        (sumFin n (fun i => f i.succ) + sumFin n (fun i => g i.succ)) =
-      (f ⟨0, Nat.zero_lt_succ n⟩ + sumFin n (fun i => f i.succ)) +
-        (g ⟨0, Nat.zero_lt_succ n⟩ + sumFin n (fun i => g i.succ))
-    omega
-
-private lemma sumFin_const : ∀ (n : Nat) (c : Int),
-    sumFin n (fun _ => c) = Int.mul (Int.ofNat n) c
-  | 0, c => by dsimp only [sumFin]; exact (Int.zero_mul c).symm
-  | n + 1, c => by
-    dsimp only [sumFin]
-    rw [sumFin_const n c]
-    have h1 : Int.ofNat (n + 1) = Int.add (Int.ofNat n) 1 := rfl
-    rw [h1]
-    change c + (↑n : Int) * c = ((↑n : Int) + 1) * c
-    rw [Int.add_mul, Int.one_mul, Int.add_comm]
-
-private lemma sumFin_single : ∀ (n : Nat) (k : Fin n) (z : Int),
-    sumFin n (fun i => if i = k then z else 0) = z
-  | 0, k, _ => Fin.elim0 k
-  | n + 1, k, z => by
-    dsimp only [sumFin]
-    refine Fin.cases ?_ (fun m => ?_) k
-    · have h00 : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) = 0 := rfl
-      rw [h00]; simp only [↓reduceIte]
-      have h0 : (fun i : Fin n => if i.succ = (0 : Fin (n + 1)) then z else 0) = fun _ => 0 := by
-        funext i
-        have hne : i.succ ≠ (0 : Fin (n + 1)) := Fin.succ_ne_zero i
-        simp only [hne, ↓reduceIte]
-      rw [h0, sumFin_const]
-      change z + (↑n : Int) * 0 = z
-      rw [Int.mul_zero, Int.add_zero]
-    · have hne : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) ≠ m.succ := (Fin.succ_ne_zero m).symm
-      simp only [hne, ↓reduceIte]
-      have h1 : (fun i : Fin n => if i.succ = m.succ then z else 0) =
-          fun i : Fin n => if i = m then z else 0 := by
-        funext i
-        by_cases h : i = m
-        · subst h; simp only [↓reduceIte]
-        · have h' : i.succ ≠ m.succ := fun heq => h (Fin.succ_inj.mp heq)
-          simp only [h, h', ↓reduceIte]
-      rw [h1, sumFin_single n m z]
-      exact Int.zero_add z
-
-/-- Swapping `0` and `k` in `sumFin` preserves the sum. -/
-private lemma sumFin_swap0 : ∀ (n : Nat) (k : Fin (n + 1)) (f : Fin (n + 1) → Int),
-    sumFin (n + 1) (fun i => f (if i = 0 then k else if i = k then 0 else i)) = sumFin (n + 1) f := by
-  intro n k f
-  refine Fin.cases ?_ (fun m => ?_) k
-  · have h1 : (fun i : Fin (n + 1) => f (if i = 0 then 0 else if i = 0 then 0 else i)) = f := by
-      funext i; by_cases h : i = 0 <;> simp only [h, ↓reduceIte]
-    rw [h1]
-  · -- Compare the two sums by separating out index 0 and index m.succ
-    have hsplit : ∀ (g : Fin (n + 1) → Int),
-        sumFin (n + 1) g = Int.add (g 0) (Int.add (g m.succ)
-          (sumFin n (fun i => if i = m then 0 else g i.succ))) := by
-      intro g
-      dsimp only [sumFin]
-      have hdecomp : (fun i : Fin n => g i.succ) =
-          fun i : Fin n => Int.add (if i = m then g m.succ else 0) (if i = m then 0 else g i.succ) := by
-        funext i
-        by_cases h : i = m
-        · subst h; simp only [↓reduceIte]; exact (Int.add_zero _).symm
-        · simp only [h, ↓reduceIte]; exact (Int.zero_add _).symm
-      rw [hdecomp, sumFin_add, sumFin_single]; rfl
-    rw [hsplit, hsplit f]
-    have hne' : m.succ ≠ (0 : Fin (n + 1)) := Fin.succ_ne_zero m
-    simp only [↓reduceIte, hne']
-    have hrest : (fun i : Fin n => if i = m then 0 else
-        f (if i.succ = 0 then m.succ else if i.succ = m.succ then 0 else i.succ)) =
-        (fun i : Fin n => if i = m then 0 else f i.succ) := by
-      funext i
-      by_cases h : i = m
-      · simp only [h, ↓reduceIte]
-      · have h1 : i.succ ≠ (0 : Fin (n + 1)) := Fin.succ_ne_zero i
-        have h2 : i.succ ≠ m.succ := fun heq => h (Fin.succ_inj.mp heq)
-        simp only [h, h1, h2, ↓reduceIte]
-    rw [hrest]
-    change f m.succ + (f 0 + sumFin n (fun i => if i = m then 0 else f i.succ)) =
-      f 0 + (f m.succ + sumFin n (fun i => if i = m then 0 else f i.succ))
-    rw [← Int.add_assoc, Int.add_comm (f m.succ) (f 0), Int.add_assoc]
-
-/-- Any bijection on `Fin n` preserves `sumFin`. -/
-private lemma sumFin_bijection : ∀ (n : Nat) (π πInv : Fin n → Fin n),
-    (∀ i, πInv (π i) = i) → (∀ i, π (πInv i) = i) → ∀ (f : Fin n → Int),
-    sumFin n (fun i => f (π i)) = sumFin n f
-  | 0, _, _, _, _, _ => rfl
-  | n + 1, π, πInv, hL, hR, f => by
-    let k := π 0
-    let sw : Fin (n + 1) → Fin (n + 1) := fun i => if i = 0 then k else if i = k then 0 else i
-    have hsw_inv : ∀ i, sw (sw i) = i := by
-      intro i; dsimp only [sw]
-      by_cases h0 : i = 0
-      · subst h0; by_cases hk : k = 0 <;> simp only [hk, ↓reduceIte]
-      · by_cases hk : i = k
-        · subst hk; simp only [h0, ↓reduceIte]
-        · simp only [h0, hk, ↓reduceIte]
-    have hsw0 : sw k = 0 := by
-      dsimp only [sw]; by_cases hk : k = 0 <;> simp only [hk, ↓reduceIte]
-    -- τ := sw ∘ π fixes 0, so restricts to a bijection on Fin n
-    let τ : Fin (n + 1) → Fin (n + 1) := fun i => sw (π i)
-    let τInv : Fin (n + 1) → Fin (n + 1) := fun i => πInv (sw i)
-    have hτ0 : τ 0 = 0 := hsw0
-    have hτL : ∀ i, τInv (τ i) = i := fun i => by dsimp only [τ, τInv]; rw [hsw_inv, hL]
-    have hτR : ∀ i, τ (τInv i) = i := fun i => by dsimp only [τ, τInv]; rw [hR, hsw_inv]
-    have hτ_succ_ne : ∀ i : Fin n, τ i.succ ≠ 0 := by
-      intro i h
-      have h1 := congrArg τInv h
-      rw [hτL] at h1
-      have h2 : τInv 0 = 0 := by
-        have h3 := congrArg τInv hτ0
-        rw [hτL] at h3; exact h3.symm
-      rw [h2] at h1
-      exact Fin.succ_ne_zero i h1
-    have hτInv_succ_ne : ∀ i : Fin n, τInv i.succ ≠ 0 := by
-      intro i h
-      have h1 := congrArg τ h
-      rw [hτR, hτ0] at h1
-      exact Fin.succ_ne_zero i h1
-    let σ : Fin n → Fin n := fun i => ⟨(τ i.succ).val - 1, by
-      have hlt := (τ i.succ).isLt
-      have hne := hτ_succ_ne i
-      have hpos : 0 < (τ i.succ).val := by
-        cases hv : (τ i.succ).val with
-        | zero => exact absurd (Fin.ext hv) hne
-        | succ m => exact Nat.zero_lt_succ m
-      omega⟩
-    let σInv : Fin n → Fin n := fun i => ⟨(τInv i.succ).val - 1, by
-      have hlt := (τInv i.succ).isLt
-      have hne := hτInv_succ_ne i
-      have hpos : 0 < (τInv i.succ).val := by
-        cases hv : (τInv i.succ).val with
-        | zero => exact absurd (Fin.ext hv) hne
-        | succ m => exact Nat.zero_lt_succ m
-      omega⟩
-    have hσ_eq : ∀ i : Fin n, (σ i).succ = τ i.succ := by
-      intro i; apply Fin.ext; dsimp only [σ, Fin.succ]
-      have hne := hτ_succ_ne i
-      have hpos : 0 < (τ i.succ).val := by
-        cases hv : (τ i.succ).val with
-        | zero => exact absurd (Fin.ext hv) hne
-        | succ m => exact Nat.zero_lt_succ m
-      exact Nat.sub_add_cancel hpos
-    have hσInv_eq : ∀ i : Fin n, (σInv i).succ = τInv i.succ := by
-      intro i; apply Fin.ext; dsimp only [σInv, Fin.succ]
-      have hne := hτInv_succ_ne i
-      have hpos : 0 < (τInv i.succ).val := by
-        cases hv : (τInv i.succ).val with
-        | zero => exact absurd (Fin.ext hv) hne
-        | succ m => exact Nat.zero_lt_succ m
-      exact Nat.sub_add_cancel hpos
-    have hσL : ∀ i, σInv (σ i) = i := fun i => Fin.succ_inj.mp (by rw [hσInv_eq, hσ_eq, hτL])
-    have hσR : ∀ i, σ (σInv i) = i := fun i => Fin.succ_inj.mp (by rw [hσ_eq, hσInv_eq, hτR])
-    rw [← sumFin_swap0 n k f]
-    have hfsw : (fun i => f (π i)) = fun i => f (sw (τ i)) := by
-      funext i; dsimp only [τ]; rw [hsw_inv]
-    rw [hfsw]
-    dsimp only [sumFin]
-    have h0 : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)) = 0 := rfl
-    rw [h0, hτ0]
-    have htail : (fun i : Fin n => f (sw (τ i.succ))) = fun i : Fin n => f (sw (σ i).succ) := by
-      funext i; rw [hσ_eq]
-    rw [htail, sumFin_bijection n σ σInv hσL hσR (fun i => f (sw i.succ))]
-
-private def zgRegMod (G : FinGroup) : ZGModule G where
-  Carrier := Fin G.order → Int
-  zero := fun _ => 0
-  add := fun f g i => Int.add (f i) (g i)
-  neg := fun f i => Int.neg (f i)
-  smul := fun g f i => f (G.mul (G.inv g) i)
-  add_assoc := fun f g h => funext fun i => Int.add_assoc (f i) (g i) (h i)
-  zero_add := fun f => funext fun i => Int.zero_add (f i)
-  add_neg := fun f => funext fun i => Int.add_right_neg (f i)
-  add_comm := fun f g => funext fun i => Int.add_comm (f i) (g i)
-  smul_one := fun f => funext fun i => by
-    have hinv1 : G.inv G.one = G.one := by
-      have h := G.mul_one (G.inv G.one)
-      rw [G.inv_mul] at h; exact h.symm
-    rw [hinv1, G.one_mul]
-  smul_mul := fun g h f => funext fun i => by
-    have hinv : G.inv (G.mul g h) = G.mul (G.inv h) (G.inv g) := by
-      have h1 := G.mul_assoc (G.inv h) (G.inv g) (G.mul g h)
-      rw [← G.mul_assoc (G.inv g) g h, G.inv_mul, G.one_mul, G.inv_mul] at h1
-      have h2 := congrArg (fun u => G.mul u (G.inv (G.mul g h))) h1
-      rw [G.mul_assoc, G.mul_inv, G.mul_one, G.one_mul] at h2
-      exact h2.symm
-    rw [hinv, G.mul_assoc]
-  smul_add := fun _ _ _ => rfl
-
-private def zgAugHom (G : FinGroup) : ZGModHom (zgRegMod G) (zTrivMod G) where
-  toFun := sumFin G.order
-  map_add := sumFin_add G.order
-  map_smul := fun g f =>
-    sumFin_bijection G.order (fun i => G.mul (G.inv g) i) (fun i => G.mul g i)
-      (fun i => by rw [← G.mul_assoc, G.mul_inv, G.one_mul])
-      (fun i => by rw [← G.mul_assoc, G.inv_mul, G.one_mul]) f
-
-private lemma zgAugHom_surj (G : FinGroup) (z : Int) :
-    ∃ f : (zgRegMod G).Carrier, (zgAugHom G).toFun f = z :=
-  ⟨fun i => if i = G.one then z else 0, sumFin_single G.order G.one z⟩
-
-private lemma zTrivMod_not_proj (G : FinGroup) (hOrd : 2 ≤ G.order) :
-    ¬ IsProjectiveZGMod G (zTrivMod G) := by
-  intro hProj
-  rcases hProj (zgAugHom G) (zgAugHom_surj G)
-    { toFun := fun x => x, map_add := fun _ _ => rfl, map_smul := fun _ _ => rfl } with ⟨s, hs⟩
-  let f : Fin G.order → Int := s.toFun (1 : Int)
-  have hconst : ∀ i : Fin G.order, f i = f G.one := by
-    intro i
-    have hsm := congrFun (s.map_smul i (1 : Int)) i
-    dsimp only [zgRegMod, zTrivMod] at hsm
-    rw [G.inv_mul] at hsm
-    exact hsm
-  have hsum : sumFin G.order f = Int.mul (Int.ofNat G.order) (f G.one) := by
-    have hf : f = fun _ => f G.one := funext hconst
-    rw [hf, sumFin_const]
-  have h1 : Int.mul (Int.ofNat G.order) (f G.one) = 1 := by
-    rw [← hsum]; exact hs (1 : Int)
-  have hlt : (2 : Int) ≤ Int.ofNat G.order := Int.ofNat_le.mpr hOrd
-  cases hc : f G.one with
-  | ofNat n =>
-    rw [hc] at h1
-    cases n with
-    | zero =>
-      change (Int.ofNat G.order) * 0 = 1 at h1
-      rw [Int.mul_zero] at h1
-      exact absurd h1 (by decide)
-    | succ m =>
-      have hpos : (1 : Int) ≤ Int.ofNat (m + 1) := Int.ofNat_le.mpr (Nat.succ_le_succ (Nat.zero_le m))
-      have hmul := Int.mul_le_mul_of_nonneg_left hpos (Int.natCast_nonneg G.order)
-      rw [Int.mul_one] at hmul
-      have hge := Int.le_trans hlt hmul
-      change (↑G.order : Int) * (Int.ofNat (m + 1)) = 1 at h1
-      rw [h1] at hge
-      exact absurd hge (by decide)
-  | negSucc n =>
-    rw [hc] at h1
-    have hneg : Int.negSucc n ≤ 0 := Int.le_of_lt (Int.negSucc_lt_zero n)
-    have hmul := Int.mul_le_mul_of_nonneg_left hneg (Int.natCast_nonneg G.order)
-    rw [Int.mul_zero] at hmul
-    change (↑G.order : Int) * (Int.negSucc n) = 1 at h1
-    rw [h1] at hmul
-    exact absurd hmul (by decide)
-
-private lemma zTrivMod_not_cof (G : FinGroup) (hOrd : 2 ≤ G.order) :
-    ¬ IsCofibrant (zgModProjClass G) (zTrivMod G) := by
-  intro hCof
-  apply zTrivMod_not_proj G hOrd
-  intro A B p hp f
-  rcases hCof p ⟨hp, hp⟩ f with ⟨s, hs⟩
-  exact ⟨s, fun x => congrArg (fun k : ZGModHom (zTrivMod G) B => k.toFun x) hs⟩
-
-private lemma part2_obstruction (G : FinGroup) (hOrd : 2 ≤ G.order)
-    {C D : Cat.{0}} (MC : ModelClass C) (MD : ModelClass D)
-    (LG : CatFunctor C D) (RG : CatFunctor D C) (adjG : Adjunction LG RG)
-    (H : CatFunctor D (zgModCat G)) (pt : C.Obj)
-    (hQ : IsQuillenAdjunction adjG MC MD)
-    (hH : ∀ X : D.Obj, IsCofibrant MD X → IsCofibrant (zgModProjClass G) (H.obj X))
-    (hpt : H.obj (LG.obj pt) = zTrivMod G) :
-    ¬ IsCofibrant MC pt := by
-  intro hCof
-  have hL : IsCofibrant MD (LG.obj pt) := leftQuillen_preserves_cofibrant adjG MC MD hQ pt hCof
-  have hHL : IsCofibrant (zgModProjClass G) (H.obj (LG.obj pt)) := hH (LG.obj pt) hL
-  rw [hpt] at hHL
-  exact zTrivMod_not_cof G hOrd hHL
-
-/-! ### Part 3: Sharp Boundary (`|G| = 1` and Injective/Underlying Target) -/
-
-private def natScale {G : FinGroup} (A : ZGModule G) : Nat → A.Carrier → A.Carrier
-  | 0, _ => A.zero
-  | n + 1, a => A.add (natScale A n a) a
-
-private lemma natScale_add {G : FinGroup} (A : ZGModule G) (a : A.Carrier) (m n : Nat) :
-    natScale A (m + n) a = A.add (natScale A m a) (natScale A n a) := by
-  induction n with
-  | zero => rw [Nat.add_zero]; dsimp only [natScale]; rw [A.add_comm, A.zero_add]
-  | succ k ih =>
-    rw [Nat.add_succ]
-    dsimp only [natScale]
-    rw [ih, A.add_assoc]
-
-private lemma zmod_add_zero {G : FinGroup} (A : ZGModule G) (x : A.Carrier) : A.add x A.zero = x := by
-  rw [A.add_comm, A.zero_add]
-
-private lemma zmod_neg_add {G : FinGroup} (A : ZGModule G) (x : A.Carrier) : A.add (A.neg x) x = A.zero := by
-  rw [A.add_comm, A.add_neg]
-
-private lemma zmod_add_left_cancel {G : FinGroup} (A : ZGModule G) {x y z : A.Carrier}
-    (h : A.add x y = A.add x z) : y = z := by
-  have h1 := congrArg (A.add (A.neg x)) h
-  rw [← A.add_assoc, ← A.add_assoc, zmod_neg_add, A.zero_add, A.zero_add] at h1
-  exact h1
-
-private lemma zmod_eq_neg {G : FinGroup} (A : ZGModule G) {x y : A.Carrier}
-    (h : A.add x y = A.zero) : y = A.neg x := by
-  apply zmod_add_left_cancel A (x := x); rw [h, A.add_neg]
-
-private lemma zmod_neg_add_distrib {G : FinGroup} (A : ZGModule G) (x y : A.Carrier) :
-    A.neg (A.add x y) = A.add (A.neg x) (A.neg y) := by
-  apply (zmod_eq_neg A ?_).symm
-  rw [A.add_assoc, ← A.add_assoc y, A.add_comm y (A.neg x), A.add_assoc, A.add_neg,
-      zmod_add_zero, A.add_neg]
-
-private def intScale {G : FinGroup} (A : ZGModule G) (z : Int) (a : A.Carrier) : A.Carrier :=
-  match z with
-  | Int.ofNat n => natScale A n a
-  | Int.negSucc n => A.neg (natScale A (n + 1) a)
-
-private lemma intScale_add {G : FinGroup} (A : ZGModule G) (a : A.Carrier) (x y : Int) :
-    intScale A (Int.add x y) a = A.add (intScale A x a) (intScale A y a) := by
-  have hsub : ∀ (m n : Nat), intScale A (Int.sub (Int.ofNat m) (Int.ofNat n)) a =
-      A.add (natScale A m a) (A.neg (natScale A n a)) := by
-    intro m n
-    by_cases h : n ≤ m
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-      have hEq : Int.sub (Int.ofNat (n + k)) (Int.ofNat n) = Int.ofNat k := by
-        change (↑(n + k) : Int) - ↑n = ↑k; omega
-      rw [hEq]; dsimp only [intScale]
-      rw [natScale_add, A.add_comm (natScale A n a), A.add_assoc, A.add_neg, zmod_add_zero]
-    · have hlt : m < n := Nat.lt_of_not_le h
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hlt)
-      have hEq : Int.sub (Int.ofNat m) (Int.ofNat (m + 1 + k)) = Int.negSucc k := by
-        change (↑m : Int) - ↑(m + 1 + k) = Int.negSucc k; omega
-      rw [hEq]; dsimp only [intScale]
-      have h1 : m + 1 + k = m + (k + 1) := by omega
-      rw [h1, natScale_add A a m (k + 1), zmod_neg_add_distrib, ← A.add_assoc, A.add_neg, A.zero_add]
-  cases x with
-  | ofNat m =>
-    cases y with
-    | ofNat n =>
-      exact natScale_add A a m n
-    | negSucc n =>
-      have h1 : Int.add (Int.ofNat m) (Int.negSucc n) = Int.sub (Int.ofNat m) (Int.ofNat (n + 1)) := by
-        change (↑m : Int) + Int.negSucc n = ↑m - ↑(n + 1); omega
-      rw [h1]; exact hsub m (n + 1)
-  | negSucc m =>
-    cases y with
-    | ofNat n =>
-      have h1 : Int.add (Int.negSucc m) (Int.ofNat n) = Int.sub (Int.ofNat n) (Int.ofNat (m + 1)) := by
-        change Int.negSucc m + (↑n : Int) = ↑n - ↑(m + 1); omega
-      rw [h1, A.add_comm]; exact hsub n (m + 1)
-    | negSucc n =>
-      have h1 : Int.add (Int.negSucc m) (Int.negSucc n) = Int.negSucc (m + n + 1) := by
-        change Int.negSucc m + Int.negSucc n = Int.negSucc (m + n + 1); omega
-      rw [h1]; dsimp only [intScale]
-      have h2 : m + n + 1 + 1 = (m + 1) + (n + 1) := by omega
-      rw [h2, natScale_add, zmod_neg_add_distrib]
-
-private lemma zgModHom_map_zero {G : FinGroup} {A B : ZGModule G} (p : ZGModHom A B) :
-    p.toFun A.zero = B.zero := by
-  apply zmod_add_left_cancel B (x := p.toFun A.zero)
-  rw [← p.map_add, A.zero_add, zmod_add_zero]
-
-private lemma zgModHom_map_neg {G : FinGroup} {A B : ZGModule G} (p : ZGModHom A B) (x : A.Carrier) :
-    p.toFun (A.neg x) = B.neg (p.toFun x) := by
-  apply zmod_eq_neg B
-  rw [← p.map_add, A.add_neg, zgModHom_map_zero]
-
-private lemma zgModHom_map_intScale {G : FinGroup} {A B : ZGModule G} (p : ZGModHom A B)
-    (z : Int) (a : A.Carrier) :
-    p.toFun (intScale A z a) = intScale B z (p.toFun a) := by
-  have hnat : ∀ n, p.toFun (natScale A n a) = natScale B n (p.toFun a) := by
-    intro n; induction n with
-    | zero => exact zgModHom_map_zero p
-    | succ k ih => dsimp only [natScale]; rw [p.map_add, ih]
-  cases z with
-  | ofNat n => exact hnat n
-  | negSucc n => dsimp only [intScale]; rw [zgModHom_map_neg, hnat]
-
-private lemma trivialGroup_proj :
-    IsProjectiveZGMod trivialGroup (zTrivMod trivialGroup) := by
-  intro A B p hp f
-  rcases hp (f.toFun (1 : Int)) with ⟨a, ha⟩
-  let s : ZGModHom (zTrivMod trivialGroup) A :=
-    { toFun := fun z => intScale A z a
-      map_add := fun x y => intScale_add A a x y
-      map_smul := fun g z => by
-        have hg : g = trivialGroup.one :=
-          Fin.ext (Nat.eq_zero_of_le_zero (Nat.lt_succ_iff.mp g.isLt))
-        rw [hg, A.smul_one]; rfl }
-  refine ⟨s, fun z => ?_⟩
-  dsimp only [s]
-  rw [zgModHom_map_intScale p z a, ha]
-  have hf := zgModHom_map_intScale f z (1 : Int)
-  have h1 : intScale (zTrivMod trivialGroup) z (1 : Int) = z := by
-    have hnat : ∀ n, natScale (zTrivMod trivialGroup) n (1 : Int) = Int.ofNat n := by
-      intro n; induction n with
-      | zero => rfl
-      | succ k ih => dsimp only [natScale]; rw [ih]; change (↑k : Int) + 1 = ↑(k + 1); omega
-    cases z with
-    | ofNat n => exact hnat n
-    | negSucc n => dsimp only [intScale]; rw [hnat]; change -(↑(n + 1) : Int) = Int.negSucc n; omega
-  rw [h1] at hf
-  exact hf.symm
-
-private lemma trivialGroup_cof :
-    IsCofibrant (zgModProjClass trivialGroup) (zTrivMod trivialGroup) := by
-  intro A B p hp f
-  rcases trivialGroup_proj p hp.1 f with ⟨s, hs⟩
-  refine ⟨s, ?_⟩
-  cases f; cases s; cases p
-  dsimp only [zgModCat] at hs ⊢
-  congr; funext x; exact hs x
-
-end OMA.S_mo_194071
-
-/-! ### Main Theorem -/
-
-theorem OMA.solution : type_of% @OMA.S_mo_194071.main :=
-  ⟨fun M G MT MS hQ => OMA.S_mo_194071.part1 M G MT MS hQ,
-   ⟨fun G hOrd => ⟨OMA.S_mo_194071.zTrivMod_not_proj G hOrd, OMA.S_mo_194071.zTrivMod_not_cof G hOrd⟩,
-    OMA.S_mo_194071.zTrivMod_not_proj OMA.S_mo_194071.z2Group (Nat.le_refl 2),
-    fun G hOrd _ _ MC MD LG RG adjG H pt hQ hH hpt =>
-      OMA.S_mo_194071.part2_obstruction G hOrd MC MD LG RG adjG H pt hQ hH hpt⟩,
-   ⟨⟨OMA.S_mo_194071.trivialGroup_proj, OMA.S_mo_194071.trivialGroup_cof⟩,
-    fun M _ MT MS _ _ _ hQ hU =>
-      OMA.S_mo_194071.leftQuillen_preserves_cofibrant M.adj MT MS hQ _ hU⟩⟩
+theorem OMA.solution : type_of% @OMA.S_mo_194071.main := by
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩⟩
+  · intro T S M G MT MS hQ
+    have hQG : IsQuillenAdjunction (OMA.P_mo_194071.adjGf M G) (projModelClass MT G)
+        (projModelClass MS (liftMonoid M G)) :=
+      ⟨fun p hp => hQ.1 p.toHom hp, fun p hp => hQ.2 p.toHom hp⟩
+    refine ⟨OMA.P_mo_194071.LGf M G, OMA.P_mo_194071.RGf M G, OMA.P_mo_194071.adjGf M G, rfl,
+      hQG, fun X hX => OMA.P_mo_194071.cof_pres _ _ _ hQG X hX, fun hU => ?_⟩
+    have h1 : IsCofibrant (projModelClass MT G) (freeMonoidAct G) :=
+      OMA.P_mo_194071.freeCof G MT hU
+    exact ⟨h1, OMA.P_mo_194071.cof_pres _ _ _ hQG _ h1⟩
+  · intro G hG
+    exact ⟨OMA.P_mo_194071.notProj G hG, OMA.P_mo_194071.notCof G hG⟩
+  · exact OMA.P_mo_194071.notProj z2Group (Nat.le_refl 2)
+  · intro G hG C D MC MD LG RG adjG H pt hQ hH hpt hcof
+    have h : IsCofibrant (zgModProjClass G) (H.obj (LG.obj pt)) :=
+      hH _ (OMA.P_mo_194071.cof_pres adjG MC MD hQ pt hcof)
+    rw [hpt] at h
+    exact OMA.P_mo_194071.notCof G hG h
+  · exact ⟨OMA.P_mo_194071.trivProj, OMA.P_mo_194071.trivCof⟩
+  · intro T S M G MT MS aug aug_one aug_mul hQ hU
+    exact OMA.P_mo_194071.cof_pres M.adj MT MS hQ T.unit hU

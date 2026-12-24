@@ -1,100 +1,81 @@
 import OMAStatements.S_mo_339154
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic
 
 open OMA.S_mo_339154
 
-private lemma mem_scalarMat_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} :
-    A ∈ scalarMat n ↔ ∃ c : ℝ, c • (1 : Matrix (Fin n) (Fin n) ℝ) = A :=
-  Submodule.mem_span_singleton
-
 theorem OMA.solution : type_of% @OMA.S_mo_339154.main := by
   intro n hn
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hn_ne : (n : ℝ) ≠ 0 := hn_pos.ne'
-  have htr_one : (1 : Matrix (Fin n) (Fin n) ℝ).trace = (n : ℝ) := by
-    simp [Matrix.trace, Matrix.diag]
+  let I : Matrix (Fin n) (Fin n) ℝ := 1
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+  have trace_scalar (c : ℝ) : (c • I).trace = c * (n : ℝ) := by
+    simp [I, Matrix.trace_smul, Matrix.trace_one, smul_eq_mul]
+  have sym_scalar (c : ℝ) : (c • I).transpose = c • I := by
+    simp [I, Matrix.transpose_smul, Matrix.transpose_one]
+  have scalar_mem (c : ℝ) : c • I ∈ scalarMat n :=
+    Submodule.mem_span_singleton.mpr ⟨c, rfl⟩
+  have scalar_le : scalarMat n ≤ symMat n := by
+    intro A hA
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hA
+    exact sym_scalar c
+  have traceless_le : tracelessSym n ≤ symMat n := fun _ h => h.1
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · apply le_antisymm
-    · refine sup_le ?_ ?_
-      · intro A hA
-        rcases mem_scalarMat_iff.mp hA with ⟨c, rfl⟩
-        change (c • (1 : Matrix (Fin n) (Fin n) ℝ)).transpose = _
-        rw [Matrix.transpose_smul, Matrix.transpose_one]
-      · intro A hA
-        exact hA.1
-    · intro A hA
-      let c : ℝ := A.trace / (n : ℝ)
-      have hsc : c • (1 : Matrix (Fin n) (Fin n) ℝ) ∈ scalarMat n :=
-        mem_scalarMat_iff.mpr ⟨c, rfl⟩
-      have htl : A - c • (1 : Matrix (Fin n) (Fin n) ℝ) ∈ tracelessSym n := by
-        refine ⟨?_, ?_⟩
-        · change (A - c • (1 : Matrix (Fin n) (Fin n) ℝ)).transpose = _
-          rw [Matrix.transpose_sub, Matrix.transpose_smul, Matrix.transpose_one, hA]
-        · change (A - c • (1 : Matrix (Fin n) (Fin n) ℝ)).trace = 0
-          rw [Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul, htr_one]
-          dsimp only [c]
-          rw [div_mul_cancel₀ _ hn_ne, sub_self]
-      have hsum : c • (1 : Matrix (Fin n) (Fin n) ℝ) + (A - c • 1) = A := add_sub_cancel _ _
-      rw [← hsum]
-      exact Submodule.add_mem_sup hsc htl
-  · rw [Submodule.eq_bot_iff]
-    intro A ⟨hA1, hA2⟩
-    rcases mem_scalarMat_iff.mp hA1 with ⟨c, rfl⟩
-    have htr : (c • (1 : Matrix (Fin n) (Fin n) ℝ)).trace = 0 := hA2.2
-    rw [Matrix.trace_smul, smul_eq_mul, htr_one] at htr
-    have hc : c = 0 := (mul_eq_zero.mp htr).resolve_right hn_ne
-    simp [hc]
-  · intro hbot
-    have h1 : (1 : Matrix (Fin n) (Fin n) ℝ) ∈ scalarMat n :=
-      mem_scalarMat_iff.mpr ⟨1, one_smul _ _⟩
-    rw [hbot, Submodule.mem_bot] at h1
-    have h00 := congrFun (congrFun h1 ⟨0, by omega⟩) ⟨0, by omega⟩
-    simp at h00
-  · intro hbot
-    let i0 : Fin n := ⟨0, by omega⟩
-    let i1 : Fin n := ⟨1, by omega⟩
-    have h01 : i0 ≠ i1 := by
-      intro h
-      have := congrArg Fin.val h
-      simp [i0, i1] at this
-    let D : Matrix (Fin n) (Fin n) ℝ :=
-      Matrix.diagonal (fun i : Fin n => if i = i0 then (1 : ℝ) else if i = i1 then -1 else 0)
-    have hD_mem : D ∈ tracelessSym n := by
-      refine ⟨Matrix.diagonal_transpose _, ?_⟩
-      change D.trace = 0
-      simp only [D, Matrix.trace_diagonal]
-      have hsum : (∑ i : Fin n, (if i = i0 then (1 : ℝ) else if i = i1 then -1 else 0)) = 0 := by
-        have h2 : (∑ i ∈ Finset.univ.erase i0, (if i = i1 then (-1 : ℝ) else 0)) = -1 := by
-          rw [Finset.sum_ite_eq' (Finset.univ.erase i0) i1]
-          simp [h01.symm]
-        have hsplit : (∑ i : Fin n, if i = i0 then (1 : ℝ) else if i = i1 then -1 else 0) =
-            1 + ∑ i ∈ Finset.univ.erase i0, (if i = i1 then (-1 : ℝ) else 0) := by
-          rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0)]
-          simp only [↓reduceIte]
-          congr 1
-          refine Finset.sum_congr rfl fun i hi => ?_
-          simp [(Finset.mem_erase.mp hi).1]
-        linarith
-      exact hsum
-    rw [hbot, Submodule.mem_bot] at hD_mem
-    have h00 := congrFun (congrFun hD_mem i0) i0
-    simp [D] at h00
+  · apply le_antisymm (sup_le scalar_le traceless_le)
+    intro A hA
+    let c : ℝ := A.trace / n
+    have hs : A.transpose = A := hA
+    apply Submodule.mem_sup.mpr
+    refine ⟨c • I, scalar_mem c, A - c • I, ?_, ?_⟩
+    · change (A - c • I).transpose = A - c • I ∧ (A - c • I).trace = 0
+      constructor
+      · simp [Matrix.transpose_sub, hs, sym_scalar]
+      · rw [Matrix.trace_sub, trace_scalar, div_mul_cancel₀ _ hn0, sub_self]
+    · abel
+  · apply le_antisymm _ bot_le
+    intro A hA
+    obtain ⟨hc, ht⟩ := hA
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hc
+    have hz : (c • I).trace = 0 := ht.2
+    rw [trace_scalar] at hz
+    have hc0 := (mul_eq_zero.mp hz).resolve_right hn0
+    simp [hc0]
+  · intro h
+    have hI : I ∈ scalarMat n := Submodule.mem_span_singleton_self I
+    rw [h, Submodule.mem_bot] at hI
+    have ht := congrArg Matrix.trace hI
+    exact hn0 (by simpa [I, Matrix.trace_one] using ht)
+  · let i : Fin n := ⟨0, by omega⟩
+    let j : Fin n := ⟨1, by omega⟩
+    have hij : i ≠ j := by
+      intro e
+      have he := congrArg Fin.val e
+      change 0 = 1 at he
+      omega
+    let B := Matrix.single i j (1 : ℝ) + Matrix.single j i (1 : ℝ)
+    have hB : B ∈ tracelessSym n := by
+      change B.transpose = B ∧ B.trace = 0
+      constructor
+      · simp [B, Matrix.transpose_add, Matrix.transpose_single, add_comm]
+      · simp [B, Matrix.trace_add, Matrix.trace_single_eq_of_ne, hij, Ne.symm hij]
+    intro h
+    rw [h, Submodule.mem_bot] at hB
+    have e := congrArg (fun A : Matrix (Fin n) (Fin n) ℝ => A i j) hB
+    simpa [B, Matrix.add_apply, Matrix.single_apply, Ne.symm hij] using e
   · intro Q
-    have hQQ : Q.1 * Q.1.transpose = 1 := Q.2.2
-    have hQtQ : Q.1.transpose * Q.1 = 1 := Q.2.1
-    refine ⟨?_, ?_, ?_⟩
+    have hQ : Q.val * Q.val.transpose = 1 :=
+      (Matrix.mem_orthogonalGroup_iff (Fin n) ℝ).mp Q.property
+    have hQt : Q.val.transpose * Q.val = 1 :=
+      (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).mp Q.property
+    have hs (A : Matrix (Fin n) (Fin n) ℝ) (hA : A ∈ symMat n) :
+        Q.val * A * Q.val.transpose ∈ symMat n := by
+      change A.transpose = A at hA
+      change (Q.val * A * Q.val.transpose).transpose = Q.val * A * Q.val.transpose
+      simp [Matrix.transpose_mul, hA, Matrix.mul_assoc]
+    refine ⟨?_, ?_, hs⟩
     · intro A hA
-      rcases mem_scalarMat_iff.mp hA with ⟨c, rfl⟩
-      refine mem_scalarMat_iff.mpr ⟨c, ?_⟩
-      rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hQQ]
+      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hA
+      apply Submodule.mem_span_singleton.mpr
+      exact ⟨c, by rw [Matrix.mul_smul, Matrix.smul_mul, mul_one, hQ]⟩
     · intro A hA
-      refine ⟨?_, ?_⟩
-      · change (Q.1 * A * Q.1.transpose).transpose = Q.1 * A * Q.1.transpose
-        rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hA.1,
-          Matrix.mul_assoc]
-      · change (Q.1 * A * Q.1.transpose).trace = 0
-        rw [Matrix.trace_mul_cycle, hQtQ, Matrix.one_mul, hA.2]
-    · intro A hA
-      change (Q.1 * A * Q.1.transpose).transpose = Q.1 * A * Q.1.transpose
-      rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, hA,
-        Matrix.mul_assoc]
+      change A.transpose = A ∧ A.trace = 0 at hA
+      refine ⟨hs A hA.1, ?_⟩
+      rw [Matrix.trace_mul_cycle, hQt, one_mul, hA.2]

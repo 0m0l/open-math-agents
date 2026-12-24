@@ -1,21 +1,12 @@
 import OMAStatements.S_mo_460966
-
-open OMA.S_mo_460966
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_460966.main := by
   intro k G H V W _ _ _ _ _ _ _ q hq ρV ρW
-  constructor
-  · intro f
-    constructor
-    · intro equiv h v
-      obtain ⟨g, rfl⟩ := hq h
-      exact equiv g v
-    · intro equiv g v
-      exact equiv (q g) v
-  · intro S
-    constructor
-    · intro invariant h v hv
-      obtain ⟨g, rfl⟩ := hq h
-      exact invariant g v hv
-    · intro invariant g v hv
-      exact invariant (q g) v hv
+  refine ⟨fun f => ⟨fun h x v => ?_, fun h g v => h (q g) v⟩,
+    fun S => ⟨fun h x v hv => ?_, fun h g v hv => h (q g) v hv⟩⟩
+  · obtain ⟨g, rfl⟩ := hq x
+    exact h g v
+  · obtain ⟨g, rfl⟩ := hq x
+    exact h g v hv

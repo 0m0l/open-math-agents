@@ -1,45 +1,33 @@
 import OMAStatements.S_mo_378937
-import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
-open OMA.S_mo_378937 MeasureTheory
-
-private lemma rpow_two_le_add {Q₀ Q₁ : ℝ} (h0 : 0 < Q₀) (h02 : Q₀ ≤ 2) (h21 : 2 ≤ Q₁)
-    (a : ENNReal) : a ^ (2 : ℝ) ≤ a ^ Q₀ + a ^ Q₁ := by
-  rcases le_total a 1 with ha | ha
-  · by_cases ha0 : a = 0
-    · simp [ha0, h0]
-    · exact (ENNReal.rpow_le_rpow_of_exponent_ge ha h02).trans le_self_add
-  · exact (ENNReal.rpow_le_rpow_of_exponent_le ha h21).trans le_add_self
-
-private lemma lintegral_enorm_rpow_lt_top {α : Type} [MeasurableSpace α] {μ : Measure α}
-    {f : α → ℝ} {q : ℝ} (hq : 0 < q) (hf : MemLp f (ENNReal.ofReal q) μ) :
-    ∫⁻ x, ‖f x‖ₑ ^ q ∂μ < ⊤ := by
-  have hne0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.2 hq).ne'
-  have hnetop : ENNReal.ofReal q ≠ ⊤ := ENNReal.ofReal_ne_top
-  have htoReal : (ENNReal.ofReal q).toReal = q := ENNReal.toReal_ofReal hq.le
-  have hlt := hf.2
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal hne0 hnetop, htoReal] at hlt
-  have hinv : 0 < 1 / q := one_div_pos.2 hq
-  by_contra h
-  rw [not_lt, top_le_iff] at h
-  rw [h, ENNReal.top_rpow_of_pos hinv] at hlt
-  exact lt_irrefl _ hlt
+open OMA.S_mo_378937
+open MeasureTheory
+open scoped ENNReal
 
 theorem OMA.solution : type_of% @OMA.S_mo_378937.main := by
-  intro α _ μ Q₀ Q₁ h10 h02 h21 f hf0 hf1
-  have h0pos : 0 < Q₀ := by linarith
-  have h1pos : 0 < Q₁ := by linarith
-  refine ⟨hf0.1, ?_⟩
-  rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)]
-  simp only [ENNReal.toReal_ofNat]
-  have hI0 : ∫⁻ x, ‖f x‖ₑ ^ Q₀ ∂μ < ⊤ := lintegral_enorm_rpow_lt_top h0pos hf0
-  have hI1 : ∫⁻ x, ‖f x‖ₑ ^ Q₁ ∂μ < ⊤ := lintegral_enorm_rpow_lt_top h1pos hf1
-  have hI2 : ∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) ∂μ < ⊤ := by
-    calc
-      ∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) ∂μ
-        ≤ ∫⁻ x, (‖f x‖ₑ ^ Q₀ + ‖f x‖ₑ ^ Q₁) ∂μ :=
-          lintegral_mono fun x => rpow_two_le_add h0pos h02.le h21.le ‖f x‖ₑ
-      _ = (∫⁻ x, ‖f x‖ₑ ^ Q₀ ∂μ) + (∫⁻ x, ‖f x‖ₑ ^ Q₁ ∂μ) :=
-          lintegral_add_left' (hf0.1.enorm.pow_const Q₀) _
-      _ < ⊤ := ENNReal.add_lt_top.2 ⟨hI0, hI1⟩
-  exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hI2.ne
+  intro α _ μ Q₀ Q₁ h₀ h₀₂ h₂₁ f hf₀ hf₁
+  have hpos₀ : 0 < Q₀ := lt_trans zero_lt_one h₀
+  have hpos₁ : 0 < Q₁ := lt_trans (by norm_num) h₂₁
+  have hint (q : ℝ) (hq : 0 < q) (hf : MemLp f (ENNReal.ofReal q) μ) :
+      (∫⁻ x, ‖f x‖ₑ ^ q ∂μ) < ∞ := by
+    have h := lintegral_rpow_enorm_lt_top_of_eLpNorm_lt_top
+      (ENNReal.ofReal_ne_zero_iff.mpr hq) ENNReal.ofReal_ne_top hf.2
+    simpa only [ENNReal.toReal_ofReal hq.le] using h
+  refine ⟨hf₀.1, (eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top
+    two_ne_zero ENNReal.ofNat_ne_top).2 ?_⟩
+  rw [ENNReal.toReal_ofNat]
+  calc
+    (∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) ∂μ) ≤
+        ∫⁻ x, ‖f x‖ₑ ^ Q₀ + ‖f x‖ₑ ^ Q₁ ∂μ := by
+      apply lintegral_mono
+      intro x
+      by_cases hx : ‖f x‖ₑ ≤ 1
+      · exact (ENNReal.rpow_le_rpow_of_exponent_ge hx h₀₂.le).trans le_self_add
+      · exact (ENNReal.rpow_le_rpow_of_exponent_le (le_of_not_ge hx) h₂₁.le).trans le_add_self
+    _ < ∞ := by
+      have hm : AEMeasurable (fun x => ‖f x‖ₑ ^ Q₀) μ :=
+        ENNReal.continuous_rpow_const.measurable.comp_aemeasurable hf₀.1.aemeasurable.enorm
+      rw [lintegral_add_left' hm]
+      exact ENNReal.add_lt_top.mpr ⟨hint Q₀ hpos₀ hf₀, hint Q₁ hpos₁ hf₁⟩

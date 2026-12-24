@@ -1,133 +1,115 @@
 import OMAStatements.S_mo_352852
 
-namespace OMA.S_mo_352852.Helpers
+open OMA.S_mo_352852 Filter
 
-private lemma acute_exponent {θ : ℝ} (hθ : 0 < θ) (h : θ ≤ Real.pi / 2) :
-    optimalExponent θ = 2 := by
-  apply min_eq_left
-  apply (le_div_iff₀ hθ).2
-  linarith
+namespace OMA.P_mo_352852
 
-private lemma index_lt_two {θ : ℝ} (h : Real.pi / 2 < θ) :
-    Real.pi / θ < 2 := by
-  have hθ : 0 < θ := by linarith [Real.pi_pos]
-  apply (div_lt_iff₀ hθ).2
-  linarith
+theorem index_one (a : ℝ) : neumannIndex a 1 = Real.pi / a := by
+  simp [neumannIndex]
 
-private lemma ray_quotient {θ lam c₀ c₁ α r : ℝ} (hθ : 0 < θ) (hr : 0 < r) :
-    |cornerLeadingModel θ lam c₀ c₁ r 0 - cornerLeadingModel θ lam c₀ c₁ 0 0| / r ^ α =
-      |-(c₀ * (lam / 4)) * r ^ (2 - α) + c₁ * r ^ (Real.pi / θ - α)| := by
-  have hν : Real.pi / θ ≠ 0 := (div_pos Real.pi_pos hθ).ne'
-  have hdiff :
-      cornerLeadingModel θ lam c₀ c₁ r 0 - cornerLeadingModel θ lam c₀ c₁ 0 0 =
-        -(c₀ * (lam / 4)) * r ^ (2 : ℝ) + c₁ * r ^ (Real.pi / θ) := by
-    rw [Real.rpow_two]
-    simp [cornerLeadingModel, radialHelmholtzQuad, angularMode, neumannIndex, Real.zero_rpow hν]
-    ring
-  rw [hdiff, ← abs_of_pos (Real.rpow_pos_of_pos hr α), ← abs_div]
-  simp only [add_div, mul_div_assoc, ← Real.rpow_sub hr]
-
-private lemma ray_limit {θ lam c₀ c₁ α : ℝ} (hθ : 0 < θ)
-    (h₂ : α ≤ 2) (hν : α ≤ Real.pi / θ) :
-    Filter.Tendsto
-      (fun r => |cornerLeadingModel θ lam c₀ c₁ r 0 - cornerLeadingModel θ lam c₀ c₁ 0 0| /
-        r ^ α)
+theorem ray_limit (a lam c₀ c₁ b : ℝ) (ha : 0 < a)
+    (h₂ : 0 ≤ 2 - b) (h₁ : 0 ≤ Real.pi / a - b) :
+    Tendsto
+      (fun r => |cornerLeadingModel a lam c₀ c₁ r 0 - cornerLeadingModel a lam c₀ c₁ 0 0| /
+        r ^ b)
       (nhdsWithin 0 (Set.Ioi 0))
-      (nhds (|-(c₀ * (lam / 4)) * (0 : ℝ) ^ (2 - α) +
-        c₁ * (0 : ℝ) ^ (Real.pi / θ - α)|)) := by
+      (nhds (|-(c₀ * (lam / 4)) * (0 : ℝ) ^ (2 - b) +
+        c₁ * (0 : ℝ) ^ (Real.pi / a - b)|)) := by
+  have hν : 0 < Real.pi / a := div_pos Real.pi_pos ha
   have hc : Continuous (fun r : ℝ =>
-      |-(c₀ * (lam / 4)) * r ^ (2 - α) + c₁ * r ^ (Real.pi / θ - α)|) :=
-    ((continuous_const.mul (Real.continuous_rpow_const (sub_nonneg.mpr h₂))).add
-      (continuous_const.mul (Real.continuous_rpow_const (sub_nonneg.mpr hν)))).abs
-  refine hc.continuousWithinAt.tendsto.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with r hr
-  exact (ray_quotient hθ hr).symm
+      |-(c₀ * (lam / 4)) * r ^ (2 - b) + c₁ * r ^ (Real.pi / a - b)|) :=
+    (((Real.continuous_rpow_const h₂).const_mul _).add
+      ((Real.continuous_rpow_const h₁).const_mul _)).abs
+  refine (hc.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [self_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0)] with r hr
+  have hr' : 0 < r := hr
+  have hp : 0 < r ^ b := Real.rpow_pos_of_pos hr' _
+  simp only [cornerLeadingModel, angularMode, mul_zero, Real.cos_zero, mul_one,
+    index_one, radialHelmholtzQuad, Real.zero_rpow hν.ne', zero_pow (by decide : 2 ≠ 0),
+    mul_zero, sub_zero, mul_one, zero_add, add_zero]
+  rw [Real.rpow_sub hr', Real.rpow_sub hr', Real.rpow_two]
+  simp only [← mul_div_assoc, ← add_div, abs_div, abs_of_pos hp]
+  congr 2 <;> ring
 
-end OMA.S_mo_352852.Helpers
+end OMA.P_mo_352852
 
-open OMA.S_mo_352852 OMA.S_mo_352852.Helpers in
+open OMA.P_mo_352852
+
 theorem OMA.solution : type_of% @OMA.S_mo_352852.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro θ v₁ v₂ hθ hπ hv₂ h
-    subst v₂
-    simp only [mul_zero, add_zero, mul_eq_zero] at h
-    exact ⟨h.resolve_left (neg_ne_zero.mpr (Real.sin_pos_of_pos_of_lt_pi hθ hπ).ne'), rfl⟩
-  · intro θ k hθ
-    have hlin (t : ℝ) : HasDerivAt (fun s => neumannIndex θ k * s) (neumannIndex θ k) t := by
-      simpa using (hasDerivAt_id t).const_mul (neumannIndex θ k)
+  · intro a x y ha hap hy he
+    refine ⟨?_, hy⟩
+    simp only [hy, mul_zero, add_zero] at he
+    exact (mul_eq_zero.mp he).resolve_left (neg_ne_zero.mpr (Real.sin_pos_of_pos_of_lt_pi ha hap).ne')
+  · intro a k ha
     refine ⟨?_, by simp, ?_, ?_⟩
-    · intro t
-      have he : -Real.sin (neumannIndex θ k * t) * neumannIndex θ k =
-          -neumannIndex θ k * Real.sin (neumannIndex θ k * t) := by ring
-      rw [← he]
-      exact (Real.hasDerivAt_cos (neumannIndex θ k * t)).comp t (hlin t)
-    · have h : neumannIndex θ k * θ = (k : ℝ) * Real.pi := by
-        simp [neumannIndex, hθ.ne']
+    · intro θ
+      convert (hasDerivAt_const_mul (x := θ) (neumannIndex a k)).cos using 1 <;> first | rfl | ring
+    · have h : neumannIndex a k * a = (k : ℝ) * Real.pi := by
+        unfold neumannIndex
+        field_simp [ha.ne']
       rw [h, Real.sin_nat_mul_pi, mul_zero]
-    · intro t
-      have hs : HasDerivAt (fun s => Real.sin (neumannIndex θ k * s))
-          (Real.cos (neumannIndex θ k * t) * neumannIndex θ k) t :=
-        (Real.hasDerivAt_sin (neumannIndex θ k * t)).comp t (hlin t)
-      have he : -neumannIndex θ k * (Real.cos (neumannIndex θ k * t) * neumannIndex θ k) =
-          -(neumannIndex θ k) ^ 2 * angularMode θ k t := by
-        unfold angularMode
-        ring
-      rw [← he]
-      exact hs.const_mul (-neumannIndex θ k)
-  · intro θ lam r k _ hr
-    let ν := neumannIndex θ k
-    have hr₀ := hr.ne'
-    refine ⟨Real.hasDerivAt_rpow_const (Or.inl hr₀), ?_, ?_, ?_, ?_, ?_⟩
-    · have he : ν - 1 - 1 = ν - 2 := by ring
-      have hd := (Real.hasDerivAt_rpow_const (p := ν - 1) (Or.inl hr₀)).const_mul ν
-      rw [he, ← mul_assoc] at hd
-      exact hd
-    · change ν * (ν - 1) * r ^ (ν - 2) + r⁻¹ * (ν * r ^ (ν - 1)) -
-        r⁻¹ ^ 2 * (ν ^ 2 * r ^ ν) = 0
-      rw [Real.rpow_sub hr, Real.rpow_sub hr, Real.rpow_one, Real.rpow_two]
-      field_simp [hr₀] <;> ring
-    · have hs : HasDerivAt (fun s : ℝ => s ^ (2 : ℕ)) (2 * r) r := by
-        simpa using hasDerivAt_pow 2 r
-      have he : (0 : ℝ) - lam / 4 * (2 * r) = -(lam / 2) * r := by ring
-      rw [← he]
-      exact (hasDerivAt_const r (1 : ℝ)).sub (hs.const_mul (lam / 4))
-    · simpa using (hasDerivAt_id r).const_mul (-(lam / 2))
-    · field_simp [hr₀] <;> ring
-  · refine ⟨acute_exponent (by positivity) (by linarith [Real.pi_pos]),
-        fun _ => acute_exponent, ?_, ?_⟩
-    · intro θ h₁ h₂
-      have hθ : 0 < θ := by linarith [Real.pi_pos]
-      have hlt := index_lt_two h₁
-      have he : optimalExponent θ = Real.pi / θ := min_eq_right hlt.le
-      refine ⟨he, ?_, he ▸ hlt⟩
-      rw [he, lt_div_iff₀ hθ, one_mul]
-      exact h₂
-    · intro θ h₁ h₂
-      have hθ : 0 < θ := by linarith [Real.pi_pos]
-      have hlt : Real.pi / θ < 1 := (div_lt_iff₀ hθ).2 (by simpa using h₁)
-      have he : optimalExponent θ = Real.pi / θ := min_eq_right (by linarith)
-      refine ⟨he, ?_, he ▸ hlt⟩
-      rw [he, lt_div_iff₀ hθ]
-      linarith
-  · refine ⟨?_, ?_, ?_⟩
-    · intro θ lam c₀ c₁ α hθ hα
-      have h₂ : α < 2 := hα.trans_le (min_le_left _ _)
-      have hν : α < Real.pi / θ := hα.trans_le (min_le_right _ _)
-      simpa [Real.zero_rpow (sub_pos.mpr h₂).ne', Real.zero_rpow (sub_pos.mpr hν).ne'] using
-        (ray_limit (lam := lam) (c₀ := c₀) (c₁ := c₁) hθ h₂.le hν.le)
+    · intro θ
+      have h := ((hasDerivAt_const_mul (x := θ) (neumannIndex a k)).sin).const_mul
+        (-neumannIndex a k)
+      unfold angularMode
+      convert h using 1 <;> first | rfl | ring
+  · intro a lam r k ha hr
+    let v := neumannIndex a k
+    change HasDerivAt (fun s => s ^ v) (v * r ^ (v - 1)) r ∧
+      HasDerivAt (fun s => v * s ^ (v - 1)) (v * (v - 1) * r ^ (v - 2)) r ∧
+      v * (v - 1) * r ^ (v - 2) + r⁻¹ * (v * r ^ (v - 1)) -
+        r⁻¹ ^ 2 * (v ^ 2 * r ^ v) = 0 ∧
+      HasDerivAt (radialHelmholtzQuad lam) (-(lam / 2) * r) r ∧
+      HasDerivAt (fun s => -(lam / 2) * s) (-(lam / 2)) r ∧
+      -(lam / 2) + r⁻¹ * (-(lam / 2) * r) = -lam
+    refine ⟨Real.hasDerivAt_rpow_const (Or.inl hr.ne'), ?_, ?_, ?_,
+      hasDerivAt_const_mul _, ?_⟩
+    · have h := (Real.hasDerivAt_rpow_const (x := r) (p := v - 1)
+        (Or.inl hr.ne')).const_mul v
+      rw [show v - 1 - 1 = v - 2 by ring, ← mul_assoc] at h
+      exact h
+    · rw [Real.rpow_sub hr, Real.rpow_sub hr, Real.rpow_two, Real.rpow_one]
+      field_simp [hr.ne']
+      <;> ring
+    · have h := (((hasDerivAt_id' r).fun_pow 2).const_mul (lam / 4)).const_sub 1
+      unfold radialHelmholtzQuad
+      convert h using 1 <;> first | rfl | (norm_num <;> ring)
+    · field_simp [hr.ne']
+      <;> ring
+  · have hp := Real.pi_pos
+    have hacute : ∀ a : ℝ, 0 < a → a ≤ Real.pi / 2 → optimalExponent a = 2 := by
+      intro a ha h
+      exact min_eq_left ((le_div_iff₀ ha).2 (by linarith))
+    refine ⟨hacute _ (by positivity) (by linarith), hacute, ?_, ?_⟩
+    · intro a ha hb
+      have hpos : 0 < a := by linarith
+      have hlt : Real.pi / a < 2 := (div_lt_iff₀ hpos).2 (by linarith)
+      have he : optimalExponent a = Real.pi / a := min_eq_right hlt.le
+      exact ⟨he, he ▸ (lt_div_iff₀ hpos).2 (by linarith), he ▸ hlt⟩
+    · intro a ha hb
+      have hpos : 0 < a := by linarith
+      have hlt : Real.pi / a < 1 := (div_lt_iff₀ hpos).2 (by linarith)
+      have he : optimalExponent a = Real.pi / a := min_eq_right (by linarith)
+      exact ⟨he, he ▸ (lt_div_iff₀ hpos).2 (by linarith), he ▸ hlt⟩
+  · have hp := Real.pi_pos
+    refine ⟨?_, ?_, ?_⟩
+    · intro a lam c₀ c₁ b ha hb
+      have h₂ : 0 < 2 - b := sub_pos.mpr (lt_of_lt_of_le hb (min_le_left _ _))
+      have h₁ : 0 < Real.pi / a - b := sub_pos.mpr (lt_of_lt_of_le hb (min_le_right _ _))
+      simpa only [Real.zero_rpow h₂.ne', Real.zero_rpow h₁.ne', mul_zero, add_zero, abs_zero]
+        using ray_limit a lam c₀ c₁ b ha h₂.le h₁.le
     · intro lam c₀ c₁ hlam hc₀
+      have ha : 0 < Real.pi / 3 := by positivity
+      have h : Real.pi / (Real.pi / 3) = 3 := by field_simp [hp.ne']
       refine ⟨?_, by positivity⟩
-      have hθ : 0 < Real.pi / 3 := by positivity
-      have hν : Real.pi / (Real.pi / 3) = 3 := by
-        field_simp [Real.pi_pos.ne']
-      have h₂ : (2 : ℝ) < Real.pi / (Real.pi / 3) := by rw [hν]; norm_num
-      simpa only [sub_self, Real.rpow_zero, mul_one, Real.zero_rpow (sub_pos.mpr h₂).ne',
-        mul_zero, add_zero, abs_neg, abs_mul, abs_of_pos (show 0 < lam / 4 by positivity),
-        mul_div_assoc] using
-        (ray_limit (lam := lam) (c₀ := c₀) (c₁ := c₁) hθ le_rfl h₂.le)
-    · intro θ lam c₀ c₁ h hc₁
-      have hθ : 0 < θ := by linarith [Real.pi_pos]
-      have h₂ := index_lt_two h
+      have hl := ray_limit (Real.pi / 3) lam c₀ c₁ 2 ha (by norm_num)
+        (by rw [h]; norm_num)
+      simpa [h, Real.zero_rpow (by norm_num : (3 : ℝ) - 2 ≠ 0), abs_mul, abs_div,
+        abs_of_pos hlam, mul_div_assoc] using hl
+    · intro a lam c₀ c₁ ha hc₁
+      have hpos : 0 < a := by linarith
+      have h₂ : 0 < 2 - Real.pi / a := sub_pos.mpr ((div_lt_iff₀ hpos).2 (by linarith))
       refine ⟨?_, abs_pos.mpr hc₁⟩
-      simpa [Real.zero_rpow (sub_pos.mpr h₂).ne'] using
-        (ray_limit (lam := lam) (c₀ := c₀) (c₁ := c₁) hθ h₂.le le_rfl)
+      simpa [Real.zero_rpow h₂.ne'] using
+        ray_limit a lam c₀ c₁ (Real.pi / a) hpos h₂.le (by simp)

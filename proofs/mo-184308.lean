@@ -1,192 +1,142 @@
 import OMAStatements.S_mo_184308
+import Mathlib
 
-namespace OMA.P_mo_184308
+-- Credit: @pankajarm
 
-open OMA.S_mo_184308
+namespace OMA.S_mo_184308
 
-private theorem zPred_zSucc (x : ZIdx) : zPred (zSucc x) = x := by
-  cases x with
-  | zero => rfl
-  | pos _ => rfl
-  | neg n => cases n <;> rfl
-
-private theorem zSucc_zPred (x : ZIdx) : zSucc (zPred x) = x := by
-  cases x with
-  | zero => rfl
-  | pos n => cases n <;> rfl
-  | neg _ => rfl
-
-private theorem zAbs_pred_gt {k : ZIdx} {N : Nat} (hk : zAbs k > N + 1) :
-    zAbs (zPred k) > N := by
+theorem zAbs_pred (k : ZIdx) : zAbs k ≤ zAbs (zPred k) + 1 := by
   cases k with
-  | zero =>
-    exact False.elim (Nat.not_lt_zero _ hk)
-  | pos n =>
-    have hn : N < n := Nat.lt_of_succ_lt_succ hk
-    cases n with
-    | zero => exact False.elim (Nat.not_lt_zero _ hn)
-    | succ m => exact hn
-  | neg n =>
-    exact Nat.lt_trans (Nat.lt_succ_self N) (Nat.lt_trans hk (Nat.lt_succ_self _))
+  | zero => simp [zAbs, zPred]
+  | pos n => cases n <;> simp [zAbs, zPred]
+  | neg n => simp [zAbs, zPred]
 
-private theorem zAbs_succ_gt {k : ZIdx} {N : Nat} (hk : zAbs k > N + 1) :
-    zAbs (zSucc k) > N := by
+theorem zAbs_succ (k : ZIdx) : zAbs k ≤ zAbs (zSucc k) + 1 := by
   cases k with
-  | zero =>
-    exact False.elim (Nat.not_lt_zero _ hk)
-  | pos n =>
-    exact Nat.lt_trans (Nat.lt_succ_self N) (Nat.lt_trans hk (Nat.lt_succ_self _))
-  | neg n =>
-    have hn : N < n := Nat.lt_of_succ_lt_succ hk
-    cases n with
-    | zero => exact False.elim (Nat.not_lt_zero _ hn)
-    | succ m => exact hn
+  | zero => simp [zAbs, zSucc]
+  | pos n => simp [zAbs, zSucc]
+  | neg n => cases n <;> simp [zAbs, zSucc]
 
-private theorem zAddPos_zero (n : Nat) : zAddPos (n + 1) .zero = .pos n := by
+theorem bounded_thick (T : TriangHomModel) (G C X : T.Obj) (h : InThickGen T G C)
+    (hb : IsHomBoundedAt T G X) : IsHomBoundedAt T C X := by
+  induction h with
+  | base => exact hb
+  | shift_pos _ ih =>
+    obtain ⟨N, hN⟩ := ih
+    refine ⟨N + 1, fun k hk => ?_⟩
+    rw [T.homZero_shift_pos, ← T.shift_pred]
+    exact hN _ (by have := zAbs_pred k; omega)
+  | shift_neg _ ih =>
+    obtain ⟨N, hN⟩ := ih
+    refine ⟨N + 1, fun k hk => ?_⟩
+    rw [T.homZero_shift_neg, ← T.shift_succ]
+    exact hN _ (by have := zAbs_succ k; omega)
+  | ext htri _ _ ih1 ih2 =>
+    obtain ⟨N1, h1⟩ := ih1
+    obtain ⟨N2, h2⟩ := ih2
+    refine ⟨max N1 N2, fun k hk => ?_⟩
+    exact T.homZero_of_triangle htri (h1 k (by omega)) (h2 k (by omega))
+  | summand hs _ ih =>
+    obtain ⟨N, hN⟩ := ih
+    exact ⟨N, fun k hk => T.homZero_of_summand hs (hN k hk)⟩
+
+theorem zAddPos_zero (n : Nat) : zAddPos (n + 1) .zero = .pos n := by
   induction n with
   | zero => rfl
-  | succ m ih =>
-    change zSucc (zAddPos (m + 1) .zero) = .pos (m + 1)
-    rw [ih]
-    rfl
+  | succ n ih =>
+    show zSucc (zAddPos (n + 1) .zero) = _
+    rw [ih]; rfl
 
-private theorem zAddNeg_zero (n : Nat) : zAddNeg (n + 1) .zero = .neg n := by
+theorem zAddNeg_zero (n : Nat) : zAddNeg (n + 1) .zero = .neg n := by
   induction n with
   | zero => rfl
-  | succ m ih =>
-    change zPred (zAddNeg (m + 1) .zero) = .neg (m + 1)
-    rw [ih]
-    rfl
+  | succ n ih =>
+    show zPred (zAddNeg (n + 1) .zero) = _
+    rw [ih]; rfl
 
-private theorem zAdd_zero_left (k : ZIdx) : zAdd .zero k = k := by
+theorem zero_add' (k : ZIdx) : zAdd .zero k = k := by
   cases k with
   | zero => rfl
   | pos n => exact zAddPos_zero n
   | neg n => exact zAddNeg_zero n
 
-private theorem zAddNeg_zSucc (m : Nat) (x : ZIdx) :
-    zAddNeg m (zSucc x) = zSucc (zAddNeg m x) := by
-  induction m with
-  | zero => rfl
-  | succ m ih =>
-    dsimp only [zAddNeg]
-    rw [ih, zPred_zSucc, zSucc_zPred]
-
-private theorem zAdd_pos_neg (n : Nat) : zAdd (.pos n) (.neg n) = .zero := by
+theorem zAddNeg_pred (n : Nat) (x : ZIdx) : zAddNeg n (zPred x) = zPred (zAddNeg n x) := by
   induction n with
   | zero => rfl
-  | succ m ih =>
-    change zPred (zAddNeg (m + 1) (zSucc (.pos m))) = .zero
-    rw [zAddNeg_zSucc, zPred_zSucc]
+  | succ n ih => show zPred (zAddNeg n (zPred x)) = _; rw [ih]; rfl
+
+theorem zAddNeg_pos (n : Nat) : zAddNeg (n + 1) (.pos n) = .zero := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have : zAddNeg (n + 2) (.pos (n + 1)) = zAddNeg (n + 1) (zPred (.pos (n + 1))) := by
+      rw [zAddNeg_pred]; rfl
+    rw [this]
     exact ih
 
-private theorem part1 (E : DerivedEmbedding) (k : ZIdx) (X Y : E.Obj0) :
-    Nonempty (Equiv (E.Hom0 X (E.shift0 k Y)) (E.Hom1 (E.embed X) (E.shift1 k (E.embed Y)))) := by
-  rw [← E.embed_shift k Y]
-  exact ⟨E.isFullyFaithful_deg0 X (E.shift0 k Y)⟩
-
-private theorem part2 (T : TriangHomModel) (G C X : T.Obj)
-    (hgen : InThickGen T G C) (hbd : IsHomBoundedAt T G X) :
-    IsHomBoundedAt T C X := by
-  induction hgen with
-  | base => exact hbd
-  | shift_pos _ ih =>
-    rcases ih with ⟨N, hN⟩
-    refine ⟨N + 1, fun k hk => ?_⟩
-    rw [T.homZero_shift_pos]
-    rw [← T.shift_pred]
-    exact hN (zPred k) (zAbs_pred_gt hk)
-  | shift_neg _ ih =>
-    rcases ih with ⟨N, hN⟩
-    refine ⟨N + 1, fun k hk => ?_⟩
-    rw [T.homZero_shift_neg]
-    rw [← T.shift_succ]
-    exact hN (zSucc k) (zAbs_succ_gt hk)
-  | ext htri _ _ ihA ihC =>
-    rcases ihA with ⟨N₁, hN₁⟩
-    rcases ihC with ⟨N₂, hN₂⟩
-    refine ⟨Nat.max N₁ N₂, fun k hk => ?_⟩
-    have hk₁ : zAbs k > N₁ := Nat.lt_of_le_of_lt (Nat.le_max_left N₁ N₂) hk
-    have hk₂ : zAbs k > N₂ := Nat.lt_of_le_of_lt (Nat.le_max_right N₁ N₂) hk
-    exact T.homZero_of_triangle htri (hN₁ k hk₁) (hN₂ k hk₂)
-  | summand hsub _ ihB =>
-    rcases ihB with ⟨N, hN⟩
-    exact ⟨N, fun k hk => T.homZero_of_summand hsub (hN k hk)⟩
-
-private theorem part3 (T : TriangHomModel) (G₁ G₂ : T.Obj)
-    (hmut : MutuallyGenerate T G₁ G₂) (X : T.Obj) :
-    IsHomBoundedAt T G₁ X ↔ IsHomBoundedAt T G₂ X :=
-  ⟨fun h => part2 T G₁ G₂ X hmut.1 h, fun h => part2 T G₂ G₁ X hmut.2 h⟩
-
-private theorem part4 (T : TriangHomModel) (G X : T.Obj) :
-    IsHomBoundedAt T G X ↔ ∀ C : T.Obj, InThickGen T G C → IsHomBoundedAt T C X :=
-  ⟨fun h C hC => part2 T G C X hC h, fun h => h G InThickGen.base⟩
-
-private theorem deg1_shift_neg : gradedShift (.neg 0) deg1Obj = deg0Obj := by
-  funext i
-  dsimp only [gradedShift, deg1Obj, zAdd, zAddPos, zAddNeg]
-  rw [zSucc_zPred]
-
-private theorem part5_mut : MutuallyGenerate GradedF2Derived deg0Obj deg1Obj := by
-  refine ⟨?_, ?_⟩
-  · exact InThickGen.shift_pos InThickGen.base
-  · have h : InThickGen GradedF2Derived deg1Obj (gradedShift (.neg 0) deg1Obj) :=
-      InThickGen.shift_neg InThickGen.base
-    rw [deg1_shift_neg] at h
-    exact h
-
-private theorem part5_iff (X : GradedObj) :
-    IsCohomBounded X ↔ IsHomBoundedAt GradedF2Derived deg0Obj X := by
+theorem hz (k : ZIdx) (X : GradedObj) :
+    GradedF2Derived.HomZero deg0Obj (GradedF2Derived.shift k X) ↔ X k = false := by
+  show (∀ i : ZIdx, (deg0Obj i && gradedShift k X i) = false) ↔ _
   constructor
+  · intro h
+    have := h .zero
+    simp only [deg0Obj, gradedShift, zero_add'] at this
+    simpa using this
+  · intro h i
+    by_cases hi : i = .zero
+    · subst hi
+      simp [deg0Obj, gradedShift, zero_add', h]
+    · simp [deg0Obj, hi]
+
+theorem deg0_ne (k : ZIdx) (hk : zAbs k > 0) : deg0Obj k = false := by
+  cases k with
+  | zero => simp [zAbs] at hk
+  | pos n => rfl
+  | neg n => rfl
+
+theorem part5 : MutuallyGenerate GradedF2Derived deg0Obj deg1Obj ∧
+     (∀ X : GradedObj, IsCohomBounded X ↔ IsHomBoundedAt GradedF2Derived deg0Obj X) ∧
+     IsHomBoundedAt GradedF2Derived deg0Obj deg0Obj ∧
+     ¬ IsHomBoundedAt GradedF2Derived deg0Obj unboundedObj ∧
+     IsCohomBounded deg0Obj ∧
+     ¬ IsHomBoundedAt DualNumbersDerived deg0Obj deg0Obj := by
+  refine ⟨⟨InThickGen.shift_pos InThickGen.base, ?_⟩, ?_, ?_, ?_, ?_, ?_⟩
+  · have h := @InThickGen.shift_neg GradedF2Derived deg1Obj _ InThickGen.base
+    have e : GradedF2Derived.shift (.neg 0) deg1Obj = deg0Obj := by
+      show GradedF2Derived.shift (.neg 0) (GradedF2Derived.shift (.pos 0) deg0Obj) = deg0Obj
+      exact (GradedF2Derived.shift_pred (.pos 0) deg0Obj).symm.trans
+        (GradedF2Derived.shift_zero _)
+    rw [e] at h
+    exact h
+  · intro X
+    constructor
+    · rintro ⟨N, hN⟩
+      exact ⟨N, fun k hk => (hz k X).2 (hN k hk)⟩
+    · rintro ⟨N, hN⟩
+      exact ⟨N, fun k hk => (hz k X).1 (hN k hk)⟩
+  · exact ⟨0, fun k hk => (hz k deg0Obj).2 (deg0_ne k hk)⟩
   · rintro ⟨N, hN⟩
-    refine ⟨N, fun k hk i => ?_⟩
-    cases i with
-    | zero =>
-      dsimp only [GradedF2Derived, DualNumbersDerived, deg0Obj, gradedShift]
-      rw [zAdd_zero_left]
-      exact hN k hk
-    | pos _ => rfl
-    | neg _ => rfl
+    have := (hz (.pos N) unboundedObj).1 (hN (.pos N) (by simp [zAbs]))
+    simp [unboundedObj] at this
+  · exact ⟨0, fun k hk => deg0_ne k hk⟩
   · rintro ⟨N, hN⟩
-    refine ⟨N, fun k hk => ?_⟩
-    have h0 := hN k hk .zero
-    dsimp only [GradedF2Derived, DualNumbersDerived, deg0Obj, gradedShift] at h0
-    rw [zAdd_zero_left] at h0
-    exact h0
+    have h := hN (.neg N) (by simp [zAbs])
+    have h2 : (deg0Obj .zero && gradedShift (.neg N) deg0Obj (.pos N)) = false :=
+      h .zero (.pos N) trivial
+    simp only [gradedShift, zAdd] at h2
+    rw [zAddNeg_pos] at h2
+    simp [deg0Obj] at h2
 
-private theorem part5_deg0_cohom : IsCohomBounded deg0Obj := by
-  refine ⟨0, fun i hi => ?_⟩
-  cases i with
-  | zero => exact False.elim (Nat.not_lt_zero _ hi)
-  | pos _ => rfl
-  | neg _ => rfl
+end OMA.S_mo_184308
 
-private theorem part5_deg0_hom : IsHomBoundedAt GradedF2Derived deg0Obj deg0Obj :=
-  (part5_iff deg0Obj).mp part5_deg0_cohom
-
-private theorem part5_unbounded_not : ¬ IsHomBoundedAt GradedF2Derived deg0Obj unboundedObj := by
-  rintro ⟨N, hN⟩
-  have h := hN (.pos N) (Nat.lt_succ_self N) .zero
-  dsimp only [GradedF2Derived, deg0Obj, gradedShift, unboundedObj] at h
-  cases h
-
-private theorem part5_dual_not : ¬ IsHomBoundedAt DualNumbersDerived deg0Obj deg0Obj := by
-  rintro ⟨N, hN⟩
-  have h := hN (.neg N) (Nat.lt_succ_self N) .zero (.pos N) trivial
-  dsimp only [GradedF2Derived, DualNumbersDerived, deg0Obj, gradedShift] at h
-  rw [zAdd_pos_neg] at h
-  cases h
-
-end OMA.P_mo_184308
-
-theorem OMA.solution : type_of% @OMA.S_mo_184308.main :=
-  ⟨OMA.P_mo_184308.part1,
-   OMA.P_mo_184308.part2,
-   OMA.P_mo_184308.part3,
-   OMA.P_mo_184308.part4,
-   ⟨OMA.P_mo_184308.part5_mut,
-    OMA.P_mo_184308.part5_iff,
-    OMA.P_mo_184308.part5_deg0_hom,
-    OMA.P_mo_184308.part5_unbounded_not,
-    OMA.P_mo_184308.part5_deg0_cohom,
-    OMA.P_mo_184308.part5_dual_not⟩⟩
+theorem OMA.solution : type_of% @OMA.S_mo_184308.main := by
+  refine ⟨?_, OMA.S_mo_184308.bounded_thick, ?_, ?_, OMA.S_mo_184308.part5⟩
+  · intro E k X Y
+    rw [← E.embed_shift]
+    exact ⟨E.isFullyFaithful_deg0 _ _⟩
+  · intro T G1 G2 hm X
+    exact ⟨fun h => OMA.S_mo_184308.bounded_thick T G1 G2 X hm.1 h,
+      fun h => OMA.S_mo_184308.bounded_thick T G2 G1 X hm.2 h⟩
+  · intro T G X
+    exact ⟨fun h C hC => OMA.S_mo_184308.bounded_thick T G C X hC h,
+      fun h => h G OMA.S_mo_184308.InThickGen.base⟩

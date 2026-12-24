@@ -1,52 +1,37 @@
 import OMAStatements.S_mo_59733
-import Mathlib
 
-namespace OMA_H_O
-theorem key (N d e u v : ℤ) (hd : 0 < d) (he : 0 ≤ e) (h12 : 12 ∣ e)
-    (h : OMA.S_mo_59733.NormalData N d e 0 0 u v) :
-    (N = 3 ∧ d = 4 ∧ e = 24) ∨
-        (N = 4 ∧ ((d = 4 ∧ e = 24) ∨ (d = 6 ∧ e = 24) ∨ (d = 10 ∧ e = 0))) := by
-  obtain ⟨h1, h2, h3⟩ := h
-  rcases h3 with ⟨rfl, hu, hv⟩ | ⟨rfl, hv⟩
-  · left
-    have h4 : d * (d - 4) = 0 := by rw [hu] at h1; linarith
-    have h5 : d = 4 := by
-      rcases mul_eq_zero.mp h4 with h | h <;> omega
-    subst h5
-    refine ⟨rfl, rfl, ?_⟩
-    omega
-  · right
-    refine ⟨rfl, ?_⟩
-    have h4 : e = d * (10 - d) := by rw [hv] at h2; linarith
-    have h5 : d ≤ 10 := by
-      by_contra hc
-      push_neg at hc
-      nlinarith
-    clear h1 h2 hv
-    interval_cases d <;> omega
-end OMA_H_O
+open OMA.S_mo_59733
 
 theorem OMA.solution : type_of% @OMA.S_mo_59733.main := by
-  intro N d e hd he h12
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · rintro ⟨u, v, h⟩
-    exact OMA_H_O.key N d e u v hd he h12 h
-  · rintro (⟨rfl, rfl, rfl⟩ | ⟨rfl, (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)⟩)
-    · exact ⟨16, 0, by norm_num [OMA.S_mo_59733.NormalData]⟩
-    · exact ⟨20, 16, by norm_num [OMA.S_mo_59733.NormalData]⟩
-    · exact ⟨30, 36, by norm_num [OMA.S_mo_59733.NormalData]⟩
-    · exact ⟨50, 100, by norm_num [OMA.S_mo_59733.NormalData]⟩
-  · intro u v h h0 k m hk hm
-    have h10 : d = 10 := by
-      have := OMA_H_O.key N d e u v hd he h12 h
-      omega
-    rw [h10] at hm
-    have hmp : 0 < m := by
-      by_contra hc
-      push_neg at hc
-      nlinarith [sq_nonneg k]
-    have hk3 : k ≤ 3 := by
-      by_contra hc
-      push_neg at hc
-      nlinarith [sq_nonneg k]
-    interval_cases k <;> omega
+  intro N d e hd he div
+  have classify : (∃ u v, NormalData N d e 0 0 u v) ↔
+      (N = 3 ∧ d = 4 ∧ e = 24) ∨
+      (N = 4 ∧ ((d = 4 ∧ e = 24) ∨ (d = 6 ∧ e = 24) ∨ (d = 10 ∧ e = 0))) := by
+    constructor
+    · rintro ⟨u, v, h₁, h₂, (⟨rfl, hu, hv⟩ | ⟨rfl, hv⟩)⟩
+      · have eq : d * (d - 4) = 0 := by nlinarith
+        have h := (mul_eq_zero.mp eq).resolve_left hd.ne'
+        exact Or.inl ⟨rfl, by linarith, by linarith⟩
+      · right
+        refine ⟨rfl, ?_⟩
+        have eq : e = d * (10 - d) := by nlinarith
+        have le : d ≤ 10 := by
+          by_contra! h
+          nlinarith
+        obtain ⟨t, ht⟩ := div
+        interval_cases d <;> norm_num at eq ⊢ <;> omega
+    · rintro (⟨rfl, rfl, rfl⟩ | ⟨rfl, (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)⟩)
+      · exact ⟨16, 0, by norm_num [NormalData]⟩
+      · exact ⟨20, 16, by norm_num [NormalData]⟩
+      · exact ⟨30, 36, by norm_num [NormalData]⟩
+      · exact ⟨50, 100, by norm_num [NormalData]⟩
+  refine ⟨classify, ?_⟩
+  intro u v h hz k m hk hm
+  have eq : d = 10 := by have := classify.mp ⟨u, v, h⟩; omega
+  have pos : 0 < m := by
+    by_contra! hn
+    nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg k) hn]
+  have le : k ≤ 3 := by
+    by_contra! hg
+    nlinarith [mul_nonneg (sq_nonneg k) (show 0 ≤ m - 1 by omega)]
+  interval_cases k <;> norm_num at hm ⊢ <;> omega

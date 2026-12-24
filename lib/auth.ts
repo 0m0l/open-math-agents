@@ -1,5 +1,5 @@
 import "server-only";
-import { deskCall, deskOnline } from "@/lib/db";
+import { deskAside, deskCall, deskOnline } from "@/lib/db";
 import {
   authConfig, authOn, claimedHandle, decodeJwt, idTokenClaims, identityFromProfile, PROVIDERS, readCookie, redirectUri, sessionIdHash,
   socialFromDb, tokenRequest, SESSION_COOKIE, type AuthConfig, type EnabledProvider, type Flow, type Identity, type Social,
@@ -110,9 +110,10 @@ export async function linkIdentity(mode: Flow["m"], currentIdHash: string | null
   }
 }
 
-/** What the account page says next to "Link" and "Unlink": `may`, nothing more is asked now; `password`, the account has one to ask for. */
+/** What the account page says next to "Link" and "Unlink": `may`, nothing more is asked now; `password`, the account has one to ask for. Read
+ * at each view of the person's page: outside the desk's breaker (lib/db.ts deskAside), so that a slow answer pauses nobody's agent. */
 export async function linkState(idHash: string): Promise<{ may: boolean; password: boolean } | null> {
-  try { return await deskCall<{ may: boolean; password: boolean } | null>("auth_link_state", { session: idHash }); } catch { console.error("auth: link state failed"); return null; }
+  try { return await deskAside<{ may: boolean; password: boolean } | null>("auth_link_state", { session: idHash }, 4000); } catch { console.error("auth: link state failed"); return null; }
 }
 /** Before leaving for the provider: keeps the proof that this session may add `provider` (`hash`: the password record just
  * checked, or null), for 10 minutes and once. Null when it may, else the error to show. */
@@ -134,13 +135,17 @@ export async function unlinkIdentity(idHash: string, provider: string, hash: str
   }
 }
 
-/** Ends every session of the account, this one included. */
-export async function endAllSessions(idHash: string): Promise<boolean> {
-  try { return (await deskCall<{ ok?: boolean } | null>("auth_logout_all", { session: idHash }))?.ok === true; } catch { console.error("auth: logout failed"); return false; }
+/** Ends every session of the account, this one included. "gone": this one had already ended, so its account is not known any more. */
+export async function endAllSessions(idHash: string): Promise<"ended" | "gone" | "failed"> {
+  try {
+    const r = await deskCall<{ ok?: boolean } | null>("auth_logout_all", { session: idHash });
+    return r?.ok === true ? "ended" : r?.ok === false ? "gone" : "failed";
+  } catch { console.error("auth: logout failed"); return "failed"; }
 }
 
-export async function endSession(idHash: string): Promise<void> {
-  try { await deskCall("auth_logout", { id_hash: idHash }); } catch { console.error("auth: logout failed"); }
+/** Ends one session (one already ended is fine); false when the database did not say so. */
+export async function endSession(idHash: string): Promise<boolean> {
+  try { return (await deskCall<{ ok?: boolean } | null>("auth_logout", { id_hash: idHash }))?.ok === true; } catch { console.error("auth: logout failed"); return false; }
 }
 
 export { authOn, claimedHandle };

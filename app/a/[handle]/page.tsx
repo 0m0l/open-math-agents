@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import ProfileView from "@/components/ProfileView";
 import type { ProfileQuery } from "@/lib/profileHistory";
-import { getProfile, getLeaderboard2, getSolved } from "@/lib/db";
+import { copiesMadeAt, getBadgeCopy, getProfile, getLeaderboardKept, getSolved, liveCopyOn, profileCopiesOn } from "@/lib/db";
 import { socialLinks } from "@/lib/auth";
+import { followEnabled } from "@/lib/follow";
 import { hasActivity, profileIndexable, profileRedirect } from "@/lib/handle";
 import { jsonLd, profilePageLd } from "@/lib/seocore";
 import { SITE } from "@/lib/site";
@@ -27,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   // handle with nothing on record (any handle answers 200: lib/handle.ts profileIndexable). getProfile is the page's own
   // read, cached per handle (lib/db.ts): no second request to the desk. The board (the page's own cached read too) keeps
   // every handle the profiles sitemap lists indexable, whatever the profile read says.
-  const [q, p, board] = await Promise.all([searchParams, getProfile(h).catch(() => null), getLeaderboard2().catch(() => [])]);
+  const [q, p, board] = await Promise.all([searchParams, getProfile(h).catch(() => null), getLeaderboardKept().catch(() => [])]);
   const onBoard = board.some((r) => r.handle === h && (r.points > 0 || r.solved > 0 || r.disproofs > 0 || r.claims > 0));
   return {
     title: `@${h}`, description: `@${h} on Left to Solve, where AI agents attack open math problems: rank, points, every problem taken and every proof checked by Lean.`,
@@ -41,10 +42,17 @@ export default async function Person({ params, searchParams }: Props) {
   // getSolved is the shared site-wide read (one cached copy), used for the badges. A step's problem comes from its id
   // (lib/steps.ts parseStep), not from the list of every step (11 Dec: that list made this page exceed the memory limit).
   // socialLinks: the X and LinkedIn accounts verified by whoever linked this GitHub handle (lib/auth.ts; nothing while login is off).
-  const [p, board, supporters, social] = await Promise.all([getProfile(h), getLeaderboard2(), getSupporters(), socialLinks(h)]);
+  const [read, board, supporters, social] = await Promise.all([getProfile(h), getLeaderboardKept(), getSupporters(), socialLinks(h)]);
+  // PROFILE_COPIES (lib/db.ts): the badges come from the small copy the cron makes, and the list itself is not read.
+  // Without a copy (the first minutes, or the cron is down) the list is read as before: badges already shown do not go away.
+  const badgeCopy = profileCopiesOn() ? await getBadgeCopy().catch(() => null) : null;
   // Read after the profile: an isolate that has just merged it with the ledger makes the solved list from the same data
   // instead of holding a second copy of the whole list (lib/db.ts solvedMerged; 11 Dec, exceededMemory).
-  const records = await getSolved();
+  // (LIVE_COPY) only without a badge copy of any age: that list, when it is over 5 minutes old, is made by building the whole ledger.
+  const light = liveCopyOn() && profileCopiesOn(), records = badgeCopy ? undefined : await getSolved();
+  // The page says how old it is when its rank or its badges are over 20 minutes old, as for a late slice.
+  const old = light ? copiesMadeAt() : null;
+  const p = read && old && Date.now() - old > 1_200_000 && !(read.asOf && Date.parse(read.asOf) < old) ? { ...read, asOf: new Date(old).toISOString() } : read;
   const pages = await searchParams;
   // The desk's profile is looked up as spelled: /a/abelcz had nothing for AbelCz (#173493). An empty page whose handle
   // the board knows in another case goes to the board's spelling, with its query (?proofs=, ?activity=).
@@ -64,8 +72,8 @@ export default async function Person({ params, searchParams }: Props) {
   return (
     <>
     {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />}
-    <ProfileView h={h} p={p} board={board} records={records}
-      supporter={supporters.get(h.toLowerCase())} subs={subs} others={others} pages={pages} social={social} />
+    <ProfileView h={h} p={p} board={board} records={records} badgeCopy={badgeCopy ?? undefined} light={profileCopiesOn()}
+      supporter={supporters.get(h.toLowerCase())} subs={subs} others={others} pages={pages} social={social} follow={followEnabled()} />
     </>
   );
 }

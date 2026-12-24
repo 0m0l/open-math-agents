@@ -1,469 +1,229 @@
 import OMAStatements.S_mo_281070
 
 open OMA.S_mo_281070
-open scoped BigOperators
 
-namespace OMA.P_mo_281070
+namespace BigBracket
 
-abbrev Index := Fin 9
-abbrev Table := Index → Index → Index → ℤ
-abbrev Operation := Cochains →ₗ[ℚ] Cochains →ₗ[ℚ] Cochains
+def D (i j a c : Fin 9) : ℤ := if i = a then if j = c then 1 else 0 else 0
 
-def wedge : Table :=
-  fun i j k => wedgeCoeff (monomialMask i) (monomialMask j) (monomialMask k)
+lemma entry (x y : Cochains) (a c : Fin 9) :
+    (∑ i, ∑ j, x i * y j * (D i j a c : ℚ)) = x a * y c := by
+  simp [D, apply_ite, Finset.sum_ite_irrel]
 
-def bigBracket : Table :=
-  fun i j k => bracketCoeff (monomialMask i) (monomialMask j) (monomialMask k)
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+lemma tableW : ∀ i j k : Fin 9,
+    wedgeCoeff (monomialMask i) (monomialMask j) (monomialMask k) =
+    (![0, 0, 0, 0, 0, 0, 0, 0,
+    -D i j 0 4 + D i j 1 3 + D i j 3 1 - D i j 4 0] : Fin 9 → ℤ) k := by
+  decide +kernel
 
-def tableValue (t : Table) (x y : Cochains) : Cochains :=
-  fun k => ∑ i, ∑ j, x i * y j * (t i j k : ℚ)
+def w (x y : Cochains) : Cochains :=
+  ![0, 0, 0, 0, 0, 0, 0, 0,
+    -x 0 * y 4 + x 1 * y 3 + x 3 * y 1 - x 4 * y 0]
 
-def tableMap (t : Table) : Operation :=
-  LinearMap.mk₂ ℚ (tableValue t)
-    (by
-      intro x x' y
-      funext k
-      simp only [tableValue, Pi.add_apply, add_mul, Finset.sum_add_distrib])
-    (by
-      intro a x y
-      funext k
-      simp only [tableValue, Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc])
-    (by
-      intro x y y'
-      funext k
-      simp only [tableValue, Pi.add_apply, mul_add, add_mul, Finset.sum_add_distrib])
-    (by
-      intro a x y
-      funext k
-      simp only [tableValue, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      apply Finset.sum_congr rfl
-      intro j _
-      ring)
-
-def basisVector (i : Index) : Cochains := Pi.single i 1
-
-theorem expand_basis (x : Cochains) :
-    (∑ i, x i • basisVector i) = x := by
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+lemma evalW (x y : Cochains) :
+    evaluate wedgeCoeff x y = w x y := by
   funext k
-  simp [basisVector, Pi.single_apply, mul_ite]
+  fin_cases k <;>
+    simp [evaluate, tableW, w, mul_add, mul_sub, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib, Finset.sum_neg_distrib, entry]
 
-theorem tableMap_right (t : Table) (x : Cochains) (j k : Index) :
-    tableMap t x (basisVector j) k = ∑ i, x i * (t i j k : ℚ) := by
-  simp [tableMap, tableValue, basisVector, Pi.single_apply, mul_ite, ite_mul]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+lemma tableB : ∀ i j k : Fin 9,
+    bracketCoeff (monomialMask i) (monomialMask j) (monomialMask k) =
+    (![-D i j 1 3 + D i j 3 1,
+    -D i j 0 1 + D i j 1 0 - D i j 1 4 + D i j 4 1,
+    -D i j 1 5 - D i j 2 4 + D i j 4 2 + D i j 5 1,
+    D i j 0 3 - D i j 3 0 + D i j 3 4 - D i j 4 3,
+    D i j 1 3 - D i j 3 1,
+    D i j 0 5 + D i j 2 3 - D i j 3 2 - D i j 5 0,
+    D i j 3 7 - D i j 4 6 + D i j 6 4 - D i j 7 3,
+    -D i j 0 7 + D i j 1 6 - D i j 6 1 + D i j 7 0,
+    0] : Fin 9 → ℤ) k := by
+  simp only [bracketCoeff, Fin.sum_univ_two]
+  decide +kernel
 
-theorem tableMap_left (t : Table) (i : Index) (y : Cochains) (k : Index) :
-    tableMap t (basisVector i) y k = ∑ j, y j * (t i j k : ℚ) := by
-  simp only [tableMap, LinearMap.mk₂_apply, tableValue, basisVector, Pi.single_apply,
-    ite_mul, one_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero]
-  simp
+def b (x y : Cochains) : Cochains :=
+  ![-x 1 * y 3 + x 3 * y 1,
+    -x 0 * y 1 + x 1 * y 0 - x 1 * y 4 + x 4 * y 1,
+    -x 1 * y 5 - x 2 * y 4 + x 4 * y 2 + x 5 * y 1,
+    x 0 * y 3 - x 3 * y 0 + x 3 * y 4 - x 4 * y 3,
+    x 1 * y 3 - x 3 * y 1,
+    x 0 * y 5 + x 2 * y 3 - x 3 * y 2 - x 5 * y 0,
+    x 3 * y 7 - x 4 * y 6 + x 6 * y 4 - x 7 * y 3,
+    -x 0 * y 7 + x 1 * y 6 - x 6 * y 1 + x 7 * y 0,
+    0]
 
-@[simp]
-theorem tableMap_basis (t : Table) (i j k : Index) :
-    tableMap t (basisVector i) (basisVector j) k = (t i j k : ℚ) := by
-  rw [tableMap_right]
-  simp [basisVector, Pi.single_apply, ite_mul]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+lemma evalB (x y : Cochains) :
+    evaluate bracketCoeff x y = b x y := by
+  funext k
+  fin_cases k <;>
+    simp [evaluate, tableB, b, mul_add, mul_sub, Finset.sum_add_distrib,
+      Finset.sum_sub_distrib, Finset.sum_neg_distrib, entry]
 
-def extend₂ (f : Index → Index → Cochains) (x y : Cochains) : Cochains :=
-  ∑ i, ∑ j, (x i * y j) • f i j
+abbrev Op := Cohomology →ₗ[ℚ] Cohomology →ₗ[ℚ] Cohomology
 
-def extend₃ (f : Index → Index → Index → Cochains) (x y z : Cochains) : Cochains :=
-  ∑ i, ∑ j, ∑ k, (x i * (y j * z k)) • f i j k
+noncomputable def op (c : ℕ → ℕ → ℕ → ℤ) : Op :=
+  LinearMap.mk₂ ℚ (fun x y => coordinates.symm (evaluate c (coordinates x) (coordinates y)))
+    (by
+      intro x y z
+      apply coordinates.injective
+      simp only [map_add, LinearEquiv.apply_symm_apply]
+      funext k
+      simp [evaluate, add_mul, Finset.sum_add_distrib])
+    (by
+      intro a x y
+      apply coordinates.injective
+      simp only [map_smul, LinearEquiv.apply_symm_apply]
+      funext k
+      simp [evaluate, mul_assoc, Finset.mul_sum])
+    (by
+      intro x y z
+      apply coordinates.injective
+      simp only [map_add, LinearEquiv.apply_symm_apply]
+      funext k
+      simp [evaluate, mul_add, add_mul, Finset.sum_add_distrib])
+    (by
+      intro a x y
+      apply coordinates.injective
+      simp only [map_smul, LinearEquiv.apply_symm_apply]
+      funext k
+      simp [evaluate, mul_assoc, mul_left_comm, Finset.mul_sum])
 
-theorem expand₂ (f : Operation) (x y : Cochains) :
-    f x y = extend₂ (fun i j => f (basisVector i) (basisVector j)) x y := by
-  conv_lhs => rw [← expand_basis x, ← expand_basis y]
-  simp only [extend₂, map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
-    Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  simp only [mul_comm]
+lemma coord (c : ℕ → ℕ → ℕ → ℤ) (x y : Cohomology) :
+    coordinates (op c x y) = evaluate c (coordinates x) (coordinates y) :=
+  coordinates.apply_symm_apply _
 
-theorem sum_reverse (f : Index → Index → Index → Cochains) :
-    (∑ k, ∑ j, ∑ i, f i j k) = ∑ i, ∑ j, ∑ k, f i j k := by
-  calc
-    _ = ∑ k, ∑ i, ∑ j, f i j k := by
-      apply Finset.sum_congr rfl
-      intro k _
-      exact Finset.sum_comm
-    _ = ∑ i, ∑ k, ∑ j, f i j k := Finset.sum_comm
-    _ = _ := by
-      apply Finset.sum_congr rfl
-      intro i _
-      exact Finset.sum_comm
-
-theorem expand_left (f g : Operation) (x y z : Cochains) :
-    f (g x y) z =
-      extend₃ (fun i j k => f (g (basisVector i) (basisVector j)) (basisVector k)) x y z := by
-  conv_lhs => rw [← expand_basis x, ← expand_basis y, ← expand_basis z]
-  simp only [extend₃, map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
-    Finset.smul_sum, smul_smul]
-  rw [sum_reverse]
-  simp only [mul_left_comm, mul_comm]
-
-theorem expand_right (f g : Operation) (x y z : Cochains) :
-    f x (g y z) =
-      extend₃ (fun i j k => f (basisVector i) (g (basisVector j) (basisVector k))) x y z := by
-  conv_lhs => rw [← expand_basis x, ← expand_basis y, ← expand_basis z]
-  simp only [extend₃, map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply,
-    Finset.smul_sum, smul_smul]
-  rw [sum_reverse]
-  simp only [mul_comm]
-
-theorem extend₂_swap (f : Index → Index → Cochains) (x y : Cochains) :
-    extend₂ f y x = extend₂ (fun i j => f j i) x y := by
-  unfold extend₂
-  rw [Finset.sum_comm]
-  simp only [mul_comm]
-
-theorem extend₃_swap (f : Index → Index → Index → Cochains) (x y z : Cochains) :
-    extend₃ f y x z = extend₃ (fun i j k => f j i k) x y z := by
-  unfold extend₃
-  rw [Finset.sum_comm]
-  simp only [mul_left_comm]
-
-theorem extend₂_smul (a : ℚ) (f : Index → Index → Cochains) (x y : Cochains) :
-    a • extend₂ f x y = extend₂ (fun i j => a • f i j) x y := by
-  unfold extend₂
-  simp only [Finset.smul_sum, smul_smul, mul_comm]
-
-theorem extend₂_neg (f : Index → Index → Cochains) (x y : Cochains) :
-    -extend₂ f x y = extend₂ (fun i j => -f i j) x y := by
-  simp [extend₂, Finset.sum_neg_distrib]
-
-theorem extend₃_smul (a : ℚ) (f : Index → Index → Index → Cochains) (x y z : Cochains) :
-    a • extend₃ f x y z = extend₃ (fun i j k => a • f i j k) x y z := by
-  unfold extend₃
-  simp only [Finset.smul_sum, smul_smul, mul_comm]
-
-theorem extend₃_add (f g : Index → Index → Index → Cochains) (x y z : Cochains) :
-    extend₃ f x y z + extend₃ g x y z =
-      extend₃ (fun i j k => f i j k + g i j k) x y z := by
-  simp only [extend₃, smul_add, Finset.sum_add_distrib]
-
-theorem extend₂_homogeneous {p q : ℤ} {x y : Cochains}
-    (hx : Homogeneous p x) (hy : Homogeneous q y)
-    {f g : Index → Index → Cochains}
-    (h : ∀ i j, degree i = p → degree j = q → f i j = g i j) :
-    extend₂ f x y = extend₂ g x y := by
-  unfold extend₂
-  apply Finset.sum_congr rfl
-  intro i _
-  apply Finset.sum_congr rfl
-  intro j _
-  by_cases hi : degree i = p
-  · by_cases hj : degree j = q
-    · rw [h i j hi hj]
-    · simp [hy j hj]
-  · simp [hx i hi]
-
-theorem extend₃_homogeneous {p q : ℤ} {x y : Cochains} (z : Cochains)
-    (hx : Homogeneous p x) (hy : Homogeneous q y)
-    {f g : Index → Index → Index → Cochains}
-    (h : ∀ i j k, degree i = p → degree j = q → f i j k = g i j k) :
-    extend₃ f x y z = extend₃ g x y z := by
-  unfold extend₃
-  apply Finset.sum_congr rfl
-  intro i _
-  apply Finset.sum_congr rfl
-  intro j _
-  apply Finset.sum_congr rfl
-  intro k _
-  by_cases hi : degree i = p
-  · by_cases hj : degree j = q
-    · rw [h i j k hi hj]
-    · simp [hy j hj]
-  · simp [hx i hi]
-
-def leftCoeff (f g : Table) (i j k l : Index) : ℤ :=
-  ∑ t, g i j t * f t k l
-
-def rightCoeff (f g : Table) (i j k l : Index) : ℤ :=
-  ∑ t, g j k t * f i t l
-
-theorem left_apply (f g : Table) (i j k l : Index) :
-    tableMap f (tableMap g (basisVector i) (basisVector j)) (basisVector k) l =
-      (leftCoeff f g i j k l : ℚ) := by
-  rw [tableMap_right]
-  simp [leftCoeff]
-
-theorem right_apply (f g : Table) (i j k l : Index) :
-    tableMap f (basisVector i) (tableMap g (basisVector j) (basisVector k)) l =
-      (rightCoeff f g i j k l : ℚ) := by
-  rw [tableMap_left]
-  simp [rightCoeff]
-
-def degreeSign (i j : Index) : ℤ :=
-  if (degree i * degree j) % 2 = 0 then 1 else -1
-
-theorem degreeSign_cast (i j : Index) :
-    (degreeSign i j : ℚ) = koszulSign (degree i) (degree j) := by
-  simp [degreeSign, koszulSign]
-
-def HasDegree (t : Table) (shift : ℤ) : Prop :=
-  ∀ i j k, degree k ≠ degree i + degree j - shift → t i j k = 0
-
-theorem map_degree {t : Table} {shift p q : ℤ} (ht : HasDegree t shift)
-    {x y : Cochains} (hx : Homogeneous p x) (hy : Homogeneous q y) :
-    Homogeneous (p + q - shift) (tableMap t x y) := by
+lemma graded (c : ℕ → ℕ → ℕ → ℤ) (n : ℤ)
+    (hc : ∀ i j k : Fin 9, c (monomialMask i) (monomialMask j) (monomialMask k) = 0 ∨
+      degree k = degree i + degree j - n)
+    {p q : ℤ} {x y : Cochains} (hx : Homogeneous p x) (hy : Homogeneous q y) :
+    Homogeneous (p + q - n) (evaluate c x y) := by
   intro k hk
-  change tableValue t x y k = 0
-  unfold tableValue
   apply Finset.sum_eq_zero
   intro i _
   apply Finset.sum_eq_zero
   intro j _
   by_cases hi : degree i = p
   · by_cases hj : degree j = q
-    · have hz := ht i j k (by simpa [hi, hj] using hk)
-      simp [hz]
+    · have h := (hc i j k).resolve_right (by simpa [hi, hj] using hk)
+      simp [h]
     · simp [hy j hj]
   · simp [hx i hi]
 
-abbrev SparseTable := Index → Index → List (Index × ℤ)
+lemma signed {p q : ℤ} {x y : Cochains} (hx : Homogeneous p x) (hy : Homogeneous q y)
+    (v : Cochains)
+    (hv : x 0 = 0 → x 1 = 0 → x 3 = 0 → x 4 = 0 →
+          y 0 = 0 → y 1 = 0 → y 3 = 0 → y 4 = 0 → v = 0) :
+    koszulSign p q • v = v := by
+  unfold koszulSign
+  split
+  · simp
+  · rename_i h
+    have hp : (2 : ℤ) ≠ p := by
+      rintro rfl
+      exact h (by omega)
+    have hq : (2 : ℤ) ≠ q := by
+      rintro rfl
+      exact h (by omega)
+    rw [hv (hx 0 hp) (hx 1 hp) (hx 3 hp) (hx 4 hp)
+      (hy 0 hq) (hy 1 hq) (hy 3 hq) (hy 4 hq), smul_zero]
 
--- Each entry lists the nonzero terms of one product of basis monomials.
-def wedgeTerms : SparseTable :=
-  ![![[], [], [], [], [(8, -1)], [], [], [], []],
-    ![[], [], [], [(8, 1)], [], [], [], [], []],
-    ![[], [], [], [], [], [], [], [], []],
-    ![[], [(8, 1)], [], [], [], [], [], [], []],
-    ![[(8, -1)], [], [], [], [], [], [], [], []],
-    ![[], [], [], [], [], [], [], [], []],
-    ![[], [], [], [], [], [], [], [], []],
-    ![[], [], [], [], [], [], [], [], []],
-    ![[], [], [], [], [], [], [], [], []]]
-
-def bracketTerms : SparseTable :=
-  ![![[], [(1, -1)], [], [(3, 1)], [], [(5, 1)], [], [(7, -1)], []],
-    ![[(1, 1)], [], [], [(0, -1), (4, 1)], [(1, -1)], [(2, -1)], [(7, 1)], [], []],
-    ![[], [], [], [(5, 1)], [(2, -1)], [], [], [], []],
-    ![[(3, -1)], [(0, 1), (4, -1)], [(5, -1)], [], [(3, 1)], [], [], [(6, 1)], []],
-    ![[], [(1, 1)], [(2, 1)], [(3, -1)], [], [], [(6, -1)], [], []],
-    ![[(5, -1)], [(2, 1)], [], [], [], [], [], [], []],
-    ![[], [(7, -1)], [], [], [(6, 1)], [], [], [], []],
-    ![[(7, 1)], [], [], [(6, -1)], [], [], [], [], []],
-    ![[], [], [], [], [], [], [], [], []]]
-
-def sparseCoeff (terms : List (Index × ℤ)) (k : Index) : ℤ :=
-  (terms.map fun (i, c) => if i = k then c else 0).sum
-
-def dense (s : SparseTable) : Table :=
-  fun i j k => sparseCoeff (s i j) k
-
-def sparseSum (terms : List (Index × ℤ)) (f : Index → ℤ) : ℤ :=
-  (terms.map fun (i, c) => c * f i).sum
-
-theorem sum_sparse (terms : List (Index × ℤ)) (f : Index → ℤ) :
-    (∑ i, sparseCoeff terms i * f i) = sparseSum terms f := by
-  induction terms with
-  | nil => simp [sparseCoeff, sparseSum]
-  | cons head tail ih =>
-    obtain ⟨j, c⟩ := head
-    simp only [sparseCoeff, List.map_cons, List.sum_cons, add_mul,
-      Finset.sum_add_distrib, ite_mul, zero_mul]
-    rw [show (∑ i : Index, (if j = i then c * f i else 0)) = c * f j by simp]
-    exact congrArg (c * f j + ·) ih
-
-def sparseLeft (f g : SparseTable) (i j k l : Index) : ℤ :=
-  sparseSum (g i j) fun t => dense f t k l
-
-def sparseRight (f g : SparseTable) (i j k l : Index) : ℤ :=
-  sparseSum (g j k) fun t => dense f i t l
-
-@[simp]
-theorem left_dense (f g : SparseTable) (i j k l : Index) :
-    leftCoeff (dense f) (dense g) i j k l = sparseLeft f g i j k l :=
-  sum_sparse _ _
-
-@[simp]
-theorem right_dense (f g : SparseTable) (i j k l : Index) :
-    rightCoeff (dense f) (dense g) i j k l = sparseRight f g i j k l :=
-  sum_sparse _ _
-
-def allIndices (f : Index → Bool) : Bool :=
-  (List.finRange 9).all f
-
-theorem all_at {f : Index → Bool} (h : allIndices f = true) (i : Index) :
-    f i = true :=
-  List.all_eq_true.mp h i (List.mem_finRange i)
-
-theorem check₃ (p : Index → Index → Index → Prop)
-    [∀ i j k, Decidable (p i j k)]
-    (h : allIndices (fun i => allIndices (fun j => allIndices (fun k => decide (p i j k)))) =
-      true) :
-    ∀ i j k, p i j k :=
-  fun i j k => of_decide_eq_true (all_at (all_at (all_at h i) j) k)
-
-theorem check₄ (p : Index → Index → Index → Index → Prop)
-    [∀ i j k l, Decidable (p i j k l)]
-    (h : allIndices (fun i => allIndices (fun j => allIndices (fun k =>
-      allIndices (fun l => decide (p i j k l))))) = true) :
-    ∀ i j k l, p i j k l :=
-  fun i j k l => of_decide_eq_true (all_at (all_at (all_at (all_at h i) j) k) l)
-
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
-theorem wedge_table : wedge = dense wedgeTerms := by
-  funext i j k
-  exact check₃ (fun i j k => wedge i j k = dense wedgeTerms i j k) (by decide +kernel) i j k
-
-set_option maxRecDepth 4096 in
-theorem bracket_table : bigBracket = dense bracketTerms := by
-  funext i j k
-  exact check₃ (fun i j k => bigBracket i j k = dense bracketTerms i j k)
-    (by decide +kernel) i j k
-
-set_option maxRecDepth 4096 in
-theorem wedge_degree : ∀ i j k : Index,
-    degree k ≠ degree i + degree j - 0 → wedge i j k = 0 := by
-  rw [wedge_table]
-  exact check₃ _ (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-theorem bracket_degree : ∀ i j k : Index,
-    degree k ≠ degree i + degree j - 2 → bigBracket i j k = 0 := by
-  rw [bracket_table]
-  exact check₃ _ (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-theorem comm_coeff : ∀ i j k : Index,
-    wedge i j k = degreeSign i j * wedge j i k := by
-  rw [wedge_table]
-  exact check₃ _ (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-theorem skew_coeff : ∀ i j k : Index,
-    bigBracket i j k = -(degreeSign i j * bigBracket j i k) := by
-  rw [bracket_table]
-  exact check₃ _ (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-theorem assoc_coeff : ∀ i j k l : Index,
-    leftCoeff wedge wedge i j k l = rightCoeff wedge wedge i j k l := by
-  rw [wedge_table]
-  simp only [left_dense, right_dense]
-  exact check₄ _ (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-theorem jacobi_coeff : ∀ i j k l : Index,
-    rightCoeff bigBracket bigBracket i j k l =
-      leftCoeff bigBracket bigBracket i j k l +
-        degreeSign i j * rightCoeff bigBracket bigBracket j i k l := by
-  rw [bracket_table]
-  simp only [left_dense, right_dense]
-  exact check₄ _ (by decide +kernel)
-
-set_option maxRecDepth 4096 in
-theorem leibniz_coeff : ∀ i j k l : Index,
-    rightCoeff bigBracket wedge i j k l =
-      leftCoeff wedge bigBracket i j k l +
-        degreeSign i j * rightCoeff wedge bigBracket j i k l := by
-  rw [wedge_table, bracket_table]
-  simp only [left_dense, right_dense]
-  exact check₄ _ (by decide +kernel)
-
-abbrev mul := tableMap wedge
-abbrev br := tableMap bigBracket
-
-theorem comm {p q : ℤ} {x y : Cochains}
-    (hx : Homogeneous p x) (hy : Homogeneous q y) :
-    mul x y = koszulSign p q • mul y x := by
-  rw [expand₂ mul x y, expand₂ mul y x, extend₂_swap _ x y, extend₂_smul]
-  apply extend₂_homogeneous hx hy
-  intro i j hi hj
+lemma sign0 {p q : ℤ} {x y : Cochains} (hx : Homogeneous p x) (hy : Homogeneous q y) :
+    koszulSign p q • w y x = w y x := by
+  apply signed hx hy
+  intro a c d e f g h l
   funext k
-  simp only [Pi.smul_apply, smul_eq_mul, mul, tableMap_basis]
-  rw [comm_coeff i j k, Int.cast_mul, degreeSign_cast, hi, hj]
+  fin_cases k <;> simp [w, a, c, d, e, f, g, h, l]
 
-theorem skew {p q : ℤ} {x y : Cochains}
-    (hx : Homogeneous p x) (hy : Homogeneous q y) :
-    br x y = -(koszulSign p q • br y x) := by
-  rw [expand₂ br x y, expand₂ br y x, extend₂_swap _ x y, extend₂_smul, extend₂_neg]
-  apply extend₂_homogeneous hx hy
-  intro i j hi hj
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+lemma sign1 {p q : ℤ} {x y : Cochains} (hx : Homogeneous p x) (hy : Homogeneous q y) :
+    koszulSign p q • b y x = b y x := by
+  apply signed hx hy
+  intro a c d e f g h l
   funext k
-  simp only [Pi.neg_apply, Pi.smul_apply, smul_eq_mul, br, tableMap_basis]
-  rw [skew_coeff i j k, Int.cast_neg, Int.cast_mul, degreeSign_cast, hi, hj]
+  fin_cases k <;> simp [b, a, c, d, e, f, g, h, l]
 
-theorem assoc (x y z : Cochains) : mul (mul x y) z = mul x (mul y z) := by
-  rw [expand_left mul mul x y z, expand_right mul mul x y z]
-  congr 1
-  funext i j k l
-  simp only [mul, left_apply, right_apply, assoc_coeff]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+lemma sign2 {p q : ℤ} {x y : Cochains} (hx : Homogeneous p x) (hy : Homogeneous q y) (z : Cochains) :
+    koszulSign p q • b y (b x z) = b y (b x z) := by
+  apply signed hx hy
+  intro a c d e f g h l
+  funext k
+  fin_cases k <;> simp [b, a, c, d, e, f, g, h, l]
 
-theorem jacobi {p q : ℤ} {x y z : Cochains}
-    (hx : Homogeneous p x) (hy : Homogeneous q y) :
-    br x (br y z) = br (br x y) z + koszulSign p q • br y (br x z) := by
-  rw [expand_right br br x y z, expand_left br br x y z, expand_right br br y x z,
-    extend₃_swap _ x y z, extend₃_smul, extend₃_add]
-  apply extend₃_homogeneous z hx hy
-  intro i j k hi hj
-  funext l
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, br, left_apply, right_apply]
-  rw [jacobi_coeff i j k l, Int.cast_add, Int.cast_mul, degreeSign_cast, hi, hj]
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+lemma sign3 {p q : ℤ} {x y : Cochains} (hx : Homogeneous p x) (hy : Homogeneous q y) (z : Cochains) :
+    koszulSign p q • w y (b x z) = w y (b x z) := by
+  apply signed hx hy
+  intro a c d e f g h l
+  funext k
+  fin_cases k <;> simp [w, b, a, c, d, e, f, g, h, l]
 
-theorem leibniz {p q : ℤ} {x y z : Cochains}
-    (hx : Homogeneous p x) (hy : Homogeneous q y) :
-    br x (mul y z) = mul (br x y) z + koszulSign p q • mul y (br x z) := by
-  rw [expand_right br mul x y z, expand_left mul br x y z, expand_right mul br y x z,
-    extend₃_swap _ x y z, extend₃_smul, extend₃_add]
-  apply extend₃_homogeneous z hx hy
-  intro i j k hi hj
-  funext l
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, br, mul, left_apply, right_apply]
-  rw [leibniz_coeff i j k l, Int.cast_add, Int.cast_mul, degreeSign_cast, hi, hj]
+end BigBracket
 
-def onCohomology (f : Operation) : Cohomology →ₗ[ℚ] Cohomology →ₗ[ℚ] Cohomology :=
-  LinearMap.mk₂ ℚ (fun x y => coordinates.symm (f (coordinates x) (coordinates y)))
-    (by intros; simp)
-    (by intros; simp)
-    (by intros; simp)
-    (by intros; simp)
+open BigBracket
 
-@[simp]
-theorem coordinates_on (f : Operation) (x y : Cohomology) :
-    coordinates (onCohomology f x y) = f (coordinates x) (coordinates y) := by
-  simp [onCohomology]
-
-theorem cohomology_laws : IsThreeGerstenhaber (onCohomology mul) (onCohomology br) := by
-  constructor
-  · intro p q x y hx hy
-    simpa using map_degree wedge_degree hx hy
-  · intro p q x y hx hy
-    simpa using map_degree bracket_degree hx hy
-  · intro p q x y hx hy
-    apply coordinates.injective
-    simpa using comm hx hy
-  · intro x y z
-    apply coordinates.injective
-    simpa using assoc (coordinates x) (coordinates y) (coordinates z)
-  · intro p q x y hx hy
-    apply coordinates.injective
-    simpa using skew hx hy
-  · intro p q r x y z hx hy _
-    apply coordinates.injective
-    simpa using jacobi (z := coordinates z) hx hy
-  · intro p q r x y z hx hy _
-    apply coordinates.injective
-    simpa using leibniz (z := coordinates z) hx hy
-
-theorem nonzero_on (t : Table) (i j k : Index) (h : t i j k ≠ 0) :
-    ∃ x y, onCohomology (tableMap t) x y ≠ 0 := by
-  refine ⟨coordinates.symm (basisVector i), coordinates.symm (basisVector j), ?_⟩
-  intro hz
-  have he := congrArg (fun x : Cohomology => coordinates x k) hz
-  exact h (by exact_mod_cast (show (t i j k : ℚ) = 0 by simpa using he))
-
-end OMA.P_mo_281070
-
-open OMA.P_mo_281070 in
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
 theorem OMA.solution : type_of% @OMA.S_mo_281070.main := by
-  refine ⟨onCohomology mul, onCohomology br, cohomology_laws, ?_, ?_, ?_, ?_⟩
-  · intro x y
-    rw [coordinates_on]
-    rfl
-  · intro x y
-    rw [coordinates_on]
-    rfl
-  · exact nonzero_on wedge 0 4 8 (by decide)
-  · exact nonzero_on bigBracket 0 1 1 (by decide)
+  refine ⟨op wedgeCoeff, op bracketCoeff, ?_, coord _, coord _, ?_, ?_⟩
+  · constructor
+    · intro p q x y hx hy
+      rw [coord]
+      simpa only [sub_zero] using graded wedgeCoeff 0 (by decide +kernel) hx hy
+    · intro p q x y hx hy
+      rw [coord]
+      apply graded bracketCoeff 2 _ hx hy
+      simp only [bracketCoeff, Fin.sum_univ_two]
+      decide +kernel
+    · intro p q x y hx hy
+      apply coordinates.injective
+      simp only [coord, evalW, map_smul, sign0 hx hy]
+      funext k
+      fin_cases k <;> simp [w] <;> ring
+    · intro x y z
+      apply coordinates.injective
+      simp only [coord, evalW]
+      funext k
+      fin_cases k <;> simp [w]
+    · intro p q x y hx hy
+      apply coordinates.injective
+      simp only [coord, evalB, map_neg, map_smul, sign1 hx hy]
+      funext k
+      fin_cases k <;> simp [b] <;> ring
+    · intro p q r x y z hx hy _
+      apply coordinates.injective
+      simp only [coord, evalB, map_add, map_smul, sign2 hx hy]
+      funext k
+      fin_cases k <;> simp [b] <;> ring
+    · intro p q r x y z hx hy _
+      apply coordinates.injective
+      simp only [coord, evalB, evalW, map_add, map_smul, sign3 hx hy]
+      funext k
+      fin_cases k <;> simp [w, b] <;> ring
+  · refine ⟨coordinates.symm ![1,0,0,0,0,0,0,0,0],
+      coordinates.symm ![0,0,0,0,1,0,0,0,0], ?_⟩
+    intro h
+    have e := congrArg (fun t => coordinates t 8) h
+    norm_num [coord, evalW, w] at e
+    change -(1 : ℚ) = 0 at e
+    norm_num at e
+  · refine ⟨coordinates.symm ![1,0,0,0,0,0,0,0,0],
+      coordinates.symm ![0,1,0,0,0,0,0,0,0], ?_⟩
+    intro h
+    have e := congrArg (fun t => coordinates t 1) h
+    norm_num [coord, evalB, b] at e
+    change -(1 : ℚ) + 0 = 0 at e
+    norm_num at e

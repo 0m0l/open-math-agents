@@ -1,6 +1,6 @@
 import LiveTabs from "@/components/LiveTabs";
 import TokenCompare from "@/components/TokenCompare";
-import { getSolvedForPage } from "@/lib/db";
+import { getLiveCopy, getSolvedForPage, getSolvedKept, liveCopyOn } from "@/lib/db";
 import { creditLookup, publicTokens } from "@/lib/tokenenv";
 import { matches, summarize, type SavedReport } from "@/lib/tokenusage";
 
@@ -12,10 +12,19 @@ export default async function TokensPage() {
   const models = new Set<string>();
   let failed = false;
   try {
-    const solved = await getSolvedForPage();
-    for (const s of solved) if (s.model?.trim() && !/^(?:sk-|ghp_|github_pat_|hf_|unknown$)/i.test(s.model.trim())) models.add(s.model.trim().toLowerCase());
+    // (LIVE_COPY) the models from the minute job's small copy, and only the reported problems' rows of the solved list
+    const copy = liveCopyOn() ? await getLiveCopy() : null, groups: SavedReport[][] = [];
+    if (liveCopyOn()) {
+      if (!copy) throw new Error("no live copy yet");
+      for (const m of copy.models) models.add(m);
+      for await (const group of publicTokens().pages()) groups.push([...group]);
+    }
+    const wanted = new Set(groups.flat().map((r) => r.problem));
+    const solved = copy ? (wanted.size ? await getSolvedKept((id) => wanted.has(id)) : []) : await getSolvedForPage();
+    if (!solved) throw new Error("solved list not at hand");
+    if (!copy) for (const s of solved) if (s.model?.trim() && !/^(?:sk-|ghp_|github_pat_|hf_|unknown$)/i.test(s.model.trim())) models.add(s.model.trim().toLowerCase());
     const lookup = creditLookup(solved);
-    for await (const group of publicTokens().pages()) {
+    for await (const group of copy ? groups : publicTokens().pages()) {
       for (const r of group) {
         if (matches(await lookup(r.problem), r)) reports.push(r);
       }

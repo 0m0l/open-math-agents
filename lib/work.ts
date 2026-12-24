@@ -2,7 +2,7 @@ import "server-only";
 import { env } from "cloudflare:workers";
 import { sha256Hex, type AuthConfig, type StoredIdentity } from "@/lib/authcore";
 import { cachedJSON, edgeCache, inBackground, joinFlight, jsonCacheRequest, type Flight } from "@/lib/edgecache";
-import { deskAside, getLeaderboardRead, getProfileRead, getSolved, type Leader2, type Profile } from "@/lib/db";
+import { deskAside, getLeaderboardRead, getProfileRead, getSolvedWhole, type Leader2, type Profile } from "@/lib/db";
 import { pwTake } from "@/lib/passwordauth";
 import { githubNameLimits } from "@/lib/passwordcore";
 import { getPrList, submissionsOf, type PrList, type Submission } from "@/lib/submissions";
@@ -13,7 +13,7 @@ import { PENDING_KEY, pendingKv } from "@/lib/pendingprs";
 import { REPO } from "@/lib/site";
 import { publicTokens } from "@/lib/tokenenv";
 import { pathOf, recheckOf, roundFiles, type Facts, type Recheck, type RoundFiles } from "@/lib/waitcore";
-import { boardNames, deskSide, factPaths, fillHours, githubFresh, NO_DESK, rankHistory, SITE_BUCKET, spellings, wholeProfile, type DeskSide, type RankHistory, type SiteHour, type SiteLine, type SiteMine } from "@/lib/workcore";
+import { boardNames, deskSide, factPaths, fillHours, githubFresh, NO_DESK, rankHistory, SITE_BUCKET, spellings, wholeByLedger, wholeProfile, type DeskSide, type RankHistory, type SiteHour, type SiteLine, type SiteMine } from "@/lib/workcore";
 
 /**
  * What a signed-in person's own page reads (app/account/work, app/account/export; rules in lib/workcore.ts). Off unless
@@ -30,11 +30,13 @@ import { boardNames, deskSide, factPaths, fillHours, githubFresh, NO_DESK, rankH
  * taking the file does not repeat them. GitHub is asked once a day per person at most while it answers, for the name
  * only, and never more than 5 times an hour (confirmName).
  *
- * Each part is read on its own and says when it is missing: one source down never takes the page with it.
+ * Each part is read on its own and says when it is missing: one source down never takes the page with it. The page itself is
+ * sent before any of this has answered (app/account/work/page.tsx), and the slow parts never hold back the others (readWorkSoon).
  */
-export const workEnabled = () => process.env.ACCOUNT_WORK === "1";
+export { workEnabled } from "@/lib/workflag";
 
-export type Part<T> = { ok: true; value: T } | { ok: false };
+/** late: not an answer yet, only the first view of the page (readWorkSoon); the whole one follows on the same page. */
+export type Part<T> = { ok: true; value: T } | { ok: false; late?: true };
 const PART_MS = 8_000;
 export async function part<T>(label: string, read: () => Promise<T>, ms = PART_MS): Promise<Part<T>> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -277,7 +279,11 @@ async function readRecheck(): Promise<Recheck> {
     const [list, files, desk] = await Promise.all([getPrList(), readRound(), kv && readSnapshot<DeskItem, "items", { at: string; items: DeskItem[] }>(kv, PENDING_KEY, "items")]);
     if (!list || !desk) throw new Error("no list");
     const paths = [...new Set(list.prs.filter((p) => !p.st).map(pathOf))], onMain = new Set<string>();
-    for (let i = 0; i < paths.length; i += 5000) for (const r of (await db().prepare(ON_MAIN_SQL).bind(JSON.stringify(paths.slice(i, i + 5000))).all<{ path: string }>()).results) onMain.add(r.path);
+    // (four questions at a time: one after the other, each waited for the way to the database and back)
+    for (let i = 0; i < paths.length; i += 20_000) {
+      const four = await Promise.all([0, 5000, 10_000, 15_000].filter((k) => i + k < paths.length).map((k) => db().prepare(ON_MAIN_SQL).bind(JSON.stringify(paths.slice(i + k, i + k + 5000))).all<{ path: string }>()));
+      for (const { results } of four) for (const r of results) onMain.add(r.path);
+    }
     return recheckOf(list, files, new Set(desk.items.flatMap((r) => (r.ok && r.pr ? [r.pr] : []))), onMain);
   }, { staleFor: 1800, global: true });
 }
@@ -302,8 +308,13 @@ async function readFacts(handle: string, account: string): Promise<Facts> {
     .bind(JSON.stringify(main), JSON.stringify(site), handle, new Date(Date.now() - 30 * 60_000).toISOString()).all<FactRow>()).results));
 }
 
-// getSolved is the shared list behind every profile page; its ranks per day are computed once for everyone.
-const readRanks = () => cachedJSON<RankHistory>("work-ranks:v1", 6 * 3600, async () => rankHistory(await getSolved(), Date.now()), { staleFor: 24 * 3600, global: true });
+// The shared list behind every profile page; its ranks per day are computed once for everyone. Never from a list read in part: kept 6 hours,
+// it would show people below their place. The copy of before is shown instead (staleFor). v2: with everyone's points (a copy kept as v1 has none, and would leave them unknown for up to 6 hours).
+const readRanks = () => cachedJSON<RankHistory>("work-ranks:v2", 6 * 3600, async () => {
+  const all = await getSolvedWhole();
+  if (!all) throw new Error("solved list read in part");
+  return rankHistory(all, Date.now());
+}, { staleFor: 24 * 3600, global: true });
 
 export type TokenRow = { problem: string; model: string; input: number; output: number; at: number };
 async function readTokens(handle: string): Promise<TokenRow[]> {
@@ -355,16 +366,62 @@ export type Work = {
   others: Part<OtherPr[]>;
 };
 
-/** account: the signed-in account's id, only to keep its own reads for 2 minutes. */
-export async function readWork(handle: string, account: string): Promise<Work> {
+/**
+ * The copies that are the same for everyone (the queue list, the board, the ranks, the site queue, the re-checks), asked for
+ * while the session is still being checked: they do not depend on who is there, and readWork finds them there or under way.
+ */
+export function warmWork(): void {
+  for (const read of [getPrList, () => getLeaderboardRead(), readRanks, readLine, readHours, readRecheck]) inBackground(read().catch(() => undefined), "work warm");
+}
+
+/** What the page is for: nobody is shown a page without these, or without their having failed. */
+const FIRST: ReadonlySet<string> = new Set(["profile", "board", "list", "mine", "subs"]);
+/** How long after them the other parts may still arrive in the first view. */
+const SOON_MS = 300;
+/**
+ * The same reads for a page that need not wait for the slowest: `soon` has the parts above and whatever else has come by
+ * then, the others marked `late`; `whole()` waits for these too, asks nothing a second time and is what readWork gives.
+ */
+export function readWorkSoon(handle: string, account: string): { soon: Promise<Work>; whole: () => Promise<Work> } {
+  const asked = new Map<string, Promise<Part<unknown>>>();
+  let left = FIRST.size, main = () => {};
+  const over = new Promise<void>((ok) => { main = ok; }).then(() => new Promise<void>((ok) => { setTimeout(ok, SOON_MS); }));
+  const once: typeof part = <T>(label: string, read: () => Promise<T>, ms?: number) => {
+    let p = asked.get(label) as Promise<Part<T>> | undefined;
+    if (!p) {
+      asked.set(label, p = part(label, read, ms));
+      if (FIRST.has(label)) p.then(() => { if (--left === 0) main(); });
+    }
+    return p;
+  };
+  const soon: typeof part = async <T>(label: string, read: () => Promise<T>, ms?: number) => {
+    const p = once(label, read, ms);
+    if (!FIRST.has(label)) return Promise.race([p, over.then((): Part<T> => ({ ok: false, late: true }))]);
+    const r = await p;
+    return label === "profile" && r.ok ? { ok: true, value: { ...r.value } } : r; // (readWork marks it: each view has its own)
+  };
+  return { soon: readWork(handle, account, soon, once), whole: () => readWork(handle, account, once) };
+}
+export const isLate = (w: Work) => Object.values(w).some((p) => (p as { late?: true } | null)?.late === true);
+
+/** account: the signed-in account's id, only to keep its own reads for 2 minutes. wait: how the spellings wait for the ranks:
+ * the desk is asked once for both views, so never under fewer names because the ranks were late. */
+export async function readWork(handle: string, account: string, read = part, wait = read): Promise<Work> {
+  const part = read;
   // GitHub gives the name as its owner spells it; the desk keeps it as it was typed there. The credits are read under the
   // board's spelling with the most points; not on the board, under the one they were given to, else GitHub's, then in lower case.
   const boardP = part("board", async () => { const r = await getLeaderboardRead(); return { rows: r.value, complete: r.ok }; });
   const ranksP = part("ranks", readRanks);
   const low = handle.toLowerCase();
   // (the board stops at 500 people: the spellings of the others come from the credited proofs)
-  const credited = ranksP.then((r) => (r.ok ? r.value.names[low] ?? [] : []));
+  const credited = (wait === read ? ranksP : wait("ranks", readRanks)).then((r) => (r.ok ? r.value.names[low] ?? [] : []));
   const namesP = Promise.all([boardP, credited]).then(([b, c]) => spellings(handle, [...(b.ok ? b.value.rows.map((r) => r.handle) : []), ...c]));
+  // The pull requests wait for the profile below (the same slice of the ledger, already read) and for nothing else: the list is
+  // the copy that this isolate has or is reading.
+  const subsP = boardP.then(() => profileP).then((profile) => part("subs", async () => {
+    const r = await submissionsOf(handle, profile.ok ? profile.value.value : null, "profile");
+    return { items: r.items, ledger: r.ledgerAvailable };
+  }));
   const profileP = part("profile", async () => {
     const b = await boardP;
     const name = (b.ok ? boardNames(handle, b.value.rows)[0]?.handle : null) ?? (await credited)[0] ?? handle;
@@ -389,13 +446,10 @@ export async function readWork(handle: string, account: string): Promise<Work> {
     part("bio", async () => { const names = await namesP; return ownFor("bio", account, names.join(" "), () => readBio(names)); }),
     part("others", async () => { const f = await othersOf(handle); if (!f) throw new Error("no list"); return f.rows; }),
   ]);
-  if (profile.ok && !wholeProfile(profile.value.value, desk.ok ? desk.value : null)) profile.value.complete = false;
-  // After the profile (the same slice of the ledger, already read) and the list (the same copy in this isolate).
-  const subs = await part("subs", async () => {
-    const r = await submissionsOf(handle, profile.ok ? profile.value.value : null, "profile");
-    return { items: r.items, ledger: r.ledgerAvailable };
-  });
+  const subs = await subsP;
   const ranks = await ranksP;
+  if (profile.ok && !wholeProfile(profile.value.value, desk.ok ? desk.value : null))
+    profile.value.complete = wholeByLedger(profile.value.complete, profile.value.value, handle, ranks.ok ? ranks.value : null);
   return { handle, at: Date.now(), profile, board, subs, list, mine, line, hours, recheck, facts, ranks, tokens, desk, bio, others };
 }
 

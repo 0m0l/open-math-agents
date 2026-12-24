@@ -1,219 +1,159 @@
 import OMAStatements.S_mo_234486
 import Mathlib
 
-namespace OMA.W2658
 open OMA.S_mo_234486
 
-universe u v
+namespace OMA.P_mo_234486
 
-variable {K : Type u} {A : Type v} [Field K] [CharZero K] [Ring A] [Algebra K A]
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
-theorem conj_mul (U V : A) (hVU : V * U = 1) (X Y : A) :
-    U * X * V * (U * Y * V) = U * (X * Y) * V := by
-  calc U * X * V * (U * Y * V) = U * X * (V * U) * Y * V := by noncomm_ring
-    _ = U * (X * Y) * V := by rw [hVU]; noncomm_ring
+lemma conj_mul (U V : A) (h : V * U = 1) (X Y : A) :
+    (U * X * V) * (U * Y * V) = U * (X * Y) * V := by
+  simp only [mul_assoc]
+  rw [← mul_assoc V U, h, one_mul]
 
-theorem p1 (U V : A) (hUV : U * V = 1) (hVU : V * U = 1) :
-    (∀ X Y : A, lieBr (U * X * V) (U * Y * V) = U * lieBr X Y * V) ∧
-        Function.Bijective (fun X : A => U * X * V) := by
-  constructor
-  · intro X Y
-    unfold lieBr
-    rw [conj_mul U V hVU, conj_mul U V hVU, mul_sub, sub_mul]
-  · rw [Function.bijective_iff_has_inverse]
-    refine ⟨fun X => V * X * U, fun X => ?_, fun X => ?_⟩
-    · show V * (U * X * V) * U = X
-      calc V * (U * X * V) * U = (V * U) * X * (V * U) := by noncomm_ring
-        _ = X := by rw [hVU]; simp
-    · show U * (V * X * U) * V = X
-      calc U * (V * X * U) * V = (U * V) * X * (U * V) := by noncomm_ring
-        _ = X := by rw [hUV]; simp
+lemma conj_cancel (U V : A) (h : V * U = 1) (X : A) :
+    V * (U * X * V) * U = X := by
+  simp only [mul_assoc]
+  rw [← mul_assoc V U, h, one_mul, mul_one]
 
-include K in
-theorem p2 (τ : A →+ A) (h : ∀ X Y : A, τ (X * Y) = τ Y * τ X) (h1 : τ 1 = 1)
-    (hb : Function.Bijective τ) :
-    (∀ X Y : A, lieBr (-τ X) (-τ Y) = -τ (lieBr X Y)) ∧
-        Function.Bijective (fun X : A => -τ X) ∧
-        (Nontrivial A → -τ 1 ≠ (1 : A)) := by
-  refine ⟨fun X Y => ?_, ?_, ?_⟩
-  · unfold lieBr
-    rw [map_sub, h, h]
-    noncomm_ring
-  · exact (neg_involutive.bijective).comp hb
-  · intro hn hc
-    rw [h1] at hc
-    have h2 : algebraMap K A 2 = algebraMap K A 0 := by
-      rw [map_zero, map_ofNat]
-      have : (2 : A) = 1 - (-1) := by rw [sub_neg_eq_add]; exact one_add_one_eq_two.symm
-      rw [this, hc]; simp
-    have := (algebraMap K A).injective h2
-    norm_num at this
+lemma twist_comp (f g : A →ₗ[K] K) (X : A) :
+    centralTwist f (centralTwist g X) =
+      centralTwist (f + g + f 1 • g) X := by
+  simp only [centralTwist, LinearMap.add_apply, LinearMap.smul_apply,
+    map_add, map_smul, smul_eq_mul, add_smul]
+  rw [mul_comm (g X) (f 1)]
+  abel
 
-theorem comp_twist (l1 l2 : A →ₗ[K] K) (X : A) :
-    centralTwist l1 (centralTwist l2 X) = centralTwist (l1 + l2 + l1 1 • l2) X := by
-  simp only [centralTwist, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-    smul_eq_mul]
-  module
-
-theorem twist_zero (l : A →ₗ[K] K) (X : A) (h : l X = 0) : centralTwist l X = X := by
-  simp [centralTwist, h]
-
-theorem p3 (lam : A →ₗ[K] K) (h : ∀ X Y : A, lam (lieBr X Y) = 0) (h1 : 1 + lam 1 ≠ 0) :
-    (∀ X Y : A,
-          lieBr (centralTwist lam X) (centralTwist lam Y) =
-            centralTwist lam (lieBr X Y)) ∧
-        (∀ X : A,
-          centralTwist (-(1 + lam 1)⁻¹ • lam) (centralTwist lam X) = X ∧
-          centralTwist lam (centralTwist (-(1 + lam 1)⁻¹ • lam) X) = X) ∧
-        Function.Bijective (centralTwist lam) := by
-  have hinv : ∀ X : A,
-          centralTwist (-(1 + lam 1)⁻¹ • lam) (centralTwist lam X) = X ∧
-          centralTwist lam (centralTwist (-(1 + lam 1)⁻¹ • lam) X) = X := by
+lemma twist_valid (f : A →ₗ[K] K) (hf : ∀ X Y, f (lieBr X Y) = 0)
+    (hn : 1 + f 1 ≠ 0) :
+    (∀ X Y, lieBr (centralTwist f X) (centralTwist f Y) =
+      centralTwist f (lieBr X Y)) ∧
+    (∀ X, centralTwist (-(1 + f 1)⁻¹ • f) (centralTwist f X) = X ∧
+      centralTwist f (centralTwist (-(1 + f 1)⁻¹ • f) X) = X) ∧
+    Function.Bijective (centralTwist f) := by
+  let a : K := -(1 + f 1)⁻¹
+  let g : A →ₗ[K] K := a • f
+  have hgf : g + f + g 1 • f = 0 := by
+    apply LinearMap.ext
     intro X
-    constructor
-    · rw [comp_twist]
-      apply twist_zero
-      simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
-      field_simp
-      ring
-    · rw [comp_twist]
-      apply twist_zero
-      simp only [LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
-      field_simp
-      ring
-  refine ⟨fun X Y => ?_, hinv, ?_⟩
-  · rw [twist_zero lam _ (h X Y)]
-    simp only [centralTwist, lieBr, mul_add, add_mul, smul_mul_assoc, mul_smul_comm, one_mul,
-      mul_one]
-    module
-  · rw [Function.bijective_iff_has_inverse]
-    exact ⟨centralTwist (-(1 + lam 1)⁻¹ • lam), fun X => (hinv X).1, fun X => (hinv X).2⟩
+    simp only [g, a, LinearMap.add_apply, LinearMap.smul_apply,
+      LinearMap.zero_apply, smul_eq_mul]
+    field_simp <;> ring
+  have hfg : f + g + f 1 • g = 0 := by
+    apply LinearMap.ext
+    intro X
+    simp only [g, a, LinearMap.add_apply, LinearMap.smul_apply,
+      LinearMap.zero_apply, smul_eq_mul]
+    field_simp <;> ring
+  have hl (X : A) : centralTwist g (centralTwist f X) = X := by
+    rw [twist_comp, hgf]
+    simp [centralTwist]
+  have hr (X : A) : centralTwist f (centralTwist g X) = X := by
+    rw [twist_comp, hfg]
+    simp [centralTwist]
+  refine ⟨?_, fun X => ⟨hl X, hr X⟩, Function.bijective_iff_has_inverse.mpr
+    ⟨centralTwist g, hl, hr⟩⟩
+  intro X Y
+  simp only [centralTwist, hf, zero_smul, add_zero]
+  simp only [lieBr, add_mul, mul_add, Algebra.smul_mul_assoc,
+    Algebra.mul_smul_comm, one_mul, mul_one, smul_add, smul_smul]
+  rw [mul_comm (f X) (f Y)]
+  abel
 
-theorem p5 (hfull : ∀ a : A, ∃ l : List (A × A), a = (l.map fun p => lieBr p.1 p.2).sum)
-    (lam : A →ₗ[K] K) (h : ∀ X Y : A, lam (lieBr X Y) = 0) :
-    lam = 0 ∧ ∀ X : A, centralTwist lam X = X := by
-  have hl : ∀ l : List (A × A), lam ((l.map fun p => lieBr p.1 p.2).sum) = 0 := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons p l ih => simp [h, ih]
-  have h0 : lam = 0 := by
-    ext a
-    obtain ⟨l, rfl⟩ := hfull a
-    simpa using hl l
-  exact ⟨h0, fun X => twist_zero lam X (by rw [h0]; rfl)⟩
+open Matrix
 
-theorem p6 (σ : A →+ A) (h : ∀ X Y : A, σ (X * Y) = σ Y * σ X) :
-    (∀ X Y : A, σ X = -X → σ Y = -Y → σ (lieBr X Y) = -lieBr X Y) ∧
-        (∀ U V X : A, σ U = V → σ V = U → σ X = -X → σ (U * X * V) = -(U * X * V)) := by
-  constructor
-  · intro X Y hX hY
-    unfold lieBr
-    rw [map_sub, h, h, hX, hY]
-    noncomm_ring
-  · intro U V X hU hV hX
-    rw [h, h, hU, hV, hX]
-    noncomm_ring
-
-theorem tt_eq {n : ℕ} (c : K) (X : Matrix (Fin n) (Fin n) K) :
-    traceTwist c X = centralTwist (c • Matrix.traceLinearMap (Fin n) K K) X := by
-  simp [traceTwist, centralTwist]
-
-theorem q1 (n : ℕ) (hn : 2 ≤ n) (c : K) (hc : 1 + (n : K) * c ≠ 0) :
-    (∀ X Y : Matrix (Fin n) (Fin n) K,
-          lieBr (traceTwist c X) (traceTwist c Y) = traceTwist c (lieBr X Y)) ∧
-        Function.Bijective (traceTwist c (n := n)) ∧
-        ((∀ X : Matrix (Fin n) (Fin n) K, traceTwist c X = X) ↔ c = 0) := by
-  have hfun : (traceTwist c (n := n)) =
-      centralTwist (c • Matrix.traceLinearMap (Fin n) K K) := funext (tt_eq c)
-  have hb : ∀ X Y : Matrix (Fin n) (Fin n) K,
-      (c • Matrix.traceLinearMap (Fin n) K K) (lieBr X Y) = 0 := by
-    intro X Y
-    simp [lieBr, Matrix.trace_sub, Matrix.trace_mul_comm X Y]
-  have h1 : 1 + (c • Matrix.traceLinearMap (Fin n) K K) 1 ≠ 0 := by
-    simp only [LinearMap.smul_apply, Matrix.traceLinearMap_apply, Matrix.trace_one,
-      Fintype.card_fin, smul_eq_mul]
-    rwa [mul_comm]
-  obtain ⟨a, _, b⟩ := p3 (c • Matrix.traceLinearMap (Fin n) K K) hb h1
-  refine ⟨?_, ?_, ?_⟩
-  · rw [hfun]; exact a
-  · rw [hfun]; exact b
-  · constructor
-    · intro h
-      obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-      have h2 := congrFun (congrFun (h 1) 0) 0
-      simp only [traceTwist, Matrix.trace_one, Fintype.card_fin, Matrix.add_apply,
-        Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at h2
-      have h3 : c * ((m + 2 : ℕ) : K) = 0 := by linear_combination h2
-      rcases mul_eq_zero.mp h3 with h4 | h4
-      · exact h4
-      · exact absurd h4 (Nat.cast_ne_zero.mpr (by omega))
-    · intro h X
-      simp [traceTwist, h]
-
-theorem q2 : ∃ U V : Matrix (Fin 2) (Fin 2) K,
-        U * V = 1 ∧ V * U = 1 ∧
-        ∀ X : Matrix (Fin 2) (Fin 2) K,
-          -X.transpose = traceTwist (-1 : K) (U * X * V) := by
+lemma transpose_two :
+    ∃ U V : Matrix (Fin 2) (Fin 2) K, U * V = 1 ∧ V * U = 1 ∧
+      ∀ X, -X.transpose = traceTwist (-1 : K) (U * X * V) := by
   refine ⟨!![0, 1; -1, 0], !![0, -1; 1, 0], ?_, ?_, ?_⟩
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]
   · intro X
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [traceTwist, Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace, Matrix.vecMul, dotProduct] 
+      simp only [traceTwist, Matrix.trace_fin_two, Matrix.add_apply, Matrix.smul_apply,
+        Matrix.neg_apply, Matrix.transpose_apply, Matrix.mul_apply, Fin.sum_univ_two] <;>
+      simp [Matrix.one_apply] <;> ring
 
-theorem q3 (n : ℕ) (hn : 3 ≤ n) (U V : Matrix (Fin n) (Fin n) K) (c : K)
-    (hUV : U * V = 1) (hVU : V * U = 1) :
-    ¬ (∀ X : Matrix (Fin n) (Fin n) K, -X.transpose = traceTwist c (U * X * V)) := by
-  intro h
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  set E : Matrix (Fin (m + 3)) (Fin (m + 3)) K := Matrix.single 0 0 1 with hE
-  have hEE : E * E = E := by simp [hE]
-  have hEt : E.transpose = E := by simp [hE]
-  have htrE : E.trace = 1 := by simp [hE]
-  have hP : (U * E * V) * (U * E * V) = U * E * V := by
-    rw [conj_mul U V hVU, hEE]
-  have htr : (U * E * V).trace = 1 := by
-    rw [Matrix.trace_mul_cycle, hVU, one_mul, htrE]
-  have hh := h E
-  rw [traceTwist, htr, hEt, mul_one] at hh
-  have hPe : U * E * V = -E - c • (1 : Matrix (Fin (m + 3)) (Fin (m + 3)) K) := by
-    rw [hh]; abel
-  have htr2 := htr
-  rw [hPe] at hP htr2
-  have e00 := congrFun (congrFun hP 0) 0
-  have e11 := congrFun (congrFun hP 1) 1
-  have hE00 : E 0 0 = 1 := by simp [hE]
-  have hE11 : E 1 1 = 0 := by simp [hE]
-  have hEE00 : (E * E) 0 0 = 1 := by rw [hEE, hE00]
-  have hEE11 : (E * E) 1 1 = 0 := by rw [hEE, hE11]
-  have expand : (-E - c • (1 : Matrix (Fin (m + 3)) (Fin (m + 3)) K)) *
-      (-E - c • (1 : Matrix (Fin (m + 3)) (Fin (m + 3)) K)) =
-      E * E + (2 * c) • E + (c * c) • (1 : Matrix (Fin (m + 3)) (Fin (m + 3)) K) := by
-    simp only [sub_mul, mul_sub, neg_mul, mul_neg, smul_mul_assoc, mul_smul_comm, one_mul,
-      mul_one]
-    module
-  rw [expand] at e00 e11
-  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.neg_apply, Matrix.smul_apply,
-    Matrix.one_apply_eq, hE00, hE11, hEE00, hEE11, smul_eq_mul] at e00 e11
-  simp only [Matrix.trace_sub, Matrix.trace_neg, Matrix.trace_smul, Matrix.trace_one, htrE,
-    Fintype.card_fin, smul_eq_mul] at htr2
-  have hc : c = -1 := by linear_combination (1/2 : K) * e00 - (1/2 : K) * e11
-  rw [hc] at htr2
-  have h4 : ((m + 3 : ℕ) : K) = ((2 : ℕ) : K) := by push_cast; push_cast at htr2; linear_combination htr2
-  have := Nat.cast_injective h4
-  omega
+lemma transpose_outer (n : ℕ) (hn : 3 ≤ n)
+    (U V : Matrix (Fin n) (Fin n) K) (c : K) (hu : U * V = 1)
+    (hv : V * U = 1)
+    (h : ∀ X : Matrix (Fin n) (Fin n) K, -X.transpose = traceTwist c (U * X * V)) :
+    False := by
+  let i : Fin n := ⟨0, by omega⟩
+  let j : Fin n := ⟨1, by omega⟩
+  let k : Fin n := ⟨2, by omega⟩
+  have hij : i ≠ j := by simp [i, j]
+  have hjk : j ≠ k := by simp [j, k]
+  have hik : i ≠ k := by simp [i, k]
+  let E (a b : Fin n) : Matrix (Fin n) (Fin n) K := Matrix.single a b 1
+  have he (a b : Fin n) (hab : a ≠ b) : U * E a b * V = -E b a := by
+    have ht : (U * E a b * V).trace = 0 := by
+      rw [Matrix.trace_mul_comm, ← mul_assoc, hv, one_mul]
+      exact Matrix.trace_single_eq_of_ne _ _ _ hab
+    simpa [E, traceTwist, ht, show (Matrix.single a b (1 : K)) = E a b from rfl] using
+      (h (E a b)).symm
+  have hm := conj_mul U V hv (E i j) (E j k)
+  have hp : E i j * E j k = E i k := by simp [E]
+  rw [he i j hij, he j k hjk, hp, he i k hik, neg_mul_neg,
+    Matrix.single_mul_single_of_ne 1 j i k hik 1] at hm
+  simpa [E] using congrArg (fun M : Matrix (Fin n) (Fin n) K => M k i) hm
 
-theorem aux : type_of% @OMA.S_mo_234486.main := by
-  refine ⟨?_, ?_⟩
+end OMA.P_mo_234486
+
+open OMA.P_mo_234486
+
+theorem OMA.solution : type_of% @OMA.S_mo_234486.main := by
+  constructor
   · intro K A _ _ _ _
-    exact ⟨p1, p2 (K := K), p3, comp_twist, p5, p6⟩
+    refine ⟨?_, ?_, twist_valid, twist_comp, ?_, ?_⟩
+    · intro U V hu hv
+      refine ⟨?_, Function.bijective_iff_has_inverse.mpr
+        ⟨fun X => V * X * U, conj_cancel U V hv, conj_cancel V U hu⟩⟩
+      intro X Y
+      simp only [lieBr, conj_mul U V hv, mul_sub, sub_mul]
+    · intro τ hmul h1 hb
+      refine ⟨?_, Function.Bijective.comp ⟨neg_injective, neg_surjective⟩ hb, ?_⟩
+      · intro X Y
+        simp [lieBr, hmul, neg_sub]
+      · intro hA h
+        letI := hA
+        have hm : algebraMap K A (-1) = algebraMap K A 1 := by simpa [h1] using h
+        have hk := (FaithfulSMul.algebraMap_injective K A) hm
+        norm_num at hk
+    · intro hs f hf
+      have hz : f = 0 := by
+        ext X
+        obtain ⟨l, rfl⟩ := hs X
+        induction l with
+        | nil => simp
+        | cons p l ih => simpa [hf] using ih
+      exact ⟨hz, by simp [hz, centralTwist]⟩
+    · intro σ hmul
+      constructor
+      · intro X Y hx hy
+        simp [lieBr, hmul, hx, hy, neg_sub]
+      · intro U V X hu hv hx
+        simp [hmul, hu, hv, hx, mul_assoc]
   · intro K _ _ n hn
-    exact ⟨q1 n hn, q2, q3 n⟩
-
-end OMA.W2658
-
-theorem OMA.solution : type_of% @OMA.S_mo_234486.main := OMA.W2658.aux
+    refine ⟨?_, transpose_two, transpose_outer n⟩
+    intro c hc
+    let f : Matrix (Fin n) (Fin n) K →ₗ[K] K := c • Matrix.traceLinearMap (Fin n) K K
+    have hf (X Y) : f (lieBr X Y) = 0 := by
+      simp [f, lieBr, Matrix.trace_sub, Matrix.trace_mul_comm X Y]
+    have h1 : 1 + f 1 ≠ 0 := by
+      simpa [f, Matrix.trace_one, mul_comm c] using hc
+    obtain ⟨hb, _, hj⟩ := twist_valid f hf h1
+    refine ⟨hb, hj, ?_⟩
+    constructor
+    · intro h
+      let i : Fin n := ⟨0, by omega⟩
+      have hi := congrArg (fun X : Matrix (Fin n) (Fin n) K => X i i)
+        (h (Matrix.single i i 1))
+      simp [traceTwist] at hi
+      exact hi
+    · rintro rfl X
+      simp [traceTwist]

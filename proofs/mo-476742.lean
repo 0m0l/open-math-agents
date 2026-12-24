@@ -1,397 +1,327 @@
 import OMAStatements.S_mo_476742
 import Mathlib.SetTheory.Ordinal.Principal
 
-open OMA.S_mo_476742 Ordinal Order
+namespace OMA.S_mo_476742.Helper
 
-namespace OMA.P_mo_476742
+open Ordinal Order
 
-theorem lt1 (x : Ordinal.{0}) : x < x + 1 := Order.lt_add_one_iff.2 le_rfl
+variable {α β γ ξ : Ordinal.{0}} {f g : Ordinal.{0} → SignSeq}
 
-theorem ss_ext {a b : SignSeq} (hl : a.len = b.len)
-    (hv : ∀ ξ (h1 : ξ < a.len) (h2 : ξ < b.len), a.val ξ h1 = b.val ξ h2) : a = b := by
-  cases a with
-  | mk la va =>
-    cases b with
-    | mk lb vb =>
-      simp only at hl
-      subst hl
-      congr
-      funext ξ h
-      exact hv ξ h h
+private lemma seq_ext {s t : SignSeq} (hl : s.len = t.len)
+    (hv : ∀ i (h : i < s.len) (k : i < t.len), s.val i h = t.val i k) : s = t := by
+  cases s with
+  | mk a v =>
+    cases t with
+    | mk b w =>
+      change a = b at hl
+      subst b
+      exact congrArg (SignSeq.mk a) (funext fun i => funext fun h => hv i h h)
 
-theorem val_congr2 {a b : SignSeq} (e : a = b) {x y : Ordinal.{0}} (exy : x = y)
-    (h1 : x < a.len) (h2 : y < b.len) : a.val x h1 = b.val y h2 := by
-  subst e; subst exy; rfl
+private lemma fixed {s : SignSeq} (h : s.len ≤ α) : trunc α s = s :=
+  seq_ext (min_eq_right h) (fun _ _ _ => rfl)
 
-theorem trunc_of_le {α : Ordinal.{0}} {s : SignSeq} (h : s.len ≤ α) : trunc α s = s :=
-  ss_ext (by simp [trunc, min_eq_right h]) (fun _ _ _ => rfl)
+private lemma eps_add (h : omega0 ^ α = α) : IsPrincipal (· + ·) α := by
+  simpa only [h] using isPrincipal_add_omega0_opow α
 
-theorem append_val_left (a b : SignSeq) (ξ : Ordinal.{0}) (h : ξ < (append a b).len)
-    (h' : ξ < a.len) : (append a b).val ξ h = a.val ξ h' := by
-  show (if h : ξ < a.len then a.val ξ h
-    else if h' : ξ - a.len < b.len then b.val (ξ - a.len) h' else false) = _
-  rw [dif_pos h']
+private lemma eps_mul (h : omega0 ^ α = α) : IsPrincipal (· * ·) α := by
+  simpa only [h] using isPrincipal_mul_omega0_opow_opow α
 
-theorem append_val_right (a b : SignSeq) (ξ : Ordinal.{0}) (h : ξ < (append a b).len)
-    (h' : ¬ ξ < a.len) (h'' : ξ - a.len < b.len) :
-    (append a b).val ξ h = b.val (ξ - a.len) h'' := by
-  show (if h : ξ < a.len then a.val ξ h
-    else if h' : ξ - a.len < b.len then b.val (ξ - a.len) h' else false) = _
-  rw [dif_neg h', dif_pos h'']
+private lemma eps_pos (h : omega0 ^ α = α) : 0 < α :=
+  (opow_pos α omega0_pos).trans_eq h
 
-theorem cumLen_zero (f : Ordinal.{0} → SignSeq) : cumLen f 0 = 0 := by
-  simp [cumLen]
+private lemma eps_one (h : omega0 ^ α = α) : 1 < α := by
+  have ha : 1 ≤ α := Order.one_le_iff_ne_zero.mpr (eps_pos h).ne'
+  exact one_lt_omega0.trans_le (calc
+    omega0 = omega0 ^ (1 : Ordinal.{0}) := (opow_one _).symm
+    _ ≤ omega0 ^ α := opow_le_opow_right omega0_pos ha
+    _ = α := h)
 
-theorem cumLen_add_one (f : Ordinal.{0} → SignSeq) (o : Ordinal.{0}) :
-    cumLen f (o + 1) = cumLen f o + (f o).len := by
-  simp only [cumLen, limitRecOn_add_one]
+private lemma eps_pow (h : omega0 ^ α = α) (hb : β < α) : omega0 ^ β < α :=
+  ((opow_lt_opow_iff_right one_lt_omega0).mpr hb).trans_eq h
 
-theorem cumLen_limit (f : Ordinal.{0} → SignSeq) {o : Ordinal.{0}} (h : IsSuccLimit o) :
-    cumLen f o = ⨆ ι : Set.Iio o, cumLen f ι.1 := by
+private lemma eps_lim (h : omega0 ^ α = α) : IsSuccLimit α := by
+  have hl := isSuccLimit_opow_left isSuccLimit_omega0 (eps_pos h).ne'
+  rwa [h] at hl
+
+private lemma drop_right {s : SignSeq} (t : SignSeq) (hs : α ≤ s.len) :
+    trunc α (append s t) = trunc α s := by
+  have ht : α ≤ (append s t).len := hs.trans le_self_add
+  refine seq_ext ((min_eq_left ht).trans (min_eq_left hs).symm) ?_
+  intro i hi hj
+  have hi' : i < s.len := lt_of_lt_of_le hj (min_le_right _ _)
+  simp only [trunc, append, dif_pos hi']
+
+private lemma keep_left {s t : SignSeq} (h : omega0 ^ α = α)
+    (hs : s.len < α) (ht : α ≤ t.len) :
+    trunc α (append s t) = append s (trunc α t) := by
+  have ha : α ≤ (append s t).len := ht.trans le_add_self
+  refine seq_ext ?_ ?_
+  · change min α (append s t).len = s.len + min α t.len
+    rw [min_eq_left ha, min_eq_left ht, (eps_add h).add_eq_right hs]
+  intro i hi hj
+  have hi' : i < α := lt_of_lt_of_le hi (min_le_left _ _)
+  have hk := (Ordinal.sub_le_self i s.len).trans_lt hi'
+  have hu := hk.trans_le ht
+  have hv : i - s.len < (trunc α t).len := lt_min hk hu
+  change (append s t).val i (lt_of_lt_of_le hi (min_le_right _ _)) = _
+  by_cases hi₀ : i < s.len
+  · simp only [append, dif_pos hi₀]
+  · simp only [append, dif_neg hi₀, dif_pos hu, dif_pos hv]
+    rfl
+
+private lemma c_zero (f : Ordinal.{0} → SignSeq) : cumLen f 0 = 0 := by
   unfold cumLen
-  rw [limitRecOn_limit _ _ _ _ h]
+  rw [limitRecOn_zero]
 
-theorem cumLen_mono (f : Ordinal.{0} → SignSeq) {a b : Ordinal.{0}} (hab : a ≤ b) :
-    cumLen f a ≤ cumLen f b := by
-  induction b using Ordinal.limitRecOn with
-  | zero => rw [nonpos_iff_eq_zero.1 hab]
-  | add_one b ih =>
-    rcases eq_or_lt_of_le hab with h | h
-    · rw [h]
-    · rw [cumLen_add_one]
-      exact (ih (Order.lt_add_one_iff.1 h)).trans le_self_add
-  | limit b hb ih =>
-    rcases eq_or_lt_of_le hab with h | h
-    · rw [h]
-    · rw [cumLen_limit f hb]
-      exact Ordinal.le_iSup (fun ι : Set.Iio b => cumLen f ι.1) ⟨a, h⟩
+private lemma c_next (f : Ordinal.{0} → SignSeq) (i : Ordinal.{0}) :
+    cumLen f (i + 1) = cumLen f i + (f i).len := by
+  unfold cumLen
+  rw [limitRecOn_add_one]
 
-theorem cumLen_le_mul (f : Ordinal.{0} → SignSeq) (B : Ordinal.{0}) (o : Ordinal.{0})
-    (hB : ∀ ι < o, (f ι).len ≤ B) : cumLen f o ≤ B * o := by
+private lemma c_lim (f : Ordinal.{0} → SignSeq) (hl : IsSuccLimit γ) :
+    cumLen f γ = ⨆ i : Set.Iio γ, cumLen f i.val := by
+  unfold cumLen
+  rw [limitRecOn_limit _ _ _ _ hl]
+
+private lemma c_mono (f : Ordinal.{0} → SignSeq) : Monotone (cumLen f) := by
+  intro i j hij
+  induction j using Ordinal.limitRecOn with
+  | zero =>
+    rw [nonpos_iff_eq_zero.mp hij]
+  | add_one j ih =>
+    rcases hij.eq_or_lt with he | hl
+    · rw [he]
+    · rw [c_next]
+      exact (ih (lt_add_one_iff.mp hl)).trans le_self_add
+  | limit j hj _ =>
+    rcases hij.eq_or_lt with he | hl
+    · rw [he]
+    · rw [c_lim f hj]
+      exact Ordinal.le_iSup (fun k : Set.Iio j => cumLen f k.val) ⟨i, hl⟩
+
+private lemma c_bound (f : Ordinal.{0} → SignSeq) (b o : Ordinal.{0})
+    (hf : ∀ i < o, (f i).len ≤ b) : cumLen f o ≤ b * o := by
   induction o using Ordinal.limitRecOn with
-  | zero => simp [cumLen_zero]
-  | add_one o ih =>
-    rw [cumLen_add_one, ← Order.succ_eq_add_one, Ordinal.mul_succ]
-    exact add_le_add (ih fun ι h => hB ι (h.trans (lt1 o))) (hB o (lt1 o))
-  | limit o ho ih =>
-    rw [cumLen_limit f ho]
-    exact Ordinal.iSup_le fun ι =>
-      (ih ι.1 ι.2 fun j hj => hB j (hj.trans ι.2)).trans (mul_le_mul_right ι.2.le B)
+  | zero => simp [c_zero]
+  | add_one i ih =>
+    rw [c_next, mul_add_one]
+    exact add_le_add (ih fun j hj => hf j (hj.trans (lt_add_one i))) (hf i (lt_add_one i))
+  | limit i hi ih =>
+    rw [c_lim f hi]
+    exact Ordinal.iSup_le fun ⟨j, hj⟩ =>
+      (ih j hj fun k hk => hf k (hk.trans hj)).trans (mul_le_mul_right hj.le b)
 
-theorem le_cumLen (f : Ordinal.{0} → SignSeq) (o : Ordinal.{0})
-    (h1 : ∀ ι < o, 1 ≤ (f ι).len) : o ≤ cumLen f o := by
-  induction o using Ordinal.limitRecOn with
-  | zero => exact zero_le
-  | add_one o ih =>
-    rw [cumLen_add_one]
-    exact add_le_add (ih fun ι h => h1 ι (h.trans (lt1 o))) (h1 o (lt1 o))
-  | limit o ho ih =>
-    rw [cumLen_limit f ho]
-    refine le_of_forall_lt fun c hc => ?_
-    have hc1 : c + 1 < o := by rw [← Order.succ_eq_add_one]; exact ho.succ_lt hc
-    have := ih (c + 1) hc1 (fun j hj => h1 j (hj.trans hc1))
-    exact ((lt1 c).trans_le this).trans_le
-      (Ordinal.le_iSup (fun ι : Set.Iio o => cumLen f ι.1) ⟨c + 1, hc1⟩)
+private lemma c_eq (h : ∀ i < γ, f i = g i) : cumLen f γ = cumLen g γ := by
+  induction γ using Ordinal.limitRecOn with
+  | zero => rw [c_zero, c_zero]
+  | add_one i ih =>
+    rw [c_next, c_next, h i (lt_add_one i), ih fun j hj => h j (hj.trans (lt_add_one i))]
+  | limit i hi ih =>
+    rw [c_lim f hi, c_lim g hi]
+    exact congrArg iSup (funext fun j : Set.Iio i => ih j.val j.property
+      fun k hk => h k (hk.trans j.property))
 
-theorem exists_block (f : Ordinal.{0} → SignSeq) {γ ξ : Ordinal.{0}} (h : ξ < cumLen f γ) :
-    ∃ j < γ, cumLen f j ≤ ξ ∧ ξ < cumLen f (j + 1) := by
-  have hS : γ ∈ {ι : Ordinal.{0} | ξ < cumLen f ι} := h
-  have hm : sInf {ι : Ordinal.{0} | ξ < cumLen f ι} ∈ {ι : Ordinal.{0} | ξ < cumLen f ι} :=
-    csInf_mem ⟨γ, hS⟩
-  have hmγ : sInf {ι : Ordinal.{0} | ξ < cumLen f ι} ≤ γ := csInf_le' hS
-  have hmin : ∀ ι < sInf {ι : Ordinal.{0} | ξ < cumLen f ι}, cumLen f ι ≤ ξ :=
-    fun ι hι => by
-      have := notMem_of_lt_csInf' hι
-      exact not_lt.1 this
-  generalize sInf {ι : Ordinal.{0} | ξ < cumLen f ι} = m at hm hmγ hmin
-  have hm' : ξ < cumLen f m := hm
-  rcases zero_or_succ_or_isSuccLimit m with h0 | ⟨j, hj⟩ | hl
-  · rw [h0, cumLen_zero] at hm'
-    exact absurd hm' (not_lt.2 zero_le)
-  · rw [Order.succ_eq_add_one] at hj
-    subst hj
-    exact ⟨j, (lt1 j).trans_le hmγ, hmin j (lt1 j), hm'⟩
-  · rw [cumLen_limit f hl, Ordinal.lt_iSup_iff] at hm'
-    obtain ⟨ι, hι⟩ := hm'
-    exact absurd hι (not_lt.2 (hmin ι.1 ι.2))
+private lemma idx_eq (hl : cumLen f β ≤ ξ) (hu : ξ < cumLen f (succ β)) :
+    blockIdx f ξ = β := by
+  refine IsLeast.csInf_eq ⟨hu, ?_⟩
+  intro i hi
+  exact le_of_not_gt fun h => ((c_mono f (succ_le_of_lt h)).trans hl).not_gt hi
 
-theorem blockIdx_eq (f : Ordinal.{0} → SignSeq) {ξ j : Ordinal.{0}} (h1 : cumLen f j ≤ ξ)
-    (h2 : ξ < cumLen f (j + 1)) : blockIdx f ξ = j := by
-  have hj : j ∈ {ι : Ordinal.{0} | ξ < cumLen f (Order.succ ι)} := by
-    show ξ < cumLen f (Order.succ j); rw [Order.succ_eq_add_one]; exact h2
-  unfold blockIdx
-  apply le_antisymm (csInf_le' hj)
-  apply le_csInf ⟨j, hj⟩
-  intro b hb
-  have hb' : ξ < cumLen f (Order.succ b) := hb
-  by_contra hlt
-  push Not at hlt
-  have : cumLen f (Order.succ b) ≤ cumLen f j := cumLen_mono f (Order.succ_le_of_lt hlt)
-  exact lt_irrefl _ ((hb'.trans_le this).trans_le h1)
+private lemma locate (h : ξ < cumLen f γ) :
+    ∃ i < γ, cumLen f i ≤ ξ ∧ ξ < cumLen f (succ i) := by
+  induction γ using Ordinal.limitRecOn with
+  | zero =>
+    rw [c_zero] at h
+    exact (not_lt_of_ge zero_le h).elim
+  | add_one i ih =>
+    rcases lt_or_ge ξ (cumLen f i) with hi | hi
+    · obtain ⟨j, hj, hj'⟩ := ih hi
+      exact ⟨j, hj.trans (lt_add_one i), hj'⟩
+    · exact ⟨i, lt_add_one i, hi, h⟩
+  | limit i hi ih =>
+    rw [c_lim f hi, Ordinal.lt_iSup_iff] at h
+    obtain ⟨⟨j, hj⟩, hj'⟩ := h
+    obtain ⟨k, hk, hk'⟩ := ih j hj hj'
+    exact ⟨k, hk.trans hj, hk'⟩
 
-theorem concat_val_of_block (γ : Ordinal.{0}) (f : Ordinal.{0} → SignSeq) {ξ j : Ordinal.{0}}
-    (h1 : cumLen f j ≤ ξ) (h2 : ξ < cumLen f (j + 1)) (h : ξ < (concatFamily γ f).len)
-    (h' : ξ - cumLen f j < (f j).len) :
-    (concatFamily γ f).val ξ h = (f j).val (ξ - cumLen f j) h' := by
-  have hb := blockIdx_eq f h1 h2
-  have key : ∀ k, k = j → (if h' : ξ - cumLen f k < (f k).len then (f k).val (ξ - cumLen f k) h'
-      else false) = (f j).val (ξ - cumLen f j) h' := by
-    intro k hk; subst hk; rw [dif_pos h']
-  exact key _ hb
+private noncomputable def readAt (s : SignSeq) (i : Ordinal.{0}) : Bool :=
+  if h : i < s.len then s.val i h else false
 
-theorem cumLen_congr (f g : Ordinal.{0} → SignSeq) (o : Ordinal.{0})
-    (hfg : ∀ ι < o, f ι = g ι) : ∀ ι ≤ o, cumLen f ι = cumLen g ι := by
-  intro ι hι
-  induction ι using Ordinal.limitRecOn with
-  | zero => simp [cumLen_zero]
-  | add_one ι ih =>
-    have h : ι < o := (lt1 ι).trans_le hι
-    rw [cumLen_add_one, cumLen_add_one, ih h.le, hfg ι h]
-  | limit ι hl ih =>
-    rw [cumLen_limit f hl, cumLen_limit g hl]
-    congr 1
-    funext j
-    exact ih j.1 j.2 (j.2.le.trans hι)
+private lemma concat_eq (h : ∀ i < γ, f i = g i) :
+    concatFamily γ f = concatFamily γ g := by
+  refine seq_ext (c_eq h) ?_
+  intro i hi _
+  obtain ⟨j, hj, hl, hu⟩ := locate (f := f) (γ := γ) hi
+  have he : cumLen f j = cumLen g j := c_eq fun k hk => h k (hk.trans hj)
+  have he' : cumLen f (succ j) = cumLen g (succ j) :=
+    c_eq fun k hk => h k (lt_of_lt_of_le hk (succ_le_of_lt hj))
+  have hf := idx_eq hl hu
+  rw [he] at hl
+  rw [he'] at hu
+  change readAt (f (blockIdx f i)) (i - cumLen f (blockIdx f i)) =
+    readAt (g (blockIdx g i)) (i - cumLen g (blockIdx g i))
+  rw [hf, idx_eq hl hu, he, h j hj]
 
-theorem in_block (f : Ordinal.{0} → SignSeq) {ξ j : Ordinal.{0}} (h1 : cumLen f j ≤ ξ)
-    (h2 : ξ < cumLen f (j + 1)) : ξ - cumLen f j < (f j).len :=
-  (add_lt_add_iff_left (cumLen f j)).1
-    (by rw [Ordinal.add_sub_cancel_of_le h1, ← cumLen_add_one]; exact h2)
+private lemma concat_next (f : Ordinal.{0} → SignSeq) (j : Ordinal.{0}) :
+    concatFamily (succ j) f = append (concatFamily j f) (f j) := by
+  refine seq_ext (c_next f j) ?_
+  intro i hi _
+  by_cases h : i < (concatFamily j f).len
+  · simp only [append, dif_pos h]
+    rfl
+  · have he := idx_eq (f := f) (β := j) (ξ := i) (le_of_not_gt h) hi
+    simp only [append, dif_neg h]
+    change readAt (f (blockIdx f i)) (i - cumLen f (blockIdx f i)) =
+      readAt (f j) (i - cumLen f j)
+    rw [he]
 
-theorem concat_val_congr (f g : Ordinal.{0} → SignSeq) (o γ₁ γ₂ ζ : Ordinal.{0})
-    (hfg : ∀ ι < o, f ι = g ι) (hζ : ζ < cumLen g o) (h1 : ζ < (concatFamily γ₁ f).len)
-    (h2 : ζ < (concatFamily γ₂ g).len) :
-    (concatFamily γ₁ f).val ζ h1 = (concatFamily γ₂ g).val ζ h2 := by
-  obtain ⟨j, hj, hj1, hj2⟩ := exists_block g hζ
-  have hc := cumLen_congr f g o hfg
-  have e1 : cumLen f j = cumLen g j := hc j hj.le
-  have e2 : cumLen f (j + 1) = cumLen g (j + 1) := hc (j + 1) (Order.add_one_le_of_lt hj)
-  have hfj := hfg j hj
-  have hj1' : cumLen f j ≤ ζ := by rw [e1]; exact hj1
-  have hj2' : ζ < cumLen f (j + 1) := by rw [e2]; exact hj2
-  rw [concat_val_of_block γ₁ f hj1' hj2' h1 (in_block f hj1' hj2'),
-    concat_val_of_block γ₂ g hj1 hj2 h2 (in_block g hj1 hj2)]
-  exact val_congr2 hfj (by rw [e1]) _ _
+private lemma same_prefix (hγ : α ≤ cumLen f γ) (hβ : α ≤ cumLen f β) :
+    trunc α (concatFamily γ f) = trunc α (concatFamily β f) :=
+  seq_ext ((min_eq_left hγ).trans (min_eq_left hβ).symm) (fun _ _ _ => rfl)
 
-theorem posCount_zero (s : SignSeq) : posCount s 0 = 0 := by
-  simp [posCount]
+private lemma p_next (s : SignSeq) (i : Ordinal.{0}) :
+    posCount s (i + 1) =
+      if h : i < s.len then (if s.val i h then posCount s i + 1 else posCount s i)
+      else posCount s i := by
+  unfold posCount
+  rw [limitRecOn_add_one]
 
-theorem posCount_add_one (s : SignSeq) (ζ : Ordinal.{0}) : posCount s (ζ + 1) =
-    if h : ζ < s.len then (if s.val ζ h then posCount s ζ + 1 else posCount s ζ)
-    else posCount s ζ := by
-  simp only [posCount, limitRecOn_add_one]
-
-theorem posCount_limit (s : SignSeq) {o : Ordinal.{0}} (h : IsSuccLimit o) :
-    posCount s o = ⨆ ζ : Set.Iio o, posCount s ζ.1 := by
+private lemma p_lim (s : SignSeq) (h : IsSuccLimit γ) :
+    posCount s γ = ⨆ i : Set.Iio γ, posCount s i.val := by
   unfold posCount
   rw [limitRecOn_limit _ _ _ _ h]
 
-theorem posCount_le (s : SignSeq) (η : Ordinal.{0}) : posCount s η ≤ η := by
-  induction η using Ordinal.limitRecOn with
-  | zero => simp [posCount_zero]
-  | add_one ζ ih =>
-    rw [posCount_add_one]
+private lemma p_le (s : SignSeq) (i : Ordinal.{0}) : posCount s i ≤ i := by
+  induction i using Ordinal.limitRecOn with
+  | zero => simp [posCount]
+  | add_one j ih =>
+    rw [p_next]
     split_ifs
-    · exact add_le_add ih le_rfl
-    · exact ih.trans (lt1 ζ).le
-    · exact ih.trans (lt1 ζ).le
-  | limit o ho ih =>
-    rw [posCount_limit s ho]
-    exact Ordinal.iSup_le fun ζ => (ih ζ.1 ζ.2).trans ζ.2.le
+    · exact add_le_add_left ih 1
+    · exact ih.trans le_self_add
+    · exact ih.trans le_self_add
+  | limit j hj ih =>
+    rw [p_lim s hj]
+    exact Ordinal.iSup_le fun k => (ih k.val k.property).trans k.property.le
 
-theorem posCount_trunc (α : Ordinal.{0}) (s : SignSeq) (η : Ordinal.{0}) (hη : η ≤ α) :
-    posCount (trunc α s) η = posCount s η := by
-  induction η using Ordinal.limitRecOn with
-  | zero => simp [posCount_zero]
-  | add_one ζ ih =>
-    have hζ : ζ < α := (lt1 ζ).trans_le hη
-    rw [posCount_add_one, posCount_add_one, ih hζ.le]
-    by_cases hs : ζ < s.len
-    · have ht : ζ < (trunc α s).len := lt_min hζ hs
-      rw [dif_pos ht, dif_pos hs]
-      rfl
-    · have ht : ¬ ζ < (trunc α s).len := fun h => hs (lt_of_lt_of_le h (min_le_right _ _))
-      rw [dif_neg ht, dif_neg hs]
-  | limit o ho ih =>
-    rw [posCount_limit _ ho, posCount_limit _ ho]
-    congr 1
-    funext ζ
-    exact ih ζ.1 ζ.2 (ζ.2.le.trans hη)
-
-noncomputable def FB (sgn : Bool) (s : SignSeq) : Ordinal.{0} → SignSeq := fun η =>
-  constSignSeq (Ordinal.omega0 ^ (posCount s η + 1))
-    (if h : η < s.len then (if sgn then s.val η h else !(s.val η h)) else sgn)
-
-noncomputable def FT (s tail : SignSeq) : Ordinal.{0} → SignSeq := fun k =>
-  constSignSeq (Ordinal.omega0 ^ posCount s s.len)
-    (if h : k < tail.len then tail.val k h else true)
-
-theorem termSignSeq_len (sgn : Bool) (tail s : SignSeq) : (termSignSeq sgn tail s).len =
-    1 + cumLen (FB sgn s) s.len + cumLen (FT s tail) tail.len := rfl
-
-theorem FB_trunc (sgn : Bool) (α : Ordinal.{0}) (s : SignSeq) (η : Ordinal.{0}) (hη : η < α) :
-    FB sgn s η = FB sgn (trunc α s) η := by
-  simp only [FB]
-  rw [posCount_trunc α s η hη.le]
-  by_cases hs : η < s.len
-  · have ht : η < (trunc α s).len := lt_min hη hs
-    rw [dif_pos ht, dif_pos hs]
+private lemma p_trunc (s : SignSeq) (ha : α ≤ s.len) (hi : ξ ≤ α) :
+    posCount (trunc α s) ξ = posCount s ξ := by
+  induction ξ using Ordinal.limitRecOn with
+  | zero => simp [posCount]
+  | add_one j ih =>
+    have hj : j < α := (lt_add_one j).trans_le hi
+    have hk : j < (trunc α s).len := lt_min hj (hj.trans_le ha)
+    rw [p_next, p_next, dif_pos hk, dif_pos (hj.trans_le ha), ih hj.le]
     rfl
-  · have ht : ¬ η < (trunc α s).len := fun h => hs (lt_of_lt_of_le h (min_le_right _ _))
-    rw [dif_neg ht, dif_neg hs]
+  | limit j hj ih =>
+    rw [p_lim _ hj, p_lim _ hj]
+    exact congrArg iSup (funext fun k : Set.Iio j =>
+      ih k.val k.property (k.property.le.trans hi))
 
-theorem eps_facts {α : Ordinal.{0}} (hα : Ordinal.omega0 ^ α = α) :
-    IsPrincipal (· + ·) α ∧ IsPrincipal (· * ·) α ∧ 1 < α ∧ IsSuccLimit α := by
-  have hadd : IsPrincipal (· + ·) α := by rw [← hα]; exact isPrincipal_add_omega0_opow α
-  have hmul : IsPrincipal (· * ·) α := by
-    have := isPrincipal_mul_omega0_opow_opow α
-    rwa [hα, hα] at this
-  have h1 : 1 < α := by
-    by_contra h
-    push Not at h
-    rcases Order.le_one_iff.1 h with h0 | h0
-    · rw [h0, opow_zero] at hα; exact one_ne_zero hα
-    · rw [h0, opow_one] at hα; exact one_lt_omega0.ne' hα
-  exact ⟨hadd, hmul, h1, isSuccLimit_of_isPrincipal_add h1 hadd⟩
+private noncomputable def block (b : Bool) (s : SignSeq) (i : Ordinal.{0}) : SignSeq :=
+  constSignSeq (omega0 ^ (posCount s i + 1))
+    (if h : i < s.len then (if b then s.val i h else !(s.val i h)) else b)
 
-theorem part1 (α : Ordinal.{0}) (hα : Ordinal.omega0 ^ α = α) (sgn : Bool) (tail s : SignSeq)
-    (htail : tail.len ≤ Ordinal.omega0) :
-    (s.len < α →
-      (termSignSeq sgn tail s).len < α ∧
-      trunc α (termSignSeq sgn tail s) = termSignSeq sgn tail s) ∧
-    (α ≤ s.len →
-      α ≤ (termSignSeq sgn tail s).len ∧
-      trunc α (termSignSeq sgn tail s) = termSignSeq sgn emptySignSeq (trunc α s)) := by
-  obtain ⟨hadd, hmul, h1, hlim⟩ := eps_facts hα
-  have hωα : Ordinal.omega0 < α := by
-    have : Ordinal.omega0 ^ (1 : Ordinal.{0}) < Ordinal.omega0 ^ α :=
-      (opow_lt_opow_iff_right one_lt_omega0).2 h1
-    rwa [opow_one, hα] at this
-  have FB_pos : ∀ (s' : SignSeq) (η : Ordinal.{0}), 1 ≤ (FB sgn s' η).len := fun s' η =>
-    Order.one_le_iff_ne_zero.2 (opow_pos _ omega0_pos).ne'
-  have bodyBound : ∀ (s' : SignSeq) (o : Ordinal.{0}), o < α → cumLen (FB sgn s') o < α := by
-    intro s' o ho
-    have hB : Ordinal.omega0 ^ (o + 1) < α := by
-      have ho1 : o + 1 < α := by rw [← Order.succ_eq_add_one]; exact hlim.succ_lt ho
-      have := (opow_lt_opow_iff_right one_lt_omega0).2 ho1
-      rwa [hα] at this
-    refine lt_of_le_of_lt (cumLen_le_mul _ (Ordinal.omega0 ^ (o + 1)) o fun η hη => ?_)
-      (hmul hB ho)
-    exact opow_le_opow_right omega0_pos (add_le_add ((posCount_le s' η).trans hη.le) le_rfl)
-  constructor
-  · intro hs
-    have hb := bodyBound s s.len hs
-    have ht : cumLen (FT s tail) tail.len < α := by
-      have hB : Ordinal.omega0 ^ posCount s s.len < α := by
-        have := (opow_lt_opow_iff_right one_lt_omega0).2 ((posCount_le s s.len).trans_lt hs)
-        rwa [hα] at this
-      exact lt_of_le_of_lt (cumLen_le_mul _ _ tail.len fun _ _ => le_rfl)
-        (hmul hB (htail.trans_lt hωα))
-    have hlen : (termSignSeq sgn tail s).len < α := by
-      rw [termSignSeq_len]; exact hadd (hadd h1 hb) ht
-    exact ⟨hlen, trunc_of_le hlen.le⟩
-  · intro hs
-    have hge : α ≤ cumLen (FB sgn s) s.len := hs.trans (le_cumLen _ _ fun ι _ => FB_pos s ι)
-    have hge1 : α ≤ 1 + cumLen (FB sgn s) s.len := hge.trans le_add_self
-    have hT : α ≤ (termSignSeq sgn tail s).len := by
-      rw [termSignSeq_len]; exact hge1.trans le_self_add
-    refine ⟨hT, ?_⟩
-    have htl : (trunc α s).len = α := min_eq_left hs
-    have hbody' : cumLen (FB sgn (trunc α s)) α = α := by
-      apply le_antisymm
-      · rw [cumLen_limit _ hlim]
-        exact Ordinal.iSup_le fun ι => (bodyBound _ ι.1 ι.2).le
-      · exact le_cumLen _ _ fun ι _ => FB_pos _ ι
-    have hfg : ∀ ι < α, FB sgn s ι = FB sgn (trunc α s) ι := fun ι hι => FB_trunc sgn α s ι hι
-    apply ss_ext
-    · rw [show (trunc α (termSignSeq sgn tail s)).len = min α (termSignSeq sgn tail s).len from rfl,
-        min_eq_left hT, termSignSeq_len, htl, hbody', show emptySignSeq.len = 0 from rfl,
-        cumLen_zero, add_zero, hadd.add_eq_right h1]
-    · intro ξ hξ1 hξ2
-      have hξα : ξ < α := lt_of_lt_of_le hξ1 (min_le_left _ _)
-      have hTξ : ξ < (termSignSeq sgn tail s).len := lt_of_lt_of_le hξ1 (min_le_right _ _)
-      have hlt : ξ < (append (constSignSeq 1 sgn) (omegaBody sgn s)).len := hξα.trans_le hge1
-      have hlt' : ξ < (append (constSignSeq 1 sgn) (omegaBody sgn (trunc α s))).len := by
-        show ξ < 1 + cumLen (FB sgn (trunc α s)) (trunc α s).len
-        rw [htl, hbody', hadd.add_eq_right h1]; exact hξα
-      have e1 : (termSignSeq sgn tail s).val ξ hTξ =
-          (append (constSignSeq 1 sgn) (omegaBody sgn s)).val ξ hlt :=
-        append_val_left (append (constSignSeq 1 sgn) (omegaBody sgn s)) (realTail s tail) ξ hTξ hlt
-      have e2 : (termSignSeq sgn emptySignSeq (trunc α s)).val ξ hξ2 =
-          (append (constSignSeq 1 sgn) (omegaBody sgn (trunc α s))).val ξ hlt' :=
-        append_val_left (append (constSignSeq 1 sgn) (omegaBody sgn (trunc α s)))
-          (realTail (trunc α s) emptySignSeq) ξ hξ2 hlt'
-      refine (e1.trans ?_).trans e2.symm
-      by_cases h0 : ξ < 1
-      · rw [append_val_left _ _ ξ hlt h0, append_val_left _ _ ξ hlt' h0]
-      · have hsub : ξ - 1 < α := lt_of_le_of_lt (Ordinal.sub_le_self _ _) hξα
-        have hb1 : ξ - (constSignSeq 1 sgn).len < (omegaBody sgn s).len :=
-          lt_of_lt_of_le hsub hge
-        have hb2 : ξ - (constSignSeq 1 sgn).len < (omegaBody sgn (trunc α s)).len := by
-          show ξ - 1 < cumLen (FB sgn (trunc α s)) (trunc α s).len
-          rw [htl, hbody']; exact hsub
-        rw [append_val_right _ _ ξ hlt h0 hb1, append_val_right _ _ ξ hlt' h0 hb2]
-        exact concat_val_congr (FB sgn s) (FB sgn (trunc α s)) α s.len (trunc α s).len (ξ - 1)
-          hfg (by rw [hbody']; exact hsub) _ _
+private lemma body_lower (b : Bool) (s : SignSeq) (i : Ordinal.{0}) :
+    i ≤ cumLen (block b s) i := by
+  have hm : StrictMono (cumLen (block b s)) := by
+    intro j k hj
+    refine lt_of_lt_of_le ?_ (c_mono _ (add_one_le_of_lt hj))
+    rw [c_next]
+    exact lt_add_of_pos_right _ (opow_pos _ omega0_pos)
+  exact hm.le_apply
 
-end OMA.P_mo_476742
+private lemma body_small (h : omega0 ^ α = α) (b : Bool) (s : SignSeq) (hi : ξ < α) :
+    cumLen (block b s) ξ < α := by
+  refine lt_of_le_of_lt (c_bound _ (omega0 ^ ξ) ξ ?_) (eps_mul h (eps_pow h hi) hi)
+  intro j hj
+  change omega0 ^ (posCount s j + 1) ≤ omega0 ^ ξ
+  exact opow_le_opow_right omega0_pos (add_one_le_of_lt ((p_le s j).trans_lt hj))
 
-open OMA.P_mo_476742
+private lemma body_trunc (h : omega0 ^ α = α) (b : Bool) (s : SignSeq) (hs : α ≤ s.len) :
+    trunc α (omegaBody b s) = omegaBody b (trunc α s) := by
+  have he : cumLen (block b s) α = α := by
+    refine le_antisymm ?_ (body_lower b s α)
+    rw [c_lim _ (eps_lim h)]
+    exact Ordinal.iSup_le fun j => (body_small h b s j.property).le
+  have hl : (trunc α s).len = α := min_eq_left hs
+  change trunc α (concatFamily s.len (block b s)) =
+    concatFamily (trunc α s).len (block b (trunc α s))
+  rw [hl, same_prefix (hs.trans (body_lower b s s.len)) he.ge,
+    fixed (s := concatFamily α (block b s)) he.le]
+  apply concat_eq
+  intro i hi
+  have ht : i < (trunc α s).len := hi.trans_eq hl.symm
+  unfold block
+  rw [p_trunc s hs hi.le, dif_pos ht, dif_pos (hi.trans_le hs)]
+  rfl
+
+private lemma short_term (h : omega0 ^ α = α) (b : Bool) (t s : SignSeq)
+    (ht : t.len ≤ omega0) (hs : s.len < α) : (termSignSeq b t s).len < α := by
+  have hw : omega0 < α := by
+    simpa only [opow_one] using eps_pow h (eps_one h)
+  have hr : (realTail s t).len ≤ omega0 ^ posCount s s.len * t.len := by
+    simp only [realTail, concatFamily]
+    apply c_bound
+    intro i _
+    exact le_rfl
+  have hp := eps_pow h ((p_le s s.len).trans_lt hs)
+  exact eps_add h (eps_add h (eps_one h) (body_small h b s hs))
+    (hr.trans_lt (eps_mul h hp (ht.trans_lt hw)))
+
+private lemma append_zero (s t : SignSeq) (ht : t.len = 0) : append s t = s := by
+  refine seq_ext (show s.len + t.len = s.len by rw [ht, add_zero]) ?_
+  intro i _ hi
+  simp only [append, dif_pos hi]
+
+private lemma long_term (h : omega0 ^ α = α) (b : Bool) (t s : SignSeq) (hs : α ≤ s.len) :
+    α ≤ (termSignSeq b t s).len ∧
+      trunc α (termSignSeq b t s) = termSignSeq b emptySignSeq (trunc α s) := by
+  have hb : α ≤ (omegaBody b s).len := hs.trans (body_lower b s s.len)
+  have ha : α ≤ (append (constSignSeq 1 b) (omegaBody b s)).len :=
+    hb.trans le_add_self
+  refine ⟨ha.trans le_self_add, ?_⟩
+  have he : (realTail (trunc α s) emptySignSeq).len = 0 := by
+    simp only [realTail, concatFamily, emptySignSeq, c_zero]
+  unfold termSignSeq
+  rw [drop_right _ ha, keep_left (s := constSignSeq 1 b) h (eps_one h) hb, body_trunc h b s hs, append_zero _ _ he]
+
+end OMA.S_mo_476742.Helper
+
+open OMA.S_mo_476742 OMA.S_mo_476742.Helper
+
 theorem OMA.solution : type_of% @OMA.S_mo_476742.main := by
-  intro α hα
-  obtain ⟨hadd, _, _, _⟩ := eps_facts hα
-  refine ⟨fun sgn tail s htail => part1 α hα sgn tail s htail, ?_⟩
-  intro γ sgn tail s htail terms X
-  refine ⟨fun h => trunc_of_le h, fun hX => ?_⟩
-  obtain ⟨β, hβγ, hβ1, hβ2⟩ := exists_block terms (show α < cumLen terms γ from hX)
-  have hβ2' : α < cumLen terms (Order.succ β) := by rw [Order.succ_eq_add_one]; exact hβ2
-  refine ⟨β, ⟨hβγ, hβ1, hβ2', ?_, ?_⟩, ?_⟩
-  · intro heq
-    apply ss_ext
-    · show min α X.len = cumLen terms β
-      rw [min_eq_left hX.le, heq]
-    · intro ξ _ _
-      rfl
-  · intro hlt
-    have hp := part1 α hα (sgn β) (tail β) (s β) (htail β hβγ)
-    have hsβ : α ≤ (s β).len := by
-      by_contra hcon
-      push Not at hcon
-      have h4 := (hp.1 hcon).1
-      have h3 : cumLen terms (β + 1) < α := by
-        rw [cumLen_add_one]; exact hadd hlt h4
-      exact lt_asymm h3 hβ2
-    obtain ⟨hTα, hTeq⟩ := hp.2 hsβ
-    refine ⟨hsβ, ?_⟩
-    have hT'len : (termSignSeq (sgn β) emptySignSeq (trunc α (s β))).len = α := by
-      rw [← hTeq]; exact min_eq_left hTα
-    apply ss_ext
-    · show min α X.len = cumLen terms β + (termSignSeq (sgn β) emptySignSeq (trunc α (s β))).len
-      rw [min_eq_left hX.le, hT'len, hadd.add_eq_right hlt]
-    · intro ξ hξ1 hξ2
-      have hξα : ξ < α := lt_of_lt_of_le hξ1 (min_le_left _ _)
-      by_cases hc : ξ < (concatFamily β terms).len
-      · rw [append_val_left _ _ ξ hξ2 hc]
-        rfl
-      · have hle : cumLen terms β ≤ ξ := not_lt.1 hc
-        have hlt2 : ξ - (concatFamily β terms).len <
-            (termSignSeq (sgn β) emptySignSeq (trunc α (s β))).len := by
-          rw [hT'len]; exact lt_of_le_of_lt (Ordinal.sub_le_self _ _) hξα
-        rw [append_val_right _ _ ξ hξ2 hc hlt2]
-        have hin := in_block terms hle (hξα.trans hβ2)
-        have := concat_val_of_block γ terms hle (hξα.trans hβ2)
-          (lt_of_lt_of_le hξ1 (min_le_right _ _)) hin
-        refine Eq.trans this ?_
-        have hin2 : ξ - cumLen terms β < (trunc α (termSignSeq (sgn β) (tail β) (s β))).len :=
-          lt_min (lt_of_le_of_lt (Ordinal.sub_le_self _ _) hξα) hin
-        exact val_congr2 hTeq rfl hin2 hlt2
-  · rintro β' ⟨_, hβ'1, hβ'2, -, -⟩
-    rw [Order.succ_eq_add_one] at hβ'2
-    rcases lt_trichotomy β' β with h | h | h
-    · exfalso
-      have := cumLen_mono terms (Order.add_one_le_of_lt h)
-      exact absurd (hβ'2.trans_le this) (not_lt.2 hβ1)
-    · exact h
-    · exfalso
-      have := cumLen_mono terms (Order.add_one_le_of_lt h)
-      exact absurd (hβ2.trans_le this) (not_lt.2 hβ'1)
+  intro α h
+  constructor
+  · intro b t s ht
+    refine ⟨fun hs => ?_, long_term h b t s⟩
+    have hl := short_term h b t s ht hs
+    exact ⟨hl, fixed hl.le⟩
+  intro γ b t s ht
+  let f := fun i => termSignSeq (b i) (t i) (s i)
+  refine ⟨fun hx => fixed hx, fun hx => ?_⟩
+  obtain ⟨j, hj, hl, hu⟩ := locate (f := f) (γ := γ) (ξ := α) hx
+  refine ⟨j, ⟨hj, hl, hu, ?_, ?_⟩, ?_⟩
+  · intro he
+    exact (same_prefix (f := f) (γ := γ) (β := j) hx.le he.ge).trans
+      (fixed (s := concatFamily j f) he.le)
+  · intro hj'
+    have hs : α ≤ (s j).len := by
+      apply le_of_not_gt
+      intro hk
+      have hf : (f j).len < α := short_term h (b j) (t j) (s j) (ht j hj) hk
+      have hlt : cumLen f (j + 1) < α := by
+        rw [c_next]
+        exact eps_add h hj' hf
+      exact hlt.asymm hu
+    obtain ⟨ha, he⟩ := long_term h (b j) (t j) (s j) hs
+    refine ⟨hs, ?_⟩
+    calc
+      trunc α (concatFamily γ f) = trunc α (concatFamily (Order.succ j) f) :=
+        same_prefix hx.le hu.le
+      _ = append (concatFamily j f) (trunc α (f j)) := by
+        rw [concat_next]
+        exact keep_left h hj' ha
+      _ = _ := congrArg (append (concatFamily j f)) he
+  · intro k hk
+    exact (idx_eq (f := f) (β := k) hk.2.1 hk.2.2.1).symm.trans (idx_eq hl hu)

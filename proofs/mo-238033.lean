@@ -1,341 +1,317 @@
 import OMAStatements.S_mo_238033
-import Mathlib
+import Mathlib.Tactic.Ring
 
-namespace OMA.P_mo_238033
 open OMA.S_mo_238033
 
-/-! Part 1: the disk algebra -/
-section disk
-variable {k : Type} [CommRing k] (m : Nat)
+namespace DiskProof
 
-theorem mul_nil (f g : List Bool → k) : diskMul f g [] = f [] * g [] := by
+variable {k : Type} [CommRing k]
+
+lemma mulNil (f g : List Bool → k) : diskMul f g [] = f [] * g [] := by
   simp [diskMul, splits, sumList]
 
-theorem mul_cons (f g : List Bool → k) (x : Bool) (xs : List Bool) :
-    diskMul f g (x :: xs) = f [] * g (x :: xs) + diskMul (fun u => f (x :: u)) g xs := by
-  unfold diskMul
-  simp only [splits, List.map_cons, List.map_map, sumList]
-  rfl
+lemma mulCons (f g : List Bool → k) (b : Bool) (w : List Bool) :
+    diskMul f g (b :: w) =
+      f [] * g (b :: w) + diskMul (fun u => f (b :: u)) g w := by
+  simp [diskMul, splits, sumList, Function.comp_def]
 
-theorem mul_add_left (F G h : List Bool → k) (w : List Bool) :
-    diskMul (fun u => F u + G u) h w = diskMul F h w + diskMul G h w := by
-  induction w generalizing F G with
-  | nil => simp only [mul_nil]; ring
-  | cons x xs ih =>
-    rw [mul_cons, mul_cons, mul_cons, ih (fun u => F (x :: u)) (fun u => G (x :: u))]; ring
+lemma mulLin (a : k) (f g h : List Bool → k) (w : List Bool) :
+    diskMul (fun u => a * f u + g u) h w =
+      a * diskMul f h w + diskMul g h w := by
+  induction w generalizing f g with
+  | nil => simp only [mulNil]; ring
+  | cons b w ih => simp only [mulCons, ih]; ring
 
-theorem mul_smul_left (a : k) (F h : List Bool → k) (w : List Bool) :
-    diskMul (fun u => a * F u) h w = a * diskMul F h w := by
-  induction w generalizing F with
-  | nil => simp only [mul_nil]; ring
-  | cons x xs ih => rw [mul_cons, mul_cons, ih (fun u => F (x :: u))]; ring
-
-theorem mul_zero_left (h : List Bool → k) (w : List Bool) :
-    diskMul (fun _ => (0 : k)) h w = 0 := by
+lemma mulZero (g : List Bool → k) (w : List Bool) :
+    diskMul (fun _ => 0) g w = 0 := by
   induction w with
-  | nil => simp [mul_nil]
-  | cons x xs ih => rw [mul_cons, ih]; ring
+  | nil => simp [mulNil]
+  | cons b w ih => simp [mulCons, ih]
 
-theorem mul_assoc' (f g h : List Bool → k) (w : List Bool) :
+lemma mulScale (a : k) (f g : List Bool → k) (w : List Bool) :
+    diskMul (fun u => a * f u) g w = a * diskMul f g w := by
+  simpa [mulZero] using mulLin a f (fun _ => 0) g w
+
+lemma assoc (f g h : List Bool → k) (w : List Bool) :
     diskMul (diskMul f g) h w = diskMul f (diskMul g h) w := by
   induction w generalizing f with
-  | nil => simp only [mul_nil]; ring
-  | cons x xs ih =>
-    have e : (fun u => diskMul f g (x :: u)) =
-        fun u => f [] * g (x :: u) + diskMul (fun v => f (x :: v)) g u := by
-      funext u; rw [mul_cons]
-    rw [mul_cons, e, mul_add_left, mul_smul_left, mul_cons f, mul_cons g, ih, mul_nil]
-    ring
+  | nil => simp only [mulNil, mul_assoc]
+  | cons b w ih => simp only [mulCons, mulNil, mulLin, ih]; ring
 
-theorem one_mul' (f : List Bool → k) (w : List Bool) : diskMul diskOne f w = f w := by
-  cases w with
-  | nil => simp [mul_nil, diskOne]
-  | cons x xs =>
-    rw [mul_cons]
-    have : (fun u => (diskOne (x :: u) : k)) = fun _ => 0 := by funext u; rfl
-    rw [this, mul_zero_left]; simp [diskOne]
-
-theorem mul_one' (f : List Bool → k) (w : List Bool) : diskMul f diskOne w = f w := by
+lemma units (f : List Bool → k) (w : List Bool) :
+    diskMul diskOne f w = f w ∧ diskMul f diskOne w = f w := by
   induction w generalizing f with
-  | nil => simp [mul_nil, diskOne]
-  | cons x xs ih => rw [mul_cons, ih]; simp [diskOne]
+  | nil => simp [mulNil, diskOne]
+  | cons b w ih => simp [mulCons, diskOne, mulZero, (ih (fun u => f (b :: u))).2]
 
-theorem D_add (F G : List Bool → k) (w : List Bool) :
-    diskDiff m (fun u => F u + G u) w = diskDiff m F w + diskDiff m G w := by
-  induction w generalizing F G with
+lemma signAdd (i j : Nat) :
+    koszulSign k (i + j) = koszulSign k i * koszulSign k j := by
+  unfold koszulSign
+  split_ifs <;> first | omega | simp
+
+lemma signSucc (i : Nat) : koszulSign k (i + 1) = -koszulSign k i := by
+  rw [signAdd]
+  simp [koszulSign]
+
+variable (m : Nat)
+
+lemma diffLin (a : k) (f g : List Bool → k) (w : List Bool) :
+    diskDiff m (fun u => a * f u + g u) w =
+      a * diskDiff m f w + diskDiff m g w := by
+  induction w generalizing f g with
   | nil => simp [diskDiff]
-  | cons x xs ih =>
-    cases x
-    · simp only [diskDiff]; rw [ih (fun u => F (false :: u)) (fun u => G (false :: u))]; ring
-    · simp only [diskDiff]; rw [ih (fun u => F (true :: u)) (fun u => G (true :: u))]; ring
+  | cons b w ih => cases b <;> simp only [diskDiff, ih] <;> ring
 
-theorem D_smul (a : k) (F : List Bool → k) (w : List Bool) :
-    diskDiff m (fun u => a * F u) w = a * diskDiff m F w := by
-  induction w generalizing F with
-  | nil => simp [diskDiff]
-  | cons x xs ih =>
-    cases x
-    · simp only [diskDiff]; rw [ih (fun u => F (false :: u))]; ring
-    · simp only [diskDiff]; rw [ih (fun u => F (true :: u))]; ring
-
-theorem D_zero (w : List Bool) : diskDiff m (fun _ => (0 : k)) w = 0 := by
+lemma diffZero (w : List Bool) : diskDiff m (fun _ => (0 : k)) w = 0 := by
   induction w with
-  | nil => simp [diskDiff]
-  | cons x xs ih => cases x <;> simp [diskDiff, ih]
+  | nil => rfl
+  | cons b w ih => cases b <;> simp [diskDiff, ih]
 
-theorem ks_add (a b : Nat) : koszulSign k (a + b) = koszulSign k a * koszulSign k b := by
-  unfold koszulSign
-  rcases Nat.mod_two_eq_zero_or_one a with ha | ha <;>
-  rcases Nat.mod_two_eq_zero_or_one b with hb | hb <;>
-  simp [Nat.add_mod, ha, hb]
+lemma diffScale (a : k) (f : List Bool → k) (w : List Bool) :
+    diskDiff m (fun u => a * f u) w = a * diskDiff m f w := by
+  simpa [diffZero] using diffLin m a f (fun _ => 0) w
 
-theorem ks_succ : koszulSign k (m + 1) + koszulSign k m = 0 := by
-  unfold koszulSign
-  rcases Nat.mod_two_eq_zero_or_one m with h | h
-  · have : (m + 1) % 2 = 1 := by omega
-    simp [h, this]
-  · have : (m + 1) % 2 = 0 := by omega
-    simp [h, this]
+lemma diffTrue (f : List Bool → k) (w : List Bool) :
+    diskDiff m f (true :: w) =
+      koszulSign k m * diskDiff m (fun u => f (true :: u)) w + f (false :: w) := by
+  rw [diskDiff, add_comm]
 
-theorem ks_cons (x : Bool) (u : List Bool) :
-    koszulSign k (wordDeg m (x :: u)) = koszulSign k (genDeg m x) * koszulSign k (wordDeg m u) := by
-  simp only [wordDeg]; exact ks_add _ _
+lemma diffFalse (f : List Bool → k) (w : List Bool) :
+    diskDiff m f (false :: w) =
+      koszulSign k (m + 1) * diskDiff m (fun u => f (false :: u)) w := by
+  rw [diskDiff]
 
-theorem ks_nil : koszulSign k (wordDeg m []) = 1 := by simp [wordDeg, koszulSign]
-
-theorem D_sq (f : List Bool → k) (w : List Bool) : diskDiff m (diskDiff m f) w = 0 := by
+lemma diffSq (f : List Bool → k) (w : List Bool) :
+    diskDiff m (diskDiff m f) w = 0 := by
   induction w generalizing f with
-  | nil => simp [diskDiff]
-  | cons x xs ih =>
-    cases x
-    · simp only [diskDiff]
-      rw [D_smul, ih]; ring
-    · simp only [diskDiff]
-      rw [D_add, D_smul, ih]
-      linear_combination (diskDiff m (fun u => f (false :: u)) xs) * ks_succ (k := k) m
+  | nil => rfl
+  | cons b w ih =>
+    cases b
+    · simp [diskDiff, diffScale, ih]
+    · simp only [diffTrue, diffFalse, diffLin, ih, signSucc]
+      ring
 
-theorem leibniz (f g : List Bool → k) (w : List Bool) :
-    diskDiff m (diskMul f g) w =
-      diskMul (diskDiff m f) g w +
+lemma leibniz (f g : List Bool → k) (w : List Bool) :
+    diskDiff m (diskMul f g) w = diskMul (diskDiff m f) g w +
       diskMul (fun u => koszulSign k (wordDeg m u) * f u) (diskDiff m g) w := by
   induction w generalizing f with
-  | nil => simp [diskDiff, mul_nil]
-  | cons x xs ih =>
-    cases x
-    · have e1 : (fun u => koszulSign k (m + 1) * koszulSign k (wordDeg m u) * f (false :: u)) =
-          fun u => koszulSign k (m + 1) * (koszulSign k (wordDeg m u) * f (false :: u)) := by
-        funext u; ring
-      simp only [diskDiff, mul_cons, ks_cons, ks_nil, genDeg]
-      rw [D_add, D_smul, ih, e1]
-      simp only [mul_add_left, mul_smul_left]
+  | nil => simp [diskDiff, mulNil]
+  | cons b w ih =>
+    have s (u : List Bool) :
+        koszulSign k (wordDeg m (b :: u)) * f (b :: u) =
+          koszulSign k (genDeg m b) * (koszulSign k (wordDeg m u) * f (b :: u)) := by
+      rw [wordDeg, signAdd, mul_assoc]
+    have z : koszulSign k 0 = 1 := rfl
+    simp only [mulCons, s, mulScale]
+    simp only [wordDeg, z, show diskDiff m f [] = 0 by rfl]
+    cases b
+    · simp only [diskDiff, mulCons, diffLin, ih, genDeg, mulScale]
       ring
-    · have e1 : (fun u => koszulSign k m * koszulSign k (wordDeg m u) * f (true :: u)) =
-          fun u => koszulSign k m * (koszulSign k (wordDeg m u) * f (true :: u)) := by
-        funext u; ring
-      simp only [diskDiff, mul_cons, ks_cons, ks_nil, genDeg]
-      rw [D_add, D_smul, ih, e1]
-      simp only [mul_add_left, mul_smul_left]
+    · simp only [diffTrue,
+        mulCons, diffLin, ih, genDeg, mulLin]
       ring
 
-theorem homotopy (f : List Bool → k) (w : List Bool) :
+lemma homotopy (f : List Bool → k) (w : List Bool) :
     diskDiff m (diskHomotopy f) w + diskHomotopy (diskDiff m f) w =
       if w = [] then 0 else f w := by
-  match w with
-  | [] => simp [diskDiff, diskHomotopy]
-  | false :: w' =>
-    simp only [diskDiff, diskHomotopy]
-    simp
-    linear_combination (diskDiff m (fun u => f (true :: u)) w') * ks_succ (k := k) m
-  | true :: w' =>
-    simp only [diskDiff, diskHomotopy]
-    simp [D_zero]
+  cases w with
+  | nil => simp [diskDiff, diskHomotopy]
+  | cons b w => cases b <;> simp [diskDiff, diskHomotopy, signSucc, diffZero]
 
-end disk
+lemma exactness (f : List Bool → k) (hf : ∀ w, diskDiff m f w = 0)
+    (h0 : f [] = 0) (w : List Bool) : diskDiff m (diskHomotopy f) w = f w := by
+  have h := homotopy m f w
+  rw [show diskDiff m f = fun _ => 0 from funext hf] at h
+  cases w with
+  | nil => simp [diskDiff, h0]
+  | cons b w => cases b <;> simpa [diskHomotopy] using h
 
-/-! Homological parts -/
+end DiskProof
 
-section
-variable {X Y : Type} [AddCommGroup X] [AddCommGroup Y]
+namespace ComplexProof
 
-theorem mz (f : X → Y) (h : ∀ x y, f (x + y) = f x + f y) : f 0 = 0 := by
-  have h1 := h 0 0
-  rw [add_zero] at h1
-  have h2 : f 0 - f 0 = f 0 + f 0 - f 0 := congrArg (· - f 0) h1
-  rw [sub_self, add_sub_cancel_right] at h2
-  exact h2.symm
+lemma addZero {X Y : Type} [AddCommGroup X] [AddCommGroup Y] {p : X → Y}
+    (h : ∀ x y, p (x + y) = p x + p y) : p 0 = 0 := by
+  apply add_right_cancel (b := p 0)
+  rw [← h, zero_add, zero_add]
 
-theorem ms (f : X → Y) (h : ∀ x y, f (x + y) = f x + f y) (x y : X) : f (x - y) = f x - f y := by
-  have h1 := h (x - y) y
-  rw [sub_add_cancel] at h1
-  rw [h1, add_sub_cancel_right]
-end
+lemma addSub {X Y : Type} [AddCommGroup X] [AddCommGroup Y] {p : X → Y}
+    (h : ∀ x y, p (x + y) = p x + p y) (x y : X) : p (x - y) = p x - p y := by
+  apply add_right_cancel (b := p y)
+  rw [← h, sub_add_cancel, sub_add_cancel]
 
-end OMA.P_mo_238033
+variable {k : Type} [CommRing k]
+  {A B : Nat → Type} [∀ n, AddCommGroup (A n)] [∀ n, Module k (A n)]
+  [∀ n, AddCommGroup (B n)] [∀ n, Module k (B n)]
+  {dA : ∀ n, A (n + 1) → A n} {dB : ∀ n, B (n + 1) → B n}
+  {f : ∀ n, A n → B n}
 
-open OMA.P_mo_238033 OMA.S_mo_238033 in
-/-- Disk algebra identities by induction on words; lifting properties, 2-out-of-3 and retracts
-by elementwise cocycle/coboundary chasing; flatness statements are direct injectivity arguments. -/
+lemma boundaryCycle (ha : IsNonPosComplex (k := k) A dA) (n : Nat) (x : A (n + 1)) :
+    IsCocycle dA n (dA n x) := by
+  cases n with
+  | zero => trivial
+  | succ n => exact ha.2.2 n x
+
+lemma mapCycle (hf : IsCochainMap (k := k) A B dA dB f) {n : Nat} {x : A n}
+    (hx : IsCocycle dA n x) : IsCocycle dB n (f n x) := by
+  cases n with
+  | zero => trivial
+  | succ n =>
+    change dA n x = 0 at hx
+    change dB n (f (n + 1) x) = 0
+    rw [← hf.2.2, hx, addZero (hf.1 n)]
+
+lemma cycleAddBoundary (ha : IsNonPosComplex (k := k) A dA) {n : Nat}
+    {x : A n} (hx : IsCocycle dA n x) (w : A (n + 1)) :
+    IsCocycle dA n (x + dA n w) := by
+  cases n with
+  | zero => trivial
+  | succ n =>
+    change dA n x = 0 at hx
+    change dA n (x + dA (n + 1) w) = 0
+    rw [ha.1, hx, ha.2.2, zero_add]
+
+lemma liftJ (ha : IsNonPosComplex (k := k) A dA)
+    (hb : IsNonPosComplex (k := k) B dB) (hf : IsCochainMap (k := k) A B dA dB f) :
+    HasRLPAgainstJ dA dB f ↔ IsFibration f := by
+  constructor
+  · intro h n y
+    obtain ⟨x, _, _, _, e, _⟩ := h n y _ rfl (boundaryCycle hb n y)
+    exact ⟨x, e⟩
+  · rintro h n y _ rfl _
+    obtain ⟨x, rfl⟩ := h n y
+    exact ⟨x, _, rfl, boundaryCycle ha n x, rfl, hf.2.2 n x⟩
+
+lemma liftI (ha : IsNonPosComplex (k := k) A dA)
+    (hb : IsNonPosComplex (k := k) B dB) (hf : IsCochainMap (k := k) A B dA dB f) :
+    HasRLPAgainstI dA dB f ↔ IsFibration f ∧ IsQuasiIso dA dB f := by
+  constructor
+  · intro h
+    have lift (n : Nat) (y : B n) (hy : IsCocycle dB n y) :
+        ∃ x, IsCocycle dA n x ∧ f n x = y := by
+      cases n with
+      | zero =>
+        obtain ⟨x, e⟩ := h.1 y
+        exact ⟨x, trivial, e⟩
+      | succ n =>
+        have hz : IsCocycle dA n 0 := by
+          rw [← addZero (ha.1 n)]
+          exact boundaryCycle ha n 0
+        obtain ⟨x, dx, e⟩ := h.2 n 0 y hz (by rw [addZero (hf.1 n)]; exact hy)
+        exact ⟨x, dx, e⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro n y
+      obtain ⟨z, hz, e⟩ := lift n _ (boundaryCycle hb n y)
+      obtain ⟨x, _, ex⟩ := h.2 n z y hz e.symm
+      exact ⟨x, ex⟩
+    · rintro n z hz ⟨y, ey⟩
+      obtain ⟨x, dx, _⟩ := h.2 n z y hz ey
+      exact ⟨x, dx⟩
+    · intro n y hy
+      obtain ⟨x, hx, e⟩ := lift n y hy
+      exact ⟨x, hx, 0, by rw [addZero (hb.1 n), add_zero, e]⟩
+  · rintro ⟨fib, q⟩
+    have lift (n : Nat) (y : B n) (hy : IsCocycle dB n y) :
+        ∃ x, IsCocycle dA n x ∧ f n x = y := by
+      obtain ⟨x, hx, w, hw⟩ := q.2 n y hy
+      obtain ⟨v, rfl⟩ := fib n w
+      exact ⟨_, cycleAddBoundary ha hx v, by rw [hf.1, hf.2.2, ← hw]⟩
+    constructor
+    · intro y
+      obtain ⟨x, _, e⟩ := lift 0 y trivial
+      exact ⟨x, e⟩
+    · intro n z y hz ey
+      obtain ⟨x, dx⟩ := q.1 n z hz ⟨y, ey⟩
+      have hc : IsCocycle dB (n + 1) (y - f (n + 1) x) := by
+        change dB n (y - f (n + 1) x) = 0
+        rw [addSub (hb.1 n), ey, ← hf.2.2, dx, sub_self]
+      obtain ⟨v, hv, e⟩ := lift _ _ hc
+      change dA n v = 0 at hv
+      exact ⟨v + x, by rw [ha.1, hv, zero_add, dx], by rw [hf.1, e, sub_add_cancel]⟩
+
+lemma cycleSub (ha : IsNonPosComplex (k := k) A dA) {n : Nat}
+    {x y : A n} (hx : IsCocycle dA n x) (hy : IsCocycle dA n y) :
+    IsCocycle dA n (x - y) := by
+  cases n with
+  | zero => trivial
+  | succ n =>
+    change dA n x = 0 at hx
+    change dA n y = 0 at hy
+    change dA n (x - y) = 0
+    rw [addSub (ha.1 n), hx, hy, sub_self]
+
+end ComplexProof
+
+open DiskProof ComplexProof
+
 theorem OMA.solution : type_of% @OMA.S_mo_238033.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro k _ m
-    refine ⟨fun f g h w => mul_assoc' f g h w, fun f w => ⟨one_mul' f w, mul_one' f w⟩,
-      fun f w => D_sq m f w, fun f g w => leibniz m f g w, fun f w => homotopy m f w, ?_⟩
-    intro f hd h0 w
-    have := homotopy m f w
-    have h2 : diskHomotopy (diskDiff m f) w = 0 := by
-      match w with
-      | [] => rfl
-      | false :: w' => exact hd _
-      | true :: w' => rfl
-    rw [h2, add_zero] at this
-    rw [this]
-    split
-    · rename_i hw; subst hw; exact h0.symm
-    · rfl
-  · intro k _ A B _ _ _ _ dA dB f hA hB hf
+    exact ⟨DiskProof.assoc, units, diffSq m, leibniz m, homotopy m, exactness m⟩
+  · intro k _ A B _ _ _ _ dA dB f ha hb hf
+    exact liftJ ha hb hf
+  · intro k _ A B _ _ _ _ dA dB f ha hb hf
+    exact liftI ha hb hf
+  · intro k _ A B C _ _ _ _ _ _ dA dB dC f g hb hc hf hg
+    refine ⟨?_, ?_, ?_⟩
+    · intro qf qg
+      constructor
+      · intro n x hx h
+        exact qf.1 n x hx (qg.1 n _ (mapCycle hf hx) h)
+      · intro n z hz
+        obtain ⟨y, hy, v, ev⟩ := qg.2 n z hz
+        obtain ⟨x, hx, w, ew⟩ := qf.2 n y hy
+        refine ⟨x, hx, g (n + 1) w + v, ?_⟩
+        rw [ev, ew, hg.1, hg.2.2, hc.1, add_assoc]
+    · intro qf qgf
+      constructor
+      · rintro n y hy ⟨v, ev⟩
+        obtain ⟨x, hx, w, ew⟩ := qf.2 n y hy
+        have h : IsCoboundary dC n (g n (f n x)) := by
+          refine ⟨v - g (n + 1) w, ?_⟩
+          rw [addSub (hc.1 n), ev, ew, hg.1, hg.2.2, add_sub_cancel_right]
+        obtain ⟨u, eu⟩ := qgf.1 n x hx h
+        exact ⟨f (n + 1) u + w, by rw [hb.1, ← hf.2.2, eu, ← ew]⟩
+      · intro n z hz
+        obtain ⟨x, hx, w, ew⟩ := qgf.2 n z hz
+        exact ⟨_, mapCycle hf hx, w, ew⟩
+    · intro qg qgf
+      constructor
+      · rintro n x hx ⟨w, ew⟩
+        apply qgf.1 n x hx
+        exact ⟨g (n + 1) w, by rw [← hg.2.2, ew]⟩
+      · intro n y hy
+        obtain ⟨x, hx, v, ev⟩ := qgf.2 n _ (mapCycle hg hy)
+        have h : IsCoboundary dC n (g n (y - f n x)) := by
+          refine ⟨v, ?_⟩
+          rw [addSub (hg.1 n), ev, add_comm, add_sub_cancel_right]
+        obtain ⟨w, ew⟩ := qg.1 n _ (cycleSub hb hy (mapCycle hf hx)) h
+        exact ⟨x, hx, w, by rw [ew, add_comm, sub_add_cancel]⟩
+  · intro k _ A B A' B' _ _ _ _ _ _ _ _ dA dB dA' dB' f g iA rA iB rB
+    intro hiA hrA hiB hrB h
+    obtain ⟨ra, rb, inc, ret⟩ := h
     constructor
-    · intro h n y
-      obtain ⟨xe, xb, -, -, hx, -⟩ := h n y (dB n y) rfl (by
-        cases n with
-        | zero => trivial
-        | succ n => exact hB.2.2 n y)
-      exact ⟨xe, hx⟩
-    · intro hfib m ye yb hye _
-      obtain ⟨xe, hxe⟩ := hfib m ye
-      refine ⟨xe, dA m xe, rfl, ?_, hxe, ?_⟩
-      · cases m with
-        | zero => trivial
-        | succ m => exact hA.2.2 m xe
-      · rw [← hye, ← hxe]; exact hf.2.2 m xe
-  · intro k _ A B _ _ _ _ dA dB f hA hB hf
-    have fz : ∀ n, f n 0 = 0 := fun n => mz (f n) (hf.1 n)
-    have dAz : ∀ n, dA n 0 = 0 := fun n => mz (dA n) (hA.1 n)
-    have dBz : ∀ n, dB n 0 = 0 := fun n => mz (dB n) (hB.1 n)
-    constructor
-    · rintro ⟨ha, hb⟩
-      have cyc : ∀ n (y : B n), IsCocycle dB n y → ∃ x, IsCocycle dA n x ∧ f n x = y := by
-        intro n y hy
-        cases n with
-        | zero => obtain ⟨x, hx⟩ := ha y; exact ⟨x, trivial, hx⟩
-        | succ n =>
-          have hz : IsCocycle dA n (0 : A n) := by
-            cases n with
-            | zero => trivial
-            | succ n => exact dAz n
-          obtain ⟨x, hx1, hx2⟩ := hb n 0 y hz (by rw [fz]; exact hy)
-          exact ⟨x, hx1, hx2⟩
-      refine ⟨fun n y => ?_, fun n x hx ⟨y, hy⟩ => ?_, fun n y hy => ?_⟩
-      · obtain ⟨z, hz, hfz⟩ := cyc n (dB n y) (by
-          cases n with
-          | zero => trivial
-          | succ n => exact hB.2.2 n y)
-        obtain ⟨x, -, hx⟩ := hb n z y hz hfz.symm
-        exact ⟨x, hx⟩
-      · obtain ⟨x', hx', -⟩ := hb n x y hx hy
-        exact ⟨x', hx'⟩
-      · obtain ⟨x, hx, hfx⟩ := cyc n y hy
-        exact ⟨x, hx, 0, by rw [dBz, add_zero, hfx]⟩
-    · rintro ⟨hfib, hinj, hsurj⟩
-      refine ⟨fun y => ?_, fun m z y hz hy => ?_⟩
-      · obtain ⟨x, -, w, hw⟩ := hsurj 0 y trivial
-        obtain ⟨x', hx'⟩ := hfib 0 w
-        refine ⟨x + dA 0 x', ?_⟩
-        rw [hf.1, hf.2.2, hx', hw]
-      · obtain ⟨x0, hx0⟩ := hinj m z hz ⟨y, hy⟩
-        have hcyc : IsCocycle dB (m + 1) (y - f (m + 1) x0) := by
-          show dB m (y - f (m + 1) x0) = 0
-          rw [ms (dB m) (hB.1 m), ← hf.2.2, hx0, hy, sub_self]
-        obtain ⟨x1, hx1, w, hw⟩ := hsurj (m + 1) _ hcyc
-        obtain ⟨x2, hx2⟩ := hfib (m + 1) w
-        refine ⟨x0 + x1 + dA (m + 1) x2, ?_, ?_⟩
-        · rw [hA.1, hA.1, hA.2.2, hx0]
-          have : dA m x1 = 0 := hx1
-          rw [this]; simp
-        · rw [hf.1, hf.1, hf.2.2, hx2, add_assoc, ← hw]; abel
-  · intro k _ A B C _ _ _ _ _ _ dA dB dC f g hB hC hf hg
-    have fz : ∀ n, f n 0 = 0 := fun n => mz (f n) (hf.1 n)
-    have gz : ∀ n, g n 0 = 0 := fun n => mz (g n) (hg.1 n)
-    have cycf : ∀ n (x : A n), IsCocycle dA n x → IsCocycle dB n (f n x) := by
-      intro n x hx
-      cases n with
-      | zero => trivial
-      | succ n => show dB n (f (n + 1) x) = 0; rw [← hf.2.2]; rw [show dA n x = 0 from hx, fz]
-    have cycg : ∀ n (y : B n), IsCocycle dB n y → IsCocycle dC n (g n y) := by
-      intro n y hy
-      cases n with
-      | zero => trivial
-      | succ n => show dC n (g (n + 1) y) = 0; rw [← hg.2.2]; rw [show dB n y = 0 from hy, gz]
-    refine ⟨fun ⟨fi, fs⟩ ⟨gi, gs⟩ => ⟨fun n x hx hc => ?_, fun n z hz => ?_⟩,
-      fun ⟨fi, fs⟩ ⟨ci, cs⟩ => ⟨fun n y hy hc => ?_, fun n z hz => ?_⟩,
-      fun ⟨gi, gs⟩ ⟨ci, cs⟩ => ⟨fun n x hx hc => ?_, fun n y hy => ?_⟩⟩
-    · exact fi n x hx (gi n (f n x) (cycf n x hx) hc)
-    · obtain ⟨y, hy, w, hw⟩ := gs n z hz
-      obtain ⟨x, hx, v, hv⟩ := fs n y hy
-      refine ⟨x, hx, g (n + 1) v + w, ?_⟩
-      rw [hw, hv, hg.1, hg.2.2, hC.1]; abel
-    · obtain ⟨w, hw⟩ := hc
-      obtain ⟨x, hx, v, hv⟩ := fs n y hy
-      have hgx : IsCoboundary dC n (g n (f n x)) := by
-        refine ⟨w - g (n + 1) v, ?_⟩
-        rw [ms (dC n) (hC.1 n), hw, hv, hg.1, ← hg.2.2]; abel
-      obtain ⟨u, hu⟩ := ci n x hx hgx
-      refine ⟨f (n + 1) u + v, ?_⟩
-      rw [hB.1, ← hf.2.2, hu, hv]
-    · obtain ⟨x, hx, w, hw⟩ := cs n z hz
-      exact ⟨f n x, cycf n x hx, w, hw⟩
-    · obtain ⟨w, hw⟩ := hc
-      exact ci n x hx ⟨g (n + 1) w, by rw [← hg.2.2, hw]⟩
-    · obtain ⟨x, hx, w, hw⟩ := cs n (g n y) (cycg n y hy)
-      have hcy : IsCocycle dB n (y - f n x) := by
-        cases n with
-        | zero => trivial
-        | succ n =>
-          show dB n (y - f (n + 1) x) = 0
-          rw [ms (dB n) (hB.1 n), ← hf.2.2, show dA n x = 0 from hx, fz,
-            show dB n y = 0 from hy, sub_zero]
-      obtain ⟨v, hv⟩ := gi n (y - f n x) hcy ⟨w, by rw [ms (g n) (hg.1 n), hw]; abel⟩
-      exact ⟨x, hx, v, by rw [hv]; abel⟩
-  · intro k _ A B A' B' _ _ _ _ _ _ _ _ dA dB dA' dB' f g iA rA iB rB hiA hrA hiB hrB hret
-    obtain ⟨hrAiA, hrBiB, hfi, hrf⟩ := hret
-    have iAz : ∀ n, iA n 0 = 0 := fun n => mz (iA n) (hiA.1 n)
-    have iBz : ∀ n, iB n 0 = 0 := fun n => mz (iB n) (hiB.1 n)
-    constructor
-    · rintro ⟨fi, fs⟩
-      refine ⟨fun n x hx ⟨y, hy⟩ => ?_, fun n y hy => ?_⟩
-      · have hcx : IsCocycle dA n (iA n x) := by
-          cases n with
-          | zero => trivial
-          | succ n =>
-            show dA n (iA (n + 1) x) = 0
-            rw [← hiA.2.2, show dA' n x = 0 from hx, iAz]
-        obtain ⟨u, hu⟩ := fi n (iA n x) hcx ⟨iB (n + 1) y, by rw [← hiB.2.2, hy, hfi]⟩
-        refine ⟨rA (n + 1) u, ?_⟩
-        rw [← hrA.2.2, hu, hrAiA]
-      · have hcy : IsCocycle dB n (iB n y) := by
-          cases n with
-          | zero => trivial
-          | succ n =>
-            show dB n (iB (n + 1) y) = 0
-            rw [← hiB.2.2, show dB' n y = 0 from hy, iBz]
-        obtain ⟨x, hx, w, hw⟩ := fs n (iB n y) hcy
-        refine ⟨rA n x, ?_, rB (n + 1) w, ?_⟩
-        · cases n with
-          | zero => trivial
-          | succ n =>
-            show dA' n (rA (n + 1) x) = 0
-            rw [← hrA.2.2, show dA n x = 0 from hx]
-            exact mz (rA n) (hrA.1 n)
-        · rw [← hrf, ← hrB.2.2, ← hrB.1, ← hw, hrBiB]
-    · intro hfib n y
-      obtain ⟨x, hx⟩ := hfib n (iB (n + 1) y)
-      exact ⟨rA (n + 1) x, by rw [← hrf, hx, hrBiB]⟩
-  · refine ⟨?_, ?_, ?_⟩
-    · intro I N₁ N₂ ι hι u v h
-      funext i
-      exact hι _ _ (congrFun h i)
-    · intro F G mapF mapG hF hG N₁ N₂ ι hι u v h
-      exact hF _ _ (mapG ι) (hG _ _ ι hι) u v h
-    · intro F G mapF mapG inc ret hret hnat hG N₁ N₂ ι hι u v h
-      have h1 : mapG ι (inc N₁ u) = mapG ι (inc N₁ v) := by simp only [hnat, h]
-      have h2 := hG _ _ ι hι _ _ h1
-      rw [← hret N₁ u, ← hret N₁ v, h2]
+    · intro q
+      constructor
+      · rintro n x hx ⟨w, ew⟩
+        have b : IsCoboundary dB n (f n (iA n x)) :=
+          ⟨iB (n + 1) w, by rw [← hiB.2.2, ew, inc]⟩
+        obtain ⟨v, ev⟩ := q.1 n _ (mapCycle hiA hx) b
+        exact ⟨rA (n + 1) v, by rw [← hrA.2.2, ev, ra]⟩
+      · intro n y hy
+        obtain ⟨x, hx, w, ew⟩ := q.2 n _ (mapCycle hiB hy)
+        refine ⟨_, mapCycle hrA hx, rB (n + 1) w, ?_⟩
+        have e := congrArg (rB n) ew
+        rwa [rb, hrB.1, ret, hrB.2.2] at e
+    · intro fib n y
+      obtain ⟨x, ex⟩ := fib n (iB (n + 1) y)
+      exact ⟨rA (n + 1) x, by rw [← ret, ex, rb]⟩
+  · intro I N M ι h u v e
+    exact funext fun i => h _ _ (congrFun e i)
+  · intro F G mapF mapG hF hG N M ι h
+    exact hF _ _ (mapG ι) (hG N M ι h)
+  · intro F G mapF mapG inc ret r natural hG N M ι h u v e
+    have eq : inc N u = inc N v := by
+      apply hG N M ι h
+      exact (natural N M ι u).trans ((congrArg (inc M) e).trans (natural N M ι v).symm)
+    simpa only [r] using congrArg (ret N) eq

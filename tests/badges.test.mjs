@@ -2,7 +2,7 @@
 // Run: node --experimental-strip-types --test tests/badges.test.mjs   (Node 22.6+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeBadges, rankOf, tierOf, claimedHours } from "../lib/badges.ts";
+import { badgesFromCopy, computeBadges, encodeBadges, rankOf, tierOf, claimedHours } from "../lib/badges.ts";
 import { profileStats, topBars } from "../lib/profilestats.ts";
 
 const KIND = { o1: "open", o2: "open", o3: "open", k1: "known", k2: "known", w1: "warmup", p1: "pending" };
@@ -138,4 +138,17 @@ test("snapshot badges share the catalogue pass but isolate personal history, boa
   assert.equal(reads, 8);
   check("b", [], [...records, item("z", "D", "01")]);
   assert.equal(reads, 11);
+});
+
+test("the cron's small copy gives everyone the badges the solved list gives, after JSON", () => {
+  const records = [...base.records, { problem_id: "o1", handle: "Dora", polarity: "proof", created_at: at(9, 23), contributors: ["Eve", "dora"] }];
+  const copy = JSON.parse(JSON.stringify(encodeBadges(records, info)));
+  const own = [{ problem_id: "k2", polarity: "proof", created_at: at(1, 1) }, { problem_id: "w1", polarity: "disproof", created_at: at(8) }];
+  // (eve is only credited as a contributor: no first proof of her own; zed is on nobody's list)
+  for (const handle of ["alice", "BOB", "carol", "dora", "eve", "zed"]) for (const solutions of [[], own]) {
+    const { records: _, ...inp } = { ...base, handle, solutions };
+    assert.deepEqual(badgesFromCopy(copy, inp), computeBadges({ ...inp, records }), handle);
+  }
+  assert.ok(!JSON.stringify(copy).includes("o1"));
+  assert.deepEqual(encodeBadges([], info), { d0: 0, f: [], r: [] });
 });

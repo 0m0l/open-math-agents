@@ -2675,6 +2675,7 @@ done
 #   The site holds no receipt behind it either: the next claims name it (dead_batches, tools/batch_lib.sh).
 [[ -f $BC/open-queue.paths ]] || : > "$BC/open-queue.paths"   # none: every unread batch holds every later receipt
 [[ -f $BC/open-paths.moved ]] || : > "$BC/open-paths.moved"   # (none: every unread batch as its description says)
+missing_holds=0
 for kind in missing nohead; do
   [[ -s $BC/open-paths.$kind ]] || continue
   awk 'NR == FNR { if ($1 ~ /^[0-9]+$/) m[$1] = 1; next } ($1 in m) { print tolower($2) "\t" $3 "\t" $1 }' \
@@ -2696,6 +2697,7 @@ for kind in missing nohead; do
       log "error: receipt ${SEQ[$i]} (${PATHS[$i]}) has waited over ${hold_hours} h; batch #$m_pr is still not read: no longer held by it (would hold)"
     elif [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 ]]; then
       REASON[$i]="an open batch from another author opened before this file was received (#$m_pr) could not be read yet (filing order)"; WAIT[$i]=1
+      missing_holds=$(( missing_holds + 1 ))
     elif [[ $kind == missing ]]; then
       log "would hold: ${SEQ[$i]} ${PATHS[$i]} behind batch #$m_pr (not read in time)"
     else
@@ -2703,6 +2705,7 @@ for kind in missing nohead; do
     fi
   done
 done
+log "claim $CLAIM: $missing_holds of $N receipts deferred by unread batches in the map"
 
 fi   # (SITE_SPLIT=work and land: the rules above are the claim job's)
 

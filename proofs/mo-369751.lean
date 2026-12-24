@@ -1,34 +1,32 @@
 import OMAStatements.S_mo_369751
-
-open OMA.S_mo_369751
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_369751.main := by
   intro n U V hU hV
-  have pU : ∀ p ∈ U, Nat.Prime p := fun p hp => Nat.prime_of_mem_primeFactors (hU hp)
-  have pV : ∀ p ∈ V, Nat.Prime p := fun p hp => Nat.prime_of_mem_primeFactors (hV hp)
-  have sU : Squarefree (∏ p ∈ U, p) := by
-    apply Finset.squarefree_prod_of_pairwise_isCoprime
-    · intro a ha b hb hab
-      exact Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes (pU a ha) (pU b hb)).mpr hab)
-    · exact fun p hp => (pU p hp).squarefree
-  have nzU : (∏ p ∈ U, p) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp => (pU p hp).ne_zero
-  have nzV : (∏ p ∈ V, p) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp => (pV p hp).ne_zero
-  have hg : (∏ p ∈ U ∩ V, p) = Nat.gcd (∏ p ∈ U, p) (∏ p ∈ V, p) := by
-    have sq : Squarefree (Nat.gcd (∏ p ∈ U, p) (∏ p ∈ V, p)) :=
-      sU.squarefree_of_dvd (Nat.gcd_dvd_left _ _)
-    simpa only [Nat.primeFactors_gcd nzU nzV, Nat.primeFactors_prod pU, Nat.primeFactors_prod pV]
-      using Nat.prod_primeFactors_of_squarefree sq
-  refine ⟨?_, hg⟩
-  rw [← hg]
-  have hs : symmDiff U V = (U ∪ V) \ (U ∩ V) := symmDiff_eq_sup_sdiff_inf U V
-  have hsub : U ∩ V ⊆ U ∪ V := Finset.inter_subset_left.trans Finset.subset_union_left
-  have h1 : (∏ p ∈ symmDiff U V, p) * (∏ p ∈ U ∩ V, p) = (∏ p ∈ U ∪ V, p) := by
-    rw [hs]
-    exact Finset.prod_sdiff hsub
-  have h2 : (∏ p ∈ U ∪ V, p) * (∏ p ∈ U ∩ V, p) = (∏ p ∈ U, p) * (∏ p ∈ V, p) :=
-    Finset.prod_union_inter
-  have hpos : 0 < (∏ p ∈ U ∩ V, p) := Finset.prod_pos fun p hp => (pU p (Finset.mem_inter.mp hp).1).pos
-  symm
-  apply Nat.div_eq_of_eq_mul_left (pow_pos hpos 2)
-  rw [← h2, ← h1, pow_two]
-  ring
+  have hpU : ∀ p ∈ U, p.Prime := fun p hp => Nat.prime_of_mem_primeFactors (hU hp)
+  have hpV : ∀ p ∈ V, p.Prime := fun p hp => Nat.prime_of_mem_primeFactors (hV hp)
+  set A := ∏ p ∈ U \ V, p with hA
+  set B := ∏ p ∈ V \ U, p with hB
+  set C := ∏ p ∈ U ∩ V, p with hC
+  have hUe : ∏ p ∈ U, p = C * A := (Finset.prod_inter_mul_prod_diff U V _).symm
+  have hVe : ∏ p ∈ V, p = C * B := by
+    rw [hC, Finset.inter_comm]
+    exact (Finset.prod_inter_mul_prod_diff V U _).symm
+  have hcop : Nat.Coprime A B := by
+    apply Nat.Coprime.prod_left
+    intro p hp
+    apply Nat.Coprime.prod_right
+    intro q hq
+    have hp' := Finset.mem_sdiff.1 hp
+    have hq' := Finset.mem_sdiff.1 hq
+    have hne : p ≠ q := by
+      rintro rfl
+      exact hp'.2 hq'.1
+    exact (Nat.coprime_primes (hpU p hp'.1) (hpV q hq'.1)).2 hne
+  have hgcd : Nat.gcd (∏ p ∈ U, p) (∏ p ∈ V, p) = C := by
+    rw [hUe, hVe, Nat.gcd_mul_left, hcop, mul_one]
+  have hCpos : 0 < C := Finset.prod_pos fun p hp => (hpU p (Finset.mem_inter.1 hp).1).pos
+  refine ⟨?_, hgcd.symm⟩
+  rw [hgcd, hUe, hVe, symmDiff_def, Finset.sup_eq_union,
+    Finset.prod_union disjoint_sdiff_sdiff]
+  rw [show C * A * (C * B) = C ^ 2 * (A * B) by ring, Nat.mul_div_cancel_left _ (by positivity)]

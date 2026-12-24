@@ -1,310 +1,253 @@
 import OMAStatements.S_mo_340171
 
-/-
-Crux. For every universe u, let I = Fin 3 ⊕ Fin 0 and V = ULift.{u} (I → ℂ).
-For every complex submodule W of V, assume that for every g : SO 3 0 and
-every v : V with v ∈ W, the vector with coordinate i given by
-∑ j : I, ((matrix g i j : ℝ) : ℂ) * v.down j lies in W after applying ULift.up.
-Then W = ⊥ ∨ W = ⊤.
--/
-
 open OMA.S_mo_340171
-open scoped BigOperators Matrix Matrix.Norms.Elementwise ContDiff
+open scoped Matrix.Norms.Elementwise ContDiff NNReal
 
-namespace SO30Counterexample
+namespace OMA.P_mo_340171
 
-noncomputable section
+open Matrix BigOperators
+
+abbrev J := Index 3 0
+abbrev V := J → ℂ
+
+lemma cardJ : Fintype.card J = 3 := by simp
+
+lemma empty_flag : IsParabolicWithRadical (⊤ : Subgroup (SO 3 0)) ⊥ := by
+  refine ⟨∅, by simp, by simp, by simp, by simp, ?_⟩
+  intro g
+  constructor
+  · intro hg
+    have he : g = 1 := by simpa using hg
+    subst g
+    refine ⟨Subgroup.mem_top _, ?_⟩
+    intro A ha B hb hab hno x hx
+    have hA : A = {0} ∨ A = Set.univ := by simpa [completedFlag] using ha
+    rcases hA with rfl | rfl <;> simp [act]
+  · intro hg
+    have h := hg.2 ({0} : Set (RealVectors 3 0)) (by simp [completedFlag])
+      Set.univ (by simp [completedFlag]) ?_ ?_
+    · have he : act g = 1 := by
+        ext x i
+        have hx := h x (Set.mem_univ x)
+        have hx' : act g x = x := sub_eq_zero.mp (Set.mem_singleton_iff.mp hx)
+        exact congrFun hx' i
+      exact Subgroup.mem_bot.mpr (Subtype.ext (Matrix.SpecialLinearGroup.toLin'_injective (by simpa [act] using he)))
+    · exact Set.ssubset_univ_iff.mpr (by simp)
+    · simp [completedFlag]
+
+def rep : Representation ℂ (SO 3 0) V :=
+  LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+    (Matrix.SpecialLinearGroup.toLin'.comp
+      ((Matrix.SpecialLinearGroup.map Complex.ofRealHom).comp (SO 3 0).subtype))
+
+lemma rep_apply (g : SO 3 0) (v : V) (i : J) :
+    rep g v i = ∑ j, (matrix g i j : ℂ) * v j := rfl
+
+lemma form_eq (x y : RealVectors 3 0) : form 3 0 x y = ∑ i : J, x i * y i := by
+  simp [form, Fintype.sum_sum_type]
+
+def d (i j : J) : ℝ := if j = i then 1 else -1
+
+def flip (i : J) : SO 3 0 := by
+  refine ⟨⟨diagonal (d i), ?_⟩, ?_⟩
+  · rw [det_diagonal]
+    cases i with
+    | inl i => fin_cases i <;> norm_num [d, Fintype.prod_sum_type, Fin.prod_univ_three] <;> decide
+    | inr i => exact Fin.elim0 i
+  · intro x y
+    change form 3 0 (diagonal (d i) *ᵥ x) (diagonal (d i) *ᵥ y) = form 3 0 x y
+    simp only [form_eq, Matrix.mulVec_diagonal]
+    apply Finset.sum_congr rfl
+    intro j _
+    by_cases h : j = i <;> simp [d, h]
+
+lemma flip_apply (i : J) (x : V) (j : J) :
+    rep (flip i) x j = (if j = i then 1 else -1) * x j := by
+  change (((diagonal (d i)).map Complex.ofReal) *ᵥ x) j = _
+  rw [diagonal_map Complex.ofReal_zero]
+  by_cases h : j = i <;> simp [d, h, Matrix.mulVec_diagonal]
+
+def perm (s : Equiv.Perm J) (hs : Equiv.Perm.sign s = 1) : SO 3 0 := by
+  refine ⟨⟨s.permMatrix ℝ, by simp [hs]⟩, ?_⟩
+  intro x y
+  change form 3 0 (s.permMatrix ℝ *ᵥ x) (s.permMatrix ℝ *ᵥ y) = form 3 0 x y
+  simp only [form_eq, Matrix.permMatrix_mulVec, Function.comp_apply]
+  exact Equiv.sum_comp s (fun i => x i * y i)
+
+lemma perm_apply (s : Equiv.Perm J) (hs : Equiv.Perm.sign s = 1) (v : V) :
+    rep (perm s hs) v = v ∘ s := by
+  change ((s.permMatrix ℝ).map Complex.ofReal) *ᵥ v = _
+  rw [show ((s.permMatrix ℝ).map Complex.ofReal) = s.permMatrix ℂ by
+    ext i j
+    simp [PEquiv.toMatrix_apply, apply_ite]]
+  exact Matrix.permMatrix_mulVec (σ := s)
+
+lemma irred : TopologicallyIrreducible rep := by
+  refine ⟨inferInstance, ?_⟩
+  intro W _ hW
+  by_cases h : W = ⊥
+  · exact Or.inl h
+  right
+  obtain ⟨x, hx, hxn⟩ := W.ne_bot_iff.mp h
+  obtain ⟨i, hi⟩ : ∃ i : J, x i ≠ 0 := by
+    by_contra! hh
+    exact hxn (funext hh)
+  have e : Pi.single i (1 : ℂ) ∈ W := by
+    have H := W.smul_mem ((2 * x i)⁻¹) (W.add_mem hx (hW (flip i) x hx))
+    convert H using 1
+    ext j
+    by_cases hj : j = i
+    · subst j
+      simp [flip_apply, hi, Pi.single_apply, Pi.smul_apply, smul_eq_mul]
+      field_simp
+      ring
+    · simp [flip_apply, hj, Pi.single_apply, Pi.smul_apply, smul_eq_mul]
+  have all : ∀ j : J, Pi.single j (1 : ℂ) ∈ W := by
+    intro j
+    by_cases hij : i = j
+    · simpa [← hij] using e
+    have ⟨k, hki, hkj⟩ : ∃ k : J, k ≠ i ∧ k ≠ j := by
+      fin_cases i <;> fin_cases j <;> decide
+    let s : Equiv.Perm J := Equiv.swap j i * Equiv.swap i k
+    have hs : Equiv.Perm.sign s = 1 := by
+      simp [s, Equiv.Perm.sign_mul, Equiv.Perm.sign_swap (Ne.symm hij), Equiv.Perm.sign_swap (Ne.symm hki)]
+    have hsj : s j = i := by
+      simp [s, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne (Ne.symm hij) (Ne.symm hkj)]
+    have H := hW (perm s hs) _ e
+    rw [perm_apply] at H
+    convert H using 1
+    ext l
+    have he : s l = i ↔ l = j := by rw [← hsj, s.injective.eq_iff]
+    simp [Function.comp_apply, Pi.single_apply, he]
+  apply top_unique
+  intro v _
+  rw [← Finset.univ_sum_single v]
+  apply W.sum_mem
+  intro j _
+  convert W.smul_mem (v j) (all j) using 1
+  ext l
+  by_cases h : l = j <;> simp [Pi.smul_apply, Pi.single_apply, smul_eq_mul, h]
+
+lemma rep_cont : Continuous (fun z : SO 3 0 × V => rep z.1 z.2) := by
+  apply continuous_pi
+  intro i
+  simp only [rep_apply]
+  unfold matrix
+  fun_prop
+
+lemma rep_smooth : Smooth rep := by
+  intro v l g
+  refine ⟨fun A => l (fun i => ∑ j, (A i j : ℂ) * v j), ?_, ?_⟩
+  · apply (l.restrictScalars ℝ).contDiff.comp
+    apply contDiff_pi.mpr
+    intro i
+    apply ContDiff.sum
+    intro j _
+    apply ContDiff.mul _ contDiff_const
+    exact Complex.ofRealCLM.contDiff.comp ((contDiff_pi.mp (contDiff_pi.mp contDiff_id i)) j)
+  · exact Filter.Eventually.of_forall (fun h => congrArg l (funext fun i => (rep_apply h v i).symm))
+
+lemma rep_growth : ModerateGrowth rep := by
+  intro s hs
+  obtain ⟨C, hC, hbound⟩ := s.bound_of_continuous_normedSpace hs
+  let c : ℝ≥0 := ⟨3 * C, by positivity⟩
+  refine ⟨c • normSeminorm ℂ V, 1, ?_, ?_⟩
+  · change Continuous (fun x : V => (3 * C) * ‖x‖)
+    fun_prop
+  · intro g x
+    have hnorm : ‖rep g x‖ ≤ 3 * ‖matrix g‖ * ‖x‖ := by
+      apply (pi_norm_le_iff_of_nonneg (by positivity)).mpr
+      intro i
+      rw [rep_apply]
+      refine (norm_sum_le _ _).trans ?_
+      calc
+        _ ≤ ∑ _j : J, ‖matrix g‖ * ‖x‖ := by
+          apply Finset.sum_le_sum
+          intro j _
+          rw [norm_mul, Complex.norm_real]
+          exact mul_le_mul (le_trans (norm_le_pi_norm (matrix g i) j) (norm_le_pi_norm (matrix g) i))
+            (norm_le_pi_norm x j) (norm_nonneg _) (norm_nonneg _)
+        _ = _ := by simp [cardJ]; ring
+    change s (rep g x) ≤ (1 + ‖matrix g‖ + ‖matrix g⁻¹‖) ^ 1 * ((3 * C) * ‖x‖)
+    calc
+      _ ≤ C * ‖rep g x‖ := hbound _
+      _ ≤ C * (3 * ‖matrix g‖ * ‖x‖) := mul_le_mul_of_nonneg_left hnorm hC.le
+      _ ≤ _ := by
+        rw [pow_one]
+        have H : ‖matrix g‖ ≤ 1 + ‖matrix g‖ + ‖matrix g⁻¹‖ := by linarith [norm_nonneg (matrix g⁻¹)]
+        nlinarith [mul_le_mul_of_nonneg_right H (show 0 ≤ 3 * C * ‖x‖ by positivity)]
 
 universe u
 
-private abbrev I := Index 3 0
-private abbrev V := ULift.{u} (I → ℂ)
+abbrev L := ULift.{u} V
 
-private def matrixHom : SO 3 0 →* Matrix I I ℝ where
-  toFun := matrix
-  map_one' := rfl
-  map_mul' _ _ := rfl
+noncomputable def e : L.{u} ≃L[ℂ] V := ContinuousLinearEquiv.ulift
 
-private def standard : Representation ℂ (SO 3 0) V.{u} :=
-  (((ContinuousLinearEquiv.ulift : V.{u} ≃L[ℂ] (I → ℂ)).symm.toLinearEquiv
-      |>.conjAlgEquiv ℂ).toMonoidHom).comp <|
-    Matrix.toLinAlgEquiv'.toMonoidHom.comp <|
-      (Complex.ofRealHom.mapMatrix).toMonoidHom.comp matrixHom
+noncomputable def liftRep : Representation ℂ (SO 3 0) L.{u} :=
+  e.{u}.symm.toLinearEquiv.conjRingEquiv.toMonoidHom.comp rep
 
-private theorem standard_apply (g : SO 3 0) (v : V.{u}) :
-    (standard g v).down = (matrix g).map Complex.ofReal *ᵥ v.down := rfl
+lemma lift_apply (g : SO 3 0) (v : L.{u}) : liftRep g v = ULift.up (rep g v.down) := rfl
 
-private theorem form_eq_dot (x y : I → ℝ) :
-    form 3 0 x y = ∑ i, x i * y i := by
-  simp [form, Fintype.sum_sum_type]
-
-private def mkSO (M : Matrix I I ℝ) (hd : M.det = 1)
-    (h : ∀ x y : I → ℝ, ∑ i, (M *ᵥ x) i * (M *ᵥ y) i = ∑ i, x i * y i) :
-    SO 3 0 :=
-  ⟨⟨M, hd⟩, fun x y => by
-    change form 3 0 (M *ᵥ x) (M *ᵥ y) = form 3 0 x y
-    simpa only [form_eq_dot] using h x y⟩
-
-private def flipSO (i : I) : SO 3 0 := by
-  let d : I → ℝ := fun j => if j = i then 1 else -1
-  refine mkSO (Matrix.diagonal d) ?_ ?_
-  · rw [Matrix.det_diagonal, ← Finset.prod_erase_mul _ d (Finset.mem_univ i)]
-    have h : ∏ j ∈ Finset.univ.erase i, d j = ∏ _ ∈ Finset.univ.erase i, (-1 : ℝ) := by
-      apply Finset.prod_congr rfl
-      intro j hj
-      simp [d, (Finset.mem_erase.mp hj).1]
-    rw [h, Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ i)]
-    norm_num [d, Fintype.card_sum]
-  · intro x y
-    apply Finset.sum_congr rfl
-    intro j _
-    simp only [Matrix.mulVec_diagonal, d]
-    by_cases h : j = i <;> simp [h]
-
-private def negSwapSO (i j : I) (hij : i ≠ j) : SO 3 0 := by
-  refine mkSO (-(Equiv.swap i j).permMatrix ℝ) ?_ ?_
-  · norm_num [Matrix.det_neg, Fintype.card_sum, Equiv.Perm.sign_swap hij]
-  · intro x y
-    simpa only [Matrix.neg_mulVec, Matrix.permMatrix_mulVec, Pi.neg_apply, neg_mul_neg,
-      Function.comp_apply] using Equiv.sum_comp (Equiv.swap i j) (fun k => x k * y k)
-
-private theorem standard_flip (i : I) (v : V.{u}) (j : I) :
-    (standard (flipSO i) v).down j = (if j = i then v.down j else -v.down j) := by
-  rw [standard_apply]
-  let d : I → ℝ := fun k => if k = i then 1 else -1
-  change ((Matrix.diagonal d).map Complex.ofReal *ᵥ v.down) j = _
-  have hmap : (Matrix.diagonal d).map Complex.ofReal = Matrix.diagonal (Complex.ofReal ∘ d) := by
-    ext a b
-    by_cases h : a = b <;> simp [h]
-  rw [hmap, Matrix.mulVec_diagonal]
-  by_cases h : j = i <;> simp [d, h]
-
-private theorem standard_negSwap (i j : I) (hij : i ≠ j) (v : V.{u}) (k : I) :
-    (standard (negSwapSO i j hij) v).down k = -v.down (Equiv.swap i j k) := by
-  rw [standard_apply]
-  change ((-(Equiv.swap i j).permMatrix ℝ).map Complex.ofReal *ᵥ v.down) k = _
-  have hmap : ((Equiv.swap i j).permMatrix ℝ).map Complex.ofReal =
-      (Equiv.swap i j).permMatrix ℂ := by
-    ext a b
-    change Complex.ofReal ((Equiv.swap i j).toPEquiv.toMatrix a b) = _
-    by_cases h : (Equiv.swap i j) a = b <;> simp [PEquiv.toMatrix, Equiv.toPEquiv_apply, h]
-  rw [Matrix.map_neg _ Complex.ofReal_neg, hmap, Matrix.neg_mulVec, Matrix.permMatrix_mulVec]
-  rfl
-
-private def e (i : I) : V.{u} := ULift.up (fun j => if j = i then 1 else 0)
-
-private theorem standard_invariant_submodule (W : Submodule ℂ V.{u})
-    (hW : ∀ (g : SO 3 0) (v : V.{u}), v ∈ W → standard g v ∈ W) :
-    W = ⊥ ∨ W = ⊤ := by
-  by_cases hbot : W = ⊥
-  · exact Or.inl hbot
-  right
-  obtain ⟨v, hv, hv0⟩ := W.ne_bot_iff.mp hbot
-  have hnonzero : ∃ i, v.down i ≠ 0 := by
-    by_contra! h
-    apply hv0
-    exact ULift.ext _ _ (funext h)
-  obtain ⟨i, hi⟩ := hnonzero
-  have hproj : ((2 * v.down i)⁻¹ : ℂ) • (v + standard (flipSO i) v) = e.{u} i := by
-    apply ULift.ext
-    funext j
-    change (2 * v.down i)⁻¹ * (v.down j + (standard (flipSO i) v).down j) =
-      (if j = i then 1 else 0)
-    rw [standard_flip]
-    split_ifs with h
-    · subst j
-      rw [← two_mul, inv_mul_cancel₀ (mul_ne_zero two_ne_zero hi)]
-    · simp
-  have hei : e.{u} i ∈ W := hproj ▸ W.smul_mem _ (W.add_mem hv (hW _ _ hv))
-  have hall (j : I) : e.{u} j ∈ W := by
-    by_cases hij : i = j
-    · simpa [hij] using hei
-    have h : -standard (negSwapSO i j hij) (e.{u} i) = e.{u} j := by
-      apply ULift.ext
-      funext k
-      change -(standard (negSwapSO i j hij) (e.{u} i)).down k = (if k = j then 1 else 0)
-      rw [standard_negSwap, neg_neg]
-      have hk : (Equiv.swap i j) k = i ↔ k = j := by
-        rw [← Equiv.eq_symm_apply, Equiv.symm_swap, Equiv.swap_apply_left]
-      simp [e, hk]
-    exact h ▸ W.neg_mem (hW _ _ hei)
-  apply top_unique
-  intro v _
-  have hsum : ∑ j : I, v.down j • e.{u} j = v := by
-    apply ULift.ext
-    funext k
-    let heval : V.{u} →L[ℂ] ℂ := (ContinuousLinearMap.proj (R := ℂ) k).comp
-      (ContinuousLinearEquiv.ulift : V.{u} ≃L[ℂ] (I → ℂ)).toContinuousLinearMap
-    change heval (∑ j : I, v.down j • e.{u} j) = v.down k
-    rw [map_sum, Finset.sum_eq_single k]
-    · change v.down k * (if k = k then 1 else 0) = v.down k
-      simp
-    · intro j _ hj
-      change v.down j * (if k = j then 1 else 0) = 0
-      simp [Ne.symm hj]
-    · simp
-  rw [← hsum]
-  exact W.sum_mem (fun j _ => W.smul_mem _ (hall j))
-
-
-private theorem standard_continuous :
-    Continuous (fun z : SO 3 0 × V.{u} => standard z.1 z.2) := by
-  change Continuous (fun z : SO 3 0 × V.{u} =>
-    ULift.up ((matrix z.1).map Complex.ofReal *ᵥ z.2.down))
-  apply continuous_uliftUp.comp
-  apply continuous_pi
-  intro i
-  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply]
-  apply continuous_finsetSum
-  intro j _
-  apply Continuous.mul
-  · apply Complex.continuous_ofReal.comp
-    change Continuous (fun z : SO 3 0 × V.{u} => z.1.val.val i j)
-    fun_prop
-  · exact (continuous_apply j).comp (continuous_uliftDown.comp continuous_snd)
-
-private theorem standard_smooth : Smooth (standard : Representation ℂ (SO 3 0) V.{u}) := by
-  intro v l g
-  let orbit : RealMatrices 3 0 → (I → ℂ) :=
-    fun M => M.map Complex.ofReal *ᵥ v.down
-  refine ⟨fun M => l (ULift.up (orbit M)), ?_, Filter.Eventually.of_forall (fun _ => rfl)⟩
-  have hs : ContDiff ℝ ∞ orbit := by
-    apply contDiff_pi.mpr
+set_option maxHeartbeats 1000000 in
+lemma lift_cont : Continuous (fun z : SO 3 0 × L.{u} => liftRep z.1 z.2) := by
+  simp only [lift_apply]
+  have hp : Continuous (fun z : SO 3 0 × L.{u} => rep z.1 z.2.down) := by
+    apply continuous_pi
     intro i
-    simp only [orbit, Matrix.mulVec, dotProduct, Matrix.map_apply]
-    apply ContDiff.sum
-    intro j _
-    have hentry : ContDiff ℝ ∞ (fun M : RealMatrices 3 0 => M i j) :=
-      (contDiff_apply ℝ ℝ j).comp (contDiff_apply ℝ (I → ℝ) i)
-    exact (Complex.ofRealCLM.contDiff.comp hentry).mul contDiff_const
-  let l' : (I → ℂ) →L[ℝ] ℂ := (l.restrictScalars ℝ).comp
-    (ContinuousLinearEquiv.ulift : V.{u} ≃L[ℝ] (I → ℂ)).symm.toContinuousLinearMap
-  exact l'.contDiff.comp hs
+    simp only [rep_apply]
+    unfold matrix
+    fun_prop
+  exact Continuous.comp' (g := fun x : V => (ULift.up x : L.{u}))
+    (f := fun z : SO 3 0 × L.{u} => rep z.1 z.2.down) continuous_uliftUp hp
 
-private theorem standard_norm_le (g : SO 3 0) (v : V.{u}) :
-    ‖standard g v‖ ≤ 3 * ‖matrix g‖ * ‖v‖ := by
-  change ‖(standard g v).down‖ ≤ _
-  apply (pi_norm_le_iff_of_nonneg (by positivity)).mpr
-  intro i
-  rw [standard_apply]
-  simp only [Matrix.mulVec, dotProduct, Matrix.map_apply]
-  calc
-    ‖∑ j : I, (↑(matrix g i j) : ℂ) * v.down j‖
-        ≤ ∑ j : I, ‖(↑(matrix g i j) : ℂ) * v.down j‖ := norm_sum_le _ _
-    _ ≤ ∑ _ : I, ‖matrix g‖ * ‖v‖ := by
-      apply Finset.sum_le_sum
-      intro j _
-      rw [norm_mul, Complex.norm_real]
-      exact mul_le_mul (Matrix.norm_entry_le_entrywise_sup_norm _) (norm_le_pi_norm _ _)
-        (norm_nonneg _) (norm_nonneg _)
-    _ = _ := by simp [Fintype.card_sum, mul_assoc]
+lemma lift_smooth : Smooth liftRep.{u} := by
+  intro v l g
+  exact rep_smooth v.down (l.comp e.{u}.symm.toContinuousLinearMap) g
 
-private theorem standard_moderate :
-    ModerateGrowth (standard : Representation ℂ (SO 3 0) V.{u}) := by
+lemma lift_growth : ModerateGrowth liftRep.{u} := by
   intro s hs
-  obtain ⟨C, hC, hbound⟩ := s.bound_of_continuous_normedSpace hs
-  let c : NNReal := ⟨3 * C, by positivity⟩
-  let t : Seminorm ℂ V.{u} := c • normSeminorm ℂ V.{u}
-  refine ⟨t, 1, ?_, ?_⟩
-  · change Continuous (fun v : V.{u} => (c : ℝ) * ‖v‖)
-    exact continuous_const.mul continuous_norm
-  · intro g v
-    change s (standard g v) ≤ _ ^ (1 : ℕ) * ((3 * C) * ‖v‖)
-    rw [pow_one]
-    calc
-      s (standard g v) ≤ C * ‖standard g v‖ := hbound _
-      _ ≤ C * (3 * ‖matrix g‖ * ‖v‖) :=
-        mul_le_mul_of_nonneg_left (standard_norm_le g v) hC.le
-      _ = ‖matrix g‖ * ((3 * C) * ‖v‖) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right
-        (by linarith [norm_nonneg (matrix g⁻¹)]) (by positivity)
+  obtain ⟨t, d, ht, hb⟩ := rep_growth (s.comp e.{u}.symm.toLinearEquiv.toLinearMap)
+    (hs.comp e.{u}.symm.continuous)
+  exact ⟨t.comp e.{u}.toLinearEquiv.toLinearMap, d, ht.comp e.{u}.continuous,
+    fun g v => hb g v.down⟩
 
-private instance finiteV : FiniteDimensional ℂ V.{u} :=
-  Module.Finite.of_surjective (ULift.moduleEquiv : V.{u} ≃ₗ[ℂ] (I → ℂ)).symm.toLinearMap
-    (ULift.moduleEquiv : V.{u} ≃ₗ[ℂ] (I → ℂ)).symm.surjective
-
-private theorem standard_admissible :
-    Admissible (standard : Representation ℂ (SO 3 0) V.{u}) := by
-  intro k σ _ _
-  infer_instance
-
-private theorem standard_irreducible :
-    TopologicallyIrreducible (standard : Representation ℂ (SO 3 0) V.{u}) :=
-  ⟨inferInstance, fun W _ hW => standard_invariant_submodule W hW⟩
-
-private theorem countable_seminorms :
-    ∃ s : ℕ → Seminorm ℂ V.{u}, WithSeminorms s := by
-  refine ⟨fun _ => normSeminorm ℂ V.{u}, ?_⟩
-  rw [SeminormFamily.withSeminorms_iff_nhds_eq_iInf, iInf_const, coe_normSeminorm,
-    comap_norm_nhds_zero]
-
-private theorem empty_flag :
-    IsParabolicWithRadical (⊤ : Subgroup (SO 3 0)) (⊥ : Subgroup (SO 3 0)) := by
-  refine ⟨∅, Set.finite_empty, ?_, ?_, ?_, ?_⟩
-  · simp [IsChain]
-  · simp
-  · simp
-  · intro g
-    have hflag : completedFlag (∅ : Set (Submodule ℝ (RealVectors 3 0))) =
-        ({{0}, Set.univ} : Set (Set (RealVectors 3 0))) := by
-      simp [completedFlag]
-    rw [hflag]
-    constructor
-    · intro hg
-      obtain rfl := Subgroup.mem_bot.mp hg
-      refine ⟨Subgroup.mem_top _, ?_⟩
-      intro A hA B _ _ _ x _
-      rcases (show A = {0} ∨ A = Set.univ by simpa using hA) with rfl | rfl
-      · simp [act]
-      · simp
-    · rintro ⟨_, h⟩
-      have hsub : ({0} : Set (RealVectors 3 0)) ⊂ Set.univ := by
-        refine Set.ssubset_iff_subset_ne.mpr ⟨Set.subset_univ _, ?_⟩
-        intro he
-        have hx : (fun _ : I => (1 : ℝ)) ∈ ({0} : Set (RealVectors 3 0)) :=
-          he ▸ Set.mem_univ _
-        have hc := congrFun (Set.mem_singleton_iff.mp hx) (Sum.inl 0)
-        norm_num at hc
-      have hcover : ¬ ∃ C ∈ ({{0}, Set.univ} : Set (Set (RealVectors 3 0))),
-          ({0} : Set (RealVectors 3 0)) ⊂ C ∧ C ⊂ Set.univ := by
-        rintro ⟨C, hC, h1, h2⟩
-        rcases (show C = {0} ∨ C = Set.univ by simpa using hC) with rfl | rfl
-        · simp at h1
-        · simp at h2
-      have he (x : RealVectors 3 0) : act g x = x := by
-        have hx := h {0} (by simp) Set.univ (by simp) hsub hcover x (by simp)
-        exact sub_eq_zero.mp (Set.mem_singleton_iff.mp hx)
-      apply Subgroup.mem_bot.mpr
-      apply Subtype.ext
-      apply Matrix.SpecialLinearGroup.toLin'_injective
-      apply LinearEquiv.ext
-      intro x
-      simpa [act] using he x
-
-private theorem fixed_dual_finrank :
-    Module.finrank ℂ (invariantFunctionals (⊥ : Subgroup (SO 3 0))
-      (standard : Representation ℂ (SO 3 0) V.{u})) = 3 := by
-  have htop : invariantFunctionals (⊥ : Subgroup (SO 3 0))
-      (standard : Representation ℂ (SO 3 0) V.{u}) = ⊤ := by
+lemma lift_irred : TopologicallyIrreducible liftRep.{u} := by
+  refine ⟨inferInstance, ?_⟩
+  intro W hc hw
+  let W' := W.comap e.{u}.symm.toLinearEquiv.toLinearMap
+  have hw' : ∀ g x, x ∈ W' → rep g x ∈ W' := fun g x hx => hw g (ULift.up x) hx
+  rcases irred.2 W' (hc.preimage continuous_uliftUp) hw' with h | h
+  · left
+    apply W.eq_bot_iff.mpr
+    intro x hx
+    have hx' : x.down ∈ W' := hx
+    rw [h] at hx'
+    exact ULift.ext _ _ ((Submodule.mem_bot ℂ).mp hx')
+  · right
     apply top_unique
-    intro l _
-    change ∀ g ∈ (⊥ : Subgroup (SO 3 0)), ∀ v : V.{u}, l (standard g v) = l v
-    intro g hg v
-    obtain rfl := Subgroup.mem_bot.mp hg
-    simp
-  rw [htop, finrank_top, ← LinearMap.toContinuousLinearMap.finrank_eq]
-  change Module.finrank ℂ (Module.Dual ℂ V.{u}) = 3
-  simp [V, I, Module.finrank_fintype_fun_eq_card, Fintype.card_sum]
+    intro x _
+    change x.down ∈ W'
+    rw [h]
+    trivial
 
-end
-end SO30Counterexample
+end OMA.P_mo_340171
 
-open SO30Counterexample in
+open OMA.P_mo_340171
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_340171.main) := by
   intro h
   have hg := h 3 0 ⊤ ⊥ empty_flag
-  have hr := hg _ countable_seminorms standard standard_continuous standard_smooth
-    standard_moderate standard_admissible standard_irreducible
-  have hb := Module.finrank_le_of_rank_le (n := 1) (by simpa using hr)
-  rw [fixed_dual_finrank] at hb
-  norm_num at hb
+  have hr := hg L (by
+    refine ⟨fun _ => normSeminorm ℂ L, ?_⟩
+    rw [SeminormFamily.withSeminorms_iff_nhds_eq_iInf, iInf_const, coe_normSeminorm,
+      comap_norm_nhds_zero]) liftRep lift_cont lift_smooth lift_growth (by intro k σ _ _; infer_instance) lift_irred
+  have ht : ∀ (π : Representation ℂ (SO 3 0) L), invariantFunctionals (⊥ : Subgroup (SO 3 0)) π = ⊤ := by
+    intro π
+    ext l
+    simp [invariantFunctionals]
+  rw [ht, rank_top] at hr
+  have hd := Module.finrank_le_of_rank_le hr
+  rw [(e.arrowCongr (ContinuousLinearEquiv.refl ℂ ℂ)).toLinearEquiv.finrank_eq,
+    (ContinuousLinearEquiv.piRing (𝕜 := ℂ) (E := ℂ) J).toLinearEquiv.finrank_eq,
+    Module.finrank_pi, cardJ] at hd
+  omega

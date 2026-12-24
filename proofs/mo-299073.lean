@@ -1,76 +1,59 @@
 import OMAStatements.S_mo_299073
+import Mathlib
 
-open OMA.S_mo_299073
-
-namespace OMA.P_mo_299073
-
-lemma cop_iff (m y : ℕ) (hm : 1 < m) :
-    Nat.Coprime m (primorial y) ↔ y < m.minFac := by
+theorem Ycop (m y : ℕ) (hm : 1 < m) : Nat.Coprime m (primorial y) ↔ y < m.minFac := by
   constructor
-  · intro h
-    by_contra hc
-    have hc : m.minFac ≤ y := not_lt.1 hc
-    have hp : (m.minFac).Prime := Nat.minFac_prime (by omega)
-    have h1 : Nat.Coprime m.minFac (primorial y) :=
-      Nat.Coprime.coprime_dvd_left (Nat.minFac_dvd m) h
-    exact (Nat.Prime.coprime_iff_not_dvd hp).1 h1 ((Nat.Prime.dvd_primorial_iff hp).2 hc)
-  · intro h
+  · intro hc
+    by_contra hle
+    push Not at hle
+    have hp := Nat.minFac_prime (by omega : m ≠ 1)
+    have h1 := (Nat.Coprime.coprime_dvd_left (Nat.minFac_dvd m) hc).eq_one_of_dvd
+      ((hp.dvd_primorial_iff).2 hle)
+    exact hp.one_lt.ne' h1
+  · intro hlt
     apply Nat.coprime_of_dvd
-    intro k hk hkm hkP
+    intro k hk hkm hky
     have h1 := Nat.minFac_le_of_dvd hk.two_le hkm
-    have h2 := (Nat.Prime.dvd_primorial_iff hk).1 hkP
+    have h2 := (hk.dvd_primorial_iff).1 hky
     omega
 
-end OMA.P_mo_299073
-
 theorem OMA.solution : type_of% @OMA.S_mo_299073.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · intro a x y
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun n => (a n).minFac)
-      (t := Finset.Ioc y ((Finset.Icc 1 x).sup a))]
-    · apply Finset.sum_congr rfl
-      intro p hp
-      congr 1
+    set M := (Finset.Icc 1 x).sup a
+    have hset : OMA.S_mo_299073.surviving a x y = (Finset.Ioc y M).biUnion
+        (fun p => (Finset.Icc 1 x).filter (fun n => 1 < a n ∧ (a n).minFac = p)) := by
       ext n
-      simp only [surviving, Finset.mem_filter]
+      simp only [OMA.S_mo_299073.surviving, Finset.mem_filter, Finset.mem_biUnion,
+        Finset.mem_Ioc]
       constructor
-      · rintro ⟨⟨h1, h2, _⟩, h3⟩
-        exact ⟨h1, h2, h3⟩
-      · rintro ⟨h1, h2, h3⟩
-        refine ⟨⟨h1, h2, ?_⟩, h3⟩
-        rw [OMA.P_mo_299073.cop_iff _ _ h2, h3]
-        exact (Finset.mem_Ioc.1 hp).1
-    · intro n hn
-      simp only [Finset.mem_coe, surviving, Finset.mem_filter] at hn
-      obtain ⟨h1, h2, h3⟩ := hn
-      show (a n).minFac ∈ (Finset.Ioc y ((Finset.Icc 1 x).sup a) : Set ℕ)
-      rw [Finset.mem_coe, Finset.mem_Ioc]
-      refine ⟨(OMA.P_mo_299073.cop_iff _ _ h2).1 h3, ?_⟩
-      exact (Nat.minFac_le (by omega)).trans (Finset.le_sup (f := a) h1)
+      · rintro ⟨hn, h1, hc⟩
+        refine ⟨(a n).minFac, ⟨(Ycop _ _ h1).1 hc, ?_⟩, hn, h1, rfl⟩
+        exact (Nat.minFac_le (by omega)).trans (Finset.le_sup hn)
+      · rintro ⟨p, ⟨hp1, -⟩, hn, h1, rfl⟩
+        exact ⟨hn, h1, (Ycop _ _ h1).2 hp1⟩
+    rw [hset, Finset.card_biUnion]
+    intro p _ q _ hpq
+    simp only [Function.onFun]
+    rw [Finset.disjoint_left]
+    intro n hn hn'
+    simp only [Finset.mem_filter] at hn hn'
+    exact hpq (hn.2.2.symm.trans hn'.2.2)
   · intro x y S hS
-    refine ⟨fun n => if n ∈ S then primorial y + 1 else 1, ?_, ?_, ?_⟩
-    · intro n
-      by_cases hn : n ∈ S <;> simp [hn]
-    · intro N
-      refine ⟨max N (x + 1), le_max_left _ _, ?_⟩
-      have : max N (x + 1) ∉ S := by
-        intro h
-        have := Finset.mem_Icc.1 (hS h)
-        have := le_max_right N (x + 1)
-        omega
+    obtain ⟨q, hqy, hq⟩ := Nat.exists_infinite_primes (y + 1)
+    classical
+    refine ⟨fun n => if n ∈ S then q else 1, fun n => by dsimp only; split_ifs <;> [exact hq.pos; exact one_pos],
+      fun N => ⟨N + x + 1, by omega, ?_⟩, ?_⟩
+    · have : N + x + 1 ∉ S := fun h => by
+        have := Finset.mem_Icc.1 (hS h); omega
       simp [this]
     · ext n
-      simp only [surviving, Finset.mem_filter]
+      simp only [OMA.S_mo_299073.surviving, Finset.mem_filter]
       constructor
-      · rintro ⟨_, h2, _⟩
+      · rintro ⟨-, h1, -⟩
         by_contra hn
-        simp [hn] at h2
+        simp [hn] at h1
       · intro hn
-        have hP := primorial_pos y
-        refine ⟨hS hn, ?_, ?_⟩
-        · simp [hn]
-          omega
-        · simp only [hn, if_true]
-          have : Nat.Coprime (primorial y + 1) (primorial y) := by
-            simp
-          exact this
+        simp only [hn, if_true]
+        refine ⟨hS hn, hq.one_lt, (Ycop _ _ hq.one_lt).2 ?_⟩
+        rw [hq.minFac_eq]; omega

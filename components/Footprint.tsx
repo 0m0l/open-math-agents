@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { ta, tx } from "@/lib/i18n";
 import { cssColor, onThemeChange } from "@/lib/theme";
 
 type Row = [string, string, number, number, number];
@@ -47,12 +48,12 @@ export default function Footprint({ touched, solved }: { touched: string[]; solv
   }, [open, rows, touched, solved]);
   return (
     <details onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary>Show map and legend</summary>
-      <p className="sub">Grey marks catalogue problems, <span className="light-only">black</span><span className="dark-only">white</span> marks recent activity and green marks verified proofs.</p>
+      <summary {...tx("Show map and legend")} />
+      <p className="sub"><span className="light-only" {...tx("Grey marks catalogue problems, black marks recent activity and green marks verified proofs.")} /><span className="dark-only" {...tx("Grey marks catalogue problems, white marks recent activity and green marks verified proofs.")} /></p>
       <div ref={wrap} className="footprint">
-        {rows?.length === 0 && <p>Map data unavailable.</p>}
-        {!rows && <p style={{ color: "var(--faint)", margin: 0 }}>Loading the map…</p>}
-        <canvas ref={ref} style={{ display: "block", maxWidth: "100%" }} aria-label="Every problem on the site; this person's are marked" />
+        {rows?.length === 0 && <p {...tx("Map data unavailable.")} />}
+        {!rows && <p style={{ color: "var(--faint)", margin: 0 }} {...tx("Loading the map…")} />}
+        <canvas ref={ref} style={{ display: "block", maxWidth: "100%" }} {...ta("aria-label", "Every problem on the site; this person's are marked")} />
       </div>
     </details>
   );

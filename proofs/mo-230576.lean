@@ -1,216 +1,156 @@
 import OMAStatements.S_mo_230576
+import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.P_mo_230576
+namespace OMA.X149W3B
 
 open OMA.S_mo_230576
 
-private lemma principal_isRelIdeal {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (b : L) : IsRelIdeal f (fun z => FL.le z b) := by
-  refine ⟨⟨FL.bot_le b, fun h₁ h₂ => FL.le_trans h₁ h₂, fun h₁ h₂ => FL.sup_le h₁ h₂⟩, ?_⟩
+lemma downIdeal {L : Type} (F : Frame L) (b : L) : IsIdeal F (fun z => F.le z b) :=
+  ⟨F.bot_le b, fun h1 h2 => F.le_trans h1 h2, fun h1 h2 => F.sup_le h1 h2⟩
+
+lemma downRel {M L : Type} {FM : Frame M} {FL : Frame L} (f : FrameHom FM FL) (b : L) :
+    IsRelIdeal f (fun z => FL.le z b) := by
+  refine ⟨downIdeal FL b, ?_⟩
   intro x S hS
+  show FL.le _ b
   rw [FL.inf_sSup_eq]
   apply FL.sSup_le
   rintro z ⟨s, ⟨u, hu, rfl⟩, rfl⟩
   exact hS u hu
 
-private lemma relWayBelow_le {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (a b : L) (h : RelWayBelow f a b) : FL.le a b :=
-  h (fun z => FL.le z b) (principal_isRelIdeal f b) (FL.le_sSup (FL.le_refl b))
+lemma rwb_le {M L : Type} {FM : Frame M} {FL : Frame L} (f : FrameHom FM FL) (a b : L)
+    (h : RelWayBelow f a b) : FL.le a b :=
+  h _ (downRel f b) (FL.le_sSup (FL.le_refl b))
 
-private lemma relWayBelow_mono {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (a' a b b' : L) (ha : FL.le a' a) (h : RelWayBelow f a b)
-    (hb : FL.le b b') : RelWayBelow f a' b' := by
-  intro I hI hb'
-  exact hI.1.2.1 ha (h I hI (FL.le_trans hb hb'))
+lemma wb_le {L : Type} (FL : Frame L) (a b : L) (h : WayBelow FL a b) : FL.le a b :=
+  h _ (downIdeal FL b) (FL.le_sSup (FL.le_refl b))
 
-private lemma relWayBelow_bot {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (b : L) : RelWayBelow f FL.bot b := by
-  intro I hI _
-  exact hI.1.1
+lemma inf_mono_right {L : Type} (F : Frame L) (x a b : L) (h : F.le a b) :
+    F.le (F.inf x a) (F.inf x b) :=
+  F.le_inf (F.inf_le_left _ _) (F.le_trans (F.inf_le_right _ _) h)
 
-private lemma relWayBelow_sup {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (a₁ a₂ b : L) (h₁ : RelWayBelow f a₁ b) (h₂ : RelWayBelow f a₂ b) :
-    RelWayBelow f (FL.sup a₁ a₂) b := by
-  intro I hI hb
-  exact hI.1.2.2 (h₁ I hI hb) (h₂ I hI hb)
+lemma lc_of_refl {M L : Type} {FM : Frame M} {FL : Frame L} (f : FrameHom FM FL)
+    (h : ∀ x, RelWayBelow f x x) : IsRelLocallyCompact f := by
+  intro b
+  apply FL.le_antisymm
+  · exact FL.le_sSup (h b)
+  · exact FL.sSup_le (fun a ha => rwb_le f a b ha)
 
-private lemma relWayBelow_locality {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (x b : L) (S : M → Prop)
-    (hS : ∀ u, S u → RelWayBelow f (FL.inf x (f.toFun u)) b) :
-    RelWayBelow f (FL.inf x (f.toFun (FM.sSup S))) b := by
-  intro I hI hb
-  rw [f.map_sSup]
-  exact hI.2 x S (fun u hu => hS u hu I hI hb)
+lemma wb_to_rwb {M L : Type} {FM : Frame M} {FL : Frame L} (f : FrameHom FM FL) (a b : L)
+    (h : WayBelow FL a b) : RelWayBelow f a b :=
+  fun I hI hb => h I hI.1 hb
 
-private lemma wayBelow_implies_relWayBelow {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (a b : L) (h : WayBelow FL a b) : RelWayBelow f a b := by
-  intro I hI hb
-  exact h I hI.1 hb
-
-private lemma ideal_isRelIdeal_terminal {L : Type} (FL : Frame L) {I : L → Prop}
-    (hI : IsIdeal FL I) : IsRelIdeal (terminalHom FL) I := by
+lemma terminal_rel {L : Type} (FL : Frame L) (I : L → Prop) (hI : IsIdeal FL I) :
+    IsRelIdeal (terminalHom FL) I := by
   refine ⟨hI, ?_⟩
   intro x S hS
-  rw [← (terminalHom FL).map_sSup]
-  by_cases h : ∃ u, S u ∧ u
-  · rcases h with ⟨u, huS, hu⟩
-    have hle : FL.le ((terminalHom FL).toFun (propFrame.sSup S)) ((terminalHom FL).toFun u) := by
-      apply FL.sSup_le
-      rintro y ⟨_, rfl⟩
-      exact FL.le_sSup ⟨hu, rfl⟩
-    have hinf_le : FL.le (FL.inf x ((terminalHom FL).toFun (propFrame.sSup S)))
-        (FL.inf x ((terminalHom FL).toFun u)) :=
-      FL.le_inf (FL.inf_le_left _ _) (FL.le_trans (FL.inf_le_right _ _) hle)
-    exact hI.2.1 hinf_le (hS u huS)
-  · have hbot : FL.le ((terminalHom FL).toFun (propFrame.sSup S)) FL.bot := by
-      apply FL.sSup_le
-      rintro y ⟨hsup, _⟩
-      exact False.elim (h hsup)
-    have hinf_bot : FL.le (FL.inf x ((terminalHom FL).toFun (propFrame.sSup S))) FL.bot :=
-      FL.le_trans (FL.inf_le_right _ _) hbot
-    exact hI.2.1 hinf_bot hI.1
+  by_cases hp : ∃ p, S p ∧ p
+  · obtain ⟨p, hSp, hpp⟩ := hp
+    have h1 := hS p hSp
+    apply hI.2.1 _ h1
+    apply inf_mono_right
+    apply FL.le_trans (FL.le_top _)
+    exact FL.le_sSup ⟨hpp, rfl⟩
+  · apply hI.2.1 _ hI.1
+    apply FL.le_trans (FL.inf_le_right _ _)
+    apply FL.sSup_le
+    rintro z ⟨p, hSp, rfl⟩
+    apply FL.sSup_le
+    rintro w ⟨hpp, rfl⟩
+    exact absurd ⟨p, hSp, hpp⟩ hp
 
-private lemma terminal_relWayBelow_iff {L : Type} (FL : Frame L) (a b : L) :
-    RelWayBelow (terminalHom FL) a b ↔ WayBelow FL a b := by
-  constructor
-  · intro h I hI hb
-    exact h I (ideal_isRelIdeal_terminal FL hI) hb
-  · exact wayBelow_implies_relWayBelow (terminalHom FL) a b
-
-private lemma terminal_relLocallyCompact_iff {L : Type} (FL : Frame L) :
-    IsRelLocallyCompact (terminalHom FL) ↔ IsLocallyCompact FL := by
-  have heq : (fun b => (fun a => RelWayBelow (terminalHom FL) a b)) =
-      (fun b => (fun a => WayBelow FL a b)) := by
-    funext b a
-    exact propext (terminal_relWayBelow_iff FL a b)
-  unfold IsRelLocallyCompact IsLocallyCompact
-  constructor
-  · intro h b
-    have h' := congrFun heq b
-    rw [← h']
-    exact h b
-  · intro h b
-    have h' := congrFun heq b
-    rw [h']
-    exact h b
-
-private lemma relWayBelow_comp {N M L : Type} {FN : Frame N} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (g : FrameHom FN FM) (a b : L)
-    (h : RelWayBelow (compHom f g) a b) : RelWayBelow f a b := by
-  intro I hI hb
-  apply h I _ hb
+lemma comp_rel {N M L : Type} {FN : Frame N} {FM : Frame M} {FL : Frame L}
+    (f : FrameHom FM FL) (g : FrameHom FN FM) (I : L → Prop) (hI : IsRelIdeal f I) :
+    IsRelIdeal (compHom f g) I := by
   refine ⟨hI.1, ?_⟩
   intro x S hS
-  let S' : M → Prop := fun m => ∃ u, S u ∧ m = g.toFun u
-  have hS' : ∀ m, S' m → I (FL.inf x (f.toFun m)) := by
-    rintro m ⟨u, hu, rfl⟩
-    exact hS u hu
-  have hsup_eq : FL.sSup (fun y => ∃ u, S u ∧ y = (compHom f g).toFun u) =
-      FL.sSup (fun y => ∃ m, S' m ∧ y = f.toFun m) := by
-    apply FL.le_antisymm
-    · apply FL.sSup_le
-      rintro y ⟨u, hu, rfl⟩
-      exact FL.le_sSup ⟨g.toFun u, ⟨u, hu, rfl⟩, rfl⟩
-    · apply FL.sSup_le
-      rintro y ⟨m, ⟨u, hu, rfl⟩, rfl⟩
-      exact FL.le_sSup ⟨u, hu, rfl⟩
-  rw [hsup_eq]
-  exact hI.2 x S' hS'
+  have h1 := hI.2 x (fun v => ∃ u, S u ∧ v = g.toFun u) (by
+    rintro v ⟨u, hu, rfl⟩
+    exact hS u hu)
+  apply hI.1.2.1 _ h1
+  apply inf_mono_right
+  apply FL.sSup_le
+  rintro z ⟨u, hu, rfl⟩
+  exact FL.le_sSup ⟨g.toFun u, ⟨u, hu, rfl⟩, rfl⟩
 
-private lemma surjective_relWayBelow_self {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (hsurj : ∀ y : L, ∃ u : M, f.toFun u = y) (x : L) :
-    RelWayBelow f x x := by
+lemma surj_refl {M L : Type} {FM : Frame M} {FL : Frame L} (f : FrameHom FM FL)
+    (hs : ∀ y : L, ∃ u : M, f.toFun u = y) (x : L) : RelWayBelow f x x := by
   intro I hI hx
-  let S : M → Prop := fun u => I (f.toFun u)
-  have hloc : I (FL.inf x (FL.sSup (fun y => ∃ u, S u ∧ y = f.toFun u))) := by
-    apply hI.2 x S
-    intro u hu
-    exact hI.1.2.1 (FL.inf_le_right x (f.toFun u)) hu
-  have hI_le : FL.le (FL.sSup I) (FL.sSup (fun y => ∃ u, S u ∧ y = f.toFun u)) := by
-    apply FL.sSup_le
-    intro y hy
-    rcases hsurj y with ⟨u, hu⟩
-    have hSu : S u := by
-      dsimp only [S]
-      rw [hu]
-      exact hy
-    exact FL.le_sSup ⟨u, hSu, hu.symm⟩
-  have hx_le : FL.le x (FL.inf x (FL.sSup (fun y => ∃ u, S u ∧ y = f.toFun u))) :=
-    FL.le_inf (FL.le_refl x) (FL.le_trans hx hI_le)
-  exact hI.1.2.1 hx_le hloc
+  have h1 := hI.2 x (fun u => I (f.toFun u)) (fun u hu => hI.1.2.1 (FL.inf_le_right _ _) hu)
+  apply hI.1.2.1 _ h1
+  apply FL.le_inf (FL.le_refl x)
+  apply FL.le_trans hx
+  apply FL.sSup_le
+  intro z hz
+  obtain ⟨u, rfl⟩ := hs z
+  exact FL.le_sSup ⟨u, hz, rfl⟩
 
-private lemma surjective_relLocallyCompact {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (hsurj : ∀ y : L, ∃ u : M, f.toFun u = y) :
-    IsRelLocallyCompact f := by
-  intro b
-  apply FL.le_antisymm
-  · exact FL.le_sSup (surjective_relWayBelow_self f hsurj b)
-  · apply FL.sSup_le
-    intro a ha
-    exact relWayBelow_le f a b ha
+lemma list_bound {L : Type} (FL : Frame L) (I : L → Prop) (hI : IsIdeal FL I) (l : List L) :
+    ∃ m, I m ∧ ∀ z ∈ l, I z → FL.le z m := by
+  induction l with
+  | nil => exact ⟨FL.bot, hI.1, fun z hz => absurd hz (List.not_mem_nil)⟩
+  | cons z l ih =>
+    obtain ⟨m, hm, hl⟩ := ih
+    by_cases hz : I z
+    · refine ⟨FL.sup z m, hI.2.2 hz hm, ?_⟩
+      intro w hw hIw
+      rcases List.mem_cons.1 hw with rfl | hw
+      · exact FL.le_sup_left _ _
+      · exact FL.le_trans (hl w hw hIw) (FL.le_sup_right _ _)
+    · refine ⟨m, hm, ?_⟩
+      intro w hw hIw
+      rcases List.mem_cons.1 hw with rfl | hw
+      · exact absurd hIw hz
+      · exact hl w hw hIw
 
-private lemma ideal_list_ub {L : Type} (FL : Frame L) {I : L → Prop} (hI : IsIdeal FL I) :
-    ∀ l : List L, ∃ s : L, I s ∧ ∀ a ∈ l, I a → FL.le a s
-  | [] => ⟨FL.bot, hI.1, fun _ h => nomatch h⟩
-  | a :: t => by
-    rcases ideal_list_ub FL hI t with ⟨s, hsI, hst⟩
-    by_cases ha : I a
-    · refine ⟨FL.sup a s, hI.2.2 ha hsI, fun x hx hxI => ?_⟩
-      rcases List.mem_cons.mp hx with rfl | hxt
-      · exact FL.le_sup_left x s
-      · exact FL.le_trans (hst x hxt hxI) (FL.le_sup_right a s)
-    · refine ⟨s, hsI, fun x hx hxI => ?_⟩
-      rcases List.mem_cons.mp hx with rfl | hxt
-      · exact absurd hxI ha
-      · exact hst x hxt hxI
-
-private lemma finite_wayBelow_self {L : Type} (FL : Frame L) (hfin : IsFiniteType L) (x : L) :
-    WayBelow FL x x := by
+lemma finite_wb {L : Type} (FL : Frame L) (hf : IsFiniteType L) (x : L) : WayBelow FL x x := by
   intro I hI hx
-  rcases hfin with ⟨elems, helems⟩
-  rcases ideal_list_ub FL hI elems with ⟨s, hsI, hub⟩
-  have hsup_le : FL.le (FL.sSup I) s := FL.sSup_le (fun a ha => hub a (helems a) ha)
-  exact hI.2.1 (FL.le_trans hx hsup_le) hsI
+  obtain ⟨elems, he⟩ := hf
+  obtain ⟨m, hm, hle⟩ := list_bound FL I hI elems
+  apply hI.2.1 _ hm
+  apply FL.le_trans hx
+  exact FL.sSup_le (fun z hz => hle z (he z) hz)
 
-private lemma finite_locallyCompact {L : Type} (FL : Frame L) (hfin : IsFiniteType L) :
-    IsLocallyCompact FL := by
-  intro b
-  apply FL.le_antisymm
-  · exact FL.le_sSup (finite_wayBelow_self FL hfin b)
-  · apply FL.sSup_le
-    intro a ha
-    exact relWayBelow_le (terminalHom FL) a b (wayBelow_implies_relWayBelow (terminalHom FL) a b ha)
-
-private lemma finite_relLocallyCompact {M L : Type} {FM : Frame M} {FL : Frame L}
-    (f : FrameHom FM FL) (hfin : IsFiniteType L) : IsRelLocallyCompact f := by
-  intro b
-  apply FL.le_antisymm
-  · exact FL.le_sSup (wayBelow_implies_relWayBelow f b b (finite_wayBelow_self FL hfin b))
-  · apply FL.sSup_le
-    intro a ha
-    exact relWayBelow_le f a b ha
-
-end OMA.P_mo_230576
-
-theorem OMA.solution : type_of% @OMA.S_mo_230576.main := by
+theorem sol : type_of% @OMA.S_mo_230576.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro M L FM FL f
-    exact ⟨OMA.P_mo_230576.relWayBelow_le f,
-      OMA.P_mo_230576.relWayBelow_mono f,
-      OMA.P_mo_230576.relWayBelow_bot f,
-      OMA.P_mo_230576.relWayBelow_sup f,
-      OMA.P_mo_230576.relWayBelow_locality f⟩
+    refine ⟨fun a b h => rwb_le f a b h, ?_, ?_, ?_, ?_⟩
+    · intro a' a b b' ha h hb I hI hb'
+      exact hI.1.2.1 ha (h I hI (FL.le_trans hb hb'))
+    · intro b I hI _
+      exact hI.1.1
+    · intro a₁ a₂ b h1 h2 I hI hb
+      exact hI.1.2.2 (h1 I hI hb) (h2 I hI hb)
+    · intro x b S hS I hI hb
+      rw [f.map_sSup]
+      exact hI.2 x S (fun u hu => hS u hu I hI hb)
   · intro M L FM FL f a b h
-    exact OMA.P_mo_230576.wayBelow_implies_relWayBelow f a b h
+    exact wb_to_rwb f a b h
   · intro L FL
-    exact ⟨OMA.P_mo_230576.terminal_relWayBelow_iff FL,
-      OMA.P_mo_230576.terminal_relLocallyCompact_iff FL⟩
-  · intro N M L FN FM FL f g a b h
-    exact OMA.P_mo_230576.relWayBelow_comp f g a b h
-  · intro M L FM FL f hsurj
-    exact ⟨OMA.P_mo_230576.surjective_relWayBelow_self f hsurj,
-      OMA.P_mo_230576.surjective_relLocallyCompact f hsurj⟩
-  · intro M L FM FL f hfin
-    exact ⟨OMA.P_mo_230576.finite_wayBelow_self FL hfin,
-      OMA.P_mo_230576.finite_locallyCompact FL hfin,
-      OMA.P_mo_230576.finite_relLocallyCompact f hfin⟩
+    have key : ∀ a b, RelWayBelow (terminalHom FL) a b ↔ WayBelow FL a b := by
+      intro a b
+      constructor
+      · intro h I hI hb
+        exact h I (terminal_rel FL I hI) hb
+      · exact wb_to_rwb _ a b
+    refine ⟨key, ?_⟩
+    have e : ∀ b, (fun a => RelWayBelow (terminalHom FL) a b) = (fun a => WayBelow FL a b) := by
+      intro b; funext a; exact propext (key a b)
+    constructor
+    · intro h b; have := h b; rw [e] at this; exact this
+    · intro h b; rw [e]; exact h b
+  · intro N M L FN FM FL f g a b h I hI hb
+    exact h I (comp_rel f g I hI) hb
+  · intro M L FM FL f hs
+    exact ⟨surj_refl f hs, lc_of_refl f (surj_refl f hs)⟩
+  · intro M L FM FL f hf
+    refine ⟨finite_wb FL hf, ?_, lc_of_refl f (fun x => wb_to_rwb f x x (finite_wb FL hf x))⟩
+    intro b
+    apply FL.le_antisymm
+    · exact FL.le_sSup (finite_wb FL hf b)
+    · exact FL.sSup_le (fun a ha => wb_le FL a b ha)
+
+end OMA.X149W3B
+
+theorem OMA.solution : type_of% @OMA.S_mo_230576.main := OMA.X149W3B.sol

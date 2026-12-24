@@ -1,283 +1,231 @@
 import OMAStatements.S_mo_59299
+import Mathlib
 
-open OMA.S_mo_59299
+namespace OMA.H59299
+open scoped TensorProduct
 
-namespace OMA.P_mo_59299
-
-open scoped MonoidAlgebra
-
-variable {k G V : Type} [CommRing k] [Group G] {H : Subgroup G}
+section
+variable {k G V : Type} [CommRing k] [StarRing k] [Group G] (H : Subgroup G)
   [AddCommGroup V] [Module k V] (ρ : Representation k H V)
 
-open Classical in
-noncomputable def c (x : G) : V →ₗ[k] V := if h : x ∈ H then ρ ⟨x, h⟩ else 0
+abbrev Qt := Quotient (QuotientGroup.rightRel H)
 
-lemma c_of_mem {x : G} (h : x ∈ H) : c ρ x = ρ ⟨x, h⟩ := dif_pos h
-lemma c_of_not_mem {x : G} (h : x ∉ H) : c ρ x = 0 := dif_neg h
+def qq (g : G) : Qt H := Quotient.mk (QuotientGroup.rightRel H) g
 
-lemma c_one : c ρ (1 : G) = LinearMap.id := by
-  rw [c_of_mem ρ H.one_mem]; exact ρ.map_one
+noncomputable def rep (g : G) : G := (qq H g).out
 
-lemma c_mul_inv (h : H) (x : G) (v : V) : c ρ (x * (h : G)⁻¹) (ρ h v) = c ρ x v := by
-  by_cases hx : x ∈ H
-  · have hx' : x * (h : G)⁻¹ ∈ H := H.mul_mem hx (H.inv_mem h.2)
-    rw [c_of_mem ρ hx, c_of_mem ρ hx', ← Module.End.mul_apply, ← map_mul]
-    congr 2; ext; simp
-  · have hx' : x * (h : G)⁻¹ ∉ H := fun h' => hx (by simpa using H.mul_mem h' h.2)
-    rw [c_of_not_mem ρ hx, c_of_not_mem ρ hx']; simp
+lemma qq_eq_iff (a b : G) : qq H a = qq H b ↔ b * a⁻¹ ∈ H := by
+  unfold qq
+  rw [Quotient.eq]
+  exact QuotientGroup.rightRel_apply
 
-lemma c_mul_left (h : H) (x : G) (v : V) : c ρ ((h : G) * x) v = ρ h (c ρ x v) := by
-  by_cases hx : x ∈ H
-  · have hx' : (h : G) * x ∈ H := H.mul_mem h.2 hx
-    rw [c_of_mem ρ hx, c_of_mem ρ hx', ← Module.End.mul_apply, ← map_mul]
-    rfl
-  · have hx' : (h : G) * x ∉ H := fun h' => hx (by simpa using H.mul_mem (H.inv_mem h.2) h')
-    rw [c_of_not_mem ρ hx, c_of_not_mem ρ hx']; simp
+lemma qq_out (q : Qt H) : qq H q.out = q := Quotient.out_eq q
 
-noncomputable def psi (g : G) : V →ₗ[k] (G → V) := LinearMap.pi fun s => c ρ (s * g⁻¹)
+lemma qq_rep (g : G) : qq H (rep H g) = qq H g := qq_out H _
 
-noncomputable def Phi0 : TensorProduct k k[G] V →ₗ[k] (G → V) :=
-  TensorProduct.lift ((Finsupp.lsum k fun g => (LinearMap.id : k →ₗ[k] k).smulRight (psi ρ g)) ∘ₗ
+lemma rep_mem (g : G) : rep H g * g⁻¹ ∈ H := by
+  have := (qq_eq_iff H (rep H g) g).1 (qq_rep H g)
+  have := H.inv_mem this
+  simpa [mul_inv_rev] using this
+
+lemma rep_eq_of (a b : G) (h : qq H a = qq H b) : rep H a = rep H b := by
+  unfold rep; rw [h]
+
+noncomputable def cH (g : G) : H := ⟨rep H g * g⁻¹, rep_mem H g⟩
+
+lemma cH_coe (g : G) : ((cH H g : H) : G) = rep H g * g⁻¹ := rfl
+
+noncomputable def Ψg (g : G) : V →ₗ[k] (Qt H →₀ V) :=
+  (Finsupp.lsingle (qq H g)) ∘ₗ (ρ (cH H g))
+
+noncomputable def T : MonoidAlgebra k G ⊗[k] V →ₗ[k] (Qt H →₀ V) :=
+  TensorProduct.lift ((Finsupp.linearCombination k (Ψg H ρ)) ∘ₗ
     (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
 
-lemma Phi0_single (g : G) (a : k) (v : V) :
-    Phi0 ρ (MonoidAlgebra.single g a ⊗ₜ v) = a • psi ρ g v := by
-  simp [Phi0]
+lemma T_single (g : G) (c : k) (v : V) :
+    T H ρ (MonoidAlgebra.single g c ⊗ₜ[k] v) = c • Finsupp.single (qq H g) (ρ (cH H g) v) := by
+  simp [T, Ψg]
 
+lemma qq_mul (h : G) (hh : h ∈ H) (g : G) : qq H (h * g) = qq H g := by
+  rw [qq_eq_iff]
+  have : g * (h * g)⁻¹ = h⁻¹ := by group
+  rw [this]; exact H.inv_mem hh
 
-lemma tens_ind {P : TensorProduct k k[G] V → Prop} (h0 : P 0)
-    (hadd : ∀ x y, P x → P y → P (x + y))
-    (hgen : ∀ (g : G) (v : V), P (MonoidAlgebra.single g (1 : k) ⊗ₜ v)) : ∀ t, P t := by
-  intro t
-  induction t using TensorProduct.induction_on with
-  | zero => exact h0
-  | add x y hx hy => exact hadd x y hx hy
-  | tmul f v =>
-    induction f using MonoidAlgebra.induction_on generalizing v with
-    | of m => simpa using hgen m v
-    | add x y hx hy => rw [TensorProduct.add_tmul]; exact hadd _ _ (hx v) (hy v)
-    | smul r x hx => rw [TensorProduct.smul_tmul]; exact hx _
+lemma cH_mul (h : H) (g : G) : cH H ((h : G) * g) * h = cH H g := by
+  apply Subtype.ext
+  have e : rep H ((h : G) * g) = rep H g := rep_eq_of H _ _ (qq_mul H h h.2 g)
+  simp only [Subgroup.coe_mul, cH_coe, e]
+  group
 
-lemma act_gen (h : H) (g : G) (v : V) :
-    Representation.tprod ((Representation.leftRegular k G).comp H.subtype) ρ h
-      (MonoidAlgebra.single g (1 : k) ⊗ₜ v) = MonoidAlgebra.single ((h : G) * g) (1 : k) ⊗ₜ ρ h v := by
-  simp
+lemma T_inv (h : H) :
+    T H ρ ∘ₗ (Representation.tprod ((Representation.leftRegular k G).comp H.subtype) ρ) h =
+      T H ρ := by
+  apply TensorProduct.ext'
+  intro a v
+  induction a using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb =>
+    simp only [LinearMap.coe_comp, Function.comp_apply, TensorProduct.add_tmul, map_add] at ha hb ⊢
+    rw [ha, hb]
+  | single g c =>
+    simp only [LinearMap.coe_comp, Function.comp_apply, Representation.tprod_apply,
+      TensorProduct.map_tmul, MonoidHom.coe_comp, Subgroup.coe_subtype,
+      Representation.ofMulAction_single, smul_eq_mul, T_single]
+    rw [qq_mul H h h.2 g, ← cH_mul H h g, map_mul, Module.End.mul_apply]
 
-lemma ind_ind {P : Representation.IndV H.subtype ρ → Prop} (h0 : P 0)
-    (hadd : ∀ x y, P x → P y → P (x + y))
-    (hgen : ∀ (g : G) (v : V), P (Representation.IndV.mk H.subtype ρ g v)) : ∀ x, P x := by
-  intro x
-  obtain ⟨t, rfl⟩ := Representation.Coinvariants.mk_surjective _ x
-  induction t using tens_ind with
-  | h0 => simpa using h0
-  | hadd x y hx hy => rw [map_add]; exact hadd _ _ hx hy
-  | hgen g v => exact hgen g v
+noncomputable def Ψ : Representation.IndV H.subtype ρ →ₗ[k] (Qt H →₀ V) :=
+  Representation.Coinvariants.lift _ (T H ρ) (T_inv H ρ)
 
-lemma mk_shift (h : H) (g : G) (v : V) :
-    Representation.IndV.mk H.subtype ρ ((h : G) * g) (ρ h v) = Representation.IndV.mk H.subtype ρ g v := by
-  have := Representation.Coinvariants.mk_self_apply
-    (Representation.tprod ((Representation.leftRegular k G).comp H.subtype) ρ) h
-    (MonoidAlgebra.single g (1 : k) ⊗ₜ v)
-  rw [act_gen] at this
-  exact this
-
-lemma Phi0_gen (g : G) (v : V) (s : G) :
-    Phi0 ρ (MonoidAlgebra.single g (1 : k) ⊗ₜ v) s = c ρ (s * g⁻¹) v := by
-  simp [Phi0_single, psi]
-
-noncomputable def Phi : Representation.IndV H.subtype ρ →ₗ[k] (G → V) :=
-  Representation.Coinvariants.lift _ (Phi0 ρ) fun h => by
-    refine LinearMap.ext fun t => ?_
-    induction t using tens_ind with
-    | h0 => simp
-    | hadd x y hx hy => simp only [map_add, LinearMap.comp_apply] at *; rw [hx, hy]
-    | hgen g v =>
-      rw [LinearMap.comp_apply, act_gen]
-      funext s
-      rw [Phi0_gen, Phi0_gen, mul_inv_rev, ← mul_assoc, c_mul_inv]
-
-lemma Phi_mk (g : G) (v : V) (s : G) :
-    Phi ρ (Representation.IndV.mk H.subtype ρ g v) s = c ρ (s * g⁻¹) v := by
-  simp only [Phi, Representation.IndV.mk, LinearMap.comp_apply, TensorProduct.mk_apply,
+lemma Ψ_mk (g : G) (v : V) :
+    Ψ H ρ (Representation.IndV.mk H.subtype ρ g v) = Finsupp.single (qq H g) (ρ (cH H g) v) := by
+  simp only [Ψ, LinearMap.coe_comp, Function.comp_apply, TensorProduct.mk_apply,
     Representation.Coinvariants.lift_mk]
-  exact Phi0_gen ρ g v s
+  rw [T_single, one_smul]
 
-lemma Phi_left (x : Representation.IndV H.subtype ρ) (h : H) (g : G) :
-    Phi ρ x ((h : G) * g) = ρ h (Phi ρ x g) := by
-  induction x using ind_ind with
-  | h0 => simp
-  | hadd x y hx hy => simp [hx, hy]
-  | hgen g' v => rw [Phi_mk, Phi_mk, mul_assoc, c_mul_left]
+noncomputable def Θ : (Qt H →₀ V) →ₗ[k] Representation.IndV H.subtype ρ :=
+  Finsupp.lsum k (fun q ↦ Representation.IndV.mk H.subtype ρ q.out)
 
+lemma Θ_single (q : Qt H) (v : V) :
+    Θ H ρ (Finsupp.single q v) = Representation.IndV.mk H.subtype ρ q.out v := by
+  simp [Θ]
 
-section form
-variable [StarRing k] (B : V →ₗ[k] V →ₛₗ[starRingEnd k] k)
-
-noncomputable def Bg (g : G) : V →ₗ[k] Representation.IndV H.subtype ρ →ₛₗ[starRingEnd k] k :=
-  B.compl₂ ((LinearMap.proj g) ∘ₗ Phi ρ)
-
-noncomputable def T0 : TensorProduct k k[G] V →ₗ[k] Representation.IndV H.subtype ρ →ₛₗ[starRingEnd k] k :=
-  TensorProduct.lift ((Finsupp.lsum k fun g => (LinearMap.id : k →ₗ[k] k).smulRight (Bg ρ B g)) ∘ₗ
-    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
-
-lemma T0_gen (g : G) (v : V) (y : Representation.IndV H.subtype ρ) :
-    T0 ρ B (MonoidAlgebra.single g (1 : k) ⊗ₜ v) y = B v (Phi ρ y g) := by
-  simp [T0, Bg]
-
-
-noncomputable def BG (hB2 : ∀ (h : H) (v w : V), B (ρ h v) w = B v (ρ h⁻¹ w)) : Representation.IndV H.subtype ρ →ₗ[k]
-    Representation.IndV H.subtype ρ →ₛₗ[starRingEnd k] k :=
-  Representation.Coinvariants.lift _ (T0 ρ B) fun h => by
-    refine LinearMap.ext fun t => ?_
-    induction t using tens_ind with
-    | h0 => simp
-    | hadd x y hx hy => simp only [map_add, LinearMap.comp_apply] at *; rw [hx, hy]
-    | hgen g v =>
-      rw [LinearMap.comp_apply, act_gen]
-      refine LinearMap.ext fun y => ?_
-      rw [T0_gen, T0_gen, Phi_left, hB2, ← Module.End.mul_apply, ← map_mul, inv_mul_cancel, map_one,
-        Module.End.one_apply]
-
-lemma BG_mk (hB2 : ∀ (h : H) (v w : V), B (ρ h v) w = B v (ρ h⁻¹ w)) (g : G) (v : V) (y : Representation.IndV H.subtype ρ) :
-    BG ρ B hB2 (Representation.IndV.mk H.subtype ρ g v) y = B v (Phi ρ y g) := by
-  simp only [BG, Representation.IndV.mk, LinearMap.comp_apply, TensorProduct.mk_apply,
-    Representation.Coinvariants.lift_mk]
-  exact T0_gen ρ B g v y
-
-lemma key_c (hB2 : ∀ (h : H) (v w : V), B (ρ h v) w = B v (ρ h⁻¹ w)) (x : G) (v w : V) :
-    B v (c ρ x w) = B (c ρ x⁻¹ v) w := by
-  by_cases hx : x ∈ H
-  · rw [c_of_mem ρ hx, c_of_mem ρ (H.inv_mem hx), hB2]
-    congr 3; ext; simp
-  · rw [c_of_not_mem ρ hx, c_of_not_mem ρ (fun h => hx (by simpa using H.inv_mem h))]
-    simp
-
-end form
-
-
-open Classical in
-noncomputable def r (H : Subgroup G) (g : G) : G := (Quotient.mk (QuotientGroup.rightRel H) g).out
-
-lemma r_spec (g : G) : r H g * g⁻¹ ∈ H := by
-  have h1 := Quotient.mk_out (s := QuotientGroup.rightRel H) g
-  have h2 : g * (r H g)⁻¹ ∈ H := QuotientGroup.rightRel_apply.1 h1
-  simpa using H.inv_mem h2
-
-lemma r_eq {s g : G} (h : s * g⁻¹ ∈ H) : r H s = r H g := by
-  unfold r
+lemma mk_rel (h : H) (g : G) (v : V) :
+    Representation.IndV.mk H.subtype ρ ((h : G) * g) (ρ h v) =
+      Representation.IndV.mk H.subtype ρ g v := by
+  show Representation.Coinvariants.mk _ (MonoidAlgebra.single ((h : G) * g) (1 : k) ⊗ₜ[k] ρ h v) =
+    Representation.Coinvariants.mk _ (MonoidAlgebra.single g (1 : k) ⊗ₜ[k] v)
+  rw [← Representation.Coinvariants.mk_self_apply _ h (MonoidAlgebra.single g (1 : k) ⊗ₜ[k] v)]
   congr 1
-  exact Quotient.sound (QuotientGroup.rightRel_apply.2 (by simpa using H.inv_mem h))
+  simp [Representation.tprod_apply, Representation.ofMulAction_single]
 
-lemma r_idem (g : G) : r H (r H g) = r H g := r_eq (r_spec g)
+lemma ΘΨ (x : Representation.IndV H.subtype ρ) : Θ H ρ (Ψ H ρ x) = x := by
+  have : Θ H ρ ∘ₗ Ψ H ρ = LinearMap.id := by
+    apply Representation.IndV.hom_ext
+    intro g
+    refine LinearMap.ext fun v ↦ ?_
+    show Θ H ρ (Ψ H ρ (Representation.IndV.mk H.subtype ρ g v)) =
+      Representation.IndV.mk H.subtype ρ g v
+    rw [Ψ_mk, Θ_single]
+    have : (qq H g).out = ((cH H g : H) : G) * g := by
+      rw [cH_coe]; simp [rep]
+    rw [this, mk_rel]
+  exact congrArg (fun f ↦ f x) this
 
-noncomputable def Psi0 : TensorProduct k k[G] V →ₗ[k] (G →₀ V) :=
-  TensorProduct.lift ((Finsupp.lsum k fun g => (LinearMap.id : k →ₗ[k] k).smulRight
-    ((Finsupp.lsingle (r H g)) ∘ₗ c ρ (r H g * g⁻¹))) ∘ₗ
-    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)
+lemma cH_out (q : Qt H) : cH H q.out = 1 := by
+  apply Subtype.ext
+  rw [cH_coe]
+  have : rep H q.out = q.out := by unfold rep; rw [qq_out]
+  rw [this]; simp
 
-lemma Psi0_gen (g : G) (v : V) :
-    Psi0 ρ (MonoidAlgebra.single g (1 : k) ⊗ₜ v) = Finsupp.single (r H g) (c ρ (r H g * g⁻¹) v) := by
-  simp [Psi0]
+lemma ΨΘ (f : Qt H →₀ V) : Ψ H ρ (Θ H ρ f) = f := by
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => rw [map_add, map_add, hf, hg]
+  | single q v =>
+    rw [Θ_single, Ψ_mk, qq_out, cH_out, map_one, Module.End.one_apply]
 
-noncomputable def Theta : (G →₀ V) →ₗ[k] Representation.IndV H.subtype ρ :=
-  Finsupp.lsum k fun g => Representation.IndV.mk H.subtype ρ g
+lemma IV_induction {P : Representation.IndV H.subtype ρ → Prop} (h0 : P 0)
+    (hadd : ∀ x y, P x → P y → P (x + y))
+    (hmk : ∀ g v, P (Representation.IndV.mk H.subtype ρ g v)) (x : Representation.IndV H.subtype ρ) :
+    P x := by
+  rw [← ΘΨ H ρ x]
+  generalize Ψ H ρ x = f
+  induction f using Finsupp.induction_linear with
+  | zero => simpa using h0
+  | add f g hf hg => rw [map_add]; exact hadd _ _ hf hg
+  | single q v => rw [Θ_single]; exact hmk _ _
 
-lemma Theta_Psi0 (t : TensorProduct k k[G] V) :
-    Theta ρ (Psi0 ρ t) = Representation.Coinvariants.mk _ t := by
-  induction t using tens_ind with
-  | h0 => simp
-  | hadd x y hx hy => rw [map_add, map_add, hx, hy, map_add]
-  | hgen g v =>
-    rw [Psi0_gen]
-    simp only [Theta, Finsupp.lsum_single]
-    rw [c_of_mem ρ (r_spec g)]
-    have := mk_shift ρ ⟨r H g * g⁻¹, r_spec g⟩ g v
-    simp only [inv_mul_cancel_right] at this
-    exact this
+variable (B : V →ₗ[k] V →ₛₗ[starRingEnd k] k)
+
+noncomputable def Bsum : (Qt H →₀ V) →ₗ[k] (Qt H →₀ V) →ₛₗ[starRingEnd k] k :=
+  Finsupp.lsum k (fun q ↦ B.compl₂ (Finsupp.lapply q))
+
+lemma Bsum_single_left (q : Qt H) (v : V) (f : Qt H →₀ V) :
+    Bsum H B (Finsupp.single q v) f = B v (f q) := by
+  simp [Bsum]
+
+lemma Bsum_single_right (f : Qt H →₀ V) (q : Qt H) (w : V) :
+    Bsum H B f (Finsupp.single q w) = B (f q) w := by
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp only [map_add, LinearMap.add_apply, hf, hg, Finsupp.add_apply]
+  | single q' v =>
+    rw [Bsum_single_left]
+    by_cases hq : q' = q
+    · subst hq; simp
+    · simp [Finsupp.single_apply, hq, Ne.symm hq]
+
+lemma Bsum_herm (hB : ∀ v w, star (B v w) = B w v) (f f' : Qt H →₀ V) :
+    star (Bsum H B f f') = Bsum H B f' f := by
+  induction f using Finsupp.induction_linear with
+  | zero => simp
+  | add f1 f2 h1 h2 => simp only [map_add, LinearMap.add_apply, star_add, h1, h2]
+  | single q v =>
+    rw [Bsum_single_left, Bsum_single_right, hB]
+
+noncomputable def BG : Representation.IndV H.subtype ρ →ₗ[k]
+    Representation.IndV H.subtype ρ →ₛₗ[starRingEnd k] k :=
+  (Bsum H B ∘ₗ Ψ H ρ).compl₂ (Ψ H ρ)
+
+lemma BG_apply (x y : Representation.IndV H.subtype ρ) :
+    BG H ρ B x y = Bsum H B (Ψ H ρ x) (Ψ H ρ y) := rfl
 
 open Classical in
-lemma Psi0_apply (t : TensorProduct k k[G] V) (s : G) :
-    Psi0 ρ t s = if r H s = s then Phi ρ (Representation.Coinvariants.mk _ t) s else 0 := by
-  induction t using tens_ind with
-  | h0 => simp
-  | hadd x y hx hy => rw [map_add, Finsupp.add_apply, hx, hy, map_add]; split_ifs <;> simp
-  | hgen g v =>
-    rw [Psi0_gen, Finsupp.single_apply]
-    have hP := Phi_mk ρ g v s
-    simp only [Representation.IndV.mk, LinearMap.comp_apply, TensorProduct.mk_apply] at hP
-    rw [hP]
-    by_cases hs : r H s = s
-    · rw [if_pos hs]
-      by_cases hg : r H g = s
-      · rw [if_pos hg, hg]
-      · rw [if_neg hg]
-        rw [c_of_not_mem ρ (fun h => hg (by rw [← r_eq h, hs])), LinearMap.zero_apply]
-    · rw [if_neg hs, if_neg]
-      intro hg
-      exact hs (by rw [← hg, r_idem])
+lemma BG_mk (g1 g2 : G) (v w : V) :
+    BG H ρ B (Representation.IndV.mk H.subtype ρ g1 v) (Representation.IndV.mk H.subtype ρ g2 w) =
+      if qq H g1 = qq H g2 then B (ρ (cH H g1) v) (ρ (cH H g2) w) else 0 := by
+  rw [BG_apply, Ψ_mk, Ψ_mk, Bsum_single_left, Finsupp.single_apply]
+  by_cases h : qq H g1 = qq H g2
+  · rw [if_pos h.symm, if_pos h]
+  · rw [if_neg (Ne.symm h), if_neg h, map_zero]
 
-lemma Phi_inj (x : Representation.IndV H.subtype ρ) (hx : Phi ρ x = 0) : x = 0 := by
-  obtain ⟨t, rfl⟩ := Representation.Coinvariants.mk_surjective _ x
-  have : Psi0 ρ t = 0 := by
-    ext s
-    rw [Psi0_apply, hx]
-    simp
-  rw [← Theta_Psi0, this, map_zero]
+end
 
-end OMA.P_mo_59299
+end OMA.H59299
 
+open OMA.H59299 in
 theorem OMA.solution : type_of% @OMA.S_mo_59299.main := by
-  intro k G V _ _ _ H _ _ ρ B hB1 hB2
-  have hc : ∀ (x : G) (v w : V), B v (OMA.P_mo_59299.c ρ x w) = B (OMA.P_mo_59299.c ρ x⁻¹ v) w :=
-    OMA.P_mo_59299.key_c ρ B hB2
-  refine ⟨OMA.P_mo_59299.BG ρ B hB2, ?_, ?_, ?_, ?_⟩
-  · intro x
-    induction x using OMA.P_mo_59299.ind_ind with
+  intro k G V _ _ _ H _ _ ρ B hB hinv
+  have hρρ : ∀ (a b : H) (v w : V), B (ρ a v) (ρ b w) = B v (ρ (a⁻¹ * b) w) := by
+    intro a b v w
+    rw [hinv, map_mul, Module.End.mul_apply]
+  refine ⟨BG H ρ B, ?_, ?_, ?_, ?_⟩
+  · intro x y
+    rw [BG_apply, BG_apply]
+    exact Bsum_herm H B hB _ _
+  · intro g x y
+    revert y
+    induction x using IV_induction H ρ with
     | h0 => intro y; simp
-    | hadd x x' hx hx' => intro y; rw [map_add, LinearMap.add_apply, star_add, hx, hx', map_add]
-    | hgen g v =>
+    | hadd x1 x2 h1 h2 => intro y; simp only [map_add, LinearMap.add_apply, h1, h2]
+    | hmk g1 v =>
       intro y
-      induction y using OMA.P_mo_59299.ind_ind with
+      induction y using IV_induction H ρ with
       | h0 => simp
-      | hadd y y' hy hy' => rw [map_add, star_add, hy, hy', map_add, LinearMap.add_apply]
-      | hgen g' w =>
-        rw [OMA.P_mo_59299.BG_mk, OMA.P_mo_59299.BG_mk, OMA.P_mo_59299.Phi_mk,
-          OMA.P_mo_59299.Phi_mk, hc, hB1, mul_inv_rev, inv_inv]
-  · intro g x
-    induction x using OMA.P_mo_59299.ind_ind with
-    | h0 => intro y; simp
-    | hadd x x' hx hx' => intro y; rw [map_add, map_add, LinearMap.add_apply, hx, hx', map_add,
-        LinearMap.add_apply]
-    | hgen g1 v =>
-      intro y
-      induction y using OMA.P_mo_59299.ind_ind with
-      | h0 => simp
-      | hadd y y' hy hy' => rw [map_add, hy, hy', map_add, map_add]
-      | hgen g2 w =>
-        rw [Representation.ind_mk, Representation.ind_mk, OMA.P_mo_59299.BG_mk,
-          OMA.P_mo_59299.BG_mk, OMA.P_mo_59299.Phi_mk, OMA.P_mo_59299.Phi_mk]
-        congr 3
-        group
+      | hadd y1 y2 h1 h2 => simp only [map_add, h1, h2]
+      | hmk g2 w =>
+        rw [Representation.ind_mk, Representation.ind_mk, inv_inv, BG_mk, BG_mk]
+        have hc : qq H (g1 * g⁻¹) = qq H g2 ↔ qq H g1 = qq H (g2 * g) := by
+          rw [qq_eq_iff, qq_eq_iff]
+          constructor <;> intro h <;> convert h using 1 <;> group
+        by_cases h1 : qq H (g1 * g⁻¹) = qq H g2
+        · have h2 := hc.1 h1
+          have hel : (cH H (g1 * g⁻¹))⁻¹ * cH H g2 = (cH H g1)⁻¹ * cH H (g2 * g) := by
+            apply Subtype.ext
+            have e1 : rep H (g1 * g⁻¹) = rep H g2 := rep_eq_of H _ _ h1
+            have e2 : rep H g1 = rep H (g2 * g) := rep_eq_of H _ _ h2
+            simp only [Subgroup.coe_mul, InvMemClass.coe_inv, cH_coe, e1, e2]
+            group
+          rw [if_pos h1, if_pos h2, hρρ, hρρ, hel]
+        · have h2 : ¬ qq H g1 = qq H (g2 * g) := fun h ↦ h1 (hc.2 h)
+          rw [if_neg h1, if_neg h2]
   · intro v w
-    rw [OMA.P_mo_59299.BG_mk, OMA.P_mo_59299.Phi_mk, mul_inv_cancel, OMA.P_mo_59299.c_one]
-    rfl
-  · intro hB x hx
-    have key : ∀ (x : Representation.IndV H.subtype ρ) (g' : G) (w : V), OMA.P_mo_59299.BG ρ B hB2 x
-        (Representation.IndV.mk H.subtype ρ g' w) = B (OMA.P_mo_59299.Phi ρ x g') w := by
-      intro x
-      induction x using OMA.P_mo_59299.ind_ind with
-      | h0 => intro g' w; simp
-      | hadd x x' hx hx' =>
-        intro g' w
-        rw [map_add, LinearMap.add_apply, hx g' w, hx' g' w, map_add, Pi.add_apply, map_add,
-          LinearMap.add_apply]
-      | hgen g v =>
-        intro g' w
-        rw [OMA.P_mo_59299.BG_mk, OMA.P_mo_59299.Phi_mk, OMA.P_mo_59299.Phi_mk, hc, mul_inv_rev,
-          inv_inv]
-    apply OMA.P_mo_59299.Phi_inj ρ
-    funext g'
-    apply hB
-    intro w
-    rw [← key]
-    exact hx _
+    rw [BG_mk, if_pos rfl, hρρ, inv_mul_cancel, map_one, Module.End.one_apply]
+  · intro hnd x hx
+    have hz : Ψ H ρ x = 0 := by
+      ext q
+      apply hnd
+      intro w
+      rw [← Bsum_single_right H B, ← ΨΘ H ρ (Finsupp.single q w), ← BG_apply]
+      exact hx _
+    rw [← ΘΨ H ρ x, hz, map_zero]

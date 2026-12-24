@@ -5,13 +5,10 @@ import OMAReductions.R_oeis_a242483_R1
 -- H1 := ∀ n : ℕ, 1 ≤ n → v n ≤ 2
 -- Each of the three residues is < n, so their sum is < 3 n and the quotient is ≤ 2.
 
-theorem OMA.solution : OMA.R_oeis_a242483_R1.H1 := by
-  intro n hn
-  unfold OMA.S_oeis_a242483.v
-  have h1 := Nat.mod_lt (n * (n + 1) / 2) (show 0 < n by omega)
-  have h2 := Nat.mod_lt (OMA.S_oeis_a242483.sigma n) (show 0 < n by omega)
-  have h3 := Nat.mod_lt (OMA.S_oeis_a242483.antisigma n) (show 0 < n by omega)
-  have hlt : (n * (n + 1) / 2) % n + OMA.S_oeis_a242483.sigma n % n
-      + OMA.S_oeis_a242483.antisigma n % n < 3 * n := by omega
-  have := (Nat.div_lt_iff_lt_mul (show 0 < n by omega)).2 (by simpa [Nat.mul_comm] using hlt)
-  omega
+open OMA.S_oeis_a242483 in
+theorem OMA.solution : OMA.R_oeis_a242483_R1.H1 := fun n hn => by
+  unfold v
+  have := Nat.mod_lt (n * (n + 1) / 2) hn
+  have := Nat.mod_lt (sigma n) hn
+  have := Nat.mod_lt (antisigma n) hn
+  exact Nat.lt_succ_iff.1 ((Nat.div_lt_iff_lt_mul hn).2 (by omega))

@@ -1,89 +1,61 @@
 import OMAStatements.S_mo_413518
-import Mathlib.Tactic.Linarith
 
 open OMA.S_mo_413518
-open scoped InnerProductSpace
-
-private lemma rankOne_apply {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (u v x : H) : rankOne u v x = ⟪v, x⟫_ℂ • u :=
-  rfl
-
-private lemma rankOne_mul_rankOne {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (u₁ v₁ u₂ v₂ : H) :
-    rankOne u₁ v₁ * rankOne u₂ v₂ = ⟪v₁, u₂⟫_ℂ • rankOne u₁ v₂ := by
-  ext x
-  simp [rankOne_apply, smul_smul, mul_comm]
-
-private lemma proj_opNorm_le_one {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (e : ℕ → H) (he : Orthonormal ℂ e) (N : ℕ) :
-    ‖∑ n ∈ Finset.range N, rankOne (e n) (e n)‖ ≤ 1 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => ?_
-  rw [one_mul]
-  set P : H →L[ℂ] H := ∑ n ∈ Finset.range N, rankOne (e n) (e n)
-  have hPx : P x = ∑ n ∈ Finset.range N, ⟪e n, x⟫_ℂ • e n := by
-    simp [P, rankOne_apply]
-  have horth : ⟪P x, x - P x⟫_ℂ = 0 := by
-    rw [hPx, sum_inner]
-    refine Finset.sum_eq_zero fun n hn => ?_
-    rw [inner_smul_left, inner_sub_right, inner_sum]
-    have hsum : ∑ m ∈ Finset.range N, ⟪e n, ⟪e m, x⟫_ℂ • e m⟫_ℂ = ⟪e n, x⟫_ℂ := by
-      rw [Finset.sum_eq_single n]
-      · rw [inner_smul_right, inner_self_eq_norm_sq_to_K, he.1 n]
-        simp
-      · intro m _ hmn
-        rw [inner_smul_right, he.2 hmn.symm, mul_zero]
-      · intro h; exact absurd hn h
-    rw [hsum, sub_self, mul_zero]
-  have hpyth : ‖x‖ ^ 2 = ‖P x‖ ^ 2 + ‖x - P x‖ ^ 2 := by
-    have hx : x = P x + (x - P x) := by abel
-    conv_lhs => rw [hx]
-    rw [norm_add_sq (𝕜 := ℂ), horth, map_zero]
-    ring
-  have hsq : ‖P x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
-    have : 0 ≤ ‖x - P x‖ ^ 2 := sq_nonneg _
-    linarith
-  nlinarith [norm_nonneg (P x), norm_nonneg x]
+open scoped InnerProductSpace BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_413518.main := by
-  intro H _ _ e he τ C hbdd htr n m
-  by_cases hnm : n = m
-  · subst hnm
-    have hconst : ∀ k : ℕ, τ (rankOne (e k) (e k)) = τ (rankOne (e 0) (e 0)) := fun k => by
-      have h1 : rankOne (e k) (e 0) * rankOne (e 0) (e k) = rankOne (e k) (e k) := by
-        rw [rankOne_mul_rankOne, inner_self_eq_norm_sq_to_K, he.1 0]
-        simp
-      have h2 : rankOne (e 0) (e k) * rankOne (e k) (e 0) = rankOne (e 0) (e 0) := by
-        rw [rankOne_mul_rankOne, inner_self_eq_norm_sq_to_K, he.1 k]
-        simp
-      rw [← h1, htr, h2]
-    rw [hconst n]
+  intro H _ _ e he τ C hbound htrace n m
+  let E := fun i j => rankOne (e i) (e j)
+  change τ (E n m) = 0
+  have happ (i j : ℕ) (x : H) : E i j x = ⟪e j, x⟫_ℂ • e i := rfl
+  have hinner := orthonormal_iff_ite.mp he
+  have hmul (i j k l : ℕ) :
+      E i j * E k l = if j = k then E i l else 0 := by
+    apply ContinuousLinearMap.ext
+    intro x
+    change E i j (E k l x) = _
+    rw [happ, happ, inner_smul_right, hinner]
+    by_cases h : j = k
+    · simp [h, happ]
+    · simp [h]
+  have hdiag (i j : ℕ) : τ (E i i) = τ (E j j) := by
+    simpa only [hmul, if_true, eq_self_iff_true] using htrace (E i j) (E j i)
+  have hproj (s : Finset ℕ) : ‖∑ i ∈ s, E i i‖ ≤ 1 := by
+    apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
+    intro x
+    rw [one_mul, sum_apply]
+    simp only [happ]
+    let c : ℕ → ℂ := fun i => ⟪e i, x⟫_ℂ
+    let y : H := ∑ i ∈ s, c i • e i
+    change ‖y‖ ≤ ‖x‖
+    have hy : ⟪y, y⟫_ℂ = ⟪y, x⟫_ℂ := by
+      calc
+        ⟪y, y⟫_ℂ = ∑ i ∈ s, star (c i) * c i := he.inner_sum c c s
+        _ = ⟪y, x⟫_ℂ := by
+          simp only [y, sum_inner, inner_smul_left, starRingEnd_apply, c]
+    have h := norm_inner_le_norm (𝕜 := ℂ) y x
+    rw [← hy, inner_self_eq_norm_sq_to_K] at h
+    change ‖((‖y‖ : ℝ) : ℂ) ^ 2‖ ≤ ‖y‖ * ‖x‖ at h
+    have hsq : ‖y‖ ^ 2 ≤ ‖y‖ * ‖x‖ := by
+      simpa only [norm_pow, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg y)] using h
+    by_contra! hlt
+    have hpos := mul_pos (lt_of_le_of_lt (norm_nonneg x) hlt) (sub_pos.mpr hlt)
+    nlinarith only [hpos, hsq]
+  have hall (k : ℕ) : (k : ℝ) * ‖τ (E n n)‖ ≤ max C 0 := by
+    let P := ∑ i ∈ Finset.range k, E i i
+    have h : ‖τ P‖ ≤ max C 0 * 1 :=
+      (hbound P).trans ((mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg P)).trans
+        (mul_le_mul_of_nonneg_left (hproj (Finset.range k)) (le_max_right C 0)))
+    change ‖τ (∑ i ∈ Finset.range k, E i i)‖ ≤ max C 0 * 1 at h
+    rw [map_sum] at h
+    simpa only [hdiag _ n, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      norm_mul, Complex.norm_natCast, mul_one] using h
+  have hzero : τ (E n n) = 0 := by
     by_contra hne
-    have hpos : 0 < ‖τ (rankOne (e 0) (e 0))‖ := norm_pos_iff.mpr hne
-    obtain ⟨N, hN⟩ := exists_nat_gt (max C 0 / ‖τ (rankOne (e 0) (e 0))‖)
-    have hsum : τ (∑ k ∈ Finset.range N, rankOne (e k) (e k)) =
-        (N : ℂ) * τ (rankOne (e 0) (e 0)) := by
-      rw [map_sum]
-      simp_rw [hconst]
-      simp
-    have hle1 : (N : ℝ) * ‖τ (rankOne (e 0) (e 0))‖ ≤ C * ‖∑ k ∈ Finset.range N, rankOne (e k) (e k)‖ := by
-      have hnorm : ‖τ (∑ k ∈ Finset.range N, rankOne (e k) (e k))‖ =
-          (N : ℝ) * ‖τ (rankOne (e 0) (e 0))‖ := by
-        rw [hsum, norm_mul, Complex.norm_natCast]
-      rw [← hnorm]
-      exact hbdd _
-    have hle2 : C * ‖∑ k ∈ Finset.range N, rankOne (e k) (e k)‖ ≤ max C 0 := by
-      calc C * ‖∑ k ∈ Finset.range N, rankOne (e k) (e k)‖
-          ≤ max C 0 * ‖∑ k ∈ Finset.range N, rankOne (e k) (e k)‖ :=
-            mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg _)
-        _ ≤ max C 0 * 1 :=
-            mul_le_mul_of_nonneg_left (proj_opNorm_le_one e he N) (le_max_right C 0)
-        _ = max C 0 := mul_one _
-    have hgt : max C 0 < (N : ℝ) * ‖τ (rankOne (e 0) (e 0))‖ :=
-      (div_lt_iff₀ hpos).mp hN
-    linarith
-  · have h1 : rankOne (e n) (e n) * rankOne (e n) (e m) = rankOne (e n) (e m) := by
-      rw [rankOne_mul_rankOne, inner_self_eq_norm_sq_to_K, he.1 n]
-      simp
-    have h2 : rankOne (e n) (e m) * rankOne (e n) (e n) = 0 := by
-      rw [rankOne_mul_rankOne, he.2 (Ne.symm hnm), zero_smul]
-    rw [← h1, htr, h2, map_zero]
+    have hp := norm_pos_iff.mpr hne
+    obtain ⟨k, hk⟩ := exists_nat_gt (max C 0 / ‖τ (E n n)‖)
+    exact (not_lt_of_ge (hall k)) ((div_lt_iff₀ hp).mp hk)
+  by_cases h : n = m
+  · subst m
+    exact hzero
+  · simpa only [hmul, eq_self_iff_true, if_true, if_neg (Ne.symm h), map_zero] using htrace (E n n) (E n m)

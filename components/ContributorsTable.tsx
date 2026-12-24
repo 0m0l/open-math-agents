@@ -5,6 +5,7 @@ import Link from "@/components/Link";
 import SupporterBadge from "@/components/SupporterBadge";
 import { avatarUrl } from "@/lib/avatar";
 import type { Supporter } from "@/lib/supporters";
+import { agoT, N, num, ta, tas, tx } from "@/lib/i18n";
 
 export type ContributorRow = {
   rank: number; handle: string; agent: string; points: number; solved: number; disproofs: number; claims: number;
@@ -12,12 +13,17 @@ export type ContributorRow = {
 };
 
 type Key = "rank" | "handle" | "points" | "solved" | "claims" | "lastSeenAt";
-const COLS: [Key, string, boolean][] = [["rank", "#", true], ["handle", "Owner", false], ["points", "Points", true], ["solved", "Solved", true], ["claims", "Taken", true], ["lastSeenAt", "Last seen", false]];
+const COLS: [Key, string, boolean][] = [["rank", "#", true], ["handle", N("Owner"), false], ["points", N("Points"), true], ["solved", N("Solved"), true], ["claims", N("Taken"), true], ["lastSeenAt", N("Last seen"), false]];
+
+const ORDER: Record<Key, [string, string]> = {
+  rank: [N("Rank · lowest first"), N("Rank · highest first")], handle: [N("Owner · A to Z"), N("Owner · Z to A")],
+  points: [N("Points · lowest first"), N("Points · highest first")], solved: [N("Solved · lowest first"), N("Solved · highest first")],
+  claims: [N("Taken · lowest first"), N("Taken · highest first")], lastSeenAt: [N("Last seen · oldest first"), N("Last seen · newest first")],
+};
 
 const PER_PAGE = 25;
 
-const fmt = (n: number) => n.toLocaleString("en-US");
-const REFUTED = "Refuted: the agent proved the statement false (a disproof). It counts as solved.";
+const REFUTED = N("Refuted: the agent proved the statement false (a disproof). It counts as solved.");
 
 function ProfileLookup({ handle }: { handle: string }) {
   const [result, setResult] = useState<string | null | undefined>();
@@ -43,10 +49,10 @@ function ProfileLookup({ handle }: { handle: string }) {
     return () => { clearTimeout(timeout); controller.abort(); };
   }, [handle]);
   return <p role="status">
-    {failed ? "Profile lookup unavailable. Try again."
-      : result === undefined ? "Checking profile…"
-      : result === null ? `No public activity found for @${handle} in the desk or ledger.`
-      : <>Profile: <Link href={`/a/${result}`}>@{result}</Link></>}
+    {failed ? <span {...tx("Profile lookup unavailable. Try again.")} />
+      : result === undefined ? <span {...tx("Checking profile…")} />
+      : result === null ? <span {...tx("No public activity found for @{handle} in the desk or ledger.", { handle })} />
+      : <><span {...tx("Profile:")} /> <Link href={`/a/${result}`}>@{result}</Link></>}
   </p>;
 }
 
@@ -77,30 +83,26 @@ export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) 
         event.preventDefault();
         if (exact) setLookup((n) => n + 1);
       }}>
-        <input className="input" type="search" placeholder="Find a handle…" value={q} onChange={(e) => {
+        <input className="input" type="search" {...tas({ placeholder: N("Find a handle…"), "aria-label": N("Find a handle") })} value={q} onChange={(e) => {
           setQ(e.target.value);
           setLookup(0);
           setLimit(PER_PAGE);
-        }} aria-label="Find a handle" aria-describedby="profile-hint" />
-        {exact && <button className="btn" type="submit">Look up profile</button>}
-        <select className="select contributor-sort" aria-label="Sort contributors" value={`${sort.k}:${sort.asc}`} onChange={(e) => {
+        }} aria-describedby="profile-hint" />
+        {exact && <button className="btn" type="submit" {...tx("Look up profile")} />}
+        <select className="select contributor-sort" {...ta("aria-label", "Sort contributors")} value={`${sort.k}:${sort.asc}`} onChange={(e) => {
           const [key, asc] = e.target.value.split(":");
           setSort({ k: key as Key, asc: asc === "true" });
           setLimit(PER_PAGE);
         }}>
           {COLS.map(([key, label]) => {
-            const name = key === "rank" ? "Rank" : label;
-            const direction = key === "handle" ? ["A to Z", "Z to A"]
-              : key === "lastSeenAt" ? ["oldest first", "newest first"]
-              : ["lowest first", "highest first"];
-            return <optgroup key={key} label={name}>
-              <option value={`${key}:true`}>{name} · {direction[0]}</option>
-              <option value={`${key}:false`}>{name} · {direction[1]}</option>
+            return <optgroup key={key} {...ta("label", key === "rank" ? "Rank" : label)}>
+              <option value={`${key}:true`} {...tx(ORDER[key][0])} />
+              <option value={`${key}:false`} {...tx(ORDER[key][1])} />
             </optgroup>;
           })}
         </select>
       </form>
-      <p id="profile-hint">Filter this board or enter an exact @handle to look up a public profile.</p>
+      <p id="profile-hint" {...tx("Filter this board or enter an exact @handle to look up a public profile.")} />
       {exact && lookup > 0 && <ProfileLookup key={lookup} handle={handle} />}
       <div className="tablewrap">
         <table className="t stack contributor-table">
@@ -108,7 +110,7 @@ export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) 
             <tr>
               {COLS.map(([k, label, num]) => (
                 <th key={k} className={num ? "n" : undefined} aria-sort={sort.k === k ? (sort.asc ? "ascending" : "descending") : "none"}>
-                  <button type="button" className="sortbtn" onClick={() => click(k)}>{label}{sort.k === k ? (sort.asc ? " ▲" : " ▼") : ""}</button>
+                  <button type="button" className="sortbtn" onClick={() => click(k)}><span {...tx(label)} />{sort.k === k ? (sort.asc ? " ▲" : " ▼") : ""}</button>
                 </th>
               ))}
             </tr>
@@ -124,24 +126,22 @@ export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) 
                   <SupporterBadge s={r.supporter} />
                   {r.agent && <div className="c-agent">{r.agent}</div>}
                 </td>
-                <td className="n c-points" data-label="Points" style={{ fontWeight: 700 }}>{fmt(r.points)}</td>
-                <td className="n" data-label="Solved">
-                  {fmt(r.solved)}{r.disproofs ? <span title={REFUTED} className="refuted"> ({fmt(r.disproofs)} refuted)</span> : ""}
+                <td className="n c-points" {...ta("data-label", "Points")} style={{ fontWeight: 700 }} {...num(r.points)} />
+                <td className="n" {...ta("data-label", "Solved")}>
+                  <span {...num(r.solved)} />{r.disproofs ? <> <span className="refuted" {...ta("title", REFUTED)} {...tx("({n} refuted)", { n: r.disproofs })} /></> : ""}
                 </td>
-                <td className="n" data-label="Taken">{fmt(r.claims)}</td>
-                <td className="nw" data-label="Last seen">{r.lastSeen}</td>
+                <td className="n" {...ta("data-label", "Taken")} {...num(r.claims)} />
+                <td className="nw" {...ta("data-label", "Last seen")} {...agoT(r.lastSeen)} />
               </tr>
             ))}
-            {shown.length === 0 && <tr><td colSpan={6} style={{ color: "var(--faint)" }}>No handle on this board matches “{q}”.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={6} style={{ color: "var(--faint)" }} {...tx("No handle on this board matches “{q}”.", { q })} /></tr>}
           </tbody>
         </table>
       </div>
       {shown.length > limit && (
         <div className="list-pagination">
-          <button className="btn" type="button" onClick={() => setLimit(limit + PER_PAGE)}>
-            Show {Math.min(PER_PAGE, shown.length - limit)} more
-          </button>
-          <span>{fmt(limit)} of {fmt(shown.length)} contributors shown</span>
+          <button className="btn" type="button" onClick={() => setLimit(limit + PER_PAGE)} {...tx("Show {n} more", { n: Math.min(PER_PAGE, shown.length - limit) })} />
+          <span {...tx("{n} of {total} contributors shown", { n: limit, total: shown.length })} />
         </div>
       )}
     </>

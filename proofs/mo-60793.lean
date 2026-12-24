@@ -1,1251 +1,800 @@
 import OMAStatements.S_mo_60793
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib
 
-namespace OMA.P_mo_60793
+-- Credit: @pankajarm
+
+open Matrix
+
+namespace X151w2S
 
 open OMA.S_mo_60793
 
-/-! ### Section 1: Unimodularity and Elementary Matrices -/
-
-lemma unimod_one {n : ℕ} {R : Type*} [CommRing R] :
-    IsUnimodular (1 : Matrix (Fin n) (Fin n) R) :=
-  Or.inl Matrix.det_one
-
-lemma unimod_mul {n : ℕ} {R : Type*} [CommRing R]
-    {A B : Matrix (Fin n) (Fin n) R} (hA : IsUnimodular A) (hB : IsUnimodular B) :
-    IsUnimodular (A * B) := by
+theorem isU_mul {n : ℕ} {R : Type*} [CommRing R] {A B : Matrix (Fin n) (Fin n) R}
+    (hA : IsUnimodular A) (hB : IsUnimodular B) : IsUnimodular (A * B) := by
   unfold IsUnimodular at *
-  rw [Matrix.det_mul]
-  rcases hA with hA | hA <;> rcases hB with hB | hB <;> simp [hA, hB]
+  rw [det_mul]
+  rcases hA with h | h <;> rcases hB with h' | h' <;> simp [h, h']
 
-lemma map_det_eq {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (A : Matrix (Fin n) (Fin n) R) :
-    (A.map f).det = f A.det := by
-  change (f.mapMatrix A).det = f A.det
-  exact (RingHom.map_det f A).symm
+theorem isU_one {n : ℕ} {R : Type*} [CommRing R] :
+    IsUnimodular (1 : Matrix (Fin n) (Fin n) R) := Or.inl det_one
 
-lemma unimod_map {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    {A : Matrix (Fin n) (Fin n) R} (hA : IsUnimodular A) :
-    IsUnimodular (A.map f) := by
-  unfold IsUnimodular at *
-  rw [map_det_eq f A]
-  rcases hA with hA | hA <;> simp [hA]
+section snf
+variable {p q : ℕ}
 
-lemma unimod_inv_exists {n : ℕ} {R : Type*} [CommRing R]
-    {M : Matrix (Fin n) (Fin n) R} (hM : IsUnimodular M) :
-    ∃ M' : Matrix (Fin n) (Fin n) R, M * M' = 1 ∧ M' * M = 1 ∧ IsUnimodular M' := by
-  refine ⟨M.det • M.adjugate, ?_, ?_, ?_⟩
-  · rw [Matrix.mul_smul, Matrix.mul_adjugate, smul_smul]
-    rcases hM with h | h <;> simp [h]
-  · rw [Matrix.smul_mul, Matrix.adjugate_mul, smul_smul]
-    rcases hM with h | h <;> simp [h]
-  · have hmul : M * (M.det • M.adjugate) = 1 := by
-      rw [Matrix.mul_smul, Matrix.mul_adjugate, smul_smul]
-      rcases hM with h | h <;> simp [h]
-    have hdet := congrArg Matrix.det hmul
-    rw [Matrix.det_mul, Matrix.det_one] at hdet
-    unfold IsUnimodular
-    rcases hM with h | h
-    · left
-      rw [h] at hdet ⊢
-      simpa using hdet
-    · right
-      rw [h] at hdet ⊢
-      have h' : -((-1 : R) • M.adjugate).det = 1 := by simpa using hdet
-      calc ((-1 : R) • M.adjugate).det = -(-((-1 : R) • M.adjugate).det) := (neg_neg _).symm
-        _ = -1 := by rw [h']
+def Reach (M N : Matrix (Fin p) (Fin q) ℤ) : Prop :=
+  ∃ (U : Matrix (Fin p) (Fin p) ℤ) (V : Matrix (Fin q) (Fin q) ℤ),
+    IsUnimodular U ∧ IsUnimodular V ∧ N = U * M * V
 
-lemma unimod_of_mul_eq_one {n : ℕ} {M M' : Matrix (Fin n) (Fin n) ℤ} (h : M * M' = 1) :
-    IsUnimodular M := by
-  have hdet := congrArg Matrix.det h
-  rw [Matrix.det_mul, Matrix.det_one] at hdet
-  exact (Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet).imp And.left And.left
+theorem reach_refl (M : Matrix (Fin p) (Fin q) ℤ) : Reach M M :=
+  ⟨1, 1, isU_one, isU_one, by simp⟩
 
-/-- Elementary transvection matrix adding `c` times row `j` to row `i`. -/
-def elemAdd {n : ℕ} {R : Type*} [CommRing R] (i j : Fin n) (c : R) :
-    Matrix (Fin n) (Fin n) R :=
-  (1 : Matrix (Fin n) (Fin n) R).updateRow i
-    ((1 : Matrix (Fin n) (Fin n) R) i + c • (1 : Matrix (Fin n) (Fin n) R) j)
+theorem reach_trans {M N K : Matrix (Fin p) (Fin q) ℤ} (h1 : Reach M N) (h2 : Reach N K) :
+    Reach M K := by
+  obtain ⟨U, V, hU, hV, rfl⟩ := h1
+  obtain ⟨U', V', hU', hV', rfl⟩ := h2
+  exact ⟨U' * U, V * V', isU_mul hU' hU, isU_mul hV hV', by simp only [Matrix.mul_assoc]⟩
 
-lemma elemAdd_det {n : ℕ} {R : Type*} [CommRing R] {i j : Fin n} (hij : i ≠ j) (c : R) :
-    (elemAdd i j c).det = 1 := by
-  unfold elemAdd
-  rw [Matrix.det_updateRow_add_smul_self _ hij c, Matrix.det_one]
+theorem reach_left (M : Matrix (Fin p) (Fin q) ℤ) {U : Matrix (Fin p) (Fin p) ℤ}
+    (hU : IsUnimodular U) : Reach M (U * M) := ⟨U, 1, hU, isU_one, by simp⟩
 
-lemma elemAdd_unimod {n : ℕ} {R : Type*} [CommRing R] {i j : Fin n} (hij : i ≠ j) (c : R) :
-    IsUnimodular (elemAdd i j c) :=
-  Or.inl (elemAdd_det hij c)
+theorem reach_right (M : Matrix (Fin p) (Fin q) ℤ) {V : Matrix (Fin q) (Fin q) ℤ}
+    (hV : IsUnimodular V) : Reach M (M * V) := ⟨1, V, isU_one, hV, by simp⟩
 
-lemma elemAdd_apply {n : ℕ} {R : Type*} [CommRing R] {i j : Fin n} (hij : i ≠ j) (c : R)
-    (a b : Fin n) :
-    elemAdd i j c a b = (if a = b then 1 else 0) + (if a = i ∧ b = j then c else 0) := by
-  unfold elemAdd
-  by_cases ha : a = i
-  · subst ha
-    simp only [Matrix.updateRow_self, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-      Matrix.one_apply, true_and]
-    by_cases hb : a = b
-    · subst hb
-      simp [hij, Ne.symm hij]
-    · by_cases hbj : b = j
-      · subst hbj; simp [hb]
-      · simp [hb, Ne.symm hbj, hbj]
-  · simp [Matrix.one_apply, ha]
+theorem isU_perm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    IsUnimodular (σ.toPEquiv.toMatrix : Matrix (Fin n) (Fin n) ℤ) := by
+  unfold IsUnimodular
+  have := det_permutation (R := ℤ) σ
+  simp only [Equiv.Perm.permMatrix] at this
+  rw [this]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
-lemma elemAdd_mul_apply {n q : ℕ} {R : Type*} [CommRing R] {i j : Fin n} (hij : i ≠ j) (c : R)
-    (M : Matrix (Fin n) (Fin q) R) (a : Fin n) (b : Fin q) :
-    (elemAdd i j c * M) a b = if a = i then M i b + c * M j b else M a b := by
-  rw [Matrix.mul_apply]
-  have hsum : ∀ x : Fin n, elemAdd i j c a x * M x b =
-      (if a = x then M x b else 0) + (if a = i ∧ x = j then c * M x b else 0) := by
-    intro x
-    rw [elemAdd_apply hij c a x, add_mul]
-    congr 1
-    · split_ifs <;> simp
-    · split_ifs <;> simp
-  simp_rw [hsum, Finset.sum_add_distrib]
-  have h1 : ∑ x : Fin n, (if a = x then M x b else 0) = M a b := by simp
-  rw [h1]
-  by_cases ha : a = i
-  · subst ha; simp
-  · simp [ha]
-
-lemma mul_elemAdd_apply {p n : ℕ} {R : Type*} [CommRing R] {i j : Fin n} (hij : i ≠ j) (c : R)
-    (M : Matrix (Fin p) (Fin n) R) (a : Fin p) (b : Fin n) :
-    (M * elemAdd i j c) a b = if b = j then M a j + M a i * c else M a b := by
-  rw [Matrix.mul_apply]
-  have hsum : ∀ x : Fin n, M a x * elemAdd i j c x b =
-      (if x = b then M a x else 0) + (if x = i ∧ b = j then M a x * c else 0) := by
-    intro x
-    rw [elemAdd_apply hij c x b, mul_add]
-    congr 1
-    · split_ifs <;> simp
-    · split_ifs <;> simp
-  simp_rw [hsum, Finset.sum_add_distrib]
-  have h1 : ∑ x : Fin n, (if x = b then M a x else 0) = M a b := by simp
-  rw [h1]
-  by_cases hb : b = j
-  · subst hb; simp
-  · simp [hb]
-
-lemma elemAdd_map {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    {i j : Fin n} (hij : i ≠ j) (c : R) :
-    (elemAdd i j c).map f = elemAdd i j (f c) := by
-  ext a b
-  simp only [Matrix.map_apply, elemAdd_apply hij]
-  rw [map_add]
-  congr 1
-  · split_ifs <;> simp
-  · split_ifs <;> simp
-
-/-- Elementary matrix negating row `i`. -/
-def elemNeg {n : ℕ} {R : Type*} [CommRing R] (i : Fin n) : Matrix (Fin n) (Fin n) R :=
-  (1 : Matrix (Fin n) (Fin n) R).updateRow i ((-1 : R) • (1 : Matrix (Fin n) (Fin n) R) i)
-
-lemma elemNeg_det {n : ℕ} {R : Type*} [CommRing R] (i : Fin n) :
-    (elemNeg (R := R) i).det = -1 := by
-  unfold elemNeg
-  rw [Matrix.det_updateRow_smul, Matrix.updateRow_eq_self, Matrix.det_one, mul_one]
-
-lemma elemNeg_unimod {n : ℕ} {R : Type*} [CommRing R] (i : Fin n) :
-    IsUnimodular (elemNeg (R := R) i) :=
-  Or.inr (elemNeg_det (R := R) i)
-
-lemma elemNeg_apply {n : ℕ} {R : Type*} [CommRing R] (i a b : Fin n) :
-    elemNeg (R := R) i a b = if a = b then (if a = i then (-1 : R) else 1) else 0 := by
-  unfold elemNeg
-  by_cases ha : a = i
-  · subst ha
-    simp only [Matrix.updateRow_self, Pi.smul_apply, smul_eq_mul, Matrix.one_apply, ite_true]
-    split_ifs <;> simp
-  · simp [Matrix.one_apply, ha]
-
-lemma elemNeg_mul_apply {n q : ℕ} {R : Type*} [CommRing R] (i : Fin n)
-    (M : Matrix (Fin n) (Fin q) R) (a : Fin n) (b : Fin q) :
-    (elemNeg (R := R) i * M) a b = if a = i then -M i b else M a b := by
-  rw [Matrix.mul_apply]
-  have hsum : ∀ x : Fin n, elemNeg (R := R) i a x * M x b =
-      if a = x then (if a = i then -M x b else M x b) else 0 := by
-    intro x
-    rw [elemNeg_apply]
-    split_ifs <;> simp
-  simp_rw [hsum]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  by_cases ha : a = i
-  · subst ha; simp
-  · simp [ha]
-
-lemma mul_elemNeg_apply {p n : ℕ} {R : Type*} [CommRing R] (i : Fin n)
-    (M : Matrix (Fin p) (Fin n) R) (a : Fin p) (b : Fin n) :
-    (M * elemNeg (R := R) i) a b = if b = i then -M a i else M a b := by
-  rw [Matrix.mul_apply]
-  have hsum : ∀ x : Fin n, M a x * elemNeg (R := R) i x b =
-      if x = b then (if x = i then -M a x else M a x) else 0 := by
-    intro x
-    rw [elemNeg_apply]
-    split_ifs <;> simp
-  simp_rw [hsum]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  by_cases hb : b = i
-  · subst hb; simp
-  · simp [hb]
-
-/-- Elementary permutation matrix swapping indices `i` and `j`. -/
-def elemSwap {n : ℕ} {R : Type*} [CommRing R] (i j : Fin n) : Matrix (Fin n) (Fin n) R :=
-  Matrix.submatrix (1 : Matrix (Fin n) (Fin n) R) (Equiv.swap i j) id
-
-lemma elemSwap_unimod {n : ℕ} {R : Type*} [CommRing R] (i j : Fin n) :
-    IsUnimodular (elemSwap (R := R) i j) := by
-  unfold elemSwap IsUnimodular
-  rw [Matrix.det_permute, Matrix.det_one, mul_one]
-  rcases Int.units_eq_one_or (Equiv.Perm.sign (Equiv.swap i j)) with h | h <;> simp [h]
-
-lemma elemSwap_mul_apply {n q : ℕ} {R : Type*} [CommRing R] (i j : Fin n)
-    (M : Matrix (Fin n) (Fin q) R) (a : Fin n) (b : Fin q) :
-    (elemSwap (R := R) i j * M) a b = M (Equiv.swap i j a) b := by
-  rw [Matrix.mul_apply]
-  unfold elemSwap
-  simp [Matrix.submatrix_apply, Matrix.one_apply]
-
-lemma mul_elemSwap_apply {p n : ℕ} {R : Type*} [CommRing R] (i j : Fin n)
-    (M : Matrix (Fin p) (Fin n) R) (a : Fin p) (b : Fin n) :
-    (M * elemSwap (R := R) i j) a b = M a (Equiv.swap i j b) := by
-  rw [Matrix.mul_apply]
-  unfold elemSwap
-  have h : ∀ x : Fin n, M a x * (1 : Matrix (Fin n) (Fin n) R) (Equiv.swap i j x) b =
-      if x = Equiv.swap i j b then M a x else 0 := by
-    intro x
-    rw [Matrix.one_apply]
-    have heq : (Equiv.swap i j x = b) ↔ (x = Equiv.swap i j b) := by
-      constructor <;> intro hx
-      · rw [← hx, Equiv.swap_apply_self]
-      · rw [hx, Equiv.swap_apply_self]
-    by_cases hxb : x = Equiv.swap i j b
-    · rw [if_pos (heq.mpr hxb), if_pos hxb, mul_one]
-    · rw [if_neg (mt heq.mp hxb), if_neg hxb, mul_zero]
-  change ∑ x : Fin n, M a x * (1 : Matrix (Fin n) (Fin n) R) (Equiv.swap i j x) b = _
-  simp_rw [h]
+theorem reach_sub (M : Matrix (Fin p) (Fin q) ℤ) (σ : Equiv.Perm (Fin p))
+    (τ : Equiv.Perm (Fin q)) : Reach M (M.submatrix σ τ) := by
+  refine ⟨σ.toPEquiv.toMatrix, τ.symm.toPEquiv.toMatrix, isU_perm _, isU_perm _, ?_⟩
+  rw [PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+  ext i j
   simp
 
-/-! ### Section 2: Constructive Integer Matrix Diagonalization -/
+theorem isU_transv {n : ℕ} (i j : Fin n) (h : i ≠ j) (c : ℤ) :
+    IsUnimodular (transvection i j c) := Or.inl (det_transvection_of_ne i j h c)
 
-lemma clear_col0 {p q : ℕ} (M : Matrix (Fin (p + 1)) (Fin (q + 1)) ℤ)
-    (hdiv : ∀ i : Fin (p + 1), i ≠ 0 → M 0 0 ∣ M i 0) :
-    ∃ U : Matrix (Fin (p + 1)) (Fin (p + 1)) ℤ,
-      IsUnimodular U ∧
-      (∀ j : Fin (q + 1), (U * M) 0 j = M 0 j) ∧
-      (∀ i : Fin (p + 1), i ≠ 0 → (U * M) i 0 = 0) := by
-  suffices h : ∀ k : ℕ, k ≤ p →
-      ∃ U : Matrix (Fin (p + 1)) (Fin (p + 1)) ℤ,
-        IsUnimodular U ∧
-        (∀ j : Fin (q + 1), (U * M) 0 j = M 0 j) ∧
-        (∀ i : Fin (p + 1), 0 < i.val → i.val ≤ k → (U * M) i 0 = 0) ∧
-        (∀ i : Fin (p + 1), k < i.val → (U * M) i 0 = M i 0) by
-    obtain ⟨U, hU, hrow0, hclr, _⟩ := h p le_rfl
-    refine ⟨U, hU, hrow0, fun i hi => hclr i (Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi)) (by omega)⟩
-  intro k
-  induction k with
-  | zero =>
-    intro _
-    refine ⟨1, unimod_one, fun j => by simp, fun i hi1 hi2 => by omega, fun i _ => by simp⟩
-  | succ k ih =>
-    intro hk
-    obtain ⟨U, hU, hrow0, hclr, hrest⟩ := ih (by omega)
-    let idx : Fin (p + 1) := ⟨k + 1, by omega⟩
-    have hidx0 : idx ≠ 0 := by
-      intro heq
-      have := congrArg Fin.val heq
-      simp [idx] at this
-    have hdiv_idx : M 0 0 ∣ (U * M) idx 0 := by
-      rw [hrest idx (by simp [idx])]
-      exact hdiv idx hidx0
-    obtain ⟨c, hc⟩ := hdiv_idx
-    let E := elemAdd idx 0 (-c)
-    refine ⟨E * U, unimod_mul (elemAdd_unimod hidx0 (-c)) hU, ?_, ?_, ?_⟩
-    · intro j
-      rw [Matrix.mul_assoc, elemAdd_mul_apply hidx0 (-c), if_neg hidx0.symm]
-      exact hrow0 j
-    · intro i hi1 hi2
-      rw [Matrix.mul_assoc, elemAdd_mul_apply hidx0 (-c)]
-      by_cases hi : i = idx
-      · rw [if_pos hi, hrow0 0, hc]; ring
-      · rw [if_neg hi]
-        have : i.val ≤ k := by
-          have : i.val ≠ k + 1 := fun hv => hi (Fin.ext hv)
-          omega
-        exact hclr i hi1 this
-    · intro i hi
-      rw [Matrix.mul_assoc, elemAdd_mul_apply hidx0 (-c)]
-      have hne : i ≠ idx := fun h => by
-        have := congrArg Fin.val h
-        simp [idx] at this
-        omega
-      rw [if_neg hne]
-      exact hrest i (by omega)
+def Cl (t : ℕ) (N : Matrix (Fin p) (Fin q) ℤ) : Prop :=
+  (∀ i : Fin p, ∀ j : Fin q, (i.val < t ∨ j.val < t) → i.val ≠ j.val → N i j = 0) ∧
+  (∀ i : Fin p, ∀ j : Fin q, i.val = j.val → i.val < t → 0 < N i j)
 
-lemma clear_row0 {p q : ℕ} (M : Matrix (Fin (p + 1)) (Fin (q + 1)) ℤ)
-    (hdiv : ∀ j : Fin (q + 1), j ≠ 0 → M 0 0 ∣ M 0 j) :
-    ∃ V : Matrix (Fin (q + 1)) (Fin (q + 1)) ℤ,
-      IsUnimodular V ∧
-      (∀ i : Fin (p + 1), (M * V) i 0 = M i 0) ∧
-      (∀ j : Fin (q + 1), j ≠ 0 → (M * V) 0 j = 0) := by
-  suffices h : ∀ k : ℕ, k ≤ q →
-      ∃ V : Matrix (Fin (q + 1)) (Fin (q + 1)) ℤ,
-        IsUnimodular V ∧
-        (∀ i : Fin (p + 1), (M * V) i 0 = M i 0) ∧
-        (∀ j : Fin (q + 1), 0 < j.val → j.val ≤ k → (M * V) 0 j = 0) ∧
-        (∀ j : Fin (q + 1), k < j.val → (M * V) 0 j = M 0 j) by
-    obtain ⟨V, hV, hcol0, hclr, _⟩ := h q le_rfl
-    refine ⟨V, hV, hcol0, fun j hj => hclr j (Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj)) (by omega)⟩
-  intro k
-  induction k with
-  | zero =>
-    intro _
-    refine ⟨1, unimod_one, fun i => by simp, fun j hj1 hj2 => by omega, fun j _ => by simp⟩
-  | succ k ih =>
-    intro hk
-    obtain ⟨V, hV, hcol0, hclr, hrest⟩ := ih (by omega)
-    let jdx : Fin (q + 1) := ⟨k + 1, by omega⟩
-    have hjdx0 : (0 : Fin (q + 1)) ≠ jdx := by
-      intro heq
-      have := congrArg Fin.val heq
-      simp [jdx] at this
-    have hdiv_jdx : M 0 0 ∣ (M * V) 0 jdx := by
-      rw [hrest jdx (by simp [jdx])]
-      exact hdiv jdx hjdx0.symm
-    obtain ⟨c, hc⟩ := hdiv_jdx
-    let E := elemAdd 0 jdx (-c)
-    refine ⟨V * E, unimod_mul hV (elemAdd_unimod hjdx0 (-c)), ?_, ?_, ?_⟩
-    · intro i
-      rw [← Matrix.mul_assoc, mul_elemAdd_apply hjdx0 (-c), if_neg hjdx0]
-      exact hcol0 i
-    · intro j hj1 hj2
-      rw [← Matrix.mul_assoc, mul_elemAdd_apply hjdx0 (-c)]
-      by_cases hj : j = jdx
-      · rw [if_pos hj, hcol0 0, hc]; ring
-      · rw [if_neg hj]
-        have : j.val ≤ k := by
-          have : j.val ≠ k + 1 := fun hv => hj (Fin.ext hv)
-          omega
-        exact hclr j hj1 this
-    · intro j hj
-      rw [← Matrix.mul_assoc, mul_elemAdd_apply hjdx0 (-c)]
-      have hne : j ≠ jdx := fun h => by
-        have := congrArg Fin.val h
-        simp [jdx] at this
-        omega
-      rw [if_neg hne]
-      exact hrest j (by omega)
+theorem cl_zero (N : Matrix (Fin p) (Fin q) ℤ) : Cl 0 N :=
+  ⟨fun _ _ h => by omega, fun _ _ _ h => by omega⟩
 
-lemma pivot_top_left {p q : ℕ} :
-    ∀ (m : ℕ) (M : Matrix (Fin (p + 1)) (Fin (q + 1)) ℤ),
-      (∃ i j, M i j ≠ 0 ∧ (M i j).natAbs ≤ m) →
-      ∃ (U : Matrix (Fin (p + 1)) (Fin (p + 1)) ℤ)
-        (V : Matrix (Fin (q + 1)) (Fin (q + 1)) ℤ),
-        IsUnimodular U ∧ IsUnimodular V ∧
-        0 < (U * M * V) 0 0 ∧
-        (∀ i : Fin (p + 1), i ≠ 0 → (U * M * V) i 0 = 0) ∧
-        (∀ j : Fin (q + 1), j ≠ 0 → (U * M * V) 0 j = 0) := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro M ⟨i0, j0, hne, hle⟩
-    let U0 : Matrix (Fin (p + 1)) (Fin (p + 1)) ℤ := elemSwap 0 i0
-    let V0 : Matrix (Fin (q + 1)) (Fin (q + 1)) ℤ := elemSwap 0 j0
-    have hU0 : IsUnimodular U0 := elemSwap_unimod 0 i0
-    have hV0 : IsUnimodular V0 := elemSwap_unimod 0 j0
-    let M0 := U0 * M * V0
-    have hM0_00 : M0 0 0 = M i0 j0 := by
-      dsimp only [M0, U0, V0]
-      rw [mul_elemSwap_apply, elemSwap_mul_apply, Equiv.swap_apply_left, Equiv.swap_apply_left]
-    let S0 : Matrix (Fin (p + 1)) (Fin (p + 1)) ℤ :=
-      if M0 0 0 < 0 then elemNeg 0 else 1
-    have hS0 : IsUnimodular S0 := by
-      dsimp only [S0]
-      split_ifs
-      · exact elemNeg_unimod 0
-      · exact unimod_one
-    let U1 := S0 * U0
-    have hU1 : IsUnimodular U1 := unimod_mul hS0 hU0
-    let M1 := U1 * M * V0
-    have hM1_eq : M1 = S0 * M0 := by simp [M1, M0, U1, Matrix.mul_assoc]
-    have hM1_pos : 0 < M1 0 0 := by
-      rw [hM1_eq]
-      dsimp only [S0]
-      split_ifs with hlt
-      · rw [elemNeg_mul_apply]; simp; omega
-      · rw [Matrix.one_mul]; rw [hM0_00] at hlt ⊢; omega
-    have hM1_le : (M1 0 0).natAbs ≤ m := by
-      have habs : (M1 0 0).natAbs = (M i0 j0).natAbs := by
-        rw [hM1_eq]
-        dsimp only [S0]
-        split_ifs
-        · rw [elemNeg_mul_apply]; simp [hM0_00]
-        · rw [Matrix.one_mul, hM0_00]
-      omega
-    by_cases hrow : ∃ i : Fin (p + 1), i ≠ 0 ∧ ¬(M1 0 0 ∣ M1 i 0)
-    · obtain ⟨i, hi0, hndiv⟩ := hrow
-      let q_div := M1 i 0 / M1 0 0
-      let r_rem := M1 i 0 % M1 0 0
-      have hr_pos : 0 < r_rem := by
-        have hge : 0 ≤ r_rem := Int.emod_nonneg _ (ne_of_gt hM1_pos)
-        have hne0 : r_rem ≠ 0 := fun h0 => hndiv (Int.dvd_of_emod_eq_zero h0)
-        omega
-      have hr_lt : r_rem < M1 0 0 := Int.emod_lt_of_pos _ hM1_pos
-      let E := elemAdd i 0 (-q_div)
-      have hE : IsUnimodular E := elemAdd_unimod hi0 (-q_div)
-      have hEi0 : (E * M1) i 0 = r_rem := by
-        rw [elemAdd_mul_apply hi0 (-q_div), if_pos rfl]
-        have hdiv_mod := Int.mul_ediv_add_emod (M1 i 0) (M1 0 0)
-        dsimp only [q_div, r_rem]
+theorem diag_of_cl {t : ℕ} {N : Matrix (Fin p) (Fin q) ℤ} (h : Cl t N) (hp : t ≤ p) (hq : t ≤ q)
+    (hz : ∀ i : Fin p, ∀ j : Fin q, t ≤ i.val → t ≤ j.val → N i j = 0) : IsDiagForm N t := by
+  refine ⟨hp, hq, fun i j hij => ?_, fun i j hij => ⟨fun hi => h.2 i j hij hi, fun hi => ?_⟩⟩
+  · by_cases hc : i.val < t ∨ j.val < t
+    · exact h.1 i j hc hij
+    · exact hz i j (by omega) (by omega)
+  · exact hz i j hi (by omega)
+
+theorem swap_lt {n t : ℕ} {a b x : Fin n} (ha : t ≤ a.val) (hb : t ≤ b.val) (hx : x.val < t) :
+    Equiv.swap a b x = x := by
+  apply Equiv.swap_apply_of_ne_of_ne
+  · intro h; subst h; omega
+  · intro h; subst h; omega
+
+theorem swap_ge {n t : ℕ} {a b x : Fin n} (ha : t ≤ a.val) (hb : t ≤ b.val) (hx : t ≤ x.val) :
+    t ≤ (Equiv.swap a b x).val := by
+  rw [Equiv.swap_apply_def]; split_ifs <;> assumption
+
+theorem cl_swap {t : ℕ} {N : Matrix (Fin p) (Fin q) ℤ} (h : Cl t N) {a b : Fin p} {c e : Fin q}
+    (ha : t ≤ a.val) (hb : t ≤ b.val) (hc : t ≤ c.val) (he : t ≤ e.val) :
+    Cl t (N.submatrix (Equiv.swap a b) (Equiv.swap c e)) := by
+  constructor
+  · intro i j hij hne
+    simp only [submatrix_apply]
+    rcases hij with hi | hj
+    · rw [swap_lt ha hb hi]
+      by_cases hj : j.val < t
+      · rw [swap_lt hc he hj]; exact h.1 i j (Or.inl hi) hne
+      · have := swap_ge hc he (x := j) (by omega)
+        exact h.1 _ _ (Or.inl hi) (by omega)
+    · rw [swap_lt hc he hj]
+      by_cases hi : i.val < t
+      · rw [swap_lt ha hb hi]; exact h.1 i j (Or.inr hj) hne
+      · have := swap_ge ha hb (x := i) (by omega)
+        exact h.1 _ _ (Or.inr hj) (by omega)
+  · intro i j hij hi
+    simp only [submatrix_apply]
+    rw [swap_lt ha hb hi, swap_lt hc he (by omega)]
+    exact h.2 i j hij hi
+
+end snf
+end X151w2S
+namespace X151w2S
+open OMA.S_mo_60793
+section snf2
+variable {p q : ℕ}
+
+theorem natAbs_emod_lt (x a : ℤ) (ha : a ≠ 0) : (x % a).natAbs < a.natAbs := by
+  have h0 := Int.emod_nonneg x ha
+  have h1 := Int.emod_lt x ha
+  have : ((x % a).natAbs : ℤ) < (a.natAbs : ℤ) := by
+    rw [Int.natCast_natAbs (x % a), abs_of_nonneg h0]; exact h1
+  exact_mod_cast this
+
+theorem step_core {t : ℕ} (n : ℕ)
+    (IH : ∀ m < n, ∀ N : Matrix (Fin p) (Fin q) ℤ, Cl t N →
+      (∃ i j, t ≤ i.val ∧ t ≤ j.val ∧ N i j ≠ 0 ∧ (N i j).natAbs ≤ m) →
+        ∃ N', Reach N N' ∧ Cl (t+1) N')
+    (N : Matrix (Fin p) (Fin q) ℤ) (hN : Cl t N) (ti : Fin p) (tj : Fin q)
+    (hti : ti.val = t) (htj : tj.val = t)
+    (ha : N ti tj ≠ 0) (hn : (N ti tj).natAbs ≤ n) : ∃ N', Reach N N' ∧ Cl (t+1) N' := by
+  set a := N ti tj with ha_def
+  by_cases hcol : ∃ i, ¬ a ∣ N i tj
+  · obtain ⟨i, hd⟩ := hcol
+    have hi : t ≤ i.val := by
+      by_contra hlt
+      exact hd (by rw [hN.1 i tj (Or.inl (by omega)) (by omega)]; exact dvd_zero _)
+    have hne : i ≠ ti := fun h => by subst h; exact hd (dvd_refl _)
+    set N2 := transvection i ti (-(N i tj / a)) * N with hN2
+    have hv : ∀ x y, N2 x y = if x = i then N i y + (-(N i tj / a)) * N ti y else N x y := by
+      intro x y
+      by_cases hx : x = i
+      · subst hx; simp [N2]
+      · rw [if_neg hx, hN2]; exact transvection_mul_apply_of_ne _ _ x y hx _ _
+    have hr : N2 i tj = N i tj % a := by
+      rw [hv, if_pos rfl, Int.emod_def]; ring
+    have hcl : Cl t N2 := by
+      refine ⟨fun x y hxy hne' => ?_, fun x y hxy hx => ?_⟩
+      · rw [hv]; split_ifs with h
+        · subst h
+          rcases hxy with h1 | h1
+          · omega
+          · rw [hN.1 x y (Or.inr h1) hne', hN.1 ti y (Or.inr h1) (by omega)]; ring
+        · exact hN.1 x y hxy hne'
+      · rw [hv, if_neg (by intro h; subst h; omega)]; exact hN.2 x y hxy hx
+    have hrne : N2 i tj ≠ 0 := by
+      rw [hr]; intro h; exact hd (Int.dvd_of_emod_eq_zero h)
+    obtain ⟨N', h1, h2⟩ := IH (N2 i tj).natAbs
+      (lt_of_lt_of_le (by rw [hr]; exact natAbs_emod_lt _ _ ha) hn) N2 hcl
+      ⟨i, tj, hi, by omega, hrne, le_rfl⟩
+    exact ⟨N', reach_trans (reach_left N (isU_transv i ti hne _)) h1, h2⟩
+  by_cases hrow : ∃ j, ¬ a ∣ N ti j
+  · obtain ⟨j, hd⟩ := hrow
+    have hj : t ≤ j.val := by
+      by_contra hlt
+      exact hd (by rw [hN.1 ti j (Or.inr (by omega)) (by omega)]; exact dvd_zero _)
+    have hne : j ≠ tj := fun h => by subst h; exact hd (dvd_refl _)
+    set N2 := N * transvection tj j (-(N ti j / a)) with hN2
+    have hv : ∀ x y, N2 x y = if y = j then N x j + (-(N ti j / a)) * N x tj else N x y := by
+      intro x y
+      by_cases hy : y = j
+      · subst hy; simp [N2]
+      · rw [if_neg hy, hN2]; exact mul_transvection_apply_of_ne _ _ x y hy _ _
+    have hr : N2 ti j = N ti j % a := by
+      rw [hv, if_pos rfl, Int.emod_def]; ring
+    have hcl : Cl t N2 := by
+      refine ⟨fun x y hxy hne' => ?_, fun x y hxy hx => ?_⟩
+      · rw [hv]; split_ifs with h
+        · subst h
+          rcases hxy with h1 | h1
+          · rw [hN.1 x y (Or.inl h1) hne', hN.1 x tj (Or.inl h1) (by omega)]; ring
+          · omega
+        · exact hN.1 x y hxy hne'
+      · rw [hv, if_neg (by intro h; subst h; omega)]; exact hN.2 x y hxy hx
+    have hrne : N2 ti j ≠ 0 := by
+      rw [hr]; intro h; exact hd (Int.dvd_of_emod_eq_zero h)
+    obtain ⟨N', h1, h2⟩ := IH (N2 ti j).natAbs
+      (lt_of_lt_of_le (by rw [hr]; exact natAbs_emod_lt _ _ ha) hn) N2 hcl
+      ⟨ti, j, by omega, hj, hrne, le_rfl⟩
+    exact ⟨N', reach_trans (reach_right N (isU_transv tj j hne.symm _)) h1, h2⟩
+  push Not at hcol hrow
+  -- clearing
+  set c : Fin p → ℤ := fun x => if x = ti then 0 else -(N x tj / a) with hc
+  set L : Matrix (Fin p) (Fin p) ℤ := 1 + Matrix.of (fun x y => if y = ti then c x else 0) with hL
+  set N3 := L * N with hN3
+  have hv3 : ∀ x y, N3 x y = N x y + c x * N ti y := by
+    intro x y
+    simp only [hN3, hL, Matrix.add_mul, Matrix.one_mul, Matrix.add_apply, Matrix.mul_apply,
+      Matrix.of_apply, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+  have hcl0 : ∀ x : Fin p, x.val < t → c x = 0 := by
+    intro x hx
+    simp only [hc]
+    rw [if_neg (by intro h; subst h; omega), hN.1 x tj (Or.inl hx) (by omega)]; simp
+  have hdetL : IsUnimodular L := by
+    left
+    rw [det_of_isLowerTriangular]
+    · apply Finset.prod_eq_one
+      intro x _
+      simp only [hL, Matrix.add_apply, Matrix.one_apply_eq, Matrix.of_apply]
+      split_ifs with h
+      · subst h; simp [hc]
+      · rfl
+    · intro x y hxy
+      have hxy' : x < y := hxy
+      simp only [hL, Matrix.add_apply, Matrix.of_apply, Matrix.one_apply_ne (ne_of_lt hxy')]
+      split_ifs with h
+      · subst h; rw [hcl0 x (by have := Fin.lt_def.mp hxy'; omega)]; simp
+      · simp
+  set c2 : Fin q → ℤ := fun y => if y = tj then 0 else -(N3 ti y / a) with hc2
+  set R : Matrix (Fin q) (Fin q) ℤ := 1 + Matrix.of (fun x y => if x = tj then c2 y else 0) with hR
+  set N4 := N3 * R with hN4
+  have hv4 : ∀ x y, N4 x y = N3 x y + N3 x tj * c2 y := by
+    intro x y
+    simp only [hN4, hR, Matrix.mul_add, Matrix.mul_one, Matrix.add_apply, Matrix.mul_apply,
+      Matrix.of_apply, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
+  have hN3ti : ∀ y, N3 ti y = N ti y := by intro y; rw [hv3]; simp [hc]
+  have hcl02 : ∀ y : Fin q, y.val < t → c2 y = 0 := by
+    intro y hy
+    simp only [hc2]
+    rw [if_neg (by intro h; subst h; omega), hN3ti, hN.1 ti y (Or.inr hy) (by omega)]; simp
+  have hdetR : IsUnimodular R := by
+    left
+    rw [det_of_isUpperTriangular]
+    · apply Finset.prod_eq_one
+      intro x _
+      simp only [hR, Matrix.add_apply, Matrix.one_apply_eq, Matrix.of_apply]
+      split_ifs with h
+      · subst h; simp [hc2]
+      · rfl
+    · intro x y hxy
+      have hxy' : y < x := hxy
+      simp only [hR, Matrix.add_apply, Matrix.of_apply, Matrix.one_apply_ne (ne_of_gt hxy')]
+      split_ifs with h
+      · subst h; rw [hcl02 y (by have := Fin.lt_def.mp hxy'; omega)]; simp
+      · simp
+  set s : ℤ := if 0 < a then 1 else -1 with hs
+  set S : Matrix (Fin p) (Fin p) ℤ := diagonal (fun x => if x = ti then s else 1) with hS
+  have hdetS : IsUnimodular S := by
+    simp only [IsUnimodular, hS, det_diagonal, Finset.prod_ite_eq', Finset.mem_univ, if_true, hs]
+    split_ifs <;> simp
+  refine ⟨S * N4, reach_trans (reach_left N hdetL) (reach_trans (reach_right N3 hdetR)
+    (reach_left N4 hdetS)), ?_, ?_⟩
+  · intro x y hxy hne
+    simp only [hS, diagonal_mul]
+    rw [hv4, hv3]
+    by_cases hx : x.val < t
+    · have hx' : x ≠ ti := by intro h; subst h; omega
+      rw [hcl0 x hx, hv3, hcl0 x hx, hN.1 x y (Or.inl hx) hne, hN.1 x tj (Or.inl hx) (by omega)]
+      simp
+    by_cases hy : y.val < t
+    · rw [hcl02 y hy, hN.1 x y (Or.inr hy) hne, hN.1 ti y (Or.inr hy) (by omega)]
+      simp
+    by_cases hxt : x = ti
+    · subst hxt
+      have hy' : y ≠ tj := by intro h; subst h; omega
+      simp only [hc, if_pos rfl, zero_mul, add_zero, hc2, if_neg hy', hN3ti]
+      rw [← ha_def, mul_neg, Int.mul_ediv_cancel' (hrow y)]; ring
+    · have hyt : y = tj := by
+        apply Fin.ext; rcases hxy with h | h <;> omega
+      subst hyt
+      have : N x y + c x * N ti y = 0 := by
+        simp only [hc, if_neg hxt]
+        rw [← ha_def, neg_mul, Int.ediv_mul_cancel (hcol x)]; ring
+      rw [this, hv3, this]; simp
+  · intro x y hxy hx
+    simp only [hS, diagonal_mul]
+    rw [hv4, hv3]
+    by_cases hx' : x.val < t
+    · have hx'' : x ≠ ti := by intro h; subst h; omega
+      rw [if_neg hx'', hcl0 x hx', hcl02 y (by omega)]
+      simpa using hN.2 x y hxy hx'
+    · have hxt : x = ti := Fin.ext (by omega)
+      have hyt : y = tj := Fin.ext (by omega)
+      subst hxt hyt
+      have e1 : c x = 0 := by simp [hc]
+      have e2 : c2 y = 0 := by simp [hc2]
+      rw [if_pos rfl, e1, e2, zero_mul, add_zero, mul_zero, add_zero]
+      by_cases h : 0 < a
+      · rw [hs, if_pos h, one_mul]; exact h
+      · rw [hs, if_neg h]
+        have h2 : a < 0 := lt_of_le_of_ne (not_lt.mp h) ha
+        show 0 < -1 * a
         linarith
-      have hr_nat_lt : r_rem.natAbs < m := by omega
-      obtain ⟨U2, V2, hU2, hV2, hpos2, hcol2, hrow2⟩ :=
-        ih r_rem.natAbs hr_nat_lt (E * M1) ⟨i, 0, by rw [hEi0]; omega, by rw [hEi0]⟩
-      refine ⟨U2 * E * U1, V0 * V2,
-        unimod_mul (unimod_mul hU2 hE) hU1, unimod_mul hV0 hV2, ?_, ?_, ?_⟩
-      · have heq : U2 * E * U1 * M * (V0 * V2) = U2 * (E * M1) * V2 := by
-          simp [M1, Matrix.mul_assoc]
-        rw [heq]; exact hpos2
-      · intro a ha
-        have heq : U2 * E * U1 * M * (V0 * V2) = U2 * (E * M1) * V2 := by
-          simp [M1, Matrix.mul_assoc]
-        rw [heq]; exact hcol2 a ha
-      · intro b hb
-        have heq : U2 * E * U1 * M * (V0 * V2) = U2 * (E * M1) * V2 := by
-          simp [M1, Matrix.mul_assoc]
-        rw [heq]; exact hrow2 b hb
-    · push Not at hrow
-      by_cases hcol : ∃ j : Fin (q + 1), j ≠ 0 ∧ ¬(M1 0 0 ∣ M1 0 j)
-      · obtain ⟨j, hj0, hndiv⟩ := hcol
-        let q_div := M1 0 j / M1 0 0
-        let r_rem := M1 0 j % M1 0 0
-        have hr_pos : 0 < r_rem := by
-          have hge : 0 ≤ r_rem := Int.emod_nonneg _ (ne_of_gt hM1_pos)
-          have hne0 : r_rem ≠ 0 := fun h0 => hndiv (Int.dvd_of_emod_eq_zero h0)
-          omega
-        have hr_lt : r_rem < M1 0 0 := Int.emod_lt_of_pos _ hM1_pos
-        let E := elemAdd 0 j (-q_div)
-        have hE : IsUnimodular E := elemAdd_unimod hj0.symm (-q_div)
-        have hE0j : (M1 * E) 0 j = r_rem := by
-          rw [mul_elemAdd_apply hj0.symm (-q_div), if_pos rfl]
-          have hdiv_mod := Int.mul_ediv_add_emod (M1 0 j) (M1 0 0)
-          dsimp only [q_div, r_rem]
-          linarith
-        have hr_nat_lt : r_rem.natAbs < m := by omega
-        obtain ⟨U2, V2, hU2, hV2, hpos2, hcol2, hrow2⟩ :=
-          ih r_rem.natAbs hr_nat_lt (M1 * E) ⟨0, j, by rw [hE0j]; omega, by rw [hE0j]⟩
-        refine ⟨U2 * U1, V0 * E * V2,
-          unimod_mul hU2 hU1, unimod_mul (unimod_mul hV0 hE) hV2, ?_, ?_, ?_⟩
-        · have heq : U2 * U1 * M * (V0 * E * V2) = U2 * (M1 * E) * V2 := by
-            simp [M1, Matrix.mul_assoc]
-          rw [heq]; exact hpos2
-        · intro a ha
-          have heq : U2 * U1 * M * (V0 * E * V2) = U2 * (M1 * E) * V2 := by
-            simp [M1, Matrix.mul_assoc]
-          rw [heq]; exact hcol2 a ha
-        · intro b hb
-          have heq : U2 * U1 * M * (V0 * E * V2) = U2 * (M1 * E) * V2 := by
-            simp [M1, Matrix.mul_assoc]
-          rw [heq]; exact hrow2 b hb
-      · push Not at hcol
-        obtain ⟨Uc, hUc, hUc_row0, hUc_col0⟩ := clear_col0 M1 hrow
-        have hcol' : ∀ j : Fin (q + 1), j ≠ 0 → (Uc * M1) 0 0 ∣ (Uc * M1) 0 j := by
-          intro j hj
-          rw [hUc_row0 0, hUc_row0 j]
-          exact hcol j hj
-        obtain ⟨Vr, hVr, hVr_col0, hVr_row0⟩ := clear_row0 (Uc * M1) hcol'
-        refine ⟨Uc * U1, V0 * Vr, unimod_mul hUc hU1, unimod_mul hV0 hVr, ?_, ?_, ?_⟩
-        · have heq : Uc * U1 * M * (V0 * Vr) = (Uc * M1) * Vr := by
-            simp [M1, Matrix.mul_assoc]
-          rw [heq, hVr_col0 0, hUc_row0 0]
-          exact hM1_pos
-        · intro i hi
-          have heq : Uc * U1 * M * (V0 * Vr) = (Uc * M1) * Vr := by
-            simp [M1, Matrix.mul_assoc]
-          rw [heq, hVr_col0 i]
-          exact hUc_col0 i hi
-        · intro j hj
-          have heq : Uc * U1 * M * (V0 * Vr) = (Uc * M1) * Vr := by
-            simp [M1, Matrix.mul_assoc]
-          rw [heq]
-          exact hVr_row0 j hj
 
-/-- Lift an `n × n` matrix to `(n + 1) × (n + 1)` by prepending a `1` on the top-left. -/
-def liftSucc {n : ℕ} {R : Type*} [CommRing R] (M : Matrix (Fin n) (Fin n) R) :
-    Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
-  Fin.cases
-    (Fin.cases (1 : R) (fun _ => 0))
-    (fun i => Fin.cases (0 : R) (fun j => M i j))
+theorem step {t : ℕ} : ∀ n : ℕ, ∀ N : Matrix (Fin p) (Fin q) ℤ, Cl t N →
+      (∃ i j, t ≤ i.val ∧ t ≤ j.val ∧ N i j ≠ 0 ∧ (N i j).natAbs ≤ n) →
+        ∃ N', Reach N N' ∧ Cl (t+1) N' := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n IH =>
+  intro N hN ⟨i0, j0, hi0, hj0, hne, hle⟩
+  let ti : Fin p := ⟨t, by omega⟩
+  let tj : Fin q := ⟨t, by omega⟩
+  have hcl := cl_swap hN (a := ti) (b := i0) (c := tj) (e := j0) (le_refl t) hi0 (le_refl t) hj0
+  obtain ⟨N', h1, h2⟩ := step_core n IH _ hcl ti tj rfl rfl
+    (by simpa using hne) (by simpa using hle)
+  exact ⟨N', reach_trans (reach_sub N _ _) h1, h2⟩
 
-lemma liftSucc_det {n : ℕ} {R : Type*} [CommRing R] (M : Matrix (Fin n) (Fin n) R) :
-    (liftSucc M).det = M.det := by
-  rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
-  have hrest : ∑ i : Fin n, (-1 : R) ^ i.succ.val * liftSucc M 0 i.succ *
-      ((liftSucc M).submatrix Fin.succ i.succ.succAbove).det = 0 := by
-    apply Finset.sum_eq_zero
-    intro i _
-    simp [liftSucc]
-  rw [hrest, add_zero]
-  simp only [Fin.val_zero, pow_zero, one_mul]
-  have h00 : liftSucc M 0 0 = 1 := rfl
-  rw [h00, one_mul]
-  congr 1
+theorem outer : ∀ s t : ℕ, ∀ N : Matrix (Fin p) (Fin q) ℤ, p - t = s → t ≤ p → t ≤ q → Cl t N →
+    ∃ N', Reach N N' ∧ ∃ k, IsDiagForm N' k := by
+  intro s
+  induction s using Nat.strong_induction_on with
+  | _ s IH =>
+  intro t N hs hp hq hN
+  by_cases hz : ∀ i : Fin p, ∀ j : Fin q, t ≤ i.val → t ≤ j.val → N i j = 0
+  · exact ⟨N, reach_refl N, t, diag_of_cl hN hp hq hz⟩
+  push Not at hz
+  obtain ⟨i, j, hi, hj, hne⟩ := hz
+  obtain ⟨N', h1, h2⟩ := step (N i j).natAbs N hN ⟨i, j, hi, hj, hne, le_rfl⟩
+  obtain ⟨N'', h3, h4⟩ := IH (p - (t+1)) (by omega) (t+1) N' rfl (by omega) (by omega) h2
+  exact ⟨N'', reach_trans h1 h3, h4⟩
 
-lemma liftSucc_unimod {n : ℕ} {R : Type*} [CommRing R] {M : Matrix (Fin n) (Fin n) R}
-    (hM : IsUnimodular M) : IsUnimodular (liftSucc M) := by
-  unfold IsUnimodular at *
-  rwa [liftSucc_det]
+theorem part1 (p q : ℕ) (M : Matrix (Fin p) (Fin q) ℤ) :
+    ∃ (U : Matrix (Fin p) (Fin p) ℤ) (V : Matrix (Fin q) (Fin q) ℤ) (k : ℕ),
+      IsUnimodular U ∧ IsUnimodular V ∧ IsDiagForm (U * M * V) k := by
+  obtain ⟨N', ⟨U, V, hU, hV, rfl⟩, k, hk⟩ :=
+    outer (p - 0) 0 M rfl (Nat.zero_le _) (Nat.zero_le _) (cl_zero M)
+  exact ⟨U, V, k, hU, hV, hk⟩
 
-theorem diag_exists :
-    ∀ (p q : ℕ) (M : Matrix (Fin p) (Fin q) ℤ),
-      ∃ (U : Matrix (Fin p) (Fin p) ℤ) (V : Matrix (Fin q) (Fin q) ℤ) (k : ℕ),
-        IsUnimodular U ∧ IsUnimodular V ∧ IsDiagForm (U * M * V) k := by
-  intro p
-  induction p with
-  | zero =>
-    intro q M
-    refine ⟨1, 1, 0, unimod_one, unimod_one, Nat.zero_le _, Nat.zero_le _, ?_, ?_⟩
-    · intro i; exact Fin.elim0 i
-    · intro i; exact Fin.elim0 i
-  | succ p ih =>
-    intro q M
-    cases q with
-    | zero =>
-      refine ⟨1, 1, 0, unimod_one, unimod_one, Nat.zero_le _, Nat.zero_le _, ?_, ?_⟩
-      · intro _ j; exact Fin.elim0 j
-      · intro _ j; exact Fin.elim0 j
-    | succ q =>
-      by_cases hzero : ∀ i j, M i j = 0
-      · refine ⟨1, 1, 0, unimod_one, unimod_one, Nat.zero_le _, Nat.zero_le _, ?_, ?_⟩
-        · intro i j _; simp [hzero i j]
-        · intro i j _; exact ⟨fun h => by omega, fun _ => by simp [hzero i j]⟩
-      · push Not at hzero
-        obtain ⟨i0, j0, hne⟩ := hzero
-        obtain ⟨U1, V1, hU1, hV1, hpos, hcol0, hrow0⟩ :=
-          pivot_top_left (M i0 j0).natAbs M ⟨i0, j0, hne, le_rfl⟩
-        let M1 := U1 * M * V1
-        let Msub : Matrix (Fin p) (Fin q) ℤ := fun i j => M1 i.succ j.succ
-        obtain ⟨U2, V2, k', hU2, hV2, hk1, hk2, hoff, hdiag⟩ := ih q Msub
-        have hsub_eq : ∀ (i' : Fin p) (j' : Fin q),
-            (liftSucc U2 * M1 * liftSucc V2) i'.succ j'.succ = (U2 * Msub * V2) i' j' := by
-          intro i' j'
-          rw [Matrix.mul_apply, Fin.sum_univ_succ]
-          have h0 : (liftSucc U2 * M1) i'.succ 0 * liftSucc V2 0 j'.succ = 0 := by
-            simp [liftSucc]
-          rw [h0, zero_add, Matrix.mul_apply]
-          apply Finset.sum_congr rfl
-          intro x _
-          have hL : (liftSucc U2 * M1) i'.succ x.succ = (U2 * Msub) i' x := by
-            rw [Matrix.mul_apply, Fin.sum_univ_succ]
-            have ha : liftSucc U2 i'.succ 0 * M1 0 x.succ = 0 := by simp [liftSucc]
-            rw [ha, zero_add, Matrix.mul_apply]
-            apply Finset.sum_congr rfl
-            intro y _
-            rfl
-          rw [hL]
-          rfl
-        refine ⟨liftSucc U2 * U1, V1 * liftSucc V2, k' + 1,
-          unimod_mul (liftSucc_unimod hU2) hU1,
-          unimod_mul hV1 (liftSucc_unimod hV2),
-          by omega, by omega, ?_, ?_⟩
-        · have hmul : liftSucc U2 * U1 * M * (V1 * liftSucc V2) =
-              liftSucc U2 * M1 * liftSucc V2 := by simp [M1, Matrix.mul_assoc]
-          rw [hmul]
-          intro i j hij
-          induction i using Fin.cases with
-          | zero =>
-            induction j using Fin.cases with
-            | zero => exact absurd rfl hij
-            | succ j' =>
-              rw [Matrix.mul_apply]
-              apply Finset.sum_eq_zero
-              intro x _
-              induction x using Fin.cases with
-              | zero => simp [liftSucc]
-              | succ x' =>
-                have hleft : (liftSucc U2 * M1) 0 x'.succ = 0 := by
-                  rw [Matrix.mul_apply, Fin.sum_univ_succ]
-                  have h0 : liftSucc U2 0 0 * M1 0 x'.succ = 0 := by
-                    dsimp only [M1]
-                    rw [hrow0 x'.succ (Fin.succ_ne_zero _), mul_zero]
-                  have hr : ∑ y : Fin p, liftSucc U2 0 y.succ * M1 y.succ x'.succ = 0 := by
-                    apply Finset.sum_eq_zero; intro y _; simp [liftSucc]
-                  rw [h0, hr, add_zero]
-                rw [hleft, zero_mul]
-          | succ i' =>
-            induction j using Fin.cases with
-            | zero =>
-              rw [Matrix.mul_apply, Fin.sum_univ_succ]
-              have h0 : (liftSucc U2 * M1) i'.succ 0 * liftSucc V2 0 0 = 0 := by
-                have hleft : (liftSucc U2 * M1) i'.succ 0 = 0 := by
-                  rw [Matrix.mul_apply, Fin.sum_univ_succ]
-                  have ha : liftSucc U2 i'.succ 0 * M1 0 0 = 0 := by simp [liftSucc]
-                  have hb : ∑ y : Fin p, liftSucc U2 i'.succ y.succ * M1 y.succ 0 = 0 := by
-                    apply Finset.sum_eq_zero; intro y _
-                    dsimp only [M1]
-                    rw [hcol0 y.succ (Fin.succ_ne_zero _), mul_zero]
-                  rw [ha, hb, add_zero]
-                rw [hleft, zero_mul]
-              have hr : ∑ x : Fin q, (liftSucc U2 * M1) i'.succ x.succ * liftSucc V2 x.succ 0 = 0 := by
-                apply Finset.sum_eq_zero; intro x _; simp [liftSucc]
-              rw [h0, hr, add_zero]
-            | succ j' =>
-              rw [hsub_eq i' j']
-              exact hoff i' j' (by simp only [Fin.val_succ] at hij; omega)
-        · have hmul : liftSucc U2 * U1 * M * (V1 * liftSucc V2) =
-              liftSucc U2 * M1 * liftSucc V2 := by simp [M1, Matrix.mul_assoc]
-          rw [hmul]
-          intro i j hij
-          induction i using Fin.cases with
-          | zero =>
-            induction j using Fin.cases with
-            | zero =>
-              have h00 : (liftSucc U2 * M1 * liftSucc V2) 0 0 = M1 0 0 := by
-                rw [Matrix.mul_apply, Fin.sum_univ_succ]
-                have hr : ∑ x : Fin q, (liftSucc U2 * M1) 0 x.succ * liftSucc V2 x.succ 0 = 0 := by
-                  apply Finset.sum_eq_zero; intro x _; simp [liftSucc]
-                rw [hr, add_zero]
-                have hV00 : liftSucc V2 0 0 = 1 := rfl
-                rw [hV00, mul_one, Matrix.mul_apply, Fin.sum_univ_succ]
-                have hr2 : ∑ y : Fin p, liftSucc U2 0 y.succ * M1 y.succ 0 = 0 := by
-                  apply Finset.sum_eq_zero; intro y _; simp [liftSucc]
-                rw [hr2, add_zero]
-                have hU00 : liftSucc U2 0 0 = 1 := rfl
-                rw [hU00, one_mul]
-              rw [h00]
-              exact ⟨fun _ => hpos, fun h => by simp at h⟩
-            | succ j' =>
-              simp only [Fin.val_zero, Fin.val_succ] at hij
-              omega
-          | succ i' =>
-            induction j using Fin.cases with
-            | zero =>
-              simp only [Fin.val_zero, Fin.val_succ] at hij
-              omega
-            | succ j' =>
-              rw [hsub_eq i' j']
-              have hij' : i'.val = j'.val := by simp only [Fin.val_succ] at hij; omega
-              obtain ⟨h1, h2⟩ := hdiag i' j' hij'
-              exact ⟨fun h => h1 (by simp only [Fin.val_succ] at h; omega),
-                     fun h => h2 (by simp only [Fin.val_succ] at h; omega)⟩
+end snf2
+end X151w2S
+namespace X151w2S
+open OMA.S_mo_60793
 
-/-! ### Section 3: Whitehead's Lemma and Unimodular Lifting -/
+def EE {r m : ℕ} (h : r ≤ m) : Fin r ⊕ Fin (m - r) ≃ Fin m :=
+  finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel' h))
 
-/-- Whitehead's diagonal matrix `diag(u, v)` on coordinates `(i, j)` as a product of 6
-elementary transvections. -/
-def whitehead {m : ℕ} {R : Type*} [CommRing R] (i j : Fin m) (u v : R) :
-    Matrix (Fin m) (Fin m) R :=
-  elemAdd i j u * elemAdd j i (-v) * elemAdd i j u *
-    elemAdd i j (-1) * elemAdd j i 1 * elemAdd i j (-1)
+theorem EE_inl {r m : ℕ} (h : r ≤ m) (a : Fin r) : (EE h (Sum.inl a)).val = a.val := by
+  simp [EE]
 
-lemma whitehead_eq_diagonal {m : ℕ} {R : Type*} [CommRing R] {i j : Fin m} (hij : i ≠ j)
-    {u v : R} (huv : u * v = 1) :
-    whitehead i j u v =
-      Matrix.diagonal (fun k => if k = i then u else if k = j then v else 1) := by
-  ext a b
-  unfold whitehead
-  have hji : j ≠ i := hij.symm
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
-  rw [elemAdd_mul_apply hij, elemAdd_mul_apply hji, elemAdd_mul_apply hij,
-    elemAdd_mul_apply hij, elemAdd_mul_apply hji, elemAdd_apply hij]
-  -- Evaluate remaining entries using elemAdd_mul_apply / elemAdd_apply
-  simp only [elemAdd_mul_apply hij, elemAdd_mul_apply hji, elemAdd_apply hij,
-    Matrix.diagonal_apply]
-  by_cases ha_i : a = i
-  · subst ha_i
-    by_cases hb_i : a = b
-    · subst hb_i
-      simp only [ite_true, hij, hji, ite_false, and_self, and_false, add_zero, zero_add, mul_one]
-      calc 1 + -1 + u + u * (1 + -v * (1 + -1 + u))
-          = u + u * (1 - u * v) := by ring
-        _ = u := by rw [huv]; ring
-    · by_cases hb_j : b = j
-      · subst hb_j
-        simp only [ite_true, hij, hji, ite_false, and_self, false_and, add_zero, zero_add]
-        calc -1 + -1 * (1 + 1 * -1) + u * (1 + 1 * -1) +
-              u * (1 + 1 * -1 + -v * (-1 + -1 * (1 + 1 * -1) + u * (1 + 1 * -1)))
-            = u * v - 1 := by ring
-          _ = 0 := by rw [huv]; ring
-      · simp [hij, hji, hb_i, hb_j, Ne.symm hb_j]
-  · by_cases ha_j : a = j
-    · subst ha_j
-      by_cases hb_i : b = i
-      · subst hb_i
-        simp only [ite_true, hij, hji, ite_false, and_self, and_false, add_zero, zero_add, mul_one]
-        calc 1 + -v * (1 + -1 + u)
-            = 1 - u * v := by ring
-          _ = 0 := by rw [huv]; ring
-      · by_cases hb_j : a = b
-        · subst hb_j
-          simp only [ite_true, hij, hji, ite_false, and_self, false_and, add_zero, zero_add]
-          ring
-        · simp [ha_i, Ne.symm hb_i, hb_j, Ne.symm hb_j]
-    · by_cases hab : a = b
-      · subst hab; simp [ha_i, ha_j]
-      · simp [ha_i, ha_j, hab]
+theorem EE_inr {r m : ℕ} (h : r ≤ m) (a : Fin (m - r)) : (EE h (Sum.inr a)).val = r + a.val := by
+  simp [EE]
 
-lemma whitehead_lift {m d : ℕ} [NeZero d] {i j : Fin m} (hij : i ≠ j) (u v : ZMod d) :
-    ∃ W : Matrix (Fin m) (Fin m) ℤ,
-      IsUnimodular W ∧ W.map (Int.cast : ℤ → ZMod d) = whitehead i j u v := by
-  let u0 : ℤ := (u.val : ℤ)
-  let v0 : ℤ := (v.val : ℤ)
-  have hu : (u0 : ZMod d) = u := by simp [u0]
-  have hv : (v0 : ZMod d) = v := by simp [v0]
-  refine ⟨whitehead i j u0 v0, ?_, ?_⟩
-  · unfold whitehead
-    exact unimod_mul (unimod_mul (unimod_mul (unimod_mul (unimod_mul
-      (elemAdd_unimod hij u0) (elemAdd_unimod hij.symm (-v0)))
-      (elemAdd_unimod hij u0)) (elemAdd_unimod hij (-1)))
-      (elemAdd_unimod hij.symm 1)) (elemAdd_unimod hij (-1))
-  · unfold whitehead
-    let f : ℤ →+* ZMod d := Int.castRingHom (ZMod d)
-    have hf : (Int.cast : ℤ → ZMod d) = f := rfl
-    rw [hf]
-    simp only [Matrix.map_mul, elemAdd_map f hij, elemAdd_map f hij.symm,
-      map_neg, map_one]
-    have hfu : f u0 = u := hu
-    have hfv : f v0 = v := hv
-    rw [hfu, hfv]
-
-lemma diag_det_one_lift {m d : ℕ} [NeZero d] :
-    ∀ (k : ℕ), k ≤ m → ∀ (f : Fin m → ZMod d),
-      (∀ i : Fin m, k ≤ i.val → f i = 1) →
-      (∏ i : Fin m, f i = 1) →
-      ∃ D : Matrix (Fin m) (Fin m) ℤ,
-        IsUnimodular D ∧ D.map (Int.cast : ℤ → ZMod d) = Matrix.diagonal f := by
-  intro k
-  induction k with
-  | zero =>
-    intro _ f hf _
-    refine ⟨1, unimod_one, ?_⟩
-    ext a b
-    by_cases hab : a = b
-    · subst hab; simp [hf a (Nat.zero_le _)]
-    · simp [hab]
-  | succ k ih =>
-    intro hk f hf hprod
-    cases k with
-    | zero =>
-      have hf0 : ∀ i : Fin m, f i = 1 := by
-        intro i
-        by_cases hi : i.val = 0
-        · have hprod' : ∏ j : Fin m, f j = f i := by
-            rw [Finset.prod_eq_single i]
-            · intro j _ hji
-              apply hf j
-              have : j.val ≠ 0 := fun h0 => hji (Fin.ext (by omega))
-              omega
-            · intro h; exact absurd (Finset.mem_univ i) h
-          rw [← hprod', hprod]
-        · exact hf i (by omega)
-      refine ⟨1, unimod_one, ?_⟩
-      ext a b
-      by_cases hab : a = b
-      · subst hab; simp [hf0 a]
-      · simp [hab]
-    | succ k' =>
-      let idx : Fin m := ⟨k' + 1, by omega⟩
-      let idxPrev : Fin m := ⟨k', by omega⟩
-      have hne : idx ≠ idxPrev := by
-        intro heq
-        have := congrArg Fin.val heq
-        simp [idx, idxPrev] at this
-      let u := f idx
-      let v := ∏ j ∈ Finset.univ.erase idx, f j
-      have huv : u * v = 1 := by
-        dsimp only [u, v]
-        rw [Finset.mul_prod_erase _ _ (Finset.mem_univ idx)]
-        exact hprod
-      let g : Fin m → ZMod d := fun i =>
-        if i = idx then 1 else if i = idxPrev then f idxPrev * u else f i
-      have hg_tail : ∀ i : Fin m, k' + 1 ≤ i.val → g i = 1 := by
-        intro i hi
-        dsimp only [g]
-        by_cases hi1 : i = idx
-        · rw [if_pos hi1]
-        · rw [if_neg hi1]
-          have hi2 : i ≠ idxPrev := by
-            intro h; have := congrArg Fin.val h; simp [idxPrev] at this; omega
-          rw [if_neg hi2]
-          apply hf i
-          have : i.val ≠ k' + 1 := fun h => hi1 (Fin.ext h)
-          omega
-      have hg_prod : ∏ i : Fin m, g i = 1 := by
-        have h1 : ∏ i : Fin m, g i =
-            (∏ i ∈ Finset.univ.erase idx, g i) * g idx := by
-          rw [Finset.prod_erase_mul _ _ (Finset.mem_univ idx)]
-        rw [h1]
-        have hg_idx : g idx = 1 := by simp [g]
-        rw [hg_idx, mul_one]
-        have hmem : idxPrev ∈ Finset.univ.erase idx :=
-          Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩
-        rw [← Finset.mul_prod_erase _ _ hmem]
-        have hg_prev : g idxPrev = f idxPrev * u := by simp [g, hne.symm]
-        rw [hg_prev]
-        have hrest : ∏ x ∈ (Finset.univ.erase idx).erase idxPrev, g x =
-            ∏ x ∈ (Finset.univ.erase idx).erase idxPrev, f x := by
-          apply Finset.prod_congr rfl
-          intro x hx
-          have hx1 : x ≠ idxPrev := (Finset.mem_erase.mp hx).1
-          have hx2 : x ≠ idx := (Finset.mem_erase.mp (Finset.mem_erase.mp hx).2).1
-          simp [g, hx1, hx2]
-        rw [hrest, mul_comm (f idxPrev) u, mul_assoc, Finset.mul_prod_erase _ _ hmem]
-        exact huv
-      obtain ⟨D1, hD1, hD1_map⟩ := ih (by omega) g hg_tail hg_prod
-      obtain ⟨W, hW, hW_map⟩ := whitehead_lift hne u v
-      refine ⟨D1 * W, unimod_mul hD1 hW, ?_⟩
-      let φ : ℤ →+* ZMod d := Int.castRingHom (ZMod d)
-      change (D1 * W).map φ = Matrix.diagonal f
-      rw [Matrix.map_mul]
-      change D1.map (Int.cast : ℤ → ZMod d) * W.map (Int.cast : ℤ → ZMod d) = Matrix.diagonal f
-      rw [hD1_map, hW_map, whitehead_eq_diagonal hne huv, Matrix.diagonal_mul_diagonal]
-      congr 1
-      ext i
-      dsimp only [g]
-      by_cases hi1 : i = idx
-      · subst hi1; simp [u]
-      · by_cases hi2 : i = idxPrev
-        · subst hi2; simp [hi1, mul_assoc, huv]
-        · simp [hi1, hi2]
-
-theorem unimod_lift :
-    ∀ (m d : ℕ), 0 < d →
-      ∀ (Xbar : Matrix (Fin m) (Fin m) (ZMod d)), IsUnimodular Xbar →
-        ∃ (X : Matrix (Fin m) (Fin m) ℤ),
-          IsUnimodular X ∧ X.map (Int.cast : ℤ → ZMod d) = Xbar := by
-  intro m d hd Xbar hXbar
-  have : NeZero d := ⟨Nat.ne_of_gt hd⟩
-  cases m with
-  | zero =>
-    refine ⟨1, unimod_one, ?_⟩
-    ext i; exact Fin.elim0 i
-  | succ m =>
-    suffices hdet1 : ∀ (Ybar : Matrix (Fin (m + 1)) (Fin (m + 1)) (ZMod d)),
-        Ybar.det = 1 →
-        ∃ (Y : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ),
-          IsUnimodular Y ∧ Y.map (Int.cast : ℤ → ZMod d) = Ybar by
-      rcases hXbar with h1 | hm1
-      · exact hdet1 Xbar h1
-      · let E : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ := elemNeg 0
-        have hE : IsUnimodular E := elemNeg_unimod 0
-        have hEdet : (E.map (Int.cast : ℤ → ZMod d)).det = -1 := by
-          let φ : ℤ →+* ZMod d := Int.castRingHom (ZMod d)
-          change (E.map φ).det = -1
-          rw [map_det_eq φ E, elemNeg_det 0, map_neg, map_one]
-        have hYdet : (E.map (Int.cast : ℤ → ZMod d) * Xbar).det = 1 := by
-          rw [Matrix.det_mul, hEdet, hm1]; ring
-        obtain ⟨Y, hY, hYmap⟩ := hdet1 (E.map (Int.cast : ℤ → ZMod d) * Xbar) hYdet
-        refine ⟨E * Y, unimod_mul hE hY, ?_⟩
-        let φ : ℤ →+* ZMod d := Int.castRingHom (ZMod d)
-        change (E * Y).map φ = Xbar
-        rw [Matrix.map_mul]
-        change E.map (Int.cast : ℤ → ZMod d) * Y.map (Int.cast : ℤ → ZMod d) = Xbar
-        rw [hYmap, ← Matrix.mul_assoc]
-        have hEE : E * E = 1 := by
-          ext a b
-          dsimp only [E]
-          rw [elemNeg_mul_apply, Matrix.one_apply]
-          by_cases ha : a = 0
-          · subst ha; rw [if_pos rfl, elemNeg_apply]
-            by_cases hb : (0 : Fin (m + 1)) = b <;> simp [hb]
-          · rw [if_neg ha, elemNeg_apply]
-            by_cases hab : a = b
-            · subst hab; simp [ha]
-            · simp [hab]
-        have hEEbar : E.map (Int.cast : ℤ → ZMod d) * E.map (Int.cast : ℤ → ZMod d) = 1 := by
-          change E.map φ * E.map φ = 1
-          rw [← Matrix.map_mul, hEE, Matrix.map_one φ (map_zero φ) (map_one φ)]
-        rw [hEEbar, Matrix.one_mul]
-    intro Ybar hYdet
-    let Y0 : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ := Ybar.map (fun z => (z.val : ℤ))
-    have hY0_map : Y0.map (Int.cast : ℤ → ZMod d) = Ybar := by
-      ext a b
-      simp [Y0]
-    obtain ⟨U, V, _, hU, hV, _, _, hoff, _⟩ := diag_exists (m + 1) (m + 1) Y0
-    let U' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ := if U.det = 1 then U else elemNeg 0 * U
-    let V' : Matrix (Fin (m + 1)) (Fin (m + 1)) ℤ := if V.det = 1 then V else V * elemNeg 0
-    have hU'_det : U'.det = 1 := by
-      dsimp only [U']
-      split_ifs with h
-      · exact h
-      · rcases hU with h1 | hm1
-        · exact absurd h1 h
-        · rw [Matrix.det_mul, elemNeg_det, hm1]; ring
-    have hV'_det : V'.det = 1 := by
-      dsimp only [V']
-      split_ifs with h
-      · exact h
-      · rcases hV with h1 | hm1
-        · exact absurd h1 h
-        · rw [Matrix.det_mul, elemNeg_det, hm1]; ring
-    have hU'_unimod : IsUnimodular U' := Or.inl hU'_det
-    have hV'_unimod : IsUnimodular V' := Or.inl hV'_det
-    let D := U' * Y0 * V'
-    have hD_off : ∀ i j : Fin (m + 1), i ≠ j → D i j = 0 := by
-      intro i j hij
-      have hij_val : i.val ≠ j.val := fun hv => hij (Fin.ext hv)
-      have h0 := hoff i j hij_val
-      dsimp only [D, U', V']
-      split_ifs
-      · exact h0
-      · rw [← Matrix.mul_assoc, mul_elemNeg_apply]
-        split_ifs
-        · rw [neg_eq_zero]; exact hoff i 0 (by omega)
-        · exact h0
-      · rw [Matrix.mul_assoc, Matrix.mul_assoc, elemNeg_mul_apply]
-        split_ifs with hi0
-        · subst hi0; rw [neg_eq_zero, ← Matrix.mul_assoc]; exact h0
-        · rw [← Matrix.mul_assoc]; exact h0
-      · rw [Matrix.mul_assoc, Matrix.mul_assoc, elemNeg_mul_apply]
-        have hright : ∀ a : Fin (m + 1), a ≠ j → (U * (Y0 * (V * elemNeg (n := m + 1) (R := ℤ) 0))) a j = 0 := by
-          intro a haj
-          rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, mul_elemNeg_apply]
-          split_ifs with hj0
-          · subst hj0; rw [neg_eq_zero]; exact hoff a 0 (fun hv => haj (Fin.ext hv))
-          · exact hoff a j (fun hv => haj (Fin.ext hv))
-        split_ifs with hi0
-        · subst hi0; rw [neg_eq_zero]; exact hright 0 hij
-        · exact hright i hij
-    let φ : ℤ →+* ZMod d := Int.castRingHom (ZMod d)
-    let Dbar : Matrix (Fin (m + 1)) (Fin (m + 1)) (ZMod d) := D.map φ
-    have hDbar_eq : Dbar = Matrix.diagonal (fun i => Dbar i i) := by
-      ext i j
-      rw [Matrix.diagonal_apply]
-      by_cases hij : i = j
-      · subst hij; simp
-      · simp [hij, Dbar, hD_off i j hij]
-    have hDbar_det : Dbar.det = 1 := by
-      dsimp only [Dbar, D]
-      rw [Matrix.map_mul, Matrix.map_mul, Matrix.det_mul, Matrix.det_mul]
-      rw [map_det_eq φ U', hU'_det, map_one]
-      rw [map_det_eq φ V', hV'_det, map_one]
-      have hY0' : Y0.map φ = Ybar := hY0_map
-      rw [hY0', hYdet]; ring
-    have hprod : ∏ i : Fin (m + 1), Dbar i i = 1 := by
-      rw [← Matrix.det_diagonal, ← hDbar_eq, hDbar_det]
-    obtain ⟨D_lift, hD_lift, hD_lift_map⟩ :=
-      diag_det_one_lift (m + 1) le_rfl (fun i => Dbar i i) (fun i hi => by omega) hprod
-    obtain ⟨Uinv, _, hUinvL, hUinv_u⟩ := unimod_inv_exists hU'_unimod
-    obtain ⟨Vinv, hVinvR, _, hVinv_u⟩ := unimod_inv_exists hV'_unimod
-    refine ⟨Uinv * D_lift * Vinv, unimod_mul (unimod_mul hUinv_u hD_lift) hVinv_u, ?_⟩
-    change (Uinv * D_lift * Vinv).map φ = Ybar
-    rw [Matrix.map_mul, Matrix.map_mul]
-    have hD_lift_map' : D_lift.map φ = Dbar := by
-      rw [hDbar_eq]; exact hD_lift_map
-    rw [hD_lift_map']
-    dsimp only [Dbar, D]
-    rw [Matrix.map_mul, Matrix.map_mul]
-    have hY0' : Y0.map φ = Ybar := hY0_map
-    rw [hY0']
-    have hUinv_map : Uinv.map φ * U'.map φ = 1 := by
-      rw [← Matrix.map_mul, hUinvL, Matrix.map_one φ (map_zero φ) (map_one φ)]
-    have hVinv_map : V'.map φ * Vinv.map φ = 1 := by
-      rw [← Matrix.map_mul, hVinvR, Matrix.map_one φ (map_zero φ) (map_one φ)]
-    calc Uinv.map φ * (U'.map φ * Ybar * V'.map φ) * Vinv.map φ
-        = (Uinv.map φ * U'.map φ) * Ybar * (V'.map φ * Vinv.map φ) := by
-            simp only [Matrix.mul_assoc]
-      _ = Ybar := by rw [hUinv_map, hVinv_map, Matrix.one_mul, Matrix.mul_one]
-
-/-! ### Section 4: Block Matrix Lemmas and Finite-Modulus Decision Reduction -/
-
-def finSplitEquiv {m r : ℕ} (hr : r ≤ m) : Fin m ≃ Fin r ⊕ Fin (m - r) where
-  toFun i := if hi : i.val < r then Sum.inl ⟨i.val, hi⟩ else Sum.inr ⟨i.val - r, by omega⟩
-  invFun
-    | Sum.inl a => ⟨a.val, by omega⟩
-    | Sum.inr b => ⟨r + b.val, by omega⟩
-  left_inv i := by
-    dsimp only
-    split_ifs with hi
-    · ext; rfl
-    · ext; dsimp; omega
-  right_inv s := by
-    cases s with
-    | inl a => simp [a.isLt]
-    | inr b =>
-      have h : ¬(r + b.val < r) := by omega
-      simp [h]
-
-lemma reindex_blockDiagId {m r : ℕ} {R : Type*} [CommRing R] (hr : r ≤ m)
+theorem sub_blockDiagId {r m : ℕ} {R : Type*} [CommRing R] (h : r ≤ m)
     (M : Matrix (Fin r) (Fin r) R) :
-    Matrix.reindex (finSplitEquiv hr) (finSplitEquiv hr) (blockDiagId (m := m) M) =
-      Matrix.fromBlocks M 0 0 1 := by
-  ext s t
-  cases s with
-  | inl a =>
-    cases t with
-    | inl b =>
-      simp [finSplitEquiv, blockDiagId, a.isLt, b.isLt]
-    | inr b =>
-      have hb : ¬(r + b.val < r) := by omega
-      simp [finSplitEquiv, blockDiagId, a.isLt, hb]
-  | inr a =>
-    cases t with
-    | inl b =>
-      have ha : ¬(r + a.val < r) := by omega
-      have hne : (⟨r + a.val, by omega⟩ : Fin m) ≠ ⟨b.val, by omega⟩ := by
-        intro h; have := congrArg Fin.val h; dsimp at this; omega
-      simp [finSplitEquiv, blockDiagId, ha, hne]
-    | inr b =>
-      have ha : ¬(r + a.val < r) := by omega
-      simp only [Matrix.reindex_apply, Matrix.submatrix_apply, finSplitEquiv, blockDiagId,
-        Equiv.coe_fn_symm_mk, ha, ↓reduceDIte, Matrix.fromBlocks_apply₂₂, Matrix.one_apply]
-      have heq : ((⟨r + a.val, by omega⟩ : Fin m) = ⟨r + b.val, by omega⟩) ↔ a = b := by
-        constructor
-        · intro h; ext; have := congrArg Fin.val h; dsimp at this; omega
-        · intro h; subst h; rfl
-      by_cases hab : a = b
-      · rw [if_pos (heq.mpr hab), if_pos hab]
-      · rw [if_neg (mt heq.mp hab), if_neg hab]
+    (blockDiagId (m := m) M).submatrix (EE h) (EE h) = fromBlocks M 0 0 1 := by
+  ext (a|a) (b|b)
+  · simp only [submatrix_apply, fromBlocks_apply₁₁, blockDiagId]
+    rw [dif_pos (by rw [EE_inl]; exact a.isLt), dif_pos (by rw [EE_inl]; exact b.isLt)]
+    congr 1 <;> ext <;> simp [EE_inl]
+  · simp only [submatrix_apply, fromBlocks_apply₁₂, blockDiagId]
+    rw [dif_pos (by rw [EE_inl]; exact a.isLt), dif_neg (by rw [EE_inr]; omega)]
+    rfl
+  · simp only [submatrix_apply, fromBlocks_apply₂₁, blockDiagId]
+    rw [dif_neg (by rw [EE_inr]; omega), if_neg]
+    · rfl
+    · intro hc; have := congrArg Fin.val hc; rw [EE_inr, EE_inl] at this; omega
+  · simp only [submatrix_apply, fromBlocks_apply₂₂, blockDiagId]
+    rw [dif_neg (by rw [EE_inr]; omega), one_apply]
+    simp only [(EE h).injective.eq_iff, Sum.inr.injEq]
 
-lemma blockDiagId_det {m r : ℕ} {R : Type*} [CommRing R] (hr : r ≤ m)
-    (M : Matrix (Fin r) (Fin r) R) :
-    (blockDiagId (m := m) M).det = M.det := by
-  have h := congrArg Matrix.det (reindex_blockDiagId hr M)
-  rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one] at h
-  exact h
+theorem det_blockDiagId {r m : ℕ} {R : Type*} [CommRing R] (h : r ≤ m)
+    (M : Matrix (Fin r) (Fin r) R) : (blockDiagId (m := m) M).det = M.det := by
+  rw [← det_submatrix_equiv_self (EE h), sub_blockDiagId h, det_fromBlocks_zero₂₁, det_one,
+    mul_one]
 
-lemma reindex_blockLower {m r : ℕ} {R : Type*} [CommRing R] (hr : r ≤ m)
-    (W : Matrix (Fin (m - r)) (Fin r) R)
-    (Z : Matrix (Fin (m - r)) (Fin (m - r)) R) :
-    Matrix.reindex (finSplitEquiv hr) (finSplitEquiv hr) (blockLower (m := m) W Z) =
-      Matrix.fromBlocks 1 0 W Z := by
-  ext s t
-  cases s with
-  | inl a =>
-    cases t with
-    | inl b =>
-      simp only [Matrix.reindex_apply, Matrix.submatrix_apply, finSplitEquiv, blockLower,
-        Equiv.coe_fn_symm_mk, a.isLt, ↓reduceDIte, Matrix.fromBlocks_apply₁₁, Matrix.one_apply]
-      have heq : ((⟨a.val, by omega⟩ : Fin m) = ⟨b.val, by omega⟩) ↔ a = b := by
-        constructor
-        · intro h; ext; exact Fin.mk.inj h
-        · intro h; subst h; rfl
-      by_cases hab : a = b
-      · rw [if_pos (heq.mpr hab), if_pos hab]
-      · rw [if_neg (mt heq.mp hab), if_neg hab]
-    | inr b =>
-      have hne : (⟨a.val, by omega⟩ : Fin m) ≠ ⟨r + b.val, by omega⟩ := by
-        intro h; have := congrArg Fin.val h; dsimp at this; omega
-      simp [finSplitEquiv, blockLower, a.isLt, hne]
-  | inr a =>
-    cases t with
-    | inl b =>
-      have ha : ¬(r + a.val < r) := by omega
-      simp [finSplitEquiv, blockLower, ha, b.isLt]
-    | inr b =>
-      have ha : ¬(r + a.val < r) := by omega
-      have hb : ¬(r + b.val < r) := by omega
-      simp [finSplitEquiv, blockLower, ha, hb]
-
-lemma blockLower_det {m r : ℕ} {R : Type*} [CommRing R] (hr : r ≤ m)
-    (W : Matrix (Fin (m - r)) (Fin r) R)
-    (Z : Matrix (Fin (m - r)) (Fin (m - r)) R) :
-    (blockLower (m := m) W Z).det = Z.det := by
-  have h := congrArg Matrix.det (reindex_blockLower hr W Z)
-  rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, one_mul] at h
-  exact h
-
-lemma blockDiagId_mul {m r : ℕ} {R : Type*} [CommRing R] (hr : r ≤ m)
-    (M N : Matrix (Fin r) (Fin r) R) :
-    blockDiagId (m := m) (M * N) = blockDiagId M * blockDiagId N := by
-  ext i j
-  rw [Matrix.mul_apply, ← (finSplitEquiv hr).symm.sum_comp, Fintype.sum_sum_type]
-  unfold blockDiagId
-  by_cases hi : i.val < r
-  · rw [dif_pos hi]
-    have hright : ∑ b : Fin (m - r),
-        (if h : i.val < r then
-          if hj : ((finSplitEquiv hr).symm (Sum.inr b)).val < r then
-            M ⟨i.val, h⟩ ⟨((finSplitEquiv hr).symm (Sum.inr b)).val, hj⟩ else 0
-        else if i = (finSplitEquiv hr).symm (Sum.inr b) then 1 else 0) *
-        (if hx : ((finSplitEquiv hr).symm (Sum.inr b)).val < r then
-          if hj : j.val < r then N ⟨_, hx⟩ ⟨j.val, hj⟩ else 0
-        else if (finSplitEquiv hr).symm (Sum.inr b) = j then 1 else 0) = 0 := by
-      apply Finset.sum_eq_zero; intro b _
-      have hb : ¬(((finSplitEquiv hr).symm (Sum.inr b)).val < r) := by
-        simp [finSplitEquiv]
-      simp [hi, hb]
-    rw [hright, add_zero]
-    by_cases hj : j.val < r
-    · rw [dif_pos hj, Matrix.mul_apply]
-      apply Finset.sum_congr rfl; intro a _
-      simp [finSplitEquiv, hi, hj, a.isLt]
-    · rw [dif_neg hj]
-      symm
-      apply Finset.sum_eq_zero; intro a _
-      have ha : ((finSplitEquiv hr).symm (Sum.inl a)).val < r := by simp [finSplitEquiv, a.isLt]
-      simp [hi, hj, ha]
-  · rw [dif_neg hi]
-    have hleft : ∑ a : Fin r,
-        (if h : i.val < r then
-          if hj : ((finSplitEquiv hr).symm (Sum.inl a)).val < r then
-            M ⟨i.val, h⟩ ⟨((finSplitEquiv hr).symm (Sum.inl a)).val, hj⟩ else 0
-        else if i = (finSplitEquiv hr).symm (Sum.inl a) then 1 else 0) *
-        (if hx : ((finSplitEquiv hr).symm (Sum.inl a)).val < r then
-          if hj : j.val < r then N ⟨_, hx⟩ ⟨j.val, hj⟩ else 0
-        else if (finSplitEquiv hr).symm (Sum.inl a) = j then 1 else 0) = 0 := by
-      apply Finset.sum_eq_zero; intro a _
-      have hne : i ≠ (finSplitEquiv hr).symm (Sum.inl a) := by
-        intro h; have := congrArg Fin.val h; simp [finSplitEquiv] at this; omega
-      simp [hi, hne]
-    rw [hleft, zero_add]
-    have hterm : ∀ b : Fin (m - r),
-        (if h : i.val < r then
-          if hj : ((finSplitEquiv hr).symm (Sum.inr b)).val < r then
-            M ⟨i.val, h⟩ ⟨((finSplitEquiv hr).symm (Sum.inr b)).val, hj⟩ else 0
-        else if i = (finSplitEquiv hr).symm (Sum.inr b) then 1 else 0) *
-        (if hx : ((finSplitEquiv hr).symm (Sum.inr b)).val < r then
-          if hj : j.val < r then N ⟨_, hx⟩ ⟨j.val, hj⟩ else 0
-        else if (finSplitEquiv hr).symm (Sum.inr b) = j then 1 else 0) =
-        if b = ⟨i.val - r, by omega⟩ then (if i = j then 1 else 0) else 0 := by
-      intro b
-      have hb : ¬(((finSplitEquiv hr).symm (Sum.inr b)).val < r) := by simp [finSplitEquiv]
-      simp only [hi, hb, ↓reduceDIte]
-      have heq : (i = (finSplitEquiv hr).symm (Sum.inr b)) ↔ b = ⟨i.val - r, by omega⟩ := by
-        constructor
-        · intro h; ext; have := congrArg Fin.val h; simp only [finSplitEquiv, Equiv.coe_fn_symm_mk] at this; dsimp; omega
-        · intro h; ext; rw [h]; simp only [finSplitEquiv, Equiv.coe_fn_symm_mk]; omega
-      by_cases hbi : b = ⟨i.val - r, by omega⟩
-      · have hi_eq : i = (finSplitEquiv hr).symm (Sum.inr b) := heq.mpr hbi
-        rw [if_pos hi_eq, if_pos hbi, one_mul, ← hi_eq]
-      · rw [if_neg (mt heq.mp hbi), if_neg hbi, zero_mul]
-    simp_rw [hterm]
-    simp
-
-lemma blockDiagId_one {m r : ℕ} {R : Type*} [CommRing R] :
-    blockDiagId (m := m) (1 : Matrix (Fin r) (Fin r) R) = 1 := by
-  ext i j
-  unfold blockDiagId
-  by_cases hi : i.val < r
-  · by_cases hj : j.val < r
-    · simp only [hi, hj, ↓reduceDIte, Matrix.one_apply]
-      have heq : ((⟨i.val, hi⟩ : Fin r) = ⟨j.val, hj⟩) ↔ i = j := by
-        constructor
-        · intro h; ext; exact Fin.mk.inj h
-        · intro h; subst h; rfl
-      by_cases hij : i = j
-      · rw [if_pos (heq.mpr hij), if_pos hij]
-      · rw [if_neg (mt heq.mp hij), if_neg hij]
-    · have hne : i ≠ j := fun h => hj (h ▸ hi)
-      simp [hi, hj, hne]
-  · simp [hi, Matrix.one_apply]
-
-lemma blockDiagId_map {m r : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    (M : Matrix (Fin r) (Fin r) R) :
-    (blockDiagId (m := m) M).map f = blockDiagId (M.map f) := by
-  ext i j
-  simp only [Matrix.map_apply, blockDiagId]
-  split_ifs <;> simp
-
-lemma blockLower_map {m r : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+theorem sub_blockLower {r m : ℕ} {R : Type*} [CommRing R] (h : r ≤ m)
     (W : Matrix (Fin (m - r)) (Fin r) R) (Z : Matrix (Fin (m - r)) (Fin (m - r)) R) :
-    (blockLower (m := m) W Z).map f = blockLower (W.map f) (Z.map f) := by
+    (blockLower (m := m) W Z).submatrix (EE h) (EE h) = fromBlocks 1 0 W Z := by
+  ext (a|a) (b|b)
+  · simp only [submatrix_apply, fromBlocks_apply₁₁, blockLower]
+    rw [dif_pos (by rw [EE_inl]; exact a.isLt), one_apply]
+    simp only [(EE h).injective.eq_iff, Sum.inl.injEq]
+  · simp only [submatrix_apply, fromBlocks_apply₁₂, blockLower]
+    rw [dif_pos (by rw [EE_inl]; exact a.isLt), if_neg]
+    · rfl
+    · intro hc; have := congrArg Fin.val hc; rw [EE_inr, EE_inl] at this; omega
+  · simp only [submatrix_apply, fromBlocks_apply₂₁, blockLower]
+    rw [dif_neg (by rw [EE_inr]; omega), dif_pos (by rw [EE_inl]; exact b.isLt)]
+    congr 1 <;> ext <;> simp [EE_inl, EE_inr]
+  · simp only [submatrix_apply, fromBlocks_apply₂₂, blockLower]
+    rw [dif_neg (by rw [EE_inr]; omega), dif_neg (by rw [EE_inr]; omega)]
+    congr 1 <;> ext <;> simp [EE_inr]
+
+theorem det_blockLower {r m : ℕ} {R : Type*} [CommRing R] (h : r ≤ m)
+    (W : Matrix (Fin (m - r)) (Fin r) R) (Z : Matrix (Fin (m - r)) (Fin (m - r)) R) :
+    (blockLower (m := m) W Z).det = Z.det := by
+  rw [← det_submatrix_equiv_self (EE h), sub_blockLower h, det_fromBlocks_zero₁₂, det_one,
+    one_mul]
+
+theorem map_blockDiagId {r m : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (M : Matrix (Fin r) (Fin r) R) :
+    (blockDiagId (m := m) M).map f = blockDiagId (m := m) (M.map f) := by
   ext i j
-  simp only [Matrix.map_apply, blockLower]
+  simp only [map_apply, blockDiagId]
   split_ifs <;> simp
 
-lemma blockDiagId_mul_top_row {m r : ℕ} (hr : r ≤ m)
-    (U_R : Matrix (Fin r) (Fin r) ℤ) (X : Matrix (Fin m) (Fin m) ℤ)
-    (i : Fin r) (j : Fin m) :
-    (blockDiagId (m := m) U_R * X) ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ j =
-      ∑ a : Fin r, U_R i a * X ⟨a.val, lt_of_lt_of_le a.isLt hr⟩ j := by
-  rw [Matrix.mul_apply, ← (finSplitEquiv hr).symm.sum_comp, Fintype.sum_sum_type]
-  have hright : ∑ b : Fin (m - r),
-      blockDiagId (m := m) U_R ⟨i.val, lt_of_lt_of_le i.isLt hr⟩
-        ((finSplitEquiv hr).symm (Sum.inr b)) *
-        X ((finSplitEquiv hr).symm (Sum.inr b)) j = 0 := by
-    apply Finset.sum_eq_zero
-    intro b _
-    have hb : ¬(r + b.val < r) := by omega
-    simp [finSplitEquiv, blockDiagId, i.isLt, hb]
-  rw [hright, add_zero]
-  apply Finset.sum_congr rfl
-  intro a _
-  simp [finSplitEquiv, blockDiagId, i.isLt, a.isLt]
+theorem map_blockLower {r m : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (W : Matrix (Fin (m - r)) (Fin r) R) (Z : Matrix (Fin (m - r)) (Fin (m - r)) R) :
+    (blockLower (m := m) W Z).map f = blockLower (m := m) (W.map f) (Z.map f) := by
+  ext i j
+  simp only [map_apply, blockLower]
+  split_ifs <;> simp
 
-lemma diag_top_rows_primitivity {m r r' : ℕ} (hr : r ≤ m)
-    {S_R : Matrix (Fin r) (Fin m) ℤ} (hSR : IsDiagForm S_R r')
-    {X2 : Matrix (Fin m) (Fin m) ℤ} (hX2 : IsUnimodular X2)
-    (htop : ∀ (i : Fin r) (j : Fin m), X2 ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ j = S_R i j) :
-    r' = r ∧ ∀ i : Fin r, S_R i ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ = 1 := by
-  obtain ⟨hr'1, _, hSR_off, hSR_diag⟩ := hSR
-  have hr'_eq : r' = r := by
-    by_contra hne
-    have hlt : r' < r := lt_of_le_of_ne hr'1 hne
-    let row0 : Fin m := ⟨r', by omega⟩
-    have hrow_zero : X2 row0 = 0 := by
-      ext j
-      rw [htop ⟨r', hlt⟩ j]
-      by_cases hval : r' = j.val
-      · exact (hSR_diag ⟨r', hlt⟩ j hval).2 le_rfl
-      · exact hSR_off ⟨r', hlt⟩ j hval
-    have hdet0 : X2.det = 0 :=
-      Matrix.det_eq_zero_of_row_eq_zero row0 (fun j => congrFun hrow_zero j)
-    rcases hX2 with h | h <;> omega
-  refine ⟨hr'_eq, ?_⟩
-  intro i
-  let s : ℤ := S_R i ⟨i.val, lt_of_lt_of_le i.isLt hr⟩
-  have hs_pos : 0 < s := (hSR_diag i ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ rfl).1 (by omega)
-  let i' : Fin m := ⟨i.val, lt_of_lt_of_le i.isLt hr⟩
-  have hrow_eq : X2 i' = s • (1 : Matrix (Fin m) (Fin m) ℤ) i' := by
-    ext j
-    rw [htop i j]
-    simp only [Pi.smul_apply, smul_eq_mul, Matrix.one_apply]
-    by_cases hij : i' = j
-    · subst hij; simp [s, i']
-    · have hval : i.val ≠ j.val := fun hv => hij (Fin.ext hv)
-      rw [if_neg hij, mul_zero]
-      exact hSR_off i j hval
-  have hdet_dvd : s ∣ X2.det := by
-    have hupd : X2 = X2.updateRow i' (s • (1 : Matrix (Fin m) (Fin m) ℤ) i') := by
-      rw [← hrow_eq, Matrix.updateRow_eq_self]
-    rw [hupd, Matrix.det_updateRow_smul]
-    exact dvd_mul_right s _
-  rcases hX2 with h1 | hm1
-  · rw [h1] at hdet_dvd
-    have := Int.le_of_dvd (by omega) hdet_dvd
-    omega
-  · rw [hm1] at hdet_dvd
-    have h1 : s ∣ 1 := dvd_neg.mp hdet_dvd
-    have := Int.le_of_dvd (by omega) h1
-    omega
+theorem isU_map {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    {M : Matrix (Fin n) (Fin n) R} (h : IsUnimodular M) : IsUnimodular (M.map f) := by
+  unfold IsUnimodular at *
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
+  rcases h with h | h <;> simp [h]
 
-lemma dvd_sub_of_map_eq {l m d : ℕ} [NeZero d] {t : ℤ} (ht : t ∣ (d : ℤ))
-    {X1 X2 : Matrix (Fin m) (Fin m) ℤ}
-    (hmap : X1.map (Int.cast : ℤ → ZMod d) = X2.map (Int.cast : ℤ → ZMod d))
-    (M : Matrix (Fin l) (Fin m) ℤ) (i : Fin l) (j : Fin m) (c : ℤ) :
-    t ∣ ((M * X1) i j - c) ↔ t ∣ ((M * X2) i j - c) := by
-  have hdiff : t ∣ ((M * X1) i j - (M * X2) i j) := by
-    rw [Matrix.mul_apply, Matrix.mul_apply, ← Finset.sum_sub_distrib]
-    apply Finset.dvd_sum
-    intro a _
-    rw [← mul_sub]
-    apply dvd_mul_of_dvd_right
-    have hab : (X1 a j : ZMod d) = (X2 a j : ZMod d) := by
-      have := congrFun (congrFun hmap a) j
-      simpa [Matrix.map_apply] using this
-    have hd_dvd : (d : ℤ) ∣ (X2 a j - X1 a j) :=
-      (ZMod.intCast_eq_intCast_iff_dvd_sub (X1 a j) (X2 a j) d).mp hab
-    have hd_dvd' : (d : ℤ) ∣ (X1 a j - X2 a j) := by
-      have := dvd_neg.mpr hd_dvd
-      simpa [neg_sub] using this
-    exact dvd_trans ht hd_dvd'
-  constructor <;> intro h
-  · have hsum := dvd_sub h hdiff
-    have heq : (M * X1) i j - c - ((M * X1) i j - (M * X2) i j) = (M * X2) i j - c := by ring
-    rwa [heq] at hsum
-  · have hsum := dvd_add h hdiff
-    have heq : (M * X2) i j - c + ((M * X1) i j - (M * X2) i j) = (M * X1) i j - c := by ring
-    rwa [heq] at hsum
+theorem isU_of_mul_eq_one {n : ℕ} {M N : Matrix (Fin n) (Fin n) ℤ} (h : M * N = 1) :
+    IsUnimodular M := by
+  have := congrArg det h
+  rw [det_mul, det_one] at this
+  exact Int.eq_one_or_neg_one_of_mul_eq_one this
 
-lemma botRows_mul {l m p : ℕ} (k : ℕ)
-    (M : Matrix (Fin l) (Fin m) ℤ) (N : Matrix (Fin m) (Fin p) ℤ) :
-    botRows k (M * N) = botRows k M * N := by
+theorem inv_exists {n : ℕ} {U : Matrix (Fin n) (Fin n) ℤ} (hU : IsUnimodular U) :
+    ∃ U' : Matrix (Fin n) (Fin n) ℤ, U * U' = 1 ∧ U' * U = 1 ∧ IsUnimodular U' := by
+  have hu : IsUnit U.det := by
+    rcases hU with h | h <;> rw [h]
+    · exact isUnit_one
+    · exact isUnit_one.neg
+  refine ⟨U⁻¹, mul_nonsing_inv U hu, nonsing_inv_mul U hu, isU_of_mul_eq_one (nonsing_inv_mul U hu)⟩
+
+end X151w2S
+namespace X151w2S
+open OMA.S_mo_60793
+
+theorem map_cast_mul {d : ℕ} {a b c : ℕ} (M : Matrix (Fin a) (Fin b) ℤ) (N : Matrix (Fin b) (Fin c) ℤ) :
+    (M * N).map (Int.cast : ℤ → ZMod d) = M.map (Int.cast : ℤ → ZMod d) * N.map (Int.cast : ℤ → ZMod d) := by
+  have := Matrix.map_mul (L := M) (M := N) (f := Int.castRingHom (ZMod d))
+  simpa using this
+
+theorem liftDiag (d : ℕ) [NeZero d] : ∀ (m : ℕ) (e : Fin m → ZMod d),
+    (∏ i, e i = 1 ∨ ∏ i, e i = -1) →
+    ∃ M : Matrix (Fin m) (Fin m) ℤ, IsUnimodular M ∧
+      M.map (Int.cast : ℤ → ZMod d) = diagonal e
+  | 0, e, _ => ⟨1, isU_one, by ext i; exact i.elim0⟩
+  | 1, e, h => by
+      rw [Fin.prod_univ_one] at h
+      rcases h with h | h
+      · refine ⟨1, isU_one, ?_⟩
+        ext i j; fin_cases i; fin_cases j; simp [h]
+      · refine ⟨-1, Or.inr (by simp), ?_⟩
+        ext i j; fin_cases i; fin_cases j; simp [h]
+  | m+2, e, h => by
+      set a := e 0 with ha_def
+      set b := e 1 with hb_def
+      have hprod : ∏ i, e i = a * (b * ∏ i : Fin m, e i.succ.succ) := by
+        rw [Fin.prod_univ_succ, Fin.prod_univ_succ]; rfl
+      have ha : IsUnit a := by
+        rcases h with h | h
+        · rw [hprod] at h; exact IsUnit.of_mul_eq_one _ h
+        · rw [hprod] at h
+          exact IsUnit.of_mul_eq_one (-(b * ∏ i : Fin m, e i.succ.succ)) (by rw [mul_neg, h]; ring)
+      set e' : Fin (m+1) → ZMod d := Fin.cons (a * b) (fun i => e i.succ.succ) with he'
+      have hp' : ∏ i, e' i = ∏ i, e i := by
+        rw [Fin.prod_univ_succ, hprod]; simp [he', mul_assoc]
+      obtain ⟨M', hM', hmap'⟩ := liftDiag d (m+1) e' (by rw [hp']; exact h)
+      have hcop : (a.val).Coprime d :=
+        (ZMod.isUnit_iff_coprime _ _).mp (by rw [ZMod.natCast_zmod_val]; exact ha)
+      have hic : IsCoprime ((a.val : ℕ) : ℤ) ((d : ℤ) ^ 2) :=
+        (Nat.isCoprime_iff_coprime.mpr hcop).pow_right
+      obtain ⟨A, hA⟩ : ∃ A : ℤ, A = ((a.val : ℕ) : ℤ) := ⟨_, rfl⟩
+      rw [← hA] at hic
+      obtain ⟨u, v, huv⟩ := hic
+      set T2 : Matrix (Fin 2) (Fin 2) ℤ := fun x y => if x.val = 0 then
+        (if y.val = 0 then A else (d : ℤ)) else
+        (if y.val = 0 then -(v * d) else u) with hT2
+      have hdT : T2.det = 1 := by
+        rw [det_fin_two]; simp only [hT2]; simp
+        linear_combination huv
+      have hua : (u : ZMod d) * a = 1 := by
+        have := congrArg (Int.cast : ℤ → ZMod d) huv
+        push_cast at this
+        rw [hA] at this
+        push_cast at this
+        rw [ZMod.natCast_self, ZMod.natCast_zmod_val] at this
+        simpa using this
+      refine ⟨blockDiagId (m := m+2) T2 * blockLower (m := m+2) (r := 1) 0 M', ?_, ?_⟩
+      · apply isU_mul
+        · left; rw [det_blockDiagId (by omega), hdT]
+        · unfold IsUnimodular; rw [det_blockLower (by omega)]; exact hM'
+      · rw [map_cast_mul]
+        have h1 := map_blockDiagId (m := m+2) (Int.castRingHom (ZMod d)) T2
+        have h2 := map_blockLower (m := m+2) (r := 1) (Int.castRingHom (ZMod d)) 0 M'
+        simp only [Int.coe_castRingHom] at h1 h2
+        rw [h1, h2]
+        have hAa : (A : ZMod d) = a := by rw [hA]; push_cast; exact ZMod.natCast_zmod_val a
+        have hB : blockDiagId (m := m+2) (T2.map (Int.cast : ℤ → ZMod d)) = diagonal
+            (fun i : Fin (m+2) => if i.val = 0 then a else if i.val = 1 then (u : ZMod d) else 1) := by
+          have hT : ∀ x y : Fin 2, (T2.map (Int.cast : ℤ → ZMod d)) x y = if x.val = 0 then
+              (if y.val = 0 then a else 0) else (if y.val = 0 then 0 else (u : ZMod d)) := by
+            intro x y; rw [Matrix.map_apply]; simp only [hT2]; split_ifs <;> simp [hAa]
+          ext i j
+          simp only [blockDiagId, diagonal_apply, hT]
+          by_cases hi : i.val < 2
+          · rw [dif_pos hi]
+            by_cases hj : j.val < 2
+            · rw [dif_pos hj]
+              rcases (by omega : i.val = 0 ∨ i.val = 1) with h1 | h1 <;>
+              rcases (by omega : j.val = 0 ∨ j.val = 1) with h2 | h2 <;>
+              simp [Fin.ext_iff, h1, h2]
+            · rw [dif_neg hj]
+              have : i ≠ j := fun h => by subst h; omega
+              simp [this]
+          · rw [dif_neg hi]
+            by_cases hij : i = j
+            · subst hij; simp [show i.val ≠ 0 by omega, show i.val ≠ 1 by omega]
+            · simp [hij]
+        have hC : blockLower (m := m+2) (r := 1) ((0 : Matrix (Fin (m+2-1)) (Fin 1) ℤ).map
+            (Int.cast : ℤ → ZMod d)) (M'.map (Int.cast : ℤ → ZMod d)) = diagonal
+            (fun i : Fin (m+2) => if h : i.val = 0 then 1 else e' ⟨i.val - 1, by omega⟩) := by
+          ext i j
+          simp only [blockLower, diagonal_apply, hmap']
+          by_cases hi : i.val < 1
+          · rw [dif_pos hi]
+            by_cases hij : i = j
+            · subst hij; simp [show i.val = 0 by omega]
+            · simp [hij]
+          · rw [dif_neg hi]
+            by_cases hj : j.val < 1
+            · rw [dif_pos hj]
+              have : i ≠ j := fun h => by subst h; omega
+              simp [this]
+            · rw [dif_neg hj]
+              by_cases hij : i = j
+              · subst hij; simp [show i.val ≠ 0 by omega]
+              · have : (⟨i.val - 1, by omega⟩ : Fin (m + 2 - 1)) ≠ ⟨j.val - 1, by omega⟩ := by
+                  intro h; apply hij; ext; simp [Fin.ext_iff] at h; omega
+                simp [hij, this]
+        rw [hB, hC, diagonal_mul_diagonal]
+        congr 1
+        funext i
+        by_cases h0 : i.val = 0
+        · have : i = 0 := Fin.ext h0
+          subst this; simp [ha_def]
+        by_cases h1 : i.val = 1
+        · have : i = 1 := Fin.ext h1
+          subst this
+          simp only [Fin.val_one, if_true, one_ne_zero, if_false, ↓reduceDIte]
+          show (u : ZMod d) * e' 0 = e 1
+          rw [he', Fin.cons_zero, ← mul_assoc, hua, one_mul]
+        · rw [if_neg h0, if_neg h1, dif_neg h0, one_mul]
+          have : (⟨i.val - 1, by omega⟩ : Fin (m+1)) = Fin.succ ⟨i.val - 2, by omega⟩ := by
+            ext; simp; omega
+          rw [this, he', Fin.cons_succ]
+          congr 1; ext; simp; omega
+
+end X151w2S
+namespace X151w2S
+open OMA.S_mo_60793
+
+theorem map_cast_one {d n : ℕ} :
+    (1 : Matrix (Fin n) (Fin n) ℤ).map (Int.cast : ℤ → ZMod d) = 1 := by
+  simp
+
+theorem isU_mapc {d n : ℕ} {M : Matrix (Fin n) (Fin n) ℤ} (h : IsUnimodular M) :
+    IsUnimodular (M.map (Int.cast : ℤ → ZMod d)) := by
+  have := isU_map (Int.castRingHom (ZMod d)) h
+  simpa using this
+
+theorem part2 (m d : ℕ) (hd : 0 < d) (Xbar : Matrix (Fin m) (Fin m) (ZMod d))
+    (hX : IsUnimodular Xbar) :
+    ∃ X : Matrix (Fin m) (Fin m) ℤ, IsUnimodular X ∧ X.map (Int.cast : ℤ → ZMod d) = Xbar := by
+  haveI : NeZero d := ⟨hd.ne'⟩
+  set X0 : Matrix (Fin m) (Fin m) ℤ := Xbar.map (fun z => (z.val : ℤ)) with hX0def
+  have hX0 : X0.map (Int.cast : ℤ → ZMod d) = Xbar := by
+    ext i j; simp [X0]
+  obtain ⟨U, V, k, hU, hV, hD⟩ := part1 m m X0
+  set D := U * X0 * V with hDdef
+  have hDdiag : D = diagonal (fun i => D i i) := by
+    ext i j
+    by_cases hij : i = j
+    · subst hij; simp
+    · rw [diagonal_apply_ne _ hij]
+      exact hD.2.2.1 i j (fun h => hij (Fin.ext h))
+  have hDmap : D.map (Int.cast : ℤ → ZMod d) = U.map (Int.cast : ℤ → ZMod d) * Xbar *
+      V.map (Int.cast : ℤ → ZMod d) := by
+    rw [hDdef, map_cast_mul, map_cast_mul, hX0]
+  have hDu : IsUnimodular (D.map (Int.cast : ℤ → ZMod d)) := by
+    rw [hDmap]
+    exact isU_mul (isU_mul (isU_mapc hU) hX) (isU_mapc hV)
+  have hDm2 : D.map (Int.cast : ℤ → ZMod d) = diagonal (fun i => ((D i i : ℤ) : ZMod d)) := by
+    conv_lhs => rw [hDdiag]
+    rw [diagonal_map (by simp)]
+  obtain ⟨M, hM, hMmap⟩ := liftDiag d m (fun i => ((D i i : ℤ) : ZMod d)) (by
+    have := hDu
+    rw [hDm2] at this
+    unfold IsUnimodular at this
+    rwa [det_diagonal] at this)
+  obtain ⟨U', hUU', hU'U, hU'⟩ := inv_exists hU
+  obtain ⟨V', hVV', hV'V, hV'⟩ := inv_exists hV
+  refine ⟨U' * M * V', isU_mul (isU_mul hU' hM) hV', ?_⟩
+  rw [map_cast_mul, map_cast_mul, hMmap, ← hDm2, hDmap]
+  have e1 : U'.map (Int.cast : ℤ → ZMod d) * U.map (Int.cast : ℤ → ZMod d) = 1 := by
+    rw [← map_cast_mul, hU'U, map_cast_one]
+  have e2 : V.map (Int.cast : ℤ → ZMod d) * V'.map (Int.cast : ℤ → ZMod d) = 1 := by
+    rw [← map_cast_mul, hVV', map_cast_one]
+  calc U'.map (Int.cast : ℤ → ZMod d) * (U.map (Int.cast : ℤ → ZMod d) * Xbar *
+        V.map (Int.cast : ℤ → ZMod d)) * V'.map (Int.cast : ℤ → ZMod d)
+      = (U'.map (Int.cast : ℤ → ZMod d) * U.map (Int.cast : ℤ → ZMod d)) * Xbar *
+        (V.map (Int.cast : ℤ → ZMod d) * V'.map (Int.cast : ℤ → ZMod d)) := by
+          simp only [Matrix.mul_assoc]
+    _ = Xbar := by rw [e1, e2, Matrix.one_mul, Matrix.mul_one]
+
+end X151w2S
+namespace X151w2S
+open OMA.S_mo_60793
+
+theorem diag_mul_apply {p q o k : ℕ} {D : Matrix (Fin p) (Fin q) ℤ} (hD : IsDiagForm D k)
+    (Y : Matrix (Fin q) (Fin o) ℤ) (i : Fin p) (j : Fin o) :
+    (D * Y) i j = if h : i.val < k then D i ⟨i.val, by have := hD.2.1; omega⟩ *
+      Y ⟨i.val, by have := hD.2.1; omega⟩ j else 0 := by
+  rw [Matrix.mul_apply]
+  split_ifs with h
+  · rw [Finset.sum_eq_single (⟨i.val, by have := hD.2.1; omega⟩ : Fin q)]
+    · intro t _ ht
+      rw [hD.2.2.1 i t (fun h' => ht (Fin.ext h'.symm)), zero_mul]
+    · simp
+  · apply Finset.sum_eq_zero
+    intro t _
+    by_cases ht : i.val = t.val
+    · rw [(hD.2.2.2 i t ht).2 (by omega), zero_mul]
+    · rw [hD.2.2.1 i t ht, zero_mul]
+
+theorem botRows_mul {l m o : ℕ} (k : ℕ) (M : Matrix (Fin l) (Fin m) ℤ)
+    (X : Matrix (Fin m) (Fin o) ℤ) : botRows k (M * X) = botRows k M * X := by
   ext i j
   simp [botRows, Matrix.mul_apply]
 
-theorem finite_modulus_reduction :
+def top {m o : ℕ} (r : ℕ) (h : r ≤ m) (M : Matrix (Fin m) (Fin o) ℤ) : Matrix (Fin r) (Fin o) ℤ :=
+  fun i j => M ⟨i.val, by omega⟩ j
+
+theorem top_mul {m o s r : ℕ} (h : r ≤ m) (M : Matrix (Fin m) (Fin o) ℤ)
+    (N : Matrix (Fin o) (Fin s) ℤ) : top r h (M * N) = top r h M * N := by
+  ext i j
+  simp [top, Matrix.mul_apply]
+
+theorem top_blockDiagId_mul {m o r : ℕ} (h : r ≤ m) (M : Matrix (Fin r) (Fin r) ℤ)
+    (N : Matrix (Fin m) (Fin o) ℤ) : top r h (blockDiagId (m := m) M * N) = M * top r h N := by
+  ext i j
+  simp only [top, Matrix.mul_apply, blockDiagId, dif_pos i.isLt, Fin.eta]
+  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map (Fin.castLEEmb h)))]
+  · rw [Finset.sum_map]
+    apply Finset.sum_congr rfl
+    intro t _
+    simp only [Fin.castLEEmb_apply, Fin.val_castLE, Fin.is_lt, dif_pos]
+    rfl
+  · intro t _ ht
+    have : ¬ t.val < r := by
+      intro hlt; apply ht; simp only [Finset.mem_map, Finset.mem_univ, true_and]
+      exact ⟨⟨t.val, hlt⟩, by ext; simp⟩
+    rw [dif_neg this, zero_mul]
+
+def T0 (r m : ℕ) : Matrix (Fin r) (Fin m) ℤ := fun i j => if i.val = j.val then 1 else 0
+
+theorem top_blockLower {m r : ℕ} (h : r ≤ m) (W : Matrix (Fin (m - r)) (Fin r) ℤ)
+    (Z : Matrix (Fin (m - r)) (Fin (m - r)) ℤ) :
+    top r h (blockLower (m := m) W Z) = T0 r m := by
+  ext i j
+  simp only [top, blockLower, T0, dif_pos i.isLt]
+  by_cases hij : i.val = j.val
+  · rw [if_pos (Fin.ext hij), if_pos hij]
+  · rw [if_neg (fun h' => hij (congrArg Fin.val h')), if_neg hij]
+
+theorem sub_inj {m : ℕ} {r : ℕ} (h : r ≤ m) {M N : Matrix (Fin m) (Fin m) ℤ}
+    (hMN : M.submatrix (EE h) (EE h) = N.submatrix (EE h) (EE h)) : M = N := by
+  ext i j
+  have := congrFun (congrFun hMN ((EE h).symm i)) ((EE h).symm j)
+  simpa using this
+
+theorem dvd_of_map_eq {d a b o : ℕ} (M : Matrix (Fin a) (Fin b) ℤ) {Xa Xb : Matrix (Fin b) (Fin o) ℤ}
+    (h : Xa.map (Int.cast : ℤ → ZMod d) = Xb.map (Int.cast : ℤ → ZMod d)) (i : Fin a) (j : Fin o) :
+    (d : ℤ) ∣ (M * Xa) i j - (M * Xb) i j := by
+  rw [Matrix.mul_apply, Matrix.mul_apply, ← Finset.sum_sub_distrib]
+  apply Finset.dvd_sum
+  intro t _
+  rw [← mul_sub]
+  apply Dvd.dvd.mul_left
+  have := congrFun (congrFun h t) j
+  simp only [Matrix.map_apply] at this
+  exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp this.symm
+
+end X151w2S
+namespace X151w2S
+open OMA.S_mo_60793
+
+theorem L1 {l m n k : ℕ} (A : Matrix (Fin l) (Fin m) ℤ) (B : Matrix (Fin l) (Fin n) ℤ)
+    (C : Matrix (Fin l) (Fin m) ℤ)
+    (U : Matrix (Fin l) (Fin l) ℤ) (V : Matrix (Fin n) (Fin n) ℤ) (hU : IsUnimodular U)
+    (hV : IsUnimodular V) (hD : IsDiagForm (U * B * V) k) (X : Matrix (Fin m) (Fin m) ℤ) :
+    (∃ Y : Matrix (Fin n) (Fin m) ℤ, A * X + B * Y = C) ↔
+      ((∀ (i : Fin l) (hi : i.val < k) (j : Fin m),
+        (U * B * V) i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ ∣ ((U * A * X) i j - (U * C) i j)) ∧
+       botRows k (U * A) * X = botRows k (U * C)) := by
+  obtain ⟨U', hUU', hU'U, -⟩ := inv_exists hU
+  obtain ⟨V', hVV', hV'V, -⟩ := inv_exists hV
+  have key : ∀ Y' : Matrix (Fin n) (Fin m) ℤ,
+      U * (A * X + B * (V * Y')) = U * A * X + (U * B * V) * Y' := by
+    intro Y'; simp only [Matrix.mul_add, Matrix.mul_assoc]
+  constructor
+  · rintro ⟨Y, hY⟩
+    have hY2 : U * A * X + (U * B * V) * (V' * Y) = U * C := by
+      rw [← key, ← Matrix.mul_assoc V V' Y, hVV', Matrix.one_mul, hY]
+    refine ⟨fun i hi j => ?_, ?_⟩
+    · have := congrFun (congrFun hY2 i) j
+      rw [Matrix.add_apply, diag_mul_apply hD, dif_pos hi] at this
+      exact ⟨-(V' * Y) ⟨i.val, by have := hD.2.1; omega⟩ j, by linarith⟩
+    · rw [← botRows_mul]
+      ext i j
+      have := congrFun (congrFun hY2 ⟨k + i.val, by omega⟩) j
+      rw [Matrix.add_apply, diag_mul_apply hD, dif_neg (by simp)] at this
+      simp only [botRows]
+      simpa using this
+  · rintro ⟨h1, h2⟩
+    set Y' : Matrix (Fin n) (Fin m) ℤ := fun t j => if ht : t.val < k then
+      ((U * C) ⟨t.val, by have := hD.1; omega⟩ j - (U * A * X) ⟨t.val, by have := hD.1; omega⟩ j) /
+        (U * B * V) ⟨t.val, by have := hD.1; omega⟩ t else 0 with hY'
+    refine ⟨V * Y', ?_⟩
+    have hE : U * A * X + (U * B * V) * Y' = U * C := by
+      ext i j
+      rw [Matrix.add_apply, diag_mul_apply hD]
+      split_ifs with hi
+      · simp only [hY', dif_pos hi, Fin.eta]
+        rw [Int.mul_ediv_cancel']
+        · ring
+        · have := h1 i hi j
+          rw [← dvd_neg] at this
+          simpa using this
+      · have := congrFun (congrFun h2 ⟨i.val - k, by omega⟩) j
+        rw [← botRows_mul] at this
+        simp only [botRows] at this
+        have e : (⟨k + (i.val - k), by omega⟩ : Fin l) = i := Fin.ext (by simp; omega)
+        simp only [e] at this
+        rw [this]; ring
+    have h3 : U * (A * X + B * (V * Y')) = U * C := by rw [key, hE]
+    calc A * X + B * (V * Y') = U' * (U * (A * X + B * (V * Y'))) := by
+          rw [← Matrix.mul_assoc U' U, hU'U, Matrix.one_mul]
+      _ = C := by rw [h3, ← Matrix.mul_assoc U' U, hU'U, Matrix.one_mul]
+
+theorem L2 {p m : ℕ} (A0 C0 : Matrix (Fin p) (Fin m) ℤ) (P : Matrix (Fin p) (Fin p) ℤ)
+    (Q Q' : Matrix (Fin m) (Fin m) ℤ) (hP : IsUnimodular P) (hQQ' : Q * Q' = 1)
+    (X : Matrix (Fin m) (Fin m) ℤ) :
+    A0 * X = C0 ↔ (P * A0 * Q) * (Q' * X) = P * C0 := by
+  obtain ⟨P', hPP', hP'P, -⟩ := inv_exists hP
+  have e : (P * A0 * Q) * (Q' * X) = P * (A0 * X) := by
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc Q, hQQ', Matrix.one_mul, Matrix.mul_assoc]
+  rw [e]
+  constructor
+  · intro h; rw [h]
+  · intro h
+    calc A0 * X = P' * (P * (A0 * X)) := by rw [← Matrix.mul_assoc P' P, hP'P, Matrix.one_mul]
+      _ = C0 := by rw [h, ← Matrix.mul_assoc P' P, hP'P, Matrix.one_mul]
+
+theorem L3 {p m r : ℕ} {S : Matrix (Fin p) (Fin m) ℤ} (hS : IsDiagForm S r)
+    (X' : Matrix (Fin m) (Fin m) ℤ) (PC : Matrix (Fin p) (Fin m) ℤ) :
+    S * X' = PC ↔ ((∀ (i : Fin p) (j : Fin m), r ≤ i.val → PC i j = 0) ∧
+      (∀ (i : Fin r) (j : Fin m), S ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩
+        ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ ∣ PC ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ j) ∧
+      top r hS.2.1 X' = quotRows hS.1 hS.2.1 S PC) := by
+  have hpos : ∀ (i : Fin r), 0 < S ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩
+      ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ := fun i => (hS.2.2.2 _ _ rfl).1 i.isLt
+  constructor
+  · intro h
+    refine ⟨fun i j hi => ?_, fun i j => ?_, ?_⟩
+    · rw [← h, diag_mul_apply hS, dif_neg (by omega)]
+    · rw [← h, diag_mul_apply hS, dif_pos i.isLt]
+      exact Dvd.intro _ rfl
+    · ext i j
+      simp only [top, quotRows]
+      rw [← h, diag_mul_apply hS, dif_pos i.isLt, Int.mul_ediv_cancel_left _ (hpos i).ne']
+  · rintro ⟨h1, h2, h3⟩
+    ext i j
+    rw [diag_mul_apply hS]
+    split_ifs with hi
+    · have := congrFun (congrFun h3 ⟨i.val, hi⟩) j
+      simp only [top, quotRows] at this
+      rw [this]
+      exact Int.mul_ediv_cancel' (h2 ⟨i.val, hi⟩ j)
+    · exact (h1 i j (by omega)).symm
+
+end X151w2S
+namespace X151w2S
+open OMA.S_mo_60793
+
+theorem map_bDc {d m r : ℕ} (M : Matrix (Fin r) (Fin r) ℤ) :
+    blockDiagId (m := m) (M.map (Int.cast : ℤ → ZMod d)) =
+      (blockDiagId (m := m) M).map (Int.cast : ℤ → ZMod d) := by
+  have := map_blockDiagId (m := m) (Int.castRingHom (ZMod d)) M
+  simpa using this.symm
+
+theorem map_bLc {d m r : ℕ} (W : Matrix (Fin (m - r)) (Fin r) ℤ)
+    (Z : Matrix (Fin (m - r)) (Fin (m - r)) ℤ) :
+    blockLower (m := m) (W.map (Int.cast : ℤ → ZMod d)) (Z.map (Int.cast : ℤ → ZMod d)) =
+      (blockLower (m := m) W Z).map (Int.cast : ℤ → ZMod d) := by
+  have := map_blockLower (m := m) (Int.castRingHom (ZMod d)) W Z
+  simpa using this.symm
+
+theorem part3 :
     ∀ (l m n : ℕ)
       (A : Matrix (Fin l) (Fin m) ℤ)
       (B : Matrix (Fin l) (Fin n) ℤ)
@@ -1286,359 +835,185 @@ theorem finite_modulus_reduction :
           let Xlift : Matrix (Fin m) (Fin m) ℤ := Xbar.map (fun z => (z.val : ℤ))
           ∀ (i : Fin l) (hi : i.val < k) (j : Fin m),
             (U * B * V) i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ ∣
-              ((U * A * Xlift) i j - (U * C) i j))) := by
-  intro l m n A B C U V k hU hV hD d hd hd_div P Q r hP hQ hS
-    U_R U_R_inv V_R V_R_inv r' hUR_R hUR_L hVR_R hVR_L hSR
-  have : NeZero d := ⟨Nat.ne_of_gt hd⟩
-  let D := U * B * V
-  let S := P * botRows k (U * A) * Q
-  let PC0 := P * botRows k (U * C)
-  let R := quotRows hS.1 hS.2.1 S PC0
-  let S_R := U_R * R * V_R
-  have hUR_u : IsUnimodular U_R := unimod_of_mul_eq_one hUR_R
-  have hUR_inv_u : IsUnimodular U_R_inv := unimod_of_mul_eq_one hUR_L
-  have hVR_u : IsUnimodular V_R := unimod_of_mul_eq_one hVR_R
-  have hVR_inv_u : IsUnimodular V_R_inv := unimod_of_mul_eq_one hVR_L
-  obtain ⟨U_inv, _, hU_L, _⟩ := unimod_inv_exists hU
-  obtain ⟨V_inv, hV_R, _, _⟩ := unimod_inv_exists hV
-  obtain ⟨P_inv, _, hP_L, _⟩ := unimod_inv_exists hP
-  obtain ⟨Q_inv, hQ_R, _, hQ_inv_u⟩ := unimod_inv_exists hQ
-  let φ : ℤ →+* ZMod d := Int.castRingHom (ZMod d)
+              ((U * A * Xlift) i j - (U * C) i j)))
+  := by
+  intro l m n A B C U V k hU hV hD d hd hdd P Q r hP hQ hS U_R U_R_inv V_R V_R_inv r' h1 h2 h3 h4 hT
+  haveI : NeZero d := ⟨hd.ne'⟩
+  obtain ⟨Q', hQQ', hQ'Q, hQ'⟩ := inv_exists hQ
+  set S := P * botRows k (U * A) * Q with hSdef
+  set PC := P * botRows k (U * C) with hPCdef
+  set R := quotRows hS.1 hS.2.1 S PC with hRdef
+  set T := U_R * R * V_R with hTdef
+  have hrm : r ≤ m := hS.2.1
+  have hUR : IsUnimodular U_R := isU_of_mul_eq_one h1
+  have hURi : IsUnimodular U_R_inv := isU_of_mul_eq_one h2
+  have hVR : IsUnimodular V_R := isU_of_mul_eq_one h3
+  have hVRi : IsUnimodular V_R_inv := isU_of_mul_eq_one h4
+  have hBot := fun X => (L2 (botRows k (U * A)) (botRows k (U * C)) P Q Q' hP hQQ' X).trans
+    (L3 hS (Q' * X) PC)
+  have hTrans : ∀ Xa Xb : Matrix (Fin m) (Fin m) ℤ,
+      Xa.map (Int.cast : ℤ → ZMod d) = Xb.map (Int.cast : ℤ → ZMod d) →
+      (∀ (i : Fin l) (hi : i.val < k) (j : Fin m),
+        (U * B * V) i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ ∣ ((U * A * Xa) i j - (U * C) i j)) →
+      (∀ (i : Fin l) (hi : i.val < k) (j : Fin m),
+        (U * B * V) i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ ∣ ((U * A * Xb) i j - (U * C) i j)) := by
+    intro Xa Xb hab ha i hi j
+    have e1 := dvd_trans (hdd i hi) (dvd_of_map_eq (U * A) hab i j)
+    have e2 := dvd_sub (ha i hi j) e1
+    have e3 : (U * A * Xa) i j - (U * C) i j - ((U * A * Xa) i j - (U * A * Xb) i j) =
+      (U * A * Xb) i j - (U * C) i j := by ring
+    rwa [e3] at e2
+  have mkT0 : (∀ i : Fin r, T i ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ = 1) → T = T0 r m := by
+    intro hd1
+    ext i j
+    simp only [T0]
+    split_ifs with hij
+    · have : j = ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ := Fin.ext hij.symm
+      rw [this]; exact hd1 i
+    · exact hT.2.2.1 i j hij
   constructor
-  · -- Forward direction
-    rintro ⟨X, hX, Y, hEq⟩
-    let Y' := V_inv * Y
-    have hUEq : U * A * X + D * Y' = U * C := by
-      have h1 : U * (A * X + B * Y) = U * C := congrArg (U * ·) hEq
-      rw [Matrix.mul_add] at h1
-      have hBY : U * (B * Y) = D * Y' := by
-        dsimp only [D, Y']
-        calc U * (B * Y) = U * B * ((1 : Matrix (Fin n) (Fin n) ℤ) * Y) := by
-              rw [Matrix.one_mul, Matrix.mul_assoc]
-          _ = U * B * (V * V_inv * Y) := by rw [hV_R]
-          _ = U * B * V * (V_inv * Y) := by simp [Matrix.mul_assoc]
-      rw [← hBY]
-      simpa [Matrix.mul_assoc] using h1
-    have hD_mul_top : ∀ (i : Fin l) (hi : i.val < k) (j : Fin m),
-        (D * Y') i j = D i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ * Y' ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ j := by
-      intro i hi j
-      rw [Matrix.mul_apply, Finset.sum_eq_single ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩]
-      · intro a _ ha
-        have hval : i.val ≠ a.val := fun hv => ha (Fin.ext hv.symm)
-        have h0 : D i a = 0 := hD.2.2.1 i a hval
-        rw [h0, zero_mul]
-      · intro h; exact absurd (Finset.mem_univ _) h
-    have hD_mul_bot : ∀ (i : Fin (l - k)) (j : Fin m),
-        botRows k (D * Y') i j = 0 := by
-      intro i j
-      simp only [botRows, Matrix.mul_apply]
-      apply Finset.sum_eq_zero
-      intro a _
-      by_cases hval : k + i.val = a.val
-      · have h0 : D ⟨k + i.val, by omega⟩ a = 0 :=
-          (hD.2.2.2 ⟨k + i.val, by omega⟩ a hval).2 (by dsimp; omega)
-        rw [h0, zero_mul]
-      · have h0 : D ⟨k + i.val, by omega⟩ a = 0 :=
-          hD.2.2.1 ⟨k + i.val, by omega⟩ a hval
-        rw [h0, zero_mul]
-    have hbotEq : botRows k (U * A) * X = botRows k (U * C) := by
-      ext i j
-      rw [← botRows_mul]
-      have h1 := congrFun (congrFun hUEq ⟨k + i.val, by omega⟩) j
-      simp only [Matrix.add_apply] at h1
-      have h0 : (D * Y') ⟨k + i.val, by omega⟩ j = 0 := hD_mul_bot i j
-      rw [h0, add_zero] at h1
-      exact h1
-    let X1 := Q_inv * X
-    have hX1_u : IsUnimodular X1 := unimod_mul hQ_inv_u hX
-    have hSX1 : S * X1 = PC0 := by
-      dsimp only [S, X1, PC0]
-      calc P * botRows k (U * A) * Q * (Q_inv * X)
-          = P * botRows k (U * A) * (Q * Q_inv) * X := by simp [Matrix.mul_assoc]
-        _ = P * (botRows k (U * A) * X) := by rw [hQ_R, Matrix.mul_one, Matrix.mul_assoc]
-        _ = P * botRows k (U * C) := by rw [hbotEq]
-    have hcond1 : ∀ (i : Fin (l - k)) (j : Fin m), r ≤ i.val → PC0 i j = 0 := by
-      intro i j hi
-      rw [← hSX1, Matrix.mul_apply]
-      apply Finset.sum_eq_zero
-      intro a _
-      by_cases hval : i.val = a.val
-      · have h0 : S i a = 0 := (hS.2.2.2 i a hval).2 hi
-        rw [h0, zero_mul]
-      · have h0 : S i a = 0 := hS.2.2.1 i a hval
-        rw [h0, zero_mul]
-    have hSX1_top : ∀ (i : Fin r) (j : Fin m),
-        S ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ *
-          X1 ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ j =
-        PC0 ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ j := by
-      intro i j
-      rw [← hSX1, Matrix.mul_apply, Finset.sum_eq_single ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩]
-      · intro a _ ha
-        have hval : i.val ≠ a.val := fun hv => ha (Fin.ext hv.symm)
-        have h0 : S ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ a = 0 :=
-          hS.2.2.1 ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ a hval
-        rw [h0, zero_mul]
-      · intro h; exact absurd (Finset.mem_univ _) h
-    have hcond2 : ∀ (i : Fin r) (j : Fin m),
-        S ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ ∣
-          PC0 ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ j := by
-      intro i j
-      exact ⟨X1 ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ j, (hSX1_top i j).symm⟩
-    have hX1_top : ∀ (i : Fin r) (j : Fin m),
-        X1 ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ j = R i j := by
-      intro i j
-      dsimp only [R, quotRows]
-      have hs_pos : 0 < S ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ :=
-        (hS.2.2.2 ⟨i.val, lt_of_lt_of_le i.isLt hS.1⟩ ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ rfl).1 i.isLt
-      rw [← hSX1_top i j, Int.mul_ediv_cancel_left _ (ne_of_gt hs_pos)]
-    let X2 := blockDiagId (m := m) U_R * X1 * V_R
-    have hX2_u : IsUnimodular X2 := by
-      apply unimod_mul (unimod_mul _ hX1_u) hVR_u
-      unfold IsUnimodular
-      rw [blockDiagId_det hS.2.1]
-      exact hUR_u
-    have hX2_top : ∀ (i : Fin r) (j : Fin m),
-        X2 ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ j = S_R i j := by
-      intro i j
-      dsimp only [X2, S_R]
-      rw [Matrix.mul_apply, Matrix.mul_apply]
-      apply Finset.sum_congr rfl
-      intro b _
-      rw [blockDiagId_mul_top_row hS.2.1 U_R X1 i b, Matrix.mul_apply]
+  · rintro ⟨X, hXu, hXY⟩
+    obtain ⟨htop, hbot⟩ := (L1 A B C U V hU hV hD X).mp hXY
+    obtain ⟨c1, c2, c3⟩ := (hBot X).mp hbot
+    set X' := Q' * X with hX'def
+    have hX'u : IsUnimodular X' := isU_mul hQ' hXu
+    set G := blockDiagId (m := m) U_R * X' * V_R with hGdef
+    have hGu : IsUnimodular G := isU_mul (isU_mul (by
+      unfold IsUnimodular; rw [det_blockDiagId hrm]; exact hUR) hX'u) hVR
+    have hGtop : top r hrm G = T := by rw [hGdef, top_mul, top_blockDiagId_mul, c3]
+    have hGrow : ∀ (i : Fin r) (j : Fin m), G ⟨i.val, lt_of_lt_of_le i.isLt hrm⟩ j = T i j :=
+      fun i j => congrFun (congrFun hGtop i) j
+    have hdet0 : G.det ≠ 0 := by rcases hGu with h | h <;> rw [h] <;> norm_num
+    have hrr : r' = r := by
+      have := hT.1
+      by_contra hne
+      have hlt : r' < r := by omega
+      apply hdet0
+      apply det_eq_zero_of_row_eq_zero (⟨r', by omega⟩ : Fin m)
+      intro j
+      have := hGrow ⟨r', hlt⟩ j
+      rw [this]
+      by_cases hj : r' = j.val
+      · exact (hT.2.2.2 ⟨r', hlt⟩ j hj).2 le_rfl
+      · exact hT.2.2.1 ⟨r', hlt⟩ j hj
+    have hdiag1 : ∀ i : Fin r, T i ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ = 1 := by
+      intro i
+      set i' : Fin m := ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ with hi'
+      have hrow : G i' = T i i' • Pi.single i' 1 := by
+        funext j
+        rw [hGrow i j]
+        by_cases hj : j = i'
+        · subst hj; simp
+        · simp only [Pi.smul_apply, Pi.single_apply, hj, if_false, smul_zero]
+          exact hT.2.2.1 i j (fun h => hj (Fin.ext h.symm))
+      have hdvd : T i i' ∣ G.det := by
+        have : G = updateRow G i' (T i i' • Pi.single i' 1) := by rw [← hrow, updateRow_eq_self]
+        rw [this, det_updateRow_smul]; exact Dvd.intro _ rfl
+      have hpos : 0 < T i i' := (hT.2.2.2 i i' rfl).1 (by omega)
+      have : T i i' ∣ 1 := by
+        rcases hGu with h | h <;> rw [h] at hdvd
+        · exact hdvd
+        · exact (dvd_neg).mp hdvd
+      exact Int.eq_one_of_dvd_one hpos.le this
+    refine ⟨c1, c2, ⟨hrr, hdiag1⟩, ?_⟩
+    have hT0 := mkT0 hdiag1
+    set X'' := X' * V_R with hX''def
+    have htopX'' : top r hrm X'' = U_R_inv * T0 r m := by
+      rw [hX''def, top_mul, c3, ← hT0, hTdef, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h2,
+        Matrix.one_mul]
+    set W : Matrix (Fin (m - r)) (Fin r) ℤ :=
+      fun i j => X'' ⟨r + i.val, by omega⟩ ⟨j.val, by omega⟩ with hW
+    set Z : Matrix (Fin (m - r)) (Fin (m - r)) ℤ :=
+      fun i j => X'' ⟨r + i.val, by omega⟩ ⟨r + j.val, by omega⟩ with hZ
+    have hX''eq : X'' = blockDiagId (m := m) U_R_inv * blockLower (m := m) W Z := by
+      apply sub_inj hrm
+      conv_rhs => rw [← submatrix_mul_equiv _ _ _ (EE hrm) _, sub_blockDiagId hrm,
+        sub_blockLower hrm, fromBlocks_multiply]
+      simp only [Matrix.mul_one, Matrix.mul_zero, add_zero, Matrix.zero_mul, zero_add,
+        Matrix.one_mul]
+      ext (a|a) (b|b)
+      · have := congrFun (congrFun htopX'' a) (EE hrm (Sum.inl b))
+        simp only [top] at this
+        simp only [submatrix_apply, fromBlocks_apply₁₁]
+        rw [show EE hrm (Sum.inl a) = ⟨a.val, by omega⟩ from Fin.ext (EE_inl _ _), this,
+          Matrix.mul_apply]
+        rw [Finset.sum_eq_single b]
+        · simp [T0, EE_inl]
+        · intro t _ htb
+          simp only [T0, EE_inl]
+          rw [if_neg (fun h => htb (Fin.ext h)), mul_zero]
+        · simp
+      · have := congrFun (congrFun htopX'' a) (EE hrm (Sum.inr b))
+        simp only [top] at this
+        simp only [submatrix_apply, fromBlocks_apply₁₂]
+        rw [show EE hrm (Sum.inl a) = ⟨a.val, by omega⟩ from Fin.ext (EE_inl _ _), this,
+          Matrix.mul_apply]
+        apply Finset.sum_eq_zero
+        intro t _
+        simp only [T0, EE_inr]
+        rw [if_neg (by omega), mul_zero]
+      · simp only [submatrix_apply, fromBlocks_apply₂₁, hW]
+        congr 1 <;> ext <;> simp [EE_inl, EE_inr]
+      · simp only [submatrix_apply, fromBlocks_apply₂₂, hZ]
+        congr 1 <;> ext <;> simp [EE_inl, EE_inr]
+    have hZu : IsUnimodular Z := by
+      have hX''u : IsUnimodular X'' := isU_mul hX'u hVR
+      have hdet : X''.det = U_R_inv.det * Z.det := by
+        rw [hX''eq, det_mul, det_blockDiagId hrm, det_blockLower hrm]
+      have hunit : IsUnit X''.det := by
+        rcases hX''u with h | h <;> rw [h]
+        · exact isUnit_one
+        · exact isUnit_one.neg
+      rw [hdet] at hunit
+      exact Int.isUnit_iff.mp (isUnit_of_mul_isUnit_right hunit)
+    refine ⟨W.map (Int.cast : ℤ → ZMod d), Z.map (Int.cast : ℤ → ZMod d), isU_mapc hZu, ?_⟩
+    intro Xbar Xlift i hi j
+    have hXbar : Xbar = X.map (Int.cast : ℤ → ZMod d) := by
+      show (Q.map (Int.cast : ℤ → ZMod d) * blockDiagId (U_R_inv.map (Int.cast : ℤ → ZMod d)) *
+        blockLower (W.map (Int.cast : ℤ → ZMod d)) (Z.map (Int.cast : ℤ → ZMod d)) *
+        V_R_inv.map (Int.cast : ℤ → ZMod d)) = _
+      rw [map_bDc, map_bLc, ← map_cast_mul, ← map_cast_mul, ← map_cast_mul]
       congr 1
-      apply Finset.sum_congr rfl
-      intro a _
-      rw [hX1_top a b]
-    have hcond3 : r' = r ∧ ∀ i : Fin r, S_R i ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ = 1 :=
-      diag_top_rows_primitivity hS.2.1 hSR hX2_u hX2_top
-    let W0 : Matrix (Fin (m - r)) (Fin r) ℤ :=
-      fun a b => X2 ⟨r + a.val, by omega⟩ ⟨b.val, lt_of_lt_of_le b.isLt hS.2.1⟩
-    let Z0 : Matrix (Fin (m - r)) (Fin (m - r)) ℤ :=
-      fun a b => X2 ⟨r + a.val, by omega⟩ ⟨r + b.val, by omega⟩
-    have hX2_block : X2 = blockLower W0 Z0 := by
-      ext i j
-      unfold blockLower
-      by_cases hi : i.val < r
-      · rw [dif_pos hi]
-        have htop_ij : X2 i j = S_R ⟨i.val, hi⟩ j := by
-          simpa using hX2_top ⟨i.val, hi⟩ j
-        rw [htop_ij]
-        by_cases hij : i = j
-        · subst hij; rw [if_pos rfl]; exact hcond3.2 ⟨i.val, hi⟩
-        · rw [if_neg hij]
-          exact hSR.2.2.1 ⟨i.val, hi⟩ j (fun hv => hij (Fin.ext hv))
-      · rw [dif_neg hi]
-        by_cases hj : j.val < r
-        · rw [dif_pos hj]
-          dsimp only [W0]
-          congr 1; ext; dsimp; omega
-        · rw [dif_neg hj]
-          dsimp only [Z0]
-          congr 1 <;> ext <;> dsimp <;> omega
-    have hZ0_u : IsUnimodular Z0 := by
-      unfold IsUnimodular
-      rw [← blockLower_det hS.2.1 W0 Z0, ← hX2_block]
-      exact hX2_u
-    have hX_recon : X = Q * blockDiagId U_R_inv * blockLower W0 Z0 * V_R_inv := by
-      rw [← hX2_block]
-      dsimp only [X2, X1]
-      calc X = (1 : Matrix (Fin m) (Fin m) ℤ) * X * 1 := by simp
-        _ = (Q * Q_inv) * X * (V_R * V_R_inv) := by rw [hQ_R, hVR_R]
-        _ = Q * ((1 : Matrix (Fin m) (Fin m) ℤ) * (Q_inv * X)) * V_R * V_R_inv := by
-              simp [Matrix.mul_assoc]
-        _ = Q * (blockDiagId (U_R_inv * U_R) * (Q_inv * X)) * V_R * V_R_inv := by
-              rw [hUR_L, blockDiagId_one]
-        _ = Q * blockDiagId U_R_inv * (blockDiagId U_R * (Q_inv * X) * V_R) * V_R_inv := by
-              rw [blockDiagId_mul hS.2.1 U_R_inv U_R]; simp [Matrix.mul_assoc]
-    refine ⟨hcond1, hcond2, hcond3, W0.map φ, Z0.map φ, unimod_map φ hZ0_u, ?_⟩
-    dsimp only
-    intro i hi j
-    let Xbar : Matrix (Fin m) (Fin m) (ZMod d) :=
-      Q.map (Int.cast : ℤ → ZMod d) *
-      blockDiagId (U_R_inv.map (Int.cast : ℤ → ZMod d)) *
-      blockLower (W0.map φ) (Z0.map φ) *
-      V_R_inv.map (Int.cast : ℤ → ZMod d)
-    let Xlift : Matrix (Fin m) (Fin m) ℤ := Xbar.map (fun z => (z.val : ℤ))
-    have hX_map : X.map (Int.cast : ℤ → ZMod d) = Xlift.map (Int.cast : ℤ → ZMod d) := by
-      have h1 : Xlift.map (Int.cast : ℤ → ZMod d) = Xbar := by
-        ext a b; simp [Xlift]
-      rw [h1]
-      change X.map φ = Xbar
-      rw [hX_recon, Matrix.map_mul, Matrix.map_mul, Matrix.map_mul,
-        blockDiagId_map φ U_R_inv, blockLower_map φ W0 Z0]
-      rfl
-    change D i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ ∣ ((U * A * Xlift) i j - (U * C) i j)
-    rw [← dvd_sub_of_map_eq (hd_div i hi) hX_map (U * A) i j ((U * C) i j)]
-    have hrow_i := congrFun (congrFun hUEq i) j
-    simp only [Matrix.add_apply] at hrow_i
-    rw [hD_mul_top i hi j] at hrow_i
-    refine ⟨-Y' ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ j, ?_⟩
-    linarith
-  · -- Backward direction
-    rintro ⟨hcond1, hcond2, ⟨_, hSR_one⟩, W, Z, hZ, hcong⟩
-    let W0 : Matrix (Fin (m - r)) (Fin r) ℤ := W.map (fun z => (z.val : ℤ))
-    have hW0_map : W0.map (Int.cast : ℤ → ZMod d) = W := by
-      ext a b; simp [W0]
-    obtain ⟨Z0, hZ0_u, hZ0_map⟩ := unimod_lift (m - r) d hd Z hZ
-    let X2 : Matrix (Fin m) (Fin m) ℤ := blockLower W0 Z0
-    have hX2_u : IsUnimodular X2 := by
-      unfold IsUnimodular
-      rw [blockLower_det hS.2.1 W0 Z0]
-      exact hZ0_u
-    let X : Matrix (Fin m) (Fin m) ℤ := Q * blockDiagId U_R_inv * X2 * V_R_inv
-    have hX_u : IsUnimodular X := by
-      apply unimod_mul (unimod_mul (unimod_mul hQ _) hX2_u) hVR_inv_u
-      unfold IsUnimodular
-      rw [blockDiagId_det hS.2.1]
-      exact hUR_inv_u
-    let Xbar : Matrix (Fin m) (Fin m) (ZMod d) :=
-      Q.map (Int.cast : ℤ → ZMod d) *
-      blockDiagId (U_R_inv.map (Int.cast : ℤ → ZMod d)) *
-      blockLower W Z *
-      V_R_inv.map (Int.cast : ℤ → ZMod d)
-    let Xlift : Matrix (Fin m) (Fin m) ℤ := Xbar.map (fun z => (z.val : ℤ))
-    have hX_map : X.map (Int.cast : ℤ → ZMod d) = Xlift.map (Int.cast : ℤ → ZMod d) := by
-      have h1 : Xlift.map (Int.cast : ℤ → ZMod d) = Xbar := by
-        ext a b; simp [Xlift]
-      rw [h1]
-      change X.map φ = Xbar
-      dsimp only [X, X2]
-      rw [Matrix.map_mul, Matrix.map_mul, Matrix.map_mul,
-        blockDiagId_map φ U_R_inv, blockLower_map φ W0 Z0]
-      change Q.map φ * blockDiagId (U_R_inv.map φ) *
-        blockLower (W0.map (Int.cast : ℤ → ZMod d)) (Z0.map (Int.cast : ℤ → ZMod d)) *
-        V_R_inv.map φ = Xbar
-      rw [hW0_map, hZ0_map]
-      rfl
-    have hcongX : ∀ (i : Fin l) (hi : i.val < k) (j : Fin m),
-        D i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ ∣ ((U * A * X) i j - (U * C) i j) := by
-      intro i hi j
-      exact (dvd_sub_of_map_eq (hd_div i hi) hX_map (U * A) i j ((U * C) i j)).mpr (hcong i hi j)
-    let Y' : Matrix (Fin n) (Fin m) ℤ := fun a j =>
-      if ha : a.val < k then
-        ((U * C) ⟨a.val, lt_of_lt_of_le ha hD.1⟩ j - (U * A * X) ⟨a.val, lt_of_lt_of_le ha hD.1⟩ j) /
-          D ⟨a.val, lt_of_lt_of_le ha hD.1⟩ a
-      else 0
-    refine ⟨X, hX_u, V * Y', ?_⟩
-    have hUEq : U * (A * X + B * (V * Y')) = U * C := by
-      have hbotEq : botRows k (U * A * X) = botRows k (U * C) := by
-        have hPeq : P * botRows k (U * A * X) = PC0 := by
-          let X1 := blockDiagId (m := m) U_R_inv * X2 * V_R_inv
-          have hL : P * botRows k (U * A * X) = S * X1 := by
-            rw [botRows_mul]
-            dsimp only [S, X, X1]
-            simp [Matrix.mul_assoc]
-          rw [hL]
-          have hX1_top : ∀ (i : Fin r) (j : Fin m),
-              X1 ⟨i.val, lt_of_lt_of_le i.isLt hS.2.1⟩ j = R i j := by
-            have hSR_eq_X2 : ∀ (a : Fin r) (b : Fin m),
-                S_R a b = X2 ⟨a.val, lt_of_lt_of_le a.isLt hS.2.1⟩ b := by
-              intro a b
-              dsimp only [X2, blockLower]
-              rw [dif_pos a.isLt]
-              by_cases hab : (⟨a.val, lt_of_lt_of_le a.isLt hS.2.1⟩ : Fin m) = b
-              · subst hab; rw [if_pos rfl]; exact hSR_one a
-              · rw [if_neg hab]
-                exact hSR.2.2.1 a b (fun hv => hab (Fin.ext hv))
-            intro i j
-            have hR_eq : R = U_R_inv * S_R * V_R_inv := by
-              dsimp only [S_R]
-              calc R = (1 : Matrix (Fin r) (Fin r) ℤ) * R * (1 : Matrix (Fin m) (Fin m) ℤ) := by
-                    rw [Matrix.one_mul, Matrix.mul_one]
-                _ = (U_R_inv * U_R) * R * (V_R * V_R_inv) := by rw [hUR_L, hVR_R]
-                _ = U_R_inv * (U_R * R * V_R) * V_R_inv := by simp [Matrix.mul_assoc]
-            rw [hR_eq]
-            dsimp only [X1]
-            rw [Matrix.mul_apply, Matrix.mul_apply]
-            apply Finset.sum_congr rfl
-            intro b _
-            rw [blockDiagId_mul_top_row hS.2.1 U_R_inv X2 i b, Matrix.mul_apply]
-            congr 1
-            apply Finset.sum_congr rfl
-            intro a _
-            rw [hSR_eq_X2 a b]
-          ext i j
-          by_cases hi : i.val < r
-          · rw [Matrix.mul_apply, Finset.sum_eq_single ⟨i.val, lt_of_lt_of_le hi hS.2.1⟩]
-            · have hi_eq : (⟨i.val, lt_of_lt_of_le hi hS.1⟩ : Fin (l - k)) = i := Fin.ext rfl
-              have htop := hX1_top ⟨i.val, hi⟩ j
-              rw [htop]
-              dsimp only [R, quotRows]
-              rw [hi_eq]
-              have hdvd := hcond2 ⟨i.val, hi⟩ j
-              rw [hi_eq] at hdvd
-              exact Int.mul_ediv_cancel' hdvd
-            · intro a _ ha
-              have hval : i.val ≠ a.val := fun hv => ha (Fin.ext hv.symm)
-              have h0 : S i a = 0 := hS.2.2.1 i a hval
-              rw [h0, zero_mul]
-            · intro h; exact absurd (Finset.mem_univ _) h
-          · change (S * X1) i j = (P * botRows k (U * C)) i j
-            rw [hcond1 i j (by omega), Matrix.mul_apply]
-            apply Finset.sum_eq_zero
-            intro a _
-            by_cases hval : i.val = a.val
-            · have h0 : S i a = 0 := (hS.2.2.2 i a hval).2 (by omega)
-              rw [h0, zero_mul]
-            · have h0 : S i a = 0 := hS.2.2.1 i a hval
-              rw [h0, zero_mul]
-        calc botRows k (U * A * X)
-            = (1 : Matrix (Fin (l - k)) (Fin (l - k)) ℤ) * botRows k (U * A * X) :=
-                (Matrix.one_mul _).symm
-          _ = P_inv * P * botRows k (U * A * X) := by rw [hP_L]
-          _ = P_inv * (P * botRows k (U * A * X)) := Matrix.mul_assoc _ _ _
-          _ = P_inv * PC0 := by rw [hPeq]
-          _ = botRows k (U * C) := by
-                dsimp only [PC0]; rw [← Matrix.mul_assoc, hP_L, Matrix.one_mul]
-      ext i j
-      rw [Matrix.mul_add, Matrix.add_apply]
-      have h1 : (U * (A * X)) i j = (U * A * X) i j := by rw [Matrix.mul_assoc]
-      have h2 : (U * (B * (V * Y'))) i j = (D * Y') i j := by
-        dsimp only [D]; simp [Matrix.mul_assoc]
-      rw [h1, h2]
-      by_cases hi : i.val < k
-      · have hDY : (D * Y') i j =
-            D i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ * Y' ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ j := by
-          rw [Matrix.mul_apply, Finset.sum_eq_single ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩]
-          · intro a _ ha
-            have hval : i.val ≠ a.val := fun hv => ha (Fin.ext hv.symm)
-            have h0 : D i a = 0 := hD.2.2.1 i a hval
-            rw [h0, zero_mul]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        rw [hDY]
-        dsimp only [Y']
-        rw [dif_pos hi]
-        have hi_eq : (⟨i.val, lt_of_lt_of_le hi hD.1⟩ : Fin l) = i := Fin.ext rfl
-        rw [hi_eq]
-        have hdvd : D i ⟨i.val, lt_of_lt_of_le hi hD.2.1⟩ ∣ ((U * C) i j - (U * A * X) i j) := by
-          have := dvd_neg.mpr (hcongX i hi j)
-          simpa [neg_sub] using this
-        rw [Int.mul_ediv_cancel' hdvd]
-        ring
-      · have hDY : (D * Y') i j = 0 := by
-          rw [Matrix.mul_apply]
-          apply Finset.sum_eq_zero
-          intro a _
-          by_cases hval : i.val = a.val
-          · have h0 : D i a = 0 := (hD.2.2.2 i a hval).2 (by omega)
-            rw [h0, zero_mul]
-          · have h0 : D i a = 0 := hD.2.2.1 i a hval
-            rw [h0, zero_mul]
-        rw [hDY, add_zero]
-        have hidx : (⟨k + (i.val - k), by omega⟩ : Fin l) = i := Fin.ext (by dsimp; omega)
-        have hbot := congrFun (congrFun hbotEq ⟨i.val - k, by omega⟩) j
-        simp only [botRows] at hbot
-        rwa [hidx] at hbot
-    calc A * X + B * (V * Y')
-        = (1 : Matrix (Fin l) (Fin l) ℤ) * (A * X + B * (V * Y')) := (Matrix.one_mul _).symm
-      _ = U_inv * U * (A * X + B * (V * Y')) := by rw [hU_L]
-      _ = U_inv * (U * (A * X + B * (V * Y'))) := Matrix.mul_assoc _ _ _
-      _ = U_inv * (U * C) := by rw [hUEq]
-      _ = C := by rw [← Matrix.mul_assoc, hU_L, Matrix.one_mul]
+      rw [Matrix.mul_assoc Q, ← hX''eq, hX''def, hX'def]
+      simp only [← Matrix.mul_assoc]
+      rw [hQQ', Matrix.one_mul, Matrix.mul_assoc, h3, Matrix.mul_one]
+    have hlift : X.map (Int.cast : ℤ → ZMod d) = Xlift.map (Int.cast : ℤ → ZMod d) := by
+      ext a b
+      show _ = (((Xbar a b).val : ℤ) : ZMod d)
+      rw [hXbar]; simp
+    exact hTrans X Xlift hlift htop i hi j
+  · rintro ⟨c1, c2, ⟨hrr, hdiag1⟩, W, Z, hZ, hdiv⟩
+    have hT0 := mkT0 hdiag1
+    obtain ⟨Zt, hZtu, hZtmap⟩ := part2 (m - r) d hd Z hZ
+    set Wt : Matrix (Fin (m - r)) (Fin r) ℤ := W.map (fun z => (z.val : ℤ)) with hWtdef
+    have hWt : Wt.map (Int.cast : ℤ → ZMod d) = W := by ext; simp [Wt]
+    set X := Q * blockDiagId (m := m) U_R_inv * blockLower (m := m) Wt Zt * V_R_inv with hXdef
+    have hXu : IsUnimodular X := by
+      refine isU_mul (isU_mul (isU_mul hQ ?_) ?_) hVRi
+      · unfold IsUnimodular; rw [det_blockDiagId hrm]; exact hURi
+      · unfold IsUnimodular; rw [det_blockLower hrm]; exact hZtu
+    refine ⟨X, hXu, (L1 A B C U V hU hV hD X).mpr ⟨?_, ?_⟩⟩
+    · intro i hi j
+      have hd' := hdiv i hi j
+      set Xbar : Matrix (Fin m) (Fin m) (ZMod d) := Q.map (Int.cast : ℤ → ZMod d) *
+        blockDiagId (U_R_inv.map (Int.cast : ℤ → ZMod d)) * blockLower W Z *
+        V_R_inv.map (Int.cast : ℤ → ZMod d) with hXbar_def
+      have hXbar : Xbar = X.map (Int.cast : ℤ → ZMod d) := by
+        rw [hXbar_def, ← hWt, ← hZtmap, map_bDc, map_bLc, ← map_cast_mul, ← map_cast_mul,
+          ← map_cast_mul]
+      have hlift : (Xbar.map (fun z => (z.val : ℤ))).map (Int.cast : ℤ → ZMod d) =
+          X.map (Int.cast : ℤ → ZMod d) := by
+        ext a b; rw [← hXbar]; simp
+      exact hTrans _ X hlift (fun i hi j => hdiv i hi j) i hi j
+    · rw [hBot X]
+      refine ⟨c1, c2, ?_⟩
+      have : Q' * X = blockDiagId (m := m) U_R_inv * blockLower (m := m) Wt Zt * V_R_inv := by
+        simp only [hXdef, ← Matrix.mul_assoc, hQ'Q, Matrix.one_mul]
+      rw [this, top_mul, top_blockDiagId_mul, top_blockLower, ← hT0, hTdef]
+      simp only [← Matrix.mul_assoc]
+      rw [h2, Matrix.one_mul, Matrix.mul_assoc, h3, Matrix.mul_one]
 
-end OMA.P_mo_60793
+end X151w2S
 
 theorem OMA.solution : type_of% @OMA.S_mo_60793.main :=
-  ⟨OMA.P_mo_60793.diag_exists,
-   OMA.P_mo_60793.unimod_lift,
-   OMA.P_mo_60793.finite_modulus_reduction⟩
+  ⟨X151w2S.part1, fun m d hd Xbar hX => X151w2S.part2 m d hd Xbar hX, X151w2S.part3⟩

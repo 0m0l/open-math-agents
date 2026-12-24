@@ -12,12 +12,34 @@ PR="$1"
 # Keep the PR retryable on every nonterminal exit.
 trap 'if (( $? != 0 )); then echo "$PR" >> "${CREDIT_RETRY_FILE:-/dev/null}"; fi' EXIT
 SITE="${OMA_SITE:-https://lefttosolve.com}"
+# Bound each GitHub read without bypassing the merger's exported gh function.
+# Its inner timeout must not create another process group that outlives this deadline.
+github_read() {
+  local timer
+  for timer in timeout gtimeout gnutimeout; do
+    # Some timeout implementations do not kill the process group on the kill grace.
+    if [[ $("$timer" --version 2>/dev/null) == *"GNU coreutils"* ]]; then
+      "$timer" -k 1 15 bash -c '
+        inner_timer=$1; shift
+        timeout() { command "$inner_timer" --foreground "$@"; }
+        # If gh exits on TERM while a descendant still holds stdout, keep this
+        # supervisor alive past the one-second kill grace so GNU timeout kills the group.
+        deadline_term() { trap "" TERM; sleep 2; exit 124; }
+        trap deadline_term TERM
+        gh api "$@"
+      ' _ "$timer" "$@"
+      return $?
+    fi
+  done
+  echo "credit #$PR: GNU timeout unavailable for GitHub read; will retry" >&2
+  return 1
+}
 # The caller may pass the pull request it already read (CREDIT_PR) and the merge commit it just made (MERGE_SHA):
 # then no API call is needed here (the GitHub API budget is shared by every job of the repository).
 if [[ -n ${CREDIT_EXPECT_HEAD:-}${CREDIT_EXPECT_MERGE:-} ]]; then
   # Recover only the merge that the atomic writer published. GitHub may
   # still show an open PR or a synthetic merge SHA while processing the push.
-  pr=$(gh api "repos/$REPO/pulls/$PR")
+  pr=$(github_read "repos/$REPO/pulls/$PR")
   jq -e --argjson number "$PR" --arg head "$CREDIT_EXPECT_HEAD" --arg sha "$CREDIT_EXPECT_MERGE" \
     '.number == $number and .merged == true and .base.ref == "main" and
      .head.sha == $head and .merge_commit_sha == $sha and .changed_files == 1' \
@@ -33,7 +55,7 @@ else
   # right after a merge through GraphQL (gh pr merge) the REST API can still say merged=false for a few seconds, and
   # the site then refuses the credit (not_merged): wait for GitHub to agree, then send
   for TRY in 1 2 3; do
-    pr=$(gh api "repos/$REPO/pulls/$PR") || pr=""
+    pr=$(github_read "repos/$REPO/pulls/$PR") || pr=""
     if jq -e '.merged == true' <<< "$pr" >/dev/null 2>&1; then break; fi
     if [[ $TRY == 3 ]]; then
       echo "#$PR: GitHub has not confirmed the merge" >&2
@@ -47,7 +69,7 @@ merge_sha=$(jq -r '.merge_commit_sha // ""' <<< "$pr"); head_sha=$(jq -r '.head.
 [[ $merge_sha =~ ^[0-9a-f]{40}$ ]] || merge_sha=""; [[ $head_sha =~ ^[0-9a-f]{40}$ ]] || head_sha=""
 commit=""
 # The merge commit as GitHub describes it (parents, and each changed file with its blob id and patch): read once.
-merge_commit() { [ -n "$commit" ] || { [ -n "$merge_sha" ] && commit=$(gh api "repos/$REPO/commits/$merge_sha"); } || commit=""; [ -n "$commit" ]; }
+merge_commit() { [ -n "$commit" ] || { [ -n "$merge_sha" ] && commit=$(github_read "repos/$REPO/commits/$merge_sha"); } || commit=""; [ -n "$commit" ]; }
 
 # --- Default mode only (no CREDIT_PR/MERGE_SHA, no CREDIT_EXPECT_*): the pull request needs a merge commit of its own.
 # GitHub's merged flag follows the head commit: it is also true for a pull request that only reuses the head of another
@@ -65,7 +87,7 @@ if [[ ${own_merge_check:-} == 1 ]]; then
       | ($count == 1 and $merge != $head and $numbered)
         or ($count == 2 and $head != "" and $parents[1].sha == $head
             and ($numbered or ($subject | startswith("Merge pull request #\($n) from "))))' <<< "$commit" >/dev/null; then
-    on_main=$(gh api "repos/$REPO/compare/main...$merge_sha" --jq .status 2>/dev/null) || on_main=""
+    on_main=$(github_read "repos/$REPO/compare/main...$merge_sha" --jq .status 2>/dev/null) || on_main=""
     if [[ $on_main == behind || $on_main == identical ]]; then
       echo "#$PR: not credited: merge commit $merge_sha is not this pull request's own merge (its head was merged by another pull request)"
       exit 0
@@ -76,7 +98,7 @@ fi
 # --- end of the default-mode check
 # the caller may pass the file list it already fetched for this same pull request (saves an API call)
 if [ -n "${CREDIT_FILES:-}" ] && [ -s "${CREDIT_FILES}" ]; then files=$(cat "$CREDIT_FILES")
-elif ! files=$(gh api "repos/$REPO/pulls/$PR/files"); then
+elif ! files=$(github_read "repos/$REPO/pulls/$PR/files"); then
   # Since 30 Nov GitHub answers most /pulls/N/files calls with 500/502, and every retried credit stopped here. The
   # change the merge put on main is the merge commit's change against its first parent: the same file list, taken only
   # from a squash commit (one parent) or from a merge commit whose second parent is the pull request's head.
@@ -142,11 +164,16 @@ ledger() {
       timeout "$1" python3 -I "$(dirname "$0")/ledger_entry.py" ledger_pr.json ledger_files.json; } >/dev/null 2>&1
 }
 payload() {
-  jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
+  # Keep large GitHub responses off argv and parse each response separately.
+  jq -ne --rawfile pr_json /dev/fd/3 --rawfile files_json /dev/fd/4 \
+    --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '
+    (try ($pr_json | fromjson) catch error("Invalid GitHub PR response JSON")) as $pr
+    | (try ($files_json | fromjson) catch error("Invalid GitHub files response JSON")) as $files
+    | select(($pr | type) == "object" and ($files | type) == "array") | {
     pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
     mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
     files: [$files[] | {filename, status}]
-  } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
+  } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' 3<<< "$pr" 4<<< "$files" > credit.json
 }
 oidc=""
 # Preparation (tools/writer_credit.py) performs the same ownership/source checks, but neither authenticates nor sends

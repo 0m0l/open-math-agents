@@ -199,9 +199,9 @@ async function fromShared<T>(key: string, req: Request, ttl: number, keep: numbe
 /** Computes the value and stores it in this isolate and in the data centre's cache (kept ttl + keep seconds there, so
  * that readers with staleFor can still use it once it is past ttl; its `at` decides freshness, not the cache's age);
  * a global key also in KV (after the response). */
-async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>, global = false): Promise<T> {
+async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: number, compute: () => Promise<T>, global = false, writes?: Promise<boolean>[], madeAt?: number): Promise<T> {
   const value = await compute();
-  const at = Date.now();
+  const at = madeAt ?? Date.now();
   const cache = edgeCache();
   let body: string | null = null;
   let failed: unknown = null;
@@ -215,7 +215,9 @@ async function computeAndStore<T>(key: string, req: Request, ttl: number, keep: 
   if (store && body !== null) {
     const text = body;
     // KV's shortest expiration is 60 s; `at` still decides freshness.
-    inBackground((async () => store.put(kvJsonKey(key), text, { expirationTtl: Math.max(60, ttl + keep) }))(), "cachedJSON kv put");
+    const put = (async () => store.put(kvJsonKey(key), text, { expirationTtl: Math.max(60, ttl + keep) }))();
+    writes?.push(put.then(() => true, () => false));
+    inBackground(put, "cachedJSON kv put");
   }
   if (cache) {
     if (body === null) throw failed;
@@ -232,7 +234,15 @@ export async function globalCopyAt(key: string): Promise<number> {
   try {
     const env = (cfWorkers as unknown as { env?: { DESK_KV?: { get(k: string, o: { type: "stream"; cacheTtl?: number }): Promise<ReadableStream<Uint8Array> | null> } } }).env;
     const body = await env?.DESK_KV?.get(kvJsonKey(key), { type: "stream", cacheTtl: 30 });
-    if (!body) return 0;
+    return body ? await copyMadeAt(body) : 0;
+  } catch {
+    return 0;
+  }
+}
+/** When a copy was made, from its first bytes; the rest is not read. 0 when it is not one, or on any error. like: how a copy of another
+ * form begins (lib/profileslicekv.ts). */
+export async function copyMadeAt(body: ReadableStream<Uint8Array>, like = HEAD): Promise<number> {
+  try {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let head = "";
@@ -242,7 +252,7 @@ export async function globalCopyAt(key: string): Promise<number> {
       head += decoder.decode(value.subarray(0, 64), { stream: true });
     }
     await reader.cancel().catch(() => undefined);
-    return Number(HEAD.exec(head)?.[1] ?? 0);
+    return Number(like.exec(head)?.[1] ?? 0);
   } catch {
     return 0;
   }
@@ -251,12 +261,14 @@ export async function globalCopyAt(key: string): Promise<number> {
 /**
  * Computes a global key again before its copy is past ttl and shares it like any computation, whatever copies there are
  * (lib/db.ts renewLedgerMerges, from the cron). ok false (a fallback) is not shared, as in cachedIfOk: the copies stay as
- * they are. keep: the key's keepFor or staleFor. Answers whether the value was shared.
+ * they are. keep: the key's keepFor or staleFor. Answers whether the value was shared. writes, when given, receives the KV
+ * write (true once it is stored, false when it failed), for a caller that must not go on before it. madeAt: the copy's date, when what it
+ * is made from is older than this moment.
  */
-export async function renewGlobal<T>(key: string, ttl: number, keep: number, compute: () => Promise<{ value: T; ok: boolean }>): Promise<boolean> {
+export async function renewGlobal<T>(key: string, ttl: number, keep: number, compute: () => Promise<{ value: T; ok: boolean }>, writes?: Promise<boolean>[], madeAt?: number): Promise<boolean> {
   const { value, ok } = await compute();
   if (!ok) return false;
-  await computeAndStore(key, jsonCacheRequest(key), ttl, keep, async () => value, true);
+  await computeAndStore(key, jsonCacheRequest(key), ttl, keep, async () => value, true, writes, madeAt);
   drop(key);   // the copy is in the shared caches; this isolate does not keep it in memory
   return true;
 }

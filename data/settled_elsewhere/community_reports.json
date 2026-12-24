@@ -8920,6 +8920,105 @@
     "Cameron-Lyons",
     "jswiergo"
    ]
+  },
+  "mo-280797": {
+   "reason": "Community review (issue 190668): The question formalized in mo-280797 was already settled on MathOverflow at https://mathoverflow.net/questions/280797 before being submitted as an open problem. As the Lean statement header itself notes, Anton Petrunin answered the question affirmatively (`\"The answer is 'yes'.\"`) using the convergence of gradient flows of semiconcave functions under Gromov-Hausdorff limits. Verified details: - The statement docstring records: `Claim (question by asv, answered \"yes\" by Anton Petrunin)`. - Web search confirms https://mathoverflow.net/questions/280797 contains Anton Petrunin's affirmative answer (`\"The answer is 'yes'.\"`) via gradient flows of semiconcave functions. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-280797.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-280797.lean",
+   "source": "https://mathoverflow.net/questions/280797",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190668",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "nlhoahiep"
+   ]
+  },
+  "arxiv-2208.07335": {
+   "reason": "Community review (issue 190840): The statement in `statements/arxiv-2208.07335.lean` formalizes the already-proved main theorem of arXiv:2208.07335 ( https://arxiv.org/abs/2208.07335 ) rather than an open problem. In the source abstract for \"Properties of 8-contraction-critical graphs with no K_7 minor\" (Rolek, Song, and Thomas, *European J. Combin.* 2023), the authors explicitly state that \"we prove that every 8-contraction-critical graph with no K_7 minor has at most one vertex of degree 8\". Web search confirms this exact theorem is proved in that paper, while the surrounding 7-colorability case of Hadwiger's conjecture remains unformalized. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2208.07335.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2208.07335.lean",
+   "source": "https://arxiv.org/abs/2208.07335",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190840",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "mo-129185": {
+   "reason": "Community review (issue 190903): The question posed at https://mathoverflow.net/questions/129185 was already proved in 1996 by V. V. Belyaev and B. Hartley (\"Centralizers of finite nilpotent subgroups in locally finite groups\", Algebra and Logic 35, 217–228), as cited verbatim in https://arxiv.org/abs/1305.6263 . Specifically, any finite group G admitting a nilpotent group of automorphisms with trivial centralizer C_G(H) = 1 must be solvable. Verbatim question from https://mathoverflow.net/questions/129185 : \"Let $G$ be a finite group and $H$ be a nilpotent subgroup of $Aut(G)$. If $C_{G}(H)=1$, is $G$ solvable?\" Verbatim citation from https://arxiv.org/abs/1305.6263 : \"Let G and A be finite groups with A acting on G as a group of automorphisms. When C_G(A) = 1, it is customary to say that A acts fixed-point-freely on G, that is, 1 is the only element of G invariant by every element of A. ... One of the main contributions is the result of Rowley [9], showing that groups admitting a fixed-point-free automorphism are soluble. This result was then generalized by Belyaev and Hartley [2], showing that if a nilpotent group acts fixed-point-freely on G, then G is soluble.\" Formalized Lean target (`OMA.S_mo_129185.main`):…",
+   "source": "https://mathoverflow.net/questions/129185",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190903",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "mo-296422": {
+   "reason": "Community review (issue 190906): The existence of an infinite non-commutative group whose proper subgroups are all commutative is already settled in the group theory literature by A. Yu. Ol'shanskii's Tarski monster groups, and this resolution is explicitly noted in the comments on https://mathoverflow.net/questions/296422 . In a Tarski monster group (constructed in Dokl. Akad. Nauk SSSR 245 (1979) and Izv. Akad. Nauk SSSR Ser. Mat. 44 (1980)), every proper non-trivial subgroup is cyclic of prime order and therefore commutative. Verbatim comment on https://mathoverflow.net/questions/296422 : \"Yes, Tarski monsters. These are nonabelian groups in which every proper subgroup is cyclic (finite or infinite). They were constructed by Olshanskii\". Lean (`statements/mo-296422.lean`): `theorem main : ∃ (G : Type) (_ : Group G), Infinite G ∧ (¬ ∀ a b : G, a * b = b * a) ∧ ∀ H : Subgroup G, H ≠ ⊤ → ∀ a ∈ H, ∀ b ∈ H, a * b = b * a`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-296422.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-296422.lean",
+   "source": "https://mathoverflow.net/questions/296422",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190906",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "mo-314392": {
+   "reason": "Community review (issue 190912): The arithmetic-progression problem asked at https://mathoverflow.net/questions/314392 is an immediate corollary of the unconditional Green-Tao-Ziegler theorem on linear equations in primes at https://arxiv.org/abs/math/0606088 , https://arxiv.org/abs/0807.1736 , and https://arxiv.org/abs/1009.3998 . Selecting distinct primes q_0, ..., q_k k with c_j = q_j^(a_j - 1), Q = ∏ c_j, and x_0 ≡ -j (mod c_j) defines finite-complexity affine-linear forms ψ_j(u, v) = (x_0 + j)/c_j + (Q/c_j)(u + j v) without local obstructions at any prime (for p ∤ Q, take x_0 + Q u ≡ 1 and 1 + Q v ≡ 0 mod p), yielding simultaneous primes p_j = ψ_j(u, v) and x + j y = q_j^(a_j - 1) p_j with exact multiplicity count a_j. Verbatim quote from https://mathoverflow.net/questions/314392 : \"Given positive integers $a_0,...,a_k$, does there exist an arithmetic progression $x$, $x+y$,..., $x+ky$ of integers such that $x+jy$ has exactly $a_j$ prime factors for each $j=0,...,k$?\" Verbatim quote from https://arxiv.org/abs/1009.3998 : \"From previous results, this conjecture implies the Hardy-Littlewood prime tuples conjecture for any linear system of finite complexity.\" Formalized Lean target (`OMA.S_mo_314392.main`): [cod…",
+   "source": "https://mathoverflow.net/questions/314392",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190912",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ]
+  },
+  "oeis-a054860": {
+   "reason": "Community review (issue 190946): The claim formalized from https://oeis.org/A054860 (that every odd integer 2n + 1 = 7 is a sum of three primes) is the weak (ternary) Goldbach theorem, already proved unconditionally by Harald A. Helfgott in 2013 at https://arxiv.org/abs/1305.2897 and explicitly recorded as proved on the live OEIS page. Verbatim comment and link from https://oeis.org/A054860 : \"The unconditional theorem was proved by Helfgott (see link below). - _T. D. Noe_, May 15 2013\" \"H. A. Helfgott, Major arcs for Goldbach's theorem, arXiv 1305.2897 [math.NT], 2013-2014.\" Formalized Lean target (`OMA.S_oeis_a054860.main`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a054860.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a054860.lean",
+   "source": "https://oeis.org/A054860",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190946",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ]
+  },
+  "oeis-a164926": {
+   "reason": "Community review (issue 190965): All four conjuncts formalized from https://oeis.org/A164926 state finite already-computed facts directly recorded in the OEIS entry (`a(16)=17`, `a(40)=41`, no other terms below `10^12`, and membership of Euler's lucky numbers `{2, 3, 5, 11, 17, 41}`), while omitting the conditional infinite existence claim. Verbatim comments from https://oeis.org/A164926 : \"Other known values: a(16)=17 and a(40)=41 (which is generated by Euler's polynomial, A005846). There are no other terms less than 10^12. All of Euler's Lucky numbers, A014556, are in this sequence.\" Formalized Lean target (`OMA.S_oeis_a164926.main`): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a164926.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a164926.lean",
+   "source": "https://oeis.org/A164926",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190965",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ]
+  },
+  "oeis-a273302": {
+   "reason": "Community review (issue 190984): The claim formalized in `statements/oeis-a273302.lean` is Part (i) of Zhi-Wei Sun's 1-3-5 conjecture from https://oeis.org/A273302 , which was already completely proved (for all nonnegative integers $x,y,z,w \\in \\mathbb{N}$) by Machiavelo, Tsopanidis, and Reis (J. Number Theory 222 (2021), 1-29) in https://arxiv.org/abs/2003.02592 (including the Costa-Machiavelo-Reis corrigendum updating the threshold to 217,942,742,279) and https://arxiv.org/abs/2005.13526 . Source quote from https://oeis.org/A273302 : \"Part (i) of the conjecture in A271518 implies that a(n) always exists.\" Prior art quote from https://arxiv.org/abs/2003.02592 : \"Any $m \\in \\mathbb{N}$ can be written as a sum of four squares, $m=x^2+y^2+z^2+t^2$ with $x, y, z, t \\in \\mathbb{N}$, in such a way that $x+3y+5z$ is a perfect square.\" and (in the corrigendum) \"can hereby confirm that the 1-3-5 conjecture is indeed true.\" Lean (`statements/oeis-a273302.lean`): `theorem main : ∀ n : ℕ, ∃ x y z w : ℕ, n = x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2 ∧ IsSquare (x + 3 * y + 5 * z)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a273302.lean Proof: https://github.com/lefttosolve2/open-math-agents/blo…",
+   "source": "https://oeis.org/A273302",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/190984",
+   "date": "2026-12-24",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ]
+  },
+  "Erdos535.erdos_535": {
+   "reason": "Community review (issue 191088): **Claim.** `Erdos535.erdos_535` (formal-conjectures `9097e2f`, the commit Left to Solve pins) follows in Lean, with only `propext`, `Classical.choice` and `Quot.sound`, from the sunflower theorem in openai/math, via a reduction and a step proof already merged here. This is conditional on OpenAI's unreviewed sunflower preprint, the same proof as in #184577. Links: [`erdosRadoSunflower`](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean) · [reduction R2](https://github.com/lefttosolve2/open-math-agents/blob/687d0d611e4de719c00092a1045203b57a304013/reductions/Erdos535.erdos_535.R2.lean) · [proof of R2.H2](https://github.com/lefttosolve2/open-math-agents/blob/a9b955dfc84389622013b4d5ba07a40467853f76/proofs/Erdos535.erdos_535.R2.H2.lean) · [statement](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/535.lean) · [scripts and logs](https://github.com/krokantegraafnageltosti/kernel-recheck/tree/4975f1684bdf81427d415642ca498fe95c7663dc/sunflower-openai-3344da5/erdos535) **The chain.** 1. `OAI.Combinatorics.Sunflower.erdosRadoSunflower`…",
+   "source": "https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191088",
+   "date": "2026-12-24",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ]
   }
  }
 }

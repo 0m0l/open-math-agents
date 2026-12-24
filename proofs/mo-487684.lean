@@ -1,58 +1,47 @@
 import OMAStatements.S_mo_487684
-import Mathlib.Tactic.Linarith
 
-private lemma cutoff_tendsto {M E : Type} [MeasurableSpace M] (μ : MeasureTheory.Measure M)
-    [MeasureTheory.IsFiniteMeasure μ] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (T : (M → E) →ₗ[ℝ] ℝ) (hmass : ∀ ω : M → E, |T ω| ≤ ∫ x, ‖ω x‖ ∂μ)
-    (ω : M → E) (C : ℝ) (hC : 0 ≤ C)
-    (hω_meas : MeasureTheory.AEStronglyMeasurable (fun x => ‖ω x‖) μ)
-    (hω_bdd : ∀ x, ‖ω x‖ ≤ C)
-    (χ : ℕ → M → ℝ) (hχ_meas : ∀ n, Measurable (χ n))
-    (hχ_range : ∀ n x, 0 ≤ χ n x ∧ χ n x ≤ 1)
-    (hχ_lim : ∀ x, Filter.Tendsto (fun n => χ n x) Filter.atTop (nhds 1)) :
-    Filter.Tendsto (fun n => T (fun x => χ n x • ω x)) Filter.atTop (nhds (T ω)) := by
-  have hint_zero : Filter.Tendsto (fun n => ∫ x, ‖(χ n x - 1) • ω x‖ ∂μ) Filter.atTop (nhds 0) := by
-    have h0 : (0 : ℝ) = ∫ _ : M, (0 : ℝ) ∂μ := by simp
-    rw [h0]
-    refine MeasureTheory.tendsto_integral_of_dominated_convergence (fun _ : M => C) ?_
-      (MeasureTheory.integrable_const C) ?_ ?_
-    · intro n
-      have h1 : (fun x : M => ‖(χ n x - 1) • ω x‖) = fun x => |χ n x - 1| * ‖ω x‖ := by
-        ext x; rw [norm_smul, Real.norm_eq_abs]
-      rw [h1]
-      exact (continuous_abs.measurable.comp ((hχ_meas n).sub measurable_const)).aestronglyMeasurable.mul hω_meas
-    · intro n
-      refine Filter.Eventually.of_forall (fun x => ?_)
-      rw [Real.norm_of_nonneg (norm_nonneg _), norm_smul, Real.norm_eq_abs]
-      have hle1 : |χ n x - 1| ≤ 1 := by
-        rw [abs_le]
-        constructor <;> linarith [(hχ_range n x).1, (hχ_range n x).2]
-      calc |χ n x - 1| * ‖ω x‖ ≤ 1 * C :=
-            mul_le_mul hle1 (hω_bdd x) (norm_nonneg _) zero_le_one
-        _ = C := one_mul C
-    · refine Filter.Eventually.of_forall (fun x => ?_)
-      have h1 : (fun n => ‖(χ n x - 1) • ω x‖) = fun n => |χ n x - 1| * ‖ω x‖ := by
-        ext n; rw [norm_smul, Real.norm_eq_abs]
-      rw [h1]
-      have hsub : Filter.Tendsto (fun n => χ n x - 1) Filter.atTop (nhds 0) := by
-        simpa using (hχ_lim x).sub (tendsto_const_nhds (x := (1 : ℝ)))
-      simpa using hsub.abs.mul tendsto_const_nhds
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero (fun n => norm_nonneg _) (fun n => ?_) hint_zero
-  rw [Real.norm_eq_abs, ← map_sub]
-  have hsub : (fun x => χ n x • ω x) - ω = fun x => (χ n x - 1) • ω x := by
-    ext x; simp [sub_smul]
-  rw [hsub]
-  exact hmass _
+open OMA.S_mo_487684
+open MeasureTheory Filter
 
 theorem OMA.solution : type_of% @OMA.S_mo_487684.main := by
   intro M E F G _ μ _ _ _ T hmass
   constructor
-  · intro ω C hC hω_meas hω_bdd χ₁ χ₂ h1m h1r h1l h2m h2r h2l
-    have ht1 := cutoff_tendsto μ T hmass ω C hC hω_meas hω_bdd χ₁ h1m h1r h1l
-    have ht2 := cutoff_tendsto μ T hmass ω C hC hω_meas hω_bdd χ₂ h2m h2r h2l
-    refine ⟨ht1, ?_⟩
-    simpa using ht1.sub ht2
-  · intro S_int d d_prev hcyc hd2
-    refine ⟨hcyc, fun η => ?_⟩
-    rw [hd2 η, map_zero]
+  · intro ω C hC hω hbounded
+    have cutoff (χ : ℕ → M → ℝ) (hm : ∀ n, Measurable (χ n))
+        (hb : ∀ n x, 0 ≤ χ n x ∧ χ n x ≤ 1)
+        (ht : ∀ x, Tendsto (fun n => χ n x) atTop (nhds 1)) :
+        Tendsto (fun n => T (fun x => χ n x • ω x)) atTop (nhds (T ω)) := by
+      let err (n : ℕ) (x : M) := ‖χ n x - 1‖ * ‖ω x‖
+      have hi : Tendsto (fun n => ∫ x, err n x ∂μ) atTop (nhds 0) := by
+        have hd := tendsto_integral_of_dominated_convergence (μ := μ)
+          (F := err) (f := fun _ => (0 : ℝ)) (fun _ => C)
+          (fun n => ((hm n).aestronglyMeasurable.sub aestronglyMeasurable_const).norm.mul hω)
+          (integrable_const C)
+          (fun n => Eventually.of_forall fun x => by
+            have hχ : ‖χ n x - 1‖ ≤ 1 := by
+              rw [Real.norm_eq_abs, abs_of_nonpos (sub_nonpos.mpr (hb n x).2)]
+              linarith [(hb n x).1]
+            calc
+              ‖err n x‖ = err n x := Real.norm_of_nonneg
+                (mul_nonneg (norm_nonneg (χ n x - 1)) (norm_nonneg (ω x)))
+              _ ≤ 1 * ‖ω x‖ := mul_le_mul_of_nonneg_right hχ (norm_nonneg _)
+              _ ≤ C := by simpa only [one_mul] using hbounded x)
+          (Eventually.of_forall fun x => by
+            simpa only [sub_self, norm_zero, zero_mul] using
+              ((ht x).sub_const 1).norm.mul_const ‖ω x‖)
+        simpa only [integral_zero] using hd
+      apply tendsto_iff_dist_tendsto_zero.mpr
+      refine squeeze_zero (fun _ => dist_nonneg) (fun n => ?_) hi
+      rw [Real.dist_eq, ← map_sub]
+      have heq : (fun x => χ n x • ω x) - ω =
+          (fun x => (χ n x - 1) • ω x) := by
+        funext x
+        simp only [Pi.sub_apply, sub_smul, one_smul]
+      rw [heq]
+      simpa only [norm_smul, err] using hmass (fun x => (χ n x - 1) • ω x)
+    intro χ₁ χ₂ hm₁ hb₁ ht₁ hm₂ hb₂ ht₂
+    have h₁ := cutoff χ₁ hm₁ hb₁ ht₁
+    have h₂ := cutoff χ₂ hm₂ hb₂ ht₂
+    exact ⟨h₁, by simpa only [sub_self] using h₁.sub h₂⟩
+  · intro S_int d d_prev hcycle hdd
+    exact ⟨hcycle, fun η => by rw [hdd η, map_zero]⟩

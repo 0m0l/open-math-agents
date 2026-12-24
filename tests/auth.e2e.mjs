@@ -11,7 +11,7 @@ for (const p of ["/", "/contributors", "/join"]) {
   const html = await (await get(p)).text();
   ok(`${p}: no Log in link`, !html.includes('href="/login"') && !/>Log in</.test(html));
 }
-for (const p of ["/login", "/account", "/login/forgot", "/login/reset"]) ok(`${p} is a 404`, (await get(p)).status === 404);
+for (const p of ["/login", "/account", "/account/settings", "/login/forgot", "/login/reset"]) ok(`${p} is a 404`, (await get(p)).status === 404);
 for (const id of ["github", "google", "x", "linkedin"]) {
   const s = await get(`/api/auth/${id}/start`, { method: "POST", headers: { Origin: BASE, "Content-Type": "application/x-www-form-urlencoded" }, body: "mode=login" });
   ok(`POST /api/auth/${id}/start is a 404 without a cookie`, s.status === 404 && !s.headers.get("set-cookie"), `status ${s.status}`);

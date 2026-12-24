@@ -1,180 +1,151 @@
 import OMAStatements.S_mo_267200
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Tactic
 
-namespace OMA.S_mo_267200_aux
+open OMA.S_mo_267200
 
-noncomputable section
+namespace OMA.P_mo_267200
 
-private def s (t : ℝ) : ℂ := -(1 / 2 : ℂ) - Complex.I * (t : ℂ)
+noncomputable def w (t : ℝ) (n : ℕ) : ℂ := (n : ℂ) ^ (-(1 / 2 : ℂ) - Complex.I * (t : ℂ))
+noncomputable def b (n : ℕ) : ℝ := (Real.sqrt (n : ℝ))⁻¹
+def c (t : ℝ) : ℝ := 1 + 2 * |t|
+def p (f : ℕ → ℂ) (n : ℕ) : ℂ := ∑ i ∈ Finset.Icc 1 n, f i
 
-private lemma re_s (t : ℝ) : (s t).re = -(1 / 2 : ℝ) := by
-  simp [s]
+lemma p_succ (f : ℕ → ℂ) (n : ℕ) : p f (n + 1) = p f n + f (n + 1) := by
+  have h : Finset.Icc 1 (n + 1) = insert (n + 1) (Finset.Icc 1 n) := by
+    ext i
+    simp only [Finset.mem_Icc, Finset.mem_insert]
+    omega
+  rw [p, h, Finset.sum_insert (by simp), add_comm]
+  rfl
 
-private lemma norm_s (t : ℝ) : ‖s t‖ ≤ 1 / 2 + |t| := by
-  unfold s
-  exact (norm_sub_le _ _).trans_eq (by simp)
+lemma w_form (t : ℝ) (n : ℕ) :
+    w t n = (b n : ℂ) ^ (1 + 2 * Complex.I * (t : ℂ)) := by
+  have h := Complex.cpow_mul_ofReal_nonneg (Nat.cast_nonneg n) (-(1 / 2 : ℝ))
+    (1 + 2 * Complex.I * (t : ℂ))
+  rw [Real.rpow_neg (Nat.cast_nonneg n), ← Real.sqrt_eq_rpow] at h
+  apply Eq.trans _ h
+  unfold w
+  rw [Complex.ofReal_natCast]
+  congr 1
+  push_cast
+  ring
 
-private lemma variation (t : ℝ) {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    ‖(a : ℂ) ^ s t - (b : ℂ) ^ s t‖ ≤
-      (1 + 2 * |t|) * ((Real.sqrt a)⁻¹ - (Real.sqrt b)⁻¹) := by
-  have hp : ∀ x ∈ Set.uIcc a b, 0 < x := by
-    rw [Set.uIcc_of_le hab]
-    exact fun x hx => ha.trans_le hx.1
-  have hz : (0 : ℝ) ∉ Set.uIcc a b := fun h => (lt_irrefl _) (hp 0 h)
-  have hs : s t ≠ 0 := by
-    intro h
-    have := re_s t
-    rw [h] at this
-    norm_num at this
-  have hr : s t - 1 ≠ -1 := by
-    intro h
-    apply hs
-    linear_combination h
-  have hnorm := intervalIntegral.norm_integral_le_integral_norm
-    (μ := MeasureTheory.volume) (f := fun x : ℝ => (x : ℂ) ^ (s t - 1)) hab
-  have heq : (∫ x in a..b, ‖(x : ℂ) ^ (s t - 1)‖) =
-      ∫ x in a..b, x ^ (-(3 / 2 : ℝ)) := by
-    apply intervalIntegral.integral_congr
-    intro x hx
-    dsimp only
-    rw [Complex.norm_cpow_eq_rpow_re_of_pos (hp x hx), Complex.sub_re, re_s,
-      Complex.one_re]
-    norm_num
-  rw [integral_cpow (Or.inr ⟨hr, hz⟩), sub_add_cancel, norm_div, heq,
-    integral_rpow (Or.inr ⟨by norm_num, hz⟩),
-    show -(3 / 2 : ℝ) + 1 = -(1 / 2 : ℝ) by norm_num,
-    Real.rpow_neg (ha.trans_le hab).le, Real.rpow_neg ha.le,
-    ← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow] at hnorm
-  rw [norm_sub_rev]
-  have hpos := (div_nonneg (norm_nonneg _) (norm_nonneg _)).trans hnorm
-  refine ((div_le_iff₀ (norm_pos_iff.mpr hs)).mp hnorm).trans ?_
-  exact (mul_le_mul_of_nonneg_left (norm_s t) hpos).trans_eq (by ring)
+lemma b_pos {n : ℕ} (hn : 0 < n) : 0 < b n := by
+  unfold b
+  positivity
 
-private def w (t : ℝ) (n : ℕ) : ℂ := (n : ℂ) ^ s t
+lemma b_anti {m n : ℕ} (hm : 0 < m) (h : m ≤ n) : b n ≤ b m :=
+  inv_anti₀ (Real.sqrt_pos.2 (by exact_mod_cast hm)) (Real.sqrt_le_sqrt (by exact_mod_cast h))
 
-private def r (n : ℕ) : ℝ := (Real.sqrt n)⁻¹
+lemma w_norm (t : ℝ) {n : ℕ} (hn : 0 < n) : ‖w t n‖ = b n := by
+  rw [w_form, Complex.norm_cpow_eq_rpow_re_of_pos (b_pos hn)]
+  have h : (1 + 2 * Complex.I * (t : ℂ)).re = 1 := by
+    norm_num [Complex.add_re, Complex.mul_re, Complex.mul_im]
+  rw [h, Real.rpow_one]
 
-private lemma norm_w (t : ℝ) (k : ℕ) : ‖w t (k + 1)‖ = r (k + 1) := by
-  have h : (0 : ℝ) < (↑(k + 1 : ℕ) : ℝ) := by positivity
-  unfold w r
-  rw [← Complex.ofReal_natCast, Complex.norm_cpow_eq_rpow_re_of_pos h,
-    re_s, Real.rpow_neg h.le, Real.sqrt_eq_rpow]
-
-private lemma step_bound (k : ℕ) :
-    r (k + 1) ≤ 2 * Real.sqrt (k + 1 : ℕ) - 2 * Real.sqrt k := by
-  have hp : (0 : ℝ) < Real.sqrt (k + 1 : ℕ) := by positivity
-  unfold r
-  rw [inv_le_iff_one_le_mul₀ hp]
-  have h := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (k + 1))
-  have g := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) k)
-  have d := sq_nonneg (Real.sqrt (k + 1 : ℕ) - Real.sqrt k)
-  push_cast at h d ⊢
-  nlinarith only [h, g, d]
-
-private def P (f : ℕ → ℂ) (n : ℕ) := ∑ i ∈ Finset.Icc 1 n, f i
-
-private def F (χ : ℕ → ℂ) (t : ℝ) (n : ℕ) := P (fun i => χ i * w t i) n
-
-private lemma P_zero (f : ℕ → ℂ) : P f 0 = 0 := by simp [P]
-
-private lemma P_succ (f : ℕ → ℂ) (n : ℕ) : P f (n + 1) = P f n + f (n + 1) :=
-  Finset.sum_Icc_succ_top (Nat.succ_pos n) f
-
-private lemma trivial_bound (χ : ℕ → ℂ) (t : ℝ) (N : ℕ)
-    (hχ : ∀ n : ℕ, ‖χ n‖ ≤ 1) : ‖F χ t N‖ ≤ 2 * Real.sqrt N := by
-  unfold F
-  induction N with
-  | zero => simp [P_zero]
-  | succ k ih =>
-    rw [P_succ]
+lemma w_diff (t : ℝ) {n : ℕ} (hn : 0 < n) :
+    ‖w t n - w t (n + 1)‖ ≤ c t * (b n - b (n + 1)) := by
+  let z : ℂ := 1 + 2 * Complex.I * (t : ℂ)
+  have hz : z.re = 1 := by norm_num [z, Complex.add_re, Complex.mul_re, Complex.mul_im]
+  have hz0 : z ≠ 0 := by intro h; simp [h] at hz
+  have hd (x : ℝ) (hx : 0 < x) : ‖z * (x : ℂ) ^ (z - 1)‖ ≤ c t := by
+    rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hx, Complex.sub_re, hz,
+      Complex.one_re, sub_self, Real.rpow_zero, mul_one]
     refine (norm_add_le _ _).trans ?_
-    rw [norm_mul, norm_w]
-    have h := mul_le_mul_of_nonneg_right (hχ (k + 1))
-      (show 0 ≤ r (k + 1) by unfold r; positivity)
-    linarith only [ih, h, step_bound k]
+    norm_num [z, c, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+  have ha : 0 < b (n + 1) := b_pos (by omega)
+  have hab := b_anti hn (Nat.le_succ n)
+  rw [w_form, w_form]
+  exact norm_image_sub_le_of_norm_deriv_le_segment'
+    (fun x hx => (hasDerivAt_ofReal_cpow_const (ha.trans_le hx.1).ne' hz0).hasDerivWithinAt)
+    (fun x hx => hd x (ha.trans_le hx.1)) (b n) ⟨hab, le_rfl⟩
 
-private def residual (χ : ℕ → ℂ) (t : ℝ) (n : ℕ) :=
-  F χ t n - P χ n * w t (n + 1)
+lemma trivial_bound (χ : ℕ → ℂ) (t : ℝ) (hχ : ∀ n, ‖χ n‖ ≤ 1) (n : ℕ) :
+    ‖p (fun i => χ i * w t i) n‖ ≤ 2 * Real.sqrt (n : ℝ) := by
+  induction n with
+  | zero => simp [p]
+  | succ n ih =>
+    rw [p_succ]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul, w_norm t (Nat.succ_pos n)]
+    have h := mul_le_mul_of_nonneg_right (hχ (n + 1)) (b_pos (Nat.succ_pos n)).le
+    have hp : 0 < Real.sqrt (↑(n + 1) : ℝ) := by positivity
+    have hb : b (n + 1) ≤ 2 * Real.sqrt (↑(n + 1) : ℝ) - 2 * Real.sqrt (n : ℝ) := by
+      rw [b, ← one_div, div_le_iff₀ hp]
+      have h1 := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (n + 1))
+      have h0 := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) n)
+      push_cast at h1
+      push_cast
+      nlinarith [sq_nonneg (Real.sqrt ((n : ℝ) + 1) - Real.sqrt (n : ℝ))]
+    change ‖p (fun i => χ i * w t i) n‖ + ‖χ (n + 1)‖ * b (n + 1) ≤ _
+    linarith
 
-private lemma residual_step (χ : ℕ → ℂ) (M t : ℝ) (hM : 0 ≤ M)
-    (hS : ∀ k, ‖P χ k‖ ≤ M) (k : ℕ) :
-    ‖residual χ t (k + 1)‖ + M * (1 + 2 * |t|) * r (k + 1 + 1) ≤
-      ‖residual χ t k‖ + M * (1 + 2 * |t|) * r (k + 1) := by
-  have hid : residual χ t (k + 1) = residual χ t k +
-      P χ (k + 1) * (w t (k + 1) - w t (k + 1 + 1)) := by
-    unfold residual F
-    rw [P_succ, P_succ χ]
-    ring
-  have hdiff : ‖w t (k + 1) - w t (k + 1 + 1)‖ ≤
-      (1 + 2 * |t|) * (r (k + 1) - r (k + 1 + 1)) := by
-    unfold w r
-    rw [← Complex.ofReal_natCast, ← Complex.ofReal_natCast]
-    exact variation t (by positivity) (Nat.cast_le.mpr (Nat.le_succ _))
-  have hmul := mul_le_mul (hS (k + 1)) hdiff (norm_nonneg _) hM
-  rw [← norm_mul] at hmul
-  rw [hid]
-  refine (add_le_add_left (norm_add_le _ _) _).trans ?_
-  linarith only [hmul]
+lemma tail (χ : ℕ → ℂ) (t C : ℝ) (hC : 0 ≤ C) (k n : ℕ) (hkn : k ≤ n)
+    (hχ : ∀ j, ‖p χ j - p χ k‖ ≤ C) :
+    ‖p (fun i => χ i * w t i) n - p (fun i => χ i * w t i) k‖ ≤ C * c t * b (k + 1) := by
+  let s := p (fun i => χ i * w t i)
+  let a := fun j => p χ j - p χ k
+  let e := fun j => s j - s k - a j * w t (j + 1)
+  have hc : 1 ≤ c t := by unfold c; linarith [abs_nonneg t]
+  have he (j : ℕ) (hj : k ≤ j) : ‖e j‖ ≤ C * c t * (b (k + 1) - b (j + 1)) := by
+    induction j, hj using Nat.le_induction with
+    | base => simp [e, a]
+    | succ j hj ih =>
+      have heq : e (j + 1) = e j + a (j + 1) * (w t (j + 1) - w t (j + 1 + 1)) := by
+        simp only [e, a, s, p_succ _ j]
+        ring
+      rw [heq]
+      have hd : ‖a (j + 1) * (w t (j + 1) - w t (j + 1 + 1))‖ ≤
+          C * (c t * (b (j + 1) - b (j + 1 + 1))) := by
+        rw [norm_mul]
+        exact mul_le_mul (hχ (j + 1)) (w_diff t (Nat.succ_pos j)) (norm_nonneg _) hC
+      exact (norm_add_le _ _).trans ((add_le_add ih hd).trans (by ring_nf; rfl))
+  have heq : s n - s k = e n + a n * w t (n + 1) := by simp only [e]; abel
+  change ‖s n - s k‖ ≤ _
+  rw [heq]
+  have hd : ‖a n * w t (n + 1)‖ ≤ C * b (n + 1) := by
+    rw [norm_mul, w_norm t (Nat.succ_pos n)]
+    exact mul_le_mul_of_nonneg_right (hχ n) (b_pos (Nat.succ_pos n)).le
+  refine (norm_add_le _ _).trans ((add_le_add (he n hkn) hd).trans ?_)
+  have hh := mul_le_mul_of_nonneg_right (le_mul_of_one_le_right hC hc)
+      (b_pos (Nat.succ_pos n)).le
+  linarith
 
-private lemma abel_bound (χ : ℕ → ℂ) (M t : ℝ) (hM : 0 ≤ M)
-    (hS : ∀ k, ‖P χ k‖ ≤ M) {K N : ℕ} (hKN : K ≤ N) :
-    ‖F χ t N‖ ≤ ‖F χ t K‖ + (‖P χ K‖ + M * (1 + 2 * |t|)) * r (K + 1) := by
-  let A := M * (1 + 2 * |t|)
-  have hMA : M ≤ A := le_mul_of_one_le_right hM (by linarith [abs_nonneg t])
-  have hmono : ‖residual χ t N‖ + A * r (N + 1) ≤
-      ‖residual χ t K‖ + A * r (K + 1) := by
-    induction N, hKN using Nat.le_induction with
-    | base => exact le_rfl
-    | succ k _ ih => exact (residual_step χ M t hM hS k).trans ih
-  have hend : ‖F χ t N‖ ≤ ‖residual χ t N‖ + A * r (N + 1) := by
-    have h := norm_add_le (residual χ t N) (P χ N * w t (N + 1))
-    unfold residual at h
-    rw [sub_add_cancel, norm_mul, norm_w] at h
-    exact h.trans (add_le_add le_rfl (mul_le_mul_of_nonneg_right ((hS N).trans hMA)
-      (by unfold r; positivity)))
-  refine (hend.trans hmono).trans ?_
-  have h := norm_sub_le (F χ t K) (P χ K * w t (K + 1))
-  rw [norm_mul, norm_w] at h
-  unfold residual A
-  linarith only [h]
+end OMA.P_mo_267200
 
-private lemma split_bound (χ : ℕ → ℂ) (M t : ℝ) (N : ℕ)
-    (hM : 0 ≤ M) (hχ : ∀ n : ℕ, ‖χ n‖ ≤ 1) (hS : ∀ k, ‖P χ k‖ ≤ M) :
-    ‖F χ t N‖ ≤ 4 * Real.sqrt (M * (1 + 2 * |t|)) := by
-  let A := M * (1 + 2 * |t|)
-  have hA : 0 ≤ A := by unfold A; positivity
-  let K := Nat.floor A
-  have hK : (K : ℝ) ≤ A := Nat.floor_le hA
-  have hhead : ∀ n : ℕ, n ≤ K → ‖F χ t n‖ ≤ 2 * Real.sqrt A := by
-    intro n hn
-    exact (trivial_bound χ t n hχ).trans (mul_le_mul_of_nonneg_left
-      (Real.sqrt_le_sqrt ((Nat.cast_le.mpr hn).trans hK)) (by norm_num))
-  change ‖F χ t N‖ ≤ 4 * Real.sqrt A
-  rcases le_total N K with hn | hn
-  · linarith [hhead N hn, Real.sqrt_nonneg A]
-  have hMA : M ≤ A := le_mul_of_one_le_right hM (by linarith [abs_nonneg t])
-  have hupper : A ≤ (↑(K + 1 : ℕ) : ℝ) := by
-    push_cast
-    exact (Nat.lt_floor_add_one A).le
-  have htail : (‖P χ K‖ + A) * r (K + 1) ≤ 2 * Real.sqrt A := by
-    unfold r
-    rw [← div_eq_mul_inv, div_le_iff₀ (by positivity : 0 < Real.sqrt (K + 1 : ℕ))]
-    calc
-      _ ≤ 2 * A := by linarith [hS K]
-      _ = 2 * Real.sqrt A * Real.sqrt A := by rw [mul_assoc, Real.mul_self_sqrt hA]
-      _ ≤ _ := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hupper) (by positivity)
-  refine (abel_bound χ M t hM hS hn).trans ?_
-  exact (add_le_add (hhead K le_rfl) htail).trans_eq (by ring)
+open OMA.P_mo_267200
 
-end
-
-end OMA.S_mo_267200_aux
-
-open OMA.S_mo_267200_aux in
 theorem OMA.solution : type_of% @OMA.S_mo_267200.main := by
-  intro χ M t N hM hχ hS
-  refine le_min (trivial_bound χ t N hχ) (le_min ?_ (split_bound χ M t N hM hχ hS))
-  have hd := abel_bound χ M t hM hS (Nat.zero_le N)
-  simp only [F, P_zero, norm_zero, zero_add, r, Nat.cast_one, Real.sqrt_one, inv_one,
-    mul_one] at hd
-  exact hd
+  intro χ M t N hM hχ hP
+  change ∀ j, ‖p χ j‖ ≤ M at hP
+  change ‖p (fun i => χ i * w t i) N‖ ≤ min _ (min (M * c t) (4 * Real.sqrt (M * c t)))
+  let A := M * c t
+  have hA : 0 ≤ A := by unfold A c; positivity
+  refine le_min (trivial_bound χ t hχ N) (le_min ?_ ?_)
+  · simpa [p, b] using tail χ t M hM 0 N (Nat.zero_le N) (by simpa [p] using hP)
+  · let k := ⌊A⌋₊
+    have hk : (k : ℝ) ≤ A := Nat.floor_le hA
+    have hnk : A ≤ (↑(k + 1) : ℝ) := by exact_mod_cast (Nat.lt_floor_add_one A).le
+    have hs := Real.sqrt_le_sqrt hk
+    by_cases hN : N ≤ k
+    · have hh : Real.sqrt (N : ℝ) ≤ Real.sqrt (k : ℝ) :=
+        Real.sqrt_le_sqrt (by exact_mod_cast hN)
+      linarith [trivial_bound χ t hχ N, Real.sqrt_nonneg A]
+    · have ht := tail χ t (2 * M) (by positivity) k N (by omega) (fun j =>
+          (norm_sub_le _ _).trans (by linarith [hP j, hP k]))
+      have hb : A * b (k + 1) ≤ Real.sqrt A := by
+        unfold b
+        rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+        exact (Real.sq_sqrt hA).symm.le.trans (by
+          rw [pow_two]
+          exact mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hnk) (Real.sqrt_nonneg A))
+      let s := p (fun i => χ i * w t i)
+      have he : s N = (s N - s k) + s k := by abel
+      change ‖s N‖ ≤ 4 * Real.sqrt A
+      rw [he]
+      refine (norm_add_le _ _).trans (add_le_add ht (trivial_bound χ t hχ k)) |>.trans ?_
+      change 2 * M * c t * b (k + 1) + 2 * Real.sqrt (k : ℝ) ≤ 4 * Real.sqrt A
+      rw [show 2 * M * c t * b (k + 1) = 2 * (A * b (k + 1)) by unfold A; ring]
+      linarith

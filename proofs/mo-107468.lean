@@ -1,470 +1,344 @@
 import OMAStatements.S_mo_107468
-import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Tactic
 
--- Crux. For every n : ℕ, open Ω : Set (ℝ × ℝ), map u : ℝ × ℝ → Fin n → ℂ,
--- and χ : ℝ → ℝ, assume ContDiffOn ℝ 2 u Ω, IsJHolomorphic u Ω, ContDiff ℝ 1 χ,
--- and ∀ τ : ℝ, deriv χ τ ≤ 0. Define
--- Fs q = χ (stdNormSq (u q)) * stdMetric (partialS u q) (u q) and
--- Ft q = χ (stdNormSq (u q)) * stdMetric (partialT u q) (u q).
--- For every p ∈ Ω, scalarPartialS Fs p + scalarPartialT Ft p equals
--- 2 * χ (stdNormSq (u p)) * areaDensity (partialS u p) (partialT u p) +
--- 2 * deriv χ (stdNormSq (u p)) *
---   ((stdMetric (partialS u p) (u p)) ^ 2 + (stdMetric (partialT u p) (u p)) ^ 2),
--- and is at least 2 * (χ (stdNormSq (u p)) + stdNormSq (u p) * deriv χ (stdNormSq (u p))) *
---   areaDensity (partialS u p) (partialT u p).
-
-namespace OMA.S_mo_107468
-
-open scoped BigOperators Topology
-open Filter Set
+open OMA.S_mo_107468
+open scoped BigOperators InnerProductSpace
 open ContinuousLinearMap
 
-private abbrev V (n : ℕ) := Fin n → ℂ
-private abbrev Plane := ℝ × ℝ
-private abbrev es : Plane := (1, 0)
-private abbrev et : Plane := (0, 1)
+namespace OMA.P_mo_107468
 
-private noncomputable def jMap (n : ℕ) : V n →L[ℝ] V n :=
-  ContinuousLinearMap.pi fun i =>
-    (ContinuousLinearMap.mul ℝ ℂ Complex.I).comp (ContinuousLinearMap.proj i)
+variable {n : ℕ}
 
-private lemma jMap_apply {n : ℕ} (v : V n) : jMap n v = stdJ v := rfl
+noncomputable abbrev liftV : (Fin n → ℂ) ≃L[ℝ] EuclideanSpace ℂ (Fin n) :=
+  (PiLp.continuousLinearEquiv 2 ℝ _).symm
 
-private lemma j_sq {n : ℕ} (v : V n) : stdJ (stdJ v) = -v := by
-  ext i : 1
-  simp [stdJ, ← mul_assoc, Complex.I_mul_I]
-
-private lemma cr {n : ℕ} {v w : V n} (h : v + stdJ w = 0) : w = stdJ v := by
-  have hj : jMap n (v + stdJ w) = jMap n 0 := congrArg (jMap n) h
-  rw [map_add, map_zero, jMap_apply, jMap_apply, j_sq] at hj
-  exact (eq_of_sub_eq_zero (by simpa only [sub_eq_add_neg] using hj)).symm
-
-private noncomputable def metricMap (n : ℕ) : V n →L[ℝ] V n →L[ℝ] ℝ :=
-  ∑ i : Fin n, (
-    ((Complex.reCLM.comp (ContinuousLinearMap.proj i)).smulRight
-      (Complex.reCLM.comp (ContinuousLinearMap.proj i))) +
-    ((Complex.imCLM.comp (ContinuousLinearMap.proj i)).smulRight
-      (Complex.imCLM.comp (ContinuousLinearMap.proj i))))
-
-private lemma metricMap_apply {n : ℕ} (v w : V n) :
-    metricMap n v w = stdMetric v w := by
-  simp [metricMap, stdMetric, ContinuousLinearMap.sum_apply, Finset.sum_apply]
-
-private lemma metric_comm {n : ℕ} (v w : V n) : stdMetric v w = stdMetric w v := by
-  unfold stdMetric
+lemma metric (a b : Fin n → ℂ) : stdMetric a b = ⟪liftV a, liftV b⟫_ℝ := by
+  simp only [stdMetric, PiLp.inner_apply]
   apply Finset.sum_congr rfl
-  intro i _
-  ring
+  intro i hi
+  change _ = (b i * star (a i)).re
+  simp [Complex.mul_re, mul_comm]
 
-private lemma norm_nonneg {n : ℕ} (v : V n) : 0 ≤ stdNormSq v := by
-  unfold stdNormSq stdMetric
-  exact Finset.sum_nonneg fun i _ =>
-    add_nonneg (mul_self_nonneg _) (mul_self_nonneg _)
+lemma gram (a b : Fin n → ℂ) :
+    stdMetric a b ^ 2 + stdSymp a b ^ 2 ≤ stdNormSq a * stdNormSq b := by
+  let z := ⟪liftV a, liftV b⟫_ℂ
+  have h := pow_le_pow_left₀ (norm_nonneg z) (norm_inner_le_norm (liftV a) (liftV b)) 2
+  rw [mul_pow, Complex.sq_norm, Complex.normSq_apply, ← real_inner_self_eq_norm_sq,
+    ← real_inner_self_eq_norm_sq, ← metric, ← metric] at h
+  have hr : z.re = stdMetric a b := by
+    change Complex.reLm (∑ i, b i * star (a i)) = stdMetric a b
+    rw [map_sum]
+    unfold stdMetric
+    exact Finset.sum_congr rfl fun i _ => by
+      change (b i * star (a i)).re = _
+      simp [Complex.mul_re, mul_comm]
+  have hi : z.im = stdSymp a b := by
+    change Complex.imLm (∑ i, b i * star (a i)) = stdSymp a b
+    rw [map_sum]
+    unfold stdSymp
+    exact Finset.sum_congr rfl fun i _ => by
+      change (b i * star (a i)).im = _
+      simp [Complex.mul_im, mul_comm, sub_eq_add_neg] <;> ring
+  simpa [hr, hi, pow_two, stdNormSq] using h
 
-private lemma metric_self {n : ℕ} (v : V n) : stdMetric v v = stdNormSq v := rfl
+lemma normPos (a : Fin n → ℂ) : 0 < stdNormSq a ↔ a ≠ 0 := by
+  rw [stdNormSq, metric, real_inner_self_pos, ne_eq, ← map_zero (liftV (n := n))]
+  exact not_congr liftV.injective.eq_iff
 
-private lemma norm_j {n : ℕ} (v : V n) : stdNormSq (stdJ v) = stdNormSq v := by
-  unfold stdNormSq stdMetric
-  apply Finset.sum_congr rfl
-  intro i _
-  simp [stdJ, Complex.mul_re, Complex.mul_im]
-  ring
+lemma normNonneg (a : Fin n → ℂ) : 0 ≤ stdNormSq a := by
+  rw [stdNormSq, metric]
+  exact real_inner_self_nonneg
 
-private lemma metric_self_j {n : ℕ} (v : V n) : stdMetric v (stdJ v) = 0 := by
-  unfold stdMetric
-  apply Finset.sum_eq_zero
-  intro i _
-  simp [stdJ, Complex.mul_re, Complex.mul_im]
-  ring
+lemma conform (b : Fin n → ℂ) :
+    stdNormSq (-stdJ b) = stdNormSq b ∧ stdMetric (-stdJ b) b = 0 ∧
+    stdSymp (-stdJ b) b = stdNormSq b ∧ stdMetric (-stdJ b) b = 0 := by
+  simp [stdNormSq, stdMetric, stdSymp, stdJ, Complex.I_mul_re, Complex.I_mul_im,
+    mul_comm, sub_eq_add_neg, add_comm]
 
-private lemma area_j {n : ℕ} (v : V n) : areaDensity v (stdJ v) = stdNormSq v := by
-  simpa [areaDensity, norm_j, metric_self_j] using Real.sqrt_mul_self (norm_nonneg v)
+lemma calib (a b : Fin n → ℂ) :
+    stdMetric a b = stdSymp a (stdJ b) ∧ stdJ (stdJ a) = -a ∧
+    energyDensity a b = stdSymp a b + stdNormSq (a + stdJ b) / 2 ∧
+    stdSymp a b ≤ areaDensity a b ∧ areaDensity a b ≤ energyDensity a b ∧
+    ((stdSymp a b = areaDensity a b ∧ areaDensity a b = energyDensity a b) ↔ a + stdJ b = 0) := by
+  have hE : energyDensity a b = stdSymp a b + stdNormSq (a + stdJ b) / 2 := by
+    suffices h : stdNormSq (a + stdJ b) = stdNormSq a + stdNormSq b - 2 * stdSymp a b by
+      unfold energyDensity
+      linarith
+    simp only [stdNormSq, stdSymp, stdMetric, stdJ, Pi.add_apply, Complex.add_re, Complex.add_im,
+      Complex.I_mul_re, Complex.I_mul_im, Finset.mul_sum, ← Finset.sum_add_distrib,
+      ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  refine ⟨?_, ?_, hE, ?_, ?_, ?_⟩
+  · simp [stdMetric, stdSymp, stdJ, Complex.I_mul_re, Complex.I_mul_im, sub_eq_add_neg]
+  · ext i
+    simp [stdJ, ← mul_assoc, Complex.I_mul_I]
+  · exact Real.le_sqrt_of_sq_le (by linarith [gram a b])
+  · apply Real.sqrt_le_iff.mpr
+    refine ⟨by unfold energyDensity; linarith [normNonneg a, normNonneg b], ?_⟩
+    unfold energyDensity
+    nlinarith [sq_nonneg (stdNormSq a - stdNormSq b), sq_nonneg (stdMetric a b)]
+  · constructor
+    · rintro ⟨h, h'⟩
+      by_contra hn
+      linarith [(normPos _).2 hn]
+    · intro h
+      rw [eq_neg_of_add_eq_zero_left h]
+      obtain ⟨hn, hg, hw, _⟩ := conform b
+      simp [areaDensity, energyDensity, hn, hg, hw, ← pow_two, Real.sqrt_sq (normNonneg b)]
 
-private lemma has_eval_fderiv {n : ℕ} {u : Plane → V n} {p : Plane}
-    (hu : ContDiffAt ℝ 2 u p) (d : Plane) :
+lemma mer (a b : Fin n → ℂ) (h : a + stdJ b = 0) :
+    areaDensity a b = stdNormSq b := by
+  rw [eq_neg_of_add_eq_zero_left h]
+  obtain ⟨hn, hg, _, _⟩ := conform b
+  simp [areaDensity, hn, hg, ← pow_two, Real.sqrt_sq (normNonneg b)]
+
+abbrev X := ℝ × ℝ
+abbrev es : X := (1, 0)
+abbrev et : X := (0, 1)
+noncomputable abbrev jMap : (Fin n → ℂ) →L[ℝ] (Fin n → ℂ) := Complex.I • ContinuousLinearMap.id ℝ _
+
+lemma derivPartial {u : X → Fin n → ℂ} {p : X} (h : ContDiffAt ℝ 2 u p) (d : X) :
     HasFDerivAt (fun q => fderiv ℝ u q d)
-      ((ContinuousLinearMap.apply ℝ (V n) d).comp (fderiv ℝ (fderiv ℝ u) p)) p := by
-  have hD : DifferentiableAt ℝ (fderiv ℝ u) p :=
-    (hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
-  exact (ContinuousLinearMap.apply ℝ (V n) d).hasFDerivAt.comp p hD.hasFDerivAt
+      ((ContinuousLinearMap.apply ℝ _ d).comp (fderiv ℝ (fderiv ℝ u) p)) p :=
+  (ContinuousLinearMap.apply ℝ (Fin n → ℂ) d).hasFDerivAt.comp p
+    ((h.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
 
-private lemma harmonic {n : ℕ} {Ω : Set Plane} {u : Plane → V n}
-    (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ 2 u Ω) (hj : IsJHolomorphic u Ω)
-    {p : Plane} (hp : p ∈ Ω) : laplacian u p = 0 := by
-  have hn := hΩ.mem_nhds hp
-  have huAt := (hu p hp).contDiffAt hn
-  let D := fderiv ℝ (fderiv ℝ u) p
-  have hS := has_eval_fderiv huAt es
-  have hT := has_eval_fderiv huAt et
-  have hzero : (fun q => partialS u q + jMap n (partialT u q)) =ᶠ[𝓝 p] (fun _ => 0) :=
-    Filter.eventuallyEq_iff_exists_mem.mpr ⟨Ω, hn, fun q hq => hj q hq⟩
-  have hd := (hS.add ((jMap n).hasFDerivAt.comp p hT)).congr_of_eventuallyEq hzero.symm
-  have hDzero := hd.unique (hasFDerivAt_const (x := p) (0 : V n))
-  have hEq (d : Plane) : D d es + stdJ (D d et) = 0 := by
-    simpa [D, jMap_apply] using DFunLike.congr_fun hDzero d
-  have hm := (huAt.isSymmSndFDerivAt (by norm_num [minSmoothness])).eq es et
-  have hss : D es es = -stdJ (D es et) := eq_neg_of_add_eq_zero_left (hEq es)
-  have htt : D et et = stdJ (D et es) := cr (hEq et)
-  change fderiv ℝ (fun q => fderiv ℝ u q es) p es +
-    fderiv ℝ (fun q => fderiv ℝ u q et) p et = 0
-  rw [hS.fderiv, hT.fderiv]
-  change D es es + D et et = 0
-  rw [hss, htt, hm, neg_add_cancel]
+lemma harmonic {u : X → Fin n → ℂ} {p : X} (h : ContDiffAt ℝ 2 u p)
+    (hc : (fun q => partialS u q + stdJ (partialT u q)) =ᶠ[nhds p] 0) :
+    laplacian u p = 0 := by
+  have hd := (derivPartial h es).add (jMap.hasFDerivAt.comp p (derivPartial h et))
+  have hz := hc.fderiv_eq (𝕜 := ℝ)
+  change fderiv ℝ ((fun q => fderiv ℝ u q es) + (⇑jMap ∘ fun q => fderiv ℝ u q et)) p =
+    fderiv ℝ (fun _ => (0 : Fin n → ℂ)) p at hz
+  rw [hd.fderiv, fderiv_const_apply] at hz
+  have hex (d : X) : fderiv ℝ (fderiv ℝ u) p d es +
+      stdJ (fderiv ℝ (fderiv ℝ u) p d et) = 0 :=
+    congrArg (fun f : X →L[ℝ] (Fin n → ℂ) => f d) hz
+  have hm := (h.isSymmSndFDerivAt (by simp)).eq es et
+  have hs := hex es
+  rw [hm] at hs
+  funext i
+  have h₁ := congrFun hs i
+  have h₂ := congrFun (hex et) i
+  simp only [Pi.add_apply, Pi.zero_apply, stdJ] at h₁ h₂
+  have hh := congrArg (Complex.I * ·) h₂
+  simp only [mul_add, ← mul_assoc, Complex.I_mul_I, neg_one_mul, mul_zero] at hh
+  change (fderiv ℝ (fun q => fderiv ℝ u q es) p es) i +
+    (fderiv ℝ (fun q => fderiv ℝ u q et) p et) i = 0
+  rw [(derivPartial h es).fderiv, (derivPartial h et).fderiv]
+  simp only [comp_apply, apply_apply]
+  linear_combination h₁ - hh
 
-private lemma has_metric_fderiv {n : ℕ} {f g : Plane → V n} {p : Plane}
-    {F G : Plane →L[ℝ] V n} (hf : HasFDerivAt f F p) (hg : HasFDerivAt g G p) :
-    ∃ B : Plane →L[ℝ] ℝ, HasFDerivAt (fun q => stdMetric (f q) (g q)) B p ∧
-      ∀ d, B d = stdMetric (F d) (g p) + stdMetric (f p) (G d) := by
-  have h := ((metricMap n).hasFDerivAt.comp p hf).clm_apply hg
-  refine ⟨_, by simpa only [Function.comp_apply, metricMap_apply] using h, ?_⟩
-  intro d
-  simp [metricMap_apply, add_comm]
-
-private lemma weighted_derivative {n : ℕ} {u f : Plane → V n} {p : Plane}
-    {U F : Plane →L[ℝ] V n} (hu : HasFDerivAt u U p) (hf : HasFDerivAt f F p)
-    {χ : ℝ → ℝ} (hχ : DifferentiableAt ℝ χ (stdNormSq (u p))) (d : Plane) :
-    fderiv ℝ (fun q => χ (stdNormSq (u q)) * stdMetric (f q) (u q)) p d =
-      (2 * deriv χ (stdNormSq (u p)) * stdMetric (U d) (u p)) *
-        stdMetric (f p) (u p) +
-      χ (stdNormSq (u p)) * (stdMetric (F d) (u p) + stdMetric (f p) (U d)) := by
-  obtain ⟨B, hB, hBd⟩ := has_metric_fderiv hu hu
-  obtain ⟨C, hC, hCd⟩ := has_metric_fderiv hf hu
-  have hNorm : HasFDerivAt (fun q => stdNormSq (u q)) B p := hB
-  have hc := hχ.hasDerivAt.comp_hasFDerivAt p hNorm
-  have hd := (hc.fun_mul hC).fderiv
-  simp only [Function.comp_apply] at hd
-  rw [hd]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
-    Function.comp_apply, hBd, hCd, metric_comm (u p) (U d)]
-  ring
-
-private lemma cutoff_identity {n : ℕ} {Ω : Set Plane} {u : Plane → V n} {χ : ℝ → ℝ}
-    (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ 2 u Ω) (hj : IsJHolomorphic u Ω)
-    (hχ : ContDiff ℝ 1 χ) {p : Plane} (hp : p ∈ Ω) :
-    scalarPartialS (fun q => χ (stdNormSq (u q)) * stdMetric (partialS u q) (u q)) p +
-    scalarPartialT (fun q => χ (stdNormSq (u q)) * stdMetric (partialT u q) (u q)) p =
-      2 * χ (stdNormSq (u p)) * areaDensity (partialS u p) (partialT u p) +
-      2 * deriv χ (stdNormSq (u p)) *
-        ((stdMetric (partialS u p) (u p)) ^ 2 + (stdMetric (partialT u p) (u p)) ^ 2) := by
-  have huAt := (hu p hp).contDiffAt (hΩ.mem_nhds hp)
-  have hU := (huAt.differentiableAt (by norm_num)).hasFDerivAt
-  have hχAt := (hχ.differentiable one_ne_zero).differentiableAt (x := stdNormSq (u p))
-  have hS := has_eval_fderiv huAt es
-  have hT := has_eval_fderiv huAt et
-  have hSum : stdMetric (partialS (partialS u) p) (u p) +
-      stdMetric (partialT (partialT u) p) (u p) = 0 := by
-    have hh := harmonic hΩ hu hj hp
-    change partialS (partialS u) p + partialT (partialT u) p = 0 at hh
-    have h := congrArg (fun x => metricMap n x (u p)) hh
-    simpa [metricMap_apply] using h
-  have hC := cr (hj p hp)
-  have hn : stdNormSq (partialT u p) = stdNormSq (partialS u p) := by rw [hC, norm_j]
-  have ha : areaDensity (partialS u p) (partialT u p) = stdNormSq (partialS u p) := by
-    rw [hC, area_j]
-  change fderiv ℝ (fun q => χ (stdNormSq (u q)) * stdMetric (fderiv ℝ u q es) (u q)) p es +
-    fderiv ℝ (fun q => χ (stdNormSq (u q)) * stdMetric (fderiv ℝ u q et) (u q)) p et = _
-  rw [weighted_derivative hU hS hχAt es, weighted_derivative hU hT hχAt et]
-  have hSS : ((ContinuousLinearMap.apply ℝ (V n) es).comp
-      (fderiv ℝ (fderiv ℝ u) p)) es = partialS (partialS u) p :=
-    (DFunLike.congr_fun hS.fderiv es).symm
-  have hTT : ((ContinuousLinearMap.apply ℝ (V n) et).comp
-      (fderiv ℝ (fderiv ℝ u) p)) et = partialT (partialT u) p :=
-    (DFunLike.congr_fun hT.fderiv et).symm
-  rw [hSS, hTT, ha]
-  change 2 * deriv χ (stdNormSq (u p)) * stdMetric (partialS u p) (u p) *
-      stdMetric (partialS u p) (u p) + χ (stdNormSq (u p)) *
-      (stdMetric (partialS (partialS u) p) (u p) + stdNormSq (partialS u p)) +
-    (2 * deriv χ (stdNormSq (u p)) * stdMetric (partialT u p) (u p) *
-      stdMetric (partialT u p) (u p) + χ (stdNormSq (u p)) *
-      (stdMetric (partialT (partialT u) p) (u p) + stdNormSq (partialT u p))) = _
-  rw [hn]
-  linear_combination χ (stdNormSq (u p)) * hSum
-
-private lemma norm_eq_zero {n : ℕ} {v : V n} : stdNormSq v = 0 ↔ v = 0 := by
-  constructor
-  · intro h
-    have hz := (Finset.sum_eq_zero_iff_of_nonneg (s := Finset.univ)
-      (f := fun i : Fin n => (v i).re * (v i).re + (v i).im * (v i).im)
-      (fun i _ => add_nonneg (mul_self_nonneg _) (mul_self_nonneg _))).mp h
-    ext i : 1
-    have hi := hz i (Finset.mem_univ i)
-    apply Complex.ext <;> simp only [Pi.zero_apply, Complex.zero_re, Complex.zero_im]
-    · nlinarith [sq_nonneg (v i).im]
-    · nlinarith [sq_nonneg (v i).re]
-  · rintro rfl
-    simp [stdNormSq, stdMetric]
-
-private lemma projection_bound {n : ℕ} (a b x : V n) (hab : stdMetric a b = 0)
-    (hn : stdNormSq b = stdNormSq a) :
-    stdMetric a x ^ 2 + stdMetric b x ^ 2 ≤ stdNormSq a * stdNormSq x := by
-  rcases (norm_nonneg a).eq_or_lt with h | h
-  · have ha := norm_eq_zero.mp h.symm
-    have hb := norm_eq_zero.mp (hn.trans h.symm)
-    simp [ha, hb, stdNormSq, stdMetric]
-  · have hz := norm_nonneg (stdNormSq a • x - (stdMetric a x • a + stdMetric b x • b))
-    simp only [stdNormSq, ← metricMap_apply, map_sub, map_add, map_smul,
-      ContinuousLinearMap.sub_apply, ContinuousLinearMap.add_apply,
-      ContinuousLinearMap.smul_apply, smul_eq_mul] at hz
-    simp only [metricMap_apply] at hz
-    rw [metric_comm x a, metric_comm x b, metric_comm b a, hab] at hz
-    simp only [metric_self, hn] at hz
-    have hprod : 0 ≤ stdNormSq a *
-        (stdNormSq a * stdNormSq x - (stdMetric a x ^ 2 + stdMetric b x ^ 2)) := by
-      convert hz using 1 <;> ring
-    exact sub_nonneg.mp (nonneg_of_mul_nonneg_right hprod h)
-
-private lemma cutoff_bound {n : ℕ} {Ω : Set Plane} {u : Plane → V n} {χ : ℝ → ℝ}
-    (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ 2 u Ω) (hj : IsJHolomorphic u Ω)
-    (hχ : ContDiff ℝ 1 χ) (hd : ∀ τ : ℝ, deriv χ τ ≤ 0) {p : Plane} (hp : p ∈ Ω) :
-    2 * (χ (stdNormSq (u p)) + stdNormSq (u p) * deriv χ (stdNormSq (u p))) *
-        areaDensity (partialS u p) (partialT u p) ≤
-      scalarPartialS (fun q => χ (stdNormSq (u q)) * stdMetric (partialS u q) (u q)) p +
-      scalarPartialT (fun q => χ (stdNormSq (u q)) * stdMetric (partialT u q) (u q)) p := by
-  rw [cutoff_identity hΩ hu hj hχ hp]
-  have hC := cr (hj p hp)
-  rw [hC, area_j]
-  have hb := projection_bound (partialS u p) (stdJ (partialS u p)) (u p)
-    (metric_self_j _) (norm_j _)
-  have h := mul_le_mul_of_nonpos_left hb (show 2 * deriv χ (stdNormSq (u p)) ≤ 0 by
-    linarith [hd (stdNormSq (u p))])
-  linarith only [h]
-
-private lemma metric_j {n : ℕ} (v w : V n) : stdMetric v (stdJ w) = -stdSymp v w := by
-  unfold stdMetric stdSymp
-  rw [← Finset.sum_neg_distrib]
-  apply Finset.sum_congr rfl
-  intro i _
-  simp [stdJ, Complex.mul_re, Complex.mul_im]
-  ring
-
-private lemma symp_j {n : ℕ} (v w : V n) : stdSymp v (stdJ w) = stdMetric v w := by
-  unfold stdMetric stdSymp
-  apply Finset.sum_congr rfl
-  intro i _
-  simp [stdJ, Complex.mul_re, Complex.mul_im]
-
-private lemma energy_split {n : ℕ} (v w : V n) :
-    energyDensity v w = stdSymp v w + stdNormSq (v + stdJ w) / 2 := by
-  have h : stdNormSq (v + stdJ w) =
-      stdNormSq v + 2 * stdMetric v (stdJ w) + stdNormSq (stdJ w) := by
-    simp only [stdNormSq, ← metricMap_apply, map_add, ContinuousLinearMap.add_apply]
-    simp only [metricMap_apply, metric_comm (stdJ w) v]
-    ring
-  rw [h, norm_j, metric_j]
-  unfold energyDensity
-  ring
-
-private lemma symp_le_area {n : ℕ} (v w : V n) :
-    stdSymp v w ≤ areaDensity v w := by
-  have h := projection_bound w (stdJ w) v (metric_self_j w) (norm_j w)
-  rw [metric_comm w v, metric_comm (stdJ w) v, metric_j, mul_comm] at h
-  apply (le_abs_self _).trans
-  apply Real.abs_le_sqrt
-  linarith only [h, show (-stdSymp v w) ^ 2 = stdSymp v w ^ 2 by ring]
-
-private lemma area_le_energy {n : ℕ} (v w : V n) :
-    areaDensity v w ≤ energyDensity v w := by
-  rw [areaDensity, Real.sqrt_le_iff, energyDensity]
-  constructor
-  · linarith [norm_nonneg v, norm_nonneg w]
-  · nlinarith [sq_nonneg (stdNormSq v - stdNormSq w), sq_nonneg (stdMetric v w)]
-
-private lemma equality_iff {n : ℕ} (v w : V n) :
-    (stdSymp v w = areaDensity v w ∧ areaDensity v w = energyDensity v w) ↔
-      v + stdJ w = 0 := by
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    apply norm_eq_zero.mp
-    linarith only [h₁, h₂, energy_split v w]
-  · intro h
-    have he : energyDensity v w = stdSymp v w := by
-      rw [energy_split, norm_eq_zero.mpr h]
-      ring
-    have hs := symp_le_area v w
-    have ha := area_le_energy v w
-    rw [he] at ha
-    exact ⟨le_antisymm hs ha, (le_antisymm ha hs).trans he.symm⟩
-
-private lemma linear_coordinates {n : ℕ} (D : Plane →L[ℝ] V n) (x : Plane) :
+lemma basisApply (D : X →L[ℝ] (Fin n → ℂ)) (x : X) :
     D x = x.1 • D es + x.2 • D et := by
-  have hx : x = x.1 • es + x.2 • et := by
-    ext <;> simp [Prod.smul_mk]
+  have hx : x = x.1 • es + x.2 • et := by ext <;> simp [es, et]
   conv_lhs => rw [hx, map_add, map_smul, map_smul]
 
-private lemma regular_point {n : ℕ} (D : Plane →L[ℝ] V n)
-    (hC : D et = stdJ (D es)) (hD : D ≠ 0) :
+lemma regular (D : X →L[ℝ] (Fin n → ℂ)) (h : D es = -stdJ (D et)) (hd : D ≠ 0) :
     Function.Injective D ∧ 0 < stdNormSq (D es) := by
-  have hn : 0 < stdNormSq (D es) := by
-    by_contra! hh
-    have hs := norm_eq_zero.mp (le_antisymm hh (norm_nonneg _))
-    have ht : D et = 0 := by rw [hC, hs, ← jMap_apply, map_zero]
-    apply hD
+  have hb : D et ≠ 0 := by
+    intro hz
+    apply hd
     apply ContinuousLinearMap.ext
     intro x
-    simp [linear_coordinates D x, hs, ht]
-  refine ⟨?_, hn⟩
-  intro x y hxy
-  have hzero : D (x - y) = 0 := by rw [map_sub, hxy, sub_self]
-  have hl := linear_coordinates D (x - y)
-  rw [hzero] at hl
-  have h₁ := congrArg (metricMap n (D es)) hl
-  have h₂ := congrArg (metricMap n (D et)) hl
-  have ho : stdMetric (D es) (D et) = 0 := by rw [hC, metric_self_j]
-  have hnt : stdNormSq (D et) = stdNormSq (D es) := by rw [hC, norm_j]
-  simp only [map_zero, map_add, map_smul, smul_eq_mul, metricMap_apply,
-    ho, mul_zero, add_zero, zero_add, metric_self] at h₁
-  simp only [map_zero, map_add, map_smul, smul_eq_mul, metricMap_apply,
-    metric_comm (D et) (D es), ho, mul_zero, add_zero, zero_add, metric_self, hnt] at h₂
-  apply sub_eq_zero.mp
-  exact Prod.ext ((mul_eq_zero.mp h₁.symm).resolve_right (ne_of_gt hn))
-    ((mul_eq_zero.mp h₂.symm).resolve_right (ne_of_gt hn))
+    have hj : stdJ (0 : Fin n → ℂ) = 0 := by
+      funext i
+      change Complex.I * 0 = 0
+      exact mul_zero _
+    rw [basisApply, h, hz, hj]
+    simp
+  refine ⟨?_, ?_⟩
+  · intro x y hxy
+    have hz := map_sub D x y
+    rw [hxy, sub_self, basisApply, h] at hz
+    obtain ⟨i, hi⟩ : ∃ i, D et i ≠ 0 := by
+      by_contra! hh
+      exact hb (funext hh)
+    have hzi := congrFun hz i
+    change _ = (0 : ℂ) at hzi
+    have hf : ((↑(x.2 - y.2) : ℂ) - (↑(x.1 - y.1) : ℂ) * Complex.I) * D et i = 0 := by
+      rw [← hzi]
+      simp only [Prod.fst_sub, Prod.snd_sub, Pi.add_apply, Pi.smul_apply, Pi.neg_apply,
+        stdJ, Complex.real_smul]
+      ring
+    have hq := (mul_eq_zero.mp hf).resolve_right hi
+    apply Prod.ext
+    · apply sub_eq_zero.mp
+      have hqi := congrArg Complex.im hq
+      simp [Complex.sub_im, Complex.mul_im] at hqi
+      linarith
+    · apply sub_eq_zero.mp
+      simpa [Complex.sub_re, Complex.mul_re] using congrArg Complex.re hq
+  · rw [h, (conform _).1]
+    exact (normPos _).2 hb
 
-private noncomputable def planeComplex : Plane →L[ℝ] ℂ :=
-  Complex.equivRealProdCLM.symm.toContinuousLinearMap
+noncomputable abbrev metricD (a b : Fin n → ℂ) (A B : X →L[ℝ] (Fin n → ℂ)) : X →L[ℝ] ℝ :=
+  (fderivInnerCLM ℝ (liftV a, liftV b)).comp
+    (((liftV (n := n)).toContinuousLinearMap.comp A).prod ((liftV (n := n)).toContinuousLinearMap.comp B))
 
-private lemma planeComplex_apply (p : Plane) : planeComplex p = ⟨p.1, p.2⟩ := by
-  change Complex.equivRealProdCLM.symm p = _
-  rw [Complex.equivRealProdCLM_symm_apply]
-  apply Complex.ext <;> simp
+lemma derivMetric {a b : X → Fin n → ℂ} {A B : X →L[ℝ] (Fin n → ℂ)} {p : X}
+    (ha : HasFDerivAt a A p) (hb : HasFDerivAt b B p) :
+    HasFDerivAt (fun q => stdMetric (a q) (b q)) (metricD (a p) (b p) A B) p := by
+  simpa only [metric, metricD, Function.comp_apply, ContinuousLinearEquiv.coe_coe] using!
+    (((liftV (n := n)).toContinuousLinearMap.hasFDerivAt.comp p ha).inner ℝ
+      ((liftV (n := n)).toContinuousLinearMap.hasFDerivAt.comp p hb))
 
-private lemma cusp_eq (p : Plane) (i : Fin 2) :
-    cuspCurve p i = if i = 0 then planeComplex p ^ 2 else planeComplex p ^ 3 := by
-  rw [planeComplex_apply]
-  rfl
+lemma metricD_eval (a b : Fin n → ℂ) (A B : X →L[ℝ] (Fin n → ℂ)) (d : X) :
+    metricD a b A B d = stdMetric a (B d) + stdMetric (A d) b := by
+  simp [metricD, metric, fderivInnerCLM_apply]
 
-private lemma cusp_smooth : ContDiff ℝ 2 cuspCurve := by
-  apply contDiff_pi.mpr
-  intro i
-  simp only [cusp_eq]
-  split
-  · exact planeComplex.contDiff.pow 2
-  · exact planeComplex.contDiff.pow 3
+lemma metricComm (a b : Fin n → ℂ) : stdMetric a b = stdMetric b a := by
+  simp only [metric, real_inner_comm (liftV a)]
 
-private noncomputable def cuspLinear (p : Plane) : Plane →L[ℝ] V 2 :=
-  ContinuousLinearMap.pi fun i =>
-    if i = 0 then ((2 : ℕ) • planeComplex p ^ (2 - 1)) • planeComplex
-    else ((3 : ℕ) • planeComplex p ^ (3 - 1)) • planeComplex
+lemma flux {u v : X → Fin n → ℂ} {V : X →L[ℝ] (Fin n → ℂ)} {p d : X}
+    (χ : ℝ → ℝ) (hχ : DifferentiableAt ℝ χ (stdNormSq (u p)))
+    (hu : DifferentiableAt ℝ u p) (hv : HasFDerivAt v V p) :
+    fderiv ℝ (fun q => χ (stdNormSq (u q)) * stdMetric (v q) (u q)) p d =
+      χ (stdNormSq (u p)) * (stdMetric (v p) (fderiv ℝ u p d) + stdMetric (V d) (u p)) +
+      2 * deriv χ (stdNormSq (u p)) * stdMetric (fderiv ℝ u p d) (u p) * stdMetric (v p) (u p) := by
+  have h := (hχ.hasDerivAt.comp_hasFDerivAt p
+    (derivMetric hu.hasFDerivAt hu.hasFDerivAt)).mul (derivMetric hv hu.hasFDerivAt)
+  change HasFDerivAt (fun q => χ (stdNormSq (u q)) * stdMetric (v q) (u q)) _ p at h
+  rw [h.fderiv]
+  simp only [add_apply, smul_apply, smul_eq_mul, metricD_eval, stdNormSq, Function.comp_apply]
+  rw [metricComm (u p) (fderiv ℝ u p d)]
+  ring
 
-private lemma cuspLinear_apply (p d : Plane) (i : Fin 2) :
-    cuspLinear p d i =
-      (if i = 0 then 2 * planeComplex p else 3 * planeComplex p ^ 2) * planeComplex d := by
-  by_cases hi : i = 0 <;> simp [cuspLinear, hi, nsmul_eq_mul]
+noncomputable abbrev zMap : X →L[ℝ] ℂ := Complex.equivRealProdCLM.symm
 
-private lemma cusp_hasFDerivAt (p : Plane) : HasFDerivAt cuspCurve (cuspLinear p) p := by
+noncomputable abbrev cuspD (p : X) : X →L[ℝ] (Fin 2 → ℂ) :=
+  pi fun i => if i = 0 then (2 • zMap p) • zMap else (3 • zMap p ^ 2) • zMap
+
+lemma cuspDeriv (p : X) : fderiv ℝ cuspCurve p = cuspD p := by
+  apply HasFDerivAt.fderiv
   apply hasFDerivAt_pi.mpr
   intro i
   by_cases hi : i = 0
-  · simp only [cusp_eq, cuspLinear, if_pos hi]
-    exact (planeComplex.hasFDerivAt (x := p)).pow 2
-  · simp only [cusp_eq, cuspLinear, if_neg hi]
-    exact (planeComplex.hasFDerivAt (x := p)).pow 3
+  · simp only [cuspCurve, hi, if_true]
+    change HasFDerivAt (fun q : X => zMap q ^ 2) ((2 • zMap p) • zMap) p
+    simpa only [show (2 : ℕ) - 1 = 1 from rfl, pow_one] using! (zMap.hasFDerivAt (x := p)).pow 2
+  · simp only [cuspCurve, hi, if_false]
+    change HasFDerivAt (fun q : X => zMap q ^ 3) ((3 • zMap p ^ 2) • zMap) p
+    simpa only [show (3 : ℕ) - 1 = 2 from rfl] using! (zMap.hasFDerivAt (x := p)).pow 3
 
-private lemma cusp_tangent (p : Plane) : partialT cuspCurve p = stdJ (partialS cuspCurve p) := by
-  unfold partialT partialS
-  rw [(cusp_hasFDerivAt p).fderiv]
-  have hs : planeComplex es = 1 := by rw [planeComplex_apply]; rfl
-  have ht : planeComplex et = Complex.I := by rw [planeComplex_apply]; rfl
-  ext i : 1
-  simp [cuspLinear_apply, stdJ, hs, ht, mul_comm]
+lemma cuspS (p : X) (i : Fin 2) :
+    partialS cuspCurve p i = if i = 0 then 2 * zMap p else 3 * zMap p ^ 2 := by
+  by_cases hi : i = 0 <;>
+    simp [partialS, cuspDeriv, cuspD, hi, es, Complex.equivRealProdCLM_symm_apply, nsmul_eq_mul] <;> ring
 
-private lemma cusp_holo : IsJHolomorphic cuspCurve Set.univ := by
-  intro p _
-  rw [cusp_tangent, j_sq, add_neg_cancel]
+lemma cuspT (p : X) (i : Fin 2) :
+    partialT cuspCurve p i = partialS cuspCurve p i * Complex.I := by
+  by_cases hi : i = 0 <;>
+    simp [partialT, cuspDeriv, cuspD, cuspS, hi, et, Complex.equivRealProdCLM_symm_apply, nsmul_eq_mul] <;> ring
 
-private lemma cusp_origin : cuspCurve (0, 0) = 0 := by
-  ext i : 1
-  have hz : planeComplex (0, 0) = 0 := by rw [planeComplex_apply]; rfl
-  simp [cusp_eq, hz]
+lemma cuspHol : IsJHolomorphic cuspCurve Set.univ := by
+  intro p hp
+  funext i
+  simp [stdJ, cuspT, ← mul_assoc, mul_right_comm Complex.I, Complex.I_mul_I]
 
-private lemma cusp_critical : fderiv ℝ cuspCurve (0, 0) = 0 := by
-  rw [(cusp_hasFDerivAt _).fderiv]
-  have hz : planeComplex (0, 0) = 0 := by rw [planeComplex_apply]; rfl
-  apply ContinuousLinearMap.ext
-  intro d
-  ext i : 1
-  simp [cuspLinear_apply, hz]
+end OMA.P_mo_107468
 
-private lemma norm_fin_two (v : V 2) :
-    stdNormSq v = Complex.normSq (v 0) + Complex.normSq (v 1) := by
-  simp [stdNormSq, stdMetric, Fin.sum_univ_two, Complex.normSq_apply]
-
-private lemma complex_norm_pow (z : ℂ) (k : ℕ) :
-    Complex.normSq (z ^ k) = Complex.normSq z ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [pow_succ, Complex.normSq_mul, ih]
-
-private lemma cusp_densities (p : Plane) :
-    areaDensity (partialS cuspCurve p) (partialT cuspCurve p) =
-      4 * (p.1 ^ 2 + p.2 ^ 2) + 9 * (p.1 ^ 2 + p.2 ^ 2) ^ 2 ∧
-    stdNormSq (cuspCurve p) = (p.1 ^ 2 + p.2 ^ 2) ^ 2 + (p.1 ^ 2 + p.2 ^ 2) ^ 3 := by
-  have hz : Complex.normSq (planeComplex p) = p.1 ^ 2 + p.2 ^ 2 := by
-    rw [planeComplex_apply, Complex.normSq_apply]
-    ring
-  have hs : planeComplex es = 1 := by rw [planeComplex_apply]; rfl
-  have h10 : (1 : Fin 2) ≠ 0 := by decide
-  constructor
-  · rw [cusp_tangent, area_j, norm_fin_two]
-    unfold partialS
-    rw [(cusp_hasFDerivAt p).fderiv]
-    have hs₀ : cuspLinear p es 0 = 2 * planeComplex p := by simp [cuspLinear_apply, hs]
-    have hs₁ : cuspLinear p es 1 = 3 * planeComplex p ^ 2 := by
-      simp [cuspLinear_apply, hs, h10]
-    rw [hs₀, hs₁, Complex.normSq_mul, Complex.normSq_mul, complex_norm_pow, hz]
-    norm_num [Complex.normSq_apply, Complex.add_re, Complex.add_im]
-  · rw [norm_fin_two, cusp_eq, cusp_eq, if_pos rfl, if_neg h10,
-      complex_norm_pow, complex_norm_pow, hz]
-
-private lemma radial_primitive :
-    ∃ A : ℝ → ℝ, A 0 = 0 ∧
-      (∀ r : ℝ, HasDerivAt A (2 * r * (4 * r ^ 2 + 9 * r ^ 4)) r) ∧
-      (∀ R : ℝ, 0 < R →
-        A R = 2 * R ^ 4 + 3 * R ^ 6 ∧
-        2 * (R ^ 4 + R ^ 6) ≤ A R ∧ R ^ 4 + R ^ 6 < A R) := by
-  refine ⟨fun r => 2 * r ^ 4 + 3 * r ^ 6, by norm_num, ?_, ?_⟩
-  · intro r
-    have h₄ : HasDerivAt (fun x : ℝ => x ^ 4) (4 * r ^ 3) r := by
-      simpa using hasDerivAt_pow 4 r
-    have h₆ : HasDerivAt (fun x : ℝ => x ^ 6) (6 * r ^ 5) r := by
-      simpa using hasDerivAt_pow 6 r
-    have h : 2 * (4 * r ^ 3) + 3 * (6 * r ^ 5) = 2 * r * (4 * r ^ 2 + 9 * r ^ 4) := by
-      ring
-    rw [← h]
-    exact (h₄.const_mul 2).add (h₆.const_mul 3)
-  · intro R hR
-    refine ⟨rfl, ?_, ?_⟩
-    · linarith [pow_nonneg hR.le 6]
-    · linarith [pow_pos hR 4, pow_pos hR 6]
-
-end OMA.S_mo_107468
-
-open OMA.S_mo_107468
+open OMA.P_mo_107468
 
 theorem OMA.solution : type_of% @OMA.S_mo_107468.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro n v w
-    exact ⟨(symp_j v w).symm, j_sq v, energy_split v w, symp_le_area v w,
-      area_le_energy v w, equality_iff v w⟩
-  · intro n ι s w pts u v hu hw heq
-    have he : ∑ i ∈ s, w i * areaDensity (partialS u (pts i)) (partialT u (pts i)) =
-        ∑ i ∈ s, w i * stdSymp (partialS u (pts i)) (partialT u (pts i)) := by
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [((equality_iff _ _).mpr (hu (pts i) (Set.mem_univ _))).1]
-    refine ⟨he, ?_⟩
-    rw [he, heq]
-    exact Finset.sum_le_sum fun i hi => mul_le_mul_of_nonneg_left (symp_le_area _ _) (hw i hi)
-  · intro n Ω u hΩ hu hj p hp
-    have hC := cr (hj p hp)
-    refine ⟨harmonic hΩ hu hj hp, ?_, ?_, ?_⟩
-    · rw [hC, norm_j]
-    · rw [hC, metric_self_j]
-    · exact regular_point (fderiv ℝ u p) hC
-  · intro n Ω u χ hΩ hu hj hχ hd
+  refine ⟨fun _ => calib, ?_, ?_, ?_, ?_⟩
+  · intro n ι s w pts u v hu hw he
+    have H : ∀ i, areaDensity (partialS u (pts i)) (partialT u (pts i)) =
+        stdSymp (partialS u (pts i)) (partialT u (pts i)) := fun i =>
+      ((calib _ _).2.2.2.2.2.mpr (hu _ (Set.mem_univ _))).1.symm
+    simp only [H]
+    exact ⟨trivial, he.trans_le (Finset.sum_le_sum fun i hi =>
+      mul_le_mul_of_nonneg_left (calib _ _).2.2.2.1 (hw i hi))⟩
+  · intro n Ω u ho hd hu p hp
+    have hm := ho.mem_nhds hp
+    have hc : (fun q => partialS u q + stdJ (partialT u q)) =ᶠ[nhds p] 0 :=
+      Filter.mem_of_superset hm fun q hq => hu q hq
+    have h := eq_neg_of_add_eq_zero_left (hu p hp)
+    obtain ⟨hn, hg, _, _⟩ := conform (partialT u p)
+    exact ⟨harmonic (hd.contDiffAt hm) hc, by rw [h, hn], by rw [h, hg], regular _ h⟩
+  · intro n Ω u χ ho hd hu hχ hm
     dsimp only
     intro p hp
-    exact ⟨cutoff_identity hΩ hu hj hχ hp, cutoff_bound hΩ hu hj hχ hd hp⟩
-  · exact ⟨cusp_smooth, cusp_holo, cusp_origin, cusp_critical, cusp_densities, radial_primitive⟩
+    have hc : ContDiffAt ℝ 2 u p := hd.contDiffAt (ho.mem_nhds hp)
+    have hχ' := hχ.differentiable (by norm_num) (stdNormSq (u p))
+    have hl := harmonic hc (Filter.mem_of_superset (ho.mem_nhds hp) fun q hq => hu q hq)
+    let a := partialS u p
+    let b := partialT u p
+    have hab : a = -stdJ b := eq_neg_of_add_eq_zero_left (hu p hp)
+    have harea : areaDensity a b = stdNormSq b := mer _ _ (hu p hp)
+    have hN : stdNormSq a = stdNormSq b := hab ▸ (conform b).1
+    have hL : stdMetric (partialS (partialS u) p) (u p) +
+        stdMetric (partialT (partialT u) p) (u p) = 0 := by
+      simp only [metric, ← inner_add_left, ← map_add]
+      change ⟪liftV (laplacian u p), liftV (u p)⟫_ℝ = 0
+      simp [hl]
+    have h1 := flux χ hχ' (hc.differentiableAt (by norm_num)) (derivPartial hc es) (d := es)
+    have h2 := flux χ hχ' (hc.differentiableAt (by norm_num)) (derivPartial hc et) (d := et)
+    change scalarPartialS _ p = _ at h1
+    change scalarPartialT _ p = _ at h2
+    simp only [comp_apply, apply_apply] at h1 h2
+    have hss : partialS (partialS u) p = fderiv ℝ (fderiv ℝ u) p es es := by
+      change fderiv ℝ (fun q => fderiv ℝ u q es) p es = _
+      rw [(derivPartial hc es).fderiv]
+      rfl
+    have htt : partialT (partialT u) p = fderiv ℝ (fderiv ℝ u) p et et := by
+      change fderiv ℝ (fun q => fderiv ℝ u q et) p et = _
+      rw [(derivPartial hc et).fderiv]
+      rfl
+    rw [← hss] at h1
+    rw [← htt] at h2
+    change scalarPartialS (fun q => χ (stdNormSq (u q)) * stdMetric (partialS u q) (u q)) p =
+      χ (stdNormSq (u p)) * (stdNormSq a + stdMetric (partialS (partialS u) p) (u p)) +
+      2 * deriv χ (stdNormSq (u p)) * stdMetric a (u p) * stdMetric a (u p) at h1
+    change scalarPartialT (fun q => χ (stdNormSq (u q)) * stdMetric (partialT u q) (u q)) p =
+      χ (stdNormSq (u p)) * (stdNormSq b + stdMetric (partialT (partialT u) p) (u p)) +
+      2 * deriv χ (stdNormSq (u p)) * stdMetric b (u p) * stdMetric b (u p) at h2
+    have hG : stdMetric a (u p) = stdSymp (u p) b := by
+      rw [hab]
+      simp [stdMetric, stdSymp, stdJ, Complex.I_mul_re, Complex.I_mul_im, sub_eq_add_neg, mul_comm]
+    have hB := gram (u p) b
+    rw [← hG, metricComm (u p) b] at hB
+    rw [h1, h2, harea, hN]
+    constructor
+    · linear_combination χ (stdNormSq (u p)) * hL
+    · nlinarith [mul_nonneg (neg_nonneg.mpr (hm (stdNormSq (u p))))
+        (sub_nonneg.mpr hB), congrArg (χ (stdNormSq (u p)) * ·) hL]
+  · refine ⟨?_, cuspHol, ?_, ?_, ?_, ?_⟩
+    · apply contDiff_pi.mpr
+      intro i
+      by_cases hi : i = 0
+      · simp only [cuspCurve, hi, if_true]
+        change ContDiff ℝ 2 (fun p : X => zMap p ^ 2)
+        exact zMap.contDiff.pow 2
+      · simp only [cuspCurve, hi, if_false]
+        change ContDiff ℝ 2 (fun p : X => zMap p ^ 3)
+        exact zMap.contDiff.pow 3
+    · funext i
+      by_cases hi : i = 0 <;> simp [cuspCurve, hi] <;> rfl
+    · rw [cuspDeriv]
+      apply ContinuousLinearMap.ext
+      intro d
+      funext i
+      by_cases hi : i = 0 <;> simp [cuspD, hi]
+    · intro p
+      have hn : Complex.normSq (Complex.equivRealProdCLM.symm p) = p.1 ^ 2 + p.2 ^ 2 := by
+        simp [Complex.normSq_apply, pow_two]
+      have hp := cuspHol p (Set.mem_univ _)
+      have hN := (conform (partialT cuspCurve p)).1
+      have hn' : stdNormSq (partialS cuspCurve p) = stdNormSq (partialT cuspCurve p) := by
+        rw [eq_neg_of_add_eq_zero_left hp]
+        exact hN
+      have he := (mer _ _ hp).trans hn'.symm
+      rw [he]
+      constructor <;>
+        simp [stdNormSq, stdMetric, ← Complex.normSq_apply, Fin.sum_univ_two, cuspCurve, cuspS,
+          Complex.normSq_mul, map_pow, hn] <;> ring
+    · refine ⟨fun r => 2 * r ^ 4 + 3 * r ^ 6, by norm_num, ?_, ?_⟩
+      · intro r
+        refine (((hasDerivAt_pow 4 r).const_mul 2).add
+          ((hasDerivAt_pow 6 r).const_mul 3)).congr_deriv ?_
+        norm_num <;> ring
+      · intro R hR
+        refine ⟨rfl, ?_, ?_⟩ <;> nlinarith [pow_pos hR 4, pow_pos hR 6]

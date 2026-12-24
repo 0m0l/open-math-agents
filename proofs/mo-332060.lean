@@ -2,636 +2,599 @@ import OMAStatements.S_mo_332060
 import Mathlib
 
 open OMA.S_mo_332060
+namespace Weil
+noncomputable section
 
-namespace OMA.P_mo_332060
+variable {A G B C : AbGrp}
 
-instance instACG (A : AbGrp) : AddCommGroup A.Carrier where
-  add := A.add
-  zero := A.zero
-  neg := A.neg
-  add_assoc := A.add_assoc
-  zero_add := A.zero_add
-  add_zero := fun x => (A.add_comm x A.zero).trans (A.zero_add x)
-  nsmul := @nsmulRec _ ⟨A.zero⟩ ⟨A.add⟩
-  nsmul_zero := fun _ => rfl
-  nsmul_succ := fun _ _ => rfl
-  zsmul := @zsmulRec _ ⟨A.zero⟩ ⟨A.add⟩ ⟨A.neg⟩ (@nsmulRec _ ⟨A.zero⟩ ⟨A.add⟩)
-  zsmul_zero' := fun _ => rfl
-  zsmul_succ' := fun _ _ => rfl
-  zsmul_neg' := fun _ _ => rfl
-  neg_add_cancel := fun x => (A.add_comm (A.neg x) x).trans (A.add_neg x)
-  add_comm := A.add_comm
+local instance (D : AbGrp) : Zero D.Carrier := ⟨D.zero⟩
+local instance (D : AbGrp) : Add D.Carrier := ⟨D.add⟩
+local instance (D : AbGrp) : Neg D.Carrier := ⟨D.neg⟩
+local instance grp (D : AbGrp) : AddCommGroup D.Carrier where
+  zero := D.zero
+  add := D.add
+  neg := D.neg
+  add_assoc := D.add_assoc
+  add_comm := D.add_comm
+  zero_add := D.zero_add
+  add_zero x := (D.add_comm _ _).trans (D.zero_add x)
+  neg_add_cancel x := (D.add_comm _ _).trans (D.add_neg x)
+  nsmul := nsmulRec
+  zsmul := zsmulRec
 
-theorem gadd (A : AbGrp) (x y : A.Carrier) : A.add x y = x + y := rfl
-theorem gzero (A : AbGrp) : A.zero = (0 : A.Carrier) := rfl
-theorem gneg (A : AbGrp) (x : A.Carrier) : A.neg x = -x := rfl
-
-def amOf {A B : AbGrp} (f : AbHom A B) : A.Carrier →+ B.Carrier :=
+def hom (f : AbHom A B) : A.Carrier →+ B.Carrier :=
   AddMonoidHom.mk' f.fn f.map_add
 
-theorem hadd {A B : AbGrp} (f : AbHom A B) (x y : A.Carrier) : f.fn (x + y) = f.fn x + f.fn y :=
-  f.map_add x y
-theorem hzero {A B : AbGrp} (f : AbHom A B) : f.fn 0 = 0 := (amOf f).map_zero
-theorem hneg {A B : AbGrp} (f : AbHom A B) (x : A.Carrier) : f.fn (-x) = -f.fn x := (amOf f).map_neg x
-theorem hsub {A B : AbGrp} (f : AbHom A B) (x y : A.Carrier) : f.fn (x - y) = f.fn x - f.fn y :=
-  (amOf f).map_sub x y
+abbrev pack (T : Type) [AddCommGroup T] : AbGrp :=
+  ⟨T, 0, (· + ·), Neg.neg, add_assoc, add_comm, zero_add, add_neg_cancel⟩
 
-theorem AbHom.ext' {A B : AbGrp} (f g : AbHom A B) (h : ∀ x, f.fn x = g.fn x) : f = g := by
-  cases f; cases g; congr; funext x; exact h x
+variable {e f k : AbExt A G}
 
-section ext
-variable {A G : AbGrp}
+lemma pi0 (e : AbExt A G) (g : G.Carrier) : hom e.p (hom e.i g) = 0 :=
+  (e.exact _).2 ⟨g, rfl⟩
 
-theorem pi0 (e : AbExt A G) (g : G.Carrier) : e.p.fn (e.i.fn g) = 0 :=
-  (e.exact _).mpr ⟨g, rfl⟩
+lemma diff (e : AbExt A G) {x y : e.E.Carrier} (h : hom e.p x = hom e.p y) :
+    ∃ g, hom e.i g + y = x := by
+  obtain ⟨g, hg⟩ := (e.exact (x - y)).1 (show hom e.p (x - y) = 0 by rw [map_sub, h, sub_self])
+  exact ⟨g, by rw [show hom e.i g = x - y from hg, sub_add_cancel]⟩
 
-theorem ker_p (e : AbExt A G) (x : e.E.Carrier) (h : e.p.fn x = 0) : ∃ g, e.i.fn g = x :=
-  (e.exact x).mp h
-
-theorem i_eq_zero (e : AbExt A G) (g : G.Carrier) (h : e.i.fn g = 0) : g = 0 :=
-  e.i_inj g 0 (by rw [h, hzero])
-
-theorem sfl (e1 e2 : AbExt A G) (φ : ExtHom e1 e2) : IsInj φ.hom ∧ IsSurj φ.hom := by
+lemma five (u : ExtHom e f) : IsInj u.hom ∧ IsSurj u.hom := by
+  have hp : ∀ x, hom f.p (hom u.hom x) = hom e.p x := u.comm_p
+  have hi : ∀ g, hom u.hom (hom e.i g) = hom f.i g := u.comm_i
   constructor
-  · intro x y hxy
-    have hd : φ.hom.fn (x - y) = 0 := by rw [hsub, hxy, sub_self]
-    have hp : e1.p.fn (x - y) = 0 := by rw [← φ.comm_p, hd, hzero]
-    obtain ⟨g, hg⟩ := ker_p e1 _ hp
-    have : g = 0 := i_eq_zero e2 g (by rw [← φ.comm_i, hg, hd])
-    rw [this, hzero] at hg
-    exact (sub_eq_zero.mp hg.symm)
-  · intro b
-    obtain ⟨x, hx⟩ := e1.p_surj (e2.p.fn b)
-    have hp : e2.p.fn (b - φ.hom.fn x) = 0 := by rw [hsub, φ.comm_p, hx, sub_self]
-    obtain ⟨g, hg⟩ := ker_p e2 _ hp
-    refine ⟨x + e1.i.fn g, ?_⟩
-    rw [hadd, φ.comm_i, hg]; abel
-
-def extId (e : AbExt A G) : ExtHom e e where
-  hom := ⟨id, fun _ _ => rfl⟩
-  comm_i := fun _ => rfl
-  comm_p := fun _ => rfl
-
-def extComp {e1 e2 e3 : AbExt A G} (φ : ExtHom e1 e2) (ψ : ExtHom e2 e3) : ExtHom e1 e3 where
-  hom := ⟨fun x => ψ.hom.fn (φ.hom.fn x), fun x y => by rw [φ.hom.map_add, ψ.hom.map_add]⟩
-  comm_i := fun g => by simp only [φ.comm_i, ψ.comm_i]
-  comm_p := fun x => by simp only [ψ.comm_p, φ.comm_p]
-
-noncomputable def extInv {e1 e2 : AbExt A G} (φ : ExtHom e1 e2) : ExtHom e2 e1 :=
-  let hs := (sfl e1 e2 φ).2
-  let hi := (sfl e1 e2 φ).1
-  have key : ∀ b, φ.hom.fn (Function.surjInv hs b) = b := Function.surjInv_eq hs
-  { hom := ⟨Function.surjInv hs, fun x y => hi _ _ (by
-        show φ.hom.fn _ = φ.hom.fn (Function.surjInv hs x + Function.surjInv hs y)
-        rw [hadd, key, key, key]; rfl)⟩
-    comm_i := fun g => hi _ _ (by
-        show φ.hom.fn (Function.surjInv hs _) = _
-        rw [key, φ.comm_i])
-    comm_p := fun x => by
-        show _ = e2.p.fn x
-        conv_rhs => rw [← key x]
-        rw [φ.comm_p] }
-
-theorem extEquiv_equivalence : Equivalence (ExtEquiv A G) :=
-  ⟨fun e => ⟨extId e⟩, fun ⟨φ⟩ => ⟨extInv φ⟩, fun ⟨φ⟩ ⟨ψ⟩ => ⟨extComp φ ψ⟩⟩
-
-theorem ext1_eq_iff (e1 e2 : AbExt A G) :
-    (Quot.mk _ e1 : Ext1 A G) = Quot.mk _ e2 ↔ ExtEquiv A G e1 e2 :=
-  ⟨fun h => extEquiv_equivalence.eqvGen_iff.mp (Quot.eqvGen_exact h), fun h => Quot.sound h⟩
-
-def transExt (e : AbExt A G) (X : Type) (σ : X ≃ e.E.Carrier) : AbExt A G where
-  E := {
-    Carrier := X
-    zero := σ.symm 0
-    add := fun x y => σ.symm (σ x + σ y)
-    neg := fun x => σ.symm (-σ x)
-    add_assoc := fun x y z => by simp [add_assoc]
-    add_comm := fun x y => by simp [add_comm]
-    zero_add := fun x => by simp
-    add_neg := fun x => by simp }
-  i := ⟨fun g => σ.symm (e.i.fn g), fun x y => by
-    show σ.symm (e.i.fn (x + y)) = σ.symm (σ (σ.symm _) + σ (σ.symm _))
-    simp [hadd]⟩
-  p := ⟨fun x => e.p.fn (σ x), fun x y => by
-    show e.p.fn (σ (σ.symm (σ x + σ y))) = _
-    simp [hadd]; rfl⟩
-  i_inj := fun x y h => e.i_inj x y (by simpa using h)
-  p_surj := fun a => by
-    obtain ⟨x, hx⟩ := e.p_surj a
-    exact ⟨σ.symm x, by simpa using hx⟩
-  exact := fun x => by
-    constructor
-    · intro h
-      obtain ⟨g, hg⟩ := (e.exact (σ x)).mp h
-      exact ⟨g, by simp [hg]⟩
-    · rintro ⟨g, hg⟩
-      show e.p.fn (σ x) = A.zero
-      rw [← hg]; simp only [Equiv.apply_symm_apply]; exact pi0 e g
-
-def transHom (e : AbExt A G) (X : Type) (σ : X ≃ e.E.Carrier) : ExtHom (transExt e X σ) e where
-  hom := ⟨σ, fun x y => by show σ (σ.symm _) = _; simp; rfl⟩
-  comm_i := fun g => by show σ (σ.symm _) = _; simp
-  comm_p := fun _ => rfl
-
-noncomputable def sec (e : AbExt A G) (a : A.Carrier) : e.E.Carrier := Classical.choose (e.p_surj a)
-theorem sec_spec (e : AbExt A G) (a : A.Carrier) : e.p.fn (sec e a) = a :=
-  Classical.choose_spec (e.p_surj a)
-
-theorem coord_ex (e : AbExt A G) (x : e.E.Carrier) : ∃ g, e.i.fn g = x - sec e (e.p.fn x) :=
-  ker_p e _ (by rw [hsub, sec_spec, sub_self])
-
-noncomputable def coord (e : AbExt A G) (x : e.E.Carrier) : G.Carrier := Classical.choose (coord_ex e x)
-theorem coord_spec (e : AbExt A G) (x : e.E.Carrier) : e.i.fn (coord e x) = x - sec e (e.p.fn x) :=
-  Classical.choose_spec (coord_ex e x)
-theorem coord_unique (e : AbExt A G) (x : e.E.Carrier) (g : G.Carrier)
-    (h : e.i.fn g = x - sec e (e.p.fn x)) : coord e x = g :=
-  e.i_inj _ _ (by rw [coord_spec, h])
-
-noncomputable def prodEquiv (e : AbExt A G) : e.E.Carrier ≃ G.Carrier × A.Carrier where
-  toFun x := (coord e x, e.p.fn x)
-  invFun q := e.i.fn q.1 + sec e q.2
-  left_inv x := by simp only [coord_spec]; abel
-  right_inv q := by
-    have hp : e.p.fn (e.i.fn q.1 + sec e q.2) = q.2 := by rw [hadd, pi0, sec_spec, zero_add]
-    refine Prod.ext ?_ hp
-    exact coord_unique e _ _ (by rw [hp]; exact (add_sub_cancel_right _ _).symm)
-
-theorem coord_add_i (e : AbExt A G) (x : e.E.Carrier) (g : G.Carrier) :
-    coord e (x + e.i.fn g) = coord e x + g :=
-  coord_unique e _ _ (by rw [hadd, coord_spec, hadd, pi0, add_zero]; abel)
-
-theorem coord_sub_i (e : AbExt A G) (x : e.E.Carrier) (g : G.Carrier) :
-    coord e (x + -e.i.fn g) = coord e x - g :=
-  coord_unique e _ _ (by rw [hsub, coord_spec, hadd, hneg, pi0, neg_zero, add_zero]; abel)
-
-theorem coord_sec (e : AbExt A G) (a : A.Carrier) : coord e (sec e a) = 0 :=
-  coord_unique e _ _ (by rw [hzero, sec_spec, sub_self])
-
-noncomputable def baerEquiv (e1 e2 : AbExt A G) : Quot (BaerRel e1 e2) ≃ G.Carrier × A.Carrier where
-  toFun := Quot.lift (fun q => (coord e1 q.val.1 + coord e2 q.val.2, e1.p.fn q.val.1)) (by
-    rintro q1 q2 ⟨g, h1, h2⟩
-    simp only [h1, h2]
-    rw [gadd, gadd, gneg, coord_add_i, coord_sub_i, hadd, pi0, add_zero]
-    congr 1; abel)
-  invFun q := Quot.mk _ ⟨(e1.i.fn q.1 + sec e1 q.2, sec e2 q.2), by
-    show e1.p.fn (e1.i.fn q.1 + sec e1 q.2) = e2.p.fn (sec e2 q.2)
-    rw [hadd, pi0, sec_spec, sec_spec, zero_add]⟩
-  left_inv := by
-    intro x
-    induction x using Quot.ind with
-    | mk q =>
-      symm
-      apply Quot.sound
-      refine ⟨coord e2 q.val.2, ?_, ?_⟩
-      · show e1.i.fn (coord e1 q.val.1 + coord e2 q.val.2) + sec e1 (e1.p.fn q.val.1) =
-          q.val.1 + e1.i.fn (coord e2 q.val.2)
-        rw [hadd, coord_spec]; abel
-      · show sec e2 (e1.p.fn q.val.1) = q.val.2 + -e2.i.fn (coord e2 q.val.2)
-        rw [coord_spec, q.property]; abel
-  right_inv := by
-    intro q
-    show (coord e1 (e1.i.fn q.1 + sec e1 q.2) + coord e2 (sec e2 q.2),
-      e1.p.fn (e1.i.fn q.1 + sec e1 q.2)) = q
-    have hp : e1.p.fn (e1.i.fn q.1 + sec e1 q.2) = q.2 := by rw [hadd, pi0, sec_spec, zero_add]
-    rw [coord_sec, add_zero, hp]
-    refine Prod.ext ?_ rfl
-    exact coord_unique e1 _ _ (by rw [hp]; abel)
-
-end ext
-
-end OMA.P_mo_332060
-
-namespace OMA.P_mo_332060
-
-universe u v
-
-theorem grp_of_equiv {α : Type u} {H : Type v} [AddCommGroup H] (σ : α ≃ H) (z : α) :
-    ∃ (add : α → α → α) (neg : α → α), (∀ x y w, add (add x y) w = add x (add y w)) ∧
-      (∀ x y, add x y = add y x) ∧ (∀ x, add z x = x) ∧ (∀ x, add x (neg x) = z) := by
-  let τ : α → H := fun x => σ x - σ z
-  have τinv : ∀ h, τ (σ.symm (h + σ z)) = h := by intro h; simp [τ]
-  have τinj : ∀ x y, τ x = τ y → x = y := by
-    intro x y h; simp only [τ, sub_left_inj] at h; exact σ.injective h
-  refine ⟨fun x y => σ.symm (τ x + τ y + σ z), fun x => σ.symm (-τ x + σ z), ?_, ?_, ?_, ?_⟩
-  · intro x y w; apply τinj; rw [τinv, τinv, τinv, τinv]; abel
-  · intro x y; apply τinj; rw [τinv, τinv]; abel
-  · intro x; apply τinj; rw [τinv]; simp [τ]
-  · intro x; apply τinj; rw [τinv]; simp [τ]
-
-theorem grp_any (α : Type u) (z : α) :
-    ∃ (add : α → α → α) (neg : α → α), (∀ x y w, add (add x y) w = add x (add y w)) ∧
-      (∀ x y, add x y = add y x) ∧ (∀ x, add z x = x) ∧ (∀ x, add x (neg x) = z) := by
-  rcases finite_or_infinite α with hf | hi
-  · haveI : Nonempty α := ⟨z⟩
-    have hn : Nat.card α ≠ 0 := (Nat.card_pos (α := α)).ne'
-    haveI : NeZero (Nat.card α) := ⟨hn⟩
-    exact grp_of_equiv (Finite.equivFin α) z
-  · have h : Cardinal.mk (α →₀ ULift.{u} ℤ) = Cardinal.mk α := by
-      rw [Cardinal.mk_finsupp_of_infinite]
-      exact max_eq_left (Cardinal.mk_le_aleph0.trans (Cardinal.aleph0_le_mk α))
-    obtain ⟨σ⟩ := Cardinal.eq.mp h.symm
-    exact grp_of_equiv σ z
-
-theorem transport {X Y : Type u} (Φ : X → Y) (hi : ∀ x y, Φ x = Φ y → x = y)
-    (hs : ∀ y, ∃ x, Φ x = y) (add : Y → Y → Y) (neg : Y → Y) (z : Y)
-    (h1 : ∀ x y w, add (add x y) w = add x (add y w)) (h2 : ∀ x y, add x y = add y x)
-    (h3 : ∀ x, add z x = x) (h4 : ∀ x, add x (neg x) = z) :
-    ∃ (addP : X → X → X) (zeroP : X) (negP : X → X),
-      (∀ x y w, addP (addP x y) w = addP x (addP y w)) ∧ (∀ x y, addP x y = addP y x) ∧
-      (∀ x, addP zeroP x = x) ∧ (∀ x, addP x (negP x) = zeroP) ∧ Φ zeroP = z ∧
-      (∀ x y, Φ (addP x y) = add (Φ x) (Φ y)) := by
-  let inv := Function.surjInv hs
-  have hinv : ∀ y, Φ (inv y) = y := Function.surjInv_eq hs
-  refine ⟨fun x y => inv (add (Φ x) (Φ y)), inv z, fun x => inv (neg (Φ x)), ?_, ?_, ?_, ?_,
-    hinv z, fun x y => hinv _⟩
-  · intro x y w; apply hi; rw [hinv, hinv, hinv, hinv, h1]
-  · intro x y; apply hi; rw [hinv, hinv, h2]
-  · intro x; apply hi; rw [hinv, hinv, h3]
-  · intro x; apply hi; rw [hinv, hinv, h4, hinv]
-
-section res
-variable {A G : AbGrp} (res : InjResPrefix G)
-
-theorem d0eps (g : G.Carrier) : res.d0.fn (res.eps.fn g) = 0 := (res.exact0 _).mpr ⟨g, rfl⟩
-
-def IsExtE (e : AbExt A G) (φ : AbHom e.E res.I0) : Prop := ∀ g, φ.fn (e.i.fn g) = res.eps.fn g
-
-theorem ext0 (e : AbExt A G) : ∃ φ : AbHom e.E res.I0, IsExtE res e φ :=
-  res.I0_inj G e.E e.i e.i_inj res.eps
-
-theorem d0phi_eq (e : AbExt A G) (φ : AbHom e.E res.I0) (hφ : IsExtE res e φ)
-    (x y : e.E.Carrier) (h : e.p.fn x = e.p.fn y) : res.d0.fn (φ.fn x) = res.d0.fn (φ.fn y) := by
-  obtain ⟨g, hg⟩ := ker_p e (x - y) (by rw [hsub, h, sub_self])
-  have : res.d0.fn (φ.fn (x - y)) = 0 := by rw [← hg, hφ, d0eps]
-  rw [hsub, hsub] at this; exact sub_eq_zero.mp this
-
-noncomputable def coc (e : AbExt A G) (φ : AbHom e.E res.I0) (hφ : IsExtE res e φ) : DerZ1 A res :=
-  ⟨⟨fun a => res.d0.fn (φ.fn (sec e a)), fun a b => by
-    show _ = res.d0.fn (φ.fn (sec e a)) + res.d0.fn (φ.fn (sec e b))
-    rw [← hadd, ← hadd]
-    exact d0phi_eq res e φ hφ _ _ (by rw [hadd, sec_spec, sec_spec, sec_spec] <;> rfl)⟩,
-    fun a => (res.exact1 _).mpr ⟨_, rfl⟩⟩
-
-theorem coc_apply (e : AbExt A G) (φ : AbHom e.E res.I0) (hφ : IsExtE res e φ) (x : e.E.Carrier) :
-    (coc res e φ hφ).val.fn (e.p.fn x) = res.d0.fn (φ.fn x) :=
-  d0phi_eq res e φ hφ _ _ (sec_spec _ _)
-
-theorem diff_eq (e : AbExt A G) (φ ψ : AbHom e.E res.I0) (hφ : IsExtE res e φ) (hψ : IsExtE res e ψ)
-    (x y : e.E.Carrier) (h : e.p.fn x = e.p.fn y) : φ.fn x - ψ.fn x = φ.fn y - ψ.fn y := by
-  obtain ⟨g, hg⟩ := ker_p e (x - y) (by rw [hsub, h, sub_self])
-  have h1 : φ.fn (x - y) = ψ.fn (x - y) := by rw [← hg, hφ, hψ]
-  rw [hsub, hsub] at h1
-  rw [sub_eq_sub_iff_sub_eq_sub, h1]
-
-theorem coc_rel (e : AbExt A G) (φ ψ : AbHom e.E res.I0) (hφ : IsExtE res e φ)
-    (hψ : IsExtE res e ψ) : DerB1Rel A res (coc res e φ hφ) (coc res e ψ hψ) := by
-  refine ⟨⟨fun a => φ.fn (sec e a) - ψ.fn (sec e a), fun a b => ?_⟩, fun a => ?_⟩
-  · show φ.fn (sec e (a + b)) - ψ.fn (sec e (a + b)) = _ + _
-    rw [diff_eq res e φ ψ hφ hψ (sec e (a + b)) (sec e a + sec e b)
-      (by rw [hadd, sec_spec, sec_spec, sec_spec]), hadd, hadd]
-    abel
-  · show res.d0.fn (φ.fn (sec e a)) + -res.d0.fn (ψ.fn (sec e a)) =
-      res.d0.fn (φ.fn (sec e a) - ψ.fn (sec e a))
-    rw [hsub, sub_eq_add_neg]
-
-noncomputable def Theta (e : AbExt A G) : R1Hom A res :=
-  Quot.mk _ (coc res e (Classical.choose (ext0 res e)) (Classical.choose_spec (ext0 res e)))
-
-theorem theta_eq (e : AbExt A G) (φ : AbHom e.E res.I0) (hφ : IsExtE res e φ) :
-    Theta res e = Quot.mk _ (coc res e φ hφ) :=
-  Quot.sound (coc_rel res e _ _ _ _)
-
-theorem theta_resp (e1 e2 : AbExt A G) (ψ : ExtHom e1 e2) : Theta res e1 = Theta res e2 := by
-  let φ2 := Classical.choose (ext0 res e2)
-  have h2 : IsExtE res e2 φ2 := Classical.choose_spec (ext0 res e2)
-  let φ : AbHom e1.E res.I0 := ⟨fun x => φ2.fn (ψ.hom.fn x), fun x y => by
-    rw [ψ.hom.map_add, φ2.map_add]⟩
-  have hφ : IsExtE res e1 φ := fun g => by
-    show φ2.fn (ψ.hom.fn (e1.i.fn g)) = _
-    rw [ψ.comm_i, h2]
-  rw [theta_eq res e1 φ hφ]
-  show _ = Quot.mk _ (coc res e2 φ2 h2)
-  congr 1
-  apply Subtype.ext
-  apply AbHom.ext'
-  intro a
-  exact d0phi_eq res e2 φ2 h2 _ _ (by rw [ψ.comm_p, sec_spec, sec_spec])
-
-noncomputable def ThetaQ : Ext1 A G → R1Hom A res :=
-  Quot.lift (Theta res) (fun e1 e2 ⟨ψ⟩ => theta_resp res e1 e2 ψ)
-
-def pbHom (f1 f2 : DerZ1 A res) (h : AbHom A res.I0)
-    (hh : ∀ a, res.I1.add (f1.val.fn a) (res.I1.neg (f2.val.fn a)) = res.d0.fn (h.fn a)) :
-    ExtHom (pullbackExt res f1) (pullbackExt res f2) where
-  hom := ⟨fun x => ⟨(x.val.1 - h.fn x.val.2, x.val.2), by
-      have := hh x.val.2
-      rw [gadd, gneg] at this
-      show res.d0.fn (x.val.1 - h.fn x.val.2) = f2.val.fn x.val.2
-      rw [hsub, x.property, ← this]; abel⟩, fun x y => by
-      apply Subtype.ext
-      apply Prod.ext
-      · show (x.val.1 + y.val.1) - h.fn (x.val.2 + y.val.2) =
-          (x.val.1 - h.fn x.val.2) + (y.val.1 - h.fn y.val.2)
-        rw [hadd]; abel
-      · rfl⟩
-  comm_i := fun g => by
-    apply Subtype.ext
-    apply Prod.ext
-    · show res.eps.fn g - h.fn A.zero = res.eps.fn g
-      rw [gzero, hzero, sub_zero]
-    · rfl
-  comm_p := fun _ => rfl
-
-def PsiQ : R1Hom A res → Ext1 A G :=
-  Quot.lift (fun f => Quot.mk _ (pullbackExt res f)) (fun f1 f2 ⟨h, hh⟩ =>
-    Quot.sound ⟨pbHom res f1 f2 h hh⟩)
-
-theorem psi_mk (f : DerZ1 A res) : PsiQ res (Quot.mk _ f) = Quot.mk _ (pullbackExt res f) := rfl
-
-theorem theta_psi (x : R1Hom A res) : ThetaQ res (PsiQ res x) = x := by
-  induction x using Quot.ind with
-  | mk f =>
-    rw [psi_mk]
-    show Theta res (pullbackExt res f) = _
-    let φ : AbHom (pullbackExt res f).E res.I0 := ⟨fun x => x.val.1, fun _ _ => rfl⟩
-    have hφ : IsExtE res (pullbackExt res f) φ := fun g => rfl
-    rw [theta_eq res _ φ hφ]
-    congr 1
-    apply Subtype.ext
-    apply AbHom.ext'
-    intro a
-    show res.d0.fn (sec (pullbackExt res f) a).val.1 = f.val.fn a
-    rw [(sec (pullbackExt res f) a).property]
-    congr 1
-    exact sec_spec (pullbackExt res f) a
-
-def toPb (e : AbExt A G) (φ : AbHom e.E res.I0) (hφ : IsExtE res e φ) :
-    ExtHom e (pullbackExt res (coc res e φ hφ)) where
-  hom := ⟨fun x => ⟨(φ.fn x, e.p.fn x), (coc_apply res e φ hφ x).symm⟩, fun x y =>
-    Subtype.ext (Prod.ext (φ.map_add x y) (e.p.map_add x y))⟩
-  comm_i := fun g => Subtype.ext (Prod.ext (hφ g) (pi0 e g))
-  comm_p := fun _ => rfl
-
-theorem psi_theta (e : Ext1 A G) : PsiQ res (ThetaQ res e) = e := by
-  induction e using Quot.ind with
-  | mk e =>
-    show PsiQ res (Theta res e) = _
-    unfold Theta
-    rw [psi_mk]
-    exact (Quot.sound ⟨toPb res e _ _⟩).symm
-
-def splitTo (f : DerZ1 A res) (hf : ∀ a, f.val.fn a = res.I1.zero) :
-    ExtHom (splitExt A G) (pullbackExt res f) where
-  hom := ⟨fun x => ⟨(res.eps.fn x.1, x.2), by rw [d0eps, hf]; rfl⟩, fun x y =>
-    Subtype.ext (Prod.ext (res.eps.map_add _ _) rfl)⟩
-  comm_i := fun _ => rfl
-  comm_p := fun _ => rfl
-
-theorem part2 (addE : Ext1 A G → Ext1 A G → Ext1 A G) :
-    ∃ (addR : R1Hom A res → R1Hom A res → R1Hom A res) (Psi : R1Hom A res → Ext1 A G),
-      (∀ f : DerZ1 A res, Psi (Quot.mk _ f) = Quot.mk _ (pullbackExt res f)) ∧
-      Psi (r1Zero A res) = Quot.mk _ (splitExt A G) ∧
-      (∀ x y : R1Hom A res, Psi (addR x y) = addE (Psi x) (Psi y)) ∧
-      (∀ x y : R1Hom A res, Psi x = Psi y → x = y) ∧
-      (∀ e : Ext1 A G, ∃ x : R1Hom A res, Psi x = e) := by
-  refine ⟨fun x y => ThetaQ res (addE (PsiQ res x) (PsiQ res y)), PsiQ res, psi_mk res, ?_,
-    fun x y => psi_theta res _, ?_, fun e => ⟨ThetaQ res e, psi_theta res e⟩⟩
-  · unfold r1Zero
-    exact (psi_mk res _).trans (Quot.sound ⟨splitTo res _ (fun _ => rfl)⟩).symm
   · intro x y h
-    rw [← theta_psi res x, ← theta_psi res y, h]
+    change hom u.hom x = hom u.hom y at h
+    obtain ⟨g, rfl⟩ := diff e (x := x) (y := y) (by rw [← hp, ← hp y, h])
+    rw [map_add, hi, add_eq_right] at h
+    have hz : g = 0 := f.i_inj _ _ (h.trans (map_zero (hom f.i)).symm)
+    rw [hz, map_zero, zero_add]
+  · intro y
+    obtain ⟨x, hx⟩ := e.p_surj (hom f.p y)
+    obtain ⟨g, hg⟩ := diff f (x := y) (y := hom u.hom x) ((hp x).trans hx).symm
+    exact ⟨hom e.i g + x, by change hom u.hom _ = y; rw [map_add, hi, hg]⟩
 
-end res
+abbrev cl (e : AbExt A G) : Ext1 A G := Quot.mk _ e
 
-section pic
-variable {A G : AbGrp} {R : RigiditySystem A G}
+lemma same (u : ExtHom e f) : cl e = cl f := Quot.sound ⟨u⟩
 
-theorem act_cancel (P : PicZeroObj R) {g h : G.Carrier} {x : P.Carrier}
-    (H : P.act g x = P.act h x) : g = h := by
-  have h1 := congrArg (P.act (-h)) H
-  rw [← P.act_add, ← P.act_add, gadd, gadd, neg_add_cancel] at h1
-  have h2 : P.act (-h + g) x = x := h1.trans (P.act_zero x)
-  exact (neg_add_eq_zero.mp (P.act_free _ _ h2)).symm
+lemma related (h : cl e = cl f) : Nonempty (ExtHom e f) := by
+  let S : Setoid (AbExt A G) := {
+    r := ExtEquiv A G
+    iseqv := {
+      refl := fun _ => ⟨⟨⟨id, fun _ _ => rfl⟩, fun _ => rfl, fun _ => rfl⟩⟩
+      symm := by
+        rintro a b ⟨u⟩
+        let v := AddEquiv.ofBijective (hom u.hom)
+          ⟨fun _ _ h => (five u).1 _ _ h, (five u).2⟩
+        refine ⟨⟨⟨v.symm, map_add v.symm⟩, fun g => ?_, fun x => ?_⟩⟩
+        · exact v.symm_apply_eq.mpr (u.comm_i g).symm
+        · exact (u.comm_p (v.symm x)).symm.trans (congrArg b.p.fn (v.apply_symm_apply x))
+      trans := by
+        rintro a b c ⟨u⟩ ⟨v⟩
+        exact ⟨⟨⟨v.hom.fn ∘ u.hom.fn, fun x y =>
+          (congrArg v.hom.fn (u.hom.map_add x y)).trans (v.hom.map_add _ _)⟩,
+          fun g => (congrArg v.hom.fn (u.comm_i g)).trans (v.comm_i g),
+          fun x => (v.comm_p _).trans (u.comm_p x)⟩⟩
+    }
+  }
+  exact @Quotient.exact _ S e f h
 
-theorem mul_rig_l (P : PicZeroObj R) (x : P.Carrier) : P.mul P.rig x = x := by
-  obtain ⟨u, hu, hux⟩ := P.reg_unit_left
-  have h0 : u A.zero = G.zero := P.act_free _ _ (by
-    have := hux P.rig; rw [P.mul_rig, P.proj_rig] at this; exact this.symm)
-  rw [hux, R.rigid1 u hu h0, P.act_zero]
+abbrev Factor (A G : AbGrp) := A.Carrier → A.Carrier → G.Carrier
 
-theorem mul_rig_r (P : PicZeroObj R) (x : P.Carrier) : P.mul x P.rig = x := by
-  obtain ⟨u, hu, hux⟩ := P.reg_unit_right
-  have h0 : u A.zero = G.zero := P.act_free _ _ (by
-    have := hux P.rig; rw [P.mul_rig, P.proj_rig] at this; exact this.symm)
-  rw [hux, R.rigid1 u hu h0, P.act_zero]
+def Has (e : AbExt A G) (c : Factor A G) : Prop :=
+  ∃ s : A.Carrier → e.E.Carrier, (∀ a, hom e.p (s a) = a) ∧
+    ∀ a b, s a + s b = hom e.i (c a b) + s (a + b)
 
-theorem mul_comm' (P : PicZeroObj R) (x y : P.Carrier) : P.mul x y = P.mul y x := by
-  obtain ⟨c, hc, hcx⟩ := P.reg_comm
-  have h0 : c A.zero A.zero = G.zero := P.act_free _ _ (by
-    have := hcx P.rig P.rig; rw [P.mul_rig, P.proj_rig] at this; exact this.symm)
-  rw [hcx, R.rigid2 c hc h0, P.act_zero]
+lemma factors (e : AbExt A G) : ∃ c, Has e c := by
+  choose s hs using e.p_surj
+  change ∀ a, hom e.p (s a) = a at hs
+  have aux (a b : A.Carrier) := diff e (x := s a + s b) (y := s (a+b))
+    (by rw [map_add, hs, hs, hs])
+  choose c hc using aux
+  exact ⟨c, s, hs, fun a b => (hc a b).symm⟩
 
-theorem mul_assoc' (P : PicZeroObj R) (x y z : P.Carrier) :
-    P.mul (P.mul x y) z = P.mul x (P.mul y z) := by
-  obtain ⟨c, hc, hcx⟩ := P.reg_assoc
-  have h0 : c A.zero A.zero A.zero = G.zero := P.act_free _ _ (by
-    have := hcx P.rig P.rig P.rig; rw [P.mul_rig, P.mul_rig, P.proj_rig] at this; exact this.symm)
-  rw [hcx, R.rigid3 c hc h0, P.act_zero]
+variable {c d : Factor A G}
 
-theorem mul_inv' (P : PicZeroObj R) (x : P.Carrier) : ∃ y, P.mul x y = P.rig := by
-  obtain ⟨y, hy⟩ := P.proj_surj (A.neg (P.proj x))
-  obtain ⟨g, hg⟩ := P.act_trans (P.mul x y) P.rig (by
-    rw [P.proj_mul, hy, P.proj_rig]; exact A.add_neg _)
-  exact ⟨P.act g y, by rw [P.mul_act_right, hg]⟩
+lemma move (u : ExtHom e f) (h : Has e c) : Has f c := by
+  obtain ⟨s, hs, he⟩ := h
+  refine ⟨fun a => hom u.hom (s a), fun a => (u.comm_p _).trans (hs a), fun a b => ?_⟩
+  rw [← map_add, he, map_add, show hom u.hom (hom e.i _) = hom f.i (c a b) from u.comm_i _]
 
-theorem mul_unique (P : PicZeroObj R) (mul' : P.Carrier → P.Carrier → P.Carrier)
-    (hm : ∃ δ : A.Carrier → A.Carrier → G.Carrier, R.IsReg2 δ ∧
-      ∀ x y, mul' x y = P.act (δ (P.proj x) (P.proj y)) (P.mul x y))
-    (h1 : mul' P.rig P.rig = P.rig) : ∀ x y, mul' x y = P.mul x y := by
-  obtain ⟨δ, hδ, hx⟩ := hm
-  have h0 : δ A.zero A.zero = G.zero := P.act_free _ _ (by
-    have := hx P.rig P.rig; rw [h1, P.mul_rig, P.proj_rig] at this; exact this.symm)
+lemma unique (h : Has e c) (h' : Has f c) : cl e = cl f := by
+  obtain ⟨s, hs, he⟩ := h
+  obtain ⟨t, ht, hf⟩ := h'
+  choose r hr using fun x => diff e (x := x) (y := s (hom e.p x)) (hs _).symm
+  let F (x : e.E.Carrier) := hom f.i (r x) + t (hom e.p x)
+  have rule (g : G.Carrier) (a : A.Carrier) :
+      F (hom e.i g + s a) = hom f.i g + t a := by
+    have H := hr (hom e.i g + s a)
+    unfold F
+    rw [map_add, pi0, zero_add, hs] at H ⊢
+    rw [show r (hom e.i g + s a) = g from e.i_inj _ _ (add_right_cancel H)]
+  have sur (x : e.E.Carrier) : ∃ g a, hom e.i g + s a = x := ⟨_, _, hr x⟩
+  let u := AddMonoidHom.mk' F (by
+    intro x y
+    obtain ⟨g, a, rfl⟩ := sur x
+    obtain ⟨j, b, rfl⟩ := sur y
+    rw [rule, rule, add_add_add_comm, he, ← add_assoc, ← map_add, ← map_add, rule,
+      add_add_add_comm (hom f.i g), hf, ← add_assoc, ← map_add, ← map_add])
+  apply same
+  refine ⟨⟨F, map_add u⟩, fun g => ?_, fun x => ?_⟩
+  · have H := rule g 0
+    have H0 := rule 0 0
+    rw [map_zero, zero_add, map_zero, zero_add] at H0
+    change u (hom e.i g + s 0) = _ at H
+    rw [map_add, show u (s 0) = t 0 from H0] at H
+    exact add_right_cancel H
+  · change hom f.p (hom f.i (r x) + t (hom e.p x)) = hom e.p x
+    rw [map_add, pi0, zero_add, ht]
+
+def fiber (e f : AbExt A G) : AddSubgroup (e.E.Carrier × f.E.Carrier) where
+  carrier := {q | hom e.p q.1 = hom f.p q.2}
+  zero_mem' := (map_zero (hom e.p)).trans (map_zero (hom f.p)).symm
+  add_mem' := fun {x y} hx hy => (map_add (hom e.p) x.1 y.1).trans
+    ((congrArg₂ (· + ·) hx hy).trans (map_add (hom f.p) x.2 y.2).symm)
+  neg_mem' := fun {x} hx => (map_neg (hom e.p) x.1).trans
+    ((congrArg Neg.neg hx).trans (map_neg (hom f.p) x.2).symm)
+
+def pair (e f : AbExt A G) (g j : G.Carrier) : fiber e f :=
+  ⟨(hom e.i g, hom f.i j), (pi0 e g).trans (pi0 f j).symm⟩
+
+def anti (e f : AbExt A G) : G.Carrier →+ fiber e f :=
+  AddMonoidHom.mk' (fun g => pair e f g (-g)) (fun g j =>
+    Subtype.ext (Prod.ext (map_add (hom e.i) g j)
+      (show hom f.i (-(g+j)) = hom f.i (-g) + hom f.i (-j) by rw [neg_add, map_add])))
+
+abbrev N (e f : AbExt A G) := (anti e f).range
+
+lemma carrier (e f : AbExt A G) : (fiber e f ⧸ N e f) = Quot (BaerRel e f) := by
+  change Quot ((QuotientAddGroup.leftRel (N e f)).r) = _
+  apply congrArg (@Quot (↥(fiber e f)))
+  funext x y
+  apply propext
+  rw [QuotientAddGroup.leftRel_apply]
+  change (∃ g, anti e f g = -x + y) ↔ _
+  constructor
+  · rintro ⟨g, hg⟩
+    have H := (eq_neg_add_iff_add_eq.mp hg).symm
+    refine ⟨g, congrArg (fun z : fiber e f => z.val.1) H, ?_⟩
+    have h := congrArg (fun z : fiber e f => z.val.2) H
+    change y.val.2 = x.val.2 + hom f.i (-g) at h
+    rw [map_neg] at h
+    exact h
+  · rintro ⟨g, h, h'⟩
+    refine ⟨g, eq_neg_add_iff_add_eq.mpr (Subtype.ext (Prod.ext h.symm ?_))⟩
+    change x.val.2 + hom f.i (-g) = y.val.2
+    rw [map_neg]
+    exact h'.symm
+
+lemma baer (e f : AbExt A G) :
+    ∃ k : AbExt A G, k.E.Carrier = Quot (BaerRel e f) ∧
+      ∀ c d, Has e c → Has f d → Has k (c + d) := by
+  let q := QuotientAddGroup.mk' (N e f)
+  let i : G.Carrier →+ (fiber e f ⧸ N e f) :=
+    AddMonoidHom.mk' (fun g => q (pair e f g 0)) (fun g j => by
+      rw [← map_add]
+      exact congrArg q (Subtype.ext (Prod.ext (map_add (hom e.i) g j)
+        (by change hom f.i 0 = hom f.i 0 + hom f.i 0; rw [map_zero, zero_add]))))
+  have combine (g j : G.Carrier) : q (pair e f g j) = i (g+j) := by
+    have H : q (anti e f j) = 0 := (QuotientAddGroup.eq_zero_iff _).2 ⟨j,rfl⟩
+    rw [← add_zero (q _), ← H, ← map_add]
+    refine congrArg q (show pair e f g j + anti e f j = pair e f (g+j) 0 from
+      Subtype.ext (Prod.ext (map_add (hom e.i) g j).symm ?_))
+    change hom f.i j + hom f.i (-j) = hom f.i 0
+    rw [← map_add, add_neg_cancel]
+  let p : (fiber e f) →+ A.Carrier :=
+    AddMonoidHom.mk' (fun x => hom e.p x.val.1) (fun x y => map_add (hom e.p) _ _)
+  let P := QuotientAddGroup.lift (N e f) p (by
+    rintro _ ⟨g, rfl⟩
+    exact pi0 e g)
+  have inj : Function.Injective i := by
+    apply (injective_iff_map_eq_zero i).2
+    intro g hg
+    obtain ⟨j, hj⟩ := (show pair e f g 0 ∈ N e f from
+      (QuotientAddGroup.eq_zero_iff _).1 hg)
+    have h₁ : j = g := e.i_inj _ _ (congrArg (fun z : fiber e f => z.val.1) hj)
+    have h₂ : -j = 0 := f.i_inj _ _ (congrArg (fun z : fiber e f => z.val.2) hj)
+    exact h₁.symm.trans (neg_eq_zero.mp h₂)
+  obtain ⟨c, s, hs, he⟩ := factors e
+  obtain ⟨d, t, ht, hf⟩ := factors f
+  let k : AbExt A G := {
+    E := pack (fiber e f ⧸ N e f)
+    i := ⟨i, map_add i⟩
+    p := ⟨P, map_add P⟩
+    i_inj := fun _ _ h => inj h
+    p_surj := fun a => ⟨q ⟨(s a, t a), (hs a).trans (ht a).symm⟩, hs a⟩
+    exact := by
+      intro x
+      obtain ⟨y, rfl⟩ := QuotientAddGroup.mk'_surjective (N e f) x
+      constructor
+      · intro h
+        have hy : hom e.p y.val.1 = hom f.p y.val.2 := y.property
+        obtain ⟨g,hg⟩ := (e.exact y.val.1).1 h
+        obtain ⟨j,hj⟩ := (f.exact y.val.2).1 (hy.symm.trans h)
+        exact ⟨g+j, (combine g j).symm.trans (congrArg q (Subtype.ext (Prod.ext hg hj)))⟩
+      · rintro ⟨g, hg⟩
+        exact (congrArg P hg.symm).trans (pi0 e g)
+  }
+  refine ⟨k, carrier e f, ?_⟩
+  rintro a b ⟨u, hu, ha⟩ ⟨v, hv, hb⟩
+  let w (z : A.Carrier) : fiber e f := ⟨(u z,v z), (hu z).trans (hv z).symm⟩
+  refine ⟨fun z => q (w z), hu, fun x y => ?_⟩
+  change q (w x) + q (w y) = i (a x y + b x y) + q (w (x+y))
+  rw [← combine, ← map_add, ← map_add]
+  exact congrArg q (Subtype.ext (Prod.ext (ha x y) (hb x y)))
+
+def sumE (e f : AbExt A G) := (baer e f).choose
+
+lemma plus {e f : AbExt A G} (h : Has e c) (h' : Has f d) : Has (sumE e f) (c+d) :=
+  (baer e f).choose_spec.2 c d h h'
+
+def flipE (e : AbExt A G) : AbExt A G where
+  E := e.E
+  i := ⟨fun g => hom e.i (-g), fun g j => by
+    change hom e.i (-(g+j)) = hom e.i (-g) + hom e.i (-j)
+    rw [neg_add, map_add]⟩
+  p := e.p
+  i_inj := fun _ _ h => neg_injective (e.i_inj _ _ h)
+  p_surj := e.p_surj
+  exact := by
+    intro x
+    rw [e.exact]
+    exact ⟨fun ⟨g,hg⟩ => ⟨-g, by change hom e.i (- -g) = x; rw [neg_neg]; exact hg⟩,
+      fun ⟨g,hg⟩ => ⟨-g,hg⟩⟩
+
+lemma minus (h : Has e c) : Has (flipE e) (-c) := by
+  obtain ⟨s,hs,he⟩ := h
+  refine ⟨s, hs, fun a b => ?_⟩
+  change s a + s b = hom e.i (- -(c a b)) + s (a+b)
+  rw [neg_neg, he]
+
+lemma splitHas (A G : AbGrp) : Has (splitExt A G) 0 := by
+  refine ⟨fun a => (G.zero,a), fun _ => rfl, fun a b => ?_⟩
+  exact Prod.ext rfl (A.zero_add _).symm
+
+def addE (x y : Ext1 A G) := cl (sumE (Quot.out x) (Quot.out y))
+def negE (x : Ext1 A G) := cl (flipE (Quot.out x))
+
+lemma add_mk (e f : AbExt A G) : addE (cl e) (cl f) = cl (sumE e f) := by
+  obtain ⟨c,h⟩ := factors e
+  obtain ⟨d,h'⟩ := factors f
+  apply unique _ (plus h h')
+  exact plus (move (related (Quot.out_eq (cl e)).symm).some h)
+    (move (related (Quot.out_eq (cl f)).symm).some h')
+
+lemma assoc (x y z : Ext1 A G) : addE (addE x y) z = addE x (addE y z) := by
+  obtain ⟨e, rfl⟩ := Quot.exists_rep x
+  obtain ⟨f, rfl⟩ := Quot.exists_rep y
+  obtain ⟨k, rfl⟩ := Quot.exists_rep z
+  obtain ⟨a, ha⟩ := factors e
+  obtain ⟨b, hb⟩ := factors f
+  obtain ⟨c, hc⟩ := factors k
+  change addE (addE (cl e) (cl f)) (cl k) = addE (cl e) (addE (cl f) (cl k))
+  simp only [add_mk]
+  exact unique (plus (plus ha hb) hc) (by rw [add_assoc]; exact plus ha (plus hb hc))
+
+lemma comm (x y : Ext1 A G) : addE x y = addE y x := by
+  obtain ⟨a,ha⟩ := factors (Quot.out x)
+  obtain ⟨b,hb⟩ := factors (Quot.out y)
+  exact unique (plus ha hb) (by rw [add_comm]; exact plus hb ha)
+
+lemma unitE (x : Ext1 A G) : addE (cl (splitExt A G)) x = x := by
+  obtain ⟨e, rfl⟩ := Quot.exists_rep x
+  obtain ⟨a,ha⟩ := factors e
+  change addE _ (cl e) = cl e
+  rw [add_mk]
+  exact unique (plus (splitHas A G) ha) (by rw [zero_add]; exact ha)
+
+lemma invE (x : Ext1 A G) : addE x (negE x) = cl (splitExt A G) := by
+  obtain ⟨a,ha⟩ := factors (Quot.out x)
+  unfold negE
+  conv => lhs; arg 1; rw [← Quot.out_eq x]
+  rw [add_mk]
+  exact unique (plus ha (minus ha)) (by rw [add_neg_cancel]; exact splitHas A G)
+
+lemma descend (e : AbExt A G) (u : e.E.Carrier →+ B.Carrier)
+    (hu : ∀ g, u (hom e.i g) = 0) :
+    ∃ v : AbHom A B, ∀ x, v.fn (e.p.fn x) = u x := by
+  choose s hs using e.p_surj
+  have H (a : A.Carrier) (x : e.E.Carrier) (h : hom e.p x = a) : u (s a) = u x := by
+    obtain ⟨g,hg⟩ := diff e (x := s a) (y := x) ((hs a).trans h.symm)
+    rw [← hg, map_add, hu, zero_add]
+  exact ⟨⟨fun a => u (s a), fun a b => (H (a+b) (s a + s b)
+    ((map_add (hom e.p) _ _).trans (congrArg₂ (· + ·) (hs a) (hs b)))).trans
+      (map_add u _ _)⟩, fun x => H _ x rfl⟩
+
+variable {r : InjResPrefix G} {a b : DerZ1 A r}
+
+def fstH (a : DerZ1 A r) : AbHom (pullbackExt r a).E r.I0 :=
+  ⟨fun x => x.val.1, fun _ _ => rfl⟩
+
+lemma toPB (a : DerZ1 A r) (u : e.E.Carrier →+ r.I0.Carrier)
+    (hi : ∀ g, u (hom e.i g) = hom r.eps g)
+    (hp : ∀ x, hom r.d0 (u x) = hom a.val (hom e.p x)) :
+    cl e = cl (pullbackExt r a) := by
+  apply same
+  exact ⟨⟨fun x => ⟨(u x, hom e.p x), hp x⟩, fun x y =>
+    Subtype.ext (Prod.ext (map_add u _ _) (e.p.map_add _ _))⟩,
+    fun g => Subtype.ext (Prod.ext (hi g) (pi0 e g)), fun _ => rfl⟩
+
+lemma pb_eq (h : DerB1Rel A r a b) :
+    cl (pullbackExt r a) = cl (pullbackExt r b) := by
+  obtain ⟨v,hv⟩ := h
+  let e := pullbackExt r a
+  change ∀ x, hom a.val x - hom b.val x = hom r.d0 (hom v x) at hv
+  refine toPB b (hom (fstH a) - (hom v).comp (hom e.p)) (fun g => ?_) (fun x => ?_)
+  · rw [AddMonoidHom.sub_apply, AddMonoidHom.comp_apply, pi0, map_zero, sub_zero]
+    rfl
+  · have H : hom r.d0 (hom (fstH a) x) = hom a.val (hom e.p x) := x.property
+    rw [AddMonoidHom.sub_apply, AddMonoidHom.comp_apply, map_sub, H, ← hv,
+      sub_sub_cancel]
+
+def psi (r : InjResPrefix G) : R1Hom A r → Ext1 A G :=
+  Quot.lift (fun a => cl (pullbackExt r a)) (fun _ _ h => pb_eq h)
+
+lemma psi_inj (r : InjResPrefix G) : Function.Injective (psi (A := A) r) := by
   intro x y
-  rw [hx, R.rigid2 δ hδ h0, P.act_zero]
+  induction x using Quot.inductionOn with
+  | _ a =>
+    induction y using Quot.inductionOn with
+    | _ b =>
+      intro h
+      obtain ⟨u⟩ := related (e := pullbackExt r a) (f := pullbackExt r b) h
+      let e := pullbackExt r a
+      let v := hom (fstH a) - (hom (fstH b)).comp (hom u.hom)
+      have hi (g) : v (hom e.i g) = 0 := by
+        change r.eps.fn g - (fstH b).fn (u.hom.fn ((pullbackExt r a).i.fn g)) = 0
+        rw [u.comm_i]
+        exact sub_self _
+      obtain ⟨w, hw⟩ := descend (B := r.I0) e v hi
+      apply Quot.sound
+      refine ⟨w, fun t => ?_⟩
+      obtain ⟨z, rfl⟩ := e.p_surj t
+      rw [hw]
+      change hom a.val (e.p.fn z) - hom b.val (e.p.fn z) = hom r.d0
+        (hom (fstH a) z - hom (fstH b) (hom u.hom z))
+      rw [map_sub]
+      exact congrArg₂ (· - ·) z.property.symm
+        ((congrArg b.val.fn (u.comm_p z).symm).trans (u.hom.fn z).property.symm)
 
-theorem iso_mul {P1 P2 : PicZeroObj R} (φ : PicZeroIso P1 P2) (x y : P1.Carrier) :
-    φ.fn (P1.mul x y) = P2.mul (φ.fn x) (φ.fn y) := by
-  obtain ⟨δ, hδ, hx⟩ := φ.reg_mul_diff
-  have h0 : δ A.zero A.zero = G.zero := P2.act_free _ _ (by
-    have := hx P1.rig P1.rig
-    rw [P1.mul_rig, φ.rig_eq, P2.mul_rig, P1.proj_rig] at this; exact this.symm)
-  rw [hx, R.rigid2 δ hδ h0, P2.act_zero]
+lemma psi_surj (r : InjResPrefix G) : Function.Surjective (psi (A := A) r) := by
+  intro x
+  obtain ⟨e, rfl⟩ := Quot.exists_rep x
+  obtain ⟨u,hu⟩ := r.I0_inj _ _ e.i e.i_inj r.eps
+  obtain ⟨v,hv⟩ := descend (B := r.I1) e ((hom r.d0).comp (hom u)) (fun g =>
+    (r.exact0 _).2 ⟨g,(hu g).symm⟩)
+  have hc (z) : r.d1.fn (v.fn z) = r.I2.zero := by
+    obtain ⟨y,rfl⟩ := e.p_surj z
+    exact (r.exact1 _).2 ⟨u.fn y,(hv y).symm⟩
+  let a : DerZ1 A r := ⟨v,hc⟩
+  exact ⟨Quot.mk _ a, (toPB a (hom u) hu (fun z => (hv z).symm)).symm⟩
 
-noncomputable def extOf (P : PicZeroObj R) : AbExt A G where
-  E := {
-    Carrier := P.Carrier
-    zero := P.rig
-    add := P.mul
-    neg := fun x => Classical.choose (mul_inv' P x)
-    add_assoc := mul_assoc' P
-    add_comm := mul_comm' P
-    zero_add := mul_rig_l P
-    add_neg := fun x => Classical.choose_spec (mul_inv' P x) }
-  i := ⟨fun g => P.act g P.rig, fun g h => by
-    show P.act (G.add g h) P.rig = P.mul (P.act g P.rig) (P.act h P.rig)
-    rw [P.mul_act_left, P.mul_act_right, P.mul_rig, P.act_add]⟩
-  p := ⟨P.proj, P.proj_mul⟩
-  i_inj := fun _ _ H => act_cancel P H
+lemma psi_zero (r : InjResPrefix G) :
+    psi r (r1Zero A r) = cl (splitExt A G) := by
+  let a : DerZ1 A r := ⟨AbHom.zero A r.I1, fun _ => map_zero (hom r.d1)⟩
+  let u : (splitExt A G).E.Carrier →+ r.I0.Carrier :=
+    AddMonoidHom.mk' (fun x => hom r.eps x.1) (fun x y => map_add (hom r.eps) x.1 y.1)
+  exact (toPB (e := splitExt A G) a u (fun _ => rfl)
+    (fun x => (r.exact0 _).2 ⟨x.1,rfl⟩)).symm
+
+variable {R : RigiditySystem A G} (P : PicZeroObj R)
+
+lemma oneP (x : P.Carrier) : P.mul P.rig x = x := by
+  obtain ⟨u,hu,H⟩ := P.reg_unit_left
+  have h := P.act_free _ _ ((H P.rig).symm.trans P.mul_rig)
+  rw [P.proj_rig] at h
+  rw [H, R.rigid1 u hu h, P.act_zero]
+
+lemma symP (x y : P.Carrier) : P.mul x y = P.mul y x := by
+  obtain ⟨u,hu,H⟩ := P.reg_comm
+  have h := P.act_free _ _ (H P.rig P.rig).symm
+  rw [P.proj_rig] at h
+  rw [H x y, R.rigid2 u hu h, P.act_zero]
+
+lemma assocP (x y z : P.Carrier) :
+    P.mul (P.mul x y) z = P.mul x (P.mul y z) := by
+  obtain ⟨u,hu,H⟩ := P.reg_assoc
+  have h := H P.rig P.rig P.rig
+  rw [P.proj_rig, P.mul_rig, P.mul_rig] at h
+  rw [H, R.rigid3 u hu (P.act_free _ _ h.symm), P.act_zero]
+
+lemma invP (x : P.Carrier) : ∃ y, P.mul x y = P.rig := by
+  obtain ⟨y,hy⟩ := P.proj_surj (A.neg (P.proj x))
+  obtain ⟨g,hg⟩ := P.act_trans (P.mul x y) P.rig
+    (by rw [P.proj_mul, hy, A.add_neg, P.proj_rig])
+  exact ⟨P.act g y,(P.mul_act_right _ _ _).trans hg⟩
+
+lemma uniqP (m : P.Carrier → P.Carrier → P.Carrier)
+    (h : ∃ u, R.IsReg2 u ∧ ∀ x y, m x y = P.act (u (P.proj x) (P.proj y)) (P.mul x y))
+    (hm : m P.rig P.rig = P.rig) (x y) : m x y = P.mul x y := by
+  obtain ⟨u,hu,H⟩ := h
+  have h0 := H P.rig P.rig
+  rw [hm, P.proj_rig, P.mul_rig] at h0
+  rw [H, R.rigid2 u hu (P.act_free _ _ h0.symm), P.act_zero]
+
+lemma isoP {P Q : PicZeroObj R} (u : PicZeroIso P Q) (x y) :
+    u.fn (P.mul x y) = Q.mul (u.fn x) (u.fn y) := by
+  obtain ⟨v,hv,H⟩ := u.reg_mul_diff
+  have h := H P.rig P.rig
+  rw [P.mul_rig, u.rig_eq, P.proj_rig, Q.mul_rig] at h
+  rw [H, R.rigid2 v hv (Q.act_free _ _ h.symm), Q.act_zero]
+
+def extP : AbExt A G where
+  E := ⟨P.Carrier, P.rig, P.mul, fun x => (invP P x).choose,
+    assocP P, symP P, oneP P, fun x => (invP P x).choose_spec⟩
+  i := ⟨fun g => P.act g P.rig, fun g j => by
+    change P.act (G.add g j) P.rig = P.mul (P.act g P.rig) (P.act j P.rig)
+    rw [P.act_add, P.mul_act_left, oneP]⟩
+  p := ⟨P.proj,P.proj_mul⟩
+  i_inj := by
+    intro g j h
+    change P.act g P.rig = P.act j P.rig at h
+    have H : P.act (g + -j) P.rig = P.rig := by
+      rw [add_comm]
+      change P.act (G.add (G.neg j) g) P.rig = _
+      rw [P.act_add, h, ← P.act_add, G.add_comm, G.add_neg, P.act_zero]
+    exact sub_eq_zero.mp (show g - j = 0 by rw [sub_eq_add_neg]; exact P.act_free _ _ H)
   p_surj := P.proj_surj
-  exact := fun x => ⟨fun h => P.act_trans P.rig x (by rw [P.proj_rig]; exact h.symm),
-    fun ⟨g, hg⟩ => by
-      rw [← hg]; show P.proj (P.act g P.rig) = A.zero; rw [P.proj_act, P.proj_rig]⟩
+  exact := fun x => ⟨fun h => P.act_trans P.rig x (P.proj_rig.trans h.symm),
+    fun ⟨g,hg⟩ => (congrArg P.proj hg.symm).trans ((P.proj_act _ _).trans P.proj_rig)⟩
 
-def isoHom {P1 P2 : PicZeroObj R} (φ : PicZeroIso P1 P2) : ExtHom (extOf P1) (extOf P2) where
-  hom := ⟨φ.fn, iso_mul φ⟩
-  comm_i := fun g => by
-    show φ.fn (P1.act g P1.rig) = P2.act g P2.rig
-    rw [φ.act_eq, φ.rig_eq]
-  comm_p := φ.proj_eq
-
-noncomputable def PhiQ (R : RigiditySystem A G) : PicZero R → Ext1 A G :=
-  Quot.lift (fun P => Quot.mk _ (extOf P)) (fun _ _ ⟨φ⟩ => Quot.sound ⟨isoHom φ⟩)
-
-def picOf (R : RigiditySystem A G) (e : AbExt A G) : PicZeroObj R where
+def torsor (R : RigiditySystem A G) (e : AbExt A G) : PicZeroObj R where
   Carrier := e.E.Carrier
   proj := e.p.fn
-  act g x := e.i.fn g + x
+  act g x := hom e.i g + x
   rig := 0
-  proj_rig := hzero _
-  proj_act g x := by rw [hadd, pi0, zero_add]
-  act_zero x := by rw [gzero, hzero, zero_add]
-  act_add g h x := by rw [gadd, hadd, add_assoc]
+  proj_rig := map_zero (hom e.p)
+  proj_act g x := (map_add (hom e.p) _ _).trans (by rw [pi0,zero_add]; rfl)
+  act_zero x := by change hom e.i 0 + x = x; rw [map_zero, zero_add]
+  act_add g j x := by
+    change hom e.i (g+j) + x = _
+    rw [map_add, add_assoc]
   proj_surj := e.p_surj
-  act_free g x h := i_eq_zero e g (by
-    have := congrArg (· - x) h; simpa using this)
-  act_trans x y h := by
-    obtain ⟨g, hg⟩ := ker_p e (y - x) (by rw [hsub, h, sub_self])
-    exact ⟨g, by rw [hg, sub_add_cancel]⟩
-  mul x y := x + y
-  proj_mul x y := hadd e.p x y
-  mul_rig := add_zero 0
-  mul_act_left g x y := add_assoc _ _ _
-  mul_act_right g x y := add_left_comm _ _ _
-  reg_unit_left := ⟨fun _ => G.zero, R.reg1_zero, fun x => by
-    show 0 + x = e.i.fn G.zero + x; rw [gzero, hzero]⟩
-  reg_unit_right := ⟨fun _ => G.zero, R.reg1_zero, fun x => by
-    show x + 0 = e.i.fn G.zero + x; rw [gzero, hzero, add_zero, zero_add]⟩
-  reg_comm := ⟨fun _ _ => G.zero, R.reg2_zero, fun x y => by
-    show x + y = e.i.fn G.zero + (y + x); rw [gzero, hzero, zero_add, add_comm]⟩
-  reg_assoc := ⟨fun _ _ _ => G.zero, R.reg3_zero, fun x y z => by
-    show x + y + z = e.i.fn G.zero + (x + (y + z)); rw [gzero, hzero, zero_add, add_assoc]⟩
+  act_free g x h := e.i_inj _ _ ((add_eq_right.mp h).trans (map_zero (hom e.i)).symm)
+  act_trans x y h := diff e h.symm
+  mul := (· + ·)
+  proj_mul := e.p.map_add
+  mul_rig := zero_add _
+  mul_act_left _ _ _ := add_assoc _ _ _
+  mul_act_right _ _ _ := add_left_comm _ _ _
+  reg_unit_left := ⟨_,R.reg1_zero,fun x => by
+    change 0 + x = hom e.i 0 + x
+    rw [map_zero]⟩
+  reg_unit_right := ⟨_,R.reg1_zero,fun x => by
+    change x + 0 = hom e.i 0 + x
+    rw [map_zero, zero_add, add_zero]⟩
+  reg_comm := ⟨_,R.reg2_zero,fun x y => by
+    change x + y = hom e.i 0 + (y+x)
+    rw [map_zero, zero_add, add_comm]⟩
+  reg_assoc := ⟨_,R.reg3_zero,fun x y z => by
+    change x + y + z = hom e.i 0 + (x+(y+z))
+    rw [map_zero, zero_add, add_assoc]⟩
 
-def extOfPicOf (R : RigiditySystem A G) (e : AbExt A G) : ExtHom (extOf (picOf R e)) e where
-  hom := ⟨id, fun _ _ => rfl⟩
-  comm_i := fun g => add_zero (e.i.fn g)
-  comm_p := fun _ => rfl
+def phi (R : RigiditySystem A G) : PicZero R → Ext1 A G :=
+  Quot.lift (fun P => cl (extP P)) (by
+    rintro P Q ⟨u⟩
+    exact same ⟨⟨u.fn,isoP u⟩,fun g =>
+      (u.act_eq _ _).trans (congrArg (Q.act g) u.rig_eq),u.proj_eq⟩)
 
-def homIso {P1 P2 : PicZeroObj R} (ψ : ExtHom (extOf P1) (extOf P2)) : PicZeroIso P1 P2 where
-  fn := ψ.hom.fn
-  proj_eq := ψ.comm_p
-  act_eq g x := by
-    have h1 : P1.act g x = P1.mul (P1.act g P1.rig) x := by rw [P1.mul_act_left, mul_rig_l]
-    have h2 : ψ.hom.fn (P1.act g P1.rig) = P2.act g P2.rig := ψ.comm_i g
-    have h3 : ψ.hom.fn (P1.mul (P1.act g P1.rig) x) =
-        P2.mul (ψ.hom.fn (P1.act g P1.rig)) (ψ.hom.fn x) := ψ.hom.map_add _ _
-    rw [h1, h3, h2]
-    exact (P2.mul_act_left g P2.rig _).trans (congrArg (P2.act g) (mul_rig_l P2 _))
-  rig_eq := hzero ψ.hom
-  reg_mul_diff := ⟨fun _ _ => G.zero, R.reg2_zero, fun x y => by
-    rw [P2.act_zero]; exact ψ.hom.map_add x y⟩
+lemma phi_inj (R : RigiditySystem A G) : Function.Injective (phi R) := by
+  intro x y
+  obtain ⟨P,rfl⟩ := Quot.exists_rep x
+  obtain ⟨Q,rfl⟩ := Quot.exists_rep y
+  intro h
+  obtain ⟨u⟩ := related (e := extP P) (f := extP Q) h
+  apply Quot.sound
+  have H (x y) : u.hom.fn (P.mul x y) = Q.mul (u.hom.fn x) (u.hom.fn y) := u.hom.map_add x y
+  have I (g) : u.hom.fn (P.act g P.rig) = Q.act g Q.rig := u.comm_i g
+  refine ⟨⟨u.hom.fn, u.comm_p, fun g x => ?_, map_zero (hom u.hom),
+    ⟨_, R.reg2_zero, fun x y => (H x y).trans (Q.act_zero _).symm⟩⟩⟩
+  have L : P.mul (P.act g P.rig) x = P.act g x := by rw [P.mul_act_left, oneP]
+  rw [← L, H, I]
+  exact (Q.mul_act_left _ _ _).trans (congrArg (Q.act g) (oneP Q _))
 
-theorem phi_inj (R : RigiditySystem A G) (x y : PicZero R) : PhiQ R x = PhiQ R y → x = y := by
-  induction x using Quot.ind with
-  | mk P1 =>
-  induction y using Quot.ind with
-  | mk P2 =>
-    intro h
-    obtain ⟨ψ⟩ := (ext1_eq_iff _ _).mp h
-    exact Quot.sound ⟨homIso ψ⟩
+lemma phi_surj (R : RigiditySystem A G) : Function.Surjective (phi R) := by
+  intro x
+  obtain ⟨e,rfl⟩ := Quot.exists_rep x
+  refine ⟨Quot.mk _ (torsor R e), ?_⟩
+  exact same (e := extP (torsor R e)) (f := e)
+    ⟨⟨id, fun _ _ => rfl⟩, fun g => add_zero (hom e.i g), fun _ => rfl⟩
 
-theorem phi_surj (R : RigiditySystem A G) (e : Ext1 A G) : ∃ x : PicZero R, PhiQ R x = e := by
-  induction e using Quot.ind with
-  | mk e => exact ⟨Quot.mk _ (picOf R e), Quot.sound ⟨extOfPicOf R e⟩⟩
+abbrev M := pack (ZMod 2)
+abbrev Z := pack ℤ
 
-end pic
-
-def ofACG (X : Type) [AddCommGroup X] : AbGrp :=
-  ⟨X, 0, (· + ·), Neg.neg, add_assoc, add_comm, zero_add, add_neg_cancel⟩
-
-def Z2 : AbGrp := ofACG (ZMod 2)
-def ZZ : AbGrp := ofACG ℤ
-def toInt (x : ZZ.Carrier) : ℤ := x
-
-def eZ : AbExt Z2 ZZ where
-  E := ZZ
-  i := ⟨fun (g : ℤ) => (2 * g : ℤ), fun (x y : ℤ) => by
-    show (2 : ℤ) * (x + y) = 2 * x + 2 * y; ring⟩
-  p := ⟨fun (x : ℤ) => ((x : ZMod 2)), fun (x y : ℤ) => by
-    show (((x + y : ℤ)) : ZMod 2) = (x : ZMod 2) + (y : ZMod 2); push_cast; rfl⟩
-  i_inj := fun (x y : ℤ) h => by
-    have h' : (2 : ℤ) * x = 2 * y := h
-    show @Eq ℤ x y
-    omega
-  p_surj := fun (a : ZMod 2) => ZMod.intCast_surjective a
-  exact := fun (x : ℤ) => by
-    show ((x : ZMod 2)) = 0 ↔ ∃ g : ℤ, 2 * g = x
+def exampleE : AbExt M Z where
+  E := Z
+  i := ⟨fun x : ℤ => 2*x, fun x y => mul_add (2 : ℤ) x y⟩
+  p := ⟨fun x : ℤ => (x : ZMod 2), fun (x y : ℤ) => Int.cast_add (R := ZMod 2) x y⟩
+  i_inj := fun (x y : ℤ) h => mul_left_cancel₀ (by decide : (2 : ℤ) ≠ 0) h
+  p_surj := fun a : ZMod 2 => ZMod.intCast_surjective a
+  exact := by
+    intro (x : ℤ)
+    change (x : ZMod 2) = 0 ↔ ∃ g : ℤ, 2*g = x
     rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
-    constructor
-    · rintro ⟨g, hg⟩; exact ⟨g, by push_cast at hg; omega⟩
-    · rintro ⟨g, hg⟩; exact ⟨g, by push_cast; omega⟩
+    exact exists_congr (fun g => eq_comm)
 
-def R0 : RigiditySystem Z2 ZZ where
-  IsReg1 f := ∀ a, f a = ZZ.zero
-  IsReg2 f := ∀ a b, f a b = ZZ.zero
-  IsReg3 f := ∀ a b c, f a b c = ZZ.zero
-  reg1_zero := fun _ => rfl
-  reg2_zero := fun _ _ => rfl
-  reg3_zero := fun _ _ _ => rfl
-  rigid1 := fun _ hf _ => hf
-  rigid2 := fun _ hf _ => hf
-  rigid3 := fun _ hf _ => hf
+lemma twice (x : ZMod 2) : x+x = 0 := by
+  revert x
+  decide
 
-theorem homz (f : AbHom Z2 ZZ) (a : Z2.Carrier) : f.fn a = ZZ.zero := by
-  have key : ∀ b : ZMod 2, b + b = 0 := by decide
-  have h2 : a + a = (0 : Z2.Carrier) := key a
-  have h1 : f.fn (a + a) = f.fn a + f.fn a := hadd f a a
-  rw [h2, hzero] at h1
-  have h3 : toInt (f.fn a) + toInt (f.fn a) = 0 := h1.symm
-  show @Eq ℤ (toInt (f.fn a)) 0
+lemma nohom (u : AbHom M Z) (x : ZMod 2) : u.fn x = Z.zero := by
+  let F : ZMod 2 → ℤ := u.fn
+  have H : F (x + x) = F x + F x := u.map_add x x
+  have J : F 0 = 0 := map_zero (hom u)
+  have T : (x : ZMod 2) + x = 0 := twice x
+  change F x = 0
+  rw [T, J] at H
   omega
 
-theorem notsplit : ¬ ExtEquiv Z2 ZZ eZ (splitExt Z2 ZZ) := by
-  rintro ⟨ψ⟩
-  have h3 : eZ.i.fn (1 : ℤ) = ZZ.add (1 : ℤ) (1 : ℤ) := by
-    show (2 : ℤ) * 1 = 1 + 1; norm_num
-  have h7 := ψ.comm_i (1 : ℤ)
-  rw [h3] at h7
-  have h5 := ψ.hom.map_add (1 : ℤ) (1 : ℤ)
-  have h6 : (splitExt Z2 ZZ).E.add (ψ.hom.fn (1 : ℤ)) (ψ.hom.fn (1 : ℤ)) =
-      (splitExt Z2 ZZ).i.fn (1 : ℤ) := h5.symm.trans h7
-  have h4 : toInt (ψ.hom.fn (1 : ℤ)).1 + toInt (ψ.hom.fn (1 : ℤ)).1 = 1 := congrArg Prod.fst h6
+lemma nonsplit : ¬ ExtEquiv M Z exampleE (splitExt M Z) := by
+  rintro ⟨u⟩
+  let F (z : ℤ) : ℤ := (u.hom.fn z).1
+  have H : F (1+1) = F 1 + F 1 := congrArg Prod.fst (u.hom.map_add (1 : ℤ) (1 : ℤ))
+  have J : F (1+1) = 1 := congrArg Prod.fst (u.comm_i (1 : ℤ))
   omega
 
-end OMA.P_mo_332060
+lemma selfFlip : cl exampleE = cl (flipE exampleE) := by
+  apply same
+  refine ⟨⟨fun z : ℤ => -z, fun (x y : ℤ) => neg_add x y⟩, fun (g : ℤ) => ?_, fun (x : ℤ) => ?_⟩
+  · change -(2*(g : ℤ)) = 2 * (-g)
+    rw [mul_neg]
+  · change ((-(x : ℤ) : ℤ) : ZMod 2) = (x : ℤ)
+    rw [Int.cast_neg]
+    exact neg_eq_of_add_eq_zero_left (twice _)
 
-open OMA.P_mo_332060
+def rigid : RigiditySystem M Z where
+  IsReg1 f := ∀ x, f x = Z.zero
+  IsReg2 f := ∀ x y, f x y = Z.zero
+  IsReg3 f := ∀ x y z, f x y z = Z.zero
+  reg1_zero _ := rfl
+  reg2_zero _ _ := rfl
+  reg3_zero _ _ _ := rfl
+  rigid1 _ h _ := h
+  rigid2 _ h _ := h
+  rigid3 _ h _ := h
+
+lemma doubleE : ExtEquiv M Z (sumE exampleE exampleE) (splitExt M Z) := by
+  obtain ⟨c,h⟩ := factors exampleE
+  have h' := move (related selfFlip.symm).some (minus h)
+  exact related (unique (plus h h') (by rw [add_neg_cancel]; exact splitHas M Z))
+
+end
+end Weil
+
+open Weil
 
 theorem OMA.solution : type_of% @OMA.S_mo_332060.main := by
-  refine ⟨?_, ⟨Z2, ZZ, R0, homz, eZ, picOf R0 eZ, notsplit,
-    ⟨transExt (splitExt Z2 ZZ) _ (baerEquiv eZ eZ), rfl, ⟨transHom _ _ _⟩⟩,
-    ⟨eZ, rfl, ⟨extId eZ⟩⟩⟩⟩
-  intro A G
-  refine ⟨fun e1 e2 φ => sfl e1 e2 φ, ?_⟩
-  obtain ⟨addE, negE, hA, hC, hZ, hN⟩ := grp_any (Ext1 A G) (Quot.mk _ (splitExt A G))
-  refine ⟨addE, negE, ?_, hA, hC, hZ, hN, fun res => part2 res addE, ?_⟩
-  · intro e1 e2
-    obtain ⟨rep, hrep⟩ := Quot.exists_rep (addE (Quot.mk _ e1) (Quot.mk _ e2))
-    refine ⟨transExt rep _ ((baerEquiv e1 e2).trans (prodEquiv rep).symm), rfl, ?_⟩
-    rw [← hrep]
-    exact (Quot.sound ⟨transHom _ _ _⟩).symm
-  · intro R
-    refine ⟨fun P => ⟨mul_rig_l P, mul_rig_r P, mul_comm' P, mul_assoc' P, mul_inv' P,
-      fun mul' hm h1 => mul_unique P mul' hm h1⟩, fun P1 P2 φ => iso_mul φ, ?_⟩
-    obtain ⟨addP, zeroP, negP, h1, h2, h3, h4, h5, h6⟩ :=
-      transport (PhiQ R) (phi_inj R) (phi_surj R) addE negE _ hA hC hZ hN
-    exact ⟨addP, zeroP, negP, PhiQ R, h1, h2, h3, h4, h5, h6, phi_inj R, phi_surj R⟩
+  constructor
+  · intro A G
+    refine ⟨fun _ _ u => five u, addE, negE, fun e f =>
+      ⟨sumE e f, (baer e f).choose_spec.1, add_mk e f⟩,
+      Weil.assoc, Weil.comm, unitE, invE, ?_, ?_⟩
+    · intro r
+      let F : R1Hom A r ≃ Ext1 A G :=
+        Equiv.ofBijective (psi r) ⟨psi_inj r, psi_surj r⟩
+      exact ⟨fun x y => F.symm (addE (F x) (F y)), F, fun _ => rfl, psi_zero r,
+        fun _ _ => F.apply_symm_apply _, fun _ _ h => F.injective h, F.surjective⟩
+    · intro R
+      refine ⟨fun P => ⟨oneP P, fun x => (symP P x _).trans (oneP P x),
+        symP P, assocP P, invP P, uniqP P⟩, fun _ _ u => isoP u, ?_⟩
+      let F := Equiv.ofBijective (phi R) ⟨phi_inj R, phi_surj R⟩
+      refine ⟨fun x y => F.symm (addE (F x) (F y)), F.symm (cl (splitExt A G)),
+        fun x => F.symm (negE (F x)), F, ?_, ?_, ?_, ?_, F.apply_symm_apply _,
+        fun _ _ => F.apply_symm_apply _, fun _ _ h => F.injective h, F.surjective⟩
+      · intro x y z
+        dsimp only
+        rw [F.apply_symm_apply, F.apply_symm_apply, Weil.assoc]
+      · intro x y
+        dsimp only
+        rw [Weil.comm]
+      · intro x
+        dsimp only
+        rw [F.apply_symm_apply, unitE, F.symm_apply_apply]
+      · intro x
+        dsimp only
+        rw [F.apply_symm_apply, invE]
+  · exact ⟨M, Z, rigid, nohom, exampleE, torsor rigid exampleE, nonsplit,
+      ⟨sumE exampleE exampleE, (baer exampleE exampleE).choose_spec.1, doubleE⟩,
+      ⟨exampleE, rfl, ⟨⟨⟨id, fun _ _ => rfl⟩, fun _ => rfl, fun _ => rfl⟩⟩⟩⟩

@@ -671,12 +671,12 @@ def ev(expr, inputs, vars, needs=None, repo="lefttosolve2/open-math-agents"):
     py = re.sub(r"!(?!=)", " not ", e[3:-2].strip().replace("&&", " and ").replace("||", " or "))
     names = set(re.findall(r"[A-Za-z_][A-Za-z_.]*", re.sub(r"'[^']*'", "", py)))
     OTHER = {"inputs.pr": "P", "inputs.dry_run": "D", "inputs.credit_only": "C", "inputs.site_release": "R"}
-    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "github.repository", "fromJSON", "format", "toJSON"} | set(OTHER), names
-    py = py.replace("github.repository", "G").replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "vars.SITE_ACCEPT_MIRROR", "github.repository", "fromJSON", "format", "toJSON"} | set(OTHER), names
+    py = py.replace("github.repository", "G").replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S").replace("vars.SITE_ACCEPT_MIRROR", "M")
     for k, v in OTHER.items():
         py = py.replace(k, v)
     fmt = lambda f, *a: re.sub(r"\{(\d+)\}", lambda m: str(a[int(m.group(1))]), f)
-    return eval(py, {"G": repo, "I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""),
+    return eval(py, {"G": repo, "I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""), "M": vars.get("SITE_ACCEPT_MIRROR", ""),
                      "fromJSON": json.loads, "toJSON": json.dumps, "format": fmt,
                      **{v: inputs.get(k.split(".")[1], "") for k, v in OTHER.items()}})
 on = {"SITE_LANE_SPLIT": "1", "RENTED_RUNNER_LABEL": "lts-rented"}
@@ -685,9 +685,9 @@ for inp, var, split in (({"lane": "site-0"}, on, True), ({}, on, False), ({"lane
                         ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "1"}, False), ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "true", "RENTED_RUNNER_LABEL": "x"}, False),
                         ({"lane": "site-0"}, {}, False)):
     assert bool(ev(J["batch"]["if"], inp, var)) is (not split) and bool(ev(J["site_claim"]["if"], inp, var)) is split, (inp, var)
-    for j in ("batch", "site_claim", "gate"):   # (a fork: none of them, tests/test_workflow_repository_guard.py)
+    for j in ("batch", "site_claim", "gate", "accept_mirror"):   # (a fork: none of them, tests/test_workflow_repository_guard.py)
         assert not ev(J[j]["if"], inp, var, repo="someone/open-math-agents"), (j, inp, var)
-assert set(J) == {"batch", "setup_retry", "lane_failed", "site_claim", "site_renew", "site_land", "site_final", "gate"}, set(J)
+assert set(J) == {"batch", "setup_retry", "lane_failed", "site_claim", "site_renew", "site_land", "site_final", "gate", "accept_mirror"}, set(J)   # (accept_mirror: tests/test_accept_mirror.sh)
 # (22 Dec) the loop's one restart after a failed setup: never a lane's run, hosted, no secret, may only start a workflow
 sr = J["setup_retry"]
 assert sr["needs"] == "batch" and "!inputs.lane" in sr["if"] and "inputs.after_failure != '1'" in sr["if"], sr["if"]

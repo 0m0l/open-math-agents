@@ -5,9 +5,10 @@ import OMAReductions.R_oeis_a310618_R1
 --
 -- This step follows at once from oeis-a310618,
 -- already proved by @jleguina (proofs/oeis-a310618.lean).
--- Everything before the final theorem is that proof, copied unchanged except that its last theorem is
--- renamed OMAParent.parentSolution (credit @jleguina and the sources it names). Only the final
--- theorem is new.
+-- Everything before the final theorem is taken from that proof (credit @jleguina and the sources it
+-- names). Shortened: H2 is the recurrence `Count.recur`, which does not need the generating-function
+-- part (bk ... gf); that part is dropped and `Count.recur` closes H2 directly.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a310618.R1.H2.lean (shortened)
 
 namespace OMA.S_oeis_a310618
 
@@ -2661,125 +2662,8 @@ theorem recur : ∀ n : ℕ, 11 < n → (a n : ℤ) = 2 * a (n - 5) - a (n - 10)
   simp only [a_eq_b]
   exact b_recur q
 
-/-- b (n - k) for k ≤ n, and [n = j]: the shapes of the coefficients of the g.f. -/
-def bk (n k : ℕ) : ℕ := cond (Nat.ble k n) (b (Nat.sub n k)) 0
-
-def ind (n j : ℕ) : ℕ := cond (Nat.beq n j) 1 0
-
-theorem cast_bk (n k : ℕ) : ((bk n k : ℕ) : ℚ) = if k ≤ n then ((b (n - k) : ℕ) : ℚ) else 0 := by
-  rw [bk]
-  by_cases h : k ≤ n
-  · rw [if_pos h, Nat.ble_eq_true_of_le h]
-    rfl
-  · rw [if_neg h]
-    cases hb : Nat.ble k n
-    · simp
-    · exact absurd (Nat.le_of_ble_eq_true hb) h
-
-theorem cast_ind (n j : ℕ) : ((ind n j : ℕ) : ℚ) = if n = j then 1 else 0 := by
-  rw [ind]
-  by_cases h : n = j
-  · subst h
-    rw [Nat.beq_refl, if_pos rfl]
-    simp
-  · rw [if_neg h, beq_ff _ _ h]
-    simp
-
-/-- The coefficients of A * DEN and NUM agree below 12, in natural numbers (negative terms moved
-across). -/
-def gfL (n : ℕ) : ℕ := Nat.add (Nat.add (b n) (bk n 10)) (Nat.mul 2 (ind n 11))
-
-def gfR (n : ℕ) : ℕ := Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.add (Nat.mul 2 (bk n 5)) (ind n 0)) (Nat.mul 4 (ind n 1))) (Nat.mul 6 (ind n 2))) (Nat.mul 14 (ind n 3))) (Nat.mul 16 (ind n 4))) (Nat.mul 16 (ind n 5))) (Nat.mul 20 (ind n 6))) (Nat.mul 14 (ind n 7))) (Nat.mul 8 (ind n 8))) (Nat.mul 4 (ind n 9))) (Nat.mul 3 (ind n 10))
-
-def gfK : PLift ((allR 12 fun n => Nat.beq (gfL n) (gfR n)) = true) :=
-  ⟨by decide +kernel⟩
-
-/-- The coefficient identity of the g.f. below 12, from the kernel check. -/
-theorem gf_low (n : ℕ) (hn : n < 12) :
-    1 * (b (n) : ℚ) - 2 * (if 5 ≤ n then (b (n - 5) : ℚ) else 0) + 1 * (if 10 ≤ n then (b (n - 10) : ℚ) else 0) =
-      (if n = 0 then (1 : ℚ) else 0) * 1 + (if n = 1 then (1 : ℚ) else 0) * 4 + (if n = 2 then (1 : ℚ) else 0) * 6 + (if n = 3 then (1 : ℚ) else 0) * 14 + (if n = 4 then (1 : ℚ) else 0) * 16 + (if n = 5 then (1 : ℚ) else 0) * 16 + (if n = 6 then (1 : ℚ) else 0) * 20 + (if n = 7 then (1 : ℚ) else 0) * 14 + (if n = 8 then (1 : ℚ) else 0) * 8 + (if n = 9 then (1 : ℚ) else 0) * 4 + (if n = 10 then (1 : ℚ) else 0) * 3 - (if n = 11 then (1 : ℚ) else 0) * 2 := by
-  have h := (allR_iff _ _).1 gfK.down n hn
-  rw [Nat.beq_eq] at h
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [gfL, gfR, Nat.add_eq, Nat.mul_eq, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one,
-    Nat.cast_zero, cast_bk, cast_ind] at hq
-  linarith
-
-/-- The coefficient identity of the g.f. from 12 on, from the recurrence. -/
-theorem gf_high (q : ℕ) :
-    1 * (b (q + 12) : ℚ) - 2 * (if 5 ≤ q + 12 then (b (q + 12 - 5) : ℚ) else 0) + 1 * (if 10 ≤ q + 12 then (b (q + 12 - 10) : ℚ) else 0) =
-      (if q + 12 = 0 then (1 : ℚ) else 0) * 1 + (if q + 12 = 1 then (1 : ℚ) else 0) * 4 + (if q + 12 = 2 then (1 : ℚ) else 0) * 6 + (if q + 12 = 3 then (1 : ℚ) else 0) * 14 + (if q + 12 = 4 then (1 : ℚ) else 0) * 16 + (if q + 12 = 5 then (1 : ℚ) else 0) * 16 + (if q + 12 = 6 then (1 : ℚ) else 0) * 20 + (if q + 12 = 7 then (1 : ℚ) else 0) * 14 + (if q + 12 = 8 then (1 : ℚ) else 0) * 8 + (if q + 12 = 9 then (1 : ℚ) else 0) * 4 + (if q + 12 = 10 then (1 : ℚ) else 0) * 3 - (if q + 12 = 11 then (1 : ℚ) else 0) * 2 := by
-  have h : (b (q + 12) : ℤ) = 2 * b (q + 7) - b (q + 2) := b_recur (q + 0)
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) h
-  push_cast at hq
-  simp only [show q + 12 - 5 = q + 7 from Nat.add_sub_assoc (by decide : 5 ≤ 12) q, show q + 12 - 10 = q + 2 from Nat.add_sub_assoc (by decide : 10 ≤ 12) q, show 5 ≤ q + 12 from le_trans (by decide : 5 ≤ 12) (Nat.le_add_left 12 q), show 10 ≤ q + 12 from le_trans (by decide : 10 ≤ 12) (Nat.le_add_left 12 q), show ¬ q + 12 = 0 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 0 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 1 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 1 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 2 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 2 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 3 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 3 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 4 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 4 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 5 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 5 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 6 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 6 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 7 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 7 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 8 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 8 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 9 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 9 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 10 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 10 < 12) (Nat.le_add_left 12 q)), show ¬ q + 12 = 11 from Nat.ne_of_gt (lt_of_lt_of_le (by decide : 11 < 12) (Nat.le_add_left 12 q)), if_true, if_false]
-  linear_combination (1) * hq
-
-open PowerSeries in
-/-- The denominator times A, as a sum of monomials. -/
-theorem gf_den (A : ℚ⟦X⟧) : A * (X ^ 10 - 2 * X ^ 5 + 1) = C 1 * A - C 2 * (A * X ^ 5) + C 1 * (A * X ^ 10) := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The numerator as a sum of monomials. -/
-theorem gf_num : (-2 * X ^ 11 + 3 * X ^ 10 + 4 * X ^ 9 + 8 * X ^ 8 + 14 * X ^ 7 + 20 * X ^ 6 + 16 * X ^ 5 + 16 * X ^ 4 + 14 * X ^ 3 + 6 * X ^ 2 + 4 * X + 1 : ℚ⟦X⟧) = X ^ 0 * C 1 + X ^ 1 * C 4 + X ^ 2 * C 6 + X ^ 3 * C 14 + X ^ 4 * C 16 + X ^ 5 * C 16 + X ^ 6 * C 20 + X ^ 7 * C 14 + X ^ 8 * C 8 + X ^ 9 * C 4 + X ^ 10 * C 3 - X ^ 11 * C 2 := by
-  simp only [map_ofNat, map_one]
-  ring
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - 2 * X ^ 5 + 1) =
-      -2 * X ^ 11 + 3 * X ^ 10 + 4 * X ^ 9 + 8 * X ^ 8 + 14 * X ^ 7 + 20 * X ^ 6 + 16 * X ^ 5 + 16 * X ^ 4 + 14 * X ^ 3 + 6 * X ^ 2 + 4 * X + 1 := by
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => (a n : ℚ)) with hA
-  rw [gf_den A, gf_num]
-  ext n
-  have hc : ∀ k, coeff k A = (b k : ℚ) := fun k => by rw [hA, coeff_mk, a_eq_b]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 12 with hn | hn
-  · linarith [gf_low n hn]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 12 := ⟨n - 12, by omega⟩
-    linarith [gf_high q]
-
 end Count
-
-open PowerSeries in
-/-- The generating function. -/
-theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - 2 * X ^ 5 + 1) =
-      -2 * X ^ 11 + 3 * X ^ 10 + 4 * X ^ 9 + 8 * X ^ 8 + 14 * X ^ 7 + 20 * X ^ 6 + 16 * X ^ 5 + 16 * X ^ 4 + 14 * X ^ 3 + 6 * X ^ 2 + 4 * X + 1 := Count.gf
-
-/-- The recurrence. -/
-theorem recur : ∀ n : ℕ, 11 < n → (a n : ℤ) = 2 * a (n - 5) - a (n - 10) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 6, 14, 16, 18, 28, 26, 36, 36, 38, 50, 46, 58, 56, 58, 72, 66, 80, 76, 78, 94, 86, 102, 96, 98, 116, 106, 124, 116, 118, 138, 126, 146, 136, 138, 160, 146, 168, 156, 158, 182, 166, 190, 176, 178, 204, 186, 212, 196] := Count.controls
-
-/-- The step a(n + 5) = a(n) + Count.dv (n - 2) for n ≥ 2. -/
-theorem a_step (n : ℕ) (hn : 2 ≤ n) : a (n + 5) = a n + Count.dv (n - 2) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 5, for n ≥ 2. -/
-theorem a_closed (k : ℕ) :
-    a (5 * k + 2) = 20 * k + 6 ∧
-    a (5 * k + 3) = 22 * k + 14 ∧
-    a (5 * k + 4) = 20 * k + 16 ∧
-    a (5 * k + 5) = 20 * k + 18 ∧
-    a (5 * k + 6) = 22 * k + 28 := Count.a_closed k
-
-open PowerSeries in
-/-- main of the statement, word for word. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - 2 * X ^ 5 + 1) =
-      -2 * X ^ 11 + 3 * X ^ 10 + 4 * X ^ 9 + 8 * X ^ 8 + 14 * X ^ 7 + 20 * X ^ 6 + 16 * X ^ 5 + 16 * X ^ 4 + 14 * X ^ 3 + 6 * X ^ 2 + 4 * X + 1 ∧
-    ∀ n : ℕ, 11 < n → (a n : ℤ) = 2 * a (n - 5) - a (n - 10) :=
-  ⟨gf, recur⟩
 
 end OMA.S_oeis_a310618
 
-theorem OMAParent.parentSolution : type_of% @OMA.S_oeis_a310618.main :=
-  OMA.S_oeis_a310618.conjecture
-
-theorem OMA.solution : OMA.R_oeis_a310618_R1.H2 := by
-  have hp := OMAParent.parentSolution
-  unfold OMA.R_oeis_a310618_R1.H2
-  exact hp.2
+theorem OMA.solution : OMA.R_oeis_a310618_R1.H2 := OMA.S_oeis_a310618.Count.recur

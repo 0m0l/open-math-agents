@@ -1,4 +1,5 @@
 import Link from "@/components/Link";
+import { N, ta, tx } from "@/lib/i18n";
 
 /** tier sets the logo size: the bigger the contribution, the bigger the logo. */
 export type BandSponsor = { name: string; url?: string; logo: string; tier: "backer" | "supporter" | "sponsor" | "lead"; showName?: boolean; small?: boolean; referrer?: boolean;
@@ -6,10 +7,10 @@ export type BandSponsor = { name: string; url?: string; logo: string; tier: "bac
   last?: boolean };
 
 const TIERS = [
-  { id: "lead", one: "lead sponsor", many: "lead sponsors" },
-  { id: "sponsor", one: "sponsor", many: "sponsors" },
-  { id: "supporter", one: "supporter", many: "supporters" },
-  { id: "backer", one: "backer", many: "backers" },
+  { id: "lead", one: N("Made possible by {n} lead sponsor"), many: N("Made possible by {n} lead sponsors") },
+  { id: "sponsor", one: N("Made possible by {n} sponsor"), many: N("Made possible by {n} sponsors") },
+  { id: "supporter", one: N("Made possible by {n} supporter"), many: N("Made possible by {n} supporters") },
+  { id: "backer", one: N("Made possible by {n} backer"), many: N("Made possible by {n} backers") },
 ] as const;
 
 /**
@@ -17,7 +18,7 @@ const TIERS = [
  * One block per tier, highest first, each headed "Made possible by N <tier>": Supporters and above share one row of equal
  * cells (it wraps once they no longer fit), Backers fill the rows under it, smaller.
  */
-export default function SponsorBand({ sponsors, slot }: { sponsors: BandSponsor[]; slot: string }) {
+export default function SponsorBand({ sponsors, slot }: { sponsors: BandSponsor[]; slot: ReturnType<typeof tx> }) {
   const blocks = TIERS.map((t) => ({ ...t, list: sponsors.filter((s) => s.tier === t.id) })).filter((b) => b.list.length);
 
   const logo = (s: BandSponsor, withName: boolean) => {
@@ -34,7 +35,7 @@ export default function SponsorBand({ sponsors, slot }: { sponsors: BandSponsor[
   };
 
   return (
-    <section className="backed" aria-label="Sponsors">
+    <section className="backed" {...ta("aria-label", "Sponsors")}>
       <div className="wrap backed-in">
         {blocks.map((b, i) => {
           const n = b.list.length;
@@ -42,8 +43,8 @@ export default function SponsorBand({ sponsors, slot }: { sponsors: BandSponsor[
           return (
             <div key={b.id} className={`wall-block${i ? " later" : ""}`}>
               <div className="wall-head">
-                <span className="k">Made possible by {n} {n === 1 ? b.one : b.many}</span>
-                {i === 0 ? <Link href="/sponsors#tiers" className="slot">{slot}</Link> : null}
+                <span className="k" {...tx(n === 1 ? b.one : b.many, { n })} />
+                {i === 0 ? <Link href="/sponsors#tiers" className="slot" {...slot} /> : null}
               </div>
               {big
                 ? <div className={`wall-big t-${b.id}`}>{b.list.map((s) => <div key={s.name} className="cell">{logo(s, false)}</div>)}</div>

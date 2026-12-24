@@ -1,244 +1,171 @@
 import OMAStatements.S_mo_359256
 
-namespace OMA.S_mo_359256.Solution
+open OMA.S_mo_359256
 
-section LieHelpers
+namespace OMA.P_mo_359256
 
+section
 variable {R T A V : Type*} [CommRing R]
   [LieRing T] [LieAlgebra R T] [LieRing A] [LieAlgebra R A]
-  [LieRing V] [LieAlgebra R V]
+  [LieRing V] [LieAlgebra R V] (S : AtiyahSequence R T A V)
 
-private theorem inclusion_curvature
-    (S : AtiyahSequence R T A V) (s : Connection S) (x y : T) :
-    S.ι (curvature S s x y) = ⁅s.1 x, s.1 y⁆ - s.1 ⁅x, y⁆ :=
-  Classical.choose_spec ((S.exact _).mp (by
-    rw [map_sub, S.π.map_lie, s.2 x, s.2 y, s.2 ⁅x, y⁆, sub_self]))
-
-private theorem inclusion_covariantDeriv
-    (S : AtiyahSequence R T A V) (s : Connection S) (x : T) (v : V) :
-    S.ι (covariantDeriv S s x v) = ⁅s.1 x, S.ι v⁆ :=
-  Classical.choose_spec ((S.exact _).mp (by
-    have h : S.π (S.ι v) = 0 := (S.exact _).mpr ⟨v, rfl⟩
-    rw [S.π.map_lie, h, lie_zero]))
-
-private theorem addForm_bijective (S : AtiyahSequence R T A V) (s₀ : Connection S) :
-    Function.Bijective (addForm S s₀) := by
+theorem ibij (s : Connection S) : Function.Bijective (addForm S s) := by
+  classical
   constructor
   · intro P Q h
-    apply LinearMap.ext
-    intro x
+    ext x
     apply S.ι_injective
-    have hx := congrArg (fun s : Connection S => s.1 x) h
-    change s₀.1 x + S.ι (P x) = s₀.1 x + S.ι (Q x) at hx
-    exact add_left_cancel hx
-  · intro s
-    let d := s.1 - s₀.1
-    have hex (x : T) : ∃ v : V, S.ι v = d x :=
-      (S.exact _).mp (by
-        change S.π (s.1 x - s₀.1 x) = 0
-        rw [map_sub, s.2 x, s₀.2 x, sub_self])
-    let p (x : T) : V := Classical.choose (hex x)
-    have hp (x : T) : S.ι (p x) = d x := Classical.choose_spec (hex x)
+    exact add_left_cancel (congrArg (fun t : Connection S => t.1 x) h)
+  · intro t
+    have hex (x : T) : ∃ v, S.ι v = t.1 x - s.1 x :=
+      (S.exact _).mp (by rw [map_sub, t.2, s.2, sub_self])
+    let w (x : T) := Classical.choose (hex x)
+    have hv (x : T) : S.ι (w x) = t.1 x - s.1 x := Classical.choose_spec (hex x)
     let P : T →ₗ[R] V :=
-      { toFun := p
-        map_add' := fun x y => by
-          apply S.ι_injective
-          rw [map_add, hp, hp, hp, map_add]
-        map_smul' := fun r x => by
-          apply S.ι_injective
-          rw [RingHom.id_apply, map_smul, hp, hp, map_smul] }
+      { toFun := w
+        map_add' := fun x y => S.ι_injective (by
+          change S.ι (w (x + y)) = S.ι (w x + w y)
+          simp only [map_add, hv]
+          abel)
+        map_smul' := fun r x => S.ι_injective (by
+          change S.ι (w (r • x)) = S.ι.toLinearMap (r • w x)
+          rw [map_smul]
+          change S.ι (w (r • x)) = r • S.ι (w x)
+          simp only [hv, map_smul, smul_sub]) }
     refine ⟨P, Subtype.ext (LinearMap.ext fun x => ?_)⟩
-    change s₀.1 x + S.ι (p x) = s.1 x
-    rw [hp]
-    change s₀.1 x + (s.1 x - s₀.1 x) = s.1 x
+    change s.1 x + S.ι (w x) = t.1 x
+    rw [hv]
     abel
 
-private theorem integrable_iff_curvature (S : AtiyahSequence R T A V) (s : Connection S) :
+theorem icurv (s : Connection S) (x y : T) :
+    S.ι (curvature S s x y) = ⁅s.1 x, s.1 y⁆ - s.1 ⁅x, y⁆ := by
+  exact Classical.choose_spec ((S.exact (⁅s.1 x, s.1 y⁆ - s.1 ⁅x, y⁆)).mp (by
+    rw [map_sub, S.π.map_lie, s.2 x, s.2 y, s.2 ⁅x, y⁆, sub_self]))
+
+theorem ideriv (s : Connection S) (x : T) (v : V) :
+    S.ι (covariantDeriv S s x v) = ⁅s.1 x, S.ι v⁆ := by
+  exact Classical.choose_spec ((S.exact ⁅s.1 x, S.ι v⁆).mp (by
+    have h0 := (S.exact (S.ι v)).mpr ⟨v, rfl⟩
+    rw [S.π.map_lie, h0, lie_zero]))
+
+theorem iflat (s : Connection S) :
     IsIntegrable S s ↔ ∀ x y : T, curvature S s x y = 0 := by
   constructor
   · intro h x y
     apply S.ι_injective
-    rw [inclusion_curvature, map_zero, sub_eq_zero]
-    exact h x y
+    rw [icurv, map_zero, h x y, sub_self]
   · intro h x y
-    apply sub_eq_zero.mp
-    rw [← inclusion_curvature S s x y, h x y, map_zero]
+    have he := icurv S s x y
+    rw [h, map_zero] at he
+    exact sub_eq_zero.mp he.symm
 
-private theorem curvature_addForm
-    (S : AtiyahSequence R T A V) (s₀ : Connection S) (hs₀ : IsIntegrable S s₀)
-    (P : T →ₗ[R] V) (x y : T) :
-    curvature S (addForm S s₀ P) x y =
-      covariantDeriv S s₀ x (P y) - covariantDeriv S s₀ y (P x) -
-        P ⁅x, y⁆ + ⁅P x, P y⁆ := by
+theorem ishift (s : Connection S) (h : IsIntegrable S s) (P : T →ₗ[R] V) (x y : T) :
+    curvature S (addForm S s P) x y =
+      covariantDeriv S s x (P y) - covariantDeriv S s y (P x) - P ⁅x, y⁆ + ⁅P x, P y⁆ := by
   apply S.ι_injective
-  rw [inclusion_curvature]
-  simp only [map_add, map_sub, inclusion_covariantDeriv, S.ι.map_lie]
-  change ⁅s₀.1 x + S.ι (P x), s₀.1 y + S.ι (P y)⁆ -
-      (s₀.1 ⁅x, y⁆ + S.ι (P ⁅x, y⁆)) =
-    ⁅s₀.1 x, S.ι (P y)⁆ - ⁅s₀.1 y, S.ι (P x)⁆ - S.ι (P ⁅x, y⁆) +
-      ⁅S.ι (P x), S.ι (P y)⁆
-  simp only [add_lie, lie_add, hs₀ x y]
-  rw [← lie_skew (S.ι (P x)) (s₀.1 y)]
+  rw [icurv, map_add, map_sub, map_sub, ideriv, ideriv, S.ι.map_lie]
+  change ⁅s.1 x + S.ι (P x), s.1 y + S.ι (P y)⁆ -
+    (s.1 ⁅x, y⁆ + S.ι (P ⁅x, y⁆)) = _
+  simp only [add_lie, lie_add, h x y]
+  rw [← lie_skew (S.ι (P x)) (s.1 y)]
   abel
 
-private theorem integrable_pullback
-    (S : AtiyahSequence R T A V) (φ : GaugeAut S) (s : Connection S) :
+theorem igauge (φ : GaugeAut S) (s : Connection S) :
     IsIntegrable S (pullbackConnection φ s) ↔ IsIntegrable S s := by
-  have hp (x y : T) :
-      ⁅(pullbackConnection φ s).1 x, (pullbackConnection φ s).1 y⁆ =
-          (pullbackConnection φ s).1 ⁅x, y⁆ ↔
-        ⁅s.1 x, s.1 y⁆ = s.1 ⁅x, y⁆ := by
-    change ⁅φ.toEquiv.symm (s.1 x), φ.toEquiv.symm (s.1 y)⁆ =
-      φ.toEquiv.symm (s.1 ⁅x, y⁆) ↔ _
-    rw [← LieEquiv.map_lie]
-    exact φ.toEquiv.symm.injective.eq_iff
-  exact ⟨fun h x y => (hp x y).mp (h x y), fun h x y => (hp x y).mpr (h x y)⟩
+  change (∀ x y : T, ⁅φ.toEquiv.symm (s.1 x), φ.toEquiv.symm (s.1 y)⁆ =
+    φ.toEquiv.symm (s.1 ⁅x, y⁆)) ↔ _
+  simp only [← LieEquiv.map_lie]
+  exact ⟨fun h x y => φ.toEquiv.symm.injective (h x y),
+    fun h x y => congrArg φ.toEquiv.symm (h x y)⟩
+end
 
-private theorem trivial_classification (D : LieDerivationAction R T V) :
-    ∃ e : (T →ₗ[R] V) ≃ Connection (trivialAtiyahSequence D),
-      ∀ (P : T →ₗ[R] V),
-        (∀ x : T, (e P).1 x = (x, P x)) ∧
-        (IsIntegrable (trivialAtiyahSequence D) (e P) ↔
-          ∀ x y : T,
-            D.act x (P y) - D.act y (P x) - P ⁅x, y⁆ + ⁅P x, P y⁆ = 0) := by
-  let s₀ : Connection (trivialAtiyahSequence D) :=
-    ⟨{ toFun := fun x => (x, (0 : V))
-       map_add' := fun _ _ => Prod.ext rfl (add_zero 0).symm
-       map_smul' := fun r _ => Prod.ext rfl (smul_zero r).symm },
-     fun _ => rfl⟩
-  let e := Equiv.ofBijective _ (addForm_bijective (trivialAtiyahSequence D) s₀)
-  have he (P : T →ₗ[R] V) (x : T) : (e P).1 x = (x, P x) := by
-    change ((x + 0, (0 : V) + P x) : T × V) = (x, P x)
-    rw [add_zero, zero_add]
-  refine ⟨e, fun P => ⟨he P, ?_⟩⟩
-  have hpoint (x y : T) :
-      ⁅(e P).1 x, (e P).1 y⁆ = (e P).1 ⁅x, y⁆ ↔
-        D.act x (P y) - D.act y (P x) - P ⁅x, y⁆ + ⁅P x, P y⁆ = 0 := by
-    rw [he P x, he P y, he P ⁅x, y⁆]
-    have hmove :
-        D.act x (P y) - D.act y (P x) - P ⁅x, y⁆ + ⁅P x, P y⁆ =
-          (D.act x (P y) - D.act y (P x) + ⁅P x, P y⁆) - P ⁅x, y⁆ := by
-      abel
-    rw [hmove, sub_eq_zero]
-    change ((⁅x, y⁆, D.act x (P y) - D.act y (P x) + ⁅P x, P y⁆) : T × V) =
-      (⁅x, y⁆, P ⁅x, y⁆) ↔ _
-    exact ⟨congrArg Prod.snd, fun h => by rw [h]⟩
-  exact ⟨fun h x y => (hpoint x y).mp (h x y), fun h x y => (hpoint x y).mpr (h x y)⟩
-
-end LieHelpers
-
-section BundleHelpers
-
+section
 variable {Γ G : Type*} [Group Γ] [Group G]
 
-private theorem torsor_bijective (P : FlatPrincipalBundle Γ G) (p : P.carrier) :
-    Function.Bijective (P.rsmul p) := by
-  constructor
-  · intro g h hgh
-    exact (P.rsmul_free_trans p (P.rsmul p h)).unique hgh rfl
-  · intro q
-    exact (P.rsmul_free_trans p q).exists
-
-private noncomputable def torsorEquiv (P : FlatPrincipalBundle Γ G) (p : P.carrier) :
-    G ≃ P.carrier :=
-  Equiv.ofBijective (P.rsmul p) (torsor_bijective P p)
-
-private noncomputable def holonomyAt (P : FlatPrincipalBundle Γ G) (p : P.carrier) :
-    Γ →* G := by
-  let h (γ : Γ) := (torsorEquiv P p).symm (P.lsmul γ p)
-  have hh (γ : Γ) : P.rsmul p (h γ) = P.lsmul γ p :=
-    (torsorEquiv P p).apply_symm_apply _
-  exact
-    { toFun := h
-      map_one' := by
-        apply (torsor_bijective P p).injective
-        rw [hh, P.rsmul_one, P.lsmul_one]
-      map_mul' := fun γ δ => by
-        apply (torsor_bijective P p).injective
-        rw [hh, ← P.rsmul_mul, hh, ← P.comm, hh, P.lsmul_mul] }
-
-private theorem holonomyAt_spec (P : FlatPrincipalBundle Γ G) (p : P.carrier) (γ : Γ) :
-    P.rsmul p (holonomyAt P p γ) = P.lsmul γ p :=
-  (torsorEquiv P p).apply_symm_apply _
-
-private abbrev bundleOfHom (f : Γ →* G) : FlatPrincipalBundle Γ G where
+abbrev model (f : Γ →* G) : FlatPrincipalBundle Γ G where
   carrier := G
   nonempty := ⟨1⟩
-  rsmul p g := p * g
+  rsmul := (· * ·)
   rsmul_one := mul_one
-  rsmul_mul := mul_assoc
-  rsmul_free_trans p q :=
-    ⟨p⁻¹ * q, mul_inv_cancel_left p q, fun g hg => by rw [← hg]; simp⟩
-  lsmul γ p := f γ * p
-  lsmul_one p := by simp
-  lsmul_mul γ δ p := by simp [mul_assoc]
-  comm γ p g := (mul_assoc _ _ _).symm
+  rsmul_mul := fun p g h => mul_assoc p g h
+  rsmul_free_trans := fun p q =>
+    ⟨p⁻¹ * q, by simp [← mul_assoc], fun y hy => by rw [← hy, inv_mul_cancel_left]⟩
+  lsmul := fun γ p => f γ * p
+  lsmul_one := fun p => by simp
+  lsmul_mul := fun γ δ p => by rw [map_mul, mul_assoc]
+  comm := fun γ p g => (mul_assoc _ _ _).symm
 
-private theorem bundleOfHom_rel {f k : Γ →* G} :
-    (flatBundleSetoid Γ G).r (bundleOfHom f) (bundleOfHom k) ↔
-      (conjSetoid Γ G).r f k := by
+theorem model_rel (f g : Γ →* G) :
+    (flatBundleSetoid Γ G).r (model f) (model g) ↔ (conjSetoid Γ G).r f g := by
   constructor
   · rintro ⟨e, hr, hl⟩
-    change G ≃ G at e
-    let a : G := e 1
-    have ha (γ : Γ) : a * f γ = k γ * a := by
-      calc
-        a * f γ = e (1 * f γ) := (hr (1 : G) (f γ)).symm
-        _ = e (f γ * 1) := by rw [one_mul, mul_one]
-        _ = k γ * a := hl γ (1 : G)
-    refine ⟨a⁻¹, fun γ => ?_⟩
-    calc
-      f γ = a⁻¹ * (a * f γ) := by simp
-      _ = a⁻¹ * (k γ * a) := by rw [ha]
-      _ = a⁻¹ * k γ * (a⁻¹)⁻¹ := by simp [mul_assoc]
+    refine ⟨(e 1 : G)⁻¹, fun γ => ?_⟩
+    have h := (hr 1 (f γ)).symm.trans (by simpa [model] using hl γ 1)
+    change e 1 * f γ = g γ * e 1 at h
+    rw [inv_inv, mul_assoc, ← h, inv_mul_cancel_left]
   · rintro ⟨a, ha⟩
-    let e : G ≃ G := Equiv.mulLeft a⁻¹
-    refine ⟨e, fun p g => ?_, fun γ p => ?_⟩
-    · change a⁻¹ * ((p : G) * g) = (a⁻¹ * (p : G)) * g
-      exact (mul_assoc _ _ _).symm
-    · change a⁻¹ * (f γ * (p : G)) = k γ * (a⁻¹ * (p : G))
-      rw [ha γ]
-      simp [mul_assoc]
+    refine ⟨⟨(a⁻¹ * ·), (a * ·), fun x => mul_inv_cancel_left a x,
+      fun x => inv_mul_cancel_left a x⟩, fun p b => (mul_assoc _ _ _).symm, fun γ p => ?_⟩
+    change a⁻¹ * (f γ * p) = g γ * (a⁻¹ * p)
+    rw [ha γ]
+    simp [mul_assoc]
 
-private theorem holonomy_classification :
-    Nonempty (Quotient (flatBundleSetoid Γ G) ≃ Quotient (conjSetoid Γ G)) := by
-  let F : Quotient (conjSetoid Γ G) → Quotient (flatBundleSetoid Γ G) :=
-    Quotient.lift (fun f => Quotient.mk _ (bundleOfHom f))
-      (fun _ _ h => Quotient.sound (bundleOfHom_rel.mpr h))
-  have hF : Function.Bijective F := by
-    constructor
-    · intro q r
-      refine Quotient.inductionOn₂ q r fun f k h => ?_
-      apply Quotient.sound
-      apply bundleOfHom_rel.mp
-      exact Quotient.exact h
-    · intro q
-      refine Quotient.inductionOn q fun P => ?_
-      let p := Classical.choice P.nonempty
-      refine ⟨Quotient.mk _ (holonomyAt P p), Quotient.sound ?_⟩
-      refine ⟨torsorEquiv P p, fun g h => ?_, fun γ g => ?_⟩
-      · change P.rsmul p ((g : G) * h) = P.rsmul (P.rsmul p g) h
-        exact (P.rsmul_mul p g h).symm
-      · change P.rsmul p (holonomyAt P p γ * (g : G)) = P.lsmul γ (P.rsmul p g)
-        rw [← P.rsmul_mul, holonomyAt_spec, P.comm]
-  exact ⟨(Equiv.ofBijective F hF).symm⟩
+theorem model_exists (P : FlatPrincipalBundle Γ G) :
+    ∃ f : Γ →* G, (flatBundleSetoid Γ G).r (model f) P := by
+  classical
+  let p := Classical.choice P.nonempty
+  let e : G ≃ P.carrier := Equiv.ofBijective (P.rsmul p) ⟨fun a b h =>
+    let hex := P.rsmul_free_trans p (P.rsmul p b)
+    ((Classical.choose_spec hex).2 a h).trans (((Classical.choose_spec hex).2 b rfl).symm),
+    fun q => (P.rsmul_free_trans p q).exists⟩
+  have he (g : G) : e g = P.rsmul p g := rfl
+  let f : Γ →* G :=
+    { toFun := fun γ => e.symm (P.lsmul γ p)
+      map_one' := e.injective (by rw [e.apply_symm_apply, P.lsmul_one, he, P.rsmul_one])
+      map_mul' := fun γ δ => e.injective (by
+        have hs (a : Γ) : P.rsmul p (e.symm (P.lsmul a p)) = P.lsmul a p :=
+          e.apply_symm_apply _
+        rw [e.apply_symm_apply, P.lsmul_mul, he, ← P.rsmul_mul, hs, ← P.comm, hs]) }
+  refine ⟨f, e, fun g h => (P.rsmul_mul p g h).symm, fun γ g => ?_⟩
+  change P.rsmul p (f γ * g) = P.lsmul γ (P.rsmul p g)
+  rw [P.comm, ← P.rsmul_mul]
+  exact congrArg (fun q => P.rsmul q g) (e.apply_symm_apply _)
+end
+end OMA.P_mo_359256
 
-end BundleHelpers
+open OMA.P_mo_359256
 
-end OMA.S_mo_359256.Solution
-
-open OMA.S_mo_359256 OMA.S_mo_359256.Solution in
 theorem OMA.solution : type_of% @OMA.S_mo_359256.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro R T A V _ _ _ _ _ _ _ S s₀
-    exact addForm_bijective S s₀
+  classical
+  refine ⟨@ibij, ?_, ?_, ?_⟩
   · intro R T A V _ _ _ _ _ _ _ S
-    refine ⟨integrable_iff_curvature S, ?_, integrable_pullback S⟩
-    intro s₀ hs₀ P
-    refine ⟨curvature_addForm S s₀ hs₀ P, ?_⟩
-    rw [integrable_iff_curvature]
-    simp only [curvature_addForm S s₀ hs₀ P]
+    refine ⟨iflat S, fun s h P => ⟨ishift S s h P, ?_⟩, igauge S⟩
+    simp only [iflat, ishift S s h]
   · intro R T V _ _ _ _ _ D
-    exact trivial_classification D
+    let s : Connection (trivialAtiyahSequence D) :=
+      ⟨{ toFun := fun x => (x, 0)
+         map_add' := fun _ _ => Prod.ext rfl (zero_add 0).symm
+         map_smul' := fun r _ => Prod.ext rfl (smul_zero r).symm }, fun _ => rfl⟩
+    let e := Equiv.ofBijective _ (ibij _ s)
+    have he (P : T →ₗ[R] V) (x : T) : (e P).1 x = ((x, P x) : TrivialAtiyah D) := by
+      change (x + 0, 0 + P x) = (x, P x)
+      simp
+    refine ⟨e, fun P => ⟨he P, ?_⟩⟩
+    simp only [IsIntegrable, he]
+    change (∀ x y : T, ((⁅x, y⁆, D.act x (P y) - D.act y (P x) + ⁅P x, P y⁆) : T × V) =
+      (⁅x, y⁆, P ⁅x, y⁆)) ↔ _
+    simp only [Prod.mk.injEq, true_and]
+    exact forall_congr' fun x => forall_congr' fun y => by
+      rw [← add_sub_right_comm (D.act x (P y) - D.act y (P x)) ⁅P x, P y⁆ (P ⁅x, y⁆), sub_eq_zero]
   · intro Γ G _ _
-    exact holonomy_classification
+    let F := Quotient.map (model (Γ := Γ) (G := G)) (fun f g => (model_rel f g).mpr)
+    refine ⟨(Equiv.ofBijective F ⟨?_, ?_⟩).symm⟩
+    · intro a b
+      induction a using Quotient.inductionOn with | h f =>
+      induction b using Quotient.inductionOn with | h g =>
+      intro h
+      exact Quotient.sound ((model_rel f g).mp (Quotient.exact h))
+    · intro a
+      induction a using Quotient.inductionOn with | h P =>
+      obtain ⟨f, hf⟩ := model_exists P
+      exact ⟨Quotient.mk _ f, Quotient.sound hf⟩

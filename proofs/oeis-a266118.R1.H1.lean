@@ -1,96 +1,66 @@
 import OMAReductions.R_oeis_a266118_R1
 
--- Agent: codex
--- Model: gpt-6.2-astra
-
-namespace A266118Proof
+-- Credit: @Cameron-Lyons
+/-!
+A266117, as used in A266118. After x take a large factorial divisible
+by x. The quotient is fresh, and the product has at most one nonzero
+digit, even if the digit computation is stopped early.
+-/
 open OMA.S_oeis_a266118
 
-private theorem digits_asc (n b f : ℕ) (hb : 2 ≤ b) (hf : n < f) :
-    fdigAux f b (b.ascFactorial n) = List.replicate n 0 ++ [1] := by
-  induction n generalizing b f with
-  | zero =>
-    cases f with
-    | zero => omega
-    | succ f => simp [Nat.ascFactorial_zero, fdigAux, Nat.mod_eq_of_lt (show 1 < b by omega),
-                       Nat.div_eq_of_lt (show 1 < b by omega), fdigAux] <;> cases f <;> simp [fdigAux]
-  | succ n ih =>
-    cases f with
-    | zero => omega
-    | succ f =>
-      have he : b.ascFactorial (n+1) = b * (b+1).ascFactorial n := by
-        rw [Nat.ascFactorial_succ]
-        exact (Nat.succ_ascFactorial b n).symm
-      rw [he]
-      have hp : 0 < b := by omega
-      simp only [fdigAux, Nat.mul_mod_right, Nat.zero_mul, Nat.mul_div_cancel_left _ hp]
-      rw [if_neg (Nat.mul_ne_zero (by omega : b ≠ 0) (by
-        exact Nat.ne_of_gt (Nat.ascFactorial_pos b n)))]
-      rw [ih (b+1) f (by omega) (by omega)]
-      simp [List.replicate_succ]
+private theorem digits (m d : ℕ) (hd : d ≠ 0) :
+    ∀ f b n : ℕ, 0 < b → n * b.factorial = m.factorial →
+      (fdigAux f (b+1) n).count d ≤ 1
+  | 0, _, _, _, _ => by simp [fdigAux]
+  | f+1, b, n, hb, e => by
+    have hn : n ≠ 0 := by
+      intro h
+      rw [h, zero_mul] at e
+      exact (Nat.factorial_pos _).ne e
+    rw [fdigAux, if_neg hn]
+    by_cases h : b < m
+    · obtain ⟨k, hk⟩ := Nat.factorial_dvd_factorial h
+      have en : n = (b+1)*k := by
+        apply Nat.eq_of_mul_eq_mul_right (Nat.factorial_pos b)
+        rw [e, hk, Nat.factorial_succ]
+        ring
+      rw [en, Nat.mul_mod_right, Nat.mul_div_cancel_left _ (by omega)]
+      have ih := digits m d hd f (b+1) k (by omega) (by rw [hk, mul_comm])
+      simpa [List.count_cons, Ne.symm hd] using ih
+    · have one : n ≤ 1 := by
+        apply le_of_mul_le_mul_right _ (Nat.factorial_pos b)
+        rw [e, one_mul]
+        exact Nat.factorial_le (by omega)
+      have en : n = 1 := by omega
+      have hz : fdigAux f (b+1+1) 0 = [] := by cases f <;> simp [fdigAux]
+      rw [en, Nat.div_eq_of_lt (by omega), hz]
+      simp [List.count_cons]
+      split <;> decide
 
-private theorem good_fact (r : ℕ) (hr : 1 ≤ r) : Good r.factorial := by
-  have he : r.factorial = (2 : ℕ).ascFactorial (r-1) := by
-    have h := Nat.factorial_mul_ascFactorial 1 (r-1)
-    simpa [show 1 + (r-1) = r by omega] using h.symm
-  have hf : r-1 < r.factorial := by
-    have := Nat.self_le_factorial r
-    omega
+private theorem good (m : ℕ) : Good m.factorial := by
   intro d hd
-  rw [fdig, he, digits_asc (r-1) 2 _ (by decide) (by simpa [← he] using hf)]
-  by_cases h : d = 1
-  · subst d
-    simp [List.count_replicate]
-  · simp [List.count_replicate, List.count_cons, hd, Ne.symm hd, h, Ne.symm h]
+  exact digits m d hd _ 1 _ (by decide) (by simp)
 
-private theorem next_spec (l : List ℕ) (hl : 0 < l.headD 0) :
-    0 < next l ∧ next l ∉ l := by
-  classical
-  let m := l.headD 0
-  let r := m * (l.sum + 1)
-  have hm : 0 < m := hl
-  have hr : 0 < r := Nat.mul_pos hm (by omega)
-  have hmr : m ≤ r := by
-    dsimp [r]
-    exact Nat.le_mul_of_pos_right m (by omega)
-  have hd : m ∣ r.factorial := Nat.dvd_factorial hm hmr
-  let k := r.factorial / m
-  have hk : m * k = r.factorial := Nat.mul_div_cancel' hd
-  have hks : l.sum < k := by
-    have hh : m * (l.sum + 1) ≤ r.factorial := Nat.self_le_factorial r
-    rw [← hk] at hh
-    have := Nat.le_of_mul_le_mul_left hh hm
-    omega
-  have hkl : k ∉ l := by
-    intro h
-    have := List.le_sum_of_mem h
-    omega
-  have hn : {x : ℕ | 0 < x ∧ x ∉ l ∧ Good (l.headD 0 * x)}.Nonempty :=
-    ⟨k, by omega, hkl, by change Good (m * k); rw [hk]; exact good_fact r hr⟩
-  exact ⟨(Nat.sInf_mem hn).1, (Nat.sInf_mem hn).2.1⟩
+private noncomputable def cur (i : ℕ) := (terms i).headD 0
 
-private theorem head_mem (n : ℕ) : (terms n).headD 0 ∈ terms n := by
-  cases n with
-  | zero => simp [terms]
-  | succ n => simp [terms]
+private theorem new_term (i : ℕ) (h : 0 < cur i) :
+    0 < cur (i+1) ∧ cur (i+1) ∉ terms i := by
+  let m := cur i * ((terms i).sum + 1)
+  have hle : cur i ≤ m := Nat.le_mul_of_pos_right _ (by omega)
+  obtain ⟨k, hk⟩ := Nat.dvd_factorial h hle
+  have big : (terms i).sum < k := by
+    have hm := Nat.self_le_factorial m
+    rw [hk] at hm
+    exact Nat.le_of_mul_le_mul_left hm h
+  have H : {k : ℕ | 0 < k ∧ k ∉ terms i ∧ Good (cur i * k)}.Nonempty :=
+    ⟨k, by omega, fun hx => big.not_ge (List.le_sum_of_mem hx), hk ▸ good m⟩
+  exact ⟨(Nat.sInf_mem H).1, (Nat.sInf_mem H).2.1⟩
 
-private theorem positive (n : ℕ) : ∀ x ∈ terms n, 0 < x := by
-  induction n with
-  | zero => simp [terms]
-  | succ n ih =>
-    have h := (next_spec (terms n) (ih _ (head_mem n))).1
-    simp only [terms, List.mem_cons, forall_eq_or_imp]
-    exact ⟨h, ih⟩
-
-end A266118Proof
-
-open OMA.S_oeis_a266118
+private theorem positive : ∀ i, 0 < cur i
+  | 0 => by decide
+  | i+1 => (new_term i (positive i)).1
 
 theorem OMA.solution : OMA.R_oeis_a266118_R1.H1 := by
-  intro n hn
-  change 1 ≤ n at hn
-  change 1 ≤ a n
-  obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
-  have hp := A266118Proof.positive i _ (A266118Proof.head_mem i)
-  have hp' : 1 ≤ (terms i).headD 0 := by omega
-  simpa [a] using hp'
+  intro n _
+  exact positive (n-1)
+

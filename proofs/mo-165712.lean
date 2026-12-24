@@ -1,146 +1,104 @@
 import OMAStatements.S_mo_165712
+import Mathlib.Tactic
 
-namespace OMA.S_mo_165712_Helper
-
+namespace OMA.P_mo_165712
 open OMA.S_mo_165712
 
-private lemma add_zero (R : F2Ring) (a : R.Carrier) : R.add a R.zero = a := by
-  rw [R.add_comm, R.zero_add]
+instance instCR (R : F2Ring) : _root_.CommRing R.Carrier :=
+  letI : Add R.Carrier := ⟨R.add⟩
+  letI : Zero R.Carrier := ⟨R.zero⟩
+  letI : Neg R.Carrier := ⟨fun a => a⟩
+  letI : Mul R.Carrier := ⟨R.mul⟩
+  letI : One R.Carrier := ⟨R.one⟩
+  { add_assoc := R.add_assoc
+    zero_add := R.zero_add
+    add_zero := fun a => by
+      show R.add a R.zero = a
+      rw [R.add_comm]; exact R.zero_add a
+    add_comm := R.add_comm
+    neg_add_cancel := R.add_self
+    mul_assoc := R.mul_assoc
+    one_mul := R.one_mul
+    mul_one := fun a => by
+      show R.mul a R.one = a
+      rw [R.mul_comm]; exact R.one_mul a
+    left_distrib := R.left_distrib
+    right_distrib := fun a b c => by
+      show R.mul (R.add a b) c = R.add (R.mul a c) (R.mul b c)
+      rw [R.mul_comm, R.left_distrib, R.mul_comm c, R.mul_comm c]
+    zero_mul := R.zero_mul
+    mul_zero := fun a => by
+      show R.mul a R.zero = R.zero
+      rw [R.mul_comm]; exact R.zero_mul a
+    mul_comm := R.mul_comm
+    nsmul := nsmulRec
+    zsmul := zsmulRec }
 
-private lemma mul_zero (R : F2Ring) (a : R.Carrier) : R.mul a R.zero = R.zero := by
-  rw [R.mul_comm, R.zero_mul]
+theorem two_eq (R : F2Ring) (a : R.Carrier) : a + a = 0 := R.add_self a
 
-private lemma mul_one (R : F2Ring) (a : R.Carrier) : R.mul a R.one = a := by
-  rw [R.mul_comm, R.one_mul]
+theorem sumRange_eq (R : F2Ring) (m : Nat) (f : Nat → R.Carrier) :
+    sumRange R m f = ∑ i ∈ Finset.range m, f i := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ← ih]
+    rfl
 
-private lemma add_cancel_outer (R : F2Ring) (a b : R.Carrier) :
-    R.add (R.add a b) a = b := by
-  rw [R.add_assoc, R.add_comm b a, ← R.add_assoc, R.add_self, R.zero_add]
+theorem ws_eq (R : F2Ring) (u v : Nat → R.Carrier) (k : Nat) :
+    whitneySum R u v k = ∑ i ∈ Finset.range (k + 1), u i * v (k - i) := sumRange_eq R _ _
 
-private lemma sumRange_succ (R : F2Ring) (m : Nat) (f : Nat → R.Carrier) :
-    sumRange R (m + 1) f = R.add (sumRange R m f) (f m) := rfl
+theorem part1 (R : F2Ring) (n : Nat) (M : OrientedMappingTorusSW R n) (k : Nat) :
+    M.total k = M.vert k := by
+  rw [M.bundle_split, ws_eq, Finset.sum_range_succ, Finset.sum_eq_zero, zero_add, Nat.sub_self]
+  · exact mul_one (M.vert k)
+  · intro i hi
+    simp only [Finset.mem_range] at hi
+    obtain ⟨j, hj⟩ : ∃ j, k - i = j + 1 := ⟨k - i - 1, by omega⟩
+    rw [hj]
+    exact mul_zero (M.vert i)
 
-private lemma sumRange_zero_of_all_zero (R : F2Ring) :
-    ∀ (m : Nat) (f : Nat → R.Carrier), (∀ i, i < m → f i = R.zero) →
-      sumRange R m f = R.zero
-  | 0, _, _ => rfl
-  | m + 1, f, h => by
-    rw [sumRange_succ, sumRange_zero_of_all_zero R m f (fun i hi => h i (Nat.lt_succ_of_lt hi))]
-    rw [h m (Nat.lt_succ_self m), R.zero_add]
-
-private lemma sumRange_succ_shift (R : F2Ring) :
-    ∀ (m : Nat) (f : Nat → R.Carrier),
-      sumRange R (m + 1) f = R.add (f 0) (sumRange R m (fun i => f (i + 1)))
-  | 0, f => by
-    rw [sumRange_succ]
-    change R.add R.zero (f 0) = R.add (f 0) R.zero
-    rw [R.zero_add, add_zero]
-  | m + 1, f => by
-    rw [sumRange_succ, sumRange_succ_shift R m f, R.add_assoc, sumRange_succ]
-
-private lemma sumRange_symm_odd (R : F2Ring) :
-    ∀ (r : Nat) (f : Nat → R.Carrier),
-      (∀ i, i ≤ 2 * r + 1 → f (2 * r + 1 - i) = f i) →
-      sumRange R (2 * r + 2) f = R.zero
-  | 0, f, h => by
-    change R.add (R.add R.zero (f 0)) (f 1) = R.zero
-    rw [R.zero_add]
-    have h0 : f 1 = f 0 := h 0 (Nat.zero_le 1)
-    rw [h0, R.add_self]
-  | r + 1, f, h => by
-    have hstep : 2 * (r + 1) + 2 = (2 * r + 2 + 1) + 1 := by omega
-    rw [hstep, sumRange_succ, sumRange_succ_shift R (2 * r + 2) f]
-    have hih : sumRange R (2 * r + 2) (fun i => f (i + 1)) = R.zero := by
-      apply sumRange_symm_odd R r (fun i => f (i + 1))
+theorem part3 (R : F2Ring) (w : Nat → R.Carrier) (r : Nat) :
+    whitneySum R w w (2 * r + 1) = R.zero ∧ whitneySum R w w (2 * r) = R.mul (w r) (w r) := by
+  constructor
+  · rw [ws_eq, show 2 * r + 1 + 1 = (r + 1) + (r + 1) by ring, Finset.sum_range_add]
+    have : ∑ x ∈ Finset.range (r + 1), w (r + 1 + x) * w (2 * r + 1 - (r + 1 + x))
+        = ∑ x ∈ Finset.range (r + 1), w x * w (2 * r + 1 - x) := by
+      rw [← Finset.sum_range_reflect]
+      apply Finset.sum_congr rfl
       intro i hi
-      have h1 : 2 * r + 1 - i + 1 = 2 * (r + 1) + 1 - (i + 1) := by omega
-      rw [h1]
-      exact h (i + 1) (by omega)
-    rw [hih, add_zero]
-    have h0 : f (2 * r + 2 + 1) = f 0 := by
-      have h1 : 2 * r + 2 + 1 = 2 * (r + 1) + 1 - 0 := by omega
-      rw [h1]
-      exact h 0 (by omega)
-    rw [h0, R.add_self]
-
-private lemma sumRange_symm_even (R : F2Ring) :
-    ∀ (r : Nat) (f : Nat → R.Carrier),
-      (∀ i, i ≤ 2 * r → f (2 * r - i) = f i) →
-      sumRange R (2 * r + 1) f = f r
-  | 0, f, _ => by
-    change R.add R.zero (f 0) = f 0
-    exact R.zero_add (f 0)
-  | r + 1, f, h => by
-    have hstep : 2 * (r + 1) + 1 = (2 * r + 1 + 1) + 1 := by omega
-    rw [hstep, sumRange_succ, sumRange_succ_shift R (2 * r + 1) f]
-    have hih : sumRange R (2 * r + 1) (fun i => f (i + 1)) = f (r + 1) := by
-      apply sumRange_symm_even R r (fun i => f (i + 1))
+      simp only [Finset.mem_range] at hi
+      rw [mul_comm]
+      congr 2 <;> omega
+    rw [this]
+    exact two_eq R _
+  · rw [ws_eq, show 2 * r + 1 = r + (r + 1) by ring, Finset.sum_range_add,
+      Finset.sum_range_succ']
+    have : ∑ x ∈ Finset.range r, w (r + (x + 1)) * w (2 * r - (r + (x + 1)))
+        = ∑ x ∈ Finset.range r, w x * w (2 * r - x) := by
+      rw [← Finset.sum_range_reflect]
+      apply Finset.sum_congr rfl
       intro i hi
-      have h1 : 2 * r - i + 1 = 2 * (r + 1) - (i + 1) := by omega
-      rw [h1]
-      exact h (i + 1) (by omega)
-    rw [hih]
-    have h0 : f (2 * r + 1 + 1) = f 0 := by
-      have h1 : 2 * r + 1 + 1 = 2 * (r + 1) - 0 := by omega
-      rw [h1]
-      exact h 0 (by omega)
-    rw [h0, add_cancel_outer]
+      simp only [Finset.mem_range] at hi
+      rw [mul_comm]
+      congr 2 <;> omega
+    have e : w (r + 0) * w (2 * r - (r + 0)) = w r * w r := by
+      congr 2 <;> omega
+    rw [this, e, ← add_assoc, two_eq R, zero_add]
+    rfl
 
-private lemma whitneySum_trivialLine (R : F2Ring) (u : Nat → R.Carrier) (k : Nat) :
-    whitneySum R u (trivialLineSW R) k = u k := by
-  unfold whitneySum
-  rw [sumRange_succ]
-  have hz : sumRange R k (fun i => R.mul (u i) (trivialLineSW R (k - i))) = R.zero := by
-    apply sumRange_zero_of_all_zero
-    intro i hi
-    have hsub : ∃ m, k - i = m + 1 := ⟨k - i - 1, by omega⟩
-    rcases hsub with ⟨m, hm⟩
-    rw [hm]
-    exact mul_zero R (u i)
-  rw [hz, R.zero_add, Nat.sub_self]
-  exact mul_one R (u k)
+end OMA.P_mo_165712
 
-private lemma whitneySum_self_odd (R : F2Ring) (w : Nat → R.Carrier) (r : Nat) :
-    whitneySum R w w (2 * r + 1) = R.zero := by
-  unfold whitneySum
-  apply sumRange_symm_odd R r (fun i => R.mul (w i) (w (2 * r + 1 - i)))
-  intro i hi
-  have hsub : 2 * r + 1 - (2 * r + 1 - i) = i := by omega
-  rw [hsub, R.mul_comm]
-
-private lemma whitneySum_self_even (R : F2Ring) (w : Nat → R.Carrier) (r : Nat) :
-    whitneySum R w w (2 * r) = R.mul (w r) (w r) := by
-  unfold whitneySum
-  have h := sumRange_symm_even R r (fun i => R.mul (w i) (w (2 * r - i))) (by
-    intro i hi
-    have hsub : 2 * r - (2 * r - i) = i := by omega
-    rw [hsub, R.mul_comm])
-  rw [h]
-  have hr : 2 * r - r = r := by omega
-  rw [hr]
-
-end OMA.S_mo_165712_Helper
-
+/-- Transport to a Mathlib ring of characteristic 2; the trivial line bundle contributes only
+its degree-0 term, and in `w ∪ w` the terms `i` and `m - i` pair up and cancel, leaving the
+middle square in even degree. -/
 theorem OMA.solution : type_of% @OMA.S_mo_165712.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro R n M k
-    rw [M.bundle_split k]
-    exact OMA.S_mo_165712_Helper.whitneySum_trivialLine R M.vert k
-  · intro R n M k hk
-    rw [M.bundle_split k, OMA.S_mo_165712_Helper.whitneySum_trivialLine R M.vert k]
-    exact M.vert_rank k hk
-  · intro R w r
-    exact ⟨OMA.S_mo_165712_Helper.whitneySum_self_odd R w r,
-      OMA.S_mo_165712_Helper.whitneySum_self_even R w r⟩
-  · intro R n M k
-    have h4 : 4 * k = 2 * (2 * k) := by omega
-    have hp : OMA.S_mo_165712.pontryaginMod2 R M.total k =
-        R.mul (M.total (2 * k)) (M.total (2 * k)) := by
-      unfold OMA.S_mo_165712.pontryaginMod2
-      rw [h4]
-      exact OMA.S_mo_165712_Helper.whitneySum_self_even R M.total (2 * k)
-    refine ⟨hp, ?_⟩
-    intro hk
-    rw [hp, M.bundle_split (2 * k),
-      OMA.S_mo_165712_Helper.whitneySum_trivialLine R M.vert (2 * k),
-      M.vert_rank (2 * k) hk, R.zero_mul]
+  open OMA.S_mo_165712 OMA.P_mo_165712 in
+  refine ⟨part1, fun R n M k hk => by rw [part1]; exact M.vert_rank k hk, part3, ?_⟩
+  intro R n M k
+  have h : pontryaginMod2 R M.total k = R.mul (M.total (2 * k)) (M.total (2 * k)) := by
+    unfold pontryaginMod2
+    rw [show 4 * k = 2 * (2 * k) by ring]
+    exact (part3 R M.total (2 * k)).2
+  refine ⟨h, fun hk => ?_⟩
+  rw [h, part1, M.vert_rank _ hk]
+  exact R.zero_mul _

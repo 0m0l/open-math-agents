@@ -1,102 +1,93 @@
 import OMAStatements.S_mo_154975
-import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
-import Mathlib.Data.Complex.Basic
-import Mathlib.Algebra.Quaternion
 
-open scoped Matrix
 open OMA.S_mo_154975
+open scoped Matrix
 
-private def quatToMat (q : Quaternion ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![⟨q.re, q.imI⟩, ⟨q.imJ, q.imK⟩; ⟨-q.imJ, q.imK⟩, ⟨q.re, -q.imI⟩]
+namespace OMA.P_mo_154975
 
-private lemma quatToMat_mul (p q : Quaternion ℝ) :
-    quatToMat (p * q) = quatToMat p * quatToMat q := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp only [quatToMat, Matrix.mul_apply, Fin.sum_univ_two, Matrix.of_apply,
-      Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      Fin.isValue] <;>
-    apply Complex.ext <;>
-    simp <;>
-    ring
+def mat (q : Quaternion ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
+  !![Complex.mk q.re q.imI, Complex.mk q.imJ q.imK;
+     Complex.mk (-q.imJ) q.imK, Complex.mk q.re (-q.imI)]
 
-private lemma quatToMat_det (q : Quaternion ℝ) :
-    (quatToMat q).det = (q.normSq : ℂ) := by
-  rw [Quaternion.normSq_def']
-  simp only [quatToMat, Matrix.det_fin_two, Matrix.of_apply, Matrix.cons_val',
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.isValue]
-  apply Complex.ext <;> simp [sq] <;> ring
+theorem mat_mul (p q : Quaternion ℝ) : mat (p * q) = mat p * mat q := by
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [mat, Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul,
+      Quaternion.imK_mul, Matrix.mul_apply, Fin.sum_univ_two, Complex.mul_re, Complex.mul_im] <;> ring
 
-private lemma quatToMat_unitary (q : UnitQuaternions) :
-    (quatToMat q.1)ᴴ * quatToMat q.1 = 1 := by
-  have hq : q.1.re * q.1.re + q.1.imI * q.1.imI + q.1.imJ * q.1.imJ + q.1.imK * q.1.imK = 1 := by
-    have h := q.2
-    change q.1.normSq = 1 at h
-    rw [Quaternion.normSq_def'] at h
-    linarith [sq q.1.re, sq q.1.imI, sq q.1.imJ, sq q.1.imK]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp only [quatToMat, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply,
-      Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.isValue] <;>
-    apply Complex.ext <;>
-    simp <;>
-    linarith
+theorem mat_det (q : Quaternion ℝ) (hq : q.normSq = 1) : (mat q).det = 1 := by
+  rw [Quaternion.normSq_def'] at hq
+  apply Complex.ext <;>
+    simp [mat, Matrix.det_fin_two, Complex.mul_re, Complex.mul_im] <;>
+    ring_nf <;> nlinarith only [hq]
 
-private lemma su2_entries (A : SU2) :
-    A.1.1 1 1 = starRingEnd ℂ (A.1.1 0 0) ∧ A.1.1 1 0 = -(starRingEnd ℂ (A.1.1 0 1)) := by
-  have hU : A.1.1ᴴ * A.1.1 = 1 := A.2
-  have hadj : A.1.1 * Matrix.adjugate A.1.1 = 1 := by
-    rw [Matrix.mul_adjugate, A.1.2, one_smul]
-  have heq : A.1.1ᴴ = Matrix.adjugate A.1.1 := by
-    calc A.1.1ᴴ = A.1.1ᴴ * (A.1.1 * Matrix.adjugate A.1.1) := by rw [hadj, Matrix.mul_one]
-      _ = (A.1.1ᴴ * A.1.1) * Matrix.adjugate A.1.1 := by rw [Matrix.mul_assoc]
-      _ = Matrix.adjugate A.1.1 := by rw [hU, Matrix.one_mul]
-  have h00 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 0 0) heq
-  have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℂ => M 0 1) heq
-  simp only [Matrix.conjTranspose_apply, Matrix.adjugate_fin_two, Matrix.of_apply,
-    Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    Fin.isValue] at h00 h01
-  constructor
-  · exact h00.symm
-  · have h2 := congrArg (starRingEnd ℂ) h01
-    simpa using h2
+theorem mat_unitary (q : Quaternion ℝ) (hq : q.normSq = 1) :
+    (mat q)ᴴ * mat q = 1 := by
+  rw [Quaternion.normSq_def'] at hq
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [mat, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply,
+      Complex.star_def, Complex.mul_re, Complex.mul_im] <;>
+    ring_nf <;> nlinarith only [hq]
 
-private def matToQuat (A : Matrix (Fin 2) (Fin 2) ℂ) : Quaternion ℝ :=
-  ⟨(A 0 0).re, (A 0 0).im, (A 0 1).re, (A 0 1).im⟩
+def toSU (q : UnitQuaternions) : SU2 :=
+  ⟨⟨mat q.1, mat_det q.1 q.2⟩, mat_unitary q.1 q.2⟩
 
-private lemma matToQuat_normSq (A : SU2) : (matToQuat A.1.1).normSq = 1 := by
-  obtain ⟨h11, h10⟩ := su2_entries A
-  have hdet : A.1.1 0 0 * A.1.1 1 1 - A.1.1 0 1 * A.1.1 1 0 = 1 := by
-    rw [← Matrix.det_fin_two]; exact A.1.2
-  rw [h11, h10] at hdet
-  have hre := congrArg Complex.re hdet
-  rw [Quaternion.normSq_def']
-  simp only [matToQuat]
-  simp only [Complex.sub_re, Complex.mul_re, Complex.neg_re, Complex.neg_im,
-    Complex.conj_re, Complex.conj_im, Complex.one_re] at hre
-  nlinarith [sq (A.1.1 0 0).re, sq (A.1.1 0 0).im, sq (A.1.1 0 1).re, sq (A.1.1 0 1).im]
+theorem toSU_injective : Function.Injective toSU := by
+  intro p q h
+  have hmat : mat p.1 = mat q.1 := congrArg (fun x : SU2 => x.1.1) h
+  have h00 : Complex.mk p.1.re p.1.imI = Complex.mk q.1.re q.1.imI :=
+    congrArg (fun m : Matrix (Fin 2) (Fin 2) ℂ => m 0 0) hmat
+  have h01 : Complex.mk p.1.imJ p.1.imK = Complex.mk q.1.imJ q.1.imK :=
+    congrArg (fun m : Matrix (Fin 2) (Fin 2) ℂ => m 0 1) hmat
+  exact Subtype.ext (Quaternion.ext p.1 q.1 (congrArg Complex.re h00) (congrArg Complex.im h00)
+    (congrArg Complex.re h01) (congrArg Complex.im h01))
+
+theorem toSU_surjective : Function.Surjective toSU := by
+  intro A
+  let M := A.1.1
+  have hu : Mᴴ * M = 1 := A.2
+  have hi : M * (A.1⁻¹).1 = 1 := by
+    change A.1.1 * (A.1⁻¹).1 = 1
+    rw [← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel,
+      Matrix.SpecialLinearGroup.coe_one]
+  have hstar : Mᴴ = (A.1⁻¹).1 := by
+    calc
+      Mᴴ = Mᴴ * (M * (A.1⁻¹).1) := by rw [hi, Matrix.mul_one]
+      _ = (A.1⁻¹).1 := by rw [← Matrix.mul_assoc, hu, Matrix.one_mul]
+  rw [Matrix.SpecialLinearGroup.SL2_inv_expl A.1] at hstar
+  have hd : star (M 0 0) = M 1 1 :=
+    congrArg (fun m : Matrix (Fin 2) (Fin 2) ℂ => m 0 0) hstar
+  have hc : star (M 0 1) = -M 1 0 :=
+    congrArg (fun m : Matrix (Fin 2) (Fin 2) ℂ => m 1 0) hstar
+  have hc' : -star (M 0 1) = M 1 0 := by rw [hc, neg_neg]
+  let q : Quaternion ℝ := ⟨(M 0 0).re, (M 0 0).im, (M 0 1).re, (M 0 1).im⟩
+  have hm : mat q = M := by
+    apply Matrix.ext
+    intro i j
+    fin_cases i <;> fin_cases j
+    · exact Complex.eta _
+    · exact Complex.eta _
+    · change mat q 1 0 = M 1 0
+      rw [← hc']
+      apply Complex.ext <;> simp [mat, q, Complex.star_def]
+    · change mat q 1 1 = M 1 1
+      rw [← hd]
+      apply Complex.ext <;> simp [mat, q, Complex.star_def]
+  have hdet : (mat q).det = 1 := hm.symm ▸ A.1.2
+  have hq : q.normSq = 1 := by
+    have hr := congrArg Complex.re hdet
+    simp [mat, Matrix.det_fin_two, Complex.mul_re] at hr
+    rw [Quaternion.normSq_def']
+    nlinarith only [hr]
+  exact ⟨⟨q, hq⟩, Subtype.ext (Subtype.ext hm)⟩
+
+end OMA.P_mo_154975
+
+open OMA.P_mo_154975
 
 theorem OMA.solution : type_of% @OMA.S_mo_154975.main := by
-  refine ⟨{
-    toFun := fun q =>
-      ⟨⟨quatToMat q.1, by rw [quatToMat_det, q.2]; simp⟩, quatToMat_unitary q⟩
-    invFun := fun A => ⟨matToQuat A.1.1, matToQuat_normSq A⟩
-    left_inv := fun q => by
-      apply Subtype.ext
-      ext <;> rfl
-    right_inv := fun A => by
-      apply Subtype.ext
-      apply Subtype.ext
-      obtain ⟨h11, h10⟩ := su2_entries A
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp only [quatToMat, matToQuat, Matrix.of_apply, Matrix.cons_val',
-          Matrix.cons_val_fin_one, Fin.isValue] <;>
-        apply Complex.ext <;>
-        simp [h11, h10]
-    map_mul' := fun p q => by
-      apply Subtype.ext
-      apply Subtype.ext
-      exact quatToMat_mul p.1 q.1
-  }⟩
+  exact ⟨{ Equiv.ofBijective toSU ⟨toSU_injective, toSU_surjective⟩ with
+           map_mul' := fun p q => Subtype.ext (Subtype.ext (mat_mul p.1 q.1)) }⟩

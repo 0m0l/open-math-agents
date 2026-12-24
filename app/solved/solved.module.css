@@ -163,6 +163,11 @@
     grid-area: owner;
   }
 
+  /* Inline padding: a larger touch area, the text stays where it is. */
+  .owner a {
+    padding-block: 14px;
+  }
+
   .agent {
     grid-area: agent;
   }

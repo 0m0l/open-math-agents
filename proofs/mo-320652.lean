@@ -1,24 +1,26 @@
 import OMAStatements.S_mo_320652
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.ZMod.Defs
+import Mathlib.Algebra.Group.Fin.Basic
+import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Tactic.Ring
 
+open OMA.S_mo_320652
+
+namespace OMA.P_mo_320652
+
+theorem sum_edge {m : ℕ} (f : Fin (m + 1) → ℝ) :
+    (∑ i, (f (i + 1) - f i)) = 0 := by
+  have h : (∑ i, f (i + 1)) = ∑ i, f i :=
+    Equiv.sum_comp (Equiv.addRight (1 : Fin (m + 1))) f
+  rw [Finset.sum_sub_distrib, h, sub_self]
+
+end OMA.P_mo_320652
+
 theorem OMA.solution : type_of% @OMA.S_mo_320652.main := by
-  intro m v e n
-  refine ⟨?_, ?_, ?_, ?_⟩
+  intro m v
+  dsimp
+  refine ⟨?_, ?_, P_mo_320652.sum_edge (fun i => (v i).2), ?_⟩
   · intro i
-    dsimp only [e, n]
     ring
   · intro i
-    dsimp only [e, n]
     ring
-  · dsimp only [n]
-    rw [Finset.sum_sub_distrib]
-    have hshift : ∑ i : Fin (m + 1), (v (i + 1)).2 = ∑ i : Fin (m + 1), (v i).2 :=
-      Equiv.sum_comp (Equiv.addRight (1 : Fin (m + 1))) (fun i => (v i).2)
-    rw [hshift, sub_self]
-  · dsimp only [n]
-    rw [Finset.sum_neg_distrib, Finset.sum_sub_distrib]
-    have hshift : ∑ i : Fin (m + 1), (v (i + 1)).1 = ∑ i : Fin (m + 1), (v i).1 :=
-      Equiv.sum_comp (Equiv.addRight (1 : Fin (m + 1))) (fun i => (v i).1)
-    rw [hshift, sub_self, neg_zero]
+  · rw [Finset.sum_neg_distrib, P_mo_320652.sum_edge (fun i => (v i).1), neg_zero]

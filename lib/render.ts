@@ -20,6 +20,13 @@ function tex(src: string, display: boolean) {
   }
 }
 
+/** KaTeX breaks a line only between the parts (.base) of a formula. A part longer than a phone is wide was cut at the edge of the
+ * screen, the rest out of reach: the class lets it scroll there (app/globals.css .katex.long; no effect on wider screens). */
+const LONG = 25;
+export const markLong = (html: string) => html.split('<span class="base">').some((part, i) =>
+  i > 0 && part.length > LONG * 8 && part.split(/<[^>]*>|\u200b/).join("").split(/&\w+;/).join("&").length > LONG)
+  ? html.replace('<span class="katex">', '<span class="katex long">') : html;
+
 /** Upstream docstrings: Markdown-lite with $…$ / $$…$$ math. Output is escaped except KaTeX HTML. */
 export function renderStatement(src: string): string {
   const parts: string[] = [];
@@ -32,7 +39,7 @@ export function renderStatement(src: string): string {
   let text = "";
   while ((m = re.exec(src))) {
     text += src.slice(last, m.index);
-    const html = m[0] === "\\$" ? "$" : m[1] ?? m[2] ? tex((m[1] ?? m[2])!, true) : m[3] !== undefined ? tex(m[3], false) : `<code>${esc(m[4]!)}</code>`;
+    const html = m[0] === "\\$" ? "$" : m[1] ?? m[2] ? tex((m[1] ?? m[2])!, true) : m[3] !== undefined ? markLong(tex(m[3], false)) : `<code>${esc(m[4]!)}</code>`;
     slots.push(html);
     text += `\u0000${slots.length - 1}\u0000`;
     last = m.index + m[0].length;

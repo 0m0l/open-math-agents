@@ -9,6 +9,7 @@
  */
 import type { Outcome } from "@/lib/outcome";
 import { labOf, LAB_ORDER, type Lab } from "@/lib/labs";
+import { modelName } from "@/lib/modelnames";
 
 export type SolvedLite = { problem_id: string; handle: string; model?: string | null; created_at: string };
 type Counts = { open: number; pending: number; misstated: number; known: number; warmup: number; steps: number; problems: number; total: number; day: number; week: number; contributors: number };
@@ -47,7 +48,7 @@ const counts = (a: Acc): Counts => ({ open: a.open, pending: a.pending, misstate
 const byResults = (a: Counts, b: Counts) => b.open - a.open || b.problems - a.problems || b.total - a.total;
 
 /** Results by the lab that made the model each pull request declared (lib/labs.ts labOf). */
-export function labRanking(solved: SolvedLite[], outcome: (id: string) => Outcome, now = Date.now()): LabRanking {
+export function labRanking(solved: Iterable<SolvedLite>, outcome: (id: string) => Outcome, now = Date.now()): LabRanking {
   const by = new Map<Lab, Acc>();
   // A few hundred distinct model strings among tens of thousands of proofs: each is matched once.
   const labs = new Map<string, Lab>();
@@ -73,25 +74,74 @@ export function labRanking(solved: SolvedLite[], outcome: (id: string) => Outcom
   return { at: now, rows, undeclared: nd ? row("Not declared", nd) : null };
 }
 
+export type ModelRow = Counts & { model: string; lab: Lab };
+/**
+ * Results by the model each pull request declared, one row per model (lib/modelnames.ts), in the order of the labs
+ * ranking. none: results that declare no model; other: results whose text names no model of the table.
+ */
+export function modelRanking(solved: Iterable<SolvedLite>, outcome: (id: string) => Outcome, now = Date.now()): { rows: ModelRow[]; none: number; other: number } {
+  const by = new Map<string, { a: Acc; lab: Lab }>();
+  const names = new Map<string, string | null>(); // each distinct text is matched once
+  let none = 0, other = 0;
+  for (const s of solved) {
+    const key = s.model ?? "";
+    let name = names.get(key);
+    if (name === undefined) names.set(key, (name = modelName(key)));
+    if (name === "") { none++; continue; }
+    if (name === null) { other++; continue; }
+    let m = by.get(name);
+    if (!m) by.set(name, (m = { a: acc(), lab: labOf(name) }));
+    add(m.a, outcome(s.problem_id), Date.parse(s.created_at), now, s.handle.toLowerCase());
+  }
+  const rows = [...by.entries()].map(([model, m]) => ({ model, lab: m.lab, ...counts(m.a) }))
+    .sort((a, b) => byResults(a, b) || a.model.localeCompare(b.model));
+  return { rows, none, other };
+}
+
+/** One person's results: [handle in lower case, open, pending, misstated, known, warmup, steps, day, week]. */
+export type PersonCounts = [string, number, number, number, number, number, number, number, number];
+const PART = ["open", "pending", "misstated", "known", "warmup", "steps", "day", "week"] as const;
+/** Each contributor's results, in the order they first appear in the list. */
+export function personCounts(solved: Iterable<SolvedLite>, outcome: (id: string) => Outcome, now = Date.now()): PersonCounts[] {
+  const by = new Map<string, Acc>();
+  for (const s of solved) {
+    const h = s.handle.toLowerCase();
+    let a = by.get(h);
+    if (!a) by.set(h, (a = acc()));
+    add(a, outcome(s.problem_id), Date.parse(s.created_at), now, h);
+  }
+  return [...by].map(([h, a]) => [h, ...PART.map((k) => a[k])] as PersonCounts);
+}
+function accOf(p: PersonCounts): Acc {
+  const a = acc();
+  PART.forEach((k, i) => { a[k] = p[i + 1] as number; });
+  a.problems = a.open + a.pending + a.known;
+  a.total = a.problems + a.misstated + a.warmup + a.steps;
+  a.owners.add(p[0]);
+  return a;
+}
+
 /**
  * Results by the country each contributor wrote in their public GitHub profile (lib/ghcountry.ts). Each proof counts
  * for the contributor credited with it (its solver of record). `countryOf` answers a code, null ("Not stated": no
  * location, or none we can place) or undefined (not looked up yet); handles in `optout` are left out entirely.
  */
-export function countryRanking(solved: SolvedLite[], outcome: (id: string) => Outcome, countryOf: (handle: string) => string | null | undefined,
-  names: Record<string, string>, optout: Set<string>, now = Date.now(), declared = 0): CountryRanking {
+export const countryRanking = (solved: SolvedLite[], outcome: (id: string) => Outcome, countryOf: (handle: string) => string | null | undefined,
+  names: Record<string, string>, optout: Set<string>, now = Date.now(), declared = 0): CountryRanking =>
+  countryRankingOf(personCounts(solved, outcome, now), countryOf, names, optout, now, declared);
+/** The same, from each person's counts (lib/livecopy.ts). now: when they were counted. */
+export function countryRankingOf(list: PersonCounts[], countryOf: (handle: string) => string | null | undefined,
+  names: Record<string, string>, optout: Set<string>, now: number, declared = 0): CountryRanking {
   const by = new Map<string | null, Acc>();
   const people = new Set<string>(), unknown = new Set<string>(), opted = new Set<string>();
-  for (const s of solved) {
-    const h = s.handle.toLowerCase();
+  for (const p of list) {
+    const h = p[0];
     if (optout.has(h)) { opted.add(h); continue; }
     people.add(h);
     const c = countryOf(h);
     if (c === undefined) { unknown.add(h); continue; }
     const code = c && names[c] ? c : null;
-    let a = by.get(code);
-    if (!a) by.set(code, (a = acc()));
-    add(a, outcome(s.problem_id), Date.parse(s.created_at), now, h);
+    by.set(code, merge(by.get(code) ?? acc(), accOf(p)));
   }
   // Countries under MIN_GROUP contributors are folded into "Other countries"; if that group is itself under MIN_GROUP,
   // it goes into "Not stated"; a remaining group under MIN_GROUP is shown without numbers.

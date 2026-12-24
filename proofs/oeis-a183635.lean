@@ -1,84 +1,79 @@
 import OMAStatements.S_oeis_a183635
-import Mathlib
 
-namespace OMA.P_oeis_a183635
+-- A183635 by R. H. Hardin, formulas by Colin Barker, proof by Christian Krause.
+-- https://oeis.org/A183635
+-- Lean statement and first proof by physbuzz (#21017, #27447).
+-- Shortened by science-prince from colorcatalyst's proof (#53385).
+-- The degree method and coefficient normalization draw on the related A183644
+-- proofs by 1-13rm0d (#223873) and science-prince (#283448).
+-- https://github.com/lefttosolve2/open-math-agents/pull/53385
+-- Copyright 2026 Guillaume Baud and the Left to Solve contributors.
+-- Adapted under Apache-2.0. See LICENSE and NOTICE in open-math-agents.
 
-open OMA.S_oeis_a183635
+open OMA.S_oeis_a183635 Finset PowerSeries
+open scoped Classical
 
-abbrev R := Fin 3 → Fin 4
+abbrev Row := Fin 3 → Fin 4
 
-lemma sumk (g : R → ℚ) : ∑ s : R, g s = ∑ y0 : Fin 4, ∑ y1 : Fin 4, ∑ y2 : Fin 4, g ![y0, y1, y2] := by
-  simp [← (Fin.consEquiv fun _ => Fin 4).sum_comp, Fintype.sum_prod_type]
-  rfl
+def adj (r s : Row) := ∀ j : Fin 2,
+  (r j.castSucc : ℕ) + r j.succ + s j.castSucc + s j.succ = 6
 
-def adj (r s : R) : Prop := ∀ j : Fin 2, (r j.castSucc : ℕ) + r j.succ + s j.castSucc + s j.succ = 6
+instance (r s : Row) : Decidable (adj r s) := by unfold adj; infer_instance
 
-instance (r s : R) : Decidable (adj r s) := by unfold adj; infer_instance
+def d (r : Row) := #{s | adj r s}
 
-open Classical
+-- Split off the top row, keeping the original list predicate.
+lemma split_rows (n : ℕ) (p : List Row → Prop) :
+    (∑ v : List.Vector Row (n + 1), if p v.val then 1 else 0 : ℕ) =
+      ∑ r : Row, ∑ v : List.Vector Row n, if p (r :: v.val) then 1 else 0 := by
+  let e : Row × List.Vector Row n ≃ List.Vector Row (n + 1) :=
+    ⟨fun x => List.Vector.cons x.1 x.2, fun v => (v.head, v.tail),
+     by intro x; simp, by intro v; simp⟩
+  rw [← e.sum_comp, Fintype.sum_prod_type]
+  simp [e]
 
-def LL : ℕ → Finset (List R)
-  | 0 => {[]}
-  | n + 1 => ((Finset.univ : Finset R) ×ˢ LL n).image (fun p => p.1 :: p.2)
-
-lemma mem_LL (n : ℕ) (l : List R) : l ∈ LL n ↔ l.length = n := by
-  induction n generalizing l <;> cases l <;> simp [LL, *]
-
-lemma card_cons (n : ℕ) (Q : List R → Prop) [DecidablePred Q] :
-    ((LL (n + 1)).filter Q).card = ∑ s : R, ((LL n).filter (fun m => Q (s :: m))).card := by
-  rw [LL, Finset.filter_image, Finset.card_image_of_injective _ fun p q => by simp [Prod.ext_iff],
-    Finset.card_filter, Finset.sum_product]
-  exact Finset.sum_congr rfl fun s _ => by rw [Finset.card_filter]
-
-noncomputable def f (n : ℕ) (r : R) : ℕ := ((LL n).filter (fun l => IsSolution (r :: l))).card
-
-lemma a_eq (n : ℕ) : a n = ∑ r : R, f n r := by
-  have e : {l : List R // l.length = n + 1 ∧ IsSolution l} ≃
-      {l // l ∈ (LL (n + 1)).filter IsSolution} :=
-    Equiv.subtypeEquivRight (by simp [mem_LL])
-  rw [a, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, card_cons]
-  rfl
-
-lemma f_succ (n : ℕ) (r : R) :
-    f (n + 1) r = ∑ s : R, if adj r s then f n s else 0 := by
-  unfold f
-  rw [card_cons]
-  exact Finset.sum_congr rfl fun s _ => by split_ifs <;> simp_all [IsSolution, adj]
-
-def B : Fin 4 → Fin 4 → Fin 4 → ℚ :=
-  ![![![1,1,1,1],![2,2,2,1],![3,3,2,1],![4,3,2,1]],![![1,2,2,2],![2,3,3,2],![3,4,3,2],![3,3,2,1]],
-    ![![1,2,3,3],![2,3,4,3],![2,3,3,2],![2,2,2,1]],![![1,2,3,4],![1,2,3,3],![1,2,2,2],![1,1,1,1]]]
-
-set_option maxHeartbeats 40000000 in
-theorem f_closed (n : ℕ) : ∀ (i0 i1 i2 : Fin 4), (f n ![i0, i1, i2] : ℚ) = B i0 i1 i2 ^ n := by
-  induction n with
-  | zero => simp [f, LL, Finset.filter_singleton, IsSolution]
+-- Every neighbor has the same degree, so each extra row multiplies the count by d r.
+set_option maxHeartbeats 8000000 in
+lemma extensions (n : ℕ) (r : Row) :
+    (∑ v : List.Vector Row n, if IsSolution (r :: v.val) then 1 else 0) = d r ^ n := by
+  induction n generalizing r with
+  | zero =>
+    rw [Fintype.sum_subsingleton _ List.Vector.nil]
+    simp [List.Vector.nil, IsSolution]
   | succ n ih =>
-    intro i0 i1 i2
-    rw [f_succ]; push_cast
-    simp only [sumk, Fin.sum_univ_four]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;>
-      simp +decide only [if_true, if_false, add_zero, zero_add] <;>
-      simp [ih, B] <;> ring
+    have h : ∀ r s, adj r s → d s = d r := by decide +kernel
+    have pair (s : Row) (l : List Row) :
+        IsSolution (r :: s :: l) ↔ adj r s ∧ IsSolution (s :: l) := List.isChain_cons_cons
+    rw [split_rows n (fun l => IsSolution (r :: l))]
+    simp only [pair, ite_and, sum_ite_irrel, sum_const_zero, ih]
+    rw [← sum_filter, sum_congr rfl fun s hs => by rw [h r s (mem_filter.mp hs).2],
+      sum_const, smul_eq_mul, pow_succ']
+    rfl
 
 set_option maxHeartbeats 4000000 in
-theorem a_closed (n : ℕ) : (a n : ℚ) = 18 + 3 * 2 ^ (3 + n) + 2 * 3 ^ (2 + n) + 4 ^ (1 + n) := by
-  rw [a_eq]; push_cast
-  simp [sumk, Fin.sum_univ_four, f_closed, B]
-  ring
+lemma count_rows (n : ℕ) : a n = 18 + 24 * 2 ^ n + 18 * 3 ^ n + 4 * 4 ^ n := by
+  have h := congrArg (fun s => (s.map (· ^ n)).sum) (show univ.val.map d =
+    Multiset.replicate 18 1 + Multiset.replicate 24 2 + Multiset.replicate 18 3 +
+    Multiset.replicate 4 4 by decide +kernel)
+  simp only [Multiset.map_map, Function.comp_def, sum_map_val, Multiset.map_add,
+    Multiset.map_replicate, Multiset.sum_add, Multiset.sum_replicate,
+    smul_eq_mul, one_pow, mul_one] at h
+  rw [a, ← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter
+    (fun l : List Row => l.length = n + 1) IsSolution)]
+  change Nat.card {v : List.Vector Row (n + 1) // IsSolution v.val} = _
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter, split_rows n IsSolution]
+  simp_rw [extensions]
+  exact h
 
-open PowerSeries in
-theorem full : type_of% @main := by
-  refine ⟨fun n hn => ?_, ?_, fun n _ => a_closed n⟩
-  · rcases n with _|_|_|_|_|m
-    all_goals simp at hn ⊢
-    qify
-    simp [a_closed]; ring
-  · ext c
-    rw [show (1 - X) * (1 - 2 * X) * (1 - 3 * X) * (1 - 4 * X) = (1 - C 10 * X + C 35 * X^2 - C 50 * X^3 + C 24 * X^4 : ℚ⟦X⟧) by simp only [map_ofNat]; ring,
-      show 4 * (34 - 255 * X + 578 * X ^ 2 - 384 * X ^ 3) = (C 136 - C 1020 * X + C 2312 * X^2 - C 1536 * X^3 : ℚ⟦X⟧) by simp only [map_ofNat]; ring]
-    rcases c with _|_|_|_|m <;> simp [mul_add, mul_sub, ← mul_assoc, mul_comm _ (C _), coeff_mul_X_pow', a_closed, coeff_C] <;> ring
-
-end OMA.P_oeis_a183635
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a183635.main := OMA.P_oeis_a183635.full
+theorem OMA.solution : type_of% @OMA.S_oeis_a183635.main := by
+  refine ⟨fun n hn => ?_, ?_, fun n _ => ?_⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    simp [count_rows]
+    ring
+  · ring_nf
+    ext n
+    simp only [← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_mul_C,
+      coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_mk]
+    rcases n with _ | _ | _ | _ | j <;> simp [count_rows, coeff_succ_mul_X] <;> ring
+  · simp [count_rows]
+    ring

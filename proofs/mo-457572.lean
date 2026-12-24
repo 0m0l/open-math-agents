@@ -1,164 +1,164 @@
 import OMAStatements.S_mo_457572
 
-namespace OMA.Mo457572Helper
-
 open OMA.S_mo_457572
 
-private lemma part1 {R : Type*} [CommRing R] {p N D : ℕ}
-    (F : HidaEigenform R p N) (η : ℕ → ℤ)
-    (h2 : ∀ x : R, (2 : R) * x = 0 → x = 0)
-    (hcm : HasCMBy F η D)
-    (ℓ : ℕ) (hℓ : Nat.Prime ℓ) (hnd : ¬ ℓ ∣ D) (hη : η ℓ = -1) :
-    F.coeff ℓ = 0 := by
-  have h := hcm ℓ hℓ hnd
-  rw [hη] at h
-  apply h2
-  have h' : (2 : R) * F.coeff ℓ = F.coeff ℓ - ((-1 : ℤ) : R) * F.coeff ℓ := by
-    push_cast
-    ring
-  rw [h', h, sub_self]
+namespace OMA.P_mo_457572
 
-private def restrictChar (η : ℕ → ℤ) (q : ℕ) : ℕ → ℤ :=
-  fun n => if q ∣ n then 0 else η n
-
-private lemma isQuadraticCharMod_restrict {η : ℕ → ℤ} {D q : ℕ}
-    (hη : IsQuadraticCharMod η D) (hq : Nat.Prime q) :
-    IsQuadraticCharMod (restrictChar η q) (D * q) := by
-  rcases hη with ⟨h1, hmul, hzero, hpm, hinf⟩
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp [restrictChar, hq.not_dvd_one, h1]
-  · intro m n
-    by_cases hm : q ∣ m
-    · have hmn : q ∣ m * n := dvd_mul_of_dvd_left hm n
-      simp [restrictChar, hm, hmn]
-    · by_cases hn : q ∣ n
-      · have hmn : q ∣ m * n := dvd_mul_of_dvd_right hn m
-        simp [restrictChar, hn, hmn]
-      · have hmn : ¬ q ∣ m * n := fun h => (hq.dvd_mul.mp h).elim hm hn
-        simp [restrictChar, hm, hn, hmn, hmul]
-  · intro n hnc
-    by_cases hqn : q ∣ n
-    · simp [restrictChar, hqn]
-    · have hcq : Nat.Coprime n q := (hq.coprime_iff_not_dvd.mpr hqn).symm
-      have hncD : ¬ Nat.Coprime n D := fun hcD => hnc (hcD.mul_right hcq)
-      simp [restrictChar, hqn, hzero n hncD]
-  · intro n hc
-    have hcq : Nat.Coprime n q := Nat.Coprime.coprime_mul_left_right hc
-    have hcD : Nat.Coprime n D := Nat.Coprime.coprime_mul_right_right hc
-    have hqn : ¬ q ∣ n := hq.coprime_iff_not_dvd.mp hcq.symm
-    simp [restrictChar, hqn]
-    exact hpm n hcD
-  · intro M
-    obtain ⟨ℓ, hMℓ, hℓ, hℓD, hηℓ⟩ := hinf (max M q)
-    have hltM : M < ℓ := lt_of_le_of_lt (le_max_left M q) hMℓ
-    have hltq : q < ℓ := lt_of_le_of_lt (le_max_right M q) hMℓ
-    have hne : ℓ ≠ q := ne_of_gt hltq
-    have hqndℓ : ¬ q ∣ ℓ := fun h => hne ((hℓ.eq_one_or_self_of_dvd q h).resolve_left hq.ne_one).symm
-    have hℓndq : ¬ ℓ ∣ q := fun h => not_le_of_gt hltq (Nat.le_of_dvd hq.pos h)
-    have hℓndDq : ¬ ℓ ∣ D * q := fun h => (hℓ.dvd_mul.mp h).elim hℓD hℓndq
-    refine ⟨ℓ, hltM, hℓ, hℓndDq, ?_⟩
-    simp [restrictChar, hqndℓ, hηℓ]
-
-private def twistByPrime {R : Type*} [CommRing R] {p N : ℕ}
-    (F : HidaEigenform R p N) (q : ℕ) (hp : Nat.Prime p) (hq : Nat.Prime q) (hqp : q ≠ p) :
-    HidaEigenform R p (N * q) where
-  coeff := fun n => if q ∣ n then 0 else F.coeff n
+def twist {R : Type*} [CommRing R] {p N : ℕ} (F : HidaEigenform R p N) (q : ℕ)
+    (hp : Nat.Prime p) (hq : Nat.Prime q) (hqp : q ≠ p) : HidaEigenform R p (N * q) where
+  coeff n := if q ∣ n then 0 else F.coeff n
   nebentypus := F.nebentypus
   coeff_one := by
-    simp [hq.not_dvd_one, F.coeff_one]
+    have : ¬ q ∣ 1 := hq.not_dvd_one
+    simp only [this, if_false]
+    exact F.coeff_one
   coeff_mul_coprime := by
-    intro m n hcop
+    intro m n h
     by_cases hm : q ∣ m
-    · have hmn : q ∣ m * n := dvd_mul_of_dvd_left hm n
-      simp [hm, hmn]
-    · by_cases hn : q ∣ n
-      · have hmn : q ∣ m * n := dvd_mul_of_dvd_right hn m
-        simp [hn, hmn]
-      · have hmn : ¬ q ∣ m * n := fun h => (hq.dvd_mul.mp h).elim hm hn
-        simp [hm, hn, hmn, F.coeff_mul_coprime hcop]
+    · have : q ∣ m * n := Dvd.dvd.mul_right hm n
+      simp only [hm, this, if_true, zero_mul]
+    by_cases hn : q ∣ n
+    · have : q ∣ m * n := Dvd.dvd.mul_left hn m
+      simp only [hn, this, if_true, mul_zero]
+    have : ¬ q ∣ m * n := fun h' => (hq.dvd_mul.mp h').elim hm hn
+    simp only [hm, hn, this, if_false]
+    exact F.coeff_mul_coprime h
   hecke_prime_pow := by
-    intro ℓ hℓ hnd r
-    have hndNp : ¬ ℓ ∣ N * p := by
+    intro ℓ hℓ hdiv r
+    have hqℓ : ¬ q ∣ ℓ := by
       intro h
-      apply hnd
-      have hmul : N * p ∣ N * q * p := by
-        refine ⟨q, ?_⟩
-        ring
-      exact dvd_trans h hmul
-    have hne : ℓ ≠ q := by
-      intro heq
-      apply hnd
-      subst heq
-      refine ⟨N * p, ?_⟩
-      ring
-    have hqndℓ : ¬ q ∣ ℓ := fun h => hne ((hℓ.eq_one_or_self_of_dvd q h).resolve_left hq.ne_one).symm
-    have hqnd_pow : ∀ k : ℕ, ¬ q ∣ ℓ ^ k := fun k h => hqndℓ (hq.dvd_of_dvd_pow h)
-    simp [hqndℓ, hqnd_pow, F.hecke_prime_pow hℓ hndNp r]
+      have hql : q = ℓ := (Nat.prime_dvd_prime_iff_eq hq hℓ).mp h
+      apply hdiv
+      subst hql
+      exact Dvd.intro (N * p) (by ring)
+    have hpow : ∀ k : ℕ, ¬ q ∣ ℓ ^ k := fun k h => hqℓ (hq.dvd_of_dvd_pow h)
+    have hF : ¬ ℓ ∣ N * p := by
+      intro h
+      apply hdiv
+      exact Dvd.dvd.trans h ⟨q, by ring⟩
+    simp only [hpow, hqℓ, if_false]
+    exact F.hecke_prime_pow hℓ hF r
   p_ordinary := by
-    have hqndp : ¬ q ∣ p := fun h => hqp ((hp.eq_one_or_self_of_dvd q h).resolve_left hq.ne_one)
-    simp [hqndp, F.p_ordinary]
+    have : ¬ q ∣ p := by
+      intro h
+      exact hqp ((Nat.prime_dvd_prime_iff_eq hq hp).mp h)
+    simp only [this, if_false]
+    exact F.p_ordinary
 
-private lemma part2 {R : Type*} [CommRing R] {p N q : ℕ}
-    (F : HidaEigenform R p N) (hp : Nat.Prime p) (hq : Nat.Prime q) (_hq2 : q ≠ 2) (hqp : q ≠ p) :
+theorem twist_coeff {R : Type*} [CommRing R] {p N : ℕ} (F : HidaEigenform R p N) (q : ℕ)
+    (hp : Nat.Prime p) (hq : Nat.Prime q) (hqp : q ≠ p) (n : ℕ) :
+    (twist F q hp hq hqp).coeff n = if q ∣ n then 0 else F.coeff n := rfl
+
+theorem part2 {R : Type*} [CommRing R] {p N q : ℕ} (F : HidaEigenform R p N)
+    (hp : Nat.Prime p) (hq : Nat.Prime q) (hqp : q ≠ p) :
     ∃ G : HidaEigenform R p (N * q),
-      (∀ n : ℕ, q ∣ n → G.coeff n = 0) ∧
-      (HasCM G ↔ HasCM F) := by
-  refine ⟨twistByPrime F q hp hq hqp, ?_, ?_⟩
-  · intro n hqn
-    simp [twistByPrime, hqn]
-  · constructor
-    · rintro ⟨D, η, hη, hcm⟩
-      refine ⟨D * q, restrictChar η q, isQuadraticCharMod_restrict hη hq, ?_⟩
-      intro ℓ hℓ hndDq
-      have hℓndD : ¬ ℓ ∣ D := fun h => hndDq (dvd_mul_of_dvd_left h q)
-      have hℓndq : ¬ ℓ ∣ q := fun h => hndDq (dvd_mul_of_dvd_right h D)
-      have hqndℓ : ¬ q ∣ ℓ := by
+      (∀ n : ℕ, q ∣ n → G.coeff n = 0) ∧ (HasCM G ↔ HasCM F) := by
+  refine ⟨twist F q hp hq hqp, ?_, ?_⟩
+  · intro n hn
+    rw [twist_coeff]
+    simp only [hn, if_true]
+  constructor
+  · rintro ⟨D, η, ⟨h1, hmul, hz, hpm, hinf⟩, hG⟩
+    refine ⟨D * q, fun n => if q ∣ n then 0 else η n, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    · have : ¬ q ∣ 1 := hq.not_dvd_one
+      simp only [this, if_false]
+      exact h1
+    · intro m n
+      by_cases hm : q ∣ m
+      · have : q ∣ m * n := Dvd.dvd.mul_right hm n
+        simp only [hm, this, if_true, zero_mul]
+      by_cases hn : q ∣ n
+      · have : q ∣ m * n := Dvd.dvd.mul_left hn m
+        simp only [hn, this, if_true, mul_zero]
+      have : ¬ q ∣ m * n := fun h' => (hq.dvd_mul.mp h').elim hm hn
+      simp only [hm, hn, this, if_false]
+      exact hmul m n
+    · intro n hn
+      by_cases hqn : q ∣ n
+      · simp only [hqn, if_true]
+      simp only [hqn, if_false]
+      apply hz
+      intro hc
+      apply hn
+      rw [Nat.coprime_mul_iff_right]
+      exact ⟨hc, ((Nat.Prime.coprime_iff_not_dvd hq).mpr hqn).symm⟩
+    · intro n hn
+      rw [Nat.coprime_mul_iff_right] at hn
+      have hqn : ¬ q ∣ n := by
         intro h
-        have hqeq : q = ℓ := (hℓ.eq_one_or_self_of_dvd q h).resolve_left hq.ne_one
-        exact hℓndq (hqeq ▸ dvd_refl q)
-      have h := hcm ℓ hℓ hℓndD
-      simpa [twistByPrime, restrictChar, hqndℓ] using h
-    · rintro ⟨D, η, hη, hcm⟩
-      refine ⟨D, η, hη, ?_⟩
-      intro ℓ hℓ hndD
-      by_cases hqℓ : q ∣ ℓ
-      · simp [twistByPrime, hqℓ]
-      · simpa [twistByPrime, hqℓ] using hcm ℓ hℓ hndD
+        have := Nat.Coprime.coprime_dvd_left h hn.2
+        exact hq.one_lt.ne' ((Nat.coprime_self q).mp this)
+      simp only [hqn, if_false]
+      exact hpm n hn.1
+    · intro M
+      obtain ⟨ℓ, hMℓ, hℓ, hD, hη⟩ := hinf (M + q)
+      refine ⟨ℓ, by omega, hℓ, ?_, ?_⟩
+      · intro h
+        rcases (Nat.Prime.dvd_mul hℓ).mp h with h' | h'
+        · exact hD h'
+        · have := Nat.le_of_dvd hq.pos h'
+          omega
+      · have hqℓ : ¬ q ∣ ℓ := by
+          intro h
+          have := (Nat.prime_dvd_prime_iff_eq hq hℓ).mp h
+          omega
+        simp only [hqℓ, if_false]
+        exact hη
+    · intro ℓ hℓ hDq
+      have hD : ¬ ℓ ∣ D := fun h => hDq (Dvd.dvd.mul_right h q)
+      have hqℓ : ¬ q ∣ ℓ := by
+        intro h
+        have := (Nat.prime_dvd_prime_iff_eq hq hℓ).mp h
+        subst this
+        exact hDq (Dvd.intro_left D rfl)
+      have := hG ℓ hℓ hD
+      rw [twist_coeff] at this
+      simp only [hqℓ, if_false] at this ⊢
+      exact this
+  · rintro ⟨D, η, hη, hF⟩
+    refine ⟨D, η, hη, ?_⟩
+    intro ℓ hℓ hD
+    rw [twist_coeff]
+    by_cases hqℓ : q ∣ ℓ
+    · simp only [hqℓ, if_true, mul_zero]
+    · simp only [hqℓ, if_false]
+      exact hF ℓ hℓ hD
 
-private def trivialEigenform (p : ℕ) : HidaEigenform ℤ p 1 where
-  coeff := fun _ => 1
-  nebentypus := fun _ => 0
+def const1 (p : ℕ) : HidaEigenform ℤ p 0 where
+  coeff _ := 1
+  nebentypus _ := 0
   coeff_one := rfl
-  coeff_mul_coprime := by intros; simp
-  hecke_prime_pow := by intros; simp
+  coeff_mul_coprime := by
+    intro m n _
+    simp
+  hecke_prime_pow := by
+    intro ℓ _ h r
+    exact absurd (by simp) h
   p_ordinary := isUnit_one
 
-private lemma not_hasCM_trivial (p : ℕ) : ¬ HasCM (trivialEigenform p) := by
+theorem const1_not_cm (p : ℕ) : ¬ HasCM (const1 p) := by
   rintro ⟨D, η, ⟨_, _, _, _, hinf⟩, hcm⟩
-  obtain ⟨ℓ, _, hℓ, hndD, hηℓ⟩ := hinf 0
-  have h := hcm ℓ hℓ hndD
-  simp [trivialEigenform, hηℓ] at h
+  obtain ⟨ℓ, _, hℓ, hD, hη⟩ := hinf 0
+  have := hcm ℓ hℓ hD
+  simp [const1, hη] at this
 
-private lemma part3 (p : ℕ) (hp : Nat.Prime p) :
-    ∃ (N : ℕ) (G : HidaEigenform ℤ p N),
-      (∃ n : ℕ, 1 ≤ n ∧ G.coeff n = 0) ∧ ¬ HasCM G := by
-  by_cases hp3 : p = 3
-  · obtain ⟨G, hzero, hcm⟩ := part2 (trivialEigenform p) hp (by decide : Nat.Prime 5) (by decide) (by omega)
-    refine ⟨1 * 5, G, ⟨5, by omega, hzero 5 (dvd_refl 5)⟩, ?_⟩
-    rw [hcm]
-    exact not_hasCM_trivial p
-  · obtain ⟨G, hzero, hcm⟩ := part2 (trivialEigenform p) hp (by decide : Nat.Prime 3) (by decide) (Ne.symm hp3)
-    refine ⟨1 * 3, G, ⟨3, by omega, hzero 3 (dvd_refl 3)⟩, ?_⟩
-    rw [hcm]
-    exact not_hasCM_trivial p
-
-end OMA.Mo457572Helper
+end OMA.P_mo_457572
 
 theorem OMA.solution : type_of% @OMA.S_mo_457572.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro R _ p N D F η h2 hcm ℓ hℓ hnd hη
-    exact OMA.Mo457572Helper.part1 F η h2 hcm ℓ hℓ hnd hη
-  · intro R _ p N q F hp hq hq2 hqp
-    exact OMA.Mo457572Helper.part2 F hp hq hq2 hqp
+  · intro R _ p N D F η h2 hcm ℓ hℓ hD hη
+    have := hcm ℓ hℓ hD
+    rw [hη] at this
+    apply h2
+    have h' : (((-1 : ℤ) : R)) * F.coeff ℓ = F.coeff ℓ := this
+    push_cast at h'
+    linear_combination -h'
+  · intro R _ p N q F hp hq _ hqp
+    exact OMA.P_mo_457572.part2 F hp hq hqp
   · intro p hp
-    exact OMA.Mo457572Helper.part3 p hp
+    obtain ⟨q, hqge, hq⟩ := Nat.exists_infinite_primes (p + 3)
+    obtain ⟨G, hG0, hGcm⟩ := OMA.P_mo_457572.part2 (OMA.P_mo_457572.const1 p) hp hq
+      (by omega)
+    refine ⟨0 * q, G, ⟨q, hq.one_lt.le, hG0 q dvd_rfl⟩, ?_⟩
+    intro h
+    exact OMA.P_mo_457572.const1_not_cm p (hGcm.mp h)
