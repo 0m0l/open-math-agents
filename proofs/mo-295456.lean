@@ -1,67 +1,40 @@
 import OMAStatements.S_mo_295456
 
+open OMA.S_mo_295456
+
 theorem OMA.solution : type_of% @OMA.S_mo_295456.main := by
-  intro X _ I F hI hF hloc
-  -- Show F ∩ I = U ∩ I for an open set U
-  have hU : ∃ U : Set X, IsOpen U ∧ F ∩ I = U ∩ I := by
-    refine ⟨⋃ (t₀ : X) (ht₀ : t₀ ∈ F ∩ I),
-        Metric.ball t₀ (Classical.choose (hloc t₀ ht₀.2)), ?_, ?_⟩
-    · exact isOpen_iUnion (fun t₀ => isOpen_iUnion (fun ht₀ => Metric.isOpen_ball))
-    · ext x
-      simp only [Set.mem_inter_iff, Set.mem_iUnion, Metric.mem_ball]
-      constructor
-      · rintro ⟨hxF, hxI⟩
-        refine ⟨⟨x, ⟨hxF, hxI⟩, ?_⟩, hxI⟩
-        rw [dist_self]
-        exact (Classical.choose_spec (hloc x hxI)).1
-      · rintro ⟨⟨t₀, ⟨ht₀F, ht₀I⟩, hdist⟩, hxI⟩
-        refine ⟨?_, hxI⟩
-        by_contra hxnotF
-        exact (Classical.choose_spec (hloc t₀ ht₀I)).2 x hxI hdist hxnotF ht₀F
-  rcases hU with ⟨V, hVopen, hVeq⟩
-  have hdichot : F ∩ I = ∅ ∨ I ⊆ F := by
-    by_cases hne : (F ∩ I).Nonempty
-    · right
-      -- Cover I by open sets V and Fᶜ
-      have hcov : I ⊆ V ∪ Fᶜ := by
-        intro x hxI
-        by_cases hxF : x ∈ F
-        · left
-          have hxFI : x ∈ F ∩ I := ⟨hxF, hxI⟩
-          rw [hVeq] at hxFI
-          exact hxFI.1
-        · right; exact hxF
-      have hdisj : I ∩ (V ∩ Fᶜ) = ∅ := by
-        ext x
-        simp only [Set.mem_inter_iff, Set.mem_compl_iff, Set.mem_empty_iff_false, iff_false, not_and]
-        intro hxI hxV hxnotF
-        have hxVI : x ∈ V ∩ I := ⟨hxV, hxI⟩
-        rw [← hVeq] at hxVI
-        exact hxnotF hxVI.1
-      have h1 : (I ∩ V).Nonempty := by
-        rcases hne with ⟨x, hxF, hxI⟩
-        have hxVI : x ∈ V ∩ I := hVeq ▸ ⟨hxF, hxI⟩
-        exact ⟨x, hxI, hxVI.1⟩
-      have h2 : ¬ (I ∩ Fᶜ).Nonempty := by
-        intro hne2
-        rcases hI V Fᶜ hVopen hF.isOpen_compl hcov h1 hne2 with ⟨x, hxI, hxV, hxnotF⟩
-        have hxmem : x ∈ I ∩ (V ∩ Fᶜ) := ⟨hxI, hxV, hxnotF⟩
-        rw [hdisj] at hxmem
-        exact hxmem
-      intro x hxI
-      by_contra hxnotF
-      exact h2 ⟨x, hxI, hxnotF⟩
+  classical
+  intro X _ I F hI hF hlocal
+  let U := interior (F ∪ Iᶜ)
+  have hU : IsOpen U := isOpen_interior
+  have hinside {x : X} (hxI : x ∈ I) (hxF : x ∈ F) : x ∈ U := by
+    obtain ⟨δ, hδ, hball⟩ := hlocal x hxI
+    refine interior_maximal (t := Metric.ball x δ) ?_ Metric.isOpen_ball
+      (Metric.mem_ball_self hδ)
+    intro y hy
+    by_cases hyI : y ∈ I
+    · exact Or.inl (not_not.mp (fun hyF => hball y hyI (Metric.mem_ball.mp hy) hyF hxF))
+    · exact Or.inr hyI
+  have houtside {x : X} (hxI : x ∈ I) (hxU : x ∈ U) : x ∈ F :=
+    (interior_subset hxU).resolve_right (fun hx => hx hxI)
+  have hcover : I ⊆ U ∪ Fᶜ := by
+    intro x hxI
+    by_cases hxF : x ∈ F
+    · exact Or.inl (hinside hxI hxF)
+    · exact Or.inr hxF
+  have hdichotomy : F ∩ I = ∅ ∨ I ⊆ F := by
+    by_cases h : I ⊆ F
+    · exact Or.inr h
     · left
-      exact Set.not_nonempty_iff_eq_empty.mp hne
-  refine ⟨⟨V, hVopen, hVeq⟩, hdichot, ?_, ?_⟩
-  · rintro ⟨s, hsI, hsnotF⟩
-    rcases hdichot with hemp | hsub
-    · exact Set.disjoint_iff_inter_eq_empty.mpr hemp
-    · exact absurd (hsub hsI) hsnotF
-  · rintro ⟨t₀, ht₀I, ht₀F⟩
-    rcases hdichot with hemp | hsub
-    · exfalso
-      have : t₀ ∈ F ∩ I := ⟨ht₀F, ht₀I⟩
-      rw [hemp] at this
-      exact this
-    · exact hsub
+      obtain ⟨y, hyI, hyF⟩ := Set.not_subset.mp h
+      refine Set.eq_empty_iff_forall_notMem.mpr (fun x hx => ?_)
+      obtain ⟨z, hzI, hzU, hzF⟩ :=
+        hI U Fᶜ hU hF.isOpen_compl hcover ⟨x, hx.2, hinside hx.2 hx.1⟩ ⟨y, hyI, hyF⟩
+      exact hzF (houtside hzI hzU)
+  refine ⟨⟨U, hU, ?_⟩, hdichotomy, ?_, ?_⟩
+  · ext x
+    exact ⟨fun hx => ⟨hinside hx.2 hx.1, hx.2⟩, fun hx => ⟨houtside hx.2 hx.1, hx.2⟩⟩
+  · rintro ⟨x, hxI, hxF⟩
+    exact Set.disjoint_iff_inter_eq_empty.mpr (hdichotomy.resolve_right (fun h => hxF (h hxI)))
+  · rintro ⟨x, hxI, hxF⟩
+    exact hdichotomy.resolve_left (fun h => Set.eq_empty_iff_forall_notMem.mp h x ⟨hxF, hxI⟩)
