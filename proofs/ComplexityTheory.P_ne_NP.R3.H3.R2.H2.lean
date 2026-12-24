@@ -1,612 +1,430 @@
 import OMAReductions.R_ComplexityTheory_P_ne_NP_R3_H3_R2
+import Mathlib
 
-/-!
-Proof of `ComplexityTheory.P_ne_NP.R3.H3.R2.H2`:
-Path compilation for a binary seed tree with fixed root seed `s`.
-Given input bits `x` of length `n = q * m`, the circuit initializes `L = n^2 + 1`
-constant wires to `enc s`, then performs `n` layers: each layer evaluates all `2 * L`
-bit-circuits of `G` on the current `L` seed wires and uses `L` 3-gate 2-to-1
-multiplexers controlled by input wire `x[k]` to select either `(G s_k).1` or `(G s_k).2`.
-Total size is `≤ L + n * (2 * L * n^8 + 3 * L) ≤ 12 * n^11 ≤ 2^m / (10 * n)` for large `m`.
--/
+-- Credit: @pankajarm. Circuit construction for @zxcipo753's seed tree, PR #288379.
+-- A set of available Boolean functions records which wires can be reused without copying gates.
 
-namespace Proof_R3_H3_R2_H2
+open Filter
+namespace SeedTree
+abbrev Gate := (Bool → Bool → Bool) × ℕ × ℕ
+abbrev Circ := List Gate × ℕ
+def bit (x : List Bool) (i : ℕ) := x[i]?.getD false
+def step (x : List Bool) (g : Gate) := x ++ [g.1 (bit x g.2.1) (bit x g.2.2)]
+def valid (k : ℕ) (l : List Gate) :=
+  ∀ i (hi : i < l.length), l[i].2.1 < k+i ∧ l[i].2.2 < k+i
+def ok (k : ℕ) (c : Circ) := c.2 < k + c.1.length ∧ valid k c.1
+def run (c : Circ) (x : List Bool) := bit (c.1.foldl step x) c.2
 
-private abbrev Gate := (Bool → Bool → Bool) × ℕ × ℕ
-private abbrev Circ := List Gate × ℕ
+variable {α : Type}
+def wires (k : ℕ) (x : α → List Bool) : Set (α → Bool) :=
+  {f | ∃ i, i < k ∧ ∀ a, bit (x a) i = f a}
+def Build (P Q : Set (α → Bool)) (b : ℕ) : Prop :=
+  ∀ (k : ℕ) (x : α → List Bool), (∀ a, (x a).length = k) → P ⊆ wires k x →
+    ∃ l : List Gate, valid k l ∧ l.length ≤ b ∧
+      Q ⊆ wires (k + l.length) (fun a => l.foldl step (x a))
+variable {P Q R : Set (α → Bool)} {b c : ℕ}
 
-private def stepGate (w : List Bool) (g : Gate) : List Bool :=
-  w ++ [g.1 (w[g.2.1]?.getD false) (w[g.2.2]?.getD false)]
+theorem wires_append {x y : α → List Bool} {k l : ℕ} (hx : ∀ a, (x a).length = k) :
+    wires (k+l) (fun a => x a ++ y a) = wires k x ∪ wires l y := by
+  ext f
+  constructor
+  · rintro ⟨i, hi, e⟩
+    by_cases h : i < k
+    · left
+      refine ⟨i, h, fun a => ?_⟩
+      simpa only [bit, List.getElem?_append_left (show i < (x a).length by rw [hx]; exact h)] using e a
+    · right
+      refine ⟨i-k, by omega, fun a => ?_⟩
+      simpa only [bit, List.getElem?_append_right (show (x a).length ≤ i by rw [hx]; omega), hx] using e a
+  · rintro (⟨i, hi, e⟩ | ⟨i, hi, e⟩)
+    · refine ⟨i, by omega, fun a => ?_⟩
+      simpa only [bit, List.getElem?_append_left (show i < (x a).length by rw [hx]; exact hi)] using e a
+    · refine ⟨k+i, by omega, fun a => ?_⟩
+      simpa only [bit, List.getElem?_append_right (show (x a).length ≤ k+i by rw [hx]; omega),
+        hx, Nat.add_sub_cancel_left] using e a
 
-private def remapGate (f : ℕ → ℕ) (g : Gate) : Gate :=
-  (g.1, f g.2.1, f g.2.2)
+theorem more (l : List Gate) (w : List Bool) :
+    ∃ v, l.foldl step w = w ++ v ∧ v.length = l.length := by
+  induction l generalizing w with
+  | nil => exact ⟨[], by simp⟩
+  | cons g gs ih =>
+    obtain ⟨v,h,e⟩ := ih (step w g)
+    refine ⟨g.1 (bit w g.2.1) (bit w g.2.2) :: v, ?_, by simp [e]⟩
+    rw [List.foldl_cons, h]
+    simp [step]
 
-private lemma foldl_stepGate_prefix :
-    ∀ (gs : List Gate) (w : List Bool),
-      ∃ suf : List Bool, suf.length = gs.length ∧ gs.foldl stepGate w = w ++ suf := by
-  intro gs
-  induction gs with
-  | nil => intro w; exact ⟨[], rfl, by simp⟩
-  | cons g rest ih =>
-    intro w
-    simp only [List.foldl_cons, stepGate]
-    obtain ⟨suf, hlen, heq⟩ := ih (w ++ [g.1 (w[g.2.1]?.getD false) (w[g.2.2]?.getD false)])
-    refine ⟨g.1 (w[g.2.1]?.getD false) (w[g.2.2]?.getD false) :: suf, by simp [hlen], ?_⟩
-    rw [heq, List.append_assoc, List.singleton_append]
-
-private lemma foldl_stepGate_length (gs : List Gate) (w : List Bool) :
-    (gs.foldl stepGate w).length = w.length + gs.length := by
-  obtain ⟨suf, hlen, heq⟩ := foldl_stepGate_prefix gs w
-  rw [heq, List.length_append, hlen]
-
-private lemma foldl_stepGate_getElem?_lt (gs : List Gate) (w : List Bool) (k : ℕ)
-    (hk : k < w.length) : (gs.foldl stepGate w)[k]? = w[k]? := by
-  obtain ⟨suf, _, heq⟩ := foldl_stepGate_prefix gs w
-  rw [heq, List.getElem?_append_left hk]
-
-private lemma getElem?_append_singleton_lt {α : Type*} (l : List α) (a : α) (i : ℕ)
-    (hi : i < l.length) : (l ++ [a])[i]? = l[i]? :=
-  List.getElem?_append_left hi
-
-private lemma getElem?_append_singleton_eq {α : Type*} (l : List α) (a : α) :
-    (l ++ [a])[l.length]? = some a := by
-  rw [List.getElem?_append_right (le_refl _)]
-  simp
-
-private lemma foldl_remap_gen (inN outBase : ℕ) (f : ℕ → ℕ)
-    (hf_lt : ∀ u t, u < inN + t → f u < outBase + t)
-    (hf_eq : ∀ t, f (inN + t) = outBase + t) :
-    ∀ (gs : List Gate) (t : ℕ) (wc wd : List Bool),
-      wc.length = inN + t →
-      wd.length = outBase + t →
-      (∀ u, u < inN + t → wd[f u]?.getD false = wc[u]?.getD false) →
-      (∀ i (hi : i < gs.length), gs[i].2.1 < inN + t + i ∧ gs[i].2.2 < inN + t + i) →
-      ∀ u, u < inN + (t + gs.length) →
-        ((gs.map (remapGate f)).foldl stepGate wd)[f u]?.getD false =
-        (gs.foldl stepGate wc)[u]?.getD false := by
-  intro gs
-  induction gs with
-  | nil =>
-    intro t wc wd _ _ hagree _ u hu
-    simpa using hagree u (by omega)
-  | cons g rest ih =>
-    intro t wc wd hwc hwd hagree hvalid u hu
-    simp only [List.map_cons, List.foldl_cons]
-    have hg := hvalid 0 (by simp)
-    simp only [List.getElem_cons_zero, Nat.add_zero] at hg
-    have hbit :
-        g.1 (wd[f g.2.1]?.getD false) (wd[f g.2.2]?.getD false) =
-        g.1 (wc[g.2.1]?.getD false) (wc[g.2.2]?.getD false) := by
-      rw [hagree g.2.1 hg.1, hagree g.2.2 hg.2]
-    set v := g.1 (wc[g.2.1]?.getD false) (wc[g.2.2]?.getD false)
-    have hstepd : stepGate wd (remapGate f g) = wd ++ [v] := by
-      unfold stepGate remapGate
-      dsimp only
-      rw [hbit]
-    have hstepc : stepGate wc g = wc ++ [v] := rfl
-    rw [hstepd, hstepc]
-    apply ih (t + 1) (wc ++ [v]) (wd ++ [v])
-    · simp [hwc]; omega
-    · simp [hwd]; omega
-    · intro k hk
-      by_cases hlt : k < inN + t
-      · have hkd : f k < wd.length := by rw [hwd]; exact hf_lt k t hlt
-        have hkc : k < wc.length := by rw [hwc]; exact hlt
-        rw [getElem?_append_singleton_lt wd v _ hkd, getElem?_append_singleton_lt wc v _ hkc]
-        exact hagree k hlt
-      · have hkeq : k = inN + t := by omega
-        subst hkeq
-        rw [hf_eq t, ← hwd, getElem?_append_singleton_eq, ← hwc, getElem?_append_singleton_eq]
-    · intro i hi
-      have hvi := hvalid (i + 1) (by simp; omega)
-      simp only [List.getElem_cons_succ] at hvi
-      exact ⟨by omega, by omega⟩
-    · simp only [List.length_cons] at hu
-      omega
-
-private lemma bits_foldl_shift (l : List Bool) (a : ℕ) :
-    l.foldl (fun acc b => 2 * acc + cond b 1 0) a =
-      a * 2 ^ l.length + l.foldl (fun acc b => 2 * acc + cond b 1 0) 0 := by
-  induction l generalizing a with
-  | nil => simp
-  | cons b rest ih =>
-    simp only [List.foldl_cons, List.length_cons, Nat.mul_zero, Nat.zero_add]
-    rw [ih (2 * a + cond b 1 0), ih (cond b 1 0), pow_succ]
-    ring
-
-private lemma bits_foldl_lt (l : List Bool) :
-    l.foldl (fun acc b => 2 * acc + cond b 1 0) 0 < 2 ^ l.length := by
-  induction l with
-  | nil => simp
-  | cons b rest ih =>
-    simp only [List.foldl_cons, List.length_cons, Nat.mul_zero, Nat.zero_add]
-    rw [bits_foldl_shift, pow_succ]
-    cases b <;> simp <;> omega
-
-private lemma tree_length {α : Type*} (G : (Bool × α) → (Bool × α) × (Bool × α)) :
-    ∀ (d : ℕ) (s : Bool × α),
-      ((Nat.rec (motive := fun _ => (Bool × α) → List Bool) (fun s => [s.1])
-        (fun _ t s => t (G s).1 ++ t (G s).2) d s) : List Bool).length = 2 ^ d := by
-  intro d
-  induction d with
-  | zero => intro s; simp
-  | succ d ih =>
-    intro s
-    simp only [List.length_append, ih, pow_succ]
-    ring
-
-private def pathSeed {S : Type*} (G : S → S × S) : S → List Bool → S
-  | s, [] => s
-  | s, b :: rest => pathSeed G (if b then (G s).2 else (G s).1) rest
-
-private lemma pathSeed_append {S : Type*} (G : S → S × S) (s : S) (xs ys : List Bool) :
-    pathSeed G s (xs ++ ys) = pathSeed G (pathSeed G s xs) ys := by
-  induction xs generalizing s with
-  | nil => rfl
-  | cons b rest ih =>
-    simp only [List.cons_append, pathSeed]
-    exact ih _
-
-private lemma tree_getElem?_eq_pathSeed {n : ℕ}
-    (G : (Bool × (Fin (n ^ 2) → Bool)) → (Bool × (Fin (n ^ 2) → Bool)) × (Bool × (Fin (n ^ 2) → Bool))) :
-    ∀ (d : ℕ) (s : Bool × (Fin (n ^ 2) → Bool)) (x : List Bool), x.length = d →
-      ((Nat.rec (motive := fun _ => (Bool × (Fin (n ^ 2) → Bool)) → List Bool) (fun s => [s.1])
-        (fun _ t s => t (G s).1 ++ t (G s).2) d s)[x.foldl (fun a b => 2 * a + cond b 1 0) 0]?.getD false) =
-      (pathSeed G s x).1 := by
-  intro d
-  induction d with
-  | zero =>
-    intro s x hx
-    cases x with
-    | nil => rfl
-    | cons _ _ => simp at hx
-  | succ d ih =>
-    intro s x hx
-    cases x with
-    | nil => simp at hx
-    | cons b rest =>
-      simp only [List.length_cons] at hx
-      have hrest : rest.length = d := by omega
-      simp only [List.foldl_cons, Nat.mul_zero, Nat.zero_add, pathSeed]
-      rw [bits_foldl_shift, hrest]
-      have hlt : rest.foldl (fun acc c => 2 * acc + cond c 1 0) 0 < 2 ^ d := by
-        simpa [hrest] using bits_foldl_lt rest
-      cases b
-      · simp only [cond_false, Nat.zero_mul, Nat.zero_add, Bool.false_eq_true, ↓reduceIte]
-        rw [List.getElem?_append_left (by rw [tree_length]; exact hlt)]
-        exact ih (G s).1 rest hrest
-      · simp only [cond_true, Nat.one_mul, ↓reduceIte]
-        rw [List.getElem?_append_right (by rw [tree_length]; omega)]
-        have hsub : 2 ^ d + rest.foldl (fun acc c => 2 * acc + cond c 1 0) 0 -
-            (Nat.rec (motive := fun _ => (Bool × (Fin (n ^ 2) → Bool)) → List Bool)
-              (fun s => [s.1]) (fun _ t s => t (G s).1 ++ t (G s).2) d (G s).1).length =
-            rest.foldl (fun acc c => 2 * acc + cond c 1 0) 0 := by
-          rw [tree_length]; omega
-        rw [hsub]
-        exact ih (G s).2 rest hrest
-
-private lemma fourteen_mul_le_two_pow : ∀ k : ℕ, 7 ≤ k → 14 * k ≤ 2 ^ k := by
-  intro k hk
-  induction k with
-  | zero => omega
-  | succ k ih =>
-    by_cases h7 : k < 7
-    · have hk6 : k = 6 := by omega
-      subst hk6
-      decide
-    · have hih := ih (by omega)
-      have hpos : 14 ≤ 2 ^ k := by omega
-      rw [pow_succ]
-      omega
-
-private lemma pow_thirteen_le_two_pow (m : ℕ) (hm : 156 ≤ m) : m ^ 13 ≤ 2 ^ m := by
-  set k := m / 13
-  have hk12 : 12 ≤ k := by omega
-  have hm_le : m ≤ 14 * k := by omega
-  have h14 : 14 * k ≤ 2 ^ k := fourteen_mul_le_two_pow k (by omega)
-  have hmk : m ≤ 2 ^ k := le_trans hm_le h14
-  have hpow : m ^ 13 ≤ (2 ^ k) ^ 13 := Nat.pow_le_pow_left hmk 13
-  rw [← pow_mul] at hpow
-  exact le_trans hpow (Nat.pow_le_pow_right (by decide) (by omega))
-
-private def validFrom (base : ℕ) (gs : List Gate) : Prop :=
-  ∀ i (hi : i < gs.length), gs[i].2.1 < base + i ∧ gs[i].2.2 < base + i
-
-private lemma validFrom_append {base : ℕ} {g1 g2 : List Gate}
-    (h1 : validFrom base g1) (h2 : validFrom (base + g1.length) g2) :
-    validFrom base (g1 ++ g2) := by
+theorem valid_append {k : ℕ} {s t : List Gate} (h : valid k s)
+    (g : valid (k+s.length) t) : valid k (s ++ t) := by
   intro i hi
-  by_cases hlt : i < g1.length
-  · rw [List.getElem_append_left hlt]
-    exact h1 i hlt
-  · rw [List.getElem_append_right (by omega)]
-    have hj : i - g1.length < g2.length := by
-      simp only [List.length_append] at hi; omega
-    have hv := h2 (i - g1.length) hj
-    exact ⟨by omega, by omega⟩
+  rw [List.length_append] at hi
+  by_cases h' : i < s.length
+  · simpa only [List.getElem_append_left h'] using h i h'
+  · have e := g (i-s.length) (by omega)
+    rw [List.getElem_append_right (by omega : s.length ≤ i)]
+    rwa [show k+s.length+(i-s.length) = k+i by omega] at e
 
-private def appendBitCirc (L base : ℕ) (inp : Fin L → ℕ) (sub : Circ) : List Gate × ℕ :=
-  let f : ℕ → ℕ := fun u => if h : u < L then inp ⟨u, h⟩ else base + (u - L)
-  (sub.1.map (remapGate f), f sub.2)
+theorem Build.mono (h : Build P Q b) {S : Set (α → Bool)} (l : P ⊆ S) (r : R ⊆ Q)
+    (e : b ≤ c) : Build S R c := by
+  intro k x hx hp
+  obtain ⟨t, ht, htc, hq⟩ := h k x hx (l.trans hp)
+  exact ⟨t, ht, htc.trans e, r.trans hq⟩
 
-private lemma appendBitCirc_spec (L base : ℕ) (inp : Fin L → ℕ) (hinp : ∀ j, inp j < base)
-    (sub : Circ) (hsub_out : sub.2 < L + sub.1.length)
-    (hsub_ok : validFrom L sub.1) :
-    let res := appendBitCirc L base inp sub
-    res.1.length = sub.1.length ∧
-    res.2 < base + res.1.length ∧
-    validFrom base res.1 ∧
-    ∀ (w v : List Bool), w.length = base → v.length = L →
-      (∀ j : Fin L, w[inp j]?.getD false = v[j.val]?.getD false) →
-      (res.1.foldl stepGate w)[res.2]?.getD false =
-        (sub.1.foldl stepGate v)[sub.2]?.getD false := by
-  dsimp only [appendBitCirc]
-  let f : ℕ → ℕ := fun u => if h : u < L then inp ⟨u, h⟩ else base + (u - L)
-  have hf_lt : ∀ u t, u < L + t → f u < base + t := by
-    intro u t hu
-    dsimp only [f]
-    split_ifs with h
-    · have := hinp ⟨u, h⟩; omega
-    · omega
-  have hf_eq : ∀ t, f (L + t) = base + t := by
-    intro t; dsimp only [f]; split_ifs <;> omega
-  refine ⟨List.length_map _, ?_, ?_, ?_⟩
-  · rw [List.length_map]; exact hf_lt sub.2 sub.1.length hsub_out
-  · intro i hi
-    rw [List.length_map] at hi
-    simp only [List.getElem_map, remapGate]
-    have hsi := hsub_ok i hi
-    exact ⟨hf_lt _ i hsi.1, hf_lt _ i hsi.2⟩
-  · intro w v hw hv hagree
-    exact foldl_remap_gen L base f hf_lt hf_eq sub.1 0 v w
-      (by simp [hv]) (by simp [hw])
-      (fun u hu => by
-        have hu' : u < L := by omega
-        have hfu : f u = inp ⟨u, hu'⟩ := by simp [f, hu']
-        rw [hfu]
-        exact hagree ⟨u, hu'⟩)
-      (fun i hi => by simpa using hsub_ok i hi)
-      sub.2 (by omega)
+theorem Build.zero (h : Q ⊆ P) : Build P Q 0 := by
+  intro k x hx hp
+  exact ⟨[], by simp [valid], le_rfl, h.trans hp⟩
 
-private lemma build_eval_G {n : ℕ} (L : ℕ) (hL : L = n ^ 2 + 1)
-    (sub : Fin (2 * L) → Circ)
-    (hsub_ok : ∀ i, (sub i).2 < L + (sub i).1.length ∧ validFrom L (sub i).1)
-    (hsub_len : ∀ i, (sub i).1.length ≤ n ^ 8)
-    (base : ℕ) (inp : Fin L → ℕ) (hinp : ∀ j, inp j < base) :
-    ∀ t : ℕ, t ≤ 2 * L →
-      ∃ (gs : List Gate) (outs : Fin t → ℕ),
-        gs.length ≤ t * n ^ 8 ∧
-        validFrom base gs ∧
-        (∀ i : Fin t, outs i < base + gs.length) ∧
-        ∀ (w v : List Bool), w.length = base → v.length = L →
-          (∀ j : Fin L, w[inp j]?.getD false = v[j.val]?.getD false) →
-          ∀ (i : Fin t) (hi : i.val < 2 * L),
-            (gs.foldl stepGate w)[outs i]?.getD false =
-              ((sub ⟨i.val, hi⟩).1.foldl stepGate v)[(sub ⟨i.val, hi⟩).2]?.getD false := by
-  intro t
-  induction t with
+theorem Build.thenDo (h : Build P Q b) (g : Build (P ∪ Q) R c) :
+    Build P (P ∪ Q ∪ R) (b+c) := by
+  intro k x hx hp
+  obtain ⟨s, hs, es, hq⟩ := h k x hx hp
+  have lift (m : ℕ) (w : α → List Bool) (hw : ∀ a, (w a).length = m) (l : List Gate) :
+      wires m w ⊆ wires (m+l.length) (fun a => l.foldl step (w a)) ∧
+      ∀ a, (l.foldl step (w a)).length = m + l.length := by
+    constructor
+    · rintro f ⟨i, hi, he⟩
+      refine ⟨i, by omega, fun a => ?_⟩
+      obtain ⟨v, hv, _⟩ := more l (w a)
+      change bit (l.foldl step (w a)) i = f a
+      rw [hv]
+      simpa only [bit, List.getElem?_append_left (show i < (w a).length by rw [hw]; exact hi)] using he a
+    · intro a
+      obtain ⟨v, hv, ev⟩ := more l (w a)
+      rw [hv, List.length_append, hw, ev]
+  obtain ⟨a, d⟩ := lift k x hx s
+  have pq := Set.union_subset (hp.trans a) hq
+  obtain ⟨t, ht, et, hr⟩ := g _ _ d pq
+  refine ⟨s ++ t, valid_append hs ht, by rw [List.length_append]; omega, ?_⟩
+  simp only [List.length_append, List.foldl_append, ← Nat.add_assoc]
+  exact Set.union_subset (pq.trans (lift _ _ d t).1) hr
+
+theorem Build.trans (h : Build P Q b) (g : Build Q R c) : Build P R (b+c) :=
+  (h.thenDo (g.mono Set.subset_union_right (Set.Subset.refl _) le_rfl)).mono
+    (Set.Subset.refl _) Set.subset_union_right le_rfl
+
+theorem Build.both (h : Build P Q b) (g : Build P R c) : Build P (Q ∪ R) (b+c) :=
+  (h.thenDo (g.mono Set.subset_union_left (Set.Subset.refl _) le_rfl)).mono
+    (Set.Subset.refl _) (Set.union_subset_union Set.subset_union_right (Set.Subset.refl _)) le_rfl
+
+theorem Build.ofGate {f g : α → Bool} (op : Bool → Bool → Bool) (hf : f ∈ P) (hg : g ∈ P) :
+    Build P {fun a => op (f a) (g a)} 1 := by
+  intro k x hx hp
+  obtain ⟨i, hi, ei⟩ := hp hf
+  obtain ⟨j, hj, ej⟩ := hp hg
+  refine ⟨[(op, i, j)], ?_, le_rfl, Set.singleton_subset_iff.mpr ⟨k, by simp, fun a => ?_⟩⟩
+  · intro t ht
+    simp at ht
+    subst t
+    exact ⟨hi,hj⟩
+  · simp only [List.foldl_cons, List.foldl_nil, step, ei, ej]
+    simp [bit, hx]
+
+theorem Build.const (hp : P.Nonempty) (v : Bool) : Build P {fun _ => v} 1 := by
+  obtain ⟨_, hf⟩ := hp
+  exact Build.ofGate (fun _ _ => v) hf hf
+
+theorem Build.byBits {k : ℕ} {x : α → List Bool}
+    (h : ∀ i : Fin k, Build P {fun a => bit (x a) i.val} b) : Build P (wires k x) (k*b) := by
+  induction k with
   | zero =>
-    intro _
-    exact ⟨[], fun i => Fin.elim0 i, by simp, fun i hi => by simp at hi,
-      fun i => Fin.elim0 i, fun _ _ _ _ _ i => Fin.elim0 i⟩
-  | succ t ih =>
-    intro ht
-    obtain ⟨gs1, outs1, hlen1, hval1, hout1, heval1⟩ := ih (by omega)
-    let idx : Fin (2 * L) := ⟨t, by omega⟩
-    let res := appendBitCirc L (base + gs1.length) inp (sub idx)
-    have hres := appendBitCirc_spec L (base + gs1.length) inp
-      (fun j => by have := hinp j; omega) (sub idx) (hsub_ok idx).1 (hsub_ok idx).2
-    refine ⟨gs1 ++ res.1, fun i => if h : i.val < t then outs1 ⟨i.val, h⟩ else res.2, ?_, ?_, ?_, ?_⟩
-    · rw [List.length_append, hres.1]
-      have hlen_t := hsub_len idx
-      have : (t + 1) * n ^ 8 = t * n ^ 8 + n ^ 8 := by ring
+    rw [zero_mul]
+    exact Build.zero (by rintro _ ⟨i,hi,_⟩; omega)
+  | succ k ih =>
+    rw [Nat.succ_mul]
+    apply ((ih (fun i => h i.castSucc)).both (h (Fin.last k))).mono (Set.Subset.refl _) _ le_rfl
+    rintro f ⟨i,hi,e⟩
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi) with h'|rfl
+    · exact Or.inl ⟨i,h',e⟩
+    · right
+      exact (funext e).symm
+
+theorem Build.finish {k : ℕ} {x : α → List Bool} (hx : ∀ a, (x a).length = k)
+    {f : α → Bool} (h : Build (wires k x) {f} b) :
+    ∃ d, ok k d ∧ d.1.length ≤ b ∧ ∀ a, run d (x a) = f a := by
+  obtain ⟨l, hl, e, hq⟩ := h k x hx (Set.Subset.refl _)
+  obtain ⟨i,hi,e'⟩ := hq (Set.mem_singleton f)
+  exact ⟨(l,i), ⟨hi,hl⟩, e, e'⟩
+
+-- Simulate each gate on the available wires, retaining its output for the remaining gates.
+theorem Build.sim {k : ℕ} {x : α → List Bool} (hx : ∀ a, (x a).length = k)
+    {d : Circ} (hd : ok k d) (hp : wires k x ⊆ P) :
+    Build P {fun a => run d (x a)} d.1.length := by
+  rcases d with ⟨l, out⟩
+  induction l generalizing k x P with
+  | nil =>
+    apply Build.zero
+    apply Set.singleton_subset_iff.mpr
+    exact hp ⟨out, hd.1, fun _ => rfl⟩
+  | cons g l ih =>
+    have hg : g.2.1 < k ∧ g.2.2 < k := hd.2 0 (by simp)
+    let v := fun a => g.1 (bit (x a) g.2.1) (bit (x a) g.2.2)
+    have gate : Build P {v} 1 :=
+      Build.ofGate (f := fun a => bit (x a) g.2.1) (g := fun a => bit (x a) g.2.2)
+        g.1 (hp ⟨g.2.1, hg.1, fun _ => rfl⟩) (hp ⟨g.2.2, hg.2, fun _ => rfl⟩)
+    let y := fun a => x a ++ [v a]
+    have hy : ∀ a, (y a).length = k + 1 := by simp [y, hx]
+    have hpy : wires (k + 1) y ⊆ P ∪ {v} := by
+      unfold y
+      rw [wires_append (l := 1) (y := fun a => [v a]) hx]
+      apply Set.union_subset_union hp
+      rintro f ⟨i, hi, hf⟩
+      have hi0 : i = 0 := by omega
+      subst i
+      exact Set.mem_singleton_iff.mpr (funext fun a => (hf a).symm)
+    have ht : ok (k + 1) (l, out) := by
+      constructor
+      · have ho : out < k + (l.length + 1) := hd.1
+        change out < k + 1 + l.length
+        omega
+      · intro i hi
+        have hi' : i < l.length := hi
+        have h := hd.2 (i + 1) (by simpa using hi')
+        change l[i].2.1 < k + (i + 1) ∧ l[i].2.2 < k + (i + 1) at h
+        change l[i].2.1 < k + 1 + i ∧ l[i].2.2 < k + 1 + i
+        rwa [Nat.add_assoc, Nat.add_comm 1 i]
+    have rest := ih (k := k + 1) (x := y) (P := P ∪ {v}) hy hpy ht
+    change Build P {fun a => run (l, out) (y a)} (l.length + 1)
+    exact (gate.thenDo rest).mono (Set.Subset.refl P) Set.subset_union_right
+      (by change 1 + l.length ≤ l.length + 1; omega)
+
+def addr (x : List Bool) := x.foldl (fun a b => 2*a + cond b 1 0) 0
+def tree {S : Type} (out : S → Bool) (G : S → S × S) :=
+  Nat.rec (motive := fun _ => S → List Bool) (fun s => [out s])
+    (fun _ t s => t (G s).1 ++ t (G s).2)
+theorem tree_len {S : Type} (out : S → Bool) (G : S → S × S) (n : ℕ) (s : S) :
+    (tree out G n s).length = 2^n := by
+  induction n generalizing s with
+  | zero => simp [tree]
+  | succ n ih =>
+    change (tree out G n (G s).1 ++ tree out G n (G s).2).length = _
+    rw [List.length_append, ih, ih, pow_succ, mul_two]
+
+def walk {S : Type} (G : S → S × S) : List Bool → S → S
+  | [], s => s
+  | b :: bs, s => walk G bs (if b then (G s).2 else (G s).1)
+
+private theorem addr_shift (x : List Bool) (a : ℕ) :
+    x.foldl (fun n b => 2*n + cond b 1 0) a = 2^x.length * a + addr x := by
+  induction x generalizing a with
+  | nil => simp [addr]
+  | cons b bs ih =>
+    simp only [addr, List.foldl_cons, List.length_cons]
+    rw [ih (2*a + cond b 1 0), ih (2*0 + cond b 1 0), pow_succ]
+    ring
+
+private theorem addr_right (x : List Bool) :
+    addr (true :: x) = 2^x.length + addr x := by
+  change x.foldl (fun n b => 2*n + cond b 1 0) 1 = _
+  rw [addr_shift, mul_one]
+
+private theorem addr_bound (x : List Bool) : addr x < 2^x.length := by
+  induction x with
+  | nil => exact Nat.zero_lt_one
+  | cons b bs ih =>
+    rw [List.length_cons, pow_succ]
+    cases b with
+    | false =>
+      change addr bs < 2^bs.length * 2
       omega
-    · exact validFrom_append hval1 hres.2.2.1
-    · intro i
-      dsimp only
-      split_ifs with h
-      · have := hout1 ⟨i.val, h⟩
-        rw [List.length_append]; omega
-      · have h1 := hres.1; have h2 := hres.2.1; rw [List.length_append]; dsimp only [res] at *; omega
-    · intro w v hw hv hagree i hi
-      rw [List.foldl_append]
-      set w1 := gs1.foldl stepGate w
-      have hw1_len : w1.length = base + gs1.length := by rw [foldl_stepGate_length, hw]
-      dsimp only
-      split_ifs with h
-      · rw [foldl_stepGate_getElem?_lt res.1 w1 _ (by rw [hw1_len]; exact hout1 ⟨i.val, h⟩)]
-        exact heval1 w v hw hv hagree ⟨i.val, h⟩ hi
-      · have hieq : i.val = t := by omega
-        have hagree1 : ∀ j : Fin L, w1[inp j]?.getD false = v[j.val]?.getD false := by
-          intro j
-          rw [foldl_stepGate_getElem?_lt gs1 w _ (by rw [hw]; exact hinp j)]
-          exact hagree j
-        have hev := hres.2.2.2 w1 v hw1_len hv hagree1
-        have hfin : (⟨i.val, hi⟩ : Fin (2 * L)) = idx := Fin.ext hieq
-        rw [hfin]
-        exact hev
+    | true =>
+      rw [addr_right]
+      omega
 
-private def muxOne (sel a b base : ℕ) : List Gate :=
-  [ (fun u v => u && v, sel, b),
-    (fun u v => !u && v, sel, a),
-    (fun u v => u || v, base, base + 1) ]
+theorem tree_bit {S : Type} (out : S → Bool) (G : S → S × S) (x : List Bool) (s : S) :
+    bit (tree out G x.length s) (addr x) = out (walk G x s) := by
+  induction x generalizing s with
+  | nil => rfl
+  | cons b bs ih =>
+    change bit (tree out G bs.length (G s).1 ++ tree out G bs.length (G s).2)
+      (addr (b :: bs)) = out (walk G bs (if b then (G s).2 else (G s).1))
+    cases b with
+    | false =>
+      have h : addr (false :: bs) < (tree out G bs.length (G s).1).length := by
+        rw [tree_len]
+        exact addr_bound bs
+      unfold bit
+      rw [List.getElem?_append_left h]
+      exact ih (G s).1
+    | true =>
+      rw [addr_right]
+      have h : (tree out G bs.length (G s).1).length ≤ 2^bs.length + addr bs := by
+        rw [tree_len]
+        omega
+      unfold bit
+      rw [List.getElem?_append_right h, tree_len, Nat.add_sub_cancel_left]
+      exact ih (G s).2
+-- A fixed polynomial cost is eventually smaller than the binary table.
+private lemma poly_le_table (C k : ℕ) :
+    ∃ N : ℕ, ∀ n ≥ N, C * n ^ k ≤ 2 ^ n := by
+  have h := isLittleO_pow_const_const_pow_of_one_lt (R := ℝ) k
+    (by norm_num : (1 : ℝ) < 2)
+  have h' := (h.const_mul_left (C : ℝ)).bound (by norm_num : (0 : ℝ) < 1)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp h'
+  refine ⟨N, fun n hn => ?_⟩
+  have hb : ‖(C : ℝ) * (n : ℝ) ^ k‖ ≤ 1 * ‖(2 : ℝ) ^ n‖ := hN n hn
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul] at hb
+  exact_mod_cast hb
 
-private lemma build_mux (L sel : ℕ) (outL outR : Fin L → ℕ) (base : ℕ)
-    (hsel : sel < base) (hL_lt : ∀ j, outL j < base) (hR_lt : ∀ j, outR j < base) :
-    ∀ t : ℕ, t ≤ L →
-      ∃ (gs : List Gate) (outs : Fin t → ℕ),
-        gs.length = 3 * t ∧
-        validFrom base gs ∧
-        (∀ j : Fin t, outs j < base + gs.length) ∧
-        ∀ (w : List Bool), w.length = base →
-          ∀ (j : Fin t) (hj : j.val < L),
-            (gs.foldl stepGate w)[outs j]?.getD false =
-              if w[sel]?.getD false then w[outR ⟨j.val, hj⟩]?.getD false
-              else w[outL ⟨j.val, hj⟩]?.getD false := by
-  intro t
-  induction t with
+theorem h2_bound (q : ℕ) (hq : 2 ≤ q) :
+    ∃ m₀ : ℕ, ∀ m ≥ m₀,
+      let n := q * m
+      1 ≤ n ∧ 2 + n * (2 * (n ^ 2 + 1) * n ^ 8 + (n ^ 2 + 1) * 3) ≤ 2 ^ m / (10 * n) := by
+  obtain ⟨N, hN⟩ := poly_le_table (120 * q ^ 12) 12
+  refine ⟨max N 1, ?_⟩
+  intro m hm
+  let n := q * m
+  have hn : 1 ≤ n := Nat.mul_pos (by omega : 0 < q) (by omega : 0 < m)
+  refine ⟨hn, (Nat.le_div_iff_mul_le (Nat.mul_pos (by decide : 0 < 10) hn)).mpr ?_⟩
+  calc
+    (2 + n * (2 * (n ^ 2 + 1) * n ^ 8 + (n ^ 2 + 1) * 3)) * (10 * n)
+        ≤ 120 * n ^ 12 := by
+          have hpow (i : ℕ) (hi : i ≤ 12) : n ^ i ≤ n ^ 12 := Nat.pow_le_pow_right hn hi
+          linarith only [hpow 1 (by decide), hpow 2 (by decide), hpow 4 (by decide),
+            hpow 10 (by decide)]
+    _ = (120 * q ^ 12) * m ^ 12 := by rw [show n = q * m from rfl, mul_pow, mul_assoc]
+    _ ≤ 2 ^ m := hN m (by omega)
+
+
+abbrev Seed (n : ℕ) := Bool × (Fin (n^2) → Bool)
+variable {n : ℕ}
+def enc (s : Seed n) := s.1 :: List.ofFn s.2
+def pair (p : Seed n × Seed n) := enc p.1 ++ enc p.2
+theorem elen (s : Seed n) : (enc s).length = n^2+1 := by simp [enc]
+theorem plen (p : Seed n × Seed n) : (pair p).length = 2*(n^2+1) := by
+  rw [pair, List.length_append, elen, elen, two_mul]
+def Cheap (G : Seed n → Seed n × Seed n) : Prop :=
+  ∀ i : Fin (2*(n^2+1)), ∃ d, ok (n^2+1) d ∧ d.1.length ≤ n^8 ∧
+    ∀ s, run d (enc s) = bit (pair (G s)) i.val
+def bits (s : α → Seed n) := wires (n^2+1) (fun a => enc (s a))
+
+theorem expand {G : Seed n → Seed n × Seed n} (hc : Cheap G) (s : α → Seed n) :
+    Build (bits s) (bits (fun a => (G (s a)).1) ∪ bits (fun a => (G (s a)).2))
+      (2*(n^2+1)*n^8) := by
+  have h : Build (bits s) (wires (2*(n^2+1)) (fun a => pair (G (s a))))
+      (2*(n^2+1)*n^8) := by
+    apply Build.byBits
+    intro i
+    obtain ⟨d,hd,hl,he⟩ := hc i
+    have hb := Build.sim (x := fun a => enc (s a)) (fun a => elen (s a)) hd
+      (Set.Subset.refl (bits s))
+    simp only [he] at hb
+    exact hb.mono (Set.Subset.refl _) (Set.Subset.refl _) hl
+  unfold bits
+  rw [← wires_append (fun a => elen (G (s a)).1), ← two_mul]
+  exact h
+
+def constants (α : Type) : Set (α → Bool) := {fun _ => false} ∪ ({fun _ => true} : Set (α → Bool))
+theorem constant_mem (v : Bool) : (fun _ : α => v) ∈ constants α := by
+  cases v <;> simp [constants]
+theorem add_constants (hp : P.Nonempty) : Build P (P ∪ constants α) 2 := by
+  have h := (Build.const hp false).both (Build.const hp true)
+  exact ((Build.zero (Set.Subset.refl P)).both h)
+
+-- A selector is two masks and an OR. This lets each address bit choose a whole seed.
+theorem choose_gate {x y z : α → Bool} (hx : x ∈ P) (hy : y ∈ P) (hz : z ∈ P) :
+    Build P {fun a => if x a then z a else y a} 3 := by
+  let l := fun a => !(x a) && y a
+  let r := fun a => x a && z a
+  have hl : Build P {l} 1 := Build.ofGate (fun u v => !u && v) hx hy
+  have hr : Build P {r} 1 := Build.ofGate (fun u v => u && v) hx hz
+  have hs : (fun a => if x a then z a else y a) = (fun a => l a || r a) := by
+    funext a
+    unfold l r
+    cases x a <;> simp
+  rw [hs]
+  exact (hl.both hr).trans (Build.ofGate (· || ·) (f := l) (g := r)
+    (Or.inl rfl) (Or.inr rfl))
+
+theorem next_seed {G : Seed n → Seed n × Seed n} (hc : Cheap G)
+    {s : α → Seed n} (hs : bits s ⊆ P) {x : α → Bool} (hx : x ∈ P) :
+    Build P (bits (fun a => if x a then (G (s a)).2 else (G (s a)).1))
+      (2*(n^2+1)*n^8 + (n^2+1)*3) := by
+  let Q := bits (fun a => (G (s a)).1) ∪ bits (fun a => (G (s a)).2)
+  have h : Build P Q (2*(n^2+1)*n^8) := (expand hc s).mono hs (Set.Subset.refl _) le_rfl
+  suffices h' : Build (P ∪ Q) (bits (fun a => if x a then (G (s a)).2 else (G (s a)).1))
+      ((n^2+1)*3) from
+    (h.thenDo h').mono (Set.Subset.refl _) Set.subset_union_right le_rfl
+  apply Build.byBits
+  intro i
+  let l := fun a => bit (enc (G (s a)).1) i.val
+  let r := fun a => bit (enc (G (s a)).2) i.val
+  have hl : l ∈ P ∪ Q := Or.inr (Or.inl ⟨i.val, i.isLt, fun _ => rfl⟩)
+  have hr : r ∈ P ∪ Q := Or.inr (Or.inr ⟨i.val, i.isLt, fun _ => rfl⟩)
+  have e : (fun a => bit (enc (if x a then (G (s a)).2 else (G (s a)).1)) i.val) =
+      (fun a => if x a then r a else l a) := by
+    funext a
+    cases x a <;> rfl
+  rw [e]
+  exact choose_gate (show x ∈ P ∪ Q from Or.inl hx) hl hr
+
+theorem path {G : Seed n → Seed n × Seed n} (hc : Cheap G) (k : ℕ)
+    (w : α → List Bool) (hw : ∀ a, (w a).length = k) (hp : wires k w ⊆ P)
+    (s : α → Seed n) (hs : bits s ⊆ P) :
+    Build P {fun a => (walk G (w a) (s a)).1}
+      (k * (2*(n^2+1)*n^8 + (n^2+1)*3)) := by
+  induction k generalizing w s P with
   | zero =>
-    intro _
-    exact ⟨[], fun i => Fin.elim0 i, rfl, fun i hi => by simp at hi,
-      fun i => Fin.elim0 i, fun _ _ i => Fin.elim0 i⟩
-  | succ t ih =>
-    intro ht
-    obtain ⟨gs1, outs1, hlen1, hval1, hout1, heval1⟩ := ih (by omega)
-    let jt : Fin L := ⟨t, by omega⟩
-    let mg := muxOne sel (outL jt) (outR jt) (base + gs1.length)
-    refine ⟨gs1 ++ mg, fun j => if h : j.val < t then outs1 ⟨j.val, h⟩ else base + gs1.length + 2,
-      ?_, ?_, ?_, ?_⟩
-    · simp [List.length_append, hlen1, mg, muxOne]; omega
-    · apply validFrom_append hval1
-      intro i hi
-      simp only [mg, muxOne, List.length_cons, List.length_nil] at hi
-      have h1 := hL_lt jt
-      have h2 := hR_lt jt
-      match i with
-      | 0 => exact ⟨by simp [mg, muxOne]; omega, by simp [mg, muxOne]; omega⟩
-      | 1 => exact ⟨by simp [mg, muxOne]; omega, by simp [mg, muxOne]; omega⟩
-      | 2 => exact ⟨by simp [mg, muxOne], by simp [mg, muxOne]⟩
-      | k + 3 => omega
-    · intro j
-      dsimp only
-      split_ifs with h
-      · have := hout1 ⟨j.val, h⟩
-        rw [List.length_append]; omega
-      · simp [List.length_append, mg, muxOne]; omega
-    · intro w hw j hj
-      rw [List.foldl_append]
-      set w1 := gs1.foldl stepGate w
-      have hw1_len : w1.length = base + gs1.length := by rw [foldl_stepGate_length, hw]
-      dsimp only
-      by_cases h : j.val < t
-      · rw [dif_pos h, foldl_stepGate_getElem?_lt mg w1 _ (by rw [hw1_len]; exact hout1 ⟨j.val, h⟩)]
-        exact heval1 w hw ⟨j.val, h⟩ hj
-      · rw [dif_neg h]
-        have hjeq : j.val = t := by omega
-        have hfin : (⟨j.val, hj⟩ : Fin L) = jt := Fin.ext hjeq
-        rw [hfin]
-        have ws : w1[sel]?.getD false = w[sel]?.getD false := by
-          rw [foldl_stepGate_getElem?_lt gs1 w sel (by rw [hw]; exact hsel)]
-        have wa : w1[outL jt]?.getD false = w[outL jt]?.getD false := by
-          rw [foldl_stepGate_getElem?_lt gs1 w _ (by rw [hw]; exact hL_lt jt)]
-        have wb : w1[outR jt]?.getD false = w[outR jt]?.getD false := by
-          rw [foldl_stepGate_getElem?_lt gs1 w _ (by rw [hw]; exact hR_lt jt)]
-        set sbit := w[sel]?.getD false
-        set abit := w[outL jt]?.getD false
-        set bbit := w[outR jt]?.getD false
-        have h1 : stepGate w1 (fun u v => u && v, sel, outR jt) = w1 ++ [sbit && bbit] := by
-          unfold stepGate; dsimp only; rw [ws, wb]
-        have h2 : stepGate (w1 ++ [sbit && bbit]) (fun u v => !u && v, sel, outL jt) =
-            w1 ++ [sbit && bbit, !sbit && abit] := by
-          unfold stepGate; dsimp only
-          rw [getElem?_append_singleton_lt w1 _ sel (by omega),
-              getElem?_append_singleton_lt w1 _ (outL jt) (by have := hL_lt jt; omega),
-              ws, wa, List.append_assoc]
-          rfl
-        have h3 : stepGate (w1 ++ [sbit && bbit, !sbit && abit])
-            (fun u v => u || v, base + gs1.length, base + gs1.length + 1) =
-            w1 ++ [sbit && bbit, !sbit && abit, (sbit && bbit) || (!sbit && abit)] := by
-          unfold stepGate; dsimp only
-          have ha' : (w1 ++ [sbit && bbit, !sbit && abit])[base + gs1.length]? = some (sbit && bbit) := by
-            rw [List.getElem?_append_right (by omega)]
-            have : base + gs1.length - w1.length = 0 := by omega
-            simp [this]
-          have hb' : (w1 ++ [sbit && bbit, !sbit && abit])[base + gs1.length + 1]? = some (!sbit && abit) := by
-            rw [List.getElem?_append_right (by omega)]
-            have : base + gs1.length + 1 - w1.length = 1 := by omega
-            simp [this]
-          rw [ha', hb', List.append_assoc]
-          rfl
-        simp only [mg, muxOne, List.foldl_cons, List.foldl_nil]
-        rw [h1, h2, h3]
-        rw [List.getElem?_append_right (by omega)]
-        have hsub : base + gs1.length + 2 - w1.length = 2 := by omega
-        simp only [hsub, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.getD_some]
-        cases sbit <;> simp
+    rw [zero_mul]
+    apply Build.zero
+    apply Set.singleton_subset_iff.mpr
+    refine hs ⟨0, by omega, fun a => ?_⟩
+    have e := List.eq_nil_of_length_eq_zero (hw a)
+    simp [e, walk, bit, enc]
+  | succ k ih =>
+    let x := fun a => bit (w a) 0
+    let u := fun a => (w a).tail
+    let t := fun a => if x a then (G (s a)).2 else (G (s a)).1
+    have hx : x ∈ P := hp ⟨0, by omega, fun _ => rfl⟩
+    have hu : ∀ a, (u a).length = k := by simp [u, hw]
+    have eq (a : α) : w a = x a :: u a := by
+      unfold x u bit
+      have hl := hw a
+      cases hwa : w a with
+      | nil => rw [hwa] at hl; simp at hl
+      | cons => rfl
+    have ht : wires k u ⊆ P := by
+      rintro f ⟨i,hi,he⟩
+      apply hp
+      refine ⟨i+1, by omega, fun a => ?_⟩
+      change bit (w a) (i+1) = f a
+      rw [eq a]
+      exact he a
+    have e : (fun a => (walk G (w a) (s a)).1) = (fun a => (walk G (u a) (t a)).1) := by
+      funext a
+      rw [eq a]
+      rfl
+    rw [e, Nat.succ_mul, Nat.add_comm]
+    have h₁ := next_seed hc hs hx
+    have h₂ := ih u hu (ht.trans Set.subset_union_left) t (Set.subset_union_right (s := P))
+    exact (h₁.thenDo h₂).mono (Set.Subset.refl _) Set.subset_union_right le_rfl
 
-end Proof_R3_H3_R2_H2
+end SeedTree
 
-open Proof_R3_H3_R2_H2
+open SeedTree
 
 theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R3_H3_R2.H2 := by
   intro q hq
-  refine ⟨max 156 (120 * q ^ 12), fun m hm => ?_⟩
-  set n := q * m
-  have hm156 : 156 ≤ m := le_trans (le_max_left _ _) hm
-  have hmq : 120 * q ^ 12 ≤ m := le_trans (le_max_right _ _) hm
-  have hn_pos : 0 < n := by
-    have : 2 * 156 ≤ q * m := Nat.mul_le_mul hq hm156
-    omega
-  set L := n ^ 2 + 1
-  dsimp only
-  intro G hG s₀
-  let sub : Fin (2 * L) → Circ := fun i => Classical.choose (hG i)
-  have hsub : ∀ i : Fin (2 * L),
-      ((sub i).2 < L + (sub i).1.length ∧ validFrom L (sub i).1) ∧
-      (sub i).1.length ≤ n ^ 8 ∧
-      ∀ s : Bool × (Fin (n ^ 2) → Bool),
-        ((sub i).1.foldl stepGate (s.1 :: List.ofFn s.2))[(sub i).2]?.getD false =
-          ((G s).1.1 :: List.ofFn (G s).1.2 ++ ((G s).2.1 :: List.ofFn (G s).2.2))[i.val]?.getD false :=
-    fun i => Classical.choose_spec (hG i)
-  let enc : (Bool × (Fin (n ^ 2) → Bool)) → List Bool := fun s => s.1 :: List.ofFn s.2
-  have henc_len : ∀ s, (enc s).length = L := by intro s; simp [enc, L]
-  -- Step 0: initialize L constant wires holding enc s₀
-  let initGates : List Gate := List.ofFn fun j : Fin L => (fun _ _ => (enc s₀)[j.val]?.getD false, 0, 0)
-  have hinit_len : initGates.length = L := List.length_ofFn
-  have hinit_val : validFrom n initGates := by
-    intro i hi
-    simp only [initGates, List.length_ofFn] at hi
-    simp only [initGates, List.getElem_ofFn]
-    exact ⟨by omega, by omega⟩
-  have hinit_eval : ∀ x : List Bool, x.length = n → ∀ j : Fin L,
-      (initGates.foldl stepGate x)[n + j.val]?.getD false = (enc s₀)[j.val]?.getD false := by
-    intro x hx j
-    have hgen : ∀ (bs : List Bool) (w : List Bool) (k : ℕ), k < bs.length →
-        ((bs.map (fun b => ((fun _ _ => b, 0, 0) : Gate))).foldl stepGate w)[w.length + k]?.getD false =
-          bs[k]?.getD false := by
-      intro bs
-      induction bs with
-      | nil => intro _ k hk; simp at hk
-      | cons b rest ih =>
-        intro w k hk
-        simp only [List.map_cons, List.foldl_cons]
-        have hstep : stepGate w (fun _ _ => b, 0, 0) = w ++ [b] := rfl
-        rw [hstep]
-        cases k with
-        | zero =>
-          simp only [Nat.add_zero, List.getElem?_cons_zero, Option.getD_some]
-          rw [foldl_stepGate_getElem?_lt _ (w ++ [b]) w.length (by simp)]
-          rw [getElem?_append_singleton_eq]
-          rfl
-        | succ k =>
-          simp only [List.length_cons] at hk
-          have hidx : w.length + (k + 1) = (w ++ [b]).length + k := by simp; omega
-          rw [hidx]
-          simpa using ih (w ++ [b]) k (by omega)
-    have hmap : initGates = (enc s₀).map (fun b => ((fun _ _ => b, 0, 0) : Gate)) := by
-      apply List.ext_getElem
-      · simp [initGates, henc_len, L]
-      · intro i hi1 hi2
-        simp only [initGates, List.getElem_ofFn, List.getElem_map]
-        have hiL : i < (enc s₀).length := by rw [henc_len]; simp only [initGates, List.length_ofFn] at hi1; exact hi1
-        simp [List.getElem?_eq_getElem hiL]
-    rw [hmap, ← hx]
-    exact hgen (enc s₀) x j.val (by rw [henc_len]; exact j.isLt)
-  -- Induction over k ≤ n layers
-  have hlayers : ∀ k : ℕ, k ≤ n →
-      ∃ (gs : List Gate) (wires : Fin L → ℕ),
-        gs.length ≤ L + k * (2 * L * n ^ 8 + 3 * L) ∧
-        validFrom n gs ∧
-        (∀ j : Fin L, wires j < n + gs.length) ∧
-        ∀ (x : List Bool), x.length = n → ∀ j : Fin L,
-          (gs.foldl stepGate x)[wires j]?.getD false =
-            (enc (pathSeed G s₀ (x.take k)))[j.val]?.getD false := by
-    intro k
-    induction k with
-    | zero =>
-      intro _
-      refine ⟨initGates, fun j => n + j.val, by rw [hinit_len]; omega, hinit_val,
-        fun j => by dsimp only; rw [hinit_len]; have := j.isLt; omega, fun x hx j => ?_⟩
-      simpa [pathSeed] using hinit_eval x hx j
-    | succ k ih =>
-      intro hk
-      obtain ⟨gs1, wires1, hlen1, hval1, hw1, heval1⟩ := ih (by omega)
-      obtain ⟨gsG, outsG, hlenG, hvalG, houtG, hevalG⟩ :=
-        build_eval_G L rfl sub (fun i => (hsub i).1) (fun i => (hsub i).2.1)
-          (n + gs1.length) wires1 hw1 (2 * L) le_rfl
-      let outL : Fin L → ℕ := fun j => outsG ⟨j.val, by have := j.isLt; omega⟩
-      let outR : Fin L → ℕ := fun j => outsG ⟨L + j.val, by have := j.isLt; omega⟩
-      obtain ⟨gsM, outsM, hlenM, hvalM, houtM, hevalM⟩ :=
-        build_mux L k outL outR (n + gs1.length + gsG.length)
-          (by omega)
-          (fun j => houtG ⟨j.val, by have := j.isLt; omega⟩)
-          (fun j => houtG ⟨L + j.val, by have := j.isLt; omega⟩)
-          L le_rfl
-      refine ⟨gs1 ++ gsG ++ gsM, outsM, ?_, ?_, ?_, ?_⟩
-      · simp only [List.length_append, hlenM]
-        have hmul : (k + 1) * (2 * L * n ^ 8 + 3 * L) =
-            k * (2 * L * n ^ 8 + 3 * L) + (2 * L * n ^ 8 + 3 * L) := by ring
-        omega
-      · have h12 := validFrom_append hval1 hvalG
-        apply validFrom_append h12
-        simpa [List.length_append, Nat.add_assoc] using hvalM
-      · intro j
-        have := houtM j
-        simp only [List.length_append]; omega
-      · intro x hx j
-        rw [List.foldl_append, List.foldl_append]
-        set w1 := gs1.foldl stepGate x
-        have hw1_len : w1.length = n + gs1.length := by rw [foldl_stepGate_length, hx]
-        set w2 := gsG.foldl stepGate w1
-        have hw2_len : w2.length = n + gs1.length + gsG.length := by rw [foldl_stepGate_length, hw1_len]
-        have hm := hevalM w2 hw2_len j j.isLt
-        rw [hm]
-        set sk := pathSeed G s₀ (x.take k)
-        have hsel_eq : w2[k]?.getD false = x[k]?.getD false := by
-          rw [foldl_stepGate_getElem?_lt gsG w1 k (by omega),
-              foldl_stepGate_getElem?_lt gs1 x k (by omega)]
-        have hG_L : w2[outL j]?.getD false = (enc (G sk).1)[j.val]?.getD false := by
-          have hev := hevalG w1 (enc sk) hw1_len (henc_len sk)
-            (fun i => heval1 x hx i) ⟨j.val, by have := j.isLt; omega⟩ (by have := j.isLt; omega)
-          rw [hev, (hsub ⟨j.val, by have := j.isLt; omega⟩).2.2 sk]
-          rw [List.getElem?_append_left (by rw [show ((G sk).1.1 :: List.ofFn (G sk).1.2).length = L from henc_len (G sk).1]; exact j.isLt)]
-        have hG_R : w2[outR j]?.getD false = (enc (G sk).2)[j.val]?.getD false := by
-          have hev := hevalG w1 (enc sk) hw1_len (henc_len sk)
-            (fun i => heval1 x hx i) ⟨L + j.val, by have := j.isLt; omega⟩ (by have := j.isLt; omega)
-          rw [hev, (hsub ⟨L + j.val, by have := j.isLt; omega⟩).2.2 sk]
-          rw [List.getElem?_append_right (by rw [show ((G sk).1.1 :: List.ofFn (G sk).1.2).length = L from henc_len (G sk).1]; dsimp only; omega)]
-          have hsubL : L + j.val - ((G sk).1.1 :: List.ofFn (G sk).1.2).length = j.val := by
-            rw [show ((G sk).1.1 :: List.ofFn (G sk).1.2).length = L from henc_len (G sk).1]; omega
-          dsimp only
-          rw [hsubL]
-        rw [hsel_eq, hG_L, hG_R]
-        have htake : x.take (k + 1) = x.take k ++ [x[k]'(by omega)] := by
-          rw [List.take_succ, List.getElem?_eq_getElem (by omega)]
-          simp
-        rw [htake, pathSeed_append]
-        have hxk : x[k]?.getD false = x[k]'(by omega) := by
-          rw [List.getElem?_eq_getElem (by omega)]; rfl
-        rw [hxk]
-        simp only [pathSeed]
-        cases x[k]'(by omega) <;> rfl
-  obtain ⟨gs, wires, hlen, hval, hw, heval⟩ := hlayers n le_rfl
-  refine ⟨(gs, wires ⟨0, by omega⟩), ?_, ?_, ?_⟩
-  · exact ⟨hw ⟨0, by omega⟩, hval⟩
-  · have hbound : gs.length * (10 * n) ≤ 2 ^ m := by
-      have hL2 : L ≤ 2 * n ^ 2 := by
-        have : 1 ≤ n ^ 2 := Nat.one_le_pow 2 n hn_pos
-        omega
-      have h1 : L + n * (2 * L * n ^ 8 + 3 * L) ≤ 12 * n ^ 11 := by
-        have h2 : 2 * n ^ 8 + 3 ≤ 5 * n ^ 8 := by
-          have : 1 ≤ n ^ 8 := Nat.one_le_pow 8 n hn_pos
-          omega
-        have h3 : n * (2 * L * n ^ 8 + 3 * L) ≤ n * (L * (5 * n ^ 8)) := by
-          apply Nat.mul_le_mul_left
-          have : 2 * L * n ^ 8 + 3 * L = L * (2 * n ^ 8 + 3) := by ring
-          rw [this]
-          exact Nat.mul_le_mul_left L h2
-        have h4 : n * (L * (5 * n ^ 8)) ≤ n * (2 * n ^ 2 * (5 * n ^ 8)) :=
-          Nat.mul_le_mul_left n (Nat.mul_le_mul_right _ hL2)
-        have h5 : n * (2 * n ^ 2 * (5 * n ^ 8)) = 10 * n ^ 11 := by ring
-        have h6 : 2 * n ^ 2 ≤ 2 * n ^ 11 :=
-          Nat.mul_le_mul_left 2 (Nat.pow_le_pow_right hn_pos (by omega))
-        omega
-      have h2 : gs.length * (10 * n) ≤ 120 * n ^ 12 := by
-        have : (12 * n ^ 11) * (10 * n) = 120 * n ^ 12 := by ring
-        calc gs.length * (10 * n) ≤ (12 * n ^ 11) * (10 * n) :=
-              Nat.mul_le_mul_right _ (le_trans hlen h1)
-          _ = 120 * n ^ 12 := this
-      have h3 : 120 * n ^ 12 ≤ m ^ 13 := by
-        have hn12 : 120 * n ^ 12 = (120 * q ^ 12) * m ^ 12 := by
-          dsimp only [n]; rw [mul_pow]; ring
-        rw [hn12]
-        calc (120 * q ^ 12) * m ^ 12 ≤ m * m ^ 12 := Nat.mul_le_mul_right _ hmq
-          _ = m ^ 13 := by ring
-      exact le_trans (le_trans h2 h3) (pow_thirteen_le_two_pow m hm156)
-    exact (Nat.le_div_iff_mul_le (by omega)).mpr hbound
-  · intro x hx
-    dsimp only
-    rw [tree_getElem?_eq_pathSeed G n s₀ x hx]
-    have hev := heval x hx ⟨0, by omega⟩
-    rw [List.take_of_length_le (by omega)] at hev
-    exact hev
+  obtain ⟨m₀,hm₀⟩ := h2_bound q hq
+  refine ⟨m₀, ?_⟩
+  intro m hm
+  let n := q*m
+  obtain ⟨hn,hsize⟩ := hm₀ m hm
+  change ∀ G : Seed n → Seed n × Seed n, Cheap G → ∀ s : Seed n, ∃ d, ok n d ∧
+    d.1.length ≤ 2^m / (10*n) ∧ ∀ x : List Bool, x.length = n →
+      run d x = bit (tree Prod.fst G n s) (addr x)
+  intro G hc s
+  let X := {x : List Bool // x.length = n}
+  let w : X → List Bool := Subtype.val
+  let P := wires n w
+  have hw (a : X) : (w a).length = n := a.property
+  have hp : P.Nonempty := ⟨fun a => bit (w a) 0, 0, hn, fun _ => rfl⟩
+  have hs : bits (fun _ : X => s) ⊆ P ∪ constants X := by
+    rintro f ⟨i,_,e⟩
+    rw [← funext e]
+    exact Or.inr (constant_mem _)
+  have h := (add_constants hp).trans (path hc n w hw Set.subset_union_left (fun _ => s) hs)
+  obtain ⟨d,hd,hl,he⟩ := Build.finish hw h
+  refine ⟨d,hd,hl.trans hsize,?_⟩
+  intro x hx
+  rw [show bit (tree Prod.fst G n s) (addr x) = (walk G x s).1 by
+    simpa only [hx] using tree_bit Prod.fst G x s]
+  exact he ⟨x,hx⟩

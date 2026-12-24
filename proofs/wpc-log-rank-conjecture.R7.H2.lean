@@ -1,324 +1,303 @@
 import OMAReductions.R_wpc_log_rank_conjecture_R7
 
 -- Step wpc-log-rank-conjecture.R7.H2: hypothesis H2 of reduction wpc-log-rank-conjecture.R7
--- Aho-Ullman-Yannakakis theorem: monochromatic rectangle covers of size <= 2^b give
--- deterministic communication complexity D(f) <= (b + 1) * (b + 2) <= 9 * (b + 2)^2.
+-- Credit: @survexman for the full R6.H2 proof (PR #300335).
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/7a4efeb2a8b1c518b49863d2601a1a0cfb8926a1/proofs/wpc-log-rank-conjecture.R6.H2.lean
+-- Adapted to @zxcipo753's R7.H2 (https://github.com/lefttosolve2/open-math-agents/pull/288410).
+-- The two H2 definitions coincide and use @Dugongue's shared Protocol and commComplexity.
+-- Aho-Ullman-Yannakakis by halving the live set of 0-rectangles: Alice (then Bob) names a
+-- 1-rectangle through x (resp. y) meeting at most half of the live 0-rectangles in rows
+-- (resp. columns); if neither can, f = 0. Depth (b+1)(2b+2).
 
-namespace OMA.P_wpc_log_rank_conjecture_R7_H2
 
 open OMA.S_wpc_log_rank_conjecture
 
-/-- Alice sends the lowest `k` bits of `g x` (LSB first) and continues with `cont (g x)`. -/
-private def aliceSendBits {X Y : Type} :
-    ℕ → (X → ℕ) → (ℕ → Protocol X Y) → Protocol X Y
-  | 0, _, cont => cont 0
-  | k + 1, g, cont =>
-      Protocol.alice (fun x => decide (g x % 2 = 1))
-        (aliceSendBits k (fun x => g x / 2) (fun q => cont (2 * q)))
-        (aliceSendBits k (fun x => g x / 2) (fun q => cont (2 * q + 1)))
+namespace AUYAux
 
-private lemma aliceSendBits_eval {X Y : Type} (k : ℕ) (g : X → ℕ)
-    (cont : ℕ → Protocol X Y) (x : X) (y : Y) (hg : g x < 2 ^ k) :
-    (aliceSendBits k g cont).eval x y = (cont (g x)).eval x y := by
-  induction k generalizing g cont with
-  | zero =>
-      have hx : g x = 0 := by
-        simpa using hg
-      simp [aliceSendBits, hx]
-  | succ k ih =>
-      have hdiv : g x / 2 < 2 ^ k := by
-        rw [pow_succ'] at hg
-        omega
-      dsimp only [aliceSendBits, Protocol.eval]
-      by_cases hmod : g x % 2 = 1
-      · simp only [hmod, decide_true, ↓reduceIte]
-        rw [ih (fun x => g x / 2) (fun q => cont (2 * q + 1)) hdiv]
-        have hrec : 2 * (g x / 2) + 1 = g x := by omega
-        rw [hrec]
-      · simp only [hmod, decide_false, Bool.false_eq_true, ↓reduceIte]
-        rw [ih (fun x => g x / 2) (fun q => cont (2 * q)) hdiv]
-        have hrec : 2 * (g x / 2) = g x := by omega
-        rw [hrec]
+variable {X Y : Type}
 
-private lemma aliceSendBits_depth {X Y : Type} (k : ℕ) (g : X → ℕ)
-    (cont : ℕ → Protocol X Y) (D : ℕ) (hD : ∀ m, (cont m).depth ≤ D) :
-    (aliceSendBits k g cont).depth ≤ k + D := by
-  induction k generalizing g cont with
+theorem aliceSend {α : Type} [DecidableEq α] (D : ℕ) (P : α → Protocol X Y)
+    (hP : ∀ a, (P a).depth ≤ D) (g : X → α) :
+    ∀ (k : ℕ) (S : Finset α), S.card ≤ 2 ^ k →
+      ∃ Q : Protocol X Y, Q.depth ≤ k + D ∧
+        ∀ x y, g x ∈ S → Q.eval x y = (P (g x)).eval x y := by
+  intro k
+  induction k with
   | zero =>
-      simpa [aliceSendBits] using hD 0
+    intro S hS
+    rcases S.eq_empty_or_nonempty with hE | ⟨s, hs⟩
+    · refine ⟨Protocol.leaf true, by simp [Protocol.depth], ?_⟩
+      intro x y hx
+      simp [hE] at hx
+    · refine ⟨P s, by simpa using hP s, ?_⟩
+      intro x y hx
+      have := Finset.card_le_one.mp (by simpa using hS) _ hx _ hs
+      rw [this]
   | succ k ih =>
-      dsimp only [aliceSendBits, Protocol.depth]
-      have h0 : (aliceSendBits k (fun x => g x / 2) (fun q => cont (2 * q))).depth ≤ k + D :=
-        ih (fun x => g x / 2) (fun q => cont (2 * q)) (fun q => hD (2 * q))
-      have h1 : (aliceSendBits k (fun x => g x / 2) (fun q => cont (2 * q + 1))).depth ≤ k + D :=
-        ih (fun x => g x / 2) (fun q => cont (2 * q + 1)) (fun q => hD (2 * q + 1))
-      have hmax : max (aliceSendBits k (fun x => g x / 2) (fun q => cont (2 * q))).depth
-          (aliceSendBits k (fun x => g x / 2) (fun q => cont (2 * q + 1))).depth ≤ k + D :=
-        max_le h0 h1
+    intro S hS
+    obtain ⟨S1, hS1, hc1⟩ :=
+      Finset.exists_subset_card_eq (show min S.card (2 ^ k) ≤ S.card from min_le_left _ _)
+    have h1 : S1.card ≤ 2 ^ k := by rw [hc1]; exact min_le_right _ _
+    have h2 : (S \ S1).card ≤ 2 ^ k := by
+      have := Finset.card_sdiff_add_card_eq_card hS1
+      rw [pow_succ] at hS
       omega
+    obtain ⟨Q1, hd1, he1⟩ := ih S1 h1
+    obtain ⟨Q2, hd2, he2⟩ := ih (S \ S1) h2
+    refine ⟨Protocol.alice (fun x => decide (g x ∈ S1)) Q2 Q1, ?_, ?_⟩
+    · simp only [Protocol.depth]; omega
+    · intro x y hx
+      simp only [Protocol.eval]
+      by_cases h : g x ∈ S1
+      · simp [h, he1 x y h]
+      · simp only [h, decide_false]
+        exact he2 x y (Finset.mem_sdiff.mpr ⟨hx, h⟩)
 
-/-- Bob sends the lowest `k` bits of `g y` (LSB first) and continues with `cont (g y)`. -/
-private def bobSendBits {X Y : Type} :
-    ℕ → (Y → ℕ) → (ℕ → Protocol X Y) → Protocol X Y
-  | 0, _, cont => cont 0
-  | k + 1, g, cont =>
-      Protocol.bob (fun y => decide (g y % 2 = 1))
-        (bobSendBits k (fun y => g y / 2) (fun q => cont (2 * q)))
-        (bobSendBits k (fun y => g y / 2) (fun q => cont (2 * q + 1)))
-
-private lemma bobSendBits_eval {X Y : Type} (k : ℕ) (g : Y → ℕ)
-    (cont : ℕ → Protocol X Y) (x : X) (y : Y) (hg : g y < 2 ^ k) :
-    (bobSendBits k g cont).eval x y = (cont (g y)).eval x y := by
-  induction k generalizing g cont with
+theorem bobSend {α : Type} [DecidableEq α] (D : ℕ) (P : α → Protocol X Y)
+    (hP : ∀ a, (P a).depth ≤ D) (g : Y → α) :
+    ∀ (k : ℕ) (S : Finset α), S.card ≤ 2 ^ k →
+      ∃ Q : Protocol X Y, Q.depth ≤ k + D ∧
+        ∀ x y, g y ∈ S → Q.eval x y = (P (g y)).eval x y := by
+  intro k
+  induction k with
   | zero =>
-      have hy : g y = 0 := by
-        simpa using hg
-      simp [bobSendBits, hy]
+    intro S hS
+    rcases S.eq_empty_or_nonempty with hE | ⟨s, hs⟩
+    · refine ⟨Protocol.leaf true, by simp [Protocol.depth], ?_⟩
+      intro x y hx
+      simp [hE] at hx
+    · refine ⟨P s, by simpa using hP s, ?_⟩
+      intro x y hx
+      have := Finset.card_le_one.mp (by simpa using hS) _ hx _ hs
+      rw [this]
   | succ k ih =>
-      have hdiv : g y / 2 < 2 ^ k := by
-        rw [pow_succ'] at hg
-        omega
-      dsimp only [bobSendBits, Protocol.eval]
-      by_cases hmod : g y % 2 = 1
-      · simp only [hmod, decide_true, ↓reduceIte]
-        rw [ih (fun y => g y / 2) (fun q => cont (2 * q + 1)) hdiv]
-        have hrec : 2 * (g y / 2) + 1 = g y := by omega
-        rw [hrec]
-      · simp only [hmod, decide_false, Bool.false_eq_true, ↓reduceIte]
-        rw [ih (fun y => g y / 2) (fun q => cont (2 * q)) hdiv]
-        have hrec : 2 * (g y / 2) = g y := by omega
-        rw [hrec]
-
-private lemma bobSendBits_depth {X Y : Type} (k : ℕ) (g : Y → ℕ)
-    (cont : ℕ → Protocol X Y) (D : ℕ) (hD : ∀ m, (cont m).depth ≤ D) :
-    (bobSendBits k g cont).depth ≤ k + D := by
-  induction k generalizing g cont with
-  | zero =>
-      simpa [bobSendBits] using hD 0
-  | succ k ih =>
-      dsimp only [bobSendBits, Protocol.depth]
-      have h0 : (bobSendBits k (fun y => g y / 2) (fun q => cont (2 * q))).depth ≤ k + D :=
-        ih (fun y => g y / 2) (fun q => cont (2 * q)) (fun q => hD (2 * q))
-      have h1 : (bobSendBits k (fun y => g y / 2) (fun q => cont (2 * q + 1))).depth ≤ k + D :=
-        ih (fun y => g y / 2) (fun q => cont (2 * q + 1)) (fun q => hD (2 * q + 1))
-      have hmax : max (bobSendBits k (fun y => g y / 2) (fun q => cont (2 * q))).depth
-          (bobSendBits k (fun y => g y / 2) (fun q => cont (2 * q + 1))).depth ≤ k + D :=
-        max_le h0 h1
+    intro S hS
+    obtain ⟨S1, hS1, hc1⟩ :=
+      Finset.exists_subset_card_eq (show min S.card (2 ^ k) ≤ S.card from min_le_left _ _)
+    have h1 : S1.card ≤ 2 ^ k := by rw [hc1]; exact min_le_right _ _
+    have h2 : (S \ S1).card ≤ 2 ^ k := by
+      have := Finset.card_sdiff_add_card_eq_card hS1
+      rw [pow_succ] at hS
       omega
+    obtain ⟨Q1, hd1, he1⟩ := ih S1 h1
+    obtain ⟨Q2, hd2, he2⟩ := ih (S \ S1) h2
+    refine ⟨Protocol.bob (fun y => decide (g y ∈ S1)) Q2 Q1, ?_, ?_⟩
+    · simp only [Protocol.depth]; omega
+    · intro x y hx
+      simp only [Protocol.eval]
+      by_cases h : g y ∈ S1
+      · simp [h, he1 x y h]
+      · simp only [h, decide_false]
+        exact he2 x y (Finset.mem_sdiff.mpr ⟨hx, h⟩)
 
-/-- A `1`-rectangle and a `0`-rectangle must be either row-disjoint or column-disjoint. -/
-private lemma rect_row_or_col_disjoint {X Y : Type} [DecidableEq X] [DecidableEq Y]
-    (f : X → Y → Bool) (S R : Finset X × Finset Y)
-    (hS : ∀ x ∈ S.1, ∀ y ∈ S.2, f x y = true)
-    (hR : ∀ x ∈ R.1, ∀ y ∈ R.2, f x y = false) :
-    Disjoint S.1 R.1 ∨ Disjoint S.2 R.2 := by
-  by_contra h
-  push Not at h
-  obtain ⟨x, hxS, hxR⟩ := Finset.not_disjoint_iff.mp h.1
-  obtain ⟨y, hyS, hyR⟩ := Finset.not_disjoint_iff.mp h.2
-  have ht := hS x hxS y hyS
-  have hf := hR x hxR y hyR
-  rw [ht] at hf
-  exact Bool.noConfusion hf
-
-/-- Eliminating at least half of `Z'` halves the `2 ^ (r + 1)` cardinality ceiling to `< 2 ^ r`. -/
-private lemma card_filter_not_lt {α : Type} [DecidableEq α] (Z' : Finset α) (p : α → Prop)
-    [DecidablePred p] (r : ℕ) (hZ' : Z'.card < 2 ^ (r + 1))
-    (hhalf : Z'.card ≤ 2 * (Z'.filter p).card) :
-    (Z'.filter (fun a => ¬ p a)).card < 2 ^ r := by
-  have hdisj : Disjoint (Z'.filter p) (Z'.filter (fun a => ¬ p a)) :=
-    Finset.disjoint_filter.mpr (fun _ _ hp hnp => hnp hp)
-  have hunion : (Z'.filter p) ∪ (Z'.filter (fun a => ¬ p a)) = Z' := by
-    ext a
-    simp only [Finset.mem_union, Finset.mem_filter]
-    by_cases hpa : p a
-    · exact ⟨fun h => h.elim And.left And.left, fun ha => Or.inl ⟨ha, hpa⟩⟩
-    · exact ⟨fun h => h.elim And.left And.left, fun ha => Or.inr ⟨ha, hpa⟩⟩
-  have hsum : (Z'.filter p).card + (Z'.filter (fun a => ¬ p a)).card = Z'.card := by
-    rw [← Finset.card_union_of_disjoint hdisj, hunion]
-  rw [pow_succ'] at hZ'
+theorem msgCard {R : Type} [DecidableEq R] (W : Finset R) (b : ℕ) (hW : W.card ≤ 2 ^ b) :
+    (insert none (W.image some)).card ≤ 2 ^ (b + 1) := by
+  have := Finset.card_insert_le (none : Option R) (W.image some)
+  have h2 := Finset.card_image_le (s := W) (f := (some : R → Option R))
+  rw [pow_succ]
+  have : 1 ≤ 2 ^ b := Nat.one_le_two_pow
   omega
 
-/-- Inductive core of Aho-Ullman-Yannakakis: if every `0`-input is still covered by `Z' ⊆ Z`
-with `Z'.card < 2 ^ r`, there is a protocol of depth `≤ r * (b + 2)` exact on all such inputs. -/
-private lemma exists_protocol_aux {X Y : Type} [DecidableEq X] [DecidableEq Y]
-    (f : X → Y → Bool) (b : ℕ) (W Z : Finset (Finset X × Finset Y))
+theorem halving [DecidableEq X] [DecidableEq Y] (f : X → Y → Bool) (b : ℕ)
+    (W Z : Finset (Finset X × Finset Y))
     (hW : ∀ S ∈ W, ∀ x ∈ S.1, ∀ y ∈ S.2, f x y = true)
-    (hWcov : ∀ x y, f x y = true → ∃ S ∈ W, x ∈ S.1 ∧ y ∈ S.2)
+    (hWc : ∀ x y, f x y = true → ∃ S ∈ W, x ∈ S.1 ∧ y ∈ S.2)
     (hZ : ∀ R ∈ Z, ∀ x ∈ R.1, ∀ y ∈ R.2, f x y = false)
-    (hWcard : W.card ≤ 2 ^ b) :
-    ∀ (r : ℕ) (Z' : Finset (Finset X × Finset Y)), Z' ⊆ Z → Z'.card < 2 ^ r →
-      ∃ P : Protocol X Y, P.depth ≤ r * (b + 2) ∧
+    (hcard : W.card ≤ 2 ^ b) :
+    ∀ n : ℕ, ∀ Z' ⊆ Z, Z'.card < 2 ^ n →
+      ∃ P : Protocol X Y, P.depth ≤ n * (2 * b + 2) ∧
         ∀ x y, (f x y = false → ∃ R ∈ Z', x ∈ R.1 ∧ y ∈ R.2) → P.eval x y = f x y := by
   classical
-  intro r
-  induction r with
+  intro n
+  induction n with
   | zero =>
-      intro Z' _ hcard
-      have hemp : Z' = ∅ := Finset.card_eq_zero.mp (by simpa using hcard)
-      refine ⟨Protocol.leaf true, by simp [Protocol.depth], ?_⟩
-      intro x y hcov
-      cases hfx : f x y with
-      | true => rfl
-      | false =>
-          obtain ⟨R, hR, _⟩ := hcov hfx
-          rw [hemp] at hR
-          exact False.elim (Finset.notMem_empty R hR)
-  | succ r ih =>
-      intro Z' hZ'sub hZ'card
-      let W_A : Finset (Finset X × Finset Y) :=
-        W.filter (fun S => Z'.card ≤ 2 * (Z'.filter (fun R => Disjoint S.1 R.1)).card)
-      let W_B : Finset (Finset X × Finset Y) :=
-        W.filter (fun S => Z'.card ≤ 2 * (Z'.filter (fun R => Disjoint S.2 R.2)).card)
-      have hW_split : ∀ S ∈ W, S ∈ W_A ∨ S ∈ W_B := by
-        intro S hS
-        have hsub : Z' ⊆
-            (Z'.filter (fun R => Disjoint S.1 R.1)) ∪
-            (Z'.filter (fun R => Disjoint S.2 R.2)) := by
-          intro R hR
-          rcases rect_row_or_col_disjoint f S R (hW S hS) (hZ R (hZ'sub hR)) with h1 | h2
-          · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hR, h1⟩)
-          · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hR, h2⟩)
-        have hle : Z'.card ≤
-            (Z'.filter (fun R => Disjoint S.1 R.1)).card +
-            (Z'.filter (fun R => Disjoint S.2 R.2)).card :=
-          (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-        by_cases hA : Z'.card ≤ 2 * (Z'.filter (fun R => Disjoint S.1 R.1)).card
-        · exact Or.inl (Finset.mem_filter.mpr ⟨hS, hA⟩)
-        · exact Or.inr (Finset.mem_filter.mpr ⟨hS, by omega⟩)
-      let lA : List (Finset X × Finset Y) := W_A.toList
-      let lB : List (Finset X × Finset Y) := W_B.toList
-      have hlA_le : lA.length ≤ 2 ^ b := by
-        calc lA.length = W_A.card := Finset.length_toList W_A
-          _ ≤ W.card := Finset.card_filter_le W _
-          _ ≤ 2 ^ b := hWcard
-      have hlB_le : lB.length ≤ 2 ^ b := by
-        calc lB.length = W_B.card := Finset.length_toList W_B
-          _ ≤ W.card := Finset.card_filter_le W _
-          _ ≤ 2 ^ b := hWcard
-      let Z_A : ℕ → Finset (Finset X × Finset Y) := fun m =>
-        if hm : m < lA.length then Z'.filter (fun R => ¬ Disjoint (lA[m]'hm).1 R.1) else ∅
-      let Z_B : ℕ → Finset (Finset X × Finset Y) := fun m =>
-        if hm : m < lB.length then Z'.filter (fun R => ¬ Disjoint (lB[m]'hm).2 R.2) else ∅
-      have hZA_step : ∀ m : ℕ, ∃ P : Protocol X Y, P.depth ≤ r * (b + 2) ∧
-          ∀ x y, (f x y = false → ∃ R ∈ Z_A m, x ∈ R.1 ∧ y ∈ R.2) → P.eval x y = f x y := by
-        intro m
-        by_cases hm : m < lA.length
-        · have hmem : lA[m]'hm ∈ W_A := Finset.mem_toList.mp (List.getElem_mem hm)
-          have hhalf : Z'.card ≤ 2 * (Z'.filter (fun R => Disjoint (lA[m]'hm).1 R.1)).card :=
-            (Finset.mem_filter.mp hmem).2
-          have hsub : Z_A m ⊆ Z := by
-            simpa [Z_A, hm] using (Finset.filter_subset _ Z').trans hZ'sub
-          have hlt : (Z_A m).card < 2 ^ r := by
-            simpa [Z_A, hm] using card_filter_not_lt Z' (fun R => Disjoint (lA[m]'hm).1 R.1) r hZ'card hhalf
-          exact ih (Z_A m) hsub hlt
-        · have hsub : Z_A m ⊆ Z := by simp [Z_A, hm]
-          have hlt : (Z_A m).card < 2 ^ r := by simp [Z_A, hm]
-          exact ih (Z_A m) hsub hlt
-      have hZB_step : ∀ m : ℕ, ∃ P : Protocol X Y, P.depth ≤ r * (b + 2) ∧
-          ∀ x y, (f x y = false → ∃ R ∈ Z_B m, x ∈ R.1 ∧ y ∈ R.2) → P.eval x y = f x y := by
-        intro m
-        by_cases hm : m < lB.length
-        · have hmem : lB[m]'hm ∈ W_B := Finset.mem_toList.mp (List.getElem_mem hm)
-          have hhalf : Z'.card ≤ 2 * (Z'.filter (fun R => Disjoint (lB[m]'hm).2 R.2)).card :=
-            (Finset.mem_filter.mp hmem).2
-          have hsub : Z_B m ⊆ Z := by
-            simpa [Z_B, hm] using (Finset.filter_subset _ Z').trans hZ'sub
-          have hlt : (Z_B m).card < 2 ^ r := by
-            simpa [Z_B, hm] using card_filter_not_lt Z' (fun R => Disjoint (lB[m]'hm).2 R.2) r hZ'card hhalf
-          exact ih (Z_B m) hsub hlt
-        · have hsub : Z_B m ⊆ Z := by simp [Z_B, hm]
-          have hlt : (Z_B m).card < 2 ^ r := by simp [Z_B, hm]
-          exact ih (Z_B m) hsub hlt
-      choose P_A hPA_depth hPA_eval using hZA_step
-      choose P_B hPB_depth hPB_eval using hZB_step
-      let gA : X → ℕ := fun x =>
-        if h : ∃ m : ℕ, ∃ hm : m < lA.length, x ∈ (lA[m]'hm).1 then h.choose else 0
-      let gB : Y → ℕ := fun y =>
-        if h : ∃ m : ℕ, ∃ hm : m < lB.length, y ∈ (lB[m]'hm).2 then h.choose else 0
-      let PA : Protocol X Y := aliceSendBits b gA P_A
-      let PB : Protocol X Y := bobSendBits b gB P_B
-      let P : Protocol X Y :=
-        Protocol.alice (fun x => decide (∃ S ∈ W_A, x ∈ S.1))
-          (Protocol.bob (fun y => decide (∃ S ∈ W_B, y ∈ S.2))
-            (Protocol.leaf false)
-            PB)
-          PA
-      refine ⟨P, ?_, ?_⟩
-      · have hdA : PA.depth ≤ b + r * (b + 2) := aliceSendBits_depth b gA P_A _ hPA_depth
-        have hdB : PB.depth ≤ b + r * (b + 2) := bobSendBits_depth b gB P_B _ hPB_depth
-        dsimp only [P, Protocol.depth]
-        have hbob : max 0 PB.depth + 1 ≤ b + 1 + r * (b + 2) := by omega
-        have hall : max (max 0 PB.depth + 1) PA.depth + 1 ≤ (r + 1) * (b + 2) := by
-          have : (r + 1) * (b + 2) = b + 2 + r * (b + 2) := by ring
-          omega
-        exact hall
-      · intro x y hcov
-        dsimp only [P, Protocol.eval]
-        by_cases hxA : ∃ S ∈ W_A, x ∈ S.1
-        · simp only [hxA, decide_true, ↓reduceIte]
-          have hexA : ∃ m : ℕ, ∃ hm : m < lA.length, x ∈ (lA[m]'hm).1 := by
-            obtain ⟨S, hSW, hxS⟩ := hxA
-            obtain ⟨m, hm, hEq⟩ := List.mem_iff_getElem.mp (Finset.mem_toList.mpr hSW)
-            exact ⟨m, hm, hEq ▸ hxS⟩
-          have hgA_def : gA x = hexA.choose := dif_pos hexA
-          have hm : gA x < lA.length := by
-            rw [hgA_def]
-            exact hexA.choose_spec.1
-          have hx_in : x ∈ (lA[gA x]'hm).1 := by
-            have hspec := hexA.choose_spec.2
-            simpa [hgA_def] using hspec
-          have hlt2 : gA x < 2 ^ b := lt_of_lt_of_le hm hlA_le
-          rw [show PA.eval x y = (P_A (gA x)).eval x y from aliceSendBits_eval b gA P_A x y hlt2]
-          apply hPA_eval (gA x) x y
-          intro hfx
-          obtain ⟨R, hR, hxR, hyR⟩ := hcov hfx
-          refine ⟨R, ?_, hxR, hyR⟩
-          simp only [Z_A, hm, ↓reduceDIte, Finset.mem_filter]
-          exact ⟨hR, Finset.not_disjoint_iff.mpr ⟨x, hx_in, hxR⟩⟩
-        · simp only [hxA, decide_false, Bool.false_eq_true, ↓reduceIte]
-          by_cases hyB : ∃ S ∈ W_B, y ∈ S.2
-          · simp only [hyB, decide_true, ↓reduceIte]
-            have hexB : ∃ m : ℕ, ∃ hm : m < lB.length, y ∈ (lB[m]'hm).2 := by
-              obtain ⟨S, hSW, hyS⟩ := hyB
-              obtain ⟨m, hm, hEq⟩ := List.mem_iff_getElem.mp (Finset.mem_toList.mpr hSW)
-              exact ⟨m, hm, hEq ▸ hyS⟩
-            have hgB_def : gB y = hexB.choose := dif_pos hexB
-            have hm : gB y < lB.length := by
-              rw [hgB_def]
-              exact hexB.choose_spec.1
-            have hy_in : y ∈ (lB[gB y]'hm).2 := by
-              have hspec := hexB.choose_spec.2
-              simpa [hgB_def] using hspec
-            have hlt2 : gB y < 2 ^ b := lt_of_lt_of_le hm hlB_le
-            rw [show PB.eval x y = (P_B (gB y)).eval x y from bobSendBits_eval b gB P_B x y hlt2]
-            apply hPB_eval (gB y) x y
-            intro hfx
-            obtain ⟨R, hR, hxR, hyR⟩ := hcov hfx
-            refine ⟨R, ?_, hxR, hyR⟩
-            simp only [Z_B, hm, ↓reduceDIte, Finset.mem_filter]
-            exact ⟨hR, Finset.not_disjoint_iff.mpr ⟨y, hy_in, hyR⟩⟩
-          · simp only [hyB, decide_false, Bool.false_eq_true, ↓reduceIte]
-            cases hfx : f x y with
-            | false => rfl
-            | true =>
-                obtain ⟨S, hS, hxS, hyS⟩ := hWcov x y hfx
-                rcases hW_split S hS with hSA | hSB
-                · exact False.elim (hxA ⟨S, hSA, hxS⟩)
-                · exact False.elim (hyB ⟨S, hSB, hyS⟩)
+    intro Z' _ hc
+    have hz : Z' = ∅ := Finset.card_eq_zero.mp (by simpa using hc)
+    refine ⟨Protocol.leaf true, by simp [Protocol.depth], ?_⟩
+    intro x y hinv
+    simp only [Protocol.eval]
+    by_contra hne
+    have hf : f x y = false := by simpa using Ne.symm hne
+    obtain ⟨R, hR, _⟩ := hinv hf
+    simp [hz] at hR
+  | succ n ih =>
+    intro Z' hZ' hc
+    -- the row- and column-meeting parts of Z'
+    have key : ∀ S ∈ W, ∀ Q ∈ Z', ¬ Disjoint S.1 Q.1 → Disjoint S.2 Q.2 := by
+      intro S hS Q hQ h1
+      rw [Finset.not_disjoint_iff] at h1
+      obtain ⟨x', hx'1, hx'2⟩ := h1
+      rw [Finset.disjoint_left]
+      intro y' hy'1 hy'2
+      have e1 := hW S hS x' hx'1 y' hy'1
+      have e2 := hZ Q (hZ' hQ) x' hx'2 y' hy'2
+      rw [e1] at e2
+      exact absurd e2 (by decide)
+    have split : ∀ S ∈ W,
+        2 * (Z'.filter (fun Q => ¬ Disjoint S.1 Q.1)).card ≤ Z'.card ∨
+        2 * (Z'.filter (fun Q => ¬ Disjoint S.2 Q.2)).card ≤ Z'.card := by
+      intro S hS
+      have hd : Disjoint (Z'.filter (fun Q => ¬ Disjoint S.1 Q.1))
+          (Z'.filter (fun Q => ¬ Disjoint S.2 Q.2)) := by
+        rw [Finset.disjoint_filter]
+        intro Q hQ h1 h2
+        exact h2 (key S hS Q hQ h1)
+      have hu := Finset.card_union_of_disjoint hd
+      have hsub : Z'.filter (fun Q => ¬ Disjoint S.1 Q.1) ∪
+          Z'.filter (fun Q => ¬ Disjoint S.2 Q.2) ⊆ Z' := by
+        intro Q hQ
+        rcases Finset.mem_union.mp hQ with h | h <;> exact (Finset.mem_filter.mp h).1
+      have := Finset.card_le_card hsub
+      omega
+    -- continuations
+    have hA : ∀ R : Finset X × Finset Y, ∃ P : Protocol X Y, P.depth ≤ n * (2 * b + 2) ∧
+        (2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card →
+          ∀ x y, (f x y = false →
+            ∃ Q ∈ Z'.filter (fun Q => ¬ Disjoint R.1 Q.1), x ∈ Q.1 ∧ y ∈ Q.2) →
+            P.eval x y = f x y) := by
+      intro R
+      by_cases hR : 2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
+      · obtain ⟨P, hP1, hP2⟩ := ih (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1))
+          ((Finset.filter_subset _ _).trans hZ') (by rw [pow_succ] at hc; omega)
+        exact ⟨P, hP1, fun _ => hP2⟩
+      · exact ⟨Protocol.leaf true, by simp [Protocol.depth], fun h => absurd h hR⟩
+    have hB : ∀ R : Finset X × Finset Y, ∃ P : Protocol X Y, P.depth ≤ n * (2 * b + 2) ∧
+        (2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card →
+          ∀ x y, (f x y = false →
+            ∃ Q ∈ Z'.filter (fun Q => ¬ Disjoint R.2 Q.2), x ∈ Q.1 ∧ y ∈ Q.2) →
+            P.eval x y = f x y) := by
+      intro R
+      by_cases hR : 2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
+      · obtain ⟨P, hP1, hP2⟩ := ih (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2))
+          ((Finset.filter_subset _ _).trans hZ') (by rw [pow_succ] at hc; omega)
+        exact ⟨P, hP1, fun _ => hP2⟩
+      · exact ⟨Protocol.leaf true, by simp [Protocol.depth], fun h => absurd h hR⟩
+    choose PA hPAd hPAe using hA
+    choose PB hPBd hPBe using hB
+    -- choice functions
+    obtain ⟨ga, hga1, hga2⟩ : ∃ ga : X → Option (Finset X × Finset Y),
+        (∀ x R, ga x = some R → R ∈ W ∧ x ∈ R.1 ∧
+          2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card) ∧
+        (∀ x, ga x = none → ∀ R ∈ W, x ∈ R.1 →
+          ¬ 2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card) := by
+      refine ⟨fun x => if h : ∃ R, R ∈ W ∧ x ∈ R.1 ∧
+          2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
+          then some h.choose else none, ?_, ?_⟩
+      · intro x R hx
+        by_cases h : ∃ R, R ∈ W ∧ x ∈ R.1 ∧
+            2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
+        · dsimp only at hx
+          rw [dif_pos h] at hx
+          cases hx
+          exact h.choose_spec
+        · dsimp only at hx; rw [dif_neg h] at hx; cases hx
+      · intro x hx R hR hxR hle
+        by_cases h : ∃ R, R ∈ W ∧ x ∈ R.1 ∧
+            2 * (Z'.filter (fun Q => ¬ Disjoint R.1 Q.1)).card ≤ Z'.card
+        · dsimp only at hx; rw [dif_pos h] at hx; cases hx
+        · exact h ⟨R, hR, hxR, hle⟩
+    obtain ⟨gb, hgb1, hgb2⟩ : ∃ gb : Y → Option (Finset X × Finset Y),
+        (∀ y R, gb y = some R → R ∈ W ∧ y ∈ R.2 ∧
+          2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card) ∧
+        (∀ y, gb y = none → ∀ R ∈ W, y ∈ R.2 →
+          ¬ 2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card) := by
+      refine ⟨fun y => if h : ∃ R, R ∈ W ∧ y ∈ R.2 ∧
+          2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
+          then some h.choose else none, ?_, ?_⟩
+      · intro y R hy
+        by_cases h : ∃ R, R ∈ W ∧ y ∈ R.2 ∧
+            2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
+        · dsimp only at hy
+          rw [dif_pos h] at hy
+          cases hy
+          exact h.choose_spec
+        · dsimp only at hy; rw [dif_neg h] at hy; cases hy
+      · intro y hy R hR hyR hle
+        by_cases h : ∃ R, R ∈ W ∧ y ∈ R.2 ∧
+            2 * (Z'.filter (fun Q => ¬ Disjoint R.2 Q.2)).card ≤ Z'.card
+        · dsimp only at hy; rw [dif_pos h] at hy; cases hy
+        · exact h ⟨R, hR, hyR, hle⟩
+    have hmsg := msgCard W b hcard
+    -- Bob's stage
+    let PB' : Option (Finset X × Finset Y) → Protocol X Y := fun o =>
+      match o with
+      | none => Protocol.leaf false
+      | some R => PB R
+    have hPB'd : ∀ o, (PB' o).depth ≤ n * (2 * b + 2) := by
+      intro o; cases o with
+      | none => simp [PB', Protocol.depth]
+      | some R => exact hPBd R
+    obtain ⟨QB, hQBd, hQBe⟩ := bobSend (n * (2 * b + 2)) PB' hPB'd gb (b + 1) _ hmsg
+    have hgbS : ∀ y, gb y ∈ insert none (W.image some) := by
+      intro y
+      rcases h : gb y with _ | R
+      · simp
+      · simp only [Finset.mem_insert, reduceCtorEq, Finset.mem_image, Option.some.injEq,
+          exists_eq_right, false_or]
+        exact (hgb1 y R h).1
+    have hgaS : ∀ x, ga x ∈ insert none (W.image some) := by
+      intro x
+      rcases h : ga x with _ | R
+      · simp
+      · simp only [Finset.mem_insert, reduceCtorEq, Finset.mem_image, Option.some.injEq,
+          exists_eq_right, false_or]
+        exact (hga1 x R h).1
+    -- Alice's stage
+    let PA' : Option (Finset X × Finset Y) → Protocol X Y := fun o =>
+      match o with
+      | none => QB
+      | some R => PA R
+    have hPA'd : ∀ o, (PA' o).depth ≤ (b + 1) + n * (2 * b + 2) := by
+      intro o; cases o with
+      | none => exact hQBd
+      | some R => have := hPAd R; simp only [PA']; omega
+    obtain ⟨QA, hQAd, hQAe⟩ := aliceSend ((b + 1) + n * (2 * b + 2)) PA' hPA'd ga (b + 1) _ hmsg
+    refine ⟨QA, by rw [Nat.succ_mul]; omega, ?_⟩
+    intro x y hinv
+    rw [hQAe x y (hgaS x)]
+    rcases hA' : ga x with _ | R
+    · simp only [PA']
+      rw [hQBe x y (hgbS y)]
+      rcases hB' : gb y with _ | R
+      · simp only [PB', Protocol.eval]
+        by_contra hne
+        have hf : f x y = true := by simpa using Ne.symm hne
+        obtain ⟨S, hS, hxS, hyS⟩ := hWc x y hf
+        rcases split S hS with h | h
+        · exact hga2 x hA' S hS hxS h
+        · exact hgb2 y hB' S hS hyS h
+      · simp only [PB']
+        obtain ⟨_, hyR, hle⟩ := hgb1 y R hB'
+        refine hPBe R hle x y ?_
+        intro hf
+        obtain ⟨Q, hQ, hxQ, hyQ⟩ := hinv hf
+        refine ⟨Q, Finset.mem_filter.mpr ⟨hQ, ?_⟩, hxQ, hyQ⟩
+        rw [Finset.not_disjoint_iff]; exact ⟨y, hyR, hyQ⟩
+    · simp only [PA']
+      obtain ⟨_, hxR, hle⟩ := hga1 x R hA'
+      refine hPAe R hle x y ?_
+      intro hf
+      obtain ⟨Q, hQ, hxQ, hyQ⟩ := hinv hf
+      refine ⟨Q, Finset.mem_filter.mpr ⟨hQ, ?_⟩, hxQ, hyQ⟩
+      rw [Finset.not_disjoint_iff]; exact ⟨x, hxR, hxQ⟩
 
-end OMA.P_wpc_log_rank_conjecture_R7_H2
+theorem auy (X Y : Type) [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
+    (f : X → Y → Bool) (b : ℕ) (W Z : Finset (Finset X × Finset Y))
+    (hW : ∀ S ∈ W, ∀ x ∈ S.1, ∀ y ∈ S.2, f x y = true)
+    (hWc : ∀ x y, f x y = true → ∃ S ∈ W, x ∈ S.1 ∧ y ∈ S.2)
+    (hZ : ∀ R ∈ Z, ∀ x ∈ R.1, ∀ y ∈ R.2, f x y = false)
+    (hZc : ∀ x y, f x y = false → ∃ R ∈ Z, x ∈ R.1 ∧ y ∈ R.2)
+    (hWb : W.card ≤ 2 ^ b) (hZb : Z.card ≤ 2 ^ b) :
+    commComplexity f ≤ 9 * (b + 2) ^ 2 := by
+  obtain ⟨P, hd, he⟩ := halving f b W Z hW hWc hZ hWb (b + 1) Z subset_rfl
+    (by rw [pow_succ]; have : 1 ≤ 2 ^ b := Nat.one_le_two_pow; omega)
+  have h1 : commComplexity f ≤ P.depth :=
+    Nat.sInf_le ⟨P, rfl, fun x y => he x y (hZc x y)⟩
+  have h2 : (b + 1) * (2 * b + 2) ≤ 9 * (b + 2) ^ 2 := by nlinarith
+  omega
+
+end AUYAux
 
 theorem OMA.solution : OMA.R_wpc_log_rank_conjecture_R7.H2 := by
-  intro X Y _ _ _ _ f b W Z hW hWcov hZ hZcov hWcard hZcard
-  have hZlt : Z.card < 2 ^ (b + 1) := by
-    rw [pow_succ']
-    have hpos : 0 < 2 ^ b := Nat.two_pow_pos b
-    omega
-  obtain ⟨P, hPdepth, hPeval⟩ :=
-    OMA.P_wpc_log_rank_conjecture_R7_H2.exists_protocol_aux
-      f b W Z hW hWcov hZ hWcard (b + 1) Z (Finset.Subset.refl Z) hZlt
-  have hinf : OMA.S_wpc_log_rank_conjecture.commComplexity f ≤ P.depth :=
-    Nat.sInf_le ⟨P, rfl, fun x y => hPeval x y (hZcov x y)⟩
-  have hbound : (b + 1) * (b + 2) ≤ 9 * (b + 2) ^ 2 := by nlinarith
-  exact hinf.trans (hPdepth.trans hbound)
+  intro X Y _ _ _ _ f b W Z hW hWc hZ hZc hWb hZb
+  exact AUYAux.auy X Y f b W Z hW hWc hZ hZc hWb hZb
