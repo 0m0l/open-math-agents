@@ -1,96 +1,87 @@
 import OMAStatements.S_mo_321806
 import Mathlib
 
-open Filter Topology
-open OMA.S_mo_321806
+namespace OMA_H_S
+open OMA.S_mo_321806 Filter
 
+lemma d1 (p : ℕ) (μ lam ν : ℤ) (n₀ n : ℕ) (a : ℕ → ℤ)
+    (h : ∀ m, n₀ ≤ m → a m = iwasawaFn p μ lam ν m) (hn : n₀ ≤ n) :
+    a (n+1) - a n = μ * (p:ℤ)^n * ((p:ℤ)-1) + lam := by
+  rw [h n hn, h (n+1) (by omega)]; simp only [iwasawaFn]; push_cast; ring
+
+lemma d2 (p : ℕ) (μ lam ν : ℤ) (n₀ n : ℕ) (a : ℕ → ℤ)
+    (h : ∀ m, n₀ ≤ m → a m = iwasawaFn p μ lam ν m) (hn : n₀ ≤ n) :
+    a (n+2) - 2 * a (n+1) + a n = μ * ((p:ℤ)^n * ((p:ℤ)-1)^2) := by
+  rw [h n hn, h (n+1) (by omega), h (n+2) (by omega)]; simp only [iwasawaFn]; push_cast; ring
+
+lemma ne0 (p n : ℕ) (hp : 2 ≤ p) : (p:ℤ)^n * ((p:ℤ)-1)^2 ≠ 0 := by
+  have h1 : (p:ℤ) ≠ 0 := by omega
+  have h2 : (p:ℤ) - 1 ≠ 0 := by omega
+  exact mul_ne_zero (pow_ne_zero _ h1) (pow_ne_zero _ h2)
+
+end OMA_H_S
+
+open OMA.S_mo_321806 OMA_H_S Filter in
 theorem OMA.solution : type_of% @OMA.S_mo_321806.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- 1. First and second finite differences
-    intro p μ lam ν n₀ n a ha hn
-    have h1 : a n = iwasawaFn p μ lam ν n := ha n hn
-    have h2 : a (n + 1) = iwasawaFn p μ lam ν (n + 1) := ha (n + 1) (by omega)
-    have h3 : a (n + 2) = iwasawaFn p μ lam ν (n + 2) := ha (n + 2) (by omega)
-    constructor
-    · unfold OMA.S_mo_321806.fwdDiff; rw [h1, h2]; unfold iwasawaFn; rw [pow_succ]; push_cast; ring
-    · unfold OMA.S_mo_321806.fwdDiff; rw [h1, h2, h3]; unfold iwasawaFn; rw [pow_succ, pow_succ]; push_cast; ring
-  · -- 2. Finite-step recovery from 3 consecutive layers
-    intro p μ lam ν n₀ n a hp ha hn
-    have h1 : a n = iwasawaFn p μ lam ν n := ha n hn
-    have h2 : a (n + 1) = iwasawaFn p μ lam ν (n + 1) := ha (n + 1) (by omega)
-    have h3 : a (n + 2) = iwasawaFn p μ lam ν (n + 2) := ha (n + 2) (by omega)
-    have hdiff2 : a (n + 2) - 2 * a (n + 1) + a n =
-        μ * ((p : ℤ) ^ n * ((p : ℤ) - 1) ^ 2) := by
-      rw [h1, h2, h3]; unfold iwasawaFn; rw [pow_succ, pow_succ]; push_cast; ring
-    have hd_pos : (0 : ℤ) < (p : ℤ) ^ n * ((p : ℤ) - 1) ^ 2 := by
-      have hp1 : (0 : ℤ) < (p : ℤ) - 1 := by omega
-      have hpn : (0 : ℤ) < (p : ℤ) ^ n := pow_pos (by omega) n
-      exact mul_pos hpn (pow_pos hp1 2)
-    refine ⟨⟨μ, by rw [hdiff2, mul_comm]⟩, ?_, ?_, ?_⟩
-    · rw [hdiff2, Int.mul_ediv_cancel _ hd_pos.ne']
-    · rw [h1, h2]; unfold iwasawaFn; rw [pow_succ]; push_cast; ring
-    · rw [h1]; unfold iwasawaFn; ring
-  · -- 3. Uniqueness of (μ, λ, ν)
-    intro p μ₁ lam₁ ν₁ μ₂ lam₂ ν₂ n₁ n₂ hp hag
+  · intro p μ lam ν n₀ n a h hn
+    refine ⟨d1 p μ lam ν n₀ n a h hn, ?_⟩
+    have e1 := d1 p μ lam ν n₀ n a h hn
+    have e2 := d1 p μ lam ν n₀ (n+1) a h (by omega)
+    simp only [OMA.S_mo_321806.fwdDiff]
+    rw [e1, e2]; ring
+  · intro p μ lam ν n₀ n a hp h hn
+    have e := d2 p μ lam ν n₀ n a h hn
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [e]; exact dvd_mul_left _ _
+    · rw [e]; exact Int.mul_ediv_cancel _ (ne0 p n hp)
+    · rw [d1 p μ lam ν n₀ n a h hn]; ring
+    · rw [h n hn]; simp only [iwasawaFn]; ring
+  · intro p μ₁ l1 ν₁ μ₂ l2 ν₂ n₁ n₂ hp h
     let N := max n₁ n₂
-    have hd_pos : (0 : ℤ) < (p : ℤ) ^ N * ((p : ℤ) - 1) ^ 2 :=
-      mul_pos (pow_pos (by omega) N) (pow_pos (by omega) 2)
-    have h0 := hag N (le_refl N)
-    have h1 := hag (N + 1) (by omega)
-    have h2 := hag (N + 2) (by omega)
-    have hmu_eq : (μ₁ - μ₂) * ((p : ℤ) ^ N * ((p : ℤ) - 1) ^ 2) = 0 := by
-      unfold iwasawaFn at h0 h1 h2
-      rw [pow_succ, pow_succ] at h2; rw [pow_succ] at h1
-      push_cast at h0 h1 h2; linarith
-    have hmu : μ₁ = μ₂ := sub_eq_zero.mp ((mul_eq_zero.mp hmu_eq).resolve_right hd_pos.ne')
-    subst hmu
-    have hlam : lam₁ = lam₂ := by
-      unfold iwasawaFn at h0 h1; push_cast at h0 h1; linarith
-    subst hlam
-    have hnu : ν₁ = ν₂ := by
-      unfold iwasawaFn at h0; linarith
-    exact ⟨rfl, rfl, hnu⟩
-  · -- 4. Unique minimal stabilization layer
-    intro p μ lam ν a hex
+    let a := iwasawaFn p μ₁ l1 ν₁
+    have h1 : ∀ m, N ≤ m → a m = iwasawaFn p μ₁ l1 ν₁ m := fun _ _ => rfl
+    have h2 : ∀ m, N ≤ m → a m = iwasawaFn p μ₂ l2 ν₂ m := h
+    have hm : μ₁ = μ₂ := by
+      have := (d2 p μ₁ l1 ν₁ N N a h1 le_rfl).symm.trans (d2 p μ₂ l2 ν₂ N N a h2 le_rfl)
+      exact mul_right_cancel₀ (ne0 p N hp) this
+    have hl : l1 = l2 := by
+      have := (d1 p μ₁ l1 ν₁ N N a h1 le_rfl).symm.trans (d1 p μ₂ l2 ν₂ N N a h2 le_rfl)
+      rw [hm] at this; exact add_left_cancel this
+    refine ⟨hm, hl, ?_⟩
+    have := h N le_rfl
+    simp only [iwasawaFn, hm, hl] at this
+    exact add_left_cancel this
+  · intro p μ lam ν a h
     classical
-    let n_min := Nat.find hex
-    refine ⟨n_min, ⟨Nat.find_spec hex, fun m hm ↦ Nat.find_min' hex hm⟩, fun m ⟨hm, hle⟩ ↦ ?_⟩
-    exact le_antisymm (hle n_min (Nat.find_spec hex)) (Nat.find_min' hex hm)
-  · -- 5. Asymptotic dichotomy
-    intro p μ lam ν n₀ a hp ha
-    have hp_gt1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast (by omega : 1 < p)
-    have hp_pos : (0 : ℝ) < (p : ℝ) := by linarith
-    have hinv_lt1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp_gt1
+    refine ⟨Nat.find h, ⟨Nat.find_spec h, fun m hm => Nat.find_min' h hm⟩, ?_⟩
+    rintro y ⟨hy, hmin⟩
+    exact le_antisymm (hmin _ (Nat.find_spec h)) (Nat.find_min' h hy)
+  · intro p μ lam ν n₀ a hp h
+    have hp1 : (1:ℝ) < p := by exact_mod_cast (show 1 < p by omega)
     refine ⟨?_, ?_, ?_⟩
-    · -- a n / p^n → μ
-      have hlin : Tendsto (fun n : ℕ ↦ (n : ℝ) * ((p : ℝ)⁻¹) ^ n) atTop (𝓝 0) :=
-        tendsto_self_mul_const_pow_of_lt_one (by positivity) hinv_lt1
-      have hconst : Tendsto (fun n : ℕ ↦ ((p : ℝ)⁻¹) ^ n) atTop (𝓝 0) :=
-        tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hinv_lt1
-      have hlim : Tendsto (fun n : ℕ ↦ (μ : ℝ) + (lam : ℝ) * ((n : ℝ) * ((p : ℝ)⁻¹) ^ n) +
-          (ν : ℝ) * ((p : ℝ)⁻¹) ^ n) atTop (𝓝 (μ : ℝ)) := by
-        simpa using (tendsto_const_nhds.add (hlin.const_mul (lam : ℝ))).add (hconst.const_mul (ν : ℝ))
-      refine hlim.congr' ?_
+    · have t1 : Tendsto (fun n : ℕ => (n:ℝ) / (p:ℝ)^n) atTop (nhds 0) := by
+        simpa using tendsto_pow_const_div_const_pow_of_one_lt 1 hp1
+      have t0 : Tendsto (fun n : ℕ => (1:ℝ) / (p:ℝ)^n) atTop (nhds 0) := by
+        simpa using tendsto_pow_const_div_const_pow_of_one_lt 0 hp1
+      have T := ((t1.const_mul (lam:ℝ)).add (t0.const_mul (ν:ℝ))).const_add (μ:ℝ)
+      simp only [mul_zero, add_zero] at T
+      refine T.congr' ?_
       filter_upwards [eventually_ge_atTop n₀] with n hn
-      rw [ha n hn]; unfold iwasawaFn
-      have hpn_ne : (p : ℝ) ^ n ≠ 0 := pow_ne_zero n hp_pos.ne'
-      push_cast; rw [inv_pow]; field_simp [hpn_ne]
-    · -- μ = 0 ⇒ a n / n → λ
-      intro hmu
-      have hconst : Tendsto (fun n : ℕ ↦ (ν : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-      have hlim : Tendsto (fun n : ℕ ↦ (lam : ℝ) + (ν : ℝ) / (n : ℝ)) atTop (𝓝 (lam : ℝ)) := by
-        simpa using tendsto_const_nhds.add hconst
-      refine hlim.congr' ?_
-      filter_upwards [eventually_ge_atTop (max n₀ 1)] with n hn
-      rw [ha n (le_of_max_le_left hn)]; unfold iwasawaFn; rw [hmu]
-      have hn_ne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      push_cast; field_simp [hn_ne]; ring
-    · -- μ = 0 ∧ λ = 0 ⇒ eventually constant ν
-      intro hmu hlam n hn
-      rw [ha n hn]; unfold iwasawaFn; rw [hmu, hlam]; ring
-  · -- 6. Delayed stabilization witness
-    intro p μ lam ν r
-    refine ⟨fun n ↦ if r ≤ n then iwasawaFn p μ lam ν n else iwasawaFn p μ lam ν n + 1,
-      fun n hn ↦ if_pos hn, fun hr ↦ ?_⟩
-    dsimp only; rw [if_neg (by omega)]; omega
+      have : (p:ℝ)^n ≠ 0 := pow_ne_zero _ (by positivity)
+      rw [h n hn]; simp only [iwasawaFn]; push_cast; field_simp; ring
+    · intro hμ
+      have T := (tendsto_const_div_atTop_nhds_zero_nat (ν:ℝ)).const_add (lam:ℝ)
+      simp only [add_zero] at T
+      refine T.congr' ?_
+      filter_upwards [eventually_ge_atTop n₀, eventually_ge_atTop 1] with n hn h1
+      have : (n:ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
+      rw [h n hn]; simp only [iwasawaFn, hμ]; push_cast; field_simp; ring
+    · intro hμ hl n hn
+      rw [h n hn]; simp [iwasawaFn, hμ, hl]
+  · intro p μ lam ν r
+    refine ⟨fun n => if r ≤ n then iwasawaFn p μ lam ν n else iwasawaFn p μ lam ν n + 1, ?_, ?_⟩
+    · intro n hn; simp [hn]
+    · intro hr
+      have : ¬ r ≤ r - 1 := by omega
+      simp [this]
