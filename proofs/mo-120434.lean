@@ -1,619 +1,519 @@
 import OMAStatements.S_mo_120434
-
-namespace OMA.P_mo_120434
+import Mathlib
 
 open OMA.S_mo_120434
 
-/-! ### 1. Basic Frobenius-Iteration and Norm Lemmas -/
+namespace OMA.P_mo_120434
 
-private lemma frob_iter_zero (M : FrobMod) (k : ℕ) : (M.frob^[k]) 0 = 0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', ih, map_zero]
+abbrev it (M : FrobMod) (n : ℕ) : M.carrier →+ M.carrier :=
+  { toFun := M.frob^[n], map_zero' := by induction n with
+    | zero => rfl
+    | succ n ih => rw [Function.iterate_succ_apply', ih, map_zero],
+    map_add' := by intro a b; induction n with
+       | zero => rfl
+       | succ n ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
+           Function.iterate_succ_apply', ih, map_add] }
 
-private lemma frob_iter_add (M : FrobMod) (k : ℕ) (x y : M.carrier) :
-    (M.frob^[k]) (x + y) = (M.frob^[k]) x + (M.frob^[k]) y := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      Function.iterate_succ_apply', ih, map_add]
+lemma it_succ (M : FrobMod) (n : ℕ) (x : M.carrier) :
+    it M (n+1) x = M.frob (it M n x) := Function.iterate_succ_apply' _ _ _
 
-private lemma frob_iter_sub (M : FrobMod) (k : ℕ) (x y : M.carrier) :
-    (M.frob^[k]) (x - y) = (M.frob^[k]) x - (M.frob^[k]) y := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      Function.iterate_succ_apply', ih, map_sub]
+abbrev nm (M : FrobMod) (n : ℕ) : M.carrier →+ M.carrier :=
+  { toFun := frobNorm M n, map_zero' := by induction n with
+    | zero => rfl
+    | succ n ih => rw [frobNorm, ih]; change 0 + it M n 0 = 0; simp,
+    map_add' := by intro a b; induction n with
+       | zero => simp [frobNorm]
+       | succ n ih =>
+         simp only [frobNorm, ih]
+         change _ + it M n (a+b) = _ + it M n a + (_ + it M n b)
+         rw [map_add]; abel }
 
-private lemma frob_iter_nsmul (M : FrobMod) (k n : ℕ) (x : M.carrier) :
-    (M.frob^[k]) (n • x) = n • (M.frob^[k]) x := by
+abbrev d (M : FrobMod) : M.carrier →+ M.carrier := M.frob - AddMonoidHom.id _
+
+lemma d_eq (M : FrobMod) (x : M.carrier) : d M x = frobSubId M x := rfl
+
+lemma telesc (M : FrobMod) (n : ℕ) (x : M.carrier) :
+    d M (nm M n x) = it M n x - x := by
   induction n with
-  | zero => rw [zero_nsmul, zero_nsmul, frob_iter_zero]
-  | succ n ih => rw [succ_nsmul, succ_nsmul, frob_iter_add, ih]
+  | zero => change d M 0 = x-x; simp
+  | succ n ih =>
+    rw [it_succ]
+    change d M (nm M n x + it M n x) = M.frob (it M n x) - x
+    rw [map_add, ih]
+    change _ + (M.frob (it M n x) - it M n x) = _
+    abel
 
-private lemma frob_iter_mul_fix (M : FrobMod) {p : ℕ} (q : ℕ) {x : M.carrier}
-    (hx : (M.frob^[p]) x = x) : (M.frob^[p * q]) x = x := by
+lemma nd (M : FrobMod) (n : ℕ) (x : M.carrier) :
+    nm M n (d M x) = it M n x - x := by
+  induction n with
+  | zero => change 0 = x-x; simp
+  | succ n ih =>
+    rw [it_succ]
+    change nm M n (d M x) + it M n (d M x) = M.frob (it M n x) - x
+    rw [ih]
+    change _ + it M n (M.frob x - x) = _
+    rw [map_sub]
+    have h : it M n (M.frob x) = M.frob (it M n x) := by
+      change (M.frob^[n]) (M.frob x) = M.frob ((M.frob^[n]) x)
+      rw [← Function.iterate_succ_apply, Function.iterate_succ_apply']
+    rw [h]; abel
+
+lemma period_mul (M : FrobMod) (p q : ℕ) (x : M.carrier) (h : it M p x = x) :
+    it M (p*q) x = x := by
   induction q with
   | zero => rfl
-  | succ q ih => rw [Nat.mul_succ, Function.iterate_add_apply, hx, ih]
+  | succ q ih =>
+    change (M.frob^[p]) x = x at h
+    change (M.frob^[p*q]) x = x at ih
+    change (M.frob^[p*(q+1)]) x = x
+    rw [Nat.mul_succ, Function.iterate_add_apply, h, ih]
 
-private lemma frob_iter_hom {M N : FrobMod} (f : FrobHom M N) (k : ℕ) (x : M.carrier) :
-    f.toAddHom ((M.frob^[k]) x) = (N.frob^[k]) (f.toAddHom x) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', f.comm_frob, ih]
+lemma norm_add (M : FrobMod) (p q : ℕ) (x : M.carrier) :
+    nm M (p+q) x = nm M q x + nm M p (it M q x) := by
+  induction p with
+  | zero => change _ = _ + 0; simp
+  | succ p ih =>
+    rw [Nat.succ_add]
+    change nm M (p+q) x + it M (p+q) x = nm M q x +
+      (nm M p (it M q x) + it M p (it M q x))
+    rw [ih]
+    change _ + (M.frob^[p+q]) x = _
+    rw [Function.iterate_add_apply]; abel
 
-private lemma frob_iter_frobSubId (M : FrobMod) (k : ℕ) (x : M.carrier) :
-    (M.frob^[k]) (frobSubId M x) = frobSubId M ((M.frob^[k]) x) := by
-  unfold frobSubId
-  rw [frob_iter_sub, ← Function.iterate_succ_apply, Function.iterate_succ_apply']
+lemma norm_mul (M : FrobMod) (p q : ℕ) (x : M.carrier) (h : it M p x = x) :
+    nm M (p*q) x = q • nm M p x := by
+  induction q with
+  | zero => change 0 = 0 • _; simp
+  | succ q ih => rw [Nat.mul_succ, norm_add, h, ih, succ_nsmul, add_comm]
 
-private lemma frobSubId_add (M : FrobMod) (x y : M.carrier) :
-    frobSubId M (x + y) = frobSubId M x + frobSubId M y := by
-  unfold frobSubId
-  rw [map_add, add_sub_add_comm]
+abbrev q (M : FrobMod) : M.carrier →+ Coinvar M :=
+  { toFun := Quotient.mk (coinvarSetoid M), map_zero' := rfl, map_add' := fun _ _ => rfl }
 
-private lemma frobSubId_sub (M : FrobMod) (x y : M.carrier) :
-    frobSubId M (x - y) = frobSubId M x - frobSubId M y := by
-  unfold frobSubId
-  rw [map_sub, sub_sub_sub_comm]
+lemma qe (M : FrobMod) (x y : M.carrier) :
+    q M x = q M y ↔ ∃ z, x-y = d M z := Quotient.eq
 
-private lemma frobSubId_nsmul (M : FrobMod) (n : ℕ) (x : M.carrier) :
-    frobSubId M (n • x) = n • frobSubId M x := by
-  induction n with
-  | zero => unfold frobSubId; rw [zero_nsmul, zero_nsmul, map_zero, sub_zero]
-  | succ n ih => rw [succ_nsmul, succ_nsmul, frobSubId_add, ih]
+abbrev coc (M : FrobMod) (x : M.carrier) : Prop :=
+  ∃ n : ℕ, 0 < n ∧ it M n x = x ∧ nm M n x = 0
 
-private lemma frobSubId_hom {M N : FrobMod} (f : FrobHom M N) (x : M.carrier) :
-    f.toAddHom (frobSubId M x) = frobSubId N (f.toAddHom x) := by
-  unfold frobSubId
+lemma coc_iff (M : FrobMod) (x : M.carrier) :
+    coc M x ↔ ∃ n : ℕ, 0 < n ∧ n • q M x = 0 := by
+  constructor
+  · intro h
+    exact (contH1ToCoinvarTors M (Quotient.mk _ ⟨x,h⟩)).2
+  · rintro ⟨n, hn, h⟩
+    rw [← map_nsmul] at h
+    change q M (n • x) = q M 0 at h
+    obtain ⟨z,hz⟩ := (qe M _ _).mp h
+    rw [sub_zero] at hz
+    obtain ⟨p,hp,hx⟩ := M.discrete x
+    obtain ⟨r,hr,hz'⟩ := M.discrete z
+    have hx' := period_mul M p r x hx
+    have hz'' : it M (p*r) z = z := by
+      rw [Nat.mul_comm]; exact period_mul M r p z hz'
+    refine ⟨p*r*n, Nat.mul_pos (Nat.mul_pos hp hr) hn,
+      period_mul M _ _ _ hx', ?_⟩
+    rw [norm_mul M _ _ _ hx', ← map_nsmul, hz, nd, hz'', sub_self]
+
+lemma coc_d (M : FrobMod) (x : M.carrier) : coc M (d M x) := by
+  apply (coc_iff M _).mpr
+  refine ⟨1, Nat.one_pos, ?_⟩
+  rw [one_nsmul]
+  change q M (d M x) = q M 0
+  exact (qe M _ _).mpr ⟨x, sub_zero _⟩
+
+lemma coc_sub {M : FrobMod} {x y : M.carrier} (hx : coc M x) (hy : coc M y) :
+    coc M (x-y) := by
+  obtain ⟨n,hn,hx⟩ := (coc_iff M _).mp hx
+  obtain ⟨m,hm,hy⟩ := (coc_iff M _).mp hy
+  apply (coc_iff M _).mpr
+  refine ⟨n*m, Nat.mul_pos hn hm, ?_⟩
+  rw [map_sub, nsmul_sub, mul_nsmul, hx, mul_nsmul', hy, smul_zero, smul_zero, sub_self]
+
+abbrev cls (M : FrobMod) (x : M.carrier) (h : coc M x) : ContH1 M :=
+  Quotient.mk _ ⟨x,h⟩
+
+lemma ce (M : FrobMod) (x y : M.carrier) (hx : coc M x) (hy : coc M y) :
+    cls M x hx = cls M y hy ↔ ∃ z, x-y = d M z := Quotient.eq
+
+lemma cz (M : FrobMod) (x : M.carrier) (hx : coc M x) :
+    cls M x hx = contH1Zero M ↔ ∃ z, x = d M z := by
+  change (cls M x hx = cls M 0 _) ↔ _
+  rw [ce, sub_zero]
+
+lemma eval_bij (M : FrobMod) : Function.Bijective (contH1ToCoinvarTors M) := by
+  constructor
+  · intro a b
+    induction a using Quotient.ind with | _ a =>
+    induction b using Quotient.ind with | _ b =>
+    intro h
+    have hq : q M a.1 = q M b.1 := congrArg Subtype.val h
+    exact Quotient.sound ((qe M _ _).mp hq)
+  · intro c
+    obtain ⟨c,hc⟩ := c
+    induction c using Quotient.ind with | _ x =>
+    exact ⟨cls M x ((coc_iff M x).mpr hc), Subtype.ext rfl⟩
+
+lemma map_d {A B : FrobMod} (f : FrobHom A B) (x : A.carrier) :
+    f.toAddHom (d A x) = d B (f.toAddHom x) := by
+  change f.toAddHom (A.frob x - x) = B.frob (f.toAddHom x) - f.toAddHom x
   rw [map_sub, f.comm_frob]
 
-private lemma frobNorm_add (M : FrobMod) (k : ℕ) (x y : M.carrier) :
-    frobNorm M k (x + y) = frobNorm M k x + frobNorm M k y := by
-  induction k with
-  | zero => exact (add_zero 0).symm
-  | succ k ih =>
-    change frobNorm M k (x + y) + (M.frob^[k]) (x + y) =
-      (frobNorm M k x + (M.frob^[k]) x) + (frobNorm M k y + (M.frob^[k]) y)
-    rw [ih, frob_iter_add, add_add_add_comm]
-
-private lemma frobNorm_sub (M : FrobMod) (k : ℕ) (x y : M.carrier) :
-    frobNorm M k (x - y) = frobNorm M k x - frobNorm M k y := by
-  induction k with
-  | zero => exact (sub_zero 0).symm
-  | succ k ih =>
-    change frobNorm M k (x - y) + (M.frob^[k]) (x - y) =
-      (frobNorm M k x + (M.frob^[k]) x) - (frobNorm M k y + (M.frob^[k]) y)
-    rw [ih, frob_iter_sub, add_sub_add_comm]
-
-private lemma frobNorm_nsmul (M : FrobMod) (k n : ℕ) (x : M.carrier) :
-    frobNorm M k (n • x) = n • frobNorm M k x := by
+lemma map_it {A B : FrobMod} (f : FrobHom A B) (n : ℕ) (x : A.carrier) :
+    f.toAddHom (it A n x) = it B n (f.toAddHom x) := by
   induction n with
-  | zero =>
-    rw [zero_nsmul, zero_nsmul]
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      change frobNorm M k 0 + (M.frob^[k]) 0 = 0
-      rw [ih, frob_iter_zero, add_zero]
-  | succ n ih => rw [succ_nsmul, succ_nsmul, frobNorm_add, ih]
+  | zero => rfl
+  | succ n ih =>
+    rw [it_succ, it_succ]
+    rw [f.comm_frob, ih]
 
-private lemma frobNorm_frobSubId (M : FrobMod) (k : ℕ) (z : M.carrier) :
-    frobNorm M k (frobSubId M z) = (M.frob^[k]) z - z := by
-  induction k with
-  | zero => exact (sub_self z).symm
-  | succ k ih =>
-    change frobNorm M k (frobSubId M z) + (M.frob^[k]) (frobSubId M z) = (M.frob^[k + 1]) z - z
-    rw [ih, frob_iter_frobSubId]
-    unfold frobSubId
-    rw [← Function.iterate_succ_apply' M.frob k z, add_comm, sub_add_sub_cancel]
-
-private lemma frobNorm_add_index (M : FrobMod) (a b : ℕ) (x : M.carrier) :
-    frobNorm M (a + b) x = frobNorm M a x + frobNorm M b ((M.frob^[a]) x) := by
-  induction b with
-  | zero => exact (add_zero _).symm
-  | succ b ih =>
-    change frobNorm M (a + b) x + (M.frob^[a + b]) x =
-      frobNorm M a x + (frobNorm M b ((M.frob^[a]) x) + (M.frob^[b]) ((M.frob^[a]) x))
-    rw [ih, add_assoc, Nat.add_comm a b, Function.iterate_add_apply]
-
-private lemma frobNorm_mul_of_fix (M : FrobMod) {r : ℕ} (m : ℕ) {x : M.carrier}
-    (hx : (M.frob^[r]) x = x) : frobNorm M (r * m) x = m • frobNorm M r x := by
-  induction m with
-  | zero => rw [Nat.mul_zero, zero_nsmul]; rfl
-  | succ m ih =>
-    rw [Nat.mul_succ, frobNorm_add_index, ih, frob_iter_mul_fix M m hx, succ_nsmul]
-
-private lemma frobNorm_hom {M N : FrobMod} (f : FrobHom M N) (k : ℕ) (x : M.carrier) :
-    f.toAddHom (frobNorm M k x) = frobNorm N k (f.toAddHom x) := by
-  induction k with
-  | zero => exact map_zero f.toAddHom
-  | succ k ih =>
-    change f.toAddHom (frobNorm M k x + (M.frob^[k]) x) =
-      frobNorm N k (f.toAddHom x) + (N.frob^[k]) (f.toAddHom x)
-    rw [map_add, ih, frob_iter_hom]
-
-private def qmk (M : FrobMod) (x : M.carrier) : Coinvar M :=
-  Quotient.mk (coinvarSetoid M) x
-
-private lemma coinvar_mk_nsmul (M : FrobMod) (n : ℕ) (x : M.carrier) :
-    qmk M (n • x) = n • qmk M x := by
+lemma map_nm {A B : FrobMod} (f : FrobHom A B) (n : ℕ) (x : A.carrier) :
+    f.toAddHom (nm A n x) = nm B n (f.toAddHom x) := by
   induction n with
-  | zero => rw [zero_nsmul, zero_nsmul]; rfl
-  | succ n ih => rw [succ_nsmul, succ_nsmul, ← ih]; rfl
+  | zero => exact map_zero _
+  | succ n ih =>
+    change f.toAddHom (nm A n x + it A n x) = nm B n (f.toAddHom x) + it B n (f.toAddHom x)
+    rw [map_add, ih, map_it]
 
-private lemma contZ1_of_tors (M : FrobMod) (x : M.carrier) (n : ℕ) (hn : 0 < n)
-    (htors : n • qmk M x = 0) :
-    ∃ N : ℕ, 0 < N ∧ (M.frob^[N]) x = x ∧ frobNorm M N x = 0 := by
-  have hmk : qmk M (n • x) = qmk M 0 := by
-    rw [coinvar_mk_nsmul]; exact htors
-  rcases Quotient.exact hmk with ⟨y, hy⟩
-  rw [sub_zero] at hy
-  rcases M.discrete x with ⟨nx, hnx, hfx⟩
-  rcases M.discrete y with ⟨ny, hny, hfy⟩
-  let r := nx * ny
-  have hr : 0 < r := Nat.mul_pos hnx hny
-  have hrx : (M.frob^[r]) x = x := frob_iter_mul_fix M ny hfx
-  have hry : (M.frob^[r]) y = y := by
-    change (M.frob^[nx * ny]) y = y
-    rw [Nat.mul_comm]
-    exact frob_iter_mul_fix M nx hfy
-  refine ⟨r * n, Nat.mul_pos hr hn, frob_iter_mul_fix M n hrx, ?_⟩
-  rw [frobNorm_mul_of_fix M n hrx, ← frobNorm_nsmul, hy, frobNorm_frobSubId, hry, sub_self]
-
-/-! ### 2. Part 1: Canonical Bijection `H^1_cont(k, M) ≃ (M_{frob})_tors` -/
-
-private lemma part1_contH1_bij (M : FrobMod) :
-    Function.Bijective (contH1ToCoinvarTors M) := by
-  constructor
-  · intro a b hab
-    induction a using Quotient.ind with | _ x =>
-    induction b using Quotient.ind with | _ y =>
-    have hq : (Quotient.mk (coinvarSetoid M) x.1 : Coinvar M) =
-        Quotient.mk (coinvarSetoid M) y.1 := congrArg Subtype.val hab
-    rcases Quotient.exact hq with ⟨z, hz⟩
-    exact Quotient.sound ⟨z, hz⟩
-  · rintro ⟨c, ⟨n, hn, hnc⟩⟩
-    induction c using Quotient.ind with | _ x =>
-    rcases contZ1_of_tors M x n hn hnc with ⟨N, hN, hfix, hnorm⟩
-    refine ⟨Quotient.mk (contH1Setoid M) ⟨x, ⟨N, hN, hfix, hnorm⟩⟩, ?_⟩
-    exact Subtype.ext rfl
-
-/-! ### 3. Part 2: 6-Term Long Exact Sequence and Cokernel Formula -/
-
-private lemma part2_six_term_exact (A B C : FrobMod) (ι : FrobHom A B) (π : FrobHom B C)
-    (hse : ShortExactFrob ι π) :
-    ∃ δ : FrobH0 C → ContH1 A,
-      Function.Injective (frobH0Map ι) ∧
-      (∀ y : FrobH0 B, (frobH0Map π y).1 = 0 ↔ ∃ x : FrobH0 A, frobH0Map ι x = y) ∧
-      (∀ z : FrobH0 C, δ z = contH1Zero A ↔ ∃ y : FrobH0 B, frobH0Map π y = z) ∧
-      (∀ a : ContH1 A, contH1Map ι a = contH1Zero B ↔ ∃ z : FrobH0 C, δ z = a) ∧
-      (∀ b : ContH1 B, contH1Map π b = contH1Zero C ↔ ∃ a : ContH1 A, contH1Map ι a = b) ∧
-      (IsTorsionCoinvar A → Function.Surjective (contH1Map π)) := by
-  let liftB : FrobH0 C → B.carrier := fun z => Classical.choose (hse.surj z.1)
-  have hliftB : ∀ z : FrobH0 C, π.toAddHom (liftB z) = z.1 :=
-    fun z => Classical.choose_spec (hse.surj z.1)
-  have hexA : ∀ z : FrobH0 C, ∃ a : A.carrier, ι.toAddHom a = frobSubId B (liftB z) := by
-    intro z
-    apply (hse.exact _).1
-    rw [frobSubId_hom, hliftB z]
-    unfold frobSubId
-    rw [z.2, sub_self]
-  let deltaA : FrobH0 C → A.carrier := fun z => Classical.choose (hexA z)
-  have hdeltaA : ∀ z : FrobH0 C, ι.toAddHom (deltaA z) = frobSubId B (liftB z) :=
-    fun z => Classical.choose_spec (hexA z)
-  have hdeltaZ1 : ∀ z : FrobH0 C,
-      ∃ N : ℕ, 0 < N ∧ (A.frob^[N]) (deltaA z) = deltaA z ∧ frobNorm A N (deltaA z) = 0 := by
-    intro z
-    rcases B.discrete (liftB z) with ⟨n, hn, hfn⟩
-    refine ⟨n, hn, ?_, ?_⟩
-    · apply hse.inj
-      rw [frob_iter_hom, hdeltaA z, frob_iter_frobSubId, hfn]
-    · apply hse.inj
-      rw [frobNorm_hom, hdeltaA z, frobNorm_frobSubId, hfn, sub_self, map_zero]
-  let δ : FrobH0 C → ContH1 A :=
-    fun z => Quotient.mk (contH1Setoid A) ⟨deltaA z, hdeltaZ1 z⟩
-  refine ⟨δ, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- Injectivity of H^0(ι)
-    intro x₁ x₂ hx
-    exact Subtype.ext (hse.inj (congrArg Subtype.val hx))
-  · -- Exactness at H^0(B)
-    intro y
-    constructor
-    · intro hy
-      rcases (hse.exact y.1).1 hy with ⟨x, hx⟩
-      have hxfix : A.frob x = x := by
-        apply hse.inj
-        rw [ι.comm_frob, hx, y.2]
-      exact ⟨⟨x, hxfix⟩, Subtype.ext hx⟩
-    · rintro ⟨x, rfl⟩
-      exact (hse.exact _).2 ⟨x.1, rfl⟩
-  · -- Exactness at H^0(C)
-    intro z
-    constructor
-    · intro hδ0
-      rcases Quotient.exact hδ0 with ⟨u, hu⟩
-      change deltaA z - 0 = frobSubId A u at hu
-      rw [sub_zero] at hu
-      let y' := liftB z - ι.toAddHom u
-      have hy'fix : B.frob y' = y' := by
-        have hsub0 : frobSubId B y' = 0 := by
-          change frobSubId B (liftB z - ι.toAddHom u) = 0
-          rw [frobSubId_sub, ← frobSubId_hom, ← hu, hdeltaA z, sub_self]
-        unfold frobSubId at hsub0
-        exact sub_eq_zero.1 hsub0
-      refine ⟨⟨y', hy'fix⟩, Subtype.ext ?_⟩
-      change π.toAddHom (liftB z - ι.toAddHom u) = z.1
-      rw [map_sub, hliftB z, (hse.exact _).2 ⟨u, rfl⟩, sub_zero]
-    · rintro ⟨y, rfl⟩
-      have hdiff : π.toAddHom (liftB (frobH0Map π y) - y.1) = 0 := by
-        rw [map_sub, hliftB]
-        exact sub_self _
-      rcases (hse.exact _).1 hdiff with ⟨u, hu⟩
-      apply Quotient.sound
-      refine ⟨u, ?_⟩
-      change deltaA (frobH0Map π y) - 0 = frobSubId A u
-      rw [sub_zero]
-      apply hse.inj
-      rw [hdeltaA, frobSubId_hom, hu, frobSubId_sub]
-      have hy0 : frobSubId B y.1 = 0 := by unfold frobSubId; rw [y.2, sub_self]
-      rw [hy0, sub_zero]
-  · -- Exactness at H^1_cont(A)
-    intro a
-    induction a using Quotient.ind with | _ x =>
-    constructor
-    · intro hι0
-      rcases Quotient.exact hι0 with ⟨y, hy⟩
-      change ι.toAddHom x.1 - 0 = frobSubId B y at hy
-      rw [sub_zero] at hy
-      have hzfix : C.frob (π.toAddHom y) = π.toAddHom y := by
-        have h0 : frobSubId C (π.toAddHom y) = 0 := by
-          rw [← frobSubId_hom, ← hy]
-          exact (hse.exact _).2 ⟨x.1, rfl⟩
-        unfold frobSubId at h0
-        exact sub_eq_zero.1 h0
-      let z : FrobH0 C := ⟨π.toAddHom y, hzfix⟩
-      refine ⟨z, ?_⟩
-      have hdiff : π.toAddHom (liftB z - y) = 0 := by
-        rw [map_sub, hliftB z]
-        exact sub_self _
-      rcases (hse.exact _).1 hdiff with ⟨u, hu⟩
-      apply Quotient.sound
-      refine ⟨u, ?_⟩
-      change deltaA z - x.1 = frobSubId A u
-      apply hse.inj
-      rw [map_sub, hdeltaA z, hy, frobSubId_hom, hu, frobSubId_sub]
-    · rintro ⟨z, hz⟩
-      rw [← hz]
-      apply Quotient.sound
-      refine ⟨liftB z, ?_⟩
-      change ι.toAddHom (deltaA z) - 0 = frobSubId B (liftB z)
-      rw [sub_zero, hdeltaA z]
-  · -- Exactness at H^1_cont(B)
-    intro b
-    induction b using Quotient.ind with | _ y =>
-    constructor
-    · intro hπ0
-      rcases Quotient.exact hπ0 with ⟨w, hw⟩
-      change π.toAddHom y.1 - 0 = frobSubId C w at hw
-      rw [sub_zero] at hw
-      rcases hse.surj w with ⟨u, hu⟩
-      have hker : π.toAddHom (y.1 - frobSubId B u) = 0 := by
-        rw [map_sub, frobSubId_hom, hu, hw, sub_self]
-      rcases (hse.exact _).1 hker with ⟨a, ha⟩
-      rcases y.2 with ⟨N, hN, hNy, hNnorm⟩
-      rcases B.discrete u with ⟨K, hK, hKu⟩
-      let M := N * K
-      have hM : 0 < M := Nat.mul_pos hN hK
-      have hMy : (B.frob^[M]) y.1 = y.1 := frob_iter_mul_fix B K hNy
-      have hMu : (B.frob^[M]) u = u := by
-        change (B.frob^[N * K]) u = u
-        rw [Nat.mul_comm]
-        exact frob_iter_mul_fix B N hKu
-      have hMa : (A.frob^[M]) a = a := by
-        apply hse.inj
-        rw [frob_iter_hom, ha, frob_iter_sub, frob_iter_frobSubId, hMy, hMu]
-      have hMnorm : frobNorm A M a = 0 := by
-        apply hse.inj
-        rw [frobNorm_hom, ha, frobNorm_sub, frobNorm_mul_of_fix B K hNy, hNnorm, nsmul_zero,
-          frobNorm_frobSubId, hMu, sub_self, sub_zero, map_zero]
-      refine ⟨Quotient.mk (contH1Setoid A) ⟨a, ⟨M, hM, hMa, hMnorm⟩⟩, ?_⟩
-      apply Quotient.sound
-      refine ⟨-u, ?_⟩
-      change ι.toAddHom a - y.1 = frobSubId B (-u)
-      rw [ha, sub_sub_cancel_left]
-      unfold frobSubId
-      rw [map_neg, sub_neg_eq_add, add_comm, ← sub_eq_add_neg, neg_sub]
-    · rintro ⟨a, ha⟩
-      rw [← ha]
-      induction a using Quotient.ind with | _ x =>
-      apply Quotient.sound
-      refine ⟨0, ?_⟩
-      change π.toAddHom (ι.toAddHom x.1) - 0 = frobSubId C 0
-      unfold frobSubId
-      rw [(hse.exact _).2 ⟨x.1, rfl⟩, sub_zero, map_zero, sub_zero]
-  · -- Surjectivity of H^1_cont(π) when A_{frob} is torsion
-    intro hAtors c
-    induction c using Quotient.ind with | _ z =>
-    rcases (contH1ToCoinvarTors C (Quotient.mk (contH1Setoid C) z)).2 with ⟨n, hn, hnz⟩
-    have hmk : qmk C (n • z.1) = qmk C 0 := by
-      rw [coinvar_mk_nsmul]; exact hnz
-    rcases Quotient.exact hmk with ⟨w, hw⟩
-    rw [sub_zero] at hw
-    rcases hse.surj z.1 with ⟨y, hy⟩
-    rcases hse.surj w with ⟨u, hu⟩
-    have hker : π.toAddHom (n • y - frobSubId B u) = 0 := by
-      rw [map_sub, map_nsmul, hy, frobSubId_hom, hu, hw, sub_self]
-    rcases (hse.exact _).1 hker with ⟨a, ha⟩
-    rcases hAtors (Quotient.mk (coinvarSetoid A) a) with ⟨m, hm, hma⟩
-    have hmka : qmk A (m • a) = qmk A 0 := by
-      rw [coinvar_mk_nsmul]; exact hma
-    rcases Quotient.exact hmka with ⟨v, hv⟩
-    rw [sub_zero] at hv
-    have hmn_tors : (m * n) • qmk B y = 0 := by
-      change (m * n) • qmk B y = qmk B 0
-      rw [← coinvar_mk_nsmul]
-      apply Quotient.sound
-      refine ⟨m • u + ι.toAddHom v, ?_⟩
-      rw [sub_zero, frobSubId_add, frobSubId_nsmul, ← frobSubId_hom, ← hv, map_nsmul, ha,
-        smul_sub, add_sub_cancel, Nat.mul_comm, mul_nsmul]
-    rcases contZ1_of_tors B y (m * n) (Nat.mul_pos hm hn) hmn_tors with ⟨N, hN, hNy, hNnorm⟩
-    refine ⟨Quotient.mk (contH1Setoid B) ⟨y, ⟨N, hN, hNy, hNnorm⟩⟩, ?_⟩
-    apply Quotient.sound
-    refine ⟨0, ?_⟩
-    change π.toAddHom y - z.1 = frobSubId C 0
-    unfold frobSubId
-    rw [hy, sub_self, map_zero, sub_zero]
-
-/-! ### 4. Part 3: Adelic Restricted-Product Decomposition under Lang's Surjectivity -/
-
-private lemma frob_iter_sub_mul (M : FrobMod) {n : ℕ} (k : ℕ) {z w : M.carrier}
-    (hw : (M.frob^[n]) z - z = w) (hfix : M.frob w = w) :
-    (M.frob^[n * k]) z - z = k • w := by
-  have hwn : (M.frob^[n]) w = w := by
-    have h1 : (M.frob^[1]) w = w := hfix
-    simpa [Nat.one_mul] using frob_iter_mul_fix M n h1
-  induction k with
-  | zero => rw [Nat.mul_zero, zero_nsmul]; exact sub_self z
-  | succ k ih =>
-    rw [Nat.mul_succ, Function.iterate_add_apply]
-    have hstep : (M.frob^[n * k]) ((M.frob^[n]) z) - (M.frob^[n * k]) z = w := by
-      rw [← frob_iter_sub, hw]
-      exact frob_iter_mul_fix M k hwn
-    calc (M.frob^[n * k]) ((M.frob^[n]) z) - z
-        = ((M.frob^[n * k]) ((M.frob^[n]) z) - (M.frob^[n * k]) z) +
-            ((M.frob^[n * k]) z - z) := (sub_add_sub_cancel _ _ _).symm
-      _ = w + k • w := by rw [hstep, ih]
-      _ = (k + 1) • w := by rw [succ_nsmul, add_comm]
-
-private lemma list_period_prod {I : Type*} (M : I → FrobMod) (z : ∀ v : I, (M v).carrier) :
-    ∀ S : List I, ∃ P : ℕ, 0 < P ∧ ∀ v ∈ S, ((M v).frob^[P]) (z v) = z v := by
-  intro S
-  induction S with
-  | nil => exact ⟨1, Nat.one_pos, fun _ h => nomatch h⟩
-  | cons v₀ tl ih =>
-    rcases ih with ⟨P, hP, htl⟩
-    rcases (M v₀).discrete (z v₀) with ⟨n₀, hn₀, hfv₀⟩
-    refine ⟨n₀ * P, Nat.mul_pos hn₀ hP, fun v hv => ?_⟩
-    rcases List.mem_cons.1 hv with rfl | hmem
-    · exact frob_iter_mul_fix (M v) P hfv₀
-    · rw [Nat.mul_comm]
-      exact frob_iter_mul_fix (M v) n₀ (htl v hmem)
-
-private lemma frob_iter_mem {M : FrobMod} (U : IntegralSub M) (k : ℕ) {x : M.carrier}
-    (hx : U.mem x) : U.mem ((M.frob^[k]) x) := by
-  induction k with
-  | zero => exact hx
-  | succ k ih => rw [Function.iterate_succ_apply']; exact U.frob_mem ih
-
-private lemma part3_adelic_decomp (I : Type*) (M : I → FrobMod) (U : ∀ v : I, IntegralSub (M v))
-    (hLang : ∀ v : I, HasLangSurj (U v))
-    (hExp : ∃ E : ℕ, 0 < E ∧ ∀ v : I, ∀ w : (M v).carrier,
-      (U v).mem w → (M v).frob w = w → E • w = 0) :
-    Function.Bijective (restrictedCoinvarProj M U hLang) ∧
-    (∀ (A C : FrobMod) (ι : FrobHom A (RestrictedProd M U))
-      (π : FrobHom (RestrictedProd M U) C),
-      ShortExactFrob ι π →
-      IsTorsionCoinvar A →
-      (∀ v : I, ∀ c : ContH1 (M v), c = contH1Zero (M v)) →
-      ∀ c : ContH1 C, c = contH1Zero C) := by
-  classical
-  have hbij : Function.Bijective (restrictedCoinvarProj M U hLang) := by
-    constructor
-    · -- Injectivity
-      intro a b hab
-      induction a using Quotient.ind with | _ x =>
-      induction b using Quotient.ind with | _ y =>
-      rcases hExp with ⟨E, hE, hEexp⟩
-      let d : RestrictedProdCarrier M U := x - y
-      rcases d.2.1 with ⟨S, hS⟩
-      rcases d.2.2 with ⟨n, hn, hdn⟩
-      have hcoord : ∀ v : I, ∃ z : (M v).carrier,
-          (v ∉ S → (U v).mem z) ∧ frobSubId (M v) z = d.1 v := by
-        intro v
-        by_cases hv : v ∈ S
-        · have hqv : (Quotient.mk (coinvarSetoid (M v)) (x.1 v) : Coinvar (M v)) =
-              Quotient.mk (coinvarSetoid (M v)) (y.1 v) :=
-            congrFun (congrArg Subtype.val hab) v
-          rcases Quotient.exact hqv with ⟨z, hz⟩
-          refine ⟨z, fun hnot => absurd hv hnot, ?_⟩
-          have hd_eq : d.1 v = x.1 v - y.1 v := by
-            change (x + -y).1 v = x.1 v - y.1 v
-            rw [sub_eq_add_neg]; rfl
-          rw [hd_eq, hz]
-        · rcases hLang v (d.1 v) (hS v hv) with ⟨z, hzU, hz⟩
-          exact ⟨z, fun _ => hzU, hz⟩
-      let z : ∀ v : I, (M v).carrier := fun v => Classical.choose (hcoord v)
-      have hzU : ∀ v : I, v ∉ S → (U v).mem (z v) :=
-        fun v hv => (Classical.choose_spec (hcoord v)).1 hv
-      have hzd : ∀ v : I, frobSubId (M v) (z v) = d.1 v :=
-        fun v => (Classical.choose_spec (hcoord v)).2
-      rcases list_period_prod M z S with ⟨P, hP, hPS⟩
-      let N := (n * E) * P
-      have hN : 0 < N := Nat.mul_pos (Nat.mul_pos hn hE) hP
-      have hzN : ∀ v : I, ((M v).frob^[N]) (z v) = z v := by
-        intro v
-        by_cases hv : v ∈ S
-        · change ((M v).frob^[n * E * P]) (z v) = z v
-          rw [Nat.mul_comm (n * E) P]
-          exact frob_iter_mul_fix (M v) (n * E) (hPS v hv)
-        · have hwU : (U v).mem (((M v).frob^[n]) (z v) - z v) := by
-            rw [sub_eq_add_neg]
-            exact (U v).add_mem (frob_iter_mem (U v) n (hzU v hv)) ((U v).neg_mem (hzU v hv))
-          have hwfix : (M v).frob (((M v).frob^[n]) (z v) - z v) =
-              ((M v).frob^[n]) (z v) - z v := by
-            have h0 : frobSubId (M v) (((M v).frob^[n]) (z v) - z v) = 0 := by
-              rw [frobSubId_sub, ← frob_iter_frobSubId, hzd v, hdn v, sub_self]
-            unfold frobSubId at h0
-            exact sub_eq_zero.1 h0
-          have hNE : ((M v).frob^[n * E]) (z v) = z v := by
-            have hmul := frob_iter_sub_mul (M v) E rfl hwfix
-            rw [hEexp v _ hwU hwfix] at hmul
-            exact sub_eq_zero.1 hmul
-          exact frob_iter_mul_fix (M v) P hNE
-      let zRp : (RestrictedProd M U).carrier := ⟨z, ⟨S, hzU⟩, ⟨N, hN, hzN⟩⟩
-      apply Quotient.sound
-      refine ⟨zRp, ?_⟩
-      apply Subtype.ext
-      funext v
-      have h1 : (x - y).1 v = d.1 v := rfl
-      have h2 : (frobSubId (RestrictedProd M U) zRp).1 v = frobSubId (M v) (z v) := by
-        unfold frobSubId
-        have hsub : (RestrictedProd M U).frob zRp - zRp = (RestrictedProd M U).frob zRp + -zRp :=
-          sub_eq_add_neg _ _
-        rw [hsub, sub_eq_add_neg]
-        rfl
-      rw [h1, h2, hzd v]
-    · -- Surjectivity
-      rintro ⟨f, ⟨S, hS⟩⟩
-      have hrep : ∀ v : I, ∃ x : (M v).carrier,
-          (v ∉ S → x = 0) ∧ (Quotient.mk (coinvarSetoid (M v)) x : Coinvar (M v)) = f v := by
-        intro v
-        by_cases hv : v ∈ S
-        · rcases Quotient.exists_rep (f v) with ⟨x, hx⟩
-          exact ⟨x, fun hnot => absurd hv hnot, hx⟩
-        · exact ⟨0, fun _ => rfl, (hS v hv).symm⟩
-      let x : ∀ v : I, (M v).carrier := fun v => Classical.choose (hrep v)
-      have hx0 : ∀ v : I, v ∉ S → x v = 0 := fun v hv => (Classical.choose_spec (hrep v)).1 hv
-      have hxf : ∀ v : I, (Quotient.mk (coinvarSetoid (M v)) (x v) : Coinvar (M v)) = f v :=
-        fun v => (Classical.choose_spec (hrep v)).2
-      rcases list_period_prod M x S with ⟨P, hP, hPS⟩
-      have hxU : ∀ v : I, v ∉ S → (U v).mem (x v) := fun v hv => by
-        rw [hx0 v hv]; exact (U v).zero_mem
-      have hxP : ∀ v : I, ((M v).frob^[P]) (x v) = x v := by
-        intro v
-        by_cases hv : v ∈ S
-        · exact hPS v hv
-        · rw [hx0 v hv, frob_iter_zero]
-      refine ⟨Quotient.mk (coinvarSetoid (RestrictedProd M U)) ⟨x, ⟨S, hxU⟩, ⟨P, hP, hxP⟩⟩, ?_⟩
-      apply Subtype.ext
-      funext v
-      exact hxf v
-  refine ⟨hbij, ?_⟩
-  · -- Vanishing of H^1_cont(C) when all local H^1_cont(M v) vanish and A_{frob} is torsion
-    intro A C ι π hse hAtors hloc c
-    rcases part2_six_term_exact A (RestrictedProd M U) C ι π hse with
-      ⟨_, _, _, _, _, _, hsurj⟩
-    rcases hsurj hAtors c with ⟨b, rfl⟩
-    have hb0 : b = contH1Zero (RestrictedProd M U) := by
-      apply (part1_contH1_bij (RestrictedProd M U)).1
-      apply Subtype.ext
-      apply hbij.1
-      induction b using Quotient.ind with | _ x =>
-      rcases (contH1ToCoinvarTors (RestrictedProd M U)
-        (Quotient.mk (contH1Setoid (RestrictedProd M U)) x)).2 with ⟨n, hn, hnx⟩
-      apply Subtype.ext
-      funext v
-      change (Quotient.mk (coinvarSetoid (M v)) (x.1.1 v) : Coinvar (M v)) =
-        (Quotient.mk (coinvarSetoid (M v)) 0 : Coinvar (M v))
-      have hnv : n • qmk (M v) (x.1.1 v) = 0 := by
-        have hmk : qmk (RestrictedProd M U) (n • x.1) = qmk (RestrictedProd M U) 0 := by
-          rw [coinvar_mk_nsmul]; exact hnx
-        rcases Quotient.exact hmk with ⟨z, hz⟩
-        rw [sub_zero] at hz
-        change n • qmk (M v) (x.1.1 v) = qmk (M v) 0
-        rw [← coinvar_mk_nsmul]
-        apply Quotient.sound
-        refine ⟨z.1 v, ?_⟩
-        rw [sub_zero]
-        have hns : ∀ k : ℕ, (k • x.1).1 v = k • (x.1.1 v) := by
-          intro k
-          induction k with
-          | zero => rw [zero_nsmul, zero_nsmul]; rfl
-          | succ k ih => rw [succ_nsmul, succ_nsmul]; exact congrArg (· + x.1.1 v) ih
-        have h2 : (frobSubId (RestrictedProd M U) z).1 v = frobSubId (M v) (z.1 v) := by
-          unfold frobSubId
-          have hsub : (RestrictedProd M U).frob z - z = (RestrictedProd M U).frob z + -z :=
-            sub_eq_add_neg _ _
-          rw [hsub, sub_eq_add_neg]
-          rfl
-        rw [← hns n, ← h2]
-        exact congrFun (congrArg Subtype.val hz) v
-      rcases contZ1_of_tors (M v) (x.1.1 v) n hn hnv with ⟨N, hN, hfx, hnorm⟩
-      have hloc_eq := hloc v (Quotient.mk (contH1Setoid (M v)) ⟨x.1.1 v, ⟨N, hN, hfx, hnorm⟩⟩)
-      rcases Quotient.exact hloc_eq with ⟨z, hz⟩
-      exact Quotient.sound ⟨z, hz⟩
-    rw [hb0]
-    apply Quotient.sound
-    refine ⟨0, ?_⟩
-    change π.toAddHom 0 - 0 = frobSubId C 0
-    unfold frobSubId
-    rw [map_zero, sub_self, map_zero, sub_self]
-
-/-! ### 5. Part 4: Disconnected Constant Group Scheme Non-Vanishing Witness -/
-
-private lemma part4_disconnected_witness (m : ℕ) (hm : 2 ≤ m) :
-    ShortExactFrob (diagZModHom m) (diffZModHom m) ∧
-    ∃ c : ContH1 (constZModFrob m), c ≠ contH1Zero (constZModFrob m) := by
-  constructor
-  · refine ⟨?_, ?_, ?_⟩
-    · intro x y hxy
-      exact congrArg Prod.fst hxy
-    · intro p
-      constructor
-      · intro hp
-        change p.2 - p.1 = 0 at hp
-        have heq : p.2 = p.1 := sub_eq_zero.1 hp
-        refine ⟨p.1, ?_⟩
-        exact Prod.ext rfl heq.symm
-      · rintro ⟨x, rfl⟩
-        exact sub_self x
-    · intro z
-      refine ⟨(0, z), ?_⟩
-      change z - 0 = z
-      exact sub_zero z
-  · let oneM : (constZModFrob m).carrier := (1 : ZMod m)
-    have hid : ∀ k : ℕ, ((constZModFrob m).frob^[k]) oneM = oneM := by
-      intro k
-      induction k with
-      | zero => rfl
-      | succ j ihj => rw [Function.iterate_succ_apply', ihj]; rfl
-    have hnorm_const : ∀ k : ℕ, frobNorm (constZModFrob m) k oneM = ((k : ℕ) : ZMod m) := by
-      intro k
-      induction k with
-      | zero => exact (Nat.cast_zero : ((0 : ℕ) : ZMod m) = 0).symm
-      | succ k ih =>
-        change (frobNorm (constZModFrob m) k oneM : ZMod m) +
-          (((constZModFrob m).frob^[k]) oneM : ZMod m) = ((k + 1 : ℕ) : ZMod m)
-        rw [ih, hid k, Nat.cast_add, Nat.cast_one]
-        rfl
-    have hZ1 : ∃ N : ℕ, 0 < N ∧ ((constZModFrob m).frob^[N]) oneM = oneM ∧
-        frobNorm (constZModFrob m) N oneM = 0 := by
-      refine ⟨m, by omega, hid m, ?_⟩
-      exact (hnorm_const m).trans (ZMod.natCast_self m)
-    refine ⟨Quotient.mk (contH1Setoid (constZModFrob m)) ⟨oneM, hZ1⟩, ?_⟩
-    intro heq
-    rcases Quotient.exact heq with ⟨z, hz⟩
-    change (1 : ZMod m) - (0 : ZMod m) = (z : ZMod m) - (z : ZMod m) at hz
-    rw [sub_zero, sub_self] at hz
-    have : Fact (1 < m) := ⟨by omega⟩
-    exact (one_ne_zero : (1 : ZMod m) ≠ 0) hz
-
-private theorem main_proved : type_of% @OMA.S_mo_120434.main :=
-  ⟨part1_contH1_bij, part2_six_term_exact, part3_adelic_decomp, part4_disconnected_witness⟩
+lemma coc_lift {A B : FrobMod} (f : FrobHom A B) (hf : Function.Injective f.toAddHom)
+    (a : A.carrier) (h : coc B (f.toAddHom a)) : coc A a := by
+  obtain ⟨n,hn,hf',hz⟩ := h
+  refine ⟨n,hn,hf ?_,hf ?_⟩
+  · rwa [map_it]
+  · rwa [map_nm, map_zero]
 
 end OMA.P_mo_120434
 
-theorem OMA.solution : type_of% @OMA.S_mo_120434.main := OMA.P_mo_120434.main_proved
+open OMA.P_mo_120434
+
+namespace OMA.P_mo_120434
+
+lemma map_cls {A B : FrobMod} (f : FrobHom A B) (x : A.carrier) (h : coc A x) :
+    ∃ h' : coc B (f.toAddHom x), contH1Map f (cls A x h) = cls B (f.toAddHom x) h' := by
+  obtain ⟨n,hn,hfix,hzero⟩ := h
+  refine ⟨⟨n,hn,?_,?_⟩,rfl⟩
+  · rw [← map_it, hfix]
+  · rw [← map_nm, hzero, map_zero]
+
+lemma map_zero_cls {A B : FrobMod} (f : FrobHom A B) :
+    contH1Map f (contH1Zero A) = contH1Zero B := by
+  change cls B (f.toAddHom 0) _ = contH1Zero B
+  apply (cz B _ _).mpr
+  exact ⟨0, by simp⟩
+
+lemma dfix (M : FrobMod) (x : M.carrier) : d M x = 0 ↔ M.frob x = x := sub_eq_zero
+
+lemma exact_seq (A B C : FrobMod) (ι : FrobHom A B) (π : FrobHom B C)
+    (h : ShortExactFrob ι π) :
+    ∃ δ : FrobH0 C → ContH1 A,
+        Function.Injective (frobH0Map ι) ∧
+        (∀ y : FrobH0 B, (frobH0Map π y).1 = 0 ↔ ∃ x : FrobH0 A, frobH0Map ι x = y) ∧
+        (∀ z : FrobH0 C, δ z = contH1Zero A ↔ ∃ y : FrobH0 B, frobH0Map π y = z) ∧
+        (∀ a : ContH1 A, contH1Map ι a = contH1Zero B ↔ ∃ z : FrobH0 C, δ z = a) ∧
+        (∀ b : ContH1 B, contH1Map π b = contH1Zero C ↔ ∃ a : ContH1 A, contH1Map ι a = b) ∧
+        (IsTorsionCoinvar A → Function.Surjective (contH1Map π)) := by
+  classical
+  have comp0 (x : A.carrier) : π.toAddHom (ι.toAddHom x) = 0 :=
+    (h.exact _).mpr ⟨x,rfl⟩
+  choose p hp using h.surj
+  have da (z : FrobH0 C) : π.toAddHom (d B (p z.1)) = 0 := by
+    rw [map_d, hp, (dfix C _).mpr z.2]
+  choose t ht using fun z : FrobH0 C => (h.exact _).mp (da z)
+  have hc (z : FrobH0 C) : coc A (t z) := by
+    apply coc_lift ι h.inj
+    rw [ht]; exact coc_d B _
+  let δ (z : FrobH0 C) := cls A (t z) (hc z)
+  refine ⟨δ, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x y he
+    apply Subtype.ext; exact h.inj (congrArg Subtype.val he)
+  · intro y
+    change π.toAddHom y.1 = 0 ↔ _
+    constructor
+    · intro hy
+      obtain ⟨x,hx⟩ := (h.exact _).mp hy
+      refine ⟨⟨x,h.inj ?_⟩,Subtype.ext hx⟩
+      rw [ι.comm_frob,hx,y.2]
+    · rintro ⟨x,rfl⟩
+      exact comp0 x.1
+  · intro z
+    change cls A (t z) _ = contH1Zero A ↔ _
+    rw [cz]
+    constructor
+    · rintro ⟨a,ha⟩
+      have hd : d B (p z.1 - ι.toAddHom a) = 0 := by
+        rw [map_sub, ← map_d, ← ha, ht, sub_self]
+      refine ⟨⟨_,(dfix B _).mp hd⟩,Subtype.ext ?_⟩
+      change π.toAddHom (p z.1 - ι.toAddHom a) = z.1
+      rw [map_sub,hp,comp0,sub_zero]
+    · rintro ⟨y,hy⟩
+      have hy' : π.toAddHom y.1 = z.1 := congrArg Subtype.val hy
+      have hz : π.toAddHom (p z.1-y.1) = 0 := by rw [map_sub,hp,hy',sub_self]
+      obtain ⟨a,ha⟩ := (h.exact _).mp hz
+      refine ⟨a,h.inj ?_⟩
+      rw [ht,map_d,ha,map_sub,(dfix B _).mpr y.2,sub_zero]
+  · intro a
+    induction a using Quotient.ind with | _ a =>
+    obtain ⟨x,hx⟩ := a
+    change contH1Map ι (cls A x hx) = _ ↔ _
+    obtain ⟨hx',he⟩ := map_cls ι x hx
+    rw [he,cz]
+    constructor
+    · rintro ⟨b,hb⟩
+      have hz : d C (π.toAddHom b) = 0 := by
+        rw [← map_d,← hb,comp0]
+      let z : FrobH0 C := ⟨π.toAddHom b,(dfix C _).mp hz⟩
+      refine ⟨z,(ce A _ _ _ _).mpr ?_⟩
+      have hk : π.toAddHom (p z.1-b) = 0 := by
+        rw [map_sub,hp]; exact sub_self _
+      obtain ⟨a,ha⟩ := (h.exact _).mp hk
+      refine ⟨a,h.inj ?_⟩
+      rw [map_sub,ht,hb,map_d,ha,map_sub]
+    · rintro ⟨z,hz⟩
+      change cls A (t z) _ = cls A x hx at hz
+      obtain ⟨a,ha⟩ := (ce A _ _ _ _).mp hz
+      have hh := congrArg ι.toAddHom ha
+      rw [map_sub,ht,map_d] at hh
+      refine ⟨p z.1 - ι.toAddHom a, ?_⟩
+      rw [map_sub]; rw [sub_eq_iff_eq_add] at hh; rw [hh]; abel
+  · intro b
+    induction b using Quotient.ind with | _ b =>
+    obtain ⟨x,hx⟩ := b
+    change contH1Map π (cls B x hx) = _ ↔ _
+    obtain ⟨hx',he⟩ := map_cls π x hx
+    rw [he,cz]
+    constructor
+    · rintro ⟨c,hc'⟩
+      have hh : π.toAddHom (x-d B (p c)) = 0 := by
+        rw [map_sub,map_d,hp,hc',sub_self]
+      obtain ⟨a,ha⟩ := (h.exact _).mp hh
+      have hac : coc A a := coc_lift ι h.inj a (by rw [ha]; exact coc_sub hx (coc_d B (p c)))
+      obtain ⟨_,he'⟩ := map_cls ι a hac
+      refine ⟨cls A a hac,he'.trans ((ce B _ _ _ _).mpr ⟨-p c,?_⟩)⟩
+      rw [ha,map_neg]; abel
+    · rintro ⟨a,ha⟩
+      induction a using Quotient.ind with | _ a =>
+      obtain ⟨a,hac⟩ := a
+      change contH1Map ι (cls A a hac) = cls B x hx at ha
+      obtain ⟨_,he'⟩ := map_cls ι a hac
+      rw [he',ce] at ha
+      obtain ⟨b,hb⟩ := ha
+      have hh := congrArg π.toAddHom hb
+      rw [map_sub,comp0,zero_sub,map_d] at hh
+      exact ⟨-π.toAddHom b,by rw [map_neg,← hh,neg_neg]⟩
+  · intro htors c
+    induction c using Quotient.ind with | _ c =>
+    obtain ⟨x,hx⟩ := c
+    obtain ⟨n,hn,hfix,hzero⟩ := hx
+    let b := p x
+    have hh : π.toAddHom (nm B n b) = 0 := by
+      rw [map_nm,hp]
+      exact hzero
+    obtain ⟨a,ha⟩ := (h.exact _).mp hh
+    obtain ⟨m,hm,htm⟩ := htors (q A a)
+    rw [← map_nsmul] at htm
+    change q A (m • a) = q A 0 at htm
+    obtain ⟨u,hu⟩ := (qe A _ _).mp htm
+    rw [sub_zero] at hu
+    have hh' := congrArg ι.toAddHom hu
+    rw [map_nsmul,ha,map_d] at hh'
+    have hnorm (k : ℕ) : q B (nm B k b) = k • q B b := by
+      induction k with
+      | zero => change q B 0 = 0 • q B b; simp
+      | succ k ih =>
+        change q B (nm B k b + it B k b) = (k+1) • q B b
+        rw [map_add,ih,succ_nsmul]
+        congr 1
+        exact (qe B _ _).mpr ⟨nm B k b,(telesc B k b).symm⟩
+    have hbc : coc B b := by
+      apply (coc_iff B _).mpr
+      refine ⟨n*m,Nat.mul_pos hn hm,?_⟩
+      rw [mul_nsmul, ← hnorm, ← map_nsmul,hh']
+      exact (qe B _ _).mpr ⟨_,sub_zero _⟩
+    obtain ⟨_,he⟩ := map_cls π b hbc
+    exact ⟨cls B b hbc,he.trans (by change cls C (π.toAddHom (p x)) _ = cls C x _; apply (ce C _ _ _ _).mpr; rw [hp,sub_self]; exact ⟨0,(map_zero (d C)).symm⟩)⟩
+
+end OMA.P_mo_120434
+
+namespace OMA.P_mo_120434
+
+lemma list_period {I : Type*} (M : I → FrobMod) (x : ∀ v, (M v).carrier) (S : List I) :
+    ∃ n : ℕ, 0 < n ∧ ∀ v ∈ S, it (M v) n (x v) = x v := by
+  induction S with
+  | nil => exact ⟨1,Nat.one_pos,by simp⟩
+  | cons a S ih =>
+    obtain ⟨p,hp,hpa⟩ := (M a).discrete (x a)
+    obtain ⟨r,hr,hrS⟩ := ih
+    refine ⟨p*r,Nat.mul_pos hp hr,?_⟩
+    intro v hv
+    rcases List.mem_cons.mp hv with rfl | hv
+    · exact period_mul _ _ _ _ hpa
+    · rw [Nat.mul_comm]; exact period_mul _ _ _ _ (hrS v hv)
+
+lemma combine_period {I : Type*} (M : I → FrobMod) (x : ∀ v, (M v).carrier) (S : List I)
+    (n : ℕ) (hn : 0 < n) (hx : ∀ v ∉ S, it (M v) n (x v) = x v) :
+    ∃ p : ℕ, 0 < p ∧ ∀ v, it (M v) p (x v) = x v := by
+  classical
+  obtain ⟨r,hr,hrS⟩ := list_period M x S
+  refine ⟨n*r,Nat.mul_pos hn hr,?_⟩
+  intro v
+  by_cases hv : v ∈ S
+  · rw [Nat.mul_comm]; exact period_mul _ _ _ _ (hrS v hv)
+  · exact period_mul _ _ _ _ (hx v hv)
+
+lemma it_mem {M : FrobMod} (U : IntegralSub M) (n : ℕ) (x : M.carrier) (hx : U.mem x) :
+    U.mem (it M n x) := by
+  induction n with
+  | zero => exact hx
+  | succ n ih => rw [it_succ]; exact U.frob_mem ih
+
+lemma it_d (M : FrobMod) (n : ℕ) (z : M.carrier) :
+    it M n (d M z) = d M (it M n z) := by
+  change it M n (M.frob z-z) = M.frob (it M n z)-it M n z
+  rw [map_sub, ← it_succ]
+  rfl
+
+lemma period_preimage (M : FrobMod) (U : IntegralSub M) (E n : ℕ)
+    (hE : ∀ w, U.mem w → M.frob w = w → E • w = 0)
+    (z : M.carrier) (hz : U.mem z) (h : it M n (d M z) = d M z) :
+    it M (n*E) z = z := by
+  let w := it M n z - z
+  have hw : d M w = 0 := by
+    change d M (it M n z - z) = 0
+    rw [map_sub,← it_d,h,sub_self]
+  have hwf : M.frob w = w := sub_eq_zero.mp hw
+  have hwE := hE w (by
+    change U.mem (it M n z - z)
+    rw [sub_eq_add_neg]
+    exact U.add_mem (it_mem U n z hz) (U.neg_mem hz)) hwf
+  have hrep (k : ℕ) : it M (n*k) z = z + k • w := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.mul_succ]
+      change (M.frob^[n*k+n]) z = _
+      rw [Function.iterate_add_apply]
+      change it M (n*k) (it M n z) = _
+      have hzw : it M n z = z + w := by dsimp [w]; abel
+      rw [hzw,map_add,ih]
+      have hfix : it M (n*k) w = w := Function.iterate_fixed hwf _
+      rw [hfix,succ_nsmul]; abel
+  rw [hrep,hwE,add_zero]
+
+lemma rp_bij {I : Type*} (M : I → FrobMod) (U : ∀ v, IntegralSub (M v))
+    (hLang : ∀ v, HasLangSurj (U v)) (E : ℕ) (hE : 0 < E)
+    (hfix : ∀ v w, (U v).mem w → (M v).frob w = w → E • w = 0) :
+    Function.Bijective (restrictedCoinvarProj M U hLang) := by
+  classical
+  constructor
+  · intro a b
+    induction a using Quotient.ind with | _ a =>
+    induction b using Quotient.ind with | _ b =>
+    intro h
+    let R := RestrictedProd M U
+    let x : R.carrier := a-b
+    have hl (v : I) : ∃ z, x.1 v = d (M v) z := by
+      have he : q (M v) (a.1 v) = q (M v) (b.1 v) :=
+        congrFun (congrArg Subtype.val h) v
+      obtain ⟨z,hz⟩ := (qe (M v) _ _).mp he
+      exact ⟨z,by change a.1 v + -b.1 v = _; rwa [← sub_eq_add_neg]⟩
+    obtain ⟨S,hS⟩ := x.2.1
+    obtain ⟨n,hn,hx⟩ := x.2.2
+    have hz (v : I) : ∃ z, x.1 v = d (M v) z ∧ (v ∉ S → (U v).mem z) := by
+      by_cases hv : v ∈ S
+      · obtain ⟨z,hz⟩ := hl v
+        exact ⟨z,hz,by simp [hv]⟩
+      · obtain ⟨z,hz,hz'⟩ := hLang v _ (hS v hv)
+        exact ⟨z,hz'.symm,fun _ => hz⟩
+    choose z hzd hzu using hz
+    have hzper : ∀ v ∉ S, it (M v) (n*E) (z v) = z v := by
+      intro v hv
+      apply period_preimage _ _ _ _ (hfix v) _ (hzu v hv)
+      rw [← hzd]; exact hx v
+    let y : R.carrier := ⟨z,⟨S,hzu⟩,combine_period M z S (n*E) (Nat.mul_pos hn hE) hzper⟩
+    apply (qe R a b).mpr
+    refine ⟨y,Subtype.ext (funext fun v => ?_)⟩
+    change x.1 v = (M v).frob (z v) + -(z v)
+    rw [← sub_eq_add_neg]
+    exact hzd v
+  · intro c
+    obtain ⟨S,hS⟩ := c.2
+    have hx (v : I) : ∃ x : (M v).carrier, q (M v) x = c.1 v ∧ (v ∉ S → x = 0) := by
+      by_cases hv : v ∈ S
+      · obtain ⟨x,hx⟩ := Quotient.exists_rep (c.1 v)
+        exact ⟨x,hx,by simp [hv]⟩
+      · exact ⟨0,(hS v hv).symm,fun _ => rfl⟩
+    choose x hxc hx0 using hx
+    have hxp : ∀ v ∉ S, it (M v) 1 (x v) = x v := by
+      intro v hv; rw [hx0 v hv,map_zero]
+    let y : RestrictedProdCarrier M U :=
+      ⟨x,⟨S,fun v hv => hx0 v hv ▸ (U v).zero_mem⟩,
+        combine_period M x S 1 Nat.one_pos hxp⟩
+    exact ⟨q (RestrictedProd M U) y,Subtype.ext (funext hxc)⟩
+
+abbrev rp_eval {I : Type*} (M : I → FrobMod) (U : ∀ v, IntegralSub (M v)) (v : I) :
+    FrobHom (RestrictedProd M U) (M v) :=
+  { toAddHom := { toFun := fun x => x.1 v, map_zero' := rfl, map_add' := fun _ _ => rfl }, comm_frob := fun _ => rfl }
+
+lemma rp_vanish {I : Type*} (M : I → FrobMod) (U : ∀ v, IntegralSub (M v))
+    (hLang : ∀ v, HasLangSurj (U v))
+    (hbij : Function.Injective (restrictedCoinvarProj M U hLang))
+    (hlocal : ∀ v : I, ∀ c : ContH1 (M v), c = contH1Zero (M v)) :
+    ∀ c : ContH1 (RestrictedProd M U), c = contH1Zero (RestrictedProd M U) := by
+  intro c
+  induction c using Quotient.ind with | _ a =>
+  obtain ⟨a,ha⟩ := a
+  let R := RestrictedProd M U
+  change cls R a ha = contH1Zero R
+  have hq : q R a = q R 0 := by
+    apply hbij
+    apply Subtype.ext; funext v
+    obtain ⟨h,he⟩ := map_cls (rp_eval M U v) a ha
+    have hz := (cz (M v) _ h).mp (hlocal v _)
+    obtain ⟨z,hz⟩ := hz
+    apply (qe (M v) _ _).mpr
+    exact ⟨z,by change a.1 v - 0 = _; rwa [sub_zero]⟩
+  obtain ⟨z,hz⟩ := (qe R _ _).mp hq
+  exact (cz R _ _).mpr ⟨z,by simpa using hz⟩
+
+lemma zmod_case (m : ℕ) (hm : 2 ≤ m) :
+    ShortExactFrob (diagZModHom m) (diffZModHom m) ∧
+      ∃ c : ContH1 (constZModFrob m), c ≠ contH1Zero (constZModFrob m) := by
+  constructor
+  · constructor
+    · intro x y h; exact congrArg Prod.fst h
+    · intro y
+      change y.2-y.1 = 0 ↔ ∃ x : ZMod m, (x,x) = y
+      constructor
+      · intro h; exact ⟨y.1,Prod.ext rfl (sub_eq_zero.mp h).symm⟩
+      · rintro ⟨x,rfl⟩; exact sub_self _
+    · intro x
+      exact ⟨(0,x),sub_zero x⟩
+  · let R := constZModFrob m
+    let a : R.carrier := (1 : ZMod m)
+    have hc : coc R a := by
+      apply (coc_iff R _).mpr
+      refine ⟨m,by omega,?_⟩
+      rw [← map_nsmul]
+      have hz : m • a = 0 := by
+        change m • (1 : ZMod m) = 0
+        rw [nsmul_eq_mul, mul_one, ZMod.natCast_self]
+      rw [hz,map_zero]
+    refine ⟨cls R a hc,fun h => ?_⟩
+    obtain ⟨z,hz⟩ := (cz R _ _).mp h
+    change (1 : ZMod m) = z-z at hz
+    rw [sub_self] at hz
+    letI : Fact (1 < m) := ⟨by omega⟩
+    exact (one_ne_zero : (1 : ZMod m) ≠ 0) hz
+
+end OMA.P_mo_120434
+
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_mo_120434.main := by
+  refine ⟨eval_bij,exact_seq,?_,zmod_case⟩
+  intro I M U hLang h
+  obtain ⟨E,hE,hfix⟩ := h
+  have hb := rp_bij M U hLang E hE hfix
+  refine ⟨hb,?_⟩
+  intro A C ι π h ht hl c
+  obtain ⟨δ,_,_,_,_,_,hs⟩ := exact_seq A (RestrictedProd M U) C ι π h
+  obtain ⟨b,hb'⟩ := hs ht c
+  rw [← hb',rp_vanish M U hLang hb.1 hl b,map_zero_cls]

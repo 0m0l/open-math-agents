@@ -1,183 +1,186 @@
 import OMAStatements.S_mo_456499
 
-/-
-Crux. For every field K in universe u, every group object G over K, every
-pair of G-objects X and Y, every pair of K-schemes QX and QY, every
-qX : X ⟶ QX and qY : Y ⟶ QY satisfying IsAllStableQuotient, every
-G-equivariant f : X ⟶ Y, and every fbar : QX ⟶ QY satisfying
-qX ≫ fbar = f ≫ qY, the comparison X ⟶ QX ×[QY] Y is surjective.
-That is, for each scheme point t of QX ×[QY] Y there is a scheme point x
-of X whose image under the morphism induced by qX and f is t.
--/
-
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits MonoidalCategory CartesianMonoidalCategory
 open OMA.S_mo_456499
+open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory
 open scoped AlgebraicGeometry
+
+namespace OMA.P_mo_456499
 
 universe u
 
-private theorem comparison_surjective
-    {K : Type u} [Field K]
-    {G X Y QX QY : OverField K} [GrpObj G] [ModObj G X] [ModObj G Y]
-    (qX : X ⟶ QX) (qY : Y ⟶ QY)
-    (hX : IsAllStableQuotient (G := G) qX)
-    (hY : IsAllStableQuotient (G := G) qY)
-    (f : X ⟶ Y) (fbar : QX ⟶ QY) [IsModHom G f]
-    (h : qX ≫ fbar = f ≫ qY) :
-    Surjective (pullback.lift qX.left f.left
-      (congrArg (fun m => m.left) h) :
-      X.left ⟶ pullback fbar.left qY.left) := by
-  let T := pullback fbar.left qY.left
-  let a : T ⟶ QX.left := pullback.fst _ _
-  let b : T ⟶ Y.left := pullback.snd _ _
-  let P := pullback qX.left a
-  let p : P ⟶ X.left := pullback.fst _ _
-  let r : P ⟶ T := pullback.snd _ _
-  let c : X.left ⟶ T := pullback.lift qX.left f.left
-    (congrArg (fun m => m.left) h)
-  change Surjective c
-  letI : Surjective qX.left := hX.surjective
-  haveI : Surjective r := inferInstanceAs (Surjective (pullback.snd qX.left a))
-  refine ⟨fun t => ?_⟩
-  obtain ⟨s, hs⟩ := r.surjective t
-  let L := AlgebraicClosure (P.residueField s)
-  let d : Spec (CommRingCat.of L) ⟶ P :=
-    Spec.map (CommRingCat.ofHom (algebraMap (P.residueField s) L)) ≫ P.fromSpecResidueField s
-  have hd : d default = s := by
-    rw [Scheme.Hom.comp_apply]
-    exact P.fromSpecResidueField_apply s _
-  have hab : a ≫ fbar.left = b ≫ qY.left := pullback.condition
-  have hpr : p ≫ qX.left = r ≫ a := pullback.condition
-  let π := d ≫ p ≫ X.hom
-  letI : Algebra K L := (Spec.preimage π).hom.toAlgebra
-  have hπ : (extensionSpectrum (K := K) L).hom = π := Spec.map_preimage π
-  let x : extensionSpectrum (K := K) L ⟶ X := Over.homMk (d ≫ p) (by
-    exact (Category.assoc d p X.hom).trans hπ.symm)
-  have hrY : r ≫ b ≫ Y.hom = p ≫ X.hom := by
-    rw [← qY.w, ← reassoc_of% hab, ← reassoc_of% hpr, fbar.w, qX.w]
-  let y : extensionSpectrum (K := K) L ⟶ Y := Over.homMk (d ≫ r ≫ b) (by
-    exact (Category.assoc d (r ≫ b) Y.hom).trans
-      ((congrArg (fun k => d ≫ k) ((Category.assoc r b Y.hom).trans hrY)).trans hπ.symm))
-  have heq : (x ≫ f) ≫ qY = y ≫ qY := by
-    apply Over.OverMorphism.ext
-    change ((d ≫ p) ≫ f.left) ≫ qY.left = (d ≫ r ≫ b) ≫ qY.left
-    have hh : qX.left ≫ fbar.left = f.left ≫ qY.left :=
-      congrArg (fun m => m.left) h
-    have h' : p ≫ f.left ≫ qY.left = r ≫ b ≫ qY.left := by
-      rw [← hh, reassoc_of% hpr, hab]
-    simpa only [Category.assoc] using congrArg (fun k => d ≫ k) h'
-  obtain ⟨g, hg⟩ := (hY.orbitFibers L (x ≫ f) y).mp heq
-  have hxq : (g • x) ≫ qX = x ≫ qX := by
-    rw [Hom.smul_def, Category.assoc, hX.invariant, lift_snd_assoc]
-  have hxf : (g • x) ≫ f = y := by
-    rwa [IsModHom.map_smul]
-  have hc : (g • x).left ≫ c = d ≫ r := by
-    apply pullback.hom_ext
-    · change ((g • x).left ≫ c) ≫ a = (d ≫ r) ≫ a
-      have hcA : c ≫ a = qX.left := pullback.lift_fst _ _ _
-      rw [Category.assoc, hcA]
-      have hxq' : (g • x).left ≫ qX.left = (d ≫ p) ≫ qX.left :=
-        congrArg (fun m => m.left) hxq
-      rw [hxq', Category.assoc, hpr, ← Category.assoc]
-    · change ((g • x).left ≫ c) ≫ b = (d ≫ r) ≫ b
-      have hcB : c ≫ b = f.left := pullback.lift_snd _ _ _
-      rw [Category.assoc, hcB, Category.assoc]
-      exact congrArg (fun m => m.left) hxf
-  let point : Spec (CommRingCat.of L) := default
-  refine ⟨(g • x).left point, ?_⟩
-  change ((g • x).left ≫ c) point = t
-  rw [hc]
-  change r (d point) = t
-  rw [show d point = s from hd, hs]
-
-private theorem closed_of_open_baseChange {X Y Y' : Scheme.{u}}
-    (f : X ⟶ Y) (q : Y' ⟶ Y) [Surjective q] [UniversallyOpen q]
-    [UniversallyClosed (pullback.snd f q)] : UniversallyClosed f := by
-  haveI : UniversallyClosed (pullback.fst q f) := by
-    rw [← pullbackSymmetry_hom_comp_snd]
-    infer_instance
-  refine ⟨MorphismProperty.universally_mk' _ _ fun {T} g _ s hs => ?_⟩
-  let r := pullback.map _ _ _ _ (pullback.snd q g) (pullback.snd q f) q
-    (pullback.condition (f := q) (g := g)) (pullback.condition (f := q) (g := f))
-  have hpre : IsClosed ((pullback.snd q g).base ⁻¹' ((pullback.fst g f).base '' s)) := by
-    rw [← Scheme.image_preimage_eq_of_isPullback (isPullback_map_snd_snd q g f)]
-    exact (pullback.fst (pullback.fst q g) (pullback.fst q f)).isClosedMap _
-      (hs.preimage (Scheme.Hom.continuous r))
-  exact (((pullback.snd q g).isOpenMap.isQuotientMap
-    (pullback.snd q g).continuous (pullback.snd q g).surjective).isClosed_preimage).mp hpre
-
-private theorem finiteFibers_of_comparison {X Y QX QY : Scheme.{u}}
-    (qX : X ⟶ QX) (qY : Y ⟶ QY) (f : X ⟶ Y) (fbar : QX ⟶ QY)
-    (h : qX ≫ fbar = f ≫ qY) [Surjective qY] [IsFinite f]
-    [Surjective (pullback.lift qX f h : X ⟶ pullback fbar qY)] :
-    ∀ v : QY, (fbar ⁻¹' {v}).Finite := by
-  intro v
-  obtain ⟨y, hy⟩ := qY.surjective v
-  refine ((f.finite_preimage_singleton y).image qX).subset ?_
-  intro z hz
-  have hz' : fbar z = v := hz
-  obtain ⟨t, ht₁, ht₂⟩ := Scheme.Pullback.exists_preimage_pullback z y (hz'.trans hy.symm)
-  obtain ⟨x, hx⟩ := (pullback.lift qX f h : X ⟶ pullback fbar qY).surjective t
-  refine ⟨x, ?_, ?_⟩
-  · change f x = y
-    simpa only [← hx, ← Scheme.Hom.comp_apply, pullback.lift_snd] using ht₂
-  · simpa only [← hx, ← Scheme.Hom.comp_apply, pullback.lift_fst] using ht₁
-
-private theorem variety_properties {K : Type u} [Field K] {X : OverField K}
-    (hX : IsQuasiProjectiveVariety X) : IsSeparated X.hom ∧ LocallyOfFiniteType X.hom := by
-  obtain ⟨n, i, hi⟩ := hX.2
-  let R := MvPolynomial (Fin (n + 1)) K
-  let A := MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K
-  letI := MvPolynomial.gradedAlgebra (σ := Fin (n + 1)) (R := K)
-  letI : Algebra K (A 0) := SetLike.GradeZero.instAlgebra A
-  letI : IsScalarTower K (A 0) R := ⟨fun k a x => by
-    change (k • (a : R)) * x = k • ((a : R) * x)
-    exact smul_mul_assoc k (a : R) x⟩
-  letI : Algebra.FiniteType (A 0) R := Algebra.FiniteType.of_restrictScalars_finiteType K _ _
-  let c : K →+* (A 0) := algebraMap K (A 0)
-  have hc : Function.Surjective c := by
+lemma projective_finite_type (K : Type u) [Field K] (n : ℕ) :
+    LocallyOfFiniteType (projectiveSpace K n).hom := by
+  letI := MvPolynomial.gradedAlgebra (σ := Fin (n+1)) (R := K)
+  unfold projectiveSpace
+  dsimp only
+  have : IsScalarTower K (MvPolynomial.homogeneousSubmodule (Fin (n+1)) K 0)
+      (MvPolynomial (Fin (n+1)) K) := by
+    apply IsScalarTower.of_algebraMap_eq (R := K)
+      (S := MvPolynomial.homogeneousSubmodule (Fin (n+1)) K 0)
+      (A := MvPolynomial (Fin (n+1)) K)
     intro a
-    have ha : (a : R) ∈ (1 : Submodule K R) := by
-      simpa only [A, MvPolynomial.homogeneousSubmodule_zero] using a.property
-    obtain ⟨k, hk⟩ := Submodule.mem_one.mp ha
-    exact ⟨k, Subtype.ext hk⟩
-  let p := Spec.map (CommRingCat.ofHom c)
-  have hp : LocallyOfFiniteType p :=
-    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
-      (RingHom.FiniteType.of_surjective c hc)
-  have hsep : IsSeparated (projectiveSpace K n).hom := by
-    change IsSeparated (Proj.toSpecZero A ≫ p)
-    infer_instance
-  have hft : LocallyOfFiniteType (projectiveSpace K n).hom := by
-    change LocallyOfFiniteType (Proj.toSpecZero A ≫ p)
-    infer_instance
-  rw [← i.w]
-  exact ⟨inferInstance, inferInstance⟩
+    rfl
+  have : Algebra.FiniteType (MvPolynomial.homogeneousSubmodule (Fin (n+1)) K 0)
+      (MvPolynomial (Fin (n+1)) K) :=
+    Algebra.FiniteType.of_restrictScalars_finiteType K _ _
+  apply MorphismProperty.comp_mem (W := @LocallyOfFiniteType)
+  · infer_instance
+  · rw [HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)]
+    apply RingHom.FiniteType.of_surjective
+    intro a
+    refine ⟨MvPolynomial.coeff 0 a.val, Subtype.ext ?_⟩
+    exact (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp
+      ((MvPolynomial.totalDegree_zero_iff_isHomogeneous _).mpr a.property)).symm
 
+lemma variety_props {K : Type u} [Field K] {X : OverField K}
+    (h : IsQuasiProjectiveVariety X) : LocallyOfFiniteType X.hom ∧ X.left.IsSeparated := by
+  obtain ⟨_, n, i, hi⟩ := h
+  have := hi
+  have := projective_finite_type K n
+  have : (projectiveSpace K n).left.IsSeparated := by
+    letI := MvPolynomial.gradedAlgebra (σ := Fin (n+1)) (R := K)
+    change (Proj (MvPolynomial.homogeneousSubmodule (Fin (n+1)) K)).IsSeparated
+    infer_instance
+  constructor
+  · rw [← Over.w i]
+    infer_instance
+  · constructor
+    rw [← terminal.comp_from i.left]
+    infer_instance
+
+lemma closed_descend {X Y Z : Scheme.{u}} (b : X ⟶ Z) (q : Y ⟶ Z)
+    [UniversallyOpen q] [Surjective q] [UniversallyClosed (pullback.snd b q)] :
+    UniversallyClosed b := by
+  constructor
+  intro A B i j g H
+  let d := pullback.fst j q
+  let e := pullback.snd j q
+  let p := pullback.snd b q
+  have H₁ := (IsPullback.of_hasPullback e p).paste_vert
+    (IsPullback.of_hasPullback b q).flip
+  have He : e ≫ q = d ≫ j := (pullback.condition (f := j) (g := q)).symm
+  rw [He] at H₁
+  have H₂ := H₁.of_bot' H
+  have : UniversallyClosed (pullback.fst e p) := by
+    dsimp [p]
+    infer_instance
+  have Hd := d.isOpenMap.isQuotientMap d.continuous d.surjective
+  change IsClosedMap g
+  intro s hs
+  apply ((Topology.isQuotientMap_iff_isClosed.mp Hd).2 _).mpr
+  rw [← Scheme.image_preimage_eq_of_isPullback H₂.flip s]
+  exact (pullback.fst e p).isClosedMap _ (hs.preimage (Scheme.Hom.continuous _))
+
+lemma lift_surj {K : Type u} [Field K]
+    {G X Y QX QY : OverField K} [GrpObj G] [ModObj G X] [ModObj G Y]
+    {qX : X ⟶ QX} {qY : Y ⟶ QY}
+    (hX : IsAllStableQuotient (G := G) qX) (hY : IsAllStableQuotient (G := G) qY)
+    (f : X ⟶ Y) [IsModHom G f] (b : QX ⟶ QY) (h : qX ≫ b = f ≫ qY) :
+    Surjective (pullback.lift qX.left f.left (congrArg (fun m => m.left) h)) := by
+  let P := pullback b.left qY.left
+  let a := pullback.fst b.left qY.left
+  let c := pullback.snd b.left qY.left
+  let T := pullback a qX.left
+  let d := pullback.fst a qX.left
+  let e := pullback.snd a qX.left
+  have := hX.surjective
+  constructor
+  intro z
+  obtain ⟨t, ht⟩ := d.surjective z
+  let L := AlgebraicClosure (T.residueField t)
+  let r : Spec (.of L) ⟶ T :=
+    Spec.map (CommRingCat.ofHom (algebraMap (T.residueField t : Type u) L)) ≫ T.fromSpecResidueField t
+  letI : Algebra K L := (Spec.preimage (r ≫ e ≫ X.hom)).hom.toAlgebra
+  have hr : (extensionSpectrum (K := K) L).hom = r ≫ e ≫ X.hom := by
+    exact Spec.map_preimage _
+  let x : extensionSpectrum (K := K) L ⟶ X := Over.homMk (r ≫ e) ((Category.assoc r e X.hom).trans hr.symm)
+  have hxq : (r ≫ e) ≫ qX.left = r ≫ d ≫ a := by
+    simp only [Category.assoc, d, e, pullback.condition]
+  have hp : a ≫ b.left = c ≫ qY.left := pullback.condition
+  have hstruct : c ≫ Y.hom = a ≫ QX.hom := by
+    calc
+      c ≫ Y.hom = (c ≫ qY.left) ≫ QY.hom := by rw [Category.assoc, Over.w qY]
+      _ = (a ≫ b.left) ≫ QY.hom := congrArg (fun m => m ≫ QY.hom) hp.symm
+      _ = a ≫ QX.hom := by rw [Category.assoc, Over.w b]
+  let y : extensionSpectrum (K := K) L ⟶ Y := Over.homMk (r ≫ d ≫ c) (by
+    rw [hr]
+    calc
+      (r ≫ d ≫ c) ≫ Y.hom = r ≫ d ≫ a ≫ QX.hom := by
+        simpa only [Category.assoc] using congrArg (fun m => r ≫ d ≫ m) hstruct
+      _ = r ≫ e ≫ X.hom := by
+        simpa only [Category.assoc, Over.w] using
+          congrArg (fun m => m ≫ QX.hom) hxq.symm)
+  have hh : qX.left ≫ b.left = f.left ≫ qY.left := congrArg (fun m => m.left) h
+  have hxy : (x ≫ f) ≫ qY = y ≫ qY := by
+    apply Over.OverMorphism.ext
+    change ((r ≫ e) ≫ f.left) ≫ qY.left = (r ≫ d ≫ c) ≫ qY.left
+    calc
+      ((r ≫ e) ≫ f.left) ≫ qY.left = ((r ≫ e) ≫ qX.left) ≫ b.left := by
+        simpa only [Category.assoc] using
+          congrArg (fun m => (r ≫ e) ≫ m) hh.symm
+      _ = (r ≫ d ≫ a) ≫ b.left := congrArg (fun m => m ≫ b.left) hxq
+      _ = (r ≫ d ≫ c) ≫ qY.left := by
+        simpa only [Category.assoc] using congrArg (fun m => r ≫ d ≫ m) hp
+  obtain ⟨g, hg⟩ := (hY.orbitFibers L (x ≫ f) y).mp hxy
+  have h₁ := (hX.orbitFibers L x (g • x)).mpr ⟨g, rfl⟩
+  have h₂ : (g • x) ≫ f = y := (IsModHom.map_smul f g x).trans hg
+  have heq : (g • x).left ≫ pullback.lift qX.left f.left
+      (congrArg (fun m => m.left) h) = r ≫ d := by
+    apply pullback.hom_ext
+    · simp only [Category.assoc, pullback.lift_fst]
+      exact (congrArg (fun m => m.left) h₁.symm).trans
+        (hxq.trans (Category.assoc _ _ _).symm)
+    · simp only [Category.assoc, pullback.lift_snd]
+      exact congrArg (fun m => m.left) h₂
+  refine ⟨(g • x).left (IsLocalRing.closedPoint L), ?_⟩
+  exact (congrArg (fun m : Spec (.of L) ⟶ P => m (IsLocalRing.closedPoint L)) heq).trans
+    ((congrArg d (T.fromSpecResidueField_apply t
+      (Spec.map (CommRingCat.ofHom (algebraMap (T.residueField t : Type u) L))
+        (IsLocalRing.closedPoint L)))).trans ht)
+
+end OMA.P_mo_456499
+
+open OMA.P_mo_456499
+
+set_option maxHeartbeats 4000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_456499.main := by
-  intro K _ _ _ G X Y QX QY _ _ _ _ _ _ hQX _ qX qY hX hY f fbar hfMod hf h
-  haveI : Surjective qY.left := hY.surjective
-  haveI : UniversallyOpen qY.left := hY.universallyOpen
-  have hh : qX.left ≫ fbar.left = f.left ≫ qY.left := congrArg (fun m => m.left) h
-  let c : X.left ⟶ pullback fbar.left qY.left := pullback.lift qX.left f.left hh
-  haveI : Surjective c := comparison_surjective qX qY hX hY f fbar h
-  haveI : UniversallyClosed (c ≫ pullback.snd fbar.left qY.left) := by
-    change UniversallyClosed (pullback.lift qX.left f.left hh ≫ pullback.snd fbar.left qY.left)
+  intro K _ _ _ G X Y QX QY _ _ _ _ _ _ hQX hQY qX qY hX hY f b hf hfin hc
+  have := hf
+  have := hfin
+  have := hY.surjective
+  have := hY.universallyOpen
+  have := (variety_props hQX).1
+  have := (variety_props hQX).2
+  have : LocallyOfFiniteType (b.left ≫ QY.hom) := by
+    rw [Over.w b]
+    infer_instance
+  have : LocallyOfFiniteType b.left := locallyOfFiniteType_of_comp b.left QY.hom
+  have : IsSeparated b.left := inferInstance
+  let p := pullback.lift qX.left f.left (congrArg (fun m => m.left) hc)
+  have : Surjective p := lift_surj hX hY f b hc
+  have : UniversallyClosed (p ≫ pullback.snd b.left qY.left) := by
+    dsimp [p]
     rw [pullback.lift_snd]
     infer_instance
-  haveI : UniversallyClosed (pullback.snd fbar.left qY.left) :=
-    UniversallyClosed.of_comp_surjective c _
-  have hc : UniversallyClosed fbar.left := closed_of_open_baseChange fbar.left qY.left
-  obtain ⟨hsep, hft⟩ := variety_properties hQX
-  haveI : IsSeparated (fbar.left ≫ QY.hom) := by rw [fbar.w]; exact hsep
-  haveI : LocallyOfFiniteType (fbar.left ≫ QY.hom) := by rw [fbar.w]; exact hft
-  haveI : IsSeparated fbar.left := IsSeparated.of_comp fbar.left QY.hom
-  haveI : LocallyOfFiniteType fbar.left := locallyOfFiniteType_of_comp fbar.left QY.hom
-  haveI : LocallyQuasiFinite fbar.left :=
-    LocallyQuasiFinite.of_finite_preimage_singleton _
-      (finiteFibers_of_comparison qX.left qY.left f.left fbar.left hh)
-  haveI : IsProper fbar.left :=
-    { toIsSeparated := inferInstance
-      toUniversallyClosed := hc
-      toLocallyOfFiniteType := inferInstance }
-  exact IsFinite.of_isProper_of_locallyQuasiFinite fbar.left
+  have : UniversallyClosed (pullback.snd b.left qY.left) :=
+    UniversallyClosed.of_comp_surjective p _
+  have : UniversallyClosed b.left := closed_descend b.left qY.left
+  have : LocallyQuasiFinite b.left := by
+    apply LocallyQuasiFinite.of_finite_preimage_singleton
+    intro z
+    obtain ⟨y, hy⟩ := qY.left.surjective z
+    apply ((f.left.finite_preimage_singleton y).image qX.left).subset
+    intro x hx
+    obtain ⟨w, hw₁, hw₂⟩ := Scheme.Pullback.exists_preimage_pullback x y
+      (show b.left x = qY.left y from hx.trans hy.symm)
+    obtain ⟨v, hv⟩ := p.surjective w
+    have e₁ : p ≫ pullback.fst b.left qY.left = qX.left := pullback.lift_fst ..
+    have e₂ : p ≫ pullback.snd b.left qY.left = f.left := pullback.lift_snd ..
+    refine ⟨v, ?_, ?_⟩
+    · change f.left v = y
+      rw [← e₂, Scheme.Hom.comp_apply, hv]
+      exact hw₂
+    · rw [← e₁, Scheme.Hom.comp_apply, hv]
+      exact hw₁
+  have : IsProper b.left := {}
+  exact IsFinite.of_isProper_of_locallyQuasiFinite _
