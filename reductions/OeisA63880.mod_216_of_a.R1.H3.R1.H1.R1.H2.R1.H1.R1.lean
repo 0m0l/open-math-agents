@@ -22,33 +22,6 @@ namespace OMA.R_OeisA63880_mod_216_of_a_R1_H3_R1_H1_R1_H2_R1_H1_R1
 open OeisA63880
 open scoped ArithmeticFunction.sigma
 
-/-- Case 1: powerful core with `5 ∣ t`, `7 ∤ t`, and at least 3 distinct prime factors. -/
-def H1 : Prop :=
-  ∀ t q : ℕ, Odd t → ¬ 3 ∣ t → 5 ∣ t → ¬ 7 ∣ t →
-  3 ≤ t.primeFactors.card →
-  (∀ p ∈ t.primeFactors, 2 ≤ t.factorization p) →
-  t.factorization q % 8 = 3 →
-  (∀ p, p ≠ q → t.factorization p = 0 ∨ t.factorization p % 4 = 1) →
-  7 * σ 1 t ≠ 10 * usigma t
-
-/-- Case 2: powerful core with `5 ∤ t`, `7 ∣ t`, and at least 4 distinct prime factors. -/
-def H2 : Prop :=
-  ∀ t q : ℕ, Odd t → ¬ 3 ∣ t → ¬ 5 ∣ t → 7 ∣ t →
-  4 ≤ t.primeFactors.card →
-  (∀ p ∈ t.primeFactors, 2 ≤ t.factorization p) →
-  t.factorization q % 8 = 3 →
-  (∀ p, p ≠ q → t.factorization p = 0 ∨ t.factorization p % 4 = 1) →
-  7 * σ 1 t ≠ 10 * usigma t
-
-/-- Case 3: powerful core with `5 ∤ t`, `7 ∤ t`, and at least 6 distinct prime factors. -/
-def H3 : Prop :=
-  ∀ t q : ℕ, Odd t → ¬ 3 ∣ t → ¬ 5 ∣ t → ¬ 7 ∣ t →
-  6 ≤ t.primeFactors.card →
-  (∀ p ∈ t.primeFactors, 2 ≤ t.factorization p) →
-  t.factorization q % 8 = 3 →
-  (∀ p, p ≠ q → t.factorization p = 0 ∨ t.factorization p % 4 = 1) →
-  7 * σ 1 t ≠ 10 * usigma t
-
 private theorem splitUnitary_aux {m q : ℕ} (hm : 0 < m) (hq : IsPrimePow q)
     (hc : q.Coprime m) :
     unitaryDivisors (m * q) = unitaryDivisors m ∪ (unitaryDivisors m).image (· * q) := by
@@ -723,6 +696,33 @@ private theorem card_ge_6_of_not_5_7 {t : ℕ} (ho : Odd t) (h3 : ¬ 3 ∣ t)
     | _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at hlen; omega
   have := hbound L hL_len hL_sorted hL_mem
   omega
+
+/-- Case 1: powerful core with `5 ∣ t`, `7 ∤ t`, and at least 3 distinct prime factors. -/
+def H1 : Prop :=
+  ∀ t q : ℕ, Odd t → ¬ 3 ∣ t → 5 ∣ t → ¬ 7 ∣ t →
+  3 ≤ t.primeFactors.card →
+  (∀ p ∈ t.primeFactors, 2 ≤ t.factorization p) →
+  t.factorization q % 8 = 3 →
+  (∀ p, p ≠ q → t.factorization p = 0 ∨ t.factorization p % 4 = 1) →
+  7 * σ 1 t ≠ 10 * usigma t
+
+/-- Case 2: powerful core with `5 ∤ t`, `7 ∣ t`, and at least 4 distinct prime factors. -/
+def H2 : Prop :=
+  ∀ t q : ℕ, Odd t → ¬ 3 ∣ t → ¬ 5 ∣ t → 7 ∣ t →
+  4 ≤ t.primeFactors.card →
+  (∀ p ∈ t.primeFactors, 2 ≤ t.factorization p) →
+  t.factorization q % 8 = 3 →
+  (∀ p, p ≠ q → t.factorization p = 0 ∨ t.factorization p % 4 = 1) →
+  7 * σ 1 t ≠ 10 * usigma t
+
+/-- Case 3: powerful core with `5 ∤ t`, `7 ∤ t`, and at least 6 distinct prime factors. -/
+def H3 : Prop :=
+  ∀ t q : ℕ, Odd t → ¬ 3 ∣ t → ¬ 5 ∣ t → ¬ 7 ∣ t →
+  6 ≤ t.primeFactors.card →
+  (∀ p ∈ t.primeFactors, 2 ≤ t.factorization p) →
+  t.factorization q % 8 = 3 →
+  (∀ p, p ≠ q → t.factorization p = 0 ∨ t.factorization p % 4 = 1) →
+  7 * σ 1 t ≠ 10 * usigma t
 
 theorem main : H1 → H2 → H3 →
     OMA.R_OeisA63880_mod_216_of_a_R1_H3_R1_H1_R1_H2_R1.H1 := by
