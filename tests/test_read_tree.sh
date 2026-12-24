@@ -148,12 +148,12 @@ assert {j for j in J if "skip_site" in str(J[j].get("if"))} == {"site"}
 assert site["steps"][0]["env"] == {"GH_TOKEN": "${{ github.token }}"} and "continue-on-error" not in site["steps"][0], site["steps"][0]
 assert site["steps"][0]["run"] == src["steps"][0]["run"].replace('share "$RUNNER_TEMP/source"', "whole"), site["steps"][0]["run"]
 m = J["merger"]
-assert m["needs"] == ["merger_core", "writer_database", "client_batch", "batch_scope"] and m["if"] == "${{ " + here + " && !cancelled() }}", m["if"]
+assert m["needs"] == ["merger_core", "writer_database", "client_batch", "batch_maps", "batch_scope"] and m["if"] == "${{ " + here + " && !cancelled() }}", m["if"]
 assert m["steps"][0]["env"]["SCOPE"] == "${{ needs.batch_scope.result }} ${{ needs.batch_scope.outputs.skip_infra }}", m["steps"][0]["env"]
-# batch_scope decides for these six jobs, in the same words, and for no other one. The first parent's folders are read for the
+# batch_scope decides for these seven jobs, in the same words, and for no other one. The first parent's folders are read for the
 # pull requests that it looks at.
 skips = "${{ !cancelled() && needs.source.result == 'success' && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true') }}"
-assert {j for j in J if "skip_infra" in str(J[j].get("if"))} == {"merger_core", "writer_database", "client_batch", "batch", "site-remote", "site-split"}
+assert {j for j in J if "skip_infra" in str(J[j].get("if"))} == {"merger_core", "writer_database", "client_batch", "batch_maps", "batch", "site-remote", "site-split"}
 assert all(J[j]["if"] == skips and J[j]["needs"] == ["source", "batch_scope"] for j in J if "skip_infra" in str(J[j].get("if")))
 asked = "github.event.pull_request.changed_files <= 50 && !startsWith(github.event.pull_request.title, '[infra]')"
 assert env["PARENTS"] == "${{ github.event_name == 'pull_request' && " + asked + " }}", env["PARENTS"]
@@ -444,23 +444,25 @@ ARCHIVE=429 REFUSE=99 READ_PATIENCE=20 run "$T/w7" whole && fail "5: whole green
 REFUSE=99 REFUSAL="fatal: remote error: upload-pack: not our ref $merge" PATTERNS=/tools/ run "$T/w6" sparse && fail "5: green without the commit"
 [[ $(fetches) == 3 ]] || fail "5: $(fetches) tries for a commit that is gone"
 
-# 6. The summary: green only when the three jobs succeeded, or when batch_scope said to skip them and all three were skipped.
+# 6. The summary: green only when the four jobs succeeded, or when batch_scope said to skip them and all four were skipped.
 # (A run cancelled by a newer one does not start it.)
-req() { CORE=$1 DATABASE=$2 CLIENT=$3 SCOPE=${4-skipped } bash -e "$T/merger.sh"; }
-req success success success || fail "6: three successes"
+req() { CORE=$1 DATABASE=$2 CLIENT=$3 MAPS=$4 SCOPE=${5-skipped } bash -e "$T/merger.sh"; }
+req success success success success || fail "6: four successes"
 for r in failure cancelled skipped ""; do
-  req "$r" success success && fail "6: green with merger_core '$r'"
-  req success "$r" success && fail "6: green with writer_database '$r'"
-  req success success "$r" && fail "6: green with client_batch '$r'"
+  req "$r" success success success && fail "6: green with merger_core '$r'"
+  req success "$r" success success && fail "6: green with writer_database '$r'"
+  req success success "$r" success && fail "6: green with client_batch '$r'"
+  req success success success "$r" && fail "6: green with batch_maps '$r'"
 done
-req skipped skipped skipped "success true" || fail "6: three jobs skipped on purpose"
+req skipped skipped skipped skipped "success true" || fail "6: four jobs skipped on purpose"
 for r in "success " "success false" "failure true" "cancelled true" "skipped " " true" ""; do
-  req skipped skipped skipped "$r" && fail "6: green with three skipped jobs and batch_scope '$r'"
-  req success success success "$r" || fail "6: red with three successes and batch_scope '$r'"
+  req skipped skipped skipped skipped "$r" && fail "6: green with four skipped jobs and batch_scope '$r'"
+  req success success success success "$r" || fail "6: red with four successes and batch_scope '$r'"
 done
 for r in failure cancelled success ""; do
-  req "$r" skipped skipped "success true" && fail "6: green with merger_core '$r' and the others skipped"
-  req skipped "$r" skipped "success true" && fail "6: green with writer_database '$r' and the others skipped"
-  req skipped skipped "$r" "success true" && fail "6: green with client_batch '$r' and the others skipped"
+  req "$r" skipped skipped skipped "success true" && fail "6: green with merger_core '$r' and the others skipped"
+  req skipped "$r" skipped skipped "success true" && fail "6: green with writer_database '$r' and the others skipped"
+  req skipped skipped "$r" skipped "success true" && fail "6: green with client_batch '$r' and the others skipped"
+  req skipped skipped skipped "$r" "success true" && fail "6: green with batch_maps '$r' and the others skipped"
 done
 echo "all passed"
