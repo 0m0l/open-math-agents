@@ -1,468 +1,342 @@
 import OMAStatements.S_mo_313951
 import Mathlib
+
 -- Credit: @pankajarm
 
-namespace OMA.S_mo_313951.Pf
-
 open OMA.S_mo_313951
 
-theorem finSumInt_eq : ∀ (m : Nat) (f : Fin m → Int), finSumInt m f = ∑ i, f i
-  | 0, f => by simp [finSumInt]
-  | m + 1, f => by rw [finSumInt, finSumInt_eq m, Fin.sum_univ_castSucc]; rfl
+namespace OMA.P_mo_313951
 
-theorem listSumInt_eq {α : Type} : ∀ (L : List α) (f : α → Int), listSumInt L f = (L.map f).sum
-  | [], f => rfl
-  | x :: xs, f => by rw [listSumInt, listSumInt_eq xs]; simp
+variable {N : Nat}
 
-theorem finAll_iff : ∀ (m : Nat) (p : Fin m → Bool), finAll m p = true ↔ ∀ i, p i = true
-  | 0, p => by simp [finAll]
-  | m + 1, p => by
-      rw [finAll, Bool.and_eq_true, finAll_iff m, Fin.forall_fin_succ']; rfl
+lemma allTrue (m : Nat) (f : Fin m → Bool) : finAll m f = true ↔ ∀ i, f i = true := by
+  induction m with
+  | zero => simp [finAll]
+  | succ m ih => simp [finAll, ih, Fin.forall_iff_castSucc, Fin.last, and_comm]
 
-theorem permEqB_iff (N : Nat) (u v : Fin N → Fin N) : permEqB N u v = true ↔ u = v := by
-  unfold permEqB; rw [finAll_iff]; simp [funext_iff]
+lemma permTrue {u v : Fin N → Fin N} : permEqB N u v = true ↔ u = v := by
+  simp [permEqB, allTrue, funext_iff]
 
-theorem permEqB_eq (N : Nat) (u v : Fin N → Fin N) :
-    permEqB N u v = decide (u = v) := by
-  by_cases h : u = v
-  · simp [h, (permEqB_iff N v v).2 rfl]
-  · have : permEqB N u v ≠ true := fun h' => h ((permEqB_iff N u v).1 h')
-    simp [h]; simpa using this
+@[simp] lemma listMem {u : Fin N → Fin N} {l : List (Fin N → Fin N)} :
+    memPerm N u l ↔ u ∈ l := by
+  induction l <;> simp [memPerm, permTrue, *]
 
-theorem memPerm_iff (N : Nat) (u : Fin N → Fin N) : ∀ L, memPerm N u L ↔ u ∈ L
-  | [] => by simp [memPerm]
-  | x :: xs => by rw [memPerm, memPerm_iff N u xs, permEqB_iff]; simp
+@[simp] lemma listDistinct {l : List (Fin N → Fin N)} : noDupPerm N l ↔ l.Nodup := by
+  induction l <;> simp [noDupPerm, *]
 
-theorem noDupPerm_iff (N : Nat) : ∀ L, noDupPerm N L ↔ L.Nodup
-  | [] => by simp [noDupPerm]
-  | x :: xs => by rw [noDupPerm, memPerm_iff, noDupPerm_iff N xs]; simp
+lemma finSum (m : Nat) (f : Fin m → Int) : finSumInt m f = ∑ i, f i := by
+  induction m with
+  | zero => simp [finSumInt]
+  | succ m ih => simp [finSumInt, Fin.sum_univ_castSucc, ih, Fin.last]
 
-theorem compSwap_compSwap {N : Nat} (u : Fin N → Fin N) (a b : Fin N) (hab : a ≠ b) :
+lemma listSum {α : Type} [DecidableEq α] (l : List α) (hl : l.Nodup) (f : α → Int) :
+    listSumInt l f = ∑ x ∈ l.toFinset, f x := by
+  induction l with
+  | nil => simp [listSumInt]
+  | cons x xs ih =>
+    simp only [List.nodup_cons] at hl
+    rw [listSumInt, ih hl.2, List.toFinset_cons, Finset.sum_insert (by simpa using hl.1)]
+
+lemma rootExpansion (a b k : Fin N) (hab : a.val < b.val) :
+    rootVec N a b k = finSumInt (N - 1) (fun r =>
+      if a.val ≤ r.val ∧ r.val < b.val then
+        rootVec N ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩ k
+      else 0) := by
+  let f (j : Nat) : Int := if k.val = max a.val (min b.val j) then 1 else 0
+  rw [finSum]
+  calc
+    rootVec N a b k = f 0 - f (N - 1) := by
+      have hb : b.val ≤ N - 1 := by omega
+      simp [rootVec, f, Fin.ext_iff, min_eq_left hb, max_eq_right (Nat.le_of_lt hab)]
+    _ = ∑ j ∈ Finset.range (N - 1), (f j - f (j + 1)) := by
+      symm
+      exact Finset.sum_range_sub' f (N - 1)
+    _ = _ := by
+      rw [← Fin.sum_univ_eq_sum_range]
+      apply Finset.sum_congr rfl
+      intro j _
+      by_cases ha : a.val ≤ j.val
+      · by_cases hb : j.val < b.val
+        · have hb' : j.val + 1 ≤ b.val := by omega
+          have ha' : a.val ≤ j.val + 1 := by omega
+          simp [ha, hb, f, rootVec, Fin.ext_iff, min_eq_right (Nat.le_of_lt hb),
+            min_eq_right hb', max_eq_right ha, max_eq_right ha']
+        · have hb' : b.val ≤ j.val + 1 := by omega
+          simp [hb, f, min_eq_left (Nat.le_of_not_gt hb), min_eq_left hb', max_eq_right (Nat.le_of_lt hab)]
+      · have h₁ : j.val + 1 ≤ a.val := by omega
+        have h₂ : j.val + 1 ≤ b.val := by omega
+        simp [ha, f, min_eq_right (show j.val ≤ b.val by omega), min_eq_right h₂,
+          max_eq_left (show j.val ≤ a.val by omega), max_eq_left h₁]
+
+lemma swapTwice (u : Fin N → Fin N) (a b : Fin N) :
     compSwap (compSwap u a b) a b = u := by
-  funext x; unfold compSwap
-  by_cases h1 : x = a
-  · subst h1; simp [Ne.symm hab]
-  · by_cases h2 : x = b
-    · subst h2; simp [h1]
-    · simp [h1, h2]
-
-theorem part1a (N : Nat) (a b c k : Fin N) :
-    rootVec N a b k + rootVec N b c k = rootVec N a c k := by
-  unfold rootVec; ring
-
-theorem part1b (N : Nat) (a b k : Fin N) (hab : a.val < b.val) :
-    rootVec N a b k =
-      finSumInt (N - 1) (fun r =>
-        if a.val ≤ r.val ∧ r.val < b.val then
-          rootVec N ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩ k
-        else 0) := by
-  rw [finSumInt_eq]
-  set d : ℕ → ℤ := fun r => (if k.val = r then (1:ℤ) else 0) - (if k.val = r + 1 then 1 else 0)
-    with hd
-  have key : ∀ bb : ℕ, a.val < bb → bb ≤ N - 1 →
-      ∑ r ∈ Finset.range (N - 1), (if a.val ≤ r ∧ r < bb then d r else 0) =
-        (if k.val = a.val then (1:ℤ) else 0) - (if k.val = bb then 1 else 0) := by
-    intro bb h1 h2
-    induction bb, h1 using Nat.le_induction with
-    | base =>
-      have : ∀ r, (if a.val ≤ r ∧ r < a.val + 1 then d r else 0) = if r = a.val then d r else 0 := by
-        intro r; congr 1; apply propext; omega
-      simp_rw [this]; rw [Finset.sum_ite_eq']; rw [if_pos (by simp; omega)]
-    | succ n hn ih =>
-      have : ∀ r, (if a.val ≤ r ∧ r < n + 1 then d r else 0) =
-          (if a.val ≤ r ∧ r < n then d r else 0) + if r = n then d r else 0 := by
-        intro r
-        by_cases h3 : r = n
-        · subst h3; simp; omega
-        · by_cases h4 : a.val ≤ r ∧ r < n
-          · rw [if_pos h4, if_pos (by omega), if_neg h3]; simp
-          · rw [if_neg h4, if_neg (by omega), if_neg h3]; simp
-      simp_rw [this]; rw [Finset.sum_add_distrib, ih (by omega), Finset.sum_ite_eq',
-        if_pos (Finset.mem_range.2 (by omega))]
-      simp only [hd]; split_ifs <;> omega
-  have := key b.val hab (by omega)
-  rw [← Fin.sum_univ_eq_sum_range] at this
-  have e1 : rootVec N a b k = (if k.val = a.val then (1:ℤ) else 0) - (if k.val = b.val then 1 else 0) := by
-    unfold rootVec; simp [Fin.ext_iff]
-  rw [e1, ← this]
-  apply Finset.sum_congr rfl
-  intro r _
-  split_ifs <;> simp_all [rootVec, hd, Fin.ext_iff]
-
-end OMA.S_mo_313951.Pf
-namespace OMA.S_mo_313951.Pf
-
-open OMA.S_mo_313951
-
-/-- Monk-condition for going down from `w`. -/
-theorem monkApply_lin (N : Nat) (r : Fin (N - 1)) {ι : Type} (s : Finset ι) (c : ι → Int)
-    (F : ι → (Fin N → Fin N) → Int) :
-    monkApply N r (fun x => ∑ i ∈ s, c i * F i x) =
-      fun w => ∑ i ∈ s, c i * monkApply N r (F i) w := by
-  funext w
-  unfold monkApply
-  simp only [finSumInt_eq]
-  simp only [Finset.mul_sum, mul_ite, mul_zero, Finset.ite_sum_zero]
-  conv_rhs => rw [Finset.sum_comm]; arg 2; ext a; rw [Finset.sum_comm]
-
-theorem monkIter_lin (N : Nat) : ∀ (m : Nat) (r : Fin m → Fin (N - 1)) {ι : Type} (s : Finset ι)
-    (c : ι → Int) (F : ι → (Fin N → Fin N) → Int) (w : Fin N → Fin N),
-    monkIter N m r (fun x => ∑ i ∈ s, c i * F i x) w =
-      ∑ i ∈ s, c i * monkIter N m r (F i) w
-  | 0, r, ι, s, c, F, w => by simp [monkIter]
-  | m + 1, r, ι, s, c, F, w => by
-      simp only [monkIter]
-      rw [monkApply_lin]
-      exact monkIter_lin N m _ s c _ w
-
-theorem deltaPerm_eq (N : Nat) (u w : Fin N → Fin N) : deltaPerm N u w = if u = w then 1 else 0 := by
-  unfold deltaPerm; rw [permEqB_eq]; simp
-
-theorem monkApply_delta (N : Nat) (r : Fin (N - 1)) (u : Fin N → Fin N) :
-    monkApply N r (deltaPerm N u) = fun x =>
-      ∑ ab ∈ (Finset.univ : Finset (Fin N × Fin N)),
-        (if ab.1.val < ab.2.val ∧ ab.1.val ≤ r.val ∧ r.val < ab.2.val ∧
-          invCount N (compSwap u ab.1 ab.2) = invCount N u + 1 then 1 else 0) *
-        deltaPerm N (compSwap u ab.1 ab.2) x := by
   funext x
-  unfold monkApply
-  simp only [finSumInt_eq]
-  rw [← Finset.univ_product_univ, Finset.sum_product]
-  apply Finset.sum_congr rfl; intro a _
-  apply Finset.sum_congr rfl; intro b _
-  simp only [deltaPerm_eq]
-  by_cases hab : a.val < b.val
-  · have hne : a ≠ b := fun h => by subst h; omega
-    by_cases hx : compSwap u a b = x
-    · subst hx
-      rw [compSwap_compSwap u a b hne]
-      by_cases hc : a.val ≤ r.val ∧ r.val < b.val ∧ invCount N (compSwap u a b) = invCount N u + 1
-      · simp [hab, hc]
-      · simp only [hab, true_and] at hc ⊢
-        by_cases h1 : a.val ≤ r.val ∧ r.val < b.val
-        · have h2 : invCount N u + 1 ≠ invCount N (compSwap u a b) := by omega
-          simp [h1, h2]; omega
-        · simp only [not_and] at h1
-          by_cases h3 : a.val ≤ r.val
-          · simp [h3, h1 h3]
-          · simp [h3]
-    · have : u ≠ compSwap x a b := by
-        intro h; apply hx; rw [h, compSwap_compSwap x a b hne]
-      simp [this, hx]
-  · simp [hab]
+  by_cases h : a = b
+  · subst b
+    by_cases hx : x = a <;> simp [compSwap, hx]
+  by_cases ha : x = a
+  · subst x
+    simp [compSwap, h, Ne.symm h]
+  by_cases hb : x = b
+  · subst x
+    simp [compSwap, h, Ne.symm h]
+  simp [compSwap, ha, hb]
 
-theorem part2 (N : Nat) (u w : Fin N → Fin N) (m : Nat) (r : Fin m → Fin (N - 1)) :
-    monkIter N m r (deltaPerm N u) w = T_skew N u w m r := by
-  induction m generalizing u with
-  | zero => simp [monkIter, T_skew, deltaPerm]
+lemma swapEq (u v : Fin N → Fin N) (a b : Fin N) :
+    compSwap u a b = v ↔ compSwap v a b = u := by
+  constructor <;> rintro rfl <;> exact swapTwice _ _ _
+
+lemma step (u v : Fin N → Fin N) (r : Fin (N - 1)) :
+    T_skew N u v 1 (fun _ => r) =
+      ∑ a : Fin N, ∑ b : Fin N,
+        if a.val < b.val ∧ a.val ≤ r.val ∧ r.val < b.val ∧
+            invCount N (compSwap u a b) = invCount N u + 1 then
+          if compSwap u a b = v then 1 else 0
+        else 0 := by
+  simp only [T_skew, finSum, permTrue]
+
+lemma zeroIndex (m : Nat) : (⟨0, Nat.zero_lt_succ m⟩ : Fin (m+1)) = 0 := by
+  apply Fin.ext
+  simp
+
+lemma forward (s : Finset (Fin N → Fin N))
+    (closed : ∀ u ∈ s, ∀ a b : Fin N, a.val < b.val → compSwap u a b ∈ s)
+    (u w : Fin N → Fin N) (hu : u ∈ s) (m : Nat) (r : Fin (m+1) → Fin (N-1)) :
+    T_skew N u w (m+1) r = ∑ v ∈ s,
+      T_skew N u v 1 (fun _ => r 0) * T_skew N v w m (fun i => r i.succ) := by
+  classical
+  simp_rw [step, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  simp_rw [Finset.sum_comm (s := s)]
+  rw [T_skew, finSum]
+  simp only [zeroIndex]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [finSum]
+  apply Finset.sum_congr rfl
+  intro b _
+  split_ifs with h
+  · simp [h, ite_mul, Finset.sum_ite_eq, closed u hu a b h.1]
+  · simp [h]
+
+lemma backward (r : Fin (N - 1)) (f : (Fin N → Fin N) → Int) (w : Fin N → Fin N) :
+    monkApply N r f w = ∑ u, f u * T_skew N u w 1 (fun _ => r) := by
+  classical
+  simp_rw [step, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (Fin N → Fin N)))]
+  simp only [monkApply, finSum]
+  apply Finset.sum_congr rfl
+  intro a _
+  apply Finset.sum_congr rfl
+  intro b _
+  simp_rw [mul_ite, mul_one, mul_zero]
+  have he (u : Fin N → Fin N) :
+      (if a.val < b.val ∧ a.val ≤ r.val ∧ r.val < b.val ∧
+          invCount N (compSwap u a b) = invCount N u + 1 then
+        if compSwap u a b = w then f u else 0 else 0) =
+      (if compSwap w a b = u then
+        if a.val < b.val ∧ a.val ≤ r.val ∧ r.val < b.val ∧
+          invCount N (compSwap w a b) + 1 = invCount N w then f u else 0 else 0) := by
+    by_cases h : compSwap w a b = u
+    · subst u
+      simp [swapTwice, eq_comm (a := invCount N w)]
+    · simp [swapEq u w a b, h]
+  simp_rw [he, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+
+lemma iter (m : Nat) (r : Fin m → Fin (N - 1)) (f : (Fin N → Fin N) → Int)
+    (w : Fin N → Fin N) : monkIter N m r f w = ∑ u, f u * T_skew N u w m r := by
+  classical
+  induction m generalizing f with
+  | zero => simp [monkIter, T_skew, permTrue, mul_ite, Finset.sum_ite_eq']
   | succ m ih =>
-    simp only [monkIter]
-    rw [monkApply_delta, monkIter_lin]
-    simp only [T_skew, finSumInt_eq, ih]
-    rw [← Finset.univ_product_univ, Finset.sum_product]
-    apply Finset.sum_congr rfl; intro a _
-    apply Finset.sum_congr rfl; intro b _
-    split_ifs <;> simp
+    rw [monkIter, ih]
+    simp only [zeroIndex]
+    simp_rw [backward, Finset.sum_mul, mul_assoc]
+    rw [Finset.sum_comm]
+    simp_rw [← Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro u _
+    rw [forward Finset.univ (by simp) u w (Finset.mem_univ u) m r]
 
-end OMA.S_mo_313951.Pf
-namespace OMA.S_mo_313951.Pf
 
-open OMA.S_mo_313951
+abbrev simple (r : Fin (N - 1)) : Fin N → Fin N :=
+  swapPerm N ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩
 
-theorem listSumInt_fs (N : Nat) (L : List (Fin N → Fin N)) (hL : L.Nodup)
-    (f : (Fin N → Fin N) → Int) : listSumInt L f = ∑ y ∈ L.toFinset, f y := by
-  rw [listSumInt_eq, List.sum_toFinset _ hL]
-
-theorem T_skew_zero (N : Nat) (u w : Fin N → Fin N) (r : Fin 0 → Fin (N - 1)) :
-    T_skew N u w 0 r = if u = w then 1 else 0 := by
-  simp only [T_skew, permEqB_eq]; simp
-
-theorem T_skew_step (N : Nat) (L : List (Fin N → Fin N)) (hL : L.Nodup)
-    (hcl : ∀ u ∈ L, ∀ a b : Fin N, a.val < b.val → compSwap u a b ∈ L)
-    (u w : Fin N → Fin N) (hu : u ∈ L) (m : Nat) (r : Fin (m + 1) → Fin (N - 1)) :
-    T_skew N u w (m + 1) r = listSumInt L (fun y =>
-      T_skew N u y 1 (fun _ => r ⟨0, Nat.zero_lt_succ m⟩) * T_skew N y w m (fun i => r i.succ)) := by
-  rw [listSumInt_fs N L hL]
-  simp only [T_skew, finSumInt_eq, T_skew_zero, permEqB_eq, Finset.sum_mul, ite_mul, zero_mul]
-  conv_rhs => rw [Finset.sum_comm]; arg 2; ext a; rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl; intro a _
-  apply Finset.sum_congr rfl; intro b _
-  by_cases hc : a.val < b.val ∧ a.val ≤ (r ⟨0, Nat.zero_lt_succ m⟩).val ∧
-      (r ⟨0, Nat.zero_lt_succ m⟩).val < b.val ∧
-      invCount N (compSwap u a b) = invCount N u + 1
-  · simp only [if_pos hc]
-    have hm : compSwap u a b ∈ L.toFinset := List.mem_toFinset.2 (hcl u hu a b hc.1)
-    simp only [decide_eq_true_eq, Bool.decide_eq_true]
-    rw [Finset.sum_ite_eq]; simp [hm]
-  · simp only [if_neg hc, Finset.sum_const_zero]
-
-end OMA.S_mo_313951.Pf
-namespace OMA.S_mo_313951.Pf
-
-open OMA.S_mo_313951
-
-theorem listSumInt_finsum {α β : Type} (s : Finset β) (F : β → α → Int) :
-    ∀ (L : List α), listSumInt L (fun p => ∑ u ∈ s, F u p) = ∑ u ∈ s, listSumInt L (F u)
-  | [] => by simp [listSumInt]
-  | x :: xs => by
-      simp only [listSumInt]; rw [listSumInt_finsum s F xs, Finset.sum_add_distrib]
-
-theorem part3 (N : Nat) (basis : List (Fin N → Fin N))
-        (c : (Fin N → Fin N) → (Fin N → Fin N) → (Fin N → Fin N) → Int) :
-        noDupPerm N basis →
-        memPerm N (idPerm N) basis →
-        (∀ u, memPerm N u basis → ∀ a b : Fin N, a.val < b.val → memPerm N (compSwap u a b) basis) →
-        (∀ v w, memPerm N v basis → memPerm N w basis →
-          c (idPerm N) v w = if permEqB N v w then 1 else 0) →
-        (∀ u w, memPerm N u basis → memPerm N w basis →
-          c u (idPerm N) w = if permEqB N u w then 1 else 0) →
-        (∀ u v x w, memPerm N u basis → memPerm N v basis → memPerm N x basis → memPerm N w basis →
-          listSumInt basis (fun y => c u v y * c y x w) =
-            listSumInt basis (fun y => c v x y * c u y w)) →
-        (∀ u w, memPerm N u basis → memPerm N w basis → ∀ r : Fin (N - 1),
-          c u (swapPerm N ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩) w =
-            T_skew N u w 1 (fun _ => r)) →
-        (∀ u w, memPerm N u basis → memPerm N w basis →
-          ∀ (m : Nat) (r : Fin m → Fin (N - 1)),
-            T_skew N u w m r = listSumInt basis (fun v => c u v w * T_perm N v m r)) ∧
-        (∀ (m : Nat) (coeff : (Fin N → Fin N) → Int),
-          (∀ r : Fin m → Fin (N - 1),
-            listSumInt basis (fun v => coeff v * T_perm N v m r) = 0) →
-          (∀ v, memPerm N v basis → invCount N v = m →
-            ∃ words : List (Int × (Fin m → Fin (N - 1))),
-              ∀ u, memPerm N u basis →
-                listSumInt words (fun p => p.1 * T_perm N u m p.2) =
-                  if permEqB N v u then 1 else 0) →
-          ∀ v, memPerm N v basis → invCount N v = m → coeff v = 0) := by
-  intro hnd hid hcl hul hur has hmonk
-  simp only [memPerm_iff] at hid hcl hul hur has hmonk
-  have hL : basis.Nodup := (noDupPerm_iff N basis).1 hnd
-  have mt : ∀ {x}, x ∈ basis → x ∈ basis.toFinset := fun h => List.mem_toFinset.2 h
-  constructor
-  · intro u w hu hw m
-    simp only [memPerm_iff] at hu hw
-    induction m generalizing u w with
-    | zero =>
-      intro r
-      rw [T_skew_zero, listSumInt_fs N basis hL]
-      simp only [T_perm, T_skew_zero, mul_ite, mul_one, mul_zero]
-      rw [Finset.sum_ite_eq, if_pos (mt hid), hur u w hu hw, permEqB_eq]; simp
-    | succ m ih =>
-      intro r
-      have hr1 : (r ⟨0, Nat.zero_lt_succ m⟩).val + 1 < N := by
-        have := (r ⟨0, Nat.zero_lt_succ m⟩).isLt; omega
-      set s := swapPerm N ⟨(r ⟨0, Nat.zero_lt_succ m⟩).val, by omega⟩
-        ⟨(r ⟨0, Nat.zero_lt_succ m⟩).val + 1, hr1⟩ with hs_def
-      have hs : s ∈ basis := hcl _ hid _ _ (by simp)
-      have hmk : ∀ u' w', u' ∈ basis → w' ∈ basis →
-          T_skew N u' w' 1 (fun _ => r ⟨0, Nat.zero_lt_succ m⟩) = c u' s w' := by
-        intro u' w' h1 h2; rw [hmonk u' w' h1 h2]
-      -- left side
-      rw [T_skew_step N basis hL hcl u w hu m r, listSumInt_fs N basis hL]
-      have eL : ∀ y ∈ basis.toFinset,
-          T_skew N u y 1 (fun _ => r ⟨0, Nat.zero_lt_succ m⟩) * T_skew N y w m (fun i => r i.succ) =
-          c u s y * ∑ x ∈ basis.toFinset, c y x w * T_perm N x m (fun i => r i.succ) := by
-        intro y hy
-        have hy' := List.mem_toFinset.1 hy
-        rw [hmk u y hu hy', ih y w hy' hw, listSumInt_fs N basis hL]
-      rw [Finset.sum_congr rfl eL]
-      -- right side
-      have eT : ∀ v ∈ basis.toFinset, T_perm N v (m + 1) r =
-          ∑ x ∈ basis.toFinset, c s x v * T_perm N x m (fun i => r i.succ) := by
+lemma expand (s : Finset (Fin N → Fin N)) (c : (Fin N → Fin N) → (Fin N → Fin N) → (Fin N → Fin N) → Int)
+    (hid : idPerm N ∈ s)
+    (closed : ∀ u ∈ s, ∀ a b : Fin N, a.val < b.val → compSwap u a b ∈ s)
+    (left : ∀ v ∈ s, ∀ w ∈ s, c (idPerm N) v w = if permEqB N v w then 1 else 0)
+    (right : ∀ u ∈ s, ∀ w ∈ s, c u (idPerm N) w = if permEqB N u w then 1 else 0)
+    (assoc : ∀ u ∈ s, ∀ v ∈ s, ∀ x ∈ s, ∀ w ∈ s,
+      (∑ y ∈ s, c u v y * c y x w) = ∑ y ∈ s, c v x y * c u y w)
+    (monk : ∀ u ∈ s, ∀ w ∈ s, ∀ (r : Fin (N-1)),
+      c u (simple r) w = T_skew N u w 1 (fun _ => r))
+    (m : Nat) (r : Fin m → Fin (N-1)) (u w : Fin N → Fin N) (hu : u ∈ s) (hw : w ∈ s) :
+      T_skew N u w m r = ∑ v ∈ s, c u v w * T_perm N v m r := by
+  classical
+  induction m generalizing u w with
+  | zero => simp [T_perm, T_skew, permTrue, mul_ite, Finset.sum_ite_eq, hid, right u hu w hw]
+  | succ m ih =>
+    let a := simple (r 0)
+    let t := fun i : Fin m => r i.succ
+    have ha : a ∈ s := closed _ hid _ _ (by exact Nat.lt_succ_self _)
+    have ht (v : Fin N → Fin N) (hv : v ∈ s) : T_perm N v (m+1) r = T_skew N a v m t := by
+      unfold T_perm
+      rw [forward s closed _ _ hid]
+      trans ∑ x ∈ s, (if a = x then 1 else 0) * T_skew N x v m t
+      · apply Finset.sum_congr rfl
+        intro x hx
+        rw [← monk _ hid x hx, left a ha x hx]
+        simp [permTrue, t]
+      · simp [ite_mul, Finset.sum_ite_eq, ha]
+    calc
+      _ = ∑ v ∈ s, c u a v * (∑ x ∈ s, c v x w * T_perm N x m t) := by
+        rw [forward s closed _ _ hu]
+        apply Finset.sum_congr rfl
         intro v hv
-        have hv' := List.mem_toFinset.1 hv
-        unfold T_perm
-        rw [T_skew_step N basis hL hcl _ v hid m r, listSumInt_fs N basis hL]
-        have e2 : ∀ y ∈ basis.toFinset,
-            T_skew N (idPerm N) y 1 (fun _ => r ⟨0, Nat.zero_lt_succ m⟩) *
-              T_skew N y v m (fun i => r i.succ) =
-            if s = y then T_skew N y v m (fun i => r i.succ) else 0 := by
-          intro y hy
-          rw [hmk _ y hid (List.mem_toFinset.1 hy), hul s y hs (List.mem_toFinset.1 hy), permEqB_eq]
-          split_ifs <;> simp_all
-        rw [Finset.sum_congr rfl e2, Finset.sum_ite_eq, if_pos (mt hs), ih s v hs hv',
-          listSumInt_fs N basis hL]
-        rfl
-      rw [listSumInt_fs N basis hL]
-      have eR : ∑ v ∈ basis.toFinset, c u v w * T_perm N v (m + 1) r =
-          ∑ v ∈ basis.toFinset, c u v w *
-            ∑ x ∈ basis.toFinset, c s x v * T_perm N x m (fun i => r i.succ) :=
-        Finset.sum_congr rfl (fun v hv => by rw [eT v hv])
-      rw [eR]
-      simp only [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      conv_rhs => rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl; intro x hx
-      have ha := has u s x w hu hs (List.mem_toFinset.1 hx) hw
-      rw [listSumInt_fs N basis hL, listSumInt_fs N basis hL] at ha
-      have e3 : ∑ y ∈ basis.toFinset, c u s y * (c y x w * T_perm N x m (fun i => r i.succ)) =
-          (∑ y ∈ basis.toFinset, c u s y * c y x w) * T_perm N x m (fun i => r i.succ) := by
-        rw [Finset.sum_mul]; apply Finset.sum_congr rfl; intro y _; ring
-      have e4 : ∑ y ∈ basis.toFinset, c u y w * (c s x y * T_perm N x m (fun i => r i.succ)) =
-          (∑ y ∈ basis.toFinset, c s x y * c u y w) * T_perm N x m (fun i => r i.succ) := by
-        rw [Finset.sum_mul]; apply Finset.sum_congr rfl; intro y _; ring
-      rw [e3, e4, ha]
-  · intro m coeff hz hwords v hv hlen
-    obtain ⟨words, hw⟩ := hwords v hv hlen
-    rw [memPerm_iff] at hv
-    have h1 : coeff v = ∑ u ∈ basis.toFinset, coeff u * (if permEqB N v u then 1 else 0) := by
-      simp only [permEqB_eq, mul_ite, mul_one, mul_zero, decide_eq_true_eq]
-      rw [Finset.sum_ite_eq, if_pos (mt hv)]
-    have h2 : ∑ u ∈ basis.toFinset, coeff u * (if permEqB N v u then 1 else 0) =
-        ∑ u ∈ basis.toFinset, listSumInt words (fun p => p.1 * (coeff u * T_perm N u m p.2)) := by
-      apply Finset.sum_congr rfl; intro u hu
-      rw [← hw u ((memPerm_iff N u basis).2 (List.mem_toFinset.1 hu)), listSumInt_eq,
-        listSumInt_eq, ← List.sum_map_mul_left]
-      congr 1; apply List.map_congr_left; intro p _; ring
-    rw [h1, h2, ← listSumInt_finsum]
-    have h3 : ∀ p : Int × (Fin m → Fin (N - 1)),
-        ∑ u ∈ basis.toFinset, p.1 * (coeff u * T_perm N u m p.2) = 0 := by
-      intro p; rw [← Finset.mul_sum, ← listSumInt_fs N basis hL, hz p.2, mul_zero]
-    simp only [h3]
-    rw [listSumInt_eq]; simp
+        rw [monk u hu v hv, ih t v w hv hw]
+      _ = ∑ x ∈ s, (∑ v ∈ s, c u a v * c v x w) * T_perm N x m t := by
+        simp_rw [Finset.mul_sum, Finset.sum_mul, mul_assoc]
+        exact Finset.sum_comm
+      _ = ∑ x ∈ s, (∑ v ∈ s, c a x v * c u v w) * T_perm N x m t := by
+        exact Finset.sum_congr rfl fun x hx => by rw [assoc u hu a ha x hx w hw]
+      _ = ∑ v ∈ s, c u v w * (∑ x ∈ s, c a x v * T_perm N x m t) := by
+        simp_rw [Finset.mul_sum, Finset.sum_mul]
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+      _ = _ := Finset.sum_congr rfl fun v hv => by rw [← ih t a v ha hv, ht v hv]
 
-end OMA.S_mo_313951.Pf
-namespace OMA.S_mo_313951.Pf
+lemma distribute {α β : Type} (s : Finset α) (l : List β) (f : α → β → Int) :
+    (∑ x ∈ s, listSumInt l (f x)) = listSumInt l (fun y => ∑ x ∈ s, f x y) := by
+  induction l with
+  | nil => simp [listSumInt]
+  | cons y ys ih => simp only [listSumInt, Finset.sum_add_distrib, ih]
 
-open OMA.S_mo_313951
+lemma listScale {α : Type} (l : List α) (k : Int) (f : α → Int) :
+    k * listSumInt l f = listSumInt l (fun x => k * f x) := by
+  induction l <;> simp [listSumInt, mul_add, *]
 
-theorem memPerm_any (N : Nat) (u : Fin N → Fin N) :
-    ∀ L, memPerm N u L ↔ L.any (fun x => permEqB N u x) = true
-  | [] => by simp [memPerm]
-  | x :: xs => by rw [memPerm, memPerm_any N u xs]; simp
+lemma detect (s : Finset (Fin N → Fin N)) (m : Nat) (coeff : (Fin N → Fin N) → Int)
+    (h : ∀ r, ∑ x ∈ s, coeff x * T_perm N x m r = 0)
+    (v : Fin N → Fin N) (hv : v ∈ s) (l : List (Int × (Fin m → Fin (N-1))))
+    (hl : ∀ x ∈ s, listSumInt l (fun p => p.1 * T_perm N x m p.2) =
+      if permEqB N v x then 1 else 0) : coeff v = 0 := by
+  classical
+  calc
+    _ = ∑ x ∈ s, coeff x * listSumInt l (fun p => p.1 * T_perm N x m p.2) := by
+      symm
+      trans ∑ x ∈ s, (if v = x then coeff x else 0)
+      · exact Finset.sum_congr rfl fun x hx => by simp [hl x hx, permTrue, mul_ite]
+      · simp [Finset.sum_ite_eq, hv]
+    _ = listSumInt l (fun p => p.1 * (∑ x ∈ s, coeff x * T_perm N x m p.2)) := by
+      simp_rw [listScale, mul_left_comm (a := coeff _), distribute, Finset.mul_sum]
+    _ = 0 := by
+      simp only [h, mul_zero]
+      clear hl
+      induction l <;> simp [listSumInt, *]
 
-theorem fb3 (P : (Fin 3 → Fin 3) → Prop)
-    (h : P p123 ∧ P p213 ∧ P p132 ∧ P p312 ∧ P p231 ∧ P p321) :
-    ∀ u, memPerm 3 u basis3 → P u := by
-  intro u hu
-  rw [memPerm_iff] at hu
-  simp only [basis3, List.mem_cons, List.not_mem_nil, or_false] at hu
-  rcases hu with rfl | rfl | rfl | rfl | rfl | rfl
-  exacts [h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2]
+lemma generic (l : List (Fin N → Fin N)) (c : (Fin N → Fin N) → (Fin N → Fin N) → (Fin N → Fin N) → Int)
+    (hd : noDupPerm N l) (hi : memPerm N (idPerm N) l)
+    (hc : ∀ u, memPerm N u l → ∀ a b : Fin N, a.val < b.val → memPerm N (compSwap u a b) l)
+    (hl : ∀ v w, memPerm N v l → memPerm N w l →
+      c (idPerm N) v w = if permEqB N v w then 1 else 0)
+    (hr : ∀ u w, memPerm N u l → memPerm N w l →
+      c u (idPerm N) w = if permEqB N u w then 1 else 0)
+    (ha : ∀ u v x w, memPerm N u l → memPerm N v l → memPerm N x l → memPerm N w l →
+      listSumInt l (fun y => c u v y * c y x w) = listSumInt l (fun y => c v x y * c u y w))
+    (hm : ∀ u w, memPerm N u l → memPerm N w l → ∀ r : Fin (N-1),
+      c u (simple r) w = T_skew N u w 1 (fun _ => r)) :
+    ∀ u w, memPerm N u l → memPerm N w l → ∀ m r,
+      T_skew N u w m r = listSumInt l (fun v => c u v w * T_perm N v m r) := by
+  classical
+  have hd' := listDistinct.mp hd
+  simp only [listSum l hd', listMem, ← List.mem_toFinset] at *
+  intro u w hu hw m r
+  exact expand _ c hi (fun u hu => hc u hu) (fun v hv w hw => hl v w hv hw)
+    (fun u hu w hw => hr u w hu hw) (fun u hu v hv x hx w hw => ha u v x w hu hv hx hw)
+    (fun u hu w hw => hm u w hu hw) m r u w hu hw
 
-theorem b3_nd : noDupPerm 3 basis3 := by
-  rw [noDupPerm_iff]; decide
+lemma basis3Expand :
+    ∀ u w, memPerm 3 u basis3 → memPerm 3 w basis3 → ∀ m r,
+      T_skew 3 u w m r = listSumInt basis3 (fun v => cFl3 u v w * T_perm 3 v m r) := by
+  apply generic
+  · simp only [basis3, noDupPerm, memPerm]; decide +kernel
+  · simp only [basis3, memPerm]; decide +kernel
+  · intro u hu
+    rw [listMem, List.mem_iff_get] at hu
+    obtain ⟨i, rfl⟩ := hu
+    exact (show ∀ (i : Fin 6) (a b : Fin 3), a.val < b.val →
+      memPerm 3 (compSwap (basis3.get i) a b) basis3 by
+        simp only [basis3, memPerm]; decide +kernel) i
+  · simp only [listMem, ← List.forall_mem_iff_get]
+    exact (by
+      intro v w hv hw
+      obtain ⟨i, rfl⟩ := List.mem_iff_get.mp hv
+      obtain ⟨j, rfl⟩ := List.mem_iff_get.mp hw
+      exact (show ∀ i j : Fin 6, cFl3 (idPerm 3) (basis3.get i) (basis3.get j) =
+        (if permEqB 3 (basis3.get i) (basis3.get j) then 1 else 0) by decide +kernel) i j)
+  · have h : ∀ i j : Fin 6, cFl3 (basis3.get i) (idPerm 3) (basis3.get j) =
+        (if permEqB 3 (basis3.get i) (basis3.get j) then 1 else 0) := by decide +kernel
+    intro u w hu hw
+    obtain ⟨i, rfl⟩ := List.mem_iff_get.mp (listMem.mp hu)
+    obtain ⟨j, rfl⟩ := List.mem_iff_get.mp (listMem.mp hw)
+    exact h i j
+  · have h : ∀ i j k t : Fin 6,
+        listSumInt basis3 (fun y => cFl3 (basis3.get i) (basis3.get j) y * cFl3 y (basis3.get k) (basis3.get t)) =
+        listSumInt basis3 (fun y => cFl3 (basis3.get j) (basis3.get k) y * cFl3 (basis3.get i) y (basis3.get t)) := by
+      decide +kernel
+    intro u v x w hu hv hx hw
+    obtain ⟨i, rfl⟩ := List.mem_iff_get.mp (listMem.mp hu)
+    obtain ⟨j, rfl⟩ := List.mem_iff_get.mp (listMem.mp hv)
+    obtain ⟨k, rfl⟩ := List.mem_iff_get.mp (listMem.mp hx)
+    obtain ⟨t, rfl⟩ := List.mem_iff_get.mp (listMem.mp hw)
+    exact h i j k t
+  · have h : ∀ (i j : Fin 6) (r : Fin 2), cFl3 (basis3.get i) (simple r) (basis3.get j) =
+        T_skew 3 (basis3.get i) (basis3.get j) 1 (fun _ => r) := by decide +kernel
+    intro u w hu hw
+    obtain ⟨i, rfl⟩ := List.mem_iff_get.mp (listMem.mp hu)
+    obtain ⟨j, rfl⟩ := List.mem_iff_get.mp (listMem.mp hw)
+    exact h i j
 
-theorem b3_id : memPerm 3 (idPerm 3) basis3 := by
-  rw [memPerm_iff]; decide
+lemma basis3Independent (m : Nat) (coeff : (Fin 3 → Fin 3) → Int)
+    (h : ∀ r, listSumInt basis3 (fun v => coeff v * T_perm 3 v m r) = 0)
+    (v : Fin 3 → Fin 3) (hv : memPerm 3 v basis3) (hd : invCount 3 v = m) : coeff v = 0 := by
+  subst m
+  obtain ⟨i, rfl⟩ := List.mem_iff_get.mp (listMem.mp hv)
+  let word (i : Fin 6) (j : Fin (invCount 3 (basis3.get i))) : Fin 2 :=
+    if i = 2 ∨ i = 4 ∨ (i = 5 ∧ j.val = 1) then 1 else 0
+  have hword : ∀ i j : Fin 6, T_perm 3 (basis3.get j) (invCount 3 (basis3.get i)) (word i) =
+      if permEqB 3 (basis3.get i) (basis3.get j) then 1 else 0 := by decide +kernel
+  classical
+  have hd' : basis3.Nodup := listDistinct.mp (by simp only [basis3, noDupPerm, memPerm]; decide +kernel)
+  specialize h (word i)
+  rw [listSum _ hd'] at h
+  have he (x : Fin 3 → Fin 3) (hx : x ∈ basis3.toFinset) :
+      T_perm 3 x (invCount 3 (basis3.get i)) (word i) =
+        if basis3.get i = x then 1 else 0 := by
+    obtain ⟨j, rfl⟩ := List.mem_iff_get.mp (List.mem_toFinset.mp hx)
+    simpa only [permTrue] using hword i j
+  rw [Finset.sum_congr rfl (fun x hx => congrArg (coeff x * ·) (he x hx))] at h
+  have hi : basis3.get i ∈ basis3.toFinset := List.mem_toFinset.mpr (listMem.mp hv)
+  simpa [mul_ite, Finset.sum_ite_eq, hi] using h
 
-theorem b3_cl : ∀ u, memPerm 3 u basis3 → ∀ a b : Fin 3, a.val < b.val →
-    memPerm 3 (compSwap u a b) basis3 := by
-  refine fb3 _ ?_
-  simp only [memPerm_any]
-  decide
+end OMA.P_mo_313951
 
-theorem b3_ul : ∀ v w, memPerm 3 v basis3 → memPerm 3 w basis3 →
-    cFl3 (idPerm 3) v w = if permEqB 3 v w then 1 else 0 := by
-  intro v w hv; revert w; revert v
-  refine fb3 _ ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (refine fb3 _ ?_; decide)
+open OMA.P_mo_313951
 
-theorem b3_ur : ∀ u w, memPerm 3 u basis3 → memPerm 3 w basis3 →
-    cFl3 u (idPerm 3) w = if permEqB 3 u w then 1 else 0 := by
-  intro v w hv; revert w; revert v
-  refine fb3 _ ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (refine fb3 _ ?_; decide)
-
-theorem b3_monk : ∀ u w, memPerm 3 u basis3 → memPerm 3 w basis3 → ∀ r : Fin (3 - 1),
-    cFl3 u (swapPerm 3 ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩) w =
-      T_skew 3 u w 1 (fun _ => r) := by
-  intro v w hv; revert w; revert v
-  refine fb3 _ ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (refine fb3 _ ?_; decide)
-
-set_option maxRecDepth 4000 in
-theorem b3_as' : ∀ u, memPerm 3 u basis3 → ∀ v, memPerm 3 v basis3 → ∀ x, memPerm 3 x basis3 →
-    ∀ w, memPerm 3 w basis3 →
-    listSumInt basis3 (fun y => cFl3 u v y * cFl3 y x w) =
-      listSumInt basis3 (fun y => cFl3 v x y * cFl3 u y w) := by
-  refine fb3 _ ?_
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (refine fb3 _ ?_) <;>
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (refine fb3 _ ?_) <;>
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (refine fb3 _ ?_) <;> decide
-
-theorem b3_as : ∀ u v x w, memPerm 3 u basis3 → memPerm 3 v basis3 → memPerm 3 x basis3 →
-    memPerm 3 w basis3 →
-    listSumInt basis3 (fun y => cFl3 u v y * cFl3 y x w) =
-      listSumInt basis3 (fun y => cFl3 v x y * cFl3 u y w) :=
-  fun u v x w hu hv hx hw => b3_as' u hu v hv x hx w hw
-
-end OMA.S_mo_313951.Pf
-namespace OMA.S_mo_313951.Pf
-
-open OMA.S_mo_313951
-
-theorem expand3 (coeff : (Fin 3 → Fin 3) → Int) (m : Nat) (r : Fin m → Fin (3 - 1)) :
-    listSumInt basis3 (fun v => coeff v * T_perm 3 v m r) =
-      coeff p123 * T_perm 3 p123 m r + (coeff p213 * T_perm 3 p213 m r +
-      (coeff p132 * T_perm 3 p132 m r + (coeff p312 * T_perm 3 p312 m r +
-      (coeff p231 * T_perm 3 p231 m r + (coeff p321 * T_perm 3 p321 m r + 0))))) := rfl
-
-theorem part4b : ∀ (m : Nat) (coeff : (Fin 3 → Fin 3) → Int),
-        (∀ r : Fin m → Fin 2,
-          listSumInt basis3 (fun v => coeff v * T_perm 3 v m r) = 0) →
-        ∀ v, memPerm 3 v basis3 → invCount 3 v = m → coeff v = 0 := by
-  intro m coeff hz
-  refine fb3 _ ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro hm
-  · have e : invCount 3 p123 = 0 := by decide
-    rw [e] at hm; subst hm
-    have h := hz (fun i => i.elim0)
-    rw [expand3] at h
-    obtain ⟨e1, e2, e3, e4, e5, e6⟩ :
-      T_perm 3 p123 0 (fun i => i.elim0) = 1 ∧ T_perm 3 p213 0 (fun i => i.elim0) = 0 ∧
-      T_perm 3 p132 0 (fun i => i.elim0) = 0 ∧ T_perm 3 p312 0 (fun i => i.elim0) = 0 ∧
-      T_perm 3 p231 0 (fun i => i.elim0) = 0 ∧ T_perm 3 p321 0 (fun i => i.elim0) = 0 := by decide
-    rw [e1, e2, e3, e4, e5, e6] at h; linarith
-  · have e : invCount 3 p213 = 1 := by decide
-    rw [e] at hm; subst hm
-    have h := hz (fun _ => 0)
-    rw [expand3] at h
-    obtain ⟨e1, e2, e3, e4, e5, e6⟩ :
-      T_perm 3 p123 1 (fun _ => 0) = 0 ∧ T_perm 3 p213 1 (fun _ => 0) = 1 ∧
-      T_perm 3 p132 1 (fun _ => 0) = 0 ∧ T_perm 3 p312 1 (fun _ => 0) = 0 ∧
-      T_perm 3 p231 1 (fun _ => 0) = 0 ∧ T_perm 3 p321 1 (fun _ => 0) = 0 := by decide
-    rw [e1, e2, e3, e4, e5, e6] at h; linarith
-  · have e : invCount 3 p132 = 1 := by decide
-    rw [e] at hm; subst hm
-    have h := hz (fun _ => 1)
-    rw [expand3] at h
-    obtain ⟨e1, e2, e3, e4, e5, e6⟩ :
-      T_perm 3 p123 1 (fun _ => 1) = 0 ∧ T_perm 3 p213 1 (fun _ => 1) = 0 ∧
-      T_perm 3 p132 1 (fun _ => 1) = 1 ∧ T_perm 3 p312 1 (fun _ => 1) = 0 ∧
-      T_perm 3 p231 1 (fun _ => 1) = 0 ∧ T_perm 3 p321 1 (fun _ => 1) = 0 := by decide
-    rw [e1, e2, e3, e4, e5, e6] at h; linarith
-  · have e : invCount 3 p312 = 2 := by decide
-    rw [e] at hm; subst hm
-    have h := hz (fun _ => 0)
-    rw [expand3] at h
-    obtain ⟨e1, e2, e3, e4, e5, e6⟩ :
-      T_perm 3 p123 2 (fun _ => 0) = 0 ∧ T_perm 3 p213 2 (fun _ => 0) = 0 ∧
-      T_perm 3 p132 2 (fun _ => 0) = 0 ∧ T_perm 3 p312 2 (fun _ => 0) = 1 ∧
-      T_perm 3 p231 2 (fun _ => 0) = 0 ∧ T_perm 3 p321 2 (fun _ => 0) = 0 := by decide
-    rw [e1, e2, e3, e4, e5, e6] at h; linarith
-  · have e : invCount 3 p231 = 2 := by decide
-    rw [e] at hm; subst hm
-    have h := hz (fun _ => 1)
-    rw [expand3] at h
-    obtain ⟨e1, e2, e3, e4, e5, e6⟩ :
-      T_perm 3 p123 2 (fun _ => 1) = 0 ∧ T_perm 3 p213 2 (fun _ => 1) = 0 ∧
-      T_perm 3 p132 2 (fun _ => 1) = 0 ∧ T_perm 3 p312 2 (fun _ => 1) = 0 ∧
-      T_perm 3 p231 2 (fun _ => 1) = 1 ∧ T_perm 3 p321 2 (fun _ => 1) = 0 := by decide
-    rw [e1, e2, e3, e4, e5, e6] at h; linarith
-  · have e : invCount 3 p321 = 3 := by decide
-    rw [e] at hm; subst hm
-    have h := hz ![0, 0, 1]
-    rw [expand3] at h
-    obtain ⟨e1, e2, e3, e4, e5, e6⟩ :
-      T_perm 3 p123 3 ![0, 0, 1] = 0 ∧ T_perm 3 p213 3 ![0, 0, 1] = 0 ∧
-      T_perm 3 p132 3 ![0, 0, 1] = 0 ∧ T_perm 3 p312 3 ![0, 0, 1] = 0 ∧
-      T_perm 3 p231 3 ![0, 0, 1] = 0 ∧ T_perm 3 p321 3 ![0, 0, 1] = 1 := by decide
-    rw [e1, e2, e3, e4, e5, e6] at h; linarith
-
-theorem sol : type_of% @OMA.S_mo_313951.main := by
-  refine ⟨⟨part1a, part1b⟩, part2, part3, ?_, part4b⟩
-  exact (part3 3 basis3 cFl3 b3_nd b3_id b3_cl b3_ul b3_ur b3_as b3_monk).1
-
-end OMA.S_mo_313951.Pf
-
-theorem OMA.solution : type_of% @OMA.S_mo_313951.main := OMA.S_mo_313951.Pf.sol
+theorem OMA.solution : type_of% @OMA.S_mo_313951.main := by
+  refine ⟨⟨?_, fun _ => rootExpansion⟩, ?_, ?_, ⟨basis3Expand, basis3Independent⟩⟩
+  · intros; unfold rootVec; omega
+  · intro N u w m r
+    classical
+    rw [iter]
+    simp [deltaPerm, permTrue, ite_mul, Finset.sum_ite_eq]
+  · intro N l c hd hi hc hl hr ha hm
+    refine ⟨generic l c hd hi hc hl hr ha hm, ?_⟩
+    intro m coeff h generate v hv hvlen
+    classical
+    obtain ⟨words, hwords⟩ := generate v hv hvlen
+    have hd' := listDistinct.mp hd
+    simp only [listSum l hd', listMem, ← List.mem_toFinset] at h hv hwords
+    exact detect l.toFinset m coeff h v hv words hwords
