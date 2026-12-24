@@ -9,9 +9,10 @@ export OMA_MIRROR_GITHUB_TOKEN_FILE="$T/no-production-token"
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 # Trap interception makes this safe even if a test regresses past the failed mktemp.
-python3 - "$ROOT" <<'PYTEST' || fail 'mktemp failure did not exit before trap/fixtures'
+python3 - "$ROOT" "${1:-}" <<'PYTEST' || fail 'mktemp failure did not exit before trap/fixtures'
 import pathlib, subprocess, sys
-for name in ('test_mirror.sh', 'test_ws_cache_fetch.sh', 'test_batch_setup.sh'):
+names = ('test_mirror.sh',) if sys.argv[2] == '--artifact-only' else ('test_mirror.sh', 'test_ws_cache_fetch.sh', 'test_batch_setup.sh')
+for name in names:
     result = subprocess.run(['bash', '-c', '''
 mktemp() { return 1; }
 trap() { exit 99; }
@@ -35,6 +36,13 @@ for secret in "$FIXTURE_WRITE_SECRET" "$FIXTURE_READ_SECRET" "$FIXTURE_TOKEN" "$
   if [[ $* == *"$secret"* ]]; then echo 'git argv leaked credentials' >> "$FX/violations"; exit 99; fi
 done
 [[ $* != *" remote get-url "* ]] || exec "$REAL_GIT" "$@"
+if [[ $* == *' bundle create '* ]]; then echo "bundle-create $*" >> "$FX/calls"; fi
+if [[ $* == *' bundle unbundle '* ]]; then echo "bundle-unbundle $*" >> "$FX/calls"; fi
+if [[ ${CHECK_ARTIFACT_DISK:-0} == 1 && $* == *' bundle unbundle '* ]]; then
+  [[ $1 == -C && $2 == */verify.git && ! -e ${2%/*}/build.git ]] || {
+    echo 'artifact source clone overlaps verification import' >> "$FX/violations"; exit 99;
+  }
+fi
 if [[ ${TRUNCATE_BUNDLE:-0} == 1 && $* == *' bundle create '* ]]; then
   "$REAL_GIT" "$@" || exit
   while (( $# )); do
@@ -258,7 +266,13 @@ if upload:
     print('200', end='')
 else:
     record('download ' + name)
-    if producer:
+    streaming = arg('--output') == '-'
+    if producer and streaming:
+        check('--retry' not in args and '--fail' in args, 'stream GET cannot retry into the hash')
+        check('--write-out' not in args, 'stream hash contaminated by HTTP status')
+        check(not (pathlib.Path(arg('--dump-header')).parent / 'upload-check.bundle').exists(), 'verification download stored on disk')
+        record('stream ' + name)
+    elif producer:
         check(arg('--retry') == '2' and arg('--retry-delay') == '5', 'producer GET retry policy')
         check(arg('--retry-max-time') == arg('--max-time'), 'producer GET retry budget')
     elif name.endswith('.bundle'):
@@ -267,6 +281,10 @@ else:
     else: check(arg('--max-time') == '300', 'manifest GET limit')
     if os.environ.get('REDIRECT_READ') == name:
         # A 302 succeeds under curl --fail but yields no bundle/manifest; it must never be followed.
+        if streaming:
+            pathlib.Path(arg('--dump-header')).write_text('HTTP/2 302\r\n')
+            sys.stdout.buffer.write((p / 'store' / name).read_bytes())
+            sys.exit(0)
         pathlib.Path(arg('--output')).write_bytes(b''); sys.exit(0)
     if os.environ.get('CURL_FAIL_ONCE') == '1' and not (p / 'curl.failed').exists():
         (p / 'curl.failed').touch(); sys.exit(22)
@@ -280,6 +298,14 @@ else:
     if not src.exists():
         print('404', end=''); sys.exit(0 if producer else 22)
     if src.stat().st_size > int(arg('--max-filesize')): sys.exit(63)
+    if streaming:
+        body = src.read_bytes()
+        if os.environ.get('BAD_STREAM_HASH') == '1': body = bytes([body[0] ^ 1]) + body[1:]
+        if os.environ.get('SHORT_STREAM') == '1': body = body[:-1]
+        if os.environ.get('LONG_STREAM') == '1': body += b'!'
+        pathlib.Path(arg('--dump-header')).write_text('HTTP/2 200\r\n')
+        sys.stdout.buffer.write(body)
+        sys.exit(22 if os.environ.get('FAILED_STREAM') == '1' else 0)
     shutil.copyfile(src, arg('--output'))
     if producer:
         pathlib.Path(arg('--dump-header')).write_text('ETag: "' + hashlib.sha256(src.read_bytes()).hexdigest() + '"\r\n')
@@ -320,6 +346,12 @@ git -C "$T/seed" add -A; git -C "$T/seed" commit -qm initial
 git -C "$T/seed" tag ignore-tag
 git -C "$T/seed" branch ignore-branch
 git -C "$T/seed" push -q "$T/origin.git" main ignore-branch --tags
+python3 -I "$ROOT/tests/test_mirror_artifact.py" "$ROOT" "$T" || fail 'artifact build/publication regression'
+if [[ ${1:-} == --artifact-only ]]; then
+  (( FAILS == 0 )) || exit 1
+  echo 'test_mirror: artifact checks passed (legacy consumer suite not run)'
+  exit 0
+fi
 snapshot() {
   local state=state rc=0
   [[ ${1:-} != --base ]] || state=base-state
@@ -499,7 +531,7 @@ OMA_MIRROR_R2_READ_KEY_ID=READKEY run
 
 # Repeated failures are durable, loud at N, and reset only after a full fresh publication.
 : > "$T/calls"
-FAIL_FETCH=1 OMA_MIRROR_WARN_AFTER=2 snapshot && fail 'failed refresh accepted'
+FAIL_FETCH=1 OMA_MIRROR_WARN_AFTER=2 OMA_MIRROR_SHORT_FETCH_RETRY=0 snapshot && fail 'failed refresh accepted'
 [[ $(cat "$T/state/failures") == 2 ]] && grep -q 'ALERT:.*2 consecutive' "$T/producer.log" || fail 'failure threshold/count'
 python3 - "$T/store/manifest.json" <<'PYTEST' || fail 'manifest failure count'
 import json,sys
@@ -522,7 +554,7 @@ import json,sys
 assert json.load(open(sys.argv[1]))['failures'] == 0
 PYTEST
 : > "$T/calls"; rm -f "$T/fetch-count"
-FETCH_FAILURES=3 snapshot || fail '429 recovery'
+OMA_MIRROR_SHORT_FETCH_RETRY=0 FETCH_FAILURES=3 snapshot || fail '429 recovery'
 [[ $(grep -c '^fetch ' "$T/calls") == 4 && $(grep -c '^sleep ' "$T/calls") == 3 ]] || fail '429 retry count'
 # Across independent runs the jitter must vary, without slowing this offline test.
 waits_seen=
@@ -544,6 +576,20 @@ assert all(int(b[2]) < int(a[2]) for a,b in zip(fetches,fetches[1:])), calls
 assert sum(int(s.split()[1]) for s in (p/'calls').read_text().splitlines() if s.startswith('sleep ')) < 600
 PYTEST
 snapshot || fail 'producer recovery after fetch timeout'
+
+# Opt-in lane policy stops refusals/429s after three tries, with two short pauses.
+for failures in 2 3; do
+  : > "$T/calls"; rm -f "$T/fetch-count"
+  retry_rc=0
+  OMA_MIRROR_SHORT_FETCH_RETRY=1 FETCH_FAILURES=$failures snapshot || retry_rc=$?
+  if (( failures == 2 )); then (( retry_rc == 0 )) || fail 'short retry recovery'
+  else
+    (( retry_rc != 0 )) && grep -q 'GitHub fetch failed after 3 attempts' "$T/producer.log" || fail 'short retry failure diagnostic'
+  fi
+  [[ $(grep -c '^fetch ' "$T/calls") == 3 && $(grep -c '^sleep ' "$T/calls") == 2 ]] || fail 'short retry cap'
+  awk '/^sleep / { n++; if (n == 1 && ($2 < 5 || $2 > 6)) bad=1; if (n == 2 && ($2 < 15 || $2 > 18)) bad=1 } END { exit bad || n != 2 }' "$T/calls" || fail 'short retry pauses'
+done
+snapshot || fail 'producer recovery after short retry refusal'
 
 # A second process cannot fetch, count a failure, or publish while the state lock is held.
 cp "$T/store/manifest.json" "$T/before-lock"
@@ -1286,20 +1332,36 @@ import json, os, pathlib, re, shutil, subprocess, sys
 root, t = map(pathlib.Path, sys.argv[1:])
 s = (root / '.github/workflows/batch-pr.yml').read_text().split('  batch:\n', 1)[1].split('  setup_retry:\n', 1)[0]
 steps = {}
-for block in re.split(r'^      - ', s, flags=re.M)[1:]:
+for index, block in enumerate(re.split(r'^      - ', s, flags=re.M)[1:]):
     match = re.search(r'^        id: (\S+)', block, re.M)
-    if not match: continue
-    id = match[1]
-    condition = re.search(r'^        if: \$\{\{ (.*) \}\}', block, re.M)
+    id = match[1] if match else f'unnamed_{index}'
+    condition = re.search(r'^        if: (.*)', block, re.M)
     run = re.search(r'^        run: (.*)(?:\n|$)', block, re.M)
     script = ''
     if run:
         script = run[1]
         if script == '|':
             script = '\n'.join(line[10:] for line in block[run.end():].splitlines() if line.startswith('          ') or not line)
-    steps[id] = (condition[1] if condition else 'True', script, block)
+    steps[id] = (condition[1].removeprefix('${{ ').removesuffix(' }}') if condition else 'True', script, block)
 order = list(steps)
-assert order.index('mirror') < order.index('mirror_cache') < order.index('mirror_cache_use') < order.index('co1')
+assert "(env.OMA_MIRROR_URL == '' || steps.co3.outcome != 'failure')" in steps['ws_art'][0], 'take needs a successful checkout'
+clone_id = next(k for k in order if steps[k][2].startswith('name: Main with history,'))
+assert order.index('co1') < order.index('ws_art') < order.index('ws_left') < order.index('ws_cache') < order.index('ws_reuse') < order.index('mirror') < order.index('mirror_cache') < order.index('mirror_cache_use') < order.index(clone_id)
+assert steps['co1'][0] == 'True', 'checkout must supply main_clone.sh before artifact take'
+assert "continue-on-error: ${{ env.OMA_MIRROR_URL != '' }}" in steps['co3'][2]
+assert order[order.index('co3') + 1:order.index('co3') + 5] == ['co_mirror', 'co_cache', 'co_cache_use', 'co_ready']
+assert order.index('co_ready') < order.index('stagger') < order.index('fc') < order.index('ws_art')
+for id in ('co_mirror', 'co_cache', 'co_cache_use', 'co_ready'):
+    assert "env.OMA_MIRROR_URL != '' && steps.co3.outcome == 'failure'" in steps[id][0]
+for id in ('mirror', 'mirror_cache', 'mirror_cache_use'):
+    assert "env.OMA_MIRROR_URL != ''" in steps[id][0], id
+    assert "steps.ws_reuse.outputs.ok != '1'" in steps[id][0], id
+    assert "steps.stagger.outputs.past != '1'" in steps[id][0], id
+    assert "steps.co3.outcome != 'failure'" in steps[id][0], id
+for id in order:
+    for expression in re.findall(r'\$\{\{(.*?)\}\}', steps[id][2], re.S):
+        for dependency in re.findall(r'steps\.([\w-]+)\.', expression):
+            assert order.index(dependency) < order.index(id), (id, dependency)
 assert "env.OMA_MIRROR_URL == ''" in steps['ws_cache'][0]
 assert "steps.mirror_cache_use.outputs.stale != '1'" in steps['ws_room'][0]
 assert "steps.stagger.outputs.past != '1'" in steps['ws_room'][0]
@@ -1310,10 +1372,21 @@ for key in ('OMA_MIRROR_R2_READ_KEY_ID', 'OMA_MIRROR_R2_READ_SECRET'):
 reused = re.search(r'^          REUSED: \$\{\{ (.*) \}\}', s, re.M)[1]
 
 def evaluate(expr, values):
-    expr = re.sub(r'(?:env|steps)\.[a-zA-Z0-9_.-]+', lambda m: repr(values.get(m[0], '')), expr).replace('&&', ' and ').replace('||', ' or ')
-    return eval(expr, {'__builtins__': {}}, {})
+    expr = expr.removeprefix('${{ ').removesuffix(' }}')
+    expr = re.sub(r'(?:env|steps|vars|inputs|matrix|github|secrets)\.[a-zA-Z0-9_.-]+', lambda m: repr(values.get(m[0], '')), expr).replace('&&', ' and ').replace('||', ' or ')
+    expr = re.sub(r'!(?!=)', ' not ', expr)
+    return eval(expr.strip(), {'__builtins__': {}}, {'true': True, 'false': False,
+                'format': lambda f, *args: f.format(*args), 'startsWith': lambda a, b: a.startswith(b)})
 
-def scenario(name, mirror=True, good=True, cache=True, stale=False, damaged=False, sparse_fail=False, missing_chain=False, mirror_rc=0, mirror_ok=False):
+def enabled(expr, values, failed, cancelled):
+    # Actions adds success() unless the expression itself contains a status function. Outcomes before
+    # continue-on-error differ from conclusions: only a failure conclusion poisons later implicit guards.
+    explicit = re.search(r'\b(success|failure|cancelled|always)\(\)', expr)
+    for status, value in (('success', not failed and not cancelled), ('failure', failed), ('cancelled', cancelled), ('always', True)):
+        expr = expr.replace(status + '()', str(value))
+    return (bool(explicit) or not failed and not cancelled) and bool(evaluate(expr, values))
+
+def scenario(name, mirror=True, good=True, cache=True, stale=False, damaged=False, sparse_fail=False, missing_chain=False, mirror_rc=0, mirror_ok=False, mirror_partial=False, artifact='missing', past=False, checkout_failures=0, cancel_after_checkout=False, prior_failure=False, rejected=''):
     for path in (t / 'mnt/oma/ws', t / 'workspace'):
         shutil.rmtree(path, ignore_errors=True)
     (t / 'workspace').mkdir()
@@ -1322,55 +1395,165 @@ def scenario(name, mirror=True, good=True, cache=True, stale=False, damaged=Fals
     if not good: manifest['created_at'] = '2000-01-01T00:00:00Z'
     if missing_chain: manifest = json.loads((t / 'chain-manifest').read_text())
     (t / 'store/manifest.json').write_text(json.dumps(manifest))
-    values = {'env.OMA_MIRROR_URL': 'https://mirror.invalid' if mirror else ''}
-    visited = []; logs = []
+    values = {'env.OMA_MIRROR_URL': 'https://mirror.invalid' if mirror else '',
+              'vars.MAIN_CLONE_ARTIFACT': '0' if artifact == 'disabled' else '',
+              'steps.nolocal.outputs.nolocal': '0', 'matrix.shard': 0,
+              'github.repository': 'o/r', 'github.ref': 'refs/heads/main'}
+    visited = []; logs = []; setup = []
+    failed, cancelled = prior_failure, False
+    sources = ('mirror_boot', 'co1', 'co2', 'co3', 'co_mirror', 'co_cache', 'co_cache_use', 'co_ready', 'ws_art', 'ws_left', 'mirror', 'mirror_cache', 'mirror_cache_use', 'ws_cache', 'ws_reuse')
+    def finish(id, ok):
+        nonlocal failed, cancelled
+        values[f'steps.{id}.outcome'] = 'success' if ok else 'failure'
+        policy = re.search(r'^        continue-on-error: (.*)', steps[id][2], re.M)
+        tolerated = bool(policy and evaluate(policy[1], values))
+        values[f'steps.{id}.conclusion'] = 'success' if ok or tolerated else 'failure'
+        failed = failed or not ok and not tolerated
+        if id == 'co3' and cancel_after_checkout: cancelled = True
+    def has_checkout():
+        return (t / 'workspace/checkout-sentinel').is_file() or (t / 'workspace/tools/tool.sh').is_file()
     env = dict(os.environ, OMA_MIRROR_URL=values['env.OMA_MIRROR_URL'], NOLOCAL='1', FAIL_FETCH='1' if stale else '0', FAIL_SPARSE='1' if sparse_fail else '0', MISSING_ALL_LINKS='1' if missing_chain else '0')
-    for id in ('mirror_boot', 'mirror', 'mirror_cache', 'mirror_cache_use', 'co1'):
+    for id in order[order.index('mirror_boot'):order.index('mirror_cache_use') + 1]:
         values[f'steps.{id}.outcome'] = 'skipped'
+        values[f'steps.{id}.conclusion'] = 'skipped'
         cond, script, block = steps[id]
-        if not evaluate(cond, values): continue
+        if not enabled(cond, values, failed, cancelled): continue
+        if id not in sources:
+            # Simulate setup/actions without network, but evaluate every intervening condition and refuse
+            # checkout-dependent setup without files. The retry waits intentionally need no checkout.
+            if order.index(id) > order.index('co_ready'):
+                assert has_checkout(), (name, id, 'setup ran without a checkout')
+                setup.append(id)
+            if id == 'stagger': values['steps.stagger.outputs.past'] = '1' if past else ''
+            if id == 'ws_day': values['steps.ws_day.outputs.day'] = env['TODAY']
+            if id == 'pinned_cache': values['steps.pinned_cache.outputs.cache-hit'] = 'true'
+            finish(id, True)
+            continue
         visited.append(id)
-        if id == 'mirror_cache':
+        if id in ('co_cache', 'mirror_cache', 'ws_cache'):
             if cache:
                 (t / 'mnt/oma/ws').mkdir(parents=True, exist_ok=True)
                 shutil.copytree(t / 'cache/.git', t / 'mnt/oma/ws/.git')
                 if damaged: (t / 'mnt/oma/ws/.git/index').write_text('bad index')
-                values['steps.mirror_cache.outputs.cache-matched-key'] = env['RESTORED']
-            values[f'steps.{id}.outcome'] = 'success'
+                values[f'steps.{id}.outputs.cache-matched-key'] = env['RESTORED']
+                values[f'steps.{id}.outputs.cache-hit'] = 'true'
+            finish(id, True)
             continue
-        if id == 'co1':
-            values[f'steps.{id}.outcome'] = 'success'
-            continue  # the real GitHub action must only be reached after both misses
-        if id == 'mirror' and mirror_rc:
+        if id in ('co1', 'co2', 'co3'):
+            # A failed sparse/blob checkout can leave .git and partial files. Recovery must replace them.
+            (t / 'workspace/.git').mkdir(exist_ok=True)
+            ok = int(id[-1]) > checkout_failures
+            if ok: (t / 'workspace/checkout-sentinel').write_text('trusted checkout')
+            else: (t / 'workspace/.git/partial').write_text('incomplete checkout')
+            finish(id, ok)
+            continue  # actions/checkout supplies the artifact script before either clone source
+        if id == 'ws_art':
+            assert has_checkout() and checkout_failures < 3, 'take ran without a successful checkout action'
+            # The real take is exercised by test_main_clone.sh; simulate its outcomes and partial leftovers here.
+            if artifact == 'ok':
+                shutil.copytree(t / 'cache', t / 'mnt/oma/ws')
+                values['steps.ws_art.outputs.ok'] = '1'
+                values['steps.ws_art.outputs.restored'] = env['RESTORED']
+                if rejected:
+                    (t / 'mnt/oma/ws/rejected-remnant').write_text('partial files')
+                    if rejected == 'damaged': (t / 'mnt/oma/ws/.git/index').write_text('bad index')
+                    else: values['steps.ws_art.outputs.restored'] = 'oma-ws-v1-20000101'
+            else:
+                (t / 'mnt/oma/ws/.git').mkdir(parents=True)
+                (t / 'mnt/oma/ws/.git/partial').write_text('interrupted take')
+            finish(id, artifact not in ('failed', 'timeout'))
+            continue
+        if id in ('co_mirror', 'mirror') and mirror_rc:
             # Model a failed/killed step, including one that already emitted its success output.
-            script = ('echo ok=1 >> "$GITHUB_OUTPUT"\n' if mirror_ok else '') + f'exit {mirror_rc}'
+            prefix = script.split('bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror')[0]
+            if mirror_partial:
+                assert id == 'co_mirror'
+                # The workspace move can install .git before all sparse checkout files arrive.
+                prefix += '''mkdir -p "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/tools"
+echo incomplete > "$GITHUB_WORKSPACE/.git/mirror-partial"
+echo incomplete > "$GITHUB_WORKSPACE/tools/mirror-partial"
+'''
+            script = prefix + ('echo ok=1 >> "$GITHUB_OUTPUT"\n' if mirror_ok else '') + f'exit {mirror_rc}'
         script = script.replace('/mnt/oma', str(t / 'mnt/oma'))
+        if id in ('ws_left', 'mirror'): script = script.replace('bash .github/main_clone.sh', f'bash "{root}/.github/main_clone.sh"')
+        if id == 'ws_reuse': script = script.replace('bash tools/ws_cache_fetch.sh', f'bash "{root}/tools/ws_cache_fetch.sh"')
+        step_env = dict(env)
+        def expand(match):
+            value = evaluate(match[1], values)
+            return str(value).lower() if isinstance(value, bool) else str(value)
+        for key, value in re.findall(r'^          ([A-Z_]+): (.*)', block.split('        run:')[0], re.M):
+            value = re.sub(r'\$\{\{ (.*?) \}\}', expand, value)
+            step_env[key] = value.strip('"')
+        if id == 'mirror_boot': step_env['NOLOCAL'] = '1'  # fixture filesystem, no sudo
         output = t / 'integration-output'; output.write_text('')
-        rc = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], env={**env, 'GITHUB_OUTPUT': str(output)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        rc = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', script], env={**step_env, 'GITHUB_OUTPUT': str(output)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         logs.append((id, rc.returncode, rc.stdout))
-        values[f'steps.{id}.outcome'] = 'success' if rc.returncode == 0 else 'failure'
+        finish(id, rc.returncode == 0)
         if id == 'mirror_boot': assert rc.returncode == 0, rc.stdout
+        if id == 'ws_left': assert rc.returncode == 0 and not (t / 'mnt/oma/ws').exists(), rc.stdout
         for line in output.read_text().splitlines():
             key, value = line.split('=', 1); values[f'steps.{id}.outputs.{key}'] = value
-    want = ['mirror_boot', 'mirror'] if mirror and good and not stale and not mirror_rc else (
-        ['co1'] if not mirror else ['mirror_boot', 'mirror', 'mirror_cache'] + (['mirror_cache_use'] if cache else ['co1']))
-    if damaged or sparse_fail or stale: want += ['co1']
+    want = (['mirror_boot'] if mirror else []) + ['co1'] + (['co2'] if checkout_failures >= 1 else []) + (['co3'] if checkout_failures >= 2 else [])
+    exhausted = checkout_failures == 3
+    if exhausted and mirror and not cancelled:
+        want += ['co_mirror']
+        if not good or stale or mirror_rc or sparse_fail:
+            want += ['co_cache'] + (['co_cache_use'] if cache else [])
+        want += ['co_ready']
+    if not past and not exhausted:
+        if artifact != 'disabled': want += ['ws_art'] + ([] if artifact == 'ok' else ['ws_left'])
+        if artifact == 'ok': want += ['ws_reuse']
+        if mirror and (artifact != 'ok' or rejected):
+            want += ['mirror']
+            if not good or stale or mirror_rc:
+                want += ['mirror_cache'] + (['mirror_cache_use'] if cache else [])
+        elif not mirror and artifact != 'ok': want += ['ws_cache'] + (['ws_reuse'] if cache else [])
+    if prior_failure: want = []
     assert visited == want, (name, visited, want, logs)
-    expected_reused = '1' if (mirror and good and not stale and not mirror_rc) or values.get('steps.mirror_cache_use.outputs.ws_ok') == '1' else ''
+    expected_reused = '1' if ((values.get('steps.co_mirror.outcome') == 'success' and values.get('steps.co_mirror.outputs.ok') == '1') or values.get('steps.co_cache_use.outputs.ws_ok') == '1' or (values.get('steps.mirror.outcome') == 'success' and values.get('steps.mirror.outputs.ok') == '1') or values.get('steps.mirror_cache_use.outputs.ws_ok') == '1' or values.get('steps.ws_reuse.outputs.ok') == '1') else ''
     assert evaluate(reused, values) == expected_reused, (name, values, logs)
-    if mirror_rc:
-        assert values['steps.mirror.outcome'] == 'failure', logs
-        assert values.get('steps.mirror.outputs.ok', '') == ('1' if mirror_ok else ''), logs
-        assert 'mirror_cache' in visited, visited
+    if not exhausted and not prior_failure:
+        assert (t / 'workspace/checkout-sentinel').read_text() == 'trusted checkout'
+        assert sorted(p.name for p in (t / 'workspace').iterdir()) == ['.git', 'checkout-sentinel'], 'fallback replaced checkout'
+    if exhausted and mirror and not cancelled and not prior_failure:
+        recovered = good and not stale and not mirror_rc and not sparse_fail or cache and not stale and not damaged and not sparse_fail
+        assert failed == (not recovered), (name, values, logs)
+        assert values['steps.co3.outcome'] == 'failure' and values['steps.co3.conclusion'] == 'success'
+        assert 'ws_art' not in visited and 'ws_left' not in visited and 'mirror' not in visited and 'mirror_cache' not in visited
+        assert not (t / 'workspace/.git/partial').exists(), 'failed checkout fooled the existing-checkout guard'
+        if recovered:
+            assert (t / 'workspace/tools/tool.sh').read_text() == 'new tool\n', logs
+            assert (t / 'workspace/.github/a').is_file() and (t / 'workspace/data').is_dir()
+            if mirror_partial:
+                assert not (t / 'workspace/.git/mirror-partial').exists()
+                assert not (t / 'workspace/tools/mirror-partial').exists()
+            assert 'stagger' in setup and ('fc' in setup) == (not past)
+            assert expected_reused == '1'
+        else:
+            assert not setup and values['steps.co_ready.outcome'] == 'failure'
+        if values.get('steps.co_cache.outputs.cache-hit') == 'true':
+            assert not enabled(steps['ws_room'][0], values, failed, cancelled), 'same-day recovery cache saved again'
+    if exhausted and not mirror and not prior_failure:
+        assert failed and values['steps.co3.conclusion'] == 'failure' and not setup, (name, values)
+    if cancelled or prior_failure: assert not setup
+    if failed or cancelled:
+        assert not enabled(steps[clone_id][0], values, failed, cancelled)
+        assert not enabled(steps['work'][0], values, failed, cancelled)
+    if (artifact == 'ok' and not rejected or past) and not exhausted:
+        assert not any(c.startswith('download ') for c in (t / 'calls').read_text().splitlines()), 'mirror used despite artifact/past lane'
+    mirror_id, cache_id, use_id = ('co_mirror', 'co_cache', 'co_cache_use') if exhausted else ('mirror', 'mirror_cache', 'mirror_cache_use')
+    if mirror_rc and not prior_failure and not cancelled:
+        assert values[f'steps.{mirror_id}.outcome'] == 'failure', logs
+        assert values.get(f'steps.{mirror_id}.outputs.ok', '') == ('1' if mirror_ok else ''), logs
+        assert cache_id in visited, visited
         if not cache or damaged:
-            assert visited[-1] == 'co1', visited
+            assert not expected_reused, (visited, values)
     if sparse_fail:
-        assert values['steps.mirror_cache_use.outputs.ws_ok'] == '1', logs
+        assert values[f'steps.{use_id}.outputs.ws_ok'] == '1', logs
     if stale:
-        assert values['steps.mirror_cache_use.outputs.stale'] == '1'
-        assert values['steps.mirror_cache_use.outputs.ws_ok'] == '1'
-        assert 'steps.mirror_cache_use.outputs.ok' not in values
-        assert not list((t/'workspace').iterdir()), 'stale cache populated executable workspace'
+        assert values[f'steps.{use_id}.outputs.stale'] == '1'
+        assert values[f'steps.{use_id}.outputs.ws_ok'] == '1'
+        assert f'steps.{use_id}.outputs.ok' not in values
         assert (t/'mnt/oma/ws/.git').is_dir(), 'stale WS discarded'
         assert not any(c.startswith('clone ') for c in (t/'calls').read_text().splitlines())
     if missing_chain:
@@ -1378,9 +1561,42 @@ def scenario(name, mirror=True, good=True, cache=True, stale=False, damaged=Fals
         assert calls.count('download manifest.json') == 2, calls
         assert sum(c.startswith('download inc/') for c in calls) == 2, calls
         assert not any(c.startswith(('fetch ', 'ls-remote ', 'sleep ')) for c in calls), calls
-        assert visited[-1] == 'co1', visited
+        assert not expected_reused, (visited, values)
+    if rejected:
+        # Run the actual validator and final clone block: late rejection must try the mirror first,
+        # including its day-cache fallback, while OFF keeps exactly the original visited steps.
+        assert values['steps.ws_art.outputs.ok'] == '1' and 'steps.ws_reuse.outputs.ok' not in values
+        assert any(id == 'ws_reuse' and f'ws-cache={rejected}' in log for id, _, log in logs), logs
+        if mirror:
+            assert visited.index('ws_reuse') < visited.index('mirror')
+            assert not (t / 'mnt/oma/ws/rejected-remnant').exists(), 'rejected WS not cleaned'
+            assert bool(expected_reused) == (good or cache and not damaged), (name, values, logs)
+        else:
+            assert visited == ['co1', 'ws_art', 'ws_reuse'], visited
+            assert not expected_reused
+        clone = steps[clone_id][1].replace('${{ github.repository }}', 'o/r')
+        result = subprocess.run(['bash', '-e', '-o', 'pipefail', '-c', clone], cwd=root,
+            env={**env, 'REUSED': evaluate(reused, values), 'SHARD': '0', 'STEP': '60'},
+            capture_output=True, text=True)
+        assert result.returncode == 0, (name, result.stdout, result.stderr)
+        calls = (t / 'calls').read_text().splitlines()
+        assert ('github-clone' in calls) == (not expected_reused), (name, calls)
+        if not expected_reused:
+            if mirror: assert calls.index('download manifest.json') < calls.index('github-clone'), calls
+            else: assert not any(c.startswith('download ') for c in calls), calls
+            visited.append('github-clone')
     print('workflow:', name, '->', ', '.join(visited))
 scenario('mirror success')
+scenario('artifact first with mirror configured', artifact='ok')
+for rejected in ('damaged', 'unusable'):
+    scenario(f'artifact rejected late ({rejected}), mirror success', artifact='ok', rejected=rejected)
+    scenario(f'artifact rejected late ({rejected}), mirror fails, day cache hit', artifact='ok', rejected=rejected, good=False)
+    scenario(f'artifact rejected late ({rejected}), mirror fails, cache miss, GitHub', artifact='ok', rejected=rejected, good=False, cache=False)
+    scenario(f'OFF artifact rejected late ({rejected}), GitHub', artifact='ok', rejected=rejected, mirror=False)
+scenario('artifact failed, mirror success', artifact='failed')
+scenario('artifact timed out, mirror success', artifact='timeout')
+scenario('artifact disabled, mirror success', artifact='disabled')
+scenario('past lane skips all clone sources', past=True)
 scenario('mirror failed before output, GitHub', cache=False, mirror_rc=1)
 scenario('mirror failed after ok=1, GitHub', cache=False, mirror_rc=1, mirror_ok=True)
 scenario('mirror timed out after ok=1, GitHub', cache=False, mirror_rc=124, mirror_ok=True)
@@ -1392,8 +1608,27 @@ scenario('mirror stale, cache miss, GitHub', good=False, cache=False)
 scenario('chain 404 twice, cache miss, GitHub', good=False, cache=False, missing_chain=True)
 scenario('cache fetch unavailable, keep stale', good=False, stale=True)
 scenario('damaged cache, GitHub', good=False, damaged=True)
-scenario('bootstrap unavailable, preserve usable WS', good=False, sparse_fail=True)
+scenario('existing checkout needs no cache blob hydration', good=False, sparse_fail=True)
 scenario('unset rollback', mirror=False)
+scenario('unset with artifact', mirror=False, artifact='ok')
+scenario('unset cache miss, GitHub', mirror=False, cache=False)
+scenario('ON second checkout succeeds, artifact first', checkout_failures=1, artifact='ok')
+scenario('ON third checkout succeeds, artifact first', checkout_failures=2, artifact='ok')
+scenario('ON all checkouts fail, mirror supplies checkout and WS', checkout_failures=3)
+scenario('ON all checkouts fail, artifact disabled, mirror supplies checkout', checkout_failures=3, artifact='disabled')
+scenario('ON all checkouts fail, mirror fails, cache supplies checkout and WS', checkout_failures=3, good=False)
+scenario('ON all checkouts fail, mirror and cache miss, fail before setup', checkout_failures=3, good=False, cache=False)
+scenario('ON all checkouts fail, cache damaged, fail before setup', checkout_failures=3, good=False, damaged=True)
+scenario('ON all checkouts fail, stale cache has WS but no checkout', checkout_failures=3, good=False, stale=True)
+scenario('ON all checkouts fail, cache sparse checkout fails', checkout_failures=3, good=False, sparse_fail=True)
+scenario('ON all checkouts fail, mirror times out after ok, cache recovers', checkout_failures=3, mirror_rc=124, mirror_ok=True)
+scenario('ON all checkouts fail, mirror times out mid-install, cache replaces partial checkout', checkout_failures=3, mirror_rc=124, mirror_partial=True)
+scenario('ON all checkouts fail, cancelled job does not recover', checkout_failures=3, cancel_after_checkout=True)
+scenario('ON prior failure does not start checkout or recovery', prior_failure=True)
+scenario('OFF second checkout succeeds', mirror=False, checkout_failures=1, artifact='ok')
+scenario('OFF third checkout succeeds', mirror=False, checkout_failures=2, artifact='ok')
+scenario('OFF all checkouts fail, third attempt fails the job', mirror=False, checkout_failures=3)
+scenario('OFF all checkouts fail with artifact disabled', mirror=False, checkout_failures=3, artifact='disabled')
 # Embedded code is exactly the locally tested tools, so no stale/mutable downloaded bootstrap is involved.
 for name in ('ws_mirror_fetch.sh', 'ws_cache_fetch.sh', 'mirror_manifest.py'):
     assert (t / 'runtime/oma-bootstrap' / name).read_bytes() == (root / 'tools' / name).read_bytes()

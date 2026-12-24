@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Embed trusted bootstrap tools before checkout. Run after changing a helper or manifest reader; --check in tests."""
+"""Embed trusted tools, checkout recovery, and artifact fallback; --check in tests."""
 from pathlib import Path
 import re
 import sys
@@ -37,9 +37,11 @@ for name in ('ws_mirror_fetch.sh', 'ws_cache_fetch.sh', 'batch_lib.sh', 'mirror_
     block += f'          cat > "$RUNNER_TEMP/oma-bootstrap/{name}" <<\'OMA_BOOTSTRAP_EOF\'\n'
     block += ''.join(('          ' + line if line else '') + '\n' for line in helper(name).splitlines())
     block += '          OMA_BOOTSTRAP_EOF\n'
-block += '''      - name: Main from the mirror
+fallback_guard = "env.OMA_MIRROR_URL != '' && steps.co3.outcome != 'failure' && steps.stagger.outputs.past != '1' && steps.ws_reuse.outputs.ok != '1'"
+recovery_guard = "env.OMA_MIRROR_URL != '' && steps.co3.outcome == 'failure'"
+fallback = '''      - name: Main from the mirror
         id: mirror
-        if: ${{ env.OMA_MIRROR_URL != '' }}
+        if: ${{ FALLBACK_GUARD }}
         continue-on-error: true
         timeout-minutes: 25
         env:
@@ -49,7 +51,7 @@ block += '''      - name: Main from the mirror
         run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror
       - uses: actions/cache/restore@v4
         id: mirror_cache
-        if: ${{ env.OMA_MIRROR_URL != '' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') }}
+        if: ${{ FALLBACK_GUARD && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') }}
         continue-on-error: true
         timeout-minutes: 10
         with:
@@ -58,7 +60,7 @@ block += '''      - name: Main from the mirror
           restore-keys: oma-ws-v1-
       - name: Main from the fallback cache
         id: mirror_cache_use
-        if: ${{ env.OMA_MIRROR_URL != '' && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache.outputs.cache-matched-key != '' }}
+        if: ${{ FALLBACK_GUARD && (steps.mirror.outcome != 'success' || steps.mirror.outputs.ok != '1') && steps.mirror_cache.outputs.cache-matched-key != '' }}
         continue-on-error: true
         timeout-minutes: 25
         env:
@@ -67,11 +69,46 @@ block += '''      - name: Main from the mirror
           TODAY: ${{ steps.mirror_boot.outputs.day }}
           WS_FETCH_BUDGET: "200"
         run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" cache
-'''
+'''.replace('FALLBACK_GUARD', fallback_guard)
+# Recover before any step needs checkout files. Reuse the same mirror/cache policy, but an exhausted checkout
+# cannot take artifacts, check lane counts, or load pinned-build metadata yet. All four steps are OFF-inert.
+recovery = fallback.replace(fallback_guard, recovery_guard)
+for old, new in (('mirror_cache_use', 'co_cache_use'), ('mirror_cache', 'co_cache'), ('mirror', 'co_mirror')):
+    recovery = recovery.replace(f'id: {old}\n', f'id: {new}\n').replace(f'steps.{old}.', f'steps.{new}.')
+recovery = recovery.replace('name: Main from', 'name: Recover checkout from')
+recovery = recovery.replace('        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror\n', '''        run: |
+          # A failed checkout can leave .git and partial files; none is a successful trusted checkout.
+          shopt -s dotglob nullglob
+          rm -rf -- "${GITHUB_WORKSPACE:?}/"*
+          bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror
+''')
+recovery = recovery.replace('        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" cache\n', '''        run: |
+          # A failed mirror can leave .git before the sparse checkout files finish moving.
+          shopt -s dotglob nullglob
+          rm -rf -- "${GITHUB_WORKSPACE:?}/"*
+          bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" cache
+''')
+recovery += '''      - name: Require a recovered checkout
+        id: co_ready
+        if: ${{ RECOVERY_GUARD }}
+        env:
+          READY: ${{ (steps.co_mirror.outcome == 'success' && steps.co_mirror.outputs.ok == '1') || (steps.co_cache_use.outcome == 'success' && steps.co_cache_use.outputs.ok == '1') }}
+        run: |
+          [[ $READY == true ]] || { echo "::error title=batch-pr::checkout retries and mirror/cache checkout recovery failed"; exit 1; }
+'''.replace('RECOVERY_GUARD', recovery_guard)
+# Validation can reject an artifact after take reported success. Clear its WS before installing another source.
+fallback = fallback.replace('        run: bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror\n', '''        run: |
+          bash .github/main_clone.sh clean
+          bash "$RUNNER_TEMP/oma-bootstrap/ws_mirror_fetch.sh" mirror
+''')
 text = yaml.read_text()
-a, rest = text.split(start, 1)
-_, b = rest.split(end, 1)
-updated = a + start + block + end + b
+updated = text
+for begin, finish, body in ((start, end, block), (
+        '      # BEGIN checkout recovery (tools/mirror_workflow.py)\n', '      # END checkout recovery\n', recovery), (
+        '      # BEGIN mirror fallback (tools/mirror_workflow.py)\n', '      # END mirror fallback\n', fallback)):
+    a, rest = updated.split(begin, 1)
+    _, b = rest.split(finish, 1)
+    updated = a + begin + body + finish + b
 if '--check' in sys.argv:
     if text != updated:
         sys.exit('mirror bootstrap is out of date: run python3 tools/mirror_workflow.py')
