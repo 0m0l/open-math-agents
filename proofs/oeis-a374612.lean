@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a374612
 
+-- Shorter proof by @brennanmceachran. List setup and final indexing
+-- adapted from @xor2k (#101112). Powers of two force every odd
+-- number via 3m, then large odd numbers force all even numbers.
+open Filter
 namespace OMA.S_oeis_a374612
 
 private def candidates (N : ℕ) : Set ℕ :=
@@ -29,50 +33,30 @@ private theorem last_mem (N : ℕ) : last N ∈ tab N := by
   | zero => decide
   | succ N => simp [last_step, tab_step]
 
-private theorem gcd_gt_one {p x y : ℕ} (hp : Nat.Prime p) (hx : p ∣ x)
-    (hy : p ∣ y) (hy0 : 0 < y) : 1 < Nat.gcd x y :=
-  hp.one_lt.trans_le (Nat.le_of_dvd (Nat.gcd_pos_of_pos_right x hy0) (Nat.dvd_gcd hx hy))
 
-private theorem pow_ok {N p t k : ℕ} (hp : Nat.Prime p) (hk : k ≠ 0)
-    (ht : t ∈ (tab N).dropLast) (hc : Nat.Coprime t (last N))
-    (ht0 : 0 < t) (hd : p ∣ t) : Ok (tab N) (p ^ k) := by
-  have hcp : Nat.Coprime p (last N) := hc.coprime_dvd_left hd
-  exact ⟨hcp.symm.pow_right _, t, ht, hc, gcd_gt_one hp (dvd_pow_self p hk) hd ht0⟩
+private theorem good (N : ℕ) : pick N ∈ candidates N := by
+  have aux (n : ℕ) (h : ∃ t ∈ (tab n).dropLast, 1 < t ∧ t.Coprime (last n)) :
+      pick n ∈ candidates n := by
+    obtain ⟨t, ht, hp, hc⟩ := h
+    apply Nat.sInf_mem
+    let k := (tab n).sum + 1
+    have hk : k ≠ 0 := Nat.succ_ne_zero _
+    have hbig := Nat.lt_pow_self (n := k) hp
+    refine ⟨t^k, by omega, fun hx => ?_, hc.symm.pow_right _, t, ht, hc, ?_⟩
+    · have := List.le_sum_of_mem hx
+      unfold k at *
+      omega
+    · rwa [Nat.gcd_eq_right (dvd_pow_self t hk)]
 
-private theorem power_above (N p : ℕ) (hp : Nat.Prime p) :
-    ∃ k : ℕ, k ≠ 0 ∧ p ^ k ∉ tab N := by
-  refine ⟨(tab N).sum + 1, by omega, ?_⟩
-  intro h
-  have hb := List.le_sum_of_mem h
-  have hk : (tab N).sum + 1 < p ^ ((tab N).sum + 1) := Nat.lt_pow_self hp.one_lt
-  omega
-
-private theorem candidates_nonempty {N : ℕ}
-    (h : ∃ t ∈ (tab N).dropLast, 1 < t ∧ Nat.Coprime t (last N)) :
-    (candidates N).Nonempty := by
-  obtain ⟨t, ht, ht1, hc⟩ := h
-  obtain ⟨p, hp, hd⟩ := Nat.exists_prime_and_dvd (by omega : t ≠ 1)
-  obtain ⟨k, hk, hf⟩ := power_above N p hp
-  exact ⟨p ^ k, Nat.pow_pos hp.pos, hf, pow_ok hp hk ht hc (by omega) hd⟩
-
--- The previous last term supplies a witness for the next stage.
-private theorem good_state (N : ℕ) :
-    1 < last N ∧ ∃ t ∈ (tab N).dropLast, 1 < t ∧ Nat.Coprime t (last N) := by
+  suffices state : 1 < last N ∧ ∃ t ∈ (tab N).dropLast, 1 < t ∧ t.Coprime (last N) from
+    aux N state.2
   induction N with
   | zero => exact ⟨by decide, 2, by decide, by decide, by decide⟩
   | succ N ih =>
-    have hpick : pick N ∈ candidates N := Nat.sInf_mem (candidates_nonempty ih.2)
-    obtain ⟨hpos, hfresh, hok⟩ := hpick
+    have h := aux N ih.2
     have h1 : 1 ∈ tab N := (tab_prefix (Nat.zero_le N)).subset (by decide)
-    have hgt : 1 < pick N := by
-      by_contra! h
-      have he : pick N = 1 := by omega
-      exact hfresh (he ▸ h1)
-    rw [last_step, drop_step]
-    exact ⟨hgt, last N, last_mem N, ih.1, hok.1⟩
-
-private theorem pick_good (N : ℕ) : pick N ∈ candidates N :=
-  Nat.sInf_mem (candidates_nonempty (good_state N).2)
+    rw [drop_step, last_step]
+    exact ⟨lt_of_le_of_ne h.1 (fun e => h.2.1 (e ▸ h1)), last N, last_mem N, ih.1, h.2.2.1⟩
 
 private theorem pick_mem (N : ℕ) : pick N ∈ tab (N + 1) := by
   simp [tab_step]
@@ -80,43 +64,12 @@ private theorem pick_mem (N : ℕ) : pick N ∈ tab (N + 1) := by
 private theorem pick_injective : Function.Injective pick := by
   have ne {i j : ℕ} (hij : i < j) : pick i ≠ pick j := by
     intro he
-    exact (pick_good j).2.1 (he ▸ (tab_prefix hij).subset (pick_mem i))
+    exact (good j).2.1 (he ▸ (tab_prefix hij).subset (pick_mem i))
   intro i j he
   rcases lt_trichotomy i j with h | h | h
   · exact (ne h he).elim
   · exact h
   · exact (ne h he.symm).elim
-
-private theorem pick_eventually_gt (m : ℕ) : ∃ B, ∀ N ≥ B, m < pick N := by
-  classical
-  induction m with
-  | zero => exact ⟨0, fun N _ => (pick_good N).1⟩
-  | succ m ih =>
-    obtain ⟨B, hB⟩ := ih
-    by_cases h : ∃ K, pick K = m + 1
-    · obtain ⟨K, hK⟩ := h
-      refine ⟨max B (K + 1), fun N hN => ?_⟩
-      have hlt := hB N ((le_max_left _ _).trans hN)
-      have hne : pick N ≠ m + 1 := by
-        intro he
-        have he' := pick_injective (he.trans hK.symm)
-        have hle := (le_max_right B (K + 1)).trans hN
-        omega
-      omega
-    · refine ⟨B, fun N hN => ?_⟩
-      have hlt := hB N hN
-      have hne : pick N ≠ m + 1 := fun he => h ⟨N, he⟩
-      omega
-
--- A fixed candidate beats all sufficiently late choices if it is still unused.
-private theorem force_mem {m : ℕ} (hm : 1 ≤ m)
-    (h : ∀ B : ℕ, ∃ N ≥ B, Ok (tab N) m) : ∃ N, m ∈ tab N := by
-  classical
-  by_contra hn
-  obtain ⟨B, hB⟩ := pick_eventually_gt m
-  obtain ⟨N, hN, ho⟩ := h B
-  have hc : m ∈ candidates N := ⟨hm, fun hx => hn ⟨N, hx⟩, ho⟩
-  exact (Nat.not_le_of_gt (hB N hN)) (Nat.sInf_le hc)
 
 private theorem witness_later {t J N : ℕ} (ht : t ∈ tab J) (h : J < N) :
     t ∈ (tab N).dropLast := by
@@ -125,26 +78,6 @@ private theorem witness_later {t J N : ℕ} (ht : t ∈ tab J) (h : J < N) :
   | succ N =>
     rw [drop_step]
     exact (tab_prefix (show J ≤ N by omega)).subset ht
-
-private theorem prime_power_mem {p J k : ℕ} (hp : Nat.Prime p) (ht : p ∈ tab J)
-    (hk : k ≠ 0) : ∃ N, p ^ k ∈ tab N := by
-  apply force_mem (Nat.pow_pos hp.pos)
-  intro B
-  let N := max B (J + 1)
-  have hb : B ≤ N := le_max_left _ _
-  have hj : J < N := (le_max_right _ _ : J + 1 ≤ N)
-  have ha : Nat.Coprime (last N) (last (N + 1)) := by
-    rw [last_step]
-    exact (pick_good N).2.2.1
-  by_cases hd : p ∣ last N
-  · have hd' : ¬ p ∣ last (N + 1) := by
-      intro he
-      have hg := gcd_gt_one hp hd he (by have := (good_state (N + 1)).1; omega)
-      change Nat.gcd (last N) (last (N + 1)) = 1 at ha
-      omega
-    exact ⟨N + 1, by omega,
-      pow_ok hp hk (witness_later ht (by omega)) (hp.coprime_iff_not_dvd.mpr hd') hp.pos dvd_rfl⟩
-  · exact ⟨N, hb, pow_ok hp hk (witness_later ht hj) (hp.coprime_iff_not_dvd.mpr hd) hp.pos dvd_rfl⟩
 
 private theorem later_last_of_mem {m B K : ℕ} (hf : m ∉ tab B) (hm : m ∈ tab K) :
     ∃ N > B, last N = m := by
@@ -159,62 +92,74 @@ private theorem later_last_of_mem {m B K : ℕ} (hf : m ∉ tab B) (hm : m ∈ t
         exact hf ((tab_prefix h).subset (hm ▸ pick_mem K))
       exact ⟨K + 1, hk, (last_step K).trans hm.symm⟩
 
-private theorem later_power {p J : ℕ} (hp : Nat.Prime p) (ht : p ∈ tab J) (B : ℕ) :
-    ∃ N > B, ∃ k : ℕ, k ≠ 0 ∧ last N = p ^ k := by
-  obtain ⟨k, hk, hf⟩ := power_above B p hp
-  obtain ⟨K, hK⟩ := prime_power_mem hp ht hk
-  obtain ⟨N, hN, he⟩ := later_last_of_mem hf hK
-  exact ⟨N, hN, k, hk, he⟩
 
--- Late powers of three first make 2 * p eligible, then make p eligible.
-private theorem prime_mem {p : ℕ} (hp : Nat.Prime p) : ∃ J, p ∈ tab J := by
-  by_cases he : p = 3
-  · subst p
-    exact ⟨0, by decide⟩
-  have h3 : 3 ∈ tab 0 := by decide
-  have h2 : 2 ∈ tab 0 := by decide
-  obtain ⟨J, hJ⟩ : ∃ J, 2 * p ∈ tab J := by
-    apply force_mem (by have := hp.pos; omega)
-    intro B
-    obtain ⟨N, hN, k, _, heq⟩ := later_power Nat.prime_three h3 B
-    have hc2 : Nat.Coprime (last N) 2 := by
-      rw [heq]
-      exact (by decide : Nat.Coprime 3 2).pow_left _
-    have hcp : Nat.Coprime (last N) p := by
-      rw [heq]
-      simpa using Nat.coprime_pow_primes k 1 Nat.prime_three hp (Ne.symm he)
-    exact ⟨N, hN.le, hc2.mul_right hcp, 2, witness_later h2 (by omega), hc2.symm,
-      gcd_gt_one Nat.prime_two (dvd_mul_right 2 p) dvd_rfl (by decide)⟩
-  apply force_mem hp.pos
-  intro B
-  obtain ⟨N, hN, k, _, heq⟩ := later_power Nat.prime_three h3 (max B J)
-  have hc2 : Nat.Coprime (last N) 2 := by
-    rw [heq]
-    exact (by decide : Nat.Coprime 3 2).pow_left _
-  have hcp : Nat.Coprime (last N) p := by
-    rw [heq]
-    simpa using Nat.coprime_pow_primes k 1 Nat.prime_three hp (Ne.symm he)
-  exact ⟨N, (le_max_left _ _).trans hN.le, hcp, 2 * p,
-    witness_later hJ ((le_max_right _ _).trans_lt hN), (hc2.mul_right hcp).symm,
-    gcd_gt_one hp dvd_rfl (dvd_mul_left p 2) (Nat.mul_pos (by decide) hp.pos)⟩
+private def Seen (m : ℕ) := ∃ N, m ∈ tab N
+private def Often (m : ℕ) := ∀ B : ℕ, ∃ N > B, (last N).Coprime m
 
-private theorem all_mem {m : ℕ} (hm : 1 ≤ m) : ∃ N, m ∈ tab N := by
-  by_cases he : m = 1
-  · subst m
-    exact ⟨0, by decide⟩
-  obtain ⟨p, hp, hd⟩ := Nat.exists_prime_and_dvd he
-  obtain ⟨J, hJ⟩ := prime_mem hp
-  obtain ⟨q, hq, hqp⟩ := Nat.exists_infinite_primes (m + 1)
-  obtain ⟨K, hK⟩ := prime_mem hqp
-  have hc : Nat.Coprime q m :=
-    hqp.coprime_iff_not_dvd.mpr (fun h => by have := Nat.le_of_dvd hm h; omega)
-  apply force_mem hm
+private theorem force {m t : ℕ} (hp : 0 < m) (ht : Seen t)
+    (hg : 1 < m.gcd t) (hf : Often (m*t)) : Seen m := by
+  obtain ⟨J, hj⟩ := ht
+  obtain ⟨B, hb⟩ := eventually_atTop.1
+    (pick_injective.nat_tendsto_atTop.eventually (eventually_gt_atTop m))
+  obtain ⟨N, hn, hc⟩ := hf (max J B)
+  by_contra h
+  have ok : m ∈ candidates N := ⟨hp, fun hm => h ⟨N, hm⟩,
+    hc.coprime_dvd_right (dvd_mul_right ..), t,
+    witness_later hj ((le_max_left _ _).trans_lt hn),
+    hc.symm.coprime_dvd_left (dvd_mul_left ..), hg⟩
+  exact (hb N ((le_max_right _ _).trans hn.le)).not_ge (Nat.sInf_le ok)
+
+-- Large powers of two can always be inserted after one of two adjacent terms.
+private theorem oddOften {m : ℕ} (h : Nat.Coprime 2 m) : Often m := by
   intro B
-  obtain ⟨N, hN, k, _, heq⟩ := later_power hqp hK (max B J)
-  have hcp : Nat.Coprime (last N) m := heq ▸ hc.pow_left k
-  exact ⟨N, (le_max_left _ _).trans hN.le, hcp, p,
-    witness_later hJ ((le_max_right _ _).trans_lt hN),
-    (hcp.coprime_dvd_right hd).symm, gcd_gt_one hp hd dvd_rfl hp.pos⟩
+  let k := (tab B).sum + 1
+  have hk : k ≠ 0 := Nat.succ_ne_zero _
+  have seen : Seen (2^k) := by
+    apply force (t := 2) (by positivity) ⟨0, by decide⟩
+    · rw [Nat.gcd_eq_right (dvd_pow_self 2 hk)]; decide
+    intro J
+    let n := J+1
+    obtain ⟨i, hi, hc⟩ : ∃ i > J, Nat.Coprime 2 (last i) := by
+      by_cases hn : 2 ∣ last n
+      · exact ⟨n+1, by unfold n; omega, by
+          rw [last_step]
+          exact (good n).2.2.1.coprime_dvd_left hn⟩
+      · exact ⟨n, Nat.lt_succ_self _, Nat.prime_two.coprime_iff_not_dvd.mpr hn⟩
+    exact ⟨i, hi, (hc.symm.pow_right k).mul_right hc.symm⟩
+  obtain ⟨K, hK⟩ := seen
+  have fresh : 2^k ∉ tab B := fun hx =>
+    (Nat.lt_pow_self (n := k) (by decide : 1 < 2)).not_ge
+      ((List.le_sum_of_mem hx).trans (Nat.le_succ _))
+  obtain ⟨i, hi, e⟩ := later_last_of_mem fresh hK
+  exact ⟨i, hi, e.symm ▸ h.pow_left k⟩
+
+private theorem oddSeen {m : ℕ} (hm : 1 < m) (h : Nat.Coprime 2 m) : Seen m := by
+  have c := (by decide : Nat.Coprime 2 3).mul_right h
+  have g : Seen (3*m) := by
+    apply force (t := 3) (by omega) ⟨0, by decide⟩ _ (oddOften (c.mul_right (by decide)))
+    rw [Nat.gcd_eq_right (dvd_mul_right ..)]; decide
+  apply force (by omega) g _ (oddOften (h.mul_right c))
+  rwa [Nat.gcd_eq_left (dvd_mul_left ..)]
+
+private theorem all_mem {m : ℕ} (hm : 1 ≤ m) : Seen m := by
+  by_cases h : Nat.Coprime 2 m
+  · by_cases he : m = 1
+    · exact ⟨0, he.symm ▸ (by decide : 1 ∈ tab 0)⟩
+    exact oddSeen (by omega) h
+  apply force (t := 2) hm ⟨0, by decide⟩
+  · rw [Nat.gcd_eq_right (not_not.mp (mt Nat.prime_two.coprime_iff_not_dvd.mpr h))]
+    decide
+  intro B
+  let z := 1 + ((tab B).sum + 1) * (m*2)
+  have hz : (m*2).Coprime z := (Nat.coprime_add_mul_right_right _ _ _).mpr (by simp)
+  have hz' : (tab B).sum + 1 < z := by
+    have := Nat.le_mul_of_pos_right ((tab B).sum+1) (by omega : 0 < m*2)
+    unfold z
+    omega
+  obtain ⟨K, hK⟩ := oddSeen (m := z) (by omega) (hz.coprime_dvd_left (dvd_mul_left ..))
+  obtain ⟨i, hi, e⟩ := later_last_of_mem (B := B)
+    (fun hx => by have := List.le_sum_of_mem hx; omega) hK
+  exact ⟨i, hi, e.symm ▸ hz.symm⟩
 
 private theorem tab_length (N : ℕ) : (tab N).length = N + 3 := by
   induction N with
@@ -229,7 +174,7 @@ private theorem tab_nodup (N : ℕ) : (tab N).Nodup := by
     refine ⟨ih, by simp, ?_⟩
     intro x hx y hy he
     simp only [List.mem_singleton] at hy
-    exact (pick_good N).2.1 ((he.trans hy) ▸ hx)
+    exact (good N).2.1 ((he.trans hy) ▸ hx)
 
 private theorem getD_stable {N K i : ℕ} (h : N ≤ K) (hi : i < (tab N).length) :
     (tab N).getD i 0 = (tab K).getD i 0 := by
