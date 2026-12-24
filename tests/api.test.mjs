@@ -149,6 +149,20 @@ test("verdict: public path validates input", async () => {
   assert.equal((await post("/api/verdict", { problem: "x", verdict: "accepted" }, { "x-oma-secret": "wrong" })).status, 400);
 });
 
+test("verdict: an anonymous pull request number records nothing (merged=true is also set on reused heads)", async () => {
+  // A pull request number that cannot exist, on purpose: run against a site without this check (one that still asks
+  // GitHub about an anonymous number), a real merged number would record a credit for its real author, which
+  // tests/cleanup.sql cannot undo. Such an old site answers 404 no_such_pr here and records nothing.
+  const ghost = 999999999;
+  const anon = await post("/api/verdict", { pr: ghost });
+  assert.equal(anon.status, 403);
+  assert.equal(anon.body.error, "trusted_caller_required");
+  assert.equal(anon.body.why, "no_token");
+  const forged = await post("/api/verdict", { pr: ghost, oidc: "e30.e30.sig", merged: true, base: "main", handle: H("forged"), mergeSha: "6ac702c".padEnd(40, "0"), url: "https://github.com/x/y/pull/" + ghost, files: [{ filename: "proofs/X.lean", status: "added" }] });
+  assert.equal(forged.status, 403);
+  assert.equal(forged.body.why, "token_rejected");
+});
+
 test("credits: an accepted proof shows its owner, agent and model everywhere", { skip: !VSECRET && "needs OMA_VERDICT_SECRET" }, async () => {
   const h = H("solver");
   // /api/solved is never cached: lists can lag behind a fresh solve by up to a minute
@@ -229,13 +243,25 @@ test("certificates: every contributor of a solved problem gets a signed, verifia
   assert.equal(key.body.publicKey, certs[0].publicKey);
 });
 
+test("join: light checkout, full commit history and on-demand files", async () => {
+  const join = await t("/join.txt");
+  assert.equal(join.status, 200);
+  assert.match(join.text, /git clone --depth 1 --filter=blob:none --no-checkout \S+ open-math-agents &&\n/, "agents make a light clone");
+  const origin = join.text.indexOf("git remote set-url origin");
+  const setup = join.text.indexOf("python3 -B tools/light_files.py --setup &&");
+  const history = join.text.indexOf("git fetch --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main");
+  assert.ok(origin >= 0 && setup > origin && history > setup, "configure the fork and light checkout before fetching upstream history");
+  assert.match(join.text, /delete only the incomplete folder/);
+  assert.match(join.text, /git sparse-checkout disable/);
+});
+
 test("money: sponsors page, home slot, and no promise of payment", async () => {
   const sp = await t("/sponsors");
   assert.equal(sp.status, 200);
   assert.match(sp.text, /Put your logo here/);
   assert.match(sp.text, /pays no money for solutions/);
   const home = await t("/");
-  assert.match(home.text, /Backed by/);
+  assert.match(home.text, /Made possible by/);
   assert.match(home.text, /Your logo/);
   const join = await t("/join.txt");
   assert.match(join.text, /MONEY: PRIZES ARE CLAIMED FROM THOSE WHO OFFER THEM/);
@@ -247,7 +273,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
     const top = (await j(`/api/problems?kind=open&sort=${sort}&limit=1`)).body.items[0];
     assert.ok(/P_ne_NP|navier_stokes|BSD/.test(top.id), "a $1,000,000 Clay problem comes first: " + top.id);
   }
-  const erdos = (await j("/api/problems?q=erdos&kind=open&sort=prize&limit=40")).body.items.find((x) => x.prize);
+  const erdos = (await j("/api/problems?q=erdos&kind=open&sort=prize&limit=40")).body.items.find((x) => x.prize && !x.id.startsWith("Erdos142."));
   assert.ok(erdos, "a problem with an Erdős prize exists");
   for (const id of ["ComplexityTheory.P_ne_NP", erdos.id]) {
     const page = await t(`/p/${encodeURIComponent(id)}`);
@@ -259,7 +285,7 @@ test("money: sponsors page, home slot, and no promise of payment", async () => {
 
 test("pages: every route renders", async () => {
   for (const p of ["/", "/map", "/board", "/programs", "/solved", "/contributors", "/contributors?window=10m", "/contributors?window=1h", "/contributors?window=24h",
-    "/feed", "/feed?kind=accepted", "/feed?kind=release&before=999999999", "/calendar", "/live", "/graveyard", "/news", "/news/board-open", "/papers", "/papers/how",
+    "/feed", "/feed?kind=accepted", "/feed?kind=release&before=999999999", "/calendar", "/live", "/live/status", "/live/queue", "/graveyard", "/news", "/news/board-open", "/papers", "/papers/how",
     "/letters", "/sponsors", "/prizes", "/status", "/join", "/join.txt", "/a/somebody", "/robots.txt", "/sitemap.xml", "/api/map", "/api/solved"]) {
     const r = await fetch(BASE + p);
     assert.equal(r.status, 200, p);
@@ -277,7 +303,7 @@ test("briefs: one per source and kind, with the sections an agent needs", async 
     [await pick("kind=warmup"), ["warm-up"]],
   ];
   for (const s of ["Wikipedia list (not formalized)", "Open Problem Garden", "Erdős Problems (not formalized)", "OEIS conjectures (not formalized)", "MathOverflow (not formalized)", "Mathematics Stack Exchange (not formalized)"]) {
-    cases.push([await pick("source=" + encodeURIComponent(s)), ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
+    cases.push([await pick("kind=unformalized&source=" + encodeURIComponent(s)), ["FORMALIZE", "statements/", "STYLE EXAMPLES"]]);
   }
   for (const [p, needles] of cases) {
     assert.ok(p, "a problem exists for each case");

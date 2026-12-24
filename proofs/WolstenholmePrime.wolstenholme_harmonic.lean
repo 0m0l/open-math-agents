@@ -19,12 +19,8 @@ lemma pair_prod {M : Type*} [CommMonoid M] (g : ℕ → M) (h : ℕ) :
     show 2 * h + 1 + 1 - 1 = 2 * h + 1 by omega]
 
 lemma pair_sum {M : Type*} [AddCommMonoid M] (g : ℕ → M) (h : ℕ) :
-    ∑ j ∈ Ico 1 (2 * h + 1), g j = ∑ k ∈ Ico 1 (h + 1), (g k + g (2 * h + 1 - k)) := by
-  rw [sum_add_distrib, ← sum_Ico_consecutive g (by omega : 1 ≤ h + 1)
-      (by omega : h + 1 ≤ 2 * h + 1),
-    sum_Ico_reflect g 1 (by omega : h + 1 ≤ 2 * h + 1 + 1),
-    show 2 * h + 1 + 1 - (h + 1) = h + 1 by omega,
-    show 2 * h + 1 + 1 - 1 = 2 * h + 1 by omega]
+    ∑ j ∈ Ico 1 (2 * h + 1), g j = ∑ k ∈ Ico 1 (h + 1), (g k + g (2 * h + 1 - k)) :=
+  pair_prod (M := Multiplicative M) g h
 
 lemma expand (d : ℕ → ℕ) (x : ℤ) {s : Finset ℕ} (hd : ∀ k ∈ s, d k ≠ 0) :
     ∃ R : ℤ, x ^ 2 ∣ ∏ k ∈ s, ((d k : ℤ) + x) - ∏ k ∈ s, (d k : ℤ) - x * R ∧
@@ -61,18 +57,11 @@ theorem OMA.solution : type_of% @WolstenholmePrime.wolstenholme_harmonic := by
   set C := (2 * p - 1).choose (p - 1)
   set q := harmonic (p - 1)
   have hD : D = (p - 1).factorial := by
-    dsimp [D, d, s, p]
-    calc
-      ∏ k ∈ Ico 1 (h + 1), k * (2 * h + 1 - k) =
-          ∏ j ∈ Ico 1 (2 * h + 1), j := by
-        simpa only [id] using (pair_prod (M := ℕ) (fun j => j) h).symm
-      _ = (2 * h).factorial := by rw [← prod_Ico_id_eq_factorial]
+    simpa only [D, d, s, p, prod_Ico_id_eq_factorial, Nat.add_sub_cancel] using
+      (pair_prod (M := ℕ) (fun j => j) h).symm
   have hcop : IsCoprime (p : ℤ) D := by
-    rw [hD, ← prod_Ico_id_eq_factorial, show p - 1 + 1 = p by omega, Nat.cast_prod]
-    exact .prod_right fun j hj => by
-      have hj' := mem_Ico.1 hj
-      exact Nat.isCoprime_iff_coprime.2
-        (Nat.coprime_of_lt_prime (by omega) (by simpa [p] using hj'.2) hp)
+    rw [hD]
+    exact (hp.coprime_factorial_of_lt (by omega)).isCoprime
   have hdne : ∀ k ∈ s, d k ≠ 0 := by
     apply prod_ne_zero_iff.1
     rw [show ∏ k ∈ s, d k = D by rfl, hD]

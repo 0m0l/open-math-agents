@@ -78,19 +78,20 @@ export function claimedHours(events: BadgeInput["events"]): number {
   return ms / 3_600_000;
 }
 
-export function computeBadges(inp: BadgeInput): Badge[] {
-  const me = lc(inp.handle);
-  const out: (Badge | null)[] = [];
-  const boardMe = inp.board.find((r) => lc(r.handle) === me);
-  const of = inp.board.length;
+type Acc = { open: Set<string>; first: number; days: Set<string>; fields: Set<string>; firstSolves: number };
+/** What fromSummary needs of a person: of the open problems, only how many (all a BadgeCopy keeps). */
+type Tally = Omit<Acc, "open"> & { open: { readonly size: number } };
+function emptyAcc(): Acc {
+  return { open: new Set(), first: Infinity, days: new Set(), fields: new Set(), firstSolves: 0 };
+}
 
+function summarize(inp: Pick<BadgeInput, "records" | "info">) {
   // Per handle, from the solver-of-record list: open problems solved (as solver or credited contributor), the first
   // checked proof, distinct UTC days with a checked proof, distinct primary fields.
-  type Acc = { open: Set<string>; first: number; days: Set<string>; fields: Set<string>; firstSolves: number };
   const acc = new Map<string, Acc>();
   const get = (h: string) => {
     let a = acc.get(h);
-    if (!a) { a = { open: new Set(), first: Infinity, days: new Set(), fields: new Set(), firstSolves: 0 }; acc.set(h, a); }
+    if (!a) { a = emptyAcc(); acc.set(h, a); }
     return a;
   };
   for (const r of inp.records) {
@@ -104,8 +105,73 @@ export function computeBadges(inp: BadgeInput): Badge[] {
     if (isOpen) { lead.open.add(r.problem_id); lead.firstSolves++; }
     if (isOpen) for (const c of r.contributors ?? []) if (lc(c) !== lc(r.handle)) get(lc(c)).open.add(r.problem_id);
   }
-  // The person's own proofs complete their row (a later proof of a problem someone else solved first is not a record).
-  const mine = get(me);
+  return acc;
+}
+
+export function computeBadges(inp: BadgeInput): Badge[] {
+  return fromSummary(inp, summarize(inp));
+}
+
+// For immutable getSolved snapshots only. The catalogue resolver is fixed for the
+// lifetime of this renderer. Weak keys do not pin old snapshots or user data.
+export function snapshotBadges(info: BadgeInput["info"]) {
+  const cache = new WeakMap<BadgeInput["records"], ReadonlyMap<string, Acc>>();
+  return (input: Omit<BadgeInput, "info">): Badge[] => {
+    const inp = { ...input, info };
+    let summary = cache.get(input.records);
+    if (!summary) {
+      summary = summarize(inp);
+      cache.set(input.records, summary);
+    }
+    return fromSummary(inp, summary);
+  };
+}
+
+/**
+ * The summary of every person, small enough for one shared copy (about 2,000 people, 0.1 MB, where the solved list it is
+ * made from is 84,000 rows and 11 MB). d0: the first UTC day (days since 1970); f: the field names. One person:
+ * [handle in lower case, open problems, first proof (ms), days after d0, indexes in f, first solves].
+ */
+export type BadgeCopy = { d0: number; f: string[]; r: [string, number, number, number[], number[], number][] };
+const DAY_MS = 86_400_000;
+export function encodeBadges(records: BadgeInput["records"], info: BadgeInput["info"]): BadgeCopy {
+  const acc = summarize({ records, info });
+  const dayOf = (d: string) => Math.floor(Date.parse(d) / DAY_MS);
+  let d0 = Infinity;
+  for (const a of acc.values()) for (const d of a.days) d0 = Math.min(d0, dayOf(d));
+  if (!Number.isFinite(d0)) d0 = 0;
+  const f: string[] = [], at = new Map<string, number>();
+  const field = (x: string) => {
+    let i = at.get(x);
+    if (i === undefined) { i = f.push(x) - 1; at.set(x, i); }
+    return i;
+  };
+  // (JSON has no Infinity: 0 stands for "no proof of their own", a credited contributor)
+  return { d0, f, r: [...acc].map(([h, a]) => [h, a.open.size, Number.isFinite(a.first) ? a.first : 0, [...a.days].map((d) => dayOf(d) - d0), [...a.fields].map(field), a.firstSolves]) };
+}
+const DECODED = new WeakMap<BadgeCopy, ReadonlyMap<string, Tally>>();
+/** computeBadges from the copy instead of the solved list: the same badges (tests/badges.test.mjs). */
+export function badgesFromCopy(copy: BadgeCopy, inp: Omit<BadgeInput, "records">): Badge[] {
+  let acc = DECODED.get(copy);
+  if (!acc) {
+    acc = new Map(copy.r.map(([h, open, first, days, fields, firstSolves]) => [h, {
+      open: { size: open }, first: first || Infinity, firstSolves,
+      days: new Set(days.map((d) => new Date((copy.d0 + d) * DAY_MS).toISOString().slice(0, 10))), fields: new Set(fields.map((i) => copy.f[i])),
+    }]));
+    DECODED.set(copy, acc);
+  }
+  return fromSummary({ ...inp, records: [] }, acc);
+}
+
+function fromSummary(inp: BadgeInput, acc: ReadonlyMap<string, Tally>): Badge[] {
+  const me = lc(inp.handle);
+  const out: (Badge | null)[] = [];
+  const boardMe = inp.board.find((r) => lc(r.handle) === me);
+  const of = inp.board.length;
+
+  // Private extensions of a public row must never mutate the shared sets.
+  const base = acc.get(me);
+  const mine: Tally = base ? { ...base, days: new Set(base.days), fields: new Set(base.fields) } : emptyAcc();
   for (const s of inp.solutions) {
     const t = Date.parse(s.created_at);
     if (t < mine.first) mine.first = t;
@@ -113,13 +179,15 @@ export function computeBadges(inp: BadgeInput): Badge[] {
     const f = inp.info(s.problem_id)?.fields[0];
     if (f) mine.fields.add(f);
   }
-  const rows = [...acc.entries()];
-  const all = (f: (a: Acc) => number) => rows.map(([, a]) => f(a));
+  const rows: [string, Tally][] = [];
+  for (const [h, a] of acc) rows.push([h, h === me ? mine : a]);
+  if (!base) rows.push([me, mine]);
+  const all = (f: (a: Tally) => number) => rows.map(([, a]) => f(a));
 
   // 1. Points.
   const pts = boardMe?.points ?? 0;
   out.push(ranked("points", "Most points", "points", rankOf(inp.board.map((r) => r.points), pts), of, pts,
-    (r) => `${r === 1 ? "More points than anyone" : `#${r} of ${n(of)} by points`} on the leaderboard: ${plural(pts, "point")}.`));
+    (r) => `Points rank #${r} of ${n(of)} shown: ${plural(pts, "point")}. Equal scores share a rank.`));
 
   // 2. Open problems solved (outcomeOf "open" only: statement confirmed by review).
   const op = mine.open.size;

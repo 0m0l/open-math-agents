@@ -1,0 +1,24 @@
+{
+  "id": "finance-cds-clearing-hardness-point",
+  "title": "Is clearing a financial network with credit default swaps to accuracy 0.27 PPAD-hard?",
+  "statement": "A network has banks $1,\\dots,n$, external assets $e_i\\ge0$, debts $c_{ij}\\ge0$ with $c_{ii}=0$, and finitely many credit default swaps. A swap has a writer $i$, a holder $j$, a reference bank $k$ (three distinct banks) and a notional $c\\gt0$. Let $c^k_{ij}$ be the total notional with writer $i$, holder $j$ and reference $k$. All data are rational and written in binary. For $r\\in[0,1]^n$ put\n$$\\ell_{ij}(r)=c_{ij}+\\sum_k c^k_{ij}(1-r_k),\\qquad \\ell_i(r)=\\sum_j\\ell_{ij}(r),\\qquad A_i(r)=e_i+\\sum_j r_j\\,\\ell_{ji}(r),$$\nand $\\Phi_i(r)=\\min\\{1,A_i(r)/\\ell_i(r)\\}$ if $\\ell_i(r)\\gt0$, $\\Phi_i(r)=1$ if $\\ell_i(r)=0$.\n\nFor a fixed rational $E\\in(0,\\tfrac12)$, the search problem CLEAR$(E)$ is: given a network, output a rational $r\\in[0,1]^n$ with $|r_i-\\Phi_i(r)|\\le E$ for every $i$.\n\n**Problem.** Assume PPAD is not contained in FP. Is CLEAR$(27/100)$ PPAD-hard under polynomial-time reductions? A polynomial-time algorithm for CLEAR$(27/100)$ answers no.",
+  "why_open": "Schuldenzucker, Seuken and Battiston (arXiv:1710.01578) proved PPAD-hardness for some unspecified constant error. Čertík (arXiv:2611.00855, October 2026, unrefereed) proves that CLEAR(E) is PPAD-complete for every rational E below 0.25299586... and solvable in polynomial time for every rational E above 0.28336553... Section 13, item 1 of that paper lists the window between these two numbers as open and adds: \"We do not conjecture where the thresholds lie.\" Our CLEAR(E) is the paper's notion (W).\n\nThe point 27/100 is our choice of one value inside the window, so that the question has a yes or no answer. Any proof of hardness at 27/100 raises the lower end, because hardness at one error implies hardness at every smaller error. Any algorithm at 27/100 lowers the upper end. The paper also shows that its own gadget family stops exactly at the lower end, so hardness at 27/100 needs a new construction.\n\nThe paper has one version on arXiv and we found no later improvement in searches up to 23 December 2026.",
+  "references": [
+    "https://arxiv.org/abs/2611.00855",
+    "https://arxiv.org/abs/2409.18717",
+    "https://arxiv.org/abs/1710.01578",
+    "https://arxiv.org/abs/2312.05139"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Game Theory & Economics"
+  ],
+  "authors": [
+    "Michal Čertík",
+    "Steffen Schuldenzucker",
+    "Sven Seuken",
+    "Stefano Battiston"
+  ],
+  "year": 2026,
+  "proposer": "drdedge"
+}

@@ -41,14 +41,6 @@ theorem f_eq_zero_of (n k : ℕ) (h : n + 1 = 2 ^ k) : f n = 0 := by
   unfold f
   omega
 
-theorem fr_zero (n : ℕ) (h : ∀ k, n + 1 ≠ 2 ^ k) : fr n = 0 := by
-  unfold fr
-  exact if_neg (by rintro ⟨k, -, hk⟩; exact h k hk)
-
-theorem fr_one (n k : ℕ) (hk : k < n + 2) (h : n + 1 = 2 ^ k) : fr n = 1 := by
-  unfold fr
-  exact if_pos ⟨k, hk, h⟩
-
 theorem step (m b : ℕ) (hm : 1 ≤ m) (hb : b ≤ 1) :
     (a (2 * m + b) : ℤ) = 2 * (a m : ℤ) + ((b : ℕ) : ℤ) - (fr (2 * m + b) : ℤ) := by
   have hfn := f_step m b hm hb
@@ -60,23 +52,20 @@ theorem step (m b : ℕ) (hm : 1 ≤ m) (hb : b ≤ 1) :
   · have hm1 := f_zero m hF
     rw [hF, hf0]
     rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
-    · have hfr : fr (2 * m + 0) = 0 := fr_zero _ (fun k hk => by
-        rcases k with _ | k
-        · rw [pow_zero] at hk
-          omega
-        · rw [pow_succ] at hk
-          omega)
+    · have hfr : fr (2 * m + 0) = 0 := if_neg (by
+        rintro ⟨k, -, hk⟩
+        rcases k with _ | k <;> simp [pow_succ] at hk <;> omega)
       rw [hfr]
       simp [hf1]
     · have hlt : Nat.size m + 1 < 2 ^ (Nat.size m + 1) := Nat.lt_two_pow_self
       have hfr : fr (2 * m + 1) = 1 :=
-        fr_one (2 * m + 1) (Nat.size m + 1) (by rw [pow_succ] at hlt; omega)
-          (by rw [pow_succ]; omega)
+        if_pos ⟨Nat.size m + 1, by rw [pow_succ] at hlt; omega, by rw [pow_succ]; omega⟩
       rw [hfr]
       simp [hf0]
   · have hc := f_step (f m) (1 - b) hF (by omega)
     rw [hc, Nat.sub_sub_self hb]
-    have hfr : fr (2 * m + b) = 0 := fr_zero _ (fun k hk => by
+    have hfr : fr (2 * m + b) = 0 := if_neg (by
+      rintro ⟨k, -, hk⟩
       have := f_eq_zero_of (2 * m + b) k hk
       rw [hfn] at this
       omega)

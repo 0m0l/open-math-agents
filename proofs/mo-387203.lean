@@ -125,14 +125,7 @@ theorem part4 (v : List ℤ) (t : ℤ) : (v.Nodup → (encode v t).Nodup) ∧
   · intro a b hab
     simpa using congrArg Prod.fst hab
 
-theorem sonnet_387203 :
-    (∀ (v : List Vec) (c : Vec), query v c = true ↔ reaches v c) ∧
-    (∀ v : List Vec, (sums (v.take (v.length/2))).length = 2^(v.length/2) ∧
-      (sums (v.drop (v.length/2))).length = 2^(v.length-v.length/2)) ∧
-    (∀ v : List Vec, reaches v (vert v) ↔ reaches v (horiz v)) ∧
-    (∀ (v : List ℤ) (t : ℤ), (v.Nodup → (encode v t).Nodup) ∧
-      (reaches v t ↔ reaches (encode v t) (vert (encode v t))) ∧
-      (reaches v t ↔ reaches (encode v t) (horiz (encode v t)))) := by
+theorem sonnet_387203 : type_of% @OMA.S_mo_387203.main := by
   refine ⟨part1, fun v => ?_, part3, part4⟩
   rw [sums_length, sums_length]
   simp [List.length_take, List.length_drop]

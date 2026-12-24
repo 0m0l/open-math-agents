@@ -9,8 +9,9 @@ namespace OMA.Proof_arxiv_2605_23601
 
 open OMA.S_arxiv_2605_23601
 
-theorem tame_of (m I1 I2 X1 X2 : ℤ) (h1 : 0 < I1) (h2 : 0 < I2) (hx1 : 0 < X1) (hx2 : 0 < X2)
-    (hA : I1 * X1 = I2 * X2) (hm : 24 * m + 1 = 4 * (I1 * X1) - I1 - I2) : IsTame m := by
+theorem tame_of (m I1 I2 X1 X2 : ℤ) (h1 : 0 < I1 := by positivity) (h2 : 0 < I2 := by positivity)
+    (hx1 : 0 < X1 := by positivity) (hx2 : 0 < X2 := by positivity) (hA : I1 * X1 = I2 * X2 := by ring)
+    (hm : 24 * m + 1 = 4 * (I1 * X1) - I1 - I2 := by ring) : IsTame m := by
   have hA0 : 0 < I1 * X1 := mul_pos h1 hx1
   have hI1 : I1 ≤ I1 * X1 := le_mul_of_one_le_right h1.le hx1
   have hI2 : I2 ≤ I2 * X2 := le_mul_of_one_le_right h2.le hx2
@@ -65,156 +66,76 @@ theorem d5 (r : ℕ) : (3 : ℤ) ∣ 5 * 2 ^ (2 * r) + 1 := by
   have : 5 * (4 : ℤ) ^ r + 1 = 5 * (4 ^ r - 1) + 3 * 2 := by ring
   rw [this]; exact dvd_add (dvd_mul_of_dvd_right (pow4 r) 5) (dvd_mul_right 3 2)
 
-theorem main_proof :
-    -- Theorem 3.1, m as in (3.15)
-    (∀ s t d : ℕ, s % 3 ≠ 2 → 0 < (s:ℤ) - (t:ℤ) + (4*(s:ℤ)+1)*(16*(t:ℤ)+3+(d:ℤ)*(24*(t:ℤ)+5)) → IsTame ((s:ℤ) - (t:ℤ) + (4*(s:ℤ)+1)*(16*(t:ℤ)+3+(d:ℤ)*(24*(t:ℤ)+5)))) ∧
-    -- Theorem 3.1, m as in (3.24)
-    (∀ s₁ t d : ℕ, 0 < -(s₁:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(4*(s₁:ℤ)+3)*(24*(t:ℤ)+5) → IsTame (-(s₁:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(4*(s₁:ℤ)+3)*(24*(t:ℤ)+5))) ∧
-    -- Theorem 3.2, m as in (3.38)
-    (∀ s t d : ℕ, 0 < 7*(s:ℤ) - (t:ℤ) + (16*(t:ℤ)+8+(d:ℤ)*(24*(t:ℤ)+13))*(12*(s:ℤ)+1) → IsTame (7*(s:ℤ) - (t:ℤ) + (16*(t:ℤ)+8+(d:ℤ)*(24*(t:ℤ)+13))*(12*(s:ℤ)+1))) ∧
-    -- Theorem 3.3, m as in (3.47)
-    (∀ s t d : ℕ, 0 < -(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+1)*(8*(t:ℤ)+7) → IsTame (-(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+1)*(8*(t:ℤ)+7))) ∧
-    -- Theorem 3.4, m as in (3.56)
-    (∀ s t d : ℕ, 0 < -(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(4*(s:ℤ)+1)*(24*(t:ℤ)+17) → IsTame (-(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(4*(s:ℤ)+1)*(24*(t:ℤ)+17))) ∧
-    -- Theorem 3.5, m as in (3.65)
-    (∀ s t d : ℕ, 0 < -(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+5)*(24*(t:ℤ)+13) → IsTame (-(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+5)*(24*(t:ℤ)+13))) ∧
-    -- Theorem 3.6, m as in (3.78)
-    (∀ s t d : ℕ, 0 < 7*(s:ℤ) - (t:ℤ) + 4 + (16*(t:ℤ)+(d:ℤ)*(24*(t:ℤ)+1))*(12*(s:ℤ)+7) → IsTame (7*(s:ℤ) - (t:ℤ) + 4 + (16*(t:ℤ)+(d:ℤ)*(24*(t:ℤ)+1))*(12*(s:ℤ)+7))) ∧
-    -- Theorem 3.7, m as in (3.90)
-    (∀ s t d : ℕ, 0 < d → 0 < -(t:ℤ) - (s:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+7)*(8*(t:ℤ)+3) → IsTame (-(t:ℤ) - (s:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+7)*(8*(t:ℤ)+3))) ∧
-    -- Theorem 3.8, m as in (3.103)
-    (∀ s t d : ℕ, 0 < 3*(s:ℤ) + 1 - (t:ℤ) + (16*(t:ℤ)+11+(d:ℤ)*(24*(t:ℤ)+17))*(12*(s:ℤ)+7) → IsTame (3*(s:ℤ) + 1 - (t:ℤ) + (16*(t:ℤ)+11+(d:ℤ)*(24*(t:ℤ)+17))*(12*(s:ℤ)+7))) ∧
-    -- Theorem 3.9, m as in (3.114)
-    (∀ s t d : ℕ, 0 < d → 0 < -(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(24*(t:ℤ)+1)*(12*(s:ℤ)+11) → IsTame (-(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(24*(t:ℤ)+1)*(12*(s:ℤ)+11))) ∧
-    -- Theorem 4.1, m as in (4.16)
-    (∀ s t d : ℕ, s % 3 ≠ 2 → 0 < 2*((s:ℤ) - (t:ℤ) + (32*(t:ℤ)+7+(d:ℤ)*(48*(t:ℤ)+11))*(4*(s:ℤ)+1)) → IsTame (2*((s:ℤ) - (t:ℤ) + (32*(t:ℤ)+7+(d:ℤ)*(48*(t:ℤ)+11))*(4*(s:ℤ)+1)))) ∧
-    -- Theorem 4.1, m as in (4.24)
-    (∀ s₁ t d : ℕ, 0 < -2*(s₁:ℤ) - 2*(t:ℤ) - 2 + 2*((d:ℤ)+1)*(4*(s₁:ℤ)+3)*(48*(t:ℤ)+11) → IsTame (-2*(s₁:ℤ) - 2*(t:ℤ) - 2 + 2*((d:ℤ)+1)*(4*(s₁:ℤ)+3)*(48*(t:ℤ)+11))) ∧
-    -- Theorem 4.2, m as in (4.39)
-    (∀ s t d : ℕ, t % 3 ≠ 0 → 0 < 2*(5*(t:ℤ) - (s:ℤ) + (8*(s:ℤ)+3+(d:ℤ)*(12*(s:ℤ)+5))*(16*(t:ℤ)+3)) + 1 → IsTame (2*(5*(t:ℤ) - (s:ℤ) + (8*(s:ℤ)+3+(d:ℤ)*(12*(s:ℤ)+5))*(16*(t:ℤ)+3)) + 1)) ∧
-    -- Theorem 4.2, m as in (4.49)
-    (∀ s t₁ d : ℕ, 0 < 2*(-(s:ℤ) - (t₁:ℤ) + ((d:ℤ)+1)*(12*(s:ℤ)+5)*(16*(t₁:ℤ)+1)) - 1 → IsTame (2*(-(s:ℤ) - (t₁:ℤ) + ((d:ℤ)+1)*(12*(s:ℤ)+5)*(16*(t₁:ℤ)+1)) - 1)) ∧
-    -- Theorem 4.3, m as in (4.60)
-    (∀ s t d : ℕ, 0 < 2*(-(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+7)*(48*(t:ℤ)+19)) → IsTame (2*(-(s:ℤ) - (t:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+7)*(48*(t:ℤ)+19)))) ∧
-    -- Theorem 4.4, m as in (4.71)
-    (∀ s t d : ℕ, 0 < 2*(-(s:ℤ) - (t:ℤ) + ((d:ℤ)+1)*(12*(s:ℤ)+1)*(48*(t:ℤ)+19)) - 1 → IsTame (2*(-(s:ℤ) - (t:ℤ) + ((d:ℤ)+1)*(12*(s:ℤ)+1)*(48*(t:ℤ)+19)) - 1)) ∧
-    -- Theorem 4.5, m as in (4.86)
-    (∀ s₁ t d : ℕ, 0 < 2*(-(s₁:ℤ) - (t:ℤ) + ((d:ℤ)+1)*(4*(s₁:ℤ)+1)*(48*(t:ℤ)+11)) - 1 → IsTame (2*(-(s₁:ℤ) - (t:ℤ) + ((d:ℤ)+1)*(4*(s₁:ℤ)+1)*(48*(t:ℤ)+11)) - 1)) ∧
-    -- Theorem 4.5, m as in (4.96)
-    (∀ s t d : ℕ, s % 3 ≠ 0 → 0 < 2*((s:ℤ) - (t:ℤ) + (32*(t:ℤ)+7+(d:ℤ)*(48*(t:ℤ)+11))*(4*(s:ℤ)+3)) + 1 → IsTame (2*((s:ℤ) - (t:ℤ) + (32*(t:ℤ)+7+(d:ℤ)*(48*(t:ℤ)+11))*(4*(s:ℤ)+3)) + 1)) ∧
-    -- Theorem 4.6, m as in (4.110)
-    (∀ s t d : ℕ, t % 3 ≠ 0 → 0 < 2*(5*(t:ℤ) - (s:ℤ) + (8*(s:ℤ)+7+(d:ℤ)*(12*(s:ℤ)+11))*(16*(t:ℤ)+3)) → IsTame (2*(5*(t:ℤ) - (s:ℤ) + (8*(s:ℤ)+7+(d:ℤ)*(12*(s:ℤ)+11))*(16*(t:ℤ)+3)))) ∧
-    -- Theorem 4.6, m as in (4.119)
-    (∀ s t₁ d : ℕ, 0 < 2*(-(s:ℤ) - (t₁:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+11)*(16*(t₁:ℤ)+1)) → IsTame (2*(-(s:ℤ) - (t₁:ℤ) - 1 + ((d:ℤ)+1)*(12*(s:ℤ)+11)*(16*(t₁:ℤ)+1)))) ∧
-    -- Theorem 5.1, m as in (5.12)
-    (∀ r s t d : ℕ, 0 < ((d:ℤ)+1)*2^(r+2)*(2*(s:ℤ)+1)*(3*2^(r+5)*(t:ℤ)+23) - 2^r*(2*(s:ℤ)+4*(t:ℤ)+1) - 1 → IsTame (((d:ℤ)+1)*2^(r+2)*(2*(s:ℤ)+1)*(3*2^(r+5)*(t:ℤ)+23) - 2^r*(2*(s:ℤ)+4*(t:ℤ)+1) - 1)) ∧
-    -- Theorem 5.2, m as in (5.25)
-    (∀ r s t d : ℕ, ¬ 3 ∣ 2 * s + 1 → 0 < 2^r*(2*(s:ℤ)+1)*(4*(2^(r+6)*(t:ℤ)+15+(d:ℤ)*(3*2^(r+5)*(t:ℤ)+23))+1) - 2^(r+2)*(t:ℤ) - 1 → IsTame (2^r*(2*(s:ℤ)+1)*(4*(2^(r+6)*(t:ℤ)+15+(d:ℤ)*(3*2^(r+5)*(t:ℤ)+23))+1) - 2^(r+2)*(t:ℤ) - 1)) ∧
-    -- Theorem 5.3, m as in (5.36)
-    (∀ r s t d : ℕ, 0 < ((d:ℤ)+1)*2^(2*r+3)*(6*(s:ℤ)+1)*(3*2^(2*r+6)*(t:ℤ)+7) - 2^(2*r+2)*((s:ℤ)+2*(t:ℤ)) - (2^(2*r+1)+1)/3 → IsTame (((d:ℤ)+1)*2^(2*r+3)*(6*(s:ℤ)+1)*(3*2^(2*r+6)*(t:ℤ)+7) - 2^(2*r+2)*((s:ℤ)+2*(t:ℤ)) - (2^(2*r+1)+1)/3)) ∧
-    -- Theorem 5.4, m as in (5.50)
-    (∀ r s t d : ℕ, 0 < 2^(2*r+3)*(6*(s:ℤ)+5)*(2^(2*r+7)*(t:ℤ)+4+(d:ℤ)*(3*2^(2*r+6)*(t:ℤ)+7)) + 2^(2*r+2)*(7*(s:ℤ)-2*(t:ℤ)+6) - (2^(2*r+1)+1)/3 → IsTame (2^(2*r+3)*(6*(s:ℤ)+5)*(2^(2*r+7)*(t:ℤ)+4+(d:ℤ)*(3*2^(2*r+6)*(t:ℤ)+7)) + 2^(2*r+2)*(7*(s:ℤ)-2*(t:ℤ)+6) - (2^(2*r+1)+1)/3)) ∧
-    -- Theorem 5.5, m as in (5.61)
-    (∀ r s t d : ℕ, 0 < ((d:ℤ)+1)*2^(2*r+3)*(6*(s:ℤ)+5)*(2^(2*r+6)*(t:ℤ)+5) - 2^(2*r+2)*((s:ℤ)+2*(t:ℤ)) - (5*2^(2*r+1)+2)/3 → IsTame (((d:ℤ)+1)*2^(2*r+3)*(6*(s:ℤ)+5)*(2^(2*r+6)*(t:ℤ)+5) - 2^(2*r+2)*((s:ℤ)+2*(t:ℤ)) - (5*2^(2*r+1)+2)/3)) ∧
-    -- Theorem 5.6, m as in (5.75)
-    (∀ r s t d : ℕ, 0 < 2^(2*r+2)*(6*(s:ℤ)+1)*(2^(2*r+6)*(t:ℤ)+4+(d:ℤ)*(3*2^(2*r+5)*(t:ℤ)+7)) + 2^(2*r+1)*(7*(s:ℤ)-2*(t:ℤ)+1) + (2^(2*r)-1)/3 → IsTame (2^(2*r+2)*(6*(s:ℤ)+1)*(2^(2*r+6)*(t:ℤ)+4+(d:ℤ)*(3*2^(2*r+5)*(t:ℤ)+7)) + 2^(2*r+1)*(7*(s:ℤ)-2*(t:ℤ)+1) + (2^(2*r)-1)/3)) ∧
-    -- Theorem 5.7, m as in (5.86)
-    (∀ r s t d : ℕ, 0 < ((d:ℤ)+1)*2^(2*r+2)*(6*(s:ℤ)+1)*(2^(2*r+5)*(t:ℤ)+5) - 2^(2*r+1)*((s:ℤ)+2*(t:ℤ)) - (2^(2*r)+2)/3 → IsTame (((d:ℤ)+1)*2^(2*r+2)*(6*(s:ℤ)+1)*(2^(2*r+5)*(t:ℤ)+5) - 2^(2*r+1)*((s:ℤ)+2*(t:ℤ)) - (2^(2*r)+2)/3)) ∧
-    -- Theorem 5.8, m as in (5.97)
-    (∀ r s t d : ℕ, 0 < ((d:ℤ)+1)*2^(2*r+2)*(6*(s:ℤ)+5)*(3*2^(2*r+5)*(t:ℤ)+7) - 2^(2*r+1)*((s:ℤ)+2*(t:ℤ)) - (5*2^(2*r)+1)/3 → IsTame (((d:ℤ)+1)*2^(2*r+2)*(6*(s:ℤ)+5)*(3*2^(2*r+5)*(t:ℤ)+7) - 2^(2*r+1)*((s:ℤ)+2*(t:ℤ)) - (5*2^(2*r)+1)/3)) := by
+end OMA.Proof_arxiv_2605_23601
+
+open OMA.S_arxiv_2605_23601 OMA.Proof_arxiv_2605_23601 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2605_23601.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s t d _ _
     exact tame_of _ (2*(4*(s:ℤ)+1)) (24*(t:ℤ)+5) ((3*(d:ℤ)+2)*(24*(t:ℤ)+5)) (2*(3*(d:ℤ)+2)*(4*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s₁ t d _
     exact tame_of _ (6*(4*(s₁:ℤ)+3)) (24*(t:ℤ)+5) (((d:ℤ)+1)*(24*(t:ℤ)+5)) (6*((d:ℤ)+1)*(4*(s₁:ℤ)+3))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (2*(12*(s:ℤ)+1)) (24*(t:ℤ)+13) ((3*(d:ℤ)+2)*(24*(t:ℤ)+13)) (2*(3*(d:ℤ)+2)*(12*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (2*(12*(s:ℤ)+1)) (3*(8*(t:ℤ)+7)) (3*((d:ℤ)+1)*(8*(t:ℤ)+7)) (2*((d:ℤ)+1)*(12*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (6*(4*(s:ℤ)+1)) (24*(t:ℤ)+17) (((d:ℤ)+1)*(24*(t:ℤ)+17)) (6*((d:ℤ)+1)*(4*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (2*(12*(s:ℤ)+5)) (24*(t:ℤ)+13) (3*((d:ℤ)+1)*(24*(t:ℤ)+13)) (6*((d:ℤ)+1)*(12*(s:ℤ)+5))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (2*(12*(s:ℤ)+7)) (24*(t:ℤ)+1) ((3*(d:ℤ)+2)*(24*(t:ℤ)+1)) (2*(3*(d:ℤ)+2)*(12*(s:ℤ)+7))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _ _
     exact tame_of _ (2*(12*(s:ℤ)+7)) (3*(8*(t:ℤ)+3)) (3*((d:ℤ)+1)*(8*(t:ℤ)+3)) (2*((d:ℤ)+1)*(12*(s:ℤ)+7))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (2*(12*(s:ℤ)+7)) (24*(t:ℤ)+17) ((3*(d:ℤ)+2)*(24*(t:ℤ)+17)) (2*(3*(d:ℤ)+2)*(12*(s:ℤ)+7))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _ _
     exact tame_of _ (2*(12*(s:ℤ)+11)) (24*(t:ℤ)+1) (3*((d:ℤ)+1)*(24*(t:ℤ)+1)) (6*((d:ℤ)+1)*(12*(s:ℤ)+11))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _ _
     exact tame_of _ (4*(4*(s:ℤ)+1)) (48*(t:ℤ)+11) ((3*(d:ℤ)+2)*(48*(t:ℤ)+11)) (4*(3*(d:ℤ)+2)*(4*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s₁ t d _
     exact tame_of _ (12*(4*(s₁:ℤ)+3)) (48*(t:ℤ)+11) (((d:ℤ)+1)*(48*(t:ℤ)+11)) (12*((d:ℤ)+1)*(4*(s₁:ℤ)+3))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _ _
     exact tame_of _ (4*(12*(s:ℤ)+5)) (16*(t:ℤ)+3) ((3*(d:ℤ)+2)*(16*(t:ℤ)+3)) (4*(3*(d:ℤ)+2)*(12*(s:ℤ)+5))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t₁ d _
     exact tame_of _ (4*(12*(s:ℤ)+5)) (3*(16*(t₁:ℤ)+1)) (3*((d:ℤ)+1)*(16*(t₁:ℤ)+1)) (4*((d:ℤ)+1)*(12*(s:ℤ)+5))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (4*(12*(s:ℤ)+7)) (48*(t:ℤ)+19) (3*((d:ℤ)+1)*(48*(t:ℤ)+19)) (12*((d:ℤ)+1)*(12*(s:ℤ)+7))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _
     exact tame_of _ (4*(12*(s:ℤ)+1)) (48*(t:ℤ)+19) (3*((d:ℤ)+1)*(48*(t:ℤ)+19)) (12*((d:ℤ)+1)*(12*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s₁ t d _
     exact tame_of _ (12*(4*(s₁:ℤ)+1)) (48*(t:ℤ)+11) (((d:ℤ)+1)*(48*(t:ℤ)+11)) (12*((d:ℤ)+1)*(4*(s₁:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _ _
     exact tame_of _ (4*(4*(s:ℤ)+3)) (48*(t:ℤ)+11) ((3*(d:ℤ)+2)*(48*(t:ℤ)+11)) (4*(3*(d:ℤ)+2)*(4*(s:ℤ)+3))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t d _ _
     exact tame_of _ (4*(12*(s:ℤ)+11)) (16*(t:ℤ)+3) ((3*(d:ℤ)+2)*(16*(t:ℤ)+3)) (4*(3*(d:ℤ)+2)*(12*(s:ℤ)+11))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro s t₁ d _
     exact tame_of _ (4*(12*(s:ℤ)+11)) (3*(16*(t₁:ℤ)+1)) (3*((d:ℤ)+1)*(16*(t₁:ℤ)+1)) (4*((d:ℤ)+1)*(12*(s:ℤ)+11))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro r s t d _
     exact tame_of _ (3*2^(r+3)*(2*(s:ℤ)+1)) (3*2^(r+5)*(t:ℤ)+23) (((d:ℤ)+1)*(3*2^(r+5)*(t:ℤ)+23)) (3*((d:ℤ)+1)*2^(r+3)*(2*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro r s t d _ _
     exact tame_of _ (2^(r+3)*(2*(s:ℤ)+1)) (3*2^(r+5)*(t:ℤ)+23) ((3*(d:ℤ)+2)*(3*2^(r+5)*(t:ℤ)+23)) ((3*(d:ℤ)+2)*2^(r+3)*(2*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by ring)
   · intro r s t d _
     have hw := Int.ediv_mul_cancel (d1 r)
     exact tame_of _ (2^(2*r+4)*(6*(s:ℤ)+1)) (3*2^(2*r+6)*(t:ℤ)+7) (3*((d:ℤ)+1)*(3*2^(2*r+6)*(t:ℤ)+7)) (3*((d:ℤ)+1)*2^(2*r+4)*(6*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by linear_combination (-8) * hw)
+      (hm := by linear_combination (-8) * hw)
   · intro r s t d _
     have hw := Int.ediv_mul_cancel (d1 r)
     exact tame_of _ (2^(2*r+4)*(6*(s:ℤ)+5)) (3*2^(2*r+6)*(t:ℤ)+7) ((3*(d:ℤ)+2)*(3*2^(2*r+6)*(t:ℤ)+7)) ((3*(d:ℤ)+2)*2^(2*r+4)*(6*(s:ℤ)+5))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by linear_combination (-8) * hw)
+      (hm := by linear_combination (-8) * hw)
   · intro r s t d _
     have hw := Int.ediv_mul_cancel (d2 r)
     exact tame_of _ (2^(2*r+4)*(6*(s:ℤ)+5)) (3*2^(2*r+6)*(t:ℤ)+15) (3*((d:ℤ)+1)*(2^(2*r+6)*(t:ℤ)+5)) (((d:ℤ)+1)*2^(2*r+4)*(6*(s:ℤ)+5))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by linear_combination (-8) * hw)
+      (hm := by linear_combination (-8) * hw)
   · intro r s t d _
     have hw := Int.ediv_mul_cancel (d3 r)
     exact tame_of _ (2^(2*r+3)*(6*(s:ℤ)+1)) (3*2^(2*r+5)*(t:ℤ)+7) ((3*(d:ℤ)+2)*(3*2^(2*r+5)*(t:ℤ)+7)) ((3*(d:ℤ)+2)*2^(2*r+3)*(6*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by linear_combination (8) * hw)
+      (hm := by linear_combination (8) * hw)
   · intro r s t d _
     have hw := Int.ediv_mul_cancel (d4 r)
     exact tame_of _ (2^(2*r+3)*(6*(s:ℤ)+1)) (3*2^(2*r+5)*(t:ℤ)+15) (3*((d:ℤ)+1)*(2^(2*r+5)*(t:ℤ)+5)) (((d:ℤ)+1)*2^(2*r+3)*(6*(s:ℤ)+1))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by linear_combination (-8) * hw)
+      (hm := by linear_combination (-8) * hw)
   · intro r s t d _
     have hw := Int.ediv_mul_cancel (d5 r)
     exact tame_of _ (2^(2*r+3)*(6*(s:ℤ)+5)) (3*2^(2*r+5)*(t:ℤ)+7) (3*((d:ℤ)+1)*(3*2^(2*r+5)*(t:ℤ)+7)) (3*((d:ℤ)+1)*2^(2*r+3)*(6*(s:ℤ)+5))
-      (by positivity) (by positivity) (by positivity) (by positivity) (by ring) (by linear_combination (-8) * hw)
-
-end OMA.Proof_arxiv_2605_23601
-
-open OMA.Proof_arxiv_2605_23601 in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2605_23601.main := main_proof
+      (hm := by linear_combination (-8) * hw)

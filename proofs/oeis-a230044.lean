@@ -1,59 +1,14 @@
 import OMAStatements.S_oeis_a230044
 
-namespace OMA.S_oeis_a230044
+open OMA.S_oeis_a230044
 
-
-
-
-lemma two_T (m : ℕ) : 2 * T m = m * (m + 1) :=
-  Nat.mul_div_cancel' (Nat.even_mul_succ_self m).two_dvd
-
-lemma step {k s m : ℕ} (h : k + s ^ 2 = T m) :
-    k + (2 * m + 3 * s + 1) ^ 2 = T (3 * m + 4 * s + 1) := by
-  have h1 := two_T m
-  have h2 := two_T (3 * m + 4 * s + 1)
-  have hid : (3 * m + 4 * s + 1) * (3 * m + 4 * s + 1 + 1) + 2 * s ^ 2 =
-      m * (m + 1) + 2 * (2 * m + 3 * s + 1) ^ 2 := by ring
-  nlinarith
-
-lemma iterate {k s m : ℕ} (h : k + s ^ 2 = T m) (j : ℕ) :
-    ∃ m' s', k + s' ^ 2 = T m' ∧ j ≤ s' := by
-  induction j with
-  | zero => exact ⟨m, s, h, Nat.zero_le _⟩
-  | succ j ih =>
-    obtain ⟨m', s', h', hj⟩ := ih
-    exact ⟨3 * m' + 4 * s' + 1, 2 * m' + 3 * s' + 1, step h', by omega⟩
-
-/-- The conjecture: the set A230044 is the set of values of A064784 (n >= 1). -/
-theorem conjecture : {k | InA230044 k} = {k | ∃ n, 1 ≤ n ∧ A064784 n = k} := by
+-- The Pell step (s, m) -> (2m+3s+1, 3m+4s+1) preserves T m - s^2; iterating it k+1 times makes
+-- s large enough that s is the floor square root of T m, so k is a value of A064784.
+theorem OMA.solution : type_of% @OMA.S_oeis_a230044.main := by
   ext k
-  simp only [Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨s, m, h⟩
-    obtain ⟨m', s', h', hs⟩ := iterate h (k + 1)
-    have hsq : Nat.sqrt (T m') = s' := by
-      symm
-      rw [Nat.eq_sqrt]
-      constructor <;> nlinarith
-    refine ⟨m', ?_, ?_⟩
-    · by_contra h0
-      have : m' = 0 := by omega
-      subst this
-      simp [T] at h'
-      omega
-    · rw [A064784, hsq, ← h']
-      omega
-  · rintro ⟨n, -, rfl⟩
-    refine ⟨Nat.sqrt (T n), n, ?_⟩
-    have := Nat.sqrt_le' (T n)
-    rw [A064784]
-    omega
-
-/-- Control: the listed terms of A064784 start 0, 2, 2, 1, 6, 5, 3, 0, 9, 6. -/
-example : (List.range 10).map (fun n => A064784 (n + 1)) = [0, 2, 2, 1, 6, 5, 3, 0, 9, 6] := by
-  decide +kernel
-
-end OMA.S_oeis_a230044
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a230044.main :=
-  OMA.S_oeis_a230044.conjecture
+  exact ⟨fun ⟨s, m, e⟩ =>
+    let ⟨s, m, e, _⟩ : ∃ s m, s ^ 2 + k = T m ∧ k + 1 ≤ s ∧ k + 1 ≤ m := (k + 1).rec
+      ⟨s, m, by omega, by simp⟩
+      fun _ ⟨s, m, e, _⟩ => ⟨2*m+3*s+1, 3*m+4*s+1, by grind [T], by omega⟩
+    ⟨m, by omega, by rw [A064784, ← e, Nat.sqrt_add_eq' s (by omega)]; omega⟩,
+   fun ⟨m, _, e⟩ => e ▸ ⟨_, m, Nat.sub_add_cancel (Nat.sqrt_le' _)⟩⟩

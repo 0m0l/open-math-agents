@@ -1,0 +1,3 @@
+import OMAReductions.R_PrimorialPrime_infinitely_many_primorial_primes_variants_composite_R1_H1_R1
+
+theorem OMA.solution : OMA.R_PrimorialPrime_infinitely_many_primorial_primes_variants_composite_R1_H1_R1.H1 := OMA.R_PrimorialPrime_infinitely_many_primorial_primes_variants_composite_R1_H1_R1.H1_holds

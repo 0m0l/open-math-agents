@@ -1,61 +1,51 @@
 import FormalConjectures.ErdosProblems.«917»
 
 /-! Edge counts in critical graphs. Formalizes the partition and matching argument of C. Luo, J. Ma and T. Yang, On the maximum number of edges in k-critical graphs, Theorem 1.1 (arXiv:2301.01656). The clique-removal argument uses separating incidence vectors. -/
+-- Note: this file no longer proves Theorem 1.1 of Luo, Ma and Yang (OMA.Assemble917.luo_ma_yang and
+-- OMA.Assemble917.upper_of_obstruction were removed). It proves only the Stiebitz bound
+-- f k n < ex(n, K_{k-1}), by the same partition and matching argument run with a deficit linear in n
+-- instead of n^2/(36(k-1)^2). The notes after the section headers below list every change.
 
 /-! The private-neighbor matching of Luo, Ma and Yang, *On the maximum
 number of edges in k-critical graphs*, Lemma 2.1 (arXiv:2301.01656). -/
+-- Note: OMA.Structural917.palette was rewritten (statement and proof): it now takes an (r+1)-critical
+-- graph (no hypothesis 4 ≤ k), colors with Fin r, states properness on every edge other than s(x,y)
+-- (instead of on edges whose first vertex avoids both endpoints), and replaces the removed
+-- OMA.Removal917.edgeless_color. The proof of private_neighbor was rewritten to use it (statement unchanged).
 
 namespace OMA.Structural917
 open SimpleGraph Finset
 
 variable {V : Type*} {G : SimpleGraph V} {k : ℕ}
 
-private theorem palette {u w : V} (hk : 4≤k) (hG : Erdos917.IsKCritical G k)
-    (huw : G.Adj u w) :
-    ∃ c : V → Fin (k-1), c u = c w ∧
-      (∀ {x y}, x≠u → x≠w → G.Adj x y → c x ≠ c y) ∧
-      ∀ a, ∃ y, G.Adj w y ∧ c y = a := by
+private theorem palette {r : ℕ} (crit : Erdos917.IsKCritical G (r+1)) {x y : V} (h : G.Adj x y) :
+    ∃ c : V → Fin r, c x=c y ∧ (∀ u v, G.Adj u v → s(u,v)≠s(x,y) → c u≠c v) ∧
+      ∀ a, ∃ z, G.Adj y z ∧ c z=a := by
   classical
-  let H := G.deleteEdges {s(u,w)}
-  have hed : H.chromaticNumber < G.chromaticNumber := hG.2 _ huw
-  have hs : G.chromaticNumber = ((k-1 : ℕ) : ℕ∞) + 1 := by
-    rw [hG.1.1]
-    exact_mod_cast (show k=k-1+1 by omega)
-  rw [hs, ENat.lt_natCast_add_one_iff] at hed
-  obtain ⟨c⟩ := chromaticNumber_le_iff_colorable.mp hed
-  have mono {x y : V} (hxy : G.Adj x y) (e : c x=c y) :
-      x=u ∧ y=w ∨ x=w ∧ y=u := by
-    apply Sym2.eq_iff.mp
-    by_contra ne
-    exact c.valid (deleteEdges_adj.mpr ⟨hxy,by simpa only [Set.mem_singleton_iff] using ne⟩) e
-  have miss : ¬G.Colorable (k-1) := by
-    apply lt_chromaticNumber_iff_not_colorable.mp
-    rw [hG.1.1]
-    exact_mod_cast (show k-1<k by omega)
-  have all (a : Fin (k-1)) : ∃ y, G.Adj w y ∧ c y=a := by
+  have kk : G.chromaticNumber = (r:ℕ∞)+1 := by simpa using crit.1.1
+  have drop : (G.deleteEdges {s(x,y)}).chromaticNumber < G.chromaticNumber := crit.2 _ h
+  rw [kk] at drop
+  obtain ⟨c⟩ := chromaticNumber_le_iff_colorable.mp (Order.le_of_lt_add_one drop)
+  have rest (u v : V) (hu : G.Adj u v) (hn : s(u,v)≠s(x,y)) : c u≠c v :=
+    c.valid (deleteEdges_adj.mpr ⟨hu,hn⟩)
+  have all (a) : ∃ z, G.Adj y z ∧ c z=a := by
     by_contra! no
-    apply miss
-    refine ⟨Coloring.mk (fun x => if x=w then a else c x) ?_⟩
-    intro x y hxy
-    split_ifs with hx hy hy
-    · exact (hxy.ne (hx.trans hy.symm)).elim
-    · subst x
-      exact (no y hxy).symm
-    · subst y
-      exact no x hxy.symm
-    · intro e
-      rcases mono hxy e with h|h
-      · exact hy h.2
-      · exact hx h.1
-  obtain ⟨y,hy,ec⟩ := all (c w)
-  refine ⟨c,?_,?_,all⟩
-  · rcases mono hy ec.symm with he|he
-    · exact (huw.ne he.1.symm).elim
-    · simpa only [he.2] using ec
-  · intro x y xu xw hxy e
-    rcases mono hxy e with he|he
-    · exact xu he.1
-    · exact xw he.1
+    have bad : G.chromaticNumber ≤ r := chromaticNumber_le_iff_colorable.mpr ⟨Coloring.mk (fun z => if z=y then a else c z)
+      fun {u v} huv => by
+        split_ifs with hu hv hv
+        · exact (huv.ne (hu.trans hv.symm)).elim
+        · subst hu; exact (no v huv).symm
+        · subst hv; exact no u huv.symm
+        · exact rest u v huv fun e => by rcases Sym2.eq_iff.mp e with ⟨-,h⟩|⟨h,-⟩ <;> contradiction⟩
+    rw [kk] at bad
+    exact Nat.not_succ_le_self r (by exact_mod_cast bad)
+  obtain ⟨z,hz,ez⟩ := all (c y)
+  refine ⟨c,?_,rest,all⟩
+  by_contra ne
+  refine rest y z hz (fun e => ne ?_) ez.symm
+  rcases Sym2.eq_iff.mp e with ⟨rfl,-⟩|⟨-,rfl⟩
+  · exact (h.ne rfl).elim
+  · exact ez
 
 private theorem private_neighbor (hk : 4≤k) (hG : Erdos917.IsKCritical G k)
     (K W : Finset V) (u : V) (hK : G.IsNClique (k-3) K) (hu : u∉K)
@@ -63,7 +53,10 @@ private theorem private_neighbor (hk : 4≤k) (hG : Erdos917.IsKCritical G k)
     (∃ v : V, ∀ z : W, G.Adj v z ↔ w=z) ∧
       ∀ ⦃x⦄, x∈W → x≠w.val → ∀ ⦃y⦄, y∈W → y≠w.val → ¬G.Adj x y := by
   classical
-  obtain ⟨c,uc,properAt,all⟩ := palette hk hG (hW w w.2).1
+  obtain ⟨r,rfl⟩ : ∃ r, k=r+1 := ⟨k-1,by omega⟩
+  obtain ⟨c,uc,rest,all⟩ := palette hG (hW w w.2).1
+  have properAt {x y} (xu : x≠u) (xw : x≠w.val) (h : G.Adj x y) : c x ≠ c y :=
+    rest x y h fun e => by rcases Sym2.eq_iff.mp e with ⟨h,-⟩|⟨h,-⟩ <;> contradiction
   have good {x y : V} (hx : x∈K) (he : G.Adj x y) : c x ≠ c y :=
     properAt (fun e => hu (e ▸ hx)) ((hW w w.2).2 x hx).ne he
   have inj : Set.InjOn c K := by
@@ -168,6 +161,9 @@ end OMA.Structural917
 /-! A linear bound on the cost of eliminating almost-spanning-color cliques from a
 critical graph. A coloring after one edge is deleted separates its own clique from
 all the other members of an edge-disjoint clique packing. -/
+-- Note: edgeless_color was removed; the proof of separator was changed to take its coloring from
+-- OMA.Structural917.palette. The proof of removal was changed (the edge count of each clique is now
+-- bounded via offDiag_card); both statements are unchanged.
 namespace OMA.Removal917
 open Finset SimpleGraph
 open scoped Classical
@@ -187,27 +183,6 @@ private lemma edge_mem {V : Type*} [DecidableEq V] {s : Finset V} {x y : V} :
   · rintro h
     exact mem_image.mpr ⟨(x,y),mem_offDiag.mpr h,rfl⟩
 
-private lemma edgeless_color {V : Type*} {G : SimpleGraph V} {r : ℕ}
-    (crit : Erdos917.IsKCritical G (r+1)) {x y : V} (h : G.Adj x y) :
-    ∃ c : V → Fin r, c x=c y ∧ ∀ u v, G.Adj u v → s(u,v)≠s(x,y) → c u≠c v := by
-  let H := G.deleteEdges {s(x,y)}
-  have drop : H.chromaticNumber < G.chromaticNumber := crit.2 _ h
-  have kk : G.chromaticNumber = (r:ℕ∞)+1 := by simpa using crit.1.1
-  rw [kk] at drop
-  obtain ⟨c⟩ := chromaticNumber_le_iff_colorable.mp (Order.le_of_lt_add_one drop)
-  have rest (u v : V) (hu : G.Adj u v) (hn : s(u,v)≠s(x,y)) : c u≠c v :=
-    c.valid (SimpleGraph.deleteEdges_adj.mpr ⟨hu,hn⟩)
-  refine ⟨c,?_,rest⟩
-  by_contra different
-  have proper : G.Colorable r := ⟨(⟨c,fun {u v} hu => by
-    by_cases he : s(u,v)=s(x,y)
-    · rcases Sym2.eq_iff.mp he with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> simpa [ne_comm] using different
-    · exact rest _ _ hu he⟩ : G.Coloring (Fin r))⟩
-  have bad := chromaticNumber_le_iff_colorable.mpr proper
-  rw [kk] at bad
-  have bad' : ((r+1:ℕ):ℕ∞) ≤ r := by simpa using bad
-  exact Nat.not_succ_le_self r (by exact_mod_cast bad')
-
 private lemma separator {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     {r : ℕ} (hr : 2≤r) (crit : Erdos917.IsKCritical G (r+1))
     (A : Finset (Finset V)) (cl : ∀ s∈A, G.IsNClique r s)
@@ -216,7 +191,7 @@ private lemma separator {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph
   classical
   have hs := cl _ s.property
   obtain ⟨x,hx,y,hy,ne⟩ := Finset.one_lt_card.mp (show 1<s.val.card by rw [hs.2]; omega)
-  obtain ⟨c,eq,ok⟩ := edgeless_color crit (hs.1 hx hy ne)
+  obtain ⟨c,eq,ok,-⟩ := OMA.Structural917.palette crit (hs.1 hx hy ne)
   let cs := fun i : s.val => c i
   have sizes : Fintype.card s.val = Fintype.card (Fin r) := by simp [hs.2]
   have miss : ¬Function.Surjective cs := by
@@ -305,12 +280,8 @@ theorem removal {n r : ℕ} (hr : 2≤r) (G : SimpleGraph (Fin n))
   refine ⟨E, ?_,?_⟩
   · calc
       E.card ≤ ∑ s ∈ A, (edges s).card := card_biUnion_le
-      _ ≤ ∑ _ ∈ A, r^2 := sum_le_sum fun s hs => by
-        apply (card_image_le).trans
-        have sub : s.offDiag ⊆ s ×ˢ s := fun _ he => mem_product.mpr ⟨(mem_offDiag.mp he).1,(mem_offDiag.mp he).2.1⟩
-        calc
-          s.offDiag.card ≤ (s ×ˢ s).card := card_le_card sub
-          _ = _ := by simp [(cl s hs).card_eq,pow_two]
+      _ ≤ ∑ _ ∈ A, r^2 := sum_le_sum fun s hs => card_image_le.trans (by
+        rw [offDiag_card,(cl s hs).card_eq,sq]; exact Nat.sub_le ..)
       _ ≤ (n+1)*r^2 := by simpa using Nat.mul_le_mul_right (r^2) bound
   · intro t ht
     have survivors (s) (hs : s∈A) : Disjoint (edges t) (edges s) := by
@@ -589,68 +560,34 @@ end OMA.Trim917
 
 /-! The integer rounding in Turán's formula is bounded uniformly in the order
 when the clique size is fixed. -/
+-- Note: rounding was rewritten (statement and proof): it now proves only the lower bound on
+-- extremalNumber; the upper-bound conjunct was dropped. The lemma nonnegative was removed.
 namespace OMA.Round917
 open SimpleGraph Filter
 open scoped Topology
 
 theorem rounding (n r : ℕ) (hr : 2≤r) :
     (1-1/(r:ℝ))*(n:ℝ)^2/2-((r:ℝ)^2+1) ≤
-      (extremalNumber n (completeGraph (Fin (r+1))) : ℝ) ∧
-    (extremalNumber n (completeGraph (Fin (r+1))) : ℝ) ≤ (1-1/(r:ℝ))*(n:ℝ)^2/2 := by
+      (extremalNumber n (completeGraph (Fin (r+1))) : ℝ) := by
   classical
   have : Nontrivial (Fin (r+1)) := Fin.nontrivial_iff_two_le.mpr (by omega)
   have eq : extremalNumber n (completeGraph (Fin (r+1))) = (turanGraph n r).edgeFinset.card := by
     change extremalNumber n (⊤ : SimpleGraph (Fin (r+1))) = _
     rw [extremalNumber_top,Fintype.card_fin,Nat.add_sub_cancel]
-  rw [eq]
-  let u := n%r
-  let a := (n^2-u^2)*(r-1)
-  let b := 2*r
-  let m := (turanGraph n r).edgeFinset.card
-  have mlo : a/b ≤ m := by
-    change _ ≤ (turanGraph n r).edgeFinset.card
-    rw [card_edgeFinset_turanGraph]; exact Nat.le_add_right ..
-  have bpos : 0<b := by dsimp [b]; omega
-  have qr := Nat.mod_add_div a b
-  have rem := Nat.mod_lt a bpos
-  have natlower : a ≤ b*m+b := by nlinarith only [qr,rem,Nat.mul_le_mul_left b mlo]
-  have uN : u≤n := Nat.mod_le ..
-  have uR : u≤r := (Nat.mod_lt n (by omega)).le
-  have un2 : u^2≤n^2 := Nat.pow_le_pow_left uN _
-  have hr' : 1≤r := by omega
-  dsimp [a,b] at natlower
-  have castlow : ((n:ℝ)^2-(u:ℝ)^2)*((r:ℝ)-1) ≤ (2*r)*(m:ℝ)+2*r := by
-    exact_mod_cast (by simpa only [Nat.cast_mul,Nat.cast_sub un2,Nat.cast_sub hr',
-      Nat.cast_pow,Nat.cast_add,Nat.cast_ofNat,Nat.cast_one] using
-      (Nat.cast_le (α:=ℝ)).mpr natlower :
-      ((n:ℝ)^2-(u:ℝ)^2)*((r:ℝ)-1) ≤ (2*r)*(m:ℝ)+2*r)
+  rw [eq,card_edgeFinset_turanGraph]
+  have uR : n%r≤r := (Nat.mod_lt n (by omega)).le
+  have un2 : (n%r)^2≤n^2 := Nat.pow_le_pow_left (Nat.mod_le ..) _
+  have natlower := Nat.lt_div_mul_add (a:=(n^2-(n%r)^2)*(r-1)) (show 0<2*r by omega)
+  generalize (n^2-(n%r)^2)*(r-1)/(2*r) = m at natlower ⊢
+  generalize n%r = u at *
+  have castlow := (Nat.cast_lt (α:=ℝ)).mpr natlower
+  push_cast [Nat.cast_sub un2,Nat.cast_sub (show 1≤r by omega)] at castlow
   have rup : (u:ℝ)^2 ≤ (r:ℝ)^2 := by exact_mod_cast Nat.pow_le_pow_left uR 2
   have rp : 0<(r:ℝ) := by exact_mod_cast (show 0<r by omega)
-  have cn := mul_card_edgeFinset_turanGraph_le (n:=n) (r:=r)
-  have castup : 2*(r:ℝ)*(m:ℝ)≤((r:ℝ)-1)*(n:ℝ)^2 := by
-    simpa only [Nat.cast_mul,Nat.cast_sub hr',Nat.cast_pow,Nat.cast_ofNat,Nat.cast_one] using
-      (Nat.cast_le (α:=ℝ)).mpr cn
-  change _ ≤ (m:ℝ) ∧ (m:ℝ) ≤ _
-  constructor
-  · field_simp
-    nlinarith only [castlow,mul_le_mul_of_nonneg_left rup rp.le,sq_nonneg (u:ℝ),
-      mul_nonneg rp.le (sq_nonneg (r:ℝ))]
-  · field_simp
-    nlinarith only [castup]
-
-theorem nonnegative (r : ℕ) (hr : 2≤r) :
-    ∀ᶠ n : ℕ in atTop, 0 ≤ (extremalNumber n (completeGraph (Fin (r+1))) : ℝ) -
-      (n:ℝ)^2/(36*((r:ℝ)+1)^2) := by
-  filter_upwards [eventually_ge_atTop (4*(r+1))] with n hn
-  have rp : (2:ℝ)≤r := by exact_mod_cast hr
-  have np : 4*((r:ℝ)+1) ≤ n := by exact_mod_cast hn
-  have q : 1/(r:ℝ) ≤ 1/2 := by gcongr
-  have big := mul_le_mul_of_nonneg_right (show (1:ℝ)/2 ≤ 1-1/r by linarith) (sq_nonneg (n:ℝ))
-  have sqn : (4*((r:ℝ)+1))^2≤(n:ℝ)^2 := by gcongr
-  have div : (n:ℝ)^2/(36*((r:ℝ)+1)^2) ≤ (n:ℝ)^2/8 := by
-    apply div_le_div_of_nonneg_left (sq_nonneg _) (by norm_num)
-    nlinarith only [rp,sq_nonneg (r:ℝ)]
-  nlinarith only [(rounding n r hr).1,div,big,sqn,rp]
+  refine le_trans ?_ (Nat.cast_le.mpr (Nat.le_add_right m _))
+  field_simp
+  nlinarith only [castlow,mul_le_mul_of_nonneg_left rup rp.le,sq_nonneg (u:ℝ),
+    mul_nonneg rp.le (sq_nonneg (r:ℝ))]
 
 end OMA.Round917
 
@@ -800,126 +737,17 @@ theorem obstruction [Nonempty V] {k : ℕ} (hk : 4≤k) (dim : Fintype.card ι=k
 end OMA.Transversal917
 
 /-! Quantify the slack in the proof of the Luo–Ma–Yang density bound. -/
-namespace OMA.Scalar917
-open Finset SimpleGraph Filter OMA.Transversal917
-open scoped Classical
-
-private theorem parameters (r A : ℝ) (hr : 2≤r) (hA : 0<A) :
-    ∀ᶠ n : ℝ in atTop,
-      let B := n/(3*(r+1))
-      let E := 24*(r+1)*A
-      let t := n^2/(36*(r+1)^2)+A*(n+1)
-      0<B ∧ 4*t ≤ B*(B+E) ∧ 4*t ≤ (B+E)^2 ∧
-      3*B+2*E+2 < n/r ∧ (2+2/(r-1))*(B+E)+3 < n/r := by
-  have rp : 0<r := by linarith
-  have r1 : 0<r+1 := by linarith
-  have r0 : 0<r-1 := by linarith
-  have s₁ : 0<1/r-1/(r+1) := by
-    field_simp; nlinarith
-  have s₂ : 0<1/r-(2+2/(r-1))/(3*(r+1)) := by
-    field_simp; nlinarith [mul_self_nonneg (r-2)]
-  let E := 24*(r+1)*A
-  filter_upwards [eventually_ge_atTop (1:ℝ),
-    (tendsto_id.const_mul_atTop s₁).eventually_gt_atTop (2*E+2),
-    (tendsto_id.const_mul_atTop s₂).eventually_gt_atTop ((2+2/(r-1))*E+3)] with n hn h₁ h₂
-  change (1/r-1/(r+1))*n > 2*E+2 at h₁
-  change (1/r-(2+2/(r-1))/(3*(r+1)))*n > (2+2/(r-1))*E+3 at h₂
-  let B := n/(3*(r+1))
-  have bp : 0<B := by dsimp [B]; positivity
-  have ep : 0<E := by dsimp [E]; positivity
-  have sq : 4*(n^2/(36*(r+1)^2)) = B^2 := by dsimp [B]; field_simp; ring
-  have prod : B*E = 8*n*A := by dsimp [B,E]; field_simp; ring
-  have part1 : 4*(n^2/(36*(r+1)^2)+A*(n+1)) ≤ B*(B+E) := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hn) hA.le]
-  refine ⟨bp,part1,part1.trans ?_,?_,?_⟩
-  · nlinarith [mul_nonneg bp.le ep.le,sq_nonneg E]
-  · change 3*B+2*E+2<n/r
-    rw [show 3*B=n/(r+1) by dsimp [B]; field_simp]
-    ring_nf at h₁ ⊢; linarith
-  · change (2+2/(r-1))*(B+E)+3<n/r
-    dsimp [B]; ring_nf at h₂ ⊢; linarith
-
-theorem impossible (r : ℕ) (hr : 2≤r) (A : ℝ) (hA : 0<A) :
-    ∀ᶠ n : ℕ in atTop, ∀ (G : SimpleGraph (Fin n)) (c : Fin n → Fin r),
-    Erdos917.IsKCritical G (r+2) →
-    (let t := (n:ℝ)^2/(36*((r:ℝ)+1)^2)+A*((n:ℝ)+1)
-     ((∑ v, (misses G c v).card : ℕ):ℝ) ≤ 4*t →
-     (∀ i, (((part c i).card:ℝ)-(n:ℝ)/r)^2 ≤ 4*t) → False) := by
-  classical
-  filter_upwards [(tendsto_natCast_atTop_atTop (R:=ℝ)).eventually (parameters r A (by exact_mod_cast hr) hA),
-    eventually_ge_atTop 1] with n pars npos
-  intro G c crit
-  let B := (n:ℝ)/(3*((r:ℝ)+1))
-  let E := 24*((r:ℝ)+1)*A
-  let t := (n:ℝ)^2/(36*((r:ℝ)+1)^2)+A*((n:ℝ)+1)
-  obtain ⟨(bp : 0<B),(bound₁ : 4*t≤B*(B+E)),(bound₂ : 4*t≤(B+E)^2),h₁,h₂⟩ := pars
-  change 3*B+2*E+2 < (n:ℝ)/r at h₁
-  change (2+2/((r:ℝ)-1))*(B+E)+3 < (n:ℝ)/r at h₂
-  change ((∑ v, (misses G c v).card : ℕ):ℝ) ≤ 4*t →
-    (∀ i, (((part c i).card:ℝ)-(n:ℝ)/r)^2 ≤ 4*t) → False
-  intro misses' variance
-  have ep : 0<E := by dsimp [E]; positivity
-  let b := ⌈B⌉₊
-  have blo : B≤(b:ℝ) := Nat.le_ceil _
-  have bhi : (b:ℝ)<B+1 := Nat.ceil_lt_add_one bp.le
-  have lower (i : Fin r) : (n:ℝ)/r-(B+E) ≤ (part c i).card := by
-    have hh := (variance i).trans bound₂
-    by_contra! h
-    nlinarith [sq_nonneg (((n:ℝ)/r-(part c i).card) - (B+E)),
-      mul_pos (by linarith : 0 < (n:ℝ)/r-(part c i).card-(B+E))
-        (by linarith : 0 < (n:ℝ)/r-(part c i).card+(B+E))]
-  let d := fun v => (misses G c v).card
-  have bfit (i : Fin r) : b ≤ (part c i).card := by
-    exact_mod_cast (by linarith [lower i] : (b:ℝ) ≤ (part c i).card)
-  obtain ⟨U,m,sub,cardU,good,hprod⟩ := OMA.Trim917.trim c d b bfit
-  have mcap : ((∑ j,m j : ℕ):ℝ) ≤ B+E := by
-    have mul' : (b:ℝ)*((∑ j,m j : ℕ):ℝ) ≤ (∑ v,d v : ℕ) := by exact_mod_cast hprod
-    have := (mul_le_mul_of_nonneg_right blo (Nat.cast_nonneg (∑ j,m j) : (0:ℝ)≤_)).trans
-      (mul'.trans (misses'.trans bound₁))
-    exact (le_of_mul_le_mul_left this bp)
-  have size (i : Fin r) : (∑ j,m j)+1 < (U i).card := by
-    have cu : ((U i).card:ℝ)+b=(part c i).card := by exact_mod_cast cardU i
-    exact_mod_cast (by linarith [lower i] : ((∑ j,m j : ℕ):ℝ)+1 < (U i).card)
-  let : Nonempty (Fin r) := ⟨⟨0,by omega⟩⟩
-  let : Nonempty (Fin n) := ⟨⟨0,by omega⟩⟩
-  obtain ⟨o,ho,maxi⟩ := exists_max_image (univ : Finset (Fin r)) (fun i => (part c i).card) univ_nonempty
-  have allparts : ∑ i, (part c i).card = n := by
-    simpa [part] using (sum_card_fiberwise_eq_card_filter (univ : Finset (Fin n)) (univ : Finset (Fin r)) c)
-  have om : (n:ℝ)/r ≤ (part c o).card := by
-    apply (div_le_iff₀ (by exact_mod_cast (show 0<r by omega))).mpr
-    have hh := sum_le_sum (f:=fun i => (part c i).card) (g:=fun _ => (part c o).card) (s:=univ) (fun i hi => maxi i hi)
-    rw [allparts,sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul,mul_comm] at hh
-    exact_mod_cast hh
-  let S := (univ : Finset (Fin r)).erase o
-  have cs : S.card=r-1 := by simp [S]
-  have ns : S.Nonempty := card_pos.mp (by rw [cs]; omega)
-  obtain ⟨q,hq,minq⟩ := exists_min_image S m ns
-  have small := sum_le_sum (s:=S) (f:=fun _ => m q) (g:=m) minq
-  rw [sum_const,cs,nsmul_eq_mul] at small
-  have ob := obstruction (k:=r+2) (by omega) (by simp) G crit c U m o q (ne_of_mem_erase hq)
-    (fun i v hv => (mem_filter.mp (sub i hv)).2) good size
-  let M := (∑ i ∈ S,m i : ℕ)
-  change (part c o).card ≤ 3+2*(M+m q)+m o at ob
-  have r2 : (2:ℝ)≤r := by exact_mod_cast hr
-  have rp : 0<(r:ℝ)-1 := by linarith
-  have small' : ((r:ℝ)-1)*(m q:ℝ) ≤ M := by
-    have hh : (((r-1:ℕ):ℝ))*(m q:ℝ) ≤ M := by exact_mod_cast (show (r-1)*m q ≤ M from small)
-    simpa only [Nat.cast_sub (show 1≤r by omega),Nat.cast_one] using hh
-  have qle := (le_div_iff₀ rp).mpr (by linarith only [small'] : (m q:ℝ)*((r:ℝ)-1) ≤ M)
-  have sums : M+m o=∑ j,m j := sum_erase_add _ _ (mem_univ o)
-  have sums' : (M:ℝ)+m o=((∑ j,m j : ℕ):ℝ) := by exact_mod_cast sums
-  have ob' : ((part c o).card:ℝ) ≤ 3+2*((M:ℝ)+m q)+m o := by exact_mod_cast ob
-  have coeff : 0≤2+2/((r:ℝ)-1) := by positivity
-  have loss := mul_le_mul_of_nonneg_left mcap coeff
-  have em : 0≤(m o:ℝ)/((r:ℝ)-1) := by positivity
-  rw [← sums'] at loss
-  ring_nf at loss qle h₂ em om
-  linarith [Nat.cast_nonneg (α:=ℝ) (m o)]
-
-end OMA.Scalar917
+-- Note: this section's declarations parameters and impossible, and the namespace OMA.Scalar917, were
+-- removed. A simplified form of the argument of impossible (deficit linear in n, no n^2/(36(r+1)^2)
+-- term, and fixed parts o = 0, q = 1 instead of a largest part o and a q minimizing m) is now inside
+-- OMA.Assemble917.stiebitz.
 
 /-! Putting together the clique removal, stability and critical-graph
 obstruction for Theorem 1.1 of Luo, Ma and Yang. -/
+-- Note: this section no longer proves Theorem 1.1 of Luo, Ma and Yang. The declarations extremal,
+-- dense_parts, upper_of_obstruction, luo_ma_yang and stiebitz_of_lmy were removed; stiebitz was rewritten
+-- (proof) to show directly that, for all large n, no (r+2)-critical graph on n vertices has at least
+-- ex(n, K_{r+1}) edges, and to conclude f k n < ex(n, K_{k-1}). missing_sum is unchanged.
 
 namespace OMA.Assemble917
 open SimpleGraph Finset Filter
@@ -941,104 +769,84 @@ private theorem missing_sum {n r : ℕ} (G : SimpleGraph (Fin n)) (c : Fin n →
   change (c w ≠ c v ∧ ¬G.Adj v w) ↔ (c v ≠ c w ∧ ¬G.Adj v w)
   exact and_congr_left' ne_comm
 
-private theorem extremal {k n : ℕ} {z : ℝ} (hz : 0 ≤ z)
-    (all : ∀ G : SimpleGraph (Fin n), Erdos917.IsKCritical G k → (G.edgeFinset.card : ℝ) ≤ z) :
-    (Erdos917.f k n : ℝ) ≤ z := by
-  let M := {m : ℕ | ∃ G : SimpleGraph (Fin n), Erdos917.IsKCritical G k ∧ G.edgeSet.ncard=m}
-  change (sSup M : ℕ) ≤ z
-  rcases M.eq_empty_or_nonempty with he|hn
-  · simpa [he] using hz
-  · have sub : M ⊆ Set.Iic (Nat.card (Sym2 (Fin n))) := by
-      rintro m ⟨G,_,rfl⟩
-      exact Set.ncard_le_card _
-    obtain ⟨G,hG,he⟩ := hn.csSup_mem ((Set.finite_Iic _).subset sub)
-    rw [← he, Set.ncard_eq_toFinset_card']
-    exact all G hG
-
-private theorem dense_parts {n r : ℕ} (hr : 2≤r) (G : SimpleGraph (Fin n))
-    (crit : Erdos917.IsKCritical G (r+2))
-    (round : (1-1/(r:ℝ))*(n:ℝ)^2/2-((r:ℝ)^2+1) ≤
-      (extremalNumber n (completeGraph (Fin (r+1))) : ℝ))
-    (large : (extremalNumber n (completeGraph (Fin (r+1))) : ℝ) -
-      (n:ℝ)^2/(36*((r:ℝ)+1)^2) < G.edgeFinset.card) :
-    let t := (n:ℝ)^2/(36*((r:ℝ)+1)^2) +
-      (((r:ℝ)+1)^2+(r:ℝ)^2+2)*((n:ℝ)+1)
-    ∃ c : Fin n → Fin r, ((∑ v, (misses G c v).card : ℕ):ℝ) ≤ 4*t ∧
-      ∀ i, (((part c i).card:ℝ)-(n:ℝ)/r)^2 ≤ 4*t := by
-  intro t
-  obtain ⟨E,small,free⟩ := OMA.Removal917.removal (r:=r+1) (by omega) G crit
-  let H := G.deleteEdges E
-  have hle : H ≤ G := deleteEdges_le ..
-  have loss : G.edgeFinset.card ≤ H.edgeFinset.card + E.card := by
-    simpa only [H,edgeFinset_deleteEdges] using
-      card_le_card_sdiff_add_card (s:=G.edgeFinset) (t:=E)
-  have sl : (E.card:ℝ) ≤ ((n:ℝ)+1)*((r:ℝ)+1)^2 := by exact_mod_cast small
-  have ls : (G.edgeFinset.card:ℝ) ≤ H.edgeFinset.card + (E.card:ℝ) := by exact_mod_cast loss
-  have dense : (1-1/(r:ℝ))*(n:ℝ)^2/2-t ≤ H.edgeFinset.card := by
-    dsimp [t]
-    nlinarith only [round,large,sl,ls, (show 0≤(n:ℝ) by positivity),
-      mul_nonneg (sq_nonneg (r:ℝ)) (show 0≤(n:ℝ) by positivity)]
-  obtain ⟨c,hcross,hvar⟩ := deficit (t:=t) (by omega : 0<r) H free
-    (by simpa only [edgeFinset,← Set.ncard_eq_toFinset_card'] using dense)
-  refine ⟨c,?_,?_⟩
-  · have mon : K c \ G ≤ K c \ H := by
-      intro v w ha
-      exact ⟨ha.1,fun e => ha.2 (hle e)⟩
-    have cardmon : ((K c \ G).edgeFinset.card:ℝ) ≤ (K c \ H).edgeFinset.card := by
-      exact_mod_cast card_le_card (edgeFinset_mono mon)
-    rw [missing_sum, Nat.cast_mul, Nat.cast_ofNat]
-    simp only [edgeFinset,← Set.ncard_eq_toFinset_card'] at cardmon hcross ⊢
-    linarith
-  · intro i
-    have hterm := single_le_sum (s:=univ)
-      (f:=fun j : Fin r => (((univ.filter fun x => c x=j).card:ℝ)-(n:ℝ)/r)^2)
-      (fun j _ => sq_nonneg _) (mem_univ i)
-    change (((univ.filter fun x => c x=i).card:ℝ)-(n:ℝ)/r)^2 ≤ 4*t
-    nlinarith only [hterm,hvar,sq_nonneg (((univ.filter fun x => c x=i).card:ℝ)-(n:ℝ)/r)]
-
-/-- Passage from the obstruction in each critical graph to the extremal
-function, including orders where the family of critical graphs is empty. -/
-theorem upper_of_obstruction
-    (no_partition : ∀ (r : ℕ), 2 ≤ r → ∀ A : ℝ, 0<A →
-      ∀ᶠ n : ℕ in atTop, ∀ (G : SimpleGraph (Fin n)) (c : Fin n → Fin r),
-        Erdos917.IsKCritical G (r+2) →
-        (let t := (n:ℝ)^2/(36*((r:ℝ)+1)^2)+A*((n:ℝ)+1)
-         ((∑ v, (misses G c v).card : ℕ):ℝ) ≤ 4*t →
-         (∀ i, (((part c i).card:ℝ)-(n:ℝ)/r)^2 ≤ 4*t) → False)) :
-    type_of% @Erdos917.erdos_917.variants.luo_ma_yang := by
+theorem stiebitz : type_of% @Erdos917.erdos_917.variants.stiebitz_upper := by
   intro k hk
   obtain ⟨r,rfl⟩ : ∃ r, k=r+2 := ⟨k-2,by omega⟩
   have hr : 2≤r := by omega
   let A := ((r:ℝ)+1)^2+(r:ℝ)^2+2
-  have pos : 0<A := by dsimp [A]; positivity
-  filter_upwards [no_partition r hr A pos, OMA.Round917.nonnegative r hr] with n no hnon
-  have idx : r+2-1=r+1 := by omega
-  have coef : ((r+2:ℕ):ℝ)-1=(r:ℝ)+1 := by push_cast; ring
-  rw [idx,coef]
-  apply extremal hnon
-  intro G hG
+  let E := 24*(r:ℝ)*A
+  filter_upwards [eventually_ge_atTop ⌈(r:ℝ)*(8*E+8)⌉₊,eventually_ge_atTop 1] with n hn n1
+  rw [show r+2-1=r+1 by omega]
+  have round := OMA.Round917.rounding n r hr
+  have r2 : (2:ℝ)≤r := by exact_mod_cast hr
+  have rp : (0:ℝ)<r := by linarith
+  have ap : 0<A := by positivity
+  have ep : 0<E := by positivity
+  have nx := Nat.ceil_le.mp hn
+  have n1' : (1:ℝ)≤n := by exact_mod_cast n1
+  have x8 : 8*E+8 ≤ (n:ℝ)/r := (le_div_iff₀ rp).mpr (by linarith)
+  have half : 1/(r:ℝ) ≤ 1/2 := by gcongr
+  refine Nat.lt_of_le_pred ?_ (csSup_le' ?_)
+  · have : 8*(r:ℝ) ≤ n := by nlinarith
+    exact Nat.cast_pos.mp (by nlinarith [mul_le_mul_of_nonneg_right half (sq_nonneg (n:ℝ))] :
+      (0:ℝ) < extremalNumber n (completeGraph (Fin (r+1))))
+  rintro _ ⟨G,crit,rfl⟩
+  apply Nat.le_pred_of_lt
   by_contra! large
-  obtain ⟨c,hm,hv⟩ := dense_parts hr G hG (OMA.Round917.rounding n r hr).1 large
-  exact no G c hG hm hv
-
-theorem luo_ma_yang : type_of% @Erdos917.erdos_917.variants.luo_ma_yang :=
-  upper_of_obstruction OMA.Scalar917.impossible
-
-theorem stiebitz_of_lmy
-    (lmy : type_of% @Erdos917.erdos_917.variants.luo_ma_yang) :
-    type_of% @Erdos917.erdos_917.variants.stiebitz_upper := by
-  intro k hk
-  filter_upwards [lmy k hk,eventually_ge_atTop 1] with n h hn
-  have hk' : 1 < (k:ℝ) := by exact_mod_cast (show 1<k by omega)
-  have hn' : 0 < (n:ℝ) := by exact_mod_cast (show 0<n by omega)
-  have pos : 0 < (n:ℝ)^2/(36*((k:ℝ)-1)^2) := by
-    exact div_pos (sq_pos_of_pos hn') (mul_pos (by norm_num) (sq_pos_of_pos (by linarith)))
-  exact_mod_cast (lt_of_le_of_lt h (sub_lt_self _ pos))
-
-theorem stiebitz : type_of% @Erdos917.erdos_917.variants.stiebitz_upper :=
-  stiebitz_of_lmy luo_ma_yang
+  obtain ⟨F,small,free⟩ := OMA.Removal917.removal (r:=r+1) (by omega) G crit
+  let H := G.deleteEdges F
+  have loss : G.edgeFinset.card ≤ H.edgeFinset.card + F.card := by
+    simpa only [H,edgeFinset_deleteEdges] using
+      card_le_card_sdiff_add_card (s:=G.edgeFinset) (t:=F)
+  have sl : (F.card:ℝ) ≤ ((n:ℝ)+1)*((r:ℝ)+1)^2 := by exact_mod_cast small
+  have ls : (G.edgeFinset.card:ℝ) ≤ H.edgeFinset.card + (F.card:ℝ) := by exact_mod_cast loss
+  have lg : (extremalNumber n (completeGraph (Fin (r+1))) : ℝ) ≤ G.edgeSet.ncard := by exact_mod_cast large
+  obtain ⟨c,hcross,hvar⟩ := deficit (t:=A*((n:ℝ)+1)) (by omega : 0<r) H free
+    (by simp only [A,edgeFinset,← Set.ncard_eq_toFinset_card'] at ls ⊢
+        linarith [mul_nonneg (sq_nonneg (r:ℝ)) (Nat.cast_nonneg (α:=ℝ) n)])
+  have hm : ((∑ v, (misses G c v).card : ℕ):ℝ) ≤ 4*(A*((n:ℝ)+1)) := by
+    have cardmon : ((K c \ G).edgeFinset.card:ℝ) ≤ (K c \ H).edgeFinset.card := by
+      exact_mod_cast card_le_card (edgeFinset_mono (show K c \ G ≤ K c \ H from fun v w ha => ⟨ha.1,fun e => ha.2 (deleteEdges_le _ e)⟩))
+    rw [missing_sum, Nat.cast_mul, Nat.cast_ofNat]
+    simp only [edgeFinset,← Set.ncard_eq_toFinset_card'] at cardmon hcross ⊢
+    linarith
+  let B := (n:ℝ)/r/3
+  have hB : B = (n:ℝ)/r/3 := rfl
+  have bp : 0<B := by positivity
+  have bound₁ : 4*(A*((n:ℝ)+1)) ≤ B*E := by
+    have : B*E = 8*A*n := by simp only [B,E]; field_simp; ring
+    linarith [mul_nonneg ap.le (sub_nonneg.mpr n1')]
+  let b := ⌈B⌉₊
+  have blo : B≤(b:ℝ) := Nat.le_ceil _
+  have bhi : (b:ℝ)<B+1 := Nat.ceil_lt_add_one bp.le
+  have lower (i : Fin r) : (n:ℝ)/r-(B+E) ≤ (part c i).card := by
+    have hh : (((part c i).card:ℝ)-(n:ℝ)/r)^2 ≤ 2*(A*((n:ℝ)+1)) := (single_le_sum
+      (f:=fun j => (((part c j).card:ℝ)-(n:ℝ)/r)^2) (fun j _ => sq_nonneg _) (mem_univ i)).trans hvar
+    linarith [(abs_le_of_sq_le_sq' (show (((part c i).card:ℝ)-(n:ℝ)/r)^2 ≤ (B+E)^2 by
+      linarith [mul_pos bp ep,sq_nonneg B,sq_nonneg E,mul_nonneg ap.le (Nat.cast_nonneg (α:=ℝ) n)])
+      (by linarith)).1]
+  obtain ⟨U,m,sub,cardU,good,hprod⟩ := OMA.Trim917.trim c (fun v => (misses G c v).card) b
+    fun i => by exact_mod_cast (by linarith [lower i] : (b:ℝ) ≤ (part c i).card)
+  have mcap : ((∑ j,m j : ℕ):ℝ) ≤ E := by
+    have mul' : (b:ℝ)*((∑ j,m j : ℕ):ℝ) ≤ (∑ v,(misses G c v).card : ℕ) := by exact_mod_cast hprod
+    exact le_of_mul_le_mul_left ((mul_le_mul_of_nonneg_right blo (Nat.cast_nonneg _)).trans
+      (mul'.trans (hm.trans bound₁))) bp
+  have size (i : Fin r) : (∑ j,m j)+1 < (U i).card := by
+    have cu : ((U i).card:ℝ)+b=(part c i).card := by exact_mod_cast cardU i
+    exact_mod_cast (by linarith [lower i] : ((∑ j,m j : ℕ):ℝ)+1 < (U i).card)
+  let : Nonempty (Fin n) := ⟨⟨0,by omega⟩⟩
+  let o : Fin r := ⟨0,by omega⟩
+  let q : Fin r := ⟨1,by omega⟩
+  have qo : q≠o := by simp [o,q]
+  have ob := obstruction (k:=r+2) (by omega) (by simp) G crit c U m o q qo
+    (fun i v hv => (mem_filter.mp (sub i hv)).2) good size
+  have hq := single_le_sum (f:=m) (fun _ _ => Nat.zero_le _) (mem_erase.mpr ⟨qo,mem_univ q⟩)
+  have sums := sum_erase_add univ m (mem_univ o)
+  have ob' : ((part c o).card:ℝ) ≤ 3+4*((∑ j,m j : ℕ):ℝ) := by exact_mod_cast (show _ ≤ 3+4*∑ j,m j by omega)
+  linarith [lower o]
 
 end OMA.Assemble917
+
 
 theorem OMA.solution : type_of% @Erdos917.erdos_917.variants.stiebitz_upper :=
   OMA.Assemble917.stiebitz

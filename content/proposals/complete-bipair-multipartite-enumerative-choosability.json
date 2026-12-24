@@ -1,0 +1,26 @@
+{
+  "id": "complete-bipair-multipartite-enumerative-choosability",
+  "title": "Is every complete m-partite graph with parts of size 2 enumeratively chromatic-choosable?",
+  "statement": "For an integer $r\\ge 1$, let $K_{2*r}:=K_{\\underbrace{2,\\dots,2}_{r\\text{ parts}}}$ denote the complete $r$-partite graph with each part of size $2$. For a graph $G$ and an integer $k\\ge 1$, a $k$-list assignment is a function $L$ that assigns to each vertex $v\\in V(G)$ a set $L(v)$ of exactly $k$ colors. Let $P(G,L)$ be the number of proper vertex-colorings $c$ of $G$ such that $c(v)\\in L(v)$ for every vertex $v$ and $c(u)\\ne c(v)$ for every edge $uv$. The list color function of $G$ is\n$$\nP_{\\ell}(G,k):=\\min_{L} P(G,L),\n$$\nwhere the minimum is over all $k$-list assignments $L$ on $G$. Let $P(G,k)$ be the chromatic polynomial of $G$, i.e. the number of proper colorings of $G$ using colors from a fixed $k$-element set.\n\nA graph $G$ is called enumeratively chromatic-choosable if\n$$\nP_{\\ell}(G,k)=P(G,k)\n$$\nfor every integer $k\\ge 1$.\n\nProblem: determine whether, for every integer $r\\ge 1$, the graph $K_{2*r}$ is enumeratively chromatic-choosable. Equivalently, is it true that for every $r\\ge 1$ and every integer $k\\ge 1$,\n$$\nP_{\\ell}(K_{2*r},k)=P(K_{2*r},k)?\n$$",
+  "why_open": "This question is explicitly raised in the 2026 paper cited below as a strengthening of the classical result of Erdős, Rubin, and Taylor that $K_{2*r}$ is chromatic-choosable. The cited paper proves new recursive lower bounds for $P_{\\ell}(K_{2*r},k)$ and shows that $K_{2*3}$ and $K_{2*4}$ are weakly enumeratively chromatic-choosable, meaning equality holds at the chromatic number. It also proves related positive results for certain joins with complete graphs. However, no general proof or counterexample is known for all $r$.",
+  "references": [
+    "https://arxiv.org/abs/2611.28340"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Sarah Allred",
+    "Joseph T. Brown",
+    "Devin Dickinson",
+    "H. C. Fritz",
+    "Aiden McCain",
+    "Jeffrey A. Mudrock",
+    "Daniel Smith",
+    "Morgan Taylor",
+    "Benjamin Whatley"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

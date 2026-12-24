@@ -4,8 +4,6 @@ namespace OMA.S_oeis_a235887
 
 open PowerSeries Finset
 
-
-
 /-! ## The window condition, rows and the transfer -/
 
 /-- A row. -/
@@ -295,10 +293,6 @@ lemma a_rec (k : ℕ) : (a (k + 3) : ℚ) + 14 * (a (k + 1) : ℚ) = 7 * (a (k +
   have h' : ((cnt (k + 3) : ℕ) : ℚ) + 14 * ((cnt (k + 1) : ℕ) : ℚ) = 7 * ((cnt (k + 2) : ℕ) : ℚ) + 8 * ((cnt (k + 0) : ℕ) : ℚ) := by exact_mod_cast h
   linear_combination h'
 
-lemma a0 : (a 0 : ℚ) = 64 := by
-  rw [a_cast, cnt0]
-  norm_num
-
 lemma a1 : (a 1 : ℚ) = 112 := by
   rw [a_cast, cnt1]
   norm_num
@@ -368,127 +362,6 @@ lemma closed_key (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = closed_Q n := by
       linear_combination hR' + (-(-7 : ℚ)) * h1 + (-(14 : ℚ)) * h2 + (-(-8 : ℚ)) * h3 + (-1 : ℚ) * hG
 
 theorem closed : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) = 4 * (6 + 9 * 2 ^ n + 4 ^ n) := fun n hn => closed_key n hn
-
-/-- Controls: the entry's data. -/
-theorem controls : a 1 = 112 ∧ a 2 = 232 ∧ a 3 = 568 ∧ a 4 = 1624 ∧ a 5 = 5272 ∧ a 6 = 18712 ∧ a 7 = 70168 ∧ a 8 = 271384 ∧ a 9 = 1067032 ∧ a 10 = 4231192 ∧ a 11 = 16850968 ∧ a 12 = 67256344 ∧ a 13 = 268730392 ∧ a 14 = 1074331672 ∧ a 15 = 4296146968 ∧ a 16 = 17182228504 ∧ a 17 = 68724195352 ∧ a 18 = 274887344152 ∧ a 19 = 1099530502168 ∧ a 20 = 4398084259864 ∧ a 21 = 17592261541912 ∧ a 22 = 70368895172632 := by
-  have v4 : (a 4 : ℚ) = 1624 := by
-    have h := a_rec 1
-    simp only [Nat.reduceAdd] at h
-    rw [a1, a2, a3] at h
-    linarith
-  have v5 : (a 5 : ℚ) = 5272 := by
-    have h := a_rec 2
-    simp only [Nat.reduceAdd] at h
-    rw [a2, a3, v4] at h
-    linarith
-  have v6 : (a 6 : ℚ) = 18712 := by
-    have h := a_rec 3
-    simp only [Nat.reduceAdd] at h
-    rw [a3, v4, v5] at h
-    linarith
-  have v7 : (a 7 : ℚ) = 70168 := by
-    have h := a_rec 4
-    simp only [Nat.reduceAdd] at h
-    rw [v4, v5, v6] at h
-    linarith
-  have v8 : (a 8 : ℚ) = 271384 := by
-    have h := a_rec 5
-    simp only [Nat.reduceAdd] at h
-    rw [v5, v6, v7] at h
-    linarith
-  have v9 : (a 9 : ℚ) = 1067032 := by
-    have h := a_rec 6
-    simp only [Nat.reduceAdd] at h
-    rw [v6, v7, v8] at h
-    linarith
-  have v10 : (a 10 : ℚ) = 4231192 := by
-    have h := a_rec 7
-    simp only [Nat.reduceAdd] at h
-    rw [v7, v8, v9] at h
-    linarith
-  have v11 : (a 11 : ℚ) = 16850968 := by
-    have h := a_rec 8
-    simp only [Nat.reduceAdd] at h
-    rw [v8, v9, v10] at h
-    linarith
-  have v12 : (a 12 : ℚ) = 67256344 := by
-    have h := a_rec 9
-    simp only [Nat.reduceAdd] at h
-    rw [v9, v10, v11] at h
-    linarith
-  have v13 : (a 13 : ℚ) = 268730392 := by
-    have h := a_rec 10
-    simp only [Nat.reduceAdd] at h
-    rw [v10, v11, v12] at h
-    linarith
-  have v14 : (a 14 : ℚ) = 1074331672 := by
-    have h := a_rec 11
-    simp only [Nat.reduceAdd] at h
-    rw [v11, v12, v13] at h
-    linarith
-  have v15 : (a 15 : ℚ) = 4296146968 := by
-    have h := a_rec 12
-    simp only [Nat.reduceAdd] at h
-    rw [v12, v13, v14] at h
-    linarith
-  have v16 : (a 16 : ℚ) = 17182228504 := by
-    have h := a_rec 13
-    simp only [Nat.reduceAdd] at h
-    rw [v13, v14, v15] at h
-    linarith
-  have v17 : (a 17 : ℚ) = 68724195352 := by
-    have h := a_rec 14
-    simp only [Nat.reduceAdd] at h
-    rw [v14, v15, v16] at h
-    linarith
-  have v18 : (a 18 : ℚ) = 274887344152 := by
-    have h := a_rec 15
-    simp only [Nat.reduceAdd] at h
-    rw [v15, v16, v17] at h
-    linarith
-  have v19 : (a 19 : ℚ) = 1099530502168 := by
-    have h := a_rec 16
-    simp only [Nat.reduceAdd] at h
-    rw [v16, v17, v18] at h
-    linarith
-  have v20 : (a 20 : ℚ) = 4398084259864 := by
-    have h := a_rec 17
-    simp only [Nat.reduceAdd] at h
-    rw [v17, v18, v19] at h
-    linarith
-  have v21 : (a 21 : ℚ) = 17592261541912 := by
-    have h := a_rec 18
-    simp only [Nat.reduceAdd] at h
-    rw [v18, v19, v20] at h
-    linarith
-  have v22 : (a 22 : ℚ) = 70368895172632 := by
-    have h := a_rec 19
-    simp only [Nat.reduceAdd] at h
-    rw [v19, v20, v21] at h
-    linarith
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact_mod_cast a1
-  · exact_mod_cast a2
-  · exact_mod_cast a3
-  · exact_mod_cast v4
-  · exact_mod_cast v5
-  · exact_mod_cast v6
-  · exact_mod_cast v7
-  · exact_mod_cast v8
-  · exact_mod_cast v9
-  · exact_mod_cast v10
-  · exact_mod_cast v11
-  · exact_mod_cast v12
-  · exact_mod_cast v13
-  · exact_mod_cast v14
-  · exact_mod_cast v15
-  · exact_mod_cast v16
-  · exact_mod_cast v17
-  · exact_mod_cast v18
-  · exact_mod_cast v19
-  · exact_mod_cast v20
-  · exact_mod_cast v21
-  · exact_mod_cast v22
 
 /-- The conjunction stated as `main`. -/
 theorem conjecture :

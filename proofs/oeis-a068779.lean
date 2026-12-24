@@ -2,8 +2,9 @@ import OMAStatements.S_oeis_a068779
 
 open OMA.S_oeis_a068779
 
+-- Harvey P. Dale's conjecture. First Lean proof: justusklocke-cloud (#27681).
 -- A nonzero units digit becomes the leading digit after reversal.
-private theorem quotient_lt_ten (a : ℕ) (ha : 0 < a) (hmod : a % 10 ≠ 0) :
+private lemma quotient_lt_ten (a : ℕ) (ha : 0 < a) (hmod : a % 10 ≠ 0) :
     a / digitReversal a < 10 := by
   have digits := Nat.digits_def' (b := 10) (by decide) ha
   have short := Nat.lt_base_pow_length_digits (b := 10) (m := a) (by decide)
@@ -13,32 +14,20 @@ private theorem quotient_lt_ten (a : ℕ) (ha : 0 < a) (hmod : a % 10 ≠ 0) :
     exact (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hmod)).trans (Nat.le_add_left _ _)
   exact Nat.div_lt_of_lt_mul (short.trans_le (Nat.mul_le_mul_right 10 bound))
 
-private def candidate : ℕ → ℕ
-  | 5 => 120
-  | 6 => 350
-  | 7 => 230
-  | 8 => 450
-  | 9 => 890
-  | _ => 0
+-- A witness for each quotient from 5 through 9, in order.
+private def candidate (n : ℕ) : ℕ := ([120, 350, 230, 450, 890][n - 5]?).getD 0
 
-private theorem candidate_valid (n : ℕ) (lo : 5 ≤ n) (hi : n < 10) :
-    candidate n ∈ {k : ℕ | 0 < k ∧ k / digitReversal k = n} ∧ candidate n ≤ 890 := by
-  interval_cases n <;> decide +kernel
-
-private theorem bounded (a : ℕ) (ha : a ≤ 890) :
-    10 ∣ a ∨ a / digitReversal a < 5 ∨ candidate (a / digitReversal a) < a := by
-  have checked : (List.range 891).all (fun k =>
-      decide (10 ∣ k ∨ k / digitReversal k < 5 ∨ candidate (k / digitReversal k) < k)) = true := by
-    decide +kernel
-  exact of_decide_eq_true (List.all_eq_true.mp checked a (List.mem_range.mpr (by omega)))
+set_option maxRecDepth 10000 in
+private theorem checked : ∀ n : Fin 10, 5 ≤ n.val →
+    let c := candidate n
+    0 < c ∧ c / digitReversal c = n ∧
+      ∀ a ≤ c, a / digitReversal a = n → 10 ∣ a := by
+  decide +kernel
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a068779.main := by
   rintro n a hn ⟨⟨ha, hq⟩, least⟩
-  by_contra notDvd
-  have hi := quotient_lt_ten a ha (fun h => notDvd (Nat.dvd_of_mod_eq_zero h))
-  rw [hq] at hi
-  obtain ⟨valid, cap⟩ := candidate_valid n hn hi
-  have le := least valid
-  have test := bounded a (le.trans cap)
-  rw [hq] at test
-  omega
+  by_contra hd
+  have hi : n < 10 :=
+    hq ▸ quotient_lt_ten a ha (fun h => hd (Nat.dvd_of_mod_eq_zero h))
+  obtain ⟨pos, quotient, verified⟩ := checked ⟨n, hi⟩ hn
+  exact hd (verified a (least ⟨pos, quotient⟩) hq)

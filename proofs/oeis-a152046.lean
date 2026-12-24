@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a152046
-import Mathlib
 
 open Complex
 open Finset
@@ -26,28 +25,13 @@ lemma jac3 : ∀ n : ℕ, (3 : ℂ) * (jacobsthal n : ℂ) = 2 ^ n - (-1) ^ n
     push_cast
     linear_combination h2 + 2 * h1
 
-/-- prod_{k < n} (X - zeta^k) = X^n - 1. -/
-lemma prod_X_sub (n : ℕ) (hn : 0 < n) {ζ : ℂ} (h : IsPrimitiveRoot ζ n) :
-    ∏ k ∈ range n, (X - C (ζ ^ k)) = X ^ n - 1 := by
-  have hmonic : (X ^ n - C (1 : ℂ)).Monic :=
-    monic_X_pow_sub_C 1 (by omega)
-  have hcard : (X ^ n - C (1 : ℂ)).roots.card =
-      (X ^ n - C (1 : ℂ)).natDegree := by
-    rw [natDegree_X_pow_sub_C]
-    exact h.card_nthRoots_one
-  have key := prod_multiset_X_sub_C_of_monic_of_roots_card_eq hmonic hcard
-  have hr : (X ^ n - C (1 : ℂ)).roots = nthRoots n (1 : ℂ) := rfl
-  rw [hr, h.nthRoots_eq (one_pow n), Multiset.map_map] at key
-  rw [prod_eq_multiset_prod, range_val]
-  simpa [Function.comp_def] using key
-
 /-- prod_{k < n} (2 + zeta^k) = 2^n - (-1)^n. -/
 lemma prod_two_add (n : ℕ) (hn : 0 < n) {ζ : ℂ} (h : IsPrimitiveRoot ζ n) :
     ∏ k ∈ range n, (2 + ζ ^ k) = 2 ^ n - (-1) ^ n := by
-  have e := congrArg (eval (-2 : ℂ)) (prod_X_sub n hn h)
+  have e := congrArg (eval (-2 : ℂ))
+    (X_pow_sub_C_eq_prod h hn (one_pow n)).symm
   rw [eval_prod] at e
-  simp only [eval_sub, eval_X, eval_C, eval_pow,
-    eval_one] at e
+  simp only [eval_sub, eval_X, eval_C, eval_pow, mul_one] at e
   have h2 : ∏ k ∈ range n, (2 + ζ ^ k) = ∏ k ∈ range n, ((-1) * (-2 - ζ ^ k)) := by
     apply prod_congr rfl
     intro k _

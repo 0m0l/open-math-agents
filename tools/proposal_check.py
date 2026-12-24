@@ -7,6 +7,7 @@ Used by tools/proposal_vote.py (trusted, from main) and by anyone locally:
 A proposal is data only: it is never executed, rendered as HTML or compiled. The site shows its text through the
 same KaTeX/markdown path as every other problem statement.
 """
+import functools
 import gzip
 import json
 import os
@@ -42,26 +43,39 @@ def norm_title(t):
     return re.sub(r"[^a-z0-9]+", "", t)
 
 
-def known_catalogue(skip_file=None):
-    """Ids and normalized titles already listed (core, extra sources, MathOverflow, accepted proposals)."""
-    ids, titles = set(), set()
-
+def _adder(ids, titles):
     def add(i, t):
         ids.add(i)
         n = norm_title(t or "")
         if len(n) >= 8:
             titles.add(n)
 
-    D = lambda f: json.load(open(os.path.join(ROOT, "data", f), encoding="utf-8"))
+    return add
+
+
+@functools.lru_cache(maxsize=1)
+def _data_catalogue(root):
+    """The part of the catalogue in data/: ~60,000 rows, about 1 s to read, so read once per run."""
+    ids, titles = set(), set()
+    add = _adder(ids, titles)
+
+    D = lambda f: json.load(open(os.path.join(root, "data", f), encoding="utf-8"))
     for p in D("catalog.json")["problems"]:
         add(p["id"], p.get("title"))
     for p in D("extra.json")["problems"]:
         add(p["id"], p.get("title"))
     for r in D("extra2.json")["rows"]:
         add(r[0], r[1])
-    with gzip.open(os.path.join(ROOT, "data", "extra3.json.gz"), "rt", encoding="utf-8") as f:
+    with gzip.open(os.path.join(root, "data", "extra3.json.gz"), "rt", encoding="utf-8") as f:
         for r in json.load(f)["rows"]:
             add(f"mo-{r[0]}", r[1])
+    return frozenset(ids), frozenset(titles)
+
+
+def known_catalogue(skip_file=None):
+    """Ids and normalized titles already listed (core, extra sources, MathOverflow, accepted proposals, physics)."""
+    ids, titles = map(set, _data_catalogue(ROOT))
+    add = _adder(ids, titles)
     pdir = os.path.join(ROOT, "content", "proposals")
     if os.path.isdir(pdir):
         for f in os.listdir(pdir):
@@ -71,6 +85,32 @@ def known_catalogue(skip_file=None):
                     add(p.get("id", f[:-5]), p.get("title"))
                 except Exception:
                     pass
+    # physics problems (content/physics/problems/<id>.json): those with the Lean contract are extra problems on the
+    # same statements/ and proofs/ paths (tools/lint.py), so a proposal may not take one of their ids
+    hdir = os.path.join(ROOT, "content", "physics", "problems")
+    if os.path.isdir(hdir):
+        for f in os.listdir(hdir):
+            if f.endswith(".json"):
+                try:
+                    p = json.load(open(os.path.join(hdir, f), encoding="utf-8"))
+                    add(p.get("id", f[:-5]), p.get("title"))
+                except Exception:
+                    ids.add(f[:-5])
+    # computer-science problems answered by a Lean proof: their record (scripts/cs_lean.mjs) reserves the ids for good
+    try:
+        with open(os.path.join(ROOT, "data", "cs_lean.json"), encoding="utf-8") as stream:
+            for i, p in json.load(stream)["problems"].items():
+                add(i, p.get("title"))
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    # and every problem of the sections kept in one file, those answered by a file included (they are not in that record)
+    for section in ("cs", "chemistry"):
+        try:
+            with open(os.path.join(ROOT, "content", section, "problems.json"), encoding="utf-8") as stream:
+                for p in json.load(stream)["problems"]:
+                    add(p["id"], p.get("title"))
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            pass
     return ids, titles
 
 

@@ -155,9 +155,10 @@ private lemma a_eq_double_sum (n : ℕ) :
   ring
 
 private def S0 (n k : ℕ) : ℚ := c n 0 + 2 * ∑ l ∈ range k, c n (l + 1)
-private def S2 (n k : ℕ) : ℚ := 2 * ∑ l ∈ range k, ((l : ℚ) + 1) ^ 2 * c n (l + 1)
-private def S4 (n k : ℕ) : ℚ := 2 * ∑ l ∈ range k, ((l : ℚ) + 1) ^ 4 * c n (l + 1)
-private def S6 (n k : ℕ) : ℚ := 2 * ∑ l ∈ range k, ((l : ℚ) + 1) ^ 6 * c n (l + 1)
+private def moment (n p k : ℕ) : ℚ := 2 * ∑ l ∈ range k, ((l : ℚ) + 1)^p * c n (l+1)
+private def S2 (n : ℕ) := moment n 2
+private def S4 (n : ℕ) := moment n 4
+private def S6 (n : ℕ) := moment n 6
 
 private def c2 (n : ℚ) : ℚ := (1 / 2 : ℚ) * n
 private def c4 (n : ℚ) : ℚ := -(1 / 4 : ℚ) * n + (3 / 4 : ℚ) * n ^ 2
@@ -172,47 +173,35 @@ private def E6 (n k : ℚ) : ℚ :=
     + (5 / 2 : ℚ) * k ^ 2 - (15 / 4 : ℚ) * n * k ^ 2
     - (5 / 2 : ℚ) * n * k ^ 3 - (5 / 2 : ℚ) * k ^ 4 - k ^ 5
 
-private lemma S2_eq (n : ℕ) : ∀ k : ℕ,
-    S2 n k = c2 n * S0 n k + ((n : ℚ) - k) * E2 k * c n k
-  | 0 => by simp [S2, S0, c2, E2]; ring
-  | k + 1 => by
-    have ih := S2_eq n k
-    simp only [S2, S0, sum_range_succ, mul_add] at ih ⊢
-    have hs := c_step n k
-    have hce : ((n : ℚ) - k) * E2 k * c n k = E2 k * (((n : ℚ) + k + 1) * c n (k + 1)) := by
-      rw [mul_right_comm, ← hs]; ring
-    rw [ih, hce]
-    simp only [c2, E2]
+private lemma moment_eq (n p : ℕ) (C : ℚ) (E : ℚ → ℚ)
+    (h0 : C + n * E 0 = 0)
+    (hstep : ∀ k : ℕ, 2 * ((k:ℚ)+1)^p =
+      2*C + ((n:ℚ)-k-1)*E ((k:ℚ)+1) - ((n:ℚ)+k+1)*E k) (k : ℕ) :
+    moment n p k = C * S0 n k + ((n : ℚ)-k)*E k*c n k := by
+  induction k with
+  | zero =>
+    simp [moment,S0]
+    linear_combination -c n 0 * h0
+  | succ k ih =>
+    simp only [moment,S0,sum_range_succ,mul_add] at ih ⊢
+    rw [ih]
     push_cast
-    ring
+    linear_combination c n (k+1) * hstep k - E k * c_step n k
 
-private lemma S4_eq (n : ℕ) : ∀ k : ℕ,
-    S4 n k = c4 n * S0 n k + ((n : ℚ) - k) * E4 n k * c n k
-  | 0 => by simp [S4, S0, c4, E4]; ring
-  | k + 1 => by
-    have ih := S4_eq n k
-    simp only [S4, S0, sum_range_succ, mul_add] at ih ⊢
-    have hs := c_step n k
-    have hce : ((n : ℚ) - k) * E4 n k * c n k = E4 n k * (((n : ℚ) + k + 1) * c n (k + 1)) := by
-      rw [mul_right_comm, ← hs]; ring
-    rw [ih, hce]
-    simp only [c4, E4]
-    push_cast
-    ring
+private lemma S2_eq (n k : ℕ) :
+    S2 n k = c2 n * S0 n k + ((n : ℚ) - k) * E2 k * c n k :=
+  moment_eq n 2 (c2 n) E2 (by unfold c2 E2; ring) (fun _ => by unfold c2 E2; ring) k
 
-private lemma S6_eq (n : ℕ) : ∀ k : ℕ,
-    S6 n k = c6 n * S0 n k + ((n : ℚ) - k) * E6 n k * c n k
-  | 0 => by simp [S6, S0, c6, E6]; ring
-  | k + 1 => by
-    have ih := S6_eq n k
-    simp only [S6, S0, sum_range_succ, mul_add] at ih ⊢
-    have hs := c_step n k
-    have hce : ((n : ℚ) - k) * E6 n k * c n k = E6 n k * (((n : ℚ) + k + 1) * c n (k + 1)) := by
-      rw [mul_right_comm, ← hs]; ring
-    rw [ih, hce]
-    simp only [c6, E6]
-    push_cast
-    ring
+private lemma S4_eq (n k : ℕ) :
+    S4 n k = c4 n * S0 n k + ((n : ℚ) - k) * E4 n k * c n k :=
+  moment_eq n 4 (c4 n) (E4 n) (by unfold c4 E4; ring) (fun _ => by unfold c4 E4; ring) k
+
+private lemma S6_eq (n k : ℕ) :
+    S6 n k = c6 n * S0 n k + ((n : ℚ) - k) * E6 n k * c n k :=
+  moment_eq n 6 (c6 n) (E6 n) (by unfold c6 E6; ring) (fun _ => by unfold c6 E6; ring) k
+
+private def remMoment (n k : ℚ) : ℚ :=
+  (n-k)*(-3*k^4*E2 k + 3*k^2*E4 n k - E6 n k)
 
 private def H (n k : ℚ) : ℚ :=
   -(1 / 4 : ℚ) + (15 / 16 : ℚ) * n - (15 / 16 : ℚ) * n ^ 2
@@ -240,13 +229,6 @@ private lemma sum_by_parts (n : ℕ) (U : ℕ → ℚ) : ∀ m : ℕ,
     rw [hS0]
     ring
 
-private lemma sum_telescope (V : ℕ → ℚ) : ∀ m : ℕ,
-    ∑ k ∈ range m, (V (k + 1) - V (k + 2)) = V 1 - V (m + 1)
-  | 0 => by simp
-  | m + 1 => by
-    rw [sum_range_succ, sum_telescope V m]
-    ring
-
 private lemma closed_form_pos (n : ℕ) (hn : 1 ≤ n) :
     (2 * (n : ℚ) - 1) * OMA.S_oeis_a268150.a n =
       c n 0 ^ 2 * (2 * (n : ℚ) ^ 3 * (8 * (n : ℚ) ^ 2 - 12 * (n : ℚ) + 5)) := by
@@ -266,20 +248,18 @@ private lemma closed_form_pos (n : ℕ) (hn : 1 ≤ n) :
         - (∑ l ∈ range (k + 1), ((l : ℚ) + 1) ^ 6 * c n (l + 1)) := by
       simp only [mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
       refine sum_congr rfl fun l _ => by ring
-    simp only [S0, S2, S4, S6]
+    simp only [S0, S2, S4, S6, moment]
     rw [hsum]
     ring
-  simp_rw [hinner, S2_eq, S4_eq, S6_eq]
+  simp_rw [hinner]
   let U : ℕ → ℚ := fun m => ((n : ℚ) + m) * H n m * c n m
   have hU_step : ∀ k : ℕ,
       c n (k + 1) *
-        ((((k : ℚ) + 1) ^ 6 * S0 n (k + 1)
-          - 3 * ((k : ℚ) + 1) ^ 4 * (c2 n * S0 n (k + 1) + ((n : ℚ) - (k + 1 : ℕ)) * E2 (k + 1 : ℕ) * c n (k + 1))
-          + 3 * ((k : ℚ) + 1) ^ 2 * (c4 n * S0 n (k + 1) + ((n : ℚ) - (k + 1 : ℕ)) * E4 n (k + 1 : ℕ) * c n (k + 1))
-          - (c6 n * S0 n (k + 1) + ((n : ℚ) - (k + 1 : ℕ)) * E6 n (k + 1 : ℕ) * c n (k + 1)))) =
+        (((k : ℚ) + 1) ^ 6 * S0 n (k + 1)
+          - 3 * ((k : ℚ) + 1) ^ 4 * S2 n (k+1)
+          + 3 * ((k : ℚ) + 1) ^ 2 * S4 n (k+1) - S6 n (k+1)) =
       (U (k + 1) - U (k + 2)) * S0 n (k + 1)
-        + ((n : ℚ) - ((k : ℚ) + 1)) * (-3 * ((k : ℚ) + 1) ^ 4 * E2 ((k : ℚ) + 1)
-          + 3 * ((k : ℚ) + 1) ^ 2 * E4 n ((k : ℚ) + 1) - E6 n ((k : ℚ) + 1)) * c n (k + 1) ^ 2 := by
+        + remMoment n ((k:ℚ)+1) * c n (k + 1) ^ 2 := by
     intro k
     have hs := c_step n (k + 1)
     have hU : U (k + 1) - U (k + 2) =
@@ -295,8 +275,8 @@ private lemma closed_form_pos (n : ℕ) (hn : 1 ≤ n) :
           ((n : ℚ) - ((k : ℚ) + 1)) * c n (k + 1) := by
         linear_combination hs
       linear_combination -(H n ((k : ℚ) + 2)) * hs'
-    rw [hU]
-    simp only [c2, c4, c6, E2, E4, E6, H]
+    rw [S2_eq, S4_eq, S6_eq, hU]
+    simp only [c2, c4, c6, remMoment, E2, E4, E6, H]
     push_cast
     ring
   simp_rw [hU_step, sum_add_distrib]
@@ -309,8 +289,7 @@ private lemma closed_form_pos (n : ℕ) (hn : 1 ≤ n) :
   have hQ : 16 * (n : ℚ) * (2 * n - 1) ≠ 0 := by nlinarith
   have hV_step : ∀ k : ℕ,
       2 * (U (k + 1) * c n (k + 1))
-        + ((n : ℚ) - ((k : ℚ) + 1)) * (-3 * ((k : ℚ) + 1) ^ 4 * E2 ((k : ℚ) + 1)
-          + 3 * ((k : ℚ) + 1) ^ 2 * E4 n ((k : ℚ) + 1) - E6 n ((k : ℚ) + 1)) * c n (k + 1) ^ 2 =
+        + remMoment n ((k:ℚ)+1) * c n (k + 1) ^ 2 =
       V (k + 1) - V (k + 2) := by
     intro k
     have hs := c_step n (k + 1)
@@ -326,27 +305,19 @@ private lemma closed_form_pos (n : ℕ) (hn : 1 ≤ n) :
     have hce : ((n : ℚ) + (k + 2 : ℕ)) ^ 2 * G n (k + 2 : ℕ) * c n (k + 2) ^ 2 =
         G n (k + 2 : ℕ) * (((n : ℚ) + (k + 2 : ℕ)) ^ 2 * c n (k + 2) ^ 2) := by ring
     rw [hce, hs2]
-    simp only [E2, E4, E6, H, G]
+    simp only [remMoment, E2, E4, E6, H, G]
     push_cast
     field_simp [hQ]
     ring
   have hcomb :
       2 * ∑ k ∈ range n, U (k + 1) * c n (k + 1) +
-        ∑ k ∈ range n, ((n : ℚ) - ((k : ℚ) + 1)) * (-3 * ((k : ℚ) + 1) ^ 4 * E2 ((k : ℚ) + 1)
-          + 3 * ((k : ℚ) + 1) ^ 2 * E4 n ((k : ℚ) + 1) - E6 n ((k : ℚ) + 1)) * c n (k + 1) ^ 2 =
+        ∑ k ∈ range n, remMoment n ((k:ℚ)+1) * c n (k + 1) ^ 2 =
       V 1 - V (n + 1) := by
     rw [mul_sum, ← sum_add_distrib]
     rw [sum_congr rfl fun k _ => hV_step k]
-    exact sum_telescope V n
+    exact Finset.sum_range_sub' (fun k => V (k + 1)) n
   have hVn1 : V (n + 1) = 0 := by simp [V, c_above]
-  have hring_assoc :
-      U 1 * c n 0 + 2 * ∑ k ∈ range n, U (k + 1) * c n (k + 1) +
-        ∑ k ∈ range n, ((n : ℚ) - ((k : ℚ) + 1)) * (-3 * ((k : ℚ) + 1) ^ 4 * E2 ((k : ℚ) + 1)
-          + 3 * ((k : ℚ) + 1) ^ 2 * E4 n ((k : ℚ) + 1) - E6 n ((k : ℚ) + 1)) * c n (k + 1) ^ 2 =
-      U 1 * c n 0 + (V 1 - V (n + 1)) := by
-    rw [← hcomb]
-    ring
-  rw [hring_assoc, hVn1, sub_zero]
+  rw [add_assoc, hcomb, hVn1, sub_zero]
   have hc1 : ((n : ℚ) + 1) * c n 1 = n * c n 0 := by
     simpa using c_step n 0
   have hc1_div : c n 1 = (n : ℚ) * c n 0 / ((n : ℚ) + 1) :=

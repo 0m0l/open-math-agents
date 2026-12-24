@@ -3,40 +3,20 @@ import Mathlib
 
 /-!
 Disproof of the conjecture lim a(n)/n = 1/π for A120427 (it is false).
-For odd primes p and r coprime to 2p, the pairs (r^2 + 2rp + 2p^2, 2p(p+r)) lie in P and are distinct.
-The divergence of the sum of prime reciprocals gives a finite set S of odd primes with sum of 1/p at
-least 30; then C N is at least 5N - K for a constant K, so C N is at least 4N for large N,
+For primes p and r coprime to 2p, the pairs (r^2 + 2rp + 2p^2, 2p(p+r)) lie in P and are distinct.
+The divergence of the sum of prime reciprocals gives a finite set S of primes with sum of 1/p at
+least 40; then C N is at least 5N - K for a constant K, so C N is at least 4N for large N,
 and a(C N)/C N is at most 1/4 < 1/π along an unbounded sequence of indices.
 -/
 
 namespace A120427Proof
 open Finset OMA.S_oeis_a120427
 
-lemma exS : ∃ S : Finset ℕ, (∀ p ∈ S, p.Prime ∧ 3 ≤ p) ∧ (30 : ℝ) ≤ ∑ p ∈ S, (1 : ℝ) / p := by
-  by_contra h
-  push Not at h
-  apply not_summable_one_div_on_primes
-  refine summable_of_sum_le (c := 31) (fun n => Set.indicator_nonneg (fun _ _ => by positivity) _)
-    fun u => ?_
-  have h1 := h (u.filter (fun p => p.Prime ∧ 3 ≤ p)) (by intro p hp; exact (mem_filter.1 hp).2)
-  have hpt : ∀ x ∈ u, Set.indicator {p | p.Prime} (fun n : ℕ ↦ (1 : ℝ) / n) x ≤
-      (if x.Prime ∧ 3 ≤ x then (1 : ℝ) / x else 0) + (if x = 2 then (1 : ℝ) else 0) := by
-    intro x _
-    by_cases hx : x.Prime
-    · rw [Set.indicator_of_mem (by simpa using hx)]
-      by_cases h3 : 3 ≤ x
-      · rw [if_pos ⟨hx, h3⟩]; split_ifs <;> norm_num
-      · have : x = 2 := by have := hx.two_le; omega
-        subst this; norm_num
-    · rw [Set.indicator_of_notMem (by simpa using hx)]
-      positivity
-  calc _ ≤ ∑ x ∈ u, ((if x.Prime ∧ 3 ≤ x then (1 : ℝ) / x else 0) + (if x = 2 then (1 : ℝ) else 0)) :=
-        sum_le_sum hpt
-    _ = ∑ x ∈ u.filter (fun p => p.Prime ∧ 3 ≤ p), (1 : ℝ) / x + (if 2 ∈ u then 1 else 0) := by
-        rw [sum_add_distrib, sum_filter, sum_ite_eq']
-    _ ≤ 30 + 1 := by
-        exact add_le_add h1.le (by split_ifs <;> norm_num)
-    _ = 31 := by norm_num
+lemma exS : ∃ S : Finset ℕ, (∀ p ∈ S, p.Prime) ∧ (40 : ℝ) ≤ ∑ p ∈ S, (1 : ℝ) / p := by
+  by_contra! h
+  exact not_summable_one_div_on_primes (summable_of_sum_range_le (c := 40)
+    (fun _ => Set.indicator_nonneg (fun _ _ => by positivity) _)
+    fun n => by simpa [Set.indicator_apply, sum_filter] using (h ((range n).filter Nat.Prime) (by simp)).le)
 
 lemma block (m : ℕ) : ∀ T : ℕ, T * Nat.totient m ≤ ((Ico 0 (m * T)).filter (fun x => m.Coprime x)).card
   | 0 => by simp
@@ -98,11 +78,7 @@ lemma fin (N : ℕ) : {q : ℕ × ℕ | q ∈ P ∧ q.2 ≤ N}.Finite := by
   exact_mod_cast this
 
 
-lemma tot2p (p : ℕ) (hp : p.Prime) (h3 : 3 ≤ p) : Nat.totient (2 * p) = p - 1 := by
-  rw [Nat.totient_mul ((Nat.coprime_primes Nat.prime_two hp).2 (by omega)), Nat.totient_prime hp]
-  simp
-
-lemma lowerC (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ 3 ≤ p) (N : ℕ) :
+lemma lowerC (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (N : ℕ) :
     ∑ p ∈ S, (p - 1) * (N / (4 * p ^ 2) - 1) ≤ Set.ncard {q : ℕ × ℕ | q ∈ P ∧ q.2 ≤ N} := by
   set G := S.sigma (fun p => {r ∈ Ico 0 (2 * p * (N / (4 * p ^ 2) - 1)) | (2 * p).Coprime r})
   set f : (Σ _ : ℕ, ℕ) → ℕ × ℕ := fun z => (z.2 ^ 2 + 2 * z.2 * z.1 + 2 * z.1 ^ 2, 2 * z.1 * (z.1 + z.2))
@@ -111,8 +87,10 @@ lemma lowerC (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ 3 ≤ p) (N : ℕ) 
     apply sum_le_sum
     intro p hp
     have := block (2 * p) (N / (4 * p ^ 2) - 1)
-    rw [tot2p p (hS p hp).1 (hS p hp).2] at this
-    rw [mul_comm]; exact this
+    rw [mul_comm]
+    refine le_trans (Nat.mul_le_mul_left _ ?_) this
+    rw [← Nat.totient_prime (hS p hp)]
+    exact Nat.le_of_dvd (Nat.totient_pos.2 (by have := (hS p hp).pos; omega)) (Nat.totient_dvd_of_dvd (dvd_mul_left p 2))
   have himg : (G.image f).card = G.card := by
     apply card_image_of_injOn
     rintro ⟨p, r⟩ _ ⟨p', r'⟩ _ h
@@ -122,9 +100,8 @@ lemma lowerC (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ 3 ≤ p) (N : ℕ) 
     intro q hq
     simp only [coe_image, Set.mem_image, mem_coe, G, mem_sigma, mem_filter, mem_Ico] at hq
     obtain ⟨⟨p, r⟩, ⟨hp, ⟨_, hr⟩, hc⟩, rfl⟩ := hq
-    refine ⟨mem p r (hS p hp).1 hc, ?_⟩
+    refine ⟨mem p r (hS p hp) hc, ?_⟩
     show 2 * p * (p + r) ≤ N
-    have h3 := (hS p hp).2
     have hD : N / (4 * p ^ 2) * (4 * p ^ 2) ≤ N := Nat.div_mul_le_self _ _
     set D := N / (4 * p ^ 2)
     have hT : 1 ≤ D - 1 := by
@@ -139,9 +116,9 @@ lemma lowerC (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ 3 ≤ p) (N : ℕ) 
     _ = Set.ncard (↑(G.image f) : Set (ℕ × ℕ)) := (Set.ncard_coe_finset _).symm
     _ ≤ _ := Set.ncard_le_ncard hsub (fin N)
 
-lemma real_bd (p N : ℕ) (h3 : 3 ≤ p) :
-    (N : ℝ) / (6 * p) - 2 * p ≤ (((p - 1) * (N / (4 * p ^ 2) - 1) : ℕ) : ℝ) := by
-  have hp : (3 : ℝ) ≤ p := by exact_mod_cast h3
+lemma real_bd (p N : ℕ) (h3 : 2 ≤ p) :
+    (N : ℝ) / (8 * p) - 2 * p ≤ (((p - 1) * (N / (4 * p ^ 2) - 1) : ℕ) : ℝ) := by
+  have hp : (2 : ℝ) ≤ p := by exact_mod_cast h3
   have hk : 0 < 4 * p ^ 2 := by positivity
   have hlt : N < N / (4 * p ^ 2) * (4 * p ^ 2) + 4 * p ^ 2 := Nat.lt_div_mul_add hk
   set D := N / (4 * p ^ 2)
@@ -152,7 +129,7 @@ lemma real_bd (p N : ℕ) (h3 : 3 ≤ p) :
     have : (N : ℝ) < D * (4 * p ^ 2) + 4 * p ^ 2 := by exact_mod_cast hlt
     rw [hN] at this
     nlinarith
-  have h6 : (N : ℝ) / (6 * p) = 2 * p * x / 3 := by rw [hN]; field_simp; ring
+  have h6 : (N : ℝ) / (8 * p) = p * x / 2 := by rw [hN]; field_simp; ring
   rw [h6]
   rcases Nat.eq_zero_or_pos D with h0 | h0
   · rw [h0] at hDx
@@ -174,23 +151,23 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a120427.main) := by
     have h1 := A120427Proof.lowerC S hS N
     have h1' : ((∑ p ∈ S, (p - 1) * (N / (4 * p ^ 2) - 1) : ℕ) : ℝ) ≤
         (OMA.S_oeis_a120427.C N : ℝ) := by exact_mod_cast h1
-    have h2 : ∑ p ∈ S, ((N : ℝ) / (6 * p) - 2 * p) ≤
+    have h2 : ∑ p ∈ S, ((N : ℝ) / (8 * p) - 2 * p) ≤
         ((∑ p ∈ S, (p - 1) * (N / (4 * p ^ 2) - 1) : ℕ) : ℝ) := by
       push_cast [Nat.cast_sum]
       apply Finset.sum_le_sum
       intro p hp
-      have := A120427Proof.real_bd p N (hS p hp).2
+      have := A120427Proof.real_bd p N (hS p hp).two_le
       exact_mod_cast this
-    have h3 : ∑ p ∈ S, ((N : ℝ) / (6 * p) - 2 * p) =
-        (N : ℝ) / 6 * ∑ p ∈ S, (1 : ℝ) / p - ∑ p ∈ S, (2 * p : ℝ) := by
+    have h3 : ∑ p ∈ S, ((N : ℝ) / (8 * p) - 2 * p) =
+        (N : ℝ) / 8 * ∑ p ∈ S, (1 : ℝ) / p - ∑ p ∈ S, (2 * p : ℝ) := by
       rw [Finset.sum_sub_distrib, Finset.mul_sum]
       congr 1
       apply Finset.sum_congr rfl
       intro p hp
-      have : (p : ℝ) ≠ 0 := by have := (hS p hp).2; positivity
+      have : (p : ℝ) ≠ 0 := by have := (hS p hp).pos; positivity
       field_simp
     have hN0 : (0 : ℝ) ≤ N := by positivity
-    have h4 : (N : ℝ) / 6 * 30 ≤ (N : ℝ) / 6 * ∑ p ∈ S, (1 : ℝ) / p :=
+    have h4 : (N : ℝ) / 8 * 40 ≤ (N : ℝ) / 8 * ∑ p ∈ S, (1 : ℝ) / p :=
       mul_le_mul_of_nonneg_left hsum (by positivity)
     linarith
   have hπ : (3 / 10 : ℝ) < 1 / π := by

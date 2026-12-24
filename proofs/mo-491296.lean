@@ -20,10 +20,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_491296.main := by
       inner_smul_left, inner_smul_right, huv]
   have hnorm : ∀ c, ‖Φv c‖ = ‖Φu c‖ := by
     intro c
-    have h := hinner c c
-    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at h
-    have h' : ‖Φv c‖ ^ 2 = ‖Φu c‖ ^ 2 := by exact_mod_cast h.symm
-    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h'
+    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ) (Φv c),
+      norm_eq_sqrt_re_inner (𝕜 := ℂ) (Φu c), hinner]
   have hker : LinearMap.ker Φu ≤ LinearMap.ker Φv := by
     intro c hc
     rw [LinearMap.mem_ker] at hc ⊢

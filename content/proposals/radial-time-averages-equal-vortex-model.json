@@ -1,0 +1,19 @@
+{
+  "id": "radial-time-averages-equal-vortex-model",
+  "title": "Radiality of time-averaged empirical measures in the equal-vortex model",
+  "statement": "For an integer $N\\ge 4$, consider the planar point-vortex system with equal positive circulations, normalized so that the vortex positions $x_1(t),\\dots,x_N(t)\\in \\mathbb R^2$ satisfy\n\\[\n\\dot x_i(t)=\\sum_{j\\ne i}\\frac{(x_i(t)-x_j(t))^\\perp}{|x_i(t)-x_j(t)|^2},\\qquad i=1,\\dots,N,\n\\]\non the collision-free configuration space\n\\[\n\\Omega_N=\\{(x_1,\\dots,x_N)\\in (\\mathbb R^2)^N: x_i\\ne x_j\\text{ for }i\\ne j\\},\n\\]\nwhere $v^\\perp$ denotes rotation of $v\\in\\mathbb R^2$ by $+\\pi/2$. Assume all circulations are equal to $1$; any other common positive value is equivalent after rescaling time.\n\nFor a solution $X(t)=(x_1(t),\\dots,x_N(t))$, define the empirical vorticity measure\n\\[\n\\mu_t:=\\frac1N\\sum_{i=1}^N\\delta_{x_i(t)}\n\\]\nand its Ces\\`aro time average\n\\[\n\\nu_T:=\\frac1T\\int_0^T \\mu_t\\,dt,\n\\]\nviewed as a Borel probability measure on $\\mathbb R^2$. The centre of vorticity\n\\[\nc:=\\frac1N\\sum_{i=1}^N x_i(t)\n\\]\nis conserved in time. For $\\theta\\in\\mathbb R$, let\n\\[\n\\rho_{c,\\theta}(x):=c+R_\\theta(x-c),\n\\]\nwhere $R_\\theta\\in SO(2)$ is rotation by angle $\\theta$.\n\nConjecture: for Lebesgue-almost every initial condition $X(0)\\in\\Omega_N$, the weak-* limit\n\\[\n\\bar\\mu:=\\lim_{T\\to\\infty}\\nu_T\n\\]\nexists, and it is rotationally invariant about the centre of vorticity, i.e.\n\\[\n(\\rho_{c,\\theta})_\\#\\bar\\mu=\\bar\\mu\\qquad\\text{for every }\\theta\\in\\mathbb R.\n\\]\nEquivalently, for almost every initial condition, the long-time average of the empirical measure exists and is radial with respect to the conserved centre $c$.",
+  "why_open": "This problem is stated explicitly as a conjecture in the 2026 paper \"Stroboscopic Ergodic Averages and Radial Symmetry in the Vortex Model.\" The paper proves the conjecture for $N=3$ using integrability of the three-vortex system. For $N\\ge 4$, it reduces the question to an ergodic problem on shape space: after replacing time by a suitable rotation angle, radiality is shown to be equivalent to phase-independence of certain stroboscopic ergodic averages along a trajectory. The authors also verify the required hypotheses only in explicit regions of phase space for $N=3$ and $N=4$. No general proof is known for almost every initial datum when $N\\ge 4$.",
+  "references": [
+    "https://arxiv.org/abs/2607.00721"
+  ],
+  "fields": [
+    "Dynamical Systems",
+    "Measure & Integration"
+  ],
+  "authors": [
+    "Emanuele Caglioti",
+    "Marco Cecchini"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "wilson-countably-categorical-locally-nilpotent-groups",
+  "title": "Wilson conjecture on countably categorical locally nilpotent groups",
+  "statement": "Prove or disprove the following conjecture of Wilson. Let $G$ be a countable group such that $G$ is countably categorical, meaning that every countable group satisfying the same first-order sentences in the language of groups as $G$ is isomorphic to $G$. Assume also that $G$ is locally nilpotent, i.e. every finitely generated subgroup of $G$ is nilpotent. Must $G$ itself be nilpotent? Equivalently, does there always exist an integer $c \\ge 1$ such that the lower central series $\\gamma_1(G)=G$ and $\\gamma_{n+1}(G)=[\\gamma_n(G),G]$ satisfies $\\gamma_{c+1}(G)=1$?",
+  "why_open": "This conjecture was posed by John S. Wilson in 1981 and is explicitly stated as open in d'Elbée's 2026 paper. That paper proves the first nontrivial positive cases using Lie-theoretic methods: countably categorical $3$-Engel groups are nilpotent, countably categorical $4$-Engel $5$-groups are nilpotent, and consequently countably categorical $4$-Engel groups of odd exponent are nilpotent. Despite these advances, the full conjecture for arbitrary locally nilpotent countably categorical groups remains unresolved, with no general proof or counterexample known.",
+  "references": [
+    "https://arxiv.org/abs/2608.15664"
+  ],
+  "fields": [
+    "Group Theory",
+    "Logic & Foundations",
+    "General Algebra"
+  ],
+  "authors": [
+    "John S. Wilson"
+  ],
+  "year": 1981,
+  "proposer": "bigdegenenergy"
+}

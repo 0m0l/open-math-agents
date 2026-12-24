@@ -18,18 +18,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a260147.main := by
       omega
     have hmain : ∑ j ∈ range (n + 1), ((Nat.choose (2 * 2 ^ j) (2 ^ (n + 1) / 2 ^ j - 1) : ℤ) +
         (-1) ^ (2 ^ (n + 1) / 2 ^ j + 1) * (Nat.choose (2 ^ (n + 1) / 2 ^ j) (2 * 2 ^ j - 1) : ℤ)) = 0 := by
-      have h1 : ∑ j ∈ range (n + 1), ((Nat.choose (2 * 2 ^ j) (2 ^ (n + 1) / 2 ^ j - 1) : ℤ)) =
-          ∑ j ∈ range (n + 1), (Nat.choose (2 ^ (n + 1) / 2 ^ j) (2 * 2 ^ j - 1) : ℤ) := by
-        rw [← sum_range_reflect]
-        refine sum_congr rfl fun j hj => ?_
-        have hj' : j ≤ n := by have := mem_range.1 hj; omega
-        rw [hdiv _ (by omega), hdiv _ (by omega), ← pow_succ', ← pow_succ',
-          show n + 1 - 1 - j + 1 = n + 1 - j by omega,
-          show n + 1 - (n + 1 - 1 - j) = j + 1 by omega]
-      rw [sum_add_distrib, h1, ← sum_add_distrib]
+      rw [sum_add_distrib, ← sum_range_reflect
+        (fun j => (Nat.choose (2 * 2 ^ j) (2 ^ (n + 1) / 2 ^ j - 1) : ℤ)) (n + 1),
+        ← sum_add_distrib]
       refine sum_eq_zero fun j hj => ?_
       have hj' : j ≤ n := by have := mem_range.1 hj; omega
-      rw [hdiv j (by omega), show n + 1 - j = (n - j) + 1 by omega]
+      rw [hdiv _ (by omega), hdiv j (by omega), ← pow_succ', ← pow_succ',
+        show n + 1 - 1 - j + 1 = n + 1 - j by omega,
+        show n + 1 - (n + 1 - 1 - j) = j + 1 by omega,
+        show n + 1 - j = (n - j) + 1 by omega]
       have : Odd (2 ^ (n - j + 1) + 1) := by
         rw [pow_succ']; exact odd_two_mul_add_one _
       rw [this.neg_one_pow]

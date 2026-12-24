@@ -23,27 +23,13 @@ private def multiples (X d : ℕ) : Finset ℕ :=
 
 private theorem card_multiples_le (X d : ℕ) :
     ((multiples X d).card : ℝ) ≤ (X : ℝ) / (d : ℝ) := by
-  have hcard : (multiples X d).card ≤ (Icc 1 (X / d)).card := by
-    apply Finset.card_le_card_of_injOn (fun n => n / d)
-    · intro n hn
-      have ⟨hnBounds, hdvd⟩ := Finset.mem_filter.mp hn
-      obtain ⟨hn₁, hn₂⟩ := Finset.mem_Icc.mp hnBounds
-      have heq := Nat.div_mul_cancel hdvd
-      have hquot : 1 ≤ n / d := by
-        by_cases hq : n / d = 0
-        · rw [hq, zero_mul] at heq
-          omega
-        · exact Nat.one_le_iff_ne_zero.mpr hq
-      exact Finset.mem_Icc.mpr ⟨hquot, Nat.div_le_div_right hn₂⟩
-    · intro m hm n hn hdiv
-      have hm' := Nat.div_mul_cancel (Finset.mem_filter.mp hm).2
-      have hn' := Nat.div_mul_cancel (Finset.mem_filter.mp hn).2
-      change m / d = n / d at hdiv
-      rw [hdiv, hn'] at hm'
-      exact hm'.symm
-  rw [Nat.card_Icc] at hcard
-  simp only [Nat.add_sub_cancel] at hcard
-  exact (by exact_mod_cast hcard : ((multiples X d).card : ℝ) ≤ ↑(X / d)).trans
+  have h : (multiples X d).card = X / d := by
+    unfold multiples
+    rw [show Icc 1 X = Ioc 0 X by
+      ext n
+      simp [Finset.mem_Icc, Finset.mem_Ioc] <;> omega]
+    exact Nat.Ioc_filter_dvd_card_eq_div X d
+  exact (by exact_mod_cast h : ((multiples X d).card : ℝ) = ↑(X / d)).le.trans
     Nat.cast_div_le
 
 private theorem large_factor {n p : ℕ} (hn : isTerm n) (hp : p ∈ n.primeFactors) :
@@ -167,8 +153,8 @@ private theorem small_multiples_bound (R K X : ℕ) :
       exact pow_le_pow_left₀ (by norm_num) (by exact_mod_cast (Finset.mem_Ico.mp hp).1) K
     _ ≤ _ := by
       apply mul_le_mul_of_nonneg_right _ (by positivity)
-      exact_mod_cast le_trans (Finset.card_le_card (show Ico 2 R ⊆ range R from
-        fun p hp => Finset.mem_range.mpr (Finset.mem_Ico.mp hp).2)) (by simp)
+      rw [Nat.card_Ico]
+      exact_mod_cast (Nat.sub_le R 2)
 
 private theorem count_bound (R K X : ℕ) (hR : 2 ≤ R) (hX : R ≤ X) :
     (count X : ℝ) ≤
@@ -254,39 +240,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a392819.main := by
   rw [heq] at hc
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
   linarith
-
-/-- The entry's odd-prime-power assertion fails at 5625. -/
-theorem A392819.odd_composite_base :
-    Odd (5625 : ℕ) ∧ isTerm 5625 ∧ ¬ IsPrimePow (5625 : ℕ) := by
-  refine ⟨by decide, ?_, ?_⟩
-  · intro p hp
-    have hdiv := (Nat.mem_primeFactors.mp hp).2.1
-    have hp' := (Nat.mem_primeFactors.mp hp).1
-    have hf : p ∣ 3 ^ 2 * 5 ^ 4 := by simpa using hdiv
-    rcases hp'.dvd_mul.mp hf with h₃ | h₅
-    · have heq := (Nat.prime_dvd_prime_iff_eq hp' (by decide : Nat.Prime 3)).mp
-        (hp'.dvd_of_dvd_pow h₃)
-      subst p
-      rw [show (5625 : ℕ) = 3 ^ 2 * 5 ^ 4 by decide,
-        Nat.factorization_mul (by decide) (by decide),
-        (by decide : Nat.Prime 3).factorization_pow,
-        (by decide : Nat.Prime 5).factorization_pow]
-      norm_num [Finsupp.single_apply]
-    · have heq := (Nat.prime_dvd_prime_iff_eq hp' (by decide : Nat.Prime 5)).mp
-        (hp'.dvd_of_dvd_pow h₅)
-      subst p
-      rw [show (5625 : ℕ) = 3 ^ 2 * 5 ^ 4 by decide,
-        Nat.factorization_mul (by decide) (by decide),
-        (by decide : Nat.Prime 3).factorization_pow,
-        (by decide : Nat.Prime 5).factorization_pow]
-      norm_num [Finsupp.single_apply]
-  · intro h
-    obtain ⟨p, k, hp, _, hk⟩ := (isPrimePow_nat_iff _).mp h
-    have h₃ : 3 ∣ p ^ k := hk ▸ (by decide : 3 ∣ (5625 : ℕ))
-    have h₅ : 5 ∣ p ^ k := hk ▸ (by decide : 5 ∣ (5625 : ℕ))
-    have h₃p := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) hp).mp
-      ((by decide : Nat.Prime 3).dvd_of_dvd_pow h₃)
-    have h₅p := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 5) hp).mp
-      ((by decide : Nat.Prime 5).dvd_of_dvd_pow h₅)
-    omega
-

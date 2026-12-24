@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos366_erdos_366_variants_weaker_R1_H2_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos366_erdos_366_variants_weaker_R1_H2_R1_H2_R1.H1 :=
+  OMA.R_Erdos366_erdos_366_variants_weaker_R1_H2_R1_H2_R1.descent

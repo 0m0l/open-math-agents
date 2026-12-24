@@ -1,0 +1,17 @@
+{
+  "id": "kagey-026-rainbow-corners",
+  "title": "Rainbow upright subtriangles in an n-coloured triangular grid of side n",
+  "statement": "For an integer $L\\ge1$ let $T_L=\\{(i,j)\\in\\mathbb Z^2: i,j\\ge0,\\ i+j\\le L-1\\}$ be the triangular grid with $L$ points on each side. An *upright subtriangle* is a set $\\{(i,j),(i+k,j),(i,j+k)\\}\\subseteq T_L$ with $k\\ge1$ (of any size). For $n\\ge3$ let $M(n)$ be the largest $L$ for which there is a colouring $c:T_L\\to\\{1,\\dots,n\\}$ such that the three points of every upright subtriangle receive three different colours.\n\nTwo points of $T_L$ lie in a common upright subtriangle exactly when they lie on a common line parallel to a side of the triangle, so such a colouring makes every such line rainbow; the bottom row has $L$ points, hence $M(n)\\le n$. The colouring $c(i,j)=i+2j \\bmod n$ shows $M(n)=n$ for odd $n$.\n\n**Question.** Is $M(n)=n$ for every $n\\ge3$ with $n\\ne4$?",
+  "why_open": "Peter Kagey's Open Problem Collection, Problem 26, related question 6, asks for the largest side length in this pairwise-distinct (rainbow) variant. A reader's exact backtracking computation (December 2026) found $M(n)=n$ for $n=3,5,6,8,10$ and $M(4)\\lt4$. No general answer for even $n$ is known to us.",
+  "references": [
+    "https://peterkagey.com/problems/026/"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Peter Kagey"
+  ],
+  "proposer": "JJYYY-JJY"
+}

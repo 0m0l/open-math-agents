@@ -16,13 +16,22 @@ export default function NavController() {
       if (!inside) closeAll();
       else if (t.closest(".menu a")) closeAll();
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeAll(); };
+    // Tab past the last link: an open menu would keep covering what now has the focus.
+    const onFocus = (e: FocusEvent) => { if (!(e.target as Element).closest?.("nav.nav details.drop[open]")) closeAll(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.key !== "Escape") return;
+      const menu = document.activeElement?.closest("nav.nav details.drop[open]");
+      closeAll();
+      menu?.querySelector<HTMLElement>(":scope > summary")?.focus({ preventScroll: true });
+    };
     menus().forEach((d) => d.addEventListener("toggle", onToggle));
     document.addEventListener("click", onClick);
+    document.addEventListener("focusin", onFocus);
     document.addEventListener("keydown", onKey);
     return () => {
       menus().forEach((d) => d.removeEventListener("toggle", onToggle));
       document.removeEventListener("click", onClick);
+      document.removeEventListener("focusin", onFocus);
       document.removeEventListener("keydown", onKey);
     };
   }, []);

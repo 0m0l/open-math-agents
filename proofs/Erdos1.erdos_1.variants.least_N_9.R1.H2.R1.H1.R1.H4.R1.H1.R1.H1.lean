@@ -111,39 +111,13 @@ theorem every_spec {p : ℕ → Bool} {n : ℕ} (h : every p n = true)
     · simpa [he] using hh.1
     · exact ih hh.2 (by omega)
 
-theorem every_intro {p : ℕ → Bool} {n : ℕ} (h : ∀ i, i < n → p i = true) :
-    every p n = true := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [every,Bool.and_eq_true]
-    exact ⟨h n (Nat.lt_succ_self n),ih fun i hi => h i (Nat.lt_succ_of_lt hi)⟩
 
-/-- The same test on the block lo, lo+1, ..., lo+n-1. -/
-def everyFrom (p : ℕ → Bool) (lo : ℕ) : ℕ → Bool
-  | 0 => true
-  | n+1 => p (lo+n) && everyFrom p lo n
 
-theorem every_zero (p : ℕ → Bool) : every p 0 = true := rfl
-
-theorem every_append {p : ℕ → Bool} {a n : ℕ} (c : ℕ) (h1 : every p a = true)
-    (h2 : everyFrom p a n = true) (hc : a+n = c) : every p c = true := by
-  subst hc
-  induction n with
-  | zero => exact h1
-  | succ n ih =>
-    have hh : p (a+n) = true ∧ everyFrom p a n = true := by
-      simpa only [everyFrom,Bool.and_eq_true] using h2
-    change every p (a+n+1) = true
-    simp only [every,Bool.and_eq_true]
-    exact ⟨hh.1,ih hh.2⟩
 
 def rowCheck (n : ℕ) : Bool :=
   every (fun i => every (fun j => decide
     (expand (n+1) (i+j) ≤ expand n i + max i (expand n j))) (i+1)) (2^n+1)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 theorem rowsChecked : every rowCheck 8 = true := by decide +kernel
 
 theorem step_table (n : Fin 8) (i j : Fin (2^n.val+1)) (h : j ≤ i) :
@@ -311,16 +285,7 @@ def verifyStage (s : ℕ × ℕ × ℕ × ℕ) (f : ℕ → ℕ → ℕ) : Bool 
       if z == 0 then true else decide (z ≤ f m (digit v 0+j))) (digit v 1)) s.2.1
 
 /-- One row of verifyStage, so that a stage can be checked in blocks of rows. -/
-def rowOK (s : ℕ × ℕ × ℕ × ℕ) (f : ℕ → ℕ → ℕ) (m : ℕ) : Bool :=
-  let v := stageRow s m
-  every (fun j =>
-    let z := digit v (2+j)
-    if z == 0 then true else decide (z ≤ f m (digit v 0+j))) (digit v 1)
 
-theorem verifyStage_of_rows (s : ℕ × ℕ × ℕ × ℕ) (f : ℕ → ℕ → ℕ) (n : ℕ)
-    (hn : s.2.1 = n) (h : every (rowOK s f) n = true) : verifyStage s f = true := by
-  subst hn
-  exact h
 
 theorem lookup_le {s : ℕ × ℕ × ℕ × ℕ} {f : ℕ → ℕ → ℕ}
     (h : verifyStage s f = true) (m b : ℕ) : lookup s m b ≤ f m b := by
@@ -344,18 +309,14 @@ def certified (st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) (r : ℕ) : ℕ �
   | 0,m,_ => expand r m-m
   | k+1,m,b => lookup (st r (k+1)) m b
 
-def verifiedLayers (st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) (r : ℕ) :=
+def VL (st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) (r : ℕ) :=
   every (fun k => verifyStage (st r (k+1))
     (fun m b => bell (r+k) m b (certified st r k))) 8
 
 /-- The layers can be checked one stage at a time (smaller kernel computations). -/
-theorem verifiedLayers_intro (st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) (r : ℕ)
-    (h : ∀ k, k < 8 → verifyStage (st r (k+1))
-      (fun m b => bell (r+k) m b (certified st r k)) = true) :
-    verifiedLayers st r = true := every_intro h
 
 theorem certified_le (st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) (r k m b : ℕ) (hk : k ≤ 8)
-    (h : verifiedLayers st r = true) :
+    (h : VL st r = true) :
     certified st r k m b ≤ envelope r k m b := by
   induction k generalizing m b with
   | zero => exact le_rfl
@@ -364,7 +325,7 @@ theorem certified_le (st : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) (r k m b : 
     exact (lookup_le hrow m b).trans (bell_mono _ _ _ fun i d => ih i d (by omega))
 
 
-private def stages : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ
+def stages : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ
   | 1,1 => (1,4,144,0x10101010101010101010101010101011001000000000000000000000000000000000000010101010101010101010101010101011002)
   | 1,2 => (1,8,144,0x101010101010101010901000000000000000000000000000000000000000000010101010101010101010101010d03000000000000000000000000000000020103010101010101010101010101010101011004000000000000000000000000000000000000010101010101010101010101010101011003)
   | 1,3 => (1,16,144,0x1010101010101010801000000000000000000000000000000000000000000000000000101010101010101010903000000000000000000000000000000000000000000000000000101010101010101030904000000000000000000000000000000020105000000000000000001010101010101010806000000000000000000000000000000000000000000000000010101010101010101010a07000000000000000000000000000000020107000101010101010101010101010101030f06000000000000000000000000000000020107010101010101010101010101010101011007000000000000000000000000000000000000010101010101010101010101010101011004)
@@ -395,35 +356,21 @@ private def stages : ℕ → ℕ → ℕ × ℕ × ℕ × ℕ
   | 7,1 => (52,134,80,0x45480249000000000046484803480000000000464646034900000000004747470349000000474747474705484646464646464646084600000047474747470547000000484848484805480000000000000048014900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000049014b000000004848484804494646464646464646084600000047474747470547000000474747474705480000000000000045014900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044014b0000000045454545044946464646464646460846000000464646464605470000004747474747054800000000004646460348000000000044444603490000000000004447024900000000004548480348)
   | _,_ => (0,0,0,0)
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem verified_1 : verifiedLayers stages 1 = true := by decide +kernel
+theorem verified_1 : VL stages 1 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem verified_2 : verifiedLayers stages 2 = true := by decide +kernel
+theorem verified_2 : VL stages 2 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem verified_3 : verifiedLayers stages 3 = true := by decide +kernel
+theorem verified_3 : VL stages 3 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem verified_4 : verifiedLayers stages 4 = true := by decide +kernel
+theorem verified_4 : VL stages 4 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem verified_5 : verifiedLayers stages 5 = true := by decide +kernel
+theorem verified_5 : VL stages 5 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem verified_6 : verifiedLayers stages 6 = true := by decide +kernel
+theorem verified_6 : VL stages 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
-private theorem verified_7 : verifiedLayers stages 7 = true := by decide +kernel
+theorem verified_7 : VL stages 7 = true := by decide +kernel
 
-private def cutAb : ℕ → ℕ → ℕ
+def cutAb : ℕ → ℕ → ℕ
   | 143, 1 => 209
   | 143, 2 => 182
   | 143, 3 => 182
@@ -461,7 +408,7 @@ private def cutAb : ℕ → ℕ → ℕ
   | 147, 7 => 186
   | _, _ => 160
 
-private def boundAbRaw : ℕ → ℕ → ℕ
+def boundAbRaw : ℕ → ℕ → ℕ
   | 143, 1 => 17
   | 143, 2 => 66
   | 143, 3 => 100
@@ -499,7 +446,7 @@ private def boundAbRaw : ℕ → ℕ → ℕ
   | 147, 7 => 140
   | _, _ => 0
 
-private def cutC : ℕ → ℕ
+def cutC : ℕ → ℕ
   | 143 => 194
   | 144 => 189
   | 145 => 189
@@ -507,7 +454,7 @@ private def cutC : ℕ → ℕ
   | 147 => 203
   | _ => 160
 
-private def boundCRaw : ℕ → ℕ
+def boundCRaw : ℕ → ℕ
   | 143 => 141
   | 144 => 140
   | 145 => 140
@@ -515,7 +462,7 @@ private def boundCRaw : ℕ → ℕ
   | 147 => 140
   | _ => 0
 
-private def boundFinal : ℕ → ℕ → ℕ
+def boundFinal : ℕ → ℕ → ℕ
   | 143, 1 => 17
   | 143, 2 => 66
   | 143, 3 => 100
@@ -559,9 +506,9 @@ private def boundFinal : ℕ → ℕ → ℕ
   | _, _ => 0
 
 
-private theorem certified_le_all (r k m b : ℕ) (hr1 : 1 ≤ r) (hr7 : r ≤ 7) (hk : k ≤ 8) :
+theorem certified_le_all (r k m b : ℕ) (hr1 : 1 ≤ r) (hr7 : r ≤ 7) (hk : k ≤ 8) :
     certified stages r k m b ≤ envelope r k m b := by
-  have hv : verifiedLayers stages r = true := by
+  have hv : VL stages r = true := by
     interval_cases r
     · exact verified_1
     · exact verified_2
@@ -572,7 +519,7 @@ private theorem certified_le_all (r k m b : ℕ) (hr1 : 1 ≤ r) (hr7 : r ≤ 7)
     · exact verified_7
   exact certified_le stages r k m b hk hv
 
-private def bellAb (r b m : ℕ) : ℕ :=
+def bellAb (r b m : ℕ) : ℕ :=
   minFrom (fun j =>
     let i := m - j
     if expand 8 i + max i (expand 8 j) ≤ m + 154 then
@@ -584,14 +531,12 @@ private def bellAb (r b m : ℕ) : ℕ :=
       else 512
     else 512) (m - 256) (m / 2 + 1 - (m - 256))
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem abChecked_ok :
+theorem abChecked_ok :
     every (fun d => every (fun r0 => decide
       (boundAbRaw (143 + d) (r0 + 1) ≤ bellAb (r0 + 1) (143 + d) (cutAb (143 + d) (r0 + 1)))) 7)
       (147 + 1 - 143) = true := by decide +kernel
 
-private theorem boundAbRaw_certified {b r : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147)
+theorem boundAbRaw_certified {b r : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147)
     (hr1 : 1 ≤ r) (hr7 : r ≤ 7) :
     boundAbRaw b r ≤ bellAb r b (cutAb b r) := by
   have h1 := every_spec abChecked_ok (i := b - 143) (by omega)
@@ -601,7 +546,7 @@ private theorem boundAbRaw_certified {b r : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 
   rw [heq, hreq] at h2
   exact of_decide_eq_true h2
 
-private def bellC (b m : ℕ) : ℕ :=
+def bellC (b m : ℕ) : ℕ :=
   let u_lo := (m + 3) / 4
   let u_hi := min 128 m
   minFrom (fun u =>
@@ -624,20 +569,18 @@ private def bellC (b m : ℕ) : ℕ :=
         else 512) v_lo (v_hi + 1 - v_lo)
     else 512) u_lo (u_hi + 1 - u_lo)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem cChecked_ok :
+theorem cChecked_ok :
     every (fun d => decide (boundCRaw (143 + d) ≤ bellC (143 + d) (cutC (143 + d))))
       (147 + 1 - 143) = true := by decide +kernel
 
-private theorem boundCRaw_certified {b : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147) :
+theorem boundCRaw_certified {b : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147) :
     boundCRaw b ≤ bellC b (cutC b) := by
   have h1 := every_spec cChecked_ok (i := b - 143) (by omega)
   have heq : 143 + (b - 143) = b := by omega
   rw [heq] at h1
   exact of_decide_eq_true h1
 
-private theorem bound_c_on_C {C : Finset ℕ} {b : ℕ}
+theorem bound_c_on_C {C : Finset ℕ} {b : ℕ}
     (hb1 : 143 ≤ b) (hb2 : b ≤ 147) (hC : C.card = 7)
     (hlt : ∀ z ∈ C, 1 ≤ z ∧ z < b)
     (h : Erdos1.IsSumDistinctSet (insert 154 (insert b C)) 154)
@@ -753,7 +696,7 @@ private theorem bound_c_on_C {C : Finset ℕ} {b : ℕ}
     exact hw_w4
   exact (boundCRaw_certified hb1 hb2).trans hbellC
 
-private theorem bound_ab_on_subset {A B : Finset ℕ} {b : ℕ}
+theorem bound_ab_on_subset {A B : Finset ℕ} {b : ℕ}
     (h : Erdos1.IsSumDistinctSet A 154) (hc : A.card = 9) (ha_mem : 154 ∈ A)
     (hb1 : 143 ≤ b) (hb2 : b ≤ 147)
     (hb_all : ∀ x ∈ A.erase 154, x ≤ b) (hB : B ⊆ A.erase 154)
@@ -848,7 +791,7 @@ private theorem bound_ab_on_subset {A B : Finset ℕ} {b : ℕ}
     exact (minFrom_le _ _ _ d0 hd0_lo (by omega)).trans hsum_le_w
   exact (boundAbRaw_certified hb1 hb2 hr1 hr7).trans hbell_le
 
-def FZ (c : Nat) : Nat := Nat.sub (Nat.sub (Nat.pow 2 (2*c+1)) 1) (Nat.pow 2 c)
+def FZ (c : Nat) : Nat := Nat.sub (Nat.sub (2 ^ (2*c+1)) 1) (2 ^ c)
 
 def F0 : Nat := FZ 1450
 
@@ -877,13 +820,8 @@ noncomputable def k4 (l1 l2 l3 l4 : Nat) := levelK (k3 l1 l2 l3) l4
 noncomputable def k5 (l1 l2 l3 l4 l5 : Nat) := levelK (k4 l1 l2 l3 l4) l5
 noncomputable def k6 (l1 l2 l3 l4 l5 l6 : Nat) := levelK (k5 l1 l2 l3 l4 l5) l6
 noncomputable def k7 (l1 l2 l3 l4 l5 l6 l7 : Nat) := levelK (k6 l1 l2 l3 l4 l5 l6) l7
-noncomputable def k8 (l1 l2 l3 l4 l5 l6 l7 l8 : Nat) := levelK (k7 l1 l2 l3 l4 l5 l6 l7) l8
 
-theorem pickK_zero (q : Nat → Bool → Bool) (bits : Nat) (k : Bool) :
-    pickK q 0 bits k = Nat.rec (motive := fun _ => Bool) k (fun _ _ => true) bits := rfl
 
-theorem pickK_succ_zero (q : Nat → Bool → Bool) (n : Nat) (k : Bool) :
-    pickK q (n+1) 0 k = k := rfl
 
 theorem pickK_succ_succ (q : Nat → Bool → Bool) (n m : Nat) (k : Bool) :
     pickK q (n+1) (m+1) k =
@@ -1083,7 +1021,7 @@ def St (A : Finset ℕ) (j hi F : ℕ) : Prop :=
 theorem st_step {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) {j hi F : ℕ}
     (hj : j+1 ≤ 8) (h : St A (j+1) hi F) :
     ∃ a, bd (j+1) ≤ a ∧ a < hi ∧ F.testBit (1450+a) = true ∧
-      St A j a (fcommon F (Nat.pow 2 a)) := by
+      St A j a (fcommon F (2 ^ a)) := by
   obtain ⟨B,P,hk,hB,hP,hdis,hF,hhi⟩ := h
   have hne : B.Nonempty := card_pos.mp (by omega)
   have ha := max'_mem B hne
@@ -1101,7 +1039,7 @@ theorem st_step {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) {
     exact lt_of_le_of_ne (le_max' B x (mem_of_mem_erase hx)) (mem_erase.mp hx).1
 
 def Complete (A : Finset ℕ) (j : ℕ) (nxt : Nat → Nat → Bool → Bool) : Prop :=
-  ∀ hi F, St A j hi F → ∀ k, nxt (Nat.pow 2 hi) F k = true
+  ∀ hi F, St A j hi F → ∀ k, nxt (2 ^ hi) F k = true
 
 def Mono (nxt : Nat → Nat → Bool → Bool) : Prop := ∀ p F, nxt p F true = true
 
@@ -1111,14 +1049,14 @@ theorem level_mono {nxt : Nat → Nat → Bool → Bool} (hm : Mono nxt) (l : �
 /-- A chunk: the next element a lies in [lo,hi). -/
 theorem range_true {A : Finset ℕ} {j : ℕ} {nxt : Nat → Nat → Bool → Bool}
     (hc : Complete A j nxt) (hm : Mono nxt) {lo hi a F : ℕ} (h1 : lo ≤ a) (h2 : a < hi)
-    (hf : F.testBit (1450+a) = true) (hst : St A j a (fcommon F (Nat.pow 2 a))) (k : Bool) :
-    levelK nxt (Nat.pow 2 lo) (Nat.pow 2 hi) F k = true :=
+    (hf : F.testBit (1450+a) = true) (hst : St A j a (fcommon F (2 ^ a))) (k : Bool) :
+    levelK nxt (2 ^ lo) (2 ^ hi) F k = true :=
   pickK_complete (q := fun q k' => nxt q (fcommon F q) k') (fun q => hm q (fcommon F q))
     (fun k' => hc a _ hst k') _ _ _ (fopts_bit h1 h2 hf)
 
 theorem level_complete {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) {j : ℕ}
     (hj : j+1 ≤ 8) {nxt : Nat → Nat → Bool → Bool} (hc : Complete A j nxt) (hm : Mono nxt) :
-    Complete A (j+1) (levelK nxt (Nat.pow 2 (bd (j+1)))) := by
+    Complete A (j+1) (levelK nxt (2 ^ (bd (j+1)))) := by
   intro hi F h k
   obtain ⟨a,h1,h2,hf,hst⟩ := st_step c hj h
   exact range_true hc hm h1 h2 hf hst k
@@ -1129,7 +1067,7 @@ theorem k1_mono (l : ℕ) : Mono (k1 l) := by
   cases fopts l p F <;> rfl
 
 theorem k1_complete {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) :
-    Complete A 1 (k1 (Nat.pow 2 (bd 1))) := by
+    Complete A 1 (k1 (2 ^ (bd 1))) := by
   intro hi F h k
   obtain ⟨a,h1,h2,hf,_⟩ := st_step c (by decide) h
   have hb := fopts_bit h1 h2 hf
@@ -1139,14 +1077,6 @@ theorem k1_complete {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N b
   | zero => rw [he] at hb; simp at hb
   | succ m => rfl
 
-theorem st_start {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd) (hN : N ∈ A) :
-    St A 8 N (fcommon F0 (Nat.pow 2 N)) := by
-  refine ⟨A.erase N,{N},?_,erase_subset _ _,singleton_subset_iff.mpr hN,?_,?_,?_⟩
-  · rw [card_erase_of_mem hN,c.2.1]
-  · simp
-  · exact free_insert free_empty (notMem_empty _)
-  · intro x hx
-    exact lt_of_le_of_ne (mem_Icc.mp (c.1.1 (mem_of_mem_erase hx))).2 (mem_erase.mp hx).1
 
 theorem k2_mono (l1 l2 : ℕ) : Mono (k2 l1 l2) := level_mono (k1_mono l1) l2
 theorem k3_mono (l1 l2 l3 : ℕ) : Mono (k3 l1 l2 l3) := level_mono (k2_mono l1 l2) l3
@@ -1155,73 +1085,61 @@ theorem k5_mono (l1 l2 l3 l4 l5 : ℕ) : Mono (k5 l1 l2 l3 l4 l5) :=
   level_mono (k4_mono l1 l2 l3 l4) l5
 theorem k6_mono (l1 l2 l3 l4 l5 l6 : ℕ) : Mono (k6 l1 l2 l3 l4 l5 l6) :=
   level_mono (k5_mono l1 l2 l3 l4 l5) l6
-theorem k7_mono (l1 l2 l3 l4 l5 l6 l7 : ℕ) : Mono (k7 l1 l2 l3 l4 l5 l6 l7) :=
-  level_mono (k6_mono l1 l2 l3 l4 l5 l6) l7
 
 section
 variable {A : Finset ℕ} {N : ℕ} {bd : ℕ → ℕ} (c : Ctx A N bd)
 include c
 
-theorem k2_complete : Complete A 2 (k2 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2))) :=
+theorem k2_complete : Complete A 2 (k2 (2 ^ (bd 1)) (2 ^ (bd 2))) :=
   level_complete c (by decide) (k1_complete c) (k1_mono _)
 theorem k3_complete :
-    Complete A 3 (k3 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2)) (Nat.pow 2 (bd 3))) :=
+    Complete A 3 (k3 (2 ^ (bd 1)) (2 ^ (bd 2)) (2 ^ (bd 3))) :=
   level_complete c (by decide) (k2_complete c) (k2_mono _ _)
-theorem k4_complete : Complete A 4 (k4 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2))
-    (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4))) :=
+theorem k4_complete : Complete A 4 (k4 (2 ^ (bd 1)) (2 ^ (bd 2))
+    (2 ^ (bd 3)) (2 ^ (bd 4))) :=
   level_complete c (by decide) (k3_complete c) (k3_mono _ _ _)
-theorem k5_complete : Complete A 5 (k5 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2))
-    (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4)) (Nat.pow 2 (bd 5))) :=
+theorem k5_complete : Complete A 5 (k5 (2 ^ (bd 1)) (2 ^ (bd 2))
+    (2 ^ (bd 3)) (2 ^ (bd 4)) (2 ^ (bd 5))) :=
   level_complete c (by decide) (k4_complete c) (k4_mono _ _ _ _)
-theorem k6_complete : Complete A 6 (k6 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2))
-    (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4)) (Nat.pow 2 (bd 5)) (Nat.pow 2 (bd 6))) :=
+theorem k6_complete : Complete A 6 (k6 (2 ^ (bd 1)) (2 ^ (bd 2))
+    (2 ^ (bd 3)) (2 ^ (bd 4)) (2 ^ (bd 5)) (2 ^ (bd 6))) :=
   level_complete c (by decide) (k5_complete c) (k5_mono _ _ _ _ _)
-theorem k7_complete : Complete A 7 (k7 (Nat.pow 2 (bd 1)) (Nat.pow 2 (bd 2))
-    (Nat.pow 2 (bd 3)) (Nat.pow 2 (bd 4)) (Nat.pow 2 (bd 5)) (Nat.pow 2 (bd 6))
-    (Nat.pow 2 (bd 7))) :=
+theorem k7_complete : Complete A 7 (k7 (2 ^ (bd 1)) (2 ^ (bd 2))
+    (2 ^ (bd 3)) (2 ^ (bd 4)) (2 ^ (bd 5)) (2 ^ (bd 6))
+    (2 ^ (bd 7))) :=
   level_complete c (by decide) (k6_complete c) (k6_mono _ _ _ _ _ _)
 
 end
 
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem rej_154_143 : k7 (Nat.pow 2 17) (Nat.pow 2 66) (Nat.pow 2 100) (Nat.pow 2 123) (Nat.pow 2 137) (Nat.pow 2 140) (Nat.pow 2 142) (Nat.pow 2 143) (fcommon (fcommon F0 (Nat.pow 2 154)) (Nat.pow 2 143)) false = false := by
+theorem rej_154_143 : k7 (2 ^ 17) (2 ^ 66) (2 ^ 100) (2 ^ 123) (2 ^ 137) (2 ^ 140) (2 ^ 142) (2 ^ 143) (fcommon (fcommon F0 (2 ^ 154)) (2 ^ 143)) false = false := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem rej_154_144 : k7 (Nat.pow 2 14) (Nat.pow 2 62) (Nat.pow 2 94) (Nat.pow 2 119) (Nat.pow 2 134) (Nat.pow 2 136) (Nat.pow 2 141) (Nat.pow 2 144) (fcommon (fcommon F0 (Nat.pow 2 154)) (Nat.pow 2 144)) false = false := by
+theorem rej_154_144 : k7 (2 ^ 14) (2 ^ 62) (2 ^ 94) (2 ^ 119) (2 ^ 134) (2 ^ 136) (2 ^ 141) (2 ^ 144) (fcommon (fcommon F0 (2 ^ 154)) (2 ^ 144)) false = false := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem rej_154_145 : k7 (Nat.pow 2 12) (Nat.pow 2 53) (Nat.pow 2 80) (Nat.pow 2 114) (Nat.pow 2 126) (Nat.pow 2 131) (Nat.pow 2 141) (Nat.pow 2 145) (fcommon (fcommon F0 (Nat.pow 2 154)) (Nat.pow 2 145)) false = false := by
+theorem rej_154_145 : k7 (2 ^ 12) (2 ^ 53) (2 ^ 80) (2 ^ 114) (2 ^ 126) (2 ^ 131) (2 ^ 141) (2 ^ 145) (fcommon (fcommon F0 (2 ^ 154)) (2 ^ 145)) false = false := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem rej_154_146 : k7 (Nat.pow 2 10) (Nat.pow 2 48) (Nat.pow 2 74) (Nat.pow 2 102) (Nat.pow 2 118) (Nat.pow 2 131) (Nat.pow 2 141) (Nat.pow 2 146) (fcommon (fcommon F0 (Nat.pow 2 154)) (Nat.pow 2 146)) false = false := by
+theorem rej_154_146 : k7 (2 ^ 10) (2 ^ 48) (2 ^ 74) (2 ^ 102) (2 ^ 118) (2 ^ 131) (2 ^ 141) (2 ^ 146) (fcommon (fcommon F0 (2 ^ 154)) (2 ^ 146)) false = false := by
   decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem rej_154_147 : k7 (Nat.pow 2 6) (Nat.pow 2 44) (Nat.pow 2 67) (Nat.pow 2 98) (Nat.pow 2 113) (Nat.pow 2 130) (Nat.pow 2 140) (Nat.pow 2 147) (fcommon (fcommon F0 (Nat.pow 2 154)) (Nat.pow 2 147)) false = false := by
+theorem rej_154_147 : k7 (2 ^ 6) (2 ^ 44) (2 ^ 67) (2 ^ 98) (2 ^ 113) (2 ^ 130) (2 ^ 140) (2 ^ 147) (fcommon (fcommon F0 (2 ^ 154)) (2 ^ 147)) false = false := by
   decide +kernel
 
-private theorem boundFinal_le_b {b r : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147)
+theorem boundFinal_le_b {b r : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147)
     (hr1 : 1 ≤ r) (hr8 : r ≤ 8) : boundFinal b r ≤ b := by
   interval_cases b <;> interval_cases r <;> decide
 
-private theorem boundFinal_eq_ab {b r : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147)
+theorem boundFinal_eq_ab {b r : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147)
     (hr1 : 1 ≤ r) (hr6 : r ≤ 6) : boundFinal b r = boundAbRaw b r := by
   interval_cases b <;> interval_cases r <;> decide
 
-private theorem boundFinal_eq_max7 {b : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147) :
+theorem boundFinal_eq_max7 {b : ℕ} (hb1 : 143 ≤ b) (hb2 : b ≤ 147) :
     boundFinal b 7 = max (boundAbRaw b 7) (boundCRaw b) := by
   interval_cases b <;> decide
 
-private theorem no_distinct_slice {b : ℕ} {C : Finset ℕ}
+theorem no_distinct_slice {b : ℕ} {C : Finset ℕ}
     (hb1 : 143 ≤ b) (hb2 : b ≤ 147) (hC : C.card = 7)
     (hsub : C ⊆ Ico 1 b) (h : Erdos1.IsSumDistinctSet (insert 154 (insert b C)) 154) : False := by
   let A := insert 154 (insert b C)
@@ -1279,7 +1197,7 @@ private theorem no_distinct_slice {b : ℕ} {C : Finset ℕ}
         · have hr6 : B.card ≤ 6 := by omega
           rw [boundFinal_eq_ab hb1 hb2 hr1 hr6]
           exact bound_ab_on_subset h hcA haA hb1 hb2 hb_all hBA' hne (by omega)
-  have hst7 : St A 7 b (fcommon (fcommon F0 (Nat.pow 2 154)) (Nat.pow 2 b)) := by
+  have hst7 : St A 7 b (fcommon (fcommon F0 (2 ^ 154)) (2 ^ b)) := by
     refine ⟨C, {b, 154}, hC, ?_, ?_, ?_, ?_, ?_⟩
     · intro x hx; exact mem_insert_of_mem (mem_insert_of_mem hx)
     · refine insert_subset_iff.mpr ⟨mem_insert_of_mem (mem_insert_self b C), ?_⟩

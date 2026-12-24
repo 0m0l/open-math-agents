@@ -1,21 +1,10 @@
 import OMAStatements.S_oeis_a226265
-
 namespace OMA.S_oeis_a226265
 
 private theorem factor_shift (n i : ℕ) : factor (n + 1) (i + 1) = factor n i := by
   unfold factor
-  calc
-    _ = (((2 : ℚ)^(n + 1) - 2^i) * 2) / (((2 : ℚ)^n - 2^i) * 2) := by
-      congr 1 <;> simp only [pow_succ] <;> ring
-    _ = _ := mul_div_mul_right _ _ (by norm_num)
-
-private theorem one_le_two_pow (n : ℕ) : 1 ≤ (2 : ℚ)^n := by
-  induction n with
-  | zero => norm_num
-  | succ n ih =>
-      rw [pow_succ]
-      linarith
-
+  grind
+private theorem one_le_two_pow (n : ℕ) : 1 ≤ (2 : ℚ)^n := by bound
 private theorem gaussian_value (n : ℕ) : gaussian n = (2 : ℚ)^(n + 1) - 1 := by
   induction n with
   | zero => norm_num [gaussian]

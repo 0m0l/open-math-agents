@@ -55,18 +55,6 @@ namespace Complex
 
 end Complex
 
-lemma DifferentiableAt.comp_ofReal {e : ℂ → ℂ} {z : ℝ} (hf : DifferentiableAt ℂ e z) :
-    DifferentiableAt ℝ (fun x : ℝ ↦ e x) z :=
-  hf.hasDerivAt.comp_ofReal.differentiableAt
-
-lemma deriv.comp_ofReal {e : ℂ → ℂ} {z : ℝ} (hf : DifferentiableAt ℂ e z) :
-    deriv (fun x : ℝ ↦ e x) z = deriv e z :=
-  hf.hasDerivAt.comp_ofReal.deriv
-
-lemma Differentiable.comp_ofReal {e : ℂ → ℂ} (h : Differentiable ℂ e) :
-    Differentiable ℝ (fun x : ℝ ↦ e x) :=
-  fun _ ↦ h.differentiableAt.comp_ofReal
-
 end
 
 /-
@@ -96,21 +84,11 @@ namespace Rectangle
 lemma symm : Rectangle z w = Rectangle w z := by
   simp [Rectangle, uIcc_comm]
 
-lemma symm_re : Rectangle (w.re + z.im * I) (z.re + w.im * I) = Rectangle z w := by
-  simp [Rectangle, uIcc_comm]
-
 end Rectangle
 
 def RectangleBorder (z w : ℂ) : Set ℂ :=
   [[z.re, w.re]] ×ℂ {z.im} ∪ {z.re} ×ℂ [[z.im, w.im]] ∪
     [[z.re, w.re]] ×ℂ {w.im} ∪ {w.re} ×ℂ [[z.im, w.im]]
-
-def Square (p : ℂ) (c : ℝ) : Set ℂ := Rectangle (-c - c * I + p) (c + c * I + p)
-
-lemma Square_apply (p : ℂ) (cpos : c > 0) :
-    Square p c = Icc (-c + p.re) (c + p.re) ×ℂ Icc (-c + p.im) (c + p.im) := by
-  rw [Square, Rectangle, uIcc_of_le (by simp; linarith), uIcc_of_le (by simp; linarith)]
-  simp
 
 @[simp] theorem preimage_equivRealProdCLM_reProdIm (s t : Set ℝ) :
     equivRealProdCLM.symm ⁻¹' (s ×ℂ t) = s ×ˢ t :=
@@ -124,27 +102,6 @@ lemma Square_apply (p : ℂ) (cpos : c > 0) :
     ⇑e.toLinearEquiv.symm = e.symm :=
   rfl
 
-lemma segment_reProdIm_segment_eq_convexHull (z w : ℂ) :
-    [[z.re, w.re]] ×ℂ [[z.im, w.im]] =
-      convexHull ℝ {z, z.re + w.im * I, w.re + z.im * I, w} := by
-  simp_rw [← segment_eq_uIcc, ← convexHull_pair, ← convexHull_reProdIm, reProdIm]
-  exact congrArg _ <| Set.ext <| by simpa [Complex.ext_iff] using by tauto
-
-lemma rectangle_in_convex {U : Set ℂ} (U_convex : Convex ℝ U) {z w : ℂ} (hz : z ∈ U)
-    (hw : w ∈ U) (hzw : (z.re + w.im * I) ∈ U) (hwz : (w.re + z.im * I) ∈ U) :
-    Rectangle z w ⊆ U := by
-  rw [Rectangle, segment_reProdIm_segment_eq_convexHull]
-  exact convexHull_min (by simp_all [insert_subset_iff]) U_convex
-
-lemma mem_Rect {z w : ℂ} (zRe_lt_wRe : z.re ≤ w.re) (zIm_lt_wIm : z.im ≤ w.im) (p : ℂ) :
-    p ∈ Rectangle z w ↔
-      z.re ≤ p.re ∧ p.re ≤ w.re ∧ z.im ≤ p.im ∧ p.im ≤ w.im := by
-  rw [Rectangle, uIcc_of_le zRe_lt_wRe, uIcc_of_le zIm_lt_wIm]
-  exact and_assoc
-
-lemma square_neg (p : ℂ) (c : ℝ) : Square p (-c) = Square p c := by
-  simpa [Square] using! Rectangle.symm
-
 theorem Set.left_not_mem_uIoo {a b : ℝ} : a ∉ Set.uIoo a b :=
   fun ⟨h1, h2⟩ ↦ (left_lt_sup.mp h2) (le_of_not_ge (inf_lt_left.mp h1))
 
@@ -157,41 +114,6 @@ theorem Set.ne_left_of_mem_uIoo {a b c : ℝ} (hc : c ∈ Set.uIoo a b) : c ≠ 
 theorem Set.ne_right_of_mem_uIoo {a b c : ℝ} (hc : c ∈ Set.uIoo a b) : c ≠ b :=
   fun h ↦ Set.right_not_mem_uIoo (h ▸ hc)
 
-lemma left_mem_rect (z w : ℂ) : z ∈ Rectangle z w := ⟨left_mem_uIcc, left_mem_uIcc⟩
-
-lemma right_mem_rect (z w : ℂ) : w ∈ Rectangle z w := ⟨right_mem_uIcc, right_mem_uIcc⟩
-
-lemma rect_subset_iff {z w z' w' : ℂ} :
-    Rectangle z' w' ⊆ Rectangle z w ↔ z' ∈ Rectangle z w ∧ w' ∈ Rectangle z w := by
-  use fun h ↦ ⟨h (left_mem_rect z' w'), h (right_mem_rect z' w')⟩
-  intro ⟨⟨⟨hz're_ge, hz're_le⟩, ⟨hz'im_ge, hz'im_le⟩⟩,
-    ⟨⟨hw're_ge, hw're_le⟩, ⟨hw'im_ge, hw'im_le⟩⟩⟩ x
-    ⟨⟨hxre_ge, hxre_le⟩, ⟨hxim_ge, hxim_le⟩⟩
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  · exact (le_inf hz're_ge hw're_ge).trans hxre_ge
-  · exact (le_sup_iff.mp hxre_le).casesOn (fun h ↦ h.trans hz're_le)
-      (fun h ↦ h.trans hw're_le)
-  · exact (le_inf hz'im_ge hw'im_ge).trans hxim_ge
-  · exact (le_sup_iff.mp hxim_le).casesOn (fun h ↦ h.trans hz'im_le)
-      (fun h ↦ h.trans hw'im_le)
-
-lemma RectSubRect {x₀ x₁ x₂ x₃ y₀ y₁ y₂ y₃ : ℝ} (x₀_le_x₁ : x₀ ≤ x₁)
-    (x₁_le_x₂ : x₁ ≤ x₂) (x₂_le_x₃ : x₂ ≤ x₃) (y₀_le_y₁ : y₀ ≤ y₁)
-    (y₁_le_y₂ : y₁ ≤ y₂) (y₂_le_y₃ : y₂ ≤ y₃) :
-    Rectangle (x₁ + y₁ * I) (x₂ + y₂ * I) ⊆
-      Rectangle (x₀ + y₀ * I) (x₃ + y₃ * I) := by
-  rw [rect_subset_iff, mem_Rect, mem_Rect]
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-  all_goals simpa using by linarith
-
-lemma RectSubRect' {z₀ z₁ z₂ z₃ : ℂ} (x₀_le_x₁ : z₀.re ≤ z₁.re)
-    (x₁_le_x₂ : z₁.re ≤ z₂.re) (x₂_le_x₃ : z₂.re ≤ z₃.re)
-    (y₀_le_y₁ : z₀.im ≤ z₁.im) (y₁_le_y₂ : z₁.im ≤ z₂.im)
-    (y₂_le_y₃ : z₂.im ≤ z₃.im) :
-    Rectangle z₁ z₂ ⊆ Rectangle z₀ z₃ := by
-  rw [← re_add_im z₀, ← re_add_im z₁, ← re_add_im z₂, ← re_add_im z₃]
-  exact RectSubRect x₀_le_x₁ x₁_le_x₂ x₂_le_x₃ y₀_le_y₁ y₁_le_y₂ y₂_le_y₃
-
 lemma rectangleBorder_subset_rectangle (z w : ℂ) : RectangleBorder z w ⊆ Rectangle z w := by
   intro x hx
   obtain ⟨⟨h | h⟩ | h⟩ | h := hx
@@ -199,17 +121,6 @@ lemma rectangleBorder_subset_rectangle (z w : ℂ) : RectangleBorder z w ⊆ Rec
   · exact ⟨h.1 ▸ left_mem_uIcc, h.2⟩
   · exact ⟨h.1, h.2 ▸ right_mem_uIcc⟩
   · exact ⟨h.1 ▸ right_mem_uIcc, h.2⟩
-
-lemma rectangle_disjoint_singleton {z w p : ℂ}
-    (h : (p.re < z.re ∧ p.re < w.re) ∨ (p.im < z.im ∧ p.im < w.im) ∨
-      (z.re < p.re ∧ w.re < p.re) ∨ (z.im < p.im ∧ w.im < p.im)) :
-    Disjoint (Rectangle z w) {p} := by
-  refine disjoint_singleton_right.mpr (not_and_or.mpr ?_)
-  obtain h | h | h | h := h
-  · exact Or.inl (notMem_uIcc_of_lt h.1 h.2)
-  · exact Or.inr (notMem_uIcc_of_lt h.1 h.2)
-  · exact Or.inl (notMem_uIcc_of_gt h.1 h.2)
-  · exact Or.inr (notMem_uIcc_of_gt h.1 h.2)
 
 lemma rectangleBorder_disjoint_singleton {z w p : ℂ}
     (h : p.re ≠ z.re ∧ p.re ≠ w.re ∧ p.im ≠ z.im ∧ p.im ≠ w.im) :
@@ -219,43 +130,10 @@ lemma rectangleBorder_disjoint_singleton {z w p : ℂ}
   exact ⟨⟨⟨fun hc ↦ h.2.2.1 hc.2, fun hc ↦ h.1 hc.1⟩, fun hc ↦ h.2.2.2 hc.2⟩,
     fun hc ↦ h.2.1 hc.1⟩
 
-lemma rectangle_subset_punctured_rect {z₀ z₁ z₂ z₃ p : ℂ}
-    (hz : z₀.re ≤ z₁.re ∧ z₁.re ≤ z₂.re ∧ z₂.re ≤ z₃.re ∧
-      z₀.im ≤ z₁.im ∧ z₁.im ≤ z₂.im ∧ z₂.im ≤ z₃.im)
-    (hp : (p.re < z₁.re ∧ p.re < z₂.re) ∨ (p.im < z₁.im ∧ p.im < z₂.im) ∨
-      (z₁.re < p.re ∧ z₂.re < p.re) ∨ (z₁.im < p.im ∧ z₂.im < p.im)) :
-    Rectangle z₁ z₂ ⊆ Rectangle z₀ z₃ \ {p} :=
-  Set.subset_sdiff.mpr ⟨by apply RectSubRect' <;> tauto, rectangle_disjoint_singleton hp⟩
-
-lemma rectangleBorder_subset_punctured_rect {z₀ z₁ z₂ z₃ p : ℂ}
-    (hz : z₀.re ≤ z₁.re ∧ z₁.re ≤ z₂.re ∧ z₂.re ≤ z₃.re ∧
-      z₀.im ≤ z₁.im ∧ z₁.im ≤ z₂.im ∧ z₂.im ≤ z₃.im)
-    (hp : p.re ≠ z₁.re ∧ p.re ≠ z₂.re ∧ p.im ≠ z₁.im ∧ p.im ≠ z₂.im) :
-    RectangleBorder z₁ z₂ ⊆ Rectangle z₀ z₃ \ {p} :=
-  Set.subset_sdiff.mpr ⟨
-    (rectangleBorder_subset_rectangle _ _).trans (by apply RectSubRect' <;> tauto),
-    rectangleBorder_disjoint_singleton hp⟩
-
 lemma rectangle_mem_nhds_iff {z w p : ℂ} :
     Rectangle z w ∈ 𝓝 p ↔ p ∈ (Set.uIoo z.re w.re) ×ℂ (Set.uIoo z.im w.im) := by
   simp_rw [← mem_interior_iff_mem_nhds, Rectangle, Complex.interior_reProdIm, uIoo, uIcc,
     interior_Icc]
-
-lemma mapsTo_rectangle_left_re (z w : ℂ) :
-    MapsTo (fun (y : ℝ) => ↑z.re + ↑y * I) [[z.im, w.im]] (Rectangle z w) :=
-  fun _ hx ↦ ⟨by simp, by simp [hx]⟩
-
-lemma mapsTo_rectangle_right_re (z w : ℂ) :
-    MapsTo (fun (y : ℝ) => ↑w.re + ↑y * I) [[z.im, w.im]] (Rectangle z w) :=
-  fun _ hx ↦ ⟨by simp, by simp [hx]⟩
-
-lemma mapsTo_rectangle_left_im (z w : ℂ) :
-    MapsTo (fun (x : ℝ) => ↑x + z.im * I) [[z.re, w.re]] (Rectangle z w) :=
-  fun _ hx ↦ ⟨by simp [hx], by simp⟩
-
-lemma mapsTo_rectangle_right_im (z w : ℂ) :
-    MapsTo (fun (x : ℝ) => ↑x + w.im * I) [[z.re, w.re]] (Rectangle z w) :=
-  fun _ hx ↦ ⟨by simp [hx], by simp⟩
 
 lemma mapsTo_rectangleBorder_left_re (z w : ℂ) :
     MapsTo (fun (y : ℝ) => ↑z.re + ↑y * I) [[z.im, w.im]] (RectangleBorder z w) :=
@@ -277,30 +155,6 @@ lemma mapsTo_rectangleBorder_right_im (z w : ℂ) :
   (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
     by simp_all [horizontalSegment_eq, RectangleBorder]
 
-lemma mapsTo_rectangle_left_re_NoP (z w : ℂ) {p : ℂ}
-    (pNotOnBorder : p ∉ RectangleBorder z w) :
-    MapsTo (fun (y : ℝ) => ↑z.re + ↑y * I) [[z.im, w.im]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_left_re z w).mono_right (Set.subset_sdiff.mpr ?_)
-  exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
-
-lemma mapsTo_rectangle_right_re_NoP (z w : ℂ) {p : ℂ}
-    (pNotOnBorder : p ∉ RectangleBorder z w) :
-    MapsTo (fun (y : ℝ) => ↑w.re + ↑y * I) [[z.im, w.im]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_right_re z w).mono_right (Set.subset_sdiff.mpr ?_)
-  exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
-
-lemma mapsTo_rectangle_left_im_NoP (z w : ℂ) {p : ℂ}
-    (pNotOnBorder : p ∉ RectangleBorder z w) :
-    MapsTo (fun (x : ℝ) => ↑x + z.im * I) [[z.re, w.re]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_left_im z w).mono_right (Set.subset_sdiff.mpr ?_)
-  exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
-
-lemma mapsTo_rectangle_right_im_NoP (z w : ℂ) {p : ℂ}
-    (pNotOnBorder : p ∉ RectangleBorder z w) :
-    MapsTo (fun (x : ℝ) => ↑x + w.im * I) [[z.re, w.re]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_right_im z w).mono_right (Set.subset_sdiff.mpr ?_)
-  exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
-
 theorem not_mem_rectangleBorder_of_rectangle_mem_nhds {z w p : ℂ}
     (hp : Rectangle z w ∈ 𝓝 p) :
     p ∉ RectangleBorder z w := by
@@ -308,36 +162,6 @@ theorem not_mem_rectangleBorder_of_rectangle_mem_nhds {z w p : ℂ}
   have h1 := rectangle_mem_nhds_iff.mp hp
   exact ⟨Set.ne_left_of_mem_uIoo h1.1, Set.ne_right_of_mem_uIoo h1.1,
     Set.ne_left_of_mem_uIoo h1.2, Set.ne_right_of_mem_uIoo h1.2⟩
-
-theorem Complex.nhds_hasBasis_square (p : ℂ) : (𝓝 p).HasBasis (0 < ·) (Square p ·) := by
-  suffices
-      (𝓝 p.re ×ˢ 𝓝 p.im).HasBasis (0 < ·)
-        (equivRealProdCLM.symm.toHomeomorph ⁻¹' Square p ·)
-    by simpa only [← nhds_prod_eq, Homeomorph.map_nhds_eq, Homeomorph.image_preimage]
-      using! this.map equivRealProdCLM.symm.toHomeomorph
-  apply ((nhds_basis_Icc_pos p.re).prod_same_index_mono (nhds_basis_Icc_pos p.im) ?_ ?_).congr
-  · intro; rfl
-  · intros
-    rw [← uIcc_of_lt (by linarith), ← uIcc_of_lt (by linarith)]
-    simpa [Square, Rectangle] using by ring_nf
-  all_goals exact (antitone_const_tsub.Icc (monotone_id.const_add _)).monotoneOn _
-
-lemma square_mem_nhds (p : ℂ) {c : ℝ} (hc : c ≠ 0) :
-    Square p c ∈ 𝓝 p := by
-  wlog hc_pos : 0 < c generalizing c with h
-  · rw [← square_neg]
-    exact h (neg_ne_zero.mpr hc) <| neg_pos.mpr <| hc.lt_of_le <| not_lt.mp hc_pos
-  exact (nhds_hasBasis_square p).mem_of_mem hc_pos
-
-lemma square_subset_square {p : ℂ} {c₁ c₂ : ℝ} (hc₁ : 0 < c₁) (hc : c₁ ≤ c₂) :
-    Square p c₁ ⊆ Square p c₂ := by
-  apply RectSubRect' <;> simpa using by linarith
-
-lemma SmallSquareInRectangle {z w p : ℂ} (pInRectInterior : Rectangle z w ∈ nhds p) :
-    ∀ᶠ (c : ℝ) in 𝓝[>]0, Square p c ⊆ Rectangle z w := by
-  obtain ⟨ε, hε0, hε⟩ := ((Complex.nhds_hasBasis_square p).1 _).mp pInRectInterior
-  filter_upwards [Ioo_mem_nhdsGT (hε0)] with _ ⟨hε'0, hε'⟩
-  exact subset_trans (square_subset_square hε'0 hε'.le) hε
 
 end
 
@@ -373,21 +197,6 @@ noncomputable def HIntegral (f : ℂ → E) (x₁ x₂ y : ℝ) : E :=
 noncomputable def VIntegral (f : ℂ → E) (x y₁ y₂ : ℝ) : E :=
     I • ∫ y in y₁..y₂, f (x + y * I)
 
-noncomputable def HIntegral' (f : ℂ → E) (x₁ x₂ y : ℝ) : E :=
-    (1 / (2 * π * I)) • HIntegral f x₁ x₂ y
-
-noncomputable def VIntegral' (f : ℂ → E) (x y₁ y₂ : ℝ) : E :=
-    (1 / (2 * π * I)) • VIntegral f x y₁ y₂
-
-set_option maxHeartbeats 1600000 in
-lemma HIntegral_symm :
-    HIntegral f x₁ x₂ y = -HIntegral f x₂ x₁ y := integral_symm _ _
-
-set_option maxHeartbeats 1600000 in
-lemma VIntegral_symm :
-    VIntegral f x y₁ y₂ = -VIntegral f x y₂ y₁ := by
-  simp_rw [VIntegral, integral_symm y₁ y₂, smul_neg, neg_neg]
-
 noncomputable def RectangleIntegral (f : ℂ → E) (z w : ℂ) : E :=
     HIntegral f z.re w.re z.im - HIntegral f z.re w.re w.im +
     VIntegral f w.re z.im w.im - VIntegral f z.re z.im w.im
@@ -395,60 +204,14 @@ noncomputable def RectangleIntegral (f : ℂ → E) (z w : ℂ) : E :=
 noncomputable abbrev RectangleIntegral' (f : ℂ → E) (z w : ℂ) : E :=
     (1 / (2 * π * I)) • RectangleIntegral f z w
 
-noncomputable def UpperUIntegral (f : ℂ → E) (σ σ' T : ℝ) : E :=
-    HIntegral f σ σ' T +
-    I • (∫ y : ℝ in Ici T, f (σ' + y * I)) -
-    I • (∫ y : ℝ in Ici T, f (σ + y * I))
-
-noncomputable def LowerUIntegral (f : ℂ → E) (σ σ' T : ℝ) : E :=
-    HIntegral f σ σ' (-T) -
-    I • (∫ y : ℝ in Iic (-T), f (σ' + y * I)) +
-    I • (∫ y : ℝ in Iic (-T), f (σ + y * I))
-
 noncomputable def VerticalIntegral (f : ℂ → E) (σ : ℝ) : E :=
     I • ∫ t : ℝ, f (σ + t * I)
 
 noncomputable abbrev VerticalIntegral' (f : ℂ → E) (σ : ℝ) : E :=
     (1 / (2 * π * I)) • VerticalIntegral f σ
 
-set_option maxHeartbeats 1600000 in
-lemma verticalIntegral_split_three (a b : ℝ)
-    (hf : Integrable (fun t : ℝ ↦ f (σ + t * I))) :
-    VerticalIntegral f σ =
-      I • (∫ t in Iic a, f (σ + t * I)) + VIntegral f σ a b +
-      I • ∫ t in Ici b, f (σ + t * I) := by
-  simp_rw [VerticalIntegral, VIntegral, ← smul_add]
-  congr
-  rw [← integral_Iic_sub_Iic hf.restrict hf.restrict, add_sub_cancel,
-    integral_Iic_eq_integral_Iio, integral_Iio_add_Ici hf.restrict hf.restrict]
-
-set_option maxHeartbeats 1600000 in
-lemma DiffVertRect_eq_UpperLowerUs {σ σ' T : ℝ}
-    (f_int_σ : Integrable (fun (t : ℝ) ↦ f (σ + t * I)))
-    (f_int_σ' : Integrable (fun (t : ℝ) ↦ f (σ' + t * I))) :
-    VerticalIntegral f σ' - VerticalIntegral f σ -
-      RectangleIntegral f (σ - I * T) (σ' + I * T) =
-    UpperUIntegral f σ σ' T - LowerUIntegral f σ σ' T := by
-  rw [verticalIntegral_split_three (-T) T f_int_σ, verticalIntegral_split_three (-T) T f_int_σ']
-  simp only [RectangleIntegral, UpperUIntegral, LowerUIntegral]
-  simp only [sub_re, mul_re, I_re, add_re, ofReal_re, I_im, ofReal_im, sub_im, mul_im, add_im]
-  ring_nf
-  abel
-
 abbrev HolomorphicOn (f : ℂ → E) (s : Set ℂ) : Prop :=
     DifferentiableOn ℂ f s
-
-set_option maxHeartbeats 1600000 in
-theorem existsDifferentiableOn_of_bddAbove [CompleteSpace E]
-    {s : Set ℂ} {c : ℂ} (hc : s ∈ nhds c)
-    (hd : HolomorphicOn f (s \ {c}))
-    (hb : BddAbove (norm ∘ f '' (s \ {c}))) :
-    ∃ (g : ℂ → E),
-      HolomorphicOn g s ∧ Set.EqOn f g (s \ {c}) :=
-  ⟨Function.update f c (limUnder (𝓝[{c}ᶜ] c) f),
-    differentiableOn_update_limUnder_of_bddAbove hc hd hb,
-    fun z hz ↦ if h : z = c then (hz.2 h).elim
-      else by simp [h]⟩
 
 set_option maxHeartbeats 1600000 in
 theorem HolomorphicOn.vanishesOnRectangle [CompleteSpace E]
@@ -473,21 +236,6 @@ set_option maxHeartbeats 1600000 in
 theorem RectangleIntegral'_congr (h : Set.EqOn f g (RectangleBorder z w)) :
     RectangleIntegral' f z w = RectangleIntegral' g z w := by
   rw [RectangleIntegral', RectangleIntegral_congr h]
-
-set_option maxHeartbeats 1600000 in
-theorem rectangleIntegral_symm (f : ℂ → E) (z w : ℂ) :
-    RectangleIntegral f z w = RectangleIntegral f w z := by
-  simp_rw [RectangleIntegral, HIntegral, VIntegral, intervalIntegral.integral_symm w.re,
-    intervalIntegral.integral_symm w.im, sub_neg_eq_add, smul_neg, sub_neg_eq_add,
-    ← sub_eq_add_neg, neg_add_eq_sub, sub_add_eq_add_sub]
-
-set_option maxHeartbeats 1600000 in
-theorem rectangleIntegral_symm_re (f : ℂ → E) (z w : ℂ) :
-    RectangleIntegral f (w.re + z.im * I) (z.re + w.im * I) = -RectangleIntegral f z w := by
-  simp only [RectangleIntegral, add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im,
-    mul_one, sub_self, add_zero, add_im, mul_im, zero_add, neg_sub, ← sub_eq_zero, sub_zero]
-  rw [HIntegral_symm (y := z.im), HIntegral_symm (y := w.im)]
-  abel
 
 def RectangleBorderIntegrable (f : ℂ → E) (z w : ℂ) : Prop :=
     IntervalIntegrable (fun x => f (x + z.im * I)) volume z.re w.re ∧
@@ -517,237 +265,10 @@ theorem ContinuousOn.rectangleBorder_integrable (hf : ContinuousOn f (RectangleB
     (hf.comp (by fun_prop) (mapsTo_rectangleBorder_right_re z w)).intervalIntegrable,
     (hf.comp (by fun_prop) (mapsTo_rectangleBorder_left_re z w)).intervalIntegrable⟩
 
-omit [NormedSpace ℂ E] in
-
-set_option maxHeartbeats 1600000 in
-theorem ContinuousOn.rectangleBorderIntegrable (hf : ContinuousOn f (Rectangle z w)) :
-    RectangleBorderIntegrable f z w :=
-  ContinuousOn.rectangleBorder_integrable (hf.mono (rectangleBorder_subset_rectangle z w))
-
-omit [NormedSpace ℂ E] in
-
-set_option maxHeartbeats 1600000 in
-theorem ContinuousOn.rectangleBorderNoPIntegrable
-    (hf : ContinuousOn f (Rectangle z w \ {p})) (pNotOnBorder : p ∉ RectangleBorder z w) :
-    RectangleBorderIntegrable f z w := by
-  refine ContinuousOn.rectangleBorder_integrable (hf.mono (Set.subset_sdiff.mpr ?_))
-  exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
-
-set_option maxHeartbeats 1600000 in
-theorem HolomorphicOn.rectangleBorderIntegrable'
-    (hf : HolomorphicOn f (Rectangle z w \ {p})) (hp : Rectangle z w ∈ nhds p) :
-    RectangleBorderIntegrable f z w :=
-  hf.continuousOn.rectangleBorderNoPIntegrable (not_mem_rectangleBorder_of_rectangle_mem_nhds hp)
-
-set_option maxHeartbeats 1600000 in
-theorem HolomorphicOn.rectangleBorderIntegrable (hf : HolomorphicOn f (Rectangle z w)) :
-    RectangleBorderIntegrable f z w := hf.continuousOn.rectangleBorderIntegrable
-
-set_option maxHeartbeats 1600000 in
-lemma RectangleIntegralHSplit {a x₀ x₁ y₀ y₁ : ℝ}
-    (f_int_x₀_a_bot : IntervalIntegrable (fun x => f (↑x + ↑y₀ * I)) volume x₀ a)
-    (f_int_a_x₁_bot : IntervalIntegrable (fun x => f (↑x + ↑y₀ * I)) volume a x₁)
-    (f_int_x₀_a_top : IntervalIntegrable (fun x => f (↑x + ↑y₁ * I)) volume x₀ a)
-    (f_int_a_x₁_top : IntervalIntegrable (fun x => f (↑x + ↑y₁ * I)) volume a x₁) :
-    RectangleIntegral f (x₀ + y₀ * I) (x₁ + y₁ * I) =
-      RectangleIntegral f (x₀ + y₀ * I) (a + y₁ * I) +
-      RectangleIntegral f (a + y₀ * I) (x₁ + y₁ * I) := by
-  dsimp [RectangleIntegral, HIntegral, VIntegral]
-  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im, mul_one, mul_zero, add_zero, zero_add, sub_self]
-  have h₁ := integral_add_adjacent_intervals f_int_x₀_a_bot f_int_a_x₁_bot
-  have h₂ := integral_add_adjacent_intervals f_int_x₀_a_top f_int_a_x₁_top
-  have h₁' :
-      (∫ (x : ℝ) in x₀..a, f (↑x + ↑y₀ * I)) +
-          ∫ (x : ℝ) in a..x₁, f (↑y₀ * I + ↑x) =
-        ∫ (x : ℝ) in x₀..x₁, f (↑x + ↑y₀ * I) := by
-    simpa [add_comm] using h₁
-  have h₂' :
-      (∫ (x : ℝ) in x₀..a, f (↑x + ↑y₁ * I)) +
-          ∫ (x : ℝ) in a..x₁, f (↑y₁ * I + ↑x) =
-        ∫ (x : ℝ) in x₀..x₁, f (↑x + ↑y₁ * I) := by
-    simpa [add_comm] using h₂
-  rw [← h₁', ← h₂']
-  have hcomm₁ :
-      ∫ (x : ℝ) in a..x₁, f (↑y₀ * I + ↑x) =
-        ∫ (x : ℝ) in a..x₁, f (↑x + ↑y₀ * I) := by
-    apply intervalIntegral.integral_congr
-    intro x _
-    exact congrArg f (by ring)
-  have hcomm₂ :
-      ∫ (x : ℝ) in a..x₁, f (↑y₁ * I + ↑x) =
-        ∫ (x : ℝ) in a..x₁, f (↑x + ↑y₁ * I) := by
-    apply intervalIntegral.integral_congr
-    intro x _
-    exact congrArg f (by ring)
-  rw [hcomm₁, hcomm₂]
-  abel
-
-set_option maxHeartbeats 1600000 in
-lemma RectangleIntegralHSplit' {a x₀ x₁ y₀ y₁ : ℝ}
-    (ha : a ∈ [[x₀, x₁]])
-    (hf : RectangleBorderIntegrable f (↑x₀ + ↑y₀ * I) (↑x₁ + ↑y₁ * I)) :
-    RectangleIntegral f (x₀ + y₀ * I) (x₁ + y₁ * I) =
-      RectangleIntegral f (x₀ + y₀ * I) (a + y₁ * I) +
-      RectangleIntegral f (a + y₀ * I) (x₁ + y₁ * I) :=
-  RectangleIntegralHSplit
-    (IntervalIntegrable.mono (by simpa using hf.1) (uIcc_subset_uIcc left_mem_uIcc ha) le_rfl)
-    (IntervalIntegrable.mono (by simpa using hf.1) (uIcc_subset_uIcc ha right_mem_uIcc) le_rfl)
-    (IntervalIntegrable.mono (by simpa using hf.2.1) (uIcc_subset_uIcc left_mem_uIcc ha) le_rfl)
-    (IntervalIntegrable.mono (by simpa using hf.2.1) (uIcc_subset_uIcc ha right_mem_uIcc) le_rfl)
-
-set_option maxHeartbeats 1600000 in
-lemma RectangleIntegralVSplit {b x₀ x₁ y₀ y₁ : ℝ}
-    (f_int_y₀_b_left : IntervalIntegrable (fun y => f (x₀ + y * I)) volume y₀ b)
-    (f_int_b_y₁_left : IntervalIntegrable (fun y => f (x₀ + y * I)) volume b y₁)
-    (f_int_y₀_b_right : IntervalIntegrable (fun y => f (x₁ + y * I)) volume y₀ b)
-    (f_int_b_y₁_right : IntervalIntegrable (fun y => f (x₁ + y * I)) volume b y₁) :
-    RectangleIntegral f (x₀ + y₀ * I) (x₁ + y₁ * I) =
-      RectangleIntegral f (x₀ + y₀ * I) (x₁ + b * I) +
-      RectangleIntegral f (x₀ + b * I) (x₁ + y₁ * I) := by
-  dsimp [RectangleIntegral, HIntegral, VIntegral]
-  simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im, mul_one, mul_zero, add_zero, zero_add, sub_self]
-  have h₁ := integral_add_adjacent_intervals f_int_y₀_b_left f_int_b_y₁_left
-  have h₂ := integral_add_adjacent_intervals f_int_y₀_b_right f_int_b_y₁_right
-  rw [← h₁, ← h₂]
-  module
-
-set_option maxHeartbeats 1600000 in
-lemma RectangleIntegralVSplit' {b x₀ x₁ y₀ y₁ : ℝ}
-    (hb : b ∈ [[y₀, y₁]])
-    (hf : RectangleBorderIntegrable f (↑x₀ + ↑y₀ * I) (↑x₁ + ↑y₁ * I)) :
-    RectangleIntegral f (x₀ + y₀ * I) (x₁ + y₁ * I) =
-      RectangleIntegral f (x₀ + y₀ * I) (x₁ + b * I) +
-      RectangleIntegral f (x₀ + b * I) (x₁ + y₁ * I) :=
-  RectangleIntegralVSplit
-    (IntervalIntegrable.mono (by simpa using hf.2.2.2) (uIcc_subset_uIcc left_mem_uIcc hb) le_rfl)
-    (IntervalIntegrable.mono (by simpa using hf.2.2.2) (uIcc_subset_uIcc hb right_mem_uIcc) le_rfl)
-    (IntervalIntegrable.mono (by simpa using hf.2.2.1) (uIcc_subset_uIcc left_mem_uIcc hb) le_rfl)
-    (IntervalIntegrable.mono (by simpa using hf.2.2.1) (uIcc_subset_uIcc hb right_mem_uIcc) le_rfl)
-
-set_option maxHeartbeats 1600000 in
-lemma RectanglePullToNhdOfPole' [CompleteSpace E] {z₀ z₁ z₂ z₃ p : ℂ}
-    (h_orientation : z₀.re ≤ z₃.re ∧ z₀.im ≤ z₃.im ∧
-      z₁.re ≤ z₂.re ∧ z₁.im ≤ z₂.im)
-    (hp : Rectangle z₁ z₂ ∈ 𝓝 p) (hz : Rectangle z₁ z₂ ⊆ Rectangle z₀ z₃)
-    (fHolo : HolomorphicOn f (Rectangle z₀ z₃ \ {p})) :
-    RectangleIntegral f z₀ z₃ = RectangleIntegral f z₁ z₂ := by
-  obtain ⟨hz₀_re, hz₀_im, hz₁_re, hz₁_im⟩ := h_orientation
-  have := rect_subset_iff.mp hz
-  rw [Rectangle, uIcc_of_le hz₀_re, uIcc_of_le hz₀_im] at this
-  obtain ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, ⟨_, _⟩, ⟨_, _⟩⟩ := this
-  obtain ⟨⟨_, _⟩, ⟨_, _⟩⟩ :=
-    (uIoo_of_le hz₁_re) ▸ (uIoo_of_le hz₁_im) ▸ rectangle_mem_nhds_iff.mp hp
-  obtain ⟨_, _, _, _⟩ := show
-      p.re < z₂.re ∧ p.re < z₃.re ∧ p.im < z₂.im ∧ p.im < z₃.im from
-    ⟨by linarith, by linarith, by linarith, by linarith⟩
-  obtain ⟨_, _, _, _⟩ := show
-      z₀.re < p.re ∧ z₁.re < p.re ∧ z₀.im < p.im ∧ z₁.im < p.im from
-    ⟨by linarith, by linarith, by linarith, by linarith⟩
-  have fCont := fHolo.continuousOn
-  have hbot : RectangleBorderIntegrable f (↑z₀.re + ↑z₀.im * I)
-      (↑z₃.re + ↑z₃.im * I) := ?_
-  have htop : RectangleBorderIntegrable f (↑z₀.re + ↑z₁.im * I)
-      (↑z₃.re + ↑z₃.im * I) := ?_
-  have hleft : RectangleBorderIntegrable f (↑z₀.re + ↑z₁.im * I)
-      (↑z₃.re + ↑z₂.im * I) := ?_
-  have hright : RectangleBorderIntegrable f (↑z₁.re + ↑z₁.im * I)
-      (↑z₃.re + ↑z₂.im * I) := ?_
-  all_goals try {
-    refine ContinuousOn.rectangleBorder_integrable
-      (fCont.mono (rectangleBorder_subset_punctured_rect ?_ ?_))
-    · simp_all
-    · simpa using ⟨by linarith, by linarith, by linarith, by linarith⟩
-  }
-  have hbot' : z₁.im ∈ [[z₀.im, z₃.im]] := ?_
-  have htop' : z₂.im ∈ [[z₁.im, z₃.im]] := ?_
-  have hleft' : z₁.re ∈ [[z₀.re, z₃.re]] := ?_
-  have hright' : z₂.re ∈ [[z₁.re, z₃.re]] := ?_
-  all_goals try {
-    rw [Set.uIcc_of_le]
-    constructor
-    all_goals assumption
-  }
-  have hbot'' : Rectangle (↑z₀.re + ↑z₀.im * I) (↑z₃.re + ↑z₁.im * I) ⊆
-    Rectangle z₀ z₃ \ {p} := ?_
-  have htop'' : Rectangle (↑z₀.re + ↑z₂.im * I) (↑z₃.re + ↑z₃.im * I) ⊆
-    Rectangle z₀ z₃ \ {p} := ?_
-  have hleft'' : Rectangle (↑z₀.re + ↑z₁.im * I) (↑z₁.re + ↑z₂.im * I) ⊆
-    Rectangle z₀ z₃ \ {p} := ?_
-  have hright'' : Rectangle (↑z₂.re + ↑z₁.im * I) (↑z₃.re + ↑z₂.im * I) ⊆
-    Rectangle z₀ z₃ \ {p} := ?_
-  all_goals try { apply rectangle_subset_punctured_rect <;> simp_all }
-  have h₁ := RectangleIntegralVSplit' hbot' hbot
-  have h₂ := fHolo.vanishesOnRectangle hbot''
-  have h₃ := RectangleIntegralVSplit' htop' htop
-  have h₄ := fHolo.vanishesOnRectangle htop''
-  have h₅ := RectangleIntegralHSplit' hleft' hleft
-  have h₆ := fHolo.vanishesOnRectangle hleft''
-  have h₇ := RectangleIntegralHSplit' hright' hright
-  have h₈ := fHolo.vanishesOnRectangle hright''
-  simp only [re_add_im] at *
-  linear_combination (norm := abel) h₁ + h₂ + h₃ + h₄ + h₅ + h₆ + h₇ + h₈
-
-set_option maxHeartbeats 1600000 in
-lemma RectanglePullToNhdOfPole [CompleteSpace E] {z w p : ℂ}
-    (zRe_lt_wRe : z.re ≤ w.re) (zIm_lt_wIm : z.im ≤ w.im)
-    (hp : Rectangle z w ∈ 𝓝 p) (fHolo : HolomorphicOn f (Rectangle z w \ {p})) :
-    ∀ᶠ (c : ℝ) in 𝓝[>]0,
-      RectangleIntegral f z w = RectangleIntegral f (-c - I * c + p) (c + I * c + p) := by
-  filter_upwards [Ioo_mem_nhdsGT zero_lt_one, SmallSquareInRectangle hp]
-  intro c ⟨cpos, _⟩ hc
-  simp_rw [mul_comm I]
-  exact RectanglePullToNhdOfPole' (by simp_all [cpos.le])
-    (square_mem_nhds p (ne_of_gt cpos)) hc fHolo
-
-set_option maxHeartbeats 1600000 in
-lemma RectanglePullToNhdOfPole'' [CompleteSpace E] {z w p : ℂ}
-    (zRe_le_wRe : z.re ≤ w.re) (zIm_le_wIm : z.im ≤ w.im)
-    (pInRectInterior : Rectangle z w ∈ 𝓝 p) (fHolo : HolomorphicOn f (Rectangle z w \ {p})) :
-    ∀ᶠ (c : ℝ) in 𝓝[>]0,
-      RectangleIntegral' f z w = RectangleIntegral' f (-c - I * c + p) (c + I * c + p) := by
-  filter_upwards [RectanglePullToNhdOfPole zRe_le_wRe zIm_le_wIm pInRectInterior fHolo] with c h
-  simp_rw [RectangleIntegral', h]
-
-set_option maxHeartbeats 1600000 in
-theorem ResidueTheoremAtOrigin_aux1c (a b : ℝ) :
-    let f : ℝ → ℂ := fun y => (y + I)⁻¹
-    IntervalIntegrable f volume a b :=
-  (ContinuousOn.inv₀ (by fun_prop)
-    (by simp [Complex.ext_iff])).intervalIntegrable
-
-set_option maxHeartbeats 1600000 in
-theorem ResidueTheoremAtOrigin_aux1c' (a b : ℝ) :
-    let f : ℝ → ℂ := fun y => (y - I)⁻¹
-    IntervalIntegrable f volume a b :=
-  (ContinuousOn.inv₀ (by fun_prop)
-    (by simp [Complex.ext_iff])).intervalIntegrable
-
-set_option maxHeartbeats 1600000 in
-theorem ResidueTheoremAtOrigin_aux2c (a b : ℝ) :
-    let f : ℝ → ℂ := fun y => (1 + y * I)⁻¹
-    IntervalIntegrable f volume a b :=
-  (ContinuousOn.inv₀ (by fun_prop)
-    (by simp [Complex.ext_iff])).intervalIntegrable
-
-set_option maxHeartbeats 1600000 in
-theorem ResidueTheoremAtOrigin_aux2c' (a b : ℝ) :
-    let f : ℝ → ℂ := fun y => (-1 + y * I)⁻¹
-    IntervalIntegrable f volume a b :=
-  (ContinuousOn.inv₀ (by fun_prop)
-    (by simp [Complex.ext_iff])).intervalIntegrable
-
 set_option maxHeartbeats 1600000 in
 theorem RectangleIntegral.const_smul (f : ℂ → E) (z w c : ℂ) :
     RectangleIntegral (fun s => c • f s) z w = c • RectangleIntegral f z w := by
   simp [RectangleIntegral, HIntegral, VIntegral, smul_add, smul_sub, smul_smul, mul_comm]
-
-set_option maxHeartbeats 1600000 in
-theorem RectangleIntegral.const_mul' (f : ℂ → E) (z w c : ℂ) :
-    RectangleIntegral' (fun s => c • f s) z w = c • RectangleIntegral' f z w := by
-  simp [RectangleIntegral', RectangleIntegral.const_smul, smul_smul]
-  ring_nf
 
 set_option maxHeartbeats 1600000 in
 theorem RectangleIntegral.translate (f : ℂ → E) (z w p : ℂ) :
@@ -2440,45 +1961,6 @@ private lemma contradiction_of_recurrent_lower_bound
   have hpos_lim : 0 < ((δ / 4) * r) / R := by positivity
   linarith
 
-lemma smoothed_lower_density_contradiction
-    (M δ : ℝ) (hM : 0 < M) (hδ : 0 < δ)
-    (hH2 : let E : ℝ → ℝ := fun y =>
-        if 2 ≤ Real.exp y then
-          (y / Real.exp (y / 2)) *
-            (((Nat.floor (Real.exp y)).primeCountingMod 4 1 : ℝ) -
-             (Nat.floor (Real.exp y)).primeCountingMod 4 3)
-        else 0
-      ∃ (k : ℕ) (c₀ : ℝ) (a b ω : Fin k → ℝ), ∀ᶠ y : ℝ in atTop,
-        |(∫ u in (-M)..M, ((1 - |u| / M) / M) * E (y - u)) -
-          (c₀ + ∑ i : Fin k, (a i * Real.cos (ω i * y) + b i * Real.sin (ω i * y)))| ≤ δ / 4)
-    (hH3 : let E : ℝ → ℝ := fun y =>
-        if 2 ≤ Real.exp y then
-          (y / Real.exp (y / 2)) *
-            (((Nat.floor (Real.exp y)).primeCountingMod 4 1 : ℝ) -
-             (Nat.floor (Real.exp y)).primeCountingMod 4 3)
-        else 0
-      ∀ Y : ℝ, ∃ y : ℝ, Y ≤ y ∧ δ ≤ ∫ u in (-M)..M, ((1 - |u| / M) / M) * E (y - u))
-    (hMean : let E : ℝ → ℝ := fun y =>
-        if 2 ≤ Real.exp y then
-          (y / Real.exp (y / 2)) *
-            (((Nat.floor (Real.exp y)).primeCountingMod 4 1 : ℝ) -
-             (Nat.floor (Real.exp y)).primeCountingMod 4 3)
-        else 0
-      Tendsto (fun Y : ℝ => (∫ y in (0 : ℝ)..Y, max (E y) 0) / Y) atTop (𝓝 0)) :
-    False := by
-  obtain ⟨k, c₀, a, b, ω, happrox⟩ := hH2
-  obtain ⟨Y, hY⟩ := eventually_atTop.mp happrox
-  obtain ⟨y, hy, hS⟩ := hH3 (max Y M)
-  have hyY := (le_max_left Y M).trans hy
-  apply contradiction_of_recurrent_lower_bound M δ hM hδ c₀ a b ω Y y hyY
-    ((le_max_right Y M).trans hy) hMean
-  · exact fun v hv => (abs_le.mp (hY v hv)).1
-  · linarith [(abs_le.mp (hY y hyY)).2]
-
-/- ### Hypotheses and main reduction theorem -/
-
-/-- Under GRH for $L(s, \chi_4)$, the normalized prime race has bounded logarithmic second moment
-(Rubinstein–Sarnak 1994, Lemma 2.1). -/
 def H1 : Prop :=
   (∀ s : ℂ, 0 < s.re → s.re < 1 →
       DirichletCharacter.LFunction (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) s = 0 →
@@ -2520,13 +2002,6 @@ def H3 : Prop :=
       else 0
     ∃ M : ℝ, 0 < M ∧ ∃ δ : ℝ, 0 < δ ∧ ∀ Y : ℝ, ∃ y : ℝ, Y ≤ y ∧
       δ ≤ ∫ u in (-M)..M, ((1 - |u| / M) / M) * E (y - u)
-
-theorem main : H1 → H2 → H3 → type_of% @ChebyshevBias.knapowski_turan_natural_density_false := by
-  intro h1 h2 h3 hGRH hDens
-  obtain ⟨M, hM, δ, hδ, hEx⟩ := h3 hGRH
-  have hApprox := h2 hGRH M hM (δ / 4) (by positivity)
-  have hMean := continuous_pos_mean_tendsto_zero hDens (h1 hGRH)
-  exact smoothed_lower_density_contradiction M δ hM hδ hApprox hEx hMean
 
 end OMA.R_ChebyshevBias_knapowski_turan_natural_density_false_R1
 
@@ -2980,61 +2455,9 @@ lemma xi4_conj (s : ℂ) : xi4 (starRingEnd ℂ s) = starRingEnd ℂ (xi4 s) := 
     (Set.mem_univ (2 : ℂ)) hev (Set.mem_univ (starRingEnd ℂ s))
   simpa using heq
 
-lemma xi4_ne_zero_off_line (hGRH : ∀ s : ℂ, 0 < s.re → s.re < 1 → L4 s = 0 → s.re = 1/2) : ∀ s : ℂ, s.re ≠ 1 / 2 → xi4 s ≠ 0 := by
-    have hRH : ∀ s : ℂ, 1/2 < s.re → L4 s ≠ 0 := by
-      intro s hs
-      by_cases h : s.re < 1
-      · intro hz
-        linarith [hGRH s (by linarith) h hz]
-      · exact DirichletCharacter.LFunction_ne_zero_of_one_le_re χ4 (.inl χ4_ne_one) (le_of_not_gt h)
-    intro s hs
-    rcases lt_or_gt_of_ne hs with hlt | hgt
-    · have h1s : 1 / 2 < (1 - s).re := by simp; linarith
-      have hne1 : xi4 (1 - s) ≠ 0 := by
-        rw [xi4_eq_L4_mul_gammaℝ (by linarith)]
-        exact mul_ne_zero (hRH (1 - s) h1s) (Complex.Gammaℝ_ne_zero_of_re_pos (by simp; linarith))
-      rw [xi4_functional_eq] at hne1
-      exact right_ne_zero_of_mul hne1
-    · rw [xi4_eq_L4_mul_gammaℝ (by linarith)]
-      exact mul_ne_zero (hRH s hgt) (Complex.Gammaℝ_ne_zero_of_re_pos (by simp; linarith))
-
-lemma xi4_half_ne_zero : xi4 (1 / 2 : ℂ) ≠ 0 := by
-    rw [xi4_eq_L4_mul_gammaℝ (by norm_num)]
-    exact mul_ne_zero (by simpa using L4_real_ne_zero (by norm_num : (0 : ℝ) < 1 / 2))
-      (Complex.Gammaℝ_ne_zero_of_re_pos (by norm_num))
-
 end OMA.ChebyshevZeroCount
 
 namespace OMA.R_ChebyshevBias_knapowski_turan_natural_density_false_R1
-
-/-- One sufficiently accurate finite approximation at one width suffices. Its large value
-may occur at any real argument, even outside the range on which it approximates the race. -/
-theorem not_density_one_of_polynomial (h₁ : H1)
-    (hGRH : ∀ s : ℂ, 0 < s.re → s.re < 1 →
-      DirichletCharacter.LFunction (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) s = 0 →
-      s.re = 1 / 2)
-    {M ε : ℝ} (hM : 0 < M) (hε : 0 < ε)
-    {k : ℕ} (c₀ : ℝ) (a b ω : Fin k → ℝ) (y₀ : ℝ) :
-    let P := fun y => c₀ + ∑ i : Fin k, (a i * Real.cos (ω i * y) + b i * Real.sin (ω i * y))
-    6 * ε ≤ P y₀ → (∀ᶠ y : ℝ in atTop, |smoothedRace M y - P y| ≤ ε) →
-    ¬ ChebyshevBias.chebyshevModFourLeadSet.HasDensity 1 := by
-  intro P hpeak hclose hdens
-  apply smoothed_lower_density_contradiction M (4 * ε) hM (by positivity) _ _
-    (continuous_pos_mean_tendsto_zero hdens (h₁ hGRH))
-  · refine ⟨k, c₀, a, b, ω, ?_⟩
-    change ∀ᶠ y : ℝ in atTop, |smoothedRace M y - P y| ≤ 4 * ε / 4
-    rwa [show 4 * ε / 4 = ε by ring]
-  · change ∀ Y : ℝ, ∃ y : ℝ, Y ≤ y ∧ 4 * ε ≤ smoothedRace M y
-    intro Y
-    obtain ⟨A, hA⟩ := eventually_atTop.mp hclose
-    obtain ⟨N, hN⟩ := trig_poly_syndetic_recurrence c₀ a b ω y₀ ε hε
-    obtain ⟨m, hm⟩ := exists_nat_ge (max A Y - y₀)
-    obtain ⟨t, ht, _, hp⟩ := hN (m + N) (Nat.le_add_left _ _)
-    rw [Nat.add_sub_cancel] at ht
-    have hy : max A Y ≤ y₀ + t := by linarith
-    refine ⟨y₀ + t, (le_max_right _ _).trans hy, ?_⟩
-    change |P (y₀ + t) - P y₀| ≤ ε at hp
-    linarith [(abs_le.mp hp).1, (abs_le.mp (hA _ ((le_max_left _ _).trans hy))).1]
 
 theorem not_density_one_of_polynomial_minorant (h₁ : H1)
     (hGRH : ∀ s : ℂ, 0 < s.re → s.re < 1 →
@@ -3655,43 +3078,6 @@ end OMA.ChebyshevZeroCount
 
 namespace OMA.ChebyshevZeroCount
 open OMA.R_ChebyshevBias_knapowski_turan_natural_density_false_R1
-
-/-- After the moment bound, two contour estimates suffice. One identifies the smoothed
-prime race at large arguments. The other gives arbitrarily deep negative values of the
-spectral profile as the width varies. Reflection and finite recurrence supply the rest. -/
-theorem density_contradiction_of_explicit_formula (h₁ : H1)
-    (hGRH : ∀ s : ℂ, 0 < s.re → s.re < 1 → L4 s = 0 → s.re = 1/2)
-    (hformula : ∀ M : ℝ, 0 < M →
-      Tendsto (fun y => smoothedRace M y - (profile M y - 1)) atTop (𝓝 0))
-    (hspike : ∀ K : ℝ, ∃ M : ℝ, 0 < M ∧ ∃ y : ℝ, profile M y ≤ -K) :
-    ¬ ChebyshevBias.chebyshevModFourLeadSet.HasDensity 1 := by
-  classical
-  obtain ⟨M, hM, y, hlow⟩ := hspike ((∑' γ, zeroWeight γ) + 20)
-  have hhigh := (abs_le.mp (profile_reflection_bound hM y)).1
-  obtain ⟨Z, hZ⟩ := (Metric.tendstoUniformly_iff.mp (uniform_profile hM) 1 zero_lt_one).exists
-  let e := (Fintype.equivFin (↑Z : Type)).symm
-  let ω := fun i => (e i).val
-  have hsum (v : ℝ) :
-      (∑ i, (cosCoeff M (ω i) * Real.cos (ω i * v) + sinCoeff M (ω i) * Real.sin (ω i * v))) =
-        ∑ γ ∈ Z, trigTerm M γ v := by
-    change (∑ i, trigTerm M (e i).val v) = _
-    rw [e.sum_comp (fun j : Z => trigTerm M j.val v)]
-    exact Finset.sum_attach Z (fun γ => trigTerm M γ v)
-  apply not_density_one_of_polynomial h₁ hGRH hM (ε := 2) (by norm_num)
-    (-1) (fun i => cosCoeff M (ω i)) (fun i => sinCoeff M (ω i)) ω (-y)
-  · change 6 * 2 ≤ -1 + _
-    rw [hsum]
-    have hh := hZ (-y)
-    rw [Real.dist_eq] at hh
-    linarith [(abs_lt.mp hh).2]
-  · change ∀ᶠ v : ℝ in atTop, |smoothedRace M v - (-1 + _)| ≤ 2
-    filter_upwards [(Metric.tendsto_nhds.mp (hformula M hM) 1 zero_lt_one)] with v hv
-    rw [hsum]
-    have hh := hZ v
-    rw [Real.dist_eq] at hh
-    rw [Real.dist_eq, sub_zero] at hv
-    exact abs_le.mpr ⟨by linarith [(abs_lt.mp hv).1, (abs_lt.mp hh).1],
-      by linarith [(abs_lt.mp hv).2, (abs_lt.mp hh).2]⟩
 
 end OMA.ChebyshevZeroCount
 
@@ -5762,20 +5148,6 @@ theorem spectral_deep_trough (hRH : ∀ s : ℂ, 1/2 < s.re → L4 s ≠ 0) (K :
   linarith [(abs_lt.mp (hclose y)).2, (abs_lt.mp (hclose (-y))).1, le_abs_self K]
 
 open OMA.R_ChebyshevBias_knapowski_turan_natural_density_false_R1 in
-theorem density_contradiction_of_moment_and_formula (h₁ : H1)
-    (hGRH : ∀ s : ℂ, 0 < s.re → s.re < 1 → L4 s = 0 → s.re = 1/2)
-    (hformula : ∀ M : ℝ, 0 < M →
-      Tendsto (fun y => smoothedRace M y - (profile M y - 1)) atTop (𝓝 0)) :
-    ¬ ChebyshevBias.chebyshevModFourLeadSet.HasDensity 1 := by
-  apply density_contradiction_of_explicit_formula h₁ hGRH hformula
-  apply spectral_deep_trough
-  intro z hz
-  by_cases h : z.re < 1
-  · intro hzero
-    linarith [hGRH z (by linarith) h hzero]
-  · exact DirichletCharacter.LFunction_ne_zero_of_one_le_re χ4 (.inl χ4_ne_one) (le_of_not_gt h)
-
-open OMA.R_ChebyshevBias_knapowski_turan_natural_density_false_R1 in
 /-- A fixed loss of any size is sufficient in the smoothed explicit formula. -/
 theorem density_contradiction_of_moment_and_minorant (h₁ : H1)
     (hGRH : ∀ s : ℂ, 0 < s.re → s.re < 1 → L4 s = 0 → s.re = 1/2)
@@ -6880,28 +6252,6 @@ private lemma triangle_minorant {f g : ℝ → ℝ}
   change (∫ u in (-M)..M, K u * f (y-u)) - (∫ u in (-M)..M, K u)*D ≤ _ at hh
   rw [show (∫ u in (-M)..M, K u) = 1 from triangle_kernel_integral M hM,one_mul] at hh
   exact hh
-
-/-- The square-root bound on prime powers suffices to transfer the smoothed formula;
-any constant loss is absorbed by the spectral excursion. -/
-theorem density_contradiction_of_psi_formula (h₁ : H1)
-    (hGRH : ∀ s : ℂ, 0 < s.re → s.re < 1 → L4 s = 0 → s.re = 1/2)
-    (hAbel : Tendsto (fun y => normalizedRace y - normalizedTheta y) atTop (𝓝 0))
-    (hformula : ∀ M : ℝ, 0 < M →
-      Tendsto (fun y => smoothedPsi M y - profile M y) atTop (𝓝 0)) :
-    ¬ ChebyshevBias.chebyshevModFourLeadSet.HasDensity 1 := by
-  obtain ⟨C,hC⟩ := normalizedPsi_sub_theta_bound
-  have hpt : ∀ᶠ y : ℝ in atTop, normalizedPsi y - (C+1) ≤ normalizedRace y := by
-    filter_upwards [Metric.tendsto_nhds.mp hAbel 1 zero_lt_one] with y hy
-    rw [Real.dist_eq,sub_zero] at hy
-    linarith [(abs_lt.mp hy).1,(abs_le.mp (hC y)).2]
-  apply density_contradiction_of_moment_and_minorant h₁ hGRH (C+2)
-  intro M hM
-  have hs := triangle_minorant normalizedPsi_intervalIntegrable
-    (g := normalizedRace) raceE_intervalIntegrable _ hpt M hM
-  filter_upwards [hs, Metric.tendsto_nhds.mp (hformula M hM) 1 zero_lt_one] with y hy hh
-  change smoothedPsi M y - (C+1) ≤ smoothedRace M y at hy
-  rw [Real.dist_eq,sub_zero] at hh
-  linarith [(abs_lt.mp hh).1]
 
 end OMA.ChebyshevZeroCount
 

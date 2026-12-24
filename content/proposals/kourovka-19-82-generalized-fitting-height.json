@@ -1,0 +1,19 @@
+{
+  "id": "kourovka-19-82-generalized-fitting-height",
+  "title": "Can a soluble subgroup attain the generalized Fitting height of a finite group?",
+  "statement": "For a finite group $G$, let $F(G)$ be its largest nilpotent normal subgroup. Write $F^*(G)$ for the product of $F(G)$ and the subnormal quasisimple subgroups of $G$. A quasisimple group is perfect and has a nonabelian simple quotient by its center. Starting at $F^*_0(G)=1$, define $F^*_{i+1}(G)$ as the preimage of $F^*(G/F^*_i(G))$. The generalized Fitting height $h^*(G)$ is the first index for which this series reaches $G$. For a finite soluble group $K$, its Fitting height $h(K)$ is defined by the same iteration using $F$ in place of $F^*$. Must each finite group $G$ have a soluble subgroup $K$ with $h(K)=h^*(G)$?\n\nPavel Shumyatsky posed this question as Problem 19.82 in the *Kourovka Notebook*, edited by Evgeny Khukhro and Victor Mazurov.",
+  "why_open": "Khukhro and Shumyatsky bound the nonsoluble length by the largest Fitting height of a soluble subgroup. Nonsoluble length can be smaller than generalized Fitting height. Ferudun's unrefereed preprint reports an affirmative answer for certain groups whose nonabelian chief factors are of type $\\mathrm{PSL}(2,q)$ or Suzuki type, with a restriction on the induced action for some $\\mathrm{PSL}(2,q)$ factors. The December 2026 Notebook still lists the unrestricted question as open.",
+  "references": [
+    "https://arxiv.org/html/1401.0300v51#p1077.1.1",
+    "https://arxiv.org/abs/1310.2434",
+    "https://doi.org/10.5281/zenodo.23548923"
+  ],
+  "fields": [
+    "Group Theory"
+  ],
+  "authors": [
+    "Pavel Shumyatsky"
+  ],
+  "year": 2018,
+  "proposer": "rpinho"
+}

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a124869
 import Mathlib
+open PowerSeries
 open OMA.S_oeis_a124869
 namespace A124869P
 
@@ -113,16 +114,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a124869.main := by
       show m + 3 + 8 - 8 = m + 3 by omega]
     simp only [u]
   refine ⟨hrec, ?_⟩
-  have hp : ((1 - PowerSeries.C 8 * PowerSeries.X ^ 2 + PowerSeries.C 25 * PowerSeries.X ^ 4) *
-      (1 + PowerSeries.C 8 * PowerSeries.X ^ 2 + PowerSeries.C 25 * PowerSeries.X ^ 4) :
-        PowerSeries ℚ) = 1 - PowerSeries.C 14 * PowerSeries.X ^ 4 +
-          PowerSeries.C 625 * PowerSeries.X ^ 8 := by
+  have hp : ((1 - C 8 * X ^ 2 + C 25 * X ^ 4) *
+      (1 + C 8 * X ^ 2 + C 25 * X ^ 4) :
+        PowerSeries ℚ) = 1 - C 14 * X ^ 4 +
+          C 625 * X ^ 8 := by
     simp only [map_ofNat]; ring
   rw [hp]
   ext n
-  simp only [add_mul, sub_mul, one_mul, mul_assoc, map_add, map_sub, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_X_pow_mul', series, PowerSeries.coeff_mk, PowerSeries.coeff_one,
-    PowerSeries.coeff_X, PowerSeries.coeff_X_pow]
+  simp only [add_mul, sub_mul, one_mul, mul_assoc, map_add, map_sub, coeff_C_mul,
+    coeff_X_pow_mul', series, coeff_mk, coeff_one,
+    coeff_X, coeff_X_pow]
   by_cases hn : 10 < n
   · have h := hrec n hn
     rw [if_pos (by omega), if_pos (by omega)]

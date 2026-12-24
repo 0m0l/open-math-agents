@@ -12,10 +12,10 @@ namespace OMA.S_mo_13933.Proof
 -- Section 1: Elementary Real Analysis Helpers
 -- ============================================================================
 
-lemma hasDerivAt_congr_deriv {f : ℝ → ℝ} {d₁ d₂ t : ℝ} (h : HasDerivAt f d₁ t) (heq : d₁ = d₂) :
+lemma q3 {f : ℝ → ℝ} {d₁ d₂ t : ℝ} (h : HasDerivAt f d₁ t) (heq : d₁ = d₂) :
     HasDerivAt f d₂ t := heq ▸ h
 
-lemma eq_const_of_deriv_eq_zero_Ico {b : ℝ} {f : ℝ → ℝ}
+lemma q9 {b : ℝ} {f : ℝ → ℝ}
     (hcont : ContinuousOn f (Set.Ico 0 b))
     (hderiv : ∀ t ∈ Set.Ioo 0 b, HasDerivAt f 0 t) :
     ∀ t ∈ Set.Ico 0 b, f t = f 0 := by
@@ -39,7 +39,7 @@ lemma eq_const_of_deriv_eq_zero_Ico {b : ℝ} {f : ℝ → ℝ}
       (hanti ⟨le_rfl, ht.1⟩ ⟨ht.1, le_rfl⟩ ht.1)
       (hmono ⟨le_rfl, ht.1⟩ ⟨ht.1, le_rfl⟩ ht.1)
 
-lemma gronwall_zero_Icc {T K : ℝ} (hT : 0 < T) {g dg : ℝ → ℝ}
+lemma q33 {T K : ℝ} (hT : 0 < T) {g dg : ℝ → ℝ}
     (hcont : ContinuousOn g (Set.Icc 0 T))
     (hg0 : g 0 = 0)
     (hgnn : ∀ t ∈ Set.Icc 0 T, 0 ≤ g t)
@@ -56,7 +56,7 @@ lemma gronwall_zero_Icc {T K : ℝ} (hT : 0 < T) {g dg : ℝ → ℝ}
         simpa using (hasDerivAt_id t).const_mul (-K)
       simpa using hlin.exp
     have h2 := h1.fun_mul (hderiv t ht)
-    exact hasDerivAt_congr_deriv h2 (by ring)
+    exact q3 h2 (by ring)
   have hf_diff : DifferentiableOn ℝ f (interior (Set.Icc 0 T)) := by
     rw [interior_Icc]
     exact fun t ht => (hf_deriv t ht).differentiableAt.differentiableWithinAt
@@ -74,7 +74,7 @@ lemma gronwall_zero_Icc {T K : ℝ} (hT : 0 < T) {g dg : ℝ → ℝ}
   have hfeq : f t = 0 := le_antisymm hle hge
   exact (mul_eq_zero.mp hfeq).resolve_left (Real.exp_pos _).ne'
 
-lemma exists_first_nonpos {a b : ℝ} {φ : ℝ → ℝ}
+lemma q20 {a b : ℝ} {φ : ℝ → ℝ}
     (hcont : ContinuousOn φ (Set.Ico a b))
     (hpos : 0 < φ a)
     (hneg : ∃ t ∈ Set.Ico a b, φ t ≤ 0) :
@@ -126,7 +126,7 @@ lemma exists_first_nonpos {a b : ℝ} {φ : ℝ → ℝ}
     linarith [hpos_before x ⟨hx_ge, hx_lt⟩]
   exact ⟨t₁, ⟨ha_lt, ht₁_lt_b⟩, le_antisymm hφ_le hφ_ge, hpos_before⟩
 
-lemma deriv_nonneg_of_neg_left {a t₁ d : ℝ} (hat : a < t₁) {h : ℝ → ℝ}
+lemma q22 {a t₁ d : ℝ} (hat : a < t₁) {h : ℝ → ℝ}
     (hderiv : HasDerivAt h d t₁) (h0 : h t₁ = 0)
     (hneg : ∀ t ∈ Set.Ioo a t₁, h t < 0) : 0 ≤ d := by
   by_contra hlt
@@ -154,7 +154,7 @@ lemma deriv_nonneg_of_neg_left {a t₁ d : ℝ} (hat : a < t₁) {h : ℝ → �
     exact mul_pos_of_neg_of_neg (inv_lt_zero.mpr hs_neg) hhts
   linarith
 
-lemma tendsto_div_zero_Ioo {tc : ℝ} (htc : 0 < tc) {p dp : ℝ → ℝ}
+lemma q16 {tc : ℝ} (htc : 0 < tc) {p dp : ℝ → ℝ}
     (hcont : ContinuousOn p (Set.Ico 0 tc)) (hp0 : p 0 = 0)
     (hderiv : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt p (dp t) t)
     (hdp : ContinuousWithinAt dp (Set.Ico 0 tc) 0) :
@@ -179,7 +179,7 @@ lemma tendsto_div_zero_Ioo {tc : ℝ} (htc : 0 < tc) {p dp : ℝ → ℝ}
     linarith [hc.2, ht.2]
   simpa [Real.dist_eq] using hδ₀ ⟨hc.1.le, hc.2.trans htc_t⟩ hc_dist
 
-lemma pos_on_Ico_of_ne_zero {b : ℝ} {f : ℝ → ℝ}
+lemma q26 {b : ℝ} {f : ℝ → ℝ}
     (hcont : ContinuousOn f (Set.Ico 0 b))
     (h0 : 0 < f 0) (hne : ∀ t ∈ Set.Ico 0 b, f t ≠ 0) :
     ∀ t ∈ Set.Ico 0 b, 0 < f t := by
@@ -192,7 +192,7 @@ lemma pos_on_Ico_of_ne_zero {b : ℝ} {f : ℝ → ℝ}
   obtain ⟨c, hc, hfc⟩ := intermediate_value_Icc' ht.1 (hcont.mono hsub) hmem
   exact hne c (hsub hc) hfc
 
-lemma negdef_near_zero {tc : ℝ} (htc : 0 < tc)
+lemma q37 {tc : ℝ} (htc : 0 < tc)
     {p11 p12 p22 dp11 dp12 dp22 : ℝ → ℝ}
     (hp11_c : ContinuousOn p11 (Set.Ico 0 tc))
     (hp12_c : ContinuousOn p12 (Set.Ico 0 tc))
@@ -219,9 +219,9 @@ lemma negdef_near_zero {tc : ℝ} (htc : 0 < tc)
   have hK : 1 ≤ K := by dsimp [K]; linarith [abs_nonneg a0, abs_nonneg b0, abs_nonneg c0]
   let ε := min (A / 4) (min (B / (8 * K)) 1)
   have hε : 0 < ε := lt_min (by linarith) (lt_min (div_pos hB (by linarith)) zero_lt_one)
-  obtain ⟨δ1, hδ1_mem, hδ1⟩ := tendsto_div_zero_Ioo htc hp11_c hp11_0 hp11_d hdp11_c ε hε
-  obtain ⟨δ2, hδ2_mem, hδ2⟩ := tendsto_div_zero_Ioo htc hp12_c hp12_0 hp12_d hdp12_c ε hε
-  obtain ⟨δ3, hδ3_mem, hδ3⟩ := tendsto_div_zero_Ioo htc hp22_c hp22_0 hp22_d hdp22_c ε hε
+  obtain ⟨δ1, hδ1_mem, hδ1⟩ := q16 htc hp11_c hp11_0 hp11_d hdp11_c ε hε
+  obtain ⟨δ2, hδ2_mem, hδ2⟩ := q16 htc hp12_c hp12_0 hp12_d hdp12_c ε hε
+  obtain ⟨δ3, hδ3_mem, hδ3⟩ := q16 htc hp22_c hp22_0 hp22_d hdp22_c ε hε
   let δ := min δ1 (min δ2 δ3)
   have hδ_pos : 0 < δ := lt_min hδ1_mem.1 (lt_min hδ2_mem.1 hδ3_mem.1)
   have hδ_lt : δ < tc := lt_of_le_of_lt (min_le_left _ _) hδ1_mem.2
@@ -275,7 +275,7 @@ lemma negdef_near_zero {tc : ℝ} (htc : 0 < tc)
     rwa [div_mul_cancel₀ _ (sq_pos_of_pos ht.1).ne', zero_mul] at hmul
   exact ⟨htr, hdet⟩
 
-lemma negdef_bootstrap {tc : ℝ}
+lemma q38 {tc : ℝ}
     {p11 p12 p22 dp11 dp12 dp22 : ℝ → ℝ}
     (hp11_c : ContinuousOn p11 (Set.Ico 0 tc))
     (hp12_c : ContinuousOn p12 (Set.Ico 0 tc))
@@ -314,7 +314,7 @@ lemma negdef_bootstrap {tc : ℝ}
     have hnd := hδ_nd (δ / 2) ⟨by linarith [hδ_mem.1], by linarith [hδ_mem.1]⟩
     exact lt_min (by linarith [hnd.1]) hnd.2
   obtain ⟨t₁, ht₁_mem, hφ_t₁, hφ_before⟩ :=
-    exists_first_nonpos hφ_cont hφ_start ⟨t₀, ⟨ht₀_ge, ht₀_mem.2⟩, hφ_t₀⟩
+    q20 hφ_cont hφ_start ⟨t₀, ⟨ht₀_ge, ht₀_mem.2⟩, hφ_t₀⟩
   have ht₁_oo : t₁ ∈ Set.Ioo 0 tc := ⟨by linarith [ht₁_mem.1, hδ_mem.1], ht₁_mem.2⟩
   have hnd_before : ∀ t ∈ Set.Ioo 0 t₁, p11 t + p22 t < 0 ∧ 0 < p11 t * p22 t - p12 t ^ 2 := by
     intro t ht
@@ -373,7 +373,7 @@ lemma negdef_bootstrap {tc : ℝ}
     have h2 := (hp12_d t₁ ht₁_oo).const_mul (2 * w₁ * w₂)
     have h3 := (hp22_d t₁ ht₁_oo).const_mul (w₂ ^ 2)
     exact (h1.fun_add h2).fun_add h3
-  have hd_nonneg := deriv_nonneg_of_neg_left ht₁_oo.1 hh_deriv hh_t₁ hh_neg
+  have hd_nonneg := q22 ht₁_oo.1 hh_deriv hh_t₁ hh_neg
   have hd_neg := hker_neg t₁ ht₁_oo w₁ w₂ hw_ne hker1 hker2
   linarith
 
@@ -384,19 +384,19 @@ lemma negdef_bootstrap {tc : ℝ}
 noncomputable def vel (q : Positions) (tc : ℝ) (i : Fin 3) (t : ℝ) : Space :=
   derivWithin (q i) (Set.Ico 0 tc) t
 
-lemma vel_continuousOn {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q36 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (i : Fin 3) :
     ContinuousOn (vel q tc i) (Set.Ico 0 tc) := by
   have hc2 : ContDiffOn ℝ (1 + 1) (q i) (Set.Ico 0 tc) := (hq.2.1 i).2.1
   have h1 := (contDiffOn_succ_iff_derivWithin (uniqueDiffOn_Ico 0 tc)).mp hc2
   exact h1.2.2.continuousOn
 
-lemma vel_zero {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q42 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (i : Fin 3) :
     vel q tc i 0 = 0 :=
   (hq.2.1 i).2.2
 
-lemma pos_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q29 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (i : Fin 3) {t : ℝ} (ht : t ∈ Set.Ioo 0 tc) :
     HasDerivAt (q i) (vel q tc i t) t := by
   have hc2 : ContDiffOn ℝ (1 + 1) (q i) (Set.Ico 0 tc) := (hq.2.1 i).2.1
@@ -410,12 +410,12 @@ lemma pos_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
   rw [← heq]
   exact (hdiff.differentiableAt hmem).hasDerivAt
 
-lemma vel_eq_deriv_on_Ioo {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q30 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (i : Fin 3) {t : ℝ} (ht : t ∈ Set.Ioo 0 tc) :
     vel q tc i t = deriv (q i) t :=
-  (pos_hasDerivAt hq i ht).deriv.symm
+  (q29 hq i ht).deriv.symm
 
-lemma vel_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q39 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (i : Fin 3) {t : ℝ} (ht : t ∈ Set.Ioo 0 tc) :
     HasDerivAt (vel q tc i)
       (∑ j ∈ Finset.univ.erase i, (m j / separation q i j t ^ 3) • (q j t - q i t)) t := by
@@ -429,28 +429,28 @@ lemma vel_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
   have hdv : HasDerivAt (vel q tc i) (deriv (vel q tc i) t) t :=
     (hdiff.differentiableAt hmem).hasDerivAt
   have hev : vel q tc i =ᶠ[nhds t] deriv (q i) :=
-    Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ht) (fun x hx => vel_eq_deriv_on_Ioo hq i hx)
+    Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ht) (fun x hx => q30 hq i hx)
   rw [hev.deriv_eq, hq.2.2.2.2 t ht i] at hdv
   exact hdv
 
-lemma separation_pos {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q8 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) {t : ℝ} (ht : t ∈ Set.Ico 0 tc) {i j : Fin 3} (hij : i ≠ j) :
     0 < separation q i j t := by
   unfold separation
   rw [dist_pos]
   exact (hq.2.2.1 t ht).injective.ne hij
 
-lemma separation_symm (q : Positions) (i j : Fin 3) (t : ℝ) :
+lemma q7 (q : Positions) (i j : Fin 3) (t : ℝ) :
     separation q i j t = separation q j i t :=
   dist_comm _ _
 
-lemma separation_continuousOn {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q10 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (i j : Fin 3) :
     ContinuousOn (separation q i j) (Set.Ico 0 tc) :=
   continuous_dist.comp_continuousOn
     (((hq.2.1 i).1.mono Set.Ico_subset_Icc_self).prodMk ((hq.2.1 j).1.mono Set.Ico_subset_Icc_self))
 
-lemma hasDerivAt_inner_right {f : ℝ → Space} {f' : Space} {t : ℝ} (e : Space)
+lemma q17 {f : ℝ → Space} {f' : Space} {t : ℝ} (e : Space)
     (hf : HasDerivAt f f' t) :
     HasDerivAt (fun x => ⟪f x, e⟫) ⟪f', e⟫ t := by
   have h := ((innerSL ℝ e).hasFDerivAt (x := f t)).comp_hasDerivAt t hf
@@ -459,43 +459,43 @@ lemma hasDerivAt_inner_right {f : ℝ → Space} {f' : Space} {t : ℝ} (e : Spa
   rw [hfn, innerSL_apply_apply, real_inner_comm] at h
   exact h
 
-noncomputable def projPos (q : Positions) (c e : Space) (i : Fin 3) (t : ℝ) : ℝ :=
+noncomputable def q6 (q : Positions) (c e : Space) (i : Fin 3) (t : ℝ) : ℝ :=
   ⟪q i t - c, e⟫
 
-noncomputable def projVel (q : Positions) (tc : ℝ) (e : Space) (i : Fin 3) (t : ℝ) : ℝ :=
+noncomputable def q13 (q : Positions) (tc : ℝ) (e : Space) (i : Fin 3) (t : ℝ) : ℝ :=
   ⟪vel q tc i t, e⟫
 
-lemma projPos_continuousOn {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q0 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (c e : Space) (i : Fin 3) :
-    ContinuousOn (projPos q c e i) (Set.Ico 0 tc) :=
+    ContinuousOn (q6 q c e i) (Set.Ico 0 tc) :=
   (((hq.2.1 i).1.mono Set.Ico_subset_Icc_self).sub continuousOn_const).inner continuousOn_const
 
-lemma projVel_continuousOn {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q2 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (e : Space) (i : Fin 3) :
-    ContinuousOn (projVel q tc e i) (Set.Ico 0 tc) :=
-  (vel_continuousOn hq i).inner continuousOn_const
+    ContinuousOn (q13 q tc e i) (Set.Ico 0 tc) :=
+  (q36 hq i).inner continuousOn_const
 
-lemma projVel_zero {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q11 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (e : Space) (i : Fin 3) :
-    projVel q tc e i 0 = 0 := by
-  simp [projVel, vel_zero hq i]
+    q13 q tc e i 0 = 0 := by
+  simp [q13, q42 hq i]
 
-lemma projPos_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q1 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (c e : Space) (i : Fin 3) {t : ℝ} (ht : t ∈ Set.Ioo 0 tc) :
-    HasDerivAt (projPos q c e i) (projVel q tc e i t) t := by
+    HasDerivAt (q6 q c e i) (q13 q tc e i t) t := by
   have h1 : HasDerivAt (fun x => q i x - c) (vel q tc i t) t := by
-    simpa only [sub_zero] using (pos_hasDerivAt hq i ht).fun_sub (hasDerivAt_const t c)
-  exact hasDerivAt_inner_right e h1
+    simpa only [sub_zero] using (q29 hq i ht).fun_sub (hasDerivAt_const t c)
+  exact q17 e h1
 
-lemma projVel_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q4 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (c e : Space) (i : Fin 3) {t : ℝ} (ht : t ∈ Set.Ioo 0 tc) :
-    HasDerivAt (projVel q tc e i)
+    HasDerivAt (q13 q tc e i)
       (∑ j ∈ Finset.univ.erase i,
-        (m j / separation q i j t ^ 3) * (projPos q c e j t - projPos q c e i t)) t := by
-  have h1 := hasDerivAt_inner_right e (vel_hasDerivAt hq i ht)
+        (m j / separation q i j t ^ 3) * (q6 q c e j t - q6 q c e i t)) t := by
+  have h1 := q17 e (q39 hq i ht)
   have heq : ⟪∑ j ∈ Finset.univ.erase i, (m j / separation q i j t ^ 3) • (q j t - q i t), e⟫ =
       ∑ j ∈ Finset.univ.erase i,
-        (m j / separation q i j t ^ 3) * (projPos q c e j t - projPos q c e i t) := by
+        (m j / separation q i j t ^ 3) * (q6 q c e j t - q6 q c e i t) := by
     rw [sum_inner]
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [real_inner_smul_left]
@@ -505,57 +505,57 @@ lemma projVel_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
   rw [heq] at h1
   exact h1
 
-lemma sum_ode_force_zero {m : Fin 3 → ℝ} {q : Positions} (c e : Space) (t : ℝ) :
+lemma q31 {m : Fin 3 → ℝ} {q : Positions} (c e : Space) (t : ℝ) :
     ∑ i : Fin 3, m i *
       (∑ j ∈ Finset.univ.erase i,
-        (m j / separation q i j t ^ 3) * (projPos q c e j t - projPos q c e i t)) = 0 := by
+        (m j / separation q i j t ^ 3) * (q6 q c e j t - q6 q c e i t)) = 0 := by
   simp only [Fin.sum_univ_three, Finset.sum_erase_eq_sub, Finset.mem_univ]
-  have h01 := separation_symm q 0 1 t
-  have h02 := separation_symm q 0 2 t
-  have h12 := separation_symm q 1 2 t
+  have h01 := q7 q 0 1 t
+  have h02 := q7 q 0 2 t
+  have h12 := q7 q 1 2 t
   simp only [sub_self, mul_zero, sub_zero]
   rw [h01, h02, h12]
   ring
 
-lemma cm_conservation {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
+lemma q25 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (e : Space) :
     let M := ∑ i : Fin 3, m i
     let cm₀ := M⁻¹ • ∑ i : Fin 3, m i • q i 0
-    (∀ t ∈ Set.Ico 0 tc, ∑ i : Fin 3, m i * projVel q tc e i t = 0) ∧
-    (∀ t ∈ Set.Ico 0 tc, ∑ i : Fin 3, m i * projPos q cm₀ e i t = 0) := by
+    (∀ t ∈ Set.Ico 0 tc, ∑ i : Fin 3, m i * q13 q tc e i t = 0) ∧
+    (∀ t ∈ Set.Ico 0 tc, ∑ i : Fin 3, m i * q6 q cm₀ e i t = 0) := by
   intro M cm₀
   have hM_pos : 0 < M := by
     simp only [M, Fin.sum_univ_three]
     linarith [hm 0, hm 1, hm 2]
-  have hvel_zero : ∀ t ∈ Set.Ico 0 tc, ∑ i : Fin 3, m i * projVel q tc e i t = 0 := by
-    let F : ℝ → ℝ := fun t => ∑ i : Fin 3, m i * projVel q tc e i t
+  have hvel_zero : ∀ t ∈ Set.Ico 0 tc, ∑ i : Fin 3, m i * q13 q tc e i t = 0 := by
+    let F : ℝ → ℝ := fun t => ∑ i : Fin 3, m i * q13 q tc e i t
     have hF_cont : ContinuousOn F (Set.Ico 0 tc) :=
       continuousOn_finsetSum _ fun i _ =>
-        continuousOn_const.mul (projVel_continuousOn hq e i)
+        continuousOn_const.mul (q2 hq e i)
     have hF_deriv : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt F 0 t := by
       intro t ht
       have h1 : HasDerivAt F
           (∑ i : Fin 3, m i *
             (∑ j ∈ Finset.univ.erase i,
-              (m j / separation q i j t ^ 3) * (projPos q cm₀ e j t - projPos q cm₀ e i t))) t := by
+              (m j / separation q i j t ^ 3) * (q6 q cm₀ e j t - q6 q cm₀ e i t))) t := by
         simpa [F] using HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) =>
-          (projVel_hasDerivAt hq cm₀ e i ht).const_mul (m i)
-      rwa [sum_ode_force_zero cm₀ e t] at h1
+          (q4 hq cm₀ e i ht).const_mul (m i)
+      rwa [q31 cm₀ e t] at h1
     have hF0 : F 0 = 0 := by
-      simp [F, projVel_zero hq e]
+      simp [F, q11 hq e]
     intro t ht
     change F t = 0
-    rw [eq_const_of_deriv_eq_zero_Ico hF_cont hF_deriv t ht, hF0]
+    rw [q9 hF_cont hF_deriv t ht, hF0]
   refine ⟨hvel_zero, ?_⟩
-  let G : ℝ → ℝ := fun t => ∑ i : Fin 3, m i * projPos q cm₀ e i t
+  let G : ℝ → ℝ := fun t => ∑ i : Fin 3, m i * q6 q cm₀ e i t
   have hG_cont : ContinuousOn G (Set.Ico 0 tc) :=
     continuousOn_finsetSum _ fun i _ =>
-      continuousOn_const.mul (projPos_continuousOn hq cm₀ e i)
+      continuousOn_const.mul (q0 hq cm₀ e i)
   have hG_deriv : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt G 0 t := by
     intro t ht
-    have h1 : HasDerivAt G (∑ i : Fin 3, m i * projVel q tc e i t) t := by
+    have h1 : HasDerivAt G (∑ i : Fin 3, m i * q13 q tc e i t) t := by
       simpa [G] using HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) =>
-        (projPos_hasDerivAt hq cm₀ e i ht).const_mul (m i)
+        (q1 hq cm₀ e i ht).const_mul (m i)
     rwa [hvel_zero t (Set.Ioo_subset_Ico_self ht)] at h1
   have hG0 : G 0 = 0 := by
     have hsum : ∑ i : Fin 3, m i * ⟪q i 0 - cm₀, e⟫ =
@@ -564,15 +564,15 @@ lemma cm_conservation {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} 
         mul_sub, ← Finset.sum_mul, M]
     have hcm : M • cm₀ = ∑ i : Fin 3, m i • q i 0 := by
       simp only [cm₀, smul_smul, mul_inv_cancel₀ hM_pos.ne', one_smul]
-    simp only [G, projPos, hsum, hcm, sub_self, inner_zero_left]
+    simp only [G, q6, hsum, hcm, sub_self, inner_zero_left]
   intro t ht
   change G t = 0
-  rw [eq_const_of_deriv_eq_zero_Ico hG_cont hG_deriv t ht, hG0]
+  rw [q9 hG_cont hG_deriv t ht, hG0]
 
-lemma planarity_zero {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
+lemma q40 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (c e : Space)
-    (hz0 : ∀ i : Fin 3, projPos q c e i 0 = 0) :
-    ∀ t ∈ Set.Ico 0 tc, ∀ i : Fin 3, projPos q c e i t = 0 := by
+    (hz0 : ∀ i : Fin 3, q6 q c e i 0 = 0) :
+    ∀ t ∈ Set.Ico 0 tc, ∀ i : Fin 3, q6 q c e i t = 0 := by
   intro t ht
   rcases eq_or_lt_of_le ht.1 with rfl | htpos
   · exact hz0
@@ -584,8 +584,8 @@ lemma planarity_zero {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {
         ∃ C : ℝ, 0 ≤ C ∧ ∀ s ∈ Set.Icc 0 T, m j / separation q i j s ^ 3 ≤ C := by
       intro i j hij
       have hcont : ContinuousOn (fun s => m j / separation q i j s ^ 3) (Set.Icc 0 T) :=
-        continuousOn_const.div (((separation_continuousOn hq i j).mono hsub).pow 3)
-          (fun s hs => pow_ne_zero 3 (separation_pos hq (hsub hs) hij).ne')
+        continuousOn_const.div (((q10 hq i j).mono hsub).pow 3)
+          (fun s hs => pow_ne_zero 3 (q8 hq (hsub hs) hij).ne')
       obtain ⟨s₀, _, hs₀⟩ := isCompact_Icc.exists_isMaxOn (Set.nonempty_Icc.mpr hT_pos.le) hcont
       refine ⟨max 0 (m j / separation q i j s₀ ^ 3), le_max_left _ _, fun s hs => ?_⟩
       exact (hs₀ hs).trans (le_max_right _ _)
@@ -597,18 +597,18 @@ lemma planarity_zero {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {
     obtain ⟨C21, hC21_nn, hC21⟩ := hpair_bdd 2 1 (by decide)
     let C := C01 + C02 + C10 + C12 + C20 + C21
     have hC_nn : 0 ≤ C := by linarith
-    let z := projPos q c e
-    let vz := projVel q tc e
+    let z := q6 q c e
+    let vz := q13 q tc e
     let g : ℝ → ℝ := fun s => ∑ i : Fin 3, (z i s ^ 2 + vz i s ^ 2)
     let az : Fin 3 → ℝ → ℝ := fun i s =>
       ∑ j ∈ Finset.univ.erase i, (m j / separation q i j s ^ 3) * (z j s - z i s)
     let dg : ℝ → ℝ := fun s => ∑ i : Fin 3, (2 * z i s * vz i s + 2 * vz i s * az i s)
     have hg_cont : ContinuousOn g (Set.Icc 0 T) :=
       continuousOn_finsetSum _ fun i _ =>
-        (((projPos_continuousOn hq c e i).mono hsub).pow 2).add
-          (((projVel_continuousOn hq e i).mono hsub).pow 2)
+        (((q0 hq c e i).mono hsub).pow 2).add
+          (((q2 hq e i).mono hsub).pow 2)
     have hg0 : g 0 = 0 := by
-      simp [g, z, vz, hz0, projVel_zero hq e]
+      simp [g, z, vz, hz0, q11 hq e]
     have hgnn : ∀ s ∈ Set.Icc 0 T, 0 ≤ g s :=
       fun s _ => Finset.sum_nonneg fun i _ => add_nonneg (sq_nonneg _) (sq_nonneg _)
     have hg_deriv : ∀ s ∈ Set.Ioo 0 T, HasDerivAt g (dg s) s := by
@@ -617,9 +617,9 @@ lemma planarity_zero {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {
       have hterm : ∀ i : Fin 3, HasDerivAt (fun x => z i x ^ 2 + vz i x ^ 2)
           (2 * z i s * vz i s + 2 * vz i s * az i s) s := by
         intro i
-        have h1 := (projPos_hasDerivAt hq c e i hs').fun_pow 2
-        have h2 := (projVel_hasDerivAt hq c e i hs').fun_pow 2
-        exact hasDerivAt_congr_deriv (h1.fun_add h2) (by dsimp [z, vz, az]; ring)
+        have h1 := (q1 hq c e i hs').fun_pow 2
+        have h2 := (q4 hq c e i hs').fun_pow 2
+        exact q3 (h1.fun_add h2) (by dsimp [z, vz, az]; ring)
       simpa [g, dg] using HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) => hterm i
     have hbound : ∀ s ∈ Set.Ioo 0 T, dg s ≤ (1 + 6 * C) * g s := by
       intro s hs
@@ -630,7 +630,7 @@ lemma planarity_zero {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {
             C * (2 * vz i s ^ 2 + z j s ^ 2 + z i s ^ 2) := by
         intro i j hij
         have hcoeff_nn : 0 ≤ m j / separation q i j s ^ 3 :=
-          div_nonneg (hm j).le (pow_nonneg (separation_pos hq hs_co hij).le 3)
+          div_nonneg (hm j).le (pow_nonneg (q8 hq hs_co hij).le 3)
         have hcoeff_le : m j / separation q i j s ^ 3 ≤ C := by
           fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;>
             first | linarith [hC01 s hs_cc] | linarith [hC02 s hs_cc] |
@@ -656,7 +656,7 @@ lemma planarity_zero {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {
       nlinarith [sq_nonneg (z 0 s - vz 0 s), sq_nonneg (z 1 s - vz 1 s),
         sq_nonneg (z 2 s - vz 2 s), sq_nonneg (z 0 s), sq_nonneg (z 1 s), sq_nonneg (z 2 s),
         sq_nonneg (vz 0 s), sq_nonneg (vz 1 s), sq_nonneg (vz 2 s)]
-    have hgT : g T = 0 := gronwall_zero_Icc hT_pos hg_cont hg0 hgnn hg_deriv hbound T ⟨hT_pos.le, le_rfl⟩
+    have hgT : g T = 0 := q33 hT_pos hg_cont hg0 hgnn hg_deriv hbound T ⟨hT_pos.le, le_rfl⟩
     intro i
     have hle : z i T ^ 2 + vz i T ^ 2 ≤ g T :=
       Finset.single_le_sum (f := fun k => z k T ^ 2 + vz k T ^ 2)
@@ -668,31 +668,31 @@ lemma planarity_zero {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {
 -- Section 3: Explicit Orthonormal Frame in Space = EuclideanSpace ℝ (Fin 3)
 -- ============================================================================
 
-noncomputable def cross3 (a b : Space) : Space :=
+noncomputable def q28 (a b : Space) : Space :=
   !₂[a 1 * b 2 - a 2 * b 1, a 2 * b 0 - a 0 * b 2, a 0 * b 1 - a 1 * b 0]
 
-lemma inner_eq_sum3 (u v : Space) :
+lemma q5 (u v : Space) :
     ⟪u, v⟫ = u 0 * v 0 + u 1 * v 1 + u 2 * v 2 := by
   rw [PiLp.inner_apply, Fin.sum_univ_three]
   simp [RCLike.inner_apply, mul_comm]
 
-lemma cross3_inner_left (a b : Space) : ⟪cross3 a b, a⟫ = 0 := by
-  rw [inner_eq_sum3]
-  simp [cross3]
+lemma q35 (a b : Space) : ⟪q28 a b, a⟫ = 0 := by
+  rw [q5]
+  simp [q28]
   ring
 
-lemma cross3_inner_right (a b : Space) : ⟪cross3 a b, b⟫ = 0 := by
-  rw [inner_eq_sum3]
-  simp [cross3]
+lemma q32 (a b : Space) : ⟪q28 a b, b⟫ = 0 := by
+  rw [q5]
+  simp [q28]
   ring
 
-lemma cross3_inner_self (a b : Space) :
-    ⟪cross3 a b, cross3 a b⟫ = ⟪a, a⟫ * ⟪b, b⟫ - ⟪a, b⟫ ^ 2 := by
-  rw [inner_eq_sum3, inner_eq_sum3, inner_eq_sum3, inner_eq_sum3]
-  simp [cross3]
+lemma q34 (a b : Space) :
+    ⟪q28 a b, q28 a b⟫ = ⟪a, a⟫ * ⟪b, b⟫ - ⟪a, b⟫ ^ 2 := by
+  rw [q5, q5, q5, q5]
+  simp [q28]
   ring
 
-lemma parseval_orthonormal3 {e₁ e₂ e₃ : Space}
+lemma q27 {e₁ e₂ e₃ : Space}
     (h11 : ⟪e₁, e₁⟫ = 1) (h22 : ⟪e₂, e₂⟫ = 1) (h33 : ⟪e₃, e₃⟫ = 1)
     (h12 : ⟪e₁, e₂⟫ = 0) (h13 : ⟪e₁, e₃⟫ = 0) (h23 : ⟪e₂, e₃⟫ = 0) (w : Space) :
     w = ⟪w, e₁⟫ • e₁ + ⟪w, e₂⟫ • e₂ + ⟪w, e₃⟫ • e₃ := by
@@ -702,35 +702,35 @@ lemma parseval_orthonormal3 {e₁ e₂ e₃ : Space}
     simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, O, Matrix.one_apply,
       Fin.sum_univ_three]
     fin_cases i <;> fin_cases j <;> simp only [Fin.isValue, ite_true]
-    · rw [← inner_eq_sum3]; exact h11
-    · rw [if_neg (by decide), ← inner_eq_sum3]; exact h12
-    · rw [if_neg (by decide), ← inner_eq_sum3]; exact h13
-    · rw [if_neg (by decide), ← inner_eq_sum3, real_inner_comm]; exact h12
-    · rw [← inner_eq_sum3]; exact h22
-    · rw [if_neg (by decide), ← inner_eq_sum3]; exact h23
-    · rw [if_neg (by decide), ← inner_eq_sum3, real_inner_comm]; exact h13
-    · rw [if_neg (by decide), ← inner_eq_sum3, real_inner_comm]; exact h23
-    · rw [← inner_eq_sum3]; exact h33
+    · rw [← q5]; exact h11
+    · rw [if_neg (by decide), ← q5]; exact h12
+    · rw [if_neg (by decide), ← q5]; exact h13
+    · rw [if_neg (by decide), ← q5, real_inner_comm]; exact h12
+    · rw [← q5]; exact h22
+    · rw [if_neg (by decide), ← q5]; exact h23
+    · rw [if_neg (by decide), ← q5, real_inner_comm]; exact h13
+    · rw [if_neg (by decide), ← q5, real_inner_comm]; exact h23
+    · rw [← q5]; exact h33
   have hOOt : O * O.transpose = 1 := mul_eq_one_comm.mp hOtO
   ext k
   have hk := fun l => congr_fun (congr_fun hOOt k) l
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, O, Matrix.one_apply,
     Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hk
-  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, inner_eq_sum3]
+  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, q5]
   have h0 := hk 0
   have h1 := hk 1
   have h2 := hk 2
   fin_cases k <;> simp [Fin.ext_iff] at h0 h1 h2 ⊢ <;>
     linear_combination -w 0 * h0 - w 1 * h1 - w 2 * h2
 
-lemma exists_planar_frame {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
+lemma q19 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) :
     let M := ∑ i : Fin 3, m i
     let cm₀ := M⁻¹ • ∑ i : Fin 3, m i • q i 0
     ∃ e₁ e₂ : Space,
       ⟪e₁, e₁⟫ = 1 ∧ ⟪e₂, e₂⟫ = 1 ∧ ⟪e₁, e₂⟫ = 0 ∧
       ∀ t ∈ Set.Ico 0 tc, ∀ i : Fin 3,
-        q i t - cm₀ = projPos q cm₀ e₁ i t • e₁ + projPos q cm₀ e₂ i t • e₂ := by
+        q i t - cm₀ = q6 q cm₀ e₁ i t • e₁ + q6 q cm₀ e₂ i t • e₂ := by
   intro M cm₀
   have hM_pos : 0 < M := by
     simp only [M, Fin.sum_univ_three]
@@ -776,11 +776,11 @@ lemma exists_planar_frame {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positio
   have he₁₂ : ⟪e₁, e₂⟫ = 0 := by
     rw [real_inner_comm]
     simp only [e₂, u₂, real_inner_smul_left, inner_sub_left, he₁_one, mul_one, sub_self, mul_zero]
-  let e₃ : Space := cross3 e₁ e₂
-  have he₁₃ : ⟪e₁, e₃⟫ = 0 := by rw [real_inner_comm]; exact cross3_inner_left e₁ e₂
-  have he₂₃ : ⟪e₂, e₃⟫ = 0 := by rw [real_inner_comm]; exact cross3_inner_right e₁ e₂
+  let e₃ : Space := q28 e₁ e₂
+  have he₁₃ : ⟪e₁, e₃⟫ = 0 := by rw [real_inner_comm]; exact q35 e₁ e₂
+  have he₂₃ : ⟪e₂, e₃⟫ = 0 := by rw [real_inner_comm]; exact q32 e₁ e₂
   have he₃₃ : ⟪e₃, e₃⟫ = 1 := by
-    rw [cross3_inner_self, he₁_one, he₂_one, he₁₂]; ring
+    rw [q34, he₁_one, he₂_one, he₁₂]; ring
   have hv₁_e₃ : ⟪v₁, e₃⟫ = 0 := by
     have hv₁_eq : v₁ = ‖v₁‖ • e₁ := by
       dsimp only [e₁]; rw [smul_smul, mul_inv_cancel₀ hv₁_norm.ne', one_smul]
@@ -800,14 +800,14 @@ lemma exists_planar_frame {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positio
       show ⟪q 1 0, e₃⟫ = ⟪q 0 0, e₃⟫; linarith
     · have hsub : ⟪q 2 0, e₃⟫ - ⟪q 0 0, e₃⟫ = 0 := by rwa [← inner_sub_left]
       show ⟪q 2 0, e₃⟫ = ⟪q 0 0, e₃⟫; linarith
-  have hz0 : ∀ i : Fin 3, projPos q cm₀ e₃ i 0 = 0 := by
+  have hz0 : ∀ i : Fin 3, q6 q cm₀ e₃ i 0 = 0 := by
     intro i
-    simp only [projPos, inner_sub_left, cm₀, real_inner_smul_left, sum_inner, hq0_e₃]
+    simp only [q6, inner_sub_left, cm₀, real_inner_smul_left, sum_inner, hq0_e₃]
     rw [← Finset.sum_mul, show (∑ x : Fin 3, m x) = M from rfl, ← mul_assoc,
       inv_mul_cancel₀ hM_pos.ne', one_mul, sub_self]
-  have hz_all := planarity_zero hm hq cm₀ e₃ hz0
+  have hz_all := q40 hm hq cm₀ e₃ hz0
   refine ⟨e₁, e₂, he₁_one, he₂_one, he₁₂, fun t ht i => ?_⟩
-  have hp := parseval_orthonormal3 he₁_one he₂_one he₃₃ he₁₂ he₁₃ he₂₃ (q i t - cm₀)
+  have hp := q27 he₁_one he₂_one he₃₃ he₁₂ he₁₃ he₂₃ (q i t - cm₀)
   have h3 : ⟪q i t - cm₀, e₃⟫ = 0 := hz_all t ht i
   rw [h3, zero_smul, add_zero] at hp
   exact hp
@@ -816,7 +816,7 @@ lemma exists_planar_frame {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positio
 -- Section 4: 2D Coordinate Algebra & Affine Independence
 -- ============================================================================
 
-lemma sep_sq_2d {e₁ e₂ : Space} (h11 : ⟪e₁, e₁⟫ = 1) (h22 : ⟪e₂, e₂⟫ = 1) (h12 : ⟪e₁, e₂⟫ = 0)
+lemma q23 {e₁ e₂ : Space} (h11 : ⟪e₁, e₁⟫ = 1) (h22 : ⟪e₂, e₂⟫ = 1) (h12 : ⟪e₁, e₂⟫ = 0)
     {p q c : Space} {x₁ y₁ x₂ y₂ : ℝ}
     (hp : p - c = x₁ • e₁ + y₁ • e₂) (hq : q - c = x₂ • e₁ + y₂ • e₂) :
     dist p q ^ 2 = (x₂ - x₁) ^ 2 + (y₂ - y₁) ^ 2 := by
@@ -830,7 +830,7 @@ lemma sep_sq_2d {e₁ e₂ : Space} (h11 : ⟪e₁, e₁⟫ = 1) (h22 : ⟪e₂,
     h11, h22, h12, h21]
   ring
 
-lemma fin3_sum_abc {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (f : Fin 3 → ℝ) :
+lemma q12 {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (f : Fin 3 → ℝ) :
     ∑ i : Fin 3, f i = f a + f b + f c := by
   have huniv : (Finset.univ : Finset (Fin 3)) = {a, b, c} := by
     ext k
@@ -838,19 +838,19 @@ lemma fin3_sum_abc {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ 
     omega
   rw [huniv, Finset.sum_insert (by simp [hab, hac]), Finset.sum_pair hbc, add_assoc]
 
-lemma fin3_erase_eq {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+lemma q21 {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     Finset.univ.erase a = {b, c} := by
   ext k
   simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_insert, Finset.mem_singleton]
   omega
 
-lemma affine_indep_2d {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q18 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) {c e₁ e₂ : Space}
     {t : ℝ} (ht : t ∈ Set.Ico 0 tc)
-    (hrep : ∀ i : Fin 3, q i t - c = projPos q c e₁ i t • e₁ + projPos q c e₂ i t • e₂)
+    (hrep : ∀ i : Fin 3, q i t - c = q6 q c e₁ i t • e₁ + q6 q c e₂ i t • e₂)
     (w : Fin 3 → ℝ) (hw0 : ∑ i : Fin 3, w i = 0)
-    (hwx : ∑ i : Fin 3, w i * projPos q c e₁ i t = 0)
-    (hwy : ∑ i : Fin 3, w i * projPos q c e₂ i t = 0) :
+    (hwx : ∑ i : Fin 3, w i * q6 q c e₁ i t = 0)
+    (hwy : ∑ i : Fin 3, w i * q6 q c e₂ i t = 0) :
     ∀ i : Fin 3, w i = 0 := by
   have hcomb : ∑ i : Fin 3, w i • q i t = 0 := by
     have h1 : ∑ i : Fin 3, w i • (q i t - c) = 0 := by
@@ -863,7 +863,7 @@ lemma affine_indep_2d {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
   intro i
   exact (hq.2.2.1 t ht).eq_zero_of_sum_eq_zero hw0 hcomb i (Finset.mem_univ i)
 
-lemma cross_2d_ne_zero {x y : Fin 3 → ℝ}
+lemma q24 {x y : Fin 3 → ℝ}
     (hind : ∀ w : Fin 3 → ℝ, (∑ i : Fin 3, w i = 0) →
       (∑ i : Fin 3, w i * x i = 0) → (∑ i : Fin 3, w i * y i = 0) → ∀ i : Fin 3, w i = 0)
     {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
@@ -873,14 +873,14 @@ lemma cross_2d_ne_zero {x y : Fin 3 → ℝ}
   · by_cases hu2 : y b - y a = 0
     · let w : Fin 3 → ℝ := fun k => if k = a then -1 else if k = b then 1 else 0
       have hw0 : ∑ i : Fin 3, w i = 0 := by
-        rw [fin3_sum_abc hab hac hbc]
+        rw [q12 hab hac hbc]
         simp [w, hab.symm, hac.symm, hbc.symm]
       have hwx : ∑ i : Fin 3, w i * x i = 0 := by
-        rw [fin3_sum_abc hab hac hbc]
+        rw [q12 hab hac hbc]
         simp [w, hab.symm, hac.symm, hbc.symm]
         linarith
       have hwy : ∑ i : Fin 3, w i * y i = 0 := by
-        rw [fin3_sum_abc hab hac hbc]
+        rw [q12 hab hac hbc]
         simp [w, hab.symm, hac.symm, hbc.symm]
         linarith
       have hb := hind w hw0 hwx hwy b
@@ -888,14 +888,14 @@ lemma cross_2d_ne_zero {x y : Fin 3 → ℝ}
     · let w : Fin 3 → ℝ := fun k =>
         if k = a then (y b - y a) - (y c - y a) else if k = b then y c - y a else -(y b - y a)
       have hw0 : ∑ i : Fin 3, w i = 0 := by
-        rw [fin3_sum_abc hab hac hbc]
+        rw [q12 hab hac hbc]
         simp [w, hab.symm, hac.symm, hbc.symm]
       have hwx : ∑ i : Fin 3, w i * x i = 0 := by
-        rw [fin3_sum_abc hab hac hbc]
+        rw [q12 hab hac hbc]
         simp [w, hab.symm, hac.symm, hbc.symm]
         nlinarith
       have hwy : ∑ i : Fin 3, w i * y i = 0 := by
-        rw [fin3_sum_abc hab hac hbc]
+        rw [q12 hab hac hbc]
         simp [w, hab.symm, hac.symm, hbc.symm]
         ring
       have hc := hind w hw0 hwx hwy c
@@ -904,14 +904,14 @@ lemma cross_2d_ne_zero {x y : Fin 3 → ℝ}
   · let w : Fin 3 → ℝ := fun k =>
       if k = a then (x b - x a) - (x c - x a) else if k = b then x c - x a else -(x b - x a)
     have hw0 : ∑ i : Fin 3, w i = 0 := by
-      rw [fin3_sum_abc hab hac hbc]
+      rw [q12 hab hac hbc]
       simp [w, hab.symm, hac.symm, hbc.symm]
     have hwx : ∑ i : Fin 3, w i * x i = 0 := by
-      rw [fin3_sum_abc hab hac hbc]
+      rw [q12 hab hac hbc]
       simp [w, hab.symm, hac.symm, hbc.symm]
       ring
     have hwy : ∑ i : Fin 3, w i * y i = 0 := by
-      rw [fin3_sum_abc hab hac hbc]
+      rw [q12 hab hac hbc]
       simp [w, hab.symm, hac.symm, hbc.symm]
       nlinarith
     have hc := hind w hw0 hwx hwy c
@@ -922,25 +922,25 @@ lemma cross_2d_ne_zero {x y : Fin 3 → ℝ}
 -- Section 5: Question 1 (Monotonic Decrease of Moment of Inertia)
 -- ============================================================================
 
-lemma force_quad_neg {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
+lemma q41 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) {c e₁ e₂ : Space}
     {t : ℝ} (ht : t ∈ Set.Ico 0 tc)
-    (hrep : ∀ i : Fin 3, q i t - c = projPos q c e₁ i t • e₁ + projPos q c e₂ i t • e₂)
+    (hrep : ∀ i : Fin 3, q i t - c = q6 q c e₁ i t • e₁ + q6 q c e₂ i t • e₂)
     {w₁ w₂ : ℝ} (hw : w₁ ≠ 0 ∨ w₂ ≠ 0) :
-    let x := projPos q c e₁;
-    let y := projPos q c e₂;
+    let x := q6 q c e₁;
+    let y := q6 q c e₂;
     -(m 0 * m 1 / separation q 0 1 t ^ 3 * (w₁ * (x 1 t - x 0 t) + w₂ * (y 1 t - y 0 t)) ^ 2 +
       m 1 * m 2 / separation q 1 2 t ^ 3 * (w₁ * (x 2 t - x 1 t) + w₂ * (y 2 t - y 1 t)) ^ 2 +
       m 0 * m 2 / separation q 0 2 t ^ 3 * (w₁ * (x 2 t - x 0 t) + w₂ * (y 2 t - y 0 t)) ^ 2) < 0 := by
   intro x y
   have hc01 : 0 < m 0 * m 1 / separation q 0 1 t ^ 3 :=
-    div_pos (mul_pos (hm 0) (hm 1)) (pow_pos (separation_pos hq ht (by decide)) 3)
+    div_pos (mul_pos (hm 0) (hm 1)) (pow_pos (q8 hq ht (by decide)) 3)
   have hc12 : 0 < m 1 * m 2 / separation q 1 2 t ^ 3 :=
-    div_pos (mul_pos (hm 1) (hm 2)) (pow_pos (separation_pos hq ht (by decide)) 3)
+    div_pos (mul_pos (hm 1) (hm 2)) (pow_pos (q8 hq ht (by decide)) 3)
   have hc02 : 0 < m 0 * m 2 / separation q 0 2 t ^ 3 :=
-    div_pos (mul_pos (hm 0) (hm 2)) (pow_pos (separation_pos hq ht (by decide)) 3)
+    div_pos (mul_pos (hm 0) (hm 2)) (pow_pos (q8 hq ht (by decide)) 3)
   have hdet : (x 1 t - x 0 t) * (y 2 t - y 0 t) - (y 1 t - y 0 t) * (x 2 t - x 0 t) ≠ 0 :=
-    cross_2d_ne_zero (affine_indep_2d hq ht hrep) (by decide) (by decide) (by decide)
+    q24 (q18 hq ht hrep) (by decide) (by decide) (by decide)
   have hnotboth : ¬(w₁ * (x 1 t - x 0 t) + w₂ * (y 1 t - y 0 t) = 0 ∧
       w₁ * (x 2 t - x 0 t) + w₂ * (y 2 t - y 0 t) = 0) := by
     rintro ⟨h1, h2⟩
@@ -967,12 +967,12 @@ lemma force_quad_neg {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {
         sq_nonneg (w₁ * (x 2 t - x 0 t) + w₂ * (y 2 t - y 0 t))]
   linarith
 
-lemma pmat_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
+lemma q14 {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
     (hq : StartsFromRest m q tc) (c ea eb : Space) {t : ℝ} (ht : t ∈ Set.Ioo 0 tc) :
-    let xa := projPos q c ea
-    let xb := projPos q c eb
-    let va := projVel q tc ea
-    let vb := projVel q tc eb
+    let xa := q6 q c ea
+    let xb := q6 q c eb
+    let va := q13 q tc ea
+    let vb := q13 q tc eb
     HasDerivAt (fun s => ∑ i : Fin 3, m i * va i s * xb i s)
       ((∑ i : Fin 3, m i * va i t * vb i t) -
         (m 0 * m 1 / separation q 0 1 t ^ 3 * (xa 1 t - xa 0 t) * (xb 1 t - xb 0 t) +
@@ -980,11 +980,11 @@ lemma pmat_hasDerivAt {m : Fin 3 → ℝ} {q : Positions} {tc : ℝ}
          m 0 * m 2 / separation q 0 2 t ^ 3 * (xa 2 t - xa 0 t) * (xb 2 t - xb 0 t))) t := by
   intro xa xb va vb
   have h1 := HasDerivAt.fun_sum fun i (_ : i ∈ Finset.univ) =>
-    ((projVel_hasDerivAt hq c ea i ht).const_mul (m i)).fun_mul (projPos_hasDerivAt hq c eb i ht)
-  refine hasDerivAt_congr_deriv h1 ?_
+    ((q4 hq c ea i ht).const_mul (m i)).fun_mul (q1 hq c eb i ht)
+  refine q3 h1 ?_
   simp only [Fin.sum_univ_three, Finset.sum_erase_eq_sub, Finset.mem_univ,
     sub_self, mul_zero, sub_zero, xa, xb, va, vb]
-  rw [separation_symm q 1 0 t, separation_symm q 2 0 t, separation_symm q 2 1 t]
+  rw [q7 q 1 0 t, q7 q 2 0 t, q7 q 2 1 t]
   ring
 
 set_option maxHeartbeats 400000 in
@@ -995,13 +995,13 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
   have hM_pos : 0 < M := by
     simp only [M, Fin.sum_univ_three]; linarith [hm 0, hm 1, hm 2]
   let cm₀ : Space := M⁻¹ • ∑ i : Fin 3, m i • q i 0
-  obtain ⟨e₁, e₂, he₁, he₂, he₁₂, hrep⟩ := exists_planar_frame hm hq
-  let x : Fin 3 → ℝ → ℝ := projPos q cm₀ e₁
-  let y : Fin 3 → ℝ → ℝ := projPos q cm₀ e₂
-  let vx : Fin 3 → ℝ → ℝ := projVel q tc e₁
-  let vy : Fin 3 → ℝ → ℝ := projVel q tc e₂
-  have hcm1 := cm_conservation hm hq e₁
-  have hcm2 := cm_conservation hm hq e₂
+  obtain ⟨e₁, e₂, he₁, he₂, he₁₂, hrep⟩ := q19 hm hq
+  let x : Fin 3 → ℝ → ℝ := q6 q cm₀ e₁
+  let y : Fin 3 → ℝ → ℝ := q6 q cm₀ e₂
+  let vx : Fin 3 → ℝ → ℝ := q13 q tc e₁
+  let vy : Fin 3 → ℝ → ℝ := q13 q tc e₂
+  have hcm1 := q25 hm hq e₁
+  have hcm2 := q25 hm hq e₂
   let p11 : ℝ → ℝ := fun t => ∑ i : Fin 3, m i * vx i t * x i t
   let p12 : ℝ → ℝ := fun t => ∑ i : Fin 3, m i * vx i t * y i t
   let p21 : ℝ → ℝ := fun t => ∑ i : Fin 3, m i * vy i t * x i t
@@ -1023,63 +1023,63 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
   let dp22 : ℝ → ℝ := fun t => (∑ i : Fin 3, m i * vy i t ^ 2) + f22 t
   -- Continuity
   have hc01_c : ContinuousOn (fun t => m 0 * m 1 / separation q 0 1 t ^ 3) (Set.Ico 0 tc) :=
-    continuousOn_const.div ((separation_continuousOn hq 0 1).pow 3)
-      (fun t ht => pow_ne_zero 3 (separation_pos hq ht (by decide)).ne')
+    continuousOn_const.div ((q10 hq 0 1).pow 3)
+      (fun t ht => pow_ne_zero 3 (q8 hq ht (by decide)).ne')
   have hc12_c : ContinuousOn (fun t => m 1 * m 2 / separation q 1 2 t ^ 3) (Set.Ico 0 tc) :=
-    continuousOn_const.div ((separation_continuousOn hq 1 2).pow 3)
-      (fun t ht => pow_ne_zero 3 (separation_pos hq ht (by decide)).ne')
+    continuousOn_const.div ((q10 hq 1 2).pow 3)
+      (fun t ht => pow_ne_zero 3 (q8 hq ht (by decide)).ne')
   have hc02_c : ContinuousOn (fun t => m 0 * m 2 / separation q 0 2 t ^ 3) (Set.Ico 0 tc) :=
-    continuousOn_const.div ((separation_continuousOn hq 0 2).pow 3)
-      (fun t ht => pow_ne_zero 3 (separation_pos hq ht (by decide)).ne')
+    continuousOn_const.div ((q10 hq 0 2).pow 3)
+      (fun t ht => pow_ne_zero 3 (q8 hq ht (by decide)).ne')
   have hp11_c : ContinuousOn p11 (Set.Ico 0 tc) :=
     continuousOn_finsetSum _ fun i _ =>
-      (continuousOn_const.mul (projVel_continuousOn hq e₁ i)).mul (projPos_continuousOn hq cm₀ e₁ i)
+      (continuousOn_const.mul (q2 hq e₁ i)).mul (q0 hq cm₀ e₁ i)
   have hp12_c : ContinuousOn p12 (Set.Ico 0 tc) :=
     continuousOn_finsetSum _ fun i _ =>
-      (continuousOn_const.mul (projVel_continuousOn hq e₁ i)).mul (projPos_continuousOn hq cm₀ e₂ i)
+      (continuousOn_const.mul (q2 hq e₁ i)).mul (q0 hq cm₀ e₂ i)
   have hp21_c : ContinuousOn p21 (Set.Ico 0 tc) :=
     continuousOn_finsetSum _ fun i _ =>
-      (continuousOn_const.mul (projVel_continuousOn hq e₂ i)).mul (projPos_continuousOn hq cm₀ e₁ i)
+      (continuousOn_const.mul (q2 hq e₂ i)).mul (q0 hq cm₀ e₁ i)
   have hp22_c : ContinuousOn p22 (Set.Ico 0 tc) :=
     continuousOn_finsetSum _ fun i _ =>
-      (continuousOn_const.mul (projVel_continuousOn hq e₂ i)).mul (projPos_continuousOn hq cm₀ e₂ i)
+      (continuousOn_const.mul (q2 hq e₂ i)).mul (q0 hq cm₀ e₂ i)
   have hdp11_c : ContinuousOn dp11 (Set.Ico 0 tc) :=
     (continuousOn_finsetSum _ fun i _ =>
-      continuousOn_const.mul ((projVel_continuousOn hq e₁ i).pow 2)).add
-      ((((hc01_c.mul (((projPos_continuousOn hq cm₀ e₁ 1).sub (projPos_continuousOn hq cm₀ e₁ 0)).pow 2)).add
-        (hc12_c.mul (((projPos_continuousOn hq cm₀ e₁ 2).sub (projPos_continuousOn hq cm₀ e₁ 1)).pow 2))).add
-        (hc02_c.mul (((projPos_continuousOn hq cm₀ e₁ 2).sub (projPos_continuousOn hq cm₀ e₁ 0)).pow 2))).neg)
+      continuousOn_const.mul ((q2 hq e₁ i).pow 2)).add
+      ((((hc01_c.mul (((q0 hq cm₀ e₁ 1).sub (q0 hq cm₀ e₁ 0)).pow 2)).add
+        (hc12_c.mul (((q0 hq cm₀ e₁ 2).sub (q0 hq cm₀ e₁ 1)).pow 2))).add
+        (hc02_c.mul (((q0 hq cm₀ e₁ 2).sub (q0 hq cm₀ e₁ 0)).pow 2))).neg)
   have hdp12_c : ContinuousOn dp12 (Set.Ico 0 tc) :=
     (continuousOn_finsetSum _ fun i _ =>
-      (continuousOn_const.mul (projVel_continuousOn hq e₁ i)).mul (projVel_continuousOn hq e₂ i)).add
-      (((((hc01_c.mul ((projPos_continuousOn hq cm₀ e₁ 1).sub (projPos_continuousOn hq cm₀ e₁ 0))).mul
-          ((projPos_continuousOn hq cm₀ e₂ 1).sub (projPos_continuousOn hq cm₀ e₂ 0))).add
-        ((hc12_c.mul ((projPos_continuousOn hq cm₀ e₁ 2).sub (projPos_continuousOn hq cm₀ e₁ 1))).mul
-          ((projPos_continuousOn hq cm₀ e₂ 2).sub (projPos_continuousOn hq cm₀ e₂ 1)))).add
-        ((hc02_c.mul ((projPos_continuousOn hq cm₀ e₁ 2).sub (projPos_continuousOn hq cm₀ e₁ 0))).mul
-          ((projPos_continuousOn hq cm₀ e₂ 2).sub (projPos_continuousOn hq cm₀ e₂ 0)))).neg)
+      (continuousOn_const.mul (q2 hq e₁ i)).mul (q2 hq e₂ i)).add
+      (((((hc01_c.mul ((q0 hq cm₀ e₁ 1).sub (q0 hq cm₀ e₁ 0))).mul
+          ((q0 hq cm₀ e₂ 1).sub (q0 hq cm₀ e₂ 0))).add
+        ((hc12_c.mul ((q0 hq cm₀ e₁ 2).sub (q0 hq cm₀ e₁ 1))).mul
+          ((q0 hq cm₀ e₂ 2).sub (q0 hq cm₀ e₂ 1)))).add
+        ((hc02_c.mul ((q0 hq cm₀ e₁ 2).sub (q0 hq cm₀ e₁ 0))).mul
+          ((q0 hq cm₀ e₂ 2).sub (q0 hq cm₀ e₂ 0)))).neg)
   have hdp22_c : ContinuousOn dp22 (Set.Ico 0 tc) :=
     (continuousOn_finsetSum _ fun i _ =>
-      continuousOn_const.mul ((projVel_continuousOn hq e₂ i).pow 2)).add
-      ((((hc01_c.mul (((projPos_continuousOn hq cm₀ e₂ 1).sub (projPos_continuousOn hq cm₀ e₂ 0)).pow 2)).add
-        (hc12_c.mul (((projPos_continuousOn hq cm₀ e₂ 2).sub (projPos_continuousOn hq cm₀ e₂ 1)).pow 2))).add
-        (hc02_c.mul (((projPos_continuousOn hq cm₀ e₂ 2).sub (projPos_continuousOn hq cm₀ e₂ 0)).pow 2))).neg)
-  -- Derivatives via pmat_hasDerivAt
+      continuousOn_const.mul ((q2 hq e₂ i).pow 2)).add
+      ((((hc01_c.mul (((q0 hq cm₀ e₂ 1).sub (q0 hq cm₀ e₂ 0)).pow 2)).add
+        (hc12_c.mul (((q0 hq cm₀ e₂ 2).sub (q0 hq cm₀ e₂ 1)).pow 2))).add
+        (hc02_c.mul (((q0 hq cm₀ e₂ 2).sub (q0 hq cm₀ e₂ 0)).pow 2))).neg)
+  -- Derivatives via q14
   have hp11_d : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt p11 (dp11 t) t := by
     intro t ht
-    refine hasDerivAt_congr_deriv (pmat_hasDerivAt hq cm₀ e₁ e₁ ht) ?_
+    refine q3 (q14 hq cm₀ e₁ e₁ ht) ?_
     simp only [dp11, f11, x, vx, Fin.sum_univ_three]; ring
   have hp12_d : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt p12 (dp12 t) t := by
     intro t ht
-    refine hasDerivAt_congr_deriv (pmat_hasDerivAt hq cm₀ e₁ e₂ ht) ?_
+    refine q3 (q14 hq cm₀ e₁ e₂ ht) ?_
     simp only [dp12, f12, x, y, vx, vy, Fin.sum_univ_three]; ring
   have hp21_d : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt p21 (dp12 t) t := by
     intro t ht
-    refine hasDerivAt_congr_deriv (pmat_hasDerivAt hq cm₀ e₂ e₁ ht) ?_
+    refine q3 (q14 hq cm₀ e₂ e₁ ht) ?_
     simp only [dp12, f12, x, y, vx, vy, Fin.sum_univ_three]; ring
   have hp22_d : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt p22 (dp22 t) t := by
     intro t ht
-    refine hasDerivAt_congr_deriv (pmat_hasDerivAt hq cm₀ e₂ e₂ ht) ?_
+    refine q3 (q14 hq cm₀ e₂ e₂ ht) ?_
     simp only [dp22, f22, y, vy, Fin.sum_univ_three]; ring
   -- Symmetry p12 = p21
   have hp12_eq_p21 : ∀ t ∈ Set.Ico 0 tc, p12 t = p21 t := by
@@ -1087,15 +1087,15 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
     have hd : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt (fun s => p12 s - p21 s) 0 t := by
       intro t ht
       simpa only [sub_self] using (hp12_d t ht).fun_sub (hp21_d t ht)
-    have h0 : p12 0 - p21 0 = 0 := by simp [p12, p21, vx, vy, projVel_zero hq]
+    have h0 : p12 0 - p21 0 = 0 := by simp [p12, p21, vx, vy, q11 hq]
     intro t ht
-    have hconst := eq_const_of_deriv_eq_zero_Ico hc hd t ht
+    have hconst := q9 hc hd t ht
     linarith
   -- F negative definite quadratic form helper
   have hF_nd : ∀ t ∈ Set.Ico 0 tc, ∀ w₁ w₂ : ℝ, (w₁ ≠ 0 ∨ w₂ ≠ 0) →
       w₁ ^ 2 * f11 t + 2 * w₁ * w₂ * f12 t + w₂ ^ 2 * f22 t < 0 := by
     intro t ht w₁ w₂ hw
-    have hlt := force_quad_neg hm hq ht (hrep t ht) hw
+    have hlt := q41 hm hq ht (hrep t ht) hw
     have heq : w₁ ^ 2 * f11 t + 2 * w₁ * w₂ * f12 t + w₂ ^ 2 * f22 t =
         -(m 0 * m 1 / separation q 0 1 t ^ 3 * (w₁ * (x 1 t - x 0 t) + w₂ * (y 1 t - y 0 t)) ^ 2 +
           m 1 * m 2 / separation q 1 2 t ^ 3 * (w₁ * (x 2 t - x 1 t) + w₂ * (y 2 t - y 1 t)) ^ 2 +
@@ -1104,7 +1104,7 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
     rwa [heq]
   -- Near-zero condition
   have hdp0 : dp11 0 = f11 0 ∧ dp12 0 = f12 0 ∧ dp22 0 = f22 0 := by
-    simp [dp11, dp12, dp22, vx, vy, projVel_zero hq]
+    simp [dp11, dp12, dp22, vx, vy, q11 hq]
   have hf11_0 : f11 0 < 0 := by
     have := hF_nd 0 ⟨le_rfl, hq.1⟩ 1 0 (Or.inl one_ne_zero); linarith
   have hf22_0 : f22 0 < 0 := by
@@ -1117,9 +1117,9 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
     exact pos_of_mul_neg_right hlt hf11_0.le
   have hnear0 : ∃ δ ∈ Set.Ioo 0 tc, ∀ t ∈ Set.Ioo 0 δ,
       p11 t + p22 t < 0 ∧ 0 < p11 t * p22 t - p12 t ^ 2 :=
-    negdef_near_zero hq.1 hp11_c hp12_c hp22_c
-      (by simp [p11, vx, projVel_zero hq]) (by simp [p12, vx, projVel_zero hq])
-      (by simp [p22, vy, projVel_zero hq])
+    q37 hq.1 hp11_c hp12_c hp22_c
+      (by simp [p11, vx, q11 hq]) (by simp [p12, vx, q11 hq])
+      (by simp [p22, vy, q11 hq])
       hp11_d hp12_d hp22_d
       (hdp11_c 0 ⟨le_rfl, hq.1⟩) (hdp12_c 0 ⟨le_rfl, hq.1⟩) (hdp22_c 0 ⟨le_rfl, hq.1⟩)
       (by linarith [hdp0.1, hdp0.2.2])
@@ -1147,7 +1147,7 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
           simp only [c, p12, p22, Fin.sum_univ_three]; ring
         rw [hexp]; linarith
       intro i
-      have hci := affine_indep_2d hq ht_co (hrep t ht_co) c hc0 hcx hcy i
+      have hci := q18 hq ht_co (hrep t ht_co) c hc0 hcx hcy i
       exact (mul_eq_zero.mp hci).resolve_left (hm i).ne'
     have hd_eq : w₁ ^ 2 * dp11 t + 2 * w₁ * w₂ * dp12 t + w₂ ^ 2 * dp22 t =
         (∑ i : Fin 3, m i * (w₁ * vx i t + w₂ * vy i t) ^ 2) +
@@ -1157,14 +1157,14 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
     have hsum0 : ∑ i : Fin 3, m i * (w₁ * vx i t + w₂ * vy i t) ^ 2 = 0 := by simp [hv_zero]
     rw [hsum0, zero_add]
     exact hF_nd t ht_co w₁ w₂ hw
-  have hP_nd := negdef_bootstrap hp11_c hp12_c hp22_c hp11_d hp12_d hp22_d hnear0 hker_neg
+  have hP_nd := q38 hp11_c hp12_c hp22_c hp11_d hp12_d hp22_d hnear0 hker_neg
   -- Relate inertia to I2d and conclude AntitoneOn
   let I2d : ℝ → ℝ := fun t => M * ∑ i : Fin 3, m i * (x i t ^ 2 + y i t ^ 2)
   have hinertia_eq : ∀ t ∈ Set.Ico 0 tc, inertia m q t = I2d t := by
     intro t ht
-    have h01 := sep_sq_2d he₁ he₂ he₁₂ (hrep t ht 0) (hrep t ht 1)
-    have h12 := sep_sq_2d he₁ he₂ he₁₂ (hrep t ht 1) (hrep t ht 2)
-    have h02 := sep_sq_2d he₁ he₂ he₁₂ (hrep t ht 0) (hrep t ht 2)
+    have h01 := q23 he₁ he₂ he₁₂ (hrep t ht 0) (hrep t ht 1)
+    have h12 := q23 he₁ he₂ he₁₂ (hrep t ht 1) (hrep t ht 2)
+    have h02 := q23 he₁ he₂ he₁₂ (hrep t ht 0) (hrep t ht 2)
     have hx0 : ∑ i : Fin 3, m i * x i t = 0 := hcm1.2 t ht
     have hy0 : ∑ i : Fin 3, m i * y i t = 0 := hcm2.2 t ht
     simp only [inertia, separation, I2d]
@@ -1181,17 +1181,17 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
       (m 0 * y 0 t + m 1 * y 1 t + m 2 * y 2 t) * hy0
   have hI2d_cont : ContinuousOn I2d (Set.Ioo 0 tc) :=
     continuousOn_const.mul (continuousOn_finsetSum _ fun i _ =>
-      continuousOn_const.mul ((((projPos_continuousOn hq cm₀ e₁ i).mono Set.Ioo_subset_Ico_self).pow 2).add
-        (((projPos_continuousOn hq cm₀ e₂ i).mono Set.Ioo_subset_Ico_self).pow 2)))
+      continuousOn_const.mul ((((q0 hq cm₀ e₁ i).mono Set.Ioo_subset_Ico_self).pow 2).add
+        (((q0 hq cm₀ e₂ i).mono Set.Ioo_subset_Ico_self).pow 2)))
   have hI2d_deriv : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt I2d (2 * M * (p11 t + p22 t)) t := by
     intro t ht
     have h1 : HasDerivAt (fun s => ∑ i : Fin 3, m i * (x i s ^ 2 + y i s ^ 2))
         (∑ i : Fin 3, m i * (2 * x i t * vx i t + 2 * y i t * vy i t)) t := by
       refine HasDerivAt.fun_sum fun i _ => ?_
-      have hx := (projPos_hasDerivAt hq cm₀ e₁ i ht).fun_pow 2
-      have hy := (projPos_hasDerivAt hq cm₀ e₂ i ht).fun_pow 2
-      exact hasDerivAt_congr_deriv ((hx.fun_add hy).const_mul (m i)) (by ring)
-    refine hasDerivAt_congr_deriv (h1.const_mul M) ?_
+      have hx := (q1 hq cm₀ e₁ i ht).fun_pow 2
+      have hy := (q1 hq cm₀ e₂ i ht).fun_pow 2
+      exact q3 ((hx.fun_add hy).const_mul (m i)) (by ring)
+    refine q3 (h1.const_mul M) ?_
     simp only [p11, p22, Fin.sum_univ_three]; ring
   have hI2d_anti : AntitoneOn I2d (Set.Ioo 0 tc) := by
     refine antitoneOn_of_deriv_nonpos (convex_Ioo 0 tc) hI2d_cont ?_ ?_
@@ -1211,7 +1211,7 @@ lemma question1 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i) {q : Positions} {tc : 
 -- ============================================================================
 
 set_option maxHeartbeats 400000 in
-lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
+lemma q15 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
     (heq : ∀ i j, m i = m j) {q : Positions} {tc : ℝ} (hq : StartsFromRest m q tc)
     {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hinit : separation q b c 0 < separation q a c 0) :
@@ -1221,11 +1221,11 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
   have hm_val : ∀ i : Fin 3, m i = mv := fun i => heq i 0
   let M : ℝ := ∑ i : Fin 3, m i
   let cm₀ : Space := M⁻¹ • ∑ i : Fin 3, m i • q i 0
-  obtain ⟨e₁, e₂, he₁, he₂, he₁₂, hrep⟩ := exists_planar_frame hm hq
-  let x : Fin 3 → ℝ → ℝ := projPos q cm₀ e₁
-  let y : Fin 3 → ℝ → ℝ := projPos q cm₀ e₂
-  let vx : Fin 3 → ℝ → ℝ := projVel q tc e₁
-  let vy : Fin 3 → ℝ → ℝ := projVel q tc e₂
+  obtain ⟨e₁, e₂, he₁, he₂, he₁₂, hrep⟩ := q19 hm hq
+  let x : Fin 3 → ℝ → ℝ := q6 q cm₀ e₁
+  let y : Fin 3 → ℝ → ℝ := q6 q cm₀ e₂
+  let vx : Fin 3 → ℝ → ℝ := q13 q tc e₁
+  let vy : Fin 3 → ℝ → ℝ := q13 q tc e₂
   let u1 : ℝ → ℝ := fun t => x b t - x a t
   let u2 : ℝ → ℝ := fun t => y b t - y a t
   let v1 : ℝ → ℝ := fun t => x c t - (x a t + x b t) / 2
@@ -1237,36 +1237,36 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
   let D0 : ℝ → ℝ := fun t => u1 t * v2 t - u2 t * v1 t
   have hD0_ne : ∀ t ∈ Set.Ico 0 tc, D0 t ≠ 0 := by
     intro t ht
-    have hcr := cross_2d_ne_zero (affine_indep_2d hq ht (hrep t ht)) hab hac hbc
+    have hcr := q24 (q18 hq ht (hrep t ht)) hab hac hbc
     have heqD : D0 t = (x b t - x a t) * (y c t - y a t) - (y b t - y a t) * (x c t - x a t) := by
       dsimp [D0, u1, u2, v1, v2]; ring
     rwa [heqD]
   let s : ℝ := if 0 < D0 0 then 1 else -1
   let Delta : ℝ → ℝ := fun t => s * D0 t
   have hu1_cont : ContinuousOn u1 (Set.Ico 0 tc) :=
-    (projPos_continuousOn hq cm₀ e₁ b).sub (projPos_continuousOn hq cm₀ e₁ a)
+    (q0 hq cm₀ e₁ b).sub (q0 hq cm₀ e₁ a)
   have hu2_cont : ContinuousOn u2 (Set.Ico 0 tc) :=
-    (projPos_continuousOn hq cm₀ e₂ b).sub (projPos_continuousOn hq cm₀ e₂ a)
+    (q0 hq cm₀ e₂ b).sub (q0 hq cm₀ e₂ a)
   have hv1_cont : ContinuousOn v1 (Set.Ico 0 tc) :=
-    (projPos_continuousOn hq cm₀ e₁ c).sub
-      (((projPos_continuousOn hq cm₀ e₁ a).add (projPos_continuousOn hq cm₀ e₁ b)).div_const 2)
+    (q0 hq cm₀ e₁ c).sub
+      (((q0 hq cm₀ e₁ a).add (q0 hq cm₀ e₁ b)).div_const 2)
   have hv2_cont : ContinuousOn v2 (Set.Ico 0 tc) :=
-    (projPos_continuousOn hq cm₀ e₂ c).sub
-      (((projPos_continuousOn hq cm₀ e₂ a).add (projPos_continuousOn hq cm₀ e₂ b)).div_const 2)
+    (q0 hq cm₀ e₂ c).sub
+      (((q0 hq cm₀ e₂ a).add (q0 hq cm₀ e₂ b)).div_const 2)
   have hdu1_cont : ContinuousOn du1 (Set.Ico 0 tc) :=
-    (projVel_continuousOn hq e₁ b).sub (projVel_continuousOn hq e₁ a)
+    (q2 hq e₁ b).sub (q2 hq e₁ a)
   have hdu2_cont : ContinuousOn du2 (Set.Ico 0 tc) :=
-    (projVel_continuousOn hq e₂ b).sub (projVel_continuousOn hq e₂ a)
+    (q2 hq e₂ b).sub (q2 hq e₂ a)
   have hdv1_cont : ContinuousOn dv1 (Set.Ico 0 tc) :=
-    (projVel_continuousOn hq e₁ c).sub
-      (((projVel_continuousOn hq e₁ a).add (projVel_continuousOn hq e₁ b)).div_const 2)
+    (q2 hq e₁ c).sub
+      (((q2 hq e₁ a).add (q2 hq e₁ b)).div_const 2)
   have hdv2_cont : ContinuousOn dv2 (Set.Ico 0 tc) :=
-    (projVel_continuousOn hq e₂ c).sub
-      (((projVel_continuousOn hq e₂ a).add (projVel_continuousOn hq e₂ b)).div_const 2)
+    (q2 hq e₂ c).sub
+      (((q2 hq e₂ a).add (q2 hq e₂ b)).div_const 2)
   have hDelta_cont : ContinuousOn Delta (Set.Ico 0 tc) :=
     continuousOn_const.mul ((hu1_cont.mul hv2_cont).sub (hu2_cont.mul hv1_cont))
   have hDelta_pos : ∀ t ∈ Set.Ico 0 tc, 0 < Delta t := by
-    refine pos_on_Ico_of_ne_zero hDelta_cont ?_ ?_
+    refine q26 hDelta_cont ?_ ?_
     · dsimp [Delta, s]
       split_ifs with h
       · linarith
@@ -1279,8 +1279,8 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
   let dotuv : ℝ → ℝ := fun t => u1 t * v1 t + u2 t * v2 t
   have hdot_eq : ∀ t ∈ Set.Ico 0 tc, separation q a c t ^ 2 - separation q b c t ^ 2 = 2 * dotuv t := by
     intro t ht
-    have hac2 := sep_sq_2d he₁ he₂ he₁₂ (hrep t ht a) (hrep t ht c)
-    have hbc2 := sep_sq_2d he₁ he₂ he₁₂ (hrep t ht b) (hrep t ht c)
+    have hac2 := q23 he₁ he₂ he₁₂ (hrep t ht a) (hrep t ht c)
+    have hbc2 := q23 he₁ he₂ he₁₂ (hrep t ht b) (hrep t ht c)
     simp only [separation, dotuv, u1, u2, v1, v2] at hac2 hbc2 ⊢
     rw [hac2, hbc2]
     ring
@@ -1304,57 +1304,57 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
     continuousOn_const.mul ((hu1_cont.mul hdu2_cont).sub (hu2_cont.mul hdu1_cont))
   have hLv_cont : ContinuousOn Lv (Set.Ico 0 tc) :=
     continuousOn_const.mul ((hv1_cont.mul hdv2_cont).sub (hv2_cont.mul hdv1_cont))
-  have hLu0 : Lu 0 = 0 := by simp [Lu, du1, du2, vx, vy, projVel_zero hq]
-  have hLv0 : Lv 0 = 0 := by simp [Lv, dv1, dv2, vx, vy, projVel_zero hq]
-  have herase_a : Finset.univ.erase a = {b, c} := fin3_erase_eq hab hac hbc
-  have herase_b : Finset.univ.erase b = {a, c} := fin3_erase_eq hab.symm hbc hac
-  have herase_c : Finset.univ.erase c = {a, b} := fin3_erase_eq hac.symm hbc.symm hab
+  have hLu0 : Lu 0 = 0 := by simp [Lu, du1, du2, vx, vy, q11 hq]
+  have hLv0 : Lv 0 = 0 := by simp [Lv, dv1, dv2, vx, vy, q11 hq]
+  have herase_a : Finset.univ.erase a = {b, c} := q21 hab hac hbc
+  have herase_b : Finset.univ.erase b = {a, c} := q21 hab.symm hbc hac
+  have herase_c : Finset.univ.erase c = {a, b} := q21 hac.symm hbc.symm hab
   have hLu_deriv : ∀ t ∈ Set.Ioo 0 tc,
       HasDerivAt Lu (mv * Delta t * (1 / separation q b c t ^ 3 - 1 / separation q a c t ^ 3)) t := by
     intro t ht
     have hu1' : HasDerivAt u1 (du1 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₁ b ht).fun_sub (projPos_hasDerivAt hq cm₀ e₁ a ht)
+      (q1 hq cm₀ e₁ b ht).fun_sub (q1 hq cm₀ e₁ a ht)
     have hu2' : HasDerivAt u2 (du2 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₂ b ht).fun_sub (projPos_hasDerivAt hq cm₀ e₂ a ht)
+      (q1 hq cm₀ e₂ b ht).fun_sub (q1 hq cm₀ e₂ a ht)
     have hdu1' : HasDerivAt du1
         ((∑ j ∈ Finset.univ.erase b, (m j / separation q b j t ^ 3) * (x j t - x b t)) -
          (∑ j ∈ Finset.univ.erase a, (m j / separation q a j t ^ 3) * (x j t - x a t))) t :=
-      (projVel_hasDerivAt hq cm₀ e₁ b ht).fun_sub (projVel_hasDerivAt hq cm₀ e₁ a ht)
+      (q4 hq cm₀ e₁ b ht).fun_sub (q4 hq cm₀ e₁ a ht)
     have hdu2' : HasDerivAt du2
         ((∑ j ∈ Finset.univ.erase b, (m j / separation q b j t ^ 3) * (y j t - y b t)) -
          (∑ j ∈ Finset.univ.erase a, (m j / separation q a j t ^ 3) * (y j t - y a t))) t :=
-      (projVel_hasDerivAt hq cm₀ e₂ b ht).fun_sub (projVel_hasDerivAt hq cm₀ e₂ a ht)
+      (q4 hq cm₀ e₂ b ht).fun_sub (q4 hq cm₀ e₂ a ht)
     have h1 := ((hu1'.fun_mul hdu2').fun_sub (hu2'.fun_mul hdu1')).const_mul s
-    refine hasDerivAt_congr_deriv h1 ?_
+    refine q3 h1 ?_
     simp only [herase_a, herase_b, Finset.sum_pair hbc, Finset.sum_pair hac,
-      hm_val, Delta, D0, u1, u2, v1, v2, separation_symm q b a t]
+      hm_val, Delta, D0, u1, u2, v1, v2, q7 q b a t]
     ring
   have hLv_deriv : ∀ t ∈ Set.Ioo 0 tc,
       HasDerivAt Lv (-(3 / 4) * (mv * Delta t * (1 / separation q b c t ^ 3 - 1 / separation q a c t ^ 3))) t := by
     intro t ht
     have hv1' : HasDerivAt v1 (dv1 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₁ c ht).fun_sub
-        (((projPos_hasDerivAt hq cm₀ e₁ a ht).fun_add (projPos_hasDerivAt hq cm₀ e₁ b ht)).div_const 2)
+      (q1 hq cm₀ e₁ c ht).fun_sub
+        (((q1 hq cm₀ e₁ a ht).fun_add (q1 hq cm₀ e₁ b ht)).div_const 2)
     have hv2' : HasDerivAt v2 (dv2 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₂ c ht).fun_sub
-        (((projPos_hasDerivAt hq cm₀ e₂ a ht).fun_add (projPos_hasDerivAt hq cm₀ e₂ b ht)).div_const 2)
+      (q1 hq cm₀ e₂ c ht).fun_sub
+        (((q1 hq cm₀ e₂ a ht).fun_add (q1 hq cm₀ e₂ b ht)).div_const 2)
     have hdv1' : HasDerivAt dv1
         ((∑ j ∈ Finset.univ.erase c, (m j / separation q c j t ^ 3) * (x j t - x c t)) -
          ((∑ j ∈ Finset.univ.erase a, (m j / separation q a j t ^ 3) * (x j t - x a t)) +
           (∑ j ∈ Finset.univ.erase b, (m j / separation q b j t ^ 3) * (x j t - x b t))) / 2) t :=
-      (projVel_hasDerivAt hq cm₀ e₁ c ht).fun_sub
-        (((projVel_hasDerivAt hq cm₀ e₁ a ht).fun_add (projVel_hasDerivAt hq cm₀ e₁ b ht)).div_const 2)
+      (q4 hq cm₀ e₁ c ht).fun_sub
+        (((q4 hq cm₀ e₁ a ht).fun_add (q4 hq cm₀ e₁ b ht)).div_const 2)
     have hdv2' : HasDerivAt dv2
         ((∑ j ∈ Finset.univ.erase c, (m j / separation q c j t ^ 3) * (y j t - y c t)) -
          ((∑ j ∈ Finset.univ.erase a, (m j / separation q a j t ^ 3) * (y j t - y a t)) +
           (∑ j ∈ Finset.univ.erase b, (m j / separation q b j t ^ 3) * (y j t - y b t))) / 2) t :=
-      (projVel_hasDerivAt hq cm₀ e₂ c ht).fun_sub
-        (((projVel_hasDerivAt hq cm₀ e₂ a ht).fun_add (projVel_hasDerivAt hq cm₀ e₂ b ht)).div_const 2)
+      (q4 hq cm₀ e₂ c ht).fun_sub
+        (((q4 hq cm₀ e₂ a ht).fun_add (q4 hq cm₀ e₂ b ht)).div_const 2)
     have h1 := ((hv1'.fun_mul hdv2').fun_sub (hv2'.fun_mul hdv1')).const_mul s
-    refine hasDerivAt_congr_deriv h1 ?_
+    refine q3 h1 ?_
     simp only [herase_a, herase_b, herase_c, Finset.sum_pair hbc, Finset.sum_pair hac,
       Finset.sum_pair hab, hm_val, Delta, D0, u1, u2, v1, v2,
-      separation_symm q b a t, separation_symm q c a t, separation_symm q c b t]
+      q7 q b a t, q7 q c a t, q7 q c b t]
     ring
   have hLv_eq : ∀ t ∈ Set.Ico 0 tc, Lv t = -(3 / 4) * Lu t := by
     have hcomb_cont : ContinuousOn (fun t => Lv t + (3 / 4) * Lu t) (Set.Ico 0 tc) :=
@@ -1362,10 +1362,10 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
     have hcomb_deriv : ∀ t ∈ Set.Ioo 0 tc, HasDerivAt (fun t => Lv t + (3 / 4) * Lu t) 0 t := by
       intro t ht
       have h1 := (hLv_deriv t ht).fun_add ((hLu_deriv t ht).const_mul (3 / 4))
-      exact hasDerivAt_congr_deriv h1 (by ring)
+      exact q3 h1 (by ring)
     have hcomb0 : Lv 0 + (3 / 4) * Lu 0 = 0 := by simp [hLu0, hLv0]
     intro t ht
-    have hconst := eq_const_of_deriv_eq_zero_Ico hcomb_cont hcomb_deriv t ht
+    have hconst := q9 hcomb_cont hcomb_deriv t ht
     linarith
   let g : ℝ → ℝ := fun t => dotuv t / Delta t
   have hg_cont : ContinuousOn g (Set.Ico 0 tc) :=
@@ -1374,22 +1374,22 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
       HasDerivAt g (((v1 t ^ 2 + v2 t ^ 2 + (3 / 4) * (u1 t ^ 2 + u2 t ^ 2)) * Lu t) / Delta t ^ 2) t := by
     intro t ht
     have hu1' : HasDerivAt u1 (du1 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₁ b ht).fun_sub (projPos_hasDerivAt hq cm₀ e₁ a ht)
+      (q1 hq cm₀ e₁ b ht).fun_sub (q1 hq cm₀ e₁ a ht)
     have hu2' : HasDerivAt u2 (du2 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₂ b ht).fun_sub (projPos_hasDerivAt hq cm₀ e₂ a ht)
+      (q1 hq cm₀ e₂ b ht).fun_sub (q1 hq cm₀ e₂ a ht)
     have hv1' : HasDerivAt v1 (dv1 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₁ c ht).fun_sub
-        (((projPos_hasDerivAt hq cm₀ e₁ a ht).fun_add (projPos_hasDerivAt hq cm₀ e₁ b ht)).div_const 2)
+      (q1 hq cm₀ e₁ c ht).fun_sub
+        (((q1 hq cm₀ e₁ a ht).fun_add (q1 hq cm₀ e₁ b ht)).div_const 2)
     have hv2' : HasDerivAt v2 (dv2 t) t :=
-      (projPos_hasDerivAt hq cm₀ e₂ c ht).fun_sub
-        (((projPos_hasDerivAt hq cm₀ e₂ a ht).fun_add (projPos_hasDerivAt hq cm₀ e₂ b ht)).div_const 2)
+      (q1 hq cm₀ e₂ c ht).fun_sub
+        (((q1 hq cm₀ e₂ a ht).fun_add (q1 hq cm₀ e₂ b ht)).div_const 2)
     have hdot' : HasDerivAt dotuv (du1 t * v1 t + u1 t * dv1 t + (du2 t * v2 t + u2 t * dv2 t)) t :=
       (hu1'.fun_mul hv1').fun_add (hu2'.fun_mul hv2')
     have hDelta' : HasDerivAt Delta
         (s * (du1 t * v2 t + u1 t * dv2 t - (du2 t * v1 t + u2 t * dv1 t))) t :=
       ((hu1'.fun_mul hv2').fun_sub (hu2'.fun_mul hv1')).const_mul s
     have hdiv := hdot'.fun_div hDelta' (hDelta_pos t (Set.Ioo_subset_Ico_self ht)).ne'
-    refine hasDerivAt_congr_deriv hdiv ?_
+    refine q3 hdiv ?_
     have hLv_t := hLv_eq t (Set.Ioo_subset_Ico_self ht)
     have hnum : (du1 t * v1 t + u1 t * dv1 t + (du2 t * v2 t + u2 t * dv2 t)) * Delta t -
         dotuv t * (s * (du1 t * v2 t + u1 t * dv2 t - (du2 t * v1 t + u2 t * dv1 t))) =
@@ -1401,7 +1401,7 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
     by_contra hnot
     push Not at hnot
     obtain ⟨t₁, ht₁_mem, hdot_t₁, hdot_before⟩ :=
-      exists_first_nonpos hdot_cont hdot0 hnot
+      q20 hdot_cont hdot0 hnot
     have hsub_cc : Set.Icc 0 t₁ ⊆ Set.Ico 0 tc :=
       fun s hs => ⟨hs.1, hs.2.trans_lt ht₁_mem.2⟩
     have hLu_mono : StrictMonoOn Lu (Set.Icc 0 t₁) := by
@@ -1413,8 +1413,8 @@ lemma equal_mass_dist_lt_preserved {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
       rw [(hLu_deriv t ht_oo).deriv]
       have hrbc_lt : separation q b c t < separation q a c t :=
         (hdot_iff t ht_co).mpr (hdot_before t ⟨ht.1.le, ht.2⟩)
-      have hrbc_pos : 0 < separation q b c t := separation_pos hq ht_co hbc
-      have hrac_pos : 0 < separation q a c t := separation_pos hq ht_co hac
+      have hrbc_pos : 0 < separation q b c t := q8 hq ht_co hbc
+      have hrac_pos : 0 < separation q a c t := q8 hq ht_co hac
       have hpow_lt : separation q b c t ^ 3 < separation q a c t ^ 3 :=
         pow_lt_pow_left₀ hrbc_lt hrbc_pos.le (by decide)
       have hdiff_pos : 0 < 1 / separation q b c t ^ 3 - 1 / separation q a c t ^ 3 := by
@@ -1456,18 +1456,18 @@ lemma question2 {m : Fin 3 → ℝ} (hm : ∀ i, 0 < m i)
     (heq : ∀ i j, m i = m j) {q : Positions} {tc : ℝ} (hq : StartsFromRest m q tc)
     (hord : OrderedSides q 0) :
     ∀ t ∈ Set.Ioo 0 tc, OrderedSides q t := by
-  have h12_02 := equal_mass_dist_lt_preserved hm heq hq (a := 0) (b := 1) (c := 2)
+  have h12_02 := q15 hm heq hq (a := 0) (b := 1) (c := 2)
     (by decide) (by decide) (by decide) hord.2.2
   have hinit_01_21 : separation q 0 1 0 < separation q 2 1 0 := by
-    rw [separation_symm q 2 1 0]
+    rw [q7 q 2 1 0]
     exact hord.2.1
-  have h01_21 := equal_mass_dist_lt_preserved hm heq hq (a := 2) (b := 0) (c := 1)
+  have h01_21 := q15 hm heq hq (a := 2) (b := 0) (c := 1)
     (by decide) (by decide) (by decide) hinit_01_21
   intro t ht
   have ht_co := Set.Ioo_subset_Ico_self ht
-  refine ⟨separation_pos hq ht_co (by decide), ?_, h12_02 t ht_co⟩
+  refine ⟨q8 hq ht_co (by decide), ?_, h12_02 t ht_co⟩
   have h := h01_21 t ht_co
-  rwa [separation_symm q 2 1 t] at h
+  rwa [q7 q 2 1 t] at h
 
 end OMA.S_mo_13933.Proof
 

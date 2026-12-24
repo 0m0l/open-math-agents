@@ -1,0 +1,23 @@
+{
+  "id": "barnard-steinerberger-autocorrelation-constant",
+  "title": "Exact value of the Barnard–Steinerberger autocorrelation constant",
+  "statement": "Let $C_{1c}$ be the smallest real constant such that for every non-negative function $f \\in L^1(\\mathbb{R})$,\n$$\\min_{0 \\le t \\le 1} \\int_{\\mathbb{R}} f(x) f(x + t)\\,dx \\le C_{1c} \\left(\\int_{\\mathbb{R}} f(x)\\,dx\\right)^2.$$\n\nDetermine the exact value of $C_{1c}$.",
+  "why_open": "Richard C. Barnard and Stefan Steinerberger (J. Number Theory 207, 2020) introduced this constant and proved $0.37 \\le C_{1c} \\le \\frac{1}{2(1 + \\theta_0)} \\approx 0.4107675$, where $\\theta_0 = -\\min_x (\\sin x)/x \\approx 0.2172336$ (exact form in Madrid and Ramos, arXiv:2003.06962). It appears as Problem 6 of Georgiev, Gómez-Serrano, Tao, and Wagner (arXiv:2511.02864, 2025) and as entry `1c` in Terence Tao's optimization-constants repository (`constants/1c.md`, checked 1 December 2026). The best recorded bounds there are $0.410378195 \\le C_{1c} \\le 1643069/4000000 = 0.41076725^*$ (lower bound by SeanSagait, 2026, independently replayed; unrefereed nonlinear dual upper bound by Sonny, 2026). Left to Solve lists `Constant1a.c1a_eq`, which is a different autocorrelation constant (maximizing $\\|f*f\\|_\\infty$ for $f$ supported on $[-1/4, 1/4]$).",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/1c.md",
+    "https://arxiv.org/abs/1903.08731",
+    "https://arxiv.org/abs/2003.06962",
+    "https://arxiv.org/abs/2511.02864"
+  ],
+  "fields": [
+    "Harmonic Analysis",
+    "Analysis",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Richard C. Barnard",
+    "Stefan Steinerberger"
+  ],
+  "year": 2020,
+  "proposer": "rpinho"
+}

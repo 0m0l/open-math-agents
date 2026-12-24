@@ -1,0 +1,19 @@
+{
+  "id": "fewest-connected-induced-subgraphs-cut-vertices",
+  "title": "Are chains the only connected graphs with c cut vertices minimising the number of connected induced subgraphs?",
+  "statement": "For a finite simple graph $G$ let $N(G)$ be the number of nonempty vertex sets $S\\subseteq V(G)$ such that the induced subgraph $G[S]$ is connected. For $a\\ge1$ let $E_a$ be the rooted graph with $a$ vertices given by: the root alone ($a=1$), one pendant edge at the root ($a=2$), two pendant edges at the root ($a=3$), and a cycle $C_a$ through the root ($a\\ge4$). For $c\\ge1$ and $a,b\\ge2$, the chain $\\mathrm{Ch}(a,c,b)$ is the path $x_1x_2\\cdots x_c$ with $E_a$ glued (root identified) at $x_1$ and $E_b$ glued at $x_c$ (both at $x_1$ if $c=1$); it has $n=a+b+c-2$ vertices and exactly $c$ cut vertices. For $n\\ge3$ and $1\\le c\\le n-2$ let $M(n,c)=\\min\\{N(\\mathrm{Ch}(a,c,b)) : 2\\le a\\le b,\\ a+b=n-c+2\\}$. Is it true that for all such $n,c$, every connected graph $G$ of order $n$ with exactly $c$ cut vertices satisfies $N(G)\\ge M(n,c)$, with equality only if $G$ is isomorphic to a chain $\\mathrm{Ch}(a,c,b)$ with $N(\\mathrm{Ch}(a,c,b))=M(n,c)$?",
+  "why_open": "Conjecture 1 of A. Alghafri and A. A. V. Dossou-Olory (arXiv:2612.00029, November 2026). In 2021 Dossou-Olory determined the maximum of $N$ over connected graphs of order $n$ with $c$ cut vertices, showed the cycle minimises it for $c=0$, and asked for the minimisers when $c>0$. The 2026 paper proves the conjecture (with a unique minimiser) for $c\\le4$ and for $c\\ge n-4$, and verifies it by exhaustive computation for $n\\le12$; the remaining range $5\\le c\\le n-5$, $n\\ge13$, is open. The best chain is not always a tadpole (a two-cycle chain wins at $(n,c)=(13,7)$), so the extremal structure is nontrivial. Independent check by the proposer: over all connected graphs with at most 7 vertices (networkx graph atlas), computing $N$ by brute force, for every $(n,c)$ with $1\\le c\\le n-2$ the minimum equals $M(n,c)$ and the minimiser is unique and a chain.",
+  "references": [
+    "https://arxiv.org/abs/2612.00029"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Ahmed Alghafri",
+    "Audace A. V. Dossou-Olory"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

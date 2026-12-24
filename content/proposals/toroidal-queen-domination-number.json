@@ -1,0 +1,22 @@
+{
+  "id": "toroidal-queen-domination-number",
+  "title": "Domination number of the queen graph on the $23 \\times 23$ torus (OEIS A279402)",
+  "statement": "For a positive integer $n$, let $Q_n^{\\mathrm{tor}}$ be the *toroidal queen graph* on vertex set $(\\mathbb{Z}/n\\mathbb{Z})^2$, where two distinct vertices $(x_1, y_1)$ and $(x_2, y_2)$ are adjacent if they lie in the same row ($x_1 = x_2$), the same column ($y_1 = y_2$), or the same toroidal diagonal ($x_1 - y_1 \\equiv x_2 - y_2 \\pmod n$ or $x_1 + y_1 \\equiv x_2 + y_2 \\pmod n$). Let $\\gamma(Q_n^{\\mathrm{tor}})$ be the domination number of $Q_n^{\\mathrm{tor}}$, i.e., the minimum size of a subset $D \\subseteq (\\mathbb{Z}/n\\mathbb{Z})^2$ such that every vertex either lies in $D$ or is adjacent to a vertex in $D$ (OEIS A279402).\n\nDetermine $\\gamma(Q_{23}^{\\mathrm{tor}})$, the first order $n$ for which the value is not known.",
+  "why_open": "Toroidal queen domination has been studied by Burger, Cockayne, and Mynhardt (among others) and is catalogued as OEIS A279402 (Andrei Zabolotskii, December 2016; updated July 2026). When $3 \\mid n$, exact formulas are known: $\\gamma(Q_{3k}^{\\mathrm{tor}}) = k$ for $k \\equiv 1, 5, 7, 11 \\pmod{12}$, $k+1$ for $k \\equiv 2, 10 \\pmod{12}$, and $k+2$ otherwise. No general exact formula is known when $3 \\nmid n$. OEIS also records the upper bound $\\gamma(Q_{4m}^{\\mathrm{tor}}) \\le 2m$. Left to Solve lists `Green97.green_97.variants.toroidal`, which asks for the number of non-attacking toroidal $n$-queens configurations, a different problem from domination. The order $n=23$ is the first one with $3 \\nmid n$ whose value is not yet known; the general question for all $n$ with $3 \\nmid n$ remains open as well.",
+  "references": [
+    "https://oeis.org/A279402",
+    "https://doi.org/10.7151/dmgt.1193",
+    "https://ajc.maths.uq.edu.au/pdf/28/ajc_v28_p137.pdf",
+    "https://github.com/rpinho/solved-one/blob/main/problems/oeis-a279402-n28/PROBLEM.md"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Andrei Zabolotskii",
+    "Christina M. Mynhardt"
+  ],
+  "year": 2016,
+  "proposer": "rpinho"
+}

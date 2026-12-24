@@ -31,46 +31,46 @@ lemma s1 (r : ℕ) (htb : TB r) (x y : ℤ) : state r 1 x y = decide (P1 x y) :=
   · simp only [state]
     simp only [toNat_dec, decide_eq_true_iff]
     unfold P1; split_ifs <;>
-      (try simp only [true_or, or_true, false_or, or_false, true_iff, iff_true, false_iff, iff_false, false_and, and_false, or_self, not_false_eq_true]) <;>
+      (try simp) <;>
       omega
-  · have h0 := Bool.toNat_le (state r 0 x y)
-    have h1 := Bool.toNat_le (state r 0 (x - 1) y)
-    have h2 := Bool.toNat_le (state r 0 (x + 1) y)
-    have h3 := Bool.toNat_le (state r 0 x (y - 1))
-    have h4 := Bool.toNat_le (state r 0 x (y + 1))
+  · have := Bool.toNat_le (state r 0 x y)
+    have := Bool.toNat_le (state r 0 (x - 1) y)
+    have := Bool.toNat_le (state r 0 (x + 1) y)
+    have := Bool.toNat_le (state r 0 x (y - 1))
+    have := Bool.toNat_le (state r 0 x (y + 1))
     omega
 
 set_option maxHeartbeats 4000000 in
 lemma s2 (r : ℕ) (htb : TB r) (x y : ℤ) : state r 2 x y = decide (P 2 x y) := by
   rw [state_succ, Bool.eq_iff_iff, htb]
-  · rw [s1 r htb, s1 r htb, s1 r htb, s1 r htb, s1 r htb]
+  · simp only [s1 r htb]
     simp only [toNat_dec, decide_eq_true_iff]
     by_cases c0 : P1 x y <;> by_cases c1 : P1 (x - 1) y <;> by_cases c2 : P1 (x + 1) y <;> by_cases c3 : P1 x (y - 1) <;> by_cases c4 : P1 x (y + 1) <;>
       simp only [c0, c1, c2, c3, c4, if_true, if_false] <;>
-      (try simp only [true_or, or_true, false_or, or_false, true_iff, iff_true, false_iff, iff_false, false_and, and_false, or_self, not_false_eq_true]) <;>
+      (try simp) <;>
       (try unfold P1 P at *) <;> omega
-  · have h0 := Bool.toNat_le (state r 1 x y)
-    have h1 := Bool.toNat_le (state r 1 (x - 1) y)
-    have h2 := Bool.toNat_le (state r 1 (x + 1) y)
-    have h3 := Bool.toNat_le (state r 1 x (y - 1))
-    have h4 := Bool.toNat_le (state r 1 x (y + 1))
+  · have := Bool.toNat_le (state r 1 x y)
+    have := Bool.toNat_le (state r 1 (x - 1) y)
+    have := Bool.toNat_le (state r 1 (x + 1) y)
+    have := Bool.toNat_le (state r 1 x (y - 1))
+    have := Bool.toNat_le (state r 1 x (y + 1))
     omega
 
 set_option maxHeartbeats 4000000 in
 lemma sstep (r t : ℕ) (htb : TB r) (hA : ∀ x y, state r t x y = decide (P t x y)) (x y : ℤ) :
     state r (t + 1) x y = decide (P (t + 1) x y) := by
   rw [state_succ, Bool.eq_iff_iff, htb]
-  · rw [hA, hA, hA, hA, hA]
+  · simp only [hA]
     simp only [toNat_dec, decide_eq_true_iff]
     by_cases c0 : P t x y <;> by_cases c1 : P t (x - 1) y <;> by_cases c2 : P t (x + 1) y <;> by_cases c3 : P t x (y - 1) <;> by_cases c4 : P t x (y + 1) <;>
       simp only [c0, c1, c2, c3, c4, if_true, if_false] <;>
-      (try simp only [true_or, or_true, false_or, or_false, true_iff, iff_true, false_iff, iff_false, false_and, and_false, or_self, not_false_eq_true]) <;>
+      (try simp) <;>
       (try unfold P at *) <;> omega
-  · have h0 := Bool.toNat_le (state r t x y)
-    have h1 := Bool.toNat_le (state r t (x - 1) y)
-    have h2 := Bool.toNat_le (state r t (x + 1) y)
-    have h3 := Bool.toNat_le (state r t x (y - 1))
-    have h4 := Bool.toNat_le (state r t x (y + 1))
+  · have := Bool.toNat_le (state r t x y)
+    have := Bool.toNat_le (state r t (x - 1) y)
+    have := Bool.toNat_le (state r t (x + 1) y)
+    have := Bool.toNat_le (state r t x (y - 1))
+    have := Bool.toNat_le (state r t x (y + 1))
     omega
 
 noncomputable def S (T : ℕ) : Finset (ℤ × ℤ) := Finset.Icc (-(T : ℤ)) T ×ˢ Finset.Icc (-(T : ℤ)) T
@@ -160,7 +160,7 @@ lemma count1 (r : ℕ) (htb : TB r) : count r 1 = 5 := by
 
 end OMA.Helpers_a272706
 
-open OMA.S_oeis_a272706 OMA.Helpers_a272706 in
+open OMA.S_oeis_a272706 OMA.Helpers_a272706 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a272706.main := by
   have hc0 : ∀ r, count r 0 = 1 := fun r => by
     rw [count_eq]
@@ -216,19 +216,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a272706.main := by
   · have ha2 : (a 2 : ℤ) = 25 := by rw [hbig 2 le_rfl]; norm_num
     have ha3 : (a 3 : ℤ) = 137 := by rw [hbig 3 (by norm_num)]; norm_num
     have ha4 : (a 4 : ℤ) = 649 := by rw [hbig 4 (by norm_num)]; norm_num
-    set F : PowerSeries ℤ := PowerSeries.mk (fun n => (a n : ℤ)) with hF
-    have hL : F * ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 4 * PowerSeries.X)) =
-        F - 7 * (F * PowerSeries.X ^ 1) + 14 * (F * PowerSeries.X ^ 2) - 8 * (F * PowerSeries.X ^ 3) := by
+    set F : PowerSeries ℤ := mk (fun n => (a n : ℤ)) with hF
+    have hL : F * ((1 - X) * (1 - 2 * X) * (1 - 4 * X)) =
+        F - 7 * (F * X ^ 1) + 14 * (F * X ^ 2) - 8 * (F * X ^ 3) := by
       ring
-    have hR : ((1 + 2 * PowerSeries.X) * (1 - 4 * PowerSeries.X + 12 * PowerSeries.X ^ 2) : PowerSeries ℤ) =
-        1 - 2 * PowerSeries.X ^ 1 + 4 * PowerSeries.X ^ 2 + 24 * PowerSeries.X ^ 3 := by ring
+    have hR : ((1 + 2 * X) * (1 - 4 * X + 12 * X ^ 2) : PowerSeries ℤ) =
+        1 - 2 * X ^ 1 + 4 * X ^ 2 + 24 * X ^ 3 := by ring
     rw [hL, hR]
     ext d
-    simp only [map_add, map_sub, ← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_C_mul_X_pow, hF, PowerSeries.coeff_mk,
-      PowerSeries.coeff_one]
+    simp only [map_add, map_sub, ← map_ofNat C, coeff_C_mul,
+      coeff_mul_X_pow', coeff_C_mul_X_pow, hF, coeff_mk,
+      coeff_one]
     rcases (show d ≤ 4 ∨ 5 ≤ d by omega) with hd | hd
-    · interval_cases d <;> simp only [PowerSeries.coeff_C, ha2, ha3, ha4, ha0, ha1, Nat.cast_one, Nat.cast_ofNat] <;> norm_num
+    · interval_cases d <;> simp only [coeff_C, ha2, ha3, ha4, ha0, ha1, Nat.cast_one, Nat.cast_ofNat] <;> norm_num
     · have h := hrec d (by omega)
       have c1 : 1 ≤ d := by omega
       have c2 : 2 ≤ d := by omega
@@ -240,5 +240,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a272706.main := by
       have z1 : d - 1 ≠ 0 := by omega
       have z2 : d - 2 ≠ 0 := by omega
       have z3 : d - 3 ≠ 0 := by omega
-      simp only [c1, c2, c3, n0, n1, n2, n3, z1, z2, z3, PowerSeries.coeff_C, if_true, if_false, ↓reduceIte]
+      simp only [c1, c2, c3, n0, n1, n2, n3, z1, z2, z3, coeff_C, if_true, if_false, ↓reduceIte]
       linear_combination h

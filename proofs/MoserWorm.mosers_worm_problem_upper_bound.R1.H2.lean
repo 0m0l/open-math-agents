@@ -5,9 +5,7 @@ import OMAReductions.R_MoserWorm_mosers_worm_problem_upper_bound_R1
 open EuclideanGeometry MeasureTheory Set
 open scoped ENNReal
 
-namespace OMA.MoserWormTriangleArea
-
-theorem area : OMA.R_MoserWorm_mosers_worm_problem_upper_bound_R1.H2 := by
+theorem OMA.solution : OMA.R_MoserWorm_mosers_worm_problem_upper_bound_R1.H2 := by
   let a : ℝ := 129 / 500
   let b : ℝ := 501 / 500
   have ha : 0 < a := by norm_num [a]
@@ -80,8 +78,3 @@ theorem area : OMA.R_MoserWorm_mosers_worm_problem_upper_bound_R1.H2 := by
   rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub hconst hlinear,
     intervalIntegral.integral_const, hdiv, intervalIntegral.integral_mul_const, integral_id]
   norm_num [a, b]
-
-end OMA.MoserWormTriangleArea
-
-theorem OMA.solution : OMA.R_MoserWorm_mosers_worm_problem_upper_bound_R1.H2 :=
-  OMA.MoserWormTriangleArea.area

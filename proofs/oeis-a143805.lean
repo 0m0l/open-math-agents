@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a143805
+-- oeis-a143805: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 open Finset
 
@@ -24,12 +26,6 @@ lemma L_apply (p : ℕ[X]) : L p = p.sum (fun j c => c * a j) := by
 
 lemma L_X_pow (m : ℕ) : L (X ^ m) = a m := by
   rw [L_apply, ← monomial_one_right_eq_X_pow, sum_monomial_index] <;> simp
-
-lemma T_eq_zero : ∀ n k, n < k → T n k = 0
-  | 0, k, h => by simp [T]; omega
-  | n + 1, 0, h => by omega
-  | n + 1, k + 1, h => by
-      simp only [T]; rw [T_eq_zero n (k + 1) (by omega), T_eq_zero n k (by omega)]; simp
 
 lemma P_coeff : ∀ n k, (P n).coeff k = T n k
   | 0, k => by simp [P, T, coeff_one]

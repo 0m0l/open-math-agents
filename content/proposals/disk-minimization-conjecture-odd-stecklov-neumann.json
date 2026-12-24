@@ -1,0 +1,23 @@
+{
+  "id": "disk-minimization-conjecture-odd-stecklov-neumann",
+  "title": "Disk minimization conjecture for odd Steklov-Neumann eigenvalues",
+  "statement": "Let $D$ be the open unit disk in $\\mathbb{R}^2$ and let $0 \\lt \\alpha \\lt 1$. For a measurable subset $\\Gamma \\subset \\partial D$ with arc length $|\\Gamma| = 2\\pi\\alpha$, consider the Steklov--Neumann eigenvalue problem\n\\[\n\\Delta u = 0 \\text{ in } D, \\qquad\n\\frac{\\partial u}{\\partial \\nu} = \\sigma u \\text{ on } \\Gamma, \\qquad\n\\frac{\\partial u}{\\partial \\nu} = 0 \\text{ on } \\partial D \\setminus \\Gamma,\n\\]\nunderstood in the weak sense: $u \\in H^1(D)$, $u \\ne 0$, and $\\int_D \\nabla u \\cdot \\nabla v \\, dx = \\sigma \\int_\\Gamma u v \\, ds$ for all $v \\in H^1(D)$. Let\n\\[\n0 = \\sigma_0(\\Gamma) \\lt \\sigma_1(\\Gamma) \\le \\sigma_2(\\Gamma) \\le \\dots\n\\]\nbe the eigenvalues, repeated according to multiplicity, so that $\\sigma_k$ is the $k$-th nontrivial eigenvalue. For an integer $m \\ge 1$, let $\\mathcal{I}_\\alpha^{m} \\subset \\partial D$ be the union of $m$ arcs, each of length $2\\pi\\alpha/m$, whose midpoints are the points $e^{2\\pi i j/m}$, $j = 0, 1, \\dots, m-1$.\n\nProve or disprove the following: for every odd integer $k \\ge 3$, every $0 \\lt \\alpha \\lt 1$, and every measurable $\\Gamma \\subset \\partial D$ with $|\\Gamma| = 2\\pi\\alpha$,\n\\[\n\\sigma_k(\\Gamma) \\ge \\sigma_k\\left(\\mathcal{I}_\\alpha^{k+1}\\right),\n\\]\nwith equality only if $\\Gamma$ is a rotation of $\\mathcal{I}_\\alpha^{k+1}$ up to a set of measure zero. In other words, the unique minimizer up to rotation consists of $k+1$ equal, equally spaced arcs.",
+  "why_open": "This is the odd-index case, $k \\ge 3$, of Conjecture 1.6(1) of Chiu-Yen Kao, Braxton Osting, Chee Han Tan, and Robert Viator (arXiv:2509.15975; SIAM J. Control Optim. 64 (2026), 2139--2162). They conjectured that $k+1$ equal, equally spaced arcs give the unique minimizer up to rotation for every $k \\ge 1$, and supported this with numerical and asymptotic evidence. Jihua Sun (arXiv:2612.11040, 2026) proved the case $k=1$ and disproved the conjecture at every even index near the full Steklov boundary, that is, for $\\alpha$ close to $1$. The same paper gives partial information for odd $k \\ge 3$: it obtains sharp asymptotics for the minima near the full Steklov boundary, and odd-index minimizers there approach a configuration with $k+1$ equally spaced gaps, which is consistent with the conjecture. These asymptotic results do not establish that $\\mathcal{I}_\\alpha^{k+1}$ is the exact minimizer for all $0 \\lt \\alpha \\lt 1$. That global optimality statement for odd $k \\ge 3$ is the part that remains open.",
+  "references": [
+    "https://arxiv.org/abs/2509.15975",
+    "https://arxiv.org/abs/2612.11040"
+  ],
+  "fields": [
+    "PDEs",
+    "Differential Geometry",
+    "Calculus of Variations"
+  ],
+  "authors": [
+    "Chiu-Yen Kao",
+    "Braxton Osting",
+    "Chee Han Tan",
+    "Robert Viator"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

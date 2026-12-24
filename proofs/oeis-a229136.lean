@@ -1,19 +1,18 @@
 import OMAStatements.S_oeis_a229136
-import Mathlib
+-- Source: https://oeis.org/A229136
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/572e11ebc6349f1d0ab3fb223f0230b1ab861326/proofs/oeis-a229136.lean
+-- The four residue counts follow the same transition. Strong induction
+-- uses its scalar recurrence once the first three values are checked.
 open OMA.S_oeis_a229136
 
-theorem a229_count_eq_sum (n : ℕ) (r : ZMod 4) :
+theorem e (n : ℕ) (r : ZMod 4) :
     count n r = ∑ y : Fin n → Fin 4, if ∑ i, digitSquare (y i) = r then 1 else 0 := by
   unfold count solutions
   rw [Fintype.card_subtype, Finset.card_filter]
 
-theorem a229_count_zero (r : ZMod 4) : count 0 r = if r = 0 then 1 else 0 := by
-  rw [a229_count_eq_sum]
-  simp [eq_comm]
-
-theorem a229_count_succ (n : ℕ) (r : ZMod 4) :
+theorem c (n : ℕ) (r : ZMod 4) :
     count (n + 1) r = 2 * count n r + 2 * count n (r - 1) := by
-  simp only [a229_count_eq_sum]
+  simp only [e]
   rw [← (Fin.consEquiv fun _ : Fin (n + 1) => Fin 4).sum_comp]
   simp only [Fin.consEquiv_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
   rw [Fintype.sum_prod_type]
@@ -23,29 +22,24 @@ theorem a229_count_succ (n : ℕ) (r : ZMod 4) :
   simp only [add_comm (1 : ZMod 4), ← eq_sub_iff_add_eq]
   ring
 
-theorem a229_rec4 (n : ℕ) (r : ZMod 4) :
+theorem d (n : ℕ) (r : ZMod 4) :
     (count (n + 4) r : ℤ) = 8 * count (n + 3) r - 24 * count (n + 2) r + 32 * count (n + 1) r := by
-  simp only [a229_count_succ]
+  simp only [c]
   push_cast
   have e : ∀ s : ZMod 4, s - 1 - 1 - 1 - 1 = s := by decide
   simp only [e]
   ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a229136.main := by
-  have P : ∀ n, (a (n + 1) : ℤ) = b (n + 1) * 2 ^ n ∧ (a (n + 2) : ℤ) = b (n + 2) * 2 ^ (n + 1)
-      ∧ (a (n + 3) : ℤ) = b (n + 3) * 2 ^ (n + 2) := by
-    intro n
-    induction n with
-    | zero =>
-      simp only [a, a229_count_succ, a229_count_zero]
-      refine ⟨?_, ?_, ?_⟩ <;> simp [b] <;> decide
-    | succ k ih =>
-      obtain ⟨i1, i2, i3⟩ := ih
-      refine ⟨i2, i3, ?_⟩
-      unfold a at i1 i2 i3 ⊢
-      change (count (k + 4) 1 : ℤ) = b (k + 4) * 2 ^ (k + 3)
-      rw [a229_rec4 k 1, i1, i2, i3, b]
-      ring
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  simpa using (P m).1
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro hn
+    by_cases h : n < 4
+    · interval_cases n <;> decide +kernel
+    obtain ⟨m,rfl⟩ : ∃ m, n=m+4 := ⟨n-4,by omega⟩
+    unfold a at *
+    rw [d m,ih (m+3) (by omega) (by omega),ih (m+2) (by omega) (by omega),
+      ih (m+1) (by omega) (by omega),b]
+    simp
+    ring

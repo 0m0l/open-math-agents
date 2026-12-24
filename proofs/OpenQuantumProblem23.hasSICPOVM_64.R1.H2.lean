@@ -30,13 +30,13 @@ def D (d : ℕ) (p : ℤ × ℤ) : Matrix (Fin d) (Fin d) ℂ :=
 def ov (d : ℕ) (A : Matrix (Fin d) (Fin d) ℂ) (p : ℤ × ℤ) : ℂ :=
   (A * (D d p)ᴴ).trace
 
-def IsZeroLabel (d : ℕ) (p : ℤ × ℤ) : Prop :=
+def q0 (d : ℕ) (p : ℤ × ℤ) : Prop :=
   (d : ℤ) ∣ p.1 ∧ (d : ℤ) ∣ p.2
 
-instance (d : ℕ) : DecidablePred (IsZeroLabel d) :=
+instance (d : ℕ) : DecidablePred (q0 d) :=
   fun p => inferInstanceAs (Decidable ((d : ℤ) ∣ p.1 ∧ (d : ℤ) ∣ p.2))
 
-def rsicConst (d r : ℕ) : ℝ :=
+def q6 (d r : ℕ) : ℝ :=
   ((r : ℝ) * ((d : ℝ) - r)) / ((d : ℝ) ^ 2 - 1)
 
 end SICLean
@@ -54,14 +54,14 @@ namespace SICLean
 structure IsGhost (d r : ℕ) (G : Matrix (Fin d) (Fin d) ℂ) : Prop where
   idem : G * G = G
   trace_eq : G.trace = r
-  ov_mul_ov_neg : ∀ p : ℤ × ℤ, ¬ IsZeroLabel d p →
-    ov d G p * ov d G (-p) = (rsicConst d r : ℂ)
+  ov_mul_ov_neg : ∀ p : ℤ × ℤ, ¬ q0 d p →
+    ov d G p * ov d G (-p) = (q6 d r : ℂ)
 
-def UnimodularFlip (d r : ℕ) (G : Matrix (Fin d) (Fin d) ℂ) (σ : ℂ →+* ℂ) : Prop :=
-  ∀ p : ℤ × ℤ, ¬ IsZeroLabel d p → Complex.normSq (σ (ov d G p)) = rsicConst d r
+def q35 (d r : ℕ) (G : Matrix (Fin d) (Fin d) ℂ) (σ : ℂ →+* ℂ) : Prop :=
+  ∀ p : ℤ × ℤ, ¬ q0 d p → Complex.normSq (σ (ov d G p)) = q6 d r
 
-def GhostGaloisInput (d r : ℕ) : Prop :=
-  ∃ G : Matrix (Fin d) (Fin d) ℂ, IsGhost d r G ∧ ∃ σ : ℂ →+* ℂ, UnimodularFlip d r G σ
+def q63 (d r : ℕ) : Prop :=
+  ∃ G : Matrix (Fin d) (Fin d) ℂ, IsGhost d r G ∧ ∃ σ : ℂ →+* ℂ, q35 d r G σ
 
 end SICLean
 end
@@ -77,23 +77,23 @@ namespace SICLean
 
 variable {d : ℕ}
 
-theorem omega_eq_xi_sq (d : ℕ) : omega d = xi d ^ 2 := by
+theorem q36 (d : ℕ) : omega d = xi d ^ 2 := by
   simp only [omega, xi, pow_two, neg_mul_neg]
   rw [← Complex.exp_add]
   congr 1
   ring
 
-theorem xi_ne_zero (d : ℕ) : xi d ≠ 0 :=
+theorem q3 (d : ℕ) : xi d ≠ 0 :=
   neg_ne_zero.mpr (Complex.exp_ne_zero _)
 
-theorem fin_ext_of_label [NeZero d] {i j : Fin d}
+theorem q9 [NeZero d] {i j : Fin d}
     (h : ((i : ℕ) : ZMod d) = ((j : ℕ) : ZMod d)) : i = j := by
   have hv : (ZMod.val ((i : ℕ) : ZMod d)) = (ZMod.val ((j : ℕ) : ZMod d)) := by
     rw [h]
   rw [ZMod.val_cast_of_lt i.isLt, ZMod.val_cast_of_lt j.isLt] at hv
   exact Fin.val_injective hv
 
-theorem exists_sub_of_label {d : ℕ} {i j : ℕ} {a : ℤ}
+theorem q29 {d : ℕ} {i j : ℕ} {a : ℤ}
     (h : ((i : ℕ) : ZMod d) = ((j : ℕ) : ZMod d) + (a : ZMod d)) :
     ∃ t : ℤ, (i : ℤ) = (j : ℤ) + a + (d : ℤ) * t := by
   have h' : (((i : ℤ) - (j : ℤ) - a : ℤ) : ZMod d) = 0 := by
@@ -103,30 +103,30 @@ theorem exists_sub_of_label {d : ℕ} {i j : ℕ} {a : ℤ}
   obtain ⟨t, ht⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h'
   exact ⟨t, by linear_combination ht⟩
 
-theorem omega_pow_d_of_ne_zero (d : ℕ) (hd : d ≠ 0) : omega d ^ (d : ℕ) = 1 := by
+theorem q15 (d : ℕ) (hd : d ≠ 0) : omega d ^ (d : ℕ) = 1 := by
   have hd' : (d : ℂ) ≠ 0 := by exact_mod_cast hd
   simp only [omega]
   rw [← Complex.exp_nat_mul, mul_comm, div_mul_cancel₀ _ hd']
   exact Complex.exp_two_pi_mul_I
 
-theorem xi_zpow_two_mul_d (d : ℕ) : xi d ^ ((2 * d : ℕ) : ℤ) = 1 := by
+theorem q41 (d : ℕ) : xi d ^ ((2 * d : ℕ) : ℤ) = 1 := by
   by_cases hd : d = 0
   · simp [hd]
-  · rw [zpow_natCast, pow_mul, ← omega_eq_xi_sq]
-    exact omega_pow_d_of_ne_zero d hd
+  · rw [zpow_natCast, pow_mul, ← q36]
+    exact q15 d hd
 
-theorem omega_zpow (d : ℕ) (z : ℤ) : omega d ^ z = xi d ^ (2 * z) := by
-  rw [omega_eq_xi_sq]
+theorem q10 (d : ℕ) (z : ℤ) : omega d ^ z = xi d ^ (2 * z) := by
+  rw [q36]
   exact (zpow_mul (xi d) 2 z).symm
 
-theorem xi_zpow_eq_of_dvd {d : ℕ} {e e' : ℤ} (h : ((2 * d : ℕ) : ℤ) ∣ (e - e')) :
+theorem q16 {d : ℕ} {e e' : ℤ} (h : ((2 * d : ℕ) : ℤ) ∣ (e - e')) :
     xi d ^ e = xi d ^ e' := by
   obtain ⟨n, hn⟩ := h
   have he : e = e' + ((2 * d : ℕ) : ℤ) * n := by linear_combination hn
-  rw [he, zpow_add₀ (xi_ne_zero d), _root_.zpow_mul, xi_zpow_two_mul_d, _root_.one_zpow,
+  rw [he, zpow_add₀ (q3 d), _root_.zpow_mul, q41, _root_.one_zpow,
     mul_one]
 
-theorem star_xi (d : ℕ) : star (xi d) = (xi d)⁻¹ := by
+theorem q97 (d : ℕ) : star (xi d) = (xi d)⁻¹ := by
   have hc : (starRingEnd ℂ) (Real.pi * Complex.I / (d : ℂ)) =
       -(Real.pi * Complex.I / (d : ℂ)) := by
     have hd : (starRingEnd ℂ) ((d : ℕ) : ℂ) = ((d : ℕ) : ℂ) := by simp
@@ -139,32 +139,32 @@ theorem star_xi (d : ℕ) : star (xi d) = (xi d)⁻¹ := by
     simp only [xi, ← neg_inv, ← Complex.exp_neg]
   rw [hL, hR]
 
-theorem star_omega (d : ℕ) : star (omega d) = (omega d)⁻¹ := by
-  rw [omega_eq_xi_sq, star_pow, star_xi, ← inv_pow]
+theorem q95 (d : ℕ) : star (omega d) = (omega d)⁻¹ := by
+  rw [q36, star_pow, q97, ← inv_pow]
 
-def finIdx (d : ℕ) [NeZero d] (r : ZMod d) : Fin d :=
+def q19 (d : ℕ) [NeZero d] (r : ZMod d) : Fin d :=
   ⟨ZMod.val r, ZMod.val_lt r⟩
 
-theorem label_finIdx (d : ℕ) [NeZero d] (r : ZMod d) : ((finIdx d r : ℕ) : ZMod d) = r := by
-  have h1 : (finIdx d r : ℕ) < d := ZMod.val_lt r
+theorem q14 (d : ℕ) [NeZero d] (r : ZMod d) : ((q19 d r : ℕ) : ZMod d) = r := by
+  have h1 : (q19 d r : ℕ) < d := ZMod.val_lt r
   refine ZMod.val_injective d ?_
   rw [ZMod.val_cast_of_lt h1]
   rfl
 
-theorem sum_label_single (d : ℕ) [NeZero d] (F : Fin d → ℂ) (r : ZMod d) :
-    ∑ k : Fin d, (if ((k : ℕ) : ZMod d) = r then F k else 0) = F (finIdx d r) := by
+theorem q44 (d : ℕ) [NeZero d] (F : Fin d → ℂ) (r : ZMod d) :
+    ∑ k : Fin d, (if ((k : ℕ) : ZMod d) = r then F k else 0) = F (q19 d r) := by
   have h : ∑ k : Fin d, (if ((k : ℕ) : ZMod d) = r then F k else 0)
-      = (if ((finIdx d r : ℕ) : ZMod d) = r then F (finIdx d r) else 0) :=
+      = (if ((q19 d r : ℕ) : ZMod d) = r then F (q19 d r) else 0) :=
     Fintype.sum_eq_single
       (f := fun k : Fin d => if ((k : ℕ) : ZMod d) = r then F k else 0)
-      (finIdx d r) (by
+      (q19 d r) (by
         intro k hk
         rw [if_neg]
         intro hcon
-        exact hk (fin_ext_of_label (hcon.trans (label_finIdx d r).symm)))
-  rwa [if_pos (label_finIdx d r)] at h
+        exact hk (q9 (hcon.trans (q14 d r).symm)))
+  rwa [if_pos (q14 d r)] at h
 
-theorem D_zero : D d (0, 0) = 1 := by
+theorem q98 : D d (0, 0) = 1 := by
   ext i j
   by_cases hd : d = 0
   · exact absurd i.isLt (by omega)
@@ -175,12 +175,12 @@ theorem D_zero : D d (0, 0) = 1 := by
     simp
   rw [hD, Matrix.one_apply]
   by_cases h : ((i : ℕ) : ZMod d) = ((j : ℕ) : ZMod d)
-  · simp [fin_ext_of_label h]
+  · simp [q9 h]
   · rw [if_neg h, if_neg]
     intro hij
     exact h (by rw [hij])
 
-theorem star_zpow (x : ℂ) (z : ℤ) : star (x ^ z) = (star x) ^ z := by
+theorem q85 (x : ℂ) (z : ℤ) : star (x ^ z) = (star x) ^ z := by
   cases z with
   | ofNat n =>
       show star (x ^ ((n : ℕ) : ℤ)) = (star x) ^ ((n : ℕ) : ℤ)
@@ -189,7 +189,7 @@ theorem star_zpow (x : ℂ) (z : ℤ) : star (x ^ z) = (star x) ^ z := by
       rw [zpow_negSucc, Complex.star_def, Complex.conj_inv, ← Complex.star_def, star_pow,
         ← zpow_negSucc]
 
-theorem conjTranspose_D (p : ℤ × ℤ) : (D d p)ᴴ = D d (-p) := by
+theorem q8 (p : ℤ × ℤ) : (D d p)ᴴ = D d (-p) := by
   ext i j
   by_cases hd : d = 0
   · exact absurd i.isLt (by omega)
@@ -202,18 +202,18 @@ theorem conjTranspose_D (p : ℤ × ℤ) : (D d p)ᴴ = D d (-p) := by
   by_cases h : ((j : ℕ) : ZMod d) = ((i : ℕ) : ZMod d) + (p.1 : ZMod d)
   · rw [if_pos h, if_pos (show ((i : ℕ) : ZMod d) = ((j : ℕ) : ZMod d) + (-(p.1) : ZMod d) by
       linear_combination -h)]
-    obtain ⟨t, ht⟩ := exists_sub_of_label h
-    rw [star_mul, star_zpow, star_zpow, star_omega, star_xi, _root_.inv_zpow, _root_.inv_zpow,
-      ← _root_.zpow_neg, ← _root_.zpow_neg, omega_zpow, omega_zpow,
-      ← zpow_add₀ (xi_ne_zero d), ← zpow_add₀ (xi_ne_zero d)]
-    refine xi_zpow_eq_of_dvd ⟨p.2 * t, ?_⟩
+    obtain ⟨t, ht⟩ := q29 h
+    rw [star_mul, q85, q85, q95, q97, _root_.inv_zpow, _root_.inv_zpow,
+      ← _root_.zpow_neg, ← _root_.zpow_neg, q10, q10,
+      ← zpow_add₀ (q3 d), ← zpow_add₀ (q3 d)]
+    refine q16 ⟨p.2 * t, ?_⟩
     push_cast
     linear_combination 2 * p.2 * ht
   · rw [if_neg h, star_zero, if_neg]
     intro hcon
     exact h (by linear_combination -hcon)
 
-theorem D_mul_D (p q : ℤ × ℤ) :
+theorem q88 (p q : ℤ × ℤ) :
     D d p * D d q = xi d ^ (p.2 * q.1 - p.1 * q.2) • D d (p + q) := by
   ext i j
   by_cases hd : d = 0
@@ -243,15 +243,15 @@ theorem D_mul_D (p q : ℤ × ℤ) :
             linear_combination h - hk), mul_assoc]
       · rw [if_neg hk, if_neg hk, mul_zero]
     rw [Finset.sum_congr rfl (fun k _ => key k),
-      sum_label_single d (fun k => xi d ^ (p.1 * p.2) * omega d ^ (p.2 * ((k : ℕ) : ℤ)) *
+      q44 d (fun k => xi d ^ (p.1 * p.2) * omega d ^ (p.2 * ((k : ℕ) : ℤ)) *
         (xi d ^ (q.1 * q.2) * omega d ^ (q.2 * ((j : ℕ) : ℤ))))
         (((j : ℕ) : ZMod d) + (q.1 : ZMod d))]
-    obtain ⟨t, ht⟩ := exists_sub_of_label (label_finIdx d (((j : ℕ) : ZMod d) + (q.1 : ZMod d)))
-    rw [omega_zpow, omega_zpow, omega_zpow]
+    obtain ⟨t, ht⟩ := q29 (q14 d (((j : ℕ) : ZMod d) + (q.1 : ZMod d)))
+    rw [q10, q10, q10]
     simp only [mul_assoc]
-    rw [← zpow_add₀ (xi_ne_zero d), ← zpow_add₀ (xi_ne_zero d), ← zpow_add₀ (xi_ne_zero d),
-      ← zpow_add₀ (xi_ne_zero d), ← zpow_add₀ (xi_ne_zero d)]
-    refine xi_zpow_eq_of_dvd ⟨p.2 * t, ?_⟩
+    rw [← zpow_add₀ (q3 d), ← zpow_add₀ (q3 d), ← zpow_add₀ (q3 d),
+      ← zpow_add₀ (q3 d), ← zpow_add₀ (q3 d)]
+    refine q16 ⟨p.2 * t, ?_⟩
     push_cast
     linear_combination 2 * p.2 * ht
   · rw [if_neg h, mul_zero]
@@ -263,13 +263,13 @@ theorem D_mul_D (p q : ℤ × ℤ) :
         exact h (by linear_combination hc + hk)), zero_mul]
     · rw [if_neg hk, mul_zero]
 
-theorem D_mul_conjTranspose_D (p : ℤ × ℤ) : D d p * (D d p)ᴴ = 1 := by
-  rw [conjTranspose_D, D_mul_D, show (-p).1 = -(p.1) from rfl, show (-p).2 = -(p.2) from rfl,
+theorem q48 (p : ℤ × ℤ) : D d p * (D d p)ᴴ = 1 := by
+  rw [q8, q88, show (-p).1 = -(p.1) from rfl, show (-p).2 = -(p.2) from rfl,
     show p.2 * (-(p.1)) - p.1 * (-(p.2)) = 0 from by ring,
     show p + -p = ((0 : ℤ), (0 : ℤ)) from (add_neg_cancel p).trans rfl,
-    zpow_zero, one_smul, D_zero]
+    zpow_zero, one_smul, q98]
 
-theorem D_add_smul (p v : ℤ × ℤ) :
+theorem q61 (p v : ℤ × ℤ) :
     D d (p + (d : ℤ) • v) =
       xi d ^ ((d : ℤ) * (p.1 * v.2 + v.1 * p.2) + (d : ℤ) ^ 2 * (v.1 * v.2)) • D d p := by
   by_cases hd : d = 0
@@ -285,14 +285,14 @@ theorem D_add_smul (p v : ℤ × ℤ) :
   simp only [ZMod.natCast_self, zero_mul, add_zero]
   by_cases h : ((i : ℕ) : ZMod d) = ((j : ℕ) : ZMod d) + (p.1 : ZMod d)
   · rw [if_pos h, if_pos h]
-    rw [omega_zpow, omega_zpow, ← zpow_add₀ (xi_ne_zero d), ← zpow_add₀ (xi_ne_zero d),
-      ← zpow_add₀ (xi_ne_zero d)]
-    refine xi_zpow_eq_of_dvd ⟨v.2 * ((j : ℕ) : ℤ), ?_⟩
+    rw [q10, q10, ← zpow_add₀ (q3 d), ← zpow_add₀ (q3 d),
+      ← zpow_add₀ (q3 d)]
+    refine q16 ⟨v.2 * ((j : ℕ) : ℤ), ?_⟩
     push_cast
     linear_combination (d : ℤ) * v.2 * ((j : ℕ) : ℤ)
   · rw [if_neg h, if_neg h, mul_zero]
 
-theorem omega_zpow_dvd (d : ℕ) {z : ℤ} (h : (d : ℤ) ∣ z) : omega d ^ z = 1 := by
+theorem q37 (d : ℕ) {z : ℤ} (h : (d : ℤ) ∣ z) : omega d ^ z = 1 := by
   by_cases hd : d = 0
   · subst hd
     have h1 : omega 0 = 1 := by
@@ -300,9 +300,9 @@ theorem omega_zpow_dvd (d : ℕ) {z : ℤ} (h : (d : ℤ) ∣ z) : omega d ^ z =
       simp
     rw [h1, _root_.one_zpow]
   · obtain ⟨c, hc⟩ := h
-    rw [hc, _root_.zpow_mul, zpow_natCast, omega_pow_d_of_ne_zero d hd, _root_.one_zpow]
+    rw [hc, _root_.zpow_mul, zpow_natCast, q15 d hd, _root_.one_zpow]
 
-theorem omega_exp (d : ℕ) (z : ℤ) :
+theorem q71 (d : ℕ) (z : ℤ) :
     omega d ^ z = Complex.exp (2 * Real.pi * Complex.I * (z : ℂ) / (d : ℂ)) := by
   cases z with
   | ofNat n =>
@@ -320,11 +320,11 @@ theorem omega_exp (d : ℕ) (z : ℤ) :
       push_cast
       ring
 
-theorem omega_ne_one_of_not_dvd [NeZero d] {a : ℤ} (ha : ¬ (d : ℤ) ∣ a) : omega d ^ a ≠ 1 := by
+theorem q43 [NeZero d] {a : ℤ} (ha : ¬ (d : ℤ) ∣ a) : omega d ^ a ≠ 1 := by
   intro h
   apply ha
   have h1 : Complex.exp (2 * Real.pi * Complex.I * (a : ℂ) / (d : ℂ)) = 1 := by
-    rw [← omega_exp d a, h]
+    rw [← q71 d a, h]
   obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp h1
   have hd0 : (d : ℂ) ≠ 0 := by exact_mod_cast (NeZero.ne d)
   have h2c : (2 : ℂ) ≠ 0 := by norm_num
@@ -342,9 +342,9 @@ theorem omega_ne_one_of_not_dvd [NeZero d] {a : ℤ} (ha : ¬ (d : ℤ) ∣ a) :
     linear_combination this
   exact ⟨k, (Int.cast_injective h4).trans (mul_comm _ _)⟩
 
-theorem sum_omega_pow_eq_zero [NeZero d] {a : ℤ} (ha : ¬ (d : ℤ) ∣ a) :
+theorem q25 [NeZero d] {a : ℤ} (ha : ¬ (d : ℤ) ∣ a) :
     ∑ i : Fin d, omega d ^ (a * ((i : ℕ) : ℤ)) = 0 := by
-  have h1 : omega d ^ a ≠ 1 := omega_ne_one_of_not_dvd ha
+  have h1 : omega d ^ a ≠ 1 := q43 ha
   rw [Fin.sum_univ_eq_sum_range (fun k => omega d ^ (a * ((k : ℕ) : ℤ))) d]
   have hterm : ∀ i ∈ Finset.range d, omega d ^ (a * ((i : ℕ) : ℤ)) = (omega d ^ a) ^ i := by
     intro i _
@@ -352,11 +352,11 @@ theorem sum_omega_pow_eq_zero [NeZero d] {a : ℤ} (ha : ¬ (d : ℤ) ∣ a) :
   have h5 : (omega d ^ a) ^ (d : ℕ) = omega d ^ (a * ((d : ℕ) : ℤ)) := by
     rw [← zpow_natCast, ← _root_.zpow_mul]
   rw [Finset.sum_congr rfl (fun i hi => hterm i hi), geom_sum_eq h1, h5, mul_comm,
-    omega_zpow_dvd d ⟨a, rfl⟩]
+    q37 d ⟨a, rfl⟩]
   ring
 
-theorem trace_D [NeZero d] (p : ℤ × ℤ) :
-    (D d p).trace = if IsZeroLabel d p then (d : ℂ) * xi d ^ (p.1 * p.2) else 0 := by
+theorem q89 [NeZero d] (p : ℤ × ℤ) :
+    (D d p).trace = if q0 d p then (d : ℂ) * xi d ^ (p.1 * p.2) else 0 := by
   have htr : (D d p).trace = ∑ i, (D d p) i i := by
     show ∑ i, Matrix.diag (D d p) i = ∑ i, (D d p) i i
     rw [Finset.sum_congr rfl (fun i _ => Matrix.diag_apply (D d p) i)]
@@ -375,7 +375,7 @@ theorem trace_D [NeZero d] (p : ℤ × ℤ) :
       obtain ⟨c, hc⟩ := h2
       have homega : ∀ i : Fin d, omega d ^ (p.2 * ((i : ℕ) : ℤ)) = 1 := by
         intro i
-        exact omega_zpow_dvd d ⟨c * (i : ℕ), by
+        exact q37 d ⟨c * (i : ℕ), by
           push_cast
           linear_combination ((i : ℕ) : ℤ) * hc⟩
       simp_rw [homega, mul_one]
@@ -383,7 +383,7 @@ theorem trace_D [NeZero d] (p : ℤ × ℤ) :
     · have hmc : ∀ i : Fin d, xi d ^ (p.1 * p.2) * omega d ^ (p.2 * ((i : ℕ) : ℤ))
           = omega d ^ (p.2 * ((i : ℕ) : ℤ)) * xi d ^ (p.1 * p.2) := fun _ => mul_comm _ _
       rw [if_neg (fun hc => h2 hc.2), Finset.sum_congr rfl (fun i _ => hmc i),
-        ← Finset.sum_mul, sum_omega_pow_eq_zero h2, zero_mul]
+        ← Finset.sum_mul, q25 h2, zero_mul]
   · have hp1 : ¬ (((p.1 : ℤ) : ZMod d) = 0) := fun hc => h1 ((ZMod.intCast_zmod_eq_zero_iff_dvd p.1 d).mp hc)
     have entry : ∀ i : Fin d, (D d p) i i = 0 := by
       intro i
@@ -394,11 +394,11 @@ theorem trace_D [NeZero d] (p : ℤ × ℤ) :
       exact hp1 (show ((p.1 : ℤ) : ZMod d) = (0 : ZMod d) from by linear_combination -h)
     rw [Finset.sum_congr rfl (fun i _ => entry i), Finset.sum_const_zero, if_neg (fun hc => h1 hc.1)]
 
-theorem omega_ne_zero (d : ℕ) : omega d ≠ 0 := by
+theorem q79 (d : ℕ) : omega d ≠ 0 := by
   show Complex.exp _ ≠ 0
   exact Complex.exp_ne_zero _
 
-theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
+theorem q45 [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
     A = (d : ℂ)⁻¹ • ∑ p : Fin d × Fin d,
       ov d A (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ)) • D d (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ)) := by
   ext i j
@@ -417,18 +417,18 @@ theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
   have hov : ∀ a b : Fin d, ov d A (((a : ℕ) : ℤ), ((b : ℕ) : ℤ))
       = xi d ^ (((a : ℕ) : ℤ) * ((b : ℕ) : ℤ))
         * ∑ s : Fin d, omega d ^ (-((b : ℕ) : ℤ) * ((s : ℕ) : ℤ))
-          * A s (finIdx d (((s : ℕ) : ZMod d) + (-((a : ℕ) : ℤ) : ZMod d))) := by
+          * A s (q19 d (((s : ℕ) : ZMod d) + (-((a : ℕ) : ℤ) : ZMod d))) := by
     intro a b
     have hDt : (D d (((a : ℕ) : ℤ), ((b : ℕ) : ℤ)))ᴴ
         = D d (-((a : ℕ) : ℤ), -((b : ℕ) : ℤ)) := by
-      rw [conjTranspose_D, show (-(((a : ℕ) : ℤ), ((b : ℕ) : ℤ)))
+      rw [q8, show (-(((a : ℕ) : ℤ), ((b : ℕ) : ℤ)))
         = (-((a : ℕ) : ℤ), -((b : ℕ) : ℤ)) from rfl]
     show (A * (D d (((a : ℕ) : ℤ), ((b : ℕ) : ℤ)))ᴴ).trace = _
     rw [hDt]
     have h1 : ∀ s : Fin d, Matrix.diag (A * D d (-((a : ℕ) : ℤ), -((b : ℕ) : ℤ))) s
         = xi d ^ (((a : ℕ) : ℤ) * ((b : ℕ) : ℤ))
           * (omega d ^ (-((b : ℕ) : ℤ) * ((s : ℕ) : ℤ))
-            * A s (finIdx d (((s : ℕ) : ZMod d) + (-((a : ℕ) : ℤ) : ZMod d)))) := by
+            * A s (q19 d (((s : ℕ) : ZMod d) + (-((a : ℕ) : ℤ) : ZMod d)))) := by
       intro s
       rw [Matrix.diag_apply, Matrix.mul_apply]
       have hD : ∀ k : Fin d, (D d (-((a : ℕ) : ℤ), -((b : ℕ) : ℤ))) k s
@@ -457,13 +457,13 @@ theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
           ring
       rw [Finset.sum_congr rfl (fun k _ => hpull k), ← Finset.mul_sum,
         Finset.sum_congr rfl (fun k _ => by rw [mul_ite, mul_zero]),
-        sum_label_single d (fun k => omega d ^ (-((b : ℕ) : ℤ) * ((s : ℕ) : ℤ)) * A s k)
+        q44 d (fun k => omega d ^ (-((b : ℕ) : ℤ) * ((s : ℕ) : ℤ)) * A s k)
           (((s : ℕ) : ZMod d) + (-((a : ℕ) : ℤ) : ZMod d))]
     show (∑ s, Matrix.diag (A * D d (-((a : ℕ) : ℤ), -((b : ℕ) : ℤ))) s) = _
     rw [Finset.sum_congr rfl (fun s _ => h1 s), ← Finset.mul_sum]
 
-  set r : Fin d := finIdx d (((i : ℕ) : ZMod d) - ((j : ℕ) : ZMod d)) with hrdef
-  have hr : ((r : ℕ) : ZMod d) = ((i : ℕ) : ZMod d) - ((j : ℕ) : ZMod d) := label_finIdx d _
+  set r : Fin d := q19 d (((i : ℕ) : ZMod d) - ((j : ℕ) : ZMod d)) with hrdef
+  have hr : ((r : ℕ) : ZMod d) = ((i : ℕ) : ZMod d) - ((j : ℕ) : ZMod d) := q14 d _
   have hsum : ∑ p : Fin d × Fin d,
       ov d A (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ))
         * (D d (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ))) i j = (d : ℂ) * A i j := by
@@ -477,7 +477,7 @@ theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
       intro y _
       rw [hDxy x y, if_neg (show ¬(((i : ℕ) : ZMod d) = ((j : ℕ) : ZMod d) + ((x : ℕ) : ZMod d)) by
         intro hcon
-        exact hx (fin_ext_of_label (show ((x : ℕ) : ZMod d) = ((r : ℕ) : ZMod d) by
+        exact hx (q9 (show ((x : ℕ) : ZMod d) = ((r : ℕ) : ZMod d) by
           rw [hr]
           linear_combination -hcon))), mul_zero]
     rw [Fintype.sum_eq_single r hzero,
@@ -491,42 +491,42 @@ theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
               * omega d ^ (((y : ℕ) : ℤ) * ((j : ℕ) : ℤ))))
         = omega d ^ ((((j : ℕ) : ℤ) - ((s : ℕ) : ℤ) + ((r : ℕ) : ℤ)) * ((y : ℕ) : ℤ)) := by
       intro y s
-      rw [omega_zpow, omega_zpow, omega_zpow,
-        ← zpow_add₀ (xi_ne_zero d), ← zpow_add₀ (xi_ne_zero d), ← zpow_add₀ (xi_ne_zero d)]
-      refine xi_zpow_eq_of_dvd (⟨0, ?_⟩ : ((2 * d : ℕ) : ℤ) ∣ _)
+      rw [q10, q10, q10,
+        ← zpow_add₀ (q3 d), ← zpow_add₀ (q3 d), ← zpow_add₀ (q3 d)]
+      refine q16 (⟨0, ?_⟩ : ((2 * d : ℕ) : ℤ) ∣ _)
       push_cast
       ring
     have htaux : ∀ y s : Fin d,
         (xi d ^ (((r : ℕ) : ℤ) * ((y : ℕ) : ℤ))
             * (omega d ^ (-((y : ℕ) : ℤ) * ((s : ℕ) : ℤ))
-              * A s (finIdx d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)))))
+              * A s (q19 d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)))))
           * (xi d ^ (((r : ℕ) : ℤ) * ((y : ℕ) : ℤ))
             * omega d ^ (((y : ℕ) : ℤ) * ((j : ℕ) : ℤ)))
         = omega d ^ ((((j : ℕ) : ℤ) - ((s : ℕ) : ℤ) + ((r : ℕ) : ℤ)) * ((y : ℕ) : ℤ))
-          * A s (finIdx d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))) := by
+          * A s (q19 d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))) := by
       intro y s
       rw [mul_assoc,
         mul_right_comm (omega d ^ (-((y : ℕ) : ℤ) * ((s : ℕ) : ℤ)))
-          (A s (finIdx d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))))
+          (A s (q19 d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))))
           (xi d ^ (((r : ℕ) : ℤ) * ((y : ℕ) : ℤ))
             * omega d ^ (((y : ℕ) : ℤ) * ((j : ℕ) : ℤ))),
         ← mul_assoc, hph y s]
     have hterm : ∀ y : Fin d,
         (xi d ^ (((r : ℕ) : ℤ) * ((y : ℕ) : ℤ))
             * ∑ s' : Fin d, omega d ^ (-((y : ℕ) : ℤ) * ((s' : ℕ) : ℤ))
-              * A s' (finIdx d (((s' : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))))
+              * A s' (q19 d (((s' : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))))
           * (xi d ^ (((r : ℕ) : ℤ) * ((y : ℕ) : ℤ))
             * omega d ^ (((y : ℕ) : ℤ) * ((j : ℕ) : ℤ)))
         = ∑ s : Fin d, omega d ^ ((((j : ℕ) : ℤ) - ((s : ℕ) : ℤ) + ((r : ℕ) : ℤ)) * ((y : ℕ) : ℤ))
-            * A s (finIdx d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))) := by
+            * A s (q19 d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))) := by
       intro y
       rw [Finset.mul_sum, Finset.sum_mul, Finset.sum_congr rfl (fun s _ => htaux y s)]
     rw [Finset.sum_congr rfl (fun y _ => hterm y), Finset.sum_comm]
     have hpull2 : ∀ s : Fin d,
         ∑ y : Fin d, omega d ^ ((((j : ℕ) : ℤ) - ((s : ℕ) : ℤ) + ((r : ℕ) : ℤ)) * ((y : ℕ) : ℤ))
-            * A s (finIdx d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)))
+            * A s (q19 d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)))
         = (∑ y : Fin d, omega d ^ ((((j : ℕ) : ℤ) - ((s : ℕ) : ℤ) + ((r : ℕ) : ℤ)) * ((y : ℕ) : ℤ)))
-          * A s (finIdx d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))) :=
+          * A s (q19 d (((s : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d))) :=
       fun s => (Finset.sum_mul _ _ _).symm
     rw [Finset.sum_congr rfl (fun s _ => hpull2 s)]
 
@@ -541,7 +541,7 @@ theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
           push_cast
           rw [hr]
           ring
-        rw [Finset.sum_congr rfl (fun y _ => omega_zpow_dvd d
+        rw [Finset.sum_congr rfl (fun y _ => q37 d
           (dvd_mul_of_dvd_left hdvd _))]
         simp
       · have hnd : ¬((d : ℤ) ∣ (((j : ℕ) : ℤ) - ((s : ℕ) : ℤ) + ((r : ℕ) : ℤ))) := by
@@ -549,16 +549,16 @@ theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
           have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mpr hc
           push_cast at h0
           rw [hr] at h0
-          exact hs (fin_ext_of_label (show ((s : ℕ) : ZMod d) = ((i : ℕ) : ZMod d) by
+          exact hs (q9 (show ((s : ℕ) : ZMod d) = ((i : ℕ) : ZMod d) by
             linear_combination -h0))
-        rw [sum_omega_pow_eq_zero hnd, if_neg hs]
+        rw [q25 hnd, if_neg hs]
     rw [Finset.sum_congr rfl (fun s _ => by rw [hinner s, ite_mul, zero_mul])]
     rw [Fintype.sum_eq_single i (fun s hs => by rw [if_neg hs]),
       if_pos rfl]
-    have hkj : finIdx d (((i : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)) = j :=
-      fin_ext_of_label (show ((j : ℕ) : ZMod d)
-          = ((finIdx d (((i : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)) : ℕ) : ZMod d) from by
-        rw [label_finIdx]
+    have hkj : q19 d (((i : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)) = j :=
+      q9 (show ((j : ℕ) : ZMod d)
+          = ((q19 d (((i : ℕ) : ZMod d) + (-((r : ℕ) : ℤ) : ZMod d)) : ℕ) : ZMod d) from by
+        rw [q14]
         push_cast
         linear_combination hr).symm
     rw [hkj]
@@ -566,7 +566,7 @@ theorem eq_sum_ov_smul_D [NeZero d] (A : Matrix (Fin d) (Fin d) ℂ) :
   simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul]
   rw [hsum, inv_mul_cancel_left₀ (by exact_mod_cast (NeZero.ne d) : (d : ℂ) ≠ 0)]
 
-theorem exists_map_D [NeZero d] (σ : ℂ →+* ℂ) :
+theorem q86 [NeZero d] (σ : ℂ →+* ℂ) :
     ∃ k : ℤ, IsCoprime k (d : ℤ) ∧ ∀ p : ℤ × ℤ, (D d p).map σ = D d (p.1, k * p.2) := by
   have h2d : (2 * d : ℕ) ≠ 0 := fun h => NeZero.ne d (by simpa using h)
   have hprim : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / ((2 * d : ℕ) : ℂ))) (2 * d) :=
@@ -644,7 +644,7 @@ open Matrix
 
 namespace SICLean
 
-private theorem galois_xi_normSq (d : ℕ) (n : ℤ) :
+private theorem q64 (d : ℕ) (n : ℤ) :
     Complex.normSq (xi d ^ n) = 1 := by
   rw [Complex.normSq_eq_norm_sq, norm_zpow]
   have h : ‖xi d‖ = 1 := by
@@ -652,41 +652,41 @@ private theorem galois_xi_normSq (d : ℕ) (n : ℤ) :
   rw [h]
   simp
 
-theorem map_rsicConst (d r : ℕ) (σ : ℂ →+* ℂ) :
-    σ (rsicConst d r : ℂ) = (rsicConst d r : ℂ) := by
-  simp [rsicConst, map_div₀]
+theorem q80 (d r : ℕ) (σ : ℂ →+* ℂ) :
+    σ (q6 d r : ℂ) = (q6 d r : ℂ) := by
+  simp [q6, map_div₀]
 
-theorem rsicConst_pos {d r : ℕ} (hd : 2 ≤ d) (hr : 1 ≤ r) (hrd : r < d) :
-    0 < rsicConst d r := by
+theorem q81 {d r : ℕ} (hd : 2 ≤ d) (hr : 1 ≤ r) (hrd : r < d) :
+    0 < q6 d r := by
   have hd' : (1 : ℝ) < d := by exact_mod_cast (show 1 < d by omega)
   have hr' : (0 : ℝ) < r := by exact_mod_cast (show 0 < r by omega)
   have hrd' : (r : ℝ) < d := by exact_mod_cast hrd
-  unfold rsicConst
+  unfold q6
   exact div_pos (mul_pos hr' (sub_pos.mpr hrd')) (by nlinarith)
 
-private theorem galois_ov_adj {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ)
+private theorem q82 {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ)
     (p : ℤ × ℤ) : ov d Aᴴ p = star (ov d A (-p)) := by
   simp only [ov, ← trace_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose]
-  rw [conjTranspose_D, trace_mul_comm]
+  rw [q8, trace_mul_comm]
 
-theorem map_ov_of_map_D {d : ℕ} (σ : ℂ →+* ℂ) (k : ℤ)
+theorem q72 {d : ℕ} (σ : ℂ →+* ℂ) (k : ℤ)
     (hD : ∀ p : ℤ × ℤ, (D d p).map σ = D d (p.1, k * p.2))
     (A : Matrix (Fin d) (Fin d) ℂ) (p : ℤ × ℤ) :
     σ (ov d A p) = ov d (A.map σ) (p.1, k * p.2) := by
-  simp only [ov, conjTranspose_D, AddMonoidHom.map_trace, Matrix.map_mul]
+  simp only [ov, q8, AddMonoidHom.map_trace, Matrix.map_mul]
   rw [hD]
   congr 2
   simp
 
-private theorem galois_ov_phase {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ)
+private theorem q30 {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ)
     {p q : ℤ × ℤ} {z : ℂ} (h : D d q = z • D d p) :
     ov d A q = star z * ov d A p := by
   simp only [ov, h, conjTranspose_smul, Matrix.mul_smul, trace_smul, smul_eq_mul]
 
-private theorem galois_lift {d : ℕ} {k : ℤ} (hk : IsCoprime k (d : ℤ))
+private theorem q73 {d : ℕ} {k : ℤ} (hk : IsCoprime k (d : ℤ))
     (q : ℤ × ℤ) : ∃ p v : ℤ × ℤ,
       q = (p.1, k * p.2) + (d : ℤ) • v ∧
-      (IsZeroLabel d p → IsZeroLabel d q) := by
+      (q0 d p → q0 d q) := by
   obtain ⟨a, b, hab⟩ := hk
   refine ⟨(q.1, a * q.2), (0, b * q.2), ?_, ?_⟩
   · apply Prod.ext
@@ -705,66 +705,66 @@ private theorem galois_lift {d : ℕ} {k : ℤ} (hk : IsCoprime k (d : ℤ))
     rw [heq]
     exact dvd_add (dvd_mul_of_dvd_right h₂ k) (dvd_mul_right _ _)
 
-private theorem galois_eq_of_ov [NeZero d]
+private theorem q74 [NeZero d]
     {A B : Matrix (Fin d) (Fin d) ℂ}
     (h : ∀ p : Fin d × Fin d,
       ov d A (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ)) =
       ov d B (((p.1 : ℕ) : ℤ), ((p.2 : ℕ) : ℤ))) : A = B := by
-  rw [eq_sum_ov_smul_D A, eq_sum_ov_smul_D B]
+  rw [q45 A, q45 B]
   congr 1
   apply Finset.sum_congr rfl
   intro p _
   rw [h p]
 
-theorem map_fiducial_of_ghost_flip {d r : ℕ} (hd : 2 ≤ d) (hr : 1 ≤ r)
+theorem q34 {d r : ℕ} (hd : 2 ≤ d) (hr : 1 ≤ r)
     (hrd : r < d) {G : Matrix (Fin d) (Fin d) ℂ} (hG : IsGhost d r G)
-    {σ : ℂ →+* ℂ} (hσ : UnimodularFlip d r G σ) :
+    {σ : ℂ →+* ℂ} (hσ : q35 d r G σ) :
     (G.map σ).IsHermitian ∧
     G.map σ * G.map σ = G.map σ ∧
     (G.map σ).trace = r ∧
-    ∀ q : ℤ × ℤ, ¬ IsZeroLabel d q →
-      Complex.normSq (ov d (G.map σ) q) = rsicConst d r := by
+    ∀ q : ℤ × ℤ, ¬ q0 d q →
+      Complex.normSq (ov d (G.map σ) q) = q6 d r := by
   have : NeZero d := ⟨by omega⟩
-  obtain ⟨k, hk, hD⟩ := exists_map_D (d := d) σ
+  obtain ⟨k, hk, hD⟩ := q86 (d := d) σ
   let P := G.map σ
   have ht : P.trace = r := by
     change (G.map σ).trace = r
     rw [← AddMonoidHom.map_trace, hG.trace_eq, map_natCast]
   have hm (p : ℤ × ℤ) :
-      σ (ov d G p) = ov d P (p.1, k * p.2) := map_ov_of_map_D σ k hD G p
-  have hcpos := rsicConst_pos hd hr hrd
-  have hconj (p : ℤ × ℤ) (hp : ¬ IsZeroLabel d p) :
+      σ (ov d G p) = ov d P (p.1, k * p.2) := q72 σ k hD G p
+  have hcpos := q81 hd hr hrd
+  have hconj (p : ℤ × ℤ) (hp : ¬ q0 d p) :
       ov d P (-(p.1, k * p.2)) = star (ov d P (p.1, k * p.2)) := by
     have hnonzero : σ (ov d G p) ≠ 0 := by
       intro hz
       have hh := hσ p hp
       rw [hz, Complex.normSq_zero] at hh
       linarith
-    have hprod : σ (ov d G p) * σ (ov d G (-p)) = (rsicConst d r : ℂ) := by
-      rw [← map_mul, hG.ov_mul_ov_neg p hp, map_rsicConst]
-    have hnorm : σ (ov d G p) * star (σ (ov d G p)) = (rsicConst d r : ℂ) := by
+    have hprod : σ (ov d G p) * σ (ov d G (-p)) = (q6 d r : ℂ) := by
+      rw [← map_mul, hG.ov_mul_ov_neg p hp, q80]
+    have hnorm : σ (ov d G p) * star (σ (ov d G p)) = (q6 d r : ℂ) := by
       change σ (ov d G p) * starRingEnd ℂ (σ (ov d G p)) = _
       rw [Complex.mul_conj, hσ p hp]
     have hh := mul_left_cancel₀ hnonzero (hprod.trans hnorm.symm)
     rw [hm p, hm (-p)] at hh
     simpa using hh
-  have hmod (q : ℤ × ℤ) (hq : ¬ IsZeroLabel d q) :
-      Complex.normSq (ov d P q) = rsicConst d r := by
-    obtain ⟨p, v, hqeq, hpq⟩ := galois_lift hk q
-    have hp : ¬ IsZeroLabel d p := fun hp => hq (hpq hp)
+  have hmod (q : ℤ × ℤ) (hq : ¬ q0 d q) :
+      Complex.normSq (ov d P q) = q6 d r := by
+    obtain ⟨p, v, hqeq, hpq⟩ := q73 hk q
+    have hp : ¬ q0 d p := fun hp => hq (hpq hp)
     have hphase : D d q =
         xi d ^ ((d : ℤ) * (p.1 * v.2 + v.1 * (k * p.2)) +
           (d : ℤ) ^ 2 * (v.1 * v.2)) • D d (p.1, k * p.2) := by
-      rw [hqeq, D_add_smul]
-    rw [galois_ov_phase P hphase, Complex.normSq_mul, Complex.star_def, Complex.normSq_conj,
-      galois_xi_normSq, one_mul, ← hm p]
+      rw [hqeq, q61]
+    rw [q30 P hphase, Complex.normSq_mul, Complex.star_def, Complex.normSq_conj,
+      q64, one_mul, ← hm p]
     exact hσ p hp
   have hH : P.IsHermitian := by
-    apply galois_eq_of_ov
+    apply q74
     intro s
     let q : ℤ × ℤ := (((s.1 : ℕ) : ℤ), ((s.2 : ℕ) : ℤ))
     change ov d Pᴴ q = ov d P q
-    by_cases hq : IsZeroLabel d q
+    by_cases hq : q0 d q
     · have hqzero : q = (0, 0) := by
         have h₁ : (s.1 : ℤ) = 0 := by
           have hlt : (s.1 : ℤ) < d := by exact_mod_cast s.1.isLt
@@ -775,15 +775,15 @@ theorem map_fiducial_of_ghost_flip {d r : ℕ} (hd : 2 ≤ d) (hr : 1 ≤ r)
           have hnn : (0 : ℤ) ≤ s.2 := by positivity
           exact Int.eq_zero_of_dvd_of_nonneg_of_lt hnn hlt hq.2
         exact Prod.ext h₁ h₂
-      simp [hqzero, ov, D_zero, trace_conjTranspose, ht]
-    · obtain ⟨p, v, hqeq, hpq⟩ := galois_lift hk q
-      have hp : ¬ IsZeroLabel d p := fun hp => hq (hpq hp)
+      simp [hqzero, ov, q98, trace_conjTranspose, ht]
+    · obtain ⟨p, v, hqeq, hpq⟩ := q73 hk q
+      have hp : ¬ q0 d p := fun hp => hq (hpq hp)
       have hphase : D d q =
           xi d ^ ((d : ℤ) * (p.1 * v.2 + v.1 * (k * p.2)) +
             (d : ℤ) ^ 2 * (v.1 * v.2)) • D d (p.1, k * p.2) := by
-        rw [hqeq, D_add_smul]
-      rw [galois_ov_phase Pᴴ hphase, galois_ov_phase P hphase,
-        galois_ov_adj, hconj p hp, star_star]
+        rw [hqeq, q61]
+      rw [q30 Pᴴ hphase, q30 P hphase,
+        q82, hconj p hp, star_star]
   refine ⟨hH, ?_, ht, hmod⟩
   rw [← Matrix.map_mul, hG.idem]
 
@@ -832,7 +832,7 @@ def epsilon (M : ℕ) : ℝ :=
 
 def sqrtEpsilon (M : ℕ) : ℂ := (Real.sqrt (epsilon M) : ℂ)
 
-def denominator (M : ℕ) : ℂ := sqrtEpsilon M + (sqrtEpsilon M)⁻¹
+def q2 (M : ℕ) : ℂ := sqrtEpsilon M + (sqrtEpsilon M)⁻¹
 
 def convolutionScalar (M : ℕ) : ℂ := (Real.sqrt ((M : ℝ) - 3) : ℂ)
 
@@ -852,7 +852,7 @@ def theta (M : ℕ) (i j : ℤ) : ℂ :=
 
 def toWH (i j : ℤ) : ℤ × ℤ := (-j, i)
 
-def fromWH (p : ℤ × ℤ) : ℤ × ℤ := (p.2, -p.1)
+def q26 (p : ℤ × ℤ) : ℤ × ℤ := (p.2, -p.1)
 
 def convolution (M : ℕ) (F : Values M) (r s : ℤ) : ℂ :=
   (M : ℂ)⁻¹ * ∑ i : Fin M, ∑ j : Fin M,
@@ -863,11 +863,11 @@ def P (M : ℕ) (F : Values M) : Matrix (Fin M) (Fin M) ℂ :=
   (M : ℂ)⁻¹ • ∑ i : Fin M, ∑ j : Fin M,
     (theta M i j * valueAt F i j) • D M (toWH i j)
 
-def ghostProjector (M : ℕ) (F : Values M) : Matrix (Fin M) (Fin M) ℂ :=
-  (denominator M)⁻¹ • (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F)
+def q1 (M : ℕ) (F : Values M) : Matrix (Fin M) (Fin M) ℂ :=
+  (q2 M)⁻¹ • (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F)
 
-def coefficient (M : ℕ) (F : Values M) (i j : ℤ) : ℂ :=
-  -(theta M i j * valueAt F i j) / denominator M
+def q11 (M : ℕ) (F : Values M) (i j : ℤ) : ℂ :=
+  -(theta M i j * valueAt F i j) / q2 M
 
 end SICLean.L2a
 end
@@ -901,14 +901,14 @@ open Matrix
 
 namespace SICLean.L2a
 
-theorem epsilon_gt_one {M : ℕ} (hM : 4 ≤ M) : 1 < epsilon M := by
+theorem q24 {M : ℕ} (hM : 4 ≤ M) : 1 < epsilon M := by
   have hM4 : (4 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
   have hs := Real.sqrt_nonneg (((M : ℝ) - 1) ^ 2 - 4)
   unfold epsilon
   rw [one_lt_div (by norm_num : (0 : ℝ) < 2)]
   nlinarith
 
-theorem epsilon_quadratic {M : ℕ} (hM : 4 ≤ M) :
+theorem q22 {M : ℕ} (hM : 4 ≤ M) :
     epsilon M ^ 2 - ((M : ℝ) - 1) * epsilon M + 1 = 0 := by
   have hM4 : (4 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
   have hnng : (0 : ℝ) ≤ ((M : ℝ) - 1) ^ 2 - 4 := by nlinarith
@@ -917,15 +917,15 @@ theorem epsilon_quadratic {M : ℕ} (hM : 4 ≤ M) :
   field_simp
   nlinarith
 
-theorem sqrtEpsilon_ne_zero {M : ℕ} (hM : 4 ≤ M) : sqrtEpsilon M ≠ 0 := by
-  have h1 : (0 : ℝ) < epsilon M := lt_trans (by norm_num) (epsilon_gt_one hM)
+theorem q31 {M : ℕ} (hM : 4 ≤ M) : sqrtEpsilon M ≠ 0 := by
+  have h1 : (0 : ℝ) < epsilon M := lt_trans (by norm_num) (q24 hM)
   intro h
   apply absurd (Real.sqrt_eq_zero'.mp (Complex.ofReal_eq_zero.mp h))
   exact (not_le.mpr h1)
 
-theorem sqrtEpsilon_sub_inv {M : ℕ} (hM : 4 ≤ M) :
+theorem q54 {M : ℕ} (hM : 4 ≤ M) :
     sqrtEpsilon M - (sqrtEpsilon M)⁻¹ = convolutionScalar M := by
-  have hε : (1 : ℝ) < epsilon M := epsilon_gt_one hM
+  have hε : (1 : ℝ) < epsilon M := q24 hM
   have hε0 : (0 : ℝ) < epsilon M := by linarith
   have hw2 : Real.sqrt (epsilon M) ^ 2 = epsilon M := Real.sq_sqrt (le_of_lt hε0)
   have hw1 : (1 : ℝ) ≤ Real.sqrt (epsilon M) :=
@@ -934,7 +934,7 @@ theorem sqrtEpsilon_sub_inv {M : ℕ} (hM : 4 ≤ M) :
     rw [show ((4 : ℕ)) = 2 * 2 from rfl, pow_mul, hw2]
   have hwq : Real.sqrt (epsilon M) ^ 4 - ((M : ℝ) - 1) * Real.sqrt (epsilon M) ^ 2 + 1 = 0 := by
     rw [h4, hw2]
-    exact epsilon_quadratic hM
+    exact q22 hM
   have key : (Real.sqrt (epsilon M) - (Real.sqrt (epsilon M))⁻¹) ^ 2 = ((M : ℝ) - 3) := by
     have hwpos : (0 : ℝ) < Real.sqrt (epsilon M) := by linarith
     field_simp
@@ -955,15 +955,15 @@ theorem sqrtEpsilon_sub_inv {M : ℕ} (hM : 4 ≤ M) :
   simp only [sqrtEpsilon, convolutionScalar]
   exact h2.symm
 
-theorem sqrtEpsilon_cube {M : ℕ} (hM : 4 ≤ M) :
+theorem q65 {M : ℕ} (hM : 4 ≤ M) :
     sqrtEpsilon M ^ 3 = ((M : ℂ) - 1) * sqrtEpsilon M - (sqrtEpsilon M)⁻¹ := by
-  have hν : sqrtEpsilon M ≠ 0 := sqrtEpsilon_ne_zero hM
-  have hε0 : (0 : ℝ) < epsilon M := lt_trans (by norm_num) (epsilon_gt_one hM)
+  have hν : sqrtEpsilon M ≠ 0 := q31 hM
+  have hε0 : (0 : ℝ) < epsilon M := lt_trans (by norm_num) (q24 hM)
   have h2 : sqrtEpsilon M * sqrtEpsilon M = (epsilon M : ℂ) := by
     simp only [sqrtEpsilon]
     exact_mod_cast Real.mul_self_sqrt (le_of_lt hε0)
   have hq : epsilon M * epsilon M - ((M : ℝ) - 1) * epsilon M + 1 = 0 := by
-    have h := epsilon_quadratic hM
+    have h := q22 hM
     linear_combination h
   have hq2 : (epsilon M : ℂ) * (epsilon M : ℂ) - ((M : ℂ) - 1) * (epsilon M : ℂ) + 1 = 0 := by
     exact_mod_cast hq
@@ -977,9 +977,9 @@ theorem sqrtEpsilon_cube {M : ℕ} (hM : 4 ≤ M) :
   rw [hν3, sub_mul, mul_assoc, inv_mul_cancel₀ hν]
   linear_combination hq3
 
-theorem denominator_eq_sqrt {M : ℕ} (hM : 4 ≤ M) :
-    denominator M = (Real.sqrt ((M : ℝ) + 1) : ℂ) := by
-  have hε : (1 : ℝ) < epsilon M := epsilon_gt_one hM
+theorem q18 {M : ℕ} (hM : 4 ≤ M) :
+    q2 M = (Real.sqrt ((M : ℝ) + 1) : ℂ) := by
+  have hε : (1 : ℝ) < epsilon M := q24 hM
   have hε0 : (0 : ℝ) < epsilon M := by linarith
   have hw2 : Real.sqrt (epsilon M) ^ 2 = epsilon M := Real.sq_sqrt (le_of_lt hε0)
   have hw1 : (1 : ℝ) ≤ Real.sqrt (epsilon M) :=
@@ -987,7 +987,7 @@ theorem denominator_eq_sqrt {M : ℕ} (hM : 4 ≤ M) :
   have h4 : Real.sqrt (epsilon M) ^ 4 = (epsilon M) ^ 2 := by
     rw [show ((4 : ℕ)) = 2 * 2 from rfl, pow_mul, hw2]
   have hq : epsilon M * epsilon M - ((M : ℝ) - 1) * epsilon M + 1 = 0 := by
-    have h := epsilon_quadratic hM
+    have h := q22 hM
     linear_combination h
   have key : (Real.sqrt (epsilon M) + (Real.sqrt (epsilon M))⁻¹) ^ 2 = ((M : ℝ) + 1) := by
     have hwpos : (0 : ℝ) < Real.sqrt (epsilon M) := by linarith
@@ -1002,45 +1002,45 @@ theorem denominator_eq_sqrt {M : ℕ} (hM : 4 ≤ M) :
   have h2 : (Real.sqrt ((M : ℝ) + 1) : ℂ)
       = (Real.sqrt (epsilon M) : ℂ) + ((Real.sqrt (epsilon M) : ℝ) : ℂ)⁻¹ := by
     rw [hfin, Complex.ofReal_add, Complex.ofReal_inv]
-  simp only [denominator, sqrtEpsilon]
+  simp only [q2, sqrtEpsilon]
   exact h2.symm
 
-theorem denominator_ne_zero {M : ℕ} (hM : 4 ≤ M) : denominator M ≠ 0 := by
-  rw [denominator_eq_sqrt hM]
+theorem q32 {M : ℕ} (hM : 4 ≤ M) : q2 M ≠ 0 := by
+  rw [q18 hM]
   intro h
   have h1 : Real.sqrt ((M : ℝ) + 1) = 0 := Complex.ofReal_eq_zero.mp h
   have h2 : ((M : ℝ) + 1) ≤ 0 := Real.sqrt_eq_zero'.mp h1
   have hM4 : (4 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
   linarith
 
-theorem map_denominator_eq_or_neg {M : ℕ} (hM : 4 ≤ M) (τ : ℂ →+* ℂ) :
-    τ (denominator M) = (Real.sqrt ((M : ℝ) + 1) : ℂ) ∨
-      τ (denominator M) = -(Real.sqrt ((M : ℝ) + 1) : ℂ) := by
+theorem q38 {M : ℕ} (hM : 4 ≤ M) (τ : ℂ →+* ℂ) :
+    τ (q2 M) = (Real.sqrt ((M : ℝ) + 1) : ℂ) ∨
+      τ (q2 M) = -(Real.sqrt ((M : ℝ) + 1) : ℂ) := by
   refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
   have hn : (0 : ℝ) ≤ ((M : ℝ) + 1) := by
     have hM4 : (4 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
     linarith
-  have hsq : denominator M ^ 2 = ((M : ℂ) + 1) := by
-    rw [denominator_eq_sqrt hM]
+  have hsq : q2 M ^ 2 = ((M : ℂ) + 1) := by
+    rw [q18 hM]
     exact_mod_cast Real.sq_sqrt hn
   rw [← map_pow τ _ 2, hsq, map_add, map_natCast, map_one]
   exact_mod_cast (Real.sq_sqrt hn).symm
 
-theorem e_eq_omega_zpow (M : ℕ) (n : ℤ) : e M n = omega M ^ n := by
-  rw [e, omega_exp]
+theorem q20 (M : ℕ) (n : ℤ) : e M n = omega M ^ n := by
+  rw [e, q71]
 
-theorem e_eq_of_dvd {M : ℕ} {n n' : ℤ} (h : ((M : ℕ) : ℤ) ∣ n - n') : e M n = e M n' := by
+theorem q90 {M : ℕ} {n n' : ℤ} (h : ((M : ℕ) : ℤ) ∣ n - n') : e M n = e M n' := by
   by_cases hM : M = 0
   · subst hM
     have hn : n = n' := sub_eq_zero.mp (Int.zero_dvd.mp h)
     rw [hn]
-  · rw [e_eq_omega_zpow, e_eq_omega_zpow]
+  · rw [q20, q20]
     obtain ⟨q, hq⟩ := h
     have hn : n = n' + ((M : ℕ) : ℤ) * q := by linear_combination hq
-    rw [hn, zpow_add₀ (omega_ne_zero M), _root_.zpow_mul, zpow_natCast,
-      omega_pow_d_of_ne_zero M hM, _root_.one_zpow, mul_one]
+    rw [hn, zpow_add₀ (q79 M), _root_.zpow_mul, zpow_natCast,
+      q15 M hM, _root_.one_zpow, mul_one]
 
-theorem gaussian_eq_lift {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
+theorem q66 {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
     gaussian M ((i : ZMod M), (j : ZMod M)) = gaussianLift M i j := by
   have hne : M ≠ 0 := by omega
   haveI : NeZero M := ⟨hne⟩
@@ -1069,16 +1069,16 @@ theorem gaussian_eq_lift {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
       (dvd_mul_of_dvd_right hB _))
       (dvd_mul_of_dvd_left hB _)
   unfold gaussian gaussianLift
-  exact e_eq_of_dvd hdvd
+  exact q90 hdvd
 
-theorem negOne_zpow_eq_of_two_dvd {e e' : ℤ} (h : (2 : ℤ) ∣ e - e') :
+theorem q12 {e e' : ℤ} (h : (2 : ℤ) ∣ e - e') :
     (-1 : ℂ) ^ e = (-1 : ℂ) ^ e' := by
   obtain ⟨n, hn⟩ := h
   have he : e = e' + 2 * n := by linear_combination hn
   have h2 : (-1 : ℂ) ^ (2 : ℤ) = 1 := by norm_num
   rw [he, zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), _root_.zpow_mul, h2, _root_.one_zpow, mul_one]
 
-theorem xi_zpow_exp (M : ℕ) (z : ℤ) :
+theorem q91 (M : ℕ) (z : ℤ) :
     xi M ^ z = (-1 : ℂ) ^ z *
       Complex.exp (Real.pi * Complex.I * (z : ℂ) / (M : ℂ)) := by
   have hx : xi M = (-1 : ℂ) * Complex.exp (Real.pi * Complex.I / (M : ℂ)) := by
@@ -1091,7 +1091,7 @@ theorem xi_zpow_exp (M : ℕ) (z : ℤ) :
     ring
   rw [hx, mul_zpow, key]
 
-theorem theta_eq_xi_zpow (M : ℕ) (i j : ℤ) :
+theorem q4 (M : ℕ) (i j : ℤ) :
     theta M i j = xi M ^ quadraticForm i j := by
   have h1 : (2 : ℤ) ∣ i - i * i := by
     obtain ⟨q, hq⟩ := Int.two_dvd_mul_add_one i
@@ -1105,28 +1105,28 @@ theorem theta_eq_xi_zpow (M : ℕ) (i j : ℤ) :
   have hpar : (2 : ℤ) ∣ (i + j + i * j) - quadraticForm i j := by
     rw [hexp]
     exact dvd_add (dvd_add h1 h2) (dvd_mul_right (2 : ℤ) (i * j))
-  rw [theta, xi_zpow_exp, negOne_zpow_eq_of_two_dvd hpar]
+  rw [theta, q91, q12 hpar]
 
-theorem theta_neg (M : ℕ) (i j : ℤ) : theta M (-i) (-j) = theta M i j := by
-  rw [theta_eq_xi_zpow, theta_eq_xi_zpow]
+theorem q99 (M : ℕ) (i j : ℤ) : theta M (-i) (-j) = theta M i j := by
+  rw [q4, q4]
   congr 1
   unfold quadraticForm
   ring
 
-theorem theta_sq (M : ℕ) (i j : ℤ) : theta M i j ^ 2 = gaussianLift M i j := by
-  rw [theta_eq_xi_zpow, pow_two, ← zpow_add₀ (xi_ne_zero M)]
+theorem q101 (M : ℕ) (i j : ℤ) : theta M i j ^ 2 = gaussianLift M i j := by
+  rw [q4, pow_two, ← zpow_add₀ (q3 M)]
   rw [show quadraticForm i j + quadraticForm i j = 2 * quadraticForm i j from by ring]
-  rw [← omega_zpow, ← e_eq_omega_zpow, gaussianLift]
+  rw [← q10, ← q20, gaussianLift]
 
-theorem theta_pow_two_mul {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
+theorem q62 {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
     theta M i j ^ (2 * M) = 1 := by
-  rw [theta_eq_xi_zpow, ← zpow_natCast (xi M ^ quadraticForm i j) (2 * M),
-    ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, xi_zpow_two_mul_d, _root_.one_zpow]
+  rw [q4, ← zpow_natCast (xi M ^ quadraticForm i j) (2 * M),
+    ← _root_.zpow_mul, mul_comm, _root_.zpow_mul, q41, _root_.one_zpow]
 
-theorem map_theta_norm {M : ℕ} (hM : 4 ≤ M) (τ : ℂ →+* ℂ) (i j : ℤ) :
+theorem q76 {M : ℕ} (hM : 4 ≤ M) (τ : ℂ →+* ℂ) (i j : ℤ) :
     ‖τ (theta M i j)‖ = 1 := by
   have hx : τ (theta M i j) ^ (2 * M) = 1 := by
-    rw [← map_pow τ, theta_pow_two_mul hM, map_one]
+    rw [← map_pow τ, q62 hM, map_one]
   have hn : ‖τ (theta M i j)‖ ^ (2 * M) = 1 := by
     rw [← Complex.norm_pow, hx]
     simp
@@ -1149,7 +1149,7 @@ theorem map_theta_norm {M : ℕ} (hM : 4 ≤ M) (τ : ℂ →+* ℂ) (i j : ℤ)
       linarith
   exact key ‖τ (theta M i j)‖ (norm_nonneg _) hn
 
-theorem xi_pow_M {M : ℕ} (hM : 4 ≤ M) :
+theorem q102 {M : ℕ} (hM : 4 ≤ M) :
     xi M ^ ((M : ℕ) : ℤ) = (-1 : ℂ) ^ (((M : ℕ) + 1 : ℕ) : ℤ) := by
   have hMn : (M : ℂ) ≠ 0 := by exact_mod_cast (show M ≠ 0 by omega)
   have hkey : (M : ℂ) * (Real.pi * Complex.I / (M : ℂ)) = Real.pi * Complex.I := by
@@ -1161,12 +1161,12 @@ theorem xi_pow_M {M : ℕ} (hM : 4 ≤ M) :
     rw [hc, zpow_add_one₀ (by norm_num : (-1 : ℂ) ≠ 0)]
   rw [zpow_natCast, xi, neg_pow, hexp, hR, zpow_natCast]
 
-theorem xi_zpow_mul_M {M : ℕ} (hM : 4 ≤ M) (k : ℤ) :
+theorem q56 {M : ℕ} (hM : 4 ≤ M) (k : ℤ) :
     xi M ^ ((M : ℤ) * k) = (-1 : ℂ) ^ (((M : ℤ) + 1) * k) := by
   have hc : ((M + 1 : ℕ) : ℤ) = (M : ℤ) + 1 := by omega
-  rw [_root_.zpow_mul, xi_pow_M hM, hc, ← _root_.zpow_mul]
+  rw [_root_.zpow_mul, q102 hM, hc, ← _root_.zpow_mul]
 
-theorem theta_add_period {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) :
+theorem q67 {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) :
     theta M (i + (M : ℤ) * a) (j + (M : ℤ) * b) =
       (-1 : ℂ) ^ (((M : ℤ) + 1) * (i * b + j * a)) * theta M i j := by
   have hQ : quadraticForm (i + (M : ℤ) * a) (j + (M : ℤ) * b)
@@ -1176,17 +1176,17 @@ theorem theta_add_period {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) :
   have hE : (-1 : ℂ) ^ (((M : ℤ) + 1) * (2 * (i * a) - i * b - j * a + 2 * (j * b)
         + (M : ℤ) * quadraticForm a b))
       = (-1 : ℂ) ^ (((M : ℤ) + 1) * (i * b + j * a)) := by
-    refine negOne_zpow_eq_of_two_dvd ?_
+    refine q12 ?_
     obtain ⟨t, hts⟩ := Int.two_dvd_mul_add_one M
     push_cast at hts
     refine ⟨((M : ℤ) + 1) * (i * a + j * b - i * b - j * a) + t * quadraticForm a b, ?_⟩
     unfold quadraticForm
     linear_combination (a * a - a * b + b * b) * hts
-  rw [theta_eq_xi_zpow, theta_eq_xi_zpow, hQ, zpow_add₀ (xi_ne_zero M),
-    xi_zpow_mul_M hM, hE,
+  rw [q4, q4, hQ, zpow_add₀ (q3 M),
+    q56 hM, hE,
     mul_comm ((-1 : ℂ) ^ (((M : ℤ) + 1) * (i * b + j * a)))]
 
-theorem phased_displacement_add_period {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) :
+theorem q27 {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) :
     theta M (i + (M : ℤ) * a) (j + (M : ℤ) * b) •
         D M (toWH (i + (M : ℤ) * a) (j + (M : ℤ) * b)) =
       theta M i j • D M (toWH i j) := by
@@ -1205,8 +1205,8 @@ theorem phased_displacement_add_period {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) 
     have hexp2 : (M : ℤ) * (-j * a + -b * i) + (M : ℤ) ^ 2 * (-b * a)
         = (M : ℤ) * (-j * a + -b * i + (M : ℤ) * (-b * a)) := by
       ring
-    rw [hexp2, xi_zpow_mul_M hM]
-    refine negOne_zpow_eq_of_two_dvd ?_
+    rw [hexp2, q56 hM]
+    refine q12 ?_
     obtain ⟨t, hts⟩ := Int.two_dvd_mul_add_one M
     push_cast at hts
     refine ⟨-((M : ℤ) + 1) * (j * a + i * b) - t * (b * a), ?_⟩
@@ -1226,7 +1226,7 @@ theorem phased_displacement_add_period {M : ℕ} (hM : 4 ≤ M) (i j a b : ℤ) 
           * (-1 : ℂ) ^ (((M : ℤ) + 1) * (i * b + j * a))) * theta M i j := by
       ring
     rw [hrw, hone, one_mul]
-  rw [hto, D_add_smul, smul_smul, theta_add_period hM, hE, hs]
+  rw [hto, q61, smul_smul, q67 hM, hE, hs]
 
 end SICLean.L2a
 end
@@ -1240,153 +1240,153 @@ open Matrix
 
 namespace SICLean.L2a
 
-def phasedD (M : ℕ) (i j : ℤ) : Matrix (Fin M) (Fin M) ℂ :=
+def q21 (M : ℕ) (i j : ℤ) : Matrix (Fin M) (Fin M) ℂ :=
   theta M i j • D M (toWH i j)
 
-def residueD (M : ℕ) (h : Index M) : Matrix (Fin M) (Fin M) ℂ :=
-  phasedD M h.1.val h.2.val
+def q5 (M : ℕ) (h : Index M) : Matrix (Fin M) (Fin M) ℂ :=
+  q21 M h.1.val h.2.val
 
-def indexEquiv (M : ℕ) [NeZero M] : (Fin M × Fin M) ≃ Index M where
+def q96 (M : ℕ) [NeZero M] : (Fin M × Fin M) ≃ Index M where
   toFun p := ((p.1 : ℕ), (p.2 : ℕ))
-  invFun h := (finIdx M h.1, finIdx M h.2)
+  invFun h := (q19 M h.1, q19 M h.2)
   left_inv p := by
-    apply Prod.ext <;> apply fin_ext_of_label <;> apply label_finIdx
+    apply Prod.ext <;> apply q9 <;> apply q14
   right_inv h := by
-    exact Prod.ext (label_finIdx M h.1) (label_finIdx M h.2)
+    exact Prod.ext (q14 M h.1) (q14 M h.2)
 
-theorem sum_fin_index {M : ℕ} [NeZero M] {A : Type*} [AddCommMonoid A]
+theorem q57 {M : ℕ} [NeZero M] {A : Type*} [AddCommMonoid A]
     (f : Index M → A) :
     (∑ i : Fin M, ∑ j : Fin M, f ((i : ℕ), (j : ℕ))) = ∑ h : Index M, f h := by
   rw [← Fintype.sum_prod_type']
-  exact (indexEquiv M).sum_comp f
+  exact (q96 M).sum_comp f
 
-theorem phasedD_eq_of_cast_eq {M : ℕ} (hM : 4 ≤ M) (i j k l : ℤ)
+theorem q49 {M : ℕ} (hM : 4 ≤ M) (i j k l : ℤ)
     (hi : (i : ZMod M) = (k : ZMod M)) (hj : (j : ZMod M) = (l : ZMod M)) :
-    phasedD M i j = phasedD M k l := by
+    q21 M i j = q21 M k l := by
   obtain ⟨a, ha⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub k i M).mp hi.symm
   obtain ⟨b, hb⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub l j M).mp hj.symm
   have hi' : i = k + (M : ℤ) * a := by linear_combination ha
   have hj' : j = l + (M : ℤ) * b := by linear_combination hb
   rw [hi', hj']
-  exact phased_displacement_add_period hM k l a b
+  exact q27 hM k l a b
 
-theorem residueD_eq_phasedD {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
-    residueD M ((i : ZMod M), (j : ZMod M)) = phasedD M i j := by
+theorem q33 {M : ℕ} (hM : 4 ≤ M) (i j : ℤ) :
+    q5 M ((i : ZMod M), (j : ZMod M)) = q21 M i j := by
   haveI : NeZero M := ⟨by omega⟩
-  apply phasedD_eq_of_cast_eq hM <;> simp
+  apply q49 hM <;> simp
 
-theorem phasedD_zero (M : ℕ) : phasedD M 0 0 = 1 := by
-  simp [phasedD, theta_eq_xi_zpow, quadraticForm, toWH, D_zero]
+theorem q87 (M : ℕ) : q21 M 0 0 = 1 := by
+  simp [q21, q4, quadraticForm, toWH, q98]
 
-theorem residueD_zero (M : ℕ) : residueD M 0 = 1 := by
-  simpa [residueD] using phasedD_zero M
+theorem q58 (M : ℕ) : q5 M 0 = 1 := by
+  simpa [q5] using q87 M
 
-theorem phasedD_mul (M : ℕ) (i j r s : ℤ) :
-    phasedD M i j * phasedD M (r - i) (s - j) =
-      (gaussianLift M i j * e M (-i * r + j * (r - s))) • phasedD M r s := by
-  simp only [phasedD, Matrix.smul_mul, Matrix.mul_smul, D_mul_D, smul_smul]
+theorem q92 (M : ℕ) (i j r s : ℤ) :
+    q21 M i j * q21 M (r - i) (s - j) =
+      (gaussianLift M i j * e M (-i * r + j * (r - s))) • q21 M r s := by
+  simp only [q21, Matrix.smul_mul, Matrix.mul_smul, q88, smul_smul]
   have ht : toWH i j + toWH (r - i) (s - j) = toWH r s := by
     ext <;> simp [toWH] <;> ring
   rw [ht]
   congr 1
-  simp only [theta_eq_xi_zpow, gaussianLift, e_eq_omega_zpow, omega_zpow,
-    ← zpow_add₀ (xi_ne_zero M)]
+  simp only [q4, gaussianLift, q20, q10,
+    ← zpow_add₀ (q3 M)]
   congr 1
   dsimp [quadraticForm, toWH]
   ring
 
-theorem P_eq_sum_residueD {M : ℕ} [NeZero M] (hM : 4 ≤ M) (F : Values M) :
-    P M F = (M : ℂ)⁻¹ • ∑ h : Index M, F h • residueD M h := by
-  rw [P, ← sum_fin_index]
+theorem q17 {M : ℕ} [NeZero M] (hM : 4 ≤ M) (F : Values M) :
+    P M F = (M : ℂ)⁻¹ • ∑ h : Index M, F h • q5 M h := by
+  rw [P, ← q57]
   congr 1
   apply Finset.sum_congr rfl
   intro i _
   apply Finset.sum_congr rfl
   intro j _
-  simp only [residueD, ZMod.val_cast_of_lt i.isLt, ZMod.val_cast_of_lt j.isLt,
-    phasedD, valueAt, smul_smul, Int.cast_natCast, mul_comm]
+  simp only [q5, ZMod.val_cast_of_lt i.isLt, ZMod.val_cast_of_lt j.isLt,
+    q21, valueAt, smul_smul, Int.cast_natCast, mul_comm]
 
-theorem isZeroLabel_iff_cast {M : ℕ} (i j : ℤ) :
-    IsZeroLabel M (i, j) ↔ ((i : ZMod M), (j : ZMod M)) = 0 := by
+theorem q13 {M : ℕ} (i j : ℤ) :
+    q0 M (i, j) ↔ ((i : ZMod M), (j : ZMod M)) = 0 := by
   change (_ ∧ _) ↔ ((i : ZMod M), (j : ZMod M)) = (0, 0)
-  simp only [IsZeroLabel, Prod.mk.injEq, Prod.fst_zero, Prod.snd_zero,
+  simp only [q0, Prod.mk.injEq, Prod.fst_zero, Prod.snd_zero,
     ZMod.intCast_zmod_eq_zero_iff_dvd]
 
-theorem isZeroLabel_toWH {M : ℕ} (i j : ℤ) :
-    IsZeroLabel M (toWH i j) ↔ IsZeroLabel M (i, j) := by
-  simp only [IsZeroLabel, toWH, dvd_neg, and_comm]
+theorem q68 {M : ℕ} (i j : ℤ) :
+    q0 M (toWH i j) ↔ q0 M (i, j) := by
+  simp only [q0, toWH, dvd_neg, and_comm]
 
-def convolutionKernel (M : ℕ) (u r : Index M) : ℂ :=
+def q7 (M : ℕ) (u r : Index M) : ℂ :=
   gaussianLift M u.1.val u.2.val *
     e M (-(u.1.val : ℤ) * r.1.val + (u.2.val : ℤ) * (r.1.val - r.2.val))
 
-theorem residueD_mul_sub {M : ℕ} [NeZero M] (hM : 4 ≤ M) (u r : Index M) :
-    residueD M u * residueD M (r - u) =
-      convolutionKernel M u r • residueD M r := by
+theorem q69 {M : ℕ} [NeZero M] (hM : 4 ≤ M) (u r : Index M) :
+    q5 M u * q5 M (r - u) =
+      q7 M u r • q5 M r := by
   have hr : r - u =
       ((((r.1.val : ℤ) - u.1.val : ℤ) : ZMod M),
         (((r.2.val : ℤ) - u.2.val : ℤ) : ZMod M)) := by
     ext <;> simp
-  rw [hr, residueD_eq_phasedD hM]
-  exact phasedD_mul M u.1.val u.2.val r.1.val r.2.val
+  rw [hr, q33 hM]
+  exact q92 M u.1.val u.2.val r.1.val r.2.val
 
-theorem convolution_eq_sum_index {M : ℕ} [NeZero M] (F : Values M) (r : Index M) :
+theorem q42 {M : ℕ} [NeZero M] (F : Values M) (r : Index M) :
     convolution M F r.1.val r.2.val =
-      (M : ℂ)⁻¹ * ∑ u : Index M, F u * F (r - u) * convolutionKernel M u r := by
+      (M : ℂ)⁻¹ * ∑ u : Index M, F u * F (r - u) * q7 M u r := by
   rcases r with ⟨r, s⟩
-  rw [convolution, ← sum_fin_index]
+  rw [convolution, ← q57]
   congr 1
   apply Finset.sum_congr rfl
   intro i _
   apply Finset.sum_congr rfl
   intro j _
-  simp [valueAt, convolutionKernel, ZMod.val_cast_of_lt i.isLt,
+  simp [valueAt, q7, ZMod.val_cast_of_lt i.isLt,
     ZMod.val_cast_of_lt j.isLt, mul_assoc]
 
-theorem trace_residueD {M : ℕ} [NeZero M] (hM : 4 ≤ M) (h : Index M) :
-    (residueD M h).trace = if h = 0 then (M : ℂ) else 0 := by
+theorem q77 {M : ℕ} [NeZero M] (hM : 4 ≤ M) (h : Index M) :
+    (q5 M h).trace = if h = 0 then (M : ℂ) else 0 := by
   classical
   by_cases hh : h = 0
-  · simp [hh, residueD_zero, Matrix.trace_one]
-  · have hz : ¬ IsZeroLabel M (toWH h.1.val h.2.val) := by
-      rw [isZeroLabel_toWH, isZeroLabel_iff_cast]
+  · simp [hh, q58, Matrix.trace_one]
+  · have hz : ¬ q0 M (toWH h.1.val h.2.val) := by
+      rw [q68, q13]
       simpa using hh
-    rw [residueD, phasedD, Matrix.trace_smul, trace_D, if_neg hz, if_neg hh]
+    rw [q5, q21, Matrix.trace_smul, q89, if_neg hz, if_neg hh]
     simp
 
-theorem ov_residueD {M : ℕ} [NeZero M] (hM : 4 ≤ M)
+theorem q93 {M : ℕ} [NeZero M] (hM : 4 ≤ M)
     (h : Index M) (i j : ℤ) :
-    ov M (residueD M h) (toWH i j) =
+    ov M (q5 M h) (toWH i j) =
       if h = ((i : ZMod M), (j : ZMod M)) then theta M i j * (M : ℂ) else 0 := by
   classical
   by_cases hh : h = ((i : ZMod M), (j : ZMod M))
-  · rw [hh, residueD_eq_phasedD hM]
-    simp [ov, phasedD, Matrix.smul_mul, D_mul_conjTranspose_D, Matrix.trace_smul,
+  · rw [hh, q33 hM]
+    simp [ov, q21, Matrix.smul_mul, q48, Matrix.trace_smul,
       Matrix.trace_one]
-  · have hz : ¬ IsZeroLabel M (toWH h.1.val h.2.val + -(toWH i j)) := by
+  · have hz : ¬ q0 M (toWH h.1.val h.2.val + -(toWH i j)) := by
       intro hz
       apply hh
-      have hz' := (isZeroLabel_iff_cast _ _).mp hz
+      have hz' := (q13 _ _).mp hz
       have h₁ := congrArg Prod.fst hz'
       have h₂ := congrArg Prod.snd hz'
       simp [toWH] at h₁ h₂
       apply Prod.ext <;> dsimp
       · linear_combination h₂
       · linear_combination -h₁
-    rw [residueD, phasedD, ov, Matrix.smul_mul, conjTranspose_D, D_mul_D,
-      Matrix.trace_smul, Matrix.trace_smul, trace_D, if_neg hz, if_neg hh]
+    rw [q5, q21, ov, Matrix.smul_mul, q8, q88,
+      Matrix.trace_smul, Matrix.trace_smul, q89, if_neg hz, if_neg hh]
     simp
 
-theorem ov_P_toWH {M : ℕ} (hM : 4 ≤ M) (F : Values M) (i j : ℤ) :
+theorem q100 {M : ℕ} (hM : 4 ≤ M) (F : Values M) (i j : ℤ) :
     ov M (P M F) (toWH i j) = theta M i j * valueAt F i j := by
   classical
   haveI : NeZero M := ⟨by omega⟩
   have hn : (M : ℂ) ≠ 0 := by exact_mod_cast (show M ≠ 0 by omega)
-  rw [P_eq_sum_residueD hM]
+  rw [q17 hM]
   simp only [ov, Matrix.smul_mul, Matrix.sum_mul, Matrix.trace_smul, Matrix.trace_sum,
     smul_eq_mul]
-  change (M : ℂ)⁻¹ * ∑ h : Index M, F h * ov M (residueD M h) (toWH i j) = _
-  simp_rw [ov_residueD hM]
+  change (M : ℂ)⁻¹ * ∑ h : Index M, F h * ov M (q5 M h) (toWH i j) = _
+  simp_rw [q93 hM]
   simp [mul_ite, Finset.sum_ite_eq', valueAt, hn, mul_comm, mul_left_comm, mul_assoc]
 
 end SICLean.L2a
@@ -1401,53 +1401,53 @@ open Matrix
 
 namespace SICLean.L2a
 
-theorem P_mul_P {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+theorem q103 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) :
     P M F * P M F = convolutionScalar M • P M F + 1 := by
   classical
   haveI : NeZero M := ⟨by omega⟩
   have hn : (M : ℂ) ≠ 0 := by exact_mod_cast (show M ≠ 0 by omega)
   have hprod : P M F * P M F =
-      (M : ℂ)⁻¹ • ∑ r : Index M, (convolution M F r.1.val r.2.val) • residueD M r := by
+      (M : ℂ)⁻¹ • ∑ r : Index M, (convolution M F r.1.val r.2.val) • q5 M r := by
     calc
       _ = (M : ℂ)⁻¹ • ((M : ℂ)⁻¹ • ∑ u : Index M, ∑ v : Index M,
-          (F u * F v) • (residueD M u * residueD M v)) := by
-        simp only [P_eq_sum_residueD hM, Matrix.smul_mul, Matrix.mul_smul,
+          (F u * F v) • (q5 M u * q5 M v)) := by
+        simp only [q17 hM, Matrix.smul_mul, Matrix.mul_smul,
           Matrix.sum_mul, Matrix.mul_sum, Finset.smul_sum, smul_smul, mul_assoc]
         rw [Finset.sum_comm]
         simp only [mul_assoc, mul_left_comm, mul_comm]
       _ = (M : ℂ)⁻¹ • ((M : ℂ)⁻¹ • ∑ u : Index M, ∑ r : Index M,
-          (F u * F (r - u) * convolutionKernel M u r) • residueD M r) := by
+          (F u * F (r - u) * q7 M u r) • q5 M r) := by
         congr 1
         congr 1
         apply Finset.sum_congr rfl
         intro u _
         apply Fintype.sum_equiv (Equiv.addLeft u)
         intro v
-        change (F u * F v) • (residueD M u * residueD M v) =
-          (F u * F (u + v - u) * convolutionKernel M u (u + v)) • residueD M (u + v)
-        have hm := residueD_mul_sub hM u (u + v)
+        change (F u * F v) • (q5 M u * q5 M v) =
+          (F u * F (u + v - u) * q7 M u (u + v)) • q5 M (u + v)
+        have hm := q69 hM u (u + v)
         simp only [add_sub_cancel_left] at hm ⊢
         rw [hm, smul_smul]
       _ = (M : ℂ)⁻¹ • ∑ r : Index M,
-          ((M : ℂ)⁻¹ * ∑ u : Index M, F u * F (r - u) * convolutionKernel M u r) •
-            residueD M r := by
+          ((M : ℂ)⁻¹ * ∑ u : Index M, F u * F (r - u) * q7 M u r) •
+            q5 M r := by
         rw [Finset.sum_comm]
         simp only [mul_smul, Finset.smul_sum, Finset.sum_smul]
-      _ = _ := by simp_rw [convolution_eq_sum_index]
+      _ = _ := by simp_rw [q42]
   rw [hprod]
   simp_rw [hA.convolution_eq]
-  rw [P_eq_sum_residueD hM]
+  rw [q17 hM]
   simp [add_smul, ite_smul, Finset.sum_add_distrib, Finset.smul_sum, smul_smul,
-    residueD_zero, hn, mul_comm, mul_left_comm, mul_assoc]
+    q58, hn, mul_comm, mul_left_comm, mul_assoc]
 
-theorem P_quadratic {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+theorem q94 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) :
     (P M F - sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ)) *
       (P M F + (sqrtEpsilon M)⁻¹ • (1 : Matrix (Fin M) (Fin M) ℂ)) = 0 := by
-  have hν := sqrtEpsilon_ne_zero hM
-  have hc := sqrtEpsilon_sub_inv hM
-  have hprod := P_mul_P hM hA
+  have hν := q31 hM
+  have hc := q54 hM
+  have hprod := q103 hM hA
   calc
     _ = (P M F * P M F - convolutionScalar M • P M F) - 1 := by
       simp only [Matrix.sub_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul,
@@ -1457,14 +1457,14 @@ theorem P_quadratic {M : ℕ} (hM : 4 ≤ M) {F : Values M}
       match_scalars <;> simp [hν] <;> ring
     _ = 0 := by rw [hprod]; abel
 
-theorem trace_P {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+theorem q104 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) : (P M F).trace = sqrtEpsilon M ^ 3 := by
   classical
   haveI : NeZero M := ⟨by omega⟩
   have hn : (M : ℂ) ≠ 0 := by exact_mod_cast (show M ≠ 0 by omega)
-  rw [P_eq_sum_residueD hM]
+  rw [q17 hM]
   simp only [Matrix.trace_smul, Matrix.trace_sum, smul_eq_mul]
-  simp_rw [trace_residueD hM]
+  simp_rw [q77 hM]
   simp [mul_ite, hA.origin, hn, mul_assoc, mul_comm, mul_left_comm]
 
 end SICLean.L2a
@@ -1479,101 +1479,101 @@ open Matrix
 
 namespace SICLean.L2a
 
-theorem denominator_sq {M : ℕ} (hM : 4 ≤ M) :
-    denominator M ^ 2 = (M : ℂ) + 1 := by
-  rw [denominator_eq_sqrt hM]
+theorem q78 {M : ℕ} (hM : 4 ≤ M) :
+    q2 M ^ 2 = (M : ℂ) + 1 := by
+  rw [q18 hM]
   have hs := Real.sq_sqrt (show (0 : ℝ) ≤ (M : ℝ) + 1 by positivity)
   exact_mod_cast hs
 
-theorem rsicConst_one {M : ℕ} (hM : 4 ≤ M) :
-    rsicConst M 1 = ((M : ℝ) + 1)⁻¹ := by
+theorem q59 {M : ℕ} (hM : 4 ≤ M) :
+    q6 M 1 = ((M : ℝ) + 1)⁻¹ := by
   have hm : (4 : ℝ) ≤ M := by exact_mod_cast hM
   have hn : (M : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-  simp only [rsicConst, Nat.cast_one, one_mul]
+  simp only [q6, Nat.cast_one, one_mul]
   field_simp
   <;> ring
 
-theorem ghostProjector_idempotent {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+theorem q39 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) :
-    ghostProjector M F * ghostProjector M F = ghostProjector M F := by
-  have hs := denominator_ne_zero hM
+    q1 M F * q1 M F = q1 M F := by
+  have hs := q32 hM
   have hq :
       (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) *
           (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) =
-        denominator M • (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) := by
+        q2 M • (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) := by
     have he :
         (P M F - sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ)) *
             (P M F + (sqrtEpsilon M)⁻¹ • (1 : Matrix (Fin M) (Fin M) ℂ)) =
           (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) *
               (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) -
-            denominator M • (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) := by
+            q2 M • (sqrtEpsilon M • (1 : Matrix (Fin M) (Fin M) ℂ) - P M F) := by
       simp only [Matrix.sub_mul, Matrix.mul_add, Matrix.mul_sub, Matrix.smul_mul,
-        Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, denominator]
+        Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, q2]
       module
-    rw [P_quadratic hM hA] at he
+    rw [q94 hM hA] at he
     exact sub_eq_zero.mp he.symm
-  simp only [ghostProjector, Matrix.smul_mul, Matrix.mul_smul, hq, smul_smul]
+  simp only [q1, Matrix.smul_mul, Matrix.mul_smul, hq, smul_smul]
   simp [mul_assoc, hs]
 
-theorem trace_ghostProjector {M : ℕ} (hM : 4 ≤ M) {F : Values M}
-    (hA : RWConvolutionInput M F) : (ghostProjector M F).trace = 1 := by
-  have hs := denominator_ne_zero hM
-  have ht : sqrtEpsilon M * (M : ℂ) - sqrtEpsilon M ^ 3 = denominator M := by
-    rw [sqrtEpsilon_cube hM, denominator]
+theorem q50 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+    (hA : RWConvolutionInput M F) : (q1 M F).trace = 1 := by
+  have hs := q32 hM
+  have ht : sqrtEpsilon M * (M : ℂ) - sqrtEpsilon M ^ 3 = q2 M := by
+    rw [q65 hM, q2]
     ring
-  simp only [ghostProjector, Matrix.trace_smul, Matrix.trace_sub, Matrix.trace_one,
-    Fintype.card_fin, smul_eq_mul, trace_P hM hA]
+  simp only [q1, Matrix.trace_smul, Matrix.trace_sub, Matrix.trace_one,
+    Fintype.card_fin, smul_eq_mul, q104 hM hA]
   rw [ht, inv_mul_cancel₀ hs]
 
-theorem coefficient_mul_neg {M : ℕ} (hM : 4 ≤ M) {F : Values M}
-    (hA : RWConvolutionInput M F) (i j : ℤ) (hij : ¬ IsZeroLabel M (i, j)) :
-    coefficient M F i j * coefficient M F (-i) (-j) = ((M : ℂ) + 1)⁻¹ := by
+theorem q55 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+    (hA : RWConvolutionInput M F) (i j : ℤ) (hij : ¬ q0 M (i, j)) :
+    q11 M F i j * q11 M F (-i) (-j) = ((M : ℂ) + 1)⁻¹ := by
   have hh : ((i : ZMod M), (j : ZMod M)) ≠ 0 :=
-    mt (isZeroLabel_iff_cast i j).mpr hij
+    mt (q13 i j).mpr hij
   have hr := hA.reflection ((i : ZMod M), (j : ZMod M)) hh
   have hr' : valueAt F i j * valueAt F (-i) (-j) = (gaussianLift M i j)⁻¹ := by
-    simpa only [valueAt, Prod.neg_mk, Int.cast_neg, gaussian_eq_lift hM] using hr
+    simpa only [valueAt, Prod.neg_mk, Int.cast_neg, q66 hM] using hr
   have hg : gaussianLift M i j ≠ 0 := Complex.exp_ne_zero _
-  rw [coefficient, coefficient, theta_neg]
+  rw [q11, q11, q99]
   calc
     _ = (theta M i j ^ 2 * (valueAt F i j * valueAt F (-i) (-j))) /
-        denominator M ^ 2 := by ring
-    _ = _ := by rw [theta_sq, hr', denominator_sq hM, mul_inv_cancel₀ hg, one_div]
+        q2 M ^ 2 := by ring
+    _ = _ := by rw [q101, hr', q78 hM, mul_inv_cancel₀ hg, one_div]
 
-theorem ov_ghostProjector {M : ℕ} (hM : 4 ≤ M) {F : Values M}
-    (hA : RWConvolutionInput M F) (p : ℤ × ℤ) (hp : ¬ IsZeroLabel M p) :
-    ov M (ghostProjector M F) p = coefficient M F (fromWH p).1 (fromWH p).2 := by
+theorem q23 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+    (hA : RWConvolutionInput M F) (p : ℤ × ℤ) (hp : ¬ q0 M p) :
+    ov M (q1 M F) p = q11 M F (q26 p).1 (q26 p).2 := by
   haveI : NeZero M := ⟨by omega⟩
-  have hpneg : ¬ IsZeroLabel M (-p) := by simpa [IsZeroLabel] using hp
-  have hov := ov_P_toWH hM F (fromWH p).1 (fromWH p).2
-  have hback : toWH (fromWH p).1 (fromWH p).2 = p := by simp [toWH, fromWH]
+  have hpneg : ¬ q0 M (-p) := by simpa [q0] using hp
+  have hov := q100 hM F (q26 p).1 (q26 p).2
+  have hback : toWH (q26 p).1 (q26 p).2 = p := by simp [toWH, q26]
   rw [hback] at hov
-  simp only [ghostProjector, ov, Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul,
+  simp only [q1, ov, Matrix.smul_mul, Matrix.sub_mul, Matrix.one_mul,
     Matrix.trace_smul, Matrix.trace_sub, smul_eq_mul]
-  rw [conjTranspose_D, trace_D, if_neg hpneg]
-  rw [← conjTranspose_D p]
-  change (denominator M)⁻¹ * (sqrtEpsilon M * 0 - ov M (P M F) p) = _
+  rw [q8, q89, if_neg hpneg]
+  rw [← q8 p]
+  change (q2 M)⁻¹ * (sqrtEpsilon M * 0 - ov M (P M F) p) = _
   rw [hov]
-  simp [coefficient, div_eq_mul_inv, mul_comm]
+  simp [q11, div_eq_mul_inv, mul_comm]
 
-theorem ov_ghostProjector_mul_neg {M : ℕ} (hM : 4 ≤ M) {F : Values M}
-    (hA : RWConvolutionInput M F) (p : ℤ × ℤ) (hp : ¬ IsZeroLabel M p) :
-    ov M (ghostProjector M F) p * ov M (ghostProjector M F) (-p) =
-      (rsicConst M 1 : ℂ) := by
-  have hpneg : ¬ IsZeroLabel M (-p) := by simpa [IsZeroLabel] using hp
-  have hf : ¬ IsZeroLabel M ((fromWH p).1, (fromWH p).2) := by
-    simpa [fromWH, IsZeroLabel, and_comm] using hp
-  rw [ov_ghostProjector hM hA p hp, ov_ghostProjector hM hA (-p) hpneg]
-  change coefficient M F (fromWH p).1 (fromWH p).2 *
-      coefficient M F (-(fromWH p).1) (-(fromWH p).2) = _
-  rw [coefficient_mul_neg hM hA _ _ hf, rsicConst_one hM]
+theorem q40 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+    (hA : RWConvolutionInput M F) (p : ℤ × ℤ) (hp : ¬ q0 M p) :
+    ov M (q1 M F) p * ov M (q1 M F) (-p) =
+      (q6 M 1 : ℂ) := by
+  have hpneg : ¬ q0 M (-p) := by simpa [q0] using hp
+  have hf : ¬ q0 M ((q26 p).1, (q26 p).2) := by
+    simpa [q26, q0, and_comm] using hp
+  rw [q23 hM hA p hp, q23 hM hA (-p) hpneg]
+  change q11 M F (q26 p).1 (q26 p).2 *
+      q11 M F (-(q26 p).1) (-(q26 p).2) = _
+  rw [q55 hM hA _ _ hf, q59 hM]
   push_cast
   rfl
 
-theorem isGhost_of_RW {M : ℕ} (hM : 4 ≤ M) {F : Values M}
-    (hA : RWConvolutionInput M F) : IsGhost M 1 (ghostProjector M F) := by
-  exact ⟨ghostProjector_idempotent hM hA, by simpa using trace_ghostProjector hM hA,
-    ov_ghostProjector_mul_neg hM hA⟩
+theorem q83 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+    (hA : RWConvolutionInput M F) : IsGhost M 1 (q1 M F) := by
+  exact ⟨q39 hM hA, by simpa using q50 hM hA,
+    q40 hM hA⟩
 
 end SICLean.L2a
 end
@@ -1587,33 +1587,33 @@ open OpenQuantumProblem23
 
 namespace SICLean.L2a
 
-theorem map_coefficient_normSq {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+theorem q46 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     {τ : ℂ →+* ℂ} (hB : RWUnitCircleInput M F τ)
-    (i j : ℤ) (hij : ¬ IsZeroLabel M (i, j)) :
-    Complex.normSq (τ (coefficient M F i j)) = rsicConst M 1 := by
+    (i j : ℤ) (hij : ¬ q0 M (i, j)) :
+    Complex.normSq (τ (q11 M F i j)) = q6 M 1 := by
   have hh : ((i : ZMod M), (j : ZMod M)) ≠ 0 :=
-    mt (isZeroLabel_iff_cast i j).mpr hij
+    mt (q13 i j).mpr hij
   have hF : ‖τ (valueAt F i j)‖ = 1 := hB.norm_F _ hh
-  have hd : Complex.normSq (τ (denominator M)) = (M : ℝ) + 1 := by
+  have hd : Complex.normSq (τ (q2 M)) = (M : ℝ) + 1 := by
     have hs := Real.sq_sqrt (show (0 : ℝ) ≤ (M : ℝ) + 1 by positivity)
-    rcases map_denominator_eq_or_neg hM τ with h | h
+    rcases q38 hM τ with h | h
     · rw [h, Complex.normSq_ofReal]
       nlinarith
     · rw [h, Complex.normSq_neg, Complex.normSq_ofReal]
       nlinarith
-  rw [coefficient, map_div₀, map_neg, map_mul, Complex.normSq_div,
+  rw [q11, map_div₀, map_neg, map_mul, Complex.normSq_div,
     Complex.normSq_neg, Complex.normSq_mul, hd]
-  simp only [Complex.normSq_eq_norm_sq, map_theta_norm hM τ, hF, one_pow, one_mul,
-    rsicConst_one hM, one_div]
+  simp only [Complex.normSq_eq_norm_sq, q76 hM τ, hF, one_pow, one_mul,
+    q59 hM, one_div]
 
-theorem unimodularFlip_of_RW {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+theorem q51 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) {τ : ℂ →+* ℂ} (hB : RWUnitCircleInput M F τ) :
-    UnimodularFlip M 1 (ghostProjector M F) τ := by
+    q35 M 1 (q1 M F) τ := by
   intro p hp
-  have hf : ¬ IsZeroLabel M ((fromWH p).1, (fromWH p).2) := by
-    simpa [fromWH, IsZeroLabel, and_comm] using hp
-  rw [ov_ghostProjector hM hA p hp]
-  exact map_coefficient_normSq hM hB _ _ hf
+  have hf : ¬ q0 M ((q26 p).1, (q26 p).2) := by
+    simpa [q26, q0, and_comm] using hp
+  rw [q23 hM hA p hp]
+  exact q46 hM hB _ _ hf
 
 end SICLean.L2a
 
@@ -1621,10 +1621,10 @@ namespace SICLean
 
 open L2a
 
-theorem ghostGaloisInput_of_RW {M : ℕ} (hM : 4 ≤ M) {F : Values M}
+theorem q47 {M : ℕ} (hM : 4 ≤ M) {F : Values M}
     (hA : RWConvolutionInput M F) {τ : ℂ →+* ℂ} (hB : RWUnitCircleInput M F τ) :
-    GhostGaloisInput M 1 := by
-  exact ⟨ghostProjector M F, isGhost_of_RW hM hA, τ, unimodularFlip_of_RW hM hA hB⟩
+    q63 M 1 := by
+  exact ⟨q1 M F, q83 hM hA, τ, q51 hM hA hB⟩
 
 end SICLean
 end
@@ -1633,29 +1633,29 @@ end
 open SICLean
 open OMA.R_OpenQuantumProblem23_hasSICPOVM_64_R1
 
-private theorem e_eq_char (i : ℤ) :
+private theorem q75 (i : ℤ) :
     L2a.e 64 i = ZMod.stdAddChar (i : ZMod 64) := by
   rw [ZMod.stdAddChar_coe]
   rfl
 
-private theorem gauss_eq_char (i j : ℤ) :
+private theorem q60 (i j : ℤ) :
     L2a.gaussianLift 64 i j =
     ZMod.stdAddChar ((i : ZMod 64)^2 - (i : ZMod 64)*(j : ZMod 64) + (j : ZMod 64)^2) := by
-  rw [L2a.gaussianLift, e_eq_char]
+  rw [L2a.gaussianLift, q75]
   simp [L2a.quadraticForm]
 
 private def residueIndex : ZMod 64 ≃ Fin 64 := (ZMod.finEquiv 64).toEquiv.symm
 
-private theorem residueIndex_val (i : ZMod 64) : (residueIndex i).val = i.val := rfl
+private theorem q28 (i : ZMod 64) : (residueIndex i).val = i.val := rfl
 
-private theorem liftVal (t : ZMod 64) : ((t.val : ℤ) : ZMod 64) = t := by
+private theorem q84 (t : ZMod 64) : ((t.val : ℤ) : ZMod 64) = t := by
   rw [Int.cast_natCast, ZMod.natCast_zmod_val]
 
-private theorem trace_residues (A : Matrix (Fin 64) (Fin 64) ℂ) :
+private theorem q53 (A : Matrix (Fin 64) (Fin 64) ℂ) :
     (A.submatrix residueIndex residueIndex).trace = A.trace :=
   residueIndex.sum_comp (fun i => A i i)
 
-private theorem fourier_diagonal (A : Matrix (Fin 64) (Fin 64) ℂ) (a b : ZMod 64) :
+private theorem q70 (A : Matrix (Fin 64) (Fin 64) ℂ) (a b : ZMod 64) :
     Complex.normSq (∑ t, (A.submatrix residueIndex residueIndex) (t+a) t * ZMod.stdAddChar (b*t)) =
     Complex.normSq (ov 64 A ((a.val : ℤ),-(b.val : ℤ))) := by
   let z := star (xi 64 ^ ((a.val : ℤ) * -(b.val : ℤ)))
@@ -1666,10 +1666,10 @@ private theorem fourier_diagonal (A : Matrix (Fin 64) (Fin 64) ℂ) (a b : ZMod 
     simp [hu]
   have chars (t : ZMod 64) :
       star (omega 64 ^ (-(b.val : ℤ) * (t.val : ℤ))) = ZMod.stdAddChar (b*t) := by
-    rw [omega_exp]
+    rw [q71]
     change star (L2a.e 64 (-(b.val : ℤ) * (t.val : ℤ))) = _
-    rw [e_eq_char]
-    simp only [Int.cast_mul, Int.cast_neg, liftVal]
+    rw [q75]
+    simp only [Int.cast_mul, Int.cast_neg, q84]
     rw [neg_mul, AddChar.map_neg_eq_inv]
     change star ((ZMod.toCircle (b*t) : ℂ)⁻¹) = _
     rw [star_inv₀]
@@ -1679,7 +1679,7 @@ private theorem fourier_diagonal (A : Matrix (Fin 64) (Fin 64) ℂ) (a b : ZMod 
   have hsum : ov 64 A ((a.val : ℤ),-(b.val : ℤ)) =
       z * ∑ t, (A.submatrix residueIndex residueIndex) (t+a) t * ZMod.stdAddChar (b*t) := by
     unfold ov
-    rw [← trace_residues, ← Matrix.submatrix_mul_equiv _ _ residueIndex residueIndex residueIndex]
+    rw [← q53, ← Matrix.submatrix_mul_equiv _ _ residueIndex residueIndex residueIndex]
     simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, Matrix.submatrix_apply,
       Matrix.conjTranspose_apply]
     rw [Finset.sum_comm, Finset.mul_sum]
@@ -1690,18 +1690,18 @@ private theorem fourier_diagonal (A : Matrix (Fin 64) (Fin 64) ℂ) (a b : ZMod 
     · have hD : D 64 ((a.val : ℤ),-(b.val : ℤ)) (residueIndex (t+a)) (residueIndex t) =
             xi 64 ^ ((a.val : ℤ) * -(b.val : ℤ)) *
               omega 64 ^ (-(b.val : ℤ) * (t.val : ℤ)) := by
-        simp only [D, residueIndex_val, liftVal, if_true]
+        simp only [D, q28, q84, if_true]
       rw [hD, star_mul, chars]
       dsimp [z]
       ring
     · intro i _ hi
       have hD : D 64 ((a.val : ℤ),-(b.val : ℤ)) (residueIndex i) (residueIndex t) = 0 := by
-        simp only [D, residueIndex_val, liftVal, if_neg hi]
+        simp only [D, q28, q84, if_neg hi]
       rw [hD, star_zero, mul_zero]
     · simp
   rw [hsum, Complex.normSq_mul, hz, one_mul]
 
-private theorem convolution_residues (F : ZMod 64 → ZMod 64 → ℂ) (r s : ZMod 64) :
+private theorem q52 (F : ZMod 64 → ZMod 64 → ℂ) (r s : ZMod 64) :
     L2a.convolution 64 (fun h => F h.1 h.2) r.val s.val =
       (64 : ℂ)⁻¹ * ∑ i : ZMod 64, ∑ j : ZMod 64, F i j * F (r-i) (s-j) *
         ZMod.stdAddChar (i^2-i*j+j^2) * ZMod.stdAddChar (-i*r+j*(r-s)) := by
@@ -1713,8 +1713,8 @@ private theorem convolution_residues (F : ZMod 64 → ZMod 64 → ℂ) (r s : ZM
   rw [← residueIndex.sum_comp]
   apply Finset.sum_congr rfl
   intro j _
-  simp only [L2a.valueAt, Function.comp_apply, gauss_eq_char, e_eq_char, Int.cast_neg,
-    Int.cast_mul, Int.cast_sub, Int.cast_add, residueIndex_val, liftVal]
+  simp only [L2a.valueAt, Function.comp_apply, q60, q75, Int.cast_neg,
+    Int.cast_mul, Int.cast_sub, Int.cast_add, q28, q84]
 
 set_option maxHeartbeats 1000000 in
 theorem OMA.solution : OMA.R_OpenQuantumProblem23_hasSICPOVM_64_R1.H2 := by
@@ -1725,10 +1725,10 @@ theorem OMA.solution : OMA.R_OpenQuantumProblem23_hasSICPOVM_64_R1.H2 := by
     constructor
     · convert hzero using 1 <;> norm_num [f, L2a.sqrtEpsilon, L2a.epsilon]
     · rintro ⟨i,j⟩ hij
-      simpa [f, L2a.gaussian, gauss_eq_char] using hreflect i j hij
+      simpa [f, L2a.gaussian, q60] using hreflect i j hij
     · rintro ⟨r,s⟩
       change L2a.convolution 64 f r.val s.val = _
-      rw [show L2a.convolution 64 f r.val s.val = _ from convolution_residues F r s]
+      rw [show L2a.convolution 64 f r.val s.val = _ from q52 F r s]
       by_cases h : (r,s) = ((0,0) : ZMod 64 × ZMod 64)
       · have hz : (r,s) = (0 : L2a.Index 64) := h
         simpa only [L2a.convolutionScalar, Nat.cast_ofNat, show (64:ℝ)-3=61 by norm_num, f,
@@ -1737,19 +1737,19 @@ theorem OMA.solution : OMA.R_OpenQuantumProblem23_hasSICPOVM_64_R1.H2 := by
         simpa only [L2a.convolutionScalar, Nat.cast_ofNat, show (64:ℝ)-3=61 by norm_num, f,
           if_neg h, if_neg hz] using hconv r s
   have hB : L2a.RWUnitCircleInput 64 f τ := ⟨fun h hh => hcircle h.1 h.2 hh⟩
-  obtain ⟨G, hG, θ, hθ⟩ := ghostGaloisInput_of_RW (by decide : 4 ≤ 64) hA hB
-  obtain ⟨hH, hP, ht, hflat⟩ := map_fiducial_of_ghost_flip (by decide : 2 ≤ 64)
+  obtain ⟨G, hG, θ, hθ⟩ := q47 (by decide : 4 ≤ 64) hA hB
+  obtain ⟨hH, hP, ht, hflat⟩ := q34 (by decide : 2 ≤ 64)
     (by decide : 1 ≤ 1) (by decide : 1 < 64) hG hθ
   refine ⟨(G.map θ).submatrix residueIndex residueIndex, hH.submatrix _, ?_, ?_, ?_⟩
   · rw [Matrix.submatrix_mul_equiv, hP]
-  · rw [trace_residues, ht, Nat.cast_one]
+  · rw [q53, ht, Nat.cast_one]
   intro a b hab
-  rw [fourier_diagonal (G.map θ) a b]
-  have hn : ¬IsZeroLabel 64 ((a.val : ℤ), -(b.val : ℤ)) := by
+  rw [q70 (G.map θ) a b]
+  have hn : ¬q0 64 ((a.val : ℤ), -(b.val : ℤ)) := by
     rintro ⟨ha,hb⟩
     apply hab
     have ha0 : a.val = 0 := by have := a.val_lt; omega
     have hb0 : b.val = 0 := by have := b.val_lt; omega
     exact Prod.ext (ZMod.val_injective 64 (by simpa using ha0))
       (ZMod.val_injective 64 (by simpa using hb0))
-  convert hflat _ hn using 1 <;> norm_num [rsicConst]
+  convert hflat _ hn using 1 <;> norm_num [q6]

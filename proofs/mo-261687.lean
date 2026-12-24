@@ -15,7 +15,7 @@ with the additional critical point, yields the strict Mason–Stothers bound.
 
 namespace OMA.S_mo_261687
 
-lemma critical_away (P : Polynomial ℝ) (a b t : ℝ) (hat : a < t) (htb : t < b)
+lemma Q6 (P : Polynomial ℝ) (a b t : ℝ) (hat : a < t) (htb : t < b)
     (ha : P.eval a=0) (hb : P.eval b=0) (ht : 1 < |P.eval t|) :
     ∃ c : ℝ, P.derivative.eval c=0 ∧ 1 < |P.eval c| := by
   let f (x : ℝ) := (P.eval x)^2
@@ -39,7 +39,7 @@ open Polynomial
 private noncomputable def repeated (P : ℂ[X]) : Multiset ℂ :=
   P.roots - P.roots.dedup
 
-private lemma count_repeated_le (P : ℂ[X]) (a : ℂ) :
+lemma Q1 (P : ℂ[X]) (a : ℂ) :
     (repeated P).count a ≤ P.derivative.roots.count a := by
   classical
   by_cases ha : a ∈ P.roots
@@ -47,17 +47,17 @@ private lemma count_repeated_le (P : ℂ[X]) (a : ℂ) :
       using rootMultiplicity_sub_one_le_derivative_rootMultiplicity P a
   · simp [repeated, Multiset.count_sub, ha]
 
-private lemma count_repeated_zero (P : ℂ[X]) (a : ℂ) (h : a ∉ P.roots) :
+lemma Q0 (P : ℂ[X]) (a : ℂ) (h : a ∉ P.roots) :
     (repeated P).count a = 0 := by
   simp [repeated, Multiset.count_sub, Multiset.count_eq_zero.mpr h]
 
-private lemma card_repeated (P : ℂ[X]) :
+lemma Q2 (P : ℂ[X]) :
     (repeated P).card = P.natDegree - P.roots.toFinset.card := by
   classical
   rw [repeated, Multiset.card_sub (Multiset.dedup_le _), ← (IsAlgClosed.splits P).natDegree_eq_card_roots]
   rfl
 
-lemma strict_count (P : Polynomial ℂ) (hd : 0 < P.natDegree) (c : ℂ)
+lemma Q7 (P : Polynomial ℂ) (hd : 0 < P.natDegree) (c : ℂ)
     (hcrit : P.derivative.eval c = 0) (h0 : P.eval c ≠ 0) (h1 : (P+1).eval c ≠ 0) :
     P.natDegree + 1 < P.roots.toFinset.card + (P+1).roots.toFinset.card := by
   classical
@@ -69,21 +69,21 @@ lemma strict_count (P : Polynomial ℂ) (hd : 0 < P.natDegree) (c : ℂ)
     intro a
     by_cases hac : a = c
     · subst a
-      simpa only [Multiset.count_cons_self, Multiset.count_add, count_repeated_zero _ _ hcP,
-        count_repeated_zero _ _ hcQ, zero_add] using Nat.succ_le_of_lt (Multiset.count_pos.mpr hcD)
+      simpa only [Multiset.count_cons_self, Multiset.count_add, Q0 _ _ hcP,
+        Q0 _ _ hcQ, zero_add] using Nat.succ_le_of_lt (Multiset.count_pos.mpr hcD)
     rw [Multiset.count_cons_of_ne hac, Multiset.count_add]
     by_cases ha : a ∈ P.roots
     · have haQ : a ∉ (P+1).roots := by
         intro hh
         have h : (P+1).eval a = 0 := isRoot_of_mem_roots hh
         simp [show P.eval a = 0 from isRoot_of_mem_roots ha] at h
-      rw [count_repeated_zero _ _ haQ, add_zero]
-      exact count_repeated_le P a
-    · rw [count_repeated_zero _ _ ha, zero_add]
-      simpa using count_repeated_le (P+1) a
+      rw [Q0 _ _ haQ, add_zero]
+      exact Q1 P a
+    · rw [Q0 _ _ ha, zero_add]
+      simpa using Q1 (P+1) a
   have hcard := Multiset.card_le_card hle
   have degQ : (P+1).natDegree = P.natDegree := by simpa only [C_1] using (natDegree_add_C (p:=P) (a:=1))
-  rw [Multiset.card_cons, Multiset.card_add, card_repeated, card_repeated,
+  rw [Multiset.card_cons, Multiset.card_add, Q2, Q2,
     ← (IsAlgClosed.splits P.derivative).natDegree_eq_card_roots, natDegree_derivative, degQ] at hcard
   omega
 
@@ -93,11 +93,11 @@ namespace OMA.S_mo_261687
 
 open Polynomial
 
-private lemma factor_eval (n : ℕ) (t : ℝ) :
+lemma Q4 (n : ℕ) (t : ℝ) :
     (primePoly ℝ n).eval t = (n.primeFactorsList.map (fun p : ℕ => t-(p:ℝ))).prod := by
   simp [primePoly,eval_list_prod,List.map_map,Function.comp_def]
 
-private lemma abs_prod_factors (l : List ℕ) (t : ℝ) (h : ∀ p ∈ l, 1 ≤ |t-(p:ℝ)|) :
+lemma Q3 (l : List ℕ) (t : ℝ) (h : ∀ p ∈ l, 1 ≤ |t-(p:ℝ)|) :
     1 ≤ |(l.map (fun p : ℕ => t-(p:ℝ))).prod| ∧
     ((∃ p ∈ l, 1 < |t-(p:ℝ)|) → 1 < |(l.map (fun p : ℕ => t-(p:ℝ))).prod|) := by
   induction l with
@@ -115,7 +115,7 @@ private lemma abs_prod_factors (l : List ℕ) (t : ℝ) (h : ∀ p ∈ l, 1 ≤ 
     · exact one_lt_mul_of_lt_of_le hp' hl
     · exact one_lt_mul_of_le_of_lt ha (hs ⟨p,hp,hp'⟩)
 
-private lemma prime_gap (n : ℕ) (hn : 3 ≤ n.primeFactors.card) :
+lemma Q8 (n : ℕ) (hn : 3 ≤ n.primeFactors.card) :
     ∃ a b t : ℝ, a < t ∧ t < b ∧ (primePoly ℝ n).eval a=0 ∧
       (primePoly ℝ n).eval b=0 ∧ 1 < |(primePoly ℝ n).eval t| := by
   classical
@@ -156,12 +156,12 @@ private lemma prime_gap (n : ℕ) (hn : 3 ≤ n.primeFactors.card) :
   have hal : a ∈ n.primeFactorsList := Nat.mem_primeFactors_iff_mem_primeFactorsList.mp (hmem i)
   have hbl : b ∈ n.primeFactorsList := Nat.mem_primeFactors_iff_mem_primeFactorsList.mp (hmem k)
   have hr (x : ℕ) (hx : x ∈ n.primeFactorsList) : (primePoly ℝ n).eval (x:ℝ) = 0 := by
-    rw [factor_eval,List.prod_eq_zero_iff]
+    rw [Q4,List.prod_eq_zero_iff]
     exact List.mem_map.mpr ⟨x,hx,sub_self _⟩
   have hat : a < m+1 := by omega
   refine ⟨a,b,((m+1:ℕ):ℝ),by exact_mod_cast hat,by exact_mod_cast htb,hr a hal,hr b hbl,?_⟩
-  rw [factor_eval]
-  apply (abs_prod_factors _ _ hunit).2
+  rw [Q4]
+  apply (Q3 _ _ hunit).2
   refine ⟨a,hal,?_⟩
   rw [abs_of_nonneg (by exact_mod_cast (show (0:ℤ) ≤ (m+1:ℤ)-a by omega))]
   exact_mod_cast (show (1:ℤ) < (m+1:ℤ)-a by omega)
@@ -172,7 +172,7 @@ namespace OMA.S_mo_261687
 
 open Polynomial
 
-private lemma root_data (n : ℕ) :
+lemma Q9 (n : ℕ) :
     (primePoly ℂ n).natDegree = n.primeFactorsList.length ∧
       (primePoly ℂ n).roots.toFinset.card = n.primeFactors.card := by
   classical
@@ -189,21 +189,21 @@ private lemma root_data (n : ℕ) :
         Nat.mem_primeFactors_iff_mem_primeFactorsList]
     rw [h,Finset.card_image_of_injective _ Nat.cast_injective]
 
-private lemma map_factors (n : ℕ) :
+lemma Q5 (n : ℕ) :
     (primePoly ℝ n).map (algebraMap ℝ ℂ) = primePoly ℂ n := by
   simp [primePoly,Polynomial.map_list_prod,List.map_map,Function.comp_def]
 
 lemma result (n : ℕ) (hn : 3 ≤ n.primeFactors.card) :
     n.primeFactorsList.length - n.primeFactors.card + 1 <
       ((primePoly ℂ n)+1).roots.toFinset.card := by
-  obtain ⟨a,b,t,hat,htb,ha,hb,ht⟩ := prime_gap n hn
-  obtain ⟨c,hc,hm⟩ := critical_away _ a b t hat htb ha hb ht
+  obtain ⟨a,b,t,hat,htb,ha,hb,ht⟩ := Q8 n hn
+  obtain ⟨c,hc,hm⟩ := Q6 _ a b t hat htb ha hb ht
   let P := primePoly ℂ n
   have hval : P.eval (c:ℂ) = (↑((primePoly ℝ n).eval c) : ℂ) := by
-    rw [show P = (primePoly ℝ n).map (algebraMap ℝ ℂ) from (map_factors n).symm]
+    rw [show P = (primePoly ℝ n).map (algebraMap ℝ ℂ) from (Q5 n).symm]
     exact Polynomial.eval_map_apply (algebraMap ℝ ℂ) c
   have hder : P.derivative.eval (c:ℂ) = 0 := by
-    rw [show P = (primePoly ℝ n).map (algebraMap ℝ ℂ) from (map_factors n).symm,
+    rw [show P = (primePoly ℝ n).map (algebraMap ℝ ℂ) from (Q5 n).symm,
       Polynomial.derivative_map]
     change _ = algebraMap ℝ ℂ (0:ℝ)
     rw [← hc]
@@ -217,10 +217,10 @@ lemma result (n : ℕ) (hn : 3 ≤ n.primeFactors.card) :
     have hh : (primePoly ℝ n).eval c + 1 = 0 := by exact_mod_cast h
     have he : (primePoly ℝ n).eval c = -1 := by linarith
     simp [he] at hm
-  obtain ⟨hd,hr⟩ := root_data n
+  obtain ⟨hd,hr⟩ := Q9 n
   have hl : n.primeFactors.card ≤ n.primeFactorsList.length := List.toFinset_card_le ..
   have hd' : 0 < P.natDegree := by change 0 < (primePoly ℂ n).natDegree; omega
-  have h := strict_count P hd' c hder h0 h1
+  have h := Q7 P hd' c hder h0 h1
   dsimp only [P] at h
   omega
 

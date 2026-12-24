@@ -8,21 +8,11 @@ coefficient-comparison pattern as the merged proofs/oeis-a270079.lean.) -/
 
 open OMA.S_oeis_a270681 PowerSeries in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a270681.main) := by
-  rintro ⟨-, -, -, hr, hg⟩
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) ^ 3 * (1 + X) ^ 2 : PowerSeries ℚ) =
-      C (1 : ℚ) * (S * X ^ 0) + C (-1 : ℚ) * (S * X ^ 1) + C (-2 : ℚ) * (S * X ^ 2) +
-        C (2 : ℚ) * (S * X ^ 3) + C (1 : ℚ) * (S * X ^ 4) + C (-1 : ℚ) * (S * X ^ 5) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (1 + 4 * X + 5 * X ^ 2 + 4 * X ^ 3 - 5 * X ^ 4 - X ^ 6 : PowerSeries ℚ) =
-      C (1 : ℚ) * X ^ 0 + C (4 : ℚ) * X ^ 1 + C (5 : ℚ) * X ^ 2 + C (4 : ℚ) * X ^ 3 +
-        C (-5 : ℚ) * X ^ 4 + C (-1 : ℚ) * X ^ 6 := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er] at hg
-  have hc := congrArg (coeff (R := ℚ) 6) hg
-  simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_mk] at hc
-  have h6 := hr 6 (by norm_num)
-  norm_num at hc h6
+  rintro ⟨-, -, -, r, h⟩
+  generalize a = f at h r
+  have h := congrArg (coeff 6) h
+  simp [show ((1 - X) ^ 3 * (1 + X) ^ 2 : ℚ⟦X⟧) = 1 - X ^ 1 - X ^ 2 - X ^ 2 + X ^ 3 + X ^ 3 + X ^ 4 - X ^ 5 by ring,
+    mul_add, mul_sub, coeff_mul_X_pow', ← map_ofNat (C : ℚ →+* _)] at h
+  have := r 6 (by norm_num)
+  norm_num at this
   linarith

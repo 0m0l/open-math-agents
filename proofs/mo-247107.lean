@@ -14,23 +14,15 @@ def words : ℕ → Inventory n → (Fin n → Bool) → Bool → Finset (List (
 private theorem consume_spec (r : Inventory n) (i : Fin n) (l : List (Fin n)) :
     (∀ j, (i :: l).count j = r j) ↔
       0 < r i ∧ ∀ j, l.count j = consume r i j := by
-  constructor
-  · intro h
-    have hi := h i
-    simp only [List.count_cons_self] at hi
-    refine ⟨by omega, fun j => ?_⟩
-    by_cases hj : j = i
+  have step (j : Fin n) : (i :: l).count j = r j ↔
+      (j = i → 0 < r i) ∧ l.count j = consume r i j := by
+    by_cases h : j = i
     · subst j
-      simp [consume, ← hi]
-    · simpa [consume, hj, List.count_cons_of_ne (Ne.symm hj)] using h j
-  · rintro ⟨hp, h⟩ j
-    by_cases hj : j = i
-    · subst j
-      have hi := h i
-      simp [consume] at hi
-      simp only [List.count_cons_self]
-      omega
-    · simpa [consume, hj, List.count_cons_of_ne (Ne.symm hj)] using h j
+      rw [List.count_cons_self]
+      simp [consume] <;> omega
+    · simp [consume, h, List.count_cons_of_ne (Ne.symm h)]
+  simp_rw [step, forall_and]
+  simp
 
 theorem mem_words (k : ℕ) (r : Inventory n) (allowed : Fin n → Bool) (up : Bool)
     (w : List (Fin n)) :

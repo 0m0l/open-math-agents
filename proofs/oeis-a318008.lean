@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a318008
+-- oeis-a318008: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Hanna's parity conjecture for A318008
@@ -1099,75 +1101,6 @@ section A277292
 $G(0) = 0$: the series $G - G^2$ is the compositional inverse of $G + G^2$. -/
 def IsSolution277292 (G : ℚ⟦X⟧) : Prop :=
   constantCoeff G = 0 ∧ (G + G ^ 2).subst (G - G ^ 2) = X
-
-lemma eq_G₀_of_isSolution277292 {G : ℚ⟦X⟧} (hG : IsSolution277292 G) : G = G₀ := by
-  obtain ⟨h0, hrev⟩ := hG
-  have hy0 := cc_add_sq h0
-  have hL0 : constantCoeff (G - G ^ 2) = 0 := by simp [h0]
-  have h1 := congrArg (coeff 1) hrev
-  rw [coeff_one_subst hL0, map_add, map_sub, coeff_one_sq h0, add_zero, sub_zero, coeff_one_X]
-    at h1
-  have hu : IsUnit (coeff 1 (G + G ^ 2)) := by
-    rw [map_add, coeff_one_sq h0, add_zero]
-    exact isUnit_iff_exists_inv.mpr ⟨_, h1⟩
-  have s := left_inv hy0 hu hL0 hrev
-  have hE : E G = cat ℚ := right_inv_unique cc_psi unit_psi (cc_E h0) cc_cat
-    (by rw [psi_subst (cc_E h0)]; rw [sub_sq_subst hy0] at s; exact s) cat_right_inv
-  exact eq_G₀ h0 (coeff_one_eq_one h0 hE) hE
-
-/-- OEIS A277292: exactly one $G(x) \in \mathbb{Q}[[x]]$ with $G(0) = 0$ satisfies
-$\mathrm{Rev}(G + G^2) = G - G^2$. -/
-theorem a277292_existsUnique : ∃! G : ℚ⟦X⟧, IsSolution277292 G :=
-  ⟨G₀, ⟨G₀_spec.1, G₀_rev⟩, fun _ hG => eq_G₀_of_isSolution277292 hG⟩
-
-/-- The series $G$ of OEIS A277292 is odd, as the formula $G(x) = \sum_{n \ge 1} b(n) x^{2n-1}$
-of the entry states. -/
-theorem a277292_odd (G : ℚ⟦X⟧) (hG : IsSolution277292 G) (n : ℕ) : coeff (2 * n) G = 0 := by
-  rw [eq_G₀_of_isSolution277292 hG]
-  exact G₀_odd (by omega)
-
-lemma coeff_G₀_sq_odd {n : ℕ} (hn : n % 2 = 1) : coeff n (G₀ ^ 2) = 0 := by
-  have hneg : (G₀.subst (-X : ℚ⟦X⟧) : ℚ⟦X⟧) = -G₀ := by
-    ext m
-    rw [coeff_subst_negX, map_neg]
-    rcases Nat.mod_two_eq_zero_or_one m with h | h
-    · rw [G₀_odd h]
-      simp
-    · rw [Odd.neg_one_pow (Nat.odd_iff.mpr h)]
-      ring
-  have h := congrArg (fun F : ℚ⟦X⟧ => coeff n (F ^ 2)) hneg
-  rw [← subst_pow (hs cc_negX), coeff_subst_negX, Odd.neg_one_pow (Nat.odd_iff.mpr hn),
-    neg_sq] at h
-  linarith
-
-/-- The comment $a(2n - 1) = \mathrm{A277292}(n)$ of OEIS A318008: the odd coefficients of $A$
-are those of $G$. -/
-theorem a318008_odd_bisection (A G : ℚ⟦X⟧) (hA : IsSolution A) (hG : IsSolution277292 G)
-    (n : ℕ) (hn : 1 ≤ n) : coeff (2 * n - 1) A = coeff (2 * n - 1) G := by
-  rw [eq_of_isSolution hA, eq_G₀_of_isSolution277292 hG, map_add,
-    coeff_G₀_sq_odd (by omega), add_zero]
-
-lemma mersenne_two_mul_sub_one {n : ℕ} (hn : 1 ≤ n) : Mersenne (2 * n - 1) ↔ ∃ j, n = 2 ^ j := by
-  constructor
-  · rintro ⟨k, hk, h⟩
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    rw [pow_succ] at h
-    exact ⟨j, by omega⟩
-  · rintro ⟨j, rfl⟩
-    refine ⟨j + 1, by omega, ?_⟩
-    rw [pow_succ]
-    omega
-
-/-- OEIS A277292 is integral, and $\mathrm{A277292}(n) = [x^{2n-1}] G(x)$ is odd if and only if
-$n$ is a power of $2$. -/
-theorem a277292_parity (G : ℚ⟦X⟧) (hG : IsSolution277292 G) (n : ℕ) (hn : 1 ≤ n) :
-    ∃ b : ℤ, coeff (2 * n - 1) G = b ∧ (Odd b ↔ ∃ j, n = 2 ^ j) := by
-  classical
-  refine ⟨coeff (2 * n - 1) κ, ?_, ?_⟩
-  · rw [eq_G₀_of_isSolution277292 hG, G₀_eq_map, coeff_map, eq_intCast]
-  · have h : ((coeff (2 * n - 1) κ : ℤ) : ZMod 2) = coeff (2 * n - 1) U := by
-      rw [U_eq_map, coeff_map, eq_intCast]
-    rw [← ZMod.intCast_eq_one_iff_odd, h, coeff_U, ite_eq_one_iff, mersenne_two_mul_sub_one hn]
 
 end A277292
 

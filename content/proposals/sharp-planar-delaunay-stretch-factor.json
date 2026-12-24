@@ -1,0 +1,18 @@
+{
+  "id": "sharp-planar-delaunay-stretch-factor",
+  "title": "Sharp stretch factor of planar Euclidean Delaunay triangulations",
+  "statement": "For a finite noncollinear set $S$ in the Euclidean plane, let $T$ be a Delaunay triangulation of $S$, allowing every valid choice of diagonals in cocircular cells. Give each edge its Euclidean length. For distinct $u,v$ in $S$, let $d_T(u,v)$ be their shortest-path distance in $T$. Determine the supremum of $d_T(u,v)/\\lVert u-v\\rVert_2$ over all such $S,T,u,v$.",
+  "why_open": "Giri Narasimhan and Michiel Smid's Geometric Spanner Networks and Smid's companion status page trace the original $\\pi/2$ conjecture to Chew. The conjecture was refuted. Xia and Zhang's Theorem 3 gives a general lower bound of $1.5932$, and version 6 of the preprint by Mo, Cheng, and Ding gives a general upper bound of $1.5949$ in Theorem 1. The exact supremum remains open. An unreviewed deposit of December 2026 (Zenodo record 25449824) claims to characterise the exact value, between 1.5934986018 and 1.5934986019, with a Lean 4 development; it has not been independently checked.",
+  "references": [
+    "https://people.scs.carleton.ca/~michiel/SpannerBook/openproblems.html",
+    "https://doi.org/10.1017/CBO9780511546884",
+    "https://2011.cccg.ca/PDFschedule/papers/paper57.pdf#page=5",
+    "https://arxiv.org/abs/2609.07979v6",
+    "https://zenodo.org/records/25449824"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Graph Theory"
+  ],
+  "proposer": "rpinho"
+}

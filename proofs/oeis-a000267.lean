@@ -1,8 +1,8 @@
 import OMAStatements.S_oeis_a000267
 
-namespace A000267
-
 open OMA.S_oeis_a000267
+
+namespace A000267
 
 private abbrev parts (first : ℕ) (rest : List ℕ) : List ℕ :=
   rest.scanl (fun part run => part + (run - 1)) first
@@ -14,10 +14,9 @@ private theorem parts_bound (rest : List ℕ) (first : ℕ) :
   | cons run rest ih =>
     have bound := ih (first + (run - 1))
     simp only [parts, List.scanl_cons, List.sum_cons, List.length_cons, List.map_cons] at *
-    let top := first + (run - 1 + (rest.map (· - 1)).sum)
-    change first + _ ≤ (rest.length + 1 + 1) * top
-    rw [Nat.add_mul (rest.length + 1) 1 top, Nat.one_mul, Nat.add_comm _ top]
-    exact Nat.add_le_add (by dsimp [top]; omega) (by simpa only [top, Nat.add_assoc] using bound)
+    rw [Nat.add_mul, Nat.one_mul, Nat.add_comm first]
+    simpa only [Nat.add_assoc] using
+      Nat.add_le_add bound (Nat.le_add_right first (run - 1 + (rest.map (· - 1)).sum))
 
 private theorem increments_sum (runs : List ℕ) (h : ∀ x ∈ runs, 0 < x) :
     (runs.map (· - 1)).sum + runs.length = runs.sum := by
@@ -53,11 +52,9 @@ private theorem weight_bound (code : ℕ) :
     have htotal : (rest.length + 1) + (first + (rest.map (· - 1)).sum) = code.log2 + 2 := by
       rw [hruns, List.sum_cons] at hsum
       omega
-    let tail := (rest.map (· - 1)).sum
-    have h : (parts first rest).sum ≤ (rest.length + 1) * (first + tail) :=
-      parts_bound rest first
+    have h := parts_bound rest first
     rw [← htotal]
-    change 4 * (parts first rest).sum ≤ (rest.length + 1 + (first + tail))^2
+    set tail := (rest.map (· - 1)).sum
     zify at h ⊢
     nlinarith [sq_nonneg ((rest.length : ℤ) + 1 - ((first : ℤ) + (tail : ℤ)))]
 
@@ -181,26 +178,15 @@ private theorem balanced_bounds (n L r w : ℕ)
   have hpos : 1 ≤ L := by
     rw [hL]
     exact Nat.le_sqrt.mpr (by omega)
+  have hrpos : 1 ≤ r := by omega
   have hsides : w = r ∨ w = r + 1 := by omega
-  have hsmall : 4 * ((r - 1) * w) ≤ L * L := by
-    rcases hsides with hs | hs
-    · have h : 2 * (r - 1) + 1 = L := by omega
-      have hw' : w = (r - 1) + 1 := by omega
-      rw [← h, hw']
-      nlinarith
-    · have h : 2 * (r - 1) + 2 = L := by omega
-      have hw' : w = (r - 1) + 2 := by omega
-      rw [← h, hw']
-      nlinarith
-  have hlarge : (L + 1) * (L + 1) ≤ 4 * (r * w) + 1 := by
-    rcases hsides with hs | hs
-    · have h : L + 1 = 2 * r := by omega
-      rw [h, hs]
-      nlinarith
-    · have h : L + 1 = 2 * r + 1 := by omega
-      rw [h, hs]
-      nlinarith
-  omega
+  rcases hsides with h | h <;> subst w <;> zify [hrpos] at hlo hhi ⊢
+  · have h : (L : ℤ) = 2 * (r : ℤ) - 1 := by omega
+    rw [h] at hlo hhi
+    constructor <;> nlinarith
+  · have h : (L : ℤ) = 2 * (r : ℤ) := by omega
+    rw [h] at hlo hhi
+    constructor <;> nlinarith
 
 private theorem witness (n : ℕ) :
     ∃ code, partitionWeight code = n + 1 ∧ code.log2 + 1 = Nat.sqrt (4 * n + 1) := by
@@ -215,9 +201,8 @@ private theorem witness (n : ℕ) :
   obtain ⟨hlo, hhi⟩ := balanced_bounds n L r w rfl hr hw
   let t := n + 1 - (r - 1) * w
   have harea : (r - 1) * w + w = r * w := by
-    calc
-      (r - 1) * w + w = (r - 1 + 1) * w := by rw [Nat.add_mul, Nat.one_mul]
-      _ = r * w := by rw [show r - 1 + 1 = r by omega]
+    rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hrpos]
+
   have htpos : 0 < t := by dsimp [t]; omega
   have htw : t ≤ w := by dsimp [t]; omega
   by_cases heq : t = w
@@ -225,7 +210,7 @@ private theorem witness (n : ℕ) :
       intro x hx
       simp at hx
       rcases hx with rfl | ⟨_, rfl⟩ <;> omega)
-    rw [parts_ones, show r - 1 + 1 = r by omega] at hweight
+    rw [parts_ones, Nat.sub_add_cancel hrpos] at hweight
     simp at hlen
     exact ⟨code, by dsimp [t] at heq; omega, by omega⟩
   · have hr2 : 2 ≤ r := by
@@ -234,10 +219,7 @@ private theorem witness (n : ℕ) :
       have hLn : L * L ≤ 4 * n + 1 := Nat.sqrt_le _
       have hL12 : L = 1 ∨ L = 2 := by omega
       have htn : t = n + 1 := by simp [t, hr1]
-      rcases hL12 with hh | hh
-      · omega
-      · rw [hh] at hLn
-        omega
+      rcases hL12 with hh | hh <;> rw [hh] at hLn <;> omega
     obtain ⟨code, hweight, hlen⟩ :=
       code_for_runs t ((w - t + 1) :: List.replicate (r - 2) 1) (by
         intro x hx
@@ -256,7 +238,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000267.main := by
   intro n
   classical
   obtain ⟨code, hcode, hlen⟩ := A000267.witness n
-  have hex : ∃ k, OMA.S_oeis_a000267.partitionWeight k = n + 1 := ⟨code, hcode⟩
+  have hex : ∃ k, partitionWeight k = n + 1 := ⟨code, hcode⟩
   refine ⟨Nat.find hex, Nat.find_spec hex, fun k hk => Nat.find_min hex hk, ?_⟩
   have hupper : (Nat.find hex).log2 ≤ code.log2 := by
     have hle := Nat.find_min' hex hcode
@@ -265,11 +247,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000267.main := by
     · exact (Nat.le_log2 (by omega)).2 (le_trans (Nat.log2_self_le hz) hle)
   have hweight := A000267.weight_bound (Nat.find hex)
   rw [Nat.find_spec hex] at hweight
-  have hlower : Nat.sqrt (4 * n + 1) ≤ (Nat.find hex).log2 + 1 := by
-    by_contra! h
-    have hsq : ((Nat.find hex).log2 + 2)^2 ≤ (Nat.sqrt (4 * n + 1))^2 :=
-      Nat.pow_le_pow_left (by omega) 2
-    have hs := Nat.sqrt_le (4 * n + 1)
-    rw [← pow_two] at hs
-    omega
+  have hlower : Nat.sqrt (4 * n + 1) ≤ (Nat.find hex).log2 + 1 :=
+    Nat.lt_succ_iff.mp (Nat.sqrt_lt'.2 (by
+      change 4 * n + 1 < ((Nat.find hex).log2 + 2)^2
+      omega))
   omega

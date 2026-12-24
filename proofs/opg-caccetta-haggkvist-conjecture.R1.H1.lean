@@ -1,4 +1,6 @@
 import OMAReductions.R_opg_caccetta_haggkvist_conjecture_R1
+-- opg-caccetta-haggkvist-conjecture.R1.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Short directed cycles for minimum outdegree two
@@ -329,86 +331,10 @@ private theorem degree_of_enumeration {V I : Type} [Fintype V] [Fintype I]
   rw [heq, Finset.card_image_of_injective _ hi, Finset.card_univ]
 
 open scoped Classical in
-/-- For every order N and every 1 ≤ r < N, the cyclic digraph with forward
-steps 1 through r attains the ceiling exactly. Even a nonsimple nonempty
-closed walk needs at least ceil(N/r) steps, since its total positive advance
-is divisible by N. -/
-theorem cyclic_steps_exact_girth (n r : ℕ) (hr : 0 < r) (hrn : r < n+1) :
-    ∃ D : Digraph (ZMod (n+1)), (∀ v, ¬ D.Adj v v) ∧ (∀ v, outdegree D v = r) ∧
-      HasDirectedCycleOfLength D ⌈((n+1 : ℕ) : ℚ) / r⌉₊ ∧
-      ∀ t, 0 < t → ∀ c : Fin t → ZMod (n+1), (∀ i, D.Adj (c i) (c (finRotate t i))) →
-        ⌈((n+1 : ℕ) : ℚ) / r⌉₊ ≤ t := by
-  classical
-  let step (i : Fin r) : ZMod (n+1) := ((i.val+1 : ℕ) : ZMod (n+1))
-  have hval (i : Fin r) : (step i).val = i.val+1 :=
-    ZMod.val_natCast_of_lt (by have := i.isLt; omega)
-  have hinj : Function.Injective step := by
-    intro i j heq
-    have h := congrArg ZMod.val heq
-    rw [hval, hval] at h
-    exact Fin.ext (by omega)
-  let D : Digraph (ZMod (n+1)) := ⟨fun x y => ∃ i, y = x + step i⟩
-  let decD : DecidableRel D.Adj := fun _ _ => Classical.propDecidable _
-  let : DecidableRel D.Adj := decD
-  have hloop (v) : ¬ D.Adj v v := by
-    rintro ⟨i, h⟩
-    have hz : step i = 0 := add_left_cancel (show v + step i = v + 0 by simpa using h.symm)
-    have hv := congrArg ZMod.val hz
-    rw [hval, ZMod.val_zero] at hv
-    omega
-  have hdeg (v) : @outdegree _ _ D decD v = r := by
-    have hi : Function.Injective (fun i => v + step i) := fun _ _ h => hinj (add_left_cancel h)
-    refine (degree_of_enumeration D v (fun i => v + step i) hi ?_).trans (Fintype.card_fin r)
-    intro w
-    constructor
-    · rintro ⟨i, h⟩; exact ⟨i, h.symm⟩
-    · rintro ⟨i, h⟩; exact ⟨i, h.symm⟩
-  have lower (t : ℕ) (ht : 0 < t) (c : Fin t → ZMod (n+1))
-      (edges : ∀ i, D.Adj (c i) (c (finRotate t i))) : ⌈((n+1 : ℕ) : ℚ) / r⌉₊ ≤ t := by
-    have edges' (i : Fin t) : ∃ a : Fin r, c (finRotate t i) = c i + step a := edges i
-    choose a ha using edges'
-    let d (i : Fin t) := (a i).val+1
-    have hz : ((∑ i, d i : ℕ) : ZMod (n+1)) = 0 := by
-      rw [Nat.cast_sum]
-      calc ∑ i, ((d i : ℕ) : ZMod (n+1)) = ∑ i, (c (finRotate t i) - c i) := by
-             apply Finset.sum_congr rfl
-             intro i _
-             change step (a i) = c (finRotate t i) - c i
-             rw [ha i, add_sub_cancel_left]
-           _ = 0 := by rw [Finset.sum_sub_distrib, Equiv.sum_comp, sub_self]
-    have hdvd := (ZMod.natCast_eq_zero_iff _ _).mp hz
-    have : NeZero t := ⟨by omega⟩
-    have hpos : 0 < ∑ i, d i :=
-      Finset.sum_pos (fun i _ => Nat.succ_pos (a i).val) Finset.univ_nonempty
-    have hsize : ∑ i, d i ≤ t*r := by
-      calc ∑ i, d i ≤ ∑ _i : Fin t, r := Finset.sum_le_sum (fun i _ => (a i).isLt)
-           _ = _ := by simp
-    have hn := (Nat.le_of_dvd hpos hdvd).trans hsize
-    apply Nat.ceil_le.mpr
-    apply (div_le_iff₀ (show (0 : ℚ) < r by exact_mod_cast hr)).mpr
-    exact_mod_cast hn
-  let gstep (i : Fin r) : Multiplicative (ZMod (n+1)) := Multiplicative.ofAdd (step i)
-  let E := Finset.univ.image gstep
-  have hgi : Function.Injective gstep := Multiplicative.ofAdd.injective.comp hinj
-  have hcard : E.card = r := by simp [E, Finset.card_image_of_injective _ hgi]
-  obtain ⟨t, hlen, ht, c, hc, he⟩ := cycle_of_cayley_subgraph D hloop
-    Multiplicative.toAdd.toEmbedding E r hr hcard.ge (by
-      intro x s hs
-      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hs
-      exact ⟨i, rfl⟩)
-  have hup : t ≤ ⌈((n+1 : ℕ) : ℚ) / r⌉₊ := by simpa only [ZMod.card] using hlen
-  have heq := le_antisymm hup (lower t (by omega) c he)
-  exact ⟨D, hloop, hdeg, heq ▸ ⟨ht, c, hc, he⟩, lower⟩
-
 /-- The original H1 follows directly from the unrestricted degree-two theorem. -/
 theorem degree_two_step : OMA.R_opg_caccetta_haggkvist_conjecture_R1.H1 := by
   intro V _ _ G _ hloop hdegree _
   exact Expansion.cycle_of_min_outdegree_two G hloop hdegree
-
-/-- H2 alone now suffices for the full conjecture as stated in the catalog. -/
-theorem conjecture_of_remaining_step :
-    OMA.R_opg_caccetta_haggkvist_conjecture_R1.H2 → type_of% @OMA.S_opg_caccetta_haggkvist_conjecture.main :=
-  OMA.R_opg_caccetta_haggkvist_conjecture_R1.main degree_two_step
 
 end OMA.CaccettaHaggkvist
 

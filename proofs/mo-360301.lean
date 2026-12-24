@@ -1,182 +1,120 @@
 import OMAStatements.S_mo_360301
 
+namespace OMA.S_mo_360301
 open Set Metric
 
-private lemma family_Ioo_0_3 : OMA.S_mo_360301.Family (Ioo (0 : ℝ) 3) := by
-  refine ⟨⟨1, by norm_num⟩, isBounded_Ioo 0 3, isOpen_Ioo, ?_, 0, 3, 0, 3, by simp⟩
-  rw [closure_Ioo (by norm_num : (0 : ℝ) ≠ 3), interior_Icc]
+private def leftEnd (t : ℝ) := t^2
+private def rightEnd (t : ℝ) := 2*t-t^2
+private def moving (t : ℝ) : Set ℝ := Ioo 0 (leftEnd t) ∪ Ioo (rightEnd t) 1
+private def solid (t : ℝ) : Set ℝ := Icc 0 (leftEnd t) ∪ Icc (rightEnd t) 1
 
-private lemma closure_gap (r t : ℝ) (hr : 0 < r) (ht1 : 2 * r ≤ t) (ht2 : t ≤ 3 - 2 * r) :
-    closure (Ioo 0 (t - r) ∪ Ioo (t + r) 3) = Icc 0 (t - r) ∪ Icc (t + r) 3 := by
-  rw [closure_union, closure_Ioo (by linarith), closure_Ioo (by linarith)]
+private lemma bounds {t : ℝ} (ht : t∈Icc (0:ℝ) 1) :
+    0≤leftEnd t ∧ leftEnd t≤t ∧ t≤rightEnd t ∧ rightEnd t≤1 := by
+  obtain ⟨h0,h1⟩ := ht
+  unfold leftEnd rightEnd
+  refine ⟨sq_nonneg _,?_,?_,?_⟩ <;> nlinarith [mul_nonneg h0 (sub_nonneg.mpr h1),sq_nonneg (1-t),sq_nonneg t]
 
-private lemma family_gap (r t : ℝ) (hr : 0 < r) (ht1 : 2 * r ≤ t) (ht2 : t ≤ 3 - 2 * r) :
-    OMA.S_mo_360301.Family (Ioo 0 (t - r) ∪ Ioo (t + r) 3) := by
-  refine ⟨⟨r / 2, Or.inl ⟨by linarith, by linarith⟩⟩, ?_, isOpen_Ioo.union isOpen_Ioo, ?_,
-    0, t - r, t + r, 3, rfl⟩
-  · exact (isBounded_Ioo 0 (t - r)).union (isBounded_Ioo (t + r) 3)
-  · rw [closure_gap r t hr ht1 ht2]
-    apply Subset.antisymm
-    · intro x hx
-      rw [mem_interior] at hx
-      rcases hx with ⟨U, hUsub, hUopen, hxU⟩
-      rcases hUsub hxU with hxL | hxR
-      · left
-        have hxlt : x < t + r := by linarith [hxL.2]
-        have hsub : U ∩ Iio (t + r) ⊆ Icc 0 (t - r) := by
-          intro y hy
-          rcases hUsub hy.1 with hyL | hyR
-          · exact hyL
-          · exfalso; linarith [mem_Iio.mp hy.2, hyR.1]
-        have hmem : x ∈ interior (Icc 0 (t - r)) :=
-          mem_interior.mpr ⟨U ∩ Iio (t + r), hsub, hUopen.inter isOpen_Iio, ⟨hxU, hxlt⟩⟩
-        rwa [interior_Icc] at hmem
-      · right
-        have hxgt : t - r < x := by linarith [hxR.1]
-        have hsub : U ∩ Ioi (t - r) ⊆ Icc (t + r) 3 := by
-          intro y hy
-          rcases hUsub hy.1 with hyL | hyR
-          · exfalso; linarith [mem_Ioi.mp hy.2, hyL.2]
-          · exact hyR
-        have hmem : x ∈ interior (Icc (t + r) 3) :=
-          mem_interior.mpr ⟨U ∩ Ioi (t - r), hsub, hUopen.inter isOpen_Ioi, ⟨hxU, hxgt⟩⟩
-        rwa [interior_Icc] at hmem
-    · exact (isOpen_Ioo.union isOpen_Ioo).subset_interior_iff.mpr
-        (union_subset_union Ioo_subset_Icc_self Ioo_subset_Icc_self)
+private lemma top_data {t : ℝ} (ht : t∈Icc (0:ℝ) 1) :
+    closure (moving t)=solid t ∧ interior (solid t)=moving t := by
+  rcases eq_or_lt_of_le ht.1 with ht0|ht0
+  · rw [←ht0]
+    norm_num [moving,solid,leftEnd,rightEnd,closure_Ioo,interior_Icc,
+      Set.union_eq_right.mpr (show Icc (0:ℝ) 0 ⊆ Icc 0 1 by intro x h; simp at h; simp [h])]
+  rcases eq_or_lt_of_le ht.2 with ht1|ht1
+  · rw [ht1]
+    norm_num [moving,solid,leftEnd,rightEnd,closure_Ioo,interior_Icc,
+      Set.union_eq_left.mpr (show Icc (1:ℝ) 1 ⊆ Icc 0 1 by intro x h; simp at h; simp [h])]
+  have ha : 0 < leftEnd t := sq_pos_of_pos ht0
+  have hb : rightEnd t < 1 := by dsimp [rightEnd]; nlinarith [sq_pos_of_pos (sub_pos.mpr ht1)]
+  have hag : leftEnd t < rightEnd t := by
+    dsimp [leftEnd,rightEnd]; nlinarith [mul_pos ht0 (sub_pos.mpr ht1)]
+  have hd : Disjoint (Icc 0 (leftEnd t)) (Icc (rightEnd t) 1) :=
+    Set.disjoint_left.mpr fun z hz hz' => (not_le_of_gt hag) (hz'.1.trans hz.2)
+  constructor
+  · simp [moving,solid,closure_union,closure_Ioo ha.ne,closure_Ioo hb.ne]
+  · unfold moving solid
+    rw [interior_union_of_disjoint_closure (by simpa [isClosed_Icc.closure_eq] using hd),
+      interior_Icc,interior_Icc]
 
-private lemma hausdorffDist_Ioo_gap (r t : ℝ) (hr : 0 < r) (ht1 : 2 * r ≤ t)
-    (ht2 : t ≤ 3 - 2 * r) :
-    hausdorffDist (closure (Ioo (0 : ℝ) 3)) (closure (Ioo 0 (t - r) ∪ Ioo (t + r) 3)) ≤ r := by
-  rw [closure_Ioo (by norm_num : (0 : ℝ) ≠ 3), closure_gap r t hr ht1 ht2]
-  refine hausdorffDist_le_of_mem_dist hr.le ?_ ?_
-  · intro x hx
-    by_cases hx1 : x ≤ t - r
-    · exact ⟨x, Or.inl ⟨hx.1, hx1⟩, by simp; exact hr.le⟩
-    · by_cases hx2 : t + r ≤ x
-      · exact ⟨x, Or.inr ⟨hx2, hx.2⟩, by simp; exact hr.le⟩
-      · by_cases hx3 : x ≤ t
-        · refine ⟨t - r, Or.inl ⟨by linarith, le_rfl⟩, ?_⟩
-          rw [Real.dist_eq, abs_le]
-          constructor <;> linarith
-        · refine ⟨t + r, Or.inr ⟨le_rfl, by linarith⟩, ?_⟩
-          rw [Real.dist_eq, abs_le]
-          constructor <;> linarith
-  · intro x hx
-    rcases hx with hxL | hxR
-    · exact ⟨x, ⟨hxL.1, by linarith [hxL.2]⟩, by simp; exact hr.le⟩
-    · exact ⟨x, ⟨by linarith [hxR.1], hxR.2⟩, by simp; exact hr.le⟩
+private lemma family_moving {t : ℝ} (ht : t∈Icc (0:ℝ) 1) : Family (moving t) := by
+  have hne : (moving t).Nonempty := by
+    by_cases h : t=0
+    · subst t; exact ⟨1/2,Or.inr (by norm_num [rightEnd])⟩
+    · exact (Set.nonempty_Ioo.mpr (sq_pos_of_pos (lt_of_le_of_ne ht.1 (Ne.symm h)))).mono Set.subset_union_left
+  have hb : Bornology.IsBounded (moving t) := (isBounded_Ioo _ _).union (isBounded_Ioo _ _)
+  exact ⟨hne,hb,isOpen_Ioo.union isOpen_Ioo,by rw [(top_data ht).1,(top_data ht).2],
+    0,leftEnd t,rightEnd t,1,rfl⟩
 
-private lemma gap_mem_dist (r s1 s2 : ℝ) (hr : 0 < r) (hs2a : 2 * r ≤ s2) (hs2b : s2 ≤ 3 - 2 * r) :
-    ∀ x ∈ Icc 0 (s1 - r) ∪ Icc (s1 + r) 3,
-      ∃ y ∈ Icc 0 (s2 - r) ∪ Icc (s2 + r) 3, dist x y ≤ |s1 - s2| := by
-  intro x hx
-  rcases hx with hxL | hxR
-  · by_cases hxs : x ≤ s2 - r
-    · exact ⟨x, Or.inl ⟨hxL.1, hxs⟩, by simp⟩
-    · refine ⟨s2 - r, Or.inl ⟨by linarith, le_rfl⟩, ?_⟩
-      rw [Real.dist_eq, abs_le]
-      have h2 : -(s1 - s2) ≤ |s1 - s2| := neg_le_abs _
-      have h3 : s1 - s2 ≤ |s1 - s2| := le_abs_self _
-      constructor <;> linarith [hxL.2]
-  · by_cases hxs : s2 + r ≤ x
-    · exact ⟨x, Or.inr ⟨hxs, hxR.2⟩, by simp⟩
-    · refine ⟨s2 + r, Or.inr ⟨le_rfl, by linarith⟩, ?_⟩
-      rw [Real.dist_eq, abs_le]
-      have h4 : s2 - s1 ≤ |s1 - s2| := by rw [abs_sub_comm]; exact le_abs_self _
-      constructor <;> linarith [hxR.1, abs_nonneg (s1 - s2)]
+private lemma close_solid {s t : ℝ} (hs : s∈Icc (0:ℝ) 1) (ht : t∈Icc (0:ℝ) 1) :
+    hausdorffDist (solid s) (solid t) ≤ 2*dist s t := by
+  have oneSide {u v : ℝ} (hu : u∈Icc (0:ℝ) 1) (hv : v∈Icc (0:ℝ) 1) (x) (hx : x∈solid u) :
+      ∃ y∈solid v,dist x y ≤ 2*dist u v := by
+    have ha : |leftEnd u - leftEnd v|≤2*dist u v := by
+      rw [Real.dist_eq,show leftEnd u-leftEnd v=(u-v)*(u+v) by dsimp [leftEnd]; ring,abs_mul,
+        abs_of_nonneg (add_nonneg hu.1 hv.1),mul_comm]
+      exact mul_le_mul_of_nonneg_right (by linarith [hu.2,hv.2]) (abs_nonneg _)
+    have hb : |rightEnd u - rightEnd v|≤2*dist u v := by
+      rw [Real.dist_eq,show rightEnd u-rightEnd v=(u-v)*(2-u-v) by dsimp [rightEnd]; ring,
+        abs_mul,abs_of_nonneg (by linarith [hu.2,hv.2] : 0≤2-u-v),mul_comm]
+      exact mul_le_mul_of_nonneg_right (by linarith [hu.1,hv.1]) (abs_nonneg _)
+    rcases hx with h|h
+    · refine ⟨min x (leftEnd v),Or.inl ⟨le_min h.1 (bounds hv).1,min_le_right _ _⟩,?_⟩
+      rw [Real.dist_eq,abs_of_nonneg (sub_nonneg.mpr (min_le_left _ _))]
+      rcases le_total x (leftEnd v) with hl|hl
+      · rw [min_eq_left hl,sub_self]; positivity
+      · rw [min_eq_right hl]; linarith [h.2,le_abs_self (leftEnd u-leftEnd v)]
+    · refine ⟨max x (rightEnd v),Or.inr ⟨le_max_right _ _,max_le h.2 (bounds hv).2.2.2⟩,?_⟩
+      rw [Real.dist_eq,abs_of_nonpos (sub_nonpos.mpr (le_max_left _ _))]
+      rcases le_total x (rightEnd v) with hl|hl
+      · rw [max_eq_right hl]; linarith [h.1,neg_le_abs (rightEnd u-rightEnd v)]
+      · rw [max_eq_left hl,sub_self,neg_zero]; positivity
+  exact hausdorffDist_le_of_mem_dist (by positivity) (oneSide hs ht)
+    (fun x hx => by simpa [dist_comm t s] using oneSide ht hs x hx)
 
-private lemma hausdorffDist_gap_gap (r t t' : ℝ) (hr : 0 < r) (ht1 : 2 * r ≤ t)
-    (ht2 : t ≤ 3 - 2 * r) (ht1' : 2 * r ≤ t') (ht2' : t' ≤ 3 - 2 * r) :
-    hausdorffDist (closure (Ioo 0 (t - r) ∪ Ioo (t + r) 3))
-      (closure (Ioo 0 (t' - r) ∪ Ioo (t' + r) 3)) ≤ |t - t'| := by
-  rw [closure_gap r t hr ht1 ht2, closure_gap r t' hr ht1' ht2']
-  refine hausdorffDist_le_of_mem_dist (abs_nonneg _)
-    (gap_mem_dist r t t' hr ht1' ht2') ?_
-  simpa only [abs_sub_comm t' t] using gap_mem_dist r t' t hr ht1 ht2
+private lemma discontinuity (s : Set ℝ → ℝ) (hs : ∀ G, Family G → s G∈G) :
+    ∃ G, Family G ∧ ∃ ε : ℝ, 0<ε ∧ ∀ δ : ℝ, 0<δ →
+        ∃ H, Family H ∧ hausdorffDist (closure G) (closure H)<δ ∧ ε≤dist (s G) (s H) := by
+  by_contra! h
+  let f (t : ℝ) := s (moving t)
+  have hcon : ContinuousOn f (Icc 0 1) := by
+    rw [Metric.continuousOn_iff]
+    intro x hx ε hε
+    obtain ⟨δ,hδ,hc⟩ := h _ (family_moving hx) ε hε
+    refine ⟨δ/2,by positivity,?_⟩
+    intro t ht htx
+    rw [dist_comm]
+    apply hc (moving t) (family_moving ht)
+    rw [(top_data hx).1,(top_data ht).1]
+    have hh := close_solid hx ht
+    rw [dist_comm x t] at hh
+    linarith
+  have hf0 : 0<f 0 := by
+    have hh := hs _ (family_moving (t:=0) (by constructor <;> norm_num))
+    have hi : f 0 ∈ Ioo 0 1 := by simpa [f,moving,leftEnd,rightEnd] using hh
+    exact hi.1
+  have hf1 : f 1<1 := by
+    have hh := hs _ (family_moving (t:=1) (by constructor <;> norm_num))
+    have hi : f 1 ∈ Ioo 0 1 := by norm_num [f,moving,leftEnd,rightEnd] at hh ⊢; exact hh
+    exact hi.2
+  have hco : ContinuousOn (fun t => t-f t) (Icc 0 1) := continuousOn_id.sub hcon
+  obtain ⟨t,ht,he⟩ := intermediate_value_Icc (show (0:ℝ)≤1 by norm_num) hco
+    (show (0:ℝ)∈Icc (0-f 0) (1-f 1) by constructor <;> linarith)
+  have ht' : t=f t := by simpa using sub_eq_zero.mp he
+  have hm := hs _ (family_moving ht)
+  change f t ∈ moving t at hm
+  rcases hm with hm|hm
+  · linarith [hm.2,(bounds ht).2.1]
+  · linarith [hm.1,(bounds ht).2.2.1]
+
+end OMA.S_mo_360301
 
 theorem OMA.solution : type_of% @OMA.S_mo_360301.main := by
   intro s hs
-  have h1 : ∃ G, OMA.S_mo_360301.Family G ∧ ∃ ε : ℝ, 0 < ε ∧ ∀ δ : ℝ, 0 < δ →
-      ∃ H, OMA.S_mo_360301.Family H ∧ hausdorffDist (closure G) (closure H) < δ ∧
-        ε ≤ dist (s G) (s H) := by
-    by_contra hcont
-    push Not at hcont
-    have hcont' : ∀ G, OMA.S_mo_360301.Family G → ∀ ε : ℝ, 0 < ε →
-        ∃ δ : ℝ, 0 < δ ∧ ∀ H, OMA.S_mo_360301.Family H →
-          hausdorffDist (closure G) (closure H) < δ → dist (s G) (s H) < ε := by
-      intro G hG ε hε
-      exact hcont G hG ε hε
-    let G0 : Set ℝ := Ioo 0 3
-    have hG0 : OMA.S_mo_360301.Family G0 := family_Ioo_0_3
-    have hp : s G0 ∈ G0 := hs G0 hG0
-    set p : ℝ := s G0
-    have hp0 : 0 < p := hp.1
-    have hp3 : p < 3 := hp.2
-    let ε0 : ℝ := min p (3 - p) / 2
-    have hε0 : 0 < ε0 := by positivity
-    have hε0_p : 2 * ε0 ≤ p := by dsimp [ε0]; linarith [min_le_left p (3 - p)]
-    have hε0_3p : 2 * ε0 ≤ 3 - p := by dsimp [ε0]; linarith [min_le_right p (3 - p)]
-    rcases hcont' G0 hG0 ε0 hε0 with ⟨δ0, hδ0, hδ0_prop⟩
-    let r : ℝ := min δ0 ε0 / 5
-    have hr : 0 < r := by positivity
-    have hr_δ0 : r < δ0 := by
-      have : r ≤ δ0 / 5 := div_le_div_of_nonneg_right (min_le_left _ _) (by norm_num)
-      linarith
-    have hr_ε0 : 5 * r ≤ ε0 := by
-      have : r ≤ ε0 / 5 := div_le_div_of_nonneg_right (min_le_right _ _) (by norm_num)
-      linarith
-    have hab : 2 * r ≤ 3 - 2 * r := by linarith
-    let H : ℝ → Set ℝ := fun t => Ioo 0 (t - r) ∪ Ioo (t + r) 3
-    let g : ℝ → ℝ := fun t => s (H t) - t
-    have hg_cont : ContinuousOn g (Icc (2 * r) (3 - 2 * r)) := by
-      refine ContinuousOn.sub ?_ continuousOn_id
-      rw [Metric.continuousOn_iff]
-      intro t ht ε hε
-      have hHt : OMA.S_mo_360301.Family (H t) := family_gap r t hr ht.1 ht.2
-      rcases hcont' (H t) hHt ε hε with ⟨δ, hδ, hδ_prop⟩
-      refine ⟨δ, hδ, fun t' ht' htt' => ?_⟩
-      have hHt' : OMA.S_mo_360301.Family (H t') := family_gap r t' hr ht'.1 ht'.2
-      have hhd : hausdorffDist (closure (H t)) (closure (H t')) < δ := by
-        calc hausdorffDist (closure (H t)) (closure (H t'))
-            ≤ |t - t'| := hausdorffDist_gap_gap r t t' hr ht.1 ht.2 ht'.1 ht'.2
-          _ = dist t' t := by rw [Real.dist_eq, abs_sub_comm]
-          _ < δ := htt'
-      rw [dist_comm]
-      exact hδ_prop (H t') hHt' hhd
-    have h_near : ∀ t ∈ Icc (2 * r) (3 - 2 * r), dist (s (H t)) p < ε0 := by
-      intro t ht
-      have hHt : OMA.S_mo_360301.Family (H t) := family_gap r t hr ht.1 ht.2
-      have hhd : hausdorffDist (closure G0) (closure (H t)) < δ0 :=
-        lt_of_le_of_lt (hausdorffDist_Ioo_gap r t hr ht.1 ht.2) hr_δ0
-      rw [dist_comm]
-      exact hδ0_prop (H t) hHt hhd
-    have hg_left : 0 < g (2 * r) := by
-      have hdist := h_near (2 * r) (left_mem_Icc.mpr hab)
-      rw [Real.dist_eq, abs_lt] at hdist
-      have : 2 * r < s (H (2 * r)) := by linarith
-      dsimp [g]; linarith
-    have hg_right : g (3 - 2 * r) < 0 := by
-      have hdist := h_near (3 - 2 * r) (right_mem_Icc.mpr hab)
-      rw [Real.dist_eq, abs_lt] at hdist
-      have : s (H (3 - 2 * r)) < 3 - 2 * r := by linarith
-      dsimp [g]; linarith
-    have h0_mem : (0 : ℝ) ∈ Icc (g (3 - 2 * r)) (g (2 * r)) := ⟨hg_right.le, hg_left.le⟩
-    rcases intermediate_value_Icc' hab hg_cont h0_mem with ⟨t, ht, hgt⟩
-    have hst : s (H t) = t := by
-      dsimp [g] at hgt
-      linarith
-    have hmem : s (H t) ∈ H t := hs (H t) (family_gap r t hr ht.1 ht.2)
-    rw [hst] at hmem
-    rcases hmem with ⟨_, hlt⟩ | ⟨hgt', _⟩ <;> linarith
-  refine ⟨h1, ?_⟩
+  obtain h := OMA.S_mo_360301.discontinuity s hs
+  refine ⟨h,?_⟩
   intro C hC
-  rcases h1 with ⟨G, hG, ε, hε, hδ⟩
-  rcases hδ (ε / (C + 1)) (by positivity) with ⟨H, hH, hdist, hsep⟩
-  refine ⟨G, H, hG, hH, ?_⟩
-  have h1' : C * hausdorffDist (closure G) (closure H) ≤ C * (ε / (C + 1)) :=
-    mul_le_mul_of_nonneg_left hdist.le hC
-  have h2' : C * (ε / (C + 1)) < ε := by
-    have hden : (0 : ℝ) < C + 1 := by linarith
-    rw [mul_div_assoc', div_lt_iff₀ hden]
-    nlinarith
-  linarith
+  obtain ⟨G,hG,ε,hε,hbad⟩ := h
+  obtain ⟨H,hH,hD,hd⟩ := hbad (ε/(C+1)) (by positivity)
+  refine ⟨G,H,hG,hH,?_⟩
+  have he := (lt_div_iff₀ (by linarith : 0<C+1)).mp hD
+  nlinarith [Metric.hausdorffDist_nonneg (s:=closure G) (t:=closure H)]

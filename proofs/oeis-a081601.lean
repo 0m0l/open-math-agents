@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a081601
 
 -- Source: https://oeis.org/A081601
+-- Original Lean proof by @schulzee.
 -- Lucas's theorem groups the central binomial coefficients into triples
 -- with residues c, 2c, and 0. The surviving indices are three times the
 -- ternary values of binary strings, listed in their natural order.
@@ -76,7 +77,7 @@ private theorem ternary_strictMono : StrictMono ternary := by
   suffices h : ∀ (j : ℕ), ∀ i < j, ternary i < ternary j from fun i j hij => h j i hij
   intro j
   induction j using Nat.strong_induction_on with
-  | h j ih =>
+  | _ j ih =>
     intro i hij
     rw [ternary_rec i, ternary_rec j]
     obtain hlt | heq := lt_or_eq_of_le (Nat.div_le_div_right (c := 2) hij.le)
@@ -85,30 +86,23 @@ private theorem ternary_strictMono : StrictMono ternary := by
     · rw [heq]
       omega
 
-private theorem good_ternary (n : ℕ) : ¬ 3 ∣ central (ternary n) := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases hn : n = 0
-    · subst n
-      decide
-    · rw [goodCentral, ternary_rec]
-      have hm : (n % 2 + 3 * ternary (n / 2)) % 3 = n % 2 := by omega
-      have hd : (n % 2 + 3 * ternary (n / 2)) / 3 = ternary (n / 2) := by omega
-      rw [hm, hd]
-      exact ⟨by omega, ih _ (by omega)⟩
-
-private theorem good_ternary_surj (m : ℕ) : ¬ 3 ∣ central m → ∃ n, ternary n = m := by
+-- Peel a ternary digit from m and use it as the next binary digit.
+private theorem good_ternary_iff (m : ℕ) :
+    (¬ 3 ∣ central m) ↔ ∃ n, ternary n = m := by
   induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro h
+  | _ m ih =>
     by_cases hm : m = 0
-    · exact ⟨0, by subst m; rfl⟩
-    obtain ⟨hr, hq⟩ := (goodCentral m).mp h
-    obtain ⟨q, hq'⟩ := ih (m / 3) (by omega) hq
-    refine ⟨2 * q + m % 3, ?_⟩
-    rw [ternary_rec, show (2 * q + m % 3) % 2 = m % 3 by omega,
-      show (2 * q + m % 3) / 2 = q by omega, hq']
-    omega
+    · subst m
+      exact iff_of_true (by decide) ⟨0, rfl⟩
+    rw [goodCentral, ih (m / 3) (by omega)]
+    constructor
+    · rintro ⟨hr, q, hq⟩
+      refine ⟨2 * q + m % 3, ?_⟩
+      rw [ternary_rec, show (2 * q + m % 3) / 2 = q by omega, hq]
+      omega
+    · rintro ⟨n, rfl⟩
+      have h := ternary_rec n
+      exact ⟨by omega, n / 2, by omega⟩
 
 private theorem ternary_eq_sum (n w : ℕ) (hw : n ≤ w) :
     ternary n = ∑ k ∈ range w, 3 ^ k * (n / 2 ^ k % 2) := by
@@ -130,20 +124,14 @@ private def admissible (m : ℕ) : Prop := ¬ 3 ∣ partialSum (m + 1)
 private def encoded (n : ℕ) : ℕ := 3 * ternary n
 
 private theorem admissible_iff (m : ℕ) : admissible m ↔ m ∈ Set.range encoded := by
-  change (¬ 3 ∣ partialSum (m + 1)) ↔ _
-  rw [goodPartial]
+  unfold admissible
+  rw [goodPartial, good_ternary_iff]
   constructor
-  · rintro ⟨hr, hq⟩
-    obtain ⟨n, hn⟩ := good_ternary_surj _ hq
-    refine ⟨n, ?_⟩
-    unfold encoded
-    rw [hn]
-    omega
+  · rintro ⟨hr, n, hn⟩
+    exact ⟨n, by unfold encoded; omega⟩
   · rintro ⟨n, rfl⟩
     unfold encoded
-    have hdiv : 3 * ternary n / 3 = ternary n := by omega
-    rw [hdiv]
-    exact ⟨by omega, good_ternary _⟩
+    exact ⟨by omega, n, by omega⟩
 
 private theorem nth_admissible (n : ℕ) : Nat.nth admissible n = encoded n := by
   have hstrict : StrictMono encoded := fun i j h => Nat.mul_lt_mul_of_pos_left

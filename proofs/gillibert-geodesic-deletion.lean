@@ -13,14 +13,14 @@ We prove that for every geodesic `P = (v_0, ..., v_L)` of `G`, the induced subgr
 is connected.
 
 ## Proof Structure
-1. **Grand Antipode Block Theorem (`grand_antipode_block_theorem`)**:
+1. **Grand Antipode Block Theorem (`q6`)**:
    Assuming a minimal-length disconnecting geodesic `P = (v_0, ..., v_L)` with minimum-size
    component `A` of `G - P` and `B = V \ (A ∪ P)`, we show `3 ≤ L`, `d(v_m, x) < L` for all
    `x ∈ A ∪ P` (where `m = L / 2`), and via the discrete intermediate value theorem on
    `ψ(x) = d(x, v_0) - d(x, v_L)` over `G[A]` and excess domination, there exists `a ∈ A`
    sharing all spheres `S(a, r) = S(v_m, r)` for every `r ≥ L`.
    By vertex-transitivity, the `~_{≥ L}`-equivalence class `C_u` of `u = v_0` is nontrivial.
-2. **Master Separation Lemma & Distance-Sum Contradiction (`contradiction_of_trapped_side`)**:
+2. **Master Separation Lemma & Distance-Sum Contradiction (`q4`)**:
    - Since `v_1 ∉ C_u` (as `d(u, v) = L ≠ L - 1 = d(v_1, v)`), vertex-transitivity produces
      `w* ∈ W_r(v_1) \ W_r(u)` for some `r ≥ L`, lying in one side `O ∈ {A, B}` (`T` = other side).
    - For any `c ∈ C_u` on one side and `z` on the other side, any shortest path crosses `P` at
@@ -34,7 +34,7 @@ is connected.
      contradiction!
 -/
 
-namespace GillibertGeodesicDeletionProof
+namespace N0
 
 open SimpleGraph
 open scoped Classical
@@ -48,13 +48,13 @@ variable {V : Type*}
 
 /-! ### Part 1: Basic Induced Connectivity, Geodesics, and Non-Cut-Vertices -/
 
-private lemma induce_connected_of_base {G : SimpleGraph V} {S : Set V} {r : V} (hr : r ∈ S)
+lemma q15 {G : SimpleGraph V} {S : Set V} {r : V} (hr : r ∈ S)
     (hreach : ∀ x (hx : x ∈ S), (G.induce S).Reachable ⟨x, hx⟩ ⟨r, hr⟩) :
     (G.induce S).Connected := by
   have : Nonempty S := ⟨⟨r, hr⟩⟩
   exact ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ => (hreach x hx).trans (hreach y hy).symm⟩
 
-private lemma induce_connected_of_iso {G : SimpleGraph V} (φ : G ≃g G) {S T : Set V}
+lemma q17 {G : SimpleGraph V} (φ : G ≃g G) {S T : Set V}
     (hST : ∀ x, x ∈ S ↔ φ x ∈ T) (hS : (G.induce S).Connected) :
     (G.induce T).Connected := by
   have e : G.induce S ≃g G.induce T :=
@@ -70,7 +70,7 @@ private lemma induce_connected_of_iso {G : SimpleGraph V} (φ : G ≃g G) {S T :
   obtain ⟨w⟩ := hS.preconnected (e.symm x) (e.symm y)
   exact ⟨(w.map e.toHom).copy (e.apply_symm_apply x) (e.apply_symm_apply y)⟩
 
-private lemma walk_induce_iff_exists_walk {G : SimpleGraph V} {S : Set V}
+lemma q7 {G : SimpleGraph V} {S : Set V}
     {x y : V} (hx : x ∈ S) (hy : y ∈ S) :
     (G.induce S).Reachable ⟨x, hx⟩ ⟨y, hy⟩ ↔
       ∃ w : G.Walk x y, ∀ z ∈ w.support, z ∈ S := by
@@ -94,7 +94,7 @@ private lemma walk_induce_iff_exists_walk {G : SimpleGraph V} {S : Set V}
   · rintro ⟨w, hw⟩
     exact ⟨w.induce S hw⟩
 
-private lemma walk_stay_in_part {G : SimpleGraph V} {A B : Finset V}
+lemma q30 {G : SimpleGraph V} {A B : Finset V}
     (hnoAB : ∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b)
     {x y : V} (w : G.Walk x y) (hx : x ∈ A)
     (hpart : ∀ z ∈ w.support, z ∈ A ∨ z ∈ B) :
@@ -115,7 +115,7 @@ private lemma walk_stay_in_part {G : SimpleGraph V} {A B : Finset V}
     · exact hx
     · exact ih hbA (fun t ht => hpart t (by simp [ht])) z hz
 
-private lemma walk_enter_target_adj {G : SimpleGraph V} {A B : Finset V} {u : V}
+lemma q24 {G : SimpleGraph V} {A B : Finset V} {u : V}
     (hnoAB : ∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b) (huA : u ∉ A)
     {x : V} (q : G.Walk x u) (hx : x ∈ A)
     (hpart : ∀ t ∈ q.support, t ≠ u → t ∈ A ∨ t ∈ B) :
@@ -129,7 +129,7 @@ private lemma walk_enter_target_adj {G : SimpleGraph V} {A B : Finset V} {u : V}
       · exact ih huA h (fun t ht => hpart t (by simp [ht]))
       · exact absurd h12 (hnoAB x₁ hx x₂ h)
 
-private lemma dist_triangle_of_reachable {G : SimpleGraph V} {x y z : V}
+lemma q10 {G : SimpleGraph V} {x y z : V}
     (hxy : G.Reachable x y) (hyz : G.Reachable y z) :
     G.dist x z ≤ G.dist x y + G.dist y z := by
   obtain ⟨w1, hw1⟩ := hxy.exists_walk_length_eq_dist
@@ -138,7 +138,7 @@ private lemma dist_triangle_of_reachable {G : SimpleGraph V} {x y z : V}
   rw [Walk.length_append, hw1, hw2] at h
   exact h
 
-private lemma iso_dist_eq {G : SimpleGraph V} (φ : G ≃g G) (hconn : G.Connected) (x y : V) :
+lemma q36 {G : SimpleGraph V} (φ : G ≃g G) (hconn : G.Connected) (x y : V) :
     G.dist (φ x) (φ y) = G.dist x y := by
   apply le_antisymm
   · obtain ⟨w, hw⟩ := (hconn x y).exists_walk_length_eq_dist
@@ -148,7 +148,7 @@ private lemma iso_dist_eq {G : SimpleGraph V} (φ : G ≃g G) (hconn : G.Connect
     have h := G.dist_le ((w.map φ.symm.toHom).copy (φ.symm_apply_apply x) (φ.symm_apply_apply y))
     simpa [hw] using h
 
-private lemma not_connected_induce_split [Fintype V] {G : SimpleGraph V} {S : Set V}
+lemma q11 [Fintype V] {G : SimpleGraph V} {S : Set V}
     (hSne : S.Nonempty) (hnot : ¬ (G.induce S).Connected) :
     ∃ A B : Finset V, A.Nonempty ∧ B.Nonempty ∧
       (G.induce (A : Set V)).Connected ∧
@@ -168,7 +168,7 @@ private lemma not_connected_induce_split [Fintype V] {G : SimpleGraph V} {S : Se
     by_contra hBe
     rw [Finset.not_nonempty_iff_eq_empty] at hBe
     apply hnot
-    refine induce_connected_of_base ha₀ (fun x hx => ?_)
+    refine q15 ha₀ (fun x hx => ?_)
     have hxA : x ∈ A := by
       by_contra hxnA
       have : x ∈ B := by simp [B, hx, hxnA]
@@ -177,21 +177,21 @@ private lemma not_connected_induce_split [Fintype V] {G : SimpleGraph V} {S : Se
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hxA
     exact hxA.2.symm
   have hAconn : (G.induce (A : Set V)).Connected := by
-    refine induce_connected_of_base (show a₀ ∈ (A : Set V) from ha₀A) ?_
+    refine q15 (show a₀ ∈ (A : Set V) from ha₀A) ?_
     intro x hx
     have hx' : x ∈ A := hx
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hx'
     obtain ⟨hxS, hr⟩ := hx'
-    obtain ⟨w, hwS⟩ := (walk_induce_iff_exists_walk ha₀ hxS).1 hr
+    obtain ⟨w, hwS⟩ := (q7 ha₀ hxS).1 hr
     have hwA : ∀ z ∈ w.support, z ∈ (A : Set V) := by
       intro z hz
       have hzS : z ∈ S := hwS z hz
       have hreach_z : (G.induce S).Reachable ⟨a₀, ha₀⟩ ⟨z, hzS⟩ := by
-        rw [walk_induce_iff_exists_walk]
+        rw [q7]
         refine ⟨w.takeUntil z hz, fun t ht => hwS t (Walk.support_takeUntil_subset_support w hz ht)⟩
       change z ∈ A
       simp [A, hzS, hreach_z]
-    exact (walk_induce_iff_exists_walk hx (show a₀ ∈ (A : Set V) from ha₀A)).2
+    exact (q7 hx (show a₀ ∈ (A : Set V) from ha₀A)).2
       ⟨w.reverse, fun z hz => hwA z (by simpa using hz)⟩
   have hpart : ∀ x, x ∈ S ↔ x ∈ A ∨ x ∈ B := by
     intro x
@@ -218,7 +218,7 @@ private lemma not_connected_induce_split [Fintype V] {G : SimpleGraph V} {S : Se
     exact hbB.2 (by simp [A, hbB.1, hrb])
   exact ⟨A, B, ⟨a₀, ha₀A⟩, hBne, hAconn, hpart, hdisj, hno⟩
 
-private lemma exists_walk_last_before {G : SimpleGraph V} {S : Set V} {y t : V}
+lemma q18 {G : SimpleGraph V} {S : Set V} {y t : V}
     (hy : y ∉ S) (ht : t ∈ S) (w : G.Walk y t) :
     ∃ (z : V) (hz : z ∉ S) (s : V), s ∈ S ∧ G.Adj z s ∧
       (G.induce {x | x ∉ S}).Reachable ⟨y, hy⟩ ⟨z, hz⟩ := by
@@ -230,7 +230,7 @@ private lemma exists_walk_last_before {G : SimpleGraph V} {S : Set V} {y t : V}
     · obtain ⟨z, hz, s, hs, hzs, hreach⟩ := ih hb ht
       exact ⟨z, hz, s, hs, hzs, (Adj.reachable (show (G.induce {x | x ∉ S}).Adj ⟨a, hy⟩ ⟨b, hb⟩ from hab)).trans hreach⟩
 
-private lemma geodesic_dist_getVert {G : SimpleGraph V} {u v : V} (p : G.Walk u v)
+lemma q25 {G : SimpleGraph V} {u v : V} (p : G.Walk u v)
     (hgeo : p.length = G.dist u v) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length) :
     G.dist (p.getVert i) (p.getVert j) = j - i := by
   have hwalk_len : ∀ {a b : V} (q : G.Walk a b) (k : ℕ), k ≤ q.length →
@@ -272,24 +272,24 @@ private lemma geodesic_dist_getVert {G : SimpleGraph V} {u v : V} (p : G.Walk u 
   have h1 : G.dist u (p.getVert i) ≤ i := (G.dist_le w1').trans_eq (by simpa [w1'] using hw1)
   have h2 : G.dist (p.getVert i) (p.getVert j) ≤ j - i := (G.dist_le w2).trans_eq hw2
   have h3 : G.dist (p.getVert j) v ≤ p.length - j := (G.dist_le w3').trans_eq (by simpa [w3'] using hw3)
-  have htri1 := dist_triangle_of_reachable ⟨w1'⟩ ⟨w2⟩
-  have htri2 := dist_triangle_of_reachable ⟨w1'.append w2⟩ ⟨w3'⟩
+  have htri1 := q10 ⟨w1'⟩ ⟨w2⟩
+  have htri2 := q10 ⟨w1'.append w2⟩ ⟨w3'⟩
   omega
 
-private lemma geodesic_adj_getVert {G : SimpleGraph V} {u v : V} (p : G.Walk u v)
+lemma q28 {G : SimpleGraph V} {u v : V} (p : G.Walk u v)
     (hgeo : p.length = G.dist u v) {i j : ℕ} (hi : i ≤ p.length) (hj : j ≤ p.length)
     (hadj : G.Adj (p.getVert i) (p.getVert j)) :
     i + 1 = j ∨ j + 1 = i := by
   have hd : G.dist (p.getVert i) (p.getVert j) = 1 :=
     SimpleGraph.dist_eq_one_iff_adj.2 hadj
   rcases le_total i j with hij | hji
-  · have := geodesic_dist_getVert p hgeo hij hj
+  · have := q25 p hgeo hij hj
     omega
-  · have := geodesic_dist_getVert p hgeo hji hi
+  · have := q25 p hgeo hji hi
     rw [SimpleGraph.dist_comm] at hd
     omega
 
-private lemma mem_support_iff_getVert {G : SimpleGraph V} {u v : V} (p : G.Walk u v) (x : V) :
+lemma q19 {G : SimpleGraph V} {u v : V} (p : G.Walk u v) (x : V) :
     x ∈ p.support ↔ ∃ i ≤ p.length, p.getVert i = x := by
   constructor
   · intro hx
@@ -301,7 +301,7 @@ private lemma mem_support_iff_getVert {G : SimpleGraph V} {u v : V} (p : G.Walk 
   · rintro ⟨i, _, rfl⟩
     exact p.getVert_mem_support i
 
-private lemma exists_not_mem_geodesic [Fintype V] {G : SimpleGraph V}
+lemma q20 [Fintype V] {G : SimpleGraph V}
     (hvt : IsVertexTransitive G)
     (hcard : 3 ≤ Fintype.card V) {u v : V} (p : G.Walk u v) (hp : p.IsPath)
     (hgeo : p.length = G.dist u v) :
@@ -319,8 +319,8 @@ private lemma exists_not_mem_geodesic [Fintype V] {G : SimpleGraph V}
     rw [SimpleGraph.degree_eq_one_iff_existsUnique_adj]
     refine ⟨p.getVert 1, p.adj_getVert_succ (by omega), ?_⟩
     intro w hw
-    obtain ⟨j, hj, rfl⟩ := (mem_support_iff_getVert p w).1 (hall w)
-    rcases geodesic_adj_getVert p hgeo (Nat.zero_le _) hj hw with h | h
+    obtain ⟨j, hj, rfl⟩ := (q19 p w).1 (hall w)
+    rcases q28 p hgeo (Nat.zero_le _) hj hw with h | h
     · simp [← h]
     · omega
   have hdeg1 : 2 ≤ G.degree (p.getVert 1) := by
@@ -328,7 +328,7 @@ private lemma exists_not_mem_geodesic [Fintype V] {G : SimpleGraph V}
     have h12 : G.Adj (p.getVert 1) (p.getVert 2) := p.adj_getVert_succ (by omega)
     have hne : p.getVert 0 ≠ p.getVert 2 := by
       intro heq
-      have h02 := geodesic_dist_getVert p hgeo (show 0 ≤ 2 by omega) hp2
+      have h02 := q25 p hgeo (show 0 ≤ 2 by omega) hp2
       rw [heq, SimpleGraph.dist_self] at h02
       omega
     have hsub : ({p.getVert 0, p.getVert 2} : Finset V) ⊆ G.neighborFinset (p.getVert 1) := by
@@ -344,7 +344,7 @@ private lemma exists_not_mem_geodesic [Fintype V] {G : SimpleGraph V}
     rw [← hφ, φ.degree_eq]
   omega
 
-private lemma exists_non_cut_vertex [Fintype V] (G : SimpleGraph V)
+lemma q26 [Fintype V] (G : SimpleGraph V)
     (hconn : G.Connected) (hcard : 2 ≤ Fintype.card V) :
     ∃ m : V, (G.induce {x | x ≠ m}).Connected := by
   have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
@@ -362,7 +362,7 @@ private lemma exists_non_cut_vertex [Fintype V] (G : SimpleGraph V)
       have : (Finset.univ : Finset V) ⊆ {r} := fun x _ => Finset.mem_singleton.2 (hall x)
       simpa using Finset.card_le_card this
     omega
-  refine ⟨m, induce_connected_of_base (show r ∈ {x | x ≠ m} from hmr.symm) ?_⟩
+  refine ⟨m, q15 (show r ∈ {x | x ≠ m} from hmr.symm) ?_⟩
   intro x hx
   obtain ⟨w, hw⟩ := (hconn r x).exists_walk_length_eq_dist
   have hm_not : m ∉ w.support := by
@@ -377,23 +377,23 @@ private lemma exists_non_cut_vertex [Fintype V] (G : SimpleGraph V)
       | cons _ _ => simp
     have hmax := hm_max x (Finset.mem_univ x)
     omega
-  exact (walk_induce_iff_exists_walk hx hmr.symm).2
+  exact (q7 hx hmr.symm).2
     ⟨w.reverse, fun z hz => fun hzm => hm_not (hzm ▸ (by simpa using hz))⟩
 
-private lemma length_zero_connected [Fintype V] {G : SimpleGraph V}
+lemma q27 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G)
     (hcard : 2 ≤ Fintype.card V) (v : V) :
     (G.induce {x | x ≠ v}).Connected := by
-  obtain ⟨m, hm⟩ := exists_non_cut_vertex G hconn hcard
+  obtain ⟨m, hm⟩ := q26 G hconn hcard
   obtain ⟨φ, hφ⟩ := hvt m v
-  refine induce_connected_of_iso φ (fun x => ?_) hm
+  refine q17 φ (fun x => ?_) hm
   constructor <;> intro h h'
   · exact h (φ.injective (h'.trans hφ.symm))
   · exact h (by rw [h', hφ])
 
 /-! ### Part 2: The Automorphism-Step Theorem (General Finite Connected Graphs) -/
 
-private lemma automorphism_step_connected [Fintype V] {G : SimpleGraph V}
+lemma q8 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) {u v : V} (p : G.Walk u v) (φ : G ≃g G)
     (hadj : ∀ x, G.Adj x (φ x)) (hdisj : ∀ x ∈ p.support, φ x ∉ p.support) :
     (G.induce {x | x ∉ p.support}).Connected := by
@@ -409,10 +409,10 @@ private lemma automorphism_step_connected [Fintype V] {G : SimpleGraph V}
   have hS_reach : ∀ x (hx : x ∈ S), (G.induce {z | z ∉ S}).Reachable ⟨φ.symm x, hsymm_not x hx⟩ ⟨r₀, hr₀⟩ := by
     intro x hx
     have htake : (G.induce S).Reachable ⟨x, hx⟩ ⟨u, huS⟩ := by
-      rw [walk_induce_iff_exists_walk]
+      rw [q7]
       exact ⟨(p.takeUntil x hx).reverse, fun z hz => Walk.support_takeUntil_subset_support p hx (by simpa using hz)⟩
-    obtain ⟨w, hwS⟩ := (walk_induce_iff_exists_walk hx huS).1 htake
-    rw [walk_induce_iff_exists_walk]
+    obtain ⟨w, hwS⟩ := (q7 hx huS).1 htake
+    rw [q7]
     refine ⟨w.map φ.symm.toHom, ?_⟩
     intro z hz
     rw [Walk.support_map] at hz
@@ -464,11 +464,11 @@ private lemma automorphism_step_connected [Fintype V] {G : SimpleGraph V}
       rw [← Equiv.Perm.mul_apply, hmul]
     rw [show φ s = ePerm s from rfl, hpow, pow_orderOf_eq_one]
     exact hs
-  refine induce_connected_of_base hr₀ ?_
+  refine q15 hr₀ ?_
   intro y hy
   have hyS : y ∉ S := hy
   obtain ⟨w⟩ := hconn y u
-  obtain ⟨z, hz, s, hs, hzs, hyz⟩ := exists_walk_last_before (S := S) hyS huS w
+  obtain ⟨z, hz, s, hs, hzs, hyz⟩ := q18 (S := S) hyS huS w
   by_cases hφz : φ z ∈ S
   · exact hyz.trans (hiter_reach 1 z hz (by simpa [ePerm] using hφz))
   · have hz1 : (G.induce {x | x ∉ S}).Adj ⟨z, hz⟩ ⟨φ z, hφz⟩ := hadj z
@@ -478,7 +478,7 @@ private lemma automorphism_step_connected [Fintype V] {G : SimpleGraph V}
 
 /-! ### Part 3: Watkins Connectivity Bound (kappa(G) >= min(deg, 4)) & Geodesics of Length <= 2 -/
 
-private lemma card_boundary_union_inter_le [Fintype V] {G : SimpleGraph V}
+lemma q5 [Fintype V] {G : SimpleGraph V}
     {A B S A' B' S' : Finset V}
     (hpart : ∀ x, x ∈ A ∨ x ∈ B ∨ x ∈ S)
     (hdAB : Disjoint A B) (hdAS : Disjoint A S) (hdBS : Disjoint B S)
@@ -572,7 +572,7 @@ private lemma card_boundary_union_inter_le [Fintype V] {G : SimpleGraph V}
     (Finset.card_le_card h2).trans ((Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _))
   exact ⟨by omega, fun x hx => h1 hx, fun x hx => h2 hx⟩
 
-private lemma sep_of_boundary [Fintype V] {G : SimpleGraph V} {X Y : Finset V}
+lemma q32 [Fintype V] {G : SimpleGraph V} {X Y : Finset V}
     (hX : X.Nonempty) (hY : Y.Nonempty) (hXY : Disjoint X Y)
     (hno : ∀ x ∈ X, ∀ y ∈ Y, ¬ G.Adj x y) :
     let N := Finset.univ.filter (fun z => z ∉ X ∧ ∃ x ∈ X, G.Adj x z)
@@ -585,18 +585,18 @@ private lemma sep_of_boundary [Fintype V] {G : SimpleGraph V} {X Y : Finset V}
     simp only [N, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, not_and, not_exists]
     intro _ a ha hax
     exact hno a ha y hy hax
-  obtain ⟨w, hwN⟩ := (walk_induce_iff_exists_walk hxN hyN).1 (hconn.preconnected ⟨x, hxN⟩ ⟨y, hyN⟩)
+  obtain ⟨w, hwN⟩ := (q7 hxN hyN).1 (hconn.preconnected ⟨x, hxN⟩ ⟨y, hyN⟩)
   let Z : Finset V := Finset.univ.filter (fun z => z ∉ X ∧ z ∉ N)
   have hnoXZ : ∀ a ∈ X, ∀ b ∈ Z, ¬ G.Adj a b := fun a ha b hb hab => by
     simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and] at hb
     exact hb.2 (by simp only [N, Finset.mem_filter, Finset.mem_univ, true_and]; exact ⟨hb.1, a, ha, hab⟩)
-  have hmem := walk_stay_in_part hnoXZ w hx (fun z hz => by
+  have hmem := q30 hnoXZ w hx (fun z hz => by
     by_cases hzX : z ∈ X
     · exact Or.inl hzX
     · exact Or.inr (by simp [Z, hzX, show z ∉ N from hwN z hz]))
   exact Finset.disjoint_left.1 hXY (hmem y w.end_mem_support) hy
 
-private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
+lemma q2 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G)
     (hcard : 3 ≤ Fintype.card V) {S₀ : Finset V} (hS₀_le : S₀.card ≤ 3)
     (hS₀_sep : ¬ (G.induce {x | x ∉ (S₀ : Set V)}).Connected) :
@@ -639,14 +639,14 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       have hU : {x : V | x ∉ ((∅ : Finset V) : Set V)} = Set.univ := by ext x; simp
       rw [hU]
       have : Nonempty V := Fintype.card_pos_iff.1 (by omega)
-      refine induce_connected_of_base (r := Classical.arbitrary V) (Set.mem_univ _) (fun x _ => ?_)
+      refine q15 (r := Classical.arbitrary V) (Set.mem_univ _) (fun x _ => ?_)
       obtain ⟨w⟩ := hconn x (Classical.arbitrary V)
-      exact (walk_induce_iff_exists_walk (S := Set.univ) (Set.mem_univ x) (Set.mem_univ _)).2 ⟨w, fun _ _ => Set.mem_univ _⟩
+      exact (q7 (S := Set.univ) (Set.mem_univ x) (Set.mem_univ _)).2 ⟨w, fun _ _ => Set.mem_univ _⟩
     · rw [h1] at hSc
       obtain ⟨v, rfl⟩ := Finset.card_eq_one.1 hSc
       have hEq : {x : V | x ∉ (({v} : Finset V) : Set V)} = {x | x ≠ v} := by ext x; simp
       rw [hEq] at hSsep
-      exact hSsep (length_zero_connected hconn hvt (by omega) v)
+      exact hSsep (q27 hconn hvt (by omega) v)
   have hex_frag : ∃ m, ∃ S A B : Finset V, S.card = k ∧ A.card = m ∧
       A.Nonempty ∧ B.Nonempty ∧ (G.induce (A : Set V)).Connected ∧
       (∀ x, x ∈ A ∨ x ∈ B ∨ x ∈ S) ∧
@@ -661,7 +661,7 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       have hcardS : Fintype.card V ≤ S.card := by
         simpa using Finset.card_le_card (show (Finset.univ : Finset V) ⊆ S from fun x _ => hall x)
       omega
-    obtain ⟨A, B, hA, hB, hAc, hpart, hdAB, hno⟩ := not_connected_induce_split hSne hSsep
+    obtain ⟨A, B, hA, hB, hAc, hpart, hdAB, hno⟩ := q11 hSne hSsep
     have hdAS : Disjoint A S := Finset.disjoint_left.2 fun x hxA hxS =>
       ((hpart x).2 (Or.inl hxA)) hxS
     have hdBS : Disjoint B S := Finset.disjoint_left.2 fun x hxB hxS =>
@@ -683,7 +683,7 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       k + 1 ≤ (Finset.univ.filter (fun z => z ∉ X ∧ ∃ x ∈ X, G.Adj x z)).card := by
     intro X Y hX hY hXY hnoX hXlt
     set N := Finset.univ.filter (fun z => z ∉ X ∧ ∃ x ∈ X, G.Adj x z)
-    have hsepN : ¬ (G.induce {z | z ∉ (N : Set V)}).Connected := sep_of_boundary hX hY hXY hnoX
+    have hsepN : ¬ (G.induce {z | z ∉ (N : Set V)}).Connected := q32 hX hY hXY hnoX
     have hge : k ≤ N.card := hk_min N hsepN
     by_contra hlt
     have hNeq : N.card = k := by omega
@@ -705,12 +705,12 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       intro z hz
       simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hz
       obtain ⟨hzN, hrz⟩ := hz
-      obtain ⟨w, hwN⟩ := (walk_induce_iff_exists_walk hx₀N hzN).1 hrz
+      obtain ⟨w, hwN⟩ := (q7 hx₀N hzN).1 hrz
       let Z : Finset V := Finset.univ.filter (fun t => t ∉ X ∧ t ∉ N)
       have hnoXZ : ∀ p ∈ X, ∀ q ∈ Z, ¬ G.Adj p q := fun p hp q hq hpq => by
         simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and] at hq
         exact hq.2 (by simp only [N, Finset.mem_filter, Finset.mem_univ, true_and]; exact ⟨hq.1, p, hp, hpq⟩)
-      have hmem := walk_stay_in_part hnoXZ w hx₀ (fun t ht => by
+      have hmem := q30 hnoXZ w hx₀ (fun t ht => by
         by_cases htX : t ∈ X
         · exact Or.inl htX
         · exact Or.inr (by simp [Z, htX, show t ∉ N from hwN t ht]))
@@ -721,19 +721,19 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       refine Finset.mem_filter.2 ⟨Finset.mem_univ _, hy₀N, fun hyC => ?_⟩
       exact Finset.disjoint_left.1 hXY (hCX hyC) hy₀⟩
     have hCconn : (G.induce (C : Set V)).Connected := by
-      refine induce_connected_of_base (show x₀ ∈ (C : Set V) from hx₀C) ?_
+      refine q15 (show x₀ ∈ (C : Set V) from hx₀C) ?_
       intro z hz
       have hz' : z ∈ C := hz
       simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hz'
       obtain ⟨hzN, hrz⟩ := hz'
-      obtain ⟨w, hwN⟩ := (walk_induce_iff_exists_walk hx₀N hzN).1 hrz
-      refine (walk_induce_iff_exists_walk hz (show x₀ ∈ (C : Set V) from hx₀C)).2
+      obtain ⟨w, hwN⟩ := (q7 hx₀N hzN).1 hrz
+      refine (q7 hz (show x₀ ∈ (C : Set V) from hx₀C)).2
         ⟨w.reverse, fun t ht => ?_⟩
       have ht' : t ∈ w.support := by simpa using ht
       have htN : t ∉ (N : Set V) := hwN t ht'
       have htN' : t ∉ N := fun h => htN h
       have hrt : (G.induce {s | s ∉ (N : Set V)}).Reachable ⟨x₀, hx₀N⟩ ⟨t, htN⟩ :=
-        (walk_induce_iff_exists_walk hx₀N htN).2
+        (q7 hx₀N htN).2
           ⟨w.takeUntil t ht', fun s hs => hwN s (Walk.support_takeUntil_subset_support w ht' hs)⟩
       change t ∈ C; simp [C, htN', hrt]
     have hClt : C.card < a := (Finset.card_le_card hCX).trans_lt hXlt
@@ -820,14 +820,14 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       have hAA'_ge := hmin_any (A ∩ A') B hne hBne
         (Disjoint.mono_left Finset.inter_subset_left hdAB)
         (fun x hx y hy => hnoAB x (Finset.mem_inter.1 hx).1 y hy) hAA'_lt
-      have hsub1 := card_boundary_union_inter_le hpart hdAB hdAS hdBS hpart' hdAB' hdAS' hdBS' hnoAB hnoAB'
+      have hsub1 := q5 hpart hdAB hdAS hdBS hpart' hdAB' hdAS' hdBS' hnoAB hnoAB'
       have hN1_le : (Finset.univ.filter (fun x => x ∉ A ∩ A' ∧ ∃ a ∈ A ∩ A', G.Adj a x)).card ≤
           (S ∩ A').card + (S ∩ S').card + (S' ∩ A).card := by
         refine (Finset.card_le_card hsub1.2.1).trans ?_
         exact (Finset.card_union_le _ _).trans (Nat.add_le_add_right (Finset.card_union_le _ _) _)
       have hBB'_empty : ¬ (B ∩ B').Nonempty := by
         intro hBB'
-        have hsep := sep_of_boundary hBB' hAne
+        have hsep := q32 hBB' hAne
           (Disjoint.mono_left Finset.inter_subset_left hdAB.symm)
           (fun x hx y hy h => hnoAB y hy x (Finset.mem_inter.1 hx).1 h.symm)
         have hge := hk_min _ hsep
@@ -894,12 +894,12 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       have hAB'_ge := hmin_any (A ∩ B') A' hAB'_ne (hAne.image φ)
         (Disjoint.mono_left Finset.inter_subset_right hdAB'.symm)
         (fun x hx y hy h => hnoAB' y hy x (Finset.mem_inter.1 hx).2 h.symm) hAB'_lt
-      have hsub2 := card_boundary_union_inter_le hpart hdAB hdAS hdBS
+      have hsub2 := q5 hpart hdAB hdAS hdBS
         (fun x => by rcases hpart' x with h | h | h; exact Or.inr (Or.inl h); exact Or.inl h; exact Or.inr (Or.inr h))
         hdAB'.symm hdBS' hdAS' hnoAB (fun x hx y hy h => hnoAB' y hy x hx h.symm)
       have hBA'_empty : ¬ (B ∩ A').Nonempty := by
         intro hBA'
-        have hsep := sep_of_boundary hBA' hAne
+        have hsep := q32 hBA' hAne
           (Disjoint.mono_left Finset.inter_subset_left hdAB.symm)
           (fun x hx y hy h => hnoAB y hy x (Finset.mem_inter.1 hx).1 h.symm)
         have hge := hk_min _ hsep
@@ -958,14 +958,14 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       have hA'B_ge := hmin_any (A' ∩ B) A hA'B_ne hAne
         (Disjoint.mono_left Finset.inter_subset_right hdAB.symm)
         (fun z hz w hw h => hnoAB w hw z (Finset.mem_inter.1 hz).2 h.symm) hA'B_lt
-      have hsub := card_boundary_union_inter_le
+      have hsub := q5
         (fun z => by rcases hpart' z with h | h | h; exact Or.inl h; exact Or.inr (Or.inl h); exact Or.inr (Or.inr h))
         hdAB' hdAS' hdBS'
         (fun z => by rcases hpart z with h | h | h; exact Or.inr (Or.inl h); exact Or.inl h; exact Or.inr (Or.inr h))
         hdAB.symm hdBS hdAS hnoAB' (fun z hz w hw h => hnoAB w hw z hz h.symm)
       have hB'A_empty : ¬ (B' ∩ A).Nonempty := by
         intro hB'A
-        have hsep := sep_of_boundary hB'A (hAne.image φ)
+        have hsep := q32 hB'A (hAne.image φ)
           (Disjoint.mono_left Finset.inter_subset_left hdAB'.symm)
           (fun z hz w hw h => hnoAB' w hw z (Finset.mem_inter.1 hz).1 h.symm)
         have hge := hk_min _ hsep
@@ -1112,7 +1112,7 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
           · exact Adj.reachable ⟨heq, p, hp, r, hr, hpr⟩
         exact hstep.trans (ih Xr Xs hr hs)
     exact hlift w X Y hx hy
-  obtain ⟨M, hMconn⟩ := exists_non_cut_vertex Q hQconn hAt_ge2
+  obtain ⟨M, hMconn⟩ := q26 Q hQconn hAt_ge2
   obtain ⟨ψM, hψM⟩ := (Finset.mem_filter.1 M.2).2
   have hGM_conn : (G.induce {x | x ∉ (M.1 : Set V)}).Connected := by
     obtain ⟨⟨R, hRM⟩⟩ := hMconn.nonempty
@@ -1128,16 +1128,16 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
       intro X hXM x hx y hy
       obtain ⟨ψX, hψX⟩ := (Finset.mem_filter.1 X.2).2
       have hXc : (G.induce (X.1 : Set V)).Connected := by
-        refine induce_connected_of_iso ψX (fun z => ?_) hAconn
+        refine q17 ψX (fun z => ?_) hAconn
         rw [← hψX]; simp
-      obtain ⟨w, hwX⟩ := (walk_induce_iff_exists_walk (show x ∈ (X.1 : Set V) from hx)
+      obtain ⟨w, hwX⟩ := (q7 (show x ∈ (X.1 : Set V) from hx)
         (show y ∈ (X.1 : Set V) from hy)).1 (hXc.preconnected ⟨x, hx⟩ ⟨y, hy⟩)
-      exact (walk_induce_iff_exists_walk _ _).2 ⟨w, fun z hz hM => hXM (hAtom_uniq X M z (hwX z hz) hM)⟩
-    refine induce_connected_of_base hr₀M ?_
+      exact (q7 _ _).2 ⟨w, fun z hz hM => hXM (hAtom_uniq X M z (hwX z hz) hM)⟩
+    refine q15 hr₀M ?_
     intro x hxM
     obtain ⟨X, hxX⟩ := hAtom_of_vert x
     have hXM : X ≠ M := fun h => hxM (h ▸ hxX)
-    obtain ⟨wQ, hwQ⟩ := (walk_induce_iff_exists_walk (G := Q) hXM hRM).1
+    obtain ⟨wQ, hwQ⟩ := (q7 (G := Q) hXM hRM).1
       (hMconn.preconnected ⟨X, hXM⟩ ⟨R, hRM⟩)
     have hliftQ : ∀ {X₁ X₂ : {X // X ∈ Atoms}} (wq : Q.Walk X₁ X₂)
         (hne : ∀ Z ∈ wq.support, Z ≠ M),
@@ -1163,7 +1163,7 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
         exact h1.trans (h2.trans h3)
     exact hliftQ wQ hwQ x hxX r₀ hr₀R
   have hGS_conn : (G.induce {x | x ∉ (S : Set V)}).Connected := by
-    refine induce_connected_of_iso (ψM.symm.trans φ₀) (fun x => ?_) hGM_conn
+    refine q17 (ψM.symm.trans φ₀) (fun x => ?_) hGM_conn
     simp only [Set.mem_ofPred_eq, Finset.mem_coe, not_iff_not, RelIso.trans_apply]
     rw [← hψM, ← hS_atom]
     simp only [Finset.mem_image]
@@ -1173,7 +1173,7 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
     · rintro ⟨a, ha, hfa⟩
       have haeq : a = ψM.symm x := φ₀.injective hfa
       exact ⟨a, ha, by rw [haeq, ψM.apply_symm_apply]⟩
-  exact sep_of_boundary ⟨a₀, ha₀A⟩ hBne hdAB hnoAB (by
+  exact q32 ⟨a₀, ha₀A⟩ hBne hdAB hnoAB (by
     have hNS : (Finset.univ.filter (fun z => z ∉ A ∧ ∃ x ∈ A, G.Adj x z)) ⊆ S := by
       intro z hz
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
@@ -1183,17 +1183,17 @@ private lemma watkins_deg_le_cut_of_le_three [Fintype V] {G : SimpleGraph V}
         exact absurd hxz (hnoAB x hxA z hzB)
       · exact hzS
     have hNeqS : Finset.univ.filter (fun z => z ∉ A ∧ ∃ x ∈ A, G.Adj x z) = S := by
-      have hge := hk_min _ (sep_of_boundary ⟨a₀, ha₀A⟩ hBne hdAB hnoAB)
+      have hge := hk_min _ (q32 ⟨a₀, ha₀A⟩ hBne hdAB hnoAB)
       exact Finset.eq_of_subset_of_card_le hNS (hSc.symm ▸ hge)
     rwa [hNeqS])
 
-private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
+lemma q21 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G)
     (hcard : 3 ≤ Fintype.card V) {u v : V} (p : G.Walk u v) (hp : p.IsPath)
     (hgeo : p.length = G.dist u v) (hlen : p.length ≤ 2) :
     (G.induce {x | x ∉ p.support}).Connected := by
   by_contra hnot
-  have hne : ({x : V | x ∉ p.support}).Nonempty := exists_not_mem_geodesic hvt hcard p hp hgeo
+  have hne : ({x : V | x ∉ p.support}).Nonempty := q20 hvt hcard p hp hgeo
   have hsupp_eq : {x : V | x ∉ p.support} = {x : V | x ∉ (p.support.toFinset : Set V)} := by
     ext x; simp
   have hS_card : p.support.toFinset.card = p.length + 1 := by
@@ -1206,29 +1206,29 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
       | cons _ _ => simp at h0
     have heq : {x : V | x ∉ p.support} = {x | x ≠ u} := by ext x; simp [hsupp]
     rw [heq] at hnot
-    exact hnot (length_zero_connected hconn hvt (by omega) u)
+    exact hnot (q27 hconn hvt (by omega) u)
   -- Case p.length = 1: p.support = [u, v]
   by_cases hp1 : p.length = 1
   · have hdeg_le2 : G.degree u ≤ 2 := by
-      have h := watkins_deg_le_cut_of_le_three hconn hvt hcard (S₀ := p.support.toFinset)
+      have h := q2 hconn hvt hcard (S₀ := p.support.toFinset)
         (by omega) (hsupp_eq ▸ hnot) u
       omega
-    obtain ⟨A, B, hA, hB, _, hpart, hdAB, hnoAB⟩ := not_connected_induce_split hne hnot
+    obtain ⟨A, B, hA, hB, _, hpart, hdAB, hnoAB⟩ := q11 hne hnot
     have huv : G.Adj u v := by
       have h := p.adj_getVert_succ (i := 0) (by omega)
       rw [Walk.getVert_zero, show (0 : ℕ) + 1 = p.length by omega, p.getVert_length] at h
       exact h
-    have hv_conn := length_zero_connected hconn hvt (by omega) v
+    have hv_conn := q27 hconn hvt (by omega) v
     obtain ⟨a₀, ha₀⟩ := hA
     obtain ⟨b₀, hb₀⟩ := hB
     have ha₀_ne : a₀ ≠ v := fun h => ((hpart a₀).2 (Or.inl ha₀)) (h ▸ p.end_mem_support)
     have hb₀_ne : b₀ ≠ v := fun h => ((hpart b₀).2 (Or.inr hb₀)) (h ▸ p.end_mem_support)
-    obtain ⟨w, hwv⟩ := (walk_induce_iff_exists_walk ha₀_ne hb₀_ne).1
+    obtain ⟨w, hwv⟩ := (q7 ha₀_ne hb₀_ne).1
       (hv_conn.preconnected ⟨a₀, ha₀_ne⟩ ⟨b₀, hb₀_ne⟩)
     have hu_in : u ∈ w.support := by
       by_contra hun
-      have hstay := walk_stay_in_part hnoAB w ha₀ (fun z hz => (hpart z).1 (fun hzp => by
-        obtain ⟨i, hi, rfl⟩ := (mem_support_iff_getVert p z).1 hzp
+      have hstay := q30 hnoAB w ha₀ (fun z hz => (hpart z).1 (fun hzp => by
+        obtain ⟨i, hi, rfl⟩ := (q19 p z).1 hzp
         have hi01 : i = 0 ∨ i = 1 := by omega
         rcases hi01 with rfl | rfl
         · exact hun (by simpa using hz)
@@ -1238,17 +1238,17 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
     have huB_not : u ∉ B := fun h => ((hpart u).2 (Or.inr h)) p.start_mem_support
     have hnotp_of_ne : ∀ t, t ≠ u → t ≠ v → t ∈ A ∨ t ∈ B := fun t htu htv =>
       (hpart t).1 (fun htp => by
-        obtain ⟨i, hi, rfl⟩ := (mem_support_iff_getVert p t).1 htp
+        obtain ⟨i, hi, rfl⟩ := (q19 p t).1 htp
         have hi01 : i = 0 ∨ i = 1 := by omega
         rcases hi01 with rfl | rfl
         · exact htu (by simp)
         · exact htv (by rw [← hp1, p.getVert_length]))
     have hu_A : ∃ a ∈ A, G.Adj u a :=
-      walk_enter_target_adj hnoAB huA_not (w.takeUntil u hu_in) ha₀ (fun t ht htu =>
+      q24 hnoAB huA_not (w.takeUntil u hu_in) ha₀ (fun t ht htu =>
         hnotp_of_ne t htu (hwv t (Walk.support_takeUntil_subset_support w hu_in ht)))
     have hu_in_rev : u ∈ w.reverse.support := by simpa using hu_in
     have hu_B : ∃ b ∈ B, G.Adj u b :=
-      walk_enter_target_adj (fun b hb a ha h => hnoAB a ha b hb h.symm) huB_not
+      q24 (fun b hb a ha h => hnoAB a ha b hb h.symm) huB_not
         (w.reverse.takeUntil u hu_in_rev) hb₀ (fun t ht htu =>
           (hnotp_of_ne t htu (hwv t (by simpa using Walk.support_takeUntil_subset_support w.reverse hu_in_rev ht))).symm)
     obtain ⟨a, haA, hua⟩ := hu_A
@@ -1269,10 +1269,10 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
   have hp2 : p.length = 2 := by omega
   have hdeg_le3 : ∀ x : V, G.degree x ≤ 3 := by
     intro x
-    have := watkins_deg_le_cut_of_le_three hconn hvt hcard (S₀ := p.support.toFinset)
+    have := q2 hconn hvt hcard (S₀ := p.support.toFinset)
       (by omega) (hsupp_eq ▸ hnot) x
     omega
-  obtain ⟨A, B, hA, hB, _, hpart, hdAB, hnoAB⟩ := not_connected_induce_split hne hnot
+  obtain ⟨A, B, hA, hB, _, hpart, hdAB, hnoAB⟩ := q11 hne hnot
   let v₁ := p.getVert 1
   have hv₁0 : G.Adj v₁ u := by
     have h := (p.adj_getVert_succ (i := 0) (by omega)).symm
@@ -1283,7 +1283,7 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
     exact h
   have huv_ne : u ≠ v := by
     intro h
-    have h02 := geodesic_dist_getVert p hgeo (show 0 ≤ 2 by omega) (by omega)
+    have h02 := q25 p hgeo (show 0 ≤ 2 by omega) (by omega)
     simp only [Walk.getVert_zero, ← hp2, Walk.getVert_length, h, SimpleGraph.dist_self] at h02
     omega
   have hv₁_miss : (∀ a ∈ A, ¬ G.Adj v₁ a) ∨ (∀ b ∈ B, ¬ G.Adj v₁ b) := by
@@ -1310,7 +1310,7 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
     have hv₁_notA : v₁ ∉ A := fun h => ((hpart v₁).2 (Or.inl h)) (p.getVert_mem_support 1)
     have hv₁_notB : v₁ ∉ B := fun h => ((hpart v₁).2 (Or.inr h)) (p.getVert_mem_support 1)
     rcases hv₁_miss with hmissA | hmissB
-    · have hsep := sep_of_boundary hA (Finset.insert_nonempty v₁ B)
+    · have hsep := q32 hA (Finset.insert_nonempty v₁ B)
         (Finset.disjoint_insert_right.2 ⟨hv₁_notA, hdAB⟩)
         (fun a ha x hx => by
           rw [Finset.mem_insert] at hx
@@ -1322,7 +1322,7 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
         obtain ⟨hzA, a, ha, haz⟩ := hz
         by_cases hzp : z ∈ p.support
-        · obtain ⟨i, hi, rfl⟩ := (mem_support_iff_getVert p z).1 hzp
+        · obtain ⟨i, hi, rfl⟩ := (q19 p z).1 hzp
           have : i = 0 ∨ i = 1 ∨ i = 2 := by omega
           rcases this with rfl | rfl | rfl
           · simp
@@ -1338,11 +1338,11 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
         simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton, not_or]
         exact ⟨fun h => ((hpart a₀).2 (Or.inl ha₀)) (h ▸ p.start_mem_support),
                fun h => ((hpart a₀).2 (Or.inl ha₀)) (h ▸ p.end_mem_support)⟩
-      refine induce_connected_of_base (r := a₀) (fun h => ha₀2 (hNsub h)) ?_
+      refine q15 (r := a₀) (fun h => ha₀2 (hNsub h)) ?_
       intro x hxN
       by_cases hx2 : x ∉ (({u, v} : Finset V) : Set V)
-      · obtain ⟨w, hw2⟩ := (walk_induce_iff_exists_walk hx2 ha₀2).1 (hconn2.preconnected ⟨x, hx2⟩ ⟨a₀, ha₀2⟩)
-        exact (walk_induce_iff_exists_walk hxN _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩
+      · obtain ⟨w, hw2⟩ := (q7 hx2 ha₀2).1 (hconn2.preconnected ⟨x, hx2⟩ ⟨a₀, ha₀2⟩)
+        exact (q7 hxN _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩
       · push Not at hx2
         have hv₁_not2 : v₁ ∉ (({u, v} : Finset V) : Set V) := by
           simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton, not_or]
@@ -1352,10 +1352,10 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
           rcases hx2 with rfl | rfl
           · exact hv₁0.symm
           · exact hv₁2.symm
-        obtain ⟨w, hw2⟩ := (walk_induce_iff_exists_walk hv₁_not2 ha₀2).1 (hconn2.preconnected ⟨v₁, hv₁_not2⟩ ⟨a₀, ha₀2⟩)
+        obtain ⟨w, hw2⟩ := (q7 hv₁_not2 ha₀2).1 (hconn2.preconnected ⟨v₁, hv₁_not2⟩ ⟨a₀, ha₀2⟩)
         exact (Adj.reachable (show (G.induce _).Adj ⟨x, hxN⟩ ⟨v₁, fun h => hv₁_not2 (hNsub h)⟩ from hxv₁)).trans
-          ((walk_induce_iff_exists_walk _ _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩)
-    · have hsep := sep_of_boundary hB (Finset.insert_nonempty v₁ A)
+          ((q7 _ _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩)
+    · have hsep := q32 hB (Finset.insert_nonempty v₁ A)
         (Finset.disjoint_insert_right.2 ⟨hv₁_notB, hdAB.symm⟩)
         (fun b hb x hx => by
           rw [Finset.mem_insert] at hx
@@ -1367,7 +1367,7 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
         obtain ⟨hzB, b, hb, hbz⟩ := hz
         by_cases hzp : z ∈ p.support
-        · obtain ⟨i, hi, rfl⟩ := (mem_support_iff_getVert p z).1 hzp
+        · obtain ⟨i, hi, rfl⟩ := (q19 p z).1 hzp
           have : i = 0 ∨ i = 1 ∨ i = 2 := by omega
           rcases this with rfl | rfl | rfl
           · simp
@@ -1383,11 +1383,11 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
         simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton, not_or]
         exact ⟨fun h => ((hpart b₀).2 (Or.inr hb₀)) (h ▸ p.start_mem_support),
                fun h => ((hpart b₀).2 (Or.inr hb₀)) (h ▸ p.end_mem_support)⟩
-      refine induce_connected_of_base (r := b₀) (fun h => hb₀2 (hNsub h)) ?_
+      refine q15 (r := b₀) (fun h => hb₀2 (hNsub h)) ?_
       intro x hxN
       by_cases hx2 : x ∉ (({u, v} : Finset V) : Set V)
-      · obtain ⟨w, hw2⟩ := (walk_induce_iff_exists_walk hx2 hb₀2).1 (hconn2.preconnected ⟨x, hx2⟩ ⟨b₀, hb₀2⟩)
-        exact (walk_induce_iff_exists_walk hxN _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩
+      · obtain ⟨w, hw2⟩ := (q7 hx2 hb₀2).1 (hconn2.preconnected ⟨x, hx2⟩ ⟨b₀, hb₀2⟩)
+        exact (q7 hxN _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩
       · push Not at hx2
         have hv₁_not2 : v₁ ∉ (({u, v} : Finset V) : Set V) := by
           simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton, not_or]
@@ -1397,12 +1397,12 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
           rcases hx2 with rfl | rfl
           · exact hv₁0.symm
           · exact hv₁2.symm
-        obtain ⟨w, hw2⟩ := (walk_induce_iff_exists_walk hv₁_not2 hb₀2).1 (hconn2.preconnected ⟨v₁, hv₁_not2⟩ ⟨b₀, hb₀2⟩)
+        obtain ⟨w, hw2⟩ := (q7 hv₁_not2 hb₀2).1 (hconn2.preconnected ⟨v₁, hv₁_not2⟩ ⟨b₀, hb₀2⟩)
         exact (Adj.reachable (show (G.induce _).Adj ⟨x, hxN⟩ ⟨v₁, fun h => hv₁_not2 (hNsub h)⟩ from hxv₁)).trans
-          ((walk_induce_iff_exists_walk _ _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩)
+          ((q7 _ _).2 ⟨w, fun z hz h => hw2 z hz (hNsub h)⟩)
   have hdeg_le2 : ∀ x : V, G.degree x ≤ 2 := by
     intro x
-    have := watkins_deg_le_cut_of_le_three hconn hvt hcard (S₀ := {u, v})
+    have := q2 hconn hvt hcard (S₀ := {u, v})
       (by rw [Finset.card_pair huv_ne]; omega) hcut2 x
     rw [Finset.card_pair huv_ne] at this
     exact this
@@ -1440,15 +1440,15 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
         Finset.card_pair huv_ne, SimpleGraph.card_neighborFinset_eq_degree] at hc
     have := hdeg_le2 v₁
     omega
-  have hv_conn := length_zero_connected hconn hvt (by omega) v
+  have hv_conn := q27 hconn hvt (by omega) v
   obtain ⟨a₀, ha₀⟩ := hA
   obtain ⟨b₀, hb₀⟩ := hB
   have ha₀v : a₀ ≠ v := fun h => ((hpart a₀).2 (Or.inl ha₀)) (h ▸ p.end_mem_support)
   have hb₀v : b₀ ≠ v := fun h => ((hpart b₀).2 (Or.inr hb₀)) (h ▸ p.end_mem_support)
-  obtain ⟨w, hwv⟩ := (walk_induce_iff_exists_walk ha₀v hb₀v).1 (hv_conn.preconnected ⟨a₀, ha₀v⟩ ⟨b₀, hb₀v⟩)
+  obtain ⟨w, hwv⟩ := (q7 ha₀v hb₀v).1 (hv_conn.preconnected ⟨a₀, ha₀v⟩ ⟨b₀, hb₀v⟩)
   have hnotv_split : ∀ z, z ≠ v → z ∈ A ∨ z ∈ B ∨ z = u ∨ z = v₁ := fun z hzv => by
     by_cases hzp : z ∈ p.support
-    · obtain ⟨i, hi, rfl⟩ := (mem_support_iff_getVert p z).1 hzp
+    · obtain ⟨i, hi, rfl⟩ := (q19 p z).1 hzp
       have : i = 0 ∨ i = 1 ∨ i = 2 := by omega
       rcases this with rfl | rfl | rfl
       · exact Or.inr (Or.inr (Or.inl (by simp)))
@@ -1467,7 +1467,7 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
         · exact ((hpart a).2 (Or.inl ha)) (hau ▸ p.start_mem_support)
         · exact ((hpart a).2 (Or.inl ha)) (hav ▸ p.end_mem_support)
       · exact hnoAB a ha b hbB hab
-    have hstay := walk_stay_in_part hnoAB' w ha₀ (fun z hz => by
+    have hstay := q30 hnoAB' w ha₀ (fun z hz => by
       rcases hnotv_split z (hwv z hz) with h | h | rfl | rfl
       · exact Or.inl h
       · exact Or.inr (by simp [B', h])
@@ -1483,7 +1483,7 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
         · exact ((hpart b).2 (Or.inr hb)) (hbu ▸ p.start_mem_support)
         · exact ((hpart b).2 (Or.inr hb)) (hbv ▸ p.end_mem_support)
       · exact hnoAB a haA b hb hba.symm
-    have hstay := walk_stay_in_part hnoBA' w.reverse hb₀ (fun z hz => by
+    have hstay := q30 hnoBA' w.reverse hb₀ (fun z hz => by
       rcases hnotv_split z (hwv z (by simpa using hz)) with h | h | rfl | rfl
       · exact Or.inr (by simp [A', h])
       · exact Or.inl h
@@ -1493,7 +1493,7 @@ private lemma length_le_two_connected [Fintype V] {G : SimpleGraph V}
 
 /-! ### Part 4: Minimal Disconnecting Geodesic Endpoint Universality -/
 
-private lemma minimal_endpoint_touches_both [Fintype V] {G : SimpleGraph V}
+lemma q3 [Fintype V] {G : SimpleGraph V}
     {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hgeo : p.length = G.dist u v)
     (hlen : 1 ≤ p.length)
     (hmin : ∀ (u' v' : V) (q : G.Walk u' v'), q.IsPath → q.length = G.dist u' v' →
@@ -1513,7 +1513,7 @@ private lemma minimal_endpoint_touches_both [Fintype V] {G : SimpleGraph V}
     | @cons _ x₂ _ h12 q =>
       have hq_path : q.IsPath := hr.of_cons
       have hq_geo : q.length = G.dist x₂ y := by
-        have h := geodesic_dist_getVert (Walk.cons h12 q) hrgeo
+        have h := q25 (Walk.cons h12 q) hrgeo
           (show 1 ≤ (Walk.cons h12 q).length by omega) le_rfl
         simpa using h.symm
       have hq_conn := hmin x₂ y q hq_path hq_geo (by simp [← hrpeq])
@@ -1521,11 +1521,11 @@ private lemma minimal_endpoint_touches_both [Fintype V] {G : SimpleGraph V}
       obtain ⟨b₀, hb₀⟩ := hB
       have ha₀q : a₀ ∉ q.support := fun h => ((hrpart a₀).2 (Or.inl ha₀)) (by simp [h])
       have hb₀q : b₀ ∉ q.support := fun h => ((hrpart b₀).2 (Or.inr hb₀)) (by simp [h])
-      obtain ⟨w, hwq⟩ := (walk_induce_iff_exists_walk ha₀q hb₀q).1
+      obtain ⟨w, hwq⟩ := (q7 ha₀q hb₀q).1
         (hq_conn.preconnected ⟨a₀, ha₀q⟩ ⟨b₀, hb₀q⟩)
       have hx₁_in : x ∈ w.support := by
         by_contra hxn
-        have hstay := walk_stay_in_part hnoAB w ha₀ (fun z hz => (hrpart z).1 (fun hzp => by
+        have hstay := q30 hnoAB w ha₀ (fun z hz => (hrpart z).1 (fun hzp => by
           rw [Walk.support_cons, List.mem_cons] at hzp
           rcases hzp with rfl | hzq
           · exact hxn hz
@@ -1534,14 +1534,14 @@ private lemma minimal_endpoint_touches_both [Fintype V] {G : SimpleGraph V}
       have hx₁A : x ∉ A := fun h => ((hrpart x).2 (Or.inl h)) (by simp)
       have hx₁B : x ∉ B := fun h => ((hrpart x).2 (Or.inr h)) (by simp)
       constructor
-      · exact walk_enter_target_adj hnoAB hx₁A (w.takeUntil x hx₁_in) ha₀ (fun t ht htx =>
+      · exact q24 hnoAB hx₁A (w.takeUntil x hx₁_in) ha₀ (fun t ht htx =>
           (hrpart t).1 (by
             rw [Walk.support_cons, List.mem_cons]
             rintro (rfl | h)
             · exact htx rfl
             · exact hwq t (Walk.support_takeUntil_subset_support w hx₁_in ht) h))
       · have hx₁_in_rev : x ∈ w.reverse.support := by simpa using hx₁_in
-        exact walk_enter_target_adj (fun b hb a ha h => hnoAB a ha b hb h.symm) hx₁B
+        exact q24 (fun b hb a ha h => hnoAB a ha b hb h.symm) hx₁B
           (w.reverse.takeUntil x hx₁_in_rev) hb₀ (fun t ht htx =>
             ((hrpart t).1 (by
               rw [Walk.support_cons, List.mem_cons]
@@ -1561,29 +1561,29 @@ private lemma minimal_endpoint_touches_both [Fintype V] {G : SimpleGraph V}
 /-! ### Part 5: The Grand Antipode Block Theorem & Kernel-Disjointness Theorem -/
 
 /-- Diameter of a finite simple graph via `Finset.sup`. -/
-noncomputable def graphDiam [Fintype V] (G : SimpleGraph V) : ℕ :=
+noncomputable def q37 [Fintype V] (G : SimpleGraph V) : ℕ :=
   Finset.univ.sup (fun p : V × V => G.dist p.1 p.2)
 
 /-- The distance-`r` sphere around a vertex `x`. -/
 def sphere (G : SimpleGraph V) (x : V) (r : ℕ) : Set V :=
   {y : V | G.dist x y = r}
 
-private lemma dist_le_graphDiam [Fintype V] (G : SimpleGraph V) (x y : V) :
-    G.dist x y ≤ graphDiam G :=
+lemma q31 [Fintype V] (G : SimpleGraph V) (x y : V) :
+    G.dist x y ≤ q37 G :=
   Finset.le_sup (f := fun p : V × V => G.dist p.1 p.2) (Finset.mem_univ (x, y))
 
-private lemma exists_antipode [Fintype V] {G : SimpleGraph V}
+lemma q33 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (x : V) :
-    ∃ w : V, G.dist x w = graphDiam G := by
+    ∃ w : V, G.dist x w = q37 G := by
   have hne : (Finset.univ : Finset (V × V)).Nonempty := ⟨(x, x), Finset.mem_univ _⟩
   obtain ⟨⟨u₀, v₀⟩, _, hmax⟩ := Finset.exists_mem_eq_sup Finset.univ hne
     (fun p : V × V => G.dist p.1 p.2)
   obtain ⟨φ, hφ⟩ := hvt u₀ x
   refine ⟨φ v₀, ?_⟩
-  rw [← hφ, iso_dist_eq φ hconn u₀ v₀, ← hmax]
+  rw [← hφ, q36 φ hconn u₀ v₀, ← hmax]
   rfl
 
-private lemma card_sphere_eq_of_vt [Fintype V] {G : SimpleGraph V}
+lemma q29 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (x y : V) (r : ℕ) :
     (Finset.univ.filter (fun z => G.dist x z = r)).card =
     (Finset.univ.filter (fun z => G.dist y z = r)).card := by
@@ -1591,18 +1591,18 @@ private lemma card_sphere_eq_of_vt [Fintype V] {G : SimpleGraph V}
   refine Finset.card_bij (fun z _ => φ z) ?_ ?_ ?_
   · intro z hz
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
-    rw [← hφ, iso_dist_eq φ hconn x z, hz]
+    rw [← hφ, q36 φ hconn x z, hz]
   · intro a _ b _ hab
     exact φ.injective hab
   · intro w hw
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
     refine ⟨φ.symm w, ?_, φ.apply_symm_apply w⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    have := iso_dist_eq φ hconn x (φ.symm w)
+    have := q36 φ hconn x (φ.symm w)
     rw [hφ, φ.apply_symm_apply] at this
     omega
 
-private lemma card_ge_sphere_eq_of_vt [Fintype V] {G : SimpleGraph V}
+lemma q22 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (x y : V) (r : ℕ) :
     (Finset.univ.filter (fun z => r ≤ G.dist x z)).card =
     (Finset.univ.filter (fun z => r ≤ G.dist y z)).card := by
@@ -1610,7 +1610,7 @@ private lemma card_ge_sphere_eq_of_vt [Fintype V] {G : SimpleGraph V}
   refine Finset.card_bij (fun z _ => φ z) ?_ ?_ ?_
   · intro z hz
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
-    rw [← hφ, iso_dist_eq φ hconn x z]
+    rw [← hφ, q36 φ hconn x z]
     exact hz
   · intro a _ b _ hab
     exact φ.injective hab
@@ -1618,11 +1618,11 @@ private lemma card_ge_sphere_eq_of_vt [Fintype V] {G : SimpleGraph V}
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw
     refine ⟨φ.symm w, ?_, φ.apply_symm_apply w⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    have := iso_dist_eq φ hconn x (φ.symm w)
+    have := q36 φ hconn x (φ.symm w)
     rw [hφ, φ.apply_symm_apply] at this
     omega
 
-private lemma exists_min_component_split [Fintype V] {G : SimpleGraph V} {S : Set V}
+lemma q12 [Fintype V] {G : SimpleGraph V} {S : Set V}
     (hSne : S.Nonempty) (hnot : ¬ (G.induce S).Connected) :
     ∃ A B : Finset V, A.Nonempty ∧ B.Nonempty ∧
       (G.induce (A : Set V)).Connected ∧
@@ -1651,7 +1651,7 @@ private lemma exists_min_component_split [Fintype V] {G : SimpleGraph V} {S : Se
     by_contra hBe
     rw [Finset.not_nonempty_iff_eq_empty] at hBe
     apply hnot
-    refine induce_connected_of_base ha₀ (fun x hx => ?_)
+    refine q15 ha₀ (fun x hx => ?_)
     have hxA : x ∈ A := by
       by_contra hxnA
       have : x ∈ B := by simp [B, hx, hxnA]
@@ -1660,21 +1660,21 @@ private lemma exists_min_component_split [Fintype V] {G : SimpleGraph V} {S : Se
     simp only [A, compOf, Finset.mem_filter, Finset.mem_univ, true_and] at hxA
     exact hxA.2.2.symm
   have hAconn : (G.induce (A : Set V)).Connected := by
-    refine induce_connected_of_base (show a₀ ∈ (A : Set V) from ha₀A) ?_
+    refine q15 (show a₀ ∈ (A : Set V) from ha₀A) ?_
     intro x hx
     have hx' : x ∈ A := hx
     simp only [A, compOf, Finset.mem_filter, Finset.mem_univ, true_and] at hx'
     obtain ⟨_, hxS, hr⟩ := hx'
-    obtain ⟨w, hwS⟩ := (walk_induce_iff_exists_walk ha₀ hxS).1 hr
+    obtain ⟨w, hwS⟩ := (q7 ha₀ hxS).1 hr
     have hwA : ∀ z ∈ w.support, z ∈ (A : Set V) := by
       intro z hz
       have hzS : z ∈ S := hwS z hz
       have hreach_z : (G.induce S).Reachable ⟨a₀, ha₀⟩ ⟨z, hzS⟩ := by
-        rw [walk_induce_iff_exists_walk]
+        rw [q7]
         refine ⟨w.takeUntil z hz, fun t ht => hwS t (Walk.support_takeUntil_subset_support w hz ht)⟩
       change z ∈ A
       simp [A, compOf, ha₀, hzS, hreach_z]
-    exact (walk_induce_iff_exists_walk hx (show a₀ ∈ (A : Set V) from ha₀A)).2
+    exact (q7 hx (show a₀ ∈ (A : Set V) from ha₀A)).2
       ⟨w.reverse, fun z hz => hwA z (by simpa using hz)⟩
   have hpart : ∀ x, x ∈ S ↔ x ∈ A ∨ x ∈ B := by
     intro x
@@ -1708,7 +1708,7 @@ private lemma exists_min_component_split [Fintype V] {G : SimpleGraph V} {S : Se
       intro z hz
       simp only [compOf, Finset.mem_filter, Finset.mem_univ, true_and] at hz
       obtain ⟨_, hzS, hr⟩ := hz
-      obtain ⟨w, hwS⟩ := (walk_induce_iff_exists_walk hy₀S hzS).1 hr
+      obtain ⟨w, hwS⟩ := (q7 hy₀S hzS).1 hr
       have hstay : ∀ {x₁ x₂ : V} (q : G.Walk x₁ x₂), x₁ ∈ K → (∀ t ∈ q.support, t ∈ S) → x₂ ∈ K := by
         intro x₁ x₂ q
         induction q with
@@ -1724,7 +1724,7 @@ private lemma exists_min_component_split [Fintype V] {G : SimpleGraph V} {S : Se
 
 /-- If `G - φ(P)` has a nonempty connected subset `H` whose complement in `G - φ(P)` has
 size `< A.card`, we contradict minimality of `A`. -/
-private lemma absurd_of_large_connected_in_image [Fintype V] {G : SimpleGraph V}
+lemma q0 [Fintype V] {G : SimpleGraph V}
     {S : Set V} (hnot : ¬ (G.induce S).Connected)
     {A : Finset V}
     (hminK : ∀ K : Finset V, K.Nonempty → (∀ y ∈ K, y ∈ S) →
@@ -1739,7 +1739,7 @@ private lemma absurd_of_large_connected_in_image [Fintype V] {G : SimpleGraph V}
     by_contra hKe
     rw [Finset.not_nonempty_iff_eq_empty] at hKe
     have hTconn : (G.induce T).Connected := by
-      refine induce_connected_of_base hrT (fun x hx => ?_)
+      refine q15 hrT (fun x hx => ?_)
       by_contra hnr
       have : x ∈ K := by
         simp only [K, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -1747,7 +1747,7 @@ private lemma absurd_of_large_connected_in_image [Fintype V] {G : SimpleGraph V}
       rw [hKe] at this
       exact Finset.notMem_empty x this
     have hSconn : (G.induce S).Connected :=
-      induce_connected_of_iso φ.symm (fun x => by
+      q17 φ.symm (fun x => by
         have := hST (φ.symm x)
         rw [φ.apply_symm_apply] at this
         exact this.symm) hTconn
@@ -1787,7 +1787,7 @@ private lemma absurd_of_large_connected_in_image [Fintype V] {G : SimpleGraph V}
 
 /-- Every finite connected VT graph with `3 ≤ |V|` and `3 ≤ deg` has connectivity `≥ 3`:
 no cut of size `≤ 2` can separate two nonempty disjoint vertex sets with no edges between them. -/
-private lemma vt_no_two_cut [Fintype V] {G : SimpleGraph V}
+lemma q35 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (hcard : 3 ≤ Fintype.card V)
     (hdeg3 : ∀ v : V, 3 ≤ G.degree v)
     {X Y S : Finset V} (hX : X.Nonempty) (hY : Y.Nonempty) (hXY : Disjoint X Y)
@@ -1802,9 +1802,9 @@ private lemma vt_no_two_cut [Fintype V] {G : SimpleGraph V}
     obtain ⟨hznX, x, hxX, hxz⟩ := hz
     exact (hbdry x hxX z hxz).resolve_left hznX
   have hNsep : ¬ (G.induce {z | z ∉ (N : Set V)}).Connected :=
-    sep_of_boundary hX hY hXY hno
+    q32 hX hY hXY hno
   have hNle : N.card ≤ 2 := (Finset.card_le_card hNsub).trans hSle
-  have hdeg_le := watkins_deg_le_cut_of_le_three hconn hvt hcard (by omega) hNsep
+  have hdeg_le := q2 hconn hvt hcard (by omega) hNsep
   obtain ⟨x, _⟩ := hX
   have := hdeg3 x
   have := hdeg_le x
@@ -1812,7 +1812,7 @@ private lemma vt_no_two_cut [Fintype V] {G : SimpleGraph V}
 
 /-- Every connected component of `G - P` inside `B` touches both endpoints `u, v` and has
 at least 3 neighbors in `P`. -/
-private lemma comp_in_B_props [Fintype V] {G : SimpleGraph V}
+lemma q34 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (hcard : 3 ≤ Fintype.card V)
     (hdeg3 : ∀ v : V, 3 ≤ G.degree v)
     {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hgeo : p.length = G.dist u v)
@@ -1854,7 +1854,7 @@ private lemma comp_in_B_props [Fintype V] {G : SimpleGraph V}
     rcases (hpart r).1 hrR.1 with hrA | hrB
     · exact hnoAB r hrA c (hCsub hcC) hcr.symm
     · exact hrR.2 (hCclosed c hcC r hrB hcr)
-  have ht := minimal_endpoint_touches_both p hp hgeo (by omega) hmin hCne hRne hpartCR hdCR hnoCR
+  have ht := q3 p hp hgeo (by omega) hmin hCne hRne hpartCR hdCR hnoCR
   refine ⟨ht.1, ht.2.2.1, ?_⟩
   let N : Finset V := Finset.univ.filter (fun z => z ∈ p.support ∧ ∃ c ∈ C, G.Adj c z)
   by_contra hlt
@@ -1878,11 +1878,11 @@ private lemma comp_in_B_props [Fintype V] {G : SimpleGraph V}
     · rcases (hpart z).1 hzP with hzA | hzB
       · exact absurd hcz (hnoCA c hc z hzA)
       · exact Or.inl (hCclosed c hc z hzB hcz)
-  exact vt_no_two_cut hconn hvt hcard hdeg3 hCne hA hdisjCA hdisjCN hdisjAN hnoCA hbdry hNle
+  exact q35 hconn hvt hcard hdeg3 hCne hA hdisjCA hdisjCN hdisjAN hnoCA hbdry hNle
 
 /-- Step 2 (Exact No-Nesting Small-Intersection Lemma):
 If `φ(P) ⊆ A ∪ P`, then `|P ∩ φ(P)| ≥ 3`. -/
-private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
+lemma q14 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (hcard : 3 ≤ Fintype.card V)
     (hdeg3 : ∀ v : V, 3 ≤ G.degree v)
     {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hgeo : p.length = G.dist u v)
@@ -1912,8 +1912,8 @@ private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
   have hB_comp_reach : ∀ b (hb : b ∈ B) w (hw : w ∈ B), (G.induce (B : Set V)).Reachable ⟨b, hb⟩ ⟨w, hw⟩ →
       (G.induce T).Reachable ⟨b, hB_in_T b hb⟩ ⟨w, hB_in_T w hw⟩ := by
     intro b hb w hw hr
-    obtain ⟨q, hqB⟩ := (walk_induce_iff_exists_walk hb hw).1 hr
-    exact (walk_induce_iff_exists_walk (hB_in_T b hb) (hB_in_T w hw)).2 ⟨q, fun z hz => hB_in_T z (hqB z hz)⟩
+    obtain ⟨q, hqB⟩ := (q7 hb hw).1 hr
+    exact (q7 (hB_in_T b hb) (hB_in_T w hw)).2 ⟨q, fun z hz => hB_in_T z (hqB z hz)⟩
   -- Find a vertex v* ∈ P \ φ(P) such that every b ∈ B reaches v* in G[T].
   have hex_anchor : ∃ vstar : V, vstar ∈ p.support ∧ ∃ hvT : vstar ∈ T,
       ∀ b (hb : b ∈ B), (G.induce T).Reachable ⟨vstar, hvT⟩ ⟨b, hB_in_T b hb⟩ := by
@@ -1927,7 +1927,7 @@ private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
         intro x hx y hy hxy
         simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
         exact ⟨hy, hx.2.trans (Adj.reachable (show (G.induce (B : Set V)).Adj ⟨x, hx.1⟩ ⟨y, hy⟩ from hxy))⟩
-      obtain ⟨⟨c, hcC, huc⟩, _, _⟩ := comp_in_B_props hconn hvt hcard hdeg3 p hp hgeo hlen hmin hA hpart hdAB hnoAB hCne hCsub hCclosed
+      obtain ⟨⟨c, hcC, huc⟩, _, _⟩ := q34 hconn hvt hcard hdeg3 p hp hgeo hlen hmin hA hpart hdAB hnoAB hCne hCsub hCclosed
       have hcB : c ∈ B := hCsub hcC
       simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hcC
       have hrcb := hB_comp_reach b hb c hcB hcC.2
@@ -1942,7 +1942,7 @@ private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
           intro x hx y hy hxy
           simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
           exact ⟨hy, hx.2.trans (Adj.reachable (show (G.induce (B : Set V)).Adj ⟨x, hx.1⟩ ⟨y, hy⟩ from hxy))⟩
-        obtain ⟨_, ⟨c, hcC, hvc⟩, _⟩ := comp_in_B_props hconn hvt hcard hdeg3 p hp hgeo hlen hmin hA hpart hdAB hnoAB hCne hCsub hCclosed
+        obtain ⟨_, ⟨c, hcC, hvc⟩, _⟩ := q34 hconn hvt hcard hdeg3 p hp hgeo hlen hmin hA hpart hdAB hnoAB hCne hCsub hCclosed
         have hcB : c ∈ B := hCsub hcC
         simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hcC
         have hrcb := hB_comp_reach b hb c hcB hcC.2
@@ -1971,10 +1971,10 @@ private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
             exact ⟨p.getVert_mem_support i, hmem⟩
           rw [hIeq, Finset.mem_insert, Finset.mem_singleton] at hmemI
           rcases hmemI with hiu | hiv
-          · have hd := geodesic_dist_getVert p hgeo (Nat.zero_le i) (by omega)
+          · have hd := q25 p hgeo (Nat.zero_le i) (by omega)
             rw [Walk.getVert_zero, hiu, SimpleGraph.dist_self] at hd
             omega
-          · have hd := geodesic_dist_getVert p hgeo (show i ≤ p.length by omega) le_rfl
+          · have hd := q25 p hgeo (show i ≤ p.length by omega) le_rfl
             rw [Walk.getVert_length, hiv, SimpleGraph.dist_self] at hd
             omega
         have hv1T : p.getVert 1 ∈ T := hmid_in_T 1 le_rfl (by omega)
@@ -2000,7 +2000,7 @@ private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
           intro x hx y hy hxy
           simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
           exact ⟨hy, hx.2.trans (Adj.reachable (show (G.induce (B : Set V)).Adj ⟨x, hx.1⟩ ⟨y, hy⟩ from hxy))⟩
-        obtain ⟨_, _, hN3⟩ := comp_in_B_props hconn hvt hcard hdeg3 p hp hgeo hlen hmin hA hpart hdAB hnoAB hCne hCsub hCclosed
+        obtain ⟨_, _, hN3⟩ := q34 hconn hvt hcard hdeg3 p hp hgeo hlen hmin hA hpart hdAB hnoAB hCne hCsub hCclosed
         -- Since |N_P(C)| ≥ 3 > 2 = |{u, v}|, ∃ z ∈ N_P(C) with z ∉ {u, v}
         have hex_z : ∃ z ∈ Finset.univ.filter (fun z => z ∈ p.support ∧ ∃ c ∈ C, G.Adj c z), z ∉ ({u, v} : Finset V) := by
           by_contra hall
@@ -2011,7 +2011,7 @@ private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
         obtain ⟨z, hzN, hzuv⟩ := hex_z
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hzN
         obtain ⟨hzP, c, hcC, hcz⟩ := hzN
-        obtain ⟨i, hiL, rfl⟩ := (mem_support_iff_getVert p z).1 hzP
+        obtain ⟨i, hiL, rfl⟩ := (q19 p z).1 hzP
         have hi1 : 1 ≤ i := by
           by_contra h0
           have hi0 : i = 0 := by omega
@@ -2060,10 +2060,10 @@ private lemma no_nesting_inter_ge_three [Fintype V] {G : SimpleGraph V}
     have hadd := Finset.card_sdiff_add_card_eq_card hHsubT
     rw [← hcomp_eq, hTcard, hHcard] at hadd
     omega
-  exact absurd_of_large_connected_in_image hnot hminK φ hST hvstarT hHreach (by convert hcomp_lt)
+  exact q0 hnot hminK φ hST hvstarT hHreach (by convert hcomp_lt)
 
 /-- Any walk from `a ∈ A` to `b ∈ B` hits `P`, so `G.dist a b` passes through some `v_j ∈ P`. -/
-private lemma exists_hit_P_on_geodesic [Fintype V] {G : SimpleGraph V}
+lemma q16 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) {u v : V} (p : G.Walk u v)
     {A B : Finset V} (hpart : ∀ x, x ∉ p.support ↔ x ∈ A ∨ x ∈ B)
     (hdAB : Disjoint A B) (hnoAB : ∀ a ∈ A, ∀ b ∈ B, ¬ G.Adj a b)
@@ -2073,21 +2073,21 @@ private lemma exists_hit_P_on_geodesic [Fintype V] {G : SimpleGraph V}
   have hhit : ∃ x ∈ w.support, x ∈ p.support := by
     by_contra hno
     push Not at hno
-    have hstay := walk_stay_in_part hnoAB w ha (fun t ht => (hpart t).1 (hno t ht))
+    have hstay := q30 hnoAB w ha (fun t ht => (hpart t).1 (hno t ht))
     exact hz (hstay z w.end_mem_support)
   obtain ⟨x, hxw, hxp⟩ := hhit
-  obtain ⟨j, hjL, rfl⟩ := (mem_support_iff_getVert p x).1 hxp
+  obtain ⟨j, hjL, rfl⟩ := (q19 p x).1 hxp
   refine ⟨j, hjL, ?_⟩
   have hsplit : (w.takeUntil (p.getVert j) hxw).length + (w.dropUntil (p.getVert j) hxw).length = w.length := by
     rw [← Walk.length_append, Walk.take_spec]
   have h1 : G.dist a (p.getVert j) ≤ (w.takeUntil (p.getVert j) hxw).length := G.dist_le _
   have h2 : G.dist (p.getVert j) z ≤ (w.dropUntil (p.getVert j) hxw).length := G.dist_le _
-  have htri := dist_triangle_of_reachable (hconn a (p.getVert j)) (hconn (p.getVert j) z)
+  have htri := q10 (hconn a (p.getVert j)) (hconn (p.getVert j) z)
   omega
 
 /-- Step 3 (Midpoint Distance Bound):
 For `m = L / 2`, EVERY `x ∈ A ∪ P` satisfies `G.dist (p.getVert m) x ≤ L - 1`. -/
-private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
+lemma q23 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (hcard : 3 ≤ Fintype.card V)
     (hdeg3 : ∀ v : V, 3 ≤ G.degree v)
     {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hgeo : p.length = G.dist u v)
@@ -2110,25 +2110,25 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
     have hm_le : m ≤ p.length := Nat.div_le_self _ _
     have hdist_P : ∀ j ≤ p.length, p.length ≤ G.dist a (p.getVert j) + (if j ≤ m then m - j else j - m) := by
       intro j hjL
-      have htri := dist_triangle_of_reachable (hconn (p.getVert m) (p.getVert j)) (hconn (p.getVert j) a)
+      have htri := q10 (hconn (p.getVert m) (p.getVert j)) (hconn (p.getVert j) a)
       have hmj : G.dist (p.getVert m) (p.getVert j) = if j ≤ m then m - j else j - m := by
         split_ifs with hjm
-        · rw [SimpleGraph.dist_comm]; exact geodesic_dist_getVert p hgeo hjm hm_le
-        · exact geodesic_dist_getVert p hgeo (by omega) hjL
+        · rw [SimpleGraph.dist_comm]; exact q25 p hgeo hjm hm_le
+        · exact q25 p hgeo (by omega) hjL
       rw [hmj, SimpleGraph.dist_comm (u := p.getVert j) (v := a)] at htri
       omega
     obtain ⟨φ, hφ⟩ := hvt (p.getVert m) a
     have hφ_dist : ∀ i ≤ p.length, G.dist a (φ (p.getVert i)) = if i ≤ m then m - i else i - m := by
       intro i hiL
-      rw [← hφ, iso_dist_eq φ hconn]
+      rw [← hφ, q36 φ hconn]
       split_ifs with him
-      · rw [SimpleGraph.dist_comm]; exact geodesic_dist_getVert p hgeo him hm_le
-      · exact geodesic_dist_getVert p hgeo (by omega) hiL
+      · rw [SimpleGraph.dist_comm]; exact q25 p hgeo him hm_le
+      · exact q25 p hgeo (by omega) hiL
     -- Distance from a to any vertex of B is strictly larger than min_{j} d(a, v_j)
     have hdist_B : ∀ b ∈ B, ∃ j ≤ p.length, G.dist a (p.getVert j) + 1 ≤ G.dist a b := by
       intro b hb
       have hb_notA : b ∉ A := fun h => Finset.disjoint_left.1 hdAB h hb
-      obtain ⟨j, hjL, heq⟩ := exists_hit_P_on_geodesic hconn p hpart hdAB hnoAB ha hb_notA
+      obtain ⟨j, hjL, heq⟩ := q16 hconn p hpart hdAB hnoAB ha hb_notA
       have hne : p.getVert j ≠ b := fun h => ((hpart b).2 (Or.inr hb)) (h ▸ p.getVert_mem_support j)
       have hpos : 1 ≤ G.dist (p.getVert j) b := by
         by_contra h0
@@ -2148,7 +2148,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
         have hdlt : G.dist a (φ (p.getVert i)) < m := by split_ifs at hd <;> omega
         have hnotP : φ (p.getVert i) ∉ p.support := by
           intro hP
-          obtain ⟨j, hjL, hjEq⟩ := (mem_support_iff_getVert p _).1 hP
+          obtain ⟨j, hjL, hjEq⟩ := (q19 p _).1 hP
           have := hdaP j hjL
           rw [hjEq] at this
           omega
@@ -2159,7 +2159,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
           omega
       have hφ_sub : ∀ z ∈ p.support, φ z ∈ A ∨ φ z ∈ p.support := by
         intro z hz
-        obtain ⟨i, hiL, rfl⟩ := (mem_support_iff_getVert p z).1 hz
+        obtain ⟨i, hiL, rfl⟩ := (q19 p z).1 hz
         have hd := hφ_dist i hiL
         have hdle : G.dist a (φ (p.getVert i)) ≤ m := by split_ifs at hd <;> omega
         by_cases hP : φ (p.getVert i) ∈ p.support
@@ -2173,7 +2173,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
         have hsub_pair : Finset.univ.filter (fun z => z ∈ p.support ∧ φ.symm z ∈ p.support) ⊆ {φ u, φ v} := by
           intro z hz
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
-          obtain ⟨i, hiL, hiEq⟩ := (mem_support_iff_getVert p (φ.symm z)).1 hz.2
+          obtain ⟨i, hiL, hiEq⟩ := (q19 p (φ.symm z)).1 hz.2
           have hz_eq : z = φ (p.getVert i) := by rw [hiEq, φ.apply_symm_apply]
           by_cases hi0 : i = 0
           · subst hi0; simp [hz_eq]
@@ -2183,7 +2183,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
               rw [← hz_eq] at hiA
               exact absurd hz.1 ((hpart z).2 (Or.inl hiA))
         exact (Finset.card_le_card hsub_pair).trans (Finset.card_le_two)
-      have hge3 := no_nesting_inter_ge_three hconn hvt hcard hdeg3 p hp hgeo hlen hnot hmin hA hB hpart hdAB hnoAB hminK φ hφ_sub
+      have hge3 := q14 hconn hvt hcard hdeg3 p hp hgeo hlen hnot hmin hA hB hpart hdAB hnoAB hminK φ hφ_sub
       omega
     · -- Case 3b/3c: L = 2*m + 1 is ODD
       have hL2m1 : p.length = 2 * m + 1 := by omega
@@ -2201,7 +2201,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
         have hdlt : G.dist a (φ (p.getVert i)) < m := by split_ifs at hd <;> omega
         have hnotP : φ (p.getVert i) ∉ p.support := by
           intro hP
-          obtain ⟨j, hjL, hjEq⟩ := (mem_support_iff_getVert p _).1 hP
+          obtain ⟨j, hjL, hjEq⟩ := (q19 p _).1 hP
           have := hdaP_all j hjL
           rw [hjEq] at this
           omega
@@ -2215,7 +2215,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
         have hd := hφ_dist i (by omega)
         have hdle : G.dist a (φ (p.getVert i)) = m := by rcases hi with rfl | rfl <;> split_ifs at hd <;> omega
         by_cases hP : φ (p.getVert i) ∈ p.support
-        · obtain ⟨j, hjL, hjEq⟩ := (mem_support_iff_getVert p _).1 hP
+        · obtain ⟨j, hjL, hjEq⟩ := (q19 p _).1 hP
           by_cases hjE : j = p.length
           · subst hjE; exact Or.inr (by simpa using hjEq.symm)
           · have := hdaP_lt j (by omega)
@@ -2241,21 +2241,21 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
           rcases hφ_eq_v_if_P 0 (Or.inl rfl) with hA' | hv'
           · exact hA'
           · have h02m : p.getVert 0 = p.getVert (2 * m) := φ.injective (hv'.trans hφ2m_eq_v.symm)
-            have hd0 := geodesic_dist_getVert p hgeo (Nat.zero_le (2 * m)) (by omega)
+            have hd0 := q25 p hgeo (Nat.zero_le (2 * m)) (by omega)
             rw [h02m, SimpleGraph.dist_self] at hd0
             omega
         let T : Set V := {z | φ.symm z ∉ p.support}
         have hST : ∀ z, z ∉ p.support ↔ φ z ∈ T := fun z => by simp [T]
         have hφP_cap_P : ∀ j ≤ 2 * m, p.getVert j ∈ T := by
           intro j hj hmem
-          obtain ⟨i, hiL, hiEq⟩ := (mem_support_iff_getVert p (φ.symm (p.getVert j))).1 hmem
+          obtain ⟨i, hiL, hiEq⟩ := (q19 p (φ.symm (p.getVert j))).1 hmem
           have heq : p.getVert j = φ (p.getVert i) := by rw [hiEq, φ.apply_symm_apply]
           by_cases hi0 : i = 0
           · subst hi0; exact ((hpart _).2 (Or.inl hφ0_in_A)) (heq ▸ p.getVert_mem_support j)
           · by_cases hi2m : i = 2 * m
             · subst hi2m
               rw [hφ2m_eq_v] at heq
-              have hd := geodesic_dist_getVert p hgeo (show j ≤ p.length by omega) le_rfl
+              have hd := q25 p hgeo (show j ≤ p.length by omega) le_rfl
               rw [Walk.getVert_length, heq, SimpleGraph.dist_self] at hd
               omega
             · by_cases hiL' : i = p.length
@@ -2265,7 +2265,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
               · exact ((hpart _).2 (Or.inl (hφ_in_A i (by omega) (by omega)))) (heq ▸ p.getVert_mem_support j)
         have hφP_cap_B : ∀ b ∈ B, b ≠ φ v → b ∈ T := by
           intro b hb hne hmem
-          obtain ⟨i, hiL, hiEq⟩ := (mem_support_iff_getVert p (φ.symm b)).1 hmem
+          obtain ⟨i, hiL, hiEq⟩ := (q19 p (φ.symm b)).1 hmem
           have heq : b = φ (p.getVert i) := by rw [hiEq, φ.apply_symm_apply]
           by_cases hi0 : i = 0
           · subst hi0; exact Finset.disjoint_left.1 hdAB hφ0_in_A (heq ▸ hb)
@@ -2331,7 +2331,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
             have hbdry : ∀ c ∈ C, ∀ z, G.Adj c z → z ∈ C ∨ z ∈ S2 := by
               intro c hc z hcz
               by_cases hzP : z ∈ p.support
-              · obtain ⟨j, hjL, rfl⟩ := (mem_support_iff_getVert p z).1 hzP
+              · obtain ⟨j, hjL, rfl⟩ := (q19 p z).1 hzP
                 by_cases hjE : j = p.length
                 · subst hjE; exact Or.inr (by simp [S2])
                 · exact absurd hcz (hnoE c hc j (by omega))
@@ -2340,14 +2340,14 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
                 · by_cases hzφ : z = φ v
                   · subst hzφ; exact Or.inr (by simp [S2])
                   · exact Or.inl (hCclosed c hc z (Finset.mem_erase.2 ⟨hzφ, hzB⟩) hcz)
-            exact vt_no_two_cut hconn hvt hcard hdeg3 hCne hA hdisjCA hdisjCS2 hdisjAS2 hnoCA hbdry Finset.card_le_two
+            exact q35 hconn hvt hcard hdeg3 hCne hA hdisjCA hdisjCS2 hdisjAS2 hnoCA hbdry Finset.card_le_two
           obtain ⟨c, hcC, j, hj, hcj⟩ := hex_edge
           have hcB' : c ∈ B' := hCsub hcC
           simp only [C, Finset.mem_filter, Finset.mem_univ, true_and] at hcC
-          obtain ⟨q, hqB'⟩ := (walk_induce_iff_exists_walk hb' hcB').1 hcC.2
+          obtain ⟨q, hqB'⟩ := (q7 hb' hcB').1 hcC.2
           have hbcT : (G.induce T).Reachable ⟨b, hφP_cap_B b hbB hbne⟩
               ⟨c, hφP_cap_B c (Finset.mem_of_mem_erase hcB') (Finset.ne_of_mem_erase hcB')⟩ :=
-            (walk_induce_iff_exists_walk _ _).2 ⟨q, fun z hz =>
+            (q7 _ _).2 ⟨q, fun z hz =>
               hφP_cap_B z (Finset.mem_of_mem_erase (hqB' z hz)) (Finset.ne_of_mem_erase (hqB' z hz))⟩
           exact (hP_reach j hj).trans
             ((Adj.reachable (show (G.induce T).Adj ⟨p.getVert j, hφP_cap_P j hj⟩
@@ -2378,7 +2378,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
             exact hzT hmem
           have hz_notP : z ∉ p.support := by
             intro hzP
-            obtain ⟨j, hjL, rfl⟩ := (mem_support_iff_getVert p z).1 hzP
+            obtain ⟨j, hjL, rfl⟩ := (q19 p z).1 hzP
             by_cases hjE : j = p.length
             · subst hjE; exact hz_ne_v (Walk.getVert_length p)
             · exact hz_notP' (Finset.mem_image.2 ⟨j, Finset.mem_range.2 (by omega), rfl⟩)
@@ -2398,11 +2398,11 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
           have h2 : (A.erase (φ (p.getVert 0))).card = A.card - 1 := Finset.card_erase_of_mem hφ0_in_A
           have h3 : 1 ≤ A.card := Finset.card_pos.2 hA
           omega
-        exact absurd_of_large_connected_in_image hnot hminK φ hST huT hHreach (by convert hcomp_lt)
+        exact q0 hnot hminK φ hST huT hHreach (by convert hcomp_lt)
       · -- Subcase 3b: φ v ∉ B, so φ(P) ⊆ A ∪ P and P ∩ φ(P) ⊆ {v, φ v} has card ≤ 2!
         have hφ_sub : ∀ z ∈ p.support, φ z ∈ A ∨ φ z ∈ p.support := by
           intro z hz
-          obtain ⟨i, hiL, rfl⟩ := (mem_support_iff_getVert p z).1 hz
+          obtain ⟨i, hiL, rfl⟩ := (q19 p z).1 hz
           by_cases hi0 : i = 0
           · subst hi0
             rcases hφ_eq_v_if_P 0 (Or.inl rfl) with hA' | hv'
@@ -2425,7 +2425,7 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
           have hsub_pair : Finset.univ.filter (fun z => z ∈ p.support ∧ φ.symm z ∈ p.support) ⊆ {v, φ v} := by
             intro z hz
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz
-            obtain ⟨i, hiL, hiEq⟩ := (mem_support_iff_getVert p (φ.symm z)).1 hz.2
+            obtain ⟨i, hiL, hiEq⟩ := (q19 p (φ.symm z)).1 hz.2
             have hz_eq : z = φ (p.getVert i) := by rw [hiEq, φ.apply_symm_apply]
             by_cases hi0 : i = 0
             · subst hi0
@@ -2441,18 +2441,18 @@ private lemma midpoint_dist_lt_length [Fintype V] {G : SimpleGraph V}
                 · subst hiE; simp [hz_eq]
                 · exact absurd hz.1 ((hpart z).2 (Or.inl (hz_eq ▸ hφ_in_A i (by omega) (by omega))))
           exact (Finset.card_le_card hsub_pair).trans Finset.card_le_two
-        have hge3 := no_nesting_inter_ge_three hconn hvt hcard hdeg3 p hp hgeo hlen hnot hmin hA hB hpart hdAB hnoAB hminK φ hφ_sub
+        have hge3 := q14 hconn hvt hcard hdeg3 p hp hgeo hlen hnot hmin hA hB hpart hdAB hnoAB hminK φ hφ_sub
         omega
   · -- a ∈ P
-    obtain ⟨j, hjL, rfl⟩ := (mem_support_iff_getVert p a).1 hxP
+    obtain ⟨j, hjL, rfl⟩ := (q19 p a).1 hxP
     have hm_le : m ≤ p.length := Nat.div_le_self _ _
     rcases le_total m j with hmj | hjm
-    · rw [geodesic_dist_getVert p hgeo hmj hjL]; omega
-    · rw [SimpleGraph.dist_comm, geodesic_dist_getVert p hgeo hjm hm_le]; omega
+    · rw [q25 p hgeo hmj hjL]; omega
+    · rw [SimpleGraph.dist_comm, q25 p hgeo hjm hm_le]; omega
 
 /-- Step 4 (Discrete Intermediate Value Theorem on `ψ(a) = d(a, u) - d(a, v)` over `G[A]`):
 There exists `a* ∈ A` with `ψ(a*) ∈ {2*m - L, 2*m - L + 1}`. -/
-private lemma exists_middle_slice_vertex [Fintype V] {G : SimpleGraph V}
+lemma q13 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) {u v : V} (p : G.Walk u v) (hp : p.IsPath)
     (hgeo : p.length = G.dist u v) (hlen : 2 ≤ p.length)
     (hmin : ∀ (u' v' : V) (q : G.Walk u' v'), q.IsPath → q.length = G.dist u' v' →
@@ -2471,28 +2471,28 @@ private lemma exists_middle_slice_vertex [Fintype V] {G : SimpleGraph V}
   have hstep : ∀ x y : V, G.Adj x y → ψ y ≤ ψ x + 2 := by
     intro x y hxy
     have h1 : G.dist y u ≤ G.dist x u + 1 := by
-      have := dist_triangle_of_reachable (Adj.reachable hxy.symm) (hconn x u)
+      have := q10 (Adj.reachable hxy.symm) (hconn x u)
       rw [SimpleGraph.dist_eq_one_iff_adj.2 hxy.symm] at this; omega
     have h2 : G.dist x v ≤ G.dist y v + 1 := by
-      have := dist_triangle_of_reachable (Adj.reachable hxy) (hconn y v)
+      have := q10 (Adj.reachable hxy) (hconn y v)
       rw [SimpleGraph.dist_eq_one_iff_adj.2 hxy] at this; omega
     simp only [ψ]; omega
   obtain ⟨⟨a0, ha0A, hua0⟩, _, ⟨aL, haLA, hvaL⟩, _⟩ :=
-    minimal_endpoint_touches_both p hp hgeo (by omega) hmin hA hB hpart hdAB hnoAB
+    q3 p hp hgeo (by omega) hmin hA hB hpart hdAB hnoAB
   have hψ0 : ψ a0 ≤ t := by
     have h1 : G.dist a0 u = 1 := SimpleGraph.dist_eq_one_iff_adj.2 hua0.symm
     have h2 : G.dist u v ≤ 1 + G.dist a0 v := by
-      have := dist_triangle_of_reachable (Adj.reachable hua0) (hconn a0 v)
+      have := q10 (Adj.reachable hua0) (hconn a0 v)
       rwa [SimpleGraph.dist_eq_one_iff_adj.2 hua0] at this
     simp only [ψ, t, h1]; omega
   have hψL : t ≤ ψ aL := by
     have h1 : G.dist aL v = 1 := SimpleGraph.dist_eq_one_iff_adj.2 hvaL.symm
     have h2 : G.dist u v ≤ G.dist aL u + 1 := by
-      have := dist_triangle_of_reachable (hconn u aL) (Adj.reachable hvaL.symm)
+      have := q10 (hconn u aL) (Adj.reachable hvaL.symm)
       rw [SimpleGraph.dist_comm (u := u) (v := aL), SimpleGraph.dist_eq_one_iff_adj.2 hvaL.symm] at this
       exact this
     simp only [ψ, t, h1]; omega
-  obtain ⟨w, hwA⟩ := (walk_induce_iff_exists_walk (show a0 ∈ (A : Set V) from ha0A)
+  obtain ⟨w, hwA⟩ := (q7 (show a0 ∈ (A : Set V) from ha0A)
     (show aL ∈ (A : Set V) from haLA)).1 (hAconn.preconnected ⟨a0, ha0A⟩ ⟨aL, haLA⟩)
   -- Walk induction: if ψ x ≤ t ≤ ψ y along a walk w in A, then some vertex on w has ψ z ∈ {t, t+1}.
   have hivt : ∀ {x y : V} (q : G.Walk x y), (∀ z ∈ q.support, z ∈ A) →
@@ -2519,8 +2519,8 @@ In ANY finite connected vertex-transitive graph `G` with `3 ≤ |V|` and a minim
 disconnecting geodesic `P = (v_0, ..., v_L)`, letting `A` be a minimum-size component of `G - P`
 and `m = L / 2`, there exists `a* ∈ A` such that for EVERY `r ≥ L`:
   `sphere G a* r = sphere G (p.getVert m) r`!
-In particular, `sphere G a* (graphDiam G) = sphere G (p.getVert m) (graphDiam G)` with `a* ≠ p.getVert m`! -/
-theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
+In particular, `sphere G a* (q37 G) = sphere G (p.getVert m) (q37 G)` with `a* ≠ p.getVert m`! -/
+lemma q6 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (hcard : 3 ≤ Fintype.card V)
     {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hgeo : p.length = G.dist u v)
     (hnot : ¬ (G.induce {x | x ∉ p.support}).Connected)
@@ -2538,7 +2538,7 @@ theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
       (∃ a ∈ A, ∀ r : ℕ, p.length ≤ r → sphere G a r = sphere G (p.getVert (p.length / 2)) r) := by
   have hlen3 : 3 ≤ p.length := by
     by_contra hlt
-    exact hnot (length_le_two_connected hconn hvt hcard p hp hgeo (by omega))
+    exact hnot (q21 hconn hvt hcard p hp hgeo (by omega))
   -- Prove degree ≥ 3 (if degree ≤ 2, length ≤ 2 or handshaking gives connectedness!)
   have hdeg3 : ∀ x : V, 3 ≤ G.degree x := by
     intro x
@@ -2557,7 +2557,7 @@ theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
         have h12 : G.Adj (p.getVert 1) (p.getVert 2) := p.adj_getVert_succ (by omega)
         have hne : p.getVert 0 ≠ p.getVert 2 := by
           intro h
-          have hd := geodesic_dist_getVert p hgeo (show 0 ≤ 2 by omega) (by omega)
+          have hd := q25 p hgeo (show 0 ≤ 2 by omega) (by omega)
           rw [h, SimpleGraph.dist_self] at hd; omega
         have hsub : ({p.getVert 0, p.getVert 2} : Finset V) ⊆ G.neighborFinset (p.getVert 1) := by
           intro z hz
@@ -2571,11 +2571,11 @@ theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
       have := hall_le2 y
       omega
     -- In a 2-regular graph, u has only 1 neighbor outside P (since p.getVert 1 ∈ P) and v has 1,
-    -- contradicting minimal_endpoint_touches_both which needs u to touch BOTH A and B!
-    have hSne : {z : V | z ∉ p.support}.Nonempty := exists_not_mem_geodesic hvt hcard p hp hgeo
-    obtain ⟨A, B, hA, hB, _, hpart, hdAB, hnoAB⟩ := not_connected_induce_split hSne hnot
+    -- contradicting q3 which needs u to touch BOTH A and B!
+    have hSne : {z : V | z ∉ p.support}.Nonempty := q20 hvt hcard p hp hgeo
+    obtain ⟨A, B, hA, hB, _, hpart, hdAB, hnoAB⟩ := q11 hSne hnot
     obtain ⟨⟨a0, ha0A, hua0⟩, ⟨b0, hb0B, hub0⟩, _, _⟩ :=
-      minimal_endpoint_touches_both p hp hgeo (by omega) hmin hA hB hpart hdAB hnoAB
+      q3 p hp hgeo (by omega) hmin hA hB hpart hdAB hnoAB
     have hu1 : G.Adj u (p.getVert 1) := by
       have := p.adj_getVert_succ (show 0 < p.length by omega)
       rwa [Walk.getVert_zero] at this
@@ -2591,10 +2591,10 @@ theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
     rw [Finset.card_insert_of_notMem (by simp [hab, ha1]),
         Finset.card_pair hb1, SimpleGraph.card_neighborFinset_eq_degree, hall_eq2 u] at hc3
     omega
-  have hSne : {z : V | z ∉ p.support}.Nonempty := exists_not_mem_geodesic hvt hcard p hp hgeo
-  obtain ⟨A, B, hA, hB, hAconn, hpart, hdAB, hnoAB, hminK⟩ := exists_min_component_split hSne hnot
-  have hmid_lt := midpoint_dist_lt_length hconn hvt hcard hdeg3 p hp hgeo (by omega) hnot hmin hA hB hpart hdAB hnoAB hminK
-  obtain ⟨a, haA, ha_psi⟩ := exists_middle_slice_vertex hconn p hp hgeo (by omega) hmin hA hB hAconn hpart hdAB hnoAB
+  have hSne : {z : V | z ∉ p.support}.Nonempty := q20 hvt hcard p hp hgeo
+  obtain ⟨A, B, hA, hB, hAconn, hpart, hdAB, hnoAB, hminK⟩ := q12 hSne hnot
+  have hmid_lt := q23 hconn hvt hcard hdeg3 p hp hgeo (by omega) hnot hmin hA hB hpart hdAB hnoAB hminK
+  obtain ⟨a, haA, ha_psi⟩ := q13 hconn p hp hgeo (by omega) hmin hA hB hAconn hpart hdAB hnoAB
   let m := p.length / 2
   have hm_le : m ≤ p.length := Nat.div_le_self _ _
   -- Step 5: Excess Domination on `a`!
@@ -2602,26 +2602,26 @@ theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
     intro j hjL
     have hmj : G.dist (p.getVert m) (p.getVert j) = if j ≤ m then m - j else j - m := by
       split_ifs with hjm
-      · rw [SimpleGraph.dist_comm]; exact geodesic_dist_getVert p hgeo hjm hm_le
-      · exact geodesic_dist_getVert p hgeo (by omega) hjL
-    have htri0 := dist_triangle_of_reachable (hconn a (p.getVert j)) (hconn (p.getVert j) u)
+      · rw [SimpleGraph.dist_comm]; exact q25 p hgeo hjm hm_le
+      · exact q25 p hgeo (by omega) hjL
+    have htri0 := q10 (hconn a (p.getVert j)) (hconn (p.getVert j) u)
     have hj0 : G.dist (p.getVert j) u = j := by
-      have h := geodesic_dist_getVert p hgeo (Nat.zero_le j) hjL
+      have h := q25 p hgeo (Nat.zero_le j) hjL
       rw [Walk.getVert_zero, SimpleGraph.dist_comm] at h
       simpa using h
-    have htriL := dist_triangle_of_reachable (hconn a (p.getVert j)) (hconn (p.getVert j) v)
+    have htriL := q10 (hconn a (p.getVert j)) (hconn (p.getVert j) v)
     have hjL' : G.dist (p.getVert j) v = p.length - j := by
-      have h := geodesic_dist_getVert p hgeo hjL le_rfl
+      have h := q25 p hgeo hjL le_rfl
       rw [Walk.getVert_length] at h
       exact h
-    have htri_uv := dist_triangle_of_reachable (hconn u a) (hconn a v)
+    have htri_uv := q10 (hconn u a) (hconn a v)
     rw [SimpleGraph.dist_comm (u := u) (v := a), ← hgeo] at htri_uv
     rw [hj0] at htri0; rw [hjL'] at htriL; rw [hmj]
     rcases ha_psi with hψ | hψ <;> split_ifs <;> omega
   have hdom_BP : ∀ z : V, z ∉ A → G.dist (p.getVert m) z ≤ G.dist a z := by
     intro z hznA
-    obtain ⟨j, hjL, heq⟩ := exists_hit_P_on_geodesic hconn p hpart hdAB hnoAB haA hznA
-    have htri := dist_triangle_of_reachable (hconn (p.getVert m) (p.getVert j)) (hconn (p.getVert j) z)
+    obtain ⟨j, hjL, heq⟩ := q16 hconn p hpart hdAB hnoAB haA hznA
+    have htri := q10 (hconn (p.getVert m) (p.getVert j)) (hconn (p.getVert j) z)
     have hdj := hdom_P j hjL
     omega
   -- Hence for EVERY r ≥ p.length, {z | r ≤ d(v_m, z)} = {z | r ≤ d(a, z)}!
@@ -2638,7 +2638,7 @@ theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
         dsimp only [m] at hz ⊢
         omega
       exact hz.trans (hdom_BP z hznA)
-    exact Finset.eq_of_subset_of_card_le hsub_ge (le_of_eq (card_ge_sphere_eq_of_vt hconn hvt a (p.getVert m) r))
+    exact Finset.eq_of_subset_of_card_le hsub_ge (le_of_eq (q22 hconn hvt a (p.getVert m) r))
   have hsphere_eq : ∀ r : ℕ, p.length ≤ r → sphere G a r = sphere G (p.getVert m) r := by
     intro r hrL
     ext z
@@ -2650,7 +2650,7 @@ theorem grand_antipode_block_theorem [Fintype V] {G : SimpleGraph V}
   exact ⟨A, B, hA, hB, hAconn, hpart, hdAB, hnoAB, hminK, hlen3, hmid_lt, a, haA, hsphere_eq⟩
 
 /-- Existence of a minimal-length disconnecting geodesic if any disconnecting geodesic exists. -/
-private lemma exists_min_disconnecting_geodesic [Fintype V] {G : SimpleGraph V}
+lemma q1 [Fintype V] {G : SimpleGraph V}
     (hnot_all : ¬ ∀ (u v : V) (p : G.Walk u v), p.IsPath → p.length = G.dist u v →
       (G.induce {x | x ∉ p.support}).Connected) :
     ∃ (u v : V) (p : G.Walk u v), p.IsPath ∧ p.length = G.dist u v ∧
@@ -2675,7 +2675,7 @@ a partition `V \ p.support = T ⊔ O` with no edges between `T` and `O`,
 a neighbor `t0 ∈ T` of `u`, a nontrivial `~_{≥ L}`-equivalent `c_any ≠ u` of `u`,
 and a vertex `wstar ∈ O` with `p.length ≤ d(v1, wstar)` and `d(u, wstar) ≤ d(v1, wstar)`,
 we derive `False` via the Master Separation Lemma and the VT Distance-Sum Identity. -/
-private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
+lemma q4 [Fintype V] {G : SimpleGraph V}
     (hconn : G.Connected) (hvt : IsVertexTransitive G)
     {u v : V} (p : G.Walk u v) (hgeo : p.length = G.dist u v) (hlen3 : 3 ≤ p.length)
     {T O : Finset V} (hpart : ∀ x, x ∉ p.support ↔ x ∈ T ∨ x ∈ O)
@@ -2700,13 +2700,13 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
     exact hv_in
   have hc_not_P : ∀ c : V, c ≠ u → (∀ r, L ≤ r → sphere G c r = sphere G u r) → c ∉ p.support := by
     intro c hcne hc hcP
-    obtain ⟨j, hjL, hjEq⟩ := (mem_support_iff_getVert p c).1 hcP
+    obtain ⟨j, hjL, hjEq⟩ := (q19 p c).1 hcP
     have hj_pos : 1 ≤ j := by
       by_contra h0
       have hj0 : j = 0 := by omega
       subst hj0; rw [Walk.getVert_zero] at hjEq; exact hcne hjEq.symm
     have hdv : G.dist (p.getVert j) v = L - j := by
-      have h := geodesic_dist_getVert p hgeo hjL le_rfl
+      have h := q25 p hgeo hjL le_rfl
       rwa [Walk.getVert_length] at h
     have hcv := hc_dist_v c hc
     rw [← hjEq] at hcv
@@ -2720,7 +2720,7 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
       G.dist c u + G.dist u z ≤ G.dist c z ∨ 1 + G.dist v1 z ≤ G.dist c z := by
     intro S1 S2 hpt hd hno c z hcS1 hceq hzS2
     have hznS1 : z ∉ S1 := Finset.disjoint_right.1 hd hzS2
-    obtain ⟨k, hkL, hckz⟩ := exists_hit_P_on_geodesic hconn p hpt hd hno hcS1 hznS1
+    obtain ⟨k, hkL, hckz⟩ := q16 hconn p hpt hd hno hcS1 hznS1
     by_cases hk0 : k = 0
     · left
       subst hk0
@@ -2729,14 +2729,14 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
     · right
       have hk1 : 1 ≤ k := by omega
       have hcv := hc_dist_v c hceq
-      have htri_cv := dist_triangle_of_reachable (hconn c (p.getVert k)) (hconn (p.getVert k) v)
+      have htri_cv := q10 (hconn c (p.getVert k)) (hconn (p.getVert k) v)
       have hkv : G.dist (p.getVert k) v = L - k := by
-        have h := geodesic_dist_getVert p hgeo hkL le_rfl
+        have h := q25 p hgeo hkL le_rfl
         rwa [Walk.getVert_length] at h
       have hck : k ≤ G.dist c (p.getVert k) := by omega
       have hv1k : G.dist v1 (p.getVert k) = k - 1 :=
-        geodesic_dist_getVert p hgeo hk1 hkL
-      have htri_v1z := dist_triangle_of_reachable (hconn v1 (p.getVert k)) (hconn (p.getVert k) z)
+        q25 p hgeo hk1 hkL
+      have htri_v1z := q10 (hconn v1 (p.getVert k)) (hconn (p.getVert k) z)
       omega
   -- Domino 1: if `c ∈ (C_u \ {u}) ∩ S1`, no `z ∈ S2` satisfies `L ≤ d(v1, z)` and `d(u, z) ≤ d(v1, z)`.
   have hdomino1 : ∀ {S1 S2 : Finset V},
@@ -2749,7 +2749,7 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
       by_contra h0
       have h0' : G.dist c u = 0 := by omega
       exact hcne ((SimpleGraph.dist_eq_zero_iff_eq_or_not_reachable.1 h0').resolve_right (not_not.2 (hconn _ _)))
-    have htri_uv1 := dist_triangle_of_reachable (hconn v1 u) (hconn u z)
+    have htri_uv1 := q10 (hconn v1 u) (hconn u z)
     rw [SimpleGraph.dist_comm (u := v1) (v := u), hduv1] at htri_uv1
     have hstep : 1 + G.dist u z ≤ G.dist c z := by
       rcases hmaster hpt hd hno hcS1 hceq hzS2 with h1 | h2 <;> omega
@@ -2770,22 +2770,22 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
   have hZ_t0_sub_T : ∀ z : V, G.dist t0 z < G.dist v1 z → z ∈ T := by
     intro z hz
     by_contra hznT
-    obtain ⟨j, hjL, ht0jz⟩ := exists_hit_P_on_geodesic hconn p hpart hdTO hnoTO ht0T hznT
+    obtain ⟨j, hjL, ht0jz⟩ := q16 hconn p hpart hdTO hnoTO ht0T hznT
     have hdv1j : G.dist v1 (p.getVert j) ≤ G.dist t0 (p.getVert j) := by
       by_cases hj0 : j = 0
       · subst hj0; rw [Walk.getVert_zero]
         rw [SimpleGraph.dist_comm (u := v1) (v := u), hduv1,
             SimpleGraph.dist_comm (u := t0) (v := u), hdut0]
       · have hj1 : 1 ≤ j := by omega
-        have hv1j : G.dist v1 (p.getVert j) = j - 1 := geodesic_dist_getVert p hgeo hj1 hjL
+        have hv1j : G.dist v1 (p.getVert j) = j - 1 := q25 p hgeo hj1 hjL
         have hjv : G.dist (p.getVert j) v = L - j := by
-          have h := geodesic_dist_getVert p hgeo hjL le_rfl
+          have h := q25 p hgeo hjL le_rfl
           rwa [Walk.getVert_length] at h
-        have htri1 := dist_triangle_of_reachable (hconn u t0) (hconn t0 v)
-        have htri2 := dist_triangle_of_reachable (hconn t0 (p.getVert j)) (hconn (p.getVert j) v)
+        have htri1 := q10 (hconn u t0) (hconn t0 v)
+        have htri2 := q10 (hconn t0 (p.getVert j)) (hconn (p.getVert j) v)
         have huv : G.dist u v = L := hgeo.symm
         omega
-    have htri := dist_triangle_of_reachable (hconn v1 (p.getVert j)) (hconn (p.getVert j) z)
+    have htri := q10 (hconn v1 (p.getVert j)) (hconn (p.getVert j) z)
     omega
   -- Domino 3: `t0 ∈ C_{v1} \ {v1}`.
   have ht0_ge_eq : ∀ r : ℕ, L ≤ r →
@@ -2800,12 +2800,12 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
       by_contra hlt
       have ht0_lt : G.dist t0 z < G.dist v1 z := by omega
       have hzT : z ∈ T := hZ_t0_sub_T z ht0_lt
-      have htri_uz := dist_triangle_of_reachable (hconn u t0) (hconn t0 z)
+      have htri_uz := q10 (hconn u t0) (hconn t0 z)
       have huz_le : G.dist u z ≤ G.dist v1 z := by omega
       exact hdomino1 (fun x => (hpart x).trans or_comm) hdTO.symm
         (fun a ha b hb => fun hab => hnoTO b hb a ha hab.symm)
         hc0O hc_ne hc_eq hzT (hrL.trans hz) huz_le
-    exact Finset.eq_of_subset_of_card_le hsub (le_of_eq (card_ge_sphere_eq_of_vt hconn hvt t0 v1 r))
+    exact Finset.eq_of_subset_of_card_le hsub (le_of_eq (q22 hconn hvt t0 v1 r))
   have ht0_eq : ∀ r : ℕ, L ≤ r → sphere G t0 r = sphere G v1 r := by
     intro r hrL
     ext z
@@ -2823,8 +2823,8 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
     intro r hrL
     ext z
     simp only [sphere, Set.mem_setOf_eq]
-    have h1 := iso_dist_eq φ hconn t0 (φ.symm z)
-    have h2 := iso_dist_eq φ hconn v1 (φ.symm z)
+    have h1 := q36 φ hconn t0 (φ.symm z)
+    have h2 := q36 φ hconn v1 (φ.symm z)
     rw [φ.apply_symm_apply] at h1 h2
     rw [hφ] at h2
     have h3 := Set.ext_iff.1 (ht0_eq r hrL) (φ.symm z)
@@ -2834,7 +2834,7 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
   have hcO : c ∈ O := hC_in_O c hc_ne_u hceq
   have hdcu_eq : G.dist c u = G.dist t0 v1 := by
     change G.dist (φ t0) u = G.dist t0 v1
-    rw [← hφ, iso_dist_eq φ hconn]
+    rw [← hφ, q36 φ hconn]
   have hdcu_pos : 1 ≤ G.dist c u := by
     by_contra h0
     have h0' : G.dist c u = 0 := by omega
@@ -2847,9 +2847,9 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
     have hms := hmaster (fun x => (hpart x).trans or_comm) hdTO.symm
       (fun a ha b hb => fun hab => hnoTO b hb a ha hab.symm)
       hcO hceq hzT
-    have htri_v1z := dist_triangle_of_reachable (hconn v1 t0) (hconn t0 z)
+    have htri_v1z := q10 (hconn v1 t0) (hconn t0 z)
     rw [SimpleGraph.dist_comm (u := v1) (v := t0)] at htri_v1z
-    have htri_uz := dist_triangle_of_reachable (hconn u t0) (hconn t0 z)
+    have htri_uz := q10 (hconn u t0) (hconn t0 z)
     rcases hms with h1 | h2
     · refine ⟨hzne, by omega, by omega⟩
     · refine ⟨hzne, by omega, by omega⟩
@@ -2861,7 +2861,7 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
     have htot : (∑ z : V, (G.dist u z : ℤ)) = ∑ z : V, (G.dist c z : ℤ) := by
       refine Fintype.sum_equiv τ.toEquiv _ _ (fun z => ?_)
       simp only [RelIso.coe_fn_toEquiv]
-      rw [← hτ, iso_dist_eq τ hconn]
+      rw [← hτ, q36 τ hconn]
     have hdiff : (∑ z : V, ((G.dist c z : ℤ) - (G.dist u z : ℤ))) = 0 := by
       rw [Finset.sum_sub_distrib, htot, sub_self]
     have hsplit : (∑ z : V, ((G.dist c z : ℤ) - (G.dist u z : ℤ))) =
@@ -2898,8 +2898,8 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
     refine Finset.sum_bij (fun z _ => φ.symm z) ?_ ?_ ?_ ?_
     · intro z hz
       simp only [Zc, Zt, Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
-      have h1 := iso_dist_eq φ.symm hconn c z
-      have h2 := iso_dist_eq φ.symm hconn u z
+      have h1 := q36 φ.symm hconn c z
+      have h2 := q36 φ.symm hconn u z
       have hφc : φ.symm c = t0 := φ.symm_apply_apply t0
       have hφu : φ.symm u = v1 := by rw [← hφ, φ.symm_apply_apply]
       rw [hφc] at h1; rw [hφu] at h2
@@ -2908,14 +2908,14 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
     · intro y hy
       refine ⟨φ y, ?_, φ.symm_apply_apply y⟩
       simp only [Zc, Zt, Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
-      have h1 := iso_dist_eq φ hconn t0 y
-      have h2 := iso_dist_eq φ hconn v1 y
+      have h1 := q36 φ hconn t0 y
+      have h2 := q36 φ hconn v1 y
       rw [hφ] at h2
       change G.dist (φ t0) (φ y) < G.dist u (φ y)
       omega
     · intro z _
-      have h1 := iso_dist_eq φ.symm hconn c z
-      have h2 := iso_dist_eq φ.symm hconn u z
+      have h1 := q36 φ.symm hconn c z
+      have h2 := q36 φ.symm hconn u z
       have hφc : φ.symm c = t0 := φ.symm_apply_apply t0
       have hφu : φ.symm u = v1 := by rw [← hφ, φ.symm_apply_apply]
       rw [hφc] at h1; rw [hφu] at h2
@@ -2944,14 +2944,14 @@ private lemma contradiction_of_trapped_side [Fintype V] {G : SimpleGraph V}
 
 /-- Full Gillibert Geodesic Deletion Theorem for all finite connected vertex-transitive graphs
 with `3 ≤ |V|`. -/
-theorem gillibert_geodesic_deletion [Fintype V] (G : SimpleGraph V)
+lemma q9 [Fintype V] (G : SimpleGraph V)
     (hconn : G.Connected) (hvt : IsVertexTransitive G) (hcard : 3 ≤ Fintype.card V) :
     ∀ (u v : V) (p : G.Walk u v), p.IsPath → p.length = G.dist u v →
       (G.induce {x | x ∉ p.support}).Connected := by
   by_contra hnot_all
-  obtain ⟨u, v, p, hp, hgeo, hnot, hmin⟩ := exists_min_disconnecting_geodesic hnot_all
+  obtain ⟨u, v, p, hp, hgeo, hnot, hmin⟩ := q1 hnot_all
   obtain ⟨A, B, hA, hB, _, hpart, hdAB, hnoAB, _, hlen3, _, a, haA, hsp⟩ :=
-    grand_antipode_block_theorem hconn hvt hcard p hp hgeo hnot hmin
+    q6 hconn hvt hcard p hp hgeo hnot hmin
   let m := p.length / 2
   let L := p.length
   let v1 := p.getVert 1
@@ -2962,8 +2962,8 @@ theorem gillibert_geodesic_deletion [Fintype V] (G : SimpleGraph V)
   have hc_eq : ∀ r, L ≤ r → sphere G (ψ a) r = sphere G u r := by
     intro r hrL
     ext z; simp only [sphere, Set.mem_setOf_eq]
-    have h1 := iso_dist_eq ψ hconn a (ψ.symm z)
-    have h2 := iso_dist_eq ψ hconn (p.getVert m) (ψ.symm z)
+    have h1 := q36 ψ hconn a (ψ.symm z)
+    have h2 := q36 ψ hconn (p.getVert m) (ψ.symm z)
     rw [ψ.apply_symm_apply] at h1 h2; rw [hψ] at h2
     have h3 := Set.ext_iff.1 (hsp r hrL) (ψ.symm z)
     simp only [sphere, Set.mem_setOf_eq] at h3
@@ -2978,7 +2978,7 @@ theorem gillibert_geodesic_deletion [Fintype V] (G : SimpleGraph V)
     rw [← hall L le_rfl] at hv_in
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv_in
     have hv1v : G.dist v1 v = L - 1 := by
-      have h := geodesic_dist_getVert p hgeo (show 1 ≤ L by omega) le_rfl
+      have h := q25 p hgeo (show 1 ≤ L by omega) le_rfl
       rwa [Walk.getVert_length] at h
     omega
   obtain ⟨r, hrL, hne_filt⟩ := hex_r
@@ -2990,11 +2990,11 @@ theorem gillibert_geodesic_deletion [Fintype V] (G : SimpleGraph V)
       intro z hz
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
       have := hall z hz; omega
-    exact hne_filt (Finset.eq_of_subset_of_card_le hsub (le_of_eq (card_ge_sphere_eq_of_vt hconn hvt u v1 r)))
+    exact hne_filt (Finset.eq_of_subset_of_card_le hsub (le_of_eq (q22 hconn hvt u v1 r)))
   obtain ⟨wstar, hw1, hw2⟩ := hex_wstar
   have hwstar_notP : wstar ∉ p.support := by
     intro hwP
-    obtain ⟨j, hjL, hjEq⟩ := (mem_support_iff_getVert p wstar).1 hwP
+    obtain ⟨j, hjL, hjEq⟩ := (q19 p wstar).1 hwP
     by_cases hj0 : j = 0
     · subst hj0; rw [Walk.getVert_zero] at hjEq
       have huv1 : G.Adj u v1 := by
@@ -3004,27 +3004,27 @@ theorem gillibert_geodesic_deletion [Fintype V] (G : SimpleGraph V)
         rw [SimpleGraph.dist_comm]; exact SimpleGraph.dist_eq_one_iff_adj.2 huv1
       rw [hjEq] at hduv1; omega
     · have hj1 : 1 ≤ j := by omega
-      have hv1j : G.dist v1 (p.getVert j) = j - 1 := geodesic_dist_getVert p hgeo hj1 hjL
+      have hv1j : G.dist v1 (p.getVert j) = j - 1 := q25 p hgeo hj1 hjL
       have huj : G.dist u (p.getVert j) = j := by
-        have h := geodesic_dist_getVert p hgeo (Nat.zero_le j) hjL
+        have h := q25 p hgeo (Nat.zero_le j) hjL
         rwa [Walk.getVert_zero] at h
       rw [hjEq] at hv1j huj; omega
   obtain ⟨⟨a0, ha0A, hua0⟩, ⟨b0, hb0B, hub0⟩, _, _⟩ :=
-    minimal_endpoint_touches_both p hp hgeo (by omega) hmin hA hB hpart hdAB hnoAB
+    q3 p hp hgeo (by omega) hmin hA hB hpart hdAB hnoAB
   have hw_le : G.dist u wstar ≤ G.dist (p.getVert 1) wstar := by
     dsimp only [v1] at hw1; omega
   rcases (hpart wstar).1 hwstar_notP with hwA | hwB
-  · exact contradiction_of_trapped_side hconn hvt p hgeo hlen3
+  · exact q4 hconn hvt p hgeo hlen3
       (fun x => (hpart x).trans or_comm) hdAB.symm
       (fun x hx y hy hxy => hnoAB y hy x hx hxy.symm)
       hb0B hub0 hc_ne hc_eq hwA (hrL.trans hw1) hw_le
-  · exact contradiction_of_trapped_side hconn hvt p hgeo hlen3
+  · exact q4 hconn hvt p hgeo hlen3
       hpart hdAB hnoAB ha0A hua0 hc_ne hc_eq hwB (hrL.trans hw1) hw_le
 
 end Helpers
 
-end GillibertGeodesicDeletionProof
+end N0
 
 theorem OMA.solution : type_of% @OMA.S_gillibert_geodesic_deletion.main :=
   fun {_} _ G hconn hvt hcard =>
-    GillibertGeodesicDeletionProof.gillibert_geodesic_deletion G hconn hvt hcard
+    N0.q9 G hconn hvt hcard

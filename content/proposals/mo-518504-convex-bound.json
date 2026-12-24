@@ -1,0 +1,17 @@
+{
+  "id": "mo-518504-convex-bound",
+  "title": "Tangential quadrilateral dissections of convex polygons",
+  "statement": "Let $P$ be any strictly convex $n$-gon in the plane, with $n\\ge 3$. Can $P$ be partitioned into at most $2n-4$ tangential quadrilaterals when $n$ is even, and at most $2n-3$ when $n$ is odd? A tangential quadrilateral is strictly convex and admits an inscribed circle tangent to all four sides. Steiner vertices are allowed, and tiles have disjoint interiors.",
+  "why_open": "Nandakumar asks for the minimum number of tangential quadrilaterals and a stronger worst-case upper bound than the $3(n-2)$ obtained from a triangulation. The question explicitly singles out convex input polygons.",
+  "references": [
+    "https://mathoverflow.net/questions/518504/to-cut-an-n-gon-into-the-least-number-of-tangential-quadrilaterals"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Nandakumar R"
+  ],
+  "year": 2026
+}

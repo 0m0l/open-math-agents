@@ -1,10 +1,11 @@
 import FormalConjectures.ErdosProblems.«723»
+import Mathlib.Algebra.Quaternion
 
 /-!
 # The Bruck–Ryser theorem (1949)
 
-Euler's four-square identity turns the scaled point coordinates into ordinary
-squares. Cancelling one square for each line leaves `1 + s² = n t²` over the
+Quaternion multiplication scales each block of four squared coordinates.
+Cancelling one square for each line leaves `1 + s² = n t²` over the
 rationals. After clearing denominators, the two-square criterion applies.
 -/
 
@@ -29,89 +30,56 @@ private theorem incidence {P L : Type} [Membership P L] [Fintype P] [Fintype L]
       have heq (l : L) : (p ∈ l ∧ q ∈ l) ↔ l = l₀ :=
         ⟨huniq l, fun h => h ▸ hl₀⟩
       simp [heq, hpq]
-  have hpair (p q : P) :
-      (∑ l : L, (if p ∈ l then x p else 0) * (if q ∈ l then x q else 0)) =
+  have splitWeight (p q : P) :
+      (if p = q then (pp.order : ℚ) + 1 else 1) * (x p * x q) =
         (if p = q then (pp.order : ℚ) * x p * x q else 0) + x p * x q := by
-    calc
-      _ = (∑ l : L, if p ∈ l ∧ q ∈ l then (1 : ℚ) else 0) * (x p * x q) := by
-        rw [Finset.sum_mul]
-        apply Finset.sum_congr rfl
-        intro l _
-        by_cases hp : p ∈ l <;> by_cases hq : q ∈ l <;> simp [hp, hq]
-      _ = _ := by
-        rw [hcount]
-        split_ifs <;> ring
+    split_ifs <;> ring
   calc
-    _ = ∑ p : P, ∑ q : P, ∑ l : L,
-        (if p ∈ l then x p else 0) * (if q ∈ l then x q else 0) := by
+    _ = ∑ p : P, ∑ q : P,
+        (∑ l : L, if p ∈ l ∧ q ∈ l then (1 : ℚ) else 0) * (x p * x q) := by
       simp_rw [pow_two, Finset.sum_mul_sum]
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro p _
       rw [Finset.sum_comm]
-    _ = ∑ p : P, ∑ q : P,
-        ((if p = q then (pp.order : ℚ) * x p * x q else 0) + x p * x q) := by
-      simp_rw [hpair]
+      simp_rw [Finset.sum_mul]
+      simp [ite_mul, mul_ite, ← ite_and, and_comm]
     _ = _ := by
       rw [pow_two (∑ p, x p), Finset.sum_mul_sum]
+      simp_rw [hcount, splitWeight]
       simp [Finset.sum_add_distrib, Finset.mul_sum, pow_two, mul_assoc]
 
-/-- Left multiplication by a fixed quaternion on each block of four coordinates. -/
-private def fourMap (k : ℕ) (a b c d : ℚ) :
-    (Fin k × Fin 4 → ℚ) →ₗ[ℚ] (Fin k × Fin 4 → ℚ) where
-  toFun x p :=
-    let v := fun j ↦ x (p.1, j)
-    ![a * v 0 - b * v 1 - c * v 2 - d * v 3,
-      a * v 1 + b * v 0 + c * v 3 - d * v 2,
-      a * v 2 - b * v 3 + c * v 0 + d * v 1,
-      a * v 3 + b * v 2 - c * v 1 + d * v 0] p.2
-  map_add' x y := by
-    ext ⟨i, j⟩
-    fin_cases j <;> simp <;> ring
-  map_smul' t x := by
-    ext ⟨i, j⟩
-    fin_cases j <;> simp <;> ring
+open scoped Quaternion
 
-private theorem fourMap_norm (k : ℕ) (a b c d : ℚ) (x : Fin k × Fin 4 → ℚ) :
-    (∑ i, (fourMap k a b c d x i) ^ 2) =
-      (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) * ∑ i, (x i) ^ 2 := by
-  simp only [Fintype.sum_prod_type, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro i hi
-  simpa [Fin.sum_univ_succ, fourMap, mul_add, add_assoc] using
-    euler_four_squares a b c d (x (i, 0)) (x (i, 1)) (x (i, 2)) (x (i, 3))
-
-/-- Four squares supply a quaternion whose squared length is `n`. -/
+/-- Four squares supply a quaternion whose norm square is `n`. -/
 private theorem fourBlocks {ι : Type} [Fintype ι] (n : ℕ) (hn : 0 < n)
     (h : 4 ∣ Fintype.card ι) :
     ∃ B : (ι → ℚ) ≃ₗ[ℚ] (ι → ℚ), ∀ x,
       (∑ i, (B x i) ^ 2) = (n : ℚ) * ∑ i, (x i) ^ 2 := by
   obtain ⟨a, b, c, d, habcd⟩ := Nat.sum_four_squares n
-  have habcdQ : (a : ℚ) ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = (n : ℚ) := by exact_mod_cast habcd
+  let q : ℍ[ℚ] := ⟨a, b, c, d⟩
+  have hq : Quaternion.normSq q = n := by
+    rw [Quaternion.normSq_def']
+    dsimp [q]
+    exact_mod_cast habcd
+  let u := Units.mk0 q (Quaternion.normSq_ne_zero.mp (hq ▸ by positivity))
+  let T : ℍ[ℚ] ≃ₗ[ℚ] (Fin 4 → ℚ) := QuaternionAlgebra.linearEquivTuple (-1) 0 (-1)
+  have norm (z : ℍ[ℚ]) : (∑ j, (T z j) ^ 2) = Quaternion.normSq z := by
+    rw [Fin.sum_univ_four, Quaternion.normSq_def']
+    rfl
   obtain ⟨k, hk⟩ := h
-  let f := fourMap k a b c d
-  have hf : ∀ x, (∑ i, (f x i) ^ 2) = (n : ℚ) * ∑ i, (x i) ^ 2 := by
-    intro x
-    simpa only [habcdQ] using fourMap_norm k a b c d x
-  have hinj : Function.Injective f := by
-    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-    have hnQ : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-    have hs : ∑ i, (x i) ^ 2 = 0 := by
-      simpa [hx, hnQ] using (hf x).symm
-    ext i
-    exact sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg
-      (fun j _ ↦ sq_nonneg (x j))).mp hs i (Finset.mem_univ i))
-  let F := LinearEquiv.ofInjectiveEndo f hinj
-  let e : Fin k × Fin 4 ≃ ι := Fintype.equivOfCardEq (by simpa [mul_comm] using hk.symm)
-  let E := LinearEquiv.funCongrLeft ℚ ℚ e
-  refine ⟨E.trans (F.trans E.symm), ?_⟩
-  intro x
-  have he (y : ι → ℚ) : (∑ i, (E y i) ^ 2) = ∑ i, (y i) ^ 2 := e.sum_comp (fun i ↦ (y i) ^ 2)
-  calc
-    (∑ i, ((E.trans (F.trans E.symm)) x i) ^ 2) = ∑ i, (F (E x) i) ^ 2 := by
-      simpa using (he (E.symm (F (E x)))).symm
-    _ = (n : ℚ) * ∑ i, (E x i) ^ 2 := hf (E x)
-    _ = (n : ℚ) * ∑ i, (x i) ^ 2 := by rw [he]
+  let e : (Fin k × Fin 4) ≃ ι := Fintype.equivOfCardEq (by simpa [mul_comm] using hk.symm)
+  let B := (LinearEquiv.funCongrLeft ℚ ℚ e).trans (LinearEquiv.curry ℚ ℚ (Fin k) (Fin 4))
+  let P := LinearEquiv.piCongrRight (fun _ : Fin k =>
+    T.symm.trans ((u.mulLeftLinearEquiv ℚ ℍ[ℚ]).trans T))
+  have blocks (x : ι → ℚ) : (∑ i, ∑ j, (B x i j) ^ 2) = ∑ i, (x i) ^ 2 := by
+    exact (Fintype.sum_prod_type' (fun i j => (B x i j) ^ 2)).symm.trans (e.sum_comp fun i => (x i) ^ 2)
+  refine ⟨B.trans (P.trans B.symm), fun x => ?_⟩
+  rw [← blocks, ← blocks x, Finset.mul_sum]
+  simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  change (∑ j, (T (q * T.symm (B x i)) j) ^ 2) = _
+  rw [norm, map_mul, hq, ← norm, T.apply_symm_apply]
 
 /-- Choose a sign at each pivot, preserving the extra coordinate throughout. -/
 private theorem eliminate {ι : Type} [Fintype ι]
@@ -198,8 +166,6 @@ theorem OMA.solution :
   rw [show B x = z from B.apply_symm_apply z, Fintype.sum_option, Fintype.sum_option, hz] at hnorm
   have hinc := incidence pp (fun p ↦ x (some p))
   rw [hpp, ← e.sum_comp] at hinc
-  have hcancel : (∑ p, (Y x p) ^ 2) = ∑ p, (z (some p)) ^ 2 :=
-    Finset.sum_congr rfl fun i _ ↦ he i
   change (∑ p, (Y x p) ^ 2) = _ at hinc
-  rw [hcancel] at hinc
+  simp only [show ∀ p, (Y x p) ^ 2 = (z (some p)) ^ 2 from he] at hinc
   exact descend hn (∑ p, x (some p)) (x none) (by linear_combination hnorm - hinc)

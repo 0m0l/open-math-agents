@@ -1,12 +1,13 @@
 import OMAStatements.S_mo_369291
 import Mathlib
+open Finset
 
 open scoped BigOperators
 
 theorem OMA.solution : type_of% @OMA.S_mo_369291.main := by
   intro X _ A ε hε hA f hf m
   let g (i : ℕ) : EuclideanSpace ℝ X := (A ^ i) f
-  let tail : ℝ := ∏ i ∈ Finset.range m, ε ^ (2 + i)
+  let tail : ℝ := ∏ i ∈ range m, ε ^ (2 + i)
   have hnorm (i : ℕ) : ‖g i‖ ≤ ε ^ i := by
     induction i with
     | zero => simp [g, hf]
@@ -18,32 +19,32 @@ theorem OMA.solution : type_of% @OMA.S_mo_369291.main := by
   have hsqrt (i : ℕ) : Real.sqrt (∑ x, |g i x| ^ 2) = ‖g i‖ := by
     simp only [sq_abs, ← EuclideanSpace.real_norm_sq_eq, Real.sqrt_sq_eq_abs, abs_norm]
   have hcs : (∑ x, |g 0 x| * |g 1 x|) ≤ ε := by
-    have h := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ
+    have h := Real.sum_mul_le_sqrt_mul_sqrt univ
       (fun x => |g 0 x|) (fun x => |g 1 x|)
     rw [hsqrt 0, hsqrt 1] at h
     refine h.trans ?_
     simpa using mul_le_mul (hnorm 0) (hnorm 1) (norm_nonneg (g 1)) (by positivity : 0 ≤ ε ^ 0)
   have htail : 0 ≤ tail :=
-    Finset.prod_nonneg fun _ _ => pow_nonneg hε _
+    prod_nonneg fun _ _ => pow_nonneg hε _
   have hsplit (x : X) :
-      (∏ i ∈ Finset.range (m + 2), |g i x|) =
-        |g 0 x| * |g 1 x| * ∏ i ∈ Finset.range m, |g (2 + i) x| := by
-    rw [Nat.add_comm m 2, Finset.prod_range_add]
-    simp [Finset.prod_range_succ]
-  have hexp : (∏ i ∈ Finset.range (m + 2), ε ^ i) = ε * tail := by
-    rw [Nat.add_comm m 2, Finset.prod_range_add]
-    simp [tail, Finset.prod_range_succ]
+      (∏ i ∈ range (m + 2), |g i x|) =
+        |g 0 x| * |g 1 x| * ∏ i ∈ range m, |g (2 + i) x| := by
+    rw [Nat.add_comm m 2, prod_range_add]
+    simp [prod_range_succ]
+  have hexp : (∏ i ∈ range (m + 2), ε ^ i) = ε * tail := by
+    rw [Nat.add_comm m 2, prod_range_add]
+    simp [tail, prod_range_succ]
   calc
-    |(∑ x, ∏ i ∈ Finset.range (m + 2), g i x)| ≤
-        ∑ x, |(∏ i ∈ Finset.range (m + 2), g i x)| :=
-      Finset.abs_sum_le_sum_abs _ _
+    |(∑ x, ∏ i ∈ range (m + 2), g i x)| ≤
+        ∑ x, |(∏ i ∈ range (m + 2), g i x)| :=
+      abs_sum_le_sum_abs _ _
     _ ≤ (∑ x, |g 0 x| * |g 1 x|) * tail := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_le_sum fun x _ => ?_
-      rw [Finset.abs_prod, hsplit]
+      rw [sum_mul]
+      refine sum_le_sum fun x _ => ?_
+      rw [abs_prod, hsplit]
       refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (abs_nonneg _) (abs_nonneg _))
-      exact Finset.prod_le_prod (fun _ _ => abs_nonneg _) fun i _ => hcoord (2 + i) x
+      exact prod_le_prod (fun _ _ => abs_nonneg _) fun i _ => hcoord (2 + i) x
     _ ≤ ε * tail := mul_le_mul_of_nonneg_right hcs htail
     _ = ε ^ ((m + 2) * (m + 1) / 2) := by
-      rw [← hexp, Finset.prod_pow_eq_pow_sum, Finset.sum_range_id]
+      rw [← hexp, prod_pow_eq_pow_sum, sum_range_id]
       rw [show m + 2 - 1 = m + 1 by omega]

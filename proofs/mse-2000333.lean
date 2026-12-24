@@ -8,51 +8,19 @@ namespace MSE2000333
 
 private abbrev S2 := Zsqrtd 2
 
-private lemma s2_zsmul_re (c : ℤ) (x : S2) : (c • x).re = c * x.re := by
-  have h : c • x = ⟨c, 0⟩ * x := by rw [zsmul_eq_mul]; rfl
-  rw [h]
-  change c * x.re + 2 * 0 * x.im = c * x.re
-  ring
+private lemma s2_zsmul_re (c : ℤ) (x : S2) : (c • x).re = c * x.re := by simp
 
-private lemma s2_zsmul_im (c : ℤ) (x : S2) : (c • x).im = c * x.im := by
-  have h : c • x = ⟨c, 0⟩ * x := by rw [zsmul_eq_mul]; rfl
-  rw [h]
-  change c * x.im + 0 * x.re = c * x.im
-  ring
+private lemma s2_zsmul_im (c : ℤ) (x : S2) : (c • x).im = c * x.im := by simp
 
 private lemma s2_zsmul_eq_zero {c : ℤ} {x : S2} (hc : c ≠ 0) (h : c • x = 0) : x = 0 := by
-  ext
-  · have hre : c * x.re = 0 := by rw [← s2_zsmul_re, h]; rfl
-    exact (mul_eq_zero.mp hre).resolve_left hc
-  · have him : c * x.im = 0 := by rw [← s2_zsmul_im, h]; rfl
-    exact (mul_eq_zero.mp him).resolve_left hc
+  have h1 := congr_arg Zsqrtd.re h
+  have h2 := congr_arg Zsqrtd.im h
+  simp only [s2_zsmul_re, s2_zsmul_im] at h1 h2
+  ext <;> simp_all
 
-private lemma sq_eq_two_mul_sq_zero {a b : ℤ} (h : a ^ 2 = 2 * b ^ 2) : a = 0 ∧ b = 0 := by
-  have hnat : ∀ n : ℕ, ∀ a b : ℕ, a ≤ n → a ^ 2 = 2 * b ^ 2 → a = 0 ∧ b = 0 := by
-    intro n
-    induction n with
-    | zero =>
-      intro a b ha hsq
-      have ha0 : a = 0 := Nat.eq_zero_of_le_zero ha
-      subst ha0
-      exact ⟨rfl, by nlinarith⟩
-    | succ n ih =>
-      intro a b ha hsq
-      by_cases ha0 : a = 0
-      · subst ha0; exact ⟨rfl, by nlinarith⟩
-      · have heven : 2 ∣ a := by
-          have h2 : 2 ∣ a ^ 2 := ⟨b ^ 2, hsq⟩
-          exact Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2
-        rcases heven with ⟨a', rfl⟩
-        have hb2 : b ^ 2 = 2 * a' ^ 2 := by nlinarith
-        have hb_le : b ≤ n := by nlinarith
-        have ⟨hb0, ha'0⟩ := ih b a' hb_le hb2
-        omega
-  have hab : a.natAbs ^ 2 = 2 * b.natAbs ^ 2 := by
-    zify
-    simpa [sq_abs] using h
-  have ⟨ha, hb⟩ := hnat a.natAbs a.natAbs b.natAbs le_rfl hab
-  exact ⟨Int.natAbs_eq_zero.mp ha, Int.natAbs_eq_zero.mp hb⟩
+private lemma sq_eq_two_mul_sq_zero {a b : ℤ} (h : a ^ 2 = 2 * b ^ 2) : a = 0 ∧ b = 0 :=
+  @Zsqrtd.divides_sq_eq_zero_z 2 ⟨fun n h => by
+    rcases Nat.lt_or_ge n 2 with h1 | h1 <;> nlinarith⟩ a b (by push_cast; linarith)
 
 private lemma sq_ne_two_pow_odd (d : ℤ) (k : ℕ) : d ^ 2 ≠ 2 ^ (2 * k + 1) := by
   intro h
@@ -62,62 +30,15 @@ private lemma sq_ne_two_pow_odd (d : ℤ) (k : ℕ) : d ^ 2 ≠ 2 ^ (2 * k + 1) 
   have ⟨_, h2⟩ := sq_eq_two_mul_sq_zero h'
   exact absurd h2 (by positivity)
 
-private noncomputable def toReal : S2 →+* ℝ where
-  toFun x := (x.re : ℝ) + (x.im : ℝ) * Real.sqrt 2
-  map_one' := by simp
-  map_mul' x y := by
-    change ((x.re * y.re + 2 * x.im * y.im : ℤ) : ℝ) +
-        ((x.re * y.im + x.im * y.re : ℤ) : ℝ) * Real.sqrt 2 =
-      ((x.re : ℝ) + (x.im : ℝ) * Real.sqrt 2) * ((y.re : ℝ) + (y.im : ℝ) * Real.sqrt 2)
-    push_cast
-    have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    ring_nf
-    rw [hsq]
-  map_zero' := by simp
-  map_add' x y := by
-    change ((x.re + y.re : ℤ) : ℝ) + ((x.im + y.im : ℤ) : ℝ) * Real.sqrt 2 = _
-    push_cast; ring
+private noncomputable def toReal : S2 →+* ℝ := Zsqrtd.lift ⟨√2, by norm_num⟩
 
-private noncomputable def toRealConj : S2 →+* ℝ where
-  toFun x := (x.re : ℝ) - (x.im : ℝ) * Real.sqrt 2
-  map_one' := by simp
-  map_mul' x y := by
-    change ((x.re * y.re + 2 * x.im * y.im : ℤ) : ℝ) -
-        ((x.re * y.im + x.im * y.re : ℤ) : ℝ) * Real.sqrt 2 =
-      ((x.re : ℝ) - (x.im : ℝ) * Real.sqrt 2) * ((y.re : ℝ) - (y.im : ℝ) * Real.sqrt 2)
-    push_cast
-    have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    ring_nf
-    rw [hsq]
-  map_zero' := by simp
-  map_add' x y := by
-    change ((x.re + y.re : ℤ) : ℝ) - ((x.im + y.im : ℤ) : ℝ) * Real.sqrt 2 = _
-    push_cast; ring
+private noncomputable def toRealConj : S2 →+* ℝ := Zsqrtd.lift ⟨-√2, by norm_num⟩
 
-private lemma toReal_injective : Function.Injective toReal := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  have h1 : (x.re : ℝ) = -((x.im : ℝ) * Real.sqrt 2) := by
-    change (x.re : ℝ) + (x.im : ℝ) * Real.sqrt 2 = 0 at hx
-    linarith
-  have hsq : (x.re : ℝ) ^ 2 = 2 * (x.im : ℝ) ^ 2 := by
-    rw [h1]
-    have hs : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    nlinarith [hs]
-  have hsqZ : x.re ^ 2 = 2 * x.im ^ 2 := by
-    exact_mod_cast hsq
-  have ⟨hre, him⟩ := sq_eq_two_mul_sq_zero hsqZ
-  ext <;> assumption
+private lemma toReal_injective : Function.Injective toReal :=
+  Zsqrtd.lift_injective _ fun n h => by rcases Int.lt_or_le n.natAbs 2 with h1 | h1 <;> nlinarith [Int.natAbs_mul_self' n]
 
-private lemma sqrt_two_gt_one : (1 : ℝ) < Real.sqrt 2 := by
-  rw [← Real.sqrt_one]
-  exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-
-private lemma sqrt_two_lt_three_halves : Real.sqrt 2 < (3 / 2 : ℝ) := by
-  have h1 : (2 : ℝ) < (3 / 2 : ℝ) ^ 2 := by norm_num
-  have h2 : Real.sqrt 2 < Real.sqrt ((3 / 2 : ℝ) ^ 2) :=
-    Real.sqrt_lt_sqrt (by norm_num) h1
-  rwa [Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 3 / 2)] at h2
+private lemma sqrt_two_bounds : (1 : ℝ) < √2 ∧ √2 < 3 / 2 := by
+  constructor <;> nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 2 by norm_num), Real.sqrt_nonneg 2]
 
 private def uUnit : S2 := ⟨-1, 1⟩
 private def uUnitInv : S2 := ⟨1, 1⟩
@@ -125,27 +46,19 @@ private def uUnitInv : S2 := ⟨1, 1⟩
 private lemma uUnit_mul_inv : uUnit * uUnitInv = 1 := by
   ext <;> decide
 
-private lemma toReal_uUnit_pos : (0 : ℝ) < toReal uUnit := by
-  change (0 : ℝ) < (-1 : ℤ) + (1 : ℤ) * Real.sqrt 2
-  push_cast
-  linarith [sqrt_two_gt_one]
-
-private lemma toReal_uUnit_lt_half : toReal uUnit < (1 / 2 : ℝ) := by
-  change ((-1 : ℤ) : ℝ) + (1 : ℤ) * Real.sqrt 2 < 1 / 2
-  push_cast
-  linarith [sqrt_two_lt_three_halves]
+private lemma toReal_uUnit_pos : (0 : ℝ) < toReal uUnit ∧ toReal uUnit < 1 / 2 := by
+  simp [toReal, uUnit]
+  constructor <;> linarith [sqrt_two_bounds]
 
 private lemma abs_toReal_uUnit_pow_le (j : ℕ) :
     |toReal (uUnit ^ j)| ≤ (1 / 2 : ℝ) ^ j := by
-  rw [map_pow, abs_pow, abs_of_pos toReal_uUnit_pos]
-  exact pow_le_pow_left₀ (le_of_lt toReal_uUnit_pos) (le_of_lt toReal_uUnit_lt_half) j
+  rw [map_pow, abs_pow, abs_of_pos toReal_uUnit_pos.1]
+  exact pow_le_pow_left₀ toReal_uUnit_pos.1.le toReal_uUnit_pos.2.le j
 
 private lemma abs_toRealConj_uUnit_gt_two : (2 : ℝ) < |toRealConj uUnit| := by
-  have h : toRealConj uUnit = -1 - Real.sqrt 2 := by
-    change ((-1 : ℤ) : ℝ) - (1 : ℤ) * Real.sqrt 2 = _
-    push_cast; ring
-  rw [h, abs_of_neg (by linarith [sqrt_two_gt_one])]
-  linarith [sqrt_two_gt_one]
+  have h : toRealConj uUnit = -1 - √2 := by simp [toRealConj, uUnit]; ring
+  rw [h, abs_of_neg (by linarith [sqrt_two_bounds])]
+  linarith [sqrt_two_bounds]
 
 private lemma two_pow_le_abs_toRealConj_uUnit_pow (j : ℕ) :
     (2 : ℝ) ^ j ≤ |toRealConj (uUnit ^ j)| := by
@@ -653,10 +566,7 @@ private lemma not_s2linear_unbounded (θ : S2 →+ S2) (hθ : ¬ IsS2Linear θ)
       rw [map_add, map_zsmul, map_zsmul, map_add, map_zsmul, map_zsmul]
       simp [u₁, v₁]
     rw [hθx]
-    change (x.re : ℝ) * u₁ + (x.im : ℝ) * v₁ =
-      α * ((x.re : ℝ) + (x.im : ℝ) * Real.sqrt 2) +
-      γ * ((x.re : ℝ) - (x.im : ℝ) * Real.sqrt 2)
-    dsimp only [α, γ]
+    simp only [toReal, toRealConj, Zsqrtd.lift_apply_apply, α, γ]
     field_simp [hsqrt_ne]
     ring
   obtain ⟨k₁, hk₁⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
@@ -1053,14 +963,6 @@ private lemma twoUniqueSums_of_embed {G : Type} [AddCommGroup G]
     (ι : G →+ (ℕ → ℤ)) (hι : Function.Injective ι) : TwoUniqueSums G :=
   TwoUniqueSums.of_injective_addHom ι.toAddHom hι inferInstance
 
-private lemma isDomain_addMonoidAlgebra {R G : Type*} [CommRing R] [IsDomain R]
-    [AddCommGroup G] [TwoUniqueSums G] : IsDomain (AddMonoidAlgebra R G) := by
-  have : Nontrivial (AddMonoidAlgebra R G) :=
-    ⟨⟨AddMonoidAlgebra.single 0 1, 0, fun h => by
-      have := congr_arg (fun f : AddMonoidAlgebra R G => f.coeff 0) h
-      simp at this⟩⟩
-  exact NoZeroDivisors.to_isDomain _
-
 private lemma isUnit_addMonoidAlgebra_iff {R G : Type*} [CommRing R] [IsDomain R]
     [AddCommGroup G] [TwoUniqueSums G] {f : AddMonoidAlgebra R G} :
     IsUnit f ↔ ∃ (u : R) (g : G), IsUnit u ∧ f = AddMonoidAlgebra.single g u := by
@@ -1366,55 +1268,10 @@ private lemma pure_subgroup_split {G : Type} [AddCommGroup G]
   change (⟨x.1, hle x.2⟩ - sec (qMap ⟨x.1, hle x.2⟩)).1 = x.1
   rw [hqx, map_zero, sub_zero]
 
-private lemma ringEquiv_prime {R S : Type*} [CommRing R] [CommRing S]
-    (e : R ≃+* S) {a : R} (ha : Prime a) : Prime (e a) := by
-  refine ⟨fun h0 => ha.ne_zero (e.injective (h0.trans (map_zero e).symm)),
-    fun hu => ha.not_isUnit (by
-      rcases hu with ⟨u, hu⟩
-      refine ⟨⟨e.symm u.1, e.symm u.2, ?_, ?_⟩, ?_⟩
-      · rw [← map_mul, u.3, map_one]
-      · rw [← map_mul, u.4, map_one]
-      · exact e.injective (by rw [e.apply_symm_apply]; exact hu)),
-    fun x y ⟨c, hc⟩ => ?_⟩
-  have hdiv : a ∣ e.symm x * e.symm y := ⟨e.symm c, by
-    rw [← map_mul e.symm, hc, map_mul, e.symm_apply_apply]⟩
-  rcases ha.dvd_or_dvd hdiv with ⟨q, hq⟩ | ⟨q, hq⟩
-  · left; exact ⟨e q, by rw [← map_mul, ← hq, e.apply_symm_apply]⟩
-  · right; exact ⟨e q, by rw [← map_mul, ← hq, e.apply_symm_apply]⟩
-
-private lemma ufd_of_ringEquiv {R S : Type*} [CommRing R] [CommRing S] [IsDomain R] [IsDomain S]
-    [UniqueFactorizationMonoid R] (e : R ≃+* S) : UniqueFactorizationMonoid S := by
-  rw [UniqueFactorizationMonoid.iff_exists_prime_factors]
-  intro s hs
-  have hr : e.symm s ≠ 0 := fun h0 => hs (by rw [← e.apply_symm_apply s, h0, map_zero])
-  obtain ⟨f, hfp, hfass⟩ := UniqueFactorizationMonoid.iff_exists_prime_factors.mp
-    (inferInstance : UniqueFactorizationMonoid R) (e.symm s) hr
-  refine ⟨f.map e, ?_, ?_⟩
-  · intro b hb
-    rcases Multiset.mem_map.mp hb with ⟨a, ha, rfl⟩
-    exact ringEquiv_prime e (hfp a ha)
-  · rw [← map_multiset_prod e]
-    have h1 : Associated (e f.prod) (e (e.symm s)) := hfass.map e.toMonoidHom
-    rwa [e.apply_symm_apply] at h1
-
 private lemma ufd_laurent_fin : ∀ r : ℕ, UniqueFactorizationMonoid (AddMonoidAlgebra ℚ (Fin r → ℤ))
-  | 0 => by
-    let e : ℚ ≃+* AddMonoidAlgebra ℚ (Fin 0 → ℤ) :=
-      { toFun := fun q => AddMonoidAlgebra.single 0 q
-        invFun := fun f => f.coeff 0
-        left_inv := fun q => by simp
-        right_inv := fun f => by
-          apply AddMonoidAlgebra.coeffEquiv.injective
-          refine Finsupp.ext fun x => ?_
-          have hx : x = 0 := Subsingleton.elim x 0
-          subst hx; simp
-        map_mul' := fun a b => by rw [AddMonoidAlgebra.single_mul_single, add_zero]
-        map_add' := fun a b => by rw [AddMonoidAlgebra.single_add] }
-    have : IsDomain (AddMonoidAlgebra ℚ (Fin 0 → ℤ)) := isDomain_addMonoidAlgebra
-    exact ufd_of_ringEquiv e
+  | 0 => (AddMonoidAlgebra.uniqueRingEquiv _).symm.toMulEquiv.uniqueFactorizationMonoid inferInstance
   | r + 1 => by
     have : UniqueFactorizationMonoid (AddMonoidAlgebra ℚ (Fin r → ℤ)) := ufd_laurent_fin r
-    have : IsDomain (AddMonoidAlgebra ℚ (Fin r → ℤ)) := isDomain_addMonoidAlgebra
     let R := AddMonoidAlgebra ℚ (Fin r → ℤ)
     have : UniqueFactorizationMonoid (Polynomial R) := Polynomial.uniqueFactorizationMonoid
     have : UniqueFactorizationMonoid (LaurentPolynomial R) :=
@@ -1430,33 +1287,7 @@ private lemma ufd_laurent_fin : ∀ r : ℕ, UniqueFactorizationMonoid (AddMonoi
       AddMonoidAlgebra.mapDomainRingEquiv ℚ splitEquiv
     let e2 : AddMonoidAlgebra ℚ (ℤ × (Fin r → ℤ)) ≃+* LaurentPolynomial R :=
       AddMonoidAlgebra.curryRingEquiv
-    have : IsDomain (AddMonoidAlgebra ℚ (Fin (r + 1) → ℤ)) := isDomain_addMonoidAlgebra
-    have : IsDomain (LaurentPolynomial R) := isDomain_addMonoidAlgebra
-    exact ufd_of_ringEquiv (e1.trans e2).symm
-
-private noncomputable def mapCoeffRingHom {R S M : Type*} [CommRing R] [CommRing S]
-    [AddCommGroup M] (φ : R →+* S) : AddMonoidAlgebra R M →+* AddMonoidAlgebra S M :=
-  AddMonoidAlgebra.liftNCRingHom (AddMonoidAlgebra.singleZeroRingHom.comp φ)
-    (AddMonoidAlgebra.of S M) (fun _ _ => Commute.all _ _)
-
-private lemma mapCoeffRingHom_coeff {R S M : Type*} [CommRing R] [CommRing S]
-    [AddCommGroup M] (φ : R →+* S) (f : AddMonoidAlgebra R M) (m : M) :
-    (mapCoeffRingHom φ f).coeff m = φ (f.coeff m) := by
-  induction f using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | single a r =>
-    have h1 : mapCoeffRingHom φ (AddMonoidAlgebra.single a r) =
-        AddMonoidAlgebra.single a (φ r) := by
-      unfold mapCoeffRingHom
-      rw [AddMonoidAlgebra.liftNCRingHom_single]
-      change AddMonoidAlgebra.single (0 : M) (φ r) * AddMonoidAlgebra.single a (1 : S) = _
-      rw [AddMonoidAlgebra.single_mul_single, zero_add, mul_one]
-    rw [h1, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, Finsupp.single_apply]
-    split_ifs <;> simp
-  | add f g hf hg =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      Finsupp.add_apply, map_add, hf, hg]
+    exact (e1.trans e2).symm.toMulEquiv.uniqueFactorizationMonoid inferInstance
 
 private lemma prime_single_zero_addMonoidAlgebra {R L : Type*} [CommRing R] [IsDomain R]
     [AddCommGroup L] [TwoUniqueSums L] {p : R} (hp : Prime p) :
@@ -1465,9 +1296,8 @@ private lemma prime_single_zero_addMonoidAlgebra {R L : Type*} [CommRing R] [IsD
   have : I.IsPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp
   let Q := R ⧸ I
   have : IsDomain Q := Ideal.Quotient.isDomain I
-  have : IsDomain (AddMonoidAlgebra Q L) := isDomain_addMonoidAlgebra
   let ψ : AddMonoidAlgebra R L →+* AddMonoidAlgebra Q L :=
-    mapCoeffRingHom (Ideal.Quotient.mk I)
+    AddMonoidAlgebra.mapRingHom L (Ideal.Quotient.mk I)
   have hdvd_iff : ∀ f : AddMonoidAlgebra R L,
       AddMonoidAlgebra.single (0 : L) p ∣ f ↔ ψ f = 0 := by
     intro f
@@ -1478,7 +1308,7 @@ private lemma prime_single_zero_addMonoidAlgebra {R L : Type*} [CommRing R] [IsD
         apply AddMonoidAlgebra.coeffEquiv.injective
         ext m
         change (ψ (AddMonoidAlgebra.single (0 : L) p)).coeff m = 0
-        rw [mapCoeffRingHom_coeff, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+        rw [AddMonoidAlgebra.coeff_mapRingHom, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
         split_ifs
         · exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
         · exact map_zero _
@@ -1487,7 +1317,7 @@ private lemma prime_single_zero_addMonoidAlgebra {R L : Type*} [CommRing R] [IsD
       have hdiv : ∀ m : L, p ∣ f.coeff m := fun m => by
         have hm : Ideal.Quotient.mk I (f.coeff m) = 0 := by
           have := congr_arg (fun x : AddMonoidAlgebra Q L => x.coeff m) h0
-          rwa [mapCoeffRingHom_coeff] at this
+          rwa [AddMonoidAlgebra.coeff_mapRingHom] at this
         exact Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hm)
       let qFinsupp : L →₀ R :=
         Finsupp.onFinset f.coeff.support
@@ -1537,7 +1367,6 @@ private lemma ufd_addMonoidAlgebra_of_embed {G : Type} [AddCommGroup G]
     (ι : G →+ (ℕ → ℤ)) (hι : Function.Injective ι) :
     UniqueFactorizationMonoid (AddMonoidAlgebra ℚ G) := by
   have : TwoUniqueSums G := twoUniqueSums_of_embed ι hι
-  have : IsDomain (AddMonoidAlgebra ℚ G) := isDomain_addMonoidAlgebra
   rw [UniqueFactorizationMonoid.iff_exists_prime_factors]
   intro f hf
   let S₀ : Finset G := f.coeff.support
@@ -1545,11 +1374,9 @@ private lemma ufd_addMonoidAlgebra_of_embed {G : Type} [AddCommGroup G]
   obtain ⟨r₁, ⟨e₁⟩⟩ := pureHull_equiv_fin ι hι S₀
   have : TwoUniqueSums H₁ :=
     twoUniqueSums_of_embed (ι.comp H₁.subtype) (hι.comp H₁.subtype_injective)
-  have : IsDomain (AddMonoidAlgebra ℚ H₁) := isDomain_addMonoidAlgebra
   have : UniqueFactorizationMonoid (AddMonoidAlgebra ℚ (Fin r₁ → ℤ)) := ufd_laurent_fin r₁
-  have : IsDomain (AddMonoidAlgebra ℚ (Fin r₁ → ℤ)) := isDomain_addMonoidAlgebra
   have : UniqueFactorizationMonoid (AddMonoidAlgebra ℚ H₁) :=
-    ufd_of_ringEquiv (AddMonoidAlgebra.mapDomainRingEquiv ℚ e₁).symm
+    (AddMonoidAlgebra.mapDomainRingEquiv ℚ e₁).symm.toMulEquiv.uniqueFactorizationMonoid inferInstance
   let liftH₁ : AddMonoidAlgebra ℚ H₁ →+* AddMonoidAlgebra ℚ G :=
     AddMonoidAlgebra.mapDomainRingHom ℚ H₁.subtype
   have hliftH₁_inj : Function.Injective liftH₁ := by
@@ -1620,7 +1447,7 @@ private lemma ufd_addMonoidAlgebra_of_embed {G : Type} [AddCommGroup G]
       have hprime_prod : Prime (AddMonoidAlgebra.single (0 : Fin d → ℤ) p) :=
         prime_single_zero_addMonoidAlgebra hp
       rw [← hcomm p] at hprime_prod
-      have := ringEquiv_prime eProd.symm hprime_prod
+      have := (MulEquiv.prime_iff eProd.symm).2 hprime_prod
       rwa [eProd.symm_apply_apply] at this
     refine ⟨fun h0 => hp.ne_zero (hliftH₁_inj (h0.trans (map_zero _).symm)), ?_, ?_⟩
     · rintro ⟨⟨_, g, hpg, _⟩, hg_eq⟩
@@ -2657,251 +2484,56 @@ private lemma group_reconstruction {G H : Type} [AddCommGroup G] [AddCommGroup H
 
 /-! ### Section 4: Rational function fields and final theorem -/
 
-private noncomputable def fractionRing_equiv_of_ringEquiv {R S : Type} [CommRing R] [CommRing S]
-    [IsDomain R] [IsDomain S] (e : R ≃+* S) : FractionRing R ≃+* FractionRing S :=
-  IsLocalization.ringEquivOfRingEquiv (M := nonZeroDivisors R) (T := nonZeroDivisors S)
-    (FractionRing R) (FractionRing S) e <| by
-    ext y
-    simp only [Submonoid.mem_map, mem_nonZeroDivisors_iff_ne_zero]
-    constructor
-    · rintro ⟨x, hx, rfl⟩ h0
-      exact hx (e.injective (h0.trans (map_zero e).symm))
-    · intro hy
-      refine ⟨e.symm y, fun h0 => hy ?_, e.apply_symm_apply y⟩
-      rw [← e.apply_symm_apply y, h0, map_zero]
-
-private noncomputable def ratFunc_equiv_of_ringEquiv {K L : Type} [Field K] [Field L]
-    (e : K ≃+* L) : RatFunc K ≃+* RatFunc L :=
-  let ePoly : Polynomial K ≃+* Polynomial L :=
-    { toFun := Polynomial.mapRingHom e.toRingHom
-      invFun := Polynomial.mapRingHom e.symm.toRingHom
-      left_inv := fun p => by ext n; simp [Polynomial.coe_mapRingHom]
-      right_inv := fun p => by ext n; simp [Polynomial.coe_mapRingHom]
-      map_mul' := map_mul (Polynomial.mapRingHom e.toRingHom)
-      map_add' := map_add (Polynomial.mapRingHom e.toRingHom) }
-  IsLocalization.ringEquivOfRingEquiv (M := nonZeroDivisors (Polynomial K))
-    (T := nonZeroDivisors (Polynomial L)) (RatFunc K) (RatFunc L) ePoly <| by
-    ext y
-    simp only [Submonoid.mem_map, mem_nonZeroDivisors_iff_ne_zero]
-    constructor
-    · rintro ⟨x, hx, rfl⟩ h0
-      exact hx (ePoly.injective (h0.trans (map_zero ePoly).symm))
-    · intro hy
-      refine ⟨ePoly.symm y, fun h0 => hy ?_, ePoly.apply_symm_apply y⟩
-      rw [← ePoly.apply_symm_apply y, h0, map_zero]
-
+open Polynomial in
 private noncomputable def fractionRing_laurent_equiv_ratFunc {R : Type} [CommRing R] [IsDomain R] :
     FractionRing (LaurentPolynomial R) ≃+* RatFunc (FractionRing R) := by
-  have : IsDomain (LaurentPolynomial R) := isDomain_addMonoidAlgebra
-  let F := FractionRing R
-  let zpowX : Multiplicative ℤ →* RatFunc F :=
-    { toFun := fun n => (RatFunc.X : RatFunc F) ^ (Multiplicative.toAdd n)
-      map_one' := zpow_zero _
-      map_mul' := fun a b => zpow_add₀ RatFunc.X_ne_zero _ _ }
-  let φ : LaurentPolynomial R →+* RatFunc F :=
-    AddMonoidAlgebra.liftNCRingHom (RatFunc.C.comp (algebraMap R F)) zpowX
-      (fun _ _ => Commute.all _ _)
-  have hφ_single : ∀ (n : ℤ) (r : R),
-      φ (AddMonoidAlgebra.single n r) = RatFunc.C (algebraMap R F r) * (RatFunc.X : RatFunc F) ^ n := by
-    intro n r
-    unfold φ
-    rw [AddMonoidAlgebra.liftNCRingHom_single]
-    rfl
-  have hφ_inj : Function.Injective φ := by
-    rw [injective_iff_map_eq_zero]
-    intro f hf
-    by_contra hfne
-    let k : ℕ := f.coeff.support.sup fun n => (-n).toNat
-    have hk_le : ∀ n ∈ f.coeff.support, 0 ≤ n + (k : ℤ) := by
-      intro n hn
-      have h1 : (-n).toNat ≤ k := Finset.le_sup (f := fun n : ℤ => (-n).toNat) hn
-      omega
-    let g : LaurentPolynomial R := f * AddMonoidAlgebra.single (k : ℤ) (1 : R)
-    have hφg : φ g = 0 := by
-      change φ (f * AddMonoidAlgebra.single (k : ℤ) 1) = 0
-      rw [map_mul, hf, zero_mul]
-    have hg_coeff : ∀ m : ℤ, g.coeff m = f.coeff (m - (k : ℤ)) := by
-      intro m
-      have hsub : m = (m - (k : ℤ)) + (k : ℤ) := by omega
-      have hu : UniqueAdd f.coeff.support (AddMonoidAlgebra.single (k : ℤ) (1 : R)).coeff.support
-          (m - (k : ℤ)) (k : ℤ) := by
-        intro a b _ hb hab
-        have hb' : b = (k : ℤ) := by
-          rw [AddMonoidAlgebra.coeff_single, Finsupp.mem_support_iff, Finsupp.single_apply] at hb
-          by_contra hne; exact hb (if_neg (Ne.symm hne))
-        subst hb'
-        exact ⟨add_right_cancel hab, rfl⟩
-      have h := AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd hu
-      rw [← hsub, AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same, mul_one] at h
-      exact h
-    have hg_nonneg : ∀ m ∈ g.coeff.support, 0 ≤ m := by
-      intro m hm
-      rw [Finsupp.mem_support_iff, hg_coeff] at hm
-      have hmk := hk_le (m - (k : ℤ)) (Finsupp.mem_support_iff.mpr hm)
-      omega
-    have hg_eq_sum : g = ∑ m ∈ g.coeff.support, AddMonoidAlgebra.single m (g.coeff m) := by
-      apply AddMonoidAlgebra.coeffEquiv.injective
-      ext n
-      change g.coeff n = (AddMonoidAlgebra.coeff (∑ m ∈ g.coeff.support, AddMonoidAlgebra.single m (g.coeff m))) n
-      rw [AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
-      have hterm : ∀ m ∈ g.coeff.support,
-          (AddMonoidAlgebra.single m (g.coeff m)).coeff n = if m = n then g.coeff n else 0 := by
-        intro m _
-        rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-        split_ifs with h
-        · subst h; rfl
-        · rfl
-      rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
-      split_ifs with hn
-      · rfl
-      · exact Finsupp.notMem_support_iff.mp hn
-    let P : Polynomial F :=
-      ∑ m ∈ g.coeff.support, Polynomial.C (algebraMap R F (g.coeff m)) * Polynomial.X ^ m.toNat
-    have hP_map : algebraMap (Polynomial F) (RatFunc F) P = φ g := by
-      conv_rhs => rw [hg_eq_sum]
-      rw [map_sum, map_sum]
-      refine Finset.sum_congr rfl fun m hm => ?_
-      rw [hφ_single, map_mul, map_pow, RatFunc.algebraMap_C, RatFunc.algebraMap_X]
-      congr 1
-      have hmn : ((m.toNat : ℕ) : ℤ) = m := Int.toNat_of_nonneg (hg_nonneg m hm)
-      rw [← zpow_natCast, hmn]
-    rw [hφg] at hP_map
-    have hP0 : P = 0 := IsFractionRing.injective (Polynomial F) (RatFunc F) (hP_map.trans (map_zero _).symm)
-    have hg0 : g = 0 := by
-      apply AddMonoidAlgebra.coeffEquiv.injective
-      ext m
-      change g.coeff m = 0
-      by_cases hm : m ∈ g.coeff.support
-      · have hPc : P.coeff m.toNat = 0 := by rw [hP0]; simp
-        dsimp only [P] at hPc
-        rw [Polynomial.finsetSum_coeff] at hPc
-        have hterm0 : ∀ m' ∈ g.coeff.support, m' ≠ m →
-            (Polynomial.C (algebraMap R F (g.coeff m')) * Polynomial.X ^ m'.toNat).coeff m.toNat = 0 := by
-          intro m' hm' hne
-          rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg]
-          · exact mul_zero _
-          · intro hEq
-            apply hne
-            have h1 := hg_nonneg m hm
-            have h2 := hg_nonneg m' hm'
-            omega
-        rw [Finset.sum_eq_single m hterm0 (fun h => absurd hm h), Polynomial.coeff_C_mul,
-          Polynomial.coeff_X_pow_self, mul_one] at hPc
-        exact IsFractionRing.injective R F (hPc.trans (map_zero _).symm)
-      · exact Finsupp.notMem_support_iff.mp hm
-    apply hfne
-    have hmul : g * AddMonoidAlgebra.single (-(k : ℤ)) (1 : R) = f := by
-      change f * AddMonoidAlgebra.single (k : ℤ) 1 * AddMonoidAlgebra.single (-(k : ℤ)) 1 = f
-      rw [mul_assoc, AddMonoidAlgebra.single_mul_single, add_neg_cancel, mul_one]
-      change f * 1 = f
-      exact mul_one f
-    rw [← hmul, hg0, zero_mul]
-  let Φ : FractionRing (LaurentPolynomial R) →+* RatFunc F :=
-    IsLocalization.lift (M := nonZeroDivisors (LaurentPolynomial R)) (g := φ) fun y => by
-      have hy0 : (y : LaurentPolynomial R) ≠ 0 := nonZeroDivisors.ne_zero y.2
-      exact isUnit_iff_ne_zero.mpr ((map_ne_zero_iff φ hφ_inj).mpr hy0)
-  have hΦ_lift : ∀ x : LaurentPolynomial R, Φ (algebraMap (LaurentPolynomial R) _ x) = φ x :=
-    fun x => IsLocalization.lift_eq _ x
-  have hpoly_clear : ∀ P : Polynomial F, ∃ (d : R) (pL : LaurentPolynomial R), d ≠ 0 ∧
-      φ (AddMonoidAlgebra.single 0 d) * algebraMap (Polynomial F) (RatFunc F) P = φ pL := by
-    intro P
-    induction P using Polynomial.induction_on' with
-    | add p q hp hq =>
-      obtain ⟨d₁, pL₁, hd₁, h₁⟩ := hp
-      obtain ⟨d₂, pL₂, hd₂, h₂⟩ := hq
-      refine ⟨d₁ * d₂, pL₁ * AddMonoidAlgebra.single 0 d₂ + pL₂ * AddMonoidAlgebra.single 0 d₁,
-        mul_ne_zero hd₁ hd₂, ?_⟩
-      have hsing : AddMonoidAlgebra.single (0 : ℤ) (d₁ * d₂) =
-          AddMonoidAlgebra.single 0 d₁ * AddMonoidAlgebra.single 0 d₂ := by
-        rw [AddMonoidAlgebra.single_mul_single, add_zero]
-      rw [hsing, map_mul, map_add, map_add, map_mul, map_mul, mul_add]
-      rw [mul_comm (φ (AddMonoidAlgebra.single 0 d₁)) (φ (AddMonoidAlgebra.single 0 d₂)),
-        mul_assoc (φ (AddMonoidAlgebra.single 0 d₂)), h₁,
-        mul_comm (φ (AddMonoidAlgebra.single 0 d₂)) (φ (AddMonoidAlgebra.single 0 d₁)),
-        mul_assoc (φ (AddMonoidAlgebra.single 0 d₁)), h₂]
-      ring
-    | monomial n c =>
-      obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj (nonZeroDivisors R) c
-      have hb : (b : R) ≠ 0 := nonZeroDivisors.ne_zero b.2
-      refine ⟨b.1, AddMonoidAlgebra.single (n : ℤ) a, hb, ?_⟩
-      rw [hφ_single, hφ_single, zpow_zero, mul_one, zpow_natCast]
-      have hmon : Polynomial.monomial n c = Polynomial.C c * Polynomial.X ^ n :=
-        Polynomial.C_mul_X_pow_eq_monomial.symm
-      rw [hmon, map_mul, map_pow, RatFunc.algebraMap_C, RatFunc.algebraMap_X, ← mul_assoc,
-        ← map_mul RatFunc.C, mul_comm (algebraMap R F b.1) c, hab]
-  have hΦ_surj : Function.Surjective Φ := by
-    intro y
-    obtain ⟨⟨P, Q⟩, hPQ⟩ := IsLocalization.surj (nonZeroDivisors (Polynomial F)) y
-    have hQ0 : (Q : Polynomial F) ≠ 0 := nonZeroDivisors.ne_zero Q.2
-    obtain ⟨dP, pL, hdP, hP⟩ := hpoly_clear P
-    obtain ⟨dQ, qL, hdQ, hQ⟩ := hpoly_clear Q.1
-    have hden_ne : qL * AddMonoidAlgebra.single 0 dP ≠ 0 := by
-      intro h0
-      have hφ0 : φ (qL * AddMonoidAlgebra.single 0 dP) = 0 := by rw [h0, map_zero]
-      rw [map_mul, ← hQ] at hφ0
-      have hdP_ne : φ (AddMonoidAlgebra.single 0 dP) ≠ 0 :=
-        (map_ne_zero_iff φ hφ_inj).mpr (by
-          intro h; have := congr_arg (fun z : LaurentPolynomial R => z.coeff 0) h; simp [hdP] at this)
-      have hdQ_ne : φ (AddMonoidAlgebra.single 0 dQ) ≠ 0 :=
-        (map_ne_zero_iff φ hφ_inj).mpr (by
-          intro h; have := congr_arg (fun z : LaurentPolynomial R => z.coeff 0) h; simp [hdQ] at this)
-      have hQF_ne : algebraMap (Polynomial F) (RatFunc F) Q.1 ≠ 0 :=
-        (map_ne_zero_iff _ (IsFractionRing.injective (Polynomial F) (RatFunc F))).mpr hQ0
-      exact mul_ne_zero (mul_ne_zero hdQ_ne hQF_ne) hdP_ne hφ0
-    let num : LaurentPolynomial R := pL * AddMonoidAlgebra.single 0 dQ
-    let den : LaurentPolynomial R := qL * AddMonoidAlgebra.single 0 dP
-    refine ⟨algebraMap (LaurentPolynomial R) _ num * (algebraMap (LaurentPolynomial R) _ den)⁻¹, ?_⟩
-    rw [map_mul, map_inv₀, hΦ_lift, hΦ_lift]
-    have hφden_ne : φ den ≠ 0 := (map_ne_zero_iff φ hφ_inj).mpr hden_ne
-    apply mul_right_cancel₀ hφden_ne
-    rw [mul_assoc, inv_mul_cancel₀ hφden_ne, mul_one]
-    change φ (pL * AddMonoidAlgebra.single 0 dQ) = y * φ (qL * AddMonoidAlgebra.single 0 dP)
-    rw [map_mul, map_mul, ← hP, ← hQ]
-    calc φ (AddMonoidAlgebra.single 0 dP) * algebraMap (Polynomial F) (RatFunc F) P *
-            φ (AddMonoidAlgebra.single 0 dQ)
-        = φ (AddMonoidAlgebra.single 0 dP) * (y * algebraMap (Polynomial F) (RatFunc F) Q.1) *
-            φ (AddMonoidAlgebra.single 0 dQ) := by rw [hPQ]
-      _ = y * (φ (AddMonoidAlgebra.single 0 dQ) * algebraMap (Polynomial F) (RatFunc F) Q.1 *
-            φ (AddMonoidAlgebra.single 0 dP)) := by ring
-  exact RingEquiv.ofBijective Φ ⟨Φ.injective, hΦ_surj⟩
+  let K := FractionRing R
+  letI := Polynomial.algebra R K
+  have := Polynomial.isLocalization (nonZeroDivisors R) K
+  have hi := (IsFractionRing.injective K[X] (RatFunc K)).comp (map_injective _ (IsFractionRing.injective R K))
+  have : IsFractionRing R[X] (RatFunc K) := by
+    have : FaithfulSMul R[X] (RatFunc K) := (faithfulSMul_iff_algebraMap_injective ..).2 hi
+    refine .of_field _ _ fun z => ?_
+    obtain ⟨p, q, -, rfl⟩ := IsFractionRing.div_surjective K[X] z
+    obtain ⟨⟨p, a⟩, rfl⟩ := IsLocalization.mk'_surjective ((nonZeroDivisors R).map C) p
+    obtain ⟨⟨q, b⟩, rfl⟩ := IsLocalization.mk'_surjective ((nonZeroDivisors R).map C) q
+    refine ⟨p * b, q * a, ?_⟩
+    simp only [IsScalarTower.algebraMap_apply R[X] K[X] (RatFunc K), map_mul]
+    have h1 := congr_arg (algebraMap K[X] (RatFunc K)) (IsLocalization.mk'_spec K[X] p a)
+    have h2 := congr_arg (algebraMap K[X] (RatFunc K)) (IsLocalization.mk'_spec K[X] q b)
+    have ha := ((IsLocalization.map_units K[X] a).map (algebraMap K[X] (RatFunc K))).ne_zero
+    have hb := ((IsLocalization.map_units K[X] b).map (algebraMap K[X] (RatFunc K))).ne_zero
+    simp only [map_mul] at h1 h2
+    rw [← h1, ← h2]
+    field_simp
+  letI : Algebra (LaurentPolynomial R) (RatFunc K) := (IsLocalization.Away.lift (S := LaurentPolynomial R)
+    (X : R[X]) (g := algebraMap R[X] (RatFunc K)) (isUnit_iff_ne_zero.2 ((map_ne_zero_iff _ hi).2 X_ne_zero))).toAlgebra
+  have : IsScalarTower R[X] (LaurentPolynomial R) (RatFunc K) :=
+    .of_algebraMap_eq fun x => (IsLocalization.Away.lift_eq _ _ x).symm
+  have := IsFractionRing.isFractionRing_of_isDomain_of_isLocalization (Submonoid.powers (X : R[X]))
+    (LaurentPolynomial R) (RatFunc K)
+  exact (FractionRing.algEquiv _ _).toRingEquiv
 
 private noncomputable def fractionRing_prod_int_equiv_ratFunc {G : Type} [AddCommGroup G]
-    [IsDomain (AddMonoidAlgebra ℚ G)] [IsDomain (AddMonoidAlgebra ℚ (G × ℤ))] :
-    FractionRing (AddMonoidAlgebra ℚ (G × ℤ)) ≃+* RatFunc (FractionRing (AddMonoidAlgebra ℚ G)) := by
-  have : IsDomain (LaurentPolynomial (AddMonoidAlgebra ℚ G)) := isDomain_addMonoidAlgebra
-  let e1 : AddMonoidAlgebra ℚ (G × ℤ) ≃+* LaurentPolynomial (AddMonoidAlgebra ℚ G) :=
-    (AddMonoidAlgebra.mapDomainRingEquiv ℚ (AddEquiv.prodComm (M := G) (N := ℤ))).trans
-      AddMonoidAlgebra.curryRingEquiv
-  exact (fractionRing_equiv_of_ringEquiv e1).trans fractionRing_laurent_equiv_ratFunc
+    [TwoUniqueSums G] :
+    FractionRing (AddMonoidAlgebra ℚ (G × ℤ)) ≃+* RatFunc (FractionRing (AddMonoidAlgebra ℚ G)) :=
+  (IsFractionRing.ringEquivOfRingEquiv (((AddMonoidAlgebra.mapDomainRingEquiv ℚ
+    (AddEquiv.prodComm (M := G) (N := ℤ))).trans AddMonoidAlgebra.curryRingEquiv :
+      AddMonoidAlgebra ℚ (G × ℤ) ≃+* LaurentPolynomial (AddMonoidAlgebra ℚ G)))).trans
+    fractionRing_laurent_equiv_ratFunc
 
 end MSE2000333
 
 theorem OMA.solution : type_of% @OMA.S_mse_2000333.main := by
   open MSE2000333 in
   have : TwoUniqueSums RickardA := twoUniqueSums_of_embed rickardEmbed rickardEmbed_injective
-  have : IsDomain (AddMonoidAlgebra ℚ RickardA) := isDomain_addMonoidAlgebra
   have : TwoUniqueSums (RickardA × ℤ) :=
     twoUniqueSums_of_embed rickardProdIntEmbed rickardProdIntEmbed_injective
-  have : IsDomain (AddMonoidAlgebra ℚ (RickardA × ℤ)) := isDomain_addMonoidAlgebra
-  have : IsDomain (AddMonoidAlgebra ℚ ((RickardA × ℤ) × ℤ)) := isDomain_addMonoidAlgebra
-  let F : Type := FractionRing (AddMonoidAlgebra ℚ RickardA)
-  refine ⟨F, inferInstance, ?_, ?_⟩
-  · -- F ≃+* RatFunc (RatFunc F)
-    let eShiftR : AddMonoidAlgebra ℚ RickardA ≃+* AddMonoidAlgebra ℚ ((RickardA × ℤ) × ℤ) :=
-      AddMonoidAlgebra.mapDomainRingEquiv ℚ rickardShiftEquiv
-    let eShiftF : F ≃+* FractionRing (AddMonoidAlgebra ℚ ((RickardA × ℤ) × ℤ)) :=
-      fractionRing_equiv_of_ringEquiv eShiftR
-    let eStep1 : FractionRing (AddMonoidAlgebra ℚ ((RickardA × ℤ) × ℤ)) ≃+*
-        RatFunc (FractionRing (AddMonoidAlgebra ℚ (RickardA × ℤ))) :=
-      fractionRing_prod_int_equiv_ratFunc
-    let eStep2 : RatFunc (FractionRing (AddMonoidAlgebra ℚ (RickardA × ℤ))) ≃+* RatFunc (RatFunc F) :=
-      ratFunc_equiv_of_ringEquiv fractionRing_prod_int_equiv_ratFunc
-    exact ⟨eShiftF.trans (eStep1.trans eStep2)⟩
-  · -- IsEmpty (F ≃+* RatFunc F)
-    refine ⟨fun e => ?_⟩
-    let eFrac : FractionRing (AddMonoidAlgebra ℚ RickardA) ≃+*
-        FractionRing (AddMonoidAlgebra ℚ (RickardA × ℤ)) :=
-      e.trans fractionRing_prod_int_equiv_ratFunc.symm
-    obtain ⟨eGrp⟩ := group_reconstruction rickardEmbed rickardEmbed_injective
-      rickardProdIntEmbed rickardProdIntEmbed_injective eFrac
-    exact rickard_not_iso_prod_int.false eGrp
+  let F := FractionRing (AddMonoidAlgebra ℚ RickardA)
+  refine ⟨F, inferInstance, ⟨(IsFractionRing.ringEquivOfRingEquiv (AddMonoidAlgebra.mapDomainRingEquiv ℚ
+    rickardShiftEquiv)).trans ((fractionRing_prod_int_equiv_ratFunc (G := RickardA × ℤ)).trans
+      (IsFractionRing.ringEquivOfRingEquiv (Polynomial.mapEquiv (fractionRing_prod_int_equiv_ratFunc (G := RickardA)))))⟩,
+    ⟨fun e => ?_⟩⟩
+  obtain ⟨eGrp⟩ := group_reconstruction rickardEmbed rickardEmbed_injective
+    rickardProdIntEmbed rickardProdIntEmbed_injective (e.trans fractionRing_prod_int_equiv_ratFunc.symm)
+  exact rickard_not_iso_prod_int.false eGrp

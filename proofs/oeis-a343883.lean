@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a343883
-import Mathlib
 
+-- Credit: @uchiha-asha
 /-!
 # OEIS A343883: disproof of the statement as formalised
 
@@ -9,8 +9,4 @@ because `→` binds tighter than `↔`. At `k = 0` the left side holds vacuously
 `0` is not in the finite set, so the statement is false.
 -/
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a343883.main) := by
-  intro h
-  have h0 := (h 0).mp (fun hk => absurd hk (by decide))
-  revert h0
-  decide
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a343883.main) := fun h => (by decide : ¬_) ((h 0).mp (absurd · (by decide)))

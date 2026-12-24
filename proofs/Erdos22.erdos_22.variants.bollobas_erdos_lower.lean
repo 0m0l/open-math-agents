@@ -2,6 +2,8 @@ import FormalConjectures.ErdosProblems.«22»
 import Mathlib
 
 -- FULL THEOREM PROOF: mathematical subproofs reused verbatim from previously merged bank.
+-- Note: the H1 step below is no longer verbatim; it was shortened (see the change list after its
+-- header). The H2 step is unchanged; its blowup section now comes before the H1 step, which reuses `indepEmbedding`.
 
 -- VERIFIED REDUCTION Erdos22.erdos_22.variants.bollobas_erdos_lower.R1
 
@@ -74,6 +76,83 @@ theorem main : H1 → H2 → type_of% @Erdos22.erdos_22.variants.bollobas_erdos_
 end OMA.R_Erdos22_erdos_22_variants_bollobas_erdos_lower_R1
 
 
+-- MERGED VERIFIED STEP Erdos22.erdos_22.variants.bollobas_erdos_lower.R1.H2
+
+/-! Replace each vertex with t independent copies, then add r isolated vertices.
+Count the two orientations of each edge to avoid choosing representatives of Sym2. -/
+
+namespace OMA.Blowup
+open SimpleGraph
+open scoped Classical
+
+lemma indepEmbedding {V W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V}
+    {H : SimpleGraph W} (e : G ↪g H) : G.indepNum ≤ H.indepNum := by
+  classical
+  obtain ⟨s,hs⟩ := G.exists_isNIndepSet_indepNum
+  have hi : H.IsIndepSet (s.map e.toEmbedding : Finset W) := by
+    intro a ha b hb hab hadj
+    obtain ⟨u,hu,rfl⟩ := Finset.mem_map.mp ha
+    obtain ⟨v,hv,rfl⟩ := Finset.mem_map.mp hb
+    exact hs.1 hu hv (fun eq => hab (congrArg e eq)) (e.map_rel_iff.mp hadj)
+  simpa only [Finset.card_map,hs.2] using hi.card_le_indepNum
+
+abbrev Vert (m t r : Nat) := (Fin m × Fin t) ⊕ Fin r
+
+def expanded {m : Nat} (t r : Nat) (G : SimpleGraph (Fin m)) : SimpleGraph (Vert m t r) :=
+  (G.comap Prod.fst).sum ⊥
+
+lemma indepExpanded {m t r : Nat} (G : SimpleGraph (Fin m)) :
+    (expanded t r G).indepNum ≤ t * G.indepNum + r := by
+  classical
+  obtain ⟨s,hs⟩ := (expanded t r G).exists_isNIndepSet_indepNum
+  let A := s.toLeft.image Prod.fst
+  have hi : G.IsIndepSet (A : Set (Fin m)) := by
+    intro a ha b hb hab adj
+    obtain ⟨⟨a',i⟩,hai,rfl⟩ := Finset.mem_image.mp ha
+    obtain ⟨⟨b',j⟩,hbj,rfl⟩ := Finset.mem_image.mp hb
+    exact hs.1 (Finset.mem_toLeft.mp hai) (Finset.mem_toLeft.mp hbj)
+      (by intro e; injection e with eq; exact hab (congrArg Prod.fst eq)) adj
+  have cover : s.toLeft ⊆ A ×ˢ (Finset.univ : Finset (Fin t)) := by
+    intro x hx
+    exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hx,Finset.mem_univ _⟩
+  have bound := Finset.card_le_card cover
+  simp only [Finset.card_product,Finset.card_univ,Fintype.card_fin] at bound
+  have bound' := Nat.mul_le_mul_right t hi.card_le_indepNum
+  have hr : s.toRight.card ≤ r := by simpa using Finset.card_le_univ s.toRight
+  have hsum := Finset.card_toLeft_add_card_toRight (u:=s)
+  rw [←hs.2,Nat.mul_comm t]
+  omega
+
+lemma edgeExpanded {m t r : Nat} (G : SimpleGraph (Fin m)) :
+    t^2 * G.edgeFinset.card ≤ (expanded t r G).edgeFinset.card := by
+  classical
+  let inj (v : G.Dart × (Fin t × Fin t)) : (expanded t r G).Dart :=
+    ⟨(.inl (v.1.fst,v.2.1), .inl (v.1.snd,v.2.2)),v.1.adj⟩
+  have hinj : Function.Injective inj := by
+    rintro ⟨a,i,j⟩ ⟨b,k,l⟩ h
+    have hf := congrArg (fun d : (expanded t r G).Dart => d.fst) h
+    have hs := congrArg (fun d : (expanded t r G).Dart => d.snd) h
+    change Sum.inl (a.fst,i) = (Sum.inl (b.fst,k) : Vert m t r) at hf
+    change Sum.inl (a.snd,j) = (Sum.inl (b.snd,l) : Vert m t r) at hs
+    obtain ⟨ef,ei⟩ := Prod.mk.inj (Sum.inl.inj hf)
+    obtain ⟨es,ej⟩ := Prod.mk.inj (Sum.inl.inj hs)
+    exact Prod.ext (Dart.ext _ _ (Prod.ext ef es)) (Prod.ext ei ej)
+  have h := Fintype.card_le_of_injective inj hinj
+  simp only [Fintype.card_prod,Fintype.card_fin,dart_card_eq_twice_card_edges] at h
+  nlinarith only [h]
+
+lemma cliqueExpanded {m t r : Nat} (G : SimpleGraph (Fin (m+1))) (hc : G.CliqueFree 4) :
+    (expanded t r G).CliqueFree 4 := by
+  classical
+  let f : expanded t r G →g G :=
+    ⟨Sum.elim Prod.fst (fun _ => 0),by rintro (a | a) (b | b) h <;> first | exact h | contradiction⟩
+  by_contra bad
+  let g := f.comp (topEmbeddingOfNotCliqueFree bad).toHom
+  exact (IsContained.not_cliqueFree (n:=4) ⟨g.toCopy g.injective_of_top_hom⟩) hc
+
+end OMA.Blowup
+
+
 -- MERGED VERIFIED STEP Erdos22.erdos_22.variants.bollobas_erdos_lower.R1.H1
 
 /-!
@@ -81,6 +160,11 @@ Elementary self-contained proof of `Erdos22.erdos_22.variants.bollobas_erdos_low
 via weighted twin blowup, Bollobás–Erdős graph on `A ⊕ A`, discrete `d`-dimensional
 Prékopa–Leindler on `[-d, d]^d`, Chebyshev norm shell, and Fejér-kernel anti-concentration.
 -/
+-- Changed in this version: removed `floor_mul_ge`, `normSq_eq_ip`, `normSq_nonneg`, `ip_add_left`,
+-- `ip_add_right`, `ip_sq_le_normSq_mul`, `normSq_triangle_bound`; replaced `exists_unweighted_of_weighted`
+-- (ceiling-based blowup, now needs `η ≤ 1 / 8`, `δ ≤ 1`), `bollobas_erdos_weighted` (graph on `Bool × A`
+-- instead of `A ⊕ A`, threshold `E` instead of `C ^ 2`), `ip_comm`, `ip_neg_right` (new proofs);
+-- modified `discrete_gaussian_indep_bound` and `exists_graph_H1` (`E` replaces `C ^ 2`, `η ≤ 1 / 8`).
 
 open Filter SimpleGraph BigOperators
 open scoped Classical
@@ -90,28 +174,12 @@ namespace BollobasErdosTryC
 noncomputable section
 
 /- ### Module 1: Weighted-to-unweighted finite twin blowup -/
-
-private lemma floor_mul_ge (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    a * b - a - b ≤ (Nat.floor a : ℝ) * (Nat.floor b : ℝ) := by
-  by_cases ha1 : a ≤ 1
-  · have h1 : a * b - a - b ≤ 0 := by nlinarith
-    have h2 : (0 : ℝ) ≤ (Nat.floor a : ℝ) * (Nat.floor b : ℝ) := by positivity
-    linarith
-  · by_cases hb1 : b ≤ 1
-    · have h1 : a * b - a - b ≤ 0 := by nlinarith
-      have h2 : (0 : ℝ) ≤ (Nat.floor a : ℝ) * (Nat.floor b : ℝ) := by positivity
-      linarith
-    · push Not at ha1 hb1
-      have hfa : a - 1 ≤ (Nat.floor a : ℝ) := le_of_lt (Nat.sub_one_lt_floor a)
-      have hfb : b - 1 ≤ (Nat.floor b : ℝ) := le_of_lt (Nat.sub_one_lt_floor b)
-      have ha' : 0 ≤ a - 1 := by linarith
-      have hb' : 0 ≤ b - 1 := by linarith
-      nlinarith
+-- Rewritten: `floor_mul_ge` removed, `exists_unweighted_of_weighted` replaced (ceilings, `overFin`).
 
 private lemma exists_unweighted_of_weighted
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (w : V → ℝ)
-    (η δ : ℝ) (hη : 0 < η) (hη4 : η ≤ 1 / 4) (hδ : 0 < δ)
+    (η δ : ℝ) (hη : 0 < η) (hη8 : η ≤ 1 / 8) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
     (hw0 : ∀ v, 0 ≤ w v) (hw1 : ∑ v, w v = 1)
     (hcf : G.CliqueFree 4)
     (hind : ∀ I : Finset V, G.IsIndepSet (I : Set V) → ∑ v ∈ I, w v ≤ δ / 2)
@@ -119,244 +187,72 @@ private lemma exists_unweighted_of_weighted
     ∃ m : ℕ, 0 < m ∧ ∃ H : SimpleGraph (Fin m),
       H.CliqueFree 4 ∧ (H.indepNum : ℝ) ≤ δ * m ∧
       (1 / 8 - η) * (m : ℝ) ^ 2 ≤ H.edgeFinset.card := by
-  let Vcard : ℕ := Fintype.card V
-  have hVpos : 0 < Vcard := by
-    by_contra h0
-    have hcard0 : Fintype.card V = 0 := Nat.eq_zero_of_not_pos h0
-    have : IsEmpty V := Fintype.card_eq_zero_iff.mp hcard0
-    simp at hw1
-  obtain ⟨N, hN⟩ := exists_nat_ge (4 * (Vcard : ℝ) / η + 2 * (Vcard : ℝ) + 2)
-  have hN_ge_2V : 2 * (Vcard : ℝ) ≤ (N : ℝ) := by
-    have : 0 ≤ 4 * (Vcard : ℝ) / η := by positivity
-    linarith
-  have hN_eta : 2 * (Vcard : ℝ) ≤ (η / 2) * (N : ℝ) := by
-    have h1 : 4 * (Vcard : ℝ) / η ≤ (N : ℝ) := by
-      have : 0 ≤ 2 * (Vcard : ℝ) + 2 := by positivity
-      linarith
-    have h2 : 4 * (Vcard : ℝ) ≤ (N : ℝ) * η := (div_le_iff₀ hη).mp h1
-    linarith
-  let c : V → ℕ := fun v => Nat.floor ((N : ℝ) * w v)
-  let m : ℕ := ∑ v : V, c v
-  have hc_le : ∀ v, (c v : ℝ) ≤ (N : ℝ) * w v := fun v =>
-    Nat.floor_le (mul_nonneg (Nat.cast_nonneg N) (hw0 v))
-  have hc_ge : ∀ v, (N : ℝ) * w v - 1 ≤ (c v : ℝ) := fun v =>
-    le_of_lt (Nat.sub_one_lt_floor ((N : ℝ) * w v))
-  have hm_le_N : (m : ℝ) ≤ (N : ℝ) := by
-    have h1 : (m : ℝ) = ∑ v : V, (c v : ℝ) := by simp [m]
-    rw [h1]
-    calc ∑ v : V, (c v : ℝ)
-        ≤ ∑ v : V, (N : ℝ) * w v := Finset.sum_le_sum (fun v _ => hc_le v)
-      _ = (N : ℝ) * ∑ v : V, w v := by rw [← Finset.mul_sum]
-      _ = (N : ℝ) := by rw [hw1, mul_one]
-  have hm_ge : (N : ℝ) - (Vcard : ℝ) ≤ (m : ℝ) := by
-    have h1 : (m : ℝ) = ∑ v : V, (c v : ℝ) := by simp [m]
-    rw [h1]
-    calc (N : ℝ) - (Vcard : ℝ)
-        = (N : ℝ) * (∑ v : V, w v) - ∑ _v : V, (1 : ℝ) := by
-          simp [hw1, Vcard]
-      _ = ∑ v : V, ((N : ℝ) * w v - 1) := by
-          rw [Finset.mul_sum, Finset.sum_sub_distrib]
-      _ ≤ ∑ v : V, (c v : ℝ) := Finset.sum_le_sum (fun v _ => hc_ge v)
-  have hm_ge_half : (N : ℝ) / 2 ≤ (m : ℝ) := by linarith
-  have hm_pos : 0 < m := by
-    have hNpos : (0 : ℝ) < (N : ℝ) := by
-      have : (0 : ℝ) < (Vcard : ℝ) := Nat.cast_pos.mpr hVpos
-      linarith
-    have hmposR : (0 : ℝ) < (m : ℝ) := by linarith
-    exact Nat.cast_pos.mp hmposR
-  let W := Σ v : V, Fin (c v)
-  have hWcard : Fintype.card W = m := by
-    simp [W, m, Fintype.card_sigma, Fintype.card_fin]
-  let HW : SimpleGraph W := G.comap Sigma.fst
-  let e : W ≃ Fin m := Fintype.equivFinOfCardEq hWcard
-  let H : SimpleGraph (Fin m) := HW.comap e.symm
-  let iso : HW ≃g H :=
-    { toEquiv := e
-      map_rel_iff' := by
-        intro a b
-        simp [H] }
-  refine ⟨m, hm_pos, H, ?_, ?_, ?_⟩
-  · -- K_4-free
-    intro s hs
-    let t : Finset W := s.map e.symm.toEmbedding
-    have ht_card : t.card = 4 := by
-      simpa [t] using hs.card_eq
-    have ht_cliq : HW.IsClique (t : Set W) := by
-      intro a ha b hb hab
-      simp only [t, Finset.coe_map, Set.mem_image, Function.Embedding.coeFn_mk,
-        Finset.mem_coe] at ha hb
-      rcases ha with ⟨x, hx, rfl⟩
-      rcases hb with ⟨y, hy, rfl⟩
-      have hxy : x ≠ y := fun h => hab (by rw [h])
-      exact hs.1 hx hy hxy
-    have hinj : Set.InjOn Sigma.fst (t : Set W) := by
-      intro a ha b hb hfst
-      by_contra hne
-      have hadj : G.Adj a.1 b.1 := ht_cliq ha hb hne
-      exact G.ne_of_adj hadj hfst
-    let u : Finset V := t.image Sigma.fst
-    have hu_card : u.card = 4 := by
-      rw [Finset.card_image_of_injOn hinj, ht_card]
-    have hu_cliq : G.IsClique (u : Set V) := by
-      intro x hx y hy hxy
-      simp only [u, Finset.coe_image, Set.mem_image, Finset.mem_coe] at hx hy
-      rcases hx with ⟨a, ha, rfl⟩
-      rcases hy with ⟨b, hb, rfl⟩
-      have hab : a ≠ b := fun h => hxy (congrArg Sigma.fst h)
-      exact ht_cliq ha hb hab
-    exact hcf u ⟨hu_cliq, hu_card⟩
-  · -- indepNum ≤ δ * m
-    obtain ⟨s, hs⟩ := H.exists_isNIndepSet_indepNum
-    let t : Finset W := s.map e.symm.toEmbedding
-    have ht_card : t.card = H.indepNum := by
-      simpa [t] using hs.card_eq
-    have ht_ind : HW.IsIndepSet (t : Set W) := by
-      intro a ha b hb hab
-      simp only [t, Finset.coe_map, Set.mem_image, Function.Embedding.coeFn_mk,
-        Finset.mem_coe] at ha hb
-      rcases ha with ⟨x, hx, rfl⟩
-      rcases hb with ⟨y, hy, rfl⟩
-      have hxy : x ≠ y := fun h => hab (by rw [h])
-      exact hs.1 hx hy hxy
-    let I : Finset V := t.image Sigma.fst
-    have hI_ind : G.IsIndepSet (I : Set V) := by
-      intro x hx y hy hxy
-      simp only [I, Finset.coe_image, Set.mem_image, Finset.mem_coe] at hx hy
-      rcases hx with ⟨a, ha, rfl⟩
-      rcases hy with ⟨b, hb, rfl⟩
-      have hab : a ≠ b := fun h => hxy (congrArg Sigma.fst h)
-      exact ht_ind ha hb hab
-    have ht_sub : t ⊆ I.sigma (fun v => (Finset.univ : Finset (Fin (c v)))) := by
-      intro a ha
-      rw [Finset.mem_sigma]
-      exact ⟨Finset.mem_image_of_mem Sigma.fst ha, Finset.mem_univ a.2⟩
-    have ht_le : t.card ≤ ∑ v ∈ I, c v := by
-      calc t.card
-          ≤ (I.sigma (fun v => (Finset.univ : Finset (Fin (c v))))).card :=
-            Finset.card_le_card ht_sub
-        _ = ∑ v ∈ I, c v := by simp [Finset.card_sigma]
-    have hcardR : (H.indepNum : ℝ) ≤ ∑ v ∈ I, (c v : ℝ) := by
-      rw [← ht_card]
-      exact_mod_cast ht_le
-    have hsum_w : ∑ v ∈ I, w v ≤ δ / 2 := hind I hI_ind
-    calc (H.indepNum : ℝ)
-        ≤ ∑ v ∈ I, (c v : ℝ) := hcardR
-      _ ≤ ∑ v ∈ I, (N : ℝ) * w v := Finset.sum_le_sum (fun v _ => hc_le v)
-      _ = (N : ℝ) * ∑ v ∈ I, w v := by rw [← Finset.mul_sum]
-      _ ≤ (N : ℝ) * (δ / 2) := mul_le_mul_of_nonneg_left hsum_w (Nat.cast_nonneg N)
-      _ = δ * ((N : ℝ) / 2) := by ring
-      _ ≤ δ * (m : ℝ) := mul_le_mul_of_nonneg_left hm_ge_half hδ.le
-  · -- edge count ≥ (1/8 - η) * m^2
-    let Ecard : ℕ := H.edgeFinset.card
-    change (1 / 8 - η) * (m : ℝ) ^ 2 ≤ (Ecard : ℝ)
-    have hedge_eq : HW.edgeFinset.card = Ecard := by
-      convert SimpleGraph.Iso.card_edgeFinset_eq iso
-    have htwice : 2 * HW.edgeFinset.card =
-        ∑ u : V, ∑ v : V, if G.Adj u v then c u * c v else 0 := by
-      rw [← HW.sum_degrees_eq_twice_card_edges]
-      have hdeg : ∀ a : W, HW.degree a = ∑ b : W, if G.Adj a.1 b.1 then 1 else 0 := by
-        intro a
-        rw [← HW.card_neighborFinset_eq_degree]
-        rw [Finset.card_eq_sum_ones, ← Finset.sum_filter]
-        congr 1
-        ext b
-        simp [HW, SimpleGraph.mem_neighborFinset]
-      simp_rw [hdeg]
-      rw [Fintype.sum_sigma]
+  obtain ⟨N, hN⟩ := exists_nat_gt (Fintype.card V / (η * δ))
+  have hV := (div_lt_iff₀ (by positivity)).1 hN
+  let c v := ⌈N * w v⌉₊
+  have hc v : N * w v ≤ c v ∧ (c v : ℝ) < N * w v + 1 :=
+    ⟨Nat.le_ceil _, Nat.ceil_lt_add_one (mul_nonneg N.cast_nonneg (hw0 v))⟩
+  let HW : SimpleGraph (Σ v, Fin (c v)) := G.comap Sigma.fst
+  have hW : Fintype.card (Σ v, Fin (c v)) = ∑ v, c v := by simp
+  have hm : (N : ℝ) ≤ ∑ v, c v ∧ ((∑ v, c v : ℕ) : ℝ) ≤ N + Fintype.card V := by
+    push_cast
+    constructor
+    · calc (N : ℝ) = ∑ v, N * w v := by rw [← Finset.mul_sum, hw1, mul_one]
+        _ ≤ _ := Finset.sum_le_sum fun v _ => (hc v).1
+    · calc _ ≤ ∑ v, (N * w v + 1) := Finset.sum_le_sum fun v _ => (hc v).2.le
+        _ = _ := by simp [Finset.sum_add_distrib, ← Finset.mul_sum, hw1]
+  have hN0 : (0 : ℝ) < N := hN.trans_le' (by positivity)
+  have hVN : (Fintype.card V : ℝ) ≤ N * η := by linarith [mul_le_mul_of_nonneg_left hδ1 (mul_pos hN0 hη).le]
+  let e := HW.overFinIso hW
+  refine ⟨_, by exact_mod_cast hN0.trans_le hm.1, HW.overFin hW, .comap e.symm.isContained ?_, ?_, ?_⟩
+  · by_contra bad
+    let g : (⊤ : SimpleGraph (Fin 4)) →g G := (⟨Sigma.fst, id⟩ : HW →g G).comp (topEmbeddingOfNotCliqueFree bad).toHom
+    exact IsContained.not_cliqueFree ⟨g.toCopy g.injective_of_top_hom⟩ hcf
+  · obtain ⟨t, ht⟩ := HW.exists_isNIndepSet_indepNum
+    have hI : G.IsIndepSet (t.image Sigma.fst : Set V) := by
+      rw [Finset.coe_image]
+      rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
+      exact ht.1 ha hb (ne_of_apply_ne _ hab)
+    have h1 : t.card ≤ ∑ v ∈ t.image Sigma.fst, c v := by
+      simpa using Finset.card_le_card (fun x hx => Finset.mem_sigma.2
+        ⟨Finset.mem_image_of_mem _ hx, Finset.mem_univ x.2⟩ :
+          t ⊆ (t.image Sigma.fst).sigma fun _ => Finset.univ)
+    calc ((HW.overFin hW).indepNum : ℝ) ≤ ∑ v ∈ t.image Sigma.fst, (c v : ℝ) := by
+          exact_mod_cast ((OMA.Blowup.indepEmbedding e.symm.toRelEmbedding).trans
+            ht.card_eq.ge).trans h1
+      _ ≤ ∑ v ∈ t.image Sigma.fst, (N * w v + 1) := Finset.sum_le_sum fun v _ => (hc v).2.le
+      _ ≤ N * (δ / 2) + Fintype.card V := by
+          rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, nsmul_one]
+          gcongr
+          exacts [hind _ hI, Finset.card_le_univ _]
+      _ ≤ δ * _ := by linarith [mul_le_mul_of_nonneg_left hm.1 hδ.le,
+          mul_le_mul_of_nonneg_left hη8 (mul_pos hN0 hδ).le]
+  · rw [← e.card_edgeFinset_eq]
+    have key : 2 * HW.edgeFinset.card = ∑ u, ∑ v, if G.Adj u v then c v * c u else 0 := by
+      rw [← HW.sum_degrees_eq_twice_card_edges, Fintype.sum_sigma]
       refine Finset.sum_congr rfl fun u _ => ?_
-      have hinner :
-          (∑ b : W, if G.Adj u b.1 then (1 : ℕ) else 0) =
-            ∑ v : V, if G.Adj u v then c v else 0 := by
-        rw [Fintype.sum_sigma]
-        refine Finset.sum_congr rfl fun v _ => ?_
-        by_cases h : G.Adj u v <;> simp [h]
-      trans ∑ _ : Fin (c u), (∑ v : V, if G.Adj u v then c v else 0)
-      · refine Finset.sum_congr rfl fun _ _ => hinner
-      · rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun v _ => ?_
-        by_cases h : G.Adj u v <;> simp [h]
-    have htwiceR : 2 * (Ecard : ℝ) =
-        ∑ u : V, ∑ v : V, if G.Adj u v then (c u : ℝ) * (c v : ℝ) else 0 := by
-      rw [← hedge_eq]
-      have hcastR : ((2 * HW.edgeFinset.card : ℕ) : ℝ) =
-          ((∑ u : V, ∑ v : V, if G.Adj u v then c u * c v else 0 : ℕ) : ℝ) :=
-        congrArg Nat.cast htwice
-      have hL : ((2 * HW.edgeFinset.card : ℕ) : ℝ) = 2 * (HW.edgeFinset.card : ℝ) := by
-        push_cast; rfl
-      have hR : ((∑ u : V, ∑ v : V, if G.Adj u v then c u * c v else 0 : ℕ) : ℝ) =
-          ∑ u : V, ∑ v : V, if G.Adj u v then (c u : ℝ) * (c v : ℝ) else 0 := by
-        rw [Nat.cast_sum]
-        refine Finset.sum_congr rfl fun u _ => ?_
-        rw [Nat.cast_sum]
-        refine Finset.sum_congr rfl fun v _ => ?_
-        by_cases h : G.Adj u v <;> simp [h]
-      linarith
-    have hpt : ∀ u v : V,
-        (if G.Adj u v then ((N : ℝ) * w u) * ((N : ℝ) * w v) else 0) -
-          (N : ℝ) * w u - (N : ℝ) * w v ≤
-        (if G.Adj u v then (c u : ℝ) * (c v : ℝ) else 0) := by
-      intro u v
-      by_cases h : G.Adj u v
-      · simp only [h, ↓reduceIte]
-        exact floor_mul_ge ((N : ℝ) * w u) ((N : ℝ) * w v)
-          (mul_nonneg (Nat.cast_nonneg N) (hw0 u))
-          (mul_nonneg (Nat.cast_nonneg N) (hw0 v))
-      · simp only [h, ↓reduceIte]
-        have h1 : 0 ≤ (N : ℝ) * w u := mul_nonneg (Nat.cast_nonneg N) (hw0 u)
-        have h2 : 0 ≤ (N : ℝ) * w v := mul_nonneg (Nat.cast_nonneg N) (hw0 v)
-        linarith
-    have hsum_lower :
-        (N : ℝ) ^ 2 * (∑ u : V, ∑ v : V, if G.Adj u v then w u * w v else 0) -
-          2 * (Vcard : ℝ) * (N : ℝ) ≤
-        2 * (Ecard : ℝ) := by
-      rw [htwiceR]
-      have h1 : ∑ u : V, ∑ v : V,
-          ((if G.Adj u v then ((N : ℝ) * w u) * ((N : ℝ) * w v) else 0) -
-            (N : ℝ) * w u - (N : ℝ) * w v) ≤
-          ∑ u : V, ∑ v : V, if G.Adj u v then (c u : ℝ) * (c v : ℝ) else 0 :=
-        Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v _ => hpt u v
-      have h2 : ∑ u : V, ∑ v : V,
-          ((if G.Adj u v then ((N : ℝ) * w u) * ((N : ℝ) * w v) else 0) -
-            (N : ℝ) * w u - (N : ℝ) * w v) =
-          (N : ℝ) ^ 2 * (∑ u : V, ∑ v : V, if G.Adj u v then w u * w v else 0) -
-            2 * (Vcard : ℝ) * (N : ℝ) := by
-        simp_rw [Finset.sum_sub_distrib]
-        have hA : ∑ u : V, ∑ v : V,
-            (if G.Adj u v then ((N : ℝ) * w u) * ((N : ℝ) * w v) else 0) =
-            (N : ℝ) ^ 2 * (∑ u : V, ∑ v : V, if G.Adj u v then w u * w v else 0) := by
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun u _ => ?_
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun v _ => ?_
-          by_cases h : G.Adj u v <;> simp [h] <;> ring
-        have hB : ∑ u : V, ∑ _v : V, (N : ℝ) * w u = (Vcard : ℝ) * (N : ℝ) := by
-          simp_rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-          rw [← Finset.mul_sum, ← Finset.mul_sum, hw1, mul_one]
-        have hC : ∑ _u : V, ∑ v : V, (N : ℝ) * w v = (Vcard : ℝ) * (N : ℝ) := by
-          have hin : ∑ v : V, (N : ℝ) * w v = (N : ℝ) := by rw [← Finset.mul_sum, hw1, mul_one]
-          simp [hin, Vcard]
-        rw [hA, hB, hC]
-        ring
-      linarith
-    have hmain : (1 / 4 - η) * (N : ℝ) ^ 2 ≤ 2 * (Ecard : ℝ) := by
-      have h3 : (N : ℝ) ^ 2 * (1 / 4 - η / 2) ≤
-          (N : ℝ) ^ 2 * (∑ u : V, ∑ v : V, if G.Adj u v then w u * w v else 0) :=
-        mul_le_mul_of_nonneg_left hedge (sq_nonneg (N : ℝ))
-      have h4 : 2 * (Vcard : ℝ) * (N : ℝ) ≤ (η / 2) * (N : ℝ) ^ 2 := by
-        have := mul_le_mul_of_nonneg_right hN_eta (Nat.cast_nonneg N)
-        linarith
-      linarith
-    have hmsq : (m : ℝ) ^ 2 ≤ (N : ℝ) ^ 2 := by
-      nlinarith [Nat.cast_nonneg (α := ℝ) m]
-    have hcoeff : 0 ≤ 1 / 4 - η := by linarith
-    have h5 : (1 / 4 - η) * (m : ℝ) ^ 2 ≤ (1 / 4 - η) * (N : ℝ) ^ 2 :=
-      mul_le_mul_of_nonneg_left hmsq hcoeff
-    have h6 : (1 / 8 - η) * (m : ℝ) ^ 2 ≤ (1 / 8 - η / 2) * (m : ℝ) ^ 2 :=
-      mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg (m : ℝ))
-    have h7 : 2 * ((1 / 8 - η / 2) * (m : ℝ) ^ 2) = (1 / 4 - η) * (m : ℝ) ^ 2 := by ring
-    linarith
+      simp only [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, Finset.card_filter,
+        Fintype.sum_sigma, HW, comap_adj, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        smul_eq_mul, Finset.mul_sum, mul_ite, mul_one, mul_zero]
+    have key' : (N : ℝ) ^ 2 * (1 / 4 - η / 2) ≤ 2 * HW.edgeFinset.card := by
+      rw [show (2 * HW.edgeFinset.card : ℝ) = ((2 * HW.edgeFinset.card : ℕ) : ℝ) by push_cast; rfl,
+        key]
+      push_cast
+      calc _ ≤ (N : ℝ) ^ 2 * ∑ u, ∑ v, if G.Adj u v then w u * w v else 0 := by gcongr
+        _ = ∑ u, ∑ v, (N : ℝ) ^ 2 * if G.Adj u v then w u * w v else 0 := by simp [Finset.mul_sum]
+        _ ≤ _ := by
+          gcongr with u _ v _
+          split_ifs
+          · linarith [mul_le_mul (hc u).1 (hc v).1 (mul_nonneg N.cast_nonneg (hw0 v)) (Nat.cast_nonneg _)]
+          · simp
+    have h2 := pow_le_pow_left₀ (Nat.cast_nonneg _) (hm.2.trans (by linarith : _ ≤ (N : ℝ) * (1 + η))) 2
+    linarith [mul_le_mul_of_nonneg_left h2 (by linarith : (0 : ℝ) ≤ 1 / 8 - η),
+      (by positivity : (0 : ℝ) ≤ N ^ 2 * η * (1 / 2 + 15 * η / 8 + η ^ 2))]
 
 /- ### Module 2: Algebraic Bollobás–Erdős weighted graph on `A ⊕ A` -/
+-- Rewritten: the graph now lives on `Bool × A`; removed `normSq_eq_ip`, `normSq_nonneg`, `ip_add_left`,
+-- `ip_add_right`, `ip_sq_le_normSq_mul`, `normSq_triangle_bound`; replaced `ip_comm`, `ip_neg_right`,
+-- `bollobas_erdos_weighted`.
 
 private def ip {d : ℕ} (x y : Fin d → ℤ) : ℝ :=
   ∑ r : Fin d, (x r : ℝ) * (y r : ℝ)
@@ -364,378 +260,109 @@ private def ip {d : ℕ} (x y : Fin d → ℤ) : ℝ :=
 private def normSq {d : ℕ} (x : Fin d → ℤ) : ℝ :=
   ∑ r : Fin d, (x r : ℝ) ^ 2
 
-private lemma normSq_eq_ip {d : ℕ} (x : Fin d → ℤ) : normSq x = ip x x := by
-  simp only [normSq, ip, sq]
-
-private lemma normSq_nonneg {d : ℕ} (x : Fin d → ℤ) : 0 ≤ normSq x :=
-  Finset.sum_nonneg fun _ _ => sq_nonneg _
-
 private lemma normSq_neg {d : ℕ} (x : Fin d → ℤ) : normSq (-x) = normSq x := by
   simp [normSq]
 
 private lemma ip_comm {d : ℕ} (x y : Fin d → ℤ) : ip x y = ip y x := by
-  simp only [ip]
-  refine Finset.sum_congr rfl fun r _ => mul_comm _ _
+  simp only [ip, mul_comm]
 
 private lemma ip_neg_right {d : ℕ} (x y : Fin d → ℤ) : ip x (-y) = -ip x y := by
-  simp only [ip, Pi.neg_apply, Int.cast_neg, mul_neg, Finset.sum_neg_distrib]
-
-private lemma ip_add_left {d : ℕ} (x₁ x₂ y : Fin d → ℤ) :
-    ip (x₁ + x₂) y = ip x₁ y + ip x₂ y := by
-  simp only [ip, Pi.add_apply, Int.cast_add, add_mul, Finset.sum_add_distrib]
-
-private lemma ip_add_right {d : ℕ} (x y₁ y₂ : Fin d → ℤ) :
-    ip x (y₁ + y₂) = ip x y₁ + ip x y₂ := by
-  simp only [ip, Pi.add_apply, Int.cast_add, mul_add, Finset.sum_add_distrib]
-
-private lemma ip_sq_le_normSq_mul {d : ℕ} (x y : Fin d → ℤ) :
-    (ip x y) ^ 2 ≤ normSq x * normSq y := by
-  simpa [ip, normSq] using
-    (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun r : Fin d => (x r : ℝ))
-      (fun r : Fin d => (y r : ℝ)))
-
-private lemma normSq_triangle_bound {d : ℕ} (x y z : Fin d → ℤ) (C : ℝ)
-    (hxy : normSq (x + y) ≤ 4 * C ^ 2)
-    (hyz : normSq (y + z) ≤ 4 * C ^ 2)
-    (hzx : normSq (z + x) ≤ 4 * C ^ 2) :
-    normSq x ≤ 9 * C ^ 2 := by
-  have hcoord : ∀ r : Fin d,
-      4 * (x r : ℝ) ^ 2 ≤
-        3 * ((x r + y r : ℝ) ^ 2 + (y r + z r : ℝ) ^ 2 + (z r + x r : ℝ) ^ 2) := by
-    intro r
-    nlinarith [sq_nonneg ((x r : ℝ) - (z r : ℝ)),
-               sq_nonneg ((x r : ℝ) + (y r : ℝ) + (y r : ℝ) + (z r : ℝ)),
-               sq_nonneg ((x r : ℝ) - (y r : ℝ)),
-               sq_nonneg ((y r : ℝ) + (z r : ℝ) + (z r : ℝ) + (x r : ℝ)),
-               sq_nonneg (2 * (y r : ℝ) + (x r : ℝ) + (z r : ℝ))]
-  have hsum : 4 * normSq x ≤ 3 * (normSq (x + y) + normSq (y + z) + normSq (z + x)) := by
-    simp only [normSq, Pi.add_apply, Int.cast_add, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum fun r _ => hcoord r
-  linarith
+  simp [ip]
 
 private lemma bollobas_erdos_weighted
     {d : ℕ} (A : Finset (Fin d → ℤ)) (w : (Fin d → ℤ) → ℝ)
-    (C E η δ : ℝ)
-    (_hC : 0 ≤ C) (hE : 0 < E) (hCE : C ^ 2 ≤ E)
-    (hη : 0 < η) (hη4 : η ≤ 1 / 4) (hδ : 0 < δ)
-    (hw0 : ∀ x ∈ A, 0 ≤ w x)
+    (E η δ : ℝ) (hE : 0 < E) (hη : 0 < η) (hη8 : η ≤ 1 / 8) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
+    (hw0 : ∀ x, 0 ≤ w x)
     (hw1 : ∑ x ∈ A, w x = 1)
-    (hnorm : ∀ x ∈ A, 9 * C ^ 2 < normSq x)
-    (hind : ∀ I ⊆ A, (∀ x ∈ I, ∀ y ∈ I, x ≠ y → 4 * C ^ 2 < normSq (x + y)) →
+    (hnorm : ∀ x ∈ A, 9 * E < normSq x)
+    (hind : ∀ I ⊆ A, (∀ x ∈ I, ∀ y ∈ I, x ≠ y → 4 * E < normSq (x + y)) →
       ∑ x ∈ I, w x ≤ δ / 2)
     (hcross : 1 / 2 - η ≤ ∑ x ∈ A, ∑ y ∈ A, if E < ip x y then w x * w y else 0) :
     ∃ m : ℕ, 0 < m ∧ ∃ H : SimpleGraph (Fin m),
       H.CliqueFree 4 ∧ (H.indepNum : ℝ) ≤ δ * m ∧
       (1 / 8 - η) * (m : ℝ) ^ 2 ≤ H.edgeFinset.card := by
-  let V := {x // x ∈ A} ⊕ {x // x ∈ A}
-  let G : SimpleGraph V :=
-    { Adj := fun u v =>
-        match u, v with
-        | Sum.inl x, Sum.inl y => x ≠ y ∧ normSq (x.1 + y.1) ≤ 4 * C ^ 2
-        | Sum.inr x, Sum.inr y => x ≠ y ∧ normSq (x.1 + y.1) ≤ 4 * C ^ 2
-        | Sum.inl x, Sum.inr y => E < ip x.1 y.1
-        | Sum.inr x, Sum.inl y => E < ip y.1 x.1
-      symm := ⟨by
-        intro u v h
-        cases u <;> cases v
-        · dsimp at h ⊢; exact ⟨Ne.symm h.1, by rw [add_comm]; exact h.2⟩
-        · exact h
-        · exact h
-        · dsimp at h ⊢; exact ⟨Ne.symm h.1, by rw [add_comm]; exact h.2⟩⟩
-      loopless := ⟨by
-        intro u h
-        cases u with
-        | inl x => exact h.1 rfl
-        | inr x => exact h.1 rfl⟩ }
-  let wG : V → ℝ := fun u =>
-    match u with
-    | Sum.inl x => w x.1 / 2
-    | Sum.inr x => w x.1 / 2
-  have hwG0 : ∀ u : V, 0 ≤ wG u := by
-    intro u
-    cases u with
-    | inl x => exact div_nonneg (hw0 x.1 x.2) (by norm_num)
-    | inr x => exact div_nonneg (hw0 x.1 x.2) (by norm_num)
-  have hsum_sub : ∑ x : {x // x ∈ A}, w x.1 = 1 := by
-    rw [Finset.univ_eq_attach, Finset.sum_attach A w, hw1]
-  have hwG1 : ∑ u : V, wG u = 1 := by
-    rw [Fintype.sum_sum_type]
-    simp only [wG, ← Finset.sum_div, hsum_sub]
-    norm_num
-  have hno_tri_A : ∀ x y z : {x // x ∈ A},
-      normSq (x.1 + y.1) ≤ 4 * C ^ 2 →
-      normSq (y.1 + z.1) ≤ 4 * C ^ 2 →
-      normSq (z.1 + x.1) ≤ 4 * C ^ 2 → False := by
-    intro x y z h1 h2 h3
-    have hb := normSq_triangle_bound x.1 y.1 z.1 C h1 h2 h3
-    linarith [hnorm x.1 x.2]
-  have hcf : G.CliqueFree 4 := by
-    intro s hs
-    let sL := s.filter (fun u : V => u.isLeft)
-    let sR := s.filter (fun u : V => ¬ u.isLeft)
-    have hsplit : sL.card + sR.card = 4 := by
-      have h1 : sL.card + sR.card = s.card := by
-        simp only [sL, sR, Finset.card_eq_sum_ones]
-        exact Finset.sum_filter_add_sum_filter_not s (fun u : V => u.isLeft) (fun _ => 1)
-      rw [h1, hs.card_eq]
-    by_cases hL3 : 3 ≤ sL.card
-    · obtain ⟨u₁, u₂, u₃, hu₁, hu₂, hu₃, h12, h13, h23⟩ :=
-        Finset.two_lt_card_iff.mp (by omega : 2 < sL.card)
-      have hu₁s : u₁ ∈ s := (Finset.mem_filter.mp hu₁).1
-      have hu₂s : u₂ ∈ s := (Finset.mem_filter.mp hu₂).1
-      have hu₃s : u₃ ∈ s := (Finset.mem_filter.mp hu₃).1
-      have hu₁L : u₁.isLeft := (Finset.mem_filter.mp hu₁).2
-      have hu₂L : u₂.isLeft := (Finset.mem_filter.mp hu₂).2
-      have hu₃L : u₃.isLeft := (Finset.mem_filter.mp hu₃).2
-      cases u₁ with
-      | inr _ => simp at hu₁L
-      | inl x =>
-        cases u₂ with
-        | inr _ => simp at hu₂L
-        | inl y =>
-          cases u₃ with
-          | inr _ => simp at hu₃L
-          | inl z =>
-            have hxy := (hs.1 hu₁s hu₂s h12).2
-            have hyz := (hs.1 hu₂s hu₃s h23).2
-            have hzx := (hs.1 hu₃s hu₁s h13.symm).2
-            exact hno_tri_A x y z hxy hyz hzx
-    · by_cases hR3 : 3 ≤ sR.card
-      · obtain ⟨u₁, u₂, u₃, hu₁, hu₂, hu₃, h12, h13, h23⟩ :=
-          Finset.two_lt_card_iff.mp (by omega : 2 < sR.card)
-        have hu₁s : u₁ ∈ s := (Finset.mem_filter.mp hu₁).1
-        have hu₂s : u₂ ∈ s := (Finset.mem_filter.mp hu₂).1
-        have hu₃s : u₃ ∈ s := (Finset.mem_filter.mp hu₃).1
-        have hu₁R : ¬ u₁.isLeft := (Finset.mem_filter.mp hu₁).2
-        have hu₂R : ¬ u₂.isLeft := (Finset.mem_filter.mp hu₂).2
-        have hu₃R : ¬ u₃.isLeft := (Finset.mem_filter.mp hu₃).2
-        cases u₁ with
-        | inl _ => simp at hu₁R
-        | inr x =>
-          cases u₂ with
-          | inl _ => simp at hu₂R
-          | inr y =>
-            cases u₃ with
-            | inl _ => simp at hu₃R
-            | inr z =>
-              have hxy := (hs.1 hu₁s hu₂s h12).2
-              have hyz := (hs.1 hu₂s hu₃s h23).2
-              have hzx := (hs.1 hu₃s hu₁s h13.symm).2
-              exact hno_tri_A x y z hxy hyz hzx
-      · have hL2 : 1 < sL.card := by omega
-        have hR2 : 1 < sR.card := by omega
-        obtain ⟨u₁, hu₁, u₂, hu₂, hu12⟩ := Finset.one_lt_card.mp hL2
-        obtain ⟨v₁, hv₁, v₂, hv₂, hv12⟩ := Finset.one_lt_card.mp hR2
-        have hu₁s : u₁ ∈ s := (Finset.mem_filter.mp hu₁).1
-        have hu₂s : u₂ ∈ s := (Finset.mem_filter.mp hu₂).1
-        have hv₁s : v₁ ∈ s := (Finset.mem_filter.mp hv₁).1
-        have hv₂s : v₂ ∈ s := (Finset.mem_filter.mp hv₂).1
-        have hu₁L : u₁.isLeft := (Finset.mem_filter.mp hu₁).2
-        have hu₂L : u₂.isLeft := (Finset.mem_filter.mp hu₂).2
-        have hv₁R : ¬ v₁.isLeft := (Finset.mem_filter.mp hv₁).2
-        have hv₂R : ¬ v₂.isLeft := (Finset.mem_filter.mp hv₂).2
-        cases u₁ with
-        | inr _ => simp at hu₁L
-        | inl a₁ =>
-          cases u₂ with
-          | inr _ => simp at hu₂L
-          | inl a₂ =>
-            cases v₁ with
-            | inl _ => simp at hv₁R
-            | inr b₁ =>
-              cases v₂ with
-              | inl _ => simp at hv₂R
-              | inr b₂ =>
-                have ha : normSq (a₁.1 + a₂.1) ≤ 4 * C ^ 2 := (hs.1 hu₁s hu₂s hu12).2
-                have hb : normSq (b₁.1 + b₂.1) ≤ 4 * C ^ 2 := (hs.1 hv₁s hv₂s hv12).2
-                have h11 : E < ip a₁.1 b₁.1 := hs.1 hu₁s hv₁s (by simp)
-                have h12 : E < ip a₁.1 b₂.1 := hs.1 hu₁s hv₂s (by simp)
-                have h21 : E < ip a₂.1 b₁.1 := hs.1 hu₂s hv₁s (by simp)
-                have h22 : E < ip a₂.1 b₂.1 := hs.1 hu₂s hv₂s (by simp)
-                have hsum4 : 4 * E < ip (a₁.1 + a₂.1) (b₁.1 + b₂.1) := by
-                  rw [ip_add_left, ip_add_right, ip_add_right]
-                  linarith
-                have hcs := ip_sq_le_normSq_mul (a₁.1 + a₂.1) (b₁.1 + b₂.1)
-                have hsq_lt : (4 * E) ^ 2 < (ip (a₁.1 + a₂.1) (b₁.1 + b₂.1)) ^ 2 := by
-                  nlinarith
-                have hmul_le : normSq (a₁.1 + a₂.1) * normSq (b₁.1 + b₂.1) ≤
-                    (4 * C ^ 2) * (4 * C ^ 2) :=
-                  mul_le_mul ha hb (normSq_nonneg _) (by positivity)
-                have hC4 : (4 * C ^ 2) * (4 * C ^ 2) ≤ (4 * E) ^ 2 := by
-                  nlinarith [sq_nonneg C]
-                linarith
-  have hindG : ∀ J : Finset V, G.IsIndepSet (J : Set V) → ∑ u ∈ J, wG u ≤ δ / 2 := by
-    intro J hJ
-    let JL : Finset (Fin d → ℤ) := A.filter (fun x => ∃ hx : x ∈ A, Sum.inl ⟨x, hx⟩ ∈ J)
-    let JR : Finset (Fin d → ℤ) := A.filter (fun x => ∃ hx : x ∈ A, Sum.inr ⟨x, hx⟩ ∈ J)
-    have hJL_sub : JL ⊆ A := Finset.filter_subset _ A
-    have hJR_sub : JR ⊆ A := Finset.filter_subset _ A
-    have hJL_ind : ∀ x ∈ JL, ∀ y ∈ JL, x ≠ y → 4 * C ^ 2 < normSq (x + y) := by
-      intro x hx y hy hxy
-      obtain ⟨hxA, hxin⟩ := (Finset.mem_filter.mp hx).2
-      obtain ⟨hyA, hyin⟩ := (Finset.mem_filter.mp hy).2
-      have hne : (Sum.inl ⟨x, hxA⟩ : V) ≠ Sum.inl ⟨y, hyA⟩ := by
-        intro h
-        exact hxy (congrArg Subtype.val (Sum.inl.inj h))
-      have hna := hJ hxin hyin hne
-      have hne' : (⟨x, hxA⟩ : {x // x ∈ A}) ≠ ⟨y, hyA⟩ := fun h =>
-        hxy (congrArg Subtype.val h)
-      by_contra hle
-      push Not at hle
-      exact hna ⟨hne', hle⟩
-    have hJR_ind : ∀ x ∈ JR, ∀ y ∈ JR, x ≠ y → 4 * C ^ 2 < normSq (x + y) := by
-      intro x hx y hy hxy
-      obtain ⟨hxA, hxin⟩ := (Finset.mem_filter.mp hx).2
-      obtain ⟨hyA, hyin⟩ := (Finset.mem_filter.mp hy).2
-      have hne : (Sum.inr ⟨x, hxA⟩ : V) ≠ Sum.inr ⟨y, hyA⟩ := by
-        intro h
-        exact hxy (congrArg Subtype.val (Sum.inr.inj h))
-      have hna := hJ hxin hyin hne
-      have hne' : (⟨x, hxA⟩ : {x // x ∈ A}) ≠ ⟨y, hyA⟩ := fun h =>
-        hxy (congrArg Subtype.val h)
-      by_contra hle
-      push Not at hle
-      exact hna ⟨hne', hle⟩
-    have hsumJ : ∑ u ∈ J, wG u = (∑ x ∈ JL, w x) / 2 + (∑ x ∈ JR, w x) / 2 := by
-      rw [← Finset.sum_filter_add_sum_filter_not J (fun u : V => u.isLeft)]
-      congr 1
-      · rw [Finset.sum_div]
-        refine Finset.sum_bij (fun u hu => match u with | Sum.inl x => x.1 | Sum.inr x => x.1)
-          ?_ ?_ ?_ ?_
-        · intro u hu
-          have huJ := (Finset.mem_filter.mp hu).1
-          have huL := (Finset.mem_filter.mp hu).2
-          cases u with
-          | inr _ => simp at huL
-          | inl x =>
-            rw [Finset.mem_filter]
-            exact ⟨x.2, x.2, huJ⟩
-        · intro u₁ hu₁ u₂ hu₂ heq
-          have hu₁L := (Finset.mem_filter.mp hu₁).2
-          have hu₂L := (Finset.mem_filter.mp hu₂).2
-          cases u₁ with
-          | inr _ => simp at hu₁L
-          | inl x₁ =>
-            cases u₂ with
-            | inr _ => simp at hu₂L
-            | inl x₂ =>
-              exact congrArg Sum.inl (Subtype.ext heq)
-        · intro x hx
-          obtain ⟨hxA, hxin⟩ := (Finset.mem_filter.mp hx).2
-          exact ⟨Sum.inl ⟨x, hxA⟩, Finset.mem_filter.mpr ⟨hxin, by simp⟩, rfl⟩
-        · intro u hu
-          have huL := (Finset.mem_filter.mp hu).2
-          cases u with
-          | inr _ => simp at huL
-          | inl x => rfl
-      · rw [Finset.sum_div]
-        refine Finset.sum_bij (fun u hu => match u with | Sum.inl x => x.1 | Sum.inr x => x.1)
-          ?_ ?_ ?_ ?_
-        · intro u hu
-          have huJ := (Finset.mem_filter.mp hu).1
-          have huR := (Finset.mem_filter.mp hu).2
-          cases u with
-          | inl _ => simp at huR
-          | inr x =>
-            rw [Finset.mem_filter]
-            exact ⟨x.2, x.2, huJ⟩
-        · intro u₁ hu₁ u₂ hu₂ heq
-          have hu₁R := (Finset.mem_filter.mp hu₁).2
-          have hu₂R := (Finset.mem_filter.mp hu₂).2
-          cases u₁ with
-          | inl _ => simp at hu₁R
-          | inr x₁ =>
-            cases u₂ with
-            | inl _ => simp at hu₂R
-            | inr x₂ =>
-              exact congrArg Sum.inr (Subtype.ext heq)
-        · intro x hx
-          obtain ⟨hxA, hxin⟩ := (Finset.mem_filter.mp hx).2
-          exact ⟨Sum.inr ⟨x, hxA⟩, Finset.mem_filter.mpr ⟨hxin, by simp⟩, rfl⟩
-        · intro u hu
-          have huR := (Finset.mem_filter.mp hu).2
-          cases u with
-          | inl _ => simp at huR
-          | inr x => rfl
-    rw [hsumJ]
-    linarith [hind JL hJL_sub hJL_ind, hind JR hJR_sub hJR_ind]
-  have hedgeG : 1 / 4 - η / 2 ≤ ∑ u : V, ∑ v : V, if G.Adj u v then wG u * wG v else 0 := by
-    rw [Fintype.sum_sum_type]
-    have hL : (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A}, if E < ip x.1 y.1 then w x.1 * w y.1 else 0) / 4 ≤
-        ∑ x : {x // x ∈ A}, ∑ v : V, if G.Adj (Sum.inl x) v then wG (Sum.inl x) * wG v else 0 := by
-      have hsplit : ∑ x : {x // x ∈ A}, ∑ v : V,
-            (if G.Adj (Sum.inl x) v then wG (Sum.inl x) * wG v else 0) =
-          (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-            if G.Adj (Sum.inl x) (Sum.inl y) then wG (Sum.inl x) * wG (Sum.inl y) else 0) +
-          (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-            if G.Adj (Sum.inl x) (Sum.inr y) then wG (Sum.inl x) * wG (Sum.inr y) else 0) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Fintype.sum_sum_type]
-        congr 1
-        refine Finset.sum_congr rfl fun y _ => ?_
-        split_ifs <;> rfl
-      rw [hsplit]
-      have hnn : 0 ≤ ∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-          if G.Adj (Sum.inl x) (Sum.inl y) then wG (Sum.inl x) * wG (Sum.inl y) else 0 :=
-        Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => by
-          split_ifs
-          · exact mul_nonneg (hwG0 (Sum.inl x)) (hwG0 (Sum.inl y))
-          · exact le_rfl
-      have hcr : ∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-          (if G.Adj (Sum.inl x) (Sum.inr y) then wG (Sum.inl x) * wG (Sum.inr y) else 0) =
-          (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A}, if E < ip x.1 y.1 then w x.1 * w y.1 else 0) / 4 := by
-        rw [Finset.sum_div]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Finset.sum_div]
-        refine Finset.sum_congr rfl fun y _ => ?_
-        by_cases h : E < ip x.1 y.1
-        · simp [G, wG, h]; ring
-        · simp [G, h]
-      rw [hcr]
-      linarith
-    have hR : (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A}, if E < ip x.1 y.1 then w x.1 * w y.1 else 0) / 4 ≤
-        ∑ x : {x // x ∈ A}, ∑ v : V, if G.Adj (Sum.inr x) v then wG (Sum.inr x) * wG v else 0 := by
-      have hsplit : ∑ x : {x // x ∈ A}, ∑ v : V,
-            (if G.Adj (Sum.inr x) v then wG (Sum.inr x) * wG v else 0) =
-          (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-            if G.Adj (Sum.inr x) (Sum.inl y) then wG (Sum.inr x) * wG (Sum.inl y) else 0) +
-          (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-            if G.Adj (Sum.inr x) (Sum.inr y) then wG (Sum.inr x) * wG (Sum.inr y) else 0) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Fintype.sum_sum_type]
-        congr 1
-        refine Finset.sum_congr rfl fun y _ => ?_
-        split_ifs <;> rfl
-      rw [hsplit]
-      have hnn : 0 ≤ ∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-          if G.Adj (Sum.inr x) (Sum.inr y) then wG (Sum.inr x) * wG (Sum.inr y) else 0 :=
-        Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => by
-          split_ifs
-          · exact mul_nonneg (hwG0 (Sum.inr x)) (hwG0 (Sum.inr y))
-          · exact le_rfl
-      have hcr : ∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A},
-          (if G.Adj (Sum.inr x) (Sum.inl y) then wG (Sum.inr x) * wG (Sum.inl y) else 0) =
-          (∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A}, if E < ip x.1 y.1 then w x.1 * w y.1 else 0) / 4 := by
-        rw [Finset.sum_comm, Finset.sum_div]
-        refine Finset.sum_congr rfl fun y _ => ?_
-        rw [Finset.sum_div]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        by_cases h : E < ip y.1 x.1
-        · simp [G, wG, h]; ring
-        · simp [G, h]
-      rw [hcr]
-      linarith
-    have hcross_sub :
-        ∑ x : {x // x ∈ A}, ∑ y : {x // x ∈ A}, (if E < ip x.1 y.1 then w x.1 * w y.1 else 0) =
-        ∑ x ∈ A, ∑ y ∈ A, if E < ip x y then w x * w y else 0 := by
-      simp_rw [Finset.univ_eq_attach]
-      rw [Finset.sum_attach A (fun x => ∑ y ∈ A.attach, if E < ip x y.1 then w x * w y.1 else 0)]
-      refine Finset.sum_congr rfl fun x _ => ?_
-      exact Finset.sum_attach A (fun y => if E < ip x y then w x * w y else 0)
-    linarith
-  exact exists_unweighted_of_weighted G wG η δ hη hη4 hδ hwG0 hwG1 hcf hindG hedgeG
+  let G : SimpleGraph (Bool × A) :=
+    { Adj u v := if u.1 = v.1 then u.2 ≠ v.2 ∧ normSq (u.2.1 + v.2.1) ≤ 4 * E
+        else E < ip u.2.1 v.2.1
+      symm := ⟨fun u v => by simp [eq_comm, add_comm, ip_comm]⟩
+      loopless := ⟨by simp⟩ }
+  have hG u v : G.Adj u v → (u.1 = v.1 → normSq (u.2.1 + v.2.1) ≤ 4 * E) ∧
+      (u.1 ≠ v.1 → E < ip u.2.1 v.2.1) := fun h =>
+    ⟨fun e => by simp [G, e] at h; exact h.2, fun e => by simpa [G, e] using h⟩
+  refine exists_unweighted_of_weighted G (fun u => w u.2 / 2) η δ hη hη8 hδ hδ1
+    (fun u => by have := hw0 u.2; positivity) ?_ ?_ ?_ ?_
+  · simp [Fintype.sum_prod_type, ← Finset.sum_div, Finset.sum_attach, hw1]
+  · by_contra bad
+    let f := topEmbeddingOfNotCliqueFree bad
+    have h (i j : Fin 4) (hij : i ≠ j := by decide) : G.Adj (f i) (f j) := f.map_adj_iff.2 hij
+    have bad4 (a b c e : Bool × A) (hab : G.Adj a b) (hce : G.Adj c e) (hac : G.Adj a c)
+        (hae : G.Adj a e) (hbc : G.Adj b c) (hbe : G.Adj b e) (h1 : a.1 = b.1)
+        (h2 : c.1 = e.1 ∨ c.1 = a.1) : False := by
+      by_cases h3 : c.1 = a.1
+      · have hx := (hG _ _ hab).1 h1
+        have hy := (hG _ _ hbc).1 (h1 ▸ h3.symm)
+        have hz := (hG _ _ hac.symm).1 h3
+        have hc (r : Fin d) : 4 * ((a.2.1 r : ℝ)) ^ 2 ≤ 3 * (((a.2.1 + b.2.1) r : ℤ) ^ 2 +
+            ((b.2.1 + c.2.1) r : ℤ) ^ 2 + ((c.2.1 + a.2.1) r : ℤ) ^ 2 : ℝ) := by
+          push_cast [Pi.add_apply]
+          linarith [sq_nonneg ((b.2.1 r : ℝ) - c.2.1 r), sq_nonneg (2 * (b.2.1 r : ℝ) + a.2.1 r + c.2.1 r),
+            sq_nonneg (2 * (c.2.1 r : ℝ) + a.2.1 r + b.2.1 r)]
+        have := Finset.sum_le_sum fun r (_ : r ∈ Finset.univ) => hc r
+        simp only [← Finset.mul_sum, Finset.sum_add_distrib] at this
+        change 4 * normSq _ ≤ 3 * (normSq _ + normSq _ + normSq _) at this
+        linarith [hnorm _ a.2.2]
+      · have h2 := h2.resolve_right h3
+        have hs := (hG _ _ hab).1 h1
+        have ht := (hG _ _ hce).1 h2
+        have h11 := (hG _ _ hac).2 (Ne.symm h3)
+        have h12 := (hG _ _ hae).2 (by rw [← h2]; exact Ne.symm h3)
+        have h21 := (hG _ _ hbc).2 (by rw [← h1]; exact Ne.symm h3)
+        have h22 := (hG _ _ hbe).2 (by rw [← h1, ← h2]; exact Ne.symm h3)
+        have hsum : ip (a.2.1 + b.2.1) (c.2.1 + e.2.1) =
+            ip a.2.1 c.2.1 + ip a.2.1 e.2.1 + ip b.2.1 c.2.1 + ip b.2.1 e.2.1 := by
+          simp only [ip, Pi.add_apply, Int.cast_add, add_mul, mul_add, Finset.sum_add_distrib]
+          ring
+        have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+          (fun r => ((a.2.1 + b.2.1) r : ℝ)) (fun r => ((c.2.1 + e.2.1) r : ℝ))
+        have : 0 ≤ normSq (c.2.1 + e.2.1) := Finset.sum_nonneg fun _ _ => sq_nonneg _
+        change ip _ _ ^ 2 ≤ normSq _ * normSq _ at hcs
+        linarith [mul_le_mul hs ht this (by positivity),
+          pow_lt_pow_left₀ (show 4 * E < _ by linarith) (by positivity) two_ne_zero]
+    have : ∀ a b c e : Bool, a = b ∧ (c = e ∨ c = a) ∨ a = b ∧ (e = c ∨ e = a) ∨
+        a = c ∧ (e = b ∨ e = a) ∨ b = c ∧ (e = a ∨ e = b) := by decide
+    rcases this (f 0).1 (f 1).1 (f 2).1 (f 3).1 with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+    exacts [bad4 _ _ _ _ (h 0 1) (h 2 3) (h 0 2) (h 0 3) (h 1 2) (h 1 3) h1 h2,
+      bad4 _ _ _ _ (h 0 1) (h 3 2) (h 0 3) (h 0 2) (h 1 3) (h 1 2) h1 h2,
+      bad4 _ _ _ _ (h 0 2) (h 3 1) (h 0 3) (h 0 1) (h 2 3) (h 2 1) h1 h2,
+      bad4 _ _ _ _ (h 1 2) (h 3 0) (h 1 3) (h 1 0) (h 2 3) (h 2 0) h1 h2]
+  · intro J hJ
+    have (b : Bool) : ∑ u ∈ J with u.1 = b, w u.2 / 2 ≤ δ / 4 := by
+      rw [← Finset.sum_image (f := fun x => w x / 2) (g := fun u : Bool × A => u.2.1)
+        fun u hu v hv h => Prod.ext ((Finset.mem_filter.1 hu).2.trans (Finset.mem_filter.1 hv).2.symm)
+          (Subtype.ext h), ← Finset.sum_div]
+      refine (div_le_div_of_nonneg_right (hind _ (fun x hx => ?_) fun x hx y hy hxy => ?_) zero_le_two).trans_eq (by ring)
+      · obtain ⟨u, -, rfl⟩ := Finset.mem_image.1 hx
+        exact u.2.2
+      · obtain ⟨u, hu, rfl⟩ := Finset.mem_image.1 hx
+        obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hy
+        rw [Finset.mem_filter] at hu hv
+        have := hJ hu.1 hv.1 (by rintro rfl; exact hxy rfl)
+        simp only [G, hu.2, hv.2, if_true, not_and, not_le] at this
+        exact this fun h => hxy (congrArg Subtype.val h)
+    rw [← Finset.sum_fiberwise J Prod.fst]
+    simp only [Fintype.sum_bool]
+    linarith [this true, this false]
+  · calc 1 / 4 - η / 2 ≤ ∑ u : Bool × A, ∑ v : Bool × A,
+          if u.1 ≠ v.1 then (if E < ip u.2.1 v.2.1 then w u.2 * w v.2 else 0) / 4 else 0 := by
+          simp_rw [← Finset.sum_attach A] at hcross
+          simp [Fintype.sum_prod_type, ← Finset.sum_div]
+          linarith
+      _ ≤ _ := by
+          gcongr with u _ v _
+          by_cases h : u.1 = v.1 <;> by_cases h' : E < ip u.2.1 v.2.1 <;> simp [G, h, h']
+          any_goals exact ite_nonneg (by have := hw0 u.2.1; have := hw0 v.2.1; positivity) le_rfl
+          exact le_of_eq (by ring)
+
 
 /- ### Module 3A: Elementary 1D and d-D Discrete Prékopa–Leindler on `[-M, M]^d` -/
 
@@ -2070,16 +1697,16 @@ private lemma fejer_anticoncentration
     nlinarith [sq_nonneg (N : ℝ), hη]
   nlinarith
 
-private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (C : ℝ) (_hC : 0 ≤ C)
+private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (E : ℝ)
     (I : Finset (Fin d → ℤ)) (hI_sub : I ⊆ box d d)
-    (hI_sep : ∀ x ∈ I, ∀ y ∈ I, 4 * C ^ 2 < normSq (x + y)) :
-    ∑ x ∈ I, pd d d x ≤ Real.exp (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2)) := by
+    (hI_sep : ∀ x ∈ I, ∀ y ∈ I, 4 * E < normSq (x + y)) :
+    ∑ x ∈ I, pd d d x ≤ Real.exp (1 / 2 - E / (2 * (d : ℝ) ^ 2)) := by
   let f : (Fin d → ℤ) → ℝ := fun x =>
     if x ∈ I then Real.exp (-normSq x / (2 * (d : ℝ) ^ 2)) else 0
   let g : (Fin d → ℤ) → ℝ := fun y =>
     if -y ∈ I then Real.exp (-normSq y / (2 * (d : ℝ) ^ 2)) else 0
   let h : (Fin d → ℤ) → ℝ := fun z =>
-    Real.exp (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2)) *
+    Real.exp (1 / 2 - E / (2 * (d : ℝ) ^ 2)) *
       Real.exp (-normSq z / (2 * (d : ℝ) ^ 2))
   have hf : ∀ x, 0 ≤ f x := fun x => by dsimp [f]; split_ifs <;> positivity
   have hg : ∀ y, 0 ≤ g y := fun y => by dsimp [g]; split_ifs <;> positivity
@@ -2093,7 +1720,7 @@ private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (C : ℝ) (
       · simp only [f, g, h, hxin, hyin, ↓reduceIte]
         rw [← Real.exp_add, ← Real.exp_half, ← Real.exp_add]
         apply Real.exp_le_exp.mpr
-        have hsep : 4 * C ^ 2 < normSq (x + (-y)) := hI_sep x hxin (-y) hyin
+        have hsep : 4 * E < normSq (x + (-y)) := hI_sep x hxin (-y) hyin
         have hcoord : ∀ r : Fin d,
             (x r : ℝ) ^ 2 + (y r : ℝ) ^ 2 ≥
               2 * (z r : ℝ) ^ 2 + ((x r : ℝ) - (y r : ℝ)) ^ 2 / 2 - 2 * (d : ℝ) := by
@@ -2138,13 +1765,13 @@ private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (C : ℝ) (
           linarith
         have hden : 0 < 4 * (d : ℝ) ^ 2 := by positivity
         have hmain : -(normSq x + normSq y) / (4 * (d : ℝ) ^ 2) ≤
-            (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2)) + (-normSq z / (2 * (d : ℝ) ^ 2)) := by
-          have h1 : 2 * normSq z + 2 * C ^ 2 - 2 * (d : ℝ) ^ 2 ≤ normSq x + normSq y := by linarith
+            (1 / 2 - E / (2 * (d : ℝ) ^ 2)) + (-normSq z / (2 * (d : ℝ) ^ 2)) := by
+          have h1 : 2 * normSq z + 2 * E - 2 * (d : ℝ) ^ 2 ≤ normSq x + normSq y := by linarith
           have h2 : -(normSq x + normSq y) / (4 * (d : ℝ) ^ 2) ≤
-              -(2 * normSq z + 2 * C ^ 2 - 2 * (d : ℝ) ^ 2) / (4 * (d : ℝ) ^ 2) :=
+              -(2 * normSq z + 2 * E - 2 * (d : ℝ) ^ 2) / (4 * (d : ℝ) ^ 2) :=
             div_le_div_of_nonneg_right (by linarith) hden.le
-          have h3 : -(2 * normSq z + 2 * C ^ 2 - 2 * (d : ℝ) ^ 2) / (4 * (d : ℝ) ^ 2) =
-              (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2)) + (-normSq z / (2 * (d : ℝ) ^ 2)) := by
+          have h3 : -(2 * normSq z + 2 * E - 2 * (d : ℝ) ^ 2) / (4 * (d : ℝ) ^ 2) =
+              (1 / 2 - E / (2 * (d : ℝ) ^ 2)) + (-normSq z / (2 * (d : ℝ) ^ 2)) := by
             field_simp [hdpos.ne']; ring
           linarith
         have hrew : (-normSq x / (2 * (d : ℝ) ^ 2) + -normSq y / (2 * (d : ℝ) ^ 2)) / 2 =
@@ -2173,7 +1800,7 @@ private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (C : ℝ) (
     · intro y _
       simp [f, g, normSq_neg]
   have hh_sum : ∑ z ∈ box d d, h z =
-      Real.exp (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2)) *
+      Real.exp (1 / 2 - E / (2 * (d : ℝ) ^ 2)) *
         ∑ z ∈ box d d, Real.exp (-normSq z / (2 * (d : ℝ) ^ 2)) := by
     simp only [h, ← Finset.mul_sum]
   rw [hf_sum, hg_sum, hh_sum, Real.sqrt_mul_self (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le)]
@@ -2195,10 +1822,10 @@ private lemma discrete_gaussian_indep_bound (d : ℕ) (hd : 1 ≤ d) (C : ℝ) (
 private lemma exists_graph_H1 :
     OMA.R_Erdos22_erdos_22_variants_bollobas_erdos_lower_R1.H1 := by
   intro η_raw δ_raw hη_raw hδ_raw
-  let η := min η_raw (1 / 4)
+  let η := min η_raw (1 / 8)
   let δ := min δ_raw 1
   have hη : 0 < η := lt_min hη_raw (by norm_num)
-  have hη4 : η ≤ 1 / 4 := min_le_right _ _
+  have hη4 : η ≤ 1 / 8 := min_le_right _ _
   have hη_le : η ≤ η_raw := min_le_left _ _
   have hδ : 0 < δ := lt_min hδ_raw (by norm_num)
   have hδ_le : δ ≤ δ_raw := min_le_left _ _
@@ -2286,9 +1913,6 @@ private lemma exists_graph_H1 :
   have hv1_pos : 0 < v1 d := by nlinarith
   let E : ℝ := ε * v1 d * Real.sqrt (d : ℝ)
   have hE_pos : 0 < E := by positivity
-  let C : ℝ := Real.sqrt E
-  have hC_nn : 0 ≤ C := Real.sqrt_nonneg E
-  have hC_sq : C ^ 2 = E := Real.sq_sqrt hE_pos.le
   let A : Finset (Fin d → ℤ) := (box d d).filter (fun x => (d : ℝ) / 2 * v1 d ≤ normSq x)
   let pA : ℝ := ∑ x ∈ A, pd d d x
   have hpA_ge : 1 / 2 ≤ pA := by
@@ -2298,14 +1922,13 @@ private lemma exists_graph_H1 :
     linarith
   have hpA_pos : 0 < pA := by linarith
   let w : (Fin d → ℤ) → ℝ := fun x => pd d d x / pA
-  have hw0 : ∀ x ∈ A, 0 ≤ w x := fun x _ => div_nonneg (pd_nonneg d d x) hpA_pos.le
+  have hw0 : ∀ x, 0 ≤ w x := fun x => div_nonneg (pd_nonneg d d x) hpA_pos.le
   have hw1 : ∑ x ∈ A, w x = 1 := by
     simp only [w, ← Finset.sum_div]
     exact div_self hpA_pos.ne'
-  have hnorm : ∀ x ∈ A, 9 * C ^ 2 < normSq x := by
+  have hnorm : ∀ x ∈ A, 9 * E < normSq x := by
     intro x hx
     have hx_n : (d : ℝ) / 2 * v1 d ≤ normSq x := (Finset.mem_filter.mp hx).2
-    rw [hC_sq]
     dsimp [E]
     have h1 : 9 * (ε * v1 d * Real.sqrt (d : ℝ)) < (d : ℝ) / 2 * v1 d := by
       have hsq : Real.sqrt (d : ℝ) * Real.sqrt (d : ℝ) = (d : ℝ) := Real.mul_self_sqrt hdpos.le
@@ -2314,25 +1937,24 @@ private lemma exists_graph_H1 :
         linarith
       nlinarith
     linarith
-  have hind : ∀ I ⊆ A, (∀ x ∈ I, ∀ y ∈ I, x ≠ y → 4 * C ^ 2 < normSq (x + y)) →
+  have hind : ∀ I ⊆ A, (∀ x ∈ I, ∀ y ∈ I, x ≠ y → 4 * E < normSq (x + y)) →
       ∑ x ∈ I, w x ≤ δ / 2 := by
     intro I hIA hIsep
-    have hI_all : ∀ x ∈ I, ∀ y ∈ I, 4 * C ^ 2 < normSq (x + y) := by
+    have hI_all : ∀ x ∈ I, ∀ y ∈ I, 4 * E < normSq (x + y) := by
       intro x hx y hy
       by_cases hxy : x = y
       · subst hxy
-        have hnx : 9 * C ^ 2 < normSq x := hnorm x (hIA hx)
+        have hnx : 9 * E < normSq x := hnorm x (hIA hx)
         have h2x : normSq (x + x) = 4 * normSq x := by
           simp only [normSq, Pi.add_apply, Int.cast_add, Finset.mul_sum]
           refine Finset.sum_congr rfl fun r _ => by ring
         rw [h2x]
-        linarith [sq_nonneg C]
+        linarith
       · exact hIsep x hx y hy hxy
     have hI_box : I ⊆ box d d := hIA.trans (Finset.filter_subset _ _)
-    have hpl := discrete_gaussian_indep_bound d hd1 C hC_nn I hI_box hI_all
-    have hexp_le : Real.exp (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2)) ≤ δ / 4 := by
-      have h1 : (ε / 18) * Real.sqrt (d : ℝ) ≤ C ^ 2 / (2 * (d : ℝ) ^ 2) := by
-        rw [hC_sq]
+    have hpl := discrete_gaussian_indep_bound d hd1 E I hI_box hI_all
+    have hexp_le : Real.exp (1 / 2 - E / (2 * (d : ℝ) ^ 2)) ≤ δ / 4 := by
+      have h1 : (ε / 18) * Real.sqrt (d : ℝ) ≤ E / (2 * (d : ℝ) ^ 2) := by
         dsimp [E]
         rw [le_div_iff₀ (by positivity : (0 : ℝ) < 2 * (d : ℝ) ^ 2)]
         have h2 : (ε / 18) * (2 * (d : ℝ) ^ 2) ≤ ε * v1 d := by nlinarith
@@ -2343,8 +1965,8 @@ private lemma exists_graph_H1 :
         have hrew : (ε / 18) * (18 / ε * L_ind) = L_ind := by field_simp [hε_pos.ne']
         linarith
       have h3 : 1 / 2 + Real.log (4 / δ) ≤ L_ind := le_max_right _ _
-      have h4 : 1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2) ≤ -Real.log (4 / δ) := by linarith
-      calc Real.exp (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2))
+      have h4 : 1 / 2 - E / (2 * (d : ℝ) ^ 2) ≤ -Real.log (4 / δ) := by linarith
+      calc Real.exp (1 / 2 - E / (2 * (d : ℝ) ^ 2))
           ≤ Real.exp (-Real.log (4 / δ)) := Real.exp_le_exp.mpr h4
         _ = δ / 4 := by
           rw [Real.exp_neg, Real.exp_log (by positivity : (0 : ℝ) < 4 / δ)]
@@ -2352,7 +1974,7 @@ private lemma exists_graph_H1 :
     have hsum_w : ∑ x ∈ I, w x = (∑ x ∈ I, pd d d x) / pA := by
       simp only [w, ← Finset.sum_div]
     rw [hsum_w, div_le_iff₀ hpA_pos]
-    calc ∑ x ∈ I, pd d d x ≤ Real.exp (1 / 2 - C ^ 2 / (2 * (d : ℝ) ^ 2)) := hpl
+    calc ∑ x ∈ I, pd d d x ≤ Real.exp (1 / 2 - E / (2 * (d : ℝ) ^ 2)) := hpl
       _ ≤ δ / 4 := hexp_le
       _ = (δ / 2) * (1 / 2) := by ring
       _ ≤ (δ / 2) * pA := mul_le_mul_of_nonneg_left hpA_ge (by positivity)
@@ -2425,14 +2047,14 @@ private lemma exists_graph_H1 :
     calc 1 / 2 - η = (∑ x ∈ A, w x) * (1 / 2 - η) := by rw [hw1, one_mul]
       _ = ∑ x ∈ A, w x * (1 / 2 - η) := by rw [Finset.sum_mul]
       _ ≤ ∑ x ∈ A, w x * (∑ y ∈ A, if E < ip x y then w y else 0) :=
-          Finset.sum_le_sum fun x hx => mul_le_mul_of_nonneg_left (hper_x x hx) (hw0 x hx)
+          Finset.sum_le_sum fun x hx => mul_le_mul_of_nonneg_left (hper_x x hx) (hw0 x)
       _ = ∑ x ∈ A, ∑ y ∈ A, if E < ip x y then w x * w y else 0 := by
           refine Finset.sum_congr rfl fun x _ => ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun y _ => ?_
           by_cases h : E < ip x y <;> simp [h]
   obtain ⟨m, hm, H, hcf, hindH, hedgeH⟩ :=
-    bollobas_erdos_weighted A w C E η δ hC_nn hE_pos hC_sq.le hη hη4 hδ hw0 hw1 hnorm hind hcross
+    bollobas_erdos_weighted A w E η δ hE_pos hη hη4 hδ (min_le_right _ _) hw0 hw1 hnorm hind hcross
   refine ⟨m, hm, H, hcf, ?_, ?_⟩
   · calc (H.indepNum : ℝ) ≤ δ * (m : ℝ) := hindH
       _ ≤ δ_raw * (m : ℝ) := mul_le_mul_of_nonneg_right hδ_le (Nat.cast_nonneg m)
@@ -2448,81 +2070,6 @@ theorem OMA.msl_closed_H1 : OMA.R_Erdos22_erdos_22_variants_bollobas_erdos_lower
   BollobasErdosTryC.exists_graph_H1
 
 
--- MERGED VERIFIED STEP Erdos22.erdos_22.variants.bollobas_erdos_lower.R1.H2
-
-/-! Replace each vertex with t independent copies, then add r isolated vertices.
-Count the two orientations of each edge to avoid choosing representatives of Sym2. -/
-
-namespace OMA.Blowup
-open SimpleGraph
-open scoped Classical
-
-lemma indepEmbedding {V W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V}
-    {H : SimpleGraph W} (e : G ↪g H) : G.indepNum ≤ H.indepNum := by
-  classical
-  obtain ⟨s,hs⟩ := G.exists_isNIndepSet_indepNum
-  have hi : H.IsIndepSet (s.map e.toEmbedding : Finset W) := by
-    intro a ha b hb hab hadj
-    obtain ⟨u,hu,rfl⟩ := Finset.mem_map.mp ha
-    obtain ⟨v,hv,rfl⟩ := Finset.mem_map.mp hb
-    exact hs.1 hu hv (fun eq => hab (congrArg e eq)) (e.map_rel_iff.mp hadj)
-  simpa only [Finset.card_map,hs.2] using hi.card_le_indepNum
-
-abbrev Vert (m t r : Nat) := (Fin m × Fin t) ⊕ Fin r
-
-def expanded {m : Nat} (t r : Nat) (G : SimpleGraph (Fin m)) : SimpleGraph (Vert m t r) :=
-  (G.comap Prod.fst).sum ⊥
-
-lemma indepExpanded {m t r : Nat} (G : SimpleGraph (Fin m)) :
-    (expanded t r G).indepNum ≤ t * G.indepNum + r := by
-  classical
-  obtain ⟨s,hs⟩ := (expanded t r G).exists_isNIndepSet_indepNum
-  let A := s.toLeft.image Prod.fst
-  have hi : G.IsIndepSet (A : Set (Fin m)) := by
-    intro a ha b hb hab adj
-    obtain ⟨⟨a',i⟩,hai,rfl⟩ := Finset.mem_image.mp ha
-    obtain ⟨⟨b',j⟩,hbj,rfl⟩ := Finset.mem_image.mp hb
-    exact hs.1 (Finset.mem_toLeft.mp hai) (Finset.mem_toLeft.mp hbj)
-      (by intro e; injection e with eq; exact hab (congrArg Prod.fst eq)) adj
-  have cover : s.toLeft ⊆ A ×ˢ (Finset.univ : Finset (Fin t)) := by
-    intro x hx
-    exact Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hx,Finset.mem_univ _⟩
-  have bound := Finset.card_le_card cover
-  simp only [Finset.card_product,Finset.card_univ,Fintype.card_fin] at bound
-  have bound' := Nat.mul_le_mul_right t hi.card_le_indepNum
-  have hr : s.toRight.card ≤ r := by simpa using Finset.card_le_univ s.toRight
-  have hsum := Finset.card_toLeft_add_card_toRight (u:=s)
-  rw [←hs.2,Nat.mul_comm t]
-  omega
-
-lemma edgeExpanded {m t r : Nat} (G : SimpleGraph (Fin m)) :
-    t^2 * G.edgeFinset.card ≤ (expanded t r G).edgeFinset.card := by
-  classical
-  let inj (v : G.Dart × (Fin t × Fin t)) : (expanded t r G).Dart :=
-    ⟨(.inl (v.1.fst,v.2.1), .inl (v.1.snd,v.2.2)),v.1.adj⟩
-  have hinj : Function.Injective inj := by
-    rintro ⟨a,i,j⟩ ⟨b,k,l⟩ h
-    have hf := congrArg (fun d : (expanded t r G).Dart => d.fst) h
-    have hs := congrArg (fun d : (expanded t r G).Dart => d.snd) h
-    change Sum.inl (a.fst,i) = (Sum.inl (b.fst,k) : Vert m t r) at hf
-    change Sum.inl (a.snd,j) = (Sum.inl (b.snd,l) : Vert m t r) at hs
-    obtain ⟨ef,ei⟩ := Prod.mk.inj (Sum.inl.inj hf)
-    obtain ⟨es,ej⟩ := Prod.mk.inj (Sum.inl.inj hs)
-    exact Prod.ext (Dart.ext _ _ (Prod.ext ef es)) (Prod.ext ei ej)
-  have h := Fintype.card_le_of_injective inj hinj
-  simp only [Fintype.card_prod,Fintype.card_fin,dart_card_eq_twice_card_edges] at h
-  nlinarith only [h]
-
-lemma cliqueExpanded {m t r : Nat} (G : SimpleGraph (Fin (m+1))) (hc : G.CliqueFree 4) :
-    (expanded t r G).CliqueFree 4 := by
-  classical
-  let f : expanded t r G →g G :=
-    ⟨Sum.elim Prod.fst (fun _ => 0),by rintro (a | a) (b | b) h <;> first | exact h | contradiction⟩
-  by_contra bad
-  let g := f.comp (topEmbeddingOfNotCliqueFree bad).toHom
-  exact (IsContained.not_cliqueFree (n:=4) ⟨g.toCopy g.injective_of_top_hom⟩) hc
-
-end OMA.Blowup
 
 open SimpleGraph OMA.Blowup
 

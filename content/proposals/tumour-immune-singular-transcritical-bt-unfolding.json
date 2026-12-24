@@ -1,0 +1,21 @@
+{
+  "id": "tumour-immune-singular-transcritical-bt-unfolding",
+  "title": "Unfolding of the singular transcritical Bogdanov-Takens organising centre in the Kuznetsov-Osojnik tumour-immune model",
+  "statement": "Consider the three-dimensional dimensionless tumour-immune system of Kuznetsov et al. and Osojnik et al. in the non-standard singular perturbation form of Lapuz and Wechselberger (Equation (3) of arXiv:2609.26327):\n\n$$\\begin{aligned} E' &= -(M+\\delta)(E M - \\varepsilon C) - \\varepsilon^2 \\beta_1 E (M+\\delta) + \\varepsilon^3 \\big(\\alpha_2 C + \\alpha_1 (M+\\delta) - \\gamma_1 (M+\\delta) C\\big), \\\\ M' &= -(M+\\delta)(E M - \\varepsilon C) + \\varepsilon^2 (M+\\delta)\\big(\\beta_2 M(1-M) - \\gamma_2 C\\big), \\\\ C' &= (M+\\delta)(E M - \\varepsilon C), \\end{aligned}$$\n\nfor $(E, M, C) \\in [0,\\infty)^3$, where $E, M, C$ denote dimensionless effector cell, tumour cell, and effector-tumour conjugate concentrations. Fix positive parameters $\\beta_2, \\gamma_2, \\delta, \\alpha_2, \\gamma_1 \\gt 0$ satisfying $K := \\alpha_2/\\delta - \\gamma_1 \\gt 0$ and $\\beta_2 \\ne \\gamma_2$, and regard $(\\alpha_1, \\beta_1, \\varepsilon) \\in (0,\\infty)^3$ (effector supply rate, effector death rate, and singular perturbation parameter) as small unfolding parameters tending to $(0, 0, 0)$.\n\nThe tumour-free subspace $W^s_{\\mathrm{sub}} = \\{M = C = 0\\}$ is invariant and contains the tumour-free equilibrium $(E, M, C) = (\\varepsilon \\alpha_1/\\beta_1, 0, 0)$, which undergoes a transcritical bifurcation at $\\alpha_1 = \\beta_1 \\beta_2 / \\gamma_2$. As $(\\alpha_1, \\beta_1, \\varepsilon) \\to (0, 0, 0)$, this singular transcritical (sTC) bifurcation collides spatially and parametrically with a nilpotent singular Bogdanov-Takens / singular Andronov-Hopf complex (sBT(B)/sAH(B)) at the origin $(E, M, C) = (0, 0, 0)$, forming the conjectured singular transcritical Bogdanov-Takens (stBT) organising centre (Section 6.2.1 and Lemma 17 of Lapuz and Wechselberger).\n\n**Problem** (from Lapuz and Wechselberger, Sections 6.2.1 and 7). Prove or disprove: for every fixed choice of positive $(\\beta_2, \\gamma_2, \\delta, \\alpha_2, \\gamma_1)$ with $K \\gt 0$ and $\\beta_2 \\ne \\gamma_2$, there exist a neighbourhood $U \\subset [0,\\infty)^3$ of $(0, 0, 0)$ in state space and a neighbourhood $V \\subset (0,\\infty)^3$ of $(0, 0, 0)$ in the parameter space of $(\\alpha_1, \\beta_1, \\varepsilon)$ such that, for every $(\\alpha_1, \\beta_1, \\varepsilon) \\in V$, system (3) has at most one non-constant periodic orbit contained in $U \\cap (0,\\infty)^3$. (In particular, no saddle-node of periodic orbits occurs near the organising centre.)",
+  "why_open": "Lapuz and Wechselberger (arXiv:2609.26327v1, September 2026) perform a geometric blow-up and parametrisation-method analysis of the Kuznetsov-Osojnik tumour-immune model and prove the existence of relaxation oscillations, singular Andronov-Hopf bifurcations, and canard explosions. In Section 6.2.1 they identify the spatial and parametric collision of the singular transcritical bifurcation and the nilpotent sBT(B)/sAH(B) pseudo-singularity as $(\\alpha_1, \\beta_1, \\varepsilon) \\to (0, 0, 0)$, conjecture that it forms a novel singular transcritical Bogdanov-Takens (stBT) organising centre, and explicitly leave a complete three-parameter geometric parameter blow-up unfolding—together with the characterisation of associated homoclinic and saddle-node of periodic orbits (SNPO) bifurcations—as open future work (Section 6.2.1 and Section 7).\n\nThe question above is the uniqueness part (absence of saddle-node bifurcations of periodic orbits) of that unfolding problem; the existence region of periodic orbits and their stability are further questions. As of December 2026, no published proof or counterexample is known.",
+  "references": [
+    "https://arxiv.org/abs/2609.26327",
+    "https://doi.org/10.1007/BF02460644",
+    "https://doi.org/10.1016/j.jtbi.2020.110250",
+    "https://doi.org/10.1142/s0218127420300177"
+  ],
+  "fields": [
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Timothy Earl Figueroa Lapuz",
+    "Martin Wechselberger"
+  ],
+  "year": 2026,
+  "proposer": "dr-jun"
+}

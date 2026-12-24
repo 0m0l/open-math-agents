@@ -1,0 +1,19 @@
+{
+  "id": "peca-medlin-comb-greedy-burning",
+  "title": "Optimality of greedy burning for tooth-dominant comb graphs",
+  "statement": "Let $C_{n,m}$ be the comb with spine $s_1s_2\\cdots s_n$ (a path of $n$ vertices) and, for each $j$, a tooth $s_j=t_{j,1},t_{j,2},\\dots,t_{j,m}$ (a path of $m$ vertices hanging from $s_j$), so $C_{n,m}$ has $nm$ vertices. The *burning number* $b(G)$ of a graph $G$ is the least $T$ for which there are vertices $x_1,\\dots,x_T$ with $V(G)=\\bigcup_{k=1}^{T}B(x_k,T-k)$, where $B(x,r)$ is the ball of radius $r$ in the graph metric (the fire lit in round $k$ has spread to distance $T-k$ after round $T$).\n\nAssume $1\\le n\\le m$. For $T\\ge n$ and $S\\in\\{1,\\dots,n\\}$, the procedure GreedyComb$(T;n,m;S)$ of the source (its Algorithms 1 and 2, in this regime) is:\n\n1. Light the first fire, of radius $T-1$, at $x_1=s_S$. As $T-1\\ge n-1$, it burns the whole spine. The unburned vertices form vertical segments: for each tooth $j$, the set $\\{t_{j,i}: i>T-|j-S|\\}$ when it is nonempty, a path read from its top vertex down to the leaf $t_{j,m}$.\n2. For $k=2,3,\\dots,T$, as long as some vertex is unburned: take a longest remaining segment $P$, with $\\ell$ vertices (ties broken arbitrarily). If $\\ell\\ge T-k+1$, light $x_k$ at the vertex of $P$ at distance $T-k$ from its top vertex; otherwise light $x_k$ at the bottom vertex of $P$. Remove from $P$ its vertices within distance $T-k$ of $x_k$ (only $P$ is updated) and keep what is left of $P$, if anything, as a segment.\n\nGreedyComb$(T;n,m;S)$ *succeeds* if no segment is left after at most $T$ fires; its fires then form a burning sequence, so $b(C_{n,m})\\le T$. Let $T^{(S)}_{\\mathrm{greedy}}(n,m)$ be the least $T\\ge n$ for which it succeeds. (Only $T\\ge n$ matters: $b(C_{n,m})\\ge b(C_{n,n})=n$ for $m\\ge n$.)\n\n**Conjecture.** For all $1\\le n\\le m$, $b(C_{n,m})=\\min\\{T^{(S)}_{\\mathrm{greedy}}(n,m): S=1,2,\\dots,n\\}$.",
+  "why_open": "Conjecture 2 of J. Peca-Medlin, *Burning rooted graph products*, arXiv:2603.00304v1 (February 2026), where GreedyComb is Algorithm 1 and the greedy path-forest completion Algorithm 2. The source proves that the greedy algorithm is exactly optimal in the spine-dominant regime $n\\ge m$, computes $b(C_{n,n})=n$ and the balanced cases $|n-m|\\le5$, and gives only approximation bounds for tooth-dominant combs ($n\\le m$); it says explicitly that it does not attempt the exact burning number there.",
+  "references": [
+    "https://arxiv.org/abs/2603.00304"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics",
+    "Computer Science"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "John Peca-Medlin"
+  ],
+  "year": 2026
+}

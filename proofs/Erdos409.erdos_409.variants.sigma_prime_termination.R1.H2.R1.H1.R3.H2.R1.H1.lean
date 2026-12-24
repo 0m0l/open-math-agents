@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos409_erdos_409_variants_sigma_prime_termination_R1_H2_R1_H1_R3_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos409_erdos_409_variants_sigma_prime_termination_R1_H2_R1_H1_R3_H2_R1.H1 := by
+  exact OMA.R_Erdos409_erdos_409_variants_sigma_prime_termination_R1_H2_R1_H1_R3_H2_R1.finite

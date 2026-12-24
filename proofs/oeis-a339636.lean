@@ -37,100 +37,38 @@ theorem Abetter {m : ℕ} (hm : 7 ≤ m) : 50281/59049 ≤ A m := by
 end A339636Private
 
 namespace A339636Private
-theorem row_pre0 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 1/27) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 3/20-t-p+0-A*(7/20-q+1)) (hh : 3/20-t-p+0-A*(7/20-q+1) ≤ 1/2) : p = 0 ∧ q = 1 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_post0 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 0) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 3/20-t-p+0-A*(7/20-q+1)) (hh : 3/20-t-p+0-A*(7/20-q+1) ≤ 1/2) : p = 0 ∧ q = 1 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_pre1 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 1/9) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 9/20-t-p+0-A*(1/20-q+1)) (hh : 9/20-t-p+0-A*(1/20-q+1) ≤ 1/2) : p = 0 ∧ q = 1 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_post1 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 0) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 9/20-t-p+0-A*(1/20-q+1)) (hh : 9/20-t-p+0-A*(1/20-q+1) ≤ 1/2) : p = 0 ∧ q = 1 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_pre2 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 1/3) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 7/20-t-p+1-A*(3/20-q+0)) (hh : 7/20-t-p+1-A*(3/20-q+0) ≤ 1/2) : p = 1 ∧ q = 0 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_post2 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 0) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 7/20-t-p+1-A*(3/20-q+0)) (hh : 7/20-t-p+1-A*(3/20-q+0) ≤ 1/2) : p = 1 ∧ q = 0 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_pre3 (A t p q : ℚ) (hA : 50281/59049 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 1/81) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 1/20-t-p+1-A*(9/20-q+0)) (hh : 1/20-t-p+1-A*(9/20-q+0) ≤ 1/2) : p = 1 ∧ q = 0 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_at3 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 0) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 1/20-t-p+0-A*(9/20-q+0)) (hh : 1/20-t-p+0-A*(9/20-q+0) ≤ 1/2) : p = 0 ∧ q = 0 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-theorem row_post3 (A t p q : ℚ) (hA : 601/729 ≤ A) (hB : A ≤ 23/27) (ht : 0 ≤ t) (hu : t ≤ 0) (hp : p = 0 ∨ p = 1) (hq : q = 0 ∨ q = 1) (hl : -A/2 ≤ 1/20-t-p+1-A*(9/20-q+0)) (hh : 1/20-t-p+1-A*(9/20-q+0) ≤ 1/2) : p = 1 ∧ q = 0 := by
-  rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | exact ⟨rfl,rfl⟩ | exfalso; linarith
-end A339636Private
-
-namespace A339636Private
 theorem force {m j : ℕ} (hm : m%4=3) (hj : 0 < j) {p q : ℚ}
     (hp : p=0 ∨ p=1) (hq : q=0 ∨ q=1)
     (hl : -(A m)/2 ≤ fx j-adj m j-p+(bx j-(if j=m then 1 else 0))-A m*(fy j-q+byy j))
     (hu : fx j-adj m j-p+(bx j-(if j=m then 1 else 0))-A m*(fy j-q+byy j) ≤ 1/2) :
     p=bx j-(if j=m then 1 else 0) ∧ q=byy j := by
-  have ⟨hA,hB⟩ := Abounds (m:=m) (by omega)
+  have ⟨hA, hB⟩ := Abounds (m := m) (by omega)
   have pos : 0 ≤ adj m j := by unfold adj; split <;> positivity
-  have hr : j%4<4 := Nat.mod_lt _ (by decide)
-  interval_cases r : j%4
-  · by_cases h : j < m
-    · have ne : j ≠ m := by omega
-      have he : 3 ≤ m-j := by omega
-      have hb := pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 3) he
-      have ht : adj m j ≤ 1/27 := by rw [adj, if_pos h]; apply one_div_le_one_div_of_le (by norm_num); norm_num at hb ⊢; exact hb
-      have hh := row_pre0 (A m) (adj m j) p q hA hB pos ht hp hq
-        (by simpa [fx,fy,bx,byy,r,ne] using hl)
-        (by simpa [fx,fy,bx,byy,r,ne] using hu)
-      simpa [bx,byy,r,ne] using hh
-    · by_cases eq : j=m
-      · omega
-      · have hh := row_post0 (A m) 0 p q hA hB (by norm_num) (by norm_num) hp hq
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hl)
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hu)
-        simpa [bx,byy,r,eq,hm] using hh
-  · by_cases h : j < m
-    · have ne : j ≠ m := by omega
-      have he : 2 ≤ m-j := by omega
-      have hb := pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 3) he
-      have ht : adj m j ≤ 1/9 := by rw [adj, if_pos h]; apply one_div_le_one_div_of_le (by norm_num); norm_num at hb ⊢; exact hb
-      have hh := row_pre1 (A m) (adj m j) p q hA hB pos ht hp hq
-        (by simpa [fx,fy,bx,byy,r,ne] using hl)
-        (by simpa [fx,fy,bx,byy,r,ne] using hu)
-      simpa [bx,byy,r,ne] using hh
-    · by_cases eq : j=m
-      · omega
-      · have hh := row_post1 (A m) 0 p q hA hB (by norm_num) (by norm_num) hp hq
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hl)
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hu)
-        simpa [bx,byy,r,eq,hm] using hh
-  · by_cases h : j < m
-    · have ne : j ≠ m := by omega
-      have he : 1 ≤ m-j := by omega
-      have hb := pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 3) he
-      have ht : adj m j ≤ 1/3 := by rw [adj, if_pos h]; apply one_div_le_one_div_of_le (by norm_num); norm_num at hb ⊢; exact hb
-      have hh := row_pre2 (A m) (adj m j) p q hA hB pos ht hp hq
-        (by simpa [fx,fy,bx,byy,r,ne] using hl)
-        (by simpa [fx,fy,bx,byy,r,ne] using hu)
-      simpa [bx,byy,r,ne] using hh
-    · by_cases eq : j=m
-      · omega
-      · have hh := row_post2 (A m) 0 p q hA hB (by norm_num) (by norm_num) hp hq
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hl)
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hu)
-        simpa [bx,byy,r,eq,hm] using hh
-  · by_cases h : j < m
-    · have ne : j ≠ m := by omega
-      have he : 4 ≤ m-j := by omega
-      have hb := pow_le_pow_right₀ (by norm_num : (1:ℚ) ≤ 3) he
-      have ht : adj m j ≤ 1/81 := by rw [adj, if_pos h]; apply one_div_le_one_div_of_le (by norm_num); norm_num at hb ⊢; exact hb
-      have ha := Abetter (m:=m) (by omega)
-      have hh := row_pre3 (A m) (adj m j) p q ha hB pos ht hp hq
-        (by simpa [fx,fy,bx,byy,r,ne] using hl)
-        (by simpa [fx,fy,bx,byy,r,ne] using hu)
-      simpa [bx,byy,r,ne] using hh
-    · by_cases eq : j=m
-      · have hh := row_at3 (A m) 0 p q hA hB (by norm_num) (by norm_num) hp hq
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hl)
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hu)
-        simpa [bx,byy,r,eq,hm] using hh
-      · have hh := row_post3 (A m) 0 p q hA hB (by norm_num) (by norm_num) hp hq
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hl)
-          (by simpa [fx,fy,bx,byy,r,eq,hm,adj,h] using hu)
-        simpa [bx,byy,r,eq,hm] using hh
+  -- Before m, its distance from this digit is at least 3, 2, 1, or 4,
+  -- according to the phase of the four-digit cycle.
+  have cap : adj m j ≤ 1 / (3 : ℚ) ^ (4 - (j % 4 + 1) % 4) := by
+    unfold adj
+    split_ifs with h
+    · apply one_div_le_one_div_of_le (by positivity)
+      exact pow_le_pow_right₀ (by norm_num) (by omega)
+    · positivity
+  -- In the last phase, this sharper bound rules out the pair of digits (1, 1) away from m.
+  have margin (r : j % 4 = 3) : 9 + 20 * adj m j < 11 * A m := by
+    by_cases h : j < m
+    · have ha := Abetter (m := m) (by omega)
+      norm_num [r] at cap
+      linarith
+    · rw [adj, if_neg h]
+      linarith
+  by_cases atEnd : j = m
+  · subst j
+    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
+      norm_num [fx, fy, bx, byy, adj, hm] at hl hu ⊢ <;> linarith
+  · have hr := Nat.mod_lt j (by decide : 0 < 4)
+    interval_cases phase : j % 4 <;>
+      rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
+      norm_num [fx, fy, bx, byy, phase, atEnd] at hl hu cap margin ⊢ <;> linarith
+
 end A339636Private
 
 namespace A339636Private
@@ -173,7 +111,9 @@ end A339636Private
 
 namespace A339636Private
 def dig (w : List ℕ) : ℚ := (w.headD 0 : ℚ)/2
-theorem peel (w : List ℕ) : 3*val w = dig w + val w.tail := by cases w <;> simp [dig,val] <;> ring
+theorem peel (w : List ℕ) : 3*val w = dig w + val w.tail := by
+  cases w <;> simp [dig, val]
+  ring
 theorem digit01 {w : List ℕ} (hw : W w) : dig w=0 ∨ dig w=1 := by
   cases w with
   | nil => simp [dig]

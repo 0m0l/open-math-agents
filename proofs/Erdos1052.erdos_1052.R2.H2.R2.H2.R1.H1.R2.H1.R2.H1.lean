@@ -1,162 +1,104 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H1_R2
 
--- Step Erdos1052.erdos_1052.R2.H2.R2.H2.R1.H1.R2.H1.R2.H1: for 4 | a the order of 2 mod q has 2-adic valuation at least 3, so 8 divides it and q is 1 mod 8; 16^k is 1 mod 5
-
-namespace OMA.P_Erdos1052_fourdvd
-
-theorem v2_lt (m k : ℕ) (hm : m ≠ 0) (h : ¬ 2 ^ k ∣ m) : m.factorization 2 < k := by
-  by_contra hc
-  exact h ((Nat.prime_two.pow_dvd_iff_le_factorization hm).mpr (by omega))
-
--- For a prime p > 3 dividing 2^a + 1: the order of 2 has 2-adic valuation v2(a) + 1; -1 is a square for even a and -2 is a square for odd a.
-theorem main_part : ∀ p a : ℕ, p.Prime → 3 < p → 1 ≤ a → p ∣ 2 ^ a + 1 →
-    (orderOf (2 : ZMod p)).factorization 2 = a.factorization 2 + 1 ∧
-    p % 8 ≠ 7 ∧ (1 + p).factorization 2 ≤ 2 ∧
-    (Even a → p % 4 = 1 ∧ (1 + p).factorization 2 = 1) ∧
-    (4 ∣ a → p % 8 = 1) ∧
-    (Odd a → (p % 8 = 1 ∨ p % 8 = 3)) := by
-  intro p a hp hp3 ha hd
-  haveI : Fact p.Prime := ⟨hp⟩
-  have ha0 : a ≠ 0 := by omega
-  have hpodd : p % 2 = 1 := by
-    rcases hp.eq_two_or_odd with h | h
-    · omega
-    · exact h
-  have h : (2 : ZMod p) ^ a = -1 := by
-    have h0 := (ZMod.natCast_eq_zero_iff (2 ^ a + 1) p).mpr hd
-    push_cast at h0
-    exact eq_neg_of_add_eq_zero_left h0
-  have h2ne : (2 : ZMod p) ≠ 0 := by
-    intro h2
-    have h2' : ((2 : ℕ) : ZMod p) = 0 := by
-      push_cast
-      exact h2
-    have := Nat.le_of_dvd (by norm_num) ((ZMod.natCast_eq_zero_iff 2 p).mp h2')
-    omega
-  have hone : (2 : ZMod p) ^ (2 * a) = 1 := by
-    rw [mul_comm, pow_mul, h]
-    norm_num
-  have hdvd : orderOf (2 : ZMod p) ∣ 2 * a := orderOf_dvd_of_pow_eq_one hone
-  have h2a0 : 2 * a ≠ 0 := by omega
-  have ho0 : orderOf (2 : ZMod p) ≠ 0 := fun h0 => h2a0 (Nat.eq_zero_of_zero_dvd (h0 ▸ hdvd))
-  have hnd : ¬ orderOf (2 : ZMod p) ∣ a := by
-    intro hda
-    have h1 := orderOf_dvd_iff_pow_eq_one.mp hda
-    rw [h] at h1
-    have h3 : (2 : ZMod p) = 0 := by
-      have h4 : (1 : ZMod p) + 1 = 0 := by
-        nth_rewrite 1 [← h1]
-        norm_num
-      rw [← h4]
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H1_R2.H1 := by
+  have hpow5 : ∀ m : ℕ, 2 ^ (4 * m) % 5 = 1 := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [show 4 * (m + 1) = 4 * m + 4 by omega, pow_add, Nat.mul_mod, ih] <;> decide
+  constructor
+  · intro q a hq hq3 h4a hdvd
+    have hnot5 : ¬ 5 ∣ 2 ^ a + 1 := by
+      intro h5
+      rcases h4a with ⟨m, hm⟩
+      have hmod := hpow5 m
+      rw [← hm] at hmod
+      have := Nat.mod_eq_zero_of_dvd h5
+      omega
+    have ha0 : a ≠ 0 := by
+      intro h
+      rw [h] at hdvd
+      have := Nat.le_of_dvd (by decide) hdvd
+      omega
+    haveI : Fact q.Prime := ⟨hq⟩
+    have h2ne : (2 : ZMod q) ≠ 0 := by
+      intro h
+      have h' : ((2 : ℕ) : ZMod q) = 0 := by simpa using h
+      have hdiv : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp h'
+      have := Nat.le_of_dvd (by decide) hdiv
+      omega
+    have h2a_add : ((2 ^ a + 1 : ℕ) : ZMod q) = 0 :=
+      (ZMod.natCast_eq_zero_iff (2 ^ a + 1) q).mpr hdvd
+    have h2a : (2 : ZMod q) ^ a = -1 := by
+      push_cast at h2a_add
+      exact eq_neg_of_add_eq_zero_left h2a_add
+    have hneg1_ne_1 : (-1 : ZMod q) ≠ 1 := by
+      intro h
+      apply h2ne
+      calc
+        (2 : ZMod q) = 1 - (-1) := by ring
+        _ = 1 - 1 := by rw [h]
+        _ = 0 := by ring
+    have h2a_ne_1 : (2 : ZMod q) ^ a ≠ 1 := by
+      rw [h2a]
+      exact hneg1_ne_1
+    have h2_2a : (2 : ZMod q) ^ (2 * a) = 1 := by
+      rw [mul_comm, pow_mul, h2a]
       norm_num
-    exact h2ne h3
-  have key : ∀ q, (orderOf (2 : ZMod p)).factorization q ≤
-      (if 2 = q then 1 else 0) + a.factorization q := by
-    intro q
-    have hle := (Nat.factorization_le_iff_dvd ho0 h2a0).mpr hdvd q
-    rw [Nat.factorization_mul two_ne_zero ha0, Finsupp.add_apply, Nat.prime_two.factorization,
-      Finsupp.single_apply] at hle
-    exact hle
-  have hv : (orderOf (2 : ZMod p)).factorization 2 = a.factorization 2 + 1 := by
-    have k2 := key 2
-    rw [if_pos rfl] at k2
-    by_contra hne
-    apply hnd
-    rw [← Nat.factorization_le_iff_dvd ho0 ha0]
-    intro q
-    by_cases hq : 2 = q
-    · subst hq
-      omega
-    · have kq := key q
-      rw [if_neg hq, zero_add] at kq
-      exact kq
-  have hsub : orderOf (2 : ZMod p) ∣ p - 1 :=
-    orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h2ne)
-  have hp1 : 1 + p ≠ 0 := by omega
-  have hev : Even a → p % 4 = 1 := by
-    rintro ⟨k, hk⟩
-    have hsq : IsSquare (-1 : ZMod p) := ⟨2 ^ k, by rw [← pow_add, ← hk, h]⟩
-    have := ZMod.exists_sq_eq_neg_one_iff.mp hsq
-    omega
-  have hod : Odd a → (p % 8 = 1 ∨ p % 8 = 3) := by
-    rintro ⟨k, hk⟩
-    have hsq : IsSquare (-2 : ZMod p) := by
-      refine ⟨2 ^ (k + 1), ?_⟩
-      rw [← pow_add]
-      have e : k + 1 + (k + 1) = a + 1 := by omega
-      rw [e, pow_succ, h]
-      norm_num
-    exact (ZMod.exists_sq_eq_neg_two_iff (by omega)).mp hsq
-  have h7 : p % 8 ≠ 7 := by
-    rcases Nat.even_or_odd a with he | ho
-    · have := hev he
-      omega
-    · have := hod ho
-      omega
-  have e4 : (2 : ℕ) ^ 2 = 4 := by norm_num
-  have e8 : (2 : ℕ) ^ 3 = 8 := by norm_num
-  refine ⟨hv, h7, ?_, ?_, ?_, hod⟩
-  · have := v2_lt (1 + p) 3 hp1 (by rw [e8]; omega)
-    omega
-  · intro he
-    have h4 := hev he
-    refine ⟨h4, ?_⟩
-    have hlt := v2_lt (1 + p) 2 hp1 (by rw [e4]; omega)
-    have hge := (Nat.prime_two.dvd_iff_one_le_factorization hp1).mp (by omega)
-    omega
-  · intro h4a
-    rw [← e4] at h4a
-    have hfa := (Nat.prime_two.pow_dvd_iff_le_factorization ha0).mp h4a
-    have h8 : 2 ^ 3 ∣ orderOf (2 : ZMod p) :=
-      (Nat.prime_two.pow_dvd_iff_le_factorization ho0).mpr (by omega)
-    have h8' := h8.trans hsub
-    rw [e8] at h8'
-    omega
-
-theorem pow16 (k : ℕ) : 2 ^ (4 * k) % 5 = 1 := by
-  rw [pow_mul, Nat.pow_mod]
-  norm_num
-
-theorem step : (∀ q a : ℕ, q.Prime → 3 < q → 4 ∣ a → q ∣ 2 ^ a + 1 →
-    q % 8 = 1 ∧ 8 ∣ orderOf (2 : ZMod q) ∧ ¬ 5 ∣ 2 ^ a + 1) ∧
-  (∀ a : ℕ, a % 4 = 2 → 5 ∣ 2 ^ a + 1) := by
-  refine ⟨?_, ?_⟩
-  · intro q a hq hq3 h4 hd
-    have ha : 1 ≤ a := by
-      rcases Nat.eq_zero_or_pos a with h | h
-      · rw [h] at hd
-        have e : 2 ^ 0 + 1 = 2 := by norm_num
-        rw [e] at hd
-        have := Nat.le_of_dvd (by norm_num) hd
+    set d := orderOf (2 : ZMod q)
+    have hdvd2a : d ∣ 2 * a := orderOf_dvd_iff_pow_eq_one.mpr h2_2a
+    have hndvda : ¬ d ∣ a := fun h => h2a_ne_1 (orderOf_dvd_iff_pow_eq_one.mp h)
+    have h2a_ne0 : 2 * a ≠ 0 := by omega
+    have hd0 : d ≠ 0 := by
+      intro h
+      rw [h, zero_dvd_iff] at hdvd2a
+      exact h2a_ne0 hdvd2a
+    set v := a.factorization 2 with hv_def
+    have hv_ge2 : 2 ≤ v := by
+      have h4' : 2 ^ 2 ∣ a := by simpa [show (2 : ℕ) ^ 2 = 4 by rfl] using h4a
+      exact (Nat.prime_two.pow_dvd_iff_le_factorization ha0).mp h4'
+    have hv_dvd : 2 ^ v ∣ a :=
+      (Nat.prime_two.pow_dvd_iff_le_factorization ha0).mpr le_rfl
+    have hpow_dvd_d : 2 ^ (v + 1) ∣ d := by
+      by_contra hnot
+      have hlt : ¬ v + 1 ≤ d.factorization 2 := fun h =>
+        hnot ((Nat.prime_two.pow_dvd_iff_le_factorization hd0).mpr h)
+      set k := d.factorization 2 with hk_def
+      have hkv : k ≤ v := by omega
+      have hk_dvd : 2 ^ k ∣ d :=
+        (Nat.prime_two.pow_dvd_iff_le_factorization hd0).mpr le_rfl
+      rcases hv_dvd with ⟨m, ha_eq⟩
+      rcases hk_dvd with ⟨d', hd_eq⟩
+      have hd'_odd : ¬ 2 ∣ d' := by
+        intro h2d'
+        rcases h2d' with ⟨t, rfl⟩
+        have hpow_d : 2 ^ (k + 1) ∣ d := ⟨t, by rw [hd_eq, pow_succ]; ring⟩
+        have := (Nat.prime_two.pow_dvd_iff_le_factorization hd0).mp hpow_d
         omega
-      · exact h
-    obtain ⟨hv, -, -, -, h8, -⟩ := main_part q a hq hq3 ha hd
-    obtain ⟨k, rfl⟩ := h4
-    refine ⟨h8 ⟨k, rfl⟩, ?_, ?_⟩
-    · have ha0 : 4 * k ≠ 0 := by omega
-      have e4 : (2 : ℕ) ^ 2 = 4 := by norm_num
-      have hfa := (Nat.prime_two.pow_dvd_iff_le_factorization ha0).mp
-        (by rw [e4]; exact ⟨k, rfl⟩ : 2 ^ 2 ∣ 4 * k)
-      have ho0 : orderOf (2 : ZMod q) ≠ 0 := by
-        intro h0
-        have hz : (0 : ℕ).factorization 2 = 0 := by simp
-        rw [h0, hz] at hv
-        omega
-      have e8 : (2 : ℕ) ^ 3 = 8 := by norm_num
-      rw [← e8]
-      exact (Nat.prime_two.pow_dvd_iff_le_factorization ho0).mpr (by omega)
-    · have h := pow16 k
+      have hd'_dvd : d' ∣ 2 ^ (v + 1) * m := by
+        have h1 : d' ∣ d := ⟨2 ^ k, by rw [hd_eq]; ring⟩
+        have h2 : d' ∣ 2 * a := dvd_trans h1 hdvd2a
+        rwa [ha_eq, show 2 * (2 ^ v * m) = 2 ^ (v + 1) * m by rw [pow_succ]; ring] at h2
+      have hcop : Nat.Coprime d' (2 ^ (v + 1)) :=
+        (Nat.prime_two.coprime_iff_not_dvd.mpr hd'_odd).symm.pow_right (v + 1)
+      have hd'_dvd_m : d' ∣ m := hcop.dvd_of_dvd_mul_left hd'_dvd
+      have hd_dvd_a : d ∣ a := by
+        rw [hd_eq, ha_eq]
+        exact mul_dvd_mul (Nat.pow_dvd_pow 2 hkv) hd'_dvd_m
+      exact hndvda hd_dvd_a
+    have h8_d : 8 ∣ d := by
+      have h8_le : 2 ^ 3 ∣ 2 ^ (v + 1) := Nat.pow_dvd_pow 2 (by omega)
+      have h8_d' : 2 ^ 3 ∣ d := dvd_trans h8_le hpow_dvd_d
+      rwa [show (2 : ℕ) ^ 3 = 8 by rfl] at h8_d'
+    have hd_dvd_q1 : d ∣ q - 1 :=
+      orderOf_dvd_iff_pow_eq_one.mpr (ZMod.pow_card_sub_one_eq_one h2ne)
+    have h8_q1 : 8 ∣ q - 1 := dvd_trans h8_d hd_dvd_q1
+    have hq8 : q % 8 = 1 := by
+      have := Nat.mod_eq_zero_of_dvd h8_q1
       omega
+    exact ⟨hq8, h8_d, hnot5⟩
   · intro a ha
-    obtain ⟨k, rfl⟩ : ∃ k, a = 4 * k + 2 := ⟨a / 4, by omega⟩
-    have h := pow16 k
-    have e : 2 ^ (4 * k + 2) = 2 ^ (4 * k) * 4 := by
-      rw [pow_add]
-      norm_num
-    rw [e]
-    omega
-
-end OMA.P_Erdos1052_fourdvd
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H1_R2.H1 :=
-  OMA.P_Erdos1052_fourdvd.step
+    have hmod : 2 ^ a % 5 = 4 := by
+      rw [show a = 4 * (a / 4) + 2 by omega, pow_add, Nat.mul_mod, hpow5 (a / 4)] <;> decide
+    exact Nat.dvd_of_mod_eq_zero (by omega)

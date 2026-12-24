@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a250900
 import Mathlib
 
+open PowerSeries
+
 namespace OMA.S_oeis_a250900
 
 open Matrix
@@ -157,31 +159,31 @@ theorem closed : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) = 23 / 2 - 2 ^ (4 + n) + 7
       · rw [a5]; norm_num
       · rw [a6]; norm_num
 
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
+theorem gf : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
   unfold G
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-  set A : PowerSeries ℚ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have hQ : (((1 - PowerSeries.X) ^ 3 * (1 - 2 * PowerSeries.X) ^ 2 * (1 - 3 * PowerSeries.X)) : PowerSeries ℚ)
-      = 1 - PowerSeries.C (10:ℚ) * PowerSeries.X + PowerSeries.C (40:ℚ) * PowerSeries.X ^ 2
-        - PowerSeries.C (82:ℚ) * PowerSeries.X ^ 3 + PowerSeries.C (91:ℚ) * PowerSeries.X ^ 4
-        - PowerSeries.C (52:ℚ) * PowerSeries.X ^ 5 + PowerSeries.C (12:ℚ) * PowerSeries.X ^ 6 := by
+  rw [eq_mul_inv_iff_mul_eq (by simp)]
+  set A : PowerSeries ℚ := mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
+  have hQ : (((1 - X) ^ 3 * (1 - 2 * X) ^ 2 * (1 - 3 * X)) : PowerSeries ℚ)
+      = 1 - C (10:ℚ) * X + C (40:ℚ) * X ^ 2
+        - C (82:ℚ) * X ^ 3 + C (91:ℚ) * X ^ 4
+        - C (52:ℚ) * X ^ 5 + C (12:ℚ) * X ^ 6 := by
     simp only [map_ofNat]; ring
-  have hN : (PowerSeries.X * (125 - 819 * PowerSeries.X + 2015 * PowerSeries.X ^ 2 - 2393 * PowerSeries.X ^ 3 + 1392 * PowerSeries.X ^ 4 - 324 * PowerSeries.X ^ 5) : PowerSeries ℚ)
-      = PowerSeries.C (125:ℚ) * PowerSeries.X - PowerSeries.C (819:ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (2015:ℚ) * PowerSeries.X ^ 3
-        - PowerSeries.C (2393:ℚ) * PowerSeries.X ^ 4 + PowerSeries.C (1392:ℚ) * PowerSeries.X ^ 5
-        - PowerSeries.C (324:ℚ) * PowerSeries.X ^ 6 := by
+  have hN : (X * (125 - 819 * X + 2015 * X ^ 2 - 2393 * X ^ 3 + 1392 * X ^ 4 - 324 * X ^ 5) : PowerSeries ℚ)
+      = C (125:ℚ) * X - C (819:ℚ) * X ^ 2 + C (2015:ℚ) * X ^ 3
+        - C (2393:ℚ) * X ^ 4 + C (1392:ℚ) * X ^ 5
+        - C (324:ℚ) * X ^ 6 := by
     simp only [map_ofNat]; ring
   rw [hQ, hN]
-  have hex : A * (1 - PowerSeries.C (10:ℚ) * PowerSeries.X + PowerSeries.C (40:ℚ) * PowerSeries.X ^ 2
-        - PowerSeries.C (82:ℚ) * PowerSeries.X ^ 3 + PowerSeries.C (91:ℚ) * PowerSeries.X ^ 4
-        - PowerSeries.C (52:ℚ) * PowerSeries.X ^ 5 + PowerSeries.C (12:ℚ) * PowerSeries.X ^ 6)
-      = A - PowerSeries.C (10:ℚ) * (A * PowerSeries.X) + PowerSeries.C (40:ℚ) * (A * PowerSeries.X ^ 2)
-        - PowerSeries.C (82:ℚ) * (A * PowerSeries.X ^ 3) + PowerSeries.C (91:ℚ) * (A * PowerSeries.X ^ 4)
-        - PowerSeries.C (52:ℚ) * (A * PowerSeries.X ^ 5) + PowerSeries.C (12:ℚ) * (A * PowerSeries.X ^ 6) := by ring
+  have hex : A * (1 - C (10:ℚ) * X + C (40:ℚ) * X ^ 2
+        - C (82:ℚ) * X ^ 3 + C (91:ℚ) * X ^ 4
+        - C (52:ℚ) * X ^ 5 + C (12:ℚ) * X ^ 6)
+      = A - C (10:ℚ) * (A * X) + C (40:ℚ) * (A * X ^ 2)
+        - C (82:ℚ) * (A * X ^ 3) + C (91:ℚ) * (A * X ^ 4)
+        - C (52:ℚ) * (A * X ^ 5) + C (12:ℚ) * (A * X ^ 6) := by ring
   rw [hex]
   ext n
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_X_pow, PowerSeries.coeff_X, hA, PowerSeries.coeff_mk]
+  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+    coeff_X_pow, coeff_X, hA, coeff_mk]
   by_cases h7 : 7 ≤ n
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
     have h' := rec_q m

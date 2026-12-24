@@ -10,14 +10,25 @@
 # Needs: ROOT (the merger's directory), REPO, GH_TOKEN, FLOOR (unix time: older verdicts are not this merger's),
 # START (unix time the merger started).
 set -uo pipefail
+# The caller allows 240s including discovery. Leave 5s for KILL and 25s for verdicts.
+ref_deadline=$((SECONDS + 210))
 D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
+# Retire the previous poll's evidence before discovery can stall.
+rm -f "$D/refs.txt" || exit 1
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
+if [[ -f "$ROOT/base/.github/merger-retry" ]]; then
+  # The census durably replays retry receipts even when no shard is selected.
+  JQ='.artifacts[] | select(.name | test("^(bv-[0-9]+|bcensus)$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
+fi
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
 # The newest 100 repository artifacts can span only a few minutes. Reconcile all shards as well.
 now=$(date -u +%s)
 if [ $(( now - $(cat "$D/last_full" 2>/dev/null || echo 0) )) -ge 600 ]; then
   echo "$now" > "$D/last_full"
+  if [[ -f "$ROOT/base/.github/merger-retry" ]]; then
+    gh api "repos/$REPO/actions/artifacts?name=bcensus&per_page=3" --jq "$JQ" >> "$D/list.tsv"
+  fi
   # Keep the full by-name reconciliation at startup and every half hour.
   # Between them a complete run inventory saves one API request per shard.
   if [ $(( now - $(cat "$D/last_by_name" 2>/dev/null || echo 0) )) -lt 1800 ] &&
@@ -47,12 +58,21 @@ while IFS=$'\t' read -r AID NAME RID; do
   fi
   printf '%s\t%s\n' "$AID" "$(cat "$D/runs/$RID")" > "$D/cur.$NAME"
 done < "$D/newest.tsv"
-if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" || ! -f "$ROOT/base/.github/merger-batch-recovery" ]]; then
+if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -f "$ROOT/base/.github/merger-retry" || ! -s "$D/cur.bcensus" ]] && [[ ! -s "$ROOT/restored-queue.tsv" || ! -f "$ROOT/base/.github/merger-batch-recovery" ]]; then
   exit 0
 fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
-git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.txt" 2>/dev/null || : > "$D/refs.txt"
-python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
+# merger_order.sh also reads refs.txt. Only publish complete reads (including
+# an empty one). On failure ordinary verdicts keep their no-head fallback.
+left=$((ref_deadline - SECONDS))
+if (( left > 0 )) && timeout -k 5 "$left" git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null &&
+    mv -f "$D/refs.tmp" "$D/refs.txt"; then
+  refs="$D/refs.txt"
+else
+  rm -f "$D/refs.tmp"
+  refs=/dev/null
+fi
+python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" "$refs" <<'PY'
 import datetime, glob, json, os, re, sys, tempfile
 from pathlib import Path
 d, root, floor, start = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
@@ -75,15 +95,26 @@ def publish(path, data):
         Path(staged.name).unlink(missing_ok=True)
 
 head, merge = {}, {}
-for line in open(os.path.join(d, "refs.txt")):
+for line in open(sys.argv[5]):
     m = re.fullmatch(r"([0-9a-f]{40})\trefs/pull/(\d+)/(head|merge)", line.strip())
     if m:
         (head if m.group(3) == "head" else merge)[int(m.group(2))] = m.group(1)
 check_refs = bool(head)
 queued = set()
+retry_rows = {}
+if os.path.isfile(os.path.join(root, "base/.github/merger-retry")):
+    sys.path.insert(0, os.path.join(root, "base/tools"))
+    from merger_retry import read_rows, matching_batch_result
+    try:
+        retry_rows = read_rows(Path(root) / "merger-retry.jsonl")
+    except (OSError, ValueError, KeyError, AssertionError) as error:
+        print(f"batch: retry replay deferred ({error})", file=sys.stderr)
 
 def sources():
-    for cur in sorted(glob.glob(os.path.join(d, "cur.bv-*"))):
+    current = glob.glob(os.path.join(d, "cur.bv-*"))
+    if os.path.isfile(os.path.join(root, "base/.github/merger-retry")) and os.path.isfile(os.path.join(d, "cur.bcensus")):
+        current.append(os.path.join(d, "cur.bcensus"))
+    for cur in sorted(current):
         aid, url = open(cur).read().strip().split("\t", 1)
         yield Path(d) / "art" / (aid + ".jsonl"), url, None
     # Historical results are restricted to the exact original row of a cold
@@ -107,10 +138,18 @@ for file, url, requested in sources():
             pr, h, t, verdict = int(v["pr"]), str(v["head"]), int(v["t"]), v["verdict"]
         except Exception:
             continue
-        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None):
+        retry_payload = v.get("retry")
+        replay = (bool(retry_rows) and isinstance(retry_payload, dict)
+                  and matching_batch_result(retry_rows.get(retry_payload.get("parent")), v))
+        if not re.fullmatch(r"[0-9a-f]{40}", h) or verdict not in ("accepted", "rejected", "fault") or (t < floor and requested is None and not replay):
             continue
         if check_refs and head.get(pr) != h:
-            continue   # updated since: nothing to say about this head
+            # A trusted round checked the second parent. Only hand off that
+            # exact recheck while its merge is still advertised. A visible
+            # different head always wins. The merger checks the live PR again.
+            if not (requested is None and not retry_payload and pr not in head and pr in merge
+                    and v.get("rechecked") is True and v.get("merge") == merge[pr]):
+                continue
         if check_refs and pr not in merge and t < start:
             continue   # given before this merger started and merged or closed since (or in conflict): not again
         vid = "b%d-%s" % (pr, h[:12])
@@ -118,7 +157,8 @@ for file, url, requested in sources():
             # The old run receipt exists without a disposition for the revision.
             # Keep the new trusted result immutable and distinct from that artifact.
             vid += "-r%d" % t
-        if os.path.exists(os.path.join(root, "done", vid + ".3")):
+        marker = Path(root) / "done" / (vid + ".3")
+        if marker.exists() and not replay:
             continue
         try:
             when = datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -131,16 +171,51 @@ for file, url, requested in sources():
         w = batch / vid
         w.mkdir(parents=True, exist_ok=True)
         verdict_data = {k: v.get(k) for k in ("verdict", "reason", "problem", "kind", "polarity")}
-        payload = json.dumps(verdict_data).encode()
+        # The land audit (tools/land_audit.py): an accept of the checking server keeps its "checker" (and the main it was
+        # checked on), so tools/verdict_one.sh holds it while .github/land-audit-stop is on main and names it in the
+        # landing's message. Any other verdict.json (and order.json) is byte-identical to before. order.json carries the
+        # same keys: the merger's ticket (merger_loop.sh pin_batch_verdict) is order.json less "batch", which must equal
+        # verdict.json, and it is the copy tools/verdict_one.sh reads.
+        audit_keys = {}
+        if verdict == "accepted" and v.get("checker") == "remote":
+            audit_keys["checker"] = "remote"
+            if isinstance(v.get("env_commit"), str) and re.fullmatch(r"[0-9a-f]{40}", v["env_commit"]):
+                audit_keys["env_commit"] = v["env_commit"]
+        if os.path.isfile(os.path.join(root, "base/.github/merger-retry")) and isinstance(v.get("retry"), dict):
+            audit_keys["retry"] = v["retry"]
+        payload = json.dumps(dict(verdict_data, **audit_keys)).encode()
         if requested is not None and (w / "verdict.json").exists() and (w / "verdict.json").read_bytes() != payload:
             continue
         publish(w / "pr.txt", f"{pr}\n".encode())
         publish(w / "verdict.json", payload)
+        # Cumulative runs can carry the same checked revision. Keep its stable
+        # identity with the verdict that the worker will check against the diff.
+        problem = verdict_data["problem"]
+        if verdict == "accepted" and isinstance(problem, str) and re.fullmatch(r"[A-Za-z0-9_.'-]{1,255}", problem):
+            record = dict(verdict_data, **audit_keys, batch=dict(id=vid, pr=pr, head=h, checked_at=when))
+            publish(w / "order.json", json.dumps(record).encode())
         if requested is not None and row in queued:
             continue  # the dispatcher already holds the restored row; it only needed the files
         # A restored queue row can still need these files. Suppress a new row
         # only after hydration and only for the same receipt verdict() checks.
         if os.path.isfile(os.path.join(root, "done", f"pr.{pr}.{h}")):
             continue
+        if replay and marker.exists():
+            # A run marker also survives a dropped cold row; only the ledger
+            # acknowledges a retry receipt. Hydrate an active review above, but
+            # leave its marker/row to the worker and ordinary recovery sweep.
+            if any((Path(root) / directory / marker.name).exists()
+                   for directory in ("review-rows", "writer-turns")):
+                continue
+            # A worker may have consumed it while we were hydrating. Re-read
+            # after observing no saved review before reopening a dropped row.
+            try:
+                latest = read_rows(Path(root) / "merger-retry.jsonl")
+            except (OSError, ValueError, KeyError, AssertionError) as error:
+                print(f"batch: retry replay deferred ({error})", file=sys.stderr)
+                continue
+            if not matching_batch_result(latest.get(retry_payload["parent"]), v):
+                continue
+            marker.unlink(missing_ok=True)
         print(row)
 PY

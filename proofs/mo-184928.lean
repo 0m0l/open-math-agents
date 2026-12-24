@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_184928
 import Mathlib
-
 -- Problem mo-184928: it is not true that every nonzero polynomial invariant under the rotation
 -- by 2π/n and odd in y forces n to be odd (and the polynomial to be a multiple of Im[(x+iy)^n]).
 -- Upstream: statements/mo-184928.lean (declaration OMA.S_mo_184928.main)
@@ -19,8 +18,7 @@ private noncomputable def p : MvPolynomial (Fin 2) ℝ := X 0 ^ 3 * X 1 - X 0 * 
 private theorem p_eval (a b : ℝ) : eval ![a, b] p = a ^ 3 * b - a * b ^ 3 := by
   simp [p]
 
-private theorem sol : ¬ ∀ n : ℕ, 3 ≤ n → ∀ q : MvPolynomial (Fin 2) ℝ, q ≠ 0 →
-    RotInvariant n q → OddInY q → Odd n ∧ imPow n ∣ q := by
+private theorem sol : type_of% @OMA.S_mo_184928.main := by
   intro h
   have hne : p ≠ 0 := by
     intro h0
@@ -36,9 +34,7 @@ private theorem sol : ¬ ∀ n : ℕ, 3 ≤ n → ∀ q : MvPolynomial (Fin 2) �
     intro x y
     rw [p_eval, p_eval]
     ring
-  have := (h 4 (by norm_num) p hne hrot hodd).1
-  exact absurd this (by decide)
-
+  grind
 end OMA.P_mo_184928
 
 theorem OMA.solution : type_of% @OMA.S_mo_184928.main := OMA.P_mo_184928.sol

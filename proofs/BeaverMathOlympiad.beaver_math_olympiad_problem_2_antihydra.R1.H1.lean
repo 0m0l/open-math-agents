@@ -1,102 +1,44 @@
 import OMAReductions.R_BeaverMathOlympiad_beaver_math_olympiad_problem_2_antihydra_R1
-import Mathlib
-
--- Step BeaverMathOlympiad.beaver_math_olympiad_problem_2_antihydra.R1.H1: hypothesis H1 of reduction BeaverMathOlympiad.beaver_math_olympiad_problem_2_antihydra.R1
 -- Credit: @ivillar. Kernel computation: run the Antihydra recurrence for 2^17 = 131072 >= 100000 steps (binary-split recursion, decide +kernel) and check that the counter never goes negative; run_spec transfers this to any sequences a, b satisfying the recurrences.
+def st : Nat → Nat → Nat → Nat × Nat
+  | 0, r, c => (r, c)
+  | _ + 1, _, 0 => (0, 0)
+  | k + 1, r, c + 1 => st k (3 * r / 2) (if r % 2 = 0 then c + 3 else c)
 
-/-! Step BeaverMathOlympiad.beaver_math_olympiad_problem_2_antihydra.R1.H1. -/
+def go (p q : Nat) : Nat → Nat → Nat → Nat
+  | 0, _, c => c
+  | _ + 1, _, 0 => 0
+  | m + 1, a, c + 1 => let s := st 250 (a % p) (c + 1); go p q m (q * (a / p) + s.1) s.2
 
-namespace P8Antihydra
+theorem OMA.solution : OMA.R_BeaverMathOlympiad_beaver_math_olympiad_problem_2_antihydra_R1.H1 := by
+  intro a b h0 ha hb0 hb n hn
+  have hs : ∀ k m q r (c : Nat), a m = 2 ^ k * q + r → b m + 1 = c → 0 < (st k r c).2 →
+      a (m + k) = 3 ^ k * q + (st k r c).1 ∧ b (m + k) + 1 = (st k r c).2 ∧ ∀ i ≤ k, 0 ≤ b (m + i) := by
+    intro k; induction k with
+    | zero => intro m q r c h1 h2 h3; simp [st] at h3 ⊢; exact ⟨by simpa using h1, h2, by omega⟩
+    | succ k ih =>
+      intro m q r c h1 h2 h3; cases c with
+      | zero => simp [st] at h3
+      | succ c =>
+        have e : 2 ^ (k + 1) * q = 2 * (2 ^ k * q) := by rw [Nat.pow_succ]; ac_rfl
+        obtain ⟨hA, hB, hC⟩ := ih (m + 1) (3 * q) (3 * r / 2) _
+          (by rw [ha, h1, e, show 2 ^ k * (3 * q) = 3 * (2 ^ k * q) by ac_rfl]; omega)
+          (by rw [hb, show a m % 2 = r % 2 by rw [h1, e]; omega]; split <;> omega) h3
+        rw [Nat.add_succ, ← Nat.succ_add]
+        exact ⟨by rw [hA, st, Nat.pow_succ, show 3 ^ k * 3 * q = 3 ^ k * (3 * q) by ac_rfl],
+          hB, fun | 0, _ => by simp; omega | i + 1, hi => by rw [Nat.add_succ, ← Nat.succ_add]; exact hC i (by omega)⟩
+  have hg : ∀ m t (c : Nat), b t + 1 = c → 0 < go (2 ^ 250) (3 ^ 250) m (a t) c → ∀ i ≤ m * 250, 0 ≤ b (t + i) := by
+    intro m; induction m with
+    | zero => intro t c hc hp i hi; simp [go, show i = 0 by omega] at hp ⊢; omega
+    | succ m ih =>
+      intro t c hc hp i hi; cases c with
+      | zero => simp [go] at hp
+      | succ c =>
+        rw [go] at hp
+        obtain ⟨hA, hB, h1⟩ := hs 250 t (a t / 2 ^ 250) (a t % 2 ^ 250) (c + 1) (Nat.div_add_mod _ _).symm hc
+          (Nat.pos_of_ne_zero fun h => by rw [h] at hp; cases m <;> simp [go] at hp)
+        rw [← hA] at hp
+        exact if h : i ≤ 250 then h1 i h else by
+          simpa [show t + 250 + (i - 250) = t + i by omega] using ih (t + 250) _ hB hp (i - 250) (by omega)
+  simpa using hg 400 0 1 (by omega) (by rw [h0]; decide +kernel) n (by omega)
 
-/-- One step of the Antihydra counter, with the counter kept as a natural number;
-`none` signals that the counter would go negative. -/
-def step (s : ℕ × ℕ) : Option (ℕ × ℕ) :=
-  if s.1 % 2 = 0 then some (3 * s.1 / 2, s.2 + 2)
-  else if s.2 = 0 then none else some (3 * s.1 / 2, s.2 - 1)
-
-/-- `run j` performs `2 ^ j` steps (binary splitting keeps the recursion shallow). -/
-def run : ℕ → ℕ × ℕ → Option (ℕ × ℕ)
-  | 0, s => step s
-  | j + 1, s => match run j s with
-    | none => none
-    | some t => run j t
-
-theorem run_spec (a : ℕ → ℕ) (b : ℕ → ℤ) (ha : ∀ n, a (n + 1) = (3 * a n) / 2)
-    (hb : ∀ n, b (n + 1) = if a n % 2 = 0 then b n + 2 else b n - 1) :
-    ∀ j k s, 0 ≤ b k → run j (a k, (b k).toNat) = some s →
-      (∀ i ≤ 2 ^ j, 0 ≤ b (k + i)) ∧ s = (a (k + 2 ^ j), (b (k + 2 ^ j)).toNat) := by
-  intro j
-  induction j with
-  | zero =>
-    intro k s hk h
-    simp only [run, step] at h
-    simp only [pow_zero]
-    by_cases hpar : a k % 2 = 0
-    · rw [if_pos hpar] at h
-      have hb1 : b (k + 1) = b k + 2 := by rw [hb, if_pos hpar]
-      obtain rfl := Option.some.inj h
-      refine ⟨?_, ?_⟩
-      · intro i hi
-        rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hi with rfl | rfl
-        · simpa using hk
-        · rw [hb1]
-          omega
-      · rw [ha, hb1]
-        ext
-        · rfl
-        · simp only
-          omega
-    · rw [if_neg hpar] at h
-      have hb1 : b (k + 1) = b k - 1 := by rw [hb, if_neg hpar]
-      by_cases h0 : (b k).toNat = 0
-      · rw [if_pos h0] at h
-        exact absurd h (by simp)
-      · rw [if_neg h0] at h
-        obtain rfl := Option.some.inj h
-        refine ⟨?_, ?_⟩
-        · intro i hi
-          rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hi with rfl | rfl
-          · simpa using hk
-          · rw [hb1]
-            omega
-        · rw [ha, hb1]
-          ext
-          · rfl
-          · simp only
-            omega
-  | succ j ih =>
-    intro k s hk h
-    simp only [run] at h
-    cases hr : run j (a k, (b k).toNat) with
-    | none =>
-      rw [hr] at h
-      exact absurd h (by simp)
-    | some t =>
-      rw [hr] at h
-      obtain ⟨h1, rfl⟩ := ih k t hk hr
-      have hk' : 0 ≤ b (k + 2 ^ j) := h1 _ le_rfl
-      obtain ⟨h2, rfl⟩ := ih (k + 2 ^ j) s hk' h
-      have e : k + 2 ^ j + 2 ^ j = k + 2 ^ (j + 1) := by rw [pow_succ]; ring
-      refine ⟨?_, by rw [e]⟩
-      intro i hi
-      by_cases hij : i ≤ 2 ^ j
-      · exact h1 i hij
-      · have := h2 (i - 2 ^ j) (by rw [pow_succ] at hi; omega)
-        rwa [show k + 2 ^ j + (i - 2 ^ j) = k + i by omega] at this
-
-theorem run_ok : (run 17 (8, 0)).isSome = true := by decide +kernel
-
-theorem antihydra_h1 : ∀ (a : ℕ → ℕ) (b : ℕ → ℤ), a 0 = 8 → (∀ n, a (n + 1) = (3 * a n) / 2) →
-    b 0 = 0 → (∀ n, b (n + 1) = if a n % 2 = 0 then b n + 2 else b n - 1) →
-    ∀ n, n ≤ 100000 → b n ≥ 0 := by
-  intro a b ha0 ha hb0 hb n hn
-  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp run_ok
-  have h0 : (a 0, (b 0).toNat) = (8, 0) := by rw [ha0, hb0]; rfl
-  have := (run_spec a b ha hb 17 0 s (by rw [hb0]) (by rw [h0]; exact hs)).1 n
-    (by norm_num; omega)
-  simpa using this
-
-end P8Antihydra
-
-theorem OMA.solution : OMA.R_BeaverMathOlympiad_beaver_math_olympiad_problem_2_antihydra_R1.H1 :=
-  P8Antihydra.antihydra_h1

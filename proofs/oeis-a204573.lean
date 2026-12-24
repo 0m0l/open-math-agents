@@ -1,210 +1,196 @@
 import OMAStatements.S_oeis_a204573
-import Mathlib
-
--- Problem: OEIS A204573, squares of the form floor(x^2/6) and the recurrence with 99.
--- Upstream: statements/oeis-a204573.lean (declaration OMA.S_oeis_a204573.main)
--- Credit: @marcusbuffett
+import Mathlib.Data.Nat.Nth
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum
+import Mathlib.RingTheory.PowerSeries.Basic
 
 /-!
-Proof outline. floor(x^2/6) = y^2 means x^2 - 6y^2 is in 0..5, and mod 3 leaves 0, 1, 3, 4.
-With (p, q) the solutions of p^2 - 6q^2 = 1 generated from (1, 0) by (5p + 12q, 2p + 5q), the
-admissible x in increasing order are 0 and then p, 2p, 3p + 6q for each (p, q); the matching y are
-q, 2q, p + 3q. Completeness is a descent (x, y) to (5x - 12y, 5y - 2x), valid once y >= 5.
-Each of the three subsequences follows (x, y) to (5x + 12y, 2x + 5y), which gives the recurrence.
+# Barker's base-six square-truncation conjecture
+
+Source: https://oeis.org/A204573, Colin Barker, September 20, 2014.
+Jianing Song’s November 2026 formulas in A204519 identify the square roots
+of the outputs. We verify the three Pell orbits from the defining predicate,
+including completeness and their ordering, then square their second coordinates.
+
+Scan integers x in increasing order beginning with 0. When floor(x²/6) is a
+square, output that square. Distinct x can yield the same output. This gives
+the OEIS multiplicities and its one-based offset, with three initial zeros.
+The value assigned at index zero pads the ordinary generating function.
 -/
-namespace A204573Proof
-open OMA.S_oeis_a204573 PowerSeries
 
-def pq : ℕ → ℕ × ℕ
-  | 0 => (1, 0)
-  | m+1 => (5 * (pq m).1 + 12 * (pq m).2, 2 * (pq m).1 + 5 * (pq m).2)
+namespace A204573
+open PowerSeries
 
-def pp (m : ℕ) : ℕ := (pq m).1
-def qq (m : ℕ) : ℕ := (pq m).2
+open OMA.S_oeis_a204573
 
-lemma pp_succ (m : ℕ) : pp (m+1) = 5 * pp m + 12 * qq m := rfl
-lemma qq_succ (m : ℕ) : qq (m+1) = 2 * pp m + 5 * qq m := rfl
-lemma pp_zero : pp 0 = 1 := rfl
-lemma qq_zero : qq 0 = 0 := rfl
+private def advance (p : ℕ × ℕ) : ℕ × ℕ :=
+  (5*p.1+12*p.2, 2*p.1+5*p.2)
 
-lemma pell (m : ℕ) : ((pp m : ℕ) : ℤ)^2 = 6 * ((qq m : ℕ) : ℤ)^2 + 1 := by
-  induction m with
-  | zero => simp [pp_zero, qq_zero]
-  | succ m ih => rw [pp_succ, qq_succ]; push_cast; linear_combination ih
+private def point : ℕ → ℕ × ℕ
+  | 0 => (1,0)
+  | 1 => (2,0)
+  | 2 => (3,1)
+  | n+3 => advance (point n)
 
-lemma pp_pos (m : ℕ) : 1 ≤ pp m := by
-  induction m with
-  | zero => simp [pp_zero]
-  | succ m ih => rw [pp_succ]; omega
+private def good (x y : ℕ) : Prop := 6*y^2 ≤ x^2 ∧ x^2 ≤ 6*y^2+5
+private instance (x y : ℕ) : Decidable (good x y) := inferInstanceAs (Decidable (6*y^2 ≤ x^2 ∧ x^2 ≤ 6*y^2+5))
 
-def f (n : ℕ) : ℕ :=
-  if n = 0 then 0 else
-    if (n-1) % 3 = 0 then pp ((n-1)/3) else
-    if (n-1) % 3 = 1 then 2 * pp ((n-1)/3) else 3 * pp ((n-1)/3) + 6 * qq ((n-1)/3)
+private theorem valid (n : ℕ) : good (point n).1 (point n).2 := by
+  match n with
+  | 0 | 1 | 2 => decide
+  | n+3 =>
+    rcases valid n with ⟨lo,hi⟩
+    simp only [point, advance, good]
+    constructor <;> nlinarith only [lo,hi]
 
-def g (n : ℕ) : ℕ :=
-  if n = 0 then 0 else
-    if (n-1) % 3 = 0 then qq ((n-1)/3) else
-    if (n-1) % 3 = 1 then 2 * qq ((n-1)/3) else pp ((n-1)/3) + 3 * qq ((n-1)/3)
+private theorem ordered (n : ℕ) :
+    (point n).1 < (point (n+1)).1 ∧ (point n).2 ≤ (point (n+1)).2 := by
+  match n with
+  | 0 | 1 | 2 => decide
+  | n+3 =>
+    obtain ⟨hx,hy⟩ := ordered n
+    change (advance (point n)).1 < (advance (point (n+1))).1 ∧
+      (advance (point n)).2 ≤ (advance (point (n+1))).2
+    simp only [advance]
+    constructor <;> omega
 
-lemma fg_shift (k : ℕ) (hk : 1 ≤ k) :
-    f (k+3) = 5 * f k + 12 * g k ∧ g (k+3) = 2 * f k + 5 * g k := by
-  have h1 : (k + 3 - 1) % 3 = (k-1) % 3 := by omega
-  have h2 : (k + 3 - 1) / 3 = (k-1)/3 + 1 := by omega
-  have h0 : k ≠ 0 := by omega
-  simp only [f, g, h0, show k + 3 ≠ 0 by omega, if_false, h1, h2, pp_succ, qq_succ]
-  split_ifs <;> constructor <;> ring
+private theorem small : ∀ x : Fin 12, ∀ y : Fin 5, good x y →
+    x.val = 0 ∨ ∃ i : Fin 6, point i.val = (x.val,y.val) := by decide
 
-lemma fg_sq (n : ℕ) : ∃ r, r < 6 ∧ (f n)^2 = 6 * (g n)^2 + r := by
-  by_cases h0 : n = 0
-  · exact ⟨0, by norm_num, by simp [f, g, h0]⟩
-  have hp := pell ((n-1)/3)
-  simp only [f, g, h0, if_false]
-  split_ifs
-  · refine ⟨1, by norm_num, ?_⟩; zify; linear_combination hp
-  · refine ⟨4, by norm_num, ?_⟩; zify; linear_combination 4 * hp
-  · refine ⟨3, by norm_num, ?_⟩; zify; linear_combination 3 * hp
+private theorem exhaust (x y : ℕ) (hg : good x y) :
+    x=0 ∨ ∃ i, point i = (x,y) := by
+  induction x using Nat.strong_induction_on generalizing y with
+  | h x ih =>
+    rcases hg with ⟨lo,hi⟩
+    by_cases hy : y < 5
+    · have hx : x < 12 := by
+        by_contra! hx
+        nlinarith only [Nat.mul_self_le_mul_self (show y ≤ 4 by omega),
+          Nat.mul_self_le_mul_self hx, hi]
+      rcases small ⟨x,hx⟩ ⟨y,hy⟩ ⟨lo,hi⟩ with h | ⟨i,he⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨i,he⟩
+    · have h₁ : 12*y ≤ 5*x := by
+        apply le_of_pow_le_pow_left₀ (n := 2) (by decide) (Nat.zero_le _)
+        nlinarith only [lo,Nat.zero_le (y^2)]
+      have h₂ : 2*x ≤ 5*y := by
+        apply le_of_pow_le_pow_left₀ (n := 2) (by decide) (Nat.zero_le _)
+        nlinarith only [Nat.mul_self_le_mul_self (show 5 ≤ y by omega), hi]
+      have h₃ : 4*x < 12*y := by
+        by_contra! h
+        nlinarith [Nat.mul_self_le_mul_self h, Nat.mul_self_le_mul_self (show 5 ≤ y by omega)]
+      let u := 5*x-12*y
+      let v := 5*y-2*x
+      have hu : u+12*y = 5*x := Nat.sub_add_cancel h₁
+      have hv : v+2*x = 5*y := Nat.sub_add_cancel h₂
+      let u := 5*x-12*y
+      let v := 5*y-2*x
+      have hu : u+12*y = 5*x := by dsimp [u]; omega
+      have hv : v+2*x = 5*y := by dsimp [v]; omega
+      have inv : advance (u,v) = (x,y) := by
+        simp only [advance, Prod.mk.injEq]
+        omega
+      have guv : good u v := by
+        have h : good (advance (u,v)).1 (advance (u,v)).2 := by rw [inv]; exact ⟨lo,hi⟩
+        obtain ⟨h₁,h₂⟩ := h
+        simp only [advance] at h₁ h₂
+        constructor <;> nlinarith only [h₁,h₂]
+      rcases ih u (by omega) v guv with hz | ⟨i,he⟩
+      · have hv₀ : v = 0 := by
+          obtain ⟨h,_⟩ := guv
+          rw [hz] at h
+          nlinarith
+        simp [advance,hz,hv₀] at inv
+        omega
+      · right
+        exact ⟨i+3, by rw [point,he,inv]⟩
 
-lemma f_div (n : ℕ) : (f n)^2 / 6 = (g n)^2 := by
-  obtain ⟨r, hr, h⟩ := fg_sq n
-  rw [h]; omega
+private def roots : ℕ → ℕ
+  | 0 => 0
+  | n+1 => (point n).1
 
-lemma f_strictMono : StrictMono f := by
+private theorem roots_increasing : StrictMono roots := by
   apply strictMono_nat_of_lt_succ
   intro n
-  by_cases h0 : n = 0
-  · subst h0; simp [f, pp_zero]
-  have hp := pp_pos ((n-1)/3)
-  have hp' := pp_pos ((n-1)/3 + 1)
-  have hn : n + 1 - 1 = n := by omega
-  simp only [f, h0, show n + 1 ≠ 0 by omega, if_false, hn]
-  have : n % 3 = ((n-1) % 3 + 1) % 3 := by omega
-  rcases (show (n-1) % 3 = 0 ∨ (n-1) % 3 = 1 ∨ (n-1) % 3 = 2 by omega) with h | h | h
-  · have e1 : n % 3 = 1 := by omega
-    have e2 : n / 3 = (n-1)/3 := by omega
-    simp only [h, e1, e2, if_true, if_false]
-    norm_num; omega
-  · have e1 : n % 3 = 2 := by omega
-    have e2 : n / 3 = (n-1)/3 := by omega
-    simp only [h, e1, e2, if_true, if_false, show (1:ℕ) ≠ 0 by omega, show (2:ℕ) ≠ 0 by omega,
-      show (2:ℕ) ≠ 1 by omega]
-    norm_num; omega
-  · have e1 : n % 3 = 0 := by omega
-    have e2 : n / 3 = (n-1)/3 + 1 := by omega
-    simp only [h, e1, e2, if_true, if_false, show (2:ℕ) ≠ 0 by omega, show (2:ℕ) ≠ 1 by omega,
-      pp_succ]; omega
+  cases n with
+  | zero => decide
+  | succ n => exact (ordered n).1
 
-lemma descent : ∀ x y : ℕ, 6 * y^2 ≤ x^2 → x^2 < 6 * y^2 + 6 → ∃ n, f n = x ∧ g n = y := by
-  intro x
-  induction x using Nat.strong_induction_on with
-  | _ x ih =>
-  intro y hlo hhi
-  by_cases hy : y ≤ 4
-  · have hx : x ≤ 10 := by nlinarith
-    interval_cases y <;> interval_cases x <;> simp_all
-    all_goals first
-      | exact ⟨0, by decide, by decide⟩
-      | exact ⟨1, by decide, by decide⟩
-      | exact ⟨2, by decide, by decide⟩
-      | exact ⟨3, by decide, by decide⟩
-      | exact ⟨4, by decide, by decide⟩
-      | exact ⟨5, by decide, by decide⟩
-  · push_neg at hy
-    have hA : 12 * y ≤ 5 * x := by nlinarith
-    have hB : 2 * x ≤ 5 * y := by nlinarith
-    have hC : x < 3 * y := by nlinarith
-    have hlt : 5 * x - 12 * y < x := by omega
-    have key : ((5 * x - 12 * y : ℕ) : ℤ)^2 - 6 * ((5 * y - 2 * x : ℕ) : ℤ)^2 =
-        (x : ℤ)^2 - 6 * (y : ℤ)^2 := by
-      push_cast [Nat.cast_sub hA, Nat.cast_sub hB]; ring
-    have hlo' : 6 * (5 * y - 2 * x)^2 ≤ (5 * x - 12 * y)^2 := by
-      have : (6 * (y:ℤ)^2) ≤ (x:ℤ)^2 := by exact_mod_cast hlo
-      zify; linarith
-    have hhi' : (5 * x - 12 * y)^2 < 6 * (5 * y - 2 * x)^2 + 6 := by
-      have : ((x:ℤ)^2) < 6 * (y:ℤ)^2 + 6 := by exact_mod_cast hhi
-      zify; linarith
-    obtain ⟨n, hfn, hgn⟩ := ih _ hlt _ hlo' hhi'
-    have hn : 1 ≤ n := by
-      by_contra h0
-      have : n = 0 := by omega
-      subst this
-      simp [f, g] at hfn hgn
+private theorem roots_range : Set.range roots = {x | IsSquare (x^2/6)} := by
+  ext x
+  constructor
+  · rintro ⟨i,rfl⟩
+    cases i with
+    | zero => exact ⟨0,rfl⟩
+    | succ i =>
+      obtain ⟨lo,hi⟩ := valid i
+      refine ⟨(point i).2,?_⟩
+      change (point i).1^2/6=(point i).2*(point i).2
+      rw [← pow_two]
       omega
-    obtain ⟨e1, e2⟩ := fg_shift n hn
-    refine ⟨n + 3, ?_, ?_⟩
-    · rw [e1, hfn, hgn]; omega
-    · rw [e2, hfn, hgn]; omega
+  · rintro ⟨y,hy⟩
+    rw [← pow_two] at hy
+    have lo : 6*y^2 ≤ x^2 := by omega
+    have hi : x^2 ≤ 6*y^2+5 := by omega
+    rcases exhaust x y ⟨lo,hi⟩ with hz | ⟨i,he⟩
+    · exact ⟨0,by simp [roots,hz]⟩
+    · exact ⟨i+1,by simp [roots,he]⟩
 
-lemma f_mem (n : ℕ) : IsSquare ((f n)^2 / 6) := by
-  rw [f_div]; exact ⟨g n, by ring⟩
+private theorem indexed : Nat.nth (fun x => IsSquare (x^2/6)) = roots := by
+  have hinf : {x : ℕ | IsSquare (x^2/6)}.Infinite :=
+    roots_range ▸ Set.infinite_range_of_injective roots_increasing.injective
+  apply (Nat.nth_strictMono hinf).range_inj roots_increasing |>.mp
+  exact (Nat.range_nth_of_infinite hinf).trans roots_range.symm
 
-lemma nth_eq : Nat.nth (fun x => IsSquare (x^2 / 6)) = f := by
-  have hinf : (setOf fun x => IsSquare (x^2 / 6)).Infinite :=
-    Set.infinite_of_injective_forall_mem f_strictMono.injective f_mem
-  funext n
-  symm
-  apply Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn
-  · intro x hx
-    obtain ⟨y, hy⟩ := hx
-    have hy' : x^2 / 6 = y^2 := by rw [hy]; ring
-    obtain ⟨m, hm, -⟩ := descent x y (by omega) (by omega)
-    exact ⟨m, fun hf => absurd hf hinf, hm⟩
-  · intro m _; exact f_mem m
-  · exact f_strictMono.strictMonoOn _
-  · exact fun hf => absurd hf hinf
+private theorem a_eq (k : ℕ) : a (k+2) = (point k).2^2 := by
+  simp only [a,Nat.succ_ne_zero,↓reduceIte,indexed]
+  change (point k).1^2/6 = (point k).2^2
+  obtain ⟨lo,hi⟩ := valid k
+  omega
 
-lemma a_eq (n : ℕ) (hn : 1 ≤ n) : a n = (g (n-1))^2 := by
-  simp only [a, show n ≠ 0 by omega, if_false, nth_eq, f_div]
+/-- Barker’s recurrence holds for every index strictly greater than ten. -/
+theorem recurrence (n : ℕ) (hn : 10 < n) :
+    (a n : ℤ) = 99*a (n-3)-99*a (n-6)+a (n-9) := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [Nat.add_comm 11 k]
+  rw [show k+11-3=k+8 by omega,show k+11-6=k+5 by omega,show k+11-9=k+2 by omega]
+  rw [show k+11=k+9+2 by omega,show k+8=k+6+2 by omega,show k+5=k+3+2 by omega]
+  simp only [a_eq]
+  change (((advance (advance (advance (point k)))).2^2:ℕ):ℤ) =
+    99*((((advance (advance (point k))).2^2:ℕ):ℤ)) -
+    99*((((advance (point k)).2^2:ℕ):ℤ)) + (((point k).2^2:ℕ):ℤ)
+  simp only [advance,Nat.cast_pow,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat]
+  ring
 
-end A204573Proof
-
-namespace A204573Proof
-open OMA.S_oeis_a204573 PowerSeries
-
-lemma rec_main (n : ℕ) (hn : 10 < n) :
-    (a n : ℤ) = 99 * a (n-3) - 99 * a (n-6) + a (n-9) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 11 := ⟨n - 11, by omega⟩
-  rw [a_eq _ (by omega), a_eq _ (by omega), a_eq _ (by omega), a_eq _ (by omega)]
-  have e0 := fg_shift (k+1) (by omega)
-  have e1 := fg_shift (k+4) (by omega)
-  have e2 := fg_shift (k+7) (by omega)
-  rw [show k + 11 - 1 = k + 7 + 3 by omega, show k + 11 - 3 - 1 = k + 4 + 3 by omega,
-    show k + 11 - 6 - 1 = k + 1 + 3 by omega, show k + 11 - 9 - 1 = k + 1 by omega]
-  rw [e2.2, e1.1, e1.2, e0.1, e0.2]
-  push_cast; ring
-
-lemma a_zero : a 0 = 0 := by simp [a]
-
-lemma a_small : a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 1 ∧ a 5 = 4 ∧ a 6 = 16 ∧ a 7 = 121 ∧
-    a 8 = 400 ∧ a 9 = 1600 ∧ a 10 = 11881 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_eq _ (by norm_num)] <;> decide
-
-lemma gf_main : (1 - 99*X^3 + 99*X^6 - X^9) * PowerSeries.mk (fun n => (a n : ℤ)) =
-      (X^4 * (X^6 + 16*X^5 + 4*X^4 + 22*X^3 + 16*X^2 + 4*X + 1) : PowerSeries ℤ) := by
-  have hL : (1 - 99*X^3 + 99*X^6 - X^9) * PowerSeries.mk (fun n => (a n : ℤ)) =
-      PowerSeries.mk (fun n => (a n : ℤ)) - C (99:ℤ) * (X^3 * PowerSeries.mk (fun n => (a n : ℤ)))
-        + C (99:ℤ) * (X^6 * PowerSeries.mk (fun n => (a n : ℤ)))
-        - X^9 * PowerSeries.mk (fun n => (a n : ℤ)) := by
-    simp only [map_ofNat]; ring
-  have hR : (X^4 * (X^6 + 16*X^5 + 4*X^4 + 22*X^3 + 16*X^2 + 4*X + 1) : PowerSeries ℤ) =
-      X^10 + C (16:ℤ) * X^9 + C (4:ℤ) * X^8 + C (22:ℤ) * X^7 + C (16:ℤ) * X^6 + C (4:ℤ) * X^5
-        + X^4 := by
-    simp only [map_ofNat]; ring
-  rw [hL, hR]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow,
-    coeff_C_mul_X_pow]
-  by_cases hn : 10 < n
-  · have := rec_main n hn
-    rw [if_pos (by omega), if_pos (by omega), if_pos (by omega)]
-    rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+/-- The empirical ordinary generating function with its denominator cleared. -/
+theorem generating_function :
+    (1-99*X^3+99*X^6-X^9)*PowerSeries.mk (fun n => (a n : ℤ)) =
+      (X^4*(X^6+16*X^5+4*X^4+22*X^3+16*X^2+4*X+1) : PowerSeries ℤ) := by
+  let F : PowerSeries ℤ := PowerSeries.mk fun n => (a n : ℤ)
+  let P : PowerSeries ℤ := X^10 + C 16*X^9 + C 4*X^8 + C 22*X^7 + C 16*X^6 + C 4*X^5 + X^4
+  have h : F-C 99*(X^3*F)+C 99*(X^6*F)-X^9*F=P := by
+    ext n
+    by_cases hn : n ≤ 10
+    · interval_cases n <;> simp only [map_sub,map_add,coeff_C_mul,coeff_X_pow_mul',
+        P,coeff_X_pow,F,coeff_mk] <;> norm_num [a,indexed,roots,point,advance]
+    obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le (show 11 ≤ n by omega)
+    rw [Nat.add_comm] at hk; subst n
+    have shift (i j : ℕ) (he : k+11=j+i) : coeff (k+11) (X^i*F) = coeff j F :=
+      he ▸ coeff_X_pow_mul F i j
+    simp only [map_sub,map_add,coeff_C_mul,shift 3 (k+8) rfl,shift 6 (k+5) rfl,
+      shift 9 (k+2) rfl,F,coeff_mk,P,coeff_X_pow]
+    simp (disch := omega) only [if_neg,add_zero,mul_zero]
+    have hr := recurrence (k+11) (by omega)
+    rw [show k+11-3=k+8 by omega,show k+11-6=k+5 by omega,show k+11-9=k+2 by omega] at hr
     linarith
-  · push_neg at hn
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := a_small
-    interval_cases n <;> simp [a_zero, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10]
+  change (1-99*X^3+99*X^6-X^9)*F=_
+  simp only [P,map_ofNat] at h
+  linear_combination h
 
-end A204573Proof
+end A204573
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a204573.main :=
-  ⟨A204573Proof.rec_main, A204573Proof.gf_main⟩
+  ⟨A204573.recurrence,A204573.generating_function⟩

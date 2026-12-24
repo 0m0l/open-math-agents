@@ -60,25 +60,6 @@ theorem not_form : ¬ IsForm 320000 := by
     subst hr'
     omega
 
-/-! Controls: 12 and 16 are the entry's first terms (q = 5, j = 0 and q = 3, j = 2). -/
-
-theorem term_12 : IsTerm 12 := by
-  intro p hp hpq
-  by_cases h5 : p = 5
-  · subst h5
-    norm_num at hpq
-  · have hp5 : p % 5 ≠ 0 := fun h0 =>
-      h5 ((Nat.prime_dvd_prime_iff_eq (by norm_num) hp).mp (Nat.dvd_of_mod_eq_zero h0)).symm
-    have hpow : p ^ 12 % 5 = 1 := by
-      rw [Nat.pow_mod]
-      have := Nat.mod_lt p (show 5 > 0 by norm_num)
-      interval_cases h : p % 5 <;> simp_all
-    have hdvd : 5 ∣ p ^ 12 + 2 * 12 := by omega
-    exact Nat.not_prime_of_dvd_of_lt hdvd (by norm_num) (by omega) hpq
-
-theorem form_12 : IsForm 12 :=
-  ⟨5, by norm_num, by norm_num, 0, by norm_num, by norm_num⟩
-
 theorem disproof : ¬ (∀ k : ℕ, 1 ≤ k → IsTerm k → IsForm k) :=
   fun h => not_form (h 320000 (by norm_num) term_320000)
 

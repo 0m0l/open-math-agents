@@ -66,6 +66,7 @@ theorem hpull (v : Fin 6) (X : ℕ) :
 end P1A269675
 
 open OMA.S_oeis_a269675 P1A269675 in
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269675.main := by
   obtain ⟨V, hVd⟩ : ∃ V : ℕ → Option ℕ → Fin 6 → ℕ, ∀ m p v, V m p v =
       ∑ t : Fin m → Fin 6,
@@ -85,9 +86,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269675.main := by
     · have hvu : (v : ℕ) = (u : ℕ) := congrArg Fin.val h
       rw [if_pos h, hVd]
       cases hc : compat p (v : ℕ)
-      · rw [if_neg (show ¬ (false = true) by decide)]
+      · rw [if_neg (Bool.false_ne_true)]
         refine Finset.sum_eq_zero (fun t _ => ?_)
-        rw [ok_cc, if_pos hvu, hc, Bool.false_and, if_neg (show ¬ (false = true) by decide)]
+        rw [ok_cc, if_pos hvu, hc, Bool.false_and, if_neg (Bool.false_ne_true)]
       · rw [if_pos rfl]
         refine Finset.sum_congr rfl (fun t _ => ?_)
         rw [ok_cc, if_pos hvu, hc, Bool.true_and]
@@ -212,7 +213,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269675.main := by
     omega
   refine ⟨?_, ?_⟩
   · obtain ⟨b, hb⟩ : ∃ b : ℕ → ℚ, ∀ n, b n = (a (n + 1) : ℚ) := ⟨_, fun _ => rfl⟩
-    have hmk : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) = PowerSeries.mk b := by
+    have hmk : mk (fun n => (a (n + 1) : ℚ)) = mk b := by
       congr 1
       funext n
       exact (hb n).symm
@@ -237,31 +238,31 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269675.main := by
       have h' : (F (k + 3) : ℚ) + 13 * F (k + 1) + 35 * F k = 9 * F (k + 2) := by
         exact_mod_cast hrecF k
       linarith
-    have gfb : PowerSeries.mk b *
-        ((1 - 5 * PowerSeries.X) * (1 - 4 * PowerSeries.X - 7 * PowerSeries.X ^ 2)) =
-        6 * (1 - 3 * PowerSeries.X - 6 * PowerSeries.X ^ 2) := by
-      have e : PowerSeries.mk b *
-          ((1 - 5 * PowerSeries.X) * (1 - 4 * PowerSeries.X - 7 * PowerSeries.X ^ 2)) =
-          PowerSeries.mk b
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9 * (PowerSeries.mk b * PowerSeries.X ^ 1)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 13 * (PowerSeries.mk b * PowerSeries.X ^ 2)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 35 * (PowerSeries.mk b * PowerSeries.X ^ 3) := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 9,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 13,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 35]
+    have gfb : mk b *
+        ((1 - 5 * X) * (1 - 4 * X - 7 * X ^ 2)) =
+        6 * (1 - 3 * X - 6 * X ^ 2) := by
+      have e : mk b *
+          ((1 - 5 * X) * (1 - 4 * X - 7 * X ^ 2)) =
+          mk b
+            - (C : ℚ →+* PowerSeries ℚ) 9 * (mk b * X ^ 1)
+            + (C : ℚ →+* PowerSeries ℚ) 13 * (mk b * X ^ 2)
+            + (C : ℚ →+* PowerSeries ℚ) 35 * (mk b * X ^ 3) := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 9,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 13,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 35]
         ring
-      have e2 : (6 * (1 - 3 * PowerSeries.X - 6 * PowerSeries.X ^ 2) : PowerSeries ℚ) =
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 * PowerSeries.X ^ 0
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 18 * PowerSeries.X ^ 1
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 36 * PowerSeries.X ^ 2 := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 18,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 36]
+      have e2 : (6 * (1 - 3 * X - 6 * X ^ 2) : PowerSeries ℚ) =
+          (C : ℚ →+* PowerSeries ℚ) 6 * X ^ 0
+            - (C : ℚ →+* PowerSeries ℚ) 18 * X ^ 1
+            - (C : ℚ →+* PowerSeries ℚ) 36 * X ^ 2 := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 6,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 18,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 36]
         ring
       rw [e, e2]
       ext m
-      simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-        PowerSeries.coeff_mk, PowerSeries.coeff_C]
+      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+        coeff_mk, coeff_C]
       rcases Nat.lt_or_ge m 3 with hm | hm
       · interval_cases m
         · norm_num [hb0]
@@ -270,14 +271,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269675.main := by
       · simp (disch := omega) only [if_pos, if_neg]
         linarith [hr3 m hm]
     rw [hmk]
-    calc PowerSeries.X * PowerSeries.mk b *
-          ((1 - 5 * PowerSeries.X) * (1 - 4 * PowerSeries.X - 7 * PowerSeries.X ^ 2))
-        = PowerSeries.X * (PowerSeries.mk b *
-          ((1 - 5 * PowerSeries.X) * (1 - 4 * PowerSeries.X - 7 * PowerSeries.X ^ 2))) := by
+    calc X * mk b *
+          ((1 - 5 * X) * (1 - 4 * X - 7 * X ^ 2))
+        = X * (mk b *
+          ((1 - 5 * X) * (1 - 4 * X - 7 * X ^ 2))) := by
           ring
-      _ = PowerSeries.X * (6 * (1 - 3 * PowerSeries.X - 6 * PowerSeries.X ^ 2)) := by
+      _ = X * (6 * (1 - 3 * X - 6 * X ^ 2)) := by
           rw [gfb]
-      _ = 6 * PowerSeries.X * (1 - 3 * PowerSeries.X - 6 * PowerSeries.X ^ 2) := by
+      _ = 6 * X * (1 - 3 * X - 6 * X ^ 2) := by
           ring
   · have hsq : Real.sqrt 11 ^ 2 = 11 := Real.sq_sqrt (by norm_num)
     obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, ∀ x, c x = (-924 * 5 ^ x + (660 - 195 * Real.sqrt 11) * (2 - Real.sqrt 11) ^ x +

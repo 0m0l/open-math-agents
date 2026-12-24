@@ -1,6 +1,10 @@
 import OMAStatements.S_oeis_a351743
 import Mathlib
 
+/- David James Sycamore's sequence and Rémy Sigrist's period laws, OEIS A351743.
+The first Lean proof, PR #44761, supplies the affine phase argument used below.
+Here both the initial condition and the affine coefficients are computed from
+the recurrence: the slope is the difference between the first two cycles. -/
 namespace OMA.A351743Proof
 
 open OMA.S_oeis_a351743
@@ -25,65 +29,35 @@ private theorem state_succ {n : ℕ} (hn : 1 ≤ n) : state (n + 1) = step (stat
   | zero => omega
   | succ k => rfl
 
-/-- The first states, to the beginning of the 42-step cycle. Each adjacent
-pair below is checked against the defining divisor condition. -/
-private def startingStates : List (ℕ × ℕ) := [
-    (0, 0), (1, 1), (2, 1), (4, 2), (5, 1), (10, 5), (12, 2),
-    (15, 3), (20, 5), (24, 4), (27, 3), (28, 1), (56, 28), (57, 1),
-    (114, 57), (116, 2), (145, 29), (150, 5), (156, 6), (169, 13), (170, 1),
-    (340, 170), (341, 1), (682, 341), (684, 2), (855, 171), (860, 5), (1032, 172),
-    (1035, 3), (1150, 115), (1152, 2), (1161, 9), (1204, 43), (1232, 28), (1243, 11),
-    (1356, 113), (1368, 12), (1387, 19), (1460, 73), (1480, 20), (1517, 37), (1558, 41),
-    (1596, 38), (1617, 21), (1628, 11), (1776, 148), (1779, 3), (2372, 593), (2376, 4),
-    (2673, 297), (2674, 1), (5348, 2674), (5349, 1), (10698, 5349), (10700, 2), (13375, 2675),
-    (13376, 1), (26752, 13376), (26753, 1), (53506, 26753), (53508, 2), (66885, 13377), (66890, 5),
-    (80268, 13378), (80271, 3), (81262, 991), (81344, 82), (81375, 31), (84000, 2625), (84032, 32),
-    (85345, 1313), (85350, 5), (88764, 3414), (88777, 13), (95606, 6829), (95620, 14), (99035, 3415),
-    (99064, 29), (102480, 3416), (102495, 15), (109328, 6833), (109344, 16), (112761, 3417), (112772, 11),
-    (113704, 932), (113765, 61), (115630, 1865), (115692, 62), (116625, 933), (116750, 125), (117684, 934),
-    (117747, 63), (117836, 89), (119160, 1324), (119205, 45), (120088, 883), (120224, 136), (120237, 13),
-    (129486, 9249), (129500, 14), (134125, 4625), (134154, 29), (138780, 4626), (138785, 5), (166542, 27757),
-    (166548, 6), (180427, 13879), (180440, 13), (194320, 13880), (194327, 7), (222088, 27761), (222096, 8),
-    (235977, 13881), (235994, 17), (249876, 13882), (249885, 9), (252970, 3085), (253052, 82), (254595, 1543),
-    (254760, 165), (256304, 1544), (256387, 83), (259476, 3089), (259560, 84), (260075, 515), (260176, 101),
-    (262752, 2576), (262803, 51), (267956, 5153), (268008, 52), (270585, 2577), (270620, 35), (278352, 7732),
-    (278361, 9), (309290, 30929), (309300, 10), (312393, 3093), (312494, 101), (315588, 3094), (315591, 3)]
+/-- In the finite seed calculation, seven copies of the preceding increment
+carry every prime power to be removed from the sum. -/
+private def nextSample (p : ℕ × ℕ) : ℕ × ℕ :=
+  let w := p.1 / p.1.gcd (p.2 ^ 7)
+  (p.1 + w, w)
 
-private def initial (n : ℕ) : ℕ × ℕ := startingStates[n]?.getD (0, 0)
+private def sample : ℕ → ℕ × ℕ
+  | 0 => (1, 1)
+  | j + 1 => nextSample (sample j)
 
-private theorem initial_certificates : ∀ j : Fin 138,
-    let p := initial (j.val + 1)
-    let q := initial (j.val + 2)
-    let c := p.1 / q.2
-    0 < c ∧ 0 < q.2 ∧ q.2.Coprime p.2 ∧ c ∣ p.2 ^ 7 ∧ p.1 = c * q.2 ∧
-    q.1 = p.1 + q.2 := by
-  set_option maxRecDepth 8192 in decide
-
-private theorem initial_states (n : ℕ) (hp : 1 ≤ n) (hn : n ≤ 139) : state n = initial n := by
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    by_cases hz : n = 0
-    · subst n
-      decide
-    · have hp' : 1 ≤ n := by omega
-      rw [state_succ hp', ih hp' (by omega)]
-      obtain ⟨h0, h1, h2, h3, h4, h5⟩ := initial_certificates ⟨n - 1, by omega⟩
-      have a0 : n - 1 + 1 = n := by omega
-      have a1 : n - 1 + 2 = n + 1 := by omega
-      simp only [a0, a1] at h0 h1 h2 h3 h4 h5
-      have hd := divisor_certificate h0 h1 h2 h3
-      rw [← h4] at hd
-      change ((initial n).1 + greatestCoprimeDivisor (initial n).1 (initial n).2,
-        greatestCoprimeDivisor (initial n).1 (initial n).2) = initial (n + 1)
-      rw [hd, ← h5]
-
-private theorem initialValues :
-    a 1 = 1 ∧ a 2 = 1 ∧ a 3 = 2 ∧ a 4 = 1 ∧ a 5 = 5 ∧
-    a 6 = 2 ∧ a 7 = 3 ∧ a 8 = 5 ∧ a 9 = 4 ∧ a 10 = 3 := by
-  have h (n : ℕ) (hn : 1 ≤ n) (hm : n ≤ 139) : a n = (initial n).2 :=
-    congrArg Prod.snd (initial_states n hn hm)
-  repeat' constructor <;> rw [h _ (by decide) (by decide)] <;> decide
+private theorem sample_correct (j : ℕ) (hj : j ≤ 138) : state (j+1) = sample j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    have cert : ∀ i : Fin 138, 0 < (nextSample (sample i)).2 ∧
+        (nextSample (sample i)).2.Coprime (sample i).2 := by
+      set_option maxRecDepth 8192 in decide
+    let s := (sample j).1
+    let v := (sample j).2
+    let c := s.gcd (v^7)
+    let w := s / c
+    obtain ⟨hw, hv⟩ : 0 < w ∧ w.Coprime v := cert ⟨j, by omega⟩
+    have hc : 0 < c := Nat.gcd_pos_of_pos_left _ (lt_of_lt_of_le hw (Nat.div_le_self ..))
+    have hcw : c * w = s := Nat.mul_div_cancel' (Nat.gcd_dvd_left ..)
+    have h := divisor_certificate hc hw hv (Nat.gcd_dvd_right s (v^7))
+    rw [hcw] at h
+    rw [state_succ (by omega), ih (by omega)]
+    change (s + greatestCoprimeDivisor s v, greatestCoprimeDivisor s v) = (s + w, w)
+    rw [h]
 
 /-- One row describes two successive increments. At the odd index the sum
 is k times the affine quantity w + d*x, and the increment is p. -/
@@ -94,20 +68,11 @@ private structure Phase where
   d : ℕ
 deriving Inhabited
 
-private def phases : List Phase := [
-    ⟨3, 3, 105197, 383344860⟩, ⟨8, 4, 52599, 191672430⟩,
-    ⟨1, 1, 473392, 1725051870⟩, ⟨1, 1, 946785, 3450103740⟩,
-    ⟨4, 2, 473393, 1725051870⟩, ⟨5, 5, 473394, 1725051870⟩,
-    ⟨1, 1, 2840365, 10350311220⟩, ⟨4, 2, 1420183, 5175155610⟩,
-    ⟨5, 5, 1420184, 5175155610⟩, ⟨3, 3, 2840369, 10350311220⟩,
-    ⟨8, 4, 1420185, 5175155610⟩, ⟨1, 1, 12781666, 46576400490⟩,
-    ⟨1, 1, 25563333, 93152800980⟩, ⟨4, 2, 12781667, 46576400490⟩,
-    ⟨5, 5, 12781668, 46576400490⟩, ⟨1, 1, 76690009, 279458402940⟩,
-    ⟨4, 2, 38345005, 139729201470⟩, ⟨1, 1, 191725026, 698646007350⟩,
-    ⟨1, 1, 383450053, 1397292014700⟩, ⟨4, 2, 191725027, 698646007350⟩,
-    ⟨5, 5, 191725028, 698646007350⟩]
+private def phase (i : ℕ) : Phase :=
+  let p := sample (138 + 2*i)
+  let w := (nextSample p).2
+  ⟨p.1 / w, p.2, w, (sample (181 + 2*i)).2 - w⟩
 
-private def phase (i : ℕ) : Phase := phases[i]?.getD default
 private def rad (p : ℕ) : ℕ := if p = 4 then 2 else p
 private def intercept (i : ℕ) : ℕ := if i = 20 then 1 else 0
 private def factor (i : ℕ) : ℕ := if i = 20 then 3645 else 1
@@ -204,8 +169,8 @@ private theorem odd_index (j : ℕ) :
   induction j with
   | zero =>
     change state 139 = oddState 0 0
-    rw [initial_states 139 (by decide) (by decide)]
-    decide
+    rw [sample_correct 138 (by decide)]
+    set_option maxRecDepth 8192 in decide
   | succ j ih =>
     have h21 : j % 21 < 21 := Nat.mod_lt _ (by decide)
     obtain ⟨h1, h2⟩ := phase_steps ⟨j % 21, h21⟩ (scale (j / 21))
@@ -241,11 +206,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a351743.main := by
   · intro N
     refine ⟨139 + 2 * (21 * N + 2), by omega, ?_⟩
     rw [odd_value, show (21 * N + 2) % 21 = 2 by omega]
-    decide
+    set_option maxRecDepth 8192 in decide
   · intro N
     refine ⟨139 + 2 * (21 * N + 4), by omega, ?_⟩
     rw [odd_value, show (21 * N + 4) % 21 = 4 by omega]
-    decide
+    set_option maxRecDepth 8192 in decide
   · intro n hn
     obtain ⟨j, rfl⟩ : ∃ j, n = 70 + j := ⟨n - 70, by omega⟩
     rw [show 2 * (70 + j + 21) - 1 = 139 + 2 * (j + 21) by omega,

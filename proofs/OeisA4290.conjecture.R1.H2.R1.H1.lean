@@ -45,16 +45,6 @@ lemma digits_sum_zero_one : ∀ (ℓ : ℕ) (c : ℕ → ℕ), (∀ i, c i = 0 �
     rw [hsplit]
     exact digits_add_zero_one (c 0) (hc 0) _ (ih (fun i => c (i + 1)) (fun i => hc (i + 1)))
 
-lemma digits_ten_pow_mul : ∀ (e N : ℕ), (∀ x ∈ Nat.digits 10 N, x = 0 ∨ x = 1) →
-    ∀ x ∈ Nat.digits 10 (10 ^ e * N), x = 0 ∨ x = 1 := by
-  intro e
-  induction e with
-  | zero => intro N hN; simpa using hN
-  | succ e ih =>
-    intro N hN
-    have h := digits_add_zero_one 0 (Or.inl rfl) (10 ^ e * N) (ih N hN)
-    rwa [zero_add, ← mul_assoc, ← pow_succ'] at h
-
 lemma nine_mul_geom (ℓ : ℕ) : 9 * ∑ i ∈ range ℓ, 10 ^ i = 10 ^ ℓ - 1 := by
   induction ℓ with
   | zero => simp
@@ -63,22 +53,10 @@ lemma nine_mul_geom (ℓ : ℕ) : 9 * ∑ i ∈ range ℓ, 10 ^ i = 10 ^ ℓ - 1
     have : 1 ≤ 10 ^ ℓ := Nat.one_le_pow _ _ (by norm_num)
     omega
 
-lemma sum_digits_eq : ∀ (t d : ℕ), d < 10 ^ t → ∑ j ∈ range t, (d / 10 ^ j % 10) * 10 ^ j = d := by
-  intro t
+lemma sum_digits_eq (d t : ℕ) : ∑ j ∈ range t, (d / 10 ^ j % 10) * 10 ^ j = d % 10 ^ t := by
   induction t with
-  | zero => intro d hd; simp at hd; simp [hd]
-  | succ t ih =>
-    intro d hd
-    rw [Finset.sum_range_succ']
-    have h1 : ∀ j ∈ range t, (d / 10 ^ (j + 1) % 10) * 10 ^ (j + 1)
-        = 10 * ((d / 10) / 10 ^ j % 10 * 10 ^ j) := by
-      intro j _
-      rw [Nat.div_div_eq_div_mul, ← pow_succ', pow_succ]
-      ring
-    rw [Finset.sum_congr rfl h1, ← Finset.mul_sum, ih (d / 10) (by
-      rw [pow_succ] at hd; omega)]
-    simp only [pow_zero, Nat.div_one, mul_one]
-    omega
+  | zero => simp [Nat.mod_one]
+  | succ t ih => rw [sum_range_succ, ih, pow_succ, Nat.mod_mul]; ring
 
 lemma sum_range_mul_split (f : ℕ → ℕ) (t : ℕ) : ∀ a : ℕ,
     ∑ i ∈ range (a * t), f i = ∑ v ∈ range a, ∑ j ∈ range t, f (v * t + j) := by
@@ -97,20 +75,10 @@ open OMA.OeisA4290H1 Finset in
 set_option maxHeartbeats 1000000 in
 theorem OMA.solution : OMA.R_OeisA4290_conjecture_R1_H2_R1.H1 := by
   intro k n d e t hn hlt he ht hnd hd hle
-  have hP10 : 10 ≤ 10 ^ t := by
-    calc (10 : ℕ) = 10 ^ 1 := by norm_num
-      _ ≤ 10 ^ t := Nat.pow_le_pow_right (by norm_num) ht
-  have hd0 : 0 < d := by
-    rcases Nat.eq_zero_or_pos d with h | h
-    · subst h
-      have := Nat.eq_zero_of_zero_dvd hd
-      omega
-    · exact h
-  have hdlt : d < 10 ^ t := by
-    have h1 : 0 < 10 ^ t - 1 := by omega
-    have h2 := Nat.le_of_dvd h1 hd
-    omega
-  -- the stacked 0/1 number
+  have hP10 : 10 ≤ 10 ^ t := Nat.le_self_pow (by omega) 10
+  have hd0 : 0 < d := Nat.pos_of_ne_zero fun h => by
+    subst h; have := Nat.eq_zero_of_zero_dvd hd; omega
+  have hdlt : d < 10 ^ t := by have := Nat.le_of_dvd (by omega) hd; omega
   set c : ℕ → ℕ := fun i => if i / t + 1 ≤ d / 10 ^ (i % t) % 10 then 1 else 0 with hc
   have hc01 : ∀ i, c i = 0 ∨ c i = 1 := by
     intro i; simp only [hc]; split_ifs <;> simp
@@ -135,7 +103,7 @@ theorem OMA.solution : OMA.R_OeisA4290_conjecture_R1_H2_R1.H1 := by
         = (d / 10 ^ j % 10) * 10 ^ j := by
       intro j _
       rw [← Finset.sum_mul, count_le _ (by omega)]
-    rw [Finset.sum_congr rfl this, sum_digits_eq t d hdlt]
+    rw [Finset.sum_congr rfl this, sum_digits_eq, Nat.mod_eq_of_lt hdlt]
   have hMd : M = d + ∑ v ∈ range 9, (10 ^ (v * t) - 1) * B v := by
     rw [hMB, ← hBsum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun v _ => ?_
@@ -160,9 +128,7 @@ theorem OMA.solution : OMA.R_OeisA4290_conjecture_R1_H2_R1.H1 := by
   refine ⟨10 ^ e * M, ?_, by positivity, ?_, ?_⟩
   · apply Nat.lt_of_succ_le
     rw [Nat.le_div_iff_mul_le (by norm_num)]
-    have hQ : 10 ≤ 10 ^ e := by
-      calc (10 : ℕ) = 10 ^ 1 := by norm_num
-        _ ≤ 10 ^ e := Nat.pow_le_pow_right (by norm_num) he
+    have hQ : 10 ≤ 10 ^ e := Nat.le_self_pow (by omega) 10
     have hZ : 10 ^ e * 10 ^ (9 * t) ≤ 10 ^ (9 * k) := by
       rw [← pow_add]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
     have h1 : 9 * (10 ^ e * M) ≤ 10 ^ e * 10 ^ (9 * t) - 10 ^ e := by
@@ -172,4 +138,6 @@ theorem OMA.solution : OMA.R_OeisA4290_conjecture_R1_H2_R1.H1 := by
     have hyQ : 10 ^ e ≤ 10 ^ e * 10 ^ (9 * t) := Nat.le_mul_of_pos_right _ (by positivity)
     omega
   · exact dvd_trans hnd (Nat.mul_dvd_mul_left _ hdM)
-  · exact digits_ten_pow_mul e M (digits_sum_zero_one (9 * t) c hc01)
+  · intro x hx
+    rw [Nat.digits_base_pow_mul (by norm_num) hMpos, List.mem_append, List.mem_replicate] at hx
+    exact hx.elim (fun h => .inl h.2) (digits_sum_zero_one _ c hc01 x)

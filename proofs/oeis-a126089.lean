@@ -18,16 +18,9 @@ private theorem coeff_euler (n : ℕ) (F : ℚ⟦X⟧) :
 theorem OMA.solution : type_of% @OMA.S_oeis_a126089.main := by
   intro F hF _ n hn
   let d := derivative ℚ
-  have hFactor : (2 * (1 - 2 * X) : ℚ⟦X⟧) ≠ 0 := by
-    intro h
-    have hc := congrArg (constantCoeff (R := ℚ)) h
-    simp only [map_mul, map_sub, map_one, constantCoeff_X, mul_zero, sub_zero,
-      mul_one, map_zero] at hc
-    rw [← map_ofNat C 2, constantCoeff_C] at hc
-    norm_num at hc
-  have hLinear : (1 - 2 * X : ℚ⟦X⟧) ≠ 0 := by
-    intro h
-    exact hFactor (by rw [h, mul_zero])
+  have hLinear : (1 - 2 * X : ℚ⟦X⟧) ≠ 0 := fun h => by
+    simpa using congrArg (constantCoeff (R := ℚ)) h
+  have hFactor : (2 * (1 - 2 * X) : ℚ⟦X⟧) ≠ 0 := mul_ne_zero (by rw [← map_ofNat C 2]; simp) hLinear
   have hd := congrArg (fun f => d f) hF
   change derivative ℚ _ = derivative ℚ _ at hd
   simp [derivative_numeral, Derivation.leibniz, smul_eq_mul] at hd
@@ -49,8 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a126089.main := by
     linear_combination X * (-X * hSecond + 3 * hFirst)
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   have hc := congrArg (coeff (k + 1)) hRec
-  simp only [map_add, map_sub, ← map_ofNat C, coeff_C_mul, coeff_euler,
-    coeff_succ_X_mul, map_zero] at hc
-  simp only [a, Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul]
+  simp [← map_ofNat C, coeff_euler] at hc
+  simp [a, Nat.factorial_succ]
   push_cast at hc ⊢
   linear_combination (k.factorial : ℚ) * hc

@@ -1,190 +1,188 @@
 import OMAStatements.S_oeis_a080894
-import Mathlib
+import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
 
-/-!
-# Mathar's recurrence for A080894, the coefficients of `exp(x M(x))`
+/-! Mathar’s recurrence follows by differentiating exp(x M(x)) three times
+with the Euler operator and using t = x (1+t+t²) for t = x M(x). -/
 
-Put `y = X M`, so `X (1 + y + y^2) = y`, and `F = exp(y)`. Then `dF = F dy`, and the first three
-derivatives of `y` are rational functions of `y` with denominators powers of `1 - y^2`:
-`dy (1 - y^2) = (1 + y + y^2)^2`, and so on. Substituting, the differential operator that
-corresponds to the recurrence annihilates `F` (`core`, `ode`), and the recurrence is the
-coefficient of `X^n` in that identity.
--/
+open PowerSeries
+open scoped PowerSeries
+namespace MotzkinRecurrence
+noncomputable section
+private abbrev E : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧ := (X : ℚ⟦X⟧) • derivative ℚ
 
-namespace A080894Proof
+private theorem E_X : E X = X := by simp [E, Derivation.smul_apply, smul_eq_mul]
 
-open PowerSeries OMA.S_oeis_a080894
+private theorem euler_exp {exponent : ℚ⟦X⟧} (hz : constantCoeff exponent = 0) :
+    E ((exp ℚ).subst exponent) = E exponent * (exp ℚ).subst exponent := by
+  simpa [E, Derivation.smul_apply, smul_eq_mul, derivative_subst (HasSubst.of_constantCoeff_zero' hz),
+    derivative_exp, mul_comm, mul_left_comm, mul_assoc]
 
-set_option maxHeartbeats 4000000 in
-/-- The algebraic identity behind the differential equation. -/
-theorem core (X y u v t : PowerSeries ℚ) (hX : X * (1 + y + y ^ 2) = y)
-    (hu : u * (1 - y ^ 2) = (1 + y + y ^ 2) ^ 2)
-    (hv : v * (1 - y ^ 2) ^ 3 = (-2 * y ^ 9 - 6 * y ^ 8 - 6 * y ^ 7 + 6 * y ^ 6 + 30 * y ^ 5 + 48 * y ^ 4 + 48 * y ^ 3 + 30 * y ^ 2 + 12 * y + 2))
-    (ht : t * (1 - y ^ 2) ^ 5 = (6 * y ^ 14 + 24 * y ^ 13 + 30 * y ^ 12 - 24 * y ^ 11 - 114 * y ^ 10 - 48 * y ^ 9 + 414 * y ^ 8 + 1224 * y ^ 7 + 1962 * y ^ 6 + 2136 * y ^ 5 + 1686 * y ^ 4 + 960 * y ^ 3 + 384 * y ^ 2 + 96 * y + 12))
-    (hA : (1 + y + y ^ 2) ≠ 0) (hB : (1 - y ^ 2) ≠ 0) :
-    X ^ 0 * ((0) + (1) * (X * u) + (-2) * (X ^ 2 * (u ^ 2 + v)) + (0) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 1 * ((-1) + (4) * (X * u) + (-3) * (X ^ 2 * (u ^ 2 + v)) + (-2) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 2 * ((0) + (27) * (X * u) + (26) * (X ^ 2 * (u ^ 2 + v)) + (4) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 3 * ((0) + (42) * (X * u) + (39) * (X ^ 2 * (u ^ 2 + v)) + (6) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) = 0 := by
-  have h : (1 + y + y ^ 2) ^ 6 * (1 - y ^ 2) ^ 5 * (
-      X ^ 0 * ((0) + (1) * (X * u) + (-2) * (X ^ 2 * (u ^ 2 + v)) + (0) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 1 * ((-1) + (4) * (X * u) + (-3) * (X ^ 2 * (u ^ 2 + v)) + (-2) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 2 * ((0) + (27) * (X * u) + (26) * (X ^ 2 * (u ^ 2 + v)) + (4) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 3 * ((0) + (42) * (X * u) + (39) * (X ^ 2 * (u ^ 2 + v)) + (6) * (X ^ 3 * (u ^ 3 + 3 * u * v + t)))) = 0 := by
-    have e : (1 + y + y ^ 2) ^ 6 * (1 - y ^ 2) ^ 5 * (
-      X ^ 0 * ((0) + (1) * (X * u) + (-2) * (X ^ 2 * (u ^ 2 + v)) + (0) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 1 * ((-1) + (4) * (X * u) + (-3) * (X ^ 2 * (u ^ 2 + v)) + (-2) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 2 * ((0) + (27) * (X * u) + (26) * (X ^ 2 * (u ^ 2 + v)) + (4) * (X ^ 3 * (u ^ 3 + 3 * u * v + t))) +
-      X ^ 3 * ((0) + (42) * (X * u) + (39) * (X ^ 2 * (u ^ 2 + v)) + (6) * (X ^ 3 * (u ^ 3 + 3 * u * v + t)))) =
-        (1) * (X * (1 + y + y ^ 2)) ^ 1 * (u * (1 - y ^ 2)) ^ 1 * (1 + y + y ^ 2) ^ 5 * (1 - y ^ 2) ^ 4 +
-        (-2) * (X * (1 + y + y ^ 2)) ^ 2 * (u * (1 - y ^ 2)) ^ 2 * (1 + y + y ^ 2) ^ 4 * (1 - y ^ 2) ^ 3 +
-        (-2) * (X * (1 + y + y ^ 2)) ^ 2 * (v * (1 - y ^ 2) ^ 3) ^ 1 * (1 + y + y ^ 2) ^ 4 * (1 - y ^ 2) ^ 2 +
-        (-1) * (X * (1 + y + y ^ 2)) ^ 1 * (1 + y + y ^ 2) ^ 5 * (1 - y ^ 2) ^ 5 +
-        (4) * (X * (1 + y + y ^ 2)) ^ 2 * (u * (1 - y ^ 2)) ^ 1 * (1 + y + y ^ 2) ^ 4 * (1 - y ^ 2) ^ 4 +
-        (-3) * (X * (1 + y + y ^ 2)) ^ 3 * (u * (1 - y ^ 2)) ^ 2 * (1 + y + y ^ 2) ^ 3 * (1 - y ^ 2) ^ 3 +
-        (-3) * (X * (1 + y + y ^ 2)) ^ 3 * (v * (1 - y ^ 2) ^ 3) ^ 1 * (1 + y + y ^ 2) ^ 3 * (1 - y ^ 2) ^ 2 +
-        (-2) * (X * (1 + y + y ^ 2)) ^ 4 * (u * (1 - y ^ 2)) ^ 3 * (1 + y + y ^ 2) ^ 2 * (1 - y ^ 2) ^ 2 +
-        (-6) * (X * (1 + y + y ^ 2)) ^ 4 * (u * (1 - y ^ 2)) ^ 1 * (v * (1 - y ^ 2) ^ 3) ^ 1 * (1 + y + y ^ 2) ^ 2 * (1 - y ^ 2) ^ 1 +
-        (-2) * (X * (1 + y + y ^ 2)) ^ 4 * (t * (1 - y ^ 2) ^ 5) ^ 1 * (1 + y + y ^ 2) ^ 2 * (1 - y ^ 2) ^ 0 +
-        (27) * (X * (1 + y + y ^ 2)) ^ 3 * (u * (1 - y ^ 2)) ^ 1 * (1 + y + y ^ 2) ^ 3 * (1 - y ^ 2) ^ 4 +
-        (26) * (X * (1 + y + y ^ 2)) ^ 4 * (u * (1 - y ^ 2)) ^ 2 * (1 + y + y ^ 2) ^ 2 * (1 - y ^ 2) ^ 3 +
-        (26) * (X * (1 + y + y ^ 2)) ^ 4 * (v * (1 - y ^ 2) ^ 3) ^ 1 * (1 + y + y ^ 2) ^ 2 * (1 - y ^ 2) ^ 2 +
-        (4) * (X * (1 + y + y ^ 2)) ^ 5 * (u * (1 - y ^ 2)) ^ 3 * (1 + y + y ^ 2) ^ 1 * (1 - y ^ 2) ^ 2 +
-        (12) * (X * (1 + y + y ^ 2)) ^ 5 * (u * (1 - y ^ 2)) ^ 1 * (v * (1 - y ^ 2) ^ 3) ^ 1 * (1 + y + y ^ 2) ^ 1 * (1 - y ^ 2) ^ 1 +
-        (4) * (X * (1 + y + y ^ 2)) ^ 5 * (t * (1 - y ^ 2) ^ 5) ^ 1 * (1 + y + y ^ 2) ^ 1 * (1 - y ^ 2) ^ 0 +
-        (42) * (X * (1 + y + y ^ 2)) ^ 4 * (u * (1 - y ^ 2)) ^ 1 * (1 + y + y ^ 2) ^ 2 * (1 - y ^ 2) ^ 4 +
-        (39) * (X * (1 + y + y ^ 2)) ^ 5 * (u * (1 - y ^ 2)) ^ 2 * (1 + y + y ^ 2) ^ 1 * (1 - y ^ 2) ^ 3 +
-        (39) * (X * (1 + y + y ^ 2)) ^ 5 * (v * (1 - y ^ 2) ^ 3) ^ 1 * (1 + y + y ^ 2) ^ 1 * (1 - y ^ 2) ^ 2 +
-        (6) * (X * (1 + y + y ^ 2)) ^ 6 * (u * (1 - y ^ 2)) ^ 3 * (1 + y + y ^ 2) ^ 0 * (1 - y ^ 2) ^ 2 +
-        (18) * (X * (1 + y + y ^ 2)) ^ 6 * (u * (1 - y ^ 2)) ^ 1 * (v * (1 - y ^ 2) ^ 3) ^ 1 * (1 + y + y ^ 2) ^ 0 * (1 - y ^ 2) ^ 1 +
-        (6) * (X * (1 + y + y ^ 2)) ^ 6 * (t * (1 - y ^ 2) ^ 5) ^ 1 * (1 + y + y ^ 2) ^ 0 * (1 - y ^ 2) ^ 0 := by
-      ring
-    rw [e, hX, hu, hv, ht]
-    ring
-  rcases mul_eq_zero.mp h with h | h
-  · exact absurd h (mul_ne_zero (pow_ne_zero _ hA) (pow_ne_zero _ hB))
-  · exact h
+private def q (t : ℚ⟦X⟧) := 1+t+t^2
+private def v (t : ℚ⟦X⟧) := 1-t^2
+private def u (t : ℚ⟦X⟧) := t*q t
 
-theorem cn (c : ℤ) (f : PowerSeries ℚ) (m : ℕ) :
-    coeff m ((c : PowerSeries ℚ) * f) = (c : ℚ) * coeff m f := by
-  rw [← zsmul_eq_mul, map_zsmul, zsmul_eq_mul]
+private theorem velocity {exponent : ℚ⟦X⟧} (motzkin_equation : exponent = X*q exponent) : v exponent * E exponent = u exponent := by
+  let t := exponent
+  have ht : X * q t = t := motzkin_equation.symm
+  have hd := congrArg E ht
+  simp only [Derivation.leibniz, q, map_add, Derivation.map_one_eq_zero,
+    Derivation.leibniz_pow, E_X, smul_eq_mul, nsmul_eq_mul] at hd
+  norm_num at hd
+  change X * (E t + 2 * (t * E t)) + (1+t+t^2) * X = E t at hd
+  change v t * E t = u t
+  unfold v u
+  unfold q at *
+  linear_combination -(1+t+t^2)*hd + ((1+2*t)*E t + 1+t+t^2)*ht
 
-theorem th1 (f : PowerSeries ℚ) (m : ℕ) :
-    coeff m (X * d⁄dX ℚ f) = (m : ℚ) * coeff m f := by
-  cases m with
-  | zero => simp
-  | succ m => rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
+private def du (t : ℚ⟦X⟧) := 1+2*t+3*t^2
+private def r (t : ℚ⟦X⟧) := t^5 + 2*t^4 - 5*t^2 - 3*t - 1
+private def p₂ (t : ℚ⟦X⟧) := -(u t * r t)
+private def dp₂ (t : ℚ⟦X⟧) := -(du t * r t + u t * (5*t^4+8*t^3-10*t-3))
+private def p₃ (t : ℚ⟦X⟧) :=
+  u t * (t^10+5*t^9+5*t^8-14*t^7-29*t^6-8*t^5+46*t^4+56*t^3+36*t^2+9*t+1)
 
-theorem th2 (f : PowerSeries ℚ) (m : ℕ) :
-    coeff m (X ^ 2 * d⁄dX ℚ (d⁄dX ℚ f)) = (m : ℚ) * ((m : ℚ) - 1) * coeff m f := by
-  rcases m with _ | _ | m
-  · simp [coeff_X_pow_mul']
-  · simp [coeff_X_pow_mul']
-  · rw [coeff_X_pow_mul', if_pos (by omega)]
-    have e : m + 1 + 1 - 2 = m := by omega
-    rw [e, coeff_derivative, coeff_derivative]
-    push_cast
-    ring
-
-theorem th3 (f : PowerSeries ℚ) (m : ℕ) :
-    coeff m (X ^ 3 * d⁄dX ℚ (d⁄dX ℚ (d⁄dX ℚ f))) =
-      (m : ℚ) * ((m : ℚ) - 1) * ((m : ℚ) - 2) * coeff m f := by
-  rcases m with _ | _ | _ | m
-  · simp [coeff_X_pow_mul']
-  · simp [coeff_X_pow_mul']
-  · simp [coeff_X_pow_mul']
-  · rw [coeff_X_pow_mul', if_pos (by omega)]
-    have e : m + 1 + 1 + 1 - 3 = m := by omega
-    rw [e, coeff_derivative, coeff_derivative, coeff_derivative]
-    push_cast
-    ring
-
-theorem cP (al be ga de : ℤ) (G : PowerSeries ℚ) (p : ℕ) :
-    coeff p ((al : PowerSeries ℚ) * G + (be : PowerSeries ℚ) * (X * d⁄dX ℚ G) +
-      (ga : PowerSeries ℚ) * (X ^ 2 * d⁄dX ℚ (d⁄dX ℚ G)) +
-      (de : PowerSeries ℚ) * (X ^ 3 * d⁄dX ℚ (d⁄dX ℚ (d⁄dX ℚ G)))) =
-      ((al : ℚ) + be * p + ga * (p * ((p : ℚ) - 1)) + de * (p * ((p : ℚ) - 1) * ((p : ℚ) - 2))) *
-        coeff p G := by
-  rw [map_add, map_add, map_add, cn, cn, cn, cn, th1, th2, th3]
+private theorem deriv_u (D : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧) (t : ℚ⟦X⟧) :
+    D (u t) = du t * D t := by
+  simp [u, q, du, Derivation.leibniz, smul_eq_mul, nsmul_eq_mul]
   ring
 
-theorem D_ofNat (n : ℕ) [n.AtLeastTwo] :
-    d⁄dX ℚ (no_index (OfNat.ofNat n) : PowerSeries ℚ) = 0 := by
-  have h := (d⁄dX ℚ : Derivation ℚ (PowerSeries ℚ) (PowerSeries ℚ)).map_natCast (OfNat.ofNat n)
-  rwa [Nat.cast_ofNat] at h
+private theorem deriv_p₂ (D : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧) (t : ℚ⟦X⟧) :
+    D (p₂ t) = dp₂ t * D t := by
+  have hc (m : ℕ) : D (m : ℚ⟦X⟧) = 0 := D.map_natCast m
+  have h₂ : D 2 = 0 := hc 2
+  have h₃ : D 3 = 0 := hc 3
+  have h₅ : D 5 = 0 := hc 5
+  simp [p₂, dp₂, r, deriv_u, Derivation.leibniz, smul_eq_mul, nsmul_eq_mul,
+    h₂, h₃, h₅]
+  ring
 
-set_option maxHeartbeats 2000000 in
-/-- The differential equation for `F = exp(y)`. -/
-theorem ode (y : PowerSeries ℚ) (hc : constantCoeff y = 0) (hy : X * (1 + y + y ^ 2) = y) :
-    ∀ F : PowerSeries ℚ, F = (exp ℚ).subst y →
-      (((0 : ℤ) : PowerSeries ℚ) * F + ((1 : ℤ) : PowerSeries ℚ) * (X * d⁄dX ℚ F) + ((-2 : ℤ) : PowerSeries ℚ) * (X ^ 2 * d⁄dX ℚ (d⁄dX ℚ F)) + ((0 : ℤ) : PowerSeries ℚ) * (X ^ 3 * d⁄dX ℚ (d⁄dX ℚ (d⁄dX ℚ F)))) +
-      X * ((((-1 : ℤ) : PowerSeries ℚ) * F + ((4 : ℤ) : PowerSeries ℚ) * (X * d⁄dX ℚ F) + ((-3 : ℤ) : PowerSeries ℚ) * (X ^ 2 * d⁄dX ℚ (d⁄dX ℚ F)) + ((-2 : ℤ) : PowerSeries ℚ) * (X ^ 3 * d⁄dX ℚ (d⁄dX ℚ (d⁄dX ℚ F))))) +
-      X * (X * ((((0 : ℤ) : PowerSeries ℚ) * F + ((27 : ℤ) : PowerSeries ℚ) * (X * d⁄dX ℚ F) + ((26 : ℤ) : PowerSeries ℚ) * (X ^ 2 * d⁄dX ℚ (d⁄dX ℚ F)) + ((4 : ℤ) : PowerSeries ℚ) * (X ^ 3 * d⁄dX ℚ (d⁄dX ℚ (d⁄dX ℚ F)))))) +
-      X * (X * (X * ((((0 : ℤ) : PowerSeries ℚ) * F + ((42 : ℤ) : PowerSeries ℚ) * (X * d⁄dX ℚ F) + ((39 : ℤ) : PowerSeries ℚ) * (X ^ 2 * d⁄dX ℚ (d⁄dX ℚ F)) + ((6 : ℤ) : PowerSeries ℚ) * (X ^ 3 * d⁄dX ℚ (d⁄dX ℚ (d⁄dX ℚ F))))))) = 0 := by
-  intro F hF
-  have hs : HasSubst y := HasSubst.of_constantCoeff_zero' hc
-  have hA : ((1 + y + y ^ 2) : PowerSeries ℚ) ≠ 0 := by
-    intro h
-    have h' := congrArg constantCoeff h
-    simp [hc] at h'
-  have hB : ((1 - y ^ 2) : PowerSeries ℚ) ≠ 0 := by
-    intro h
-    have h' := congrArg constantCoeff h
-    simp [hc] at h'
-  have hF1 : d⁄dX ℚ F = F * d⁄dX ℚ y := by
-    rw [hF, derivative_subst hs, derivative_exp]
-  have h1 := congrArg (d⁄dX ℚ) hy
-  generalize hu0 : d⁄dX ℚ y = u at h1 hF1
-  have hF2 : d⁄dX ℚ (d⁄dX ℚ F) = F * u ^ 2 + F * d⁄dX ℚ u := by
-    rw [hF1, Derivation.leibniz, hF1]
-    simp only [smul_eq_mul]
+/-- Differentiate V^(k+1)Y = P F with the Euler derivation.
+Here V = 1−t², V E(t) = U, and E(F) = E(t)F. -/
+private theorem lift_deriv (D : Derivation ℚ ℚ⟦X⟧ ℚ⟦X⟧) (k : ℕ)
+    (t f y p dp : ℚ⟦X⟧) (ht : v t * D t = u t) (hf : D f = D t * f)
+    (hy : v t^(k+1) * y = p * f) (hp : D p = dp * D t) :
+    v t^(k+3) * D y =
+      (u t * (v t*(dp+p) + 2*((k:ℚ⟦X⟧)+1)*t*p)) * f := by
+  have hv : D (v t) = -(2*t*D t) := by
+    simp [v, smul_eq_mul, nsmul_eq_mul, mul_assoc]
+  calc
+    _ = v t^2 * D (v t^(k+1) * y) -
+        ((k:ℚ⟦X⟧)+1)*v t*D (v t)*(v t^(k+1)*y) := by
+      simp only [Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul,
+        nsmul_eq_mul, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+      simp only [pow_succ (v t) k, pow_add (v t) k 3]
+      ring
+    _ = (v t * D t) * (v t*(dp+p) + 2*((k:ℚ⟦X⟧)+1)*t*p) * f := by
+      rw [hy, Derivation.leibniz, hf, hp, hv]
+      simp only [smul_eq_mul]
+      ring
+    _ = _ := by rw [ht]
+
+private theorem euler_powers (exponent F : ℚ⟦X⟧)
+    (velocity : v exponent * E exponent = u exponent) (euler_exp : E F = E exponent*F) :
+    (v exponent * E F = u exponent * F) ∧
+    (v exponent^3 * E (E F) = p₂ exponent * F) ∧
+    (v exponent^5 * E (E (E F)) = p₃ exponent * F) := by
+  let t := exponent
+  have h₁ : v t * E F = u t * F := by
+    rw [euler_exp, ← mul_assoc, velocity]
+  have h₂ := lift_deriv E 0 t F (E F) (u t) (du t) velocity euler_exp (by simpa using h₁) (deriv_u E t)
+  have g₂ : v t^3 * E (E F) = p₂ t * F := by
+    rw [h₂]
+    simp only [p₂, r, u, du, q, v, Nat.cast_zero]
     ring
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, Derivation.map_one_eq_zero,
-    derivative_X, smul_eq_mul, nsmul_eq_mul, hu0, Nat.cast_ofNat, Nat.reduceSub, pow_one] at h1
-  have hu : u * (1 - y ^ 2) = (1 + y + y ^ 2) ^ 2 := by
-    linear_combination (-(1 + y + y ^ 2)) * h1 + (u * (1 + 2 * y)) * hy
-  have h2 := congrArg (d⁄dX ℚ) hu
-  generalize hv0 : d⁄dX ℚ u = v at h2 hF2
-  have hF3 : d⁄dX ℚ (d⁄dX ℚ (d⁄dX ℚ F)) = F * u ^ 3 + 3 * F * u * v + F * d⁄dX ℚ v := by
-    rw [hF2, map_add, Derivation.leibniz, Derivation.leibniz, Derivation.leibniz_pow, hF1, hv0]
-    simp only [smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, Nat.reduceSub, pow_one]
-    ring
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, map_sub,
-    Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul, hu0, hv0, Nat.cast_ofNat,
-    Nat.reduceSub, pow_one] at h2
-  have hv : v * (1 - y ^ 2) ^ 3 = (-2 * y ^ 9 - 6 * y ^ 8 - 6 * y ^ 7 + 6 * y ^ 6 + 30 * y ^ 5 + 48 * y ^ 4 + 48 * y ^ 3 + 30 * y ^ 2 + 12 * y + 2) := by
-    linear_combination (1 - y ^ 2) ^ 2 * h2 +
-      (2 * (1 + y + y ^ 2) * (1 + 2 * y) * (1 - y ^ 2) + 2 * y * (u * (1 - y ^ 2) + (1 + y + y ^ 2) ^ 2)) * hu
-  have h3 := congrArg (d⁄dX ℚ) hv
-  generalize ht0 : d⁄dX ℚ v = t at h3 hF3
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, map_add, map_sub, map_neg,
-    Derivation.map_one_eq_zero, smul_eq_mul, nsmul_eq_mul, hu0, ht0, D_ofNat,
-    Nat.cast_ofNat, Nat.reduceSub, pow_one] at h3
-  have ht : t * (1 - y ^ 2) ^ 5 = (6 * y ^ 14 + 24 * y ^ 13 + 30 * y ^ 12 - 24 * y ^ 11 - 114 * y ^ 10 - 48 * y ^ 9 + 414 * y ^ 8 + 1224 * y ^ 7 + 1962 * y ^ 6 + 2136 * y ^ 5 + 1686 * y ^ 4 + 960 * y ^ 3 + 384 * y ^ 2 + 96 * y + 12) := by
-    linear_combination (1 - y ^ 2) ^ 2 * h3 +
-      ((-18 * y ^ 8 - 48 * y ^ 7 - 42 * y ^ 6 + 36 * y ^ 5 + 150 * y ^ 4 + 192 * y ^ 3 + 144 * y ^ 2 + 60 * y + 12) * (1 - y ^ 2) + 6 * y * (v * (1 - y ^ 2) ^ 3)) * hu + (6 * y * (1 + y + y ^ 2) ^ 2) * hv
-  have hcore := core X y u v t hy hu hv ht hA hB
-  rw [hF3, hF2, hF1]
-  push_cast
-  linear_combination F * hcore
+  have h₃ := lift_deriv E 2 t F (E (E F)) (p₂ t) (dp₂ t) velocity euler_exp g₂ (deriv_p₂ E t)
+  refine ⟨h₁, g₂, ?_⟩
+  change v t^5 * E (E (E F)) = p₃ t * F
+  rw [h₃]
+  simp only [p₃, p₂, dp₂, r, u, du, q, v, Nat.cast_ofNat]
+  ring
 
-end A080894Proof
+/-- The differential equation, grouped by powers of X for coefficient extraction. -/
+private def lhs (f : ℚ⟦X⟧) : ℚ⟦X⟧ :=
+  (C 3 * E f - C 2 * E (E f)) +
+  X * (-f + C 3 * E f + C 3 * E (E f) - C 2 * E (E (E f))) +
+  X^2 * (C 9 * E f + C 14 * E (E f) + C 4 * E (E (E f))) +
+  X^3 * (C 15 * E f + C 21 * E (E f) + C 6 * E (E (E f)))
 
-open PowerSeries OMA.S_oeis_a080894 A080894Proof in
+private theorem differential_equation (exponent F : ℚ⟦X⟧)
+    (motzkin_equation : exponent = X*q exponent) (exponent_zero : constantCoeff exponent = 0)
+    (hf : E F = E exponent * F) : lhs F = 0 := by
+  let t := exponent
+  let c₀ := 3*(v t)^4*u t - 2*(v t)^2*p₂ t
+  let c₁ := -(v t)^5 + 3*(v t)^4*u t + 3*(v t)^2*p₂ t - 2*p₃ t
+  let c₂ := 9*(v t)^4*u t + 14*(v t)^2*p₂ t + 4*p₃ t
+  let c₃ := 15*(v t)^4*u t + 21*(v t)^2*p₂ t + 6*p₃ t
+  have ht : X * q t = t := motzkin_equation.symm
+  have hq : q t ≠ 0 := by
+    intro h
+    have := congrArg (constantCoeff) h
+    simp [q, t, exponent_zero] at this
+  have hv : v t ≠ 0 := by
+    intro h
+    have := congrArg (constantCoeff) h
+    simp [v, t, exponent_zero] at this
+  have cert : c₀ + X*c₁ + X^2*c₂ + X^3*c₃ = 0 := by
+    apply mul_left_cancel₀ (pow_ne_zero 3 hq)
+    rw [mul_zero]
+    calc
+      _ = (q t)^3*c₀ + (X*q t)*(q t)^2*c₁ + (X*q t)^2*q t*c₂ + (X*q t)^3*c₃ := by ring
+      _ = 0 := by
+        rw [ht]
+        dsimp only [c₀,c₁,c₂,c₃,p₃,p₂,r,u,v,q]
+        ring
+  obtain ⟨h₁,h₂,h₃⟩ := euler_powers exponent F (velocity motzkin_equation) hf
+  change v t * E F = u t * F at h₁
+  change v t^3 * E (E F) = p₂ t * F at h₂
+  change v t^5 * E (E (E F)) = p₃ t * F at h₃
+  apply mul_left_cancel₀ (pow_ne_zero 5 hv)
+  rw [mul_zero]
+  calc
+    _ = (c₀ + X*c₁ + X^2*c₂ + X^3*c₃) * F := by
+      simp only [lhs, c₀, c₁, c₂, c₃, map_ofNat]
+      linear_combination
+        ((15*X^3+9*X^2+3*X+3)*(v t)^4) * h₁ +
+        ((21*X^3+14*X^2+3*X-2)*(v t)^2) * h₂ +
+        (6*X^3+4*X^2-2*X) * h₃
+    _ = 0 := by rw [cert, zero_mul]
+
+private theorem coeff_euler (n : ℕ) (f : ℚ⟦X⟧) :
+    coeff n (E f) = n * coeff n f := by
+  change coeff n (X * (d⁄dX ℚ f)) = _
+  cases n with
+  | zero => simp [coeff_zero_eq_constantCoeff_apply]
+  | succ n =>
+    rw [← pow_one (X : ℚ⟦X⟧), coeff_X_pow_mul, coeff_derivative, Nat.cast_succ, mul_comm]
+
+end
+end MotzkinRecurrence
+
+open MotzkinRecurrence OMA.S_oeis_a080894
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a080894.main := by
-  intro M hM n hn
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  have hc : constantCoeff (X * M : PowerSeries ℚ) = 0 := by simp
-  have hy : X * (1 + X * M + (X * M) ^ 2) = X * M := by linear_combination (-X) * hM
-  have hode := ode (X * M) hc hy _ rfl
-  have h := congrArg (coeff (k + 3)) hode
-  rw [map_add, map_add, map_add, coeff_succ_X_mul, coeff_succ_X_mul, coeff_succ_X_mul,
-    coeff_succ_X_mul, coeff_succ_X_mul, coeff_succ_X_mul, cP, cP, cP, cP, map_zero] at h
-  have e1 : k + 3 - 1 = k + 2 := by omega
-  have e2 : k + 3 - 2 = k + 1 := by omega
-  have e3 : k + 3 - 3 = k := by omega
-  rw [e1, e2, e3]
-  simp only [a, Nat.factorial_succ]
-  push_cast
-  push_cast at h
-  linear_combination (((k : ℚ) + 2) * ((k : ℚ) + 1) * (k.factorial : ℚ)) * h
+  intro M hm n hn
+  let exponent : ℚ⟦X⟧ := X*M
+  have he : exponent = X*q exponent := by
+    dsimp only [exponent,q]
+    linear_combination X*hm
+  have hz : constantCoeff exponent = 0 := by simp [exponent]
+  have de := differential_equation exponent ((exp ℚ).subst exponent) he hz (euler_exp hz)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hn
+  rw [Nat.add_comm 3 k]
+  rw [show k+3-1 = k+2 by omega, show k+3-2 = k+1 by omega, show k+3-3 = k by omega]
+  have h := congrArg (coeff (k+3)) de
+  have shift₁ (f : ℚ⟦X⟧) : coeff (k+3) (X*f) = coeff (k+2) f := by
+    simpa only [pow_one] using coeff_X_pow_mul f 1 (k+2)
+  have shift₂ (f : ℚ⟦X⟧) : coeff (k+3) (X^2*f) = coeff (k+1) f :=
+    coeff_X_pow_mul f 2 (k+1)
+  have shift₃ (f : ℚ⟦X⟧) : coeff (k+3) (X^3*f) = coeff k f := coeff_X_pow_mul f 3 k
+  simp only [lhs, map_add, map_sub, map_neg, shift₁, shift₂, shift₃, coeff_C_mul,
+    coeff_euler, map_zero] at h
+  simp only [a, exponent, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, Nat.cast_add,
+    Nat.cast_ofNat] at h ⊢
+  linear_combination (((k:ℚ)+2)*(k+1)*(k.factorial:ℚ)) * h
+

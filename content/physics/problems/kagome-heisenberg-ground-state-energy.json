@@ -1,0 +1,24 @@
+{
+  "id": "kagome-heisenberg-ground-state-energy",
+  "title": "Ground-state energy per site of the spin-1/2 Heisenberg antiferromagnet on the kagome lattice",
+  "statement": "Let $\\Lambda_L$ be a periodic $L\\times L$ patch of the kagome lattice ($3L^2$ sites, each with four nearest neighbours, $6L^2$ bonds) and $H_L=\\sum_{\\langle ij\\rangle}\\mathbf S_i\\cdot\\mathbf S_j$ with $\\mathbf S_i=\\tfrac12\\boldsymbol\\sigma_i$ and $J=1$. The ground-state energy per site $e_0=\\lim_{L\\to\\infty}E_0(L)/(3L^2)$ exists and does not depend on boundary conditions. The model is the standard candidate for a quantum spin liquid (herbertsmithite); whether its ground state is a gapped $\\mathbb Z_2$ or a gapless Dirac spin liquid is debated, and the energy is the basic quantity every method is compared on.\n\nElementary bounds: each triangle has energy at least $-3/4$ and there are $2/3$ triangles per site, so $e_0\\ge-1/2$; a nearest-neighbour singlet covering gives $e_0\\le-3/8$.\n\n**Question.** Determine $e_0$. The checkable form is a rigorous enclosure; progress means a lower end above $-0.454976$ or an upper end below $-0.4332$.",
+  "why_open": "Numerical estimates (not bounds): $-0.4379(3)$ (Yan, Huse and White, Science 2011, arXiv 1011.6114, DMRG), $-0.4386(5)$ (Depenbrock, McCulloch and Schollwöck 2012), $-0.43873(12)$ (neural-network states, Raikos et al., arXiv 2611.18840, 2026). Upper bound: Yan, Huse and White state a new rigorous upper bound $e_0\\lt-0.4332$, from DMRG states of finite open clusters that tile the lattice (the MERA energy $-0.4322$ of Evenbly and Vidal is also a rigorous upper bound). Lower bound: Anderson-type cluster bounds from exact diagonalisation. The best we found is Misguich and Bernu (Phys. Rev. B 71, 2005; arXiv cond-mat/0407277, note 29): $e_0\\ge-0.909952$ for $H=2\\sum\\mathbf S_i\\cdot\\mathbf S_j$, i.e. $e_0\\ge-0.454976$ here, from an exactly diagonalised 24-site open cluster; Xu et al. (arXiv 2606.03836, 2026) quote it as the reported rigorous cluster bound. The 29-site bound $-0.4752$ of Raikos, Capponi and Alet (arXiv 2602.12998, Appendix D) is weaker. Semidefinite (NPA-type) relaxations give certified lower bounds for the square lattice up to $16\\times16$ (arXiv 2604.01555) and certified gap bounds for the kagome model (arXiv 2606.03836, floating-point SDP), but we found no certified kagome energy bound beating $-0.454976$. The site already lists the triangular and pyrochlore lattices; the kagome lattice is the third classic frustrated lattice and is not listed.",
+  "references": [
+    "https://arxiv.org/abs/1011.6114",
+    "https://arxiv.org/abs/cond-mat/0407277",
+    "https://arxiv.org/abs/2606.03836",
+    "https://arxiv.org/abs/2611.18840",
+    "https://arxiv.org/abs/2602.12998",
+    "https://arxiv.org/abs/2604.01555",
+    "https://arxiv.org/abs/0707.0892"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals. Lower end: a dual certificate (an SDP relaxation solution rounded to rationals with an exactly verified positive semidefinite slack, or an exactly verified cluster bound); upper end: the exactly evaluated energy of an explicit state on a tileable cluster (cluster products, or an MPS contracted with rigorous error control). Progress: a above -0.454976 or b below -0.4332.",
+  "quantity": "$e_0$, the ground-state energy per site of $H=\\sum_{\\langle ij\\rangle}\\mathbf S_i\\cdot\\mathbf S_j$, spin 1/2, nearest neighbours of the kagome lattice, $J=1$, in units of $J$. Output a closed interval with rational endpoints that provably contains $e_0$; one-sided claims may use $-1/2$ below or $-3/8$ above.",
+  "proposer": "GuillaumeBAUD-coder"
+}

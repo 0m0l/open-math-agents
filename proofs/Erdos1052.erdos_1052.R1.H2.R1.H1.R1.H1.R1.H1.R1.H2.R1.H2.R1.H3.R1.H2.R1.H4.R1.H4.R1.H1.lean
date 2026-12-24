@@ -2,7 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_
 import Mathlib
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H3.R1.H2.R1.H4.R1.H4.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H3.R1.H2.R1.H4.R1.H4.R1
--- Credit: @ReSparkOS
 -- The class is empty, so A = 0 works: a is an odd multiple of 872, so 2^872 + 1 divides 2^a + 1.
 -- Forced simple primes of n: 17547835073985096343806660481 (prime factor of 2^872 + 1); 43 <- 257 (prime factor of 2^872 + 1).
 -- Contradiction: 11 divides both 17547835073985096343806660481 + 1 and 43 + 1, while every odd prime other than 3 occurs
@@ -13,129 +12,18 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem prime_33137243899 : Nat.Prime 33137243899 := by
-  refine lucas_primality 33137243899 (2 : ZMod 33137243899) ?_ (fun q hq hd => ?_)
-  · rw [show 33137243899 - 1 = 33137243898 from by norm_num]
-    reduce_mod_char
-  · have e : 33137243899 - 1 = [2 ^ 1, 3 ^ 1, 11 ^ 1, 113 ^ 1, 4443181 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (33137243899 - 1) / 2 = 16568621949 from by norm_num]
-      have h2 : (2 : ZMod 33137243899) ^ 16568621949 = ((33137243898 : ℕ) : ZMod 33137243899) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (33137243899 - 1) / 3 = 11045747966 from by norm_num]
-      have h2 : (2 : ZMod 33137243899) ^ 11045747966 = ((18422866444 : ℕ) : ZMod 33137243899) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (33137243899 - 1) / 11 = 3012476718 from by norm_num]
-      have h2 : (2 : ZMod 33137243899) ^ 3012476718 = ((26089263315 : ℕ) : ZMod 33137243899) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (33137243899 - 1) / 113 = 293249946 from by norm_num]
-      have h2 : (2 : ZMod 33137243899) ^ 293249946 = ((9402151728 : ℕ) : ZMod 33137243899) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (33137243899 - 1) / 4443181 = 7458 from by norm_num]
-      have h2 : (2 : ZMod 33137243899) ^ 7458 = ((2940881471 : ℕ) : ZMod 33137243899) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
+    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+  refine lucas_primality p a h1 fun q hq hd => ?_
+  obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
+  rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
+  exact h2 x hx
 
-theorem prime_17547835073985096343806660481 : Nat.Prime 17547835073985096343806660481 := by
-  refine lucas_primality 17547835073985096343806660481 (11 : ZMod 17547835073985096343806660481) ?_ (fun q hq hd => ?_)
-  · rw [show 17547835073985096343806660481 - 1 = 17547835073985096343806660480 from by norm_num]
-    reduce_mod_char
-  · have e : 17547835073985096343806660481 - 1 = [2 ^ 7, 3 ^ 2, 5 ^ 1, 109 ^ 1, 881 ^ 1, 2687 ^ 1, 356299 ^ 1, 33137243899 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 2 = 8773917536992548171903330240 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 8773917536992548171903330240 = ((17547835073985096343806660480 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 3 = 5849278357995032114602220160 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 5849278357995032114602220160 = ((12844867780222037206157219952 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 5 = 3509567014797019268761332096 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 3509567014797019268761332096 = ((7604339284110852898290395306 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 109 = 160989312605367856365198720 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 160989312605367856365198720 = ((17547835073913038749768732545 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 881 = 19918087484659587223390080 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 19918087484659587223390080 = ((7076876944390057871797569075 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 2687 = 6530642007437698676519040 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 6530642007437698676519040 = ((5199683774697941326256538767 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 356299 = 49250306832141253115520 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 49250306832141253115520 = ((15633297874758345545609956107 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq prime_33137243899).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      rw [show (17547835073985096343806660481 - 1) / 33137243899 = 529550228361467520 from by norm_num]
-      have h2 : (11 : ZMod 17547835073985096343806660481) ^ 529550228361467520 = ((1987871765185186896019255433 : ℕ) : ZMod 17547835073985096343806660481) := by
-        push_cast
-        reduce_mod_char
-      rw [h2]
-      exact zmod_ne_one (by norm_num)
+theorem prime_33137243899 : Nat.Prime 33137243899 :=
+  lcert 2 [2, 3, 11, 113, 4443181] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+
+theorem prime_17547835073985096343806660481 : Nat.Prime 17547835073985096343806660481 :=
+  lcert 11 [2, 2, 2, 2, 2, 2, 2, 3, 3, 5, 109, 881, 2687, 356299, 33137243899] (by norm_num) (by reduce_mod_char) (by simp [prime_33137243899] <;> norm_num) (by simp; reduce_mod_char; decide)
 
 /-- `a` is not an odd multiple of `872` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d872 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

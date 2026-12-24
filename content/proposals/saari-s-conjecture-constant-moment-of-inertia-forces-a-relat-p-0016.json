@@ -1,0 +1,21 @@
+{
+  "id": "saari-s-conjecture-constant-moment-of-inertia-forces-a-relat-p-0016",
+  "title": "Saari's conjecture: constant moment of inertia forces a relative equilibrium ($n\\ge 4$ bodies)",
+  "statement": "**Setting.** Fix $n\\ge 2$, a dimension $d\\in\\{2,3\\}$ and masses $m_1,\\dots,m_n>0$. A *solution of the Newtonian $n$-body problem* is a twice differentiable map $q=(q_1,\\dots,q_n)\\colon J\\to(\\mathbb{R}^d)^n$ on an open interval $J\\subseteq\\mathbb{R}$ with $q_i(t)\\ne q_j(t)$ for all $t\\in J$ and all $i\\ne j$, such that for every $i$\n\n$$m_i\\,\\ddot q_i=\\sum_{j\\ne i}\\frac{m_i m_j\\,(q_j-q_i)}{\\lvert q_j-q_i\\rvert^{3}}$$\n\n(gravitational constant $1$). Let $c=\\frac{1}{M}\\sum_i m_i q_i$ with $M=\\sum_i m_i$ be the centre of mass and\n\n$$I(t)=\\sum_{i=1}^{n} m_i\\,\\lvert q_i(t)-c(t)\\rvert^{2}=\\frac{1}{M}\\sum_{i\\lt j} m_i m_j\\,\\lvert q_i(t)-q_j(t)\\rvert^{2}$$\n\nthe moment of inertia about the centre of mass. The solution is a *relative equilibrium* if every mutual distance $\\lvert q_i(t)-q_j(t)\\rvert$ is constant on $J$, i.e. the bodies move as a rigid body.\n\n**Conjecture (Saari, 1970).** For every $n\\ge 2$, every $d\\in\\{2,3\\}$ and all positive masses: if $I$ is constant on $J$, then the solution is a relative equilibrium.\n\nThe converse is trivial. The statement is proved for $n=3$ and for collinear solutions with any $n$ (see below).\n\n**What is asked.** Prove or refute the conjecture. A refutation is one solution, for some $n\\ge4$, with constant $I$ and at least one non-constant mutual distance. A proof must cover every $n\\ge4$, $d\\in\\{2,3\\}$ and all positive masses. The case of four bodies in the plane with arbitrary masses is a natural first step, not a full answer.",
+  "why_open": "Posed by Donald G. Saari in 1970 (also dated 1969). Proved for three equal masses by McCord (2004), for the planar three-body problem with arbitrary positive masses by Moeckel (computer-assisted, Trans. Amer. Math. Soc. 357 (2005), 3105–3117) and for three bodies in $\\mathbb{R}^d$ by Moeckel (Discrete Contin. Dyn. Syst. S 1 (2008), 631–646). Diacu, Pérez-Chavela and Santoprete (2005) proved it for collinear solutions with any number of bodies. The generalisation to other potentials is false: for the inverse-square potential $\\ddot I=4h$ ($h$ the energy), so zero-energy solutions with $\\dot I(0)=0$ have constant $I$ without being rigid (Roberts 2006; see also Santoprete, arXiv:0909.4904). A proof must therefore use the Newtonian exponent. For four equal masses in the plane, a preprint of 1 December 2026 (Mitra and Cao, arXiv:2612.01111, not refereed) announces a proof. For general masses with $n\\ge 4$ no proof is known: the preprint claiming the general case (Tibboel, arXiv:2212.09718, December 2022) is withdrawn, with the comment \"The proof is incomplete\" (14 October 2026).",
+  "references": [
+    "https://www.ams.org/journals/tran/2005-357-08/S0002-9947-04-03527-5/",
+    "https://arxiv.org/abs/0909.4909",
+    "https://arxiv.org/abs/0909.4904",
+    "https://arxiv.org/abs/2212.09718",
+    "https://mathworld.wolfram.com/SaarisConjecture.html",
+    "https://arxiv.org/abs/2612.01111"
+  ],
+  "fields": [
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Donald G. Saari"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -125,6 +125,38 @@ private lemma odd_sq_not_mem {A : Type} [Group A] [Fintype A]
   have ht_eq : t = (t ^ (2 * k))⁻¹ * t ^ (2 * k + 1) := by rw [pow_succ]; group
   exact ht (ht_eq ▸ N.mul_mem (N.inv_mem h2k) h1)
 
+private lemma lift_inj3 {A : Type} [Group A] (s t : A) (N : Subgroup A)
+    (hsN : s ∈ N) (htN : t ∉ N) (hs1 : s ≠ 1) (hs2 : s ^ 2 ≠ 1) :
+    Function.Injective (fun p : Bool × Bool × Fin 3 =>
+      (p.1, if p.2.1 then t * s ^ p.2.2.val else s ^ p.2.2.val)) := by
+  rintro ⟨b1, c1, j1⟩ ⟨b2, c2, j2⟩ h
+  have hb : b1 = b2 := congrArg Prod.fst h
+  have hg : (if c1 then t * s ^ j1.val else s ^ j1.val) =
+      (if c2 then t * s ^ j2.val else s ^ j2.val) := congrArg Prod.snd h
+  have hdisj : ∀ (a b : Fin 3), t * s ^ a.val ≠ s ^ b.val := by
+    intro a b heq
+    have hmem : t * s ^ a.val * (s ^ a.val)⁻¹ ∈ N :=
+      heq ▸ N.mul_mem (N.pow_mem hsN b.val) (N.inv_mem (N.pow_mem hsN a.val))
+    exact htN (by simpa [mul_assoc] using hmem)
+  have hcj : c1 = c2 ∧ s ^ j1.val = s ^ j2.val := by
+    cases c1 <;> cases c2 <;> simp at hg
+    · exact ⟨rfl, hg⟩
+    · exact absurd hg.symm (hdisj j2 j1)
+    · exact absurd hg (hdisj j1 j2)
+    · exact ⟨rfl, hg⟩
+  have hj : j1 = j2 := by
+    have heq := hcj.2
+    fin_cases j1 <;> fin_cases j2
+    all_goals try rfl
+    all_goals simp only [pow_zero, pow_one] at heq
+    · exact absurd heq.symm hs1
+    · exact absurd heq.symm hs2
+    · exact absurd heq hs1
+    · exact absurd (mul_left_cancel (show s * 1 = s * s by simpa [sq] using heq)).symm hs1
+    · exact absurd heq hs2
+    · exact absurd (mul_left_cancel (show s * s = s * 1 by simpa [sq] using heq)) hs1
+  exact Prod.ext hb (Prod.ext hcj.1 hj)
+
 private lemma case_eq_ord3 {A : Type} [Group A] (s t : A) (N : Subgroup A)
     (hsN : s ∈ N) (htN : t ∉ N) (hs1 : s ≠ 1) (hs2 : s ^ 2 ≠ 1)
     (hs3 : s ^ 3 = 1) (hst : s * t = t * s) :
@@ -137,34 +169,7 @@ private lemma case_eq_ord3 {A : Type} [Group A] (s t : A) (N : Subgroup A)
     (p.1, if p.2.1 then t * s ^ p.2.2.val else s ^ p.2.2.val)
   have htrace_inj : Function.Injective trace := by
     intro i j h; revert i j h; decide
-  have hlift_inj : Function.Injective lift := by
-    rintro ⟨b1, c1, j1⟩ ⟨b2, c2, j2⟩ h
-    have hb : b1 = b2 := congrArg Prod.fst h
-    have hg : (if c1 then t * s ^ j1.val else s ^ j1.val) =
-        (if c2 then t * s ^ j2.val else s ^ j2.val) := congrArg Prod.snd h
-    have hdisj : ∀ (a b : Fin 3), t * s ^ a.val ≠ s ^ b.val := by
-      intro a b heq
-      have hmem : t * s ^ a.val * (s ^ a.val)⁻¹ ∈ N :=
-        heq ▸ N.mul_mem (N.pow_mem hsN b.val) (N.inv_mem (N.pow_mem hsN a.val))
-      exact htN (by simpa [mul_assoc] using hmem)
-    have hcj : c1 = c2 ∧ s ^ j1.val = s ^ j2.val := by
-      cases c1 <;> cases c2 <;> simp at hg
-      · exact ⟨rfl, hg⟩
-      · exact absurd hg.symm (hdisj j2 j1)
-      · exact absurd hg (hdisj j1 j2)
-      · exact ⟨rfl, hg⟩
-    have hj : j1 = j2 := by
-      have heq := hcj.2
-      fin_cases j1 <;> fin_cases j2
-      all_goals try rfl
-      all_goals simp only [pow_zero, pow_one] at heq
-      · exact absurd heq.symm hs1
-      · exact absurd heq.symm hs2
-      · exact absurd heq hs1
-      · exact absurd (mul_left_cancel (show s * 1 = s * s by simpa [sq] using heq)).symm hs1
-      · exact absurd heq hs2
-      · exact absurd (mul_left_cancel (show s * s = s * 1 by simpa [sq] using heq)) hs1
-    exact Prod.ext hb (Prod.ext hcj.1 hj)
+  have hlift_inj : Function.Injective lift := lift_inj3 s t N hsN htN hs1 hs2
   apply cycle_of_verts s t 6 (lift ∘ trace) (hlift_inj.comp htrace_inj)
   intro i
   fin_cases i
@@ -269,34 +274,7 @@ private lemma case_sq {A : Type} [Group A] (s t : A) (N : Subgroup A)
     (p.1, if p.2.1 then t * s ^ p.2.2.val else s ^ p.2.2.val)
   have htrace_inj : Function.Injective trace := by
     intro i j h; revert i j h; decide
-  have hlift_inj : Function.Injective lift := by
-    rintro ⟨b1, c1, j1⟩ ⟨b2, c2, j2⟩ h
-    have hb : b1 = b2 := congrArg Prod.fst h
-    have hg : (if c1 then t * s ^ j1.val else s ^ j1.val) =
-        (if c2 then t * s ^ j2.val else s ^ j2.val) := congrArg Prod.snd h
-    have hdisj : ∀ (a b : Fin 3), t * s ^ a.val ≠ s ^ b.val := by
-      intro a b heq
-      have hmem : t * s ^ a.val * (s ^ a.val)⁻¹ ∈ N :=
-        heq ▸ N.mul_mem (N.pow_mem hsN b.val) (N.inv_mem (N.pow_mem hsN a.val))
-      exact htN (by simpa [mul_assoc] using hmem)
-    have hcj : c1 = c2 ∧ s ^ j1.val = s ^ j2.val := by
-      cases c1 <;> cases c2 <;> simp at hg
-      · exact ⟨rfl, hg⟩
-      · exact absurd hg.symm (hdisj j2 j1)
-      · exact absurd hg (hdisj j1 j2)
-      · exact ⟨rfl, hg⟩
-    have hj : j1 = j2 := by
-      have heq := hcj.2
-      fin_cases j1 <;> fin_cases j2
-      all_goals try rfl
-      all_goals simp only [pow_zero, pow_one] at heq
-      · exact absurd heq.symm hs1
-      · exact absurd heq.symm hs2
-      · exact absurd heq hs1
-      · exact absurd (mul_left_cancel (show s * 1 = s * s by simpa [sq] using heq)).symm hs1
-      · exact absurd heq hs2
-      · exact absurd (mul_left_cancel (show s * s = s * 1 by simpa [sq] using heq)) hs1
-    exact Prod.ext hb (Prod.ext hcj.1 hj)
+  have hlift_inj : Function.Injective lift := lift_inj3 s t N hsN htN hs1 hs2
   apply cycle_of_verts s t 6 (lift ∘ trace) (hlift_inj.comp htrace_inj)
   intro i
   fin_cases i
@@ -321,34 +299,7 @@ private lemma case_inv_sq {A : Type} [Group A] (s t : A) (N : Subgroup A)
     (p.1, if p.2.1 then t * s ^ p.2.2.val else s ^ p.2.2.val)
   have htrace_inj : Function.Injective trace := by
     intro i j h; revert i j h; decide
-  have hlift_inj : Function.Injective lift := by
-    rintro ⟨b1, c1, j1⟩ ⟨b2, c2, j2⟩ h
-    have hb : b1 = b2 := congrArg Prod.fst h
-    have hg : (if c1 then t * s ^ j1.val else s ^ j1.val) =
-        (if c2 then t * s ^ j2.val else s ^ j2.val) := congrArg Prod.snd h
-    have hdisj : ∀ (a b : Fin 3), t * s ^ a.val ≠ s ^ b.val := by
-      intro a b heq
-      have hmem : t * s ^ a.val * (s ^ a.val)⁻¹ ∈ N :=
-        heq ▸ N.mul_mem (N.pow_mem hsN b.val) (N.inv_mem (N.pow_mem hsN a.val))
-      exact htN (by simpa [mul_assoc] using hmem)
-    have hcj : c1 = c2 ∧ s ^ j1.val = s ^ j2.val := by
-      cases c1 <;> cases c2 <;> simp at hg
-      · exact ⟨rfl, hg⟩
-      · exact absurd hg.symm (hdisj j2 j1)
-      · exact absurd hg (hdisj j1 j2)
-      · exact ⟨rfl, hg⟩
-    have hj : j1 = j2 := by
-      have heq := hcj.2
-      fin_cases j1 <;> fin_cases j2
-      all_goals try rfl
-      all_goals simp only [pow_zero, pow_one] at heq
-      · exact absurd heq.symm hs1
-      · exact absurd heq.symm hs2
-      · exact absurd heq hs1
-      · exact absurd (mul_left_cancel (show s * 1 = s * s by simpa [sq] using heq)).symm hs1
-      · exact absurd heq hs2
-      · exact absurd (mul_left_cancel (show s * s = s * 1 by simpa [sq] using heq)) hs1
-    exact Prod.ext hb (Prod.ext hcj.1 hj)
+  have hlift_inj : Function.Injective lift := lift_inj3 s t N hsN htN hs1 hs2
   apply cycle_of_verts s t 6 (lift ∘ trace) (hlift_inj.comp htrace_inj)
   intro i
   fin_cases i

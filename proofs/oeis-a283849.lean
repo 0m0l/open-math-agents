@@ -277,27 +277,10 @@ private def stepCheck (t x y : ℕ) : Bool :=
      (tblSym t x (y + 1)).toNat + (tblSym t x (predAbs y)).toNat) ==
   tblSym (t + 1) x y
 
-private lemma tbl_step_0 : ∀ x : Fin 2, ∀ y : Fin 2, y.1 ≤ x.1 → x.1 + y.1 ≤ 1 → stepCheck 0 x.1 y.1 = true := by decide
-private lemma tbl_step_1 : ∀ x : Fin 3, ∀ y : Fin 3, y.1 ≤ x.1 → x.1 + y.1 ≤ 2 → stepCheck 1 x.1 y.1 = true := by decide
-private lemma tbl_step_2 : ∀ x : Fin 4, ∀ y : Fin 4, y.1 ≤ x.1 → x.1 + y.1 ≤ 3 → stepCheck 2 x.1 y.1 = true := by decide
-private lemma tbl_step_3 : ∀ x : Fin 5, ∀ y : Fin 5, y.1 ≤ x.1 → x.1 + y.1 ≤ 4 → stepCheck 3 x.1 y.1 = true := by decide
-private lemma tbl_step_4 : ∀ x : Fin 6, ∀ y : Fin 6, y.1 ≤ x.1 → x.1 + y.1 ≤ 5 → stepCheck 4 x.1 y.1 = true := by decide
-private lemma tbl_step_5 : ∀ x : Fin 7, ∀ y : Fin 7, y.1 ≤ x.1 → x.1 + y.1 ≤ 6 → stepCheck 5 x.1 y.1 = true := by decide
-private lemma tbl_step_6 : ∀ x : Fin 8, ∀ y : Fin 8, y.1 ≤ x.1 → x.1 + y.1 ≤ 7 → stepCheck 6 x.1 y.1 = true := by decide
-private lemma tbl_step_7 : ∀ x : Fin 9, ∀ y : Fin 9, y.1 ≤ x.1 → x.1 + y.1 ≤ 8 → stepCheck 7 x.1 y.1 = true := by decide
-private lemma tbl_step_8 : ∀ x : Fin 10, ∀ y : Fin 10, y.1 ≤ x.1 → x.1 + y.1 ≤ 9 → stepCheck 8 x.1 y.1 = true := by decide
-private lemma tbl_step_9 : ∀ x : Fin 11, ∀ y : Fin 11, y.1 ≤ x.1 → x.1 + y.1 ≤ 10 → stepCheck 9 x.1 y.1 = true := by decide
-private lemma tbl_step_10 : ∀ x : Fin 12, ∀ y : Fin 12, y.1 ≤ x.1 → x.1 + y.1 ≤ 11 → stepCheck 10 x.1 y.1 = true := by decide
-private lemma tbl_step_11 : ∀ x : Fin 13, ∀ y : Fin 13, y.1 ≤ x.1 → x.1 + y.1 ≤ 12 → stepCheck 11 x.1 y.1 = true := by decide
-private lemma tbl_step_12 : ∀ x : Fin 14, ∀ y : Fin 14, y.1 ≤ x.1 → x.1 + y.1 ≤ 13 → stepCheck 12 x.1 y.1 = true := by decide
-private lemma tbl_step_13 : ∀ x : Fin 15, ∀ y : Fin 15, y.1 ≤ x.1 → x.1 + y.1 ≤ 14 → stepCheck 13 x.1 y.1 = true := by decide
-private lemma tbl_step_14 : ∀ x : Fin 16, ∀ y : Fin 16, y.1 ≤ x.1 → x.1 + y.1 ≤ 15 → stepCheck 14 x.1 y.1 = true := by decide
-private lemma tbl_step_15 : ∀ x : Fin 17, ∀ y : Fin 17, y.1 ≤ x.1 → x.1 + y.1 ≤ 16 → stepCheck 15 x.1 y.1 = true := by decide
-private lemma tbl_step_16 : ∀ x : Fin 18, ∀ y : Fin 18, y.1 ≤ x.1 → x.1 + y.1 ≤ 17 → stepCheck 16 x.1 y.1 = true := by decide
-private lemma tbl_step_17 : ∀ x : Fin 19, ∀ y : Fin 19, y.1 ≤ x.1 → x.1 + y.1 ≤ 18 → stepCheck 17 x.1 y.1 = true := by decide
-private lemma tbl_step_18 : ∀ x : Fin 20, ∀ y : Fin 20, y.1 ≤ x.1 → x.1 + y.1 ≤ 19 → stepCheck 18 x.1 y.1 = true := by decide
-private lemma tbl_step_19 : ∀ x : Fin 21, ∀ y : Fin 21, y.1 ≤ x.1 → x.1 + y.1 ≤ 20 → stepCheck 19 x.1 y.1 = true := by decide
-private lemma tbl_step_20 : ∀ x : Fin 22, ∀ y : Fin 22, y.1 ≤ x.1 → x.1 + y.1 ≤ 21 → stepCheck 20 x.1 y.1 = true := by decide
+private lemma tbl_step_all (t : Fin 21) :
+    ∀ x : Fin 22, ∀ y : Fin 22, y.1 ≤ x.1 → x.1 + y.1 ≤ t.1 + 1 →
+      stepCheck t.1 x.1 y.1 = true := by
+  fin_cases t <;> decide
 
 private lemma tbl_step_nat (t x y : ℕ) (ht : t < 21) (hyx : y ≤ x) (hxy : x + y ≤ t + 1) :
     fastRule (tblSym t x y)
@@ -305,28 +288,7 @@ private lemma tbl_step_nat (t x y : ℕ) (ht : t < 21) (hyx : y ≤ x) (hxy : x 
        (tblSym t x (y + 1)).toNat + (tblSym t x (predAbs y)).toNat) =
     tblSym (t + 1) x y := by
   have hchk : stepCheck t x y = true := by
-    interval_cases t
-    · exact tbl_step_0 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_1 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_2 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_3 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_4 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_5 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_6 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_7 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_8 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_9 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_10 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_11 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_12 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_13 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_14 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_15 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_16 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_17 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_18 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_19 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
-    · exact tbl_step_20 ⟨x, by omega⟩ ⟨y, by omega⟩ hyx hxy
+    exact tbl_step_all ⟨t, ht⟩ ⟨x, by omega⟩ ⟨y, by omega⟩ hyx (by omega)
   simpa [stepCheck] using hchk
 
 private lemma cell_eq_tbl (t : ℕ) (ht : t ≤ 21) :
@@ -980,97 +942,41 @@ private lemma a_eq_sumRowNat (n : ℕ) (hn : n ≤ 21) :
     a n = (sumRowNat n (n + 1) : ℤ) := by
   rw [a_eq_tbl_sum n hn, sum_eq_sumRowNat]
 
-private lemma a_0 : a 0 = 1 := by
-  have h : sumRowNat 0 (0 + 1) = 1 := rfl
-  rw [a_eq_sumRowNat 0 (by omega), h]; rfl
+private def av : ℕ → ℤ
+  | 0 => 1
+  | 1 => 11
+  | 2 => 111
+  | 3 => 1111
+  | 4 => 11101
+  | 5 => 111111
+  | 6 => 1110111
+  | 7 => 11111111
+  | 8 => 111011101
+  | 9 => 1111111111
+  | 10 => 11101111011
+  | 11 => 111111111011
+  | 12 => 1110111011111
+  | 13 => 11111111111111
+  | 14 => 111011110110111
+  | 15 => 1111111111111111
+  | 16 => 11101110111111111
+  | 17 => 111111111111111111
+  | 18 => 1110111101101111111
+  | 19 => 11111111111111111111
+  | 20 => 111011101111011111111
+  | 21 => 1111111111111111111111
+  | 22 => 11101111011111111111111
+  | 23 => 111111111111111111111111
+  | 24 => 1110111011111111111111111
+  | 25 => 11111111111111111111111111
+  | _ => 0
 
-private lemma a_1 : a 1 = 11 := by
-  have h : sumRowNat 1 (1 + 1) = 11 := rfl
-  rw [a_eq_sumRowNat 1 (by omega), h]; rfl
-
-private lemma a_2 : a 2 = 111 := by
-  have h : sumRowNat 2 (2 + 1) = 111 := rfl
-  rw [a_eq_sumRowNat 2 (by omega), h]; rfl
-
-private lemma a_3 : a 3 = 1111 := by
-  have h : sumRowNat 3 (3 + 1) = 1111 := rfl
-  rw [a_eq_sumRowNat 3 (by omega), h]; rfl
-
-private lemma a_4 : a 4 = 11101 := by
-  have h : sumRowNat 4 (4 + 1) = 11101 := rfl
-  rw [a_eq_sumRowNat 4 (by omega), h]; rfl
-
-private lemma a_5 : a 5 = 111111 := by
-  have h : sumRowNat 5 (5 + 1) = 111111 := rfl
-  rw [a_eq_sumRowNat 5 (by omega), h]; rfl
-
-private lemma a_6 : a 6 = 1110111 := by
-  have h : sumRowNat 6 (6 + 1) = 1110111 := rfl
-  rw [a_eq_sumRowNat 6 (by omega), h]; rfl
-
-private lemma a_7 : a 7 = 11111111 := by
-  have h : sumRowNat 7 (7 + 1) = 11111111 := rfl
-  rw [a_eq_sumRowNat 7 (by omega), h]; rfl
-
-private lemma a_8 : a 8 = 111011101 := by
-  have h : sumRowNat 8 (8 + 1) = 111011101 := rfl
-  rw [a_eq_sumRowNat 8 (by omega), h]; rfl
-
-private lemma a_9 : a 9 = 1111111111 := by
-  have h : sumRowNat 9 (9 + 1) = 1111111111 := rfl
-  rw [a_eq_sumRowNat 9 (by omega), h]; rfl
-
-private lemma a_10 : a 10 = 11101111011 := by
-  have h : sumRowNat 10 (10 + 1) = 11101111011 := rfl
-  rw [a_eq_sumRowNat 10 (by omega), h]; rfl
-
-private lemma a_11 : a 11 = 111111111011 := by
-  have h : sumRowNat 11 (11 + 1) = 111111111011 := rfl
-  rw [a_eq_sumRowNat 11 (by omega), h]; rfl
-
-private lemma a_12 : a 12 = 1110111011111 := by
-  have h : sumRowNat 12 (12 + 1) = 1110111011111 := rfl
-  rw [a_eq_sumRowNat 12 (by omega), h]; rfl
-
-private lemma a_13 : a 13 = 11111111111111 := by
-  have h : sumRowNat 13 (13 + 1) = 11111111111111 := rfl
-  rw [a_eq_sumRowNat 13 (by omega), h]; rfl
-
-private lemma a_14 : a 14 = 111011110110111 := by
-  have h : sumRowNat 14 (14 + 1) = 111011110110111 := rfl
-  rw [a_eq_sumRowNat 14 (by omega), h]; rfl
-
-private lemma a_15 : a 15 = 1111111111111111 := by
-  have h : sumRowNat 15 (15 + 1) = 1111111111111111 := rfl
-  rw [a_eq_sumRowNat 15 (by omega), h]; rfl
-
-private lemma a_16 : a 16 = 11101110111111111 := by
-  have h : sumRowNat 16 (16 + 1) = 11101110111111111 := rfl
-  rw [a_eq_sumRowNat 16 (by omega), h]; rfl
-
-private lemma a_17 : a 17 = 111111111111111111 := by
-  have h : sumRowNat 17 (17 + 1) = 111111111111111111 := rfl
-  rw [a_eq_sumRowNat 17 (by omega), h]; rfl
-
-private lemma a_18 : a 18 = 1110111101101111111 := by
-  have h : sumRowNat 18 (18 + 1) = 1110111101101111111 := rfl
-  rw [a_eq_sumRowNat 18 (by omega), h]; rfl
-
-private lemma a_19 : a 19 = 11111111111111111111 := by
-  have h : sumRowNat 19 (19 + 1) = 11111111111111111111 := rfl
-  rw [a_eq_sumRowNat 19 (by omega), h]; rfl
-
-private lemma a_20 : a 20 = 111011101111011111111 := by
-  have h : sumRowNat 20 (20 + 1) = 111011101111011111111 := rfl
-  rw [a_eq_sumRowNat 20 (by omega), h]; rfl
-
-private lemma a_21 : a 21 = 1111111111111111111111 := by
-  have h : sumRowNat 21 (21 + 1) = 1111111111111111111111 := rfl
-  rw [a_eq_sumRowNat 21 (by omega), h]; rfl
+private lemma a_lo (n : ℕ) (h : n ≤ 21) : a n = av n := by
+  rw [a_eq_sumRowNat n h]; interval_cases n <;> rfl
 
 private lemma S_22 : S 22 = 1111111111111111111111 := by
   have h := a_eq_S_sub_K 21 (by omega)
-  rw [a_21] at h; unfold K at h; norm_num at h; linarith
+  rw [a_lo 21 le_rfl] at h; unfold K at h; norm_num [av] at h; linarith
 
 private lemma S_succ_add (m : ℕ) : S (m + 1) = S m + (10 : ℤ) ^ m := by
   unfold S; rw [Finset.sum_range_succ]
@@ -1086,6 +992,12 @@ private lemma a_24 : a 24 = 1110111011111111111111111 := by
 
 private lemma a_25 : a 25 = 11111111111111111111111111 := by
   rw [a_eq_S_sub_K 25 (by omega), S_succ_add 25, S_succ_add 24, S_succ_add 23, S_succ_add 22, S_22]; unfold K; norm_num
+
+private lemma a_av (n : ℕ) (hn : n ≤ 25) : a n = av n := by
+  by_cases h : n ≤ 21
+  · exact a_lo n h
+  · interval_cases n
+    exacts [a_22.trans rfl, a_23.trans rfl, a_24.trans rfl, a_25.trans rfl]
 
 -- PowerSeries generating function proof
 private lemma coeff_mul_X' (f : PowerSeries ℚ) (n : ℕ) :
@@ -1122,34 +1034,11 @@ private lemma gf_eq :
   simp only [coeff_one, coeff_X, coeff_X_pow, coeff_mul_X', PowerSeries.coeff_mul_X_pow', hcoeff_F]
   by_cases hn : 26 ≤ n
   · have h1 : 1 ≤ n := by omega
-    have h4 : 4 ≤ n := by omega
-    have h5 : 5 ≤ n := by omega
-    have hn0 : n ≠ 0 := by omega
-    have hn1 : n ≠ 1 := by omega
-    have hn2 : n ≠ 2 := by omega
-    have hn3 : n ≠ 3 := by omega
-    have hn4 : n ≠ 4 := by omega
-    have hn5 : n ≠ 5 := by omega
-    have hn6 : n ≠ 6 := by omega
-    have hn7 : n ≠ 7 := by omega
-    have hn8 : n ≠ 8 := by omega
-    have hn9 : n ≠ 9 := by omega
-    have hn10 : n ≠ 10 := by omega
-    have hn12 : n ≠ 12 := by omega
-    have hn14 : n ≠ 14 := by omega
-    have hn15 : n ≠ 15 := by omega
-    have hn16 : n ≠ 16 := by omega
-    have hn20 : n ≠ 20 := by omega
-    have hn21 : n ≠ 21 := by omega
-    have hn22 : n ≠ 22 := by omega
-    have hn23 : n ≠ 23 := by omega
-    have hn24 : n ≠ 24 := by omega
-    have hn25 : n ≠ 25 := by omega
-    simp only [if_pos h1, if_pos h4, if_pos h5, if_neg hn0, if_neg hn1, if_neg hn2, if_neg hn3, if_neg hn4, if_neg hn5, if_neg hn6, if_neg hn7, if_neg hn8, if_neg hn9, if_neg hn10, if_neg hn12, if_neg hn14, if_neg hn15, if_neg hn16, if_neg hn20, if_neg hn21, if_neg hn22, if_neg hn23, if_neg hn24, if_neg hn25]
+    simp (disch := omega) only [if_pos, if_neg]
     have hrec := a_rec_rat n hn
     linarith
   · interval_cases n <;>
-      norm_num [a_0, a_1, a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, a_10, a_11, a_12, a_13, a_14, a_15, a_16, a_17, a_18, a_19, a_20, a_21, a_22, a_23, a_24, a_25]
+      norm_num [a_av, av]
 
 end OMA.S_oeis_a283849.Proof
 

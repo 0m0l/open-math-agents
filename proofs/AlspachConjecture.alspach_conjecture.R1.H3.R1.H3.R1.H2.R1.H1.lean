@@ -28,27 +28,18 @@ lemma moveC_mem {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H) (c : Cycl
 lemma decomp_map {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj]
     [DecidableRel H.Adj] (f : G ≃g H) (C : Multiset (Cycle G))
     (hC : IsCycleDecomposition G C) : IsCycleDecomposition H (C.map (moveC f)) := by
-  classical
   unfold IsCycleDecomposition at hC ⊢
   intro e he
-  set e0 : Sym2 V := Sym2.map f.symm e with he0
-  have hee : Sym2.map f e0 = e := by
-    rw [he0, Sym2.map_map]
-    have : (⇑f ∘ ⇑f.symm) = id := by ext x; simp
-    rw [this, Sym2.map_id, id]
-  have he0m : e0 ∈ G.edgeFinset := by
-    rw [mem_edgeFinset] at he ⊢
-    rw [← hee] at he
-    exact (Iso.map_mem_edgeSet_iff f).mp he
-  have h1 := hC e0 he0m
-  rw [Multiset.filter_map]
-  simp only [Function.comp_def]
-  rw [Multiset.card_map]
-  convert h1 using 2
+  have hee : Sym2.map f (Sym2.map f.symm e) = e := by
+    rw [Sym2.map_map, show (⇑f ∘ ⇑f.symm) = id by ext x; simp, Sym2.map_id, id]
+  have he0m : Sym2.map f.symm e ∈ G.edgeFinset := by
+    rw [mem_edgeFinset]
+    exact (Iso.map_mem_edgeSet_iff f.symm).mpr (mem_edgeFinset.mp he)
+  rw [Multiset.filter_map, Multiset.card_map]
+  convert hC (Sym2.map f.symm e) he0m using 2
   apply Multiset.filter_congr
   intro c _
-  rw [← hee]
-  exact moveC_mem f c e0
+  simpa only [Function.comp_def, hee] using moveC_mem f c (Sym2.map f.symm e)
 
 /-- The partner map of a perfect matching. -/
 noncomputable def partner {n : ℕ} (I : (completeGraph (Fin n)).Subgraph)
@@ -70,11 +61,8 @@ lemma partner_invol {n : ℕ} (I : (completeGraph (Fin n)).Subgraph) (hI : I.IsP
   exact ((adj_iff_partner I hI _ v).mp (partner_adj I hI v).symm).symm
 
 lemma partner_ne {n : ℕ} (I : (completeGraph (Fin n)).Subgraph) (hI : I.IsPerfectMatching)
-    (v : Fin n) : partner I hI v ≠ v := by
-  intro h
-  have := I.adj_sub (partner_adj I hI v)
-  rw [h] at this
-  exact this rfl
+    (v : Fin n) : partner I hI v ≠ v :=
+  fun h => I.adj_sub (partner_adj I hI v) h.symm
 
 noncomputable def partnerPerm {n : ℕ} (I : (completeGraph (Fin n)).Subgraph)
     (hI : I.IsPerfectMatching) : Equiv.Perm (Fin n) :=
@@ -87,34 +75,26 @@ lemma cycleType_partner {n : ℕ} (I : (completeGraph (Fin n)).Subgraph)
   have hsq : p ^ 2 = 1 := by
     ext v
     simp [p, partnerPerm, sq, partner_invol I hI v]
-  have hall : ∀ k ∈ p.cycleType, k = 2 := by
-    intro k hk
-    have h2 := Equiv.Perm.two_le_of_mem_cycleType hk
-    have hd : k ∣ 2 := (Equiv.Perm.dvd_of_mem_cycleType hk).trans (orderOf_dvd_of_pow_eq_one hsq)
-    have := Nat.le_of_dvd (by norm_num) hd
-    omega
   have hsupp : p.support = Finset.univ := by
     ext v
     simp [Equiv.Perm.mem_support, p, partnerPerm, partner_ne I hI v]
-  have hsum : p.cycleType.sum = n := by
-    rw [Equiv.Perm.sum_cycleType, hsupp, Finset.card_univ, Fintype.card_fin]
-  rw [Multiset.eq_replicate_of_mem hall] at hsum ⊢
-  rw [Multiset.sum_replicate, smul_eq_mul] at hsum
-  congr 1
-  omega
+  have hcard : p.cycleType.card = n / 2 := by
+    have h := Equiv.Perm.sum_cycleType p
+    rw [hsupp, Finset.card_univ, Fintype.card_fin,
+      Equiv.Perm.cycleType_of_pow_prime_eq_one hsq, Multiset.sum_replicate, smul_eq_mul] at h
+    omega
+  rw [Equiv.Perm.cycleType_of_pow_prime_eq_one hsq, hcard]
 
 /-- Any two perfect matchings of `K_n` are related by a vertex permutation. -/
 lemma conj_partner {n : ℕ} (I J : (completeGraph (Fin n)).Subgraph)
     (hI : I.IsPerfectMatching) (hJ : J.IsPerfectMatching) :
     ∃ c : Equiv.Perm (Fin n), ∀ v, c (partner J hJ v) = partner I hI (c v) := by
-  have h : IsConj (partnerPerm J hJ) (partnerPerm I hI) := by
-    rw [Equiv.Perm.isConj_iff_cycleType_eq, cycleType_partner, cycleType_partner]
-  obtain ⟨c, hc⟩ := isConj_iff.mp h
-  refine ⟨c, fun v => ?_⟩
-  have := congrArg (fun g : Equiv.Perm (Fin n) => g (c v)) hc
-  have h2 : partner I hI (c v) = c (partner J hJ v) := by
-    simpa [partnerPerm, Equiv.Perm.mul_apply] using this.symm
-  exact h2.symm
+  obtain ⟨c, hc⟩ := isConj_iff.mp (by
+    rw [Equiv.Perm.isConj_iff_cycleType_eq, cycleType_partner, cycleType_partner] :
+      IsConj (partnerPerm J hJ) (partnerPerm I hI))
+  exact ⟨c, fun v => by
+    simpa [partnerPerm, Equiv.Perm.mul_apply] using
+      congrArg (fun g : Equiv.Perm (Fin n) => g (c v)) hc⟩
 
 noncomputable def conjPerm {n : ℕ} (I J : (completeGraph (Fin n)).Subgraph)
     (hI : I.IsPerfectMatching) (hJ : J.IsPerfectMatching) : Equiv.Perm (Fin n) :=
@@ -144,11 +124,8 @@ open OMA.AlspachPMTransport AlspachConjecture in
 theorem OMA.solution : OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H3_R1_H2_R1.H1 := by
   intro n a J I hJ hI R hR
   obtain ⟨C, hC, hl⟩ := hR
-  refine ⟨C.map (moveC (isoMinus I J hI hJ)), ?_, ?_⟩
-  · convert decomp_map (isoMinus I J hI hJ) C (by convert hC)
-  · rw [← hl]
-    unfold lengths
-    rw [Multiset.map_map]
-    apply Multiset.map_congr rfl
-    intro c _
-    exact moveC_length _ c
+  refine ⟨C.map (moveC (isoMinus I J hI hJ)), ?_, by
+    rw [← hl]
+    simp [lengths, moveC_length]⟩
+  convert decomp_map (isoMinus I J hI hJ) C (by convert hC)
+

@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a186335
 import Mathlib
 
+open PowerSeries
+
 /-!
 Paul Barry's central-binomial transform, OEIS A186335.
 Recurrence attributed to R. J. Mathar (February 13, 2015).
@@ -70,10 +72,10 @@ private theorem moment_T (f : P) : L (T f) = 0 := by
       ring
     rw [h, LinearMap.map_smul, hp, smul_zero]
 
-private noncomputable abbrev z : S := PowerSeries.X
-private noncomputable abbrev y : S := PowerSeries.C (Polynomial.X : P)
-private noncomputable abbrev dz := PowerSeries.derivative P
-private noncomputable abbrev c (a : ℚ) : S := PowerSeries.C (Polynomial.C a)
+private noncomputable abbrev z : S := X
+private noncomputable abbrev y : S := C (Polynomial.X : P)
+private noncomputable abbrev dz := derivative P
+private noncomputable abbrev c (a : ℚ) : S := C (Polynomial.C a)
 
 private theorem numeral_c (n : ℕ) [n.AtLeastTwo] :
     (OfNat.ofNat n : S) = c (OfNat.ofNat n : ℚ) := by
@@ -91,39 +93,39 @@ private theorem Q_expand : Q = 1 - 2 * z - 5 * z ^ 2 + 6 * z ^ 3 + 5 * z ^ 4 := 
   ring
 
 private theorem derivative_z_mul {K : Type*} [CommRing K] (F G : PowerSeries K) :
-    PowerSeries.derivative K (F * G) =
-      F * PowerSeries.derivative K G + G * PowerSeries.derivative K F := by
-  simpa only [smul_eq_mul] using (PowerSeries.derivative K).leibniz F G
+    derivative K (F * G) =
+      F * derivative K G + G * derivative K F := by
+  simpa only [smul_eq_mul] using (derivative K).leibniz F G
 
 private theorem derivative_z_sq : dz (z ^ 2) = 2 * z := by
   rw [pow_two, derivative_z_mul]
-  simp [PowerSeries.derivative_X, two_mul]
+  simp [derivative_X, two_mul]
 
 private theorem derivative_D : dz D = -1 - 2 * z - y * (2 * z) := by
   simp only [D, A, B, map_sub, derivative_z_mul,
-    PowerSeries.derivative_one, PowerSeries.derivative_X, PowerSeries.derivative_C,
+    derivative_one, derivative_X, derivative_C,
     derivative_z_sq, mul_zero, add_zero, zero_sub]
 
 private theorem dQ : dz Q = 2 * H := by
-  have hc : dz (4 : S) = 0 := by rw [numeral_c]; exact PowerSeries.derivative_C
+  have hc : dz (4 : S) = 0 := by rw [numeral_c]; exact derivative_C
   unfold Q A B H
-  simp only [map_sub, derivative_z_mul, PowerSeries.derivative_one,
-    PowerSeries.derivative_X, derivative_z_sq, hc, mul_zero, add_zero, zero_sub]
+  simp only [map_sub, derivative_z_mul, derivative_one,
+    derivative_X, derivative_z_sq, hc, mul_zero, add_zero, zero_sub]
   ring
 
 private theorem exists_R : ∃ R : S, D * R = 1 := by
-  have h0 : PowerSeries.constantCoeff D = 1 := by
-    simp [D, A, B, PowerSeries.constantCoeff_X]
-  have hu : IsUnit D := PowerSeries.isUnit_iff_constantCoeff.mpr (by rw [h0]; exact isUnit_one)
+  have h0 : constantCoeff D = 1 := by
+    simp [D, A, B, constantCoeff_X]
+  have hu : IsUnit D := isUnit_iff_constantCoeff.mpr (by rw [h0]; exact isUnit_one)
   obtain ⟨u, hu⟩ := hu
   refine ⟨↑(u⁻¹), ?_⟩
   rw [← hu]
   exact u.mul_inv
 
 private theorem coeff_profile (R : S) (hR : D * R = 1) (n : ℕ) :
-    PowerSeries.coeff n R = profile n := by
+    coeff n R = profile n := by
   let s : S := (stepPoly : S)
-  let a : S := 1 + PowerSeries.C ((1 : P) + Polynomial.X) * z
+  let a : S := 1 + C ((1 : P) + Polynomial.X) * z
   have hs : s = a * z := by
     simp [s, a, stepPoly, z]
   have hD : D = 1 - s := by
@@ -138,9 +140,9 @@ private theorem coeff_profile (R : S) (hR : D * R = 1) (n : ℕ) :
       rw [Finset.sum_range_succ, pow_succ]
       rw [hD] at hR
       linear_combination ih + s ^ N * hR
-  have hv : PowerSeries.coeff n (s ^ (n + 1) * R) = 0 := by
+  have hv : coeff n (s ^ (n + 1) * R) = 0 := by
     rw [hs, mul_pow, mul_comm (a ^ (n + 1)) (z ^ (n + 1)), mul_assoc,
-      PowerSeries.coeff_X_pow_mul', if_neg (by omega)]
+      coeff_X_pow_mul', if_neg (by omega)]
   have hsum : (∑ k ∈ Finset.range (n + 1), s ^ k) =
       ((∑ k ∈ Finset.range (n + 1), stepPoly ^ k : Polynomial P) : S) := by
     have h := map_sum (Polynomial.coeToPowerSeries.ringHom : Polynomial P →+* S)
@@ -152,35 +154,35 @@ private theorem coeff_profile (R : S) (hR : D * R = 1) (n : ℕ) :
 
 /-- Differentiate each coefficient as a polynomial in the moment variable. -/
 private noncomputable def dy (F : S) : S :=
-  PowerSeries.mk fun n => Polynomial.derivative (PowerSeries.coeff n F)
+  mk fun n => Polynomial.derivative (coeff n F)
 
 private theorem dy_sub (F G : S) : dy (F - G) = dy F - dy G := by
-  apply PowerSeries.ext
+  apply ext
   intro n
-  simp only [dy, PowerSeries.coeff_mk, map_sub]
+  simp only [dy, coeff_mk, map_sub]
 
 private theorem dy_mul (F G : S) : dy (F * G) = dy F * G + F * dy G := by
-  apply PowerSeries.ext
+  apply ext
   intro n
-  simp only [dy, PowerSeries.coeff_mk, map_add, PowerSeries.coeff_mul,
+  simp only [dy, coeff_mk, map_add, coeff_mul,
     map_sum, Polynomial.derivative_mul, Finset.sum_add_distrib]
 
 private theorem dy_one : dy (1 : S) = 0 := by
-  apply PowerSeries.ext
+  apply ext
   intro n
-  simp only [dy, PowerSeries.coeff_mk, PowerSeries.coeff_one, map_zero]
+  simp only [dy, coeff_mk, coeff_one, map_zero]
   split_ifs <;> simp [Polynomial.derivative_one]
 
 private theorem dy_z : dy z = 0 := by
-  apply PowerSeries.ext
+  apply ext
   intro n
-  simp only [dy, PowerSeries.coeff_mk, PowerSeries.coeff_X, map_zero]
+  simp only [dy, coeff_mk, coeff_X, map_zero]
   split_ifs <;> simp [Polynomial.derivative_one]
 
 private theorem dy_y : dy y = 1 := by
-  apply PowerSeries.ext
+  apply ext
   intro n
-  simp only [dy, PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_one]
+  simp only [dy, coeff_mk, coeff_C, coeff_one]
   split_ifs <;> simp
 
 private theorem dy_D : dy D = -B := by
@@ -189,15 +191,15 @@ private theorem dy_D : dy D = -B := by
 private noncomputable def TS (F : S) : S := (y ^ 2 - 4 * y) * dy F + (y - 2) * F
 
 private theorem moment_TS (F : S) (n : ℕ) :
-    L (PowerSeries.coeff n (TS F)) = 0 := by
-  have hy : y ^ 2 - 4 * y = PowerSeries.C
+    L (coeff n (TS F)) = 0 := by
+  have hy : y ^ 2 - 4 * y = C
       ((Polynomial.X : P) ^ 2 - 4 * Polynomial.X) := by
     simp only [y, map_sub, map_pow, map_mul, map_ofNat]
-  have hy' : y - 2 = PowerSeries.C ((Polynomial.X : P) - 2) := by
+  have hy' : y - 2 = C ((Polynomial.X : P) - 2) := by
     simp only [y, map_sub, map_ofNat]
-  rw [TS, hy, hy', map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
-    dy, PowerSeries.coeff_mk]
-  change L (T (PowerSeries.coeff n F)) = 0
+  rw [TS, hy, hy', map_add, coeff_C_mul, coeff_C_mul,
+    dy, coeff_mk]
+  change L (T (coeff n F)) = 0
   exact moment_T _
 
 private theorem differential (R : S) (hR : D * R = 1) :
@@ -205,7 +207,7 @@ private theorem differential (R : S) (hR : D * R = 1) :
   have hz : dz R = -R ^ 2 * dz D := by
     have h := congrArg (fun F : S => dz F) hR
     change dz (D * R) = dz 1 at h
-    rw [derivative_z_mul, PowerSeries.derivative_one] at h
+    rw [derivative_z_mul, derivative_one] at h
     linear_combination R * h - dz R * hR
   have hy : dy R = B * R ^ 2 := by
     have h := congrArg dy hR
@@ -226,19 +228,19 @@ private theorem differential (R : S) (hR : D * R = 1) :
     _ = (2 * z - z ^ 2) * TS R := by rw [TS, hy, ← hr]
 
 private theorem euler_coeff (F : S) (n : ℕ) :
-    PowerSeries.coeff n (z * dz F) = (n : ℚ) • PowerSeries.coeff n F := by
+    coeff n (z * dz F) = (n : ℚ) • coeff n F := by
   cases n with
-  | zero => simp [PowerSeries.coeff_zero_X_mul]
+  | zero => simp [coeff_zero_X_mul]
   | succ n =>
-    rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative,
+    rw [coeff_succ_X_mul, coeff_derivative,
       Polynomial.smul_eq_C_mul]
     simp only [Nat.cast_add, Nat.cast_one, map_add, map_natCast, map_one]
     ring
 
 private theorem moment_shift (F : S) (k n : ℕ) (hk : k ≤ n) (r : ℚ) :
-    L (PowerSeries.coeff n (z ^ k * (c r * F))) =
-      r * L (PowerSeries.coeff (n - k) F) := by
-  rw [PowerSeries.coeff_X_pow_mul', if_pos hk, PowerSeries.coeff_C_mul,
+    L (coeff n (z ^ k * (c r * F))) =
+      r * L (coeff (n - k) F) := by
+  rw [coeff_X_pow_mul', if_pos hk, coeff_C_mul,
     ← Polynomial.smul_eq_C_mul, LinearMap.map_smul, smul_eq_mul]
 
 private theorem extraction (R : S) (hR : D * R = 1) (m : ℕ) :
@@ -263,11 +265,11 @@ private theorem extraction (R : S) (hR : D * R = 1) (m : ℕ) :
     have h10 : c 10 = 10 := (numeral_c 10).symm
     simp only [E, h1, h2, h5, h6, h9, h10]
     linear_combination h
-  have hm (n : ℕ) : L (PowerSeries.coeff n R) = sequence n := by
+  have hm (n : ℕ) : L (coeff n R) = sequence n := by
     rw [coeff_profile R hR]
     rfl
-  have e := congrArg (fun F => L (PowerSeries.coeff (m + 4) F)) he
-  change L (PowerSeries.coeff (m + 4) _) = L (PowerSeries.coeff (m + 4) _) at e
+  have e := congrArg (fun F => L (coeff (m + 4) F)) he
+  change L (coeff (m + 4) _) = L (coeff (m + 4) _) at e
   simp (disch := omega) only [map_add, map_sub, moment_shift,
     show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
     show m + 4 - 3 = m + 1 by omega, show m + 4 - 4 = m by omega,

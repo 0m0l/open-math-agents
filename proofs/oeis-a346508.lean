@@ -13,8 +13,8 @@ namespace A346508Aux
 
 open OMA.S_oeis_a346508 Filter
 
-theorem term_of_form (j : ℕ) (hj : 1 ≤ j) : IsTerm (11 * j + 1) := by
-  refine ⟨by omega, 11, 10 * j + 1, by norm_num, by omega, by norm_num, by omega, by ring⟩
+theorem term_of_form (j : ℕ) (hj : 1 ≤ j) : IsTerm (11 * j + 1) :=
+  ⟨by omega, 11, 10 * j + 1, by norm_num, by omega, by norm_num, by omega, by ring⟩
 
 theorem infinite_terms : (Set.ofPred IsTerm).Infinite := by
   apply Set.infinite_of_injective_forall_mem (f := fun j : ℕ => 11 * (j + 1) + 1)
@@ -29,13 +29,10 @@ theorem nth_pos (m : ℕ) : 0 < Nat.nth IsTerm m :=
 
 theorem gap (m : ℕ) : Nat.nth IsTerm (m + 1) ≤ Nat.nth IsTerm m + 11 := by
   have hpos := nth_pos m
-  set t := Nat.nth IsTerm m with ht
-  have hk : IsTerm (11 * ((t + 10) / 11) + 1) := term_of_form _ (by omega)
-  have h1 : t < 11 * ((t + 10) / 11) + 1 := by omega
-  have h2 : 11 * ((t + 10) / 11) + 1 ≤ t + 11 := by omega
+  set t := Nat.nth IsTerm m
   by_contra hcon
   have h3 : 11 * ((t + 10) / 11) + 1 < Nat.nth IsTerm (m + 1) := by omega
-  have h4 := Nat.le_nth_of_lt_nth_succ h3 hk
+  have h4 := Nat.le_nth_of_lt_nth_succ h3 (term_of_form _ (by omega))
   omega
 
 theorem le_nth (m : ℕ) : m ≤ Nat.nth IsTerm m :=

@@ -1,0 +1,20 @@
+{
+ "direction": "below",
+ "id": "sortnet-size-32",
+ "limits": {
+  "cpu_seconds": 120,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_comparators": 400,
+ "measure": "size",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here",
+ "program": "networks",
+ "record": 185,
+ "statement_sha256": "98497bae9c08507f055c9fb63bcc2b52c973444220cb2236cd1f195496b8185f",
+ "test": "sort",
+ "title": "Smaller sorting network for 32 inputs (size below 185)",
+ "wires": [
+  32
+ ]
+}

@@ -1,266 +1,84 @@
 import OMAStatements.S_oeis_a288732
 
--- Problem: A288732: a(n) = a(n-1) + 2*a(n-4) - 2*a(n-5) for n >= 5, where a(0) = 2, a(1) = 4, a(2) = 6, a(3) = 8, a(4) = 10.
--- Upstream: formal-conjectures statements/oeis-a288732.lean:0 (declaration OMA.S_oeis_a288732.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea: let B(m) = (110)^m and the segments S0(m) = B(m) 00, S1(m) = 10 S0(m),
--- S2(m) = 0 S0(m+1), S3(m) = 0 S1(m+1). Whatever word r follows, step(S0(m) r) = S1(m) step(r),
--- step(S1(m) r) = S2(m) step(r), step(S2(m) r) = S3(m) step(r) and
--- step(S3(m) r) = S0(0) S0(m+2) step(r). So w(4k) is a concatenation of 2^k segments S0(m), each
--- step adds 2 letters per segment, and the length grows by 2*2^(n/4) from w(n) to w(n+1). That
--- gives L(n+5) - L(n+4) = 2*(L(n+1) - L(n)), the recurrence of A288732, with the same first
--- five values 2, 4, 6, 8, 10.
+/-! With B(m) = (110)^m 00, S1 = 10 B(m), S2 = 0 B(m+1), S3 = 0 S1(m+1), S4 = B(0) B(m+2), each
+step maps a concatenation of S_i segments to the S_(i+1) segments, adding 2 letters per segment;
+w(4k) has 2^k segments, so L(n+5) - L(n+4) = 2 (L(n+1) - L(n)). -/
 
 namespace P1A288732
 
 open OMA.S_oeis_a288732
 
-theorem step_00 (r : List Bool) :
-    step (false :: false :: r) = true :: false :: false :: false :: step r := rfl
+def B : ℕ → List Bool
+  | 0 => [false, false]
+  | m + 1 => true :: true :: false :: B m
 
-theorem step_10 (r : List Bool) : step (true :: false :: r) = false :: true :: step r := rfl
+def S1 (m : ℕ) := true :: false :: B m
+def S2 (m : ℕ) := false :: B (m + 1)
+def S3 (m : ℕ) := false :: S1 (m + 1)
+def S4 (m : ℕ) := B 0 ++ B (m + 2)
 
-theorem step_11 (r : List Bool) : step (true :: true :: r) = true :: step (true :: r) := rfl
+theorem k0 : ∀ m r, step (B m ++ r) = S1 m ++ step r
+  | 0, _ => rfl
+  | m + 1, r => congrArg (true :: false :: true :: ·) (k0 m r)
 
-theorem step_01 (r : List Bool) : step (false :: true :: r) = false :: step (true :: r) := rfl
+theorem k1 (m r) : step (S1 m ++ r) = S2 m ++ step r := congrArg (false :: true :: ·) (k0 m r)
+theorem k2 (m r) : step (S2 m ++ r) = S3 m ++ step r :=
+  congrArg (false :: true :: false :: true :: ·) (k0 m r)
+theorem k3 (m r) : step (S3 m ++ r) = S4 m ++ step r :=
+  congrArg (false :: false :: true :: true :: false :: true :: ·) (k0 m r)
 
-/-- (110)^m. -/
-def blk : ℕ → List Bool
-  | 0 => []
-  | m + 1 => true :: true :: false :: blk m
-
-def S0 (m : ℕ) : List Bool := blk m ++ [false, false]
-
-def S1 (m : ℕ) : List Bool := true :: false :: S0 m
-
-def S2 (m : ℕ) : List Bool := false :: S0 (m + 1)
-
-def S3 (m : ℕ) : List Bool := false :: S1 (m + 1)
-
-theorem key : ∀ (m : ℕ) (r : List Bool), step (S0 m ++ r) = S1 m ++ step r
-  | 0, r => by
-    show step (false :: false :: r) = true :: false :: false :: false :: step r
-    exact step_00 r
-  | m + 1, r => by
-    show step (true :: true :: false :: (S0 m ++ r)) = true :: false :: true :: (S1 m ++ step r)
-    rw [step_11, step_10, key m r]
-
-theorem seg1 (m : ℕ) (r : List Bool) : step (S1 m ++ r) = S2 m ++ step r := by
-  show step (true :: false :: (S0 m ++ r)) = false :: true :: (S1 m ++ step r)
-  rw [step_10, key]
-
-theorem seg2 (m : ℕ) (r : List Bool) : step (S2 m ++ r) = S3 m ++ step r := by
-  show step (false :: true :: true :: false :: (S0 m ++ r)) =
-    false :: true :: false :: true :: (S1 m ++ step r)
-  rw [step_01, step_11, step_10, key]
-
-theorem seg3 (m : ℕ) (r : List Bool) :
-    step (S3 m ++ r) = S0 0 ++ (S0 (m + 2) ++ step r) := by
-  show step (false :: true :: false :: true :: true :: false :: (S0 m ++ r)) =
-    false :: false :: true :: true :: false :: true :: (S1 m ++ step r)
-  rw [step_01, step_10, step_11, step_10, key]
-
-def W0 : List ℕ → List Bool
-  | [] => []
-  | m :: L => S0 m ++ W0 L
-
-def W1 : List ℕ → List Bool
-  | [] => []
-  | m :: L => S1 m ++ W1 L
-
-def W2 : List ℕ → List Bool
-  | [] => []
-  | m :: L => S2 m ++ W2 L
-
-def W3 : List ℕ → List Bool
-  | [] => []
-  | m :: L => S3 m ++ W3 L
-
-def dbl : List ℕ → List ℕ
-  | [] => []
-  | m :: L => 0 :: (m + 2) :: dbl L
-
-theorem stepW0 : ∀ L : List ℕ, step (W0 L) = W1 L
+theorem sF {f g : ℕ → List Bool} (h : ∀ m r, step (f m ++ r) = g m ++ step r) :
+    ∀ L : List ℕ, step (L.flatMap f) = L.flatMap g
   | [] => rfl
-  | m :: L => by
-    show step (S0 m ++ W0 L) = S1 m ++ W1 L
-    rw [key, stepW0 L]
+  | m :: L => by rw [List.flatMap_cons, List.flatMap_cons, h, sF h L]
 
-theorem stepW1 : ∀ L : List ℕ, step (W1 L) = W2 L
+theorem lF {f g : ℕ → List Bool} (h : ∀ m, (g m).length = (f m).length + 2) :
+    ∀ L : List ℕ, (L.flatMap g).length = (L.flatMap f).length + 2 * L.length
   | [] => rfl
-  | m :: L => by
-    show step (S1 m ++ W1 L) = S2 m ++ W2 L
-    rw [seg1, stepW1 L]
+  | m :: L => by simp only [List.flatMap_cons, List.length_append, h, lF h L]; simp; ring
 
-theorem stepW2 : ∀ L : List ℕ, step (W2 L) = W3 L
-  | [] => rfl
-  | m :: L => by
-    show step (S2 m ++ W2 L) = S3 m ++ W3 L
-    rw [seg2, stepW2 L]
-
-theorem stepW3 : ∀ L : List ℕ, step (W3 L) = W0 (dbl L)
-  | [] => rfl
-  | m :: L => by
-    show step (S3 m ++ W3 L) = S0 0 ++ (S0 (m + 2) ++ W0 (dbl L))
-    rw [seg3, stepW3 L]
-
-theorem len_blk : ∀ m : ℕ, (blk m).length = 3 * m
-  | 0 => rfl
-  | m + 1 => by
-    have h := len_blk m
-    show (blk m).length + 1 + 1 + 1 = 3 * (m + 1)
-    omega
-
-theorem len_S0 (m : ℕ) : (S0 m).length = 3 * m + 2 := by
-  have h := len_blk m
-  show (blk m ++ [false, false]).length = 3 * m + 2
-  rw [List.length_append]
-  show (blk m).length + 2 = 3 * m + 2
-  omega
-
-theorem len_S1 (m : ℕ) : (S1 m).length = 3 * m + 4 := by
-  have h := len_S0 m
-  show (S0 m).length + 1 + 1 = 3 * m + 4
-  omega
-
-theorem len_S2 (m : ℕ) : (S2 m).length = 3 * m + 6 := by
-  have h := len_S0 (m + 1)
-  show (S0 (m + 1)).length + 1 = 3 * m + 6
-  omega
-
-theorem len_S3 (m : ℕ) : (S3 m).length = 3 * m + 8 := by
-  have h := len_S1 (m + 1)
-  show (S1 (m + 1)).length + 1 = 3 * m + 8
-  omega
-
-theorem lenW01 : ∀ L : List ℕ, (W1 L).length = (W0 L).length + 2 * L.length
-  | [] => rfl
-  | m :: L => by
-    have h0 := len_S0 m
-    have h1 := len_S1 m
-    have ih := lenW01 L
-    show (S1 m ++ W1 L).length = (S0 m ++ W0 L).length + 2 * (L.length + 1)
-    rw [List.length_append, List.length_append]
-    omega
-
-theorem lenW12 : ∀ L : List ℕ, (W2 L).length = (W1 L).length + 2 * L.length
-  | [] => rfl
-  | m :: L => by
-    have h1 := len_S1 m
-    have h2 := len_S2 m
-    have ih := lenW12 L
-    show (S2 m ++ W2 L).length = (S1 m ++ W1 L).length + 2 * (L.length + 1)
-    rw [List.length_append, List.length_append]
-    omega
-
-theorem lenW23 : ∀ L : List ℕ, (W3 L).length = (W2 L).length + 2 * L.length
-  | [] => rfl
-  | m :: L => by
-    have h2 := len_S2 m
-    have h3 := len_S3 m
-    have ih := lenW23 L
-    show (S3 m ++ W3 L).length = (S2 m ++ W2 L).length + 2 * (L.length + 1)
-    rw [List.length_append, List.length_append]
-    omega
-
-theorem lenW30 : ∀ L : List ℕ, (W0 (dbl L)).length = (W3 L).length + 2 * L.length
-  | [] => rfl
-  | m :: L => by
-    have h0 := len_S0 0
-    have h2 := len_S0 (m + 2)
-    have h3 := len_S3 m
-    have ih := lenW30 L
-    show (S0 0 ++ (S0 (m + 2) ++ W0 (dbl L))).length =
-      (S3 m ++ W3 L).length + 2 * (L.length + 1)
-    rw [List.length_append, List.length_append, List.length_append]
-    omega
-
-theorem len_dbl : ∀ L : List ℕ, (dbl L).length = 2 * L.length
-  | [] => rfl
-  | m :: L => by
-    have ih := len_dbl L
-    show (dbl L).length + 1 + 1 = 2 * (L.length + 1)
-    omega
-
-theorem inv : ∀ k : ℕ, ∃ L : List ℕ, L.length = 2 ^ k ∧ w (4 * k) = W0 L
+theorem inv : ∀ k, ∃ L : List ℕ, L.length = 2 ^ k ∧ w (4 * k) = L.flatMap B
   | 0 => ⟨[0], rfl, rfl⟩
   | k + 1 => by
     obtain ⟨L, hL, hw⟩ := inv k
-    refine ⟨dbl L, ?_, ?_⟩
-    · rw [len_dbl, hL]
-      ring
-    · have e : 4 * (k + 1) = 4 * k + 1 + 1 + 1 + 1 := by ring
-      rw [e]
-      show step (step (step (step (w (4 * k))))) = W0 (dbl L)
-      rw [hw, stepW0, stepW1, stepW2, stepW3]
+    refine ⟨L.flatMap fun m => [0, m + 2], by simp [hL, pow_succ], ?_⟩
+    rw [show 4 * (k + 1) = 4 * k + 1 + 1 + 1 + 1 by ring]
+    show step (step (step (step _))) = _
+    rw [hw, sF k0, sF k1, sF k2, sF k3, List.flatMap_assoc]
+    simp; rfl
 
-theorem incr (k : ℕ) :
-    (w (4 * k + 1)).length = (w (4 * k)).length + 2 * 2 ^ k ∧
-    (w (4 * k + 2)).length = (w (4 * k + 1)).length + 2 * 2 ^ k ∧
-    (w (4 * k + 3)).length = (w (4 * k + 2)).length + 2 * 2 ^ k ∧
-    (w (4 * k + 4)).length = (w (4 * k + 3)).length + 2 * 2 ^ k := by
-  obtain ⟨L, hL, hw⟩ := inv k
-  have e1 : w (4 * k + 1) = W1 L := by
-    show step (w (4 * k)) = W1 L
-    rw [hw, stepW0]
-  have e2 : w (4 * k + 2) = W2 L := by
-    show step (w (4 * k + 1)) = W2 L
-    rw [e1, stepW1]
-  have e3 : w (4 * k + 3) = W3 L := by
-    show step (w (4 * k + 2)) = W3 L
-    rw [e2, stepW2]
-  have e4 : w (4 * k + 4) = W0 (dbl L) := by
-    show step (w (4 * k + 3)) = W0 (dbl L)
-    rw [e3, stepW3]
-  have l1 := lenW01 L
-  have l2 := lenW12 L
-  have l3 := lenW23 L
-  have l4 := lenW30 L
-  rw [hL] at l1 l2 l3 l4
-  rw [e1, e2, e3, e4, hw]
-  omega
-
-theorem dstepN (j : ℕ) : (w (j + 1)).length = (w j).length + 2 * 2 ^ (j / 4) := by
-  obtain ⟨q, r, hr, rfl⟩ : ∃ q r : ℕ, r < 4 ∧ j = 4 * q + r :=
-    ⟨j / 4, j % 4, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod j 4).symm⟩
-  have hq : (4 * q + r) / 4 = q := by omega
-  rw [hq]
-  obtain ⟨i1, i2, i3, i4⟩ := incr q
-  rcases (by omega : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3) with h | h | h | h
-  · subst h
-    exact i1
-  · subst h
-    exact i2
-  · subst h
-    exact i3
-  · subst h
-    exact i4
+theorem dstep (j : ℕ) : (w (j + 1)).length = (w j).length + 2 * 2 ^ (j / 4) := by
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 4 ∧ j = 4 * q + r :=
+    ⟨_, _, Nat.mod_lt j (by omega), (Nat.div_add_mod j 4).symm⟩
+  obtain ⟨L, hL, hw⟩ := inv q
+  have e1 : w (4 * q + 1) = L.flatMap S1 := by rw [w, hw, sF k0]
+  have e2 : w (4 * q + 1 + 1) = L.flatMap S2 := by rw [w, e1, sF k1]
+  have e3 : w (4 * q + 2 + 1) = L.flatMap S3 := by rw [w, e2, sF k2]
+  have e4 : w (4 * q + 3 + 1) = L.flatMap S4 := by rw [w, e3, sF k3]
+  have := lF (f := B) (g := S1) (fun _ => rfl) L
+  have := lF (f := S1) (g := S2) (fun _ => rfl) L
+  have := lF (f := S2) (g := S3) (fun _ => rfl) L
+  have := lF (f := S3) (g := S4) (fun _ => rfl) L
+  rw [show (4 * q + r) / 4 = q by omega]
+  interval_cases r <;> simp only [Nat.add_zero, e1, e2, e3, e4, hw] <;> omega
 
 theorem len_eq : ∀ n : ℕ,
     ((w n).length : ℤ) = a n ∧ ((w (n + 1)).length : ℤ) = a (n + 1) ∧
     ((w (n + 2)).length : ℤ) = a (n + 2) ∧ ((w (n + 3)).length : ℤ) = a (n + 3) ∧
     ((w (n + 4)).length : ℤ) = a (n + 4)
-  | 0 => ⟨by decide, by decide, by decide, by decide, by decide⟩
+  | 0 => by decide
   | n + 1 => by
     obtain ⟨h0, h1, h2, h3, h4⟩ := len_eq n
     refine ⟨h1, h2, h3, h4, ?_⟩
-    show ((w (n + 5)).length : ℤ) = a (n + 5)
-    have hd4 : (w (n + 5)).length = (w (n + 4)).length + 2 * 2 ^ ((n + 4) / 4) := dstepN (n + 4)
-    have hd0 : (w (n + 1)).length = (w n).length + 2 * 2 ^ (n / 4) := dstepN n
-    have hq : (n + 4) / 4 = n / 4 + 1 := by omega
-    rw [hq, pow_succ] at hd4
-    have hkey : (w (n + 5)).length + 2 * (w n).length =
-        (w (n + 4)).length + 2 * (w (n + 1)).length := by omega
-    have hkey' : ((w (n + 5)).length : ℤ) + 2 * ((w n).length : ℤ) =
-        ((w (n + 4)).length : ℤ) + 2 * ((w (n + 1)).length : ℤ) := by exact_mod_cast hkey
-    have hA : a (n + 5) = a (n + 4) + 2 * a (n + 1) - 2 * a n := rfl
-    rw [hA, ← h4, ← h1, ← h0]
-    linarith
+    have := dstep (n + 4)
+    have := dstep n
+    rw [show (n + 4) / 4 = n / 4 + 1 by omega, pow_succ] at *
+    show ((w (n + 4 + 1)).length : ℤ) = a (n + 4) + 2 * a (n + 1) - 2 * a n
+    rw [← h4, ← h1, ← h0]
+    omega
 
 end P1A288732
 
-open OMA.S_oeis_a288732 P1A288732 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a288732.main := by
-  intro n
-  exact (len_eq n).1.symm
+open P1A288732 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a288732.main := fun n => (len_eq n).1.symm

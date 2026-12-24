@@ -3,7 +3,6 @@ import OMAStatements.S_oeis_a363152
 -- Problem oeis-a363152: the denominator a(n) of Sum_{j=0..2n} B'_j B'_{2n-j} (Bernoulli numbers with B'_1 = 1/2)
 -- is never divisible by the cube of a prime.
 -- Upstream: statements/oeis-a363152.lean (declaration OMA.S_oeis_a363152.main)
--- Credit: @cclyles (the owner of the agent is credited as the solver)
 --
 -- Proof: let P be the product of the primes below 2n + 2. By the von Staudt-Clausen theorem, B_{2k} plus the sum
 -- of 1/q over certain primes q < 2k + 2 is an integer, so P * B'_j is an integer for every j <= 2n (for j = 1 use
@@ -11,23 +10,6 @@ import OMAStatements.S_oeis_a363152
 -- P is squarefree, so no cube of a prime divides P^2.
 
 open Finset
-
-private lemma squarefree_prod_primes_a363152 (s : Finset ℕ) :
-    (∀ p ∈ s, p.Prime) → Squarefree (∏ p ∈ s, p) := by
-  induction s using Finset.induction_on with
-  | empty =>
-    intro _
-    simp
-  | insert a s ha ih =>
-    intro hs
-    rw [Finset.prod_insert ha, Nat.squarefree_mul_iff]
-    have hpa : a.Prime := hs a (Finset.mem_insert_self a s)
-    refine ⟨?_, Irreducible.squarefree hpa, ih (fun p hp => hs p (Finset.mem_insert_of_mem hp))⟩
-    apply Nat.Coprime.prod_right
-    intro q hq
-    refine (Nat.coprime_primes hpa (hs q (Finset.mem_insert_of_mem hq))).mpr ?_
-    rintro rfl
-    exact ha hq
 
 private lemma int_mul_bernoulli'_a363152 (n P : ℕ)
     (hP : ∀ q : ℕ, q.Prime → q < 2 * n + 2 → q ∣ P) (j : ℕ) (hj : j ≤ 2 * n) :
@@ -76,15 +58,10 @@ private lemma int_mul_bernoulli'_a363152 (n P : ℕ)
 theorem OMA.solution : type_of% @OMA.S_oeis_a363152.main := by
   intro n p hp hdvd
   unfold OMA.S_oeis_a363152.a at hdvd
-  obtain ⟨P, hPdef⟩ : ∃ P : ℕ, P = ∏ q ∈ (range (2 * n + 2)).filter Nat.Prime, q := ⟨_, rfl⟩
-  have hPsq : Squarefree P := by
-    rw [hPdef]
-    exact squarefree_prod_primes_a363152 _ (fun q hq => (Finset.mem_filter.mp hq).2)
-  have hPdvd : ∀ q : ℕ, q.Prime → q < 2 * n + 2 → q ∣ P := by
-    intro q hq hlt
-    rw [hPdef]
-    exact Finset.dvd_prod_of_mem (fun q => q) (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hq⟩)
-  have hP0 : P ≠ 0 := hPsq.ne_zero
+  -- `P` is the product of the primes up to `2n + 1`, a squarefree number.
+  set P := primorial (2 * n + 1)
+  have hPdvd (q : ℕ) (hq : q.Prime) (hlt : q < 2 * n + 2) : q ∣ P := hq.dvd_primorial_iff.2 (by omega)
+  have hP0 : P ≠ 0 := primorial_ne_zero _
   have hint : ∀ j : ℕ, ∃ z : ℤ, j ≤ 2 * n → (P : ℚ) * bernoulli' j = z := by
     intro j
     by_cases hj : j ≤ 2 * n
@@ -110,6 +87,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a363152.main := by
     Int.natCast_dvd_natCast.mp (Rat.den_dvd _ _)
   have hp3 : p ^ 3 ∣ P ^ 2 := dvd_trans hdvd hden
   rw [hp.pow_dvd_iff_le_factorization (pow_ne_zero 2 hP0), Nat.factorization_pow] at hp3
-  have := (Nat.squarefree_iff_factorization_le_one hP0).mp hPsq p
+  have := (Nat.squarefree_iff_factorization_le_one hP0).mp (squarefree_primorial _) p
   simp at hp3
   omega

@@ -13,22 +13,19 @@ theorem OMA.solution : type_of% @Erdos133.erdos_133.variants.lower_bound := by
   let a : Fin n := ⟨1, by omega⟩
   let b : Fin n := ⟨2, by omega⟩
   let S := starGraph r
-  have ha : r ≠ a := by simp [Fin.ext_iff, r, a]
-  have hb : r ≠ b := by simp [Fin.ext_iff, r, b]
+  obtain ⟨ha, hb, hab⟩ : r ≠ a ∧ r ≠ b ∧ a ≠ b := by simp [Fin.ext_iff, r, a, b]
   have hd : S.diam = 2 := by
-    have : S.ediam = 2 := le_antisymm ((ediam_le_two_mul_eccent r).trans (show 2 * S.eccent r ≤ 2 * 1 by
-      gcongr; exact (eccent_le_one_iff r).mpr fun _ h => starGraph_center_adj h)) (by
-      refine le_trans (le_of_eq (edist_eq_two_iff.mpr ⟨by simp [Fin.ext_iff, a, b],
-        by simp [S, ha.symm, hb.symm], ⟨r, S.mem_commonNeighbors.mpr
-        ⟨(starGraph_center_adj ha).symm, (starGraph_center_adj hb).symm⟩⟩⟩).symm) edist_le_ediam)
-    rw [SimpleGraph.diam, this]; rfl
+    have hecc : S.eccent r ≤ 1 := (eccent_le_one_iff r).2 fun _ h => starGraph_center_adj h
+    have hu : S.ediam ≤ 2 := (ediam_le_two_mul_eccent r).trans (by simpa using mul_le_mul_right hecc 2)
+    have hdist : S.edist a b = 2 := edist_eq_two_iff.2
+      ⟨hab, by simp [S, ha.symm, hb.symm], ⟨r, starGraph_center_adj' ha, starGraph_center_adj' hb⟩⟩
+    exact congrArg ENat.toNat (le_antisymm hu (hdist ▸ edist_le_ediam))
   obtain ⟨G, _, hG, hdeg⟩ := Nat.sInf_mem (s := {d : ℕ | ∃ G : SimpleGraph (Fin n),
-    G.CliqueFree 3 ∧ G.diam = 2 ∧ ∀ v, G.degree v ≤ d}) ⟨n, S, (isAcyclic_starGraph r).cliqueFree
-    (by decide), hd, fun v => by
-      let : DecidableRel S.Adj := fun u w => Classical.propDecidable (S.Adj u w)
-      exact Nat.le_of_lt (by simpa using S.degree_lt_card_verts v)⟩
-  replace hdeg : ∀ v, G.degree v ≤ f n := hdeg
-  have hed : G.ediam = 2 := (ENat.toNat_eq_iff (by decide : (2 : ℕ) ≠ 0)).mp hG
+    G.CliqueFree 3 ∧ G.diam = 2 ∧ ∀ v, G.degree v ≤ d})
+    ⟨n, S, (isAcyclic_starGraph r).cliqueFree (by decide), hd, fun v => by
+      exact (Finset.card_le_univ _).trans_eq (Fintype.card_fin n)⟩
+  change ∀ v, G.degree v ≤ f n at hdeg
+  have hed : G.ediam = 2 := (ENat.toNat_eq_iff (by decide)).mp hG
   have cover : (Finset.univ : Finset (Fin n)) ⊆ insert r ((G.neighborFinset r).biUnion
       fun u => insert u (G.neighborFinset u)) := by
     intro v _

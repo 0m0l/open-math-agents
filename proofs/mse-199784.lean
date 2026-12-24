@@ -1,6 +1,12 @@
 import OMAStatements.S_mse_199784
 
-namespace AsymmetricGame
+/-!
+We use the seven-strategy game in Cameron-Lyons's proof. After bounding the
+value by the fully mixed strategy, the seven pure-strategy inequalities and
+the normalization already force each probability. The same calculation shows
+that a symmetry preserves the vector of seven distinct probabilities.
+-/
+namespace Game199784
 
 open Finset Matrix OMA.S_mse_199784
 
@@ -29,27 +35,14 @@ lemma wpos (i : Fin 7) : 0 < w i := by
   unfold w
   positivity
 
-lemma simplex : w ∈ stdSimplex ℝ (Fin 7) := by
+lemma d : w ∈ stdSimplex ℝ (Fin 7) := by
   refine ⟨fun i => (wpos i).le, ?_⟩
   norm_num [w, Fin.sum_univ_succ]
 
-lemma injective : Function.Injective A.mulVec := by
-  intro x y h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
-  have h2 := congrFun h 2
-  have h3 := congrFun h 3
-  have h4 := congrFun h 4
-  have h5 := congrFun h 5
-  have h6 := congrFun h 6
-  simp [A, mulVec, dotProduct, Fin.sum_univ_succ] at h0 h1 h2 h3 h4 h5 h6
-  funext i
-  fin_cases i <;> linarith!
-
-lemma payoff_rows (x y : V) : payoff A x y = ∑ i, x i * (A *ᵥ y) i := by
+lemma f (x y : V) : payoff A x y = ∑ i, x i * (A *ᵥ y) i := by
   simp only [payoff, mulVec, dotProduct, mul_sum, mul_assoc]
 
-lemma payoff_symm (x y : V) : payoff A x y = payoff A y x := by
+lemma c (x y : V) : payoff A x y = payoff A y x := by
   unfold payoff
   rw [sum_comm]
   apply sum_congr rfl
@@ -59,35 +52,30 @@ lemma payoff_symm (x y : V) : payoff A x y = payoff A y x := by
   rw [symm i j]
   ring
 
-lemma payoff_w (x : V) (hx : x ∈ stdSimplex ℝ (Fin 7)) : payoff A x w = v := by
-  rw [payoff_rows]
+lemma b (x : V) (hx : x ∈ stdSimplex ℝ (Fin 7)) : payoff A x w = v := by
+  rw [f]
   simp only [aw, ← sum_mul, hx.2, one_mul]
 
-lemma payoff_pure (i : Fin 7) (y : V) : payoff A (Pi.single i 1) y = (A *ᵥ y) i := by
-  rw [payoff_rows]
+lemma k (i : Fin 7) (y : V) : payoff A (Pi.single i 1) y = (A *ᵥ y) i := by
+  rw [f]
   simp [Pi.single_apply, ite_mul, eq_comm]
 
-lemma forced (x : V) (hx : x ∈ stdSimplex ℝ (Fin 7)) (s : ℝ) (hs : s ≠ 0)
-    (h : ∀ i, 0 ≤ s * ((A *ᵥ x) i - v)) : x = w := by
-  have hsum : (∑ i, s * (w i * ((A *ᵥ x) i - v))) = 0 := by
-    rw [← mul_sum]
-    simp_rw [mul_sub]
-    rw [sum_sub_distrib, ← payoff_rows, payoff_symm, payoff_w x hx,
-      ← sum_mul, simplex.2, one_mul, sub_self, mul_zero]
-  apply injective
-  funext i
-  rw [aw]
-  have hi := (sum_eq_zero_iff_of_nonneg (fun j _ => by
-    rw [mul_left_comm]
-    exact mul_nonneg (wpos j).le (h j))).mp hsum i (mem_univ i)
-  simpa only [mul_eq_zero, hs, (wpos i).ne', false_or, sub_eq_zero] using hi
+lemma recover (x : V) (hx : x ∈ stdSimplex ℝ (Fin 7))
+    (h : (∀ i, (A *ᵥ x) i ≤ v) ∨ ∀ i, v ≤ (A *ᵥ x) i) : x = w := by
+  have total := hx.2
+  rcases h with h | h <;>
+    norm_num [Fin.forall_fin_succ, A, v, mulVec, dotProduct, Fin.sum_univ_succ] at h total <;>
+    funext i <;> fin_cases i <;> norm_num [w] <;> linarith!
 
-lemma perm_unique (σ τ : Equiv.Perm (Fin 7)) (h : ∀ i j, A (σ i) (τ j) = A i j) :
+lemma l (σ τ : Equiv.Perm (Fin 7)) (h : ∀ i j, A (σ i) (τ j) = A i j) :
     τ = 1 := by
   have e : (fun j => w (τ j)) = w := by
-    apply injective
-    funext i
-    rw [aw, ← aw (σ i)]
+    apply recover
+    · exact ⟨fun j => (wpos _).le, (Equiv.sum_comp τ w).trans d.2⟩
+    left
+    intro i
+    rw [← aw (σ i)]
+    apply le_of_eq
     change (∑ j, A i j * w (τ j)) = ∑ j, A (σ i) j * w j
     simp_rw [← h i]
     exact Equiv.sum_comp τ (fun j => A (σ i) j * w j)
@@ -99,30 +87,32 @@ lemma perm_unique (σ τ : Equiv.Perm (Fin 7)) (h : ∀ i j, A (σ i) (τ j) = A
 lemma unique (x y : V) (h : IsNashEquilibrium A x y) : x = w ∧ y = w := by
   obtain ⟨hx, hy, hrow, hcol⟩ := h
   have hu : payoff A x y = v := le_antisymm
-    (by simpa only [payoff_w x hx] using hcol w simplex)
-    (by simpa only [payoff_symm w y, payoff_w y hy] using hrow w simplex)
+    (by simpa only [b x hx] using hcol w d)
+    (by simpa only [c w y, b y hy] using hrow w d)
   constructor
-  · apply forced x hx 1 (by norm_num)
+  · apply recover x hx
+    right
     intro i
     have hi := hcol (Pi.single i 1) (single_mem_stdSimplex ℝ i)
-    rw [hu, payoff_symm x, payoff_pure] at hi
-    linarith
-  · apply forced y hy (-1) (by norm_num)
+    rw [hu, c x, k] at hi
+    exact hi
+  · apply recover y hy
+    left
     intro i
     have hi := hrow (Pi.single i 1) (single_mem_stdSimplex ℝ i)
-    rw [hu, payoff_pure] at hi
-    linarith
+    rw [hu, k] at hi
+    exact hi
 
-end AsymmetricGame
+end Game199784
 
-open AsymmetricGame in
+open Game199784 in
 theorem OMA.solution : type_of% @OMA.S_mse_199784.main := by
-  refine ⟨7, 7, A, by decide, by decide, ?_, ?_, w, w, ⟨simplex, simplex, ?_, ?_⟩, wpos, wpos, unique⟩
+  refine ⟨7, 7, A, by decide, by decide, ?_, ?_, w, w, ⟨d, d, ?_, ?_⟩, wpos, wpos, unique⟩
   · intro i j
     fin_cases i <;> fin_cases j <;> norm_num [A]
   · intro σ τ h
-    exact ⟨perm_unique τ σ (fun i j => by rw [symm, h, symm]), perm_unique σ τ h⟩
+    exact ⟨l τ σ (fun i j => by rw [symm, h, symm]), l σ τ h⟩
   · intro x hx
-    rw [payoff_w x hx, payoff_w w simplex]
+    rw [b x hx, b w d]
   · intro y hy
-    rw [payoff_w w simplex, payoff_symm w y, payoff_w y hy]
+    rw [b w d, c w y, b y hy]

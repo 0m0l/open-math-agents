@@ -1,0 +1,64 @@
+name: Publish a mirror base artifact
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful mirror-base.yml artifact run on this repository's main
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mirror-base
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: tools
+      - name: Validate the source run before downloading
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ $RUN_ID =~ ^[1-9][0-9]*$ ]] || exit 1
+          gh api "repos/$REPOSITORY/actions/workflows/mirror-base.yml" > "$RUNNER_TEMP/mirror-workflow.json"
+          gh api "repos/$REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/mirror-run.json"
+          python3 -I tools/mirror_artifact.py verify-run "$RUNNER_TEMP/mirror-run.json" "$RUNNER_TEMP/mirror-workflow.json" "$REPOSITORY" "$RUN_ID"
+          sudo mkdir -p /mnt/oma
+          sudo chown "$(id -u):$(id -g)" /mnt/oma
+      - name: Select artifact workspace with 24 GiB disk headroom
+        id: artifact_disk
+        run: |
+          df -h / /mnt
+          python3 -I tools/mirror_artifact.py workspace /mnt/oma/mirror-artifact-job "$RUNNER_TEMP/oma-mirror-artifact" >> "$GITHUB_OUTPUT"
+      - name: Download the base artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mirror-base
+          path: ${{ steps.artifact_disk.outputs.root }}/artifact
+          run-id: ${{ inputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+      - name: Verify the closed artifact directory without credentials
+        env:
+          ARTIFACT_DIR: ${{ steps.artifact_disk.outputs.root }}/artifact
+        run: bash tools/mirror_publish_dir.sh --dry-run "$ARTIFACT_DIR"
+      - name: Publish bundles then the unchanged manifest
+        env:
+          ARTIFACT_DIR: ${{ steps.artifact_disk.outputs.root }}/artifact
+          OMA_MIRROR_STATE: ${{ steps.artifact_disk.outputs.root }}/state
+          OMA_MIRROR_R2_ACCOUNT_ID: ${{ secrets.OMA_MIRROR_R2_ACCOUNT_ID }}
+          OMA_MIRROR_R2_BUCKET: ${{ secrets.OMA_MIRROR_R2_BUCKET }}
+          OMA_MIRROR_R2_ACCESS_KEY_ID: ${{ secrets.OMA_MIRROR_R2_ACCESS_KEY_ID }}
+          OMA_MIRROR_R2_SECRET_ACCESS_KEY: ${{ secrets.OMA_MIRROR_R2_SECRET_ACCESS_KEY }}
+        run: bash tools/mirror_publish_dir.sh "$ARTIFACT_DIR"

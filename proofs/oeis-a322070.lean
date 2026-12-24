@@ -62,62 +62,55 @@ def FA_f (t k : ℕ) : ℕ :=
 
 lemma FA_a0 (t k : ℕ) (hk : k = 1) : FA_f t k = 4*t+7 := by
   unfold FA_f
-  rw [if_pos (show k < 2 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_b1_0 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 0) :
     FA_f t k = 4*t+5-4*((k-2)/4) := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_pos (show k < 4*t+2 by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_b1_1 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 1) :
     FA_f t k = 2+4*((k-2)/4) := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_pos (show k < 4*t+2 by omega), if_neg (show ¬ ((k-2)%4 = 0) by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_b1_2 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 2) :
     FA_f t k = 4*t+4-4*((k-2)/4) := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_pos (show k < 4*t+2 by omega), if_neg (show ¬ ((k-2)%4 = 0) by omega), if_neg (show ¬ ((k-2)%4 = 1) by omega)]
-  rw [if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_b1_3 (t k : ℕ) (h1 : 2 ≤ k) (h2 : k < 4*t+2) (hr : (k-2)%4 = 3) :
     FA_f t k = 3+4*((k-2)/4) := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_pos (show k < 4*t+2 by omega), if_neg (show ¬ ((k-2)%4 = 0) by omega), if_neg (show ¬ ((k-2)%4 = 1) by omega)]
-  rw [if_neg (show ¬ ((k-2)%4 = 2) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_a2 (t k : ℕ) (hk : k = 4*t+2) : FA_f t k = 5 := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_pos (show k < 4*t+3 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_a3 (t k : ℕ) (hk : k = 4*t+3) : FA_f t k = 4*t+2 := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_pos (show k < 4*t+4 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_a4 (t k : ℕ) (hk : k = 4*t+4) : FA_f t k = 4 := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_pos (show k < 4*t+5 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_a5 (t k : ℕ) (hk : k = 4*t+5) : FA_f t k = 4*t+3 := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_pos (show k < 4*t+6 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_a6 (t k : ℕ) (hk : k = 4*t+6) : FA_f t k = 1 := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_pos (show k < 4*t+7 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_a7 (t k : ℕ) (hk : k = 4*t+7) : FA_f t k = 4*t+6 := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_pos (show k < 4*t+8 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_a8 (t k : ℕ) (hk : k = 4*t+8) : FA_f t k = 4*t+8 := by
   unfold FA_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FA_s0 (t k : ℕ) (hk : k = 1) : FA_f t k + FA_f t (k+1) = 8*t+12 := by
   have a1 := FA_a0 t k hk
@@ -502,187 +495,117 @@ def FB1_f (t k : ℕ) : ℕ :=
 
 lemma FB1_a0 (t k : ℕ) (hk : k = 1) : FB1_f t k = 5 := by
   unfold FB1_f
-  rw [if_pos (show k < 2 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a1 (t k : ℕ) (hk : k = 2) : FB1_f t k = 8*t+29 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_pos (show k < 3 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a2 (t k : ℕ) (hk : k = 3) : FB1_f t k = 8*t+31 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_pos (show k < 4 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a3 (t k : ℕ) (hk : k = 4) : FB1_f t k = 3 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_pos (show k < 5 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a4 (t k : ℕ) (hk : k = 5) : FB1_f t k = 8*t+27 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_pos (show k < 6 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a5 (t k : ℕ) (hk : k = 6) : FB1_f t k = 8*t+33 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_pos (show k < 7 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a6 (t k : ℕ) (hk : k = 7) : FB1_f t k = 1 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_pos (show k < 8 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_b7_0 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+18) (hr : (k-8)%2 = 0) :
     FB1_f t k = 4*t+16-2*((k-8)/2) := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_pos (show k < 4*t+18 by omega)]
-  rw [if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_b7_1 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+18) (hr : (k-8)%2 = 1) :
     FB1_f t k = 4*t+18+2*((k-8)/2) := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_pos (show k < 4*t+18 by omega)]
-  rw [if_neg (show ¬ ((k-8)%2 = 0) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a8 (t k : ℕ) (hk : k = 4*t+18) : FB1_f t k = 6 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_pos (show k < 4*t+19 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a9 (t k : ℕ) (hk : k = 4*t+19) : FB1_f t k = 8*t+28 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_pos (show k < 4*t+20 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a10 (t k : ℕ) (hk : k = 4*t+20) : FB1_f t k = 8*t+32 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_pos (show k < 4*t+21 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a11 (t k : ℕ) (hk : k = 4*t+21) : FB1_f t k = 2 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_pos (show k < 4*t+22 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a12 (t k : ℕ) (hk : k = 4*t+22) : FB1_f t k = 8*t+30 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_pos (show k < 4*t+23 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a13 (t k : ℕ) (hk : k = 4*t+23) : FB1_f t k = 4 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_pos (show k < 4*t+24 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_b14_0 (t k : ℕ) (h1 : 4*t+24 ≤ k) (h2 : k < 6*t+24) (hr : (k-(4*t+24))%2 = 0) :
     FB1_f t k = 4*t+11-4*((k-(4*t+24))/2) := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_pos (show k < 6*t+24 by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_b14_1 (t k : ℕ) (h1 : 4*t+24 ≤ k) (h2 : k < 6*t+24) (hr : (k-(4*t+24))%2 = 1) :
     FB1_f t k = 4*t+23+4*((k-(4*t+24))/2) := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_pos (show k < 6*t+24 by omega), if_neg (show ¬ ((k-(4*t+24))%2 = 0) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a15 (t k : ℕ) (hk : k = 6*t+24) : FB1_f t k = 11 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_pos (show k < 6*t+25 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a16 (t k : ℕ) (hk : k = 6*t+25) : FB1_f t k = 8*t+23 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_pos (show k < 6*t+26 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a17 (t k : ℕ) (hk : k = 6*t+26) : FB1_f t k = 7 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_pos (show k < 6*t+27 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_b18_0 (t k : ℕ) (h1 : 6*t+27 ≤ k) (h2 : k < 8*t+29) (hr : (k-(6*t+27))%2 = 0) :
     FB1_f t k = 8*t+25-4*((k-(6*t+27))/2) := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_neg (show ¬ (k < 6*t+27) by omega), if_pos (show k < 8*t+29 by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_b18_1 (t k : ℕ) (h1 : 6*t+27 ≤ k) (h2 : k < 8*t+29) (hr : (k-(6*t+27))%2 = 1) :
     FB1_f t k = 9+4*((k-(6*t+27))/2) := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_neg (show ¬ (k < 6*t+27) by omega), if_pos (show k < 8*t+29 by omega), if_neg (show ¬ ((k-(6*t+27))%2 = 0) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a19 (t k : ℕ) (hk : k = 8*t+29) : FB1_f t k = 4*t+21 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_neg (show ¬ (k < 6*t+27) by omega), if_neg (show ¬ (k < 8*t+29) by omega), if_pos (show k < 8*t+30 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a20 (t k : ℕ) (hk : k = 8*t+30) : FB1_f t k = 4*t+13 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_neg (show ¬ (k < 6*t+27) by omega), if_neg (show ¬ (k < 8*t+29) by omega), if_neg (show ¬ (k < 8*t+30) by omega)]
-  rw [if_pos (show k < 8*t+31 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a21 (t k : ℕ) (hk : k = 8*t+31) : FB1_f t k = 4*t+17 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_neg (show ¬ (k < 6*t+27) by omega), if_neg (show ¬ (k < 8*t+29) by omega), if_neg (show ¬ (k < 8*t+30) by omega)]
-  rw [if_neg (show ¬ (k < 8*t+31) by omega), if_pos (show k < 8*t+32 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a22 (t k : ℕ) (hk : k = 8*t+32) : FB1_f t k = 4*t+15 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_neg (show ¬ (k < 6*t+27) by omega), if_neg (show ¬ (k < 8*t+29) by omega), if_neg (show ¬ (k < 8*t+30) by omega)]
-  rw [if_neg (show ¬ (k < 8*t+31) by omega), if_neg (show ¬ (k < 8*t+32) by omega), if_pos (show k < 8*t+33 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_a23 (t k : ℕ) (hk : k = 8*t+33) : FB1_f t k = 4*t+19 := by
   unfold FB1_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+18) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega), if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+23) by omega), if_neg (show ¬ (k < 4*t+24) by omega), if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+26) by omega), if_neg (show ¬ (k < 6*t+27) by omega), if_neg (show ¬ (k < 8*t+29) by omega), if_neg (show ¬ (k < 8*t+30) by omega)]
-  rw [if_neg (show ¬ (k < 8*t+31) by omega), if_neg (show ¬ (k < 8*t+32) by omega), if_neg (show ¬ (k < 8*t+33) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB1_s0 (t k : ℕ) (hk : k = 1) : FB1_f t k + FB1_f t (k+1) = 8*t+34 := by
   have a1 := FB1_a0 t k hk
@@ -1467,187 +1390,117 @@ def FB5_f (t k : ℕ) : ℕ :=
 
 lemma FB5_a0 (t k : ℕ) (hk : k = 1) : FB5_f t k = 5 := by
   unfold FB5_f
-  rw [if_pos (show k < 2 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a1 (t k : ℕ) (hk : k = 2) : FB5_f t k = 8*t+25 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_pos (show k < 3 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a2 (t k : ℕ) (hk : k = 3) : FB5_f t k = 8*t+27 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_pos (show k < 4 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a3 (t k : ℕ) (hk : k = 4) : FB5_f t k = 3 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_pos (show k < 5 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a4 (t k : ℕ) (hk : k = 5) : FB5_f t k = 8*t+23 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_pos (show k < 6 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a5 (t k : ℕ) (hk : k = 6) : FB5_f t k = 8*t+29 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_pos (show k < 7 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a6 (t k : ℕ) (hk : k = 7) : FB5_f t k = 1 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_pos (show k < 8 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_b7_0 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+16) (hr : (k-8)%2 = 0) :
     FB5_f t k = 4*t+14-2*((k-8)/2) := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_pos (show k < 4*t+16 by omega)]
-  rw [if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_b7_1 (t k : ℕ) (h1 : 8 ≤ k) (h2 : k < 4*t+16) (hr : (k-8)%2 = 1) :
     FB5_f t k = 4*t+16+2*((k-8)/2) := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_pos (show k < 4*t+16 by omega)]
-  rw [if_neg (show ¬ ((k-8)%2 = 0) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a8 (t k : ℕ) (hk : k = 4*t+16) : FB5_f t k = 6 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_pos (show k < 4*t+17 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a9 (t k : ℕ) (hk : k = 4*t+17) : FB5_f t k = 8*t+24 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_pos (show k < 4*t+18 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a10 (t k : ℕ) (hk : k = 4*t+18) : FB5_f t k = 8*t+28 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_pos (show k < 4*t+19 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a11 (t k : ℕ) (hk : k = 4*t+19) : FB5_f t k = 2 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_pos (show k < 4*t+20 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a12 (t k : ℕ) (hk : k = 4*t+20) : FB5_f t k = 8*t+26 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_pos (show k < 4*t+21 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a13 (t k : ℕ) (hk : k = 4*t+21) : FB5_f t k = 4 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_pos (show k < 4*t+22 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_b14_0 (t k : ℕ) (h1 : 4*t+22 ≤ k) (h2 : k < 6*t+22) (hr : (k-(4*t+22))%2 = 0) :
     FB5_f t k = 4*t+9-4*((k-(4*t+22))/2) := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_pos (show k < 6*t+22 by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_b14_1 (t k : ℕ) (h1 : 4*t+22 ≤ k) (h2 : k < 6*t+22) (hr : (k-(4*t+22))%2 = 1) :
     FB5_f t k = 4*t+21+4*((k-(4*t+22))/2) := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_pos (show k < 6*t+22 by omega), if_neg (show ¬ ((k-(4*t+22))%2 = 0) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a15 (t k : ℕ) (hk : k = 6*t+22) : FB5_f t k = 9 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_pos (show k < 6*t+23 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a16 (t k : ℕ) (hk : k = 6*t+23) : FB5_f t k = 8*t+21 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_pos (show k < 6*t+24 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a17 (t k : ℕ) (hk : k = 6*t+24) : FB5_f t k = 7 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_pos (show k < 6*t+25 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_b18_0 (t k : ℕ) (h1 : 6*t+25 ≤ k) (h2 : k < 8*t+25) (hr : (k-(6*t+25))%2 = 0) :
     FB5_f t k = 8*t+19-4*((k-(6*t+25))/2) := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega), if_pos (show k < 8*t+25 by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_b18_1 (t k : ℕ) (h1 : 6*t+25 ≤ k) (h2 : k < 8*t+25) (hr : (k-(6*t+25))%2 = 1) :
     FB5_f t k = 11+4*((k-(6*t+25))/2) := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega), if_pos (show k < 8*t+25 by omega), if_neg (show ¬ ((k-(6*t+25))%2 = 0) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a19 (t k : ℕ) (hk : k = 8*t+25) : FB5_f t k = 4*t+19 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega), if_neg (show ¬ (k < 8*t+25) by omega), if_pos (show k < 8*t+26 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a20 (t k : ℕ) (hk : k = 8*t+26) : FB5_f t k = 4*t+11 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega), if_neg (show ¬ (k < 8*t+25) by omega), if_neg (show ¬ (k < 8*t+26) by omega)]
-  rw [if_pos (show k < 8*t+27 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a21 (t k : ℕ) (hk : k = 8*t+27) : FB5_f t k = 4*t+15 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega), if_neg (show ¬ (k < 8*t+25) by omega), if_neg (show ¬ (k < 8*t+26) by omega)]
-  rw [if_neg (show ¬ (k < 8*t+27) by omega), if_pos (show k < 8*t+28 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a22 (t k : ℕ) (hk : k = 8*t+28) : FB5_f t k = 4*t+13 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega), if_neg (show ¬ (k < 8*t+25) by omega), if_neg (show ¬ (k < 8*t+26) by omega)]
-  rw [if_neg (show ¬ (k < 8*t+27) by omega), if_neg (show ¬ (k < 8*t+28) by omega), if_pos (show k < 8*t+29 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_a23 (t k : ℕ) (hk : k = 8*t+29) : FB5_f t k = 4*t+17 := by
   unfold FB5_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 7) by omega), if_neg (show ¬ (k < 8) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 6*t+22) by omega), if_neg (show ¬ (k < 6*t+23) by omega)]
-  rw [if_neg (show ¬ (k < 6*t+24) by omega), if_neg (show ¬ (k < 6*t+25) by omega), if_neg (show ¬ (k < 8*t+25) by omega), if_neg (show ¬ (k < 8*t+26) by omega)]
-  rw [if_neg (show ¬ (k < 8*t+27) by omega), if_neg (show ¬ (k < 8*t+28) by omega), if_neg (show ¬ (k < 8*t+29) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FB5_s0 (t k : ℕ) (hk : k = 1) : FB5_f t k + FB5_f t (k+1) = 8*t+30 := by
   have a1 := FB5_a0 t k hk
@@ -2417,171 +2270,111 @@ def FC_f (t k : ℕ) : ℕ :=
 
 lemma FC_a0 (t k : ℕ) (hk : k = 1) : FC_f t k = 3 := by
   unfold FC_f
-  rw [if_pos (show k < 2 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a1 (t k : ℕ) (hk : k = 2) : FC_f t k = 4*t+16 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_pos (show k < 3 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a2 (t k : ℕ) (hk : k = 3) : FC_f t k = 4*t+22 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_pos (show k < 4 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a3 (t k : ℕ) (hk : k = 4) : FC_f t k = 4*t+18 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_pos (show k < 5 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a4 (t k : ℕ) (hk : k = 5) : FC_f t k = 4*t+20 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_pos (show k < 6 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_b5_0 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 0) :
     FC_f t k = 4*t+8-4*((k-6)/4) := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_pos (show k < 4*t+6 by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_b5_1 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 1) :
     FC_f t k = 11+4*((k-6)/4) := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_pos (show k < 4*t+6 by omega), if_neg (show ¬ ((k-6)%4 = 0) by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_b5_2 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 2) :
     FC_f t k = 4*t+9-4*((k-6)/4) := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_pos (show k < 4*t+6 by omega), if_neg (show ¬ ((k-6)%4 = 0) by omega), if_neg (show ¬ ((k-6)%4 = 1) by omega)]
-  rw [if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_b5_3 (t k : ℕ) (h1 : 6 ≤ k) (h2 : k < 4*t+6) (hr : (k-6)%4 = 3) :
     FC_f t k = 10+4*((k-6)/4) := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_pos (show k < 4*t+6 by omega), if_neg (show ¬ ((k-6)%4 = 0) by omega), if_neg (show ¬ ((k-6)%4 = 1) by omega)]
-  rw [if_neg (show ¬ ((k-6)%4 = 2) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a6 (t k : ℕ) (hk : k = 4*t+6) : FC_f t k = 8 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_pos (show k < 4*t+7 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a7 (t k : ℕ) (hk : k = 4*t+7) : FC_f t k = 4*t+11 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_pos (show k < 4*t+8 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a8 (t k : ℕ) (hk : k = 4*t+8) : FC_f t k = 9 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_pos (show k < 4*t+9 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a9 (t k : ℕ) (hk : k = 4*t+9) : FC_f t k = 4*t+10 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_pos (show k < 4*t+10 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a10 (t k : ℕ) (hk : k = 4*t+10) : FC_f t k = 4 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_pos (show k < 4*t+11 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a11 (t k : ℕ) (hk : k = 4*t+11) : FC_f t k = 4*t+15 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_pos (show k < 4*t+12 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a12 (t k : ℕ) (hk : k = 4*t+12) : FC_f t k = 5 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_pos (show k < 4*t+13 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a13 (t k : ℕ) (hk : k = 4*t+13) : FC_f t k = 4*t+14 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_pos (show k < 4*t+14 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a14 (t k : ℕ) (hk : k = 4*t+14) : FC_f t k = 6 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_pos (show k < 4*t+15 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a15 (t k : ℕ) (hk : k = 4*t+15) : FC_f t k = 4*t+13 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_pos (show k < 4*t+16 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a16 (t k : ℕ) (hk : k = 4*t+16) : FC_f t k = 1 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_pos (show k < 4*t+17 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a17 (t k : ℕ) (hk : k = 4*t+17) : FC_f t k = 4*t+19 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_pos (show k < 4*t+18 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a18 (t k : ℕ) (hk : k = 4*t+18) : FC_f t k = 4*t+21 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_pos (show k < 4*t+19 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a19 (t k : ℕ) (hk : k = 4*t+19) : FC_f t k = 4*t+17 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_pos (show k < 4*t+20 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a20 (t k : ℕ) (hk : k = 4*t+20) : FC_f t k = 2 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_pos (show k < 4*t+21 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a21 (t k : ℕ) (hk : k = 4*t+21) : FC_f t k = 4*t+12 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_pos (show k < 4*t+22 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_a22 (t k : ℕ) (hk : k = 4*t+22) : FC_f t k = 7 := by
   unfold FC_f
-  rw [if_neg (show ¬ (k < 2) by omega), if_neg (show ¬ (k < 3) by omega), if_neg (show ¬ (k < 4) by omega), if_neg (show ¬ (k < 5) by omega)]
-  rw [if_neg (show ¬ (k < 6) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FC_s0 (t k : ℕ) (hk : k = 1) : FC_f t k + FC_f t (k+1) = 4*t+19 := by
   have a1 := FC_a0 t k hk
@@ -3239,174 +3032,114 @@ def FD_f (t k : ℕ) : ℕ :=
 lemma FD_b0_0 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 0) :
     FD_f t k = 10+4*((k-1)/4) := by
   unfold FD_f
-  rw [if_pos (show k < 4*t+1 by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_b0_1 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 1) :
     FD_f t k = 4*t+9-4*((k-1)/4) := by
   unfold FD_f
-  rw [if_pos (show k < 4*t+1 by omega), if_neg (show ¬ ((k-1)%4 = 0) by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_b0_2 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 2) :
     FD_f t k = 11+4*((k-1)/4) := by
   unfold FD_f
-  rw [if_pos (show k < 4*t+1 by omega), if_neg (show ¬ ((k-1)%4 = 0) by omega), if_neg (show ¬ ((k-1)%4 = 1) by omega), if_pos hr]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_b0_3 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 3) :
     FD_f t k = 4*t+8-4*((k-1)/4) := by
   unfold FD_f
-  rw [if_pos (show k < 4*t+1 by omega), if_neg (show ¬ ((k-1)%4 = 0) by omega), if_neg (show ¬ ((k-1)%4 = 1) by omega), if_neg (show ¬ ((k-1)%4 = 2) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a1 (t k : ℕ) (hk : k = 4*t+1) : FD_f t k = 4*t+10 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_pos (show k < 4*t+2 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a2 (t k : ℕ) (hk : k = 4*t+2) : FD_f t k = 9 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_pos (show k < 4*t+3 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a3 (t k : ℕ) (hk : k = 4*t+3) : FD_f t k = 4*t+11 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_pos (show k < 4*t+4 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a4 (t k : ℕ) (hk : k = 4*t+4) : FD_f t k = 8 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_pos (show k < 4*t+5 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a5 (t k : ℕ) (hk : k = 4*t+5) : FD_f t k = 4*t+12 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_pos (show k < 4*t+6 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a6 (t k : ℕ) (hk : k = 4*t+6) : FD_f t k = 7 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_pos (show k < 4*t+7 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a7 (t k : ℕ) (hk : k = 4*t+7) : FD_f t k = 4*t+13 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_pos (show k < 4*t+8 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a8 (t k : ℕ) (hk : k = 4*t+8) : FD_f t k = 6 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_pos (show k < 4*t+9 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a9 (t k : ℕ) (hk : k = 4*t+9) : FD_f t k = 4*t+14 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_pos (show k < 4*t+10 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a10 (t k : ℕ) (hk : k = 4*t+10) : FD_f t k = 5 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_pos (show k < 4*t+11 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a11 (t k : ℕ) (hk : k = 4*t+11) : FD_f t k = 4*t+17 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_pos (show k < 4*t+12 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a12 (t k : ℕ) (hk : k = 4*t+12) : FD_f t k = 2 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_pos (show k < 4*t+13 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a13 (t k : ℕ) (hk : k = 4*t+13) : FD_f t k = 4*t+20 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_pos (show k < 4*t+14 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a14 (t k : ℕ) (hk : k = 4*t+14) : FD_f t k = 4*t+18 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_pos (show k < 4*t+15 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a15 (t k : ℕ) (hk : k = 4*t+15) : FD_f t k = 4 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_pos (show k < 4*t+16 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a16 (t k : ℕ) (hk : k = 4*t+16) : FD_f t k = 4*t+15 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_pos (show k < 4*t+17 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a17 (t k : ℕ) (hk : k = 4*t+17) : FD_f t k = 4*t+23 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_pos (show k < 4*t+18 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a18 (t k : ℕ) (hk : k = 4*t+18) : FD_f t k = 4*t+21 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_pos (show k < 4*t+19 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a19 (t k : ℕ) (hk : k = 4*t+19) : FD_f t k = 1 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_pos (show k < 4*t+20 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a20 (t k : ℕ) (hk : k = 4*t+20) : FD_f t k = 4*t+19 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_pos (show k < 4*t+21 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a21 (t k : ℕ) (hk : k = 4*t+21) : FD_f t k = 3 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_pos (show k < 4*t+22 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a22 (t k : ℕ) (hk : k = 4*t+22) : FD_f t k = 4*t+16 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_pos (show k < 4*t+23 by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_a23 (t k : ℕ) (hk : k = 4*t+23) : FD_f t k = 4*t+22 := by
   unfold FD_f
-  rw [if_neg (show ¬ (k < 4*t+1) by omega), if_neg (show ¬ (k < 4*t+2) by omega), if_neg (show ¬ (k < 4*t+3) by omega), if_neg (show ¬ (k < 4*t+4) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+5) by omega), if_neg (show ¬ (k < 4*t+6) by omega), if_neg (show ¬ (k < 4*t+7) by omega), if_neg (show ¬ (k < 4*t+8) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+9) by omega), if_neg (show ¬ (k < 4*t+10) by omega), if_neg (show ¬ (k < 4*t+11) by omega), if_neg (show ¬ (k < 4*t+12) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+13) by omega), if_neg (show ¬ (k < 4*t+14) by omega), if_neg (show ¬ (k < 4*t+15) by omega), if_neg (show ¬ (k < 4*t+16) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+17) by omega), if_neg (show ¬ (k < 4*t+18) by omega), if_neg (show ¬ (k < 4*t+19) by omega), if_neg (show ¬ (k < 4*t+20) by omega)]
-  rw [if_neg (show ¬ (k < 4*t+21) by omega), if_neg (show ¬ (k < 4*t+22) by omega), if_neg (show ¬ (k < 4*t+23) by omega)]
+  simp (disch := omega) only [if_pos, if_neg] <;> omega
 
 lemma FD_s0_0 (t k : ℕ) (h1 : 1 ≤ k) (h2 : k < 4*t+1) (hr : (k-1)%4 = 0) :
     FD_f t k + FD_f t (k+1) = 4*t+19 := by

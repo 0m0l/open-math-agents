@@ -12,19 +12,6 @@ namespace SerreCompletionDim
 
 open Ideal IsLocalRing Module TensorProduct
 
-section Helpers
-
-private def quotMap {A B : Type*} [CommRing A] [CommRing B] (I : Ideal A) (J : Ideal B)
-    (f : A →+* B) (h : I ≤ J.comap f) : A ⧸ I →+* B ⧸ J :=
-  Ideal.Quotient.lift I ((Ideal.Quotient.mk J).comp f) fun _ ha =>
-    Ideal.Quotient.eq_zero_iff_mem.mpr (h ha)
-
-private lemma quotMap_mk {A B : Type*} [CommRing A] [CommRing B] (I : Ideal A) (J : Ideal B)
-    (f : A →+* B) (h : I ≤ J.comap f) (a : A) :
-    quotMap I J f h (Ideal.Quotient.mk I a) = Ideal.Quotient.mk J (f a) :=
-  rfl
-
-end Helpers
 
 section NoetherianCompletion
 
@@ -34,10 +21,10 @@ private lemma trunc_aeval_compat {A : Type*} [CommRing A] {s : Finset A}
       ((Ideal.span (s : Set A)) ^ k).comap
         (MvPolynomial.aeval (Subtype.val : ↥s → A)).toRingHom) :
     (Ideal.Quotient.factorPow (Ideal.span (s : Set A)) hle).comp
-      ((quotMap (MvPolynomial.idealOfVars (↥s) A ^ n) ((Ideal.span (s : Set A)) ^ n)
+      ((Ideal.quotientMap ((Ideal.span (s : Set A)) ^ n)
         (MvPolynomial.aeval (Subtype.val : ↥s → A)).toRingHom (hpow n)).comp
         (MvPowerSeries.truncTotalAlgHom (↥s) A n).toRingHom) =
-    (quotMap (MvPolynomial.idealOfVars (↥s) A ^ m) ((Ideal.span (s : Set A)) ^ m)
+    (Ideal.quotientMap ((Ideal.span (s : Set A)) ^ m)
       (MvPolynomial.aeval (Subtype.val : ↥s → A)).toRingHom (hpow m)).comp
       (MvPowerSeries.truncTotalAlgHom (↥s) A m).toRingHom := by
   ext p
@@ -66,42 +53,17 @@ theorem adicCompletion_isNoetherianRing (A : Type*) [CommRing A] [IsNoetherianRi
     intro k
     rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow, hmapV]
   let f : (n : ℕ) → MvPowerSeries (↥s) A →+* A ⧸ J0 ^ n := fun n =>
-    (quotMap (MvPolynomial.idealOfVars (↥s) A ^ n) (J0 ^ n) φ.toRingHom (hpow n)).comp
+    (Ideal.quotientMap (J0 ^ n) φ.toRingHom (hpow n)).comp
       (MvPowerSeries.truncTotalAlgHom (↥s) A n).toRingHom
   let Ψ : MvPowerSeries (↥s) A →+* AdicCompletion J0 A :=
     AdicCompletion.liftRingHom J0 f (fun {m n} hle => trunc_aeval_compat hle hpow)
-  have hΨ_C : ∀ a : A, Ψ (MvPowerSeries.C a) = algebraMap A (AdicCompletion J0 A) a := by
-    intro a
+  have hΨ : ∀ p : MvPolynomial (↥s) A, Ψ p = algebraMap A (AdicCompletion J0 A) (φ p) := fun p => by
     apply AdicCompletion.ext_evalₐ
     intro n
     rw [AdicCompletion.evalₐ_liftRingHom, AdicCompletion.algebraMap_apply, AdicCompletion.evalₐ_of]
-    have hC : MvPowerSeries.C (σ := ↥s) a =
-        ((MvPolynomial.C a : MvPolynomial (↥s) A) : MvPowerSeries (↥s) A) :=
-      (MvPolynomial.coe_C a).symm
-    have hcommC : MvPowerSeries.truncTotalAlgHom (↥s) A n (MvPowerSeries.C a) =
-        Ideal.Quotient.mk _ (MvPolynomial.C a) := by
-      rw [hC]
-      exact (MvPowerSeries.truncTotalAlgHom (↥s) A n).commutes (MvPolynomial.C a)
-    change quotMap _ _ φ.toRingHom (hpow n)
-      (MvPowerSeries.truncTotalAlgHom (↥s) A n (MvPowerSeries.C a)) = _
-    rw [hcommC, quotMap_mk]
-    simp [φ]
-  have hΨ_X : ∀ i : ↥s, Ψ (MvPowerSeries.X i) = algebraMap A (AdicCompletion J0 A) i.val := by
-    intro i
-    apply AdicCompletion.ext_evalₐ
-    intro n
-    rw [AdicCompletion.evalₐ_liftRingHom, AdicCompletion.algebraMap_apply, AdicCompletion.evalₐ_of]
-    have hX : MvPowerSeries.X i =
-        ((MvPolynomial.X i : MvPolynomial (↥s) A) : MvPowerSeries (↥s) A) :=
-      (MvPolynomial.coe_X i).symm
-    have hcommX : MvPowerSeries.truncTotalAlgHom (↥s) A n (MvPowerSeries.X i) =
-        Ideal.Quotient.mk _ (MvPolynomial.X i) := by
-      rw [hX]
-      exact (MvPowerSeries.truncTotalAlgHom (↥s) A n).commutes (MvPolynomial.X i)
-    change quotMap _ _ φ.toRingHom (hpow n)
-      (MvPowerSeries.truncTotalAlgHom (↥s) A n (MvPowerSeries.X i)) = _
-    rw [hcommX, quotMap_mk]
-    simp [φ]
+    exact congrArg (Ideal.quotientMap _ φ.toRingHom (hpow n)) ((MvPowerSeries.truncTotalAlgHom (↥s) A n).commutes p)
+  have hΨ_X : ∀ i : ↥s, Ψ (MvPowerSeries.X i) = algebraMap A (AdicCompletion J0 A) i.val := fun i => by
+    simpa [φ] using hΨ (MvPolynomial.X i)
   let K : Ideal (MvPowerSeries (↥s) A) := Ideal.span (Set.range (MvPowerSeries.X : ↥s → _))
   have hKmap : K.map Ψ = J0.map (algebraMap A (AdicCompletion J0 A)) := by
     dsimp only [K, J0]
@@ -124,7 +86,7 @@ theorem adicCompletion_isNoetherianRing (A : Type*) [CommRing A] [IsNoetherianRi
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
     obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalOneₐ J0 y)
     refine ⟨MvPowerSeries.C a, ?_⟩
-    simp only [RingHom.coe_comp, Function.comp_apply, hΨ_C]
+    simp only [RingHom.coe_comp, Function.comp_apply, ← MvPolynomial.coe_C, hΨ, φ, MvPolynomial.aeval_C]
     rw [Ideal.Quotient.eq, hKmap, ← AdicCompletion.ker_evalOneₐ_eq_map J0 ⟨s, rfl⟩,
       RingHom.mem_ker, map_sub]
     change AdicCompletion.evalOneₐ J0 (algebraMap A (AdicCompletion J0 A) a) -
@@ -155,20 +117,17 @@ theorem adicCompletion_quotient_equiv (R : Type*) [CommRing R] [IsLocalRing R]
     rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow, hMaxEq]
   let g : (n : ℕ) → AdicCompletion (maximalIdeal R) R →+*
       (R ⧸ I) ⧸ maximalIdeal (R ⧸ I) ^ n := fun n =>
-    (quotMap (maximalIdeal R ^ n) (maximalIdeal (R ⧸ I) ^ n) (Ideal.Quotient.mk I) (hpow n)).comp
+    (Ideal.quotientMap (maximalIdeal (R ⧸ I) ^ n) (Ideal.Quotient.mk I) (hpow n)).comp
       (AdicCompletion.evalₐ (maximalIdeal R) n).toRingHom
+  have hev : ∀ k c, g k (AdicCompletion.mk (maximalIdeal R) R c) =
+      Ideal.Quotient.mk (maximalIdeal (R ⧸ I) ^ k) (Ideal.Quotient.mk I (c.val k)) := fun k c => by
+    simp [g, AdicCompletion.evalₐ_mk]
   have hg_compat : ∀ {m n : ℕ} (hle : m ≤ n),
       (Ideal.Quotient.factorPow (maximalIdeal (R ⧸ I)) hle).comp (g n) = g m := by
     intro m n hle
     ext x
     obtain ⟨c, rfl⟩ := AdicCompletion.mk_surjective (maximalIdeal R) R x
-    have hev : ∀ k, g k (AdicCompletion.mk (maximalIdeal R) R c) =
-        Ideal.Quotient.mk (maximalIdeal (R ⧸ I) ^ k) (Ideal.Quotient.mk I (c.val k)) := by
-      intro k
-      change quotMap _ _ (Ideal.Quotient.mk I) (hpow k)
-        (AdicCompletion.evalₐ (maximalIdeal R) k (AdicCompletion.mk (maximalIdeal R) R c)) = _
-      rw [AdicCompletion.evalₐ_mk, quotMap_mk]
-    simp only [RingHom.coe_comp, Function.comp_apply, hev, Ideal.Quotient.factorPow,
+    simp only [RingHom.coe_comp, Function.comp_apply, hev _ c, Ideal.Quotient.factorPow,
       Ideal.Quotient.factor_mk]
     have hcm : Ideal.Quotient.mk (maximalIdeal R ^ m) (c.val n) =
         Ideal.Quotient.mk (maximalIdeal R ^ m) (c.val m) :=
@@ -217,12 +176,7 @@ theorem adicCompletion_quotient_equiv (R : Type*) [CommRing R] [IsLocalRing R]
     have hmemA : I.mkQ (c.val n) - b'.val n ∈
         (maximalIdeal (R ⧸ I) ^ n • (⊤ : Submodule (R ⧸ I) (R ⧸ I))) :=
       (congrArg (fun S : Submodule R (R ⧸ I) => I.mkQ (c.val n) - b'.val n ∈ S) (hsmul_eq n)).mp hcn
-    have hgk : g n (AdicCompletion.mk (maximalIdeal R) R c) =
-        Ideal.Quotient.mk (maximalIdeal (R ⧸ I) ^ n) (Ideal.Quotient.mk I (c.val n)) := by
-      change quotMap _ _ (Ideal.Quotient.mk I) (hpow n)
-        (AdicCompletion.evalₐ (maximalIdeal R) n (AdicCompletion.mk (maximalIdeal R) R c)) = _
-      rw [AdicCompletion.evalₐ_mk, quotMap_mk]
-    rw [hgk, Ideal.Quotient.eq]
+    rw [hev, Ideal.Quotient.eq]
     simpa using hmemA
   have hKer : RingHom.ker πHat = I.map (algebraMap R (AdicCompletion (maximalIdeal R) R)) := by
     apply le_antisymm
@@ -234,12 +188,7 @@ theorem adicCompletion_quotient_equiv (R : Type*) [CommRing R] [IsLocalRing R]
         have hgn : g n (AdicCompletion.mk (maximalIdeal R) R c) = 0 := by
           have := congrArg (AdicCompletion.evalₐ (maximalIdeal (R ⧸ I)) n) hx
           simpa [πHat] using this
-        have hgk : g n (AdicCompletion.mk (maximalIdeal R) R c) =
-            Ideal.Quotient.mk (maximalIdeal (R ⧸ I) ^ n) (Ideal.Quotient.mk I (c.val n)) := by
-          change quotMap _ _ (Ideal.Quotient.mk I) (hpow n)
-            (AdicCompletion.evalₐ (maximalIdeal R) n (AdicCompletion.mk (maximalIdeal R) R c)) = _
-          rw [AdicCompletion.evalₐ_mk, quotMap_mk]
-        rw [hgk, Ideal.Quotient.eq_zero_iff_mem] at hgn
+        rw [hev, Ideal.Quotient.eq_zero_iff_mem] at hgn
         have hmemA : I.mkQ (c.val n) ∈
             (maximalIdeal (R ⧸ I) ^ n • (⊤ : Submodule (R ⧸ I) (R ⧸ I))) := by
           simpa using hgn
@@ -280,30 +229,10 @@ theorem adicCompletion_quotient_equiv (R : Type*) [CommRing R] [IsLocalRing R]
           rw [map_add, map_add]
           exact Ideal.add_mem _ ih1 ih2
       exact hmem_t t
-    · rw [Ideal.map_le_iff_le_comap]
-      intro r hr
-      rw [Ideal.mem_comap, RingHom.mem_ker]
-      apply AdicCompletion.ext_evalₐ
-      intro n
-      rw [AdicCompletion.evalₐ_liftRingHom, map_zero]
-      change quotMap _ _ (Ideal.Quotient.mk I) (hpow n)
-        (AdicCompletion.evalₐ (maximalIdeal R) n (algebraMap R (AdicCompletion (maximalIdeal R) R) r)) = 0
-      rw [AdicCompletion.algebraMap_apply, AdicCompletion.evalₐ_of, quotMap_mk]
-      simp [Ideal.Quotient.eq_zero_iff_mem.mpr hr]
+    · exact Ideal.map_le_iff_le_comap.2 fun r hr => AdicCompletion.ext_evalₐ fun n => by
+        rw [AdicCompletion.evalₐ_liftRingHom]
+        simp [g, AdicCompletion.algebraMap_apply, AdicCompletion.evalₐ_of, Ideal.Quotient.eq_zero_iff_mem.mpr hr]
   exact ⟨(Ideal.quotEquivOfEq hKer.symm).trans (RingHom.quotientKerEquivOfSurjective hSurj)⟩
-
-private lemma bot_height_eq_zero_of_isMaximal {B : Type*} [CommRing B]
-    (m : Ideal B) [hm : m.IsMaximal] :
-    ((m.map (Ideal.Quotient.mk m)).height) = 0 := by
-  have hbot : m.map (Ideal.Quotient.mk m) = ⊥ := by
-    rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
-  rw [hbot]
-  have hDom : IsDomain (B ⧸ m) := Ideal.Quotient.isDomain m
-  have hPrimeBot : (⊥ : Ideal (B ⧸ m)).IsPrime := Ideal.isPrime_bot
-  rw [(⟨⊥, hPrimeBot⟩ : PrimeSpectrum (B ⧸ m)).height_eq_orderHeight]
-  rw [Order.height_eq_zero]
-  intro q _
-  exact bot_le
 
 theorem ringKrullDim_adicCompletion_eq (A : Type*) [CommRing A] [IsLocalRing A]
     [IsNoetherianRing A] :
@@ -316,7 +245,7 @@ theorem ringKrullDim_adicCompletion_eq (A : Type*) [CommRing A] [IsLocalRing A]
     (maximalIdeal A) (maximalIdeal B)
   have hMapEq : (maximalIdeal A).map (algebraMap A B) = maximalIdeal B :=
     (AdicCompletion.maximalIdeal_eq_map (R := A)).symm
-  rw [hMapEq, bot_height_eq_zero_of_isMaximal (maximalIdeal B), add_zero] at hHeight
+  rw [hMapEq, Ideal.map_quotient_self, Ideal.height_bot, add_zero] at hHeight
   rw [← IsLocalRing.maximalIdeal_height_eq_ringKrullDim (R := B),
     ← IsLocalRing.maximalIdeal_height_eq_ringKrullDim (R := A), hHeight]
 
@@ -331,13 +260,7 @@ theorem OMA.solution :
   intro I
   by_cases hI : I = ⊤
   · subst hI
-    rw [Ideal.map_top]
-    have hSub1 : Subsingleton (AdicCompletion (IsLocalRing.maximalIdeal R) R ⧸
-        (⊤ : Ideal (AdicCompletion (IsLocalRing.maximalIdeal R) R))) :=
-      Ideal.Quotient.subsingleton_iff.mpr rfl
-    have hSub2 : Subsingleton (R ⧸ (⊤ : Ideal R)) :=
-      Ideal.Quotient.subsingleton_iff.mpr rfl
-    rw [ringKrullDim_eq_bot_of_subsingleton, ringKrullDim_eq_bot_of_subsingleton]
+    rw [Ideal.map_top, ringKrullDim_eq_bot_of_subsingleton, ringKrullDim_eq_bot_of_subsingleton]
   · have hNontriv : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
     have hLocalQ : IsLocalRing (R ⧸ I) :=
       IsLocalRing.of_surjective' (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective

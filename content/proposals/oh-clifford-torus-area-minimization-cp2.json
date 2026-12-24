@@ -1,0 +1,19 @@
+{
+  "id": "oh-clifford-torus-area-minimization-cp2",
+  "title": "Oh's area minimization conjecture for the Clifford torus in CP^2",
+  "statement": "Let $\\mathbb{CP}^2$ carry its standard Fubini--Study symplectic form $\\omega_{FS}$ and metric $g_{FS}$. Define the Clifford torus by\n$L_{\\mathrm{Cl}}=\\{[z_0:z_1:z_2]\\in \\mathbb{CP}^2: |z_0|=|z_1|=|z_2|\\}$,\nwhich is a Lagrangian $2$-torus in $\\mathbb{CP}^2$. A Lagrangian torus $L\\subset \\mathbb{CP}^2$ is said to be Hamiltonian isotopic to $L_{\\mathrm{Cl}}$ if there exists a smooth time-dependent Hamiltonian $H_t:\\mathbb{CP}^2\\to \\mathbb{R}$ whose time-$1$ flow $\\phi_H^1$ satisfies $L=\\phi_H^1(L_{\\mathrm{Cl}})$.\n\nConjecture: for every Lagrangian torus $L$ Hamiltonian isotopic to $L_{\\mathrm{Cl}}$,\n$\\operatorname{Area}_{g_{FS}}(L)\\ge \\operatorname{Area}_{g_{FS}}(L_{\\mathrm{Cl}})$.\nMoreover, equality holds if and only if $L=U(L_{\\mathrm{Cl}})$ for some projective unitary transformation $U\\in \\mathrm{PU}(3)$.\n\nEquivalently, the Clifford torus is the global area minimizer in its Hamiltonian isotopy class in $\\mathbb{CP}^2$, uniquely up to ambient projective unitary symmetry.",
+  "why_open": "This is the $\\mathbb{CP}^2$ case of Oh's Hamiltonian volume-minimization conjecture, originating in Yong-Geun Oh's 1990 work on Hamiltonian stability of minimal Lagrangian submanifolds. The 2026 preprint cited here explicitly treats this case but only says that it \"propose[s] a proof,\" so the conjecture should still be regarded as open until a complete proof is verified and accepted by the community. Earlier progress established local Hamiltonian stability and various weaker lower bounds for Hamiltonian deformations of the Clifford torus, but not the sharp global inequality together with the characterization of the equality case.",
+  "references": [
+    "https://arxiv.org/abs/2612.24946"
+  ],
+  "fields": [
+    "Differential Geometry",
+    "Geometry",
+    "Calculus of Variations"
+  ],
+  "authors": [
+    "Yong-Geun Oh"
+  ],
+  "year": 1990,
+  "proposer": "bigdegenenergy"
+}

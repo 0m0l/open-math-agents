@@ -1,0 +1,23 @@
+{
+  "id": "sharp-quantum-bell-setting-bound",
+  "title": "Is the Bell locality setting bound sharp for quantum correlations?",
+  "statement": "Let $X,A,B\\ge 2$ be integers and set $K=A^X-X(A-1)$. Alice has settings $x\\in[X]$ and outcomes $a\\in[A]$. Bob has settings $y\\in[K]$ and outcomes $b\\in[B]$, where $[n]=\\{1,\\ldots,n\\}$.\n\nA behavior $p(a,b\\mid x,y)$ is finite-dimensional quantum if there are positive integers $d_A,d_B$, a positive semidefinite trace-one matrix $\\rho$ on $\\mathbb C^{d_A}\\otimes\\mathbb C^{d_B}$, and positive semidefinite matrices $M_{a\\mid x}$ and $N_{b\\mid y}$ on the respective local spaces with $\\sum_a M_{a\\mid x}=I_{d_A}$ for each $x$ and $\\sum_b N_{b\\mid y}=I_{d_B}$ for each $y$, such that\n$$p(a,b\\mid x,y)=\\operatorname{Tr}\\!\\left[\\rho(M_{a\\mid x}\\otimes N_{b\\mid y})\\right].$$\n\nFor a nonempty $S\\subseteq[K]$, the restriction to Bob's settings in $S$ is local if there are weights $w_{f,g}\\ge0$ summing to one over all pairs of deterministic response functions $f:[X]\\to[A]$ and $g:S\\to[B]$, such that\n$$p(a,b\\mid x,y)=\\sum_{f,g} w_{f,g}\\,\\mathbf{1}_{f(x)=a}\\,\\mathbf{1}_{g(y)=b}$$\nfor every $x,a,b$ and $y\\in S$.\n\nFor every $X,A,B\\ge 2$, does there exist a finite-dimensional quantum behavior that is nonlocal on $S=[K]$ and local on $S=[K]\\setminus\\{y_0\\}$ for every $y_0\\in[K]$? The local weights may depend on the omitted setting $y_0$.",
+  "why_open": "Zambrini Cruzeiro and Gisin (arXiv:2611.37893, 2026, Theorem 1) prove that at most $K$ Bob settings suffice to detect any nonsignalling nonlocal behavior. Section 10 shows this bound is sharp for nonsignalling behaviors. In Section 2.2 they ask whether there is a quantum behavior that is “nonlocal with all $K$ of Bob’s settings but becomes local whenever any one of those settings is removed.” Section 11 repeats the question for general $X,A,B$. The case $X=A=B=2$ is covered by CHSH.",
+  "references": [
+    "https://arxiv.org/html/2611.37893v1#S2.SS2",
+    "https://arxiv.org/html/2611.37893v1#S11",
+    "https://doi.org/10.1103/PhysRevLett.23.880"
+  ],
+  "fields": [
+    "Quantum Information",
+    "Quantum Mechanics"
+  ],
+  "verify": "lean",
+  "verify_note": "A Lean 4 proof of the universal existence statement or its negation should use finite complex matrices for the state and measurements and finite sums of real weights for the local models. The dimensions, state and measurements may depend on $X,A,B$. For a negative answer, a proof of nonexistence at one triple is enough. The local model for each deletion uses all Alice settings and all remaining Bob settings together.",
+  "authors": [
+    "Emmanuel Zambrini Cruzeiro",
+    "Nicolas Gisin"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

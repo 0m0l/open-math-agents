@@ -144,25 +144,6 @@ private theorem proper_factor {m : ℕ} (hm : 5 ≤ m) (hn : ¬m.Prime) :
     omega
   · exact ⟨a,dvd_mul_right _ _,by omega,by simpa [Nat.mul_comm] using Nat.mul_le_mul_left a hb⟩
 
-/-- Consecutive continuants are coprime, so the numerator does not cancel
-when the continued fraction is put in lowest terms. -/
-theorem U_consecutive_coprime (c : ℚ) (m : ℕ) : IsCoprime (U c (m+1)) (U c m) := by
-  have mod_one (k : ℕ) : ∃ q, U c (k+1)=1+(X+C c)*q := by
-    induction k with
-    | zero => exact ⟨0,by simp [U]⟩
-    | succ k ih =>
-      obtain ⟨q,hq⟩ := ih
-      refine ⟨q+U c k,?_⟩
-      change U c (k+1)+(X+C c)*U c k=_
-      rw [hq]; ring
-  induction m with
-  | zero => exact ⟨1,0,by simp [U]⟩
-  | succ m ih =>
-    obtain ⟨q,hq⟩ := mod_one m
-    have h : IsCoprime (X+C c) (U c (m+1)) := ⟨-q,1,by rw [hq]; ring⟩
-    change IsCoprime (U c (m+1)+(X+C c)*U c m) (U c (m+1))
-    simpa using (h.mul_left ih.symm).mul_add_left_left 1
-
 end OMA.S_oeis_a249303
 
 open OMA.S_oeis_a249303 Polynomial

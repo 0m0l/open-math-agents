@@ -10,17 +10,17 @@ open OMA.S_oeis_a187170
 
 def total (n : ℕ) (xs : List Profile) : ℤ := (xs.map (placed n)).sum
 
-@[simp] lemma total_nil (n : ℕ) : total n [] = 0 := rfl
-@[simp] lemma total_cons (n : ℕ) (p : Profile) (ps : List Profile) :
+@[simp] lemma tn (n : ℕ) : total n [] = 0 := rfl
+@[simp] lemma tc (n : ℕ) (p : Profile) (ps : List Profile) :
     total n (p::ps) = placed n p + total n ps := rfl
 
-lemma total_append (n : ℕ) (xs ys : List Profile) :
+lemma ta (n : ℕ) (xs ys : List Profile) :
     total n (xs ++ ys) = total n xs + total n ys := by
   simp [total, List.map_append]
 
 /-- Branch on the three spans as a single integer. Correctness of the sum
 only uses the exact span comparison in the first branch. -/
-def spanKey (s : Span) : ℕ := (9*s.1 + s.2.1)*9 + s.2.2
+def sk (s : Span) : ℕ := (9*s.1 + s.2.1)*9 + s.2.2
 
 inductive Bins where
   | empty
@@ -31,7 +31,7 @@ def Bins.insert (p : Profile) : Bins → Bins
   | .empty => .node p .empty .empty
   | .node q lo hi =>
     if p.2 = q.2 then .node (p.1 + q.1, q.2) lo hi
-    else if spanKey p.2 < spanKey q.2 then .node q (lo.insert p) hi
+    else if sk p.2 < sk q.2 then .node q (lo.insert p) hi
     else .node q lo (hi.insert p)
 
 def Bins.weight (n : ℕ) : Bins → ℤ
@@ -46,17 +46,17 @@ def Bins.entries : Bins → List Profile
   | .empty => []
   | .node p lo hi => p :: (lo.entries ++ hi.entries)
 
-lemma clearWeight (n : ℕ) (b : Bins) : b.clear.weight n = 0 := by
+lemma cw (n : ℕ) (b : Bins) : b.clear.weight n = 0 := by
   induction b with
   | empty => rfl
   | node p lo hi ih jh => simp [Bins.clear, Bins.weight, placed, ih, jh]
 
-lemma entriesWeight (n : ℕ) (b : Bins) : total n b.entries = b.weight n := by
+lemma ew (n : ℕ) (b : Bins) : total n b.entries = b.weight n := by
   induction b with
   | empty => rfl
-  | node p lo hi ih jh => simp [Bins.entries, Bins.weight, total_append, ih, jh, add_assoc]
+  | node p lo hi ih jh => simp [Bins.entries, Bins.weight, ta, ih, jh, add_assoc]
 
-lemma insertWeight (n : ℕ) (p : Profile) (b : Bins) :
+lemma iw (n : ℕ) (p : Profile) (b : Bins) :
     (b.insert p).weight n = placed n p + b.weight n := by
   induction b with
   | empty => simp [Bins.insert, Bins.weight]
@@ -67,15 +67,15 @@ lemma insertWeight (n : ℕ) (p : Profile) (b : Bins) :
     · subst t
       simp [Bins.insert, Bins.weight, placed, Nat.cast_add]
       ring
-    · by_cases smaller : spanKey s < spanKey t
+    · by_cases smaller : sk s < sk t
       · simp [Bins.insert, eq, smaller, Bins.weight, ih, add_left_comm, add_assoc, add_comm]
       · simp [Bins.insert, eq, smaller, Bins.weight, jh, add_left_comm, add_assoc, add_comm]
 
-lemma foldWeight (n : ℕ) (xs : List Profile) (seed : Bins) :
+lemma fld (n : ℕ) (xs : List Profile) (seed : Bins) :
     (xs.foldl (fun acc p => acc.insert p) seed).weight n = total n xs + seed.weight n := by
   induction xs generalizing seed with
   | nil => simp
-  | cons p ps ih => simp [List.foldl_cons, ih, insertWeight, add_left_comm, add_comm]
+  | cons p ps ih => simp [List.foldl_cons, ih, iw, add_left_comm, add_comm]
 
 /-- The coordinate-span histogram. Each row is the total multiplicity and
 three spans. The tree starts with these keys at zero before counting walks. -/
@@ -247,26 +247,24 @@ set_option maxHeartbeats 8000000 in
 lemma census : shapes.foldl (fun acc p => acc.insert p) bins.clear = bins := by
   decide +kernel
 
-lemma useTable (n : ℕ) : sequence n = total n table := by
-  have h := foldWeight n shapes bins.clear
-  rw [census, clearWeight, add_zero] at h
-  exact h.symm.trans (entriesWeight n bins).symm
+lemma ut (n : ℕ) : sequence n = total n table := by
+  have h := fld n shapes bins.clear
+  rw [census, cw, add_zero] at h
+  exact h.symm.trans (ew n bins).symm
 
-abbrev bounded (w : Profile) := w.2.1 ≤ 8 ∧ w.2.2.1 ≤ 8 ∧ w.2.2.2 ≤ 8
+abbrev bd (w : Profile) := w.2.1 ≤ 8 ∧ w.2.2.1 ≤ 8 ∧ w.2.2.2 ≤ 8
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
-lemma shapeBound : ∀ w ∈ table, bounded w := by
-  have h : table.all (fun w => decide (bounded w)) = true := by decide +kernel
+lemma sb : ∀ w ∈ table, bd w := by
+  have h : table.all (fun w => decide (bd w)) = true := by decide +kernel
   intro w hw
   exact of_decide_eq_true (List.all_eq_true.mp h w hw)
 
-lemma one (k : ℕ) (w : Profile) (ok : bounded w) : placed (k+12) w - 4*placed (k+11) w + 6*placed (k+10) w - 4*placed (k+9) w + placed (k+8) w = 0 := by
+lemma one (k : ℕ) (w : Profile) (ok : bd w) : placed (k+12) w - 4*placed (k+11) w + 6*placed (k+10) w - 4*placed (k+9) w + placed (k+8) w = 0 := by
   obtain ⟨h0,h1,h2⟩ := ok
   simp (disch := omega) only [placed,Nat.cast_sub,Nat.cast_add,Nat.cast_ofNat]
   ring
 
-lemma linearSum (k : ℕ) (xs : List Profile) (ok : ∀ w ∈ xs, bounded w) :
+lemma ls (k : ℕ) (xs : List Profile) (ok : ∀ w ∈ xs, bd w) :
     (xs.map (placed (k+12))).sum - 4*(xs.map (placed (k+11))).sum + 6*(xs.map (placed (k+10))).sum - 4*(xs.map (placed (k+9))).sum + (xs.map (placed (k+8))).sum = 0 := by
   induction xs with
   | nil => simp
@@ -276,17 +274,15 @@ lemma linearSum (k : ℕ) (xs : List Profile) (ok : ∀ w ∈ xs, bounded w) :
     simp only [List.map_cons,List.sum_cons]
     linear_combination hw + hx
 
-lemma recurrence (k : ℕ) : sequence (k+12) - 4*sequence (k+11) + 6*sequence (k+10) - 4*sequence (k+9) + sequence (k+8) = 0 := by
-  simp only [useTable]
-  exact linearSum k table shapeBound
+lemma rc (k : ℕ) : sequence (k+12) - 4*sequence (k+11) + 6*sequence (k+10) - 4*sequence (k+9) + sequence (k+8) = 0 := by
+  simp only [ut]
+  exact ls k table sb
 
-def finiteLag (d n : ℕ) : ℤ := if d ≤ n then total (n-d) table else 0
+def fl (d n : ℕ) : ℤ := if d ≤ n then total (n-d) table else 0
 
-lemma lag_eq (d n : ℕ) : lag d n = finiteLag d n := by
-  simp [lag, finiteLag, useTable]
+lemma lag_eq (d n : ℕ) : lag d n = fl d n := by
+  simp [lag, fl, ut]
 
-set_option maxRecDepth 26000 in
-set_option maxHeartbeats 3000000 in
 lemma initial : ∀ n : Fin 12, lag 0 n.val - 4*lag 1 n.val + 6*lag 2 n.val - 4*lag 3 n.val + lag 4 n.val = numerator n.val := by
   simp only [lag_eq]
   decide +kernel
@@ -296,11 +292,12 @@ lemma gf (n : ℕ) : lag 0 n - 4*lag 1 n + 6*lag 2 n - 4*lag 3 n + lag 4 n = num
   · exact initial ⟨n,hn⟩
   · obtain ⟨k,rfl⟩ : ∃ k : ℕ, n = k+12 := ⟨n-12,by omega⟩
     change sequence (k+12) - 4*sequence (k+11) + 6*sequence (k+10) - 4*sequence (k+9) + sequence (k+8) = 0
-    exact recurrence k
+    exact rc k
 
 end LatticeWalk170
 
+open LatticeWalk170 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a187170.main := by
-  refine ⟨LatticeWalk170.gf, ?_⟩
+  refine ⟨gf, ?_⟩
   intro k
-  linear_combination LatticeWalk170.recurrence k
+  linear_combination rc k

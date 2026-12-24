@@ -1,0 +1,23 @@
+{
+  "id": "centered-cocircular-central-configurations-seven-bodies",
+  "title": "Centered co-circular central configurations of seven bodies (Chenciner's question)",
+  "statement": "Let $m_1,\\dots,m_7\\gt0$ and let $q_1,\\dots,q_7$ be distinct points of the unit circle in $\\mathbb R^2$ whose centre of mass $\\sum m_iq_i/\\sum m_i$ is the centre $0$ of the circle. The configuration is a central configuration of the Newtonian 7-body problem if there is $\\lambda\\in\\mathbb R$ with\n$$\\sum_{j\\ne i}\\frac{m_j\\,(q_j-q_i)}{|q_j-q_i|^3}=-\\lambda\\,q_i,\\qquad i=1,\\dots,7 .$$\nThe regular heptagon with equal masses is such a *centered co-circular* central configuration.\n\n**Question.** Is it the only one, i.e. does every centered co-circular central configuration of seven bodies have equal masses at the vertices of a regular heptagon?",
+  "why_open": "Chenciner's question appears as Problem 12 of Albouy, Cabral and Santos, Some problems on the classical n-body problem (Celest. Mech. Dyn. Astr. 2012, arXiv 1305.3191). The answer is yes for $n=3$, for $n=4$ (Hampton 2003), $n=5$ (Llibre and Valls, J. Differential Equations 2015) and $n=5,6$ (Wang, arXiv 2211.14820, which states the Newtonian result for $n\\le6$). For general $n$ it is known that no centered co-circular configuration has $n-1$ equal masses (Corbera and Valls), none has all masses equal but two (arXiv 2310.20313), and none exists near equal masses (Hampton); the vortex analogue is solved for all $n$ (Cors, Hall and Roberts, Physica D 2014). The case $n=7$ is the first open one; I found no 2025-2026 result for it.",
+  "references": [
+    "https://arxiv.org/abs/1305.3191",
+    "https://arxiv.org/abs/2211.14820",
+    "https://arxiv.org/abs/2310.20313",
+    "https://arxiv.org/abs/2407.04702",
+    "https://ddd.uab.cat/pub/artpub/2014/gsduab_3785/physicaD_a2014v280p44preprint.pdf"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "lean",
+  "verify_note": "Formal statement over seven points of the unit circle (angles or unit vectors), positive masses and a real lambda satisfying the equations above, concluding equal masses and a regular heptagon up to rotation and relabelling. A proof may use certified computation (interval arithmetic or exact elimination) if it is carried out inside Lean; a disproof gives an explicit configuration with a Lean-checked existence proof (e.g. via a formal Krawczyk argument).",
+  "authors": [
+    "Alain Chenciner"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

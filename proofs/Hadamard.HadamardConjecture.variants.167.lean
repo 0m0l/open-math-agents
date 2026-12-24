@@ -574,32 +574,8 @@ private def hadMiyamotoRow (q inner left : Nat) (top u k kt : Nat → Nat) (i : 
       (hadMyTile m g a phase 2 inner left u k kt)
       (hadMyTile m g a phase 3 inner left u k kt)
 
-private def hadRow1 (_ : Nat) : Nat := 0
-
 private def hadRow2 (i : Nat) : Nat :=
   if i = 0 then 0 else 2
-
-private def hadRow4 (i : Nat) : Nat :=
-  hadDouble 2 hadRow2 i
-
-private def hadRow8 (i : Nat) : Nat :=
-  hadDouble 4 hadRow4 i
-
-private def hadCore12 (i : Nat) : Nat := hadRot 11 0x23a i
-
-private def hadRow12 (i : Nat) : Nat :=
-  hadPaley1 hadCore12 i
-
-private def hadRow16 (i : Nat) : Nat :=
-  hadDouble 8 hadRow8 i
-
-private def hadCore20 (i : Nat) : Nat := hadRot 19 0x30af2 i
-
-private def hadRow20 (i : Nat) : Nat :=
-  hadPaley1 hadCore20 i
-
-private def hadRow24 (i : Nat) : Nat :=
-  hadDouble 12 hadRow12 i
 
 private def hadCore28 (i : Nat) : Nat :=
   let slot := i / 8
@@ -619,74 +595,21 @@ private def hadCore28 (i : Nat) : Nat :=
 private def hadRow28 (i : Nat) : Nat :=
   hadPaley1 hadCore28 i
 
-private def hadRow32 (i : Nat) : Nat :=
-  hadDouble 16 hadRow16 i
-
 private def hadCore36 (i : Nat) : Nat := hadRot 17 0x5ce8 i
 
 private def hadRow36 (i : Nat) : Nat :=
   hadPaley2 18 hadCore36 i
-
-private def hadRow40 (i : Nat) : Nat :=
-  hadDouble 20 hadRow20 i
 
 private def hadCore44 (i : Nat) : Nat := hadRot 43 0x35883a3ee52 i
 
 private def hadRow44 (i : Nat) : Nat :=
   hadPaley1 hadCore44 i
 
-private def hadRow48 (i : Nat) : Nat :=
-  hadDouble 24 hadRow24 i
-
-private def hadCore52 (i : Nat) : Nat :=
-  let slot := i / 8
-  let x :=
-    if slot < 2 then
-      if slot < 1 then
-        0xd2e60cb6b9072dae01c75b5c09d6c70674b9838dae40eb6b80
-      else
-        0xe01d6d35c03aec704eab9833aae41c6eb807596d700f5b1c13
-    else
-      if slot < 3 then
-        0x4eb63833a5cc1c6d72075b5c700eb69c13ada60ce979071b5
-      else
-        0x3adae
-  (x >>> ((i % 8) * 25)) &&& hadMask 25
-
-private def hadRow52 (i : Nat) : Nat :=
-  hadPaley2 26 hadCore52 i
-
 private def hadRow56 (i : Nat) : Nat :=
   hadDouble 28 hadRow28 i
 
-private def hadCore60 (i : Nat) : Nat := hadRot 59 0x22b62183e7b92ba i
-
-private def hadRow60 (i : Nat) : Nat :=
-  hadPaley1 hadCore60 i
-
-private def hadRow64 (i : Nat) : Nat :=
-  hadDouble 32 hadRow32 i
-
-private def hadCore68 (i : Nat) : Nat := hadRot 67 0x359c281ba27ebc652 i
-
-private def hadRow68 (i : Nat) : Nat :=
-  hadPaley1 hadCore68 i
-
 private def hadRow72 (i : Nat) : Nat :=
   hadDouble 36 hadRow36 i
-
-private def hadCore76 (i : Nat) : Nat := hadRot 37 0x9a1dee164 i
-
-private def hadRow76 (i : Nat) : Nat :=
-  hadPaley2 38 hadCore76 i
-
-private def hadRow80 (i : Nat) : Nat :=
-  hadDouble 40 hadRow40 i
-
-private def hadCore84 (i : Nat) : Nat := hadRot 83 0x26873a80b1372fea31e9a i
-
-private def hadRow84 (i : Nat) : Nat :=
-  hadPaley1 hadCore84 i
 
 private def hadRow88 (i : Nat) : Nat :=
   hadDouble 44 hadRow44 i
@@ -720,9 +643,6 @@ private def hadRow92 (i : Nat) : Nat :=
       (hadCyclicCell 23 r 0x19293 15 1 0x0)
       (hadCyclicCell 23 r 0x8b447 22 1 0x7fffff)
 
-private def hadRow96 (i : Nat) : Nat :=
-  hadDouble 48 hadRow48 i
-
 private def hadCore100 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -749,9 +669,6 @@ private def hadCore100 (i : Nat) : Nat :=
 
 private def hadRow100 (i : Nat) : Nat :=
   hadPaley2 50 hadCore100 i
-
-private def hadRow104 (i : Nat) : Nat :=
-  hadDouble 52 hadRow52 i
 
 private def hadCore108 (i : Nat) : Nat := hadRot 107 0x27816ea9821633397be6a897e1a i
 
@@ -804,40 +721,10 @@ private def hadRow116 (i : Nat) : Nat :=
   hadMiyamotoRow 29 21392 55217 hadMyTop116 hadMyU116
     hadRow28 hadMyK116 i
 
-private def hadRow120 (i : Nat) : Nat :=
-  hadDouble 60 hadRow60 i
-
-private def hadCore124 (i : Nat) : Nat := hadRot 61 0x8ec196bf5a60dc4 i
-
-private def hadRow124 (i : Nat) : Nat :=
-  hadPaley2 62 hadCore124 i
-
-private def hadRow128 (i : Nat) : Nat :=
-  hadDouble 64 hadRow64 i
-
-private def hadCore132 (i : Nat) : Nat := hadRot 131 0x22a273a784a132c03fcb37ade1a31baba i
-
-private def hadRow132 (i : Nat) : Nat :=
-  hadPaley1 hadCore132 i
-
-private def hadRow136 (i : Nat) : Nat :=
-  hadDouble 68 hadRow68 i
-
-private def hadCore140 (i : Nat) : Nat := hadRot 139 0x30ab7730c190a4be0af82daf67cf3112af2 i
-
-private def hadRow140 (i : Nat) : Nat :=
-  hadPaley1 hadCore140 i
-
-private def hadRow144 (i : Nat) : Nat :=
-  hadDouble 72 hadRow72 i
-
 private def hadCore148 (i : Nat) : Nat := hadRot 73 0x14dd38bd86f472eca0 i
 
 private def hadRow148 (i : Nat) : Nat :=
   hadPaley2 74 hadCore148 i
-
-private def hadRow152 (i : Nat) : Nat :=
-  hadDouble 76 hadRow76 i
 
 private def hadRow156 (i : Nat) : Nat :=
   let r := i % 39
@@ -868,17 +755,6 @@ private def hadRow156 (i : Nat) : Nat :=
       (hadCyclicCell 39 r 0x32eb7b5d3 3 1 0x0)
       (hadCyclicCell 39 r 0x2619053e5 32 1 0x7fffffffff)
 
-private def hadRow160 (i : Nat) : Nat :=
-  hadDouble 80 hadRow80 i
-
-private def hadCore164 (i : Nat) : Nat := hadRot 163 0x359c791f842ca8113adba24a377eacbde0761c652 i
-
-private def hadRow164 (i : Nat) : Nat :=
-  hadPaley1 hadCore164 i
-
-private def hadRow168 (i : Nat) : Nat :=
-  hadDouble 84 hadRow84 i
-
 private def hadRow172 (i : Nat) : Nat :=
   let r := i % 43
   if i < 43 then
@@ -907,17 +783,6 @@ private def hadRow172 (i : Nat) : Nat :=
       (hadCyclicCell 43 r 0x1103d649af 9 1 0x7ffffffffff)
       (hadCyclicCell 43 r 0x29a85e8565 3 1 0x0)
       (hadCyclicCell 43 r 0x64bc71e93 26 1 0x7ffffffffff)
-
-private def hadRow176 (i : Nat) : Nat :=
-  hadDouble 88 hadRow88 i
-
-private def hadCore180 (i : Nat) : Nat := hadRot 179 0x23b025aaf6c8272305c30a3af3c5f3b1bec90aa5bf23a i
-
-private def hadRow180 (i : Nat) : Nat :=
-  hadPaley1 hadCore180 i
-
-private def hadRow184 (i : Nat) : Nat :=
-  hadDouble 92 hadRow92 i
 
 private def hadRow188 (i : Nat) : Nat :=
   let r := i % 47
@@ -948,49 +813,6 @@ private def hadRow188 (i : Nat) : Nat :=
       (hadCyclicCell 47 r 0x3a4d084c711 15 46 0x0)
       (hadCyclicCell 47 r 0x1eb9da2963b 17 1 0x0)
 
-private def hadRow192 (i : Nat) : Nat :=
-  hadDouble 96 hadRow96 i
-
-private def hadCore196 (i : Nat) : Nat := hadRot 97 0x149d74b89f9867e474bae4a0 i
-
-private def hadRow196 (i : Nat) : Nat :=
-  hadPaley2 98 hadCore196 i
-
-private def hadRow200 (i : Nat) : Nat :=
-  hadDouble 100 hadRow100 i
-
-private def hadCore204 (i : Nat) : Nat := hadRot 101 0xc6e480f2cfaad57cd3c049d8c i
-
-private def hadRow204 (i : Nat) : Nat :=
-  hadPaley2 102 hadCore204 i
-
-private def hadRow208 (i : Nat) : Nat :=
-  hadDouble 104 hadRow104 i
-
-private def hadCore212 (i : Nat) : Nat := hadRot 211 0x31a9633dd3e0a04d18b406fa62ab9a09fd2e74dfaf83443396a72 i
-
-private def hadRow212 (i : Nat) : Nat :=
-  hadPaley1 hadCore212 i
-
-private def hadRow216 (i : Nat) : Nat :=
-  hadDouble 108 hadRow108 i
-
-private def hadCore220 (i : Nat) : Nat := hadRot 109 0x8ad9c60b17a4ffc97a3418e6d44 i
-
-private def hadRow220 (i : Nat) : Nat :=
-  hadPaley2 110 hadCore220 i
-
-private def hadRow224 (i : Nat) : Nat :=
-  hadDouble 112 hadRow112 i
-
-private def hadCore228 (i : Nat) : Nat := hadRot 227 0x26876a8197663bac38809297a071371fa16b6fee3ca2399167ea91e9a i
-
-private def hadRow228 (i : Nat) : Nat :=
-  hadPaley1 hadCore228 i
-
-private def hadRow232 (i : Nat) : Nat :=
-  hadDouble 116 hadRow116 i
-
 private def hadRow236 (i : Nat) : Nat :=
   let r := i % 59
   if i < 59 then
@@ -1020,119 +842,6 @@ private def hadRow236 (i : Nat) : Nat :=
       (hadCyclicCell 59 r 0x425d0cd0865d3b 40 58 0x0)
       (hadCyclicCell 59 r 0x3086e5d0ba19a1 5 1 0x0)
 
-private def hadRow240 (i : Nat) : Nat :=
-  hadDouble 120 hadRow120 i
-
-private def hadCore244 (i : Nat) : Nat :=
-  let slot := i / 8
-  let x :=
-    if slot < 15 then
-      if slot < 7 then
-        if slot < 3 then
-          if slot < 1 then
-            0xb343cb4c390803f8eacbb167fe3ef942d23e0a66a9fac88a16b1d986f2680ba475b4519080bdc7acb9177f73eeb02d2bc43662bf2cc181795c987d26a88347c96a2a01e35a93c73d2dfdaef9a262570a62e4fd580372b381a6f26e08357c94a3809c3d89ae3ad6dfd3ef982721e0a72a5f9c80b56b189a6f26608a774b43180b8adc9aaba96ffd3ee983529c435627f8c81b179509a7d27288317d1762206e15b93675d3dfda2fca0e217ca42fcf15605733341e6d2560839799723007c1d99b63cd7dfd32f584701eca52f5d1d40d53b309e6d21608ab78b33101788dd9b2ae9effd16e585509ec256e798f00f1b930ba6d2
-          else
-            if slot < 2 then
-              0xa4758171908689c7ac17977f772eb02e7dc436257f2ccc51795c307d26930347cd122a012d5a93dc6d2dfce6f9a235d70a6c4cfd585c72b38066f26834357cc12380929d89af86d6dfc76f982a79e0a6e45f9ca5556b18166f26130a774c13180968dc9af1696ff576e983a79c436a47f8cac717950327d26138317e51622022d5b93dc5d3dece2fca3b417ca1c7cf1585d7332c0e6d26828397ac32300329d99af8cd7dec72f587a41eca8e75d1ca5d53b281e6d26108ab72c33101168dd9af0e9efe556e58fa09ec2aae798cacf1b9603a6d26109741cb68ab01037aabcb332efeaef96252770a64e1fe588312b399a2f269
-            else
-              0x7cd1068012d4553dc6b55fce7a5a235df2a6c4ae1585c9fb3806e526834df7cc10680929471af87b1dfc75ad82a7df0a6e43c1ca54bfb1816ad26134df74c11480968639af15b8ff5752d83a7dd436a5388cac4ff950362d26134f97e51062022ec593dc2b7deceba4a3b45fca1c42f1585f9f32c0ae52683cd97ac1070032e459af83b7dec79a587a65eca8e03d1ca5ebbb281aad2613ccb72c11501166659af11befe55d258fa2dec2aa1398cadcfb9601e2d26174f41cb12ab010d1aabc86f2efee6796255df0a644efe589c32b39862f26934343ca1639082998eac87d67fe767942c7de0a6647fac8d516b1d146f26930
-        else
-          if slot < 5 then
-            if slot < 4 then
-              0x94a3809c3d89af041abe53ef982721e0a71d6b6fc0b56b189a6f26952fce4b43180b8adc9ab0453bad3ee983529c4355d4b7f81b179509a7d26b13fc651762206e15b9394418bfda2fca0e217ca33ae9ef605733341e6d2617e78a99723007c1d99ab041cbfd32f584701ecab1e6bef40d53b309e6d2297ae8e8b33101788dd98b0455bfd16e585509ec39574f7f00f1b930ba6d22b73cc7cb12e8010d1563c86f55fee665c255df2e644ee1589c3fc398625669345e7ca16680829872ac87f1dfe762cc2c7df2a6647c1c8d53f51d142d66930de75817480868a33ac17b8ff7722e82e7dd63625788ccc57e55c302f26930fa
-            else
-              0x3180968dc9af1453ba60ee983a79c436a54b7fabb17950327d26133fc6563622022d5b93dc418bf282fca3b417ca1c6e9ef6757332c0e6d2683e78ac2f2300329d99af841cbd612f587a41eca8e66bef63d53b281e6d2613ae8e52b3101168dd9af0455b9616e58fa09ec2aa74f7f2af1b9603a6d26173cc65668ab01037aabc84ba0e5aef96252770a6599977f4312b399a2f26970ff2c54c390803f8eac859a1e53ef942d23e0a65d8b3ff0a16b1d986f26954fd6474519080bdc7ac05d23ad3eeb02d2bc4365c8bbfb181795c987d26b15f96616a2a01e35a93d441a3e5aef9a262570a639e96fe0372b381a6f269727eac
-          else
-            if slot < 6 then
-              0x2022ec593dc2b4bf28834a3b45fca1c42fef675d332c0ae52683cd8ac2fcf0032e459af83b4bd6083587a65eca8e03fef63cd3b281aad2613cc8e52f5d01166659af11b5b9608a58fa2dec2aa13f7f2ae9b9601e2d26174cc656e7ab010d1aabc86fa0e589796255df0a644e977f7332b39862f269347f2c4e139082998eac87da1e50b7942c7de0a6646b3ff3b16b1d146f26930fd646a91908689c7ac17d23ac0beb02e7dc436254bbfbb91795c307d26931f96662a2a012d5a93dc61a3e688f9a235d70a6c4e96fe7372b38066f268367eac2e2380929d89af861abe60af982a79e0a6e46b6fe3b56b18166f26132fce52a
-            else
-              0x7c1d99ab041cbccb91804701ecab1e6befe997ac309e6d2297ae8ea06a9d9788dd98b0455bc5998805509ec39574f7fe8b72c30ba6d22b73cc78078dc810d1563c86f55e589740255df2e644ee17f7332e398625669345e6c4e1fe0829872ac87f1de50b3402c7df2a6647c1ff3b1671d142d66930de646a9fa0868a33ac17b8fac0ba402e7dd63625789fbb91755c302f26930fa6662bf2012d4553dc6b53e68834a235df2a6c4ae2fe73d2b3806e526834deac2e4fc0929471af87b1be6083582a7df0a6e43c6fe3ad6b1816ad26134dce52a5f80968639af15b9ba608a583a7dd436a5387faba97950362d26134fc65627f
-      else
-        if slot < 11 then
-          if slot < 9 then
-            if slot < 8 then
-              0x8dd9af0455b96198808b09ec2aa74f7f2ab72c7d3a6d26173cc65678dcb0037aabc84ba0e5b4558082770a6599977f577cb129a2f26970ff2c418959cc3f8eac859a1e5a61c84123e0a65d8b3ff1f7ca16986f26954fd64450b58e8bdc7ac05d23ada28c8412bc4365c8bbfb9f75816987d26b15f9660c0bcaee35a93d441a3e4b51500e2570a639e96fed77cd101a6f269727eac01b959dc3d89af041abe4a51c04721e0a71d6b6fe9f7cc109a6f26952fce405ab58f8adc9ab0453ba5a18c05529c4355d4b7fe9f74c109a7d26b13fc640d8bcaee15b9394418be8bb1100e217ca33ae9efed17e5141e6d2617e78ab02b999
-            else
-              0xaabc86fa0e5895580868f0a644e977f733cb12aeef269347f2c4e1959cc318eac87da1e50b1c8414ce0a6646b3ff3b3ca163eef26930fd646a8b58e8a1c7ac17d23ac0b8c84345c436254bbfbb9758173e7d26931f966628bcae185a93dc61a3e689150096970a6c4e96fe737cd11ae6f268367eac2e3959c03d89af861abe6091c04949e0a6e46b6fe3b7cc153e6f26132fce52aab58c0adc9af1453ba6098c04b49c436a54b7fabb74c1d3a7d26133fc65638bca8195b93dc418bf28b11011617ca1c6e9ef6717e51dae6d2683e78ac2eb999601d99af841cbd6191801941eca8e66bef6397ac3d3e6d2613ae8e52ea9d940
-          else
-            if slot < 10 then
-              0xac87f1de50b340414c3926647c1ff3b166163ef966930de646a9fa8e8a16bac17b8fac0ba404345193625789fbb9174173eeb26930fa6662bf2ae181793dc6b53e688340096a2aa6c4ae2fe73d2d11aef926834deac2e4fd9c03729af87b1be608340494a38a6e43c6fe3ad6c153ef926134dce52a5fd8c0b569af15b9ba608a404b431c36a5387faba96c1d3ee926134fc65627fca81b1793dc2b4bf28831011762ca1c42fef675d251da2fd2683cd8ac2fcf99605719af83b4bd60838019722ca8e03fef63cd2c3d32fd2613cc8e52f5dd940d559af11b5b9608a808b332c2aa13f7f2ae92c7d16ed26174cc656e7dcb00f1
-            else
-              0xb9177f73eeb02d2bc43662bf2cc181795c987d2681748eb68a321017b8f5873d2dfdaef9a262570a62e4fd580372b381a6f26d1068f92d45403c6b527a3ad6dfd3ef982721e0a72a5f9c80b56b189a6f26c106af9294701387b135aba96ffd3ee983529c435627f8c81b179509a7d26c114ee9686301715b935675d3dfda2fca0e217ca42fcf15605733341e6d2651062fa2ec440dc2b72763cd7dfd32f584701eca52f5d1d40d53b309e6d22c1072f32e4600f83b3372ae9effd16e585509ec256e798f00f1b930ba6d22c1156f1666202f11bb33c86f55e5897400868ab2644ee17f7332e12aef9669345e6c4e1fe1cc312b
-        else
-          if slot < 13 then
-            if slot < 12 then
-              0xd2dfce6f9a235d70a6c4cfd585c72b38066f2683468f9a2454025ab527b8cd6dfc76f982a79e0a6e45f9ca5556b18166f261306af9824701253b135f0e96ff576e983a79c436a47f8cac717950327d261314ee98263012d1b935e2dd3dece2fca3b417ca1c7cf1585d7332c0e6d2683062fca2c44045ab727b8cd7dec72f587a41eca8e75d1ca5d53b281e6d2611072f5864600653b335f0e9efe556e58fa09ec2aae798cacf1b9603a6d2611156e58662022d1bb35e3332efeaef96252770a64e1fe588312b399a2f26912e8396d1560206f55793b167fe3ef942d23e0a66a9fac88a16b1d986f268166879698721007f1d59
-            else
-              0xdfc75ad82a7df0a6e43c1ca54bfb1816ad26134def9820d012528e35f0f62ff5752d83a7dd436a5388cac4ff950362d26134fee98229012d0c735e2b73deceba4a3b45fca1c42f1585f9f32c0ae52683cd2fca20c4045d8b27b856fdec79a587a65eca8e03d1ca5ebbb281aad2613cd2f5820e0065c8b35f076efe55d258fa2dec2aa1398cadcfb9601e2d26174d6e5822a022cccb35e2372efee6796255df0a644efe589c32b39862f26934683962556021a355790dd67fe767942c7de0a6647fac8d516b1d146f26930687942c72105331d590f977f772eb02e7dc436257f2ccc51795c307d2693148eb02e3210d138f582f
-          else
-            if slot < 14 then
-              0xd3ee983529c4355d4b7f81b179509a7d26b13fc65686301715b935608a775da2fca0e217ca33ae9ef605733341e6d2617e78aa2ec440dc2b727288317fd32f584701ecab1e6bef40d53b309e6d2297ae8e32e4600f83b335608397fd16e585509ec39574f7f00f1b930ba6d22b73cc71666202f11bb31608ab7fee665c255df2e644ee1589c3fc398625669345e79625d0021a2ac790deabfe762cc2c7df2a6647c1c8d53f51d142d66930de7942cd010530e5590fe3bf7722e82e7dd63625788ccc57e55c302f26930faeb02e9010d1467582f71dfce7a5a235df2a6c4ae1585c9fb3806e526834def9a20d0025a8aa7b8d6a
-            else
-              0x2fca3b417ca1c6e9ef6757332c0e6d2683e78ac2ec44045ab727b88317e512f587a41eca8e66bef63d53b281e6d2613ae8e52e4600653b335f08397ac16e58fa09ec2aa74f7f2af1b9603a6d26173cc656662022d1bb35e08ab72c2ef96252770a6599977f4312b399a2f26970ff2c4d1560206f557909741cb3ef942d23e0a65d8b3ff0a16b1d986f26954fd64698721007f1d590b343cb3eeb02d2bc4365c8bbfb181795c987d26b15f96668a321017b8f580ba4759aef9a262570a639e96fe0372b381a6f269727eac2d45403c6b527a88347cd3ef982721e0a71d6b6fc0b56b189a6f26952fce5294701387b135e08357c
-    else
-      if slot < 23 then
-        if slot < 19 then
-          if slot < 17 then
-            if slot < 16 then
-              0x587a65eca8e03fef63cd3b281aad2613cc8e52f5e0065c8b35f07697ac10658fa2dec2aa13f7f2ae9b9601e2d26174cc656e7a022cccb35e236b72c11796255df0a644e977f7332b39862f269347f2c4e156021a355790df41cb12f942c7de0a6646b3ff3b16b1d146f26930fd646a872105331d590fb43ca16eb02e7dc436254bbfbb91795c307d26931f96662a3210d138f582fa475816f9a235d70a6c4e96fe7372b38066f268367eac2e454025ab527b8c347cd12f982a79e0a6e46b6fe3b56b18166f26132fce52a4701253b135f0c357cc16e983a79c436a54b7fabb17950327d26133fc656263012d1b935e28a774c1
-            else
-              0x5509ec39574f7fe8b72c30ba6d22b73cc78078dcaf11bb31608ab78b33100255df2e644ee17f7332e398625669345e6c4e1fe021a2ac790deabcb12e802c7df2a6647c1ff3b1671d142d66930de646a9fa10530e5590fe3bca166802e7dd63625789fbb91755c302f26930fa6662bf210d1467582f71f581748a235df2a6c4ae2fe73d2b3806e526834deac2e4fc025a8aa7b8d6a7cd106982a7df0a6e43c6fe3ad6b1816ad26134dce52a5f812528e35f0f637cc106983a7dd436a5387faba97950362d26134fc65627f012d0c735e2b7374c114ca3b45fca1c42fef675d332c0ae52683cd8ac2fce4045d8b27b85697e5106
-          else
-            if slot < 18 then
-              0x2770a6599977f577cb129a2f26970ff2c418959cc6f557909741cb68ab01123e0a65d8b3ff1f7ca16986f26954fd64450b58e87f1d590b343cb4c390812bc4365c8bbfb9f75816987d26b15f9660c0bcae17b8f580ba475b45190862570a639e96fed77cd101a6f269727eac01b959dc6b527a88347c96a2a01721e0a71d6b6fe9f7cc109a6f26952fce405ab58f87b135e08357c94a3809529c4355d4b7fe9f74c109a7d26b13fc640d8bcaf15b935608a774b431808e217ca33ae9efed17e5141e6d2617e78ab02b999dc2b727288317d1762204701ecab1e6befe997ac309e6d2297ae8ea06a9d8f83b3356083979972300
-            else
-              0xe0a6646b3ff3b3ca163eef26930fd646a8b58e8a31d590fb43ca163908299c436254bbfbb9758173e7d26931f966628bcae1838f582fa475817190868970a6c4e96fe737cd11ae6f268367eac2e3959c03b527b8c347cd122a012d1e0a6e46b6fe3b7cc153e6f26132fce52aab58c0bb135f0c357cc123809299c436a54b7fabb74c1d3a7d26133fc65638bca819b935e28a774c1318096817ca1c6e9ef6717e51dae6d2683e78ac2eb999602b727b88317e51622022c1eca8e66bef6397ac3d3e6d2613ae8e52ea9d9403b335f08397ac323003289ec2aa74f7f2ab72c7d3a6d26173cc65678dcb011bb35e08ab72c3310116
-        else
-          if slot < 21 then
-            if slot < 20 then
-              0x3625789fbb9174173eeb26930fa6662bf2ae1817b582f71f5817480868a32a6c4ae2fe73d2d11aef926834deac2e4fd9c0372a7b8d6a7cd1068012d454a6e43c6fe3ad6c153ef926134dce52a5fd8c0b5635f0f637cc1068092947436a5387faba96c1d3ee926134fc65627fca81b1735e2b7374c1148096863ca1c42fef675d251da2fd2683cd8ac2fcf996057327b85697e51062022ec4ca8e03fef63cd2c3d32fd2613cc8e52f5dd940d5335f07697ac1070032e46c2aa13f7f2ae92c7d16ed26174cc656e7dcb00f1b35e236b72c11501166670a644e977f733cb12aeef269347f2c4e1959cc3155790df41cb12ab010d1
-            else
-              0x2e4fd580372b381a6f26d1068f92d45403c6b5278e7a5bfb5df344c4ae14d2a5f9c80b56b189a6f26c106af9294701387b135c75adbfa7df304e43c14d627f8c81b179509a7d26c114ee9686301715b9355752dffa7dd306a53886c2fcf15605733341e6d2651062fa2ec440dc2b726ceba7bfb45f941c42f9452f5d1d40d53b309e6d22c1072f32e4600f83b336c79afbfa65eb08e03d9456e798f00f1b930ba6d22c1156f1666202f11bb3655d3dffa2dcb0aa13d86644ee17f7332e12aef9669345e6c4e1fe1cc312b790deabcb12e8010d15626647c1ff3b166163ef966930de646a9fa8e8a16b590fe3bca16680829872
-          else
-            if slot < 22 then
-              0x5f9ca5556b18166f261306af9824701253b135f0dadbf8edf3054f3c14dc87f8cac717950327d261314ee98263012d1b935e2d2dfeaedd3074f3886d4bcf1585d7332c0e6d2683062fca2c44045ab727b8ba7bd9c5f947682f9438f5d1ca5d53b281e6d2611072f5864600653b335f19afbd8e5eb0f483d951ce798cacf1b9603a6d2611156e58662022d1bb35e1d3dfcaadcb1f413d8554e1fe588312b399a2f26912e8396d1560206f55796665dfd5df2c4a4ee14caa9fac88a16b1d986f268166879698721007f1d59762cffc7df285a47c14ce2bf2cc181795c987d2681748eb68a321017b8f59722efee7dd605a57886c
-            else
-              0x8cac4ff950362d26134fee98229012d0c735e2b71feaea5b074fba86d4a711585f9f32c0ae52683cd2fca20c4045d8b27b856fbd9d7494768bf943885d1ca5ebbb281aad2613cd2f5820e0065c8b35f076fbd8f34b0f4cbd951c0798cadcfb9601e2d26174d6e5822a022cccb35e237dfcaba4b1f45bd855427fe589c32b39862f26934683962556021a355790de5dfdccf2c4abbe14c89dfac8d516b1d146f26930687942c72105331d590facffcecf2858fbc14cc8ff2ccc51795c307d2693148eb02e3210d138f582f2efeee5d605cfb886c4acfd585c72b38066f2683468f9a2454025ab527b8da5bf9cdf3446bae14d89
-      else
-        if slot < 27 then
-          if slot < 25 then
-            if slot < 24 then
-              0x605733341e6d2617e78aa2ec440dc2b727288317fb45f941c42f94675d3df40d53b309e6d2297ae8e32e4600f83b335608397fa65eb08e03d9563cd7df00f1b930ba6d22b73cc71666202f11bb31608ab7fa2dcb0aa13d872ae9efd89c3fc398625669345e79625d0021a2ac790deabfdcccb84abbe5cc89dc2c8d53f51d142d66930de7942cd010530e5590fe3bfcec59858fbe54cc8f82ccc57e55c302f26930faeb02e9010d1467582f71feee45d05cfbac6c4af11585c9fb3806e526834def9a20d0025a8aa7b8d6abf9cf4b446bbe54d895c1ca54bfb1816ad26134def9820d012528e35f0f63bf8eb5b054fbe14dc878
-            else
-              0xd53b281e6d2613ae8e52e4600653b335f08397ac25eb0f483d951ccd7dec6f1b9603a6d26173cc656662022d1bb35e08ab72c2dcb1f413d8554e9efe54312b399a2f26970ff2c4d1560206f557909741cb5df2c4a4ee14cb332efe8a16b1d986f26954fd64698721007f1d590b343ca7df285a47c14cbb167fe181795c987d26b15f96668a321017b8f580ba475a7dd605a57886cb9177f60372b381a6f269727eac2d45403c6b527a88347cb5df344c4ae14c73d2dfc0b56b189a6f26952fce5294701387b135e08357ca7df304e43c14e3ad6df81b179509a7d26b13fc65686301715b935608a775a7dd306a53886aba96ff
-          else
-            if slot < 26 then
-              0xb9601e2d26174cc656e7a022cccb35e236b72c114b1f45bd855427efe55d32b39862f269347f2c4e156021a355790df41cb12f2c4abbe14c89d2efee656b1d146f26930fd646a872105331d590fb43ca16f2858fbc14cc8d67fe761795c307d26931f96662a3210d138f582fa475817d605cfb886c4a977f77272b38066f268367eac2e454025ab527b8c347cd11f3446bae14d89d2dfce756b18166f26132fce52a4701253b135f0c357cc15f3054f3c14dc8d6dfc7717950327d26133fc656263012d1b935e28a774c1dd3074f3886d4a96ff5757332c0e6d2683e78ac2ec44045ab727b88317e505f947682f9438dd3dece
-            else
-              0x398625669345e6c4e1fe021a2ac790deabcb12e804abbe5cc89dc2fee665d1d142d66930de646a9fa10530e5590fe3bca1668058fbe54cc8f83fe762cd5c302f26930fa6662bf210d1467582f71f58174805cfbac6c4af13f7722eb3806e526834deac2e4fc025a8aa7b8d6a7cd1069446bbe54d895c5fce7a5b1816ad26134dce52a5f812528e35f0f637cc106b054fbe14dc878dfc75ad950362d26134fc65627f012d0c735e2b7374c114b074fba86d4a70ff5752f32c0ae52683cd8ac2fce4045d8b27b85697e510694768bf943885fdeceba3b281aad2613cc8e52f5e0065c8b35f07697ac106b0f4cbd951c07fdec79a
-        else
-          if slot < 29 then
-            if slot < 28 then
-              0x986f26954fd64450b58e87f1d590b343cb4c3908247c14cbb167fe3ef942c987d26b15f9660c0bcae17b8f580ba475b451908257886cb9177f73eeb02c1a6f269727eac01b959dc6b527a88347c96a2a01c4ae14c73d2dfdaef9a209a6f26952fce405ab58f87b135e08357c94a3808e43c14e3ad6dfd3ef98209a7d26b13fc640d8bcaf15b935608a774b43180aa53886aba96ffd3ee98341e6d2617e78ab02b999dc2b727288317d1762201c42f94675d3dfda2fca309e6d2297ae8ea06a9d8f83b33560839799723008e03d9563cd7dfd32f5830ba6d22b73cc78078dcaf11bb31608ab78b33100aa13d872ae9effd16e58
-            else
-              0x7d26931f966628bcae1838f582fa475817190868b886c4a977f772eb02e7c6f268367eac2e3959c03b527b8c347cd122a012d2e14d89d2dfce6f9a235e6f26132fce52aab58c0bb135f0c357cc123809293c14dc8d6dfc76f982a7a7d26133fc65638bca819b935e28a774c131809693886d4a96ff576e983a7e6d2683e78ac2eb999602b727b88317e51622022c2f9438dd3dece2fca3b5e6d2613ae8e52ea9d9403b335f08397ac323003283d951ccd7dec72f587a7a6d26173cc65678dcb011bb35e08ab72c331011613d8554e9efe556e58fa1a2f26970ff2c418959cc6f557909741cb68ab0104ee14cb332efeaef9625
-          else
-            if slot < 30 then
-              0x26834deac2e4fd9c0372a7b8d6a7cd1068012d4554d895c5fce7a5a235df326134dce52a5fd8c0b5635f0f637cc106809294714dc878dfc75ad82a7df126134fc65627fca81b1735e2b7374c114809686386d4a70ff5752d83a7dd52683cd8ac2fcf996057327b85697e51062022ec5943885fdeceba4a3b45fd2613cc8e52f5dd940d5335f07697ac1070032e45951c07fdec79a587a65ed26174cc656e7dcb00f1b35e236b72c1150116665855427efe55d258fa2def269347f2c4e1959cc3155790df41cb12ab010d1e14c89d2efee6796255def26930fd646a8b58e8a31d590fb43ca163908299c14cc8d67fe767942c7d
-            else
-              0x69345e6c4e1fe1cc312b790deabcb12e8010d1564c89dc2fee665c255df2e6930de646a9fa8e8a16b590fe3bca166808298724cc8f83fe762cc2c7df2a6930fa6662bf2ae1817b582f71f5817480868a326c4af13f7722e82e7dd6
-  (x >>> ((i % 8) * 243)) &&& hadMask 243
-
-private def hadRow244 (i : Nat) : Nat :=
-  hadPaley1 hadCore244 i
-
-private def hadRow248 (i : Nat) : Nat :=
-  hadDouble 124 hadRow124 i
-
-private def hadCore252 (i : Nat) : Nat := hadRot 251 0x22b230a6e4bb27d6038e2121f2950883eef56b07b7b8e3f941b22d89af3b2ba i
-
-private def hadRow252 (i : Nat) : Nat :=
-  hadPaley1 hadCore252 i
-
-private def hadRow256 (i : Nat) : Nat :=
-  hadDouble 128 hadRow128 i
-
 private def hadRoute260 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -1147,9 +856,6 @@ private def hadRoute260 (i : Nat) : Nat :=
 
 private def hadRow260 (i : Nat) : Nat :=
   hadCwRow 5 13 0x2d0 0x1d2e 0xedc 0xedc hadRoute260 i
-
-private def hadRow264 (i : Nat) : Nat :=
-  hadDouble 132 hadRow132 i
 
 private def hadRow268 (i : Nat) : Nat :=
   let r := i % 67
@@ -1179,25 +885,6 @@ private def hadRow268 (i : Nat) : Nat :=
       (hadCyclicCell 67 r 0x2fe5cd206aa94a3 14 66 0x7ffffffffffffffff)
       (hadCyclicCell 67 r 0x550cc695f0da6a3 19 66 0x0)
       (hadCyclicCell 67 r 0xbb6dd2567c49e6f 2 1 0x0)
-
-private def hadRow272 (i : Nat) : Nat :=
-  hadDouble 136 hadRow136 i
-
-private def hadCore276 (i : Nat) : Nat := hadRot 137 0x58b036d543de7d88cc46f9ef0aadb03468 i
-
-private def hadRow276 (i : Nat) : Nat :=
-  hadPaley2 138 hadCore276 i
-
-private def hadRow280 (i : Nat) : Nat :=
-  hadDouble 140 hadRow140 i
-
-private def hadCore284 (i : Nat) : Nat := hadRot 283 0x348a7e33d517a5a05c99a980229c33be9c1a7c68233c6bbfe6a66c5fa5a17543381aed2 i
-
-private def hadRow284 (i : Nat) : Nat :=
-  hadPaley1 hadCore284 i
-
-private def hadRow288 (i : Nat) : Nat :=
-  hadDouble 144 hadRow144 i
 
 private def hadMyU292 (i : Nat) : Nat :=
   let slot := i / 8
@@ -1272,33 +959,6 @@ private def hadRow292 (i : Nat) : Nat :=
   hadMiyamotoRow 73 21392 55217 hadMyTop292 hadMyU292
     hadRow72 hadMyK292 i
 
-private def hadRow296 (i : Nat) : Nat :=
-  hadDouble 148 hadRow148 i
-
-private def hadCore300 (i : Nat) : Nat := hadRot 149 0xc2fc94428b62e7e98edc65f9d1b4508a4fd0c i
-
-private def hadRow300 (i : Nat) : Nat :=
-  hadPaley2 150 hadCore300 i
-
-private def hadRow304 (i : Nat) : Nat :=
-  hadDouble 152 hadRow152 i
-
-private def hadCore308 (i : Nat) : Nat := hadRot 307 0x348e2f17f215b9d410f2ac9920290c9eb8fb11a7720e286cf6bfb66cab0f7d46257b0170b8ed2 i
-
-private def hadRow308 (i : Nat) : Nat :=
-  hadPaley1 hadCore308 i
-
-private def hadRow312 (i : Nat) : Nat :=
-  hadDouble 156 hadRow156 i
-
-private def hadCore316 (i : Nat) : Nat := hadRot 157 0x9e04beb289509c7d9b9e766f8e42a4535f481e4 i
-
-private def hadRow316 (i : Nat) : Nat :=
-  hadPaley2 158 hadCore316 i
-
-private def hadRow320 (i : Nat) : Nat :=
-  hadDouble 160 hadRow160 i
-
 private def hadRoute324 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -1310,100 +970,6 @@ private def hadRoute324 (i : Nat) : Nat :=
 
 private def hadRow324 (i : Nat) : Nat :=
   hadCwRow 3 27 0x6d198b6 0x12e6748 0x7050a0e 0x7050a0e hadRoute324 i
-
-private def hadRow328 (i : Nat) : Nat :=
-  hadDouble 164 hadRow164 i
-
-private def hadCore332 (i : Nat) : Nat := hadRot 331 0x31bd211cb6e9b95f60d2022c74389d00c7ea59a3aaa3a65a81cff46e3d1cbbfb4f905626892c77b4272 i
-
-private def hadRow332 (i : Nat) : Nat :=
-  hadPaley1 hadCore332 i
-
-private def hadRow336 (i : Nat) : Nat :=
-  hadDouble 168 hadRow168 i
-
-private def hadCore340 (i : Nat) : Nat :=
-  let slot := i / 8
-  let x :=
-    if slot < 11 then
-      if slot < 5 then
-        if slot < 2 then
-          if slot < 1 then
-            0xb877c44e5aa579acf92527cd66a95e9c88fd8750002e1ff11396a95e6b3e4849f359ea55a7223fe1d0002b86fc44e5ea559acf92927cd67a9569c88fb874001ae13f15397a9466b3e4e49f358ea55a7623ee1c000eb80fc74e4ea599acf93926cd6ba9169f88eb870003ae23f0d39ba966693e5e49335aea65a7e23ae18000eb88fcb4e2ea599a4f9f924cd6ba9969f88eb840003ae23f2d3aba966693e3e4b334aeae5a7e23ae0000
-          else
-            0x8fc34e6ea599a4f97924cd6ba9969f88eb8600075c23f2d38ba966693e7e49335aea65a7e23ae10001d708fcb4eaea599a4f8f92ccd2bab969f88eb8000075c1d711f969d5d4b3349f1f2599a57572d3f11d70000875c47e5a6575acc927e7c966695d1cb4fc475c00061d711f96995d6b3249e9f2599a57672c3f11d70003875c47e5a2575acd92727cd66695c9cb8fc075c000e1df11b96a95c6b3e49c9f3598a57a72a3f21d6000
-        else
-          if slot < 3 then
-            0xc47e5a6575acc927a7c966695d9cb0fc475c000c3af11f96895d6b3649c9f3599a57272e3f01d700070ebc46e5aa571acf92727cd66295e9ca8fc8758001c3bf11396a95e6b3e4949f359aa57a7223f61d400170efc44e5aa579acf92127cd67a9569c88ff8740005c3bf11397a9566b3e4a49f359ea55a7223ee1d000570cfc54e5ea519acf93927cd63a9569d88fb8700035c23f1d393a9666b3e4e49b35aea45a7e23ae1c001d70
-          else
-            if slot < 4 then
-              0x4e5ea559acf92927cd67a9569c88fb8740015c37e25397a9466b3e4e49f358ea55a7623ee1c000d709f8b4e4ea599acf93926cd6ba9169f88eb8700075c07e2d39ba966693e5e49335aea65a7e23ae18001d711f8b4e2ea599a4f9f924cd6ba9969f88eb8400075c47e2d3aba966693e3e4b334aeae5a7e23ae00001d711f847e5a75752ccd27c7c966695d5cb4fc475c00003af11f96995d6b3249f9f2599a57472d3f11d700010eb
-            else
-              0xaea599a4f8f92ccd2bab969f88eb8000075c47e5a7169d5d4b3349f1f2599a57572d3f11d700000eb88fe5a6575acc927e7c966695d1cb4fc475c00043ae23f96995d6b3249e9f2599a57672c3f11d700030eb88fe5a2575acd92727cd66695c9cb8fc075c001c3ae23b96a95c6b3e49c9f3598a57a72a3f21d600070ef88ce5aa579acf92527cd66a95e9c88fd8750005c3be23396a95e6b3e4849f359ea55a7223fe1d000170ff88
-      else
-        if slot < 8 then
-          if slot < 6 then
-            0xa571acf92727cd66295e9ca8fc8758001c3be2372d295e6b3e4949f359aa57a7223f61d400170ef889cb6a579acf92127cd67a9569c88ff8740005c3fe2272da9566b3e4a49f359ea55a7223ee1d000570df889cbea519acf93927cd63a9569d88fb8700035c27e2a72ba9666b3e4e49b35aea45a7e23ae1c001d701f8e9caea599a4f97924cd6ba9969f88eb8600075c47e1a72ba966693e7e49335aea65a7e23ae10001d711f969c
-          else
-            if slot < 7 then
-              0x99acf93926cd6ba9169f88eb8700075c07e3a72752e6693e5e49335aea65a7e23ae18001d711f869cdd4999a4f9f924cd6ba9969f88eb8400075c47e5a7175366693e3e4b334aeae5a7e23ae00001d711f969d5d45752ccd27c7c966695d5cb4fc475c00003ae23f2d395d6b3249f9f2599a57472d3f11d700010eb88fcb4e575acc927a7c966695d9cb0fc475c000c3ae23f2d295d6b3649c9f3599a57272e3f01d700070eb88fcb4
-            else
-              0xacc927e7c966695d1cb4fc475c00043ae23f2d32baeb3249e9f2599a57672c3f11d700030eb88fcb4cae9acd92727cd66695c9cb8fc075c001c3ae23f2d12ba6b3e49c9f3598a57a72a3f21d600070ef88dcb54ae9acf92527cd66a95e9c88fd8750005c3be2272d52be6b3e4849f359ea55a7223fe1d000170ff889cb54ad9acf92927cd67a9569c88fb8740015c37e2272f52a66b3e4e49f358ea55a7623ee1c000d709f8a9cbd4a
-        else
-          if slot < 9 then
-            0xf92127cd67a9569c88ff8740005c3fe2272d52bcd63e4a49f359ea55a7223ee1d000570df889cbd4ab358f93927cd63a9569d88fb8700035c27e2a72f528cd73e4e49b35aea45a7e23ae1c001d701f8e9c9d4b3354f97924cd6ba9969f88eb8600075c47e1a73752ccd13e7e49335aea65a7e23ae10001d711f969c5d4b3364f8f92ccd2bab969f88eb8000075c47e5a75752cccb3349f1f2599a57572d3f11d700000eb88fcb4eaea
-          else
-            if slot < 10 then
-              0xf924cd6ba9969f88eb8400075c47e5a71752ccd27cbe4b334aeae5a7e23ae00001d711f969d5d4b3349f127c7c966695d5cb4fc475c00003ae23f2d3aba966649f9f2599a57472d3f11d700010eb88fcb4caeb599927a7c966695d9cb0fc475c000c3ae23f2d32bad66649c9f3599a57272e3f01d700070eb88fcb44aeb59b92727cd66295e9ca8fc8758001c3be2372d52b8d67e4949f359aa57a7223f61d400170ef889cb54af359
-            else
-              0x27cd66695c9cb8fc075c001c3ae23f2d12bad66c93c9f3598a57a72a3f21d600070ef88dcb54ae359f24d27cd66a95e9c88fd8750005c3be2272d52bcd67c9249f359ea55a7223fe1d000170ff889cb54af359f24927cd67a9569c88fb8740015c37e2272f52acd67c9649f358ea55a7623ee1c000d709f8a9cbd4a3359f27926cd6ba9169f88eb8700075c07e3a72752ccd67c9e49335aea65a7e23ae18001d711f869cdd4b3349f2
-    else
-      if slot < 16 then
-        if slot < 13 then
-          if slot < 12 then
-            0xcd63a9569d88fb8700035c27e2a72f528cd67c9c93b35aea45a7e23ae1c001d701f8e9c9d4b3359f2724ccd6ba9969f88eb8600075c47e1a73752ccd27cbc93335aea65a7e23ae10001d711f969c5d4b3349f3f24ccd2bab969f88eb8000075c47e5a75752ccd27c7c91f2599a57572d3f11d700000eb88fcb4eaea599a4fa7c966695d1cb4fc475c00043ae23f2d32bad66493e9f2599a57672c3f11d700030eb88fcb4caeb59924f
-          else
-            0x66695d5cb4fc475c00003ae23f2d3aba966693e3e4d99a57472d3f11d700010eb88fcb4caeb59924fcf9166695d9cb0fc475c000c3ae23f2d32bad66493d3e5599a57272e3f01d700070eb88fcb44aeb59b24e4f9d66295e9ca8fc8758001c3be2372d52b8d67c9393e359aa57a7223f61d400170ef889cb54af359f24a4f8d67a9569c88ff8740005c3fe2272d52bcd67c9093f359ea55a7223ee1d000570df889cbd4ab359f2524f
-        else
-          if slot < 14 then
-            0xa95e9c88fd8750005c3be2272d52bcd67c9293e6b36a55a7223fe1d000170ff889cb54af359f2424f9acfa9569c88fb8740015c37e2272f52acd67c9493e6b2ea55a7623ee1c000d709f8a9cbd4a3359f2724f9acba9169f88eb8700075c07e3a72752ccd67c9c9366b2ea65a7e23ae18001d711f869cdd4b3349f2f2499aeba9969f88eb8400075c47e5a71752ccd27cfc9266aaeae5a7e23ae00001d711f969d5d4b3349f1f2599a
-          else
-            if slot < 15 then
-              0x969f88eb8600075c47e1a73752ccd27cbc9266b5d4e5a7e23ae10001d711f969c5d4b3349f3f2499ad753969f88eb8000075c47e5a75752ccd27c7c966695d457572d3f11d700000eb88fcb4eaea599a4f8f92ccd95d1cb4fc475c00043ae23f2d32bad66493f3e4b33257672c3f11d700030eb88fcb4caeb59924f4f92cce95c9cb8fc075c001c3ae23f2d12bad66c9393e6b32a57a72a3f21d600070ef88dcb54ae359f24e4f9acc
-            else
-              0x9cb0fc475c000c3ae23f2d32bad66493d3e4b334aea72e3f01d700070eb88fcb44aeb59b24e4f9accd2ba9ca8fc8758001c3be2372d52b8d67c9393e6b314afa7223f61d400170ef889cb54af359f24a4f9acd52b69c88ff8740005c3fe2272d52bcd67c9093e6b3d4ada7223ee1d000570df889cbd4ab359f2524f9acf52969d88fb8700035c27e2a72f528cd67c9c93e6b1d4a5a7e23ae1c001d701f8e9c9d4b3359f2724d9ad752
-      else
-        if slot < 19 then
-          if slot < 17 then
-            0x88fb8740015c37e2272f52acd67c9493e6b3d4ab4e623ee1c000d709f8a9cbd4a3359f2724f9ac752ad3b88eb8700075c07e3a72752ccd67c9c9366b5d48b4fe23ae18001d711f869cdd4b3349f2f2499ad7532d3f88eb8400075c47e5a71752ccd27cfc9266b5d4cb4fe23ae00001d711f969d5d4b3349f1f2599a57572d1cb4fc475c00003ae23f2d3aba966693e3e4b334aea72d3f11d700010eb88fcb4caeb59924fcf92ccd2ba
-          else
-            if slot < 18 then
-              0xeb8000075c47e5a75752ccd27c7c966695d5cb4fc43f11d700000eb88fcb4eaea599a4f8f92ccd2bab968fc475c00043ae23f2d32bad66493f3e4b334ae8e5a3f11d700030eb88fcb4caeb59924f4f92ccd2bb3968fc075c001c3ae23f2d12bad66c9393e6b334ae4e5a3f21d600070ef88dcb54ae359f24e4f9acc52bd3948fd8750005c3be2272d52bcd67c9293e6b354af4e423fe1d000170ff889cb54af359f2424f9acf52ad39
-            else
-              0x8758001c3be2372d52b8d67c9393e6b314af4e547e61d400170ef889cb54af359f24a4f9acd52bd3911fb8740005c3fe2272d52bcd67c9093e6b3d4ab4e447ee1d000570df889cbd4ab359f2524f9acf52ad3911fb8700035c27e2a72f528cd67c9c93e6b1d4ab4ec47ae1c001d701f8e9c9d4b3359f2724d9ad7522d3f11eb8600075c47e1a73752ccd27cbc9266b5d4cb4fc47ae10001d711f969c5d4b3349f3f2499ad7532d3f11
-        else
-          if slot < 20 then
-            0x75c07e3a72752ccd67c9c9366b5d48b4fc475c38001d711f869cdd4b3349f2f2499ad7532d3f11d70c00075c47e5a71752ccd27cfc9266b5d4cb4fc475c20001d711f969d5d4b3349f1f2599a57572d3f11d7075c00003ae23f2d3aba966693e3e4b334aeae5a7e21d700010eb88fcb4caeb59924fcf92ccd2ba3969f8875c000c3ae23f2d32bad66493d3e4b334aece587e21d700070eb88fcb44aeb59b24e4f9accd2b93971f8
-          else
-            if slot < 21 then
-              0x43ae23f2d32bad66493f3e4b334ae8e5a7e23ae00030eb88fcb4caeb59924f4f92ccd2bb3961f88eb8001c3ae23f2d12bad66c9393e6b334ae4e5c7e03ae00070ef88dcb54ae359f24e4f9acc52bd3951f90eb0005c3be2272d52bcd67c9293e6b354af4e447ec3a800170ff889cb54af359f2424f9acf52ad3911ff0e80015c37e2272f52acd67c9493e6b3d4ab4e447dc3a000d709f8a9cbd4a3359f2724f9ac752ad3b11f70e
-            else
-              0xeb88fcb4eaea599a4f8f92ccd2bab969f88eb8
-  (x >>> ((i % 8) * 169)) &&& hadMask 169
-
-private def hadRow340 (i : Nat) : Nat :=
-  hadPaley2 170 hadCore340 i
-
-private def hadRow344 (i : Nat) : Nat :=
-  hadDouble 172 hadRow172 i
-
-private def hadCore348 (i : Nat) : Nat := hadRot 347 0x27817fa88445336b6e8f8a98e5a1823483166b503e33383f529973ed3be7a58e6ae0e8929335ddeea017e1a i
-
-private def hadRow348 (i : Nat) : Nat :=
-  hadPaley1 hadCore348 i
-
-private def hadRow352 (i : Nat) : Nat :=
-  hadDouble 176 hadRow176 i
 
 private def hadMyU356 (i : Nat) : Nat :=
   let slot := i / 8
@@ -1490,17 +1056,6 @@ private def hadRow356 (i : Nat) : Nat :=
   hadMiyamotoRow 89 21392 55217 hadMyTop356 hadMyU356
     hadRow88 hadMyK356 i
 
-private def hadRow360 (i : Nat) : Nat :=
-  hadDouble 180 hadRow180 i
-
-private def hadCore364 (i : Nat) : Nat := hadRot 181 0x8e81deae4304d994b6b87bf7875b4a66c8309d5ee05c4 i
-
-private def hadRow364 (i : Nat) : Nat :=
-  hadPaley2 182 hadCore364 i
-
-private def hadRow368 (i : Nat) : Nat :=
-  hadDouble 184 hadRow184 i
-
 private def hadRoute372 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -1512,33 +1067,6 @@ private def hadRoute372 (i : Nat) : Nat :=
 
 private def hadRow372 (i : Nat) : Nat :=
   hadCwRow 3 31 0x2dc3b40 0x6753cae6 0x6753cae6 0x7d23c4be hadRoute372 i
-
-private def hadRow376 (i : Nat) : Nat :=
-  hadDouble 188 hadRow188 i
-
-private def hadCore380 (i : Nat) : Nat := hadRot 379 0x31bd601d92bbad596df22460320dcc38970850f6f28b87aaa1e2eb090f5ef16e3cc4fb3f9dbb049654a22b647f94272 i
-
-private def hadRow380 (i : Nat) : Nat :=
-  hadPaley1 hadCore380 i
-
-private def hadRow384 (i : Nat) : Nat :=
-  hadDouble 192 hadRow192 i
-
-private def hadCore388 (i : Nat) : Nat := hadRot 193 0x10d56899df3471b0adbe87c84f85f6d43638b3ee645aac20 i
-
-private def hadRow388 (i : Nat) : Nat :=
-  hadPaley2 194 hadCore388 i
-
-private def hadRow392 (i : Nat) : Nat :=
-  hadDouble 196 hadRow196 i
-
-private def hadCore396 (i : Nat) : Nat := hadRot 197 0xd279b04e483aa380f7dead4cccad5efbc07157049c836792c i
-
-private def hadRow396 (i : Nat) : Nat :=
-  hadPaley2 198 hadCore396 i
-
-private def hadRow400 (i : Nat) : Nat :=
-  hadDouble 200 hadRow200 i
 
 private def hadMyU404 (i : Nat) : Nat :=
   let slot := i / 8
@@ -1637,9 +1165,6 @@ private def hadRow404 (i : Nat) : Nat :=
   hadMiyamotoRow 101 21392 55217 hadMyTop404 hadMyU404
     hadRow100 hadMyK404 i
 
-private def hadRow408 (i : Nat) : Nat :=
-  hadDouble 204 hadRow204 i
-
 private def hadRow412 (i : Nat) : Nat :=
   let r := i % 103
   if i < 103 then
@@ -1669,17 +1194,6 @@ private def hadRow412 (i : Nat) : Nat :=
       (hadCyclicCell 103 r 0x153994bebbe7c40b2f1942937 58 102 0x0)
       (hadCyclicCell 103 r 0x169548a3bc23aed5697e6e313 93 1 0x0)
 
-private def hadRow416 (i : Nat) : Nat :=
-  hadDouble 208 hadRow208 i
-
-private def hadCore420 (i : Nat) : Nat := hadRot 419 0x22b270a3c0aa37e41bae3667b584438bac212253b592978060c83ecf9fe16b65235bb7bca2e3dde5219938a27d813aafc3af1b2ba i
-
-private def hadRow420 (i : Nat) : Nat :=
-  hadPaley1 hadCore420 i
-
-private def hadRow424 (i : Nat) : Nat :=
-  hadDouble 212 hadRow212 i
-
 private def hadRow428 (i : Nat) : Nat :=
   let r := i % 107
   if i < 107 then
@@ -1708,9 +1222,6 @@ private def hadRow428 (i : Nat) : Nat :=
       (hadCyclicCell 107 r 0x243dbc1587422b167d0ed1910d 6 106 0x0)
       (hadCyclicCell 107 r 0x2422b167d112e6ef2fb384336b 77 106 0x0)
       (hadCyclicCell 107 r 0x2b0f7ba9d305e25cdde5f50f6f 89 1 0x7ffffffffffffffffffffffffff)
-
-private def hadRow432 (i : Nat) : Nat :=
-  hadDouble 216 hadRow216 i
 
 private def hadMyU436 (i : Nat) : Nat :=
   let slot := i / 8
@@ -1815,17 +1326,6 @@ private def hadRow436 (i : Nat) : Nat :=
   hadMiyamotoRow 109 21392 55217 hadMyTop436 hadMyU436
     hadRow108 hadMyK436 i
 
-private def hadRow440 (i : Nat) : Nat :=
-  hadDouble 220 hadRow220 i
-
-private def hadCore444 (i : Nat) : Nat := hadRot 443 0x27913dade01c264946eabd1ef6828b2dcb830227201db85651873ab32a31e7595e247fb1bbf3e2c4b2ebe908742a89d6d9bc7f84a43761a i
-
-private def hadRow444 (i : Nat) : Nat :=
-  hadPaley1 hadCore444 i
-
-private def hadRow448 (i : Nat) : Nat :=
-  hadDouble 224 hadRow224 i
-
 private def hadMyU452 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -1929,25 +1429,6 @@ private def hadRow452 (i : Nat) : Nat :=
   hadMiyamotoRow 113 21392 55217 hadMyTop452 hadMyU452
     hadRow112 hadMyK452 i
 
-private def hadRow456 (i : Nat) : Nat :=
-  hadDouble 228 hadRow228 i
-
-private def hadCore460 (i : Nat) : Nat := hadRot 229 0x8e909e3ecf04a845d3942fb299dbf6e6537d0a72e885483cdf1e425c4 i
-
-private def hadRow460 (i : Nat) : Nat :=
-  hadPaley2 230 hadCore460 i
-
-private def hadRow464 (i : Nat) : Nat :=
-  hadDouble 232 hadRow232 i
-
-private def hadCore468 (i : Nat) : Nat := hadRot 467 0x269338a5f42e22cc50cfa706b7f31a0e9dab0a002390af9334d411f0a936af077d4d3360af63bffaf2a468fa730129f1a0cf5ccbb8bd05ae3369a i
-
-private def hadRow468 (i : Nat) : Nat :=
-  hadPaley1 hadCore468 i
-
-private def hadRow472 (i : Nat) : Nat :=
-  hadDouble 236 hadRow236 i
-
 private def hadRoute476 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -1965,33 +1446,6 @@ private def hadRoute476 (i : Nat) : Nat :=
 
 private def hadRow476 (i : Nat) : Nat :=
   hadCwRow 7 17 0x1c78e 0xbb74 0x1a016 0x12312 hadRoute476 i
-
-private def hadRow480 (i : Nat) : Nat :=
-  hadDouble 240 hadRow240 i
-
-private def hadCore484 (i : Nat) : Nat := hadRot 241 0x4595ca5dce8670dbda83b345f1ed02de3e8b37056f6c3985cee94ea6880 i
-
-private def hadRow484 (i : Nat) : Nat :=
-  hadPaley2 242 hadCore484 i
-
-private def hadRow488 (i : Nat) : Nat :=
-  hadDouble 244 hadRow244 i
-
-private def hadCore492 (i : Nat) : Nat := hadRot 491 0x23a037aeb081265334ee2bf9a3c6d9a0a0ce4707a335402d62e15ad2093823be36fb4a578b94bfd533a1f1d8cfafa649c3a602b88d3359b7ef28a13fa3a i
-
-private def hadRow492 (i : Nat) : Nat :=
-  hadPaley1 hadCore492 i
-
-private def hadRow496 (i : Nat) : Nat :=
-  hadDouble 248 hadRow248 i
-
-private def hadCore500 (i : Nat) : Nat := hadRot 499 0x31bd711894e8ad3f699b176f7208f400c32c3c64b8959241c0f7aa7b058afaaa0ae5f21aa10fc7db656e2d9c3cb3cffd0efb109172669034ae8d6e7714272 i
-
-private def hadRow500 (i : Nat) : Nat :=
-  hadPaley1 hadCore500 i
-
-private def hadRow504 (i : Nat) : Nat :=
-  hadDouble 252 hadRow252 i
 
 private def hadRow508 (i : Nat) : Nat :=
   let r := i % 127
@@ -2022,25 +1476,6 @@ private def hadRow508 (i : Nat) : Nat :=
       (hadCyclicCell 127 r 0x15974ecef0824ef24f4cb7bcbf1deab 87 126 0x0)
       (hadCyclicCell 127 r 0xb4b3ee337d58b172a099c419697f17 60 1 0x0)
 
-private def hadRow512 (i : Nat) : Nat :=
-  hadDouble 256 hadRow256 i
-
-private def hadCore516 (i : Nat) : Nat := hadRot 257 0x5ca862611f565e0594fadcdb1dfa441ce0897ee36ced7ca681e9abe2191854e8 i
-
-private def hadRow516 (i : Nat) : Nat :=
-  hadPaley2 258 hadCore516 i
-
-private def hadRow520 (i : Nat) : Nat :=
-  hadDouble 260 hadRow260 i
-
-private def hadCore524 (i : Nat) : Nat := hadRot 523 0x348a2e32f707b1f65491bf8565a85097c89a78b931002a8c878c373a9deb3c901a7f6c32846a313ce1eceabff7362e1a6ec16f5ea595e0276d590721f10b38baed2 i
-
-private def hadRow524 (i : Nat) : Nat :=
-  hadPaley1 hadCore524 i
-
-private def hadRow528 (i : Nat) : Nat :=
-  hadDouble 264 hadRow264 i
-
 private def hadRoute532 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -2058,177 +1493,6 @@ private def hadRoute532 (i : Nat) : Nat :=
 
 private def hadRow532 (i : Nat) : Nat :=
   hadCwRow 7 19 0x3168c 0x26964 0x5c03a 0x3402c hadRoute532 i
-
-private def hadRow536 (i : Nat) : Nat :=
-  hadDouble 268 hadRow268 i
-
-private def hadCore540 (i : Nat) : Nat := hadRot 269 0xc6a5c8f7468a806436f0dacc9affa0e3ad71c17fd64cd6c3db09805458bbc4e958c i
-
-private def hadRow540 (i : Nat) : Nat :=
-  hadPaley2 270 hadCore540 i
-
-private def hadRow544 (i : Nat) : Nat :=
-  hadDouble 272 hadRow272 i
-
-private def hadCore548 (i : Nat) : Nat := hadRot 547 0x35886b3bc774a1754b9591db27fc808c8e2479c938ad0830a6d1101f2eba7e1f6a43a3da90781a28b07f7749af3ef4ae36c61db8ecefec01b2476562d517ad11c2329ee52 i
-
-private def hadRow548 (i : Nat) : Nat :=
-  hadPaley1 hadCore548 i
-
-private def hadRow552 (i : Nat) : Nat :=
-  hadDouble 276 hadRow276 i
-
-private def hadCore556 (i : Nat) : Nat := hadRot 277 0x9a4da28758f8dab1231a801fd75ccc3f2ded3f0ccebafe0056312356c7c6b8516c964 i
-
-private def hadRow556 (i : Nat) : Nat :=
-  hadPaley2 278 hadCore556 i
-
-private def hadRow560 (i : Nat) : Nat :=
-  hadDouble 280 hadRow280 i
-
-private def hadCore564 (i : Nat) : Nat := hadRot 563 0x26832aa5b676278860c395c7e2c53a3ed3ba0ba53d8c0a8013b20ad8b477a4431db02137bf2473dda11d2e4afb237feafce435a2fa23483a35cb81c563cf9ee1b91925aab3e9a i
-
-private def hadRow564 (i : Nat) : Nat :=
-  hadPaley1 hadCore564 i
-
-private def hadRow568 (i : Nat) : Nat :=
-  hadDouble 284 hadRow284 i
-
-private def hadCore572 (i : Nat) : Nat := hadRot 571 0x31a97238d1e3a42b1dfd07f5279be220e9481148ee914598b694686406b3f3fa126c8e2ab8ec9b7a030329fd9e9d692e65d7688ed77ed68fbb8261b501f40472bda3874e3b16a72 i
-
-private def hadRow572 (i : Nat) : Nat :=
-  hadPaley1 hadCore572 i
-
-private def hadRow576 (i : Nat) : Nat :=
-  hadDouble 288 hadRow288 i
-
-private def hadCore580 (i : Nat) : Nat :=
-  let slot := i / 8
-  let x :=
-    if slot < 18 then
-      if slot < 9 then
-        if slot < 4 then
-          if slot < 2 then
-            if slot < 1 then
-              0xe99906d6dd8c79e237d81ad1f2aa78bd49a4af279563e2d606ff11e58c6cdad9a66500003a6661b5b7631e788df604b47caa9eaf52292be9e548f8bd81bbc47b631a36b6e99900002e99986d6dd8c79e237d802d1f2aa7abd4aa4aea795a3e2f606cf11fd8c60dadba6640000ba6661b5b7631e788df608b47caa9caf53a92ba9e568f8bd81b3c477631c36b6e99800002e99d86d4dd8c79e237d862d1f2aa72bd4ea4aaa795a3e3f606cf11dd8c70dacba6600004ba6761b437631e788df638b47caa94af57a92aa9e568f87d81f3c477630c36b2e99800032e98d86d8dd8c79e037d9e2d1f2aa12bd5ea4aaa795a3e5f607cf10dd8cb0dacba640000cba6b61b637611e780df6f8b43caaa4af57a92aa9e168fb7d80f3c437636c36b2e980000
-            else
-              0x9974d6c34c6ec23cf81be9f16a7955495eaf521553e2d1e6fb01e78c6ec6d86c65d30000665d35b0c31bb88f3e06f87c5a9e555257abd4a554f8b471bec479e31bb0b61b9974800019974d6c38c6ee23cd81bf1f16a7955495caf539553e2d186fb11e78c6ecad86e65d00000665db5b0e31bb88f3606f47c5a9e5752572bd4e554f8b441bec479e31bb6b6199974000099976d6c18c6fe23cd81bd1f16a795d4954af579553e2d006fb11e78c6edad86665d00002665db5b1631b788f7606f47c4a9e5f52512bd5e554f8b481bec479e31bb6b6199970000299966d6cd8c69e23fd81ad1f1aa793d4964af479553e2d606fb11e78c6edad82665c0001a6651b5b7631a788ff606b47c2a9e6f52492bd9e550f8b581bfc479631bb6b6299960000
-          else
-            if slot < 3 then
-              0x86d6dd8c79e237d812d1f2aa7abd48a4afa79523e2f606ef11ed8c68dadba664000074cce1b5b7631e788df600b47caa9eaf52a92ba9e568f8bd81b3c47f631836b6e99900005d33186d6dd8c79e237d822d1f2aa72bd4ea4aea795a3e2f606cf11dd8c70dadba660000174cd61b537631e788df618b47caa9caf53a92aa9e568f8fd81b3c477631c36b2e99800005d33d86d0dd8c79e237d8e2d1f2aa52bd5ea4aaa795a3e1f607cf11dd8c30dacba660000974cb61b637631e780df678b47caa84af57a92aa9e568f97d81f3c437632c36b2e99000065d32d86d8dd8479e037dbe2d0f2aa92bd5ea4aaa785a3edf603cf10dd8db0dacba600001974c65d35b0db1bb08f3c06fb7c5a1e555257abd49554f0b47dbec079e21bb1b61b5974c0000
-            else
-              0xd6c30c6ee23cf81be1f16a7955495eaf529553e2d1c6fb11e78c6ec2d86e65d20000ccba35b0e31bb88f3606fc7c5a9e5552572bd4e554f8b461bec479e31bb2b61b99740000332ead6c38c6ee23cd81bd1f16a795d495caf539553e2d106fb11e78c6edad86665d00000ccbbb5b0631bf88f3606f47c5a9e5752552bd5e554f8b401bec479e31bb6b61999740001332e6d6c58c6de23dd81bd1f12a797d4944af579553e2d206fb11e78c6edad86665c00004ccb9b5b3631a788ff606b47c6a9e4f52592bd1e554f8b581bec479e31bb6b60999700005332c6d6dd8c69e23fd81ad1f0aa79bd4924af679543e2d606ff11e58c6edad8a665800034cca1b5b7631e788df606b47caa9e2f52692bc9e558f8b581bfc479631b36b6699940001d332
-        else
-          if slot < 6 then
-            if slot < 5 then
-              0xdd8c79e237d802d1f2aa7abd4aa4aea795a3e2f606cf11fd8c60dadba664000174ccc36b37631e788df608b47caa9caf53a92ba9e568f8bd81b3c477631c36b6e99800005d3330dacdd8c79e237d862d1f2aa72bd4ea4aaa795a3e3f606cf11dd8c70dacba660000174cec36a37631e788df638b47caa94af57a92aa9e568f87d81f3c477630c36b2e99800025d33b0da8dd8c79e037d9e2d1f2aa12bd5ea4aaa795a3e5f607cf10dd8cb0dacba640001974c6c36e37611e780df6f8b43caaa4af57a92aa9e168fb7d80f3c437636c36b2e98000065d35b0d96c36c6ec23cf01bedf1687955495eaf525553c2d1f6fb01e7886ec6d86d65d300000cba75b0d31bb08f3e06fa7c5a9e555257abd48554f8b479bec079e31bb1b61b1974c000132e9
-            else
-              0x8c6ee23cd81bf1f16a7955495caf539553e2d186fb11e78c6ecad86e65d00000ccba6b61e31bb88f3606f47c5a9e5752572bd4e554f8b441bec479e31bb6b61999740000332edad858c6fe23cd81bd1f16a795d4954af579553e2d006fb11e78c6edad86665d00004ccbb6b61631b788f7606f47c4a9e5f52512bd5e554f8b481bec479e31bb6b61999700001332edad8d8c69e23fd81ad1f1aa793d4964af479553e2d606fb11e78c6edad82665c00014ccb36b67631a788ff606b47c2a9e6f52492bd9e550f8b581bfc479631bb6b6299960000d3328dad9d8c79e237d81ad1f2aa78bd49a4af279563e2d606ff11e58c6cdad9a665000074cc836b77631e788df604b47caa9eaf52292be9e548f8bd81bbc47b631a36b6e99900001d3330dad
-          else
-            if slot < 7 then
-              0x79e237d822d1f2aa72bd4ea4aea795a3e2f606cf11dd8c70dadba660000174ccc36b6ec61e788df618b47caa9caf53a92aa9e568f8fd81b3c477631c36b2e99800005d33b0da9bb1879e237d8e2d1f2aa52bd5ea4aaa795a3e1f607cf11dd8c30dacba660000974cec3686ec71e780df678b47caa84af57a92aa9e568f97d81f3c437632c36b2e99000065d31b0db1bb1479e037dbe2d0f2aa92bd5ea4aaa785a3edf603cf10dd8db0dacba600001974d6c36c6ec31bb08f3c06fb7c5a1e555257abd49554f0b47dbec079e21bb1b61b5974c000032e9ad86cc6ec23cf81be9f16a7955495eaf521553e2d1e6fb01e78c6ec6d86c65d300004cba6b61a31bb88f3e06f87c5a9e555257abd4a554f8b471bec479e31bb0b61b99748000332e9ad86
-            else
-              if slot < 8 then
-                0xe23cd81bd1f16a795d495caf539553e2d106fb11e78c6edad86665d00000ccbb6b61c637788f3606f47c5a9e5752552bd5e554f8b401bec479e31bb6b61999740001332edad8318dde23dd81bd1f12a797d4944af579553e2d206fb11e78c6edad86665c00004ccbb6b62c636788ff606b47c6a9e4f52592bd1e554f8b581bec479e31bb6b60999700005332cdad9b18d9e23fd81ad1f0aa79bd4924af679543e2d606ff11e58c6edad8a665800034cca36b6ec636788df606b47caa9e2f52692bc9e558f8b581bfc479631b36b6699940001d3320dadbb18f9e237d812d1f2aa7abd48a4afa79523e2f606ef11ed8c68dadba664000074ccc36b6ec63e788df600b47caa9eaf52a92ba9e568f8bd81b3c47f631836b6e99900005d3330dadbb18
-              else
-                0x37d862d1f2aa72bd4ea4aaa795a3e3f606cf11dd8c70dacba660000174cec36a6ec63cf10df638b47caa94af57a92aa9e568f87d81f3c477630c36b2e99800025d33b0da1bb18f3c437d9e2d1f2aa12bd5ea4aaa795a3e5f607cf10dd8cb0dacba640001974c6c36c6ec63cf00df6f8b43caaa4af57a92aa9e168fb7d80f3c437636c36b2e98000065d35b0db1bb08f3c23cf01bedf1687955495eaf525553c2d1f6fb01e7886ec6d86d65d300000cba6b61b637608f3e06fa7c5a9e555257abd48554f8b479bec079e31bb1b61b1974c000132e9ad8698dda23cf81be1f16a7955495eaf529553e2d1c6fb11e78c6ec2d86e65d20000ccba6b618637788f3606fc7c5a9e5552572bd4e554f8b461bec479e31bb2b61b99740000332e9ad8718dd
-      else
-        if slot < 13 then
-          if slot < 11 then
-            if slot < 10 then
-              0xd81bd1f16a795d4954af579553e2d006fb11e78c6edad86665d00004ccbb6b60c637f11e7606f47c4a9e5f52512bd5e554f8b481bec479e31bb6b61999700001332edad8b18dbc47bd81ad1f1aa793d4964af479553e2d606fb11e78c6edad82665c00014ccb36b66c634f11ff606b47c2a9e6f52492bd9e550f8b581bfc479631bb6b6299960000d3328dadbb18d3c477d81ad1f2aa78bd49a4af279563e2d606ff11e58c6cdad9a665000074cc836b6ec63cf11df604b47caa9eaf52292be9e548f8bd81bbc47b631a36b6e99900001d3330dadbb18f3c477d802d1f2aa7abd4aa4aea795a3e2f606cf11fd8c60dadba664000174ccc36b6ec63cf10df608b47caa9caf53a92ba9e568f8bd81b3c477631c36b6e99800005d3330dadbb18f3c4
-            else
-              0xe2d1f2aa52bd5ea4aaa795a3e1f607cf11dd8c30dacba660000974cec3686ec63cf11bec78b47caa84af57a92aa9e568f97d81f3c437632c36b2e99000065d31b0db1bb18f3c06fb3e2d0f2aa92bd5ea4aaa785a3edf603cf10dd8db0dacba600001974d6c36c6ec23cf01bec06fb7c5a1e555257abd49554f0b47dbec079e21bb1b61b5974c000032e9ad86d8dd8479e81be9f16a7955495eaf521553e2d1e6fb01e78c6ec6d86c65d300004cba6b61a637611e7e06f87c5a9e555257abd4a554f8b471bec479e31bb0b61b99748000332e9ad8618ddc479d81bf1f16a7955495caf539553e2d186fb11e78c6ecad86e65d00000ccba6b61c637711e7606f47c5a9e5752572bd4e554f8b441bec479e31bb6b61999740000332edad8718ddc479
-          else
-            if slot < 12 then
-              0xd1f12a797d4944af579553e2d206fb11e78c6edad86665c00004ccbb6b62c636f11eec0db47c6a9e4f52592bd1e554f8b581bec479e31bb6b60999700005332cdad9b18d3c47fb036d1f0aa79bd4924af679543e2d606ff11e58c6edad8a665800034cca36b6ec634f11fec0cb47caa9e2f52692bc9e558f8b581bfc479631b36b6699940001d3320dadbb18f3c46fb032d1f2aa7abd48a4afa79523e2f606ef11ed8c68dadba664000074ccc36b6ec63cf11bec08b47caa9eaf52a92ba9e568f8bd81b3c47f631836b6e99900005d3330dadbb18f3c46fb022d1f2aa72bd4ea4aea795a3e2f606cf11dd8c70dadba660000174ccc36b6ec63cf11bec18b47caa9caf53a92aa9e568f8fd81b3c477631c36b2e99800005d33b0da9bb18f3c46fb0
-            else
-              0xf2aa12bd5ea4aaa795a3e5f607cf10dd8cb0dacba640001974c6c36c6ec63cf01becf168bcaaa4af57a92aa9e168fb7d80f3c437636c36b2e98000065d35b0db1bb08f3c06fb7c5a1f1687955495eaf525553c2d1f6fb01e7886ec6d86d65d300000cba6b61b637611e780df67c5a9e555257abd48554f8b479bec079e31bb1b61b1974c000132e9ad8698dd8479f037d1f16a7955495eaf529553e2d1c6fb11e78c6ec2d86e65d20000ccba6b618637711e7c0df47c5a9e5552572bd4e554f8b461bec479e31bb2b61b99740000332e9ad8718ddc479b037d1f16a795d495caf539553e2d106fb11e78c6edad86665d00000ccbb6b61c637711e6c0df47c5a9e5752552bd5e554f8b401bec479e31bb6b61999740001332edad8318dfc479b037
-        else
-          if slot < 15 then
-            if slot < 14 then
-              0xaa793d4964af479553e2d606fb11e78c6edad82665c00014ccb36b66c634f11fec0d68f8aa9e6f52492bd9e550f8b581bfc479631bb6b6299960000d3328dadbb18d3c47fb035a3e2aa78bd49a4af279563e2d606ff11e58c6cdad9a665000074cc836b6ec63cf11bec0d68f8aa9eaf52292be9e548f8bd81bbc47b631a36b6e99900001d3330dadbb18f3c46fb025a3e2aa7abd4aa4aea795a3e2f606cf11fd8c60dadba664000174ccc36b6ec63cf11bec0168fcaa9caf53a92ba9e568f8bd81b3c477631c36b6e99800005d3330dadbb18f3c46fb045a3f2aa72bd4ea4aaa795a3e3f606cf11dd8c70dacba660000174cec36a6ec63cf11bec3168fcaa94af57a92aa9e568f87d81f3c477630c36b2e99800025d33b0da1bb18f3c46fb1c5a3
-            else
-              0x92bd5ea4aaa785a3edf603cf10dd8db0dacba600001974d6c36c6ec23cf01bedf16879551e555257abd49554f0b47dbec079e21bb1b61b5974c000032e9ad86d8dd8479e037dbe2d27955495eaf521553e2d1e6fb01e78c6ec6d86c65d300004cba6b61a637611e7c0df4f8b49e555257abd4a554f8b471bec479e31bb0b61b99748000332e9ad8618ddc479f037c3e2da7955495caf539553e2d186fb11e78c6ecad86e65d00000ccba6b61c637711e6c0df8f8b29e5752572bd4e554f8b441bec479e31bb6b61999740000332edad8718ddc479b037a3e2ea795d4954af579553e2d006fb11e78c6edad86665d00004ccbb6b60c637f11e6c0de8f8aa9e5f52512bd5e554f8b481bec479e31bb6b61999700001332edad8b18dbc47bb037a3e2
-          else
-            if slot < 16 then
-              0xbd4924af679543e2d606ff11e58c6edad8a665800034cca36b6ec634f11fec0d68f8553caf52692bc9e558f8b581bfc479631b36b6699940001d3320dadbb18f3c46fb035a3e554f2bd48a4afa79523e2f606ef11ed8c68dadba664000074ccc36b6ec63cf11bec0968f9553caf52a92ba9e568f8bd81b3c47f631836b6e99900005d3330dadbb18f3c46fb005a3e554f2bd4ea4aea795a3e2f606cf11dd8c70dadba660000174ccc36b6ec63cf11bec1168f9553caf53a92aa9e568f8fd81b3c477631c36b2e99800005d33b0da9bb18f3c46fb0c5a3e554d2bd5ea4aaa795a3e1f607cf11dd8c30dacba660000974cec3686ec63cf11bec7168f95524af57a92aa9e568f97d81f3c437632c36b2e99000065d31b0db1bb18f3c06fb3c5a3e554
-            else
-              if slot < 17 then
-                0x495eaf525553c2d1f6fb01e7886ec6d86d65d300000cba6b61b637611e780df6f8b43caad257abd48554f8b479bec079e31bb1b61b1974c000132e9ad8698dd8479f037d3e2d4f2a9495eaf529553e2d1c6fb11e78c6ec2d86e65d20000ccba6b618637711e7c0df0f8b53cab52572bd4e554f8b461bec479e31bb2b61b99740000332e9ad8718ddc479b037e3e2d4f2ad495caf539553e2d106fb11e78c6edad86665d00000ccbb6b61c637711e6c0de8f8b53caf52552bd5e554f8b401bec479e31bb6b61999740001332edad8318dfc479b037a3e2d4f2bd4944af579553e2d206fb11e78c6edad86665c00004ccbb6b62c636f11eec0de8f8953caf52592bd1e554f8b581bec479e31bb6b60999700005332cdad9b18d3c47fb035a3e354f2
-              else
-                0xa4af279563e2d606ff11e58c6cdad9a665000074cc836b6ec63cf11bec0d68f9553c5ea4a92be9e548f8bd81bbc47b631a36b6e99900001d3330dadbb18f3c46fb025a3e554f57a92a4aea795a3e2f606cf11fd8c60dadba664000174ccc36b6ec63cf11bec0168f9553d5ea5a92ba9e568f8bd81b3c477631c36b6e99800005d3330dadbb18f3c46fb045a3e554e57a9ea4aaa795a3e3f606cf11dd8c70dacba660000174cec36a6ec63cf11bec3168f955395ea7a92aa9e568f87d81f3c477630c36b2e99800025d33b0da1bb18f3c46fb1c5a3e554a57a9ea4aaa795a3e5f607cf10dd8cb0dacba640001974c6c36c6ec63cf01becf168f955095eb7a92aa9e168fb7d80f3c437636c36b2e98000065d35b0db1bb08f3c06fb7c5a1e555257a
-    else
-      if slot < 27 then
-        if slot < 22 then
-          if slot < 20 then
-            if slot < 19 then
-              0xaf521553e2d1e6fb01e78c6ec6d86c65d300004cba6b61a637611e7c0df4f8b53caaa4af2bd4a554f8b471bec479e31bb0b61b99748000332e9ad8618ddc479f037c3e2d4f2aa92bcaf539553e2d186fb11e78c6ecad86e65d00000ccba6b61c637711e6c0df8f8b53caaa4af2bd4e554f8b441bec479e31bb6b61999740000332edad8718ddc479b037a3e2d4f2ba92b4af579553e2d006fb11e78c6edad86665d00004ccbb6b60c637f11e6c0de8f8b53caea4a92bd5e554f8b481bec479e31bb6b61999700001332edad8b18dbc47bb037a3e254f2fa92a4af479553e2d606fb11e78c6edad82665c00014ccb36b66c634f11fec0d68f8d53c9ea4a92bd9e550f8b581bfc479631bb6b6299960000d3328dadbb18d3c47fb035a3e154f37a92
-            else
-              0xa79523e2f606ef11ed8c68dadba664000074ccc36b6ec63cf11bec0968f9553d5ea45257a9e568f8bd81b3c47f631836b6e99900005d3330dadbb18f3c46fb005a3e554f57a95495ea795a3e2f606cf11dd8c70dadba660000174ccc36b6ec63cf11bec1168f955395ea75256a9e568f8fd81b3c477631c36b2e99800005d33b0da9bb18f3c46fb0c5a3e554e57a9d495aa795a3e1f607cf11dd8c30dacba660000974cec3686ec63cf11bec7168f955295eaf5252a9e568f97d81f3c437632c36b2e99000065d31b0db1bb18f3c06fb3c5a3e554257abd496aa785a3edf603cf10dd8db0dacba600001974d6c36c6ec23cf01bedf1687955495eaf524bd49554f0b47dbec079e21bb1b61b5974c000032e9ad86d8dd8479e037dbe2d0f2aa92bd
-          else
-            if slot < 21 then
-              0x9553e2d1c6fb11e78c6ec2d86e65d20000ccba6b618637711e7c0df0f8b53caaa4af57a96554f8b461bec479e31bb2b61b99740000332e9ad8718ddc479b037e3e2d4f2aa92b95ea79553e2d106fb11e78c6edad86665d00000ccbb6b61c637711e6c0de8f8b53caea4ae57a9e554f8b401bec479e31bb6b61999740001332edad8318dfc479b037a3e2d4f2ba92a95ea79553e2d206fb11e78c6edad86665c00004ccbb6b62c636f11eec0de8f8953cbea4a257a9e554f8b581bec479e31bb6b60999700005332cdad9b18d3c47fb035a3e354f27a92c95ea79543e2d606ff11e58c6edad8a665800034cca36b6ec634f11fec0d68f8553cdea49257a9e558f8b581bfc479631b36b6699940001d3320dadbb18f3c46fb035a3e554f17a93495e
-            else
-              0xa3e2f606cf11fd8c60dadba664000174ccc36b6ec63cf11bec0168f9553d5ea5525753cae8f8bd81b3c477631c36b6e99800005d3330dadbb18f3c46fb045a3e554e57a9d495d4f29a3e3f606cf11dd8c70dacba660000174cec36a6ec63cf11bec3168f955395ea7525553cb68f87d81f3c477630c36b2e99800025d33b0da1bb18f3c46fb1c5a3e554a57abd49554f25a3e5f607cf10dd8cb0dacba640001974c6c36c6ec63cf01becf168f955095eaf525553c968fb7d80f3c437636c36b2e98000065d35b0db1bb08f3c06fb7c5a1e555257abd49554f1553c2d1f6fb01e7886ec6d86d65d300000cba6b61b637611e780df6f8b43caaa4af57a92554f8b479bec079e31bb1b61b1974c000132e9ad8698dd8479f037d3e2d4f2aa92bd5ea4
-        else
-          if slot < 24 then
-            if slot < 23 then
-              0xe2d186fb11e78c6ecad86e65d00000ccba6b61c637711e6c0df8f8b53caaa4ae57a9caa9f8b441bec479e31bb6b61999740000332edad8718ddc479b037a3e2d4f2ba92b95ea72aa7e2d006fb11e78c6edad86665d00004ccbb6b60c637f11e6c0de8f8b53caea4aa57abcaa8f8b481bec479e31bb6b61999700001332edad8b18dbc47bb037a3e254f2fa92895eaf2aa3e2d606fb11e78c6edad82665c00014ccb36b66c634f11fec0d68f8d53c9ea4b257a3caa8f8b581bfc479631bb6b6299960000d3328dadbb18d3c47fb035a3e154f37a92495ecf2aa3e2d606ff11e58c6cdad9a665000074cc836b6ec63cf11bec0d68f9553c5ea4d25793caa8f8bd81bbc47b631a36b6e99900001d3330dadbb18f3c46fb025a3e554f57a91495f4f2a
-            else
-              0xf606cf11dd8c70dadba660000174ccc36b6ec63cf11bec1168f955395ea7525753cad1f17d81b3c477631c36b2e99800005d33b0da9bb18f3c46fb0c5a3e554e57a9d49554f2b47c5f607cf11dd8c30dacba660000974cec3686ec63cf11bec7168f955295eaf525553cad1f17d81f3c437632c36b2e99000065d31b0db1bb18f3c06fb3c5a3e554257abd49554f2b47cdf603cf10dd8db0dacba600001974d6c36c6ec23cf01bedf1687955495eaf525553c2d1f0b47dbec079e21bb1b61b5974c000032e9ad86d8dd8479e037dbe2d0f2aa92bd5ea4aaa7a2d1e6fb01e78c6ec6d86c65d300004cba6b61a637611e7c0df4f8b53caaa4af57a90aa9f8b471bec479e31bb0b61b99748000332e9ad8618ddc479f037c3e2d4f2aa92bd5ea52aa7
-          else
-            if slot < 25 then
-              0x6fb11e78c6edad86665d00000ccbb6b61c637711e6c0de8f8b53caea4ae57a9caa9f16881bec479e31bb6b61999740001332edad8318dfc479b037a3e2d4f2ba92a95eaf2aa7c5a206fb11e78c6edad86665c00004ccbb6b62c636f11eec0de8f8953cbea4a257abcaa9f16981bec479e31bb6b60999700005332cdad9b18d3c47fb035a3e354f27a92c95e8f2aa7c5a606ff11e58c6edad8a665800034cca36b6ec634f11fec0d68f8553cdea49257b3caa1f16d81bfc479631b36b6699940001d3320dadbb18f3c46fb035a3e554f17a93495e4f2ac7c5b606ef11ed8c68dadba664000074ccc36b6ec63cf11bec0968f9553d5ea45257d3ca91f17d81b3c47f631836b6e99900005d3330dadbb18f3c46fb005a3e554f57a95495d4f2b47c5
-            else
-              if slot < 26 then
-                0xcf11dd8c70dacba660000174cec36a6ec63cf11bec3168f955395ea7525553cad1f1fb0373c477630c36b2e99800025d33b0da1bb18f3c46fb1c5a3e554a57abd49554f2b47c3ec0fcf10dd8cb0dacba640001974c6c36c6ec63cf01becf168f955095eaf525553cad1f2fb02f3c437636c36b2e98000065d35b0db1bb08f3c06fb7c5a1e555257abd49554f0b47dbec06fb01e7886ec6d86d65d300000cba6b61b637611e780df6f8b43caaa4af57a92aa9e168f9bec079e31bb1b61b1974c000132e9ad8698dd8479f037d3e2d4f2aa92bd5ea42aa7c5a3c6fb11e78c6ec2d86e65d20000ccba6b618637711e7c0df0f8b53caaa4af57a94aa9f168e1bec479e31bb2b61b99740000332e9ad8718ddc479b037e3e2d4f2aa92b95ea72aa7c5a3
-              else
-                0x11e78c6edad86665d00004ccbb6b60c637f11e6c0de8f8b53caea4aa57abcaa9f168037dc479e31bb6b61999700001332edad8b18dbc47bb037a3e254f2fa92895eaf2aa7c5a40df711e78c6edad82665c00014ccb36b66c634f11fec0d68f8d53c9ea4b257a3caa9f16b037dc479631bb6b6299960000d3328dadbb18d3c47fb035a3e154f37a92495ecf2a87c5ac0dff11e58c6cdad9a665000074cc836b6ec63cf11bec0d68f9553c5ea4d25793cab1f16b037bc47b631a36b6e99900001d3330dadbb18f3c46fb025a3e554f57a91495f4f2a47c5ec0dcf11fd8c60dadba664000174ccc36b6ec63cf11bec0168f9553d5ea5525753cad1f17b0373c477631c36b6e99800005d3330dadbb18f3c46fb045a3e554e57a9d495d4f2b47c5ec0d
-      else
-        if slot < 32 then
-          if slot < 29 then
-            if slot < 28 then
-              0xdd8c30dacba660000974cec3686ec63cf11bec7168f955295eaf525553cad1f0fb03e788b7632c36b2e99000065d31b0db1bb18f3c06fb3c5a3e554257abd49554f2b47cbec0f9e20dd8db0dacba600001974d6c36c6ec23cf01bedf1687955495eaf525553c2d1f6fb01e78879e21bb1b61b5974c000032e9ad86d8dd8479e037dbe2d0f2aa92bd5ea4aaa785a3edf601e78c6ec6d86c65d300004cba6b61a637611e7c0df4f8b53caaa4af57a90aa9f168f37d8479e31bb0b61b99748000332e9ad8618ddc479f037c3e2d4f2aa92bd5ea52aa7c5a38df611e78c6ecad86e65d00000ccba6b61c637711e6c0df8f8b53caaa4ae57a9caa9f168c37d8479e31bb6b61999740000332edad8718ddc479b037a3e2d4f2ba92b95ea72aa7c5a20df6
-            else
-              0x8c6edad86665c00004ccbb6b62c636f11eec0de8f8953cbea4a257abcaa9f169037d88f3e31bb6b60999700005332cdad9b18d3c47fb035a3e354f27a92c95e8f2aa7c5ac0df623cd8c6edad8a665800034cca36b6ec634f11fec0d68f8553cdea49257b3caa1f16b037f88f3631b36b6699940001d3320dadbb18f3c46fb035a3e554f17a93495e4f2ac7c5ac0dfe23cd8c68dadba664000074ccc36b6ec63cf11bec0968f9553d5ea45257d3ca91f17b037788f7631836b6e99900005d3330dadbb18f3c46fb005a3e554f57a95495d4f2b47c5ec0d9e23dd8c70dadba660000174ccc36b6ec63cf11bec1168f955395ea7525753cad1f17b036788f7631c36b2e99800005d33b0da9bb18f3c46fb0c5a3e554e57a9d49554f2b47c7ec0d9e23
-          else
-            if slot < 30 then
-              0xb0dacba640001974c6c36c6ec63cf01becf168f955095eaf525553cad1f2fb03e7886ec66c36b2e98000065d35b0db1bb08f3c06fb7c5a1e555257abd49554f0b47dbec079e21bb186ec6d86d65d300000cba6b61b637611e780df6f8b43caaa4af57a92aa9e168fb7d80f3c51bb1b61b1974c000132e9ad8698dd8479f037d3e2d4f2aa92bd5ea42aa7c5a3cdf603cf1c6ec2d86e65d20000ccba6b618637711e7c0df0f8b53caaa4af57a94aa9f168e37d88f3c31bb2b61b99740000332e9ad8718ddc479b037e3e2d4f2aa92b95ea72aa7c5a30df623cf0c6edad86665d00000ccbb6b61c637711e6c0de8f8b53caea4ae57a9caa9f168837d88f3c31bb6b61999740001332edad8318dfc479b037a3e2d4f2ba92a95eaf2aa7c5a00df623cf
-            else
-              if slot < 31 then
-                0xdad82665c00014ccb36b66c634f11fec0d68f8d53c9ea4b257a3caa9f16b037d88f3c63736b6299960000d3328dadbb18d3c47fb035a3e154f37a92495ecf2a87c5ac0dfe23cb18dcdad9a665000074cc836b6ec63cf11bec0d68f9553c5ea4d25793cab1f16b037f88f2c63636b6e99900001d3330dadbb18f3c46fb025a3e554f57a91495f4f2a47c5ec0dde23db18d0dadba664000174ccc36b6ec63cf11bec0168f9553d5ea5525753cad1f17b036788fec63436b6e99800005d3330dadbb18f3c46fb045a3e554e57a9d495d4f2b47c5ec0d9e23bb18f0dacba660000174cec36a6ec63cf11bec3168f955395ea7525553cad1f1fb036788eec62c36b2e99800025d33b0da1bb18f3c46fb1c5a3e554a57abd49554f2b47c3ec0f9e23bb18
-              else
-                0xcba600001974d6c36c6ec23cf01bedf1687955495eaf525553c2d1f6fb01e7886ec6d86d361b5974c000032e9ad86d8dd8479e037dbe2d0f2aa92bd5ea4aaa785a3edf603cf10dd8ed86c65d300004cba6b61a637611e7c0df4f8b53caaa4af57a90aa9f168f37d80f3c63762b61b99748000332e9ad8618ddc479f037c3e2d4f2aa92bd5ea52aa7c5a38df623cf18dd8ad86e65d00000ccba6b61c637711e6c0df8f8b53caaa4ae57a9caa9f168c37d88f3c63766b61999740000332edad8718ddc479b037a3e2d4f2ba92b95ea72aa7c5a20df623cf18dd9ad86665d00004ccbb6b60c637f11e6c0de8f8b53caea4aa57abcaa9f168037d88f3c63776b61999700001332edad8b18dbc47bb037a3e254f2fa92895eaf2aa7c5a40df623cf18dd
-        else
-          if slot < 34 then
-            if slot < 33 then
-              0xa665800034cca36b6ec634f11fec0d68f8553cdea49257b3caa1f16b037f88f2c6376d6c699940001d3320dadbb18f3c46fb035a3e554f17a93495e4f2ac7c5ac0dfe23cb18d9b5b3a664000074ccc36b6ec63cf11bec0968f9553d5ea45257d3ca91f17b037788f6c6346d6ce99900005d3330dadbb18f3c46fb005a3e554f57a95495d4f2b47c5ec0d9e23fb18c1b5bba660000174ccc36b6ec63cf11bec1168f955395ea7525753cad1f17b036788eec6386d6ae99800005d33b0da9bb18f3c46fb0c5a3e554e57a9d49554f2b47c7ec0d9e23bb18e1b58ba660000974cec3686ec63cf11bec7168f955295eaf525553cad1f0fb03e788eec6186d72e99000065d31b0db1bb18f3c06fb3c5a3e554257abd49554f2b47cbec0f9e21bb1961b5
-            else
-              0x65d300000cba6b61b637611e780df6f8b43caaa4af57a92aa9e168fb7d80f3c437636c369974c000132e9ad8698dd8479f037d3e2d4f2aa92bd5ea42aa7c5a3cdf603cf18dd8db0da65d20000ccba6b618637711e7c0df0f8b53caaa4af57a94aa9f168e37d88f3c637616c3799740000332e9ad8718ddc479b037e3e2d4f2aa92b95ea72aa7c5a30df623cf18dd95b0d665d00000ccbb6b61c637711e6c0de8f8b53caea4ae57a9caa9f168837d88f3c6376d6c3199740001332edad8318dfc479b037a3e2d4f2ba92a95eaf2aa7c5a00df623cf18ddb5b0e665c00004ccbb6b62c636f11eec0de8f8953cbea4a257abcaa9f169037d88f3c6376d6c2999700005332cdad9b18d3c47fb035a3e354f27a92c95e8f2aa7c5ac0df623cf18ddb5b0
-          else
-            if slot < 35 then
-              0x74cc836b6ec63cf11bec0d68f9553c5ea4d25793cab1f16b037f88f2c6366d6cd33280001d3330dadbb18f3c46fb025a3e554f57a91495f4f2a47c5ec0dde23db18d1b5b74cc8000174ccc36b6ec63cf11bec0168f9553d5ea5525753cad1f17b036788fec6306d6dd33200005d3330dadbb18f3c46fb045a3e554e57a9d495d4f2b47c5ec0d9e23bb18e1b5b74cc0000174cec36a6ec63cf11bec3168f955395ea7525553cad1f1fb036788eec6386d65d33000025d33b0da1bb18f3c46fb1c5a3e554a57abd49554f2b47c3ec0f9e23bb1861b5974cc0001974c6c36c6ec63cf01becf168f955095eaf525553cad1f2fb03e7886ec6586d65d32000065d35b0db1bb08f3c06fb7c5a1e555257abd49554f0b47dbec079e21bb1b61b5974c
-            else
-              if slot < 36 then
-                0x4cba6b61a637611e7c0df4f8b53caaa4af57a90aa9f168f37d80f3c637636c3632e98000332e9ad8618ddc479f037c3e2d4f2aa92bd5ea52aa7c5a38df623cf18dd85b0dccba40000ccba6b61c637711e6c0df8f8b53caaa4ae57a9caa9f168c37d88f3c637656c3732e80000332edad8718ddc479b037a3e2d4f2ba92b95ea72aa7c5a20df623cf18ddb5b0cccba00004ccbb6b60c637f11e6c0de8f8b53caea4aa57abcaa9f168037d88f3c6376d6c3332e80001332edad8b18dbc47bb037a3e254f2fa92895eaf2aa7c5a40df623cf18ddb5b0cccb800014ccb36b66c634f11fec0d68f8d53c9ea4b257a3caa9f16b037d88f3c6376d6c1332e0000d3328dadbb18d3c47fb035a3e154f37a92495ecf2a87c5ac0dfe23cb18ddb5b14ccb
-              else
-                0x32e9ad86d8dd8479e037dbe2d0f2aa92bd5ea4aaa785a3edf603cf10dd8db0dacba6
-  (x >>> ((i % 8) * 289)) &&& hadMask 289
-
-private def hadRow580 (i : Nat) : Nat :=
-  hadPaley2 290 hadCore580 i
-
-private def hadRow584 (i : Nat) : Nat :=
-  hadDouble 292 hadRow292 i
-
-private def hadCore588 (i : Nat) : Nat := hadRot 587 0x26973980f56c2aee058c861af3770617bf986a1e6a96a93200a18584bb93ec9131417c2b9362bc17d7376c83622de5e7affb36a96a987a9e602179f1130a79ece5f88abc950fe63169a i
-
-private def hadRow588 (i : Nat) : Nat :=
-  hadPaley1 hadCore588 i
-
-private def hadRow592 (i : Nat) : Nat :=
-  hadDouble 296 hadRow296 i
 
 private def hadMyU596 (i : Nat) : Nat :=
   let slot := i / 8
@@ -2363,9 +1627,6 @@ private def hadRow596 (i : Nat) : Nat :=
   hadMiyamotoRow 149 21392 55217 hadMyTop596 hadMyU596
     hadRow148 hadMyK596 i
 
-private def hadRow600 (i : Nat) : Nat :=
-  hadDouble 300 hadRow300 i
-
 private def hadRow604 (i : Nat) : Nat :=
   let r := i % 151
   if i < 151 then
@@ -2395,9 +1656,6 @@ private def hadRow604 (i : Nat) : Nat :=
       (hadCyclicCell 151 r 0x1433d5d88f9d0adca494391b0f13dc2062051 148 150 0x0)
       (hadCyclicCell 151 r 0x286ef42b834c99a7c57a113d7d65b8cb38965 53 1 0x0)
 
-private def hadRow608 (i : Nat) : Nat :=
-  hadDouble 304 hadRow304 i
-
 private def hadRoute612 (i : Nat) : Nat :=
   let slot := i / 8
   let x :=
@@ -2409,41 +1667,6 @@ private def hadRoute612 (i : Nat) : Nat :=
 
 private def hadRow612 (i : Nat) : Nat :=
   hadCwRow 3 51 0x7128c1983148e 0x7128c1983148f 0x37a2836c145ed 0x37a2836c145ed hadRoute612 i
-
-private def hadRow616 (i : Nat) : Nat :=
-  hadDouble 308 hadRow308 i
-
-private def hadCore620 (i : Nat) : Nat := hadRot 619 0x30bf7414809ba99a7ebe3c3573696d3285527443a01ab58dc0b08738825cf0b66f999ca2819f8ae067ebac6660992f0c5bee31ef2fc4e52a7fa3dd1b55eb349693153c38281a66a26fed7d102f2 i
-
-private def hadRow620 (i : Nat) : Nat :=
-  hadPaley1 hadCore620 i
-
-private def hadRow624 (i : Nat) : Nat :=
-  hadDouble 312 hadRow312 i
-
-private def hadCore628 (i : Nat) : Nat := hadRot 313 0x148d342c93dc567d7192a9fc189e0afdde91b1863625eefd41e460fe55263af9a8ef24d0b2c4a0 i
-
-private def hadRow628 (i : Nat) : Nat :=
-  hadPaley2 314 hadCore628 i
-
-private def hadRow632 (i : Nat) : Nat :=
-  hadDouble 316 hadRow316 i
-
-private def hadCore636 (i : Nat) : Nat := hadRot 317 0xd239f85b411ea60836ea2a5188f4fe9fb964c5cce8c9a77e5fcbc4629515db04195e20b687e712c i
-
-private def hadRow636 (i : Nat) : Nat :=
-  hadPaley2 318 hadCore636 i
-
-private def hadRow640 (i : Nat) : Nat :=
-  hadDouble 320 hadRow320 i
-
-private def hadCore644 (i : Nat) : Nat := hadRot 643 0x349e7c12945fa8b63ddf8914333e7587a44859552e38b88eb5a0a00390893ec533da9a3f983d89d9a646e43e603a6a4335c836ef63ffafa528ee2e38b5565edda1e518333d76e044392ea05d6b7c186d2 i
-
-private def hadRow644 (i : Nat) : Nat :=
-  hadPaley1 hadCore644 i
-
-private def hadRow648 (i : Nat) : Nat :=
-  hadDouble 324 hadRow324 i
 
 private def hadRow652 (i : Nat) : Nat :=
   let r := i % 163
@@ -2473,520 +1696,6 @@ private def hadRow652 (i : Nat) : Nat :=
       (hadCyclicCell 163 r 0x58714dafa700efeb47274f2ab61df4666bc218b 72 162 0x0)
       (hadCyclicCell 163 r 0x35f659d0602881a43270f516a627126998abdaf 50 162 0x0)
       (hadCyclicCell 163 r 0x56233b95fe95358659bf071276e3e04cb3ca6ad 105 1 0x7ffffffffffffffffffffffffffffffffffffffff)
-
-private def hadRow656 (i : Nat) : Nat :=
-  hadDouble 328 hadRow328 i
-
-private def hadCore660 (i : Nat) : Nat := hadRot 659 0x23a026afb2d3260131a619b4e7c2ebb8f4ec6393e829208f47c40fa31770206a55ca475a92a12cb1023bf72cb7ab6a51dac55a9fbf1173a0fdc1d0efb6be83639c8d0e228bc18d2679a737f9b34b20a9bfa3a i
-
-private def hadRow660 (i : Nat) : Nat :=
-  hadPaley1 hadCore660 i
-
-private def hadRow664 (i : Nat) : Nat :=
-  hadDouble 332 hadRow332 i
-
-private def hadRowByOrder (n i : Nat) : Nat :=
-  if n < 4 then (if n = 2 then hadRow2 i else 0) else
-  if n > 664 ∨ n % 4 ≠ 0 then 0 else
-    let k := n / 4
-    if k < 84 then
-      if k < 42 then
-        if k < 21 then
-          if k < 11 then
-            if k < 6 then
-              if k < 3 then
-                if k < 2 then
-                  hadRow4 i
-                else
-                  hadRow8 i
-              else
-                if k < 4 then
-                  hadRow12 i
-                else
-                  if k < 5 then
-                    hadRow16 i
-                  else
-                    hadRow20 i
-            else
-              if k < 8 then
-                if k < 7 then
-                  hadRow24 i
-                else
-                  hadRow28 i
-              else
-                if k < 9 then
-                  hadRow32 i
-                else
-                  if k < 10 then
-                    hadRow36 i
-                  else
-                    hadRow40 i
-          else
-            if k < 16 then
-              if k < 13 then
-                if k < 12 then
-                  hadRow44 i
-                else
-                  hadRow48 i
-              else
-                if k < 14 then
-                  hadRow52 i
-                else
-                  if k < 15 then
-                    hadRow56 i
-                  else
-                    hadRow60 i
-            else
-              if k < 18 then
-                if k < 17 then
-                  hadRow64 i
-                else
-                  hadRow68 i
-              else
-                if k < 19 then
-                  hadRow72 i
-                else
-                  if k < 20 then
-                    hadRow76 i
-                  else
-                    hadRow80 i
-        else
-          if k < 31 then
-            if k < 26 then
-              if k < 23 then
-                if k < 22 then
-                  hadRow84 i
-                else
-                  hadRow88 i
-              else
-                if k < 24 then
-                  hadRow92 i
-                else
-                  if k < 25 then
-                    hadRow96 i
-                  else
-                    hadRow100 i
-            else
-              if k < 28 then
-                if k < 27 then
-                  hadRow104 i
-                else
-                  hadRow108 i
-              else
-                if k < 29 then
-                  hadRow112 i
-                else
-                  if k < 30 then
-                    hadRow116 i
-                  else
-                    hadRow120 i
-          else
-            if k < 36 then
-              if k < 33 then
-                if k < 32 then
-                  hadRow124 i
-                else
-                  hadRow128 i
-              else
-                if k < 34 then
-                  hadRow132 i
-                else
-                  if k < 35 then
-                    hadRow136 i
-                  else
-                    hadRow140 i
-            else
-              if k < 39 then
-                if k < 37 then
-                  hadRow144 i
-                else
-                  if k < 38 then
-                    hadRow148 i
-                  else
-                    hadRow152 i
-              else
-                if k < 40 then
-                  hadRow156 i
-                else
-                  if k < 41 then
-                    hadRow160 i
-                  else
-                    hadRow164 i
-      else
-        if k < 63 then
-          if k < 52 then
-            if k < 47 then
-              if k < 44 then
-                if k < 43 then
-                  hadRow168 i
-                else
-                  hadRow172 i
-              else
-                if k < 45 then
-                  hadRow176 i
-                else
-                  if k < 46 then
-                    hadRow180 i
-                  else
-                    hadRow184 i
-            else
-              if k < 49 then
-                if k < 48 then
-                  hadRow188 i
-                else
-                  hadRow192 i
-              else
-                if k < 50 then
-                  hadRow196 i
-                else
-                  if k < 51 then
-                    hadRow200 i
-                  else
-                    hadRow204 i
-          else
-            if k < 57 then
-              if k < 54 then
-                if k < 53 then
-                  hadRow208 i
-                else
-                  hadRow212 i
-              else
-                if k < 55 then
-                  hadRow216 i
-                else
-                  if k < 56 then
-                    hadRow220 i
-                  else
-                    hadRow224 i
-            else
-              if k < 60 then
-                if k < 58 then
-                  hadRow228 i
-                else
-                  if k < 59 then
-                    hadRow232 i
-                  else
-                    hadRow236 i
-              else
-                if k < 61 then
-                  hadRow240 i
-                else
-                  if k < 62 then
-                    hadRow244 i
-                  else
-                    hadRow248 i
-        else
-          if k < 73 then
-            if k < 68 then
-              if k < 65 then
-                if k < 64 then
-                  hadRow252 i
-                else
-                  hadRow256 i
-              else
-                if k < 66 then
-                  hadRow260 i
-                else
-                  if k < 67 then
-                    hadRow264 i
-                  else
-                    hadRow268 i
-            else
-              if k < 70 then
-                if k < 69 then
-                  hadRow272 i
-                else
-                  hadRow276 i
-              else
-                if k < 71 then
-                  hadRow280 i
-                else
-                  if k < 72 then
-                    hadRow284 i
-                  else
-                    hadRow288 i
-          else
-            if k < 78 then
-              if k < 75 then
-                if k < 74 then
-                  hadRow292 i
-                else
-                  hadRow296 i
-              else
-                if k < 76 then
-                  hadRow300 i
-                else
-                  if k < 77 then
-                    hadRow304 i
-                  else
-                    hadRow308 i
-            else
-              if k < 81 then
-                if k < 79 then
-                  hadRow312 i
-                else
-                  if k < 80 then
-                    hadRow316 i
-                  else
-                    hadRow320 i
-              else
-                if k < 82 then
-                  hadRow324 i
-                else
-                  if k < 83 then
-                    hadRow328 i
-                  else
-                    hadRow332 i
-    else
-      if k < 125 then
-        if k < 104 then
-          if k < 94 then
-            if k < 89 then
-              if k < 86 then
-                if k < 85 then
-                  hadRow336 i
-                else
-                  hadRow340 i
-              else
-                if k < 87 then
-                  hadRow344 i
-                else
-                  if k < 88 then
-                    hadRow348 i
-                  else
-                    hadRow352 i
-            else
-              if k < 91 then
-                if k < 90 then
-                  hadRow356 i
-                else
-                  hadRow360 i
-              else
-                if k < 92 then
-                  hadRow364 i
-                else
-                  if k < 93 then
-                    hadRow368 i
-                  else
-                    hadRow372 i
-          else
-            if k < 99 then
-              if k < 96 then
-                if k < 95 then
-                  hadRow376 i
-                else
-                  hadRow380 i
-              else
-                if k < 97 then
-                  hadRow384 i
-                else
-                  if k < 98 then
-                    hadRow388 i
-                  else
-                    hadRow392 i
-            else
-              if k < 101 then
-                if k < 100 then
-                  hadRow396 i
-                else
-                  hadRow400 i
-              else
-                if k < 102 then
-                  hadRow404 i
-                else
-                  if k < 103 then
-                    hadRow408 i
-                  else
-                    hadRow412 i
-        else
-          if k < 114 then
-            if k < 109 then
-              if k < 106 then
-                if k < 105 then
-                  hadRow416 i
-                else
-                  hadRow420 i
-              else
-                if k < 107 then
-                  hadRow424 i
-                else
-                  if k < 108 then
-                    hadRow428 i
-                  else
-                    hadRow432 i
-            else
-              if k < 111 then
-                if k < 110 then
-                  hadRow436 i
-                else
-                  hadRow440 i
-              else
-                if k < 112 then
-                  hadRow444 i
-                else
-                  if k < 113 then
-                    hadRow448 i
-                  else
-                    hadRow452 i
-          else
-            if k < 119 then
-              if k < 116 then
-                if k < 115 then
-                  hadRow456 i
-                else
-                  hadRow460 i
-              else
-                if k < 117 then
-                  hadRow464 i
-                else
-                  if k < 118 then
-                    hadRow468 i
-                  else
-                    hadRow472 i
-            else
-              if k < 122 then
-                if k < 120 then
-                  hadRow476 i
-                else
-                  if k < 121 then
-                    hadRow480 i
-                  else
-                    hadRow484 i
-              else
-                if k < 123 then
-                  hadRow488 i
-                else
-                  if k < 124 then
-                    hadRow492 i
-                  else
-                    hadRow496 i
-      else
-        if k < 146 then
-          if k < 135 then
-            if k < 130 then
-              if k < 127 then
-                if k < 126 then
-                  hadRow500 i
-                else
-                  hadRow504 i
-              else
-                if k < 128 then
-                  hadRow508 i
-                else
-                  if k < 129 then
-                    hadRow512 i
-                  else
-                    hadRow516 i
-            else
-              if k < 132 then
-                if k < 131 then
-                  hadRow520 i
-                else
-                  hadRow524 i
-              else
-                if k < 133 then
-                  hadRow528 i
-                else
-                  if k < 134 then
-                    hadRow532 i
-                  else
-                    hadRow536 i
-          else
-            if k < 140 then
-              if k < 137 then
-                if k < 136 then
-                  hadRow540 i
-                else
-                  hadRow544 i
-              else
-                if k < 138 then
-                  hadRow548 i
-                else
-                  if k < 139 then
-                    hadRow552 i
-                  else
-                    hadRow556 i
-            else
-              if k < 143 then
-                if k < 141 then
-                  hadRow560 i
-                else
-                  if k < 142 then
-                    hadRow564 i
-                  else
-                    hadRow568 i
-              else
-                if k < 144 then
-                  hadRow572 i
-                else
-                  if k < 145 then
-                    hadRow576 i
-                  else
-                    hadRow580 i
-        else
-          if k < 156 then
-            if k < 151 then
-              if k < 148 then
-                if k < 147 then
-                  hadRow584 i
-                else
-                  hadRow588 i
-              else
-                if k < 149 then
-                  hadRow592 i
-                else
-                  if k < 150 then
-                    hadRow596 i
-                  else
-                    hadRow600 i
-            else
-              if k < 153 then
-                if k < 152 then
-                  hadRow604 i
-                else
-                  hadRow608 i
-              else
-                if k < 154 then
-                  hadRow612 i
-                else
-                  if k < 155 then
-                    hadRow616 i
-                  else
-                    hadRow620 i
-          else
-            if k < 161 then
-              if k < 158 then
-                if k < 157 then
-                  hadRow624 i
-                else
-                  hadRow628 i
-              else
-                if k < 159 then
-                  hadRow632 i
-                else
-                  if k < 160 then
-                    hadRow636 i
-                  else
-                    hadRow640 i
-            else
-              if k < 164 then
-                if k < 162 then
-                  hadRow644 i
-                else
-                  if k < 163 then
-                    hadRow648 i
-                  else
-                    hadRow652 i
-              else
-                if k < 165 then
-                  hadRow656 i
-                else
-                  if k < 166 then
-                    hadRow660 i
-                  else
-                    hadRow664 i
-
-
 
 private theorem fromColumns {n : ℕ} (h : ∃ M, Hadamard.IsHadamard' (n := n) M) :
     gramWitness n := by
@@ -7097,11 +5806,6 @@ private theorem below (k : ℕ) (hk : k ≤ 166) : ∃ M : Matrix (Fin (4*k)) (F
   · exact gram_to_det g660
 
   · exact gram_to_det g664
-
-private theorem small_orders : 668 ≤ Hadamard.hadamardConstant := by
-  have h := constant_of_orders 166 below
-  norm_num at h ⊢
-  exact h
 
 end HadamardBits
 

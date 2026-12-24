@@ -1,18 +1,17 @@
 import OMAStatements.S_oeis_a065796
-import Mathlib
 
-open OMA.S_oeis_a065796 in
+-- Shorter proof by @MMexicann.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/oeis-a065796.lean#L3-L12 (via LTS Wiki)
+-- Each alternating digit sum is congruent to a square modulo 11.
+open Nat OMA.S_oeis_a065796 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a065796.main := by
-  have h (l : List ℕ) : (11 : ℤ) ∣ (Nat.ofDigits 10 l : ℕ) - alternatingSum l := by
-    induction l with
-    | nil => simp [alternatingSum]
-    | cons d ds ih => rw [Nat.ofDigits_cons, alternatingSum]; push_cast at *; omega
-  refine Set.infinite_of_injective_forall_mem (f := fun t : ℕ => 11 * (t : ℤ) + 2)
-    (fun s t e => by simpa using e) fun t n _ e => ?_
-  have := h (Nat.digits 10 (n ^ 2))
-  rw [Nat.ofDigits_digits] at this
-  have : n ^ 2 % 11 ≠ 2 := by
-    rw [Nat.pow_mod]; have := Nat.mod_lt n (by norm_num : 11 > 0); interval_cases n % 11 <;> decide
-  unfold a at e
-  generalize n ^ 2 = N at *
-  omega
+  have h (l : List ℕ) : ((ofDigits 10 l : ℕ) : ℤ) % 11 = alternatingSum l % 11 := by
+    induction l <;> simp [ofDigits_cons, alternatingSum]
+    omega
+  refine Set.infinite_of_forall_exists_gt fun z => ⟨11 * max z 0 + 2, ?_, by omega⟩
+  intro n _ e
+  have t := h (digits 10 (n ^ 2))
+  rw [ofDigits_digits, ← a, e] at t
+  have m : (n % 11) ^ 2 % 11 = 2 := by rw [← Nat.pow_mod]; omega
+  have := mod_lt n (by decide : 0 < 11)
+  interval_cases n % 11 <;> norm_num at m

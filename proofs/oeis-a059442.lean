@@ -15,20 +15,20 @@ At `m = n = 65536`, a finite union bound gives a graph with no homogeneous
 the multiplicities of its small parts and a padded list of its large parts.
 -/
 
-namespace FenceCounterexample
+namespace N0
 
 open scoped BigOperators
 
 open SimpleGraph
 
-private def copy_comap {α β γ : Type*} {G : SimpleGraph α} {H : SimpleGraph γ}
+def Q22 {α β γ : Type*} {G : SimpleGraph α} {H : SimpleGraph γ}
     (e : β ↪ γ) (f : Copy G (H.comap e)) : Copy G H where
   toHom :=
     { toFun := fun x => e (f x)
       map_rel' := fun h => f.toHom.map_rel' h }
   injective' := e.injective.comp f.injective
 
-private def copy_comap_compl {α β γ : Type*} {G : SimpleGraph α} {H : SimpleGraph γ}
+def Q9 {α β γ : Type*} {G : SimpleGraph α} {H : SimpleGraph γ}
     (e : β ↪ γ) (f : Copy G (H.comap e)ᶜ) : Copy G Hᶜ where
   toHom :=
     { toFun := fun x => e (f x)
@@ -38,7 +38,7 @@ private def copy_comap_compl {α β γ : Type*} {G : SimpleGraph α} {H : Simple
         exact ⟨fun heq => h'.1 (e.injective heq), h'.2⟩ }
   injective' := e.injective.comp f.injective
 
-private def extend_complete_copy {V : Type*} {C : SimpleGraph V} {k : ℕ}
+def Q4 {V : Type*} {C : SimpleGraph V} {k : ℕ}
     (v₀ : V) (S : Finset V) (hS : ∀ v ∈ S, v ≠ v₀ ∧ C.Adj v₀ v)
     (f : Copy (completeGraph (Fin k)) (C.comap (Function.Embedding.subtype (· ∈ S)))) :
     Copy (completeGraph (Fin (k + 1))) C where
@@ -83,7 +83,7 @@ private def extend_complete_copy {V : Type*} {C : SimpleGraph V} {k : ℕ}
       · apply Fin.ext
         omega
 
-private lemma ramsey_exists_aux : ∀ s k l : ℕ, k + l = s →
+lemma Q18 : ∀ s k l : ℕ, k + l = s →
     ∃ N : ℕ, ∀ (V : Type) [Fintype V], N ≤ Fintype.card V →
       ∀ C : SimpleGraph V,
         (completeGraph (Fin k)).IsContained C ∨ (completeGraph (Fin l)).IsContained Cᶜ := by
@@ -134,20 +134,20 @@ private lemma ramsey_exists_aux : ∀ s k l : ℕ, k + l = s →
           rcases hN₁ {v : V // v ∈ S₁} hcard1 (C.comap e₁) with hf | hf
           · rcases (hf : Nonempty _) with ⟨f⟩
             left
-            refine ⟨extend_complete_copy v₀ S₁ ?_ f⟩
+            refine ⟨Q4 v₀ S₁ ?_ f⟩
             intro v hv
             simp only [S₁, Finset.mem_filter, Finset.mem_univ, true_and] at hv
             exact ⟨hv.1, hv.2⟩
           · rcases (hf : Nonempty _) with ⟨f⟩
             right
-            exact ⟨copy_comap_compl e₁ f⟩
+            exact ⟨Q9 e₁ f⟩
         · let e₂ : {v : V // v ∈ S₂} ↪ V := Function.Embedding.subtype (· ∈ S₂)
           have hcard2 : N₂ ≤ Fintype.card {v : V // v ∈ S₂} := by
             simpa [Fintype.card_coe] using h2
           rcases hN₂ {v : V // v ∈ S₂} hcard2 (C.comap e₂) with hf | hf
           · rcases (hf : Nonempty _) with ⟨f⟩
             left
-            exact ⟨copy_comap e₂ f⟩
+            exact ⟨Q22 e₂ f⟩
           · rcases (hf : Nonempty _) with ⟨f⟩
             right
             have hcompl_eq : (C.comap e₂)ᶜ = Cᶜ.comap e₂ := by
@@ -155,14 +155,14 @@ private lemma ramsey_exists_aux : ∀ s k l : ℕ, k + l = s →
               simp only [SimpleGraph.compl_adj, SimpleGraph.comap_adj, e₂,
                 Function.Embedding.coe_subtype, ne_eq, Subtype.ext_iff]
             rw [hcompl_eq] at f
-            refine ⟨extend_complete_copy v₀ S₂ ?_ f⟩
+            refine ⟨Q4 v₀ S₂ ?_ f⟩
             intro v hv
             simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and] at hv
             exact ⟨hv.1, by rw [SimpleGraph.compl_adj]; exact ⟨hv.1.symm, hv.2⟩⟩
 
 private abbrev Pair (n : ℕ) := { p : Fin n × Fin n // p.1 < p.2 }
 
-private def toGraph {n : ℕ} (c : Pair n → Bool) : SimpleGraph (Fin n) where
+def Q13 {n : ℕ} (c : Pair n → Bool) : SimpleGraph (Fin n) where
   Adj u v :=
     if h : u < v then c ⟨(u, v), h⟩ = true
     else if h' : v < u then c ⟨(v, u), h'⟩ = true
@@ -181,33 +181,33 @@ private def toGraph {n : ℕ} (c : Pair n → Bool) : SimpleGraph (Fin n) where
     intro u
     simp⟩
 
-private lemma toGraph_adj_of_lt {n : ℕ} (c : Pair n → Bool) {u v : Fin n} (h : u < v) :
-    (toGraph c).Adj u v ↔ c ⟨(u, v), h⟩ = true := by
-  simp [toGraph, h]
+lemma Q19 {n : ℕ} (c : Pair n → Bool) {u v : Fin n} (h : u < v) :
+    (Q13 c).Adj u v ↔ c ⟨(u, v), h⟩ = true := by
+  simp [Q13, h]
 
-private lemma toGraph_compl_adj_of_lt {n : ℕ} (c : Pair n → Bool) {u v : Fin n} (h : u < v) :
-    (toGraph c)ᶜ.Adj u v ↔ c ⟨(u, v), h⟩ = false := by
-  simp [SimpleGraph.compl_adj, ne_of_lt h, toGraph, h]
+lemma Q10 {n : ℕ} (c : Pair n → Bool) {u v : Fin n} (h : u < v) :
+    (Q13 c)ᶜ.Adj u v ↔ c ⟨(u, v), h⟩ = false := by
+  simp [SimpleGraph.compl_adj, ne_of_lt h, Q13, h]
 
-private def pairsIn {n : ℕ} (s : Finset (Fin n)) : Finset (Pair n) :=
+def Q1 {n : ℕ} (s : Finset (Fin n)) : Finset (Pair n) :=
   Finset.univ.filter (fun p => p.1.1 ∈ s ∧ p.1.2 ∈ s)
 
-private lemma pairsIn_card {n : ℕ} (s : Finset (Fin n)) :
-    (pairsIn s).card = s.card * (s.card - 1) / 2 := by
+lemma Q26 {n : ℕ} (s : Finset (Fin n)) :
+    (Q1 s).card = s.card * (s.card - 1) / 2 := by
   let L : Finset (Fin n × Fin n) := (s ×ˢ s).filter (fun p => p.1 < p.2)
   let G : Finset (Fin n × Fin n) := (s ×ˢ s).filter (fun p => p.2 < p.1)
   let D : Finset (Fin n × Fin n) := (s ×ˢ s).filter (fun p => p.1 = p.2)
-  have hPL : (pairsIn s).card = L.card := by
+  have hPL : (Q1 s).card = L.card := by
     refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
     · intro p hp
-      simp only [pairsIn, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [Q1, Finset.mem_filter, Finset.mem_univ, true_and] at hp
       simp only [L, Finset.mem_filter, Finset.mem_product]
       exact ⟨hp, p.2⟩
     · intro p₁ _ p₂ _ h
       exact Subtype.ext h
     · intro q hq
       simp only [L, Finset.mem_filter, Finset.mem_product] at hq
-      exact ⟨⟨q, hq.2⟩, by simp [pairsIn, hq.1], rfl⟩
+      exact ⟨⟨q, hq.2⟩, by simp [Q1, hq.1], rfl⟩
   have hLG : L.card = G.card := by
     refine Finset.card_bij (fun p _ => (p.2, p.1)) ?_ ?_ ?_
     · intro p hp
@@ -253,7 +253,7 @@ private lemma pairsIn_card {n : ℕ} (s : Finset (Fin n)) :
       · exact Or.inl (Or.inl ⟨h, hlt⟩)
       · exact Or.inr ⟨h, heq⟩
       · exact Or.inl (Or.inr ⟨h, hgt⟩)
-  have htotal : 2 * (pairsIn s).card + s.card = s.card * s.card := by
+  have htotal : 2 * (Q1 s).card + s.card = s.card * s.card := by
     have hc : ((L ∪ G) ∪ D).card = (s ×ˢ s).card := congrArg Finset.card hunion
     rw [Finset.card_union_of_disjoint hdisj2, Finset.card_union_of_disjoint hdisj1,
       Finset.card_product, ← hLG, ← hPL, hDs] at hc
@@ -266,68 +266,68 @@ private lemma pairsIn_card {n : ℕ} (s : Finset (Fin n)) :
     rw [hk] at htotal
     have hmul : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
     rw [hmul] at htotal
-    have h2 : 2 * (pairsIn s).card = (m + 1) * m := by omega
+    have h2 : 2 * (Q1 s).card = (m + 1) * m := by omega
     simp only [Nat.add_sub_cancel]
     omega
 
-private def monoGraphs {n : ℕ} (s : Finset (Fin n)) (b : Bool) : Finset (Pair n → Bool) :=
-  Finset.univ.filter (fun c => ∀ p ∈ pairsIn s, c p = b)
+def Q0 {n : ℕ} (s : Finset (Fin n)) (b : Bool) : Finset (Pair n → Bool) :=
+  Finset.univ.filter (fun c => ∀ p ∈ Q1 s, c p = b)
 
-private lemma monoGraphs_card_mul {n : ℕ} (s : Finset (Fin n)) (b : Bool) :
-    (monoGraphs s b).card * 2 ^ (pairsIn s).card ≤ 2 ^ Fintype.card (Pair n) := by
-  let res : (Pair n → Bool) → ({p : Pair n // p ∉ pairsIn s} → Bool) :=
+lemma Q6 {n : ℕ} (s : Finset (Fin n)) (b : Bool) :
+    (Q0 s b).card * 2 ^ (Q1 s).card ≤ 2 ^ Fintype.card (Pair n) := by
+  let res : (Pair n → Bool) → ({p : Pair n // p ∉ Q1 s} → Bool) :=
     fun c p => c p.1
-  have hinj : Set.InjOn res (monoGraphs s b) := by
+  have hinj : Set.InjOn res (Q0 s b) := by
     intro c₁ hc₁ c₂ hc₂ heq
-    simp only [Finset.mem_coe, monoGraphs, Finset.mem_filter, Finset.mem_univ, true_and] at hc₁ hc₂
+    simp only [Finset.mem_coe, Q0, Finset.mem_filter, Finset.mem_univ, true_and] at hc₁ hc₂
     funext p
-    by_cases hp : p ∈ pairsIn s
+    by_cases hp : p ∈ Q1 s
     · rw [hc₁ p hp, hc₂ p hp]
     · exact congrFun heq ⟨p, hp⟩
-  have hle : (monoGraphs s b).card ≤ Fintype.card ({p : Pair n // p ∉ pairsIn s} → Bool) := by
+  have hle : (Q0 s b).card ≤ Fintype.card ({p : Pair n // p ∉ Q1 s} → Bool) := by
     have h := Finset.card_le_card_of_injOn res (fun _ _ => Finset.mem_univ _) hinj
     simpa [Finset.card_univ] using h
   rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_subtype_compl, Fintype.card_coe] at hle
-  have hsub : (pairsIn s).card ≤ Fintype.card (Pair n) := Finset.card_le_univ (pairsIn s)
-  have hmul := Nat.mul_le_mul_right (2 ^ (pairsIn s).card) hle
+  have hsub : (Q1 s).card ≤ Fintype.card (Pair n) := Finset.card_le_univ (Q1 s)
+  have hmul := Nat.mul_le_mul_right (2 ^ (Q1 s).card) hle
   rwa [← pow_add, Nat.sub_add_cancel hsub] at hmul
 
-private lemma exists_ramsey_counterexample {n k : ℕ}
+lemma Q5 {n k : ℕ}
     (hlt : 2 * n.choose k < 2 ^ (k * (k - 1) / 2)) :
     ∃ C : SimpleGraph (Fin n),
       ¬ (completeGraph (Fin k)).IsContained C ∧ ¬ (completeGraph (Fin k)).IsContained Cᶜ := by
   let Bad : Finset (Pair n → Bool) :=
     ((Finset.univ : Finset (Fin n)).powersetCard k).biUnion
-      (fun s => monoGraphs s true ∪ monoGraphs s false)
+      (fun s => Q0 s true ∪ Q0 s false)
   have hbad_mul : Bad.card * 2 ^ (k * (k - 1) / 2) ≤
       (2 * n.choose k) * 2 ^ Fintype.card (Pair n) := by
     have h1 : Bad.card ≤
         ∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-          (monoGraphs s true ∪ monoGraphs s false).card :=
+          (Q0 s true ∪ Q0 s false).card :=
       Finset.card_biUnion_le
     calc Bad.card * 2 ^ (k * (k - 1) / 2)
         ≤ (∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            (monoGraphs s true ∪ monoGraphs s false).card) * 2 ^ (k * (k - 1) / 2) :=
+            (Q0 s true ∪ Q0 s false).card) * 2 ^ (k * (k - 1) / 2) :=
           Nat.mul_le_mul_right _ h1
       _ = ∑ s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            (monoGraphs s true ∪ monoGraphs s false).card * 2 ^ (k * (k - 1) / 2) :=
+            (Q0 s true ∪ Q0 s false).card * 2 ^ (k * (k - 1) / 2) :=
           Finset.sum_mul _ _ _
       _ ≤ ∑ _s ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
             (2 * 2 ^ Fintype.card (Pair n)) := by
           refine Finset.sum_le_sum fun s hs => ?_
           have hscard : s.card = k := (Finset.mem_powersetCard.mp hs).2
-          have hpcard : (pairsIn s).card = k * (k - 1) / 2 := by
-            rw [pairsIn_card, hscard]
+          have hpcard : (Q1 s).card = k * (k - 1) / 2 := by
+            rw [Q26, hscard]
           rw [← hpcard]
-          have hu := Finset.card_union_le (monoGraphs s true) (monoGraphs s false)
-          calc (monoGraphs s true ∪ monoGraphs s false).card * 2 ^ (pairsIn s).card
-              ≤ ((monoGraphs s true).card + (monoGraphs s false).card) * 2 ^ (pairsIn s).card :=
+          have hu := Finset.card_union_le (Q0 s true) (Q0 s false)
+          calc (Q0 s true ∪ Q0 s false).card * 2 ^ (Q1 s).card
+              ≤ ((Q0 s true).card + (Q0 s false).card) * 2 ^ (Q1 s).card :=
                 Nat.mul_le_mul_right _ hu
-            _ = (monoGraphs s true).card * 2 ^ (pairsIn s).card +
-                (monoGraphs s false).card * 2 ^ (pairsIn s).card :=
+            _ = (Q0 s true).card * 2 ^ (Q1 s).card +
+                (Q0 s false).card * 2 ^ (Q1 s).card :=
                 Nat.add_mul _ _ _
             _ ≤ 2 ^ Fintype.card (Pair n) + 2 ^ Fintype.card (Pair n) :=
-                Nat.add_le_add (monoGraphs_card_mul s true) (monoGraphs_card_mul s false)
+                Nat.add_le_add (Q6 s true) (Q6 s false)
             _ = 2 * 2 ^ Fintype.card (Pair n) := by ring
       _ = ((Finset.univ : Finset (Fin n)).powersetCard k).card *
             (2 * 2 ^ Fintype.card (Pair n)) := by
@@ -349,7 +349,7 @@ private lemma exists_ramsey_counterexample {n k : ℕ}
     have hsub : (Finset.univ : Finset (Pair n → Bool)) ⊆ Bad := fun c _ => hall c
     exact not_le_of_gt hbad_lt (Finset.card_le_card hsub)
   obtain ⟨c, hc⟩ := hex
-  refine ⟨toGraph c, ?_, ?_⟩
+  refine ⟨Q13 c, ?_, ?_⟩
   · intro hf
     rcases (hf : Nonempty _) with ⟨f⟩
     let s : Finset (Fin n) := Finset.univ.image f
@@ -359,20 +359,20 @@ private lemma exists_ramsey_counterexample {n k : ℕ}
         Finset.card_univ, Fintype.card_fin]
     have hs_mem : s ∈ (Finset.univ : Finset (Fin n)).powersetCard k :=
       Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hscard⟩
-    have hc_mono : c ∈ monoGraphs s true := by
-      simp only [monoGraphs, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hc_mono : c ∈ Q0 s true := by
+      simp only [Q0, Finset.mem_filter, Finset.mem_univ, true_and]
       intro p hp
-      simp only [pairsIn, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [Q1, Finset.mem_filter, Finset.mem_univ, true_and] at hp
       obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hp.1
       obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hp.2
       have hij : i ≠ j := by
         intro h
         subst h
         exact ne_of_lt p.2 (hi.symm.trans hj)
-      have hadj : (toGraph c).Adj p.1.1 p.1.2 := by
+      have hadj : (Q13 c).Adj p.1.1 p.1.2 := by
         rw [← hi, ← hj]
         exact f.toHom.map_rel' hij
-      exact (toGraph_adj_of_lt c p.2).mp hadj
+      exact (Q19 c p.2).mp hadj
     exact hc (Finset.mem_biUnion.mpr ⟨s, hs_mem, Finset.mem_union_left _ hc_mono⟩)
   · intro hf
     rcases (hf : Nonempty _) with ⟨f⟩
@@ -383,29 +383,29 @@ private lemma exists_ramsey_counterexample {n k : ℕ}
         Finset.card_univ, Fintype.card_fin]
     have hs_mem : s ∈ (Finset.univ : Finset (Fin n)).powersetCard k :=
       Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hscard⟩
-    have hc_mono : c ∈ monoGraphs s false := by
-      simp only [monoGraphs, Finset.mem_filter, Finset.mem_univ, true_and]
+    have hc_mono : c ∈ Q0 s false := by
+      simp only [Q0, Finset.mem_filter, Finset.mem_univ, true_and]
       intro p hp
-      simp only [pairsIn, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+      simp only [Q1, Finset.mem_filter, Finset.mem_univ, true_and] at hp
       obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hp.1
       obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hp.2
       have hij : i ≠ j := by
         intro h
         subst h
         exact ne_of_lt p.2 (hi.symm.trans hj)
-      have hadj : (toGraph c)ᶜ.Adj p.1.1 p.1.2 := by
+      have hadj : (Q13 c)ᶜ.Adj p.1.1 p.1.2 := by
         rw [← hi, ← hj]
         exact f.toHom.map_rel' hij
-      exact (toGraph_compl_adj_of_lt c p.2).mp hadj
+      exact (Q10 c p.2).mp hadj
     exact hc (Finset.mem_biUnion.mpr ⟨s, hs_mem, Finset.mem_union_right _ hc_mono⟩)
 
-private lemma choose_le_pow (n k : ℕ) : n.choose k ≤ n ^ k := by
+lemma Q24 (n k : ℕ) : n.choose k ≤ n ^ k := by
   calc n.choose k
       ≤ k.factorial * n.choose k := Nat.le_mul_of_pos_left _ (Nat.factorial_pos k)
     _ = n.descFactorial k := (Nat.descFactorial_eq_factorial_mul_choose n k).symm
     _ ≤ n ^ k := Nat.descFactorial_le_pow n k
 
-private lemma exp_ineq_nat {k : ℕ} (hk : 9 ≤ k) :
+lemma Q27 {k : ℕ} (hk : 9 ≤ k) :
     2 * (2 ^ (k / 3)).choose k < 2 ^ (k * (k - 1) / 2) := by
   have hexp : 1 + (k / 3) * k < k * (k - 1) / 2 := by
     have h3 : 3 * (k / 3) ≤ k := Nat.mul_div_le k 3
@@ -422,18 +422,18 @@ private lemma exp_ineq_nat {k : ℕ} (hk : 9 ≤ k) :
       nlinarith
     omega
   calc 2 * (2 ^ (k / 3)).choose k
-      ≤ 2 * (2 ^ (k / 3)) ^ k := Nat.mul_le_mul_left 2 (choose_le_pow _ _)
+      ≤ 2 * (2 ^ (k / 3)) ^ k := Nat.mul_le_mul_left 2 (Q24 _ _)
     _ = 2 ^ (1 + (k / 3) * k) := by rw [← pow_mul, pow_add, pow_one]
     _ < 2 ^ (k * (k - 1) / 2) := Nat.pow_lt_pow_right (by norm_num) hexp
 
-private lemma ramsey_gt_of_counterexample {n k : ℕ} (C : SimpleGraph (Fin n))
+lemma Q7 {n k : ℕ} (C : SimpleGraph (Fin n))
     (h₁ : ¬ (completeGraph (Fin k)).IsContained C)
     (h₂ : ¬ (completeGraph (Fin k)).IsContained Cᶜ) :
     n < OMA.S_oeis_a059442.ramsey k k := by
   let S : Set ℕ :=
     {N | ∀ G : SimpleGraph (Fin N), ¬ G.CliqueFree k ∨ ¬ Gᶜ.CliqueFree k}
   have hS : S.Nonempty := by
-    obtain ⟨N, hN⟩ := ramsey_exists_aux (k + k) k k rfl
+    obtain ⟨N, hN⟩ := Q18 (k + k) k k rfl
     refine ⟨N, fun G => ?_⟩
     simpa only [SimpleGraph.not_cliqueFree_iff_top_isContained] using
       hN (Fin N) (by simp) G
@@ -443,11 +443,11 @@ private lemma ramsey_gt_of_counterexample {n k : ℕ} (C : SimpleGraph (Fin n))
   let e : Fin (OMA.S_oeis_a059442.ramsey k k) ↪ Fin n := Fin.castLEEmb hle
   rcases hmem (C.comap e) with hC | hC
   · obtain ⟨f⟩ := (SimpleGraph.not_cliqueFree_iff_top_isContained k).mp hC
-    exact h₁ ⟨copy_comap e f⟩
+    exact h₁ ⟨Q22 e f⟩
   · obtain ⟨f⟩ := (SimpleGraph.not_cliqueFree_iff_top_isContained k).mp hC
-    exact h₂ ⟨copy_comap_compl e f⟩
+    exact h₂ ⟨Q9 e f⟩
 
-private lemma mul_card_le_sum (a : ℕ) (s : Multiset ℕ) :
+lemma Q14 (a : ℕ) (s : Multiset ℕ) :
     (∀ x ∈ s, a ≤ x) → s.card * a ≤ s.sum := by
   induction s using Multiset.induction_on with
   | empty => simp
@@ -459,73 +459,73 @@ private lemma mul_card_le_sum (a : ℕ) (s : Multiset ℕ) :
     rw [Multiset.card_cons, Multiset.sum_cons, Nat.add_mul, Nat.one_mul, add_comm (s.card * a)]
     exact Nat.add_le_add hx hs
 
-private def largeParts {N : ℕ} (p : Nat.Partition N) : Multiset ℕ :=
+def Q2 {N : ℕ} (p : Nat.Partition N) : Multiset ℕ :=
   p.parts.filter (fun x => 512 < x)
 
-private def largeList {N : ℕ} (p : Nat.Partition N) : List ℕ :=
-  (largeParts p).sort (· ≤ ·)
+def Q3 {N : ℕ} (p : Nat.Partition N) : List ℕ :=
+  (Q2 p).sort (· ≤ ·)
 
-private lemma largeList_length (p : Nat.Partition 196602) : (largeList p).length ≤ 512 := by
+lemma Q11 (p : Nat.Partition 196602) : (Q3 p).length ≤ 512 := by
   have hsplit := Multiset.filter_add_not (fun x : ℕ => 512 < x) p.parts
   have hsum := congrArg Multiset.sum hsplit
   rw [Multiset.sum_add, p.parts_sum] at hsum
-  have hlarge : (largeParts p).sum ≤ 196602 := by
-    have h := Nat.le_add_right (largeParts p).sum ((p.parts.filter (fun x : ℕ => ¬ 512 < x)).sum)
+  have hlarge : (Q2 p).sum ≤ 196602 := by
+    have h := Nat.le_add_right (Q2 p).sum ((p.parts.filter (fun x : ℕ => ¬ 512 < x)).sum)
     exact h.trans_eq hsum
-  have hweight := mul_card_le_sum 513 (largeParts p) (by
+  have hweight := Q14 513 (Q2 p) (by
     intro x hx
     exact Nat.succ_le_of_lt (Multiset.mem_filter.mp hx).2)
   have hcard := hweight.trans hlarge
-  rw [largeList, Multiset.length_sort]
+  rw [Q3, Multiset.length_sort]
   omega
 
-private def smallCode (p : Nat.Partition 196602) (i : Fin 512) : Fin 196603 :=
+def Q29 (p : Nat.Partition 196602) (i : Fin 512) : Fin 196603 :=
   ⟨p.parts.count (i.val + 1), by
-    have h := mul_card_le_sum 1 p.parts (fun _ hx => p.parts_pos hx)
+    have h := Q14 1 p.parts (fun _ hx => p.parts_pos hx)
     rw [Nat.mul_one, p.parts_sum] at h
     exact Nat.lt_succ_of_le ((Multiset.count_le_card _ _).trans h)⟩
 
-private def largeCode (p : Nat.Partition 196602) (i : Fin 512) : Option (Fin 196603) :=
-  if h : i.val < (largeList p).length then
-    some ⟨(largeList p)[i.val]'h, by
+def Q8 (p : Nat.Partition 196602) (i : Fin 512) : Option (Fin 196603) :=
+  if h : i.val < (Q3 p).length then
+    some ⟨(Q3 p)[i.val]'h, by
       apply Nat.lt_succ_of_le
       apply p.le_of_mem_parts
       exact (Multiset.mem_filter.mp
         ((Multiset.mem_sort (· ≤ ·)).mp (List.getElem_mem h))).1⟩
   else none
 
-private lemma largeCode_read (p : Nat.Partition 196602) (i : Fin 512) :
-    (largeCode p i).map Fin.val = (largeList p)[i.val]? := by
-  by_cases hi : i.val < (largeList p).length
+lemma Q23 (p : Nat.Partition 196602) (i : Fin 512) :
+    (Q8 p i).map Fin.val = (Q3 p)[i.val]? := by
+  by_cases hi : i.val < (Q3 p).length
   · rw [List.getElem?_eq_getElem hi]
-    simp [largeCode, hi]
+    simp [Q8, hi]
   · rw [List.getElem?_eq_none (Nat.le_of_not_gt hi)]
-    simp [largeCode, hi]
+    simp [Q8, hi]
 
-private def partitionCode (p : Nat.Partition 196602) :
+def Q16 (p : Nat.Partition 196602) :
     (Fin 512 → Fin 196603) × (Fin 512 → Option (Fin 196603)) :=
-  (smallCode p, largeCode p)
+  (Q29 p, Q8 p)
 
-private lemma partitionCode_injective : Function.Injective partitionCode := by
+lemma Q12 : Function.Injective Q16 := by
   intro p q h
-  have hl : largeList p = largeList q := by
+  have hl : Q3 p = Q3 q := by
     apply List.ext_getElem?'
     intro i hi
-    have hb : i < 512 := hi.trans_le (max_le (largeList_length p) (largeList_length q))
+    have hb : i < 512 := hi.trans_le (max_le (Q11 p) (Q11 q))
     let j : Fin 512 := ⟨i, hb⟩
     have he := congrArg (fun f => (f.2 j).map Fin.val) h
-    change (largeCode p j).map Fin.val = (largeCode q j).map Fin.val at he
-    simpa only [largeCode_read] using he
-  have hlarge : largeParts p = largeParts q := by
+    change (Q8 p j).map Fin.val = (Q8 q j).map Fin.val at he
+    simpa only [Q23] using he
+  have hlarge : Q2 p = Q2 q := by
     have he := congrArg (fun l : List ℕ => (l : Multiset ℕ)) hl
-    simpa only [largeList, Multiset.sort_eq] using he
+    simpa only [Q3, Multiset.sort_eq] using he
   apply Nat.Partition.ext
   apply Multiset.ext'
   intro x
   by_cases hgt : 512 < x
-  · calc p.parts.count x = (largeParts p).count x :=
+  · calc p.parts.count x = (Q2 p).count x :=
           (Multiset.count_filter_of_pos hgt).symm
-      _ = (largeParts q).count x := by rw [hlarge]
+      _ = (Q2 q).count x := by rw [hlarge]
       _ = q.parts.count x := Multiset.count_filter_of_pos hgt
   · by_cases hx : x = 0
     · subst x
@@ -540,35 +540,35 @@ private lemma partitionCode_injective : Function.Injective partitionCode := by
         omega
       simpa only [hi] using he
 
-private lemma mul_pow_bound (a b d : ℕ) (ha : a ≤ 2 ^ 18) (hb : b ≤ 2 ^ 18) :
+lemma Q25 (a b d : ℕ) (ha : a ≤ 2 ^ 18) (hb : b ≤ 2 ^ 18) :
     a ^ d * b ^ d ≤ 2 ^ (18 * d + 18 * d) := by
   calc
     _ ≤ (2 ^ 18) ^ d * (2 ^ 18) ^ d :=
       Nat.mul_le_mul (Nat.pow_le_pow_left ha d) (Nat.pow_le_pow_left hb d)
     _ = _ := by rw [← pow_mul, ← pow_add]
 
-private lemma T_le_card (N k : ℕ) :
+lemma Q30 (N k : ℕ) :
     OMA.S_oeis_a059442.T N k ≤ Fintype.card (Nat.Partition N) := by
   unfold OMA.S_oeis_a059442.T
   exact Finset.card_le_univ _
 
-private lemma partition_bound (k : ℕ) : OMA.S_oeis_a059442.T 196602 k ≤ 2 ^ 18432 := by
+lemma Q21 (k : ℕ) : OMA.S_oeis_a059442.T 196602 k ≤ 2 ^ 18432 := by
   classical
-  have hc := Fintype.card_le_of_injective partitionCode partitionCode_injective
+  have hc := Fintype.card_le_of_injective Q16 Q12
   simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin, Fintype.card_option] at hc
   have h₁ : (196603 : ℕ) ≤ 2 ^ 18 := by decide
   have h₂ : (196603 : ℕ) + 1 ≤ 2 ^ 18 := by decide
-  have hd := mul_pow_bound 196603 (196603 + 1) 512 h₁ h₂
+  have hd := Q25 196603 (196603 + 1) 512 h₁ h₂
   have he : (18 : ℕ) * 512 + 18 * 512 = 18432 := by decide
   rw [he] at hd
-  exact (T_le_card 196602 k).trans (hc.trans hd)
+  exact (Q30 196602 k).trans (hc.trans hd)
 
-private lemma partition_bound_of_eq {N k : ℕ} (hN : N = 196602) :
+lemma Q15 {N k : ℕ} (hN : N = 196602) :
     OMA.S_oeis_a059442.T N k ≤ 2 ^ 18432 := by
   subst N
-  exact partition_bound k
+  exact Q21 k
 
-private lemma fence_arithmetic (m t a b c : ℕ)
+lemma Q20 (m t a b c : ℕ)
     (hcoeff : 2 * m - 1 ≤ 2 ^ a) (ht : t ≤ 2 ^ b)
     (hrest : m + 1 ≤ 2 ^ a) (hexp : a + b + 1 ≤ c) :
     (2 * m - 1) * t + m + 1 ≤ 2 ^ c := by
@@ -585,22 +585,22 @@ private lemma fence_arithmetic (m t a b c : ℕ)
     _ = 2 ^ (a + b + 1) := by rw [← two_mul, ← pow_succ']
     _ ≤ 2 ^ c := Nat.pow_le_pow_right htwo hexp
 
-private lemma fence_bound :
+lemma Q28 :
     (2 * 65536 - 1) * OMA.S_oeis_a059442.T (2 * 65536 - 6 + 65536) 65536 + 65536 + 1 ≤
       2 ^ (65536 / 3) := by
   have hN : (2 : ℕ) * 65536 - 6 + 65536 = 196602 := by decide
-  have ht := partition_bound_of_eq (k := 65536) hN
-  exact fence_arithmetic 65536 _ 17 18432 (65536 / 3) (by decide) ht (by decide) (by decide)
+  have ht := Q15 (k := 65536) hN
+  exact Q20 65536 _ 17 18432 (65536 / 3) (by decide) ht (by decide) (by decide)
 
-private lemma diagonal_violation (k : ℕ) (hk : 9 ≤ k) {V : ℕ} (hV : V ≤ 2 ^ (k / 3)) :
+lemma Q17 (k : ℕ) (hk : 9 ≤ k) {V : ℕ} (hV : V ≤ 2 ^ (k / 3)) :
     ¬ OMA.S_oeis_a059442.ramsey k k ≤ V := by
-  obtain ⟨C, h₁, h₂⟩ := exists_ramsey_counterexample (exp_ineq_nat hk)
-  have hgt := ramsey_gt_of_counterexample C h₁ h₂
+  obtain ⟨C, h₁, h₂⟩ := Q5 (Q27 hk)
+  have hgt := Q7 C h₁ h₂
   exact fun h => (not_le_of_gt hgt) (h.trans hV)
 
-end FenceCounterexample
+end N0
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a059442.main) := by
   intro h
-  exact FenceCounterexample.diagonal_violation 65536 (by decide)
-    FenceCounterexample.fence_bound (h 65536 65536 (by decide) le_rfl)
+  exact N0.Q17 65536 (by decide)
+    N0.Q28 (h 65536 65536 (by decide) le_rfl)

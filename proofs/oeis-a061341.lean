@@ -18,7 +18,7 @@ these examples exhaust the possible nonzero final digits.
 namespace OMA.S_oeis_a061341
 
 -- The root and its cube decomposition for each last digit, in order from 1 to 9.
-private def samples : Fin 9 → ℕ × List ℕ :=
+private def a : Fin 9 → ℕ × List ℕ :=
   ![⟨6001, [6,1,0,2,0,1,2,0,0,1]⟩,
     ⟨22, [1,0,4,2]⟩,
     ⟨338904000000000000523, [338904,56484,0,0,0,3,2,1,0,0,6,4,2,0,0,0,0,0,0,523]⟩,
@@ -30,42 +30,22 @@ private def samples : Fin 9 → ℕ × List ℕ :=
     ⟨9414000000003138, [9414,9414,3,2,1,0,0,6,4,2,0,3138]⟩,
     ⟨376560000000001569, [37656,18828,0,3,2,1,0,0,6,4,2,0,0,0,1569]⟩]
 
-private theorem sample (i : Fin 9) : member (samples i).1 ∧ (samples i).1 % 10 = i.val + 1 := by
-  have h : ∀ j : Fin 9, (samples j).1 % 10 = j.val + 1 ∧
-      2 ≤ (samples j).2.length ∧
-      (samples j).2.flatMap (fun r => decimal (r^3)) = decimal ((samples j).1^3) := by
+private theorem b (i : Fin 9) : member (a i).1 ∧ (a i).1 % 10 = i.val + 1 := by
+  have h : ∀ j : Fin 9, (a j).1 % 10 = j.val + 1 ∧
+      2 ≤ (a j).2.length ∧
+      (a j).2.flatMap (fun r => decimal (r^3)) = decimal ((a j).1^3) := by
     decide +kernel
-  obtain ⟨hd, hs⟩ := h i
-  exact ⟨⟨by rw [hd]; omega, (samples i).2, hs⟩, hd⟩
+  obtain ⟨e, f⟩ := h i
+  exact ⟨⟨by rw [e]; omega, (a i).2, f⟩, e⟩
 
 /-- The roots ending in nine and three that refute the two claims. -/
-theorem witnesses : member 376560000000001569 ∧ member 338904000000000000523 :=
-  ⟨(sample 8).1, (sample 2).1⟩
-
-/-- A number of the proposed special form ends in 03, whereas this one ends in 23. -/
-theorem exceptional_three : ¬ ∃ k : ℕ, 2 ≤ k ∧ 338904000000000000523 = 3*10^k+3 := by
-  rintro ⟨k, hk, h⟩
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have := congrArg (fun v : ℕ => v % 100) h
-  norm_num [pow_add, Nat.add_mod, Nat.mul_mod] at this
-
-/-- The possible final digits are exactly the nine nonzero decimal digits. -/
-theorem final_digits (d : ℕ) :
-    (∃ n : ℕ, member n ∧ n % 10 = d) ↔ 1 ≤ d ∧ d ≤ 9 := by
-  constructor
-  · rintro ⟨n, hn, rfl⟩
-    have := hn.1
-    omega
-  · rintro ⟨h₁,h₂⟩
-    let i : Fin 9 := ⟨d - 1, by omega⟩
-    refine ⟨(samples i).1, (sample i).1, ?_⟩
-    rw [(sample i).2]
-    dsimp [i]
-    omega
+theorem c : member 376560000000001569 ∧ member 338904000000000000523 :=
+  ⟨(b 8).1, (b 2).1⟩
 
 end OMA.S_oeis_a061341
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a061341.main) := by
   intro h
-  have h₉ := (h _ OMA.S_oeis_a061341.witnesses.1).1
-  exact (by decide : 376560000000001569 % 10 ∉ ({1,2,3,4,5,6,8} : Finset ℕ)) h₉
+  have g := (h _ OMA.S_oeis_a061341.c.1).1
+  exact (by decide : 376560000000001569 % 10 ∉ ({1,2,3,4,5,6,8} : Finset ℕ)) g
+

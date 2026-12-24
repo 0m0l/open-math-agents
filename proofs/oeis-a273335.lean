@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a273335
 import Mathlib
+-- oeis-a273335: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace CAOEISA273335Aux
 
@@ -328,19 +330,6 @@ lemma a_val_of_eq (n k : â„•) (hn : 1 < n) (hk : (2 ^ (n + 2) * (2 ^ n - 1) : â„
 
 lemma a_val_2 : a 2 = 48 := a_val_of_eq 2 48 (by omega) (by norm_num)
 lemma a_val_3 : a 3 = 224 := a_val_of_eq 3 224 (by omega) (by norm_num)
-lemma a_val_4 : a 4 = 960 := a_val_of_eq 4 960 (by omega) (by norm_num)
-lemma a_val_5 : a 5 = 3968 := a_val_of_eq 5 3968 (by omega) (by norm_num)
-lemma a_val_6 : a 6 = 16128 := a_val_of_eq 6 16128 (by omega) (by norm_num)
-lemma a_val_7 : a 7 = 65024 := a_val_of_eq 7 65024 (by omega) (by norm_num)
-lemma a_val_8 : a 8 = 261120 := a_val_of_eq 8 261120 (by omega) (by norm_num)
-lemma a_val_9 : a 9 = 1046528 := a_val_of_eq 9 1046528 (by omega) (by norm_num)
-lemma a_val_10 : a 10 = 4190208 := a_val_of_eq 10 4190208 (by omega) (by norm_num)
-lemma a_val_11 : a 11 = 16769024 := a_val_of_eq 11 16769024 (by omega) (by norm_num)
-lemma a_val_12 : a 12 = 67092480 := a_val_of_eq 12 67092480 (by omega) (by norm_num)
-lemma a_val_13 : a 13 = 268402688 := a_val_of_eq 13 268402688 (by omega) (by norm_num)
-lemma a_val_14 : a 14 = 1073676288 := a_val_of_eq 14 1073676288 (by omega) (by norm_num)
-lemma a_val_15 : a 15 = 4294836224 := a_val_of_eq 15 4294836224 (by omega) (by norm_num)
-
 /-! ### Generating function -/
 
 open PowerSeries in

@@ -43,23 +43,17 @@ lemma valid_cons {n : ℕ} (x : Fin 2 → Fin 5) (g : Fin (n + 1) → Fin 2 → 
     · simpa using hs i.succ i'.succ (by simp [hii])
   · rintro ⟨hx, h0, hg, hgs⟩
     refine ⟨fun i => ?_, fun i i' hii => ?_⟩
-    · induction i using Fin.cases with
+    · cases i using Fin.cases with
       | zero => simpa using hx
       | succ i => simpa using hg i
-    · induction i using Fin.cases with
+    · cases i using Fin.cases with
       | zero =>
-        induction i' using Fin.cases with
-        | zero => simp at hii
-        | succ j =>
-          have hj : j = 0 := by ext; simp at hii; omega
-          subst hj
-          simpa using h0
+        have hj : i' = 1 := Fin.ext (by simpa using hii)
+        simpa [hj] using h0
       | succ i =>
-        induction i' using Fin.cases with
+        cases i' using Fin.cases with
         | zero => simp at hii
-        | succ j =>
-          simp only [Fin.cons_succ]
-          exact hgs i j (by simp at hii; omega)
+        | succ j => exact hgs i j (by simpa using hii)
 
 lemma a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 2 → Fin 5, W n r := by
   rw [a_eq]
@@ -174,8 +168,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     (1 - 5 * X + 2 * X ^ 2) = 4 * X * (3 - 2 * X) := by
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - 5 * X + 2 * X ^ 2) = A - A * X ^ 1 * C 5 + A * X ^ 2 * C 2 := by
-    rw [show (5 : ℚ⟦X⟧) = C 5 from (map_ofNat C 5).symm,
-      show (2 : ℚ⟦X⟧) = C 2 from (map_ofNat C 2).symm]
+    simp only [map_ofNat]
     ring
   have e2 : (4 : ℚ⟦X⟧) * X * (3 - 2 * X) = X ^ 1 * C 12 - X ^ 2 * C 8 := by
     simp only [map_ofNat]
@@ -188,17 +181,14 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
   · simp [a_one]
   · simp [a_one, a_two]
     norm_num
-  · have h := a_rec n
-    simp only [show n + 3 - 1 = n + 2 by omega, show n + 3 - 2 = n + 1 by omega]
+  · simp only [show n + 3 - 1 = n + 2 by omega, show n + 3 - 2 = n + 1 by omega]
     simp only [show ¬ (n + 3 = 0) by omega, show ¬ (n + 2 = 0) by omega,
       show ¬ (n + 1 = 0) by omega, if_false, show 1 ≤ n + 3 by omega,
       show 2 ≤ n + 3 by omega, if_true, show ¬ (n + 3 = 1) by omega,
       show ¬ (n + 3 = 2) by omega]
-    have hq : (a (n + 3) : ℚ) = 5 * a (n + 2) - 2 * a (n + 1) := by
-      have : (a (n + 3) : ℚ) + 2 * a (n + 1) = 5 * a (n + 2) := by exact_mod_cast h
-      linarith
-    rw [hq]
-    ring
+    have hq : (a (n + 3) : ℚ) + 2 * a (n + 1) = 5 * a (n + 2) := by
+      exact_mod_cast a_rec n
+    linear_combination hq
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
@@ -219,12 +209,9 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
     have e5 : (5 - Real.sqrt 17) ^ n = 2 ^ n * q ^ n := by rw [hq, ← mul_pow]; ring
     have e6 : (5 + Real.sqrt 17) ^ n = 2 ^ n * p ^ n := by rw [hp, ← mul_pow]; ring
     rw [e5, e6, hG]
-    simp only
-    have : (2 : ℝ) ^ ((1 : ℤ) - n) * (2 ^ n * q ^ n * (-1 + Real.sqrt 17) +
-        (1 + Real.sqrt 17) * (2 ^ n * p ^ n)) =
-        ((2 : ℝ) ^ ((1 : ℤ) - n) * 2 ^ n) * (q ^ n * (-1 + Real.sqrt 17) +
-          (1 + Real.sqrt 17) * p ^ n) := by ring
-    rw [this, h2]
+    congr 1
+    linear_combination (q ^ n * (-1 + Real.sqrt 17) + (1 + Real.sqrt 17) * p ^ n) * h2
+
   have hp2 : p ^ 2 = 5 * p - 2 := by rw [hp]; nlinarith [s17]
   have hq2 : q ^ 2 = 5 * q - 2 := by rw [hq]; nlinarith [s17]
   have G1 : G 1 = 12 := by
@@ -238,14 +225,13 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
   have Grec : ∀ n, G (n + 3) = 5 * G (n + 2) - 2 * G (n + 1) := by
     intro n
     simp only [hG]
-    have r1 : p ^ (n + 3) = 5 * p ^ (n + 2) - 2 * p ^ (n + 1) := by
-      calc p ^ (n + 3) = p ^ (n + 1) * p ^ 2 := by ring
-        _ = _ := by rw [hp2]; ring
-    have r2 : q ^ (n + 3) = 5 * q ^ (n + 2) - 2 * q ^ (n + 1) := by
-      calc q ^ (n + 3) = q ^ (n + 1) * q ^ 2 := by ring
-        _ = _ := by rw [hq2]; ring
-    rw [r1, r2]
+    have step (v : ℝ) (hv : v ^ 2 = 5 * v - 2) :
+        v ^ (n + 3) = 5 * v ^ (n + 2) - 2 * v ^ (n + 1) := by
+      rw [show n + 3 = (n + 1) + 2 from rfl, pow_add v (n + 1) 2, pow_succ v (n + 1), hv]
+      ring
+    rw [step p hp2, step q hq2]
     ring
+
   have key : ∀ n, (a (n + 1) : ℝ) = G (n + 1) ∧ (a (n + 2) : ℝ) = G (n + 2) := by
     intro n
     induction n with

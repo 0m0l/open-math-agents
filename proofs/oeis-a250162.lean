@@ -208,27 +208,37 @@ private lemma signedSumZero_iff_counts {n : ℕ} (x : Fin (n + 1) → Fin 4) :
   · rintro ⟨hpar, hnotB1, hnotB23⟩
     by_cases hp1 : c₁ % 2 = 0
     · by_cases hp2 : c₂ % 2 = 0
-      · exact ⟨0, 0, 0, by omega, by omega, by omega, by omega, by omega, by omega,
-          by omega, by omega, by omega, by omega⟩
+      · refine ⟨0, 0, 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          <;> omega
       · by_cases hc1 : 2 ≤ c₁
-        · exact ⟨-2, 1, 0, by omega, by omega, by omega, by omega, by omega, by omega,
-            by omega, by omega, by omega, by omega⟩
+        · refine ⟨-2, 1, 0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          <;> omega
         · have hc1_0 : c₁ = 0 := by omega
           have hc3_ge2 : 2 ≤ c₃ := by omega
           have hc2_ge3 : 3 ≤ c₂ := by omega
-          exact ⟨0, -3, 2, by omega, by omega, by omega, by omega, by omega, by omega,
-            by omega, by omega, by omega, by omega⟩
+          refine ⟨0, -3, 2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          <;> omega
     · by_cases hp2 : c₂ % 2 = 0
       · by_cases hc1 : 3 ≤ c₁
-        · exact ⟨-3, 0, 1, by omega, by omega, by omega, by omega, by omega, by omega,
-            by omega, by omega, by omega, by omega⟩
+        · refine ⟨-3, 0, 1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          <;> omega
         · have hc1_1 : c₁ = 1 := by omega
           have hc3_ge1 : 1 ≤ c₃ := by omega
           have hc2_ge2 : 2 ≤ c₂ := by omega
-          exact ⟨1, -2, 1, by omega, by omega, by omega, by omega, by omega, by omega,
-            by omega, by omega, by omega, by omega⟩
-      · exact ⟨1, 1, -1, by omega, by omega, by omega, by omega, by omega, by omega,
-          by omega, by omega, by omega, by omega⟩
+          refine ⟨1, -2, 1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          <;> omega
+      · refine ⟨1, 1, -1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          <;> omega
+
+
+private lemma disjoint_absDiff {n : ℕ} (x : Fin (n + 1) → Fin 4) {a b : ℕ} (hab : a ≠ b) :
+    Disjoint (Finset.univ.filter fun i : Fin n => absDiff x i = a)
+      (Finset.univ.filter fun i : Fin n => absDiff x i = b) := by
+  rw [Finset.disjoint_left]
+  intro i h1 h2
+  have := (Finset.mem_filter.mp h1).2
+  have := (Finset.mem_filter.mp h2).2
+  omega
 
 private lemma sum_adj_diff {n : ℕ} (x : Fin (n + 1) → Fin 4) :
     ∑ i : Fin n, (((x i.succ).val : ℤ) - (x i.castSucc).val) =
@@ -278,14 +288,7 @@ private lemma parity_iff_endpoints {n : ℕ} (x : Fin (n + 1) → Fin 4) :
         ∑ i : Fin n, (if absDiff x i = 1 ∨ absDiff x i = 3 then (1 : ℤ) else 0) =
           ((stepCount x 1 + stepCount x 3 : ℕ) : ℤ) := by
       unfold stepCount
-      have hdisj : Disjoint
-          (Finset.univ.filter fun i : Fin n => absDiff x i = 1)
-          (Finset.univ.filter fun i : Fin n => absDiff x i = 3) := by
-        rw [Finset.disjoint_left]
-        intro i hi1 hi3
-        have h1 := (Finset.mem_filter.mp hi1).2
-        have h3 := (Finset.mem_filter.mp hi3).2
-        omega
+      have hdisj : Disjoint _ _ := disjoint_absDiff x (a := 1) (b := 3) (by decide)
       have hunion :
           (Finset.univ.filter fun i : Fin n => absDiff x i = 1 ∨ absDiff x i = 3) =
           (Finset.univ.filter fun i : Fin n => absDiff x i = 1) ∪
@@ -524,14 +527,7 @@ private lemma bad23_structure {n : ℕ} {x : Fin (n + 1) → Fin 4} (hx : x ∈ 
         (Finset.univ.filter fun i : Fin n => absDiff x i = 1) ∪
         (Finset.univ.filter fun i : Fin n => absDiff x i = 2) := by
       ext i; simp
-    have hdisj : Disjoint
-        (Finset.univ.filter fun i : Fin n => absDiff x i = 1)
-        (Finset.univ.filter fun i : Fin n => absDiff x i = 2) := by
-      rw [Finset.disjoint_left]
-      intro i h1 h2
-      have := (Finset.mem_filter.mp h1).2
-      have := (Finset.mem_filter.mp h2).2
-      omega
+    have hdisj : Disjoint _ _ := disjoint_absDiff x (a := 1) (b := 2) (by decide)
     rw [hunion, Finset.card_union_of_disjoint hdisj]
     exact h12
   obtain ⟨i₀, hi₀_eq⟩ := Finset.card_eq_one.mp h12_card
@@ -561,15 +557,6 @@ private lemma bad23_structure {n : ℕ} {x : Fin (n + 1) → Fin 4} (hx : x ∈ 
     have hb := (x i.succ).isLt
     apply Fin.ext
     omega
-  have hstep12_back : ∀ i : Fin n, i ≠ i₀ →
-      ((x i.succ).val = 1 ∨ (x i.succ).val = 2) → x i.castSucc = x i.succ := by
-    intro i hne h12v
-    have ho := hother i hne
-    unfold absDiff at ho
-    have ha := (x i.castSucc).isLt
-    have hb := (x i.succ).isLt
-    apply Fin.ext
-    omega
   have hcross : ((x i₀.castSucc).val = 0 ∨ (x i₀.castSucc).val = 3) →
       (x i₀.succ).val = 1 ∨ (x i₀.succ).val = 2 := by
     intro h03
@@ -582,43 +569,43 @@ private lemma bad23_structure {n : ℕ} {x : Fin (n + 1) → Fin 4} (hx : x ∈ 
       Finset.card_pos.mp (by unfold stepCount at h3ge; omega)
     obtain ⟨i₃, hi₃⟩ := hne
     exact ⟨i₃, (Finset.mem_filter.mp hi₃).2⟩
-  refine ⟨i₀, hi₀_iff, ?_, ?_⟩
-  · intro h0_03
-    have hpref : ∀ j : Fin (n + 1), j.val ≤ i₀.val → (x j).val = 0 ∨ (x j).val = 3 := by
-      intro j hj
-      obtain ⟨k, hk⟩ := j
-      dsimp at hj
-      induction k with
-      | zero => exact h0_03
-      | succ k ih =>
-        have hk' : k < n := by omega
+  have hiter : ∀ (P : Fin (n + 1) → Prop), P 0 →
+      (∀ i : Fin n, i ≠ i₀ → P i.castSucc → P i.succ) → ∀ j : Fin (n + 1), j.val ≤ i₀.val → P j := by
+    intro P h0 hstep j hj
+    obtain ⟨k, hk⟩ := j
+    dsimp at hj
+    induction k with
+    | zero => exact h0
+    | succ k ih =>
+      have hk' : k < n := by omega
+      have hne : (⟨k, hk'⟩ : Fin n) ≠ i₀ := by intro h; have := congrArg Fin.val h; dsimp at this; omega
+      exact hstep ⟨k, hk'⟩ hne (ih (by omega) (by omega))
+  have hiterS : ∀ (P : Fin (n + 1) → Prop), P i₀.succ →
+      (∀ i : Fin n, i ≠ i₀ → P i.castSucc → P i.succ) → ∀ j : Fin (n + 1), i₀.val < j.val → P j := by
+    intro P hbase hstep j hj
+    obtain ⟨k, hk⟩ := j
+    dsimp at hj
+    induction k with
+    | zero => omega
+    | succ k ih =>
+      by_cases hkeq : k = i₀.val
+      · rw [show (⟨k + 1, hk⟩ : Fin (n + 1)) = i₀.succ from Fin.ext (by simp [hkeq])]
+        exact hbase
+      · have hk' : k < n := by omega
         have hprev := ih (by omega) (by omega)
         have hne : (⟨k, hk'⟩ : Fin n) ≠ i₀ := by intro h; have := congrArg Fin.val h; dsimp at this; omega
-        exact (hstep03 ⟨k, hk'⟩ hne).mp hprev
+        have heq1 : (⟨k, hk'⟩ : Fin n).succ = ⟨k + 1, hk⟩ := rfl
+        have heq2 : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
+        rw [← heq1]
+        exact hstep ⟨k, hk'⟩ hne (heq2.symm ▸ hprev)
+  refine ⟨i₀, hi₀_iff, ?_, ?_⟩
+  · intro h0_03
+    have hpref : ∀ j : Fin (n + 1), j.val ≤ i₀.val → (x j).val = 0 ∨ (x j).val = 3 :=
+      fun j hj => hiter (fun j => (x j).val = 0 ∨ (x j).val = 3) h0_03 (fun i hne h => (hstep03 i hne).mp h) j hj
     have hsucc_12 : (x i₀.succ).val = 1 ∨ (x i₀.succ).val = 2 :=
       hcross (hpref i₀.castSucc le_rfl)
-    have hsuff_eq : ∀ j : Fin (n + 1), i₀.val < j.val → x j = x i₀.succ := by
-      intro j hj
-      obtain ⟨k, hk⟩ := j
-      dsimp at hj
-      induction k with
-      | zero => omega
-      | succ k ih =>
-        by_cases hkeq : k = i₀.val
-        · have heq : (⟨k + 1, hk⟩ : Fin (n + 1)) = i₀.succ := by ext; simp [hkeq]
-          rw [heq]
-        · have hk' : k < n := by omega
-          have hprev := ih (by omega) (by omega)
-          have hne : (⟨k, hk'⟩ : Fin n) ≠ i₀ := by intro h; have := congrArg Fin.val h; dsimp at this; omega
-          have h12prev : (x (⟨k, hk'⟩ : Fin n).castSucc).val = 1 ∨
-              (x (⟨k, hk'⟩ : Fin n).castSucc).val = 2 := by
-            have heq : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
-            rw [heq, hprev]
-            exact hsucc_12
-          have hstep := hstep12 ⟨k, hk'⟩ hne h12prev
-          have heq1 : (⟨k, hk'⟩ : Fin n).succ = ⟨k + 1, hk⟩ := rfl
-          have heq2 : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
-          rw [← heq1, hstep, heq2, hprev]
+    have hsuff_eq : ∀ j : Fin (n + 1), i₀.val < j.val → x j = x i₀.succ :=
+      fun j hj => hiterS (fun j => x j = x i₀.succ) rfl (fun i hne h => by rw [hstep12 i hne (by rw [h]; exact hsucc_12), h]) j hj
     have hlast_eq : x (Fin.last n) = x i₀.succ := hsuff_eq (Fin.last n) i₀.isLt
     have hval_succ : (x i₀.succ).val = if (x 0).val = 3 then 1 else 2 := by
       rw [hlast_eq] at hpar
@@ -640,49 +627,14 @@ private lemma bad23_structure {n : ℕ} {x : Fin (n + 1) → Fin 4} (hx : x ∈ 
     rw [h1, h2] at hi₃
     simp at hi₃
   · intro h0_12
-    have hpref_eq : ∀ j : Fin (n + 1), j.val ≤ i₀.val → x j = x 0 := by
-      intro j hj
-      obtain ⟨k, hk⟩ := j
-      dsimp at hj
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-        have hk' : k < n := by omega
-        have hprev := ih (by omega) (by omega)
-        have hne : (⟨k, hk'⟩ : Fin n) ≠ i₀ := by intro h; have := congrArg Fin.val h; dsimp at this; omega
-        have h12prev : (x (⟨k, hk'⟩ : Fin n).castSucc).val = 1 ∨
-            (x (⟨k, hk'⟩ : Fin n).castSucc).val = 2 := by
-          have heq : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
-          rw [heq, hprev]; exact h0_12
-        have hstep := hstep12 ⟨k, hk'⟩ hne h12prev
-        have heq1 : (⟨k, hk'⟩ : Fin n).succ = ⟨k + 1, hk⟩ := rfl
-        have heq2 : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
-        rw [← heq1, hstep, heq2, hprev]
+    have hpref_eq : ∀ j : Fin (n + 1), j.val ≤ i₀.val → x j = x 0 :=
+      fun j hj => hiter (fun j => x j = x 0) rfl (fun i hne h => by rw [hstep12 i hne (by rw [h]; exact h0_12), h]) j hj
     have hsucc_03 : (x i₀.succ).val = 0 ∨ (x i₀.succ).val = 3 := by
       by_contra hnot
       have hsucc_12 : (x i₀.succ).val = 1 ∨ (x i₀.succ).val = 2 := by
         have := (x i₀.succ).isLt; omega
-      have hsuff_eq : ∀ j : Fin (n + 1), i₀.val < j.val → x j = x i₀.succ := by
-        intro j hj
-        obtain ⟨k, hk⟩ := j
-        dsimp at hj
-        induction k with
-        | zero => omega
-        | succ k ih =>
-          by_cases hkeq : k = i₀.val
-          · have heq : (⟨k + 1, hk⟩ : Fin (n + 1)) = i₀.succ := by ext; simp [hkeq]
-            rw [heq]
-          · have hk' : k < n := by omega
-            have hprev := ih (by omega) (by omega)
-            have hne : (⟨k, hk'⟩ : Fin n) ≠ i₀ := by intro h; have := congrArg Fin.val h; dsimp at this; omega
-            have h12prev : (x (⟨k, hk'⟩ : Fin n).castSucc).val = 1 ∨
-                (x (⟨k, hk'⟩ : Fin n).castSucc).val = 2 := by
-              have heq : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
-              rw [heq, hprev]; exact hsucc_12
-            have hstep := hstep12 ⟨k, hk'⟩ hne h12prev
-            have heq1 : (⟨k, hk'⟩ : Fin n).succ = ⟨k + 1, hk⟩ := rfl
-            have heq2 : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
-            rw [← heq1, hstep, heq2, hprev]
+      have hsuff_eq : ∀ j : Fin (n + 1), i₀.val < j.val → x j = x i₀.succ :=
+        fun j hj => hiterS (fun j => x j = x i₀.succ) rfl (fun i hne h => by rw [hstep12 i hne (by rw [h]; exact hsucc_12), h]) j hj
       obtain ⟨i₃, hi₃⟩ := hex3
       have hne : i₃ ≠ i₀ := by
         intro h; rw [h] at hi₃; have := (hi₀_iff i₀).mpr rfl; omega
@@ -695,23 +647,8 @@ private lemma bad23_structure {n : ℕ} {x : Fin (n + 1) → Fin 4} (hx : x ∈ 
         have h1 := hsuff_eq i₃.castSucc hgt
         have h2 := hsuff_eq i₃.succ (by simp; omega)
         unfold absDiff at hi₃; rw [h1, h2] at hi₃; simp at hi₃
-    have hsuff_03 : ∀ j : Fin (n + 1), i₀.val < j.val → (x j).val = 0 ∨ (x j).val = 3 := by
-      intro j hj
-      obtain ⟨k, hk⟩ := j
-      dsimp at hj
-      induction k with
-      | zero => omega
-      | succ k ih =>
-        by_cases hkeq : k = i₀.val
-        · have heq : (⟨k + 1, hk⟩ : Fin (n + 1)) = i₀.succ := by ext; simp [hkeq]
-          rw [heq]; exact hsucc_03
-        · have hk' : k < n := by omega
-          have hprev := ih (by omega) (by omega)
-          have hne : (⟨k, hk'⟩ : Fin n) ≠ i₀ := by intro h; have := congrArg Fin.val h; dsimp at this; omega
-          have heq1 : (⟨k, hk'⟩ : Fin n).succ = ⟨k + 1, hk⟩ := rfl
-          have heq2 : (⟨k, hk'⟩ : Fin n).castSucc = ⟨k, by omega⟩ := rfl
-          rw [← heq1]
-          exact (hstep03 ⟨k, hk'⟩ hne).mp (heq2.symm ▸ hprev)
+    have hsuff_03 : ∀ j : Fin (n + 1), i₀.val < j.val → (x j).val = 0 ∨ (x j).val = 3 :=
+      fun j hj => hiterS (fun j => (x j).val = 0 ∨ (x j).val = 3) hsucc_03 (fun i hne h => (hstep03 i hne).mp h) j hj
     exact hsuff_03 (Fin.last n) i₀.isLt
 
 private lemma card_bad23L_eq_bad23R (n : ℕ) : (bad23L n).card = (bad23R n).card := by
@@ -884,11 +821,7 @@ private lemma card_bad23L (n : ℕ) : (bad23L n).card = 2 ^ (n + 1) - 2 * n - 2 
         have hnot : ¬ (n ≤ i₀.val) := not_le.mpr i₀.isLt
         simp [build, hnot]
       have h12_eq : stepCount (build ⟨i₀, f⟩) 1 + stepCount (build ⟨i₀, f⟩) 2 = 1 := by
-        have hdisj : Disjoint
-            (Finset.univ.filter fun i : Fin n => absDiff (build ⟨i₀, f⟩) i = 1)
-            (Finset.univ.filter fun i : Fin n => absDiff (build ⟨i₀, f⟩) i = 2) := by
-          rw [Finset.disjoint_left]; intro i h1 h2
-          have := (Finset.mem_filter.mp h1).2; have := (Finset.mem_filter.mp h2).2; omega
+        have hdisj : Disjoint _ _ := disjoint_absDiff (build ⟨i₀, f⟩) (a := 1) (b := 2) (by decide)
         unfold stepCount
         rw [← Finset.card_union_of_disjoint hdisj]
         have hunion :

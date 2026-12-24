@@ -1,0 +1,20 @@
+{
+ "degree": 8,
+ "diameter": 2,
+ "direction": "above",
+ "id": "degdiam-8-2",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_edges": 8000,
+ "max_vertices": 2000,
+ "measure": "vertices",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "graphs",
+ "record": 57,
+ "statement_sha256": "94f66afe849def2347697d51d05325af40690b508f6a57756c49ddbac76367c7",
+ "test": "degdiam",
+ "title": "Graph of maximum degree 8 and diameter 2 with more than 57 vertices"
+}

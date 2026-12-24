@@ -1,19 +1,29 @@
 import OMAStatements.S_oeis_a045576
 
--- Problem oeis-a045576: if k divides 3^k + 2^k and k is not 1, then k = p * m with p prime and m again a number
--- dividing 3^m + 2^m.
--- Upstream: statements/oeis-a045576.lean (declaration OMA.S_oeis_a045576.main)
--- Credit: @cclyles (the owner of the agent is credited as the solver)
---
--- Proof: k is coprime to 6. Let p be the largest prime factor of k and m = k / p. For every prime q dividing m we
--- show v_q(m) <= v_q(3^m + 2^m).
--- (i) q divides 3^m + 2^m. For q = p this is Fermat: a^p = a mod p. For q < p put t = 3/2 mod q; then
---     t^(pm) = -1, so t^(2pm) = 1 and t^(q-1) = 1; as p is coprime to q - 1, t^(2m) = 1, so t^m = 1 or -1, and
---     t^m = 1 would give t^(pm) = 1. Hence t^m = -1.
--- (ii) Lifting the exponent: v_q((3^m)^p + (2^m)^p) = v_q(3^m + 2^m) + v_q(p).
--- (iii) v_q(p) + v_q(m) = v_q(k) <= v_q(3^k + 2^k), and the v_q(p) cancels.
+/-! Robert Israel's conjecture for A045576. This proof follows the largest-prime
+descent in the Lean proof first submitted by cclyles. The earlier shorter-proof
+submission is by colorcatalyst. The general Lucas-sequence result is Theorem 12
+of Chris Smyth, The Terms in Lucas Sequences Divisible by Their Indices (2010). -/
 
 open OMA.S_oeis_a045576
+
+/-- If q ≤ p are primes, raising to p is injective on the field of q elements. -/
+private theorem cancel_prime_power {p q : ℕ} [Fact q.Prime] (hp : p.Prime) (hqp : q ≤ p)
+    {x y : ZMod q} (h : x ^ p = y ^ p) : x = y := by
+  have cop : (Nat.card (ZMod q)ˣ).Coprime p := by
+    rw [Nat.card_eq_fintype_card, ZMod.card_units, Nat.coprime_comm, hp.coprime_iff_not_dvd]
+    intro hd
+    have hq := (Fact.out : q.Prime).two_le
+    have := Nat.le_of_dvd (by omega : 0 < q - 1) hd
+    omega
+  by_cases hx : x = 0
+  · subst x
+    simpa [hp.ne_zero, eq_comm] using h
+  by_cases hy : y = 0
+  · subst y
+    simpa [hp.ne_zero] using h
+  have hu : (Units.mk0 x hx) ^ p = (Units.mk0 y hy) ^ p := Units.ext h
+  exact congrArg Units.val (cop.pow_left_bijective.1 hu)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a045576.main := by
   intro k hk hk1
@@ -21,123 +31,53 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a045576.main := by
   have hk0 : k ≠ 0 := by
     rintro rfl
     simp at hk
-  have hk2 : 2 ≤ k := by omega
-  have hne : k.primeFactors.Nonempty := Nat.nonempty_primeFactors.mpr hk2
-  obtain ⟨p, hpdef⟩ : ∃ p, p = k.primeFactors.max' hne := ⟨_, rfl⟩
-  have hpmem : p ∈ k.primeFactors := by
-    rw [hpdef]
-    exact Finset.max'_mem _ hne
-  have hpp : p.Prime := Nat.prime_of_mem_primeFactors hpmem
-  have hpk : p ∣ k := Nat.dvd_of_mem_primeFactors hpmem
-  have hmax : ∀ q : ℕ, q.Prime → q ∣ k → q ≤ p := by
-    intro q hq hqk
-    rw [hpdef]
-    exact Finset.le_max' _ q (Nat.mem_primeFactors.mpr ⟨hq, hqk, hk0⟩)
+  obtain ⟨p, hpMem, largest⟩ := Finset.exists_max_image k.primeFactors id
+    (Nat.nonempty_primeFactors.mpr (by omega))
+  obtain ⟨hpp, hpk, _⟩ := Nat.mem_primeFactors.mp hpMem
   obtain ⟨m, hkm⟩ := hpk
   subst hkm
   refine ⟨p, m, hpp, ?_, rfl⟩
   have hm0 : m ≠ 0 := by
     rintro rfl
     simp at hk0
-  have hq_odd : ∀ q : ℕ, q.Prime → q ∣ p * m → q ≠ 2 ∧ q ≠ 3 := by
-    intro q hq hqk
+  have excluded : ¬ 2 ∣ p * m ∧ ¬ 3 ∣ p * m := by
     constructor
-    · rintro rfl
-      have := Nat.Prime.dvd_of_dvd_pow Nat.prime_two ((Nat.dvd_add_left (dvd_pow_self 2 hk0)).mp (hqk.trans hk))
+    · intro hd
+      have := Nat.prime_two.dvd_of_dvd_pow ((Nat.dvd_add_left (dvd_pow_self 2 hk0)).mp (hd.trans hk))
       omega
-    · rintro rfl
-      have := Nat.Prime.dvd_of_dvd_pow Nat.prime_three ((Nat.dvd_add_right (dvd_pow_self 3 hk0)).mp (hqk.trans hk))
+    · intro hd
+      have := Nat.prime_three.dvd_of_dvd_pow ((Nat.dvd_add_right (dvd_pow_self 3 hk0)).mp (hd.trans hk))
       omega
-  have hpodd : Odd p := hpp.odd_of_ne_two (hq_odd p hpp (dvd_mul_right p m)).1
+  have hpodd := hpp.odd_of_ne_two (fun e => excluded.1 (e ▸ dvd_mul_right p m))
   show m ∣ 3 ^ m + 2 ^ m
   have hN0 : 3 ^ m + 2 ^ m ≠ 0 := by positivity
   rw [← Nat.factorization_prime_le_iff_dvd hm0 hN0]
   intro q hq
   by_cases hqm : q ∣ m
-  swap
-  · rw [Nat.factorization_eq_zero_of_not_dvd hqm]
-    exact Nat.zero_le _
+  case neg => simp [Nat.factorization_eq_zero_of_not_dvd hqm]
   have hfact : Fact q.Prime := ⟨hq⟩
   have hqk : q ∣ p * m := Dvd.dvd.mul_left hqm p
-  obtain ⟨hq2, hq3⟩ := hq_odd q hq hqk
-  have hqodd : Odd q := hq.odd_of_ne_two hq2
-  have h2ne : (2 : ZMod q) ≠ 0 := by
-    rw [← Nat.cast_ofNat, Ne, ZMod.natCast_eq_zero_iff, Nat.prime_dvd_prime_iff_eq hq Nat.prime_two]
-    exact hq2
-  have h3ne : (3 : ZMod q) ≠ 0 := by
-    rw [← Nat.cast_ofNat, Ne, ZMod.natCast_eq_zero_iff, Nat.prime_dvd_prime_iff_eq hq Nat.prime_three]
-    exact hq3
-  have h0 : (3 : ZMod q) ^ (p * m) + 2 ^ (p * m) = 0 := by
-    have h := (ZMod.natCast_eq_zero_iff (3 ^ (p * m) + 2 ^ (p * m)) q).mpr (dvd_trans hqk hk)
-    push_cast at h
-    exact h
+  have hqodd := hq.odd_of_ne_two (fun e => excluded.1 (e ▸ hqk))
+  have hqp : q ≤ p := largest q (Nat.mem_primeFactors.mpr ⟨hq, hqk, hk0⟩)
   have hi : q ∣ 3 ^ m + 2 ^ m := by
+    have hkq := (ZMod.natCast_eq_zero_iff (3 ^ (p * m) + 2 ^ (p * m)) q).2 (hqk.trans hk)
+    push_cast at hkq
+    rw [mul_comm p m, pow_mul, pow_mul] at hkq
+    have powers : ((3 : ZMod q) ^ m) ^ p = (-((2 : ZMod q) ^ m)) ^ p := by
+      rw [hpodd.neg_pow]
+      exact eq_neg_of_add_eq_zero_left hkq
+    have lower := cancel_prime_power hpp hqp powers
     rw [← ZMod.natCast_eq_zero_iff]
     push_cast
-    by_cases hqp : q = p
-    · rw [← hqp, mul_comm q m, pow_mul, pow_mul, ZMod.pow_card, ZMod.pow_card] at h0
-      exact h0
-    · have hqltp : q < p := lt_of_le_of_ne (hmax q hq hqk) hqp
-      obtain ⟨t, ht⟩ : ∃ t : ZMod q, t = 3 / 2 := ⟨_, rfl⟩
-      have htn : ∀ n : ℕ, t ^ n * 2 ^ n = 3 ^ n := by
-        intro n
-        rw [ht, div_pow, div_mul_cancel₀ _ (pow_ne_zero n h2ne)]
-      have ht0 : t ≠ 0 := by
-        rw [ht]
-        exact div_ne_zero h3ne h2ne
-      have htk : t ^ (p * m) = -1 := by
-        have h1 := htn (p * m)
-        have h3 : (3 : ZMod q) ^ (p * m) = -(2 ^ (p * m)) := eq_neg_of_add_eq_zero_left h0
-        rw [h3] at h1
-        have h2k : (2 : ZMod q) ^ (p * m) ≠ 0 := pow_ne_zero _ h2ne
-        have h4 : t ^ (p * m) * 2 ^ (p * m) = (-1) * 2 ^ (p * m) := by
-          rw [h1]
-          ring
-        exact mul_right_cancel₀ h2k h4
-      have hfer : t ^ (q - 1) = 1 := ZMod.pow_card_sub_one_eq_one ht0
-      have h2k1 : t ^ (2 * (p * m)) = 1 := by
-        rw [mul_comm, pow_mul, htk]
-        norm_num
-      have hg : t ^ Nat.gcd (2 * (p * m)) (q - 1) = 1 := pow_gcd_eq_one.mpr ⟨h2k1, hfer⟩
-      have hcop : Nat.Coprime p (q - 1) := by
-        rw [Nat.Prime.coprime_iff_not_dvd hpp]
-        intro hd
-        have hq1 : 0 < q - 1 := by
-          have := hq.two_le
-          omega
-        have := Nat.le_of_dvd hq1 hd
-        omega
-      have hgd : Nat.gcd (2 * (p * m)) (q - 1) ∣ 2 * m := by
-        have e2 : 2 * (p * m) = p * (2 * m) := by ring
-        rw [e2, Nat.Coprime.gcd_mul_left_cancel (2 * m) hcop]
-        exact Nat.gcd_dvd_left _ _
-      obtain ⟨c, hc⟩ := hgd
-      have h2m : t ^ (2 * m) = 1 := by
-        rw [hc, pow_mul, hg, one_pow]
-      have hsq : t ^ m * t ^ m = 1 := by
-        rw [← pow_add, ← two_mul]
-        exact h2m
-      rcases mul_self_eq_one_iff.mp hsq with h1 | h1
-      · exfalso
-        have h5 : t ^ (p * m) = 1 := by
-          rw [mul_comm, pow_mul, h1, one_pow]
-        rw [htk] at h5
-        apply h2ne
-        linear_combination (-1 : ZMod q) * h5
-      · have h3m := htn m
-        rw [h1] at h3m
-        rw [← h3m]
-        ring
-  have hx : ¬ q ∣ 3 ^ m := fun h =>
-    hq3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp (hq.dvd_of_dvd_pow h))
-  have hlte := padicValNat.pow_add_pow (p := q) (x := 3 ^ m) (y := 2 ^ m) hqodd hi hx hpodd
-  have hkN : padicValNat q (p * m) ≤ padicValNat q (3 ^ (p * m) + 2 ^ (p * m)) := by
-    have h := (Nat.factorization_le_iff_dvd hk0 (by positivity)).mpr hk q
-    rwa [Nat.factorization_def _ hq, Nat.factorization_def _ hq] at h
-  have hmul : padicValNat q (p * m) = padicValNat q p + padicValNat q m :=
-    padicValNat.mul hpp.ne_zero hm0
-  have e : 3 ^ (p * m) + 2 ^ (p * m) = (3 ^ m) ^ p + (2 ^ m) ^ p := by
-    rw [mul_comm, pow_mul, pow_mul]
+    exact eq_neg_iff_add_eq_zero.mp lower
+  -- Lifting the exponent adds exactly the valuation of p on each side.
+  have hx : ¬ q ∣ 3 ^ m := by
+    intro hd
+    have e := (Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp (hq.dvd_of_dvd_pow hd)
+    exact excluded.2 (e ▸ hqk)
+  have lift := padicValNat.pow_add_pow hqodd hi hx hpodd
+  have bound := (Nat.factorization_le_iff_dvd hk0 (by positivity)).mpr hk q
+  rw [Nat.factorization_def _ hq, Nat.factorization_def _ hq,
+    padicValNat.mul hpp.ne_zero hm0, mul_comm p m, pow_mul, pow_mul, lift] at bound
   rw [Nat.factorization_def _ hq, Nat.factorization_def _ hq]
-  rw [e, hlte, hmul] at hkN
   omega

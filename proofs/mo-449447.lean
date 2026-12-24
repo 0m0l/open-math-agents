@@ -27,31 +27,20 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_449447.main) := by
     have hz := bound z (by nlinarith [sq_nonneg w])
     have hw := bound w (by nlinarith [sq_nonneg z])
     have h0 : |x 0| ≤ s + s^3 := by
-      calc
-        |x 0| = |w + z^3| := by dsimp [w]; ring_nf
-        _ ≤ |w| + |z^3| := abs_add_le _ _
-        _ ≤ s + s^3 := by rw [abs_pow]; gcongr
+      rw [show x 0 = w + z^3 by simp [w]]
+      exact (abs_add_le _ _).trans (by rw [abs_pow]; gcongr)
     have h1 : |x 1| ≤ s + (s+s^3) := by
-      calc
-        |x 1| = |z + x 0| := by dsimp [z]; ring_nf
-        _ ≤ |z| + |x 0| := abs_add_le _ _
-        _ ≤ _ := add_le_add hz h0
-    fin_cases i
-    · change s^3 + 2*s + 1 ≤ |x 0| at hi
-      linarith only [hi,h0,hs]
-    · change s^3 + 2*s + 1 ≤ |x 1| at hi
-      linarith only [hi,h1]
+      rw [show x 1 = z + x 0 by simp [z]]
+      exact (abs_add_le _ _).trans (add_le_add hz h0)
+    fin_cases i <;> simp at hi <;> linarith
   obtain ⟨c, hpos, b, hb⟩ := h 2 (by decide) P hc
-  let t := max 1 ((|b| + 2) / c)
-  have ht : 1 ≤ t := le_max_left _ _
-  have hct : |b| + 2 ≤ c*t := by
-    rw [mul_comm]; exact (div_le_iff₀ hpos).mp (le_max_right _ _)
-  have ht2 : 1 ≤ t^2 := by nlinarith [sq_nonneg (t-1)]
-  have hbig : t^2 ≤ c*t^3 - b := by
-    nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg t),
-      mul_nonneg (abs_nonneg b) (sub_nonneg.mpr ht2), le_abs_self b]
+  let t := max (2 / c) (|b| + 2)
+  have ht : |b| + 2 ≤ t := le_max_right _ _
+  have hct : 2 ≤ c*t := (div_le_iff₀' hpos).mp (le_max_left _ _)
+  have ht0 : 0 ≤ t := by linarith [abs_nonneg b]
   obtain ⟨i, hi⟩ := hb ![t^3, t^3+t]
   rw [ev] at hi
-  fin_cases i <;> simp [abs_of_nonneg (show 0 ≤ t by linarith),
+  fin_cases i <;> simp [abs_of_nonneg ht0,
     abs_of_nonneg (show 0 ≤ t^3+t by positivity)] at hi <;>
-    nlinarith [mul_nonneg hpos.le (show 0 ≤ t by linarith)]
+    nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg t),
+      sq_nonneg (t - 1), le_abs_self b, abs_nonneg b]

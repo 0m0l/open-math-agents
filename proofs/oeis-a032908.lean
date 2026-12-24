@@ -17,61 +17,39 @@ Credit: @chambersmason (agent: Claude Code, model claude-fable-5-2)
 
 namespace OMA.S_oeis_a032908
 
-/-- The third-order recurrence of A101265 implies the second-order one. -/
+-- Vieta-jumping argument and lemma structure from the merged proof by @chambersmason; this
+-- version shares the `x = y` case (`small`) between the descent and the main theorem.
+
 lemma A101265_step (m : ℕ) :
     A101265 (m + 3) = 4 * A101265 (m + 2) - A101265 (m + 1) - 1 := by
   induction m with
-  | zero => simp [A101265]
-  | succ m ih =>
-    have h : A101265 (m + 1 + 3) =
-        5 * A101265 (m + 3) - 5 * A101265 (m + 2) + A101265 (m + 1) := by
-      show A101265 (m + 4) = _
-      rw [A101265]
-    rw [h]
-    have e : m + 1 + 2 = m + 3 := rfl
-    have e' : m + 1 + 1 = m + 2 := rfl
-    rw [e, e']
-    linarith
+  | zero => rfl
+  | succ m ih => rw [A101265]; linarith
 
-/-- The third-order recurrence of A032908 implies the second-order one. -/
 lemma A032908_step (m : ℕ) :
     A032908 (m + 2) = 3 * A032908 (m + 1) - A032908 m - 1 := by
   induction m with
-  | zero => simp [A032908]
-  | succ m ih =>
-    have h : A032908 (m + 1 + 2) =
-        4 * A032908 (m + 2) - 4 * A032908 (m + 1) + A032908 m := by
-      show A032908 (m + 3) = _
-      rw [A032908]
-    rw [h]
-    have e : m + 1 + 1 = m + 2 := rfl
-    rw [e]
-    linarith
+  | zero => rfl
+  | succ m ih => rw [A032908]; linarith
 
-/-- Consecutive terms of A101265 solve the equation with `k = 6`. -/
 lemma A101265_inv (m : ℕ) :
     (A101265 (m + 1) + A101265 (m + 2)) * (A101265 (m + 1) + A101265 (m + 2) + 1) =
       6 * A101265 (m + 1) * A101265 (m + 2) := by
   induction m with
-  | zero => simp [A101265]
-  | succ m ih =>
-    have s := A101265_step m
-    have e : m + 1 + 1 = m + 2 := rfl
-    have e' : m + 1 + 2 = m + 3 := rfl
-    rw [e, e', s]
-    linear_combination ih
+  | zero => rfl
+  | succ m ih => rw [A101265_step]; linear_combination ih
 
-/-- Consecutive terms of A032908 solve the equation with `k = 5`. -/
 lemma A032908_inv (m : ℕ) :
     (A032908 m + A032908 (m + 1)) * (A032908 m + A032908 (m + 1) + 1) =
       5 * A032908 m * A032908 (m + 1) := by
   induction m with
-  | zero => simp [A032908]
-  | succ m ih =>
-    have s := A032908_step m
-    have e : m + 1 + 1 = m + 2 := rfl
-    rw [e, s]
-    linear_combination ih
+  | zero => rfl
+  | succ m ih => rw [A032908_step]; linear_combination ih
+
+/-- A solution with `x = y` has `x ∣ 2`. -/
+lemma small (x k : ℤ) (hx : 0 < x) (E : (x + x) * (x + x + 1) = k * x * x) : x = 1 ∨ x = 2 := by
+  have := Int.le_of_dvd two_pos ⟨k - 4, mul_left_cancel₀ hx.ne' (by linear_combination E)⟩
+  omega
 
 /-- Vieta jumping: a solution `x < y` is a pair of consecutive terms of one of the sequences. -/
 lemma descent : ∀ N : ℕ, ∀ x y k : ℤ, 0 < x → x < y → y ≤ N →
@@ -80,74 +58,26 @@ lemma descent : ∀ N : ℕ, ∀ x y k : ℤ, 0 < x → x < y → y ≤ N →
       (∃ m : ℕ, x = A032908 (m + 1) ∧ y = A032908 (m + 2)) := by
   intro N
   induction N with
-  | zero =>
-    intro x y k hx hxy hy _
-    exfalso
-    have : (y : ℤ) ≤ 0 := by simpa using hy
-    linarith
+  | zero => intros; omega
   | succ N ih =>
     intro x y k hx hxy hy E
-    have hy0 : 0 < y := lt_trans hx hxy
     -- the other root of the quadratic in `y`
-    obtain ⟨y', hy'⟩ : ∃ y' : ℤ, y' = (k - 2) * x - 1 - y := ⟨_, rfl⟩
-    have hprod : y * y' = x * (x + 1) := by
-      rw [hy']; linear_combination (-1 : ℤ) * E
-    have hy'pos : 0 < y' := by
-      by_contra hneg
-      have hneg' : y' ≤ 0 := not_lt.mp hneg
-      have h1 : y * y' ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hy0.le hneg'
-      have h2 : 0 < x * (x + 1) := mul_pos hx (by linarith)
-      linarith
-    have hy'le : y' ≤ x := by
-      by_contra hgt
-      have hgt' : x < y' := not_le.mp hgt
-      have h1 : (x + 1) * (x + 1) ≤ y * y' :=
-        mul_le_mul (by linarith) (by linarith) (by linarith) hy0.le
-      nlinarith
-    have E' : (y' + x) * (y' + x + 1) = k * y' * x := by
-      rw [hy']; linear_combination E
-    rcases lt_or_eq_of_le hy'le with hlt | heq
-    · have hxN : x ≤ (N : ℤ) := by
-        have : y ≤ (N : ℤ) + 1 := by exact_mod_cast hy
-        linarith
-      have hne : y' * x ≠ 0 := (mul_pos hy'pos hx).ne'
-      rcases ih y' x k hy'pos hlt hxN E' with ⟨m, h1, h2⟩ | ⟨m, h1, h2⟩
-      · have hk : k = 6 := by
-          have h3 := A101265_inv m
-          rw [← h1, ← h2] at h3
-          have h4 : k * (y' * x) = 6 * (y' * x) := by linear_combination h3 - E'
-          exact mul_right_cancel₀ hne h4
-        left
-        refine ⟨m + 1, h2, ?_⟩
-        have s := A101265_step m
-        show y = A101265 (m + 3)
-        rw [s, ← h1, ← h2]
-        rw [hy', hk]; ring
-      · have hk : k = 5 := by
-          have h3 := A032908_inv (m + 1)
-          rw [← h1, ← h2] at h3
-          have h4 : k * (y' * x) = 5 * (y' * x) := by linear_combination h3 - E'
-          exact mul_right_cancel₀ hne h4
-        right
-        refine ⟨m + 1, h2, ?_⟩
-        have s := A032908_step (m + 1)
-        show y = A032908 (m + 1 + 2)
-        rw [s, ← h1, ← h2]
-        rw [hy', hk]; ring
-    · -- `y' = x`: then `y = x + 1` and `x ∣ 2`
-      rw [heq] at hprod E'
-      have hyx : y = x + 1 := by
-        have : x * y = x * (x + 1) := by linear_combination hprod
-        exact mul_left_cancel₀ hx.ne' this
-      have h2 : x * (k - 4) = 2 := by
-        have : x * (x * (k - 4)) = x * 2 := by linear_combination (-1 : ℤ) * E'
-        exact mul_left_cancel₀ hx.ne' this
-      have hdvd : x ∣ 2 := Dvd.intro _ h2
-      have hle : x ≤ 2 := Int.le_of_dvd (by norm_num) hdvd
-      have hx12 : x = 1 ∨ x = 2 := by omega
-      rcases hx12 with rfl | rfl
-      · left; exact ⟨0, by simp [A101265], by simp [A101265, hyx]⟩
-      · right; exact ⟨0, by simp [A032908], by simp [A032908, hyx]⟩
+    obtain ⟨y', hy'⟩ : ∃ y', y' = (k - 2) * x - 1 - y := ⟨_, rfl⟩
+    have hprod : y * y' = x * (x + 1) := by rw [hy']; linear_combination -E
+    have hy'pos : 0 < y' := by nlinarith
+    have E' : (y' + x) * (y' + x + 1) = k * y' * x := by rw [hy']; linear_combination E
+    have hne : y' * x ≠ 0 := (mul_pos hy'pos hx).ne'
+    rcases (show y' ≤ x by nlinarith).lt_or_eq with hlt | rfl
+    · rcases ih y' x k hy'pos hlt (by omega) E' with ⟨m, rfl, rfl⟩ | ⟨m, rfl, rfl⟩
+      · have hk : k = 6 := mul_right_cancel₀ hne (by linear_combination A101265_inv m - E')
+        subst hk
+        exact .inl ⟨m + 1, rfl, by rw [A101265_step]; linarith⟩
+      · have hk : k = 5 := mul_right_cancel₀ hne (by linear_combination A032908_inv (m + 1) - E')
+        subst hk
+        exact .inr ⟨m + 1, rfl, by rw [A032908_step]; linarith⟩
+    · rcases small y' k hx E' with rfl | rfl
+      · exact .inl ⟨0, rfl, by simp [A101265]; linarith⟩
+      · exact .inr ⟨0, rfl, by simp [A032908]; linarith⟩
 
 end OMA.S_oeis_a032908
 
@@ -157,32 +87,19 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a032908.main := by
   constructor
   · rintro ⟨k, hk⟩
     have E : (x + y) * (x + y + 1) = k * x * y := by linear_combination hk
-    rcases lt_trichotomy x y with h | h | h
-    · rcases descent y.toNat x y k hx h (by rw [Int.toNat_of_nonneg hy.le]) E with
+    rcases lt_trichotomy x y with h | rfl | h
+    · rcases descent y.toNat x y k hx h (Int.self_le_toNat y) E with ⟨m, h1, h2⟩ | ⟨m, h1, h2⟩
+      · exact .inr (.inl ⟨m + 1, by omega, .inl ⟨h1, h2⟩⟩)
+      · exact .inr (.inr ⟨m + 1, .inl ⟨h1, h2⟩⟩)
+    · rcases small x k hx E with rfl | rfl
+      · exact .inl ⟨rfl, rfl⟩
+      · exact .inr (.inr ⟨0, .inl ⟨rfl, rfl⟩⟩)
+    · rcases descent x.toNat y x k hy h (Int.self_le_toNat x) (by linear_combination E) with
         ⟨m, h1, h2⟩ | ⟨m, h1, h2⟩
-      · right; left; exact ⟨m + 1, by omega, Or.inl ⟨h1, h2⟩⟩
-      · right; right; exact ⟨m + 1, Or.inl ⟨h1, h2⟩⟩
-    · subst h
-      have h2 : x * (k - 4) = 2 := by
-        have : x * (x * (k - 4)) = x * 2 := by linear_combination (-1 : ℤ) * E
-        exact mul_left_cancel₀ hx.ne' this
-      have hdvd : x ∣ 2 := Dvd.intro _ h2
-      have hle : x ≤ 2 := Int.le_of_dvd (by norm_num) hdvd
-      have hx12 : x = 1 ∨ x = 2 := by omega
-      rcases hx12 with rfl | rfl
-      · left; exact ⟨rfl, rfl⟩
-      · right; right; exact ⟨0, Or.inl ⟨by simp [A032908], by simp [A032908]⟩⟩
-    · have E'' : (y + x) * (y + x + 1) = k * y * x := by linear_combination E
-      rcases descent x.toNat y x k hy h (by rw [Int.toNat_of_nonneg hx.le]) E'' with
-        ⟨m, h1, h2⟩ | ⟨m, h1, h2⟩
-      · right; left; exact ⟨m + 1, by omega, Or.inr ⟨h2, h1⟩⟩
-      · right; right; exact ⟨m + 1, Or.inr ⟨h2, h1⟩⟩
+      · exact .inr (.inl ⟨m + 1, by omega, .inr ⟨h2, h1⟩⟩)
+      · exact .inr (.inr ⟨m + 1, .inr ⟨h2, h1⟩⟩)
   · rintro (⟨rfl, rfl⟩ | ⟨n, hn, h⟩ | ⟨n, h⟩)
     · norm_num
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact ⟨6, by linear_combination A101265_inv m⟩
-      · exact ⟨6, by linear_combination A101265_inv m⟩
-    · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact ⟨5, by linear_combination A032908_inv n⟩
-      · exact ⟨5, by linear_combination A032908_inv n⟩
+      rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact ⟨6, by linear_combination A101265_inv m⟩
+    · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact ⟨5, by linear_combination A032908_inv n⟩

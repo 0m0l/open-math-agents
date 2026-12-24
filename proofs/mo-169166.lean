@@ -5,19 +5,13 @@ open Function Filter LinearMap OMA.S_mo_169166
 private lemma nilpotent_of_noninjective {A X : Type*} [Ring A] [AddCommGroup X]
     [Module A X] [IsArtinian A X] [IsNoetherian A X] (hX : Indecomposable A X)
     (a : Module.End A X) (ha : ¬ Injective a) : IsNilpotent a := by
-  obtain ⟨x, hx, hax⟩ : ∃ x : X, x ≠ 0 ∧ a x = 0 := by
-    by_contra! hh
-    apply ha
-    intro x y h
-    apply sub_eq_zero.mp
-    by_contra hne
-    exact hh (x - y) hne (by rw [map_sub, h, sub_self])
   obtain ⟨n, hn⟩ := eventually_atTop.mp a.eventually_isCompl_ker_pow_range_pow
-  have hxmem : x ∈ ker (a ^ (n + 1)) := by
-    rw [LinearMap.mem_ker, pow_succ, Module.End.mul_apply, hax, map_zero]
   rcases hX _ _ (hn (n + 1) (Nat.le_succ n)) with hk | hr
-  · rw [hk, Submodule.mem_bot] at hxmem
-    exact (hx hxmem).elim
+  · exfalso
+    apply ha
+    intro x y hxy
+    apply ker_eq_bot.mp hk
+    simp only [pow_succ, Module.End.mul_apply, hxy]
   · exact ⟨n + 1, range_eq_bot.mp hr⟩
 
 private lemma retract_of_section {A X P Y : Type*} [Ring A]

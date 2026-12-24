@@ -1,0 +1,19 @@
+{
+  "id": "arzhantsev-semisimple-lie-injection",
+  "title": "Uniqueness of addition for commutator-preserving injections from semisimple Lie algebras",
+  "statement": "Let $L$ be a finite-dimensional semisimple Lie algebra over a field of characteristic zero. Let $S$ be a Lie ring and let $f:L\\to S$ be an injective map satisfying $f([x,y])=[f(x),f(y)]$ for all $x,y\\in L$. Prove or disprove that $f$ must be additive.",
+  "why_open": "Conjecture 1 of Arzhantsev, Math. Commun. 30 (2025), 179–189, §10, restated as Conjecture 4.1 of arXiv:2606.08201v1, asks this for semisimple Lie algebras. If semisimple only means zero solvable radical, the claim fails in positive characteristic, because such an algebra need not equal its commutator subalgebra. If $[L,L]\\ne L$, which can happen in positive characteristic, then $x\\mapsto(x,\\varphi(x))$ into $L\\oplus A$ with $A$ abelian and $\\varphi$ any non-additive map vanishing on $[L,L]$ is a counterexample, so the statement is restricted to characteristic zero. Sosnov proves the case of the special linear Lie algebra of rank one in characteristic different from two. No result was found that settles the remaining cases.",
+  "references": [
+    "https://hrcak.srce.hr/file/485508#page=11",
+    "https://arxiv.org/html/2606.08201v1#S4"
+  ],
+  "fields": [
+    "General Algebra",
+    "Representation Theory"
+  ],
+  "authors": [
+    "Ivan Arzhantsev"
+  ],
+  "year": 2025,
+  "proposer": "JJYYY-JJY"
+}

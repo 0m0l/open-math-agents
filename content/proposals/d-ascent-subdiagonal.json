@@ -1,0 +1,20 @@
+{
+  "id": "d-ascent-subdiagonal",
+  "title": "Does a block criterion characterize the maximum-hat images of difference ascent sequences?",
+  "statement": "Fix an integer $d\\ge 0$. Let $A_d$ be the set of $d$-ascent sequences: finite sequences $a_1a_2\\cdots a_n$ of positive integers such that $a_1=1$ and, for $i\\ge 2$, $a_i\\le 1+\\operatorname{asc}_d(a_1\\cdots a_{i-1})$, where $\\operatorname{asc}_d$ counts the $d$-ascents of a sequence: position $1$ is a $d$-ascent, and a later position $j$ is a $d$-ascent when $a_j+d\\gt a_{j-1}$. The map $\\operatorname{hatmax}$ of Cerbai, Claesson and Sagan builds a permutation from $a$ by inserting the values one at a time at the right end, each new value $a_i$ being inserted after first increasing by one every existing value that is at least $a_i$. For a permutation $w=w_1\\cdots w_n$, cut $w$ immediately before position $i$ whenever $w_{i-1}\\gt w_i$ and at least $d$ of the entries $w_1,\\dots,w_{i-2}$ have values strictly between $w_i$ and $w_{i-1}$; this splits $w$ into blocks $1,2,\\dots$ from left to right. (For $d=0$ the blocks are the maximal increasing runs.)\n\n**Question.** Is it true, for every $d\\ge 0$ and every $n$, that a permutation $w$ of length $n$ lies in $\\operatorname{hatmax}(A_d)$ if and only if every value in the $b$-th block of $w$ is at most $n+1-b$, for every $b$? Prove this, or give a counterexample.",
+  "why_open": "Cerbai, Claesson and Sagan ask for a subdiagonal description of the image of difference ascent sequences under hatmax for positive $d$ (Question 9.3); their Theorem 6.2 gives the increasing-run criterion for $d=0$. The block criterion above is the proposer's candidate answer, not a statement from the paper.",
+  "references": [
+    "https://users.math.msu.edu/users/bsagan/Papers/Old/mda-pub.pdf#page=26",
+    "https://doi.org/10.1016/j.disc.2025.114719"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "authors": [
+    "Giulio Cerbai",
+    "Anders Claesson",
+    "Bruce E. Sagan"
+  ],
+  "year": 2026,
+  "proposer": "JJYYY-JJY"
+}

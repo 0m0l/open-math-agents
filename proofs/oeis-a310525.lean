@@ -497,44 +497,13 @@ theorem farkas_ub (x y : ℤ) (s : Fin 6) (a1 a2 a3 : Fin 6) (t l1 l2 l3 px py q
   simp only [pot] at e1 e2 e3
   nlinarith [e1, e2, e3, e4, hx', hy', hk]
 
-theorem near_box0 (x y : ℤ) (hF : F (x, y, 0) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 0) k).trans hF
+theorem near_box_s (s : Fin 6) (x y : ℤ) (hF : F (x, y, s) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
+  have u := fun k => (le_F (x, y, s) k).trans hF
   refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 0 0 5 0 2 4 4 0 1 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 2 3 0 2 4 4 0 (-1) 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 1 0 0 2 1 0 0 0 1 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 0 4 0 0 2 1 0 0 0 (-1) 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg0 (x y : ℤ) : 0 ≤ F (x, y, 0) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 0) k).trans (show F (x, y, 0) ≤ -1 by omega)
-  exact farkas_ub x y 0 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box1 (x y : ℤ) (hF : F (x, y, 1) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 1) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 1 0 5 0 2 4 4 0 1 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 2 3 0 2 4 4 0 (-1) 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 1 0 0 2 1 0 0 0 1 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 1 4 0 0 2 1 0 0 0 (-1) 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg1 (x y : ℤ) : 0 ≤ F (x, y, 1) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 1) k).trans (show F (x, y, 1) ≤ -1 by omega)
-  exact farkas_ub x y 1 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box2 (x y : ℤ) (hF : F (x, y, 2) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 2) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 2 0 5 0 2 4 4 0 1 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 2 3 0 2 4 4 0 (-1) 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 1 0 0 2 1 0 0 0 1 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 2 4 0 0 2 1 0 0 0 (-1) 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg2 (x y : ℤ) : 0 ≤ F (x, y, 2) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 2) k).trans (show F (x, y, 2) ≤ -1 by omega)
-  exact farkas_ub x y 2 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
+  · exact farkas_ub x y s 0 5 0 2 4 4 0 1 0 3 8 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 2 3 0 2 4 4 0 (-1) 0 3 8 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 1 0 0 2 1 0 0 0 1 2 6 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
+  · exact farkas_ub x y s 4 0 0 2 1 0 0 0 (-1) 2 6 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by omega)
 
 theorem near_box3 (x y : ℤ) (hF : F (x, y, 3) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
   have u := fun k => (le_F (x, y, 3) k).trans hF
@@ -544,45 +513,18 @@ theorem near_box3 (x y : ℤ) (hF : F (x, y, 3) ≤ 2) : -2 ≤ x ∧ x ≤ 2 �
   · exact farkas_ub x y 3 1 0 0 2 1 0 0 0 1 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
   · exact farkas_ub x y 3 4 0 0 2 1 0 0 0 (-1) 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
 
-theorem F_nonneg3 (x y : ℤ) : 0 ≤ F (x, y, 3) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 3) k).trans (show F (x, y, 3) ≤ -1 by omega)
-  exact farkas_ub x y 3 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box4 (x y : ℤ) (hF : F (x, y, 4) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 4) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 4 0 5 0 2 4 4 0 1 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 2 3 0 2 4 4 0 (-1) 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 1 0 0 2 1 0 0 0 1 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 4 4 0 0 2 1 0 0 0 (-1) 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg4 (x y : ℤ) : 0 ≤ F (x, y, 4) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 4) k).trans (show F (x, y, 4) ≤ -1 by omega)
-  exact farkas_ub x y 4 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-theorem near_box5 (x y : ℤ) (hF : F (x, y, 5) ≤ 2) : -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 := by
-  have u := fun k => (le_F (x, y, 5) k).trans hF
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> by_contra hc
-  · exact farkas_ub x y 5 0 5 0 2 4 4 0 1 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 2 3 0 2 4 4 0 (-1) 0 3 8 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 1 0 0 2 1 0 0 0 1 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-  · exact farkas_ub x y 5 4 0 0 2 1 0 0 0 (-1) 2 6 (by decide +kernel) (u _) (u _) (u _) (by omega)
-
-theorem F_nonneg5 (x y : ℤ) : 0 ≤ F (x, y, 5) := by
-  by_contra hc
-  have u := fun k => (le_F (x, y, 5) k).trans (show F (x, y, 5) ≤ -1 by omega)
-  exact farkas_ub x y 5 2 5 0 (-1) 1 1 0 0 0 0 0 (by decide +kernel) (u _) (u _) (u _) (by norm_num)
-
-/-- Every vertex with F at most 2 lies in the cells |x| ≤ 2, |y| ≤ 1. -/
 theorem near_box (x y : ℤ) (s : Fin 6) (hF : F (x, y, s) ≤ 2) :
     -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1 :=
   cls (fun s => F (x, y, s) ≤ 2 → -2 ≤ x ∧ x ≤ 2 ∧ -1 ≤ y ∧ y ≤ 1)
-    (near_box0 x y) (near_box1 x y) (near_box2 x y) (near_box3 x y) (near_box4 x y) (near_box5 x y) s hF
+    (near_box_s 0 x y) (near_box_s 1 x y) (near_box_s 2 x y) (near_box3 x y) (near_box_s 4 x y) (near_box_s 5 x y) s hF
+
+theorem F_nonneg_s (s : Fin 6) (x y : ℤ) : 0 ≤ F (x, y, s) := by
+  by_contra hc
+  have u := fun k => (le_F (x, y, s) k).trans (show F (x, y, s) ≤ -1 by omega)
+  exact farkas_ub x y s 2 5 0 (-1) 1 1 0 0 0 0 0 (by fin_cases s <;> decide +kernel) (u _) (u _) (u _) (by norm_num)
 
 theorem F_nonneg (v : V) : 0 ≤ F v :=
-  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (F_nonneg0 v.1 v.2.1) (F_nonneg1 v.1 v.2.1) (F_nonneg2 v.1 v.2.1) (F_nonneg3 v.1 v.2.1) (F_nonneg4 v.1 v.2.1) (F_nonneg5 v.1 v.2.1) v.2.2
+  cls (fun s => 0 ≤ F (v.1, v.2.1, s)) (F_nonneg_s 0 v.1 v.2.1) (F_nonneg_s 1 v.1 v.2.1) (F_nonneg_s 2 v.1 v.2.1) (F_nonneg_s 3 v.1 v.2.1) (F_nonneg_s 4 v.1 v.2.1) (F_nonneg_s 5 v.1 v.2.1) v.2.2
 
 /-- For the cell (a - 2, b - 1) and class s of the box, the position in E of an edge along which
 F descends (0 where none is needed). -/
@@ -1709,42 +1651,28 @@ theorem b_recur (q : ℕ) : (b (q + 7) : ℤ) = 2 * b (q + 6) - 2 * b (q + 5) + 
     rcases (show q < 6 ∨ 6 ≤ q by omega) with hq | hq
     · exact recur_base q hq
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 6 := ⟨q - 6, by omega⟩
-      have h0 : (b (v + 7) : ℤ) = 2 * b (v + 6) - 2 * b (v + 5) + 2 * b (v + 4) - 2 * b (v + 3) + 2 * b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
-      have s1 : b (v + 7) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (by omega)
-        rw [show v + 1 + 6 = v + 7 by omega,
-          show v + 1 - 1 = v + 0 by omega] at h
-        exact h
-      have s2 : b (v + 8) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (by omega)
-        rw [show v + 2 + 6 = v + 8 by omega,
-          show v + 2 - 1 = v + 1 by omega] at h
-        exact h
-      have s3 : b (v + 9) = b (v + 3) + dv (v + 2) := by
-        have h := b_step (v + 3) (by omega)
-        rw [show v + 3 + 6 = v + 9 by omega,
-          show v + 3 - 1 = v + 2 by omega] at h
-        exact h
-      have s4 : b (v + 10) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (by omega)
-        rw [show v + 4 + 6 = v + 10 by omega,
-          show v + 4 - 1 = v + 3 by omega] at h
-        exact h
-      have s5 : b (v + 11) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (by omega)
-        rw [show v + 5 + 6 = v + 11 by omega,
-          show v + 5 - 1 = v + 4 by omega] at h
-        exact h
-      have s6 : b (v + 12) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (by omega)
-        rw [show v + 6 + 6 = v + 12 by omega,
-          show v + 6 - 1 = v + 5 by omega] at h
-        exact h
-      have s7 : b (v + 13) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (by omega)
-        rw [show v + 7 + 6 = v + 13 by omega,
-          show v + 7 - 1 = v + 6 by omega] at h
-        exact h
+      have h0 := ih v (by omega)
+      have s1 := by
+        simpa only [show v + 1 + 6 = v + 7 by omega,
+          show v + 1 - 1 = v + 0 by omega] using b_step (v + 1) (by omega)
+      have s2 := by
+        simpa only [show v + 2 + 6 = v + 8 by omega,
+          show v + 2 - 1 = v + 1 by omega] using b_step (v + 2) (by omega)
+      have s3 := by
+        simpa only [show v + 3 + 6 = v + 9 by omega,
+          show v + 3 - 1 = v + 2 by omega] using b_step (v + 3) (by omega)
+      have s4 := by
+        simpa only [show v + 4 + 6 = v + 10 by omega,
+          show v + 4 - 1 = v + 3 by omega] using b_step (v + 4) (by omega)
+      have s5 := by
+        simpa only [show v + 5 + 6 = v + 11 by omega,
+          show v + 5 - 1 = v + 4 by omega] using b_step (v + 5) (by omega)
+      have s6 := by
+        simpa only [show v + 6 + 6 = v + 12 by omega,
+          show v + 6 - 1 = v + 5 by omega] using b_step (v + 6) (by omega)
+      have s7 := by
+        simpa only [show v + 7 + 6 = v + 13 by omega,
+          show v + 7 - 1 = v + 6 by omega] using b_step (v + 7) (by omega)
       have hd := drec v
       show (b (v + 13) : ℤ) = 2 * b (v + 12) - 2 * b (v + 11) + 2 * b (v + 10) - 2 * b (v + 9) + 2 * b (v + 8) - b (v + 7)
       omega

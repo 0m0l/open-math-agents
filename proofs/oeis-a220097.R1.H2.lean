@@ -11,8 +11,6 @@ on `k` using `(m+2) Catalan(m+1) = 2 (2m+1) Catalan(m)`,
 alternating sum.
 -/
 
-namespace OMA.P_oeis_a220097_R1_H2
-
 open OMA.S_oeis_a220097
 
 lemma pochNeg (n k : ℕ) : poch (-(n : ℚ)) k = (-1) ^ k * (k.factorial : ℚ) * (n.choose k : ℚ) := by
@@ -97,8 +95,7 @@ lemma term (n k : ℕ) (hk : k ≤ n) :
   have hf : (k.factorial : ℚ) ≠ 0 := by positivity
   field_simp
 
-theorem solution_aux : ∀ n : ℕ, (catalan (2 * n) : ℚ) * hyp n =
-    ∑ j ∈ Finset.range (n + 1), (-1 : ℚ) ^ (n - j) * (n.choose j : ℚ) * (catalan (n + j) : ℚ) := by
+theorem OMA.solution : OMA.R_oeis_a220097_R1.H2 := by
   intro n
   unfold hyp
   rw [Finset.mul_sum]
@@ -109,7 +106,3 @@ theorem solution_aux : ∀ n : ℕ, (catalan (2 * n) : ℚ) * hyp n =
   have e1 : n + 1 - 1 - j = n - j := by omega
   have e2 : 2 * n - (n - j) = n + j := by omega
   rw [e1, e2, Nat.choose_symm (by omega)]
-
-end OMA.P_oeis_a220097_R1_H2
-
-theorem OMA.solution : OMA.R_oeis_a220097_R1.H2 := OMA.P_oeis_a220097_R1_H2.solution_aux

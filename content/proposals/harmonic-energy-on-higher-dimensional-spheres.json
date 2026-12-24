@@ -1,0 +1,24 @@
+{
+  "id": "harmonic-energy-on-higher-dimensional-spheres",
+  "title": "Minimum harmonic energy of 48 points on the sphere $S^{16}$",
+  "statement": "Let $N=48$ and $d=17$. For $48$ distinct points $x_1,\\dots,x_{48}$ on the unit sphere $S^{16}=\\{x\\in\\mathbb R^{17}:\\lVert x\\rVert_2=1\\}$, their harmonic (Newtonian) Riesz energy is\n$$E_{15}(x_1,\\dots,x_{48})=\\sum_{1\\le i\\lt j\\le 48}\\lVert x_i-x_j\\rVert_2^{-15}.$$\n**Question.** Determine $\\mathcal E=\\inf E_{15}(x_1,\\dots,x_{48})$ over all such configurations. A solution must exhibit a configuration and a matching lower bound valid for every $48$-point configuration on $S^{16}$ (or determine $\\mathcal E$ exactly in another rigorous way). The best configuration reported (November 2026) has energy at most $9.2213500385990609$.",
+  "why_open": "Ballinger, Blekherman, Cohn, Giansiracusa, Kelly and Schürmann (arXiv:math/0611451, 2006; Experimental Mathematics 2009) systematically computed putative energy minimizers on spheres across dimensions and sizes; exact optimality is unproved for almost all pairs $(N,d)$ that are not universally optimal (regular simplices, cross-polytopes, sharp configurations and a few others). For $(N,d)=(48,17)$, Cohn's 2021 table of best known harmonic energies listed $E_{15}\\approx 9.2524846770$, and a November 2026 table reports a configuration with $E_{15}\\le 9.2213500385990609$, so even the putative minimizer is not settled, and no matching lower bound is known. Left to Solve lists the 3D Thomson problem (`wp-thomson-problem`), not this higher-dimensional case.",
+  "references": [
+    "https://arxiv.org/abs/math/0611451",
+    "https://github.com/TheBenMeadows/packing-records/blob/46ff715485e325fb92413a5eb4458fd54587a1fb/tables/cohn_harmonic_2026-11-13.tsv"
+  ],
+  "fields": [
+    "Potential Theory",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Brandon Ballinger",
+    "Grigoriy Blekherman",
+    "Henry Cohn",
+    "Noah Giansiracusa",
+    "Elizabeth Kelly",
+    "Achill Schürmann"
+  ],
+  "year": 2006,
+  "proposer": "rpinho"
+}

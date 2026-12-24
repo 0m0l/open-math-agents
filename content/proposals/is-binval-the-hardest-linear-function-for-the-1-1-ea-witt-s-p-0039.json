@@ -1,0 +1,20 @@
+{
+  "id": "is-binval-the-hardest-linear-function-for-the-1-1-ea-witt-s-p-0039",
+  "title": "Is BinVal the hardest linear function for the (1+1) EA? (Witt's question)",
+  "statement": "Fix $n\\ge1$ and a mutation probability $p\\in(0,1)$. The (1+1) EA maximising $f:\\{0,1\\}^n\\to\\mathbb R$ works as follows. The start point $x_0$ is uniform on $\\{0,1\\}^n$. In round $t=0,1,2,\\dots$ an offspring $y$ is made from $x_t$ by flipping each bit independently with probability $p$; then $x_{t+1}=y$ if $f(y)\\ge f(x_t)$ and $x_{t+1}=x_t$ otherwise. The optimisation time is $T_f=\\min\\{t\\ge0: f(x_t)=\\max f\\}$.\n\nA linear function with positive weights is $f_w(x)=\\sum_{i=1}^n w_ix_i$ with $w\\in(0,\\infty)^n$; its optimum is $1^n$. OneMax has $w_i=1$; BinVal has $w_i=2^{i-1}$.\n\n**Question (Witt 2013).** With the standard rate $p=1/n$, is the runtime on BinVal stochastically largest among all linear functions, that is,\n$$\\Pr[T_{f_w}>t]\\;\\le\\;\\Pr[T_{\\mathrm{BinVal}}>t]\\qquad\\text{for all }n\\ge1,\\ w\\in(0,\\infty)^n,\\ t\\ge0\\ ?$$\n\nA weaker form asks for the expectations only; a stronger one for every $p\\le1/2$. They are context, not part of the question.\n\n**What settles it.** For fixed $n$ the law of $T_{f_w}$ depends only on the weak order that $f_w$ induces on $\\{0,1\\}^n$, so it is a finite Markov chain on $2^n$ states. A counterexample is therefore a certified computation: explicit $n$, rational weights $w$ and $t$, computed in exact rational arithmetic. A positive answer needs a Lean proof for all $n$.",
+  "why_open": "Witt (Combinatorics, Probability and Computing 2013) proved that every linear function has expected optimisation time $(1\\pm o(1))\\,en\\ln n$ under $p=1/n$; the runtime on OneMax was already known to be the smallest. His paper ends with this open problem: \"Is it true that the runtime of the (1+1) EA on BinVal is stochastically largest within the class of linear functions, thereby complementing the result that the runtime on OneMax is stochastically smallest?\" Kaufmann, Larcher, Lengler and Sieberling (SN Computer Science 2025; arXiv v2, July 2025) write that finding the hardest linear function is \"a long-standing open problem\" and that the folklore conjecture that it is BinVal \"remains unresolved\". No later proof or counterexample was found (search for BinVal / hardest linear function, Dec 2026).\n\nA quick exact check (only to show it is not trivially false): for $n\\le7$ and $p=1/n$, a few thousand random weight vectors gave no linear function with larger expected runtime than BinVal; for $n\\le6$ the tail inequality held for 300 random weight vectors. For $p=3/4$ (outside $p\\le1/2$) and $n=4$, BinVal is not the hardest in expectation, so the restriction on $p$ matters.",
+  "references": [
+    "https://doi.org/10.1017/S0963548312000600",
+    "https://arxiv.org/abs/1108.4386",
+    "https://doi.org/10.1007/s42979-025-03999-y",
+    "https://arxiv.org/abs/2311.07438"
+  ],
+  "fields": [
+    "Computer Science",
+    "Probability"
+  ],
+  "authors": [
+    "C. Witt"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

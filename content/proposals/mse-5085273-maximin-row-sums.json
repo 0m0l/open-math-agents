@@ -1,0 +1,18 @@
+{
+  "id": "mse-5085273-maximin-row-sums",
+  "title": "Subadditivity of maximum minimum row sums in symmetric matrices",
+  "statement": "For positive integers $m,n$, let $a$ be a real symmetric matrix with zero diagonal on $m+n+1$ indices. For $k\\le m+n$ set $w_k=\\max_{|S|=k+1}\\min_{j\\in S}\\sum_{i\\in S}a_{ij}$. Must $w_{m+n}\\le w_m+w_n$?",
+  "why_open": "The author proves two special cases and asks for the inequality for every real symmetric zero-diagonal matrix. The original question has no answer.",
+  "references": [
+    "https://math.stackexchange.com/questions/5085273/an-elementary-inequality-involving-minimum-and-maximum"
+  ],
+  "fields": [
+    "Linear Algebra",
+    "Combinatorics"
+  ],
+  "authors": [
+    "nauxuyuh"
+  ],
+  "year": 2025,
+  "proposer": "JJYYY-JJY"
+}

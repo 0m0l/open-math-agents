@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_342507
 
+/-! Direct `Lp` norm bounds replace comparisons with constant functions. Clipping
+contracts distance because minima and maxima with constants are 1-Lipschitz. -/
 open MeasureTheory Set Filter
 open scoped ENNReal Topology
 
@@ -24,11 +26,6 @@ private noncomputable def incl : IntervalL2 →L[ℝ] IntervalL1 :=
     rw [one_mul, Lp.norm_def, Lp.norm_def, h]
     exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top x)
       (eLpNorm_le_eLpNorm_of_exponent_le (by norm_num) (Lp.memLp x).1)
-
-private theorem norm_const_eq (p : ℝ≥0∞) [Fact (1 ≤ p)] (c : ℝ) :
-    ‖Lp.const p intervalMeasure c‖ = |c| := by
-  rw [Lp.norm_const p intervalMeasure c (ne_of_gt (zero_lt_one.trans_le (Fact.out : 1 ≤ p)))]
-  simp [Real.norm_eq_abs]
 
 private theorem dist_bdd {f : ℕ → IntervalL1} {M : ℝ} (hf : ∀ n, ‖f n‖ ≤ M)
     (g : IntervalL1) : IsBoundedUnder (· ≤ ·) atTop (fun n => dist g (f n)) := by
@@ -73,16 +70,9 @@ private theorem costConvex {f : ℕ → IntervalL1} {M : ℝ}
   intro ε hε
   apply limsup_le_of_le (dist_cobdd f _)
   filter_upwards [eventually_cost_lt hf g hε, eventually_cost_lt hf h hε] with n hgn hhn
-  have he : a • g + b • h - f n = a • (g - f n) + b • (h - f n) := by
-    rw [smul_sub, smul_sub]
-    have hh : a • f n + b • f n = f n := by rw [← add_smul, hab, one_smul]
-    nth_rw 1 [← hh]
-    abel
   calc
-    dist (a • g + b • h) (f n) ≤ a * dist g (f n) + b * dist h (f n) := by
-      rw [dist_eq_norm, dist_eq_norm, dist_eq_norm, he]
-      simpa [norm_smul, Real.norm_eq_abs, abs_of_nonneg ha, abs_of_nonneg hb] using
-        norm_add_le (a • (g - f n)) (b • (h - f n))
+    dist (a • g + b • h) (f n) ≤ a * dist g (f n) + b * dist h (f n) :=
+      (convexOn_univ_dist (f n)).2 (mem_univ g) (mem_univ h) ha hb hab
     _ ≤ a • asymptoticDistance f g + b • asymptoticDistance f h + ε := by
       calc
         _ ≤ a * (asymptoticDistance f g + ε) + b * (asymptoticDistance f h + ε) :=
@@ -137,11 +127,8 @@ private theorem clip_exists {f : ℕ → IntervalL1} {M : ℝ} (hM : 0 < M)
   let g := hv.toLp v
   have hgv : (g : ℝ → ℝ) =ᵐ[intervalMeasure] v := hv.coeFn_toLp
   have hg : ‖g‖ ≤ M := by
-    have hb : ‖g‖ ≤ ‖Lp.const 2 intervalMeasure M‖ := by
-      apply Lp.norm_le_norm_of_ae_le
-      filter_upwards [hgv, Lp.coeFn_const (p := 2) (μ := intervalMeasure) (c := M)] with x hx hc
-      simpa [hx, hc, Real.norm_eq_abs, abs_of_pos hM] using hbound x
-    simpa [norm_const_eq, abs_of_pos hM] using hb
+    simpa [measureUnivNNReal] using Lp.norm_le_of_ae_bound (f := g) hM.le
+      (hgv.mono fun x hx => by simpa [hx] using hbound x)
   refine ⟨g, hg, fun n => ?_⟩
   rw [dist_eq_norm, dist_eq_norm]
   apply Lp.norm_le_norm_of_ae_le
@@ -149,35 +136,22 @@ private theorem clip_exists {f : ℕ → IntervalL1} {M : ℝ} (hM : 0 < M)
   have hgx : incl g x = g x := rfl
   rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, hgx, h₃, Real.norm_eq_abs, Real.norm_eq_abs]
   have hh := abs_lt.mp h₄
-  dsimp [v]
-  rcases le_total (h x) M with hi | hi
-  · rw [min_eq_right hi]
-    rcases le_total (-M) (h x) with hj | hj
-    · rw [max_eq_right hj]
-    · rw [max_eq_left hj, abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]
-      linarith
-  · rw [min_eq_left hi, max_eq_right (by linarith), abs_of_nonneg (by linarith),
-      abs_of_nonneg (by linarith)]
-    linarith
+  simpa [v, Real.dist_eq, min_eq_right hh.2.le, max_eq_right hh.1.le] using
+    ((LipschitzWith.id.const_min M).const_max (-M)).dist_le_mul (h x) (f n x)
 
 end OMA.S_mo_342507
 
 theorem OMA.solution : type_of% @OMA.S_mo_342507.main := by
   intro f _ ⟨M, hM, hf⟩
   have hf₁ (n : ℕ) : ‖f n‖ ≤ M := by
-    have hi : ‖f n‖ ≤ ‖Lp.const 1 intervalMeasure M‖ := by
-      apply Lp.norm_le_norm_of_ae_le
-      filter_upwards [hf n, Lp.coeFn_const (p := 1) (μ := intervalMeasure) (c := M)] with x hx hc
-      simpa [hc, Real.norm_eq_abs, abs_of_pos hM] using hx.le
-    simpa [norm_const_eq, abs_of_pos hM] using hi
+    simpa [measureUnivNNReal] using Lp.norm_le_of_ae_bound (f := f n) hM.le
+      ((hf n).mono fun x hx => by simpa [Real.norm_eq_abs] using hx.le)
   let W := toWeakSpace ℝ IntervalL2
   let S := W '' Metric.closedBall 0 M
   let F : IntervalL2 → ℝ := asymptoticDistance f ∘ incl
   have hF : Continuous F := (costContinuous hf₁).comp incl.continuous
   have hFc : ConvexOn ℝ univ F := by
-    refine ⟨convex_univ, fun g _ h _ a b ha hb hab => ?_⟩
-    simpa [F, map_add, map_smul] using
-      (costConvex hf₁).2 (mem_univ (incl g)) (mem_univ (incl h)) ha hb hab
+    simpa [F] using (costConvex hf₁).comp_linearMap incl.toLinearMap
   have hLSC : LowerSemicontinuous (F ∘ W.symm) := by
     refine lowerSemicontinuous_iff_isClosed_preimage.2 fun t => ?_
     have he : (F ∘ W.symm) ⁻¹' Set.Iic t = W '' {g | F g ≤ t} := by

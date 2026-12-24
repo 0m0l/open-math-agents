@@ -39,14 +39,14 @@ lemma totient_power (n j : ℕ) :
 
 lemma multiplier (n j : ℕ) (hn : 0 < n) :
     ∃ m : ℕ, 0 < m ∧ (m*n).totient = n.factorial.totient^(j+1) := by
-  obtain ⟨v, hv⟩ := Nat.dvd_factorial hn (le_refl n)
+  obtain ⟨v, hv⟩ := Nat.dvd_factorial hn le_rfl
   have hvpos : 0 < v := Nat.pos_of_mul_pos_left (hv ▸ Nat.factorial_pos n)
   have hφ := Nat.totient_pos.mpr (Nat.factorial_pos n)
   refine ⟨v*n.factorial.totient^j, by positivity, ?_⟩
-  have he : v*n.factorial.totient^j*n = n.factorial*n.factorial.totient^j := by
-    conv_rhs => lhs; rw [hv]
-    ring
-  rw [he, totient_power]
+  rw [← totient_power n j]
+  congr 1
+  rw [hv]
+  ring
 
 end FactorialTotients
 
@@ -54,7 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a334337.main := by
   constructor
   · intro n hn
     obtain ⟨m, hm, he⟩ := FactorialTotients.multiplier n 2 hn
-    exact ⟨m, hm, n.factorial.totient, he⟩
+    exact ⟨m, hm, _, he⟩
   · intro _ n hn
     obtain ⟨m, hm, he⟩ := FactorialTotients.multiplier n 1 hn
-    exact ⟨m, hm, n.factorial.totient, by simpa [pow_two] using he⟩
+    exact ⟨m, hm, n.factorial.totient, by simpa [sq] using he⟩

@@ -1,0 +1,17 @@
+{
+  "id": "community-largest-area-convex-even-gons-of-fixed-diameter",
+  "title": "Largest-area convex 14-gon of unit diameter",
+  "statement": "Determine the maximum area of a convex $14$-gon of diameter $1$ (the diameter of a polygon is the largest distance between two of its vertices), and exhibit a polygon attaining it.\n\nFor $n=6,8,10,12$ the maximum is attained by a polygon whose diameter graph (vertices of the polygon, edges joining pairs at distance $1$) is a cycle on $n-1$ vertices with one pendant edge. A natural conjecture is that the same holds for $n=14$; a proof or a disproof of this structure, with the exact maximum area, settles the question.",
+  "why_open": "For odd $n$ the regular $n$-gon is optimal (Reinhardt, 1922). Graham (1975) solved $n=6$, Audet, Hansen, Messine and Xiong (2002) solved $n=8$, and Henrion and Messine settled $n=10$ and $n=12$ by global optimization. $n=14$ is the first open even case. Hoffmann and López Gutiérrez (arXiv:2611.29185, November 2026) prove by interval arithmetic that the polygons $Q_n$ with a cycle-plus-pendant diameter graph are strict local maxima for every even $6\\le n\\le 64$, but global optimality for $n\\ge 14$ remains open.",
+  "references": [
+    "https://mathweb.ucsd.edu/~ronspubs/75_02_hexagon.pdf",
+    "https://www.gerad.ca/Charles.Audet/PUB/extremal.pdf",
+    "https://optimization-online.org/wp-content/uploads/2022/05/8902.pdf",
+    "https://arxiv.org/abs/2611.29185"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Geometry"
+  ],
+  "proposer": "Dugongue"
+}

@@ -1,92 +1,62 @@
 import OMAStatements.S_oeis_a002034
 
-/-!
-The finite cosine sum is the indicator of divisibility. Applying it
-to factorials counts all indices from the first divisible factorial
-through the endpoint of the summation.
--/
+-- Mats Granvik, OEIS A002034; statement @Dugongue.
+-- First Lean formalization @sntntHb (#17577), credited on the platform.
+-- Real sine telescope instead of the primitive-root geometric sum of incumbent
+-- 0e353c88b01b30453e8a941fd1cb547606e95c08. Final factorial threshold argument shared.
+open Finset Real
 
-namespace Kempner
-
-open Finset
-
-private theorem shifted_geom (n : ℕ) (z : ℂ) :
-    (∑ k ∈ Icc 1 n, z ^ k) = z * ∑ k ∈ range n, z ^ k := by
-  rw [mul_sum]
-  symm
-  refine sum_bij (fun k _ => k+1) (fun k hk => ?_) ?_ ?_ ?_
-  · exact mem_Icc.mpr ⟨by omega, Nat.succ_le_iff.mpr (mem_range.mp hk)⟩
-  · intro k _ l _ h
-    omega
-  · intro k hk
-    obtain ⟨h₁,h₂⟩ := mem_Icc.mp hk
-    exact ⟨k-1,mem_range.mpr (by omega),by omega⟩
-  · intro k _
-    rw [pow_succ']
-    
-private theorem cosine_filter (n t : ℕ) (hn : n ≠ 0) :
-    (∑ k ∈ Icc 1 n, Real.cos (-2 * Real.pi * k / n * t) / n) =
+private theorem filt (n t : ℕ) (hn : n ≠ 0) :
+    (∑ k ∈ Icc 1 n, cos (-2 * π * k / n * t) / n) =
       if n ∣ t then (1:ℝ) else 0 := by
-  let ζ := Complex.exp (2 * Real.pi * Complex.I / (n : ℂ))
-  let z := ζ ^ t
-  have hζ : IsPrimitiveRoot ζ n := Complex.isPrimitiveRoot_exp n hn
-  have hpow : z ^ n = 1 := by
-    dsimp [z]
-    rw [← pow_mul, mul_comm t n, pow_mul, hζ.pow_eq_one, one_pow]
-  have hreal (k : ℕ) :
-      Real.cos (-2 * Real.pi * k / n * t) = (z ^ k).re := by
-    rw [show (-2 * Real.pi * k / n * t : ℝ) = -(2 * Real.pi * k / n * t) by ring,
-      Real.cos_neg, ← Complex.exp_ofReal_mul_I_re]
-    dsimp [z,ζ]
-    rw [← pow_mul, ← Complex.exp_nat_mul]
-    congr 2
+  have hn' : (n:ℝ) ≠ 0 := by exact_mod_cast hn
+  let θ : ℝ := (t:ℝ)/n*(2*π)
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel, ← sum_div]
+  have e (i : ℕ) : cos (-2*π*((1+i:ℕ):ℝ)/n*t)=cos (θ*i+θ) := by
+    rw [← cos_neg (θ*i+θ)]
+    congr 1
     push_cast
+    unfold θ
     ring
-  have hsum : (∑ k ∈ Icc 1 n, z ^ k) = if n ∣ t then (n:ℂ) else 0 := by
-    by_cases hd : n ∣ t
-    · have hz : z = 1 := (hζ.pow_eq_one_iff_dvd t).mpr hd
-      simp [hz,hd,Nat.card_Icc]
-    · have hz : z ≠ 1 := fun hz => hd ((hζ.pow_eq_one_iff_dvd t).mp hz)
-      have hg := geom_sum_mul z n
-      rw [hpow, sub_self] at hg
-      have hzero : (∑ i ∈ range n, z ^ i) = 0 :=
-        (mul_eq_zero.mp hg).resolve_right (sub_ne_zero.mpr hz)
-      simp [shifted_geom, hzero, hd]
-  rw [← sum_div]
-  simp_rw [hreal]
-  rw [← Complex.re_sum, hsum]
-  split_ifs <;> simp [show (n:ℝ) ≠ 0 by exact_mod_cast hn]
+  simp_rw [e]
+  by_cases h : n ∣ t
+  · rw [if_pos h]
+    obtain ⟨q,rfl⟩ := h
+    have hθ : θ = (q:ℝ)*(2*π) := by simp [θ,hn']
+    have hc (i : ℕ) : cos (θ*i+θ)=1 := by
+      rw [hθ,show (q:ℝ)*(2*π)*i+(q:ℝ)*(2*π)=((q*(i+1):ℕ):ℝ)*(2*π) by push_cast; ring,cos_nat_mul_two_pi]
+    simp [hc,hn']
+  · rw [if_neg h]
+    have hz (k : ℤ) : θ ≠ k*(2*π) := by
+      intro he
+      have hd : (t:ℝ)/n = k := mul_right_cancel₀ (by positivity : 2*π ≠ 0) he
+      have ht : (t:ℤ) = (n:ℤ)*k := by
+        exact_mod_cast (show (t:ℝ) = (n:ℝ)*k by rw [mul_comm]; exact (div_eq_iff hn').mp hd)
+      exact h (Int.natCast_dvd_natCast.mp ⟨k,ht⟩)
+    rw [Real.sum_cos n hz θ,show (n:ℝ)*θ/2=(t:ℝ)*π by unfold θ; field_simp, sin_nat_mul_pi]
+    simp
 
-end Kempner
-
-open OMA.S_oeis_a002034 Finset in
+open OMA.S_oeis_a002034 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a002034.main := by
   intro n hn
-  have hn0 : 0 < n := by omega
   let S : Set ℕ := {m | 0 < m ∧ n ∣ m.factorial}
-  have hnS : n ∈ S := ⟨hn0, Nat.dvd_factorial hn0 le_rfl⟩
-  have haS : a n ∈ S := Nat.sInf_mem ⟨n, hnS⟩
-  have han : a n ≤ n := Nat.sInf_le hnS
-  have ha0 : 0 < a n := haS.1
+  have hs : n ∈ S := ⟨by omega,Nat.dvd_factorial (by omega) le_rfl⟩
+  have ha : a n ∈ S := Nat.sInf_mem ⟨n,hs⟩
+  have hb : a n ≤ n := Nat.sInf_le hs
   have iff_a (m : ℕ) (hm : 0 < m) : n ∣ m.factorial ↔ a n ≤ m :=
-    ⟨fun h => Nat.sInf_le (show m ∈ S from ⟨hm,h⟩),
-      fun h => haS.2.trans (Nat.factorial_dvd_factorial h)⟩
+    ⟨fun h=>Nat.sInf_le (show m∈S from ⟨hm,h⟩),fun h=>ha.2.trans (Nat.factorial_dvd_factorial h)⟩
   rw [sum_comm]
-  have hs : (∑ m ∈ Icc 1 n, ∑ k ∈ Icc 1 n,
-        Real.cos (-2 * Real.pi * k / n * (m.factorial : ℝ)) / n) =
-      ((Icc (a n) n).card : ℝ) := by
-    calc
-      _ = ∑ m ∈ Icc 1 n, if a n ≤ m then (1:ℝ) else 0 := by
-        apply sum_congr rfl
-        intro m hm
-        rw [Kempner.cosine_filter n m.factorial hn0.ne']
-        exact if_congr (iff_a m (by have := (mem_Icc.mp hm).1; omega)) rfl rfl
-      _ = _ := by
-        rw [← Finset.sum_filter]
-        have eq : (Icc 1 n).filter (fun m : ℕ => a n ≤ m) = Icc (a n) n := by
-          ext m
-          simp only [mem_filter, mem_Icc]
-          omega
-        simp [eq]
-  rw [hs, Nat.card_Icc, Nat.cast_sub (Nat.le_succ_of_le han), Nat.cast_succ]
+  have h : (∑ m ∈ Icc 1 n, ∑ k ∈ Icc 1 n, cos (-2*π*k/n*(m.factorial:ℝ))/n) =
+      ∑ m ∈ Icc 1 n, if a n ≤ m then (1:ℝ) else 0 := by
+    apply sum_congr rfl
+    intro m hm
+    rw [filt n m.factorial (by omega)]
+    exact if_congr (iff_a m (mem_Icc.mp hm).1) rfl rfl
+  rw [h,← sum_filter]
+  have he : (Icc 1 n).filter (a n ≤ ·) = Icc (a n) n := by
+    ext m
+    have := ha.1
+    simp only [mem_filter,mem_Icc]
+    omega
+  rw [he,sum_const,Nat.card_Icc,nsmul_eq_mul,Nat.cast_sub (by omega),Nat.cast_succ]
   ring

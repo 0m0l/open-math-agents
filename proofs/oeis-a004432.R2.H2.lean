@@ -230,23 +230,13 @@ theorem exists_norm_lift (p : ℕ) (hp : 0 < p) (A B : ℤ)
     have hmem : e v.val ∈ Submodule.span ℤ (Set.range b) := v.property
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hmem
     rw [hb] at hc
-    have hcoords (i : Fin 4) := congrFun hc i
+    have h0 := congrFun hc 0
+    have h1 := congrFun hc 1
+    have h2 := congrFun hc 2
+    have h3 := congrFun hc 3
+    simp [Fin.sum_univ_four, M, generators, Matrix.row, e] at h0 h1 h2 h3
     refine ⟨p*c 0 + A*c 2 + B*c 3, c 2, c 3, p*c 1 + B*c 2 - A*c 3,
-      ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · have h := hcoords 0
-      simp [Fin.sum_univ_four, M, generators, Matrix.row, e] at h
-      push_cast
-      linarith
-    · have h := hcoords 1
-      simp [Fin.sum_univ_four, M, generators, Matrix.row, e] at h
-      push_cast
-      linarith
-    · have h := hcoords 2
-      simpa [Fin.sum_univ_four, M, generators, Matrix.row, e] using h.symm
-    · have h := hcoords 3
-      simpa [Fin.sum_univ_four, M, generators, Matrix.row, e] using h.symm
-    · simp
-    · simp
+      ?_, ?_, ?_, ?_, by simp, by simp⟩ <;> push_cast <;> linarith
   have normCoords (v : LE) (r s t u : ℤ)
       (hr : (v : A004432ShortVectors.Coordinates) 0 = (r : ℝ))
       (hu : (v : A004432ShortVectors.Coordinates) 1 = (u : ℝ))
@@ -280,7 +270,6 @@ namespace A004432Neighbors
 
 open OMA.S_oeis_a004432
 
-set_option maxHeartbeats 4000000 in
 /-- Convert three nonzero signed coordinates with distinct magnitudes into the
 ordered natural-number representation used by the exact OEIS statement. -/
 theorem signed_to_distinct (n : ℕ) (x y z : ℤ)
@@ -288,13 +277,10 @@ theorem signed_to_distinct (n : ℕ) (x y z : ℤ)
     (hx : x ≠ 0) (hy : y ≠ 0) (hz : z ≠ 0)
     (hxy : x.natAbs ≠ y.natAbs) (hxz : x.natAbs ≠ z.natAbs)
     (hyz : y.natAbs ≠ z.natAbs) : IsSumOfThreeDistinctNonzeroSquares n := by
-  have ha : 0 < x.natAbs := Int.natAbs_pos.mpr hx
-  have hb : 0 < y.natAbs := Int.natAbs_pos.mpr hy
-  have hc : 0 < z.natAbs := Int.natAbs_pos.mpr hz
-  have he : n = x.natAbs^2+y.natAbs^2+z.natAbs^2 := by
-    have he' : (n : ℤ) = (x.natAbs : ℤ)^2+(y.natAbs : ℤ)^2+(z.natAbs : ℤ)^2 := by
-      simpa [Int.natCast_natAbs, sq_abs] using hn
-    exact_mod_cast he'
+  have ha : 0 < x.natAbs := by omega
+  have hb : 0 < y.natAbs := by omega
+  have hc : 0 < z.natAbs := by omega
+  have he : n = x.natAbs^2+y.natAbs^2+z.natAbs^2 := by zify; simp [sq_abs, hn]
   rcases lt_or_gt_of_ne hxy with hxy | hyx <;>
     rcases lt_or_gt_of_ne hxz with hxz | hzx <;>
     rcases lt_or_gt_of_ne hyz with hyz | hzy
@@ -305,13 +291,11 @@ theorem signed_to_distinct (n : ℕ) (x y z : ℤ)
   | exact ⟨y.natAbs,z.natAbs,x.natAbs,hb,by omega,by omega,by omega⟩
   | exact ⟨z.natAbs,x.natAbs,y.natAbs,hc,by omega,by omega,by omega⟩
   | exact ⟨z.natAbs,y.natAbs,x.natAbs,hc,by omega,by omega,by omega⟩
-  | omega
 
 
 section
 variable {K : Type*} [Field K]
 
-set_option maxHeartbeats 4000000 in
 /-- For a nonzero norm-zero quaternion in odd characteristic, its
 conjugation action on pure quaternions is nonzero. In fact, at least one
 of the three diagonal coefficients is nonzero. -/
@@ -320,27 +304,11 @@ theorem isotropic_rotation_nonzero (r s t u : K) (h2 : (2 : K) ≠ 0)
     (hne : r ≠ 0 ∨ s ≠ 0 ∨ t ≠ 0 ∨ u ≠ 0) :
     r^2+s^2-t^2-u^2 ≠ 0 ∨ r^2-s^2+t^2-u^2 ≠ 0 ∨
       r^2-s^2-t^2+u^2 ≠ 0 := by
-  by_contra h
-  push_neg at h
-  obtain ⟨h1,h2',h3⟩ := h
-  have hr2 : r^2 = 0 := by
-    have he : ((2 : K)*2)*r^2 = 0 := by linear_combination hn+h1+h2'+h3
-    exact (mul_eq_zero.mp he).resolve_left (mul_ne_zero h2 h2)
-  have hs2 : s^2 = 0 := by
-    have he : (2 : K)*s^2 = 0 := by linear_combination hn+h1-2*hr2
-    exact (mul_eq_zero.mp he).resolve_left h2
-  have ht2 : t^2 = 0 := by
-    have he : (2 : K)*t^2 = 0 := by linear_combination hn+h2'-2*hr2
-    exact (mul_eq_zero.mp he).resolve_left h2
-  have hu2 : u^2 = 0 := by
-    have he : (2 : K)*u^2 = 0 := by linear_combination hn+h3-2*hr2
-    exact (mul_eq_zero.mp he).resolve_left h2
-  have hr : r=0 := (mul_self_eq_zero.mp (by simpa [pow_two] using hr2))
-  have hs : s=0 := (mul_self_eq_zero.mp (by simpa [pow_two] using hs2))
-  have ht : t=0 := (mul_self_eq_zero.mp (by simpa [pow_two] using ht2))
-  have hu : u=0 := (mul_self_eq_zero.mp (by simpa [pow_two] using hu2))
-  exact hne.elim (fun h => h hr) (fun h => h.elim (fun h => h hs)
-    (fun h => h.elim (fun h => h ht) (fun h => h hu)))
+  by_contra! ⟨h1,h3,h4⟩
+  obtain ⟨a,b,c,d⟩ : 2*2*r^2=0 ∧ 2*2*s^2=0 ∧ 2*2*t^2=0 ∧ 2*2*u^2=0 :=
+    ⟨by linear_combination hn+h1+h3+h4, by linear_combination hn+h1-h3-h4,
+      by linear_combination hn-h1+h3-h4, by linear_combination hn-h1-h3+h4⟩
+  simp_all
 
 end
 
@@ -349,140 +317,100 @@ structure Vec (R : Type*) where
   y : R
   z : R
 
-private theorem Vec.extensional {R : Type*} {v w : Vec R}
-    (hx : v.x = w.x) (hy : v.y = w.y) (hz : v.z = w.z) : v = w := by
-  cases v
-  cases w
-  simp_all
+private theorem Vec.ext_iff {R} {v w : Vec R} : v = w ↔ v.x = w.x ∧ v.y = w.y ∧ v.z = w.z :=
+  ⟨by rintro rfl; exact ⟨rfl,rfl,rfl⟩, fun ⟨a,b,c⟩ => by cases v; cases w; simp_all⟩
 
-set_option maxHeartbeats 4000000 in
+private theorem Vec.ext {R} {v w : Vec R} (a : v.x = w.x) (b : v.y = w.y) (c : v.z = w.z) :
+    v = w := Vec.ext_iff.2 ⟨a,b,c⟩
+
 instance {R : Type*} [Zero R] : Zero (Vec R) := ⟨⟨0,0,0⟩⟩
 
 @[simp] private theorem zero_x {R} [Zero R] : (0 : Vec R).x = 0 := rfl
 @[simp] private theorem zero_y {R} [Zero R] : (0 : Vec R).y = 0 := rfl
 @[simp] private theorem zero_z {R} [Zero R] : (0 : Vec R).z = 0 := rfl
 
-set_option maxHeartbeats 4000000 in
 private def scale {R} [Mul R] (a : R) (v : Vec R) : Vec R :=
   ⟨a*v.x, a*v.y, a*v.z⟩
 
-set_option maxHeartbeats 4000000 in
 private def diff {R} [Sub R] (v w : Vec R) : Vec R :=
   ⟨v.x-w.x, v.y-w.y, v.z-w.z⟩
 
-set_option maxHeartbeats 4000000 in
 def dot {R} [CommRing R] (v w : Vec R) : R :=
   v.x*w.x + v.y*w.y + v.z*w.z
 
-set_option maxHeartbeats 4000000 in
 def lenSq {R} [CommRing R] (v : Vec R) : R := v.x^2 + v.y^2 + v.z^2
 
-set_option maxHeartbeats 4000000 in
 private def cross {R} [CommRing R] (v w : Vec R) : Vec R :=
   ⟨v.y*w.z-v.z*w.y, v.z*w.x-v.x*w.z, v.x*w.y-v.y*w.x⟩
 
-set_option maxHeartbeats 4000000 in
 private def cycle {R} (v : Vec R) : Vec R := ⟨v.y,v.z,v.x⟩
 
-set_option maxHeartbeats 4000000 in
 def red (p : ℕ) (v : Vec ℤ) : Vec (ZMod p) := ⟨v.x, v.y, v.z⟩
 
-set_option maxHeartbeats 4000000 in
 private theorem vec_zero_iff {R} [Zero R] (v : Vec R) :
-    v = 0 ↔ v.x = 0 ∧ v.y = 0 ∧ v.z = 0 := by
-  constructor
-  · rintro rfl
-    exact ⟨rfl,rfl,rfl⟩
-  · rintro ⟨a,b,c⟩
-    exact Vec.extensional a b c
+    v = 0 ↔ v.x = 0 ∧ v.y = 0 ∧ v.z = 0 := Vec.ext_iff
 
 @[simp] private theorem scale_zero_left {R} [CommRing R] (v : Vec R) : scale 0 v = 0 := by
-  apply Vec.extensional <;> simp [scale] <;> rfl
+  apply Vec.ext <;> simp [scale]
 
 @[simp] private theorem scale_one_left {R} [CommRing R] (v : Vec R) : scale 1 v = v := by
-  apply Vec.extensional <;> simp [scale]
+  apply Vec.ext <;> simp [scale]
 
-set_option maxHeartbeats 4000000 in
 private theorem scale_eq_zero {R} [CommRing R] [IsDomain R] {a : R} {v : Vec R}
     (ha : a ≠ 0) : scale a v = 0 ↔ v = 0 := by
   simp only [vec_zero_iff, scale, mul_eq_zero, ha, false_or]
 
-set_option maxHeartbeats 4000000 in
 private theorem diff_zero {R} [CommRing R] {v w : Vec R} :
     diff v w = 0 ↔ v = w := by
-  rw [vec_zero_iff]
-  simp only [diff, sub_eq_zero]
-  constructor
-  · rintro ⟨h,k,j⟩
-    exact Vec.extensional h k j
-  · rintro rfl
-    exact ⟨rfl,rfl,rfl⟩
+  simp [diff, sub_eq_zero, Vec.ext_iff]
 
-set_option maxHeartbeats 4000000 in
-private theorem dot_comm {R} [CommRing R] (v w : Vec R) : dot v w = dot w v := by
-  unfold dot
-  ring
-
-set_option maxHeartbeats 4000000 in
 private theorem dot_self {R} [CommRing R] (v : Vec R) : dot v v = lenSq v := by
   simp [dot, lenSq, pow_two]
 
-set_option maxHeartbeats 4000000 in
 private theorem len_scale {R} [CommRing R] (a : R) (v : Vec R) :
     lenSq (scale a v) = a^2 * lenSq v := by
   unfold lenSq scale
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem dot_scale {R} [CommRing R] (a : R) (v w : Vec R) :
     dot (scale a v) w = a * dot v w := by
   unfold dot scale
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem len_nonneg (v : Vec ℤ) : 0 ≤ lenSq v := by unfold lenSq; positivity
 
-set_option maxHeartbeats 4000000 in
 private theorem cross_zero_right {R} [CommRing R] (v : Vec R) : cross v 0 = 0 := by
-  apply Vec.extensional <;> change _ * 0 - _ * 0 = 0 <;> ring
+  apply Vec.ext <;> change _ * 0 - _ * 0 = 0 <;> ring
 
-set_option maxHeartbeats 4000000 in
 private theorem cross_cross {R} [CommRing R] (b v w : Vec R) :
     cross b (cross v w) = diff (scale (dot b w) v) (scale (dot b v) w) := by
-  apply Vec.extensional <;> dsimp [cross, diff, scale, dot] <;> ring
+  apply Vec.ext <;> dsimp [cross, diff, scale, dot] <;> ring
 
-set_option maxHeartbeats 4000000 in
 private theorem len_cross {R} [CommRing R] (u w : Vec R) :
     lenSq (cross u w) = lenSq u * lenSq w - (dot u w)^2 := by
   dsimp [lenSq, cross, dot]
   ring
 
 @[simp] private theorem red_zero (p : ℕ) : red p 0 = 0 := by
-  apply Vec.extensional <;> simp [red]
+  apply Vec.ext <;> simp [red]
 
-set_option maxHeartbeats 4000000 in
 private theorem red_cross (p : ℕ) (u w : Vec ℤ) :
     red p (cross u w) = cross (red p u) (red p w) := by
-  apply Vec.extensional <;> simp [red,cross]
+  apply Vec.ext <;> simp [red,cross]
 
-set_option maxHeartbeats 4000000 in
 private theorem red_scale (p : ℕ) (a : ℤ) (v : Vec ℤ) :
     red p (scale a v) = scale (a : ZMod p) (red p v) := by
-  apply Vec.extensional <;> simp [red,scale]
+  apply Vec.ext <;> simp [red,scale]
 
-set_option maxHeartbeats 4000000 in
 private theorem red_len (p : ℕ) (v : Vec ℤ) :
     ((lenSq v : ℤ) : ZMod p) = lenSq (red p v) := by simp [red,lenSq]
 
-set_option maxHeartbeats 4000000 in
 private theorem red_dot (p : ℕ) (v w : Vec ℤ) :
     ((dot v w : ℤ) : ZMod p) = dot (red p v) (red p w) := by simp [red,dot]
 
-set_option maxHeartbeats 4000000 in
 /-- A primitive integral vector is nonzero modulo every prime. -/
 def Primitive (v : Vec ℤ) : Prop := ∀ p : ℕ, p.Prime → red p v ≠ 0
 
-set_option maxHeartbeats 4000000 in
 private theorem bezout_of_primitive (v : Vec ℤ) (h : Primitive v) :
     ∃ b : Vec ℤ, dot b v = 1 := by
   let g := Int.gcd v.y v.z
@@ -509,7 +437,6 @@ private theorem bezout_of_primitive (v : Vec ℤ) (h : Primitive v) :
   dsimp only [dot]
   linear_combination -h₁ - b*h₂
 
-set_option maxHeartbeats 4000000 in
 /-- Two short integral vectors perpendicular to a primitive vector cannot span
 a parallelogram of positive area smaller than the length of that vector. -/
 theorem short_perpendiculars_parallel (v u w : Vec ℤ) (hpr : Primitive v)
@@ -538,7 +465,6 @@ theorem short_perpendiculars_parallel (v u w : Vec ℤ) (hpr : Primitive v)
   change c = 0
   simpa [hk] using he.symm
 
-set_option maxHeartbeats 4000000 in
 private theorem isotropic_cross_ne {F} [Field F] (u w : Vec F) (hu : u ≠ 0)
     (hl : lenSq u = 0) (hw : lenSq w ≠ 0) : cross u w ≠ 0 := by
   intro he
@@ -553,69 +479,28 @@ private theorem isotropic_cross_ne {F} [Field F] (u w : Vec F) (hu : u ≠ 0)
   rw [hdu, scale_zero_left] at h'
   exact hu ((scale_eq_zero hw).mp h')
 
-set_option maxHeartbeats 4000000 in
 private def Wall (w : Vec ℤ) := lenSq w = 1 ∨ lenSq w = 2
 
-set_option maxHeartbeats 4000000 in
 private theorem bad_normal (n : ℕ) (v : Vec ℤ) (hn : (n : ℤ) = lenSq v)
     (hbad : ¬IsSumOfThreeDistinctNonzeroSquares n) :
     ∃ w : Vec ℤ, Wall w ∧ dot v w = 0 := by
-  by_contra H
-  push_neg at H
-  have wall (a b c : ℤ) (hw : a^2+b^2+c^2=1 ∨ a^2+b^2+c^2=2) :
-      v.x*a+v.y*b+v.z*c ≠ 0 := H ⟨a,b,c⟩ hw
-  have abs_ne (a b : ℤ) (he : a ≠ b) (ho : a ≠ -b) : a.natAbs ≠ b.natAbs := by
-    intro h
-    have hh := congrArg (fun k : ℕ => (k : ℤ)) h
-    simp only [Int.natCast_natAbs] at hh
-    exact (abs_eq_abs.mp hh).elim he ho
-  apply hbad
-  apply signed_to_distinct n v.x v.y v.z hn
-  · simpa using wall 1 0 0 (by norm_num)
-  · simpa using wall 0 1 0 (by norm_num)
-  · simpa using wall 0 0 1 (by norm_num)
-  · apply abs_ne
-    · have h := wall 1 (-1) 0 (by norm_num)
-      intro e
-      apply h
-      rw [e]
-      ring
-    · have h := wall 1 1 0 (by norm_num)
-      intro e
-      apply h
-      rw [e]
-      ring
-  · apply abs_ne
-    · have h := wall 1 0 (-1) (by norm_num)
-      intro e
-      apply h
-      rw [e]
-      ring
-    · have h := wall 1 0 1 (by norm_num)
-      intro e
-      apply h
-      rw [e]
-      ring
-  · apply abs_ne
-    · have h := wall 0 1 (-1) (by norm_num)
-      intro e
-      apply h
-      rw [e]
-      ring
-    · have h := wall 0 1 1 (by norm_num)
-      intro e
-      apply h
-      rw [e]
-      ring
+  by_contra! H
+  have w := fun a b c (h : a^2+b^2+c^2=1 ∨ a^2+b^2+c^2=2) => H ⟨a,b,c⟩ h
+  have := w 1 0 0 (by norm_num)
+  have := w 0 1 0 (by norm_num)
+  have := w 0 0 1 (by norm_num)
+  have := w 1 1 0 (by norm_num)
+  have := w 1 0 1 (by norm_num)
+  have := w 0 1 1 (by norm_num)
+  have := w 1 (-1) 0 (by norm_num)
+  have := w 1 0 (-1) (by norm_num)
+  have := w 0 1 (-1) (by norm_num)
+  simp only [dot] at *
+  exact hbad (signed_to_distinct n _ _ _ hn (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))
 
-set_option maxHeartbeats 4000000 in
-private theorem zmod_two_ne {p : ℕ} (hp : 2 < p) : (2 : ZMod p) ≠ 0 := by
-  intro hz
-  have hd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using hz)
-  have := Nat.le_of_dvd (by decide : 0 < 2) hd
-  omega
+theorem zmod_two_ne {p : ℕ} (hp : 2 < p) : (2 : ZMod p) ≠ 0 :=
+  fun hz => absurd (Nat.le_of_dvd two_pos ((ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using hz))) (by omega)
 
-set_option maxHeartbeats 4000000 in
 private theorem wall_unit {p : ℕ} [Fact p.Prime] (ho : 2 < p) {w : Vec ℤ}
     (hw : Wall w) : lenSq (red p w) ≠ 0 := by
   rw [← red_len]
@@ -623,7 +508,6 @@ private theorem wall_unit {p : ℕ} [Fact p.Prime] (ho : 2 < p) {w : Vec ℤ}
   · simp [h]
   · simpa [h] using zmod_two_ne ho
 
-set_option maxHeartbeats 4000000 in
 /-- An isotropic short normal certifies a strict representation of the same integer. -/
 theorem strict_of_short_normal {p n : ℕ} [Fact p.Prime] (ho : 2 < p) (v u : Vec ℤ)
     (hn : (n : ℤ) = lenSq v) (hv : Primitive v) (hperp : dot v u = 0)
@@ -637,54 +521,45 @@ theorem strict_of_short_normal {p n : ℕ} [Fact p.Prime] (ho : 2 < p) (v u : Ve
   apply isotropic_cross_ne (red p u) (red p w) hu hi (wall_unit ho hw)
   rw [← red_cross, he, red_zero]
 
-set_option maxHeartbeats 4000000 in
 /-- The transpose of the integral quaternion conjugation matrix. -/
 private def turn {R} [CommRing R] (r s t u : R) (v : Vec R) : Vec R :=
   ⟨(r^2+s^2-t^2-u^2)*v.x + 2*(s*t+r*u)*v.y + 2*(s*u-r*t)*v.z,
    2*(s*t-r*u)*v.x + (r^2-s^2+t^2-u^2)*v.y + 2*(t*u+r*s)*v.z,
    2*(s*u+r*t)*v.x + 2*(t*u-r*s)*v.y + (r^2-s^2-t^2+u^2)*v.z⟩
 
-set_option maxHeartbeats 4000000 in
 private theorem turn_dot {R} [CommRing R] (r s t u : R) (v w : Vec R) :
     dot (turn r s t u v) (turn r s t u w) = (r^2+s^2+t^2+u^2)^2 * dot v w := by
   dsimp [dot,turn]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem unturn {R} [CommRing R] (r s t u : R) (v : Vec R) :
     turn r (-s) (-t) (-u) (turn r s t u v) = scale ((r^2+s^2+t^2+u^2)^2) v := by
-  apply Vec.extensional <;> dsimp [turn,scale] <;> ring
+  apply Vec.ext <;> dsimp [turn,scale] <;> ring
 
 @[simp] private theorem turn_zero {R} [CommRing R] (r s t u : R) :
-    turn r s t u 0 = 0 := by apply Vec.extensional <;> simp [turn]
+    turn r s t u 0 = 0 := by apply Vec.ext <;> simp [turn]
 
-set_option maxHeartbeats 4000000 in
 private theorem red_turn (p : ℕ) (r s t u : ℤ) (v : Vec ℤ) :
     red p (turn r s t u v) = turn (r : ZMod p) s t u (red p v) := by
-  apply Vec.extensional <;> simp [red,turn]
+  apply Vec.ext <;> simp [red,turn]
 
-set_option maxHeartbeats 4000000 in
 private def lineCoeff {F} [Field F] (A B s t : F) : Vec F :=
   ⟨2*(B*(s^2-t^2)-2*A*s*t), 2*(A*(s^2-t^2)+2*B*s*t), -2*(s^2+t^2)⟩
 
-set_option maxHeartbeats 4000000 in
 /-- Modulo the prime, the rotation is the product of a column and a row. -/
 private theorem turn_factor {F} [Field F] (A B r s t u : F) (v : Vec F)
     (hab : A^2+B^2+1 = 0) (hr : r = A*s+B*t) (hu : u = B*s-A*t) :
     turn r s t u v = scale (dot ⟨-B,A,1⟩ v) (lineCoeff A B s t) := by
   rw [hr,hu]
-  apply Vec.extensional <;> dsimp [turn,scale,dot,lineCoeff]
+  apply Vec.ext <;> dsimp [turn,scale,dot,lineCoeff]
   · linear_combination ((s^2-t^2)*v.x+2*s*t*v.y)*hab
   · linear_combination (2*s*t*v.x-(s^2-t^2)*v.y)*hab
   · linear_combination ((s^2+t^2)*v.z)*hab
 
-set_option maxHeartbeats 4000000 in
 private theorem nonzero_quaternion {p : ℕ} (hp : p.Prime) (r s t u : ℤ)
     (hn : r^2+s^2+t^2+u^2 = (p:ℤ)) :
     (r : ZMod p) ≠ 0 ∨ (s : ZMod p) ≠ 0 ∨ (t : ZMod p) ≠ 0 ∨ (u : ZMod p) ≠ 0 := by
-  by_contra h
-  push_neg at h
-  obtain ⟨h1,h2,h3,h4⟩ := h
+  by_contra! ⟨h1,h2,h3,h4⟩
   obtain ⟨a,ra⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h1
   obtain ⟨b,sb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h2
   obtain ⟨c,tc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h3
@@ -705,12 +580,10 @@ private structure Rotation (p : ℕ) (l : Vec (ZMod p)) where
   kernel_at : ∀ v, red p (act v) = 0 ↔ dot l (red p v) = 0
   away : ∀ q : ℕ, q.Prime → q ≠ p → ∀ v, red q (act v) = 0 → red q v = 0
 
-set_option maxHeartbeats 4000000 in
 private theorem len_act {p l} (R : Rotation p l) (v : Vec ℤ) :
     lenSq (R.act v) = (p:ℤ)^2 * lenSq v := by
   simpa only [dot_self] using R.inner_eq v v
 
-set_option maxHeartbeats 4000000 in
 private theorem rotation_chart {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < p)
     (A B : ZMod p) (hab : A^2+B^2+1 = 0) : Nonempty (Rotation p ⟨-B,A,1⟩) := by
   obtain ⟨az,ha⟩ := ZMod.intCast_surjective (n := p) A
@@ -728,7 +601,7 @@ private theorem rotation_chart {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 <
       rw [turn_factor A B _ _ _ _ v hab hr hu]
       change scale _ C = 0
       rw [h]
-      apply Vec.extensional <;> simp [scale]
+      apply Vec.ext <;> simp [scale]
     have d₁ := congrArg Vec.x (hz ⟨1,0,0⟩)
     have d₂ := congrArg Vec.y (hz ⟨0,1,0⟩)
     have d₃ := congrArg Vec.z (hz ⟨0,0,1⟩)
@@ -761,11 +634,9 @@ private theorem rotation_chart {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 <
     rw [hv, turn_zero, modnorm q] at hu'
     exact (scale_eq_zero (pow_ne_zero 2 hpn)).mp hu'.symm
 
-set_option maxHeartbeats 4000000 in
 private theorem cycle_dot {F} [CommRing F] (l v : Vec F) :
     dot (cycle l) (cycle v) = dot l v := by dsimp [dot,cycle]; ring
 
-set_option maxHeartbeats 4000000 in
 private theorem rotation_uncycle {p l} (R : Rotation p (cycle l)) :
     Nonempty (Rotation p l) := by
   refine ⟨⟨fun v => R.act (cycle v), ?_, ?_, ?_⟩⟩
@@ -779,7 +650,6 @@ private theorem rotation_uncycle {p l} (R : Rotation p (cycle l)) :
     obtain ⟨h1,h2,h3⟩ := (vec_zero_iff _).mp (R.away q hq hqp (cycle v) h)
     exact (vec_zero_iff _).mpr ⟨h3,h1,h2⟩
 
-set_option maxHeartbeats 4000000 in
 private theorem rotation_of_isotropic {p : ℕ} [Fact p.Prime] (hp : p.Prime) (ho : 2 < p)
     (l : Vec (ZMod p)) (hi : lenSq l = 0) (hne : l ≠ 0) : Nonempty (Rotation p l) := by
   have chart (k : Vec (ZMod p)) (h : lenSq k = 0) (hz : k.z ≠ 0) :
@@ -793,7 +663,7 @@ private theorem rotation_of_isotropic {p : ℕ} [Fact p.Prime] (hp : p.Prime) (h
     obtain ⟨R⟩ := rotation_chart hp ho A B hab
     have he (v : Vec (ZMod p)) : k.z * dot ⟨-B,A,1⟩ v = dot k v := by
       dsimp [dot,A,B]
-      field_simp [hz] <;> ring
+      field_simp [hz]
     refine ⟨⟨R.act,R.inner_eq,?_,R.away⟩⟩
     intro v
     rw [R.kernel_at, ← he, mul_eq_zero, or_iff_right hz]
@@ -808,60 +678,53 @@ private theorem rotation_of_isotropic {p : ℕ} [Fact p.Prime] (hp : p.Prime) (h
     obtain ⟨R'⟩ := rotation_uncycle R
     exact rotation_uncycle R'
 
-set_option maxHeartbeats 4000000 in
 private theorem integral_factor {p : ℕ} {v : Vec ℤ} (h : red p v = 0) :
     ∃ b : Vec ℤ, v = scale (p : ℤ) b := by
   obtain ⟨h1,h2,h3⟩ := (vec_zero_iff _).mp h
   obtain ⟨a,ha⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h1
   obtain ⟨b,hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h2
   obtain ⟨c,hc⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h3
-  exact ⟨⟨a,b,c⟩, Vec.extensional ha hb hc⟩
+  exact ⟨⟨a,b,c⟩, Vec.ext ha hb hc⟩
 
-set_option maxHeartbeats 4000000 in
 private def tangent {F} [Field F] (v w : Vec F) (t : F) : Vec F :=
   let c := cross v w
   ⟨c.x+t*w.x,c.y+t*w.y,c.z+t*w.z⟩
 
-set_option maxHeartbeats 4000000 in
 private theorem tangent_len {F} [Field F] (v w : Vec F) (t : F) :
     lenSq (tangent v w t) = (lenSq v + t^2)*lenSq w - (dot v w)^2 := by
   dsimp [lenSq,tangent,cross,dot]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem tangent_v {F} [Field F] (v w : Vec F) (t : F) :
     dot (tangent v w t) v = t * dot v w := by
   dsimp [dot,tangent,cross]
   ring
 
-set_option maxHeartbeats 4000000 in
 private theorem tangent_w {F} [Field F] (v w : Vec F) (t : F) :
     dot (tangent v w t) w = t * lenSq w := by
   dsimp [lenSq,dot,tangent,cross]
   ring
 
-set_option maxHeartbeats 4000000 in
-/-- A split prime smaller than half the radius suffices for a primitive
-representation, including when its norm has square factors. -/
-theorem strict_of_primitive_split {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
-    (hs : 4*p^2 < n) (t : ZMod p) (ht : t ≠ 0) (htn : t^2 + (n : ZMod p) = 0)
-    (v : Vec ℤ) (hpr : Primitive v) (hn : (n:ℤ) = lenSq v) :
-    IsSumOfThreeDistinctNonzeroSquares n := by
+/-- An integral neighbour carries a nonzero isotropic reduction of the old
+wall normal. Its squared length keeps track of the type of the old wall. -/
+private theorem transfer_normal {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
+    (t : ZMod p) (ht : t ≠ 0) (htn : t^2 + (n : ZMod p) = 0)
+    (v : Vec ℤ) (hpr : Primitive v) (hn : (n:ℤ) = lenSq v)
+    (hbad : ¬IsSumOfThreeDistinctNonzeroSquares n) :
+    ∃ y U : Vec ℤ, Primitive y ∧ (n:ℤ) = lenSq y ∧ dot y U = 0 ∧
+      red p U ≠ 0 ∧ lenSq (red p U) = 0 ∧
+      (lenSq U = (p:ℤ)^2 ∨ lenSq U = 2*(p:ℤ)^2) := by
   letI : Fact p.Prime := ⟨hp⟩
-  by_contra hbad
   obtain ⟨w,hw,hperp⟩ := bad_normal n v hn hbad
   have hnv : lenSq (red p v) = (n : ZMod p) := by rw [← red_len, ← hn]; simp
   have hpv : dot (red p v) (red p w) = 0 := by rw [← red_dot, hperp]; simp
-  let l := tangent (red p v) (red p w) t
+  set l := tangent (red p v) (red p w) t with hl
   have hli : lenSq l = 0 := by
-    change lenSq (tangent (red p v) (red p w) t) = 0
-    rw [tangent_len, hpv, hnv, add_comm (n : ZMod p) (t^2), htn] <;> simp
+    rw [hl, tangent_len, hpv, hnv, add_comm (n : ZMod p) (t^2), htn] <;> simp
   have hlv : dot l (red p v) = 0 := by
-    change dot (tangent (red p v) (red p w) t) (red p v) = 0
-    rw [tangent_v, hpv, mul_zero]
+    rw [hl, tangent_v, hpv, mul_zero]
   have hlw : dot l (red p w) ≠ 0 := by
-    change dot (tangent _ _ _) _ ≠ 0
-    rw [tangent_w]
+    rw [hl, tangent_w]
     exact mul_ne_zero ht (wall_unit ho hw)
   have hlne : l ≠ 0 := fun h => hlw (by rw [h]; simp [dot])
   obtain ⟨R⟩ := rotation_of_isotropic hp ho l hli hlne
@@ -882,7 +745,7 @@ theorem strict_of_primitive_split {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
     · apply hpr q hq
       apply R.away q hq eqp v
       rw [he, red_scale, hy]
-      apply Vec.extensional <;> simp [scale]
+      apply Vec.ext <;> simp [scale]
   have hpyw : dot y (R.act w) = 0 := by
     have h := R.inner_eq v w
     rw [he, dot_scale, hperp, mul_zero] at h
@@ -890,41 +753,34 @@ theorem strict_of_primitive_split {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
   have hiw : lenSq (red p (R.act w)) = 0 := by
     rw [← red_len, len_act]
     simp
-  have hsz : (4:ℤ)*p^2 < (n : ℤ) := by exact_mod_cast hs
-  have hshort : 2 * lenSq (R.act w) < lenSq y := by
-    rw [len_act, hlen, ← hn]
-    rcases hw with h|h <;> rw [h] <;> nlinarith [sq_nonneg (p:ℤ)]
-  exact hbad (strict_of_short_normal ho y (R.act w) (hn.trans hlen.symm) hpy hpyw
-    (fun h => hlw ((R.kernel_at w).mp h)) hiw hshort)
+  refine ⟨y,R.act w,hpy,hn.trans hlen.symm,hpyw,
+    fun h => hlw ((R.kernel_at w).mp h),hiw,?_⟩
+  rw [len_act]
+  rcases hw with h|h <;> simp [h, mul_comm]
 
-set_option maxHeartbeats 4000000 in
+theorem strict_of_primitive_split {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
+    (hs : 4*p^2 < n) (t : ZMod p) (ht : t ≠ 0) (htn : t^2 + (n : ZMod p) = 0)
+    (v : Vec ℤ) (hpr : Primitive v) (hn : (n:ℤ) = lenSq v) :
+    IsSumOfThreeDistinctNonzeroSquares n := by
+  by_contra hbad
+  obtain ⟨y,U,hy,hyl,hU,h1,h2,h3⟩ := transfer_normal hp ho t ht htn v hpr hn hbad
+  have : (4:ℤ)*p^2 < n := by exact_mod_cast hs
+  have : Fact p.Prime := ⟨hp⟩
+  exact hbad (strict_of_short_normal ho y U hyl hy hU h1 h2 (by rcases h3 with h|h <;> rw [h] <;> linarith))
+
 /-- An isotropic vector pairs nontrivially with any given nonzero vector. -/
 private theorem transverse_isotropic {p : ℕ} [Fact p.Prime] (ho : 2 < p)
     (v : Vec (ZMod p)) (hv : v ≠ 0) :
     ∃ l : Vec (ZMod p), lenSq l = 0 ∧ dot l v ≠ 0 := by
   obtain ⟨a,b,hab⟩ := ZMod.sq_add_sq p (-1)
-  by_contra H
-  push_neg at H
-  have orth (x y z : ZMod p) (h : x^2+y^2+z^2=0) :
-      x*v.x+y*v.y+z*v.z=0 := H ⟨x,y,z⟩ h
-  have h2 := zmod_two_ne ho
-  apply hv
-  apply (vec_zero_iff _).mpr
-  refine ⟨?_,?_,?_⟩
-  · have h := orth 1 a b (by linear_combination hab)
-    have h' := orth (-1) a b (by linear_combination hab)
-    have hc : (2:ZMod p)*v.x=0 := by linear_combination h-h'
-    exact (mul_eq_zero.mp hc).resolve_left h2
-  · have h := orth a 1 b (by linear_combination hab)
-    have h' := orth a (-1) b (by linear_combination hab)
-    have hc : (2:ZMod p)*v.y=0 := by linear_combination h-h'
-    exact (mul_eq_zero.mp hc).resolve_left h2
-  · have h := orth a b 1 (by linear_combination hab)
-    have h' := orth a b (-1) (by linear_combination hab)
-    have hc : (2:ZMod p)*v.z=0 := by linear_combination h-h'
-    exact (mul_eq_zero.mp hc).resolve_left h2
+  by_contra! H
+  have o := fun x y z (h : x^2+y^2+z^2=0) => H ⟨x,y,z⟩ h
+  simp only [dot] at o
+  apply hv; apply Vec.ext <;> apply (mul_eq_zero.1 _).resolve_left (zmod_two_ne ho)
+  · linear_combination o 1 a b (by linear_combination hab) - o (-1) a b (by linear_combination hab)
+  · linear_combination o a 1 b (by linear_combination hab) - o a (-1) b (by linear_combination hab)
+  · linear_combination o a b 1 (by linear_combination hab) - o a b (-1) (by linear_combination hab)
 
-set_option maxHeartbeats 4000000 in
 /-- Multiplication by an odd prime square preserves primitive representability. -/
 theorem primitive_prime_scale {p : ℕ} (hp : p.Prime) (ho : 2 < p)
     (v : Vec ℤ) (hv : Primitive v) :
@@ -940,7 +796,6 @@ theorem primitive_prime_scale {p : ℕ} (hp : p.Prime) (ho : 2 < p)
     exact ht ((R.kernel_at v).mp hzero)
   · exact hv q hq (R.away q hq he v hzero)
 
-set_option maxHeartbeats 4000000 in
 private theorem primitive_replace (n : ℕ) :
     0 < n → ¬4 ∣ n → ∀ v : Vec ℤ, (n:ℤ) = lenSq v →
     ∃ u : Vec ℤ, Primitive u ∧ (n:ℤ) = lenSq u := by
@@ -958,33 +813,16 @@ private theorem primitive_replace (n : ℕ) :
     have hnm : n = p^2*m := by
       rw [he,len_scale,← hm] at hnv
       exact_mod_cast hnv
-    have hm0 : 0 < m := by
-      by_contra! z
-      have : m = 0 := by omega
-      simp [this] at hnm
-      omega
-    have hm4 : ¬4 ∣ m := by
-      intro h
-      apply h4
-      rw [hnm]
-      exact dvd_mul_of_dvd_right h (p^2)
-    have h2 : 2 < p := by
-      have hp2 := hp.two_le
-      by_contra! h
-      have heq : p=2 := by omega
-      apply h4
-      exact ⟨m, by simpa [heq] using hnm⟩
-    have hmn : m < n := by
-      rw [hnm]
-      have hle := Nat.pow_le_pow_left hp.two_le 2
-      simpa only [one_mul] using Nat.mul_lt_mul_of_pos_right (show 1 < p^2 by omega) hm0
+    have hm0 : 0 < m := Nat.pos_of_ne_zero fun h => by simp [h] at hnm; omega
+    have hm4 : ¬4 ∣ m := fun h => h4 (hnm ▸ dvd_mul_of_dvd_right h _)
+    have h2 : 2 < p := hp.two_le.lt_of_ne' fun e => h4 (by simp [hnm, e])
+    have hmn : m < n := by rw [hnm]; nlinarith [(by nlinarith : 4 ≤ p^2)]
     obtain ⟨u,hu,hum⟩ := ih m hmn hm0 hm4 b hm
     obtain ⟨w,hw,hwn⟩ := primitive_prime_scale hp h2 u hu
     refine ⟨w, hw, ?_⟩
     rw [hwn, ← hum]
     exact_mod_cast hnm
 
-set_option maxHeartbeats 4000000 in
 /-- The split-prime test for every positive four-free represented core. -/
 theorem distinct_of_small_split_prime {n p : ℕ} (hn : 0 < n) (h4 : ¬ 4 ∣ n)
     (hsum : IsSumOfThreeSquares n) (hp : p.Prime) (ho : 2 < p) (hs : 4*p^2 < n)
@@ -1003,64 +841,6 @@ end A004432Neighbors
 namespace A004432Neighbors
 
 open OMA.S_oeis_a004432
-
-/-- An integral neighbour carries a nonzero isotropic reduction of the old
-wall normal. Its squared length keeps track of the type of the old wall. -/
-private theorem transfer_normal {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
-    (t : ZMod p) (ht : t ≠ 0) (htn : t^2 + (n : ZMod p) = 0)
-    (v : Vec ℤ) (hpr : Primitive v) (hn : (n:ℤ) = lenSq v)
-    (hbad : ¬IsSumOfThreeDistinctNonzeroSquares n) :
-    ∃ y U : Vec ℤ, Primitive y ∧ (n:ℤ) = lenSq y ∧ dot y U = 0 ∧
-      red p U ≠ 0 ∧ lenSq (red p U) = 0 ∧
-      (lenSq U = (p:ℤ)^2 ∨ lenSq U = 2*(p:ℤ)^2) := by
-  letI : Fact p.Prime := ⟨hp⟩
-  obtain ⟨w,hw,hperp⟩ := bad_normal n v hn hbad
-  have hnv : lenSq (red p v) = (n : ZMod p) := by rw [← red_len, ← hn]; simp
-  have hpv : dot (red p v) (red p w) = 0 := by rw [← red_dot, hperp]; simp
-  let l := tangent (red p v) (red p w) t
-  have hli : lenSq l = 0 := by
-    change lenSq (tangent (red p v) (red p w) t) = 0
-    rw [tangent_len, hpv, hnv, add_comm (n : ZMod p) (t^2), htn] <;> simp
-  have hlv : dot l (red p v) = 0 := by
-    change dot (tangent (red p v) (red p w) t) (red p v) = 0
-    rw [tangent_v, hpv, mul_zero]
-  have hlw : dot l (red p w) ≠ 0 := by
-    change dot (tangent _ _ _) _ ≠ 0
-    rw [tangent_w]
-    exact mul_ne_zero ht (wall_unit ho hw)
-  have hlne : l ≠ 0 := fun h => hlw (by rw [h]; simp [dot])
-  obtain ⟨R⟩ := rotation_of_isotropic hp ho l hli hlne
-  obtain ⟨y,he⟩ := integral_factor ((R.kernel_at v).mpr hlv)
-  have hp0 : (p:ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
-  have hlen : lenSq y = lenSq v := by
-    have h := len_act R v
-    rw [he, len_scale] at h
-    exact mul_left_cancel₀ (pow_ne_zero 2 hp0) h
-  have hpy : Primitive y := by
-    intro q hq hy
-    by_cases eqp : q = p
-    · subst q
-      have h : (n : ZMod p) = 0 := by
-        rw [← hnv, ← red_len, ← hlen, red_len, hy]
-        simp [lenSq]
-      exact (pow_ne_zero 2 ht) (by simpa [h] using htn)
-    · apply hpr q hq
-      apply R.away q hq eqp v
-      rw [he, red_scale, hy]
-      apply Vec.extensional <;> simp [scale]
-  have hpyw : dot y (R.act w) = 0 := by
-    have h := R.inner_eq v w
-    rw [he, dot_scale, hperp, mul_zero] at h
-    exact (mul_eq_zero.mp h).resolve_left hp0
-  have hiw : lenSq (red p (R.act w)) = 0 := by
-    rw [← red_len, len_act]
-    simp
-  refine ⟨y,R.act w,hpy,hn.trans hlen.symm,hpyw,
-    fun h => hlw ((R.kernel_at w).mp h),hiw,?_⟩
-  rw [len_act]
-  rcases hw with h|h
-  · exact Or.inl (by rw [h,mul_one])
-  · exact Or.inr (by rw [h,mul_comm])
 
 /-- The cross product on the new wall stays nonzero modulo the splitting prime. -/
 theorem primitive_norm_equation_of_bad_split {p n : ℕ} (hn : 0 < n) (h4 : ¬4 ∣ n)
@@ -1224,13 +1004,8 @@ theorem positive_wall {p n : ℕ} (hp : p.Prime) (ho : 2 < p)
   letI : Fact p.Prime := ⟨hp⟩
   obtain ⟨k,b,hk,he⟩ := h
   have hak : ((|k| : ℤ) : ZMod p) ≠ 0 := by
-    rcases le_total 0 k with hl|hl
-    · simpa [abs_of_nonneg hl] using hk
-    · simpa [abs_of_nonpos hl] using hk
-  have htwo : (2 : ZMod p) ≠ 0 := by
-    intro h
-    have hd := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h)
-    exact (not_le_of_gt ho) (Nat.le_of_dvd (by decide) hd)
+    rcases abs_choice k with h|h <;> simpa [h] using hk
+  have htwo := A004432Neighbors.zmod_two_ne ho
   rcases he with e|e|e
   · refine ⟨4,Or.inr rfl,2*|k|,2*|b|,by positivity,by positivity,?_,?_⟩
     · simpa using mul_ne_zero htwo hak
@@ -1262,14 +1037,8 @@ theorem quadrant_packing {ι : Type*} [Fintype ι] {H δ : ℝ}
     (hgap : ∀ i j, i ≠ j → δ^2 ≤ (x i-x j)^2+(y i-y j)^2) :
     Fintype.card ι ≤ ⌊2*H/δ⌋₊+1 := by
   let f (i : ι) := (x i-y i+H)/δ
-  have hxc (i : ι) : x i ≤ H := by
-    by_contra! h
-    have ht := pow_lt_pow_left₀ h hH (by decide : 2 ≠ 0)
-    linarith [hcircle i,sq_nonneg (y i)]
-  have hyc (i : ι) : y i ≤ H := by
-    by_contra! h
-    have ht := pow_lt_pow_left₀ h hH (by decide : 2 ≠ 0)
-    linarith [hcircle i,sq_nonneg (x i)]
+  have hxc (i : ι) : x i ≤ H := by nlinarith [hcircle i, sq_nonneg (y i)]
+  have hyc (i : ι) : y i ≤ H := by nlinarith [hcircle i, sq_nonneg (x i)]
   apply interval_packing f
   · intro i
     exact div_nonneg (by linarith [hx i,hyc i]) hδ.le
@@ -1279,11 +1048,7 @@ theorem quadrant_packing {ι : Type*} [Fintype ι] {H δ : ℝ}
   · intro i j hij
     have hh := le_trans (hgap i j hij) (projected_chord (hx i) (hy i) (hx j) (hy j)
       ((hcircle i).trans (hcircle j).symm))
-    have hd : δ ≤ |(x i-y i)-(x j-y j)| := by
-      by_contra! h
-      have lt := pow_lt_pow_left₀ h (abs_nonneg _) (by decide : 2 ≠ 0)
-      rw [sq_abs] at lt
-      exact (not_lt_of_ge hh) lt
+    have hd : δ ≤ |(x i-y i)-(x j-y j)| := by simpa [abs_of_pos hδ] using sq_le_sq.1 hh
     change 1 ≤ |(x i-y i+H)/δ-(x j-y j+H)/δ|
     rw [← sub_div,show x i-y i+H-(x j-y j+H)=(x i-y i)-(x j-y j) by ring,
       abs_div,abs_of_pos hδ,le_div_iff₀ hδ,one_mul]
@@ -1293,7 +1058,6 @@ private theorem normalized_chord {s b d k l p r : ℝ} (hp : p ≠ 0) (hr : r �
     (b/p-d/r)^2+(s*k/p-s*l/r)^2 =
       ((b*r-d*p)^2+s^2*(k*r-l*p)^2)/(p*r)^2 := by
   field_simp
-  <;> ring
 
 private theorem normalized_gap {b d k l p r n X : ℝ} (hn : 0 ≤ n)
     (hp : 0 < p) (hr : 0 < r) (hpX : p ≤ X) (hrX : r ≤ X)
@@ -1305,7 +1069,7 @@ private theorem normalized_gap {b d k l p r n X : ℝ} (hn : 0 ≤ n)
     exact mul_le_mul hpX hrX hr.le (le_trans hp.le hpX)
   calc
     2*n/X^2 ≤ 2*n/(p*r) := div_le_div_of_nonneg_left (by positivity) (mul_pos hp hr) hpr
-    _ = (2*p*r*n)/(p*r)^2 := by field_simp <;> ring
+    _ = (2*p*r*n)/(p*r)^2 := by field_simp
     _ ≤ _ := div_le_div_of_nonneg_right hgap (sq_nonneg _)
 
 /-- All primes up to X sharing a coefficient and one residue have bounded cardinality. -/
@@ -1434,22 +1198,6 @@ theorem root_count_squarefree {n : ℕ} (hn : Squarefree n) (c : ℕ) :
   have h := root_count_on_primes n.primeFactors
     (fun p hp => (n.mem_primeFactors.mp hp).1) c
   rwa [Nat.prod_primeFactors_of_squarefree hn] at h
-
-/-- Arithmetic endpoint for the determinant route. Here t=log(4n),
-y=log R, S is the weight of split primes, W the ramified weight,
-A is the total and I the inert weight. E bounds the two residual terms. -/
-theorem determinant_contradiction {t y S W A I Y E : ℝ}
-    (ht : 22 ≤ t) (hy : 4*t ≤ y) (hS : S ≤ 25/128*y+9/128)
-    (hW : W ≤ t/4+1) (hA : y-7/3 < A) (hdecomp : A=I+S+W)
-    (hlo : I-79/18 ≤ Y+E) (hhi : Y+E ≤ 9/16*y+25/96*t+25/24+1) :
-    False := by
-  linarith
-
-/-- The split-prime mass on the interval from q⁴ to q⁵ cannot account
-for the difference of the two total-prime Mertens estimates. -/
-theorem auxiliary_interval {t S A B : ℝ} (ht : 22 ≤ t) (hA : 5*t-7/3 < A)
-    (hB : B < 4*t+3/2) (hS : S ≤ 1+20/64+45/128*t) : S < A-B := by
-  linarith
 
 end A004432Spacing
 
@@ -1602,7 +1350,7 @@ theorem affine_weight_bound (v : ℕ → ℝ) (hv : ∀ p, 0 ≤ v p) {a b A B :
       rw [hdf t ht]
       apply hd.congr_deriv
       dsimp [G]
-      field_simp [(hpos t ht).ne'] <;> ring
+      field_simp [(hpos t ht).ne']
     · exact (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hGint
   have hb0 := ha0.trans_le hab
   have hfb : 0 ≤ f b := div_nonneg (by linarith [log_le_log ha0 hab]) hb0.le
@@ -1896,8 +1644,6 @@ open Classical in
 noncomputable def Iinert (q x : ℕ) : ℝ :=
   ∑ p ∈ (Nat.primesLE x).filter (fun p => IsInert (cq q) p), Real.log p / p
 
-noncomputable def B : ℝ := ∑' p : Nat.Primes, Real.log (p : ℕ) / ((p : ℕ) : ℝ) ^ 2
-
 def Sof (R : ℕ) : ℕ := R / 12
 
 def Jof (R : ℕ) : ℕ := (R + 47) / 48
@@ -1940,31 +1686,6 @@ namespace A004432Det
 structure AnalyticSetting (q : ℕ) : Prop where
   large : 32768 ≤ q
   four : 4 ∣ q
-
-def LemmaTwoA : Prop :=
-  ∀ m : ℕ, 2 ≤ m → Real.log m - 7 / 3 < A m ∧ A m < Real.log m + 3 / 2
-
-def LemmaTwoTheta : Prop :=
-  ∀ x : ℝ, 1 ≤ x → Chebyshev.theta x < 3 / 2 * x
-
-def LemmaTwoB : Prop :=
-  Summable (fun p : Nat.Primes => Real.log (p : ℕ) / ((p : ℕ) : ℝ) ^ 2) ∧ B < 2 / 3
-
-def Nonvanishing : Prop :=
-  ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
-    ∃ f : Row R → Col q R, minor q R f ≠ 0
-
-def SizeBound : Prop :=
-  ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
-    ∀ f : Row R → Col q R, minor q R f ≠ 0 →
-      Real.log (Delta q R f) / ((R : ℝ) ^ 2 * Sof R) ≤
-        9 / 16 * Real.log R + 25 / 96 * Real.log q + 25 / 24 * Real.log 2 + 6 * Real.log R / R
-
-def DivisibilityBound : Prop :=
-  ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
-    ∀ f : Row R → Col q R, minor q R f ≠ 0 →
-      Iinert q R - Iinert q R / (2 * Sof R) - 79 / 18 ≤
-        Real.log (Delta q R f) / ((R : ℝ) ^ 2 * Sof R)
 
 end A004432Det
 
@@ -2099,20 +1820,6 @@ theorem exists_det_submatrix_ne_zero {K : Type*} [Field K] {m n : Type*} [Fintyp
     rw [hcol]; exact hli.comp e e.injective
   exact ((isUnit_iff_isUnit_det _).mp (linearIndependent_cols_iff_isUnit.mp hli')).ne_zero
 
-theorem det_submatrix_ne_zero_of_map {S F : Type*} [CommRing S] [CommRing F] (φ : S →+* F)
-    {m n : Type*} [Fintype m] [DecidableEq m] (A : Matrix m n S) (f : m → n)
-    (h : ((A.map φ).submatrix id f).det ≠ 0) : (A.submatrix id f).det ≠ 0 := by
-  intro h0
-  apply h
-  rw [submatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h0, map_zero]
-
-theorem exists_det_submatrix_ne_zero_of_map {S F : Type*} [CommRing S] [Field F] (φ : S →+* F)
-    {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n S)
-    (hA : LinearIndependent F (A.map φ).row) :
-    ∃ f : m → n, Function.Injective f ∧ (A.submatrix id f).det ≠ 0 := by
-  obtain ⟨f, hf, hdet⟩ := exists_det_submatrix_ne_zero (A.map φ) hA
-  exact ⟨f, hf, det_submatrix_ne_zero_of_map φ A f hdet⟩
-
 end A004432Det
 
 end
@@ -2192,17 +1899,8 @@ def derivMatrix {K : Type*} [CommRing K] {ι : Type*} (R S J : ℕ) (x w : ι �
     * w c.1 ^ (p.2 : ℕ)
 
 theorem add_mul_injective {R S : ℕ} {p q : Fin R × Fin S}
-    (h : (p.1 : ℕ) + R * p.2 = q.1 + R * q.2) : p = q := by
-  have hR : 0 < R := p.1.pos
-  have h1 : (p.1 : ℕ) = q.1 := by
-    have := congrArg (· % R) h
-    simpa [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt p.1.isLt, Nat.mod_eq_of_lt q.1.isLt]
-      using this
-  have h2 : (p.2 : ℕ) = q.2 := by
-    have := congrArg (· / R) h
-    simpa [Nat.add_mul_div_left _ _ hR, Nat.div_eq_of_lt p.1.isLt, Nat.div_eq_of_lt q.1.isLt]
-      using this
-  exact Prod.ext (Fin.ext h1) (Fin.ext h2)
+    (h : (p.1 : ℕ) + R * p.2 = q.1 + R * q.2) : p = q :=
+  Prod.swap_injective (finProdFinEquiv.injective (Fin.ext h))
 
 theorem derivMatrix_rows_linearIndependent {K : Type*} [Field K] (R : ℕ) [CharP K R]
     {S J : ℕ} {ι : Type*} [Fintype ι] (hJR : J ≤ R) (hRS : R * S ≤ Fintype.card ι * J)
@@ -2272,22 +1970,13 @@ theorem le_A0_mul_B0 {q : ℕ} (R : ℕ) (hq : 0 < q) : R ≤ A0 q R * B0 q R :=
           mul_le_mul (Nat.le_ceil _) (Nat.le_ceil _) (Real.sqrt_nonneg _) (Nat.cast_nonneg _)
   exact_mod_cast key
 
-theorem four_mul_le_card_node {q : ℕ} (R : ℕ) (hq : 0 < q) :
-    4 * R ≤ Fintype.card (Node q R) := by
-  have h := le_A0_mul_B0 R hq
-  simp only [Node, Fintype.card_prod, Fintype.card_fin]
-  nlinarith
-
 theorem R_mul_Sof_le {q : ℕ} (R : ℕ) (hq : 0 < q) :
     R * Sof R ≤ Fintype.card (Node q R) * Jof R := by
-  have hn := four_mul_le_card_node R hq
+  have h := le_A0_mul_B0 R hq
   have h12 : 12 * Sof R ≤ R := by unfold Sof; omega
   have h48 : R ≤ 48 * Jof R := by unfold Jof; omega
-  refine Nat.le_of_mul_le_mul_left ?_ (show 0 < 48 by norm_num)
-  calc 48 * (R * Sof R) = 4 * R * (12 * Sof R) := by ring
-    _ ≤ 4 * R * R := Nat.mul_le_mul_left _ h12
-    _ ≤ Fintype.card (Node q R) * (48 * Jof R) := Nat.mul_le_mul hn h48
-    _ = 48 * (Fintype.card (Node q R) * Jof R) := by ring
+  simp only [Node, Fintype.card_prod, Fintype.card_fin]
+  nlinarith [Nat.mul_le_mul h h48, Nat.mul_le_mul_left R h12]
 
 theorem two_ceil_sqrt_add_one_le {x : ℝ} {R : ℕ} (hx : 16 * x ≤ (R : ℝ) ^ 2)
     (hR : 6 ≤ R) : 2 * ⌈√x⌉₊ + 1 ≤ R := by
@@ -2301,11 +1990,7 @@ theorem two_ceil_sqrt_add_one_le {x : ℝ} {R : ℕ} (hx : 16 * x ≤ (R : ℝ) 
   exact (by exact_mod_cast this : 2 * ⌈√x⌉₊ + 1 < R).le
 
 theorem sixteen_mul_lt {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 16 * q < R ∧ 16 ≤ R := by
-  have h9 : 9 ≤ q * q := Nat.mul_le_mul hq hq
-  have h27 : 27 ≤ q * q * q := Nat.mul_le_mul h9 hq
-  have h4 : q ^ 4 = q * q * q * q := by ring
-  have : 16 * q ≤ q * q * q * q := Nat.mul_le_mul_right q (by omega)
-  constructor <;> nlinarith
+  constructor <;> nlinarith [Nat.pow_le_pow_left hq 3]
 
 theorem two_A0_add_one_le {q R : ℕ} (hq : 3 ≤ q) (hR : q ^ 4 < R) : 2 * A0 q R + 1 ≤ R := by
   obtain ⟨h16q, h16⟩ := sixteen_mul_lt hq hR
@@ -2364,7 +2049,8 @@ theorem map_redHom_M (q R : ℕ) [Fact R.Prime] [Fact (IsInert (cq q) R)] :
   simp only [Matrix.map_apply, M, derivMatrix, map_mul, map_pow, map_natCast, redHom_star,
     pow_char_eq_star]
 
-theorem nonvanishing : Nonvanishing := by
+theorem nonvanishing : ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
+    ∃ f : Row R → Col q R, minor q R f ≠ 0 := by
   intro q R hq hR hi h4 _h5
   have := Fact.mk hR
   have := Fact.mk hi
@@ -2374,8 +2060,9 @@ theorem nonvanishing : Nonvanishing := by
     exact derivMatrix_rows_linearIndependent R (Jof_le hR.one_lt.le)
       (R_mul_Sof_le R (by omega)) _
       (redHom_node_injective (two_A0_add_one_le hq3 h4) (two_B0_add_one_le hq3 h4))
-  obtain ⟨f, -, hf⟩ := exists_det_submatrix_ne_zero_of_map (redHom (cq q) R) (M q R) hLI
-  exact ⟨f, hf⟩
+  obtain ⟨f, -, hf⟩ := exists_det_submatrix_ne_zero _ hLI
+  exact ⟨f, fun h0 => hf (by rw [submatrix_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+    show ((M q R).submatrix id f).det = 0 from h0, map_zero])⟩
 
 end A004432Det
 
@@ -2581,36 +2268,19 @@ noncomputable def rowBound (q R : ℕ) (i : Row R) : ℝ :=
 theorem entry_real_le {R T e : ℝ} {r s k J Rn : ℕ} (hRn : (Rn : ℝ) = R) (hT1 : 1 ≤ T)
     (hRT : 1 ≤ R / T) (he0 : 0 ≤ e) (he : e ≤ T) (hr : r < Rn) (hk : k ≤ J) :
     ((r.descFactorial k : ℕ) : ℝ) * e ^ (r - k) * e ^ s ≤ T ^ (r + s) * (R / T) ^ J := by
+  subst hRn
   have hT0 : 0 < T := by linarith
-  have hR0 : 0 ≤ R := by
-    have := (le_div_iff₀ hT0).mp hRT
-    linarith
-  by_cases hkr : k ≤ r
-  · have hd : ((r.descFactorial k : ℕ) : ℝ) ≤ R ^ k := by
-      have h1 : r.descFactorial k ≤ r ^ k := Nat.descFactorial_le_pow r k
-      have h2 : r ^ k ≤ Rn ^ k := Nat.pow_le_pow_left hr.le k
-      rw [← hRn]; exact_mod_cast h1.trans h2
-    have hRk : R ^ k = (R / T) ^ k * T ^ k := by
-      rw [div_pow, div_mul_cancel₀ _ (pow_ne_zero _ hT0.ne')]
-    have hpow : T ^ (r - k) * T ^ k = T ^ r := by
-      rw [← pow_add, Nat.sub_add_cancel hkr]
-    calc ((r.descFactorial k : ℕ) : ℝ) * e ^ (r - k) * e ^ s
-        ≤ R ^ k * T ^ (r - k) * T ^ s := by
-          have h1 := pow_le_pow_left₀ he0 he (r - k)
-          have h2 := pow_le_pow_left₀ he0 he s
-          have h3 : 0 ≤ R ^ k := pow_nonneg hR0 k
-          have h4 : 0 ≤ T ^ (r - k) := by positivity
-          exact mul_le_mul (mul_le_mul hd h1 (by positivity) h3) h2 (by positivity)
-            (mul_nonneg h3 h4)
-      _ = (R / T) ^ k * (T ^ (r - k) * T ^ k) * T ^ s := by rw [hRk]; ring
-      _ = (R / T) ^ k * T ^ (r + s) := by rw [hpow, pow_add]; ring
-      _ ≤ (R / T) ^ J * T ^ (r + s) := by
+  rcases le_or_gt k r with hkr | hkr
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkr
+    rw [Nat.add_sub_cancel_left]
+    calc _ ≤ (Rn:ℝ) ^ k * T ^ d * T ^ s := by
           gcongr
-      _ = T ^ (r + s) * (R / T) ^ J := by ring
-  · have hd : r.descFactorial k = 0 := Nat.descFactorial_eq_zero_iff_lt.mpr (by omega)
-    rw [hd]
-    have : 0 ≤ T ^ (r + s) * (R / T) ^ J := by positivity
-    simpa using this
+          all_goals first | exact pow_nonneg he0 _ |
+            exact_mod_cast (Nat.descFactorial_le_pow _ k).trans (Nat.pow_le_pow_left hr.le k)
+      _ = T ^ (k + d + s) * ((Rn:ℝ) / T) ^ k := by rw [div_pow, pow_add, pow_add]; field_simp
+      _ ≤ _ := by gcongr
+  · rw [Nat.descFactorial_eq_zero_iff_lt.mpr hkr, Nat.cast_zero, zero_mul, zero_mul]
+    positivity
 
 theorem norm_entry_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^ 4 < R)
     (hc1 : 1 ≤ cq q) (f : Row R → Col q R) (i j : Row R) :
@@ -2624,16 +2294,26 @@ theorem norm_entry_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q
     norm_emb_star, Complex.norm_natCast]
   exact entry_real_le rfl hT1 hRT (norm_nonneg _) he i.1.isLt ((f j).2.isLt).le
 
-theorem norm_minor_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^ 4 < R)
-    (hc1 : 1 ≤ cq q) (f : Row R → Col q R) :
-    ‖emb (cq q) hc1 (minor q R f)‖ ≤
-      ((R * Sof R).factorial : ℝ) * ∏ i, rowBound q R i := by
-  have h := norm_det_le_factorial_mul_prod
-    ((emb (cq q) hc1 : OK (cq q) →+* ℂ).mapMatrix ((M q R).submatrix id f)) (rowBound q R)
-    (fun i j => norm_entry_le hq hq4div hq4 hc1 f i j)
-  have hcard : Fintype.card (Row R) = R * Sof R := by simp [Row]
-  rw [hcard, ← RingHom.map_det] at h
-  exact h
+theorem norm_pos_of_ne_zero {c : ℕ} (hc : 1 ≤ c) {z : OK c} (hz : z ≠ 0) :
+    0 < QuadraticAlgebra.norm z := by
+  rw [QuadraticAlgebra.norm_def]
+  have hc' : (1 : ℤ) ≤ c := by exact_mod_cast hc
+  rcases eq_or_ne z.im 0 with him | him
+  · have hre : z.re ≠ 0 := by
+      intro hre
+      exact hz (QuadraticAlgebra.ext hre him)
+    rw [him]
+    simp only [mul_zero, sub_zero, add_zero]
+    exact mul_self_pos.mpr hre
+  · have h1 : 0 < z.im * z.im := mul_self_pos.mpr him
+    have hcpos : (0 : ℤ) < c := by omega
+    nlinarith only [mul_pos hcpos h1, sq_nonneg z.re]
+
+theorem log_factorial_le_mul_log (m : ℕ) : Real.log ((m.factorial : ℕ) : ℝ) ≤ m * Real.log m := by
+  have hf0 : (0 : ℝ) < (m.factorial : ℕ) := by exact_mod_cast m.factorial_pos
+  have h : ((m.factorial : ℕ) : ℝ) ≤ (m : ℝ) ^ m := by exact_mod_cast Nat.factorial_le_pow m
+  have := Real.log_le_log hf0 h
+  rwa [Real.log_pow] at this
 
 theorem log_rowBound {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) (i : Row R) :
     Real.log (rowBound q R i) = (((i.1 : ℕ) + (i.2 : ℕ) : ℕ) : ℝ) * Real.log (Tof q R) +
@@ -2652,35 +2332,23 @@ theorem one_le_rowBound {q R : ℕ} (hq : 32768 ≤ q) (hq4 : q ^ 4 < R) (i : Ro
   exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ hT1) (one_le_pow₀ hRT)
 
 theorem log_Delta_le {q R : ℕ} (hq : 32768 ≤ q) (hq4div : 4 ∣ q) (hq4 : q ^ 4 < R)
-    (f : Row R → Col q R) :
+    (f : Row R → Col q R) (hf : minor q R f ≠ 0) :
     Real.log (Delta q R f) ≤
       2 * (Real.log ((R * Sof R).factorial : ℝ) + ∑ i, Real.log (rowBound q R i)) := by
   have hc1 : 1 ≤ cq q := by have := cq_four_mul hq4div; omega
-  have hD := norm_minor_le hq hq4div hq4 hc1 f
-  have hb1 := one_le_rowBound hq hq4
-  have hprod1 : 1 ≤ ∏ i, rowBound q R i := by
-    exact Finset.one_le_prod (fun i _ => hb1 i)
-  have hfac1 : (1 : ℝ) ≤ ((R * Sof R).factorial : ℝ) := by
-    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hP1 := one_le_mul_of_one_le_of_one_le hfac1 hprod1
-  have hlogP : Real.log (((R * Sof R).factorial : ℝ) * ∏ i, rowBound q R i) =
-      Real.log ((R * Sof R).factorial : ℝ) + ∑ i, Real.log (rowBound q R i) := by
-    rw [Real.log_mul (by positivity) (by linarith),
-      Real.log_prod (fun i _ => (by linarith [hb1 i] : rowBound q R i ≠ 0))]
-  rw [← hlogP]
-  have hDelta : Delta q R f = ‖emb (cq q) hc1 (minor q R f)‖ ^ 2 := by
-    rw [norm_emb_sq]; rfl
-  have hle : Delta q R f ≤ (((R * Sof R).factorial : ℝ) * ∏ i, rowBound q R i) ^ 2 := by
-    rw [hDelta]; exact pow_le_pow_left₀ (norm_nonneg _) hD 2
-  rcases (show (0 : ℝ) ≤ Delta q R f by rw [hDelta]; positivity).eq_or_lt with h0 | h0
-  · rw [← h0, Real.log_zero]
-    have := Real.log_nonneg hP1
-    linarith
-  · calc Real.log (Delta q R f)
-        ≤ Real.log ((((R * Sof R).factorial : ℝ) * ∏ i, rowBound q R i) ^ 2) :=
-          Real.log_le_log h0 hle
-      _ = 2 * Real.log (((R * Sof R).factorial : ℝ) * ∏ i, rowBound q R i) := by
-          rw [Real.log_pow]; norm_num
+  have h := norm_det_le_factorial_mul_prod
+    ((emb (cq q) hc1 : OK (cq q) →+* ℂ).mapMatrix ((M q R).submatrix id f)) (rowBound q R)
+    (fun i j => norm_entry_le hq hq4div hq4 hc1 f i j)
+  rw [show Fintype.card (Row R) = R * Sof R by simp [Row], ← RingHom.map_det] at h
+  change ‖emb (cq q) hc1 (minor q R f)‖ ≤ _ at h
+  have hb := one_le_rowBound hq hq4
+  have := Real.log_le_log (by rw [norm_emb_sq]; exact_mod_cast norm_pos_of_ne_zero hc1 hf)
+    (pow_le_pow_left₀ (norm_nonneg _) h 2)
+  rw [← Real.log_prod (fun i _ => by linarith [hb i]), ← Real.log_mul (by positivity)
+    (Finset.prod_pos fun i _ => by linarith [hb i]).ne', Delta, ← norm_emb_sq hc1]
+  simp only [Real.log_pow] at this ⊢
+  push_cast at this ⊢
+  linarith
 
 theorem final_arith {R S J lR lT lN sm lF lB Y l2 lq : ℝ} (hR : 0 < R) (hS : 0 < S)
     (hS12 : S * 12 ≤ R) (hJ48 : J * 48 ≤ R + 47) (hlT0 : 0 ≤ lT) (hlTR : lT ≤ lR)
@@ -2709,41 +2377,26 @@ theorem final_arith {R S J lR lT lN sm lF lB Y l2 lq : ℝ} (hR : 0 < R) (hS : 0
   rw [hrhs, hlB] at *
   nlinarith
 
-theorem sizeBound : A004432Det.SizeBound := by
-  intro q R hq _hRp _hRi hq4 _hR5 f _hf
+theorem sizeBound : ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
+    ∀ f : Row R → Col q R, minor q R f ≠ 0 →
+      Real.log (Delta q R f) / ((R : ℝ) ^ 2 * Sof R) ≤
+        9 / 16 * Real.log R + 25 / 96 * Real.log q + 25 / 24 * Real.log 2 + 6 * Real.log R / R := by
+  intro q R hq _hRp _hRi hq4 _hR5 f hf
   have hq0 := hq.large
   have hq4div := hq.four
   have hT1 := one_le_Tof hq0 hq4
   have hTR := Tof_le hq0 hq4
   have hR0 : (0 : ℝ) < R := by linarith
-  have hS1 : 1 ≤ Sof R := by
-    have h : (12 : ℝ) ≤ R := by
-      obtain ⟨hu, -, -, hRu⟩ := params hq0 hq4
-      linarith
-    have : 12 ≤ R := by exact_mod_cast h
-    unfold Sof; omega
+  have hS1 : 1 ≤ Sof R := (Nat.le_div_iff_mul_le (by norm_num)).2 (by nlinarith [Nat.pow_le_pow_left hq0 4])
   have hSpos : (0 : ℝ) < Sof R := by exact_mod_cast hS1
   have hS12 : (Sof R : ℝ) * 12 ≤ R := by exact_mod_cast Nat.div_mul_le_self R 12
-  have hJ48 : (Jof R : ℝ) * 48 ≤ R + 47 := by
-    have : (R + 47) / 48 * 48 ≤ R + 47 := Nat.div_mul_le_self _ _
-    exact_mod_cast this
+  have hJ48 : (Jof R : ℝ) * 48 ≤ R + 47 := by exact_mod_cast Nat.div_mul_le_self (R + 47) 48
   have hNR : ((R * Sof R : ℕ) : ℝ) = R * Sof R := by push_cast; ring
-  have hNpos : (0 : ℝ) < ((R * Sof R : ℕ) : ℝ) := by rw [hNR]; positivity
-  have hlogfac : Real.log ((R * Sof R).factorial : ℝ) ≤
-      (R : ℝ) * Sof R * Real.log ((R * Sof R : ℕ) : ℝ) := by
-    have h : ((R * Sof R).factorial : ℝ) ≤ ((R * Sof R : ℕ) : ℝ) ^ (R * Sof R) := by
-      exact_mod_cast Nat.factorial_le_pow _
-    calc Real.log ((R * Sof R).factorial : ℝ)
-        ≤ Real.log (((R * Sof R : ℕ) : ℝ) ^ (R * Sof R)) := Real.log_le_log (by positivity) h
-      _ = (R : ℝ) * Sof R * Real.log ((R * Sof R : ℕ) : ℝ) := by
-          rw [Real.log_pow, hNR]
-  have hlN : Real.log ((R * Sof R : ℕ) : ℝ) ≤ 2 * Real.log R := by
-    have h : ((R * Sof R : ℕ) : ℝ) ≤ (R : ℝ) ^ 2 := by
-      rw [hNR]
-      have : (Sof R : ℝ) ≤ R := by linarith
-      nlinarith
-    calc Real.log ((R * Sof R : ℕ) : ℝ) ≤ Real.log ((R : ℝ) ^ 2) := Real.log_le_log hNpos h
-      _ = 2 * Real.log R := by rw [Real.log_pow]; norm_num
+  have hlogfac := log_factorial_le_mul_log (R * Sof R)
+  rw [hNR] at hlogfac
+  have hlN : Real.log ((R : ℝ) * Sof R) ≤ 2 * Real.log R := by
+    rw [show (2:ℝ) = (2:ℕ) by norm_num, ← Real.log_pow]
+    exact Real.log_le_log (by positivity) (by nlinarith)
   have hsumb : ∑ i : Row R, Real.log (rowBound q R i) =
       ((∑ i : Row R, ((i.1 : ℕ) + (i.2 : ℕ)) : ℕ) : ℝ) * Real.log (Tof q R) +
         (R : ℝ) * Sof R * ((Jof R : ℝ) * (Real.log R - Real.log (Tof q R))) := by
@@ -2755,7 +2408,7 @@ theorem sizeBound : A004432Det.SizeBound := by
       (R : ℝ) * Sof R * (R + Sof R) := by
     exact_mod_cast two_mul_sum_le R (Sof R)
   exact final_arith hR0 hSpos hS12 hJ48 (Real.log_nonneg hT1)
-    (Real.log_le_log (by linarith) hTR) hlN hsum2 hlogfac hsumb (log_Delta_le hq0 hq4div hq4 f)
+    (Real.log_le_log (by linarith) hTR) hlN hsum2 hlogfac hsumb (log_Delta_le hq0 hq4div hq4 f hf)
     (log_Tof hq0 hq4)
 
 end A004432Det.Size
@@ -3077,15 +2730,6 @@ theorem sum_range_sq_le (R : ℕ) : ∑ r ∈ range R, ((r : ℝ)) ^ 2 ≤ (R : 
     have : (0 : ℝ) ≤ R := Nat.cast_nonneg _
     nlinarith
 
-theorem sum_range_le (R : ℕ) : ∑ r ∈ range R, (r : ℝ) ≤ (R : ℝ) ^ 2 / 2 := by
-  induction R with
-  | zero => simp
-  | succ R ih =>
-    rw [sum_range_succ]
-    push_cast
-    have : (0 : ℝ) ≤ R := Nat.cast_nonneg _
-    nlinarith
-
 theorem two_mul_sum_hgt_ge (p R S : ℕ) (hp : 0 < p) :
     (S : ℝ) * R * (R - p) / p - (R : ℝ) ^ 3 / (3 * p ^ 2) - (R : ℝ) ^ 2 / (2 * p) ≤
       2 * ∑ i : Fin R × Fin S, (hgt p S i.1 i.2 : ℝ) := by
@@ -3127,8 +2771,8 @@ theorem two_mul_sum_hgt_ge (p R S : ℕ) (hp : 0 < p) :
     rw [show (R : ℝ) ^ 3 / (3 * p ^ 2) = (R : ℝ) ^ 3 / 3 / p ^ 2 by ring]
     exact div_le_div_of_nonneg_right (sum_range_sq_le R) (by positivity)
   have a3 : (∑ r ∈ range R, (r : ℝ)) / p ≤ (R : ℝ) ^ 2 / (2 * p) := by
-    rw [show (R : ℝ) ^ 2 / (2 * p) = (R : ℝ) ^ 2 / 2 / p by ring]
-    exact div_le_div_of_nonneg_right (sum_range_le R) hp'.le
+    rw [div_le_div_iff₀ hp' (by positivity)]
+    nlinarith [two_mul_sum_range_id_real R]
   linarith
 
 end A004432Det.Divisibility
@@ -3327,29 +2971,6 @@ theorem sum_log_div_sq_lt_two_thirds {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime
     ∑ p ∈ s, log (p : ℝ) / (p : ℝ) ^ 2 < 2 / 3 :=
   (sum_log_div_sq_le hs).trans_lt sumLogDivSqBound_lt
 
-theorem summable_log_div_sq :
-    Summable fun p : Nat.Primes => log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 := by
-  refine summable_of_sum_le (c := sumLogDivSqBound)
-    (fun p => div_nonneg (log_natCast_nonneg _) (sq_nonneg _)) fun u => ?_
-  have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
-    (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
-  exact (Finset.sum_map u (Function.Embedding.subtype _)
-    fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
-
-theorem tsum_log_div_sq_lt_two_thirds :
-    ∑' p : Nat.Primes, log ((p : ℕ) : ℝ) / ((p : ℕ) : ℝ) ^ 2 < 2 / 3 := by
-  refine lt_of_le_of_lt ?_ sumLogDivSqBound_lt
-  refine tsum_le_of_sum_le' ?_ fun u => ?_
-  · unfold sumLogDivSqBound
-    have h2 := Real.log_nonneg (show (1 : ℝ) ≤ 2 by norm_num)
-    have h3 := Real.log_nonneg (show (1 : ℝ) ≤ 3 by norm_num)
-    have h5 := Real.log_nonneg (show (1 : ℝ) ≤ 5 by norm_num)
-    positivity
-  · have h := sum_log_div_sq_le (s := u.map (Function.Embedding.subtype _))
-      (by intro p hp; obtain ⟨q, _, rfl⟩ := Finset.mem_map.mp hp; exact q.2)
-    exact (Finset.sum_map u (Function.Embedding.subtype _)
-    fun p : ℕ => log (p : ℝ) / (p : ℝ) ^ 2).symm.trans_le h
-
 end A004432Det.Primes
 
 end
@@ -3360,21 +2981,6 @@ section
 open Finset Real
 
 namespace A004432Det.Divisibility
-
-theorem norm_pos_of_ne_zero {c : ℕ} (hc : 1 ≤ c) {z : OK c} (hz : z ≠ 0) :
-    0 < QuadraticAlgebra.norm z := by
-  rw [QuadraticAlgebra.norm_def]
-  have hc' : (1 : ℤ) ≤ c := by exact_mod_cast hc
-  rcases eq_or_ne z.im 0 with him | him
-  · have hre : z.re ≠ 0 := by
-      intro hre
-      exact hz (QuadraticAlgebra.ext hre him)
-    rw [him]
-    simp only [mul_zero, sub_zero, add_zero]
-    exact mul_self_pos.mpr hre
-  · have h1 : 0 < z.im * z.im := mul_self_pos.mpr him
-    have hcpos : (0 : ℤ) < c := by omega
-    nlinarith only [mul_pos hcpos h1, sq_nonneg z.re]
 
 variable (q R : ℕ)
 
@@ -3397,7 +3003,7 @@ theorem divisibility_of_subset (hq : AnalyticSetting q) (hq4 : q ^ 4 < R)
 
   set N := QuadraticAlgebra.norm (minor q R f) with hN
   have hc : 1 ≤ cq q := by unfold cq; have := hq.large; omega
-  have hNpos : 0 < N := norm_pos_of_ne_zero hc hf
+  have hNpos : 0 < N := Size.norm_pos_of_ne_zero hc hf
   have hdvd : ∏ p ∈ P, (p : ℤ) ^ (2 * H p) ∣ N := by
     refine Finset.prod_dvd_of_coprime ?_ fun p hp => pow_two_mul_dvd_norm_minor q R (hPp p hp)
       (hPi p hp) f
@@ -3470,7 +3076,10 @@ end A004432Det.Divisibility
 
 namespace A004432Det
 
-theorem divisibilityBound : DivisibilityBound := by
+theorem divisibilityBound : ∀ q R : ℕ, AnalyticSetting q → R.Prime → IsInert (cq q) R → q ^ 4 < R → R ≤ q ^ 5 →
+    ∀ f : Row R → Col q R, minor q R f ≠ 0 →
+      Iinert q R - Iinert q R / (2 * Sof R) - 79 / 18 ≤
+        Real.log (Delta q R f) / ((R : ℝ) ^ 2 * Sof R) := by
   classical
   intro q R hq _ _ hq4 _ f hf
   unfold Iinert
@@ -3558,12 +3167,6 @@ theorem mul_log_sub_le_log_factorial (m : ℕ) :
   rw [Real.log_exp, Real.log_div (by positivity) hf0.ne', Real.log_pow] at h'
   linarith
 
-theorem log_factorial_le_mul_log (m : ℕ) : log ((m ! : ℕ) : ℝ) ≤ m * log m := by
-  have hf0 : (0 : ℝ) < (m ! : ℕ) := by exact_mod_cast m.factorial_pos
-  have h : ((m ! : ℕ) : ℝ) ≤ (m : ℝ) ^ m := by exact_mod_cast Nat.factorial_le_pow m
-  have := Real.log_le_log hf0 h
-  rwa [Real.log_pow] at this
-
 theorem log_sub_lt_sum_log_div {m : ℕ} (hm : 1 ≤ m) :
     log (m : ℝ) - 7 / 3 < ∑ p ∈ primesLE m, log (p : ℝ) / p := by
   have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
@@ -3588,71 +3191,14 @@ theorem sum_log_div_lt_log_add {m : ℕ} (hm : 1 ≤ m) :
       log ((m ! : ℕ) : ℝ) := by
     rw [log_factorial_eq_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_le_sum fun p hp => mul_log_div_sub_le (prime_of_mem_primesLE hp) m
-  have hup := log_factorial_le_mul_log m
+  have hup := Size.log_factorial_le_mul_log m
   have : (m : ℝ) * ∑ p ∈ primesLE m, log (p : ℝ) / p < m * (log m + 3 / 2) := by
     nlinarith
   exact lt_of_mul_lt_mul_left this hm0.le
 
-theorem sum_Ioc_eq_sub {m n : ℕ} (hmn : m ≤ n) :
-    ∑ p ∈ (Ioc m n).filter Nat.Prime, log (p : ℝ) / p =
-      ∑ p ∈ primesLE n, log (p : ℝ) / p - ∑ p ∈ primesLE m, log (p : ℝ) / p := by
-  rw [eq_sub_iff_add_eq, ← Finset.sum_filter_add_sum_filter_not (primesLE n) (fun p => m < p)]
-  congr 2
-  · ext p
-    by_cases hp : p.Prime <;> simp only [mem_filter, mem_Ioc, mem_primesLE, hp, and_true,
-      and_false, false_and]
-    omega
-  · ext p
-    by_cases hp : p.Prime <;> simp only [mem_filter, mem_primesLE, not_lt, hp, and_true,
-      and_false, false_and]
-    omega
-
-theorem log_sub_log_sub_lt_sum_Ioc {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
-    log (n : ℝ) - log (m : ℝ) - 23 / 6 < ∑ p ∈ (Ioc m n).filter Nat.Prime, log (p : ℝ) / p := by
-  rw [sum_Ioc_eq_sub hmn]
-  linarith [log_sub_lt_sum_log_div (hm.trans hmn), sum_log_div_lt_log_add hm]
-
-theorem sum_log_div_lt_log_add_of_subset {s : Finset ℕ} {n : ℕ} (hs : s ⊆ primesLE n)
-    (hn : 1 ≤ n) : ∑ p ∈ s, log (p : ℝ) / p < log (n : ℝ) + 3 / 2 :=
-  (sum_le_sum_of_subset_of_nonneg hs fun p _ _ =>
-    div_nonneg (log_natCast_nonneg p) p.cast_nonneg).trans_lt (sum_log_div_lt_log_add hn)
-
 end A004432Det.Primes
 
 end
-
-/- ELEM/Primes/LemmaTwo.lean -/
-section
-
-namespace A004432Det.Primes
-
-theorem lemmaTwoTheta : A004432Det.LemmaTwoTheta := fun _ hx =>
-  theta_lt_three_halves_mul (by linarith)
-
-theorem lemmaTwoA : A004432Det.LemmaTwoA := fun _ hm =>
-  ⟨log_sub_lt_sum_log_div (by omega), sum_log_div_lt_log_add (by omega)⟩
-
-theorem lemmaTwoB : A004432Det.LemmaTwoB :=
-  ⟨summable_log_div_sq, tsum_log_div_sq_lt_two_thirds⟩
-
-end A004432Det.Primes
-
-end
-
-namespace A004432Det
-
-/-- The determinant upper bound on the total inert weight uses only a
-large multiple of four and one inert auxiliary prime. -/
-theorem inert_weight_bound {n R : ℕ} (hn : 8192 ≤ n) (hR : R.Prime)
-    (hi : IsInert n R) (hlo : (4*n)^4 < R) (hhi : R ≤ (4*n)^5) :
-    Iinert (4*n) R-Iinert (4*n) R/(2*(Sof R:ℝ))-79/18 ≤
-      9/16*Real.log R+25/96*Real.log (4*n:ℕ)+25/24*Real.log 2+6*Real.log R/R := by
-  have hq : AnalyticSetting (4*n) := ⟨by omega, dvd_mul_right _ _⟩
-  have he : IsInert (cq (4*n)) R := by simpa [cq] using hi
-  obtain ⟨f,hf⟩ := nonvanishing _ _ hq hR he hlo hhi
-  exact (divisibilityBound _ _ hq hR he hlo hhi f hf).trans (Size.sizeBound _ _ hq hR he hlo hhi f hf)
-
-end A004432Det
 
 namespace A004432PrimeObstructions
 
@@ -3689,18 +3235,8 @@ theorem degeneracy {n : ℕ} (hsum : IsSumOfThreeSquares n)
   · exact Or.inr ⟨b, c, by rw [hn, hac]; ring⟩
   by_cases hbc : b = c
   · exact Or.inr ⟨a, c, by rw [hn, hbc]; ring⟩
-  exfalso
-  apply hbad
-  rcases lt_or_gt_of_ne hab with hab' | hab' <;>
-    rcases lt_or_gt_of_ne hac with hac' | hac' <;>
-    rcases lt_or_gt_of_ne hbc with hbc' | hbc' <;>
-    first
-    | exact ⟨a, b, c, by omega, by omega, by omega, by rw [hn]⟩
-    | exact ⟨a, c, b, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨b, a, c, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨b, c, a, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨c, a, b, by omega, by omega, by omega, by rw [hn]; ring⟩
-    | exact ⟨c, b, a, by omega, by omega, by omega, by rw [hn]; ring⟩
+  exact (hbad (A004432Neighbors.signed_to_distinct n a b c (by rw [hn]; push_cast; ring)
+    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega))).elim
 
 /-- A prime factor congruent to 3 or 7 modulo 8 excludes the zero-coordinate
 case. A prime factor congruent to 5 or 7 modulo 8 excludes equal coordinates. -/
@@ -3724,11 +3260,6 @@ theorem distinct_of_inert_factors {n p q : ℕ} (hsq : Squarefree n)
   · have hdiv : q ∣ x ^ 2 + 2 * y ^ 2 := hn ▸ hqdiv
     have hd : q * q ∣ x ^ 2 + 2 * y ^ 2 := inert_square_dvd (by simpa using hqneg) hdiv
     exact (Nat.squarefree_iff_prime_squarefree.mp hsq q hq) (hn.symm ▸ hd)
-
-theorem distinct_of_seven_mod_eight_factor {n p : ℕ} (hsq : Squarefree n)
-    (hsum : IsSumOfThreeSquares n) (hp : p.Prime) (hdiv : p ∣ n) (hres : p % 8 = 7) :
-    IsSumOfThreeDistinctNonzeroSquares n :=
-  distinct_of_inert_factors hsq hsum hp hp hdiv hdiv (Or.inr hres) (Or.inr hres)
 
 end A004432PrimeObstructions
 
@@ -4119,31 +3650,29 @@ open OMA.S_oeis_a004432 A004432PrimeMass Real
 private theorem residue_family {n : ℕ} (hsf : Squarefree n) (hr : IsSumOfThreeSquares n)
     (hb : ¬IsSumOfThreeDistinctNonzeroSquares n) :
     ∃ f : Bool, ∀ p ∈ n.primeFactors.erase 2, p%8=1 ∨ p%8=(if f then 3 else 5) := by
-  let P := n.primeFactors.erase 2
-  have properties {p} (hp : p ∈ P) : p.Prime ∧ p ∣ n ∧ p%2=1 := by
-    obtain ⟨hp2,hpn⟩ := Finset.mem_erase.mp hp
-    obtain ⟨hprime,hd,_⟩ := Nat.mem_primeFactors.mp hpn
-    exact ⟨hprime,hd,hprime.eq_two_or_odd.resolve_left hp2⟩
-  have no7 {p} (hp : p ∈ P) : p%8 ≠ 7 := fun h =>
-    hb (A004432PrimeObstructions.distinct_of_seven_mod_eight_factor hsf hr
-      (properties hp).1 (properties hp).2.1 h)
-  by_cases h3 : ∃ p ∈ P, p%8=3
+  have P {p} (hp : p ∈ n.primeFactors.erase 2) : p.Prime ∧ p ∣ n ∧ p%2=1 := by
+    simp only [Finset.mem_erase, Nat.mem_primeFactors] at hp
+    exact ⟨hp.2.1, hp.2.2.1, hp.2.1.eq_two_or_odd.resolve_left hp.1⟩
+  have D {p q} (hp : p ∈ n.primeFactors.erase 2) (hq : q ∈ n.primeFactors.erase 2)
+      (h1 : p%8=3 ∨ p%8=7) (h2 : q%8=5 ∨ q%8=7) : False :=
+    hb (A004432PrimeObstructions.distinct_of_inert_factors hsf hr (P hp).1 (P hq).1 (P hp).2.1
+      (P hq).2.1 h1 h2)
+  by_cases h3 : ∃ p ∈ n.primeFactors.erase 2, p%8=3
   · obtain ⟨p,hp,hp3⟩ := h3
     refine ⟨true,fun q hq => ?_⟩
-    have no5 : q%8 ≠ 5 := fun h =>
-      hb (A004432PrimeObstructions.distinct_of_inert_factors hsf hr
-        (properties hp).1 (properties hq).1 (properties hp).2.1 (properties hq).2.1
-        (Or.inl hp3) (Or.inl h))
-    have hodd := (properties hq).2.2
-    have hn7 := no7 hq
-    change q%8=1 ∨ q%8=3
-    omega
+    show _ ∨ _ = 3
+    by_contra! h
+    have := (P hq).2.2
+    rcases (by omega : q%8=5 ∨ q%8=7) with h|h
+    · exact D hp hq (.inl hp3) (.inl h)
+    · exact D hq hq (.inr h) (.inr h)
   · refine ⟨false,fun q hq => ?_⟩
-    have hn3 : q%8 ≠ 3 := fun h => h3 ⟨q,hq,h⟩
-    have hn7 := no7 hq
-    have hodd := (properties hq).2.2
-    change q%8=1 ∨ q%8=5
-    omega
+    show _ ∨ _ = 5
+    by_contra! h
+    have := (P hq).2.2
+    rcases (by omega : q%8=3 ∨ q%8=7) with h|h
+    · exact h3 ⟨q,hq,h⟩
+    · exact D hq hq (.inr h) (.inr h)
 
 theorem no_bad_of_density {n : ℕ} (hn : 2^30 ≤ n) (hsf : Squarefree n)
     (hr : IsSumOfThreeSquares n) (hb : ¬IsSumOfThreeDistinctNonzeroSquares n)
@@ -4155,13 +3684,18 @@ theorem no_bad_of_density {n : ℕ} (hn : 2^30 ≤ n) (hsf : Squarefree n)
     exact hb (A004432Neighbors.distinct_of_small_split_prime hn0 hfour hr hp ho hlt r hr0 hroot)
   · intro a b ha hab
     exact A004432Spacing.split_weight_interval hn0 hsf hfour hr hb ha hab
-  · exact A004432Det.Primes.lemmaTwoA
-  · intro R hp hi hlow hhigh
+  · exact fun _ hm => ⟨A004432Det.Primes.log_sub_lt_sum_log_div (by omega),
+      A004432Det.Primes.sum_log_div_lt_log_add (by omega)⟩
+  · intro R hR hi hlo hhi
+    have hq : A004432Det.AnalyticSetting (4*n) := ⟨by omega, dvd_mul_right _ _⟩
+    have he : A004432Det.IsInert (A004432Det.cq (4*n)) R := by
+      rw [show A004432Det.cq (4*n) = n by unfold A004432Det.cq; omega]; exact hi
+    obtain ⟨f,hf⟩ := A004432Det.nonvanishing _ _ hq hR he hlo hhi
+    have := (A004432Det.divisibilityBound _ _ hq hR he hlo hhi f hf).trans
+      (A004432Det.Size.sizeBound _ _ hq hR he hlo hhi f hf)
     have hmass : A004432Det.Iinert (4*n) R = inertMass n R := by
-      change inertMass ((4*n)/4) R = inertMass n R
-      rw [show (4*n)/4=n by omega]
-    have bound := A004432Det.inert_weight_bound (by omega : 8192 ≤ n) hp hi hlow hhigh
-    rwa [hmass] at bound
+      change inertMass ((4*n)/4) R = _; rw [show (4*n)/4=n by omega]
+    rwa [hmass] at this
 
 private theorem small_density {n k : ℕ} (hn : 0<n) (hu : n < 2^39)
     (hpow : 2^(22+2*k) ≤ n) :

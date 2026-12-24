@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a364675
-import Mathlib
 
 /-!
 Proof that the strict version of A364675 is A154402.
@@ -47,7 +46,7 @@ theorem chainL_pos {c : ℕ} (hc : 0 < c) : ∀ k, ∀ x ∈ chainL c k, 0 < x
     intro x hx
     rw [chainL_succ, List.mem_cons] at hx
     rcases hx with rfl | hx
-    · exact mul_pos hc (pow_pos (by norm_num) k)
+    · aesop
     · exact chainL_pos hc k x hx
 
 theorem chainL_lt {c : ℕ} (hc : 0 < c) : ∀ k, ∀ x ∈ chainL c k, x < c * 2 ^ k
@@ -76,12 +75,11 @@ theorem difs_chainL (c : ℕ) : ∀ k, difs (chainL c (k + 1)) = chainL c k
     rw [chainL_succ c (k + 1), chainL_succ c k, difs_cons_cons, ← chainL_succ c k, ih]
     have e3 : c * 2 ^ (k + 1) = c * 2 ^ k * 2 := by ring
     rw [e3, chainL_succ c k]
-    congr 1
-    omega
+    grind
 
 theorem difs_le : ∀ (l : List ℕ) (b : ℕ), (∀ x ∈ l, x ≤ b) → ∀ x ∈ difs l, x ≤ b
-  | [], _, _, x, hx => by rw [difs_nil] at hx; simp at hx
-  | [_], _, _, x, hx => by rw [difs_single] at hx; simp at hx
+  | [], _, _, x, hx => by tauto
+  | [_], _, _, x, hx => by tauto
   | a :: c :: t, b, h, x, hx => by
     rw [difs_cons_cons, List.mem_cons] at hx
     rcases hx with rfl | hx
@@ -90,8 +88,8 @@ theorem difs_le : ∀ (l : List ℕ) (b : ℕ), (∀ x ∈ l, x ≤ b) → ∀ x
     · exact difs_le (c :: t) b (fun y hy => h y (List.mem_cons_of_mem a hy)) x hx
 
 theorem difs_pos : ∀ (l : List ℕ), l.Pairwise (· > ·) → ∀ x ∈ difs l, 0 < x
-  | [], _, x, hx => by rw [difs_nil] at hx; simp at hx
-  | [_], _, x, hx => by rw [difs_single] at hx; simp at hx
+  | [], _, x, hx => by tauto
+  | [_], _, x, hx => by tauto
   | a :: c :: t, h, x, hx => by
     rw [difs_cons_cons, List.mem_cons] at hx
     have hac : a > c := (List.pairwise_cons.1 h).1 c (by simp)
@@ -122,18 +120,13 @@ theorem chain_of_good : ∀ (l : List ℕ), l ≠ [] → l.Pairwise (· > ·) �
     rw [difs_cons_cons, ← Multiset.cons_coe, ← Multiset.cons_coe] at hle
     have hnot : a ∉ (a - b) ::ₘ ((difs (b :: t) : List ℕ) : Multiset ℕ) := by
       rw [Multiset.mem_cons, Multiset.mem_coe]
-      rintro (h | h)
-      · omega
-      · have := hDb a h
-        omega
+      grind
     rw [Multiset.le_cons_of_notMem hnot] at hle
     have hle' : ((difs (b :: t) : List ℕ) : Multiset ℕ) ≤ ((b :: t : List ℕ) : Multiset ℕ) :=
       le_trans (Multiset.le_cons_self _ _) hle
     obtain ⟨c, hc, hbt_eq⟩ := chain_of_good (b :: t) (List.cons_ne_nil b t) hpw' hpos' hle'
     rw [List.length_cons] at hbt_eq
-    have hcons : b :: t = c * 2 ^ t.length :: chainL c t.length := by
-      rw [← chainL_succ]
-      exact hbt_eq
+    have hcons : b :: t = c * 2 ^ t.length :: chainL c t.length := by tauto
     obtain ⟨hb_eq, ht_eq⟩ := List.cons.inj hcons
     have hD : difs (b :: t) = t := by
       rw [hbt_eq, difs_chainL, ← ht_eq]
@@ -158,20 +151,15 @@ theorem sort_chainL {c : ℕ} (hc : 0 < c) (k : ℕ) :
 theorem good_struct {n : ℕ} (hn : 1 ≤ n) (p : Nat.Partition n) (hnd : p.parts.Nodup) (hg : Good p) :
     ∃ c, 0 < c ∧ p.parts = ((chainL c (Multiset.card p.parts) : List ℕ) : Multiset ℕ) := by
   obtain ⟨l, hl⟩ : ∃ l, p.parts.sort (· ≥ ·) = l := ⟨_, rfl⟩
-  have hl_coe : (l : Multiset ℕ) = p.parts := by
-    rw [← hl]
-    exact Multiset.sort_eq _ _
-  have hl_pw : l.Pairwise (· ≥ ·) := by
-    rw [← hl]
-    exact Multiset.pairwise_sort _ _
+  have hl_coe : (l : Multiset ℕ) = p.parts := by aesop
+  have hl_pw : l.Pairwise (· ≥ ·) := by aesop
   have hg' : (((difs l).filter (· ≠ 0) : List ℕ) : Multiset ℕ) ≤ p.parts := by
     rw [← hl]
     exact hg
-  have hlen : l.length = Multiset.card p.parts := by
-    rw [← hl_coe, Multiset.coe_card]
+  have hlen : l.length = Multiset.card p.parts := by aesop
   have hnd' : l.Nodup := by
     rw [← Multiset.coe_nodup, hl_coe]
-    exact hnd
+    omega
   have hgt : l.Pairwise (· > ·) :=
     (hl_pw.and hnd').imp (fun h => lt_of_le_of_ne h.1 (Ne.symm h.2))
   have hpos : ∀ x ∈ l, 0 < x := fun x hx =>
@@ -199,11 +187,9 @@ theorem pow_sub_one_inj {a b : ℕ} (h : 2 ^ a - 1 = 2 ^ b - 1) : a = b := by
   have hb : 1 ≤ 2 ^ b := Nat.one_le_two_pow
   have h2 : 2 ^ a = 2 ^ b := by omega
   rcases lt_trichotomy a b with hab | hab | hab
-  · have := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).2 hab
-    omega
+  · aesop
   · exact hab
-  · have := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).2 hab
-    omega
+  · aesop
 
 theorem dvd_of_chainL_sum {c k n : ℕ} (h : (chainL c k).sum = n) : 2 ^ k - 1 ∣ n := by
   have hs := chainL_sum c k
@@ -215,13 +201,8 @@ theorem chainL_sum_inj {n c c' k : ℕ} (hn : 1 ≤ n) (h1 : (chainL c k).sum = 
     (h2 : (chainL c' k).sum = n) : c = c' := by
   have e1 := chainL_sum c k
   have e2 := chainL_sum c' k
-  have hk : k ≠ 0 := by
-    rintro rfl
-    simp [chainL] at h1
-    omega
-  have hpos : 0 < 2 ^ k - 1 := by
-    have := Nat.one_lt_two_pow hk
-    omega
+  have hk : k ≠ 0 := by grind
+  have hpos : 0 < 2 ^ k - 1 := by grind
   apply Nat.eq_of_mul_eq_mul_right hpos
   rw [Nat.mul_sub_one, Nat.mul_sub_one]
   omega
@@ -230,7 +211,7 @@ theorem main_proof (n : ℕ) (hn : 1 ≤ n) : strictCount n = A154402 n := by
   classical
   have hA : A154402 n = (n.divisors.filter (fun d => ∃ k : ℕ, d = 2 ^ k - 1)).card := by
     unfold A154402 A036987
-    rw [Finset.sum_boole, Nat.cast_id]
+    simp
   rw [hA]
   unfold strictCount
   refine Finset.card_bij (fun (p : Nat.Partition n) _ => 2 ^ Multiset.card p.parts - 1) ?_ ?_ ?_
@@ -263,16 +244,8 @@ theorem main_proof (n : ℕ) (hn : 1 ≤ n) : strictCount n = A154402 n := by
   · intro d hd
     rw [Finset.mem_filter, Nat.mem_divisors] at hd
     obtain ⟨⟨⟨c, hc⟩, -⟩, k, rfl⟩ := hd
-    have hk : k ≠ 0 := by
-      rintro rfl
-      simp at hc
-      omega
-    have hc0 : 0 < c := by
-      rcases Nat.eq_zero_or_pos c with h | h
-      · rw [h] at hc
-        simp at hc
-        omega
-      · exact h
+    have hk : k ≠ 0 := by grind
+    have hc0 : 0 < c := by grind
     obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
     have hsum : (chainL c (j + 1)).sum = n := by
       have e := chainL_sum c (j + 1)

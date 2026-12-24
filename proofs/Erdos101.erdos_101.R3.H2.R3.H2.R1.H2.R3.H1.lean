@@ -1,58 +1,22 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R3_H2_R1_H2_R3
-import Mathlib
+/-! Shorter proof of this step, refiled from the closed amarkowski999 batches. -/
 
-open EuclideanGeometry
+-- Step Erdos101.erdos_101.R1.H1.R2.H2.R1.H2.R3.H1
+-- Shorter proof of the identical statement: port of the merged proof of Erdos101.erdos_101.R1.H1.R3.H2.R1.H2.R3.H1 on main.
+-- Submitted by @McCune1 (LeanSolver). Original author credit stays with that proof.
 
-namespace OMA.Fable
-
-theorem four_pts {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    [DecidablePred fun p : ℝ² => p ∈ L]
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (S.filter (fun p => p ∈ L)).card = 4 := by
-  have he : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (L : Set ℝ²) ∩ S := by
-    ext p
-    simp [and_comm]
-  rw [← Set.ncard_coe_finset, he]
-  exact hL.2
-
-theorem line_thru {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) {p q : ℝ²}
-    (hp : p ∈ L) (hq : q ∈ L) (hne : p ≠ q) : line[ℝ, p, q] = L := by
-  obtain ⟨⟨a, _, b, _, hab, rfl⟩, _⟩ := hL
-  have hcol : Collinear ℝ ({p, q, a, b} : Set ℝ²) :=
-    collinear_insert_insert_of_mem_affineSpan_pair hp hq
-  rw [hcol.affineSpan_eq_of_ne (by simp) (by simp) hne,
-    hcol.affineSpan_eq_of_ne (by simp) (by simp) hab]
-
-theorem through_le (T : Finset ℝ²) (L4 : Finset (AffineSubspace ℝ ℝ²))
-    (h : ∀ L ∈ L4, L ∈ linesWithPointsFor 4 (T : Set ℝ²)) (b : ℝ²)
-    [DecidablePred fun L : AffineSubspace ℝ ℝ² => b ∈ L] :
-    (L4.filter (fun L => b ∈ L)).card ≤ T.card := by
-  classical
-  refine le_trans (Finset.card_le_card (t := T.image (fun q => line[ℝ, b, q])) ?_)
-    Finset.card_image_le
-  intro L hL
-  rw [Finset.mem_filter] at hL
-  have h4 := four_pts (hL := h L hL.1)
-  have hne : ((T.filter (fun p => p ∈ L)).erase b).Nonempty := by
-    rw [← Finset.card_pos]
-    have h5 := Finset.pred_card_le_card_erase (a := b) (s := T.filter (fun p => p ∈ L))
-    omega
-  obtain ⟨q, hq⟩ := hne
-  rw [Finset.mem_erase, Finset.mem_filter] at hq
-  exact Finset.mem_image.mpr ⟨q, hq.2.1, line_thru (h L hL.1) hL.2 hq.2.2 (Ne.symm hq.1)⟩
-
-end OMA.Fable
-
+open EuclideanGeometry Finset in
+open scoped Classical in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R1_H2_R3.H1 := by
-  intro T B L4 h
-  classical
-  refine le_trans (Finset.card_le_card
-    (t := B.biUnion (fun b => L4.filter (fun L => b ∈ L))) ?_) ?_
-  · intro L hL
-    rw [Finset.mem_filter] at hL
-    obtain ⟨hL4, b, hb, hbL⟩ := hL
-    exact Finset.mem_biUnion.mpr ⟨b, hb, Finset.mem_filter.mpr ⟨hL4, hbL⟩⟩
-  · refine le_trans Finset.card_biUnion_le ?_
-    refine le_trans (Finset.sum_le_sum (fun b _ => OMA.Fable.through_le T L4 h b)) ?_
-    rw [Finset.sum_const, smul_eq_mul]
+  intro T B L4 hL4
+  calc _ ≤ ((B ×ˢ T).image fun e => line[ℝ, e.1, e.2]).card := card_le_card fun L hL => by
+        obtain ⟨hL, a, ha, onL⟩ := mem_filter.mp hL
+        have h := hL4 L hL
+        dsimp only [linesWithPointsFor] at h
+        obtain ⟨⟨p, hp, q, hq, pq, rfl⟩, -⟩ := h
+        obtain ⟨x, hx, ne, hx'⟩ : ∃ x ∈ T, a ≠ x ∧ x ∈ line[ℝ, p, q] := by
+          by_cases ap : a = p
+          · exact ⟨q, hq, ap ▸ pq, right_mem_affineSpan_pair ..⟩
+          · exact ⟨p, hp, ap, left_mem_affineSpan_pair ..⟩
+        exact mem_image.2 ⟨(a, x), mem_product.2 ⟨ha, hx⟩, affineSpan_pair_eq_of_mem_of_mem_of_ne onL hx' ne⟩
+    _ ≤ _ := card_image_le.trans (card_product B T).le

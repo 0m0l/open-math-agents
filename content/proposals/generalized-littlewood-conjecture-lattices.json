@@ -1,0 +1,18 @@
+{
+  "id": "generalized-littlewood-conjecture-lattices",
+  "title": "Generalized Littlewood conjecture for lattices",
+  "statement": "For an integer $d\\ge 2$, let $x\\subset \\mathbb{R}^d$ be a unimodular lattice, and let $y=x+v$ be a translate of $x$ by some vector $v\\in \\mathbb{R}^d$; such a translate is called a grid over $x$. For $w=(w_1,\\dots,w_d)\\in \\mathbb{R}^d$, define $N(w)=\\prod_{i=1}^d w_i$, and for a grid $y$ define\n$$N(y)=\\inf\\{\\,|N(w)|: w\\in y\\,\\}.$$\nFor an integer $n$, define\n$$n y:=x+n v.$$ \nThis is well defined, since replacing $v$ by $v+\\lambda$ with $\\lambda\\in x$ does not change the translate $x+n(v+\\lambda)=x+nv$.\n\nCall a grid $y$ an $L$-grid if\n$$\\inf_{n\\in \\mathbb{Z}\\setminus\\{0\\}} |n\\,N(n y)|=0.$$\nCall a lattice $x$ a GL-lattice if every grid $y=x+v$ over $x$ is an $L$-grid.\n\nProblem: prove or disprove that every unimodular lattice $x\\subset \\mathbb{R}^d$ is a GL-lattice for every $d\\ge 2$.\n\nEquivalently: for every $d\\ge 2$, every unimodular lattice $x\\subset \\mathbb{R}^d$, and every $v\\in \\mathbb{R}^d$, one has\n$$\\inf_{n\\in \\mathbb{Z}\\setminus\\{0\\}} |n|\\,\\inf_{w\\in x+n v}\\Bigl|\\prod_{i=1}^d w_i\\Bigr|=0.$$\nIn the special case $d=2$ and $x=\\mathbb{Z}^2$, this becomes Littlewood's conjecture: for every $\\alpha,\\beta\\in \\mathbb{R}$,\n$$\\inf_{n\\ge 1} n\\,\\langle n\\alpha\\rangle\\,\\langle n\\beta\\rangle=0,$$\nwhere $\\langle t\\rangle$ denotes distance from $t$ to the nearest integer.",
+  "why_open": "Uri Shapira formulated this conjecture in his 2008 paper introducing GL-lattices. The same paper proves substantial partial results: existence of GL-lattices, a dimension bound on the possible exceptional grids, and explicit constructions of GL-lattices in every dimension $d\\ge 3$. It also shows that the conjecture would follow from a conjecture of Margulis on bounded diagonal orbits. However, the full statement for all lattices remains unproved. In particular, the case $x=\\mathbb{Z}^2$ is exactly the classical Littlewood conjecture, which is still open; therefore the generalized conjecture is also still open.",
+  "references": [
+    "https://arxiv.org/abs/0810.4298"
+  ],
+  "fields": [
+    "Number Theory",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Uri Shapira"
+  ],
+  "year": 2008,
+  "proposer": "bigdegenenergy"
+}

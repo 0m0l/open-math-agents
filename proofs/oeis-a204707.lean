@@ -99,138 +99,55 @@ private lemma A204707_eq_one_add_perm1Count (n : ℕ) (hn : 1 ≤ n) :
   rw [hcard_eq, Finset.card_insert_of_notMem hnotmem]
   omega
 
-private def rowCount (n : ℕ) (r : Bool × Bool × Bool) : ℤ :=
-  ∑ A : Fin (n + 1) × Fin 3 → Bool,
-    if isValid1 n A ∧
-       (A (⟨n, Nat.lt_succ_self n⟩, 0), A (⟨n, Nat.lt_succ_self n⟩, 1),
-        A (⟨n, Nat.lt_succ_self n⟩, 2)) = r
-    then 1 else 0
+private abbrev Row := Bool × Bool × Bool
+
+private def rowEquiv : (Fin 3 → Bool) ≃ Row where
+  toFun f := (f 0, f 1, f 2)
+  invFun r j := ![r.1, r.2.1, r.2.2] j
+  left_inv f := by funext j; fin_cases j <;> rfl
+  right_inv r := rfl
+
+private abbrev Walk {n : ℕ} (x : Fin (n + 1) → Row) : Prop :=
+  ∀ i : Fin n, adj (x i.castSucc) (x i.succ) = true
+
+private lemma walk_cons (n : ℕ) (r : Row) (y : Fin (n + 1) → Row) :
+    Walk (Fin.cons r y) ↔ adj r (y 0) = true ∧ Walk y := by
+  simp only [Walk, Fin.forall_fin_succ, Fin.castSucc_zero, Fin.cons_zero,
+    ← Fin.succ_castSucc, Fin.cons_succ]
+
+-- The first row is prescribed, so only the remaining rows are summed over.
+private def rowCount (n : ℕ) (r : Row) : ℤ :=
+  ∑ y : Fin n → Row, if Walk (Fin.cons r y) then 1 else 0
 
 private lemma perm1Count_eq_sum_rowCount (n : ℕ) :
-    (perm1Count n : ℤ) = ∑ r : Bool × Bool × Bool, rowCount n r := by
-  unfold perm1Count rowCount
-  rw [Finset.sum_comm]
-  have hcard : ∀ S : Finset (Fin (n + 1) × Fin 3 → Bool),
-      (S.card : ℤ) = ∑ A : Fin (n + 1) × Fin 3 → Bool, if A ∈ S then (1 : ℤ) else 0 := by
-    intro S; simp
-  rw [hcard]
-  refine Finset.sum_congr rfl fun A _ => ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  by_cases hA : isValid1 n A
-  · rw [if_pos hA]
-    rw [Finset.sum_eq_single
-      (A (⟨n, Nat.lt_succ_self n⟩, 0), A (⟨n, Nat.lt_succ_self n⟩, 1),
-       A (⟨n, Nat.lt_succ_self n⟩, 2))]
-    · simp [hA]
-    · intro r _ hne; simp [hne.symm]
-    · intro hnot; exact (hnot (Finset.mem_univ _)).elim
-  · rw [if_neg hA]
-    refine (Finset.sum_eq_zero fun r _ => ?_).symm
-    simp [hA]
+    (perm1Count n : ℤ) = ∑ r : Row, rowCount n r := by
+  simp only [perm1Count, Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+  let e := (Equiv.curry (Fin (n + 1)) (Fin 3) Bool).trans (Equiv.piCongrRight fun _ => rowEquiv)
+  calc
+    (∑ x : Fin (n + 1) × Fin 3 → Bool, if isValid1 n x then (1 : ℤ) else 0) =
+        ∑ y : Fin (n + 1) → Row, if Walk y then 1 else 0 := by
+      refine Fintype.sum_equiv e _ _ fun A => ite_cond_congr (propext ?_)
+      simp only [isValid1, Walk, Fin.forall_fin_two, adj, decide_eq_true_eq]
+      rfl
+    _ = _ := by
+      rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => Row)).sum_comp, Fintype.sum_prod_type]
+      rfl
 
-private lemma rowCount_zero (r : Bool × Bool × Bool) : rowCount 0 r = 1 := by
-  unfold rowCount isValid1
-  let A0 : Fin 1 × Fin 3 → Bool := fun p =>
-    if p.2 = 0 then r.1 else if p.2 = 1 then r.2.1 else r.2.2
-  rw [Finset.sum_eq_single A0]
-  · simp [A0]
-  · intro A _ hne
-    rw [if_neg]
-    rintro ⟨_, hr⟩
-    apply hne
-    funext ⟨i, j⟩
-    fin_cases i; fin_cases j
-    · exact congrArg Prod.fst hr
-    · exact congrArg (fun x => x.2.1) hr
-    · exact congrArg (fun x => x.2.2) hr
-  · intro hnot; exact (hnot (Finset.mem_univ _)).elim
+private lemma rowCount_zero (r : Row) : rowCount 0 r = 1 := by
+  simp [rowCount, Walk]
 
-private lemma rowCount_succ (n : ℕ) (r : Bool × Bool × Bool) :
+private lemma adj_swap : ∀ r t : Row, adj r t = adj t r := by decide
+
+private lemma rowCount_succ (n : ℕ) (r : Row) :
     rowCount (n + 1) r = stepVec (rowCount n) r := by
-  let e : (Fin (n + 2) × Fin 3 → Bool) ≃
-      ((Fin (n + 1) × Fin 3 → Bool) × (Bool × Bool × Bool)) :=
-    { toFun := fun A =>
-        (fun p => A (⟨p.1.1, by omega⟩, p.2),
-         (A (⟨n + 1, Nat.lt_succ_self _⟩, 0), A (⟨n + 1, Nat.lt_succ_self _⟩, 1),
-          A (⟨n + 1, Nat.lt_succ_self _⟩, 2)))
-      invFun := fun ⟨A', r'⟩ p =>
-        if h : p.1.1 < n + 1 then A' (⟨p.1.1, h⟩, p.2)
-        else if p.2 = 0 then r'.1 else if p.2 = 1 then r'.2.1 else r'.2.2
-      left_inv := fun A => by
-        funext ⟨i, j⟩
-        by_cases h : i.1 < n + 1
-        · simp [h]
-        · have hi : i = ⟨n + 1, Nat.lt_succ_self _⟩ := Fin.ext (by have := i.isLt; dsimp; omega)
-          subst hi; fin_cases j <;> simp
-      right_inv := fun ⟨A', r'⟩ => by
-        apply Prod.ext
-        · funext ⟨i, j⟩; simp [i.isLt]
-        · simp }
-  have hiff : ∀ A : Fin (n + 2) × Fin 3 → Bool,
-      (isValid1 (n + 1) A ∧
-       (A (⟨n + 1, Nat.lt_succ_self _⟩, 0), A (⟨n + 1, Nat.lt_succ_self _⟩, 1),
-        A (⟨n + 1, Nat.lt_succ_self _⟩, 2)) = r) ↔
-      (isValid1 n (e A).1 ∧
-       adj ((e A).1 (⟨n, Nat.lt_succ_self n⟩, 0), (e A).1 (⟨n, Nat.lt_succ_self n⟩, 1),
-            (e A).1 (⟨n, Nat.lt_succ_self n⟩, 2)) (e A).2 = true ∧
-       (e A).2 = r) := by
-    intro A
-    simp only [e, Equiv.coe_fn_mk, isValid1, adj, decide_eq_true_eq]
-    constructor
-    · rintro ⟨hA, hr⟩
-      refine ⟨fun i j => hA ⟨i.1, by omega⟩ j,
-        ⟨hA ⟨n, Nat.lt_succ_self n⟩ ⟨0, by omega⟩, hA ⟨n, Nat.lt_succ_self n⟩ ⟨1, by omega⟩⟩, hr⟩
-    · rintro ⟨hA', ⟨hlast0, hlast1⟩, hr⟩
-      refine ⟨fun i j => ?_, hr⟩
-      by_cases hi : i.1 < n
-      · exact hA' ⟨i.1, hi⟩ j
-      · have hieq : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by have := i.isLt; dsimp; omega)
-        subst hieq
-        fin_cases j
-        · exact hlast0
-        · exact hlast1
   unfold rowCount stepVec
-  rw [Fintype.sum_equiv e _ (fun p =>
-      if isValid1 n p.1 ∧
-         adj (p.1 (⟨n, Nat.lt_succ_self n⟩, 0), p.1 (⟨n, Nat.lt_succ_self n⟩, 1),
-              p.1 (⟨n, Nat.lt_succ_self n⟩, 2)) p.2 = true ∧
-         p.2 = r then (1 : ℤ) else 0)
-      (fun A => by simp only [hiff A])]
-  rw [Fintype.sum_prod_type]
-  have hr_sum : ∀ A' : Fin (n + 1) × Fin 3 → Bool,
-      (∑ r' : Bool × Bool × Bool,
-        if isValid1 n A' ∧
-           adj (A' (⟨n, Nat.lt_succ_self n⟩, 0), A' (⟨n, Nat.lt_succ_self n⟩, 1),
-                A' (⟨n, Nat.lt_succ_self n⟩, 2)) r' = true ∧
-           r' = r then (1 : ℤ) else 0) =
-      if isValid1 n A' ∧
-         adj (A' (⟨n, Nat.lt_succ_self n⟩, 0), A' (⟨n, Nat.lt_succ_self n⟩, 1),
-              A' (⟨n, Nat.lt_succ_self n⟩, 2)) r = true
-      then (1 : ℤ) else 0 := by
-    intro A'
-    rw [Finset.sum_eq_single r]
-    · simp
-    · intro r' _ hne; simp [hne]
-    · intro hnot; exact (hnot (Finset.mem_univ _)).elim
-  simp_rw [hr_sum]
-  symm
-  trans ∑ r1 : Bool × Bool × Bool, ∑ A' : Fin (n + 1) × Fin 3 → Bool,
-      if isValid1 n A' ∧
-         (A' (⟨n, Nat.lt_succ_self n⟩, 0), A' (⟨n, Nat.lt_succ_self n⟩, 1),
-          A' (⟨n, Nat.lt_succ_self n⟩, 2)) = r1 ∧
-         adj r1 r = true then (1 : ℤ) else 0
-  · refine Finset.sum_congr rfl fun r1 _ => ?_
-    by_cases hadj : adj r1 r = true
-    · simp [hadj]
-    · simp [hadj]
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun A' _ => ?_
-    rw [Finset.sum_eq_single
-      (A' (⟨n, Nat.lt_succ_self n⟩, 0), A' (⟨n, Nat.lt_succ_self n⟩, 1),
-       A' (⟨n, Nat.lt_succ_self n⟩, 2))]
-    · simp
-    · intro r1 _ hne; simp [hne.symm]
-    · intro hnot; exact (hnot (Finset.mem_univ _)).elim
+  rw [← (Fin.consEquiv (fun _ : Fin (n + 1) => Row)).sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  change (∑ y : Fin n → Row, if Walk (Fin.cons r (Fin.cons t y)) then 1 else 0) = _
+  simp only [walk_cons, Fin.cons_zero, adj_swap r t]
+  by_cases h : adj t r = true
+  · simp only [h, true_and, ite_true]
+  · simp only [h, Bool.false_eq_true, false_and, ite_false, Finset.sum_const_zero]
 
 /-- Active rows have middle bit one, or are the single row 101. -/
 private def classCount (u v : ℤ) (r : Bool × Bool × Bool) : ℤ :=
@@ -321,7 +238,11 @@ private lemma A204707_gf :
   obtain ⟨h1, h2, h3⟩ := A204707_small
   by_cases hn3 : n ≤ 3
   · interval_cases n <;> simp [F, h1, h2, h3]
-  · simp (disch := omega) only [F, PowerSeries.coeff_mk, if_pos, if_neg,
+  · have whenTrue {p : Prop} [Decidable p] {x y : ℤ} (h : p) :
+        (if p then x else y) = x := by simp [h]
+    have whenFalse {p : Prop} [Decidable p] {x y : ℤ} (h : ¬ p) :
+        (if p then x else y) = y := by simp [h]
+    simp (disch := omega) only [F, PowerSeries.coeff_mk, whenTrue, whenFalse,
       mul_zero, sub_zero, add_zero]
     have hrec := A204707_rec (n - 4)
     simp only [show n - 4 + 4 = n by omega, show n - 4 + 3 = n - 1 by omega,

@@ -1,64 +1,28 @@
 import OMAReductions.R_Erdos39_erdos_39_R1
 import Mathlib
 
--- Step Erdos39.erdos_39.R1.H2: hypothesis H2 of reduction Erdos39.erdos_39.R1
--- Credit: @ivillar
+open Filter Topology
 
-/-!
-Compactness for finite Sidon prefixes: the indicator functions of the finite sets `B K` have a
-cluster point `g` in the compact space `ℕ → Bool`; every finite window of `g` agrees with
-`B K` for arbitrarily large `K`, so `{i | g i}` is Sidon and has the required counts.
--/
-namespace F2E39
-
-theorem compact : ∀ f : ℕ → ℕ, (∀ k, ∃ n, k ≤ f n) →
-    (∀ K : ℕ, ∃ B : Finset ℕ, IsSidon (B : Set ℕ) ∧
-      ∀ n ≤ K, f n ≤ ((Set.Icc 1 n) ∩ (B : Set ℕ)).ncard) →
-    ∃ A : Set ℕ, A.Infinite ∧ IsSidon A ∧ ∀ n, f n ≤ ((Set.Icc 1 n) ∩ A).ncard := by
-  intro f hf h
+theorem OMA.solution : OMA.R_Erdos39_erdos_39_R1.H2 := by
   classical
-  choose B hBS hBf using h
-  obtain ⟨g, hg⟩ := exists_clusterPt_of_compactSpace
-    (Filter.map (fun K : ℕ => (fun i : ℕ => decide (i ∈ B K))) Filter.atTop)
-  have key : ∀ N M : ℕ, ∃ K ≥ M, ∀ i ≤ N, decide (i ∈ B K) = g i := by
-    intro N M
-    have hU : {h : ℕ → Bool | ∀ i ≤ N, h i = g i} ∈ nhds g := by
-      have hpi := set_pi_mem_nhds (Set.finite_Iic N)
-        (fun i _ => (show ({g i} : Set Bool) ∈ nhds (g i) from by simp))
-      refine Filter.mem_of_superset hpi ?_
-      intro h hh i hi
-      exact hh i hi
-    have hfr := hg.frequently hU
-    rw [Filter.frequently_map, Filter.frequently_atTop] at hfr
-    exact hfr M
-  have hcount : ∀ n, f n ≤ ((Set.Icc 1 n) ∩ {i | g i = true}).ncard := by
-    intro n
-    obtain ⟨K, hK, hag⟩ := key n n
-    have h1 := hBf K n hK
-    have hset : Set.Icc 1 n ∩ {i | g i = true} = Set.Icc 1 n ∩ (B K : Set ℕ) := by
-      ext i
-      constructor
-      · rintro ⟨hi, hgi⟩
-        exact ⟨hi, Finset.mem_coe.mpr (of_decide_eq_true ((hag i hi.2).trans hgi))⟩
-      · rintro ⟨hi, hmem⟩
-        exact ⟨hi, (hag i hi.2).symm.trans (decide_eq_true (Finset.mem_coe.mp hmem))⟩
-    rw [hset]
-    exact h1
-  refine ⟨{i | g i = true}, ?_, ?_, hcount⟩
+  intro f hf h
+  choose B hs hc using h
+  obtain ⟨g, φ, hφ, ht⟩ := CompactSpace.tendsto_subseq (fun k i : ℕ => decide (i ∈ B k))
+  let A : Set ℕ := {i | g i = true}
+  have E (i : ℕ) : ∀ᶠ k in atTop, i ∈ B (φ k) ↔ i ∈ A := by
+    have e := (tendsto_pi_nhds.mp ht i).eventually (show ∀ᶠ b in nhds (g i), b = g i from by simp)
+    filter_upwards [e] with k hk
+    simpa [A, Function.comp_def] using Iff.of_eq (congrArg (· = true) hk)
+  have C (n : ℕ) : f n ≤ (Set.Icc 1 n ∩ A).ncard := by
+    obtain ⟨k, hk, hag⟩ := ((hφ.tendsto_atTop.eventually_ge_atTop n).and
+      ((Set.finite_Icc 1 n).eventually_all.mpr (fun i _ => E i))).exists
+    convert hc (φ k) n hk using 2
+    ext i
+    exact and_congr_right fun hi => (hag i hi).symm
+  refine ⟨A, ?_, ?_, C⟩
   · intro hfin
-    obtain ⟨n, hn⟩ := hf (({i | g i = true} : Set ℕ).ncard + 1)
-    have h1 := hcount n
-    have h2 : ((Set.Icc 1 n) ∩ {i | g i = true}).ncard ≤ ({i | g i = true} : Set ℕ).ncard :=
-      Set.ncard_le_ncard Set.inter_subset_right hfin
-    omega
-  · intro i₁ hi₁ j₁ hj₁ i₂ hi₂ j₂ hj₂ hsum
-    obtain ⟨K, -, hag⟩ := key (max (max i₁ j₁) (max i₂ j₂)) 0
-    have mem : ∀ i, i ≤ max (max i₁ j₁) (max i₂ j₂) → g i = true → i ∈ (B K : Set ℕ) :=
-      fun i hi hgi => Finset.mem_coe.mpr (of_decide_eq_true ((hag i hi).trans hgi))
-    exact hBS K i₁ (mem i₁ (by omega) hi₁) j₁ (mem j₁ (by omega) hj₁) i₂ (mem i₂ (by omega) hi₂)
-      j₂ (mem j₂ (by omega) hj₂) hsum
-
-end F2E39
-
-theorem OMA.solution : OMA.R_Erdos39_erdos_39_R1.H2 :=
-  F2E39.compact
+    obtain ⟨n, hn⟩ := hf (A.ncard + 1)
+    exact (Nat.not_succ_le_self _) (hn.trans ((C n).trans (Set.ncard_le_ncard Set.inter_subset_right hfin)))
+  · intro a ha b hb c hc' d hd eq
+    obtain ⟨k, ea, eb, ec, ed⟩ := ((E a).and ((E b).and ((E c).and (E d)))).exists
+    exact hs _ a (ea.mpr ha) b (eb.mpr hb) c (ec.mpr hc') d (ed.mpr hd) eq

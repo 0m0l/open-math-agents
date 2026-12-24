@@ -98,33 +98,9 @@ theorem rl (j : ℕ) : l (j + 2) = ((j : ℚ) + 1) * l (j + 1) := by
 theorem sol : type_of% @main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-  simp only [Nat.reduceSubDiff]
-  have a1 := ra m; have a2 := ra (m + 1); have a3 := ra (m + 2); have a4 := ra (m + 3)
-  have a5 := ra (m + 4); have a6 := ra (m + 5); have a7 := ra (m + 6)
-  have p2 := rp (m + 1); have p3 := rp (m + 2); have p4 := rp (m + 3); have p5 := rp (m + 4)
-  have p6 := rp (m + 5); have p7 := rp (m + 6)
-  have q2 := rq (m + 1); have q3 := rq (m + 2); have q4 := rq (m + 3); have q5 := rq (m + 4)
-  have q6 := rq (m + 5)
-  have d1 := rd m; have d2 := rd (m + 1); have d3 := rd (m + 2); have d4 := rd (m + 3)
-  have d5 := rd (m + 4); have d6 := rd (m + 5)
-  have l2 := rl m; have l3 := rl (m + 1); have l4 := rl (m + 2); have l5 := rl (m + 3)
-  have l6 := rl (m + 4); have l7 := rl (m + 5)
-  push_cast at *
-  linear_combination
-    ((m : ℚ) + 1) * ((m : ℚ) + 2) * a1 + ((m : ℚ) + 1) ^ 2 * ((m : ℚ) + 2) * d1
-    + 4 * ((m : ℚ) + 2) ^ 2 * a2 + ((m : ℚ) + 1) * ((m : ℚ) + 2) * p2 + ((m : ℚ) + 1) * q2
-    + ((m : ℚ) + 2) * ((m : ℚ) + 3) * (3 * (m : ℚ) + 5) * d2 + ((m : ℚ) + 2) * l2
-    + (6 * (m : ℚ) ^ 2 + 28 * m + 33) * a3 + ((m : ℚ) + 2) * (3 * (m : ℚ) + 7) * p3
-    + (3 * (m : ℚ) + 5) * q3 + ((m : ℚ) + 2) * (3 * (m : ℚ) ^ 2 + 20 * m + 35) * d3
-    + (4 * (m : ℚ) + 9) * l3
-    + 2 * ((m : ℚ) + 3) * (2 * (m : ℚ) + 3) * a4 + (3 * (m : ℚ) ^ 2 + 15 * m + 19) * p4
-    + 3 * ((m : ℚ) + 2) * q4 + ((m : ℚ) ^ 3 + 8 * (m : ℚ) ^ 2 + 18 * m + 7) * d4
-    + 2 * (3 * (m : ℚ) + 7) * l4
-    + ((m : ℚ) ^ 2 + m - 8) * a5 + ((m : ℚ) ^ 2 + 3 * m - 1) * p5 + ((m : ℚ) + 1) * q5
-    + (-2 * (m : ℚ) ^ 2 - 18 * m - 41) * d5 + 4 * ((m : ℚ) + 2) * l5
-    + (-2 * ((m : ℚ) + 3)) * a6 + (-2 * (m : ℚ) - 7) * p6 + (-1) * q6 + ((m : ℚ) + 6) * d6
-    + (m : ℚ) * l6
-    + a7 + p7 + (-1) * l7
+  simp only [Nat.reduceSubDiff, ra, rp, rq, rd, rl]
+  push_cast
+  ring
 
 end OMA_A162972_Proof
 

@@ -7,6 +7,7 @@ import Mathlib.Topology.Instances.Matrix
 differences of the similarity rows by the scale and taking the right limit
 shows that the distance matrix sends the limiting weighting to a constant. -/
 
+-- Original proof: @luciusacarr. Shortening: @mnewlin.
 open Filter Matrix
 open scoped Topology
 open Arxiv.«2607.05349»
@@ -18,12 +19,7 @@ private theorem similarity_det_eventually_ne {X : Type*} [Fintype X] [DecidableE
   let f := fun t => (similarityMatrix X t).det
   have ha : AnalyticOnNhd ℝ f Set.univ := by
     intro t _
-    unfold f
-    rw [show (fun t => (similarityMatrix X t).det) =
-        fun t => ∑ σ : Equiv.Perm X, (Equiv.Perm.sign σ : ℝ) *
-          ∏ i, Real.exp (-t * dist (σ i) i) by
-      ext t
-      simp [Matrix.det_apply, similarityMatrix, Units.smul_def]]
+    simp only [f, Matrix.det_apply, similarityMatrix, Units.smul_def, Matrix.of_apply]
     fun_prop
   have hmat : Tendsto (similarityMatrix X) atTop (𝓝 (1 : Matrix X X ℝ)) := by
     apply tendsto_pi_nhds.mpr
@@ -33,22 +29,15 @@ private theorem similarity_det_eventually_ne {X : Type*} [Fintype X] [DecidableE
     by_cases hij : i = j
     · subst j
       simp [similarityMatrix]
-    · have hdist : 0 < dist i j := dist_pos.mpr hij
-      have hneg : Tendsto (fun t : ℝ => -t * dist i j) atTop atBot :=
-        (tendsto_neg_atTop_atBot.comp (tendsto_id.const_mul_atTop hdist)).congr
-          fun t => by simp; ring
-      simpa [similarityMatrix, Function.comp_def, Matrix.one_apply, hij] using Real.tendsto_exp_atBot.comp hneg
+    · simpa [similarityMatrix, Function.comp_def, Matrix.one_apply, hij, mul_comm] using
+        Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop (dist_pos.mpr hij))
   have hlim : Tendsto f atTop (𝓝 1) := by
     simpa only [f, Function.comp_def, id_eq, Matrix.det_one] using
       (continuous_id.matrix_det.tendsto (1 : Matrix X X ℝ)).comp hmat
-  have hnzero : ¬ Set.EqOn f 0 Set.univ := by
-    intro h
-    have hzero : Tendsto f atTop (𝓝 0) :=
-      tendsto_const_nhds.congr fun t => (h (Set.mem_univ t)).symm
-    exact one_ne_zero (tendsto_nhds_unique hlim hzero)
+  obtain ⟨t, ht⟩ := (hlim.eventually_ne one_ne_zero).exists
   rcases (ha 0 (Set.mem_univ 0)).eventually_eq_zero_or_eventually_ne_zero with h | h
-  · exact False.elim (hnzero (ha.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-      isPreconnected_univ (Set.mem_univ 0) h))
+  · exact False.elim (ht (ha.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+      isPreconnected_univ (Set.mem_univ 0) h (Set.mem_univ t)))
   · exact h.filter_mono (nhdsGT_le_nhdsNE 0)
 
 private theorem exp_slope_right (d : ℝ) :
@@ -74,14 +63,11 @@ theorem OMA.solution : type_of% @Arxiv.«2607.05349».hasFiniteConcentration_of_
         (𝓝[>] 0) (𝓝 (∑ j, w j)) := by
       have hterm (j : X) : Tendsto (fun t => Real.exp (-t * dist i₀ j))
           (𝓝[>] 0) (𝓝 1) := by
-        have hc : Continuous fun t : ℝ => Real.exp (-t * dist i₀ j) := by fun_prop
-        simpa using (hc.tendsto (0 : ℝ)).mono_left
-          (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
+        simpa [Function.comp_def] using ((Real.continuous_exp.comp
+          (continuous_id.neg.mul_const (dist i₀ j))).tendsto 0).mono_left nhdsWithin_le_nhds
       simpa using tendsto_finsetSum Finset.univ (fun j _ => (hterm j).mul (hw' j))
-    have hone : Tendsto (fun t => ∑ j, Real.exp (-t * dist i₀ j) * W t j)
-        (𝓝[>] 0) (𝓝 1) := by
-      exact tendsto_const_nhds.congr' (heq.mono fun _ ht => (congrFun ht i₀).symm)
-    exact tendsto_nhds_unique hlim hone
+    exact tendsto_nhds_unique hlim
+      (tendsto_const_nhds.congr' (heq.mono fun _ ht => (congrFun ht i₀).symm))
   let D := distanceMatrix X
   refine ⟨w, (D *ᵥ w) i₀, hsum, ?_⟩
   funext i

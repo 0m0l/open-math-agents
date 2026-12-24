@@ -1,0 +1,19 @@
+{
+  "id": "integral-abundancy-quotient-consecutive-integers",
+  "title": "Is I(v)/I(v+1) never an integer for v ≥ 2, where I(n) = σ(n)/n is the abundancy index?",
+  "statement": "For a positive integer $n$ let $\\sigma(n)$ be the sum of the positive divisors of $n$ and $I(n)=\\sigma(n)/n$ its abundancy index. Is it true that there is no integer $v\\ge2$ for which $\\dfrac{I(v)}{I(v+1)}$ is a (positive) integer? Equivalently, is\n$$v\\,\\sigma(v+1)\\ \\nmid\\ (v+1)\\,\\sigma(v)\\qquad\\text{for every }v\\ge2\\,?$$\n\nSince $\\gcd(v,v+1)=1$, any counterexample $v$ is multiply perfect ($v\\mid\\sigma(v)$); writing $m=\\sigma(v)/v$, the condition becomes $\\sigma(v+1)\\mid m(v+1)$, i.e. $I(v+1)=m/r$ for an integer $1\\le r\\lt m$.",
+  "why_open": "Conjecture 5.5 (the statement $V_1=\\emptyset$) of A. Fatehizadeh and F. Luca, *On the divisibility relation $\\sigma(n)\\mid\\sigma(n+h)$ and a generalized Erdős–Sierpiński conjecture* (arXiv:2609.04980, September 2026). The set $V_h=\\{v\\ge2: I(v)/I(v+h)\\in\\mathbb N\\}$ controls the regular part of the solutions of $\\sigma(n)\\mid\\sigma(n+h)$; their Proposition 3.1 shows that every $v\\in V_1$ is multiperfect, and they note that the conjecture would give $\\#\\{n\\le x:\\sigma(n)\\mid\\sigma(n+1)\\}\\le x\\exp(-(1/\\sqrt6+o(1))\\sqrt{\\log x\\log\\log x})$. The analogue fails for other shifts ($I(6)=I(28)=2$, so $6\\in V_{22}$), and the paper leaves open which $h$ have $V_h\\ne\\emptyset$ (Open Problem 5.6). Any proof must handle unknown multiperfect numbers: for index $m=2$ a counterexample would be two consecutive perfect numbers, which the Euclid–Euler form of even perfect numbers and Touchard's congruences for odd ones already rule out. The paper's abstract conjecture (infinitely many solutions of $\\sigma(n+h)=k\\sigma(n)$, already listed in the catalogue's arXiv list) is a different statement. Independent check by the proposer: (i) a divisor-sum sieve in C over all $v\\le2\\cdot10^8$ finds the 14 multiperfect numbers there and none lies in $V_1$; (ii) for each of the 1599 multiperfect numbers $v\\gt1$ in the OEIS b-file of A007691 (up to 304 digits; index $m$ from the factorisation or from A054030), $w=v+1$ was trial-divided up to $10^6$: in 212 cases $w$ factors completely and $\\sigma(w)\\nmid mw$; in 982 cases already $\\sigma(F)\\nmid mw$ for the factored part $F$; in the remaining 405 cases the unfactored cofactor $C$ (all prime factors $\\gt10^6$) has $1\\lt I(C)\\lt\\bigl(10^6/(10^6-1)\\bigr)^{k}$, where $k\\le\\log_{10^6}C$ bounds the number of prime factors of $C$, and no integer $r$ satisfies $I(F)\\lt m/r\\lt I(F)\\bigl(10^6/(10^6-1)\\bigr)^{k}$, using this proved upper bound for $I(C)$. So no known multiperfect number lies in $V_1$.",
+  "references": [
+    "https://arxiv.org/abs/2609.04980",
+    "https://oeis.org/A007691"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Amirali Fatehizadeh",
+    "Florian Luca"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

@@ -149,51 +149,9 @@ private lemma F_nonneg (x : ℝ) : 0 ≤ F x := by
 
 private lemma sum_log_eq_sum_vonMangoldt_mul_div (N : ℕ) :
     ∑ k ∈ Finset.Icc 1 N, Real.log k = ∑ d ∈ Finset.Icc 1 N, Λ d * ((N / d : ℕ) : ℝ) := by
-  have h1 : ∀ k ∈ Finset.Icc 1 N, Real.log k = ∑ d ∈ k.divisors, Λ d := fun k _ =>
-    (vonMangoldt_sum (n := k)).symm
-  rw [Finset.sum_congr rfl h1]
-  have h2 : ∑ k ∈ Finset.Icc 1 N, ∑ d ∈ k.divisors, Λ d =
-      ∑ k ∈ Finset.Icc 1 N, ∑ d ∈ Finset.Icc 1 N, if d ∣ k then Λ d else 0 := by
-    refine Finset.sum_congr rfl fun k hk => ?_
-    rw [← Finset.sum_filter]
-    refine Finset.sum_congr ?_ (fun _ _ => rfl)
-    ext d
-    simp only [Nat.mem_divisors, Finset.mem_filter, Finset.mem_Icc]
-    have hk1 : 1 ≤ k := (Finset.mem_Icc.mp hk).1
-    have hkN : k ≤ N := (Finset.mem_Icc.mp hk).2
-    have hk0 : k ≠ 0 := by omega
-    constructor
-    · rintro ⟨hd, _⟩
-      have hdpos : 0 < d := Nat.pos_of_dvd_of_pos hd (by omega)
-      have hdle : d ≤ k := Nat.le_of_dvd (by omega) hd
-      exact ⟨⟨hdpos, hdle.trans hkN⟩, hd⟩
-    · rintro ⟨_, hd⟩
-      exact ⟨hd, hk0⟩
-  rw [h2, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun d hd => ?_
-  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
-  congr 1
-  have hdpos : 0 < d := (Finset.mem_Icc.mp hd).1
-  have hcard : ((Finset.Icc 1 N).filter (fun k => d ∣ k)).card = N / d := by
-    have heq : (Finset.Icc 1 N).filter (fun k => d ∣ k) =
-        (Finset.Icc 1 (N / d)).image (fun m => d * m) := by
-      ext k
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image]
-      constructor
-      · rintro ⟨⟨hk1, hkN⟩, ⟨m, rfl⟩⟩
-        refine ⟨m, ⟨?_, ?_⟩, rfl⟩
-        · by_contra hm
-          have : m = 0 := by omega
-          subst this; simp at hk1
-        · exact (Nat.le_div_iff_mul_le hdpos).mpr (by linarith)
-      · rintro ⟨m, ⟨hm1, hmN⟩, rfl⟩
-        refine ⟨⟨?_, ?_⟩, ⟨m, rfl⟩⟩
-        · exact Nat.mul_pos hdpos hm1
-        · have := (Nat.le_div_iff_mul_le hdpos).mp hmN
-          linarith
-    rw [heq, Finset.card_image_of_injective _ (mul_right_injective₀ hdpos.ne'), Nat.card_Icc]
-    exact Nat.add_sub_cancel (N / d) 1
-  exact_mod_cast hcard
+  have := sum_Ioc_mul_zeta_eq_sum Λ N
+  simp [vonMangoldt_mul_zeta] at this
+  exact this
 
 private lemma sum_log_ge_mul_log_sub (N : ℕ) (hN : 1 ≤ N) :
     (N : ℝ) * Real.log N - N ≤ ∑ k ∈ Finset.Icc 1 N, Real.log k := by
@@ -620,99 +578,15 @@ private lemma integrableOn_log_mul_exp_neg :
 
 private lemma integral_exp_neg_mul_log_eq_neg_gamma :
     ∫ u in Ioi (0 : ℝ), Real.exp (-u) * Real.log u = -Real.eulerMascheroniConstant := by
-  let μ := volume.restrict (Ioi (0 : ℝ))
-  let Fg : ℝ → ℝ → ℝ := fun s u => Real.exp (-u) * u ^ (s - 1)
-  let Fg' : ℝ → ℝ → ℝ := fun s u => Real.exp (-u) * (u ^ (s - 1) * Real.log u)
-  let bound : ℝ → ℝ := fun u =>
-    4 * (Real.exp (-u) * u ^ ((1 / 4 : ℝ) - 1)) + Real.exp (-u) * u ^ ((5 / 2 : ℝ) - 1)
-  have hbound_int : Integrable bound μ :=
-    ((Real.GammaIntegral_convergent (by norm_num : (0 : ℝ) < 1 / 4)).const_mul 4).add
-      (Real.GammaIntegral_convergent (by norm_num : (0 : ℝ) < 5 / 2))
-  have hball : Metric.ball (1 : ℝ) (1 / 2) ∈ 𝓝 (1 : ℝ) := Metric.ball_mem_nhds 1 (by norm_num)
-  have hF_meas : ∀ᶠ s in 𝓝 (1 : ℝ), AEStronglyMeasurable (Fg s) μ := by
-    refine Eventually.of_forall fun s => ?_
-    have hcont : ContinuousOn (Fg s) (Ioi 0) := by
-      refine (Real.continuous_exp.comp continuous_neg).continuousOn.mul ?_
-      intro u hu
-      exact (continuousAt_id.rpow_const (Or.inl (ne_of_gt hu))).continuousWithinAt
-    exact hcont.aestronglyMeasurable measurableSet_Ioi
-  have hF_int : Integrable (Fg 1) μ := Real.GammaIntegral_convergent zero_lt_one
-  have hF'_meas : AEStronglyMeasurable (Fg' 1) μ := by
-    have hcont : ContinuousOn (Fg' 1) (Ioi 0) := by
-      refine (Real.continuous_exp.comp continuous_neg).continuousOn.mul ?_
-      refine ContinuousOn.mul ?_ ?_
-      · intro u hu; exact (continuousAt_id.rpow_const (Or.inl (ne_of_gt hu))).continuousWithinAt
-      · exact Real.continuousOn_log.mono (fun u hu => ne_of_gt hu)
-    exact hcont.aestronglyMeasurable measurableSet_Ioi
-  have h_bound : ∀ᵐ u ∂μ, ∀ s ∈ Metric.ball (1 : ℝ) (1 / 2), ‖Fg' s u‖ ≤ bound u := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu s hs
-    have hu_pos : 0 < u := hu
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hs
-    have hs_lo : -(1 / 2 : ℝ) < s - 1 := by linarith
-    have hs_hi : s - 1 < 1 / 2 := by linarith
-    dsimp only [Fg', bound]
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos (-u)),
-      abs_of_pos (Real.rpow_pos_of_pos hu_pos _)]
-    by_cases h1 : u ≤ 1
-    · have hu_rpow : u ^ (s - 1) ≤ u ^ (-(1 / 2 : ℝ)) :=
-        Real.rpow_le_rpow_of_exponent_ge hu_pos h1 hs_lo.le
-      have habs : |Real.log u| = Real.log (u⁻¹) := by
-        rw [abs_of_nonpos (Real.log_nonpos hu_pos.le h1), Real.log_inv]
-      have hlog_le : |Real.log u| ≤ 4 * u ^ (-(1 / 4 : ℝ)) := by
-        rw [habs]
-        have h := Real.log_le_rpow_div (ε := (1 / 4 : ℝ)) (inv_nonneg.mpr hu_pos.le) (by norm_num)
-        rw [Real.inv_rpow hu_pos.le, ← Real.rpow_neg hu_pos.le] at h
-        linarith
-      have hprod : u ^ (s - 1) * |Real.log u| ≤ 4 * u ^ ((1 / 4 : ℝ) - 1) := by
-        calc u ^ (s - 1) * |Real.log u|
-            ≤ u ^ (-(1 / 2 : ℝ)) * (4 * u ^ (-(1 / 4 : ℝ))) :=
-              mul_le_mul hu_rpow hlog_le (abs_nonneg _) (Real.rpow_nonneg hu_pos.le _)
-          _ = 4 * (u ^ (-(1 / 2 : ℝ)) * u ^ (-(1 / 4 : ℝ))) := by ring
-          _ = 4 * u ^ (-(1 / 2 : ℝ) + -(1 / 4 : ℝ)) := by rw [← Real.rpow_add hu_pos]
-          _ = 4 * u ^ ((1 / 4 : ℝ) - 1) := by norm_num
-      have hterm2 : 0 ≤ Real.exp (-u) * u ^ ((5 / 2 : ℝ) - 1) := by positivity
-      calc Real.exp (-u) * (u ^ (s - 1) * |Real.log u|)
-          ≤ Real.exp (-u) * (4 * u ^ ((1 / 4 : ℝ) - 1)) :=
-            mul_le_mul_of_nonneg_left hprod (Real.exp_pos _).le
-        _ ≤ 4 * (Real.exp (-u) * u ^ ((1 / 4 : ℝ) - 1)) +
-              Real.exp (-u) * u ^ ((5 / 2 : ℝ) - 1) := by linarith
-    · push Not at h1
-      have hu_rpow : u ^ (s - 1) ≤ u ^ (1 / 2 : ℝ) :=
-        Real.rpow_le_rpow_of_exponent_le h1.le hs_hi.le
-      have hlog_le : |Real.log u| ≤ u := by
-        rw [abs_of_pos (Real.log_pos h1)]
-        exact (Real.log_le_sub_one_of_pos hu_pos).trans (by linarith)
-      have hprod : u ^ (s - 1) * |Real.log u| ≤ u ^ ((5 / 2 : ℝ) - 1) := by
-        calc u ^ (s - 1) * |Real.log u|
-            ≤ u ^ (1 / 2 : ℝ) * u :=
-              mul_le_mul hu_rpow hlog_le (abs_nonneg _) (Real.rpow_nonneg hu_pos.le _)
-          _ = u ^ (1 / 2 : ℝ) * u ^ (1 : ℝ) := by rw [Real.rpow_one]
-          _ = u ^ ((1 / 2 : ℝ) + 1) := by rw [← Real.rpow_add hu_pos]
-          _ = u ^ ((5 / 2 : ℝ) - 1) := by norm_num
-      have hterm1 : 0 ≤ 4 * (Real.exp (-u) * u ^ ((1 / 4 : ℝ) - 1)) := by positivity
-      calc Real.exp (-u) * (u ^ (s - 1) * |Real.log u|)
-          ≤ Real.exp (-u) * u ^ ((5 / 2 : ℝ) - 1) :=
-            mul_le_mul_of_nonneg_left hprod (Real.exp_pos _).le
-        _ ≤ 4 * (Real.exp (-u) * u ^ ((1 / 4 : ℝ) - 1)) +
-              Real.exp (-u) * u ^ ((5 / 2 : ℝ) - 1) := by linarith
-  have h_diff : ∀ᵐ u ∂μ, ∀ s ∈ Metric.ball (1 : ℝ) (1 / 2),
-      HasDerivAt (Fg · u) (Fg' s u) s := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu s _
-    have h1 : HasDerivAt (fun s : ℝ => s - 1) 1 s := (hasDerivAt_id s).sub_const 1
-    have h2 := (Real.hasStrictDerivAt_const_rpow hu (s - 1)).hasDerivAt.comp s h1
-    rw [mul_one] at h2
-    exact h2.const_mul (Real.exp (-u))
-  have hderiv := (hasDerivAt_integral_of_dominated_loc_of_deriv_le hball hF_meas hF_int hF'_meas
-    h_bound hbound_int h_diff).2
-  have heq_nhds : (fun s : ℝ => ∫ u, Fg s u ∂μ) =ᶠ[𝓝 (1 : ℝ)] Real.Gamma := by
-    filter_upwards [Ioi_mem_nhds zero_lt_one] with s hs
-    exact (Real.Gamma_eq_integral hs).symm
-  have hderiv_Gamma : HasDerivAt Real.Gamma (∫ u, Fg' 1 u ∂μ) 1 :=
-    hderiv.congr_of_eventuallyEq heq_nhds.symm
-  have hval := hderiv_Gamma.unique Real.hasDerivAt_Gamma_one
-  have hsimp : ∫ u, Fg' 1 u ∂μ = ∫ u in Ioi (0 : ℝ), Real.exp (-u) * Real.log u := by
-    simp [Fg', μ]
-  linarith
+  have h := ((Complex.hasDerivAt_GammaIntegral (s := 1) (by norm_num)).congr_of_eventuallyEq
+    (eventually_of_mem ((Complex.continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds
+      (by norm_num : (0:ℝ) < (1:ℂ).re)) fun s hs => Complex.Gamma_eq_integral hs)).unique
+    Complex.hasDerivAt_Gamma_one
+  simp only [sub_self, Complex.cpow_zero, one_mul] at h
+  apply Complex.ofReal_injective
+  rw [← integral_complex_ofReal]
+  push_cast
+  simpa [mul_comm] using h
 
 /- ### Step 4B: Dirichlet series `G(δ)` via Euler product and zeta asymptotics -/
 

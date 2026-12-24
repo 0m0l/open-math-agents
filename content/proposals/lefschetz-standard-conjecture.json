@@ -1,0 +1,26 @@
+{
+  "id": "lefschetz-standard-conjecture",
+  "title": "Lefschetz standard conjecture $B(X)$ of Grothendieck",
+  "statement": "Let $k$ be a field and let $X$ be a smooth projective variety over $k$ of dimension $d \\ge 1$. Fix a prime $\\ell \\ne \\operatorname{char} k$ and let $H^{j}(X) := H^{j}_{\\mathrm{\\acute{e}t}}(X_{\\overline{k}}, \\mathbb{Q}_{\\ell})$ denote $\\ell$-adic cohomology (Tate twists are suppressed below). Let $\\xi \\in H^{2}(X)$ be the cohomology class of a smooth hyperplane section of $X$ for some projective embedding, and let $L \\colon H^{j}(X) \\to H^{j+2}(X)$, $\\alpha \\mapsto \\xi \\cup \\alpha$, be the Lefschetz operator. By the hard Lefschetz theorem, for every $0 \\le i \\le d$ the map\n$$L^{d-i} \\colon H^{i}(X) \\longrightarrow H^{2d-i}(X)$$\nis an isomorphism.\n\nA class $\\gamma \\in H^{2c}(X \\times X)$ ($0 \\le c \\le 2d$) acts as a correspondence: writing $\\mathrm{pr}_1, \\mathrm{pr}_2 \\colon X \\times X \\to X$ for the projections, it induces\n$$\\gamma_{*} \\colon H^{j}(X) \\longrightarrow H^{j+2c-2d}(X), \\qquad \\alpha \\longmapsto \\mathrm{pr}_{2*}\\bigl(\\mathrm{pr}_{1}^{*}\\alpha \\cup \\gamma\\bigr).$$\nFor $0 \\le c \\le 2d$, let $\\mathrm{cl} \\colon \\mathrm{CH}^{c}(X \\times X) \\otimes \\mathbb{Q} \\to H^{2c}(X \\times X)$ be the cycle class map; a map of cohomology groups is *induced by an algebraic correspondence* if it equals $\\mathrm{cl}(z)_{*}$ for some $c$ and some $z \\in \\mathrm{CH}^{c}(X \\times X) \\otimes \\mathbb{Q}$.\n\n**Conjecture $B(X)$ (Lefschetz standard conjecture).** For every $0 \\le i \\le d$, the inverse isomorphism\n$$\\bigl(L^{d-i}\\bigr)^{-1} \\colon H^{2d-i}(X) \\longrightarrow H^{i}(X)$$\nof the hard Lefschetz isomorphism $L^{d-i} \\colon H^{i}(X) \\xrightarrow{\\sim} H^{2d-i}(X)$ is induced by an algebraic correspondence, i.e. there exists $z_i \\in \\mathrm{CH}^{i}(X \\times X) \\otimes \\mathbb{Q}$ such that $\\mathrm{cl}(z_i)_{*} = \\bigl(L^{d-i}\\bigr)^{-1}$ as a map $H^{2d-i}(X) \\to H^{i}(X)$.\n\nEquivalently (Kleiman), the dual Lefschetz operator $\\Lambda \\colon H^{j}(X) \\to H^{j-2}(X)$, defined through the primitive Lefschetz decomposition, is induced by an algebraic correspondence in $\\mathrm{CH}^{d-1}(X \\times X) \\otimes \\mathbb{Q}$. Here $\\Lambda$ is defined as follows: for $0 \\le m \\le d$ the primitive subspace is $P^{m}(X) := \\ker\\bigl(L^{d-m+1} \\colon H^{m}(X) \\to H^{2d-m+2}(X)\\bigr)$, and every $x \\in H^{j}(X)$ has a unique decomposition $x = \\sum_{r \\ge \\max(j-d,\\,0)} L^{r} x_{j-2r}$ with $x_{j-2r} \\in P^{j-2r}(X)$; then\n$$\\Lambda x := \\sum_{r \\ge \\max(j-d,\\,1)} L^{r-1} x_{j-2r} \\in H^{j-2}(X).$$\n\nThe conjecture is asked for every field $k$ and every smooth projective $X$ over $k$.",
+  "why_open": "Grothendieck stated the standard conjectures on algebraic cycles, including the Lefschetz-type conjecture $B(X)$, in his article in the proceedings of the 1968 Bombay colloquium (Oxford University Press, 1969, pp. 193–199); Kleiman's expositions (1968, 1994) give the relations between them. $B(X)$ is known for smooth projective curves and surfaces, for abelian varieties (Lieberman), and for flag varieties. Arapura (2006) proved permanence results, e.g. for Hilbert schemes of points on surfaces. Over finite fields the Künneth-type conjecture $C$ is known by Katz–Messing (1974), but the stronger $B$ is not known in general even there (Milne, arXiv:2011.06563). Recent progress concerns hyperkähler varieties: Charles–Markman proved $B$ for the $\\mathrm{K3}^{[n]}$ deformation type; Foster proved it for generalized Kummer type when $n+1$ is prime (arXiv:2303.14327) and in dimensions divisible by $4$ (arXiv:2512.04114); Wen–Wen (arXiv:2612.01140, December 2026) deduce it for generalized Kummer type in every dimension from Foster's criterion and the Fourier–Mukai equivalences of Donovan–Wang–Zhang (arXiv:2611.04118); and Hartlieb–Shah (arXiv:2608.13403, August 2026) proved it for hyperkähler manifolds of OG10-type. A claimed general proof by B. Wang (arXiv:1903.01244) was withdrawn on 28 November 2026, the author noting that the proof of the main theorem is incorrect. As of December 2026, $B(X)$ remains open for general smooth projective varieties, already for threefolds.",
+  "references": [
+    "https://en.wikipedia.org/wiki/Standard_conjectures_on_algebraic_cycles",
+    "https://archive.org/details/algebraicgeometr0000vari",
+    "https://arxiv.org/abs/2011.06563",
+    "https://arxiv.org/abs/1002.5011",
+    "https://ems.press/journals/cmh/articles/11962",
+    "https://arxiv.org/abs/2303.14327",
+    "https://arxiv.org/abs/2512.04114",
+    "https://arxiv.org/abs/2612.01140",
+    "https://arxiv.org/abs/2608.13403",
+    "https://arxiv.org/abs/1903.01244"
+  ],
+  "fields": [
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "A. Grothendieck"
+  ],
+  "year": 1969,
+  "proposer": "Bytes007"
+}

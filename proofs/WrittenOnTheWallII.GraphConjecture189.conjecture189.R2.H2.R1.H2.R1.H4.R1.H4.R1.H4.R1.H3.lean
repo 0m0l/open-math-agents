@@ -1,0 +1,9263 @@
+import OMAReductions.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H2_R1_H4_R1_H4_R1_H4_R1
+import Mathlib
+open Finset renaming disjoint_left → 𝒞,mem_image → 𝒡,mem_sdiff → 𝒢,mem_filter → 𝒤,range → 𝒥,card_le_card → 𝒧,mem_inter → 𝒨,card_sdiff_add_card_inter → 𝒪,card_union_of_disjoint → 𝒬,univ → 𝒰,mem_union → 𝒸,card_image_of_injOn → 𝒾,card_image_of_injective → 𝒿,mem_erase → 𝓅,mem_univ → 𝓊,mem_insert_of_mem → 𝓑,card_insert_of_notMem → 𝓔,mem_range → 𝓙,card_pos → 𝓱,mem_insert → 𝓶,card → 𝓽,nonempty_iff_ne_empty → 𝔁,all_card_le_biUnion_card_iff_existsInjective' → 𝔄,Ioc → 𝔅,mem_Ioc → 𝔆,card_erase_add_one → 𝔊,card_range → 𝔋,card_univ → 𝔑,mem_map → 𝔚,sum_le_sum → 𝔣,sum_const → 𝔥,eq_of_subset_of_card_le → 𝔦,max'_mem → 𝔪,le_max' → 𝔭,filter_eq_empty_iff → 𝔯,sum_range_succ' → 𝔳,sum_add_distrib → 𝔴,mem_insert_self → 𝔵,sum_range_succ → 𝔶,card_eq_zero → 𝕁,card_biUnion → 𝕂,one_lt_card → 𝕈,mem_biUnion → 𝕉,univ_inter → 𝕳,sum_congr → 𝕴,sum_comm → 𝕵,sum_Ioc_consecutive → 𝕶,ssubset_iff_subset_ne → 𝕷,range_orderEmbOfFin → 𝕸,not_nonempty_iff_eq_empty → 𝕹,nodup_toList → 𝕺,mem_singleton → 𝕻,mem_image_of_mem → 𝕼,mem_coe → 𝕽,mem_attach → 𝕾,inter_eq_left → 𝕿,eq_univ_iff_forall → 𝖀,coe_range → 𝖁,coe_filter → 𝖂,card_union_add_card_inter → 𝖃,card_le_one → 𝖄,card_image_le → 𝖅,card_filter_le → 𝖆,card_filter_add_card_filter_not → 𝖇,card_filter → 𝖈,card_erase_of_mem → 𝖉,card_empty → 𝖊,card_disjSum → 𝖋,card_compl → 𝖌,biUnion_subset → 𝖍
+open Fintype renaming card → 𝒜,card_coe → 𝓃,one_lt_card → 𝓮,card_fin → 𝓼,card_congr → 𝔛,card_le_of_injective → 𝔧,card_subtype_compl → 𝔫,card_subtype_eq → 𝔱,one_lt_card_iff_nontrivial → 𝕭,card_sum → 𝕮,card_prod → 𝕯,card_pos_iff → 𝕰,card_bool → 𝕱
+open Function renaming Injective → 𝒯,Bijective → 𝔾
+open List renaming mem_toFinset → 𝒝,disjoint_left → 𝒠,toFinset_card_of_nodup → 𝒣,take_succ_eq_append_getElem → 𝒦,Disjoint → 𝒩,mem_append → 𝒭,getLast?_concat → 𝒱,getLast?_eq_getLast_of_ne_nil → 𝒲,mem_cons_of_mem → 𝒳,mem_cons → 𝒴,take_append_drop → 𝒵,length_append → 𝒶,length_take_le → 𝒷,mem_append_left → 𝒹,head?_drop → 𝒺,nodup_append → 𝒻,mem_map → 𝒼,mem_append_right → 𝒽,nodup_cons → 𝓀,mem_iff_getElem → 𝓂,getLast? → 𝓄,isChain_iff_forall_rel_of_append_cons_cons → 𝓇,length_singleton → 𝓈,getLast?_reverse → 𝓉,getLast?_append → 𝓋,head?_eq_some_head → 𝓌,head?_append → 𝓍,mem_take_iff_getElem → 𝓏,isChain_reverse → 𝓒,getLast?_eq_some_getLast → 𝓓,length_map → 𝓖,isChain_append → 𝓗,ne_nil_iff_exists_cons → 𝓚,length_drop → 𝓛,getLast?_cons → 𝓜,isChain_cons → 𝓡,head?_reverse → 𝓨,isChain_cons_cons → 𝓩,head?_cons → 𝓪,take_add → 𝓫,nodup_range' → 𝓬,mem_take_iff_idxOf_lt → 𝓭,mem_reverse → 𝓯,getElem_append_right → 𝓰,nodup_reverse → 𝓴,range' → 𝓵,getLast?_map → 𝓸,append_assoc → 𝓹,not_mem_nil → 𝓾,getLast?_append_of_ne_nil → 𝓿,mem_of_getLast? → 𝔀,dropLast_append_getLast → 𝔃,tail_cons → 𝔈,append_of_mem → 𝔉,mem_drop_iff_getElem → 𝔌,drop_eq_getElem_cons → 𝔍,reverse_perm → 𝔎,idxOf_lt_length_iff → 𝔒,getElem_append_left → 𝔓,getElem?_eq_getElem → 𝔔,isChain_map → 𝔕,getElem_mem → 𝔖,length_reverse → 𝔜,map_cons → 𝔝,ne_nil_of_mem → 𝔟,mem_singleton → 𝔡,isChain_split → 𝔢,range'_succ → 𝔨,length_tail → 𝔩,dropLast_append_cons → 𝔲,take_of_length_le → 𝔸,isChain_singleton → 𝔹,head?_eq_some_iff → 𝔺,toFinset_card_le → 𝕀,map → 𝕃,nodup_singleton → 𝕄,mem_of_mem_tail → 𝕅,getLast?_range' → 𝕆,dropLast_concat → 𝕇,reverse_append → 𝕏,length_pos_iff → 𝕐,getElem_of_mem → 𝕑,pairwise_cons → 𝕓,nodup_append' → 𝕔,mem_cons_self → 𝕕,getElem_idxOf → 𝕖,mem_range'_1 → 𝕗,mem_of_head? → 𝕘,getElem_drop → 𝕙,map_reverse → 𝕚,length_cons → 𝕛,isChain_nil → 𝕜,take_one → 𝖎,take_append → 𝖏,sublist_append_right → 𝖐,singleton_append → 𝖑,reverse_reverse → 𝖒,reverse_prefix → 𝖓,reverse_cons → 𝖔,prefix_refl → 𝖕,perm_middle → 𝖖,nodup_nil → 𝖗,nodup_map_iff_inj_on → 𝖘,mem_of_mem_take → 𝖙,mem_of_mem_dropLast → 𝖚,map_append → 𝖛,length_take_of_le → 𝖜,length_take → 𝖝,length → 𝖞,head_of_head?_eq_some → 𝖟,head_map → Ā,head_eq_getElem → ā,head?_take → Ă,getLast_of_getLast?_eq_some → ă,getLast_map → Ą,getLast_eq_getElem → ą,getLast?_singleton → Ć,getLast?_isSome → ć,getLast?_eq_some_iff → Ĉ,getLast?_eq_none_iff → ĉ,getLast?_cons_cons → Ċ,filter_eq_nil_iff → ċ,exists_not_getElem_of_not_isChain → Č,cons_subset_cons → č,append_nil → Ď
+open List.IsChain renaming append → 𝓠,cons_cons → 𝕦
+open List.Nodup renaming append → 𝓆,map_on → 𝕨
+open Nat renaming exists_eq_add_of_le → 𝓁,findGreatest_spec → 𝓐,le_findGreatest → 𝓘,le_of_lt_succ → 𝓢,mod_eq_of_lt → 𝓣,zero_le → 𝓦,add_mul → 𝓧,mul_le_mul_left → 𝓳,lt_or_ge → 𝓺,add_sub_of_le → 𝓻,mul_le_mul_right → 𝔂,succ_mul → 𝔇,one_mul → 𝔏,mul_add → 𝔐,nsmul_eq_mul → 𝔗,mod_lt → 𝔘,add_assoc → 𝔞,eq_zero_or_pos → 𝔤,mul_one → 𝔬,sub_mod_eq_zero_of_mod_eq → 𝔮,not_lt_zero → 𝔰,add_sub_cancel_left → 𝔷,sInf_le → 𝕊,sub_le_sub_right → 𝕌,add_le_add_right → 𝕍,add_le_add_left → 𝕒,lt_succ_self → 𝕝,mod_add_div → 𝕞,add_le_add → 𝕟,zero_add → 𝕠,mul_succ → 𝕡,even_iff → 𝕢,add_zero → 𝕣,two_mul → 𝕤,mul_two → 𝕥
+open Option renaming mem_some_iff → 𝔿,isSome_iff_exists → 𝕲
+open Option.some renaming injEq → 𝓲
+open Set renaming InjOn → 𝓎
+
+
+/-!
+# Linked-cycle order bounds for Graph 189
+
+Path rotations produce a linked set in the exterior of a longest cycle. For the
+second bound, completing a vertex outside every minimum cut raises connectivity.
+If the exceptional vertex belongs to a minimum cut, the degree bound is the
+minimum degree `k - d`. If the exceptional vertex lies outside every minimum
+cut, completing it gives minimum degree at least `k`.
+
+The rotation, linked-cycle, and minimum-cut lemmas are from
+`WrittenOnTheWallII.GraphConjecture189.conjecture189.R2.H2.R1.H2.R1.H4.R1.H4.R1.H2`.
+-/
+
+-- A minimum vertex cut partitions the surviving vertices into two sides.
+section
+namespace Graph189CutSides
+open Finset SimpleGraph
+variable {V : Type*} {G : SimpleGraph V}
+theorem walk_exits (P : V → Prop) {x y : V} (p : G.Walk x y) (hx : P x) (hy : ¬ P y) :
+    ∃ u v, P u ∧ ¬ P v ∧ G.Adj u v ∧ v ∈ p.support := by
+  classical
+  induction p with
+  | nil => exact (hy hx).elim
+  | @cons x t y e p ih =>
+    by_cases ht : P t
+    · obtain ⟨u,v,hu,hv,huv,hm⟩ := ih ht hy
+      exact ⟨u,v,hu,hv,huv, 𝒳 _ hm⟩
+    · exact ⟨x,t,hx,ht,e, 𝒳 _ p.start_mem_support⟩
+structure CutSides (G : SimpleGraph V) (A B S : Finset V) : Prop where
+  left_nonempty : A.Nonempty
+  right_nonempty : B.Nonempty
+  apart : Disjoint A B
+  left_cut : Disjoint A S
+  right_cut : Disjoint B S
+  cover : ∀ u, u ∈ A ∨ u ∈ B ∨ u ∈ S
+  no_cross : ∀ u ∈ A, ∀ v ∈ B, ¬ G.Adj u v
+namespace CutSides
+variable {A B S : Finset V} (sides : CutSides G A B S)
+include sides
+theorem swap : CutSides G B A S where
+  left_nonempty := sides.right_nonempty
+  right_nonempty := sides.left_nonempty
+  apart := sides.apart.symm
+  left_cut := sides.right_cut
+  right_cut := sides.left_cut
+  cover u := by rcases sides.cover u with h | h | h <;> tauto
+  no_cross v hv u hu h := sides.no_cross u hu v hv h.symm
+end CutSides
+end Graph189CutSides
+end
+
+section
+open SimpleGraph
+open scoped BigOperators
+namespace OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+lemma degree_pair [DecidableRel G.Adj] [Nontrivial V] (x y : V) (hne : x ≠ y) :
+    secondSmallestDegree G ≤ G.degree x ∨ secondSmallestDegree G ≤ G.degree y := by
+  classical
+  let ds := degreeSequence G
+  have hlen : 2 ≤ ds.length := by
+    simpa [ds, degreeSequence] using Nat.succ_le_of_lt (𝓮 (α := V))
+  obtain ⟨a,b,l,heq⟩ : ∃ a b l, ds = a :: b :: l := by
+    cases h : ds with
+    | nil => simp [h] at hlen
+    | cons a tail =>
+      cases hh : tail with
+      | nil => simp [h, hh] at hlen
+      | cons b l => exact ⟨a,b,l,rfl⟩
+  have hs : ds.Pairwise (· ≤ ·) := by simp [ds, degreeSequence]
+  rw [heq] at hs
+  have hlow : ∀ t ∈ l, b ≤ t := (𝕓.mp (𝕓.mp hs).2).1
+  have hnil : l.filter (fun t => decide (t < b)) = [] := by
+    simpa [ċ] using hlow
+  have hct : (ds.filter (fun t => decide (t < b))).length ≤ 1 := by
+    rw [heq]
+    by_cases h : a < b <;> simp [h,hnil]
+  have hcoeds : (↑ds : Multiset ℕ) = 𝒰.val.map (fun v : V => G.degree v) := by
+    simp [ds, degreeSequence]
+  let low := 𝒰.filter (fun v : V => G.degree v < b)
+  have hl : low.card ≤ 1 := by
+    change (Multiset.filter (fun t => G.degree t < b) 𝒰.val).card ≤ 1
+    have hct' : (Multiset.filter (fun t => t < b) (↑ds : Multiset ℕ)).card ≤ 1 := hct
+    rw [hcoeds, Multiset.filter_map, Multiset.card_map] at hct'
+    exact hct'
+  have hb : secondSmallestDegree G = b := by
+    change ds.getD 1 0 = b
+    simp [heq]
+  rw [hb]
+  by_contra! h
+  exact hne (𝖄.mp hl x (by simpa [low] using h.1) y (by simpa [low] using h.2))
+end OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+end
+
+section
+namespace Graph189CutSides
+open Finset SimpleGraph
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+omit [DecidableEq V] in
+theorem exists_cutSides_of_disconnected (S : Finset V) (survives : ∃ u, u ∉ S)
+    (disc : ¬(G.induce {u : V | u ∉ S}).Connected) :
+    ∃ A B, CutSides G A B S := by
+  classical
+  let T : Set V := {u : V | u ∉ S}
+  let H := G.induce T
+  obtain ⟨x,hx⟩ := survives
+  let a : T := ⟨x,hx⟩
+  have disconnected : ¬ H.Connected := disc
+  obtain ⟨b,hb⟩ : ∃ b : T, ¬H.Reachable a b := by
+    by_contra! hh
+    exact disconnected ((H.connected_iff_exists_forall_reachable).mpr ⟨a,hh⟩)
+  let P (v : V) := ∃ hv : v ∈ T, H.Reachable a ⟨v,hv⟩
+  let A := univ.filter P
+  let B := univ.filter (fun v => v ∈ T ∧ ¬P v)
+  refine ⟨A,B,?_⟩
+  refine ⟨⟨x,mem_filter.mpr ⟨mem_univ _,hx,Reachable.refl a⟩⟩,?_,?_,?_,?_,?_,?_⟩
+  · exact ⟨b.val,mem_filter.mpr ⟨mem_univ _,b.property,fun ⟨_,h⟩ => hb h⟩⟩
+  · exact disjoint_left.mpr fun _ ha h => (mem_filter.mp h).2.2 (mem_filter.mp ha).2
+  ·
+    apply 𝒞.mpr
+    intro v hv hs
+    exact ((mem_filter.mp hv).2.choose : v ∈ T) hs
+  · exact disjoint_left.mpr fun _ hv hs => (mem_filter.mp hv).2.1 hs
+  · intro v
+    by_cases hs : v ∈ S
+    · exact Or.inr (Or.inr hs)
+    by_cases hp : P v
+    · exact Or.inl (mem_filter.mpr ⟨mem_univ _,hp⟩)
+    · exact Or.inr (Or.inl (mem_filter.mpr ⟨mem_univ _,hs,hp⟩))
+  · intro u hu v hv edge
+    obtain ⟨hut,reach⟩ := (mem_filter.mp hu).2
+    obtain ⟨hvt,notP⟩ := (mem_filter.mp hv).2
+    have e : H.Adj ⟨u,hut⟩ ⟨v,hvt⟩ := edge
+    exact notP ⟨hvt,reach.trans e.reachable⟩
+end Graph189CutSides
+end
+
+section
+namespace Graph189CutSides
+open SimpleGraph Finset
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+omit [DecidableEq V] [DecidableRel G.Adj] in
+theorem connected_after_smaller_deletion (T : Finset V) (ht : T.card < G.vertexConnectivity) :
+    (G.induce {u : V | u ∉ T}).Connected := by
+  classical
+  by_contra bad
+  have hn := 𝓮 (α := V)
+  have bound : G.vertexConnectivity ≤ T.card := by
+    unfold vertexConnectivity
+    rw [if_neg (by omega : ¬ 𝒜 V ≤ 1)]
+    exact 𝕊 ⟨T,rfl,Or.inl bad⟩
+  omega
+end Graph189CutSides
+end
+
+-- The linked-set order bound of Ma, Ning and Zhao.
+section
+namespace OMA.BondyK
+open SimpleGraph
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+lemma chain_sub {R : V → V → Prop} {l l₁ : List V} (h : l.IsChain R) (hs : l₁ <:+: l) :
+    l₁.IsChain R := by
+  obtain ⟨s, t, rfl⟩ := hs
+  exact (𝓗.mp (𝓗.mp h).1).2.1
+lemma chain_pre {R : V → V → Prop} {l l₁ : List V} (h : l.IsChain R) (hs : l₁ <+: l) :
+    l₁.IsChain R := by
+  obtain ⟨t, rfl⟩ := hs
+  exact (𝓗.mp h).1
+def ABP (G : SimpleGraph V) (A B : Finset V) (l : List V) : Prop :=
+  l.Nodup ∧ l.IsChain G.Adj ∧ (∃ a ∈ A, l.head? = some a) ∧ (∃ b ∈ B, l.getLast? = some b)
+def Sep (G : SimpleGraph V) (A B S : Finset V) : Prop :=
+  ∀ l, ABP G A B l → ∃ x ∈ l, x ∈ S
+lemma getLast?_app_cons (p q : List V) (y : V) :
+    (p ++ y :: q).getLast? = (y :: q).getLast? := by
+  rw [𝓋, 𝓜]; rfl
+lemma erase_loops {R : V → V → Prop} : ∀ l : List V, l.IsChain R →
+    ∃ l' : List V, l'.Nodup ∧ l'.IsChain R ∧ l'.head? = l.head? ∧
+      l'.getLast? = l.getLast? ∧ ∀ z ∈ l', z ∈ l
+  | [], _ => ⟨[], 𝖗, 𝕜, rfl, rfl, fun _ h => h⟩
+  | z :: t, h => by
+    obtain ⟨t', hnd, hch, hhd, hlast, hsub⟩ := erase_loops t (𝓡.mp h).2
+    by_cases hz : z ∈ t'
+    · obtain ⟨u, w, rfl⟩ := 𝔉 hz
+      have ht : t ≠ [] := by
+        rintro rfl; exact absurd (hsub z (by simp)) (by simp)
+      obtain ⟨c, hc⟩ : ∃ c, t.getLast? = some c := by
+        cases h' : t.getLast? with
+        | none => exact absurd (ĉ.mp h') ht
+        | some c => exact ⟨c, rfl⟩
+      refine ⟨z :: w, hnd.sublist (𝖐 u _), hch.right_of_append, rfl,
+        ?_, ?_⟩
+      · rw [getLast?_app_cons] at hlast
+        rw [hlast, hc, 𝓜, hc]; rfl
+      · intro a ha
+        rcases 𝒴.mp ha with rfl | ha
+        · exact 𝕕
+        · exact 𝒳 _ (hsub a (by simp [ha]))
+    · refine ⟨z :: t', 𝓀.mpr ⟨hz, hnd⟩,
+        hch.cons (fun y hy => (𝓡.mp h).1 y (by rw [← hhd]; exact hy)), rfl,
+        by rw [𝓜, 𝓜, hlast], ?_⟩
+      intro a ha
+      rcases 𝒴.mp ha with rfl | ha
+      · exact 𝕕
+      · exact 𝒳 _ (hsub a ha)
+lemma sep_chain {A B S : Finset V} (hS : Sep G A B S) {l : List V}
+    (hch : l.IsChain G.Adj) (hA : ∃ a ∈ A, l.head? = some a)
+    (hB : ∃ b ∈ B, l.getLast? = some b) : ∃ z ∈ l, z ∈ S := by
+  obtain ⟨l', hnd, hch', hhd, hlast, hsub⟩ := erase_loops l hch
+  obtain ⟨z, hz, hzS⟩ := hS l' ⟨hnd, hch', by rw [hhd]; exact hA, by rw [hlast]; exact hB⟩
+  exact ⟨z, hsub z hz, hzS⟩
+lemma abp_mono {H : SimpleGraph V} (hle : H ≤ G) {A B : Finset V} {l : List V}
+    (h : ABP H A B l) : ABP G A B l :=
+  ⟨h.1, h.2.1.imp (fun _ _ h => hle h), h.2.2⟩
+lemma abp_reverse {A B : Finset V} {l : List V} (h : ABP G A B l) : ABP G B A l.reverse := by
+  obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := h
+  exact ⟨𝓴.mpr hnd, 𝓒.mpr (hch.imp fun _ _ h => h.symm),
+    ⟨b, hb, by simpa using hlb⟩, ⟨a, ha, by simpa using hha⟩⟩
+lemma sep_reverse {A B S : Finset V} (h : Sep G A B S) : Sep G B A S := fun l hl => by
+  obtain ⟨z, hz, hzS⟩ := h l.reverse (abp_reverse hl)
+  exact ⟨z, 𝓯.mp hz, hzS⟩
+lemma exists_bad {R R' : V → V → Prop} : ∀ l : List V, l.IsChain R → ¬ l.IsChain R' →
+    ∃ p u v q, l = p ++ u :: v :: q ∧ R u v ∧ ¬ R' u v
+  | [], _, h' => absurd 𝕜 h'
+  | [a], _, h' => absurd (𝔹 a) h'
+  | a :: b :: t, h, h' => by
+    rw [𝓩] at h
+    by_cases hab : R' a b
+    · have : ¬ (b :: t).IsChain R' := fun hc => h' (𝓩.mpr ⟨hab, hc⟩)
+      obtain ⟨p, u, v, q, hl, h1, h2⟩ := exists_bad (b :: t) h.2 this
+      exact ⟨a :: p, u, v, q, by rw [hl]; rfl, h1, h2⟩
+    · exact ⟨[], a, b, t, rfl, h.1, hab⟩
+lemma chain_del {H : SimpleGraph V} {x y : V}
+    (hH : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(x, y))
+    {l : List V} (hl : l.IsChain G.Adj) (hy : y ∉ l ∨ x ∉ l) : l.IsChain H.Adj :=
+  hl.imp_of_mem_imp fun u v hu hv huv => (hH u v).mpr ⟨huv, fun he => by
+    rcases Sym2.eq_iff.mp he with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> subst h1 h2 <;> tauto⟩
+lemma nodup_aux {p q : List V} {a b : V} (h : (p ++ a :: b :: q).Nodup) : b ∉ p ++ [a] := by
+  intro hb
+  rw [𝒻] at h
+  rcases 𝒭.mp hb with hb | hb
+  · exact h.2.2 b hb b (by simp) rfl
+  · have := 𝓀.mp h.2.1
+    simp at hb; subst hb; exact this.1 (by simp)
+lemma nodup_aux2 {p q : List V} {a b : V} (h : (p ++ a :: b :: q).Nodup) : a ∉ b :: q :=
+  (𝓀.mp (𝒻.mp h).2.1).1
+lemma abp_of_prefix {A B : Finset V} {m l : List V} (hp : m <+: l) (hnd : l.Nodup)
+    (hA : ∃ a ∈ A, l.head? = some a) (hch : m.IsChain G.Adj)
+    (hB : ∃ b ∈ B, m.getLast? = some b) : ABP G A B m := by
+  refine ⟨hnd.sublist hp.sublist, hch, ?_, hB⟩
+  obtain ⟨t, rfl⟩ := hp
+  obtain ⟨b, -, hb⟩ := hB
+  obtain ⟨a, ha, hha⟩ := hA
+  cases m with
+  | nil => simp at hb
+  | cons c m => exact ⟨a, ha, by simpa using hha⟩
+lemma sep_last {A X : Finset V} : Sep G A X X := fun l hl => by
+  obtain ⟨b, hb, hlb⟩ := hl.2.2.2
+  exact ⟨b, 𝔀 hlb, hb⟩
+lemma sep_of_pre {H : SimpleGraph V} {A B X T : Finset V}
+    (hpre : ∀ l, ABP G A B l → ∃ m, m <+: l ∧ ABP H A X m) (hT : Sep H A X T) :
+    Sep G A B T := fun l hl => by
+  obtain ⟨m, hm, hmX⟩ := hpre l hl
+  obtain ⟨z, hz, hzT⟩ := hT m hmX
+  exact ⟨z, hm.subset hz, hzT⟩
+lemma sep_of_suf {H : SimpleGraph V} {A B Y T : Finset V}
+    (hsuf : ∀ l, ABP G A B l → ∃ m, m <:+ l ∧ ABP H Y B m) (hT : Sep H Y B T) :
+    Sep G A B T := fun l hl => by
+  obtain ⟨m, hm, hmX⟩ := hsuf l hl
+  obtain ⟨z, hz, hzT⟩ := hT m hmX
+  exact ⟨z, hm.subset hz, hzT⟩
+lemma exists_first (P : V → Prop) : ∀ l : List V, (∃ z ∈ l, P z) →
+    ∃ l1 z l2, l = l1 ++ z :: l2 ∧ P z ∧ ∀ w ∈ l1, ¬ P w
+  | [], h => by simp at h
+  | a :: t, h => by
+    by_cases ha : P a
+    · exact ⟨[], a, t, rfl, ha, by simp⟩
+    · obtain ⟨z, hz, hPz⟩ := h
+      have : ∃ z ∈ t, P z := by
+        rcases 𝒴.mp hz with rfl | hz
+        · exact absurd hPz ha
+        · exact ⟨z, hz, hPz⟩
+      obtain ⟨l1, z', l2, rfl, h1, h2⟩ := exists_first P t this
+      exact ⟨a :: l1, z', l2, rfl, h1, by simp [ha]; exact h2⟩
+lemma exists_last (P : V → Prop) (l : List V) (h : ∃ z ∈ l, P z) :
+    ∃ l1 z l2, l = l1 ++ z :: l2 ∧ P z ∧ ∀ w ∈ l2, ¬ P w := by
+  obtain ⟨l1, z, l2, hl, h1, h2⟩ := exists_first P l.reverse (by simpa using h)
+  refine ⟨l2.reverse, z, l1.reverse, ?_, h1, by simpa using h2⟩
+  rw [← 𝖒 l, hl]; simp
+lemma trim {A B : Finset V} {l : List V} (hl : ABP G A B l) :
+    ∃ l', ABP G A B l' ∧ (∀ x ∈ l'.tail, x ∉ A) ∧ (∀ x ∈ l'.dropLast, x ∉ B) ∧
+      ∀ x ∈ l', x ∈ l := by
+  obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := hl
+  obtain ⟨l1, b', l2, rfl, hb', hl1⟩ :=
+    exists_first (· ∈ B) l ⟨b, 𝔀 hlb, hb⟩
+  have hmA : ∃ z ∈ l1 ++ [b'], z ∈ A := by
+    refine ⟨a, ?_, ha⟩
+    rcases l1 with _ | ⟨c, l1'⟩
+    · simp at hha; simp [hha]
+    · simp at hha; simp [hha]
+  obtain ⟨m1, a', m2, hm, ha', hm2⟩ := exists_last (· ∈ A) (l1 ++ [b']) hmA
+  have hL : l1 ++ b' :: l2 = m1 ++ (a' :: m2) ++ l2 := by
+    rw [← hm]; simp
+  have hinf : a' :: m2 <:+: l1 ++ b' :: l2 := ⟨m1, l2, hL.symm⟩
+  refine ⟨a' :: m2, ⟨hnd.sublist hinf.sublist, chain_sub hch hinf, ⟨a', ha', rfl⟩,
+    ⟨b', hb', ?_⟩⟩, hm2, ?_, fun z hz => hinf.subset hz⟩
+  · rw [← getLast?_app_cons m1, ← hm]; simp
+  · have : l1 = m1 ++ (a' :: m2).dropLast := by
+      rw [← 𝔲, ← hm, 𝕇]
+    intro z hz
+    exact hl1 z (by rw [this]; exact 𝒽 _ hz)
+lemma trim_family {A B : Finset V} {k : ℕ} {P : Fin k → List V} (hP : ∀ i, ABP G A B (P i))
+    (hd : ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j) :
+    ∃ P' : Fin k → List V, (∀ i, ABP G A B (P' i) ∧ (∀ x ∈ (P' i).tail, x ∉ A) ∧
+        (∀ x ∈ (P' i).dropLast, x ∉ B)) ∧ ∀ i j, i ≠ j → ∀ x ∈ P' i, x ∉ P' j := by
+  choose P' h1 h2 h3 h4 using fun i => trim (hP i)
+  exact ⟨P', fun i => ⟨h1 i, h2 i, h3 i⟩,
+    fun i j hij x hx hx' => hd i j hij x (h4 i x hx) (h4 j x hx')⟩
+lemma base {A B : Finset V} {k : ℕ} (hE : ∀ u v, ¬ G.Adj u v)
+    (hsep : ∀ S, Sep G A B S → k ≤ S.card) :
+    ∃ P : Fin k → List V, (∀ i, ABP G A B (P i)) ∧ ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j := by
+  have hk : k ≤ (A ∩ B).card := hsep _ (fun l hl => by
+    obtain ⟨hnd, hch, ⟨a, ha, hha⟩, ⟨b, hb, hlb⟩⟩ := hl
+    obtain ⟨t, rfl⟩ := 𝔺.mp hha
+    cases t with
+    | nil =>
+      simp at hlb
+      exact ⟨a, by simp, 𝒨.mpr ⟨ha, by rw [hlb]; exact hb⟩⟩
+    | cons c t => exact absurd (𝓩.mp hch).1 (hE a c))
+  let e := (A ∩ B).equivFin.symm
+  refine ⟨fun i => [(e (Fin.castLE hk i)).1], fun i => ⟨𝕄 _, 𝔹 _, ⟨_, (𝒨.mp (e _).2).1, rfl⟩,
+    ⟨_, (𝒨.mp (e _).2).2, rfl⟩⟩, ?_⟩
+  intro i j hij x hx hx'
+  simp only [𝔡] at hx hx'
+  exact hij (Fin.castLE_injective hk (e.injective (Subtype.ext (hx.symm.trans hx'))))
+lemma pre {H : SimpleGraph V} {x y : V}
+    (hH : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(x, y))
+    {A B S : Finset V} (hSH : Sep H A B S) {q : List V} (hq : (y :: q).IsChain H.Adj)
+    (hqB : ∃ b ∈ B, (y :: q).getLast? = some b) (hqS : ∀ z ∈ y :: q, z ∉ S)
+    {l : List V} (hl : ABP G A B l) : ∃ m, m <+: l ∧ ABP H A (insert x S) m := by
+  obtain ⟨hnd, hch, hA, hB⟩ := hl
+  have key : ∀ l1, l1 <+: l → l1.IsChain H.Adj → (∃ z ∈ l1, z ∈ S) →
+      ∃ m, m <+: l ∧ ABP H A (insert x S) m := by
+    rintro l1 hp hc ⟨z, hz, hzS⟩
+    obtain ⟨s, t, rfl⟩ := 𝔉 hz
+    have hp' : s ++ [z] <+: s ++ z :: t := ⟨t, by simp⟩
+    exact ⟨s ++ [z], hp'.trans hp, abp_of_prefix (hp'.trans hp) hnd hA (chain_pre hc hp')
+      ⟨z, 𝓑 hzS, by simp⟩⟩
+  by_cases hl : l.IsChain H.Adj
+  · exact key l (𝖕 l) hl (sep_chain hSH hl hA hB)
+  · obtain ⟨p, u, v, q', rfl, huv, hnuv⟩ := exists_bad l hch hl
+    have he : s(u, v) = s(x, y) := by
+      by_contra hne; exact hnuv ((hH u v).mpr ⟨huv, hne⟩)
+    have hp : p ++ [u] <+: p ++ u :: v :: q' := ⟨v :: q', by simp⟩
+    rcases Sym2.eq_iff.mp he with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · subst h1 h2
+      exact ⟨p ++ [u], hp, abp_of_prefix hp hnd hA
+        (chain_del hH (chain_pre hch hp) (Or.inl (nodup_aux hnd)))
+        ⟨u, 𝔵 _ _, by simp⟩⟩
+    · subst h1 h2
+      have hc : (p ++ [u]).IsChain H.Adj :=
+        chain_del hH (chain_pre hch hp) (Or.inr (nodup_aux hnd))
+      by_cases hm : ∃ z ∈ p ++ [u], z ∈ S
+      · exact key _ hp hc hm
+      · exfalso
+        push_neg at hm
+        obtain ⟨z, hz, hzS⟩ := sep_chain hSH (l := p ++ u :: q)
+          (𝔢.mpr ⟨hc, hq⟩) (by simpa using hA)
+          (by rw [getLast?_app_cons]; exact hqB)
+        rcases 𝒭.mp hz with hz | hz
+        · exact hm z (𝒹 _ hz) hzS
+        · exact hqS z hz hzS
+lemma suf {H : SimpleGraph V} {x y : V}
+    (hH : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(x, y))
+    {A B S : Finset V} (hSH : Sep H A B S) {p : List V} (hp : (p ++ [x]).IsChain H.Adj)
+    (hpA : ∃ a ∈ A, (p ++ [x]).head? = some a) (hpS : ∀ z ∈ p ++ [x], z ∉ S)
+    {l : List V} (hl : ABP G A B l) : ∃ m, m <:+ l ∧ ABP H (insert y S) B m := by
+  have hH' : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(y, x) := by
+    intro u v; rw [Sym2.eq_swap (a := y)]; exact hH u v
+  have e : x :: p.reverse = (p ++ [x]).reverse := by simp
+  obtain ⟨m, hm, hmA⟩ := pre (x := y) (y := x) (q := p.reverse) hH' (sep_reverse hSH)
+    (by rw [e]; exact 𝓒.mpr (hp.imp fun _ _ h => h.symm))
+    (by rw [e, 𝓉]; exact hpA)
+    (fun z hz => hpS z (by rw [e] at hz; simp at hz ⊢; tauto)) (abp_reverse hl)
+  exact ⟨m.reverse, 𝖓.mp (by simpa using hm), by simpa using abp_reverse hmA⟩
+lemma mem_tail_of {c d : List V} {v z : V} (hz : z ∈ d) : z ∈ (c ++ v :: d).tail := by
+  cases c <;> simp [hz]
+lemma glue {H : SimpleGraph V} (hle : H ≤ G) {x y : V} (hxy : G.Adj x y) {A B S : Finset V}
+    (hx : x ∉ S) (hy : y ∉ S) (hSH : Sep H A B S) {k : ℕ} (hk : S.card + 1 = k)
+    {P Q : Fin k → List V}
+    (hP : ∀ i, ABP H A (insert x S) (P i) ∧ ∀ z ∈ (P i).dropLast, z ∉ insert x S)
+    (hPd : ∀ i j, i ≠ j → ∀ z ∈ P i, z ∉ P j)
+    (hQ : ∀ j, ABP H (insert y S) B (Q j) ∧ ∀ z ∈ (Q j).tail, z ∉ insert y S)
+    (hQd : ∀ i j, i ≠ j → ∀ z ∈ Q i, z ∉ Q j) :
+    ∃ R : Fin k → List V, (∀ i, ABP G A B (R i)) ∧ ∀ i j, i ≠ j → ∀ z ∈ R i, z ∉ R j := by
+  have hxy' : x ≠ y := G.ne_of_adj hxy
+  choose lt hltX hlt using fun i => (hP i).1.2.2.2
+  choose hd hhdY hhd using fun j => (hQ j).1.2.2.1
+  have hPdec : ∀ i, ∃ a, P i = a ++ [lt i] := fun i => Ĉ.mp (hlt i)
+  have hQdec : ∀ j, ∃ d, Q j = hd j :: d := fun j => 𝔺.mp (hhd j)
+  have hltmem : ∀ i, lt i ∈ P i := fun i => 𝔀 (hlt i)
+  have hhdmem : ∀ j, hd j ∈ Q j := fun j => 𝕘 (hhd j)
+  have hPS : ∀ i, ∀ z ∈ P i, z ∈ S → z = lt i := by
+    intro i z hz hzS
+    obtain ⟨a, ha⟩ := hPdec i
+    rw [ha] at hz
+    rcases 𝒭.mp hz with h | h
+    · exact absurd (𝓑 hzS)
+        ((hP i).2 z (by rw [ha, 𝕇]; exact h))
+    · simpa using h
+  have hQS : ∀ j, ∀ z ∈ Q j, z ∈ S → z = hd j := by
+    intro j z hz hzS
+    obtain ⟨d, hd'⟩ := hQdec j
+    rw [hd'] at hz
+    rcases 𝒴.mp hz with h | h
+    · exact h
+    · exact absurd (𝓑 hzS) ((hQ j).2 z (by rw [hd']; exact h))
+  have meet : ∀ i j, ∀ v ∈ P i, v ∈ Q j → v ∈ S := by
+    intro i j v hvP hvQ
+    by_contra hvS
+    obtain ⟨a, b, hab⟩ := 𝔉 hvP
+    obtain ⟨c, d, hcd⟩ := 𝔉 hvQ
+    have h1 : (a ++ [v]).IsChain H.Adj := chain_pre (hP i).1.2.1 ⟨b, by rw [hab]; simp⟩
+    have h2 : (v :: d).IsChain H.Adj := (hQ j).1.2.1.suffix ⟨c, hcd.symm⟩
+    obtain ⟨a0, ha0, hha0⟩ := (hP i).1.2.2.1
+    obtain ⟨b0, hb0, hlb0⟩ := (hQ j).1.2.2.2
+    obtain ⟨z, hz, hzS⟩ := sep_chain hSH (𝔢.mpr ⟨h1, h2⟩)
+      ⟨a0, ha0, by rw [hab] at hha0; simpa using hha0⟩
+      ⟨b0, hb0, by rw [hcd, getLast?_app_cons] at hlb0; rw [getLast?_app_cons]; exact hlb0⟩
+    rcases 𝒭.mp hz with hz | hz
+    · exact (hP i).2 z (by rw [hab, 𝔲]; exact 𝒹 _ hz)
+        (𝓑 hzS)
+    · rcases 𝒴.mp hz with rfl | hz
+      · exact hvS hzS
+      · exact (hQ j).2 z (by rw [hcd]; exact mem_tail_of hz) (𝓑 hzS)
+  have hdinj : 𝒯 hd := by
+    intro j j' h
+    by_contra hne
+    exact hQd j j' hne (hd j) (hhdmem j) (h ▸ hhdmem j')
+  have hY : (insert y S).card = k := by rw [𝓔 hy, hk]
+  have hsurj : ∀ w ∈ insert y S, ∃ j, hd j = w := by
+    have himg : 𝒰.image hd = insert y S := by
+      apply 𝔦
+      · intro w hw
+        obtain ⟨j, -, rfl⟩ := 𝒡.mp hw
+        exact hhdY j
+      · rw [𝒿 _ hdinj, 𝔑, 𝓼, hY]
+    intro w hw
+    rw [← himg] at hw
+    obtain ⟨j, -, hj⟩ := 𝒡.mp hw
+    exact ⟨j, hj⟩
+  obtain ⟨f, hf⟩ : ∃ f : V → V, f = fun v => if v = x then y else v := ⟨_, rfl⟩
+  have hfx : f x = y := by simp [hf]
+  have hfS : ∀ v, v ≠ x → f v = v := by intro v hv; simp [hf, hv]
+  have hltS : ∀ i, lt i ≠ x → lt i ∈ S := fun i h =>
+    (𝓶.mp (hltX i)).resolve_left h
+  have hfY : ∀ i, f (lt i) ∈ insert y S := by
+    intro i
+    by_cases h : lt i = x
+    · rw [h, hfx]; exact 𝔵 _ _
+    · rw [hfS _ h]; exact 𝓑 (hltS i h)
+  choose σ hσ using fun i => hsurj _ (hfY i)
+  have hσinj : 𝒯 σ := by
+    intro i i' h
+    have h1 : f (lt i) = f (lt i') := by rw [← hσ i, ← hσ i', h]
+    have h2 : lt i = lt i' := by
+      by_cases ha : lt i = x <;> by_cases hb : lt i' = x
+      · rw [ha, hb]
+      · rw [ha, hfx, hfS _ hb] at h1; exact absurd (h1 ▸ hltS i' hb) hy
+      · rw [hb, hfx, hfS _ ha] at h1; exact absurd (h1.symm ▸ hltS i ha) hy
+      · rwa [hfS _ ha, hfS _ hb] at h1
+    by_contra hne
+    exact hPd i i' hne _ (hltmem i) (h2 ▸ hltmem i')
+  obtain ⟨R, hR⟩ : ∃ R : Fin k → List V, R = fun i =>
+      if lt i = x then P i ++ Q (σ i) else P i ++ (Q (σ i)).tail := ⟨_, rfl⟩
+  have memR : ∀ i z, z ∈ R i → z ∈ P i ∨ z ∈ Q (σ i) := by
+    intro i z hz
+    rw [hR] at hz
+    simp only at hz
+    split_ifs at hz
+    · exact 𝒭.mp hz
+    · rcases 𝒭.mp hz with h | h
+      · exact Or.inl h
+      · exact Or.inr (𝕅 h)
+  have hRabp : ∀ i, ABP G A B (R i) := by
+    intro i
+    obtain ⟨a, ha⟩ := hPdec i
+    obtain ⟨d, hd'⟩ := hQdec (σ i)
+    have hPch : (P i).IsChain G.Adj := (hP i).1.2.1.imp fun _ _ h => hle h
+    have hQch : (Q (σ i)).IsChain G.Adj := (hQ (σ i)).1.2.1.imp fun _ _ h => hle h
+    have hPnd := (hP i).1.1
+    have hQnd := (hQ (σ i)).1.1
+    obtain ⟨a0, ha0, hha0⟩ := (hP i).1.2.2.1
+    obtain ⟨b0, hb0, hlb0⟩ := (hQ (σ i)).1.2.2.2
+    rw [ha] at hPch hPnd hha0
+    rw [hd'] at hQch hQnd hlb0
+    by_cases hx' : lt i = x
+    · have hdy : hd (σ i) = y := by rw [hσ i, hx', hfx]
+      have hRi : R i = a ++ [lt i] ++ hd (σ i) :: d := by
+        rw [hR]; simp only [if_pos hx']; rw [ha, hd']
+      rw [hRi]
+      refine ⟨?_, ?_, ⟨a0, ha0, by simpa using hha0⟩,
+        ⟨b0, hb0, by rw [getLast?_app_cons]; exact hlb0⟩⟩
+      · rw [𝒻]
+        refine ⟨hPnd, hQnd, ?_⟩
+        rintro z hz z' hz' rfl
+        have hzS := meet i (σ i) z (by rw [ha]; exact hz) (by rw [hd']; exact hz')
+        have := hPS i z (by rw [ha]; exact hz) hzS
+        exact hx (by rw [← hx', ← this]; exact hzS)
+      · refine hPch.append hQch ?_
+        intro u hu w hw
+        simp at hu hw
+        rw [← hu, ← hw, hx', hdy]; exact hxy
+    · have hdl : hd (σ i) = lt i := by rw [hσ i, hfS _ hx']
+      have hRi : R i = a ++ lt i :: d := by
+        rw [hR]; simp only [if_neg hx']; rw [ha, hd', hdl]; simp
+      rw [hdl] at hQch hQnd hlb0
+      rw [hRi]
+      refine ⟨?_, 𝔢.mpr ⟨hPch, hQch⟩, ⟨a0, ha0, by simpa using hha0⟩,
+        ⟨b0, hb0, by rw [getLast?_app_cons]; exact hlb0⟩⟩
+      have e : a ++ lt i :: d = (a ++ [lt i]) ++ d := by simp
+      rw [e, 𝒻]
+      refine ⟨hPnd, (𝓀.mp hQnd).2, ?_⟩
+      rintro z hz z' hz' rfl
+      have hzQ : z ∈ Q (σ i) := by rw [hd', hdl]; exact 𝒳 _ hz'
+      have hzS := meet i (σ i) z (by rw [ha]; exact hz) hzQ
+      have := hQS (σ i) z hzQ hzS
+      rw [hdl] at this
+      exact (𝓀.mp hQnd).1 (this ▸ hz')
+  refine ⟨R, hRabp, ?_⟩
+  have cross : ∀ i i', i ≠ i' → ∀ z ∈ P i, z ∉ Q (σ i') := by
+    intro i i' hii' z h1 h2
+    have hzS := meet i (σ i') z h1 h2
+    have e1 := hPS i z h1 hzS
+    have e2 := hQS (σ i') z h2 hzS
+    have hne : lt i ≠ x := fun h => hx (by rw [← h, ← e1]; exact hzS)
+    have : hd (σ i) = hd (σ i') := by rw [hσ i, hfS _ hne, ← e1, e2]
+    exact hii' (hσinj (hdinj this))
+  intro i i' hii' z hz hz'
+  rcases memR i z hz with h1 | h1 <;> rcases memR i' z hz' with h2 | h2
+  · exact hPd i i' hii' z h1 h2
+  · exact cross i i' hii' z h1 h2
+  · exact cross i' i (Ne.symm hii') z h2 h1
+  · exact hQd (σ i) (σ i') (fun h => hii' (hσinj h)) z h1 h2
+lemma step {H : SimpleGraph V} {x y : V} (hle : H ≤ G) (hxy : G.Adj x y)
+    (hH : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(x, y))
+    (ih : ∀ (A B : Finset V) (k : ℕ), (∀ S, Sep H A B S → k ≤ S.card) →
+      ∃ P : Fin k → List V, (∀ i, ABP H A B (P i)) ∧ ∀ i j, i ≠ j → ∀ z ∈ P i, z ∉ P j)
+    {A B : Finset V} {k : ℕ} (hsep : ∀ S, Sep G A B S → k ≤ S.card)
+    {S : Finset V} (hSH : Sep H A B S) (hSk : S.card < k)
+    {p q : List V} (hl0 : ABP G A B (p ++ x :: y :: q)) (hav : ∀ z ∈ p ++ x :: y :: q, z ∉ S) :
+    ∃ P : Fin k → List V, (∀ i, ABP G A B (P i)) ∧ ∀ i j, i ≠ j → ∀ z ∈ P i, z ∉ P j := by
+  obtain ⟨hnd, hch, hA, hB⟩ := hl0
+  have hx : x ∉ S := hav x (by simp)
+  have hy : y ∉ S := hav y (by simp)
+  have hp : p ++ [x] <+: p ++ x :: y :: q := ⟨y :: q, by simp⟩
+  have hs : y :: q <:+ p ++ x :: y :: q := ⟨p ++ [x], by simp⟩
+  have hpch : (p ++ [x]).IsChain H.Adj :=
+    chain_del hH (chain_pre hch hp) (Or.inl (nodup_aux hnd))
+  have hqch : (y :: q).IsChain H.Adj :=
+    chain_del hH (hch.suffix hs) (Or.inr (nodup_aux2 hnd))
+  have hpre : ∀ l, ABP G A B l → ∃ m, m <+: l ∧ ABP H A (insert x S) m := fun l hl =>
+    pre hH hSH hqch (by rw [← getLast?_app_cons p]; simpa using hB)
+      (fun z hz => hav z (by simp at hz ⊢; tauto)) hl
+  have hsuf : ∀ l, ABP G A B l → ∃ m, m <:+ l ∧ ABP H (insert y S) B m := fun l hl =>
+    suf hH hSH hpch (by simpa using hA) (fun z hz => hav z (by simp at hz ⊢; tauto)) hl
+  have hXk : k ≤ (insert x S).card := hsep _ (sep_of_pre hpre sep_last)
+  have hk : S.card + 1 = k := by rw [𝓔 hx] at hXk; omega
+  obtain ⟨P, hP, hPd⟩ := ih A (insert x S) k (fun T hT => hsep T (sep_of_pre hpre hT))
+  obtain ⟨Q, hQ, hQd⟩ := ih (insert y S) B k (fun T hT => hsep T (sep_of_suf hsuf hT))
+  obtain ⟨P', hP', hP'd⟩ := trim_family hP hPd
+  obtain ⟨Q', hQ', hQ'd⟩ := trim_family hQ hQd
+  exact glue hle hxy hx hy hSH hk (fun i => ⟨(hP' i).1, (hP' i).2.2⟩) hP'd
+    (fun j => ⟨(hQ' j).1, (hQ' j).2.1⟩) hQ'd
+theorem menger_aux (G : SimpleGraph V) : ∀ (A B : Finset V) (k : ℕ),
+    (∀ S, Sep G A B S → k ≤ S.card) →
+    ∃ P : Fin k → List V, (∀ i, ABP G A B (P i)) ∧ ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j := by
+  induction G using WellFoundedLT.induction with
+  | _ G ih =>
+  intro A B k hsep
+  by_cases hE : ∃ x y, G.Adj x y
+  swap
+  · push_neg at hE; exact base hE hsep
+  obtain ⟨x, y, hxy⟩ := hE
+  obtain ⟨H, hHdef⟩ : ∃ H, H = G.deleteEdges {s(x, y)} := ⟨_, rfl⟩
+  have hH : ∀ u v, H.Adj u v ↔ G.Adj u v ∧ s(u, v) ≠ s(x, y) := by
+    intro u v; rw [hHdef, deleteEdges_adj]; simp
+  have hle : H ≤ G := hHdef ▸ deleteEdges_le _
+  have hlt : H < G := lt_of_le_of_ne hle (fun h => ((hH x y).mp (by rw [h]; exact hxy)).2 rfl)
+  by_cases hc : ∀ S, Sep H A B S → k ≤ S.card
+  · obtain ⟨P, hP, hPd⟩ := ih H hlt A B k hc
+    exact ⟨P, fun i => abp_mono hle (hP i), hPd⟩
+  · push_neg at hc
+    obtain ⟨S, hSH, hSk⟩ := hc
+    have hnG : ¬ Sep G A B S := fun h => absurd (hsep S h) (by omega)
+    simp only [Sep, not_forall, not_exists, not_and] at hnG
+    obtain ⟨l0, hl0, hav⟩ := hnG
+    have hnH : ¬ l0.IsChain H.Adj := fun hc => by
+      obtain ⟨z, hz, hzS⟩ := hSH l0 ⟨hl0.1, hc, hl0.2.2⟩; exact hav z hz hzS
+    obtain ⟨p, u, v, q, rfl, huv, hnuv⟩ := exists_bad l0 hl0.2.1 hnH
+    have he : s(u, v) = s(x, y) := by
+      by_contra hne; exact hnuv ((hH u v).mpr ⟨huv, hne⟩)
+    rcases Sym2.eq_iff.mp he with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at hl0 hav
+    · exact step hle hxy hH (ih H hlt) hsep hSH hSk hl0 hav
+    · exact step hle hxy.symm (fun a b => by rw [hH a b, Sym2.eq_swap (a := x) (b := y)])
+        (ih H hlt) hsep hSH hSk hl0 hav
+theorem menger [DecidableRel G.Adj] (A B : Finset V) (k : ℕ)
+    (hsep : ∀ S : Finset V, (∀ l, ABP G A B l → ∃ x ∈ l, x ∈ S) → k ≤ S.card) :
+    ∃ P : Fin k → List V, (∀ i, ABP G A B (P i)) ∧
+      ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j := by
+  exact menger_aux G A B k hsep
+theorem menger_trim [DecidableRel G.Adj] (A B : Finset V) (k : ℕ)
+    (hsep : ∀ S : Finset V, (∀ l, ABP G A B l → ∃ x ∈ l, x ∈ S) → k ≤ S.card) :
+    ∃ P : Fin k → List V, (∀ i, ABP G A B (P i) ∧ (∀ x ∈ (P i).tail, x ∉ A) ∧
+        (∀ x ∈ (P i).dropLast, x ∉ B)) ∧
+      ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j := by
+  obtain ⟨P, hP, hPd⟩ := menger A B k hsep
+  exact trim_family hP hPd
+def CL (G : SimpleGraph V) (l : List V) : Prop :=
+  l.IsChain G.Adj ∧ ∀ x ∈ l.getLast?, ∀ y ∈ l.head?, G.Adj x y
+lemma walk_of_chain : ∀ (l : List V) (x : V), (x :: l).IsChain G.Adj →
+    ∃ y, ∃ p : G.Walk x y, p.support = x :: l ∧ (x :: l).getLast? = some y
+  | [], x, _ => ⟨x, Walk.nil, rfl, rfl⟩
+  | z :: l, x, h => by
+    rw [𝓩] at h
+    obtain ⟨y, p, hp, hl⟩ := walk_of_chain l z h.2
+    exact ⟨y, Walk.cons h.1 p, by simp [hp], by simpa using hl⟩
+lemma start_edge {u v w : V} (p : G.Walk u v) (hp : p.IsPath) (h : s(u, w) ∈ p.edges) :
+    w = p.getVert 1 := by
+  cases p with
+  | nil => simp at h
+  | @cons _ x _ hadj q =>
+    rw [Walk.edges_cons, 𝒴] at h
+    rw [Walk.cons_isPath_iff] at hp
+    rcases h with h | h
+    · rcases Sym2.eq_iff.mp h with ⟨-, h2⟩ | ⟨h1, -⟩
+      · simp [h2]
+      · exact absurd h1 (G.ne_of_adj hadj)
+    · exact absurd (q.fst_mem_support_of_mem_edges h) hp.2
+lemma cycle_of_CL (l : List V) (hnd : l.Nodup) (hc : CL G l) (h3 : 3 ≤ l.length) :
+    ∃ a, ∃ w : G.Walk a a, w.IsCycle ∧ w.length = l.length := by
+  obtain _ | ⟨x, t⟩ := l
+  · simp at h3
+  obtain ⟨y, p, hp, hl⟩ := walk_of_chain t x hc.1
+  have hyx : G.Adj y x := hc.2 y hl x rfl
+  have hpath : p.IsPath := Walk.IsPath.mk' (by rw [hp]; exact hnd)
+  have hlen : p.length + 1 = (x :: t).length := by
+    rw [← hp, Walk.length_support]
+  refine ⟨y, Walk.cons hyx p, ?_, by simp [hlen]⟩
+  rw [Walk.cons_isCycle_iff]
+  refine ⟨hpath, fun he => ?_⟩
+  rw [Sym2.eq_swap] at he
+  have h1 := start_edge p hpath he
+  have hy : p.getVert p.length = y := p.getVert_length
+  have := hpath.getVert_injOn (show 1 ∈ {i | i ≤ p.length} by simp; omega)
+    (show p.length ∈ {i | i ≤ p.length} by simp) (by rw [hy, ← h1])
+  omega
+lemma cycle_length_le {a : V} (w : G.Walk a a) (hw : w.IsCycle) : w.length ≤ 𝒜 V := by
+  have h1 := hw.support_nodup
+  have h2 : w.support.tail.length = w.length := by
+    rw [𝔩, Walk.length_support]; simp
+  rw [← h2]
+  exact h1.length_le_card
+lemma le_circumference [DecidableRel G.Adj] {a : V} (w : G.Walk a a) (hw : w.IsCycle) :
+    w.length ≤ G.circumference := by
+  apply le_csSup
+  · exact ⟨𝒜 V, by rintro m ⟨b, w', hw', rfl⟩; exact cycle_length_le w' hw'⟩
+  · exact ⟨a, w, hw, rfl⟩
+structure Cy (G : SimpleGraph V) (c : ℕ) (f : ℕ → V) : Prop where
+  three : 3 ≤ c
+  per : ∀ t, f (t + c) = f t
+  adj : ∀ t, G.Adj (f t) (f (t + 1))
+  inj : ∀ i j, i < c → j < c → f i = f j → i = j
+  long : ∀ l : List V, l.Nodup → CL G l → l.length ≤ c
+variable {c : ℕ} {f : ℕ → V}
+lemma Cy.mod (hD : Cy G c f) (t : ℕ) : f t = f (t % c) := by
+  conv_lhs => rw [← 𝕞 t c]
+  induction t / c with
+  | zero => simp
+  | succ k ih => rw [𝕡, ← 𝔞, hD.per, ih]
+lemma Cy.per' (hD : Cy G c f) (t k : ℕ) : f (t + c * k) = f t := by
+  rw [hD.mod, Nat.add_mul_mod_self_left, ← hD.mod]
+lemma Cy.eq_iff (hD : Cy G c f) (i j : ℕ) : f i = f j ↔ i % c = j % c := by
+  have hc : 0 < c := by have := hD.three; omega
+  constructor
+  · intro h
+    rw [hD.mod i, hD.mod j] at h
+    exact hD.inj _ _ (𝔘 _ hc) (𝔘 _ hc) h
+  · intro h
+    rw [hD.mod i, hD.mod j, h]
+lemma Cy.ne_of_window (hD : Cy G c f) {b i j : ℕ} (hi1 : b ≤ i) (hi2 : i < b + c) (hj1 : b ≤ j)
+    (hj2 : j < b + c) (hij : i ≠ j) : f i ≠ f j := by
+  intro h
+  rw [hD.eq_iff] at h
+  have hc : 0 < c := by have := hD.three; omega
+  rcases 𝓺 i j with hl | hl
+  · have : (j - i) % c = 0 := by
+      have := 𝔮 h.symm
+      exact this
+    have h1 : 0 < j - i := by omega
+    have h2 : j - i < c := by omega
+    rw [𝓣 h2] at this
+    omega
+  · have : (i - j) % c = 0 := 𝔮 h
+    have h1 : 0 < i - j := by omega
+    have h2 : i - j < c := by omega
+    rw [𝓣 h2] at this
+    omega
+def up (f : ℕ → V) (s k : ℕ) : List V := (𝓵 s k).map f
+def dn (f : ℕ → V) (s k : ℕ) : List V := ((𝓵 s k).map f).reverse
+lemma chain_up (hD : Cy G c f) (s k : ℕ) : (up f s k).IsChain G.Adj := by
+  induction k generalizing s with
+  | zero => simp [up]
+  | succ k ih =>
+    cases k with
+    | zero => simp [up]
+    | succ k =>
+      have := ih (s + 1)
+      simp only [up, 𝔨, 𝔝] at this ⊢
+      exact 𝕦 (hD.adj s) this
+lemma chain_dn (hD : Cy G c f) (s k : ℕ) : (dn f s k).IsChain G.Adj := by
+  unfold dn
+  rw [𝓒]
+  exact (chain_up hD s k).imp (fun _ _ h => h.symm)
+lemma up_head (s k : ℕ) : (up f s (k + 1)).head? = some (f s) := by
+  simp [up, 𝔨]
+lemma up_last (s k : ℕ) : (up f s (k + 1)).getLast? = some (f (s + k)) := by
+  simp [up, 𝓸, 𝕆]
+lemma dn_head (s k : ℕ) : (dn f s (k + 1)).head? = some (f (s + k)) := by
+  simp [dn, 𝓨, 𝓸, 𝕆]
+lemma dn_last (s k : ℕ) : (dn f s (k + 1)).getLast? = some (f s) := by
+  simp [dn, 𝓉, 𝔨]
+lemma nodup_map_window (hD : Cy G c f) (I : List ℕ) (b : ℕ) (hI : ∀ i ∈ I, b ≤ i ∧ i < b + c)
+    (hnd : I.Nodup) : (I.map f).Nodup := by
+  rw [𝖘 hnd]
+  intro i hi j hj hij
+  by_contra hne
+  exact hD.ne_of_window (hI i hi).1 (hI i hi).2 (hI j hj).1 (hI j hj).2 hne hij
+lemma reroute (hD : Cy G c f) (l O : List V) (I : List ℕ) (b : ℕ) (hperm : l.Perm (O ++ I.map f))
+    (hcl : CL G l) (hO : O.Nodup) (hOff : ∀ x ∈ O, ∀ t, f t ≠ x)
+    (hI : ∀ i ∈ I, b ≤ i ∧ i < b + c) (hInd : I.Nodup) : O.length + I.length ≤ c := by
+  have hnd : l.Nodup := by
+    rw [hperm.nodup_iff, 𝒻]
+    refine ⟨hO, nodup_map_window hD I b hI hInd, ?_⟩
+    intro x hx y hy hxy
+    obtain ⟨i, -, rfl⟩ := 𝒼.mp hy
+    exact hOff x hx i hxy.symm
+  have := hD.long l hnd hcl
+  rw [hperm.length_eq, 𝒶, 𝓖] at this
+  exact this
+structure OffL (G : SimpleGraph V) (f : ℕ → V) (X : List V) : Prop where
+  ne : X ≠ []
+  nd : X.Nodup
+  ch : X.IsChain G.Adj
+  off : ∀ x ∈ X, ∀ t, f t ≠ x
+lemma R1 (hD : Cy G c f) {X : List V} (hX : OffL G f X) {b j : ℕ} (hj : 1 ≤ j) (hjc : j ≤ c)
+    (h1 : ∀ z ∈ X.head?, G.Adj (f b) z) (h2 : ∀ z ∈ X.getLast?, G.Adj z (f (b + j))) :
+    X.length + 1 ≤ j := by
+  obtain ⟨k, hk⟩ : ∃ k, c - j = k := ⟨_, rfl⟩
+  have key := reroute hD (X ++ up f (b + j) (k + 1)) X (𝓵 (b + j) (k + 1)) (b + 1)
+    (by simp [up]) ?_ hX.nd hX.off ?_ 𝓬
+  · simp at key; omega
+  · refine ⟨𝓠 hX.ch (chain_up hD _ _) ?_, ?_⟩
+    · intro x hx y hy
+      rw [up_head] at hy; cases hy; exact h2 x hx
+    · intro x hx y hy
+      rw [𝓋, up_last] at hx
+      simp at hx; subst hx
+      have hb : f (b + j + k) = f b := by
+        rw [show b + j + k = b + c by omega, hD.per]
+      rw [hb]
+      rw [𝓍] at hy
+      obtain ⟨x0, l0, hx0⟩ := 𝓚.mp hX.ne
+      rw [hx0] at hy h1; simp at hy h1; subst hy; exact h1
+  · intro i hi; simp at hi; omega
+lemma OffL.head (hX : OffL G f X) : ∃ x0, X.head? = some x0 := by
+  obtain ⟨x0, l0, rfl⟩ := 𝓚.mp hX.ne
+  exact ⟨x0, rfl⟩
+lemma closing_aux {l : List V} {X : List V} (hX : OffL G f X) {v : V}
+    (hl : l.getLast? = some v) (h1 : ∀ z ∈ X.head?, G.Adj v z) :
+    ∀ x ∈ (X ++ l).getLast?, ∀ y ∈ (X ++ l).head?, G.Adj x y := by
+  intro x hx y hy
+  rw [𝓋, hl] at hx
+  simp at hx; subst hx
+  obtain ⟨x0, hx0⟩ := hX.head
+  rw [𝓍, hx0] at hy
+  simp at hy; subst hy
+  exact h1 _ hx0
+lemma R3 (hD : Cy G c f) {X : List V} (hX : OffL G f X) {b j p q : ℕ} (hj : 1 ≤ j)
+    (hjp : j + 1 ≤ p) (hpq : p < q) (hqc : q ≤ c)
+    (h1 : ∀ z ∈ X.head?, G.Adj (f b) z) (h2 : ∀ z ∈ X.getLast?, G.Adj z (f (b + j)))
+    (h3 : G.Adj (f (b + 1)) (f (b + p))) (h4 : G.Adj (f (b + j + 1)) (f (b + q))) :
+    X.length + p + 1 ≤ q := by
+  obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
+  obtain ⟨d, hd⟩ : ∃ d, p - (j' + 1) = d + 1 := ⟨p - j' - 2, by omega⟩
+  obtain ⟨k, hk⟩ : ∃ k, c - q = k := ⟨_, rfl⟩
+  have key := reroute hD
+    (X ++ (dn f (b + 1) (j' + 1) ++ (dn f (b + j' + 1 + 1) (d + 1) ++ up f (b + q) (k + 1)))) X
+    ((𝓵 (b + 1) (j' + 1)).reverse ++ ((𝓵 (b + j' + 1 + 1) (d + 1)).reverse
+      ++ 𝓵 (b + q) (k + 1))) (b + 1)
+    (by simp [up, dn, 𝕚]) ?_ hX.nd hX.off ?_ ?_
+  · simp at key; omega
+  · have hbc : f (b + q + k) = f b := by rw [show b + q + k = b + c by omega, hD.per]
+    refine ⟨?_, closing_aux hX (by simp [up_last, hbc]) h1⟩
+    refine 𝓠 hX.ch ?_ ?_
+    · refine 𝓠 (chain_dn hD _ _) ?_ ?_
+      · refine 𝓠 (chain_dn hD _ _) (chain_up hD _ _) ?_
+        intro x hx y hy
+        rw [dn_last] at hx; rw [up_head] at hy; cases hx; cases hy
+        exact h4
+      · intro x hx y hy
+        rw [dn_last] at hx; cases hx
+        rw [𝓍, dn_head] at hy; simp at hy; subst hy
+        rw [show b + j' + 1 + 1 + d = b + p by omega]; exact h3
+    · intro x hx y hy
+      rw [𝓍, dn_head] at hy; simp at hy; subst hy
+      rw [show b + 1 + j' = b + (j' + 1) by omega]; exact h2 x hx
+  · intro i hi; simp at hi; omega
+  · simp only [𝒻, 𝓴, 𝓯, 𝕗, 𝒭]
+    refine ⟨𝓬, ⟨𝓬, 𝓬, ?_⟩, ?_⟩
+    · intro a ha b' hb'; omega
+    · intro a ha b' hb'; omega
+lemma R22 (hD : Cy G c f) {X : List V} (hX : OffL G f X) {r : V} (hr : ∀ t, f t ≠ r)
+    (hrX : r ∉ X) {b j : ℕ} (hj : 1 ≤ j) (hjc : j + 1 ≤ c)
+    (h1 : ∀ z ∈ X.head?, G.Adj (f b) z) (h2 : ∀ z ∈ X.getLast?, G.Adj z (f (b + j)))
+    (h3 : G.Adj (f (b + 1)) r) (h4 : G.Adj r (f (b + j + 1))) : False := by
+  obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
+  obtain ⟨k, hk⟩ : ∃ k, c - (j' + 1) - 1 = k := ⟨_, rfl⟩
+  have key := reroute hD
+    (X ++ (dn f (b + 1) (j' + 1) ++ (r :: up f (b + j' + 1 + 1) (k + 1)))) (X ++ [r])
+    ((𝓵 (b + 1) (j' + 1)).reverse ++ 𝓵 (b + j' + 1 + 1) (k + 1)) (b + 1)
+    ?_ ?_ ?_ ?_ ?_ ?_
+  · simp at key; omega
+  · simp only [up, dn, 𝖛, 𝕚, 𝓹]
+    refine List.Perm.append_left X ?_
+    simp only [𝖑]
+    exact 𝖖
+  · have hbc : f (b + j' + 1 + 1 + k) = f b := by
+      rw [show b + j' + 1 + 1 + k = b + c by omega, hD.per]
+    have hl : (r :: up f (b + j' + 1 + 1) (k + 1)).getLast? = some (f b) := by
+      rw [𝓜, up_last]; simp [hbc]
+    refine ⟨?_, closing_aux hX (by rw [𝓋, hl]; simp) h1⟩
+    refine 𝓠 hX.ch ?_ ?_
+    · refine 𝓠 (chain_dn hD _ _) ?_ ?_
+      · rw [𝓡]
+        refine ⟨?_, chain_up hD _ _⟩
+        intro y hy; rw [up_head] at hy; cases hy; exact h4
+      · intro x hx y hy
+        rw [dn_last] at hx; cases hx; simp at hy; subst hy; exact h3
+    · intro x hx y hy
+      rw [𝓍, dn_head] at hy; simp at hy; subst hy
+      rw [show b + 1 + j' = b + (j' + 1) by omega]; exact h2 x hx
+  · rw [𝒻]
+    refine ⟨hX.nd, 𝕄 r, ?_⟩
+    intro x hx y hy hxy; simp at hy; subst hy; subst hxy; exact hrX hx
+  · intro x hx t; simp at hx; rcases hx with hx | rfl
+    · exact hX.off x hx t
+    · exact hr t
+  · intro i hi; simp at hi; omega
+  · simp only [𝒻, 𝓴, 𝓯, 𝕗]
+    refine ⟨𝓬, 𝓬, ?_⟩
+    intro a ha b' hb'; omega
+def PH (G : SimpleGraph V) (f : ℕ → V) (x y : V) (K : ℕ) : Prop :=
+  ∃ X : List V, OffL G f X ∧ K ≤ X.length ∧ (∀ z ∈ X.head?, G.Adj x z) ∧
+    (∀ z ∈ X.getLast?, G.Adj z y)
+lemma PH.symm {x y : V} {K : ℕ} (h : PH G f x y K) : PH G f y x K := by
+  obtain ⟨X, hX, hK, h1, h2⟩ := h
+  refine ⟨X.reverse, ⟨by simpa using hX.ne, 𝓴.mpr hX.nd, ?_, ?_⟩, by simpa, ?_, ?_⟩
+  · rw [𝓒]; exact hX.ch.imp (fun _ _ h => h.symm)
+  · intro x hx; exact hX.off x (𝓯.mp hx)
+  · intro z hz; rw [𝓨] at hz; exact (h2 z hz).symm
+  · intro z hz; rw [𝓉] at hz; exact (h1 z hz).symm
+lemma PH.mono {x y : V} {K K' : ℕ} (h : PH G f x y K) (hK : K' ≤ K) : PH G f x y K' := by
+  obtain ⟨X, hX, hk, h1, h2⟩ := h; exact ⟨X, hX, by omega, h1, h2⟩
+lemma Cy.shift (hD : Cy G c f) {s t : ℕ} (h : s = t + c) : f s = f t := by
+  rw [h, hD.per]
+def HP (G : SimpleGraph V) (H : Finset V) (x y : V) (X : List V) : Prop :=
+  X.Nodup ∧ X.IsChain G.Adj ∧ (∀ z ∈ X, z ∈ H) ∧ X.head? = some x ∧ X.getLast? = some y
+structure Comp (G : SimpleGraph V) (f : ℕ → V) (H : Finset V) : Prop where
+  off : ∀ x ∈ H, ∀ t, f t ≠ x
+  cl : ∀ x ∈ H, ∀ y, G.Adj x y → y ∈ H ∨ ∃ t, f t = y
+  conn : ∀ x ∈ H, ∀ y ∈ H, ∃ X, HP G H x y X
+variable {H : Finset V}
+lemma HP.offL (hC : Comp G f H) {x y : V} {X : List V} (h : HP G H x y X) : OffL G f X :=
+  ⟨by rintro rfl; simp [HP] at h, h.1, h.2.1, fun z hz => hC.off z (h.2.2.1 z hz)⟩
+lemma ph_of (hC : Comp G f H) {a b z z' : V} (hz : z ∈ H) (hz' : z' ∈ H) (ha : G.Adj a z)
+    (hb : G.Adj b z') : PH G f a b 1 := by
+  obtain ⟨X, hX⟩ := hC.conn z hz z' hz'
+  exact ⟨X, hX.offL hC, by have := (hX.offL hC).ne; exact 𝕐.mpr this,
+    by intro w hw; rw [hX.2.2.2.1] at hw; cases hw; exact ha,
+    by intro w hw; rw [hX.2.2.2.2] at hw; cases hw; exact hb.symm⟩
+def Att (G : SimpleGraph V) (f : ℕ → V) (H : Finset V) (s : ℕ) : Prop := ∃ z ∈ H, G.Adj (f s) z
+lemma G1 (hD : Cy G c f) (hC : Comp G f H) {s : ℕ} (hs : Att G f H s) :
+    ∀ z ∈ H, ¬ G.Adj (f (s + 1)) z := by
+  intro z hz hadj
+  obtain ⟨z0, hz0, ha⟩ := hs
+  obtain ⟨X, hX, hK, h1, h2⟩ := ph_of hC hz0 hz ha hadj
+  have := R1 hD hX (b := s) (j := 1) le_rfl (by have := hD.three; omega) h1 h2
+  omega
+lemma G3 (hD : Cy G c f) (hC : Comp G f H) {s j : ℕ} (hs : Att G f H s)
+    (hsj : Att G f H (s + j)) (hj : 1 ≤ j) (hjc : j < c) {r : V} (hrH : r ∉ H)
+    (hrC : ∀ t, f t ≠ r) (h3 : G.Adj (f (s + 1)) r) (h4 : G.Adj r (f (s + j + 1))) : False := by
+  obtain ⟨z, hz, hsz⟩ := hs
+  obtain ⟨z', hz', hsz'⟩ := hsj
+  obtain ⟨X, hX⟩ := hC.conn z hz z' hz'
+  exact R22 hD (hX.offL hC) hrC (fun h => hrH (hX.2.2.1 r h)) (b := s) (j := j) hj (by omega)
+    (by intro w hw; rw [hX.2.2.2.1] at hw; cases hw; exact hsz)
+    (by intro w hw; rw [hX.2.2.2.2] at hw; cases hw; exact hsz'.symm) h3 h4
+lemma split_Ioc (P : ℕ → Prop) [DecidablePred P] {a b d : ℕ} (hab : a ≤ b) (hbd : b ≤ d) :
+    ((𝔅 a d).filter P).card =
+      ((𝔅 a b).filter P).card + ((𝔅 b d).filter P).card := by
+  simp only [𝖈]
+  exact (𝕶 _ hab hbd).symm
+lemma Cy.exists_window (hD : Cy G c f) (b t : ℕ) : ∃ t', b < t' ∧ t' ≤ b + c ∧ f t' = f t := by
+  have hc : 0 < c := by have := hD.three; omega
+  set m := t + c * (b + 1) - (b + 1)
+  have hm : b + 1 ≤ t + c * (b + 1) := by nlinarith
+  refine ⟨b + 1 + m % c, by omega, by have := 𝔘 m hc; omega, ?_⟩
+  have e1 : f (b + 1 + m % c + c * (m / c)) = f (b + 1 + m % c) := hD.per' _ _
+  have e2 : b + 1 + m % c + c * (m / c) = t + c * (b + 1) := by
+    have := 𝕞 m c; omega
+  rw [← e1, e2, hD.per']
+lemma Cy.mem_cset (hD : Cy G c f) (t : ℕ) : f t ∈ (𝒥 c).image f := by
+  obtain ⟨t', h1, h2, h3⟩ := hD.exists_window 0 t
+  rw [𝒡]
+  refine ⟨t' % c, 𝓙.mpr (𝔘 _ (by have := hD.three; omega)), ?_⟩
+  rw [← hD.mod, h3]
+lemma card_on_cycle [DecidableRel G.Adj] (hD : Cy G c f) (b : ℕ) (x : V) :
+    ((𝔅 b (b + c)).filter (fun t => G.Adj x (f t))).card =
+      ((G.neighborFinset x).filter (· ∈ (𝒥 c).image f)).card := by
+  have hinj : 𝓎 f ((𝔅 b (b + c)).filter (fun t => G.Adj x (f t))) := by
+    intro i hi j hj hij
+    simp only [𝖂, 𝔆, Set.mem_setOf_eq] at hi hj
+    by_contra hne
+    exact hD.ne_of_window (b := b + 1) (by omega) (by omega) (by omega) (by omega) hne hij
+  rw [← 𝒾 hinj]
+  congr 1
+  ext y
+  simp only [𝒡, 𝒤, 𝔆, mem_neighborFinset]
+  constructor
+  · rintro ⟨t, ⟨-, h⟩, rfl⟩; exact ⟨h, 𝒡.mp (hD.mem_cset t)⟩
+  · rintro ⟨h, hy⟩
+    obtain ⟨t, -, rfl⟩ := hy
+    obtain ⟨t', h1, h2, h3⟩ := hD.exists_window b t
+    exact ⟨t', ⟨⟨h1, h2⟩, by rw [h3]; exact h⟩, h3⟩
+lemma card_cset (hD : Cy G c f) : ((𝒥 c).image f).card = c := by
+  rw [𝒾, 𝔋]
+  intro i hi j hj hij
+  exact hD.inj i j (𝓙.mp hi) (𝓙.mp hj) hij
+section count
+variable [DecidableRel G.Adj]
+def cn (G : SimpleGraph V) [DecidableRel G.Adj] (f : ℕ → V) (x : V) (a b : ℕ) : Finset ℕ :=
+  (𝔅 a b).filter (fun t => G.Adj x (f t))
+lemma cn_split (x : V) {a b d : ℕ} (hab : a ≤ b) (hbd : b ≤ d) :
+    (cn G f x a d).card = (cn G f x a b).card + (cn G f x b d).card :=
+  split_Ioc (fun t => G.Adj x (f t)) hab hbd
+def sh (q m i : ℕ) : ℕ := if i ≤ m then m - i else m + q - i
+lemma sh_le {q m i : ℕ} (hm : m < q) (hi : i < q) : sh q m i ≤ q - 1 := by
+  unfold sh; split_ifs <;> omega
+lemma sh_eq_zero {q m i : ℕ} (hi : i < q) (h : sh q m i = 0) : i = m ∨ m < i ∧ False := by
+  unfold sh at h; split_ifs at h with h1
+  · left; omega
+  · omega
+lemma sh_inj {q m i j : ℕ} (hm : m < q) (hi : i < q) (hj : j < q) (h : sh q m i = sh q m j) :
+    i = j := by
+  unfold sh at h; split_ifs at h <;> omega
+def bp (c : ℕ) (s : ℕ → ℕ) (m i : ℕ) : ℕ := if i ≤ m then s i + c else s i
+lemma arc_bound (hD : Cy G c f) (hC : Comp G f H) {q m : ℕ} (hm : m < q) {s : ℕ → ℕ}
+    (hs : ∀ i j, i < j → j ≤ q → s i < s j) (hq : s q = s 0 + c)
+    (hatt : ∀ i < q, Att G f H (s i))
+    (hph : ∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) (q - 1)) :
+    (∑ i ∈ 𝒥 q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card) + s m + 2 ≤
+      s (m + 1) + q := by
+  have hs0 : ∀ i, i ≤ q → s 0 ≤ s i := by
+    intro i hi; rcases 𝔤 i with rfl | h
+    · exact le_rfl
+    · exact (hs 0 i h hi).le
+  have hsq : ∀ i, i < q → s i < s 0 + c := by intro i hi; rw [← hq]; exact hs i q hi le_rfl
+  have hmm : s m < s (m + 1) := hs m (m + 1) (by omega) (by omega)
+  set img : ℕ → Finset ℕ := fun i => (cn G f (f (s i + 1)) (s m) (s (m + 1))).image
+    (· + sh q m i) with himg
+  have hcard : ∀ i, (img i).card = (cn G f (f (s i + 1)) (s m) (s (m + 1))).card := by
+    intro i; exact 𝒿 _ (add_left_injective _)
+  have hsub : ∀ i ∈ 𝒥 q, img i ⊆ 𝔅 (s m + 1) (s (m + 1) + q - 1) := by
+    intro i hi y hy
+    rw [𝓙] at hi
+    simp only [himg, 𝒡, cn, 𝒤, 𝔆] at hy
+    obtain ⟨t, ⟨⟨ht1, ht2⟩, hadj⟩, rfl⟩ := hy
+    have hle := sh_le hm hi
+    rw [𝔆]
+    refine ⟨?_, by omega⟩
+    by_cases h0 : sh q m i = 0
+    · rcases sh_eq_zero hi h0 with rfl | ⟨-, hf⟩
+      · rw [h0, 𝕣]
+        rcases 𝓺 (s i + 1) t with h | h
+        · exact h
+        · exfalso; have : t = s i + 1 := by omega
+          subst this; exact G.irrefl hadj
+      · exact hf.elim
+    · omega
+  have hdisj : ∀ i ∈ (𝒥 q : Set ℕ), ∀ j ∈ (𝒥 q : Set ℕ), i ≠ j →
+      Disjoint (img i) (img j) := by
+    have key : ∀ i j, i < q → j < q → sh q m i < sh q m j → ∀ t t', s m < t → t ≤ s (m + 1) →
+        s m < t' → t' ≤ s (m + 1) → G.Adj (f (s i + 1)) (f t) → G.Adj (f (s j + 1)) (f t') →
+        t + sh q m i = t' + sh q m j → False := by
+      intro i j hi hj hlt t t' ht1 ht2 ht1' ht2' ha ha' heq
+      have hlei := sh_le hm hi
+      have hlej := sh_le hm hj
+      set bi := bp c s m i with hbi
+      set bj := bp c s m j with hbj
+      have fbi : f bi = f (s i) := by
+        simp only [hbi, bp]; split_ifs
+        · exact hD.shift rfl
+        · rfl
+      have fbj : f bj = f (s j) := by
+        simp only [hbj, bp]; split_ifs
+        · exact hD.shift rfl
+        · rfl
+      have fbi1 : f (bi + 1) = f (s i + 1) := by
+        simp only [hbi, bp]; split_ifs
+        · exact hD.shift (by omega)
+        · rfl
+      have fbj1 : f (bj + 1) = f (s j + 1) := by
+        simp only [hbj, bp]; split_ifs
+        · exact hD.shift (by omega)
+        · rfl
+      have hord : bj < bi := by
+        have hsij : ∀ a b, a < b → b < q → s a < s b := fun a b h hb => hs a b h (by omega)
+        simp only [hbi, hbj, bp]
+        unfold sh at hlt
+        by_cases hi' : i ≤ m <;> by_cases hj' : j ≤ m <;>
+          simp only [hi', hj', if_true, if_false] at hlt ⊢
+        · have := hsij j i (by omega) hi; omega
+        · have := hsq j hj; have := hs0 i (by omega); omega
+        · omega
+        · have := hsij j i (by omega) hi; omega
+      have hbi_le : bi ≤ s m + c := by
+        simp only [hbi, bp]; split_ifs with h
+        · rcases 𝓺 i m with h' | h'
+          · have := hs i m h' (by omega); omega
+          · have : i = m := by omega
+            subst this; omega
+        · have := hsq i hi; have := hs0 m (by omega); omega
+      have ht_le : t ≤ bj := by
+        simp only [hbj, bp]; split_ifs with h
+        · have := hs0 j (by omega)
+          have : s (m + 1) ≤ s q := by
+            rcases 𝓺 (m + 1) q with h' | h'
+            · exact (hs _ _ h' le_rfl).le
+            · rw [show m + 1 = q by omega]
+          omega
+        · have : s (m + 1) ≤ s j := by
+            rcases 𝓺 (m + 1) j with h' | h'
+            · exact (hs _ _ h' (by omega)).le
+            · rw [show m + 1 = j by omega]
+          omega
+      have hX : PH G f (f bj) (f bi) (q - 1) := by
+        rw [fbi, fbj]
+        rcases 𝓺 i j with h | h
+        · exact (hph i hi j hj h).symm
+        · have hne : i ≠ j := fun h' => by subst h'; omega
+          exact hph j hj i hi (by omega)
+      obtain ⟨X, hXo, hXl, h1, h2⟩ := hX
+      have := R3 hD hXo (b := bj) (j := bi - bj) (p := t' + c - bj) (q := t + c - bj)
+        (by omega) (by omega) (by omega) (by omega) h1
+        (by rw [show bj + (bi - bj) = bi by omega]; exact h2)
+        (by rw [fbj1, show bj + (t' + c - bj) = t' + c by omega, hD.shift rfl]; exact ha')
+        (by rw [show bj + (bi - bj) + 1 = bi + 1 by omega, fbi1,
+              show bj + (t + c - bj) = t + c by omega, hD.shift rfl]; exact ha)
+      omega
+    intro i hi j hj hij
+    simp only [𝖁, Set.mem_Iio] at hi hj
+    rw [𝒞]
+    intro y hy hy'
+    simp only [himg, 𝒡, cn, 𝒤, 𝔆] at hy hy'
+    obtain ⟨t, ⟨⟨ht1, ht2⟩, ha⟩, rfl⟩ := hy
+    obtain ⟨t', ⟨⟨ht1', ht2'⟩, ha'⟩, heq⟩ := hy'
+    rcases Nat.lt_trichotomy (sh q m i) (sh q m j) with h | h | h
+    · exact key i j hi hj h t t' ht1 ht2 ht1' ht2' ha ha' heq.symm
+    · exact hij (sh_inj hm hi hj h)
+    · exact key j i hj hi h t' t ht1' ht2' ht1 ht2 ha' ha heq
+  have hU := 𝕂 (s := 𝒥 q) (t := img) hdisj
+  have hU2 := 𝒧 (𝖍.mpr hsub)
+  rw [Nat.card_Ioc] at hU2
+  simp only [hcard] at hU
+  omega
+lemma succ_count (hD : Cy G c f) (hC : Comp G f H) {q : ℕ} (hq1 : 1 ≤ q) {s : ℕ → ℕ}
+    (hs : ∀ i j, i < j → j ≤ q → s i < s j) (hq : s q = s 0 + c)
+    (hatt : ∀ i < q, Att G f H (s i))
+    (hph : ∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) (q - 1)) :
+    (∑ i ∈ 𝒥 q, (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card) + 2 * q ≤ c + q * q := by
+  have hmono : ∀ m, m ≤ q → s 0 ≤ s m := by
+    intro m hm; rcases 𝔤 m with rfl | h
+    · exact le_rfl
+    · exact (hs 0 m h hm).le
+  have hsplit : ∀ x M, M ≤ q → (cn G f x (s 0) (s M)).card =
+      ∑ m ∈ 𝒥 M, (cn G f x (s m) (s (m + 1))).card := by
+    intro x M
+    induction M with
+    | zero => intro _; simp [cn]
+    | succ M ih =>
+      intro hM
+      rw [𝔶, ← ih (by omega)]
+      exact cn_split x (hmono M (by omega)) (hs M (M + 1) (by omega) hM).le
+  have h1 : ∀ i, (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card =
+      ∑ m ∈ 𝒥 q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card := by
+    intro i; rw [← hq]; exact hsplit _ q le_rfl
+  simp only [h1]
+  rw [𝕵]
+  have harc : ∀ m ∈ 𝒥 q,
+      (∑ i ∈ 𝒥 q, (cn G f (f (s i + 1)) (s m) (s (m + 1))).card) + s m + 2 ≤
+        s (m + 1) + q := fun m hm =>
+    arc_bound hD hC (𝓙.mp hm) hs hq hatt hph
+  have hsum := 𝔣 harc
+  simp only [𝔴, 𝔥, 𝔋, smul_eq_mul] at hsum
+  have htel : ∑ m ∈ 𝒥 q, s (m + 1) = (∑ m ∈ 𝒥 q, s m) + s q - s 0 := by
+    have e1 := 𝔳 (fun m => s m) q
+    have e2 := 𝔶 (fun m => s m) q
+    omega
+  have h0 : s 0 ≤ (∑ m ∈ 𝒥 q, s m) := by
+    obtain ⟨q', rfl⟩ : ∃ q', q = q' + 1 := ⟨q - 1, by omega⟩
+    rw [𝔳]; omega
+  rw [htel, hq] at hsum
+  have : (∑ m ∈ 𝒥 q, s m) + (s 0 + c) - s 0 = (∑ m ∈ 𝒥 q, s m) + c := by
+    omega
+  rw [this] at hsum
+  nlinarith
+end count
+section degsum
+variable [DecidableRel G.Adj]
+def Rest (c : ℕ) (f : ℕ → V) (H : Finset V) : Finset V :=
+  𝒰.filter (fun y => y ∉ (𝒥 c).image f ∧ y ∉ H)
+lemma offCs (hC : Comp G f H) : ∀ y ∈ H, y ∉ (𝒥 c).image f := by
+  intro y hy hyC
+  obtain ⟨t, -, ht⟩ := 𝒡.mp hyC
+  exact hC.off y hy t ht
+lemma deg_split (hC : Comp G f H) (x : V) : G.degree x =
+    ((G.neighborFinset x).filter (· ∈ (𝒥 c).image f)).card +
+      ((G.neighborFinset x).filter (· ∈ H)).card +
+      ((G.neighborFinset x).filter (· ∈ Rest c f H)).card := by
+  set Cs := (𝒥 c).image f with hCs
+  rw [← card_neighborFinset_eq_degree,
+    ← 𝖇 (s := G.neighborFinset x) (· ∈ Cs)]
+  have : ((G.neighborFinset x).filter (fun a => ¬ a ∈ Cs)) =
+      ((G.neighborFinset x).filter (· ∈ H)) ∪ ((G.neighborFinset x).filter (· ∈ Rest c f H)) := by
+    ext y; simp only [𝒤, 𝒸, Rest, 𝓊, true_and]
+    constructor
+    · rintro ⟨h1, h2⟩; by_cases hy : y ∈ H
+      · exact Or.inl ⟨h1, hy⟩
+      · exact Or.inr ⟨h1, h2, hy⟩
+    · rintro (⟨h1, h2⟩ | ⟨h1, h2, -⟩)
+      · exact ⟨h1, offCs hC y h2⟩
+      · exact ⟨h1, h2⟩
+  rw [this, 𝒬, 𝔞]
+  rw [𝒞]
+  intro y h1 h2
+  simp only [𝒤, Rest, 𝓊, true_and] at h1 h2
+  exact h2.2.2 h1.2
+lemma n_split (hD : Cy G c f) (hC : Comp G f H) :
+    𝒜 V = c + H.card + (Rest c f H).card := by
+  set Cs := (𝒥 c).image f with hCs
+  have hcs : Cs.card = c := card_cset hD
+  have : (𝒰 : Finset V) = Cs ∪ H ∪ Rest c f H := by
+    ext y; simp only [𝓊, 𝒸, Rest, 𝒤, true_iff]
+    tauto
+  have hu : 𝒜 V = (Cs ∪ H ∪ Rest c f H).card := by rw [← this, 𝔑]
+  rw [hu, 𝒬, 𝒬, hcs]
+  · rw [𝒞]; intro y h1 h2; exact offCs hC y h2 h1
+  · rw [𝒞]; intro y h1 h2
+    simp only [Rest, 𝒤, 𝓊, true_and] at h2
+    rcases 𝒸.mp h1 with h | h
+    · exact h2.1 h
+    · exact h2.2 h
+lemma succ_deg (hD : Cy G c f) (hC : Comp G f H) {q : ℕ} (hq1 : 1 ≤ q) {s : ℕ → ℕ}
+    (hs : ∀ i j, i < j → j ≤ q → s i < s j) (hq : s q = s 0 + c)
+    (hatt : ∀ i < q, Att G f H (s i))
+    (hph : ∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) (q - 1)) :
+    (∑ i ∈ 𝒥 q, G.degree (f (s i + 1))) + 2 * q + H.card ≤ 𝒜 V + q * q := by
+  have hSC := succ_count hD hC hq1 hs hq hatt hph
+  have hsq : ∀ i, i < q → s i < s 0 + c := by intro i hi; rw [← hq]; exact hs i q hi le_rfl
+  have hs0 : ∀ i, i ≤ q → s 0 ≤ s i := by
+    intro i hi; rcases 𝔤 i with rfl | h
+    · exact le_rfl
+    · exact (hs 0 i h hi).le
+  have hCpart : ∀ i, ((G.neighborFinset (f (s i + 1))).filter
+      (· ∈ (𝒥 c).image f)).card = (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card := by
+    intro i; rw [← card_on_cycle hD (s 0)]; rfl
+  have sH : ∀ i < q, ((G.neighborFinset (f (s i + 1))).filter (· ∈ H)).card = 0 := by
+    intro i hi
+    rw [𝕁, 𝔯]
+    intro y hy hyH
+    exact G1 hD hC (hatt i hi) y hyH ((mem_neighborFinset _ _ _).mp hy)
+  have hdisj : ∀ i ∈ (𝒥 q : Set ℕ), ∀ j ∈ (𝒥 q : Set ℕ), i ≠ j →
+      Disjoint ((G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H))
+        ((G.neighborFinset (f (s j + 1))).filter (· ∈ Rest c f H)) := by
+    have key : ∀ i j, i < j → j < q → Disjoint
+        ((G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H))
+        ((G.neighborFinset (f (s j + 1))).filter (· ∈ Rest c f H)) := by
+      intro i j hij hj
+      have hlt := hs i j hij (by omega)
+      have hjc := hsq j hj
+      have hi0 := hs0 i (by omega)
+      rw [𝒞]
+      intro y h1 h2
+      simp only [𝒤, mem_neighborFinset, Rest, 𝓊, true_and] at h1 h2
+      have hatj : Att G f H (s i + (s j - s i)) := by
+        rw [show s i + (s j - s i) = s j by omega]; exact hatt j hj
+      refine G3 hD hC (hatt i (by omega)) hatj (by omega) (by omega) h1.2.2
+        (fun t ht => h1.2.1 (ht ▸ hD.mem_cset t)) h1.1 ?_
+      rw [show s i + (s j - s i) + 1 = s j + 1 by omega]; exact h2.1.symm
+    intro i hi j hj hij
+    rcases Nat.lt_or_gt_of_ne hij with h | h
+    · exact key i j h (by simpa using hj)
+    · exact (key j i h (by simpa using hi)).symm
+  have hR := 𝕂 (s := 𝒥 q)
+    (t := fun i => (G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H)) hdisj
+  have hR2 : ((𝒥 q).biUnion
+      (fun i => (G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H))).card ≤
+      (Rest c f H).card := by
+    apply 𝒧
+    intro y hy
+    simp only [𝕉, 𝒤] at hy
+    obtain ⟨_, _, _, h⟩ := hy; exact h
+  have hdeg : ∀ i ∈ 𝒥 q, G.degree (f (s i + 1)) =
+      (cn G f (f (s i + 1)) (s 0) (s 0 + c)).card +
+        ((G.neighborFinset (f (s i + 1))).filter (· ∈ Rest c f H)).card := by
+    intro i hi
+    rw [deg_split hC, hCpart, sH i (𝓙.mp hi), 𝕣]
+  rw [𝕴 rfl hdeg, 𝔴]
+  have hn := n_split hD hC
+  omega
+lemma vert_deg (hD : Cy G c f) (hC : Comp G f H) {v : V} (hv : v ∈ H) {q : ℕ} {s : ℕ → ℕ}
+    (hN : ∀ t, G.Adj v (f t) → ∃ i < q, f t = f (s i)) :
+    G.degree v + 1 ≤ H.card + q := by
+  have hvR : ((G.neighborFinset v).filter (· ∈ Rest c f H)).card = 0 := by
+    rw [𝕁, 𝔯]
+    intro y hy hyR
+    simp only [Rest, 𝒤, 𝓊, true_and] at hyR
+    rcases hC.cl v hv y ((mem_neighborFinset _ _ _).mp hy) with h | ⟨t, rfl⟩
+    · exact hyR.2 h
+    · exact hyR.1 (hD.mem_cset t)
+  have hvH : ((G.neighborFinset v).filter (· ∈ H)).card + 1 ≤ H.card := by
+    have : (G.neighborFinset v).filter (· ∈ H) ⊆ H.erase v := by
+      intro y hy
+      simp only [𝒤, mem_neighborFinset] at hy
+      exact 𝓅.mpr ⟨(G.ne_of_adj hy.1).symm, hy.2⟩
+    have := 𝒧 this
+    rw [𝖉 hv] at this
+    have : 1 ≤ H.card := 𝓱.mpr ⟨v, hv⟩
+    omega
+  have hvC : ((G.neighborFinset v).filter (· ∈ (𝒥 c).image f)).card ≤ q := by
+    have : (G.neighborFinset v).filter (· ∈ (𝒥 c).image f) ⊆
+        (𝒥 q).image (fun i => f (s i)) := by
+      intro y hy
+      simp only [𝒤, mem_neighborFinset, 𝒡, 𝓙] at hy
+      obtain ⟨hadj, t, -, rfl⟩ := hy
+      obtain ⟨i, hi, he⟩ := hN t hadj
+      exact 𝒡.mpr ⟨i, 𝓙.mpr hi, he.symm⟩
+    exact (𝒧 this).trans (𝖅.trans (by simp))
+  rw [deg_split hC, hvR]
+  omega
+end degsum
+section linked
+variable [DecidableRel G.Adj]
+def KSep (G : SimpleGraph V) (k : ℕ) : Prop :=
+  ∀ S : Finset V, S.card + 1 ≤ k → ∀ X : Finset V, (∀ a ∈ X, a ∉ S) →
+    (∀ a ∈ X, ∀ b, G.Adj a b → b ∉ S → b ∈ X) → X.Nonempty → ∀ y, y ∉ S → y ∉ X → False
+lemma mem_cset_iff (hD : Cy G c f) (y : V) : y ∈ (𝒥 c).image f ↔ ∃ t, f t = y := by
+  constructor
+  · intro h; obtain ⟨t, -, ht⟩ := 𝒡.mp h; exact ⟨t, ht⟩
+  · rintro ⟨t, rfl⟩; exact hD.mem_cset t
+lemma k_le_c (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} (hK : KSep G k) (hH : H.Nonempty) :
+    k ≤ c := by
+  set A := ((𝒥 c).image f).filter (fun y => ∃ z ∈ H, G.Adj y z) with hA
+  by_contra hlt
+  push_neg at hlt
+  have hAc : A.card ≤ c := (𝖆 _ _).trans (card_cset hD).le
+  have hclos : ∀ a ∈ H, ∀ b, G.Adj a b → b ∉ A → b ∈ H := by
+    intro a ha b hab hbA
+    rcases hC.cl a ha b hab with h | ⟨t, rfl⟩
+    · exact h
+    · exact absurd (𝒤.mpr ⟨hD.mem_cset t, a, ha, hab.symm⟩) hbA
+  have hHA : ∀ a ∈ H, a ∉ A := by
+    intro a ha haA
+    obtain ⟨t, -, ht⟩ := 𝒡.mp (𝒤.mp haA).1
+    exact hC.off a ha t ht
+  by_cases hne : A.Nonempty
+  · obtain ⟨y, hy⟩ := hne
+    obtain ⟨hyC, z, hz, hyz⟩ := 𝒤.mp hy
+    obtain ⟨t, -, rfl⟩ := 𝒡.mp hyC
+    refine hK A (by omega) H hHA hclos hH (f (t + 1)) ?_ ?_
+    · intro h
+      obtain ⟨-, z', hz', h'⟩ := 𝒤.mp h
+      exact G1 hD hC ⟨z, hz, hyz⟩ z' hz' h'
+    · intro h; exact hC.off _ h (t + 1) rfl
+  · rw [𝕹] at hne
+    refine hK A (by rw [hne]; simp; omega) H hHA hclos hH (f 0) ?_ ?_
+    · rw [hne]; simp
+    · intro h; exact hC.off _ h 0 rfl
+lemma chain_in_H (hC : Comp G f H) : ∀ l : List V, l.IsChain G.Adj → (∀ x ∈ l.head?, x ∈ H) →
+    (∀ x ∈ l, ∀ t, f t ≠ x) → ∀ x ∈ l, x ∈ H
+  | [], _, _, _ => by simp
+  | [a], _, h1, _ => by simpa using h1
+  | a :: b :: l, hch, h1, hoff => by
+    have ha : a ∈ H := h1 a rfl
+    rw [𝓩] at hch
+    have hb : b ∈ H := by
+      rcases hC.cl a ha b hch.1 with h | ⟨t, ht⟩
+      · exact h
+      · exact absurd ht (hoff b (by simp) t)
+    have := chain_in_H hC (b :: l) hch.2 (by simpa using hb)
+      (fun x hx => hoff x (𝒳 a hx))
+    intro x hx
+    rcases 𝒴.mp hx with rfl | hx
+    · exact ha
+    · exact this x hx
+lemma sep_ge (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} (hK : KSep G k) {D : Finset V}
+    (hDH : D ⊆ H) (hDk : k + 1 ≤ D.card) (S : Finset V)
+    (hS : ∀ l, ABP G D ((𝒥 c).image f) l → ∃ x ∈ l, x ∈ S) : k ≤ S.card := by
+  by_contra hlt
+  push_neg at hlt
+  have hH : H.Nonempty := by
+    obtain ⟨x, hx⟩ := 𝓱.mp (show 0 < D.card by omega); exact ⟨x, hDH hx⟩
+  have hkc := k_le_c hD hC hK hH
+  obtain ⟨d0, hd0D, hd0S⟩ : ∃ d ∈ D, d ∉ S := by
+    by_contra h; push_neg at h
+    have := 𝒧 (show D ⊆ S from h); omega
+  obtain ⟨y, hyC, hyS⟩ : ∃ y ∈ (𝒥 c).image f, y ∉ S := by
+    by_contra h; push_neg at h
+    have := 𝒧 (show (𝒥 c).image f ⊆ S from h)
+    rw [card_cset hD] at this; omega
+  classical
+  set X : Finset V := 𝒰.filter (fun z => ∃ hz : z ∉ S, ∃ d, ∃ hd : d ∉ S, d ∈ D ∧
+    (G.induce ((S : Set V)ᶜ)).Reachable ⟨d, hd⟩ ⟨z, hz⟩) with hX
+  have memX : ∀ z, z ∈ X ↔ ∃ hz : z ∉ S, ∃ d, ∃ hd : d ∉ S, d ∈ D ∧
+      (G.induce ((S : Set V)ᶜ)).Reachable ⟨d, hd⟩ ⟨z, hz⟩ := by
+    intro z; simp [hX]
+  refine hK S (by omega) X (fun a ha => ((memX a).mp ha).1) ?_ ⟨d0, (memX d0).mpr
+    ⟨hd0S, d0, hd0S, hd0D, Reachable.refl _⟩⟩ y hyS ?_
+  · intro a ha b hab hbS
+    obtain ⟨haS, d, hdS, hdD, hr⟩ := (memX a).mp ha
+    exact (memX b).mpr ⟨hbS, d, hdS, hdD, hr.trans (Adj.reachable (G := G.induce ((S : Set V)ᶜ))
+      (u := ⟨a, haS⟩) (v := ⟨b, hbS⟩) hab)⟩
+  · intro hy
+    obtain ⟨hyS', d, hdS, hdD, hr⟩ := (memX y).mp hy
+    obtain ⟨w⟩ := hr
+    obtain ⟨p, hp⟩ := w.toPath
+    obtain ⟨x, hx, hxS⟩ := hS (p.support.map Subtype.val) ⟨hp.support_nodup.map Subtype.val_injective,
+      (𝔕 Subtype.val).mpr p.isChain_adj_support,
+      ⟨d, hdD, by rw [Walk.support_eq_cons, 𝔝, 𝓪]⟩,
+      ⟨y, hyC, by rw [𝓸, 𝒲 (Walk.support_ne_nil _),
+        Walk.getLast_support]; rfl⟩⟩
+    obtain ⟨x', -, rfl⟩ := 𝒼.mp hx
+    exact x'.2 hxS
+lemma path_parts (hD : Cy G c f) (hC : Comp G f H) {D : Finset V} (hDH : D ⊆ H) {l : List V}
+    (hl : ABP G D ((𝒥 c).image f) l ∧ (∀ x ∈ l.tail, x ∉ D) ∧
+      (∀ x ∈ l.dropLast, x ∉ (𝒥 c).image f)) :
+    ∃ d a w M, l = M ++ [a] ∧ M.head? = some d ∧ M.getLast? = some w ∧ d ∈ D ∧
+      (∃ t, f t = a) ∧ G.Adj w a ∧ (∀ x ∈ M, x ∈ H) ∧ (∀ x ∈ M.tail, x ∉ D) ∧ M.Nodup ∧
+      M.IsChain G.Adj := by
+  obtain ⟨⟨hnd, hch, ⟨d, hd, hdh⟩, ⟨a, ha, hal⟩⟩, htl, hdl⟩ := hl
+  have hne : l ≠ [] := by intro h; rw [h] at hdh; simp at hdh
+  have hsplit : l = l.dropLast ++ [a] := by
+    have h := 𝔃 hne
+    rw [𝒲 hne, 𝓲] at hal
+    rw [← hal]; exact h.symm
+  set M := l.dropLast with hM
+  have hMne : M ≠ [] := by
+    intro h
+    rw [h] at hsplit; rw [hsplit] at hdh; simp at hdh; subst hdh
+    obtain ⟨t, -, ht⟩ := 𝒡.mp ha
+    exact hC.off _ (hDH hd) t ht
+  have hMh : M.head? = some d := by
+    rw [hsplit, 𝓍] at hdh
+    obtain ⟨m, M', hm⟩ := 𝓚.mp hMne
+    rw [hm] at hdh ⊢; simpa using hdh
+  obtain ⟨w, hw⟩ : ∃ w, M.getLast? = some w := by
+    obtain ⟨w, hw⟩ := 𝕲.mp (ć.mpr hMne); exact ⟨w, hw⟩
+  rw [hsplit] at hnd hch
+  have hMch : M.IsChain G.Adj := (𝓗.mp hch).1
+  have hwa : G.Adj w a := (𝓗.mp hch).2.2 w hw a rfl
+  have hMoff : ∀ x ∈ M, ∀ t, f t ≠ x := by
+    intro x hx t ht; exact hdl x hx (by rw [← ht]; exact hD.mem_cset t)
+  refine ⟨d, a, w, M, hsplit, hMh, hw, hd, (mem_cset_iff hD a).mp ha, hwa,
+    chain_in_H hC M hMch (by rw [hMh]; intro x hx; cases hx; exact hDH hd) hMoff, ?_,
+    (𝒻.mp hnd).1, hMch⟩
+  intro x hx
+  apply htl
+  rw [hsplit]
+  obtain ⟨m, M', hm⟩ := 𝓚.mp hMne
+  rw [hm] at hx ⊢; simp only [𝔈] at hx; simp [hx]
+lemma getLast?_tail_append {X M : List V} {d : V} (hX : X.tail ≠ []) (hXl : X.getLast? = some d)
+    (hMh : M.head? = some d) : (X.tail ++ M.tail).getLast? = M.getLast? := by
+  obtain ⟨m, M', rfl⟩ : ∃ m M', M = m :: M' := by
+    cases M with
+    | nil => simp at hMh
+    | cons m M' => exact ⟨m, M', rfl⟩
+  simp only [𝓪, 𝓲] at hMh; subst hMh
+  cases M' with
+  | nil =>
+    simp only [𝔈, Ď, Ć]
+    obtain ⟨x, X', rfl⟩ : ∃ x X', X = x :: X' := by
+      cases X with
+      | nil => simp at hX
+      | cons x X' => exact ⟨x, X', rfl⟩
+    simp only [𝔈] at hX ⊢
+    rw [𝓜, 𝒲 hX] at hXl
+    rw [𝒲 hX]; simpa using hXl
+  | cons m' M'' =>
+    rw [𝓿 _ (by simp), 𝔈, Ċ]
+lemma ends_linked (hC : Comp G f H) {D : Finset V} (hDH : D ⊆ H) {k : ℕ}
+    {di dj wi wj ai aj : V} {Mi Mj X : List V}
+    (hMih : Mi.head? = some di) (hMil : Mi.getLast? = some wi) (hMjh : Mj.head? = some dj)
+    (hMjl : Mj.getLast? = some wj) (hwi : G.Adj wi ai) (hwj : G.Adj wj aj)
+    (hMiH : ∀ x ∈ Mi, x ∈ H) (hMjH : ∀ x ∈ Mj, x ∈ H) (hMiD : ∀ x ∈ Mi.tail, x ∉ D)
+    (hMjD : ∀ x ∈ Mj.tail, x ∉ D) (hMin : Mi.Nodup) (hMjn : Mj.Nodup) (hMic : Mi.IsChain G.Adj)
+    (hMjc : Mj.IsChain G.Adj) (hdisj : ∀ x ∈ Mi, x ∉ Mj)
+    (hX : HP G D di dj X) (hXk : k ≤ X.length) (hdd : di ≠ dj) :
+    PH G f ai aj k := by
+  obtain ⟨hXn, hXc, hXD, hXh, hXl⟩ := hX
+  obtain ⟨x0, X', rfl⟩ : ∃ x0 X', X = x0 :: X' := by
+    cases X with
+    | nil => simp at hXh
+    | cons x X' => exact ⟨x, X', rfl⟩
+  simp only [𝓪, 𝓲] at hXh; subst hXh
+  have hX'ne : X' ≠ [] := by
+    intro h; subst h; simp at hXl; exact hdd hXl
+  obtain ⟨m0, Mj', rfl⟩ : ∃ m0 Mj', Mj = m0 :: Mj' := by
+    cases Mj with
+    | nil => simp at hMjh
+    | cons m Mj' => exact ⟨m, Mj', rfl⟩
+  simp only [𝓪, 𝓲] at hMjh; subst hMjh
+  have hdiMi : ∀ x ∈ Mi, x ∈ D → x = x0 := by
+    intro x hx hxD
+    obtain ⟨m, Mi', rfl⟩ : ∃ m Mi', Mi = m :: Mi' := by
+      cases Mi with
+      | nil => simp at hx
+      | cons m Mi' => exact ⟨m, Mi', rfl⟩
+    simp only [𝓪, 𝓲] at hMih; subst hMih
+    rcases 𝒴.mp hx with rfl | hx
+    · rfl
+    · exact absurd hxD (hMiD x hx)
+  refine ⟨Mi.reverse ++ (X' ++ Mj'), ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
+  · simp [hX'ne]
+  · rw [𝒻, 𝒻]
+    refine ⟨𝓴.mpr hMin, ⟨(𝓀.mp hXn).2, (𝓀.mp hMjn).2,
+      ?_⟩, ?_⟩
+    · intro x hx y hy hxy; subst hxy; exact hMjD x hy (hXD x (by simp [hx]))
+    · intro x hx y hy hxy; subst hxy
+      rw [𝓯] at hx
+      rcases 𝒭.mp hy with hy | hy
+      · have := hdiMi x hx (hXD x (by simp [hy])); subst this
+        exact (𝓀.mp hXn).1 hy
+      · exact hdisj x hx (𝒳 _ hy)
+  · rw [𝓗, 𝓗]
+    refine ⟨𝓒.mpr (hMic.imp (fun _ _ h => h.symm)),
+      ⟨(𝓡.mp hXc).2, (𝓡.mp hMjc).2, ?_⟩, ?_⟩
+    · intro x hx y hy
+      have : x = m0 := by
+        rw [𝓜, 𝒲 hX'ne] at hXl
+        rw [𝒲 hX'ne] at hx; simp at hXl hx; rw [← hx, hXl]
+      subst this
+      exact (𝓡.mp hMjc).1 y hy
+    · intro x hx y hy
+      rw [𝓉, hMih] at hx; cases hx
+      rw [𝓍] at hy
+      obtain ⟨x1, X'', rfl⟩ := 𝓚.mp hX'ne
+      simp at hy; subst hy
+      exact (𝓡.mp hXc).1 _ rfl
+  · intro x hx t ht
+    rcases 𝒭.mp hx with hx | hx
+    · exact hC.off x (hMiH x (𝓯.mp hx)) t ht
+    · rcases 𝒭.mp hx with hx | hx
+      · exact hC.off x (hDH (hXD x (by simp [hx]))) t ht
+      · exact hC.off x (hMjH x (by simp [hx])) t ht
+  · simp only [𝒶, 𝔜, 𝕛] at hXk ⊢
+    have : 1 ≤ Mi.length := 𝕐.mpr (by intro h; rw [h] at hMih; simp at hMih)
+    omega
+  · intro z hz
+    rw [𝓍, 𝓨, hMil] at hz; cases hz; exact hwi.symm
+  · intro z hz
+    have e := getLast?_tail_append (X := x0 :: X') (M := m0 :: Mj') (d := m0)
+      (by simpa using hX'ne) hXl rfl
+    simp only [𝔈] at e
+    rw [𝓿 _ (by simp [hX'ne]), e, hMjl] at hz
+    cases hz; exact hwj
+lemma sort_pos {q c : ℕ} (hq : 1 ≤ q) (t : Fin q → ℕ) (ht : 𝒯 t)
+    (htc : ∀ i, t i < c) :
+    ∃ s : ℕ → ℕ, (∀ i j, i < j → j ≤ q → s i < s j) ∧ s q = s 0 + c ∧
+      (∀ j < q, ∃ i, s j = t i) ∧ ∀ i, ∃ j < q, s j = t i := by
+  set T := 𝒰.image t with hT
+  have hTc : T.card = q := by rw [hT, 𝒿 _ ht]; simp
+  set τ := T.orderEmbOfFin hTc
+  refine ⟨fun j => if h : j < q then τ ⟨j, h⟩ else τ ⟨0, hq⟩ + c, ?_,
+    by simp only []; rw [dif_neg (lt_irrefl q), dif_pos (show 0 < q by omega)], ?_, ?_⟩
+  · intro i j hij hj
+    have hi : i < q := by omega
+    simp only [dif_pos hi]
+    by_cases hjq : j < q
+    · simp only [dif_pos hjq]; exact τ.lt_iff_lt.mpr (by simp [Fin.lt_def]; omega)
+    · simp only [dif_neg hjq]
+      have hm : τ ⟨i, hi⟩ ∈ T := T.orderEmbOfFin_mem hTc ⟨i, hi⟩
+      obtain ⟨a, -, ha⟩ := 𝒡.mp hm
+      have := htc a; rw [ha] at this; omega
+  · intro j hj
+    simp only [dif_pos hj]
+    have hm : τ ⟨j, hj⟩ ∈ T := T.orderEmbOfFin_mem hTc ⟨j, hj⟩
+    obtain ⟨a, -, ha⟩ := 𝒡.mp hm
+    exact ⟨a, ha.symm⟩
+  · intro i
+    have : t i ∈ Set.range τ := by
+      rw [𝕸]; exact 𝕽.mpr (𝕼 _ (by simp))
+    obtain ⟨⟨j, hj⟩, hji⟩ := this
+    exact ⟨j, hj, by simp only [dif_pos hj]; exact hji⟩
+lemma ends_sorted (hD : Cy G c f) (hC : Comp G f H) {k : ℕ} {D : Finset V} (hDH : D ⊆ H)
+    (hDl : ∀ x ∈ D, ∀ y ∈ D, x ≠ y → ∃ X, HP G D x y X ∧ k ≤ X.length) {q : ℕ} (hq : 1 ≤ q)
+    (P : Fin q → List V)
+    (hP : ∀ i, ABP G D ((𝒥 c).image f) (P i) ∧ (∀ x ∈ (P i).tail, x ∉ D) ∧
+      (∀ x ∈ (P i).dropLast, x ∉ (𝒥 c).image f))
+    (hdisj : ∀ i j, i ≠ j → ∀ x ∈ P i, x ∉ P j) :
+    ∃ s : ℕ → ℕ, (∀ i j, i < j → j ≤ q → s i < s j) ∧ s q = s 0 + c ∧
+      (∀ j < q, Att G f H (s j)) ∧ (∀ i < q, ∀ j < q, i < j → PH G f (f (s i)) (f (s j)) k) ∧
+      (∀ i, ∃ j < q, (P i).getLast? = some (f (s j))) := by
+  have hc : 0 < c := by have := hD.three; omega
+  choose d a w M hPM hMh hMl hdD hat hwa hMH hMD hMn hMc using
+    fun i => path_parts hD hC hDH (hP i)
+  choose tt htt using hat
+  set t' : Fin q → ℕ := fun i => tt i % c with ht'
+  have ft' : ∀ i, f (t' i) = a i := by intro i; simp only [ht']; rw [← hD.mod, htt]
+  have aP : ∀ i, a i ∈ P i := by intro i; rw [hPM i]; simp
+  have dP : ∀ i, d i ∈ P i := by
+    intro i; rw [hPM i]; exact 𝒹 _ (𝕘 (hMh i))
+  have wM : ∀ i, w i ∈ M i := fun i => 𝔀 (hMl i)
+  have tinj : 𝒯 t' := by
+    intro i j hij
+    by_contra hne
+    have : a i = a j := by rw [← ft', ← ft', hij]
+    exact hdisj i j hne _ (aP i) (this ▸ aP j)
+  obtain ⟨s, hs, hsq, hs1, hs2⟩ := sort_pos hq t' tinj (fun i => 𝔘 _ hc)
+  refine ⟨s, hs, hsq, ?_, ?_, ?_⟩
+  · intro j hj
+    obtain ⟨i, hi⟩ := hs1 j hj
+    exact ⟨w i, hMH i _ (wM i), by rw [hi, ft']; exact (hwa i).symm⟩
+  · intro i hi j hj hij
+    obtain ⟨α, hα⟩ := hs1 i hi
+    obtain ⟨β, hβ⟩ := hs1 j hj
+    have hne : α ≠ β := by
+      intro h; subst h; have := hs i j hij (by omega); omega
+    have hdd : d α ≠ d β := fun h => hdisj α β hne _ (dP α) (h ▸ dP β)
+    obtain ⟨X, hX, hXk⟩ := hDl _ (hdD α) _ (hdD β) hdd
+    have hdM : ∀ x ∈ M α, x ∉ M β := by
+      intro x hx hx'
+      exact hdisj α β hne x (by rw [hPM α]; exact 𝒹 _ hx)
+        (by rw [hPM β]; exact 𝒹 _ hx')
+    rw [hα, hβ, ft', ft']
+    exact ends_linked hC hDH (hMh α) (hMl α) (hMh β) (hMl β) (hwa α) (hwa β) (hMH α) (hMH β)
+      (hMD α) (hMD β) (hMn α) (hMn β) (hMc α) (hMc β) hdM hX hXk hdd
+  · intro i
+    obtain ⟨j, hj, hji⟩ := hs2 i
+    exact ⟨j, hj, by rw [hPM i, 𝒱, hji, ft']⟩
+lemma linked_contra (hD : Cy G c f) (hC : Comp G f H) {δ k : ℕ} (hδ : ∀ x, δ ≤ G.degree x)
+    (hk : 1 ≤ k) (hkn : 𝒜 V + k * (k - 1) ≤ (k + 1) * δ) (hK : KSep G k)
+    {D : Finset V} (hDH : D ⊆ H) (hDk : k + 1 ≤ D.card)
+    (hDl : ∀ x ∈ D, ∀ y ∈ D, x ≠ y → ∃ X, HP G D x y X ∧ k ≤ X.length) : False := by
+  set Cs := (𝒥 c).image f with hCs
+  have hsepk := sep_ge hD hC hK hDH hDk
+  have hHD : D.card ≤ H.card := 𝒧 hDH
+  have hk1 : k * (k - 1) + k = k * k := by
+    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩; simp; ring
+  by_cases h : ∀ S : Finset V, (∀ l, ABP G D Cs l → ∃ x ∈ l, x ∈ S) → k + 1 ≤ S.card
+  · obtain ⟨P, hP, hdisj⟩ := menger_trim D Cs (k + 1) h
+    obtain ⟨s, hs, hsq, hatt, hph, -⟩ := ends_sorted hD hC hDH hDl (by omega) P hP hdisj
+    have := succ_deg hD hC (q := k + 1) (by omega) hs hsq hatt
+      (fun i hi j hj hij => by simpa using hph i hi j hj hij)
+    have hsum : (k + 1) * δ ≤ ∑ i ∈ 𝒥 (k + 1), G.degree (f (s i + 1)) := by
+      have := 𝔣 (fun i (_ : i ∈ 𝒥 (k + 1)) => hδ (f (s i + 1)))
+      simpa [𝔥, 𝔋, smul_eq_mul] using this
+    have e : (k + 1) * (k + 1) = k * k + 2 * k + 1 := by ring
+    omega
+  · push_neg at h
+    obtain ⟨S, hS, hSk⟩ := h
+    have hSc : S.card = k := le_antisymm (by omega) (hsepk S hS)
+    obtain ⟨P, hP, hdisj⟩ := menger_trim D Cs k (fun S' hS' => hsepk S' hS')
+    obtain ⟨s, hs, hsq, hatt, hph, hend⟩ := ends_sorted hD hC hDH hDl hk P hP hdisj
+    have hmeet : ∀ i, ∃ x ∈ P i, x ∈ S := fun i => hS _ (hP i).1
+    choose σ hσP hσS using hmeet
+    have σinj : 𝒯 σ := by
+      intro i j hij; by_contra hne; exact hdisj i j hne _ (hσP i) (hij ▸ hσP j)
+    have himg : 𝒰.image σ = S := by
+      apply 𝔦
+      · intro x hx; obtain ⟨i, -, rfl⟩ := 𝒡.mp hx; exact hσS i
+      · rw [𝒿 _ σinj, hSc]; simp
+    have onP : ∀ x ∈ S, ∃ i, x ∈ P i := by
+      intro x hx; rw [← himg] at hx
+      obtain ⟨i, -, rfl⟩ := 𝒡.mp hx; exact ⟨i, hσP i⟩
+    obtain ⟨v, hvD, hvS⟩ : ∃ v ∈ D, v ∉ S := by
+      by_contra h'; push_neg at h'
+      have := 𝒧 (show D ⊆ S from h'); omega
+    have hvH := hDH hvD
+    have hN : ∀ t, G.Adj v (f t) → ∃ j < k, f t = f (s j) := by
+      intro t hvt
+      have hl : ABP G D Cs [v, f t] := ⟨by simp; intro h; exact hC.off v hvH t h.symm,
+        by simp [hvt], ⟨v, hvD, rfl⟩, ⟨f t, hD.mem_cset t, rfl⟩⟩
+      obtain ⟨x, hx, hxS⟩ := hS _ hl
+      simp only [𝒴, 𝔡, 𝓾, or_false] at hx
+      rcases hx with rfl | rfl
+      · exact absurd hxS hvS
+      · obtain ⟨i, hi⟩ := onP _ hxS
+        obtain ⟨j, hj, hjl⟩ := hend i
+        refine ⟨j, hj, ?_⟩
+        have hne : P i ≠ [] := by intro h; rw [h] at hi; simp at hi
+        have hsplit := 𝔃 hne
+        rw [← hsplit] at hi
+        rcases 𝒭.mp hi with h1 | h1
+        · exact absurd (hD.mem_cset t) ((hP i).2.2 _ h1)
+        · simp at h1
+          rw [𝒲 hne] at hjl
+          simp at hjl; rw [h1, hjl]
+    have hv := vert_deg hD hC hvH hN
+    have hsd := succ_deg hD hC (q := k) hk hs hsq hatt
+      (fun i hi j hj hij => (hph i hi j hj hij).mono (by omega))
+    have hsum : k * δ ≤ ∑ i ∈ 𝒥 k, G.degree (f (s i + 1)) := by
+      have := 𝔣 (fun i (_ : i ∈ 𝒥 k) => hδ (f (s i + 1)))
+      simpa [𝔥, 𝔋, smul_eq_mul] using this
+    have hvd := hδ v
+    have e : (k + 1) * δ = k * δ + δ := by ring
+    omega
+end linked
+section glue
+variable [DecidableRel G.Adj]
+def cyc {a : V} (C : G.Walk a a) : ℕ → V := fun t => C.getVert (t % C.length)
+lemma cy_of {a : V} (C : G.Walk a a) (hC : C.IsCycle) (hlong : C.length = G.circumference) :
+    Cy G C.length (cyc C) := by
+  have hc := hC.three_le_length
+  refine ⟨hc, fun t => by simp [cyc], fun t => ?_, fun i j hi hj h => ?_, fun l hnd hcl => ?_⟩
+  · simp only [cyc]
+    have hlt : t % C.length < C.length := 𝔘 _ (by omega)
+    have hm : (t + 1) % C.length = (t % C.length + 1) % C.length := by
+      rw [Nat.add_mod, 𝓣 (show 1 < C.length by omega)]
+    rw [hm]
+    by_cases h : t % C.length + 1 < C.length
+    · rw [𝓣 h]; exact C.adj_getVert_succ hlt
+    · have h' : t % C.length + 1 = C.length := by omega
+      rw [h', Nat.mod_self, Walk.getVert_zero]
+      have := C.adj_getVert_succ hlt
+      rwa [h', Walk.getVert_length] at this
+  · simp only [cyc, 𝓣 hi, 𝓣 hj] at h
+    exact hC.getVert_injOn' (by simp; omega) (by simp; omega) h
+  · by_cases h3 : l.length < 3
+    · omega
+    · obtain ⟨b, w, hw, hwl⟩ := cycle_of_CL l hnd hcl (by omega)
+      rw [← hwl, hlong]; exact le_circumference w hw
+lemma mem_support_cyc {a : V} (C : G.Walk a a) (hC : C.IsCycle) (y : V) :
+    y ∈ C.support ↔ ∃ t, cyc C t = y := by
+  have hc := hC.three_le_length
+  constructor
+  · intro hy
+    obtain ⟨n, hn, hnl⟩ := Walk.mem_support_iff_exists_getVert.mp hy
+    rcases 𝓺 n C.length with h | h
+    · exact ⟨n, by simp [cyc, 𝓣 h, hn]⟩
+    · refine ⟨0, ?_⟩
+      have : n = C.length := by omega
+      subst this
+      simp [cyc, ← hn, Walk.getVert_length]
+  · rintro ⟨t, rfl⟩; exact Walk.getVert_mem_support _ _
+lemma reach_mem {s : Set V} {x y : s} (w : (G.induce s).Walk x y) {z : s} (hz : z ∈ w.support) :
+    (G.induce s).Reachable x z := ⟨w.takeUntil z hz⟩
+def offWalk {a b : V} (w : G.Walk a b) : Set V := {v | v ∉ w.support}
+end glue
+end OMA.BondyK
+end
+
+section
+section
+namespace Graph189
+open SimpleGraph Finset
+private theorem append_chain {V : Type*} {G : SimpleGraph V} {L R : List V}
+    {a b : V} (hl : L.IsChain G.Adj) (hr : R.IsChain G.Adj)
+    (ha : L.getLast? = some a) (hb : R.head? = some b) (h : G.Adj a b) :
+    (L ++ R).IsChain G.Adj := by
+  apply hl.append hr
+  intro x hx y hy
+  rw [ha] at hx
+  rw [hb] at hy
+  have hax : a = x := by simpa using hx
+  have hby : b = y := by simpa using hy
+  exact hax ▸ hby ▸ h
+private theorem reverse_chain {V : Type*} {G : SimpleGraph V} {L : List V}
+    (h : L.IsChain G.Adj) : L.reverse.IsChain G.Adj :=
+  𝓒.mpr (h.imp fun _ _ h => h.symm)
+private theorem split_at_pair {V : Type*} (l : List V) (i : ℕ) (hi : i + 1 < l.length) :
+    ∃ P Q, l = P ++ l[i]'(by omega) :: l[i + 1] :: Q := by
+  refine ⟨l.take i, l.drop (i + 2), ?_⟩
+  conv_lhs => rw [← 𝒵 i l]
+  rw [𝔍 (by omega : i < l.length), 𝔍 hi]
+private theorem trace_of_list {V : Type*} [DecidableEq V] {G : SimpleGraph V} (l : List V)
+    (hn : l.Nodup) (hc : l.IsChain G.Adj) (hall : ∀ z : V, z ∈ l) (hne : l ≠ []) :
+    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
+  let p := Walk.ofSupport l hne hc
+  have hs : p.support = l := Walk.support_ofSupport hne hc
+  exact ⟨_, _, p, (Walk.IsPath.mk' (by rwa [hs])).isHamiltonian_of_mem (fun z => by
+    rw [hs]
+    exact hall z)⟩
+private theorem trace_of_permuted_chain {V : Type*} [DecidableEq V] {G : SimpleGraph V} {l W : List V}
+    (hn : l.Nodup) (hall : ∀ z : V, z ∈ l) (h : W.Perm l) (hc : W.IsChain G.Adj)
+    (x : V) : ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
+  have hm (z : V) : z ∈ W := h.mem_iff.mpr (hall z)
+  exact trace_of_list W (h.nodup_iff.mpr hn) hc hm (𝔟 (hm x))
+private theorem augmented_chain_excluding {V : Type*} {G : SimpleGraph V} {l : List V}
+    {x y : V} (hc : l.IsChain (G ⊔ edge x y).Adj) (h : x ∉ l ∨ y ∉ l) :
+    l.IsChain G.Adj := by
+  apply 𝓇.mpr
+  intro a b P Q he
+  have ha : a ∈ l := by rw [he]; simp
+  have hb : b ∈ l := by rw [he]; simp
+  have hab := 𝓇.mp hc he
+  rcases hab with hab | hab
+  · exact hab
+  · have hr := (edge_adj x y a b).mp hab
+    rcases hr.1 with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+    · exact (h.elim (fun hn => hn ha) (fun hn => hn hb)).elim
+    · exact (h.elim (fun hn => hn hb) (fun hn => hn ha)).elim
+private theorem repair_left {V : Type*} {G : SimpleGraph V} {L R : List V}
+    {x y u v : V} (hl : L.IsChain G.Adj) (hr : R.IsChain G.Adj)
+    (hx : L.getLast? = some x) (hy : R.head? = some y)
+    (hxu : G.Adj x u) (hyv : G.Adj y v)
+    {P Q : List V} (hcut : L = P ++ u :: v :: Q) :
+    ∃ W : List V, W.Perm (L ++ R) ∧ W.IsChain G.Adj := by
+  let L₁ := P ++ [u]
+  let L₂ := v :: Q
+  have hl12 : L = L₁ ++ L₂ := by simpa [L₁,L₂,𝓹] using hcut
+  have hl₁ : L₁.IsChain G.Adj := (hl12 ▸ hl).left_of_append
+  have hl₂ : L₂.IsChain G.Adj := (hl12 ▸ hl).right_of_append
+  have hx₂ : L₂.getLast? = some x := by
+    rw [hl12, 𝓿 _ (by simp [L₂])] at hx
+    exact hx
+  have hv₂ : L₂.head? = some v := by simp [L₂]
+  have hrevH : L₂.reverse.head? = some x := by rwa [𝓨]
+  have hrevL : L₂.reverse.getLast? = some v := by rwa [𝓉]
+  have hlast : L₁.getLast? = some u := by simp [L₁]
+  refine ⟨L₁ ++ (L₂.reverse ++ R), ?_, ?_⟩
+  · apply (((𝔎 L₂).append_right R).append_left L₁).trans
+    exact List.Perm.of_eq ((𝓹 L₁ L₂ R).symm.trans
+      (congrArg (· ++ R) hl12.symm))
+  · have hjoin := append_chain (reverse_chain hl₂) hr hrevL hy hyv.symm
+    apply append_chain hl₁ hjoin hlast _ hxu.symm
+    simp [hrevH]
+private theorem repair_right {V : Type*} {G : SimpleGraph V} {L R : List V}
+    {x y u v : V} (hl : L.IsChain G.Adj) (hr : R.IsChain G.Adj)
+    (hx : L.getLast? = some x) (hy : R.head? = some y)
+    (hxu : G.Adj x u) (hyv : G.Adj y v)
+    {P Q : List V} (hcut : R = P ++ u :: v :: Q) :
+    ∃ W : List V, W.Perm (L ++ R) ∧ W.IsChain G.Adj := by
+  have hy' : R.reverse.getLast? = some y := by rwa [𝓉]
+  have hx' : L.reverse.head? = some x := by rwa [𝓨]
+  have hcut' : R.reverse = Q.reverse ++ v :: u :: P.reverse := by
+    rw [hcut]
+    simp [𝕏, 𝖔, 𝓹]
+  obtain ⟨W, hW, hc⟩ :=
+    repair_left (reverse_chain hr) (reverse_chain hl) hy' hx' hyv hxu hcut'
+  refine ⟨W, hW.trans ?_, hc⟩
+  rw [← 𝕏]
+  exact 𝔎 _
+private theorem split_closure {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
+    (hd : 𝒜 V ≤ G.degree x + G.degree y + 1)
+    (P Q : List V) (hn : (P ++ x :: y :: Q).Nodup)
+    (hc : (P ++ x :: y :: Q).IsChain (G ⊔ edge x y).Adj)
+    (hall : ∀ z : V, z ∈ P ++ x :: y :: Q) :
+    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
+  classical
+  let L := P ++ [x]
+  let R := y :: Q
+  let l := L ++ R
+  have hLRe : l = P ++ x :: y :: Q := by simp [l,L,R,𝓹]
+  rw [← hLRe] at hn hc hall
+  have hno_x : x ∉ R := by
+    intro h
+    exact (𝒻.mp hn).2.2 x (by simp [L]) x h rfl
+  have hno_y : y ∉ L := by
+    intro h
+    exact (𝒻.mp hn).2.2 y h y (by simp [R]) rfl
+  have hl := augmented_chain_excluding (x := x) (y := y) hc.left_of_append (Or.inr hno_y)
+  have hr := augmented_chain_excluding (x := x) (y := y) hc.right_of_append (Or.inl hno_x)
+  have hx : L.getLast? = some x := by simp [L]
+  have hy : R.head? = some y := by simp [R]
+  have hLe : L ≠ [] := by simp [L]
+  have hRe : R ≠ [] := by simp [R]
+  let s := L.head hLe
+  let t := R.getLast hRe
+  have hs : L.head? = some s := 𝓌 hLe
+  have ht : R.getLast? = some t := 𝓓 hRe
+  have hst : l.head? = some s := by simp [l,hs]
+  have htt : l.getLast? = some t := by simp [l,ht]
+  by_cases hxt : G.Adj x t
+  · apply trace_of_permuted_chain hn hall ((𝔎 R).append_left L) _ x
+    apply append_chain hl (reverse_chain hr) hx _ hxt
+    rwa [𝓨]
+  by_cases hys : G.Adj y s
+  · apply trace_of_permuted_chain hn hall ((𝔎 L).append_right R) _ x
+    apply append_chain (reverse_chain hl) hr _ hy hys.symm
+    rwa [𝓉]
+  have hlen : l.length = 𝒜 V := by
+    rw [← 𝒣 hn]
+    have he : l.toFinset = univ := by ext z; simp [hall]
+    simp [he]
+  let I := Fin (l.length - 1)
+  let u (i : I) : V := l[i.val]'(by have := i.isLt; omega)
+  let v (i : I) : V := l[i.val+1]'(by have := i.isLt; omega)
+  let S : Finset I := univ.filter fun i => G.Adj x (u i)
+  let T : Finset I := univ.filter fun i => G.Adj y (v i)
+  have hS : G.degree x ≤ S.card := by
+    have hsub : G.neighborFinset x ⊆ S.image u := by
+      intro z hz
+      have hzx := (mem_neighborFinset G x z).mp hz
+      obtain ⟨j, hj, rfl⟩ := 𝕑 (hall z)
+      have hjlt : j < l.length - 1 := by
+        by_contra! hh
+        have hj' : j + 1 = l.length := by omega
+        have hz : l[j] = t := by
+          have hlne : l ≠ [] := 𝔟 (hall x)
+          have hget : l.getLast hlne = t := ă htt
+          rw [ą] at hget
+          have he : j = l.length - 1 := by omega
+          exact he ▸ hget
+        exact hxt (hz ▸ hzx)
+      refine mem_image.mpr ⟨⟨j,hjlt⟩, mem_filter.mpr ⟨mem_univ _, ?_⟩, rfl⟩
+      exact hzx
+    exact (card_le_card hsub).trans card_image_le
+  have hT : G.degree y ≤ T.card := by
+    have hsub : G.neighborFinset y ⊆ T.image v := by
+      intro z hz
+      have hzy := (mem_neighborFinset G y z).mp hz
+      obtain ⟨j, hj, rfl⟩ := 𝕑 (hall z)
+      have hj0 : 0 < j := by
+        by_contra! hh
+        have he : j = 0 := by omega
+        have hlne : l ≠ [] := 𝔟 (hall x)
+        have hget : l.head hlne = s := 𝖟 hst
+        rw [ā] at hget
+        subst j
+        exact hys (hget ▸ hzy)
+      have hjlt : j - 1 < l.length - 1 := by omega
+      let i : I := ⟨j - 1, hjlt⟩
+      have hi : v i = l[j] := by
+        change l[j - 1 + 1]'(by omega) = l[j]
+        congr 1
+        omega
+      exact mem_image.mpr ⟨i, mem_filter.mpr ⟨mem_univ _, hi.symm ▸ hzy⟩, hi⟩
+    exact (card_le_card hsub).trans card_image_le
+  have hpidx : P.length < l.length - 1 := by rw [hLRe]; simp
+  let i₀ : I := ⟨P.length, hpidx⟩
+  have hu₀ : u i₀ = x := by
+    change (L ++ R)[P.length]'(by simp [L, R]) = x
+    rw [𝔓 (by simp [L]), 𝓰 le_rfl]
+    simp
+  have hv₀ : v i₀ = y := by
+    change (L ++ R)[P.length + 1]'(by simp [L, R]) = y
+    rw [𝓰 (by simp [L])]
+    simp [L, R]
+  have hout : i₀ ∉ S ∪ T := by
+    simp [S,T,hu₀,hv₀]
+  have hcap : (S ∪ T).card < l.length - 1 := by
+    have hne : S ∪ T ≠ (univ : Finset I) := fun h => hout (h ▸ mem_univ _)
+    have hh := card_lt_card (ssubset_univ_iff.mpr hne)
+    simpa [I] using hh
+  obtain ⟨i, hiS, hiT⟩ : ∃ i, i ∈ S ∧ i ∈ T := by
+    by_contra! h
+    have hdis : Disjoint S T := disjoint_left.mpr h
+    have hcard := card_union_of_disjoint hdis
+    omega
+  have hxu : G.Adj x (u i) := (mem_filter.mp hiS).2
+  have hyv : G.Adj y (v i) := (mem_filter.mp hiT).2
+  have hin : i.val ≠ P.length := by
+    intro h
+    have hi0 : i = i₀ := Fin.ext h
+    exact hout (mem_union_left _ (hi0 ▸ hiS))
+  have hit := i.isLt
+  have hLv : L.length = P.length + 1 := by simp [L]
+  rcases lt_or_gt_of_ne hin with hbefore | hafter
+  · have hixy : i.val + 1 < L.length := by omega
+    obtain ⟨A,B,hAB⟩ := split_at_pair L i.val hixy
+    have hu : u i = L[i.val]'(by omega) := 𝔓 (by omega)
+    have hv : v i = L[i.val+1] := 𝔓 hixy
+    rw [← hu, ← hv] at hAB
+    obtain ⟨W, hw, hWc⟩ := repair_left hl hr hx hy hxu hyv hAB
+    exact trace_of_permuted_chain hn hall hw hWc x
+  · let j := i.val - L.length
+    have hlen' : l.length = L.length + R.length := 𝒶
+    have hj : j + 1 < R.length := by dsimp [j]; omega
+    obtain ⟨A,B,hAB⟩ := split_at_pair R j hj
+    have hu : u i = R[j]'(by omega) := 𝓰 (by omega)
+    have hv : v i = R[j+1] := by
+      unfold v
+      change (L ++ R)[i.val+1] = R[j+1]
+      rw [𝓰 (by omega)]
+      congr 1
+      dsimp [j]
+      omega
+    rw [← hu, ← hv] at hAB
+    obtain ⟨W, hw, hWc⟩ := repair_right hl hr hx hy hxu hyv hAB
+    exact trace_of_permuted_chain hn hall hw hWc x
+theorem traceable_of_sup_edge {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
+    (_hne : x ≠ y) (_hxy : ¬ G.Adj x y)
+    (hd : 𝒜 V ≤ G.degree x + G.degree y + 1)
+    (hpath : ∃ a b : V, ∃ p : (G ⊔ edge x y).Walk a b, p.IsHamiltonian) :
+    ∃ a b : V, ∃ p : G.Walk a b, p.IsHamiltonian := by
+  obtain ⟨a,b,p,hp⟩ := hpath
+  let l := p.support
+  have hn := hp.isPath.support_nodup
+  have hall := hp.mem_support
+  have hc := p.isChain_adj_support
+  by_cases hG : l.IsChain G.Adj
+  · exact trace_of_list l hn hG hall p.support_ne_nil
+  obtain ⟨i, hi, hbad⟩ := Č hG
+  obtain ⟨P,Q,he⟩ := split_at_pair l i hi
+  have hu : (G ⊔ edge x y).Adj l[i] l[i+1] :=
+    𝓇.mp hc he
+  rcases hu with h | h
+  · exact (hbad h).elim
+  have hh := (edge_adj x y _ _).mp h
+  rcases hh.1 with ⟨hx,hy⟩ | ⟨hx,hy⟩
+  · rw [hx,hy] at he
+    exact split_closure hd P Q (he ▸ hn) (he ▸ hc) (he ▸ hall)
+  · rw [hx,hy] at he
+    have hc' : l.IsChain (G ⊔ edge y x).Adj := by simpa only [edge_comm y x] using hc
+    exact split_closure (by omega) P Q (he ▸ hn) (he ▸ hc') (he ▸ hall)
+end Graph189
+end
+end
+
+section
+open SimpleGraph
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
+theorem gap_length_of_detour (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    (A J B : List V) (split : p.support = A ++ J ++ B)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒩 q.support p.support)
+    (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
+    q.support.length ≤ J.length := by
+  classical
+  let L := (A ++ q.support) ++ B
+  have pnd := hp.support_nodup
+  have pc := p.isChain_adj_support
+  rw [split] at pnd pc disjoint
+  have ca := pc.left_of_append.left_of_append
+  have cb := pc.right_of_append
+  have qsHead : q.support.head? = some a := by
+    rw [𝓌 q.support_ne_nil, q.head_support]
+  have qsLast : q.support.getLast? = some b := by
+    rw [𝓓 q.support_ne_nil, q.getLast_support]
+  have first : (A++q.support).IsChain G.Adj := by
+    apply ca.append q.isChain_adj_support
+    intro z hz w hw
+    rw [qsHead] at hw
+    have same : a=w := by simpa using hw
+    exact same ▸ left z hz
+  have chain : L.IsChain G.Adj := by
+    apply first.append cb
+    intro z hz w hw
+    have last : (A++q.support).getLast? = some b := by
+      simp [𝓋,qsLast]
+    rw [last] at hz
+    have same : b=z := by simpa using hz
+    exact same ▸ right w hw
+  have nd : L.Nodup := by
+    refine 𝓆 ?_ pnd.of_append_right ?_
+    · apply 𝓆 pnd.of_append_left.of_append_left hq.support_nodup
+      rw [𝒠]
+      intro z hzA hzQ
+      exact 𝒠.mp disjoint hzQ (by simp [hzA])
+    · rw [𝒠]
+      intro z hz hzB
+      rcases 𝒭.mp hz with hzA | hzQ
+      · exact 𝒠.mp pnd.disjoint (by simp [hzA]) hzB
+      · exact 𝒠.mp disjoint hzQ (by simp [hzB])
+  have hn : L≠[] := by simp [L,q.support_ne_nil]
+  let r := Walk.ofSupport L hn chain
+  have rs : r.support = L := Walk.support_ofSupport hn chain
+  have rlen := longest r (Walk.IsPath.mk' (by rwa [rs]))
+  have lhs := r.length_support
+  have rhs := p.length_support
+  rw [rs] at lhs
+  rw [split] at rhs
+  simp only [L,𝒶] at lhs rhs
+  omega
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
+theorem prefix_of_detour (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    (i : Fin p.support.length) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (contact : G.Adj b p.support[i.val]) : q.support.length ≤ i.val := by
+  let L := p.support
+  have head : (L.drop i.val).head? = some L[i.val] := by
+    simp [𝒺]
+  have gap := gap_length_of_detour p hp longest [] (L.take i.val) (L.drop i.val)
+    (by simp [L]) q hq disjoint (by simp) (by
+      intro z hz
+      rw [head] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact)
+  have small := 𝒷 i.val L
+  omega
+theorem suffix_of_detour (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    (i : Fin p.support.length) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (contact : G.Adj p.support[i.val] a) : i.val + 1 + q.support.length ≤ p.support.length := by
+  let L := p.support
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have gap := gap_length_of_detour p hp longest (L.take (i.val+1)) (L.drop (i.val+1)) []
+    (by simp [L]) q hq disjoint (by
+      intro z hz
+      rw [last] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact) (by simp)
+  simp only [L,𝓛] at gap
+  have hi := i.isLt
+  omega
+theorem interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    (i j : Fin p.support.length) (hij : i < j) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (left : G.Adj p.support[i.val] a) (right : G.Adj b p.support[j.val]) :
+    i.val+1+q.support.length ≤ j.val := by
+  let L := p.support
+  let gap := j.val-(i.val+1)
+  have ij : i.val+1+gap=j.val := by
+    change i.val < j.val at hij
+    dsimp [gap]
+    omega
+  have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
+    rw [←𝓫,ij,𝒵]
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have head : (L.drop j.val).head? = some L[j.val] := by
+    simp [𝒺]
+  have bound := gap_length_of_detour p hp longest _ _ _ split q hq disjoint (by
+    intro z hz
+    rw [last] at hz
+    have eq : L[i.val] = z := by simpa using hz
+    exact eq ▸ left) (by
+    intro z hz
+    rw [head] at hz
+    have eq : L[j.val] = z := by simpa using hz
+    exact eq ▸ right)
+  have small := 𝒷 gap (L.drop (i.val+1))
+  omega
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+theorem omitted_contact_internal (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a : V} (outside : a∉p.support) (i : Fin p.support.length) (contact : G.Adj p.support[i.val] a) :
+    0 < i.val ∧ i.val + 1 < p.support.length := by
+  let q : G.Walk a a := Walk.nil
+  have hq : q.IsPath := by simp [q]
+  have hd : 𝒩 q.support p.support := by simpa [q,𝒠] using outside
+  have h₁ := prefix_of_detour p hp longest i q hq hd contact.symm
+  have h₂ := suffix_of_detour p hp longest i q hq hd contact
+  simp only [q,Walk.support_nil,𝓈] at h₁ h₂
+  omega
+theorem omitted_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a : V} (outside : a∉p.support) (i j : Fin p.support.length) (ordered : i < j)
+    (first : G.Adj p.support[i.val] a) (second : G.Adj p.support[j.val] a) :
+    i.val+2 ≤ j.val := by
+  let q : G.Walk a a := Walk.nil
+  have hq : q.IsPath := by simp [q]
+  have hd : 𝒩 q.support p.support := by simpa [q,𝒠] using outside
+  exact interval_of_detour p hp longest i j ordered q hq hd first second.symm
+theorem adjacent_omitted_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    (i j : Fin p.support.length) (ordered : i < j)
+    (first : G.Adj p.support[i.val] a) (second : G.Adj p.support[j.val] b) :
+    i.val+3 ≤ j.val := by
+  let q : G.Walk a b := Walk.cons ab Walk.nil
+  have hq : q.IsPath := Walk.IsPath.mk' (by simp [q,ab.ne])
+  have hd : 𝒩 q.support p.support := by
+    rw [𝒠]
+    intro z hz h
+    rcases (show z=a ∨ z=b by simpa [q] using hz) with rfl | rfl
+    · exact ha h
+    · exact hb h
+  exact interval_of_detour p hp longest i j ordered q hq hd first second.symm
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+def crossIndices (A B : Finset ℕ) : Finset ℕ :=
+  (A.image (fun i => i-1) ∪ (A∩B).image (fun i => i+1)) ∪ (B \ A)
+private theorem card_crossIndices (A B : Finset ℕ) (positive : ∀ i∈A, 0 < i)
+    (separated : ∀ i∈A, ∀ j∈B, i=j ∨ i+3 ≤ j ∨ j+3 ≤ i) :
+    (crossIndices A B).card = A.card+B.card := by
+  have dis₁ : Disjoint (A.image (fun i => i-1)) ((A∩B).image (fun i => i+1)) := by
+    rw [𝒞]
+    intro t ht hw
+    obtain ⟨i,hi,ei⟩ := 𝒡.mp ht
+    obtain ⟨j,hj,ej⟩ := 𝒡.mp hw
+    have := positive i hi
+    rcases separated i hi j (𝒨.mp hj).2 with h | h | h <;> omega
+  have dis₂ : Disjoint (A.image (fun i => i-1) ∪ (A∩B).image (fun i => i+1)) (B \ A) := by
+    rw [𝒞]
+    intro t ht hw
+    have hb := (𝒢.mp hw).1
+    rcases 𝒸.mp ht with h | h
+    · obtain ⟨i,hi,eq⟩ := 𝒡.mp h
+      have := positive i hi
+      rcases separated i hi t hb with h | h | h <;> omega
+    · obtain ⟨i,hi,eq⟩ := 𝒡.mp h
+      rcases separated i (𝒨.mp hi).1 t hb with h | h | h <;> omega
+  have inj : 𝓎 (fun i : ℕ => i-1) (A : Set ℕ) := by
+    intro i hi j hj heq
+    change i-1=j-1 at heq
+    have := positive i hi
+    have := positive j hj
+    omega
+  have cover : (B \ A) ∪ (A∩B) = B := by ext t; simp; tauto
+  have dis : Disjoint (B \ A) (A∩B) := 𝒞.mpr
+    (fun _ h₁ h₂ => (𝒢.mp h₁).2 (𝒨.mp h₂).1)
+  have hc := 𝒬 dis
+  rw [cover] at hc
+  rw [crossIndices,𝒬 dis₂,𝒬 dis₁, 𝒾 inj,𝒿 _
+      (show 𝒯 (fun i : ℕ => i+1) by intro i j h; change i+1=j+1 at h; omega)]
+  omega
+noncomputable def contactPositions (p : G.Walk x y) (a : V) : Finset ℕ := by
+  classical
+  exact (𝒥 p.support.length).filter (fun i => G.Adj (p.getVert i) a)
+theorem mem_contactPositions (p : G.Walk x y) (a : V) (i : ℕ) :
+    i∈contactPositions p a ↔ i < p.support.length ∧ G.Adj (p.getVert i) a := by
+  classical
+  simp [contactPositions]
+theorem get_at (p : G.Walk x y) {i : ℕ} (hi : i < p.support.length) :
+    p.support[i] = p.getVert i := (p.getVert_eq_support_getElem (by
+      have := p.length_support
+      omega)).symm
+theorem two_step_metric {a b z : V} (different : a≠b) (missing : ¬G.Adj a b)
+    (az : G.Adj a z) (bz : G.Adj b z) : G.dist a b = 2 := by
+  have h := SimpleGraph.edist_eq_two_iff.mpr ⟨different,missing,⟨z,az,bz⟩⟩
+  simp [SimpleGraph.dist,h]
+theorem cross_position_witnesses [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b) :
+    let A := contactPositions p a
+    let B := contactPositions p b
+    (crossIndices A B).card=A.card+B.card ∧
+    (∀ i∈crossIndices A B, i < p.support.length ∧ G.dist a (p.getVert i)=2) := by
+  classical
+  let A := contactPositions p a
+  let B := contactPositions p b
+  have inside (i : ℕ) (h : i∈A) : 0 < i ∧ i+1 < p.support.length := by
+    obtain ⟨hi,hc⟩ := (mem_contactPositions p a i).mp h
+    exact omitted_contact_internal p hp longest ha ⟨i,hi⟩ (by simpa [get_at] using hc)
+  have own (i j : ℕ) (hi : i∈A) (hj : j∈A) (lt : i < j) : i+2 ≤ j := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨rj,cj⟩ := (mem_contactPositions p a j).mp hj
+    exact omitted_contact_spacing p hp longest ha ⟨i,ri⟩ ⟨j,rj⟩ lt
+      (by simpa [get_at] using ci) (by simpa [get_at] using cj)
+  have separate (i : ℕ) (hi : i∈A) (j : ℕ) (hj : j∈B) : i=j ∨ i+3 ≤ j ∨ j+3 ≤ i := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨rj,cj⟩ := (mem_contactPositions p b j).mp hj
+    rcases lt_trichotomy i j with lt | same | gt
+    · exact Or.inr (Or.inl (adjacent_omitted_contact_spacing p hp longest ha hb ab
+        ⟨i,ri⟩ ⟨j,rj⟩ lt (by simpa [get_at] using ci) (by simpa [get_at] using cj)))
+    · exact Or.inl same
+    · exact Or.inr (Or.inr (adjacent_omitted_contact_spacing p hp longest hb ha ab.symm
+        ⟨j,rj⟩ ⟨i,ri⟩ gt (by simpa [get_at] using cj) (by simpa [get_at] using ci)))
+  have shell (i : ℕ) (hi : i∈crossIndices A B) : i < p.support.length ∧ G.dist a (p.getVert i)=2 := by
+    have different (j : ℕ) : a≠p.getVert j := fun eq => ha (eq ▸ p.getVert_mem_support j)
+    have ls := p.length_support
+    have via (i j : ℕ) (hpi : i < p.support.length) (hj : j∈A) (no : i∉A)
+        (ij : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i)=2 := by
+      have hc := ((mem_contactPositions p a j).mp hj).2
+      exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hpi,h.symm⟩)) hc.symm ij
+    rcases 𝒸.mp hi with h | h
+    · rcases 𝒸.mp h with h | h
+      · obtain ⟨j,hj,rfl⟩ := 𝒡.mp h
+        obtain ⟨pos,back⟩ := inside j hj
+        have inrange : j-1 < p.support.length := by omega
+        refine ⟨inrange,via (j-1) j inrange hj (fun hi => ?_) ?_⟩
+        · have aux := own (j-1) j hi hj (by omega)
+          omega
+        · have edge := p.adj_getVert_succ (i := j-1) (by omega)
+          rwa [show j-1+1=j by omega] at edge
+      · obtain ⟨j,hj,rfl⟩ := 𝒡.mp h
+        have jA := (𝒨.mp hj).1
+        obtain ⟨_,back⟩ := inside j jA
+        refine ⟨back,via (j+1) j back jA (fun hi => ?_) ?_⟩
+        · have aux := own j (j+1) jA hi (by omega)
+          omega
+        · exact (p.adj_getVert_succ (i := j) (by omega)).symm
+    · obtain ⟨hB,hA⟩ := 𝒢.mp h
+      obtain ⟨ri,ci⟩ := (mem_contactPositions p b i).mp hB
+      exact ⟨ri,two_step_metric (different _) (fun h => hA ((mem_contactPositions p a i).mpr ⟨ri,h.symm⟩)) ab ci⟩
+  exact ⟨card_crossIndices A B (fun i h => (inside i h).1) separate,shell⟩
+theorem cross_positions_le_path_shell [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b) :
+    (contactPositions p a).card + (contactPositions p b).card ≤
+      (p.support.toFinset.filter (fun z => G.dist a z=2)).card := by
+  classical
+  let A := contactPositions p a
+  let B := contactPositions p b
+  obtain ⟨count,shell⟩ := cross_position_witnesses p hp longest ha hb ab
+  change (crossIndices A B).card=A.card+B.card at count
+  have inj : 𝓎 p.getVert ((crossIndices A B : Finset ℕ) : Set ℕ) := by
+    intro i hi j hj same
+    exact hp.getVert_injOn (by change i ≤ p.length; have := (shell i hi).1; have := p.length_support; omega)
+      (by change j ≤ p.length; have := (shell j hj).1; have := p.length_support; omega) same
+  have incl : (crossIndices A B).image p.getVert ⊆ p.support.toFinset.filter (fun z => G.dist a z=2) := by
+    intro z hz
+    obtain ⟨i,hi,rfl⟩ := 𝒡.mp hz
+    exact 𝒤.mpr ⟨𝒝.mpr (p.getVert_mem_support i),(shell i hi).2⟩
+  have bound := 𝒧 incl
+  rw [𝒾 inj,count] at bound
+  exact bound
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
+theorem contact_card_neighbors (p : G.Walk x y) (hp : p.IsPath) (a : V) :
+    (contactPositions p a).card = (G.neighborFinset a ∩ p.support.toFinset).card := by
+  classical
+  have inj : 𝓎 p.getVert ((contactPositions p a : Finset ℕ) : Set ℕ) := by
+    intro i hi j hj h
+    have il := ((mem_contactPositions p a i).mp hi).1
+    have jl := ((mem_contactPositions p a j).mp hj).1
+    have ls := p.length_support
+    exact hp.getVert_injOn (by change i ≤ p.length; omega) (by change j ≤ p.length; omega) h
+  have eq : (contactPositions p a).image p.getVert = G.neighborFinset a ∩ p.support.toFinset := by
+    ext z
+    constructor
+    · intro hz
+      obtain ⟨i,hi,rfl⟩ := 𝒡.mp hz
+      have nb := ((mem_contactPositions p a i).mp hi).2.symm
+      exact 𝒨.mpr ⟨(G.mem_neighborFinset a _).mpr nb,𝒝.mpr (p.getVert_mem_support i)⟩
+    · intro hz
+      obtain ⟨hadj,hm⟩ := 𝒨.mp hz
+      have hza := ((G.mem_neighborFinset a z).mp hadj).symm
+      obtain ⟨i,hi,he⟩ := 𝓂.mp (𝒝.mp hm)
+      have eql : p.getVert i=z := (get_at p hi).symm.trans he
+      exact 𝒡.mpr ⟨i,(mem_contactPositions p a i).mpr ⟨hi,eql ▸ hza⟩,eql⟩
+  rw [←eq,𝒾 inj]
+theorem exterior_contact_degree (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k) :
+    (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
+      k+1+((G.neighborFinset b \ p.support.toFinset) ∩ G.neighborFinset a).card := by
+  classical
+  let P := p.support.toFinset
+  let A := G.neighborFinset a
+  let B := G.neighborFinset b
+  let D := B \ P
+  let C := D ∩ A
+  let X := (D.erase a) \ A
+  let Q := P.filter (fun z => G.dist a z=2)
+  have acol := cross_positions_le_path_shell p hp longest ha hb ab
+  rw [contact_card_neighbors p hp a,contact_card_neighbors p hp b] at acol
+  change (A∩P).card+(B∩P).card ≤ Q.card at acol
+  have ain : a∈D := 𝒢.mpr ⟨(G.mem_neighborFinset _ _).mpr ab.symm,
+    fun h => ha (𝒝.mp h)⟩
+  have inter : (D.erase a) ∩ A = C := by
+    ext z
+    simp only [C,𝒨,𝓅]
+    constructor
+    · rintro ⟨⟨_,hd⟩,hA⟩
+      exact ⟨hd,hA⟩
+    · rintro ⟨hd,hA⟩
+      exact ⟨⟨fun eq => G.irrefl (eq ▸ (G.mem_neighborFinset a z).mp hA),hd⟩,hA⟩
+  have part₁ := 𝒪 B P
+  have part₂ := 𝔊 ain
+  have part₃ := 𝒪 (D.erase a) A
+  rw [inter] at part₃
+  change X.card+C.card=(D.erase a).card at part₃
+  have shell (z : V) (hz : z∈X) : G.dist a z=2 := by
+    obtain ⟨hD,hA⟩ := 𝒢.mp hz
+    obtain ⟨ne,hd⟩ := 𝓅.mp hD
+    have hzB := (𝒢.mp hd).1
+    exact two_step_metric ne.symm (fun hadj => hA ((G.mem_neighborFinset a z).mpr hadj)) ab
+      ((G.mem_neighborFinset b z).mp hzB).symm
+  have dis : Disjoint Q X := 𝒞.mpr (by
+    intro z hQ hX
+    have dm := (𝓅.mp (𝒢.mp hX).1).2
+    exact (𝒢.mp dm).2 (𝒤.mp hQ).1)
+  have incl : Q ∪ X ⊆ 𝒰.filter (fun z => G.dist a z=2) := by
+    intro z hz
+    refine 𝒤.mpr ⟨𝓊 _,?_⟩
+    rcases 𝒸.mp hz with h | h
+    · exact (𝒤.mp h).2
+    · exact shell z h
+  have total := (𝒧 incl).trans quota
+  rw [𝒬 dis] at total
+  change D.card+(B∩P).card=B.card at part₁
+  change (A∩P).card+B.card ≤ k+1+C.card
+  omega
+theorem cross_contact_degree (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k) :
+    (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
+      k+(G.neighborFinset a \ p.support.toFinset).card := by
+  classical
+  let P := p.support.toFinset
+  let A := G.neighborFinset a
+  let B := G.neighborFinset b
+  let C := (B \ P) ∩ A
+  have bound := exterior_contact_degree p hp longest ha hb ab quota
+  change (A∩P).card+G.degree b ≤ k+1+C.card at bound
+  have absent : b∉C := by
+    intro h
+    have nb := (𝒢.mp (𝒨.mp h).1).1
+    exact G.irrefl ((G.mem_neighborFinset _ _).mp nb)
+  have share : insert b C ⊆ A \ P := by
+    intro z hz
+    rcases 𝓶.mp hz with rfl | h
+    · exact 𝒢.mpr ⟨(G.mem_neighborFinset _ _).mpr ab,
+        fun h => hb (𝒝.mp h)⟩
+    · obtain ⟨hD,hA⟩ := 𝒨.mp h
+      exact 𝒢.mpr ⟨hA,(𝒢.mp hD).2⟩
+  have count := 𝒧 share
+  rw [𝓔 absent] at count
+  change (A∩P).card+G.degree b ≤ k+(A \ P).card
+  omega
+theorem half_degree_outside_longest (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k)
+    (high : k ≤ G.degree b) :
+    G.degree a ≤ 2*(G.neighborFinset a \ p.support.toFinset).card := by
+  have cross := cross_contact_degree p hp longest ha hb ab quota
+  have parts := 𝒪 (G.neighborFinset a) p.support.toFinset
+  change (G.neighborFinset a).card ≤ 2*(G.neighborFinset a \ p.support.toFinset).card
+  omega
+end Graph189ExteriorGap
+end
+
+section
+namespace Graph189ExteriorGap
+open SimpleGraph Finset
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {x y : V}
+theorem single_positions_lt_path_shell (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a : V} (ha : a ∉ p.support) (touch : (contactPositions p a).Nonempty) :
+    (contactPositions p a).card + 1 ≤
+      (p.support.toFinset.filter (fun v => G.dist a v = 2)).card := by
+  classical
+  let A := contactPositions p a
+  let m := A.max' touch
+  have hm : m ∈ A := 𝔪 _ _
+  have internal (i : ℕ) (hi : i ∈ A) : 0 < i ∧ i+1 < p.support.length := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    exact omitted_contact_internal p hp longest ha ⟨i,ri⟩ (by simpa [get_at] using ci)
+  have spaced (i j : ℕ) (hi : i ∈ A) (hj : j ∈ A) (lt : i < j) : i+2 ≤ j := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨rj,cj⟩ := (mem_contactPositions p a j).mp hj
+    exact omitted_contact_spacing p hp longest ha ⟨i,ri⟩ ⟨j,rj⟩ lt
+      (by simpa [get_at] using ci) (by simpa [get_at] using cj)
+  let B := A.image (fun i => i-1)
+  let W := insert (m+1) B
+  have different (i : ℕ) : a ≠ p.getVert i := fun eq => ha (eq ▸ p.getVert_mem_support i)
+  have ls := p.length_support
+  have via (i j : ℕ) (hi : i < p.support.length) (hj : j ∈ A) (no : i ∉ A)
+      (edge : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i) = 2 := by
+    have c := ((mem_contactPositions p a j).mp hj).2
+    exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hi,h.symm⟩)) c.symm edge
+  have valid (i : ℕ) (hi : i ∈ W) : i < p.support.length ∧ G.dist a (p.getVert i) = 2 := by
+    rcases mem_insert.mp hi with rfl|h
+    · have ht := (internal m hm).2
+      refine ⟨ht,via _ m ht hm (fun mem => ?_) ((p.adj_getVert_succ (i:=m) (by omega)).symm)⟩
+      have := spaced m (m+1) hm mem (by omega)
+      omega
+    · obtain ⟨j,hj,rfl⟩ := mem_image.mp h
+      obtain ⟨positive,back⟩ := internal j hj
+      have lim : j-1 < p.support.length := by omega
+      refine ⟨lim,via _ j lim hj (fun mem => ?_) ?_⟩
+      · have := spaced (j-1) j mem hj (by omega)
+        omega
+      · have edge := p.adj_getVert_succ (i:=j-1) (by omega)
+        rwa [show j-1+1=j by omega] at edge
+  have maxoutside : m+1 ∉ B := by
+    intro h
+    obtain ⟨i,hi,eq⟩ := mem_image.mp h
+    have lim : i ≤ m := 𝔭 _ _ hi
+    omega
+  have predinj : 𝓎 (fun i : ℕ => i-1) (A : Set ℕ) := by
+    intro i hi j hj eq
+    have := (internal i hi).1
+    have := (internal j hj).1
+    change i-1=j-1 at eq
+    omega
+  have nodeinj : 𝓎 p.getVert (W : Set ℕ) := by
+    intro i hi j hj eq
+    exact hp.getVert_injOn (by change i ≤ p.length; have := (valid i hi).1; omega)
+      (by change j ≤ p.length; have := (valid j hj).1; omega) eq
+  have sub : W.image p.getVert ⊆ p.support.toFinset.filter (fun v => G.dist a v = 2) := by
+    intro v hv
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
+    exact mem_filter.mpr ⟨𝒝.mpr (p.getVert_mem_support _),(valid i hi).2⟩
+  have count := card_le_card sub
+  rw [card_image_of_injOn nodeinj,show W = insert (m+1) B from rfl,card_insert_of_notMem maxoutside,
+    show B = A.image (fun i => i-1) from rfl,card_image_of_injOn predinj] at count
+  exact count
+end Graph189ExteriorGap
+end
+
+section
+namespace Graph189RootedPath
+open SimpleGraph
+variable {V : Type*} {G : SimpleGraph V} {z u : V}
+theorem exists_rooted_longest [Fintype V] (G : SimpleGraph V) (z : V) :
+    ∃ (v : V) (P : G.Walk z v), P.IsPath ∧
+      ∀ {b} (Q : G.Walk z b), Q.IsPath → Q.length ≤ P.length := by
+  classical
+  let Good (m : ℕ) := ∃ (v : V) (P : G.Walk z v), P.IsPath ∧ P.length = m
+  have base : Good 0 := ⟨z,.nil,by simp,rfl⟩
+  obtain ⟨v,P,hp,hlen⟩ := 𝓐 (𝓦 (𝒜 V)) base
+  refine ⟨v,P,hp,?_⟩
+  intro b Q hQ
+  rw [hlen]
+  have card := hQ.support_nodup.length_le_card
+  have size := Q.length_support
+  exact 𝓘 (by omega) (show Good Q.length from ⟨b,Q,hQ,rfl⟩)
+end Graph189RootedPath
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open SimpleGraph Finset
+theorem cycle_of_degree {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] (z : V) {d : ℕ} (two : 2 ≤ d) (degree : ∀ v, d ≤ G.degree v) :
+    ∃ y, ∃ Q : G.Walk y y, Q.IsCycle ∧ d+1 ≤ Q.length := by
+  obtain ⟨x,P,hp,maximal⟩ := Graph189RootedPath.exists_rooted_longest G z
+  let R := P.reverse
+  have all (v : V) (adj : G.Adj x v) : v ∈ R.support := by
+    by_contra outside
+    have absent : v ∉ P.support := by simpa [R] using outside
+    have extended := maximal (P.concat adj) (hp.concat absent adj)
+    simp at extended
+  let U := (R.support.take d).toFinset
+  have first : x ∈ U := by
+    apply 𝒝.mpr
+    apply (𝓭 R.start_mem_support).mpr
+    have idx := R.length_takeUntil R.start_mem_support
+    simp at idx
+    omega
+  have small : (U.erase x).card < d := by
+    have one := card_erase_add_one first
+    have le := 𝕀 (R.support.take d)
+    have len := 𝒷 d R.support
+    change U.card ≤ _ at le
+    omega
+  have outside : ∃ v ∈ G.neighborFinset x, v ∉ U := by
+    by_contra! h
+    have sub : G.neighborFinset x ⊆ U.erase x :=
+      fun v hv => mem_erase.mpr ⟨((G.mem_neighborFinset x v).mp hv).ne.symm,h v hv⟩
+    have bound := card_le_card sub
+    rw [G.card_neighborFinset_eq_degree] at bound
+    have := degree x
+    omega
+  obtain ⟨y,adj,far⟩ := outside
+  have edge := (G.mem_neighborFinset x y).mp adj
+  have hy := all y edge
+  let T := R.takeUntil y hy
+  have farIndex : d ≤ R.support.idxOf y := by
+    by_contra! h
+    exact far (𝒝.mpr ((𝓭 hy).mpr h))
+  have long : d ≤ T.length := by rwa [R.length_takeUntil hy]
+  refine ⟨y,T.cons edge.symm,?_,by simp only [Walk.length_cons]; omega⟩
+  apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
+  refine ⟨?_,by simp only [Walk.length_cons]; omega⟩
+  rw [Walk.tail_cons]
+  exact (Walk.isPath_copy _ _ _).mpr (hp.reverse.takeUntil hy)
+theorem original_dist_two {V : Type*} {G : SimpleGraph V} {S : Set V}
+    {x y : S} (two : (G.induce S).dist x y = 2) : G.dist x.val y.val = 2 := by
+  have hr : (G.induce S).Reachable x y := Reachable.of_dist_ne_zero (by omega)
+  obtain ⟨P,len⟩ := hr.exists_walk_length_eq_dist
+  let f := (Embedding.induce (G:=G) S).toHom
+  let W := P.map f
+  have le := G.dist_le W
+  rw [Walk.length_map,len,two] at le
+  have ne : x.val ≠ y.val := by
+    intro eq
+    rw [Subtype.ext eq,SimpleGraph.dist_self] at two
+    omega
+  have na : ¬G.Adj x.val y.val := by
+    intro h
+    have ha : (G.induce S).Adj x y := h
+    rw [dist_eq_one_iff_adj.mpr ha] at two
+    omega
+  have gt := W.reachable.one_lt_dist_of_ne_of_not_adj ne na
+  change 1 < G.dist x.val y.val at gt
+  exact Nat.le_antisymm le (by omega)
+noncomputable def exactTwo {V : Type*} [Fintype V] (G : SimpleGraph V) (x : V) : Finset V := by
+  classical
+  exact univ.filter (fun v => G.dist x v = 2)
+theorem induced_second_layer {V : Type*} [Fintype V] {G : SimpleGraph V} (S : Set V)
+    [Fintype S] (x : S) {k : ℕ} (cap : G.distEven x.val ≤ k+1) :
+    (exactTwo (G.induce S) x).card ≤ k := by
+  classical
+  let f : S ↪ V := ⟨Subtype.val,Subtype.val_injective⟩
+  let T := (exactTwo (G.induce S) x).map f
+  have two : ∀ v ∈ T, G.dist x.val v = 2 := by
+    intro v hv
+    obtain ⟨u,hu,rfl⟩ := mem_map.mp hv
+    exact original_dist_two (𝒤.mp hu).2
+  have missing : x.val ∉ T := by
+    intro hx
+    have h := two _ hx
+    simp at h
+  have sub : insert x.val T ⊆ univ.filter (fun y => Even (G.dist x.val y)) := by
+    intro v hv
+    apply mem_filter.mpr
+    refine ⟨mem_univ _,?_⟩
+    rcases mem_insert.mp hv with rfl|h
+    · simp
+    · rw [two v h]
+      decide
+  have cmp := card_le_card sub
+  rw [card_insert_of_notMem missing] at cmp
+  have ct : T.card = (exactTwo (G.induce S) x).card := card_map _
+  change T.card + 1 ≤ G.distEven x.val at cmp
+  omega
+end Graph189ExteriorDegreeCycle
+end
+
+-- Completing a vertex turns a path in its deletion into a cycle.
+section
+namespace Graph189UniversalCycle
+open SimpleGraph
+variable {V : Type*} {G K : SimpleGraph V}
+def completeAt (G : SimpleGraph V) (z : V) : SimpleGraph V where
+  Adj a b := G.Adj a b ∨ (a = z ∨ b = z) ∧ a ≠ b
+  symm := by
+    constructor
+    rintro a b (h|⟨hz,hn⟩)
+    · exact Or.inl h.symm
+    · exact Or.inr ⟨hz.symm,hn.symm⟩
+  loopless := by
+    constructor
+    intro a h
+    rcases h with h|⟨_,h⟩
+    · exact G.loopless.irrefl a h
+    · exact h rfl
+private theorem transfer_walk {z a b : V}
+    (away : ∀ a b, a ≠ z → b ≠ z → G.Adj a b → K.Adj a b)
+    (p : G.Walk a b) (avoid : z ∉ p.support) :
+    ∃ q : K.Walk a b, q.support = p.support ∧ q.length = p.length := by
+  induction p with
+  | nil => exact ⟨.nil,rfl,rfl⟩
+  | @cons a b c hab p ih =>
+    have rest : z ∉ p.support := fun h => avoid (by simp [h])
+    obtain ⟨q,hq,hl⟩ := ih rest
+    have ax : a ≠ z := by rintro rfl; exact avoid (by simp)
+    have bx : b ≠ z := by rintro rfl; exact rest p.start_mem_support
+    exact ⟨q.cons (away a b ax bx hab), by simp [hq], by simp [hl]⟩
+theorem close_path {z a b : V} (hz : ∀ v, v ≠ z → K.Adj z v)
+    (p : K.Walk a b) (hp : p.IsPath) (avoid : z ∉ p.support) (pos : 0 < p.length) :
+    ∃ c : K.Walk z z, c.IsCycle ∧ c.length = p.length + 2 := by
+  have ha := hz a (fun h => avoid (h ▸ p.start_mem_support))
+  have hb := hz b (fun h => avoid (h ▸ p.end_mem_support))
+  refine ⟨.cons ha (p.concat hb.symm),?_,by simp [𝔞]⟩
+  apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
+  refine ⟨?_,by simp only [Walk.length_cons,Walk.length_concat]; omega⟩
+  rw [Walk.tail_cons]
+  exact (Walk.isPath_copy _ _ _).mpr (hp.concat avoid hb.symm)
+private theorem open_cycle {z : V} (c : K.Walk z z) (hc : c.IsCycle) :
+    ∃ a b, ∃ p : K.Walk a b, p.IsPath ∧ z ∉ p.support ∧
+      p.length + 2 = c.length ∧ ∀ v, v ∈ p.support ↔ v ≠ z ∧ v ∈ c.support := by
+  cases c with
+  | nil => exact (hc.not_nil Walk.Nil.nil).elim
+  | @cons _ a _ hza r =>
+    have path := ((Walk.cons_isCycle_iff r hza).mp hc).1
+    have rn := Walk.not_nil_of_isCycle_cons hc
+    have split : r.support = r.dropLast.support ++ [z] := by
+      rw [r.support_dropLast rn]
+      have ne := r.support_ne_nil
+      conv_lhs => rw [←𝔃 ne]
+      congr 1
+      simp
+    have nd := path.support_nodup
+    rw [split,𝒻] at nd
+    have avoid : z ∉ r.dropLast.support := fun hz => nd.2.2 z hz z (by simp) rfl
+    refine ⟨a,r.penultimate,r.dropLast,Walk.IsPath.mk' nd.1,avoid,?_,?_⟩
+    · have := r.length_dropLast_add_one rn
+      simp only [Walk.length_cons]
+      omega
+    · intro v
+      rw [Walk.support_cons,split]
+      simp only [𝒴,𝒭,𝓾,or_false]
+      constructor
+      · intro hv
+        exact ⟨fun h => avoid (h ▸ hv),Or.inr (Or.inl hv)⟩
+      · rintro ⟨hne,h|h|h⟩
+        · exact (hne h).elim
+        · exact h
+        · exact (hne h).elim
+theorem longest_cycle_transfer (z : V) (hz : ∀ v, v ≠ z → K.Adj z v)
+    (same : ∀ a b, a ≠ z → b ≠ z → (K.Adj a b ↔ G.Adj a b))
+    {v : V} (c : K.Walk v v) (hc : c.IsCycle)
+    (maximal : ∀ v (r : K.Walk v v), r.IsCycle → r.length ≤ c.length) :
+    z ∈ c.support ∧ ∃ a b, ∃ p : G.Walk a b, p.IsPath ∧ z ∉ p.support ∧
+      p.length + 2 = c.length ∧ (∀ v, v ∈ p.support ↔ v ≠ z ∧ v ∈ c.support) ∧
+      ∀ a' b' (q : G.Walk a' b'), q.IsPath → z ∉ q.support → q.length ≤ p.length := by
+  classical
+  have belongs : z ∈ c.support := by
+    by_contra h
+    have path : c.dropLast.IsPath := by
+      apply Walk.IsPath.mk'
+      rw [c.support_dropLast hc.not_nil]
+      exact c.tail_support_perm_dropLast_support.nodup_iff.mp hc.support_nodup
+    have av : z ∉ c.dropLast.support := by
+      rw [c.support_dropLast hc.not_nil]
+      exact fun hz' => h (𝖚 hz')
+    have len := c.length_dropLast_add_one hc.not_nil
+    have sz := hc.three_le_length
+    obtain ⟨r,hr,l⟩ := close_path hz c.dropLast path av (by omega)
+    have := maximal z r hr
+    omega
+  refine ⟨belongs,?_⟩
+  obtain ⟨a,b,q,hq,avoid,sz,vertices⟩ := open_cycle (c.rotate z belongs) (hc.rotate belongs)
+  obtain ⟨p,hp,pl⟩ := transfer_walk (fun a b ha hb => (same a b ha hb).mp) q avoid
+  rw [Walk.length_rotate] at sz
+  refine ⟨a,b,p,Walk.IsPath.mk' (by rw [hp]; exact hq.support_nodup),(by rw [hp]; exact avoid),by omega,?_,?_⟩
+  · intro y
+    rw [hp,vertices,Walk.mem_support_rotate_iff]
+  · intro x y t ht av
+    by_cases zero : t.length = 0
+    · omega
+    obtain ⟨r,rs,rl⟩ := transfer_walk (fun a b ha hb => (same a b ha hb).mpr) t av
+    have hr : r.IsPath := Walk.IsPath.mk' (by rw [rs]; exact ht.support_nodup)
+    obtain ⟨cycle,hcy,le⟩ := close_path hz r hr (by rw [rs]; exact av) (by omega)
+    have := maximal z cycle hcy
+    omega
+theorem completeAt_longest (G : SimpleGraph V) (z : V) {v : V}
+    (c : (completeAt G z).Walk v v) (hc : c.IsCycle)
+    (maximal : ∀ v (r : (completeAt G z).Walk v v), r.IsCycle → r.length ≤ c.length) :
+    z ∈ c.support ∧ ∃ a b, ∃ p : G.Walk a b, p.IsPath ∧ z ∉ p.support ∧
+      p.length + 2 = c.length ∧ (∀ v, v ∈ p.support ↔ v ≠ z ∧ v ∈ c.support) ∧
+      ∀ a' b' (q : G.Walk a' b'), q.IsPath → z ∉ q.support → q.length ≤ p.length := by
+  apply longest_cycle_transfer z _ _ c hc maximal
+  · exact fun v h => Or.inr ⟨Or.inl rfl,h.symm⟩
+  · intro a b ha hb
+    change (G.Adj a b ∨ (a = z ∨ b = z) ∧ a ≠ b) ↔ G.Adj a b
+    simp [ha,hb]
+theorem longest_in_deletion (G : SimpleGraph V) (z : V) {v : V}
+    (c : (completeAt G z).Walk v v) (hc : c.IsCycle)
+    (maximal : ∀ v (r : (completeAt G z).Walk v v), r.IsCycle → r.length ≤ c.length) :
+    ∃ a b, ∃ p : (G.induce {u | u ≠ z}).Walk a b, p.IsPath ∧ p.length+2 = c.length ∧
+      (∀ u, u ∈ p.support ↔ u.val ∈ c.support) ∧
+      ∀ a' b' (q : (G.induce {u | u ≠ z}).Walk a' b'), q.IsPath → q.length ≤ p.length := by
+  classical
+  obtain ⟨_,a,b,p,hp,avoid,sz,verts,longest⟩ := completeAt_longest G z c hc maximal
+  let S : Set V := {u | u ≠ z}
+  have sub : ∀ u ∈ p.support, u ∈ S := by
+    intro u hu eq
+    exact avoid (eq ▸ hu)
+  let q := p.induce S sub
+  let f := (Embedding.induce (G:=G) S).toHom
+  have mapQ : q.map f = p := Walk.map_induce p sub
+  have qp : q.IsPath := (Walk.isPath_map_iff_of_injective
+    (f:=f) Subtype.val_injective).mp (by rw [mapQ]; exact hp)
+  have ql : q.length = p.length := by
+    calc
+      q.length = (q.map f).length := (Walk.length_map _ _).symm
+      _ = p.length := congrArg (fun walk : G.Walk a b => walk.length) mapQ
+  refine ⟨_,_,q,qp,by omega,?_,?_⟩
+  · intro u
+    have supp : 𝕃 Subtype.val q.support = p.support := by
+      calc
+        𝕃 Subtype.val q.support = (q.map f).support := (Walk.support_map f q).symm
+        _ = p.support := congrArg (fun walk : G.Walk a b => walk.support) mapQ
+    constructor
+    · intro hu
+      have hh : u.val ∈ p.support := by
+        rw [←supp]
+        exact 𝒼.mpr ⟨u,hu,rfl⟩
+      exact ((verts u.val).mp hh).2
+    · intro hu
+      have hh := (verts u.val).mpr ⟨u.property,hu⟩
+      rw [←supp] at hh
+      obtain ⟨t,ht,eq⟩ := 𝒼.mp hh
+      have et : t = u := Subtype.ext eq
+      exact et ▸ ht
+  · intro a' b' r path
+    have avoid' : z ∉ (r.map f).support := by
+      rw [Walk.support_map]
+      intro hz
+      obtain ⟨t,_,eq⟩ := 𝒼.mp hz
+      exact t.property eq
+    have pr : (r.map f).IsPath := (Walk.isPath_map_iff_of_injective
+      (f:=f) Subtype.val_injective).mpr path
+    have h := longest _ _ (r.map f) pr avoid'
+    simpa only [Walk.length_map,ql] using h
+end Graph189UniversalCycle
+end
+
+section
+namespace Graph189UniversalCycle
+open SimpleGraph Finset
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] [Nontrivial V]
+variable {G : SimpleGraph V}
+instance instCompleteDecidable [DecidableEq V] [DecidableRel G.Adj] {z : V} :
+    DecidableRel (completeAt G z).Adj := fun a b =>
+  inferInstanceAs (Decidable (G.Adj a b ∨ (a = z ∨ b = z) ∧ a ≠ b))
+omit [Fintype V] [Nontrivial V] in
+private theorem completion_preconnected {z : V} (S : Finset V) (hz : z ∉ S) :
+    ((completeAt G z).induce {u : V | u ∉ S}).Connected := by
+  let t : {u : V | u ∉ S} := ⟨z,hz⟩
+  apply (SimpleGraph.connected_iff_exists_forall_reachable _).mpr
+  refine ⟨t,fun u => ?_⟩
+  by_cases hu : u.val = z
+  · have h : u = t := Subtype.ext hu
+    rw [h]
+  · exact (show ((completeAt G z).induce {u : V | u ∉ S}).Adj t u from
+      Or.inr ⟨Or.inl rfl,Ne.symm hu⟩).reachable
+omit [Fintype V] [Nontrivial V] in
+private theorem completion_preserves_connected {z : V} (S : Finset V)
+    (hc : (G.induce {u : V | u ∉ S}).Connected) :
+    ((completeAt G z).induce {u : V | u ∉ S}).Connected := by
+  have inc : G.induce {u : V | u ∉ S} ≤ (completeAt G z).induce {u : V | u ∉ S} :=
+    fun _ _ h => Or.inl h
+  exact hc.mono inc
+private theorem connectivity_bounds (K : SimpleGraph V) (z : V) {s : ℕ}
+    (hsize : s ≤ 𝒜 V - 1)
+    (small : ∀ S : Finset V, S.card < s → (K.induce {u : V | u ∉ S}).Connected) :
+    s ≤ K.vertexConnectivity := by
+  classical
+  let M : Set ℕ := {j | ∃ S : Finset V, S.card = j ∧
+    (¬(K.induce ((S : Set V)ᶜ)).Connected ∨ S.card = 𝒜 V-1)}
+  have hn := 𝓮 (α := V)
+  have eq : K.vertexConnectivity = sInf M := by
+    unfold vertexConnectivity
+    rw [if_neg (by omega : ¬𝒜 V ≤ 1)]
+  have sz : (univ.erase z).card = 𝒜 V-1 := by
+    rw [card_erase_of_mem (mem_univ z),card_univ]
+  have ex : M.Nonempty := ⟨_,univ.erase z,sz,Or.inr sz⟩
+  rw [eq]
+  obtain ⟨T,ht,htc|htc⟩ := Nat.sInf_mem ex
+  · by_contra! bad
+    exact htc (small T (ht ▸ bad))
+  · omega
+private theorem conn_le_order (K : SimpleGraph V) (z : V) :
+    K.vertexConnectivity ≤ 𝒜 V - 1 := by
+  classical
+  have hn := 𝓮 (α:=V)
+  unfold vertexConnectivity
+  rw [if_neg (by omega : ¬𝒜 V ≤ 1)]
+  have sz : (univ.erase z).card = 𝒜 V-1 := by
+    rw [card_erase_of_mem (mem_univ z),card_univ]
+  exact 𝕊 ⟨univ.erase z,sz,Or.inr sz⟩
+theorem completeAt_connectivity (z : V) :
+    G.vertexConnectivity ≤ (completeAt G z).vertexConnectivity := by
+  apply connectivity_bounds _ z (conn_le_order G z)
+  intro S hS
+  exact completion_preserves_connected S (Graph189CutSides.connected_after_smaller_deletion S hS)
+theorem completeAt_connectivity_add_one (z : V)
+    (room : G.vertexConnectivity < 𝒜 V - 1)
+    (no_cut : ∀ S : Finset V, S.card = G.vertexConnectivity → z ∈ S →
+       (G.induce {u : V | u ∉ S}).Connected) :
+    G.vertexConnectivity + 1 ≤ (completeAt G z).vertexConnectivity := by
+  apply connectivity_bounds _ z (by omega)
+  intro S hS
+  by_cases hz : z ∈ S
+  · apply completion_preserves_connected
+    rcases lt_or_ge S.card G.vertexConnectivity with h|h
+    · exact Graph189CutSides.connected_after_smaller_deletion S h
+    · exact no_cut S (by omega) hz
+  · exact completion_preconnected S hz
+variable [DecidableEq V] [DecidableRel G.Adj]
+omit [Nontrivial V] in
+theorem degree_le_completeAt (z v : V) : G.degree v ≤ (completeAt G z).degree v := by
+  rw [←G.card_neighborFinset_eq_degree,←(completeAt G z).card_neighborFinset_eq_degree]
+  apply card_le_card
+  intro x hx
+  exact ((completeAt G z).mem_neighborFinset _ _).mpr (Or.inl ((G.mem_neighborFinset _ _).mp hx))
+omit [Nontrivial V] in
+theorem completeAt_degree_self (z : V) : (completeAt G z).degree z = 𝒜 V - 1 := by
+  have eq : (completeAt G z).neighborFinset z = univ.erase z := by
+    ext a
+    simp only [SimpleGraph.mem_neighborFinset,mem_erase,mem_univ,and_true]
+    constructor
+    · intro h
+      exact h.ne.symm
+    · intro h
+      exact Or.inr ⟨Or.inl rfl,h.symm⟩
+  rw [←(completeAt G z).card_neighborFinset_eq_degree,eq,card_erase_of_mem (mem_univ z),card_univ]
+theorem minDegree_le_completeAt (z : V) : G.minDegree ≤ (completeAt G z).minDegree := by
+  obtain ⟨u,hu⟩ := (completeAt G z).exists_minimal_degree_vertex
+  exact (G.minDegree_le_degree u).trans ((degree_le_completeAt z u).trans_eq hu.symm)
+theorem secondDegree_le_completeAt_minDegree (z : V) (hz : G.degree z = G.minDegree) :
+    G.secondSmallestDegree ≤ (completeAt G z).minDegree := by
+  classical
+  have high (v : V) (different : v ≠ z) : G.secondSmallestDegree ≤ G.degree v := by
+    rcases degree_pair (G:=G) v z different with h|h
+    · exact h
+    · exact h.trans (hz ▸ G.minDegree_le_degree v)
+  obtain ⟨w,hw⟩ := (completeAt G z).exists_minimal_degree_vertex
+  rw [hw]
+  by_cases eq : w = z
+  · subst w
+    rw [completeAt_degree_self]
+    obtain ⟨v,hv⟩ := exists_ne z
+    have := high v hv
+    have := G.degree_lt_card_verts v
+    omega
+  · exact (high w eq).trans (degree_le_completeAt z w)
+end Graph189UniversalCycle
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open SimpleGraph Finset
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+theorem degree_induce_filter {V : Type*} [Fintype V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] (S : Set V) [Fintype S] [DecidablePred (· ∈ S)] (x : S) :
+    (G.induce S).degree x = ((G.neighborFinset x.val).filter (fun v => v ∈ S)).card := by
+  classical
+  let f : S ↪ V := ⟨Subtype.val,Subtype.val_injective⟩
+  have same : ((G.induce S).neighborFinset x).map f =
+      (G.neighborFinset x.val).filter (fun y => y ∈ S) := by
+    ext y
+    constructor
+    · intro hy
+      obtain ⟨u,hu,rfl⟩ := mem_map.mp hy
+      exact mem_filter.mpr ⟨(G.mem_neighborFinset _ _).mpr
+        (((G.induce S).mem_neighborFinset _ _).mp hu),u.property⟩
+    · intro hy
+      obtain ⟨he,hs⟩ := mem_filter.mp hy
+      exact mem_map.mpr ⟨⟨y,hs⟩,((G.induce S).mem_neighborFinset _ _).mpr
+        ((G.mem_neighborFinset _ _).mp he),rfl⟩
+  have card := congrArg 𝓽 same
+  rwa [card_map,(G.induce S).card_neighborFinset_eq_degree] at card
+theorem degree_le_deletion_add_one {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (w : V) (x : {u : V | u ≠ w}) :
+    G.degree x.val ≤ (G.induce {u : V | u ≠ w}).degree x + 1 := by
+  rw [degree_induce_filter,←G.card_neighborFinset_eq_degree]
+  have eq : (G.neighborFinset x.val).filter (fun v => v ∈ {u : V | u ≠ w}) =
+      (G.neighborFinset x.val).erase w := by ext u; simp [and_comm]
+  rw [eq]
+  have := pred_card_le_card_erase (a:=w) (s:=G.neighborFinset x.val)
+  omega
+end Graph189ExteriorDegreeCycle
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open SimpleGraph Finset Graph189ExteriorGap
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+private theorem count_two {V : Type*} [Fintype V] {G : SimpleGraph V} (U : Finset V) {x : V} {k : ℕ}
+    (two : ∀ v ∈ U, G.dist x v = 2) (cap : G.distEven x ≤ k+1) : U.card ≤ k := by
+  classical
+  have nx : x ∉ U := by intro hx; have h := two _ hx; simp at h
+  have sub : insert x U ⊆ univ.filter (fun v => Even (G.dist x v)) := by
+    intro v hv
+    apply mem_filter.mpr
+    refine ⟨mem_univ _,?_⟩
+    rcases mem_insert.mp hv with rfl|h
+    · simp
+    · rw [two v h]; decide
+  have bound := card_le_card sub
+  rw [card_insert_of_notMem nx] at bound
+  change U.card+1 ≤ G.distEven x at bound
+  omega
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem high_isolated_saturation (w : V) {x y : {u : V | u ≠ w}}
+    (p : (G.induce {u : V | u ≠ w}).Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : (G.induce {u : V | u ≠ w}).Walk u v, r.IsPath → r.length ≤ p.length)
+    (a : {u : V | u ≠ w}) (outside : a ∉ p.support)
+    (isolated : ∀ b, (G.induce {u : V | u ≠ w}).Adj a b → b ∈ p.support)
+    {k : ℕ} (pos : 2 ≤ k) (high : k ≤ G.degree a.val) (cap : G.distEven a.val ≤ k+1) :
+    G.Adj a.val w ∧
+    (p.support.toFinset.filter (fun v => (G.induce {u : V | u ≠ w}).dist a v = 2)).card = k := by
+  classical
+  let H := G.induce {u : V | u ≠ w}
+  have sub : H.neighborFinset a ⊆ p.support.toFinset := by
+    intro b hb
+    exact 𝒝.mpr (isolated b ((H.mem_neighborFinset _ _).mp hb))
+  have size : (contactPositions p a).card = H.degree a := by
+    rw [contact_card_neighbors p hp,inter_eq_left.mpr sub,H.card_neighborFinset_eq_degree]
+  have lost := degree_le_deletion_add_one (G:=G) w a
+  change G.degree a.val ≤ H.degree a + 1 at lost
+  have touch : (contactPositions p a).Nonempty := card_pos.mp (by omega)
+  have least := single_positions_lt_path_shell p hp longest outside touch
+  rw [size] at least
+  let Q := p.support.toFinset.filter (fun v => H.dist a v = 2)
+  have small : Q.card ≤ k := by
+    have incl : Q ⊆ exactTwo H a := fun _ h => mem_filter.mpr ⟨mem_univ _,(mem_filter.mp h).2⟩
+    exact (card_le_card incl).trans (induced_second_layer _ a cap)
+  change H.degree a+1 ≤ Q.card at least
+  refine ⟨?_,by change Q.card = k; omega⟩
+  by_contra no
+  have same : H.degree a = G.degree a.val := by
+    rw [degree_induce_filter]
+    have eq : (G.neighborFinset a.val).filter (fun u => u ∈ {v : V | v ≠ w}) =
+        G.neighborFinset a.val := by
+      apply filter_eq_self.mpr
+      intro v hv h
+      exact no (Eq.mp (congrArg (G.Adj a.val) h) ((G.mem_neighborFinset a.val v).mp hv))
+    rw [eq,G.card_neighborFinset_eq_degree]
+  omega
+theorem unique_high_isolated (w : V) {x y : {u : V | u ≠ w}}
+    (p : (G.induce {u : V | u ≠ w}).Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : (G.induce {u : V | u ≠ w}).Walk u v, r.IsPath → r.length ≤ p.length)
+    (independent : ∀ a ∉ p.support, ∀ b ∉ p.support, ¬ (G.induce {u : V | u ≠ w}).Adj a b)
+    {k : ℕ} (pos : 2 ≤ k) (cap : ∀ v, G.distEven v ≤ k+1)
+    {a b : {u : V | u ≠ w}} (ha : a ∉ p.support) (hb : b ∉ p.support)
+    (ahigh : k ≤ G.degree a.val) (bhigh : k ≤ G.degree b.val) : a = b := by
+  classical
+  by_contra diff
+  have isolated (c : {u : V | u ≠ w}) (hc : c ∉ p.support) (t : {u : V | u ≠ w})
+      (adj : (G.induce {u : V | u ≠ w}).Adj c t) : t ∈ p.support := by
+    by_contra h
+    exact independent c hc t h adj
+  obtain ⟨aw,full⟩ := high_isolated_saturation w p hp longest a ha (isolated a ha) pos ahigh (cap a.val)
+  obtain ⟨bw,_⟩ := high_isolated_saturation w p hp longest b hb (isolated b hb) pos bhigh (cap b.val)
+  have extTwo : G.dist a.val b.val = 2 := two_step_metric
+    (fun eq => diff (Subtype.ext eq)) (independent a ha b hb) aw bw
+  let f : {u : V | u ≠ w} ↪ V := ⟨Subtype.val,Subtype.val_injective⟩
+  let Q := p.support.toFinset.filter (fun v => (G.induce {u : V | u ≠ w}).dist a v = 2)
+  have missing : b.val ∉ Q.map f := by
+    intro h
+    obtain ⟨t,ht,eq⟩ := mem_map.mp h
+    have same : t = b := Subtype.ext eq
+    exact hb (same ▸ 𝒝.mp (mem_filter.mp ht).1)
+  have cost := count_two (insert b.val (Q.map f)) (x:=a.val) (k:=k) (by
+    intro v hv
+    rcases mem_insert.mp hv with rfl|hm
+    · exact extTwo
+    · obtain ⟨t,ht,rfl⟩ := mem_map.mp hm
+      exact original_dist_two (mem_filter.mp ht).2) (cap a.val)
+  rw [card_insert_of_notMem missing,card_map] at cost
+  change Q.card=k at full
+  omega
+theorem independent_omits_at_most_two [Nontrivial V] (w : V) {x y : {u : V | u ≠ w}}
+    (p : (G.induce {u : V | u ≠ w}).Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : (G.induce {u : V | u ≠ w}).Walk u v, r.IsPath → r.length ≤ p.length)
+    (independent : ∀ a ∉ p.support, ∀ b ∉ p.support, ¬ (G.induce {u : V | u ≠ w}).Adj a b)
+    (pos : 2 ≤ G.secondSmallestDegree) (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) :
+    (univ.filter (fun v => v ∉ p.support)).card ≤ 2 := by
+  classical
+  let X := univ.filter (fun v => v ∉ p.support)
+  let high (a : {u : V | u ≠ w}) := G.secondSmallestDegree ≤ G.degree a.val
+  have one : (X.filter high).card ≤ 1 := by
+    apply card_le_one_iff.mpr
+    intro a b ha hb
+    obtain ⟨ha,ah⟩ := mem_filter.mp ha
+    obtain ⟨hb,bh⟩ := mem_filter.mp hb
+    exact unique_high_isolated w p hp longest independent pos cap (mem_filter.mp ha).2 (mem_filter.mp hb).2 ah bh
+  have low : (X.filter (fun a => ¬high a)).card ≤ 1 := by
+    apply card_le_one_iff.mpr
+    intro a b ha hb
+    by_contra h
+    have vne : a.val ≠ b.val := fun eq => h (Subtype.ext eq)
+    exact (degree_pair (G:=G) a.val b.val vne).elim (mem_filter.mp ha).2 (mem_filter.mp hb).2
+  have part := card_filter_add_card_filter_not (s:=X) (p:=high)
+  change X.card ≤ 2
+  omega
+end Graph189ExteriorDegreeCycle
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open SimpleGraph Finset Graph189ExteriorGap Graph189UniversalCycle
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+theorem deletion_exterior_local_degree {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (w : V) {u v : {x : V | x ≠ w}}
+    (p : (G.induce {x : V | x ≠ w}).Walk u v) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : (G.induce {x : V | x ≠ w}).Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : {x : V | x ≠ w}} (ha : a ∉ p.support) (hb : b ∉ p.support)
+    (edge : (G.induce {x : V | x ≠ w}).Adj a b) {k D : ℕ}
+    (cap : G.distEven a.val ≤ k+1) (da : D+1 ≤ G.degree a.val) (db : D+1 ≤ G.degree b.val) :
+    2*D ≤ k+2*((G.induce {x : V | x ≠ w}).neighborFinset a \ p.support.toFinset).card := by
+  classical
+  let H := G.induce {x : V | x ≠ w}
+  have quota := induced_second_layer (G:=G) {x : V | x ≠ w} a cap
+  have contact := cross_contact_degree p hp longest ha hb edge quota
+  have split := card_sdiff_add_card_inter (H.neighborFinset a) p.support.toFinset
+  rw [H.card_neighborFinset_eq_degree] at split
+  have ax := degree_le_deletion_add_one (G:=G) w a
+  have by' := degree_le_deletion_add_one (G:=G) w b
+  change G.degree a.val ≤ H.degree a+1 at ax
+  change G.degree b.val ≤ H.degree b+1 at by'
+  change (H.neighborFinset a ∩ p.support.toFinset).card+H.degree b ≤
+    k+(H.neighborFinset a \ p.support.toFinset).card at contact
+  change 2*D ≤ k+2*(H.neighborFinset a \ p.support.toFinset).card
+  omega
+theorem deletion_gap {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    (w : V) {x y : {u : V | u ≠ w}} (p : (G.induce {u : V | u ≠ w}).Walk x y)
+    (hp : p.IsPath)
+    (gap : ∀ a b, ∀ r : G.Walk a b, r.IsPath → r.support.length + 3 < 𝒜 V) :
+    3 ≤ (univ.filter (fun v => v ∉ p.support)).card := by
+  classical
+  let S := {u : V | u ≠ w}
+  let f := (Embedding.induce (G:=G) S).toHom
+  have qpath := (Walk.isPath_map_iff_of_injective (p:=p) (f:=f) Subtype.val_injective).mpr hp
+  have big := gap _ _ (p.map f) qpath
+  rw [Walk.support_map,𝓖] at big
+  have part := card_filter_add_card_filter_not (s:=(univ : Finset S)) (p:=fun v => v ∈ p.support)
+  have first : (univ.filter (fun v : S => v ∈ p.support)) = p.support.toFinset := by
+    ext t
+    simp
+  rw [first,𝒣 hp.support_nodup,card_univ] at part
+  have sz : 𝒜 S = 𝒜 V - 1 := by
+    change 𝒜 {u : V // ¬u = w} = 𝒜 V - 1
+    rw [𝔫 (fun u : V => u = w),𝔱]
+  calc
+    3 ≤ ((univ : Finset S).filter (fun t : S => ¬t ∈ p.support)).card := by omega
+    _ = _ := by congr 1
+end Graph189ExteriorDegreeCycle
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
+theorem adjacent_ambient_degree_sum (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k) :
+    G.degree a + G.degree b ≤ k+2*(G.neighborFinset a \ p.support.toFinset).card := by
+  have cross := cross_contact_degree p hp longest ha hb ab quota
+  have parts := 𝒪 (G.neighborFinset a) p.support.toFinset
+  change (G.neighborFinset a).card + G.degree b ≤ k+2*(G.neighborFinset a \ p.support.toFinset).card
+  omega
+theorem nonisolated_exterior_half (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a : V} (ha : a∉p.support) (nonisolated : (G.neighborFinset a \ p.support.toFinset).Nonempty)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k)
+    (high : k ≤ G.degree a) (minimum : ∀ v : V, 3 ≤ G.degree v)
+    (uniqueLow : ∀ u v : V, G.degree u < k → G.degree v < k → u=v) :
+    (∃ b : V, b∉p.support ∧ G.Adj a b ∧ k ≤ G.degree b) ∧
+      G.degree a ≤ 2*(G.neighborFinset a \ p.support.toFinset).card := by
+  let E := G.neighborFinset a \ p.support.toFinset
+  have member (z : V) (hz : z∈E) : z∉p.support ∧ G.Adj a z :=
+    ⟨fun h => (𝒢.mp hz).2 (𝒝.mpr h),
+      (G.mem_neighborFinset _ _).mp (𝒢.mp hz).1⟩
+  obtain ⟨w,hw⟩ := nonisolated
+  obtain ⟨hwo,aw⟩ := member w hw
+  have sum := adjacent_ambient_degree_sum p hp longest ha hwo aw quota
+  have card : 1 < E.card := by
+    change G.degree a + G.degree w ≤ k + 2*E.card at sum
+    have := minimum w
+    omega
+  obtain ⟨s,hs,t,ht,ne⟩ := 𝕈.mp card
+  have good : ∃ b∈E, k ≤ G.degree b := by
+    by_cases highS : k ≤ G.degree s
+    · exact ⟨s,hs,highS⟩
+    · refine ⟨t,ht,?_⟩
+      by_contra! lowT
+      exact ne (uniqueLow s t (by omega) lowT)
+  obtain ⟨b,hb,highB⟩ := good
+  obtain ⟨off,adj⟩ := member b hb
+  exact ⟨⟨b,off,adj,highB⟩,half_degree_outside_longest p hp longest ha off adj quota highB⟩
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+def ExteriorRoute (p : G.Walk x y) (a b : V) (k : ℕ) : Prop :=
+  ∃ q : G.Walk a b, q.IsPath ∧ 𝒩 q.support p.support ∧ k ≤ q.support.length
+theorem card_outside_add_path [Fintype V] [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    (W : Finset V) (outside : ∀ z∈W, z∉p.support) :
+    W.card+p.support.length ≤ 𝒜 V := by
+  have dis : Disjoint W p.support.toFinset := 𝒞.mpr (by
+    intro z hz h
+    exact outside z hz (𝒝.mp h))
+  have bound := (W ∪ p.support.toFinset).card_le_univ
+  rw [𝒬 dis,𝒣 hp.support_nodup] at bound
+  exact bound
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
+theorem high_exterior_half (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a : V} (ha : a∉p.support) {k : ℕ}
+    (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k)
+    (high : k ≤ G.degree a) (minimum : ∀ v : V, 3 ≤ G.degree v)
+    (uniqueLow : ∀ u v : V, G.degree u < k → G.degree v < k → u=v) :
+    (∃ b : V, b∉p.support ∧ G.Adj a b ∧ k ≤ G.degree b) ∧
+      G.degree a ≤ 2*(G.neighborFinset a \ p.support.toFinset).card := by
+  classical
+  apply nonisolated_exterior_half p hp longest ha _ quota high minimum uniqueLow
+  by_contra! empty
+  have parts := 𝒪 (G.neighborFinset a) p.support.toFinset
+  rw [empty,𝖊,zero_add] at parts
+  have num := contact_card_neighbors p hp a
+  have min := minimum a
+  change 3 ≤ (G.neighborFinset a).card at min
+  have touch : (contactPositions p a).Nonempty := 𝓱.mp (by omega)
+  have shift := single_positions_lt_path_shell p hp longest ha touch
+  have sub : p.support.toFinset.filter (fun z => G.dist a z=2) ⊆
+      𝒰.filter (fun z => G.dist a z=2) := by
+    intro z hz
+    exact 𝒤.mpr ⟨𝓊 _,(𝒤.mp hz).2⟩
+  have size := (𝒧 sub).trans quota
+  change k ≤ (G.neighborFinset a).card at high
+  omega
+end Graph189ExteriorGap
+end
+
+section
+namespace Graph189ExteriorGap
+open SimpleGraph Finset
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {x y : V}
+theorem double_positions_le_path_shell (p : G.Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → r.length ≤ p.length)
+    {a : V} (ha : a ∉ p.support) (wide : ∀ i∈contactPositions p a, ∀ j∈contactPositions p a, i < j → i+3 ≤ j) :
+    2 * (contactPositions p a).card ≤
+      (p.support.toFinset.filter (fun v => G.dist a v = 2)).card := by
+  classical
+  let A := contactPositions p a
+  have internal (i : ℕ) (hi : i ∈ A) : 0 < i ∧ i+1 < p.support.length := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    exact omitted_contact_internal p hp longest ha ⟨i,ri⟩ (by simpa [get_at] using ci)
+  have spaced (i j : ℕ) (hi : i ∈ A) (hj : j ∈ A) (lt : i < j) : i+2 ≤ j := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨rj,cj⟩ := (mem_contactPositions p a j).mp hj
+    exact omitted_contact_spacing p hp longest ha ⟨i,ri⟩ ⟨j,rj⟩ lt
+      (by simpa [get_at] using ci) (by simpa [get_at] using cj)
+  let B := A.image (fun i => i-1)
+  let F := A.image (fun i => i+1)
+  let W := F ∪ B
+  have different (i : ℕ) : a ≠ p.getVert i := fun eq => ha (eq ▸ p.getVert_mem_support i)
+  have ls := p.length_support
+  have via (i j : ℕ) (hi : i < p.support.length) (hj : j ∈ A) (no : i ∉ A)
+      (edge : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i) = 2 := by
+    have c := ((mem_contactPositions p a j).mp hj).2
+    exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hi,h.symm⟩)) c.symm edge
+  have valid (i : ℕ) (hi : i ∈ W) : i < p.support.length ∧ G.dist a (p.getVert i) = 2 := by
+    rcases mem_union.mp hi with h|h
+    · obtain ⟨m,hm,rfl⟩ := mem_image.mp h
+      have ht := (internal m hm).2
+      refine ⟨ht,via _ m ht hm (fun mem => ?_) ((p.adj_getVert_succ (i:=m) (by omega)).symm)⟩
+      have := spaced m (m+1) hm mem (by omega)
+      omega
+    · obtain ⟨j,hj,rfl⟩ := mem_image.mp h
+      obtain ⟨positive,back⟩ := internal j hj
+      have lim : j-1 < p.support.length := by omega
+      refine ⟨lim,via _ j lim hj (fun mem => ?_) ?_⟩
+      · have := spaced (j-1) j mem hj (by omega)
+        omega
+      · have edge := p.adj_getVert_succ (i:=j-1) (by omega)
+        rwa [show j-1+1=j by omega] at edge
+  have disjoint : Disjoint F B := by
+    apply 𝒞.mpr
+    intro v hv hw
+    obtain ⟨i,hi,ei⟩ := mem_image.mp hv
+    obtain ⟨j,hj,ej⟩ := mem_image.mp hw
+    have := (internal j hj).1
+    change i+1=v at ei
+    change j-1=v at ej
+    have := wide i hi j hj (by omega)
+    omega
+  have predinj : 𝓎 (fun i : ℕ => i-1) (A : Set ℕ) := by
+    intro i hi j hj eq
+    have := (internal i hi).1
+    have := (internal j hj).1
+    change i-1=j-1 at eq
+    omega
+  have nodeinj : 𝓎 p.getVert (W : Set ℕ) := by
+    intro i hi j hj eq
+    exact hp.getVert_injOn (by change i ≤ p.length; have := (valid i hi).1; omega)
+      (by change j ≤ p.length; have := (valid j hj).1; omega) eq
+  have sub : W.image p.getVert ⊆ p.support.toFinset.filter (fun v => G.dist a v = 2) := by
+    intro v hv
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
+    exact mem_filter.mpr ⟨𝒝.mpr (p.getVert_mem_support _),(valid i hi).2⟩
+  have count := card_le_card sub
+  rw [card_image_of_injOn nodeinj,show W = F ∪ B from rfl,card_union_of_disjoint disjoint,
+    show B = A.image (fun i => i-1) from rfl,card_image_of_injOn predinj,
+    show F = A.image (fun i => i+1) from rfl,card_image_of_injective _ (show 𝒯 (fun i : ℕ => i+1) by
+      intro i j eq; change i+1=j+1 at eq; omega)] at count
+  change 2*A.card ≤ _
+  omega
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {x y : V}
+private theorem replace_position (p : G.Walk x y) (hp : p.IsPath) (A B : List V)
+    (mid a : V) (split : p.support=A++mid::B) (outside : a∉p.support)
+    (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj a z) :
+    ∃ u v, ∃ q : G.Walk u v, q.IsPath ∧ q.length=p.length ∧
+      q.support.toFinset=insert a (p.support.toFinset.erase mid) := by
+  have nd := hp.support_nodup
+  have chain := p.isChain_adj_support
+  rw [split] at nd chain outside
+  have ndA := nd.of_append_left
+  have ndMB := nd.of_append_right
+  have ndB := (𝓀.mp ndMB).2
+  have midB := (𝓀.mp ndMB).1
+  have midA : mid∉A := fun h => 𝒠.mp nd.disjoint h (by simp)
+  have aA : a∉A := fun h => outside (𝒹 _ h)
+  have aB : a∉B := fun h => outside (𝒽 _ (𝒳 _ h))
+  let L := A++a::B
+  have fresh : L.Nodup := by
+    refine 𝓆 ndA (𝓀.mpr ⟨aB,ndB⟩) ?_
+    rw [𝒠]
+    intro z hz hz'
+    rcases 𝒴.mp hz' with rfl | inB
+    · exact aA hz
+    · exact 𝒠.mp nd.disjoint hz (𝒳 _ inB)
+  have rightChain : (a::B).IsChain G.Adj := chain.right_of_append.of_cons.cons right
+  have adjacent : L.IsChain G.Adj := by
+    apply chain.left_of_append.append rightChain
+    intro z hz w hw
+    have same : a=w := by simpa using hw
+    exact same ▸ left z hz
+  have hn : L≠[] := by simp [L]
+  let q := Walk.ofSupport L hn adjacent
+  have qs : q.support=L := Walk.support_ofSupport hn adjacent
+  refine ⟨_,_,q,Walk.IsPath.mk' (by rwa [qs]),?_,?_⟩
+  · have ql := q.length_support
+    have pl := p.length_support
+    rw [qs] at ql
+    rw [split] at pl
+    simp only [L,𝒶,𝕛] at ql pl
+    omega
+  · ext z
+    simp only [qs,split,L,𝒝,𝓶,𝓅,𝒭,𝒴]
+    by_cases eq : z=mid
+    · subst z
+      simp [midA,midB]
+    · simp [eq]
+      tauto
+theorem swap_contact_midpoint (p : G.Walk x y) (hp : p.IsPath) {a : V} (outside : a∉p.support)
+    (i : ℕ) (lastValid : i+2 < p.support.length)
+    (left : G.Adj (p.getVert i) a) (right : G.Adj (p.getVert (i+2)) a) :
+    ∃ u v, ∃ q : G.Walk u v, q.IsPath ∧ q.length=p.length ∧
+      q.support.toFinset=insert a (p.support.toFinset.erase (p.getVert (i+1))) := by
+  let L := p.support
+  let A := L.take (i+1)
+  let B := L.drop (i+2)
+  have mid : i+1 < L.length := by dsimp [L]; omega
+  have first : i < L.length := by dsimp [L]; omega
+  have pl : L=A++L[i+1]::B := by
+    change L=L.take (i+1)++L[i+1]::L.drop (i+2)
+    rw [←𝔍 mid,𝒵]
+  have lastA : A.getLast?=some L[i] :=
+    (congrArg 𝓄 (𝒦 first)).trans 𝒱
+  have firstB : B.head?=some L[i+2] := by simp [B,𝒺]
+  have changed := replace_position p hp A B L[i+1] a pl outside (by
+    intro z hz
+    rw [lastA] at hz
+    have eq : L[i]=z := by simpa using hz
+    exact eq ▸ (by simpa [L,get_at] using left)) (by
+    intro z hz
+    rw [firstB] at hz
+    have eq : L[i+2]=z := by simpa using hz
+    exact eq ▸ (by simpa [L,get_at] using right.symm))
+  simpa [L,get_at] using changed
+end Graph189ExteriorGap
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open SimpleGraph Finset Graph189ExteriorGap
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+private theorem exact_quota {V : Type*} [Fintype V] {G : SimpleGraph V} (a : V) {k : ℕ} (cap : G.distEven a ≤ k+1) :
+    (exactTwo G a).card ≤ k := by
+  classical
+  let T := exactTwo G a
+  have missing : a ∉ T := by
+    intro h
+    have two : G.dist a a=2 := (mem_filter.mp h).2
+    simp at two
+  have cover : insert a T ⊆ univ.filter (fun z => Even (G.dist a z)) := by
+    intro v hv
+    refine mem_filter.mpr ⟨mem_univ _,?_⟩
+    rcases mem_insert.mp hv with rfl|h
+    · simp
+    · rw [show G.dist a v=2 from (mem_filter.mp h).2]; decide
+  have sz := card_le_card cover
+  rw [card_insert_of_notMem missing] at sz
+  change T.card+1 ≤ G.distEven a at sz
+  change T.card ≤ k
+  omega
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+private theorem no_high_off_almost_longest {u v : V} (p : G.Walk u v) (hp : p.IsPath)
+    (longest : ∀ {x y}, ∀ r : G.Walk x y, r.IsPath → r.length ≤ p.length)
+    (near : 𝒜 V ≤ p.support.length+3)
+    (k5 : 5 ≤ G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (minimum : ∀ v, 3 ≤ G.degree v) {x : V} (hx : x ∉ p.support) :
+    G.degree x < G.secondSmallestDegree := by
+  classical
+  by_contra! hi
+  have uq (a b : V) (ha : G.degree a < G.secondSmallestDegree) (hb : G.degree b < G.secondSmallestDegree) :
+      a=b := by
+    by_contra h
+    exact (degree_pair (G:=G) a b h).elim (fun h => by omega) (fun h => by omega)
+  obtain ⟨_,half⟩ := high_exterior_half p hp longest hx (exact_quota x (cap x)) hi minimum uq
+  let T := univ \ p.support.toFinset
+  have sz : T.card + p.support.length = 𝒜 V := by
+    have h := card_sdiff_add_card_inter (univ : Finset V) p.support.toFinset
+    rwa [univ_inter,𝒣 hp.support_nodup,card_univ] at h
+  have xin : x ∈ T := mem_sdiff.mpr ⟨mem_univ _,fun h => hx (𝒝.mp h)⟩
+  have sub : G.neighborFinset x \ p.support.toFinset ⊆ T.erase x := by
+    intro y hy
+    obtain ⟨edge,off⟩ := mem_sdiff.mp hy
+    exact mem_erase.mpr ⟨((G.mem_neighborFinset _ _).mp edge).ne.symm,mem_sdiff.mpr ⟨mem_univ _,off⟩⟩
+  have bound := card_le_card sub
+  have one := card_erase_add_one xin
+  omega
+theorem high_min_longest_gap {u v : V} (p : G.Walk u v) (hp : p.IsPath)
+    (longest : ∀ {x y}, ∀ r : G.Walk x y, r.IsPath → r.length ≤ p.length)
+    (notTrace : ¬ ∃ x y, ∃ q : G.Walk x y, q.IsHamiltonian)
+    (k5 : 5 ≤ G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (minimum : ∀ v, G.secondSmallestDegree < 2*G.degree v) :
+    p.support.length+3 < 𝒜 V := by
+  classical
+  by_contra! near
+  have three (v : V) : 3 ≤ G.degree v := by have := minimum v; omega
+  obtain ⟨a,ha⟩ : ∃ a, a ∉ p.support := by
+    by_contra! covers
+    exact notTrace ⟨u,v,p,hp.isHamiltonian_of_mem covers⟩
+  have low := no_high_off_almost_longest p hp longest near k5 cap three ha
+  have solo (b : V) (hb : b ∉ p.support) : b=a := by
+    by_contra h
+    have bl := no_high_off_almost_longest p hp longest near k5 cap three hb
+    exact (degree_pair (G:=G) b a h).elim (fun h => by omega) (fun h => by omega)
+  have wide (i : ℕ) (hi : i ∈ contactPositions p a) (j : ℕ) (hj : j ∈ contactPositions p a)
+      (ord : i < j) : i+3 ≤ j := by
+    obtain ⟨ir,ic⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨jr,jc⟩ := (mem_contactPositions p a j).mp hj
+    have spaced := omitted_contact_spacing p hp longest ha ⟨i,ir⟩ ⟨j,jr⟩ ord
+      (by simpa [get_at] using ic) (by simpa [get_at] using jc)
+    by_contra! bad
+    have eq : j=i+2 := by change i+2 ≤ j at spaced; omega
+    obtain ⟨b,c,q,hq,len,supp⟩ := swap_contact_midpoint p hp ha i (eq ▸ jr) ic (eq ▸ jc)
+    have md : p.getVert (i+1) ≠ a := fun e => ha (e ▸ p.getVert_mem_support _)
+    have off : p.getVert (i+1) ∉ q.support := by
+      intro h
+      have on := 𝒝.mpr h
+      rw [supp] at on
+      exact (mem_insert.mp on).elim md (fun j => (mem_erase.mp j).1 rfl)
+    have longest' : ∀ {x y}, ∀ r : G.Walk x y, r.IsPath → r.length ≤ q.length := by
+      intro x y r hr
+      rw [len]
+      exact longest r hr
+    have near' : 𝒜 V ≤ q.support.length+3 := by
+      rw [q.length_support,len,←p.length_support]
+      exact near
+    have midlow := no_high_off_almost_longest q hq longest' near' k5 cap three off
+    have different : p.getVert (i+1) ≠ a := fun e => ha (e ▸ p.getVert_mem_support _)
+    exact (degree_pair (G:=G) (p.getVert (i+1)) a different).elim (fun h => by omega) (fun h => by omega)
+  have costs := double_positions_le_path_shell p hp longest ha wide
+  rw [contact_card_neighbors p hp a] at costs
+  have sub : G.neighborFinset a ⊆ p.support.toFinset := by
+    intro b hb
+    apply 𝒝.mpr
+    by_contra absent
+    exact ((G.mem_neighborFinset a b).mp hb).ne (solo b absent).symm
+  rw [inter_eq_left.mpr sub,G.card_neighborFinset_eq_degree] at costs
+  have bound : p.support.toFinset.filter (fun v => G.dist a v = 2) ⊆ exactTwo G a :=
+    fun z hz => mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hz).2⟩
+  have quota := (card_le_card bound).trans (exact_quota a (cap a))
+  have := minimum a
+  omega
+private theorem exists_longest_from_vertex {W : Type*} [Fintype W] {G : SimpleGraph W} (a : W) :
+    ∃ x y, ∃ p : G.Walk x y, p.IsPath ∧
+      ∀ {i j}, ∀ q : G.Walk i j, q.IsPath → q.length ≤ p.length := by
+  classical
+  let Good (m : ℕ) := ∃ x y, ∃ q : G.Walk x y, q.IsPath ∧ q.length=m
+  have base : Good 0 := ⟨a,a,.nil,by simp,rfl⟩
+  obtain ⟨x,y,p,hp,sz⟩ := 𝓐 (𝓦 (𝒜 W)) base
+  have maximal {i j} (q : G.Walk i j) (hq : q.IsPath) : q.length ≤ p.length := by
+    rw [sz]
+    have len := q.length_support
+    have bound := hq.support_nodup.length_le_card
+    exact 𝓘 (by omega) (show Good q.length from ⟨i,j,q,hq,rfl⟩)
+  exact ⟨x,y,p,hp,maximal⟩
+theorem high_min_all_paths_gap
+    (notTrace : ¬ ∃ x y, ∃ q : G.Walk x y, q.IsHamiltonian)
+    (k5 : 5 ≤ G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (minimum : ∀ v, G.secondSmallestDegree < 2*G.degree v) :
+    ∀ a b, ∀ r : G.Walk a b, r.IsPath → r.support.length+3 < 𝒜 V := by
+  classical
+  intro a b r hr
+  obtain ⟨x,y,p,hp,maximal⟩ := exists_longest_from_vertex (G:=G) a
+  have upper := high_min_longest_gap p hp maximal notTrace k5 cap minimum
+  have le := maximal r hr
+  have l1 := r.length_support
+  have l2 := p.length_support
+  omega
+end Graph189ExteriorDegreeCycle
+end
+
+section
+open SimpleGraph Finset
+universe u
+namespace Graph189ExteriorCore
+structure Core {V : Type u} (G : SimpleGraph V) (d : ℕ) where
+  X : Type u
+  [finite : Fintype X]
+  root : X
+  graph : SimpleGraph X
+  [decAdj : DecidableRel graph.Adj]
+  hom : graph →g G
+  injective : 𝒯 hom
+  degree : ∀ x, d ≤ graph.degree x
+instance {V : Type u} {G : SimpleGraph V} {d : ℕ} (K : Core G d) : Fintype K.X := K.finite
+instance {V : Type u} {G : SimpleGraph V} {d : ℕ} (K : Core G d) : DecidableRel K.graph.Adj := K.decAdj
+def Core.map_into {V W : Type u} {G : SimpleGraph V} {H : SimpleGraph W} {d : ℕ}
+    (K : Core G d) (f : G →g H) (inj : 𝒯 f) : Core H d where
+  X := K.X
+  root := K.root
+  graph := K.graph
+  hom := f.comp K.hom
+  injective := inj.comp K.injective
+  degree := K.degree
+theorem of_nonisolated {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] {d : ℕ} (edge : ∃ x y, G.Adj x y)
+    (degree : ∀ x y, G.Adj x y → d ≤ G.degree x) : Nonempty (Core G d) := by
+  classical
+  let S : Set V := {v | ∃ w, G.Adj v w}
+  obtain ⟨x,y,e⟩ := edge
+  refine ⟨{
+    X := S
+    root := ⟨x,y,e⟩
+    graph := G.induce S
+    hom := (Embedding.induce (G:=G) S).toHom
+    injective := Subtype.val_injective
+    degree := ?_ }⟩
+  intro a
+  rw [Graph189ExteriorDegreeCycle.degree_induce_filter]
+  have eq : (G.neighborFinset a.val).filter (fun u => u ∈ S) = G.neighborFinset a.val := by
+    apply filter_eq_self.mpr
+    exact fun u hu => ⟨a.val,((G.mem_neighborFinset _ _).mp hu).symm⟩
+  rw [eq,G.card_neighborFinset_eq_degree]
+  obtain ⟨b,adj⟩ := a.property
+  exact degree a.val b adj
+end Graph189ExteriorCore
+end
+
+section
+open SimpleGraph Finset
+open Graph189ExteriorDegreeCycle Graph189UniversalCycle Graph189ExteriorCore
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+namespace Graph189ArbitraryHalfExterior
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem deletion_core (w : V) {x y : {v : V | v ≠ w}}
+    (p : (G.induce {v : V | v ≠ w}).Walk x y) (hp : p.IsPath)
+    (longest : ∀ {u v}, ∀ q : (G.induce {v : V | v ≠ w}).Walk u v, q.IsPath → q.length ≤ p.length)
+    (missing : 3 ≤ (univ.filter (fun v => v ∉ p.support)).card)
+    (k8 : 8 ≤ G.secondSmallestDegree)
+    (enough : G.secondSmallestDegree+6 ≤ 2*G.minDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) :
+    Nonempty (Core ((G.induce {u : V | u ≠ w}).induce {v | v ∉ p.support.toFinset})
+      ((G.secondSmallestDegree-3)/2)) := by
+  classical
+  let D := {v : V | v ≠ w}
+  let H := G.induce D
+  let U := {t : D | t ∉ p.support.toFinset}
+  let E := H.induce U
+  let k := G.secondSmallestDegree
+  have inc (a b : U) (eq : a.val.val=b.val.val) : a=b := Subtype.ext (Subtype.ext eq)
+  have out (a : U) : a.val ∉ p.support := fun h => a.property (𝒝.mpr h)
+  have internal (a : U) : E.degree a = (H.neighborFinset a.val \ p.support.toFinset).card := by
+    rw [degree_induce_filter]
+    congr 1
+    ext v
+    simp [U]
+  have bound {q : ℕ} (a b : U) (e : E.Adj a b) (da : q+1 ≤ G.degree a.val.val)
+      (db : q+1 ≤ G.degree b.val.val) : 2*q ≤ k+2*E.degree a := by
+    rw [internal]
+    exact deletion_exterior_local_degree w p hp longest (out a) (out b) e (cap _) da db
+  have edge : ∃ a b : U, E.Adj a b := by
+    by_contra! none
+    have independent : ∀ a ∉ p.support, ∀ b ∉ p.support, ¬ H.Adj a b := by
+      intro a ha b hb
+      exact none ⟨a,fun h => ha (𝒝.mp h)⟩ ⟨b,fun h => hb (𝒝.mp h)⟩
+    have := independent_omits_at_most_two w p hp longest independent (by omega) cap
+    omega
+  obtain ⟨x,y,xy⟩ := edge
+  obtain ⟨low,high⟩ : ∃ low : U, ∀ b : U, b≠low → k ≤ G.degree b.val.val := by
+    by_cases bad : ∃ a : U, G.degree a.val.val < k
+    · obtain ⟨a,ha⟩ := bad
+      refine ⟨a,fun b ne => ?_⟩
+      rcases degree_pair (G:=G) b.val.val a.val.val (fun eq => ne (inc b a eq)) with h|h
+      · exact h
+      · exact (Nat.not_le_of_lt ha h).elim
+    · exact ⟨x,fun b _ => le_of_not_gt (fun h => bad ⟨b,h⟩)⟩
+  let F := E.induce {t : U | t ≠ low}
+  have edgeF : ∃ a b, F.Adj a b := by
+    obtain ⟨a,b,diff,e⟩ : ∃ a b : U, a≠low ∧ E.Adj a b := by
+      by_cases h : x=low
+      · exact ⟨y,x,fun h' => xy.ne (h.trans h'.symm),xy.symm⟩
+      · exact ⟨x,y,h,xy⟩
+    have minA := G.minDegree_le_degree a.val.val
+    have minB := G.minDegree_le_degree b.val.val
+    have cmp := bound (q:=G.minDegree-1) a b e (by omega) (by omega)
+    have many : 1 < (E.neighborFinset a).card := by
+      rw [E.card_neighborFinset_eq_degree]
+      change 2*(G.minDegree-1) ≤ G.secondSmallestDegree+2*E.degree a at cmp
+      omega
+    obtain ⟨c,hc,ne⟩ := exists_mem_ne many low
+    exact ⟨⟨a,diff⟩,⟨c,ne⟩,(E.mem_neighborFinset _ _).mp hc⟩
+  obtain ⟨core⟩ := of_nonisolated (G:=F) (d:=(k-3)/2) edgeF (by
+      intro a b edge
+      have ha := high a.val a.property
+      have hb := high b.val b.property
+      have cmp := bound (q:=k-1) a.val b.val edge (by omega) (by omega)
+      have loss := degree_le_deletion_add_one (G:=E) low a
+      change E.degree a.val ≤ F.degree a+1 at loss
+      omega)
+  let emb := (Embedding.induce (G:=E) {t : U | t ≠ low}).toHom
+  exact ⟨core.map_into emb Subtype.val_injective⟩
+theorem completion_core (w : V) {a : V} (C : (completeAt G w).Walk a a) (hC : C.IsCycle)
+    (longest : ∀ b (R : (completeAt G w).Walk b b), R.IsCycle → R.length ≤ C.length)
+    (notTrace : ¬ ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian) (k8 : 8 ≤ G.secondSmallestDegree)
+    (enough : G.secondSmallestDegree+6 ≤ 2*G.minDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) :
+    Nonempty (Core ((completeAt G w).induce {t : V | t ∉ C.support})
+      ((G.secondSmallestDegree-3)/2)) := by
+  classical
+  let H := G.induce {u : V | u ≠ w}
+  obtain ⟨u,v,p,hp,_,support,maxp⟩ := longest_in_deletion G w C hC longest
+  have gap := high_min_all_paths_gap notTrace (by omega) cap (fun t => by
+    have := G.minDegree_le_degree t
+    omega)
+  obtain ⟨core⟩ := deletion_core w p hp (fun r => maxp _ _ r)
+    (deletion_gap w p hp gap) k8 enough cap
+  let U := {t : {v : V | v ≠ w} | t ∉ p.support.toFinset}
+  let W := {t : V | t ∉ C.support}
+  let f : H.induce U →g (completeAt G w).induce W := {
+    toFun := fun t => ⟨t.val.val,fun h => t.property (𝒝.mpr ((support _).mpr h))⟩
+    map_rel' := fun h => Or.inl h }
+  have inj : 𝒯 f := by
+    intro i j h
+    exact Subtype.ext (Subtype.ext (congrArg (fun z : W => z.val) h))
+  exact ⟨core.map_into f inj⟩
+end Graph189ArbitraryHalfExterior
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189TerminalLeafClosure
+variable {V : Type*}
+def terminalAdj (G : SimpleGraph V) (u v : V) : V ⊕ Bool → V ⊕ Bool → Prop
+  | .inl a, .inl b => G.Adj a b
+  | .inl a, .inr leaf => a = (if leaf then v else u)
+  | .inr leaf, .inl a => a = (if leaf then v else u)
+  | .inr _, .inr _ => False
+def terminalLeaves (G : SimpleGraph V) (u v : V) : SimpleGraph (V ⊕ Bool) where
+  Adj := terminalAdj G u v
+  symm := by
+    constructor
+    intro a b h
+    cases a <;> cases b
+    · exact G.adj_symm h
+    · exact h
+    · exact h
+    · exact h
+  loopless := by
+    constructor
+    intro a
+    cases a with
+    | inl a => exact G.irrefl
+    | inr l => exact id
+instance terminalDecidable (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj] (u v : V) :
+    DecidableRel (terminalLeaves G u v).Adj := by
+  intro a b
+  cases a <;> cases b <;> simp only [terminalLeaves,terminalAdj] <;> infer_instance
+theorem core_degree_le [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (u v z : V) : G.degree z ≤ (terminalLeaves G u v).degree (.inl z) := by
+  classical
+  have inc : (G.neighborFinset z).image (Sum.inl : V → V ⊕ Bool) ⊆
+      (terminalLeaves G u v).neighborFinset (.inl z) := by
+    intro b hb
+    obtain ⟨c,hc,rfl⟩ := 𝒡.mp hb
+    simp only [SimpleGraph.mem_neighborFinset] at hc ⊢
+    exact hc
+  have h := 𝒧 inc
+  rw [𝒿 _ (fun _ _ h => Sum.inl.inj h)] at h
+  exact h
+theorem terminalLeaves_sup_edge (G : SimpleGraph V) (u v a b : V) :
+    terminalLeaves (G ⊔ edge a b) u v =
+      terminalLeaves G u v ⊔ edge (.inl a) (.inl b) := by
+  ext x y
+  cases x <;> cases y <;> simp [terminalLeaves,terminalAdj,SimpleGraph.edge_adj]
+theorem leaf_traceable_of_core_edge [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] (u v a b : V) (hne : a≠b) (hab : ¬G.Adj a b)
+    (degree : 𝒜 V + 1 ≤ G.degree a + G.degree b)
+    (path : ∃ x y, ∃ p : (terminalLeaves (G ⊔ edge a b) u v).Walk x y, p.IsHamiltonian) :
+    ∃ x y, ∃ p : (terminalLeaves G u v).Walk x y, p.IsHamiltonian := by
+  rw [terminalLeaves_sup_edge] at path
+  apply Graph189.traceable_of_sup_edge (G := terminalLeaves G u v) (x := .inl a) (y := .inl b)
+  · exact fun h => hne (Sum.inl.inj h)
+  · exact hab
+  · have ha := core_degree_le G u v a
+    have hb := core_degree_le G u v b
+    simp only [𝕮, 𝕱]
+    omega
+  · exact path
+end Graph189TerminalLeafClosure
+end
+
+section
+open SimpleGraph
+namespace Graph189TerminalLeafClosure
+variable {V : Type*} {G : SimpleGraph V} {u v : V}
+theorem neighbor_of_leaf {y : V ⊕ Bool} {l : Bool}
+    (h : (terminalLeaves G u v).Adj y (.inr l)) :
+    y = .inl (if l then v else u) := by
+  cases y with
+  | inl y => exact congrArg Sum.inl h
+  | inr y => exact False.elim h
+theorem leaf_not_interior {a b : V ⊕ Bool} (p : (terminalLeaves G u v).Walk a b)
+    (hp : p.IsPath) {i : ℕ} (hpos : 0 < i) (hbefore : i < p.length)
+    {l : Bool} (atLeaf : p.getVert i = .inr l) : False := by
+  have hi : i-1+1=i := by omega
+  have left := p.adj_getVert_succ (i := i-1) (by omega)
+  rw [hi,atLeaf] at left
+  have right := (p.adj_getVert_succ hbefore).symm
+  rw [atLeaf] at right
+  have same : p.getVert (i-1) = p.getVert (i+1) :=
+    (neighbor_of_leaf left).trans (neighbor_of_leaf right).symm
+  have bad : i-1=i+1 := hp.getVert_injOn
+      (show i-1 ≤ p.length by omega) (show i+1 ≤ p.length by omega) same
+  omega
+theorem hamiltonian_leaf_at_end [DecidableEq V] {a b : V ⊕ Bool}
+    (p : (terminalLeaves G u v).Walk a b) (hp : p.IsHamiltonian) (l : Bool) :
+    a = .inr l ∨ b = .inr l := by
+  obtain ⟨i,hi⟩ := hp.getVert_surjective (Sum.inr l)
+  by_cases hz : i=0
+  · left
+    simpa [hz] using hi
+  by_cases small : i < p.length
+  · exact False.elim (leaf_not_interior p hp.isPath (i := i) (Nat.pos_of_ne_zero hz) small hi)
+  · right
+    rwa [p.getVert_of_length_le (by omega)] at hi
+end Graph189TerminalLeafClosure
+end
+
+section
+open SimpleGraph
+namespace Graph189TerminalLeafClosure
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u v : V}
+private theorem strip_oriented
+    (p : (terminalLeaves G u v).Walk (.inr false) (.inr true)) (hp : p.IsHamiltonian) :
+    ∃ q : G.Walk u v, q.IsHamiltonian := by
+  have nonnil : ¬p.Nil := Walk.not_nil_of_ne (by simp)
+  have first : p.snd = .inl u := neighbor_of_leaf (p.adj_snd nonnil).symm
+  have qnn : ¬p.tail.Nil := Walk.not_nil_of_ne (by rw [first]; simp)
+  have last : p.tail.penultimate = .inl v := neighbor_of_leaf (p.tail.adj_penultimate qnn)
+  let t := p.tail.dropLast
+  have parts : (.inr false) :: (t.support ++ [.inr true]) = p.support := by
+    rw [show t.support ++ [.inr true] = p.tail.support from Walk.support_dropLast_concat qnn]
+    exact Walk.cons_support_tail nonnil
+  have nd := hp.isPath.support_nodup
+  rw [←parts] at nd
+  have ndf := 𝓀.mp nd
+  have core : ∀ z∈t.support, ∃ w : V, z = Sum.inl w := by
+    intro z hz
+    cases z with
+    | inl w => exact ⟨w,rfl⟩
+    | inr l =>
+      cases l
+      · exact (ndf.1 (𝒹 _ hz)).elim
+      · exact (𝒠.mp ndf.2.disjoint hz (by simp)).elim
+  let project : V ⊕ Bool → V := Sum.elim id (fun l => if l then v else u)
+  let L := t.support.map project
+  have hn : L ≠ [] := by simp [L, t.support_ne_nil]
+  have chain : L.IsChain G.Adj := by
+    apply (𝔕 project).2
+    apply t.isChain_adj_support.imp_of_mem_imp
+    intro a b ha hb hab
+    obtain ⟨i,rfl⟩ := core a ha
+    obtain ⟨j,rfl⟩ := core b hb
+    exact hab
+  have nodup : L.Nodup := by
+    apply 𝕨 _ ndf.2.of_append_left
+    intro a ha b hb h
+    obtain ⟨i,rfl⟩ := core a ha
+    obtain ⟨j,rfl⟩ := core b hb
+    exact congrArg Sum.inl h
+  have all (w : V) : w ∈ L := by
+    have hw := hp.mem_support (.inl w)
+    rw [←parts] at hw
+    have hmem : Sum.inl w ∈ t.support := by simpa using hw
+    exact 𝒼.mpr ⟨.inl w,hmem,rfl⟩
+  let q := Walk.ofSupport L hn chain
+  have qs : q.support = L := Walk.support_ofSupport hn chain
+  have qh : q.IsHamiltonian := (Walk.IsPath.mk' (by rwa [qs])).isHamiltonian_of_mem
+    (fun w => by rw [qs]; exact all w)
+  have hstart : L.head hn = u := by
+    simp [L,Ā,t,project,first]
+  have hfinish : L.getLast hn = v := by
+    simp [L,Ą,t,project,last]
+  exact ⟨q.copy hstart hfinish, fun w => by simpa [Walk.support_copy] using qh w⟩
+theorem prescribed_of_leaf_traceable
+    (path : ∃ x y, ∃ p : (terminalLeaves G u v).Walk x y, p.IsHamiltonian) :
+    ∃ p : G.Walk u v, p.IsHamiltonian := by
+  obtain ⟨x,y,p,hp⟩ := path
+  rcases hamiltonian_leaf_at_end p hp false with hx | hy
+  · subst x
+    rcases hamiltonian_leaf_at_end p hp true with hf | hy
+    · simp at hf
+    · subst y
+      exact strip_oriented p hp
+  · subst y
+    rcases hamiltonian_leaf_at_end p hp true with hx | hf
+    · subst x
+      apply strip_oriented p.reverse
+      intro w
+      simpa using hp w
+    · simp at hf
+end Graph189TerminalLeafClosure
+end
+
+section
+open SimpleGraph
+namespace Graph189TerminalLeafClosure
+variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u v : V}
+def oldEmbedding (G : SimpleGraph V) (u v : V) : G →g terminalLeaves G u v where
+  toFun := Sum.inl
+  map_rel' := fun h => h
+theorem leaf_traceable_of_prescribed {p : G.Walk u v} (hp : p.IsHamiltonian) :
+    ∃ x y, ∃ q : (terminalLeaves G u v).Walk x y, q.IsHamiltonian := by
+  let h₁ : (terminalLeaves G u v).Adj (.inr false) (.inl u) := rfl
+  let h₂ : (terminalLeaves G u v).Adj (.inl v) (.inr true) := rfl
+  let q := Walk.cons h₁ ((p.map (oldEmbedding G u v)).concat h₂)
+  have qs : q.support = Sum.inr false :: (p.support.map Sum.inl ++ [Sum.inr true]) := by
+    simp [q,oldEmbedding]
+    intro a ha
+    rfl
+  have mapped : (p.support.map (Sum.inl : V → V⊕Bool)).Nodup :=
+    hp.isPath.support_nodup.map (fun _ _ h => Sum.inl.inj h)
+  have nd : q.support.Nodup := by
+    rw [qs]
+    simp [𝕔,mapped]
+  refine ⟨_,_,q,(Walk.IsPath.mk' nd).isHamiltonian_of_mem ?_⟩
+  intro w
+  rw [qs]
+  cases w with
+  | inl z => simp [hp.mem_support z]
+  | inr l => cases l <;> simp
+theorem prescribed_of_sup_edge [Fintype V] [DecidableRel G.Adj] {a b : V}
+    (distinct : a≠b) (missing : ¬G.Adj a b)
+    (degree : 𝒜 V+1 ≤ G.degree a+G.degree b)
+    (path : ∃ p : (G⊔edge a b).Walk u v, p.IsHamiltonian) :
+    ∃ p : G.Walk u v, p.IsHamiltonian := by
+  obtain ⟨p,hp⟩ := path
+  exact prescribed_of_leaf_traceable (leaf_traceable_of_core_edge G u v a b distinct missing degree
+    (leaf_traceable_of_prescribed hp))
+end Graph189TerminalLeafClosure
+end
+
+section
+open SimpleGraph
+namespace Graph189TerminalLeafClosure
+variable {V : Type*} [Fintype V] [DecidableEq V]
+theorem prescribed_of_supergraph {G H : SimpleGraph V} [DecidableRel G.Adj] (incl : G ≤ H)
+    (degree : ∀ a b, H.Adj a b → ¬G.Adj a b → 𝒜 V+1 ≤ G.degree a+G.degree b)
+    {u v : V} (path : ∃ p : H.Walk u v, p.IsHamiltonian) :
+    ∃ p : G.Walk u v, p.IsHamiltonian := by
+  classical
+  suffices all : ∀ J : SimpleGraph V, G ≤ J → J ≤ H → ∃ p : J.Walk u v, p.IsHamiltonian by
+    exact all G le_rfl incl
+  intro J
+  induction J using WellFoundedGT.induction with
+  | ind J ih =>
+    intro lower upper
+    by_cases eq : J=H
+    · subst J
+      exact path
+    have missing : ∃ a b, H.Adj a b ∧ ¬J.Adj a b := by
+      by_contra! all
+      exact eq (le_antisymm upper fun a b hab => all a b hab)
+    obtain ⟨a,b,hab,hnot⟩ := missing
+    have hEdge : edge a b ≤ H := by
+      intro i j hij
+      obtain ⟨h,_⟩ := (edge_adj a b i j).mp hij
+      rcases h with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+      · exact hab
+      · exact hab.symm
+    have strict : J < J⊔edge a b := by
+      apply lt_of_le_of_ne le_sup_left
+      intro same
+      have key : (J⊔edge a b).Adj a b := Or.inr ((edge_adj _ _ _ _).mpr ⟨Or.inl ⟨rfl,rfl⟩,hab.ne⟩)
+      exact hnot (same.symm ▸ key)
+    apply prescribed_of_sup_edge hab.ne hnot _ (ih _ strict (lower.trans le_sup_left) (sup_le upper hEdge))
+    exact (degree _ _ hab (fun h => hnot (lower h))).trans
+      (𝕟 (degree_le_of_le (v := a) lower) (degree_le_of_le (v := b) lower))
+theorem complete_prescribed (u v : V) (hne : u ≠ v) :
+    ∃ p : (⊤ : SimpleGraph V).Walk u v, p.IsHamiltonian := by
+  classical
+  let M := ((𝒰.erase u).erase v).toList
+  let L := u :: (M ++ [v])
+  have nd : L.Nodup := by
+    simp [L,M,𝕔,𝕺,hne]
+  have chain : L.IsChain (⊤ : SimpleGraph V).Adj := by
+    apply 𝓇.mpr
+    intro x y A B eq
+    apply (top_adj _ _).mpr
+    intro same
+    subst y
+    rw [eq] at nd
+    have tail := nd.of_append_right
+    exact (𝓀.mp tail).1 (by simp)
+  have hn : L ≠ [] := by simp [L]
+  let p := Walk.ofSupport L hn chain
+  have ps : p.support = L := Walk.support_ofSupport hn chain
+  have ph : p.IsHamiltonian := (Walk.IsPath.mk' (by rwa [ps])).isHamiltonian_of_mem (by
+    intro z
+    rw [ps]
+    by_cases hzu : z=u
+    · simp [L,hzu]
+    by_cases hzv : z=v <;> simp [L,M,hzu,hzv])
+  have hs : L.head hn = u := by simp [L]
+  have he : L.getLast hn = v := by simp [L]
+  exact ⟨p.copy hs he, fun z => by simpa [Walk.support_copy] using ph z⟩
+end Graph189TerminalLeafClosure
+end
+
+section
+open Finset SimpleGraph
+namespace Graph189LongPathClosure
+variable {V : Type*} {G : SimpleGraph V}
+private theorem route_common {a b c : V} (ac : G.Adj a c) (bc : G.Adj b c)
+    {u v : V} (p : (G ⊔ edge a b).Walk u v) (hp : p.IsPath) (fresh : c∉p.support) :
+    ∃ q : G.Walk u v, q.IsPath ∧ p.support ⊆ q.support ∧
+      (∀ t∈q.support, t∈p.support ∨ t=c) ∧ (c∈q.support → a∈p.support ∧ b∈p.support) := by
+  induction p with
+  | nil =>
+    refine ⟨.nil,by simp,fun _ h => h,fun _ h => Or.inl h,fun h => (fresh h).elim⟩
+  | @cons u v w e p ih =>
+    have xn : u∉p.support := (𝓀.mp hp.support_nodup).1
+    have cu : c≠u := fun eq => fresh (by simp [eq])
+    have cf : c∉p.support := fun h => fresh (by simp [h])
+    obtain ⟨q,hq,contains,extra,ifc⟩ := ih hp.of_cons cf
+    have outside : u∉q.support := by
+      intro h
+      exact (extra u h).elim xn cu.symm
+    by_cases old : G.Adj u v
+    · refine ⟨.cons old q,hq.cons outside,?_,?_,?_⟩
+      · simpa only [Walk.support_cons] using č u contains
+      · intro t ht
+        rcases 𝒴.mp ht with rfl|h
+        · exact Or.inl (by simp)
+        · exact (extra t h).imp_left (fun mem => 𝒳 _ mem)
+      · intro h
+        have both := ifc ((𝒴.mp h).resolve_left cu)
+        exact ⟨𝒳 _ both.1,𝒳 _ both.2⟩
+    · obtain ⟨orient,_⟩ := (edge_adj a b u v).mp (e.resolve_left old)
+      have ua : u=a ∨ u=b := orient.imp (fun h => h.1) (fun h => h.1)
+      have unused : c∉q.support := fun h => ua.elim (fun eq => xn (eq ▸ (ifc h).1)) (fun eq => xn (eq ▸ (ifc h).2))
+      have first : G.Adj u c := ua.elim (fun eq => eq ▸ ac) (fun eq => eq ▸ bc)
+      have last : G.Adj c v := orient.elim (fun h => h.2 ▸ bc.symm) (fun h => h.2 ▸ ac.symm)
+      refine ⟨.cons first (.cons last q),(hq.cons unused).cons (by simp [outside,cu.symm]),?_,?_,?_⟩
+      · intro t ht
+        rcases 𝒴.mp ht with rfl|h
+        · simp
+        · exact 𝒳 _ (𝒳 _ (contains h))
+      · intro t ht
+        rcases 𝒴.mp ht with rfl|h
+        · exact Or.inl (by simp)
+        rcases 𝒴.mp h with rfl|h
+        · exact Or.inr rfl
+        exact (extra t h).imp_left (fun mem => 𝒳 _ mem)
+      · intro _
+        rcases orient with ⟨rfl,rfl⟩|⟨rfl,rfl⟩ <;> simp [p.start_mem_support]
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+theorem long_of_sup_edge {a b u v : V} (degree : 𝒜 V+1 ≤ G.degree a+G.degree b)
+    (p : (G⊔edge a b).Walk u v) (hp : p.IsPath) :
+    ∃ q : G.Walk u v, q.IsPath ∧ p.support.length ≤ q.support.length := by
+  classical
+  let U := p.support.toFinset
+  by_cases common : ∃ c, c∉p.support ∧ G.Adj a c ∧ G.Adj b c
+  · obtain ⟨c,fresh,ac,bc⟩ := common
+    obtain ⟨q,path,sub,_,_⟩ := route_common ac bc p hp fresh
+    have cmp := card_le_card (show p.support.toFinset ⊆ q.support.toFinset from
+      fun t h => 𝒝.mpr (sub (𝒝.mp h)))
+    rw [𝒣 hp.support_nodup,𝒣 path.support_nodup] at cmp
+    exact ⟨q,path,cmp⟩
+  let H := G.induce (U : Set V)
+  let K := (G⊔edge a b).induce (U : Set V)
+  have reach (t : V) (ht : t∈p.support) : t∈(U : Set V) := 𝒝.mpr ht
+  let r := p.induce (U : Set V) reach
+  let lift := (Embedding.induce (G:=G⊔edge a b) (U : Set V)).toHom
+  have mapped : r.map lift=p := Walk.map_induce p reach
+  have hPath : r.IsPath := (Walk.isPath_map_iff_of_injective (f:=lift) Subtype.val_injective).mp
+    (by rw [mapped]; exact hp)
+  have hHamilton : r.IsHamiltonian := hPath.isHamiltonian_of_mem (by
+    intro t
+    have mem : t.val∈p.support := 𝒝.mp t.property
+    have supp : r.support.map lift=p.support := (Walk.support_map lift r).symm.trans
+      (congrArg (fun w : (G⊔edge a b).Walk u v => w.support) mapped)
+    rw [←supp] at mem
+    obtain ⟨z,hz,eq⟩ := 𝒼.mp mem
+    exact (Subtype.ext eq : z=t) ▸ hz)
+  have bound (x y : U) (xy : K.Adj x y) (missing : ¬H.Adj x y) :
+      𝒜 U + 1 ≤ H.degree x+H.degree y := by
+    obtain ⟨orient,_⟩ := (edge_adj a b x.val y.val).mp (xy.resolve_left missing)
+    have d : 𝒜 V+1 ≤ G.degree x.val+G.degree y.val := by
+      rcases orient with h|h <;> rw [h.1,h.2] <;> omega
+    let A := G.neighborFinset x.val
+    let B := G.neighborFinset y.val
+    have dis : Disjoint (A \ U) (B \ U) := by
+      rw [𝒞]
+      intro c ca cb
+      have off : c∉p.support := fun h => (mem_sdiff.mp ca).2 (𝒝.mpr h)
+      have cx := (G.mem_neighborFinset _ _).mp (mem_sdiff.mp ca).1
+      have cy := (G.mem_neighborFinset _ _).mp (mem_sdiff.mp cb).1
+      rcases orient with h|h <;> rw [h.1] at cx <;> rw [h.2] at cy
+      · exact common ⟨c,off,cx,cy⟩
+      · exact common ⟨c,off,cy,cx⟩
+    have loss := card_le_card (show (A \ U) ∪ (B \ U) ⊆ Uᶜ from by
+      intro t ht
+      exact mem_compl.mpr ((mem_union.mp ht).elim (fun h => (mem_sdiff.mp h).2) (fun h => (mem_sdiff.mp h).2)))
+    rw [card_union_of_disjoint dis] at loss
+    have ax := card_sdiff_add_card_inter A U
+    have by' := card_sdiff_add_card_inter B U
+    change 𝒜 V+1 ≤ A.card+B.card at d
+    have count := card_add_card_compl U
+    change 𝒜 U+1 ≤ (G.induce (U : Set V)).degree x+(G.induce (U : Set V)).degree y
+    rw [𝓃,Graph189ExteriorDegreeCycle.degree_induce_filter,Graph189ExteriorDegreeCycle.degree_induce_filter]
+    have filter (s : Finset V) : s.filter (fun v => v∈(U : Set V))=s∩U := by ext v; simp
+    rw [filter,filter]
+    change U.card+1 ≤ (A∩U).card+(B∩U).card
+    omega
+  obtain ⟨q,hq⟩ := Graph189TerminalLeafClosure.prescribed_of_supergraph (G:=H) (H:=K)
+    (fun _ _ h => Or.inl h) bound ⟨r,hHamilton⟩
+  let inc := (Embedding.induce (G:=G) (U : Set V)).toHom
+  refine ⟨q.map inc,hq.isPath.map Subtype.val_injective,?_⟩
+  have size : (q.map inc).support.length=q.support.length := by rw [Walk.support_map,𝓖]
+  have card : 𝒜 U=p.support.length := (𝓃 _).trans (𝒣 hp.support_nodup)
+  exact le_of_eq (size.trans (hq.length_support.trans card)).symm
+theorem long_of_supergraph {K : SimpleGraph V} (incl : G ≤ K)
+    (degree : ∀ x y, K.Adj x y → ¬G.Adj x y → 𝒜 V+1 ≤ G.degree x+G.degree y)
+    {u v : V} (p : K.Walk u v) (hp : p.IsPath) :
+    ∃ q : G.Walk u v, q.IsPath ∧ p.support.length ≤ q.support.length := by
+  classical
+  suffices all : ∀ J : SimpleGraph V, G ≤ J → J ≤ K →
+      ∃ q : J.Walk u v, q.IsPath ∧ p.support.length ≤ q.support.length by
+    exact all G le_rfl incl
+  intro J
+  induction J using WellFoundedGT.induction with
+  | ind J ih =>
+    intro lower upper
+    by_cases eq : J=K
+    · subst J
+      exact ⟨p,hp,le_rfl⟩
+    have miss : ∃ a b, K.Adj a b ∧ ¬J.Adj a b := by
+      by_contra! all
+      exact eq (le_antisymm upper fun a b hab => all a b hab)
+    obtain ⟨a,b,ab,missing⟩ := miss
+    have extra : edge a b ≤ K := by
+      intro x y xy
+      obtain ⟨h,_⟩ := (edge_adj a b x y).mp xy
+      rcases h with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+      · exact ab
+      · exact ab.symm
+    have strict : J < J⊔edge a b := by
+      apply lt_of_le_of_ne le_sup_left
+      intro same
+      have ad : (J⊔edge a b).Adj a b := Or.inr ((edge_adj _ _ _ _).mpr ⟨Or.inl ⟨rfl,rfl⟩,ab.ne⟩)
+      exact missing (same.symm ▸ ad)
+    obtain ⟨r,hr,sz⟩ := ih _ strict (lower.trans le_sup_left) (sup_le upper extra)
+    have d := (degree a b ab (fun h => missing (lower h))).trans
+      (𝕟 (degree_le_of_le (v:=a) lower) (degree_le_of_le (v:=b) lower))
+    obtain ⟨q,hq,size⟩ := long_of_sup_edge d r hr
+    exact ⟨q,hq,sz.trans size⟩
+end Graph189LongPathClosure
+end
+
+-- Rotations in the exterior of a longest cycle.
+section
+open Finset SimpleGraph
+namespace Graph189RotationExterior
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+omit [DecidableEq V] [DecidableRel G.Adj] in
+private theorem exists_longest (z : V) :
+    ∃ x y, ∃ p : G.Walk x y, p.IsPath ∧
+      ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → r.length ≤ p.length := by
+  classical
+  let Good (n : ℕ) := ∃ a b, ∃ r : G.Walk a b, r.IsPath ∧ r.length=n
+  have base : Good 0 := ⟨z,z,.nil,by simp,rfl⟩
+  obtain ⟨x,y,p,hp,sz⟩ := 𝓐 (𝓦 (𝒜 V)) base
+  refine ⟨x,y,p,hp,?_⟩
+  intro a b r hr
+  rw [sz]
+  have := r.length_support
+  have := hr.support_nodup.length_le_card
+  exact 𝓘 (by omega) (show Good r.length from ⟨_,_,r,hr,rfl⟩)
+private theorem neighbors_in_prefix {x y : V} (p : G.Walk x y) (hp : p.IsPath)
+    (maximal : ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → r.length ≤ p.length)
+    {L : ℕ} (two : 2 ≤ L) (short : ∀ v (q : G.Walk v v), q.IsCycle → q.length ≤ L) :
+    G.neighborFinset x ⊆ (p.support.take L).toFinset := by
+  intro v hv
+  have edge := (G.mem_neighborFinset _ _).mp hv
+  have mem : v ∈ p.support := by
+    by_contra miss
+    have bound := maximal (p.cons edge.symm) (Walk.IsPath.mk' (by simp [miss,hp.support_nodup]))
+    simp at bound
+  apply 𝒝.mpr
+  apply (𝓭 mem).mpr
+  by_contra! far
+  let T := p.takeUntil v mem
+  have len : L ≤ T.length := by rwa [p.length_takeUntil mem]
+  have cycle : (T.cons edge.symm).IsCycle := by
+    apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
+    refine ⟨?_,by simp only [Walk.length_cons]; omega⟩
+    rw [Walk.tail_cons]
+    exact (Walk.isPath_copy _ _ _).mpr (hp.takeUntil mem)
+  have bound := short v _ cycle
+  simp only [Walk.length_cons] at bound
+  omega
+omit [Fintype V] [DecidableRel G.Adj] in
+private theorem rotate {x y : V} (p : G.Walk x y) (hp : p.IsPath) {i L : ℕ}
+    (inside : i+1 < p.support.length) (near : i+1 ≤ L)
+    (pivot : G.Adj x (p.getVert (i+1))) :
+    ∃ b, ∃ r : G.Walk (p.getVert i) b, r.IsPath ∧ r.length=p.length ∧
+      (r.support.take L).toFinset=(p.support.take L).toFinset := by
+  let A := p.support.take (i+1)
+  let B := p.support.drop (i+1)
+  have split : p.support=A++B := (𝒵 _ _).symm
+  have size : A.length=i+1 := by
+    change (p.support.take (i+1)).length=i+1
+    exact 𝖜 (by omega)
+  have last : A.getLast?=some (p.getVert i) := by
+    have nearI : i < p.support.length := by omega
+    rw [←Graph189ExteriorGap.get_at p nearI]
+    exact (congrArg 𝓄 (𝒦 (l:=p.support) (i:=i) nearI)).trans
+      𝒱
+  have first : A.head?=some x := by
+    simp only [A,Ă,show i+1≠0 by omega,if_false]
+    rw [𝓌 p.support_ne_nil,p.head_support]
+  have startB : B.head?=some (p.getVert (i+1)) := by
+    simp only [B,𝒺,𝔔 inside,Graph189ExteriorGap.get_at]
+  let S := A.reverse++B
+  have chain := p.isChain_adj_support
+  have nd := hp.support_nodup
+  rw [split] at chain nd
+  have chainR : A.reverse.IsChain G.Adj := 𝓒.mpr
+    (chain.left_of_append.imp (fun _ _ edge => edge.symm))
+  have chainS : S.IsChain G.Adj := by
+    apply chainR.append chain.right_of_append
+    intro v hv w hw
+    rw [𝓉, first] at hv
+    rw [startB] at hw
+    exact (𝔿.mp hv) ▸ (𝔿.mp hw) ▸ pivot
+  have ndS : S.Nodup := 𝓆 (by simpa using nd.of_append_left) nd.of_append_right
+    (by simpa using nd.disjoint)
+  have headS : S.head?=some (p.getVert i) := by simp [S,𝓍,last]
+  have sNe : S≠[] := by intro empty; simp [empty] at headS
+  let r := Walk.ofSupport S sNe chainS
+  have supp : r.support=S := Walk.support_ofSupport sNe chainS
+  have start : S.head sNe=p.getVert i := by rw [𝓌 sNe] at headS; simpa using headS
+  have path : r.IsPath := Walk.IsPath.mk' (by rwa [supp])
+  have len : r.length=p.length := by
+    have lhs := r.length_support
+    have rhs := p.length_support
+    rw [supp] at lhs
+    rw [split] at rhs
+    simp only [S,𝒶,𝔜] at lhs rhs
+    omega
+  have sets : (S.take L).toFinset=(p.support.take L).toFinset := by
+    have le : A.length ≤ L := size.trans_le near
+    have rev : A.reverse.length ≤ L := by simpa using le
+    rw [split]
+    simp only [S,𝖏,𝔸 le,𝔸 rev,𝔜]
+    simp
+  exact ⟨_,r.copy start rfl,(Walk.isPath_copy _ _ _).mpr path,by simpa using len,by simpa [supp] using sets⟩
+theorem degree_window_at {x y : V} (p : G.Walk x y) (hp : p.IsPath)
+    (mx : ∀ {u v}, ∀ q : G.Walk u v, q.IsPath → q.length ≤ p.length)
+    {d L : ℕ} (two : 2 ≤ L) (degree : d ≤ G.degree x)
+    (short : ∀ v (q : G.Walk v v), q.IsCycle → q.length ≤ L) :
+    ∃ B E : Finset V, d ≤ E.card ∧ E⊆B ∧ B.card ≤ L ∧
+      ∀ v∈E, G.neighborFinset v⊆B := by
+  classical
+  let B := (p.support.take L).toFinset
+  let N := G.neighborFinset x
+  let idx (v : V) := p.support.idxOf v
+  let prev (v : V) := p.getVert (idx v-1)
+  let E := N.image prev
+  have initial : N ⊆ B := neighbors_in_prefix p hp mx two short
+  have mem {v : V} (hv : v ∈ N) : v ∈ p.support := 𝖙 (𝒝.mp (initial hv))
+  have range {v : V} (hv : v ∈ N) : idx v < p.support.length := 𝔒.mpr (mem hv)
+  have value {v : V} (hv : v ∈ N) : p.getVert (idx v)=v :=
+    (Graph189ExteriorGap.get_at p (range hv)).symm.trans (𝕖 (range hv))
+  have pos {v : V} (hv : v ∈ N) : 0 < idx v := by
+    by_contra! zero
+    have eq := value hv
+    rw [show idx v=0 by omega,Walk.getVert_zero] at eq
+    exact ((G.mem_neighborFinset _ _).mp hv).ne eq
+  have near {v : V} (hv : v ∈ N) : idx v < L :=
+    (𝓭 (mem hv)).mp (𝒝.mp (initial hv))
+  have inj : 𝓎 prev (N : Set V) := by
+    intro a ha b hb eq
+    have pa := pos ha
+    have pb := pos hb
+    have ra := range ha
+    have rb := range hb
+    have := p.length_support
+    have same : idx a-1=idx b-1 := hp.getVert_injOn
+      (by change idx a-1 ≤ p.length; omega) (by change idx b-1 ≤ p.length; omega) eq
+    have index : idx a=idx b := by omega
+    exact (value ha).symm.trans ((congrArg p.getVert index).trans (value hb))
+  have enough : d ≤ E.card := by
+    change d ≤ (N.image prev).card
+    rw [card_image_of_injOn inj]
+    exact degree.trans_eq (G.card_neighborFinset_eq_degree x).symm
+  have sub : E ⊆ B := by
+    intro v hv
+    obtain ⟨w,hw,rfl⟩ := mem_image.mp hv
+    let j := idx w-1
+    have jw : j < p.support.length := by have := range hw; dsimp [j]; omega
+    have jl : j < L := by have := near hw; dsimp [j]; omega
+    apply 𝒝.mpr
+    apply 𝓏.mpr
+    exact ⟨j,lt_min jl jw, Graph189ExteriorGap.get_at p jw⟩
+  have constrained (v : V) (hv : v ∈ E) : G.neighborFinset v ⊆ B := by
+    obtain ⟨w,hw,rfl⟩ := mem_image.mp hv
+    have pp := pos hw
+    have len := range hw
+    have small := near hw
+    have step : idx w-1+1=idx w := by omega
+    obtain ⟨b,r,hr,eq,same⟩ := rotate p hp (i:=idx w-1) (L:=L) (by omega) (by omega)
+      (by rw [step,value hw]; exact (G.mem_neighborFinset _ _).mp hw)
+    have mx' {a b} (s : G.Walk a b) (hs : s.IsPath) : s.length ≤ r.length := (mx s hs).trans_eq eq.symm
+    have bound := neighbors_in_prefix r hr mx' two short
+    rw [same] at bound
+    exact bound
+  have lengthB : B.card ≤ L := (𝕀 _).trans (𝒷 _ _)
+  exact ⟨B,E,enough,sub,lengthB,constrained⟩
+theorem degree_window (z : V) {d L : ℕ} (two : 2 ≤ L)
+    (minimum : ∀ v, d ≤ G.degree v)
+    (short : ∀ v (q : G.Walk v v), q.IsCycle → q.length ≤ L) :
+    ∃ B E : Finset V, d ≤ E.card ∧ E ⊆ B ∧ B.card ≤ L ∧
+      ∀ v ∈ E, G.neighborFinset v ⊆ B := by
+  classical
+  obtain ⟨x,y,p,hp,mx⟩ := exists_longest (G:=G) z
+  exact degree_window_at p hp mx two (minimum x) short
+end Graph189RotationExterior
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189LinkedExterior
+def Linked {W : Type*} (H : SimpleGraph W) (l : Nat) : Prop :=
+  ∃ D : Finset W, l+1 ≤ D.card ∧ ∀ u∈D, ∀ v∈D, u≠v →
+    ∃ p : H.Walk u v, p.IsPath ∧ l ≤ p.support.length ∧ ∀ b∈p.support,b∈D
+theorem map {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (f : G →g H)
+    (injective : 𝒯 f) {l : Nat} (linked : Linked G l) : Linked H l := by
+  classical
+  obtain ⟨D,size,paths⟩ := linked
+  let e : V ↪ W := ⟨f,injective⟩
+  refine ⟨D.map e,by simpa using size,?_⟩
+  intro u hu v hv ne
+  obtain ⟨x,hx,rfl⟩ := mem_map.mp hu
+  obtain ⟨y,hy,rfl⟩ := mem_map.mp hv
+  obtain ⟨q,hq,len,within⟩ := paths x hx y hy (fun same => ne (congrArg e same))
+  refine ⟨q.map f,hq.map injective,?_,?_⟩
+  · simpa only [Walk.support_map,𝓖] using len
+  · intro b hb
+    rw [Walk.support_map] at hb
+    obtain ⟨a,ha,rfl⟩ := 𝒼.mp hb
+    exact mem_map.mpr ⟨a,within a ha,rfl⟩
+end Graph189LinkedExterior
+end
+
+section
+namespace Graph189NativeCycleLinked
+open SimpleGraph Finset
+theorem of_cycle {V : Type*} [DecidableEq V] {G : SimpleGraph V} {r : V}
+    (C : G.Walk r r) (hc : C.IsCycle) {l : ℕ} (size : l+1 ≤ C.length)
+    (long : 2*l ≤ C.length+2) : Graph189LinkedExterior.Linked G l := by
+  classical
+  let S := C.support.toFinset
+  have enough : C.length ≤ S.card := by
+    have sub : C.support.tail.toFinset ⊆ S := by
+      intro v hv
+      exact 𝒝.mpr (𝕅 (𝒝.mp hv))
+    have cmp := card_le_card sub
+    rw [𝒣 hc.support_nodup,𝔩,C.length_support] at cmp
+    omega
+  refine ⟨S,size.trans enough,?_⟩
+  intro a ha b hb ne
+  let R := C.rotate a (𝒝.mp ha)
+  have rc : R.IsCycle := hc.rotate (𝒝.mp ha)
+  have on : b∈R.support := (C.mem_support_rotate_iff a _).mpr (𝒝.mp hb)
+  let L := R.takeUntil b on
+  let T := R.dropUntil b on
+  have split : L.append T=R := R.take_spec on
+  have cyc : (L.append T).IsCycle := split ▸ rc
+  have lp : L.IsPath := rc.isPath_takeUntil on
+  have tp : T.IsPath := cyc.isPath_of_append_right (L.not_nil_of_ne ne)
+  have lengths : L.length+T.length=C.length := by
+    rw [← Walk.length_append,split]
+    exact C.length_rotate _ _
+  have inS (v : V) (hv : v∈R.support) : v∈S :=
+    𝒝.mpr ((C.mem_support_rotate_iff a _).mp hv)
+  by_cases large : l ≤ L.length+1
+  · exact ⟨L,lp,by rwa [L.length_support],fun v hv => inS v (R.support_takeUntil_subset_support on hv)⟩
+  · refine ⟨T.reverse,tp.reverse,by rw [Walk.length_support,Walk.length_reverse]; omega,?_⟩
+    intro v hv
+    exact inS v (R.support_dropUntil_subset_support on (by simpa using hv))
+end Graph189NativeCycleLinked
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189RotationLinked
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+private def fill (G : SimpleGraph V) (P : V → Prop) : SimpleGraph V where
+  Adj x y := G.Adj x y ∨ P x ∧ P y ∧ x≠y
+  symm := ⟨fun _ _ h => h.elim (fun e => Or.inl e.symm) (fun ⟨px,py,ne⟩ => Or.inr ⟨py,px,ne.symm⟩)⟩
+  loopless := ⟨fun _ h => h.elim (fun e => G.irrefl e) (fun h => h.2.2 rfl)⟩
+private theorem route_clique (R : Finset V)
+    (clique : ∀ u∈R, ∀ v∈R, u≠v → G.Adj u v)
+    (ports : ∀ v, v∉R → 2 ≤ (G.neighborFinset v ∩ R).card)
+    (x y : V) (different : x≠y) :
+    ∃ q : G.Walk x y, q.IsPath ∧ R.card ≤ q.support.length := by
+  classical
+  have get {w : V} (out : w∉R) (avoid : V) : ∃ v∈R, G.Adj w v ∧ v≠avoid := by
+    obtain ⟨v,hv,ne⟩ := exists_mem_ne (ports w out) avoid
+    exact ⟨v,(mem_inter.mp hv).2,(G.mem_neighborFinset _ _).mp (mem_inter.mp hv).1,ne⟩
+  have ends : ∃ u∈R, ∃ v∈R, u≠v ∧ (x=u ∨ x∉R ∧ G.Adj x u) ∧ (y=v ∨ y∉R ∧ G.Adj y v) := by
+    by_cases hx : x∈R
+    · by_cases hy : y∈R
+      · exact ⟨x,hx,y,hy,different,Or.inl rfl,Or.inl rfl⟩
+      obtain ⟨v,hv,edge,ne⟩ := get hy x
+      exact ⟨x,hx,v,hv,ne.symm,Or.inl rfl,Or.inr ⟨hy,edge⟩⟩
+    obtain ⟨u,hu,ux,uy⟩ := get hx y
+    by_cases hy : y∈R
+    · exact ⟨u,hu,y,hy,uy,Or.inr ⟨hx,ux⟩,Or.inl rfl⟩
+    obtain ⟨v,hv,vy,ne⟩ := get hy u
+    exact ⟨u,hu,v,hv,ne.symm,Or.inr ⟨hx,ux⟩,Or.inr ⟨hy,vy⟩⟩
+  obtain ⟨u,hu,v,hv,ne,xu,yv⟩ := ends
+  let i : R := ⟨u,hu⟩
+  let j : R := ⟨v,hv⟩
+  let f : (⊤ : SimpleGraph R) →g G := {
+    toFun := Subtype.val
+    map_rel' := fun {a b} h => clique _ a.property _ b.property (fun eq => (top_adj _ _).mp h (Subtype.ext eq)) }
+  obtain ⟨q,hq⟩ := Graph189TerminalLeafClosure.complete_prescribed i j (fun eq => ne (congrArg Subtype.val eq))
+  let r : G.Walk u v := q.map f
+  have hpath : r.IsPath := hq.isPath.map Subtype.val_injective
+  have contained (t : V) (ht : t∈r.support) : t∈R := by
+    have h : t∈q.support.map f := (Walk.support_map f q) ▸ ht
+    obtain ⟨w,_,rfl⟩ := 𝒼.mp h
+    exact w.property
+  have size : r.support.length=R.card := by
+    have mapped := congrArg 𝖞 (Walk.support_map f q)
+    rw [𝓖,hq.length_support,𝓃] at mapped
+    exact mapped
+  rcases xu with rfl|⟨xo,link⟩ <;> rcases yv with rfl|⟨yo,back⟩
+  · exact ⟨r,hpath,size.ge⟩
+  · refine ⟨r.concat back.symm,hpath.concat (fun h => yo (contained _ h)) back.symm,?_⟩
+    simp [size]
+  · refine ⟨r.cons link,hpath.cons (fun h => xo (contained _ h)),?_⟩
+    simp [size]
+  · let t := r.cons link
+    have tp : t.IsPath := hpath.cons (fun h => xo (contained _ h))
+    have fresh : y∉t.support := fun h => yo (contained _ ((𝒴.mp h).resolve_left different.symm))
+    refine ⟨t.concat back.symm,tp.concat fresh back.symm,?_⟩
+    simp [t,size]
+    omega
+private theorem pair_degree (B R S : Finset V) (sb : S⊆B)
+    (near : ∀ r∈R, G.neighborFinset r⊆B)
+    (removed : ∀ v∈B, v∉S → (G.neighborFinset v ∩ R).card ≤ 1)
+    {x y : S} (xr : x.val∈R) (yr : y.val∈R) (ne : x≠y)
+    (sum : B.card+1 ≤ G.degree x.val + G.degree y.val) :
+    𝒜 S+1 ≤ (G.induce (S : Set V)).degree x+(G.induce (S : Set V)).degree y := by
+  classical
+  let A := G.neighborFinset x.val
+  let C := G.neighborFinset y.val
+  have dis : Disjoint (A \ S) (C \ S) := by
+    rw [𝒞]
+    intro t hx hy
+    have tx := ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hx).1).symm
+    have ty := ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hy).1).symm
+    have bound := removed t (near _ xr (mem_sdiff.mp hx).1) (mem_sdiff.mp hx).2
+    have many := one_lt_card.mpr (show ∃ a∈G.neighborFinset t∩R, ∃ b∈G.neighborFinset t∩R, a≠b from
+      ⟨x.val,mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr tx,xr⟩,
+       y.val,mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr ty,yr⟩,fun h => ne (Subtype.ext h)⟩)
+    omega
+  have loss := card_le_card (show (A\S) ∪ (C\S) ⊆ B\S from by
+    intro t ht
+    rcases mem_union.mp ht with h|h
+    · exact mem_sdiff.mpr ⟨near _ xr (mem_sdiff.mp h).1,(mem_sdiff.mp h).2⟩
+    · exact mem_sdiff.mpr ⟨near _ yr (mem_sdiff.mp h).1,(mem_sdiff.mp h).2⟩)
+  rw [card_union_of_disjoint dis] at loss
+  have ax := card_sdiff_add_card_inter A S
+  have cy := card_sdiff_add_card_inter C S
+  have rem := card_sdiff_add_card_eq_card sb
+  change B.card+1 ≤ A.card+C.card at sum
+  rw [𝓃,Graph189ExteriorDegreeCycle.degree_induce_filter,Graph189ExteriorDegreeCycle.degree_induce_filter]
+  have filter (T : Finset V) : T.filter (fun v => v∈(S : Set V))=T∩S := by ext v; simp
+  rw [filter,filter]
+  change S.card+1 ≤ (A∩S).card+(C∩S).card
+  omega
+theorem linked_of_window (B R : Finset V) {d : ℕ} (rows : d ≤ R.card) (rb : R⊆B)
+    (small : B.card+1≤2*d) (minimum : ∀ w∈R, d ≤ G.degree w)
+    (near : ∀ w∈R, G.neighborFinset w⊆B) : Graph189LinkedExterior.Linked G d := by
+  classical
+  let S := R ∪ B.filter (fun w => 2≤(G.neighborFinset w∩R).card)
+  have rs : R⊆S := subset_union_left
+  have sb : S⊆B := union_subset rb (filter_subset _ _)
+  have removed (t : V) (tb : t∈B) (out : t∉S) : (G.neighborFinset t∩R).card≤1 := by
+    by_contra! big
+    exact out (mem_union_right _ (mem_filter.mpr ⟨tb,big⟩))
+  have size : d+1 ≤ S.card := by
+    by_contra! few
+    have er := card_le_card rs
+    have same : S=R := (eq_of_subset_of_card_le rs (by omega)).symm
+    have choose (r : R) : ∃ w : ↥(B\R), G.Adj r.val w.val := by
+      by_contra! all
+      have inc : G.neighborFinset r.val ⊆ R.erase r.val := by
+        intro t ht
+        have e := (G.mem_neighborFinset _ _).mp ht
+        apply mem_erase.mpr
+        refine ⟨e.ne.symm,?_⟩
+        by_contra missing
+        exact all ⟨t,mem_sdiff.mpr ⟨near _ r.property ht,missing⟩⟩ e
+      have count := card_le_card inc
+      rw [G.card_neighborFinset_eq_degree,card_erase_of_mem r.property] at count
+      have lo := minimum r.val r.property
+      have pos := card_pos.mpr (show R.Nonempty from ⟨r.val,r.property⟩)
+      omega
+    choose f edge using choose
+    have injective : 𝒯 f := by
+      intro x y eq
+      by_contra ne
+      let t := (f x).val
+      have xadj : G.Adj t x.val := (edge x).symm
+      have yadj : G.Adj t y.val := by
+        change G.Adj (f x).val y.val
+        rw [eq]
+        exact (edge y).symm
+      have enough : 1 < (G.neighborFinset t∩R).card := one_lt_card.mpr
+        ⟨x.val,mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr xadj,x.property⟩,
+         y.val,mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr yadj,y.property⟩,fun h => ne (Subtype.ext h)⟩
+      have bound := removed t (mem_sdiff.mp (f x).property).1 (by rw [same]; exact (mem_sdiff.mp (f x).property).2)
+      omega
+    have bound := card_le_card_of_injective injective
+    have sizeB := card_sdiff_add_card_eq_card rb
+    omega
+  let H := G.induce (S : Set V)
+  let P (w : S) := w.val∈R
+  let J := fill H P
+  let emb : R ↪ S := ⟨fun w => ⟨w.val,rs w.property⟩,fun _ _ e => Subtype.ext (congrArg (fun t : S => t.val) e)⟩
+  let Z := (univ : Finset R).map emb
+  have zm (w : S) : w∈Z ↔ w.val∈R := by
+    constructor
+    · intro h
+      obtain ⟨r,_,rfl⟩ := mem_map.mp h
+      exact r.property
+    · intro h
+      exact mem_map.mpr ⟨⟨w.val,h⟩,mem_univ _,Subtype.ext rfl⟩
+  have zsize : Z.card=R.card := by simp [Z]
+  have complete (u : S) (hu : u∈Z) (v : S) (hv : v∈Z) (ne : u≠v) : J.Adj u v :=
+    Or.inr ⟨(zm _).mp hu,(zm _).mp hv,ne⟩
+  have ports (w : S) (no : w∉Z) : 2≤(J.neighborFinset w∩Z).card := by
+    have out : w.val∉R := fun h => no ((zm _).mpr h)
+    have orig := (mem_filter.mp ((mem_union.mp w.property).resolve_left out)).2
+    obtain ⟨u,hu,v,hv,ne⟩ := one_lt_card.mp orig
+    let i : S := ⟨u,rs (mem_inter.mp hu).2⟩
+    let j : S := ⟨v,rs (mem_inter.mp hv).2⟩
+    have wi : J.Adj w i := Or.inl ((G.mem_neighborFinset _ _).mp (mem_inter.mp hu).1)
+    have wj : J.Adj w j := Or.inl ((G.mem_neighborFinset _ _).mp (mem_inter.mp hv).1)
+    exact one_lt_card.mpr ⟨i,mem_inter.mpr ⟨(J.mem_neighborFinset _ _).mpr wi,(zm _).mpr (mem_inter.mp hu).2⟩,
+      j,mem_inter.mpr ⟨(J.mem_neighborFinset _ _).mpr wj,(zm _).mpr (mem_inter.mp hv).2⟩,fun h => ne (congrArg Subtype.val h)⟩
+  have degree (x y : S) (xy : J.Adj x y) (nonedge : ¬H.Adj x y) : 𝒜 S+1 ≤ H.degree x+H.degree y := by
+    obtain ⟨xr,yr,ne⟩ := xy.resolve_left nonedge
+    have dx := minimum _ xr
+    have dy := minimum _ yr
+    exact pair_degree B R S sb near removed xr yr ne (by omega)
+  have linked : Graph189LinkedExterior.Linked H d := by
+    refine ⟨univ,by simpa using size,?_⟩
+    intro x _ y _ ne
+    obtain ⟨q,hq,sz⟩ := route_clique Z complete ports x y ne
+    obtain ⟨r,hr,count⟩ := Graph189LongPathClosure.long_of_supergraph (G:=H) (K:=J)
+      (fun _ _ h => Or.inl h) degree q hq
+    rw [zsize] at sz
+    exact ⟨r,hr,rows.trans (sz.trans count),fun w _ => mem_univ w⟩
+  exact Graph189LinkedExterior.map (Embedding.induce (G:=G) (S : Set V)).toHom Subtype.val_injective linked
+theorem of_minimum (z : V) {l : ℕ} (three : 3 ≤ l) (minimum : ∀ v, l ≤ G.degree v) :
+    Graph189LinkedExterior.Linked G l := by
+  let L := 2*l-3
+  by_cases long : ∃ x, ∃ q : G.Walk x x, q.IsCycle ∧ L+1 ≤ q.length
+  · obtain ⟨_,q,hq,sz⟩ := long
+    apply Graph189NativeCycleLinked.of_cycle q hq <;> dsimp [L] at sz <;> omega
+  have short (x : V) (q : G.Walk x x) (hq : q.IsCycle) : q.length ≤ L := by
+    by_contra! big
+    exact long ⟨x,q,hq,big⟩
+  obtain ⟨B,E,sz,sub,len,near⟩ := Graph189RotationExterior.degree_window z (by dsimp [L]; omega) minimum short
+  exact linked_of_window B E sz sub (by dsimp [L] at len; omega) (fun w _ => minimum w) near
+end Graph189RotationLinked
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open Finset SimpleGraph Graph189ExteriorGap
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+private theorem insert_two {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u v a b : V}
+    (p : G.Walk u v) (hp : p.IsPath) (i : ℕ) (valid : i+1 < p.support.length)
+    (ha : a ∉ p.support) (hb : b ∉ p.support) (ab : G.Adj a b)
+    (first : G.Adj (p.getVert i) a) (last : G.Adj b (p.getVert (i+1)))
+    (covers : ∀ z, z=a ∨ z=b ∨ z ∈ p.support) :
+    ∃ x y, ∃ q : G.Walk x y, q.IsHamiltonian := by
+  let A := p.support.take (i+1)
+  let B := p.support.drop (i+1)
+  have pl : p.support=A++B := (𝒵 _ _).symm
+  have nd := hp.support_nodup
+  have chain := p.isChain_adj_support
+  rw [pl] at nd chain ha hb
+  have front : i < p.support.length := by omega
+  have la : A.getLast? = some p.support[i] :=
+    (congrArg 𝓄 (𝒦 front)).trans 𝒱
+  have fb : B.head? = some p.support[i+1] := by simp [B,𝒺]
+  have ca : (A++[a,b]).IsChain G.Adj := by
+    apply chain.left_of_append.append (by simp [ab])
+    intro z hz w hw
+    rw [la] at hz
+    have zz : p.support[i]=z := by simpa using hz
+    have ww : a=w := by simpa using hw
+    subst w
+    exact zz ▸ (by simpa [get_at] using first)
+  let L := (A++[a,b])++B
+  have ch : L.IsChain G.Adj := by
+    apply ca.append chain.right_of_append
+    intro z hz w hw
+    have zz : b=z := by simpa [𝓋] using hz
+    rw [fb] at hw
+    have ww : p.support[i+1]=w := by simpa using hw
+    subst z
+    exact ww ▸ (by simpa [get_at] using last)
+  have new : L.Nodup := by
+    refine 𝓆 ?_ nd.of_append_right ?_
+    · apply 𝓆 nd.of_append_left (by simp [ab.ne])
+      apply 𝒠.mpr
+      intro z hz hz'
+      simp only [𝒴,𝓾,or_false] at hz'
+      rcases hz' with rfl|rfl
+      · exact ha (𝒹 _ hz)
+      · exact hb (𝒹 _ hz)
+    · apply 𝒠.mpr
+      intro z hz hzB
+      rcases 𝒭.mp hz with hzA|hz'
+      · exact 𝒠.mp nd.disjoint hzA hzB
+      · simp only [𝒴,𝓾,or_false] at hz'
+        rcases hz' with rfl|rfl
+        · exact ha (𝒽 _ hzB)
+        · exact hb (𝒽 _ hzB)
+  have non : L≠[] := by simp [L]
+  let q := Walk.ofSupport L non ch
+  have qs : q.support=L := Walk.support_ofSupport non ch
+  refine ⟨_,_,q,(Walk.IsPath.mk' (by rwa [qs] : q.support.Nodup)).isHamiltonian_of_mem ?_⟩
+  intro z
+  rw [qs]
+  rcases covers z with rfl|rfl|old
+  · simp [L]
+  · simp [L]
+  · rw [pl,𝒭] at old
+    simp only [L,𝒭,𝒴,𝓾,or_false]
+    tauto
+theorem singleton_minimum_deletion_traceable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] (w : V) (minw : G.degree w=G.minDegree)
+    {u v : {x : V | x ≠ w}} (p : (G.induce {x : V | x ≠ w}).Walk u v) (hp : p.IsPath)
+    (longest : ∀ {i j}, ∀ q : (G.induce {x : V | x ≠ w}).Walk i j, q.IsPath → q.length ≤ p.length)
+    (x : {z : V | z ≠ w}) (outside : x∉p.support) (sole : ∀ y, y ≠ x → y∈p.support)
+    (large : 3 ≤ G.secondSmallestDegree) (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) :
+    ∃ a b, ∃ q : G.Walk a b, q.IsHamiltonian := by
+  classical
+  let S := {v : V | v ≠ w}
+  let H := G.induce S
+  have high (z : S) : G.secondSmallestDegree ≤ G.degree z.val := by
+    rcases degree_pair (G:=G) z.val w z.property with h|h
+    · exact h
+    · rw [minw] at h
+      exact h.trans (G.minDegree_le_degree z.val)
+  have iso (y : S) (adj : H.Adj x y) : y ∈ p.support := sole y adj.ne.symm
+  obtain ⟨xw,full⟩ := high_isolated_saturation w p hp longest x outside iso (by omega) (high x) (cap x.val)
+  have count : (contactPositions p x).card=H.degree x := by
+    rw [contact_card_neighbors p hp x,inter_eq_left.mpr (fun y hy =>
+      𝒝.mpr (iso y ((H.mem_neighborFinset x y).mp hy))),H.card_neighborFinset_eq_degree]
+  have lost := degree_le_deletion_add_one (G:=G) w x
+  change G.degree x.val ≤ H.degree x+1 at lost
+  obtain ⟨i,hi,hi₂⟩ : ∃ i∈contactPositions p x, i+2∈contactPositions p x := by
+    by_contra! no
+    have wide (i : ℕ) (hi : i∈contactPositions p x) (j : ℕ) (hj : j∈contactPositions p x)
+        (lt : i < j) : i+3 ≤ j := by
+      obtain ⟨ir,ic⟩ := (mem_contactPositions p x i).mp hi
+      obtain ⟨jr,jc⟩ := (mem_contactPositions p x j).mp hj
+      have sep := omitted_contact_spacing p hp longest outside ⟨i,ir⟩ ⟨j,jr⟩ lt
+        (by simpa [get_at] using ic) (by simpa [get_at] using jc)
+      change i+2 ≤ j at sep
+      by_contra! bad
+      exact no i hi ((show j=i+2 by omega) ▸ hj)
+    have expensive := double_positions_le_path_shell p hp longest outside wide
+    rw [full,count] at expensive
+    have := high x
+    omega
+  obtain ⟨ir,ic⟩ := (mem_contactPositions p x i).mp hi
+  obtain ⟨jr,jc⟩ := (mem_contactPositions p x (i+2)).mp hi₂
+  let m := p.getVert (i+1)
+  have mx : m≠x := fun h => outside (h ▸ p.getVert_mem_support (i+1))
+  obtain ⟨b,c,q,hq,len,sup⟩ := swap_contact_midpoint p hp outside i jr ic jc
+  have never : m∉q.support := by
+    intro h
+    have member := 𝒝.mpr h
+    rw [sup] at member
+    exact (mem_insert.mp member).elim mx (fun t => (mem_erase.mp t).1 rfl)
+  have iso' (y : S) (adj : H.Adj m y) : y∈q.support := by
+    apply 𝒝.mp
+    rw [sup]
+    by_cases same : y=x
+    · exact mem_insert.mpr (Or.inl same)
+    · exact mem_insert.mpr (Or.inr (mem_erase.mpr ⟨adj.ne.symm,𝒝.mpr (sole y same)⟩))
+  have qlong {a b} (r : H.Walk a b) (hr : r.IsPath) : r.length ≤ q.length := by
+    rw [len]
+    exact longest r hr
+  obtain ⟨mw,_⟩ := high_isolated_saturation w q hq qlong m never iso' (by omega) (high m) (cap m.val)
+  let f := (Embedding.induce (G:=G) S).toHom
+  let P := p.map f
+  have path : P.IsPath := (Walk.isPath_map_iff_of_injective (f:=f) Subtype.val_injective).mpr hp
+  have members (z : V) : z∈P.support ↔ ∃ t : S, t∈p.support ∧ (t.val:V)=z := by
+    rw [show P=p.map f from rfl,Walk.support_map]
+    exact 𝒼
+  have PL := P.length_support
+  have old := p.length_support
+  have eqLen : P.length=p.length := Walk.length_map f p
+  refine insert_two P path i (by omega) (a:=x.val) (b:=w) ?_ ?_ xw ?_ ?_ ?_
+  · intro h
+    obtain ⟨t,ht,te⟩ := (members _).mp h
+    exact outside ((Subtype.ext te : t=x) ▸ ht)
+  · intro h
+    obtain ⟨t,_,te⟩ := (members _).mp h
+    exact t.property te
+  · change G.Adj ((p.map f).getVert i) x.val
+    rw [Walk.getVert_map]
+    exact ic
+  · change G.Adj w ((p.map f).getVert (i+1))
+    rw [Walk.getVert_map]
+    exact mw.symm
+  · intro z
+    by_cases zw : z=w
+    · exact Or.inr (Or.inl zw)
+    · let t : S := ⟨z,zw⟩
+      by_cases tx : t=x
+      · exact Or.inl (congrArg Subtype.val tx)
+      · exact Or.inr (Or.inr ((members z).mpr ⟨t,sole t tx,rfl⟩))
+end Graph189ExteriorDegreeCycle
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open SimpleGraph Finset
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem minimum_deletion_exterior_edge (w : V) (minw : G.degree w=G.minDegree)
+    {u v : {x : V | x ≠ w}} (p : (G.induce {x : V | x ≠ w}).Walk u v) (hp : p.IsPath)
+    (longest : ∀ {i j}, ∀ q : (G.induce {x : V | x ≠ w}).Walk i j, q.IsPath → q.length ≤ p.length)
+    (notTrace : ¬ ∃ a b, ∃ q : G.Walk a b, q.IsHamiltonian)
+    (notH : ¬ ∃ a b, ∃ q : (G.induce {x : V | x ≠ w}).Walk a b, q.IsHamiltonian)
+    (large : 3 ≤ G.secondSmallestDegree) (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) :
+    ∃ a ∉ p.support, ∃ b ∉ p.support, (G.induce {x : V | x ≠ w}).Adj a b := by
+  classical
+  by_contra! independent
+  obtain ⟨a,ha⟩ : ∃ a, a ∉ p.support := by
+    by_contra! all
+    exact notH ⟨u,v,p,hp.isHamiltonian_of_mem all⟩
+  have high (a : {x : V | x ≠ w}) : G.secondSmallestDegree ≤ G.degree a.val := by
+    rcases degree_pair (G:=G) a.val w a.property with h|h
+    · exact h
+    · rw [minw] at h
+      exact h.trans (G.minDegree_le_degree a.val)
+  have sole (b : {x : V | x ≠ w}) (ne : b≠a) : b∈p.support := by
+    by_contra hb
+    exact ne (unique_high_isolated w p hp longest independent (by omega) cap hb ha (high b) (high a))
+  exact notTrace (singleton_minimum_deletion_traceable w minw p hp longest a ha sole large cap)
+end Graph189ExteriorDegreeCycle
+end
+
+section
+open SimpleGraph Finset Graph189UniversalCycle
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+namespace Graph189ExteriorDegreeCycle
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem minimum_completion_exterior_core (w : V) (minw : G.degree w=G.minDegree)
+    {a : V} (C : (completeAt G w).Walk a a) (hC : C.IsCycle)
+    (longest : ∀ v (q : (completeAt G w).Walk v v), q.IsCycle → q.length ≤ C.length)
+    (notTrace : ¬ ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian)
+    (notH : ¬ ∃ a b, ∃ p : (G.induce {x : V | x ≠ w}).Walk a b, p.IsHamiltonian)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) (k5 : 5 ≤ G.secondSmallestDegree) :
+    Nonempty (Graph189ExteriorCore.Core ((completeAt G w).induce {v : V | v ∉ C.support})
+      ((G.secondSmallestDegree-1)/2)) := by
+  classical
+  let U : Set V := {v | v ≠ w}
+  let H := G.induce U
+  obtain ⟨u,v,p,hp,_,support,maxp⟩ := longest_in_deletion G w C hC longest
+  have mx {x y} (r : H.Walk x y) (hr : r.IsPath) : r.length ≤ p.length := maxp _ _ r hr
+  let T : Set U := {t | t ∉ p.support.toFinset}
+  let J := H.induce T
+  have edge := minimum_deletion_exterior_edge w minw p hp mx notTrace notH (by omega) cap
+  have high (v : U) : G.secondSmallestDegree ≤ G.degree v.val := by
+    rcases degree_pair (G:=G) v.val w v.property with h|h
+    · exact h
+    · rw [minw] at h
+      exact h.trans (G.minDegree_le_degree _)
+  have connectedEdge : ∃ x y, J.Adj x y := by
+    obtain ⟨x,hx,y,hy,xy⟩ := edge
+    exact ⟨⟨x,fun h => hx (𝒝.mp h)⟩,⟨y,fun h => hy (𝒝.mp h)⟩,xy⟩
+  have degree (x y : T) (adj : J.Adj x y) : (G.secondSmallestDegree-1)/2 ≤ J.degree x := by
+    let D := G.secondSmallestDegree-1
+    have bound (v : U) : D+1 ≤ G.degree v.val := by dsimp [D]; have := high v; omega
+    have da := deletion_exterior_local_degree w p hp mx
+      (a:=x.val) (b:=y.val) (fun h => x.property (𝒝.mpr h))
+      (fun h => y.property (𝒝.mpr h)) adj (cap x.val.val) (bound x.val) (bound y.val)
+    change 2*D ≤ G.secondSmallestDegree+2*(H.neighborFinset x.val \ p.support.toFinset).card at da
+    change _ ≤ (H.induce T).degree x
+    rw [degree_induce_filter]
+    have same : (H.neighborFinset x.val).filter (fun v => v ∈ T) = H.neighborFinset x.val \ p.support.toFinset := by
+      ext v
+      simp [T]
+    rw [same]
+    dsimp [D] at da
+    omega
+  obtain ⟨core⟩ := Graph189ExteriorCore.of_nonisolated connectedEdge degree
+  let f : J →g (completeAt G w).induce {v : V | v ∉ C.support} := {
+    toFun := fun v => ⟨v.val.val,fun h => v.property (𝒝.mpr ((support _).mpr h))⟩
+    map_rel' := fun h => Or.inl h }
+  have inj : 𝒯 f := by
+    intro x y eq
+    exact Subtype.ext (Subtype.ext (congrArg (fun v : {u : V | u ∉ C.support} => v.val) eq))
+  exact ⟨core.map_into f inj⟩
+end Graph189ExteriorDegreeCycle
+end
+
+section
+namespace Graph189ExteriorDegreeCycle
+open SimpleGraph
+theorem exists_longest_cycle {V : Type*} [Fintype V] (K : SimpleGraph V)
+    (has : ∃ a, ∃ C : K.Walk a a, C.IsCycle) :
+    ∃ a, ∃ C : K.Walk a a, C.IsCycle ∧ ∀ b (Q : K.Walk b b), Q.IsCycle → Q.length ≤ C.length := by
+  classical
+  have bounded {b} (Q : K.Walk b b) (hQ : Q.IsCycle) : Q.length ≤ 𝒜 V := by
+    have h := hQ.support_nodup.length_le_card
+    rw [𝔩,Q.length_support] at h
+    omega
+  let Good (m : ℕ) := ∃ a, ∃ C : K.Walk a a, C.IsCycle ∧ C.length=m
+  obtain ⟨b,Q,hQ⟩ := has
+  have init : Good Q.length := ⟨b,Q,hQ,rfl⟩
+  obtain ⟨a,C,hC,sz⟩ := 𝓐 (bounded Q hQ) init
+  refine ⟨a,C,hC,?_⟩
+  intro u p hp
+  rw [sz]
+  exact 𝓘 (bounded p hp) (show Good p.length from ⟨u,p,hp,rfl⟩)
+end Graph189ExteriorDegreeCycle
+end
+
+section
+namespace OMA.BondyK
+open SimpleGraph Finset
+theorem graph189_linked_witness {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+    (deletion : ∀ S : Finset V, S.card < k → (G.induce ((S : Set V)ᶜ)).Connected)
+    {a : V} (C : G.Walk a a) (hC : C.IsCycle)
+    (longest : ∀ b, ∀ Q : G.Walk b b, Q.IsCycle → Q.length ≤ C.length)
+    (linked : Graph189LinkedExterior.Linked (G.induce (offWalk C)) k) :
+    ∃ H D : Finset V, Cy G C.length (cyc C) ∧ Comp G (cyc C) H ∧ KSep G k ∧
+      D⊆H ∧ k+1 ≤ D.card ∧ ∀ x∈D,∀ y∈D,x≠y → ∃ L, HP G D x y L ∧ k ≤ L.length := by
+  classical
+  let L : Set ℕ := {m | ∃ b, ∃ q : G.Walk b b, q.IsCycle ∧ q.length=m}
+  have mem : C.length∈L := ⟨a,C,hC,rfl⟩
+  have upper : ∀ m∈L, m ≤ C.length := by
+    rintro m ⟨b,q,hq,rfl⟩
+    exact longest b q hq
+  have hlong : C.length=G.circumference :=
+    (le_csSup ⟨C.length,upper⟩ mem).antisymm (csSup_le ⟨_,mem⟩ upper)
+  obtain ⟨D,size,paths⟩ := linked
+  obtain ⟨u,hu⟩ := 𝓱.mp (show 0 < D.card by omega)
+  have hD := cy_of C hC hlong
+  have hsupp := mem_support_cyc C hC
+  have mem_s : ∀ y, y ∈ offWalk C ↔ y ∉ C.support := fun y => Iff.rfl
+  classical
+  obtain ⟨H, hH⟩ : ∃ H : Finset V, H = 𝒰.filter
+      (fun y => ∃ hy : y ∈ offWalk C, (G.induce (offWalk C)).Reachable u ⟨y, hy⟩) := ⟨_, rfl⟩
+  have memH : ∀ y, y ∈ H ↔ ∃ hy : y ∈ offWalk C, (G.induce (offWalk C)).Reachable u ⟨y, hy⟩ := by
+    intro y; simp [hH]
+  have hComp : Comp G (cyc C) H := by
+    refine ⟨?_, ?_, ?_⟩
+    · intro x hx t ht
+      obtain ⟨hxs, -⟩ := (memH x).mp hx
+      exact (mem_s x).mp hxs ((hsupp x).mpr ⟨t, ht⟩)
+    · intro x hx y hxy
+      obtain ⟨hxs, hr⟩ := (memH x).mp hx
+      by_cases hy : y ∈ C.support
+      · exact Or.inr ((hsupp y).mp hy)
+      · left
+        have hys : y ∈ offWalk C := (mem_s y).mpr hy
+        exact (memH y).mpr ⟨hys, hr.trans (Adj.reachable (G := G.induce (offWalk C))
+          (u := ⟨x, hxs⟩) (v := ⟨y, hys⟩) hxy)⟩
+    · intro x hx y hy
+      obtain ⟨hxs, hrx⟩ := (memH x).mp hx
+      obtain ⟨hys, hry⟩ := (memH y).mp hy
+      obtain ⟨w⟩ := hrx.symm.trans hry
+      obtain ⟨p, hp⟩ := w.toPath
+      refine ⟨p.support.map Subtype.val, ?_, ?_, ?_, ?_, ?_⟩
+      · exact hp.support_nodup.map Subtype.val_injective
+      · exact (𝔕 Subtype.val).mpr p.isChain_adj_support
+      · intro z hz
+        obtain ⟨z', hz', rfl⟩ := 𝒼.mp hz
+        exact (memH z').mpr ⟨z'.2, hrx.trans (reach_mem p hz')⟩
+      · rw [← p.cons_tail_support, 𝔝, 𝓪]
+      · rw [𝓸, 𝒲 (Walk.support_ne_nil _),
+          Walk.getLast_support]; rfl
+  have hKs : KSep G k := by
+    intro S hS X hXS hXcl hXne y hyS hyX
+    obtain ⟨x, hx⟩ := hXne
+    have hconn := deletion S (by omega)
+    obtain ⟨w⟩ := hconn.preconnected ⟨x, hXS x hx⟩ ⟨y, hyS⟩
+    have key : ∀ (p q : ((S : Set V)ᶜ : Set V)) (w : (G.induce ((S : Set V)ᶜ)).Walk p q),
+        p.1 ∈ X → q.1 ∈ X := by
+      intro p q w
+      induction w with
+      | nil => exact id
+      | @cons p0 p1 q h w ih =>
+        intro hp
+        exact ih (hXcl _ hp _ h (fun h' => p1.2 h'))
+    exact hyX (key _ _ w hx)
+  let e : offWalk C ↪ V := ⟨Subtype.val,Subtype.val_injective⟩
+  let M := D.map e
+  have sub : M⊆H := by
+    intro z hz
+    obtain ⟨y,hy,rfl⟩ := 𝔚.mp hz
+    apply (memH _).mpr
+    refine ⟨y.property,?_⟩
+    by_cases eq : u=y
+    · subst y
+      exact SimpleGraph.Reachable.refl _
+    · obtain ⟨p,_,_,_⟩ := paths u hu y hy eq
+      exact ⟨p⟩
+  have msize : k+1 ≤ M.card := by simpa [M] using size
+  refine ⟨H,M,hD,hComp,hKs,sub,msize,?_⟩
+  intro x hx y hy ne
+  obtain ⟨v,hv,rfl⟩ := 𝔚.mp hx
+  obtain ⟨w,hw,rfl⟩ := 𝔚.mp hy
+  obtain ⟨p,hp,plen,within⟩ := paths v hv w hw (fun same => ne (congrArg e same))
+  refine ⟨p.support.map Subtype.val,?_,by simpa only [𝓖] using plen⟩
+  refine ⟨hp.support_nodup.map Subtype.val_injective,
+    (𝔕 Subtype.val).mpr p.isChain_adj_support,?_,?_,?_⟩
+  · intro z hz
+    obtain ⟨b,hb,rfl⟩ := 𝒼.mp hz
+    exact 𝔚.mpr ⟨b,within b hb,rfl⟩
+  · rw [← p.cons_tail_support, 𝔝, 𝓪]
+    all_goals rfl
+  · rw [𝓸, 𝒲 (Walk.support_ne_nil _),
+        Walk.getLast_support]
+    rfl
+theorem graph189_order_of_linked {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ}
+    (hk : 1 ≤ k) (min : k ≤ G.minDegree)
+    (deletion : ∀ S : Finset V, S.card < k → (G.induce ((S : Set V)ᶜ)).Connected)
+    {a : V} (C : G.Walk a a) (hC : C.IsCycle)
+    (longest : ∀ b, ∀ Q : G.Walk b b, Q.IsCycle → Q.length ≤ C.length)
+    (linked : Graph189LinkedExterior.Linked (G.induce (offWalk C)) k) :
+    (k+1)*(G.minDegree-k+2)-1 ≤ 𝒜 V := by
+  classical
+  by_contra! fail
+  have order : 𝒜 V+2≤(k+1)*(G.minDegree-k+2) := by omega
+  have hkn : 𝒜 V+k*(k-1)≤(k+1)*G.minDegree := by
+    obtain ⟨d,hd⟩ := 𝓁 min
+    rw [hd,𝔷] at order
+    rw [hd]
+    obtain ⟨h,hl⟩ := 𝓁 hk
+    rw [hl,𝔷]
+    rw [hl] at order
+    nlinarith
+  obtain ⟨H,D,cy,comp,sep,sub,size,paths⟩ := graph189_linked_witness deletion C hC longest linked
+  exact linked_contra cy comp (fun x => G.minDegree_le_degree x) hk hkn sep sub size paths
+end OMA.BondyK
+end
+
+section
+open SimpleGraph
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
+theorem splice_support (p : G.Walk x y) (hp : p.IsPath)
+    (A J B : List V) (split : p.support = A ++ J ++ B)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒩 q.support p.support)
+    (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
+    ∃ u v, ∃ r : G.Walk u v, r.IsPath ∧ r.support = A ++ q.support ++ B := by
+  classical
+  let L := (A ++ q.support) ++ B
+  have pnd := hp.support_nodup
+  have pc := p.isChain_adj_support
+  rw [split] at pnd pc disjoint
+  have ca := pc.left_of_append.left_of_append
+  have cb := pc.right_of_append
+  have qsHead : q.support.head? = some a := by
+    rw [𝓌 q.support_ne_nil, q.head_support]
+  have qsLast : q.support.getLast? = some b := by
+    rw [𝓓 q.support_ne_nil, q.getLast_support]
+  have first : (A++q.support).IsChain G.Adj := by
+    apply ca.append q.isChain_adj_support
+    intro z hz w hw
+    rw [qsHead] at hw
+    have same : a=w := by simpa using hw
+    exact same ▸ left z hz
+  have chain : L.IsChain G.Adj := by
+    apply first.append cb
+    intro z hz w hw
+    have last : (A++q.support).getLast? = some b := by
+      simp [𝓋,qsLast]
+    rw [last] at hz
+    have same : b=z := by simpa using hz
+    exact same ▸ right w hw
+  have nd : L.Nodup := by
+    refine 𝓆 ?_ pnd.of_append_right ?_
+    · apply 𝓆 pnd.of_append_left.of_append_left hq.support_nodup
+      rw [𝒠]
+      intro z hzA hzQ
+      exact 𝒠.mp disjoint hzQ (by simp [hzA])
+    · rw [𝒠]
+      intro z hz hzB
+      rcases 𝒭.mp hz with hzA | hzQ
+      · exact 𝒠.mp pnd.disjoint (by simp [hzA]) hzB
+      · exact 𝒠.mp disjoint hzQ (by simp [hzB])
+  have hn : L≠[] := by simp [L,q.support_ne_nil]
+  let r := Walk.ofSupport L hn chain
+  have rs : r.support = L := Walk.support_ofSupport hn chain
+  exact ⟨_,_,r,Walk.IsPath.mk' (by rwa [rs]),rs⟩
+private theorem kept_gap (p : G.Walk x y) (hp : p.IsPath) (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support →
+      r.length ≤ p.length)
+    (A J B : List V) (split : p.support = A ++ J ++ B)
+    (kept : p.support[t.val] ∈ A ∨ p.support[t.val] ∈ B)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒩 q.support p.support)
+    (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
+    q.support.length ≤ J.length := by
+  obtain ⟨u,v,r,hr,rs⟩ := splice_support p hp A J B split q hq disjoint left right
+  have member : p.support[t.val] ∈ r.support := by
+    rw [rs]
+    rcases kept with h | h <;> simp [h]
+  have cmp := longest r hr member
+  have pr := p.length_support
+  have qr := r.length_support
+  rw [split] at pr
+  rw [rs] at qr
+  simp only [𝒶] at pr qr
+  omega
+private theorem mem_kept_suffix {L : List V} {t i : Fin L.length} (hi : i ≤ t) :
+    L[t.val] ∈ L.drop i.val := by
+  apply 𝔌.mpr
+  have le : i.val ≤ t.val := hi
+  exact ⟨t.val-i.val,by have := t.isLt; omega,by simp [𝓻 le]⟩
+private theorem mem_kept_prefix {L : List V} {t i : Fin L.length} (hi : t ≤ i) :
+    L[t.val] ∈ L.take (i.val+1) := by
+  apply 𝓏.mpr
+  exact ⟨t.val,lt_min (by change t.val ≤ i.val at hi; omega) t.isLt,rfl⟩
+theorem protected_prefix_of_detour (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    (i : Fin p.support.length) (hi : i ≤ t) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (contact : G.Adj b p.support[i.val]) : q.support.length ≤ i.val := by
+  let L := p.support
+  have head : (L.drop i.val).head? = some L[i.val] := by
+    simp [𝒺]
+  have gap := kept_gap p hp t longest [] (L.take i.val) (L.drop i.val)
+    (by simp [L]) (Or.inr (mem_kept_suffix hi)) q hq disjoint (by simp) (by
+      intro z hz
+      rw [head] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact)
+  have small := 𝒷 i.val L
+  omega
+theorem protected_suffix_of_detour (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    (i : Fin p.support.length) (ht : t ≤ i) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (contact : G.Adj p.support[i.val] a) : i.val + 1 + q.support.length ≤ p.support.length := by
+  let L := p.support
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have gap := kept_gap p hp t longest (L.take (i.val+1)) (L.drop (i.val+1)) []
+    (by simp [L]) (Or.inl (mem_kept_prefix ht)) q hq disjoint (by
+      intro z hz
+      rw [last] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact) (by simp)
+  simp only [L,𝓛] at gap
+  have ilt := i.isLt
+  omega
+theorem protected_interval_of_detour (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    (i j : Fin p.support.length) (hij : i < j) (ht : j ≤ t ∨ t ≤ i) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (left : G.Adj p.support[i.val] a) (right : G.Adj b p.support[j.val]) :
+    i.val+1+q.support.length ≤ j.val := by
+  let L := p.support
+  let gap := j.val-(i.val+1)
+  have ij : i.val+1+gap=j.val := by
+    change i.val < j.val at hij
+    dsimp [gap]
+    omega
+  have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
+    rw [←𝓫,ij,𝒵]
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have head : (L.drop j.val).head? = some L[j.val] := by
+    simp [𝒺]
+  have bound := kept_gap p hp t longest _ _ _ split (ht.elim (fun h => Or.inr (mem_kept_suffix h))
+    (fun h => Or.inl (mem_kept_prefix h))) q hq disjoint (by
+    intro z hz
+    rw [last] at hz
+    have eq : L[i.val] = z := by simpa using hz
+    exact eq ▸ left) (by
+    intro z hz
+    rw [head] at hz
+    have eq : L[j.val] = z := by simpa using hz
+    exact eq ▸ right)
+  have small := 𝒷 gap (L.drop (i.val+1))
+  omega
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {x y : V}
+omit [Fintype V] in
+theorem route_of_induced_hamilton (p : G.Walk x y) (K : Finset V)
+    (outside : ∀ z∈K, z∉p.support) {a b : K}
+    {q : (G.induce (K : Set V)).Walk a b} (hq : q.IsHamiltonian) :
+    ExteriorRoute p a.val b.val K.card := by
+  let e := SimpleGraph.Embedding.induce (G := G) (K : Set V)
+  let r := q.map e.toHom
+  refine ⟨r, hq.isPath.map e.injective, ?_, ?_⟩
+  · rw [𝒠]
+    intro z hz hp
+    change z∈(q.map e.toHom).support at hz
+    rw [Walk.support_map] at hz
+    obtain ⟨w,hw,rfl⟩ := 𝒼.mp hz
+    exact outside w.val w.property hp
+  · change K.card≤(q.map e.toHom).support.length
+    rw [Walk.support_map,𝓖,hq.length_support]
+    simp
+end Graph189ExteriorGap
+end
+
+section
+open Finset
+namespace Graph189ExteriorGap
+variable {L R : Type*} [Fintype L] [DecidableEq L] [DecidableEq R]
+theorem hall_at_least (neighbors : L → Finset R) (s : ℕ) (small : s ≤ 𝒜 L)
+    (hall : ∀ T : Finset L, T.card ≤ (T.biUnion neighbors).card + (𝒜 L-s)) :
+    ∃ U : Finset L, s ≤ U.card ∧ ∃ f : U ↪ R, ∀ u, f u ∈ neighbors u.val := by
+  classical
+  let d := 𝒜 L-s
+  let choices := fun u : L => (neighbors u).disjSum (𝒰 : Finset (Fin d))
+  have full (T : Finset L) : T.card ≤ (T.biUnion choices).card := by
+    by_cases empty : T=∅
+    · simp [empty]
+    obtain ⟨u,hu⟩ := 𝔁.mpr empty
+    have eq : T.biUnion choices = (T.biUnion neighbors).disjSum (𝒰 : Finset (Fin d)) := by
+      ext k
+      cases k with
+      | inl x => simp [choices]
+      | inr y =>
+        simp [choices]
+        exact ⟨u,hu⟩
+    rw [eq,𝖋,𝔑,𝓼]
+    exact hall T
+  obtain ⟨f,hf,acceptable⟩ := (𝔄 choices).mp full
+  let U := (𝒰 : Finset L).filter (fun u => ∃ r : R, f u = Sum.inl r)
+  have real (u : U) : ∃ r : R, f u.val = Sum.inl r := (𝒤.mp u.property).2
+  let g := fun u : U => (real u).choose
+  have hg (u : U) : f u.val = Sum.inl (g u) := (real u).choose_spec
+  have gi : 𝒯 g := by
+    intro u v eq
+    apply Subtype.ext
+    apply hf
+    exact (hg u).trans ((congrArg Sum.inl eq).trans (hg v).symm)
+  let D := (𝒰 : Finset L) \ U
+  have dummy (u : D) : ∃ i : Fin d, f u.val = Sum.inr i := by
+    cases eq : f u.val with
+    | inr j => exact ⟨j,rfl⟩
+    | inl r => exact ((𝒢.mp u.property).2 (𝒤.mpr
+        ⟨𝓊 _,r,eq⟩)).elim
+  let index := fun u : D => (dummy u).choose
+  have di : 𝒯 index := by
+    intro u v eq
+    apply Subtype.ext
+    apply hf
+    exact (dummy u).choose_spec.trans ((congrArg Sum.inr eq).trans (dummy v).choose_spec.symm)
+  have cap := 𝔧 index di
+  change 𝒜 D ≤ 𝒜 (Fin d) at cap
+  simp only [𝓃,𝓼] at cap
+  have part := 𝒪 (𝒰 : Finset L) U
+  simp only [𝕳,𝔑] at part
+  change D.card+U.card=𝒜 L at part
+  refine ⟨U,by dsimp [d] at cap; omega,⟨g,gi⟩,?_⟩
+  intro u
+  have spec := acceptable u.val
+  rw [hg] at spec
+  simpa [choices] using spec
+theorem hall_on_dense_vertices (neighbors : L → Finset R) (s : ℕ)
+    (U : Finset L) (size : U.card=s) (degree : ∀ u∈U, s ≤ (neighbors u).card) :
+    ∃ f : U ↪ R, ∀ u, f u ∈ neighbors u.val := by
+  classical
+  let links := fun u : U => neighbors u.val
+  have h (T : Finset U) : T.card ≤ (T.biUnion links).card := by
+    by_cases empty : T=∅
+    · simp [empty]
+    obtain ⟨u,hu⟩ := 𝔁.mpr empty
+    have subset : links u ⊆ T.biUnion links := by
+      intro z hz
+      exact 𝕉.mpr ⟨u,hu,hz⟩
+    have small : T.card ≤ U.card := by simpa using T.card_le_univ
+    exact (small.trans (size.le.trans (degree u.val u.property))).trans (𝒧 subset)
+  obtain ⟨f,hi,good⟩ := (𝔄 links).mp h
+  exact ⟨⟨f,hi⟩,good⟩
+end Graph189ExteriorGap
+end
+
+section
+open Finset SimpleGraph
+namespace Graph189ExteriorAttachment
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
+theorem marks_of_many_neighbors (p : G.Walk x y) (W : Finset V) (j : ℕ)
+    (size : j ≤ W.card)
+    (rows : ∀ w ∈ W, j ≤ ((univ : Finset (Fin p.support.length)).filter
+      (fun i => G.Adj p.support[i.val] w)).card) :
+    ∃ marks : Finset (Fin p.support.length), marks.card = j ∧
+      ∃ attach : marks ↪ W, ∀ i : marks, G.Adj p.support[i.val.val] (attach i).val := by
+  classical
+  obtain ⟨U,uw,us⟩ := exists_subset_card_eq size
+  let N (w : V) := (univ : Finset (Fin p.support.length)).filter (fun i => G.Adj p.support[i.val] w)
+  obtain ⟨f,edges⟩ := Graph189ExteriorGap.hall_on_dense_vertices N j U us (fun w hw => rows w (uw hw))
+  let M := (univ : Finset U).image f
+  let f' (u : U) : M := ⟨f u,mem_image_of_mem _ (mem_univ _)⟩
+  have bij : 𝔾 f' := by
+    constructor
+    · intro a b eq; exact f.injective (congrArg Subtype.val eq)
+    · intro m
+      obtain ⟨u,_,eq⟩ := mem_image.mp m.property
+      exact ⟨u,Subtype.ext eq⟩
+  let equiv := Equiv.ofBijective f' bij
+  let inc : U ↪ W := ⟨fun u => ⟨u.val,uw u.property⟩,
+    fun _ _ eq => Subtype.ext (congrArg (fun w : W => w.val) eq)⟩
+  have card : M.card = U.card := by simpa using 𝔛 equiv.symm
+  refine ⟨M,card.trans us,equiv.symm.toEmbedding.trans inc,?_⟩
+  intro m
+  have eq : f (equiv.symm m) = m.val := congrArg Subtype.val (equiv.apply_symm_apply m)
+  have edge := (mem_filter.mp (edges (equiv.symm m))).2
+  rw [eq] at edge
+  exact edge
+end Graph189ExteriorAttachment
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+theorem protected_matched_route_order (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → p.support[t.val] ∈ r.support →
+      r.length ≤ p.length)
+    {j m : ℕ} (mark : Fin (j+1) ↪o Fin p.support.length)
+    (port : Fin (j+1) → V) (contacts : ∀ i, G.Adj p.support[(mark i).val] (port i))
+    (inner : ∀ i : Fin j, ExteriorRoute p (port i.castSucc) (port i.succ) m)
+    (before : ∃ a, ExteriorRoute p a (port 0) m)
+    (after : ∃ b, ExteriorRoute p (port (Fin.last j)) b m) :
+    (j+1)*(m+1) ≤ p.support.length := by
+  let pos (i : Fin (j+1)) := (mark i).val + if t < mark i then m else 0
+  have first : m ≤ pos 0 := by
+    by_cases h : t < mark 0
+    · simp [pos,h]
+    obtain ⟨a,q,hq,dis,order⟩ := before
+    have bound := protected_prefix_of_detour p hp t longest (mark 0) (le_of_not_gt h)
+      q hq dis (contacts 0).symm
+    simpa [pos,h] using order.trans bound
+  have step (i : Fin j) : pos i.castSucc + (m+1) ≤ pos i.succ := by
+    have lt := mark.strictMono i.castSucc_lt_succ
+    by_cases left : t < mark i.castSucc
+    · obtain ⟨q,hq,dis,order⟩ := inner i
+      have bound := protected_interval_of_detour p hp t longest _ _ lt (Or.inr left.le)
+        q hq dis (contacts _) (contacts _).symm
+      simp only [pos,if_pos left,if_pos (left.trans lt)]
+      omega
+    by_cases right : t < mark i.succ
+    · simp only [pos,if_neg left,if_pos right]
+      change (mark i.castSucc).val < (mark i.succ).val at lt
+      omega
+    obtain ⟨q,hq,dis,order⟩ := inner i
+    have bound := protected_interval_of_detour p hp t longest _ _ lt (Or.inl (le_of_not_gt right))
+      q hq dis (contacts _) (contacts _).symm
+    simp only [pos,if_neg left,if_neg right]
+    omega
+  have positions (i : Fin (j+1)) : m+i.val*(m+1) ≤ pos i := by
+    induction i using Fin.induction with
+    | zero => simpa using first
+    | succ i ih =>
+      have hs := step i
+      simp only [Fin.val_succ,Fin.val_castSucc,𝔇] at ih ⊢
+      omega
+  have finish : pos (Fin.last j)+1 ≤ p.support.length := by
+    by_cases h : t < mark (Fin.last j)
+    · obtain ⟨b,q,hq,dis,order⟩ := after
+      have bound := protected_suffix_of_detour p hp t longest _ h.le q hq dis (contacts _)
+      simp only [pos,if_pos h]
+      omega
+    · simpa [pos,h] using (mark (Fin.last j)).isLt
+  have last := positions (Fin.last j)
+  simp only [Fin.val_last,𝔇] at last ⊢
+  omega
+theorem protected_hamilton_connected_matching [Fintype V] [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    (K : Finset V) (size : 1 < K.card) (outside : ∀ z∈K, z∉p.support)
+    (hconn : ∀ a b : K, a≠b → ∃ q : (G.induce (K : Set V)).Walk a b, q.IsHamiltonian)
+    (marks : Finset (Fin p.support.length)) (nonempty : marks.Nonempty)
+    (attach : marks ↪ K) (contacts : ∀ i : marks, G.Adj p.support[i.val.val] (attach i).val) :
+    (marks.card+1)*K.card + marks.card ≤ 𝒜 V := by
+  classical
+  obtain ⟨j,hj⟩ : ∃ j : ℕ, marks.card=j+1 := ⟨marks.card-1, by
+    have := 𝓱.mpr nonempty
+    omega⟩
+  let iso := marks.orderIsoOfFin hj
+  let M := marks.orderEmbOfFin hj
+  let T := fun i : Fin (j+1) => attach (iso i)
+  have touching (i : Fin (j+1)) : G.Adj p.support[(M i).val] (T i).val := contacts (iso i)
+  have inj : 𝒯 T := attach.injective.comp iso.injective
+  have route (a b : K) (ne : a≠b) : ExteriorRoute p a.val b.val K.card := by
+    obtain ⟨q,hq⟩ := hconn a b ne
+    exact route_of_induced_hamilton p K outside hq
+  have another (w : K) : ∃ z : K, z≠w := by
+    obtain ⟨a,ha,b,hb,hab⟩ := 𝕈.mp size
+    by_cases eq : a=w.val
+    · exact ⟨⟨b,hb⟩,fun h => hab (eq.trans (congrArg Subtype.val h).symm)⟩
+    · exact ⟨⟨a,ha⟩,fun h => eq (congrArg Subtype.val h)⟩
+  have inner (i : Fin j) : ExteriorRoute p (T i.castSucc).val (T i.succ).val K.card :=
+    route _ _ (inj.ne (ne_of_lt i.castSucc_lt_succ))
+  obtain ⟨a,ha⟩ := another (T 0)
+  obtain ⟨b,hb⟩ := another (T (Fin.last j))
+  have bound := protected_matched_route_order p hp t longest M (fun i => (T i).val) touching inner
+    ⟨a.val,route _ _ ha⟩ ⟨b.val,route _ _ hb.symm⟩
+  have total := card_outside_add_path p hp K outside
+  rw [hj]
+  simp only [𝔐,𝔬,𝓧,𝔏] at bound ⊢
+  omega
+theorem protected_order_of_contacts [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+    (p : G.Walk x y) (hp : p.IsPath) {z : V} (zp : z ∈ p.support)
+    (longest : ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → z ∈ r.support → r.length ≤ p.length)
+    (W : Finset V) (size : 1 < W.card) (outside : ∀ a ∈ W, a ∉ p.support)
+    (hconn : ∀ a b : W, a ≠ b → ∃ q : (G.induce (W : Set V)).Walk a b, q.IsHamiltonian)
+    {u : ℕ} (nonzero : 0 < u) (enough : u ≤ W.card)
+    (rows : ∀ w ∈ W, u ≤ ((𝒰 : Finset (Fin p.support.length)).filter
+      (fun i => G.Adj p.support[i.val] w)).card) :
+    (u+1)*W.card+u ≤ 𝒜 V := by
+  obtain ⟨i,hi,e⟩ := 𝓂.mp zp
+  let t : Fin p.support.length := ⟨i,hi⟩
+  obtain ⟨marks,card,attach,contacts⟩ :=
+    Graph189ExteriorAttachment.marks_of_many_neighbors p W u enough rows
+  have bound := protected_hamilton_connected_matching p hp t
+    (fun r hr member => longest r hr (e ▸ member)) W size outside hconn marks
+      (card_pos.mp (by omega)) attach contacts
+  rwa [card] at bound
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+theorem protected_contact_internal (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a : V} (outside : a∉p.support) (i : Fin p.support.length) (contact : G.Adj p.support[i.val] a) :
+    0 < i.val ∧ i.val + 1 < p.support.length := by
+  let q : G.Walk a a := Walk.nil
+  have hq : q.IsPath := by simp [q]
+  have hd : 𝒩 q.support p.support := by simpa [q,𝒠] using outside
+  constructor
+  · by_contra! zero
+    have le : i ≤ t := by change i.val ≤ t.val; omega
+    have bound := protected_prefix_of_detour p hp t longest i le q hq hd contact.symm
+    simp only [q,Walk.support_nil,𝓈] at bound
+    omega
+  · by_contra! last
+    have le : t ≤ i := by change t.val ≤ i.val; have := t.isLt; omega
+    have bound := protected_suffix_of_detour p hp t longest i le q hq hd contact
+    simp only [q,Walk.support_nil,𝓈] at bound
+    omega
+theorem protected_contact_spacing (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a : V} (outside : a∉p.support) (i j : Fin p.support.length) (ordered : i < j)
+    (first : G.Adj p.support[i.val] a) (second : G.Adj p.support[j.val] a) :
+    i.val+2 ≤ j.val := by
+  let q : G.Walk a a := Walk.nil
+  have hq : q.IsPath := by simp [q]
+  have hd : 𝒩 q.support p.support := by simpa [q,𝒠] using outside
+  by_contra! close
+  have le : j ≤ t ∨ t ≤ i := by
+    change j.val ≤ t.val ∨ t.val ≤ i.val
+    change i.val < j.val at ordered
+    omega
+  have h := protected_interval_of_detour p hp t longest i j ordered le q hq hd first second.symm
+  simp only [q,Walk.support_nil,𝓈] at h
+  omega
+theorem protected_cross_spacing (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    (i j : Fin p.support.length) (ordered : i < j)
+    (first : G.Adj p.support[i.val] a) (second : G.Adj p.support[j.val] b) :
+    i.val+3 ≤ j.val ∨ i.val+1=t.val ∧ t.val+1=j.val := by
+  let q : G.Walk a b := Walk.cons ab Walk.nil
+  have hq : q.IsPath := Walk.IsPath.mk' (by simp [q,ab.ne])
+  have hd : 𝒩 q.support p.support := by
+    rw [𝒠]
+    intro z hz h
+    rcases (show z=a ∨ z=b by simpa [q] using hz) with rfl | rfl
+    · exact ha h
+    · exact hb h
+  by_cases le : j ≤ t ∨ t ≤ i
+  · left
+    exact protected_interval_of_detour p hp t longest i j ordered le q hq hd first second.symm
+  · change ¬(j.val ≤ t.val ∨ t.val ≤ i.val) at le
+    omega
+private theorem card_protected_cross (A B : Finset ℕ) (t : ℕ) (positive : ∀ i∈A, 0 < i)
+    (separated : ∀ i∈A, ∀ j∈B, i=j ∨ i+3 ≤ j ∨ j+3 ≤ i ∨ (i+1=t ∧ t+1=j) ∨ (j+1=t ∧ t+1=i)) :
+    A.card+B.card ≤ (crossIndices A B).card+1 := by
+  have overlap : ((A.image (fun i => i-1)) ∩ ((A∩B).image (fun i => i+1))) ⊆ {t} := by
+    intro v hv
+    obtain ⟨i,hi,ei⟩ := mem_image.mp (mem_inter.mp hv).1
+    obtain ⟨j,hj,ej⟩ := mem_image.mp (mem_inter.mp hv).2
+    have := positive i hi
+    have := separated i hi j (mem_inter.mp hj).2
+    apply mem_singleton.mpr
+    omega
+  have loss := 𝒧 overlap
+  rw [card_singleton] at loss
+  have dis₂ : Disjoint (A.image (fun i => i-1) ∪ (A∩B).image (fun i => i+1)) (B \ A) := by
+    rw [𝒞]
+    intro t ht hw
+    have hb := (𝒢.mp hw).1
+    rcases 𝒸.mp ht with h | h
+    · obtain ⟨i,hi,eq⟩ := 𝒡.mp h
+      have := positive i hi
+      have := separated i hi t hb
+      omega
+    · obtain ⟨i,hi,eq⟩ := 𝒡.mp h
+      have := separated i (𝒨.mp hi).1 t hb
+      omega
+  have inj : 𝓎 (fun i : ℕ => i-1) (A : Set ℕ) := by
+    intro i hi j hj heq
+    change i-1=j-1 at heq
+    have := positive i hi
+    have := positive j hj
+    omega
+  have cover : (B \ A) ∪ (A∩B) = B := by ext t; simp; tauto
+  have dis : Disjoint (B \ A) (A∩B) := 𝒞.mpr
+    (fun _ h₁ h₂ => (𝒢.mp h₁).2 (𝒨.mp h₂).1)
+  have hc := 𝒬 dis
+  rw [cover] at hc
+  have total := card_union_add_card_inter (A.image (fun i => i-1)) ((A∩B).image (fun i => i+1))
+  rw [card_image_of_injOn inj,card_image_of_injective _
+    (show 𝒯 (fun i : ℕ => i+1) by intro i j h; change i+1=j+1 at h; omega)] at total
+  rw [crossIndices,card_union_of_disjoint dis₂]
+  omega
+theorem protected_cross_indices [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b) :
+    ((contactPositions p a).card + (contactPositions p b).card ≤
+      (crossIndices (contactPositions p a) (contactPositions p b)).card+1) ∧
+      ∀ i ∈ crossIndices (contactPositions p a) (contactPositions p b),
+        i < p.support.length ∧ G.dist a (p.getVert i)=2 := by
+  classical
+  let A := contactPositions p a
+  let B := contactPositions p b
+  have inside (i : ℕ) (h : i∈A) : 0 < i ∧ i+1 < p.support.length := by
+    obtain ⟨hi,hc⟩ := (mem_contactPositions p a i).mp h
+    exact protected_contact_internal p hp t longest ha ⟨i,hi⟩ (by simpa [get_at] using hc)
+  have own (i j : ℕ) (hi : i∈A) (hj : j∈A) (lt : i < j) : i+2 ≤ j := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨rj,cj⟩ := (mem_contactPositions p a j).mp hj
+    exact protected_contact_spacing p hp t longest ha ⟨i,ri⟩ ⟨j,rj⟩ lt
+      (by simpa [get_at] using ci) (by simpa [get_at] using cj)
+  have separate (i : ℕ) (hi : i∈A) (j : ℕ) (hj : j∈B) :
+      i=j ∨ i+3 ≤ j ∨ j+3 ≤ i ∨ (i+1=t.val ∧ t.val+1=j) ∨ (j+1=t.val ∧ t.val+1=i) := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨rj,cj⟩ := (mem_contactPositions p b j).mp hj
+    rcases lt_trichotomy i j with lt | same | gt
+    · have h := protected_cross_spacing p hp t longest ha hb ab ⟨i,ri⟩ ⟨j,rj⟩ lt
+        (by simpa [get_at] using ci) (by simpa [get_at] using cj)
+      change i+3 ≤ j ∨ i+1=t.val ∧ t.val+1=j at h
+      tauto
+    · exact Or.inl same
+    · have h := protected_cross_spacing p hp t longest hb ha ab.symm ⟨j,rj⟩ ⟨i,ri⟩ gt
+        (by simpa [get_at] using cj) (by simpa [get_at] using ci)
+      change j+3 ≤ i ∨ j+1=t.val ∧ t.val+1=i at h
+      tauto
+  have shell (i : ℕ) (hi : i∈crossIndices A B) : i < p.support.length ∧ G.dist a (p.getVert i)=2 := by
+    have different (j : ℕ) : a≠p.getVert j := fun eq => ha (eq ▸ p.getVert_mem_support j)
+    have ls := p.length_support
+    have via (i j : ℕ) (hpi : i < p.support.length) (hj : j∈A) (no : i∉A)
+        (ij : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i)=2 := by
+      have hc := ((mem_contactPositions p a j).mp hj).2
+      exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hpi,h.symm⟩)) hc.symm ij
+    rcases 𝒸.mp hi with h | h
+    · rcases 𝒸.mp h with h | h
+      · obtain ⟨j,hj,rfl⟩ := 𝒡.mp h
+        obtain ⟨pos,back⟩ := inside j hj
+        have inrange : j-1 < p.support.length := by omega
+        refine ⟨inrange,via (j-1) j inrange hj (fun hi => ?_) ?_⟩
+        · have aux := own (j-1) j hi hj (by omega)
+          omega
+        · have edge := p.adj_getVert_succ (i := j-1) (by omega)
+          rwa [show j-1+1=j by omega] at edge
+      · obtain ⟨j,hj,rfl⟩ := 𝒡.mp h
+        have jA := (𝒨.mp hj).1
+        obtain ⟨_,back⟩ := inside j jA
+        refine ⟨back,via (j+1) j back jA (fun hi => ?_) ?_⟩
+        · have aux := own j (j+1) jA hi (by omega)
+          omega
+        · exact (p.adj_getVert_succ (i := j) (by omega)).symm
+    · obtain ⟨hB,hA⟩ := 𝒢.mp h
+      obtain ⟨ri,ci⟩ := (mem_contactPositions p b i).mp hB
+      exact ⟨ri,two_step_metric (different _) (fun h => hA ((mem_contactPositions p a i).mpr ⟨ri,h.symm⟩)) ab ci⟩
+  exact ⟨card_protected_cross A B t.val (fun i h => (inside i h).1) separate,shell⟩
+theorem protected_cross_positions [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b) :
+    (contactPositions p a).card + (contactPositions p b).card ≤
+      (p.support.toFinset.filter (fun z => G.dist a z=2)).card+1 := by
+  classical
+  let A := contactPositions p a
+  let B := contactPositions p b
+  obtain ⟨count,shell⟩ := protected_cross_indices p hp t longest ha hb ab
+  have inj : 𝓎 p.getVert ((crossIndices A B : Finset ℕ) : Set ℕ) := by
+    intro i hi j hj same
+    exact hp.getVert_injOn (by change i ≤ p.length; have := (shell i hi).1; have := p.length_support; omega)
+      (by change j ≤ p.length; have := (shell j hj).1; have := p.length_support; omega) same
+  have incl : (crossIndices A B).image p.getVert ⊆ p.support.toFinset.filter (fun z => G.dist a z=2) := by
+    intro z hz
+    obtain ⟨i,hi,rfl⟩ := 𝒡.mp hz
+    exact 𝒤.mpr ⟨𝒝.mpr (p.getVert_mem_support i),(shell i hi).2⟩
+  have bound := 𝒧 incl
+  rw [𝒾 inj] at bound
+  exact count.trans (𝕍 bound 1)
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+theorem protected_exterior_contact_degree (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k) :
+    (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
+      k+2+((G.neighborFinset b \ p.support.toFinset) ∩ G.neighborFinset a).card := by
+  classical
+  let P := p.support.toFinset
+  let A := G.neighborFinset a
+  let B := G.neighborFinset b
+  let D := B \ P
+  let C := D ∩ A
+  let X := (D.erase a) \ A
+  let Q := P.filter (fun z => G.dist a z=2)
+  have acol := protected_cross_positions p hp t longest ha hb ab
+  rw [contact_card_neighbors p hp a,contact_card_neighbors p hp b] at acol
+  change (A∩P).card+(B∩P).card ≤ Q.card+1 at acol
+  have ain : a∈D := 𝒢.mpr ⟨(G.mem_neighborFinset _ _).mpr ab.symm,
+    fun h => ha (𝒝.mp h)⟩
+  have inter : (D.erase a) ∩ A = C := by
+    ext z
+    simp only [C,𝒨,𝓅]
+    constructor
+    · rintro ⟨⟨_,hd⟩,hA⟩
+      exact ⟨hd,hA⟩
+    · rintro ⟨hd,hA⟩
+      exact ⟨⟨fun eq => G.irrefl (eq ▸ (G.mem_neighborFinset a z).mp hA),hd⟩,hA⟩
+  have part₁ := 𝒪 B P
+  have part₂ := 𝔊 ain
+  have part₃ := 𝒪 (D.erase a) A
+  rw [inter] at part₃
+  change X.card+C.card=(D.erase a).card at part₃
+  have shell (z : V) (hz : z∈X) : G.dist a z=2 := by
+    obtain ⟨hD,hA⟩ := 𝒢.mp hz
+    obtain ⟨ne,hd⟩ := 𝓅.mp hD
+    have hzB := (𝒢.mp hd).1
+    exact two_step_metric ne.symm (fun hadj => hA ((G.mem_neighborFinset a z).mpr hadj)) ab
+      ((G.mem_neighborFinset b z).mp hzB).symm
+  have dis : Disjoint Q X := 𝒞.mpr (by
+    intro z hQ hX
+    have dm := (𝓅.mp (𝒢.mp hX).1).2
+    exact (𝒢.mp dm).2 (𝒤.mp hQ).1)
+  have incl : Q ∪ X ⊆ 𝒰.filter (fun z => G.dist a z=2) := by
+    intro z hz
+    refine 𝒤.mpr ⟨𝓊 _,?_⟩
+    rcases 𝒸.mp hz with h | h
+    · exact (𝒤.mp h).2
+    · exact shell z h
+  have total := (𝒧 incl).trans quota
+  rw [𝒬 dis] at total
+  change D.card+(B∩P).card=B.card at part₁
+  change (A∩P).card+B.card ≤ k+2+C.card
+  omega
+theorem protected_cross_contact_degree (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k) :
+    (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
+      k+1+(G.neighborFinset a \ p.support.toFinset).card := by
+  classical
+  let P := p.support.toFinset
+  let A := G.neighborFinset a
+  let B := G.neighborFinset b
+  let C := (B \ P) ∩ A
+  have bound := protected_exterior_contact_degree p hp t longest ha hb ab quota
+  change (A∩P).card+G.degree b ≤ k+2+C.card at bound
+  have absent : b∉C := by
+    intro h
+    have nb := (𝒢.mp (𝒨.mp h).1).1
+    exact G.irrefl ((G.mem_neighborFinset _ _).mp nb)
+  have share : insert b C ⊆ A \ P := by
+    intro z hz
+    rcases 𝓶.mp hz with rfl | h
+    · exact 𝒢.mpr ⟨(G.mem_neighborFinset _ _).mpr ab,
+        fun h => hb (𝒝.mp h)⟩
+    · obtain ⟨hD,hA⟩ := 𝒨.mp h
+      exact 𝒢.mpr ⟨hA,(𝒢.mp hD).2⟩
+  have count := 𝒧 share
+  rw [𝓔 absent] at count
+  change (A∩P).card+G.degree b ≤ k+1+(A \ P).card
+  omega
+theorem protected_half_degree (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k)
+    (high : k ≤ G.degree b) :
+    G.degree a ≤ 2*(G.neighborFinset a \ p.support.toFinset).card+1 := by
+  have cross := protected_cross_contact_degree p hp t longest ha hb ab quota
+  have parts := 𝒪 (G.neighborFinset a) p.support.toFinset
+  change (G.neighborFinset a).card ≤ 2*(G.neighborFinset a \ p.support.toFinset).card+1
+  omega
+omit [Fintype V] [DecidableRel G.Adj] in
+theorem protected_single_shell (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    {a : V} (ha : a ∉ p.support) (touch : (contactPositions p a).Nonempty) :
+    (contactPositions p a).card + 1 ≤
+      (p.support.toFinset.filter (fun v => G.dist a v = 2)).card := by
+  classical
+  let A := contactPositions p a
+  let m := A.max' touch
+  have hm : m ∈ A := 𝔪 _ _
+  have internal (i : ℕ) (hi : i ∈ A) : 0 < i ∧ i+1 < p.support.length := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    exact protected_contact_internal p hp t longest ha ⟨i,ri⟩ (by simpa [get_at] using ci)
+  have spaced (i j : ℕ) (hi : i ∈ A) (hj : j ∈ A) (lt : i < j) : i+2 ≤ j := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    obtain ⟨rj,cj⟩ := (mem_contactPositions p a j).mp hj
+    exact protected_contact_spacing p hp t longest ha ⟨i,ri⟩ ⟨j,rj⟩ lt
+      (by simpa [get_at] using ci) (by simpa [get_at] using cj)
+  let B := A.image (fun i => i-1)
+  let W := insert (m+1) B
+  have different (i : ℕ) : a ≠ p.getVert i := fun eq => ha (eq ▸ p.getVert_mem_support i)
+  have ls := p.length_support
+  have via (i j : ℕ) (hi : i < p.support.length) (hj : j ∈ A) (no : i ∉ A)
+      (edge : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i) = 2 := by
+    have c := ((mem_contactPositions p a j).mp hj).2
+    exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hi,h.symm⟩)) c.symm edge
+  have valid (i : ℕ) (hi : i ∈ W) : i < p.support.length ∧ G.dist a (p.getVert i) = 2 := by
+    rcases mem_insert.mp hi with rfl|h
+    · have ht := (internal m hm).2
+      refine ⟨ht,via _ m ht hm (fun mem => ?_) ((p.adj_getVert_succ (i:=m) (by omega)).symm)⟩
+      have := spaced m (m+1) hm mem (by omega)
+      omega
+    · obtain ⟨j,hj,rfl⟩ := mem_image.mp h
+      obtain ⟨positive,back⟩ := internal j hj
+      have lim : j-1 < p.support.length := by omega
+      refine ⟨lim,via _ j lim hj (fun mem => ?_) ?_⟩
+      · have := spaced (j-1) j mem hj (by omega)
+        omega
+      · have edge := p.adj_getVert_succ (i:=j-1) (by omega)
+        rwa [show j-1+1=j by omega] at edge
+  have maxoutside : m+1 ∉ B := by
+    intro h
+    obtain ⟨i,hi,eq⟩ := mem_image.mp h
+    have lim : i ≤ m := 𝔭 _ _ hi
+    omega
+  have predinj : 𝓎 (fun i : ℕ => i-1) (A : Set ℕ) := by
+    intro i hi j hj eq
+    have := (internal i hi).1
+    have := (internal j hj).1
+    change i-1=j-1 at eq
+    omega
+  have nodeinj : 𝓎 p.getVert (W : Set ℕ) := by
+    intro i hi j hj eq
+    exact hp.getVert_injOn (by change i ≤ p.length; have := (valid i hi).1; omega)
+      (by change j ≤ p.length; have := (valid j hj).1; omega) eq
+  have sub : W.image p.getVert ⊆ p.support.toFinset.filter (fun v => G.dist a v = 2) := by
+    intro v hv
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
+    exact mem_filter.mpr ⟨𝒝.mpr (p.getVert_mem_support _),(valid i hi).2⟩
+  have count := card_le_card sub
+  rw [card_image_of_injOn nodeinj,show W = insert (m+1) B from rfl,card_insert_of_notMem maxoutside,
+    show B = A.image (fun i => i-1) from rfl,card_image_of_injOn predinj] at count
+  exact count
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset Graph189ExteriorDegreeCycle
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj] {a b : V}
+theorem protected_exterior_minimum (p : G.Walk a b) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    (low : G.degree p.support[t.val] < G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) (x : (p.support.toFinsetᶜ : Finset V)) :
+    G.secondSmallestDegree / 2 ≤ (G.induce ((p.support.toFinsetᶜ : Finset V) : Set V)).degree x := by
+  classical
+  let P := p.support.toFinset
+  let E := Pᶜ
+  let k := G.secondSmallestDegree
+  have quota (v : V) : (univ.filter (fun y => G.dist v y = 2)).card ≤ k := by
+    let T := univ.filter (fun y => G.dist v y = 2)
+    have miss : v ∉ T := by simp [T]
+    have sub : insert v T ⊆ univ.filter (fun y => Even (G.dist v y)) := by
+      intro y hy
+      rcases mem_insert.mp hy with rfl | h
+      · simp
+      · exact mem_filter.mpr ⟨mem_univ _,by rw [(mem_filter.mp h).2]; decide⟩
+    have h := card_le_card sub
+    rw [card_insert_of_notMem miss] at h
+    change T.card+1 ≤ G.distEven v at h
+    have capv := cap v
+    change G.distEven v ≤ k+1 at capv
+    change T.card ≤ k
+    omega
+  have high {v : V} (out : v ∉ p.support) : k ≤ G.degree v := by
+    have ne : v ≠ p.support[t.val] := fun h => out (h ▸ 𝔖 _)
+    exact (degree_pair (G:=G) v _ ne).resolve_right (Nat.not_le.mpr low)
+  have outside : x.val ∉ p.support := fun h => (mem_compl.mp x.property) (𝒝.mpr h)
+  have gram : ((G.neighborFinset x.val).filter (fun u => u ∈ (E : Set V))) = G.neighborFinset x.val \ P := by
+    ext v
+    simp [E]
+  change k/2 ≤ (G.induce (E : Set V)).degree x
+  rw [degree_induce_filter,gram]
+  obtain ⟨y,hy⟩ : (G.neighborFinset x.val \ P).Nonempty := by
+    apply Classical.byContradiction
+    intro empty
+    have sub : G.neighborFinset x.val ⊆ P := by
+      intro v hv
+      by_contra out
+      exact empty ⟨v,mem_sdiff.mpr ⟨hv,out⟩⟩
+    have eq : (contactPositions p x.val).card = G.degree x.val := by
+      rw [contact_card_neighbors p hp]
+      change (G.neighborFinset x.val ∩ P).card = G.degree x.val
+      rw [inter_eq_left.mpr sub, G.card_neighborFinset_eq_degree]
+    have hx := high outside
+    have pos : (contactPositions p x.val).Nonempty := card_pos.mp (by change _ < k at low; omega)
+    have shift := protected_single_shell p hp t longest outside pos
+    have shell : P.filter (fun y => G.dist x.val y=2) ⊆ univ.filter (fun y => G.dist x.val y=2) :=
+      filter_subset_filter _ (subset_univ _)
+    have count := (card_le_card shell).trans (quota _)
+    change (contactPositions p x.val).card + 1 ≤ (P.filter _).card at shift
+    omega
+  have outy : y ∉ p.support := fun h => (mem_sdiff.mp hy).2 (𝒝.mpr h)
+  have bound := protected_half_degree p hp t longest outside outy
+    ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp hy).1) (quota _) (high outy)
+  have := high outside
+  change G.degree x.val ≤ 2*(G.neighborFinset x.val \ P).card+1 at bound
+  omega
+theorem protected_exterior_hamilton_connected (p : G.Walk a b) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[t.val] ∈ r.support → r.length ≤ p.length)
+    (low : G.degree p.support[t.val] < G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (room : (p.support.toFinsetᶜ : Finset V).card + 2 ≤ G.secondSmallestDegree)
+    (x y : (p.support.toFinsetᶜ : Finset V)) (ne : x ≠ y) :
+    ∃ q : (G.induce ((p.support.toFinsetᶜ : Finset V) : Set V)).Walk x y, q.IsHamiltonian := by
+  classical
+  let E := p.support.toFinsetᶜ
+  let H := G.induce (E : Set V)
+  apply Graph189TerminalLeafClosure.prescribed_of_supergraph (G:=H) le_top _ (Graph189TerminalLeafClosure.complete_prescribed x y ne)
+  intro i j _ _
+  have hi := protected_exterior_minimum p hp t longest low cap i
+  have hj := protected_exterior_minimum p hp t longest low cap j
+  change G.secondSmallestDegree / 2 ≤ H.degree i at hi
+  change G.secondSmallestDegree / 2 ≤ H.degree j at hj
+  change E.card+2 ≤ _ at room
+  change 𝒜 E+1 ≤ H.degree i + H.degree j
+  rw [𝓃]
+  omega
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {x y : V}
+omit [Fintype V] in
+theorem vertex_positions_equiv (p : G.Walk x y) (M : Finset V) (onPath : ∀ z∈M, z∈p.support) :
+    ∃ marks : Finset (Fin p.support.length), ∃ e : marks ≃ M,
+      ∀ i : marks, p.support[i.val.val]=(e i).val := by
+  classical
+  let pos (u : M) : Fin p.support.length :=
+    ⟨p.support.idxOf u.val,𝔒.mpr (onPath u.val u.property)⟩
+  have eval (u : M) : p.support[(pos u).val] = u.val := 𝕖 (𝔒.mpr (onPath u.val u.property))
+  have inj : 𝒯 pos := by
+    intro a b h
+    apply Subtype.ext
+    calc
+      a.val = p.support[(pos a).val] := (eval a).symm
+      _ = p.support[(pos b).val] := by rw [h]
+      _ = b.val := eval b
+  let marks := M.attach.image pos
+  let embed (u : M) : marks := ⟨pos u, 𝒡.mpr ⟨u,𝕾 _ _,rfl⟩⟩
+  have bij : 𝔾 embed := by
+    constructor
+    · intro a b eq
+      exact inj (congrArg Subtype.val eq)
+    · intro i
+      obtain ⟨u,hu,eq⟩ := 𝒡.mp i.property
+      exact ⟨u,Subtype.ext eq⟩
+  let e := Equiv.ofBijective embed bij
+  refine ⟨marks,e.symm,?_⟩
+  intro i
+  have posEq : pos (e.symm i)=i.val := congrArg Subtype.val (e.apply_symm_apply i)
+  have value := eval (e.symm i)
+  rwa [posEq] at value
+end Graph189ExteriorGap
+end
+
+section
+open Finset SimpleGraph
+namespace Graph189DenseExteriorOrder
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable [DecidableRel G.Adj] {x y : V}
+theorem neighbors_on_path (p : G.Walk x y) (W : Finset V)
+    (boundary : ∀ w ∈ W, ∀ v, G.Adj w v → v ∉ W → v ∈ p.support)
+    {w : V} (hw : w ∈ W) :
+    G.degree w+1 ≤ W.card+((univ : Finset (Fin p.support.length)).filter
+      (fun i => G.Adj p.support[i.val] w)).card := by
+  classical
+  let R := (univ : Finset (Fin p.support.length)).filter (fun i => G.Adj p.support[i.val] w)
+  let P := R.image (fun i => p.support[i.val])
+  have sub : insert w (G.neighborFinset w) ⊆ W ∪ P := by
+    intro v hv
+    rcases mem_insert.mp hv with rfl | h
+    · exact mem_union_left _ hw
+    have edge := (G.mem_neighborFinset _ _).mp h
+    by_cases vw : v ∈ W
+    · exact mem_union_left _ vw
+    obtain ⟨i,hi,eq⟩ := 𝓂.mp (boundary w hw v edge vw)
+    exact mem_union_right _ (mem_image.mpr ⟨⟨i,hi⟩,
+      mem_filter.mpr ⟨mem_univ _,by simpa only [eq] using edge.symm⟩,eq⟩)
+  have h := (card_le_card sub).trans (card_union_le W P)
+  rw [card_insert_of_notMem (by simp),G.card_neighborFinset_eq_degree] at h
+  exact h.trans (𝕒 card_image_le _)
+end Graph189DenseExteriorOrder
+end
+
+section
+open Finset SimpleGraph
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj] {a b : V}
+theorem protected_contact_witness (p : G.Walk a b) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {x y}, ∀ q : G.Walk x y, q.IsPath → p.support[t.val] ∈ q.support → q.length ≤ p.length)
+    (low : G.degree p.support[t.val] < G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (omits : (p.support.toFinsetᶜ : Finset V).Nonempty)
+    {s : ℕ} (s3 : 3 ≤ s) (small : 2*s ≤ G.secondSmallestDegree)
+    (room : (p.support.toFinsetᶜ : Finset V).card+s ≤ G.secondSmallestDegree+1) :
+    let m := (p.support.toFinsetᶜ : Finset V).card
+    let u := G.secondSmallestDegree+1-m
+    u ≤ m ∧ (u+1)*m+u ≤ 𝒜 V ∧
+      ∀ v ∈ (p.support.toFinsetᶜ : Finset V), u ≤ ((univ : Finset (Fin p.support.length)).filter
+        (fun i => G.Adj p.support[i.val] v)).card := by
+  classical
+  let E := p.support.toFinsetᶜ
+  let m := E.card
+  let k := G.secondSmallestDegree
+  let u := k+1-m
+  change m+s ≤ k+1 at room
+  change 2*s ≤ k at small
+  obtain ⟨v,hv⟩ := omits
+  let w : E := ⟨v,hv⟩
+  have half := protected_exterior_minimum p hp t longest low cap w
+  have upper := (G.induce (E : Set V)).degree_lt_card_verts w
+  change (G.induce (E : Set V)).degree w < 𝒜 E at upper
+  rw [𝓃] at upper
+  change _ < m at upper
+  change k/2 ≤ (G.induce (E : Set V)).degree w at half
+  have enough : u ≤ m := by dsimp [u]; omega
+  have su : s ≤ u := by dsimp [u]; omega
+  have sm : s ≤ m := by omega
+  have sum : m+u=k+1 := by dsimp [u]; omega
+  have outside {v : V} (hv : v ∈ E) : v ∉ p.support :=
+    fun h => (mem_compl.mp hv) (𝒝.mpr h)
+  have boundary (w : V) (_ : w ∈ E) (v : V) (_ : G.Adj w v) (hv : v ∉ E) : v ∈ p.support := by
+    simpa [E] using hv
+  have rows (v : V) (hv : v ∈ E) : u ≤ ((univ : Finset (Fin p.support.length)).filter
+      (fun i => G.Adj p.support[i.val] v)).card := by
+    have ne : v ≠ p.support[t.val] := fun eq => outside hv (eq ▸ 𝔖 _)
+    have high := (degree_pair (G:=G) v _ ne).resolve_right (not_le.mpr low)
+    have d := Graph189DenseExteriorOrder.neighbors_on_path p E boundary hv
+    change k ≤ G.degree v at high
+    change G.degree v+1 ≤ m+_ at d
+    omega
+  have bound := protected_order_of_contacts p hp (𝔖 (l:=p.support) t.isLt) longest E
+    (by change 1 < m; omega) (fun _ hv => outside hv)
+    (protected_exterior_hamilton_connected p hp t longest low cap (by change m+2 ≤ k; omega))
+    (by omega : 0 < u) enough rows
+  exact ⟨enough,bound,rows⟩
+theorem protected_order_of_exterior_size (p : G.Walk a b) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {x y}, ∀ q : G.Walk x y, q.IsPath → p.support[t.val] ∈ q.support → q.length ≤ p.length)
+    (low : G.degree p.support[t.val] < G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (omits : (p.support.toFinsetᶜ : Finset V).Nonempty)
+    {s : ℕ} (s3 : 3 ≤ s) (small : 2*s ≤ G.secondSmallestDegree)
+    (room : (p.support.toFinsetᶜ : Finset V).card+s ≤ G.secondSmallestDegree+1) :
+    (s+1)*(G.secondSmallestDegree-s+2) ≤ 𝒜 V+1 := by
+  let m := (p.support.toFinsetᶜ : Finset V).card
+  let k := G.secondSmallestDegree
+  let u := k+1-m
+  obtain ⟨enough,bound,_⟩ := protected_contact_witness p hp t longest low cap omits s3 small room
+  change m+s ≤ k+1 at room
+  change 2*s ≤ k at small
+  change u ≤ m at enough
+  change (u+1)*m+u ≤ 𝒜 V at bound
+  have su : s ≤ u := by dsimp [u]; omega
+  have sm : s ≤ m := by omega
+  have sum : m+u=k+1 := by dsimp [u]; omega
+  change (s+1)*(k-s+2) ≤ 𝒜 V+1
+  zify [show s ≤ k by omega] at bound sum ⊢
+  have x : 0 ≤ (m:ℤ)-s := by omega
+  have y : 0 ≤ (u:ℤ)-s := by omega
+  nlinarith only [bound,mul_nonneg x y,sum,congrArg (fun i : ℤ => (s:ℤ)*i) sum]
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+private theorem singleton_gap (p : G.Walk x y) (hp : p.IsPath) {z : V}
+    (outside : z ∉ p.support) {m : ℕ}
+    (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support →
+      r.support.length+m ≤ p.support.length+1)
+    (A J B : List V) (split : p.support=A++J++B)
+    (left : ∀ v∈A.getLast?, G.Adj v z) (right : ∀ v∈B.head?, G.Adj z v) :
+    m ≤ J.length := by
+  let q : G.Walk z z := Walk.nil
+  have dis : 𝒩 q.support p.support := by simpa [q,𝒠] using outside
+  obtain ⟨a,b,r,hr,rs⟩ := splice_support p hp A J B split q (by simp [q]) dis left right
+  have count := maximal r hr (by simp [rs,q])
+  rw [rs,split] at count
+  simp only [q,Walk.support_nil,𝒶,𝓈] at count
+  omega
+private theorem first_tail (p : G.Walk x y) (hp : p.IsPath)
+    {m : ℕ} {z : V} (outside : z ∉ p.support)
+    (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support →
+      r.support.length + m ≤ p.support.length+1)
+    (i : Fin p.support.length)
+    (contact : G.Adj z p.support[i.val]) : m ≤ i.val := by
+  let L := p.support
+  have head : (L.drop i.val).head? = some L[i.val] := by
+    simp [𝒺]
+  have gap := singleton_gap p hp outside maximal [] (L.take i.val) (L.drop i.val)
+    (by simp [L]) (by simp) (by
+      intro z hz
+      rw [head] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact)
+  have small := 𝒷 i.val L
+  omega
+private theorem last_tail (p : G.Walk x y) (hp : p.IsPath)
+    {m : ℕ} {z : V} (outside : z ∉ p.support)
+    (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support →
+      r.support.length + m ≤ p.support.length+1)
+    (i : Fin p.support.length)
+    (contact : G.Adj p.support[i.val] z) : i.val + 1 + m ≤ p.support.length := by
+  let L := p.support
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have gap := singleton_gap p hp outside maximal (L.take (i.val+1)) (L.drop (i.val+1)) []
+    (by simp [L]) (by
+      intro z hz
+      rw [last] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact) (by simp)
+  simp only [L,𝓛] at gap
+  have hi := i.isLt
+  omega
+private theorem inner_gap (p : G.Walk x y) (hp : p.IsPath)
+    {m : ℕ} {z : V} (outside : z ∉ p.support)
+    (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support →
+      r.support.length + m ≤ p.support.length+1)
+    (i j : Fin p.support.length) (hij : i < j)
+    (left : G.Adj p.support[i.val] z) (right : G.Adj z p.support[j.val]) :
+    i.val+1+m ≤ j.val := by
+  let L := p.support
+  let gap := j.val-(i.val+1)
+  have ij : i.val+1+gap=j.val := by
+    change i.val < j.val at hij
+    dsimp [gap]
+    omega
+  have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
+    rw [←𝓫,ij,𝒵]
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have head : (L.drop j.val).head? = some L[j.val] := by
+    simp [𝒺]
+  have bound := singleton_gap p hp outside maximal _ _ _ split (by
+    intro z hz
+    rw [last] at hz
+    have eq : L[i.val] = z := by simpa using hz
+    exact eq ▸ left) (by
+    intro z hz
+    rw [head] at hz
+    have eq : L[j.val] = z := by simpa using hz
+    exact eq ▸ right)
+  have small := 𝒷 gap (L.drop (i.val+1))
+  omega
+variable [DecidableEq V] [Fintype V] [DecidableRel G.Adj]
+theorem protected_exterior_size_upper (p : G.Walk x y) (hp : p.IsPath) {z : V}
+    (outside : z ∉ p.support) (all : ∀ v, v ≠ z → v ∈ p.support)
+    (pos : 0 < G.degree z) {a b : V} (Q : G.Walk a b) (hQ : Q.IsPath)
+    (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support → r.length ≤ Q.length) :
+    1+G.degree z+(G.degree z+1)*(Q.support.toFinsetᶜ : Finset V).card ≤ 𝒜 V := by
+  classical
+  let m := (Q.support.toFinsetᶜ : Finset V).card
+  have size : p.support.length+1=𝒜 V := by
+    have h : insert z p.support.toFinset=univ := by
+      ext v
+      by_cases e : v=z
+      · simp [e]
+      · simp [all v e]
+    have eq := congrArg 𝓽 h
+    rwa [card_insert_of_notMem (by simpa using outside), 𝒣 hp.support_nodup,card_univ] at eq
+  have mx {u v} (r : G.Walk u v) (hr : r.IsPath) (contains : z∈r.support) :
+      r.support.length + m ≤ p.support.length+1 := by
+    have bound := maximal r hr contains
+    have total := card_add_card_compl Q.support.toFinset
+    rw [𝒣 hQ.support_nodup] at total
+    change Q.support.length+m=𝒜 V at total
+    have := Q.length_support
+    have := r.length_support
+    omega
+  let N := G.neighborFinset z
+  have onPath (v : V) (hv : v∈N) : v∈p.support :=
+    all v ((G.mem_neighborFinset _ _).mp hv).ne.symm
+  obtain ⟨marks,e,values⟩ := vertex_positions_equiv p N onPath
+  have card : marks.card = G.degree z := by
+    have eq : marks.card = N.card := by
+      simpa only [𝓃] using 𝔛 e
+    exact eq.trans (G.card_neighborFinset_eq_degree z)
+  let j := marks.card-1
+  have hj : marks.card = j+1 := by dsimp [j]; omega
+  let iso := marks.orderIsoOfFin hj
+  let M := marks.orderEmbOfFin hj
+  have adj (i : Fin (j+1)) : G.Adj z p.support[(M i).val] := by
+    change G.Adj z p.support[(iso i).val.val]
+    rw [values (iso i)]
+    exact (G.mem_neighborFinset _ _).mp (e (iso i)).property
+  have fst := first_tail p hp outside mx (M 0) (adj _)
+  have lst := last_tail p hp outside mx (M (Fin.last j)) (adj _).symm
+  have spread (i : Fin j) : (M i.castSucc).val+1+m ≤ (M i.succ).val :=
+    inner_gap p hp outside mx (M i.castSucc) (M i.succ) (M.strictMono i.castSucc_lt_succ)
+      (adj _).symm (adj _)
+  have lower (i : Fin (j+1)) : (i.val+1)*m+i.val ≤ (M i).val := by
+    induction i using Fin.induction with
+    | zero => simpa using fst
+    | succ i ih =>
+      have step := spread i
+      simp only [Fin.val_castSucc,Fin.val_succ,𝔇] at ih step ⊢
+      omega
+  have final := lower (Fin.last j)
+  simp only [Fin.val_last] at final
+  change 1+G.degree z+(G.degree z+1)*m ≤ _
+  rw [←card,hj]
+  rw [𝔇]
+  omega
+omit [DecidableRel G.Adj] [DecidableEq V] in
+theorem exists_longest_through (G : SimpleGraph V) (z : V) :
+    ∃ a b, ∃ Q : G.Walk a b, Q.IsPath ∧ ∃ t : Fin Q.support.length,
+      Q.support[t.val] = z ∧
+        ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support → r.length ≤ Q.length := by
+  classical
+  let Good (n : ℕ) := ∃ a b, ∃ Q : G.Walk a b, Q.IsPath ∧ z ∈ Q.support ∧ Q.length=n
+  have base : Good 0 := ⟨z,z,.nil,by simp,by simp,rfl⟩
+  obtain ⟨a,b,Q,hQ,mem,sz⟩ := 𝓐 (𝓦 (𝒜 V)) base
+  obtain ⟨i,hi,eq⟩ := 𝓂.mp mem
+  refine ⟨a,b,Q,hQ,⟨i,hi⟩,eq,?_⟩
+  intro u v r hr member
+  rw [sz]
+  have len := r.length_support
+  have bound := hr.support_nodup.length_le_card
+  exact 𝓘 (by omega) (show Good r.length from ⟨u,v,r,hr,member,rfl⟩)
+theorem protected_size_of_traceable_deletion (z : V) (pos : 0 < G.degree z)
+    {x y : {v : V | v ≠ z}} (p : (G.induce {v : V | v ≠ z}).Walk x y) (hp : p.IsHamiltonian)
+    {a b : V} (Q : G.Walk a b) (hQ : Q.IsPath)
+    (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support → r.length ≤ Q.length) :
+    1+G.degree z+(G.degree z+1)*(Q.support.toFinsetᶜ : Finset V).card ≤ 𝒜 V := by
+  let e := Embedding.induce (G:=G) {v : V | v ≠ z}
+  apply protected_exterior_size_upper (p.map e.toHom) (hp.isPath.map e.injective) _ _ pos Q hQ maximal
+  · rw [Walk.support_map]
+    intro h
+    obtain ⟨v,_,eq⟩ := 𝒼.mp h
+    exact v.property eq
+  · intro v ne
+    rw [Walk.support_map]
+    exact 𝒼.mpr ⟨⟨v,ne⟩,hp.mem_support _,rfl⟩
+theorem protected_size_under_base_failure (z : V) (pos : 0 < G.degree z)
+    {x y : {v : V | v ≠ z}} (p : (G.induce {v : V | v ≠ z}).Walk x y) (hp : p.IsHamiltonian)
+    {a b : V} (Q : G.Walk a b) (hQ : Q.IsPath)
+    (maximal : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z ∈ r.support → r.length ≤ Q.length)
+    {s k : ℕ} (sk : s ≤ k) (sd : s ≤ G.degree z)
+    (failure : 𝒜 V+1 < (s+1)*(k-s+2)) :
+    (Q.support.toFinsetᶜ : Finset V).card+s ≤ k := by
+  let m := (Q.support.toFinsetᶜ : Finset V).card
+  have lower := protected_size_of_traceable_deletion z pos p hp Q hQ maximal
+  change 1+G.degree z+(G.degree z+1)*m ≤ _ at lower
+  change m+s ≤ k
+  by_contra! small
+  have cmp := Nat.mul_le_mul (𝕍 sd 1)
+    (show k-s+2 ≤ m+1 by omega)
+  rw [show (G.degree z+1)*(m+1) = (G.degree z+1)*m+(G.degree z+1) from 𝕡 _ _] at cmp
+  omega
+end Graph189ExteriorGap
+end
+
+section
+open Finset SimpleGraph
+namespace Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem order_of_traceable_low_deletion (z : V)
+    (low : G.degree z < G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (nontrace : ¬ ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian)
+    {x y : {v : V | v ≠ z}} (p : (G.induce {v : V | v ≠ z}).Walk x y) (hp : p.IsHamiltonian)
+    {s : ℕ} (s3 : 3 ≤ s) (small : 2*s ≤ G.secondSmallestDegree) (sd : s ≤ G.degree z) :
+    (s+1)*(G.secondSmallestDegree-s+2) ≤ 𝒜 V+1 := by
+  classical
+  by_contra! fail
+  obtain ⟨a,b,Q,hQ,t,eq,maximal⟩ := exists_longest_through G z
+  have size := protected_size_under_base_failure z (by omega) p hp Q hQ maximal
+    (by omega : s ≤ G.secondSmallestDegree) sd fail
+  have out : (Q.support.toFinsetᶜ : Finset V).Nonempty := by
+    by_contra empty
+    apply nontrace
+    refine ⟨a,b,Q,hQ.isHamiltonian_of_mem (fun v => ?_)⟩
+    by_contra absent
+    exact empty ⟨v,by simpa using absent⟩
+  have bound := protected_order_of_exterior_size Q hQ t (fun q hq h => maximal q hq (eq ▸ h))
+    (eq ▸ low) cap out s3 small (by omega)
+  omega
+end Graph189ExteriorGap
+end
+
+section
+open SimpleGraph
+namespace Graph189ExteriorDegreeCycle
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem low_of_traceable_minimum_deletion (hk : 5 ≤ G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (nontrace : ¬ ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian) (z : V)
+    (minimum : G.degree z=G.minDegree) {x y : {v : V | v ≠ z}}
+    (p : (G.induce {v : V | v ≠ z}).Walk x y) (hp : p.IsHamiltonian) :
+    G.degree z < G.secondSmallestDegree := by
+  classical
+  by_contra! high
+  have all (v : V) : G.secondSmallestDegree < 2*G.degree v := by
+    have h := G.minDegree_le_degree v
+    rw [←minimum] at h
+    omega
+  let inc := (Embedding.induce (G:=G) {v : V | v ≠ z}).toHom
+  have gap := high_min_all_paths_gap nontrace hk cap all _ _ (p.map inc) (hp.isPath.map Subtype.val_injective)
+  rw [Walk.support_map,𝓖,hp.length_support] at gap
+  have one : 𝒜 {v : V | v ≠ z}=𝒜 V-1 := by
+    change 𝒜 {v : V // ¬ v=z} = _
+    rw [𝔫, 𝔱]
+  rw [one] at gap
+  omega
+end Graph189ExteriorDegreeCycle
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189CutSides
+variable {V : Type*} [Fintype V] [Nontrivial V] {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem connectivity_le_degree (z : V) : G.vertexConnectivity ≤ G.degree z := by
+  classical
+  let S := G.neighborFinset z
+  have sz : S.card=G.degree z := G.card_neighborFinset_eq_degree z
+  have convention : G.vertexConnectivity ≤ 𝒜 V-1 := by
+    unfold vertexConnectivity
+    rw [if_neg (not_le.mpr (𝓮 (α:=V)))]
+    exact 𝕊 ⟨univ.erase z,by simp,Or.inr (by simp)⟩
+  by_contra! fail
+  have conn := connected_after_smaller_deletion (G:=G) S (sz ▸ fail)
+  let W := {v : V | v ∉ S}
+  let z' : W := ⟨z, show z ∉ G.neighborFinset z by simp⟩
+  have card : 1 < 𝒜 W := by
+    have same : W = ((Sᶜ : Finset V) : Set V) := by ext v; simp [W]
+    rw [𝔛 (Equiv.setCongr same)]
+    change 1 < 𝒜 (Sᶜ : Finset V)
+    rw [𝓃,𝖌]
+    omega
+  let _ : Nontrivial W := 𝕭.mp card
+  obtain ⟨w,edge⟩ := conn.preconnected.exists_adj_of_nontrivial z'
+  exact w.property ((G.mem_neighborFinset z w.val).mpr edge)
+end Graph189CutSides
+end
+
+section
+open SimpleGraph Finset Graph189UniversalCycle
+namespace Graph189RotationLinked
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem order_of_core {l d : ℕ} (three : 3 ≤ l) (conn : l ≤ G.vertexConnectivity) (min : l ≤ G.minDegree)
+    {a : V} (C : G.Walk a a) (hC : C.IsCycle)
+    (longest : ∀ b (q : G.Walk b b), q.IsCycle → q.length ≤ C.length)
+    (core : Graph189ExteriorCore.Core (G.induce {v : V | v∉C.support}) d) (enough : l ≤ d) :
+    (l+1)*(G.minDegree-l+2)-1 ≤ 𝒜 V := by
+  classical
+  have linked := of_minimum (G:=core.graph) core.root three (fun w => enough.trans (core.degree w))
+  exact OMA.BondyK.graph189_order_of_linked (by omega) min (fun S h =>
+    Graph189CutSides.connected_after_smaller_deletion S (h.trans_le conn)) C hC longest
+    (Graph189LinkedExterior.map core.hom core.injective linked)
+theorem minimum_order (w : V) (minw : G.degree w=G.minDegree)
+    (notTrace : ¬∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian)
+    (notH : ¬∃ a b, ∃ p : (G.induce {x : V | x≠w}).Walk a b, p.IsHamiltonian)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    {l : ℕ} (three : 3 ≤ l) (conn : l≤(completeAt G w).vertexConnectivity)
+    (enough : 2*l+1 ≤ G.secondSmallestDegree) :
+    (l+1)*(G.secondSmallestDegree-l+2)-1 ≤ 𝒜 V := by
+  classical
+  let K := completeAt G w
+  have mindeg := secondDegree_le_completeAt_minDegree (G:=G) w minw
+  change G.secondSmallestDegree ≤ K.minDegree at mindeg
+  have two (v : V) : 2 ≤ K.degree v := by have := K.minDegree_le_degree v; omega
+  obtain ⟨a,R,hR,_⟩ := Graph189ExteriorDegreeCycle.cycle_of_degree (G:=K) w (d:=2) (by decide) two
+  obtain ⟨a,C,hC,mx⟩ := Graph189ExteriorDegreeCycle.exists_longest_cycle K ⟨a,R,hR⟩
+  obtain ⟨core⟩ := Graph189ExteriorDegreeCycle.minimum_completion_exterior_core w minw C hC mx notTrace notH cap (by omega)
+  have lower := order_of_core (G:=K) three conn (by omega) C hC mx core (by omega)
+  have cmp := 𝓳 (l+1) (show G.secondSmallestDegree-l+2 ≤ K.minDegree-l+2 by omega)
+  omega
+theorem base_order (notTrace : ¬∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    {l : ℕ} (three : 3 ≤ l) (conn : l ≤ G.vertexConnectivity)
+    (enough : 2*l+1 ≤ G.secondSmallestDegree) :
+    (l+1)*(G.secondSmallestDegree-l+2) ≤ 𝒜 V+1 := by
+  classical
+  obtain ⟨z,hz⟩ := G.exists_minimal_degree_vertex
+  by_cases deletion : ∃ u v, ∃ p : (G.induce {v : V | v≠z}).Walk u v, p.IsHamiltonian
+  · obtain ⟨u,v,p,hp⟩ := deletion
+    have low := Graph189ExteriorDegreeCycle.low_of_traceable_minimum_deletion (by omega) cap notTrace z hz.symm p hp
+    exact Graph189ExteriorGap.order_of_traceable_low_deletion z low cap notTrace p hp three
+      (by omega) (conn.trans (Graph189CutSides.connectivity_le_degree z))
+  have order := minimum_order z hz.symm notTrace deletion cap three (conn.trans (completeAt_connectivity z)) enough
+  omega
+end Graph189RotationLinked
+end
+
+section
+namespace Graph189AtomCounts
+theorem atom_count {ac atc ad sc st sd bc bt bd s a : ℕ}
+    (size : a = ac+atc+ad) (row : s = sc+st+sd) (col : s = atc+st+bt)
+    (cSize : a ≤ ac+sc+bc) (dSize : a ≤ ad+sd+bd)
+    (cCorner : 0 < ac → s < atc+st+sc) (dCorner : 0 < ad → s < atc+st+sd)
+    (cOpp : 0 < bc → s ≤ bt+st+sc) (dOpp : 0 < bd → s ≤ bt+st+sd) :
+    ac = 0 ∧ ad = 0 ∧ 2*a ≤ s := by
+  have first : ac = 0 := by
+    by_cases pos : ac = 0
+    · exact pos
+    have split := cCorner (by omega)
+    by_cases opposite : 0 < bd
+    · have := dOpp opposite
+      omega
+    · omega
+  have last : ad = 0 := by
+    by_cases pos : ad = 0
+    · exact pos
+    have split := dCorner (by omega)
+    by_cases opposite : 0 < bc
+    · have := cOpp opposite
+      omega
+    · omega
+  have c : a ≤ sc := by
+    by_cases h : 0 < bc
+    · have := cOpp h
+      omega
+    · omega
+  have d : a ≤ sd := by
+    by_cases h : 0 < bd
+    · have := dOpp h
+      omega
+    · omega
+  exact ⟨first,last,by omega⟩
+end Graph189AtomCounts
+end
+
+section
+namespace Graph189CutCorner
+open Finset SimpleGraph
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {A B S C D T : Finset V}
+omit [Fintype V] in
+theorem three_parts (l : Graph189CutSides.CutSides G A B S) (X : Finset V) :
+    (X ∩ A).card + (X ∩ S).card + (X ∩ B).card = X.card := by
+  have dis (P Q : Finset V) (h : Disjoint P Q) : Disjoint (X ∩ P) (X ∩ Q) :=
+    𝒞.mpr (fun _ i j => 𝒞.mp h (mem_inter.mp i).2 (mem_inter.mp j).2)
+  have full : (X ∩ A) ∪ (X ∩ S) ∪ (X ∩ B) = X := by
+    ext u
+    simp only [mem_union,mem_inter]
+    rcases l.cover u with hu | hu | hu <;> tauto
+  rw [← card_union_of_disjoint (dis _ _ l.left_cut),
+    ← card_union_of_disjoint (disjoint_union_left.mpr ⟨dis _ _ l.apart,dis _ _ l.right_cut.symm⟩),full]
+def boundary (A S C T : Finset V) := ((A ∩ T) ∪ (S ∩ T)) ∪ (S ∩ C)
+omit [Fintype V] in
+theorem boundary_card (l : Graph189CutSides.CutSides G A B S)
+    (r : Graph189CutSides.CutSides G C D T) :
+    (boundary A S C T).card = (A ∩ T).card + (S ∩ T).card + (S ∩ C).card := by
+  have x : Disjoint (A ∩ T) (S ∩ T) := 𝒞.mpr (fun _ p q =>
+    𝒞.mp l.left_cut (mem_inter.mp p).1 (mem_inter.mp q).1)
+  have y : Disjoint (A ∩ T) (S ∩ C) := 𝒞.mpr (fun _ p q =>
+    𝒞.mp l.left_cut (mem_inter.mp p).1 (mem_inter.mp q).1)
+  have z : Disjoint (S ∩ T) (S ∩ C) := 𝒞.mpr (fun _ p q =>
+    𝒞.mp r.left_cut (mem_inter.mp q).2 (mem_inter.mp p).2)
+  rw [boundary,card_union_of_disjoint (disjoint_union_left.mpr ⟨y,z⟩),card_union_of_disjoint x]
+theorem corner (l : Graph189CutSides.CutSides G A B S) (r : Graph189CutSides.CutSides G C D T)
+    (nonempty : (A ∩ C).Nonempty) :
+    ∃ F, Graph189CutSides.CutSides G (A ∩ C) F (boundary A S C T) := by
+  classical
+  let U := A ∩ C
+  let K := boundary A S C T
+  let F := univ \ (U ∪ K)
+  have bk {v} (hv : v ∈ B) : v ∉ K := by
+    intro h
+    rcases mem_union.mp h with h | h
+    · rcases mem_union.mp h with h | h
+      · exact 𝒞.mp l.apart (mem_inter.mp h).1 hv
+      · exact 𝒞.mp l.right_cut hv (mem_inter.mp h).1
+    · exact 𝒞.mp l.right_cut hv (mem_inter.mp h).1
+  obtain ⟨b,hb⟩ := l.right_nonempty
+  have bu : b ∉ U := fun h => 𝒞.mp l.apart (mem_inter.mp h).1 hb
+  have ff : b ∈ F := mem_sdiff.mpr ⟨mem_univ _,fun h => (mem_union.mp h).elim bu (bk hb)⟩
+  have uk : Disjoint U K := by
+    apply 𝒞.mpr
+    intro v huv hkv
+    obtain ⟨a,c⟩ := mem_inter.mp huv
+    rcases mem_union.mp hkv with h | h
+    · rcases mem_union.mp h with h | h
+      · exact 𝒞.mp r.left_cut c (mem_inter.mp h).2
+      · exact 𝒞.mp l.left_cut a (mem_inter.mp h).1
+    · exact 𝒞.mp l.left_cut a (mem_inter.mp h).1
+  refine ⟨F,⟨nonempty,⟨b,ff⟩,?_,uk,?_,?_,?_⟩⟩
+  · exact 𝒞.mpr (fun _ hu hf => (mem_sdiff.mp hf).2 (mem_union_left _ hu))
+  · exact 𝒞.mpr (fun _ hf hk => (mem_sdiff.mp hf).2 (mem_union_right _ hk))
+  · intro v
+    by_cases hu : v ∈ U
+    · exact Or.inl hu
+    by_cases hk : v ∈ K
+    · exact Or.inr (Or.inr hk)
+    exact Or.inr (Or.inl (mem_sdiff.mpr ⟨mem_univ _,fun h => (mem_union.mp h).elim hu hk⟩))
+  · intro u hu v hv edge
+    obtain ⟨ua,uc⟩ := mem_inter.mp hu
+    have no := (mem_sdiff.mp hv).2
+    rcases l.cover v with va | vb | vs
+    · rcases r.cover v with vc | vd | vt
+      · exact no (mem_union_left _ (mem_inter.mpr ⟨va,vc⟩))
+      · exact r.no_cross u uc v vd edge
+      · exact no (mem_union_right _ (mem_union_left _ (mem_union_left _ (mem_inter.mpr ⟨va,vt⟩))))
+    · exact l.no_cross u ua v vb edge
+    · rcases r.cover v with vc | vd | vt
+      · exact no (mem_union_right _ (mem_union_right _ (mem_inter.mpr ⟨vs,vc⟩)))
+      · exact r.no_cross u uc v vd edge
+      · exact no (mem_union_right _ (mem_union_left _ (mem_union_right _ (mem_inter.mpr ⟨vs,vt⟩))))
+end Graph189CutCorner
+end
+
+section
+open Finset SimpleGraph
+namespace Graph189Atom
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+variable {A B S C D T : Finset V}
+theorem in_cut (l : Graph189CutSides.CutSides G A B S) (r : Graph189CutSides.CutSides G C D T)
+    (same : T.card = S.card)
+    (minCut : ∀ {U W K : Finset V}, Graph189CutSides.CutSides G U W K → S.card ≤ K.card)
+    (atom : ∀ {U W K : Finset V}, Graph189CutSides.CutSides G U W K →
+      K.card = S.card → A.card ≤ U.card)
+    (meet : (A ∩ T).Nonempty) : A ⊆ T ∧ 2*A.card ≤ S.card := by
+  classical
+  have floor {U W L M : Finset V} (left : Graph189CutSides.CutSides G U W S)
+      (right : Graph189CutSides.CutSides G L M T) (h : 0 < (U ∩ L).card) :
+      S.card ≤ (U ∩ T).card+(S ∩ T).card+(S ∩ L).card := by
+    obtain ⟨F,c⟩ := Graph189CutCorner.corner left right (card_pos.mp h)
+    simpa only [← Graph189CutCorner.boundary_card left right] using minCut c
+  have strict {L M : Finset V} (right : Graph189CutSides.CutSides G L M T)
+      (h : 0 < (A ∩ L).card) (hlt : (A ∩ L).card < A.card) :
+      S.card < (A ∩ T).card+(S ∩ T).card+(S ∩ L).card := by
+    obtain ⟨F,c⟩ := Graph189CutCorner.corner l right (card_pos.mp h)
+    have lower := minCut c
+    have diff : (Graph189CutCorner.boundary A S L T).card ≠ S.card :=
+      fun eq => (not_lt_of_ge (atom c eq)) hlt
+    rw [← Graph189CutCorner.boundary_card l right]
+    omega
+  have aSize := Graph189CutCorner.three_parts r A
+  have sSize := Graph189CutCorner.three_parts r S
+  have tSize := Graph189CutCorner.three_parts l T
+  have cSize := Graph189CutCorner.three_parts l C
+  have dSize := Graph189CutCorner.three_parts l D
+  simp only [inter_comm T A,inter_comm T S,inter_comm T B] at tSize
+  simp only [inter_comm C A,inter_comm C S,inter_comm C B] at cSize
+  simp only [inter_comm D A,inter_comm D S,inter_comm D B] at dSize
+  have met := card_pos.mpr meet
+  obtain ⟨lac,lad,half⟩ := Graph189AtomCounts.atom_count aSize.symm sSize.symm
+    (tSize.trans same).symm (cSize ▸ atom r same) (dSize ▸ atom r.swap same)
+    (fun h => strict r h (by omega)) (fun h => strict r.swap h (by omega))
+    (floor l.swap r) (floor l.swap r.swap)
+  refine ⟨?_,half⟩
+  intro x hx
+  rcases r.cover x with c | d | t
+  · have h := card_pos.mpr (show (A ∩ C).Nonempty from ⟨x,mem_inter.mpr ⟨hx,c⟩⟩)
+    omega
+  · have h := card_pos.mpr (show (A ∩ D).Nonempty from ⟨x,mem_inter.mpr ⟨hx,d⟩⟩)
+    omega
+  · exact t
+end Graph189Atom
+end
+
+section
+open Finset SimpleGraph
+namespace Graph189Removable
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem degree_in_side {A B S : Finset V} (l : Graph189CutSides.CutSides G A B S)
+    {v : V} (hv : v ∈ A) : G.degree v + 1 ≤ A.card + S.card := by
+  classical
+  have incl : G.neighborFinset v ⊆ A.erase v ∪ S := by
+    intro y hy
+    have edge := (G.mem_neighborFinset _ _).mp hy
+    rcases l.cover y with h | h | h
+    · exact mem_union_left _ (mem_erase.mpr ⟨edge.ne.symm,h⟩)
+    · exact (l.no_cross v hv y h edge).elim
+    · exact mem_union_right _ h
+  have h := (card_le_card incl).trans (card_union_le _ _)
+  rw [G.card_neighborFinset_eq_degree] at h
+  have e := card_erase_of_mem hv
+  have pos := card_pos.mpr (show A.Nonempty from ⟨v,hv⟩)
+  omega
+theorem exists_outside_every_min_cut {s : ℕ}
+    (hasCut : ∃ A B S : Finset V, S.card = s ∧ Graph189CutSides.CutSides G A B S)
+    (minCut : ∀ {U W K : Finset V}, Graph189CutSides.CutSides G U W K → s ≤ K.card)
+    (degree : 3*s < 2*(G.minDegree+1)) :
+    ∃ v : V, ∀ {C D T : Finset V}, Graph189CutSides.CutSides G C D T → T.card = s → v ∉ T := by
+  classical
+  let family : Finset (Finset V) := univ.filter fun X =>
+    ∃ B S : Finset V, S.card = s ∧ Graph189CutSides.CutSides G X B S
+  obtain ⟨A0,B0,S0,hs0,l0⟩ := hasCut
+  have h0 : A0 ∈ family := mem_filter.mpr ⟨mem_univ _,B0,S0,hs0,l0⟩
+  obtain ⟨A,hA,hmin⟩ := family.exists_min_image 𝓽 ⟨A0,h0⟩
+  obtain ⟨B,S,hs,l⟩ := (mem_filter.mp hA).2
+  obtain ⟨v,hv⟩ := l.left_nonempty
+  have d := degree_in_side l hv
+  have mv := G.minDegree_le_degree v
+  refine ⟨v,?_⟩
+  intro C D T r ht vin
+  have meet : (A ∩ T).Nonempty := ⟨v,mem_inter.mpr ⟨hv,vin⟩⟩
+  have atom {U W K : Finset V} (q : Graph189CutSides.CutSides G U W K)
+      (eq : K.card = S.card) : A.card ≤ U.card :=
+    hmin U (mem_filter.mpr ⟨mem_univ _,W,K,eq.trans hs,q⟩)
+  have bound {U W K : Finset V} (q : Graph189CutSides.CutSides G U W K) : S.card ≤ K.card :=
+    hs ▸ minCut q
+  have half := (Graph189Atom.in_cut l r (ht.trans hs.symm) bound atom meet).2
+  omega
+end Graph189Removable
+end
+
+-- Completing a vertex outside every minimum cut increases connectivity.
+section
+open SimpleGraph Finset
+namespace Graph189CriticalConnectivity
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V] {G : SimpleGraph V}
+variable [DecidableRel G.Adj]
+omit [Fintype V] [DecidableEq V] [Nontrivial V] [DecidableRel G.Adj] in
+theorem disconnected {A B S : Finset V} (sides : Graph189CutSides.CutSides G A B S) :
+    ¬(G.induce {v : V | v ∉ S}).Connected := by
+  classical
+  intro conn
+  obtain ⟨x,hx⟩ := sides.left_nonempty
+  obtain ⟨y,hy⟩ := sides.right_nonempty
+  let T : Set V := {v | v ∉ S}
+  have xs : x ∈ T := fun h => 𝒞.mp sides.left_cut hx h
+  have ys : y ∈ T := fun h => 𝒞.mp sides.right_cut hy h
+  obtain ⟨p⟩ := conn (⟨x,xs⟩ : T) (⟨y,ys⟩ : T)
+  obtain ⟨u,v,hu,hv,step,_⟩ := Graph189CutSides.walk_exits (G := G.induce T)
+    (fun z : T => z.val ∈ A) p hx (fun h => 𝒞.mp sides.apart h hy)
+  rcases sides.cover v.val with ha | hb | hs
+  · exact hv ha
+  · exact sides.no_cross u.val hu v.val hb step
+  · exact v.property hs
+theorem free_vertex (room : G.vertexConnectivity < 𝒜 V - 1)
+    (degree : 3*G.vertexConnectivity < 2*(G.minDegree+1)) :
+    ∃ z : V, ∀ S : Finset V, S.card = G.vertexConnectivity → z ∈ S →
+      (G.induce {v : V | v ∉ S}).Connected := by
+  classical
+  have parts (S : Finset V) (hs : S.card = G.vertexConnectivity)
+      (bad : ¬ (G.induce {v : V | v ∉ S}).Connected) :
+      ∃ A B, Graph189CutSides.CutSides G A B S := by
+    have survives : ∃ u, u ∉ S := by
+      by_contra! full
+      have eq := 𝖀.mpr full
+      rw [eq,card_univ] at hs
+      omega
+    exact Graph189CutSides.exists_cutSides_of_disconnected S survives bad
+  have minCut {U W K : Finset V} (cut : Graph189CutSides.CutSides G U W K) :
+      G.vertexConnectivity ≤ K.card := by
+    by_contra! smaller
+    exact disconnected cut (Graph189CutSides.connected_after_smaller_deletion K smaller)
+  by_cases existsCut : ∃ A B S : Finset V, S.card = G.vertexConnectivity ∧
+      Graph189CutSides.CutSides G A B S
+  · obtain ⟨z,free⟩ := Graph189Removable.exists_outside_every_min_cut existsCut minCut degree
+    refine ⟨z,?_⟩
+    intro S hs hz
+    by_contra bad
+    obtain ⟨A,B,sides⟩ := parts S hs bad
+    exact free sides hs hz
+  · refine ⟨Classical.arbitrary V,?_⟩
+    intro S hs _
+    by_contra bad
+    obtain ⟨A,B,sides⟩ := parts S hs bad
+    exact existsCut ⟨A,B,S,hs,sides⟩
+theorem exists_completion (room : G.vertexConnectivity < 𝒜 V - 1)
+    (degree : 3*G.vertexConnectivity < 2*(G.minDegree+1)) :
+    ∃ z : V, G.vertexConnectivity+1 ≤ (Graph189UniversalCycle.completeAt G z).vertexConnectivity := by
+  obtain ⟨z,free⟩ := free_vertex room degree
+  exact ⟨z,Graph189UniversalCycle.completeAt_connectivity_add_one z room free⟩
+end Graph189CriticalConnectivity
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189LayerCover
+variable {V : Type*} [Fintype V]
+noncomputable def layer (G : SimpleGraph V) (z : V) (n : ℕ) : Finset V := by
+  classical
+  exact univ.filter (fun v => G.dist z v = n)
+@[simp] theorem in_layer {G : SimpleGraph V} {z y : V} {n : ℕ} :
+    y ∈ layer G z n ↔ G.dist z y = n := by classical simp [layer]
+private theorem minimal_cover (A B : Finset V) (R : V → V → Prop)
+    (hc : ∀ b ∈ B, ∃ a ∈ A, R a b) :
+    ∃ T ⊆ A, (∀ b ∈ B, ∃ a ∈ T, R a b) ∧
+      ∀ a ∈ T, ∃ b ∈ B, R a b ∧ ∀ a' ∈ T, a' ≠ a → ¬ R a' b := by
+  classical
+  let covers (S : Finset V) := ∀ b ∈ B, ∃ a ∈ S, R a b
+  let family := A.powerset.filter covers
+  have ha : A ∈ family := mem_filter.mpr ⟨mem_powerset.mpr (fun _ h => h), hc⟩
+  obtain ⟨T,hT,hmin⟩ := family.exists_min_image 𝓽 ⟨A,ha⟩
+  obtain ⟨hsub,hcovers⟩ := mem_filter.mp hT
+  have hsub' := mem_powerset.mp hsub
+  refine ⟨T,hsub',hcovers,?_⟩
+  intro a haT
+  have missing : ¬ covers (T.erase a) := by
+    intro h
+    have hs : T.erase a ∈ family := mem_filter.mpr
+      ⟨mem_powerset.mpr ((erase_subset a T).trans hsub'),h⟩
+    exact (not_le_of_gt (card_erase_lt_of_mem haT)) (hmin _ hs)
+  change ¬ (∀ b ∈ B, ∃ a' ∈ T.erase a, R a' b) at missing
+  push Not at missing
+  obtain ⟨b,hb,hprivate⟩ := missing
+  obtain ⟨x,hx,hxb⟩ := hcovers b hb
+  have hxa : x = a := by
+    by_contra h
+    exact hprivate x (mem_erase.mpr ⟨h,hx⟩) hxb
+  exact ⟨b,hb,hxa ▸ hxb,fun a' ha' hdiff => hprivate a' (mem_erase.mpr ⟨hdiff,ha'⟩)⟩
+omit [Fintype V] in
+private theorem predecessor {G : SimpleGraph V} {z y : V} {d : ℕ}
+    (h : G.dist z y = d+1) : ∃ p, G.dist z p = d ∧ G.Adj p y := by
+  have hr : G.dist y z = d+1 := by rwa [dist_comm]
+  have hpos : G.Reachable y z := Reachable.of_dist_ne_zero (by omega)
+  obtain ⟨walk,hlen⟩ := hpos.exists_walk_length_eq_dist
+  cases walk with
+  | nil => simp at h
+  | cons hy tail =>
+    rename_i p
+    have hlen' : tail.length = d := by rw [Walk.length_cons,hr] at hlen; omega
+    have hle : G.dist z p ≤ d := by rw [dist_comm]; exact hlen' ▸ G.dist_le tail
+    have ht := hy.diff_dist_adj (u := z)
+    exact ⟨p,by omega,hy.symm⟩
+omit [Fintype V] in
+private theorem dist_two {G : SimpleGraph V} {x y q : V}
+    (hne : x ≠ y) (hna : ¬G.Adj x y) (h1 : G.Adj x q) (h2 : G.Adj q y) :
+    G.dist x y = 2 := by
+  let w : G.Walk x y := .cons h1 (.cons h2 .nil)
+  have hlo := w.reachable.one_lt_dist_of_ne_of_not_adj hne hna
+  have hhi : G.dist x y ≤ 2 := G.dist_le w
+  omega
+omit [Fintype V] in
+private theorem second_step {G : SimpleGraph V} (hc : G.Connected) (z y : V)
+    (h : 2 ≤ G.dist z y) : ∃ b, G.dist z b = 2 ∧ G.dist z y = 2 + G.dist b y := by
+  generalize hd : G.dist z y = d at h ⊢
+  induction d using Nat.strong_induction_on generalizing y with
+  | h d ih =>
+    by_cases e : d=2
+    · exact ⟨y,hd.trans e,by simp [e]⟩
+    · obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show d≠0 by omega)
+      obtain ⟨p,hp,hpy⟩ := predecessor hd
+      obtain ⟨b,hb,split⟩ := ih m (by omega) p hp (by omega)
+      have up := hc.dist_triangle (u:=b) (v:=p) (w:=y)
+      rw [dist_eq_one_iff_adj.mpr hpy] at up
+      have low := hc.dist_triangle (u:=z) (v:=b) (w:=y)
+      exact ⟨b,hb,by omega⟩
+theorem order_of_cover (G : SimpleGraph V) [DecidableRel G.Adj] (hc : G.Connected)
+    (z : V) (k : ℕ) (cap : ∀ v, G.distEven v ≤ k+1) (R : Finset V)
+    (arms : ∀ a ∈ R, G.Adj z a)
+    (covers : ∀ b ∈ layer G z 2, ∃ a ∈ R, G.Adj a b) :
+    ∃ t ≤ R.card, t ≤ k+1 ∧ 𝒜 V ≤ 1+G.degree z+k+t*(k+1-t) := by
+  classical
+  obtain ⟨T,hTR,hTc,hTp⟩ := minimal_cover R (layer G z 2) G.Adj covers
+  let port (a : V) : V := if h : a ∈ T then (hTp a h).choose else z
+  have hp (a : V) (h : a ∈ T) : G.dist z (port a) = 2 ∧ G.Adj a (port a) ∧
+      ∀ a' ∈ T, a' ≠ a → ¬ G.Adj a' (port a) := by
+    simpa [port,h] using (hTp a h).choose_spec
+  have hA (a : V) (h : a ∈ T) : G.dist z a = 1 := dist_eq_one_iff_adj.mpr (arms a (hTR h))
+  let evenSet (a : V) := (univ.filter (fun v => Even (G.dist a v))).erase a
+  have quota (a : V) : (evenSet a).card ≤ k := by
+    have self : a ∈ univ.filter (fun v => Even (G.dist a v)) := by simp
+    have bound := cap a
+    change (univ.filter (fun v => Even (G.dist a v))).card ≤ k+1 at bound
+    unfold evenSet
+    rw [card_erase_of_mem self]
+    omega
+  have evenMem {a v : V} (n : a ≠ v) (ev : Even (G.dist a v)) : v ∈ evenSet a :=
+    mem_erase.mpr ⟨Ne.symm n, mem_filter.mpr ⟨mem_univ _,ev⟩⟩
+  let F := univ.filter (fun v => 3 ≤ G.dist z v ∧ ¬ Even (G.dist z v))
+  let W (a : V) := F.filter (fun c => c ∈ evenSet a)
+  have cov : F ⊆ T.biUnion W := by
+    intro c hcF
+    obtain ⟨far,odd⟩ := (mem_filter.mp hcF).2
+    obtain ⟨b,hb,hsplit⟩ := second_step hc z c (by omega)
+    obtain ⟨a,ha,hab⟩ := hTc b (in_layer.mpr hb)
+    have upper := hc.dist_triangle (u:=a) (v:=b) (w:=c)
+    rw [dist_eq_one_iff_adj.mpr hab] at upper
+    have lower := hc.dist_triangle (u:=z) (v:=a) (w:=c)
+    have unit := hA a ha
+    have distinct : a ≠ c := by rintro rfl; omega
+    have even : Even (G.dist a c) := by rw [𝕢] at odd ⊢; omega
+    exact mem_biUnion.mpr ⟨a,ha,mem_filter.mpr ⟨hcF,evenMem distinct even⟩⟩
+  have row (a : V) (ha : a ∈ T) : (W a).card + T.card ≤ k+1 := by
+    let f (j : V) := if G.Adj a j then port j else j
+    have hzj (j : V) (hj : j ∈ T) : G.dist z (f j) ≤ 2 := by
+      by_cases h : G.Adj a j <;> simp [f,h,(hp j hj).1,hA j hj]
+    have finj : 𝓎 f ↑(T.erase a) := by
+      intro j hj l hl hEq
+      obtain ⟨_,hjT⟩ := mem_erase.mp hj
+      obtain ⟨_,hlT⟩ := mem_erase.mp hl
+      by_cases hjA : G.Adj a j <;> by_cases hlA : G.Adj a l <;> simp [f,hjA,hlA] at hEq
+      · by_contra hne
+        exact (hp l hlT).2.2 j hjT hne (hEq ▸ (hp j hjT).2.1)
+      · have h1 := (hp j hjT).1; have h2 := hA l hlT; rw [hEq] at h1; omega
+      · have h1 := (hp l hlT).1; have h2 := hA j hjT; rw [hEq] at h2; omega
+      · exact hEq
+    let E := (T.erase a).image f
+    have heq : E.card = (T.erase a).card := card_image_of_injOn finj
+    have hdis : Disjoint (W a) E := by
+      apply 𝒞.mpr
+      intro x hx hw
+      obtain ⟨j,hj,rfl⟩ := mem_image.mp hw
+      have h1 := (mem_filter.mp (mem_filter.mp hx).1).2.1
+      have h2 := hzj j (mem_erase.mp hj).2
+      omega
+    have incl : W a ∪ E ⊆ evenSet a := by
+      intro x hx
+      rcases mem_union.mp hx with hw|he
+      · exact (mem_filter.mp hw).2
+      · obtain ⟨j,hj,rfl⟩ := mem_image.mp he
+        obtain ⟨hne,hj⟩ := mem_erase.mp hj
+        suffices hd : G.dist a (f j) = 2 by
+          apply evenMem _ (by simp [hd])
+          intro eq
+          rw [← eq, SimpleGraph.dist_self] at hd
+          omega
+        by_cases haj : G.Adj a j
+        · simp only [f,if_pos haj]
+          have hza := hA a ha
+          have hzj' := (hp j hj).1
+          apply dist_two _ ((hp j hj).2.2 a ha hne.symm) haj (hp j hj).2.1
+          rintro heq'; rw [heq'] at hza; omega
+        · simp only [f,if_neg haj]
+          exact dist_two hne.symm haj (dist_eq_one_iff_adj.mp (hA a ha)).symm
+            (dist_eq_one_iff_adj.mp (hA j hj))
+    have hcount := (card_le_card incl).trans (quota a)
+    rw [card_union_of_disjoint hdis,heq] at hcount
+    have he := card_erase_add_one ha
+    omega
+  have hsize : T.card ≤ k+1 := by
+    rcases T.eq_empty_or_nonempty with he|⟨a,ha⟩
+    · simp [he]
+    · have := row a ha; omega
+  have farCount : F.card ≤ T.card*(k+1-T.card) := by
+    calc F.card ≤ (T.biUnion W).card := card_le_card cov
+         _ ≤ ∑ a ∈ T, (W a).card := card_biUnion_le
+         _ ≤ ∑ _ ∈ T, (k+1-T.card) := sum_le_sum (fun a ha => by have := row a ha; omega)
+         _ = T.card*(k+1-T.card) := by simp
+  have all : (univ : Finset V) ⊆ (({z} ∪ G.neighborFinset z) ∪ evenSet z) ∪ F := by
+    intro v hv
+    by_cases same : v = z
+    · subst v; simp
+    by_cases adj : G.Adj z v
+    · exact mem_union_left _ (mem_union_left _ (mem_union_right _ ((G.mem_neighborFinset z v).mpr adj)))
+    by_cases e : Even (G.dist z v)
+    · exact mem_union_left _ (mem_union_right _ (evenMem (Ne.symm same) e))
+    have pos := (hc z v).one_lt_dist_of_ne_of_not_adj (Ne.symm same) adj
+    exact mem_union_right _ (mem_filter.mpr ⟨hv,by rw [𝕢] at e; omega, e⟩)
+  have one := card_union_le ({z} : Finset V) (G.neighborFinset z)
+  have two := card_union_le ({z} ∪ G.neighborFinset z) (evenSet z)
+  have three := card_union_le (({z} ∪ G.neighborFinset z) ∪ evenSet z) F
+  have hcard := card_le_card all
+  rw [card_univ] at hcard
+  simp only [card_singleton,G.card_neighborFinset_eq_degree] at one
+  exact ⟨T.card,card_le_card hTR,hsize,by have h := quota z; omega⟩
+end Graph189LayerCover
+end
+
+section
+open SimpleGraph Finset
+namespace Graph189LayerCutoff
+variable {V : Type*} [Fintype V]
+private theorem row_mono {a t k : ℕ} (hta : t ≤ a) (ha : 2*a ≤ k+1) :
+    t*(k+1-t) ≤ a*(k+1-a) := by
+  have ht : t ≤ k+1 := by omega
+  have hak : a ≤ k+1 := by omega
+  have hsum : a+t ≤ k+1 := by omega
+  have h : 0 ≤ (a-t : ℤ) * ((k:ℤ)+1-a-t) :=
+    mul_nonneg (by omega) (by omega)
+  zify [ht, hak]
+  nlinarith
+theorem order_of_small_cover (G : SimpleGraph V) [DecidableRel G.Adj] (hc : G.Connected)
+    (z : V) (k : ℕ) (cap : ∀ v, G.distEven v ≤ k+1) (R : Finset V)
+    (arms : ∀ a ∈ R, G.Adj z a)
+    (covers : ∀ b ∈ Graph189LayerCover.layer G z 2, ∃ a ∈ R, G.Adj a b)
+    (hs : 2*R.card ≤ k+1) :
+    𝒜 V ≤ 1+G.degree z+k+R.card*(k+1-R.card) := by
+  obtain ⟨t, hta, _, horder⟩ := Graph189LayerCover.order_of_cover G hc z k cap R arms covers
+  exact horder.trans (𝕒 (row_mono hta hs) _)
+theorem order_of_small_degree (G : SimpleGraph V) [DecidableRel G.Adj] (hc : G.Connected)
+    (z : V) (k : ℕ) (cap : ∀ v, G.distEven v ≤ k+1) (hs : 2*G.degree z ≤ k+1) :
+    𝒜 V ≤ 1+G.degree z+k+G.degree z*(k+1-G.degree z) := by
+  classical
+  have covers : ∀ b ∈ Graph189LayerCover.layer G z 2, ∃ a ∈ G.neighborFinset z, G.Adj a b := by
+    intro b hb
+    have two := Graph189LayerCover.in_layer.mp hb
+    obtain ⟨walk, hlen⟩ := (hc b z).exists_walk_length_eq_dist
+    have hdist : G.dist b z = 2 := by rwa [dist_comm]
+    rw [hdist] at hlen
+    cases walk with
+    | nil => simp at hlen
+    | cons e walk =>
+      rename_i a
+      have hlen' : walk.length = 1 := by rw [Walk.length_cons] at hlen; omega
+      have hle : G.dist z a ≤ 1 := by rw [dist_comm]; exact hlen' ▸ G.dist_le walk
+      have had := e.diff_dist_adj (u := z)
+      exact ⟨a, (G.mem_neighborFinset z a).mpr (dist_eq_one_iff_adj.mp (by omega)), e.symm⟩
+  simpa only [G.card_neighborFinset_eq_degree] using
+    (order_of_small_cover G hc z k cap (G.neighborFinset z)
+      (fun a ha => (G.mem_neighborFinset z a).mp ha) covers (by simpa using hs))
+end Graph189LayerCutoff
+end
+
+section
+namespace Graph189RootedSplice
+open SimpleGraph Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
+theorem splice_path (p : G.Walk x y) (hp : p.IsPath)
+    (A J B : List V) (split : p.support = A ++ J ++ B)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒩 q.support p.support)
+    (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
+    ∃ u v, ∃ r : G.Walk u v, r.IsPath ∧ r.support = A ++ q.support ++ B := by
+  classical
+  let L := (A ++ q.support) ++ B
+  have pnd := hp.support_nodup
+  have pc := p.isChain_adj_support
+  rw [split] at pnd pc disjoint
+  have ca := pc.left_of_append.left_of_append
+  have cb := pc.right_of_append
+  have qsHead : q.support.head? = some a := by
+    rw [𝓌 q.support_ne_nil, q.head_support]
+  have qsLast : q.support.getLast? = some b := by
+    rw [𝓓 q.support_ne_nil, q.getLast_support]
+  have first : (A++q.support).IsChain G.Adj := by
+    apply ca.append q.isChain_adj_support
+    intro z hz w hw
+    rw [qsHead] at hw
+    have same : a=w := by simpa using hw
+    exact same ▸ left z hz
+  have chain : L.IsChain G.Adj := by
+    apply first.append cb
+    intro z hz w hw
+    have last : (A++q.support).getLast? = some b := by
+      simp [𝓋,qsLast]
+    rw [last] at hz
+    have same : b=z := by simpa using hz
+    exact same ▸ right w hw
+  have nd : L.Nodup := by
+    refine 𝓆 ?_ pnd.of_append_right ?_
+    · apply 𝓆 pnd.of_append_left.of_append_left hq.support_nodup
+      rw [𝒠]
+      intro z hzA hzQ
+      exact 𝒠.mp disjoint hzQ (by simp [hzA])
+    · rw [𝒠]
+      intro z hz hzB
+      rcases 𝒭.mp hz with hzA | hzQ
+      · exact 𝒠.mp pnd.disjoint (by simp [hzA]) hzB
+      · exact 𝒠.mp disjoint hzQ (by simp [hzB])
+  have hn : L≠[] := by simp [L,q.support_ne_nil]
+  let r := Walk.ofSupport L hn chain
+  have rs : r.support = L := Walk.support_ofSupport hn chain
+  exact ⟨_,_,r,Walk.IsPath.mk' (by rwa [rs]),rs⟩
+theorem rooted_gap (p : G.Walk x y) (hp : p.IsPath) {root : V} (on : root ∈ p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    (A J B : List V) (split : p.support = A ++ J ++ B)
+    (q : G.Walk a b) (hq : q.IsPath) (disjoint : 𝒩 q.support p.support)
+    (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
+    q.support.length ≤ J.length ∨ root ∈ J := by
+  classical
+  obtain ⟨u,v,r,hr,rs⟩ := splice_path p hp A J B split q hq disjoint left right
+  by_cases kept : root∈J
+  · exact Or.inr kept
+  · have member : root∈r.support := by
+      rw [rs]
+      rw [split] at on
+      simp only [𝒭] at on ⊢
+      tauto
+    have max := longest r hr member
+    have lhs := r.length_support
+    have rhs := p.length_support
+    rw [rs] at lhs
+    rw [split] at rhs
+    simp only [𝒶] at lhs rhs
+    exact Or.inl (by omega)
+theorem rooted_interval (p : G.Walk x y) (hp : p.IsPath)
+    {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    (i j : Fin p.support.length) (hij : i < j) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (left : G.Adj p.support[i.val] a) (right : G.Adj b p.support[j.val]) :
+    i.val+1+q.support.length ≤ j.val ∨
+      root ∈ (p.support.drop (i.val+1)).take (j.val-(i.val+1)) := by
+  let L := p.support
+  let gap := j.val-(i.val+1)
+  have ij : i.val+1+gap=j.val := by
+    change i.val < j.val at hij
+    dsimp [gap]
+    omega
+  have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
+    rw [←𝓫,ij,𝒵]
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have head : (L.drop j.val).head? = some L[j.val] := by
+    simp [𝒺]
+  have bound := rooted_gap p hp on longest _ _ _ split q hq disjoint (by
+    intro z hz
+    rw [last] at hz
+    have eq : L[i.val] = z := by simpa using hz
+    exact eq ▸ left) (by
+    intro z hz
+    rw [head] at hz
+    have eq : L[j.val] = z := by simpa using hz
+    exact eq ▸ right)
+  have small := 𝒷 gap (L.drop (i.val+1))
+  rcases bound with yes|no
+  · exact Or.inl (by omega)
+  · exact Or.inr no
+theorem rooted_contact_internal (p : G.Walk x y) (hp : p.IsPath) {root : V} (on : root ∈ p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a : V} (off : a∉p.support) (i : ℕ) (ri : i < p.support.length) (edge : G.Adj (p.getVert i) a) :
+    0 < i ∧ i+1 < p.support.length := by
+  classical
+  have ext (A B : List V) (split : p.support=A++[]++B)
+      (lc : ∀ z∈A.getLast?, G.Adj z a) (rc : ∀ z∈B.head?, G.Adj a z) : False := by
+    have s := rooted_gap p hp on longest A [] B split (Walk.nil : G.Walk a a) (by simp)
+      (by simpa [𝒠] using off) lc rc
+    simp at s
+  constructor
+  · by_contra! bad
+    obtain rfl : i=0 := by omega
+    apply ext [] p.support (by simp) (by simp)
+    intro z hz
+    rw [𝓌 p.support_ne_nil,p.head_support] at hz
+    have eq : x=z := by simpa using hz
+    simpa [←eq] using edge.symm
+  · by_contra! bad
+    have il : i=p.length := by have := p.length_support; omega
+    apply ext p.support [] (by simp) ?_ (by simp)
+    intro z hz
+    rw [𝓓 p.support_ne_nil,p.getLast_support] at hz
+    have eq : y=z := by simpa using hz
+    simpa [il,←eq] using edge
+theorem rooted_short_detour (p : G.Walk x y) (hp : p.IsPath) {root : V} (on : root ∈ p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {i j : ℕ} (ri : i < p.support.length) (rj : j < p.support.length) (lt : i < j)
+    (q : G.Walk a b) (hq : q.IsPath) (dis : 𝒩 q.support p.support)
+    (first : G.Adj (p.getVert i) a) (last : G.Adj b (p.getVert j)) :
+    i+1+q.support.length ≤ j ∨ (i+2 ≤ j ∧ (j=i+2 → root=p.getVert (i+1))) := by
+  have h := rooted_interval p hp on longest ⟨i,ri⟩ ⟨j,rj⟩ lt q hq dis
+    (by simpa [get_at] using first) (by simpa [get_at] using last)
+  rcases h with yes|exception
+  · exact Or.inl yes
+  · change root ∈ (p.support.drop (i+1)).take (j-(i+1)) at exception
+    have greater : i+2 ≤ j := by
+      by_contra! bad
+      have zero : j-(i+1)=0 := by omega
+      simp [zero] at exception
+    refine Or.inr ⟨greater,?_⟩
+    intro h
+    have one : j-(i+1)=1 := by omega
+    rw [one] at exception
+    have valid : i+1 < p.support.length := by omega
+    have take : (p.support.drop (i+1)).take 1=[p.support[i+1]] := by
+      simpa [𝒺, 𝔔 valid] using (𝖎 (l:=p.support.drop (i+1)))
+    simpa [take, get_at] using exception
+end Graph189RootedSplice
+end
+
+section
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+private theorem card_cross_rooted (A B : Finset ℕ) (r : ℕ) (positive : ∀ i∈A, 0 < i)
+    (separated : ∀ i∈A, ∀ j∈B, i=j ∨ i+3 ≤ j ∨ j+3 ≤ i ∨
+      (i+2=j ∧ i+1=r) ∨ (j+2=i ∧ j+1=r)) :
+    A.card+B.card ≤ (crossIndices A B).card+1 := by
+  have ov : (A.image (fun i => i-1)) ∩ ((A∩B).image (fun i => i+1)) ⊆ {r} := by
+    intro t ht
+    obtain ⟨ht,hw⟩ := 𝒨.mp ht
+    apply 𝕻.mpr
+    obtain ⟨i,hi,ei⟩ := 𝒡.mp ht
+    obtain ⟨j,hj,ej⟩ := 𝒡.mp hw
+    have := positive i hi
+    rcases separated i hi j (𝒨.mp hj).2 with h | h | h | ⟨h,w⟩ | ⟨h,w⟩ <;> omega
+  have dis₂ : Disjoint (A.image (fun i => i-1) ∪ (A∩B).image (fun i => i+1)) (B \ A) := by
+    rw [𝒞]
+    intro t ht hw
+    have hb := (𝒢.mp hw).1
+    rcases 𝒸.mp ht with h | h
+    · obtain ⟨i,hi,eq⟩ := 𝒡.mp h
+      have := positive i hi
+      rcases separated i hi t hb with h | h | h | ⟨h,w⟩ | ⟨h,w⟩ <;> omega
+    · obtain ⟨i,hi,eq⟩ := 𝒡.mp h
+      rcases separated i (𝒨.mp hi).1 t hb with h | h | h | ⟨h,w⟩ | ⟨h,w⟩ <;> omega
+  have inj : 𝓎 (fun i : ℕ => i-1) (A : Set ℕ) := by
+    intro i hi j hj heq
+    change i-1=j-1 at heq
+    have := positive i hi
+    have := positive j hj
+    omega
+  have cover : (B \ A) ∪ (A∩B) = B := by ext t; simp; tauto
+  have dis : Disjoint (B \ A) (A∩B) := 𝒞.mpr
+    (fun _ h₁ h₂ => (𝒢.mp h₁).2 (𝒨.mp h₂).1)
+  have hc := 𝒬 dis
+  rw [cover] at hc
+  have upper : ((A.image (fun i => i-1)) ∩ ((A∩B).image (fun i => i+1))).card ≤ 1 := by
+    simpa using 𝒧 ov
+  have sum := 𝖃 (A.image (fun i => i-1)) ((A∩B).image (fun i => i+1))
+  rw [𝒾 inj,𝒿 _
+    (show 𝒯 (fun i : ℕ => i+1) by intro i j h; change i+1=j+1 at h; omega)] at sum
+  rw [crossIndices,𝒬 dis₂]
+  omega
+private theorem own_spacing (p : G.Walk x y) (hp : p.IsPath) {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a : V} (off : a∉p.support) {i j : ℕ} (hi : i∈contactPositions p a) (hj : j∈contactPositions p a)
+    (lt : i < j) : i+2 ≤ j := by
+  obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+  obtain ⟨rj,cj⟩ := (mem_contactPositions p a j).mp hj
+  have h := rooted_short_detour p hp on longest ri rj lt (Walk.nil : G.Walk a a) (by simp)
+    (by simpa [𝒠] using off) ci cj.symm
+  rcases h with yes|no
+  · change i+1+1 ≤ j at yes
+    omega
+  · exact no.1
+private theorem cross_spacing (p : G.Walk x y) (hp : p.IsPath) {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b) {i j : ℕ}
+    (hi : i∈contactPositions p a) (hj : j∈contactPositions p b) (lt : i < j) :
+    i+3 ≤ j ∨ (i+2=j ∧ root=p.getVert (i+1)) := by
+  obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+  obtain ⟨rj,cj⟩ := (mem_contactPositions p b j).mp hj
+  let q : G.Walk a b := Walk.cons ab Walk.nil
+  have hq : q.IsPath := Walk.IsPath.mk' (by simp [q,ab.ne])
+  have dis : 𝒩 q.support p.support := by
+    rw [𝒠]
+    intro z hz h
+    rcases (show z=a ∨ z=b by simpa [q] using hz) with rfl|rfl
+    · exact ha h
+    · exact hb h
+  rcases rooted_short_detour p hp on longest ri rj lt q hq dis ci cj.symm with ok|exception
+  · exact Or.inl (by simpa [q] using ok)
+  · by_cases h : i+3 ≤ j
+    · exact Or.inl h
+    · have low := exception.1
+      have eq : i+2=j := by omega
+      exact Or.inr ⟨eq,exception.2 eq.symm⟩
+theorem rooted_cross_positions [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b) :
+    (contactPositions p a).card + (contactPositions p b).card ≤
+      (p.support.toFinset.filter (fun z => G.dist a z=2)).card+1 := by
+  classical
+  let A := contactPositions p a
+  let B := contactPositions p b
+  have inside (i : ℕ) (h : i∈A) : 0 < i ∧ i+1 < p.support.length := by
+    obtain ⟨hi,hc⟩ := (mem_contactPositions p a i).mp h
+    exact rooted_contact_internal p hp on longest ha i hi hc
+  have own (i j : ℕ) (hi : i∈A) (hj : j∈A) (lt : i < j) : i+2 ≤ j :=
+    own_spacing p hp on longest ha hi hj lt
+  obtain ⟨index,valid,eqRoot⟩ := 𝓂.mp on
+  have pinned : p.getVert index=root := (get_at p valid).symm.trans eqRoot
+  have atRoot (i : ℕ) (range : i < p.support.length) (hi : root=p.getVert i) : i=index :=
+    hp.getVert_injOn (by change i ≤ p.length; have := p.length_support; omega)
+      (by change index ≤ p.length; have := p.length_support; omega) (hi.symm.trans pinned.symm)
+  have separate (i : ℕ) (hi : i∈A) (j : ℕ) (hj : j∈B) : i=j ∨ i+3 ≤ j ∨ j+3 ≤ i ∨
+      (i+2=j ∧ i+1=index) ∨ (j+2=i ∧ j+1=index) := by
+    rcases lt_trichotomy i j with lt|eq|gt
+    · rcases cross_spacing p hp on longest ha hb ab hi hj lt with h|⟨h,rootAt⟩
+      · exact Or.inr (Or.inl h)
+      · have limit := ((mem_contactPositions p b j).mp hj).1
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h,atRoot _ (by omega) rootAt⟩)))
+    · exact Or.inl eq
+    · rcases cross_spacing p hp on longest hb ha ab.symm hj hi gt with h|⟨h,rootAt⟩
+      · exact Or.inr (Or.inr (Or.inl h))
+      · have limit := ((mem_contactPositions p a i).mp hi).1
+        exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h,atRoot _ (by omega) rootAt⟩)))
+  have shell (i : ℕ) (hi : i∈crossIndices A B) : i < p.support.length ∧ G.dist a (p.getVert i)=2 := by
+    have different (j : ℕ) : a≠p.getVert j := fun eq => ha (eq ▸ p.getVert_mem_support j)
+    have ls := p.length_support
+    have via (i j : ℕ) (hpi : i < p.support.length) (hj : j∈A) (no : i∉A)
+        (ij : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i)=2 := by
+      have hc := ((mem_contactPositions p a j).mp hj).2
+      exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hpi,h.symm⟩)) hc.symm ij
+    rcases 𝒸.mp hi with h | h
+    · rcases 𝒸.mp h with h | h
+      · obtain ⟨j,hj,rfl⟩ := 𝒡.mp h
+        obtain ⟨pos,back⟩ := inside j hj
+        have inrange : j-1 < p.support.length := by omega
+        refine ⟨inrange,via (j-1) j inrange hj (fun hi => ?_) ?_⟩
+        · have aux := own (j-1) j hi hj (by omega)
+          omega
+        · have edge := p.adj_getVert_succ (i := j-1) (by omega)
+          rwa [show j-1+1=j by omega] at edge
+      · obtain ⟨j,hj,rfl⟩ := 𝒡.mp h
+        have jA := (𝒨.mp hj).1
+        obtain ⟨_,back⟩ := inside j jA
+        refine ⟨back,via (j+1) j back jA (fun hi => ?_) ?_⟩
+        · have aux := own j (j+1) jA hi (by omega)
+          omega
+        · exact (p.adj_getVert_succ (i := j) (by omega)).symm
+    · obtain ⟨hB,hA⟩ := 𝒢.mp h
+      obtain ⟨ri,ci⟩ := (mem_contactPositions p b i).mp hB
+      exact ⟨ri,two_step_metric (different _) (fun h => hA ((mem_contactPositions p a i).mpr ⟨ri,h.symm⟩)) ab ci⟩
+  have inj : 𝓎 p.getVert ((crossIndices A B : Finset ℕ) : Set ℕ) := by
+    intro i hi j hj same
+    exact hp.getVert_injOn (by change i ≤ p.length; have := (shell i hi).1; have := p.length_support; omega)
+      (by change j ≤ p.length; have := (shell j hj).1; have := p.length_support; omega) same
+  have incl : (crossIndices A B).image p.getVert ⊆ p.support.toFinset.filter (fun z => G.dist a z=2) := by
+    intro z hz
+    obtain ⟨i,hi,rfl⟩ := 𝒡.mp hz
+    exact 𝒤.mpr ⟨𝒝.mpr (p.getVert_mem_support i),(shell i hi).2⟩
+  have bound := 𝒧 incl
+  rw [𝒾 inj] at bound
+  exact (card_cross_rooted A B index (fun i h => (inside i h).1) separate).trans (by omega)
+theorem rooted_single_shift [DecidableEq V] (p : G.Walk x y) (hp : p.IsPath)
+    {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a : V} (ha : a ∉ p.support) (touch : (contactPositions p a).Nonempty) :
+    (contactPositions p a).card + 1 ≤
+      (p.support.toFinset.filter (fun v => G.dist a v = 2)).card := by
+  classical
+  let A := contactPositions p a
+  let m := A.max' touch
+  have hm : m ∈ A := 𝔪 _ _
+  have internal (i : ℕ) (hi : i ∈ A) : 0 < i ∧ i+1 < p.support.length := by
+    obtain ⟨ri,ci⟩ := (mem_contactPositions p a i).mp hi
+    exact rooted_contact_internal p hp on longest ha i ri ci
+  have spaced (i j : ℕ) (hi : i∈A) (hj : j∈A) (lt : i < j) : i+2 ≤ j :=
+    own_spacing p hp on longest ha hi hj lt
+  let B := A.image (fun i => i-1)
+  let W := insert (m+1) B
+  have different (i : ℕ) : a ≠ p.getVert i := fun eq => ha (eq ▸ p.getVert_mem_support i)
+  have ls := p.length_support
+  have via (i j : ℕ) (hi : i < p.support.length) (hj : j ∈ A) (no : i ∉ A)
+      (edge : G.Adj (p.getVert i) (p.getVert j)) : G.dist a (p.getVert i) = 2 := by
+    have c := ((mem_contactPositions p a j).mp hj).2
+    exact two_step_metric (different _) (fun h => no ((mem_contactPositions p a i).mpr ⟨hi,h.symm⟩)) c.symm edge
+  have valid (i : ℕ) (hi : i ∈ W) : i < p.support.length ∧ G.dist a (p.getVert i) = 2 := by
+    rcases mem_insert.mp hi with rfl|h
+    · have ht := (internal m hm).2
+      refine ⟨ht,via _ m ht hm (fun mem => ?_) ((p.adj_getVert_succ (i:=m) (by omega)).symm)⟩
+      have := spaced m (m+1) hm mem (by omega)
+      omega
+    · obtain ⟨j,hj,rfl⟩ := mem_image.mp h
+      obtain ⟨positive,back⟩ := internal j hj
+      have lim : j-1 < p.support.length := by omega
+      refine ⟨lim,via _ j lim hj (fun mem => ?_) ?_⟩
+      · have := spaced (j-1) j mem hj (by omega)
+        omega
+      · have edge := p.adj_getVert_succ (i:=j-1) (by omega)
+        rwa [show j-1+1=j by omega] at edge
+  have maxoutside : m+1 ∉ B := by
+    intro h
+    obtain ⟨i,hi,eq⟩ := mem_image.mp h
+    have lim : i ≤ m := 𝔭 _ _ hi
+    omega
+  have predinj : 𝓎 (fun i : ℕ => i-1) (A : Set ℕ) := by
+    intro i hi j hj eq
+    have := (internal i hi).1
+    have := (internal j hj).1
+    change i-1=j-1 at eq
+    omega
+  have nodeinj : 𝓎 p.getVert (W : Set ℕ) := by
+    intro i hi j hj eq
+    exact hp.getVert_injOn (by change i ≤ p.length; have := (valid i hi).1; omega)
+      (by change j ≤ p.length; have := (valid j hj).1; omega) eq
+  have sub : W.image p.getVert ⊆ p.support.toFinset.filter (fun v => G.dist a v = 2) := by
+    intro v hv
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hv
+    exact mem_filter.mpr ⟨𝒝.mpr (p.getVert_mem_support _),(valid i hi).2⟩
+  have count := card_le_card sub
+  rw [card_image_of_injOn nodeinj,show W = insert (m+1) B from rfl,card_insert_of_notMem maxoutside,
+    show B = A.image (fun i => i-1) from rfl,card_image_of_injOn predinj] at count
+  exact count
+end Graph189RootedSplice
+end
+
+section
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap Graph189ExteriorDegreeCycle
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] {x y : V}
+private theorem rooted_contact_degree_raw (p : G.Walk x y) (hp : p.IsPath)
+    {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k) :
+    (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
+      k+2+((G.neighborFinset b \ p.support.toFinset) ∩ G.neighborFinset a).card := by
+  classical
+  let P := p.support.toFinset
+  let A := G.neighborFinset a
+  let B := G.neighborFinset b
+  let D := B \ P
+  let C := D ∩ A
+  let X := (D.erase a) \ A
+  let Q := P.filter (fun z => G.dist a z=2)
+  have acol := rooted_cross_positions p hp on longest ha hb ab
+  rw [contact_card_neighbors p hp a,contact_card_neighbors p hp b] at acol
+  change (A∩P).card+(B∩P).card ≤ Q.card+1 at acol
+  have ain : a∈D := 𝒢.mpr ⟨(G.mem_neighborFinset _ _).mpr ab.symm,
+    fun h => ha (𝒝.mp h)⟩
+  have inter : (D.erase a) ∩ A = C := by
+    ext z
+    simp only [C,𝒨,𝓅]
+    constructor
+    · rintro ⟨⟨_,hd⟩,hA⟩
+      exact ⟨hd,hA⟩
+    · rintro ⟨hd,hA⟩
+      exact ⟨⟨fun eq => G.irrefl (eq ▸ (G.mem_neighborFinset a z).mp hA),hd⟩,hA⟩
+  have part₁ := 𝒪 B P
+  have part₂ := 𝔊 ain
+  have part₃ := 𝒪 (D.erase a) A
+  rw [inter] at part₃
+  change X.card+C.card=(D.erase a).card at part₃
+  have shell (z : V) (hz : z∈X) : G.dist a z=2 := by
+    obtain ⟨hD,hA⟩ := 𝒢.mp hz
+    obtain ⟨ne,hd⟩ := 𝓅.mp hD
+    have hzB := (𝒢.mp hd).1
+    exact two_step_metric ne.symm (fun hadj => hA ((G.mem_neighborFinset a z).mpr hadj)) ab
+      ((G.mem_neighborFinset b z).mp hzB).symm
+  have dis : Disjoint Q X := 𝒞.mpr (by
+    intro z hQ hX
+    have dm := (𝓅.mp (𝒢.mp hX).1).2
+    exact (𝒢.mp dm).2 (𝒤.mp hQ).1)
+  have incl : Q ∪ X ⊆ 𝒰.filter (fun z => G.dist a z=2) := by
+    intro z hz
+    refine 𝒤.mpr ⟨𝓊 _,?_⟩
+    rcases 𝒸.mp hz with h | h
+    · exact (𝒤.mp h).2
+    · exact shell z h
+  have total := (𝒧 incl).trans quota
+  rw [𝒬 dis] at total
+  change D.card+(B∩P).card=B.card at part₁
+  change (A∩P).card+B.card ≤ k+2+C.card
+  omega
+theorem rooted_contact_degree (p : G.Walk x y) (hp : p.IsPath)
+    {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a b : V} (ha : a∉p.support) (hb : b∉p.support) (ab : G.Adj a b)
+    {k : ℕ} (quota : (𝒰.filter (fun z => G.dist a z=2)).card ≤ k) :
+    (G.neighborFinset a ∩ p.support.toFinset).card + G.degree b ≤
+      k+1+(G.neighborFinset a \ p.support.toFinset).card := by
+  classical
+  let P := p.support.toFinset
+  let A := G.neighborFinset a
+  let B := G.neighborFinset b
+  let C := (B \ P) ∩ A
+  have bound := rooted_contact_degree_raw p hp on longest ha hb ab quota
+  change (A∩P).card+G.degree b ≤ k+2+C.card at bound
+  have absent : b∉C := by
+    intro h
+    have nb := (𝒢.mp (𝒨.mp h).1).1
+    exact G.irrefl ((G.mem_neighborFinset _ _).mp nb)
+  have share : insert b C ⊆ A \ P := by
+    intro z hz
+    rcases 𝓶.mp hz with rfl | h
+    · exact 𝒢.mpr ⟨(G.mem_neighborFinset _ _).mpr ab,
+        fun h => hb (𝒝.mp h)⟩
+    · obtain ⟨hD,hA⟩ := 𝒨.mp h
+      exact 𝒢.mpr ⟨hA,(𝒢.mp hD).2⟩
+  have count := 𝒧 share
+  rw [𝓔 absent] at count
+  change (A∩P).card+G.degree b ≤ k+1+(A \ P).card
+  omega
+private theorem exact_quota {V : Type*} [Fintype V] {G : SimpleGraph V} (a : V) {k : ℕ} (cap : G.distEven a ≤ k+1) :
+    (exactTwo G a).card ≤ k := by
+  classical
+  let T := exactTwo G a
+  have missing : a ∉ T := by
+    intro h
+    have two : G.dist a a=2 := (mem_filter.mp h).2
+    simp at two
+  have cover : insert a T ⊆ univ.filter (fun z => Even (G.dist a z)) := by
+    intro v hv
+    refine mem_filter.mpr ⟨mem_univ _,?_⟩
+    rcases mem_insert.mp hv with rfl|h
+    · simp
+    · rw [show G.dist a v=2 from (mem_filter.mp h).2]; decide
+  have sz := card_le_card cover
+  rw [card_insert_of_notMem missing] at sz
+  change T.card+1 ≤ G.distEven a at sz
+  change T.card ≤ k
+  omega
+theorem rooted_half_exterior [Nontrivial V] (root : V) (least : G.degree root=G.minDegree)
+    (p : G.Walk x y) (hp : p.IsPath) (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    {a : V} (off : a∉p.support) (positive : 1 ≤ G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1) :
+    G.secondSmallestDegree/2 ≤ (G.neighborFinset a \ p.support.toFinset).card := by
+  classical
+  let k := G.secondSmallestDegree
+  have high (b : V) (hb : b ∉ p.support) : k ≤ G.degree b := by
+    have different : b≠root := fun h => hb (h ▸ on)
+    rcases degree_pair (G:=G) b root different with h|h
+    · exact h
+    · rw [least] at h
+      exact h.trans (G.minDegree_le_degree b)
+  have quota : (exactTwo G a).card ≤ k := exact_quota a (cap a)
+  have neighbors := 𝒪 (G.neighborFinset a) p.support.toFinset
+  rw [G.card_neighborFinset_eq_degree] at neighbors
+  have ha := high a off
+  have existsEdge : ∃ b, G.Adj a b ∧ b∉p.support := by
+    by_contra! allOn
+    have inside : G.neighborFinset a ⊆ p.support.toFinset := fun b hb =>
+      𝒝.mpr (allOn b ((G.mem_neighborFinset _ _).mp hb))
+    have counts := contact_card_neighbors p hp a
+    rw [𝕿.mpr inside,G.card_neighborFinset_eq_degree] at counts
+    have pos : (contactPositions p a).Nonempty := 𝓱.mp (by rw [counts]; omega)
+    have charge := rooted_single_shift p hp on longest off pos
+    have sub : p.support.toFinset.filter (fun v => G.dist a v=2) ⊆ exactTwo G a :=
+      fun z hz => mem_filter.mpr ⟨mem_univ _,(mem_filter.mp hz).2⟩
+    rw [counts] at charge
+    have := (𝒧 sub).trans quota
+    omega
+  obtain ⟨b,ab,out⟩ := existsEdge
+  have bound := rooted_contact_degree p hp on longest off out ab (k:=k) quota
+  have hb := high b out
+  change k/2 ≤ _
+  omega
+theorem rooted_omission [Nontrivial V] (root : V) (least : G.degree root = G.minDegree)
+    (notTrace : ¬ ∃ a b, ∃ q : G.Walk a b, q.IsHamiltonian)
+    (positive : 1 ≤ G.secondSmallestDegree) (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    (p : G.Walk x y) (hp : p.IsPath) (on : root∈p.support) :
+    p.support.length+G.secondSmallestDegree/2+1 ≤ 𝒜 V := by
+  classical
+  let Good (m : ℕ) := ∃ a b, ∃ q : G.Walk a b, q.IsPath ∧ root∈q.support ∧ q.length=m
+  have base : Good 0 := ⟨root,root,.nil,by simp,by simp,rfl⟩
+  obtain ⟨u,v,q,hq,kept,len⟩ := 𝓐 (𝓦 (𝒜 V)) base
+  have longest {u v} (r : G.Walk u v) (hr : r.IsPath) (inside : root∈r.support) : r.length ≤ q.length := by
+    rw [len]
+    have h := r.length_support
+    have bound := hr.support_nodup.length_le_card
+    exact 𝓘 (by omega) (show Good r.length from ⟨u,v,r,hr,inside,rfl⟩)
+  obtain ⟨a,ha⟩ : ∃ a, a∉q.support := by
+    by_contra! allIn
+    exact notTrace ⟨u,v,q,hq.isHamiltonian_of_mem allIn⟩
+  have half := rooted_half_exterior root least q hq kept longest ha positive cap
+  let W := G.neighborFinset a \ q.support.toFinset
+  have no : a∉W := fun h => G.irrefl ((G.mem_neighborFinset _ _).mp (mem_sdiff.mp h).1)
+  have new := card_outside_add_path q hq (insert a W) (by
+    intro v hv
+    rcases mem_insert.mp hv with rfl|h
+    · exact ha
+    · exact fun hv => (mem_sdiff.mp h).2 (𝒝.mpr hv))
+  rw [card_insert_of_notMem no] at new
+  change G.secondSmallestDegree/2 ≤ W.card at half
+  have max := longest p hp on
+  have qlen := q.length_support
+  have plen := p.length_support
+  omega
+end Graph189RootedSplice
+end
+
+section
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} {x y : V}
+private theorem singleton_gap (p : G.Walk x y) (hp : p.IsPath) {z : V} (off : z∉p.support)
+    (size : p.support.length+1=𝒜 V) {m : ℕ}
+    (miss : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m ≤ 𝒜 V)
+    (A J B : List V) (split : p.support=A++J++B) (left : ∀ t∈A.getLast?, G.Adj t z)
+    (right : ∀ t∈B.head?, G.Adj z t) : m ≤ J.length := by
+  obtain ⟨u,v,r,hr,supp⟩ := splice_path p hp A J B split (Walk.nil : G.Walk z z) (by simp)
+    (by simpa [𝒠] using off) left right
+  have contains : z∈r.support := by simp [supp]
+  have gap := miss r hr contains
+  rw [supp] at gap
+  rw [split] at size
+  simp only [Walk.support_nil,𝒶,𝓈] at gap size
+  omega
+private theorem singleton_prefix (p : G.Walk x y) (hp : p.IsPath)
+    {z : V} (off : z∉p.support) (size : p.support.length+1=𝒜 V) {m : ℕ}
+    (miss : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m ≤ 𝒜 V)
+    (i : Fin p.support.length)
+    (contact : G.Adj z p.support[i.val]) : m ≤ i.val := by
+  let L := p.support
+  have head : (L.drop i.val).head? = some L[i.val] := by
+    simp [𝒺]
+  have gap := singleton_gap p hp off size miss [] (L.take i.val) (L.drop i.val)
+    (by simp [L]) (by simp) (by
+      intro z hz
+      rw [head] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact)
+  have small := 𝒷 i.val L
+  omega
+private theorem singleton_suffix (p : G.Walk x y) (hp : p.IsPath)
+    {z : V} (off : z∉p.support) (size : p.support.length+1=𝒜 V) {m : ℕ}
+    (miss : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m ≤ 𝒜 V)
+    (i : Fin p.support.length)
+    (contact : G.Adj p.support[i.val] z) : i.val + 1 + m ≤ p.support.length := by
+  let L := p.support
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have gap := singleton_gap p hp off size miss (L.take (i.val+1)) (L.drop (i.val+1)) []
+    (by simp [L]) (by
+      intro z hz
+      rw [last] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact) (by simp)
+  simp only [L,𝓛] at gap
+  have hi := i.isLt
+  omega
+private theorem singleton_interval (p : G.Walk x y) (hp : p.IsPath)
+    {z : V} (off : z∉p.support) (size : p.support.length+1=𝒜 V) {m : ℕ}
+    (miss : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m ≤ 𝒜 V)
+    (i j : Fin p.support.length) (hij : i < j)
+    (left : G.Adj p.support[i.val] z) (right : G.Adj z p.support[j.val]) :
+    i.val+1+m ≤ j.val := by
+  let L := p.support
+  let gap := j.val-(i.val+1)
+  have ij : i.val+1+gap=j.val := by
+    change i.val < j.val at hij
+    dsimp [gap]
+    omega
+  have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
+    rw [←𝓫,ij,𝒵]
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have head : (L.drop j.val).head? = some L[j.val] := by
+    simp [𝒺]
+  have bound := singleton_gap p hp off size miss _ _ _ split (by
+    intro z hz
+    rw [last] at hz
+    have eq : L[i.val] = z := by simpa using hz
+    exact eq ▸ left) (by
+    intro z hz
+    rw [head] at hz
+    have eq : L[j.val] = z := by simpa using hz
+    exact eq ▸ right)
+  have small := 𝒷 gap (L.drop (i.val+1))
+  omega
+variable [DecidableEq V] [DecidableRel G.Adj]
+theorem order_of_rooted_gap (z : V) (positive : 1 ≤ G.degree z) {m : ℕ}
+    (miss : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m ≤ 𝒜 V)
+    {u v : {t : V | t≠z}} (q : (G.induce {t : V | t≠z}).Walk u v) (hq : q.IsHamiltonian) :
+    (G.degree z+1)*(m+1) ≤ 𝒜 V := by
+  classical
+  let S := {t : V | t≠z}
+  let f := (Embedding.induce (G:=G) S).toHom
+  let p := q.map f
+  have hp : p.IsPath := hq.isPath.map Subtype.val_injective
+  have supp : p.support=𝕃 Subtype.val q.support := Walk.support_map f q
+  have outside : z ∉ p.support := by
+    rw [supp]
+    rintro h
+    obtain ⟨a,_,e⟩ := 𝒼.mp h
+    exact a.property e
+  have on (a : V) (ha : a≠z) : a∈p.support := by
+    rw [supp]
+    exact 𝒼.mpr ⟨⟨a,ha⟩,hq.mem_support _,rfl⟩
+  have eq : insert z p.support.toFinset=univ := by
+    ext a
+    simp only [mem_insert, 𝒝, mem_univ, iff_true]
+    exact em (a=z) |>.imp_right (on a)
+  have size : p.support.length+1 = 𝒜 V := by
+    have c := congrArg 𝓽 eq
+    rwa [card_insert_of_notMem (fun h => outside (𝒝.mp h)), 𝒣 hp.support_nodup,card_univ] at c
+  have sub : G.neighborFinset z ⊆ p.support.toFinset := fun a ha =>
+    𝒝.mpr (on a ((G.mem_neighborFinset z a).mp ha).ne.symm)
+  let A := contactPositions p z
+  have count : A.card=G.degree z := by
+    rw [show A=contactPositions p z from rfl,contact_card_neighbors p hp z,inter_eq_left.mpr sub,
+      G.card_neighborFinset_eq_degree]
+  obtain ⟨d,hd⟩ := 𝓁 positive
+  have same : A.card=d+1 := by omega
+  let mark := A.orderEmbOfFin same
+  have contact (i : Fin (d+1)) : mark i < p.support.length ∧ G.Adj (p.getVert (mark i)) z :=
+    (mem_contactPositions p z _).mp (A.orderEmbOfFin_mem same i)
+  have first := singleton_prefix p hp outside size miss ⟨mark 0,(contact 0).1⟩
+    (by simpa [get_at] using (contact 0).2.symm)
+  have last := singleton_suffix p hp outside size miss ⟨mark (Fin.last d),(contact _).1⟩
+    (by simpa [get_at] using (contact (Fin.last d)).2)
+  have span (i : Fin (d+1)) : m+i.val*(m+1) ≤ mark i := by
+    induction i using Fin.induction with
+    | zero => simpa using first
+    | succ i ih =>
+      have gap := singleton_interval p hp outside size miss
+        ⟨mark i.castSucc,(contact _).1⟩ ⟨mark i.succ,(contact _).1⟩ (mark.strictMono i.castSucc_lt_succ)
+        (by simpa [get_at] using (contact i.castSucc).2)
+        (by simpa [get_at] using (contact i.succ).2.symm)
+      change mark i.castSucc+1+m ≤ mark i.succ at gap
+      simp only [Fin.val_succ,Fin.val_castSucc,𝔇] at ih ⊢
+      omega
+  have bound := span (Fin.last d)
+  simp only [Fin.val_last] at bound
+  change mark (Fin.last d)+1+m ≤ p.support.length at last
+  have eqd : G.degree z+1=d+2 := by omega
+  rw [eqd]
+  nlinarith
+end Graph189RootedSplice
+end
+
+section
+namespace Graph189RootedSplice
+private theorem accumulate (f : Nat→Nat) (a t step : Nat)
+    (rise : ∀ i, a ≤ i → i < a+t → f i+step ≤ f (i+1)) :
+    f a+t*step ≤ f (a+t) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have past := ih (fun i lo hi => rise i lo (by omega))
+    have last := rise (a+t) (by omega) (by omega)
+    rw [𝔇]
+    change _ ≤ f (a+t+1)
+    omega
+theorem two_tight_gaps {d m : Nat} (f : Nat → Nat) (positive : 1 ≤ m)
+    (lengths : ∀ i : Fin (d+1), m ≤ f (i.val+1)-f i.val-1)
+    (ending : f (d+1)≤(d+1)*m+2*d) :
+    ∃ i j : Fin (d+1), i < j ∧ f (i.val+1)-f i.val-1=m ∧ f (j.val+1)-f j.val-1=m := by
+  let gap (i : Fin (d+1)) := f (i.val+1)-f i.val-1
+  have strict (i : Nat) (hi : i < d+1) (more : gap ⟨i,hi⟩≠m) :
+      f i+(m+2) ≤ f (i+1) := by
+    have low := lengths ⟨i,hi⟩
+    change m ≤ f (i+1)-f i-1 at low
+    change f (i+1)-f i-1≠m at more
+    omega
+  have expand : (d+1)*(m+2)=(d+1)*m+2*d+2 := by
+    simp only [𝓧,𝔐,𝔏,𝕥,𝕤]
+    omega
+  have first : ∃ i : Fin (d+1), gap i=m := by
+    apply Classical.byContradiction
+    intro noFirst
+    have all (i : Fin (d+1)) : gap i ≠ m := fun eq => noFirst ⟨i,eq⟩
+    have bound := accumulate f 0 (d+1) (m+2) (fun i _ hi => strict i (by omega) (all _))
+    simp only [𝕠] at bound
+    omega
+  obtain ⟨i,hi⟩ := first
+  have other : ∃ j : Fin (d+1), j≠i ∧ gap j=m := by
+    apply Classical.byContradiction
+    intro none
+    have away (j : Nat) (hj : j < d+1) (ji : j≠i.val) : gap ⟨j,hj⟩≠m := by
+      intro eq
+      exact none ⟨⟨j,hj⟩,fun same => ji (congrArg Fin.val same),eq⟩
+    have left := accumulate f 0 i.val (m+2)
+      (fun j _ hj => strict j (by omega) (away j (by omega) (by omega)))
+    simp only [𝕠] at left
+    have mid : f i.val+(m+1) ≤ f (i.val+1) := by
+      have low := lengths i
+      omega
+    have right := accumulate f (i.val+1) (d-i.val) (m+2)
+      (fun j lo hj => strict j (by omega) (away j (by omega) (by omega)))
+    have endEq : i.val+1+(d-i.val)=d+1 := by omega
+    rw [endEq] at right
+    have sumEq : i.val*(m+2)+(d-i.val)*(m+2)=d*(m+2) := by
+      rw [← 𝓧,show i.val+(d-i.val)=d by omega]
+    have lastEq : d*(m+2)+(m+1)=(d+1)*m+2*d+1 := by
+      simp only [𝓧,𝔐,𝔏,𝕥,𝕤]
+      omega
+    omega
+  obtain ⟨j,ji,hj⟩ := other
+  by_cases less : j < i
+  · exact ⟨j,i,less,hj,hi⟩
+  · have diff : j.val≠i.val := fun eq => ji (Fin.ext eq)
+    exact ⟨i,j,by change i.val < j.val; change ¬j.val < i.val at less; omega,hi,hj⟩
+end Graph189RootedSplice
+end
+
+section
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap Graph189ExteriorDegreeCycle Graph189LayerCover
+open OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V] {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem hamilton_connected_rooted_exterior (connected : G.Connected) (z : V)
+    (least : G.degree z=G.minDegree) (three : 3 ≤ G.degree z)
+    (half : 2*G.degree z ≤ G.secondSmallestDegree) (cap : ∀ a, G.distEven a ≤ G.secondSmallestDegree+1)
+    {u v : {b : V | b≠z}} (r : (G.induce {b : V | b≠z}).Walk u v) (hr : r.IsHamiltonian)
+    {x y : V} (q : G.Walk x y) (hq : q.IsPath) (on : z∈q.support)
+    (longest : ∀ {c d}, ∀ p : G.Walk c d, p.IsPath → z∈p.support → p.length ≤ q.length) :
+    let U := univ \ q.support.toFinset
+    U.card ≤ G.secondSmallestDegree+1-G.degree z ∧
+    ∀ a b : U, a≠b → ∃ p : (G.induce (U : Set V)).Walk a b, p.IsHamiltonian := by
+  classical
+  intro U
+  let k := G.secondSmallestDegree
+  let d := G.degree z
+  have equal : U.card+q.support.length=𝒜 V := by
+    have h := card_sdiff_add_card_inter (univ : Finset V) q.support.toFinset
+    rwa [univ_inter,𝒣 hq.support_nodup,card_univ] at h
+  have miss {i j} (p : G.Walk i j) (hp : p.IsPath) (hz : z∈p.support) :
+       p.support.length+U.card ≤ 𝒜 V := by
+    have h := longest p hp hz
+    have p1 := p.length_support
+    have q1 := q.length_support
+    omega
+  have lower := order_of_rooted_gap z (by omega) miss r hr
+  have upper := Graph189LayerCutoff.order_of_small_degree G connected z G.secondSmallestDegree cap (by omega)
+  change (d+1)*(U.card+1) ≤ 𝒜 V at lower
+  change 𝒜 V≤1+d+k+d*(k+1-d) at upper
+  change 2*d ≤ k at half
+  change 3 ≤ d at three
+  have small : U.card ≤ k+1-d := by
+    by_contra! large
+    have lim : k+1-d+2 ≤ U.card+1 := by omega
+    have count := (𝓳 (d+1) lim).trans lower
+    have eq : k+1-d+d=k+1 := by omega
+    nlinarith
+  refine ⟨small,?_⟩
+  intro a b ne
+  let H := G.induce (U : Set V)
+  have high (i : U) : k/2 ≤ H.degree i := by
+    have out : i.val∉q.support := fun h => (mem_sdiff.mp i.property).2 (𝒝.mpr h)
+    have h := rooted_half_exterior z least q hq on longest out (by omega) cap
+    have same : ((G.neighborFinset i.val).filter (fun w => w∈(U : Set V)))=G.neighborFinset i.val \ q.support.toFinset := by
+      ext w
+      simp [U]
+    change _ ≤ (G.induce (U : Set V)).degree i
+    rwa [degree_induce_filter,same]
+  apply Graph189TerminalLeafClosure.prescribed_of_supergraph (le_top : H≤⊤) _ (Graph189TerminalLeafClosure.complete_prescribed a b ne)
+  intro i j _ _
+  have hi := high i
+  have hj := high j
+  have size : 𝒜 (U : Set V) = U.card := 𝓃 U
+  omega
+theorem near_spanning_rooted_exterior (connected : G.Connected) (z : V)
+    (least : G.degree z=G.minDegree) (three : 3 ≤ G.degree z) (k5 : 5 ≤ G.secondSmallestDegree)
+    (notTrace : ¬ ∃ a b, ∃ q : G.Walk a b, q.IsHamiltonian)
+    (cap : ∀ a, G.distEven a ≤ G.secondSmallestDegree+1)
+    {u v : {b : V | b≠z}} (r : (G.induce {b : V | b≠z}).Walk u v) (hr : r.IsHamiltonian)
+    {x y : V} (q : G.Walk x y) (hq : q.IsPath) (on : z∈q.support)
+    (longest : ∀ {c d}, ∀ p : G.Walk c d, p.IsPath → z∈p.support → p.length ≤ q.length) :
+    let U := univ \ q.support.toFinset
+    2*G.degree z ≤ G.secondSmallestDegree ∧ U.card ≤ G.secondSmallestDegree+1-G.degree z ∧
+    ∀ a b : U, a≠b → ∃ p : (G.induce (U : Set V)).Walk a b, p.IsHamiltonian := by
+  classical
+  have half : 2*G.degree z ≤ G.secondSmallestDegree := by
+    by_contra! bad
+    have high (u : V) : G.secondSmallestDegree<2*G.degree u := by
+      have := G.minDegree_le_degree u
+      omega
+    have impossible := deletion_gap z r hr.isPath (high_min_all_paths_gap notTrace k5 cap high)
+    simp [hr.mem_support] at impossible
+  exact ⟨half,hamilton_connected_rooted_exterior connected z least three half cap r hr q hq on longest⟩
+end Graph189RootedSplice
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y a b : V}
+private theorem kept_gap (p : G.Walk x y) (hp : p.IsPath) {root : V}
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    (A J B : List V) (split : p.support = A ++ J ++ B) (kept : root∈A ∨ root∈B)
+    (q : G.Walk a b) (hq : q.IsPath) (dis : 𝒩 q.support p.support)
+    (left : ∀ z∈A.getLast?, G.Adj z a) (right : ∀ z∈B.head?, G.Adj b z) :
+    q.support.length ≤ J.length := by
+  obtain ⟨u,v,r,hr,rs⟩ := splice_path p hp A J B split q hq dis left right
+  have still : root∈r.support := by
+    rw [rs]
+    simp only [𝒭]
+    tauto
+  have bound := longest r hr still
+  have rl := r.length_support
+  have pl := p.length_support
+  rw [rs] at rl
+  rw [split] at pl
+  simp only [𝒶] at rl pl
+  omega
+private theorem in_take (L : List V) (r j : ℕ) (hr : r < L.length) (before : r < j) :
+    L[r] ∈ L.take j :=
+  𝓏.mpr ⟨r,by omega,rfl⟩
+private theorem in_drop (L : List V) (r j : ℕ) (hr : r < L.length) (after : j ≤ r) :
+    L[r] ∈ L.drop j := by
+  refine 𝔌.mpr ⟨r-j,by omega,?_⟩
+  simp [𝓻 after]
+private theorem kept_prefix (p : G.Walk x y) (hp : p.IsPath)
+    (root : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[root.val]∈r.support → r.length ≤ p.length)
+    (i : Fin p.support.length) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (side : i.val ≤ root.val) (contact : G.Adj b p.support[i.val]) : q.support.length ≤ i.val := by
+  let L := p.support
+  have head : (L.drop i.val).head? = some L[i.val] := by
+    simp [𝒺]
+  have gap := kept_gap p hp longest [] (L.take i.val) (L.drop i.val)
+    (by simp [L]) (Or.inr (in_drop _ _ _ root.isLt side)) q hq disjoint (by simp) (by
+      intro z hz
+      rw [head] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact)
+  have small := 𝒷 i.val L
+  omega
+private theorem kept_suffix (p : G.Walk x y) (hp : p.IsPath)
+    (root : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[root.val]∈r.support → r.length ≤ p.length)
+    (i : Fin p.support.length) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (side : root.val≤ i.val) (contact : G.Adj p.support[i.val] a) : i.val + 1 + q.support.length ≤ p.support.length := by
+  let L := p.support
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have gap := kept_gap p hp longest (L.take (i.val+1)) (L.drop (i.val+1)) []
+    (by simp [L]) (Or.inl (in_take _ _ _ root.isLt (by omega))) q hq disjoint (by
+      intro z hz
+      rw [last] at hz
+      have eq : L[i.val] = z := by simpa using hz
+      exact eq ▸ contact) (by simp)
+  simp only [L,𝓛] at gap
+  have hi := i.isLt
+  omega
+private theorem kept_interval (p : G.Walk x y) (hp : p.IsPath)
+    (root : Fin p.support.length)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → p.support[root.val]∈r.support → r.length ≤ p.length)
+    (i j : Fin p.support.length) (hij : i < j) (q : G.Walk a b) (hq : q.IsPath)
+    (disjoint : 𝒩 q.support p.support)
+    (side : root.val≤ i.val ∨ j.val ≤ root.val) (left : G.Adj p.support[i.val] a) (right : G.Adj b p.support[j.val]) :
+    i.val+1+q.support.length ≤ j.val := by
+  let L := p.support
+  let gap := j.val-(i.val+1)
+  have ij : i.val+1+gap=j.val := by
+    change i.val < j.val at hij
+    dsimp [gap]
+    omega
+  have split : L = L.take (i.val+1) ++ (L.drop (i.val+1)).take gap ++ L.drop j.val := by
+    rw [←𝓫,ij,𝒵]
+  have last : (L.take (i.val+1)).getLast? = some L[i.val] := by
+    exact (congrArg 𝓄 (𝒦
+      (l := L) (i := i.val) i.isLt)).trans 𝒱
+  have head : (L.drop j.val).head? = some L[j.val] := by
+    simp [𝒺]
+  have bound := kept_gap p hp longest _ _ _ split
+    (side.elim (fun h => Or.inl (in_take _ _ _ root.isLt (by omega))) (fun h => Or.inr (in_drop _ _ _ root.isLt h))) q hq disjoint (by
+    intro z hz
+    rw [last] at hz
+    have eq : L[i.val] = z := by simpa using hz
+    exact eq ▸ left) (by
+    intro z hz
+    rw [head] at hz
+    have eq : L[j.val] = z := by simpa using hz
+    exact eq ▸ right)
+  have small := 𝒷 gap (L.drop (i.val+1))
+  omega
+private theorem pack_marks (A : Finset ℕ) (r n m : ℕ)
+    (inRange : ∀ i∈A, i < n) (before : ∀ i∈A, i ≤ r → m≤ i)
+    (after : ∀ i∈A, r < i → i+m < n)
+    (apart : ∀ i∈A, ∀ j∈A, i < j → (j ≤ r ∨ r≤ i) → i+m < j) :
+    A.card*(m+1) ≤ n := by
+  let position (q : A × Fin (m+1)) := if q.1.val ≤ r then q.1.val-q.2.val else q.1.val+q.2.val
+  have bound (q : A × Fin (m+1)) : position q < n := by
+    have iq := inRange q.1 q.1.property
+    have qt := q.2.isLt
+    dsimp [position]
+    split <;> rename_i side
+    · omega
+    · have last := after q.1 q.1.property (by omega)
+      omega
+  let f (q : A × Fin (m+1)) : Fin n := ⟨position q,bound q⟩
+  have inj : 𝒯 f := by
+    rintro ⟨⟨i,hi⟩,⟨a,ha⟩⟩ ⟨⟨j,hj⟩,⟨b,hb⟩⟩ eq
+    have same := congrArg Fin.val eq
+    change (if i ≤ r then i-a else i+a)=(if j ≤ r then j-b else j+b) at same
+    have earlier (x y : ℕ) (hx : x∈A) (hy : y∈A) (lt : x < y) : (y ≤ r ∨ r ≤ x) → x+m < y :=
+      apart x hx y hy lt
+    by_cases l : i ≤ r <;> by_cases rr : j ≤ r <;> simp [l,rr] at same
+    · have il := before i hi l
+      have jl := before j hj rr
+      have eqi : i=j := by
+        rcases lt_trichotomy i j with h|h|h
+        · have := earlier i j hi hj h (Or.inl rr); omega
+        · exact h
+        · have := earlier j i hj hi h (Or.inl l); omega
+      have eqt : a=b := by omega
+      subst j; subst b; rfl
+    · omega
+    · omega
+    · have eqi : i=j := by
+        rcases lt_trichotomy i j with h|h|h
+        · have := earlier i j hi hj h (Or.inr (by omega)); omega
+        · exact h
+        · have := earlier j i hj hi h (Or.inr (by omega)); omega
+      have eqt : a=b := by omega
+      subst j; subst b; rfl
+  simpa [𝕯] using 𝔧 f inj
+theorem rooted_mark_order (p : G.Walk x y) (hp : p.IsPath) {root : V} (on : root∈p.support)
+    (longest : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → root∈r.support → r.length ≤ p.length)
+    (A : Finset ℕ) (port : A → V) (inside : ∀ i : A, i.val < p.support.length)
+    (attach : ∀ i : A, G.Adj (p.getVert i.val) (port i)) (m : ℕ)
+    (routes : ∀ i j : A, i≠j → ExteriorRoute p (port i) (port j) m)
+    (left : ∀ i : A, ∃ a, ExteriorRoute p a (port i) m)
+    (right : ∀ i : A, ∃ b, ExteriorRoute p (port i) b m) :
+    A.card*(m+1) ≤ p.support.length := by
+  obtain ⟨r,valid,eq⟩ := 𝓂.mp on
+  let R : Fin p.support.length := ⟨r,valid⟩
+  have max {u v} (q : G.Walk u v) (hq : q.IsPath) (hr : p.support[R.val]∈q.support) :
+      q.length ≤ p.length := longest q hq (eq ▸ hr)
+  apply pack_marks A r _ _ (fun i hi => inside ⟨i,hi⟩)
+  · intro i hi lr
+    obtain ⟨a,q,hq,hd,sz⟩ := left ⟨i,hi⟩
+    have h := kept_prefix p hp R max ⟨i,inside ⟨i,hi⟩⟩ q hq hd lr
+      (by simpa [get_at] using (attach ⟨i,hi⟩).symm)
+    exact sz.trans h
+  · intro i hi lr
+    obtain ⟨b,q,hq,hd,sz⟩ := right ⟨i,hi⟩
+    have h := kept_suffix p hp R max ⟨i,inside ⟨i,hi⟩⟩ q hq hd (by exact lr.le)
+      (by simpa [get_at] using attach ⟨i,hi⟩)
+    change i+1+q.support.length ≤ p.support.length at h
+    omega
+  · intro i hi j hj lt side
+    have neq : (⟨i,hi⟩ : A) ≠ ⟨j,hj⟩ := fun h => lt.ne (congrArg Subtype.val h)
+    obtain ⟨q,hq,hd,sz⟩ := routes _ _ neq
+    have h := kept_interval p hp R max ⟨i,inside ⟨i,hi⟩⟩ ⟨j,inside ⟨j,hj⟩⟩ lt q hq hd side.symm
+      (by simpa [get_at] using attach ⟨i,hi⟩) (by simpa [get_at] using (attach ⟨j,hj⟩).symm)
+    change i+1+q.support.length ≤ j at h
+    omega
+end Graph189RootedSplice
+open SimpleGraph Finset
+namespace Graph189RootedSplice
+open Graph189ExteriorGap Graph189ExteriorDegreeCycle
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V] {G : SimpleGraph V} [DecidableRel G.Adj]
+omit [Nontrivial V] [DecidableRel G.Adj] in
+theorem rooted_matching_order {x y : V} (q : G.Walk x y) (hq : q.IsPath) {z : V} (on : z∈q.support)
+    (longest : ∀ {c d}, ∀ p : G.Walk c d, p.IsPath → z∈p.support → p.length ≤ q.length)
+    (U : Finset V) (out : ∀ w∈U, w∉q.support) (many : 1 < U.card)
+    (HC : ∀ i j : U, i≠j → ∃ p : (G.induce (U : Set V)).Walk i j, p.IsHamiltonian)
+    (A : Finset U) (f : A ↪ ℕ) (good : ∀ i, f i∈contactPositions q i.val.val) :
+    U.card+A.card*(U.card+1) ≤ 𝒜 V := by
+  classical
+  let M := (univ : Finset A).map f
+  have cnt : M.card=A.card := by simp [M]
+  have repr (i : M) : ∃ w : A, f w=i.val := by
+    obtain ⟨a,_,h⟩ := mem_map.mp i.property
+    exact ⟨a,h⟩
+  let w (i : M) := (repr i).choose
+  have identify (i : M) : f (w i)=i.val := (repr i).choose_spec
+  have edge (i : M) : i.val < q.support.length ∧ G.Adj (q.getVert i.val) (w i).val.val := by
+    have pos := (mem_contactPositions q (w i).val.val _).mp (good (w i))
+    rwa [identify] at pos
+  have route (i j : U) (ne : i≠j) : ExteriorRoute q i.val j.val U.card := by
+    obtain ⟨p,hp⟩ := HC i j ne
+    exact route_of_induced_hamilton q U out hp
+  have another (i : U) : ∃ j : U, j≠i := by
+    obtain ⟨s,hs,t,ht,ne⟩ := one_lt_card.mp many
+    by_cases eq : s=i.val
+    · exact ⟨⟨t,ht⟩,fun h => ne (eq.trans (congrArg Subtype.val h).symm)⟩
+    · exact ⟨⟨s,hs⟩,fun h => eq (congrArg Subtype.val h)⟩
+  have packed := rooted_mark_order q hq on longest M (fun i => (w i).val.val) (fun i => (edge i).1)
+    (fun i => (edge i).2) U.card (fun i j ne => route _ _ (by
+      intro same
+      have ww : w i=w j := Subtype.ext same
+      exact ne (Subtype.ext ((identify i).symm.trans ((congrArg f ww).trans (identify j))))))
+    (fun i => by obtain ⟨j,ne⟩ := another (w i).val; exact ⟨j.val,route _ _ ne⟩)
+    (fun i => by obtain ⟨j,ne⟩ := another (w i).val; exact ⟨j.val,route _ _ ne.symm⟩)
+  rw [cnt] at packed
+  have all := card_outside_add_path q hq U out
+  omega
+theorem exterior_contact_minimum {x y : V} (q : G.Walk x y) (hq : q.IsPath) {z : V} (on : z∈q.support)
+    (least : G.degree z=G.minDegree) :
+    let U := univ \ q.support.toFinset
+    ∀ w : U, G.secondSmallestDegree+1-U.card ≤ (contactPositions q w.val).card := by
+  intro U w
+  let k := G.secondSmallestDegree
+  let m := U.card
+  have out (w : V) (hw : w∈U) : w∉q.support := fun h => (mem_sdiff.mp hw).2 (𝒝.mpr h)
+  have wz : w.val≠z := fun h => out _ w.property (h ▸ on)
+  have degree : k ≤ G.degree w.val := by
+    rcases OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R1.degree_pair (G:=G) w.val z wz with h|h
+    · exact h
+    · rw [least] at h
+      exact h.trans (G.minDegree_le_degree _)
+  have size := card_le_card (show G.neighborFinset w.val \ q.support.toFinset ⊆ U.erase w.val from by
+    intro y hy
+    have h := mem_sdiff.mp hy
+    exact mem_erase.mpr ⟨((G.mem_neighborFinset _ _).mp h.1).ne.symm,mem_sdiff.mpr ⟨mem_univ _,h.2⟩⟩)
+  have cut := card_erase_add_one w.property
+  have part := card_sdiff_add_card_inter (G.neighborFinset w.val) q.support.toFinset
+  rw [G.card_neighborFinset_eq_degree] at part
+  rw [contact_card_neighbors q hq w.val]
+  change (U.erase w.val).card+1=m at cut
+  change k+1-m ≤ _
+  by_cases pos : m ≤ k+1 <;> omega
+theorem rooted_matching_cone_order (connected : G.Connected) (z : V)
+    (least : G.degree z=G.minDegree) (three : 3 ≤ G.degree z) (k5 : 5 ≤ G.secondSmallestDegree)
+    (notTrace : ¬ ∃ a b, ∃ q : G.Walk a b, q.IsHamiltonian)
+    (cap : ∀ a, G.distEven a ≤ G.secondSmallestDegree+1)
+    {a b : {w : V | w≠z}} (r : (G.induce {w : V | w≠z}).Walk a b) (hr : r.IsHamiltonian)
+    {x y : V} (q : G.Walk x y) (hq : q.IsPath) (on : z∈q.support)
+    (longest : ∀ {c d}, ∀ p : G.Walk c d, p.IsPath → z∈p.support → p.length ≤ q.length) :
+    let U := univ \ q.support.toFinset
+    let u := G.secondSmallestDegree+1-U.card
+    G.degree z ≤ u ∧ u ≤ U.card ∧
+    ∀ l, l ≤ u → (l+1)*(G.secondSmallestDegree-l+2)-1 ≤ 𝒜 V := by
+  classical
+  intro U u
+  obtain ⟨half,small,HC⟩ := near_spanning_rooted_exterior connected z least three k5 notTrace cap r hr q hq on longest
+  change U.card ≤ G.secondSmallestDegree+1-G.degree z at small
+  change ∀ i j : U, i≠j → ∃ p : (G.induce (U : Set V)).Walk i j, p.IsHamiltonian at HC
+  let k := G.secondSmallestDegree
+  let m := U.card
+  have num : m+u=k+1 := by change m+(k+1-m)=k+1; change m ≤ k+1-G.degree z at small; omega
+  have equal : m+q.support.length=𝒜 V := by
+    have h := card_sdiff_add_card_inter (univ : Finset V) q.support.toFinset
+    rwa [univ_inter,𝒣 hq.support_nodup,card_univ] at h
+  have skip := rooted_omission z least notTrace (by omega) cap q hq on
+  change q.support.length+k/2+1 ≤ 𝒜 V at skip
+  change m ≤ k+1-G.degree z at small
+  have many : 1 < U.card := by change 1 < m; change 5 ≤ k at k5; omega
+  have um : u ≤ m := by omega
+  refine ⟨by omega,um,?_⟩
+  intro l le
+  obtain ⟨A,_,size⟩ := exists_subset_card_eq (s:=(univ : Finset U)) (show u≤(univ : Finset U).card by simpa using um)
+  have high := exterior_contact_minimum q hq on least
+  obtain ⟨f,good⟩ := hall_on_dense_vertices (fun w : U => contactPositions q w.val) u A size (fun w _ => high w)
+  have packed := rooted_matching_order q hq on longest U (fun w hw h => (mem_sdiff.mp hw).2
+    (𝒝.mpr h)) many HC A f good
+  rw [size] at packed
+  change m+u*(m+1) ≤ 𝒜 V at packed
+  obtain ⟨d,du⟩ := 𝓁 le
+  obtain ⟨e,em⟩ := 𝓁 (le.trans um)
+  have eq : k-l+2=l+d+e+1 := by omega
+  change (l+1)*(k-l+2)-1 ≤ 𝒜 V
+  rw [eq]
+  rw [du,em] at packed
+  have h : (l+1)*(l+d+e+1) ≤ 𝒜 V+1 := by nlinarith [𝓦 (d*e)]
+  omega
+omit [Nontrivial V] [DecidableEq V] in
+theorem exists_longest_containing (G : SimpleGraph V) (root : V) :
+    ∃ x y, ∃ q : G.Walk x y, q.IsPath ∧ root∈q.support ∧
+      ∀ {i j}, ∀ r : G.Walk i j, r.IsPath → root∈r.support → r.length ≤ q.length := by
+  classical
+  let Good (m : ℕ) := ∃ a b, ∃ q : G.Walk a b, q.IsPath ∧ root∈q.support ∧ q.length=m
+  have base : Good 0 := ⟨root,root,.nil,by simp,by simp,rfl⟩
+  obtain ⟨u,v,q,hq,kept,len⟩ := 𝓐 (𝓦 (𝒜 V)) base
+  refine ⟨u,v,q,hq,kept,?_⟩
+  intro a b r hr inside
+  rw [len]
+  have h := r.length_support
+  have bound := hr.support_nodup.length_le_card
+  exact 𝓘 (by omega) (show Good r.length from ⟨a,b,r,hr,inside,rfl⟩)
+end Graph189RootedSplice
+open SimpleGraph Finset
+namespace Graph189RootedSplice
+open Graph189ExteriorGap Graph189ExteriorDegreeCycle
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V] {G : SimpleGraph V} [DecidableRel G.Adj]
+private theorem forced_uniform {L R : Type*} [Fintype L] [DecidableEq L] [DecidableEq R]
+    (links : L → Finset R) (u : ℕ) (many : u < 𝒜 L) (high : ∀ a, u≤(links a).card)
+    (no : ∀ A : Finset L, ∀ f : A ↪ R, (∀ i, f i∈links i.val) → A.card ≤ u) :
+    ∃ T : Finset R, T.card=u ∧ ∀ a, links a=T := by
+  classical
+  let T := univ.biUnion links
+  have sub (a : L) : links a⊆T := fun _ h => mem_biUnion.mpr ⟨a,mem_univ _,h⟩
+  obtain ⟨x⟩ : Nonempty L := 𝕰.mp (by omega)
+  have lb := (high x).trans (card_le_card (sub x))
+  have upper : T.card ≤ u := by
+    by_contra! big
+    have hall (S : Finset L) : S.card ≤ (S.biUnion links).card + (𝒜 L-(u+1)) := by
+      by_cases emp : S=∅
+      · simp [emp]
+      by_cases all : S=univ
+      · simpa [all,T] using (show 𝒜 L ≤ T.card+(𝒜 L-(u+1)) by omega)
+      obtain ⟨a,ha⟩ := 𝔁.mpr emp
+      have d := (high a).trans (card_le_card (show links a⊆S.biUnion links from
+        fun _ h => mem_biUnion.mpr ⟨a,ha,h⟩))
+      have small : S.card < 𝒜 L := by
+        simpa using card_lt_card (𝕷.mpr ⟨subset_univ _,all⟩)
+      omega
+    obtain ⟨A,sz,f,h⟩ := hall_at_least links (u+1) many hall
+    have := no A f h
+    omega
+  exact ⟨T,by omega,fun a => eq_of_subset_of_card_le (sub a) (upper.trans (high a))⟩
+theorem common_marks_of_large_exterior (connected : G.Connected) (z : V)
+    (least : G.degree z=G.minDegree) (three : 3 ≤ G.degree z) (k5 : 5 ≤ G.secondSmallestDegree)
+    (notTrace : ¬ ∃ a b, ∃ q : G.Walk a b, q.IsHamiltonian)
+    (cap : ∀ a, G.distEven a ≤ G.secondSmallestDegree+1)
+    {a b : {w : V | w≠z}} (r : (G.induce {w : V | w≠z}).Walk a b) (hr : r.IsHamiltonian)
+    {x y : V} (q : G.Walk x y) (hq : q.IsPath) (on : z∈q.support)
+    (longest : ∀ {c d}, ∀ p : G.Walk c d, p.IsPath → z∈p.support → p.length ≤ q.length) :
+    let U := univ \ q.support.toFinset
+    let u := G.secondSmallestDegree+1-U.card
+    u < U.card → ∃ T : Finset ℕ, T.card=u ∧ ∀ w : U, contactPositions q w.val=T := by
+  classical
+  intro U u large
+  obtain ⟨half,small,HC⟩ := near_spanning_rooted_exterior connected z least three k5 notTrace cap r hr q hq on longest
+  change U.card ≤ G.secondSmallestDegree+1-G.degree z at small
+  change ∀ i j : U, i≠j → ∃ p : (G.induce (U : Set V)).Walk i j, p.IsHamiltonian at HC
+  let m := U.card
+  let k := G.secondSmallestDegree
+  let d := G.degree z
+  have num : m+u=k+1 := by change m+(k+1-m)=k+1; change m ≤ k+1-d at small; omega
+  have equal : m+q.support.length=𝒜 V := by
+    have h := card_sdiff_add_card_inter (univ : Finset V) q.support.toFinset
+    rwa [univ_inter,𝒣 hq.support_nodup,card_univ] at h
+  have skip := rooted_omission z least notTrace (by omega) cap q hq on
+  change q.support.length+k/2+1 ≤ 𝒜 V at skip
+  change 2*d ≤ k at half
+  change m ≤ k+1-d at small
+  change 3 ≤ d at three
+  have du : d ≤ u := by omega
+  have dm : d < m := by omega
+  have bound := Graph189LayerCutoff.order_of_small_degree G connected z k cap (by omega)
+  change 𝒜 V≤1+d+k+d*(k+1-d) at bound
+  have upp : 𝒜 V ≤ m+u+d+m*u := by
+    have prod : d*(k+1-d) ≤ m*u := by
+      obtain ⟨a,ha⟩ := 𝓁 dm.le
+      obtain ⟨b,hb⟩ := 𝓁 du
+      have eq : k+1-d=d+a+b := by omega
+      rw [ha,hb,eq]
+      nlinarith [𝓦 (a*b)]
+    omega
+  have high (w : U) : u≤(contactPositions q w.val).card := exterior_contact_minimum q hq on least w
+  apply forced_uniform (fun w : U => contactPositions q w.val) u (by simpa using large) high
+  intro A f good
+  have many : 1 < U.card := by change 1 < m; omega
+  have packed := rooted_matching_order q hq on longest U (fun w hw h => (mem_sdiff.mp hw).2
+    (𝒝.mpr h)) many HC A f good
+  change m+A.card*(m+1) ≤ 𝒜 V at packed
+  by_contra! big
+  have psize := 𝔂 (m+1) (show u+1 ≤ A.card by omega)
+  nlinarith only [packed,equal,upp,dm,psize]
+end Graph189RootedSplice
+namespace Graph189RootedSplice
+open SimpleGraph
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+structure TightGap (p : G.Walk x y) (z : V) (m : ℕ) where
+  left : List V
+  block : List V
+  right : List V
+  split : p.support = left ++ block ++ right
+  size : block.length = m
+  before : ∀ t∈left.getLast?, G.Adj t z
+  after : ∀ t∈right.head?, G.Adj z t
+  unmarked : ∀ t∈block, ¬G.Adj z t
+  boundary : ∃ b, b∈left++right ∧ G.Adj z b ∧ ∃ t∈block, G.Adj b t
+end Graph189RootedSplice
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap
+variable {V : Type*} {G : SimpleGraph V} {x y : V}
+def pathSegment (p : G.Walk x y) (lo hi : ℕ) : List V := (p.support.drop lo).take (hi-lo)
+private theorem segment_split (p : G.Walk x y) (lo hi : ℕ) (ordered : lo ≤ hi) :
+    p.support = p.support.take lo ++ pathSegment p lo hi ++ p.support.drop hi := by
+  rw [pathSegment,←𝓫,𝓻 ordered,𝒵]
+theorem segment_size (p : G.Walk x y) {lo hi : ℕ} (endBound : hi ≤ p.support.length) :
+    (pathSegment p lo hi).length=hi-lo := by
+  simp only [pathSegment,𝖝,𝓛]
+  exact Nat.min_eq_left (𝕌 endBound lo)
+theorem segment_member (p : G.Walk x y) {lo hi : ℕ} (endBound : hi ≤ p.support.length) (w : V) :
+    w∈pathSegment p lo hi ↔ ∃ j, lo ≤ j ∧ j < hi ∧ p.getVert j=w := by
+  constructor
+  · intro member
+    obtain ⟨r,hr,eq⟩ := 𝓏.mp member
+    have range : r < (p.support.drop lo).length := by omega
+    have bound : lo+r < p.support.length := by simp only [𝓛] at range; omega
+    rw [𝕙] at eq
+    exact ⟨lo+r,by omega,by omega,(get_at p bound).symm.trans eq⟩
+  · rintro ⟨j,l,r,rfl⟩
+    apply 𝓏.mpr
+    refine ⟨j-lo,?_,?_⟩
+    · simp only [𝓛]
+      omega
+    · rw [𝕙]
+      simpa [𝓻 l] using get_at p (r.trans_le endBound)
+theorem disjoint_segments (p : G.Walk x y) (hp : p.IsPath) {l₁ h₁ l₂ h₂ : ℕ}
+    (end₁ : h₁ ≤ p.support.length) (end₂ : h₂ ≤ p.support.length) (separate : h₁ ≤ l₂) :
+    𝒩 (pathSegment p l₁ h₁) (pathSegment p l₂ h₂) := by
+  apply 𝒠.mpr
+  intro w a b
+  obtain ⟨i,li,hi,fi⟩ := (segment_member p end₁ w).mp a
+  obtain ⟨j,lj,hj,fj⟩ := (segment_member p end₂ w).mp b
+  have eq := hp.getVert_injOn (show i∈{i | i ≤ p.length} by
+    change i ≤ p.length; have := p.length_support; omega) (show j∈{i | i ≤ p.length} by
+    change j ≤ p.length; have := p.length_support; omega) (fi.trans fj.symm)
+  omega
+theorem coordinate_neighbors (p : G.Walk x y) (z : V) (lo hi : ℕ)
+    (ordered : lo ≤ hi) (bound : hi ≤ p.support.length)
+    (before : 0 < lo → G.Adj (p.getVert (lo-1)) z)
+    (after : hi < p.support.length → G.Adj z (p.getVert hi)) :
+    (∀ w∈(p.support.take lo).getLast?, G.Adj w z) ∧ (∀ w∈(p.support.drop hi).head?, G.Adj z w) := by
+  let A := p.support.take lo
+  let B := p.support.drop hi
+  have lc (h : 0 < lo) : A.getLast?=some (p.getVert (lo-1)) := by
+    let i := lo-1
+    have eq : lo=i+1 := by dsimp [i]; omega
+    have range := bound
+    have valid : i < p.support.length := by omega
+    change (p.support.take lo).getLast?=some (p.getVert i)
+    rw [eq,𝒦 valid,𝒱,get_at p valid]
+  have rc (h : hi < p.support.length) : B.head? = some (p.getVert hi) := by
+    simp [B,𝒺,𝔔 h,get_at]
+  have left (w : V) (hw : w∈A.getLast?) : G.Adj w z := by
+    by_cases h : 0 < lo
+    · rw [lc h] at hw
+      have eq : p.getVert (lo-1)=w := by simpa using hw
+      exact eq ▸ before h
+    · have small : lo=0 := by omega
+      simp [A,small] at hw
+  have right (w : V) (hw : w∈B.head?) : G.Adj z w := by
+    by_cases h : hi < p.support.length
+    · rw [rc h] at hw
+      have eq : p.getVert hi=w := by simpa using hw
+      exact eq ▸ after h
+    · have last : hi=p.support.length := by omega
+      simp [B,last] at hw
+  exact ⟨left,right⟩
+theorem gap_from_coordinates (p : G.Walk x y) (z : V) {lo hi : ℕ}
+    (pos : lo < hi) (bound : hi ≤ p.support.length)
+    (before : 0 < lo → G.Adj (p.getVert (lo-1)) z)
+    (after : hi < p.support.length → G.Adj z (p.getVert hi))
+    (nontrivial : 0 < lo ∨ hi < p.support.length)
+    (free : ∀ j, lo ≤ j → j < hi → ¬G.Adj z (p.getVert j)) :
+    ∃ g : TightGap p z (hi-lo), g.block=pathSegment p lo hi := by
+  let A := p.support.take lo
+  let J := pathSegment p lo hi
+  let B := p.support.drop hi
+  obtain ⟨left,right⟩ := coordinate_neighbors p z lo hi pos.le bound before after
+  refine ⟨⟨A,J,B,segment_split p lo hi pos.le,segment_size p bound,left,right,?_,?_⟩,rfl⟩
+  · intro w hw
+    obtain ⟨j,jl,jr,rfl⟩ := (segment_member p bound w).mp hw
+    exact free j jl jr
+  · rcases nontrivial with head|tail
+    · have i : lo-1 < p.support.length := by omega
+      have mark : p.getVert (lo-1)∈A := by
+        rw [←get_at p i]
+        exact inTake p.support (lo-1) lo i (by omega)
+      refine ⟨_,𝒹 _ mark,(before head).symm,p.getVert lo,
+        (segment_member p bound _).mpr ⟨lo,le_rfl,pos,rfl⟩,?_⟩
+      have adj := p.adj_getVert_succ (i:=lo-1) (by have := p.length_support; omega)
+      rwa [show lo-1+1=lo by omega] at adj
+    · have mark : p.getVert hi∈B := by
+        apply 𝔌.mpr
+        exact ⟨0,by omega,by simpa using get_at p tail⟩
+      refine ⟨_,𝒽 _ mark,after tail,p.getVert (hi-1),
+        (segment_member p bound _).mpr ⟨hi-1,by omega,by omega,rfl⟩,?_⟩
+      have adj := p.adj_getVert_succ (i:=hi-1) (by have := p.length_support; omega)
+      rw [show hi-1+1=hi by omega] at adj
+      exact adj.symm
+where
+  inTake (L : List V) (i j : ℕ) (hi : i < L.length) (small : i < j) : L[i]∈L.take j :=
+    𝓏.mpr ⟨i,by omega,rfl⟩
+theorem coordinate_gap_lower [Fintype V] (p : G.Walk x y) (hp : p.IsPath) (z : V)
+    (off : z∉p.support) (near : p.support.length+1=𝒜 V) (m lo hi : ℕ)
+    (ordered : lo ≤ hi) (bound : hi ≤ p.support.length)
+    (left : ∀ t∈(p.support.take lo).getLast?, G.Adj t z)
+    (right : ∀ t∈(p.support.drop hi).head?, G.Adj z t)
+    (max : ∀ {u v}, ∀ q : G.Walk u v, q.IsPath → z∈q.support → q.support.length+m ≤ 𝒜 V) :
+    m ≤ hi-lo := by
+  obtain ⟨u,v,r,hr,rs⟩ := splice_path p hp _ _ _ (segment_split p lo hi ordered)
+    (Walk.nil : G.Walk z z) (by simp) (by simpa [𝒠] using off) left right
+  have h := max r hr (by simp [rs])
+  have old := near
+  rw [segment_split p lo hi ordered] at old
+  rw [rs] at h
+  simp only [𝒶,Walk.support_nil,𝓈] at old h
+  rw [segment_size p bound] at old
+  omega
+end Graph189RootedSplice
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap
+variable {V : Type*} [Fintype V] {G : SimpleGraph V} {x y : V}
+theorem two_tight_contact_gaps (p : G.Walk x y) (hp : p.IsPath) (z : V) (off : z∉p.support)
+    (near : p.support.length+1=𝒜 V) (m : ℕ) (positive : 1 ≤ m)
+    (marksPositive : 1≤(contactPositions p z).card)
+    (upper : 𝒜 V ≤ ((contactPositions p z).card+1)*m+2*(contactPositions p z).card)
+    (max : ∀ {u v}, ∀ q : G.Walk u v, q.IsPath → z∈q.support → q.support.length+m ≤ 𝒜 V) :
+    ∃ A B : TightGap p z m, 𝒩 A.block B.block := by
+  classical
+  let A := contactPositions p z
+  let d := A.card
+  let L := p.support.length
+  let mark : Fin d ↪o ℕ := A.orderEmbOfFin rfl
+  have real (i : Fin d) : mark i < L ∧ G.Adj (p.getVert (mark i)) z :=
+    (mem_contactPositions p z _).mp (A.orderEmbOfFin_mem rfl i)
+  let f : ℕ → ℕ
+    | 0 => 0
+    | j+1 => if h : j < d then mark ⟨j,h⟩+1 else L+1
+  let hi (i : Fin (d+1)) := if h : i.val < d then mark ⟨i.val,h⟩ else L
+  have successor (i : Fin (d+1)) : f (i.val+1)=hi i+1 := by
+    by_cases h : i.val < d <;> simp [f,hi,h]
+  have endBound (i : Fin (d+1)) : hi i ≤ L := by
+    dsimp [hi]
+    split <;> rename_i h
+    · exact (real ⟨i.val,h⟩).1.le
+    · rfl
+  have loBound (i : Fin (d+1)) : f i.val ≤ hi i := by
+    rcases i with ⟨i,ir⟩
+    cases i with
+    | zero => simp [f]
+    | succ j =>
+      have jd : j < d := by omega
+      change f (j+1) ≤ if t : j+1 < d then mark ⟨j+1,t⟩ else L
+      simp only [f,dif_pos jd]
+      split <;> rename_i h
+      · exact mark.strictMono (show (⟨j,jd⟩ : Fin d) < ⟨j+1,h⟩ by exact 𝕝 j)
+      · exact (real ⟨j,jd⟩).1
+  have before (i : Fin (d+1)) (positive : 0 < f i.val) : G.Adj (p.getVert (f i.val-1)) z := by
+    rcases i with ⟨i,ir⟩
+    cases i with
+    | zero => simp [f] at positive
+    | succ j =>
+      have jd : j < d := by omega
+      simpa [f,jd] using (real ⟨j,jd⟩).2
+  have after (i : Fin (d+1)) (below : hi i < L) : G.Adj z (p.getVert (hi i)) := by
+    by_cases h : i.val < d
+    · simpa [hi,h] using (real ⟨i.val,h⟩).2.symm
+    · simp [hi,h] at below
+  have oneBound (i : Fin (d+1)) : 0 < f i.val ∨ hi i < L := by
+    rcases i with ⟨i,ir⟩
+    cases i with
+    | zero =>
+      have h : 0 < d := marksPositive
+      exact Or.inr (by simpa [hi,h] using (real ⟨0,h⟩).1)
+    | succ j =>
+      have jd : j < d := by omega
+      exact Or.inl (by simp [f,jd])
+  have silent (i : Fin (d+1)) (t : ℕ) (lt : f i.val ≤ t) (tr : t < hi i) : ¬G.Adj z (p.getVert t) := by
+    intro edge
+    have trange : t < p.support.length := tr.trans_le (endBound i)
+    have tin : t∈A := (mem_contactPositions p z t).mpr ⟨trange,edge.symm⟩
+    let iso := A.orderIsoOfFin (show A.card=d from rfl)
+    let pos : Fin d := iso.symm ⟨t,tin⟩
+    have value : mark pos=t := congrArg Subtype.val (iso.apply_symm_apply ⟨t,tin⟩)
+    by_cases less : pos.val < i.val
+    · rcases i with ⟨iv,ir⟩
+      cases iv with
+      | zero => exact (𝔰 _ less).elim
+      | succ j =>
+        have jd : j < d := by omega
+        have le : pos≤(⟨j,jd⟩ : Fin d) := by change pos.val ≤ j; exact 𝓢 less
+        have bound := mark.monotone le
+        change f (j+1) ≤ t at lt
+        rw [show f (j+1)=mark ⟨j,jd⟩+1 by simp [f,jd]] at lt
+        omega
+    · have iRange : i.val < d := by have := pos.isLt; omega
+      have le : (⟨i.val,iRange⟩ : Fin d) ≤ pos := by change i.val ≤ pos.val; omega
+      have mono := mark.monotone le
+      rw [show hi i=mark ⟨i.val,iRange⟩ by simp [hi,iRange]] at tr
+      omega
+  have lower (i : Fin (d+1)) : m ≤ hi i-f i.val := by
+    obtain ⟨left,right⟩ := coordinate_neighbors p z (f i.val) (hi i) (loBound i) (endBound i) (before i) (after i)
+    exact coordinate_gap_lower p hp z off near m _ _ (loBound i) (endBound i) left right max
+  have lengths (i : Fin (d+1)) : m≤ f (i.val+1)-f i.val-1 := by
+    have bound := lower i
+    have lo := loBound i
+    rw [successor]
+    omega
+  have ending : f (d+1)≤(d+1)*m+2*d := by
+    have last : f (d+1) = L+1 := by simp only [f,lt_self_iff_false,dif_neg,not_false_eq_true]
+    rw [last]
+    change p.support.length+1 ≤ (d+1)*m+2*d
+    rw [near]
+    exact upper
+  obtain ⟨i,j,lt,gi,gj⟩ := two_tight_gaps f positive lengths ending
+  have witness (i : Fin (d+1)) (tight : f (i.val+1)-f i.val-1=m) :
+      ∃ g : TightGap p z m, g.block=pathSegment p (f i.val) (hi i) := by
+    rw [successor] at tight
+    have order := loBound i
+    have eq : hi i-f i.val=m := by omega
+    obtain ⟨g,hg⟩ := gap_from_coordinates p z (by omega : f i.val < hi i) (endBound i)
+      (before i) (after i) (oneBound i) (silent i)
+    exact eq ▸ ⟨g,hg⟩
+  obtain ⟨g,hg⟩ := witness i gi
+  obtain ⟨h,hh⟩ := witness j gj
+  refine ⟨g,h,?_⟩
+  rw [hg,hh]
+  apply disjoint_segments p hp (endBound i) (endBound j)
+  have ij : i.val < j.val := lt
+  rcases j with ⟨j,jr⟩
+  cases j with
+  | zero => exact (𝔰 _ ij).elim
+  | succ b =>
+    have br : b < d := by omega
+    have ir : i.val < d := by omega
+    have le := mark.monotone (show (⟨i.val,ir⟩ : Fin d)≤⟨b,br⟩ from 𝓢 ij)
+    change hi i ≤ f (b+1)
+    simp [hi,f,ir,br]
+    omega
+end Graph189RootedSplice
+namespace Graph189RootedSplice
+open SimpleGraph Finset Graph189ExteriorGap
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {x y : V}
+omit [DecidableEq V] in
+private theorem tight_gap_two (p : G.Walk x y) (hp : p.IsPath) (z : V) (outside : z∉p.support)
+    (near : p.support.length+1=𝒜 V) (m : ℕ) (gap : TightGap p z m)
+    (uniform : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m=𝒜 V →
+      ∀ a, a∉r.support → ∀ b, b∉r.support → ∀ t∈r.support, G.Adj t a → G.Adj t b) :
+    ∀ w∈gap.block, G.dist z w=2 := by
+  obtain ⟨u,v,r,hr,supp⟩ := splice_path p hp gap.left gap.block gap.right gap.split
+    (Walk.nil : G.Walk z z) (by simp) (by simpa [𝒠] using outside) gap.before gap.after
+  have kept : z∈r.support := by simp [supp]
+  have size : r.support.length+m=𝒜 V := by
+    rw [supp]
+    rw [gap.split] at near
+    have sz := gap.size
+    simp only [Walk.support_nil,𝓈,𝒶] at near ⊢
+    omega
+  have old := hp.support_nodup
+  rw [gap.split] at old outside
+  have out (i : V) (hi : i∈gap.block) : i∉r.support := by
+    rw [supp]
+    simp only [𝒭,Walk.support_nil,𝔡]
+    rintro ((h|rfl)|h)
+    · exact 𝒠.mp old.of_append_left.disjoint h hi
+    · exact outside (𝒹 _ (𝒽 _ hi))
+    · exact 𝒠.mp old.disjoint (𝒽 _ hi) h
+  obtain ⟨b,hb,zb,t,ht,bt⟩ := gap.boundary
+  have inside : b∈r.support := by
+    rw [supp]
+    simp only [𝒭] at hb ⊢
+    tauto
+  intro w hw
+  have different : z≠w := by
+    rintro rfl
+    exact outside (𝒹 _ (𝒽 _ hw))
+  have edge := uniform r hr kept size t (out t ht) w (out w hw) b inside bt
+  exact two_step_metric different (gap.unmarked w hw) zb edge.symm
+theorem two_tight_gaps_force_cap (p : G.Walk x y) (hp : p.IsPath) (z : V) (outside : z∉p.support)
+    (near : p.support.length+1=𝒜 V) {m k : ℕ} (g h : TightGap p z m)
+    (disjoint : 𝒩 g.block h.block) (cap : G.distEven z ≤ k+1)
+    (uniform : ∀ {u v}, ∀ r : G.Walk u v, r.IsPath → z∈r.support → r.support.length+m=𝒜 V →
+      ∀ a, a∉r.support → ∀ b, b∉r.support → ∀ t∈r.support, G.Adj t a → G.Adj t b) : 2*m ≤ k := by
+  classical
+  let S := g.block.toFinset ∪ h.block.toFinset
+  have dis : Disjoint g.block.toFinset h.block.toFinset := 𝒞.mpr
+    (fun i hi hj => 𝒠.mp disjoint (𝒝.mp hi) (𝒝.mp hj))
+  have nd (a : TightGap p z m) : a.block.Nodup := by
+    have n := hp.support_nodup
+    rw [a.split] at n
+    exact n.of_append_left.of_append_right
+  have size : S.card=2*m := by
+    simp only [S,card_union_of_disjoint dis,𝒣 (nd g), 𝒣 (nd h),g.size,h.size]
+    omega
+  have two (w : V) (hw : w∈S) : G.dist z w=2 := by
+    rcases mem_union.mp hw with a|b
+    · exact tight_gap_two p hp z outside near m g uniform w (𝒝.mp a)
+    · exact tight_gap_two p hp z outside near m h uniform w (𝒝.mp b)
+  have absent : z∉S := by intro h; have := two z h; simp at this
+  have cover : insert z S ⊆ univ.filter (fun w => Even (G.dist z w)) := by
+    intro w hw
+    rcases mem_insert.mp hw with rfl|h
+    · simp
+    · exact mem_filter.mpr ⟨mem_univ _,by rw [two w h]; decide⟩
+  have count := card_le_card cover
+  rw [card_insert_of_notMem absent,size] at count
+  change 2*m+1 ≤ G.distEven z at count
+  omega
+end Graph189RootedSplice
+end
+
+section
+open Finset SimpleGraph Graph189ExteriorGap
+namespace Graph189RootedSplice
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+omit [Nontrivial V] [DecidableRel G.Adj] in
+private theorem omitted_and_path_order {x y : V} (p : G.Walk x y) (path : p.IsPath) :
+    (univ \ p.support.toFinset).card+p.support.length=𝒜 V := by
+  have h := card_sdiff_add_card_inter (univ : Finset V) p.support.toFinset
+  rwa [univ_inter,𝒣 path.support_nodup,card_univ] at h
+theorem strict_matching_allowance (connected : G.Connected) (z : V)
+    (least : G.degree z=G.minDegree) (three : 3 ≤ G.degree z) (k5 : 5 ≤ G.secondSmallestDegree)
+    (nontrace : ¬ ∃ a b, ∃ q : G.Walk a b, q.IsHamiltonian)
+    (cap : ∀ w, G.distEven w ≤ G.secondSmallestDegree+1)
+    {a b : {w : V | w≠z}} (r : (G.induce {w : V | w≠z}).Walk a b) (hr : r.IsHamiltonian)
+    {x y : V} (q : G.Walk x y) (hq : q.IsPath) (on : z∈q.support)
+    (longest : ∀ {c d}, ∀ p : G.Walk c d, p.IsPath → z∈p.support → p.length ≤ q.length) :
+    G.degree z < G.secondSmallestDegree+1-(univ \ q.support.toFinset).card := by
+  classical
+  let k := G.secondSmallestDegree
+  let d := G.degree z
+  let n := 𝒜 V
+  let m := (univ \ q.support.toFinset).card
+  obtain ⟨half,budget,_⟩ := near_spanning_rooted_exterior connected z least three k5 nontrace cap r hr q hq on longest
+  change 2*d ≤ k at half
+  change m ≤ k+1-d at budget
+  change d < k+1-m
+  by_contra! upperBudget
+  have sameSize : m=k+1-d := by omega
+  have positive : 1 ≤ m := by omega
+  have exactSize : m+q.support.length=n := omitted_and_path_order q hq
+  have allMax {u v} (t : G.Walk u v) (ht : t.IsPath) (hz : z∈t.support) :
+      t.support.length+m ≤ n := by
+    have bound := longest t ht hz
+    have tl := t.length_support
+    have ql := q.length_support
+    omega
+  have upper := Graph189LayerCutoff.order_of_small_degree G connected z k cap (by omega)
+  change n≤1+d+k+d*(k+1-d) at upper
+  rw [←sameSize] at upper
+  have nBound : n≤(d+1)*m+2*d := by
+    have eq : m+d=k+1 := by omega
+    nlinarith only [upper,eq]
+  let p := r.map (Embedding.induce (G:=G) {w : V | w≠z}).toHom
+  have path : p.IsPath := hr.isPath.map Subtype.val_injective
+  have supp : p.support=𝕃 Subtype.val r.support := Walk.support_map _ r
+  have absent : z∉p.support := by
+    rw [supp]
+    intro hz
+    obtain ⟨v,_,eq⟩ := 𝒼.mp hz
+    exact v.property eq
+  have inside (w : V) (ne : w≠z) : w∈p.support := by
+    rw [supp]
+    exact 𝒼.mpr ⟨⟨w,ne⟩,hr.mem_support _,rfl⟩
+  have cover : insert z p.support.toFinset=univ := by
+    ext w
+    simp only [mem_insert,𝒝,mem_univ,iff_true]
+    exact (em (w=z)).imp_right (inside w)
+  have near : p.support.length+1=n := by
+    have sz := congrArg 𝓽 cover
+    rwa [card_insert_of_notMem (fun h => absent (𝒝.mp h)),𝒣 path.support_nodup,card_univ] at sz
+  have marks : (contactPositions p z).card=d := by
+    have sub : G.neighborFinset z⊆p.support.toFinset := fun w hw =>
+      𝒝.mpr (inside w ((G.mem_neighborFinset _ _).mp hw).ne.symm)
+    rw [contact_card_neighbors p path z,inter_eq_left.mpr sub,G.card_neighborFinset_eq_degree]
+  obtain ⟨g,h,disjoint⟩ := two_tight_contact_gaps p path z absent near m positive (by omega)
+    (by rw [marks]; exact nBound) allMax
+  have even := two_tight_gaps_force_cap p path z absent near g h disjoint (cap z) (by
+    intro i j t ht member total
+    have len : t.length=q.length := by
+      have tl := t.length_support
+      have ql := q.length_support
+      change t.support.length+m=n at total
+      omega
+    have maximal {u v} (w : G.Walk u v) (hw : w.IsPath) (hz : z∈w.support) : w.length ≤ t.length := by
+      rw [len]
+      exact longest w hw hz
+    have cardEq : (univ \ t.support.toFinset).card=m := by
+      have h := omitted_and_path_order t ht
+      omega
+    have uniform := common_marks_of_large_exterior connected z least three k5 nontrace cap r hr t ht member maximal
+    obtain ⟨T,_,same⟩ := uniform (by
+      change k+1-(univ \ t.support.toFinset).card < (univ \ t.support.toFinset).card
+      rw [cardEq]
+      omega)
+    intro a aOut b bOut w hw edge
+    obtain ⟨j,valid,eq⟩ := 𝓂.mp hw
+    have hit : t.getVert j=w := (get_at t valid).symm.trans eq
+    have wa : a∈univ \ t.support.toFinset := mem_sdiff.mpr ⟨mem_univ _,fun h => aOut (𝒝.mp h)⟩
+    have wb : b∈univ \ t.support.toFinset := mem_sdiff.mpr ⟨mem_univ _,fun h => bOut (𝒝.mp h)⟩
+    have ai : j∈contactPositions t a := (mem_contactPositions t a j).mpr ⟨valid,hit ▸ edge⟩
+    have ae : contactPositions t a=T := same ⟨a,wa⟩
+    have be : contactPositions t b=T := same ⟨b,wb⟩
+    rw [ae,←be] at ai
+    have bi := ((mem_contactPositions t b j).mp ai).2
+    rwa [hit] at bi)
+  omega
+end Graph189RootedSplice
+open SimpleGraph Finset
+end
+
+section
+open Finset SimpleGraph Graph189ExteriorGap
+namespace Graph189RootedSplice
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+theorem order_room_for_two_exchanges {n k d m u : ℕ} (sum : m+u=k+1)
+    (below : d+1 ≤ u) (balanced : u ≤ m)
+    (upper : n≤1+d+k+d*(k+1-d)) :
+    n+2≤(u+1)*(m+1)+u := by
+  obtain ⟨a,ea⟩ := 𝓁 below
+  obtain ⟨b,eb⟩ := 𝓁 (below.trans balanced)
+  have ek : k=2*d+1+a+b := by omega
+  have et : k+1-d=d+2+a+b := by omega
+  rw [et,ek] at upper
+  rw [ea,eb]
+  nlinarith [𝓦 (a*b)]
+def UniformGapExclusion (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
+  ∀ (z : V) (m u k : ℕ), 2 ≤ u → u ≤ m → m+u=k+1 →
+    (∀ v, G.distEven v ≤ k+1) →
+    𝒜 V+2≤(u+1)*(m+1)+u →
+    (∃ a b, ∃ p : G.Walk a b, p.IsPath ∧ z∈p.support ∧
+      (univ \ p.support.toFinset).card=m ∧
+      ∀ {x y}, ∀ q : G.Walk x y, q.IsPath → z∈q.support → q.length ≤ p.length) →
+    (∀ {a b}, ∀ q : G.Walk a b, q.IsPath → z∈q.support →
+      (∀ {x y}, ∀ t : G.Walk x y, t.IsPath → z∈t.support → t.length ≤ q.length) →
+      (univ \ q.support.toFinset).card=m →
+      let E := univ \ q.support.toFinset
+      (∀ x y : E, x≠y → ∃ r : (G.induce (E : Set V)).Walk x y, r.IsHamiltonian) ∧
+      ∀ x : E, u≤(contactPositions q x.val).card) → False
+theorem traceable_of_minimum_deletion_via_uniform_exchange (exchange : UniformGapExclusion G)
+    (hc : G.Connected) (z : V) (least : G.degree z=G.minDegree)
+    (three : 3 ≤ G.degree z) (k5 : 5 ≤ G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    {a b : {w : V | w≠z}} (r : (G.induce {w : V | w≠z}).Walk a b) (hr : r.IsHamiltonian) :
+    ∃ x y, ∃ p : G.Walk x y, p.IsHamiltonian := by
+  classical
+  by_contra fail
+  obtain ⟨x,y,p,hp,on,longest⟩ := exists_longest_containing G z
+  let k := G.secondSmallestDegree
+  let d := G.degree z
+  let m := (univ \ p.support.toFinset).card
+  let u := k+1-m
+  obtain ⟨half,small,_⟩ := near_spanning_rooted_exterior hc z least three k5 fail cap r hr p hp on longest
+  obtain ⟨_,balanced,_⟩ := rooted_matching_cone_order hc z least three k5 fail cap r hr p hp on longest
+  have strict := strict_matching_allowance hc z least three k5 fail cap r hr p hp on longest
+  change 2*d ≤ k at half
+  change m ≤ k+1-d at small
+  change u ≤ m at balanced
+  change d < u at strict
+  have sum : m+u=k+1 := by dsimp [u]; omega
+  have upper := Graph189LayerCutoff.order_of_small_degree G hc z k cap (by omega)
+  change 𝒜 V≤1+d+k+d*(k+1-d) at upper
+  have room := order_room_for_two_exchanges sum strict balanced upper
+  refine exchange z m u k (by change 3 ≤ d at three; omega) balanced sum cap room
+    ⟨x,y,p,hp,on,rfl,longest⟩ ?_
+  intro a b q hq member maximal same
+  obtain ⟨_,_,routes⟩ := near_spanning_rooted_exterior hc z least three k5 fail cap r hr q hq member maximal
+  refine ⟨routes,?_⟩
+  intro v
+  have high := exterior_contact_minimum q hq member least v
+  change G.secondSmallestDegree+1-(univ \ q.support.toFinset).card ≤ _ at high
+  rw [same] at high
+  exact high
+end Graph189RootedSplice
+end
+
+section
+open Finset
+namespace Graph189ContactGroupCensus
+variable {E : Type*} [Fintype E] [DecidableEq E] {q : ℕ}
+noncomputable def beginnings (ports : Fin q → Finset E) : Finset (Fin q) := by
+  classical
+  exact univ.filter fun i => ∀ j : Fin q, j.val+1=i.val →
+    ∃ a∈ports j, ∃ b∈ports i, a≠b
+omit [Fintype E] in
+private theorem shared_begins (ports : Fin q → Finset E) (present : ∀ i, (ports i).Nonempty)
+    {i : Fin q} (shared : 2≤(ports i).card) : i∈beginnings ports := by
+  classical
+  apply mem_filter.mpr
+  refine ⟨mem_univ _,?_⟩
+  intro j _
+  obtain ⟨a,ha⟩ := present j
+  obtain ⟨b,hb,ne⟩ := exists_mem_ne (by omega : 1<(ports i).card) a
+  exact ⟨a,ha,b,hb,ne.symm⟩
+omit [Fintype E] in
+private theorem first_private_begins (ports : Fin q → Finset E) (present : ∀ i, (ports i).Nonempty)
+    {x : E} (exists_private : ∃ i, ports i={x}) :
+    ∃ i∈beginnings ports, ports i={x} := by
+  classical
+  let A := univ.filter fun i => ports i={x}
+  have nonempty : A.Nonempty := by
+    obtain ⟨i,hi⟩ := exists_private
+    exact ⟨i,mem_filter.mpr ⟨mem_univ _,hi⟩⟩
+  let i := A.min' nonempty
+  have only : ports i={x} := (mem_filter.mp (A.min'_mem nonempty)).2
+  refine ⟨i,mem_filter.mpr ⟨mem_univ _,?_⟩,only⟩
+  intro j step
+  have before : j < i := by change j.val < i.val; omega
+  have earlier : ports j≠{x} := fun hj => (not_lt_of_ge
+    (A.min'_le j (mem_filter.mpr ⟨mem_univ _,hj⟩))) before
+  obtain ⟨a,ha,ne⟩ : ∃ a∈ports j, a≠x := by
+    by_contra! all
+    obtain ⟨w,hw⟩ := present j
+    apply earlier
+    ext y
+    simp only [mem_singleton]
+    exact ⟨all y,fun hy => by simpa [hy,all w hw] using hw⟩
+  exact ⟨a,ha,x,by simp [only],ne⟩
+theorem rows_uniform (ports : Fin q → Finset E) (present : ∀ i, (ports i).Nonempty)
+    (u : ℕ) (two : 2 ≤ u) (balanced : u ≤ 𝒜 E)
+    (rows : ∀ x : E, u≤(univ.filter fun i => x∈ports i).card)
+    (room : q+(beginnings ports).card*𝒜 E+𝒜 E+1+2 ≤
+      (u+1)*(𝒜 E+1)+u) : q=u ∧ ∀ i, ports i=univ := by
+  classical
+  let B := beginnings ports
+  have subsetAll : B.card ≤ q := by
+    have := card_le_card (subset_univ B)
+    simpa using this
+  have factor : (u+1)*(𝒜 E+1)=u*𝒜 E+u+𝒜 E+1 := by
+    simp only [𝓧,𝔐,𝔬,𝔏]
+    omega
+  rw [factor] at room
+  have bound : B.card ≤ u := by
+    by_contra! bigger
+    have prod : (u+1)*𝒜 E ≤ B.card*𝒜 E := 𝔂 _ bigger
+    rw [𝓧,one_mul] at prod
+    change q+B.card*𝒜 E+𝒜 E+1+2 ≤ _ at room
+    omega
+  have cost (enough : u ≤ B.card) : q+2≤2*u := by
+    have prod := 𝔂 (𝒜 E) enough
+    change q+B.card*𝒜 E+𝒜 E+1+2 ≤ _ at room
+    omega
+  by_cases allprivate : ∀ x : E, ∃ i, ports i={x}
+  · choose mark starts own using fun x => first_private_begins ports present (allprivate x)
+    have inj : 𝒯 mark := by
+      intro x y eq
+      have sets : ({x} : Finset E)={y} := (own x).symm.trans ((congrArg ports eq).trans (own y))
+      simpa using sets
+    let image := univ.image mark
+    have inside : image⊆B := by
+      intro i hi
+      obtain ⟨x,_,rfl⟩ := mem_image.mp hi
+      exact starts _
+    have count : image.card=𝒜 E := by
+      simp [image,card_image_of_injective _ inj]
+    have covers : B=image := (eq_of_subset_of_card_le inside (by omega)).symm
+    have singleton (i : Fin q) : ∃ x, ports i={x} := by
+      by_contra! none
+      have extra : 2≤(ports i).card := by
+        by_contra! small
+        have positive := card_pos.mpr (present i)
+        obtain ⟨w,hw⟩ := card_eq_one.mp (by omega : (ports i).card=1)
+        exact none w hw
+      have start : i∈B := shared_begins ports present extra
+      rw [covers] at start
+      obtain ⟨w,_,rfl⟩ := mem_image.mp start
+      exact none w (own w)
+    have available : 1<(univ : Finset E).card := by simpa using (show 1 < 𝒜 E by omega)
+    obtain ⟨x,hx⟩ := card_pos.mp (by omega : 0<(univ : Finset E).card)
+    obtain ⟨y,hy,ne⟩ := exists_mem_ne available x
+    let X := univ.filter fun i => x∈ports i
+    let Y := univ.filter fun i => y∈ports i
+    have disjoint : Disjoint X Y := 𝒞.mpr (by
+      intro i hi hj
+      obtain ⟨w,hw⟩ := singleton i
+      have hxi := (mem_filter.mp hi).2
+      have hyi := (mem_filter.mp hj).2
+      rw [hw,mem_singleton] at hxi hyi
+      exact ne (hyi.trans hxi.symm))
+    have total := card_le_card (subset_univ (X∪Y))
+    rw [card_union_of_disjoint disjoint,card_univ,𝓼] at total
+    have first : u ≤ X.card := rows x
+    have second : u ≤ Y.card := rows y
+    have budget := cost (by rw [covers,count]; exact balanced)
+    omega
+  · push Not at allprivate
+    obtain ⟨x,none⟩ := allprivate
+    let X := univ.filter fun i => x∈ports i
+    have shared (i : Fin q) (hi : i∈X) : 2≤(ports i).card := by
+      have hxi := (mem_filter.mp hi).2
+      have positive := card_pos.mpr (present i)
+      by_contra! small
+      obtain ⟨w,hw⟩ := card_eq_one.mp (by omega : (ports i).card=1)
+      rw [hw,mem_singleton] at hxi
+      exact none i (by simpa [hxi] using hw)
+    have inc : X⊆B := fun _ hi => shared_begins ports present (shared _ hi)
+    have whole : X=B := eq_of_subset_of_card_le inc (bound.trans (rows x))
+    have allshared (i : Fin q) : 2≤(ports i).card := by
+      by_contra! small
+      have positive := card_pos.mpr (present i)
+      obtain ⟨w,hw⟩ := card_eq_one.mp (by omega : (ports i).card=1)
+      obtain ⟨j,hj,single⟩ := first_private_begins ports present ⟨i,hw⟩
+      have contradiction := shared j (whole.symm ▸ hj)
+      simp [single] at contradiction
+    have total : B=univ := eq_univ_iff_forall.mpr (fun i => shared_begins ports present (allshared i))
+    have qBound : q ≤ u := by simpa [total] using bound
+    have qLower : u ≤ q := (rows x).trans (by simpa using card_le_card (subset_univ X))
+    refine ⟨by omega,?_⟩
+    intro i
+    apply eq_univ_iff_forall.mpr
+    intro y
+    let Y := univ.filter fun j => y∈ports j
+    have all : Y=univ := eq_of_subset_of_card_le (subset_univ Y) (by simpa using qBound.trans (rows y))
+    exact (mem_filter.mp (show i∈Y from all.symm ▸ mem_univ i)).2
+end Graph189ContactGroupCensus
+end
+
+section
+open Finset
+namespace Graph189ContactGroupCensus
+theorem protected_gap_sum {I : Type*} [DecidableEq I] (Gaps : Finset I) (len : I→ℕ)
+    {g m : ℕ} (count : Gaps.card=g+1) (positive : 1 ≤ m)
+    (short_has_vertex : ∀ i∈Gaps, len i < m → 1 ≤ len i)
+    (short_unique : ∀ i∈Gaps, ∀ j∈Gaps, len i < m → len j < m → i=j) :
+    g*m+1≤∑ i∈Gaps, len i := by
+  classical
+  by_cases short : ∃ i∈Gaps, len i < m
+  · obtain ⟨i,inside,small⟩ := short
+    have upper := short_has_vertex i inside small
+    have rest := sum_le_sum (s:=Gaps.erase i) (f:=fun _ => m) (g:=len) (by
+      intro j hj
+      obtain ⟨ne,hj⟩ := mem_erase.mp hj
+      exact le_of_not_gt fun little => ne (short_unique j hj i inside little small))
+    rw [sum_const,𝔗,card_erase_of_mem inside,count,show g+1-1=g by omega] at rest
+    have add := sum_erase_add (s:=Gaps) len inside
+    omega
+  · have lower := sum_le_sum (s:=Gaps) (f:=fun _ => m) (g:=len) (by
+      intro i hi
+      exact le_of_not_gt fun little => short ⟨i,hi,little⟩)
+    rw [sum_const,𝔗,count,𝓧,one_mul] at lower
+    omega
+theorem two_full_gaps {I : Type*} [DecidableEq I] (Gaps : Finset I) (len : I→ℕ)
+    {u m : ℕ} (many : u ≤ Gaps.card) (bound : ∀ i∈Gaps, m ≤ len i)
+    (sumRoom : (∑ i∈Gaps, len i)+2 ≤ u*m+u) :
+    ∃ a∈Gaps, ∃ b∈Gaps, a≠b ∧ len a=m ∧ len b=m := by
+  classical
+  let T := Gaps.filter fun i => len i=m
+  let R := Gaps \ T
+  have split := sum_sdiff (f:=len) (filter_subset (fun i => len i=m) Gaps)
+  have cards := card_sdiff_add_card_eq_card (filter_subset (fun i => len i=m) Gaps)
+  change (∑ i∈R, len i)+(∑ i∈T, len i)=_ at split
+  change R.card+T.card=Gaps.card at cards
+  have left := sum_le_sum (s:=T) (f:=fun _ => m) (g:=len) (by
+    intro i hi
+    exact (mem_filter.mp hi).2.ge)
+  have right := sum_le_sum (s:=R) (f:=fun _ => m+1) (g:=len) (by
+    intro i hi
+    obtain ⟨inside,miss⟩ := mem_sdiff.mp hi
+    have ne : len i≠m := fun eq => miss (mem_filter.mpr ⟨inside,eq⟩)
+    exact lt_of_le_of_ne (bound i inside) ne.symm)
+  rw [sum_const,𝔗] at left right
+  have times := 𝔂 m many
+  have products := congrArg (fun a : ℕ => a*m) cards
+  change (R.card+T.card)*m=Gaps.card*m at products
+  rw [𝓧] at products
+  rw [𝔐,𝔬] at right
+  have card : 1 < T.card := by omega
+  obtain ⟨a,ha⟩ := card_pos.mp (by omega : 0 < T.card)
+  obtain ⟨b,hb,ne⟩ := exists_mem_ne card a
+  exact ⟨a,(mem_filter.mp ha).1,b,(mem_filter.mp hb).1,ne.symm,
+    (mem_filter.mp ha).2,(mem_filter.mp hb).2⟩
+end Graph189ContactGroupCensus
+end
+
+section
+open Finset
+namespace Graph189ContactGroupCensus
+theorem width_sum (f : ℕ→ℕ) (q : ℕ) (zero : f 0=0)
+    (strict : ∀ i j, i < j → j ≤ q+1 → f i < f j) :
+    (∑ i∈range (q+1), (f (i+1)-f i-1))+(q+1)=f (q+1) := by
+  have result (j : ℕ) (hj : j ≤ q+1) :
+      (∑ i∈range j, (f (i+1)-f i-1))+j=f j := by
+    induction j with
+    | zero => simp [zero]
+    | succ j ih =>
+      have last := ih (by omega)
+      have grow := strict j (j+1) (by omega) hj
+      rw [sum_range_succ]
+      omega
+  exact result _ le_rfl
+theorem path_group_census {E : Type*} [Fintype E] [DecidableEq E]
+    {q m L : ℕ} (ports : Fin q → Finset E) (f : ℕ→ℕ) (t : ℕ)
+    (zero : f 0=0) (ending : f (q+1)=L+1)
+    (strict : ∀ i j, i < j → j ≤ q+1 → f i < f j)
+    (positive : 1 ≤ m)
+    (detour : ∀ i∈insert q ((beginnings ports).image Fin.val),
+      t < f i ∨ f (i+1) ≤ t+1 → m ≤ f (i+1)-f i-1) :
+    q+(beginnings ports).card*m+1 ≤ L := by
+  classical
+  let A := (beginnings ports).image Fin.val
+  let I := insert q A
+  let h := fun i => f (i+1)-f i-1
+  have real (i : ℕ) (member : i∈A) : i < q := by
+    obtain ⟨j,_,rfl⟩ := mem_image.mp member
+    exact j.isLt
+  have miss : q∉A := fun member => (lt_irrefl _) (real _ member)
+  have number : I.card=(beginnings ports).card+1 := by
+    rw [show I=insert q A from rfl,card_insert_of_notMem miss,
+      show A.card=(beginnings ports).card from card_image_of_injective _ Fin.val_injective]
+  have limited {i : ℕ} (hi : i∈I) : i ≤ q := by
+    rcases mem_insert.mp hi with rfl|inA
+    · exact le_rfl
+    · exact (real _ inA).le
+  have contains (i : ℕ) (hi : i∈I) (small : h i < m) :
+      f i ≤ t ∧ t+1 < f (i+1) := by
+    have neg : ¬(t < f i ∨ f (i+1) ≤ t+1) := fun safe => (not_lt_of_ge (detour i hi safe)) small
+    omega
+  have distinct {i j : ℕ} (hi : i∈I) (hj : j∈I) (si : h i < m) (sj : h j < m) (lt : i < j) : False := by
+    have coverI := contains i hi si
+    have coverJ := contains j hj sj
+    have bound := limited hj
+    have order : f (i+1) ≤ f j := by
+      rcases eq_or_lt_of_le (by omega : i+1 ≤ j) with eq|less
+      · exact eq ▸ le_rfl
+      · exact (strict (i+1) j less (by omega)).le
+    omega
+  have cost := protected_gap_sum I h number positive
+    (fun i hi low => by have := contains i hi low; dsimp [h]; omega)
+    (fun i hi j hj si sj => by
+      rcases lt_trichotomy i j with lt|eq|lt
+      · exact (distinct hi hj si sj lt).elim
+      · exact eq
+      · exact (distinct hj hi sj si lt).elim)
+  have sub : I⊆range (q+1) := fun i hi => mem_range.mpr (by have := limited hi; omega)
+  have total := sum_le_sum_of_subset_of_nonneg (f:=h) sub (fun i _ _ => 𝓦 _)
+  have sum := width_sum f q zero strict
+  rw [ending] at sum
+  change (∑ i∈range (q+1),h i)+(q+1)=L+1 at sum
+  omega
+end Graph189ContactGroupCensus
+end
+
+section
+open Finset SimpleGraph Graph189ExteriorGap
+namespace Graph189ContactGroupCensus
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {G : SimpleGraph V} {x y : V}
+omit [Fintype V] in
+theorem uniform_of_protected_census (p : G.Walk x y) (hp : p.IsPath)
+    (t : Fin p.support.length)
+    (longest : ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → p.support[t.val]∈r.support → r.length ≤ p.length)
+    (E : Finset V) (outside : ∀ v∈E, v∉p.support)
+    (routes : ∀ a b : E, a≠b → ∃ h : (G.induce (E : Set V)).Walk a b, h.IsHamiltonian)
+    (u : ℕ) (two : 2 ≤ u) (balanced : u ≤ E.card)
+    (rows : ∀ v : E, u≤(contactPositions p v.val).card)
+    (room : p.support.length+E.card+2≤(u+1)*(E.card+1)+u) :
+    ∃ A : Finset ℕ, A.card=u ∧ ∀ v : E, contactPositions p v.val=A := by
+  classical
+  let A : Finset ℕ := univ.biUnion fun v : E => contactPositions p v.val
+  let q := A.card
+  let mark := A.orderEmbOfFin (show A.card=q from rfl)
+  have find (j : ℕ) (hj : j∈A) : ∃ i, mark i=j := by
+    let iso := A.orderIsoOfFin (show A.card=q from rfl)
+    exact ⟨iso.symm ⟨j,hj⟩,congrArg Subtype.val (iso.apply_symm_apply ⟨j,hj⟩)⟩
+  have real (i : Fin q) : mark i < p.support.length := by
+    obtain ⟨v,_,hit⟩ := mem_biUnion.mp (A.orderEmbOfFin_mem rfl i)
+    exact ((mem_contactPositions p v.val _).mp hit).1
+  let F (i : Fin q) : Fin p.support.length := ⟨mark i,real i⟩
+  let ports (i : Fin q) := (univ : Finset E).filter fun v => mark i∈contactPositions p v.val
+  have present (i) : (ports i).Nonempty := by
+    obtain ⟨v,_,hit⟩ := mem_biUnion.mp (A.orderEmbOfFin_mem rfl i)
+    exact ⟨v,mem_filter.mpr ⟨mem_univ _,hit⟩⟩
+  have touch {i} {a : E} (h : a∈ports i) : G.Adj p.support[(F i).val] a.val := by
+    have e := ((mem_contactPositions p a.val _).mp (mem_filter.mp h).2).2
+    change G.Adj (p.support[mark i]'(real i)) a.val
+    rwa [get_at p (real i)]
+  have rowImage (v : E) : (univ.filter fun i => v∈ports i).image mark = contactPositions p v.val := by
+    ext a
+    constructor
+    · intro h
+      obtain ⟨i,hi,rfl⟩ := mem_image.mp h
+      exact (mem_filter.mp (mem_filter.mp hi).2).2
+    · intro h
+      obtain ⟨i,val⟩ := find a (mem_biUnion.mpr ⟨v,mem_univ _,h⟩)
+      exact mem_image.mpr ⟨i,mem_filter.mpr ⟨mem_univ _,mem_filter.mpr ⟨mem_univ _,by simpa [val] using h⟩⟩,val⟩
+  have counts (v : E) : u≤(univ.filter fun i => v∈ports i).card := by
+    have size := congrArg 𝓽 (rowImage v)
+    rw [card_image_of_injective _ mark.injective] at size
+    rw [size]
+    exact rows v
+  have exterior : 1<(univ : Finset E).card := by simpa using (show 1 < E.card by omega)
+  obtain ⟨one,_⟩ := card_pos.mp (by omega : 0<(univ : Finset E).card)
+  have qpos : 0 < q := by
+    have := counts one
+    have upper := card_le_card (subset_univ (univ.filter fun i => one∈ports i))
+    simp only [card_univ,𝓼] at upper
+    omega
+  have other (a : E) : ∃ b : E, b≠a := by
+    obtain ⟨b,_,ne⟩ := exists_mem_ne exterior a
+    exact ⟨b,ne⟩
+  have route (a b : E) (ne : a≠b) : ExteriorRoute p a.val b.val E.card := by
+    obtain ⟨r,hr⟩ := routes a b ne
+    exact route_of_induced_hamilton p E outside hr
+  let f : ℕ→ℕ
+    | 0 => 0
+    | i+1 => if h : i < q then mark ⟨i,h⟩+1 else p.support.length+1
+  have ending : f (q+1)=p.support.length+1 := by simp [f]
+  have strict (i j : ℕ) (lt : i < j) (le : j ≤ q+1) : f i < f j := by
+    cases j with
+    | zero => omega
+    | succ j =>
+      cases i with
+      | zero =>
+        simp only [f]
+        split <;> omega
+      | succ i =>
+        have iq : i < q := by omega
+        simp only [f,dif_pos iq]
+        split <;> rename_i h
+        · have lower := mark.strictMono (show (⟨i,iq⟩ : Fin q)<⟨j,h⟩ by change i < j; omega)
+          omega
+        · have lower := real ⟨i,iq⟩
+          omega
+  have detour (i : ℕ) (eligible : i∈insert q ((beginnings ports).image Fin.val))
+      (keep : t.val < f i ∨ f (i+1) ≤ t.val+1) : E.card ≤ f (i+1)-f i-1 := by
+    rcases mem_insert.mp eligible with rfl|start
+    · let j : Fin q := ⟨q-1,by omega⟩
+      have pos : f q=mark j+1 := by
+        have next : q=q-1+1 := by omega
+        conv_lhs => rw [next]
+        simp [f,j,show q-1 < q by omega]
+      rw [pos,ending] at keep ⊢
+      obtain ⟨a,hit⟩ := present j
+      obtain ⟨b,ne⟩ := other a
+      obtain ⟨r,hr,dis,len⟩ := route a b ne.symm
+      have left : t ≤ F j := by change t.val ≤ mark j; have := t.isLt; omega
+      have bound := protected_suffix_of_detour p hp t longest (F j) left r hr dis (touch hit)
+      change mark j+1+r.support.length ≤ p.support.length at bound
+      omega
+    obtain ⟨k,inB,rfl⟩ := mem_image.mp start
+    have right : f (k.val+1)=mark k+1 := by simp [f,k.isLt]
+    rw [right] at keep ⊢
+    by_cases first : k.val=0
+    · have left : f k.val=0 := by simp [first,f]
+      rw [left] at keep ⊢
+      obtain ⟨a,hit⟩ := present k
+      obtain ⟨b,ne⟩ := other a
+      obtain ⟨r,hr,dis,len⟩ := route b a ne
+      have inside : F k ≤ t := by change mark k ≤ t.val; omega
+      have bound := protected_prefix_of_detour p hp t longest (F k) inside r hr dis (touch hit).symm
+      change r.support.length ≤ mark k at bound
+      omega
+    let j : Fin q := ⟨k.val-1,by have := k.isLt; omega⟩
+    have prev : j.val+1=k.val := by change k.val-1+1=k.val; omega
+    have left : f k.val=mark j+1 := by
+      rw [←prev]
+      simp [f,j.isLt]
+    rw [left] at keep ⊢
+    obtain ⟨a,ha,b,hb,ne⟩ := (mem_filter.mp inB).2 j prev
+    obtain ⟨r,hr,dis,len⟩ := route a b ne
+    have ordered : F j < F k := mark.strictMono (show j < k by change j.val < k.val; omega)
+    have safe : F k ≤ t ∨ t ≤ F j := by change mark k ≤ t.val ∨ t.val ≤ mark j; omega
+    have bound := protected_interval_of_detour p hp t longest _ _ ordered safe r hr dis (touch ha) (touch hb).symm
+    change mark j+1+r.support.length ≤ mark k at bound
+    omega
+  have chart := path_group_census ports f t.val rfl ending strict (by omega : 1 ≤ E.card) detour
+  have actual : 𝒜 E=E.card := 𝓃 E
+  obtain ⟨size,_⟩ := rows_uniform ports present u two (by rwa [actual]) counts (by rw [actual]; omega)
+  refine ⟨A,size,?_⟩
+  intro v
+  apply eq_of_subset_of_card_le (fun i h => mem_biUnion.mpr ⟨v,mem_univ _,h⟩)
+  change q ≤ _
+  rw [size]
+  exact rows v
+end Graph189ContactGroupCensus
+end
+
+section
+open Finset
+namespace Graph189ContactGroupCensus
+theorem two_swappable_intervals {u m L : ℕ} (f : ℕ→ℕ) (t : ℕ)
+    (zero : f 0=0) (ending : f (u+1)=L+1)
+    (strict : ∀ i j, i < j → j ≤ u+1 → f i < f j)
+    (balance : u ≤ m) (room : L+m+2≤(u+1)*(m+1)+u)
+    (lower : ∀ i ≤ u, t < f i ∨ f (i+1) ≤ t+1 → m ≤ f (i+1)-f i-1) :
+    ∃ i j, i < j ∧ j ≤ u ∧ (t < f i ∨ f (i+1) ≤ t+1) ∧ (t < f j ∨ f (j+1) ≤ t+1) ∧
+      f (i+1)-f i-1=m ∧ f (j+1)-f j-1=m := by
+  classical
+  let len := fun i => f (i+1)-f i-1
+  let safe := fun i => t < f i ∨ f (i+1) ≤ t+1
+  let A := range (u+1)
+  have total := width_sum f u zero strict
+  rw [ending] at total
+  change (∑ i∈A,len i)+(u+1)=L+1 at total
+  have capacity : (∑ i∈A,len i)+1 ≤ u*m+u := by
+    simp only [𝓧,𝔐,𝔏,𝔬] at room
+    omega
+  have count : A.card=u+1 := card_range _
+  obtain ⟨v,hv,root⟩ : ∃ v∈A, ¬safe v := by
+    by_contra! all
+    have high := sum_le_sum (s:=A) (f:=fun _ => m) (g:=len)
+      (fun i hi => lower i (𝓢 (mem_range.mp hi)) (all i hi))
+    rw [sum_const,𝔗,count,𝓧,𝔏] at high
+    omega
+  let B := A.erase v
+  have size : B.card=u := by simp [B,card_erase_of_mem hv,count]
+  have insideV : f v ≤ t ∧ t+1 < f (v+1) := by change ¬(_∨_) at root; omega
+  have weight : 1 ≤ len v := by dsimp [len]; omega
+  have outside {i j : ℕ} (hi : i∈A) (hj : j∈A) (ordered : i < j) :
+      safe i ∨ safe j := by
+    have ord : f (i+1) ≤ f j := by
+      rcases eq_or_lt_of_le (by omega : i+1 ≤ j) with eq|lt
+      · rw [eq]
+      · exact (strict _ _ lt (Nat.le_of_lt (mem_range.mp hj))).le
+    change (_∨_) ∨ (_∨_)
+    omega
+  have legal (i : ℕ) (hi : i∈B) : safe i := by
+    obtain ⟨ne,hit⟩ := mem_erase.mp hi
+    rcases lt_or_gt_of_ne ne with lt|lt
+    · exact (outside hit hv lt).resolve_right root
+    · exact (outside hv hit lt).resolve_left root
+  have part := sum_erase_add (s:=A) len hv
+  change (∑ i∈B,len i)+len v=_ at part
+  obtain ⟨i,hi,j,hj,ne,li,lj⟩ := two_full_gaps B len size.ge
+    (fun i h => lower i (𝓢 (mem_range.mp (mem_erase.mp h).2)) (legal i h)) (by omega)
+  have ib : i ≤ u := 𝓢 (mem_range.mp (mem_erase.mp hi).2)
+  have jb : j ≤ u := 𝓢 (mem_range.mp (mem_erase.mp hj).2)
+  rcases lt_or_gt_of_ne ne with lt|lt
+  · exact ⟨i,j,lt,jb,legal i hi,legal j hj,li,lj⟩
+  · exact ⟨j,i,lt,ib,legal j hj,legal i hi,lj,li⟩
+end Graph189ContactGroupCensus
+end
+
+section
+open Finset SimpleGraph Graph189ExteriorGap
+namespace Graph189RootedSplice
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {G : SimpleGraph V} {x y : V}
+omit [Fintype V] in
+theorem full_exterior_splice (p : G.Walk x y) (hp : p.IsPath)
+    (root : V) (rootOn : root∈p.support) (E : Finset V) (m : ℕ) (size : E.card=m)
+    (outside : ∀ v∈E, v∉p.support) (a b : E) (ne : a≠b)
+    (routes : ∀ i j : E, i≠j → ∃ h : (G.induce (E : Set V)).Walk i j, h.IsHamiltonian)
+    (uniform : ∀ v∈p.support, G.Adj v a.val → G.Adj v b.val)
+    (A J B : List V) (split : p.support=A++J++B) (retains : root∉J)
+    (before : ∀ w∈A.getLast?, G.Adj w a.val) (after : ∀ w∈B.head?, G.Adj a.val w) :
+    ∃ u v, ∃ r : G.Walk u v, r.IsPath ∧ root∈r.support ∧
+      r.support.length+J.length=p.support.length+m ∧
+      (∀ i∈J, i∉r.support) ∧ ∀ i∈A++B, i∈r.support := by
+  classical
+  obtain ⟨h,hHam⟩ := routes a b ne
+  let emb := Embedding.induce (G:=G) (E : Set V)
+  let hG := h.map emb.toHom
+  have isPath : hG.IsPath := hHam.isPath.map emb.injective
+  have len : hG.support.length=m := by
+    change (h.map emb.toHom).support.length=m
+    rw [Walk.support_map,𝓖,hHam.length_support]
+    simpa using size
+  have dis : 𝒩 hG.support p.support := by
+    apply 𝒠.mpr
+    intro v hit on
+    change v∈(h.map emb.toHom).support at hit
+    rw [Walk.support_map] at hit
+    obtain ⟨i,_,rfl⟩ := 𝒼.mp hit
+    exact outside i.val i.property on
+  have endEdge (v : V) (member : v∈B.head?) : G.Adj b.val v := by
+    have on : v∈p.support := by
+      rw [split]
+      apply 𝒽
+      cases eqn : B with
+      | nil => simp [eqn] at member
+      | cons v₀ vs =>
+        simp [eqn] at member
+        simp [member]
+    exact (uniform v on (after v member).symm).symm
+  obtain ⟨u,v,r,hr,order⟩ := splice_path p hp A J B split
+    hG isPath dis before endEdge
+  have preserve : root∈r.support := by
+    rw [order]
+    rw [split] at rootOn
+    simp only [𝒭] at rootOn ⊢
+    tauto
+  have sizes : r.support.length+J.length=p.support.length+m := by
+    rw [order,split]
+    simp only [𝒶]
+    omega
+  have old := hp.support_nodup
+  rw [split] at old
+  have blockOn (i : V) (hi : i∈J) : i∈p.support := by simp [split,hi]
+  have omitted (i : V) (hi : i∈J) : i∉r.support := by
+    rw [order]
+    simp only [𝒭]
+    rintro ((left|middle)|right)
+    · exact 𝒠.mp old.of_append_left.disjoint left hi
+    · exact 𝒠.mp dis middle (blockOn _ hi)
+    · exact 𝒠.mp old.disjoint (𝒽 _ hi) right
+  refine ⟨u,v,r,hr,preserve,sizes,omitted,?_⟩
+  intro i hi
+  rw [order]
+  simp only [𝒭] at hi ⊢
+  tauto
+omit [Fintype V] in
+theorem full_gap_dist_two (p : G.Walk x y) (hp : p.IsPath)
+    (root : V) (rootOn : root∈p.support) (E : Finset V) (m : ℕ) (size : E.card=m)
+    (outside : ∀ v∈E, v∉p.support) (a b : E) (ne : a≠b)
+    (routes : ∀ i j : E, i≠j → ∃ h : (G.induce (E : Set V)).Walk i j, h.IsHamiltonian)
+    (uniform : ∀ v∈p.support, G.Adj v a.val → G.Adj v b.val)
+    (alternative : ∀ {u v}, ∀ t : G.Walk u v, t.IsPath → root∈t.support → t.length=p.length →
+      ∀ i, i∉t.support → ∀ j, j∉t.support → ∀ w∈t.support, G.Adj w i → G.Adj w j)
+    (gap : TightGap p a.val m) (retains : root∉gap.block) :
+    ∀ w∈gap.block, G.dist a.val w=2 := by
+  obtain ⟨u,v,r,hr,preserve,sizes,omitted,stays⟩ := full_exterior_splice p hp root rootOn
+    E m size outside a b ne routes uniform gap.left gap.block gap.right gap.split retains gap.before gap.after
+  have same : r.length=p.length := by
+    have lp := p.length_support
+    have lr := r.length_support
+    have original := gap.size
+    omega
+  obtain ⟨c,hc,ac,i,hi,ci⟩ := gap.boundary
+  intro w hw
+  have on : w∈p.support := by simp [gap.split,hw]
+  have diff : a.val≠w := fun e => outside a.val a.property (by simpa [e] using on)
+  have cw := alternative r hr preserve same i (omitted _ hi) w (omitted _ hw) c (stays _ hc) ci
+  exact two_step_metric diff (gap.unmarked w hw) ac cw.symm
+theorem even_budget_of_full_gaps (p : G.Walk x y) (hp : p.IsPath) (a : V) (m k : ℕ)
+    (left right : TightGap p a m) (separate : 𝒩 left.block right.block)
+    (leftHits : ∀ w∈left.block, G.dist a w=2) (rightHits : ∀ w∈right.block, G.dist a w=2)
+    (cap : G.distEven a ≤ k+1) : 2*m ≤ k := by
+  classical
+  let S := left.block.toFinset∪right.block.toFinset
+  have dis : Disjoint left.block.toFinset right.block.toFinset := 𝒞.mpr
+    (fun _ h₁ h₂ => 𝒠.mp separate (𝒝.mp h₁) (𝒝.mp h₂))
+  have nodup (g : TightGap p a m) : g.block.Nodup := by
+    have nd := hp.support_nodup
+    rw [g.split] at nd
+    exact nd.of_append_left.of_append_right
+  have cnt : S.card=2*m := by
+    simp only [S,card_union_of_disjoint dis,𝒣 (nodup left), 𝒣 (nodup right),left.size,right.size]
+    omega
+  have two (w : V) (hw : w∈S) : G.dist a w=2 := by
+    rcases mem_union.mp hw with h|h
+    · exact leftHits w (𝒝.mp h)
+    · exact rightHits w (𝒝.mp h)
+  have absent : a∉S := by intro h; have := two a h; simp at this
+  have cover : insert a S⊆univ.filter (fun w => Even (G.dist a w)) := by
+    intro w hw
+    rcases mem_insert.mp hw with rfl|h
+    · simp
+    · exact mem_filter.mpr ⟨mem_univ _,by rw [two w h]; decide⟩
+  have c := card_le_card cover
+  rw [card_insert_of_notMem absent,cnt] at c
+  change 2*m+1 ≤ G.distEven a at c
+  omega
+end Graph189RootedSplice
+end
+
+section
+open Finset SimpleGraph Graph189ExteriorGap Graph189ContactGroupCensus
+namespace Graph189RootedSplice
+variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {x y : V}
+theorem two_full_gaps_on_protected_path (p : G.Walk x y) (hp : p.IsPath)
+    (root : V) (t : Fin p.support.length) (index : p.getVert t.val=root)
+    (longest : ∀ {a b}, ∀ r : G.Walk a b, r.IsPath → root∈r.support → r.length ≤ p.length)
+    (E : Finset V) (m u : ℕ) (size : E.card=m) (two : 2 ≤ u) (balanced : u ≤ m)
+    (outside : ∀ v∈E, v∉p.support) (a b : E) (ne : a≠b)
+    (routes : ∀ i j : E, i≠j → ∃ h : (G.induce (E : Set V)).Walk i j, h.IsHamiltonian)
+    (uniform : ∀ v∈p.support, G.Adj v a.val → G.Adj v b.val)
+    (marks : (contactPositions p a.val).card=u) (room : p.support.length+m+2≤(u+1)*(m+1)+u) :
+    ∃ I J : TightGap p a.val m, 𝒩 I.block J.block ∧ root∉I.block ∧ root∉J.block := by
+  classical
+  let z := a.val
+  have marksPositive : 1≤(contactPositions p z).card := by dsimp [z]; omega
+  let A := contactPositions p z
+  let d := A.card
+  let L := p.support.length
+  let mark : Fin d ↪o ℕ := A.orderEmbOfFin rfl
+  have real (i : Fin d) : mark i < L ∧ G.Adj (p.getVert (mark i)) z :=
+    (mem_contactPositions p z _).mp (A.orderEmbOfFin_mem rfl i)
+  let f : ℕ → ℕ
+    | 0 => 0
+    | j+1 => if h : j < d then mark ⟨j,h⟩+1 else L+1
+  let hi (i : Fin (d+1)) := if h : i.val < d then mark ⟨i.val,h⟩ else L
+  have successor (i : Fin (d+1)) : f (i.val+1)=hi i+1 := by
+    by_cases h : i.val < d <;> simp [f,hi,h]
+  have endBound (i : Fin (d+1)) : hi i ≤ L := by
+    dsimp [hi]
+    split <;> rename_i h
+    · exact (real ⟨i.val,h⟩).1.le
+    · rfl
+  have loBound (i : Fin (d+1)) : f i.val ≤ hi i := by
+    rcases i with ⟨i,ir⟩
+    cases i with
+    | zero => simp [f]
+    | succ j =>
+      have jd : j < d := by omega
+      change f (j+1) ≤ if t : j+1 < d then mark ⟨j+1,t⟩ else L
+      simp only [f,dif_pos jd]
+      split <;> rename_i h
+      · exact mark.strictMono (show (⟨j,jd⟩ : Fin d) < ⟨j+1,h⟩ by exact 𝕝 j)
+      · exact (real ⟨j,jd⟩).1
+  have before (i : Fin (d+1)) (positive : 0 < f i.val) : G.Adj (p.getVert (f i.val-1)) z := by
+    rcases i with ⟨i,ir⟩
+    cases i with
+    | zero => simp [f] at positive
+    | succ j =>
+      have jd : j < d := by omega
+      simpa [f,jd] using (real ⟨j,jd⟩).2
+  have after (i : Fin (d+1)) (below : hi i < L) : G.Adj z (p.getVert (hi i)) := by
+    by_cases h : i.val < d
+    · simpa [hi,h] using (real ⟨i.val,h⟩).2.symm
+    · simp [hi,h] at below
+  have oneBound (i : Fin (d+1)) : 0 < f i.val ∨ hi i < L := by
+    rcases i with ⟨i,ir⟩
+    cases i with
+    | zero =>
+      have h : 0 < d := marksPositive
+      exact Or.inr (by simpa [hi,h] using (real ⟨0,h⟩).1)
+    | succ j =>
+      have jd : j < d := by omega
+      exact Or.inl (by simp [f,jd])
+  have silent (i : Fin (d+1)) (t : ℕ) (lt : f i.val ≤ t) (tr : t < hi i) : ¬G.Adj z (p.getVert t) := by
+    intro edge
+    have trange : t < p.support.length := tr.trans_le (endBound i)
+    have tin : t∈A := (mem_contactPositions p z t).mpr ⟨trange,edge.symm⟩
+    let iso := A.orderIsoOfFin (show A.card=d from rfl)
+    let pos : Fin d := iso.symm ⟨t,tin⟩
+    have value : mark pos=t := congrArg Subtype.val (iso.apply_symm_apply ⟨t,tin⟩)
+    by_cases less : pos.val < i.val
+    · rcases i with ⟨iv,ir⟩
+      cases iv with
+      | zero => exact (𝔰 _ less).elim
+      | succ j =>
+        have jd : j < d := by omega
+        have le : pos≤(⟨j,jd⟩ : Fin d) := by change pos.val ≤ j; exact 𝓢 less
+        have bound := mark.monotone le
+        change f (j+1) ≤ t at lt
+        rw [show f (j+1)=mark ⟨j,jd⟩+1 by simp [f,jd]] at lt
+        omega
+    · have iRange : i.val < d := by have := pos.isLt; omega
+      have le : (⟨i.val,iRange⟩ : Fin d) ≤ pos := by change i.val ≤ pos.val; omega
+      have mono := mark.monotone le
+      rw [show hi i=mark ⟨i.val,iRange⟩ by simp [hi,iRange]] at tr
+      omega
+  have dEqual : d=u := marks
+  have fStrict (i j : ℕ) (ij : i < j) (endj : j ≤ d+1) : f i < f j := by
+    cases j with
+    | zero => omega
+    | succ j =>
+      cases i with
+      | zero =>
+        simp only [f]
+        split <;> omega
+      | succ i =>
+        have id : i < d := by omega
+        simp only [f,dif_pos id]
+        split <;> rename_i h
+        · have order := mark.strictMono (show (⟨i,id⟩ : Fin d)<⟨j,h⟩ by change i < j; omega)
+          omega
+        · have limit := (real ⟨i,id⟩).1
+          omega
+  have insideRoot : root∈p.support := by
+    rw [←index,←get_at p t.isLt]
+    exact 𝔖 _
+  have keeps (i : Fin (d+1)) (safe : t.val < f i.val ∨ f (i.val+1) ≤ t.val+1) :
+      root∉pathSegment p (f i.val) (hi i) := by
+    intro hit
+    obtain ⟨j,lo,up,value⟩ := (segment_member p (endBound i) root).mp hit
+    have same := hp.getVert_injOn (show j∈{i | i ≤ p.length} by
+      have := endBound i; have := p.length_support; change j ≤ p.length; omega)
+      (show t.val∈{i | i ≤ p.length} by have := p.length_support; have := t.isLt; change t.val ≤ p.length; omega)
+      (value.trans index.symm)
+    rw [successor] at safe
+    omega
+  have full (i : Fin (d+1)) (safe : t.val < f i.val ∨ f (i.val+1) ≤ t.val+1) :
+      m ≤ f (i.val+1)-f i.val-1 := by
+    obtain ⟨lc,rc⟩ := coordinate_neighbors p z _ _ (loBound i) (endBound i) (before i) (after i)
+    obtain ⟨c,v,r,hr,on,sz,_,_⟩ := full_exterior_splice p hp root insideRoot E m size outside
+      a b ne routes uniform _ _ _ (by rw [pathSegment,←𝓫,𝓻 (loBound i),𝒵]) (keeps i safe) lc rc
+    have atMost := longest r hr on
+    have rp := r.length_support
+    have pp := p.length_support
+    have seg := segment_size p (lo:=f i.val) (endBound i)
+    rw [successor]
+    omega
+  have last : f (d+1)=L+1 := by simp [f]
+  obtain ⟨i,j,lt,limit,si,sj,ti,tj⟩ := two_swappable_intervals f t.val rfl last fStrict
+    (by omega : d ≤ m) (by simpa [L,dEqual] using room)
+    (fun h eh safe => full ⟨h,by omega⟩ safe)
+  let I : Fin (d+1) := ⟨i,by omega⟩
+  let J : Fin (d+1) := ⟨j,by omega⟩
+  have construct (g : Fin (d+1)) (tight : f (g.val+1)-f g.val-1=m) :
+      ∃ A : TightGap p z m, A.block=pathSegment p (f g.val) (hi g) := by
+    rw [successor] at tight
+    have lower := loBound g
+    have positive : 0 < m := by omega
+    have eq : hi g-f g.val=m := by omega
+    obtain ⟨A,hA⟩ := gap_from_coordinates p z (by omega : f g.val < hi g) (endBound g)
+      (before g) (after g) (oneBound g) (silent g)
+    exact eq ▸ ⟨A,hA⟩
+  obtain ⟨X,hX⟩ := construct I ti
+  obtain ⟨Y,hY⟩ := construct J tj
+  refine ⟨X,Y,?_,by rw [hX]; exact keeps I si,by rw [hY]; exact keeps J sj⟩
+  rw [hX,hY]
+  apply disjoint_segments p hp (endBound I) (endBound J)
+  have beforeJ : f (I.val+1) ≤ f J.val := by
+    rcases eq_or_lt_of_le (show i+1 ≤ j by omega) with eq|less
+    · change f (i+1) ≤ f j
+      rw [eq]
+    · exact (fStrict _ _ less (by omega)).le
+  rw [successor] at beforeJ
+  omega
+end Graph189RootedSplice
+end
+
+section
+open Finset SimpleGraph Graph189ExteriorGap Graph189ContactGroupCensus
+namespace Graph189RootedSplice
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nontrivial V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+private theorem omitted_plus_vertices {a b : V} (q : G.Walk a b) (hq : q.IsPath) :
+    ((univ : Finset V) \ q.support.toFinset).card+q.support.length=𝒜 V := by
+  have c := card_sdiff_add_card_inter (univ : Finset V) q.support.toFinset
+  rwa [univ_inter,𝒣 hq.support_nodup,card_univ] at c
+private theorem transfer_contacts {a b : V} (q : G.Walk a b)
+    (A : Finset ℕ) (uniform : ∀ v : {w : V // w∈((univ : Finset V) \ q.support.toFinset)}, contactPositions q v.val=A)
+    {i j : V} (iOff : i∉q.support) (jOff : j∉q.support) {c : V} (member : c∈q.support)
+    (edge : G.Adj c i) : G.Adj c j := by
+  let x : {w : V // w∈((univ : Finset V) \ q.support.toFinset)} := ⟨i,mem_sdiff.mpr ⟨mem_univ _,fun h => iOff (𝒝.mp h)⟩⟩
+  let y : {w : V // w∈((univ : Finset V) \ q.support.toFinset)} := ⟨j,mem_sdiff.mpr ⟨mem_univ _,fun h => jOff (𝒝.mp h)⟩⟩
+  obtain ⟨t,valid,value⟩ := 𝓂.mp member
+  have atPos := (get_at q valid).symm.trans value
+  have hit : t∈contactPositions q x.val := (mem_contactPositions _ _ _).mpr ⟨valid,by rwa [atPos]⟩
+  rw [uniform x,←uniform y] at hit
+  have actual := ((mem_contactPositions _ _ _).mp hit).2
+  rwa [atPos] at actual
+theorem uniform_gap_exclusion : UniformGapExclusion G := by
+  classical
+  intro root m u k two balanced total cap budget initial setup
+  obtain ⟨x,y,p,hp,rootOn,order,longest⟩ := initial
+  have uniform {a b : V} (q : G.Walk a b) (hq : q.IsPath) (on : root∈q.support)
+      (mx : ∀ {x y}, ∀ s : G.Walk x y, s.IsPath → root∈s.support → s.length ≤ q.length)
+      (eq : ((univ : Finset V) \ q.support.toFinset).card=m) :
+      ∃ A : Finset ℕ, A.card=u ∧ ∀ v : {w : V // w∈((univ : Finset V) \ q.support.toFinset)}, contactPositions q v.val=A := by
+    let E : Finset V := univ \ q.support.toFinset
+    obtain ⟨routes,rows⟩ := setup q hq on mx eq
+    obtain ⟨j,range,value⟩ := 𝓂.mp on
+    let t : Fin q.support.length := ⟨j,range⟩
+    have position : q.support[t.val]=root := value
+    have num := omitted_plus_vertices q hq
+    refine uniform_of_protected_census q hq t (fun r hr member => mx r hr (position ▸ member))
+      E (fun w hw h => (mem_sdiff.mp hw).2 (𝒝.mpr h)) routes u two
+      (by change u≤((univ : Finset V) \ q.support.toFinset).card; omega) rows ?_
+    change q.support.length+((univ : Finset V) \ q.support.toFinset).card+2 ≤ _
+    rw [eq]
+    omega
+  let E : Finset V := univ \ p.support.toFinset
+  have omits (i : V) (h : i∈E) : i∉p.support := fun on =>
+    (mem_sdiff.mp h).2 (𝒝.mpr on)
+  obtain ⟨A,marks,old⟩ := uniform p hp rootOn longest order
+  obtain ⟨routes,_⟩ := setup p hp rootOn longest order
+  have count : 𝒜 E=m := by rw [𝓃]; exact order
+  have many : 1<(univ : Finset E).card := by rw [card_univ,count]; omega
+  obtain ⟨a,_⟩ := card_pos.mp (by omega : 0<(univ : Finset E).card)
+  obtain ⟨b,_,different⟩ := exists_mem_ne many a
+  have oldEdge (v : V) (on : v∈p.support) : G.Adj v a.val → G.Adj v b.val :=
+    transfer_contacts p A old (omits _ a.property) (omits _ b.property) on
+  obtain ⟨i,valid,atRoot⟩ := 𝓂.mp rootOn
+  let t : Fin p.support.length := ⟨i,valid⟩
+  have location : p.getVert t.val=root := (get_at p valid).symm.trans atRoot
+  have num := omitted_plus_vertices p hp
+  have room : p.support.length+m+2≤(u+1)*(m+1)+u := by omega
+  have rowCount : (contactPositions p a.val).card=u := by rw [old a,marks]
+  obtain ⟨I,J,dis,safeI,safeJ⟩ := two_full_gaps_on_protected_path p hp root t location longest
+    E m u order two balanced omits a b different.symm routes oldEdge rowCount room
+  have alt {c e : V} (q : G.Walk c e) (hq : q.IsPath) (on : root∈q.support) (same : q.length=p.length) :
+      ∀ i, i∉q.support → ∀ j, j∉q.support → ∀ w∈q.support, G.Adj w i → G.Adj w j := by
+    have longestQ {f g} (s : G.Walk f g) (hs : s.IsPath) (mem : root∈s.support) : s.length ≤ q.length := by
+      rw [same]
+      exact longest s hs mem
+    have sizes := omitted_plus_vertices q hq
+    have lp := p.length_support
+    have lq := q.length_support
+    have eq : ((univ : Finset V) \ q.support.toFinset).card=m := by omega
+    obtain ⟨B,_,common⟩ := uniform q hq on longestQ eq
+    intro i hi j hj w hw
+    exact transfer_contacts q B common hi hj hw
+  have measure (g : TightGap p a.val m) (safe : root∉g.block) :=
+    full_gap_dist_two p hp root rootOn E m order omits a b different.symm routes oldEdge
+      (fun r hr on same => alt r hr on same) g safe
+  have excess := even_budget_of_full_gaps p hp a.val m k I J dis (measure I safeI) (measure J safeJ) (cap a.val)
+  omega
+theorem traceable_of_hamiltonian_minimum_deletion_unrestricted (hc : G.Connected) (z : V)
+    (least : G.degree z=G.minDegree) (three : 3 ≤ G.degree z) (k5 : 5 ≤ G.secondSmallestDegree)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree+1)
+    {a b : {w : V | w≠z}} (r : (G.induce {w : V | w≠z}).Walk a b)
+    (hr : r.IsHamiltonian) : ∃ x y, ∃ p : G.Walk x y, p.IsHamiltonian :=
+  traceable_of_minimum_deletion_via_uniform_exchange uniform_gap_exclusion hc z least three k5 cap r hr
+end Graph189RootedSplice
+end
+
+section
+open SimpleGraph Finset Graph189UniversalCycle Graph189ExteriorDegreeCycle
+
+private theorem critical_completion_order {V : Type} [Fintype V] [DecidableEq V]
+    [Nontrivial V] {G : SimpleGraph V} [DecidableRel G.Adj]
+    (bad : ¬ ∃ a b, ∃ p : G.Walk a b, p.IsHamiltonian)
+    (cap : ∀ v, G.distEven v ≤ G.secondSmallestDegree + 1)
+    (hconn : 5 ≤ G.vertexConnectivity)
+    (hwide : 2 * G.vertexConnectivity + 5 ≤ G.secondSmallestDegree)
+    (hroom : G.vertexConnectivity < 𝒜 V - 1)
+    (hcritical : 3 * G.vertexConnectivity < 2 * (G.minDegree + 1))
+    (hdegree : G.secondSmallestDegree + 6 ≤ 2 * G.minDegree) :
+    (G.vertexConnectivity + 2) * (G.minDegree - (G.vertexConnectivity + 1) + 2) - 1 ≤ 𝒜 V := by
+  classical
+  obtain ⟨w, hw⟩ := Graph189CriticalConnectivity.exists_completion (G := G) hroom hcritical
+  let K := completeAt G w
+  let l := G.vertexConnectivity + 1
+  have hmin : G.minDegree ≤ K.minDegree := minDegree_le_completeAt w
+  have htwo (v : V) : 2 ≤ K.degree v := by
+    have := K.minDegree_le_degree v
+    omega
+  obtain ⟨a, R, hR, _⟩ := cycle_of_degree (G := K) w (d := 2) (by decide) htwo
+  obtain ⟨b, C, hC, hmax⟩ := exists_longest_cycle K ⟨a, R, hR⟩
+  obtain ⟨core⟩ := Graph189ArbitraryHalfExterior.completion_core w C hC hmax bad
+    (by omega) hdegree cap
+  have hl : l ≤ K.minDegree := by dsimp [l]; omega
+  have hcore : l ≤ (G.secondSmallestDegree - 3) / 2 := by dsimp [l]; omega
+  have bound := Graph189RotationLinked.order_of_core (l := l) (by dsimp [l]; omega)
+    hw hl C hC hmax core hcore
+  have hle := 𝓳 (l + 1)
+    (show G.minDegree - l + 2 ≤ K.minDegree - l + 2 by omega)
+  change (l + 1) * (K.minDegree - l + 2) - 1 ≤ 𝒜 V at bound
+  exact (𝕌 hle 1).trans bound
+
+private theorem int_order {l k n : ℕ} (h : l ≤ k)
+    (bound : (l + 1) * (k - l + 2) - 1 ≤ n) :
+    ((l : ℤ) + 1) * ((k : ℤ) - l + 2) - 1 ≤ (n : ℤ) := by
+  have hpos : 1 ≤ (l + 1) * (k - l + 2) := Nat.mul_pos (by omega) (by omega)
+  zify [h, hpos] at bound
+  exact bound
+
+/-- Raise connectivity by completing a vertex outside every minimum cut, choosing
+ the vertex of minimum degree when it is below the second degree and no minimum cut contains it. -/
+theorem OMA.solution : OMA.R_WrittenOnTheWallII_GraphConjecture189_conjecture189_R2_H2_R1_H2_R1_H4_R1_H4_R1_H4_R1.H3 := by
+  intro V _ _ _ G _ hc cap hk hs hratio bad d hcut hnocut
+  classical
+  let k := G.secondSmallestDegree
+  let s := G.vertexConnectivity
+  let n := 𝒜 V
+  change 26 ≤ k at hk
+  change 5 ≤ s at hs
+  change 3 * s < k at hratio
+  have point (v : V) : G.distEven v ≤ G.secondSmallestDegree + 1 := by
+    simpa only [Nat.add_comm 1] using cap v
+  have base : (s + 1) * (k - s + 2) ≤ n + 1 :=
+    Graph189RotationLinked.base_order bad point (l := s) (by omega) le_rfl (by change 2*s+1≤k; omega)
+  have first : (s + 1) * (k - s + 2) - 1 ≤ n := by omega
+  refine ⟨int_order (by omega : s ≤ k) first, ?_⟩
+  intro critical balance _
+  change 3 * (s : ℤ) < 2 * ((k : ℤ) - d - 1) at critical
+  change 2 * (s : ℤ) ≤ (k : ℤ) - 2 * d - 2 at balance
+  have hlarge : 2 * (s + 1) ≤ (s + 1) * (k - s + 2) := by
+    rw [Nat.mul_comm 2]
+    exact 𝓳 _ (by omega)
+  have room : s < n - 1 := by omega
+  have bound (h : k - d ≤ G.minDegree) :
+      (s + 2) * (k - d - (s + 1) + 2) - 1 ≤ n := by
+    have hcrit : 3 * s < 2 * (G.minDegree + 1) := by omega
+    have hdeg : k + 6 ≤ 2 * G.minDegree := by omega
+    have lower := critical_completion_order bad point hs (by change 2*s+5≤k; omega) room hcrit hdeg
+    change (s + 2) * (G.minDegree - (s + 1) + 2) - 1 ≤ n at lower
+    have leterm := 𝓳 (s + 2)
+      (show k - d - (s + 1) + 2 ≤ G.minDegree - (s + 1) + 2 by omega)
+    omega
+  have second : (s + 2) * (k - d - (s + 1) + 2) - 1 ≤ n := by
+    by_cases cut : ∃ (T : Finset V) (z : V), T.card = s ∧ z ∈ T ∧ G.degree z < k ∧
+        ¬(G.induce {v : V | v ∉ T}).Connected
+    · have eq : d = k - G.minDegree := hcut cut
+      obtain ⟨_, w, _, _, low, _⟩ := cut
+      have hm := G.minDegree_le_degree w
+      exact bound (by omega)
+    have dzero : d = 0 := hnocut cut
+    by_cases high : k ≤ G.minDegree
+    · exact bound (by omega)
+    obtain ⟨z, hz⟩ := G.exists_minimal_degree_vertex
+    have free (T : Finset V) (hT : T.card = s) (hzT : z ∈ T) :
+        (G.induce {v : V | v ∉ T}).Connected := by
+      by_contra disconnected
+      exact cut ⟨T, z, hT, hzT, by omega, disconnected⟩
+    have conn := completeAt_connectivity_add_one z room free
+    have noPath : ¬ ∃ a b, ∃ p : (G.induce {v : V | v ≠ z}).Walk a b, p.IsHamiltonian := by
+      rintro ⟨a, b, p, hp⟩
+      have hzconn := Graph189CutSides.connectivity_le_degree (G := G) z
+      change s ≤ G.degree z at hzconn
+      exact bad (Graph189RootedSplice.traceable_of_hamiltonian_minimum_deletion_unrestricted
+        hc z hz.symm (by omega) (by change 5 ≤ k; omega) point p hp)
+    have stronger := Graph189RotationLinked.minimum_order z hz.symm bad noPath point (l := s + 1)
+      (by omega) conn (by change 2 * (s + 1) + 1 ≤ k; omega)
+    simpa only [dzero, Nat.sub_zero, 𝔞, Nat.reduceAdd] using stronger
+  have hs' : s + 1 ≤ k - d := by omega
+  have hdk : d ≤ k := by omega
+  have cast := int_order hs' second
+  push_cast [Nat.cast_sub hdk] at cast
+  have heq : (k : ℤ) - d - ((s : ℤ) + 1) + 2 = (k : ℤ) - d - s + 1 := by omega
+  simpa only [heq, add_assoc, Int.reduceAdd] using cast
+end

@@ -1,0 +1,25 @@
+{
+ "cells": [
+  {
+   "beat": 512,
+   "d": 6,
+   "n": 18
+  }
+ ],
+ "direction": "above",
+ "id": "binarycode-a-18-6",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 2000,
+ "measure": "number of words",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "words",
+ "q": 2,
+ "record": 512,
+ "statement_sha256": "b702fdbdc02ef311e29e21b5749f6fb35e9a458e30425b185262fa9f307b9b5c",
+ "test": "hamming",
+ "title": "Larger binary code of length 18 and minimum distance 6"
+}

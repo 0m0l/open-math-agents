@@ -20,9 +20,7 @@ theorem hdet (z : ℂ) :
     (z • (1 : Matrix (Fin 2) (Fin 2) ℂ) -
       (A.submatrix Fin.succ Fin.succ).map (fun t => (t : ℂ))).det = (z - 1 / 2) ^ 2 := by
   rw [Matrix.one_fin_two, Matrix.det_fin_two]
-  first
-    | (simp [A, Matrix.submatrix, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]; ring)
-    | simp [A, Matrix.submatrix, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+  simp [A, Matrix.submatrix]; ring
 
 theorem solve : ∃ (n : ℕ) (A : Matrix (Fin (n+1)) (Fin (n+1)) ℝ) (rho : ℝ),
     A.IsPrimitive ∧ (∀ i, ∑ j, A i j = 1) ∧
@@ -31,17 +29,17 @@ theorem solve : ∃ (n : ℕ) (A : Matrix (Fin (n+1)) (Fin (n+1)) ℝ) (rho : �
     ∀ z, eigen (A.submatrix Fin.succ Fin.succ) z → ‖z‖ ≤ rho := by
   refine ⟨2, A, 1 / 2, ⟨?_, ?_⟩, ?_, by norm_num, by norm_num, ?_, ?_, ?_⟩
   · intro i j
-    fin_cases i <;> fin_cases j <;> norm_num [A, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    fin_cases i <;> fin_cases j <;> norm_num [A, Matrix.cons_val_two]
   · refine ⟨2, by norm_num, ?_⟩
     intro i j
     rw [pow_two, Matrix.mul_apply, Fin.sum_univ_three]
-    fin_cases i <;> fin_cases j <;> norm_num [A, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    fin_cases i <;> fin_cases j <;> norm_num [A, Matrix.cons_val_two]
   · intro i
     rw [Fin.sum_univ_three]
-    fin_cases i <;> norm_num [A, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    fin_cases i <;> norm_num [A, Matrix.cons_val_two]
   · unfold eigen
     rw [Matrix.one_fin_three, Matrix.det_fin_three]
-    norm_num [A, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
+    norm_num [A, Matrix.cons_val_two]
   · unfold eigen
     rw [hdet]
     norm_num

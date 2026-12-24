@@ -627,211 +627,112 @@ private theorem lowNums (s : ℕ) (hs : s<10) (g : ℕ) (hg : 0<g) (h : g<10) : 
   exact List.all_eq_true.mp r j (List.mem_range.mpr (by omega))
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi0_0 : (List.range 10).all (fun j => verifyGroup 0 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi0_1 : (List.range 10).all (fun j => verifyGroup 0 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi0_2 : (List.range 10).all (fun j => verifyGroup 0 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi0_3 : (List.range 10).all (fun j => verifyGroup 0 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi0_4 : (List.range 10).all (fun j => verifyGroup 0 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi1_0 : (List.range 10).all (fun j => verifyGroup 1 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi1_1 : (List.range 10).all (fun j => verifyGroup 1 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi1_2 : (List.range 10).all (fun j => verifyGroup 1 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi1_3 : (List.range 10).all (fun j => verifyGroup 1 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi1_4 : (List.range 10).all (fun j => verifyGroup 1 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi2_0 : (List.range 10).all (fun j => verifyGroup 2 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi2_1 : (List.range 10).all (fun j => verifyGroup 2 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi2_2 : (List.range 10).all (fun j => verifyGroup 2 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi2_3 : (List.range 10).all (fun j => verifyGroup 2 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi2_4 : (List.range 10).all (fun j => verifyGroup 2 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi3_0 : (List.range 10).all (fun j => verifyGroup 3 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi3_1 : (List.range 10).all (fun j => verifyGroup 3 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi3_2 : (List.range 10).all (fun j => verifyGroup 3 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi3_3 : (List.range 10).all (fun j => verifyGroup 3 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi3_4 : (List.range 10).all (fun j => verifyGroup 3 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi4_0 : (List.range 10).all (fun j => verifyGroup 4 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi4_1 : (List.range 10).all (fun j => verifyGroup 4 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi4_2 : (List.range 10).all (fun j => verifyGroup 4 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi4_3 : (List.range 10).all (fun j => verifyGroup 4 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi4_4 : (List.range 10).all (fun j => verifyGroup 4 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi5_0 : (List.range 10).all (fun j => verifyGroup 5 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi5_1 : (List.range 10).all (fun j => verifyGroup 5 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi5_2 : (List.range 10).all (fun j => verifyGroup 5 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi5_3 : (List.range 10).all (fun j => verifyGroup 5 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi5_4 : (List.range 10).all (fun j => verifyGroup 5 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi6_0 : (List.range 10).all (fun j => verifyGroup 6 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi6_1 : (List.range 10).all (fun j => verifyGroup 6 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi6_2 : (List.range 10).all (fun j => verifyGroup 6 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi6_3 : (List.range 10).all (fun j => verifyGroup 6 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi6_4 : (List.range 10).all (fun j => verifyGroup 6 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi7_0 : (List.range 10).all (fun j => verifyGroup 7 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi7_1 : (List.range 10).all (fun j => verifyGroup 7 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi7_2 : (List.range 10).all (fun j => verifyGroup 7 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi7_3 : (List.range 10).all (fun j => verifyGroup 7 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi7_4 : (List.range 10).all (fun j => verifyGroup 7 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi8_0 : (List.range 10).all (fun j => verifyGroup 8 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi8_1 : (List.range 10).all (fun j => verifyGroup 8 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi8_2 : (List.range 10).all (fun j => verifyGroup 8 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi8_3 : (List.range 10).all (fun j => verifyGroup 8 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi8_4 : (List.range 10).all (fun j => verifyGroup 8 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi9_0 : (List.range 10).all (fun j => verifyGroup 9 (10+10*0+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi9_1 : (List.range 10).all (fun j => verifyGroup 9 (10+10*1+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi9_2 : (List.range 10).all (fun j => verifyGroup 9 (10+10*2+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi9_3 : (List.range 10).all (fun j => verifyGroup 9 (10+10*3+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
-private theorem mi9_4 : (List.range 10).all (fun j => verifyGroup 9 (10+10*4+j)) = true := by decide +kernel
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
+set_option maxHeartbeats 400000000 in
 private theorem midNums (s : ℕ) (hs : s<10) (g : ℕ) (a : 10≤g) (b : g<60) : verifyGroup s g = true := by
   let k := (g-10)/10
   have hk : k < 5 := by dsimp [k]; omega
   have r : (List.range 10).all (fun j => verifyGroup s (10+10*k+j)) = true := by
-    interval_cases s <;> interval_cases k
-    · exact mi0_0
-    · exact mi0_1
-    · exact mi0_2
-    · exact mi0_3
-    · exact mi0_4
-    · exact mi1_0
-    · exact mi1_1
-    · exact mi1_2
-    · exact mi1_3
-    · exact mi1_4
-    · exact mi2_0
-    · exact mi2_1
-    · exact mi2_2
-    · exact mi2_3
-    · exact mi2_4
-    · exact mi3_0
-    · exact mi3_1
-    · exact mi3_2
-    · exact mi3_3
-    · exact mi3_4
-    · exact mi4_0
-    · exact mi4_1
-    · exact mi4_2
-    · exact mi4_3
-    · exact mi4_4
-    · exact mi5_0
-    · exact mi5_1
-    · exact mi5_2
-    · exact mi5_3
-    · exact mi5_4
-    · exact mi6_0
-    · exact mi6_1
-    · exact mi6_2
-    · exact mi6_3
-    · exact mi6_4
-    · exact mi7_0
-    · exact mi7_1
-    · exact mi7_2
-    · exact mi7_3
-    · exact mi7_4
-    · exact mi8_0
-    · exact mi8_1
-    · exact mi8_2
-    · exact mi8_3
-    · exact mi8_4
-    · exact mi9_0
-    · exact mi9_1
-    · exact mi9_2
-    · exact mi9_3
-    · exact mi9_4
+    interval_cases s <;> interval_cases k <;> decide +kernel
   have e : 10+10*k+(g-10)%10 = g := by dsimp [k]; omega
   exact e ▸ List.all_eq_true.mp r ((g-10)%10) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
 set_option maxRecDepth 20000 in

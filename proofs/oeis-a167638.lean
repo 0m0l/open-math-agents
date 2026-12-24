@@ -195,13 +195,13 @@ private lemma legPoly_recurrence (n : ℕ) (hn : 1 ≤ n) :
 /-! ### Part 2: Algebraic Identity in `PowerSeries (Polynomial ℚ)` -/
 
 private lemma eq_of_derivative_eq_zero {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
-    (f : PowerSeries R) (hf0 : PowerSeries.coeff 0 f = 0) (hd : PowerSeries.derivative R f = 0) :
+    (f : PowerSeries R) (hf0 : coeff 0 f = 0) (hd : derivative R f = 0) :
     f = 0 := by
   apply PowerSeries.ext; intro n
   cases n with
   | zero => simpa using hf0
   | succ n =>
-      have h := congrArg (PowerSeries.coeff n) hd
+      have h := congrArg (coeff n) hd
       rw [PowerSeries.coeff_derivative, map_zero] at h
       have hne : ((n : R) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
       exact (mul_eq_zero.mp h).resolve_right hne
@@ -210,17 +210,17 @@ private noncomputable def Pseries : PowerSeries (Polynomial ℚ) :=
   PowerSeries.mk legPoly
 
 private noncomputable def Dpoly : PowerSeries (Polynomial ℚ) :=
-  1 - PowerSeries.C (Polynomial.C 2 * (1 + Polynomial.X)) * PowerSeries.X +
-    PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X ^ 2
+  1 - C (Polynomial.C 2 * (1 + Polynomial.X)) * X +
+    C ((1 - Polynomial.X) ^ 2) * X ^ 2
 
 private lemma ps_deriv_mul (f g : PowerSeries (Polynomial ℚ)) :
-    PowerSeries.derivative (Polynomial ℚ) (f * g) =
-      f * PowerSeries.derivative (Polynomial ℚ) g + g * PowerSeries.derivative (Polynomial ℚ) f := by
+    derivative (Polynomial ℚ) (f * g) =
+      f * derivative (Polynomial ℚ) g + g * derivative (Polynomial ℚ) f := by
   simp [Derivation.leibniz]
 
 private lemma ps_deriv_pow (f : PowerSeries (Polynomial ℚ)) (k : ℕ) :
-    PowerSeries.derivative (Polynomial ℚ) (f ^ k) =
-      (k : PowerSeries (Polynomial ℚ)) * f ^ (k - 1) * PowerSeries.derivative (Polynomial ℚ) f := by
+    derivative (Polynomial ℚ) (f ^ k) =
+      (k : PowerSeries (Polynomial ℚ)) * f ^ (k - 1) * derivative (Polynomial ℚ) f := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -233,8 +233,8 @@ private lemma ps_deriv_pow (f : PowerSeries (Polynomial ℚ)) (k : ℕ) :
 
 private lemma Dpoly_mul_Pseries_sq : Dpoly * Pseries ^ 2 = 1 := by
   -- First prove `Dpoly * Pseries' = (C (1 + T) - C ((1 - T)^2) * Y) * Pseries`!
-  have hode : Dpoly * PowerSeries.derivative (Polynomial ℚ) Pseries =
-      (PowerSeries.C (1 + Polynomial.X) - PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X) * Pseries := by
+  have hode : Dpoly * derivative (Polynomial ℚ) Pseries =
+      (C (1 + Polynomial.X) - C ((1 - Polynomial.X) ^ 2) * X) * Pseries := by
     apply PowerSeries.ext; intro n
     rw [Dpoly, add_mul, sub_mul, one_mul, mul_assoc, mul_assoc, sub_mul, mul_assoc,
         map_add, map_sub, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
@@ -283,30 +283,30 @@ private lemma Dpoly_mul_Pseries_sq : Dpoly * Pseries ^ 2 = 1 := by
             rw [hc2']
             push_cast at hrec ⊢
             linear_combination hrec
-  have hd1 : PowerSeries.derivative (Polynomial ℚ) (1 : PowerSeries (Polynomial ℚ)) = 0 := by
+  have hd1 : derivative (Polynomial ℚ) (1 : PowerSeries (Polynomial ℚ)) = 0 := by
     simp
-  have hdD : PowerSeries.derivative (Polynomial ℚ) Dpoly =
-      -PowerSeries.C (Polynomial.C 2) *
-        (PowerSeries.C (1 + Polynomial.X) - PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X) := by
+  have hdD : derivative (Polynomial ℚ) Dpoly =
+      -C (Polynomial.C 2) *
+        (C (1 + Polynomial.X) - C ((1 - Polynomial.X) ^ 2) * X) := by
     simp only [Dpoly, map_add, map_sub, hd1, ps_deriv_mul,
       PowerSeries.derivative_C, PowerSeries.derivative_X, ps_deriv_pow,
       mul_one, mul_zero, add_zero, zero_sub, Nat.reduceSub, pow_one]
-    have h2 : ((2 : ℕ) : PowerSeries (Polynomial ℚ)) = PowerSeries.C (Polynomial.C 2) := by
-      rw [← map_natCast PowerSeries.C, ← map_natCast Polynomial.C]
+    have h2 : ((2 : ℕ) : PowerSeries (Polynomial ℚ)) = C (Polynomial.C 2) := by
+      rw [← map_natCast C, ← map_natCast Polynomial.C]
       norm_num
-    rw [h2, map_mul PowerSeries.C, map_add PowerSeries.C, map_one]
+    rw [h2, map_mul C, map_add C, map_one]
     ring
-  have hd0 : PowerSeries.derivative (Polynomial ℚ) (Dpoly * Pseries ^ 2 - 1) = 0 := by
-    have hdp : PowerSeries.derivative (Polynomial ℚ) (Pseries ^ 2) =
-        PowerSeries.C (Polynomial.C 2) * Pseries * PowerSeries.derivative (Polynomial ℚ) Pseries := by
+  have hd0 : derivative (Polynomial ℚ) (Dpoly * Pseries ^ 2 - 1) = 0 := by
+    have hdp : derivative (Polynomial ℚ) (Pseries ^ 2) =
+        C (Polynomial.C 2) * Pseries * derivative (Polynomial ℚ) Pseries := by
       rw [sq, ps_deriv_mul]
-      have h2 : (2 : PowerSeries (Polynomial ℚ)) = PowerSeries.C (Polynomial.C 2) := by
+      have h2 : (2 : PowerSeries (Polynomial ℚ)) = C (Polynomial.C 2) := by
         rw [show (2 : PowerSeries (Polynomial ℚ)) = ((2 : ℕ) : PowerSeries (Polynomial ℚ)) by norm_num,
-            ← map_natCast PowerSeries.C, ← map_natCast Polynomial.C]; norm_num
+            ← map_natCast C, ← map_natCast Polynomial.C]; norm_num
       rw [← h2]; ring
     rw [map_sub, hd1, sub_zero, ps_deriv_mul, hdp, hdD]
-    linear_combination PowerSeries.C (Polynomial.C 2) * Pseries * hode
-  have h0 : PowerSeries.coeff 0 (Dpoly * Pseries ^ 2 - 1) = 0 := by
+    linear_combination C (Polynomial.C 2) * Pseries * hode
+  have h0 : coeff 0 (Dpoly * Pseries ^ 2 - 1) = 0 := by
     rw [map_sub, PowerSeries.coeff_zero_eq_constantCoeff, map_mul, map_pow, map_one]
     have hD0 : PowerSeries.constantCoeff Dpoly = 1 := by
       simp [Dpoly, map_add, map_sub, map_mul, map_pow, PowerSeries.constantCoeff_X]
@@ -319,15 +319,15 @@ private lemma Dpoly_mul_Pseries_sq : Dpoly * Pseries ^ 2 = 1 := by
 /-! ### Part 3: Substitution Homomorphism `T ↦ 1 + X`, `Y ↦ X^2` and Exponential Matching -/
 
 private noncomputable abbrev evalPoly (p : Polynomial ℚ) : PowerSeries ℚ :=
-  Polynomial.aeval (1 + PowerSeries.X) p
+  Polynomial.aeval (1 + X) p
 
 private noncomputable def evalSub (F : PowerSeries (Polynomial ℚ)) : PowerSeries ℚ :=
   PowerSeries.mk fun m =>
-    ∑ n ∈ Finset.range (m / 2 + 1), PowerSeries.coeff (m - 2 * n) (evalPoly (PowerSeries.coeff n F))
+    ∑ n ∈ Finset.range (m / 2 + 1), coeff (m - 2 * n) (evalPoly (coeff n F))
 
 private lemma coeff_evalSub (F : PowerSeries (Polynomial ℚ)) (m : ℕ) :
-    PowerSeries.coeff m (evalSub F) =
-      ∑ n ∈ Finset.range (m / 2 + 1), PowerSeries.coeff (m - 2 * n) (evalPoly (PowerSeries.coeff n F)) := by
+    coeff m (evalSub F) =
+      ∑ n ∈ Finset.range (m / 2 + 1), coeff (m - 2 * n) (evalPoly (coeff n F)) := by
   simp [evalSub]
 
 private lemma evalSub_add (F G : PowerSeries (Polynomial ℚ)) :
@@ -344,22 +344,22 @@ private lemma evalSub_one : evalSub 1 = 1 := by
   apply PowerSeries.ext; intro m
   rw [coeff_evalSub, PowerSeries.coeff_one, Finset.sum_range_succ']
   have hrest : ∑ n ∈ Finset.range (m / 2),
-      PowerSeries.coeff (m - 2 * (n + 1)) (evalPoly (PowerSeries.coeff (n + 1) 1)) = 0 := by
+      coeff (m - 2 * (n + 1)) (evalPoly (coeff (n + 1) 1)) = 0 := by
     refine Finset.sum_eq_zero fun n _ => ?_
     rw [PowerSeries.coeff_one, if_neg (by omega)]; simp [evalPoly]
   rw [hrest, zero_add, PowerSeries.coeff_one, if_pos rfl, mul_zero, Nat.sub_zero]
   simp [evalPoly, PowerSeries.coeff_one]
 
-private lemma evalSub_C (p : Polynomial ℚ) : evalSub (PowerSeries.C p) = evalPoly p := by
+private lemma evalSub_C (p : Polynomial ℚ) : evalSub (C p) = evalPoly p := by
   apply PowerSeries.ext; intro m
   rw [coeff_evalSub, Finset.sum_range_succ']
   have hrest : ∑ n ∈ Finset.range (m / 2),
-      PowerSeries.coeff (m - 2 * (n + 1)) (evalPoly (PowerSeries.coeff (n + 1) (PowerSeries.C p))) = 0 := by
+      coeff (m - 2 * (n + 1)) (evalPoly (coeff (n + 1) (C p))) = 0 := by
     refine Finset.sum_eq_zero fun n _ => ?_
     rw [PowerSeries.coeff_C, if_neg (by omega)]; simp [evalPoly]
   rw [hrest, zero_add, PowerSeries.coeff_zero_C, mul_zero, Nat.sub_zero]
 
-private lemma evalSub_X : evalSub PowerSeries.X = PowerSeries.X ^ 2 := by
+private lemma evalSub_X : evalSub X = X ^ 2 := by
   apply PowerSeries.ext; intro m
   rw [coeff_evalSub, PowerSeries.coeff_X_pow]
   by_cases hm : 2 ≤ m
@@ -380,45 +380,45 @@ private lemma evalSub_mul (F G : PowerSeries (Polynomial ℚ)) :
     evalSub (F * G) = evalSub F * evalSub G := by
   apply PowerSeries.ext; intro m
   rw [coeff_evalSub, PowerSeries.coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a (evalSub F) * PowerSeries.coeff b (evalSub G))]
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a (evalSub F) * coeff b (evalSub G))]
   -- Expand both sides as double sums over `(n1, n2)` and `(i, j)` with `2*(n1+n2) + i + j = m`!
   have hL : ∑ n ∈ Finset.range (m / 2 + 1),
-      PowerSeries.coeff (m - 2 * n) (evalPoly (PowerSeries.coeff n (F * G))) =
+      coeff (m - 2 * n) (evalPoly (coeff n (F * G))) =
       ∑ p ∈ (Finset.range (m / 2 + 1)).sigma (fun n => Finset.range (n + 1)),
         ∑ i ∈ Finset.range (m - 2 * p.1 + 1),
-          PowerSeries.coeff i (evalPoly (PowerSeries.coeff p.2 F)) *
-            PowerSeries.coeff (m - 2 * p.1 - i) (evalPoly (PowerSeries.coeff (p.1 - p.2) G)) := by
+          coeff i (evalPoly (coeff p.2 F)) *
+            coeff (m - 2 * p.1 - i) (evalPoly (coeff (p.1 - p.2) G)) := by
     rw [← Finset.sum_sigma' (Finset.range (m / 2 + 1)) (fun n => Finset.range (n + 1))
       (fun n n1 => ∑ i ∈ Finset.range (m - 2 * n + 1),
-        PowerSeries.coeff i (evalPoly (PowerSeries.coeff n1 F)) *
-          PowerSeries.coeff (m - 2 * n - i) (evalPoly (PowerSeries.coeff (n - n1) G)))]
+        coeff i (evalPoly (coeff n1 F)) *
+          coeff (m - 2 * n - i) (evalPoly (coeff (n - n1) G)))]
     refine Finset.sum_congr rfl fun n _ => ?_
     rw [PowerSeries.coeff_mul,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a F * PowerSeries.coeff b G)]
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a F * coeff b G)]
     dsimp only [evalPoly]
     rw [map_sum, map_sum]
     refine Finset.sum_congr rfl fun n1 _ => ?_
     rw [map_mul, PowerSeries.coeff_mul,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun i j => PowerSeries.coeff i (evalPoly (PowerSeries.coeff n1 F)) *
-            PowerSeries.coeff j (evalPoly (PowerSeries.coeff (n - n1) G)))]
+          (fun i j => coeff i (evalPoly (coeff n1 F)) *
+            coeff j (evalPoly (coeff (n - n1) G)))]
   -- Flatten LHS to a triple sum over `n1, n2, i` with `2*n1 + 2*n2 + i ≤ m`:
   let S : Finset (ℕ × ℕ × ℕ) :=
     ((Finset.range (m / 2 + 1)) ×ˢ ((Finset.range (m / 2 + 1)) ×ˢ (Finset.range (m + 1)))).filter
       (fun t => 2 * t.1 + 2 * t.2.1 + t.2.2 ≤ m)
   let term (t : ℕ × ℕ × ℕ) : ℚ :=
-    PowerSeries.coeff t.2.2 (evalPoly (PowerSeries.coeff t.1 F)) *
-      PowerSeries.coeff (m - 2 * t.1 - 2 * t.2.1 - t.2.2) (evalPoly (PowerSeries.coeff t.2.1 G))
+    coeff t.2.2 (evalPoly (coeff t.1 F)) *
+      coeff (m - 2 * t.1 - 2 * t.2.1 - t.2.2) (evalPoly (coeff t.2.1 G))
   have hLHS_eq : ∑ n ∈ Finset.range (m / 2 + 1),
-      PowerSeries.coeff (m - 2 * n) (evalPoly (PowerSeries.coeff n (F * G))) = ∑ t ∈ S, term t := by
+      coeff (m - 2 * n) (evalPoly (coeff n (F * G))) = ∑ t ∈ S, term t := by
     have hL2 : ∑ p ∈ (Finset.range (m / 2 + 1)).sigma (fun n => Finset.range (n + 1)),
         ∑ i ∈ Finset.range (m - 2 * p.1 + 1),
-          PowerSeries.coeff i (evalPoly (PowerSeries.coeff p.2 F)) *
-            PowerSeries.coeff (m - 2 * p.1 - i) (evalPoly (PowerSeries.coeff (p.1 - p.2) G)) =
+          coeff i (evalPoly (coeff p.2 F)) *
+            coeff (m - 2 * p.1 - i) (evalPoly (coeff (p.1 - p.2) G)) =
         ∑ x ∈ ((Finset.range (m / 2 + 1)).sigma (fun n => Finset.range (n + 1))).sigma
             (fun p => Finset.range (m - 2 * p.1 + 1)),
-          PowerSeries.coeff x.2 (evalPoly (PowerSeries.coeff x.1.2 F)) *
-            PowerSeries.coeff (m - 2 * x.1.1 - x.2) (evalPoly (PowerSeries.coeff (x.1.1 - x.1.2) G)) :=
+          coeff x.2 (evalPoly (coeff x.1.2 F)) *
+            coeff (m - 2 * x.1.1 - x.2) (evalPoly (coeff (x.1.1 - x.1.2) G)) :=
       Finset.sum_sigma' _ _ _
     rw [hL, hL2]
     refine Finset.sum_nbij (fun x => (x.1.2, x.1.1 - x.1.2, x.2)) ?_ ?_ ?_ ?_
@@ -444,18 +444,18 @@ private lemma evalSub_mul (F G : PowerSeries (Polynomial ℚ)) :
       simp only [term]
       congr 2; congr 1; omega
   have hRHS_eq : ∑ a ∈ Finset.range (m + 1),
-      PowerSeries.coeff a (evalSub F) * PowerSeries.coeff (m - a) (evalSub G) = ∑ t ∈ S, term t := by
+      coeff a (evalSub F) * coeff (m - a) (evalSub G) = ∑ t ∈ S, term t := by
     have hR : ∑ a ∈ Finset.range (m + 1),
-        PowerSeries.coeff a (evalSub F) * PowerSeries.coeff (m - a) (evalSub G) =
+        coeff a (evalSub F) * coeff (m - a) (evalSub G) =
         ∑ x ∈ ((Finset.range (m + 1)).sigma (fun a => Finset.range (a / 2 + 1))).sigma
             (fun y => Finset.range ((m - y.1) / 2 + 1)),
-          PowerSeries.coeff (x.1.1 - 2 * x.1.2) (evalPoly (PowerSeries.coeff x.1.2 F)) *
-            PowerSeries.coeff (m - x.1.1 - 2 * x.2) (evalPoly (PowerSeries.coeff x.2 G)) := by
+          coeff (x.1.1 - 2 * x.1.2) (evalPoly (coeff x.1.2 F)) *
+            coeff (m - x.1.1 - 2 * x.2) (evalPoly (coeff x.2 G)) := by
       have hR1 : ∑ a ∈ Finset.range (m + 1),
-          PowerSeries.coeff a (evalSub F) * PowerSeries.coeff (m - a) (evalSub G) =
+          coeff a (evalSub F) * coeff (m - a) (evalSub G) =
           ∑ a ∈ Finset.range (m + 1), ∑ n1 ∈ Finset.range (a / 2 + 1), ∑ n2 ∈ Finset.range ((m - a) / 2 + 1),
-            PowerSeries.coeff (a - 2 * n1) (evalPoly (PowerSeries.coeff n1 F)) *
-              PowerSeries.coeff (m - a - 2 * n2) (evalPoly (PowerSeries.coeff n2 G)) := by
+            coeff (a - 2 * n1) (evalPoly (coeff n1 F)) *
+              coeff (m - a - 2 * n2) (evalPoly (coeff n2 G)) := by
         refine Finset.sum_congr rfl fun a _ => ?_
         rw [coeff_evalSub, coeff_evalSub, Finset.sum_mul]
         refine Finset.sum_congr rfl fun n1 _ => ?_
@@ -463,8 +463,8 @@ private lemma evalSub_mul (F G : PowerSeries (Polynomial ℚ)) :
       rw [hR1]
       rw [Finset.sum_sigma' (Finset.range (m + 1)) (fun a => Finset.range (a / 2 + 1))
         (fun a n1 => ∑ n2 ∈ Finset.range ((m - a) / 2 + 1),
-          PowerSeries.coeff (a - 2 * n1) (evalPoly (PowerSeries.coeff n1 F)) *
-            PowerSeries.coeff (m - a - 2 * n2) (evalPoly (PowerSeries.coeff n2 G)))]
+          coeff (a - 2 * n1) (evalPoly (coeff n1 F)) *
+            coeff (m - a - 2 * n2) (evalPoly (coeff n2 G)))]
       exact Finset.sum_sigma' _ _ _
     rw [hR]
     refine Finset.sum_nbij (fun x => (x.1.2, x.2, x.1.1 - 2 * x.1.2)) ?_ ?_ ?_ ?_
@@ -522,9 +522,9 @@ private lemma evalSub_Lpoly : evalSub Lpoly = balaLog := by
   rw [coeff_evalSub, balaLog, PowerSeries.coeff_mk, balaLogTrunc, map_sum]
   -- Trim `Icc 1 m` to `Icc 1 (m / 2)` since for `n > m / 2`, `2 * n > m`!
   have htrim : ∑ n ∈ Finset.Icc 1 m,
-      PowerSeries.coeff m (PowerSeries.C ((1 : ℚ) / (n : ℚ)) * (gPoly n * PowerSeries.X ^ (2 * n))) =
+      coeff m (C ((1 : ℚ) / (n : ℚ)) * (gPoly n * X ^ (2 * n))) =
       ∑ n ∈ Finset.Icc 1 (m / 2),
-        PowerSeries.coeff m (PowerSeries.C ((1 : ℚ) / (n : ℚ)) * (gPoly n * PowerSeries.X ^ (2 * n))) := by
+        coeff m (C ((1 : ℚ) / (n : ℚ)) * (gPoly n * X ^ (2 * n))) := by
     symm
     refine Finset.sum_subset (by intro n hn; simp only [Finset.mem_Icc] at hn ⊢; exact ⟨hn.1, by omega⟩) ?_
     intro n hn hnot
@@ -542,20 +542,20 @@ private lemma evalSub_Lpoly : evalSub Lpoly = balaLog := by
     rw [if_neg (by omega), PowerSeries.coeff_C_mul, mul_comm (gPoly (n + 1)),
         PowerSeries.coeff_X_pow_mul', if_pos (by omega)]
     simp only [evalPoly, map_mul, Polynomial.aeval_C]
-    rw [show Polynomial.aeval (1 + PowerSeries.X) (legPoly (n + 1)) = gPoly (n + 1) from evalPoly_legPoly (n + 1)]
-    change PowerSeries.coeff (m - 2 * (n + 1)) (PowerSeries.C ((1 : ℚ) / ((n + 1 : ℕ) : ℚ)) * gPoly (n + 1)) = _
+    rw [show Polynomial.aeval (1 + X) (legPoly (n + 1)) = gPoly (n + 1) from evalPoly_legPoly (n + 1)]
+    change coeff (m - 2 * (n + 1)) (C ((1 : ℚ) / ((n + 1 : ℕ) : ℚ)) * gPoly (n + 1)) = _
     rw [PowerSeries.coeff_C_mul]
 
 private noncomputable def Etrunc (N : ℕ) : PowerSeries (Polynomial ℚ) :=
   ∑ k ∈ Finset.range (N + 1),
-    PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k
+    C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k
 
-private lemma Lpoly_pow_lt (k n : ℕ) (h : n < k) : PowerSeries.coeff n (Lpoly ^ k) = 0 := by
+private lemma Lpoly_pow_lt (k n : ℕ) (h : n < k) : coeff n (Lpoly ^ k) = 0 := by
   induction k generalizing n with
   | zero => omega
   | succ k ih =>
       rw [pow_succ, PowerSeries.coeff_mul,
-          Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a (Lpoly ^ k) * PowerSeries.coeff b Lpoly)]
+          Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a (Lpoly ^ k) * coeff b Lpoly)]
       refine Finset.sum_eq_zero fun a ha => ?_
       have han : a ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
       by_cases hlt : a < k
@@ -563,8 +563,8 @@ private lemma Lpoly_pow_lt (k n : ℕ) (h : n < k) : PowerSeries.coeff n (Lpoly 
       · rw [show n - a = 0 by omega]; simp [Lpoly]
 
 private lemma Etrunc_agree (N₁ N₂ n : ℕ) (h1 : n ≤ N₁) (h2 : n ≤ N₂) :
-    PowerSeries.coeff n (Etrunc N₁) = PowerSeries.coeff n (Etrunc N₂) := by
-  have htrim : ∀ N, n ≤ N → PowerSeries.coeff n (Etrunc N) = PowerSeries.coeff n (Etrunc n) := by
+    coeff n (Etrunc N₁) = coeff n (Etrunc N₂) := by
+  have htrim : ∀ N, n ≤ N → coeff n (Etrunc N) = coeff n (Etrunc n) := by
     intro N hN
     simp only [Etrunc, map_sum, PowerSeries.coeff_C_mul]
     symm
@@ -575,16 +575,16 @@ private lemma Etrunc_agree (N₁ N₂ n : ℕ) (h1 : n ≤ N₁) (h2 : n ≤ N�
   rw [htrim N₁ h1, htrim N₂ h2]
 
 private noncomputable def Epoly : PowerSeries (Polynomial ℚ) :=
-  PowerSeries.mk fun n => PowerSeries.coeff n (Etrunc n)
+  PowerSeries.mk fun n => coeff n (Etrunc n)
 
 private lemma coeff_Epoly_eq_Etrunc (N n : ℕ) (hn : n ≤ N) :
-    PowerSeries.coeff n Epoly = PowerSeries.coeff n (Etrunc N) := by
+    coeff n Epoly = coeff n (Etrunc N) := by
   rw [Epoly, PowerSeries.coeff_mk]
   exact Etrunc_agree n N n (le_refl n) hn
 
 private lemma Epoly_ode :
-    PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Epoly = Epoly * (Pseries - 1) := by
-  have hdL : PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Lpoly = Pseries - 1 := by
+    X * derivative (Polynomial ℚ) Epoly = Epoly * (Pseries - 1) := by
+  have hdL : X * derivative (Polynomial ℚ) Lpoly = Pseries - 1 := by
     apply PowerSeries.ext; intro n
     cases n with
     | zero =>
@@ -600,65 +600,65 @@ private lemma Epoly_ode :
             ← map_mul, mul_one_div_cancel hpos, map_one, one_mul]
   apply PowerSeries.ext; intro n
   -- Compare with `Etrunc n`!
-  have hdE : PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) (Etrunc n) =
-      (Etrunc n - PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) * (Pseries - 1) := by
-    have hderiv : PowerSeries.derivative (Polynomial ℚ) (Etrunc n) =
-        (∑ k ∈ Finset.range n, PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k) *
-          PowerSeries.derivative (Polynomial ℚ) Lpoly := by
+  have hdE : X * derivative (Polynomial ℚ) (Etrunc n) =
+      (Etrunc n - C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) * (Pseries - 1) := by
+    have hderiv : derivative (Polynomial ℚ) (Etrunc n) =
+        (∑ k ∈ Finset.range n, C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k) *
+          derivative (Polynomial ℚ) Lpoly := by
       simp only [Etrunc, map_sum]
       rw [Finset.sum_range_succ']
-      have hd1 : PowerSeries.derivative (Polynomial ℚ) (1 : PowerSeries (Polynomial ℚ)) = 0 := by
+      have hd1 : derivative (Polynomial ℚ) (1 : PowerSeries (Polynomial ℚ)) = 0 := by
         simp
       simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, map_one, one_mul,
         hd1, add_zero, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [ps_deriv_mul, PowerSeries.derivative_C, mul_zero, add_zero,
           ps_deriv_pow, Nat.add_sub_cancel]
-      have hc : PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ))) *
+      have hc : C (Polynomial.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ))) *
           ((k + 1 : ℕ) : PowerSeries (Polynomial ℚ)) =
-          PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) := by
-        rw [show ((k + 1 : ℕ) : PowerSeries (Polynomial ℚ)) = PowerSeries.C (Polynomial.C ((k + 1 : ℕ) : ℚ)) by
+          C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) := by
+        rw [show ((k + 1 : ℕ) : PowerSeries (Polynomial ℚ)) = C (Polynomial.C ((k + 1 : ℕ) : ℚ)) by
           rw [map_natCast, map_natCast], ← map_mul, ← map_mul]
         congr 2
         rw [Nat.factorial_succ, Nat.cast_mul]
         have hpos : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
         field_simp [hpos]
-      calc PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ))) *
-            (((k + 1 : ℕ) : PowerSeries (Polynomial ℚ)) * Lpoly ^ k * PowerSeries.derivative (Polynomial ℚ) Lpoly)
-        _ = (PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ))) *
-              ((k + 1 : ℕ) : PowerSeries (Polynomial ℚ))) * (Lpoly ^ k * PowerSeries.derivative (Polynomial ℚ) Lpoly) := by ring
-        _ = PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k *
-              PowerSeries.derivative (Polynomial ℚ) Lpoly := by rw [hc]; ring
-    have hsplit : ∑ k ∈ Finset.range n, PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k =
-        Etrunc n - PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n := by
+      calc C (Polynomial.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ))) *
+            (((k + 1 : ℕ) : PowerSeries (Polynomial ℚ)) * Lpoly ^ k * derivative (Polynomial ℚ) Lpoly)
+        _ = (C (Polynomial.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ))) *
+              ((k + 1 : ℕ) : PowerSeries (Polynomial ℚ))) * (Lpoly ^ k * derivative (Polynomial ℚ) Lpoly) := by ring
+        _ = C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k *
+              derivative (Polynomial ℚ) Lpoly := by rw [hc]; ring
+    have hsplit : ∑ k ∈ Finset.range n, C (Polynomial.C ((1 : ℚ) / (Nat.factorial k : ℚ))) * Lpoly ^ k =
+        Etrunc n - C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n := by
       rw [Etrunc, Finset.sum_range_succ]; ring
     rw [hderiv, hsplit]
-    calc PowerSeries.X * ((Etrunc n - PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) *
-            PowerSeries.derivative (Polynomial ℚ) Lpoly)
-      _ = (Etrunc n - PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) *
-            (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Lpoly) := by ring
-      _ = (Etrunc n - PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) * (Pseries - 1) := by
+    calc X * ((Etrunc n - C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) *
+            derivative (Polynomial ℚ) Lpoly)
+      _ = (Etrunc n - C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) *
+            (X * derivative (Polynomial ℚ) Lpoly) := by ring
+      _ = (Etrunc n - C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) * (Pseries - 1) := by
             rw [hdL]
-  have hLHS : PowerSeries.coeff n (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Epoly) =
-      PowerSeries.coeff n (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) (Etrunc n)) := by
+  have hLHS : coeff n (X * derivative (Polynomial ℚ) Epoly) =
+      coeff n (X * derivative (Polynomial ℚ) (Etrunc n)) := by
     cases n with
     | zero => simp [PowerSeries.coeff_zero_X_mul]
     | succ m =>
         rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul,
             PowerSeries.coeff_derivative, PowerSeries.coeff_derivative,
             coeff_Epoly_eq_Etrunc (m + 1) (m + 1) (le_refl _)]
-  have hRHS : PowerSeries.coeff n (Epoly * (Pseries - 1)) =
-      PowerSeries.coeff n (Etrunc n * (Pseries - 1)) := by
+  have hRHS : coeff n (Epoly * (Pseries - 1)) =
+      coeff n (Etrunc n * (Pseries - 1)) := by
     rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a Epoly * PowerSeries.coeff b (Pseries - 1)),
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a (Etrunc n) * PowerSeries.coeff b (Pseries - 1))]
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a Epoly * coeff b (Pseries - 1)),
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a (Etrunc n) * coeff b (Pseries - 1))]
     refine Finset.sum_congr rfl fun a ha => ?_
     rw [coeff_Epoly_eq_Etrunc n a (Nat.lt_succ_iff.mp (Finset.mem_range.mp ha))]
-  have htail0 : PowerSeries.coeff n
-      ((PowerSeries.C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) * (Pseries - 1)) = 0 := by
+  have htail0 : coeff n
+      ((C (Polynomial.C ((1 : ℚ) / (Nat.factorial n : ℚ))) * Lpoly ^ n) * (Pseries - 1)) = 0 := by
     rw [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a (Lpoly ^ n) * PowerSeries.coeff b (Pseries - 1))]
-    have hsum : ∑ a ∈ Finset.range (n + 1), PowerSeries.coeff a (Lpoly ^ n) * PowerSeries.coeff (n - a) (Pseries - 1) = 0 := by
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a (Lpoly ^ n) * coeff b (Pseries - 1))]
+    have hsum : ∑ a ∈ Finset.range (n + 1), coeff a (Lpoly ^ n) * coeff (n - a) (Pseries - 1) = 0 := by
       refine Finset.sum_eq_zero fun a ha => ?_
       have han : a ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
       by_cases heq : a = n
@@ -669,8 +669,8 @@ private lemma Epoly_ode :
   rw [hLHS, hdE, sub_mul, map_sub, htail0, sub_zero, hRHS]
 
 private lemma Epoly_quad :
-    PowerSeries.C Polynomial.X * PowerSeries.X ^ 2 * Epoly ^ 2 -
-      (1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X) * Epoly + 1 = 0 := by
+    C Polynomial.X * X ^ 2 * Epoly ^ 2 -
+      (1 - C (1 + Polynomial.X) * X) * Epoly + 1 = 0 := by
   set R : PowerSeries (Polynomial ℚ) := Dpoly * Pseries
   have hRP : R * Pseries = 1 := by
     calc R * Pseries = Dpoly * Pseries ^ 2 := by simp only [R]; ring
@@ -679,87 +679,87 @@ private lemma Epoly_quad :
     calc R ^ 2 = Dpoly * (Dpoly * Pseries ^ 2) := by simp only [R]; ring
       _ = Dpoly := by rw [Dpoly_mul_Pseries_sq, mul_one]
   set Q : PowerSeries (Polynomial ℚ) :=
-    PowerSeries.C (Polynomial.C (1 / 2 : ℚ)) * (1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X + R)
-  have h2half : PowerSeries.C (Polynomial.C (2 : ℚ)) * PowerSeries.C (Polynomial.C (1 / 2 : ℚ)) = 1 := by
+    C (Polynomial.C (1 / 2 : ℚ)) * (1 - C (1 + Polynomial.X) * X + R)
+  have h2half : C (Polynomial.C (2 : ℚ)) * C (Polynomial.C (1 / 2 : ℚ)) = 1 := by
     rw [← map_mul, ← map_mul]; norm_num
-  have h2Q : PowerSeries.C (Polynomial.C (2 : ℚ)) * Q =
-      1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X + R := by
+  have h2Q : C (Polynomial.C (2 : ℚ)) * Q =
+      1 - C (1 + Polynomial.X) * X + R := by
     simp only [Q, ← mul_assoc, h2half, one_mul]
   -- Prove `X * Q' = -Q * (Pseries - 1)` by multiplying by `2 * R` (whose inverse is `(1/2) * Pseries`)!
-  have hd1 : PowerSeries.derivative (Polynomial ℚ) (1 : PowerSeries (Polynomial ℚ)) = 0 := by
+  have hd1 : derivative (Polynomial ℚ) (1 : PowerSeries (Polynomial ℚ)) = 0 := by
     simp
-  have hR_deriv : PowerSeries.C (Polynomial.C (2 : ℚ)) * (R * PowerSeries.derivative (Polynomial ℚ) R) =
-      -PowerSeries.C (Polynomial.C (2 : ℚ)) *
-        (PowerSeries.C (1 + Polynomial.X) - PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X) := by
-    have hd := congrArg (PowerSeries.derivative (Polynomial ℚ)) hR2
+  have hR_deriv : C (Polynomial.C (2 : ℚ)) * (R * derivative (Polynomial ℚ) R) =
+      -C (Polynomial.C (2 : ℚ)) *
+        (C (1 + Polynomial.X) - C ((1 - Polynomial.X) ^ 2) * X) := by
+    have hd := congrArg (derivative (Polynomial ℚ)) hR2
     rw [ps_deriv_pow, show 2 - 1 = 1 by rfl, pow_one] at hd
-    have h2 : ((2 : ℕ) : PowerSeries (Polynomial ℚ)) = PowerSeries.C (Polynomial.C 2) := by
-      rw [← map_natCast PowerSeries.C, ← map_natCast Polynomial.C]; norm_num
+    have h2 : ((2 : ℕ) : PowerSeries (Polynomial ℚ)) = C (Polynomial.C 2) := by
+      rw [← map_natCast C, ← map_natCast Polynomial.C]; norm_num
     rw [h2] at hd
-    have hRmul : PowerSeries.C (Polynomial.C 2) * (R * PowerSeries.derivative (Polynomial ℚ) R) =
-        PowerSeries.C (Polynomial.C 2) * R * PowerSeries.derivative (Polynomial ℚ) R := by ring
+    have hRmul : C (Polynomial.C 2) * (R * derivative (Polynomial ℚ) R) =
+        C (Polynomial.C 2) * R * derivative (Polynomial ℚ) R := by ring
     rw [hRmul, hd]
     simp only [Dpoly, map_add, map_sub, hd1, ps_deriv_mul,
       PowerSeries.derivative_C, PowerSeries.derivative_X, ps_deriv_pow,
       mul_one, mul_zero, add_zero, zero_sub, Nat.reduceSub, pow_one, h2,
-      map_mul PowerSeries.C, map_add PowerSeries.C, map_one]
+      map_mul C, map_add C, map_one]
     ring
-  have hRR' : R * PowerSeries.derivative (Polynomial ℚ) R =
-      -(PowerSeries.C (1 + Polynomial.X) - PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X) := by
-    have h := congrArg (fun z => PowerSeries.C (Polynomial.C (1 / 2 : ℚ)) * z) hR_deriv
-    linear_combination h - (R * PowerSeries.derivative (Polynomial ℚ) R) * h2half -
-      (PowerSeries.C (1 + Polynomial.X) - PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X) * h2half
-  have h2Q' : PowerSeries.C (Polynomial.C (2 : ℚ)) * PowerSeries.derivative (Polynomial ℚ) Q =
-      -PowerSeries.C (1 + Polynomial.X) + PowerSeries.derivative (Polynomial ℚ) R := by
-    have h := congrArg (PowerSeries.derivative (Polynomial ℚ)) h2Q
-    rw [ps_deriv_mul (PowerSeries.C (Polynomial.C (2 : ℚ))) Q, PowerSeries.derivative_C, mul_zero, add_zero,
+  have hRR' : R * derivative (Polynomial ℚ) R =
+      -(C (1 + Polynomial.X) - C ((1 - Polynomial.X) ^ 2) * X) := by
+    have h := congrArg (fun z => C (Polynomial.C (1 / 2 : ℚ)) * z) hR_deriv
+    linear_combination h - (R * derivative (Polynomial ℚ) R) * h2half -
+      (C (1 + Polynomial.X) - C ((1 - Polynomial.X) ^ 2) * X) * h2half
+  have h2Q' : C (Polynomial.C (2 : ℚ)) * derivative (Polynomial ℚ) Q =
+      -C (1 + Polynomial.X) + derivative (Polynomial ℚ) R := by
+    have h := congrArg (derivative (Polynomial ℚ)) h2Q
+    rw [ps_deriv_mul (C (Polynomial.C (2 : ℚ))) Q, PowerSeries.derivative_C, mul_zero, add_zero,
         map_add, map_sub, hd1, zero_sub,
-        ps_deriv_mul (PowerSeries.C (1 + Polynomial.X)) PowerSeries.X, PowerSeries.derivative_C,
+        ps_deriv_mul (C (1 + Polynomial.X)) X, PowerSeries.derivative_C,
         PowerSeries.derivative_X, mul_one, mul_zero, add_zero] at h
     exact h
-  have hQ_ode_mul : PowerSeries.C (Polynomial.C (2 : ℚ)) * R * (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Q) =
-      PowerSeries.C (Polynomial.C (2 : ℚ)) * R * (-Q * (Pseries - 1)) := by
-    have hLHS : PowerSeries.C (Polynomial.C (2 : ℚ)) * R * (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Q) =
-        PowerSeries.X * (R * (-PowerSeries.C (1 + Polynomial.X) + PowerSeries.derivative (Polynomial ℚ) R)) := by
+  have hQ_ode_mul : C (Polynomial.C (2 : ℚ)) * R * (X * derivative (Polynomial ℚ) Q) =
+      C (Polynomial.C (2 : ℚ)) * R * (-Q * (Pseries - 1)) := by
+    have hLHS : C (Polynomial.C (2 : ℚ)) * R * (X * derivative (Polynomial ℚ) Q) =
+        X * (R * (-C (1 + Polynomial.X) + derivative (Polynomial ℚ) R)) := by
       rw [← h2Q']; ring
-    have hRHS : PowerSeries.C (Polynomial.C (2 : ℚ)) * R * (-Q * (Pseries - 1)) =
-        -(1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X + R) * (1 - R) := by
-      calc PowerSeries.C (Polynomial.C (2 : ℚ)) * R * (-Q * (Pseries - 1))
-        _ = -(PowerSeries.C (Polynomial.C (2 : ℚ)) * Q) * (R * Pseries - R) := by ring
-        _ = -(1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X + R) * (1 - R) := by rw [h2Q, hRP]
+    have hRHS : C (Polynomial.C (2 : ℚ)) * R * (-Q * (Pseries - 1)) =
+        -(1 - C (1 + Polynomial.X) * X + R) * (1 - R) := by
+      calc C (Polynomial.C (2 : ℚ)) * R * (-Q * (Pseries - 1))
+        _ = -(C (Polynomial.C (2 : ℚ)) * Q) * (R * Pseries - R) := by ring
+        _ = -(1 - C (1 + Polynomial.X) * X + R) * (1 - R) := by rw [h2Q, hRP]
     rw [hLHS, hRHS, mul_add, hRR']
-    have hD_exp : Dpoly = 1 - PowerSeries.C (Polynomial.C 2) * PowerSeries.C (1 + Polynomial.X) * PowerSeries.X +
-        PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X ^ 2 := by
+    have hD_exp : Dpoly = 1 - C (Polynomial.C 2) * C (1 + Polynomial.X) * X +
+        C ((1 - Polynomial.X) ^ 2) * X ^ 2 := by
       simp only [Dpoly, map_mul]
-    have h2eq : PowerSeries.C (Polynomial.C (2 : ℚ)) = 2 := by
+    have h2eq : C (Polynomial.C (2 : ℚ)) = 2 := by
       rw [show (2 : ℚ) = ((2 : ℕ) : ℚ) by norm_num, map_natCast, map_natCast]; norm_num
     rw [h2eq] at hD_exp
-    have hR2' : R ^ 2 = 1 - 2 * PowerSeries.C (1 + Polynomial.X) * PowerSeries.X +
-        PowerSeries.C ((1 - Polynomial.X) ^ 2) * PowerSeries.X ^ 2 := hR2.trans hD_exp
+    have hR2' : R ^ 2 = 1 - 2 * C (1 + Polynomial.X) * X +
+        C ((1 - Polynomial.X) ^ 2) * X ^ 2 := hR2.trans hD_exp
     linear_combination -hR2'
-  have hQ_ode : PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Q = -Q * (Pseries - 1) := by
-    have h := congrArg (fun z => PowerSeries.C (Polynomial.C (1 / 2 : ℚ)) * Pseries * z) hQ_ode_mul
-    have hinv : PowerSeries.C (Polynomial.C (1 / 2 : ℚ)) * Pseries * (PowerSeries.C (Polynomial.C (2 : ℚ)) * R) = 1 := by
-      calc PowerSeries.C (Polynomial.C (1 / 2 : ℚ)) * Pseries * (PowerSeries.C (Polynomial.C (2 : ℚ)) * R)
-        _ = (PowerSeries.C (Polynomial.C (2 : ℚ)) * PowerSeries.C (Polynomial.C (1 / 2 : ℚ))) * (R * Pseries) := by ring
+  have hQ_ode : X * derivative (Polynomial ℚ) Q = -Q * (Pseries - 1) := by
+    have h := congrArg (fun z => C (Polynomial.C (1 / 2 : ℚ)) * Pseries * z) hQ_ode_mul
+    have hinv : C (Polynomial.C (1 / 2 : ℚ)) * Pseries * (C (Polynomial.C (2 : ℚ)) * R) = 1 := by
+      calc C (Polynomial.C (1 / 2 : ℚ)) * Pseries * (C (Polynomial.C (2 : ℚ)) * R)
+        _ = (C (Polynomial.C (2 : ℚ)) * C (Polynomial.C (1 / 2 : ℚ))) * (R * Pseries) := by ring
         _ = 1 := by rw [h2half, hRP, mul_one]
-    linear_combination h - (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Q) * hinv +
+    linear_combination h - (X * derivative (Polynomial ℚ) Q) * hinv +
       (-Q * (Pseries - 1)) * hinv
   have hQE : Q * Epoly = 1 := by
-    have hd : PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) (Q * Epoly - 1) = 0 := by
+    have hd : X * derivative (Polynomial ℚ) (Q * Epoly - 1) = 0 := by
       rw [map_sub, hd1, sub_zero, ps_deriv_mul, mul_add]
-      calc PowerSeries.X * (Q * PowerSeries.derivative (Polynomial ℚ) Epoly) +
-            PowerSeries.X * (Epoly * PowerSeries.derivative (Polynomial ℚ) Q)
-        _ = Q * (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Epoly) +
-            Epoly * (PowerSeries.X * PowerSeries.derivative (Polynomial ℚ) Q) := by ring
+      calc X * (Q * derivative (Polynomial ℚ) Epoly) +
+            X * (Epoly * derivative (Polynomial ℚ) Q)
+        _ = Q * (X * derivative (Polynomial ℚ) Epoly) +
+            Epoly * (X * derivative (Polynomial ℚ) Q) := by ring
         _ = Q * (Epoly * (Pseries - 1)) + Epoly * (-Q * (Pseries - 1)) := by rw [hQ_ode, Epoly_ode]
         _ = 0 := by ring
-    have hd0 : PowerSeries.derivative (Polynomial ℚ) (Q * Epoly - 1) = 0 := by
+    have hd0 : derivative (Polynomial ℚ) (Q * Epoly - 1) = 0 := by
       apply PowerSeries.ext; intro n
-      have h := congrArg (PowerSeries.coeff (n + 1)) hd
+      have h := congrArg (coeff (n + 1)) hd
       rw [PowerSeries.coeff_succ_X_mul, map_zero] at h
       exact h
-    have h0 : PowerSeries.coeff 0 (Q * Epoly - 1) = 0 := by
+    have h0 : coeff 0 (Q * Epoly - 1) = 0 := by
       rw [map_sub, PowerSeries.coeff_zero_eq_constantCoeff, map_mul, map_one]
       have hD0 : PowerSeries.constantCoeff Dpoly = 1 := by
         simp [Dpoly, map_add, map_sub, map_mul, map_pow, PowerSeries.constantCoeff_X]
@@ -776,57 +776,57 @@ private lemma Epoly_quad :
       rw [hQ0, hE0]; ring
     exact sub_eq_zero.mp (eq_of_derivative_eq_zero _ h0 hd0)
   -- Finally deduce the quadratic `C T * Y^2 * Epoly^2 - (1 - C (1 + T) * Y) * Epoly + 1 = 0`!
-  have hdiff_sq : (1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X) ^ 2 - R ^ 2 =
-      PowerSeries.C (Polynomial.C (4 : ℚ)) * PowerSeries.C Polynomial.X * PowerSeries.X ^ 2 := by
+  have hdiff_sq : (1 - C (1 + Polynomial.X) * X) ^ 2 - R ^ 2 =
+      C (Polynomial.C (4 : ℚ)) * C Polynomial.X * X ^ 2 := by
     rw [hR2, Dpoly]
-    have h2 : PowerSeries.C (Polynomial.C (2 : ℚ) * (1 + Polynomial.X)) =
-        PowerSeries.C (Polynomial.C (2 : ℚ)) * PowerSeries.C (1 + Polynomial.X) := map_mul _ _ _
-    have h4 : PowerSeries.C (Polynomial.C (4 : ℚ)) * PowerSeries.C Polynomial.X =
-        PowerSeries.C ((1 + Polynomial.X) ^ 2 - (1 - Polynomial.X) ^ 2) := by
+    have h2 : C (Polynomial.C (2 : ℚ) * (1 + Polynomial.X)) =
+        C (Polynomial.C (2 : ℚ)) * C (1 + Polynomial.X) := map_mul _ _ _
+    have h4 : C (Polynomial.C (4 : ℚ)) * C Polynomial.X =
+        C ((1 + Polynomial.X) ^ 2 - (1 - Polynomial.X) ^ 2) := by
       rw [← map_mul]; congr 1
       have : Polynomial.C (4 : ℚ) = 4 := by rw [map_ofNat]
       rw [this]; ring
-    have h2eq : PowerSeries.C (Polynomial.C (2 : ℚ)) = 2 := by
+    have h2eq : C (Polynomial.C (2 : ℚ)) = 2 := by
       rw [show (2 : ℚ) = ((2 : ℕ) : ℚ) by norm_num, map_natCast, map_natCast]; norm_num
     rw [h2, h2eq, h4, map_sub, map_pow, map_pow]
     ring
-  have h2eq : PowerSeries.C (Polynomial.C (2 : ℚ)) = 2 := by
+  have h2eq : C (Polynomial.C (2 : ℚ)) = 2 := by
     rw [show (2 : ℚ) = ((2 : ℕ) : ℚ) by norm_num, map_natCast, map_natCast]; norm_num
-  have h4eq : PowerSeries.C (Polynomial.C (4 : ℚ)) = 4 := by
+  have h4eq : C (Polynomial.C (4 : ℚ)) = 4 := by
     rw [show (4 : ℚ) = ((4 : ℕ) : ℚ) by norm_num, map_natCast, map_natCast]; norm_num
   rw [h2eq] at h2Q
   rw [h4eq] at hdiff_sq
-  have hQE2 : (1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X + R) * Epoly = 2 := by
+  have hQE2 : (1 - C (1 + Polynomial.X) * X + R) * Epoly = 2 := by
     linear_combination -Epoly * h2Q + 2 * hQE
-  have h4quad : 4 * (PowerSeries.C Polynomial.X * PowerSeries.X ^ 2 * Epoly ^ 2 -
-      (1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X) * Epoly + 1) = 0 := by
+  have h4quad : 4 * (C Polynomial.X * X ^ 2 * Epoly ^ 2 -
+      (1 - C (1 + Polynomial.X) * X) * Epoly + 1) = 0 := by
     linear_combination -Epoly ^ 2 * hdiff_sq +
-      ((1 - PowerSeries.C (1 + Polynomial.X) * PowerSeries.X - R) * Epoly - 2) * hQE2
+      ((1 - C (1 + Polynomial.X) * X - R) * Epoly - 2) * hQE2
   have h4ne : (4 : PowerSeries (Polynomial ℚ)) ≠ 0 := by
     intro h
-    have h0 := congrArg (PowerSeries.coeff 0) h
+    have h0 := congrArg (coeff 0) h
     rw [PowerSeries.coeff_zero_eq_constantCoeff, map_ofNat, map_zero] at h0
     exact absurd h0 (by norm_num)
   exact (mul_eq_zero.mp h4quad).resolve_left h4ne
 
 private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
-  have hL0 : PowerSeries.coeff 0 balaLog = 0 := by
+  have hL0 : coeff 0 balaLog = 0 := by
     rw [← evalSub_Lpoly, coeff_evalSub]
     simp [Lpoly]
-  have hL_pow_lt : ∀ k m, m < k → PowerSeries.coeff m (balaLog ^ k) = 0 := by
+  have hL_pow_lt : ∀ k m, m < k → coeff m (balaLog ^ k) = 0 := by
     intro k; induction k with
     | zero => intro m hm; omega
     | succ k ih =>
         intro m hm
         rw [pow_succ, PowerSeries.coeff_mul,
-            Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a (balaLog ^ k) * PowerSeries.coeff b balaLog)]
+            Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a (balaLog ^ k) * coeff b balaLog)]
         refine Finset.sum_eq_zero fun a ha => ?_
         have ham : a ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
         by_cases hlt : a < k
         · rw [ih a hlt, zero_mul]
         · rw [show m - a = 0 by omega, hL0, mul_zero]
-  have hE_ode : PowerSeries.X * PowerSeries.derivative ℚ balaExp =
-      balaExp * (PowerSeries.X * PowerSeries.derivative ℚ balaLog) := by
+  have hE_ode : X * derivative ℚ balaExp =
+      balaExp * (X * derivative ℚ balaLog) := by
     apply PowerSeries.ext; intro n
     cases n with
     | zero =>
@@ -835,13 +835,13 @@ private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
     | succ n =>
         rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative, PowerSeries.coeff_mul,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-              (fun a b => PowerSeries.coeff a balaExp * PowerSeries.coeff b (PowerSeries.X * PowerSeries.derivative ℚ balaLog))]
+              (fun a b => coeff a balaExp * coeff b (X * derivative ℚ balaLog))]
         rw [Finset.sum_range_succ, Nat.sub_self, PowerSeries.coeff_zero_X_mul, mul_zero, add_zero]
         simp only [balaExp, PowerSeries.coeff_mk, expCoeffs]
         have hpos : ((n + 1 : ℕ) : ℚ) ≠ 0 := by positivity
         rw [show ((n : ℚ) + 1) = ((n + 1 : ℕ) : ℚ) by push_cast; ring, div_mul_cancel₀ _ hpos,
             Fin.sum_univ_eq_sum_range (fun k =>
-          ((k + 1 : ℕ) : ℚ) * PowerSeries.coeff (k + 1) balaLog * expCoeffs balaLog (n - k))]
+          ((k + 1 : ℕ) : ℚ) * coeff (k + 1) balaLog * expCoeffs balaLog (n - k))]
         refine Finset.sum_nbij (fun k => n - k) ?_ ?_ ?_ ?_
         · intro k hk; simp only [Finset.mem_range] at hk ⊢; omega
         · intro a ha b hb hab
@@ -857,29 +857,29 @@ private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
           push_cast; ring
   -- Show `evalSub (Etrunc m)` agrees with `balaExp` through degree `m`, AND with `evalSub Epoly` at degree `m`!
   apply PowerSeries.ext; intro m
-  have h1 : PowerSeries.coeff m (evalSub Epoly) = PowerSeries.coeff m (evalSub (Etrunc m)) := by
+  have h1 : coeff m (evalSub Epoly) = coeff m (evalSub (Etrunc m)) := by
     rw [coeff_evalSub, coeff_evalSub]
     refine Finset.sum_congr rfl fun n hn => ?_
     have hnm : n ≤ m := by have := Finset.mem_range.mp hn; omega
     rw [coeff_Epoly_eq_Etrunc m n hnm]
   rw [h1]
   have heval_trunc : evalSub (Etrunc m) =
-      ∑ k ∈ Finset.range (m + 1), PowerSeries.C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k := by
+      ∑ k ∈ Finset.range (m + 1), C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k := by
     simp only [Etrunc, evalSub_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [evalSub_mul, evalSub_C, evalSub_pow, evalSub_Lpoly]
     simp only [evalPoly, Polynomial.aeval_C]
     rfl
-  set T := ∑ k ∈ Finset.range (m + 1), PowerSeries.C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k
+  set T := ∑ k ∈ Finset.range (m + 1), C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k
   have hT_ode : ∀ r ≤ m,
-      PowerSeries.coeff r (PowerSeries.X * PowerSeries.derivative ℚ T) =
-      PowerSeries.coeff r (T * (PowerSeries.X * PowerSeries.derivative ℚ balaLog)) := by
-    have hdT : PowerSeries.X * PowerSeries.derivative ℚ T =
-        (T - PowerSeries.C ((1 : ℚ) / (Nat.factorial m : ℚ)) * balaLog ^ m) *
-          (PowerSeries.X * PowerSeries.derivative ℚ balaLog) := by
-      have hderiv : PowerSeries.derivative ℚ T =
-          (∑ k ∈ Finset.range m, PowerSeries.C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k) *
-            PowerSeries.derivative ℚ balaLog := by
+      coeff r (X * derivative ℚ T) =
+      coeff r (T * (X * derivative ℚ balaLog)) := by
+    have hdT : X * derivative ℚ T =
+        (T - C ((1 : ℚ) / (Nat.factorial m : ℚ)) * balaLog ^ m) *
+          (X * derivative ℚ balaLog) := by
+      have hderiv : derivative ℚ T =
+          (∑ k ∈ Finset.range m, C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k) *
+            derivative ℚ balaLog := by
         simp only [T, map_sum]
         rw [Finset.sum_range_succ']
         simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, map_one, one_mul,
@@ -887,33 +887,33 @@ private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
         refine Finset.sum_congr rfl fun k _ => ?_
         rw [Derivation.leibniz, PowerSeries.derivative_C, smul_eq_mul, smul_eq_mul,
             mul_zero, add_zero, Derivation.leibniz_pow, nsmul_eq_mul, smul_eq_mul, Nat.add_sub_cancel]
-        have hc : PowerSeries.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) * ((k + 1 : ℕ) : PowerSeries ℚ) =
-            PowerSeries.C ((1 : ℚ) / (Nat.factorial k : ℚ)) := by
-          rw [show ((k + 1 : ℕ) : PowerSeries ℚ) = PowerSeries.C ((k + 1 : ℕ) : ℚ) by rw [map_natCast],
+        have hc : C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) * ((k + 1 : ℕ) : PowerSeries ℚ) =
+            C ((1 : ℚ) / (Nat.factorial k : ℚ)) := by
+          rw [show ((k + 1 : ℕ) : PowerSeries ℚ) = C ((k + 1 : ℕ) : ℚ) by rw [map_natCast],
               ← map_mul]
           congr 1; rw [Nat.factorial_succ, Nat.cast_mul]
           have hpos : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
           field_simp [hpos]
-        calc PowerSeries.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) *
-              (((k + 1 : ℕ) : PowerSeries ℚ) * (balaLog ^ k * PowerSeries.derivative ℚ balaLog))
-          _ = (PowerSeries.C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) * ((k + 1 : ℕ) : PowerSeries ℚ)) *
-                (balaLog ^ k * PowerSeries.derivative ℚ balaLog) := by ring
-          _ = PowerSeries.C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k *
-                PowerSeries.derivative ℚ balaLog := by rw [hc]; ring
-      have hsplit : ∑ k ∈ Finset.range m, PowerSeries.C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k =
-          T - PowerSeries.C ((1 : ℚ) / (Nat.factorial m : ℚ)) * balaLog ^ m := by
+        calc C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) *
+              (((k + 1 : ℕ) : PowerSeries ℚ) * (balaLog ^ k * derivative ℚ balaLog))
+          _ = (C ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) * ((k + 1 : ℕ) : PowerSeries ℚ)) *
+                (balaLog ^ k * derivative ℚ balaLog) := by ring
+          _ = C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k *
+                derivative ℚ balaLog := by rw [hc]; ring
+      have hsplit : ∑ k ∈ Finset.range m, C ((1 : ℚ) / (Nat.factorial k : ℚ)) * balaLog ^ k =
+          T - C ((1 : ℚ) / (Nat.factorial m : ℚ)) * balaLog ^ m := by
         dsimp only [T]; rw [Finset.sum_range_succ]; ring
       rw [hderiv, hsplit]; ring
     intro r hr
     rw [hdT, sub_mul, map_sub]
-    have htail : PowerSeries.coeff r
-        ((PowerSeries.C ((1 : ℚ) / (Nat.factorial m : ℚ)) * balaLog ^ m) *
-          (PowerSeries.X * PowerSeries.derivative ℚ balaLog)) = 0 := by
+    have htail : coeff r
+        ((C ((1 : ℚ) / (Nat.factorial m : ℚ)) * balaLog ^ m) *
+          (X * derivative ℚ balaLog)) = 0 := by
       rw [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul,
           Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-            (fun a b => PowerSeries.coeff a (balaLog ^ m) * PowerSeries.coeff b (PowerSeries.X * PowerSeries.derivative ℚ balaLog))]
+            (fun a b => coeff a (balaLog ^ m) * coeff b (X * derivative ℚ balaLog))]
       have hsum : ∑ a ∈ Finset.range (r + 1),
-          PowerSeries.coeff a (balaLog ^ m) * PowerSeries.coeff (r - a) (PowerSeries.X * PowerSeries.derivative ℚ balaLog) = 0 := by
+          coeff a (balaLog ^ m) * coeff (r - a) (X * derivative ℚ balaLog) = 0 := by
         refine Finset.sum_eq_zero fun a ha => ?_
         have har : a ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
         by_cases hlt : a < m
@@ -921,7 +921,7 @@ private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
         · rw [show r - a = 0 by omega, PowerSeries.coeff_zero_X_mul, mul_zero]
       rw [hsum, mul_zero]
     rw [htail, sub_zero]
-  have hT_eq : ∀ r ≤ m, PowerSeries.coeff r T = PowerSeries.coeff r balaExp := by
+  have hT_eq : ∀ r ≤ m, coeff r T = coeff r balaExp := by
     intro r
     induction r using Nat.strong_induction_on with
     | h r ih =>
@@ -931,21 +931,21 @@ private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
           simp only [T, map_sum, PowerSeries.coeff_C_mul]
           rw [Finset.sum_range_succ']
           have hrest : ∑ k ∈ Finset.range m, ((1 : ℚ) / (Nat.factorial (k + 1) : ℚ)) *
-              PowerSeries.coeff 0 (balaLog ^ (k + 1)) = 0 := by
+              coeff 0 (balaLog ^ (k + 1)) = 0 := by
             refine Finset.sum_eq_zero fun k _ => by rw [hL_pow_lt (k + 1) 0 (by omega), mul_zero]
           rw [hrest, zero_add]
           simp [balaExp, expCoeffs]
       | succ r =>
           have h1 := hT_ode (r + 1) hr
-          have h2 := congrArg (PowerSeries.coeff (r + 1)) hE_ode
+          have h2 := congrArg (coeff (r + 1)) hE_ode
           rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative] at h1 h2
-          have hmul_eq : PowerSeries.coeff (r + 1) (T * (PowerSeries.X * PowerSeries.derivative ℚ balaLog)) =
-              PowerSeries.coeff (r + 1) (balaExp * (PowerSeries.X * PowerSeries.derivative ℚ balaLog)) := by
+          have hmul_eq : coeff (r + 1) (T * (X * derivative ℚ balaLog)) =
+              coeff (r + 1) (balaExp * (X * derivative ℚ balaLog)) := by
             rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul,
                 Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-                  (fun a b => PowerSeries.coeff a T * PowerSeries.coeff b (PowerSeries.X * PowerSeries.derivative ℚ balaLog)),
+                  (fun a b => coeff a T * coeff b (X * derivative ℚ balaLog)),
                 Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-                  (fun a b => PowerSeries.coeff a balaExp * PowerSeries.coeff b (PowerSeries.X * PowerSeries.derivative ℚ balaLog))]
+                  (fun a b => coeff a balaExp * coeff b (X * derivative ℚ balaLog))]
             refine Finset.sum_congr rfl fun a ha => ?_
             have har : a ≤ r + 1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
             by_cases heq : a = r + 1
@@ -954,8 +954,8 @@ private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
           have hpos : ((r + 1 : ℕ) : ℚ) ≠ 0 := by positivity
           have hr1 : ((r : ℚ) + 1) = ((r + 1 : ℕ) : ℚ) := by push_cast; ring
           rw [hr1] at h1 h2
-          have heq : PowerSeries.coeff (r + 1) T * ((r + 1 : ℕ) : ℚ) =
-              PowerSeries.coeff (r + 1) balaExp * ((r + 1 : ℕ) : ℚ) := by
+          have heq : coeff (r + 1) T * ((r + 1 : ℕ) : ℚ) =
+              coeff (r + 1) balaExp * ((r + 1 : ℕ) : ℚ) := by
             rw [h1, h2, hmul_eq]
           exact mul_right_cancel₀ hpos heq
   rw [heval_trunc]
@@ -963,15 +963,15 @@ private lemma evalSub_Epoly_eq_balaExp : evalSub Epoly = balaExp := by
 
 theorem main_proof :
     ∀ A : PowerSeries ℚ,
-      PowerSeries.coeff 0 A = 1 →
-      PowerSeries.X * (1 + PowerSeries.X) * A ^ 2 -
-        (1 + PowerSeries.C 2 * PowerSeries.X - PowerSeries.X ^ 3) * A +
-        (1 + PowerSeries.X - PowerSeries.X ^ 2) = 0 →
-      A = 1 + PowerSeries.X ^ 3 * balaExp := by
+      coeff 0 A = 1 →
+      X * (1 + X) * A ^ 2 -
+        (1 + C 2 * X - X ^ 3) * A +
+        (1 + X - X ^ 2) = 0 →
+      A = 1 + X ^ 3 * balaExp := by
   intro A hA0 hAeq
   -- First show `A₀ := 1 + X^3 * balaExp` satisfies the EXACT SAME quadratic equation!
-  have hEquad : (1 + PowerSeries.X) * PowerSeries.X ^ 4 * balaExp ^ 2 -
-      (1 - (PowerSeries.C 2 + PowerSeries.X) * PowerSeries.X ^ 2) * balaExp + 1 = 0 := by
+  have hEquad : (1 + X) * X ^ 4 * balaExp ^ 2 -
+      (1 - (C 2 + X) * X ^ 2) * balaExp + 1 = 0 := by
     have h := congrArg evalSub Epoly_quad
     rw [evalSub_add, evalSub_sub, evalSub_one, evalSub_mul, evalSub_mul, evalSub_mul,
         evalSub_sub, evalSub_one, evalSub_mul, evalSub_C, evalSub_C, evalSub_pow, evalSub_pow,
@@ -979,44 +979,44 @@ theorem main_proof :
     have h0 : evalSub 0 = 0 := by
       apply PowerSeries.ext; intro m; simp [coeff_evalSub]
     rw [h0] at h
-    have hT : evalPoly Polynomial.X = 1 + PowerSeries.X := by simp [evalPoly]
-    have h1T : evalPoly (1 + Polynomial.X) = PowerSeries.C 2 + PowerSeries.X := by
+    have hT : evalPoly Polynomial.X = 1 + X := by simp [evalPoly]
+    have h1T : evalPoly (1 + Polynomial.X) = C 2 + X := by
       simp only [evalPoly, map_add, map_one, Polynomial.aeval_X]
-      have h2 : PowerSeries.C (2 : ℚ) = 2 := by rw [map_ofNat]
+      have h2 : C (2 : ℚ) = 2 := by rw [map_ofNat]
       rw [h2]; ring
     rw [hT, h1T, ← pow_mul] at h
     exact h
-  set A₀ : PowerSeries ℚ := 1 + PowerSeries.X ^ 3 * balaExp
-  have hA₀0 : PowerSeries.coeff 0 A₀ = 1 := by
+  set A₀ : PowerSeries ℚ := 1 + X ^ 3 * balaExp
+  have hA₀0 : coeff 0 A₀ = 1 := by
     simp only [A₀, map_add, PowerSeries.coeff_one, PowerSeries.coeff_X_pow_mul',
       show ¬ 3 ≤ 0 by omega, ↓reduceIte, add_zero]
-  have hA₀eq : PowerSeries.X * (1 + PowerSeries.X) * A₀ ^ 2 -
-      (1 + PowerSeries.C 2 * PowerSeries.X - PowerSeries.X ^ 3) * A₀ +
-      (1 + PowerSeries.X - PowerSeries.X ^ 2) = 0 := by
-    have h2 : PowerSeries.C (2 : ℚ) = 2 := by rw [map_ofNat]
+  have hA₀eq : X * (1 + X) * A₀ ^ 2 -
+      (1 + C 2 * X - X ^ 3) * A₀ +
+      (1 + X - X ^ 2) = 0 := by
+    have h2 : C (2 : ℚ) = 2 := by rw [map_ofNat]
     simp only [A₀, h2] at hEquad ⊢
-    linear_combination PowerSeries.X ^ 3 * hEquad
+    linear_combination X ^ 3 * hEquad
   -- Uniqueness of formal power series solution with `coeff 0 = 1`:
   -- `(A - A₀) * (1 + 2X - X^3 - X(1+X)(A + A₀)) = 0`!
-  have hfactor : (A - A₀) * (1 + PowerSeries.C 2 * PowerSeries.X - PowerSeries.X ^ 3 -
-      PowerSeries.X * (1 + PowerSeries.X) * (A + A₀)) = 0 := by
+  have hfactor : (A - A₀) * (1 + C 2 * X - X ^ 3 -
+      X * (1 + X) * (A + A₀)) = 0 := by
     linear_combination hA₀eq - hAeq
-  set U : PowerSeries ℚ := 1 + PowerSeries.C 2 * PowerSeries.X - PowerSeries.X ^ 3 -
-      PowerSeries.X * (1 + PowerSeries.X) * (A + A₀)
-  have hU0 : PowerSeries.coeff 0 U = 1 := by
+  set U : PowerSeries ℚ := 1 + C 2 * X - X ^ 3 -
+      X * (1 + X) * (A + A₀)
+  have hU0 : coeff 0 U = 1 := by
     simp only [U, map_sub, map_add, PowerSeries.coeff_one,
       PowerSeries.coeff_C_mul, PowerSeries.coeff_zero_X, mul_zero, add_zero,
       PowerSeries.coeff_X_pow, show (0 : ℕ) ≠ 3 by omega, ↓reduceIte, sub_zero,
       mul_assoc, PowerSeries.coeff_zero_X_mul]
-  have hdiff0 : ∀ n : ℕ, PowerSeries.coeff n (A - A₀) = 0 := by
+  have hdiff0 : ∀ n : ℕ, coeff n (A - A₀) = 0 := by
     intro n
     induction n using Nat.strong_induction_on with
     | h n ih =>
-      have h := congrArg (PowerSeries.coeff n) hfactor
+      have h := congrArg (coeff n) hfactor
       rw [map_zero, PowerSeries.coeff_mul,
-          Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => PowerSeries.coeff a (A - A₀) * PowerSeries.coeff b U),
+          Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => coeff a (A - A₀) * coeff b U),
           Finset.sum_range_succ, Nat.sub_self, hU0, mul_one] at h
-      have hrest : ∑ a ∈ Finset.range n, PowerSeries.coeff a (A - A₀) * PowerSeries.coeff (n - a) U = 0 :=
+      have hrest : ∑ a ∈ Finset.range n, coeff a (A - A₀) * coeff (n - a) U = 0 :=
         Finset.sum_eq_zero fun a ha => by rw [ih a (Finset.mem_range.mp ha), zero_mul]
       rw [hrest, zero_add] at h
       exact h

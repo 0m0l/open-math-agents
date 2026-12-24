@@ -13,22 +13,17 @@ lemma digits01 : ∀ (L : ℕ) (f : ℕ → ℕ), (∀ i, f i ≤ 1) →
   | zero => intro f hf d hd; simp at hd
   | succ L ih =>
     intro f hf d hd
-    rw [sum_range_succ'] at hd
-    have e : ∑ i ∈ range L, f (i + 1) * 10 ^ (i + 1)
-        = 10 * ∑ i ∈ range L, f (i + 1) * 10 ^ i := by
-      rw [mul_sum]; apply sum_congr rfl; intro i _; ring
-    rw [e, pow_zero, mul_one] at hd
-    by_cases h0 : 10 * ∑ i ∈ range L, f (i + 1) * 10 ^ i + f 0 = 0
-    · rw [h0] at hd; simp at hd
-    · rw [Nat.digits_def' (by norm_num) (Nat.pos_of_ne_zero h0)] at hd
-      have hf0 := hf 0
-      have e1 : (10 * ∑ i ∈ range L, f (i + 1) * 10 ^ i + f 0) % 10 = f 0 := by omega
-      have e2 : (10 * ∑ i ∈ range L, f (i + 1) * 10 ^ i + f 0) / 10
-          = ∑ i ∈ range L, f (i + 1) * 10 ^ i := by omega
-      rw [e1, e2] at hd
-      rcases List.mem_cons.mp hd with h | h
+    rw [sum_range_succ', pow_zero, mul_one, add_comm] at hd
+    have e : ∑ i ∈ range L, f (i + 1) * 10 ^ (i + 1) = 10 * ∑ i ∈ range L, f (i + 1) * 10 ^ i := by
+      rw [mul_sum]; exact sum_congr rfl fun i _ => by ring
+    have := hf 0
+    rw [e] at hd
+    by_cases h : f 0 ≠ 0 ∨ ∑ i ∈ range L, f (i + 1) * 10 ^ i ≠ 0
+    · rw [Nat.digits_add 10 (by norm_num) _ _ (by omega) h] at hd
+      rcases List.mem_cons.1 hd with rfl | h
       · omega
-      · exact ih (fun i => f (i + 1)) (fun i => hf (i + 1)) d h
+      · exact ih _ (fun i => hf _) d h
+    · push_neg at h; simp [h.1, h.2] at hd
 
 lemma geom10 (L : ℕ) : ∑ i ∈ range L, 10 ^ i = (10 ^ L - 1) / 9 := by
   have := Nat.geomSum_eq (m := 10) (by norm_num) L
@@ -41,11 +36,7 @@ lemma nine_mul_geom10 (L : ℕ) : 9 * ∑ i ∈ range L, 10 ^ i = 10 ^ L - 1 := 
 lemma lt_repunit (L : ℕ) (f : ℕ → ℕ) (hf : ∀ i, f i ≤ 1) (i0 : ℕ) (hi0 : i0 < L)
     (h0 : f i0 = 0) : ∑ i ∈ range L, f i * 10 ^ i < (10 ^ L - 1) / 9 := by
   rw [← geom10]
-  apply sum_lt_sum
-  · intro i _
-    calc f i * 10 ^ i ≤ 1 * 10 ^ i := Nat.mul_le_mul_right _ (hf i)
-      _ = 10 ^ i := one_mul _
-  · exact ⟨i0, mem_range.mpr hi0, by rw [h0, zero_mul]; positivity⟩
+  refine sum_lt_sum (fun i _ => by simpa using Nat.mul_le_mul_right (10 ^ i) (hf i))  ⟨i0, mem_range.mpr hi0, by rw [h0, zero_mul]; positivity⟩
 
 lemma digit_expansion (n : ℕ) : ∀ t, ∑ j ∈ range t, (n / 10 ^ j % 10) * 10 ^ j = n % 10 ^ t := by
   intro t
@@ -62,9 +53,7 @@ theorem slice1 (k n t : ℕ) (hn : 0 < n) (hlt : n < 10 ^ k - 1) (ht0 : 0 < t) (
   have hd10 : ∀ j, d j < 10 := fun j => Nat.mod_lt _ (by norm_num)
   have hf1 : ∀ i, f i ≤ 1 := by
     intro i; simp only [hf]; split_ifs <;> omega
-  have hpow : 10 ≤ 10 ^ t := by
-    calc 10 = 10 ^ 1 := by norm_num
-      _ ≤ 10 ^ t := Nat.pow_le_pow_right (by norm_num) ht0
+  have hpow : 10 ≤ 10 ^ t := Nat.le_self_pow ht0.ne' 10
   have hnlt : n < 10 ^ t := by
     have := Nat.le_of_dvd (by omega) hdvd
     omega
@@ -159,11 +148,7 @@ theorem slice1 (k n t : ℕ) (hn : 0 < n) (hlt : n < 10 ^ k - 1) (ht0 : 0 < t) (
       simp only [hf, e1, e2]; rw [if_pos hjpos]
     have hpos : 0 < f j * 10 ^ j := by rw [hfj]; positivity
     exact lt_of_lt_of_le hpos hle
-  · rw [hm9]
-    have h1 := hblock 9
-    rw [hT9] at h1
-    have h2 := Nat.ModEq.of_dvd hdvd h1
-    exact (Nat.modEq_zero_iff_dvd).mp (h2.trans ((Nat.modEq_zero_iff_dvd).mpr dvd_rfl))
+  · rw [hm9, (hblock 9).dvd_iff hdvd, hT9]
 
 
 end OMA.A4290slice

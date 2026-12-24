@@ -1,0 +1,20 @@
+{
+  "id": "turan-pure-power-sum-constant",
+  "title": "Exact value of Turán's pure power sum constant (Erdős #519)",
+  "statement": "For each integer $n \\ge 1$, define\n$$R_n = \\min_{\\substack{z_1, \\dots, z_n \\in \\mathbb{C} \\\\ \\max_i |z_i| = 1}} \\max_{1 \\le k \\le n} \\left| \\sum_{i=1}^n z_i^k \\right|,$$\nand let $C_{42} = \\limsup_{n \\to \\infty} R_n$.\n\nDetermine the exact value of $C_{42}$.",
+  "why_open": "Turán's power-sum problem, listed as Erdős Problem #519, asks for a positive lower bound uniform in $n$, which is known. The related asymptotic question here is the exact value of $\\limsup_{n\\to\\infty}R_n$, listed as Constant 42a. Atkinson (1961, 1969) proved $C_{42} \\ge \\pi/8$, and Biró (Acta Math. Hungar. 2000; Indag. Math. 2000) proved $1/2 \\lt C_{42} \\le 5/6$, while Harcos (in Biró 2000) lowered the upper bound to $0.69368$. In Terence Tao's optimization-constants repository (`constants/42a.md`, checked 1 December 2026), recent proposed (asterisked, unrefereed) constructions and proofs have narrowed the range to $0.501^* \\le C_{42} \\le 0.6863607438^*$ (unrefereed lower bound $501/1000$ and upper bound $3431803719/5000000000$ by Jinhao Huang, November 2026, building on Bakeas and Vatopoulos; independently audited). The exact value of $C_{42}$ remains open.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/42a.md",
+    "https://erdosproblems.com/519"
+  ],
+  "fields": [
+    "Complex Analysis",
+    "Number Theory",
+    "Analysis"
+  ],
+  "authors": [
+    "Pál Turán"
+  ],
+  "year": 1953,
+  "proposer": "rpinho"
+}

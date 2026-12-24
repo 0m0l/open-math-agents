@@ -242,29 +242,14 @@ theorem gf_from_recur (f : ℕ → ℚ) (h0 : f 0 = 0) (h1 : f 1 = 1) (h2 : f 2 
       52 * f (n + 3) + 16 * f (n + 2)) :
     mk f * ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 4 * X)) =
       X * (1 - 9 * X + 29 * X ^ 2 - 43 * X ^ 3 + 31 * X ^ 4 - 11 * X ^ 5) := by
-  set F := mk f
-  have denominator : F * ((1 - X) ^ 2 * (1 - 2 * X) ^ 2 * (1 - 4 * X)) =
-      F - C (10 : ℚ) * (X ^ 1 * F) + C (37 : ℚ) * (X ^ 2 * F) -
-        C (64 : ℚ) * (X ^ 3 * F) + C (52 : ℚ) * (X ^ 4 * F) - C (16 : ℚ) * (X ^ 5 * F) := by
-    simp only [map_ofNat]
-    ring
-  have numerator : (X * (1 - 9 * X + 29 * X ^ 2 - 43 * X ^ 3 + 31 * X ^ 4 -
-      11 * X ^ 5) : PowerSeries ℚ) =
-      X ^ 1 - C (9 : ℚ) * X ^ 2 + C (29 : ℚ) * X ^ 3 - C (43 : ℚ) * X ^ 4 +
-        C (31 : ℚ) * X ^ 5 - C (11 : ℚ) * X ^ 6 := by
-    simp only [map_ofNat]
-    ring
-  rw [denominator, numerator]
-  ext n
-  simp only [F, map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_mk, coeff_X_pow]
-  rcases Nat.lt_or_ge n 7 with h | h
-  · interval_cases n <;> norm_num [h0, h1, h2, h3, h4, h5, h6]
-  · have recurrence := hr (n - 7)
-    have shift (k : ℕ) (hk : k ≤ 7) : n - 7 + k = n - (7 - k) := by omega
-    simp (disch := omega) only [shift] at recurrence
-    norm_num at recurrence
-    simp (disch := omega) only [if_pos, if_neg, mul_zero, add_zero, sub_zero]
-    linear_combination recurrence
+  ring_nf
+  ext1 n
+  simp only [map_add, map_sub, ← map_ofNat (C : ℚ →+* PowerSeries ℚ),
+    coeff_C_mul, coeff_mul_C, coeff_C]
+  rcases n with _ | _ | _ | _ | _ | _ | _ | n <;>
+    simp (disch := omega) [coeff_X, coeff_X_pow, coeff_mul_X_pow', coeff_succ_mul_X,
+      h0, h1, h2, h3, h4, h5, h6] <;> norm_num
+  linear_combination hr n
 
 end A245158Algebra
 
@@ -282,27 +267,14 @@ private noncomputable def num : PowerSeries ℚ :=
   X * (1 - 9 * X + 29 * X ^ 2 - 43 * X ^ 3 + 31 * X ^ 4 - 11 * X ^ 5)
 
 private lemma closed_gf : mk closed * den = num := by
-  have hmul : mk closed * den =
-      mk closed - C 10 * (mk closed * X ^ 1) + C 37 * (mk closed * X ^ 2) -
-      C 64 * (mk closed * X ^ 3) + C 52 * (mk closed * X ^ 4) -
-      C 16 * (mk closed * X ^ 5) := by
-    simp only [den, map_ofNat]
-    ring
-  have hnum : num =
-      X ^ 1 - C 9 * X ^ 2 + C 29 * X ^ 3 - C 43 * X ^ 4 +
-        C 31 * X ^ 5 - C 11 * X ^ 6 := by
-    simp only [num, map_ofNat]
-    ring
-  rw [hmul, hnum]
-  apply PowerSeries.ext
-  intro n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
-  by_cases h : n < 7
-  · interval_cases n <;> norm_num [closed]
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show 7 ≤ n by omega)
-    rw [Nat.add_comm 7 k]
-    simp (disch := omega) [closed, Nat.add_sub_assoc, pow_add]
-    ring
+  unfold den num
+  ring_nf
+  ext1 n
+  simp only [map_add, map_sub, ← map_ofNat (C : ℚ →+* PowerSeries ℚ),
+    coeff_C_mul, coeff_mul_C, coeff_C]
+  rcases n with _ | _ | _ | _ | _ | _ | _ | n <;>
+    simp (disch := omega) [closed, coeff_X, coeff_X_pow, coeff_mul_X_pow', coeff_succ_mul_X,
+      pow_add] <;> ring
 
 lemma closed_from_gf
     (h : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *

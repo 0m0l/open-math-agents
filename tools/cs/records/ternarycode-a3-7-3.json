@@ -1,0 +1,25 @@
+{
+ "cells": [
+  {
+   "beat": 99,
+   "d": 3,
+   "n": 7
+  }
+ ],
+ "direction": "above",
+ "id": "ternarycode-a3-7-3",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_words": 2000,
+ "measure": "number of words",
+ "not_checked": "the upper-bound side (a proof that no larger object exists, with an exact certificate) is not checked here",
+ "program": "words",
+ "q": 3,
+ "record": 99,
+ "statement_sha256": "eec93a9a45bd36de447cb12231bdc2a7e6a53489124be2dfac26c344b179443b",
+ "test": "hamming",
+ "title": "Ternary one-error-correcting code A3(7,3): beat 99"
+}

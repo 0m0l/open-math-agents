@@ -1,0 +1,25 @@
+{
+  "id": "minimum-dilation-triangulation-complexity",
+  "title": "Is planar minimum-dilation triangulation NP-hard?",
+  "statement": "The input consists of a finite set $P$ of at least three points in the Euclidean plane, not all on one line, given by rational coordinates, and a rational threshold $t>1$. A triangulation $T$ is a straight-line triangulation of the convex hull with vertex set exactly $P$. Each edge is weighted by its Euclidean length. Is it NP-hard to decide whether there exists such a triangulation $T$ in which, for every pair of distinct points $p,q$ of $P$, the shortest $p$–$q$ path in $T$ has length at most $t$ times the Euclidean distance from $p$ to $q$?",
+  "why_open": "Giannopoulos, Klein, Knauer, Kutz, and Marx ask about the hardness of minimum-dilation triangulation in Section 4 of their paper. This proposal fixes rational coordinates and a rational decision threshold; like the cited question, it imposes no general-position condition. It is a triangulation case of Open Problem 10 in Geometric Spanner Networks by Giri Narasimhan and Michiel Smid, whose companion list is maintained by Smid. The earlier hardness results impose a separate edge budget or require a spanning tree, path, or cycle. Fekete, Keldenich, and Perk give exact methods for large benchmark instances and report that the complexity is open.",
+  "references": [
+    "https://people.scs.carleton.ca/~michiel/SpannerBook/openproblems.html",
+    "https://doi.org/10.1142/S0218195910003244",
+    "https://doi.org/10.20382/jocg.v17i2a1"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Computational Complexity",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Panos Giannopoulos",
+    "Rolf Klein",
+    "Christian Knauer",
+    "Martin Kutz",
+    "Dániel Marx"
+  ],
+  "year": 2010,
+  "proposer": "rpinho"
+}

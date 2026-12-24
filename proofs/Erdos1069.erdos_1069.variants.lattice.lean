@@ -23,9 +23,6 @@ private lemma axis_line (i : Fin 2) (r : ℝ) : IsLine (axis i r) := by
   rw [AffineSubspace.direction_mk']
   omega
 
-private lemma rev_ne (i : Fin 2) : i.rev ≠ i := by
-  fin_cases i <;> decide
-
 theorem OMA.solution : type_of% @Erdos1069.erdos_1069.variants.lattice := by
   classical
   intro m hm
@@ -41,11 +38,8 @@ theorem OMA.solution : type_of% @Erdos1069.erdos_1069.variants.lattice := by
     rintro ⟨i, u⟩ ⟨j, v⟩ h
     have test (y : ℝ) : (if j = i then (u.val : ℝ) else y) = (v.val : ℝ) := by
       let p := coords (fun t => if t = i then (u.val : ℝ) else y)
-      have hu : p ∈ line (i, u) := (mem_axis i _ p).mpr (by simp [p, coords])
-      have hv : p ∈ line (j, v) := h ▸ hu
-      exact (mem_axis j _ p).mp hv
-    have hv : (u.val : ℝ) = v.val := by simpa using test u.val
-    refine Prod.ext ?_ (Fin.ext (by exact_mod_cast hv))
+      exact (mem_axis j _ p).mp ((show axis i _ = axis j _ from h) ▸ (mem_axis i _ p).mpr (by simp [p, coords]))
+    refine Prod.ext ?_ (Fin.ext (Nat.cast_injective (R := ℝ) (by simpa using test u.val)))
     by_contra hij
     have he := test (v.val + 1)
     simp [Ne.symm hij] at he
@@ -55,11 +49,10 @@ theorem OMA.solution : type_of% @Erdos1069.erdos_1069.variants.lattice := by
     let row (v : Fin m) (j : Fin 2) := if j = i then u else v
     have rinj : Function.Injective row := by
       intro v w h
-      simpa [row, rev_ne] using congrFun h i.rev
+      simpa [row, show i.rev ≠ i by fin_cases i <;> decide] using congrFun h i.rev
     have included : Set.range (point ∘ row) ⊆ (grid : Set ℝ²) ∩ (line (i, u) : Set ℝ²) := by
       rintro _ ⟨v, rfl⟩
-      exact ⟨Finset.mem_map_of_mem _ (Finset.mem_univ (row v)),
-        (mem_axis i _ _).mpr (by simp [point, row, coords, PiLp.toLp_apply])⟩
+      simp [grid, line, mem_axis, point, row, coords]
     simpa [Set.ncard_range_of_injective (hinj.comp rinj), Nat.card_eq_fintype_card] using
       Set.ncard_le_ncard included ((Finset.finite_toSet grid).inter_of_left _)
   simpa [Set.ncard_range_of_injective linj, Nat.card_eq_fintype_card] using

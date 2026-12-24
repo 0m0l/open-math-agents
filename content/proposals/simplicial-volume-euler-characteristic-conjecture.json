@@ -1,0 +1,18 @@
+{
+  "id": "simplicial-volume-euler-characteristic-conjecture",
+  "title": "Simplicial volume and Euler characteristic for higher-dimensional nonpositively curved manifolds",
+  "statement": "Let $M$ be a closed Riemannian manifold of dimension $n \\gt 4$ with nonpositive sectional curvature. Let $\\|M\\|$ denote the Gromov simplicial volume of $M$, and let $\\chi(M)$ denote the Euler characteristic of $M$. The conjecture states that if $\\chi(M) \\neq 0$, then $\\|M\\| \\gt 0$.",
+  "why_open": "For closed aspherical manifolds Gromov conjectured a relation between simplicial volume and Euler characteristic: zero simplicial volume should force zero Euler characteristic. Closed nonpositively curved manifolds are aspherical, so the statement here is the nonpositively curved case of that conjecture in dimensions $n \\gt 4$. In dimension four, Connell, Ruan and Wang conjectured that a closed nonpositively curved four-manifold has positive simplicial volume exactly when its Euler characteristic is nonzero; Kim and Wan (arXiv:2506.09524, 2025) proved that nonzero Euler characteristic forces positive simplicial volume, and Kim, Lai and Wan (arXiv:2612.26732, December 2026) proved the converse, completing that four-dimensional conjecture. Both papers describe the higher-dimensional statement as still open. The converse implication fails in higher dimensions: closed hyperbolic 5-manifolds have $\\chi=0$ but positive simplicial volume.",
+  "references": [
+    "https://arxiv.org/abs/2506.09524",
+    "https://arxiv.org/abs/2612.26732"
+  ],
+  "fields": [
+    "Manifolds",
+    "Differential Geometry"
+  ],
+  "authors": [
+    "Mikhail Gromov"
+  ],
+  "proposer": "bigdegenenergy"
+}

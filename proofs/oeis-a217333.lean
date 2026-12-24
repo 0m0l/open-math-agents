@@ -1,37 +1,31 @@
 import OMAStatements.S_oeis_a217333
 import Mathlib
+open PowerSeries OMA.S_oeis_a217333
 
-open PowerSeries OMA.S_oeis_a217333 in
+noncomputable abbrev D := d⁄dX ℚ
+
+lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
+  rw [← map_ofNat C n, derivative_C]
+
+lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
+    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
+  rw [q]; simp; ring
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a217333.main := by
-  have hs : HasSubst (R - 1) := HasSubst.of_constantCoeff_zero' (by simp [R])
-  have hS : S^2 = R := by
-    rw [S, ← subst_pow hs, sq, ← binomialSeries_add, show (1/2 + 1/2 : ℚ) = (1:ℕ) by norm_num,
-      binomialSeries_nat, pow_one, ← coe_substAlgHom hs, map_add, map_one, coe_substAlgHom hs,
-      subst_X hs]
+  have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
+  have s : S ^ 2 = R := by
+    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
+      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
     ring
-  obtain ⟨G, hG⟩ : ∃ G, G = (1 - 2*X - S) * (2 : ℚ⟦X⟧)⁻¹ := ⟨_, rfl⟩
-  have g : G * 2 = 1 - 2*X - S := by
-    rw [hG, mul_assoc, PowerSeries.inv_mul_cancel _ (by rw [← map_ofNat (C (R := ℚ)) 2]; simp),
-      mul_one]
-  have s : S = 1 - 2*X - 2*G := by linear_combination g
-  unfold R at hS
   intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp only [a, ← hG]
-  have h := congrArg (derivative ℚ) hS
-  have t := congrArg (derivative ℚ) s
-  simp only [← map_ofNat (C (R := ℚ))] at h t
-  simp [Derivation.leibniz, pow_succ] at h t
-  simp only [map_ofNat] at h t
-  have E : -4*((1-4*X+4*X^2-4*X^3+4*X^4)*derivative ℚ G) + 2*((-4+8*X-12*X^2+16*X^3)*G)
-      - 4*(1-4*X+4*X^2-4*X^3+4*X^4) - (-4+8*X-12*X^2+16*X^3)*(1-2*X) = 0 :=
-    (mul_eq_zero.1 (by
-      linear_combination (1-4*X+4*X^2-4*X^3+4*X^4)*h - (-4+8*X-12*X^2+16*X^3)*hS
-        - 2*S*(1-4*X+4*X^2-4*X^3+4*X^4)*t + S*(-4+8*X-12*X^2+16*X^3)*s :
-        S * _ = 0)).resolve_left
-      (by rintro q; rw [q] at hS; simpa using congrArg (coeff 0) hS)
-  simp only [← map_ofNat (C (R := ℚ))] at E
-  have c := congrArg (coeff (m+6)) E
-  simp [mul_add, mul_sub, add_mul, sub_mul, mul_assoc, pow_succ, coeff_derivative, coeff_X,
-    coeff_one] at c ⊢
-  linear_combination (-1/4 : ℚ) * c
+  obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 hn
+  unfold a
+  set A := (1 - 2 * X - S) * (2)⁻¹ with e
+  have q : -C 4 * D A + C 16 * D A * X - C 16 * D A * X ^ 2 + C 16 * D A * X ^ 3 - C 16 * D A * X ^ 4 - C 8 * A + C 16 * A * X - C 24 * A * X ^ 2 + C 32 * A * X ^ 3 =
+      -C 12 * X ^ 2 + C 24 * X ^ 3 - C 16 * X ^ 4 := by
+    have h := o S (-1) (A * (2) - (1 - 2 * X)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
+    simp [s, R, d, map_ofNat] at h ⊢
+    linear_combination h
+  have c := congrArg (coeff (k + 6)) q
+  simp [coeff_mul_X_pow', coeff_derivative] at c ⊢
+  linear_combination -1 / 4 * c

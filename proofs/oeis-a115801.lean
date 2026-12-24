@@ -1,151 +1,97 @@
 import OMAStatements.S_oeis_a115801
 
--- Problem: A115801: Numbers k such that 9*k = A048720(25,k), where A048720 is carryless base-2 multiplication.
--- Upstream: formal-conjectures statements/oeis-a115801.lean:0 (declaration OMA.S_oeis_a115801.main)
--- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea (as for A115770): for constants A, B and a state (u, v) let P(u, v, m) be A*m + u = clmul B m XOR v.
--- Writing m = 2*m' + e with a binary digit e, P(u, v, m) holds iff the low bits agree,
--- (u + A*e) % 2 = (v XOR B*e) % 2, and P((u + A*e) / 2, (v XOR B*e) / 2, m') holds; and
--- P(u, v, 0) holds iff u = v. So each condition is a finite automaton read from the low bits
--- (u stays below A, v below 2*B). The two automata for (9, 25) and (15, 19) are compared on the
--- 14 state pairs reachable from (0, 0, 0, 0): in each pair both states accept or both reject at 0,
--- and for each digit either both low-bit tests pass and the next pair is again in the list, or both
--- fail, or one passes into a dead state (a state from which no m is accepted; the 14 dead states of
--- the first automaton are closed under passing steps and none accepts at 0). Strong induction on m
--- then gives the equivalence for every pair in the list, in particular for (0, 0, 0, 0).
+/-!
+The merged proof uses a carry-state bisimulation. Here one rejecting state per
+machine handles every mismatched bit.
 
-namespace G15A115801
+Reading a binary input from the least significant end leaves two carries: one
+for ordinary multiplication and one for polynomial multiplication over GF(2).
+It suffices
+to check the two machines agree when the input ends and stay related on both bits.
+-/
 
+namespace Carryless
 open OMA.S_oeis_a115801
 
-theorem clmul_zero (b : ℕ) : clmul b 0 = 0 := by
-  rw [clmul.eq_1 b 0, dif_pos rfl]
+private abbrev State := Option (ℕ × ℕ)
 
-theorem clmul_step (b m e : ℕ) (he : e < 2) :
-    clmul b (2 * m + e) = (e * b) ^^^ (2 * clmul b m) := by
-  rcases Nat.eq_zero_or_pos (2 * m + e) with h0 | hpos
-  · have hm : m = 0 := by omega
-    have he0 : e = 0 := by omega
-    subst hm
-    subst he0
-    simp only [Nat.mul_zero, Nat.add_zero, clmul_zero, Nat.zero_mul, Nat.zero_xor]
-  · rw [clmul.eq_1 b (2 * m + e), dif_neg (show ¬(2 * m + e = 0) by omega)]
-    have h1 : (2 * m + e) / 2 = m := by omega
-    rw [h1]
-    rcases (show e = 0 ∨ e = 1 by omega) with h | h
-    · subst h
-      rw [if_neg (show ¬((2 * m + 0) % 2 = 1) by omega), Nat.zero_mul]
-    · subst h
-      rw [if_pos (show (2 * m + 1) % 2 = 1 by omega), Nat.one_mul]
+private def accepts (a b k : ℕ) : State → Prop
+  | none => False
+  | some (u,v) => a*k + u = clmul b k ^^^ v
 
-theorem xsplit (Y W : ℕ) : (2 * Y) ^^^ W = 2 * (Y ^^^ (W / 2)) + W % 2 := by
-  have e := Nat.div_add_mod ((2 * Y) ^^^ W) (2 ^ 1)
-  rw [Nat.xor_div_two_pow, Nat.xor_mod_two_pow, Nat.pow_one] at e
-  have h1 : 2 * Y / 2 = Y := by omega
-  have h2 : 2 * Y % 2 = 0 := by omega
-  rw [h1, h2, Nat.zero_xor] at e
-  exact e.symm
+private def advance (a b : ℕ) (bit : Fin 2) : State → State
+  | none => none
+  | some (u,v) =>
+    let x := u + a*bit
+    let y := v ^^^ (if bit.val = 1 then b else 0)
+    if x % 2 = y % 2 then some (x/2, y/2) else none
 
-theorem stepP (A B u v m e : ℕ) (he : e < 2) :
-    (A * (2 * m + e) + u = clmul B (2 * m + e) ^^^ v) ↔
-      ((u + A * e) % 2 = (v ^^^ B * e) % 2 ∧
-        A * m + (u + A * e) / 2 = clmul B m ^^^ ((v ^^^ B * e) / 2)) := by
-  rw [clmul_step B m e he]
-  have h1 : (e * B ^^^ 2 * clmul B m) ^^^ v =
-      2 * (clmul B m ^^^ ((v ^^^ B * e) / 2)) + (v ^^^ B * e) % 2 := by
-    rw [Nat.xor_comm (e * B) (2 * clmul B m), Nat.xor_assoc, Nat.mul_comm e B,
-      Nat.xor_comm (B * e) v]
-    exact xsplit (clmul B m) (v ^^^ B * e)
-  have h2 : A * (2 * m + e) = 2 * (A * m) + A * e := by ring
-  rw [h1, h2]
-  constructor
-  · intro h
-    exact ⟨by omega, by omega⟩
-  · intro h
-    omega
+private theorem split (a b x y : ℕ) :
+    (2*a+x = (2*b) ^^^ y) ↔ x%2 = y%2 ∧ a+x/2 = b ^^^ (y/2) := by
+  have hd := @Nat.xor_div_two_pow (2*b) y 1
+  have hm := @Nat.xor_mod_two_pow (2*b) y 1
+  have bits := Nat.div_add_mod ((2*b) ^^^ y) 2
+  simp only [Nat.pow_one] at hd hm
+  rw [hd, hm] at bits
+  simp only [Nat.mul_div_cancel_left _ (by decide : 0 < 2),
+    Nat.mul_mod_right, Nat.zero_xor] at bits
+  omega
 
-theorem dead_gen (A B : ℕ) (L : List (ℕ × ℕ))
-    (h0 : ∀ p ∈ L, p.1 ≠ p.2)
-    (hs : ∀ p ∈ L, ∀ e, e < 2 → (p.1 + A * e) % 2 = (p.2 ^^^ B * e) % 2 →
-      ((p.1 + A * e) / 2, (p.2 ^^^ B * e) / 2) ∈ L) :
-    ∀ m, ∀ p ∈ L, A * m + p.1 ≠ clmul B m ^^^ p.2 := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro p hp h
-    rcases Nat.eq_zero_or_pos m with hm | hm
-    · subst hm
-      simp only [clmul_zero, Nat.zero_xor, Nat.mul_zero, Nat.zero_add] at h
-      exact h0 p hp h
-    · have hmd : m = 2 * (m / 2) + m % 2 := (Nat.div_add_mod m 2).symm
-      have he : m % 2 < 2 := by omega
-      have hlt : m / 2 < m := by omega
-      rw [hmd, stepP A B p.1 p.2 (m / 2) (m % 2) he] at h
-      exact ih (m / 2) hlt _ (hs p hp (m % 2) he h.1) h.2
+private theorem read_bit (a b k : ℕ) (hk : k ≠ 0) (s : State) :
+    accepts a b k s ↔ accepts a b (k/2) (advance a b ⟨k%2, by omega⟩ s) := by
+  rcases s with _ | ⟨u,v⟩
+  · rfl
+  · have h : a*k+u = 2*(a*(k/2)) + (u+a*(k%2)) := by
+      calc
+        _ = a*(2*(k/2)+k%2)+u := by rw [Nat.div_add_mod]
+        _ = _ := by ring
+    simp only [accepts, advance, clmul.eq_1 b k, dif_neg hk, h]
+    rw [Nat.xor_comm (if k%2=1 then b else 0), Nat.xor_assoc, Nat.xor_comm _ v, split]
+    split_ifs <;> simp_all
 
-theorem bisim_gen (A B C D : ℕ) (R : List (ℕ × ℕ × ℕ × ℕ)) (DP DQ : List (ℕ × ℕ))
-    (hP : ∀ m, ∀ p ∈ DP, A * m + p.1 ≠ clmul B m ^^^ p.2)
-    (hQ : ∀ m, ∀ q ∈ DQ, C * m + q.1 ≠ clmul D m ^^^ q.2)
-    (h0 : ∀ s ∈ R, (s.1 = s.2.1 ↔ s.2.2.1 = s.2.2.2))
-    (hs : ∀ s ∈ R, ∀ e, e < 2 →
-      ((s.1 + A * e) % 2 = (s.2.1 ^^^ B * e) % 2 ∧
-          (s.2.2.1 + C * e) % 2 = (s.2.2.2 ^^^ D * e) % 2 ∧
-          ((s.1 + A * e) / 2, (s.2.1 ^^^ B * e) / 2, (s.2.2.1 + C * e) / 2,
-            (s.2.2.2 ^^^ D * e) / 2) ∈ R) ∨
-      ((s.1 + A * e) % 2 ≠ (s.2.1 ^^^ B * e) % 2 ∧
-          (s.2.2.1 + C * e) % 2 ≠ (s.2.2.2 ^^^ D * e) % 2) ∨
-      ((s.1 + A * e) % 2 = (s.2.1 ^^^ B * e) % 2 ∧
-          (s.2.2.1 + C * e) % 2 ≠ (s.2.2.2 ^^^ D * e) % 2 ∧
-          ((s.1 + A * e) / 2, (s.2.1 ^^^ B * e) / 2) ∈ DP) ∨
-      ((s.1 + A * e) % 2 ≠ (s.2.1 ^^^ B * e) % 2 ∧
-          (s.2.2.1 + C * e) % 2 = (s.2.2.2 ^^^ D * e) % 2 ∧
-          ((s.2.2.1 + C * e) / 2, (s.2.2.2 ^^^ D * e) / 2) ∈ DQ)) :
-    ∀ m, ∀ s ∈ R,
-      (A * m + s.1 = clmul B m ^^^ s.2.1 ↔ C * m + s.2.2.1 = clmul D m ^^^ s.2.2.2) := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro s hs'
-    rcases Nat.eq_zero_or_pos m with hm | hm
-    · subst hm
-      simp only [clmul_zero, Nat.zero_xor, Nat.mul_zero, Nat.zero_add]
-      exact h0 s hs'
-    · have hmd : m = 2 * (m / 2) + m % 2 := (Nat.div_add_mod m 2).symm
-      have he : m % 2 < 2 := by omega
-      have hlt : m / 2 < m := by omega
-      rw [hmd, stepP A B s.1 s.2.1 (m / 2) (m % 2) he,
-        stepP C D s.2.2.1 s.2.2.2 (m / 2) (m % 2) he]
-      rcases hs s hs' (m % 2) he with ⟨c1, c2, hn⟩ | ⟨c1, c2⟩ | ⟨c1, c2, hn⟩ | ⟨c1, c2, hn⟩
-      · have hi := ih (m / 2) hlt _ hn
-        exact ⟨fun h => ⟨c2, hi.1 h.2⟩, fun h => ⟨c1, hi.2 h.2⟩⟩
-      · exact ⟨fun h => absurd h.1 c1, fun h => absurd h.1 c2⟩
-      · exact ⟨fun h => absurd h.2 (hP (m / 2) _ hn), fun h => absurd h.1 c2⟩
-      · exact ⟨fun h => absurd h.1 c1, fun h => absurd h.2 (hQ (m / 2) _ hn)⟩
+private def finish : State → Bool
+  | none => false
+  | some (u,v) => u == v
 
-theorem deadP : ∀ m, ∀ p ∈ ([(0, 1), (1, 2), (1, 3), (2, 6), (2, 7), (3, 5), (3, 7), (5, 13), (5, 15),
-      (6, 14), (6, 15), (7, 10), (7, 11), (8, 9)] : List (ℕ × ℕ)),
-    9 * m + p.1 ≠ clmul 25 m ^^^ p.2 :=
-  dead_gen 9 25 [(0, 1), (1, 2), (1, 3), (2, 6), (2, 7), (3, 5), (3, 7), (5, 13), (5, 15),
-      (6, 14), (6, 15), (7, 10), (7, 11), (8, 9)] (by decide) (by decide)
+private theorem at_zero (a b : ℕ) (s : State) : accepts a b 0 s ↔ finish s = true := by
+  rcases s with _ | ⟨u,v⟩ <;> simp [accepts, finish, clmul.eq_1 b 0]
 
-theorem deadQ : ∀ m, ∀ q ∈ ([] : List (ℕ × ℕ)), 15 * m + q.1 ≠ clmul 19 m ^^^ q.2 :=
-  dead_gen 15 19 [] (by decide) (by decide)
+-- All pairs reachable from two zero carries, including the rejecting states.
+private def reachable : List (State × State) := [
+  (some (0,0), some (0,0)), (some (4,12), some (7,9)),
+  (some (2,6), some (3,4)), (some (6,10), some (11,13)),
+  (some (1,3), none), (some (5,15), none),
+  (some (3,5), some (5,6)), (some (7,9), some (13,15)),
+  (some (0,1), none), (some (5,13), none),
+  (some (2,7), none), (some (7,11), none),
+  (some (1,2), none), (some (6,14), none),
+  (some (3,4), some (6,7)), (some (8,8), some (14,14)),
+  (none, none), (some (2,6), none),
+  (some (7,10), none), (some (3,5), none),
+  (some (8,9), none), (some (3,7), none),
+  (some (4,4), some (7,7)), (some (6,15), none),
+  (some (2,2), some (3,3)), (some (6,14), some (11,10)),
+  (some (1,1), some (1,1)), (some (5,13), some (9,8)),
+  (some (5,12), some (8,9))]
 
-theorem bisim : ∀ m, ∀ s ∈ ([(0, 0, 0, 0), (1, 1, 1, 1), (2, 2, 3, 3), (2, 6, 3, 4), (3, 4, 6, 7),
-      (3, 5, 5, 6), (4, 4, 7, 7), (4, 12, 7, 9), (5, 12, 8, 9), (5, 13, 9, 8), (6, 10, 11, 13),
-      (6, 14, 11, 10), (7, 9, 13, 15), (8, 8, 14, 14)] : List (ℕ × ℕ × ℕ × ℕ)),
-    (9 * m + s.1 = clmul 25 m ^^^ s.2.1 ↔ 15 * m + s.2.2.1 = clmul 19 m ^^^ s.2.2.2) :=
-  bisim_gen 9 25 15 19
-    [(0, 0, 0, 0), (1, 1, 1, 1), (2, 2, 3, 3), (2, 6, 3, 4), (3, 4, 6, 7),
-      (3, 5, 5, 6), (4, 4, 7, 7), (4, 12, 7, 9), (5, 12, 8, 9), (5, 13, 9, 8), (6, 10, 11, 13),
-      (6, 14, 11, 10), (7, 9, 13, 15), (8, 8, 14, 14)]
-    [(0, 1), (1, 2), (1, 3), (2, 6), (2, 7), (3, 5), (3, 7), (5, 13), (5, 15),
-      (6, 14), (6, 15), (7, 10), (7, 11), (8, 9)] [] deadP deadQ (by decide) (by decide)
+private theorem closed : ∀ s ∈ reachable, ∀ bit : Fin 2,
+    (advance 9 25 bit s.1, advance 15 19 bit s.2) ∈ reachable := by decide
 
-end G15A115801
+private theorem agree : ∀ s ∈ reachable, finish s.1 = finish s.2 := by decide
 
+private theorem equivalent (k : ℕ) : ∀ s ∈ reachable, accepts 9 25 k s.1 ↔ accepts 15 19 k s.2 := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    intro s hs
+    by_cases hk : k = 0
+    · subst k
+      rw [at_zero, at_zero, agree s hs]
+    · rw [read_bit _ _ _ hk, read_bit 15 19 _ hk]
+      exact ih (k/2) (by omega) _ (closed s hs _)
+
+end Carryless
+
+open Carryless in
 theorem OMA.solution : type_of% @OMA.S_oeis_a115801.main := by
   intro k
-  have h := G15A115801.bisim k (0, 0, 0, 0) (by decide)
-  simpa using h
+  simpa [accepts] using equivalent k (some (0,0), some (0,0)) (by decide)

@@ -1,10 +1,9 @@
 import OMAStatements.S_mo_464032
 
-def OMA.cex : Equiv.Perm (Fin (2 * 3 + 1)) :=
-  ⟨![2, 5, 0, 3, 6, 1, 4], ![2, 5, 0, 3, 6, 1, 4], by decide, by decide⟩
+-- Original Lean proof: @Raimo33 (PR #9395).
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_464032.main) := by
   intro h
-  have := h 3 OMA.cex (by decide)
-  revert this
+  have bad := h 3 ((Equiv.swap 0 2).trans ((Equiv.swap 1 5).trans (Equiv.swap 4 6)))
+  revert bad
   decide

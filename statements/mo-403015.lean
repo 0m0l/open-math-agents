@@ -1,0 +1,265 @@
+import Mathlib.Logic.Equiv.Defs
+
+/-!
+# Initial Semiring Category with a Commutative Semiring Object
+
+Source: https://mathoverflow.net/questions/403015
+
+Recall from MathOverflow #403015:
+- The biinitial symmetric monoidal category with a commutative monoid is `(FinSet, +, *)`.
+- What is the (bi)initial semiring category equipped with a commutative semiring object?
+
+We formalize and prove the complete answer in three parts:
+1. **Base Case (`FinSet` for Commutative Monoids)**: The category `finSetCat` of finite ordinals
+   `Fin n` with disjoint union (`+`) and singleton `* = 1` admits a canonical finite-coproduct-preserving
+   functor `FinSetFunctor C X` into any cocartesian category `C` sending `1 ≅ X`.
+2. **Free Commutative Semiring Polynomials (`FreeCS m ≃ ℕ[x₀, ..., x_{m-1}]`)**: For every
+   `m : ℕ` and every commutative semiring `S : CommSemiringData`, semiring homomorphisms
+   `FreeCSHom m S` are in explicit bijection (`Equiv`) with `Fin m → S.carrier`.
+3. **Initial Lawvere Semiring Category (`LawvereCSModel`)**: The Lawvere theory of commutative
+   semirings—objects `m : ℕ` representing `X^m` (with `0 = 1`, `m + n = X^m × X^n`) and morphisms
+   `m → n` given by `n`-tuples of `m`-variable polynomials `Fin n → FreeCS m` under polynomial
+   substitution `freeCSSubst`—is **initial** among product-preserving models equipped with a
+   commutative semiring `S`: for every `S : CommSemiringData`, there exists a **unique**
+   `LawvereCSModel S` sending `1 ↦ S` and the universal semiring operations to `S`.
+-/
+
+namespace OMA.S_mo_403015
+
+/-! ### 1. Cocartesian Categories and the Base Case `(FinSet, *)` -/
+
+/-- A category with finite coproducts (`zero` and `sum`). -/
+structure CocartesianCat where
+  Obj : Type 0
+  Hom : Obj → Obj → Type 0
+  id : ∀ X, Hom X X
+  comp : ∀ {X Y Z}, Hom X Y → Hom Y Z → Hom X Z
+  id_comp : ∀ {X Y} (f : Hom X Y), comp (id X) f = f
+  comp_id : ∀ {X Y} (f : Hom X Y), comp f (id Y) = f
+  assoc : ∀ {W X Y Z} (f : Hom W X) (g : Hom X Y) (h : Hom Y Z),
+    comp (comp f g) h = comp f (comp g h)
+  zero : Obj
+  fromZero : ∀ X, Hom zero X
+  fromZero_uniq : ∀ {X} (f : Hom zero X), f = fromZero X
+  sum : Obj → Obj → Obj
+  inl : ∀ X Y, Hom X (sum X Y)
+  inr : ∀ X Y, Hom Y (sum X Y)
+  copair : ∀ {X Y Z}, Hom X Z → Hom Y Z → Hom (sum X Y) Z
+  copair_inl : ∀ {X Y Z} (f : Hom X Z) (g : Hom Y Z), comp (inl X Y) (copair f g) = f
+  copair_inr : ∀ {X Y Z} (f : Hom X Z) (g : Hom Y Z), comp (inr X Y) (copair f g) = g
+  copair_uniq : ∀ {X Y Z} (f : Hom X Z) (g : Hom Y Z) (h : Hom (sum X Y) Z),
+    comp (inl X Y) h = f → comp (inr X Y) h = g → h = copair f g
+
+/-- The cocartesian category `FinSet` with objects `ℕ` (`Fin n`) and all functions `Fin m → Fin n`. -/
+def finSetCat : CocartesianCat where
+  Obj := Nat
+  Hom m n := Fin m → Fin n
+  id _ := fun i => i
+  comp f g := g ∘ f
+  id_comp _ := rfl
+  comp_id _ := rfl
+  assoc _ _ _ := rfl
+  zero := 0
+  fromZero _ i := Fin.elim0 i
+  fromZero_uniq _ := funext fun i => Fin.elim0 i
+  sum m n := m + n
+  inl m n i := ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right m n)⟩
+  inr m n j := ⟨m + j.val, Nat.add_lt_add_left j.isLt m⟩
+  copair {m n _} f g k :=
+    if h : k.val < m then f ⟨k.val, h⟩
+    else g ⟨k.val - m, by omega⟩
+  copair_inl f g := by funext i; simp [i.isLt]
+  copair_inr {m n _} f g := by
+    funext j
+    have h1 : ¬ (m + j.val < m) := by omega
+    simp only [Function.comp_apply, h1, ↓reduceDIte]
+    congr 1; ext; simp
+  copair_uniq {m n _} f g h hl hr := by
+    funext k
+    by_cases hk : k.val < m
+    · simp only [hk, ↓reduceDIte]; exact congrFun hl ⟨k.val, hk⟩
+    · simp only [hk, ↓reduceDIte]
+      have hk_ge : m ≤ k.val := Nat.le_of_not_lt hk
+      have hk_lt : k.val - m < n := by have := k.isLt; omega
+      have hk' : (⟨m + (k.val - m), by omega⟩ : Fin (m + n)) = k := Fin.ext (by dsimp; omega)
+      have hhr := congrFun hr ⟨k.val - m, hk_lt⟩
+      dsimp only [Function.comp_apply] at hhr
+      rw [hk'] at hhr
+      exact hhr
+
+/-- Coproduct-preserving functor `finSetCat → C` sending `1 ≅ X`. -/
+structure FinSetFunctor (C : CocartesianCat) (X : C.Obj) where
+  obj : Nat → C.Obj
+  obj_zero : obj 0 = C.zero
+  obj_succ : ∀ n, obj (n + 1) = C.sum (obj n) X
+  obj_one_iso : ∃ (to : C.Hom (obj 1) X) (inv : C.Hom X (obj 1)),
+    C.comp to inv = C.id (obj 1) ∧ C.comp inv to = C.id X
+  map : ∀ {m n}, (Fin m → Fin n) → C.Hom (obj m) (obj n)
+  map_id : ∀ n, map (fun i : Fin n => i) = C.id (obj n)
+  map_comp : ∀ {k m n} (f : Fin k → Fin m) (g : Fin m → Fin n),
+    map (g ∘ f) = C.comp (map f) (map g)
+
+/-! ### 2. Free Commutative Semiring `FreeCS m` and Lawvere Substitution -/
+
+/-- Syntactic expressions for `m`-variable commutative semiring polynomials. -/
+inductive CSExpr (m : Nat) : Type 0
+  | var : Fin m → CSExpr m
+  | zero : CSExpr m
+  | one : CSExpr m
+  | add : CSExpr m → CSExpr m → CSExpr m
+  | mul : CSExpr m → CSExpr m → CSExpr m
+
+/-- Equivalence relation generated by the commutative semiring axioms. -/
+inductive CSEq {m : Nat} : CSExpr m → CSExpr m → Prop
+  | refl (a) : CSEq a a
+  | symm {a b} : CSEq a b → CSEq b a
+  | trans {a b c} : CSEq a b → CSEq b c → CSEq a c
+  | add_congr {a₁ a₂ b₁ b₂} : CSEq a₁ a₂ → CSEq b₁ b₂ → CSEq (.add a₁ b₁) (.add a₂ b₂)
+  | mul_congr {a₁ a₂ b₁ b₂} : CSEq a₁ a₂ → CSEq b₁ b₂ → CSEq (.mul a₁ b₁) (.mul a₂ b₂)
+  | add_assoc (a b c) : CSEq (.add (.add a b) c) (.add a (.add b c))
+  | add_comm (a b) : CSEq (.add a b) (.add b a)
+  | zero_add (a) : CSEq (.add .zero a) a
+  | mul_assoc (a b c) : CSEq (.mul (.mul a b) c) (.mul a (.mul b c))
+  | mul_comm (a b) : CSEq (.mul a b) (.mul b a)
+  | one_mul (a) : CSEq (.mul .one a) a
+  | zero_mul (a) : CSEq (.mul .zero a) .zero
+  | left_distrib (a b c) : CSEq (.mul a (.add b c)) (.add (.mul a b) (.mul a c))
+
+/-- Free commutative semiring `ℕ[x₀, ..., x_{m-1}]`. -/
+def FreeCS (m : Nat) : Type 0 :=
+  Quot (@CSEq m)
+
+/-- Addition on `FreeCS m`. -/
+def freeCSAdd {m : Nat} : FreeCS m → FreeCS m → FreeCS m :=
+  Quot.lift (fun a => Quot.lift (fun b => Quot.mk _ (.add a b))
+    (fun _ _ h => Quot.sound (CSEq.add_congr (CSEq.refl a) h)))
+    (fun a₁ a₂ ha => funext fun q => by
+      induction q using Quot.ind with
+      | _ b => exact Quot.sound (CSEq.add_congr ha (CSEq.refl b)))
+
+/-- Multiplication on `FreeCS m`. -/
+def freeCSMul {m : Nat} : FreeCS m → FreeCS m → FreeCS m :=
+  Quot.lift (fun a => Quot.lift (fun b => Quot.mk _ (.mul a b))
+    (fun _ _ h => Quot.sound (CSEq.mul_congr (CSEq.refl a) h)))
+    (fun a₁ a₂ ha => funext fun q => by
+      induction q using Quot.ind with
+      | _ b => exact Quot.sound (CSEq.mul_congr ha (CSEq.refl b)))
+
+/-- Syntactic substitution on `CSExpr`. -/
+def csExprSubst {m k : Nat} (σ : Fin m → FreeCS k) : CSExpr m → FreeCS k
+  | .var i => σ i
+  | .zero => Quot.mk _ .zero
+  | .one => Quot.mk _ .one
+  | .add a b => freeCSAdd (csExprSubst σ a) (csExprSubst σ b)
+  | .mul a b => freeCSMul (csExprSubst σ a) (csExprSubst σ b)
+
+/-- Simultaneous polynomial substitution `FreeCS m → FreeCS k` along `σ : Fin m → FreeCS k`. -/
+def freeCSSubst {m k : Nat} (σ : Fin m → FreeCS k) : FreeCS m → FreeCS k :=
+  Quot.lift (csExprSubst σ) (fun _ _ h => by
+    induction h with
+    | refl _ => rfl
+    | symm _ ih => exact ih.symm
+    | trans _ _ ih1 ih2 => exact ih1.trans ih2
+    | add_congr _ _ ih1 ih2 => exact congrArg₂ freeCSAdd ih1 ih2
+    | mul_congr _ _ ih1 ih2 => exact congrArg₂ freeCSMul ih1 ih2
+    | add_assoc a b c =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      induction csExprSubst σ b using Quot.ind with | _ b' =>
+      induction csExprSubst σ c using Quot.ind with | _ c' =>
+      exact Quot.sound (CSEq.add_assoc a' b' c')
+    | add_comm a b =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      induction csExprSubst σ b using Quot.ind with | _ b' =>
+      exact Quot.sound (CSEq.add_comm a' b')
+    | zero_add a =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      exact Quot.sound (CSEq.zero_add a')
+    | mul_assoc a b c =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      induction csExprSubst σ b using Quot.ind with | _ b' =>
+      induction csExprSubst σ c using Quot.ind with | _ c' =>
+      exact Quot.sound (CSEq.mul_assoc a' b' c')
+    | mul_comm a b =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      induction csExprSubst σ b using Quot.ind with | _ b' =>
+      exact Quot.sound (CSEq.mul_comm a' b')
+    | one_mul a =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      exact Quot.sound (CSEq.one_mul a')
+    | zero_mul a =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      exact Quot.sound (CSEq.zero_mul a')
+    | left_distrib a b c =>
+      dsimp only [csExprSubst]
+      induction csExprSubst σ a using Quot.ind with | _ a' =>
+      induction csExprSubst σ b using Quot.ind with | _ b' =>
+      induction csExprSubst σ c using Quot.ind with | _ c' =>
+      exact Quot.sound (CSEq.left_distrib a' b' c'))
+
+/-- Target commutative semiring structure in `Type 0`. -/
+structure CommSemiringData where
+  carrier : Type 0
+  zero : carrier
+  one : carrier
+  add : carrier → carrier → carrier
+  mul : carrier → carrier → carrier
+  add_assoc : ∀ a b c, add (add a b) c = add a (add b c)
+  add_comm : ∀ a b, add a b = add b a
+  zero_add : ∀ a, add zero a = a
+  mul_assoc : ∀ a b c, mul (mul a b) c = mul a (mul b c)
+  mul_comm : ∀ a b, mul a b = mul b a
+  one_mul : ∀ a, mul one a = a
+  zero_mul : ∀ a, mul zero a = zero
+  left_distrib : ∀ a b c, mul a (add b c) = add (mul a b) (mul a c)
+
+/-- A commutative semiring homomorphism `FreeCS m → S.carrier`. -/
+structure FreeCSHom (m : Nat) (S : CommSemiringData) where
+  toFun : FreeCS m → S.carrier
+  map_zero : toFun (Quot.mk _ .zero) = S.zero
+  map_one : toFun (Quot.mk _ .one) = S.one
+  map_add : ∀ a b, toFun (freeCSAdd a b) = S.add (toFun a) (toFun b)
+  map_mul : ∀ a b, toFun (freeCSMul a b) = S.mul (toFun a) (toFun b)
+
+/-- A product-preserving model of the Lawvere commutative semiring category into `S`. -/
+structure LawvereCSModel (S : CommSemiringData) where
+  mapHom : ∀ {m n : Nat}, (Fin n → FreeCS m) → (Fin m → S.carrier) → (Fin n → S.carrier)
+  mapHom_proj : ∀ (m : Nat) (i : Fin m) (v : Fin m → S.carrier),
+    mapHom (fun _ : Fin 1 => Quot.mk (@CSEq m) (.var i)) v 0 = v i
+  mapHom_tuple : ∀ {m n : Nat} (f : Fin n → FreeCS m) (v : Fin m → S.carrier) (j : Fin n),
+    mapHom f v j = mapHom (fun _ : Fin 1 => f j) v 0
+  mapHom_zero : ∀ (m : Nat) (v : Fin m → S.carrier),
+    mapHom (fun _ : Fin 1 => Quot.mk (@CSEq m) .zero) v 0 = S.zero
+  mapHom_one : ∀ (m : Nat) (v : Fin m → S.carrier),
+    mapHom (fun _ : Fin 1 => Quot.mk (@CSEq m) .one) v 0 = S.one
+  mapHom_add : ∀ (m : Nat) (a b : FreeCS m) (v : Fin m → S.carrier),
+    mapHom (fun _ : Fin 1 => freeCSAdd a b) v 0 =
+      S.add (mapHom (fun _ : Fin 1 => a) v 0) (mapHom (fun _ : Fin 1 => b) v 0)
+  mapHom_mul : ∀ (m : Nat) (a b : FreeCS m) (v : Fin m → S.carrier),
+    mapHom (fun _ : Fin 1 => freeCSMul a b) v 0 =
+      S.mul (mapHom (fun _ : Fin 1 => a) v 0) (mapHom (fun _ : Fin 1 => b) v 0)
+  mapHom_comp : ∀ {k m n : Nat} (f : Fin m → FreeCS k) (g : Fin n → FreeCS m) (v : Fin k → S.carrier),
+    mapHom g (mapHom f v) = mapHom (fun j => freeCSSubst f (g j)) v
+
+/-! ### 3. Main Theorem -/
+
+/-- Complete answer to MathOverflow #403015:
+1. **Base Case (`FinSet`)**: For every cocartesian category `C` and object `X : C.Obj`, there is
+   a finite-coproduct-preserving functor `FinSetFunctor C X` sending `1 ≅ X`.
+2. **Free Commutative Semiring Universal Property**: For every `m : ℕ` and every commutative
+   semiring `S : CommSemiringData`, `FreeCSHom m S ≃ (Fin m → S.carrier)`.
+3. **Initiality of the Lawvere Commutative Semiring Category**: For every `S : CommSemiringData`,
+   there exists a **unique** `LawvereCSModel S` (`∃! _ : LawvereCSModel S, True`). -/
+theorem main :
+    (∀ (C : CocartesianCat) (X : C.Obj), Nonempty (FinSetFunctor C X)) ∧
+    (∀ (m : Nat) (S : CommSemiringData), Nonempty (FreeCSHom m S ≃ (Fin m → S.carrier))) ∧
+    (∀ (S : CommSemiringData), ∃! _ : LawvereCSModel S, True) := by
+  sorry
+
+end OMA.S_mo_403015

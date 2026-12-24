@@ -1,17 +1,4 @@
 import OMAStatements.S_mo_364324
-import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import Mathlib.NumberTheory.DiophantineApproximation.Basic
-import Mathlib.NumberTheory.Real.Irrational
-import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Order.Interval.Finset.Basic
-import Mathlib.Tactic.FieldSimp
 
 namespace OMA.Pell364324
 
@@ -29,7 +16,7 @@ def B (k : ℕ) : ℕ := (iterate k (0, 1)).1
 
 noncomputable def rho : ℝ := Real.sqrt 6 / 2
 
-theorem step_gcd (z : ℕ × ℕ) : (step z).1.gcd (step z).2 = z.1.gcd z.2 := by
+lemma Q14 (z : ℕ × ℕ) : (step z).1.gcd (step z).2 = z.1.gcd z.2 := by
   rcases z with ⟨a, b⟩
   change Nat.gcd (5 * a + 4 * b) (6 * a + 5 * b) = Nat.gcd a b
   apply Nat.dvd_antisymm
@@ -46,12 +33,12 @@ theorem step_gcd (z : ℕ × ℕ) : (step z).1.gcd (step z).2 = z.1.gcd z.2 := b
       (Nat.dvd_add (dvd_mul_of_dvd_right ha 5) (dvd_mul_of_dvd_right hb 4))
       (Nat.dvd_add (dvd_mul_of_dvd_right ha 6) (dvd_mul_of_dvd_right hb 5))
 
-theorem pair_gcd (k j : ℕ) : (pair k j).1.gcd (pair k j).2 = 1 := by
+lemma Q15 (k j : ℕ) : (pair k j).1.gcd (pair k j).2 = 1 := by
   induction k with
   | zero => simp [pair, iterate]
-  | succ k ih => simpa only [pair, iterate, step_gcd] using ih
+  | succ k ih => simpa only [pair, iterate, Q14] using ih
 
-theorem iterate_linear (k j l : ℕ) :
+lemma Q6 (k j l : ℕ) :
     iterate k (j, l) =
       ((iterate k (1, 0)).1 * j + (iterate k (0, 1)).1 * l,
         (iterate k (1, 0)).2 * j + (iterate k (0, 1)).2 * l) := by
@@ -61,21 +48,21 @@ theorem iterate_linear (k j l : ℕ) :
     simp only [iterate, ih, step, Prod.mk.injEq]
     constructor <;> ring
 
-theorem pair_fst (k j : ℕ) : (pair k j).1 = A k * j + B k := by
-  simpa [pair, A, B] using congrArg Prod.fst (iterate_linear k j 1)
+lemma Q10 (k j : ℕ) : (pair k j).1 = A k * j + B k := by
+  simpa [pair, A, B] using congrArg Prod.fst (Q6 k j 1)
 
-@[simp] theorem A_zero : A 0 = 1 := rfl
+@[simp] lemma Q16 : A 0 = 1 := rfl
 
-@[simp] theorem A_one : A 1 = 5 := rfl
+@[simp] lemma A_one : A 1 = 5 := rfl
 
-theorem A_recurrence (k : ℕ) : (A (k + 2) : ℤ) = 10 * (A (k + 1) : ℤ) - A k := by
+lemma Q9 (k : ℕ) : (A (k + 2) : ℤ) = 10 * (A (k + 1) : ℤ) - A k := by
   have h : A (k + 2) + A k = 10 * A (k + 1) := by
     simp only [A, iterate, step]
     omega
   have h' : (A (k + 2) : ℤ) + A k = 10 * (A (k + 1) : ℤ) := by exact_mod_cast h
   omega
 
-theorem B_ge (k : ℕ) : k ≤ B k := by
+lemma B_ge (k : ℕ) : k ≤ B k := by
   have hs (l : ℕ) : 1 ≤ (iterate l (0, 1)).2 := by
     induction l with
     | zero => decide
@@ -90,33 +77,33 @@ theorem B_ge (k : ℕ) : k ≤ B k := by
     simp only [B, iterate, step]
     omega
 
-theorem rho_sq : rho ^ 2 = 3 / 2 := by
+lemma Q17 : rho ^ 2 = 3 / 2 := by
   rw [rho, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 6)]
   norm_num
 
-theorem step_error (z : ℕ × ℕ) :
+lemma Q11 (z : ℕ × ℕ) :
     ((step z).2 : ℝ) - rho * (step z).1 = (5 - 4 * rho) * ((z.2 : ℝ) - rho * z.1) := by
   simp only [step, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
-  linear_combination -(4 * (z.1 : ℝ)) * rho_sq
+  linear_combination -(4 * (z.1 : ℝ)) * Q17
 
-theorem iterate_error (k : ℕ) (z : ℕ × ℕ) :
+lemma Q7 (k : ℕ) (z : ℕ × ℕ) :
     ((iterate k z).2 : ℝ) - rho * (iterate k z).1 =
       (5 - 4 * rho) ^ k * ((z.2 : ℝ) - rho * z.1) := by
   induction k with
   | zero => simp [iterate]
   | succ k ih =>
-    rw [iterate, step_error, ih, pow_succ]
+    rw [iterate, Q11, ih, pow_succ]
     ring
 
-theorem pair_error (k j : ℕ) :
+lemma Q12 (k j : ℕ) :
     ((pair k j).2 : ℝ) - rho * (pair k j).1 = (5 - 4 * rho) ^ k * (1 - rho * j) := by
-  simpa [pair] using iterate_error k (j, 1)
+  simpa [pair] using Q7 k (j, 1)
 
 end OMA.Pell364324
 
 namespace OMA.Rotate364324
 
-private theorem phaseApprox (D : ℕ) (ρ a : ℝ) (hρ : 0 < ρ)
+lemma Q3 (D : ℕ) (ρ a : ℝ) (hρ : 0 < ρ)
     (hscale : (1 : ℝ) / 24 ≤ (D : ℝ) * ρ) :
     ∃ t : ℕ, t ≤ 24 * D ∧ ∃ f : ℤ,
       0 ≤ a - (f : ℝ) - (t : ℝ) * ρ ∧ a - (f : ℝ) - (t : ℝ) * ρ < ρ := by
@@ -138,7 +125,7 @@ private theorem phaseApprox (D : ℕ) (ρ a : ℝ) (hρ : 0 < ρ)
   change 0 ≤ u - (t : ℝ) * ρ ∧ u - (t : ℝ) * ρ < ρ
   constructor <;> linarith only [hlow, hhigh]
 
-theorem boundedRotation (D : ℕ) (hD : ∀ h : ℕ, 0 < h → h ≤ 24 → h ∣ D)
+lemma boundedRotation (D : ℕ) (hD : ∀ h : ℕ, 0 < h → h ≤ 24 → h ∣ D)
     (θ η : ℝ) (hsep : ∀ z : ℤ, (1 : ℝ) / 24 ≤ |(D : ℝ) * θ - (z : ℝ)|) :
     ∃ j : ℕ, j ≤ (24 * D) * 24 ∧ ∃ n : ℤ,
       (1 : ℝ) / 4 ≤ (n : ℝ) - (η + θ * j) ∧
@@ -167,7 +154,7 @@ theorem boundedRotation (D : ℕ) (hD : ∀ h : ℕ, 0 < h → h ≤ 24 → h �
     have hz' := mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg D : 0 ≤ (D : ℝ)) hz
     linarith only [hscale, hz']
   by_cases hp : 0 ≤ step
-  · obtain ⟨t, ht, f, hlow, hhigh⟩ := phaseApprox D |step| ((17 : ℝ) / 24 - η) hstep hscale
+  · obtain ⟨t, ht, f, hlow, hhigh⟩ := Q3 D |step| ((17 : ℝ) / 24 - η) hstep hscale
     let n : ℤ := (t : ℤ) * z - f + 1
     have heval : (n : ℝ) - (η + θ * ((t * h : ℕ) : ℝ)) =
         7 / 24 + (17 / 24 - η - (f : ℝ) - (t : ℝ) * |step|) := by
@@ -178,7 +165,7 @@ theorem boundedRotation (D : ℕ) (hD : ∀ h : ℕ, 0 < h → h ≤ 24 → h �
     refine ⟨t * h, Nat.mul_le_mul ht hle, n, ?_⟩
     rw [heval]
     constructor <;> linarith only [hlow, hhigh, hnear]
-  · obtain ⟨t, ht, f, hlow, hhigh⟩ := phaseApprox D |step| (η - (17 : ℝ) / 24) hstep hscale
+  · obtain ⟨t, ht, f, hlow, hhigh⟩ := Q3 D |step| (η - (17 : ℝ) / 24) hstep hscale
     let n : ℤ := (t : ℤ) * z + f + 1
     have heval : (n : ℝ) - (η + θ * ((t * h : ℕ) : ℝ)) =
         7 / 24 - (η - 17 / 24 - (f : ℝ) - (t : ℝ) * |step|) := by
@@ -196,7 +183,7 @@ namespace OMA.Mo364324Rounding
 
 open Filter
 
-theorem close_recurrence (a b : ℕ → ℤ) (c : ℝ) (K : ℕ)
+lemma Q2 (a b : ℕ → ℤ) (c : ℝ) (K : ℕ)
     (ha : ∀ k, a (k + 2) = 10 * a (k + 1) - a k)
     (hclose : ∀ k, K ≤ k → |c * (a k : ℝ) - (b k : ℝ)| < 1 / 24) :
     (b (K + 1) : ℝ) - (5 - 2 * Real.sqrt 6) * b K =
@@ -269,7 +256,7 @@ theorem close_recurrence (a b : ℕ → ℤ) (c : ℝ) (K : ℕ)
   dsimp [e, mu] at hr0
   linarith
 
-private theorem irrational_sqrt_six : Irrational (Real.sqrt 6) := by
+lemma Q0 : Irrational (Real.sqrt 6) := by
   apply irrational_sqrt_ofNat_iff.mpr
   rintro ⟨x, hx⟩
   have hxlt : x < 3 := by
@@ -279,7 +266,7 @@ private theorem irrational_sqrt_six : Irrational (Real.sqrt 6) := by
   have hxsmall : x = 0 ∨ x = 1 ∨ x = 2 := by omega
   rcases hxsmall with h | h | h <;> simp [h] at hx
 
-private theorem sqrt_two_ne_combination (u v : ℚ) :
+lemma Q1 (u v : ℚ) :
     Real.sqrt 2 ≠ (u : ℝ) + (v : ℝ) * Real.sqrt 6 := by
   intro h
   by_cases hv : v = 0
@@ -309,12 +296,12 @@ private theorem sqrt_two_ne_combination (u v : ℚ) :
           ((u : ℝ) + (v : ℝ) * Real.sqrt 6) ^ 2 - (u : ℝ) ^ 2 -
             (Real.sqrt 6) ^ 2 * (v : ℝ) ^ 2 := by rw [← h, htwo, hsix]
       _ = _ := by ring
-  apply irrational_sqrt_six
+  apply Q0
   refine ⟨(2 - u ^ 2 - 6 * v ^ 2) / (2 * u * v), ?_⟩
   push_cast
   exact (div_eq_iff (mul_ne_zero (mul_ne_zero (by norm_num) hu') hv')).mpr hmix
 
-private theorem sqrt_two_mul_ne (A B C D : ℚ)
+lemma Q4 (A B C D : ℚ)
     (hnt : (C : ℝ) + (D : ℝ) * Real.sqrt 6 ≠ 0) :
     Real.sqrt 2 * ((C : ℝ) + (D : ℝ) * Real.sqrt 6) ≠
       (A : ℝ) + (B : ℝ) * Real.sqrt 6 := by
@@ -334,12 +321,12 @@ private theorem sqrt_two_mul_ne (A B C D : ℚ)
     · simp [hd] at hc hnt
       exact hnt hc
     have hd' : (D : ℝ) ≠ 0 := by exact_mod_cast hd
-    apply irrational_sqrt_six
+    apply Q0
     refine ⟨C / D, ?_⟩
     push_cast
     exact (div_eq_iff hd').mpr (by linarith [hc, mul_comm (Real.sqrt 6) (D : ℝ)])
   have hden : (den : ℝ) ≠ 0 := by rw [hnorm]; exact mul_ne_zero hnt hconj
-  apply sqrt_two_ne_combination ((A * C - 6 * B * D) / den) ((B * C - A * D) / den)
+  apply Q1 ((A * C - 6 * B * D) / den) ((B * C - A * D) / den)
   calc
     Real.sqrt 2 =
         ((A : ℝ) * C - 6 * B * D + ((B : ℝ) * C - A * D) * Real.sqrt 6) / (den : ℝ) := by
@@ -354,7 +341,7 @@ private theorem sqrt_two_mul_ne (A B C D : ℚ)
         _ = _ := by rw [hsix]
     _ = _ := by push_cast; ring
 
-theorem infinitely_often_far (a : ℕ → ℤ) (ha0 : a 0 = 1) (ha1 : a 1 = 5)
+lemma infinitely_often_far (a : ℕ → ℤ) (ha0 : a 0 = 1) (ha1 : a 1 = 5)
     (ha : ∀ k, a (k + 2) = 10 * a (k + 1) - a k) (d : ℤ) (hd : 0 < d) :
     ∃ᶠ k in atTop, ∀ z : ℤ, (1 : ℝ) / 24 ≤ |(d : ℝ) / Real.sqrt 2 * (a k : ℝ) - z| := by
   classical
@@ -368,7 +355,7 @@ theorem infinitely_often_far (a : ℕ → ℤ) (ha0 : a 0 = 1) (ha1 : a 1 = 5)
       exact ⟨z, fun _ => hz⟩
     · exact ⟨0, fun hk' => (hk hk').elim⟩
   choose b hb using hex
-  have hcmp := close_recurrence a b ((d : ℝ) / Real.sqrt 2) K ha hb
+  have hcmp := Q2 a b ((d : ℝ) / Real.sqrt 2) K ha hb
   have hpos (k : ℕ) : 0 < a k ∧ a k < a (k + 1) := by
     induction k with
     | zero => rw [ha0, show 0 + 1 = 1 by rfl, ha1]; decide
@@ -403,7 +390,7 @@ theorem infinitely_often_far (a : ℕ → ℤ) (ha0 : a 0 = 1) (ha1 : a 1 = 5)
     dsimp [A, B]
     push_cast
     ring
-  apply sqrt_two_mul_ne A B C D (by rw [hleft]; exact hB.ne')
+  apply Q4 A B C D (by rw [hleft]; exact hB.ne')
   rw [hleft, hright, hcmp, mul_comm (Real.sqrt 2), mul_right_comm, div_mul_cancel₀ _ htwo.ne']
 
 end OMA.Mo364324Rounding
@@ -412,7 +399,7 @@ namespace OMA.Mo364324Assembly
 
 open Filter Topology
 
-private theorem sqrts :
+private lemma sqrts :
     1 ≤ Real.sqrt 2 ∧ Real.sqrt 2 ≤ 2 ∧
     1 ≤ Real.sqrt 3 ∧ Real.sqrt 3 ≤ 2 :=
   ⟨by have h := Real.sqrt_le_sqrt (show (1 : ℝ) ≤ 2 by norm_num)
@@ -424,7 +411,7 @@ private theorem sqrts :
    by have h := Real.sqrt_le_sqrt (show (3 : ℝ) ≤ 2 ^ 2 by norm_num)
       simpa only [Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)] using h⟩
 
-private theorem sqrt_ratio : Real.sqrt 3 = (Real.sqrt 6 / 2) * Real.sqrt 2 := by
+lemma Q13 : Real.sqrt 3 = (Real.sqrt 6 / 2) * Real.sqrt 2 := by
   have hp : Real.sqrt 2 * Real.sqrt 3 = Real.sqrt 6 := by
     rw [← Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
@@ -434,7 +421,7 @@ private theorem sqrt_ratio : Real.sqrt 3 = (Real.sqrt 6 / 2) * Real.sqrt 2 := by
     Real.sqrt 3 = (Real.sqrt 2 ^ 2 / 2) * Real.sqrt 3 := by rw [hs]; ring
     _ = (Real.sqrt 2 * Real.sqrt 3 / 2) * Real.sqrt 2 := by ring
 
-private theorem floors_of_phase (m a b : ℕ) (n : ℤ)
+lemma Q5 (m a b : ℕ) (n : ℤ)
     (hlow : (1 : ℝ) / 4 ≤ (n : ℝ) - (m : ℝ) / Real.sqrt 2 * a)
     (hhigh : (n : ℝ) - (m : ℝ) / Real.sqrt 2 * a ≤ 1 / 3)
     (herr : |(m : ℝ) * ((b : ℝ) - (Real.sqrt 6 / 2) * a)| < 1 / 8) :
@@ -453,7 +440,7 @@ private theorem floors_of_phase (m a b : ℕ) (n : ℤ)
   have hd3 : (n : ℝ) * Real.sqrt 3 - (m : ℝ) * b =
       ((n : ℝ) - (m : ℝ) / Real.sqrt 2 * a) * Real.sqrt 3 -
       (m : ℝ) * ((b : ℝ) - (Real.sqrt 6 / 2) * a) := by
-    rw [sqrt_ratio]
+    rw [Q13]
     field_simp [h2.ne']
     ring
   have hlow2 := mul_le_mul hlow h2l (by norm_num) (by linarith)
@@ -470,7 +457,7 @@ private theorem floors_of_phase (m a b : ℕ) (n : ℤ)
     rw [hnat]
     constructor <;> linarith
 
-private theorem uniform_error (m J : ℕ) :
+lemma Q8 (m J : ℕ) :
     ∀ᶠ k : ℕ in atTop, ∀ j : ℕ, j ≤ J →
       |(m : ℝ) * (5 - 4 * (Real.sqrt 6 / 2)) ^ k *
         (1 - (Real.sqrt 6 / 2) * j)| < 1 / 8 := by
@@ -502,7 +489,7 @@ private theorem uniform_error (m J : ℕ) :
 
 open OMA.Pell364324
 
-theorem whole (m : ℕ) (hm : 0 < m) :
+lemma whole (m : ℕ) (hm : 0 < m) :
     {n : ℕ | 0 < n ∧ Nat.gcd ⌊(n : ℝ) * Real.sqrt 2⌋₊
       ⌊(n : ℝ) * Real.sqrt 3⌋₊ = m}.Infinite := by
   apply Set.infinite_of_forall_exists_gt
@@ -516,8 +503,8 @@ theorem whole (m : ℕ) (hm : 0 < m) :
     have hDpos : 0 < D := Nat.factorial_pos _
     exact mul_pos (by exact_mod_cast hDpos) (by exact_mod_cast hm)
   have hfar := OMA.Mo364324Rounding.infinitely_often_far
-    (fun k => (A k : ℤ)) (by simp [A_zero]) (by simp [A_one]) A_recurrence d hd
-  have hev := (eventually_ge_atTop (2 * N + 1)).and (uniform_error m J)
+    (fun k => (A k : ℤ)) (by simp [Q16]) (by simp [A_one]) Q9 d hd
+  have hev := (eventually_ge_atTop (2 * N + 1)).and (Q8 m J)
   obtain ⟨k, hk, hsize, he⟩ := (hfar.and_eventually hev).exists
   have hsep : ∀ z : ℤ, (1 : ℝ) / 24 ≤ |(D : ℝ) *
       ((m : ℝ) / Real.sqrt 2 * A k) - z| := by
@@ -536,23 +523,23 @@ theorem whole (m : ℕ) (hm : 0 < m) :
   have hphase : (m : ℝ) / Real.sqrt 2 * a =
       (m : ℝ) / Real.sqrt 2 * B k + (m : ℝ) / Real.sqrt 2 * A k * j := by
     dsimp [a]
-    rw [pair_fst]
+    rw [Q10]
     push_cast
     ring
   rw [← hphase] at hn₁ hn₂
   have herr : |(m : ℝ) * ((b : ℝ) - (Real.sqrt 6 / 2) * a)| < 1 / 8 := by
     change |(m : ℝ) * (((pair k j).2 : ℝ) - rho * (pair k j).1)| < _
-    rw [pair_error]
+    rw [Q12]
     simpa only [rho, mul_assoc] using he j hj
-  obtain ⟨hn, ha, hb⟩ := floors_of_phase m a b n hn₁ hn₂ herr
-  have hab : Nat.gcd a b = 1 := pair_gcd k j
+  obtain ⟨hn, ha, hb⟩ := Q5 m a b n hn₁ hn₂ herr
+  have hab : Nat.gcd a b = 1 := Q15 k j
   have hngcd : Nat.gcd ⌊(n.toNat : ℝ) * Real.sqrt 2⌋₊
       ⌊(n.toNat : ℝ) * Real.sqrt 3⌋₊ = m := by
     rw [ha, hb, Nat.gcd_mul_left, hab, mul_one]
   refine ⟨n.toNat, ⟨by omega, hngcd⟩, ?_⟩
   have hka : k ≤ a := by
     dsimp [a]
-    rw [pair_fst]
+    rw [Q10]
     have := B_ge k
     omega
   have hkam : k ≤ m * a := by

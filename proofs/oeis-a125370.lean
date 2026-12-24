@@ -108,30 +108,16 @@ private theorem shifted (m : ℕ) : (1) * (a (m+4) : ℚ) + (-7) * (a (m+3) : �
     Matrix.trace_smul, smul_eq_mul, Matrix.trace_zero, ← count_trace] at h
   linear_combination h
 
-private noncomputable def term (c : ℚ) (j : ℕ) : ℚ⟦X⟧ := C c * X ^ j
-
-private theorem coeff_mulTerm (s : ℚ⟦X⟧) (c : ℚ) (n j : ℕ) :
-    coeff n (s * term c j) = if j ≤ n then c * coeff (n-j) s else 0 := by
-  rw [term, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
-  split_ifs <;> ring
-
-private theorem coeff_term (c : ℚ) (n j : ℕ) :
-    coeff n (term c j) = if n = j then c else 0 := coeff_C_mul_X_pow c j n
-
 set_option maxRecDepth 15000 in
 private theorem generating : mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 6 * X - 5 * X ^ 2)) = 1 - X ^ 2 - 10 * X ^ 3 := by
-  have hD : (((1 - X) * (1 - 6 * X - 5 * X ^ 2)) : ℚ⟦X⟧) = term (1) 0 + term (-7) 1 + term (1) 2 + term (5) 3 := by simp only [term,map_neg,map_ofNat,map_one]; ring
-  have hN : (1 - X ^ 2 - 10 * X ^ 3 : ℚ⟦X⟧) = term (1) 0 + term (-1) 2 + term (-10) 3 := by simp only [term,map_neg,map_ofNat,map_one]; ring
-  rw [hD,hN]
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
   ext n
-  simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
+  rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 - 6 * X - 5 * X ^ 2)) = g - 7 * (g * X) + g * X ^ 2 + 5 * (g * X ^ 3) by intro; ring]
   by_cases hn : n ≤ 3
-  · interval_cases n <;> simp only [a_zero,count_trace] <;> decide +kernel
+  · interval_cases n <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, a_zero,count_trace] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+4 := ⟨n-4, by omega⟩
-    simp only [Nat.zero_le, Nat.sub_zero, if_true, if_false,
-      show 1 ≤ m+4 by omega, show 2 ≤ m+4 by omega, show 3 ≤ m+4 by omega,
-      show m+4 ≠ 0 by omega, show m+4 ≠ 2 by omega, show m+4 ≠ 3 by omega,
-      show m+4-1=m+3 by omega, show m+4-2=m+2 by omega, show m+4-3=m+1 by omega]
+    simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X]
     linear_combination shifted m
 
 private noncomputable def L : ℝ := (3 - Real.sqrt 14)
@@ -147,10 +133,8 @@ private theorem rootShift (x : ℝ) (hx : x^2 = 6*x+5) (m : ℕ) :
 
 private theorem formulaRec (m : ℕ) :
     (1) * (formula (m+4) : ℝ) + (-7) * (formula (m+3) : ℝ) + (1) * (formula (m+2) : ℝ) + (5) * (formula (m+1) : ℝ) = 0 := by
-  have hL : L^2 = 6*L+5 := by unfold L; nlinarith [radicalSquare]
-  have hR : R^2 = 6*R+5 := by unfold R; nlinarith [radicalSquare]
   unfold formula
-  linear_combination rootShift L hL m + rootShift R hR m
+  linear_combination rootShift L (by unfold L; nlinarith [radicalSquare]) m + rootShift R (by unfold R; nlinarith [radicalSquare]) m
 
 private theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = formula n := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m+1 := ⟨n-1, by omega⟩
@@ -159,18 +143,15 @@ private theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = formula n := by
   clear hn
   induction m with
   | zero =>
-    have v1 : (a 1 : ℚ) = 7 := (count_trace 0).trans (by decide +kernel)
-    have r1 : (a 1 : ℝ) = 7 := by exact_mod_cast v1
     have s1 : (a 1 : ℝ) = formula 1 := by
-      rw [r1]; unfold formula L R; nlinarith [radicalSquare]
-    have v2 : (a 2 : ℚ) = 47 := (count_trace 1).trans (by decide +kernel)
-    have r2 : (a 2 : ℝ) = 47 := by exact_mod_cast v2
+      rw [show (a 1 : ℝ) = 7 by exact_mod_cast ((count_trace 0).trans (by decide +kernel) : (a 1 : ℚ) = 7)]
+      unfold formula L R; nlinarith [radicalSquare]
     have s2 : (a 2 : ℝ) = formula 2 := by
-      rw [r2]; unfold formula L R; nlinarith [radicalSquare]
-    have v3 : (a 3 : ℚ) = 307 := (count_trace 2).trans (by decide +kernel)
-    have r3 : (a 3 : ℝ) = 307 := by exact_mod_cast v3
+      rw [show (a 2 : ℝ) = 47 by exact_mod_cast ((count_trace 1).trans (by decide +kernel) : (a 2 : ℚ) = 47)]
+      unfold formula L R; nlinarith [radicalSquare]
     have s3 : (a 3 : ℝ) = formula 3 := by
-      rw [r3]; unfold formula L R; nlinarith [radicalSquare]
+      rw [show (a 3 : ℝ) = 307 by exact_mod_cast ((count_trace 2).trans (by decide +kernel) : (a 3 : ℚ) = 307)]
+      unfold formula L R; nlinarith [radicalSquare]
     exact ⟨s1,s2,s3⟩
   | succ m ih =>
     obtain ⟨h1,h2,h3⟩ := ih
@@ -181,11 +162,11 @@ private theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = formula n := by
 
 end OMA.CircularDigitWalks
 
-open OMA.S_oeis_a125370 in
+open OMA.S_oeis_a125370 OMA.CircularDigitWalks in
 theorem OMA.solution : type_of% @OMA.S_oeis_a125370.main := by
-  refine ⟨OMA.CircularDigitWalks.generating, OMA.CircularDigitWalks.closed, ?_⟩
+  refine ⟨generating, closed, ?_⟩
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m+4 := ⟨n-4, by omega⟩
-  simp only [show m+4-1=m+3 by omega, show m+4-2=m+2 by omega, show m+4-3=m+1 by omega]
-  have h : (1) * (a (m+4) : ℤ) + (-7) * (a (m+3) : ℤ) + (1) * (a (m+2) : ℤ) + (5) * (a (m+1) : ℤ) = 0 := by exact_mod_cast OMA.CircularDigitWalks.shifted m
+  simp
+  have h : (1) * (a (m+4) : ℤ) + (-7) * (a (m+3) : ℤ) + (1) * (a (m+2) : ℤ) + (5) * (a (m+1) : ℤ) = 0 := by exact_mod_cast shifted m
   linear_combination h

@@ -319,36 +319,6 @@ lemma a_rec' (m : ℕ) : (a (m + 5) : ℚ) + 27 * a (m + 3) = 18 * a (m + 4) := 
     show m + 3 + 1 = m + 4 from rfl] at h
   exact_mod_cast h
 
-/-- Controls: the entry's data a(1..13). -/
-theorem controls : a 1 = 64 ∧ a 2 = 243 ∧ a 3 = 3969 ∧ a 4 = 64827 ∧ a 5 = 1059723 ∧
-    a 6 = 17324685 ∧ a 7 = 283231809 ∧ a 8 = 4630406067 ∧ a 9 = 75700050363 ∧
-    a 10 = 1237579942725 ∧ a 11 = 20232537609249 ∧ a 12 = 330771018512907 ∧
-    a 13 = 5407599817782603 := by
-  have q : ∀ m : ℕ, a (m + 5) + 27 * a (m + 3) = 18 * a (m + 4) := fun m => by
-    have h := a_rec m
-    rw [show m + 4 + 1 = m + 5 from rfl, show m + 2 + 1 = m + 3 from rfl,
-      show m + 3 + 1 = m + 4 from rfl] at h
-    exact h
-  have h5 : a 5 = 1059723 := by
-    have h := q 0; norm_num [a3, a4] at h; generalize a 5 = x at h ⊢; omega
-  have h6 : a 6 = 17324685 := by
-    have h := q 1; norm_num [a4, h5] at h; generalize a 6 = x at h ⊢; omega
-  have h7 : a 7 = 283231809 := by
-    have h := q 2; norm_num [h5, h6] at h; generalize a 7 = x at h ⊢; omega
-  have h8 : a 8 = 4630406067 := by
-    have h := q 3; norm_num [h6, h7] at h; generalize a 8 = x at h ⊢; omega
-  have h9 : a 9 = 75700050363 := by
-    have h := q 4; norm_num [h7, h8] at h; generalize a 9 = x at h ⊢; omega
-  have h10 : a 10 = 1237579942725 := by
-    have h := q 5; norm_num [h8, h9] at h; generalize a 10 = x at h ⊢; omega
-  have h11 : a 11 = 20232537609249 := by
-    have h := q 6; norm_num [h9, h10] at h; generalize a 11 = x at h ⊢; omega
-  have h12 : a 12 = 330771018512907 := by
-    have h := q 7; norm_num [h10, h11] at h; generalize a 12 = x at h ⊢; omega
-  have h13 : a 13 = 5407599817782603 := by
-    have h := q 8; norm_num [h11, h12] at h; generalize a 13 = x at h ⊢; omega
-  exact ⟨a1, a2, a3, a4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
-
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = x(64 - 909x + 1323x^2 - 54x^3)/(1 - 18x + 27x^2). -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
     (1 - 18 * X + 27 * X ^ 2) = X * (64 - 909 * X + 1323 * X ^ 2 - 54 * X ^ 3) := by

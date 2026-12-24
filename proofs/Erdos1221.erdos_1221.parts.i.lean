@@ -13,6 +13,18 @@ with proofs of all three hypotheses, so the file proves the problem outright:
 * H3: from L¹ short-arc regularity to a planar point set with small L¹ discrepancy (Lemma 7.2).
 -/
 
+-- Changes in this version (the headers below are kept verbatim and describe the earlier version).
+-- Removed: `log_le_two_sqrt`, `eventually_conditions`, `Halasz.cast_blk1`, `Halasz.cast_blk2`,
+-- `Halasz.cast_blk3`, `Halasz.KB'` (merged into `Halasz.KB`), `Halasz.abs_disc_le`,
+-- `Halasz.meas_disc`, `Halasz.int_F`, `E1221P64.ind_prod`, `E1221P64.fract_shift`,
+-- `E1221P64.min_le_rSpan`, `E1221P64.dev_of_min`, `OMA.H3proofI.int_le_lint`.
+-- Replaced (restated or reproved): `H1` (unbounded lower-integral form), `H2` (`C₂ = 64` fixed,
+-- arc lengths with `D⁴ ≤ A³ r`), `H3` (integer `L` instead of `⌊S⌋`, lower-integral conclusion),
+-- `main` (fixed `A = max K 0 + 1`, no asymptotics), `Halasz.halasz`, `Halasz.grid`, `Halasz.KB`,
+-- `Halasz.blockA`, `Halasz.blockAl`, `E1221P64.abs_eq_neg`, `E1221P64.abs_eq_pos`,
+-- `E1221P64.core` (constant `C₃ = 264 e⁴ + 36`), `E1221i_step_H2`, `OMA.H3proofI.inner_bound`,
+-- `OMA.H3proofI.outer_bound`, `OMA.H3proofI.solution`. Added: `Halasz.ofReal_int`.
+
 /-!
 Reduction R1 of `Erdos1221.erdos_1221.parts.i`: `Λ_r - r → ∞`.
 
@@ -29,233 +41,67 @@ Following Korsky, *A Resolution of the de Bruijn–Erdős Consecutive-Gap Proble
 for large `r`, so every admissible sequence has `limsup n M_n ≥ r + c √(log r)`, hence so does `Λ_r`.
 -/
 
+-- Changed: `H1`, `H2`, `H3` and `main` are restated/reproved (fixed `A = max K 0 + 1`, `D⁴ ≤ A³ r`,
+-- integer `L`, lower integrals); `log_le_two_sqrt` and `eventually_conditions` are removed.
+
 namespace OMA.R_Erdos1221_erdos_1221_parts_i_R1
 
 open Filter Erdos1221 MeasureTheory
 open scoped ENNReal
 
-/-- Halász's `L¹` lower bound for planar discrepancy (the paper's Theorem 7.1). -/
+/-- Halász's `L¹` lower bound for planar discrepancy (the paper's Theorem 7.1), in the form
+the `L¹` discrepancy of large point sets is unbounded. -/
 def H1 : Prop :=
-  ∃ cH : ℝ, 0 < cH ∧ ∀ P : Finset (ℝ × ℝ), 2 ≤ P.card →
+  ∀ M : ℝ, ∃ N₀ : ℕ, ∀ P : Finset (ℝ × ℝ), N₀ ≤ P.card →
     (∀ p ∈ P, 0 < p.1 ∧ p.1 ≤ 1 ∧ 0 < p.2 ∧ p.2 ≤ 1) →
-    cH * Real.sqrt (Real.log P.card) ≤ ∫ u in (0 : ℝ)..1, ∫ v in (0 : ℝ)..1, |(((P.filter fun p => 0 < p.1 ∧ p.1 ≤ u ∧ 0 < p.2 ∧ p.2 ≤ v).card : ℝ) - P.card * u * v)|
+    ENNReal.ofReal M ≤ ∫⁻ u in Set.Ioc (0 : ℝ) 1, ∫⁻ v in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal |(((P.filter fun p => 0 < p.1 ∧ p.1 ≤ u ∧ 0 < p.2 ∧ p.2 ≤ v).card : ℝ) - P.card * u * v)|
 
 /-- `L¹` short-arc regularity from the one-sided bound `n M_n - r ≤ A` (the paper's Lemmas
-6.1–6.3 and Proposition 6.4). -/
+6.1–6.3 and Proposition 6.4), for the arc lengths `D` with `D⁴ ≤ A³ r`. -/
 def H2 : Prop :=
-  ∃ C₂ C₃ : ℝ, ∀ (r : ℕ) (A : ℝ), 1 ≤ A → C₂ * A ≤ r →
+  ∃ C₃ : ℝ, ∀ (r : ℕ) (A : ℝ), 1 ≤ A → 64 * A ≤ r →
     ∀ a : ℕ → ℝ, Function.Injective (fun k ↦ Int.fract (a k)) →
     (∀ᶠ n : ℕ in atTop, (n : ℝ) * maxSpan a n r ≤ r + A) →
-    ∀ᶠ n : ℕ in atTop, ∀ D : ℝ, 0 ≤ D → D ≤ Real.sqrt (A * r) / Real.log (r / A) ^ 2 →
+    ∀ᶠ n : ℕ in atTop, ∀ D : ℝ, 0 ≤ D → D ^ 4 ≤ A ^ 3 * r →
       ∫ x in (0 : ℝ)..1, |(((Finset.range n).filter fun j => 0 < Int.fract (a j - x) ∧ Int.fract (a j - x) ≤ D / n).card : ℝ) - D| ≤ C₃ * A
 
 /-- From `L¹` short-arc regularity to a planar point set with small `L¹` discrepancy (the paper's
 Lemma 7.2, before Halász's theorem is applied). -/
 def H3 : Prop :=
-  ∀ a : ℕ → ℝ, Function.Injective (fun k ↦ Int.fract (a k)) → ∀ B S : ℝ, 1 ≤ B → 8 ≤ S →
-    4 * B ≤ ⌊S⌋₊ →
-    (∀ᶠ n : ℕ in atTop, ∀ D : ℝ, 0 ≤ D → D ≤ S →
+  ∀ a : ℕ → ℝ, Function.Injective (fun k ↦ Int.fract (a k)) → ∀ (B : ℝ) (L : ℕ), 1 ≤ B →
+    4 * B ≤ L →
+    (∀ᶠ n : ℕ in atTop, ∀ D : ℝ, 0 ≤ D → D ≤ L →
       ∫ x in (0 : ℝ)..1, |(((Finset.range n).filter fun j => 0 < Int.fract (a j - x) ∧ Int.fract (a j - x) ≤ D / n).card : ℝ) - D| ≤ B) →
     ∃ P : Finset (ℝ × ℝ), (∀ p ∈ P, 0 < p.1 ∧ p.1 ≤ 1 ∧ 0 < p.2 ∧ p.2 ≤ 1) ∧
-      (⌊S⌋₊ : ℝ) / 2 ≤ P.card ∧
-      ∫ u in (0 : ℝ)..1, ∫ v in (0 : ℝ)..1, |(((P.filter fun p => 0 < p.1 ∧ p.1 ≤ u ∧ 0 < p.2 ∧ p.2 ≤ v).card : ℝ) - P.card * u * v)| ≤ 3 * B
+      (L : ℝ) / 2 ≤ P.card ∧
+      ∫⁻ u in Set.Ioc (0 : ℝ) 1, ∫⁻ v in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal |(((P.filter fun p => 0 < p.1 ∧ p.1 ≤ u ∧ 0 < p.2 ∧ p.2 ≤ v).card : ℝ) - P.card * u * v)| ≤ ENNReal.ofReal (3 * B)
 
-lemma log_le_two_sqrt {y : ℝ} (hy : 0 ≤ y) : Real.log y ≤ 2 * Real.sqrt y := by
-  have h := Real.log_le_rpow_div hy (by norm_num : (0 : ℝ) < 1 / 2)
-  rw [← Real.sqrt_eq_rpow] at h
-  linarith
-
-set_option maxHeartbeats 2000000 in
-/-- All the size conditions of Section 8 hold for large `r`. -/
-lemma eventually_conditions (c C₂ B₀ : ℝ) (hc : 0 < c) (hB₀ : 0 ≤ B₀) :
-    ∀ᶠ r : ℕ in atTop,
-      let A : ℝ := c * Real.sqrt (Real.log r)
-      let S : ℝ := Real.sqrt (A * r) / Real.log (r / A) ^ 2
-      1 ≤ A ∧ C₂ * A ≤ r ∧ 8 ≤ S ∧ 4 * (B₀ * A) ≤ ⌊S⌋₊ ∧
-        Real.log r / 3 ≤ Real.log ((⌊S⌋₊ : ℝ) / 2) := by
-  have hc0 := sq_nonneg (C₂ + 1)
-  have t2 := sq_nonneg (1 / c)
-  have t3 := sq_nonneg ((c + 1) * (|C₂| + 1) * 4)
-  have t4 := sq_nonneg (4 * (B₀ + 1) * (c + 1) + 8)
-  have t5 := sq_nonneg (c + 1)
-  obtain ⟨Y, hY1, hY2, hY3, hY4, hY5⟩ : ∃ Y : ℝ, 10 ^ 6 ≤ Y ∧ (1 / c) ^ 2 ≤ Y ∧
-      ((c + 1) * (|C₂| + 1) * 4) ^ 2 ≤ Y ∧ (4 * (B₀ + 1) * (c + 1) + 8) ^ 2 ≤ Y ∧
-      (c + 1) ^ 2 ≤ Y :=
-    ⟨10 ^ 6 + (1 / c) ^ 2 + ((c + 1) * (|C₂| + 1) * 4) ^ 2 + (4 * (B₀ + 1) * (c + 1) + 8) ^ 2
-      + (c + 1) ^ 2, by linarith, by linarith, by linarith, by linarith, by linarith⟩
-  have hlog : Tendsto (fun r : ℕ => Real.log (r : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [hlog.eventually_ge_atTop Y, eventually_gt_atTop 0] with r hr hr0
-  intro A S
-  set y := Real.log (r : ℝ) with hy
-  have hrpos : (0 : ℝ) < r := by exact_mod_cast hr0
-  have hy0 : 0 ≤ y := by linarith
-  have hsq : Real.sqrt y ^ 2 = y := Real.sq_sqrt hy0
-  have hs0 : 0 ≤ Real.sqrt y := Real.sqrt_nonneg _
-  have hsy : 1000 ≤ Real.sqrt y := by
-    rw [show (1000 : ℝ) = Real.sqrt (1000 ^ 2) by rw [Real.sqrt_sq (by norm_num)]]
-    exact Real.sqrt_le_sqrt (by nlinarith)
-  -- A ≥ 1
-  have hcs : 1 / c ≤ Real.sqrt y := by
-    rw [show 1 / c = Real.sqrt ((1 / c) ^ 2) by rw [Real.sqrt_sq (by positivity)]]
-    exact Real.sqrt_le_sqrt (hY2.trans hr)
-  have hA : 1 ≤ A := by
-    simp only [A]
-    have := mul_le_mul_of_nonneg_left hcs hc.le
-    rwa [mul_one_div_cancel hc.ne'] at this
-  have hApos : 0 < A := by linarith
-  -- A ≤ (c+1) √y and √y ≤ y
-  have hAle : A ≤ (c + 1) * Real.sqrt y := by simp only [A]; nlinarith
-  have hsyy : Real.sqrt y ≤ y := by nlinarith
-  -- log A ≤ log y
-  have hlogA0 : 0 ≤ Real.log A := Real.log_nonneg hA
-  have hlogA : Real.log A ≤ 2 * Real.sqrt y := by
-    have h1 : A ≤ (c + 1) * Real.sqrt y := hAle
-    have h2 : Real.log A ≤ Real.log ((c + 1) * Real.sqrt y) := Real.log_le_log hApos h1
-    have h3 : Real.log ((c + 1) * Real.sqrt y) ≤ 2 * Real.sqrt ((c + 1) * Real.sqrt y) :=
-      log_le_two_sqrt (by positivity)
-    have h4 : (c + 1) * Real.sqrt y ≤ y / (c + 1) ^ 2 * (c + 1) ^ 2 := by
-      rw [div_mul_cancel₀ _ (by positivity)]
-      have : (c + 1) ≤ Real.sqrt y := by
-        rw [show c + 1 = Real.sqrt ((c + 1) ^ 2) by rw [Real.sqrt_sq (by positivity)]]
-        exact Real.sqrt_le_sqrt (hY5.trans hr)
-      nlinarith
-    have h5 : Real.sqrt ((c + 1) * Real.sqrt y) ≤ Real.sqrt y := Real.sqrt_le_sqrt (by
-      rw [div_mul_cancel₀ _ (by positivity)] at h4; exact h4)
-    linarith
-  -- Λ = y - log A ∈ [y/2, y]
-  have hΛ : Real.log (r / A) = y - Real.log A := by rw [Real.log_div hrpos.ne' hApos.ne']
-  have hΛlo : y / 2 ≤ Real.log (r / A) := by rw [hΛ]; nlinarith
-  have hΛhi : Real.log (r / A) ≤ y := by rw [hΛ]; linarith
-  have hΛpos : 0 < Real.log (r / A) := by linarith
-  have hAr : 0 < A * r := by positivity
-  have hSpos : 0 < S := by simp only [S]; positivity
-  -- log S ≥ y/2 - 4 √y
-  have hlogS : y / 2 - 4 * Real.sqrt y ≤ Real.log S := by
-    have e1 : Real.log S = Real.log (A * r) / 2 - 2 * Real.log (Real.log (r / A)) := by
-      simp only [S]
-      rw [Real.log_div (Real.sqrt_pos.mpr hAr).ne' (by positivity), Real.log_sqrt hAr.le,
-        Real.log_pow]
-      push_cast; ring
-    have e2 : Real.log (A * r) = Real.log A + y := by rw [Real.log_mul hApos.ne' hrpos.ne']
-    have e3 : Real.log (Real.log (r / A)) ≤ Real.log y := Real.log_le_log hΛpos hΛhi
-    have e4 := log_le_two_sqrt hy0
-    rw [e1, e2]; nlinarith
-  -- S ≥ exp(...) is huge
-  have hbig : y / 3 + 2 ≤ Real.log S := by nlinarith
-  have hSge : Real.exp (y / 3 + 2) ≤ S := by
-    have := Real.exp_le_exp.mpr hbig; rwa [Real.exp_log hSpos] at this
-  have hexp1 : y / 3 + 3 ≤ Real.exp (y / 3 + 2) := by
-    have := Real.add_one_le_exp (y / 3 + 2); linarith
-  have hexp2 : 1 + (y / 3 + 2) + (y / 3 + 2) ^ 2 / 2 ≤ Real.exp (y / 3 + 2) :=
-    Real.quadratic_le_exp_of_nonneg (by positivity)
-  have hSy : y + 9 ≤ S := by nlinarith
-  have hS8 : 8 ≤ S := by nlinarith
-  have hflS : S - 1 ≤ (⌊S⌋₊ : ℝ) := by have := Nat.lt_floor_add_one S; linarith
-  refine ⟨hA, ?_, hS8, ?_, ?_⟩
-  · -- C₂ A ≤ r
-    have h1 : y ≤ 2 * Real.sqrt (r : ℝ) := log_le_two_sqrt hrpos.le
-    have h2 : Real.sqrt (r : ℝ) ^ 2 = r := Real.sq_sqrt hrpos.le
-    have hsr : 0 ≤ Real.sqrt (r : ℝ) := Real.sqrt_nonneg _
-    have h3 : (c + 1) * (|C₂| + 1) * 4 ≤ Real.sqrt y := by
-      rw [show (c + 1) * (|C₂| + 1) * 4 = Real.sqrt (((c + 1) * (|C₂| + 1) * 4) ^ 2) by
-        rw [Real.sqrt_sq (by positivity)]]
-      exact Real.sqrt_le_sqrt (hY3.trans hr)
-    have hC2abs : C₂ ≤ |C₂| := le_abs_self C₂
-    rcases le_or_gt C₂ 0 with h | h
-    · nlinarith
-    · have hA2 : A ≤ (c + 1) * Real.sqrt y := hAle
-      nlinarith [mul_le_mul_of_nonneg_left hA2 h.le, mul_nonneg hs0 hsr]
-  · -- 4 B₀ A ≤ ⌊S⌋
-    have h1 : 4 * (B₀ * A) ≤ 4 * (B₀ + 1) * (c + 1) * Real.sqrt y := by nlinarith
-    have h2 : 4 * (B₀ + 1) * (c + 1) * Real.sqrt y + 8 ≤ y := by
-      have : 4 * (B₀ + 1) * (c + 1) + 8 ≤ Real.sqrt y := by
-        rw [show 4 * (B₀ + 1) * (c + 1) + 8 = Real.sqrt ((4 * (B₀ + 1) * (c + 1) + 8) ^ 2) by
-          rw [Real.sqrt_sq (by positivity)]]
-        exact Real.sqrt_le_sqrt (hY4.trans hr)
-      nlinarith
-    linarith
-  · -- log(⌊S⌋/2) ≥ y/3
-    have h1 : S / 4 ≤ (⌊S⌋₊ : ℝ) / 2 := by linarith
-    have h2 : Real.log (S / 4) ≤ Real.log ((⌊S⌋₊ : ℝ) / 2) := Real.log_le_log (by positivity) h1
-    have h3 : Real.log (S / 4) = Real.log S - Real.log 4 := Real.log_div hSpos.ne' (by norm_num)
-    have h4 : Real.log 4 < 2 := by
-      have := Real.log_two_lt_d9
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; push_cast; linarith
-    linarith
-
+/-- Section 8 with a fixed `A = max K 0 + 1`: for large `r`, every admissible sequence has
+`limsup n M_n ≥ r + A`. -/
 theorem main : H1 → H2 → H3 → type_of% @Erdos1221.erdos_1221.parts.i := by
-  rintro ⟨cH, hcH, hH1⟩ ⟨C₂, C₃, h2⟩ h3 K
-  set B₀ : ℝ := |C₃| + 1 with hB₀
-  have hB₀pos : 0 < B₀ := by positivity
-  set c : ℝ := cH / (6 * B₀) with hc
-  have hcpos : 0 < c := by positivity
-  have hlog : Tendsto (fun r : ℕ => Real.log (r : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hK : ∀ᶠ r : ℕ in atTop, (K / c) ^ 2 + 1 ≤ Real.log r := hlog.eventually_ge_atTop _
-  filter_upwards [eventually_conditions c C₂ B₀ hcpos hB₀pos.le, hK, eventually_gt_atTop 0]
-    with r hc8 hKr hr0
-  dsimp only at hc8
-  obtain ⟨hA, hC2, hS8, hBS, hlogM⟩ := hc8
-  set y := Real.log (r : ℝ) with hy
-  set A : ℝ := c * Real.sqrt y with hAdef
-  have hrpos : (0 : ℝ) < r := by exact_mod_cast hr0
-  have hy0 : 0 ≤ y := by nlinarith [sq_nonneg (K / c)]
-  -- every admissible sequence has limsup n M_n ≥ r + A
-  have key : ∀ a : ℕ → ℝ, Function.Injective (fun k ↦ Int.fract (a k)) →
-      ENNReal.ofReal (r + A) ≤
-        limsup (fun n : ℕ => ENNReal.ofReal ((n : ℝ) * maxSpan a n r)) atTop := by
-    intro a ha
-    by_contra hlt
-    push Not at hlt
-    have hev : ∀ᶠ n : ℕ in atTop, (n : ℝ) * maxSpan a n r ≤ r + A :=
-      (eventually_lt_of_limsup_lt hlt).mono fun n h =>
-        ((ENNReal.ofReal_lt_ofReal_iff'.mp h).1).le
-    have hreg := h2 r A hA hC2 a ha hev
-    have hreg' : ∀ᶠ n : ℕ in atTop, ∀ D : ℝ, 0 ≤ D →
-        D ≤ Real.sqrt (A * r) / Real.log (r / A) ^ 2 →
-        ∫ x in (0 : ℝ)..1, |(((Finset.range n).filter fun j => 0 < Int.fract (a j - x) ∧ Int.fract (a j - x) ≤ D / n).card : ℝ) - D| ≤ B₀ * A :=
-      hreg.mono fun n hn D hD0 hDS => (hn D hD0 hDS).trans
-        (mul_le_mul_of_nonneg_right (by simp only [hB₀]; linarith [le_abs_self C₃]) (by linarith))
-    have hB1 : 1 ≤ B₀ := by rw [hB₀]; linarith [abs_nonneg C₃]
-    have hB1A : 1 ≤ B₀ * A := by nlinarith
-    have hfl4 : (4 : ℝ) ≤ (⌊Real.sqrt (A * r) / Real.log (r / A) ^ 2⌋₊ : ℝ) := by linarith
-    obtain ⟨P, hP, hPcard, hPint⟩ := h3 a ha (B₀ * A) _ hB1A hS8 hBS hreg'
-    have hS2 : (2 : ℝ) ≤ P.card := by linarith
-    have hP2 : 2 ≤ P.card := by exact_mod_cast hS2
-    have hH := hH1 P hP2 hP
-    -- log |P| ≥ y/3
-    have hlogP : y / 3 ≤ Real.log P.card := by
-      have hpos : (0 : ℝ) < (⌊Real.sqrt (A * r) / Real.log (r / A) ^ 2⌋₊ : ℝ) / 2 := by linarith
-      exact le_trans hlogM (Real.log_le_log hpos hPcard)
-    have hsq3 : Real.sqrt (y / 3) ≤ Real.sqrt (Real.log P.card) := Real.sqrt_le_sqrt hlogP
-    -- √(y/3) > √y / 2
-    have hy3 : Real.sqrt y / 2 < Real.sqrt (y / 3) := by
-      have hypos : 0 < y := by nlinarith [sq_nonneg (K / c)]
-      have hsy : 0 < Real.sqrt y := Real.sqrt_pos.mpr hypos
-      rw [show y / 3 = y * (1 / 3) by ring, Real.sqrt_mul hy0]
-      have : (1 / 2 : ℝ) < Real.sqrt (1 / 3) := by
-        rw [show (1 / 2 : ℝ) = Real.sqrt (1 / 4) by
-          rw [show (1 / 4 : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]]
-        exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-      nlinarith
-    -- contradiction: cH √(log |P|) ≤ 3 B₀ A = (cH/2) √y
-    have h3B : 3 * (B₀ * A) = cH / 2 * Real.sqrt y := by
-      simp only [hAdef, hc]; field_simp; ring
-    nlinarith
-  have hlam : ENNReal.ofReal (r + A) ≤ bigLambda r := le_iInf₂ fun a ha => key a ha
-  refine lt_of_lt_of_le ?_ hlam
-  rw [ENNReal.ofReal_lt_ofReal_iff (by
-    have : 0 ≤ A := by positivity
-    linarith)]
-  -- K < A since √y > K / c
-  have : K < A := by
-    have h1 : (K / c) ^ 2 < y := by linarith
-    have h2 : |K / c| < Real.sqrt y := by
-      rw [← Real.sqrt_sq_eq_abs]; exact Real.sqrt_lt_sqrt (sq_nonneg _) h1
-    have h3 : K / c < Real.sqrt y := lt_of_le_of_lt (le_abs_self _) h2
-    have := mul_lt_mul_of_pos_left h3 hcpos
-    rwa [mul_div_cancel₀ _ hcpos.ne'] at this
+  rintro h1 ⟨C₃, h2⟩ h3 K
+  set A := max K 0 + 1
+  have hA : 1 ≤ A := by simp [A]
+  set B := |C₃| * A + 1
+  obtain ⟨N₀, hN₀⟩ := h1 (3 * B + 1)
+  set L := 2 * N₀ + ⌈4 * B⌉₊
+  have hL : (N₀ : ℝ) ≤ L / 2 ∧ 4 * B ≤ L := by
+    simp only [L]; push_cast; constructor <;> linarith [Nat.le_ceil (4 * B), Nat.cast_nonneg (α := ℝ) ⌈4 * B⌉₊]
+  filter_upwards [eventually_ge_atTop ⌈64 * A + (L : ℝ) ^ 4⌉₊] with r hr
+  have hr := Nat.ceil_le.1 hr
+  have : (0 : ℝ) ≤ L ^ 4 := by positivity
+  refine lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff (q := r + A) (by positivity)).2
+    (by linarith [le_max_left K 0])) (le_iInf₂ fun a ha => ?_)
+  by_contra hlt
+  push Not at hlt
+  obtain ⟨P, hP, hc, hi⟩ := h3 a ha B L (by nlinarith [abs_nonneg C₃]) hL.2
+    ((h2 r A hA (by linarith) a ha ((eventually_lt_of_limsup_lt hlt).mono
+      fun n h => (ENNReal.ofReal_lt_ofReal_iff'.1 h).1.le)).mono fun n hn D hD hDL =>
+        (hn D hD (by nlinarith [pow_le_pow_left₀ hD hDL 4,
+          mul_le_mul_of_nonneg_right (one_le_pow₀ (n := 3) hA) r.cast_nonneg])).trans
+          (by simp only [B]; nlinarith [le_abs_self C₃]))
+  have := (hN₀ P (by exact_mod_cast hL.1.trans hc) hP).trans hi
+  rw [ENNReal.ofReal_le_ofReal_iff (by nlinarith [abs_nonneg C₃])] at this
   linarith
 
 end OMA.R_Erdos1221_erdos_1221_parts_i_R1
@@ -279,6 +125,10 @@ the pairing is at most `(5/4)·B·N·δx·δy` (`BD`, `KB'`). The Riesz product 
 `√(n+1)·N/(32·2^n) - (5/8)·N/2^n` (`riesz_expand`, `riesz_lower`). Hence `Σ|d| ≥ √(n+1)/5120`, and
 `log N ≤ n + 1`.
 -/
+
+-- Changed: `halasz` now proves the unbounded lower-integral form of `H1`; `grid`, `KB`, `blockA`,
+-- `blockAl` are reproved; `KB'` (merged into `KB`), `cast_blk1`, `cast_blk2`, `cast_blk3`,
+-- `abs_disc_le`, `meas_disc`, `int_F` are removed; `ofReal_int` is added.
 
 /-!
 Halász's L¹ lower bound, part A: one-dimensional block sums, the block decomposition (BD)
@@ -359,24 +209,12 @@ lemma T1 (F : ℝ → ℝ) (h : ℝ) (c I : ℕ) :
   simp only [add_zero]
   ring_nf
 
-lemma cast_blk1 (n c I : ℕ) :
-    ((I * 2 ^ (c + 1) + 2 ^ c + 2 ^ c : ℕ) : ℝ) * hh n = 2 * I * dl n c + 2 * dl n c := by
-  unfold dl; push_cast; ring
-
-lemma cast_blk2 (n c I : ℕ) :
-    ((I * 2 ^ (c + 1) + 2 ^ c : ℕ) : ℝ) * hh n = 2 * I * dl n c + dl n c := by
-  unfold dl; push_cast; ring
-
-lemma cast_blk3 (n c I : ℕ) :
-    ((I * 2 ^ (c + 1) : ℕ) : ℝ) * hh n = 2 * I * dl n c := by
-  unfold dl; push_cast; ring
-
 lemma blockA (n c I : ℕ) (x : ℝ) :
     ∑ t ∈ range (2 ^ (c + 1)), a n (I * 2 ^ (c + 1) + t) x * rad c (I * 2 ^ (c + 1) + t) =
       Dl x (2 * I * dl n c) (dl n c) := by
-  unfold a
-  rw [T1 (G x) (hh n) c I, cast_blk1, cast_blk2, cast_blk3]
-  unfold Dl
+  unfold a Dl dl
+  rw [T1 (G x) (hh n) c I]
+  push_cast
   ring_nf
 
 lemma blockAl (n c I : ℕ) :
@@ -389,7 +227,9 @@ lemma blockAl (n c I : ℕ) :
     intro t _
     unfold al
     ring
-  rw [sum_congr rfl e, T1 (fun y : ℝ => y ^ 2 / 2) (hh n) c I, cast_blk1, cast_blk2, cast_blk3]
+  rw [sum_congr rfl e, T1 (fun y : ℝ => y ^ 2 / 2) (hh n) c I]
+  unfold dl
+  push_cast
   ring
 
 lemma D1 {x s δ : ℝ} (hx : x ≤ s) (hδ : 0 ≤ δ) : Dl x s δ = 0 := by
@@ -548,13 +388,17 @@ lemma abs_K (P : Finset (ℝ × ℝ)) (n cx cy I J : ℕ) :
     refine sum_congr rfl fun p _ => abs_mul _ _
   · rw [abs_of_nonneg (by positivity)]
 
+lemma pow_dl (n c : ℕ) (hc : c ≤ n) : (2 : ℝ) ^ (n - c) * dl n c = 1 / 2 := by
+  unfold dl hh
+  rw [← mul_assoc, ← pow_add, show n - c + c = n by omega, pow_succ]
+  field_simp
+
 lemma KB (P : Finset (ℝ × ℝ)) (n cx cy : ℕ) (hcx : cx ≤ n) (hcy : cy ≤ n) (τ : ℕ → ℕ → ℂ)
     (hτ : Inv cx cy τ) (B : ℝ)
     (hB : ∀ i < 2 ^ (n + 1), ∀ j < 2 ^ (n + 1), ‖τ i j‖ ≤ B) :
     ‖∑ i ∈ range (2 ^ (n + 1)), ∑ j ∈ range (2 ^ (n + 1)),
       (d P n i j : ℂ) * τ i j * (rad cx i : ℂ) * (rad cy j : ℂ)‖ ≤
-    B * ((P.card : ℝ) * dl n cx * dl n cy +
-      (2 ^ (n - cx) : ℝ) * 2 ^ (n - cy) * (P.card : ℝ) * dl n cx ^ 2 * dl n cy ^ 2) := by
+    B * (5 / 4) * (P.card : ℝ) * dl n cx * dl n cy := by
   rw [BD P n cx cy hcx hcy τ hτ]
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0 (by positivity) 0 (by positivity))
   have hx := dl_pos n cx
@@ -594,25 +438,10 @@ lemma KB (P : Finset (ℝ × ℝ)) (n cx cy : ℕ) (hcx : cx ≤ n) (hcy : cy �
           sum_le_sum fun p _ => mul_le_mul (D4 _ hx _) (D4 _ hy _)
             (sum_nonneg fun _ _ => abs_nonneg _) hx.le
         exact mul_le_mul_of_nonneg_left (add_le_add hpt2 le_rfl) hB0
-    _ = _ := by rw [sum_const, nsmul_eq_mul]; ring
-
-lemma pow_dl (n c : ℕ) (hc : c ≤ n) : (2 : ℝ) ^ (n - c) * dl n c = 1 / 2 := by
-  unfold dl hh
-  rw [← mul_assoc, ← pow_add, show n - c + c = n by omega, pow_succ]
-  field_simp
-
-lemma KB' (P : Finset (ℝ × ℝ)) (n cx cy : ℕ) (hcx : cx ≤ n) (hcy : cy ≤ n) (τ : ℕ → ℕ → ℂ)
-    (hτ : Inv cx cy τ) (B : ℝ)
-    (hB : ∀ i < 2 ^ (n + 1), ∀ j < 2 ^ (n + 1), ‖τ i j‖ ≤ B) :
-    ‖∑ i ∈ range (2 ^ (n + 1)), ∑ j ∈ range (2 ^ (n + 1)),
-      (d P n i j : ℂ) * τ i j * (rad cx i : ℂ) * (rad cy j : ℂ)‖ ≤
-    B * (5 / 4) * (P.card : ℝ) * dl n cx * dl n cy := by
-  refine (KB P n cx cy hcx hcy τ hτ B hB).trans (le_of_eq ?_)
-  have e : (2 ^ (n - cx) : ℝ) * 2 ^ (n - cy) * (P.card : ℝ) * dl n cx ^ 2 * dl n cy ^ 2 =
-      ((2 : ℝ) ^ (n - cx) * dl n cx) * ((2 : ℝ) ^ (n - cy) * dl n cy) * (P.card : ℝ) *
-        dl n cx * dl n cy := by ring
-  rw [e, pow_dl n cx hcx, pow_dl n cy hcy]
-  ring
+    _ = _ := by
+        rw [sum_const, nsmul_eq_mul]
+        linear_combination (B * P.card * dl n cx * dl n cy) *
+          ((2 : ℝ) ^ (n - cy) * dl n cy * pow_dl n cx hcx + 1 / 2 * pow_dl n cy hcy)
 
 /-- The block `(I, J)` of shape `2^{-k} × 2^{-(n-k)}` contains a point of `P` in its interior. -/
 def occ (P : Finset (ℝ × ℝ)) (n k I J : ℕ) : Prop :=
@@ -944,7 +773,7 @@ lemma prod_term (P : Finset (ℝ × ℝ)) (n : ℕ) (ρ : ℝ) (hρ : ρ ^ 2 * (
     unfold tau f
     ring
   rw [e]
-  exact KB' P n (n - m) s (Nat.sub_le n m) (by omega) _ (tau_inv P n ρ s m hsm hm) 2
+  exact KB P n (n - m) s (Nat.sub_le n m) (by omega) _ (tau_inv P n ρ s m hsm hm) 2
     (fun i _ j _ => norm_tau P n ρ hρ s m hm i j)
 
 lemma geom2 (m : ℕ) : ∑ s ∈ range m, (2 : ℝ) ^ s ≤ 2 ^ m := by
@@ -1244,56 +1073,14 @@ lemma split1 (n : ℕ) (φ : ℝ → ℝ) (hφ : IntervalIntegrable φ volume 0 
   rw [← hsum]
   exact sum_le_sum fun i _ => intervalIntegral.abs_integral_le_integral_abs (cell_le n i)
 
-lemma abs_disc_le (P : Finset (ℝ × ℝ)) (u v : ℝ) (hu : u ∈ Set.Icc (0 : ℝ) 1)
-    (hv : v ∈ Set.Icc (0 : ℝ) 1) : |disc P u v| ≤ 2 * P.card := by
-  unfold disc
-  have h1 : ((P.filter fun p => 0 < p.1 ∧ p.1 ≤ u ∧ 0 < p.2 ∧ p.2 ≤ v).card : ℝ) ≤ P.card := by
-    exact_mod_cast card_filter_le _ _
-  have h2 : (0 : ℝ) ≤ ((P.filter fun p => 0 < p.1 ∧ p.1 ≤ u ∧ 0 < p.2 ∧ p.2 ≤ v).card : ℝ) :=
-    Nat.cast_nonneg _
-  have hN : (0 : ℝ) ≤ P.card := Nat.cast_nonneg _
-  have h3 : 0 ≤ (P.card : ℝ) * u * v := by
-    have := hu.1; have := hv.1; positivity
-  have h4 : (P.card : ℝ) * u * v ≤ P.card := by
-    have : u * v ≤ 1 := by nlinarith [hu.1, hu.2, hv.1, hv.2]
-    nlinarith
-  rw [abs_le]; constructor <;> linarith
-
-lemma meas_disc (P : Finset (ℝ × ℝ)) (hP : ∀ p ∈ P, 0 < p.1 ∧ p.1 ≤ 1 ∧ 0 < p.2 ∧ p.2 ≤ 1) :
-    Measurable fun q : ℝ × ℝ => |disc P q.1 q.2| := by
-  have e : (fun q : ℝ × ℝ => |disc P q.1 q.2|) =
-      fun q => |∑ p ∈ P, ind p.1 q.1 * ind p.2 q.2 - P.card * q.1 * q.2| := by
-    funext q; rw [disc_eq P hP]
-  rw [e]
-  refine Measurable.abs (Measurable.sub ?_ (by fun_prop))
-  refine Finset.measurable_sum _ fun p _ => Measurable.mul ?_ ?_
-  · unfold ind
-    exact Measurable.ite (measurableSet_le measurable_const measurable_fst) measurable_const
-      measurable_const
-  · unfold ind
-    exact Measurable.ite (measurableSet_le measurable_const measurable_snd) measurable_const
-      measurable_const
-
-lemma int_F (P : Finset (ℝ × ℝ)) (hP : ∀ p ∈ P, 0 < p.1 ∧ p.1 ≤ 1 ∧ 0 < p.2 ∧ p.2 ≤ 1) :
-    IntervalIntegrable (fun u => ∫ v in (0 : ℝ)..1, |disc P u v|) volume 0 1 := by
-  have e : (fun u => ∫ v in (0 : ℝ)..1, |disc P u v|) =
-      fun u => ∫ v, (fun q : ℝ × ℝ => |disc P q.1 q.2|) (u, v) ∂(volume.restrict (Set.Ioc 0 1)) := by
-    funext u; exact intervalIntegral.integral_of_le zero_le_one
-  have hsm : StronglyMeasurable (fun u => ∫ v in (0 : ℝ)..1, |disc P u v|) := by
-    rw [e]; exact (meas_disc P hP).stronglyMeasurable.integral_prod_right'
-  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
-  refine IntegrableOn.of_bound measure_Ioc_lt_top hsm.aestronglyMeasurable (2 * P.card)
-    (ae_restrict_of_forall_mem measurableSet_Ioc fun u hu => ?_)
-  have := intervalIntegral.norm_integral_le_of_norm_le_const (a := (0 : ℝ)) (b := 1)
-    (C := 2 * P.card) (f := fun v => |disc P u v|) (fun v hv => by
-      rw [Set.uIoc_of_le zero_le_one] at hv
-      rw [Real.norm_eq_abs, abs_abs]
-      exact abs_disc_le P u v ⟨hu.1.le, hu.2⟩ ⟨hv.1.le, hv.2⟩)
-  simpa using this
+lemma ofReal_int {f : ℝ → ℝ} (hf : IntervalIntegrable f volume 0 1) (h0 : ∀ x, 0 ≤ f x) :
+    ENNReal.ofReal (∫ x in (0 : ℝ)..1, f x) = ∫⁻ x in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal (f x) := by
+  rw [intervalIntegral.integral_of_le zero_le_one, ofReal_integral_eq_lintegral_ofReal hf.1
+    (ae_of_all _ h0)]
 
 theorem grid (P : Finset (ℝ × ℝ)) (hP : ∀ p ∈ P, 0 < p.1 ∧ p.1 ≤ 1 ∧ 0 < p.2 ∧ p.2 ≤ 1) (n : ℕ) :
-    ∑ i ∈ range (2 ^ (n + 1)), ∑ j ∈ range (2 ^ (n + 1)), |d P n i j| ≤
-      ∫ u in (0 : ℝ)..1, ∫ v in (0 : ℝ)..1, |disc P u v| := by
+    ENNReal.ofReal (∑ i ∈ range (2 ^ (n + 1)), ∑ j ∈ range (2 ^ (n + 1)), |d P n i j|) ≤
+      ∫⁻ u in Set.Ioc (0 : ℝ) 1, ∫⁻ v in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal |disc P u v| := by
   have hin : ∀ u, ∑ j ∈ range (2 ^ (n + 1)), |g P n j u| ≤ ∫ v in (0 : ℝ)..1, |disc P u v| := by
     intro u
     have := split1 n (fun v => disc P u v) (int_disc_v P hP u 0 1)
@@ -1308,42 +1095,31 @@ theorem grid (P : Finset (ℝ × ℝ)) (hP : ∀ p ∈ P, 0 < p.1 ∧ p.1 ≤ 1 
     rw [Finset.sum_fn] at this
     exact this
   rw [sum_comm]
-  calc ∑ j ∈ range (2 ^ (n + 1)), ∑ i ∈ range (2 ^ (n + 1)), |d P n i j|
-      ≤ ∑ j ∈ range (2 ^ (n + 1)), ∫ u in (0 : ℝ)..1, |g P n j u| := sum_le_sum fun j _ => hout j
-    _ = ∫ u in (0 : ℝ)..1, ∑ j ∈ range (2 ^ (n + 1)), |g P n j u| :=
-        (intervalIntegral.integral_finsetSum fun j _ => (int_g P n j 0 1).abs).symm
-    _ ≤ ∫ u in (0 : ℝ)..1, ∫ v in (0 : ℝ)..1, |disc P u v| :=
-        intervalIntegral.integral_mono_on zero_le_one hsumint (int_F P hP) fun u _ => hin u
+  calc _ ≤ ENNReal.ofReal (∫ u in (0 : ℝ)..1, ∑ j ∈ range (2 ^ (n + 1)), |g P n j u|) :=
+        ENNReal.ofReal_le_ofReal ((sum_le_sum fun j _ => hout j).trans_eq
+          (intervalIntegral.integral_finsetSum fun j _ => (int_g P n j 0 1).abs).symm)
+    _ ≤ _ := by
+        rw [ofReal_int hsumint fun u => sum_nonneg fun j _ => abs_nonneg _]
+        exact lintegral_mono fun u => (ENNReal.ofReal_le_ofReal (hin u)).trans_eq
+          (ofReal_int (int_disc_v P hP u 0 1).abs fun v => abs_nonneg _)
 
-/-- **Halász's theorem** (hypothesis `H1`): `c √(log |P|) ≤ ∫∫ |disc P|`, with `c = 1/5120`. -/
-theorem halasz : ∃ cH : ℝ, 0 < cH ∧ ∀ P : Finset (ℝ × ℝ), 2 ≤ P.card →
+/-- **Halász's theorem** (hypothesis `H1`): `√(log₂ |P|) / 5120 ≤ ∫∫ |disc P|`, which is unbounded. -/
+theorem halasz : ∀ M : ℝ, ∃ N₀ : ℕ, ∀ P : Finset (ℝ × ℝ), N₀ ≤ P.card →
     (∀ p ∈ P, 0 < p.1 ∧ p.1 ≤ 1 ∧ 0 < p.2 ∧ p.2 ≤ 1) →
-    cH * Real.sqrt (Real.log P.card) ≤ ∫ u in (0 : ℝ)..1, ∫ v in (0 : ℝ)..1, |disc P u v| := by
-  refine ⟨1 / 5120, by norm_num, fun P hP2 hP => ?_⟩
-  set N := P.card with hNd
-  have hN0 : N ≠ 0 := by omega
-  set l := Nat.log 2 N with hl
-  have h1 : 2 ^ l ≤ N := Nat.pow_log_le_self 2 hN0
-  have h2 : N < 2 ^ (l + 1) := Nat.lt_pow_succ_log_self (by norm_num) N
-  set n := l + 2 with hn
-  have hA : 2 * (N : ℝ) ≤ 2 ^ n := by
-    have : 2 * N ≤ 2 ^ n := by rw [hn, pow_succ]; omega
-    exact_mod_cast this
-  have hB : (2 : ℝ) ^ n ≤ 4 * N := by
-    have : 2 ^ n ≤ 4 * N := by rw [hn, pow_add]; omega
-    exact_mod_cast this
-  have hD := disc_bound P n hA hB
-  have hG := grid P hP n
-  have hlog : Real.log N ≤ n + 1 := by
-    have hNpos : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN0
-    have hle : (N : ℝ) ≤ 2 ^ n := by linarith
-    have h3 : Real.log N ≤ Real.log ((2 : ℝ) ^ n) := Real.log_le_log hNpos hle
-    rw [Real.log_pow] at h3
-    have h4 := Real.log_two_lt_d9
-    have h5 : (0 : ℝ) ≤ n := Nat.cast_nonneg _
-    nlinarith
-  have hsq : Real.sqrt (Real.log N) ≤ Real.sqrt (n + 1) := Real.sqrt_le_sqrt hlog
-  linarith
+    ENNReal.ofReal M ≤
+      ∫⁻ u in Set.Ioc (0 : ℝ) 1, ∫⁻ v in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal |disc P u v| := by
+  refine fun M => ⟨2 ^ ⌈(5120 * M) ^ 2⌉₊, fun P hP2 hP => ?_⟩
+  set N := P.card
+  have h1 : 2 ^ Nat.log 2 N ≤ N := Nat.pow_log_le_self 2 (by have := @Nat.one_le_two_pow ⌈(5120 * M) ^ 2⌉₊; omega)
+  have h2 : N < 2 ^ (Nat.log 2 N + 1) := Nat.lt_pow_succ_log_self (by norm_num) N
+  have hm : (⌈(5120 * M) ^ 2⌉₊ : ℝ) ≤ Nat.log 2 N := by
+    exact_mod_cast Nat.le_log_of_pow_le (by norm_num) hP2
+  have := disc_bound P (Nat.log 2 N + 2) (by norm_cast; rw [pow_succ]; omega)
+    (by norm_cast; rw [pow_add]; omega)
+  have := Real.abs_le_sqrt (show (5120 * M) ^ 2 ≤ ((Nat.log 2 N + 2 : ℕ) : ℝ) + 1 by
+    push_cast; linarith [Nat.le_ceil ((5120 * M) ^ 2)])
+  exact (ENNReal.ofReal_le_ofReal (by linarith [le_abs_self (5120 * M)])).trans
+    (grid P hP (Nat.log 2 N + 2))
 
 end Halasz
 
@@ -1369,6 +1145,10 @@ replaced by a finite family of shifts `jδ` (realized at integer intermediate ti
 with an exact discrete convolution identity, followed by a limit in the mesh `δ → 0`.
 Constants: `C₂ = 64`, `C₃ = 172 e⁴ + 24`.
 -/
+
+-- Changed: `core` and `E1221i_step_H2` now use `D⁴ ≤ A³ r` (constant `C₃ = 264 e⁴ + 36`);
+-- `abs_eq_neg`, `abs_eq_pos` are reproved; `ind_prod`, `fract_shift`, `min_le_rSpan`,
+-- `dev_of_min` are removed.
 
 open Filter Finset MeasureTheory
 
@@ -1657,26 +1437,6 @@ lemma ind_add (p y s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t < 1) :
   interval_cases z <;> push_cast at hz ⊢ <;> simp only [ite_and] <;> split_ifs <;>
     (try push Not at *) <;> first | linarith | norm_num
 
-lemma ind_prod (p x l L : ℝ) (hL : 0 ≤ L) (hl : 0 ≤ l) (hlL : l + L < 1) :
-    ind p x l * ind (p + L) x l ≤ ind p x (l - L) := by
-  have hw0 := Int.fract_nonneg (p - x)
-  have hw1 := Int.fract_lt_one (p - x)
-  obtain ⟨z, hz⟩ := fract_add_eq (p - x) L
-  rw [show p - x + L = p + L - x by ring] at hz
-  have hv0 := Int.fract_nonneg (p + L - x)
-  have hv1 := Int.fract_lt_one (p + L - x)
-  have hza : z ≤ 1 := by
-    have : (z : ℝ) < 2 := by linarith
-    have : z < 2 := by exact_mod_cast this
-    omega
-  have hzb : 0 ≤ z := by
-    have : (-1 : ℝ) < z := by linarith
-    have : (-1 : ℤ) < z := by exact_mod_cast this
-    omega
-  unfold ind
-  rw [hz]
-  interval_cases z <;> push_cast at hz ⊢ <;> simp only [ite_and] <;> split_ifs <;>
-    (try push Not at *) <;> first | linarith | norm_num
 
 lemma int_ind_le (p l : ℝ) (hl1 : l < 1) : ∫ x in (0:ℝ)..1, ind p x l ≤ max l 0 := by
   rcases le_or_gt 0 l with hl | hl
@@ -1753,11 +1513,6 @@ lemma Z_robust (a : ℕ → ℝ) (m : ℕ) (hm : 0 < m) (T E : ℝ) (hT : 0 < T)
             (by rw [div_lt_one hmR]; rw [div_lt_one hmR] at hE; linarith)]
         field_simp
 
-lemma fract_shift (y w : ℝ) (h0 : 0 ≤ Int.fract y + w) (h1 : Int.fract y + w < 1) :
-    Int.fract (y + w) = Int.fract y + w := by
-  have e : y + w = (Int.fract y + w) + ((⌊y⌋ : ℤ) : ℝ) := by
-    rw [← Int.self_sub_floor]; ring
-  rw [e, Int.fract_add_intCast, Int.fract_eq_self.2 ⟨h0, h1⟩]
 
 -- Part B: the sorted structure
 
@@ -1828,9 +1583,6 @@ lemma rSpan_mod (hn : 0 < n) (i : ℕ) : rSpan a n r i = rSpan a n r (i % n) := 
     u_add hn]
   ring
 
-lemma min_le_rSpan (hn : 0 < n) (i : ℕ) : minSpan a n r ≤ rSpan a n r i := by
-  rw [rSpan_mod hn]
-  exact ciInf_le (f := fun i : Fin n => rSpan a n r i) (Set.finite_range _).bddBelow (⟨i % n, Nat.mod_lt _ hn⟩ : Fin n)
 
 lemma rSpan_le_max (hn : 0 < n) (i : ℕ) : rSpan a n r i ≤ maxSpan a n r := by
   rw [rSpan_mod hn]
@@ -2001,32 +1753,11 @@ lemma dev_sum_zero (hn : 0 < n) : ∑ i ∈ range n, (rSpan a n r i - r / n) = 0
   field_simp; ring
 
 lemma abs_eq_neg (y : ℝ) : |y| = 2 * max (-y) 0 + y := by
-  rcases le_or_gt 0 y with h | h
-  · rw [abs_of_nonneg h, max_eq_right (by linarith)]; ring
-  · rw [abs_of_neg h, max_eq_left (by linarith)]; ring
+  linarith [max_zero_add_max_neg_zero_eq_abs_self y, max_zero_sub_max_neg_zero_eq_self y]
 
 lemma abs_eq_pos (y : ℝ) : |y| = 2 * max y 0 - y := by
-  rcases le_or_gt 0 y with h | h
-  · rw [abs_of_nonneg h, max_eq_left h]; ring
-  · rw [abs_of_neg h, max_eq_right h.le]; ring
+  linarith [max_zero_add_max_neg_zero_eq_abs_self y, max_zero_sub_max_neg_zero_eq_self y]
 
-/-- Under `r - n m_n ≤ A`, the total deviation of the spans is at most `2A`. -/
-lemma dev_of_min (hn : 0 < n) (A : ℝ) (hA : 0 ≤ A) (h : (r : ℝ) - n * minSpan a n r ≤ A) :
-    ∑ i ∈ range n, |rSpan a n r i - r / n| ≤ 2 * A := by
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  have hb : ∀ i ∈ range n, max (-(rSpan a n r i - r / n)) 0 ≤ A / n := by
-    intro i _
-    have h1 := min_le_rSpan (a := a) (r := r) hn i
-    have h2 : (r - A) / n ≤ minSpan a n r := by rw [div_le_iff₀ hnR]; linarith
-    apply max_le
-    · have : (r : ℝ) / n - (r - A) / n = A / n := by ring
-      linarith
-    · positivity
-  simp_rw [abs_eq_neg (rSpan a n r _ - r / n)]
-  rw [Finset.sum_add_distrib, dev_sum_zero hn, ← Finset.mul_sum]
-  have := Finset.sum_le_sum hb
-  rw [Finset.sum_const, card_range, nsmul_eq_mul, mul_div_cancel₀ _ hnR.ne'] at this
-  linarith
 
 /-- Under `n M_n - r ≤ A`, the total deviation of the spans is at most `2A`. -/
 lemma dev_of_max (hn : 0 < n) (A : ℝ) (hA : 0 ≤ A) (h : (n : ℝ) * maxSpan a n r ≤ r + A) :
@@ -2799,11 +2530,11 @@ lemma int_abs_eq (a : ℕ → ℝ) (n : ℕ) (hn : 0 < n) (D : ℝ) (hD : 0 ≤ 
 
 set_option maxHeartbeats 2000000 in
 /-- Korsky, Proposition 6.4: under the span hypothesis at all times `≥ n₀`, for all large `n`
-and all `0 ≤ D ≤ √(Ar)/log²(r/A)`, `∫ |N_n(x, D/n) - D| dx ≤ C₃ A`. -/
+and all `0 ≤ D` with `D⁴ ≤ A³ r`, `∫ |N_n(x, D/n) - D| dx ≤ C₃ A`. -/
 theorem core (r : ℕ) (A : ℝ) (hA : 1 ≤ A) (hrA : 64 * A ≤ r) (a : ℕ → ℝ)
     (ha : Function.Injective fun k => Int.fract (a k)) (n₀ : ℕ) (hyp : SpanDev a r A n₀) :
-    ∃ N₁ : ℕ, ∀ n, N₁ ≤ n → ∀ D : ℝ, 0 ≤ D → D ≤ √(A * r) / Real.log (r / A) ^ 2 →
-      ∫ x in (0:ℝ)..1, |N a n x (D / n) - D| ≤ (172 * Real.exp 4 + 24) * A := by
+    ∃ N₁ : ℕ, ∀ n, N₁ ≤ n → ∀ D : ℝ, 0 ≤ D → D ^ 4 ≤ A ^ 3 * r →
+      ∫ x in (0:ℝ)..1, |N a n x (D / n) - D| ≤ (264 * Real.exp 4 + 36) * A := by
   have hrR : (64 : ℝ) ≤ r := by linarith
   have hr : 1 ≤ r := by exact_mod_cast (show (1 : ℝ) ≤ r by linarith)
   have hrpos : (0 : ℝ) < r := by linarith
@@ -2814,14 +2545,6 @@ theorem core (r : ℕ) (A : ℝ) (hA : 1 ≤ A) (hrA : 64 * A ≤ r) (a : ℕ �
   have hAθ : A = r * θ ^ 2 := by rw [hθsq]; field_simp
   have hθ1 : θ ≤ 1 / 8 := by
     have : θ ^ 2 ≤ 1 / 64 := by rw [hθsq, div_le_iff₀ hrpos]; linarith
-    nlinarith
-  have hsqrt : √(A * r) = r * θ := by
-    rw [show A * r = (r * θ) ^ 2 by rw [mul_pow, hθsq]; field_simp]
-    exact Real.sqrt_sq (by positivity)
-  set Λ := Real.log (r / A) with hΛ
-  have hΛ1 : 1 ≤ Λ := by
-    rw [hΛ, Real.le_log_iff_exp_le (by positivity), le_div_iff₀ hApos]
-    have := Real.exp_one_lt_d9
     nlinarith
   -- the dyadic exponent `h`
   have hex : ∃ h : ℕ, (r : ℝ) / 2 ^ h ≤ r * θ := by
@@ -2852,53 +2575,34 @@ theorem core (r : ℕ) (A : ℝ) (hA : 1 ≤ A) (hrA : 64 * A ≤ r) (a : ℕ �
     rw [lt_div_iff₀ (by positivity)] at hmin
     nlinarith
   have hθh : θ * h ≤ 1 := by
-    have h1 : h - 1 < 2 ^ (h - 1) := Nat.lt_two_pow_self
-    have h2 : (h : ℝ) ≤ 2 ^ (h - 1) := by
-      have : h ≤ 2 ^ (h - 1) := by omega
-      exact_mod_cast this
-    nlinarith
-  have hhΛ : (h : ℝ) ≤ 2 * Λ := by
-    have h1 : ((2 : ℝ) ^ (h - 1)) ^ 2 < r / A := by
-      have hX : (θ * 2 ^ (h - 1)) ^ 2 < 1 := by
-        have h0 : 0 ≤ θ * 2 ^ (h - 1) := by positivity
-        nlinarith
-      rw [mul_pow, hθsq, div_mul_eq_mul_div, div_lt_one hrpos] at hX
-      rw [lt_div_iff₀ hApos]; linarith
-    have h2 := Real.log_lt_log (by positivity) h1
-    rw [← pow_mul, Real.log_pow] at h2
-    have hl2 := Real.log_two_gt_d9
-    have h3 : ((h - 1 : ℕ) : ℝ) = (h : ℝ) - 1 := by
-      rw [Nat.cast_sub (by omega)]; simp
-    push_cast at h2
-    rw [h3] at h2
-    have : ((h : ℝ) - 1) * 1 ≤ ((h : ℝ) - 1) * (2 * Real.log 2) := by
-      rcases le_or_gt (h : ℝ) 1 with hle | hlt
-      · have : (h : ℝ) = 1 := by
-          have : (1 : ℝ) ≤ h := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hh0
-          linarith
-        rw [this]; simp
-      · exact mul_le_mul_of_nonneg_left (by linarith) (by linarith)
-    have : ((h : ℝ) - 1) * (2 * Real.log 2) = (2 * ((h : ℝ) - 1)) * Real.log 2 := by ring
-    linarith
+    have : h ≤ 2 ^ (h - 1) := by have := @Nat.lt_two_pow_self (h - 1); omega
+    linarith [mul_le_mul_of_nonneg_left (by exact_mod_cast this : (h : ℝ) ≤ 2 ^ (h - 1)) hθ0.le]
+  have hθh2 : θ * h ^ 2 ≤ 8 := by
+    have : ∀ k : ℕ, (k + 1) ^ 2 ≤ 8 * 2 ^ k := fun k => by
+      induction k with
+      | zero => norm_num
+      | succ k ih => have := @Nat.lt_two_pow_self k; rw [pow_succ 2]; nlinarith
+    have := this (h - 1)
+    rw [Nat.sub_add_cancel (by omega)] at this
+    linarith [mul_le_mul_of_nonneg_left (by exact_mod_cast this : (h : ℝ) ^ 2 ≤ 8 * 2 ^ (h - 1)) hθ0.le]
   -- the time threshold
-  set S := √(A * r) / Λ ^ 2 with hS
-  obtain ⟨N₁, hN₁⟩ := exists_nat_gt ((n₀ : ℝ) + S + 2 ^ h * r + 4 / θ ^ 2 + 2 * r / A + 1)
+  obtain ⟨N₁, hN₁⟩ := exists_nat_gt ((n₀ : ℝ) + A ^ 3 * r + 2 ^ h * r + 4 / θ ^ 2 + 2 * r / A + 1)
   refine ⟨N₁, fun n hn D hD0 hDS => ?_⟩
   have hnR : (N₁ : ℝ) ≤ n := by exact_mod_cast hn
-  have hS0 : 0 ≤ S := by positivity
+  have hpos0 : (0 : ℝ) ≤ A ^ 3 * r := by positivity
   have hpos1 : (0 : ℝ) ≤ 2 ^ h * r := by positivity
   have hpos2 : (0 : ℝ) ≤ 4 / θ ^ 2 := by positivity
   have hpos3 : (0 : ℝ) ≤ 2 * r / A := by positivity
   have hn₀ : n₀ ≤ n := by exact_mod_cast (show (n₀ : ℝ) ≤ n by linarith)
-  have hnS : S < n := by linarith
   have hn1 : (2 : ℝ) ^ h * r < n := by linarith
   have hn2 : 4 / θ ^ 2 ≤ n := by linarith
   have hn3 : 2 * r / A ≤ n := by linarith
   have hnpos : (0 : ℝ) < n := by linarith
   have hn0 : 0 < n := by exact_mod_cast hnpos
-  have hDn : D / n < 1 := by rw [div_lt_one hnpos]; linarith
+  have hDn : D / n < 1 := by
+    rw [div_lt_one hnpos]; nlinarith [sq_nonneg (D ^ 2 - 1 / 2), sq_nonneg (D - 1 / 2)]
   rw [int_abs_eq a n hn0 D hD0 hDn]
-  have hC : 0 ≤ (172 * Real.exp 4 + 24) * A := by positivity
+  have hC : 0 ≤ (264 * Real.exp 4 + 36) * A := by positivity
   rcases hD0.lt_or_eq with hDpos | hD0'
   swap
   · rw [← hD0']
@@ -2947,41 +2651,28 @@ theorem core (r : ℕ) (A : ℝ) (hA : 1 ≤ A) (hrA : 64 * A ≤ r) (a : ℕ �
           pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (4 * θ)]) h
       _ = Real.exp (h * (4 * θ)) := (Real.exp_nat_mul _ _).symm
       _ ≤ Real.exp 4 := Real.exp_le_exp.2 (by linarith only [hθh])
-  have hDS' : D * Λ ^ 2 ≤ r * θ := by
-    rw [hS, hsqrt, le_div_iff₀ (by positivity)] at hDS; exact hDS
-  have hDθ0 : 0 ≤ D * θ := by positivity
-  have hDθ : D * θ * Λ ^ 2 ≤ A := by
-    have := mul_le_mul_of_nonneg_right hDS' hθ0.le
-    rw [hAθ]; linarith only [this]
-  have hΛ2 : 1 ≤ Λ ^ 2 := by nlinarith only [hΛ1]
-  have hDθ1 : D * θ ≤ A := by
-    have := mul_le_mul_of_nonneg_left hΛ2 hDθ0
-    linarith only [this, hDθ]
-  have hDθΛ : D * θ * Λ ≤ A := by
-    have := mul_le_mul_of_nonneg_left hΛ1 (by positivity : (0:ℝ) ≤ D * θ * Λ)
-    linarith only [this, hDθ]
-  have hDB : D * (θ ^ 2 + 21 * θ * h) ≤ 43 * A := by
-    have e1 : D * θ ^ 2 ≤ A := by
-      have := mul_le_mul_of_nonneg_left (show θ ≤ 1 by linarith only [hθ1]) hDθ0
-      linarith only [this, hDθ1]
-    have e2 : D * θ * h ≤ 2 * A := by
-      have := mul_le_mul_of_nonneg_left hhΛ hDθ0
-      linarith only [this, hDθΛ]
-    linarith only [e1, e2]
-  have hterm1 : (t0 : ℝ) * D / (n * T0) * Z a t0 T0 ≤ 86 * Real.exp 4 * A := by
+  have hD2 : D ^ 2 * θ ≤ A ^ 2 := by
+    have : D ^ 4 * θ ^ 2 ≤ A ^ 4 := by
+      rw [hθsq, mul_div_assoc', div_le_iff₀ hrpos]; nlinarith
+    exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 (by nlinarith)
+  have hDθh : D * θ * h ≤ 3 * A := (pow_le_pow_iff_left₀ (by positivity) (by positivity)
+    two_ne_zero).1 (by nlinarith [mul_le_mul hD2 hθh2 (by positivity) (by positivity)])
+  have hDθ1 : D * θ ≤ 3 * A := by nlinarith [(by exact_mod_cast Nat.one_le_iff_ne_zero.2 hh0 : (1 : ℝ) ≤ h)]
+  have hDB : D * (θ ^ 2 + 21 * θ * h) ≤ 66 * A := by nlinarith
+  have hterm1 : (t0 : ℝ) * D / (n * T0) * Z a t0 T0 ≤ 132 * Real.exp 4 * A := by
     have hZ0 := Z_nonneg a t0 T0
     have e : (t0 : ℝ) * D / (n * T0) * Z a t0 T0 ≤ (t0 : ℝ) * D / (n * T0) * (T0 * B) :=
       mul_le_mul_of_nonneg_left hch (by positivity)
     have e2 : (t0 : ℝ) * D / (n * T0) * (T0 * B) = ((t0 : ℝ) / n) * (D * B) := by
       field_simp
-    have e3 : D * B ≤ Real.exp 4 * (43 * A) := by
+    have e3 : D * B ≤ Real.exp 4 * (66 * A) := by
       rw [hB, show D * ((1 + 4 * θ) ^ h * (θ ^ 2 + 21 * θ * h)) =
         (1 + 4 * θ) ^ h * (D * (θ ^ 2 + 21 * θ * h)) by ring]
       exact mul_le_mul hexp hDB (by positivity) (by positivity)
-    have e4 : ((t0 : ℝ) / n) * (D * B) ≤ 2 * (Real.exp 4 * (43 * A)) :=
+    have e4 : ((t0 : ℝ) / n) * (D * B) ≤ 2 * (Real.exp 4 * (66 * A)) :=
       mul_le_mul hcoef e3 (by positivity) (by norm_num)
     linarith
-  have hterm2 : ((t0 : ℝ) - n) * D / n ≤ 3 * A := by
+  have hterm2 : ((t0 : ℝ) - n) * D / n ≤ 9 * A := by
     rw [div_le_iff₀ hnpos]
     have h1 : (t0 : ℝ) - n ≤ 3 * θ * n := by linarith only [ht2, hθn]
     have h2 := mul_le_mul_of_nonneg_right h1 hD0
@@ -2989,7 +2680,7 @@ theorem core (r : ℕ) (A : ℝ) (hA : 1 ≤ A) (hrA : 64 * A ≤ r) (a : ℕ �
     linarith only [h2, h3]
   have hterm3 : 2 * (r : ℝ) / n ≤ A := by
     rw [div_le_iff₀ hnpos]; rw [div_le_iff₀ hApos] at hn3; linarith
-  have hZ : Z a n D ≤ (86 * Real.exp 4 + 12) * A := by
+  have hZ : Z a n D ≤ (132 * Real.exp 4 + 18) * A := by
     simp only [one_mul, mul_one] at hL
     linarith only [hL, hterm1, hterm2, hterm3]
   linarith
@@ -3013,7 +2704,7 @@ end E1221P64
 
 open Filter E1221P64 in
 theorem E1221i_step_H2 : OMA.R_Erdos1221_erdos_1221_parts_i_R1.H2 := by
-  refine ⟨64, 172 * Real.exp 4 + 24, ?_⟩
+  refine ⟨264 * Real.exp 4 + 36, ?_⟩
   intro r A hA hrA a ha hev
   obtain ⟨n₁, hn₁⟩ := eventually_atTop.1 hev
   have hyp : SpanDev a r A (max n₁ 1) :=
@@ -3048,6 +2739,9 @@ For this `x`, `|M_x - L| < 2 B ≤ L / 2` gives `|P_x| ≥ L / 2`, and
 `∫∫ |disc P_x| ≤ ∫∫ |G_x - L u v| + |M_x - L| ≤ Φ(x) < 3 B`.
 All integrals are handled as lower Lebesgue integrals on `(0, 1]`.
 -/
+
+-- Changed: `H3` now takes an integer `L` (no `S`) and concludes with the lower integral, so
+-- `inner_bound`, `outer_bound`, `solution` are restated and `int_le_lint` is removed.
 
 namespace E1221Defs
 
@@ -3108,13 +2802,6 @@ lemma hyp_lint (a : ℕ → ℝ) (n : ℕ) (len D B : ℝ)
     constructor <;> linarith [neg_abs_le D, neg_le_abs D, le_abs_self D]
   rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun x => abs_nonneg _)]
   exact ENNReal.ofReal_le_ofReal h
-
-lemma int_le_lint (f : ℝ → ℝ) (hf : ∀ x, 0 ≤ f x) :
-    ∫ x in (0 : ℝ)..1, f x ≤ (∫⁻ x in Ioc (0 : ℝ) 1, ENNReal.ofReal (f x)).toReal := by
-  rw [intervalIntegral.integral_of_le zero_le_one]
-  by_cases hi : Integrable f (volume.restrict (Ioc (0 : ℝ) 1))
-  · rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf) hi.aestronglyMeasurable]
-  · rw [integral_undef hi]; exact ENNReal.toReal_nonneg
 
 /-- The count `G_x(u,v)`. -/
 noncomputable def ct (a : ℕ → ℝ) (N : ℕ) (w x u v : ℝ) : ℕ :=
@@ -3214,9 +2901,8 @@ lemma swap3 (k : (ℝ × ℝ) × ℝ → ℝ≥0∞) (hk : Measurable k) (μ : M
   exact lintegral_lintegral_swap (f := fun x v => k ((x, u), v))
     ((hk.comp ((measurable_fst.prodMk measurable_const).prodMk measurable_snd)).aemeasurable)
 
-lemma inner_bound (a : ℕ → ℝ) (N L n0 : ℕ) (B S : ℝ) (hN : 0 < N) (hn0 : 1 ≤ n0) (hB : 0 ≤ B)
-    (hLS : (L : ℝ) ≤ S)
-    (hreg : ∀ n ≥ n0, ∀ D : ℝ, 0 ≤ D → D ≤ S →
+lemma inner_bound (a : ℕ → ℝ) (N L n0 : ℕ) (B : ℝ) (hN : 0 < N) (hn0 : 1 ≤ n0) (hB : 0 ≤ B)
+    (hreg : ∀ n ≥ n0, ∀ D : ℝ, 0 ≤ D → D ≤ L →
       ∫ x in (0 : ℝ)..1, |(cnt a n x (D / n) : ℝ) - D| ≤ B)
     (u v : ℝ) (hu : u ∈ Ioc (0 : ℝ) 1) (hv : v ∈ Ioc (0 : ℝ) 1) :
     ∫⁻ x in Ioc (0 : ℝ) 1, ENNReal.ofReal |(ct a N ((L : ℝ) / N) x u v : ℝ) - L * u * v| ≤
@@ -3291,9 +2977,8 @@ lemma inner_bound (a : ℕ → ℝ) (N L n0 : ℕ) (B S : ℝ) (hN : 0 < N) (hn0
           constructor <;> linarith
       _ = ENNReal.ofReal (n0 + L) := by rw [setLIntegral_const, vol1, mul_one]
 
-lemma outer_bound (a : ℕ → ℝ) (N L n0 : ℕ) (B S : ℝ) (hN : 0 < N) (hn0 : 1 ≤ n0) (hB : 0 ≤ B)
-    (hLS : (L : ℝ) ≤ S)
-    (hreg : ∀ n ≥ n0, ∀ D : ℝ, 0 ≤ D → D ≤ S →
+lemma outer_bound (a : ℕ → ℝ) (N L n0 : ℕ) (B : ℝ) (hN : 0 < N) (hn0 : 1 ≤ n0) (hB : 0 ≤ B)
+    (hreg : ∀ n ≥ n0, ∀ D : ℝ, 0 ≤ D → D ≤ L →
       ∫ x in (0 : ℝ)..1, |(cnt a n x (D / n) : ℝ) - D| ≤ B) :
     ∫⁻ u in Ioc (0 : ℝ) 1, ∫⁻ v in Ioc (0 : ℝ) 1, ∫⁻ x in Ioc (0 : ℝ) 1,
         ENNReal.ofReal |(ct a N ((L : ℝ) / N) x u v : ℝ) - L * u * v| ≤
@@ -3315,21 +3000,19 @@ lemma outer_bound (a : ℕ → ℝ) (N L n0 : ℕ) (B S : ℝ) (hN : 0 < N) (hn0
       ≤ ∫⁻ u in Ioc (0 : ℝ) 1, ∫⁻ v in Ioc (0 : ℝ) 1, (ENNReal.ofReal (B + L / N) +
           (Iio ((n0 : ℝ) / N)).indicator (fun _ => ENNReal.ofReal (n0 + L)) v) :=
         setLIntegral_mono' measurableSet_Ioc fun u hu => setLIntegral_mono' measurableSet_Ioc
-          fun v hv => inner_bound a N L n0 B S hN hn0 hB hLS hreg u v hu hv
+          fun v hv => inner_bound a N L n0 B hN hn0 hB hreg u v hu hv
     _ = ENNReal.ofReal (B + L / N) +
           ENNReal.ofReal (n0 + L) * volume.restrict (Ioc (0 : ℝ) 1) (Iio ((n0 : ℝ) / N)) := by
         rw [lintegral_congr fun u => hc u, setLIntegral_const, vol1, mul_one]
     _ ≤ _ := by gcongr
 
 theorem solution : H3 := by
-  intro a ha B S hB hS hBL hev
+  intro a ha B L hB hBL hev
   obtain ⟨n1, hn1⟩ := eventually_atTop.mp hev
   set n0 := n1 + 1 with hn0d
   have hn0 : 1 ≤ n0 := by omega
-  have hreg : ∀ n ≥ n0, ∀ D : ℝ, 0 ≤ D → D ≤ S →
+  have hreg : ∀ n ≥ n0, ∀ D : ℝ, 0 ≤ D → D ≤ L →
       ∫ x in (0 : ℝ)..1, |(cnt a n x (D / n) : ℝ) - D| ≤ B := fun n hn => hn1 n (by omega)
-  set L := ⌊S⌋₊ with hLd
-  have hLS : (L : ℝ) ≤ S := Nat.floor_le (by linarith)
   have hB0 : 0 ≤ B := by linarith
   set K := L + (n0 + L) * n0 with hKd
   set N := n0 + 4 * K + 1 with hNd
@@ -3347,7 +3030,7 @@ theorem solution : H3 := by
     linarith
   -- the regularity at `n = N`, `D = L`
   have hM : ∫⁻ x in Ioc (0 : ℝ) 1, ENNReal.ofReal |(cnt a N x w : ℝ) - L| ≤ ENNReal.ofReal B :=
-    hyp_lint a N w L B (hreg N hNn0 L (Nat.cast_nonneg _) hLS)
+    hyp_lint a N w L B (hreg N hNn0 L (Nat.cast_nonneg _) le_rfl)
   have hMmeas : Measurable fun x => ENNReal.ofReal (3 / 2 * |(cnt a N x w : ℝ) - L|) :=
     ENNReal.measurable_ofReal.comp
       ((((meas_cnt a N w).sub measurable_const).abs).const_mul _)
@@ -3362,7 +3045,7 @@ theorem solution : H3 := by
   have hH : (∫⁻ x in Ioc (0 : ℝ) 1, ∫⁻ u in Ioc (0 : ℝ) 1, ∫⁻ v in Ioc (0 : ℝ) 1,
       ENNReal.ofReal |(ct a N w x u v : ℝ) - L * u * v|) ≤
       ENNReal.ofReal (B + L / N) + ENNReal.ofReal (n0 + L) * ENNReal.ofReal (n0 / N) := by
-    rw [hswap]; exact outer_bound a N L n0 B S hN hn0 hB0 hLS hreg
+    rw [hswap]; exact outer_bound a N L n0 B hN hn0 hB0 hreg
   have htotal : ∫⁻ x in Ioc (0 : ℝ) 1, ((∫⁻ u in Ioc (0 : ℝ) 1, ∫⁻ v in Ioc (0 : ℝ) 1,
       ENNReal.ofReal |(ct a N w x u v : ℝ) - L * u * v|) +
       ENNReal.ofReal (3 / 2 * |(cnt a N x w : ℝ) - L|)) < ENNReal.ofReal (3 * B) := by
@@ -3442,19 +3125,7 @@ theorem solution : H3 := by
     have := (abs_lt.mp (by linarith : |(cnt a N x w : ℝ) - L| < 2 * B)).1
     have h4 : 4 * B ≤ (L : ℝ) := hBL
     linarith
-  · have hne : ∫⁻ u in Ioc (0 : ℝ) 1, ∫⁻ v in Ioc (0 : ℝ) 1,
-        ENNReal.ofReal |disc (PP a N w x) u v| ≠ ⊤ := (hF2.trans ENNReal.ofReal_lt_top).ne
-    calc ∫ u in (0 : ℝ)..1, ∫ v in (0 : ℝ)..1, |disc (PP a N w x) u v|
-        ≤ (∫⁻ u in Ioc (0 : ℝ) 1, ENNReal.ofReal
-            (∫ v in (0 : ℝ)..1, |disc (PP a N w x) u v|)).toReal :=
-          int_le_lint _ fun u =>
-            intervalIntegral.integral_nonneg zero_le_one fun v _ => abs_nonneg _
-      _ ≤ (∫⁻ u in Ioc (0 : ℝ) 1, ∫⁻ v in Ioc (0 : ℝ) 1,
-            ENNReal.ofReal |disc (PP a N w x) u v|).toReal := by
-          refine ENNReal.toReal_mono hne (lintegral_mono fun u => ?_)
-          exact (ENNReal.ofReal_le_ofReal (int_le_lint _ fun v => abs_nonneg _)).trans
-            ENNReal.ofReal_toReal_le
-      _ ≤ 3 * B := ENNReal.toReal_le_of_le_ofReal (by positivity) hF2.le
+  · exact hF2.le
 
 end OMA.H3proofI
 

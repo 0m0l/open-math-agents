@@ -1,408 +1,288 @@
 import OMAStatements.S_oeis_a387631
+import Mathlib.Analysis.Matrix.Spectrum
+import Mathlib.Tactic.Linarith
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Data.Fintype.Sigma
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Abel
+import Mathlib.Data.Fin.Rev
+import Mathlib.Tactic.FieldSimp
 
-namespace OMA.P_oeis_a387631
+/-! # A trace lower bound for the energy of a symmetric matrix -/
 
-open Matrix OMA.S_oeis_a387631
+namespace Conjectures.Honeycomb
+export OMA.S_oeis_a387631 (energy Vertex x y z adjacent degree sombor normalized)
+end Conjectures.Honeycomb
 
-/-! ### Abstract spectral bound -/
+namespace Conjectures.Honeycomb
+open Matrix Unitary BigOperators
+noncomputable section
 
-theorem energy_bound {V : Type*} [Fintype V] [DecidableEq V] (M : Matrix V V ℝ)
-    (hM : M.IsHermitian) (c D : ℝ) (hc : 0 ≤ c)
-    (hlow : ∀ v : V → ℝ, -3 * c * (v ⬝ᵥ v) ≤ v ⬝ᵥ (M *ᵥ v))
-    (hup : ∀ v : V → ℝ, v ⬝ᵥ (M *ᵥ v) ≤ D * c * (v ⬝ᵥ v))
-    (htr : M.trace = 0) :
-    2 * ∑ p, ∑ q, M p q ^ 2 ≤ (D + 3) * c * ∑ i, |hM.eigenvalues i| := by
-  set μ := hM.eigenvalues with hμ
-  have hunit : ∀ i, (⇑(hM.eigenvectorBasis i) : V → ℝ) ⬝ᵥ ⇑(hM.eigenvectorBasis i) = 1 := by
-    intro i
-    have h1 := hM.eigenvectorBasis.orthonormal.1 i
-    have h2 : ‖hM.eigenvectorBasis i‖ ^ 2 = 1 := by rw [h1, one_pow]
-    rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct] at h2
-    simpa [dotProduct_comm] using h2
-  have hray : ∀ i, (⇑(hM.eigenvectorBasis i) : V → ℝ) ⬝ᵥ (M *ᵥ ⇑(hM.eigenvectorBasis i)) =
-      μ i := by
-    intro i
-    rw [hM.mulVec_eigenvectorBasis, dotProduct_smul, hunit, smul_eq_mul, mul_one]
-  have hlo : ∀ i, -3 * c ≤ μ i := by
-    intro i
-    have := hlow (hM.eigenvectorBasis i)
-    rwa [hray, hunit, mul_one] at this
-  have hhi : ∀ i, μ i ≤ D * c := by
-    intro i
-    have := hup (hM.eigenvectorBasis i)
-    rwa [hray, hunit, mul_one] at this
-  have hsum : ∑ i, μ i = 0 := by
-    have := hM.trace_eq_sum_eigenvalues
-    rw [htr] at this
-    simpa using this.symm
-  have hsq : ∑ p, ∑ q, M p q ^ 2 = ∑ i, μ i ^ 2 := by
-    have h1 : (M * M).trace = ∑ p, ∑ q, M p q ^ 2 := by
-      simp only [trace, diag, mul_apply]
-      refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
-      have hs : M q p = M p q := by
-        have := congrFun (congrFun hM q) p
-        simpa using this.symm
-      rw [hs, sq]
-    have h2 : (M * M).trace = ∑ i, μ i ^ 2 := by
-      have hspec := hM.spectral_theorem
-      set U := hM.eigenvectorUnitary
-      set Dg := diagonal (RCLike.ofReal ∘ hM.eigenvalues : V → ℝ)
-      have hMM : M * M = Unitary.conjStarAlgAut ℝ _ U (Dg * Dg) := by
-        rw [map_mul, ← hspec]
-      rw [hMM, Unitary.conjStarAlgAut_apply, trace_mul_cycle, Unitary.coe_star_mul_self, one_mul,
-        diagonal_mul_diagonal, trace_diagonal]
-      simp [hμ, sq]
-    rw [← h1, h2]
-  rw [hsq]
-  have hpt : ∀ i, μ i ^ 2 ≤ (D + 3) * c / 2 * |μ i| + (D - 3) * c / 2 * μ i := by
-    intro i
-    rcases le_or_gt 0 (μ i) with h | h
-    · rw [abs_of_nonneg h]
-      nlinarith [hhi i]
-    · rw [abs_of_neg h]
-      nlinarith [hlo i]
-  have := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hpt i
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hsum, mul_zero,
-    add_zero] at this
-  linarith
+variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-! ### Combinatorics of the board -/
 
-variable {n : ℕ}
 
-lemma xy_le (v : Vertex n) : x v + y v ≤ n - 1 := by
-  rcases v with ⟨i, j⟩
-  simp only [x, y]
-  have := j.2
-  have := i.2
+theorem unitary_diag_bound (W : unitary (Matrix V V ℝ)) (i : V) : |(W : Matrix V V ℝ) i i| ≤ 1 := by
+  let M : Matrix V V ℝ := W
+  have eq : ∑ j, M j i * M j i = 1 := by
+    have h := congrArg (fun B : Matrix V V ℝ => B i i) (Unitary.coe_star_mul_self W)
+    simpa [M,Matrix.mul_apply] using h
+  have sq := Finset.single_le_sum (f := fun j : V => M j i * M j i)
+    (fun j _ => mul_self_nonneg _) (Finset.mem_univ i)
+  rw [eq] at sq
+  change |M i i| ≤ 1
+  exact abs_le.mpr ⟨by nlinarith,by nlinarith⟩
+
+theorem trace_le_energy {A : Matrix V V ℝ} (h : A.IsHermitian) (R : unitary (Matrix V V ℝ)) :
+    ((R : Matrix V V ℝ)*A).trace ≤ energy h := by
+  let U := h.eigenvectorUnitary
+  let W : unitary (Matrix V V ℝ) := star U * R * U
+  have spectral : A = (U : Matrix V V ℝ) * diagonal h.eigenvalues * (star U : Matrix V V ℝ) := by
+    simpa [U,Unitary.conjStarAlgAut_apply] using h.spectral_theorem
+  have eq : ((R : Matrix V V ℝ)*A).trace =
+      ∑ i, (W : Matrix V V ℝ) i i * h.eigenvalues i := by
+    conv_lhs => rw [spectral,← Matrix.mul_assoc,← Matrix.mul_assoc,Matrix.trace_mul_comm]
+    simp [W,← Matrix.mul_assoc,Matrix.trace]
+  rw [eq]
+  apply Finset.sum_le_sum
+  intro i hi
+  calc
+    _ ≤ |(W : Matrix V V ℝ) i i * h.eigenvalues i| := le_abs_self _
+    _ = |(W : Matrix V V ℝ) i i| * |h.eigenvalues i| := abs_mul .. 
+    _ ≤ 1 * |h.eigenvalues i| := mul_le_mul_of_nonneg_right (unitary_diag_bound W i) (abs_nonneg _)
+    _ = _ := one_mul _
+
+end
+end Conjectures.Honeycomb
+
+/-! # The three line families on the triangular honeycomb board -/
+
+namespace Conjectures.Honeycomb
+open BigOperators
+noncomputable section
+
+
+
+theorem surface {n : ℕ} (v : Vertex n) : x v+y v+z v+1=n := by
+  have hx:=v.1.isLt; have hy:=v.2.isLt
+  unfold x y z; unfold x y;omega
+
+def point {n : ℕ} (a b : ℕ) (h : a+b<n) : Vertex n :=
+  ⟨⟨a,by omega⟩,⟨b,by change b < n-a;omega⟩⟩
+
+theorem vertex_ext {n : ℕ} {v w : Vertex n} (hx : x v=x w) (hy : y v=y w) : v=w := by
+  obtain ⟨⟨i,hi⟩,⟨j,hj⟩⟩:=v
+  obtain ⟨⟨k,hk⟩,⟨l,hl⟩⟩:=w
+  change i=k at hx; change j=l at hy; subst k;subst l;rfl
+
+def swapXY (n : ℕ) : Vertex n ≃ Vertex n where
+  toFun v := point (y v) (x v) (by have := surface v;omega)
+  invFun v := point (y v) (x v) (by have := surface v;omega)
+  left_inv _ := vertex_ext rfl rfl
+  right_inv _ := vertex_ext rfl rfl
+
+def flipXZ {n : ℕ} (v : Vertex n) : Vertex n := point (z v) (y v) (by have := surface v;omega)
+
+theorem flip_flip {n : ℕ} (v : Vertex n) : flipXZ (flipXZ v)=v := by
+  refine vertex_ext ?_ (by rfl)
+  change z (flipXZ v)=x v
+  have a:=surface v;have b:=surface (flipXZ v)
+  change z v+y v+z (flipXZ v)+1=n at b
   omega
 
-lemma xyz (v : Vertex n) : x v + y v + z v = n - 1 := by
-  have := xy_le v
-  simp only [z]
-  omega
+def swapXZ (n : ℕ) : Vertex n ≃ Vertex n := ⟨flipXZ,flipXZ,flip_flip,flip_flip⟩
 
-lemma eq_of_xy {u v : Vertex n} (h1 : x u = x v) (h2 : y u = y v) : u = v := by
-  rcases u with ⟨i, j⟩
-  rcases v with ⟨i', j'⟩
-  simp only [x, y] at h1 h2
-  obtain rfl : i = i' := Fin.ext h1
-  obtain rfl : j = j' := Fin.ext h2
-  rfl
+def same (a b : ℕ) : ℝ := if a=b then 1 else 0
 
-lemma adj_add (u v : Vertex n) :
-    (if adjacent u v then (1 : ℝ) else 0) + (if u = v then 3 else 0) =
-      (if x u = x v then 1 else 0) + (if y u = y v then 1 else 0) +
-        (if z u = z v then 1 else 0) := by
-  by_cases huv : u = v
-  · subst huv
-    simp only [adjacent, ne_eq, not_true_eq_false, false_and, if_false, if_true]
-    norm_num
-  · have hu := xyz u
-    have hv := xyz v
-    simp only [adjacent, huv, ne_eq, not_false_eq_true, true_and, if_false, add_zero]
-    by_cases h1 : x u = x v <;> by_cases h2 : y u = y v <;> by_cases h3 : z u = z v <;>
-      simp only [h1, h2, h3, if_true, if_false, true_or, or_true, or_false, false_or] <;>
-      first
-        | exact absurd (eq_of_xy h1 h2) huv
-        | exact absurd (eq_of_xy h1 (by omega)) huv
-        | exact absurd (eq_of_xy (by omega) h2) huv
-        | norm_num
-
-lemma sum_range_ite_lt (b m : ℕ) :
-    ∑ j ∈ Finset.range m, (if b = j then (1 : ℝ) else 0) = if b < m then 1 else 0 := by
-  rw [Finset.sum_ite_eq]
-  simp
-
-lemma count_x (p : Vertex n) : ∑ q : Vertex n, (if x p = x q then (1 : ℝ) else 0) = n - x p := by
+theorem xsum (n : ℕ) (u : Vertex n) : (∑ v : Vertex n, same (x u) (x v)) = n-(x u:ℝ) := by
+  obtain ⟨i,j⟩:=u
   rw [Fintype.sum_sigma]
-  change ∑ i : Fin n, ∑ j : Fin (n - i.val), (if p.1.val = i.val then (1 : ℝ) else 0) = _
-  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_ite,
-    mul_one, mul_zero]
-  change _ = (n : ℝ) - (p.1.val : ℝ)
-  rw [Fin.sum_univ_eq_sum_range (fun i => if p.1.val = i then ((n - i : ℕ) : ℝ) else 0) n,
-    Finset.sum_ite_eq, if_pos (Finset.mem_range.mpr p.1.2)]
-  rw [Nat.cast_sub p.1.2.le]
+  simp only [x,same]
+  calc
+    _ = ∑ k : Fin n, if i=k then ((n-i.val : ℕ):ℝ) else 0 := by
+      apply Finset.sum_congr rfl
+      intro k hk
+      by_cases e : i=k
+      · subst k;simp
+      · simp [e,show i.val ≠ k.val from fun h => e (Fin.ext h)]
+    _ = _ := by simp [Nat.cast_sub i.isLt.le]
 
-lemma count_y (p : Vertex n) : ∑ q : Vertex n, (if y p = y q then (1 : ℝ) else 0) = n - y p := by
-  rw [Fintype.sum_sigma]
-  have hin : ∀ i : Fin n, ∑ j : Fin (n - i.val),
-      (if y p = y (⟨i, j⟩ : Vertex n) then (1 : ℝ) else 0) =
-      if p.2.val < n - i.val then 1 else 0 := by
-    intro i
-    change ∑ j : Fin (n - i.val), (if p.2.val = (j : ℕ) then (1 : ℝ) else 0) = _
-    rw [Fin.sum_univ_eq_sum_range (fun j => if p.2.val = j then (1 : ℝ) else 0) (n - i.val)]
-    exact sum_range_ite_lt _ _
-  simp only [hin]
-  rw [Fin.sum_univ_eq_sum_range (fun i => if p.2.val < n - i then (1 : ℝ) else 0) n,
-    Finset.sum_boole]
-  have hy := xy_le p
-  have hf : (Finset.range n).filter (fun i => p.2.val < n - i) = Finset.range (n - p.2.val) := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range]
-    simp only [y] at hy
-    omega
-  rw [hf, Finset.card_range, Nat.cast_sub (by simp only [y, x] at hy; omega)]
-  rfl
+theorem ysum (n : ℕ) (u : Vertex n) : (∑ v : Vertex n, same (y u) (y v)) = n-(y u:ℝ) :=
+  ((swapXY n).sum_comp (fun v => same (y u) (x v))).trans (xsum n (swapXY n u))
 
-lemma count_z (p : Vertex n) : ∑ q : Vertex n, (if z p = z q then (1 : ℝ) else 0) = n - z p := by
-  rw [Fintype.sum_sigma]
-  have hp := xyz p
-  have hin : ∀ i : Fin n, ∑ j : Fin (n - i.val),
-      (if z p = z (⟨i, j⟩ : Vertex n) then (1 : ℝ) else 0) =
-      if i.val + z p ≤ n - 1 then 1 else 0 := by
-    intro i
-    change ∑ j : Fin (n - i.val), (if z p = n - 1 - i.val - (j : ℕ) then (1 : ℝ) else 0) = _
-    rw [Fin.sum_univ_eq_sum_range
-      (fun j => if z p = n - 1 - i.val - j then (1 : ℝ) else 0) (n - i.val)]
-    rw [Finset.sum_eq_single (n - 1 - i.val - z p)]
-    · by_cases h : i.val + z p ≤ n - 1
-      · rw [if_pos (by omega), if_pos h]
-      · rw [if_neg (by omega), if_neg h]
-    · intro j hj hne
-      rw [if_neg]
-      have := Finset.mem_range.mp hj
-      omega
-    · intro h
-      by_cases h' : i.val + z p ≤ n - 1
-      · exact absurd (Finset.mem_range.mpr (by omega)) h
-      · rw [if_neg (by omega)]
-  simp only [hin]
-  rw [Fin.sum_univ_eq_sum_range (fun i => if i + z p ≤ n - 1 then (1 : ℝ) else 0) n,
-    Finset.sum_boole]
-  have hf : (Finset.range n).filter (fun i => i + z p ≤ n - 1) = Finset.range (n - z p) := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_range]
-    omega
-  rw [hf, Finset.card_range, Nat.cast_sub (by omega)]
+theorem zsum (n : ℕ) (u : Vertex n) : (∑ v : Vertex n, same (z u) (z v)) = n-(z u:ℝ) :=
+  ((swapXZ n).sum_comp (fun v => same (z u) (x v))).trans (xsum n (swapXZ n u))
 
-lemma degree_eq (p : Vertex n) : degree p = 2 * ((n : ℝ) - 1) := by
-  have h := Finset.sum_congr rfl fun q (_ : q ∈ Finset.univ) => adj_add p q
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib, count_x, count_y,
-    count_z, Finset.sum_ite_eq] at h
-  simp only [Finset.mem_univ, if_true] at h
-  have hp := xyz p
-  have hn : 1 ≤ n := by have := p.1.2; omega
-  have hcast : (x p : ℝ) + y p + z p = n - 1 := by
-    have : ((x p + y p + z p : ℕ) : ℝ) = ((n - 1 : ℕ) : ℝ) := by rw [hp]
-    push_cast [Nat.cast_sub hn] at this
-    linarith
+theorem indicator {n : ℕ} (u v : Vertex n) :
+    (if adjacent u v then (1:ℝ) else 0) =
+    same (x u) (x v) + same (y u) (y v) + same (z u) (z v) -
+      (if u=v then 3 else 0) := by
+  have a:=surface u; have b:=surface v
+  by_cases e : u=v
+  · subst v;norm_num [adjacent,same]
+  · have unique := fun (hx : x u=x v) (hy : y u=y v) => e (vertex_ext hx hy)
+    by_cases h₁ : x u=x v <;> by_cases h₂ : y u=y v <;> by_cases h₃ : z u=z v <;>
+      first | exact False.elim (unique (by omega) (by omega))
+            | norm_num [adjacent,same,e,h₁,h₂,h₃]
+
+theorem degree_eq (n : ℕ) (u : Vertex n) : degree u = 2*((n:ℝ)-1) := by
   unfold degree
+  simp_rw [indicator]
+  rw [Finset.sum_sub_distrib,Finset.sum_add_distrib,Finset.sum_add_distrib,xsum,ysum,zsum]
+  simp only [Finset.sum_ite_eq,Finset.mem_univ,if_true]
+  have h : (x u:ℝ)+y u+z u+1=n := by exact_mod_cast surface u
   linarith
 
-lemma card_vertex : (Fintype.card (Vertex n) : ℝ) * 2 = n * (n + 1) := by
-  rw [Fintype.card_sigma]
-  simp only [Fintype.card_fin]
-  rw [Fin.sum_univ_eq_sum_range (fun i => n - i) n]
-  have key : ∀ m : ℕ, (∑ i ∈ Finset.range m, (m - i)) * 2 = m * (m + 1) := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ k ih =>
-      rw [Finset.sum_range_succ']
-      simp only [Nat.succ_sub_succ, Nat.sub_zero]
-      rw [add_mul, ih]
-      ring
-  exact_mod_cast key n
+end
+end Conjectures.Honeycomb
 
-/-! ### Quadratic forms -/
+/-! # Reflection across row-constant functions -/
 
-lemma fiber_form (f : Vertex n → ℕ) (v : Vertex n → ℝ) :
-    0 ≤ ∑ p, ∑ q, (if f p = f q then (1 : ℝ) else 0) * v p * v q := by
-  have h : ∑ p, ∑ q, (if f p = f q then (1 : ℝ) else 0) * v p * v q =
-      ∑ a ∈ Finset.univ.image f, (∑ p ∈ Finset.univ.filter (fun p => f p = a), v p) ^ 2 := by
-    have h1 : ∀ p, ∑ q, (if f p = f q then (1 : ℝ) else 0) * v p * v q =
-        v p * ∑ q ∈ Finset.univ.filter (fun q => f q = f p), v q := by
-      intro p
-      rw [Finset.mul_sum, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun q _ => ?_
-      by_cases hq : f q = f p
-      · rw [if_pos hq.symm, if_pos hq]
-        ring
-      · rw [if_neg (Ne.symm hq), if_neg hq]
-        ring
-    simp only [h1]
-    rw [← Finset.sum_fiberwise_of_maps_to (s := Finset.univ) (t := Finset.univ.image f)
-      (g := f) (fun p _ => Finset.mem_image_of_mem f (Finset.mem_univ p))]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [sq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun p hp => ?_
-    rw [(Finset.mem_filter.mp hp).2]
-  rw [h]
-  exact Finset.sum_nonneg fun a _ => sq_nonneg _
+namespace Conjectures.Honeycomb
+open Matrix BigOperators
+noncomputable section
 
-/-- The adjacency matrix. -/
-noncomputable def adjM (n : ℕ) : Matrix (Vertex n) (Vertex n) ℝ :=
-  fun p q => if adjacent p q then 1 else 0
+def rowMean (n : ℕ) : Matrix (Vertex n) (Vertex n) ℝ :=
+  fun u v => if u.1=v.1 then (((n-u.1.val:ℕ):ℝ))⁻¹ else 0
 
-lemma adjM_symm (p q : Vertex n) : adjM n p q = adjM n q p := by
-  have h : adjacent p q ↔ adjacent q p := by
-    unfold adjacent
-    constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨Ne.symm h1, by omega⟩
-  simp only [adjM, h]
+theorem mean_left {n : ℕ} (A : Matrix (Vertex n) (Vertex n) ℝ) (u v : Vertex n) :
+    (rowMean n * A) u v = (((n-u.1.val:ℕ):ℝ))⁻¹ * ∑ j, A ⟨u.1,j⟩ v := by
+  rw [Matrix.mul_apply,Fintype.sum_sigma]
+  calc
+    _ = ∑ i : Fin n, if i=u.1 then (((n-u.1.val:ℕ):ℝ))⁻¹ * ∑ j, A ⟨u.1,j⟩ v else 0 := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      by_cases e : i=u.1
+      · subst i;simp [rowMean,Finset.mul_sum]
+      · simp [rowMean,e,Ne.symm e]
+    _ = _ := by simp
 
-lemma quad_low (v : Vertex n → ℝ) :
-    -3 * (v ⬝ᵥ v) ≤ ∑ p, ∑ q, adjM n p q * v p * v q := by
-  have hx := fiber_form x v
-  have hy := fiber_form y v
-  have hz := fiber_form z v
-  have h : ∀ p q, adjM n p q * v p * v q =
-      (if x p = x q then (1 : ℝ) else 0) * v p * v q +
-      (if y p = y q then (1 : ℝ) else 0) * v p * v q +
-      (if z p = z q then (1 : ℝ) else 0) * v p * v q -
-      (if p = q then (3 : ℝ) else 0) * v p * v q := by
-    intro p q
-    have := adj_add p q
-    simp only [adjM]
-    linear_combination (v p * v q) * this
-  simp only [h, Finset.sum_sub_distrib, Finset.sum_add_distrib]
-  have h3 : ∑ p, ∑ q, (if p = q then (3 : ℝ) else 0) * v p * v q = 3 * (v ⬝ᵥ v) := by
-    simp only [ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true, dotProduct,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    ring
-  rw [h3]
-  linarith
+theorem mean_idem (n : ℕ) : rowMean n * rowMean n = rowMean n := by
+  ext u v
+  rw [mean_left]
+  have hp : (0:ℝ) < ((n-u.1.val:ℕ):ℝ) := by exact_mod_cast Nat.sub_pos_of_lt u.1.isLt
+  by_cases e : u.1=v.1 <;> simp [rowMean,e]
+  have pos : (v.1.val:ℝ)<n := by exact_mod_cast v.1.isLt
+  field_simp [sub_ne_zero.mpr pos.ne']
 
-lemma quad_up (v : Vertex n → ℝ) :
-    ∑ p, ∑ q, adjM n p q * v p * v q ≤ 2 * ((n : ℝ) - 1) * (v ⬝ᵥ v) := by
-  have hrow : ∀ p, ∑ q, adjM n p q = 2 * ((n : ℝ) - 1) := fun p => degree_eq p
-  have hcol : ∀ q, ∑ p, adjM n p q = 2 * ((n : ℝ) - 1) := by
-    intro q
-    rw [← hrow q]
-    exact Finset.sum_congr rfl fun p _ => adjM_symm p q
-  have hnn : 0 ≤ ∑ p, ∑ q, adjM n p q * (v p - v q) ^ 2 :=
-    Finset.sum_nonneg fun p _ => Finset.sum_nonneg fun q _ =>
-      mul_nonneg (by unfold adjM; split_ifs <;> norm_num) (sq_nonneg _)
-  have hexp : ∑ p, ∑ q, adjM n p q * (v p - v q) ^ 2 =
-      2 * (2 * ((n : ℝ) - 1) * (v ⬝ᵥ v)) - 2 * ∑ p, ∑ q, adjM n p q * v p * v q := by
-    have e1 : ∑ p, ∑ q, adjM n p q * v p ^ 2 = 2 * ((n : ℝ) - 1) * (v ⬝ᵥ v) := by
-      simp only [← Finset.sum_mul, hrow, dotProduct, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun p _ => ?_
-      ring
-    have e2 : ∑ p, ∑ q, adjM n p q * v q ^ 2 = 2 * ((n : ℝ) - 1) * (v ⬝ᵥ v) := by
-      rw [Finset.sum_comm]
-      simp only [← Finset.sum_mul, hcol, dotProduct, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun p _ => ?_
-      ring
-    have e : ∀ p q, adjM n p q * (v p - v q) ^ 2 =
-        adjM n p q * v p ^ 2 + adjM n p q * v q ^ 2 - 2 * (adjM n p q * v p * v q) := by
-      intro p q
-      ring
-    simp only [e, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-    rw [e1, e2]
-    ring
-  linarith
+theorem mean_star (n : ℕ) : star (rowMean n)=rowMean n := by
+  ext u v
+  change (if v.1=u.1 then (((n-v.1.val:ℕ):ℝ))⁻¹ else 0) = _
+  by_cases e : u.1=v.1 <;> simp [rowMean,e,Ne.symm,eq_comm]
 
-/-! ### Main -/
+def rowReflect (n : ℕ) : unitary (Matrix (Vertex n) (Vertex n) ℝ) := by
+  let P := rowMean n
+  let R := P+P-1
+  have sym : star R=R := by simp [R,P,mean_star]
+  have sq : R*R=1 := by
+    simp only [R,sub_mul,add_mul,mul_sub,mul_add,one_mul,mul_one,P,mean_idem]
+    abel
+  exact ⟨R,by change star R*R=1 ∧ R*star R=1;rw [sym];exact ⟨sq,sq⟩⟩
 
-theorem normalized_bound (n : ℕ) :
-    2 * ((2 * ((n : ℝ) - 1)) ^ 2 * Fintype.card (Vertex n)) ≤
-      (2 * ((n : ℝ) - 1) + 3) * normalized n := by
-  rcases Nat.lt_or_ge n 1 with hn | hn
-  · have : n = 0 := by omega
-    subst this
-    have h0 : (0 : ℝ) ≤ normalized 0 := by
-      unfold normalized energy
-      exact div_nonneg (Finset.sum_nonneg fun i _ => abs_nonneg _) (Real.sqrt_nonneg _)
-    simp
-    nlinarith [h0]
-  set D : ℝ := 2 * ((n : ℝ) - 1) with hD
-  have hD0 : 0 ≤ D := by
-    have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    rw [hD]
-    linarith
-  set c : ℝ := Real.sqrt 2 * D with hc
-  have hs2 : 0 < Real.sqrt 2 := by positivity
-  have hc0 : 0 ≤ c := by positivity
-  have hsom : sombor n = c • adjM n := by
-    ext p q
-    simp only [sombor, adjM, Matrix.smul_apply, smul_eq_mul, degree_eq, mul_ite, mul_one, mul_zero]
-    split_ifs
-    · rw [← hD, show D ^ 2 + D ^ 2 = 2 * D ^ 2 by ring, Real.sqrt_mul (by norm_num),
-        Real.sqrt_sq hD0]
-    · rfl
-  have hM : (sombor n).IsHermitian := by
-    ext p q
-    change sombor n q p = sombor n p q
-    simp [sombor, adjacent, eq_comm, add_comm]
-  have hnorm : normalized n = (∑ i, |hM.eigenvalues i|) / Real.sqrt 2 := rfl
-  have hquad : ∀ v : Vertex n → ℝ, v ⬝ᵥ (sombor n *ᵥ v) =
-      c * ∑ p, ∑ q, adjM n p q * v p * v q := by
-    intro v
-    rw [hsom, smul_mulVec, dotProduct_smul, smul_eq_mul]
-    congr 1
-    simp only [dotProduct, mulVec, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_
-    ring
-  have hb := energy_bound (sombor n) hM c D hc0
-    (fun v => by rw [hquad]; nlinarith [quad_low v])
-    (fun v => by rw [hquad]; nlinarith [quad_up v])
-    (by
-      simp only [trace, diag, sombor, adjacent, ne_eq, not_true_eq_false, false_and, if_false]
-      simp)
-  have hsq : ∑ p, ∑ q, sombor n p q ^ 2 = c ^ 2 * (D * Fintype.card (Vertex n)) := by
-    have h1 : ∀ p q, sombor n p q ^ 2 = c ^ 2 * adjM n p q := by
-      intro p q
-      rw [hsom, Matrix.smul_apply, smul_eq_mul, mul_pow]
-      unfold adjM
-      split_ifs <;> norm_num
-    simp only [h1, ← Finset.mul_sum]
-    congr 1
-    have h2 : ∀ p, ∑ q, adjM n p q = D := fun p => degree_eq p
-    simp only [h2, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    ring
-  rw [hsq] at hb
-  rw [hnorm]
-  rcases eq_or_lt_of_le hD0 with h0 | hpos
-  · rw [← h0]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, mul_zero]
-    apply mul_nonneg (by norm_num)
-    exact div_nonneg (Finset.sum_nonneg fun i _ => abs_nonneg _) (Real.sqrt_nonneg _)
-  · set E := ∑ i, |hM.eigenvalues i|
-    have hcpos : 0 < c := by positivity
-    have hcs : c / Real.sqrt 2 = D := by rw [hc]; field_simp
-    have key : 2 * (c * (D * Fintype.card (Vertex n))) ≤ (D + 3) * E := by
-      have h' : c * (2 * (c * (D * Fintype.card (Vertex n)))) ≤ c * ((D + 3) * E) := by
-        nlinarith
-      exact le_of_mul_le_mul_left h' hcpos
-    rw [mul_div_assoc']
-    rw [le_div_iff₀ hs2]
-    have : c = Real.sqrt 2 * D := hc
-    rw [this] at key
-    nlinarith
+theorem sum_row_lengths (n : ℕ) :
+    2*(∑ i : Fin n, (((n-i.val:ℕ):ℝ)-1)) = (n:ℝ)*(n-1) := by
+  let f (i : Fin n) := (((n-i.val:ℕ):ℝ)-1)
+  have pair (i : Fin n) : f i + f (Fin.revPerm i) = n-1 := by
+    have er : (n-(Fin.revPerm i).val) = i.val+1 := by
+      change n-(n-(i.val+1))=i.val+1
+      have := i.isLt;omega
+    simp only [f,er,Nat.cast_add,Nat.cast_one,Nat.cast_sub i.isLt.le];ring
+  change 2 * ∑ i, f i = _
+  calc
+    _ = (∑ i, f i) + ∑ i, f (Fin.revPerm i) := by rw [Equiv.sum_comp];ring
+    _ = ∑ i, (f i+f (Fin.revPerm i)) := (Finset.sum_add_distrib).symm
+    _ = _ := by simp_rw [pair]; simp; ring
 
-theorem key : (∀ n : ℕ, 2 * n * ((n : ℝ) - 1) ^ 2 ≤ normalized n) ∧
-    ∀ n : ℕ, 4 < n → (3 * (n : ℝ) ^ 3 - 9 * (n : ℝ) ^ 2 + 24 * n) / 2 < normalized n := by
-  have main : ∀ n : ℕ, 1 ≤ n → 2 * n * ((n : ℝ) - 1) ^ 2 ≤ normalized n := by
-    intro n hn
-    have hb := normalized_bound n
-    have hc := card_vertex (n := n)
-    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hpos : (0 : ℝ) < 2 * ((n : ℝ) - 1) + 3 := by linarith
-    have : 2 * n * ((n : ℝ) - 1) ^ 2 * (2 * ((n : ℝ) - 1) + 3) ≤
-        (2 * ((n : ℝ) - 1) + 3) * normalized n := by
-      refine le_trans ?_ hb
-      have e : 2 * ((2 * ((n : ℝ) - 1)) ^ 2 * Fintype.card (Vertex n)) =
-          4 * ((n : ℝ) - 1) ^ 2 * (n * (n + 1)) := by
-        rw [← hc]
-        ring
-      rw [e]
-      nlinarith [sq_nonneg ((n : ℝ) - 1)]
-    nlinarith
-  refine ⟨fun n => ?_, fun n hn => ?_⟩
-  · rcases Nat.lt_or_ge n 1 with h | h
-    · have : n = 0 := by omega
-      subst this
-      have h0 : (0 : ℝ) ≤ normalized 0 := by
-        unfold normalized energy
-        exact div_nonneg (Finset.sum_nonneg fun i _ => abs_nonneg _) (Real.sqrt_nonneg _)
-      simpa using h0
-    · exact main n h
-  · have h := main n (by omega)
-    have hn' : (5 : ℝ) ≤ n := by exact_mod_cast hn
-    nlinarith
+end
+end Conjectures.Honeycomb
 
-end OMA.P_oeis_a387631
+/-! # A387631. A row-clique lower bound refutes the proposed energy formula
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a387631.main := OMA.P_oeis_a387631.key
+The normalized Sombor energy of the graph exceeds the proposed cubic at
+every stated index. Reflection across the subspace of row-constant vectors
+gives the lower bound using only horizontal adjacencies.
+-/
+
+namespace Conjectures.Honeycomb
+open Matrix BigOperators
+noncomputable section
+
+
+
+theorem sombor_sym (n : ℕ) : (sombor n).IsHermitian := by
+  ext p q
+  change sombor n q p=sombor n p q
+  simp [sombor,adjacent,eq_comm,add_comm]
+
+
+
+def weight (n : ℕ) : ℝ := Real.sqrt 2 * (2*((n:ℝ)-1))
+
+theorem sombor_apply (n : ℕ) (u v : Vertex n) :
+    sombor n u v = if adjacent u v then weight n else 0 := by
+  unfold sombor
+  rw [degree_eq,degree_eq]
+  split_ifs
+  · have h : 0 ≤ 2*((n:ℝ)-1) := by
+      have q : (u.1.val:ℝ)<n := by exact_mod_cast u.1.isLt
+      have q' : (1:ℝ)≤n := by exact_mod_cast Nat.zero_lt_of_lt u.1.isLt
+      linarith
+    rw [show (2*((n:ℝ)-1))^2+(2*((n:ℝ)-1))^2=2*(2*((n:ℝ)-1))^2 by ring,
+      Real.sqrt_mul (by norm_num),Real.sqrt_sq h]
+    rfl
+  · rfl
+
+theorem own_row (n : ℕ) (p : Vertex n) :
+    (∑ j, sombor n ⟨p.1,j⟩ p)=(((n-p.1.val:ℕ):ℝ)-1)*weight n := by
+  obtain ⟨i,b⟩:=p
+  have term (j : Fin (n-i.val)) :
+      sombor n ⟨i,j⟩ ⟨i,b⟩=weight n-(if j=b then weight n else 0) := by
+    rw [sombor_apply]
+    by_cases e : j=b <;> simp [adjacent,x,e]
+  simp_rw [term]
+  rw [Finset.sum_sub_distrib]
+  simp;ring
+
+theorem trace_row (n : ℕ) : ((rowReflect n : Matrix _ _ ℝ)*sombor n).trace =
+    weight n * ((n:ℝ)*(n-1)) := by
+  have diag (p : Vertex n) : sombor n p p=0 := by simp [sombor,adjacent]
+  have zeroTrace : (sombor n).trace=0 := by simp [Matrix.trace,diag]
+  have pt : (rowMean n*sombor n).trace =
+      (∑ i : Fin n, (((n-i.val:ℕ):ℝ)-1))*weight n := by
+    rw [Matrix.trace,Fintype.sum_sigma,Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hrow (j : Fin (n-i.val)) :
+        (rowMean n*sombor n) ⟨i,j⟩ ⟨i,j⟩ =
+        (((n-i.val:ℕ):ℝ))⁻¹ * ((((n-i.val:ℕ):ℝ)-1)*weight n) := by
+      rw [mean_left]
+      exact congrArg (fun t : ℝ => (((n-i.val:ℕ):ℝ))⁻¹*t) (own_row n ⟨i,j⟩)
+    simp only [Matrix.diag_apply,hrow,Finset.sum_const,Finset.card_univ,Fintype.card_fin,nsmul_eq_mul]
+    have pos : (0:ℝ)<((n-i.val:ℕ):ℝ) := by exact_mod_cast Nat.sub_pos_of_lt i.isLt
+    field_simp [pos.ne']
+  change ((rowMean n+rowMean n-1)*sombor n).trace=_
+  rw [sub_mul,add_mul,one_mul,Matrix.trace_sub,Matrix.trace_add,zeroTrace,pt,sub_zero,
+    ← sum_row_lengths n]
+  ring
+
+theorem lower_bound (n : ℕ) : 2*n*((n:ℝ)-1)^2 ≤ normalized n := by
+  have tr:=trace_le_energy (sombor_sym n) (rowReflect n)
+  rw [trace_row] at tr
+  unfold normalized
+  apply (le_div_iff₀ (Real.sqrt_pos.2 (by norm_num))).2
+  calc
+    _ = weight n * ((n:ℝ)*(n-1)) := by unfold weight;ring
+    _ ≤ _ := tr
+
+theorem refutation (n : ℕ) (hn : 4<n) :
+    (3*(n:ℝ)^3-9*(n:ℝ)^2+24*n)/2 < normalized n := by
+  have h : (4:ℝ)<n := by exact_mod_cast hn
+  apply lt_of_lt_of_le _ (lower_bound n)
+  nlinarith [mul_pos (mul_pos (show (0:ℝ)<n by linarith) (show (0:ℝ)<n+5 by linarith))
+    (show (0:ℝ)<n-4 by linarith)]
+
+end
+end Conjectures.Honeycomb
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a387631.main :=
+  ⟨Conjectures.Honeycomb.lower_bound,Conjectures.Honeycomb.refutation⟩

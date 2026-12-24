@@ -23,14 +23,8 @@ open OMA.S_oeis_a133158 Finset
 theorem bt_succ (g : ℕ → ℤ) (n : ℕ) :
     binomialTransform g (n + 1) =
       binomialTransform g n + binomialTransform (fun k => g (k + 1)) n := by
-  unfold binomialTransform
-  rw [sum_range_succ' _ (n + 1)]
-  simp only [Nat.choose_succ_succ', Nat.cast_add, add_mul, sum_add_distrib,
-    Nat.choose_zero_right]
-  rw [sum_range_succ (fun k => ((n.choose (k+1) : ℕ) : ℤ) * g (k+1)), Nat.choose_succ_self,
-    sum_range_succ' (fun k => ((n.choose k : ℕ) : ℤ) * g k)]
-  simp
-  ring
+  simpa [binomialTransform, Nat.add_assoc] using
+    Finset.sum_choose_succ_mul (fun k _ => g k) n
 
 theorem bt_mul (g : ℕ → ℤ) (n : ℕ) :
     binomialTransform (fun k => (k : ℤ) * g k) (n + 1) =
@@ -137,12 +131,11 @@ theorem bt_k (g : ℕ → ℤ) (m : ℕ) :
 
 theorem bt_add (g h : ℕ → ℤ) (n : ℕ) :
     binomialTransform (fun k => g k + h k) n = binomialTransform g n + binomialTransform h n := by
-  simp only [binomialTransform, mul_add, sum_add_distrib]
+  simpa using bt_lin g h 1 1 n
 
 theorem bt_smul (x : ℤ) (g : ℕ → ℤ) (n : ℕ) :
     binomialTransform (fun k => x * g k) n = x * binomialTransform g n := by
-  simp only [binomialTransform, mul_sum]
-  refine sum_congr rfl fun _ _ => by ring
+  simpa using bt_lin g g x 0 n
 
 def f1 (n : ℕ) : ℤ := binomialTransform f n
 def b1 (n : ℕ) : ℤ := binomialTransform b n
@@ -151,7 +144,6 @@ def c (n : ℕ) : ℤ := binomialTransform f1 n
 theorem f1_rel (n : ℕ) :
     ((n : ℤ) + 2) * f1 (n + 2) = (6 * (n : ℤ) + 9) * f1 (n + 1) - 5 * ((n : ℤ) + 1) * f1 n := by
   have e := congrArg (fun G => binomialTransform G (n + 1)) (funext f_rel)
-  have e : _ := e
   have hl : (fun k : ℕ => ((k : ℤ) + 1) * f (k + 1)) = fun k => (fun j : ℕ => (j : ℤ) * f j) (k + 1) := by
     funext k; push_cast; ring
   rw [hl, bt_shift (fun j : ℕ => (j : ℤ) * f j),
@@ -176,12 +168,9 @@ theorem c_rel (n : ℕ) :
   | succ m ih =>
     have e := c_rel3 m
     set H := fun j : ℕ => (j : ℤ) * f1 j
-    rw [bt_shift (fun k => H (k + 1)), bt_shift H, bt_shift H,
-      bt_add (fun k => 6 * H (k + 1) + 3 * f1 (k + 1) + -5 * H k) (fun k => -5 * f1 k),
-      bt_add (fun k => 6 * H (k + 1) + 3 * f1 (k + 1)) (fun k => -5 * H k),
-      bt_add (fun k => 6 * H (k + 1)) (fun k => 3 * f1 (k + 1)),
-      bt_smul 6 (fun k => H (k + 1)), bt_smul 3 (fun k => f1 (k + 1)), bt_smul (-5) H,
-      bt_smul (-5) f1, bt_shift H, bt_shift f1] at e
+    rw [bt_shift (fun k => H (k + 1)), bt_shift H, bt_shift H] at e
+    simp only [bt_add, bt_smul] at e
+    rw [bt_shift H, bt_shift f1] at e
     simp only [H] at e
     rw [bt_k f1 (m + 1 + 1), bt_k f1 (m + 1), bt_k f1 m] at e
     unfold c at ih ⊢

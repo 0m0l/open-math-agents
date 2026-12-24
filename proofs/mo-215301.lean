@@ -13,56 +13,56 @@ Credit: @Mapika. -/
 
 open Finset
 
-namespace Egypt
+namespace R
 
-private abbrev mass (S : Finset ℕ) : ℚ := ∑ k ∈ S, 1 / (k : ℚ)
+abbrev g (S : Finset ℕ) : ℚ := ∑ k ∈ S, 1 / (k : ℚ)
 
-private lemma den_unit {k : ℕ} (hk : 0 < k) : (1 / (k : ℚ)).den = k := by
+lemma A {k : ℕ} (hk : 0 < k) : (1 / (k : ℚ)).den = k := by
   rw [one_div, Rat.den_inv_of_ne_zero (by exact_mod_cast hk.ne')]
   simp
 
-private lemma clean_sum {p : ℕ} (hp : p.Prime) (S : Finset ℕ)
-    (hs : ∀ k ∈ S, 0 < k ∧ ¬p ∣ k) : ¬p ∣ (mass S).den := by
+lemma I {p : ℕ} (hp : p.Prime) (S : Finset ℕ)
+    (hs : ∀ k ∈ S, 0 < k ∧ ¬p ∣ k) : ¬p ∣ (g S).den := by
   classical
   induction S using Finset.induction_on with
-  | empty => simpa [mass] using hp.not_dvd_one
+  | empty => simpa [g] using hp.not_dvd_one
   | @insert k S hk ih =>
-    rw [mass, sum_insert hk]
+    rw [g, sum_insert hk]
     intro h
     rcases hp.dvd_mul.mp (h.trans (Rat.add_den_dvd _ _)) with h | h
-    · rw [den_unit (hs k (mem_insert_self ..)).1] at h
+    · rw [A (hs k (mem_insert_self ..)).1] at h
       exact (hs k (mem_insert_self ..)).2 h
     · exact ih (fun j hj => hs j (mem_insert_of_mem hj)) h
 
-private lemma marker {p : ℕ} (hp : p.Prime) {S : Finset ℕ} (hm : p ∈ S)
-    (hs : ∀ k ∈ S, k ≠ p → 0 < k ∧ ¬p ∣ k) : p ∣ (mass S).den := by
+lemma O {p : ℕ} (hp : p.Prime) {S : Finset ℕ} (hm : p ∈ S)
+    (hs : ∀ k ∈ S, k ≠ p → 0 < k ∧ ¬p ∣ k) : p ∣ (g S).den := by
   classical
   by_contra h
-  have hc := clean_sum hp (S.erase p) (fun k hk => hs k (mem_erase.mp hk).2 (mem_erase.mp hk).1)
-  have he : 1 / (p : ℚ) = mass S - mass (S.erase p) := by
+  have hc := I hp (S.erase p) (fun k hk => hs k (mem_erase.mp hk).2 (mem_erase.mp hk).1)
+  have he : 1 / (p : ℚ) = g S - g (S.erase p) := by
     have := Finset.add_sum_erase S (fun k : ℕ => 1/(k:ℚ)) hm
-    unfold mass
+    unfold g
     linarith
-  have hd := Rat.sub_den_dvd (mass S) (mass (S.erase p))
-  rw [← he, den_unit hp.pos] at hd
+  have hd := Rat.sub_den_dvd (g S) (g (S.erase p))
+  rw [← he, A hp.pos] at hd
   exact (hp.dvd_mul.mp hd).elim h hc
 
-private def oddPrimes (N : ℕ) := (range N).filter (fun p => p.Prime ∧ 2 < p)
+def l (N : ℕ) := (range N).filter (fun p => p.Prime ∧ 2 < p)
 
-private lemma primes_step (N : ℕ) :
-    mass (oddPrimes (N+1)) = mass (oddPrimes N) + (if N.Prime ∧ 2 < N then 1/(N:ℚ) else 0) := by
+lemma B (N : ℕ) :
+    g (l (N+1)) = g (l N) + (if N.Prime ∧ 2 < N then 1/(N:ℚ) else 0) := by
   classical
-  simp [oddPrimes, mass, Finset.sum_filter, Finset.sum_range_succ]
+  simp [l, g, Finset.sum_filter, Finset.sum_range_succ]
 
-private lemma long_primes (n : ℕ) : ∃ N, (n:ℚ)-1 < mass (oddPrimes N) := by
+lemma o (n : ℕ) : ∃ N, (n:ℚ)-1 < g (l N) := by
   classical
   by_contra! h
   apply not_summable_one_div_on_primes
   apply summable_of_sum_range_le (c := (n:ℝ)+1) (fun i => Set.indicator_nonneg (fun _ _ => by positivity) _)
   intro N
-  have hreal : (∑ p ∈ oddPrimes N, 1/(p:ℝ)) ≤ (n:ℝ)-1 := by
+  have q3 : (∑ p ∈ l N, 1/(p:ℝ)) ≤ (n:ℝ)-1 := by
     have hh := h N
-    unfold mass at hh
+    unfold g at hh
     have hr := (Rat.cast_le (K := ℝ)).mpr hh
     push_cast at hr
     exact hr
@@ -78,45 +78,45 @@ private lemma long_primes (n : ℕ) : ∃ N, (n:ℚ)-1 < mass (oddPrimes N) := b
     · have h2 : i ≠ 2 := fun e => hp (e ▸ Nat.prime_two)
       simp [Set.indicator, hp, h2]
   simp_rw [he, sum_add_distrib]
-  simp only [oddPrimes, sum_filter] at hreal
-  have hsmall : (∑ x ∈ range N, if x = 2 then 1/(2:ℝ) else 0) ≤ 1 := by
+  simp only [l, sum_filter] at q3
+  have Q : (∑ x ∈ range N, if x = 2 then 1/(2:ℝ) else 0) ≤ 1 := by
     simp only [sum_ite_eq', Finset.mem_range]
     split <;> norm_num
   linarith
 
-private lemma prime_block (n : ℕ) (hn : 0 < n) :
+lemma E (n : ℕ) (hn : 0 < n) :
     ∃ U : Finset ℕ, (∀ p ∈ U, p.Prime ∧ 2 < p) ∧
-      (n:ℚ)-1 < mass U ∧ mass U < n := by
+      (n:ℚ)-1 < g U ∧ g U < n := by
   classical
-  let N := Nat.find (long_primes n)
-  have hx : (n:ℚ)-1 < mass (oddPrimes N) := Nat.find_spec (long_primes n)
-  refine ⟨oddPrimes N, fun _ h => (mem_filter.mp h).2, hx, ?_⟩
+  let N := Nat.find (o n)
+  have hx : (n:ℚ)-1 < g (l N) := Nat.find_spec (o n)
+  refine ⟨l N, fun _ h => (mem_filter.mp h).2, hx, ?_⟩
   cases hN : N with
   | zero =>
-    simpa [oddPrimes, mass] using (show (0:ℚ)<n by exact_mod_cast hn)
+    simpa [l, g] using (show (0:ℚ)<n by exact_mod_cast hn)
   | succ k =>
-    have hk : ¬ (n:ℚ)-1 < mass (oddPrimes k) :=
-      Nat.find_min (long_primes n) (show k < N by omega)
-    rw [primes_step]
+    have hk : ¬ (n:ℚ)-1 < g (l k) :=
+      Nat.find_min (o n) (show k < N by omega)
+    rw [B]
     split_ifs with hp
     · have : (1:ℚ)/(k:ℚ) < 1 := (div_lt_one (by exact_mod_cast hp.1.pos)).mpr (by exact_mod_cast hp.1.one_lt)
       linarith
     · linarith
 
-private def bits (M n : ℕ) : Finset ℕ :=
+def s (M n : ℕ) : Finset ℕ :=
   n.bitIndices.toFinset.image (fun i => M / 2^i)
 
-private lemma bit_le {n i : ℕ} (hi : i ∈ n.bitIndices.toFinset) : 2^i ≤ n := by
+lemma P {n i : ℕ} (hi : i ∈ n.bitIndices.toFinset) : 2^i ≤ n := by
   simpa using (Finset.single_le_sum (fun j (_ : j ∈ n.bitIndices.toFinset) =>
     Nat.zero_le (2^j)) hi)
 
-private lemma bits_spec (M n : ℕ) (hM : 0 < M)
+lemma t (M n : ℕ) (hM : 0 < M)
     (hd : ∀ i ∈ n.bitIndices.toFinset, 2^i ∣ M) :
-    mass (bits M n) = n / (M:ℚ) ∧
-      ∀ k ∈ bits M n, 0 < k ∧ k ∣ M ∧ k ≤ M ∧ M ≤ k*n := by
+    g (s M n) = n / (M:ℚ) ∧
+      ∀ k ∈ s M n, 0 < k ∧ k ∣ M ∧ k ≤ M ∧ M ≤ k*n := by
   have he i hi := Nat.div_mul_cancel (hd i hi)
   constructor
-  · unfold mass bits
+  · unfold g s
     rw [sum_image]
     · calc
         _ = ∑ i ∈ n.bitIndices.toFinset, (2^i : ℚ) / M := by
@@ -127,48 +127,48 @@ private lemma bits_spec (M n : ℕ) (hM : 0 < M)
           field_simp
         _ = _ := by rw [← Finset.sum_div]; norm_cast; simp
     · intro i hi j hj hij
-      have hpos : 0 < M / 2^i := Nat.div_pos (Nat.le_of_dvd hM (hd i hi)) (by positivity)
+      have y : 0 < M / 2^i := Nat.div_pos (Nat.le_of_dvd hM (hd i hi)) (by positivity)
       have hx := he j hj
       change M / 2^i = M / 2^j at hij
       rw [← hij] at hx
-      have heq := Nat.eq_of_mul_eq_mul_left hpos ((he i hi).trans hx.symm)
-      exact (Nat.pow_right_injective (by decide : 2 ≤ 2)) heq
+      have q7 := Nat.eq_of_mul_eq_mul_left y ((he i hi).trans hx.symm)
+      exact (Nat.pow_right_injective (by decide : 2 ≤ 2)) q7
   · intro k hk
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hk
-    have hpos := Nat.div_pos (Nat.le_of_dvd hM (hd i hi)) (show 0 < 2^i by positivity)
-    exact ⟨hpos, ⟨2^i, (he i hi).symm⟩, Nat.div_le_self ..,
-      (he i hi).symm.le.trans (Nat.mul_le_mul_left _ (bit_le hi))⟩
+    have y := Nat.div_pos (Nat.le_of_dvd hM (hd i hi)) (show 0 < 2^i by positivity)
+    exact ⟨y, ⟨2^i, (he i hi).symm⟩, Nat.div_le_self ..,
+      (he i hi).symm.le.trans (Nat.mul_le_mul_left _ (P hi))⟩
 
-private lemma fill (q b : ℕ) (hb : b < q) :
-    ∃ F : Finset ℕ, mass F = b/(q:ℚ) ∧
+lemma q9 (q b : ℕ) (hb : b < q) :
+    ∃ F : Finset ℕ, g F = b/(q:ℚ) ∧
       ∀ k ∈ F, 0 < k ∧ k ∣ q * 2^q := by
   let D := 2^q
   have hD : q < D := Nat.lt_two_pow_self
   have hq : 0 < q := by omega
-  have hDp : 0 < D := by omega
+  have q8 : 0 < D := by omega
   let u := b*D/q
   let v := b*D%q
   have hu : u < D := (Nat.div_lt_iff_lt_mul hq).mpr (by nlinarith)
   have hv : v < q := Nat.mod_lt _ hq
-  have heq : v+q*u=b*D := Nat.mod_add_div .. 
+  have q7 : v+q*u=b*D := Nat.mod_add_div .. 
   have hd {j i : ℕ} (hj : j < D) (hi : i ∈ j.bitIndices.toFinset) : 2^i ∣ D := by
-    have hh := (bit_le hi).trans hj.le
+    have hh := (P hi).trans hj.le
     exact pow_dvd_pow _ ((Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hh)
-  obtain ⟨hs, hs'⟩ := bits_spec D u hDp (fun _ hi => hd hu hi)
-  obtain ⟨ht, ht'⟩ := bits_spec (q*D) v (Nat.mul_pos hq hDp)
+  obtain ⟨hs, hs'⟩ := t D u q8 (fun _ hi => hd hu hi)
+  obtain ⟨ht, ht'⟩ := t (q*D) v (Nat.mul_pos hq q8)
     (fun _ hi => (hd (hv.trans hD) hi).trans (dvd_mul_left D q))
-  have hdis : Disjoint (bits D u) (bits (q*D) v) := by
+  have V : Disjoint (s D u) (s (q*D) v) := by
     apply Finset.disjoint_left.mpr
     intro k h₁ h₂
     obtain ⟨hk, _, _, hx⟩ := ht' k h₂
     have hy := (hs' k h₁).2.2.1
-    nlinarith [Nat.mul_le_mul_left v hy, Nat.mul_lt_mul_of_pos_right hv hDp]
-  refine ⟨bits D u ∪ bits (q*D) v, ?_, ?_⟩
-  · rw [mass, sum_union hdis]
-    change mass (bits D u) + mass (bits (q*D) v) = _
+    nlinarith [Nat.mul_le_mul_left v hy, Nat.mul_lt_mul_of_pos_right hv q8]
+  refine ⟨s D u ∪ s (q*D) v, ?_, ?_⟩
+  · rw [g, sum_union V]
+    change g (s D u) + g (s (q*D) v) = _
     rw [hs, ht]
     push_cast
-    have hrat : (v:ℚ)+q*u=b*D := by exact_mod_cast heq
+    have hrat : (v:ℚ)+q*u=b*D := by exact_mod_cast q7
     field_simp
     linarith
   · intro k hk
@@ -176,44 +176,44 @@ private lemma fill (q b : ℕ) (hb : b < q) :
     · exact ⟨(hs' k h).1, (hs' k h).2.1.trans (dvd_mul_left D q)⟩
     · exact ⟨(ht' k h).1, (ht' k h).2.1⟩
 
-private lemma completion (r : ℚ) (hr : 0 < r) (hr' : r < 1) :
+lemma G (r : ℚ) (hr : 0 < r) (hr' : r < 1) :
     ∃ (z : ℕ) (F : Finset ℕ), r.den < z ∧ r.den ∣ z ∧
-      1/(z:ℚ) + mass F = r ∧
+      1/(z:ℚ) + g F = r ∧
       ∀ k ∈ F, 0 < k ∧ ∀ p : ℕ, p.Prime → 2 < p → p ∣ r.den → ¬p ∣ k := by
   let d := r.den
   let a := r.num.natAbs
   have hd : 0 < d := r.den_pos
   have ha : (a:ℚ) = r.num := by
-    have hsign : 0 ≤ r.num := Rat.num_nonneg.mpr hr.le
-    have e : (a:ℤ) = r.num := Int.natAbs_of_nonneg hsign
+    have q5 : 0 ≤ r.num := Rat.num_nonneg.mpr hr.le
+    have e : (a:ℤ) = r.num := Int.natAbs_of_nonneg q5
     exact_mod_cast e
-  have hrval : (a:ℚ) / d = r := by rw [ha]; exact Rat.num_div_den r
+  have L : (a:ℚ) / d = r := by rw [ha]; exact Rat.num_div_den r
   have hdQ : 0 < (d:ℚ) := by exact_mod_cast hd
   have hlt : a < d := by
-    exact_mod_cast (div_lt_one hdQ).mp (hrval.trans_lt hr')
+    exact_mod_cast (div_lt_one hdQ).mp (L.trans_lt hr')
   have ha0 : 0 < a := by
     by_contra! hz
     have h0 : a=0 := by omega
-    simp [h0] at hrval
+    simp [h0] at L
     linarith
   obtain ⟨j, _, hj⟩ := Nat.exists_mul_mod_eq_one_of_coprime r.reduced (show 1 < d by omega)
   let q := j + 2*d
   have hq : 1 < q := by dsimp [q]; omega
-  have hmod : a*q%d=1 := by
+  have q17 : a*q%d=1 := by
     change a*j%d=1 at hj
     simpa [q, Nat.mul_add, ← Nat.mul_assoc, Nat.add_mul_mod_self_left] using hj
   let b := a*q/d
-  have hcalc : 1+d*b=a*q := by
+  have W : 1+d*b=a*q := by
     have e := Nat.mod_add_div (a*q) d
-    rwa [hmod] at e
+    rwa [q17] at e
   have hb : b<q := (Nat.div_lt_iff_lt_mul hd).mpr (by nlinarith)
-  obtain ⟨F, hF, hF'⟩ := fill q b hb
+  obtain ⟨F, hF, hF'⟩ := q9 q b hb
   refine ⟨d*q, F, ?_, dvd_mul_right .., ?_, ?_⟩
   · change d < d*q
     nlinarith
-  · rw [hF, ← hrval]
+  · rw [hF, ← L]
     push_cast
-    have he : (1:ℚ)+d*b=a*q := by exact_mod_cast hcalc
+    have he : (1:ℚ)+d*b=a*q := by exact_mod_cast W
     have hqQ : (q:ℚ) ≠ 0 := by positivity
     field_simp
     linarith
@@ -221,104 +221,104 @@ private lemma completion (r : ℚ) (hr : 0 < r) (hr' : r < 1) :
     refine ⟨(hF' k h).1, ?_⟩
     intro p hp hp2 hpd hpk
     rcases hp.dvd_mul.mp (hpk.trans (hF' k h).2) with hpq | hp2'
-    · have he : p ∣ 1+d*b := hcalc ▸ dvd_mul_of_dvd_right hpq a
+    · have he : p ∣ 1+d*b := W ▸ dvd_mul_of_dvd_right hpq a
       exact hp.not_dvd_one ((Nat.dvd_add_iff_left (dvd_mul_of_dvd_left hpd b)).mpr he)
     · have := Nat.le_of_dvd (by decide : 0<2) (hp.dvd_of_dvd_pow hp2')
       omega
 
-private lemma build (n : ℕ) (hn : 0 < n) :
-    ∃ S : Finset ℕ, (∀ k ∈ S, 0 < k) ∧ mass S = n ∧
-      ∀ T ⊂ S, ∀ m : ℕ, 0 < m → mass T ≠ m := by
+lemma Z (n : ℕ) (hn : 0 < n) :
+    ∃ S : Finset ℕ, (∀ k ∈ S, 0 < k) ∧ g S = n ∧
+      ∀ T ⊂ S, ∀ m : ℕ, 0 < m → g T ≠ m := by
   classical
-  obtain ⟨U, hU, hlow, hhigh⟩ := prime_block n hn
-  let r := (n:ℚ) - mass U
-  have hr : 0 < r := sub_pos.mpr hhigh
+  obtain ⟨U, hU, Y, q1⟩ := E n hn
+  let r := (n:ℚ) - g U
+  have hr : 0 < r := sub_pos.mpr q1
   have hr' : r < 1 := by dsimp [r]; linarith
-  have hpden : ∀ p ∈ U, p ∣ r.den := by
+  have J : ∀ p ∈ U, p ∣ r.den := by
     intro p hp
-    have hd := marker (hU p hp).1 hp (fun k hk hne =>
-      ⟨(hU k hk).1.pos, fun h => hne ((Nat.prime_dvd_prime_iff_eq (hU p hp).1 (hU k hk).1).mp h).symm⟩)
-    have e : mass U = n-r := by dsimp [r]; ring
+    have hd := O (hU p hp).1 hp (fun k hk q4 =>
+      ⟨(hU k hk).1.pos, fun h => q4 ((Nat.prime_dvd_prime_iff_eq (hU p hp).1 (hU k hk).1).mp h).symm⟩)
+    have e : g U = n-r := by dsimp [r]; ring
     rw [e] at hd
     simpa using hd.trans (Rat.sub_den_dvd (n:ℚ) r)
-  obtain ⟨z, F, hz, hdz, hsum, hF⟩ := completion r hr hr'
+  obtain ⟨z, F, hz, hdz, q18, hF⟩ := G r hr hr'
   have hz0 : 0 < z := lt_trans r.den_pos hz
-  have hfclean {p k} (hp : p ∈ U) (hk : k ∈ F) : ¬p ∣ k :=
-    (hF k hk).2 p (hU p hp).1 (hU p hp).2 (hpden p hp)
-  have hdis : Disjoint U F :=
+  have w {p k} (hp : p ∈ U) (hk : k ∈ F) : ¬p ∣ k :=
+    (hF k hk).2 p (hU p hp).1 (hU p hp).2 (J p hp)
+  have V : Disjoint U F :=
     by
     apply Finset.disjoint_left.mpr
     intro k hp hk
-    exact hfclean hp hk (dvd_refl _)
-  have hpos : ∀ k ∈ U ∪ F, 0 < k := by
+    exact w hp hk (dvd_refl _)
+  have y : ∀ k ∈ U ∪ F, 0 < k := by
     intro k hk
     rcases mem_union.mp hk with h | h
     · exact (hU k h).1.pos
     · exact (hF k h).1
   have hUn : U.Nonempty := by
     by_contra! h
-    rw [h] at hlow
-    simp [mass] at hlow
+    rw [h] at Y
+    simp [g] at Y
     have h1 : (1:ℚ) ≤ n := by exact_mod_cast hn
     linarith
   obtain ⟨p₀, hp₀⟩ := hUn
-  have hznot : z ∉ U ∪ F := by
+  have q6 : z ∉ U ∪ F := by
     intro h
     rcases mem_union.mp h with hu | hf
-    · exact (not_le.mpr hz) (Nat.le_of_dvd r.den_pos (hpden z hu))
-    · exact hfclean hp₀ hf ((hpden p₀ hp₀).trans hdz)
+    · exact (not_le.mpr hz) (Nat.le_of_dvd r.den_pos (J z hu))
+    · exact w hp₀ hf ((J p₀ hp₀).trans hdz)
   let S := insert z (U ∪ F)
-  have hSpos : ∀ k ∈ S, 0 < k := by
+  have q0 : ∀ k ∈ S, 0 < k := by
     intro k hk
     rcases mem_insert.mp hk with rfl | h
     · exact hz0
-    · exact hpos k h
-  have hS : mass S = n := by
-    change mass (insert z (U ∪ F)) = _
-    rw [mass, sum_insert hznot, sum_union hdis]
-    change 1/(z:ℚ) + (mass U + mass F) = n
-    dsimp [r] at hsum
+    · exact y k h
+  have hS : g S = n := by
+    change g (insert z (U ∪ F)) = _
+    rw [g, sum_insert q6, sum_union V]
+    change 1/(z:ℚ) + (g U + g F) = n
+    dsimp [r] at q18
     linarith
-  have hsmall : mass F < 1 := by
+  have Q : g F < 1 := by
     have : (0:ℚ) < 1 / z := by positivity
     linarith
-  have no_omit (T : Finset ℕ) (ht : T ⊆ U ∪ F) (hT : T.Nonempty)
-      (j : ℤ) (he : mass T = j) : False := by
-    have hsub : T ⊆ F := by
+  have H (T : Finset ℕ) (ht : T ⊆ U ∪ F) (hT : T.Nonempty)
+      (j : ℤ) (he : g T = j) : False := by
+    have q13 : T ⊆ F := by
       intro p hpt
       rcases mem_union.mp (ht hpt) with hp | hf
       · exfalso
-        have hd := marker (hU p hp).1 hpt (fun k hk hne => by
-          refine ⟨hpos k (ht hk), ?_⟩
+        have hd := O (hU p hp).1 hpt (fun k hk q4 => by
+          refine ⟨y k (ht hk), ?_⟩
           rcases mem_union.mp (ht hk) with h | h
-          · exact fun h' => hne ((Nat.prime_dvd_prime_iff_eq (hU p hp).1 (hU k h).1).mp h').symm
-          · exact hfclean hp h)
+          · exact fun h' => q4 ((Nat.prime_dvd_prime_iff_eq (hU p hp).1 (hU k h).1).mp h').symm
+          · exact w hp h)
         rw [he, Rat.den_intCast] at hd
         exact (hU p hp).1.not_dvd_one hd
       · exact hf
-    have hle : mass T ≤ mass F :=
-      sum_le_sum_of_subset_of_nonneg hsub (fun i _ _ => by positivity)
-    have hpoz : 0 < mass T :=
-      Finset.sum_pos (fun i hi => by exact one_div_pos.mpr (by exact_mod_cast hpos i (ht hi))) hT
-    have h1 : (j:ℚ) < 1 := he ▸ hle.trans_lt hsmall
-    have h2 : 0 < (j:ℚ) := he ▸ hpoz
+    have hle : g T ≤ g F :=
+      sum_le_sum_of_subset_of_nonneg q13 (fun i _ _ => by positivity)
+    have q10 : 0 < g T :=
+      Finset.sum_pos (fun i hi => by exact one_div_pos.mpr (by exact_mod_cast y i (ht hi))) hT
+    have h1 : (j:ℚ) < 1 := he ▸ hle.trans_lt Q
+    have h2 : 0 < (j:ℚ) := he ▸ q10
     have : j < 1 := by exact_mod_cast h1
     have : 0 < j := by exact_mod_cast h2
     omega
-  refine ⟨S,hSpos,hS,?_⟩
+  refine ⟨S,q0,hS,?_⟩
   intro T hT m hm he
   by_cases hzt : z ∈ T
   · let C := S \ T
     have hc : C.Nonempty := Finset.sdiff_nonempty.mpr (not_subset_of_ssubset hT)
-    have hcsub : C ⊆ U ∪ F := by
+    have q2 : C ⊆ U ∪ F := by
       intro k hk
       rcases mem_sdiff.mp hk with ⟨hkS,hkT⟩
       rcases mem_insert.mp hkS with rfl | h
       · exact (hkT hzt).elim
       · exact h
-    apply no_omit C hcsub hc ((n:ℤ)-m)
-    have hparts := Finset.sum_sdiff hT.subset (f := fun k : ℕ => 1 / (k:ℚ))
-    change mass C + mass T = mass S at hparts
+    apply H C q2 hc ((n:ℤ)-m)
+    have X := Finset.sum_sdiff hT.subset (f := fun k : ℕ => 1 / (k:ℚ))
+    change g C + g T = g S at X
     push_cast
     linarith
   · have hts : T ⊆ U ∪ F := by
@@ -326,13 +326,13 @@ private lemma build (n : ℕ) (hn : 0 < n) :
       rcases mem_insert.mp (hT.subset hk) with rfl | h
       · exact (hzt hk).elim
       · exact h
-    have htne : T.Nonempty := by
+    have q16 : T.Nonempty := by
       apply Finset.nonempty_iff_ne_empty.mpr
       intro h0
-      have he0 : (0:ℚ) = m := by simpa [h0, mass] using he
+      have he0 : (0:ℚ) = m := by simpa [h0, g] using he
       exact (Nat.cast_pos.mpr hm : (0:ℚ) < m).ne he0
-    exact no_omit T hts htne m (by exact_mod_cast he)
+    exact H T hts q16 m (by exact_mod_cast he)
 
-end Egypt
+end R
 
-theorem OMA.solution : type_of% @OMA.S_mo_215301.main := Egypt.build
+theorem OMA.solution : type_of% @OMA.S_mo_215301.main := R.Z

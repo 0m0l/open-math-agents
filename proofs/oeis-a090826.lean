@@ -27,34 +27,17 @@ lemma a_rec (n : ℕ) : a (n+2) = a (n+1) + a n + catalan (n+1) := by
   simp
   ring
 
-theorem main_proof : ∀ n : ℕ, 3 ≤ n →
-    (n : ℤ)*a n + (-5*(n : ℤ)+6)*a (n-1) + 3*((n : ℤ)-2)*a (n-2)
-      + 2*(2*(n : ℤ)-3)*a (n-3) = 0 := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n-3, by omega⟩
-  have e1 : m + 3 - 1 = m + 2 := by omega
-  have e2 : m + 3 - 2 = m + 1 := by omega
-  have e3 : m + 3 - 3 = m := by omega
-  rw [e1, e2, e3]
-  have r1 := a_rec m
-  have r2 := a_rec (m+1)
-  have c := cat_rec (m+1)
-  have r1' : (a (m+2) : ℤ) = a (m+1) + a m + catalan (m+1) := by exact_mod_cast r1
-  have r2' : (a (m+3) : ℤ) = a (m+2) + a (m+1) + catalan (m+2) := by exact_mod_cast r2
-  have c' : ((m:ℤ)+3) * catalan (m+2) = 2*(2*((m:ℤ)+1)+1) * catalan (m+1) := by exact_mod_cast c
-  have z1 := sub_eq_zero.mpr r1'
-  have z2 := sub_eq_zero.mpr r2'
-  have z3 := sub_eq_zero.mpr c'
-  push_cast
-  have h : ((m:ℤ)+3) * a (m+3) + (-5*((m:ℤ)+3)+6) * a (m+2) + 3*((m:ℤ)+3-2) * a (m+1)
-      + 2*(2*((m:ℤ)+3)-3) * a m
-      = ((m:ℤ)+3) * ((a (m+3) : ℤ) - (a (m+2) + a (m+1) + catalan (m+2)))
-        - (4*(m:ℤ)+6) * ((a (m+2) : ℤ) - (a (m+1) + a m + catalan (m+1)))
-        + (((m:ℤ)+3) * catalan (m+2) - 2*(2*((m:ℤ)+1)+1) * catalan (m+1)) := by ring
-  rw [h, z1, z2, z3]
-  ring
-
-
 end OMA.S_oeis_a090826
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a090826.main := OMA.S_oeis_a090826.main_proof
+open OMA.S_oeis_a090826 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a090826.main := by
+  intro n hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n-3, by omega⟩
+  rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega, show m + 3 - 3 = m by omega]
+  have r1 : (a (m+2) : ℤ) = a (m+1) + a m + catalan (m+1) := by exact_mod_cast a_rec m
+  have r2 : (a (m+3) : ℤ) = a (m+2) + a (m+1) + catalan (m+2) := by exact_mod_cast a_rec (m+1)
+  have c : ((m:ℤ)+3) * catalan (m+2) = 2*(2*((m:ℤ)+1)+1) * catalan (m+1) := by
+    exact_mod_cast cat_rec (m+1)
+  push_cast
+  linear_combination ((m:ℤ)+3) * r2 - (4*(m:ℤ)+6) * r1 + c
+

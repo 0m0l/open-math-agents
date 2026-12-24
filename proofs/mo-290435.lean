@@ -2,7 +2,7 @@ import OMAStatements.S_mo_290435
 
 namespace OMA.S_mo_290435
 
-private def snubAdj : Fin 8 → Fin 8 → Bool
+private def A : Fin 8 → Fin 8 → Bool
   | ⟨0, _⟩, ⟨1, _⟩ | ⟨0, _⟩, ⟨4, _⟩ | ⟨0, _⟩, ⟨5, _⟩ | ⟨0, _⟩, ⟨6, _⟩ => true
   | ⟨1, _⟩, ⟨0, _⟩ | ⟨1, _⟩, ⟨4, _⟩ | ⟨1, _⟩, ⟨6, _⟩ | ⟨1, _⟩, ⟨7, _⟩ => true
   | ⟨2, _⟩, ⟨3, _⟩ | ⟨2, _⟩, ⟨5, _⟩ | ⟨2, _⟩, ⟨6, _⟩ | ⟨2, _⟩, ⟨7, _⟩ => true
@@ -13,19 +13,19 @@ private def snubAdj : Fin 8 → Fin 8 → Bool
   | ⟨7, _⟩, ⟨1, _⟩ | ⟨7, _⟩, ⟨2, _⟩ | ⟨7, _⟩, ⟨3, _⟩ | ⟨7, _⟩, ⟨4, _⟩ | ⟨7, _⟩, ⟨6, _⟩ => true
   | _, _ => false
 
-private lemma snubAdj_symm : ∀ u v : Fin 8, snubAdj u v = snubAdj v u := by
+private lemma snubAdj_symm : ∀ u v : Fin 8, A u v = A v u := by
   decide
 
-private lemma snubAdj_irrefl : ∀ u : Fin 8, snubAdj u u = false := by
+private lemma snubAdj_irrefl : ∀ u : Fin 8, A u u = false := by
   decide
 
 private def snub : SimpleGraph (Fin 8) where
-  Adj u v := snubAdj u v = true
+  Adj u v := A u v = true
   symm := ⟨fun u v h => by rw [snubAdj_symm]; exact h⟩
   loopless := ⟨fun u h => by rw [snubAdj_irrefl] at h; exact Bool.noConfusion h⟩
 
 private instance : DecidableRel snub.Adj :=
-  fun u v => inferInstanceAs (Decidable (snubAdj u v = true))
+  fun u v => inferInstanceAs (Decidable (A u v = true))
 
 private lemma snub_ne_top : snub ≠ ⊤ := by
   intro h
@@ -36,15 +36,15 @@ private lemma snub_ne_top : snub ≠ ⊤ := by
 
 /-! ### Part 1: Fast edge/triangle enumeration and `¬ HasCliqueMinor snub 5` -/
 
-private def snubEdges : List (Fin 8 × Fin 8) :=
+private def zG : List (Fin 8 × Fin 8) :=
   [(0,1),(0,4),(0,5),(0,6),
    (1,4),(1,6),(1,7),
    (2,3),(2,5),(2,6),(2,7),
    (3,4),(3,5),(3,7),
    (4,5),(4,7),(5,6),(6,7)]
 
-private lemma mem_snubEdges {x y : Fin 8} (hxy : x < y) (hadj : snubAdj x y = true) :
-    (x, y) ∈ snubEdges := by
+private lemma zC {x y : Fin 8} (hxy : x < y) (hadj : A x y = true) :
+    (x, y) ∈ zG := by
   revert x y hxy hadj
   decide
 
@@ -55,12 +55,12 @@ private def snubTriangles : List (Fin 8 × Fin 8 × Fin 8) :=
    (3,4,5),(3,4,7)]
 
 private lemma mem_snubTriangles {a b c : Fin 8} (hab : a < b) (hbc : b < c)
-    (e1 : snubAdj a b = true) (e2 : snubAdj a c = true) (e3 : snubAdj b c = true) :
+    (e1 : A a b = true) (e2 : A a c = true) (e3 : A b c = true) :
     (a, b, c) ∈ snubTriangles := by
   revert a b c hab hbc e1 e2 e3
   decide
 
-private def snubNbs : Fin 8 → List (Fin 8)
+private def zI : Fin 8 → List (Fin 8)
   | ⟨0, _⟩ => [1, 4, 5, 6]
   | ⟨1, _⟩ => [0, 4, 6, 7]
   | ⟨2, _⟩ => [3, 5, 6, 7]
@@ -70,14 +70,14 @@ private def snubNbs : Fin 8 → List (Fin 8)
   | ⟨6, _⟩ => [0, 1, 2, 5, 7]
   | ⟨7, _⟩ => [1, 2, 3, 4, 6]
 
-private lemma mem_snubNbs {u v : Fin 8} (h : snubAdj u v = true) : v ∈ snubNbs u := by
+private lemma zH {u v : Fin 8} (h : A u v = true) : v ∈ zI u := by
   revert u v h
   decide
 
 private def checkNoK4 : Bool :=
   snubTriangles.all fun (a, b, c) =>
-    (snubNbs a).all fun d =>
-      !(snubAdj b d && snubAdj c d)
+    (zI a).all fun d =>
+      !(A b d && A c d)
 
 private theorem checkNoK4_eq_true : checkNoK4 = true := by decide
 
@@ -91,13 +91,13 @@ private lemma no_K4 {a b c d : Fin 8}
       snub.Adj p d → snub.Adj q d → snub.Adj r d → False := by
     intro p q r hpq hqr epq epr eqr epd eqd erd
     have htri := mem_snubTriangles hpq hqr epq epr eqr
-    have hd := mem_snubNbs epd
+    have hd := zH epd
     have h := checkNoK4_eq_true
     unfold checkNoK4 at h
     simp only [List.all_eq_true] at h
     have h1 := h (p, q, r) htri d hd
-    have hqd : snubAdj q d = true := eqd
-    have hrd : snubAdj r d = true := erd
+    have hqd : A q d = true := eqd
+    have hrd : A r d = true := erd
     simp [hqd, hrd] at h1
   rcases lt_or_gt_of_ne hne.1 with hab | hba
   · rcases lt_or_gt_of_ne hne.2.2 with hbc | hcb
@@ -113,118 +113,118 @@ private lemma no_K4 {a b c d : Fin 8}
 
 private def checkCaseA : Bool :=
   snubTriangles.all fun (a, b, c) =>
-    snubEdges.all fun (x, y) =>
+    zG.all fun (x, y) =>
       match x != a && x != b && x != c && y != a && y != b && y != c &&
-            (snubAdj x a || snubAdj y a) &&
-            (snubAdj x b || snubAdj y b) &&
-            (snubAdj x c || snubAdj y c) with
+            (A x a || A y a) &&
+            (A x b || A y b) &&
+            (A x c || A y c) with
       | false => true
       | true =>
         (List.finRange 8).all fun v =>
           match v != a && v != b && v != c && v != x && v != y with
           | false => true
           | true =>
-            (snubNbs v).all fun u =>
+            (zI v).all fun u =>
               match u != a && u != b && u != c && u != x && u != y with
               | false => true
               | true =>
-                (snubNbs v).all fun w =>
+                (zI v).all fun w =>
                   match w != a && w != b && w != c && w != x && w != y with
                   | false => true
                   | true =>
-                    !((snubAdj u a || snubAdj v a || snubAdj w a) &&
-                      (snubAdj u b || snubAdj v b || snubAdj w b) &&
-                      (snubAdj u c || snubAdj v c || snubAdj w c) &&
-                      (snubAdj u x || snubAdj v x || snubAdj w x ||
-                       snubAdj u y || snubAdj v y || snubAdj w y))
+                    !((A u a || A v a || A w a) &&
+                      (A u b || A v b || A w b) &&
+                      (A u c || A v c || A w c) &&
+                      (A u x || A v x || A w x ||
+                       A u y || A v y || A w y))
 
 private theorem checkCaseA_eq_true : checkCaseA = true := by decide
 
-private lemma bne_true {p q : Fin 8} (h : p ≠ q) : (p != q) = true :=
+private lemma Q {p q : Fin 8} (h : p ≠ q) : (p != q) = true :=
   bne_iff_ne.mpr h
 
 private lemma no_caseA_ordered {a b c x y u v w : Fin 8}
     (hab : a < b) (hbc : b < c) (hxy : x < y)
-    (e_ab : snubAdj a b = true) (e_ac : snubAdj a c = true) (e_bc : snubAdj b c = true)
-    (e_xy : snubAdj x y = true) (e_uv : snubAdj u v = true) (e_vw : snubAdj v w = true)
+    (e_ab : A a b = true) (e_ac : A a c = true) (e_bc : A b c = true)
+    (e_xy : A x y = true) (e_uv : A u v = true) (e_vw : A v w = true)
     (hx_a : x ≠ a) (hx_b : x ≠ b) (hx_c : x ≠ c)
     (hy_a : y ≠ a) (hy_b : y ≠ b) (hy_c : y ≠ c)
     (hv_a : v ≠ a) (hv_b : v ≠ b) (hv_c : v ≠ c) (hv_x : v ≠ x) (hv_y : v ≠ y)
     (hu_a : u ≠ a) (hu_b : u ≠ b) (hu_c : u ≠ c) (hu_x : u ≠ x) (hu_y : u ≠ y)
     (hw_a : w ≠ a) (hw_b : w ≠ b) (hw_c : w ≠ c) (hw_x : w ≠ x) (hw_y : w ≠ y)
-    (hxy_a : snubAdj x a = true ∨ snubAdj y a = true)
-    (hxy_b : snubAdj x b = true ∨ snubAdj y b = true)
-    (hxy_c : snubAdj x c = true ∨ snubAdj y c = true)
-    (hT_a : snubAdj u a = true ∨ snubAdj v a = true ∨ snubAdj w a = true)
-    (hT_b : snubAdj u b = true ∨ snubAdj v b = true ∨ snubAdj w b = true)
-    (hT_c : snubAdj u c = true ∨ snubAdj v c = true ∨ snubAdj w c = true)
-    (hT_xy : snubAdj u x = true ∨ snubAdj v x = true ∨ snubAdj w x = true ∨
-             snubAdj u y = true ∨ snubAdj v y = true ∨ snubAdj w y = true) : False := by
+    (hxy_a : A x a = true ∨ A y a = true)
+    (hxy_b : A x b = true ∨ A y b = true)
+    (hxy_c : A x c = true ∨ A y c = true)
+    (hT_a : A u a = true ∨ A v a = true ∨ A w a = true)
+    (hT_b : A u b = true ∨ A v b = true ∨ A w b = true)
+    (hT_c : A u c = true ∨ A v c = true ∨ A w c = true)
+    (hT_xy : A u x = true ∨ A v x = true ∨ A w x = true ∨
+             A u y = true ∨ A v y = true ∨ A w y = true) : False := by
   have h := checkCaseA_eq_true
   unfold checkCaseA at h
   simp only [List.all_eq_true] at h
   have htri := mem_snubTriangles hab hbc e_ab e_ac e_bc
-  have hedge := mem_snubEdges hxy e_xy
-  have hu_nb : u ∈ snubNbs v := mem_snubNbs (by rw [snubAdj_symm]; exact e_uv)
-  have hw_nb : w ∈ snubNbs v := mem_snubNbs e_vw
-  have hxy_a' : (snubAdj x a || snubAdj y a) = true := by rcases hxy_a with h' | h' <;> simp [h']
-  have hxy_b' : (snubAdj x b || snubAdj y b) = true := by rcases hxy_b with h' | h' <;> simp [h']
-  have hxy_c' : (snubAdj x c || snubAdj y c) = true := by rcases hxy_c with h' | h' <;> simp [h']
-  have hT_a' : (snubAdj u a || snubAdj v a || snubAdj w a) = true := by
+  have hedge := zC hxy e_xy
+  have hu_nb : u ∈ zI v := zH (by rw [snubAdj_symm]; exact e_uv)
+  have hw_nb : w ∈ zI v := zH e_vw
+  have hxy_a' : (A x a || A y a) = true := by rcases hxy_a with h' | h' <;> simp [h']
+  have hxy_b' : (A x b || A y b) = true := by rcases hxy_b with h' | h' <;> simp [h']
+  have hxy_c' : (A x c || A y c) = true := by rcases hxy_c with h' | h' <;> simp [h']
+  have hT_a' : (A u a || A v a || A w a) = true := by
     rcases hT_a with h' | h' | h' <;> simp [h']
-  have hT_b' : (snubAdj u b || snubAdj v b || snubAdj w b) = true := by
+  have hT_b' : (A u b || A v b || A w b) = true := by
     rcases hT_b with h' | h' | h' <;> simp [h']
-  have hT_c' : (snubAdj u c || snubAdj v c || snubAdj w c) = true := by
+  have hT_c' : (A u c || A v c || A w c) = true := by
     rcases hT_c with h' | h' | h' <;> simp [h']
-  have hT_xy' : (snubAdj u x || snubAdj v x || snubAdj w x ||
-                 snubAdj u y || snubAdj v y || snubAdj w y) = true := by
+  have hT_xy' : (A u x || A v x || A w x ||
+                 A u y || A v y || A w y) = true := by
     rcases hT_xy with h' | h' | h' | h' | h' | h' <;> simp [h']
   have h1 := h (a, b, c) htri (x, y) hedge
-  simp only [bne_true hx_a, bne_true hx_b, bne_true hx_c, bne_true hy_a, bne_true hy_b,
-    bne_true hy_c, hxy_a', hxy_b', hxy_c', Bool.and_self, List.all_eq_true] at h1
+  simp only [Q hx_a, Q hx_b, Q hx_c, Q hy_a, Q hy_b,
+    Q hy_c, hxy_a', hxy_b', hxy_c', Bool.and_self, List.all_eq_true] at h1
   have h2 := h1 v (List.mem_finRange v)
-  simp only [bne_true hv_a, bne_true hv_b, bne_true hv_c, bne_true hv_x, bne_true hv_y,
+  simp only [Q hv_a, Q hv_b, Q hv_c, Q hv_x, Q hv_y,
     Bool.and_self, List.all_eq_true] at h2
   have h3 := h2 u hu_nb
-  simp only [bne_true hu_a, bne_true hu_b, bne_true hu_c, bne_true hu_x, bne_true hu_y,
+  simp only [Q hu_a, Q hu_b, Q hu_c, Q hu_x, Q hu_y,
     Bool.and_self, List.all_eq_true] at h3
   have h4 := h3 w hw_nb
-  simp only [bne_true hw_a, bne_true hw_b, bne_true hw_c, bne_true hw_x, bne_true hw_y,
+  simp only [Q hw_a, Q hw_b, Q hw_c, Q hw_x, Q hw_y,
     Bool.and_self, hT_a', hT_b', hT_c', hT_xy'] at h4
   exact Bool.noConfusion h4
 
-private def pairAdj (x1 y1 x2 y2 : Fin 8) : Bool :=
-  snubAdj x1 x2 || snubAdj x1 y2 || snubAdj y1 x2 || snubAdj y1 y2
+private def zE (x1 y1 x2 y2 : Fin 8) : Bool :=
+  A x1 x2 || A x1 y2 || A y1 x2 || A y1 y2
 
 private def checkCaseB : Bool :=
-  snubEdges.all fun (a, b) =>
-    snubEdges.all fun (x1, y1) =>
+  zG.all fun (a, b) =>
+    zG.all fun (x1, y1) =>
       match x1 != a && x1 != b && y1 != a && y1 != b &&
-            (snubAdj x1 a || snubAdj y1 a) && (snubAdj x1 b || snubAdj y1 b) with
+            (A x1 a || A y1 a) && (A x1 b || A y1 b) with
       | false => true
       | true =>
-        snubEdges.all fun (x2, y2) =>
+        zG.all fun (x2, y2) =>
           match x1.val.blt x2.val && x2 != a && x2 != b && x2 != y1 &&
                 y2 != a && y2 != b && y2 != x1 && y2 != y1 &&
-                (snubAdj x2 a || snubAdj y2 a) && (snubAdj x2 b || snubAdj y2 b) &&
-                pairAdj x1 y1 x2 y2 with
+                (A x2 a || A y2 a) && (A x2 b || A y2 b) &&
+                zE x1 y1 x2 y2 with
           | false => true
           | true =>
-            snubEdges.all fun (x3, y3) =>
+            zG.all fun (x3, y3) =>
               match x2.val.blt x3.val && x3 != a && x3 != b && x3 != y1 && x3 != y2 &&
                     y3 != a && y3 != b && y3 != x1 && y3 != y1 && y3 != x2 && y3 != y2 with
               | false => true
               | true =>
-                !((snubAdj x3 a || snubAdj y3 a) && (snubAdj x3 b || snubAdj y3 b) &&
-                  pairAdj x1 y1 x3 y3 && pairAdj x2 y2 x3 y3)
+                !((A x3 a || A y3 a) && (A x3 b || A y3 b) &&
+                  zE x1 y1 x3 y3 && zE x2 y2 x3 y3)
 
 private theorem checkCaseB_eq_true : checkCaseB = true := by decide
 
 private lemma no_caseB_ordered {a b x1 y1 x2 y2 x3 y3 : Fin 8}
     (hab : a < b) (h1 : x1 < y1) (h2 : x2 < y2) (h3 : x3 < y3)
     (hx12 : x1 < x2) (hx23 : x2 < x3)
-    (e_ab : snubAdj a b = true) (e1 : snubAdj x1 y1 = true)
-    (e2 : snubAdj x2 y2 = true) (e3 : snubAdj x3 y3 = true)
+    (e_ab : A a b = true) (e1 : A x1 y1 = true)
+    (e2 : A x2 y2 = true) (e3 : A x3 y3 = true)
     (hx1_a : x1 ≠ a) (hx1_b : x1 ≠ b)
     (hy1_a : y1 ≠ a) (hy1_b : y1 ≠ b)
     (hx2_a : x2 ≠ a) (hx2_b : x2 ≠ b) (hx2_y1 : x2 ≠ y1)
@@ -232,37 +232,37 @@ private lemma no_caseB_ordered {a b x1 y1 x2 y2 x3 y3 : Fin 8}
     (hx3_a : x3 ≠ a) (hx3_b : x3 ≠ b) (hx3_y1 : x3 ≠ y1) (hx3_y2 : x3 ≠ y2)
     (hy3_a : y3 ≠ a) (hy3_b : y3 ≠ b) (hy3_x1 : y3 ≠ x1) (hy3_y1 : y3 ≠ y1)
     (hy3_x2 : y3 ≠ x2) (hy3_y2 : y3 ≠ y2)
-    (h1a : snubAdj x1 a = true ∨ snubAdj y1 a = true)
-    (h1b : snubAdj x1 b = true ∨ snubAdj y1 b = true)
-    (h2a : snubAdj x2 a = true ∨ snubAdj y2 a = true)
-    (h2b : snubAdj x2 b = true ∨ snubAdj y2 b = true)
-    (h3a : snubAdj x3 a = true ∨ snubAdj y3 a = true)
-    (h3b : snubAdj x3 b = true ∨ snubAdj y3 b = true)
-    (h12 : pairAdj x1 y1 x2 y2 = true)
-    (h13 : pairAdj x1 y1 x3 y3 = true)
-    (h23 : pairAdj x2 y2 x3 y3 = true) : False := by
+    (h1a : A x1 a = true ∨ A y1 a = true)
+    (h1b : A x1 b = true ∨ A y1 b = true)
+    (h2a : A x2 a = true ∨ A y2 a = true)
+    (h2b : A x2 b = true ∨ A y2 b = true)
+    (h3a : A x3 a = true ∨ A y3 a = true)
+    (h3b : A x3 b = true ∨ A y3 b = true)
+    (h12 : zE x1 y1 x2 y2 = true)
+    (h13 : zE x1 y1 x3 y3 = true)
+    (h23 : zE x2 y2 x3 y3 = true) : False := by
   have h := checkCaseB_eq_true
   unfold checkCaseB at h
   simp only [List.all_eq_true] at h
-  have h1a' : (snubAdj x1 a || snubAdj y1 a) = true := by rcases h1a with h' | h' <;> simp [h']
-  have h1b' : (snubAdj x1 b || snubAdj y1 b) = true := by rcases h1b with h' | h' <;> simp [h']
-  have h2a' : (snubAdj x2 a || snubAdj y2 a) = true := by rcases h2a with h' | h' <;> simp [h']
-  have h2b' : (snubAdj x2 b || snubAdj y2 b) = true := by rcases h2b with h' | h' <;> simp [h']
-  have h3a' : (snubAdj x3 a || snubAdj y3 a) = true := by rcases h3a with h' | h' <;> simp [h']
-  have h3b' : (snubAdj x3 b || snubAdj y3 b) = true := by rcases h3b with h' | h' <;> simp [h']
+  have h1a' : (A x1 a || A y1 a) = true := by rcases h1a with h' | h' <;> simp [h']
+  have h1b' : (A x1 b || A y1 b) = true := by rcases h1b with h' | h' <;> simp [h']
+  have h2a' : (A x2 a || A y2 a) = true := by rcases h2a with h' | h' <;> simp [h']
+  have h2b' : (A x2 b || A y2 b) = true := by rcases h2b with h' | h' <;> simp [h']
+  have h3a' : (A x3 a || A y3 a) = true := by rcases h3a with h' | h' <;> simp [h']
+  have h3b' : (A x3 b || A y3 b) = true := by rcases h3b with h' | h' <;> simp [h']
   have hx12' : x1.val.blt x2.val = true := Nat.blt_eq.mpr hx12
   have hx23' : x2.val.blt x3.val = true := Nat.blt_eq.mpr hx23
-  have s1 := h (a, b) (mem_snubEdges hab e_ab) (x1, y1) (mem_snubEdges h1 e1)
-  simp only [bne_true hx1_a, bne_true hx1_b, bne_true hy1_a, bne_true hy1_b, h1a', h1b',
+  have s1 := h (a, b) (zC hab e_ab) (x1, y1) (zC h1 e1)
+  simp only [Q hx1_a, Q hx1_b, Q hy1_a, Q hy1_b, h1a', h1b',
     Bool.and_self, List.all_eq_true] at s1
-  have s2 := s1 (x2, y2) (mem_snubEdges h2 e2)
-  simp only [hx12', bne_true hx2_a, bne_true hx2_b, bne_true hx2_y1, bne_true hy2_a,
-    bne_true hy2_b, bne_true hy2_x1, bne_true hy2_y1, h2a', h2b', h12,
+  have s2 := s1 (x2, y2) (zC h2 e2)
+  simp only [hx12', Q hx2_a, Q hx2_b, Q hx2_y1, Q hy2_a,
+    Q hy2_b, Q hy2_x1, Q hy2_y1, h2a', h2b', h12,
     Bool.and_self, List.all_eq_true] at s2
-  have s3 := s2 (x3, y3) (mem_snubEdges h3 e3)
-  simp only [hx23', bne_true hx3_a, bne_true hx3_b, bne_true hx3_y1, bne_true hx3_y2,
-    bne_true hy3_a, bne_true hy3_b, bne_true hy3_x1, bne_true hy3_y1, bne_true hy3_x2,
-    bne_true hy3_y2, Bool.and_self, h3a', h3b', h13, h23] at s3
+  have s3 := s2 (x3, y3) (zC h3 e3)
+  simp only [hx23', Q hx3_a, Q hx3_b, Q hx3_y1, Q hx3_y2,
+    Q hy3_a, Q hy3_b, Q hy3_x1, Q hy3_y1, Q hy3_x2,
+    Q hy3_y2, Bool.and_self, h3a', h3b', h13, h23] at s3
   exact Bool.noConfusion s3
 
 private lemma exists_adj_in_set {S : Set (Fin 8)} (hc : (snub.induce S).Preconnected)
@@ -273,7 +273,7 @@ private lemma exists_adj_in_set {S : Set (Fin 8)} (hc : (snub.induce S).Preconne
   | nil => exact absurd rfl hxy
   | @cons _ v _ hadj _ => exact ⟨v.1, v.2, hadj⟩
 
-private lemma card_two_connected {S : Finset (Fin 8)}
+private lemma zB {S : Finset (Fin 8)}
     (hcard : S.card = 2) (hc : (snub.induce (S : Set (Fin 8))).Preconnected) :
     ∃ x y, x < y ∧ snub.Adj x y ∧ S = {x, y} := by
   obtain ⟨p, q, hpq, rfl⟩ := Finset.card_eq_two.mp hcard
@@ -288,11 +288,11 @@ private lemma card_two_connected {S : Finset (Fin 8)}
   · exact ⟨p, z, hlt, hadj, rfl⟩
   · exact ⟨z, p, hgt, hadj.symm, Finset.pair_comm p z⟩
 
-private lemma card_two_or_three_connected {S : Finset (Fin 8)}
+private lemma zD {S : Finset (Fin 8)}
     (hcard : S.card = 2 ∨ S.card = 3) (hc : (snub.induce (S : Set (Fin 8))).Preconnected) :
     ∃ u v w, snub.Adj u v ∧ snub.Adj v w ∧ S = {u, v, w} := by
   rcases hcard with h2 | h3
-  · obtain ⟨x, y, _, hadj, rfl⟩ := card_two_connected h2 hc
+  · obtain ⟨x, y, _, hadj, rfl⟩ := zB h2 hc
     refine ⟨x, y, x, hadj, hadj.symm, ?_⟩
     ext t; simp [or_comm]
   · obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp h3
@@ -429,9 +429,9 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
   · obtain ⟨i0, i1, i2, h01, h02, h12, hS1eq⟩ := Finset.card_eq_three.mp heq3
     have hcompl_card : S1ᶜ.card = 2 := by
       rw [Finset.card_compl, Fintype.card_fin, heq3]
-    obtain ⟨j1, j2, hj12, hS1c_eq⟩ := Finset.card_eq_two.mp hcompl_card
+    obtain ⟨j1, j2, hj12, zA⟩ := Finset.card_eq_two.mp hcompl_card
     have h_sum_split : (B i0).card + (B i1).card + (B i2).card + (B j1).card + (B j2).card ≤ 8 := by
-      rw [hsplit_S1, hS1c_eq, hS1eq] at h_sum
+      rw [hsplit_S1, zA, hS1eq] at h_sum
       simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_insert, Finset.mem_singleton,
         h01, h02, h12, hj12, or_self, not_false_eq_true] at h_sum
       omega
@@ -440,12 +440,12 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
     have hci2 : (B i2).card = 1 := hS1_mem_card i2 (by rw [hS1eq]; simp)
     have hcj1_ge2 : 2 ≤ (B j1).card := by
       have hne1 : (B j1).card ≠ 1 := by
-        have : j1 ∈ S1ᶜ := by rw [hS1c_eq]; simp
+        have : j1 ∈ S1ᶜ := by rw [zA]; simp
         simpa [S1] using this
       have := h_ne j1; omega
     have hcj2_ge2 : 2 ≤ (B j2).card := by
       have hne1 : (B j2).card ≠ 1 := by
-        have : j2 ∈ S1ᶜ := by rw [hS1c_eq]; simp
+        have : j2 ∈ S1ᶜ := by rw [zA]; simp
         simpa [S1] using this
       have := h_ne j2; omega
     have hj_sizes : ((B j1).card = 2 ∧ ((B j2).card = 2 ∨ (B j2).card = 3)) ∨
@@ -481,8 +481,8 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
         · exact ⟨i0, by rw [hS1eq]; simp, ha0⟩
         · exact ⟨i1, by rw [hS1eq]; simp, ha1⟩
         · exact ⟨i2, by rw [hS1eq]; simp, ha2⟩
-      obtain ⟨x, y, hxy, exy, hBE⟩ := card_two_connected hcE (by rw [hcoe]; exact (h_conn kE).2)
-      obtain ⟨u, v, w, euv, evw, hBP⟩ := card_two_or_three_connected hcP (by rw [hcoe]; exact (h_conn kP).2)
+      obtain ⟨x, y, hxy, exy, hBE⟩ := zB hcE (by rw [hcoe]; exact (h_conn kE).2)
+      obtain ⟨u, v, w, euv, evw, hBP⟩ := zD hcP (by rw [hcoe]; exact (h_conn kP).2)
       have disj_tri_E : ∀ p ∈ ({a, b, c} : Finset (Fin 8)), ∀ q ∈ B kE, q ≠ p := by
         intro p hp q hq heq
         obtain ⟨i, hi, hBi⟩ := tri_idx p hp
@@ -498,7 +498,7 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
       have disj_E_P : ∀ q ∈ B kP, ∀ r ∈ B kE, q ≠ r := by
         intro q hq r hr heq; subst heq
         exact Finset.disjoint_left.mp (h_disjB hkEP) hr hq
-      have adj_E_tri : ∀ p ∈ ({a, b, c} : Finset (Fin 8)), snubAdj x p = true ∨ snubAdj y p = true := by
+      have adj_E_tri : ∀ p ∈ ({a, b, c} : Finset (Fin 8)), A x p = true ∨ A y p = true := by
         intro p hp
         obtain ⟨i, hi, hBi⟩ := tri_idx p hp
         have hik : kE ≠ i := fun h => (Finset.mem_compl.mp hkE) (h ▸ hi)
@@ -509,7 +509,7 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
         · exact Or.inl e
         · exact Or.inr e
       have adj_P_tri : ∀ p ∈ ({a, b, c} : Finset (Fin 8)),
-          snubAdj u p = true ∨ snubAdj v p = true ∨ snubAdj w p = true := by
+          A u p = true ∨ A v p = true ∨ A w p = true := by
         intro p hp
         obtain ⟨i, hi, hBi⟩ := tri_idx p hp
         have hik : kP ≠ i := fun h => (Finset.mem_compl.mp hkP) (h ▸ hi)
@@ -520,8 +520,8 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
         · exact Or.inl e
         · exact Or.inr (Or.inl e)
         · exact Or.inr (Or.inr e)
-      have adj_P_E : snubAdj u x = true ∨ snubAdj v x = true ∨ snubAdj w x = true ∨
-          snubAdj u y = true ∨ snubAdj v y = true ∨ snubAdj w y = true := by
+      have adj_P_E : A u x = true ∨ A v x = true ∨ A w x = true ∨
+          A u y = true ∨ A v y = true ∨ A w y = true := by
         obtain ⟨r, hr, s, hs, e⟩ := h_adjB kP kE hkEP.symm
         rw [hBP, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hr
         rw [hBE, Finset.mem_insert, Finset.mem_singleton] at hs
@@ -554,34 +554,34 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
         (adj_P_tri a (by simp)) (adj_P_tri b (by simp)) (adj_P_tri c (by simp))
         adj_P_E
     rcases hj_sizes with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact run_caseA j1 j2 hj12 (by rw [hS1c_eq]; simp) (by rw [hS1c_eq]; simp) h1 h2
-    · exact run_caseA j2 j1 hj12.symm (by rw [hS1c_eq]; simp) (by rw [hS1c_eq]; simp) h1 h2
+    · exact run_caseA j1 j2 hj12 (by rw [zA]; simp) (by rw [zA]; simp) h1 h2
+    · exact run_caseA j2 j1 hj12.symm (by rw [zA]; simp) (by rw [zA]; simp) h1 h2
   · obtain ⟨i0, i1, h01, hS1eq⟩ := Finset.card_eq_two.mp heq2
     have hcompl_card : S1ᶜ.card = 3 := by
       rw [Finset.card_compl, Fintype.card_fin, heq2]
-    obtain ⟨j1, j2, j3, hj12, hj13, hj23, hS1c_eq⟩ := Finset.card_eq_three.mp hcompl_card
+    obtain ⟨j1, j2, j3, hj12, hj13, hj23, zA⟩ := Finset.card_eq_three.mp hcompl_card
     have hci0 : (B i0).card = 1 := hS1_mem_card i0 (by rw [hS1eq]; simp)
     have hci1 : (B i1).card = 1 := hS1_mem_card i1 (by rw [hS1eq]; simp)
     have hcj_ge2 : ∀ j ∈ S1ᶜ, 2 ≤ (B j).card := fun j hj => by
       have hne1 : (B j).card ≠ 1 := by simpa [S1] using hj
       have := h_ne j; omega
     have h_sum_split : (B i0).card + (B i1).card + (B j1).card + (B j2).card + (B j3).card ≤ 8 := by
-      rw [hsplit_S1, hS1c_eq, hS1eq] at h_sum
+      rw [hsplit_S1, zA, hS1eq] at h_sum
       simp only [Finset.sum_insert, Finset.sum_singleton, Finset.mem_insert, Finset.mem_singleton,
         h01, hj12, hj13, hj23, or_self, not_false_eq_true] at h_sum
       omega
     have hcj1 : (B j1).card = 2 := by
-      have := hcj_ge2 j1 (by rw [hS1c_eq]; simp)
-      have := hcj_ge2 j2 (by rw [hS1c_eq]; simp)
-      have := hcj_ge2 j3 (by rw [hS1c_eq]; simp); omega
+      have := hcj_ge2 j1 (by rw [zA]; simp)
+      have := hcj_ge2 j2 (by rw [zA]; simp)
+      have := hcj_ge2 j3 (by rw [zA]; simp); omega
     have hcj2 : (B j2).card = 2 := by
-      have := hcj_ge2 j1 (by rw [hS1c_eq]; simp)
-      have := hcj_ge2 j2 (by rw [hS1c_eq]; simp)
-      have := hcj_ge2 j3 (by rw [hS1c_eq]; simp); omega
+      have := hcj_ge2 j1 (by rw [zA]; simp)
+      have := hcj_ge2 j2 (by rw [zA]; simp)
+      have := hcj_ge2 j3 (by rw [zA]; simp); omega
     have hcj3 : (B j3).card = 2 := by
-      have := hcj_ge2 j1 (by rw [hS1c_eq]; simp)
-      have := hcj_ge2 j2 (by rw [hS1c_eq]; simp)
-      have := hcj_ge2 j3 (by rw [hS1c_eq]; simp); omega
+      have := hcj_ge2 j1 (by rw [zA]; simp)
+      have := hcj_ge2 j2 (by rw [zA]; simp)
+      have := hcj_ge2 j3 (by rw [zA]; simp); omega
     obtain ⟨a0, ha0⟩ := Finset.card_eq_one.mp hci0
     obtain ⟨a1, ha1⟩ := Finset.card_eq_one.mp hci1
     have ea01 : snub.Adj a0 a1 := by
@@ -594,9 +594,9 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
       · exact ⟨i0, i1, a0, a1, by rw [hS1eq]; simp, by rw [hS1eq]; simp, h01, hlt, ha0, ha1, ea01⟩
       · exact ⟨i1, i0, a1, a0, by rw [hS1eq]; simp, by rw [hS1eq]; simp, h01.symm, hgt, ha1, ha0, ea01.symm⟩
     obtain ⟨ia, ib, a, b, hia, hib, hiab, hab, hBa, hBb, eab⟩ := hab_exists
-    obtain ⟨p1, q1, hpq1, ep1, hBj1⟩ := card_two_connected hcj1 (by rw [hcoe]; exact (h_conn j1).2)
-    obtain ⟨p2, q2, hpq2, ep2, hBj2⟩ := card_two_connected hcj2 (by rw [hcoe]; exact (h_conn j2).2)
-    obtain ⟨p3, q3, hpq3, ep3, hBj3⟩ := card_two_connected hcj3 (by rw [hcoe]; exact (h_conn j3).2)
+    obtain ⟨p1, q1, hpq1, ep1, hBj1⟩ := zB hcj1 (by rw [hcoe]; exact (h_conn j1).2)
+    obtain ⟨p2, q2, hpq2, ep2, hBj2⟩ := zB hcj2 (by rw [hcoe]; exact (h_conn j2).2)
+    obtain ⟨p3, q3, hpq3, ep3, hBj3⟩ := zB hcj3 (by rw [hcoe]; exact (h_conn j3).2)
     have hp12 : p1 ≠ p2 := fun h => by
       subst h
       have h1 : p1 ∈ B j1 := by rw [hBj1]; simp
@@ -625,7 +625,7 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
       have hk_ne_ia : ∀ k ∈ S1ᶜ, k ≠ ia := fun k hk h => (Finset.mem_compl.mp hk) (h ▸ hia)
       have hk_ne_ib : ∀ k ∈ S1ᶜ, k ≠ ib := fun k hk h => (Finset.mem_compl.mp hk) (h ▸ hib)
       have adj_k_sing : ∀ {k i : Fin 5} {x y p : Fin 8}, k ≠ i → B k = {x, y} → B i = {p} →
-          snubAdj x p = true ∨ snubAdj y p = true := by
+          A x p = true ∨ A y p = true := by
         intro k i x y p hki hBk hBi
         obtain ⟨r, hr, s, hs, e⟩ := h_adjB k i hki
         rw [hBk, Finset.mem_insert, Finset.mem_singleton] at hr
@@ -634,13 +634,13 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
         · exact Or.inl e
         · exact Or.inr e
       have adj_kk : ∀ {k l : Fin 5} {x y u v : Fin 8}, k ≠ l → B k = {x, y} → B l = {u, v} →
-          pairAdj x y u v = true := by
+          zE x y u v = true := by
         intro k l x y u v hkl hBk hBl
         obtain ⟨r, hr, s, hs, e⟩ := h_adjB k l hkl
-        have e' : snubAdj r s = true := e
+        have e' : A r s = true := e
         rw [hBk, Finset.mem_insert, Finset.mem_singleton] at hr
         rw [hBl, Finset.mem_insert, Finset.mem_singleton] at hs
-        unfold pairAdj
+        unfold zE
         rcases hr with rfl | rfl <;> rcases hs with rfl | rfl <;> simp [e']
       have ha_m : a ∈ B ia := by rw [hBa]; simp
       have hb_m : b ∈ B ib := by rw [hBb]; simp
@@ -666,9 +666,9 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
         (adj_k_sing (hk_ne_ia k2 hk2) hBk2 hBa) (adj_k_sing (hk_ne_ib k2 hk2) hBk2 hBb)
         (adj_k_sing (hk_ne_ia k3 hk3) hBk3 hBa) (adj_k_sing (hk_ne_ib k3 hk3) hBk3 hBb)
         (adj_kk hk12 hBk1 hBk2) (adj_kk hk13 hBk1 hBk3) (adj_kk hk23 hBk2 hBk3)
-    have hj1m : j1 ∈ S1ᶜ := by rw [hS1c_eq]; simp
-    have hj2m : j2 ∈ S1ᶜ := by rw [hS1c_eq]; simp
-    have hj3m : j3 ∈ S1ᶜ := by rw [hS1c_eq]; simp
+    have hj1m : j1 ∈ S1ᶜ := by rw [zA]; simp
+    have hj2m : j2 ∈ S1ᶜ := by rw [zA]; simp
+    have hj3m : j3 ∈ S1ᶜ := by rw [zA]; simp
     rcases lt_or_gt_of_ne hp12 with h12 | h21
     · rcases lt_or_gt_of_ne hp23 with h23 | h32
       · exact run_caseB j1 j2 j3 p1 q1 p2 q2 p3 q3 hj1m hj2m hj3m hj12 hj13 hj23 hpq1 hpq2 hpq3 h12 h23 ep1 ep2 ep3 hBj1 hBj2 hBj3
@@ -683,44 +683,44 @@ private lemma not_hasCliqueMinor_snub_five : ¬ HasCliqueMinor snub 5 := by
 
 /-! ### Part 2: `HasCliqueMinor (identify snub u v) 5` for every non-edge `(u, v)` -/
 
-private def collapse (u v w : Fin 8) : Fin 8 :=
+private def zF (u v w : Fin 8) : Fin 8 :=
   if w = v then u else w
 
 private def proj (u v : Fin 8) : Fin 8 → Identified u v :=
   Quot.mk _
 
-private lemma proj_collapse (u v w : Fin 8) : proj u v (collapse u v w) = proj u v w := by
-  unfold collapse
+private lemma proj_collapse (u v w : Fin 8) : proj u v (zF u v w) = proj u v w := by
+  unfold zF
   split_ifs with h
   · subst h
     exact Quot.sound ⟨rfl, rfl⟩
   · rfl
 
-private lemma proj_eq_iff (u v r s : Fin 8) :
-    proj u v r = proj u v s ↔ collapse u v r = collapse u v s := by
+private lemma zJ (u v r s : Fin 8) :
+    proj u v r = proj u v s ↔ zF u v r = zF u v s := by
   constructor
   · intro h
-    let f : Identified u v → Fin 8 := Quot.lift (collapse u v) (by
+    let f : Identified u v → Fin 8 := Quot.lift (zF u v) (by
       intro x y ⟨hx, hy⟩
       subst hx; subst hy
-      simp [collapse])
+      simp [zF])
     exact congrArg f h
   · intro h
     rw [← proj_collapse u v r, ← proj_collapse u v s, h]
 
-private def idAdjFast (u v r s : Fin 8) : Bool :=
+private def C (u v r s : Fin 8) : Bool :=
   (r != v) && (s != v) && (r != s) &&
-  (snubAdj r s || (r == u && snubAdj v s) || (s == u && snubAdj r v))
+  (A r s || (r == u && A v s) || (s == u && A r v))
 
-private lemma identify_adj_of_idAdjFast {u v r s : Fin 8} (h : idAdjFast u v r s = true) :
+private lemma D {u v r s : Fin 8} (h : C u v r s = true) :
     (identify snub u v).Adj (proj u v r) (proj u v s) := by
-  unfold idAdjFast at h
+  unfold C at h
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, Bool.or_eq_true, beq_iff_eq] at h
   rcases h with ⟨⟨⟨hrv, hsv⟩, hrs⟩, hcase⟩
   refine ⟨?_, Or.inl ?_⟩
   · intro heq
-    have hc := (proj_eq_iff u v r s).mp heq
-    simp [collapse, hrv, hsv] at hc
+    have hc := (zJ u v r s).mp heq
+    simp [zF, hrv, hsv] at hc
     exact hrs hc
   · rcases hcase with (hadj | ⟨rfl, hadj⟩) | ⟨rfl, hadj⟩
     · exact ⟨r, s, hadj, rfl, rfl⟩
@@ -757,13 +757,13 @@ private def witnessCheck (u v a b c d x y z : Fin 8) : Bool :=
    ((b != x) && (b != y) && (b != z)) &&
    ((c != x) && (c != y) && (c != z)) &&
    ((d != x) && (d != y) && (d != z))) &&
-  ((idAdjFast u v x y) && (z == x || idAdjFast u v y z)) &&
-  ((idAdjFast u v a b) && (idAdjFast u v a c) && (idAdjFast u v a d) &&
-   (idAdjFast u v b c) && (idAdjFast u v b d) && (idAdjFast u v c d)) &&
-  ((idAdjFast u v a x || idAdjFast u v a y || idAdjFast u v a z) &&
-   (idAdjFast u v b x || idAdjFast u v b y || idAdjFast u v b z) &&
-   (idAdjFast u v c x || idAdjFast u v c y || idAdjFast u v c z) &&
-   (idAdjFast u v d x || idAdjFast u v d y || idAdjFast u v d z))
+  ((C u v x y) && (z == x || C u v y z)) &&
+  ((C u v a b) && (C u v a c) && (C u v a d) &&
+   (C u v b c) && (C u v b d) && (C u v c d)) &&
+  ((C u v a x || C u v a y || C u v a z) &&
+   (C u v b x || C u v b y || C u v b z) &&
+   (C u v c x || C u v c y || C u v c z) &&
+   (C u v d x || C u v d y || C u v d z))
 
 private lemma hasCliqueMinor_of_witness (u v a b c d x y z : Fin 8)
     (hw : witnessCheck u v a b c d x y z = true) :
@@ -787,8 +787,8 @@ private lemma hasCliqueMinor_of_witness (u v a b c d x y z : Fin 8)
     | ⟨4, _⟩ => {p x, p y, p z}
   have pne : ∀ {r s : Fin 8}, r ≠ v → s ≠ v → r ≠ s → p r ≠ p s := by
     intro r s hrv hsv hrs heq
-    have hc := (proj_eq_iff u v r s).mp heq
-    simp [collapse, hrv, hsv] at hc
+    have hc := (zJ u v r s).mp heq
+    simp [zF, hrv, hsv] at hc
     exact hrs hc
   refine ⟨branch, ?_, ?_, ?_⟩
   · intro ⟨i, hi⟩
@@ -798,10 +798,10 @@ private lemma hasCliqueMinor_of_witness (u v a b c d x y z : Fin 8)
     | 2, _ => exact ⟨⟨p c, rfl⟩, preconnected_singleton _ _⟩
     | 3, _ => exact ⟨⟨p d, rfl⟩, preconnected_singleton _ _⟩
     | 4, _ =>
-      refine ⟨⟨p x, by simp [branch]⟩, preconnected_triple _ (identify_adj_of_idAdjFast exy) ?_⟩
+      refine ⟨⟨p x, by simp [branch]⟩, preconnected_triple _ (D exy) ?_⟩
       rcases eyz with rfl | h
       · exact Or.inl rfl
-      · exact Or.inr (identify_adj_of_idAdjFast h)
+      · exact Or.inr (D h)
   · intro ⟨i, hi⟩ ⟨j, hj⟩ hij
     have disj_ss : ∀ {r s : Fin 8}, p r ≠ p s → Disjoint ({p r} : Set (Identified u v)) {p s} := by
       intro r s h; rw [Set.disjoint_singleton]; exact h
@@ -839,27 +839,27 @@ private lemma hasCliqueMinor_of_witness (u v a b c d x y z : Fin 8)
     | 3, _, 4, _ => exact disj_sT (pne hdv hxv hdx) (pne hdv hyv hdy) (pne hdv hzv hdz)
     | 4, _, 3, _ => exact (disj_sT (pne hdv hxv hdx) (pne hdv hyv hdy) (pne hdv hzv hdz)).symm
   · intro ⟨i, hi⟩ ⟨j, hj⟩ hij
-    have adj_ss : ∀ {r s : Fin 8}, idAdjFast u v r s = true →
+    have adj_ss : ∀ {r s : Fin 8}, C u v r s = true →
         ∃ q1 ∈ ({p r} : Set (Identified u v)), ∃ q2 ∈ ({p s} : Set (Identified u v)),
           (identify snub u v).Adj q1 q2 := by
       intro r s h
-      exact ⟨p r, rfl, p s, rfl, identify_adj_of_idAdjFast h⟩
-    have adj_ss' : ∀ {r s : Fin 8}, idAdjFast u v r s = true →
+      exact ⟨p r, rfl, p s, rfl, D h⟩
+    have adj_ss' : ∀ {r s : Fin 8}, C u v r s = true →
         ∃ q1 ∈ ({p s} : Set (Identified u v)), ∃ q2 ∈ ({p r} : Set (Identified u v)),
           (identify snub u v).Adj q1 q2 := by
       intro r s h
-      exact ⟨p s, rfl, p r, rfl, (identify_adj_of_idAdjFast h).symm⟩
+      exact ⟨p s, rfl, p r, rfl, (D h).symm⟩
     have adj_sT : ∀ {r : Fin 8},
-        (idAdjFast u v r x = true ∨ idAdjFast u v r y = true) ∨ idAdjFast u v r z = true →
+        (C u v r x = true ∨ C u v r y = true) ∨ C u v r z = true →
         ∃ q1 ∈ ({p r} : Set (Identified u v)), ∃ q2 ∈ ({p x, p y, p z} : Set (Identified u v)),
           (identify snub u v).Adj q1 q2 := by
       intro r h
       rcases h with (h | h) | h
-      · exact ⟨p r, rfl, p x, by simp, identify_adj_of_idAdjFast h⟩
-      · exact ⟨p r, rfl, p y, by simp, identify_adj_of_idAdjFast h⟩
-      · exact ⟨p r, rfl, p z, by simp, identify_adj_of_idAdjFast h⟩
+      · exact ⟨p r, rfl, p x, by simp, D h⟩
+      · exact ⟨p r, rfl, p y, by simp, D h⟩
+      · exact ⟨p r, rfl, p z, by simp, D h⟩
     have adj_Ts : ∀ {r : Fin 8},
-        (idAdjFast u v r x = true ∨ idAdjFast u v r y = true) ∨ idAdjFast u v r z = true →
+        (C u v r x = true ∨ C u v r y = true) ∨ C u v r z = true →
         ∃ q1 ∈ ({p x, p y, p z} : Set (Identified u v)), ∃ q2 ∈ ({p r} : Set (Identified u v)),
           (identify snub u v).Adj q1 q2 := by
       intro r h
@@ -933,15 +933,15 @@ private def findWitness : Fin 8 → Fin 8 → Fin 8 × Fin 8 × Fin 8 × Fin 8 �
   | ⟨5, _⟩, ⟨7, _⟩ => (0, 1, 4, 5, 3, 2, 6)
   | _, _ => (0, 0, 0, 0, 0, 0, 0)
 
-private lemma findWitness_ok : ∀ u v : Fin 8, u < v → snubAdj u v = false →
+private lemma findWitness_ok : ∀ u v : Fin 8, u < v → A u v = false →
     let w := findWitness u v
     witnessCheck u v w.1 w.2.1 w.2.2.1 w.2.2.2.1 w.2.2.2.2.1 w.2.2.2.2.2.1 w.2.2.2.2.2.2 = true := by
   decide
 
 private lemma hasCliqueMinor_identify_lt {u v : Fin 8} (hlt : u < v) (hnadj : ¬ snub.Adj u v) :
     HasCliqueMinor (identify snub u v) 5 := by
-  have hf : snubAdj u v = false := by
-    cases h : snubAdj u v
+  have hf : A u v = false := by
+    cases h : A u v
     · rfl
     · exact absurd h hnadj
   exact hasCliqueMinor_of_witness u v _ _ _ _ _ _ _ (findWitness_ok u v hlt hf)

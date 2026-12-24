@@ -1,0 +1,21 @@
+{
+  "id": "cubic-lattice-dimer-constant",
+  "title": "Dimer constant of the simple cubic lattice",
+  "statement": "Let $\\Lambda_n=(\\mathbb Z/n\\mathbb Z)^3$ with $n$ even and let $M(\\Lambda_n)$ be the number of perfect matchings (dimer coverings) of its nearest-neighbour graph. The dimer constant is\n$$\\ell_3=\\lim_{n\\to\\infty}\\frac{\\log M(\\Lambda_n)}{n^3},$$\nthe entropy per site of close-packed dimers on $\\mathbb Z^3$ (the limit exists and agrees with free boundary conditions). In two dimensions the analogous constant is $G/\\pi$ (Kasteleyn, Temperley and Fisher), but the Pfaffian method fails in three dimensions, and the cubic dimer problem has been called one of the classical unsolved problems of solid-state chemistry (diatomic molecules adsorbed on a crystal).\n\n**Question.** Determine $\\ell_3$. The checkable form is a rigorous enclosure with rational endpoints; progress means a lower end above $0.441075$ or an upper end below $0.452010$.",
+  "why_open": "He (A new upper bound on the dimer constant of $\\mathbb Z^3$, arXiv 2607.28810, v2 August 2026, preprint) states the best rigorous bounds before his work as $\\tfrac12\\log(5^5/6^4)+0.001=0.441075\\ldots\\le\\ell_3\\le0.457547$: the lower bound is Csikvári's (Israel J. Math. 2016), the first improvement on the Minc-Schrijver bound $\\tfrac12\\log(5^5/6^4)\\approx0.440076$; the upper bound is Lundow's (Discrete Math. 2001) from Ciucu's transfer-matrix method. He proves $\\ell_3\\le0.452130$ with diagonal transfer layers and Csikvári's 2-lift inequality; a footnote reports Csikvári's remark that the $0.001$ could plausibly be raised to $0.002775$ (a computation not human-verified, so not used here). The autonomous-research system Épi (Huang et al., arXiv 2610.24944, October 2026, Appendix A.4; preprint) extends He's transfer-operator computation and reports $\\ell_3\\le0.452010$ (computed $0.4520095975\\ldots$, rounded up), with retained integer certificate vectors. Non-rigorous estimates: $0.446$ (Nagle 1966, series), $0.44988$ (tensor networks, 2018), $0.44715$ (TRG, 2022); they disagree in the third decimal. The rigorous window, about $0.011$ wide, is far larger than the numerical spread.",
+  "references": [
+    "https://arxiv.org/abs/2607.28810",
+    "https://arxiv.org/abs/2610.24944",
+    "https://arxiv.org/abs/math/0402009",
+    "https://arxiv.org/abs/1206.6241"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Condensed Matter",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints [a, b] in exact rationals: an upper end from transfer-matrix spectral radii bounded above exactly (rational eigenvector certificates) with the inequality used stated in README.md; a lower end from a certified permanent or matching-count inequality (e.g. Csikvári-type 2-lift bounds evaluated exactly). Embedded large integers must be re-checked within 10 minutes. Progress: a above 0.441075 or b below 0.452010.",
+  "quantity": "$\\ell_3$ as defined in the statement: entropy per lattice site (the entropy per dimer is $2\\ell_3$), natural logarithm, dimensionless. Output a closed interval with rational endpoints that provably contains $\\ell_3$; one-sided claims may use $0.440$ below (Minc-Schrijver) or $0.4576$ above (Lundow 2001).",
+  "proposer": "GuillaumeBAUD-coder"
+}

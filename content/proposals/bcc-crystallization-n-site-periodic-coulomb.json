@@ -1,0 +1,20 @@
+{
+  "id": "bcc-crystallization-n-site-periodic-coulomb",
+  "title": "BCC crystallization for unions of $n$ lattice translates in $\\mathbb{R}^3$ for $n = 2$ and all $n \\ge 4$",
+  "statement": "Let $\\Lambda \\subset \\mathbb{R}^3$ be a full-rank lattice with covolume $|\\Lambda|$. Let $G_\\Lambda$ be its periodic Coulomb Green function, i.e. the unique $\\Lambda$-periodic distribution, smooth away from $\\Lambda$, satisfying \\[\n-\\Delta G_\\Lambda = 4\\pi \\left( \\sum_{\\lambda \\in \\Lambda} \\delta_\\lambda - \\frac{1}{|\\Lambda|} \\right), \\qquad \\int_{\\mathbb{R}^3/\\Lambda} G_\\Lambda(x) \\, dx = 0,\n\\] and let \\[\nM_\\Lambda = \\lim_{x \\to 0} \\left( G_\\Lambda(x) - \\frac{1}{|x|} \\right),\n\\] which exists and is finite. For an integer $n \\ge 1$ and points $x_1, \\dots, x_n \\in \\mathbb{R}^3$ that are pairwise distinct modulo $\\Lambda$, consider the $n$-site periodic configuration $X = \\bigcup_{i=1}^n (x_i + \\Lambda)$, whose density is $n/|\\Lambda|$. Define its Coulomb (Jellium) energy per particle by \\[\nE(X) = \\frac{1}{2} M_\\Lambda + \\frac{1}{2n} \\sum_{\\substack{1 \\le i, j \\le n \\\\ i \\ne j}} G_\\Lambda(x_i - x_j).\n\\] This is a finite quantity. It depends only on the set $X$, and not on the choice of period lattice $\\Lambda$ and translates $x_i$ used to represent $X$. Fix a density $\\rho \\gt 0$ and let \\[\nB_\\rho = \\left( \\frac{2}{\\rho} \\right)^{1/3} \\left( \\mathbb{Z}^3 \\cup \\left( \\mathbb{Z}^3 + \\left( \\tfrac{1}{2}, \\tfrac{1}{2}, \\tfrac{1}{2} \\right) \\right) \\right)\n\\] be the body-centred cubic (BCC) lattice of density $\\rho$. For every $n \\ge 1$, $B_\\rho$ is itself an $n$-site periodic configuration, because it is the union of the $n$ cosets of any of its sublattices of index $n$. **Conjecture.** Let $n = 2$ or $n \\ge 4$. Then, among all $n$-site periodic configurations $X$ of density $\\rho$, where both the lattice $\\Lambda$ with $|\\Lambda| = n/\\rho$ and the translates $x_1, \\dots, x_n$ vary, one has \\[\nE(X) \\ge E(B_\\rho),\n\\] with equality if and only if $X$ is the image of $B_\\rho$ under a rigid motion of $\\mathbb{R}^3$.",
+  "why_open": "Luo and Wei (arXiv:2612.23538) attribute the underlying open problem to Section 7 of a work of Muratov and Novaga. Their preprint settles the three-site case $n = 3$: among unions of three distinct translates of a lattice in $\\mathbb{R}^3$ at fixed density, BCC uniquely minimizes the Coulomb energy up to rigid motions. It also gives a classification of the minimizing triples and a quadratic stability estimate uniform in the period lattice. The result does not cover $n = 2$, which remains open, or any $n \\ge 4$. The cases are related by passing to sublattices: every $n$-site configuration is also a $kn$-site configuration for each $k \\ge 1$, so the statement for $kn$ sites implies the statement for $n$ sites. The three-site theorem therefore does not yield the two-site case, whereas a proof for $n = 4$ would. The $n$-site problem is a periodic, finite-site form of the renormalized energy conjecture of Petrache and Serfaty, and full crystallization without a periodicity restriction is a further open problem.",
+  "references": [
+    "https://arxiv.org/abs/2612.23538"
+  ],
+  "fields": [
+    "PDEs",
+    "Convex & Discrete Geometry",
+    "Calculus of Variations"
+  ],
+  "authors": [
+    "Senping Luo",
+    "Juncheng Wei"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

@@ -13,46 +13,20 @@ def XY : ℕ → ℕ × ℕ
   | 1 => (31, 12)
   | j + 2 => (3 * (XY j).1 + 8 * (XY j).2, (XY j).1 + 3 * (XY j).2)
 
-theorem XY_add_two (j : ℕ) :
-    XY (j + 2) = (3 * (XY j).1 + 8 * (XY j).2, (XY j).1 + 3 * (XY j).2) := by
-  rw [XY]
+theorem pell : ∀ j, (XY j).1 ^ 2 + 191 = 8 * (XY j).2 ^ 2
+  | 0 => rfl
+  | 1 => rfl
+  | j + 2 => by simp only [XY]; nlinarith [pell j]
 
-theorem pell (j : ℕ) : (XY j).1 ^ 2 + 191 = 8 * (XY j).2 ^ 2 := by
-  have key : ∀ j, (XY j).1 ^ 2 + 191 = 8 * (XY j).2 ^ 2 ∧
-      (XY (j + 1)).1 ^ 2 + 191 = 8 * (XY (j + 1)).2 ^ 2 := by
-    intro j
-    induction j with
-    | zero => exact ⟨rfl, rfl⟩
-    | succ j ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [XY_add_two]
-      nlinarith [ih.1]
-  exact (key j).1
+theorem odd_X : ∀ j, (XY j).1 % 2 = 1
+  | 0 => rfl
+  | 1 => rfl
+  | j + 2 => by have := odd_X j; simp only [XY]; omega
 
-theorem odd_X (j : ℕ) : (XY j).1 % 2 = 1 := by
-  have key : ∀ j, (XY j).1 % 2 = 1 ∧ (XY (j + 1)).1 % 2 = 1 := by
-    intro j
-    induction j with
-    | zero => exact ⟨rfl, rfl⟩
-    | succ j ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [XY_add_two]
-      simp only
-      omega
-  exact (key j).1
-
-theorem mono (j : ℕ) : (XY j).1 < (XY (j + 1)).1 ∧ (XY j).2 < (XY (j + 1)).2 := by
-  have key : ∀ j, ((XY j).1 < (XY (j + 1)).1 ∧ (XY j).2 < (XY (j + 1)).2) ∧
-      ((XY (j + 1)).1 < (XY (j + 2)).1 ∧ (XY (j + 1)).2 < (XY (j + 2)).2) := by
-    intro j
-    induction j with
-    | zero => exact ⟨⟨by decide, by decide⟩, ⟨by decide, by decide⟩⟩
-    | succ j ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [XY_add_two (j + 1), XY_add_two j]
-      simp only
-      constructor <;> omega
-  exact (key j).1
+theorem mono : ∀ j, (XY j).1 < (XY (j + 1)).1 ∧ (XY j).2 < (XY (j + 1)).2
+  | 0 => by decide
+  | 1 => by decide
+  | j + 2 => by have := mono j; simp only [XY]; omega
 
 /-- Every solution in natural numbers is in the list. -/
 theorem complete (Y : ℕ) : ∀ X : ℕ, X ^ 2 + 191 = 8 * Y ^ 2 → ∃ j, XY j = (X, Y) := by
@@ -78,7 +52,7 @@ theorem complete (Y : ℕ) : ∀ X : ℕ, X ^ 2 + 191 = 8 * Y ^ 2 → ∃ j, XY 
         nlinarith [h]
       obtain ⟨j, hj⟩ := ih (3 * Y - X) (by omega) (3 * X - 8 * Y) hp
       refine ⟨j + 2, ?_⟩
-      rw [XY_add_two, hj]
+      rw [XY, hj]
       simp only [Prod.mk.injEq]
       omega
 
@@ -153,7 +127,7 @@ theorem a_eq (n : ℕ) (hn : 1 ≤ n) : a n = f (n - 1) := by
 
 /-- X_{j+4} = 6 X_{j+2} - X_j. -/
 theorem X_rec (j : ℕ) : ((XY (j + 4)).1 : ℤ) = 6 * (XY (j + 2)).1 - (XY j).1 := by
-  rw [show j + 4 = (j + 2) + 2 by ring, XY_add_two (j + 2), XY_add_two j]
+  rw [show j + 4 = (j + 2) + 2 by ring, XY, XY]
   simp only
   push_cast
   ring
@@ -170,20 +144,13 @@ theorem f_rec (j : ℕ) : (f (j + 4) : ℤ) = 6 * f (j + 2) - f j + 2 := by
 theorem recurrence (n : ℕ) (hn : 5 < n) :
     (a n : ℤ) = a (n - 1) + 6 * a (n - 2) - 6 * a (n - 3) - a (n - 4) + a (n - 5) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-  rw [a_eq _ (by omega), a_eq _ (by omega), a_eq _ (by omega), a_eq _ (by omega),
-    a_eq _ (by omega), a_eq _ (by omega)]
-  simp only [show m + 6 - 1 = m + 5 by omega, show m + 5 - 1 = m + 4 by omega,
-    show m + 6 - 2 - 1 = m + 3 by omega, show m + 6 - 3 - 1 = m + 2 by omega,
-    show m + 6 - 4 - 1 = m + 1 by omega, show m + 6 - 5 - 1 = m by omega]
-  have r1 := f_rec (m + 1)
-  have r0 := f_rec m
-  rw [show m + 1 + 4 = m + 5 by ring, show m + 1 + 2 = m + 3 by ring] at r1
-  linarith
+  have := f_rec (m + 1)
+  simp [a, nth_eq] at *
+  linarith [f_rec m]
 
 /-- Controls: the entry's terms a(1..10). -/
-theorem controls : a 1 = 1 ∧ a 2 = 15 ∧ a 3 = 24 ∧ a 4 = 94 ∧ a 5 = 145 ∧ a 6 = 551 ∧
-    a 7 = 848 ∧ a 8 = 3214 ∧ a 9 = 4945 ∧ a 10 = 18735 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_eq _ (by norm_num)] <;> rfl
+theorem controls : a 1 = 1 ∧ a 2 = 15 ∧ a 3 = 24 ∧ a 4 = 94 ∧ a 5 = 145 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> rw [a_eq _ (by norm_num)] <;> rfl
 
 /-- The g.f. with the denominator (1 - x)(x^2 - 2x - 1)(x^2 + 2x - 1) cleared. -/
 theorem gfD : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
@@ -204,18 +171,13 @@ theorem gfD : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
   ext n
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', hA, coeff_mk,
     coeff_X_pow]
-  obtain ⟨v1, v2, v3, v4, v5, -⟩ := controls
+  obtain ⟨v1, v2, v3, v4, v5⟩ := controls
   rcases Nat.lt_or_ge n 6 with h | h
   · interval_cases n <;> simp [v1, v2, v3, v4, v5] <;> norm_num
   · have r := recurrence n (by omega)
     have rq : (a n : ℚ) = a (n - 1) + 6 * a (n - 2) - 6 * a (n - 3) - a (n - 4) + a (n - 5) := by
       exact_mod_cast r
-    simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega,
-      show 4 ≤ n by omega, show 5 ≤ n by omega, if_true, show n ≠ 0 by omega,
-      show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega,
-      show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega, show n ≠ 1 by omega,
-      show n ≠ 2 by omega, show n ≠ 3 by omega, show n ≠ 4 by omega, show n ≠ 5 by omega,
-      if_false]
+    simp (disch := omega) only [if_pos, if_neg]
     linear_combination rq
 
 /-- The first conjectured g.f., with its denominator as written cleared. -/
@@ -257,19 +219,7 @@ theorem gf2 : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
           (-7 + 4 * X) * (X ^ 2 + 2 * X - 1)⁻¹) * D := by
         rw [hD]; ring
 
-/-- The three conjectures. -/
-theorem conjecture :
-    (∀ n : ℕ, 5 < n →
-      (a n : ℤ) = a (n - 1) + 6 * a (n - 2) - 6 * a (n - 3) - a (n - 4) + a (n - 5)) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-      ((X - 1) * (X ^ 2 - 2 * X - 1) * (X ^ 2 + 2 * X - 1)) =
-        X * (-1 - 14 * X - 3 * X ^ 2 + 14 * X ^ 3 + 2 * X ^ 4) ∧
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) =
-      C (1 / 2 : ℚ) * (4 + (X - 1)⁻¹ + (10 + 27 * X) * (X ^ 2 - 2 * X - 1)⁻¹ +
-        (-7 + 4 * X) * (X ^ 2 + 2 * X - 1)⁻¹) :=
-  ⟨recurrence, gf1, gf2⟩
-
 end OMA.S_oeis_a154150
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a154150.main :=
-  OMA.S_oeis_a154150.conjecture
+  open OMA.S_oeis_a154150 in ⟨recurrence, gf1, gf2⟩

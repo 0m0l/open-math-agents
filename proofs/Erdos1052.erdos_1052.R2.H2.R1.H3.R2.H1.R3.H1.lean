@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R2_H1_R3
 import Mathlib
+-- Erdos1052.erdos_1052.R2.H2.R1.H3.R2.H1.R3.H1: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 # Reusable balance-equation and seed-modulus lemmas for Erdos1052 Wave 5A (18 slots)
@@ -94,43 +96,6 @@ theorem bal_two_adic :
       _ ≤ ∑ q ∈ S, (1 + q).factorization 2 := Finset.sum_le_sum h1
   exact ⟨hsum_le, le_trans hcard_le hsum_le⟩
 
-theorem bal_odd_part_dvd :
-    ∀ c : ℕ, Odd c → ∀ a : ℕ, ∀ S : Finset ℕ,
-      let b := 2 ^ a * c
-      let u := ∏ q ∈ b.primeFactors, (1 + q ^ b.factorization q)
-      5 ≤ a → S ⊆ Finset.Icc 3 u →
-      (∀ p ∈ S, p.Prime ∧ ¬ p ∣ b) →
-      u * (∏ p ∈ S, (1 + p)) = (2 * b) * ∏ p ∈ S, p →
-      (∏ t ∈ S, ordCompl[2] (1 + t)) ∣ c * ∏ s ∈ S, s ∧
-      ∀ t ∈ S, 2 * ordCompl[2] (1 + t) ≤ 1 + t ∧ ordCompl[2] (1 + t) < t := by
-  intro c hc a S b u _ hsub hS hbal
-  have hprod_dvd : (∏ t ∈ S, ordCompl[2] (1 + t)) ∣ ∏ q ∈ S, (1 + q) :=
-    Finset.prod_dvd_prod_of_dvd _ _ fun t _ => Nat.ordCompl_dvd (1 + t) 2
-  have hdvd_all : (∏ t ∈ S, ordCompl[2] (1 + t)) ∣ 2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by
-    have hrhs : (2 * b) * ∏ s ∈ S, s = 2 ^ (a + 1) * (c * ∏ s ∈ S, s) := by
-      dsimp only [b]; rw [pow_succ]; ring
-    rw [← hrhs, ← hbal]
-    exact dvd_mul_of_dvd_right hprod_dvd u
-  have hcop : Nat.Coprime (∏ t ∈ S, ordCompl[2] (1 + t)) (2 ^ (a + 1)) := by
-    refine Nat.coprime_prod_left_iff.mpr fun t _ => ?_
-    exact ((Nat.prime_two.coprime_iff_not_dvd.mpr
-      (Nat.not_dvd_ordCompl Nat.prime_two (by omega))).pow_left _).symm
-  refine ⟨hcop.dvd_of_dvd_mul_left hdvd_all, ?_⟩
-  intro t ht
-  have ht3 : 3 ≤ t := (Finset.mem_Icc.mp (hsub ht)).1
-  have htodd : Odd t := (hS t ht).1.odd_of_ne_two (by omega)
-  have h2t : 2 ∣ 1 + t := by rcases htodd with ⟨k, rfl⟩; exact ⟨k + 1, by omega⟩
-  have h1fac : 1 ≤ (1 + t).factorization 2 :=
-    (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_two (by omega)).mp h2t
-  have h2le : 2 ≤ 2 ^ (1 + t).factorization 2 :=
-    le_trans (by decide : 2 ≤ 2 ^ 1) (Nat.pow_le_pow_right (by decide) h1fac)
-  have hfac := Nat.ordProj_mul_ordCompl_eq_self (1 + t) 2
-  have h2oc : 2 * ordCompl[2] (1 + t) ≤ 1 + t := by
-    calc 2 * ordCompl[2] (1 + t)
-        ≤ 2 ^ (1 + t).factorization 2 * ordCompl[2] (1 + t) := Nat.mul_le_mul_right _ h2le
-      _ = 1 + t := hfac
-  exact ⟨h2oc, by omega⟩
-
 theorem bal_mersenne_tri :
     ∀ c : ℕ, Odd c → ∀ a : ℕ, ∀ S : Finset ℕ,
       let b := 2 ^ a * c
@@ -176,120 +141,6 @@ theorem bal_mersenne_tri :
   have hMle : ∑ t ∈ M, (1 + t).factorization 2 ≤ ∑ t ∈ S, (1 + t).factorization 2 :=
     Finset.sum_le_sum_of_subset (Finset.filter_subset _ S)
   omega
-
-theorem bal_source_large :
-    ∀ c : ℕ, Odd c → ∀ a : ℕ, ∀ S : Finset ℕ,
-      let b := 2 ^ a * c
-      let u := ∏ q ∈ b.primeFactors, (1 + q ^ b.factorization q)
-      5 ≤ a → S ⊆ Finset.Icc 3 u →
-      (∀ p ∈ S, p.Prime ∧ ¬ p ∣ b) →
-      u * (∏ p ∈ S, (1 + p)) = (2 * b) * ∏ p ∈ S, p →
-      ∀ t ∈ S, c + 1 < t → t ∣ 2 ^ a + 1 ∨ ∃ y ∈ S, t ∣ 1 + y := by
-  intro c hc a S b u _ _ hS hbal t ht htc
-  have htP : t.Prime := (hS t ht).1
-  have hdvd_rhs : t ∣ (2 * b) * (∏ q ∈ S, q) :=
-    dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ ht) _
-  rw [← hbal] at hdvd_rhs
-  rcases htP.dvd_mul.mp hdvd_rhs with htu | htprod
-  · obtain ⟨p, hp, htp⟩ := (htP.prime.dvd_finsetProd_iff _).mp htu
-    have h2a0 : 2 ^ a ≠ 0 := by positivity
-    have hc0 : c ≠ 0 := hc.pos.ne'
-    by_cases hp2 : p = 2
-    · left
-      subst hp2
-      have hfac2 : (2 ^ a * c).factorization 2 = a := by
-        rw [Nat.factorization_mul h2a0 hc0, Finsupp.add_apply,
-          Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
-          Nat.factorization_eq_zero_of_not_dvd (fun h => by
-            rcases hc with ⟨k, rfl⟩; rcases h with ⟨m, hm⟩; omega), add_zero]
-      rw [show b = 2 ^ a * c from rfl, hfac2, add_comm] at htp
-      exact htp
-    · exfalso
-      have hpP : p.Prime := Nat.prime_of_mem_primeFactors hp
-      have hp_dvd_b : p ∣ 2 ^ a * c := Nat.dvd_of_mem_primeFactors hp
-      have hp_not_2a : ¬ p ∣ 2 ^ a := fun h => hp2 ((Nat.prime_dvd_prime_iff_eq hpP Nat.prime_two).mp (hpP.dvd_of_dvd_pow h))
-      have hfacp : b.factorization p = c.factorization p := by
-        rw [show b = 2 ^ a * c from rfl, Nat.factorization_mul h2a0 hc0, Finsupp.add_apply,
-          Nat.factorization_eq_zero_of_not_dvd hp_not_2a, zero_add]
-      rw [hfacp] at htp
-      have hpp_le : p ^ c.factorization p ≤ c := Nat.le_of_dvd hc.pos (Nat.ordProj_dvd c p)
-      have ht_le : t ≤ 1 + p ^ c.factorization p := Nat.le_of_dvd (by omega) htp
-      omega
-  · right
-    exact (htP.prime.dvd_finsetProd_iff _).mp htprod
-
-theorem seed_mod_odd :
-    ∀ a : ℕ, a % 2 = 1 → 3 ∣ 2 ^ a + 1 := by
-  intro a ha
-  obtain ⟨k, rfl⟩ : ∃ k, a = 2 * k + 1 := ⟨a / 2, by omega⟩
-  clear ha
-  induction k with
-  | zero => decide
-  | succ k ih =>
-    have hEq2 : 2 ^ (2 * (k + 1) + 1) + 1 + 3 = 4 * (2 ^ (2 * k + 1) + 1) := by ring
-    have hd : 3 ∣ 2 ^ (2 * (k + 1) + 1) + 1 + 3 := by
-      rw [hEq2]; exact dvd_mul_of_dvd_right ih 4
-    exact (Nat.dvd_add_left dvd_rfl).mp hd
-
-theorem seed_mod_2mod4 :
-    ∀ a : ℕ, a % 4 = 2 → 5 ∣ 2 ^ a + 1 := by
-  intro a ha
-  obtain ⟨k, rfl⟩ : ∃ k, a = 4 * k + 2 := ⟨a / 4, by omega⟩
-  clear ha
-  induction k with
-  | zero => decide
-  | succ k ih =>
-    have hEq2 : 2 ^ (4 * (k + 1) + 2) + 1 + 15 = 16 * (2 ^ (4 * k + 2) + 1) := by ring
-    have hd : 5 ∣ 2 ^ (4 * (k + 1) + 2) + 1 + 15 := by
-      rw [hEq2]; exact dvd_mul_of_dvd_right ih 16
-    exact (Nat.dvd_add_left (by decide : 5 ∣ 15)).mp hd
-
-theorem seed_mod_0mod4 :
-    ∀ a : ℕ, 1 ≤ a → 4 ∣ a →
-      ¬ 3 ∣ 2 ^ a + 1 ∧ ¬ 5 ∣ 2 ^ a + 1 ∧
-      ∀ p : ℕ, p.Prime → p ∣ 2 ^ a + 1 → 7 ≤ p := by
-  intro a ha1 ha
-  obtain ⟨k, rfl⟩ := ha
-  have hmod15 : (2 ^ (4 * k) + 1) % 15 = 2 := by
-    clear ha1
-    induction k with
-    | zero => decide
-    | succ k ih =>
-      rw [Nat.mul_succ, pow_add]
-      omega
-  have hnot3 : ¬ 3 ∣ 2 ^ (4 * k) + 1 := by omega
-  have hnot5 : ¬ 5 ∣ 2 ^ (4 * k) + 1 := by omega
-  refine ⟨hnot3, hnot5, ?_⟩
-  intro p hp hdvd
-  have hnot2 : ¬ 2 ∣ 2 ^ (4 * k) + 1 := by
-    have : 2 ∣ 2 ^ (4 * k) := dvd_pow_self 2 (by omega)
-    omega
-  have hp2 : p ≠ 2 := fun h => hnot2 (h ▸ hdvd)
-  have hp3 : p ≠ 3 := fun h => hnot3 (h ▸ hdvd)
-  have hp5 : p ≠ 5 := fun h => hnot5 (h ▸ hdvd)
-  have h4 : p ≠ 4 := fun h => absurd (h ▸ hp) (by decide)
-  have h6 : p ≠ 6 := fun h => absurd (h ▸ hp) (by decide)
-  have hge2 := hp.two_le
-  omega
-
-theorem seed_pair_sq_bound :
-    ∀ a p r : ℕ, 1 ≤ a → p.Prime → r.Prime → p ≠ r → p * r ∣ 2 ^ a + 1 →
-      3 ≤ min p r ∧ (min p r) ^ 2 < 2 ^ a + 1 := by
-  intro a p r ha hp hr hne hdvd
-  have hnot2 : ¬ 2 ∣ 2 ^ a + 1 := by
-    have : 2 ∣ 2 ^ a := dvd_pow_self 2 (by omega)
-    omega
-  have hp2 : p ≠ 2 := fun h => hnot2 (dvd_trans (h ▸ dvd_mul_right p r) hdvd)
-  have hr2 : r ≠ 2 := fun h => hnot2 (dvd_trans (h ▸ dvd_mul_left r p) hdvd)
-  have hp3 : 3 ≤ p := by have := hp.two_le; omega
-  have hr3 : 3 ≤ r := by have := hr.two_le; omega
-  have hle : p * r ≤ 2 ^ a + 1 := Nat.le_of_dvd (by positivity) hdvd
-  have hlt : (min p r) ^ 2 < p * r := by
-    rw [sq]
-    rcases lt_or_gt_of_ne hne with h | h
-    · rw [min_eq_left h.le]; exact Nat.mul_lt_mul_of_pos_left h (by omega)
-    · rw [min_eq_right h.le]; exact Nat.mul_lt_mul_of_pos_right h (by omega)
-  exact ⟨le_min hp3 hr3, lt_of_lt_of_le hlt hle⟩
 
 end Scratch1052W5A
 

@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_130367
-import Mathlib
 
-namespace OMA.P_mo_130367
 
 open OMA.S_mo_130367
 
@@ -32,8 +30,7 @@ private theorem centerTop {G : Type} [Group G] (hz : Subgroup.center G = ⊥) :
   rw [Subgroup.mem_bot]
   exact e.injective (by simpa using hz')
 
-theorem main : ¬ (∀ (G : Type) [Group G] [Group.FG G], Amenable G →
-    ∃ N : ℕ, ∀ n ≥ N, Subgroup.center (derivedSeries G n) ≠ ⊥) := by
+theorem OMA.solution : type_of% @OMA.S_mo_130367.main := by
   intro h
   let G := alternatingGroup (Fin 5)
   let : Group.IsPerfect G :=
@@ -42,7 +39,3 @@ theorem main : ¬ (∀ (G : Type) [Group G] [Group.FG G], Amenable G →
   apply hN N le_rfl
   rw [Group.IsPerfect.derivedSeries_eq_top]
   exact centerTop (alternatingGroup.center_eq_bot (by simp))
-
-end OMA.P_mo_130367
-
-theorem OMA.solution : type_of% @OMA.S_mo_130367.main := OMA.P_mo_130367.main

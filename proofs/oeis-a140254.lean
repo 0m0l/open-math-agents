@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a140254
 
+open ArithmeticFunction
+
 -- Problem: A140254: Mobius transform of A014963.
 -- Upstream: formal-conjectures statements/oeis-a140254.lean:0 (declaration OMA.S_oeis_a140254.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
@@ -15,7 +17,7 @@ open OMA.S_oeis_a140254
 
 def c (d : ℕ) : ℤ := if IsPrimePow d then (d.minFac : ℤ) - 1 else 0
 
-def G (n : ℕ) : ℤ := ∑ d ∈ n.divisors, ArithmeticFunction.moebius (n / d) * c d
+def G (n : ℕ) : ℤ := ∑ d ∈ n.divisors, moebius (n / d) * c d
 
 def W (n : ℕ) : ℤ := ∑ p ∈ n.primeFactors, ((p : ℤ) - 1)
 
@@ -32,7 +34,7 @@ theorem c_prime (p : ℕ) (hp : p.Prime) : c p = (p : ℤ) - 1 := by
   rwa [pow_one] at h
 
 theorem a_eq (n : ℕ) :
-    a n = (∑ d ∈ n.divisors, ArithmeticFunction.moebius (n / d)) + G n := by
+    a n = (∑ d ∈ n.divisors, moebius (n / d)) + G n := by
   unfold a G
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl (fun d _ => ?_)
@@ -44,19 +46,19 @@ theorem a_eq (n : ℕ) :
     simp
 
 theorem sum_mu (n : ℕ) (hn : 1 < n) :
-    ∑ d ∈ n.divisors, ArithmeticFunction.moebius (n / d) = 0 := by
-  have h1 : ∑ d ∈ n.divisors, ArithmeticFunction.moebius (n / d) =
-      ∑ d ∈ n.divisors, ArithmeticFunction.moebius d :=
-    Nat.sum_div_divisors n (fun d => ArithmeticFunction.moebius d)
-  have h2 : (ArithmeticFunction.moebius * (ArithmeticFunction.zeta : ArithmeticFunction ℤ)) n =
-      ∑ d ∈ n.divisors, ArithmeticFunction.moebius d :=
-    ArithmeticFunction.coe_mul_zeta_apply
-  rw [ArithmeticFunction.moebius_mul_coe_zeta, ArithmeticFunction.one_apply,
+    ∑ d ∈ n.divisors, moebius (n / d) = 0 := by
+  have h1 : ∑ d ∈ n.divisors, moebius (n / d) =
+      ∑ d ∈ n.divisors, moebius d :=
+    Nat.sum_div_divisors n (fun d => moebius d)
+  have h2 : (moebius * (zeta : ArithmeticFunction ℤ)) n =
+      ∑ d ∈ n.divisors, moebius d :=
+    coe_mul_zeta_apply
+  rw [moebius_mul_coe_zeta, one_apply,
     if_neg (show ¬(n = 1) by omega)] at h2
   rw [h1, ← h2]
 
 theorem G_filter (n : ℕ) : G n = ∑ d ∈ Finset.filter (fun d => IsPrimePow d) n.divisors,
-    ArithmeticFunction.moebius (n / d) * ((d.minFac : ℤ) - 1) := by
+    moebius (n / d) * ((d.minFac : ℤ) - 1) := by
   rw [Finset.sum_filter]
   unfold G c
   refine Finset.sum_congr rfl (fun d _ => ?_)
@@ -64,13 +66,13 @@ theorem G_filter (n : ℕ) : G n = ∑ d ∈ Finset.filter (fun d => IsPrimePow 
   · rw [if_pos h, if_pos h]
   · rw [if_neg h, if_neg h, mul_zero]
 
-theorem G_one : G 1 = -ArithmeticFunction.moebius 1 * W 1 := by
+theorem G_one : G 1 = -moebius 1 * W 1 := by
   unfold G W
   rw [Nat.divisors_one, Finset.sum_singleton, c_one, mul_zero, Nat.primeFactors_one,
     Finset.sum_empty, mul_zero]
 
 theorem G_pp (p k : ℕ) (hp : p.Prime) (hk : 0 < k) :
-    G (p ^ k) = -ArithmeticFunction.moebius (p ^ k) * W (p ^ k) := by
+    G (p ^ k) = -moebius (p ^ k) * W (p ^ k) := by
   have hW : W (p ^ k) = (p : ℤ) - 1 := by
     unfold W
     rw [Nat.primeFactors_prime_pow hk.ne' hp, Finset.sum_singleton]
@@ -80,22 +82,22 @@ theorem G_pp (p k : ℕ) (hp : p.Prime) (hk : 0 < k) :
     rw [pow_one]
     unfold G
     rw [hp.divisors, Finset.sum_pair hp.one_lt.ne, Nat.div_one, Nat.div_self hp.pos, c_one,
-      c_prime p hp, ArithmeticFunction.moebius_apply_one,
-      ArithmeticFunction.moebius_apply_prime hp]
+      c_prime p hp, moebius_apply_one,
+      moebius_apply_prime hp]
     ring
   · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 + 1 := ⟨k - 2, by omega⟩
     have hs : ∑ d ∈ (p ^ (m + 1 + 1)).divisors,
-        ArithmeticFunction.moebius (p ^ (m + 1 + 1) / d) * c d =
+        moebius (p ^ (m + 1 + 1) / d) * c d =
         ∑ i ∈ Finset.range (m + 1 + 1 + 1),
-        ArithmeticFunction.moebius (p ^ (m + 1 + 1) / p ^ i) * c (p ^ i) :=
+        moebius (p ^ (m + 1 + 1) / p ^ i) * c (p ^ i) :=
       Nat.sum_divisors_prime_pow hp
     have hz : ∑ i ∈ Finset.range (m + 1),
-        ArithmeticFunction.moebius (p ^ (m + 1 + 1) / p ^ i) * c (p ^ i) = 0 := by
+        moebius (p ^ (m + 1 + 1) / p ^ i) * c (p ^ i) = 0 := by
       apply Finset.sum_eq_zero
       intro i hi
       have hi' : i < m + 1 := Finset.mem_range.mp hi
       rw [Nat.pow_div (show i ≤ m + 1 + 1 by omega) hp.pos,
-        ArithmeticFunction.moebius_apply_prime_pow hp (show m + 1 + 1 - i ≠ 0 by omega),
+        moebius_apply_prime_pow hp (show m + 1 + 1 - i ≠ 0 by omega),
         if_neg (show ¬(m + 1 + 1 - i = 1) by omega), zero_mul]
     unfold G
     rw [hs, Finset.sum_range_succ, Finset.sum_range_succ, hz,
@@ -103,47 +105,47 @@ theorem G_pp (p k : ℕ) (hp : p.Prime) (hk : 0 < k) :
       show m + 1 + 1 - (m + 1) = 1 by omega, pow_one,
       Nat.div_self (pow_pos hp.pos (m + 1 + 1)),
       c_pow p (m + 1) hp (by omega), c_pow p (m + 1 + 1) hp (by omega),
-      ArithmeticFunction.moebius_apply_prime hp, ArithmeticFunction.moebius_apply_one,
-      ArithmeticFunction.moebius_apply_prime_pow hp (show m + 1 + 1 ≠ 0 by omega),
+      moebius_apply_prime hp, moebius_apply_one,
+      moebius_apply_prime_pow hp (show m + 1 + 1 ≠ 0 by omega),
       if_neg (show ¬(m + 1 + 1 = 1) by omega)]
     ring
 
 theorem G_mul (x y : ℕ) (hxy : Nat.Coprime x y)
-    (ihx : G x = -ArithmeticFunction.moebius x * W x)
-    (ihy : G y = -ArithmeticFunction.moebius y * W y) :
-    G (x * y) = -ArithmeticFunction.moebius (x * y) * W (x * y) := by
+    (ihx : G x = -moebius x * W x)
+    (ihy : G y = -moebius y * W y) :
+    G (x * y) = -moebius (x * y) * W (x * y) := by
   rw [G_filter] at ihx ihy ⊢
   rw [Nat.mul_divisors_filter_prime_pow hxy, Finset.filter_union,
     Finset.sum_union (Nat.disjoint_divisors_filter_isPrimePow hxy)]
   have e1 : ∑ d ∈ Finset.filter (fun d => IsPrimePow d) x.divisors,
-      ArithmeticFunction.moebius (x * y / d) * ((d.minFac : ℤ) - 1) =
-      ArithmeticFunction.moebius y * ∑ d ∈ Finset.filter (fun d => IsPrimePow d) x.divisors,
-      ArithmeticFunction.moebius (x / d) * ((d.minFac : ℤ) - 1) := by
+      moebius (x * y / d) * ((d.minFac : ℤ) - 1) =
+      moebius y * ∑ d ∈ Finset.filter (fun d => IsPrimePow d) x.divisors,
+      moebius (x / d) * ((d.minFac : ℤ) - 1) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl (fun d hd => ?_)
     have hdx : d ∣ x := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hd).1
     rw [Nat.mul_div_right_comm hdx y,
-      ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime
+      isMultiplicative_moebius.map_mul_of_coprime
         (Nat.Coprime.coprime_div_left hxy hdx)]
     ring
   have e2 : ∑ d ∈ Finset.filter (fun d => IsPrimePow d) y.divisors,
-      ArithmeticFunction.moebius (x * y / d) * ((d.minFac : ℤ) - 1) =
-      ArithmeticFunction.moebius x * ∑ d ∈ Finset.filter (fun d => IsPrimePow d) y.divisors,
-      ArithmeticFunction.moebius (y / d) * ((d.minFac : ℤ) - 1) := by
+      moebius (x * y / d) * ((d.minFac : ℤ) - 1) =
+      moebius x * ∑ d ∈ Finset.filter (fun d => IsPrimePow d) y.divisors,
+      moebius (y / d) * ((d.minFac : ℤ) - 1) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl (fun d hd => ?_)
     have hdy : d ∣ y := Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hd).1
     rw [Nat.mul_div_assoc x hdy,
-      ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime
+      isMultiplicative_moebius.map_mul_of_coprime
         (Nat.Coprime.coprime_div_right hxy hdy)]
     ring
   have hW : W (x * y) = W x + W y := by
     unfold W
     rw [Nat.Coprime.primeFactors_mul hxy, Finset.sum_union hxy.disjoint_primeFactors]
-  rw [e1, e2, ihx, ihy, hW, ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hxy]
+  rw [e1, e2, ihx, ihy, hW, isMultiplicative_moebius.map_mul_of_coprime hxy]
   ring
 
-theorem key (n : ℕ) : 0 < n → G n = -ArithmeticFunction.moebius n * W n := by
+theorem key (n : ℕ) : 0 < n → G n = -moebius n * W n := by
   induction n using Nat.recOnPosPrimePosCoprime with
   | prime_pow p k hp hk =>
     intro _
@@ -167,7 +169,7 @@ theorem W_pos (n : ℕ) (hn : 1 < n) : 0 < W n := by
     linarith
   · exact Nat.nonempty_primeFactors.mpr hn
 
-theorem formula (n : ℕ) (hn : 1 < n) : a n = -ArithmeticFunction.moebius n * W n := by
+theorem formula (n : ℕ) (hn : 1 < n) : a n = -moebius n * W n := by
   rw [a_eq, sum_mu n hn, zero_add]
   exact key n (Nat.zero_lt_of_lt hn)
 
@@ -183,15 +185,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a140254.main := by
     · rw [hf, h, neg_zero, zero_mul]
     · rw [hf, h]
       linarith
-    · have e : -ArithmeticFunction.moebius n * W n = W n := by
+    · have e : -moebius n * W n = W n := by
         rw [h]
         ring
       rw [hf, e]
       exact hW
-    · have hb := ArithmeticFunction.abs_moebius_le_one (n := n)
+    · have hb := abs_moebius_le_one (n := n)
       rw [abs_le] at hb
-      rcases (show ArithmeticFunction.moebius n = -1 ∨ ArithmeticFunction.moebius n = 0 ∨
-          ArithmeticFunction.moebius n = 1 by omega) with h | h | h
+      rcases (show moebius n = -1 ∨ moebius n = 0 ∨
+          moebius n = 1 by omega) with h | h | h
       · have ha : a n = W n := by
           rw [hf, h]
           ring
@@ -203,7 +205,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a140254.main := by
         rw [h, ha, abs_neg, abs_of_pos hW, neg_neg, Int.ediv_self hW.ne']
   · have h1' : n = 1 := by omega
     subst h1'
-    rw [ArithmeticFunction.moebius_apply_one]
+    rw [moebius_apply_one]
     refine ⟨fun h => absurd h one_ne_zero, fun _ h => absurd h (lt_irrefl 1), fun h => ?_,
       fun h => absurd h (lt_irrefl 1)⟩
     norm_num at h

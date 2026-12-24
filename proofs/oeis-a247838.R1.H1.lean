@@ -3,171 +3,63 @@ import OMAReductions.R_oeis_a247838_R1
 /-!
 # oeis-a247838.R1.H1: sigma(k) a power of 2 forces k to be a product of distinct Mersenne primes
 
-Classical argument. Induct on `k` through coprime factorisations (`Nat.recOnPrimeCoprime`).
+Classical argument, prime by prime (`S` is the set of prime factors of `k`).
 
-* Coprime step: `sigma(a * b) = sigma(a) * sigma(b)`, so both factors divide a power of 2 and are
-  powers of 2; the two sets of Mersenne primes are disjoint since their elements divide the
-  coprime numbers `a` and `b`, so their union works for `a * b`.
-* Prime power `p ^ n` with `sigma(p ^ n) = 1 + p + ... + p ^ n = 2 ^ e` and `n ≥ 1`:
-  - `p = 2`: the sum is odd and at least `3`, impossible.
-  - `p` odd: if `n + 1 ≥ 3` the sum exceeds `1` so it is even, hence it has an even number
-    `2c` of odd terms and equals `(1 + p) * (1 + p^2 + ... + p^(2(c-1)))`. The second factor is a
-    power of 2 larger than `1` (as `c ≥ 2`), hence again has an even number `2d` of terms and is
-    divisible by `1 + p ^ 2`. So `1 + p ^ 2` is a power of 2; but it is `2 mod 4` and larger
-    than `2`, a contradiction. Hence `n = 1` and `p = 2 ^ e - 1` is a Mersenne prime.
+* Key lemma, by well-founded recursion on `m`: if `1 < p` and `1 + p + ... + p ^ (m + 1) = 2 ^ j`
+  then `m = 0`. The sum exceeds `1`, so `j ≥ 1` and the sum is even. For even `p` the sum is odd.
+  For odd `p` the sum has the parity of its number `m + 2` of terms, so `m + 2 = c + c` and the
+  sum is `(1 + p + ... + p ^ (c - 1)) * (1 + p ^ c)`: both factors are powers of 2, the first has
+  `2` terms by recursion, and then `1 + p ^ 2` is a power of 2, impossible as it is `2 mod 4` and
+  larger than `2`.
+* For a prime `p ∣ k`, write `k = p ^ a * m` with `p ∤ m` (so `a ≥ 1`); multiplicativity gives
+  `sigma(p ^ a) * sigma(m) = 2 ^ e`, so `sigma(p ^ a)` is a power of 2 and the key lemma gives
+  `a = 1` and `p + 1 = 2 ^ j`.
+* So every prime factor appears once (`k` is squarefree, the product of its prime factors) and
+  is a Mersenne prime.
 -/
 
-namespace OMAProof.A247838H1
+section
 
 open ArithmeticFunction Finset
 
-lemma geom_mod_two_odd (x b : ℕ) (hx : x % 2 = 1) :
-    (∑ k ∈ range b, x ^ k) % 2 = b % 2 := by
-  induction b with
-  | zero => simp
-  | succ b ih =>
-    rw [sum_range_succ]
-    have h : x ^ b % 2 = 1 := by rw [Nat.pow_mod, hx]; simp
-    omega
+lemma A247838_split (x c : ℕ) :
+    ∑ i ∈ range (c + c), x ^ i = (∑ i ∈ range c, x ^ i) * (1 + x ^ c) := by
+  simp [sum_range_add, pow_add, mul_add, sum_mul, mul_comm]
 
-lemma geom_two_mod (b : ℕ) (hb : 1 ≤ b) : (∑ k ∈ range b, 2 ^ k) % 2 = 1 := by
-  obtain ⟨c, rfl⟩ : ∃ c, b = c + 1 := ⟨b - 1, by omega⟩
-  rw [sum_range_succ']
-  have : 2 ∣ ∑ k ∈ range c, 2 ^ (k + 1) :=
-    dvd_sum fun k _ => dvd_pow_self 2 (Nat.succ_ne_zero k)
-  rw [pow_zero]
-  omega
+lemma A247838_two {a b m : ℕ} (h : a * b = 2 ^ m) : ∃ j ≤ m, a = 2 ^ j :=
+  (Nat.dvd_prime_pow Nat.prime_two).1 (Dvd.intro _ h)
 
-lemma geom_pair (x c : ℕ) :
-    ∑ k ∈ range (2 * c), x ^ k = (1 + x) * ∑ k ∈ range c, (x ^ 2) ^ k := by
-  induction c with
-  | zero => simp
-  | succ c ih =>
-    rw [show 2 * (c + 1) = 2 * c + 1 + 1 by ring, sum_range_succ, sum_range_succ, ih,
-      sum_range_succ]
-    ring
-
-lemma geom_ge (x b : ℕ) (hb : 2 ≤ b) : 1 + x ≤ ∑ k ∈ range b, x ^ k := by
-  have h : ∑ k ∈ range 2, x ^ k ≤ ∑ k ∈ range b, x ^ k :=
-    sum_le_sum_of_subset (range_subset_range.2 hb)
-  rw [sum_range_succ, sum_range_succ, sum_range_zero, pow_zero, pow_one, zero_add] at h
-  exact h
-
-lemma pow_two_eq (m i : ℕ) (h : i ∣ 2 ^ m) : ∃ j, i = 2 ^ j := by
-  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 h
-  exact ⟨j, hj⟩
-
-lemma two_pow_mod_two {m : ℕ} (hm : m ≠ 0) : 2 ^ m % 2 = 0 := by
-  obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-  rw [pow_succ]
-  omega
-
-lemma odd_geom {x b m : ℕ} (hx : x % 2 = 1) (hx3 : 3 ≤ x) (hb : 3 ≤ b)
-    (h : ∑ k ∈ range b, x ^ k = 2 ^ m) : False := by
-  have hge := geom_ge x b (by omega)
-  have hm : m ≠ 0 := by
-    rintro rfl
-    rw [pow_zero] at h
+lemma A247838_key {p m j : ℕ} (hp : 1 < p) (h : ∑ i ∈ range (m + 2), p ^ i = 2 ^ j) :
+    m = 0 := by
+  cases j
+  · simp [sum_range_succ'] at h
     omega
-  have hev : b % 2 = 0 := by
-    have h1 := geom_mod_two_odd x b hx
-    rw [h, two_pow_mod_two hm] at h1
-    omega
-  obtain ⟨c, rfl⟩ : ∃ c, b = 2 * c := ⟨b / 2, by omega⟩
-  rw [geom_pair] at h
-  obtain ⟨j, hj⟩ := pow_two_eq m _ (Dvd.intro_left _ h)
-  have hx2 : (x ^ 2) % 2 = 1 := by rw [Nat.pow_mod, hx]
-  have hge2 := geom_ge (x ^ 2) c (by omega)
-  have hpos : 0 < x ^ 2 := by positivity
-  have hj0 : j ≠ 0 := by
-    rintro rfl
-    rw [pow_zero] at hj
-    omega
-  have hcev : c % 2 = 0 := by
-    have h1 := geom_mod_two_odd (x ^ 2) c hx2
-    rw [hj, two_pow_mod_two hj0] at h1
-    omega
-  obtain ⟨d, rfl⟩ : ∃ d, c = 2 * d := ⟨c / 2, by omega⟩
-  rw [geom_pair] at hj
-  obtain ⟨i, hi⟩ := pow_two_eq j _ (Dvd.intro _ hj)
-  have h4 : (1 + x ^ 2) % 4 = 2 := by
-    obtain ⟨t, rfl⟩ : ∃ t, x = 2 * t + 1 := ⟨x / 2, by omega⟩
-    have e : 1 + (2 * t + 1) ^ 2 = 4 * (t ^ 2 + t) + 2 := by ring
-    rw [e]
-    omega
-  have h9 : 9 ≤ x ^ 2 := by nlinarith
-  rw [hi] at h4
-  rcases i with _ | _ | i
-  · norm_num at h4
-  · norm_num at hi
-    omega
-  · have e : 2 ^ (i + 1 + 1) = 2 ^ i * 4 := by ring
-    rw [e] at h4
-    omega
-
-lemma key {p n e : ℕ} (hp : p.Prime) (h : sigma 1 (p ^ n) = 2 ^ e) :
-    n = 0 ∨ (n = 1 ∧ p + 1 = 2 ^ e) := by
-  rw [sigma_one_apply_prime_pow hp] at h
-  rcases Nat.eq_zero_or_pos n with hn | hn
-  · exact Or.inl hn
-  right
-  rcases hp.eq_two_or_odd with h2 | hodd
-  · subst h2
-    exfalso
-    have h1 := geom_two_mod (n + 1) (by omega)
-    rw [h] at h1
-    have he : e = 0 := by
-      by_contra hne
-      rw [two_pow_mod_two hne] at h1
-      omega
-    subst he
-    have h3 := geom_ge 2 (n + 1) (by omega)
-    rw [h, pow_zero] at h3
-    omega
-  · have hp3 : 3 ≤ p := by have := hp.two_le; omega
-    have hn1 : n = 1 := by
-      by_contra hne
-      exact odd_geom hodd hp3 (show 3 ≤ n + 1 by omega) h
-    subst hn1
-    refine ⟨rfl, ?_⟩
-    rw [← h, sum_range_succ, sum_range_succ, sum_range_zero, pow_zero, pow_one]
-    ring
-
-theorem main_aux (k : ℕ) : ∀ e : ℕ, 0 < k → sigma 1 k = 2 ^ e →
-    ∃ S : Finset ℕ, (∀ p ∈ S, OMA.S_oeis_a247838.IsMersennePrime p ∧ p ∣ k) ∧
-      k = ∏ p ∈ S, p := by
-  induction k using Nat.recOnPrimeCoprime with
-  | zero => intro e h; omega
-  | prime_pow p n hp =>
-    intro e _ h
-    rcases key hp h with rfl | ⟨rfl, hpe⟩
-    · exact ⟨∅, by simp, by simp⟩
-    · refine ⟨{p}, ?_, by simp⟩
-      intro q hq
-      rw [Finset.mem_singleton] at hq
-      subst hq
-      exact ⟨⟨hp, e, by omega⟩, by simp⟩
-  | coprime a b ha hb hab iha ihb =>
-    intro e _ h
-    rw [isMultiplicative_sigma.map_mul_of_coprime hab] at h
-    obtain ⟨i, hi⟩ := pow_two_eq e _ (Dvd.intro _ h)
-    obtain ⟨j, hj⟩ := pow_two_eq e _ (Dvd.intro_left _ h)
-    obtain ⟨Sa, hSa, hA⟩ := iha i (by omega) hi
-    obtain ⟨Sb, hSb, hB⟩ := ihb j (by omega) hj
-    have hdisj : Disjoint Sa Sb := by
-      rw [Finset.disjoint_left]
-      intro p hpa hpb
-      exact (hSa p hpa).1.1.ne_one (Nat.eq_one_of_dvd_coprimes hab (hSa p hpa).2 (hSb p hpb).2)
-    refine ⟨Sa ∪ Sb, ?_, ?_⟩
-    · intro p hp
-      rcases Finset.mem_union.1 hp with hp | hp
-      · exact ⟨(hSa p hp).1, dvd_mul_of_dvd_left (hSa p hp).2 b⟩
-      · exact ⟨(hSb p hp).1, dvd_mul_of_dvd_right (hSb p hp).2 a⟩
-    · rw [Finset.prod_union hdisj, ← hA, ← hB]
-
-end OMAProof.A247838H1
+  have := congrArg (· % 2) h
+  obtain ⟨t, rfl | rfl⟩ := Nat.even_or_odd' p <;> simp [sum_nat_mod, Nat.pow_mod] at this
+  · simp [sum_range_succ'] at this
+  obtain ⟨_ | _ | c, hc⟩ : Even (m + 2) := Nat.even_iff.2 (by omega)
+  · omega
+  · omega
+  rw [hc, A247838_split] at h
+  obtain ⟨a, -, ha⟩ := A247838_two h
+  rw [mul_comm] at h
+  obtain ⟨b, -, hb⟩ := A247838_two h
+  obtain rfl := A247838_key hp ha
+  rcases b with _ | _ | b <;> ring_nf at hb <;> omega
 
 theorem OMA.solution : OMA.R_oeis_a247838_R1.H1 := by
   intro k e hk h
-  obtain ⟨S, hS, hk'⟩ := OMAProof.A247838H1.main_aux k e hk h
-  exact ⟨S, fun p hp => (hS p hp).1, hk'⟩
+  have H : ∀ p, p.Prime → p ∣ k → ¬p * p ∣ k ∧ ∃ j, p = 2 ^ j - 1 := by
+    intro p hp hpk
+    obtain ⟨_ | a, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hk.ne' p hp.ne_one
+    · simp_all
+    rw [isMultiplicative_sigma.map_mul_of_coprime (hp.coprime_pow_of_not_dvd hm).symm,
+      sigma_one_apply_prime_pow hp] at h
+    obtain ⟨j, -, hj⟩ := A247838_two h
+    obtain rfl := A247838_key hp.one_lt hj
+    simp [sum_range_succ] at hj
+    exact ⟨by simpa [Nat.mul_dvd_mul_iff_left hp.pos] using hm, j, by omega⟩
+  exact ⟨k.primeFactors, fun p hp ↦ let ⟨hp, hpk, _⟩ := Nat.mem_primeFactors.1 hp; ⟨hp, (H p hp hpk).2⟩,
+    (Nat.prod_primeFactors_of_squarefree (Nat.squarefree_iff_prime_squarefree.2 fun p hp hpp ↦
+      (H p hp (dvd_of_mul_left_dvd hpp)).1 hpp)).symm⟩
+end

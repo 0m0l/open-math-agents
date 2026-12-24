@@ -22,28 +22,20 @@ theorem midpoint_cos_sum (q m : ℕ) (hq : 1 ≤ q) (hm : 0 < m) (hmq : m < 2*q)
     apply (div_lt_iff₀ (by positivity : 0 < 2*(q:ℝ))).mpr
     have hm' : (m:ℝ) < 2*(q:ℝ) := by exact_mod_cast hmq
     linarith [mul_lt_mul_of_pos_right hm' Real.pi_pos]
-  have hsin := Real.sin_pos_of_pos_of_lt_pi hh hhp
-  let f := fun i : ℕ => Real.sin (2 * (i:ℝ) * h)
-  have adj (i : ℕ) : (2 * Real.sin h) * Real.cos ((m:ℝ)*((2*(i:ℝ)+1)*π/(2*(q:ℝ)))) =
-      f (i+1) - f i := by
-    dsimp [f]
-    rw [Real.sin_sub_sin]
-    push_cast
-    have mid : (2*((i:ℝ)+1)*h+2*i*h)/2 = (m:ℝ)*((2*i+1)*π/(2*q)) := by
-      dsimp [h]
-      ring
-    rw [mid, show (2*((i:ℝ)+1)*h-2*i*h)/2 = h by ring]
-  have htop : f q = 0 := by
-    dsimp [f,h]
-    rw [show 2*(q:ℝ)*((m:ℝ)*π/(2*q)) = m*π by field_simp]
-    exact Real.sin_nat_mul_pi m
-  have hval : (2 * Real.sin h) *
-      (∑ i ∈ range q, Real.cos ((m:ℝ)*((2*(i:ℝ)+1)*π/(2*(q:ℝ))))) = 0 := by
-    simp only [Finset.mul_sum, adj]
-    rw [Finset.sum_range_sub f q, htop]
-    simp [f]
-  rw [Fin.sum_univ_eq_sum_range (fun r : ℕ => Real.cos ((m:ℝ)*((2*(r:ℝ)+1)*π/(2*(q:ℝ))))) q]
-  exact (mul_eq_zero.mp hval).resolve_left (by positivity)
+  rw [Fin.sum_univ_eq_sum_range (fun r : ℕ =>
+    Real.cos ((m:ℝ)*((2*(r:ℝ)+1)*π/(2*(q:ℝ))))) q]
+  have hang (i : ℕ) : (m:ℝ)*((2*(i:ℝ)+1)*π/(2*(q:ℝ))) = 2*h*i+h := by
+    dsimp [h]
+    ring
+  simp_rw [hang]
+  have hs := Real.sin_mul_sum_cos q (2*h) h
+  rw [show 2*h/2 = h by ring, show (q-1:ℝ)*(2*h)/2+h = q*(2*h)/2 by ring] at hs
+  have he : 2*((q:ℝ)*(2*h)/2) = m*π := by dsimp [h]; field_simp
+  have hr := Real.sin_two_mul ((q:ℝ)*(2*h)/2)
+  rw [he, Real.sin_nat_mul_pi] at hr
+  have hz : Real.sin ((q:ℝ)*(2*h)/2) * Real.cos ((q:ℝ)*(2*h)/2) = 0 := by linarith
+  exact (mul_eq_zero.mp (hs.trans hz)).resolve_left
+    (Real.sin_pos_of_pos_of_lt_pi hh hhp).ne'
 
 end Jeffery4737
 
@@ -52,13 +44,11 @@ end Jeffery4737
 namespace A4737
 open OMA.S_oeis_a004737 Polynomial Polynomial.Chebyshev
 
-theorem U_sum (cosine : ∀ q m : ℕ, 1 ≤ q → 0 < m → m < 2*q →
-    ∑ r : Fin q, Real.cos ((m:ℝ)*((2*(r.val:ℝ)+1)*Real.pi/(2*(q:ℝ)))) = 0)
-    (q m : ℕ) (hq : 0 < q) (hm : m < 2*q) :
+theorem U_sum    (q m : ℕ) (hq : 0 < q) (hm : m < 2*q) :
     ∑ r : Fin q, (U ℝ (m:ℤ)).eval (x q r) = if Even m then (q:ℝ) else 0 := by
   have tsum (k : ℕ) (hpos : 0 < k) (hlt : k < 2*q) :
       ∑ r : Fin q, (T ℝ (k:ℤ)).eval (x q r) = 0 := by
-    simpa only [x,T_real_cos,Int.cast_natCast] using cosine q k hq hpos hlt
+    simpa only [x,T_real_cos,Int.cast_natCast] using Jeffery4737.midpoint_cos_sum q k hq hpos hlt
   induction m using Nat.strong_induction_on with
   | h m ih =>
     rcases m with _|m
@@ -136,7 +126,7 @@ open OMA.S_oeis_a004737 Polynomial.Chebyshev
 theorem OMA.solution : type_of% @OMA.S_oeis_a004737.main := by
   intro q hq i j
   let u (k : ℕ) (r : Fin q) := (U ℝ (k:ℤ)).eval (x q r)
-  have mean := A4737.U_sum Jeffery4737.midpoint_cos_sum q
+  have mean := A4737.U_sum q
   have hg := Jeffery4737.gram_from_means u (fun r => by simp [u])
     (fun m hm => mean m hq hm)
     (fun k l r => Cheb4737.u_eval_product k l (x q r)) i.val j.val i.isLt j.isLt

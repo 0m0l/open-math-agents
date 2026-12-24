@@ -1,0 +1,16 @@
+{
+  "id": "superpermutation-eight-symbol-minimum",
+  "title": "Minimum length of an eight-symbol superpermutation",
+  "statement": "Let $A=\\{0,1,2,3,4,5,6,7\\}$. A finite word over $A$ is a superpermutation if every ordering of the eight letters appears as eight consecutive letters somewhere in the word. Permutations may occur more than once. What is the minimum possible length of such a word?\n\nThis is the eight-symbol case of the shortest-superpermutation problem, as tracked by Jay Pantone's Superpermutation Almanac.",
+  "why_open": "The Almanac's eight-symbol table gives a lower bound of 46,134 from Jakub Halfar's native-checked Lean proof and an upper bound of 46,173 from Tholsh's explicit word W-0078. The Left to Solve result wp-superpermutation asks for a strict improvement to Egan's upper bound for every n greater than seven. That improvement does not determine the exact minimum at n = 8.",
+  "references": [
+    "https://superpermutations.com/n/8",
+    "https://superpermutations.com/b/39",
+    "https://superpermutations.com/w/W-0078",
+    "https://arxiv.org/abs/1408.5108"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "proposer": "rpinho"
+}

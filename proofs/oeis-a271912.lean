@@ -5,6 +5,14 @@ namespace OMA.P_oeis_a271912
 
 open OMA.S_oeis_a271912
 
+open Finset
+
+private lemma fin3_sq_bound (a b : Fin 3) : ((a.1 : ℤ) - (b.1 : ℤ)) ^ 2 ≤ 4 := by
+  have ha := a.isLt; have hb := b.isLt
+  nlinarith
+
+private lemma fin3_sq_nonneg (a b : Fin 3) : 0 ≤ ((a.1 : ℤ) - (b.1 : ℤ)) ^ 2 := sq_nonneg _
+
 /-! ### Part 1: Canonical lex-ordered triples and span decomposition -/
 
 private def ptLt {n : ℕ} (p q : Fin 3 × Fin n) : Prop :=
@@ -61,7 +69,7 @@ private lemma isIsoscelesTriple_perm {p q r p' q' r' : ℤ × ℤ}
   have hp' : p' ∈ ({p, q, r} : Finset (ℤ × ℤ)) := by rw [hset]; simp
   have hq' : q' ∈ ({p, q, r} : Finset (ℤ × ℤ)) := by rw [hset]; simp
   have hr' : r' ∈ ({p, q, r} : Finset (ℤ × ℤ)) := by rw [hset]; simp
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp' hq' hr'
+  simp only [mem_insert, mem_singleton] at hp' hq' hr'
   rcases hp' with rfl | rfl | rfl <;> rcases hq' with rfl | rfl | rfl <;>
     rcases hr' with rfl | rfl | rfl
   all_goals try (exfalso; tauto)
@@ -81,23 +89,23 @@ private instance {n : ℕ} (p q r : Fin 3 × Fin n) : Decidable (isIsoTripFin p 
 
 private lemma A271912_eq_card_ordered (n : ℕ) :
     A271912 n =
-      (Finset.univ.filter (fun t : (Fin 3 × Fin n) × (Fin 3 × Fin n) × (Fin 3 × Fin n) =>
+      (univ.filter (fun t : (Fin 3 × Fin n) × (Fin 3 × Fin n) × (Fin 3 × Fin n) =>
         isIsoTripFin t.1 t.2.1 t.2.2)).card := by
   classical
   unfold A271912
   symm
-  refine Finset.card_bij (fun t _ => ({t.1, t.2.1, t.2.2} : Finset (Fin 3 × Fin n))) ?_ ?_ ?_
+  refine card_bij (fun t _ => ({t.1, t.2.1, t.2.2} : Finset (Fin 3 × Fin n))) ?_ ?_ ?_
   · rintro ⟨p, q, r⟩ ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
+    simp only [mem_filter, mem_univ, true_and] at ht
     rcases ht with ⟨hpq, hqr, hiso⟩
     have hpr : ptLt p r := ptLt_trans hpq hqr
-    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and]
+    simp only [mem_filter, mem_powersetCard, subset_univ, true_and]
     refine ⟨?_, p, by simp, q, by simp, r, by simp, rfl, hiso⟩
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+    rw [card_insert_of_notMem, card_insert_of_notMem, card_singleton]
     · simp [ptLt_ne hqr]
     · simp [ptLt_ne hpq, ptLt_ne hpr]
   · rintro ⟨p1, q1, r1⟩ ht1 ⟨p2, q2, r2⟩ ht2 heq
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht1 ht2
+    simp only [mem_filter, mem_univ, true_and] at ht1 ht2
     rcases ht1 with ⟨hpq1, hqr1, _⟩
     rcases ht2 with ⟨hpq2, hqr2, _⟩
     have hpr1 := ptLt_trans hpq1 hqr1
@@ -107,7 +115,7 @@ private lemma A271912_eq_card_ordered (n : ℕ) :
     have hp : p1 = p2 := by
       have h1 := (hmem p1).mp (by simp)
       have h2 := (hmem p2).mpr (by simp)
-      simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
+      simp only [mem_insert, mem_singleton] at h1 h2
       have hle1 : p1 = p2 ∨ ptLt p2 p1 := by
         rcases h1 with rfl | rfl | rfl
         · exact Or.inl rfl
@@ -127,7 +135,7 @@ private lemma A271912_eq_card_ordered (n : ℕ) :
     have hr : r1 = r2 := by
       have h1 := (hmem r1).mp (by simp)
       have h2 := (hmem r2).mpr (by simp)
-      simp only [Finset.mem_insert, Finset.mem_singleton] at h1 h2
+      simp only [mem_insert, mem_singleton] at h1 h2
       rcases h1 with h1 | h1 | rfl
       · exfalso; exact ptLt_ne hpr1 h1.symm
       · rcases h2 with h2 | h2 | h2
@@ -141,25 +149,25 @@ private lemma A271912_eq_card_ordered (n : ℕ) :
     subst hr
     have hq : q1 = q2 := by
       have h1 := (hmem q1).mp (by simp)
-      simp only [Finset.mem_insert, Finset.mem_singleton] at h1
+      simp only [mem_insert, mem_singleton] at h1
       rcases h1 with h | h | h
       · exfalso; exact ptLt_ne hpq1 h.symm
       · exact h
       · exfalso; exact ptLt_ne hqr1 h
     subst hq; rfl
   · intro S hS
-    simp only [Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and] at hS
+    simp only [mem_filter, mem_powersetCard, subset_univ, true_and] at hS
     rcases hS with ⟨hcard, p, _, q, _, r, _, hSeq, hiso⟩
     have hnd : p ≠ q ∧ q ≠ r ∧ p ≠ r := by
       refine ⟨?_, ?_, ?_⟩ <;> intro heq <;> subst heq <;> subst hSeq
       · have : ({p, p, r} : Finset (Fin 3 × Fin n)).card ≤ 2 := by
-          rw [Finset.insert_eq_of_mem (by simp)]; exact Finset.card_le_two
+          rw [insert_eq_of_mem (by simp)]; exact card_le_two
         omega
       · have : ({p, q, q} : Finset (Fin 3 × Fin n)).card ≤ 2 := by
-          rw [show ({p, q, q} : Finset (Fin 3 × Fin n)) = {p, q} by ext x; simp]; exact Finset.card_le_two
+          rw [show ({p, q, q} : Finset (Fin 3 × Fin n)) = {p, q} by ext x; simp]; exact card_le_two
         omega
       · have : ({p, q, p} : Finset (Fin 3 × Fin n)).card ≤ 2 := by
-          rw [show ({p, q, p} : Finset (Fin 3 × Fin n)) = {p, q} by ext x; simp; tauto]; exact Finset.card_le_two
+          rw [show ({p, q, p} : Finset (Fin 3 × Fin n)) = {p, q} by ext x; simp; tauto]; exact card_le_two
         omega
     -- Sort {p, q, r} into a < b < c
     have hsort : ∃ a b c : Fin 3 × Fin n, ptLt a b ∧ ptLt b c ∧
@@ -185,8 +193,8 @@ private lemma A271912_eq_card_ordered (n : ℕ) :
     have hmap : ({((p.1.1 : ℤ), (p.2.1 : ℤ)), ((q.1.1 : ℤ), (q.2.1 : ℤ)),
         ((r.1.1 : ℤ), (r.2.1 : ℤ))} : Finset (ℤ × ℤ)) =
         {((a.1.1 : ℤ), (a.2.1 : ℤ)), ((b.1.1 : ℤ), (b.2.1 : ℤ)), ((c.1.1 : ℤ), (c.2.1 : ℤ))} := by
-      have := congrArg (Finset.image (fun x : Fin 3 × Fin n => ((x.1.1 : ℤ), (x.2.1 : ℤ)))) habc.symm
-      simpa [Finset.image_insert, Finset.image_singleton] using this
+      have := congrArg (image (fun x : Fin 3 × Fin n => ((x.1.1 : ℤ), (x.2.1 : ℤ)))) habc.symm
+      simpa [image_insert, image_singleton] using this
     have hnd_z : ((a.1.1 : ℤ), (a.2.1 : ℤ)) ≠ ((b.1.1 : ℤ), (b.2.1 : ℤ)) ∧
         ((b.1.1 : ℤ), (b.2.1 : ℤ)) ≠ ((c.1.1 : ℤ), (c.2.1 : ℤ)) ∧
         ((a.1.1 : ℤ), (a.2.1 : ℤ)) ≠ ((c.1.1 : ℤ), (c.2.1 : ℤ)) := by
@@ -195,7 +203,7 @@ private lemma A271912_eq_card_ordered (n : ℕ) :
       · exact ptLt_ne hbc (Prod.ext (Fin.ext h.1) (Fin.ext h.2))
       · exact ptLt_ne hac (Prod.ext (Fin.ext h.1) (Fin.ext h.2))
     refine ⟨(a, b, c), ?_, by rw [habc, hSeq]⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [mem_filter, mem_univ, true_and]
     exact ⟨hab, hbc, isIsoscelesTriple_perm hiso hmap hnd_z⟩
 
 /-- Canonical span-`w` ordered isosceles triangles: `x_1 = 0`, `0 ≤ x_2 ≤ w`, `x_3 = w`. -/
@@ -210,40 +218,40 @@ private instance (w : ℕ) (t : Fin 3 × (Fin 3 × ℕ) × Fin 3) :
   unfold isSpanIso IsIsoscelesTriple sqDist; infer_instance
 
 private def spanSpace (w : ℕ) : Finset (Fin 3 × (Fin 3 × ℕ) × Fin 3) :=
-  (Finset.univ : Finset (Fin 3)) ×ˢ
-    (((Finset.univ : Finset (Fin 3)) ×ˢ Finset.range (w + 1)) ×ˢ (Finset.univ : Finset (Fin 3)))
+  (univ : Finset (Fin 3)) ×ˢ
+    (((univ : Finset (Fin 3)) ×ˢ range (w + 1)) ×ˢ (univ : Finset (Fin 3)))
 
 private def spanCount (w : ℕ) : ℕ :=
   ((spanSpace w).filter (isSpanIso w)).card
 
 private lemma mem_spanSpace {w : ℕ} {t : Fin 3 × (Fin 3 × ℕ) × Fin 3} :
     t ∈ spanSpace w ↔ t.2.1.2 ≤ w := by
-  simp only [spanSpace, Finset.mem_product, Finset.mem_univ, Finset.mem_range, true_and, and_true]
+  simp only [spanSpace, mem_product, mem_univ, mem_range, true_and, and_true]
   omega
 
 private lemma A271912_eq_sum_spanCount (n : ℕ) :
-    A271912 n = ∑ w ∈ Finset.range n, (n - w) * spanCount w := by
+    A271912 n = ∑ w ∈ range n, (n - w) * spanCount w := by
   rw [A271912_eq_card_ordered]
-  have hsum : ∑ w ∈ Finset.range n, (n - w) * spanCount w =
-      ((Finset.range n).sigma (fun w =>
-        (Finset.range (n - w)) ×ˢ ((spanSpace w).filter (isSpanIso w)))).card := by
-    rw [Finset.card_sigma]
-    refine Finset.sum_congr rfl fun w _ => ?_
-    rw [Finset.card_product, Finset.card_range, spanCount]
+  have hsum : ∑ w ∈ range n, (n - w) * spanCount w =
+      ((range n).sigma (fun w =>
+        (range (n - w)) ×ˢ ((spanSpace w).filter (isSpanIso w)))).card := by
+    rw [card_sigma]
+    refine sum_congr rfl fun w _ => ?_
+    rw [card_product, card_range, spanCount]
   rw [hsum]
-  refine Finset.card_bij
+  refine card_bij
     (fun t _ =>
       ⟨t.2.2.2.1 - t.1.2.1,
        (t.1.2.1,
         (t.1.1, (t.2.1.1, t.2.1.2.1 - t.1.2.1), t.2.2.1))⟩) ?_ ?_ ?_
   · rintro ⟨p, q, r⟩ ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
+    simp only [mem_filter, mem_univ, true_and] at ht
     rcases ht with ⟨hpq, hqr, hiso⟩
     unfold ptLt at hpq hqr
     have hpx := p.2.isLt
     have hqx := q.2.isLt
     have hrx := r.2.isLt
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product, Finset.mem_filter,
+    simp only [mem_sigma, mem_range, mem_product, mem_filter,
       mem_spanSpace, isSpanIso]
     refine ⟨by omega, by omega, by omega, by omega, ?_, ?_, ?_⟩
     · rcases hpq with h | ⟨h1, h2⟩
@@ -263,7 +271,7 @@ private lemma A271912_eq_sum_spanCount (n : ℕ) :
         · right; left; linear_combination hc
         · right; right; linear_combination hc
   · rintro ⟨p1, q1, r1⟩ ht1 ⟨p2, q2, r2⟩ ht2 heq
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht1 ht2
+    simp only [mem_filter, mem_univ, true_and] at ht1 ht2
     rcases ht1 with ⟨hpq1, hqr1, _⟩
     rcases ht2 with ⟨hpq2, hqr2, _⟩
     unfold ptLt at hpq1 hqr1 hpq2 hqr2
@@ -277,14 +285,14 @@ private lemma A271912_eq_sum_spanCount (n : ℕ) :
     have hr : r1 = r2 := Prod.ext hy3 (Fin.ext (by omega))
     rw [hp, hq, hr]
   · rintro ⟨w, ⟨x0, ⟨y1, ⟨y2, dx⟩, y3⟩⟩⟩ hmem
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product, Finset.mem_filter,
+    simp only [mem_sigma, mem_range, mem_product, mem_filter,
       mem_spanSpace, isSpanIso] at hmem
     rcases hmem with ⟨hw, hx0, hdx, _, hlt1, hlt2, hiso⟩
     let p : Fin 3 × Fin n := (y1, ⟨x0, by omega⟩)
     let q : Fin 3 × Fin n := (y2, ⟨x0 + dx, by omega⟩)
     let r : Fin 3 × Fin n := (y3, ⟨x0 + w, by omega⟩)
     refine ⟨(p, q, r), ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [mem_filter, mem_univ, true_and]
       refine ⟨?_, ?_, ?_⟩
       · unfold ptLt; rcases hlt1 with h | ⟨h1, h2⟩
         · left; simp only [p, q]; omega
@@ -345,10 +353,10 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
           have hsub : ((dx : ℤ) - ((w : ℤ) - (dx : ℤ))) * (w : ℤ) =
               ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 - ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 := by
             linear_combination h1
-          have hbd1 : ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd2 : ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd3 : 0 ≤ ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hbd4 : 0 ≤ ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 := sq_nonneg _
+          have hbd1 := fin3_sq_bound y2 y3
+          have hbd2 := fin3_sq_bound y1 y2
+          have hbd3 := fin3_sq_nonneg y2 y3
+          have hbd4 := fin3_sq_nonneg y1 y2
           have heq : (dx : ℤ) = (w : ℤ) - (dx : ℤ) := by nlinarith
           right; right
           exact ⟨⟨dx, by omega⟩, by omega⟩
@@ -356,20 +364,20 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
           have hsub : (-(dx : ℤ)) * (2 * (w : ℤ) - (dx : ℤ)) =
               ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 - ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 := by
             linear_combination h2
-          have hbd1 : ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd2 : ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd3 : 0 ≤ ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hbd4 : 0 ≤ ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 := sq_nonneg _
+          have hbd1 := fin3_sq_bound y3 y1
+          have hbd2 := fin3_sq_bound y2 y3
+          have hbd3 := fin3_sq_nonneg y3 y1
+          have hbd4 := fin3_sq_nonneg y2 y3
           have hdx0 : dx = 0 := by nlinarith
           exact Or.inl hdx0
         · -- w^2 + (y3 - y1)^2 = dx^2 + (y1 - y2)^2
           have hsub : ((w : ℤ) - (dx : ℤ)) * ((w : ℤ) + (dx : ℤ)) =
               ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 - ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 := by
             linear_combination h3
-          have hbd1 : ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd2 : ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd3 : 0 ≤ ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hbd4 : 0 ≤ ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 := sq_nonneg _
+          have hbd1 := fin3_sq_bound y1 y2
+          have hbd2 := fin3_sq_bound y3 y1
+          have hbd3 := fin3_sq_nonneg y1 y2
+          have hbd4 := fin3_sq_nonneg y3 y1
           have hdxw : dx = w := by nlinarith
           exact Or.inr (Or.inl hdxw)
       rcases hdx_cases with h0 | hw' | ⟨hev, hmid⟩
@@ -379,12 +387,12 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
           unfold sqDist at hdist
           dsimp only at hdist
           rw [h0] at hdist
-          have hbd : ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd' : ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd'' : ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hnn1 : 0 ≤ ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hnn2 : 0 ≤ ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hnn3 : 0 ≤ ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 := sq_nonneg _
+          have hbd := fin3_sq_bound y1 y2
+          have hbd' := fin3_sq_bound y3 y1
+          have hbd'' := fin3_sq_bound y2 y3
+          have hnn1 := fin3_sq_nonneg y2 y3
+          have hnn2 := fin3_sq_nonneg y3 y1
+          have hnn3 := fin3_sq_nonneg y1 y2
           rcases hdist with h1 | h2 | h3
           · exfalso; push_cast at h1; nlinarith
           · linear_combination h2
@@ -399,12 +407,12 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
           unfold sqDist at hdist
           dsimp only at hdist
           rw [hw'] at hdist
-          have hbd : ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd' : ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd'' : ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hnn1 : 0 ≤ ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hnn2 : 0 ≤ ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hnn3 : 0 ≤ ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 := sq_nonneg _
+          have hbd := fin3_sq_bound y2 y3
+          have hbd' := fin3_sq_bound y3 y1
+          have hbd'' := fin3_sq_bound y1 y2
+          have hnn1 := fin3_sq_nonneg y2 y3
+          have hnn2 := fin3_sq_nonneg y3 y1
+          have hnn3 := fin3_sq_nonneg y1 y2
           rcases hdist with h1 | h2 | h3
           · exfalso; nlinarith
           · exfalso; nlinarith
@@ -421,12 +429,12 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
           have hdxm : dx = m := by omega
           rw [hdxm] at hdist
           push_cast at hdist
-          have hbd1 : ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd2 : ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hbd3 : ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 ≤ 4 := by nlinarith
-          have hnn1 : 0 ≤ ((y2.1 : ℤ) - (y3.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hnn2 : 0 ≤ ((y1.1 : ℤ) - (y2.1 : ℤ)) ^ 2 := sq_nonneg _
-          have hnn3 : 0 ≤ ((y3.1 : ℤ) - (y1.1 : ℤ)) ^ 2 := sq_nonneg _
+          have hbd1 := fin3_sq_bound y2 y3
+          have hbd2 := fin3_sq_bound y1 y2
+          have hbd3 := fin3_sq_bound y3 y1
+          have hnn1 := fin3_sq_nonneg y2 y3
+          have hnn2 := fin3_sq_nonneg y1 y2
+          have hnn3 := fin3_sq_nonneg y3 y1
           rcases hdist with h1 | h2 | h3
           · linear_combination h1
           · exfalso; nlinarith
@@ -468,12 +476,12 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
   by_cases hev : Even w
   · rw [if_pos hev]
     let S_mid : Finset (Fin 3 × (Fin 3 × ℕ) × Fin 3) :=
-      (Finset.univ.filter (fun p : Fin 3 × Fin 3 => p.1 ≠ p.2)).image
+      (univ.filter (fun p : Fin 3 × Fin 3 => p.1 ≠ p.2)).image
         (fun p => (p.1, (p.2, w / 2), p.1))
     have hset : (spanSpace w).filter (isSpanIso w) = {tL, tR} ∪ S_mid := by
       ext t
-      simp only [Finset.mem_filter, mem_spanSpace, hclass t, Finset.mem_union,
-        Finset.mem_insert, Finset.mem_singleton, S_mid, Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_spanSpace, hclass t, mem_union,
+        mem_insert, mem_singleton, S_mid, mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨_, rfl | rfl | ⟨_, hmid, hy13, hy12⟩⟩
         · exact Or.inl (Or.inl rfl)
@@ -487,26 +495,26 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
         · exact ⟨by simp [tR], Or.inr (Or.inl rfl)⟩
         · exact ⟨by dsimp; omega, Or.inr (Or.inr ⟨hev, rfl, rfl, hab⟩)⟩
     have hdisj : Disjoint ({tL, tR} : Finset _) S_mid := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro t ht1 ht2
-      simp only [Finset.mem_insert, Finset.mem_singleton] at ht1
-      simp only [S_mid, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at ht2
+      simp only [mem_insert, mem_singleton] at ht1
+      simp only [S_mid, mem_image, mem_filter, mem_univ, true_and] at ht2
       rcases ht2 with ⟨⟨a, b⟩, _, rfl⟩
       rcases ht1 with h | h <;> have := congrArg (fun x => x.2.1.2) h <;> dsimp [tL, tR] at this <;> omega
     have htne : tL ≠ tR := by
       intro h; have := congrArg (fun x => x.2.1.2) h; dsimp [tL, tR] at this; omega
     have hcard_mid : S_mid.card = 6 := by
-      rw [Finset.card_image_of_injective]
+      rw [card_image_of_injective]
       · decide
       · intro ⟨a1, b1⟩ ⟨a2, b2⟩ h
         simp only [Prod.mk.injEq] at h
         exact Prod.ext h.1 h.2.1.1
-    rw [hset, Finset.card_union_of_disjoint hdisj, Finset.card_pair htne, hcard_mid]
+    rw [hset, card_union_of_disjoint hdisj, card_pair htne, hcard_mid]
   · rw [if_neg hev]
     have hset : (spanSpace w).filter (isSpanIso w) = {tL, tR} := by
       ext t
-      simp only [Finset.mem_filter, mem_spanSpace, hclass t,
-        Finset.mem_insert, Finset.mem_singleton, hev, false_and, or_false]
+      simp only [mem_filter, mem_spanSpace, hclass t,
+        mem_insert, mem_singleton, hev, false_and, or_false]
       constructor
       · exact fun h => h.2
       · rintro (rfl | rfl)
@@ -514,25 +522,25 @@ private lemma spanCount_ge5 (w : ℕ) (hw : 5 ≤ w) :
         · exact ⟨by simp [tR], Or.inr rfl⟩
     have htne : tL ≠ tR := by
       intro h; have := congrArg (fun x => x.2.1.2) h; dsimp [tL, tR] at this; omega
-    rw [hset, Finset.card_pair htne]
+    rw [hset, card_pair htne]
 
 /-! ### Part 3: Closed form, recurrence, and rational g.f. -/
 
 private lemma A271912_step (n : ℕ) :
-    A271912 (n + 1) = A271912 n + ∑ w ∈ Finset.range (n + 1), spanCount w := by
-  rw [A271912_eq_sum_spanCount (n + 1), A271912_eq_sum_spanCount n, Finset.sum_range_succ,
-    Finset.sum_range_succ]
+    A271912 (n + 1) = A271912 n + ∑ w ∈ range (n + 1), spanCount w := by
+  rw [A271912_eq_sum_spanCount (n + 1), A271912_eq_sum_spanCount n, sum_range_succ,
+    sum_range_succ]
   have h0 : (n + 1 - n) * spanCount n = spanCount n := by simp
   rw [h0, ← add_assoc]
   congr 1
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun w hw => ?_
-  rw [Finset.mem_range] at hw
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun w hw => ?_
+  rw [mem_range] at hw
   have h1 : n + 1 - w = (n - w) + 1 := by omega
   rw [h1]; ring
 
 private lemma sum_spanCount_ge5 (n : ℕ) (hn : 5 ≤ n) :
-    (∑ w ∈ Finset.range n, (spanCount w : ℤ)) =
+    (∑ w ∈ range n, (spanCount w : ℤ)) =
       if Even n then 5 * (n : ℤ) + 12 else 5 * (n : ℤ) + 15 := by
   induction n with
   | zero => omega
@@ -542,10 +550,10 @@ private lemma sum_spanCount_ge5 (n : ℕ) (hn : 5 ≤ n) :
       subst hm4
       obtain ⟨h0, h1, h2, h3, h4⟩ := spanCount_small
       have h5 : ¬ Even 5 := by decide
-      rw [if_neg h5, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
-        Finset.sum_range_succ, Finset.sum_range_one]
+      rw [if_neg h5, sum_range_succ, sum_range_succ, sum_range_succ,
+        sum_range_succ, sum_range_one]
       simp [h0, h1, h2, h3, h4]
-    · rw [Finset.sum_range_succ, ih (by omega), spanCount_ge5 m (by omega)]
+    · rw [sum_range_succ, ih (by omega), spanCount_ge5 m (by omega)]
       by_cases hm : Even m
       · have hms : ¬ Even (m + 1) := by rwa [Nat.even_add_one, not_not]
         rw [if_pos hm, if_pos hm, if_neg hms]; push_cast; ring
@@ -557,22 +565,22 @@ private lemma A271912_small :
     A271912 5 = 108 ∧ A271912 6 = 150 := by
   obtain ⟨h0, h1, h2, h3, h4⟩ := spanCount_small
   have h5 : spanCount 5 = 2 := by rw [spanCount_ge5 5 (le_refl _)]; decide
-  have ha1 : A271912 1 = 0 := by rw [A271912_eq_sum_spanCount 1, Finset.sum_range_one]; simp [h0]
+  have ha1 : A271912 1 = 0 := by rw [A271912_eq_sum_spanCount 1, sum_range_one]; simp [h0]
   have ha2 : A271912 2 = 10 := by
-    rw [A271912_eq_sum_spanCount 2, Finset.sum_range_succ, Finset.sum_range_one]; simp [h0, h1]
+    rw [A271912_eq_sum_spanCount 2, sum_range_succ, sum_range_one]; simp [h0, h1]
   have ha3 : A271912 3 = 36 := by
-    rw [A271912_eq_sum_spanCount 3, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_one]; simp [h0, h1, h2]
+    rw [A271912_eq_sum_spanCount 3, sum_range_succ, sum_range_succ,
+      sum_range_one]; simp [h0, h1, h2]
   have ha4 : A271912 4 = 68 := by
-    rw [A271912_eq_sum_spanCount 4, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, Finset.sum_range_one]; simp [h0, h1, h2, h3]
+    rw [A271912_eq_sum_spanCount 4, sum_range_succ, sum_range_succ,
+      sum_range_succ, sum_range_one]; simp [h0, h1, h2, h3]
   have ha5 : A271912 5 = 108 := by
-    rw [A271912_eq_sum_spanCount 5, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]; simp [h0, h1, h2, h3, h4]
+    rw [A271912_eq_sum_spanCount 5, sum_range_succ, sum_range_succ,
+      sum_range_succ, sum_range_succ, sum_range_one]; simp [h0, h1, h2, h3, h4]
   have ha6 : A271912 6 = 150 := by
-    rw [A271912_eq_sum_spanCount 6, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_one]; simp [h0, h1, h2, h3, h4, h5]
+    rw [A271912_eq_sum_spanCount 6, sum_range_succ, sum_range_succ,
+      sum_range_succ, sum_range_succ, sum_range_succ,
+      sum_range_one]; simp [h0, h1, h2, h3, h4, h5]
   exact ⟨ha1, ha2, ha3, ha4, ha5, ha6⟩
 
 private lemma A271912_closed (n : ℕ) (hn : 2 < n) :
@@ -629,15 +637,15 @@ private lemma coeff_X_pow_mul_eq (k : ℕ) (f : PowerSeries ℤ) (n : ℕ) :
       if k ≤ n then PowerSeries.coeff (n - k) f else 0 := by
   rw [PowerSeries.coeff_mul]
   split_ifs with hk
-  · rw [Finset.sum_eq_single (k, n - k)]
+  · rw [sum_eq_single (k, n - k)]
     · rw [PowerSeries.coeff_X_pow, if_pos rfl, one_mul]
     · intro p hp hne
-      rw [Finset.mem_antidiagonal] at hp
+      rw [mem_antidiagonal] at hp
       have hne1 : p.1 ≠ k := fun h => hne (Prod.ext h (by omega))
       rw [PowerSeries.coeff_X_pow, if_neg hne1, zero_mul]
-    · intro hnot; exfalso; apply hnot; rw [Finset.mem_antidiagonal]; omega
-  · apply Finset.sum_eq_zero
-    intro p hp; rw [Finset.mem_antidiagonal] at hp
+    · intro hnot; exfalso; apply hnot; rw [mem_antidiagonal]; omega
+  · apply sum_eq_zero
+    intro p hp; rw [mem_antidiagonal] at hp
     rw [PowerSeries.coeff_X_pow, if_neg (by omega), zero_mul]
 
 private lemma A271912_gf :

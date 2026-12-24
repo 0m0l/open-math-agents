@@ -1,0 +1,22 @@
+{
+  "id": "bujtas-et-al-majority-coloring-edge-critical",
+  "title": "Mixed deletion signs in majority C-edge-critical graphs",
+  "statement": "Let G be a finite simple graph with at least two edges. Define mc(G) as the maximum number of colors in a coloring in which each vertex shares its color with at least half of its neighbors. Suppose mc(G-e) differs from mc(G) for every edge e. Then there do not exist edges e and f with mc(G-e) strictly below mc(G) and mc(G-f) strictly above mc(G).",
+  "why_open": "Conjecture 1 of arXiv:2604.20752v1. The authors prove that some single-edge deletion is nondecreasing and verify the conjecture for particular classes.",
+  "references": [
+    "https://arxiv.org/html/2604.20752v1",
+    "https://arxiv.org/abs/2604.20752v1"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "proposer": "JJYYY-JJY",
+  "authors": [
+    "Csilla Bujtás",
+    "Magda Dettlaff",
+    "Hanna Furmańczyk",
+    "Aleksandra Łaskowska"
+  ],
+  "year": 2026
+}

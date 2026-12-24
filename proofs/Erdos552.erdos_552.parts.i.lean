@@ -4,53 +4,41 @@ import Mathlib
 /-!
 # Erdős Problem 552, part i: the value of `R(C₄, K_{1,n})`
 
-`OMA.answer n` is the least `N ≤ 2n+2` such that every graph on `N` labelled vertices,
-given by its edge set `E ⊆ {(i,j) : i < j}`, either contains a 4-cycle `x u y v` or has a
-vertex with at least `n` non-neighbours. A finite search over explicit edge sets.
-
-Proof:
-* `C₄ ⊑ C` iff `C` has distinct `x ≠ y`, `u ≠ v` with `x ~ u ~ y ~ v ~ x`;
-  `K_{1,n} ⊑ Cᶜ` iff some vertex has `n` non-neighbours.
-* Graphs on `Fin N` correspond to edge sets `E ⊆ {(i,j) : i < j}`.
-* Every graph on `2n+2` vertices qualifies: if all vertices have fewer than `n` non-neighbours,
-  vertices `0` and `1` have at least `n+2` neighbours each, hence two common neighbours.
-* So the search hits the least qualifying `N`, which is the `sInf` defining `graphRamsey`.
+`OMA.answer n` searches `N ≤ 2n + 2` for the least order where every graph on
+`Fin N` (represented by its edge set `E ⊆ {(i, j) : i < j}`) contains a `C₄`
+or has a vertex with at least `n` non-neighbours. Every graph on `2n + 2`
+vertices qualifies because two vertices with fewer than `n` non-neighbours share
+at least two common neighbours.
 -/
 
 namespace OMA.E552
 
 open Finset SimpleGraph
 
-/-- Adjacency read off an edge set of ordered pairs. -/
 def adjE {N : ℕ} (E : Finset (Fin N × Fin N)) (i j : Fin N) : Prop := (i, j) ∈ E ∨ (j, i) ∈ E
 
 instance {N : ℕ} (E : Finset (Fin N × Fin N)) : DecidableRel (adjE E) :=
   fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
-/-- The candidate edge sets on `Fin N`. -/
-def pairs (N : ℕ) : Finset (Fin N × Fin N) := univ.filter (fun p => p.1 < p.2)
+def pairs (N : ℕ) : Finset (Fin N × Fin N) := univ.filter fun p => p.1 < p.2
 
-/-- `E` contains a 4-cycle or a vertex with at least `n` non-neighbours. -/
-def okE (n N : ℕ) (E : Finset (Fin N × Fin N)) : Prop :=
-  (∃ x u y v : Fin N, x ≠ y ∧ u ≠ v ∧ adjE E x u ∧ adjE E u y ∧ adjE E y v ∧ adjE E v x) ∨
-    ∃ v : Fin N, n ≤ (univ.filter fun w => w ≠ v ∧ ¬ adjE E v w).card
+def okRel {N : ℕ} (n : ℕ) (R : Fin N → Fin N → Prop) [DecidableRel R] : Prop :=
+  (∃ x u y v : Fin N, x ≠ y ∧ u ≠ v ∧ R x u ∧ R u y ∧ R y v ∧ R v x) ∨
+    ∃ v : Fin N, n ≤ (univ.filter fun w => w ≠ v ∧ ¬ R v w).card
 
-instance (n N : ℕ) (E : Finset (Fin N × Fin N)) : Decidable (okE n N E) := by
-  unfold okE; infer_instance
+instance {N : ℕ} (n : ℕ) (R : Fin N → Fin N → Prop) [DecidableRel R] : Decidable (okRel n R) := by
+  unfold okRel; infer_instance
 
-/-- Every graph on `Fin N` qualifies. -/
-def good (n N : ℕ) : Prop := ∀ E ∈ (pairs N).powerset, okE n N E
+def good (n N : ℕ) : Prop := ∀ E ∈ (pairs N).powerset, okRel n (adjE E)
 
 instance (n N : ℕ) : Decidable (good n N) := by unfold good; infer_instance
 
-/-- First qualifying `N` in `k, k+1, …, k+f` (or `k+f` if none). -/
 def search (n : ℕ) : ℕ → ℕ → ℕ
   | k, 0 => k
   | k, f + 1 => if good n k then k else search n (k + 1) f
 
 end OMA.E552
 
-/-- The value `R(C₄, K_{1,n})`, by explicit search. -/
 def OMA.answer (n : ℕ) : ℕ := OMA.E552.search n 0 (2 * n + 2)
 
 namespace OMA.E552
@@ -58,58 +46,33 @@ namespace OMA.E552
 open Finset SimpleGraph
 
 lemma search_spec (n : ℕ) : ∀ f k : ℕ,
-    (∀ N, k ≤ N → N < search n k f → ¬ good n N) ∧
-      (good n (k + f) → good n (search n k f)) := by
-  intro f
-  induction f with
-  | zero =>
-    intro k
-    refine ⟨fun N h1 h2 => ?_, fun h => ?_⟩
-    · simp [search] at h2; omega
-    · simpa [search] using h
-  | succ f ih =>
-    intro k
+    (∀ N, k ≤ N → N < search n k f → ¬ good n N) ∧ (good n (k + f) → good n (search n k f))
+  | 0, k => ⟨fun _ h1 h2 => by simp [search] at h2; omega, fun h => by simpa [search] using h⟩
+  | f + 1, k => by
     by_cases hk : good n k
-    · rw [search, if_pos hk]
-      exact ⟨fun N h1 h2 => by omega, fun _ => hk⟩
-    · rw [search, if_neg hk]
-      obtain ⟨h1, h2⟩ := ih (k + 1)
-      refine ⟨fun N hN hlt => ?_, fun h => h2 (by rwa [show k + 1 + f = k + (f + 1) by ring])⟩
-      rcases Nat.eq_or_lt_of_le hN with rfl | hN'
-      · exact hk
-      · exact h1 N hN' hlt
-
-/-! ## Containment in elementary terms -/
+    · simp only [search, if_pos hk]; exact ⟨fun _ h1 h2 => by omega, fun _ => hk⟩
+    · simp only [search, if_neg hk]
+      obtain ⟨h1, h2⟩ := search_spec n f (k + 1)
+      exact ⟨fun N hN hlt => (Nat.eq_or_lt_of_le hN).elim (· ▸ hk) (fun h => h1 N h hlt),
+        fun h => h2 (by rwa [show k + 1 + f = k + (f + 1) by omega])⟩
 
 lemma c4_iff {N : ℕ} (C : SimpleGraph (Fin N)) :
     (cycleGraph 4).IsContained C ↔
       ∃ x u y v : Fin N, x ≠ y ∧ u ≠ v ∧ C.Adj x u ∧ C.Adj u y ∧ C.Adj y v ∧ C.Adj v x := by
   constructor
   · rintro ⟨f⟩
-    have hadj : ∀ i j : Fin 4, (cycleGraph 4).Adj i j → C.Adj (f i) (f j) :=
-      fun i j h => f.toHom.map_adj h
-    have hinj : Function.Injective f := f.injective
-    refine ⟨f 0, f 1, f 2, f 3, fun h => by simpa using hinj h, fun h => by simpa using hinj h,
-      hadj 0 1 (by decide), hadj 1 2 (by decide), hadj 2 3 (by decide), hadj 3 0 (by decide)⟩
+    exact ⟨f 0, f 1, f 2, f 3, fun h => by simpa using f.injective h, fun h => by simpa using f.injective h,
+      f.toHom.map_adj (by decide), f.toHom.map_adj (by decide),
+      f.toHom.map_adj (by decide), f.toHom.map_adj (by decide)⟩
   · rintro ⟨x, u, y, v, hxy, huv, h1, h2, h3, h4⟩
-    let g : Fin 4 → Fin N := ![x, u, y, v]
-    have hxu := C.ne_of_adj h1
-    have huy := C.ne_of_adj h2
-    have hyv := C.ne_of_adj h3
-    have hvx := C.ne_of_adj h4
-    have hinj : Function.Injective g := by
-      intro i j h
-      fin_cases i <;> fin_cases j <;> simp_all [g, eq_comm]
-    have hhom : ∀ {i j : Fin 4}, (cycleGraph 4).Adj i j → C.Adj (g i) (g j) := by
-      intro i j h
-      fin_cases i <;> fin_cases j <;>
-        first
+    have := C.ne_of_adj h1; have := C.ne_of_adj h2; have := C.ne_of_adj h3; have := C.ne_of_adj h4
+    refine ⟨⟨⟨![x, u, y, v], fun {i j} h => ?_⟩, fun i j h => ?_⟩⟩
+    · fin_cases i <;> fin_cases j <;> first
         | exact absurd h (by decide)
-        | (simp only [g, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val]
-           first
-           | exact h1 | exact h2 | exact h3 | exact h4
-           | exact h1.symm | exact h2.symm | exact h3.symm | exact h4.symm)
-    exact ⟨⟨⟨g, hhom⟩, hinj⟩⟩
+        | (simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val]
+           first | exact h1 | exact h2 | exact h3 | exact h4
+                 | exact h1.symm | exact h2.symm | exact h3.symm | exact h4.symm)
+    · fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
 
 lemma star_iff {N n : ℕ} (C : SimpleGraph (Fin N)) [DecidableRel C.Adj] :
     (completeBipartiteGraph (Fin 1) (Fin n)).IsContained Cᶜ ↔
@@ -117,165 +80,102 @@ lemma star_iff {N n : ℕ} (C : SimpleGraph (Fin N)) [DecidableRel C.Adj] :
   constructor
   · rintro ⟨f⟩
     refine ⟨f (Sum.inl 0), ?_⟩
-    let g : Fin n → Fin N := fun i => f (Sum.inr i)
-    have hg : Function.Injective g := fun i j h => by
-      simpa using f.injective h
-    have hsub : univ.image g ⊆ univ.filter fun w => w ≠ f (Sum.inl 0) ∧ ¬ C.Adj (f (Sum.inl 0)) w := by
+    have hg : Function.Injective (fun i : Fin n => f (Sum.inr i)) := fun _ _ h => by simpa using f.injective h
+    have hsub : univ.image (fun i : Fin n => f (Sum.inr i)) ⊆
+        univ.filter fun w => w ≠ f (Sum.inl 0) ∧ ¬ C.Adj (f (Sum.inl 0)) w := by
       intro w hw
-      obtain ⟨i, _, rfl⟩ := mem_image.mp hw
-      have hadj : Cᶜ.Adj (f (Sum.inl 0)) (g i) :=
-        f.toHom.map_adj (by simp [completeBipartiteGraph])
+      obtain ⟨i, _, rfl⟩ := mem_image.1 hw
+      have hadj : Cᶜ.Adj (f (Sum.inl 0)) (f (Sum.inr i)) := f.toHom.map_adj (by simp [completeBipartiteGraph])
       rw [compl_adj] at hadj
-      simp only [mem_filter, mem_univ, true_and]
-      exact ⟨hadj.1.symm, hadj.2⟩
-    have := card_le_card hsub
-    rwa [card_image_of_injective _ hg, card_univ, Fintype.card_fin] at this
+      exact mem_filter.2 ⟨mem_univ _, hadj.1.symm, hadj.2⟩
+    simpa [card_image_of_injective _ hg] using card_le_card hsub
   · rintro ⟨v, hv⟩
     obtain ⟨T, hT, hcard⟩ := exists_subset_card_eq hv
-    let e := T.equivFin
-    let g : Fin 1 ⊕ Fin n → Fin N := fun s => match s with
+    let g : Fin 1 ⊕ Fin n → Fin N
       | Sum.inl _ => v
-      | Sum.inr i => (e.symm (Fin.cast hcard.symm i)).1
-    have hmem : ∀ i : Fin n, (e.symm (Fin.cast hcard.symm i)).1 ∈
-        univ.filter fun w => w ≠ v ∧ ¬ C.Adj v w := fun i => hT (e.symm _).2
-    have hinj : Function.Injective g := by
-      rintro (a | a) (b | b) h
+      | Sum.inr i => (T.equivFin.symm (Fin.cast hcard.symm i)).1
+    have hmem (i : Fin n) := (mem_filter.1 (hT (T.equivFin.symm (Fin.cast hcard.symm i)).2)).2
+    refine ⟨⟨⟨g, ?_⟩, ?_⟩⟩
+    · rintro (a | a) (b | b) h
+      · simp [completeBipartiteGraph] at h
+      · exact ⟨fun h' => (hmem b).1 h'.symm, (hmem b).2⟩
+      · exact ⟨(hmem a).1, fun h' => (hmem a).2 h'.symm⟩
+      · simp [completeBipartiteGraph] at h
+    · rintro (a | a) (b | b) h
       · simp [Subsingleton.elim a b]
-      · have := (mem_filter.mp (hmem b)).2.1
-        exact absurd h.symm this
-      · have := (mem_filter.mp (hmem a)).2.1
-        exact absurd h this
-      · have h' : e.symm (Fin.cast hcard.symm a) = e.symm (Fin.cast hcard.symm b) := Subtype.ext h
-        have := e.symm.injective h'
-        simp [Fin.cast_inj] at this
-        rw [this]
-    have hhom : ∀ {a b : Fin 1 ⊕ Fin n}, (completeBipartiteGraph (Fin 1) (Fin n)).Adj a b →
-        Cᶜ.Adj (g a) (g b) := by
-      rintro (a | a) (b | b) h
-      · simp [completeBipartiteGraph] at h
-      · have := (mem_filter.mp (hmem b)).2
-        rw [compl_adj]
-        exact ⟨fun h' => this.1 h'.symm, this.2⟩
-      · have := (mem_filter.mp (hmem a)).2
-        rw [compl_adj]
-        exact ⟨this.1, fun h' => this.2 h'.symm⟩
-      · simp [completeBipartiteGraph] at h
-    exact ⟨⟨⟨g, hhom⟩, hinj⟩⟩
+      · exact absurd h.symm (hmem b).1
+      · exact absurd h (hmem a).1
+      · simpa [Fin.cast_inj] using T.equivFin.symm.injective (Subtype.ext h)
 
-/-! ## Graphs versus edge sets -/
+lemma okRel_congr {N : ℕ} {n : ℕ} {R S : Fin N → Fin N → Prop} [DecidableRel R] [DecidableRel S]
+    (h : ∀ i j, R i j ↔ S i j) : okRel n R ↔ okRel n S := by
+  have heq : R = S := funext fun i => funext fun j => propext (h i j)
+  subst heq; congr!
 
-lemma adjE_ne {N : ℕ} {E : Finset (Fin N × Fin N)} (hE : E ⊆ pairs N) {i j : Fin N}
-    (h : adjE E i j) : i ≠ j := by
-  rcases h with h | h
-  · have := (mem_filter.mp (hE h)).2; exact ne_of_lt this
-  · have := (mem_filter.mp (hE h)).2; exact (ne_of_lt this).symm
+lemma graph_iff {N n : ℕ} (C : SimpleGraph (Fin N)) [DecidableRel C.Adj] :
+    ((cycleGraph 4).IsContained C ∨ (completeBipartiteGraph (Fin 1) (Fin n)).IsContained Cᶜ) ↔
+      okRel n C.Adj :=
+  or_congr (c4_iff C) (star_iff C)
 
-/-- The set whose infimum is `graphRamsey`. -/
-def S (n : ℕ) : Set ℕ := { N : ℕ | ∀ (C : SimpleGraph (Fin N)),
-  (cycleGraph 4).IsContained C ∨ (completeBipartiteGraph (Fin 1) (Fin n)).IsContained Cᶜ }
+def S (n : ℕ) : Set ℕ := {N : ℕ | ∀ C : SimpleGraph (Fin N),
+  (cycleGraph 4).IsContained C ∨ (completeBipartiteGraph (Fin 1) (Fin n)).IsContained Cᶜ}
 
 lemma mem_S_iff (n N : ℕ) : N ∈ S n ↔ good n N := by
   classical
-  constructor
-  · intro hS E hE
-    rw [mem_powerset] at hE
-    let C : SimpleGraph (Fin N) := SimpleGraph.fromRel (adjE E)
-    have hC : ∀ i j, C.Adj i j ↔ adjE E i j := by
-      intro i j
+  refine ⟨fun hS E hE => ?_, fun hg C => ?_⟩
+  · let C := SimpleGraph.fromRel (adjE E)
+    have hC : ∀ i j, C.Adj i j ↔ adjE E i j := fun i j => by
       simp only [C, fromRel_adj]
-      constructor
-      · rintro ⟨_, h | h⟩
-        · exact h
-        · rcases h with h | h
-          · exact Or.inr h
-          · exact Or.inl h
-      · intro h; exact ⟨adjE_ne hE h, Or.inl h⟩
-    rcases hS C with h | h
-    · left
-      obtain ⟨x, u, y, v, h0, h1, h2, h3, h4, h5⟩ := (c4_iff C).mp h
-      exact ⟨x, u, y, v, h0, h1, (hC _ _).mp h2, (hC _ _).mp h3, (hC _ _).mp h4, (hC _ _).mp h5⟩
-    · right
-      obtain ⟨v, hv⟩ := (star_iff C).mp h
-      refine ⟨v, le_trans hv (le_of_eq ?_)⟩
-      congr 1
-      ext w
-      simp [hC]
-  · intro hg C
-    let E : Finset (Fin N × Fin N) := (pairs N).filter (fun p => C.Adj p.1 p.2)
-    have hE : E ∈ (pairs N).powerset := mem_powerset.mpr (filter_subset _ _)
-    have hC : ∀ i j, adjE E i j ↔ C.Adj i j := by
-      intro i j
+      refine ⟨fun ⟨_, h⟩ => h.elim id fun h => h.symm, fun h => ⟨?_, Or.inl h⟩⟩
+      rcases h with h | h <;> have := (mem_filter.1 (mem_powerset.1 hE h)).2
+      · exact ne_of_lt this
+      · exact (ne_of_lt this).symm
+    exact (okRel_congr hC).1 ((graph_iff C).1 (hS C))
+  · let E := (pairs N).filter fun p => C.Adj p.1 p.2
+    have hC : ∀ i j, adjE E i j ↔ C.Adj i j := fun i j => by
       simp only [adjE, E, pairs, mem_filter, mem_univ, true_and]
-      constructor
-      · rintro (⟨_, h⟩ | ⟨_, h⟩)
-        · exact h
-        · exact h.symm
-      · intro h
-        rcases lt_or_gt_of_ne (C.ne_of_adj h) with hl | hl
-        · exact Or.inl ⟨hl, h⟩
-        · exact Or.inr ⟨hl, h.symm⟩
-    rcases hg E hE with h | h
-    · left
-      obtain ⟨x, u, y, v, h0, h1, h2, h3, h4, h5⟩ := h
-      exact (c4_iff C).mpr ⟨x, u, y, v, h0, h1, (hC _ _).mp h2, (hC _ _).mp h3,
-        (hC _ _).mp h4, (hC _ _).mp h5⟩
-    · right
-      obtain ⟨v, hv⟩ := h
-      refine (star_iff C).mpr ⟨v, le_trans hv (le_of_eq ?_)⟩
-      congr 1
-      ext w
-      simp [hC]
-
-/-! ## The upper bound `2n+2` -/
-
-lemma nbr_card {N : ℕ} (C : SimpleGraph (Fin N)) [DecidableRel C.Adj] (v : Fin N) :
-    (univ.filter (C.Adj v)).card + (univ.filter fun w => w ≠ v ∧ ¬ C.Adj v w).card + 1 = N := by
-  have h1 : univ.filter (C.Adj v) = (univ.erase v).filter (C.Adj v) := by
-    ext w; simp only [mem_filter, mem_univ, true_and, mem_erase, and_true]
-    exact ⟨fun h => ⟨(C.ne_of_adj h).symm, h⟩, fun h => h.2⟩
-  have h2 : (univ.filter fun w => w ≠ v ∧ ¬ C.Adj v w) = (univ.erase v).filter (fun w => ¬ C.Adj v w) := by
-    ext w; simp [mem_erase]
-  rw [h1, h2, card_filter_add_card_filter_not, card_erase_of_mem (mem_univ v), card_univ,
-    Fintype.card_fin]
-  have : 0 < N := Fin.pos v
-  omega
+      exact ⟨fun h => h.elim And.right fun x => x.2.symm,
+        fun h => (lt_or_gt_of_ne (C.ne_of_adj h)).elim (fun hl => Or.inl ⟨hl, h⟩) fun hl => Or.inr ⟨hl, h.symm⟩⟩
+    exact (graph_iff C).2 ((okRel_congr hC).1 (hg E (mem_powerset.2 (filter_subset _ _))))
 
 lemma good_bound (n : ℕ) : good n (2 * n + 2) := by
   classical
   rw [← mem_S_iff]
   intro C
+  rw [graph_iff]
   by_cases h : ∃ v : Fin (2 * n + 2), n ≤ (univ.filter fun w => w ≠ v ∧ ¬ C.Adj v w).card
-  · exact Or.inr ((star_iff C).mpr h)
+  · exact Or.inr h
   · push Not at h
     left
+    have deg (v : Fin (2 * n + 2)) : (univ.filter (C.Adj v)).card +
+        (univ.filter fun w => w ≠ v ∧ ¬ C.Adj v w).card + 1 = 2 * n + 2 := by
+      have h1 : univ.filter (C.Adj v) = (univ.erase v).filter (C.Adj v) := by
+        ext w; simp only [mem_filter, mem_univ, true_and, mem_erase, and_true]
+        exact ⟨fun hw => ⟨(C.ne_of_adj hw).symm, hw⟩, And.right⟩
+      have h2 : (univ.filter fun w => w ≠ v ∧ ¬ C.Adj v w) = (univ.erase v).filter fun w => ¬ C.Adj v w := by
+        ext w; simp [mem_erase]
+      rw [h1, h2, card_filter_add_card_filter_not, card_erase_of_mem (mem_univ v), card_univ, Fintype.card_fin]
+      omega
     let x : Fin (2 * n + 2) := ⟨0, by omega⟩
     let y : Fin (2 * n + 2) := ⟨1, by omega⟩
-    have hxy : x ≠ y := by simp [x, y]
-    have dx := nbr_card C x
-    have dy := nbr_card C y
-    have hx := h x
-    have hy := h y
-    have hunion := card_union_add_card_inter (univ.filter (C.Adj x)) (univ.filter (C.Adj y))
-    have hle : (univ.filter (C.Adj x) ∪ univ.filter (C.Adj y)).card ≤ 2 * n + 2 := by
+    have := deg x; have := deg y; have := h x; have := h y
+    have := card_union_add_card_inter (univ.filter (C.Adj x)) (univ.filter (C.Adj y))
+    have : (univ.filter (C.Adj x) ∪ univ.filter (C.Adj y)).card ≤ 2 * n + 2 := by
       simpa using card_le_univ (univ.filter (C.Adj x) ∪ univ.filter (C.Adj y))
-    have hint : 1 < (univ.filter (C.Adj x) ∩ univ.filter (C.Adj y)).card := by omega
-    obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp hint
+    obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.1 (show 1 < (univ.filter (C.Adj x) ∩ univ.filter (C.Adj y)).card by omega)
     simp only [mem_inter, mem_filter, mem_univ, true_and] at hu hv
-    exact (c4_iff C).mpr ⟨x, u, y, v, hxy, huv, hu.1, hu.2.symm, hv.2, hv.1.symm⟩
+    exact ⟨x, u, y, v, by simp [x, y], huv, hu.1, hu.2.symm, hv.2, hv.1.symm⟩
 
 end OMA.E552
 
+open OMA.E552 in
 theorem OMA.solution : Erdos552.erdos_552.parts.i.answer = OMA.answer →
     type_of% @Erdos552.erdos_552.parts.i := by
   intro hans n
   rw [hans]
-  show sInf (OMA.E552.S n) = OMA.answer n
-  obtain ⟨h1, h2⟩ := OMA.E552.search_spec n (2 * n + 2) 0
-  have hgood : OMA.E552.good n (OMA.answer n) := h2 (by simpa using OMA.E552.good_bound n)
-  have hmem : OMA.answer n ∈ OMA.E552.S n := (OMA.E552.mem_S_iff n _).mpr hgood
-  apply le_antisymm (Nat.sInf_le hmem)
-  apply le_csInf ⟨_, hmem⟩
-  intro N hN
-  by_contra hlt
-  push Not at hlt
-  exact h1 N (Nat.zero_le _) hlt ((OMA.E552.mem_S_iff n N).mp hN)
+  show sInf (S n) = OMA.answer n
+  obtain ⟨h1, h2⟩ := search_spec n (2 * n + 2) 0
+  have hmem : OMA.answer n ∈ S n := (mem_S_iff n _).2 (h2 (by simpa using good_bound n))
+  refine le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨_, hmem⟩ fun N hN => ?_)
+  by_contra! hlt
+  exact h1 N (Nat.zero_le _) hlt ((mem_S_iff n N).1 hN)

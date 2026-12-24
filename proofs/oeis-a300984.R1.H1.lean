@@ -22,19 +22,15 @@ end RaimoA300984
 open OMA.S_oeis_a300984 in
 theorem OMA.solution : OMA.R_oeis_a300984_R1.H1 := by
   intro p i j hp hp2 hj
-  dsimp only
   have hp0 : p ≠ 0 := hp.ne_zero
   have hn : 2 ^ i * p ^ j ≠ 0 := by positivity
   have hS : squarefreeSum (2^i*p^j) = (if i = 0 then 1 else 3)*(1+p) := by
     rw [RaimoA300984.sf_formula _ hn]
     rcases Nat.eq_zero_or_pos i with rfl | hi
     · simp [Nat.primeFactors_prime_pow (by omega : j ≠ 0) hp]
-    · rw [Nat.primeFactors_mul (by positivity) (pow_ne_zero _ hp0),
+    · simp [Nat.primeFactors_mul (by positivity : 2 ^ i ≠ 0) (pow_ne_zero _ hp0),
         Nat.primeFactors_prime_pow (by omega : i ≠ 0) Nat.prime_two,
-        Nat.primeFactors_prime_pow (by omega : j ≠ 0) hp]
-      rw [if_neg (by omega)]
-      have : ({2} : Finset ℕ) ∪ {p} = {2, p} := rfl
-      rw [this, Finset.prod_pair (Ne.symm hp2)]
+        Nat.primeFactors_prime_pow (by omega : j ≠ 0) hp, hi.ne', Ne.symm hp2]
   refine ⟨hS, ?_⟩
   have hsplit := RaimoA300984.split (2^i*p^j)
   have hcop : (2 ^ i).Coprime (p ^ j) :=

@@ -1,0 +1,15 @@
+{
+  "id": "sirs-codimension-six-hopf",
+  "title": "Simultaneous vanishing of five Hopf focus values in the nonlinear SIRS model",
+  "statement": "Let $a,\\xi,\\eta,g,D$ be positive real numbers. Put $m=1+a+\\xi$, $n=\\xi+\\eta$, $r=(g+1)/a$, $s=(1+D)/g$, $X=ag/((a+1)(g+1)+aD)$, $K=ng/\\eta$, and $B=\\xi/\\eta$. Consider the analytic planar system near $(x,y)=(1,1)$ given by\n\n$$\\dot x=\\frac{Kx^m}{1+Bx^n}(X^{-1}-x-sy)-rx,\\qquad \\dot y=x-y.$$\n\nWrite $A_1=aD-\\xi(g+1)$, $A_2=a(D+g+1)-g(g+1)$, and $A_3=g(g+1)-a(D+1)$. The strict admissibility conditions of equation (32) are $A_2,A_3>0$ and either $A_1>0$ (Case A) or $A_1<0$ (Case B). With these parameters $(1,1)$ is a Hopf equilibrium. Let $v_j$ denote its first five focus values as in equations (34) and (35). The simultaneous vanishing condition can equivalently be stated using a formal Hopf normal form $\\dot z=i\\omega z+\\sum_{j=1}^{5}c_j z|z|^{2j}+O(|z|^{12})$ after shifting the equilibrium to the origin and choosing complex coordinates with $\\omega>0$. The condition is $\\operatorname{Re}c_j=0$ for every $j=1,\\dots,5$.\n\n**Conjecture 5.9 (Yu, Tang and Zeng).** Prove or disprove that no such strictly admissible tuple in either case makes $v_1=v_2=v_3=v_4=v_5=0$. The nonexistence claim includes points where the sixth focus value also vanishes.",
+  "why_open": "Section 5.5 of Yu, Tang and Zeng (2026) certifies a nondegenerate point of codimension five. Section 5.6 gives algebraic necessary conditions and numerical evidence for Case A, without a global exclusion, and leaves Case B unresolved. The existing Left to Solve entry for arXiv:2609.38874 formalizes Proposition 3.1, case (1), about the Jacobian and stability inequalities. That result does not decide Conjecture 5.9. No subsequent proof or counterexample was located in the public sources checked in December 2026.",
+  "references": [
+    "https://arxiv.org/html/2609.38874v1#S5.SS6.SSS3",
+    "https://arxiv.org/html/2609.38874v1#S5.SS1",
+    "https://lefttosolve.com/p/arxiv-2609.38874"
+  ],
+  "fields": ["Dynamical Systems"],
+  "authors": ["Pei Yu", "Wanyue Tang", "Yanni Zeng"],
+  "year": 2026,
+  "proposer": "dr-jun"
+}

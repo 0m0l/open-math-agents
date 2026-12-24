@@ -22,37 +22,25 @@ theorem b7 : A257564 (5 + 2) = 1 := by
 
 end OMA.P_oeis_a283431
 
-open Polynomial OMA.S_oeis_a283431 OMA.P_oeis_a283431 in
+open Polynomial Real OMA.S_oeis_a283431 OMA.P_oeis_a283431 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a283431.main) := by
   intro hmain
   have h5 := hmain 5
   rw [b7] at h5
   unfold a at h5
   obtain ⟨c, hc⟩ := Set.ncard_eq_one.mp h5
-  have hs0 : (0 : ℝ) ≤ 10 := by norm_num
-  have hs2 : Real.sqrt 10 ^ 2 = 10 := Real.sq_sqrt hs0
-  have hs3 : 3 < Real.sqrt 10 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have hs4 : Real.sqrt 10 < 4 := by
-    rw [Real.sqrt_lt' (by norm_num)]; norm_num
-  have ht0 : 0 < (5 - Real.sqrt 10) / 2 := by linarith
-  have ht2 : Real.sqrt ((5 - Real.sqrt 10) / 2) ^ 2 = (5 - Real.sqrt 10) / 2 := Real.sq_sqrt ht0.le
-  have hr0 : 0 < Real.sqrt ((5 - Real.sqrt 10) / 2) := Real.sqrt_pos.mpr ht0
-  have hr1 : Real.sqrt ((5 - Real.sqrt 10) / 2) < 1 := by
-    rw [Real.sqrt_lt' (by norm_num)]; linarith
-  have m0 : (0 : ℝ) ∈ {x : ℝ | -1 < x ∧ x < 1 ∧ (H 5).eval x = 0} := by
-    refine ⟨by norm_num, by norm_num, ?_⟩
-    rw [evalH5]; ring
-  have m1 : Real.sqrt ((5 - Real.sqrt 10) / 2) ∈ {x : ℝ | -1 < x ∧ x < 1 ∧ (H 5).eval x = 0} := by
-    refine ⟨by linarith, hr1, ?_⟩
-    rw [evalH5]
-    generalize Real.sqrt ((5 - Real.sqrt 10) / 2) = t at ht2
-    have : 32 * t ^ 5 - 160 * t ^ 3 + 120 * t = 8 * t * (4 * (t ^ 2) ^ 2 - 20 * t ^ 2 + 15) := by ring
-    rw [this, ht2]
-    have : 4 * ((5 - Real.sqrt 10) / 2) ^ 2 - 20 * ((5 - Real.sqrt 10) / 2) + 15
-        = Real.sqrt 10 ^ 2 - 10 := by ring
-    rw [this, hs2]; ring
+  have hs2 : √10 ^ 2 = 10 := Real.sq_sqrt (by norm_num)
+  have hs3 : 3 < √10 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
+  have hs4 : √10 < 4 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have ht0 : 0 < (5 - √10) / 2 := by linarith
+  have ht2 := Real.sq_sqrt ht0.le
+  have hr0 := Real.sqrt_pos.mpr ht0
+  have hr1 : √((5 - √10) / 2) < 1 := by rw [Real.sqrt_lt' (by norm_num)]; linarith
+  have m0 : (0 : ℝ) ∈ {x : ℝ | -1 < x ∧ x < 1 ∧ (H 5).eval x = 0} :=
+    ⟨by norm_num, by norm_num, by rw [evalH5]; ring⟩
+  have m1 : √((5 - √10) / 2) ∈ {x : ℝ | -1 < x ∧ x < 1 ∧ (H 5).eval x = 0} :=
+    ⟨by linarith, hr1, by
+      rw [evalH5]
+      linear_combination 8 * √((5 - √10) / 2) * ((4 * √((5 - √10) / 2) ^ 2 + 2 * (5 - √10) - 20) * ht2 + hs2)⟩
   rw [hc] at m0 m1
-  have e0 : (0 : ℝ) = c := m0
-  have e1 : Real.sqrt ((5 - Real.sqrt 10) / 2) = c := m1
-  linarith
+  linarith [show (0 : ℝ) = c from m0, show √((5 - √10) / 2) = c from m1]

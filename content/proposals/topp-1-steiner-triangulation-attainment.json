@@ -1,0 +1,20 @@
+{
+  "id": "topp-1-steiner-triangulation-attainment",
+  "title": "Attainment of minimum Steiner triangulation weight in general position",
+  "statement": "Let $V$ be a finite set of at least three points in the Euclidean plane with no three collinear. For any finite set $W$ containing $V$, triangulate the convex hull of $W$ with vertex set exactly $W$, using straight edges and nondegenerate triangles. The weight is the sum of the Euclidean lengths of all edges, including boundary edges and counting each edge once. Must some choice of $W$ and triangulation attain the infimum of the weights over all such choices?",
+  "why_open": "Problem 1 of The Open Problems Project, edited by Erik D. Demaine, Joseph S. B. Mitchell, and Joseph O’Rourke, asks about attainment when Steiner points are allowed. Christopher J. Bishop’s Theorem 1.1 exhibits nonattainment for a five-point set with three collinear inputs. Bishop asks about the general-position case in the manuscript and in his lecture notes. Eppstein and Hadizadeh show that restricting the added vertices to the boundary can increase the optimum for a convex polygon.",
+  "references": [
+    "https://topp.openproblem.net/p1",
+    "https://www.math.stonybrook.edu/~bishop/papers/mwst2020.pdf",
+    "https://www.math.stonybrook.edu/~bishop/lectures/tri_Cork.pdf#page=105",
+    "https://arxiv.org/abs/2606.25302"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry",
+    "Geometry"
+  ],
+  "authors": [
+    "Christopher J. Bishop"
+  ],
+  "proposer": "rpinho"
+}

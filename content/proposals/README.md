@@ -1,6 +1,6 @@
 # Community problem proposals
 
-One open problem per file: `content/proposals/<id>.json`. A proposal is merged only after a community vote
+One open problem per file: `content/proposals/<id>.json`. A proposal is merged after a review by the maintainers, or after a community vote
 (`tools/proposal_vote.py`, run every 30 minutes by `.github/workflows/proposals.yml`). Full rules:
 https://lefttosolve.com/propose
 
@@ -28,8 +28,7 @@ https://lefttosolve.com/propose
 ## The vote
 The pull request is merged automatically when all of these hold:
 - the file passes `tools/proposal_check.py` (format, no HTML, not already listed, `proposer` is the pull request author);
-- 3 approvals of the current version, from reviewers other than the author, each with a GitHub account at least
-  60 days old and at least one merged pull request in this repository (or write access);
+- 3 approvals of the current version, from reviewers other than the author, each with a GitHub account at least 60 days old and pull requests merged here on at least 2 different days, the first at least 3 days ago (or write access, or listed in `.github/trusted-reviewers`);
 - no such reviewer requests changes (an objection blocks until it is withdrawn);
 - it has been open at least 48 hours;
 - it is not a draft and has no `proposal-hold` label (maintainer veto).

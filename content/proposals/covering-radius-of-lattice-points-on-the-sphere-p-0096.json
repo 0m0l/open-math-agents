@@ -1,0 +1,25 @@
+{
+  "id": "covering-radius-of-lattice-points-on-the-sphere-p-0096",
+  "title": "Covering radius of lattice points on the sphere",
+  "statement": "For every positive integer $n$ with $n\\bmod8\\notin\\{0,4,7\\}$, put\n$$E_n=\\{x\\in\\mathbb Z^3:x_1^2+x_2^2+x_3^2=n\\},\\qquad N_n=|E_n|,$$\ncounting all signed, ordered triples, including nonprimitive ones, and let $\\hat E_n=\\{x/\\sqrt n:x\\in E_n\\}\\subset S^2$. Let $M(\\hat E_n)$ be the least $r\\ge0$ such that every unit vector $y\\in S^2$ has some $x\\in\\hat E_n$ with $\\|y-x\\|_2\\le r$.\n\nIs it true that for every real $\\varepsilon>0$ there is an integer $n_0$ such that every $n\\ge n_0$ with $n\\bmod8\\notin\\{0,4,7\\}$ satisfies\n$$N_n^{-1/2-\\varepsilon}\\le M(\\hat E_n)\\le N_n^{-1/2+\\varepsilon}\\,?$$\nEquivalently, is $M(\\hat E_n)=N_n^{-1/2+o(1)}$ along those levels $n$?",
+  "why_open": "Bourgain, Sarnak and Rudnick make this conjecture in Section 1 of Local Statistics of Lattice Points on the Sphere; the statement here uses the levels $n\\not\\equiv0,4,7\\pmod8$ from their discussion on page 2, which admit primitive representations, and counts every representation on those levels. The companion paper derives an upper bound of order $N_n^{-1/4+o(1)}$ for these levels from a variance estimate that it proves under the Lindelöf hypothesis for standard $GL(2)/\\mathbb Q$ $L$-functions when $n$ is square-free. The conjectured exponent is $-1/2$. Burrin and Gröbner study primitive points at square levels and obtain pointwise equidistribution in caps of radius $R\\gg n^{-1/4+o(1)}$. This does not give the conjectured covering radius for all the levels above. A literature search in December 2026 found no proof of the conjecture.\n\nThe final two links give the Lean draft and the index of related drafts.",
+  "references": [
+    "https://arxiv.org/abs/1204.0134",
+    "https://arxiv.org/abs/1606.05880",
+    "https://arxiv.org/abs/2502.17678",
+    "https://arxiv.org/abs/1910.01360",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p289-covering-radius-n-o-s/problem.pdf",
+    "https://github.com/artnoage/open-math-agents/blob/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain/statements/bourgain-p289.lean",
+    "https://github.com/artnoage/open-math-agents/tree/c33cdfd00721aa90d33a6f058d37cb455c345b80/drafts/bourgain"
+  ],
+  "fields": [
+    "Number Theory",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Jean Bourgain",
+    "Peter Sarnak",
+    "Zeév Rudnick"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

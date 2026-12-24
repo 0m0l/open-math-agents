@@ -39,21 +39,12 @@ theorem entry_scaled (n L j : ℕ) (hj : 1 ≤ j) (hjn : j ≤ n)
         (L : ℚ) ^ 2 * (1 / (i : ℚ)) *
           ∑ k ∈ Icc j i, (1 / (k : ℚ)) := by
     rw [hquot i hi, hinner i hi]
-    have hi0 : (i : ℚ) ≠ 0 := by
-      exact_mod_cast (show i ≠ 0 by
-        have := Finset.mem_Icc.mp hi
-        omega)
     have hsum :
         (∑ k ∈ Icc j i, (L : ℚ) / (k : ℚ)) =
           (L : ℚ) * ∑ k ∈ Icc j i, (1 / (k : ℚ)) := by
       rw [mul_sum]
       apply sum_congr rfl
       intro k hk
-      have hk0 : (k : ℚ) ≠ 0 := by
-        exact_mod_cast (show k ≠ 0 by
-          have hik := Finset.mem_Icc.mp hi
-          have hki := Finset.mem_Icc.mp hk
-          omega)
       field_simp
     rw [hsum]
     ring
@@ -77,13 +68,9 @@ theorem entry_scaled (n L j : ℕ) (hj : 1 ≤ j) (hjn : j ≤ n)
       intro i hi
       have hn0 : (n : ℚ) ≠ 0 := by
         exact_mod_cast (show n ≠ 0 by omega)
-      have hi0 : (i : ℚ) ≠ 0 := by
-        exact_mod_cast (show i ≠ 0 by
-          have := Finset.mem_Icc.mp hi
-          omega)
       field_simp
 
-private lemma sum_Icc_succ_left_nat (j n : ℕ) (hj : j ≤ n)
+lemma sum_Icc_succ_left_nat (j n : ℕ) (hj : j ≤ n)
     (f : ℕ → ℕ) :
     (∑ i ∈ Icc j n, f i) = f j + ∑ i ∈ Icc (j + 1) n, f i := by
   rw [← insert_Icc_add_one_left_eq_Icc hj, sum_insert]
@@ -123,7 +110,7 @@ theorem scaled_succ_difference (n L j : ℕ) (_hj : 1 ≤ j) (hjn : j ≤ n) :
       simp
     _ = scaled n L (j + 1) + (L / j) * ∑ i ∈ Icc j n, L / i := by
       unfold scaled
-      omega
+      ring
 
 end MatrixRow
 
@@ -146,7 +133,7 @@ theorem exists_prime_unit_row_diff (n p : ℕ) (hn : 0 < n) (hp : p.Prime) :
     by_contra! h
     have hpL : p ∣ L := by
       have h1 : 1 ∈ Icc 1 n := by simp; omega
-      simpa using h 1 h1
+      grind
     have hdiv : ∀ i ∈ Icc 1 n, i ∣ L / p := by
       intro i hi
       have hpi : p ∣ L / i := h i hi
@@ -155,7 +142,7 @@ theorem exists_prime_unit_row_diff (n p : ℕ) (hn : 0 < n) (hp : p.Prime) :
         rw [Nat.dvd_div_iff_mul_dvd hil] at hpi
         simpa [Nat.mul_comm] using hpi
       have : i ∣ L / p := (Nat.dvd_div_iff_mul_dvd hpL).2 (by simpa [Nat.mul_comm] using hprod)
-      exact this
+      omega
     have hLL : L ∣ L / p := lcm_dvd hdiv
     have hpgt : 1 < p := lt_of_lt_of_le (by decide) hp.two_le
     have hlt : L / p < L := Nat.div_lt_self hLpos hpgt
@@ -169,34 +156,24 @@ theorem exists_prime_unit_row_diff (n p : ℕ) (hn : 0 < n) (hp : p.Prime) :
   let m := s.max' hs
   have hmS : m ∈ s := Finset.max'_mem s hs
   have hmI : m ∈ Icc 1 n := (mem_filter.mp hmS).1
-  have hmIne : 1 ≤ m ∧ m ≤ n := by simpa only [mem_Icc] using hmI
+  have hmIne : 1 ≤ m ∧ m ≤ n := by grind
   have hmp : ¬ p ∣ L / m := (mem_filter.mp hmS).2
   have hmax : ∀ i ∈ s, i ≤ m := fun i hi => le_max' s i hi
   have htail : ∀ i ∈ Icc m n, i ≠ m → p ∣ L / i := by
     intro i hi hne
-    have hin : i ∈ Icc 1 n := by
-      simp only [mem_Icc] at hi ⊢
-      exact ⟨le_trans hmIne.1 (by omega), hi.2⟩
+    have hin : i ∈ Icc 1 n := by grind
     by_contra hnot
     have his : i ∈ s := mem_filter.mpr ⟨hin, hnot⟩
-    have : i ≤ m := hmax i his
-    have hi' : m ≤ i ∧ i ≤ n := by simpa only [mem_Icc] using hi
-    omega
+    grind
   let T := ∑ i ∈ Icc m n, L / i
   have htailSum : p ∣ ∑ i ∈ (Icc m n).erase m, L / i := by
     apply dvd_sum
-    intro i hi
-    apply htail i (mem_of_mem_erase hi)
-    exact ne_of_mem_erase hi
+    grind
   have hmem : m ∈ Icc m n := Finset.mem_Icc.mpr ⟨le_rfl, hmIne.2⟩
   have hsum : T = L / m + ∑ i ∈ (Icc m n).erase m, L / i := by
     dsimp [T]
     rw [← sum_erase_add (Icc m n) (fun i => L / i) hmem]
-    simp [add_comm]
-  have hTmod : p ∣ T - L / m := by
-    rw [hsum]
-    simp only [Nat.add_sub_cancel_left]
-    exact htailSum
+    ring
   refine ⟨m, hmI, ?_⟩
   intro hprod
   have hfactor := hp.dvd_mul.mp hprod
@@ -219,12 +196,10 @@ theorem exact_lcm_of_scaled_entries {ι : Type*} (s : Finset ι)
   have hMD : M ∣ D := by
     apply Finset.lcm_dvd
     intro j hj
-    have hne : (D : ℚ) ≠ 0 := by exact_mod_cast hD.ne'
+    have hne : (D : ℚ) ≠ 0 := by positivity
     have hq : q j = Rat.divInt (B j : ℤ) (D : ℤ) := by
       rw [Rat.divInt_eq_div, Int.cast_natCast, Int.cast_natCast]
-      apply (eq_div_iff hne).mpr
-      rw [mul_comm]
-      exact hscale j hj
+      grind
     rw [hq]
     exact_mod_cast Rat.den_dvd (B j : ℤ) (D : ℤ)
   obtain ⟨c, hc⟩ := hMD
@@ -235,16 +210,15 @@ theorem exact_lcm_of_scaled_entries {ι : Type*} (s : Finset ι)
     have hden : (q j).den ∣ M := dvd_lcm (f := fun j => (q j).den) hj
     obtain ⟨u, hu⟩ := hden
     have hs := hscale j hj
-    have hdn : ((q j).den : ℚ) ≠ 0 := by exact_mod_cast (q j).den_ne_zero
+    have hdn : ((q j).den : ℚ) ≠ 0 := by simp
     have hInt : (B j : ℤ) = (p : ℤ) * ((q j).num * ↑u * ↑(c/p)) := by
       have hca : c = p*(c/p) := (Nat.mul_div_cancel' hpc).symm
       have hRat : (B j : ℚ) = (p : ℚ) * ((q j).num * (u : ℚ) * ((c/p : ℕ) : ℚ)) := by
-        have hcancel : D = (q j).den * u * (p*(c/p)) := by
-          rw [hc, hu, ← hca]
+        have hcancel : D = (q j).den * u * (p*(c/p)) := by grind
         rw [← hs, hcancel]
         push_cast
         conv_lhs => arg 2; rw [← (q j).num_div_den]
-        field_simp
+        grind
 
       apply Int.cast_injective (α := ℚ)
       push_cast

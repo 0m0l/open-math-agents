@@ -1,0 +1,23 @@
+{
+ "direction": "below",
+ "id": "matmul-rank-445",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 1048576,
+  "max_line": 65536,
+  "memory_mb": 512
+ },
+ "max_denominator_bits": 512,
+ "max_rank": 80,
+ "measure": "rank",
+ "not_checked": "lower bounds; schemes over Q(i), other number fields or F2 (the parser reads rationals only)",
+ "program": "matmul",
+ "record": 61,
+ "shape": [
+  4,
+  4,
+  5
+ ],
+ "statement_sha256": "c1c8dbcab036516869f53d19edb940532d28dc3a1aa5f4a32a763d3526145f42",
+ "title": "Multiply 4x4 by 4x5 matrices with fewer than 61 multiplications"
+}

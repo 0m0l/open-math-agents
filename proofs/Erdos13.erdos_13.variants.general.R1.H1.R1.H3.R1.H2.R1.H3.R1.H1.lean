@@ -194,8 +194,6 @@ lemma mem_mulStab (hs : s.Nonempty) : a ∈ s.mulStab ↔ a • s = s := by
   obtain ⟨b, hb⟩ := hs
   exact fun h ↦ ⟨_, by rw [← h]; exact smul_mem_smul_finset hb, _, hb, mul_div_cancel_right _ _⟩
 
-lemma mulStab_subset_div : s.mulStab ⊆ s / s := filter_subset _ _
-
 lemma mulStab_subset_div_right (ha : a ∈ s) : s.mulStab ⊆ s / {a} := by
   refine fun b hb ↦ mem_div.2 ⟨_, ?_, _, mem_singleton_self _, mul_div_cancel_right _ _⟩
   rw [mem_mulStab ⟨a, ha⟩] at hb
@@ -264,11 +262,6 @@ lemma mul_subset_right_iff (ht : t.Nonempty) : s * t ⊆ t ↔ s ⊆ t.mulStab :
   simp_rw [← smul_eq_mul, ← biUnion_smul_finset, biUnion_subset,
     ← mem_mulStab_iff_smul_finset_subset ht, subset_iff]
 
-lemma mul_subset_right : s ⊆ t.mulStab → s * t ⊆ t := by
-  obtain rfl | ht := t.eq_empty_or_nonempty
-  · simp
-  · exact (mul_subset_right_iff ht).2
-
 lemma smul_mulStab (ha : a ∈ s.mulStab) : a • s.mulStab = s.mulStab := by
   obtain rfl | hs := s.eq_empty_or_nonempty
   · simp
@@ -296,11 +289,6 @@ end Group
 
 variable [CommGroup α] [DecidableEq α] {s t : Finset α} {a : α}
 
-lemma mulStab_subset_div_left (ha : a ∈ s) : s.mulStab ⊆ {a} / s := by
-  refine fun b hb ↦ mem_div.2 ⟨_, mem_singleton_self _, _, ?_, div_div_cancel _ _⟩
-  rw [mem_mulStab ⟨a, ha⟩] at hb
-  rwa [← hb, ← inv_smul_mem_iff, smul_eq_mul, inv_mul_eq_div] at ha
-
 lemma subset_mulStab_mul_right (hs : s.Nonempty) : t.mulStab ⊆ (s * t).mulStab := by
   rw [mul_comm]; exact subset_mulStab_mul_left hs
 
@@ -318,9 +306,6 @@ lemma smul_finset_mulStab_subset (ha : a ∈ s) : a • s.mulStab ⊆ s :=
 lemma mul_subset_left_iff (hs : s.Nonempty) : s * t ⊆ s ↔ t ⊆ s.mulStab := by
   rw [mul_comm, mul_subset_right_iff hs]
 
-lemma mul_subset_left : t ⊆ s.mulStab → s * t ⊆ s := by rw [mul_comm]; exact mul_subset_right
-
-@[simp]
 lemma mulStab_idem (s : Finset α) : s.mulStab.mulStab = s.mulStab := by
   obtain rfl | hs := s.eq_empty_or_nonempty
   · simp
@@ -373,13 +358,6 @@ lemma card_mulStab_dvd_card_mul_mulStab (s t : Finset α) : #t.mulStab ∣ #(s *
 
 lemma card_mulStab_dvd_card (s : Finset α) : #s.mulStab ∣ #s := by
   simpa only [mul_mulStab] using s.card_mulStab_dvd_card_mul_mulStab s
-
-lemma card_mulStab_le_card : #s.mulStab ≤ #s := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
-  · rfl
-  · exact Nat.le_of_dvd hs.card_pos s.card_mulStab_dvd_card
-
-/-- A fintype instance for the stabilizer of a nonempty finset `s` in terms of `s.mulStab`. -/
 
 abbrev fintypeStabilizerOfMulStab (hs : s.Nonempty) : Fintype (stabilizer α s) where
   elems := s.mulStab.attach.map
@@ -1192,18 +1170,8 @@ namespace Finset
 
 variable {G : Type*} [AddCommGroup G] [DecidableEq G]
 
-lemma coe_addStab {s : Finset G} (hs : s.Nonempty) :
-    (s.addStab : Set G) = AddAction.stabilizer G (s : Set G) :=
-  @coe_mulStab (Multiplicative G) _ _ s hs
-
 lemma zero_mem_addStab {s : Finset G} : (0 : G) ∈ s.addStab ↔ s.Nonempty :=
   @one_mem_mulStab (Multiplicative G) _ _ s
-
-lemma add_addStab (s : Finset G) : s + s.addStab = s :=
-  @mul_mulStab (Multiplicative G) _ _ s
-
-lemma addStab_add_addStab (s : Finset G) : s.addStab + s.addStab = s.addStab :=
-  @mulStab_mul_mulStab (Multiplicative G) _ _ s
 
 lemma subset_addStab_add_left {s t : Finset G} (ht : t.Nonempty) :
     s.addStab ⊆ (s + t).addStab :=
@@ -1240,21 +1208,6 @@ lemma card_nsmul_bound {r : ℕ} (hr : 0 < r) (B : Finset G) (hB : B.Nonempty) :
       nlinarith only [hsmall, hcard, ind]
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
   simpa using aux j le_rfl
-
-/-- The r-fold Kneser inequality for the stabilizer of the final sumset. -/
-lemma card_nsmul_addStab_bound {r : ℕ} (hr : 0 < r) (B : Finset G) (hB : B.Nonempty) :
-    r * (B + (r • B).addStab).card ≤ (r • B).card + (r - 1) * (r • B).addStab.card := by
-  let H := (r • B).addStab
-  have hH : H.Nonempty := ⟨0, zero_mem_addStab.mpr hB.nsmul⟩
-  have hidem : H + H = H := addStab_add_addStab _
-  have powH (j : ℕ) : (j + 1) • H = H := by
-    induction j with
-    | zero => exact one_nsmul H
-    | succ j ih => rw [succ_nsmul, ih, hidem]
-  obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-  have hrH : r • H = H := hj ▸ powH j
-  have heq : r • (B + H) = r • B := by rw [nsmul_add, hrH]; exact add_addStab _
-  simpa only [heq] using card_nsmul_bound hr (B + H) (hB.add hH)
 
 end Finset
 
@@ -1332,29 +1285,6 @@ lemma free_shell {A P : Finset ℕ} {a J r : ℕ} (hJ : 0 < J)
   exact lift_forbidden hJ allLifts free huP b (fun i => (mem_filter.mp (hb i)).1) hlt
     (Nat.le_of_mul_le_mul_right hlow hpos) (Nat.le_of_mul_le_mul_right (by
       rwa [Nat.mul_assoc] : k*u ≤ r*J*u) hpos) (by simpa [Nat.mul_comm] using hk)
-
-/-- Integer rounding lets the permitted shell extend below X/J. -/
-lemma free_wide_shell {A P : Finset ℕ} {a J r : ℕ} (hJ : 0 < J)
-    (allLifts : ∀ u ∈ P, ∀ i ∈ Icc 1 J, i * a + u ∈ A)
-    (free : Free r A) (X : ℕ) :
-    Free r (P.filter fun x => x ≤ X ∧ r * X < (r * J + 1) * x) := by
-  intro u hu b hb hlt hdiv
-  obtain ⟨huP, huX, hJu⟩ := mem_filter.mp hu
-  have hpos : 0 < u := by by_contra! hn; simp [show u = 0 by omega] at hJu
-  obtain ⟨k, hk⟩ := hdiv
-  have hlow : r * u ≤ ∑ i, b i := by
-    simpa using Finset.sum_le_sum (s := (univ : Finset (Fin r)))
-      (f := fun _ => u) (g := b) (fun i _ => (hlt i).le)
-  have hhigh : ∑ i, b i ≤ r * X := by
-    simpa using Finset.sum_le_sum (s := (univ : Finset (Fin r)))
-      (f := b) (g := fun _ => X) (fun i _ => (mem_filter.mp (hb i)).2.1)
-  rw [hk, mul_comm u k] at hlow hhigh
-  have upper : k ≤ r * J := by
-    by_contra! big
-    have := Nat.mul_le_mul_right u (show r * J + 1 ≤ k by omega)
-    omega
-  exact lift_forbidden hJ allLifts free huP b (fun i => (mem_filter.mp (hb i)).1) hlt
-    (Nat.le_of_mul_le_mul_right hlow hpos) upper (by simpa [Nat.mul_comm] using hk)
 
 def complete (B : Finset ℕ) (a J : ℕ) : Finset ℕ :=
   (B.image (· % a)).filter fun u => ∀ k ∈ Icc 1 J, k * a + u ∈ B
@@ -1558,98 +1488,6 @@ lemma odd_window (A : Finset ℕ) {v w : ℕ} (window : A⊆Ioc v (v+w))
     change (x-v-1)/2=(y-v-1)/2 at eq
     omega
 
-def flip (p x : ℕ) := 2*((x-(p/2+1))/p+1)*p-x
-
-private lemma flip_block {p j x : ℕ} (po : p%2=1)
-    (range : p/2+j*p<x ∧ x≤p/2+(j+1)*p) :
-    p/2+j*p<flip p x ∧ flip p x≤p/2+(j+1)*p ∧ x+flip p x=2*((j+1)*p) := by
-  have pp : 0<p := by omega
-  have lo : j*p≤x-(p/2+1) := by omega
-  have hi : x-(p/2+1)<(j+1)*p := by omega
-  have val : (x-(p/2+1))/p=j := Nat.div_eq_of_lt_le lo hi
-  dsimp [flip]
-  rw [val,Nat.mul_assoc,Nat.add_mul,Nat.one_mul]
-  rw [Nat.add_mul,Nat.one_mul] at range
-  omega
-
-private lemma locate {p k x : ℕ} (pp : 0<p) (bounds : p/2<x ∧ x≤p/2+k*p) :
-    ∃ j<k, p/2+j*p<x ∧ x≤p/2+(j+1)*p := by
-  let j:=(x-(p/2+1))/p
-  have left : j*p≤x-(p/2+1) := Nat.div_mul_le_self _ _
-  have right : x-(p/2+1)<(j+1)*p := by simpa [Nat.add_mul] using (Nat.lt_div_mul_add (a:=x-(p/2+1)) pp)
-  have jk : j<k := by
-    apply (Nat.div_lt_iff_lt_mul pp).mpr
-    omega
-  exact ⟨j,jk,by omega,by omega⟩
-
-theorem midpoint_capacity {p k : ℕ} (po : p%2=1) (A : Finset ℕ)
-    (window : A⊆Ioc (p/2) (p/2+k*p)) (odd : ∀ x∈A,x%2=1)
-    (apart : ∀ x∈A,∀ y∈A,¬p∣x+y) : 4*A.card≤k*p+1 := by
-  classical
-  have info (x : ℕ) (hx : x∈A) : flip p x∈Ioc (p/2) (p/2+k*p) ∧
-      flip p x%2=1 ∧ p∣x+flip p x ∧ flip p (flip p x)=x := by
-    obtain ⟨j,jk,low,up⟩:=locate (by omega : 0<p) (mem_Ioc.mp (window hx))
-    obtain ⟨lo,hi,eq⟩:=flip_block po ⟨low,up⟩
-    have w:=Nat.mul_le_mul_right p (show j+1≤k by omega)
-    have rev:=(flip_block po (x:=flip p x) ⟨lo,hi⟩).2.2
-    refine ⟨mem_Ioc.mpr ⟨by omega,by omega⟩,by have ox:=odd x hx;omega,?_,by omega⟩
-    rw [eq]
-    exact dvd_mul_of_dvd_right (dvd_mul_left _ _) _
-  let F:=A.image (flip p)
-  have df : Disjoint A F := by
-    apply disjoint_left.mpr
-    intro y hy hf
-    obtain ⟨x,hx,rfl⟩:=mem_image.mp hf
-    exact apart x hx _ hy (info x hx).2.2.1
-  have fc : F.card=A.card := by
-    apply card_image_of_injOn
-    intro x hx y hy eq
-    rw [←(info x hx).2.2.2,←(info y hy).2.2.2,eq]
-  have fw : F⊆Ioc (p/2) (p/2+k*p) := by
-    intro y hy
-    obtain ⟨x,hx,rfl⟩:=mem_image.mp hy
-    exact (info x hx).1
-  have os : ∀x∈A∪F,x%2=1 := by
-    intro x hx
-    rcases mem_union.mp hx with h|h
-    · exact odd x h
-    · obtain ⟨y,hy,rfl⟩:=mem_image.mp h
-      exact (info y hy).2.1
-  have n:=odd_window _ (union_subset window fw) os
-  rw [card_union_of_disjoint df,fc] at n
-  omega
-
-theorem resonant_capacity {p N : ℕ} (po : p%2=1) (A : Finset ℕ)
-    (window : A⊆Ioc (p/2) N) (odd : ∀ x∈A,x%2=1)
-    (apart : ∀ x∈A,∀ y∈A,¬p∣x+y) :
-    4*A.card+min (N%p) (p-N%p)≤N+4 := by
-  classical
-  let k:=N/p
-  let b:=p/2+k*p
-  let L:=A.filter (·≤b)
-  let H:=A.filter (fun x=>¬x≤b)
-  have pp : 0<p := by omega
-  have dec : N%p+k*p=N := by simpa [k,Nat.mul_comm p] using Nat.mod_add_div N p
-  have left:=midpoint_capacity po L (k:=k) (fun x hx=>mem_Ioc.mpr
-    ⟨(mem_Ioc.mp (window (mem_filter.mp hx).1)).1,(mem_filter.mp hx).2⟩)
-    (fun x hx=>odd x (mem_filter.mp hx).1) (fun x hx y hy=>apart x (mem_filter.mp hx).1 y (mem_filter.mp hy).1)
-  have right:=odd_window (v:=b) (w:=N-b) H (fun x hx=> by
-    obtain ⟨xm,hi⟩:=mem_filter.mp hx
-    have up:=(mem_Ioc.mp (window xm)).2
-    exact mem_Ioc.mpr ⟨by omega,by omega⟩) (fun x hx=>odd x (mem_filter.mp hx).1)
-  have part : L.card+H.card=A.card := A.card_filter_add_card_filter_not _
-  by_cases enough : N≤b
-  · have e : H=∅ := filter_eq_empty_iff.mpr (fun x hx no=>no ((mem_Ioc.mp (window hx)).2.trans enough))
-    rw [e,card_empty] at part
-    dsimp [b] at enough
-    omega
-  · have rem:=Nat.mod_lt N pp
-    have half : 2*(p/2)+1=p := by omega
-    have dist:=min_le_right (N%p) (p-N%p)
-    have plus : N-b+b=N := Nat.sub_add_cancel (by omega)
-    dsimp only [b] at right enough plus
-    omega
-
 end Erdos13OddCores
 
 end
@@ -1661,91 +1499,6 @@ namespace Erdos13OddCores
 open Finset FullColumns
 
 def core (x : ℕ) := if x%2=0 then x/2 else x
-
-lemma core_spec {x : ℕ} (h : ¬4∣x) : (core x)%2=1 ∧ (x=core x ∨ x=2*core x) := by
-  unfold core
-  split <;> omega
-
-private lemma forbid_two {a x y : ℕ} {A : Finset ℕ} (ha : a∈A) (hx : x∈A) (hy : y∈A)
-    (xl : a<x) (yl : a<y) (free : Free 2 A) : ¬a∣x+y := by
-  intro dv
-  apply free a ha ![x,y] (by intro i; fin_cases i <;> assumption) (by intro i; fin_cases i <;> assumption)
-  simpa [Fin.sum_univ_two] using dv
-
-private lemma forbid_mixed {a x y : ℕ} {A : Finset ℕ} (ha : a∈A) (hx : x∈A) (hy : y∈A)
-    (xl : a<x) (yl : a<y) (free : Free 3 A) : ¬a∣2*x+y := by
-  intro dv
-  apply free a ha ![x,x,y] (by intro i; fin_cases i <;> assumption) (by intro i; fin_cases i <;> assumption)
-  simpa [Fin.sum_univ_three,two_mul,Nat.add_assoc] using dv
-
-theorem core_apart {a x y : ℕ} {A : Finset ℕ} (ha : a∈A) (hx : x∈A) (hy : y∈A)
-    (xl : a<x) (yl : a<y) (aa : ¬4∣a) (xx : ¬4∣x) (yy : ¬4∣y)
-    (pairs : Free 2 A) (triples : Free 3 A) : ¬core a∣core x+core y := by
-  intro dvd
-  have ao:=core_spec aa
-  have xo:=core_spec xx
-  have yo:=core_spec yy
-  let s:=core x+core y
-  change core a∣s at dvd
-  have double : a∣2*s := by
-    rcases ao.2 with h|h
-    · exact h ▸ dvd_mul_of_dvd_right dvd 2
-    · exact h ▸ Nat.mul_dvd_mul_left 2 dvd
-  have single : a∣s := by
-    rcases ao.2 with h|h
-    · exact h ▸ dvd
-    · have se : 2∣s := by dsimp [s]; omega
-      exact h ▸ (Nat.coprime_two_left.mpr (Nat.odd_iff.mpr ao.1)).mul_dvd_of_dvd_of_dvd se dvd
-  rcases xo.2 with xone|xtwo <;> rcases yo.2 with yone|ytwo
-  · apply forbid_two ha hx hy xl yl pairs
-    exact (show x+y=s by dsimp [s];omega) ▸ single
-  · apply forbid_mixed ha hx hy xl yl triples
-    exact (show 2*x+y=2*s by dsimp [s];omega) ▸ double
-  · apply forbid_mixed ha hy hx yl xl triples
-    exact (show 2*y+x=2*s by dsimp [s];omega) ▸ double
-  · apply forbid_two ha hx hy xl yl pairs
-    exact (show x+y=2*s by dsimp [s];omega) ▸ double
-
-theorem folded_tail {a N : ℕ} (A : Finset ℕ) (sub : A⊆Icc 1 N) (ha : a∈A) (aa : ¬4∣a)
-    (pairs : Free 2 A) (triples : Free 3 A) :
-    let p:=core a
-    4*(A.filter (fun x=>a<x ∧ ¬4∣x)).card+min (N%p) (p-N%p)≤N+4 := by
-  classical
-  let P:=A.filter (fun x=>a<x ∧ ¬4∣x)
-  let B:=P.image core
-  have member {x} (hx : x∈P) := (mem_filter.mp hx)
-  have apo:=(core_spec aa).1
-  have window : B⊆Ioc ((core a)/2) N := by
-    intro n hn
-    obtain ⟨x,hx,rfl⟩:=mem_image.mp hn
-    have h:=member hx
-    have b:=mem_Icc.mp (sub h.1)
-    have s:=(core_spec h.2.2).2
-    have t:=(core_spec aa).2
-    exact mem_Ioc.mpr ⟨by omega,by omega⟩
-  have odd (z : ℕ) (hz : z∈B) : z%2=1 := by
-    obtain ⟨x,hx,rfl⟩:=mem_image.mp hz
-    exact (core_spec (member hx).2.2).1
-  have no (u : ℕ) (hu : u∈B) (v : ℕ) (hv : v∈B) : ¬core a∣u+v := by
-    obtain ⟨x,hx,rfl⟩:=mem_image.mp hu
-    obtain ⟨y,hy,rfl⟩:=mem_image.mp hv
-    have X:=member hx
-    have Y:=member hy
-    exact core_apart ha X.1 Y.1 X.2.1 Y.2.1 aa X.2.2 Y.2.2 pairs triples
-  have inject : Set.InjOn core P := by
-    intro x hx y hy eq
-    have X:=member hx
-    have Y:=member hy
-    have obs (u v : ℕ) (uA : u∈A) (vA : v∈A) (uv : u<v) (val : v=2*u) : False := by
-      apply forbid_two uA vA vA uv uv pairs
-      exact val ▸ (show u∣2*u+2*u from dvd_add (dvd_mul_left ..) (dvd_mul_left ..))
-    rcases (core_spec X.2.2).2 with u|u <;> rcases (core_spec Y.2.2).2 with v|v
-    all_goals first | omega | exact False.elim (obs x y X.1 Y.1 (by omega) (by omega)) |
-      exact False.elim (obs y x Y.1 X.1 (by omega) (by omega))
-  have cnt : B.card=P.card := card_image_of_injOn inject
-  have fit:=resonant_capacity apo B window odd no
-  rw [cnt] at fit
-  exact fit
 
 end Erdos13OddCores
 
@@ -1794,56 +1547,6 @@ lemma half_period {a N p : ℕ} (pp : 0<p) (ao : a%2=1) (H : Finset ℕ)
   rw [halves_card odd] at b
   exact b
 
-theorem least_odd_residues {a : ℕ} (A H : Finset ℕ) (ha : a∈A) (ao : a%2=1)
-    (loc : H⊆A.filter (a<·)) (odd : ∀x∈H,x%2=1)
-    (strong : ∀ j,0<j → j≤3 → Free j A) :
-    3*((halves H).image (·%a)).card+1≤a := by
-  have ap : 0<a := by omega
-  have c:=OMA.Erdos13StrongResidues.tail_bound (r:=3) (by decide) ap ha strong
-  have inject : ((halves H).image (·%a)).card≤((A.filter (a<·)).image (·%a)).card := by
-    apply card_le_card_of_injOn (fun j=>(2*j+1)%a)
-    · intro u hu
-      obtain ⟨v,hv,rfl⟩:=mem_image.mp hu
-      obtain ⟨x,hx,rfl⟩:=mem_image.mp hv
-      have eq : 2*(x/2)+1=x := by have h:=odd x hx;omega
-      have rep := (((Nat.mod_modEq (x/2) a).mul_left 2).add_right 1)
-      rw [eq] at rep
-      change (2*(x/2%a)+1)%a ∈ _
-      rw [show (2*(x/2%a)+1)%a=x%a from rep]
-      exact mem_image_of_mem _ (loc hx)
-    · intro u hu v hv eq
-      have same : 2*u+1≡2*v+1 [MOD a] := eq
-      have cop:=Nat.coprime_two_left.mpr (Nat.odd_iff.mpr ao)
-      have h:=Nat.ModEq.cancel_left_of_coprime cop.symm (same.add_right_cancel' 1)
-      obtain ⟨x,hx,rfl⟩:=mem_image.mp hu
-      obtain ⟨y,hy,rfl⟩:=mem_image.mp hv
-      simpa only [Nat.ModEq,Nat.mod_mod] using h
-  omega
-
-theorem two_period_bound {a N : ℕ} (A H : Finset ℕ) (ha : a∈A) (ao : a%2=1)
-    (loc : H⊆A.filter (a<·)) (fit : H⊆Ioc a N) (odd : ∀x∈H,x%2=1)
-    (strong : ∀ j,0<j → j≤3 → Free j A) (an : a≤N) :
-    11*H.card≤2*N+4 ∨ 3*H.card≤a := by
-  let L:=N/2-a/2
-  let c:=((halves H).image (·%a)).card
-  let k:=L/a
-  let s:=L%a
-  have cap:=half_period (p:=a) (by omega) ao H fit odd
-  change H.card≤k*c+min s c at cap
-  have res:=least_odd_residues A H ha ao loc odd strong
-  change 3*c+1≤a at res
-  by_cases zero : k=0
-  · right
-    rw [zero,Nat.zero_mul,Nat.zero_add] at cap
-    omega
-  · left
-    have dec : k*a+s=L := by simpa [k,s,Nat.mul_comm a,Nat.add_comm] using Nat.mod_add_div L a
-    have endpt : 2*L+a≤N+1 := by dsimp [L];omega
-    have pc:=Nat.mul_le_mul_left k res
-    have r1:=min_le_left s c
-    have r2:=min_le_right s c
-    have ka:=Nat.le_mul_of_pos_left a (Nat.pos_of_ne_zero zero)
-    nlinarith only [cap,dec,endpt,pc,r1,r2,res,ka,Nat.zero_le k]
 end Erdos13OddCores
 
 end
@@ -1963,24 +1666,6 @@ lemma arity_window {r p a N : ℕ} (pp : 0<p) (rp : 0<r) (pa : p≤a) (an : a≤
   change L+a=N at e
   nlinarith only [Nat.mul_le_mul_left r w,v,congrArg (·*p) er,congrArg (r*·) e]
 
-lemma low_count_arithmetic {r m h a p : ℕ} (hr : 4≤r) (small : p ≤ m)
-    (ah : r*h≤a) (hwin : r^2*h+r*a+p≤r*((r+1)*m)+r*p) :
-    (8*r+9)*h≤6*((r+1)*m) := by
-  obtain ⟨t,rfl⟩:=Nat.exists_eq_add_of_le hr
-  let r:=4+t
-  change r*h≤a at ah
-  change r^2*h+r*a+p≤r*((r+1)*m)+r*p at hwin
-  change (8*r+9)*h≤6*((r+1)*m)
-  have er : r-1+1=r := by dsimp [r];omega
-  have w : 2*r^2*h+m≤(r^2+2*r)*m := by
-    nlinarith only [Nat.mul_le_mul_left r ah,hwin,Nat.mul_le_mul_left (r-1) small,
-      congrArg (·*p) er,congrArg (·*m) er]
-  have curve : (8*r+9)*(r^2+2*r) ≤ (2*r^2)*(6*(r+1))+(8*r+9) := by
-    dsimp [r]
-    ring_nf
-    omega
-  apply Nat.le_of_mul_le_mul_left _ (show 0<2*r^2 by dsimp [r];positivity)
-  nlinarith only [Nat.mul_le_mul_left (8*r+9) w,Nat.mul_le_mul_right m curve]
 end Erdos13OddCores
 
 end
@@ -2355,44 +2040,6 @@ theorem iterated (B : Finset ℕ) {d r : ℕ} (hB : B ⊆ Icc 0 d) (hz : 0 ∈ B
     · simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, heq]
       omega
 
-/-- Translating the interval restores the original endpoints. -/
-theorem iterated_between (B : Finset ℕ) {l u r : ℕ} (hB : B ⊆ Icc l u) (hl : l ∈ B)
-    (hu : u ∈ B) (dense : u - l < 2 * (B.card - 1)) (hr : 3 ≤ r) :
-    ∀ s, r*l + 2*(Icc l u \ B).card ≤ s → s + 2*(Icc l u \ B).card ≤ r*u →
-      ∃ b : Fin r → ℕ, (∀ i, b i ∈ B) ∧ ∑ i, b i = s := by
-  classical
-  let X := B.image (fun x => x - l)
-  have hlu := (mem_Icc.mp (hB hl)).2
-  have inj : (B : Set ℕ).InjOn (fun x => x - l) := by
-    intro x hx y hy he
-    change x-l = y-l at he
-    have := (mem_Icc.mp (hB hx)).1
-    have := (mem_Icc.mp (hB hy)).1
-    omega
-  have hcard : X.card = B.card := card_image_of_injOn inj
-  have sub : X ⊆ Icc 0 (u-l) := by
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
-    exact mem_Icc.mpr ⟨Nat.zero_le _, Nat.sub_le_sub_right (mem_Icc.mp (hB hy)).2 _⟩
-  have zero : 0 ∈ X := mem_image.mpr ⟨l, hl, Nat.sub_self _⟩
-  have top : u-l ∈ X := mem_image.mpr ⟨u, hu, rfl⟩
-  have holes : (Icc 0 (u-l) \ X).card = (Icc l u \ B).card := by
-    rw [card_sdiff_of_subset sub, card_sdiff_of_subset hB, hcard, Nat.card_Icc, Nat.card_Icc]
-    omega
-  intro s hsL hsU
-  have mulD := Nat.mul_sub r u l
-  have hmul := Nat.mul_le_mul_left r hlu
-  obtain ⟨f, hf, heq⟩ := iterated X sub zero top (by simpa [hcard] using dense) hr (s - r*l)
-    (by rw [holes]; omega) (by rw [holes]; omega)
-  refine ⟨fun i => f i+l, ?_, ?_⟩
-  · intro i
-    obtain ⟨x, hx, he⟩ := mem_image.mp (hf i)
-    have := (mem_Icc.mp (hB hx)).1
-    change f i+l ∈ B
-    rwa [show f i+l=x by omega]
-  · simp only [sum_add_distrib, heq, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id]
-    exact Nat.sub_add_cancel (by omega)
-
 end TerminalSums
 
 end
@@ -2555,48 +2202,6 @@ section
 namespace Erdos13OddCores
 open Finset FullColumns
 
-theorem higher_odd_mass {r m p : ℕ} (hr : 4≤r) (A : Finset ℕ) (sub : A⊆Icc 1 ((r+1)*m))
-    (pm : p∈A) (small : p ≤ m) (strong : ∀j,0<j → j≤r → Free j A) :
-    (8*r+9)*(A.filter (fun x=>x%2=1)).card≤6*((r+1)*m)+(8*r+15) := by
-  classical
-  let N:=(r+1)*m
-  let O:=A.filter (fun x=>x%2=1)
-  rcases O.eq_empty_or_nonempty with h|ne
-  · change (8*r+9)*O.card≤_
-    simp [h]
-  let a:=O.min' ne
-  have am : a∈O:=O.min'_mem ne
-  have odd (x) (hx : x∈O) := (mem_filter.mp hx).2
-  have inc : O⊆A := filter_subset _ _
-  let H:=O.erase a
-  have fits (x : ℕ) (hx : x∈H) : a<x ∧ x∈O := by
-    obtain ⟨ne',xm⟩:=mem_erase.mp hx
-    exact ⟨lt_of_le_of_ne (O.min'_le x xm) ne'.symm,xm⟩
-  have an:=(mem_Icc.mp (sub (inc am))).2
-  have loc : H⊆A.filter (a<·) := fun x hx=>mem_filter.mpr ⟨inc (fits x hx).2,(fits x hx).1⟩
-  have fit : H⊆Ioc a N := fun x hx=>mem_Ioc.mpr ⟨(fits x hx).1,(mem_Icc.mp (sub (inc (fits x hx).2))).2⟩
-  have os (x : ℕ) (hx : x∈H) := odd x (fits x hx).2
-  have cap:=arity_two_period (by omega : 2≤r) A H (inc am) (odd a am) loc fit os strong an
-  have card : H.card+1=O.card := card_erase_add_one am
-  change (8*r+9)*O.card≤6*N+(8*r+15)
-  have bound : (8*r+9)*H.card≤6*N+6 := by
-    rcases cap with second|first
-    · have cof : 8*r+9 ≤ 3*(3*r+2) := by omega
-      nlinarith only [Nat.mul_le_mul_right H.card cof,second]
-    · by_cases low : p≤a
-      · have win:=arity_window (mem_Icc.mp (sub pm)).1 (by omega : 0<r) low an A H pm
-          (fun x hx=>inc (fits x hx).2) fit strong
-        have h:=low_count_arithmetic hr small first win
-        change (8*r+9)*H.card≤6*N at h
-        omega
-      · have paid : r*H.card ≤ m := by omega
-        have coef : 8*r+9≤6*(r+1)*r := by
-          obtain ⟨t,rfl⟩:=Nat.exists_eq_add_of_le hr
-          ring_nf;omega
-        have h:=Nat.mul_le_mul_left (6*(r+1)) paid
-        dsimp [N]
-        nlinarith only [Nat.mul_le_mul_right H.card coef,h,Nat.zero_le m]
-  nlinarith only [bound,congrArg ((8*r+9)*·) card]
 end Erdos13OddCores
 
 end
@@ -3032,75 +2637,6 @@ theorem upper_shell_tail {r a d N : ℕ} (hr : 2 ≤ r) (ha : N ≤ 2*a)
     have h2 := Nat.mul_le_mul_right B.card hr
     nlinarith only [hc, hk, hqr, hdb, hq, hh, hL, ha, han, h2, Nat.zero_le N, Nat.zero_le r]
 
-/-- The only additive input is the cyclic quotient witness. -/
-theorem upper_shell_of_quotients {r N : ℕ} (hr : 2 ≤ r) (A : Finset ℕ)
-    (sub : ∀ a ∈ A, 0 < a ∧ N ≤ 2*a ∧ a ≤ N)
-    (witness : ∀ a ∈ A, (A.filter fun x => a < x).Nonempty →
-      ∃ d : ℕ, 0 < d ∧ d ∣ a ∧ (∀ b ∈ A, a < b → ¬ d ∣ b) ∧
-        r * ((A.filter fun x => a < x).image (fun x => x % d)).card ≤ d + r - 2) :
-    (r+1)*A.card ≤ N + (r+1)*(16*r+1) + 16*r := by
-  classical
-  have aw (a) (ha : a ∈ A) : ∃ d : ℕ, 0 < d ∧ d ∣ a ∧
-      (∀ b ∈ A, a < b → ¬ d ∣ b) ∧
-      r * ((A.filter fun x => a < x).image (fun x => x % d)).card ≤ d+r-2 := by
-    by_cases ht : (A.filter fun x => a < x).Nonempty
-    · exact witness a ha ht
-    · rw [not_nonempty_iff_eq_empty] at ht
-      refine ⟨a, (sub a ha).1, dvd_refl _, ?_, by simp [ht]⟩
-      intro b hb hlt
-      have hmem : b ∈ (A.filter fun x => a < x) := mem_filter.mpr ⟨hb, hlt⟩
-      simp [ht] at hmem
-  choose! f pos div later size using aw
-  let E := A.filter fun x => f x ≤ 16*r
-  have low : E.card ≤ 16*r := by
-    have hc : E.card ≤ (Icc 1 (16*r)).card := by
-      apply card_le_card_of_injOn f
-      · intro x hx
-        have h := mem_filter.mp hx
-        exact mem_Icc.mpr ⟨pos x h.1, h.2⟩
-      · intro x hx y hy he
-        have hxa := (mem_filter.mp hx).1
-        have hya := (mem_filter.mp hy).1
-        rcases lt_trichotomy x y with h | h | h
-        · exact False.elim (later x hxa y hya h (he ▸ div y hya))
-        · exact h
-        · exact False.elim (later y hya x hxa h (he ▸ div x hxa))
-    simpa using hc
-  let G := A.filter fun x => 16*r < f x
-  by_cases non : G.Nonempty
-  · let a := G.min' non
-    have hag : a ∈ G := min'_mem _ _
-    have hf := mem_filter.mp hag
-    let B := A.filter fun x => a < x
-    have hB : B ⊆ Ioc a N := by
-      intro x hx
-      have hx' := mem_filter.mp hx
-      exact mem_Ioc.mpr ⟨hx'.2, (sub x hx'.1).2.2⟩
-    have ht := upper_shell_tail hr (sub a hf.1).2.1 (sub a hf.1).2.2 hf.2
-      (div a hf.1) B hB (size a hf.1)
-    have cover : A ⊆ E ∪ insert a B := by
-      intro x hx
-      by_cases h : f x ≤ 16*r
-      · exact mem_union_left _ (mem_filter.mpr ⟨hx,h⟩)
-      · have hxg : x ∈ G := mem_filter.mpr ⟨hx, by omega⟩
-        have hax : a ≤ x := min'_le _ _ hxg
-        by_cases eq : x = a
-        · exact mem_union_right _ (mem_insert.mpr (Or.inl eq))
-        · exact mem_union_right _ (mem_insert.mpr (Or.inr (mem_filter.mpr ⟨hx, by omega⟩)))
-    have cnt := (card_le_card cover).trans (card_union_le _ _)
-    have ins := card_insert_le a B
-    have hcard : A.card ≤ 16*r+1+B.card := by omega
-    have := Nat.mul_le_mul_left (r+1) hcard
-    nlinarith only [this, ht]
-  · have cover : A ⊆ E := by
-      intro x hx
-      apply mem_filter.mpr
-      refine ⟨hx, ?_⟩
-      by_contra! h
-      exact non ⟨x,mem_filter.mpr ⟨hx,h⟩⟩
-    have hc := Nat.mul_le_mul_left (r+1) ((card_le_card cover).trans low)
-    nlinarith only [hc, Nat.zero_le N, Nat.zero_le r]
-
 end OMA.Erdos13UpperShell
 
 end
@@ -3457,127 +2993,6 @@ section
 
 namespace Erdos13ReducedProgression
 open Finset OMA.Erdos13UpperShell
-
-lemma progression_numeric {r d a N L q t s c b : ℕ}
-    (hr : 3 ≤ r) (hd : 2 ≤ d) (hq : r+2 ≤ q)
-    (available : a+d*L ≤ N) (base : q ≤ a) (periods : t*q+s = L)
-    (res : r*c ≤ q+r-2) (cap : b ≤ t*c+min s c) :
-    (r+d)*b ≤ N+r-2 := by
-  have capacity : r*c ≤ q+(r-2) := by omega
-  have two : 2*c+(r-2) ≤ q := by
-    by_cases hc : c ≤ 2
-    · omega
-    have h := Nat.mul_le_mul_right (r-2) (show 3 ≤ c by omega)
-    have hr₀ : r-2+2 = r := by omega
-    have id := congrArg (fun x => x*c) hr₀
-    nlinarith only [capacity,h,id]
-  have gap : c ≤ q := by omega
-  have gap2 := Nat.mul_le_mul_right (q-c) hd
-  have subtract := Nat.sub_add_cancel gap
-  have pay : q+(r-2) ≤ d*(q-c) := by omega
-  have hcount : b + t*(q-c) ≤ L := by
-    have z := congrArg (fun x : ℕ => t*x) subtract
-    have ms := min_le_left s c
-    nlinarith only [cap,periods,z,ms]
-  have hprice := Nat.mul_le_mul_left (t+1) capacity
-  have hinc := Nat.mul_le_mul_left r (show b ≤ (t+1)*c by
-    have := min_le_right s c
-    rw [Nat.add_mul]
-    omega)
-  have charge := Nat.mul_le_mul_left t pay
-  have uses := Nat.mul_le_mul_left d hcount
-  have dec : r-2+2=r := by omega
-  have bound : (r+d)*b + 2 ≤ N+r := by
-    nlinarith only [hinc,hprice,charge,uses,available,base,dec]
-  omega
-
-lemma progression_tail {r d a N q : ℕ}
-    (hr : 3 ≤ r) (hd : 2 ≤ d) (hq : r+2 ≤ q)
-    (qa : q ∣ a) (ha : 0 < a) (han : a ≤ N) (cop : a.Coprime d)
-    (B : Finset ℕ) (sub : B ⊆ Ioc a N) (cong : ∀ b ∈ B, b ≡ a [MOD d])
-    (quot : r*(B.image (·%q)).card ≤ q+r-2) : (r+d)*B.card ≤ N+r-2 := by
-  classical
-  let L := (N-a)/d
-  let T := (Icc 1 L).filter (fun j => a+d*j ∈ B)
-  have rep (b : ℕ) (hb : b ∈ B) : a + d*((b-a)/d) = b := by
-    have hx := mem_Ioc.mp (sub hb)
-    have dv : d ∣ b-a := (Nat.modEq_iff_dvd' hx.1.le).mp (cong b hb).symm
-    rw [Nat.mul_div_cancel' dv]
-    omega
-  have hc : B.card ≤ T.card := by
-    apply card_le_card_of_injOn (fun x => (x-a)/d)
-    · intro x hx
-      have hi := mem_Ioc.mp (sub hx)
-      have eqx := rep x hx
-      refine mem_filter.mpr ⟨mem_Icc.mpr ⟨?_,Nat.div_le_div_right (Nat.sub_le_sub_right hi.2 a)⟩,?_⟩
-      · change 1 ≤ (x-a)/d
-        apply Nat.pos_of_ne_zero
-        intro hz
-        rw [hz, Nat.mul_zero, Nat.add_zero] at eqx
-        omega
-      · change a + d * ((x-a)/d) ∈ B
-        rwa [eqx]
-    · intro x hx y hy he
-      have ex := rep x hx
-      simpa only [he,rep y hy] using ex.symm
-  let R := T.image (·%q)
-  have image : R.card ≤ (B.image (·%q)).card := by
-    apply card_le_card_of_injOn (fun j => (a+d*j)%q)
-    · intro x hx
-      obtain ⟨j,hj,rfl⟩ := mem_image.mp hx
-      have eqmod : a+d*(j%q) ≡ a+d*j [MOD q] := ((Nat.mod_modEq j q).mul_left d).add_left a
-      change (a+d*(j%q))%q ∈ _
-      rw [show (a+d*(j%q))%q=(a+d*j)%q from eqmod]
-      exact mem_image_of_mem _ (mem_filter.mp hj).2
-    · intro x hx y hy he
-      have eqmod : a+d*x ≡ a+d*y [MOD q] := he
-      have same := Nat.ModEq.cancel_left_of_coprime (cop.of_dvd_left qa) (eqmod.add_left_cancel' a)
-      obtain ⟨j,_,rfl⟩ := mem_image.mp hx
-      obtain ⟨k,_,rfl⟩ := mem_image.mp hy
-      simpa [Nat.ModEq] using same
-  have res := (Nat.mul_le_mul_left r image).trans quot
-  have periods : L/q*q+L%q=L := by simpa only [Nat.add_comm, Nat.mul_comm] using Nat.mod_add_div L q
-  have cap := Erdos13HalfOccupied.count_by_period q (L/q) (L%q) (Nat.mod_lt _ (by omega)).le R 1 T
-    (by
-      rw [periods]
-      intro x hx
-      have h := mem_Icc.mp (mem_filter.mp hx).1
-      exact mem_Ico.mpr ⟨h.1,by omega⟩)
-    (fun j hj => mem_image_of_mem _ hj)
-  have available := Nat.mul_div_le (N-a) d
-  exact progression_numeric hr hd hq (by dsimp [L]; omega) (Nat.le_of_dvd ha qa) periods res (hc.trans cap)
-
-/-- Every reduced residue class modulo d ≥ 2 admits a sharp density of at
-most 1/(r+d). The additive error is uniform in the modulus d. -/
-theorem reduced_progression_bound {r d c N : ℕ} (hr : 3 ≤ r) (hd : 2 ≤ d) (cop : c.Coprime d)
-    (A : Finset ℕ) (within : A ⊆ Icc 1 N) (cong : ∀ a ∈ A, a ≡ c [MOD d])
-    (free : FullColumns.Free r A) : A.card ≤ N/(r+d)+r+3 := by
-  have pos (a) (ha : a ∈ A) := (mem_Icc.mp (within ha)).1
-  have h := select_large_quotient (r := r) (N := (r+1)*(N/(r+d)+1)) (L := r+1) (K := 0)
-    A pos (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos) (by
-      intro a ha q hq qa quot
-      let B := A.filter (a < ·)
-      have hB : B ⊆ Ioc a N := by
-        intro x hx
-        have h := mem_filter.mp hx
-        exact mem_Ioc.mpr ⟨h.2,(mem_Icc.mp (within h.1)).2⟩
-      have acop : a.Coprime d := by
-        rw [Nat.coprime_iff_gcd_eq_one,(cong a ha).gcd_eq]
-        exact cop
-      have tail := progression_tail hr hd (by omega) qa (pos a ha) (mem_Icc.mp (within ha)).2 acop
-        B hB (fun x hx => (cong x (mem_filter.mp hx).1).trans (cong a ha).symm) quot
-      have bt : B.card ≤ N/(r+d)+1 := by
-        by_contra! hh
-        have t := Nat.mul_le_mul_left (r+d) (show N/(r+d)+2 ≤ B.card by omega)
-        have rem := Nat.mod_add_div N (r+d)
-        have hl := Nat.mod_lt N (show 0< r+d by omega)
-        have linear : (r+d)*B.card ≤ N+r := by omega
-        nlinarith only [t,linear,rem,hl,hd]
-      simpa using Nat.mul_le_mul_left (r+1) bt)
-  have final : (r+1)*A.card ≤ (r+1)*(N/(r+d)+r+3) := by
-    convert h using 1
-    ring
-  exact Nat.le_of_mul_le_mul_left final (by omega)
 
 end Erdos13ReducedProgression
 
@@ -4425,108 +3840,6 @@ lemma allocate_mixed (m : ℕ) (l u : Fin m → ℕ) (k : ℕ)
       dsimp [x]
       omega
 
-lemma next_dilate {r a : ℕ} {A P : Finset ℕ} (hr : 3 ≤ r)
-    (off : ∀ u ∈ P, 0 < u ∧ u < a)
-    (lifts : ∀ u ∈ P, ∀ j ∈ Icc 1 r, j*a+u ∈ A)
-    (free : FullColumns.Free r A) (u : ℕ) (hu : u ∈ P)
-    (v : Fin r → ℕ) (hv : ∀ i, v i ∈ P) :
-    ¬ (∑ i, v i) ≡ (r+1)*u [MOD a] := by
-  classical
-  intro eqmod
-  obtain ⟨c,hc⟩ := Nat.modEq_iff_dvd.mp eqmod
-  let n := (univ.filter (fun i : Fin r => v i ≤ u)).card
-  have nc : n ≤ r := by simpa [n] using card_filter_le (s := (univ : Finset (Fin r))) (fun i => v i ≤ u)
-  have sum_cap : (∑ i, v i) ≤ n*u+(r-n)*(a-1) := by
-    have loc (i : Fin r) : v i ≤ if v i ≤ u then u else a-1 := by
-      split
-      · assumption
-      · have := (off _ (hv i)).2
-        omega
-    have h := sum_le_sum (s := (univ : Finset (Fin r))) (fun i _ => loc i)
-    have count := (univ : Finset (Fin r)).card_filter_add_card_filter_not (fun i => v i ≤ u)
-    simp only [card_univ,Fintype.card_fin] at count
-    simpa only [sum_ite,sum_const,nsmul_eq_mul, Nat.cast_id,
-      show #(univ.filter fun i : Fin r => ¬ v i ≤ u) = r-n by dsimp [n]; omega] using h
-  have small : (∑ i, v i) + n*a < (r+1)*u+r*a := by
-    have nd := Nat.sub_add_cancel nc
-    have ru := Nat.mul_le_mul_right u nc
-    have aux := congrArg (fun z : ℕ => z*a) nd
-    have xpos := (off u hu).1
-    nlinarith only [sum_cap,ru,aux,xpos,Nat.mul_le_mul_left (r-n) (Nat.sub_le a 1)]
-  have pos := (off u hu).1
-  have ua := (off u hu).2
-  have ksmall : (r+1)*u < (r+1)*a := Nat.mul_lt_mul_of_pos_left ua (by omega)
-  push_cast at hc
-  have cmin : (n:ℤ) - r < c := by
-    by_contra! hn
-    have hz := mul_le_mul_of_nonneg_left hn (Int.natCast_nonneg a)
-    zify at small
-    nlinarith only [hc,hz,small]
-  have cmax : c < (r+1:ℕ) := by
-    by_contra! hn
-    have hz := mul_le_mul_of_nonneg_left hn (Int.natCast_nonneg a)
-    zify at ksmall
-    have nn : (0:ℤ) ≤ ∑ i,(v i:ℤ) := sum_nonneg (fun i _ => Int.natCast_nonneg _)
-    push_cast at hz
-    nlinarith only [hc,hz,ksmall,nn]
-  let h := max 1 ((n:ℤ)-c).toNat
-  have h1 : 1 ≤ h := le_max_left _ _
-  have hlow : (n:ℤ) ≤ (h:ℤ)+c := by
-    have hh := le_max_right 1 ((n:ℤ)-c).toNat
-    change _ ≤ h at hh
-    omega
-  have hcap : h ≤ r-1 := by dsimp [h]; omega
-  have heither : h=1 ∨ (h:ℤ)=(n:ℤ)-c := by dsimp [h]; omega
-  have upper : (((r+1)*h:ℕ):ℤ)+c ≤ (r*r:ℕ) := by
-    rcases heither with h₁|h₂
-    · rw [h₁,Nat.mul_one]
-      have bound : 2*r+1 ≤ r*r := by nlinarith [Nat.mul_le_mul_left r hr]
-      omega
-    · have z := Nat.mul_le_mul_left r hcap
-      have rr : r*(r-1)=r*r-r := by rw [Nat.mul_sub,Nat.mul_one]
-      have rt := Nat.le_mul_self r
-      zify at z nc ⊢
-      have succ : (r:ℤ)-1=(r-1:ℕ) := by omega
-      push_cast at *
-      nlinarith only [z,nc,h₂,succ]
-  let K := (((r+1)*h:ℕ)+c).toNat
-  have Kint : (K:ℤ)=((r+1)*h:ℕ)+c := by
-    apply Int.toNat_of_nonneg
-    rw [Nat.add_mul,Nat.one_mul]
-    push_cast
-    nlinarith only [hlow,Int.natCast_nonneg n, mul_nonneg (Int.natCast_nonneg r) (Int.natCast_nonneg h)]
-  let l (i : Fin r) := h + if v i ≤ u then 1 else 0
-  have lsum : ∑ i,l i = r*h+n := by simp [l,sum_add_distrib,n]
-  have minK : ∑ i,l i ≤ K := by
-    rw [lsum]
-    have id : (r+1)*h=r*h+h := by ring
-    omega
-  obtain ⟨f,hf,hfs⟩ := allocate_mixed r l (fun _ => r) K
-    (fun i => by dsimp [l]; split <;> omega) minK (by simpa using (show K ≤ r*r by omega))
-  have base := lifts u hu h (mem_Icc.mpr ⟨h1,by omega⟩)
-  apply free _ base (fun i => f i*a+v i)
-  · intro i
-    apply lifts _ (hv i) _ (mem_Icc.mpr ⟨?_,(hf i).2⟩)
-    have o := (hf i).1
-    dsimp [l] at o
-    split at o <;> omega
-  · intro i
-    have o := (hf i).1
-    dsimp [l] at o
-    split at o
-    · have F := Nat.mul_le_mul_right a o
-      have := (off _ hu).2
-      rw [Nat.add_mul,Nat.one_mul] at F
-      omega
-    · have F := Nat.mul_le_mul_right a o
-      simp only [Nat.add_zero] at F
-      omega
-  · refine ⟨r+1,?_⟩
-    rw [sum_add_distrib,←sum_mul,hfs]
-    zify at Kint hc ⊢
-    push_cast at *
-    nlinarith only [Kint,hc]
-
 end Erdos13ColumnModulo
 
 end
@@ -4704,152 +4017,6 @@ lemma coprime_scalar {q k : ℕ} (cop : k.Coprime q) :
   simpa only [nsmul_eq_mul] using ((ZMod.isUnit_iff_coprime k q).mpr cop).mul_right_inj.mp
     (show (k : ZMod q)*x = k*y by simpa [nsmul_eq_mul] using h)
 
-lemma twice_card {q : ℕ} [NeZero q] (R : Finset (ZMod q)) :
-    R.card ≤ 2*(R.image (fun x => 2 • x)).card := by
-  let f (x : ZMod q) := (2 • x,2*x.val/q)
-  let T := R.image (fun x => 2 • x) ×ˢ range 2
-  have incl (x : ZMod q) (hx : x ∈ R) : f x ∈ T := by
-    apply mem_product.mpr
-    exact ⟨mem_image_of_mem _ hx,mem_range.mpr ((Nat.div_lt_iff_lt_mul (NeZero.pos q)).mpr
-      (Nat.mul_lt_mul_of_pos_left x.val_lt (by decide)))⟩
-  have inject (x : ZMod q) : (2 • x).val = (2*x.val)%q := by
-    have eq : (2 • x : ZMod q) = ((2*x.val:ℕ):ZMod q) := by
-      simp [nsmul_eq_mul]
-    rw [eq,ZMod.val_natCast]
-  have count := card_le_card_of_injOn f incl (by
-    intro x hx y hy he
-    have h₁ := congrArg (fun t : ZMod q × ℕ => t.1.val) he
-    have h₂ := congrArg Prod.snd he
-    change (2 • x).val = (2 • y).val at h₁
-    change 2*x.val/q = 2*y.val/q at h₂
-    rw [inject,inject] at h₁
-    have xq := Nat.mod_add_div (2*x.val) q
-    have yq := Nat.mod_add_div (2*y.val) q
-    rw [h₁,h₂] at xq
-    exact ZMod.val_injective q (by omega))
-  simpa [T,Nat.mul_comm] using count
-
-lemma cyclic_estimates {q r k L : ℕ} [NeZero q] (hr : 2 ≤ r)
-    (R : Finset (ZMod q)) (hne : R.Nonempty)
-    (aper : (r • R).addStab = {0})
-    (cop : k.Coprime q) (low : r < k) (high : 2*k ≤ r+L)
-    (excluded : ∀ x ∈ R, ∀ j ∈ Ioc r (r+L), j • x ∉ r • R) :
-    r*R.card+L ≤ q+(r-1) ∧
-    (r+1)*R.card+(R.card+1)/2 ≤ q+(r-1) ∧
-    (2 ∣ k → (r+2)*R.card ≤ q+(r-1)) ∧
-    ((2:ℕ).Coprime q → (r+2)*R.card ≤ q+(r-1)) := by
-  classical
-  let S := r • R
-  have growth : r*R.card ≤ S.card+(r-1) := by
-    have h := Finset.card_nsmul_bound (r:=r) (by omega) R hne
-    rwa [aper,card_singleton,Nat.mul_one] at h
-  have pair (T : Finset (ZMod q)) (disj : Disjoint S T) : S.card+T.card ≤ q := by
-    have count := (S∪T).card_le_univ
-    rwa [card_union_of_disjoint disj,ZMod.card] at count
-  obtain ⟨x,hx⟩ := hne
-  have orde : L < addOrderOf x := by
-    have pos := addOrderOf_pos x
-    by_contra! h
-    have bad := excluded x hx (r+addOrderOf x) (mem_Ioc.mpr ⟨by omega,by omega⟩)
-    rw [add_nsmul,addOrderOf_nsmul_eq_zero,add_zero] at bad
-    exact bad (nsmul_mem_nsmul hx)
-  let f (i : ℕ) := (r+1+i) • x
-  have E := pair ((range L).image f) (disjoint_left.mpr (by
-    intro y hy h
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp h
-    have := mem_range.mp hi
-    exact excluded x hx _ (mem_Ioc.mpr ⟨by omega,by omega⟩) hy))
-  have cardF : ((range L).image f).card=L := by
-    rw [card_image_of_injOn,card_range]
-    intro i hi j hj eq
-    have same := (nsmul_eq_nsmul_iff_modEq.mp eq).add_left_cancel' (r+1)
-    have iord := (mem_range.mp hi).trans orde
-    have jord := (mem_range.mp hj).trans orde
-    simpa [Nat.ModEq,Nat.mod_eq_of_lt iord,Nat.mod_eq_of_lt jord] using same
-  rw [cardF] at E
-  let U := R.image (fun z => k • z)
-  let D := R.image (fun z => 2 • z)
-  let V := D.image (fun z => k • z)
-  have ci := coprime_scalar cop
-  have cu : U.card=R.card := card_image_of_injective _ ci
-  have cv : V.card=D.card := card_image_of_injective _ ci
-  have uv : Disjoint U V := disjoint_left.mpr (by
-    intro z hu hv
-    obtain ⟨x,hx,hxz⟩ := mem_image.mp hu
-    obtain ⟨w,hw,hwz⟩ := mem_image.mp hv
-    obtain ⟨y,hy,rfl⟩ := mem_image.mp hw
-    have eq : x=2 • y := ci (hxz.trans hwz.symm)
-    have forbid := excluded y hy (r+1) (mem_Ioc.mpr ⟨by omega,by omega⟩)
-    apply forbid
-    have rp : r-1+1=r := by omega
-    have o := Finset.add_mem_add (nsmul_mem_nsmul (n:=r-1) hy) hx
-    rw [eq,←add_nsmul,←succ_nsmul,rp] at o
-    simpa [show r-1+2=r+1 by omega] using o)
-  have pack := pair (U∪V) (disjoint_left.mpr (by
-    intro z hz h
-    rcases mem_union.mp h with hu|hv
-    · obtain ⟨x,hx,rfl⟩ := mem_image.mp hu
-      exact excluded x hx k (mem_Ioc.mpr ⟨low,by omega⟩) hz
-    · obtain ⟨w,hw,rfl⟩ := mem_image.mp hv
-      obtain ⟨x,hx,rfl⟩ := mem_image.mp hw
-      rw [←mul_nsmul] at hz
-      exact excluded x hx _ (mem_Ioc.mpr ⟨by omega,high⟩) hz))
-  rw [card_union_of_disjoint uv,cu,cv] at pack
-  have half := twice_card R
-  change R.card ≤ 2*D.card at half
-  have full (odd : (2:ℕ).Coprime q) : (r+2)*R.card ≤ q+(r-1) := by
-    have dd : D.card=R.card := card_image_of_injective _ (coprime_scalar odd)
-    rw [dd] at pack
-    nlinarith only [growth,pack]
-  refine ⟨by omega,?_,fun d => full (cop.of_dvd_left d),full⟩
-  rw [Nat.add_mul,Nat.one_mul]
-  omega
-
-lemma packing_arithmetic {r q s k L : ℕ} (hr : 5 ≤ r)
-    (low : r < k) (high : 2*k ≤ r+L)
-    (full_range : 2*(r+L) ≤ r*r+1 ∧ r*r+1 < 2*(r+L+1))
-    (one : r*s+L ≤ q+(r-1)) (two : (r+1)*s+(s+1)/2 ≤ q+(r-1))
-    (evenK : 2 ∣ k → (r+2)*s ≤ q+(r-1))
-    (oddQ : (2:ℕ).Coprime q → (r+2)*s ≤ q+(r-1)) :
-    (r+1)*s ≤ q := by
-  have large (hh : 2*(r-1) ≤ s+1) : (r+1)*s ≤ q := by omega
-  have small (hh : s+r-1 ≤ L) : (r+1)*s ≤ q := by
-    rw [Nat.add_mul,Nat.one_mul]
-    omega
-  by_cases rr : 7 ≤ r
-  · have d : r-7+7=r := by omega
-    have z := Nat.mul_le_mul_left (r-7) (show 8 ≤ r+1 by omega)
-    have Lb : 3*r ≤ L+4 := by
-      obtain ⟨_,b⟩ := full_range
-      nlinarith only [d,z,b]
-    by_cases h : 2*(r-1) ≤ s+1
-    · exact large h
-    · exact small (by omega)
-  · interval_cases r
-    · have h6 : k=6 := by omega
-      have stronger := evenK (h6 ▸ by decide)
-      omega
-    · by_cases h : 10 ≤ s+1
-      · exact large (by omega)
-      by_cases hh : s ≤ 7
-      · exact small (by omega)
-      by_contra! bad
-      have v : q=55 := by omega
-      have stronger := oddQ (v ▸ by decide)
-      omega
-
-/-- An aperiodic cyclic quotient admitting an invertible k with both k and
-2k in the prohibited multiplier interval has density at most 1/(r+1). -/
-theorem good_cyclic_packing {q r k L : ℕ} [NeZero q] (hr : 5 ≤ r)
-    (R : Finset (ZMod q)) (hne : R.Nonempty)
-    (aper : (r • R).addStab = {0}) (cop : k.Coprime q)
-    (low : r < k) (high : 2*k ≤ r+L)
-    (full_range : 2*(r+L) ≤ r*r+1 ∧ r*r+1 < 2*(r+L+1))
-    (excluded : ∀ x ∈ R, ∀ j ∈ Ioc r (r+L), j • x ∉ r • R) :
-    (r+1)*R.card ≤ q := by
-  obtain ⟨a,b,c,d⟩ := cyclic_estimates (by omega) R hne aper cop low high excluded
-  exact packing_arithmetic hr low high full_range a b c d
-
 end Erdos13ColumnModulo
 
 end
@@ -4962,74 +4129,6 @@ section
 namespace Erdos13ColumnModulo
 open Finset FullColumns OMA.Erdos13ManyLayers
 
-lemma pay_critical {r Fct b t X C : ℕ} (hr : 3 ≤ r) (hF : Fct+1=4*(r-1)*(r+1))
-    (cap : (r+1)*b ≤ X+C) (round : r*t ≤ X) (large : Fct*C ≤ X) :
-    Fct*b+4*r*t ≤ 4*r*X := by
-  have dec : r-1+1=r := by omega
-  have id := congrArg (fun k : ℕ => 4*k*(r+1)) dec
-  have hround := Nat.mul_le_mul_left (4*(r+1)) round
-  have hcap := Nat.mul_le_mul_left Fct cap
-  have hX := congrArg (fun k : ℕ => k * X) hF
-  have dX := congrArg (fun k : ℕ => k * X) id
-  have h : (r+1)*(Fct*b+4*r*t) ≤ (r+1)*(4*r*X) := by
-    nlinarith only [hcap,hround,hX,dX,large]
-  exact Nat.le_of_mul_le_mul_left h (by omega)
-
-lemma complete_critical {r a C D Fct : ℕ} (hr : 3 ≤ r) (hF : Fct+1=4*(r-1)*(r+1))
-    {A P : Finset ℕ} (allLifts : ∀ u ∈ P, ∀ k ∈ Icc 1 r, k*a+u ∈ A)
-    (free : Free r A) (prev : Shell r r C) (within : ∀ u ∈ P, u ≤ D) :
-    Fct*P.card ≤ 4*r*D + Fct*(Fct*C+1) := by
-  classical
-  let F (t : ℕ) := P.filter fun u => u ≤ t
-  have step (X : ℕ) : Fct*(F X).card ≤ 4*r*X + Fct*(Fct*C+1) := by
-    induction X using Nat.strong_induction_on with
-    | h X ih =>
-      by_cases small : X ≤ Fct*C
-      · have incl : F X ⊆ range (X+1) := by
-          intro x hx
-          exact mem_range.mpr (by have := (mem_filter.mp hx).2; omega)
-        have cc := card_le_card incl
-        rw [card_range] at cc
-        have := Nat.mul_le_mul_left Fct (show (F X).card ≤ Fct*C+1 by omega)
-        omega
-      let t := X/r
-      have ht : t < X := Nat.div_lt_self (by omega) (by omega)
-      let S := P.filter fun u => u ≤ X ∧ X < r*u
-      have bound := prev X S (by
-        intro x hx
-        have h := (mem_filter.mp hx).2
-        have hp : 0 < x := by
-          by_contra! hz
-          simp [show x=0 by omega] at h
-        exact ⟨hp,h.2.le,h.1⟩) (free_shell (by omega : 0<r) allLifts free X)
-      have envelope := pay_critical (r:=r) hr hF bound (Nat.mul_div_le X r) (le_of_not_ge small)
-      have part := (F X).card_filter_add_card_filter_not (fun x => t < x)
-      have hiff (x : ℕ) : t<x ↔ X<r*x := by
-        dsimp [t]
-        rw [Nat.div_lt_iff_lt_mul (by omega : 0<r), Nat.mul_comm]
-      have eq₁ : ((F X).filter fun x => t<x) = S := by
-        ext x
-        simp only [F,S,mem_filter,hiff]
-        tauto
-      have eq₂ : ((F X).filter fun x => ¬t<x) = F t := by
-        ext x
-        simp only [F,mem_filter]
-        constructor
-        · rintro ⟨⟨hx, _⟩, hs⟩
-          exact ⟨hx, by omega⟩
-        · rintro ⟨hx, hs⟩
-          exact ⟨⟨hx, by omega⟩, by omega⟩
-      rw [eq₁,eq₂] at part
-      have hi := ih t ht
-      have hparts := congrArg (fun k => Fct*k) part
-      change Fct*S.card + 4*r*t ≤ 4*r*X at envelope
-      rw [Nat.mul_add] at hparts
-      omega
-  have h := step D
-  have eq : F D = P := filter_eq_self.mpr within
-  simpa only [eq] using h
-
-
 end Erdos13ColumnModulo
 
 end
@@ -5041,93 +4140,6 @@ namespace Erdos13ColumnModulo
 open Finset FullColumns OMA.Erdos13ManyLayers
 open scoped Pointwise
 
-lemma integral_margin {q r s : ℕ} (hr : 5 ≤ r)
-    (large : (6*r+8)*r ≤ q) (half : (r+1)*s+(s+1)/2 ≤ q+(r-1)) :
-    (3*(r+1)+1)*s ≤ 3*q := by
-  by_cases hs : s < 6*r
-  · have h := Nat.mul_le_mul_left (3*r+4) hs.le
-    nlinarith only [large,h]
-  · have d := Nat.mod_add_div (s+1) 2
-    have e := Nat.mod_lt (s+1) (show 0<2 by decide)
-    nlinarith only [half,d,e,le_of_not_gt hs,Nat.sub_add_cancel (show 1≤r by omega)]
-
-lemma critical_column_bound {r a k C D : ℕ} (hr : 5 ≤ r) (ha : 0<a)
-    (cop : k.Coprime a) (klo : r<k) (khi : 4*k ≤ r*r+1)
-    {A P : Finset ℕ} (off : ∀ u ∈ P, 0 < u ∧ u < a)
-    (lifts : ∀ u ∈ P, ∀ i ∈ Icc 1 r, i*a+u ∈ A) (free : Free r A)
-    (prev : Shell r r C) (within : ∀ u ∈ P, u ≤ D) :
-    let Fct := 4*(r-1)*(r+1)-1
-    12*r*(r+1)*P.card+P.card ≤ 12*r*D+12*a+3*Fct*(Fct*C+1)+12*r*((6*r+8)*r+1) := by
-  classical
-  intro Fct
-  by_cases hn : P.Nonempty
-  · let L := (r*r+1)/2-r
-    have quad := Nat.mul_le_mul_right r (show 2≤r by omega)
-    have fr : 2*(r+L) ≤ r*r+1 ∧ r*r+1 < 2*(r+L+1) := by dsimp [L]; omega
-    obtain ⟨q,hq,dvd,aper,excluded⟩ := reduce_columns (r:=r) (L:=L) ha P hn (by
-      intro u hu j hj f hf
-      have h := mem_Ioc.mp hj
-      have e : r+(j-r)=j := by omega
-      simpa only [e] using dilate_range (by omega : 3 ≤ r) (j:=j-r) (by omega) (by omega)
-        off lifts free u hu f hf)
-    let : NeZero q := ⟨hq.ne'⟩
-    let R := P.image (fun x : ℕ => (x : ZMod q))
-    let s := R.card
-    have unit := cop.of_dvd_right dvd
-    have cardC := cyclic_estimates (r:=r) (by omega) R (hn.image _) aper unit klo (by omega) excluded
-    have sharp : (r+1)*s ≤ q := packing_arithmetic hr klo (by omega) fr cardC.1 cardC.2.1
-      cardC.2.2.1 cardC.2.2.2
-    let T := P.image (·%q)
-    have eq : (R.image ZMod.val) = T := by
-      dsimp [R,T]
-      rw [image_image]
-      exact image_congr (fun x _ => ZMod.val_natCast _ _)
-    have dense : T.card = s := eq ▸ card_image_of_injective _ (ZMod.val_injective q)
-    have group (x) (hx : x ∈ P) : x%q ∈ T := mem_image_of_mem _ hx
-    by_cases big : (6*r+8)*r ≤ q
-    · have sf := integral_margin hr big cardC.2.1
-      change (3*(r+1)+1)*s ≤ 3*q at sf
-      have dec : a/q*q = a := Nat.div_mul_cancel dvd
-      have cnt := Erdos13HalfOccupied.count_by_period q (a/q) 0 (Nat.zero_le _) T 0 P (by
-        intro x hx
-        have := (off x hx).2
-        simpa only [Nat.zero_add,Nat.add_zero,dec,mem_Ico,Nat.zero_le,true_and] using this) group
-      simp only [min_eq_left (Nat.zero_le _),Nat.add_zero,dense] at cnt
-      have h₁ := Nat.mul_le_mul_left (3*(r+1)+1) cnt
-      have h₂ := Nat.mul_le_mul_left (a/q) sf
-      have cc : (3*(r+1)+1)*P.card ≤ 3*a := by nlinarith only [h₁,h₂,dec]
-      have hF : Fct+1=4*(r-1)*(r+1) := by
-        have h1 : 0 < 4*(r-1)*(r+1) := by exact Nat.mul_pos (Nat.mul_pos (by decide) (by omega)) (by omega)
-        dsimp [Fct]
-        omega
-      have gg := complete_critical (by omega : 3≤r) hF lifts free prev within
-      have hG := congrArg (fun x : ℕ => x*P.card) hF
-      have id := congrArg (fun h : ℕ => 4*h*(r+1)*P.card) (Nat.sub_add_cancel (show 1≤r by omega))
-      have bound : 12*r*(r+1)*P.card+P.card ≤ 12*r*D+12*a+3*Fct*(Fct*C+1) := by
-        nlinarith only [cc,gg,hG,id]
-      omega
-    · let b := (D+1)/q
-      let z := (D+1)%q
-      have dec : b*q+z=D+1 := by simpa [b,z,Nat.add_comm,Nat.mul_comm] using Nat.mod_add_div (D+1) q
-      have cnt := Erdos13HalfOccupied.count_by_period q b z (Nat.mod_lt _ hq).le T 0 P (by
-        intro x hx
-        have := within x hx
-        exact mem_Ico.mpr ⟨Nat.zero_le _,by omega⟩) group
-      rw [dense] at cnt
-      have x := min_le_right z s
-      have cs := Nat.mul_le_mul_left (r+1) (show P.card ≤ (b+1)*s by
-        rw [Nat.add_mul,Nat.one_mul];omega)
-      have sq := Nat.mul_le_mul_left (b+1) sharp
-      have cap : (r+1)*P.card ≤ D+1+q := by nlinarith only [cs,sq,dec,Nat.zero_le z]
-      have x := Nat.mul_le_mul_left r cap
-      have y := Nat.mul_le_mul_left r (show q+1≤(6*r+8)*r+1 by omega)
-      have PA : P ⊆ range a := fun u hu => mem_range.mpr (off u hu).2
-      have cardA := card_le_card PA
-      rw [card_range] at cardA
-      nlinarith only [x,y,cardA,Nat.zero_le a,Nat.zero_le (Fct*(Fct*C+1))]
-  · rw [not_nonempty_iff_eq_empty.mp hn]
-    simp
-
 end Erdos13ColumnModulo
 
 end
@@ -5138,109 +4150,8 @@ section
 namespace Erdos13ColumnModulo
 open Finset FullColumns OMA.Erdos13ManyLayers
 
-def Good (r a : ℕ) : Prop := ∃ k : ℕ, r<k ∧ 4*k ≤ r*r+1 ∧ k.Coprime a
-
 def cutoff (r : ℕ) := 24*r*r*(r+1)*(r-1)*(r+1)
 
-lemma tail_arithmetic {r a d t N D s p M K : ℕ} (hr : 5 ≤ r) (div : t*d = a)
-    (hd : cutoff r < d) (dec : r*a+D=N)
-    (res : r*s ≤ a+t*r) (count : M ≤ (r-1)*s+p)
-    (strong : 12*r*(r+1)*p+p ≤ 12*r*D+12*a+K) : (r+1)*M ≤ N+K := by
-  have c := Nat.mul_le_mul_left (r*(r+1)) count
-  have f := Nat.mul_le_mul_left ((r-1)*(r+1)) res
-  have rem := Nat.sub_add_cancel (show 1≤r by omega)
-  have id := congrArg (fun z : ℕ => (r+1)*z*a) rem
-  have lim := Nat.mul_le_mul_left t hd.le
-  dsimp [cutoff] at lim
-  have zero := Nat.zero_le r
-  have rsum := congrArg (fun z : ℕ => r*z) dec
-  have pa : (r-1)*(r+1)*t*r+r*(r+1)*p ≤ r*D+a+K := by
-    by_cases big : a ≤ 2*r*(r+1)*p
-    · have estimate : 2*r*(r+1)*(12*((r-1)*(r+1)*t*r)) ≤ 2*r*(r+1)*p := by
-        nlinarith only [lim,div,big]
-      have paid := Nat.le_of_mul_le_mul_left estimate (by positivity)
-      nlinarith only [paid,strong,Nat.zero_le K]
-    · have z := Nat.mul_le_mul_left ((r-1)*(r+1)*t*r) (show 2 ≤ 24*r*(r+1) by nlinarith [hr])
-      have paid : 2*((r-1)*(r+1)*t*r) ≤ a := by nlinarith only [z,lim,div]
-      nlinarith only [paid,lt_of_not_ge big,Nat.zero_le (r*D),Nat.zero_le K]
-  have step : r*((r+1)*M) ≤ r*N+K := by
-    have h : r*(r+1)*M+(r*D+a) ≤ r*N+(r-1)*(r+1)*t*r+r*(r+1)*p := by
-      nlinarith only [c,f,id,rsum]
-    rw [←Nat.mul_assoc]
-    omega
-  have finish : r*((r+1)*M) ≤ r*(N+K) := by
-    rw [Nat.mul_add]
-    have h := Nat.mul_le_mul_right K (show 1 ≤ r by omega)
-    rw [Nat.one_mul] at h
-    exact step.trans (Nat.add_le_add_left h _)
-  exact Nat.le_of_mul_le_mul_left finish (by omega)
-
-theorem good_tail {r N a d C : ℕ} (hr : 5 ≤ r) (ha : 0<a)
-    (lo : r*a ≤ N) (hi : N ≤ (r+1)*a) (good : Good r a)
-    (hd : cutoff r < d) (dvd : d ∣ a) {A B : Finset ℕ} (hain : a ∈ A)
-    (subA : B ⊆ A) (sub : B ⊆ Ioc a N) (free : Free r A)
-    (quot : r*(B.image (·%d)).card ≤ d+r-2) (prev : Shell r r C) :
-    let Fct := 4*(r-1)*(r+1)-1
-    (r+1)*B.card ≤ N+3*Fct*(Fct*C+1)+12*r*((6*r+8)*r+1) := by
-  classical
-  intro Fct
-  obtain ⟨k,klo,khi,cop⟩ := good
-  let P := complete B a r
-  have lift (u) (hu : u ∈ P) (j) (hj : j ∈ Icc 1 r) : j*a+u ∈ B := (mem_filter.mp hu).2 j hj
-  have within (u) (hu : u ∈ P) : u ≤ N-r*a := by
-    have := (mem_Ioc.mp (sub (lift u hu r (mem_Icc.mpr ⟨by omega,le_rfl⟩)))).2
-    omega
-  have no (x) (hx : x ∈ B) : ¬ a ∣ x := by
-    intro dv
-    apply free a hain (fun _ => x) (fun _ => subA hx) (fun _ => (mem_Ioc.mp (sub hx)).1)
-    simpa using dv.trans (dvd_mul_left x r)
-  have off (u) (hu : u ∈ P) : 0<u ∧ u<a := by
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp (mem_filter.mp hu).1
-    exact ⟨Nat.pos_of_ne_zero (fun eq => no x hx (Nat.dvd_of_mod_eq_zero eq)),Nat.mod_lt _ ha⟩
-  have layers (x) (hx : x ∈ B) : x/a ∈ Icc 1 r := by
-    obtain ⟨xlo,xhi⟩ := mem_Ioc.mp (sub hx)
-    refine mem_Icc.mpr ⟨Nat.div_pos xlo.le ha,Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul ha).mpr ?_)⟩
-    by_contra! h
-    change (r+1)*a ≤ x at h
-    have eq : x=(r+1)*a := by omega
-    exact no x hx (eq ▸ dvd_mul_left _ _)
-  have qpos : 0<d := by omega
-  have strong := critical_column_bound hr ha cop klo khi off (fun u hu j hj => subA (lift u hu j hj))
-    free prev within
-  change 12*r*(r+1)*P.card+P.card ≤ 12*r*(N-r*a)+12*a+3*Fct*(Fct*C+1)+12*r*((6*r+8)*r+1) at strong
-  rw [Nat.add_assoc (12*r*(N-r*a)+12*a)] at strong
-  have rad := OMA.Erdos13Cyclic.residue_bound_of_quotient B ha qpos dvd quot
-  have sum := tail_arithmetic hr (Nat.div_mul_cancel dvd) hd (by omega : r*a+(N-r*a)=N)
-    rad (FullColumns.card_bound (by omega : 0<r) layers) strong
-  simpa only [Nat.add_assoc] using sum
-
-theorem good_shell {r : ℕ} (hr : 5 ≤ r) :
-    ∃ K : ℕ, ∀ N (A : Finset ℕ), (∀ a ∈ A, 0<a ∧ N ≤ (r+1)*a ∧ a ≤ N) →
-      (∀ a ∈ A, r*a < N → Good r a) → Free r A → (r+1)*A.card ≤ N+K := by
-  obtain ⟨C,prev⟩ := shell_to_arity r (by omega)
-  let Fct := 4*(r-1)*(r+1)-1
-  let K := C+3*Fct*(Fct*C+1)+12*r*((6*r+8)*r+1)
-  refine ⟨K+(r+1)*(cutoff r+1),?_⟩
-  intro N A sub goods free
-  have pos (a) (ha : a∈A) := (sub _ ha).1
-  rw [←Nat.add_assoc N K]
-  apply OMA.Erdos13UpperShell.select_large_quotient (L:=cutoff r) A pos
-    (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a ha d hd dvd quot
-  let B := A.filter (a<·)
-  change (r+1)*B.card ≤ N+K
-  have hBA : B ⊆ A := filter_subset _ _
-  have hB : B ⊆ Ioc a N := fun x hx => mem_Ioc.mpr ⟨(mem_filter.mp hx).2,(sub x (hBA hx)).2.2⟩
-  by_cases high : N ≤ r*a
-  · have e := prev N B (fun x hx => ⟨pos x (hBA hx),high.trans (Nat.mul_le_mul_left r
-        (mem_filter.mp hx).2.le),(sub x (hBA hx)).2.2⟩)
-      (fun x hx f hf => free x (hBA hx) f (fun i => hBA (hf i)))
-    dsimp [K]
-    omega
-  · have t := good_tail hr (pos a ha) (by omega) (sub a ha).2.1 (goods a ha (by omega))
-      hd dvd ha hBA hB free quot prev
-    dsimp [K,Fct]
-    omega
 end Erdos13ColumnModulo
 
 end
@@ -5254,125 +4165,6 @@ open Finset FullColumns OMA.Erdos13ManyLayers
 def localGain (r : ℕ) := 48*r*r*(r+1)
 def gain (r : ℕ) := 48*r*r*(r+1)*(r+1)
 
-lemma strict_arithmetic {r a d t N D s p B K : ℕ} (hr : 5 ≤ r) (div : t*d = a)
-    (hd : 2*cutoff r < d) (dec : r*a+D=N)
-    (res : r*s ≤ a+t*r) (count : B ≤ (r-1)*s+p)
-    (strong : 12*r*(r+1)*p+p ≤ 12*r*D+12*a+K) :
-    localGain r*(r+1)*B+a ≤ localGain r*N+4*r*(r+1)*K := by
-  have c := Nat.mul_le_mul_left (r*(r+1)) count
-  have f := Nat.mul_le_mul_left ((r-1)*(r+1)) res
-  have rem := Nat.sub_add_cancel (show 1≤r by omega)
-  have id := congrArg (fun z : ℕ => (r+1)*z*a) rem
-  have lim := Nat.mul_le_mul_left t hd.le
-  dsimp [cutoff] at lim
-  have rsum := congrArg (fun z : ℕ => r*z) dec
-  have co : r*(r+1)*B+(r*D+a) ≤ r*N+(r-1)*(r+1)*t*r+r*(r+1)*p := by
-    nlinarith only [c,f,id,rsum]
-  dsimp [localGain]
-  by_cases big : a ≤ 2*r*(r+1)*p
-  · have est : 2*r*(r+1)*(24*((r-1)*(r+1)*t*r)) ≤ 2*r*(r+1)*p := by
-      nlinarith only [lim,div,big]
-    have paid := Nat.le_of_mul_le_mul_left est (by positivity)
-    have main : 24*r*(r+1)*B+p ≤ 24*r*N+2*K := by nlinarith only [co,strong,paid]
-    have sc := Nat.mul_le_mul_left (2*r*(r+1)) main
-    nlinarith only [big,sc]
-  · have z := Nat.mul_le_mul_left ((r-1)*(r+1)*t*r) (show 4 ≤ 48*r*(r+1) by nlinarith [hr])
-    have paid : 4*((r-1)*(r+1)*t*r) ≤ a := by nlinarith only [z,lim,div]
-    have main : 4*r*(r+1)*B+a ≤ 4*r*N := by
-      nlinarith only [co,paid,lt_of_not_ge big,Nat.zero_le (r*D)]
-    have sc := Nat.mul_le_mul_left (12*r*(r+1)) main
-    have gainA := Nat.mul_le_mul_right a (show 1 ≤ 12*r*(r+1) by nlinarith [hr])
-    nlinarith only [sc,gainA,Nat.zero_le (4*r*(r+1)*K)]
-
-theorem good_tail_strict {r N a d C : ℕ} (hr : 5 ≤ r) (ha : 0<a)
-    (lo : r*a ≤ N) (hi : N ≤ (r+1)*a) (good : Good r a)
-    (hd : 2*cutoff r < d) (dvd : d ∣ a) {A B : Finset ℕ} (hain : a ∈ A)
-    (subA : B ⊆ A) (sub : B ⊆ Ioc a N) (free : Free r A)
-    (quot : r*(B.image (·%d)).card ≤ d+r-2) (prev : Shell r r C) :
-    let Fct := 4*(r-1)*(r+1)-1
-    localGain r*(r+1)*B.card+a ≤ localGain r*N+
-       4*r*(r+1)*(3*Fct*(Fct*C+1)+12*r*((6*r+8)*r+1)) := by
-  classical
-  intro Fct
-  obtain ⟨k,klo,khi,cop⟩ := good
-  let P := complete B a r
-  have lift (u) (hu : u ∈ P) (j) (hj : j ∈ Icc 1 r) : j*a+u ∈ B := (mem_filter.mp hu).2 j hj
-  have within (u) (hu : u ∈ P) : u ≤ N-r*a := by
-    have := (mem_Ioc.mp (sub (lift u hu r (mem_Icc.mpr ⟨by omega,le_rfl⟩)))).2
-    omega
-  have no (x) (hx : x ∈ B) : ¬ a ∣ x := by
-    intro dv
-    apply free a hain (fun _ => x) (fun _ => subA hx) (fun _ => (mem_Ioc.mp (sub hx)).1)
-    simpa using dv.trans (dvd_mul_left x r)
-  have off (u) (hu : u ∈ P) : 0<u ∧ u<a := by
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp (mem_filter.mp hu).1
-    exact ⟨Nat.pos_of_ne_zero (fun eq => no x hx (Nat.dvd_of_mod_eq_zero eq)),Nat.mod_lt _ ha⟩
-  have layers (x) (hx : x ∈ B) : x/a ∈ Icc 1 r := by
-    obtain ⟨xlo,xhi⟩ := mem_Ioc.mp (sub hx)
-    refine mem_Icc.mpr ⟨Nat.div_pos xlo.le ha,Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul ha).mpr ?_)⟩
-    by_contra! h
-    change (r+1)*a ≤ x at h
-    have eq : x=(r+1)*a := by omega
-    exact no x hx (eq ▸ dvd_mul_left _ _)
-  have qpos : 0<d := by omega
-  have strong := critical_column_bound hr ha cop klo khi off (fun u hu j hj => subA (lift u hu j hj))
-    free prev within
-  change 12*r*(r+1)*P.card+P.card ≤ 12*r*(N-r*a)+12*a+3*Fct*(Fct*C+1)+12*r*((6*r+8)*r+1) at strong
-  rw [Nat.add_assoc (12*r*(N-r*a)+12*a)] at strong
-  have rad := OMA.Erdos13Cyclic.residue_bound_of_quotient B ha qpos dvd quot
-  have sum := strict_arithmetic hr (Nat.div_mul_cancel dvd) hd (by omega : r*a+(N-r*a)=N)
-    rad (FullColumns.card_bound (by omega : 0<r) layers) strong
-  exact sum
-
-
-theorem good_sparse_shell {r : ℕ} (hr : 5 ≤ r) :
-    ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ), (∀ a ∈ A, 0<a ∧ (r+1)*m ≤ (r+1)*a ∧ a ≤ (r+1)*m) →
-      (∀ a ∈ A, r*a < (r+1)*m → Good r a) → Free r A →
-      2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m →
-      (gain r*(r+1)+1)*A.card ≤ gain r*((r+1)*m)+K := by
-  classical
-  obtain ⟨C,prev⟩ := shell_to_arity r (by omega)
-  obtain ⟨D,old⟩ := sparse_top_stability r (by omega)
-  let F := 4*(r-1)*(r+1)-1
-  let K₀ := 4*r*(r+1)*(3*F*(F*C+1)+12*r*((6*r+8)*r+1))
-  let K := D+gain r*C+(r+1)*K₀
-  refine ⟨K+(gain r*(r+1)+1)*(2*cutoff r+1),?_⟩
-  intro m A sub goods free sparse
-  let N := (r+1)*m
-  have pos (a) (ha : a ∈ A) := (sub a ha).1
-  rw [←Nat.add_assoc (gain r*((r+1)*m)) K]
-  apply OMA.Erdos13UpperShell.select_large_scaled (L:=2*cutoff r) A pos
-    (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a ha d hd dvd quot
-  let B := A.filter (a<·)
-  change (gain r*(r+1)+1)*B.card ≤ gain r*N+K
-  have hBA : B ⊆ A := filter_subset _ _
-  have hB : B ⊆ Ioc a N := fun x hx => mem_Ioc.mpr ⟨(mem_filter.mp hx).2,(sub x (hBA hx)).2.2⟩
-  by_cases high : N ≤ r*a
-  · have shell (x) (hx : x∈B) : 0<x ∧ N≤r*x ∧ x≤N :=
-      ⟨pos x (hBA hx),high.trans (Nat.mul_le_mul_left r (mem_filter.mp hx).2.le),(sub x (hBA hx)).2.2⟩
-    have freeB : Free r B := fun x hx f hf => free _ (hBA hx) f (fun i => hBA (hf i))
-    have sp := Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl (s:=Ioc (r*m) N)) hBA))
-    have h := old m B shell freeB (sp.trans sparse)
-    have le : 24*r*r ≤ gain r := by dsimp [gain]; nlinarith [Nat.zero_le (r*r*r), Nat.zero_le (r*r*r*r)]
-    have t := lift_gain le (prev N B shell freeB) h
-    dsimp [K]
-    omega
-  · have bound := good_tail_strict hr (pos a ha) (by omega) (sub a ha).2.1 (goods a ha (by omega))
-      hd dvd ha hBA hB free quot prev
-    change localGain r*(r+1)*B.card+a ≤ localGain r*N+K₀ at bound
-    have sc := Nat.mul_le_mul_left (r+1) bound
-    have lim := (sub a ha).2.1
-    change N ≤ (r+1)*a at lim
-    have cardB := card_le_card hB
-    rw [Nat.card_Ioc] at cardB
-    have gg : gain r=localGain r*(r+1) := rfl
-    have out : (gain r*(r+1)+1)*B.card ≤ gain r*N + (r+1)*K₀ := by
-      have bN : B.card ≤ N := by omega
-      rw [gg]
-      nlinarith only [sc,lim,bN]
-    dsimp [K]
-    omega
 end Erdos13ColumnModulo
 
 end
@@ -5536,173 +4328,6 @@ strip from N/(r+1) to N/r, which the strict estimate can absorb. -/
 namespace Erdos13ColumnModulo
 open Finset FullColumns OMA.Erdos13ManyLayers
 
-lemma bertrand_bad_common_factor {r : ℕ} (hr : 64 ≤ r) :
-    ∃ P : ℕ, 64*r*r*r*r ≤ P ∧ ∀ a, ¬ Good r a → P ∣ a := by
-  obtain ⟨p₁,h₁,lo₁,hi₁⟩ := Nat.exists_prime_lt_and_le_two_mul r (by omega)
-  obtain ⟨p₂,h₂,lo₂,hi₂⟩ := Nat.exists_prime_lt_and_le_two_mul (2*r) (by omega)
-  obtain ⟨p₃,h₃,lo₃,hi₃⟩ := Nat.exists_prime_lt_and_le_two_mul (4*r) (by omega)
-  obtain ⟨p₄,h₄,lo₄,hi₄⟩ := Nat.exists_prime_lt_and_le_two_mul (8*r) (by omega)
-  refine ⟨p₁*p₂*p₃*p₄, ?_, ?_⟩
-  · calc
-      64*r*r*r*r = r*(2*r)*(4*r)*(8*r) := by ring
-      _ ≤ p₁*p₂*p₃*p₄ := by gcongr
-  intro a bad
-  have bound : 64*r ≤ r*r := by simpa [mul_comm] using Nat.mul_le_mul_right r hr
-  have div (p : ℕ) (hp : p.Prime) (lo : r<p) (hi : p≤16*r) : p ∣ a := by
-    apply hp.dvd_iff_not_coprime.mpr
-    exact fun c => bad ⟨p,lo,by omega,c⟩
-  have d₁ := div _ h₁ lo₁ (by omega)
-  have d₂ := div _ h₂ (by omega) (by omega)
-  have d₃ := div _ h₃ (by omega) (by omega)
-  have d₄ := div _ h₄ (by omega) (by omega)
-  have c₁₂ := (Nat.coprime_primes h₁ h₂).mpr (by omega)
-  have c₁₃ := (Nat.coprime_primes h₁ h₃).mpr (by omega)
-  have c₂₃ := (Nat.coprime_primes h₂ h₃).mpr (by omega)
-  have c₁₄ := (Nat.coprime_primes h₁ h₄).mpr (by omega)
-  have c₂₄ := (Nat.coprime_primes h₂ h₄).mpr (by omega)
-  have c₃₄ := (Nat.coprime_primes h₃ h₄).mpr (by omega)
-  exact ((c₁₄.mul_left c₂₄).mul_left c₃₄).mul_dvd_of_dvd_of_dvd
-    ((c₁₃.mul_left c₂₃).mul_dvd_of_dvd_of_dvd (c₁₂.mul_dvd_of_dvd_of_dvd d₁ d₂) d₃) d₄
-
-lemma finite_bad_common_factor {r l h : ℕ} (lo : l ≤ r) (hi : r ≤ h) (S : Finset ℕ)
-    (size : 64*h*h*h*h ≤ S.prod id)
-    (primes : ∀ p ∈ S, p.Prime ∧ h < p ∧ 4*p ≤ l*l+1) :
-    ∃ P : ℕ, 64*r*r*r*r ≤ P ∧ ∀ a, ¬ Good r a → P ∣ a := by
-  refine ⟨S.prod id,le_trans (by gcongr) size,?_⟩
-  intro a bad
-  rcases Nat.eq_zero_or_pos a with rfl | positive
-  · exact dvd_zero _
-  have sub : S ⊆ a.primeFactors := by
-    intro p hp
-    obtain ⟨pr,lower,upper⟩ := primes p hp
-    apply Nat.mem_primeFactors.mpr
-    refine ⟨pr,pr.dvd_iff_not_coprime.mpr (fun cop => bad ⟨p,hi.trans_lt lower,?_,cop⟩),positive.ne'⟩
-    exact upper.trans (Nat.add_le_add_right (Nat.mul_le_mul lo lo) 1)
-  exact (Finset.prod_dvd_prod_of_subset _ _ id sub).trans (Nat.prod_primeFactors_dvd a)
-
-/-- Five short lists of primes provide the same bound below the uniform
-Bertrand range. -/
-lemma bad_common_factor {r : ℕ} (hr : 10 ≤ r) :
-    ∃ P : ℕ, 64*r*r*r*r ≤ P ∧ ∀ a, ¬ Good r a → P ∣ a := by
-  by_cases h : 64 ≤ r
-  · exact bertrand_bad_common_factor h
-  by_cases h₃₁ : 31 ≤ r
-  · exact finite_bad_common_factor h₃₁ (show r ≤ 63 by omega) {67,71,73,79,83} (by decide) (by decide)
-  by_cases h₁₆ : 16 ≤ r
-  · exact finite_bad_common_factor h₁₆ (show r ≤ 30 by omega) {31,37,41,43,47} (by decide) (by decide)
-  by_cases h₁₂ : 12 ≤ r
-  · exact finite_bad_common_factor h₁₂ (show r ≤ 15 by omega) {17,19,23,29,31} (by decide) (by decide)
-  by_cases h₁₁ : 11 ≤ r
-  · exact finite_bad_common_factor h₁₁ (show r ≤ 11 by omega) {13,17,19,23,29} (by decide) (by decide)
-  exact finite_bad_common_factor hr (show r ≤ 10 by omega) {11,13,17,19,23} (by decide) (by decide)
-
-lemma bad_factor_large {r P : ℕ} (hr : 10 ≤ r) (hP : 64*r*r*r*r ≤ P) :
-    48*r*r*(r+1)*(r+1)*(r+1)+1 ≤ r*P := by
-  refine le_trans ?_ (Nat.mul_le_mul_left r hP)
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hr
-  ring_nf
-  omega
-
-lemma bad_strip_count {r m P : ℕ} (hr : 0 < r) (hp : 0 < P) (B : Finset ℕ)
-    (bounds : ∀ a∈B, m ≤ a ∧ r*a < (r+1)*m ∧ P∣a) :
-    r*P*B.card ≤ m+r*(P+1) := by
-  let L := m/r+1
-  have each (x) (hx : x∈B) : x < m+L := by
-    have h := (bounds x hx).2.1
-    have e := Nat.mod_add_div m r
-    have em := Nat.mod_lt m hr
-    have hl := Nat.sub_add_cancel (bounds x hx).1
-    have hd := congrArg (fun v : ℕ => r*v) hl
-    have le : (x-m)*r ≤ m := by nlinarith only [h,hd]
-    have lim := (Nat.le_div_iff_mul_le hr).mpr le
-    dsimp [L]
-    omega
-  have hd : (L/P)*P + L%P = L := by simpa [Nat.add_comm,Nat.mul_comm] using Nat.mod_add_div L P
-  have cnt := Erdos13HalfOccupied.count_by_period P (L/P) (L%P) (Nat.mod_lt _ hp).le {0} m B
-    (fun x hx => mem_Ico.mpr ⟨(bounds x hx).1,by rw [hd]; exact each x hx⟩)
-    (fun x hx => by simpa using Nat.mod_eq_zero_of_dvd (bounds x hx).2.2)
-  simp only [card_singleton,Nat.mul_one] at cnt
-  have c : B.card ≤ L/P+1 := cnt.trans (Nat.add_le_add_left (min_le_right _ _) _)
-  have w := Nat.mul_le_mul_left (r*P) c
-  have scaled := Nat.mul_le_mul_left r (Nat.div_mul_le_self L P)
-  have remain := Nat.div_mul_le_self m r
-  dsimp [L] at scaled
-  dsimp [L] at w
-  nlinarith only [w,scaled,remain]
-
-/-- Removing the bad pivots in the single new strip upgrades a strict estimate
-for good pivots to a uniform shell theorem, including arbitrary endpoints. -/
-theorem shell_of_paid_gap {r C H₀ P : ℕ} (hr : 5 ≤ r)
-    (hp : 0 < P) (div : ∀ a, ¬Good r a → P ∣ a) (factor : H₀*(r+1)+1 ≤ r*P)
-    (sparseGood : ∀ (m : ℕ) (A : Finset ℕ),
-      (∀ a∈A, 0<a ∧ (r+1)*m ≤ (r+1)*a ∧ a ≤ (r+1)*m) →
-      (∀ a∈A, r*a < (r+1)*m → Good r a) → Free r A →
-      2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m →
-      (H₀*(r+1)+1)*A.card ≤ H₀*((r+1)*m)+C) :
-    ∃ K : ℕ, Shell r (r+1) K := by
-  classical
-  obtain ⟨D,majority⟩ := Erdos13HalfOccupied.majority_witness (r:=r) (by omega)
-  let K := C+r*(P+1)+D
-  have rounded (m : ℕ) (A : Finset ℕ)
-      (sub : ∀ a∈A, 0<a ∧ (r+1)*m ≤ (r+1)*a ∧ a ≤ (r+1)*m)
-      (free : Free r A) : A.card ≤ m+K := by
-    by_cases sp : 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m
-    · let ok (a : ℕ) := r*a < (r+1)*m → Good r a
-      let G := A.filter ok
-      let B := A.filter (fun a => ¬ok a)
-      have gsub : G ⊆ A := filter_subset _ _
-      have strong := sparseGood m G (fun a ha => sub a (gsub ha)) (fun a ha => (mem_filter.mp ha).2)
-        (fun a ha b hb => free a (gsub ha) b (fun i => gsub (hb i)))
-        ((Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) gsub))).trans sp)
-      have bp (a) (ha : a ∈ B) : m ≤ a ∧ r*a < (r+1)*m ∧ P ∣ a := by
-        obtain ⟨hx,bad⟩ := mem_filter.mp ha
-        change ¬(r*a < (r+1)*m → Good r a) at bad
-        push Not at bad
-        exact ⟨Nat.le_of_mul_le_mul_left (sub a hx).2.1 (by omega),bad.1,div a bad.2⟩
-      have bad := (Nat.mul_le_mul_right B.card factor).trans (bad_strip_count (by omega) hp B bp)
-      let H := H₀*(r+1)+1
-      have part : G.card + B.card = A.card := A.card_filter_add_card_filter_not ok
-      have sum : H*A.card ≤ H*m+(C+r*(P+1)) := by
-        rw [←part,Nat.mul_add]
-        dsimp [H]
-        nlinarith only [strong,bad]
-      have positive : 1≤H := by dsimp [H]; omega
-      have finish : H*A.card ≤ H*(m+K) := by
-        rw [Nat.mul_add]
-        have cf := Nat.mul_le_mul_right K positive
-        dsimp [K] at cf ⊢
-        omega
-      exact Nat.le_of_mul_le_mul_left finish positive
-    · by_contra! large
-      have ex := majority m A (fun a ha => mem_Icc.mpr ⟨(sub a ha).1,(sub a ha).2.2⟩)
-        (show m+D < A.card by dsimp [K] at large; omega) (by omega)
-      obtain ⟨a,ha,b,hb,s⟩ := ex
-      exact free a ha b (fun i => (hb i).1) (fun i => (hb i).2) s
-  refine ⟨r+(r+1)*K,?_⟩
-  intro N A sub free
-  let m := (N+r)/(r+1)
-  have dr := Nat.mod_add_div (N+r) (r+1)
-  have rem := Nat.mod_lt (N+r) (show 0<r+1 by omega)
-  have ends : N ≤ (r+1)*m ∧ (r+1)*m ≤ N+r := by dsimp [m]; omega
-  have full (a) (ha : a∈A) : 0<a ∧ (r+1)*m ≤ (r+1)*a ∧ a ≤ (r+1)*m := by
-    have h := sub a ha
-    have lim : m ≤ a := by
-      apply Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul (by omega : 0<r+1)).mpr ?_)
-      nlinarith only [h.2.1]
-    exact ⟨h.1,Nat.mul_le_mul_left _ lim,h.2.2.trans ends.1⟩
-  have n := Nat.mul_le_mul_left (r+1) (rounded m A full free)
-  rw [Nat.mul_add] at n
-  omega
-
-/-- For arity at least ten the conjectured bound holds whenever every member
-is at least N/(r+1), for arbitrary integer endpoints N. -/
-theorem shell_to_arity_succ (r : ℕ) (hr : 10 ≤ r) :
-    ∃ K : ℕ, Shell r (r+1) K := by
-  obtain ⟨C,cap⟩ := good_sparse_shell (r:=r) (by omega)
-  obtain ⟨P,hP,div⟩ := bad_common_factor hr
-  exact shell_of_paid_gap (by omega) (lt_of_lt_of_le (by positivity) hP) div (bad_factor_large hr hP) cap
-
-
 end Erdos13ColumnModulo
 
 end
@@ -5713,59 +4338,6 @@ section
 namespace Erdos13ColumnModulo
 open Finset FullColumns OMA.Erdos13ManyLayers
 
-theorem local_gain_sparse_shell {r : ℕ} (hr : 5 ≤ r) :
-    ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ), (∀ a ∈ A, 0<a ∧ (r+1)*m ≤ (r+1)*a ∧ a ≤ (r+1)*m) →
-      (∀ a ∈ A, r*a < (r+1)*m → Good r a) → Free r A →
-      2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m →
-      (localGain r*(r+1)+1)*A.card ≤ localGain r*((r+1)*m)+K := by
-  classical
-  obtain ⟨C,prev⟩ := shell_to_arity r (by omega)
-  obtain ⟨D,old⟩ := sparse_top_stability r (by omega)
-  obtain ⟨Cgood, goodBound⟩ := good_shell hr
-  let F := 4*(r-1)*(r+1)-1
-  let K₀ := 4*r*(r+1)*(3*F*(F*C+1)+12*r*((6*r+8)*r+1))
-  let K := D+localGain r*C+K₀+Cgood
-  refine ⟨K+(localGain r*(r+1)+1)*(2*cutoff r+1),?_⟩
-  intro m A sub goods free sparse
-  let N := (r+1)*m
-  have pos (a) (ha : a ∈ A) := (sub a ha).1
-  rw [←Nat.add_assoc (localGain r*((r+1)*m)) K]
-  apply OMA.Erdos13UpperShell.select_large_scaled (L:=2*cutoff r) A pos
-    (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a ha d hd dvd quot
-  let B := A.filter (a<·)
-  change (localGain r*(r+1)+1)*B.card ≤ localGain r*N+K
-  have hBA : B ⊆ A := filter_subset _ _
-  have hB : B ⊆ Ioc a N := fun x hx => mem_Ioc.mpr ⟨(mem_filter.mp hx).2,(sub x (hBA hx)).2.2⟩
-  by_cases high : N ≤ r*a
-  · have shell (x) (hx : x∈B) : 0<x ∧ N≤r*x ∧ x≤N :=
-      ⟨pos x (hBA hx),high.trans (Nat.mul_le_mul_left r (mem_filter.mp hx).2.le),(sub x (hBA hx)).2.2⟩
-    have freeB : Free r B := fun x hx f hf => free _ (hBA hx) f (fun i => hBA (hf i))
-    have sp := Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl (s:=Ioc (r*m) N)) hBA))
-    have h := old m B shell freeB (sp.trans sparse)
-    have le : 24*r*r ≤ localGain r := by dsimp [localGain]; nlinarith [Nat.zero_le (r*r*r), Nat.zero_le (r*r*r*r)]
-    have t := lift_gain le (prev N B shell freeB) h
-    dsimp [K]
-    omega
-  · have bound := good_tail_strict hr (pos a ha) (by omega) (sub a ha).2.1 (goods a ha (by omega))
-      hd dvd ha hBA hB free quot prev
-    change localGain r*(r+1)*B.card+a ≤ localGain r*N+K₀ at bound
-    have subB (x) (hx : x ∈ B) := sub x (hBA hx)
-    have goodB (x) (hx : x ∈ B) := goods x (hBA hx)
-    have freeB : Free r B := fun x hx f hf => free _ (hBA hx) f (fun i => hBA (hf i))
-    have b := goodBound N B subB goodB freeB
-    have ma := (sub a ha).2.1
-    have sc := Nat.mul_le_mul_right Cgood (show 1 ≤ r+1 by omega)
-    rw [Nat.one_mul] at sc
-    have size : B.card ≤ a+Cgood := Nat.le_of_mul_le_mul_left (by
-      calc (r+1)*B.card ≤ N+Cgood := b
-           _ ≤ (r+1)*a+(r+1)*Cgood := Nat.add_le_add ma sc
-           _ = (r+1)*(a+Cgood) := (Nat.mul_add ..).symm) (by omega)
-    have out : (localGain r*(r+1)+1)*B.card ≤ localGain r*N+K₀+Cgood := by
-      rw [Nat.add_mul,Nat.one_mul]
-      omega
-    dsimp [K]
-    omega
 end Erdos13ColumnModulo
 
 end
@@ -5775,29 +4347,6 @@ section
 /-  Four primes suffice for the sharper local estimate at arity nine. -/
 namespace Erdos13ColumnModulo
 open Finset OMA.Erdos13ManyLayers
-
-lemma bad_nine : ∀ a, ¬Good 9 a → 46189 ∣ a := by
-  intro a bad
-  have f (p : ℕ) (hp : p.Prime) (lo : 9 < p) (hi : 4*p ≤ 82) : p ∣ a :=
-    hp.dvd_iff_not_coprime.mpr (fun h => bad ⟨p,lo,hi,h⟩)
-  have d₁ := f 11 (by decide) (by decide) (by decide)
-  have d₂ := f 13 (by decide) (by decide) (by decide)
-  have d₃ := f 17 (by decide) (by decide) (by decide)
-  have d₄ := f 19 (by decide) (by decide) (by decide)
-  exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide : (11*13*17).Coprime 19)
-    (Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide : (11*13).Coprime 17)
-      (Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide : (11:ℕ).Coprime 13) d₁ d₂) d₃) d₄
-
-/-- The conjectured bound on the shell down to N/(r+1) holds for all r ≥ 9. -/
-theorem shell_down_to_ninth (r : ℕ) (hr : 9 ≤ r) : ∃ K : ℕ, Shell r (r+1) K := by
-  by_cases h : 10 ≤ r
-  · exact shell_to_arity_succ r h
-  have eq : r=9 := by omega
-  subst r
-  obtain ⟨C,strict⟩ := local_gain_sparse_shell (r:=9) (by decide)
-  exact shell_of_paid_gap (by decide) (by decide : 0<46189) bad_nine
-    (by decide : localGain 9*(9+1)+1 ≤ 9*46189) strict
-
 
 end Erdos13ColumnModulo
 
@@ -5903,15 +4452,6 @@ theorem global_residue_bound {r N K : ℕ} (hr : 2 ≤ r) (hK : 0 < K) (A : Fins
     have hc := Nat.mul_le_mul_left r ((card_le_card subE).trans small)
     nlinarith only [hc, Nat.zero_le N, Nat.zero_le r, Nat.zero_le (r * (N/K))]
 
-/-- A square-root choice of cutoff gives a bound uniform in the location of A. -/
-theorem global_sqrt_bound {r N : ℕ} (hr : 2 ≤ r) (A : Finset ℕ)
-    (sub : A ⊆ Icc 1 N) (free : FullColumns.Free r A) :
-    r * A.card ≤ N + r * (2 * N.sqrt + 2) := by
-  have hdiv : N / (N.sqrt + 1) < N.sqrt + 1 := (Nat.div_lt_iff_lt_mul (by omega)).mpr
-    (Nat.lt_succ_sqrt N)
-  have h := global_residue_bound (K := N.sqrt + 1) hr (by omega) A sub free
-  exact h.trans (Nat.add_le_add_left (Nat.mul_le_mul_left r (by omega)) N)
-
 end OMA.Erdos13Cyclic
 
 end
@@ -5924,71 +4464,6 @@ open Finset FullColumns
 
 def shellWeight (r : ℕ) := 2*(localGain r*(r+1)+1)
 
-lemma paid_twice {r : ℕ} (hr : 9 ≤ r) : ∃ P, 0<P ∧ shellWeight r ≤ r*P ∧
-    ∀ a, ¬Good r a → P∣a := by
-  by_cases large : 10 ≤ r
-  · obtain ⟨P,hP,div⟩ := bad_common_factor large
-    refine ⟨P,lt_of_lt_of_le (by positivity) hP,?_,div⟩
-    refine le_trans ?_ (Nat.mul_le_mul_left r hP)
-    obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le large
-    dsimp [shellWeight,localGain]
-    ring_nf
-    omega
-  · have eq : r=9 := by omega
-    subst r
-    refine ⟨2*46189,by decide,by decide,?_⟩
-    intro a bad
-    have two : 2∣a := Nat.prime_two.dvd_iff_not_coprime.mpr (fun c =>
-      bad ⟨16,by decide,by decide,c.pow_left 4⟩)
-    exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (by decide : (2:ℕ).Coprime 46189) two (bad_nine a bad)
-
-lemma sparse_gap_after_bad {r H P n C : ℕ} (hr : 0<r) (hp : 0<P) (hn : 1≤n)
-    (div : ∀ a, ¬Good r a → P∣a) (pay : n*(H*(r+1)+1) ≤ (n-1)*(r*P))
-    (cap : ∀ (m : ℕ) (G : Finset ℕ),
-      (∀ a∈G, 0<a ∧ (r+1)*m ≤ (r+1)*a ∧ a ≤ (r+1)*m) →
-      (∀ a∈G, r*a < (r+1)*m → Good r a) → Free r G →
-      2*(Ioc (r*m) ((r+1)*m) ∩ G).card ≤ m → (H*(r+1)+1)*G.card ≤ H*((r+1)*m)+C) :
-    ∃ K, ∀ (m : ℕ) (A : Finset ℕ),
-    (∀ a∈A, 0<a ∧ m ≤ a ∧ a ≤ (r+1)*m) → Free r A →
-    2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m →
-    n*(H*(r+1)+1)*A.card + m ≤ n*(H*(r+1)+1)*m+K := by
-  classical
-  refine ⟨n*C+(n-1)*(r*(P+1)),?_⟩
-  intro m A sub free sp
-  let ok (a : ℕ) := r*a < (r+1)*m → Good r a
-  let G := A.filter ok
-  let B := A.filter (fun a => ¬ok a)
-  have gsub : G ⊆ A := filter_subset _ _
-  have strong := cap m G (fun a ha => ⟨(sub a (gsub ha)).1,
-    Nat.mul_le_mul_left _ (sub a (gsub ha)).2.1,(sub a (gsub ha)).2.2⟩)
-    (fun a ha => (mem_filter.mp ha).2) (fun a ha b hb => free a (gsub ha) b (fun i => gsub (hb i)))
-    ((Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) gsub))).trans sp)
-  have bp (a) (ha : a ∈ B) : m ≤ a ∧ r*a < (r+1)*m ∧ P ∣ a := by
-    obtain ⟨hx,bad⟩ := mem_filter.mp ha
-    change ¬(r*a < (r+1)*m → Good r a) at bad
-    push Not at bad
-    exact ⟨(sub a hx).2.1,bad.1,div a bad.2⟩
-  have lim := Nat.mul_le_mul_left (n-1) (bad_strip_count hr hp B bp)
-  have bad := Nat.mul_le_mul_right B.card pay
-  have part : G.card + B.card = A.card := A.card_filter_add_card_filter_not ok
-  rw [←part,Nat.mul_add]
-  have strong' := Nat.mul_le_mul_left n strong
-  have dec := congrArg (fun z : ℕ => z*m) (Nat.sub_add_cancel hn)
-  nlinarith only [strong',bad,lim,dec]
-
-/-- On the wider shell a top interval containing at most half its integers
-forces a positive linear saving as soon as the arity is at least nine. -/
-theorem wider_sparse_stability {r : ℕ} (hr : 9 ≤ r) : ∃ C, ∀ (m : ℕ) (A : Finset ℕ),
-    (∀ a∈A, 0<a ∧ m ≤ a ∧ a ≤ (r+1)*m) → Free r A →
-    2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m →
-    shellWeight r*A.card + m ≤ shellWeight r*m+C := by
-  obtain ⟨P,hp,factor,div⟩ := paid_twice hr
-  obtain ⟨C,cap⟩ := local_gain_sparse_shell (r:=r) (by omega)
-  exact sparse_gap_after_bad (n:=2) (by omega) hp (by decide) div (by simpa [shellWeight] using factor) cap
-
-def globalWeight (r : ℕ) := 2*shellWeight r*(r+1)
-
-/-- The coefficient of N in this uniform bound is strictly less than 1/r. -/
 theorem global_of_sparse {r W C : ℕ} (hr : 3 ≤ r) (wpos : 0 < W)
     (shell : ∀ (m : ℕ) (A : Finset ℕ), (∀ a∈A, 0<a ∧ m ≤ a ∧ a ≤ (r+1)*m) → Free r A →
       2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m → W*A.card+m ≤ W*m+C) :
@@ -6055,13 +4530,6 @@ theorem global_of_sparse {r W C : ℕ} (hr : 3 ≤ r) (wpos : 0 < W)
   change (M*r+1)*A.card ≤ M*N+(K+M*r)
   omega
 
-/-- The coefficient of N in this uniform bound is strictly less than 1/r. -/
-theorem global_strict_bound (r : ℕ) (hr : 9 ≤ r) : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ),
-    A ⊆ Icc 1 N → Free r A →
-    (globalWeight r*r+1)*A.card ≤ globalWeight r*N+C := by
-  obtain ⟨C,shell⟩ := wider_sparse_stability hr
-  exact global_of_sparse (by omega) (by dsimp [shellWeight]; omega) shell
-
 end Erdos13ColumnModulo
 
 end
@@ -6097,53 +4565,6 @@ lemma sqrt_absorb (r m C : ℕ) :
     change 2*C*(z+1) ≤ _
     nlinarith only [h,Nat.zero_le (C*C*(r+1))]
 
-lemma sharp_shell_of_stability {r W C : ℕ} (hr : 3≤r) (wp : 0<W)
-    (stable : ∀ (m : ℕ) (A : Finset ℕ), (∀ a∈A, 0<a ∧ m≤a ∧ a≤(r+1)*m) →
-      Free r A → 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m → W*A.card+m ≤ W*m+C) :
-    ∃ K : ℕ, Shell r (r+1) K := by
-  obtain ⟨D,major⟩ := Erdos13HalfOccupied.majority_witness hr
-  refine ⟨r+(r+1)*(C+D),?_⟩
-  intro N A sub free
-  let m := (N+r)/(r+1)
-  have eq := Nat.mod_add_div (N+r) (r+1)
-  have rem := Nat.mod_lt (N+r) (show 0<r+1 by omega)
-  have ends : N ≤ (r+1)*m ∧ (r+1)*m ≤ N+r := by dsimp [m]; omega
-  have cover (a) (ha : a∈A) : 0<a ∧ m≤a ∧ a≤(r+1)*m := by
-    have h := sub a ha
-    refine ⟨h.1,?_,h.2.2.trans ends.1⟩
-    apply Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul (by omega : 0<r+1)).mpr ?_)
-    nlinarith only [h.2.1]
-  have rd : A.card ≤ m+C+D := by
-    by_cases sp : 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m
-    · have h := stable m A cover free sp
-      have e := Nat.mul_le_mul_right C (show 1 ≤ W by omega)
-      have t : A.card ≤ m+C := Nat.le_of_mul_le_mul_left (by rw [Nat.mul_add]; omega) wp
-      omega
-    · by_contra! big
-      obtain ⟨a,ha,b,hb,d⟩ := major m A (fun a ha => mem_Icc.mpr ⟨(cover a ha).1,(cover a ha).2.2⟩)
-        (by omega) (by omega)
-      exact free a ha b (fun i => (hb i).1) (fun i => (hb i).2) d
-  rw [Nat.add_assoc] at rd
-  have bound := Nat.mul_le_mul_left (r+1) rd
-  rw [Nat.mul_add] at bound
-  omega
-
-lemma many_below_m_of_stability {r W C : ℕ} (wp : 0<W)
-    (stable : ∀ (m : ℕ) (A : Finset ℕ), (∀ a∈A, 0<a ∧ m≤a ∧ a≤(r+1)*m) →
-      Free r A → 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m → W*A.card+m ≤ W*m+C)
-    (m : ℕ) (A : Finset ℕ) (sub : A ⊆ Icc 1 ((r+1)*m)) (free : Free r A)
-    (large : m+C < A.card) (sp : 2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m) :
-    m < W*(A.filter (fun x => x < m)).card := by
-  let S := A.filter (fun x => ¬ x < m)
-  have incl : S ⊆ A := filter_subset _ _
-  have cap := stable m S (fun a ha => ⟨(mem_Icc.mp (sub (incl ha))).1,le_of_not_gt (mem_filter.mp ha).2,
-    (mem_Icc.mp (sub (incl ha))).2⟩) (fun a ha b hb => free a (incl ha) b (fun i => incl (hb i)))
-    ((Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) incl))).trans sp)
-  have p : (A.filter (fun x => x < m)).card+S.card=A.card := A.card_filter_add_card_filter_not (fun x => x < m)
-  have h := Nat.mul_lt_mul_of_pos_left large wp
-  have c := Nat.mul_le_mul_right C (show 1≤W by omega)
-  rw [←p,Nat.mul_add,Nat.mul_add] at h
-  omega
 end OMA.Erdos13Universal
 
 end
@@ -6262,26 +4683,6 @@ theorem mixed_quotient_witness {r a : ℕ} (hr : 2 ≤ r) (ha : 0 < a)
     change X'.card+(r-1)*Y'.card ≤ d+r-2
     simp only [Nat.mul_one] at correction
     omega
-
-/-- The mixed quotient estimate in terms of integer representatives. -/
-theorem mixed_quotient_of_natural_sums {r a : ℕ} (hr : 2 ≤ r) (ha : 0<a)
-    (U V : Finset ℕ) (hU : U.Nonempty) (hV : V.Nonempty)
-    (free : ∀ x ∈ U, ∀ b : Fin (r-1) → ℕ, (∀ i, b i ∈ V) → ¬a ∣ x+∑ i, b i) :
-    ∃ d : ℕ, 0<d ∧ d∣a ∧ (∀ x ∈ U ∩ V, ¬d∣x) ∧
-      (U.image (·%d)).card+(r-1)*(V.image (·%d)).card ≤ d+r-2 := by
-  classical
-  apply mixed_quotient_witness hr ha U V hU hV
-  intro h
-  obtain ⟨u,hu,v,hv,eq⟩ := Finset.mem_add.mp h
-  obtain ⟨x,hx,rfl⟩ := mem_image.mp hu
-  obtain ⟨f,hf⟩ := Finset.mem_nsmul.mp hv
-  have rep (i : Fin (r-1)) : ∃ b ∈ V, (b : ZMod a)=(f i : ZMod a) := mem_image.mp (f i).property
-  choose b hb he using rep
-  apply free x hx b hb
-  apply (ZMod.natCast_eq_zero_iff _ _).mp
-  rw [Nat.cast_add,Nat.cast_sum]
-  have e : (∑ i, (b i : ZMod a)) = v := by simpa [he,List.sum_ofFn] using hf
-  rwa [e]
 
 end OMA.Erdos13Cyclic
 
@@ -6897,133 +5298,6 @@ lemma paired_residues (D : Finset ℕ) {q : ℕ} (cop : (3:ℕ).Coprime q)
       obtain ⟨y',_,rfl⟩ := mem_image.mp hy
       simpa [Nat.ModEq] using eq)
   simpa [card_product, R] using h
-
-lemma split_period (B : Finset ℕ) {v q t w : ℕ} (hq : 0<q)
-    (cop : (3:ℕ).Coprime q) (avoid : ∀ b ∈ B, ¬3 ∣ b)
-    (sub : B ⊆ Ico v (v+t*(3*q)+w)) (hw : w < 3*q) :
-    ∃ u : ℕ, B.card ≤ t*(2*(B.image (·%q)).card)+u ∧
-      u ≤ 2*(B.image (·%q)).card ∧
-      (w ≤ q → u ≤ min w (B.image (·%q)).card) ∧
-      (q ≤ w → w ≤ 2*q → u ≤ (B.image (·%q)).card + min (w-q) (B.image (·%q)).card) := by
-  classical
-  let P := B.filter fun b => b < v+t*(3*q)
-  let S := B.filter fun b => ¬b < v+t*(3*q)
-  let R := B.image (·%q)
-  let U := B.image (·%(3*q))
-  have inclP : P ⊆ Ico v (v+(t*(3*q)+0)) := by
-    intro x hx
-    obtain ⟨h,hh⟩ := mem_filter.mp hx
-    exact mem_Ico.mpr ⟨(mem_Ico.mp (sub h)).1,by omega⟩
-  have countP := Erdos13HalfOccupied.count_by_period (3*q) t 0 (by omega) U v P inclP
-    (fun x hx => mem_image_of_mem _ (mem_filter.mp hx).1)
-  have smallP : P.card ≤ t*(2*R.card) := by
-    have b := Nat.mul_le_mul_left t (paired_residues B cop avoid)
-    simp only [Nat.zero_min, Nat.add_zero] at countP
-    exact countP.trans b
-  have sincl : S ⊆ Ico (v+t*(3*q)) (v+t*(3*q)+w) := by
-    intro x hx
-    obtain ⟨h,hh⟩ := mem_filter.mp hx
-    exact mem_Ico.mpr ⟨le_of_not_gt hh,(mem_Ico.mp (sub h)).2⟩
-  have rmem (x) (hx : x ∈ S) : x%q ∈ R := mem_image_of_mem _ (mem_filter.mp hx).1
-  have smem (x) (hx : x ∈ S) : x%(3*q) ∈ U := mem_image_of_mem _ (mem_filter.mp hx).1
-  have ucap := Erdos13HalfOccupied.count_by_period (3*q) 0 w hw.le U _ S (by simpa using sincl) smem
-  have uc : S.card ≤ 2*R.card := (show S.card ≤ U.card by simpa using ucap.trans (by simp)).trans (paired_residues B cop avoid)
-  have part : P.card + S.card = B.card := B.card_filter_add_card_filter_not _
-  refine ⟨S.card,?_,uc,?_,?_⟩
-  · change B.card ≤ t*(2*R.card)+S.card
-    omega
-  · intro h
-    simpa using Erdos13HalfOccupied.count_by_period q 0 w h R _ S (by simpa using sincl) rmem
-  · intro lo hi
-    have h := Erdos13HalfOccupied.count_by_period q 1 (w-q) (by omega) R _ S (by
-      simpa [Nat.add_sub_of_le lo] using sincl) rmem
-    simpa using h
-
-lemma three_tail {r N a q : ℕ} (hr : 3 ≤ r) (low : 3*a ≤ N)
-    (hq : 8*r < q) (qa : q ≤ a) (cop : (3:ℕ).Coprime q)
-    (B : Finset ℕ) (avoid : ∀ b ∈ B, ¬3 ∣ b) (sub : B ⊆ Ioc a N)
-    (hR : r*(B.image (·%q)).card ≤ q+r-2) : (r+1)*B.card ≤ N+5*r := by
-  let c := (B.image (·%q)).card
-  let t := (N-a)/(3*q)
-  let w := (N-a)%(3*q)
-  have dec : t*(3*q)+w = N-a := by simpa [t,w,Nat.mul_comm,Nat.add_comm] using Nat.mod_add_div (N-a) (3*q)
-  have small : w < 3*q := Nat.mod_lt _ (by omega)
-  have cover : B ⊆ Ico (a+1) ((a+1)+t*(3*q)+w) := by
-    intro x hx
-    have h := mem_Ioc.mp (sub hx)
-    exact mem_Ico.mpr ⟨by omega,by omega⟩
-  obtain ⟨u,cap,uc,short,mid⟩ := split_period B (by omega) cop avoid cover small
-  change B.card ≤ t*(2*c)+u at cap
-  change u ≤ 2*c at uc
-  change w ≤ q → u ≤ min w c at short
-  change q ≤ w → w ≤ 2*q → u ≤ c+min (w-q) c at mid
-  change r*c ≤ q+r-2 at hR
-  have rc : r*c ≤ q+r := by omega
-  have rc3 := Nat.mul_le_mul_right c hr
-  have full : (r+1)*(2*c) ≤ 3*q := by nlinarith only [rc,rc3,hq]
-  have triple : (r+1)*(3*c) ≤ 4*q+4*r := by nlinarith only [rc,rc3]
-  have spend (w' : ℕ) : (r+1)*min w' c ≤ q+r+w' := by
-    have h := Nat.mul_le_mul_left r (min_le_right w' c)
-    have hw := min_le_left w' c
-    nlinarith only [h,hw,rc]
-  have total := Nat.mul_le_mul_left (r+1) cap
-  have number := Nat.sub_add_cancel (show a ≤ N by omega)
-  by_cases wsmall : w ≤ q
-  · have f := Nat.mul_le_mul_left t full
-    have cost := (Nat.mul_le_mul_left (r+1) (short wsmall)).trans (spend w)
-    nlinarith only [total,f,cost,dec,number,qa,Nat.zero_le r]
-  by_cases wbig : 2*q ≤ w
-  · have f := Nat.mul_le_mul_left t full
-    have cost := (Nat.mul_le_mul_left (r+1) uc).trans full
-    nlinarith only [total,f,cost,dec,number,qa,wbig,Nat.zero_le r]
-  have ht : 0<t := by
-    by_contra hx
-    have hzero : t=0 := Nat.eq_zero_of_not_pos hx
-    rw [hzero, Nat.zero_mul, Nat.zero_add] at dec
-    omega
-  have f := Nat.mul_le_mul_left (t-1) full
-  have tdec : t-1+1=t := by omega
-  have fm := congrArg (fun k : ℕ => k*(3*q)) tdec
-  have fc := congrArg (fun k : ℕ => (r+1)*(k*(2*c))) tdec
-  have cost := Nat.mul_le_mul_left (r+1) (mid (by omega) (by omega))
-  have wdec := Nat.sub_add_cancel (show q ≤ w by omega)
-  nlinarith only [total,f,fm,fc,triple,cost,spend (w-q),wdec,dec,number,qa]
-
-/-- Every admissible set containing no multiple of three has the conjectured
-bound, with no requirement on its distribution between classes one and two. -/
-theorem no_three_multiples_bound (r : ℕ) (hr : 3 ≤ r) : ∃ C : ℕ,
-    ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Icc 1 N → (∀ b ∈ A, ¬3 ∣ b) →
-      FullColumns.Free r A → (r+1)*A.card ≤ N+C := by
-  let C := (128*r + 24*((r+1)*(16*r+1)+32*r+1)+2) + (r+1)*(64*r+1)
-  refine ⟨(C+5*r)+(r+1)*(8*r+1), ?_⟩
-  intro N A sub avoid free
-  have pos (a : ℕ) (ha : a ∈ A) := (mem_Icc.mp (sub ha)).1
-  rw [← Nat.add_assoc N]
-  apply OMA.Erdos13UpperShell.select_large_quotient (N := N) (K := C+5*r) (L := 8*r) A pos
-    (OMA.Erdos13Cyclic.witness_of_free (by omega) free pos)
-  intro a ha q hq dvd quotient
-  let B := A.filter (a < ·)
-  have hB : B ⊆ Ioc a N := by
-    intro b hb
-    have h := mem_filter.mp hb
-    exact mem_Ioc.mpr ⟨h.2,(mem_Icc.mp (sub h.1)).2⟩
-  have good : B ⊆ A := filter_subset _ _
-  by_cases low : 3*a ≤ N
-  · have cop : (3:ℕ).Coprime q := Nat.prime_three.coprime_iff_not_dvd.mpr
-      (fun hz => avoid a ha (hz.trans dvd))
-    have t := three_tail hr low hq (Nat.le_of_dvd (pos a ha) dvd) cop B
-      (fun b hb => avoid b (good hb)) hB quotient
-    change (r+1)*B.card ≤ _
-    omega
-  · have hs : ∀ b ∈ B, 0<b ∧ N ≤ 3*b ∧ b ≤ N := by
-      intro b hb
-      have h := mem_Ioc.mp (hB hb)
-      exact ⟨by omega,by omega,h.2⟩
-    have hf : FullColumns.Free r B := fun a ha b hb => free a (good ha) b (fun i => good (hb i))
-    have h := OMA.Erdos13UpperShell.bound_on_third_shell hr B hs hf
-    change (r+1)*B.card ≤ _
-    dsimp [C]
-    omega
 
 end Erdos13NoThreeMultiples
 
@@ -7660,24 +5934,11 @@ theorem boundary_sparse_stability (r : ℕ) (hr : 3≤r) : ∃ W C : ℕ, 0<W �
   change 2*Q*(N.sqrt+1) ≤ _ at small
   nlinarith only [approx,small]
 
-/-- The conjectured bound holds for all sets supported above N/(r+1). -/
-theorem full_boundary_shell (r : ℕ) (hr : 3≤r) : ∃ K : ℕ, Shell r (r+1) K := by
-  obtain ⟨W,C,wp,h⟩ := boundary_sparse_stability r hr
-  exact sharp_shell_of_stability hr wp h
-
-/-- The global bound has coefficient strictly smaller than 1/r, uniformly in N. -/
 theorem global_subreciprocal (r : ℕ) (hr : 3≤r) : ∃ M C : ℕ, 0<M ∧ ∀ (N : ℕ) (A : Finset ℕ),
     A ⊆ Icc 1 N → Free r A → (M*r+1)*A.card ≤ M*N+C := by
   obtain ⟨W,C,wp,h⟩ := boundary_sparse_stability r hr
   obtain ⟨K,cap⟩ := global_of_sparse hr wp h
   exact ⟨2*W*(r+1),K,by positivity,cap⟩
-
-/-- A sparse-top counterexample must have linearly many elements strictly below N/(r+1). -/
-theorem many_below_boundary (r : ℕ) (hr : 3≤r) : ∃ W C : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-    A ⊆ Icc 1 ((r+1)*m) → Free r A → m+C<A.card →
-    2*(Ioc (r*m) ((r+1)*m) ∩ A).card ≤ m → m<W*(A.filter (fun x => x < m)).card := by
-  obtain ⟨W,C,wp,h⟩ := boundary_sparse_stability r hr
-  exact ⟨W,C,many_below_m_of_stability wp h⟩
 
 end OMA.Erdos13Universal
 
@@ -7716,60 +5977,6 @@ theorem normalize {r g N : ℕ} (gp : 0<g) (A : Finset ℕ) (sub : A⊆Icc 1 N)
       exact (Nat.mul_div_cancel' (div x hx)).symm.trans
         ((congrArg (g*·) he).trans (Nat.mul_div_cancel' (div y hy)))
 
-/-- In any one congruence class the global coefficient is at most 1/(r+q),
-uniformly over the modulus q and the choice of class. -/
-theorem any_class_bound (r : ℕ) (hr : 3≤r) :
-    ∃ C : ℕ, ∀ (N q c : ℕ), 2≤q → ∀ A : Finset ℕ, A⊆Icc 1 N →
-      (∀ x∈A,x ≡ c [MOD q]) → Free r A → A.card ≤ N/(r+q)+C := by
-  obtain ⟨M,C,mp,global⟩ := OMA.Erdos13Universal.global_subreciprocal r hr
-  refine ⟨C+r+3,?_⟩
-  intro N q c hq A sub cg free
-  let g := c.gcd q
-  have gp : 0<g := Nat.gcd_pos_of_pos_right _ (by omega)
-  have gc : g∣c := Nat.gcd_dvd_left _ _
-  have gq : g∣q := Nat.gcd_dvd_right _ _
-  have div (x) (hx : x∈A) : g∣x := ((cg x hx).dvd_iff gq).mpr gc
-  obtain ⟨B,subB,freeB,card,mem⟩ := normalize gp A sub div free
-  have eq := Nat.mul_div_cancel' gq
-  have dp : 0<q/g := Nat.div_pos (Nat.le_of_dvd (by omega) gq) gp
-  by_cases big : 2≤q/g
-  · have cop : (c/g).Coprime (q/g) := Nat.coprime_div_gcd_div_gcd gp
-    have bc (x) (hx : x∈B) : x ≡ c/g [MOD q/g] := by
-      apply Nat.ModEq.mul_left_cancel' gp.ne'
-      rw [Nat.mul_div_cancel' gc,eq]
-      exact cg _ (mem _ hx)
-    have cap := Erdos13ReducedProgression.reduced_progression_bound hr big cop B subB bc freeB
-    have den : r+q ≤ g*(r+q/g) := by
-      rw [Nat.mul_add,eq]
-      have := Nat.le_mul_of_pos_left r gp
-      omega
-    rw [Nat.div_div_eq_div_mul] at cap
-    have := Nat.div_le_div_left den (by omega : 0<r+q) (a:=N)
-    omega
-  · have one : q/g=1 := by omega
-    rw [one,Nat.mul_one] at eq
-    have hgg : 2≤g := by omega
-    have h := global (N/g) B subB freeB
-    have bound : r*B.card ≤ N/g+C := by
-      apply Nat.le_of_mul_le_mul_left _ mp
-      have cmax := Nat.le_mul_of_pos_left C mp
-      rw [Nat.mul_add]
-      rw [Nat.add_mul, Nat.one_mul] at h
-      nlinarith only [h,cmax,Nat.zero_le B.card]
-    have upper : B.card ≤ (N/g)/r+C := by
-      by_contra! fail
-      have t := Nat.mul_le_mul_left r (show (N/g)/r+C+1≤B.card by omega)
-      have divrel := Nat.mod_add_div (N/g) r
-      have rem := Nat.mod_lt (N/g) (show 0<r by omega)
-      have cm := Nat.le_mul_of_pos_left C (show 0<r by omega)
-      nlinarith only [bound,t,divrel,rem,cm]
-    have den : r+g ≤ g*r := by
-      nlinarith [Nat.zero_le ((r-2)*(g-2)),Nat.sub_add_cancel (show 2≤r by omega),
-        Nat.sub_add_cancel (show 2≤g by omega)]
-    rw [Nat.div_div_eq_div_mul] at upper
-    have := Nat.div_le_div_left den (by omega : 0<r+g) (a:=N)
-    rw [←eq]
-    omega
 end Erdos13ProgressionCount
 
 end
@@ -8325,17 +6532,6 @@ theorem variable_witness_at {r s t k x y z : ℕ} {A : Finset ℕ}
   rw [←slots] at free
   exact free x hx f mem high ⟨k+(r-s),tally⟩
 
-/-- The variable summands can depend on the divisor. -/
-theorem variable_witness {r s t k : ℕ} {A S : Finset ℕ}
-    (hs : s<r) (room : s+t≤r) (e : Fin t → ℕ) (b : ℕ → Fin s → ℕ)
-    (free : Free r A) (inside : S ⊆ A) (offsets : ∀ n ∈ S, ∀ i,n+e i∈A)
-    (cert : ∀ n ∈ S, CertAt A e k s n (b n))
-    {y x z : ℕ} (hy : y∈S) (hx : x∈S) (hz : z∈S) (yx : y<x) (xz : x<z)
-    (prop : (r-s)*(z-x)=k*(x-y)) (order : ∀ i,x<b y i) : False :=
-  variable_witness_at hs room e (b y) free (inside hx) (inside hz) xz yx (offsets z hz) (cert y hy) order prop
-
-/-- Removing a variable summand with known offset c keeps the certificate
-equation after c is appended to e and k is decreased by one. -/
 theorem remove_fixed_offset_at {s t k n c : ℕ} {A : Finset ℕ} {e : Fin t → ℕ}
     {b : Fin (s+1) → ℕ} (hk : 0<k) (cert : CertAt A e k (s+1) n b)
     (i : Fin (s+1)) (fixed : b i=n+c) :
@@ -8941,57 +7137,6 @@ the required bounded additive error for the original sparse-top problem. -/
 namespace Erdos13Shorter
 open Finset FullColumns
 
-/-- Simultaneous shorter freeness and sharp tail support at every retained pivot. -/
-theorem simultaneous_residues {r : ℕ} (rp : 0<r) (K : ℕ) (kp : 0<K) :
-    ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Icc 1 N → Free r A →
-      ∃ B ⊆ A, K*(A \ B).card ≤ N+C ∧
-        (∀ s : ℕ, 0<s → s≤r → Free s B) ∧
-        ∀ a∈B, r*((B.filter (a<·)).image (·%a)).card+1≤a := by
-  obtain ⟨C,pr⟩ := simultaneous_removal r K kp
-  refine ⟨C,?_⟩
-  intro N A sub free
-  obtain ⟨B,inc,cost,all⟩ := pr N A sub free
-  exact ⟨B,inc,cost,all,fun a ha => OMA.Erdos13StrongResidues.tail_bound rp
-    (mem_Icc.mp (sub (inc ha))).1 ha all⟩
-
-/-- Any hereditary class with a strict saving over m in the simultaneous model
-has a bounded additive error over m under the original arity-r condition. -/
-theorem transfer_sparse_gap (r W E : ℕ) (wp : 0<W) (P : ℕ → Finset ℕ → Prop)
-    (hereditary : ∀ {m : ℕ} {A B : Finset ℕ}, P m A → B⊆A → P m B)
-    (gap : ∀ (m : ℕ) (B : Finset ℕ), B ⊆ Icc 1 ((r+1)*m) → P m B →
-      (∀ j : ℕ, 0<j → j≤r → Free j B) → W*B.card+m ≤ W*m+E) :
-    ∃ C : ℕ, ∀ (m : ℕ) (A : Finset ℕ), A ⊆ Icc 1 ((r+1)*m) → P m A →
-      Free r A → A.card ≤ m+C := by
-  let K := (r+1)*W
-  have kp : 0<K := Nat.mul_pos (by omega) wp
-  obtain ⟨C,pr⟩ := simultaneous_removal r K kp
-  refine ⟨E+C,?_⟩
-  intro m A sub p free
-  obtain ⟨B,inc,cost,strong⟩ := pr ((r+1)*m) A sub free
-  have bound := gap m B (inc.trans sub) (hereditary p inc) strong
-  have scale := Nat.mul_le_mul_left (r+1) bound
-  have count := card_sdiff_of_subset inc
-  have split : (A \ B).card + B.card = A.card := by
-    rw [count,Nat.sub_add_cancel (card_le_card inc)]
-  have total := Nat.mul_le_mul_left (r+1) (show E ≤ E+C by omega)
-  have sumcost : K*A.card ≤ K*m+((r+1)*E+C) := by
-    calc
-      K*A.card = K*(A \ B).card+K*B.card := by rw [←Nat.mul_add,split]
-      _ ≤ (r+1)*m+C+K*B.card := Nat.add_le_add_right cost _
-      _ ≤ K*m+((r+1)*E+C) := by
-        dsimp only [K]
-        simp only [Nat.mul_add,←Nat.mul_assoc] at scale
-        omega
-  have err : (r+1)*E+C ≤ K*(E+C) := by
-    have dom : r+1 ≤ K := by unfold K; exact Nat.le_mul_of_pos_right _ wp
-    have e := Nat.mul_le_mul_right E dom
-    have c := Nat.le_mul_of_pos_left C kp
-    rw [Nat.mul_add]
-    omega
-  apply Nat.le_of_mul_le_mul_left _ kp
-  rw [Nat.mul_add]
-  exact sumcost.trans (Nat.add_le_add_left err _)
-
 end Erdos13Shorter
 
 end
@@ -9064,48 +7209,6 @@ theorem strong_shell_gap (r : ℕ) (hr : 4≤r) : ∃ V C : ℕ, 0<V ∧ ∀ (m 
   dsimp only [V]
   nlinarith only [Nat.mul_le_mul_left W lowcap,sx,lx,high,spare]
 
-theorem original_shell (r : ℕ) (hr : 4≤r) : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N →
-    (∀ x∈A,(4*r-1)*N<((4*r-1)*(r+1)+1)*x) → Free r A → (r+1)*A.card≤N+C := by
-  classical
-  obtain ⟨W,C,wp,gap⟩ := strong_shell_gap r hr
-  let P (m : ℕ) (A : Finset ℕ) := (∀ x∈A,(4*r-1)*((r+1)*m)<((4*r-1)*(r+1)+1)*x) ∧
-    2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m
-  obtain ⟨E,sp⟩ := Erdos13Shorter.transfer_sparse_gap r W C wp P
-    (fun h inc=>⟨fun x hx=>h.1 x (inc hx),
-      (Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) inc))).trans h.2⟩)
-    (fun m B sub p strong=>gap m B sub p.1 strong p.2)
-  obtain ⟨D,major⟩ := Erdos13HalfOccupied.majority_witness (r:=r) (by omega)
-  refine ⟨(r+1)*(D+E+r),?_⟩
-  intro N A sub supp free
-  let m := N/(r+1)
-  let B := A.filter (·≤(r+1)*m)
-  have inc : B⊆A := filter_subset _ _
-  have cover : B⊆Icc 1 ((r+1)*m) := fun x hx=>mem_Icc.mpr ⟨(mem_Icc.mp (sub (inc hx))).1,(mem_filter.mp hx).2⟩
-  have hfree : Free r B := fun x hx b hb=>free x (inc hx) b (fun i=>inc (hb i))
-  have de := Nat.mod_add_div N (r+1)
-  have rem := Nat.mod_lt N (show 0<r+1 by omega)
-  have base : (r+1)*m≤N := by dsimp [m]; omega
-  have s : ∀ x∈B,(4*r-1)*((r+1)*m)<((4*r-1)*(r+1)+1)*x :=
-    fun x hx=>(Nat.mul_le_mul_left _ base).trans_lt (supp _ (inc hx))
-  have cap : B.card≤ m+D+E := by
-    by_cases sparse : 2*(Ioc (r*m) ((r+1)*m) ∩ B).card≤ m
-    · have := sp m B cover ⟨s,sparse⟩ hfree
-      omega
-    · by_contra! big
-      obtain ⟨x,hx,b,hb,dvd⟩ := major m B cover (by omega) (by omega)
-      exact hfree x hx b (fun i=>(hb i).1) (fun i=>(hb i).2) dvd
-  have last : A.filter (fun x=>¬x≤(r+1)*m)⊆Ioc ((r+1)*m) N := by
-    intro x hx
-    exact mem_Ioc.mpr ⟨by have := (mem_filter.mp hx).2; omega,(mem_Icc.mp (sub (mem_filter.mp hx).1)).2⟩
-  have lim := card_le_card last
-  rw [Nat.card_Ioc] at lim
-  have part : B.card+(A.filter (fun x=>¬x≤(r+1)*m)).card=A.card := A.card_filter_add_card_filter_not _
-  have remainder : N-(r+1)*m≤r := by dsimp [m]; omega
-  have ac : A.card≤ m+(D+E+r) := by omega
-  have sc := Nat.mul_le_mul_left (r+1) ac
-  rw [Nat.mul_add] at sc
-  omega
-
 end Erdos13ExtraRow
 
 end
@@ -9115,80 +7218,6 @@ section
 /-  Multiple exclusion throughout the admissible range of integer carries. -/
 namespace Erdos13ExtraRow
 open Finset FullColumns
-
-theorem window_multiple {r n a x k : ℕ} {A : Finset ℕ} (hr : 4≤r)
-    (nr : n≤r) (xp : 0<x) (xa : x<a) (kl : 4*r-1≤k)
-    (cap : k*x<(r*r+1-k)*a) (fx : full r A a x)
-    (free : Free r A) (y : Fin n → ℕ) (ya : ∀ i,y i<a) (hy : ∀ i,almost r A a (y i)) :
-    ¬(∑ i,y i) ≡ k*x [MOD a] := by
-  classical
-  intro rel
-  let p := (univ.filter fun i=>x<y i).card
-  have upper : (∑ i,y i)<k*x+p*a := by
-    have pt (i : Fin n) : y i≤(if x<y i then a else 0)+x := by
-      have yi := ya i
-      split <;> omega
-    have lim := sum_le_sum fun i (_ : i∈(univ : Finset (Fin n)))=>pt i
-    simp only [sum_add_distrib,sum_ite,sum_const,card_univ,Fintype.card_fin,Nat.nsmul_eq_mul] at lim
-    change (∑ i,y i)≤p*a+n*x at lim
-    have diff := Nat.mul_lt_mul_of_pos_right (show n<k by omega) xp
-    omega
-  have ap : 0<a := by omega
-  have pn : p≤n := by simpa [p] using card_filter_le (s:=(univ : Finset (Fin n))) (fun i=>x<y i)
-  have rk : r≤k := by omega
-  have ysum : (∑ i,y i)≤k*a+k*x := by
-    have t := (Nat.mul_le_mul_right a (pn.trans (nr.trans rk)))
-    omega
-  have rel' : (∑ i,y i) ≡ k*a+k*x [MOD a] := rel.trans (by simp [Nat.ModEq])
-  obtain ⟨c,cc⟩ := (Nat.modEq_iff_dvd' ysum).mp rel'
-  have ceq : c*a+(∑ i,y i)=k*a+k*x := by rw [Nat.mul_comm c a,←cc,Nat.sub_add_cancel ysum]
-  have lower : 3*r≤c := by
-    have t : k*a<(c+p)*a := by nlinarith only [ceq,upper]
-    have lt := Nat.lt_of_mul_lt_mul_right t
-    omega
-  have top : c≤r*r := by
-    have kp : k≤r*r+1 := by
-      by_contra! big
-      rw [Nat.sub_eq_zero_of_le (by omega : r*r+1≤k),Nat.zero_mul] at cap
-      omega
-    have sub := Nat.sub_add_cancel kp
-    have t : c*a<(r*r+1)*a := by nlinarith only [ceq,cap,congrArg (·*a) sub,Nat.zero_le (∑ i,y i)]
-    have lt := Nat.lt_of_mul_lt_mul_right t
-    omega
-  let l := r-n
-  have nl : n+l=r := Nat.add_sub_of_le nr
-  choose m hm using hy
-  let masks : Fin (n+l) → ℕ := Fin.append m (fun _ : Fin l=>r+1)
-  obtain ⟨v,hv,tot⟩ := central_heights hr (n:=n+l) (by omega) masks c (by rwa [nl]) (by rwa [nl])
-  let b (i : Fin n) := v (Fin.castAdd l i)
-  let e (i : Fin l) := v (Fin.natAdd n i)
-  have hb (i : Fin n) : 2≤b i ∧ b i≤r+1 ∧ b i≠m i := by simpa [b,masks] using hv (Fin.castAdd l i)
-  have he (i : Fin l) : 2≤e i ∧ e i≤r := by
-    have h : 2≤e i ∧ e i≤r+1 ∧ e i≠r+1 := by simpa [e,masks] using hv (Fin.natAdd n i)
-    omega
-  have sum : (∑ i,b i)+(∑ i,e i)=c := by simpa only [Fin.sum_univ_add,b,e] using tot
-  let Y (i : Fin n) := b i*a+y i
-  let E (i : Fin l) := (e i+1)*a+x
-  let f := Fin.append Y E
-  have base := fx 1 (mem_Icc.mpr ⟨le_rfl,by omega⟩)
-  rw [Nat.one_mul] at base
-  have occ (i) : f i∈A := Fin.addCases
-    (fun j=>by simpa [f,Y] using hm j (b j) (mem_Icc.mpr ⟨(by have := (hb j).1; omega),(hb j).2.1⟩) (hb j).2.2)
-    (fun j=>by simpa [f,E] using fx (e j+1) (mem_Icc.mpr ⟨by omega,by have := (he j).2; omega⟩)) i
-  have bl (i : Fin n) : a+x<Y i := by
-    have le := Nat.mul_le_mul_right a (hb i).1
-    dsimp [Y]; omega
-  have el (i : Fin l) : a+x<E i := by
-    have le := Nat.mul_le_mul_right a (he i).1
-    dsimp [E]; rw [Nat.add_mul,Nat.one_mul]; omega
-  have big (i) : a+x<f i := Fin.addCases (fun j=>by simpa [f] using bl j) (fun j=>by simpa [f] using el j) i
-  have fn : Free (n+l) A := by rw [nl]; exact free
-  apply fn _ base f occ big
-  refine ⟨k+l,?_⟩
-  have scale := congrArg (·*a) sum
-  simp only [Nat.add_mul] at scale
-  simp [f,Fin.sum_univ_add,Y,E,sum_add_distrib,←sum_mul,Nat.add_mul]
-  nlinarith only [scale,ceq]
 
 end Erdos13ExtraRow
 
@@ -9200,60 +7229,6 @@ namespace Erdos13ExtraRow
 open Finset FullColumns OMA.Erdos13StrongResidues
 open scoped Pointwise
 
-/-- All short scalar images are distinct and stay outside the augmented r-fold sumset. -/
-theorem window_packing {r a k : ℕ} {A Q F : Finset ℕ} (hr : 4≤r) (ap : 0<a) (ha : a∈A)
-    (strong : ∀ j,0<j → j≤r → Free j A)
-    (off : ∀ y∈Q,y<a) (occ : ∀ y∈Q,almost r A a y)
-    (kl : 4*r-1≤k) (sm : ∀ x∈F,0<x ∧ x<a / Nat.gcd a k ∧ k*x<(r*r+1-k)*a) (allrow : ∀ x∈F,full r A a x) :
-    r*Q.card+F.card+1≤a := by
-  classical
-  let : NeZero a := ⟨ap.ne'⟩
-  let R := Q.image (fun y : ℕ => (y : ZMod a))
-  let T := F.image (fun x : ℕ => ((k*x : ℕ) : ZMod a))
-  let S := r • insert 0 R
-  have read {j : ℕ} {z : ZMod a} (hz : z ∈ j • R) :
-      ∃ y : Fin j → ℕ, (∀ i,y i∈Q) ∧ ((∑ i,y i : ℕ) : ZMod a)=z := by
-    obtain ⟨v,hv⟩ := mem_nsmul.mp hz
-    have pre (i : Fin j) : ∃ y∈Q,(y : ZMod a) = v i := mem_image.mp (v i).property
-    choose y hy eq using pre
-    exact ⟨y,hy,by simpa [Nat.cast_sum,eq,List.sum_ofFn] using hv⟩
-  have nozero (j : ℕ) (jp : 0<j) (jl : j≤r) : (0 : ZMod a)∉ j • R := by
-    intro hz
-    obtain ⟨y,hy,eq⟩ := read hz
-    have pre (i : Fin j) : ∃ b∈A, a<b ∧ (b : ZMod a)=(y i : ZMod a) := by
-      obtain ⟨m,hm⟩ := occ _ (hy i)
-      let k := if m=2 then 3 else 2
-      have km : k≠m := by dsimp [k]; split <;> omega
-      have big : 2≤k ∧ k≤r+1 := by dsimp [k]; split <;> omega
-      have le := Nat.mul_le_mul_right a big.1
-      exact ⟨k*a+y i,hm k (mem_Icc.mpr ⟨by omega,big.2⟩) km,by omega,by simp⟩
-    choose b hb bl be using pre
-    apply strong j jp jl a ha b hb bl
-    apply (ZMod.natCast_eq_zero_iff _ _).mp
-    simpa only [Nat.cast_sum,be] using (show (∑ i,(y i : ZMod a))=0 by simpa only [Nat.cast_sum] using eq)
-  have sep : Disjoint S T := disjoint_left.mpr (by
-    intro z hz ht
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp ht
-    obtain ⟨j,jl,hj⟩ := some_nonzero_summands R r hz
-    obtain ⟨y,hy,eq⟩ := read hj
-    have below := (sm x hx).2.1.trans_le (Nat.div_le_self a _)
-    exact window_multiple hr jl (sm x hx).1 below kl (sm x hx).2.2 (allrow x hx) (strong r (by omega) le_rfl)
-      y (fun i=>off _ (hy i)) (fun i=>occ _ (hy i)) ((ZMod.natCast_eq_natCast_iff _ _ _).mp eq))
-  have cR : R.card=Q.card := card_image_of_injOn (by
-    intro x hx y hy eq
-    simpa [ZMod.val_natCast,Nat.mod_eq_of_lt (off x hx),Nat.mod_eq_of_lt (off y hy)] using congrArg ZMod.val eq)
-  have cT : T.card=F.card := card_image_of_injOn (by
-    intro x hx y hy eq
-    have h : k*x ≡ k*y [MOD a] := (ZMod.natCast_eq_natCast_iff _ _ _).mp eq
-    have e := Nat.ModEq.cancel_left_div_gcd ap h
-    simpa only [Nat.ModEq,Nat.mod_eq_of_lt (sm x hx).2.1,Nat.mod_eq_of_lt (sm y hy).2.1] using e)
-  have big := growth_without_short_zero R (by omega : 0<r) nozero
-  have cap := (S∪T).card_le_univ
-  rw [card_union_of_disjoint sep,ZMod.card,cT] at cap
-  change r*R.card+1≤S.card at big
-  rw [cR] at big
-  omega
-
 end Erdos13ExtraRow
 
 end
@@ -9263,86 +7238,6 @@ section
 /-  A strict upper bound on a short final row for arbitrary arity. -/
 namespace Erdos13ExtraRow
 open Finset FullColumns
-
-theorem window_tail (r : ℕ) (hr : 4≤r) : ∃ K : ℕ, ∀ {a D k : ℕ} {A : Finset ℕ}, 0<a →
-    4*r-1≤k → D<a / Nat.gcd a k → k*D<(r*r+1-k)*a → a∈A → (∀ j,0<j → j≤r → Free j A) → (∀ x∈A,x≤(r+1)*a+D) →
-    r*r*(A.filter (a<·)).card≤r*r*a+(r-1)*D+K*D.sqrt := by
-  classical
-  obtain ⟨K,limited⟩ := OMA.Erdos13Mixed.limited_sqrt_bound r (by omega)
-  refine ⟨(r-1)*K,?_⟩
-  intro a D k A ap kl period span ha strong top
-  let B := A.filter (a<·)
-  let R := B.image (·%a)
-  let I := Icc 1 (r+1)
-  let L (u : ℕ) := I.filter (fun i=>i*a+u∈B)
-  let Q := R.filter (fun u=>r≤(L u).card)
-  let F := R.filter (fun u=>r+1≤(L u).card)
-  have qi : Q⊆R := filter_subset _ _
-  have fi : F⊆R := filter_subset _ _
-  have ci : I.card=r+1 := by simp [I]
-  have inc (u) : L u⊆I := filter_subset _ _
-  have ls (u) : (L u).card≤r+1 := ci ▸ card_le_card (inc u)
-  have off (u) (hu : u∈R) : 0<u ∧ u<a := by
-    obtain ⟨b,hb,rfl⟩ := mem_image.mp hu
-    obtain ⟨yes,lt⟩ := mem_filter.mp hb
-    refine ⟨?_,Nat.mod_lt _ ap⟩
-    by_contra! zero
-    have dv := Nat.dvd_of_mod_eq_zero (show b%a=0 by omega)
-    exact strong 1 (by decide) (by omega) a ha (fun _=>b) (fun _=>yes) (fun _=>lt) (by simpa using dv)
-  have fx (u) (hu : u∈F) : full r A a u := by
-    have eq : L u=I := eq_of_subset_of_card_le (inc u) (by rw [ci]; exact (mem_filter.mp hu).2)
-    exact fun i hi=>(mem_filter.mp ((mem_filter.mp (show i∈L u from eq ▸ hi)).2)).1
-  have us (u) (hu : u∈F) : u≤D := by
-    have := top _ (fx u hu (r+1) (mem_Icc.mpr ⟨by omega,le_rfl⟩))
-    omega
-  have qx (u) (hu : u∈Q) : almost r A a u := by
-    have big := (mem_filter.mp hu).2
-    by_cases whole : I⊆L u
-    · exact ⟨0,fun i hi _=>(mem_filter.mp ((mem_filter.mp (whole hi)).2)).1⟩
-    obtain ⟨m,mi,miss⟩ := not_subset.mp whole
-    have incl : L u⊆I.erase m := fun i hi=>mem_erase.mpr ⟨fun e=>miss (e ▸ hi),inc u hi⟩
-    have eh := card_erase_add_one mi
-    have eq := eq_of_subset_of_card_le incl (by omega)
-    exact ⟨m,fun i hi ne=>(mem_filter.mp ((mem_filter.mp (show i∈L u from eq ▸ mem_erase.mpr ⟨ne,hi⟩)).2)).1⟩
-  have reserve := window_packing hr ap ha strong (fun u hu=>(off _ (qi hu)).2) qx
-    kl (fun u hu=>⟨(off _ (fi hu)).1,(us _ hu).trans_lt period,(Nat.mul_le_mul_left _ (us _ hu)).trans_lt span⟩) fx
-  have low := limited D F (fun u hu=>mem_Icc.mpr ⟨(off _ (fi hu)).1,us _ hu⟩)
-    (limited_lifts (a:=a) (by omega : 0<r) (fun u hu j hj=>fx u hu j (mem_Icc.mpr
-      ⟨(mem_Icc.mp hj).1,(mem_Icc.mp hj).2.trans (by omega)⟩)) (limited_of_free (strong r (by omega) le_rfl)))
-  have rcap : r*R.card+1≤a := OMA.Erdos13StrongResidues.tail_bound (by omega) ap ha strong
-  have da : D<a := period.trans_le (Nat.div_le_self a _)
-  have fiber (u : ℕ) : (B.filter (fun b=>b%a=u)).card≤(L u).card := by
-    apply (card_le_card (t:=(L u).image (fun i=>i*a+u)) ?_).trans card_image_le
-    intro b h
-    obtain ⟨hb,mod⟩ := mem_filter.mp h
-    obtain ⟨hA,ab⟩ := mem_filter.mp hb
-    have lo := Nat.div_pos ab.le ap
-    have up : b/a<r+2 := (Nat.div_lt_iff_lt_mul ap).mpr (by
-      have := top _ hA
-      rw [show r+2=(r+1)+1 by omega,Nat.add_mul,Nat.one_mul]
-      omega)
-    have be : b/a*a+u=b := by rw [←mod,Nat.div_add_mod']
-    exact mem_image.mpr ⟨b/a,mem_filter.mpr ⟨mem_Icc.mpr ⟨lo,by omega⟩,by rw [be]; exact hb⟩,be⟩
-  have each (u) (hu : u∈R) : (B.filter (fun b=>b%a=u)).card≤(r-1)
-      +(if u∈Q then 1 else 0)+(if u∈F then 1 else 0) := by
-    have h := fiber u
-    have l := ls u
-    simp only [Q,F,mem_filter,hu,true_and]
-    split_ifs <;> omega
-  have cnt := sum_le_sum each
-  rw [←card_eq_sum_card_image] at cnt
-  simp only [sum_add_distrib,sum_const,Nat.nsmul_eq_mul,sum_ite,filter_mem_eq_inter,
-    inter_eq_right.mpr qi,inter_eq_right.mpr fi,Nat.mul_one,mul_zero,add_zero] at cnt
-  have bc := Nat.mul_le_mul_left r cnt
-  have rr := Nat.mul_le_mul_left (r-1) rcap
-  have dec : r-1+1=r := by omega
-  have ar := congrArg (·*a) dec
-  have fr := congrArg (·*F.card) dec
-  have first : r*B.card≤r*a+(r-1)*F.card := by nlinarith only [bc,rr,reserve,ar,fr,Nat.zero_le (r-1)]
-  have last := Nat.mul_le_mul_left r first
-  have cost := Nat.mul_le_mul_left (r-1) low
-  change r*r*B.card≤r*r*a+(r-1)*D+(r-1)*K*D.sqrt
-  nlinarith only [last,cost]
 
 end Erdos13ExtraRow
 
@@ -9354,120 +7249,6 @@ section
 namespace Erdos13ExtraRow
 open Finset FullColumns OMA.Erdos13Universal
 
-def admitted (r N a : ℕ) : Prop := N≤(r+1)*a ∨ ∃ k : ℕ, 4*r-1≤k ∧
-    (N-(r+1)*a)<a / Nat.gcd a k ∧ k*(N-(r+1)*a)<(r*r+1-k)*a
-
-theorem admitted_mono {r M N a : ℕ} (mn : M≤N) (h : admitted r N a) : admitted r M a := by
-  rcases h with d|⟨k,kl,per,cap⟩
-  · exact Or.inl (mn.trans d)
-  · have s := Nat.sub_le_sub_right mn ((r+1)*a)
-    exact Or.inr ⟨k,kl,s.trans_lt per,(Nat.mul_le_mul_left k s).trans_lt cap⟩
-
-theorem window_gap (r : ℕ) (hr : 4≤r) : ∃ V C : ℕ, 0<V ∧ ∀ (m : ℕ) (A : Finset ℕ),
-    A⊆Icc 1 ((r+1)*m) → (∀ x∈A,admitted r ((r+1)*m) x) →
-    (∀ j,0<j → j≤r → Free j A) → 2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m →
-    V*A.card+m≤V*m+C := by
-  classical
-  obtain ⟨K,tail⟩ := window_tail r hr
-  obtain ⟨W,C,wp,bound⟩ := boundary_sparse_stability r (by omega)
-  let E := 2*r*r+2*K*(2*K*(r+1)+1)
-  let V := (2*r*r+1)*W
-  refine ⟨V,(V+1)*C+C+W*E,by dsimp [V]; positivity,?_⟩
-  intro m A sub shell strong sparse
-  let H := A.filter (fun x=>¬x< m)
-  have inc : H⊆A := filter_subset _ _
-  have high := bound m H (fun x hx=>⟨(mem_Icc.mp (sub (inc hx))).1,
-    by have := (mem_filter.mp hx).2; omega,(mem_Icc.mp (sub (inc hx))).2⟩)
-    (fun x hx b hb=>strong r (by omega) le_rfl x (inc hx) b (fun i=>inc (hb i)))
-    ((Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) inc))).trans sparse)
-  by_cases low : ∃ x∈A,x< m
-  swap
-  · have eq : H=A := filter_eq_self.mpr (fun x hx lt=>low ⟨x,hx,lt⟩)
-    rw [eq] at high
-    have wv : W≤V := Nat.le_mul_of_pos_left _ (by positivity : 0<2*r*r+1)
-    exact (lift_weight (W:=V) wp wv high).trans (by omega)
-  obtain ⟨b,hb,bl⟩ := low
-  let a := A.min' ⟨b,hb⟩
-  have ha : a∈A := min'_mem _ _
-  have amin (x) (hx : x∈A) : a≤x := min'_le _ x hx
-  let z := m-a
-  have az : a+z=m := Nat.add_sub_of_le ((amin _ hb).trans bl.le)
-  have endeq : (r+1)*a+(r+1)*z=(r+1)*m := by rw [←Nat.mul_add,az]
-  have lt := Nat.mul_lt_mul_of_pos_left ((amin _ hb).trans_lt bl) (by omega : 0<r+1)
-  obtain ⟨k,kl,per,cap⟩ := (shell a ha).resolve_left (by omega)
-  have dz : (r+1)*m-(r+1)*a=(r+1)*z := by omega
-  rw [dz] at per cap
-  have t := tail (D:=(r+1)*z) (mem_Icc.mp (sub ha)).1 kl per cap ha strong
-    (fun x hx => endeq ▸ (mem_Icc.mp (sub hx)).2)
-  have tailcard : A.card≤(A.filter (a<·)).card+1 := by
-    have part := A.card_filter_add_card_filter_not (fun x=>a<x)
-    have incl : A.filter (fun x=>¬a<x)⊆{a} := by
-      intro x hx
-      have := amin x (mem_filter.mp hx).1
-      have := (mem_filter.mp hx).2
-      simpa using (show x=a by omega)
-    have le := card_le_card incl
-    simp only [card_singleton] at le
-    omega
-  have pred : r-1+1=r := by omega
-  have rid : (r-1)*(r+1)+1=r*r := by nlinarith only [pred,congrArg (·*r) pred]
-  have err := sqrt_absorb r z K
-  have localbound : 2*r*r*A.card+z≤2*r*r*m+E := by
-    dsimp [E]
-    nlinarith only [t,Nat.mul_le_mul_left (r*r) tailcard,congrArg (·*z) rid,congrArg (r*r*·) az,err,Nat.zero_le K]
-  have lowcap : (A.filter (fun x=>x< m)).card≤z := by
-    have tsub : A.filter (fun x=>x< m)⊆Ico a m := fun x hx=>
-      mem_Ico.mpr ⟨amin x (mem_filter.mp hx).1,(mem_filter.mp hx).2⟩
-    simpa [z] using card_le_card tsub
-  have split : (A.filter (fun x=>x< m)).card+H.card=A.card := A.card_filter_add_card_filter_not _
-  have lx := Nat.mul_le_mul_left W localbound
-  have sx := congrArg (W*·) split
-  simp only [Nat.mul_add] at lx sx
-  have spare := Nat.zero_le (((2*r*r+1)*W+1)*C)
-  dsimp only [V]
-  nlinarith only [Nat.mul_le_mul_left W lowcap,sx,lx,high,spare]
-
-theorem original_window (r : ℕ) (hr : 4≤r) : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N →
-    (∀ x∈A,admitted r N x) → Free r A → (r+1)*A.card≤N+C := by
-  classical
-  obtain ⟨W,C,wp,gap⟩ := window_gap r hr
-  let P (m : ℕ) (A : Finset ℕ) := (∀ x∈A,admitted r ((r+1)*m) x) ∧
-    2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m
-  obtain ⟨E,sp⟩ := Erdos13Shorter.transfer_sparse_gap r W C wp P
-    (fun h inc=>⟨fun x hx=>h.1 x (inc hx),
-      (Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) inc))).trans h.2⟩)
-    (fun m B sub p strong=>gap m B sub p.1 strong p.2)
-  obtain ⟨D,major⟩ := Erdos13HalfOccupied.majority_witness (r:=r) (by omega)
-  refine ⟨(r+1)*(D+E+r),?_⟩
-  intro N A sub supp free
-  let m := N/(r+1)
-  let B := A.filter (·≤(r+1)*m)
-  have inc : B⊆A := filter_subset _ _
-  have cover : B⊆Icc 1 ((r+1)*m) := fun x hx=>mem_Icc.mpr ⟨(mem_Icc.mp (sub (inc hx))).1,(mem_filter.mp hx).2⟩
-  have hfree : Free r B := fun x hx b hb=>free x (inc hx) b (fun i=>inc (hb i))
-  have de := Nat.mod_add_div N (r+1)
-  have rem := Nat.mod_lt N (show 0<r+1 by omega)
-  have base : (r+1)*m≤N := by dsimp [m]; omega
-  have s : ∀ x∈B,admitted r ((r+1)*m) x := fun x hx=>admitted_mono base (supp _ (inc hx))
-  have cap : B.card≤ m+D+E := by
-    by_cases sparse : 2*(Ioc (r*m) ((r+1)*m) ∩ B).card≤ m
-    · have := sp m B cover ⟨s,sparse⟩ hfree
-      omega
-    · by_contra! big
-      obtain ⟨x,hx,b,hb,dvd⟩ := major m B cover (by omega) (by omega)
-      exact hfree x hx b (fun i=>(hb i).1) (fun i=>(hb i).2) dvd
-  have last : A.filter (fun x=>¬x≤(r+1)*m)⊆Ioc ((r+1)*m) N := by
-    intro x hx
-    exact mem_Ioc.mpr ⟨by have := (mem_filter.mp hx).2; omega,(mem_Icc.mp (sub (mem_filter.mp hx).1)).2⟩
-  have lim := card_le_card last
-  rw [Nat.card_Ioc] at lim
-  have part : B.card+(A.filter (fun x=>¬x≤(r+1)*m)).card=A.card := A.card_filter_add_card_filter_not _
-  have remainder : N-(r+1)*m≤r := by dsimp [m]; omega
-  have ac : A.card≤ m+(D+E+r) := by omega
-  have sc := Nat.mul_le_mul_left (r+1) ac
-  rw [Nat.mul_add] at sc
-  omega
-
 end Erdos13ExtraRow
 
 end
@@ -9478,122 +7259,8 @@ section
 namespace Erdos13ExtraRow
 open Finset FullColumns OMA.Erdos13Universal Erdos13ColumnModulo
 
-theorem gap_at_weight {r W C : ℕ} (hr : 4≤r) (wp : 0<W)
-    (bound : ∀ (m : ℕ) (A : Finset ℕ), (∀ x∈A,0<x ∧ m≤x ∧ x≤(r+1)*m) →
-      Free r A → 2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m → W*A.card+m≤W*m+C) :
-    ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-    A⊆Icc 1 ((r+1)*m) → (∀ x∈A,admitted r ((r+1)*m) x) →
-    (∀ j,0<j → j≤r → Free j A) → 2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m →
-    ((2*r*r+1)*W)*A.card+m≤((2*r*r+1)*W)*m+K := by
-  classical
-  obtain ⟨K,tail⟩ := window_tail r hr
-  let E := 2*r*r+2*K*(2*K*(r+1)+1)
-  let V := (2*r*r+1)*W
-  refine ⟨(V+1)*C+C+W*E,?_⟩
-  intro m A sub shell strong sparse
-  change V*A.card+m≤V*m+_
-  let H := A.filter (fun x=>¬x< m)
-  have inc : H⊆A := filter_subset _ _
-  have high := bound m H (fun x hx=>⟨(mem_Icc.mp (sub (inc hx))).1,
-    by have := (mem_filter.mp hx).2; omega,(mem_Icc.mp (sub (inc hx))).2⟩)
-    (fun x hx b hb=>strong r (by omega) le_rfl x (inc hx) b (fun i=>inc (hb i)))
-    ((Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) inc))).trans sparse)
-  by_cases low : ∃ x∈A,x< m
-  swap
-  · have eq : H=A := filter_eq_self.mpr (fun x hx lt=>low ⟨x,hx,lt⟩)
-    rw [eq] at high
-    have wv : W≤V := Nat.le_mul_of_pos_left _ (by positivity : 0<2*r*r+1)
-    exact (lift_weight (W:=V) wp wv high).trans (by omega)
-  obtain ⟨b,hb,bl⟩ := low
-  let a := A.min' ⟨b,hb⟩
-  have ha : a∈A := min'_mem _ _
-  have amin (x) (hx : x∈A) : a≤x := min'_le _ x hx
-  let z := m-a
-  have az : a+z=m := Nat.add_sub_of_le ((amin _ hb).trans bl.le)
-  have endeq : (r+1)*a+(r+1)*z=(r+1)*m := by rw [←Nat.mul_add,az]
-  have lt := Nat.mul_lt_mul_of_pos_left ((amin _ hb).trans_lt bl) (by omega : 0<r+1)
-  obtain ⟨k,kl,per,cap⟩ := (shell a ha).resolve_left (by omega)
-  have dz : (r+1)*m-(r+1)*a=(r+1)*z := by omega
-  rw [dz] at per cap
-  have t := tail (D:=(r+1)*z) (mem_Icc.mp (sub ha)).1 kl per cap ha strong
-    (fun x hx => endeq ▸ (mem_Icc.mp (sub hx)).2)
-  have tailcard : A.card≤(A.filter (a<·)).card+1 := by
-    have part := A.card_filter_add_card_filter_not (fun x=>a<x)
-    have incl : A.filter (fun x=>¬a<x)⊆{a} := by
-      intro x hx
-      have := amin x (mem_filter.mp hx).1
-      have := (mem_filter.mp hx).2
-      simpa using (show x=a by omega)
-    have le := card_le_card incl
-    simp only [card_singleton] at le
-    omega
-  have pred : r-1+1=r := by omega
-  have rid : (r-1)*(r+1)+1=r*r := by nlinarith only [pred,congrArg (·*r) pred]
-  have err := sqrt_absorb r z K
-  have localbound : 2*r*r*A.card+z≤2*r*r*m+E := by
-    dsimp [E]
-    nlinarith only [t,Nat.mul_le_mul_left (r*r) tailcard,congrArg (·*z) rid,congrArg (r*r*·) az,err,Nat.zero_le K]
-  have lowcap : (A.filter (fun x=>x< m)).card≤z := by
-    have tsub : A.filter (fun x=>x< m)⊆Ico a m := fun x hx=>
-      mem_Ico.mpr ⟨amin x (mem_filter.mp hx).1,(mem_filter.mp hx).2⟩
-    simpa [z] using card_le_card tsub
-  have split : (A.filter (fun x=>x< m)).card+H.card=A.card := A.card_filter_add_card_filter_not _
-  have lx := Nat.mul_le_mul_left W localbound
-  have sx := congrArg (W*·) split
-  simp only [Nat.mul_add] at lx sx
-  have spare := Nat.zero_le (((2*r*r+1)*W+1)*C)
-  dsimp only [V]
-  nlinarith only [Nat.mul_le_mul_left W lowcap,sx,lx,high,spare]
-
-
 def weight (r : ℕ) := (2*r*r+1)*shellWeight r
 def usable (r a : ℕ) : Prop := ∃ k : ℕ, 4*r-1≤k ∧ 2*k≤r*r+1 ∧ k.Coprime a
-
-theorem admitted_of_usable {r N a : ℕ} (hr : 4≤r) (short : N<(r+2)*a) (ok : usable r a) : admitted r N a := by
-  by_cases high : N≤(r+1)*a
-  · exact Or.inl high
-  obtain ⟨k,lo,hi,cop⟩ := ok
-  have d : N-(r+1)*a<a := by rw [show r+2=r+1+1 by omega,Nat.add_mul,Nat.one_mul] at short; omega
-  have c : Nat.gcd a k=1 := cop.symm.gcd_eq_one
-  refine Or.inr ⟨k,lo,by simpa [c] using d,?_⟩
-  have kp : 0<k := by omega
-  exact (Nat.mul_lt_mul_of_pos_left d kp).trans_le (Nat.mul_le_mul_right a (by omega))
-
-theorem paid_gap {r P : ℕ} (hr : 9≤r) (payment : 2*weight r≤P)
-    (factor : ∀ a, ¬usable r a → P∣a) : ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-    A⊆Icc 1 ((r+1)*m) → (∀ a∈A,(r+1)*m<(r+2)*a) →
-    (∀ j,0<j → j≤r → Free j A) → 2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m →
-    (2*weight r)*A.card+m≤(2*weight r)*m+K := by
-  classical
-  obtain ⟨C,h⟩ := wider_sparse_stability hr
-  have wp : 0<shellWeight r := by dsimp [shellWeight]; positivity
-  obtain ⟨E,bound⟩ := gap_at_weight (by omega : 4≤r) wp h
-  refine ⟨2*E,?_⟩
-  intro m A sub supp strong sparse
-  let G := A.filter (admitted r ((r+1)*m))
-  let B := A.filter (fun x=>¬admitted r ((r+1)*m) x)
-  have inc : G⊆A := filter_subset _ _
-  have good := bound m G (inc.trans sub) (fun x hx=>(mem_filter.mp hx).2)
-    (fun j jp jr x hx b hb=>strong j jp jr x (inc hx) b (fun i=>inc (hb i)))
-    ((Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) inc))).trans sparse)
-  change weight r*G.card+m≤weight r*m+E at good
-  have hp : 0<P := (show 0<2*weight r by dsimp [weight]; positivity).trans_le payment
-  have div (x) (hx : x∈B) : P∣x := factor x (fun ok=>(mem_filter.mp hx).2 (admitted_of_usable (by omega) (supp x (mem_filter.mp hx).1) ok))
-  have lim (x) (hx : x∈B) : 0<x ∧ x≤ m := by
-    refine ⟨(mem_Icc.mp (sub (mem_filter.mp hx).1)).1,?_⟩
-    by_contra! gt
-    exact (mem_filter.mp hx).2 (Or.inl (Nat.mul_le_mul_left _ gt.le))
-  have num : B.card≤ m/P := by
-    apply (card_le_card_of_injOn (fun x=>x/P) (t:=Icc 1 (m/P)) ?_ ?_).trans (by simp)
-    · intro x hx
-      exact mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd (lim x hx).1 (div x hx)) hp,Nat.div_le_div_right (lim x hx).2⟩
-    · intro x hx y hy eq
-      simpa [Nat.div_mul_cancel (div x hx),Nat.div_mul_cancel (div y hy)] using congrArg (·*P) eq
-  have pay := (Nat.mul_le_mul_left B.card payment)
-  have loss := (Nat.mul_le_mul_left P num).trans (Nat.mul_div_le m P)
-  have split : G.card+B.card=A.card := A.card_filter_add_card_filter_not _
-  rw [←split,Nat.mul_add]
-  nlinarith only [pay,loss,good]
 
 end Erdos13ExtraRow
 
@@ -9607,86 +7274,6 @@ open Finset FullColumns Erdos13ColumnModulo
 
 def factors (r : ℕ) : Prop := ∃ P : ℕ, 2*weight r≤P ∧ ∀ a, ¬usable r a → P∣a
 
-theorem finite_factors {r l h : ℕ} (lo : l≤r) (hi : r≤h) (S : Finset ℕ)
-    (size : 2*weight h≤S.prod id)
-    (primes : ∀ p∈S,p.Prime ∧ ∃ e∈Icc 1 2, 4*h-1≤p^e ∧ 2*p^e≤l*l+1) : factors r := by
-  refine ⟨S.prod id,le_trans ?_ size,?_⟩
-  · dsimp [weight,shellWeight,localGain]
-    gcongr
-  intro a bad
-  rcases Nat.eq_zero_or_pos a with rfl|pos
-  · exact dvd_zero _
-  have sub : S⊆a.primeFactors := by
-    intro p hp
-    obtain ⟨pr,e,_,lb,ub⟩ := primes p hp
-    exact Nat.mem_primeFactors.mpr ⟨pr,pr.dvd_iff_not_coprime.mpr (fun cop=>bad
-      ⟨p^e,by omega,ub.trans (Nat.add_le_add_right (Nat.mul_le_mul lo lo) 1),cop.pow_left e⟩),pos.ne'⟩
-  exact (Finset.prod_dvd_prod_of_subset _ _ id sub).trans (Nat.prod_primeFactors_dvd a)
-
-theorem bertrand_factors {r : ℕ} (hr : 512≤r) : factors r := by
-  obtain ⟨p0,pr0,lo0,hi0⟩ := Nat.exists_prime_lt_and_le_two_mul (4*r) (by omega)
-  obtain ⟨p1,pr1,lo1,hi1⟩ := Nat.exists_prime_lt_and_le_two_mul (8*r) (by omega)
-  obtain ⟨p2,pr2,lo2,hi2⟩ := Nat.exists_prime_lt_and_le_two_mul (16*r) (by omega)
-  obtain ⟨p3,pr3,lo3,hi3⟩ := Nat.exists_prime_lt_and_le_two_mul (32*r) (by omega)
-  obtain ⟨p4,pr4,lo4,hi4⟩ := Nat.exists_prime_lt_and_le_two_mul (64*r) (by omega)
-  obtain ⟨p5,pr5,lo5,hi5⟩ := Nat.exists_prime_lt_and_le_two_mul (128*r) (by omega)
-  refine ⟨p0*p1*p2*p3*p4*p5,?_,?_⟩
-  · calc
-      2*weight r ≤ (4*r)*(8*r)*(16*r)*(32*r)*(64*r)*(128*r) := by
-        obtain ⟨x,rfl⟩ := Nat.exists_eq_add_of_le hr
-        dsimp [weight,shellWeight,localGain]
-        ring_nf
-        omega
-      _ ≤ p0*p1*p2*p3*p4*p5 := by gcongr
-  intro a bad
-  have bound := Nat.mul_le_mul_right r hr
-  have div (p : ℕ) (pr : p.Prime) (low : 4*r-1≤p) (upp : p≤256*r) : p∣a :=
-    pr.dvd_iff_not_coprime.mpr (fun cop=>bad ⟨p,low,by omega,cop⟩)
-  have d0 := div p0 pr0 (by omega) (by omega)
-  have d1 := div p1 pr1 (by omega) (by omega)
-  have d2 := div p2 pr2 (by omega) (by omega)
-  have d3 := div p3 pr3 (by omega) (by omega)
-  have d4 := div p4 pr4 (by omega) (by omega)
-  have d5 := div p5 pr5 (by omega) (by omega)
-  have c01 := (Nat.coprime_primes pr0 pr1).mpr (by omega)
-  have prod1 := c01.mul_dvd_of_dvd_of_dvd d0 d1
-  have c02 := (Nat.coprime_primes pr0 pr2).mpr (by omega)
-  have c12 := (Nat.coprime_primes pr1 pr2).mpr (by omega)
-  have prod2 := (c02.mul_left c12).mul_dvd_of_dvd_of_dvd prod1 d2
-  have c03 := (Nat.coprime_primes pr0 pr3).mpr (by omega)
-  have c13 := (Nat.coprime_primes pr1 pr3).mpr (by omega)
-  have c23 := (Nat.coprime_primes pr2 pr3).mpr (by omega)
-  have prod3 := ((c03.mul_left c13).mul_left c23).mul_dvd_of_dvd_of_dvd prod2 d3
-  have c04 := (Nat.coprime_primes pr0 pr4).mpr (by omega)
-  have c14 := (Nat.coprime_primes pr1 pr4).mpr (by omega)
-  have c24 := (Nat.coprime_primes pr2 pr4).mpr (by omega)
-  have c34 := (Nat.coprime_primes pr3 pr4).mpr (by omega)
-  have prod4 := (((c04.mul_left c14).mul_left c24).mul_left c34).mul_dvd_of_dvd_of_dvd prod3 d4
-  have c05 := (Nat.coprime_primes pr0 pr5).mpr (by omega)
-  have c15 := (Nat.coprime_primes pr1 pr5).mpr (by omega)
-  have c25 := (Nat.coprime_primes pr2 pr5).mpr (by omega)
-  have c35 := (Nat.coprime_primes pr3 pr5).mpr (by omega)
-  have c45 := (Nat.coprime_primes pr4 pr5).mpr (by omega)
-  have prod5 := ((((c05.mul_left c15).mul_left c25).mul_left c35).mul_left c45).mul_dvd_of_dvd_of_dvd prod4 d5
-  exact prod5
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-theorem factors_from_eleven (r : ℕ) (hr : 11≤r) : factors r := by
-  by_cases h : 512≤r
-  · exact bertrand_factors h
-  by_cases c78 : 78≤r
-  · exact finite_factors c78 (show r≤511 by omega) {2053,2063,2069,2081,2083,2087,2089} (by decide) (by decide)
-  by_cases c26 : 26≤r
-  · exact finite_factors c26 (show r≤77 by omega) {307,311,313,317,331,337} (by decide) (by decide)
-  by_cases c16 : 16≤r
-  · exact finite_factors c16 (show r≤25 by omega) {101,103,107,109,113,127} (by decide) (by decide)
-  by_cases c13 : 13≤r
-  · exact finite_factors c13 (show r≤15 by omega) {59,61,67,71,73,79,83} (by decide) (by decide)
-  by_cases c12 : 12≤r
-  · exact finite_factors c12 (show r≤12 by omega) {47,53,59,61,67,71} (by decide) (by decide)
-  exact finite_factors hr (show r≤11 by omega) {7,43,47,53,59,61} (by decide) (by decide)
-
 end Erdos13ExtraRow
 
 end
@@ -9696,50 +7283,6 @@ section
 /-  The full supported estimate down to N/(r+2) at every arity at least eleven. -/
 namespace Erdos13ExtraRow
 open Finset FullColumns
-
-theorem original_one_more_row (r : ℕ) (hr : 11≤r) : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N →
-    (∀ x∈A,N<(r+2)*x) → Free r A → (r+1)*A.card≤N+C := by
-  classical
-  obtain ⟨P,pay,fac⟩ := factors_from_eleven r hr
-  obtain ⟨C,gap⟩ := paid_gap (by omega : 9≤r) pay fac
-  let W := 2*weight r
-  have wp : 0<W := by dsimp [W,weight,Erdos13ColumnModulo.shellWeight]; positivity
-  let P (m : ℕ) (A : Finset ℕ) := (∀ x∈A,(r+1)*m<(r+2)*x) ∧
-    2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m
-  obtain ⟨E,sp⟩ := Erdos13Shorter.transfer_sparse_gap r W C wp P
-    (fun h inc=>⟨fun x hx=>h.1 x (inc hx),
-      (Nat.mul_le_mul_left 2 (card_le_card (inter_subset_inter (Subset.rfl) inc))).trans h.2⟩)
-    (fun m B sub p strong=>gap m B sub p.1 strong p.2)
-  obtain ⟨D,major⟩ := Erdos13HalfOccupied.majority_witness (r:=r) (by omega)
-  refine ⟨(r+1)*(D+E+r),?_⟩
-  intro N A sub supp free
-  let m := N/(r+1)
-  let B := A.filter (·≤(r+1)*m)
-  have inc : B⊆A := filter_subset _ _
-  have cover : B⊆Icc 1 ((r+1)*m) := fun x hx=>mem_Icc.mpr ⟨(mem_Icc.mp (sub (inc hx))).1,(mem_filter.mp hx).2⟩
-  have hfree : Free r B := fun x hx b hb=>free x (inc hx) b (fun i=>inc (hb i))
-  have de := Nat.mod_add_div N (r+1)
-  have rem := Nat.mod_lt N (show 0<r+1 by omega)
-  have base : (r+1)*m≤N := by dsimp [m]; omega
-  have s : ∀ x∈B,(r+1)*m<(r+2)*x := fun x hx=>base.trans_lt (supp _ (inc hx))
-  have cap : B.card≤ m+D+E := by
-    by_cases sparse : 2*(Ioc (r*m) ((r+1)*m) ∩ B).card≤ m
-    · have := sp m B cover ⟨s,sparse⟩ hfree
-      omega
-    · by_contra! big
-      obtain ⟨x,hx,b,hb,dvd⟩ := major m B cover (by omega) (by omega)
-      exact hfree x hx b (fun i=>(hb i).1) (fun i=>(hb i).2) dvd
-  have last : A.filter (fun x=>¬x≤(r+1)*m)⊆Ioc ((r+1)*m) N := by
-    intro x hx
-    exact mem_Ioc.mpr ⟨by have := (mem_filter.mp hx).2; omega,(mem_Icc.mp (sub (mem_filter.mp hx).1)).2⟩
-  have lim := card_le_card last
-  rw [Nat.card_Ioc] at lim
-  have part : B.card+(A.filter (fun x=>¬x≤(r+1)*m)).card=A.card := A.card_filter_add_card_filter_not _
-  have remainder : N-(r+1)*m≤r := by dsimp [m]; omega
-  have ac : A.card≤ m+(D+E+r) := by omega
-  have sc := Nat.mul_le_mul_left (r+1) ac
-  rw [Nat.mul_add] at sc
-  omega
 
 end Erdos13ExtraRow
 
@@ -9780,20 +7323,6 @@ theorem raw_record {r W E : ℕ} (wp : 0<W) (P : ℕ → ℕ → Prop)
     have err := Nat.le_mul_of_pos_left D (by omega : 0<r+1)
     nlinarith only [loss,err]
   nlinarith only [Nat.mul_le_mul_left W size,cap,pay,Nat.zero_le D]
-
-theorem outside_record (r : ℕ) (hr : 4≤r) : ∃ V C : ℕ, 0<V ∧
-    ∀ (m : ℕ) (A : Finset ℕ), A⊆Icc 1 ((r+1)*m) → Free r A → m≤A.card →
-    2*(Ioc (r*m) ((r+1)*m) ∩ A).card≤ m → m≤V*(A.filter (outside r ((r+1)*m))).card+C := by
-  by_cases big : 11≤r
-  · obtain ⟨P,pay,fac⟩ := factors_from_eleven r big
-    obtain ⟨C,gap⟩ := paid_gap (by omega : 9≤r) pay fac
-    apply raw_record (P:=fun m=>outside r ((r+1)*m)) (W:=2*weight r) (E:=C) (by dsimp [weight,Erdos13ColumnModulo.shellWeight]; positivity)
-    intro m A sub all strong sparse
-    exact gap m A sub (fun x hx=>by simpa [outside,big] using all x hx) strong sparse
-  · obtain ⟨W,C,wp,gap⟩ := strong_shell_gap r hr
-    apply raw_record (P:=fun m=>outside r ((r+1)*m)) (W:=W) (E:=C) wp
-    intro m A sub all strong sparse
-    exact gap m A sub (fun x hx=>by simpa [outside,big] using all x hx) strong sparse
 
 end Erdos13ExtraRow
 
@@ -9837,41 +7366,6 @@ theorem level_one_record {r : ℕ} (hr : 6≤r) : ∃ V C : ℕ, 0<V ∧ ∀ (m 
   rw [eq] at h
   exact h
 
-theorem no_level_one {r : ℕ} (hr : 6≤r) : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N →
-    (∀x∈A,x%4≠2) → Free r A → (r+1)*A.card≤N+C := by
-  obtain ⟨V,D,_,level⟩:=level_one_record hr
-  obtain ⟨K,major⟩:=Erdos13HalfOccupied.majority_witness (r:=r) (by omega)
-  let q:=r+1
-  have qp : 0<q := by dsimp [q];omega
-  refine ⟨q*q*D+q*K+q,?_⟩
-  intro N A sub avoid free
-  let m:=(N+q-1)/q
-  have round : N+q-1+1=N+q := Nat.sub_add_cancel (by omega)
-  have hi:=Nat.div_mul_le_self (N+q-1) q
-  have lo:=Nat.lt_mul_div_succ (N+q-1) qp
-  change m*q≤N+q-1 at hi
-  change N+q-1<q*(m+1) at lo
-  have up : N≤q*m ∧ q*m≤N+q := by
-    rw [Nat.mul_comm m q] at hi
-    rw [Nat.mul_add,Nat.mul_one] at lo
-    omega
-  have inc : A⊆Icc 1 (q*m) := sub.trans (Icc_subset_Icc_right up.1)
-  change q*A.card≤N+(q*q*D+q*K+q)
-  by_cases large : m+K<A.card
-  · have sp : 2*(Ioc (r*m) (q*m)∩A).card ≤ m := by
-      by_contra! many
-      obtain ⟨a,ha,b,mem,dv⟩:=major m A inc large many
-      exact free a ha b (fun i=>(mem i).1) (fun i=>(mem i).2) dv
-    have c:=level m A inc free (by omega) sp
-    have eq : levelOne A=∅ := filter_eq_empty_iff.mpr avoid
-    rw [eq,card_empty,Nat.mul_zero,Nat.zero_add] at c
-    have full:=card_le_card inc
-    simp only [Nat.card_Icc,Nat.add_one_sub_one] at full
-    nlinarith only [Nat.mul_le_mul_left (q*q) c,Nat.mul_le_mul_left q full,
-      Nat.zero_le N,Nat.zero_le (q*K),Nat.zero_le q]
-  · have paid:=Nat.mul_le_mul_left q (le_of_not_gt large)
-    rw [Nat.mul_add] at paid
-    omega
 end Erdos13OddCores
 
 end
@@ -9882,185 +7376,6 @@ section
 namespace Erdos13HalfOccupied
 
 open Finset
-
-lemma twice_period_obstruction {r m q c b : ℕ} (hr : 3 ≤ r) (hq : 0 < q)
-    (hqm : q ≤ m) (he : r*c ≤ q+r-2) (dense : 2*m < (r+1)*b)
-    (cap : b ≤ (m / q)*c + min (m % q) c) :
-    q ≤ 6*r ∨ (r*m/(r+1) - r ≤ q ∧ q ≤ r*m/(r+1)+2) := by
-  by_cases tiny : q ≤ 6*r
-  · exact Or.inl tiny
-  right
-  let t := m/q
-  let s := m%q
-  have dec : s + t*q = m := by
-    dsimp [s, t]
-    simpa only [Nat.mul_comm] using Nat.mod_add_div m q
-  have hc3 : 3*c ≤ r*c := Nat.mul_le_mul_right c hr
-  have rc : r*c ≤ q+r := by omega
-  have rq : (r+1)*c ≤ 2*q := by nlinarith only [hc3,rc,tiny]
-  have hc5 : (3*r+1)*c ≤ 4*q := by nlinarith only [hc3,rc,tiny]
-  have hcap : b ≤ t*c + min s c := cap
-  have hmin (n : ℕ) : (r+1)*min n c ≤ 2*n+(r-1)*c := by
-    have ar := Nat.mul_le_mul_left (r-1) (min_le_right n c)
-    have h := min_le_left n c
-    have eqr : r-1+1=r := by omega
-    have eqc := congrArg (fun j => j*(min n c)) eqr
-    nlinarith only [ar,h,eqc]
-  have ht : t ≤ 1 := by
-    by_contra! high
-    have hA := Nat.mul_le_mul_left (r+1) hcap
-    have diff : (2*q-(r+1)*c) + (r+1)*c = 2*q := Nat.sub_add_cancel rq
-    have grow := Nat.mul_le_mul_right (2*q-(r+1)*c) high
-    have eq := congrArg (fun k => t*k) diff
-    have ec := congrArg (fun k => k*c) (show r-1+1=r by omega)
-    nlinarith only [eq,grow,diff,ec,hc5,hA,hmin s,dense,dec]
-  have hone : t = 1 := Nat.le_antisymm ht (Nat.div_pos hqm hq)
-  rw [hone, Nat.one_mul] at dec hcap
-  have b1 : b ≤ 2*c := by omega
-  have b2 : b ≤ c+s := by omega
-  have bound1 := Nat.mul_le_mul_left (r+1) b1
-  have bound2 := Nat.mul_le_mul_left (r+1) b2
-  have lb : r*m < (r+1)*(q+r) := by
-    have lower : m < (r+1)*c := by nlinarith only [bound1,dense]
-    have hmul := Nat.mul_lt_mul_of_pos_left lower (show 0 < r by omega)
-    have upper := Nat.mul_le_mul_left (r+1) rc
-    nlinarith only [hmul,upper]
-  have ltDiv : r*m/(r+1) < q+r :=
-    (Nat.div_lt_iff_lt_mul (by omega : 0<r+1)).mpr (by simpa [Nat.mul_comm] using lb)
-  refine ⟨by omega, ?_⟩
-  have mx := Nat.mul_lt_mul_of_pos_left (dense.trans_le bound2) (show 0 < r by omega)
-  have hi := Nat.mul_le_mul_left (r+1) rc
-  have md := congrArg (fun x : ℕ => r*(r+1)*x) dec
-  have δ : (r-1)*(r+1)*q < (r-1)*(r*m)+2*(r-1)*(r+1) := by
-    have id1 := congrArg (fun k : ℕ => k*(r+1)*q) (show r-1+1=r by omega)
-    have id2 := congrArg (fun k : ℕ => k*(r*m)) (show r-1+1=r by omega)
-    have id3 := congrArg (fun k : ℕ => k*(r+1)) (show r-1+1=r by omega)
-    nlinarith only [mx,hi,md,id1,id2,id3,hr,dec]
-  have clear : (r+1)*q < r*m+2*(r+1) := Nat.lt_of_mul_lt_mul_left (by
-    calc (r-1)*((r+1)*q) = (r-1)*(r+1)*q := by ring
-         _ < (r-1)*(r*m)+2*(r-1)*(r+1) := δ
-         _ = (r-1)*(r*m+2*(r+1)) := by ring)
-  have hdiv := Nat.mod_add_div (r*m) (r+1)
-  have hrem := Nat.mod_lt (r*m) (show 0<r+1 by omega)
-  by_contra! fail
-  have hf := Nat.mul_le_mul_left (r+1) (show r*m/(r+1)+3 ≤ q by omega)
-  nlinarith only [hf,clear,hdiv,hrem]
-
-
-
-lemma force_arity_shell {r m b a : ℕ} (hr : 3 ≤ r) (hm : (r+1)*r*r ≤ m)
-    (dense : 2*m < (r+1)*b) (size : r*b ≤ a+r-2) :
-    (r+1)*m ≤ r*a := by
-  have factor : (r+1)*(r+1)+1 ≤ 2*r*r := by
-    have := Nat.mul_le_mul_right r hr
-    nlinarith only [this,hr]
-  have big := Nat.mul_le_mul_right m factor
-  have cap := Nat.mul_le_mul_left (r*r) dense.le
-  have imageBound := Nat.mul_le_mul_left (r*(r+1)) (show r*b ≤ a+r by omega)
-  apply Nat.le_of_mul_le_mul_left _ (by omega : 0<r+1)
-  nlinarith only [big,cap,imageBound,hm]
-
-/-- If the last m places contain more than 2m/(r+1) points then the desired
-bound holds at every arity at least three. -/
-theorem twice_terminal_bound (r : ℕ) (hr : 3 ≤ r) : ∃ K : ℕ, ∀ (m : ℕ) (A : Finset ℕ),
-    A ⊆ Icc 1 ((r+1)*m) → FullColumns.Free r A →
-    2*m < (r+1)*(Ioc (r*m) ((r+1)*m) ∩ A).card → A.card ≤ m+K := by
-  classical
-  obtain ⟨C, shell⟩ := OMA.Erdos13ManyLayers.shell_to_arity r hr
-  refine ⟨C+(7*r+4)+(r+1)*((r+1)*r*r), ?_⟩
-  intro m A sub free dense
-  by_cases big : (r+1)*r*r ≤ m
-  · let N := (r+1)*m
-    let B := Ioc (r*m) N ∩ A
-    let D := A.filter (fun a => r*a < N)
-    let U := A.filter (fun a => ¬r*a < N)
-    let E := range (6*r+1) ∪ Icc (r*m/(r+1)-r) (r*m/(r+1)+2)
-    have eSize : E.card ≤ 7*r+4 := by
-      have h := card_union_le (range (6*r+1)) (Icc (r*m/(r+1)-r) (r*m/(r+1)+2))
-      simp only [card_range, Nat.card_Icc] at h
-      change (range (6*r+1) ∪ Icc (r*m/(r+1)-r) (r*m/(r+1)+2)).card ≤ _
-      omega
-    have partition := A.card_filter_add_card_filter_not (fun a => r*a < N)
-    change D.card + U.card = A.card at partition
-    have uSize : U.card ≤ m+C := by
-      have uFree : FullColumns.Free r U := fun x hx b hb => free _ (mem_filter.mp hx).1 b
-        (fun i => (mem_filter.mp (hb i)).1)
-      have c := shell N U (by
-        intro x hx
-        have h := mem_filter.mp hx
-        have hi := mem_Icc.mp (sub h.1)
-        exact ⟨hi.1, le_of_not_gt h.2, hi.2⟩) uFree
-      change (r+1)*U.card ≤ (r+1)*m+C at c
-      by_contra! high
-      have hh := Nat.mul_le_mul_left (r+1) (show m+C+1 ≤ U.card by omega)
-      nlinarith only [c,hh,Nat.zero_le (r*C),Nat.zero_le r]
-    have hI : B ⊆ Ico (r*m+1) (r*m+1+m) := by
-      intro x hx
-      have h := mem_Ioc.mp (mem_inter.mp hx).1
-      change r*m<x ∧ x≤(r+1)*m at h
-      rw [Nat.add_mul, Nat.one_mul] at h
-      exact mem_Ico.mpr ⟨by omega, by omega⟩
-    have early (a : ℕ) (ha : a ∈ D) : a ≤ r*m := by
-      have h := (mem_filter.mp ha).2
-      change r*a < (r+1)*m at h
-      rw [Nat.add_mul, Nat.one_mul] at h
-      have hma := Nat.mul_le_mul_right a hr
-      have hmm := Nat.mul_le_mul_right m hr
-      omega
-    have hBT (a : ℕ) (ha : a ∈ D) : B ⊆ A.filter (fun x => a < x) := by
-      intro x hx
-      have h := mem_inter.mp hx
-      exact mem_filter.mpr ⟨h.2,(early a ha).trans_lt (mem_Ioc.mp h.1).1⟩
-    have hnon : B.Nonempty := by
-      apply Finset.card_pos.mp
-      by_contra! z
-      change 2*m < (r+1)*B.card at dense
-      have hz : B.card=0 := by omega
-      simp [hz] at dense
-    have get (a : ℕ) (ha : a ∈ D) : ∃ q : ℕ, 0 < q ∧ q ∣ a ∧
-          (∀ x ∈ A, a < x → ¬ q ∣ x) ∧
-          r*((A.filter (fun x => a < x)).image (fun x => x%q)).card ≤ q+r-2 :=
-      OMA.Erdos13Cyclic.witness_of_free (by omega) free (fun x hx => (mem_Icc.mp (sub hx)).1)
-        a (mem_filter.mp ha).1 (hnon.mono (hBT a ha))
-    choose! f fpos fdvd fonly fcard using get
-    have mapE (a : ℕ) (ha : a ∈ D) : f a ∈ E := by
-      let q := f a
-      let R := B.image (fun x => x%q)
-      have c := card_le_card (image_subset_image (f := fun x => x%q) (hBT a ha))
-      have he : r*R.card ≤ q+r-2 := (Nat.mul_le_mul_left r c).trans (fcard a ha)
-      have qpos : 0<q := fpos a ha
-      by_cases inM : q ≤ m
-      · have rem := Nat.mod_add_div m q
-        have dec : m/q*q + m%q = m := by simpa only [Nat.mul_comm,Nat.add_comm] using rem
-        have incl : B ⊆ Ico (r*m+1) (r*m+1+(m/q*q + m%q)) := by simpa only [dec] using hI
-        have bcap := count_by_period q (m/q) (m%q) (Nat.mod_lt _ qpos).le R (r*m+1) B incl
-          (fun x hx => mem_image_of_mem _ hx)
-        rcases twice_period_obstruction hr qpos inM he dense bcap with h | h
-        · exact mem_union_left _ (mem_range.mpr (by omega : q < 6*r+1))
-        · exact mem_union_right _ (mem_Icc.mpr h)
-      · have inj : (B : Set ℕ).InjOn (fun x => x%q) := by
-          apply (Nat.mod_injOn_Ico (r*m+1) q).mono
-          intro x hx
-          have h := mem_Ico.mp (hI hx)
-          exact mem_Ico.mpr ⟨h.1,by omega⟩
-        have eq : R.card = B.card := card_image_of_injOn inj
-        rw [eq] at he
-        have qa := Nat.le_of_dvd (mem_Icc.mp (sub (mem_filter.mp ha).1)).1 (fdvd a ha)
-        change q ≤ a at qa
-        have bound := force_arity_shell hr big dense (he.trans (by omega : q+r-2≤a+r-2))
-        exact False.elim ((not_lt_of_ge bound) (mem_filter.mp ha).2)
-    have dSize : D.card ≤ E.card := by
-      apply card_le_card_of_injOn f mapE
-      intro a ha b hb heq
-      rcases lt_trichotomy a b with h | h | h
-      · exact False.elim (fonly a ha b (mem_filter.mp hb).1 h (heq.symm ▸ fdvd b hb))
-      · exact h
-      · exact False.elim (fonly b hb a (mem_filter.mp ha).1 h (heq ▸ fdvd a ha))
-    omega
-  · have c := card_le_card sub
-    simp only [Nat.card_Icc, Nat.add_one_sub_one] at c
-    have h := Nat.mul_le_mul_left (r+1) (show m ≤ (r+1)*r*r by omega)
-    omega
 
 end Erdos13HalfOccupied
 
@@ -10098,52 +7413,6 @@ lemma five_low_mass {m p : ℕ} (A : Finset ℕ) (sub : A⊆Icc 1 (6*m)) (pm : p
   change 100*O.card≤_
   omega
 
-theorem five_no_level_one : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N →
-    (∀x∈A,x%4≠2) → Free 5 A → 6*A.card≤N+C := by
-  obtain ⟨D,four⟩:=four_global (by decide : 3≤5)
-  obtain ⟨U,E,up,high⟩:=boundary_sparse_stability 5 (by decide)
-  let W:=100+U
-  let V:=(W+1)*(200+5*D)+(W+1)*E
-  let P (m : ℕ) (A : Finset ℕ):=(∀x∈A,x%4≠2) ∧ 3*(Ioc (5*m) (6*m)∩A).card ≤ m
-  obtain ⟨J,small⟩:=Erdos13Shorter.transfer_sparse_gap 5 W V (by dsimp [W];omega) P
-    (by intro m A B h inc; exact ⟨fun x hx=>h.1 x (inc hx),(Nat.mul_le_mul_left 3 (card_le_card (inter_subset_inter (Subset.rfl) inc))).trans h.2⟩)
-    (by
-      intro m A sub cut strong
-      obtain ⟨avoid,sp⟩:=cut
-      by_cases early : ∃p∈A,p ≤ m
-      · obtain ⟨p,pm,low⟩:=early
-        let O:=A.filter (fun x=>x%2=1)
-        let F:=A.filter (4∣·)
-        have odd:=five_low_mass A sub pm low strong sp
-        change 100*O.card≤69*m+200 at odd
-        have ev:=four A sub (strong 5 (by decide) le_rfl)
-        change 4*5*F.card≤6*m+D at ev
-        have cover : A⊆O∪F := by
-          intro x hx
-          by_cases o : x%2=1
-          · exact mem_union_left _ (mem_filter.mpr ⟨hx,o⟩)
-          · have :=avoid x hx
-            exact mem_union_right _ (mem_filter.mpr ⟨hx,by omega⟩)
-        have ct:=(card_le_card cover).trans (card_union_le ..)
-        have c : 100*A.card+m≤100*m+(200+5*D) := by omega
-        have h:=lift_weight (by decide : 0<100) (show 100≤W by dsimp [W];omega) c
-        dsimp only [V];omega
-      · have c:=high m A (fun x hx=>by
-            have h:=mem_Icc.mp (sub hx)
-            exact ⟨h.1,le_of_not_gt (fun gt=>early ⟨x,hx,gt.le⟩),h.2⟩) (strong 5 (by decide) le_rfl) (by change 2*(Ioc (5*m) (6*m)∩A).card ≤ m;omega)
-        have h:=lift_weight up (show U≤W by dsimp [W];omega) c
-        dsimp only [V];omega)
-  obtain ⟨K,tall⟩:=Erdos13HalfOccupied.twice_terminal_bound 5 (by decide)
-  refine ⟨6*(J+K)+5,?_⟩
-  intro N A sub avoid free
-  let m:=(N+5)/6
-  have u : N≤6*m ∧ 6*m≤N+5 := by dsimp [m];omega
-  have inc:=sub.trans (Icc_subset_Icc_right u.1)
-  by_cases top : 3*(Ioc (5*m) (6*m)∩A).card ≤ m
-  · have c:=small m A inc ⟨avoid,top⟩ free
-    omega
-  · have c:=tall m A inc free (by change 2*m<6*(Ioc (5*m) (6*m)∩A).card;omega)
-    omega
 end Erdos13OddCores
 
 end
@@ -10383,22 +7652,6 @@ theorem ternary_one_mass : ∃ V C : ℕ, 0<V ∧ ∀ (m : ℕ) (A : Finset ℕ)
   change 8*W*Z.card≤4*m+D at loss
   nlinarith only [cap,loss,Nat.mul_le_mul_left W (size.trans ct),Nat.zero_le D]
 
-theorem three_no_level_one : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N →
-    (∀x∈A,x%4≠2) → Free 3 A → 4*A.card≤N+C := by
-  obtain ⟨V,D,vp,mass⟩:=ternary_one_mass
-  refine ⟨16*D+3,?_⟩
-  intro N A sub avoid free
-  let m:=(N+3)/4
-  have u : N≤4*m ∧ 4*m≤N+3 := by dsimp [m];omega
-  have inc:=sub.trans (Icc_subset_Icc_right u.1)
-  by_cases big : m≤A.card
-  · have c:=mass m A inc free big
-    have e : levelOne A=∅ := filter_eq_empty_iff.mpr avoid
-    rw [e,card_empty,Nat.mul_zero,Nat.zero_add] at c
-    have card:=card_le_card inc
-    simp only [Nat.card_Icc,Nat.add_one_sub_one] at card
-    omega
-  · omega
 end Erdos13OddColumns
 
 end
@@ -10438,37 +7691,6 @@ theorem four_one_record : ∃ V C : ℕ, 0<V ∧ ∀ (m : ℕ) (A : Finset ℕ),
     simp only [P,levelOne,mem_filter]
   rw [eq] at h
   exact h
-
-theorem four_no_level_one : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ), A⊆Icc 1 N →
-    (∀x∈A,x%4≠2) → Free 4 A → 5*A.card≤N+C := by
-  obtain ⟨V,D,_,mass⟩:=four_one_record
-  obtain ⟨K,major⟩:=Erdos13HalfOccupied.majority_witness (r:=4) (by decide)
-  refine ⟨25*D+5*K+4,?_⟩
-  intro N A sub avoid free
-  let m:=(N+4)/5
-  have u : N≤5*m ∧ 5*m≤N+4 := by dsimp [m];omega
-  have inc:=sub.trans (Icc_subset_Icc_right u.1)
-  by_cases big : m+K<A.card
-  · have sp : 2*(Ioc (4*m) (5*m)∩A).card ≤ m := by
-      by_contra! many
-      obtain ⟨a,ha,b,mem,dv⟩:=major m A inc big many
-      exact free a ha b (fun i=>(mem i).1) (fun i=>(mem i).2) dv
-    have c:=mass m A inc free (by omega) sp
-    have z : levelOne A=∅ := filter_eq_empty_iff.mpr avoid
-    rw [z,card_empty,Nat.mul_zero,Nat.zero_add] at c
-    have ct:=card_le_card inc
-    simp only [Nat.card_Icc,Nat.add_one_sub_one] at ct
-    omega
-  · omega
-
-theorem general_no_level_one {r : ℕ} (hr : 3≤r) : ∃ C : ℕ, ∀ (N : ℕ) (A : Finset ℕ),
-    A⊆Icc 1 N → (∀x∈A,x%4≠2) → Free r A → (r+1)*A.card≤N+C := by
-  by_cases high : 6≤r
-  · exact no_level_one high
-  · interval_cases r
-    · exact three_no_level_one
-    · exact four_no_level_one
-    · exact five_no_level_one
 
 end Erdos13OddColumns
 

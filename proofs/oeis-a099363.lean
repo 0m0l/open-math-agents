@@ -49,12 +49,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a099363.main := by
   have rel : ∀ n : ℕ, 2 * OMA.S_oeis_a099363.a n = coeff (n + 3) P - coeff (n + 2) P := by
     intro n
     have h := congrArg (coeff (n + 3)) hF
-    have e1 : coeff (n + 1) (1 : ℚ⟦X⟧) = 0 := by rw [coeff_one]; simp
-    have e2 : coeff (n + 2) (1 : ℚ⟦X⟧) = 0 := by rw [coeff_one]; simp
-    have e3 : coeff (n + 3) (1 : ℚ⟦X⟧) = 0 := by rw [coeff_one]; simp
     simp only [OMA.S_oeis_a099363.a, ← hC2def]
-    simp only [coeff_succ_X_mul, map_sub, map_add] at h ⊢
-    simp only [e1, e2, e3] at h ⊢
+    simp only [coeff_succ_X_mul, map_sub, map_add, coeff_one] at h ⊢
+    simp at h ⊢
     linarith
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
@@ -68,11 +65,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a099363.main := by
   have q1 := hrec (m + 1)
   have q2 := hrec (m + 2)
   have q3 := hrec (m + 3)
-  simp only [show m + 1 + 3 = m + 4 by ring, show m + 1 + 2 = m + 3 by ring,
-    show m + 2 + 3 = m + 5 by ring, show m + 2 + 2 = m + 4 by ring,
-    show m + 3 + 3 = m + 6 by ring, show m + 3 + 2 = m + 5 by ring,
-    show m + 1 + 1 = m + 2 by ring, show m + 2 + 1 = m + 3 by ring,
-    show m + 3 + 1 = m + 4 by ring] at r1 r2 r3 q1 q2 q3
+  simp at r1 r2 r3 q1 q2 q3
   push_cast at q1 q2 q3 ⊢
   linear_combination ((m : ℚ) + 6) / 2 * r3 - ((m : ℚ) + 4) / 2 * r2 - 4 * ((m : ℚ) + 3) / 2 * r1
     + 4 * ((m : ℚ) + 1) / 2 * r0 + (1 / 2 : ℚ) * q3 - q2 + (1 / 2 : ℚ) * q1

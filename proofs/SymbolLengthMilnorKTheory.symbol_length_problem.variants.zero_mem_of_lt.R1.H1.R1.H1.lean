@@ -62,10 +62,8 @@ theorem height_ker_kill (N : ℕ) :
         rw [RingHom.mem_ker]; simp [kill]
       rw [← h, RingHom.mem_ker] at hx
       simp [kill, X_ne_zero] at hx
-    have := Ideal.height_add_one_le_of_lt_of_isPrime hlt
-    calc ((i + 1 : ℕ) : ℕ∞) = (i : ℕ∞) + 1 := by push_cast; rfl
-      _ ≤ (RingHom.ker (kill (k := k) N i)).height + 1 := by gcongr
-      _ ≤ _ := this
+    push_cast
+    exact (add_le_add_left h1 1).trans (Ideal.height_add_one_le_of_lt_of_isPrime hlt)
 
 theorem mem_ker_kill_N {N : ℕ} (f : MvPolynomial (Fin N) k) :
     f ∈ RingHom.ker (kill (k := k) N N) ↔ constantCoeff f = 0 := by
@@ -93,9 +91,7 @@ theorem exists_common_zero [IsAlgClosed k] {N : ℕ} (s : Finset (MvPolynomial (
     intro v hv
     by_contra hv0
     obtain ⟨f, hf, hfv⟩ := hcon v hv0
-    apply hfv
-    have := (mem_zeroLocus_iff.mp hv) f (Ideal.subset_span hf)
-    simpa [aeval_eq_eval] using this
+    exact hfv (by simpa [aeval_eq_eval] using (mem_zeroLocus_iff.mp hv) f (Ideal.subset_span hf))
   have hMrad : M ≤ I.radical := by
     rw [← vanishingIdeal_zeroLocus_eq_radical (K := k)]
     intro f hf v hv
@@ -107,8 +103,7 @@ theorem exists_common_zero [IsAlgClosed k] {N : ℕ} (s : Finset (MvPolynomial (
     exact hMrad.trans ((Ideal.IsPrime.radical_le_iff hq.1).mpr hq.2)
   have h1 := Ideal.height_le_card_of_mem_minimalPrimes_span_finset hmin
   have h2 := height_ker_kill (k := k) N N le_rfl
-  have : ((N : ℕ) : ℕ∞) ≤ s.card := h2.trans h1
-  exact absurd (by exact_mod_cast this) (not_le.mpr hs)
+  exact hs.not_ge (by exact_mod_cast h2.trans h1)
 
 theorem exists_common_zero' [IsAlgClosed k] {σ : Type*} [Fintype σ]
     (s : Finset (MvPolynomial σ k)) (hs : s.card < Fintype.card σ)
@@ -117,13 +112,8 @@ theorem exists_common_zero' [IsAlgClosed k] {σ : Type*} [Fintype σ]
   classical
   set e := Fintype.equivFin σ
   obtain ⟨w, hw0, hw⟩ := exists_common_zero (s.image (rename e))
-    (lt_of_le_of_lt Finset.card_image_le (by simpa using hs)) (by
-      intro f hf
-      obtain ⟨g, hg, rfl⟩ := Finset.mem_image.mp hf
-      rw [constantCoeff_rename]; exact h0 g hg)
-  refine ⟨w ∘ e, ?_, ?_⟩
-  · intro h; apply hw0; funext j
-    have := congrFun h (e.symm j); simpa using this
+    (lt_of_le_of_lt Finset.card_image_le (by simpa using hs)) (by simpa [constantCoeff_rename] using h0)
+  refine ⟨w ∘ e, fun h => hw0 (by ext j; simpa using congrFun h (e.symm j)), ?_⟩
   · intro f hf
     have := hw (rename e f) (Finset.mem_image_of_mem _ hf)
     rwa [eval_rename] at this
@@ -134,8 +124,8 @@ noncomputable def expo {m : ℕ} (e : Fin m → ℕ) : Fin m →₀ ℕ := Finsu
 @[simp] lemma expo_apply {m : ℕ} (e : Fin m → ℕ) (i : Fin m) : expo e i = e i := by
   simp [expo]
 
-lemma expo_injective {m : ℕ} : Function.Injective (expo (m := m)) := by
-  intro e e' h; funext i; simpa using congrArg (fun f ↦ f i) h
+lemma expo_injective {m : ℕ} : Function.Injective (expo (m := m)) :=
+  Finsupp.equivFunOnFinite.symm.injective
 
 lemma degreeOf_map_le'' {R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S) {m : ℕ}
     (n : Fin m) (p : MvPolynomial (Fin m) R) : degreeOf n (map f p) ≤ degreeOf n p := by
@@ -201,9 +191,7 @@ theorem lang_hom {m N : ℕ} (d r S : ℕ) (hd : 0 < d) (hS : 0 < S)
     rw [Finset.prod_eq_zero (Finset.mem_univ i) (zero_pow hi), mul_zero]
   have hcard : eqs.card < Fintype.card U := by
     refine lt_of_le_of_lt Finset.card_image_le ?_
-    simp only [Finset.card_univ, Fintype.card_prod, Fintype.card_pi, Fintype.card_fin,
-      Finset.prod_const, Finset.card_univ, U]
-    simpa using hcnt
+    simpa [U] using hcnt
   have h0 : ∀ f ∈ eqs, constantCoeff f = 0 := by
     intro f hf
     obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp hf
@@ -234,13 +222,7 @@ theorem lang_hom {m N : ℕ} (d r S : ℕ) (hd : 0 < d) (hS : 0 < S)
     simp only [W, V, map_sum, map_monomial, eval_X, coeff_sum, coeff_monomial]
     rw [Finset.sum_eq_single e]
     · simp
-    · intro e' _ hne
-      rw [if_neg]
-      intro h
-      apply hne
-      funext i
-      have := congrArg (fun f ↦ f i) (expo_injective h)
-      exact Fin.ext (by simpa using this)
+    · exact fun e' _ hne => if_neg fun h => hne (funext fun i => Fin.ext (by simpa using congrArg (· i) (expo_injective h)))
     · simp
   rw [← key, hWj, coeff_zero]
   rfl
@@ -251,8 +233,7 @@ theorem exists_side (m d r N : ℕ) (hN : d ^ m < N) :
   have hlim : Filter.Tendsto (fun S : ℕ ↦ ((r : ℝ) / S + d) ^ m) Filter.atTop
       (nhds ((0 + (d : ℝ)) ^ m)) :=
     ((tendsto_const_div_atTop_nhds_zero_nat (r : ℝ)).add_const (d : ℝ)).pow m
-  have hlt : ((0 : ℝ) + d) ^ m < N := by
-    rw [zero_add]; exact_mod_cast hN
+  have hlt : ((0 : ℝ) + d) ^ m < N := by simpa using (by exact_mod_cast hN : (d:ℝ)^m < N)
   obtain ⟨S, hS1, hS⟩ :=
     ((Filter.eventually_ge_atTop 1).and (hlim.eventually (gt_mem_nhds hlt))).exists
   refine ⟨S, hS1, ?_⟩
@@ -292,20 +273,13 @@ theorem tsen_lang : ∀ m d N : ℕ, ∀ Φ : MvPolynomial (Fin N) (MvRatFunc (F
         (fun _ _ ↦ Nat.zero_le _) hs)
   have hT : ∀ s ∈ Φ.support, ∑ i, s i = d := by
     intro s hs
-    rw [hΦ.degree_eq_sum_deg_support hs]
-    refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).symm
-    simpa using hi
+    simpa [Finsupp.weight_apply, Finsupp.sum_fintype] using hΦ (mem_support_iff.mp hs)
   obtain ⟨S, hS, hcnt⟩ := exists_side m d r N hN
   obtain ⟨W, hW0, hW⟩ := lang_hom d r S hd hS Φ.support p hT hr hcnt
   have hb0 : algebraMap _ (MvRatFunc (Fin m) ℂ) (b : MvPolynomial (Fin m) ℂ) ≠ 0 :=
     (map_ne_zero_iff _ hinj).mpr (nonZeroDivisors.coe_ne_zero b)
   refine ⟨fun j ↦ algebraMap _ (MvRatFunc (Fin m) ℂ) (W j), ?_, ?_⟩
-  · intro h
-    apply hW0
-    funext j
-    have := congrFun h j
-    simp only [Pi.zero_apply] at this ⊢
-    exact (map_eq_zero_iff _ hinj).mp this
+  · exact fun h => hW0 (funext fun j => (map_eq_zero_iff _ hinj).mp (congrFun h j))
   · have := congrArg (algebraMap _ (MvRatFunc (Fin m) ℂ)) hW
     simp only [map_sum, map_mul, map_prod, map_pow, map_zero, hp, Algebra.smul_def,
       mul_assoc, ← Finset.mul_sum] at this
@@ -360,20 +334,6 @@ theorem entry_apply (b : Module.Basis ι F E) (i k : ι) (e : E) :
     entry b i k e = Algebra.leftMulMatrix b e i k := by
   simp [entry, Algebra.leftMulMatrix_apply, LinearMap.toMatrix_apply, Module.Basis.coord_apply]
 
-/-- `C_1` for `F`, transported to any finite type of variables. -/
-theorem c1_fintype
-    (hF : ∀ (n d : ℕ) (Ψ : MvPolynomial (Fin n) F), 0 < d → Ψ.IsHomogeneous d → d < n →
-      ∃ x : Fin n → F, x ≠ 0 ∧ eval x Ψ = 0)
-    {σ : Type*} [Fintype σ] (d : ℕ) (Ψ : MvPolynomial σ F) (hd : 0 < d)
-    (hΨ : Ψ.IsHomogeneous d) (hn : d < Fintype.card σ) :
-    ∃ x : σ → F, x ≠ 0 ∧ eval x Ψ = 0 := by
-  set e := Fintype.equivFin σ
-  obtain ⟨w, hw0, hw⟩ := hF _ d (rename e Ψ) hd hΨ.rename_isHomogeneous hn
-  refine ⟨w ∘ e, ?_, ?_⟩
-  · intro h; apply hw0; funext j
-    have := congrFun h (e.symm j); simpa using this
-  · rwa [eval_rename] at hw
-
 /-- Lang: a finite extension (with a basis) of a `C_1` field is `C_1`. -/
 theorem lang_step (b : Module.Basis ι F E)
     (hF : ∀ (n d : ℕ) (Ψ : MvPolynomial (Fin n) F), 0 < d → Ψ.IsHomogeneous d → d < n →
@@ -392,8 +352,7 @@ theorem lang_step (b : Module.Basis ι F E)
     simpa using (isHomogeneous_C _ (b i)).mul (isHomogeneous_X E (i, j))
   have hΨ : Ψ.IsHomogeneous d := by
     have := hΦ.eval₂ (C : E →+* MvPolynomial (ι × Fin N) E) V (fun r ↦ isHomogeneous_C _ r) hV
-    rw [one_mul] at this
-    exact this
+    rwa [one_mul] at this
   let M : Matrix ι ι (MvPolynomial (ι × Fin N) F) := Matrix.of fun i k ↦ cmap (entry b i k) Ψ
   have hM : M.det.IsHomogeneous (Fintype.card ι * d) := by
     rw [Matrix.det_apply']
@@ -421,18 +380,15 @@ theorem lang_step (b : Module.Basis ι F E)
     ext i k
     simp only [M, RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, eval_cmap,
       entry_apply]
-  obtain ⟨x, hx0, hx⟩ := c1_fintype hF (Fintype.card ι * d) M.det
-    (Nat.mul_pos Fintype.card_pos hd) hM (by
+  obtain ⟨w, hw0, hx⟩ := hF _ _ (rename (Fintype.equivFin _) M.det)
+    (Nat.mul_pos Fintype.card_pos hd) hM.rename_isHomogeneous (by
       rw [Fintype.card_prod, Fintype.card_fin]
       exact Nat.mul_lt_mul_of_pos_left hN Fintype.card_pos)
-  rw [hev, Algebra.norm_eq_zero_iff] at hx
-  refine ⟨v x, ?_, hx⟩
-  intro hv
-  apply hx0
-  funext ⟨i, j⟩
-  have hli := Fintype.linearIndependent_iff.mp b.linearIndependent (fun i ↦ x (i, j))
-    (congrFun hv j) i
-  simpa using hli
+  rw [eval_rename, hev, Algebra.norm_eq_zero_iff] at hx
+  refine ⟨_, fun hv => hw0 ?_, hx⟩
+  ext t
+  obtain ⟨⟨i, j⟩, rfl⟩ := (Fintype.equivFin (ι × Fin N)).surjective t
+  simpa using Fintype.linearIndependent_iff.mp b.linearIndependent _ (congrFun hv j) i
 
 end Lang
 

@@ -45,19 +45,10 @@ def SourcePacking {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) :=
 noncomputable def count {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) : ℕ :=
   Nat.card (SourcePacking p m j)
 
-/-- Prefix and suffix have exactly the same relative order, as the source assumes. -/
-def Admissible {K : ℕ} (p : Fin K → Fin K) (m : ℕ) : Prop :=
-  Function.Injective p ∧
-    ∀ a b : Fin m,
-      (entry p a.val < entry p b.val ↔
-        entry p (K - m + a.val) < entry p (K - m + b.val))
-
 /-- The prescribed odd prefix and even suffix; the middle is unrestricted. -/
 def Prescribed {K : ℕ} (p : Fin K → Fin K) (m : ℕ) : Prop :=
   (∀ a : Fin m, entry p a.val = 2 * a.val) ∧
   (∀ a : Fin m, entry p (K - m + a.val) = 2 * a.val + 1)
-
-
 
 /-- The competitor 13472568, with values shifted down by one. -/
 def competitor : Fin 8 → Fin 8 := ![0, 2, 3, 6, 1, 4, 5, 7]
@@ -105,61 +96,24 @@ private lemma pi_complete (w : Fin 12 → Fin 12)
   have a : ((w 1).val = 2 ∧ (w 2).val = 3 ∧ (w 8).val = 4) ∨ ((w 1).val = 2 ∧ (w 2).val = 4 ∧ (w 8).val = 3) ∨ ((w 1).val = 3 ∧ (w 2).val = 4 ∧ (w 8).val = 2) := by omega
   have b : ((w 3).val = 7 ∧ (w 9).val = 8 ∧ (w 10).val = 9) ∨ ((w 3).val = 8 ∧ (w 9).val = 7 ∧ (w 10).val = 9) ∨ ((w 3).val = 9 ∧ (w 9).val = 7 ∧ (w 10).val = 8) := by omega
   rcases a with a | a | a <;> rcases b with b | b | b
-  · have hw : w = ![0, 2, 3, 7, 1, 5, 6, 10, 4, 8, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 3, 7, 1, 5, 6, 10, 4, 8, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 3, 8, 1, 5, 6, 10, 4, 7, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 3, 8, 1, 5, 6, 10, 4, 7, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 3, 9, 1, 5, 6, 10, 4, 7, 8, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 3, 9, 1, 5, 6, 10, 4, 7, 8, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 4, 7, 1, 5, 6, 10, 3, 8, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 4, 7, 1, 5, 6, 10, 3, 8, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 4, 8, 1, 5, 6, 10, 3, 7, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 4, 8, 1, 5, 6, 10, 3, 7, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 4, 9, 1, 5, 6, 10, 3, 7, 8, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 4, 9, 1, 5, 6, 10, 3, 7, 8, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 3, 4, 7, 1, 5, 6, 10, 2, 8, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 3, 4, 7, 1, 5, 6, 10, 2, 8, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 3, 4, 8, 1, 5, 6, 10, 2, 7, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 3, 4, 8, 1, 5, 6, 10, 2, 7, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 3, 4, 9, 1, 5, 6, 10, 2, 7, 8, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 3, 4, 9, 1, 5, 6, 10, 2, 7, 8, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-
 
 private def rhoCertificate : Finset (Fin 12 → Fin 12) :=
   {![0, 2, 5, 8, 1, 4, 7, 10, 3, 6, 9, 11],
@@ -199,56 +153,22 @@ private lemma rho_complete (w : Fin 12 → Fin 12)
   have b : ((w 2).val = 5 ∧ (w 9).val = 6) ∨ ((w 2).val = 6 ∧ (w 9).val = 5) := by omega
   have c : ((w 3).val = 8 ∧ (w 10).val = 9) ∨ ((w 3).val = 9 ∧ (w 10).val = 8) := by omega
   rcases a with a | a <;> rcases b with b | b <;> rcases c with c | c
-  · have hw : w = ![0, 2, 5, 8, 1, 4, 7, 10, 3, 6, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 5, 8, 1, 4, 7, 10, 3, 6, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 5, 9, 1, 4, 7, 10, 3, 6, 8, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 5, 9, 1, 4, 7, 10, 3, 6, 8, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 6, 8, 1, 4, 7, 10, 3, 5, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 6, 8, 1, 4, 7, 10, 3, 5, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 2, 6, 9, 1, 4, 7, 10, 3, 5, 8, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 2, 6, 9, 1, 4, 7, 10, 3, 5, 8, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 3, 5, 8, 1, 4, 7, 10, 2, 6, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 3, 5, 8, 1, 4, 7, 10, 2, 6, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 3, 5, 9, 1, 4, 7, 10, 2, 6, 8, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 3, 5, 9, 1, 4, 7, 10, 2, 6, 8, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 3, 6, 8, 1, 4, 7, 10, 2, 5, 9, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 3, 6, 8, 1, 4, 7, 10, 2, 5, 9, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-  · have hw : w = ![0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11] := by
-      funext i
-      apply Fin.ext
-      fin_cases i <;> dsimp <;> omega
-    rw [hw]
+  · rw [show w = ![0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11] from funext fun i => Fin.ext (by fin_cases i <;> dsimp <;> omega)]
     decide +kernel
-
-
 
 /-- Rank assignments and actual source permutations correspond in both directions. -/
 noncomputable def encodingEquiv {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) :
@@ -275,35 +195,21 @@ private lemma pi_membership (w : Fin 12 → Fin 12) :
     simp only [piCertificate, Finset.mem_insert, Finset.mem_singleton] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold Packs Function.Injective <;> decide +kernel
   · rintro ⟨hi, h⟩
-    have h0 := (h 0 0 4).2 (by decide)
-    change w 0 < w 4 at h0
-    have h1 := (h 0 4 1).2 (by decide)
-    change w 4 < w 1 at h1
-    have h2 := (h 0 1 2).2 (by decide)
-    change w 1 < w 2 at h2
-    have h3 := (h 0 2 5).2 (by decide)
-    change w 2 < w 5 at h3
-    have h4 := (h 0 5 6).2 (by decide)
-    change w 5 < w 6 at h4
-    have h5 := (h 0 6 3).2 (by decide)
-    change w 6 < w 3 at h5
-    have h6 := (h 0 3 7).2 (by decide)
-    change w 3 < w 7 at h6
-    have h7 := (h 1 0 4).2 (by decide)
-    change w 4 < w 8 at h7
-    have h8 := (h 1 4 1).2 (by decide)
-    change w 8 < w 5 at h8
-    have h9 := (h 1 1 2).2 (by decide)
-    change w 5 < w 6 at h9
-    have h10 := (h 1 2 5).2 (by decide)
-    change w 6 < w 9 at h10
-    have h11 := (h 1 5 6).2 (by decide)
-    change w 9 < w 10 at h11
-    have h12 := (h 1 6 3).2 (by decide)
-    change w 10 < w 7 at h12
-    have h13 := (h 1 3 7).2 (by decide)
-    change w 7 < w 11 at h13
-    exact pi_complete w hi h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
+    exact pi_complete w hi
+      ((h 0 0 4).2 (by decide))
+      ((h 0 4 1).2 (by decide))
+      ((h 0 1 2).2 (by decide))
+      ((h 0 2 5).2 (by decide))
+      ((h 0 5 6).2 (by decide))
+      ((h 0 6 3).2 (by decide))
+      ((h 0 3 7).2 (by decide))
+      ((h 1 0 4).2 (by decide))
+      ((h 1 4 1).2 (by decide))
+      ((h 1 1 2).2 (by decide))
+      ((h 1 2 5).2 (by decide))
+      ((h 1 5 6).2 (by decide))
+      ((h 1 6 3).2 (by decide))
+      ((h 1 3 7).2 (by decide))
 
 /-- The exact original packing count for 13472568. -/
 theorem count_competitor : count competitor 4 2 = 9 := by
@@ -319,35 +225,21 @@ private lemma rho_membership (w : Fin 12 → Fin 12) :
     simp only [rhoCertificate, Finset.mem_insert, Finset.mem_singleton] at hw
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold Packs Function.Injective <;> decide +kernel
   · rintro ⟨hi, h⟩
-    have h0 := (h 0 0 4).2 (by decide)
-    change w 0 < w 4 at h0
-    have h1 := (h 0 4 1).2 (by decide)
-    change w 4 < w 1 at h1
-    have h2 := (h 0 1 5).2 (by decide)
-    change w 1 < w 5 at h2
-    have h3 := (h 0 5 2).2 (by decide)
-    change w 5 < w 2 at h3
-    have h4 := (h 0 2 6).2 (by decide)
-    change w 2 < w 6 at h4
-    have h5 := (h 0 6 3).2 (by decide)
-    change w 6 < w 3 at h5
-    have h6 := (h 0 3 7).2 (by decide)
-    change w 3 < w 7 at h6
-    have h7 := (h 1 0 4).2 (by decide)
-    change w 4 < w 8 at h7
-    have h8 := (h 1 4 1).2 (by decide)
-    change w 8 < w 5 at h8
-    have h9 := (h 1 1 5).2 (by decide)
-    change w 5 < w 9 at h9
-    have h10 := (h 1 5 2).2 (by decide)
-    change w 9 < w 6 at h10
-    have h11 := (h 1 2 6).2 (by decide)
-    change w 6 < w 10 at h11
-    have h12 := (h 1 6 3).2 (by decide)
-    change w 10 < w 7 at h12
-    have h13 := (h 1 3 7).2 (by decide)
-    change w 7 < w 11 at h13
-    exact rho_complete w hi h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
+    exact rho_complete w hi
+      ((h 0 0 4).2 (by decide))
+      ((h 0 4 1).2 (by decide))
+      ((h 0 1 5).2 (by decide))
+      ((h 0 5 2).2 (by decide))
+      ((h 0 2 6).2 (by decide))
+      ((h 0 6 3).2 (by decide))
+      ((h 0 3 7).2 (by decide))
+      ((h 1 0 4).2 (by decide))
+      ((h 1 4 1).2 (by decide))
+      ((h 1 1 5).2 (by decide))
+      ((h 1 5 2).2 (by decide))
+      ((h 1 2 6).2 (by decide))
+      ((h 1 6 3).2 (by decide))
+      ((h 1 3 7).2 (by decide))
 
 /-- The exact original packing count for 13572468. -/
 theorem count_prescribed : count prescribed 4 2 = 8 := by
@@ -355,38 +247,6 @@ theorem count_prescribed : count prescribed 4 2 = 8 := by
   rw [source_cardinality, Nat.card_eq_fintype_card,
     Fintype.card_of_subtype rhoCertificate rho_membership]
   decide +kernel
-
-/-- The entire prescribed family at K=2m=8 consists of this one pattern. -/
-theorem prescribed_boundary (p : Fin 8 → Fin 8) (h : Prescribed p 4) :
-    p = prescribed := by
-  have h0 := h.1 0
-  have h1 := h.1 1
-  have h2 := h.1 2
-  have h3 := h.1 3
-  have h4 := h.2 0
-  have h5 := h.2 1
-  have h6 := h.2 2
-  have h7 := h.2 3
-  change (p 0).val = 0 at h0
-  change (p 1).val = 2 at h1
-  change (p 2).val = 4 at h2
-  change (p 3).val = 6 at h3
-  change (p 4).val = 1 at h4
-  change (p 5).val = 3 at h5
-  change (p 6).val = 5 at h6
-  change (p 7).val = 7 at h7
-  funext i
-  apply Fin.ext
-  fin_cases i <;> first
-    | exact h0
-    | exact h1
-    | exact h2
-    | exact h3
-    | exact h4
-    | exact h5
-    | exact h6
-    | exact h7
-
 
 open OMA.S_arxiv_2610_29846 in
 theorem packing_eq (p : Equiv.Perm (Fin 8)) : packingCount p 4 2 = count (⇑p) 4 2 := by

@@ -1,0 +1,1290 @@
+import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H2_R1_H3_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1
+import Mathlib
+
+-- Credit: @mjkang-estrella
+/-!
+First certify a consecutive interval of subset sums of the proper
+divisors of the minimum fixed part. To raise an exponent, scale all
+these sums by the prime and add a small representative of each residue
+class from the divisors avoiding that prime. This preserves coverage
+up to half the number.
+
+Next check divisor sums by a bounded search through exponents and the
+penultimate prime. For A times the last prime power q^b, set T = σ(A)
+and D = 2A-T. If b=1 then the excess over twice the number is T-Dq.
+If b>1 then deficiency of Aq and abundance of the full number pin down
+q to 1+floor(T/D). The recurrence D ↦ Dq-T handles all further powers.
+In either case the search proves that the excess lies above the start
+of the interval. Its upper bound follows from deficiency of the proper
+divisors. Represent the excess and remove those divisors to obtain a
+pseudoperfect decomposition.
+-/
+namespace FillExcess
+open Finset
+
+def Can (F : Finset ℕ) (t : ℕ) := ∃ A ⊆ F, ∑ i ∈ A, i = t
+
+def Band (F : Finset ℕ) (l h : ℕ) := ∀ t, l ≤ t → t ≤ h → Can F t
+
+variable {F G : Finset ℕ} {x y d C U T p q B S D K : ℕ}
+
+lemma Can.up (h : Can F x) (f : F ⊆ G) : Can G x := by
+  obtain ⟨A,u,e⟩ := h
+  exact ⟨A,u.trans f,e⟩
+
+lemma Can.ins (h : Can F x) (hd : d ∉ F) : Can (insert d F) (d+x) := by
+  obtain ⟨A,u,e⟩ := h
+  exact ⟨insert d A,insert_subset_insert _ u,by rw [sum_insert (fun v => hd (u v)),e]⟩
+
+lemma Band.ins (h : Band F C U) (hd : d ∉ F) (gap : C+d ≤ U+1) :
+    Band (insert d F) C (U+d) := by
+  intro t a b
+  rcases le_or_gt t U with h'|h'
+  · exact (h _ a h').up (subset_insert _ _)
+  have e := (h (t-d) (by omega) (by omega)).ins hd
+  rwa [Nat.add_sub_of_le (by omega : d ≤ t)] at e
+
+def bits : List ℕ → ℕ
+  | [] => 1
+  | a::l => bits l ||| (bits l <<< a)
+
+lemma bit_sum {L : List ℕ} (h : L.Nodup) (e : (bits L).testBit x = true) :
+    Can L.toFinset x := by
+  induction L generalizing x with
+  | nil =>
+    have : x=0 := by
+      by_contra hn
+      have hlt : (1:ℕ) < 2^x := one_lt_pow₀ (by decide) hn
+      simp [bits,Nat.testBit_lt_two_pow hlt] at e
+    exact ⟨∅,empty_subset _,by simp [this]⟩
+  | cons a l ih =>
+    rw [List.nodup_cons] at h
+    rw [List.toFinset_cons]
+    rw [bits,Nat.testBit_or,Bool.or_eq_true,Nat.testBit_shiftLeft,Bool.and_eq_true,
+       decide_eq_true_eq] at e
+    rcases e with e|⟨le,e⟩
+    · exact (ih h.2 e).up (subset_insert _ _)
+    have m := (ih h.2 e).ins (d:=a) (by simpa using h.1)
+    rwa [Nat.add_sub_of_le le] at m
+
+def trail (C : ℕ) : ℕ → List ℕ → Bool
+  | _, [] => true
+  | u, a::l => Nat.ble (C+a) (u+1) && trail C (u+a) l
+
+lemma grow {L : List ℕ} (h : Band F C U) (dis : Disjoint F L.toFinset)
+    (nd : L.Nodup) (e : trail C U L = true) : Band (F ∪ L.toFinset) C (U+L.sum) := by
+  induction L generalizing F U with
+  | nil => simpa
+  | cons a l ih =>
+    rw [List.nodup_cons] at nd
+    rw [trail,Bool.and_eq_true,Nat.ble_eq] at e
+    rw [List.toFinset_cons,disjoint_insert_right] at dis
+    have hs := h.ins dis.1 e.1
+    have u := ih hs (by simp [disjoint_insert_left,nd.1,dis.2]) nd.2 e.2
+    simpa only [List.toFinset_cons, List.sum_cons,insert_union,union_insert,Nat.add_assoc] using u
+
+lemma checked (A L : List ℕ) (C U w B : ℕ)
+    (nd : (A++L).Nodup)
+    (divs : ((A++L).all fun d => (d < B) && (B%d == 0)) = true)
+    (lo : ((List.range w).all fun i => (bits A).testBit (C+i)) = true)
+    (rest : trail C (C+w-1) L = true) (cw : 0 < w) (last : U ≤ C+w-1+L.sum) :
+    Band B.properDivisors C U := by
+  rw [List.nodup_append] at nd
+  have dis : Disjoint A.toFinset L.toFinset := by
+    rw [disjoint_left]
+    exact fun i h k => nd.2.2 i (List.mem_toFinset.mp h) i (List.mem_toFinset.mp k) rfl
+  have ha : Band A.toFinset C (C+w-1) := by
+    intro t a b
+    have h := List.all_eq_true.mp lo (t-C) (List.mem_range.mpr (by omega))
+    rw [Nat.add_sub_of_le a] at h
+    exact bit_sum nd.1 h
+  intro t a b
+  apply (grow ha dis nd.2.1 rest t a (by omega)).up
+  intro i hi
+  rw [← List.toFinset_append,List.mem_toFinset] at hi
+  have z := List.all_eq_true.mp divs i hi
+  simp only [Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at z
+  exact Nat.mem_properDivisors.mpr ⟨Nat.dvd_of_mod_eq_zero z.2,z.1⟩
+
+def scale (p : ℕ) (F : Finset ℕ) := F.image (fun x => p*x)
+
+lemma Can.sum_mul (h : Can F x) (k : Can G y) (hp : 0 < p)
+    (dis : Disjoint F (scale p G)) : Can (F ∪ scale p G) (x+p*y) := by
+  obtain ⟨A,a,ha⟩ := h
+  obtain ⟨L,b,hb⟩ := k
+  have sub : scale p L ⊆ scale p G := image_mono _ b
+  have sep := Disjoint.mono a sub dis
+  refine ⟨A ∪ scale p L,union_subset_union a sub,?_⟩
+  rw [sum_union sep,ha,← hb,mul_sum]
+  unfold scale
+  rw [sum_image (fun l _ m _ e => Nat.eq_of_mul_eq_mul_left hp e)]
+
+lemma Band.extend (h : Band F C T) (k : Band G C U)
+    (hp : 0 < p) (hc : 0 < C) (hu : C ≤ U) (gap : C+C*p ≤ T+1)
+    (dis : Disjoint F (scale p G)) : Band (F ∪ scale p G) C (T+p*U) := by
+  intro t ht he
+  by_cases e : t ≤ T
+  · exact (h t ht e).up subset_union_left
+  let v := min U ((t-C)/p)
+  have hv : C ≤ v := le_min hu ((Nat.le_div_iff_mul_le hp).mpr (by omega))
+  have hw : v ≤ U := min_le_left _ _
+  have vp : v*p ≤ t-C :=
+    (Nat.le_div_iff_mul_le hp).mp (min_le_right _ _)
+  have vl : C+p*v ≤ t := by rw [mul_comm p];omega
+  have vh : t ≤ T+p*v := by
+    by_cases w : U ≤ (t-C)/p
+    · simpa only [v,min_eq_left w] using he
+    have g : t-C < (((t-C)/p)+1)*p :=
+      (Nat.div_lt_iff_lt_mul hp).mp (Nat.lt_succ_self _)
+    rw [Nat.add_mul,one_mul] at g
+    have a : p ≤ C*p := Nat.le_mul_of_pos_left p hc
+    rw [show v = (t-C)/p from min_eq_right (le_of_not_ge w),Nat.mul_comm p]
+    omega
+  have hf := (h (t-p*v) (by omega) (by omega)).sum_mul (k v hv hw) hp dis
+  rwa [Nat.sub_add_cancel (by omega : p*v ≤ t)] at hf
+
+lemma Band.prime_step {A : ℕ} (h : Band A.properDivisors C T)
+    (k : Band B.properDivisors C U) (hba : B ∣ A) (hp : 0 < p) (hn : ¬p ∣ A)
+    (hc : 0 < C) (hu : C ≤ U) (gap : C+C*p ≤ T+1) :
+    Band (A*p).properDivisors C (T+p*U) := by
+  have sep : Disjoint A.properDivisors (scale p B.properDivisors) := by
+    rw [disjoint_left]
+    intro i hi hj
+    obtain ⟨j,_,rfl⟩ := mem_image.mp hj
+    exact hn (dvd_trans (dvd_mul_right _ _) (Nat.mem_properDivisors.mp hi).1)
+  intro t ht hi
+  apply (h.extend k hp hc hu gap sep t ht hi).up
+  intro i hi
+  apply Nat.mem_properDivisors.mpr
+  rcases mem_union.mp hi with hu'|hu'
+  · obtain ⟨a,b⟩ := Nat.mem_properDivisors.mp hu'
+    exact ⟨dvd_mul_of_dvd_left a _, b.trans_le (Nat.le_mul_of_pos_right _ hp)⟩
+  obtain ⟨j,hj,rfl⟩ := mem_image.mp hu'
+  obtain ⟨a,b⟩ := Nat.mem_properDivisors.mp hj
+  have ha := Nat.le_of_dvd (show 0 < A by
+    by_contra! hz
+    exact hn (by rw [show A = 0 by omega]; exact dvd_zero _)) hba
+  rw [mul_comm p]
+  exact ⟨mul_dvd_mul_right (a.trans hba) p,Nat.mul_lt_mul_of_pos_right (b.trans_le ha) hp⟩
+
+
+variable {A H : ℕ}
+
+def Rep (B p H : ℕ) := ∀ j, j < p → ∃ R : Finset ℕ,
+    (∀ r ∈ R, r ∣ B ∧ ¬p ∣ r) ∧ (∑ r ∈ R, r) ≤ H ∧ (∑ r ∈ R, r) % p = j
+
+lemma rep_checked (B p H : ℕ) (L : List ℕ) (f : ℕ → ℕ)
+    (h : L.Nodup) (e : (L.all fun i => (B%i == 0) && (i%p != 0)) = true)
+    (w : ((List.range p).all fun j =>
+      (bits L).testBit (f j) && Nat.ble (f j) H && (f j%p == j)) = true) :
+    Rep B p H := by
+  intro j hj
+  have a := List.all_eq_true.mp w _ (List.mem_range.mpr hj)
+  simp only [Bool.and_eq_true,Nat.ble_eq,beq_iff_eq] at a
+  obtain ⟨R,u,v⟩ := bit_sum h a.1.1
+  refine ⟨R,?_,by rw [v]; exact a.1.2,?_⟩
+  · intro r hr
+    have t := List.all_eq_true.mp e r (List.mem_toFinset.mp (u hr))
+    simp only [Bool.and_eq_true,bne_iff_ne,beq_iff_eq] at t
+    exact ⟨Nat.dvd_of_mod_eq_zero t.1,fun d => t.2 (Nat.mod_eq_zero_of_dvd d)⟩
+  · rw [v]
+    exact a.2
+
+lemma Band.reps (h : Band B.properDivisors C U) (hp : 0 < p)
+    (hn : ¬p ∣ B) (hu : C+p ≤ U) : Rep B p (C+p) := by
+  intro j hj
+  let t := (j+p-(C%p))%p
+  have hm : (C+t)%p = j := by
+    have ht := Nat.mod_lt C hp
+    rw [show t = (j+p-C%p)%p from rfl,Nat.add_mod_mod,← Nat.mod_add_mod,
+      show C%p+(j+p-C%p) = j+p by omega,Nat.add_mod_right,Nat.mod_eq_of_lt hj]
+  have ht : t < p := Nat.mod_lt _ hp
+  obtain ⟨R,u,e⟩ := h (C+t) (by omega) (by omega)
+  refine ⟨R,?_,by omega,by rwa [e]⟩
+  intro r hr
+  have hd := (Nat.mem_properDivisors.mp (u hr)).1
+  exact ⟨hd, fun g => hn (g.trans hd)⟩
+
+def Dense (C A : ℕ) := Band A.properDivisors C (A/2)
+
+lemma Dense.step (h : Dense C A) (hp : 1 < p) (hb : B ∣ A) (r : Rep B p H)
+    (ha : 0 < A) (gap : 2*(H+C*p) ≤ A) : Dense C (A*p) := by
+  intro t ht he
+  have sub : A.properDivisors ⊆ (A*p).properDivisors := by
+    intro i hi
+    obtain ⟨a,b⟩ := Nat.mem_properDivisors.mp hi
+    exact Nat.mem_properDivisors.mpr ⟨dvd_mul_of_dvd_left a _,
+      b.trans_le (Nat.le_mul_of_pos_right _ (by omega))⟩
+  by_cases small : t ≤ A/2
+  · exact (h t ht small).up sub
+  have pos : 0 < p := by omega
+  obtain ⟨R,hR,hH,hm⟩ := r _ (Nat.mod_lt t pos)
+  let u := ∑ i ∈ R,i
+  have hu : u ≤ H := hH
+  have hd : p ∣ t-u := Nat.dvd_of_mod_eq_zero (by
+    have ht' : u%p = t%p := hm
+    have h1 := Nat.mod_add_div t p
+    have h2 := Nat.mod_add_div u p
+    have le : u/p ≤ t/p := Nat.div_le_div_right (by omega)
+    have hz : t-u = p*(t/p-u/p) := by
+      rw [Nat.mul_sub]
+      omega
+    rw [hz, Nat.mul_mod_right])
+  let v := (t-u)/p
+  have ve : v*p = t-u := Nat.div_mul_cancel hd
+  have vl : C ≤ v := (Nat.le_div_iff_mul_le pos).mpr (by omega)
+  have vh : v ≤ A/2 := by
+    have a : 2*v ≤ A := by
+      by_contra! ha'
+      have := Nat.mul_lt_mul_of_pos_right ha' pos
+      rw [Nat.mul_assoc 2] at this
+      omega
+    omega
+  have sep : Disjoint R (scale p A.properDivisors) := by
+    rw [disjoint_left]
+    rintro x hx hy
+    obtain ⟨a,_,rfl⟩ := mem_image.mp hy
+    exact (hR _ hx).2 (dvd_mul_right _ _)
+  have id : Can R u := ⟨R,Subset.rfl,rfl⟩
+  have e := id.sum_mul (h v vl vh) pos sep
+  rw [Nat.mul_comm p,ve,Nat.add_sub_of_le (by omega : u ≤ t)] at e
+  apply e.up
+  intro i hi
+  apply Nat.mem_properDivisors.mpr
+  rcases mem_union.mp hi with hi|hi
+  · have hi' := (hR i hi).1.trans hb
+    exact ⟨dvd_mul_of_dvd_left hi' _,(Nat.le_of_dvd ha hi').trans_lt
+      (lt_mul_of_one_lt_right ha hp)⟩
+  obtain ⟨a,hf,rfl⟩ := mem_image.mp hi
+  obtain ⟨v,w⟩ := Nat.mem_properDivisors.mp hf
+  rw [mul_comm p]
+  exact ⟨mul_dvd_mul_right v _,Nat.mul_lt_mul_of_pos_right w pos⟩
+
+lemma Dense.raise (h : Dense C A) (hp : 1 < p) (hb : B ∣ A) (r : Rep B p H)
+    (ha : 0 < A) (gap : 2*(H+C*p) ≤ A) (e : ℕ) : Dense C (A*p^e) := by
+  induction e with
+  | zero => simpa
+  | succ e ih =>
+    rw [pow_succ,← mul_assoc]
+    exact ih.step hp (dvd_mul_of_dvd_left hb _) r (Nat.mul_pos ha (by positivity))
+      (gap.trans (Nat.le_mul_of_pos_right _ (by positivity)))
+
+
+-- A kernel-checked search. Each stage carries the number and its divisor sum.
+def geo (p : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | e+1 => geo p e * p + 1
+
+def lim : ℕ := 10^21
+
+def powers (F : ℕ → ℕ → Bool) (only : Bool) (scaleBy p s : ℕ) :
+    ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => false
+  | k+1, u, v =>
+    if lim ≤ u * scaleBy then true
+    else F u v && (only || powers F only scaleBy p s k (u*p) (v*p+s))
+
+def lastPowers (C T q : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | k+1, D =>
+    if D*q < T then Nat.ble (C+D*q) T
+    else if T+D ≤ D*q then true
+    else lastPowers C T q k (D*q-T)
+
+def checkLast (C p A T : ℕ) : Bool :=
+  let D := 2*A-T
+  if D = 0 then true
+  else Nat.ble (8*C) D && Nat.ble (C-1) ((T-1)%D) &&
+    (let q := T/D+1
+     if q ≤ p then true else lastPowers C T q 16 D)
+
+def checkP (C B S p : ℕ) : Bool :=
+  if lim ≤ B*p*p then true
+  else powers (checkLast C p) false p p S 22 (B*p) (S*(p+1))
+
+def table (C B S K n : ℕ) : Bool :=
+  (List.range (n/125+1)).all fun i => (List.range 125).all fun j =>
+    let off := i*125+j
+    if n ≤ off then true else checkP C B S (K+off)
+
+def two (C K B S : ℕ) : Bool :=
+  if 2*B ≤ S then true
+  else
+    let L := min ((2*B+S)/(2*B-S)) (Nat.sqrt ((lim-1)/B))
+    Nat.ble (2*(C+L+C*L)) B && table C B S K (L+1-K)
+
+abbrev Slot := ℕ × ℕ × Bool
+
+def slots (C K : ℕ) : List Slot → ℕ → ℕ → Bool
+  | [], B, S => two C K B S
+  | (p,e,same)::l, B,S =>
+    powers (slots C K l) same (K*K) p S 46 (B*p^e) (S*geo p e)
+
+
+variable {u v r k e a b M L : ℕ}
+
+lemma geo_pos (p : ℕ) (e : ℕ) : 0 < geo p e := by
+  cases e <;> simp [geo]
+
+lemma geo_id (p e : ℕ) : geo p e * p + 1 = geo p e + p^e*p := by
+  induction e with
+  | zero => simp [geo, Nat.add_comm]
+  | succ e ih =>
+    rw [geo,pow_succ]
+    linarith only [congrArg (fun x => x*p) ih]
+
+lemma sigma_pow (hp : Nat.Prime p) (e : ℕ) :
+    ∑ d ∈ (p^e).divisors, d = geo p e := by
+  rw [← ArithmeticFunction.sigma_one_apply,
+    ArithmeticFunction.sigma_one_apply_prime_pow hp]
+  induction e with
+  | zero => simp [geo]
+  | succ j ih => rw [sum_range_succ,ih,geo,geo_id,pow_succ]
+
+lemma sigma_mul (hp : Nat.Prime p) (co : A.Coprime p)
+    (sum : ∑ d ∈ A.divisors, d = T) (e : ℕ) :
+    ∑ d ∈ (A*p^e).divisors, d = T*geo p e := by
+  rw [(co.pow_right e).sum_divisors_mul,sum,sigma_pow hp]
+
+lemma geo_lt (p : ℕ) (e : ℕ) : geo p e * p < geo p e + p^e*p := by
+  have := geo_id p e
+  omega
+
+lemma pick_pow {F : ℕ → ℕ → Bool} {same : Bool} (hp : 0 < p)
+    (h : powers F same M p S k (B*p^r) (S*geo p r) = true)
+    (hle : r ≤ e) (he : same = true → r = e) (hb : B*p^e*M < lim) :
+    F (B*p^e) (S*geo p e) = true := by
+  induction k generalizing r with
+  | zero => simp [powers] at h
+  | succ k ih =>
+    have lo := (Nat.mul_le_mul_right M (Nat.mul_le_mul_left B (Nat.pow_le_pow_right hp hle))).trans_lt hb
+    rw [powers,if_neg (not_le.mpr lo),Bool.and_eq_true] at h
+    rcases eq_or_lt_of_le hle with x|x
+    · exact x ▸ h.1
+    have hs : same = false := Bool.eq_false_iff.mpr (fun hs => x.ne (he hs))
+    have hw := h.2
+    simp only [hs,Bool.false_or] at hw
+    apply ih (r:=r+1) _ x (fun h => by simp_all)
+    rw [pow_succ,geo,Nat.mul_add,Nat.mul_one,← Nat.mul_assoc,← Nat.mul_assoc]
+    rwa [hs]
+
+lemma pick_slot {same : Bool} {l : List Slot} (hp : 0 < p)
+    (h : slots C K ((p,r,same)::l) B S = true)
+    (hle : r ≤ e) (he : same = true → r=e) (hb : B*p^e*(K*K) < lim) :
+    slots C K l (B*p^e) (S*geo p e) = true := by
+  rw [slots] at h
+  exact pick_pow hp h hle he hb
+
+lemma pick_two (h : slots C K [] B S = true) : two C K B S = true := h
+
+lemma lookup (ht : table C B S K L = true) (hk : K ≤ p) (hl : p < K+L) :
+    checkP C B S p = true := by
+  have hh : (p-K)/125 < L/125+1 := by omega
+  have a := List.all_eq_true.mp ht _ (List.mem_range.mpr hh)
+  have b := List.all_eq_true.mp a _ (List.mem_range.mpr (Nat.mod_lt (p-K) (by decide : 0<125)))
+  have x : (p-K)/125*125+(p-K)%125 = p-K := by omega
+  simpa only [x,if_neg (by omega : ¬L ≤ p-K), Nat.add_sub_of_le hk] using b
+
+
+variable {E : ℕ}
+
+-- Deficiencies along the last prime power, ending with a positive excess.
+def Falls (T q E : ℕ) : ℕ → ℕ → Prop
+  | 0,_ => False
+  | k+1,D => D*q+E = T ∨ (T < D*q ∧ Falls T q E k (D*q-T))
+
+lemma falls_of {i : ℕ} (hb : 0 < b)
+    (hv : 2*(A*q^(i+b))+E = T*geo q (i+b))
+    (hd : ∀ j, j < i+b → T*geo q j < 2*(A*q^j)) :
+    Falls T q E b (2*(A*q^i)-T*geo q i) := by
+  induction b generalizing i with
+  | zero =>
+    exact (Nat.not_lt_zero _ hb).elim
+  | succ k ih =>
+    have hj := hd i (by omega)
+    have mul : (2*(A*q^i)-T*geo q i)*q + T*geo q i*q = 2*(A*q^i)*q := by
+      rw [Nat.sub_mul,Nat.sub_add_cancel (Nat.mul_le_mul_right q hj.le)]
+    rw [Falls]
+    by_cases hk : k=0
+    · subst k
+      left
+      simp only [Nat.zero_add] at hv
+      rw [pow_succ,geo] at hv
+      linarith only [hv,mul]
+    right
+    have hp := hd (i+1) (by omega)
+    rw [pow_succ,geo] at hp
+    have fl : T < (2*(A*q^i)-T*geo q i)*q := by linarith only [hp,mul]
+    refine ⟨fl,?_⟩
+    have hh : i+1+k = i+(k+1) := by omega
+    have h := ih (i:=i+1) (by omega) (by rwa [hh]) (by rwa [hh])
+    have hD : 2*(A*q^(i+1))-T*geo q (i+1) = (2*(A*q^i)-T*geo q i)*q-T := by
+      rw [pow_succ,geo,Nat.mul_add,Nat.mul_one,← Nat.mul_assoc T,
+        ← Nat.mul_assoc A,← Nat.mul_assoc 2]
+      omega
+    rwa [hD] at h
+
+lemma shrinks (_hq : 1 < q) (he : 0 < E) (h : Falls T q E b D) :
+    D*q < T+D := by
+  induction b generalizing D with
+  | zero => exact False.elim h
+  | succ k ih =>
+    rw [Falls] at h
+    rcases h with h|⟨ht,f⟩
+    · omega
+    have hl := ih f
+    by_contra! hn
+    have hv : D ≤ D*q-T := by omega
+    have := Nat.mul_le_mul_right q hv
+    omega
+
+lemma read_last (hq : 1 < q) (he : 0 < E) (h : Falls T q E b D)
+    (w : lastPowers C T q k D = true) : C ≤ E := by
+  induction k generalizing D b with
+  | zero => simp [lastPowers] at w
+  | succ k ih =>
+    have lt := shrinks hq he h
+    rw [lastPowers] at w
+    cases b with
+    | zero => exact False.elim h
+    | succ b =>
+      rw [Falls] at h
+      rcases h with h|⟨ht,f⟩
+      · rw [if_pos (by omega : D*q < T),Nat.ble_eq] at w
+        omega
+      rw [if_neg (not_lt.mpr ht.le),if_neg (not_le.mpr lt)] at w
+      exact ih f w
+
+lemma last_bound (hpq : p < q) (hq : 1 < q) (he : 0 < E)
+    (h : Falls T q E b D) (hd : 0 < D)
+    (w : checkLast C p A T = true) (eq : D = 2*A-T) :
+    8*C ≤ D ∧ C ≤ E ∧ E ≤ T := by
+  have lt := shrinks hq he h
+  unfold checkLast at w
+  dsimp only at w
+  rw [← eq,if_neg hd.ne',Bool.and_eq_true,Bool.and_eq_true,Nat.ble_eq,Nat.ble_eq] at w
+  refine ⟨w.1.1,?_,?_⟩
+  · cases b with
+    | zero => exact False.elim h
+    | succ b =>
+      have h' := h
+      rw [Falls] at h'
+      rcases h' with h'|⟨ht,_⟩
+      · have hr := w.1.2
+        have hx : E-1+D*q = T-1 := by omega
+        rw [← hx,Nat.add_mul_mod_self_left] at hr
+        have := Nat.mod_le (E-1) D
+        omega
+      · have sub : (q-1)*D ≤ T := by
+          rw [Nat.sub_mul,one_mul,Nat.mul_comm q]
+          omega
+        have hdq := Nat.div_eq_of_lt_le sub (by rw [Nat.sub_add_cancel (by omega : 1 ≤ q),Nat.mul_comm];exact ht)
+        have hx : T/D+1=q := by omega
+        have cert := w.2
+        rw [hx,if_neg (not_le.mpr hpq)] at cert
+        exact read_last hq he h cert
+  · clear w eq hd lt
+    induction b generalizing D with
+    | zero => exact False.elim h
+    | succ k ih =>
+      rw [Falls] at h
+      rcases h with h|⟨ht,f⟩
+      · omega
+      exact ih f
+
+
+lemma geo_ge (p a : ℕ) : p^a ≤ geo p a := by
+  induction a with
+  | zero => simp [geo]
+  | succ a ih =>
+    rw [geo,pow_succ]
+    exact (Nat.mul_le_mul_right p ih).trans (by omega)
+
+lemma p_range (hp : 1 < p) (ha : 0 < a)
+    (eqa : A = B*p^a) (eqt : T = S*geo p a)
+    (ht : T < 2*A) (hm : A*p < lim) (hs : (2*A-T)*p < T) :
+    S < 2*B ∧ p ≤ min ((2*B+S)/(2*B-S)) (Nat.sqrt ((lim-1)/B)) := by
+  have ds : S < 2*B := by
+    apply Nat.lt_of_mul_lt_mul_right (a:=p^a)
+    have h := Nat.mul_le_mul_left S (geo_ge p a)
+    rw [eqa,eqt,← Nat.mul_assoc] at ht
+    exact h.trans_lt ht
+  have da := Nat.sub_add_cancel (Nat.mul_le_mul_right p ht.le)
+  rw [Nat.sub_mul] at hs
+  have sp : 2*A*p < T*(p+1) := by rw [Nat.mul_add,Nat.mul_one];omega
+  have gt : T*(p-1) ≤ S*p^a*p := by
+    rw [eqt,mul_assoc S,Nat.mul_sub,Nat.mul_one,mul_assoc S]
+    exact Nat.mul_le_mul_left S (by have := geo_id p a; omega)
+  have hu : 2*A*p*(p-1) < S*p^a*p*(p+1) := by
+    apply (Nat.mul_lt_mul_of_pos_right sp (by omega : 0 < p-1)).trans_le
+    rw [Nat.mul_right_comm T]
+    exact Nat.mul_le_mul_right _ gt
+  have hu' : 2*B*(p-1) < S*(p+1) := by
+    apply Nat.lt_of_mul_lt_mul_right (a:=p^a*p)
+    rw [eqa] at hu
+    linarith only [hu]
+  refine ⟨ds,le_min ?_ ?_⟩
+  · apply (Nat.le_div_iff_mul_le (Nat.sub_pos_of_lt ds)).mpr
+    rw [mul_comm p,Nat.sub_mul]
+    rw [Nat.mul_sub,Nat.mul_one,Nat.mul_add,Nat.mul_one] at hu'
+    omega
+  · have bp : 0 < B := by omega
+    rw [Nat.le_sqrt,Nat.le_div_iff_mul_le bp,mul_comm _ B,← Nat.mul_assoc]
+    have le : p ≤ p^a := by simpa using Nat.pow_le_pow_right (by omega : 0 < p) ha
+    rw [eqa] at hm
+    exact Nat.le_sub_one_of_lt ((Nat.mul_le_mul_right p (Nat.mul_le_mul_left B le)).trans_lt hm)
+
+lemma read_two (h : two C K B S = true) (hp : 1 < p) (pq : p < q) (hk : K ≤ p)
+    (ha : 0 < a) (hb : 0 < b) (eqa : A = B*p^a) (eqt : T = S*geo p a)
+    (hm : A*q^b < lim) (ht : T < 2*A) (he : 0 < E) (hf : Falls T q E b (2*A-T)) :
+    2*(C+p+C*p) ≤ B ∧ 8*C ≤ 2*A-T ∧ C ≤ E ∧ E ≤ T := by
+  have hq : 1 < q := by omega
+  have hs := shrinks hq he hf
+  have su := Nat.mul_le_mul_left (2*A-T) pq
+  rw [Nat.succ_eq_add_one,Nat.mul_add,Nat.mul_one] at su
+  have hy : p ≤ q^b := pq.le.trans (by simpa using Nat.pow_le_pow_right (by omega : 0<q) hb)
+  have hl := (Nat.mul_le_mul_left A hy).trans_lt hm
+  obtain ⟨ds,up⟩ := p_range hp ha eqa eqt ht hl (by omega)
+  unfold two at h
+  rw [if_neg (not_le.mpr ds)] at h
+  dsimp only at h
+  rw [Bool.and_eq_true,Nat.ble_eq] at h
+  have ck := lookup h.2 hk (by omega)
+  have le : p ≤ p^a := by simpa using Nat.pow_le_pow_right (by omega : 0<p) ha
+  rw [eqa] at hl
+  have hl' := (Nat.mul_le_mul_right p (Nat.mul_le_mul_left B le)).trans_lt hl
+  rw [checkP,if_neg (not_le.mpr hl')] at ck
+  have chk : powers (checkLast C p) false p p S 22 (B*p^1) (S*geo p 1) = true := by
+    simpa only [pow_one, geo, one_mul] using ck
+  have m := pick_pow (by omega : 0 < p) chk ha (by simp) hl
+  rw [← eqa,← eqt] at m
+  exact ⟨le_trans (Nat.mul_le_mul_left 2 (Nat.add_le_add (Nat.add_le_add_left up C)
+    (Nat.mul_le_mul_left C up))) h.1,last_bound pq hq he hf (by omega) m rfl⟩
+
+
+lemma deficient {n : ℕ} (h : n.Deficient) :
+    ∑ i ∈ n.divisors, i < 2*n := by
+  unfold Nat.Deficient at h
+  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self]
+  omega
+
+lemma finish {n : ℕ} (h : n.Weird) (hn : 0 < n)
+    (e : 2*n+E = ∑ i ∈ n.divisors, i)
+    (s : Can n.properDivisors E) : False := by
+  obtain ⟨F,hf,eq⟩ := s
+  apply h.2
+  refine ⟨hn,n.properDivisors \ F,sdiff_subset,?_⟩
+  rw [Nat.sum_divisors_eq_sum_properDivisors_add_self] at e
+  have := sum_sdiff (f:=fun i => i) hf
+  omega
+
+lemma cover (ha : 2 ≤ A) (h : Dense C A) (hc : 0 < C)
+    (hq : q.Prime) (k : 5 ≤ q) (hb : 0 < b) (co : A.Coprime q)
+    (ht : T < 2*A) (he : 0 < E) (hf : Falls T q E b (2*A-T))
+    (bd : 8*C ≤ 2*A-T) (le : C ≤ E) (ue : E ≤ T) :
+    Can (A*q^b).properDivisors E := by
+  have hs := shrinks hq.one_lt he hf
+  have ds := Nat.sub_add_cancel ht.le
+  have v := Nat.mul_le_mul_right q bd
+  rw [Nat.mul_assoc 8] at v
+  have w : C ≤ C*q := Nat.le_mul_of_pos_right C hq.pos
+  have g := Band.prime_step h h (dvd_refl _) hq.pos
+    (hq.coprime_iff_not_dvd.mp co.symm) hc (by omega) (by omega)
+  have h₁ : 2 ≤ A/2+1 := by omega
+  have h₂ := Nat.mul_le_mul_right (A/2) k
+  have hv : E ≤ A/2 + q*(A/2) := by omega
+  apply (g _ le hv).up
+  have d : A*q ∣ A*q^b := mul_dvd_mul_left A (dvd_pow_self q hb.ne')
+  intro i hi
+  obtain ⟨u,j⟩ := Nat.mem_properDivisors.mp hi
+  exact Nat.mem_properDivisors.mpr
+    ⟨u.trans d,j.trans_le (Nat.le_of_dvd (by positivity) d)⟩
+
+lemma solve (hp : Nat.Prime p) (hq : Nat.Prime q) (k : 5 ≤ p)
+    (hk : K ≤ p) (pq : p < q) (ha : 0 < a) (hb : 0 < b)
+    (hc : 0 < C) (b0 : 0 < B)
+    (co : B.Coprime p) (co' : B.Coprime q)
+    (sum : ∑ d ∈ B.divisors,d = S) (dense : Dense C B)
+    (calcOK : two C K B S = true)
+    (hm : B*p^a*q^b < lim)
+    (w : (B*p^a*q^b).Weird)
+    (md : ∀ d ∈ (B*p^a*q^b).properDivisors, d.Deficient) : False := by
+  let A := B*p^a
+  let T := S*geo p a
+  have sa : ∑ d ∈ A.divisors, d = T := sigma_mul hp co sum a
+  have cop : A.Coprime q :=
+    co'.mul_left (((Nat.coprime_primes hp hq).mpr pq.ne).pow_left _)
+  have sq := sigma_mul hq cop sa b
+  have ad : 0 < A := Nat.mul_pos b0 (Nat.pow_pos hp.pos)
+  have hd : ∀ j, j < b → T*geo q j < 2*(A*q^j) := by
+    intro j hj
+    have m : A*q^j ∈ (A*q^b).properDivisors :=
+      Nat.mem_properDivisors.mpr ⟨mul_dvd_mul_left _ (Nat.pow_dvd_pow q hj.le),
+        Nat.mul_lt_mul_of_pos_left (pow_lt_pow_right₀ hq.one_lt hj) ad⟩
+    rw [← sigma_mul hq cop sa j]
+    exact deficient (md _ m)
+  have ht : T < 2*A := by simpa [geo] using hd 0 hb
+  have hw : 2*(A*q^b) < T*geo q b := (Nat.abundant_iff_sum_divisors.mp w.1).trans_eq sq
+  let E := T*geo q b - 2*(A*q^b)
+  have ep : 0 < E := Nat.sub_pos_of_lt hw
+  have ee : 2*(A*q^b)+E = T*geo q b := Nat.add_sub_of_le hw.le
+  have hf : Falls T q E b (2*A-T) := by
+    have u := falls_of (i:=0) (A:=A) (q:=q) (T:=T) (E:=E) hb
+      (by simpa only [zero_add] using ee) (by simpa only [zero_add] using hd)
+    simpa only [pow_zero,geo,mul_one] using u
+  obtain ⟨gap,bd,lo,hi⟩ := read_two calcOK hp.one_lt pq hk ha hb
+    (show A = B*p^a from rfl) (show T = S*geo p a from rfl) hm ht ep hf
+  have r := Band.reps dense hp.pos (hp.coprime_iff_not_dvd.mp co.symm) (by omega)
+  have hA : Dense C A := dense.raise hp.one_lt (dvd_refl B) r b0 gap a
+  have h₂ : 2 ≤ A := by
+    have v : B ≤ A := Nat.le_mul_of_pos_right _ (Nat.pow_pos hp.pos)
+    omega
+  exact finish w (Nat.mul_pos ad (Nat.pow_pos hq.pos)) (ee.trans sq.symm)
+    (cover h₂ hA hc hq (by omega) hb cop ht ep hf bd lo hi)
+
+
+def small : List ℕ := [1, 3, 7, 9, 19, 21]
+def middle : List ℕ := [23, 29, 31, 57, 63, 69, 87, 93, 133, 161, 171, 203, 207, 217, 261, 279, 399, 437, 483, 551, 589, 609, 651, 667, 713, 899, 1197, 1311, 1449, 1653, 1767, 1827, 1953, 2001, 2139, 2697, 3059, 3857, 3933, 4123, 4669, 4959, 4991, 5301, 6003, 6293, 6417, 8091, 9177, 11571, 12369, 12673, 13547, 14007, 14973, 17081, 18879, 20677, 27531, 34713, 37107, 38019, 40641, 42021, 44919, 51243, 56637, 62031, 88711, 94829, 114057, 119567, 121923, 144739, 153729, 186093, 266133, 284487, 358701, 392863, 434217, 798399, 853461, 1076103, 1178589, 1302651, 2750041, 3535767, 8250123]
+
+set_option maxHeartbeats 1600000 in
+lemma start : Dense 19 24750369 :=
+  checked small middle 19 (24750369/2) 23 24750369 (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (by decide) (by decide +kernel)
+
+lemma factor (p e t : ℕ) (hle : e ≤ t) : p^t = p^e * p^(t-e) := by
+  rw [← pow_add,Nat.add_sub_of_le hle]
+
+lemma cp {p q : ℕ} (e : ℕ) (hq : Nat.Prime q) (hp : 0 < p)
+    (lt : p < q) : Nat.Coprime (p^e) q :=
+  (hq.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hp lt)).symm.pow_left e
+
+lemma lift_dense {p h B A C : ℕ} (s : Dense C A) (hp : 1 < p)
+    (b : B ∣ A) (r : Rep B p h) (a : 0 < A) (gap : 2*(h+C*p) ≤ B) (e : ℕ) :
+    Dense C (A*p^e) ∧ B ∣ A*p^e ∧ 0 < A*p^e :=
+  ⟨s.raise hp b r a (gap.trans (Nat.le_of_dvd a b)) e,dvd_mul_of_dvd_left b _,
+   Nat.mul_pos a (Nat.pow_pos (by omega))⟩
+
+
+lemma res7 : Rep 24750369 7 13 :=
+  rep_checked 24750369 7 13 [1, 3, 9] (fun i => ([0, 1, 9, 3, 4, 12, 13] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res19 : Rep 24750369 19 37 :=
+  rep_checked 24750369 19 37 [1, 3, 7, 9, 21] (fun i => ([0, 1, 21, 3, 4, 24, 25, 7, 8, 9, 10, 11, 12, 13, 33, 34, 16, 17, 37] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res23 : Rep 24750369 23 41 :=
+  rep_checked 24750369 23 41 [1, 3, 7, 9, 19, 21] (fun i => ([0, 1, 25, 3, 4, 28, 29, 7, 8, 9, 10, 11, 12, 13, 37, 38, 16, 17, 41, 19, 20, 21, 22] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res29 : Rep 24750369 29 47 :=
+  rep_checked 24750369 29 47 [1, 3, 7, 9, 19, 21] (fun i => ([0, 1, 31, 3, 4, 34, 35, 7, 8, 9, 10, 11, 12, 13, 43, 44, 16, 17, 47, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+
+lemma res31 : Rep 24750369 31 49 :=
+  rep_checked 24750369 31 49 [1, 3, 7, 9, 19, 21, 23] (fun i => ([0, 1, 33, 3, 4, 36, 37, 7, 8, 9, 10, 11, 12, 13, 45, 46, 16, 17, 49, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30] : List ℕ).getD i 0)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+-- Divide the finite check at exponent boundaries to limit kernel memory.
+lemma unchanged {F : ℕ → ℕ → Bool} (h : F u v = true) :
+    powers F true M p S (k+1) u v = true := by
+  rw [powers]
+  split <;> simp [h]
+
+lemma next_exp {F : ℕ → ℕ → Bool} (h : F u v = true)
+    (r : powers F false M p S k (u*p) (v*p+S) = true) :
+    powers F false M p S (k+1) u v = true := by
+  rw [powers]
+  split <;> simp [h,r]
+
+lemma max_exp {F : ℕ → ℕ → Bool} (r : lim ≤ u*M) :
+    powers F false M p S (k+1) u v = true := by
+  rw [powers,if_pos r]
+
+
+set_option maxHeartbeats 6400000 in
+lemma block3 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 1197 2080 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block4 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 22743 39624 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block5 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 432117 752960 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block6 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 8210223 14306344 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block7 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 155994237 271820640 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block8 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 2963890503 5164592264 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block9 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 56313919557 98127253120 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block10 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 1069964471583 1864417809384 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block11 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 20329324960077 35423938378400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block12 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 386257174241463 673054829189704 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block13 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 7338886310587797 12788041754604480 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block14 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 139438839901168143 242972793337485224 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block2 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 63 104 = true := by
+  rw [slots]
+  refine next_exp block3 ?_
+  refine next_exp block4 ?_
+  refine next_exp block5 ?_
+  refine next_exp block6 ?_
+  refine next_exp block7 ?_
+  refine next_exp block8 ?_
+  refine next_exp block9 ?_
+  refine next_exp block10 ?_
+  refine next_exp block11 ?_
+  refine next_exp block12 ?_
+  refine next_exp block13 ?_
+  refine next_exp block14 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block17 : slots 19 33 [(29,1,false),(31,1,false)] 192717 355680 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block18 : slots 19 33 [(29,1,false),(31,1,false)] 4432491 8195460 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block19 : slots 19 33 [(29,1,false),(31,1,false)] 101947293 188510400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block20 : slots 19 33 [(29,1,false),(31,1,false)] 2344787739 4335754020 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block21 : slots 19 33 [(29,1,false),(31,1,false)] 53930117997 99722357280 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block22 : slots 19 33 [(29,1,false),(31,1,false)] 1240392713931 2293614232260 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block23 : slots 19 33 [(29,1,false),(31,1,false)] 28529032420413 52753127356800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block24 : slots 19 33 [(29,1,false),(31,1,false)] 656167745669499 1213321929221220 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block25 : slots 19 33 [(29,1,false),(31,1,false)] 15091858150398477 27906404372102880 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block26 : slots 19 33 [(29,1,false),(31,1,false)] 347112737459164971 641847300558381060 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block16 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 8379 14820 = true := by
+  rw [slots]
+  refine next_exp block17 ?_
+  refine next_exp block18 ?_
+  refine next_exp block19 ?_
+  refine next_exp block20 ?_
+  refine next_exp block21 ?_
+  refine next_exp block22 ?_
+  refine next_exp block23 ?_
+  refine next_exp block24 ?_
+  refine next_exp block25 ?_
+  refine next_exp block26 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block28 : slots 19 33 [(29,1,false),(31,1,false)] 3661623 6775704 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block29 : slots 19 33 [(29,1,false),(31,1,false)] 84217329 156123513 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block30 : slots 19 33 [(29,1,false),(31,1,false)] 1936998567 3591123120 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block31 : slots 19 33 [(29,1,false),(31,1,false)] 44550967041 82596114081 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block32 : slots 19 33 [(29,1,false),(31,1,false)] 1024672241943 1899710906184 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block33 : slots 19 33 [(29,1,false),(31,1,false)] 23567461564689 43693351124553 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block34 : slots 19 33 [(29,1,false),(31,1,false)] 542051615987847 1004947076147040 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block35 : slots 19 33 [(29,1,false),(31,1,false)] 12467187167720481 23113782751664241 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block36 : slots 19 33 [(29,1,false),(31,1,false)] 286745304857571063 531617003288559864 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block27 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 159201 282321 = true := by
+  rw [slots]
+  refine next_exp block28 ?_
+  refine next_exp block29 ?_
+  refine next_exp block30 ?_
+  refine next_exp block31 ?_
+  refine next_exp block32 ?_
+  refine next_exp block33 ?_
+  refine next_exp block34 ?_
+  refine next_exp block35 ?_
+  refine next_exp block36 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block37 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 3024819 5364840 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block38 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 57471561 101932701 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block39 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 1091959659 1936722060 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block40 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 20747233521 36797719881 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block41 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 394197436899 699156678480 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block42 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 7489751301081 13283976891861 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block43 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 142305274720539 252395560946100 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block44 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 2703800219690241 4795515657976641 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block45 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 51372204174114579 91114797501556920 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block15 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 441 741 = true := by
+  rw [slots]
+  refine next_exp block16 ?_
+  refine next_exp block27 ?_
+  refine next_exp block37 ?_
+  refine next_exp block38 ?_
+  refine next_exp block39 ?_
+  refine next_exp block40 ?_
+  refine next_exp block41 ?_
+  refine next_exp block42 ?_
+  refine next_exp block43 ?_
+  refine next_exp block44 ?_
+  refine next_exp block45 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block48 : slots 19 33 [(29,1,false),(31,1,false)] 1349019 2496000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block49 : slots 19 33 [(29,1,false),(31,1,false)] 31027437 57512000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block50 : slots 19 33 [(29,1,false),(31,1,false)] 713631051 1322880000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block51 : slots 19 33 [(29,1,false),(31,1,false)] 16413514173 30426344000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block52 : slots 19 33 [(29,1,false),(31,1,false)] 377510825979 699806016000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block53 : slots 19 33 [(29,1,false),(31,1,false)] 8682748997517 16095538472000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block54 : slots 19 33 [(29,1,false),(31,1,false)] 199703226942891 370197384960000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block55 : slots 19 33 [(29,1,false),(31,1,false)] 4593174219686493 8514539854184000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block56 : slots 19 33 [(29,1,false),(31,1,false)] 105643007052789339 195834416646336000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block47 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 58653 104000 = true := by
+  rw [slots]
+  refine next_exp block48 ?_
+  refine next_exp block49 ?_
+  refine next_exp block50 ?_
+  refine next_exp block51 ?_
+  refine next_exp block52 ?_
+  refine next_exp block53 ?_
+  refine next_exp block54 ?_
+  refine next_exp block55 ?_
+  refine next_exp block56 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block57 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 1114407 1981200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block58 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 21173733 37648000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block59 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 402300927 715317200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block60 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 7643717613 13591032000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block61 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 145230634647 258229613200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block62 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 2759382058293 4906362656000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block63 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 52428259107567 93220890469200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block64 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 996136923043773 1771196918920000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block65 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 18926601537831687 33652741459485200 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block66 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 359605429218802053 639402087730224000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block46 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 3087 5200 = true := by
+  rw [slots]
+  refine next_exp block47 ?_
+  refine next_exp block57 ?_
+  refine next_exp block58 ?_
+  refine next_exp block59 ?_
+  refine next_exp block60 ?_
+  refine next_exp block61 ?_
+  refine next_exp block62 ?_
+  refine next_exp block63 ?_
+  refine next_exp block64 ?_
+  refine next_exp block65 ?_
+  refine next_exp block66 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block68 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 410571 728260 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block69 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 7800849 13873353 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block70 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 148216131 263630120 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block71 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 2816106489 5009008693 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block72 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 53506023291 95171201580 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block73 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 1016614442529 1808252866433 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block74 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 19315674408051 34356804498640 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block75 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 366997813752969 652779285510573 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block76 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 6972958461306411 12402806424737300 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block77 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 132486210764821809 235653322070045113 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block67 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 21609 36413 = true := by
+  rw [slots]
+  refine next_exp block68 ?_
+  refine next_exp block69 ?_
+  refine next_exp block70 ?_
+  refine next_exp block71 ?_
+  refine next_exp block72 ?_
+  refine next_exp block73 ?_
+  refine next_exp block74 ?_
+  refine next_exp block75 ?_
+  refine next_exp block76 ?_
+  refine next_exp block77 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block79 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 2873997 5098080 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block80 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 54605943 97118424 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block81 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 1037512917 1845504960 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block82 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 19712745423 35064849144 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block83 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 374542163037 666232388640 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block84 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 7116301097703 12658415639064 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block85 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 135209720856357 240509897397120 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block86 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 2568984696270783 4569688050800184 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block87 : slots 19 33 [(23,1,false),(29,1,false),(31,1,false)] 48810709229144877 86824072965458400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block78 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 151263 254904 = true := by
+  rw [slots]
+  refine next_exp block79 ?_
+  refine next_exp block80 ?_
+  refine next_exp block81 ?_
+  refine next_exp block82 ?_
+  refine next_exp block83 ?_
+  refine next_exp block84 ?_
+  refine next_exp block85 ?_
+  refine next_exp block86 ?_
+  refine next_exp block87 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma block88 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 1058841 1784341 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block89 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 7411887 12490400 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block90 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 51883209 87432813 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block91 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 363182463 612029704 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block92 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 2542277241 4284207941 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block93 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 17795940687 29989455600 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block94 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 124571584809 209926189213 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block95 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 872001093663 1469483324504 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block96 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 6104007655641 10286383271541 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block97 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 42728053589487 72004682900800 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block98 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 299096375126409 504032780305613 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block99 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 2093674625884863 3528229462139304 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block100 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 14655722381194041 24697606234975141 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block101 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 102590056668358287 172883243644826000 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block102 : slots 19 33 [(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 718130396678508009 1210182705513782013 = true := by
+  decide +kernel
+
+set_option maxHeartbeats 6400000 in
+lemma block1 : slots 19 33 [(7,1,false),(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 9 13 = true := by
+  rw [slots]
+  refine next_exp block2 ?_
+  refine next_exp block15 ?_
+  refine next_exp block46 ?_
+  refine next_exp block67 ?_
+  refine next_exp block78 ?_
+  refine next_exp block88 ?_
+  refine next_exp block89 ?_
+  refine next_exp block90 ?_
+  refine next_exp block91 ?_
+  refine next_exp block92 ?_
+  refine next_exp block93 ?_
+  refine next_exp block94 ?_
+  refine next_exp block95 ?_
+  refine next_exp block96 ?_
+  refine next_exp block97 ?_
+  refine next_exp block98 ?_
+  refine next_exp block99 ?_
+  refine next_exp block100 ?_
+  refine next_exp block101 ?_
+  refine next_exp block102 ?_
+  exact max_exp (by decide +kernel)
+
+set_option maxHeartbeats 6400000 in
+lemma all323 : slots 19 33 [(3,2,true),(7,1,false),(19,1,false),(23,1,false),(29,1,false),(31,1,false)] 1 1 = true := by
+  rw [slots]
+  exact unchanged block1
+
+end FillExcess
+
+open FillExcess
+
+set_option maxHeartbeats 2400000 in
+theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1_H2_R1_H3_R1_H2_R1_H1_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1.H2 := by
+  intro xs ys hx _ n hn hw hd
+  obtain ⟨hxs,hy,hl⟩ := hx
+  simp only [List.forall₂_cons_left_iff,List.forall₂_nil_left_iff,Prod.exists,true_implies] at hxs
+  obtain ⟨_, _, _, ⟨_, rfl, _, rfl⟩, ⟨_, t1, _, ⟨_, rfl, le1, _⟩, ⟨_, t2, _, ⟨_, rfl, le2, _⟩, ⟨_, t3, _, ⟨_, rfl, le3, _⟩, ⟨_, t4, _, ⟨_, rfl, le4, _⟩, ⟨_, t5, _, ⟨_, rfl, le5, _⟩, rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩ := hxs
+  obtain ⟨⟨p,a⟩,⟨q,b⟩,rfl⟩ := List.length_eq_two.mp hl
+  change 33 ≤ p ∧ 2 < p ∧ p.Prime ∧ Odd p ∧ 0 < a ∧
+    p+2 ≤ q ∧ 2 < q ∧ q.Prime ∧ Odd q ∧ 0 < b ∧ True at hy
+  obtain ⟨kp,_,hp,_,ha,pq,_,hq,_,hb,_⟩ := hy
+  let X := 1 * (3:ℕ)^2 * (7:ℕ)^t1 * (19:ℕ)^t2 * (23:ℕ)^t3 * (29:ℕ)^t4 * (31:ℕ)^t5
+  have eq : n = X * p^a * q^b := by
+    change (3:ℕ)^2 * ((7:ℕ)^t1 * ((19:ℕ)^t2 * ((23:ℕ)^t3 * ((29:ℕ)^t4 * ((31:ℕ)^t5 * (p^a * (q^b * 1))))))) = _
+    simp only [X,← Nat.mul_assoc,Nat.mul_one,Nat.one_mul]
+  rw [eq] at hn hw hd
+  have hp' : 33 ≤ p^a := kp.trans (by simpa using Nat.pow_le_pow_right hp.pos ha)
+  have hq' : 33 ≤ q^b := (show 33 ≤ q by omega).trans
+    (by simpa using Nat.pow_le_pow_right hq.pos hb)
+  have b6 : X*(33*33) < lim := by
+    rw [Nat.mul_assoc] at hn
+    exact (Nat.mul_le_mul_left X (Nat.mul_le_mul hp' hq')).trans_lt hn
+  unfold X at b6
+  have b5 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (31:ℕ)^t5 by positivity))).trans_lt b6
+  have b4 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (29:ℕ)^t4 by positivity))).trans_lt b5
+  have b3 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (23:ℕ)^t3 by positivity))).trans_lt b4
+  have b2 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (19:ℕ)^t2 by positivity))).trans_lt b3
+  have b1 := (Nat.mul_le_mul_right _ (Nat.le_mul_of_pos_right _ (show 0 < (7:ℕ)^t1 by positivity))).trans_lt b2
+  have tab1 := pick_slot (p:=3) (r:=2) (e:=2) (by decide) all323 (by decide) (fun _ => rfl) b1
+  have tab2 := pick_slot (p:=7) (r:=1) (by decide) tab1 le1 (by simp) b2
+  have tab3 := pick_slot (p:=19) (r:=1) (by decide) tab2 le2 (by simp) b3
+  have tab4 := pick_slot (p:=23) (r:=1) (by decide) tab3 le3 (by simp) b4
+  have tab5 := pick_slot (p:=29) (r:=1) (by decide) tab4 le4 (by simp) b5
+  have tab6 := pick_slot (p:=31) (r:=1) (by decide) tab5 le5 (by simp) b6
+  have su0 : ∑ d ∈ Nat.divisors 1, d = 1 := by simp
+  have hp0 : Nat.Prime 3 := by norm_num
+  have su1 := sigma_mul hp0 (Nat.coprime_one_left _) su0 2
+  have hp1 : Nat.Prime 7 := by norm_num
+  have su2 := sigma_mul hp1 ((Nat.coprime_one_left _).mul_left (cp (p:=3) 2 hp1 (by decide) (by decide))) su1 t1
+  have hp2 : Nat.Prime 19 := by norm_num
+  have su3 := sigma_mul hp2 (((Nat.coprime_one_left _).mul_left (cp (p:=3) 2 hp2 (by decide) (by decide))).mul_left (cp (p:=7) t1 hp2 (by decide) (by decide))) su2 t2
+  have hp3 : Nat.Prime 23 := by norm_num
+  have su4 := sigma_mul hp3 ((((Nat.coprime_one_left _).mul_left (cp (p:=3) 2 hp3 (by decide) (by decide))).mul_left (cp (p:=7) t1 hp3 (by decide) (by decide))).mul_left (cp (p:=19) t2 hp3 (by decide) (by decide))) su3 t3
+  have hp4 : Nat.Prime 29 := by norm_num
+  have su5 := sigma_mul hp4 (((((Nat.coprime_one_left _).mul_left (cp (p:=3) 2 hp4 (by decide) (by decide))).mul_left (cp (p:=7) t1 hp4 (by decide) (by decide))).mul_left (cp (p:=19) t2 hp4 (by decide) (by decide))).mul_left (cp (p:=23) t3 hp4 (by decide) (by decide))) su4 t4
+  have hp5 : Nat.Prime 31 := by norm_num
+  have su6 := sigma_mul hp5 ((((((Nat.coprime_one_left _).mul_left (cp (p:=3) 2 hp5 (by decide) (by decide))).mul_left (cp (p:=7) t1 hp5 (by decide) (by decide))).mul_left (cp (p:=19) t2 hp5 (by decide) (by decide))).mul_left (cp (p:=23) t3 hp5 (by decide) (by decide))).mul_left (cp (p:=29) t4 hp5 (by decide) (by decide))) su5 t5
+  have cop (x : ℕ) (hx : x.Prime) (kx : 33 ≤ x) : Nat.Coprime X x := by
+    exact (((((((Nat.coprime_one_left _).mul_left (cp (p:=3) 2 hx (by decide) (by omega))).mul_left (cp (p:=7) t1 hx (by decide) (by omega))).mul_left (cp (p:=19) t2 hx (by decide) (by omega))).mul_left (cp (p:=23) t3 hx (by decide) (by omega))).mul_left (cp (p:=29) t4 hx (by decide) (by omega))).mul_left (cp (p:=31) t5 hx (by decide) (by omega)))
+  obtain ⟨den1,dm1,po1⟩ := lift_dense start (by decide : 1 < 7) (dvd_refl 24750369) res7 (by decide : 0 < (24750369:ℕ)) (by decide +kernel) (t1-1)
+  obtain ⟨den2,dm2,po2⟩ := lift_dense den1 (by decide : 1 < 19) dm1 res19 po1 (by decide +kernel) (t2-1)
+  obtain ⟨den3,dm3,po3⟩ := lift_dense den2 (by decide : 1 < 23) dm2 res23 po2 (by decide +kernel) (t3-1)
+  obtain ⟨den4,dm4,po4⟩ := lift_dense den3 (by decide : 1 < 29) dm3 res29 po3 (by decide +kernel) (t4-1)
+  obtain ⟨den5,dm5,po5⟩ := lift_dense den4 (by decide : 1 < 31) dm4 res31 po4 (by decide +kernel) (t5-1)
+  have full : Dense 19 X := by
+    unfold X
+    rw [factor 7 1 t1 le1,factor 19 1 t2 le2,factor 23 1 t3 le3,factor 29 1 t4 le4,factor 31 1 t5 le5]
+    convert den5 using 1
+    ring
+  exact solve hp hq (by omega) kp (by omega) ha hb (by decide) (by unfold X; positivity)
+    (cop p hp kp) (cop q hq (by omega)) su6 full (pick_two tab6) hn hw hd

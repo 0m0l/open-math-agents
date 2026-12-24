@@ -57,9 +57,9 @@ theorem agree (K i : ℕ) (h1 : 1 ≤ i) (h2 : i ≤ (iter K).length) :
   rcases le_total i K with h | h
   · obtain ⟨t, ht⟩ := iter_mono h
     have := len_iter i
-    rw [ht, List.getD_append _ _ _ _ (by omega)]
+    grind
   · obtain ⟨t, ht⟩ := iter_mono h
-    rw [ht, List.getD_append _ _ _ _ (by omega)]
+    grind
 
 theorem count_eq (K m : ℕ) (hm : m ≤ (iter K).length) :
     Nat.count (fun i => 1 ≤ i ∧ A285341 i = 1) (m + 1) = ((iter K).take m).count 1 := by
@@ -96,8 +96,7 @@ theorem infinite_pos : (Set.ofPred (fun i => 1 ≤ i ∧ A285341 i = 1)).Infinit
         Set.ofPred (fun i => 1 ≤ i ∧ A285341 i = 1) := by
       show 1 ≤ _ ∧ A285341 _ = 1
       refine ⟨by omega, ?_⟩
-      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 2 := by
-        rw [hsucc, List.length_append, hT]; rfl
+      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 2 := by grind
       rw [agree (N + 1) _ (by omega) (by omega), hsucc,
         show (t.flatMap sigma).length + 0 + 1 - 1 = (t.flatMap sigma).length + 0 by omega,
         List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left, hT]
@@ -109,8 +108,7 @@ theorem infinite_pos : (Set.ofPred (fun i => 1 ≤ i ∧ A285341 i = 1)).Infinit
         Set.ofPred (fun i => 1 ≤ i ∧ A285341 i = 1) := by
       show 1 ≤ _ ∧ A285341 _ = 1
       refine ⟨by omega, ?_⟩
-      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 4 := by
-        rw [hsucc, List.length_append, hT]; rfl
+      have hl : (iter (N + 1)).length = (t.flatMap sigma).length + 4 := by grind
       rw [agree (N + 1) _ (by omega) (by omega), hsucc,
         show (t.flatMap sigma).length + 0 + 1 - 1 = (t.flatMap sigma).length + 0 by omega,
         List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left, hT]
@@ -126,8 +124,6 @@ theorem E_append (u v : List ℕ) : E (u ++ v) = E u + E v := by
   rw [List.count_append, List.length_append]
   push_cast
   ring
-
-theorem hs_sq : Real.sqrt 2 * Real.sqrt 2 = (2 : ℝ) := Real.mul_self_sqrt (by norm_num)
 
 theorem s_lo : (14142135623 / 10000000000 : ℝ) < Real.sqrt 2 := by
   rw [Real.lt_sqrt (by norm_num)]
@@ -160,12 +156,7 @@ theorem E_1_2 : E [1, 0] = Real.sqrt 2 * (1 : ℝ) - (2 : ℝ) := by
   push_cast
   ring
 
-theorem E_1_3 : E [1, 0, 1] = Real.sqrt 2 * (2 : ℝ) - (3 : ℝ) := by
-  unfold E
-  rw [show ([1, 0, 1] : List ℕ).count 1 = 2 by decide,
-    show ([1, 0, 1] : List ℕ).length = 3 by rfl]
-  push_cast
-  ring
+theorem E_1_3 : E [1, 0, 1] = Real.sqrt 2 * (2 : ℝ) - (3 : ℝ) := by rfl
 
 theorem E_l0 : E [0] = Real.sqrt 2 * (0 : ℝ) - (1 : ℝ) := by
   unfold E
@@ -187,7 +178,7 @@ theorem Etau0 : E (sigma 0) = ((2 : ℝ) + (-1 : ℝ) * Real.sqrt 2) * E [0] := 
   rw [show ([1, 0] : List ℕ).count 1 = 1 by decide,
     show ([1, 0] : List ℕ).length = 2 by rfl]
   push_cast
-  linear_combination (0 : ℝ) * hs_sq
+  grind
 
 theorem Etau1 : E (sigma 1) = ((2 : ℝ) + (-1 : ℝ) * Real.sqrt 2) * E [1] := by
   rw [show sigma 1 = [1, 0, 1, 1] from rfl, E_l1]
@@ -195,7 +186,7 @@ theorem Etau1 : E (sigma 1) = ((2 : ℝ) + (-1 : ℝ) * Real.sqrt 2) * E [1] := 
   rw [show ([1, 0, 1, 1] : List ℕ).count 1 = 3 by decide,
     show ([1, 0, 1, 1] : List ℕ).length = 4 by rfl]
   push_cast
-  linear_combination (1 : ℝ) * hs_sq
+  grind
 
 /-- The substitution multiplies E by its second eigenvalue. -/
 theorem E_flatMap (u : List ℕ) (hu : ∀ y ∈ u, y ≤ 1) :
@@ -263,21 +254,16 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
         List.nil_append] at hL ⊢
       rcases L with _ | _ | L
       · rw [List.take_zero, List.getD_cons_zero, hE, E_nil, Bd_one]
-        constructor <;> nlinarith [hs_sq]
+        grind
       · rw [List.take_succ_cons, List.take_zero, List.getD_cons_succ, List.getD_cons_zero, hE, E_0_1, Bd_zero]
-        constructor <;> nlinarith [hs_sq]
+        grind
       · have hb' : ∀ j, j < u.length → Bd (E ((pre ++ [0]) ++ u.take j)) (u.getD j 0) := by
           intro j hj
           have := hb (j + 1) (by simp; omega)
           rw [List.take_succ_cons, List.getD_cons_succ] at this
           rw [List.append_assoc, List.singleton_append]
           exact this
-        have hpre' : ∀ y ∈ pre ++ [0], y ≤ 1 := by
-          intro y hy
-          rw [List.mem_append, List.mem_singleton] at hy
-          rcases hy with hy | hy
-          · exact hpre y hy
-          · omega
+        have hpre' : ∀ y ∈ pre ++ [0], y ≤ 1 := by grind
         have := ih (pre ++ [0]) hpre' hu' hb' L (by simp at hL ⊢; omega)
         rw [List.flatMap_append, show [0].flatMap sigma = [1, 0] from rfl, List.append_assoc]
           at this
@@ -291,25 +277,20 @@ theorem step (u : List ℕ) : ∀ pre : List ℕ, (∀ y ∈ pre, y ≤ 1) → (
         List.nil_append] at hL ⊢
       rcases L with _ | _ | _ | _ | L
       · rw [List.take_zero, List.getD_cons_zero, hE, E_nil, Bd_one]
-        constructor <;> nlinarith [hs_sq]
+        grind
       · rw [List.take_succ_cons, List.take_zero, List.getD_cons_succ, List.getD_cons_zero, hE, E_1_1, Bd_zero]
-        constructor <;> nlinarith [hs_sq]
+        grind
       · rw [List.take_succ_cons, List.take_succ_cons, List.take_zero, List.getD_cons_succ, List.getD_cons_succ, List.getD_cons_zero, hE, E_1_2, Bd_one]
-        constructor <;> nlinarith [hs_sq]
+        grind
       · rw [List.take_succ_cons, List.take_succ_cons, List.take_succ_cons, List.take_zero, List.getD_cons_succ, List.getD_cons_succ, List.getD_cons_succ, List.getD_cons_zero, hE, E_1_3, Bd_one]
-        constructor <;> nlinarith [hs_sq]
+        grind
       · have hb' : ∀ j, j < u.length → Bd (E ((pre ++ [1]) ++ u.take j)) (u.getD j 0) := by
           intro j hj
           have := hb (j + 1) (by simp; omega)
           rw [List.take_succ_cons, List.getD_cons_succ] at this
           rw [List.append_assoc, List.singleton_append]
           exact this
-        have hpre' : ∀ y ∈ pre ++ [1], y ≤ 1 := by
-          intro y hy
-          rw [List.mem_append, List.mem_singleton] at hy
-          rcases hy with hy | hy
-          · exact hpre y hy
-          · omega
+        have hpre' : ∀ y ∈ pre ++ [1], y ≤ 1 := by grind
         have := ih (pre ++ [1]) hpre' hu' hb' L (by simp at hL ⊢; omega)
         rw [List.flatMap_append, show [1].flatMap sigma = [1, 0, 1, 1] from rfl, List.append_assoc]
           at this
@@ -374,29 +355,6 @@ theorem conjecture : ∀ n : ℕ, 1 ≤ n →
   rw [hm]
   push_cast
   constructor <;> nlinarith
-
-/-- Control: a(k) = m + 1 when position m + 1 holds a 1 of iter 2. -/
-theorem a_eq (k m : ℕ) (hm : m + 1 ≤ (iter 2).length)
-    (h1 : ((iter 2).take m).count 1 + 1 = k) (h2 : (iter 2).getD m 0 = 1) : a k = m + 1 := by
-  have hp : 1 ≤ m + 1 ∧ A285341 (m + 1) = 1 := by
-    refine ⟨by omega, ?_⟩
-    rw [agree 2 (m + 1) (by omega) hm, Nat.add_sub_cancel]
-    exact h2
-  have hc := count_eq 2 m (by omega)
-  unfold a
-  rw [← h1, Nat.add_sub_cancel, ← hc]
-  exact Nat.nth_count hp
-
-/-- Controls: a(1..8) = 1, 3, 4, 5, 7, 9, 10, 11, the entry's data. -/
-example : a 1 = 1 ∧ a 2 = 3 ∧ a 3 = 4 ∧ a 4 = 5 ∧ a 5 = 7 ∧ a 6 = 9 ∧ a 7 = 10 ∧ a 8 = 11 :=
-  ⟨a_eq 1 0 (by decide) (by decide) (by decide),
-    a_eq 2 2 (by decide) (by decide) (by decide),
-    a_eq 3 3 (by decide) (by decide) (by decide),
-    a_eq 4 4 (by decide) (by decide) (by decide),
-    a_eq 5 6 (by decide) (by decide) (by decide),
-    a_eq 6 8 (by decide) (by decide) (by decide),
-    a_eq 7 9 (by decide) (by decide) (by decide),
-    a_eq 8 10 (by decide) (by decide) (by decide)⟩
 
 end OMA.S_oeis_a285343
 

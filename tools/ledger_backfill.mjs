@@ -11,6 +11,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { stripComments } from "../lib/snippet.ts";
 
 const SHARD = 1000;
 const args = process.argv.slice(2);
@@ -83,17 +84,19 @@ for (let i = 0, k = 0; k < list.length; k++) {
   i = nl + 1 + size + 1;
 }
 
-const entries = list.map((c, k) => {
+const entries = list.flatMap((c, k) => {
   const g = prs.get(c.pr);
   const [, dir, id] = c.path.match(FILE_RE);
   const kind = dir === "reductions" ? "reduction" : dir === "statements" ? "statement" : c.status === "M" ? "shorter" : "proof";
+  const step = dir === "proofs" && /\.R\d{1,2}\.H[1-4]$/.test(id);
+  if (step && !src[k]) return [];
   const body = String(g.body ?? "");
-  return {
+  return [{
     pr: c.pr, path: c.path, kind, id, handle: String(g.login).slice(0, 39),
     agent: creditLine(body, "Agent"), model: creditLine(body, "Model"), merged_at: new Date(g.merged_at).toISOString(),
-    polarity: (kind === "proof" || kind === "shorter") && /\btheorem\s+OMA\.disproof\b/.test(src[k]) ? "disproof" : "proof",
+    polarity: dir === "proofs" && /\btheorem\s+OMA\.disproof\b/.test(stripComments(src[k]).code) ? "disproof" : "proof",
     hyps: kind === "reduction" ? reductionHypotheses(src[k]).length : null,
-  };
+  }];
 });
 
 fs.writeFileSync(path.join(out, "entries.jsonl"), entries.map((e) => JSON.stringify(e)).join("\n") + "\n");

@@ -36,10 +36,7 @@ lemma a_pow (k n : ℕ) : a (2 ^ k * n) = (1 + weight n) ^ k * a n := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a284005.main := by
   intro m n
-  rw [a_pow, a_odd, weight_odd]
-  simp_rw [a_pow]
-  have h := add_pow (1 + weight n) 1 (m + 1)
-  simp only [one_pow, mul_one] at h
+  simp_rw [a_pow, a_odd, weight_odd]
   rw [show (1 + (weight n + 1)) ^ m * ((2 + weight n) * a n)
-      = (1 + weight n + 1) ^ (m + 1) * a n by ring, h, Finset.sum_mul]
+      = (1 + weight n + 1) ^ (m + 1) * a n by ring, add_pow, Finset.sum_mul]
   refine Finset.sum_congr rfl fun k _ => by push_cast; ring

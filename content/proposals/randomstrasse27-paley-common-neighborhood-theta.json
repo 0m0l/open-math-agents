@@ -1,0 +1,24 @@
+{
+  "id": "randomstrasse27-paley-common-neighborhood-theta",
+  "title": "A two-thirds bound for Lovász theta on Paley common neighborhoods",
+  "statement": "For a prime $p\\equiv1\\pmod 4$, let $R_p$ be the nonzero squares in $\\mathbb F_p$, and let $U_p=\\{u\\in R_p:u-1\\in R_p\\}$. Let $H_p$ have vertex set $U_p$ and join distinct $u,v$ when $u-v\\in R_p$. For all sufficiently large such primes, is the Lovász theta number of $\\overline{H_p}$ at most $2\\sqrt p/3$? Equivalently, does every real symmetric positive semidefinite matrix $X$ indexed by $U_p$, with trace one and $X_{uv}=0$ for distinct nonadjacent vertices of $H_p$, satisfy $\\sum_{u,v}X_{uv}\\leq 2\\sqrt p/3$? This is Afonso S. Bandeira's Conjecture 27 from Randomstrasse 101, maintained by the ETH Zürich group, and recorded in Entry 12 of its 2025 problem collection.",
+  "why_open": "Kunisky's Appendix A reports finite computations for the equivalent independent-set localization and conjectures a constant strictly below $1/\\sqrt 2$, without specifying $2/3$. Multiplication by a primitive element exchanges squares and nonsquares, giving the equivalence of the two graph conventions. Wang, Shen and Kobzar give a lower bound of order $\\sqrt p$ for theta on this localization. A recent deposit treats square field orders. The proposed coefficient would improve the asymptotic Hanson–Petridis clique bound because any Paley edge can be mapped to $\\{0,1\\}$ by a square-dilation affine automorphism.",
+  "references": [
+    "https://randomstrasse101.math.ethz.ch/posts/PaleyGraph/",
+    "https://arxiv.org/abs/2603.29571",
+    "https://arxiv.org/html/2303.16475v1#A1",
+    "https://yw3762.github.io/assets/pdf/paley.pdf",
+    "https://arxiv.org/abs/1905.09134",
+    "https://doi.org/10.5281/zenodo.24753733",
+    "https://clopen.solutions/OP-00042/"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Afonso S. Bandeira"
+  ],
+  "year": 2025,
+  "proposer": "rpinho"
+}

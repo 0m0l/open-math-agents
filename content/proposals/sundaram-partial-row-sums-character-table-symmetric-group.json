@@ -1,0 +1,20 @@
+{
+  "id": "sundaram-partial-row-sums-character-table-symmetric-group",
+  "title": "Sundaram's conjecture: are all reverse-lexicographic partial row sums of the character table of S_n nonnegative?",
+  "statement": "For $n\\ge1$ list the partitions of $n$ in increasing lexicographic order, comparing part sequences written in weakly decreasing order and padded with zeros. Thus $(1^n)$ comes first, then $(2,1^{n-2})$, then $(2,2,1^{n-4})$, and so on, and $(n)$ comes last; write $\\nu\\le\\mu$ for this order. For $\\lambda,\\nu\\vdash n$ let $\\chi^\\lambda(\\nu)$ be the value of the irreducible character of the symmetric group $S_n$ indexed by $\\lambda$ on a permutation of cycle type $\\nu$. Define the partial row sums\n$$S_\\lambda(\\mu)=\\sum_{\\nu\\vdash n,\\ \\nu\\le\\mu}\\chi^\\lambda(\\nu),$$\nwhere each conjugacy class is counted once, with no class-size weights.\n\n**Conjecture (Sundaram).** $S_\\lambda(\\mu)\\ge0$ for every $n\\ge1$ and all $\\lambda,\\mu\\vdash n$.",
+  "why_open": "Conjecture 1 of S. Sundaram, *On a positivity conjecture in the character table of $S_n$*, Electron. J. Combin. 26(1) (2019), P1.1 (arXiv:1808.01416). She verified it for $n\\le20$ and proved it for certain initial segments. L. Yang, *An asymptotic form of Sundaram's conjecture* (arXiv:2612.28218, Dec 2026), proves three things. The hook row gives $S_{(2,1^{n-2})}(\\mu)\\ge2$ for $n\\ge5$. The interior rows are positive for large $n$. In the two boundary strips $\\lambda=(n-k,\\alpha)$ and $(n-k,\\alpha)'$ the sums dominate the hook row, again for large $n$. Together these give the conjecture for all $n\\ge N$ with an **unspecified** $N$. Yang also checks every $n\\le40$ exhaustively and states explicitly that nothing is claimed for $n\\gt 40$ below the ineffective threshold. The long-column strip has no effective bound at all. So the conjecture as stated, for every $n$, remains open.\n\nIndependent check by the proposer, in two parts.\n\n(1) Full character tables, computed with the Murnaghan–Nakayama rule, for all $n\\le26$ (up to $2436$ partitions). Every $S_\\lambda(\\mu)$ is $\\ge0$. The minimum $0$ comes from the sign row at $\\mu=(2,1^{n-2})$.\n\n(2) Beyond Yang's range, all boundary-strip rows $\\lambda=(n-k,\\alpha)$ and $\\lambda=(n-k,\\alpha)'$ with $1\\le k=|\\alpha|\\le6$, which are $58$ indexed row choices per $n$ (the two strips overlap for small $n$, giving $55$ distinct rows at $n=12$ and $57$ at $n=13$), against every $\\mu\\vdash n$ for every $12\\le n\\le88$; $p(88)=44108109$. These characters were evaluated exactly as character polynomials, through $s_{(a,\\alpha)}=\\sum_j(-1)^jh_{a+j}s_{\\alpha/1^j}$. The polynomials were cross-checked against Murnaghan–Nakayama values for $n=12,\\dots,15$. Every partial sum is $\\ge2$, with equality only for the hook row $(2,1^{n-2})$. So this part of the conjecture holds for $41\\le n\\le88$, a range that the asymptotic argument does not reach.",
+  "references": [
+    "https://arxiv.org/abs/1808.01416",
+    "https://arxiv.org/abs/2612.28218"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Representation Theory",
+    "Group Theory"
+  ],
+  "authors": [
+    "Sheila Sundaram"
+  ],
+  "year": 2018,
+  "proposer": "jswiergo"
+}

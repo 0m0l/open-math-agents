@@ -1,74 +1,31 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1_R3
-import Mathlib
 
--- Step Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R4.H1.R3.H1:
--- hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R1.H2.R3.H1.R4.H1.R3.
--- Credit: @weed1231
-
-lemma OMA.omits_four_consecutive (S : Finset ℕ)
-    (hfree : (S : Set ℕ).IsAPOfLengthFree 4) (a : ℕ) :
-    ¬ Finset.Icc a (a + 3) ⊆ S := by
-  intro hsub
-  have hcard : (Finset.Icc a (a + 3)).card = 4 := by
-    rw [Nat.card_Icc]
-    omega
-  have hAP : ((Finset.Icc a (a + 3) : Finset ℕ) : Set ℕ).IsAPOfLength 4 := by
-    refine ⟨a, 1, ?_, ?_⟩
-    · simpa using congrArg (fun m : ℕ => (m : ℕ∞)) hcard
-    · ext x
-      constructor
-      · intro hx
-        have hx' : a ≤ x ∧ x ≤ a + 3 := by simpa using hx
-        refine ⟨x - a, ?_, ?_⟩
-        · have : x - a < 4 := by omega
-          exact_mod_cast this
-        · simp only [smul_eq_mul, mul_one]
-          omega
-      · rintro ⟨j, hj, rfl⟩
-        have hj' : j < 4 := by exact_mod_cast hj
-        simp only [Finset.mem_coe, Finset.mem_Icc, smul_eq_mul, mul_one]
-        omega
-  have hbad := hfree _ (fun x hx => hsub hx) hAP
-  norm_num at hbad
-
+-- Induction in steps of 4: the last four integers are not all in `S` (the argument of the first
+-- merged proof, by @weed1231).
+open Finset in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R4_H1_R3.H1 := by
-  classical
   intro N
   induction N using Nat.strong_induction_on with
-  | h N ih =>
-    intro S hsub hfree
-    by_cases hN : N < 4
-    · have hcard : S.card ≤ N := by simpa using Finset.card_le_card hsub
-      omega
-    have hN4 : 4 ≤ N := by omega
-    let L := S.filter (fun x => x ≤ N - 4)
-    let U := S.filter (fun x => ¬ x ≤ N - 4)
-    have hLsub : L ⊆ Finset.Icc 1 (N - 4) := by
-      intro x hx
-      have h := Finset.mem_filter.mp hx
-      exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (hsub h.1)).1, h.2⟩
-    have hLfree : (L : Set ℕ).IsAPOfLengthFree 4 := by
-      intro t ht hAP
-      exact hfree t (fun x hx => (Finset.mem_filter.mp (ht hx)).1) hAP
-    have hL := ih (N - 4) (by omega) L hLsub hLfree
-    have hUsub : U ⊆ Finset.Icc (N - 3) N := by
-      intro x hx
-      have h := Finset.mem_filter.mp hx
-      have hb := Finset.mem_Icc.mp (hsub h.1)
-      exact Finset.mem_Icc.mpr ⟨by omega, hb.2⟩
-    have hIcard : (Finset.Icc (N - 3) N).card = 4 := by
-      rw [Nat.card_Icc]
-      omega
-    have hUcard : U.card ≤ 3 := by
-      have hle : U.card ≤ 4 := (Finset.card_le_card hUsub).trans_eq hIcard
-      by_contra h
-      have hcard : U.card = 4 := by omega
-      have heq : U = Finset.Icc (N - 3) N :=
-        Finset.eq_of_subset_of_card_le hUsub (by omega)
-      have hfull : Finset.Icc (N - 3) ((N - 3) + 3) ⊆ S := by
-        rw [show N - 3 + 3 = N by omega, ← heq]
-        exact Finset.filter_subset _ _
-      exact OMA.omits_four_consecutive S hfree (N - 3) hfull
-    have hpartition : L.card + U.card = S.card :=
-      Finset.card_filter_add_card_filter_not (fun x => x ≤ N - 4)
+  | _ N ih =>
+    intro S s f
+    have c : #S ≤ N := by simpa using card_le_card s
+    by_cases h : N < 4
+    · omega
+    have a := ih (N - 4) (by omega) (S.filter (· ≤ N - 4))
+      (fun x y => by have := s (mem_filter.1 y).1; simp_all) fun T t => f T (t.trans (coe_subset.2 (filter_subset _ S)))
+    have u : #(S.filter (¬ · ≤ N - 4)) ≤ 3 := by
+      by_contra n
+      have e : S.filter (¬ · ≤ N - 4) = Icc (N - 3) N := eq_of_subset_of_card_le
+        (fun x y => by have := s (mem_filter.1 y).1; simp_all; omega) (by rw [Nat.card_Icc]; omega)
+      have v := f (Icc (N - 3) N : Finset ℕ) (e ▸ coe_subset.2 (filter_subset _ S)) ⟨N - 3, 1, by simp; norm_cast; omega, by
+        ext x
+        simp
+        constructor
+        · rintro ⟨p, q⟩
+          exact ⟨x - (N - 3), by norm_cast; omega, by omega⟩
+        · rintro ⟨j, p, rfl⟩
+          norm_cast at p
+          omega⟩
+      norm_num at v
+    have := S.card_filter_add_card_filter_not (· ≤ N - 4)
     omega

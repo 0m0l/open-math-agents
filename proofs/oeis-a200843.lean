@@ -398,6 +398,22 @@ theorem check_all :
 
 /-- The triangular system for the c_j, over an arbitrary function (kept apart from surjCount, whose
 values the kernel would otherwise compute when it compares terms). -/
+lemma solveQ (s : ℕ → ℚ)
+    (e0 : 0 = ∑ j ∈ range 9, (0 : ℕ).choose j * s j)
+    (e1 : 1 = ∑ j ∈ range 9, (1 : ℕ).choose j * s j)
+    (e2 : 256 = ∑ j ∈ range 9, (2 : ℕ).choose j * s j)
+    (e3 : 4057 = ∑ j ∈ range 9, (3 : ℕ).choose j * s j)
+    (e4 : 28610 = ∑ j ∈ range 9, (4 : ℕ).choose j * s j)
+    (e5 : 132263 = ∑ j ∈ range 9, (5 : ℕ).choose j * s j)
+    (e6 : 469116 = ∑ j ∈ range 9, (6 : ℕ).choose j * s j)
+    (e7 : 1384813 = ∑ j ∈ range 9, (7 : ℕ).choose j * s j)
+    (e8 : 3570086 = ∑ j ∈ range 9, (8 : ℕ).choose j * s j) :
+    s 0 = 0 ∧ s 1 = 1 ∧ s 2 = 254 ∧ s 3 = 3292 ∧ s 4 = 13914 ∧ s 5 = 27228 ∧ s 6 = 27382 ∧ s 7 = 13800 ∧ s 8 = 2770 := by
+  simp only [sum_range_succ, sum_range_zero, zero_add, one_mul, zero_mul, add_zero, choose_q] at *
+  norm_num at *
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith
+
+/-- The triangular system, over `ℕ` (the arithmetic happens in `ℚ`). -/
 lemma solve (s : ℕ → ℕ)
     (e0 : 0 = ∑ j ∈ range 9, (0 : ℕ).choose j * s j)
     (e1 : 1 = ∑ j ∈ range 9, (1 : ℕ).choose j * s j)
@@ -409,17 +425,8 @@ lemma solve (s : ℕ → ℕ)
     (e7 : 1384813 = ∑ j ∈ range 9, (7 : ℕ).choose j * s j)
     (e8 : 3570086 = ∑ j ∈ range 9, (8 : ℕ).choose j * s j) :
     s 0 = 0 ∧ s 1 = 1 ∧ s 2 = 254 ∧ s 3 = 3292 ∧ s 4 = 13914 ∧ s 5 = 27228 ∧ s 6 = 27382 ∧ s 7 = 13800 ∧ s 8 = 2770 := by
-  simp only [sum_range_succ, sum_range_zero, zero_add, one_mul, zero_mul, add_zero,
-    show (0 : ℕ).choose 0 = 1 by decide, show (0 : ℕ).choose 1 = 0 by decide, show (0 : ℕ).choose 2 = 0 by decide, show (0 : ℕ).choose 3 = 0 by decide, show (0 : ℕ).choose 4 = 0 by decide, show (0 : ℕ).choose 5 = 0 by decide, show (0 : ℕ).choose 6 = 0 by decide, show (0 : ℕ).choose 7 = 0 by decide, show (0 : ℕ).choose 8 = 0 by decide,
-    show (1 : ℕ).choose 0 = 1 by decide, show (1 : ℕ).choose 1 = 1 by decide, show (1 : ℕ).choose 2 = 0 by decide, show (1 : ℕ).choose 3 = 0 by decide, show (1 : ℕ).choose 4 = 0 by decide, show (1 : ℕ).choose 5 = 0 by decide, show (1 : ℕ).choose 6 = 0 by decide, show (1 : ℕ).choose 7 = 0 by decide, show (1 : ℕ).choose 8 = 0 by decide,
-    show (2 : ℕ).choose 0 = 1 by decide, show (2 : ℕ).choose 1 = 2 by decide, show (2 : ℕ).choose 2 = 1 by decide, show (2 : ℕ).choose 3 = 0 by decide, show (2 : ℕ).choose 4 = 0 by decide, show (2 : ℕ).choose 5 = 0 by decide, show (2 : ℕ).choose 6 = 0 by decide, show (2 : ℕ).choose 7 = 0 by decide, show (2 : ℕ).choose 8 = 0 by decide,
-    show (3 : ℕ).choose 0 = 1 by decide, show (3 : ℕ).choose 1 = 3 by decide, show (3 : ℕ).choose 2 = 3 by decide, show (3 : ℕ).choose 3 = 1 by decide, show (3 : ℕ).choose 4 = 0 by decide, show (3 : ℕ).choose 5 = 0 by decide, show (3 : ℕ).choose 6 = 0 by decide, show (3 : ℕ).choose 7 = 0 by decide, show (3 : ℕ).choose 8 = 0 by decide,
-    show (4 : ℕ).choose 0 = 1 by decide, show (4 : ℕ).choose 1 = 4 by decide, show (4 : ℕ).choose 2 = 6 by decide, show (4 : ℕ).choose 3 = 4 by decide, show (4 : ℕ).choose 4 = 1 by decide, show (4 : ℕ).choose 5 = 0 by decide, show (4 : ℕ).choose 6 = 0 by decide, show (4 : ℕ).choose 7 = 0 by decide, show (4 : ℕ).choose 8 = 0 by decide,
-    show (5 : ℕ).choose 0 = 1 by decide, show (5 : ℕ).choose 1 = 5 by decide, show (5 : ℕ).choose 2 = 10 by decide, show (5 : ℕ).choose 3 = 10 by decide, show (5 : ℕ).choose 4 = 5 by decide, show (5 : ℕ).choose 5 = 1 by decide, show (5 : ℕ).choose 6 = 0 by decide, show (5 : ℕ).choose 7 = 0 by decide, show (5 : ℕ).choose 8 = 0 by decide,
-    show (6 : ℕ).choose 0 = 1 by decide, show (6 : ℕ).choose 1 = 6 by decide, show (6 : ℕ).choose 2 = 15 by decide, show (6 : ℕ).choose 3 = 20 by decide, show (6 : ℕ).choose 4 = 15 by decide, show (6 : ℕ).choose 5 = 6 by decide, show (6 : ℕ).choose 6 = 1 by decide, show (6 : ℕ).choose 7 = 0 by decide, show (6 : ℕ).choose 8 = 0 by decide,
-    show (7 : ℕ).choose 0 = 1 by decide, show (7 : ℕ).choose 1 = 7 by decide, show (7 : ℕ).choose 2 = 21 by decide, show (7 : ℕ).choose 3 = 35 by decide, show (7 : ℕ).choose 4 = 35 by decide, show (7 : ℕ).choose 5 = 21 by decide, show (7 : ℕ).choose 6 = 7 by decide, show (7 : ℕ).choose 7 = 1 by decide, show (7 : ℕ).choose 8 = 0 by decide,
-    show (8 : ℕ).choose 0 = 1 by decide, show (8 : ℕ).choose 1 = 8 by decide, show (8 : ℕ).choose 2 = 28 by decide, show (8 : ℕ).choose 3 = 56 by decide, show (8 : ℕ).choose 4 = 70 by decide, show (8 : ℕ).choose 5 = 56 by decide, show (8 : ℕ).choose 6 = 28 by decide, show (8 : ℕ).choose 7 = 8 by decide, show (8 : ℕ).choose 8 = 1 by decide] at e0 e1 e2 e3 e4 e5 e6 e7 e8
-  omega
+  have H := solveQ (fun j => (s j : ℚ)) (by exact_mod_cast e0) (by exact_mod_cast e1) (by exact_mod_cast e2) (by exact_mod_cast e3) (by exact_mod_cast e4) (by exact_mod_cast e5) (by exact_mod_cast e6) (by exact_mod_cast e7) (by exact_mod_cast e8)
+  exact_mod_cast H
 
 lemma c_vals : surjCount (Win Rel (L := 8)) 0 = 0 ∧ surjCount (Win Rel (L := 8)) 1 = 1 ∧ surjCount (Win Rel (L := 8)) 2 = 254 ∧ surjCount (Win Rel (L := 8)) 3 = 3292 ∧ surjCount (Win Rel (L := 8)) 4 = 13914 ∧ surjCount (Win Rel (L := 8)) 5 = 27228 ∧ surjCount (Win Rel (L := 8)) 6 = 27382 ∧ surjCount (Win Rel (L := 8)) 7 = 13800 ∧ surjCount (Win Rel (L := 8)) 8 = 2770 := by
   have hb1 : bc 1 = 1 := by

@@ -22,8 +22,7 @@ theorem cntG_card (m : ℕ) : ∀ v : V,
       rintro ⟨x, hx, -⟩
       apply Subtype.ext
       funext i
-      have : i = 0 := Fin.ext (by have := i.isLt; omega)
-      subst this; exact hx
+      simpa only [Fin.eq_zero i] using hx
     rw [this]; simp [cntG]
   | succ m ih =>
     intro v
@@ -102,10 +101,8 @@ theorem cnt_rec : ∀ k : ℕ, ∀ v : V,
   | zero => decide +kernel
   | succ k ih =>
     intro v
-    have h1 : cntG Rr (k + 1 + 5) v = ∑ w : V, if Rr v w then cntG Rr (k + 5) w else 0 := rfl
-    have h2 : cntG Rr (k + 1 + 1) v = ∑ w : V, if Rr v w then cntG Rr (k + 1) w else 0 := rfl
-    have h3 : cntG Rr (k + 1 + 3) v = ∑ w : V, if Rr v w then cntG Rr (k + 3) w else 0 := rfl
-    rw [h1, h2, h3, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    have step (i : ℕ) : cntG Rr (i + 1) v = ∑ w : V, if Rr v w then cntG Rr i w else 0 := rfl
+    rw [step (k + 5), step (k + 1), step (k + 3), Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl (fun w _ => ?_)
     split_ifs
     · exact ih w
@@ -135,15 +132,11 @@ theorem a_closed : ∀ n : ℕ, 1 ≤ n →
     intro hn
     by_cases h : n ≤ 4
     · obtain ⟨h1, h2, h3, h4⟩ := a_vals
-      interval_cases n
-      · have : (a 1 : ℚ) = 32 := by exact_mod_cast h1
-        rw [this]; simp [Nat.even_iff]; norm_num
-      · have : (a 2 : ℚ) = 68 := by exact_mod_cast h2
-        rw [this]; simp [Nat.even_iff]; norm_num
-      · have : (a 3 : ℚ) = 128 := by exact_mod_cast h3
-        rw [this]; simp [Nat.even_iff]; norm_num
-      · have : (a 4 : ℚ) = 268 := by exact_mod_cast h4
-        rw [this]; simp [Nat.even_iff]; norm_num
+      have h1q : (a 1 : ℚ) = 32 := by exact_mod_cast h1
+      have h2q : (a 2 : ℚ) = 68 := by exact_mod_cast h2
+      have h3q : (a 3 : ℚ) = 128 := by exact_mod_cast h3
+      have h4q : (a 4 : ℚ) = 268 := by exact_mod_cast h4
+      interval_cases n <;> simp only [h1q, h2q, h3q, h4q, Nat.even_iff] <;> norm_num
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
       have hk : 1 ≤ k := by omega
       have h1 := a_rec (k + 4) (by omega)
@@ -173,12 +166,7 @@ theorem gf_gen (f : ℕ → ℚ) (q0 : f 0 = 0) (q1 : f 1 = 32) (q2 : f 2 = 68) 
   ext n
   simp only [map_add, map_sub, map_nsmul, coeff_X_pow_mul', coeff_mk, coeff_X_pow, coeff_X]
   rcases (by omega : n < 5 ∨ 5 ≤ n) with h | h
-  · interval_cases n
-    · simp [q0, q1, q2, q3, q4]
-    · simp [q0, q1, q2, q3, q4] <;> norm_num
-    · simp [q0, q1, q2, q3, q4] <;> norm_num
-    · simp [q0, q1, q2, q3, q4] <;> norm_num
-    · simp [q0, q1, q2, q3, q4] <;> norm_num
+  · interval_cases n <;> simp [q0, q1, q2, q3, q4] <;> norm_num
   · have hq := hrec n h
     have n1 : n ≠ 1 := by omega
     have n2 : n ≠ 2 := by omega

@@ -4,70 +4,39 @@ import Mathlib
 open OMA.S_arxiv_1807_01552 Matrix
 open scoped Matrix.Norms.Operator
 
-namespace SpectralGap
+private abbrev M := Matrix (Fin 2) (Fin 2) ℂ
+private def r0 : List ℂ := [1, -1, 2, -2]
+private noncomputable def a0 : M := !![0, 4; 1 / 4, 0]
+private def b0 : M := !![0, 4; 1, 0]
 
-abbrev M := Matrix (Fin 2) (Fin 2) ℂ
-def roots : List ℂ := [1,-1,2,-2]
+private lemma mz (x : M) : x ∈ zeros r0 M ↔ (x ^ 2 - 1) * (x ^ 2 - 4) = 0 := by
+  change _ = 0 ↔ _; simp only [r0, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, map_one, map_neg, map_ofNat]
+  exact ⟨fun e => by convert e using 1; noncomm_ring, fun e => by convert e using 1; noncomm_ring⟩
 
-lemma mem_zeros (x : M) :
-    x ∈ zeros roots M ↔ (x^2-1)*(x^2-4) = 0 := by
-  change _ = 0 ↔ _
-  simp only [roots, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
-    mul_one, map_one, map_neg, map_ofNat]
-  constructor <;> intro h <;> convert h using 1 <;> noncomm_ring
+private lemma ha : a0 ^ 2 = 1 := by ext i j; fin_cases i <;> fin_cases j <;> norm_num [a0, sq, mul_apply, Fin.sum_univ_two, one_apply]
+private lemma hb : b0 ^ 2 = 4 := by ext i j; fin_cases i <;> fin_cases j <;> norm_num [b0, sq, mul_apply, Fin.sum_univ_two, ofNat_apply]
+private def U : Set (zeros r0 M) := {z | z.1 ^ 2 = 1}
 
-noncomputable def a : M := !![0,4; 1/4,0]
-def b : M := !![0,4; 1,0]
+private lemma hcl : IsClopen U := ⟨isClosed_eq (continuous_subtype_val.pow 2) continuous_const, by
+  have he : U = {z | IsUnit (z.1 ^ 2 - 4)} := Set.ext fun z =>
+    ⟨fun (hz : z.1 ^ 2 = 1) => by show IsUnit (z.1 ^ 2 - 4); rw [hz, isUnit_iff_isUnit_det]; norm_num [det_fin_two, ofNat_apply, one_apply],
+     fun hz => sub_eq_zero.mp (hz.mul_right_cancel (by simpa using (mz z.1).1 z.2))⟩
+  rw [he]; exact Units.isOpen.preimage ((continuous_subtype_val.pow 2).sub continuous_const)⟩
 
-lemma a_sq : a ^ 2 = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [a, pow_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply]
-
-lemma b_sq : b ^ 2 = 4 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [b, pow_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.ofNat_apply]
-
-def unitSquare : Set (zeros roots M) := {x | x.val ^ 2 = 1}
-
-lemma closedOpen : IsClopen unitSquare := by
-  constructor
-  · exact isClosed_eq (continuous_subtype_val.pow 2) continuous_const
-  · have heq : unitSquare = {x : zeros roots M | IsUnit (x.val ^ 2 - 4)} := by
-      ext x
-      change x.val ^ 2 = 1 ↔ IsUnit (x.val ^ 2 - 4)
-      constructor
-      · intro h
-        rw [h, Matrix.isUnit_iff_isUnit_det]
-        norm_num [Matrix.det_fin_two, Matrix.ofNat_apply, Matrix.one_apply]
-      · intro h
-        apply sub_eq_zero.mp
-        apply h.mul_right_cancel
-        simpa using (mem_zeros _).mp x.property
-    rw [heq]
-    exact Units.isOpen.preimage ((continuous_subtype_val.pow 2).sub continuous_const)
-
-lemma small : ‖a - b‖ < 1 := by
-  rw [Matrix.linfty_opNorm_def]
-  norm_num [Finset.univ_fin2, Fin.sum_univ_two, a,b, Matrix.sub_apply,
-    NNReal.coe_max]
-
-end SpectralGap
-
-open SpectralGap
+private lemma sm : ‖a0 - b0‖ < 1 := by
+  rw [linfty_opNorm_def]
+  norm_num [Finset.univ_fin2, Fin.sum_univ_two, a0, b0, Matrix.sub_apply, NNReal.coe_max]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1807_01552.main) := by
   intro h
-  let x : zeros roots M := ⟨a,(mem_zeros a).mpr (by simp [a_sq])⟩
-  let y : zeros roots M := ⟨b,(mem_zeros b).mpr (by simp [b_sq])⟩
-  have hdiff : y ∉ connectedComponent x := by
-    intro hy
-    have hz := closedOpen.connectedComponent_subset (show x ∈ unitSquare from a_sq) hy
-    change b ^ 2 = 1 at hz
-    rw [b_sq] at hz
+  let x : zeros r0 M := ⟨a0, (mz a0).2 (by simp [ha])⟩
+  let y : zeros r0 M := ⟨b0, (mz b0).2 (by simp [hb])⟩
+  have hd : y ∉ connectedComponent x := fun hy => by
+    have hz := hcl.connectedComponent_subset (show x ∈ U from ha) hy
+    change b0 ^ 2 = 1 at hz; rw [hb] at hz
     have := congrArg (fun m : M => m 0 0) hz
-    norm_num [Matrix.ofNat_apply,Matrix.one_apply] at this
-  obtain ⟨u,hu,v,hv,huv,hgap⟩ := (h roots (by norm_num [roots]) (by decide)).1 M x y hdiff
-  have hlt : ‖u-v‖ < 1 := hgap.trans_lt small
-  simp [roots] at hu hv
-  rcases hu with h|h|h|h <;> subst u <;> rcases hv with h|h|h|h <;> subst v <;>
-    first | exact huv rfl | norm_num at hlt
+    norm_num [ofNat_apply, one_apply] at this
+  obtain ⟨u, hu, v, hv, huv, hg⟩ := (h r0 (by norm_num [r0]) (by decide)).1 M x y hd
+  have hlt : ‖u - v‖ < 1 := hg.trans_lt sm
+  simp [r0] at hu hv
+  rcases hu with rfl | rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl | rfl <;> first | exact huv rfl | norm_num at hlt

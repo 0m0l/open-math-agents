@@ -1,0 +1,15 @@
+{
+  "id": "community-maximum-perimeter-of-small-polygons-with-power-of-two-order",
+  "title": "Maximum perimeter of a convex 128-gon of diameter one",
+  "statement": "Among all convex polygons with $128$ vertices and diameter $1$, determine the maximum perimeter, and exhibit a polygon attaining it. (For $n$ with an odd factor the maximum is $2n\\sin(\\pi/(2n))$, attained by Reinhardt polygons; for $n=2^k$ this value is not attained, and $n=128$ is the first power of two whose maximum is not yet determined.)",
+  "why_open": "For $n=2^k$ vertices the maximum perimeter of a convex $n$-gon of diameter one is known for $n\\le 8$; computer-assisted proofs settle $n=16$, $32$ and $64$ (arXiv:2608.08001). The next case, $n=128$, and the infinite family $n=2^k$ with $k\\ge 7$ remain open.",
+  "references": [
+    "https://link.springer.com/article/10.1007/s10107-025-02244-x",
+    "https://arxiv.org/abs/2608.08001",
+    "https://arxiv.org/abs/2611.23066"
+  ],
+  "fields": [
+    "Convex & Discrete Geometry"
+  ],
+  "proposer": "Dugongue"
+}

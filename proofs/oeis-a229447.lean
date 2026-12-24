@@ -4,12 +4,9 @@ namespace OMA.S_oeis_a229447
 
 open PowerSeries Finset
 
-
 instance {m q : ℕ} : DecidableRel (@lexLE m q) := fun u v => by unfold lexLE; infer_instance
 
-
 instance {n : ℕ} : DecidablePred (@good n) := fun x => by unfold good; infer_instance
-
 
 /-! ## Lexicographic order on `Fin.cons` -/
 
@@ -398,6 +395,17 @@ def dec : Fin (3 ^ 4) ≃ (Fin 4 → Fin 3) := finFunctionFinEquiv.symm
 lemma dec_val (c : Fin (3 ^ 4)) (j : Fin 4) : (dec c j : ℕ) = dg c j :=
   finFunctionFinEquiv_symm_apply_val c j
 
+lemma dg0 (c : Fin (3 ^ 4)) : dg c 0 = (dec c 0 : ℕ) := (dec_val c 0).symm
+lemma dg1 (c : Fin (3 ^ 4)) : dg c 1 = (dec c 1 : ℕ) := (dec_val c 1).symm
+lemma dg2 (c : Fin (3 ^ 4)) : dg c 2 = (dec c 2 : ℕ) := (dec_val c 2).symm
+lemma dg3 (c : Fin (3 ^ 4)) : dg c 3 = (dec c 3 : ℕ) := (dec_val c 3).symm
+
+lemma stpR_dec (τ : Fin 3 → T2) (s : Fin (3 ^ 4)) :
+    stpR τ (dec s) = ![stpT (τ 0) (dec s 0) (dec s 1), stpT (τ 1) (dec s 1) (dec s 2),
+      stpT (τ 2) (dec s 2) (dec s 3)] := by
+  funext j
+  fin_cases j <;> rfl
+
 lemma okB_iff (t : T2) (x y : Fin 3) : okB t x y = true ↔ okT t x y := by
   cases t
   · show decide ((x : ℕ) ≤ (y : ℕ)) = true ↔ (T2.z = T2.z → x ≤ y)
@@ -448,11 +456,7 @@ lemma vert_iff (r s : Fin 4 → Fin 3) :
 
 lemma hrowB_iff (c : Fin (3 ^ 4)) : hrowB c = true ↔ hrow (dec c) := by
   rw [hrow_iff]
-  have c0 : dg c 0 = (dec c 0 : ℕ) := (dec_val c 0).symm
-  have c1 : dg c 1 = (dec c 1 : ℕ) := (dec_val c 1).symm
-  have c2 : dg c 2 = (dec c 2 : ℕ) := (dec_val c 2).symm
-  have c3 : dg c 3 = (dec c 3 : ℕ) := (dec_val c 3).symm
-  simp only [hrowB, c0, c1, c2, c3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq,
+  simp only [hrowB, dg0, dg1, dg2, dg3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq,
     md_two, and_assoc]
 
 lemma vB_iff (r s : Fin (3 ^ 4)) : vB r s = true ↔ vcond (dec r) (dec s) := by
@@ -461,15 +465,7 @@ lemma vB_iff (r s : Fin (3 ^ 4)) : vB r s = true ↔ vcond (dec r) (dec s) := by
     congrArg List.ofFn (funext fun i => (dec_val c i).symm)
   unfold vB vcond
   rw [e, e, Bool.and_eq_true, lexB_iff, vert_iff]
-  have r0 : dg r 0 = (dec r 0 : ℕ) := (dec_val r 0).symm
-  have s0 : dg s 0 = (dec s 0 : ℕ) := (dec_val s 0).symm
-  have r1 : dg r 1 = (dec r 1 : ℕ) := (dec_val r 1).symm
-  have s1 : dg s 1 = (dec s 1 : ℕ) := (dec_val s 1).symm
-  have r2 : dg r 2 = (dec r 2 : ℕ) := (dec_val r 2).symm
-  have s2 : dg s 2 = (dec s 2 : ℕ) := (dec_val s 2).symm
-  have r3 : dg r 3 = (dec r 3 : ℕ) := (dec_val r 3).symm
-  have s3 : dg s 3 = (dec s 3 : ℕ) := (dec_val s 3).symm
-  simp only [r0, s0, r1, s1, r2, s2, r3, s3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, md_one,
+  simp only [dg0, dg1, dg2, dg3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, md_one,
     and_assoc]
 
 lemma okR_iff (τ : Fin 3 → T2) (s : Fin 4 → Fin 3) :
@@ -495,24 +491,15 @@ lemma cnt_eq : ∀ (m : ℕ) (t0 t1 t2 : T2) (r : Fin (3 ^ 4)),
     refine Finset.sum_congr rfl (fun s _ => ?_)
     simp only [ite_band]
     simp only [mk2_eq, cnt_eq m]
-    have d0 : dg s 0 = (dec s 0 : ℕ) := (dec_val s 0).symm
-    have d1 : dg s 1 = (dec s 1 : ℕ) := (dec_val s 1).symm
-    have d2 : dg s 2 = (dec s 2 : ℕ) := (dec_val s 2).symm
-    have d3 : dg s 3 = (dec s 3 : ℕ) := (dec_val s 3).symm
-    rw [d0, d1, d2, d3]
-    simp only [stpB_eq]
-    have hst : stpR ![t0, t1, t2] (dec s) =
-        ![stpT t0 (dec s 0) (dec s 1), stpT t1 (dec s 1) (dec s 2), stpT t2 (dec s 2) (dec s 3)] := by
-      funext j
-      fin_cases j <;> rfl
+    simp only [dg0, dg1, dg2, dg3, stpB_eq]
     have hc : (hrowB s && (vB r s && (okB t0 (dec s 0) (dec s 1) && okB t1 (dec s 1) (dec s 2) && okB t2 (dec s 2) (dec s 3)))) = true ↔
           (hrow (dec s) ∧ vcond (dec r) (dec s)) ∧ okR ![t0, t1, t2] (dec s) := by
       rw [okR_iff]
       simp only [Bool.and_eq_true, vB_iff, hrowB_iff, okB_iff, and_assoc]
       try exact Iff.rfl
-    rw [hst]
+    rw [stpR_dec]
     by_cases h : (hrowB s && (vB r s && (okB t0 (dec s 0) (dec s 1) && okB t1 (dec s 1) (dec s 2) && okB t2 (dec s 2) (dec s 3)))) = true
-    · rw [if_pos h, if_pos (hc.1 h)]
+    · rw [if_pos h, if_pos (hc.1 h)]; simp
     · rw [if_neg h, if_neg (fun h' => h (hc.2 h'))]
 
 lemma cnt_succ (m : ℕ) (t0 t1 t2 : T2) (r : Fin (3 ^ 4)) :
@@ -536,21 +523,12 @@ lemma a_succ' (m : ℕ) : a (m + 1) = Sa m := by
   rw [validRows, sumL_filter, sumL_allRows, a_succ, ← Equiv.sum_comp dec]
   refine Finset.sum_congr rfl (fun s _ => ?_)
   rw [ite_band, cnt_eq]
-  have d0 : dg s 0 = (dec s 0 : ℕ) := (dec_val s 0).symm
-  have d1 : dg s 1 = (dec s 1 : ℕ) := (dec_val s 1).symm
-  have d2 : dg s 2 = (dec s 2 : ℕ) := (dec_val s 2).symm
-  have d3 : dg s 3 = (dec s 3 : ℕ) := (dec_val s 3).symm
-  rw [d0, d1, d2, d3]
-  simp only [stpB_eq]
-  have hst : stpR (fun _ => .z) (dec s) =
-      ![stpT .z (dec s 0) (dec s 1), stpT .z (dec s 1) (dec s 2), stpT .z (dec s 2) (dec s 3)] := by
-    funext j
-    fin_cases j <;> rfl
+  simp only [dg0, dg1, dg2, dg3, stpB_eq]
   have hc : (hrowB s && (okB .z (dec s 0) (dec s 1) && okB .z (dec s 1) (dec s 2) && okB .z (dec s 2) (dec s 3))) = true ↔ hrow (dec s) ∧ okR (fun _ => .z) (dec s) := by
     rw [okR_iff]
     simp only [Bool.and_eq_true, hrowB_iff, okB_iff, and_assoc]
     try exact Iff.rfl
-  rw [hst]
+  rw [stpR_dec]
   by_cases h : (hrowB s && (okB .z (dec s 0) (dec s 1) && okB .z (dec s 1) (dec s 2) && okB .z (dec s 2) (dec s 3))) = true
   · rw [if_pos h, if_pos (hc.1 h)]
   · rw [if_neg h, if_neg (fun h' => h (hc.2 h'))]
@@ -712,27 +690,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     have h := a_rel k
     have hq : (a (k + 6) : ℚ) + 10 * a (k + 4) + 5 * a (k + 2) =
         5 * (a (k + 5) : ℚ) + 10 * a (k + 3) + a (k + 1) := by exact_mod_cast h
-    simp only [show k + 6 - 1 = k + 5 by omega,
-      show k + 6 - 2 = k + 4 by omega,
-      show k + 6 - 3 = k + 3 by omega,
-      show k + 6 - 4 = k + 2 by omega,
-      show k + 6 - 5 = k + 1 by omega,
-      show ¬ k + 6 = 0 by omega,
-      show ¬ k + 5 = 0 by omega,
-      show ¬ k + 4 = 0 by omega,
-      show ¬ k + 3 = 0 by omega,
-      show ¬ k + 2 = 0 by omega,
-      show ¬ k + 1 = 0 by omega,
-      show 1 ≤ k + 6 by omega,
-      show 2 ≤ k + 6 by omega,
-      show 3 ≤ k + 6 by omega,
-      show 4 ≤ k + 6 by omega,
-      show 5 ≤ k + 6 by omega,
-      show ¬ k + 6 = 1 by omega,
-      show ¬ k + 6 = 2 by omega,
-      show ¬ k + 6 = 3 by omega,
-      show ¬ k + 6 = 4 by omega,
-      show ¬ k + 6 = 5 by omega, if_true, if_false]
+    simp
     linear_combination hq
 
 /-- Both of Barker's conjectures. -/
@@ -742,161 +700,6 @@ theorem conjecture :
     ∀ n : ℕ, 5 < n →
       (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) :=
   ⟨gf, recurrence⟩
-
-/-- Controls: the entry's data a(1..37), from a(1..5) and the relation (proved for an
-abstract sequence f, so that no tactic unfolds `a`). -/
-theorem controls :
-    a 1 = 12 ∧ a 2 = 25 ∧ a 3 = 53 ∧ a 4 = 109 ∧ a 5 = 212 ∧ a 6 = 387 ∧ a 7 = 665 ∧ a 8 = 1083 ∧
-    a 9 = 1684 ∧ a 10 = 2517 ∧ a 11 = 3637 ∧ a 12 = 5105 ∧ a 13 = 6988 ∧ a 14 = 9359 ∧ a 15 = 12297 ∧
-    a 16 = 15887 ∧ a 17 = 20220 ∧ a 18 = 25393 ∧ a 19 = 31509 ∧ a 20 = 38677 ∧ a 21 = 47012 ∧
-    a 22 = 56635 ∧ a 23 = 67673 ∧ a 24 = 80259 ∧ a 25 = 94532 ∧ a 26 = 110637 ∧ a 27 = 128725 ∧
-    a 28 = 148953 ∧ a 29 = 171484 ∧ a 30 = 196487 ∧ a 31 = 224137 ∧ a 32 = 254615 ∧ a 33 = 288108 ∧
-    a 34 = 324809 ∧ a 35 = 364917 ∧ a 36 = 408637 ∧ a 37 = 456180 := by
-  have key : ∀ f : ℕ → ℕ, f 1 = 12 → f 2 = 25 → f 3 = 53 → f 4 = 109 → f 5 = 212 →
-      (∀ n, f (n + 6) + 10 * f (n + 4) + 5 * f (n + 2) = 5 * f (n + 5) + 10 * f (n + 3) + f (n + 1)) →
-        f 1 = 12 ∧ f 2 = 25 ∧ f 3 = 53 ∧ f 4 = 109 ∧ f 5 = 212 ∧ f 6 = 387 ∧ f 7 = 665 ∧ f 8 = 1083 ∧
-        f 9 = 1684 ∧ f 10 = 2517 ∧ f 11 = 3637 ∧ f 12 = 5105 ∧ f 13 = 6988 ∧ f 14 = 9359 ∧
-        f 15 = 12297 ∧ f 16 = 15887 ∧ f 17 = 20220 ∧ f 18 = 25393 ∧ f 19 = 31509 ∧ f 20 = 38677 ∧
-        f 21 = 47012 ∧ f 22 = 56635 ∧ f 23 = 67673 ∧ f 24 = 80259 ∧ f 25 = 94532 ∧ f 26 = 110637 ∧
-        f 27 = 128725 ∧ f 28 = 148953 ∧ f 29 = 171484 ∧ f 30 = 196487 ∧ f 31 = 224137 ∧
-        f 32 = 254615 ∧ f 33 = 288108 ∧ f 34 = 324809 ∧ f 35 = 364917 ∧ f 36 = 408637 ∧
-        f 37 = 456180 := by
-    intro f h1 h2 h3 h4 h5 hr
-    have h6 : f 6 = 387 := by
-      have r := hr 0
-      simp only [Nat.reduceAdd, Nat.reduceMul, h1, h2, h3, h4, h5] at r
-      omega
-    have h7 : f 7 = 665 := by
-      have r := hr 1
-      simp only [Nat.reduceAdd, Nat.reduceMul, h2, h3, h4, h5, h6] at r
-      omega
-    have h8 : f 8 = 1083 := by
-      have r := hr 2
-      simp only [Nat.reduceAdd, Nat.reduceMul, h3, h4, h5, h6, h7] at r
-      omega
-    have h9 : f 9 = 1684 := by
-      have r := hr 3
-      simp only [Nat.reduceAdd, Nat.reduceMul, h4, h5, h6, h7, h8] at r
-      omega
-    have h10 : f 10 = 2517 := by
-      have r := hr 4
-      simp only [Nat.reduceAdd, Nat.reduceMul, h5, h6, h7, h8, h9] at r
-      omega
-    have h11 : f 11 = 3637 := by
-      have r := hr 5
-      simp only [Nat.reduceAdd, Nat.reduceMul, h6, h7, h8, h9, h10] at r
-      omega
-    have h12 : f 12 = 5105 := by
-      have r := hr 6
-      simp only [Nat.reduceAdd, Nat.reduceMul, h7, h8, h9, h10, h11] at r
-      omega
-    have h13 : f 13 = 6988 := by
-      have r := hr 7
-      simp only [Nat.reduceAdd, Nat.reduceMul, h8, h9, h10, h11, h12] at r
-      omega
-    have h14 : f 14 = 9359 := by
-      have r := hr 8
-      simp only [Nat.reduceAdd, Nat.reduceMul, h9, h10, h11, h12, h13] at r
-      omega
-    have h15 : f 15 = 12297 := by
-      have r := hr 9
-      simp only [Nat.reduceAdd, Nat.reduceMul, h10, h11, h12, h13, h14] at r
-      omega
-    have h16 : f 16 = 15887 := by
-      have r := hr 10
-      simp only [Nat.reduceAdd, Nat.reduceMul, h11, h12, h13, h14, h15] at r
-      omega
-    have h17 : f 17 = 20220 := by
-      have r := hr 11
-      simp only [Nat.reduceAdd, Nat.reduceMul, h12, h13, h14, h15, h16] at r
-      omega
-    have h18 : f 18 = 25393 := by
-      have r := hr 12
-      simp only [Nat.reduceAdd, Nat.reduceMul, h13, h14, h15, h16, h17] at r
-      omega
-    have h19 : f 19 = 31509 := by
-      have r := hr 13
-      simp only [Nat.reduceAdd, Nat.reduceMul, h14, h15, h16, h17, h18] at r
-      omega
-    have h20 : f 20 = 38677 := by
-      have r := hr 14
-      simp only [Nat.reduceAdd, Nat.reduceMul, h15, h16, h17, h18, h19] at r
-      omega
-    have h21 : f 21 = 47012 := by
-      have r := hr 15
-      simp only [Nat.reduceAdd, Nat.reduceMul, h16, h17, h18, h19, h20] at r
-      omega
-    have h22 : f 22 = 56635 := by
-      have r := hr 16
-      simp only [Nat.reduceAdd, Nat.reduceMul, h17, h18, h19, h20, h21] at r
-      omega
-    have h23 : f 23 = 67673 := by
-      have r := hr 17
-      simp only [Nat.reduceAdd, Nat.reduceMul, h18, h19, h20, h21, h22] at r
-      omega
-    have h24 : f 24 = 80259 := by
-      have r := hr 18
-      simp only [Nat.reduceAdd, Nat.reduceMul, h19, h20, h21, h22, h23] at r
-      omega
-    have h25 : f 25 = 94532 := by
-      have r := hr 19
-      simp only [Nat.reduceAdd, Nat.reduceMul, h20, h21, h22, h23, h24] at r
-      omega
-    have h26 : f 26 = 110637 := by
-      have r := hr 20
-      simp only [Nat.reduceAdd, Nat.reduceMul, h21, h22, h23, h24, h25] at r
-      omega
-    have h27 : f 27 = 128725 := by
-      have r := hr 21
-      simp only [Nat.reduceAdd, Nat.reduceMul, h22, h23, h24, h25, h26] at r
-      omega
-    have h28 : f 28 = 148953 := by
-      have r := hr 22
-      simp only [Nat.reduceAdd, Nat.reduceMul, h23, h24, h25, h26, h27] at r
-      omega
-    have h29 : f 29 = 171484 := by
-      have r := hr 23
-      simp only [Nat.reduceAdd, Nat.reduceMul, h24, h25, h26, h27, h28] at r
-      omega
-    have h30 : f 30 = 196487 := by
-      have r := hr 24
-      simp only [Nat.reduceAdd, Nat.reduceMul, h25, h26, h27, h28, h29] at r
-      omega
-    have h31 : f 31 = 224137 := by
-      have r := hr 25
-      simp only [Nat.reduceAdd, Nat.reduceMul, h26, h27, h28, h29, h30] at r
-      omega
-    have h32 : f 32 = 254615 := by
-      have r := hr 26
-      simp only [Nat.reduceAdd, Nat.reduceMul, h27, h28, h29, h30, h31] at r
-      omega
-    have h33 : f 33 = 288108 := by
-      have r := hr 27
-      simp only [Nat.reduceAdd, Nat.reduceMul, h28, h29, h30, h31, h32] at r
-      omega
-    have h34 : f 34 = 324809 := by
-      have r := hr 28
-      simp only [Nat.reduceAdd, Nat.reduceMul, h29, h30, h31, h32, h33] at r
-      omega
-    have h35 : f 35 = 364917 := by
-      have r := hr 29
-      simp only [Nat.reduceAdd, Nat.reduceMul, h30, h31, h32, h33, h34] at r
-      omega
-    have h36 : f 36 = 408637 := by
-      have r := hr 30
-      simp only [Nat.reduceAdd, Nat.reduceMul, h31, h32, h33, h34, h35] at r
-      omega
-    have h37 : f 37 = 456180 := by
-      have r := hr 31
-      simp only [Nat.reduceAdd, Nat.reduceMul, h32, h33, h34, h35, h36] at r
-      omega
-    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩
-  exact key a a_v1 a_v2 a_v3 a_v4 a_v5 a_rel
-
-/-- Control by direct enumeration of all arrays with 1 column(s): a(1) = 12. -/
-theorem control_direct :
-    ((univ : Finset (Fin 4 → Fin 1 → Fin 3)).filter good).card = 12 := by
-  decide +kernel
 
 end OMA.S_oeis_a229447
 

@@ -1,0 +1,20 @@
+{
+  "id": "chen-biharmonic-submanifold-conjecture",
+  "title": "Chen’s biharmonic conjecture in codimension at least two",
+  "statement": "Let $m$ and $n$ be integers with $1\\le m$ and $n\\ge m+2$ (codimension at least two). For every smooth $m$-dimensional Riemannian manifold $(M,g)$ without boundary and every smooth isometric immersion $F:M\\to\\mathbb R^n$ into Euclidean space, let $\\Delta_g=\\operatorname{div}_g\\nabla_g$ act componentwise on $F$. Prove or disprove that if $\\Delta_g^2 F=0$ identically on $M$, then $\\Delta_g F=0$ identically on $M$. The hypothesis says that $F$ is biharmonic; the conclusion says that it is minimal, since its mean curvature vector is $\\Delta_g F/m$. No completeness or compactness assumption is imposed.",
+  "why_open": "Bang-Yen Chen posed the conjecture in his 1991 paper Some open problems and conjectures on submanifolds of finite type (Soochow Journal of Mathematics 17, 169–188). His 2013 and 2022 surveys discuss the conjecture; the 2022 survey records affirmative results for special cases, including Euclidean hypersurfaces with at most three distinct principal curvatures at each point, but leaves the unrestricted conjecture open. Fu’s later counterexamples to the higher-order analogue have exact order $k\\ge 3$ and do not settle the biharmonic case $k=2$. A December 2026 preprint claims the hypersurface case $n=m+1$ (not refereed); this entry therefore asks only about codimension at least two, which that claim does not cover.",
+  "references": [
+    "https://arxiv.org/abs/1307.0245",
+    "https://doi.org/10.3390/math10060953",
+    "https://arxiv.org/abs/2611.29160"
+  ],
+  "fields": [
+    "Differential Geometry",
+    "PDEs"
+  ],
+  "authors": [
+    "Bang-Yen Chen"
+  ],
+  "year": 1991,
+  "proposer": "bigdegenenergy"
+}

@@ -4,10 +4,10 @@ open AffineSubspace Module Matrix
 
 namespace OMA.S_mo_234762
 
-private abbrev Space := EuclideanSpace ℝ (Fin 3)
-private abbrev Plane := AffineSubspace ℝ Space
+abbrev Space := EuclideanSpace ℝ (Fin 3)
+abbrev Plane := AffineSubspace ℝ Space
 
-private theorem noncollinear_triple {p q r x : Space} {U V W : Plane}
+theorem noncollinear_triple {p q r x : Space} {U V W : Plane}
     (hpq : p ≠ q) (hpr : p ≠ r) (hqr : q ≠ r)
     (hU : p ∈ U ∧ q ∈ U) (hV : q ∈ V ∧ r ∈ V) (hW : p ∈ W ∧ r ∈ W)
     (hint : (U : Set Space) ∩ V ∩ W = {x}) :
@@ -25,7 +25,7 @@ private theorem noncollinear_triple {p q r x : Space} {U V W : Plane}
   rw [hint, Set.mem_singleton_iff] at hp hq
   exact hpq (hp.trans hq.symm)
 
-private theorem common_plane_line {T U : Plane} (hT : finrank ℝ T.direction=2)
+theorem common_plane_line {T U : Plane} (hT : finrank ℝ T.direction=2)
     (hU : finrank ℝ U.direction=2) (hne : T ≠ U) {p q x : Space}
     (hpq : p ≠ q) (hpT : p∈T) (hqT : q∈T) (hxT : x∈T)
     (hpU : p∈U) (hqU : q∈U) (hxU : x∈U) :
@@ -49,7 +49,7 @@ private theorem common_plane_line {T U : Plane} (hT : finrank ℝ T.direction=2)
       · exact hxU)) (by simp [hU])
   exact hne (eqT.symm.trans eqU)
 
-private theorem not_on_three_lines {p q r x : Space} (hi : AffineIndependent ℝ ![p,q,r])
+theorem not_on_three_lines {p q r x : Space} (hi : AffineIndependent ℝ ![p,q,r])
     (hx01 : x ∈ affineSpan ℝ ({p,q} : Set Space))
     (hx02 : x ∈ affineSpan ℝ ({p,r} : Set Space))
     (hx12 : x ∈ affineSpan ℝ ({q,r} : Set Space)) : False := by
@@ -61,26 +61,20 @@ private theorem not_on_three_lines {p q r x : Space} (hi : AffineIndependent ℝ
   have hh : x ∈ affineSpan ℝ (v '' (({0,1} : Set (Fin 3)) ∩ {0,2})) := by
     rw [← hi.inf_affineSpan_eq_affineSpan_inter]
     exact ⟨hh01,hh02⟩
-  have he : (({0,1} : Set (Fin 3)) ∩ {0,2}) = {0} := by
-    ext i
-    fin_cases i <;> decide
-  have hxp : x=p := by
-    rw [he, Set.image_singleton, mem_affineSpan_singleton] at hh
-    simpa [v] using hh
+  have he : (({0,1} : Set (Fin 3)) ∩ {0,2}) = {0} := by grind
+  have hxp : x=p := by aesop
   have hp' : v 0 ∈ affineSpan ℝ (v '' ({1,2} : Set (Fin 3))) := by
     simpa [v, Set.image_pair, hxp] using hx12
   have hwrong := (hi.mem_affineSpan_iff 0 ({1,2} : Set (Fin 3))).mp hp'
   exact (by decide : (0 : Fin 3) ∉ ({1,2} : Set (Fin 3))) hwrong
 
 /-- Translate three points of a plane by a point outside it to get an independent family. -/
-private theorem translate_independent {T : Plane} {p q r x : Space}
+theorem translate_independent {T : Plane} {p q r x : Space}
     (hi : AffineIndependent ℝ ![p,q,r]) (hp : p∈T) (hq : q∈T) (hr : r∈T)
     (hx : x∉T) : LinearIndependent ℝ ![p-x,q-x,r-x] := by
   let v : Fin 4 → Space := ![x,p,q,r]
   let e := finSuccAboveEquiv (0 : Fin 4)
-  have hc : (fun i : Fin 3 => v (e i)) = ![p,q,r] := by
-    funext i
-    fin_cases i <;> rfl
+  have hc : (fun i : Fin 3 => v (e i)) = ![p,q,r] := by tauto
   have hi' : AffineIndependent ℝ (fun i : {i : Fin 4 // i ≠ 0} => v i) := by
     rw [← affineIndependent_equiv e]
     change AffineIndependent ℝ (fun i : Fin 3 => v (e i))
@@ -91,8 +85,7 @@ private theorem translate_independent {T : Plane} {p q r x : Space}
     refine affineSpan_le.mpr ?_ hg
     rintro y ⟨i,i_ne,rfl⟩
     fin_cases i
-    · exfalso
-      exact i_ne rfl
+    · grind
     · exact hp
     · exact hq
     · exact hr
@@ -104,10 +97,10 @@ private theorem translate_independent {T : Plane} {p q r x : Space}
   funext i
   fin_cases i <;> rfl
 
-private noncomputable def detAt (b : Basis (Fin 3) ℝ Space) (p x y z : Space) : ℝ :=
+noncomputable def detAt (b : Basis (Fin 3) ℝ Space) (p x y z : Space) : ℝ :=
   b.det ![x-p,y-p,z-p]
 
-private theorem detAt_plane (b : Basis (Fin 3) ℝ Space) (U : Plane)
+theorem detAt_plane (b : Basis (Fin 3) ℝ Space) (U : Plane)
     (hd : finrank ℝ U.direction=2) {p x y z : Space}
     (hp : p∈U) (hx : x∈U) (hy : y∈U) (hz : z∈U) :
     detAt b p x y z=0 := by
@@ -125,14 +118,14 @@ private theorem detAt_plane (b : Basis (Fin 3) ℝ Space) (U : Plane)
   have hc := hli'.fintype_card_le_finrank
   simp [hd] at hc
 
-private theorem detAt_independent (b : Basis (Fin 3) ℝ Space) {p x y z : Space}
+theorem detAt_independent (b : Basis (Fin 3) ℝ Space) {p x y z : Space}
     (hl : LinearIndependent ℝ ![x-p,y-p,z-p]) : detAt b p x y z ≠ 0 := by
   let b' := basisOfLinearIndependentOfCardEqFinrank hl (by simp)
   have hu : IsUnit (b.det b') := b.isUnit_det b'
   rw [show ⇑b' = ![x-p,y-p,z-p] from coe_basisOfLinearIndependentOfCardEqFinrank _ _] at hu
   exact hu.ne_zero
 
-private theorem detAt_coordinates (b : Basis (Fin 3) ℝ Space) (p x y z : Space) :
+theorem detAt_coordinates (b : Basis (Fin 3) ℝ Space) (p x y z : Space) :
     let a := b.equivFun (x-p)
     let c := b.equivFun (y-p)
     let d := b.equivFun (z-p)
@@ -144,12 +137,10 @@ private theorem detAt_coordinates (b : Basis (Fin 3) ℝ Space) (p x y z : Space
   simp [Basis.toMatrix_apply, Basis.equivFun_apply]
   ring
 
-private theorem coplanar_of_detAt_zero (b : Basis (Fin 3) ℝ Space) {p x y z : Space}
+theorem coplanar_of_detAt_zero (b : Basis (Fin 3) ℝ Space) {p x y z : Space}
     (hd : detAt b p x y z=0) : Coplanar ℝ ({p,x,y,z} : Set Space) := by
   let v : Fin 4 → Space := ![p,x,y,z]
-  have hr : Set.range v = ({p,x,y,z} : Set Space) := by
-    ext t
-    simp [v, Matrix.range_cons, or_left_comm, or_comm, or_assoc]
+  have hr : Set.range v = ({p,x,y,z} : Set Space) := by aesop
   rw [coplanar_iff_finrank_le_two, ← hr,
     finrank_vectorSpan_le_iff_not_affineIndependent ℝ v (by decide : Fintype.card (Fin 4)=2+2)]
   intro hi
@@ -163,10 +154,10 @@ private theorem coplanar_of_detAt_zero (b : Basis (Fin 3) ℝ Space) {p x y z : 
   rw [hv] at hl
   exact detAt_independent b hl hd
 
-private def det3 (x y z : Fin 3 → ℝ) : ℝ :=
+def det3 (x y z : Fin 3 → ℝ) : ℝ :=
   x 0*(y 1*z 2-y 2*z 1)-x 1*(y 0*z 2-y 2*z 0)+x 2*(y 0*z 1-y 1*z 0)
 
-private theorem coordinates_det (b : Basis (Fin 3) ℝ Space) (q p x y z : Space) :
+theorem coordinates_det (b : Basis (Fin 3) ℝ Space) (q p x y z : Space) :
     let C (v : Space) := b.equivFun (v-q)
     detAt b p x y z = det3 (C x-C p) (C y-C p) (C z-C p) := by
   dsimp only
@@ -174,7 +165,7 @@ private theorem coordinates_det (b : Basis (Fin 3) ℝ Space) (q p x y z : Space
   simp only [det3, ← map_sub, sub_sub_sub_cancel_right]
 
 /-- The determinant identity for the three shared planes after taking coordinates at Q012. -/
-private theorem determinant_identity (a b c d e f u v w : ℝ)
+theorem determinant_identity (a b c d e f u v w : ℝ)
     (hsum : u+v+w=1) (hu : u≠0) (hv : v≠0) (hw : w≠0)
     (hx : 1-a-b≠0) (hy : 1-c-d≠0) (hz : 1-e-f≠0)
     (h03 : det3 ![a-1,b,0] ![c-1,0,d] ![u-1,v,w]=0)
@@ -188,15 +179,9 @@ private theorem determinant_identity (a b c d e f u v w : ℝ)
   have hA : A≠0 := hx
   have hB : B≠0 := hy
   have hC : C≠0 := hz
-  have g1 : A*d*v+B*b*w=0 := by
-    dsimp [A,B]
-    linear_combination h03 - b*d*hsum
-  have g2 : C*a*w+A*f*u=0 := by
-    dsimp [C,A]
-    linear_combination -h13 - a*f*hsum
-  have g3 : C*c*v+B*e*u=0 := by
-    dsimp [C,B]
-    linear_combination h23 - c*e*hsum
+  have g1 : A*d*v+B*b*w=0 := by grind
+  have g2 : C*a*w+A*f*u=0 := by grind
+  have g3 : C*c*v+B*e*u=0 := by grind
   have hprod : A*B*C*u*v*w * (a*d*e+b*c*f)=0 := by
     linear_combination (A*d*v)*(B*e*u)*g2 - (A*f*u)*(B*e*u)*g1 +
       (A*f*u)*(B*b*w)*g3
@@ -220,9 +205,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_234762.main := by
       ⟨(hS i k hik.ne).2.1,(hS i k hik.ne).2.2.1⟩ (hQ i j k hij hjk)
   have qMem (i j k : Fin 4) (hij : i<j) (hjk : j<k) :
       Q i j k∈S i j ∧ Q i j k∈S j k ∧ Q i j k∈S i k := by
-    have h : Q i j k ∈ (S i j : Set Space) ∩ S j k ∩ S i k := by
-      rw [hQ i j k hij hjk]
-      exact Set.mem_singleton _
+    have h : Q i j k ∈ (S i j : Set Space) ∩ S j k ∩ S i k := by aesop
     exact ⟨h.1.1,h.1.2,h.2⟩
   have qOutside (i j k : Fin 4) (hij : i<j) (hjk : j<k) : Q i j k∉σ := by
     intro h
@@ -278,12 +261,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_234762.main := by
     apply hn
     rw [detC, C0,C1,C2]
     simp [det3, Pi.sub_apply]
-    linear_combination hh
+    grind
   have hsum : C (P 3) 0+C (P 3) 1+C (P 3) 2=1 := by
     have h := detAt_plane B σ hσ (hP 0) (hP 1) (hP 2) (hP 3)
     rw [detC,C0,C1,C2] at h
     simp [det3, Pi.sub_apply] at h
-    linear_combination h
+    grind
   have hu : C (P 3) 0≠0 := by
     have h := detAt_independent B
       (translate_independent (triple 1 2 3 (by decide) (by decide)) (hP 1) (hP 2) (hP 3) hq)
@@ -323,12 +306,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_234762.main := by
   have CZ : C Z = ![0,C Z 1,C Z 2] := by
     funext i
     fin_cases i <;> simp [CZ0]
-  have hx : 1-C X 0-C X 1≠0 := by
-    simpa [CX0] using height_ne X (qOutside 0 1 3 (by decide) (by decide))
-  have hy : 1-C Y 0-C Y 2≠0 := by
-    simpa [CY0] using height_ne Y (qOutside 0 2 3 (by decide) (by decide))
-  have hz : 1-C Z 1-C Z 2≠0 := by
-    simpa [CZ0] using height_ne Z (qOutside 1 2 3 (by decide) (by decide))
+  have hx : 1-C X 0-C X 1≠0 := by grind
+  have hy : 1-C Y 0-C Y 2≠0 := by grind
+  have hz : 1-C Z 1-C Z 2≠0 := by grind
   have hs03 := hS 0 3 (by decide)
   have hs13 := hS 1 3 (by decide)
   have hs23 := hS 2 3 (by decide)

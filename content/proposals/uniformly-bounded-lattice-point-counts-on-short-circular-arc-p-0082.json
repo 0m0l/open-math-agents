@@ -1,0 +1,23 @@
+{
+  "id": "uniformly-bounded-lattice-point-counts-on-short-circular-arc-p-0082",
+  "title": "Uniformly bounded lattice point counts on short circular arcs",
+  "statement": "For every real $0<\\delta<1$, does there exist an integer $B_\\delta$ such that the following holds for every real radius $R\\ge 1$? Every closed arc of length at most $R^\\delta$ on the circle $x^2+y^2=R^2$ contains at most $B_\\delta$ points of $\\mathbb Z^2$.\n\nEquivalently, for every real $a$, count the distinct integer pairs of the form $(R\\cos t,R\\sin t)$ with $a\\le t\\le a+R^{\\delta-1}$. The bound must be independent of both $R$ and $a$.",
+  "why_open": "Cilleruelo and Granville state this as Conjecture 12.1 in Close lattice points on circles. Cilleruelo and Córdoba proved uniform boundedness for exponents below 1/2. Bourgain and Rudnick give a logarithmic bound at the square-root scale. The 2021 preprint announcing counterexamples was withdrawn because of an error in Lemma 2. Zhang and Zhu discuss the endpoint in 2026. The unresolved range starts at 1/2.",
+  "references": [
+    "https://dms.umontreal.ca/~andrew/PDF/closelattice.pdf#page=25",
+    "https://arxiv.org/abs/0907.4824",
+    "https://arxiv.org/abs/1308.4247",
+    "https://arxiv.org/abs/2107.09991",
+    "https://arxiv.org/abs/2606.08650",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p232-cilleruelo-granville-lattice-points-short-arcs/problem.pdf"
+  ],
+  "fields": [
+    "Number Theory",
+    "Convex & Discrete Geometry"
+  ],
+  "authors": [
+    "Javier Cilleruelo",
+    "Andrew Granville"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

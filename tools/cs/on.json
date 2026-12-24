@@ -1,0 +1,21 @@
+{
+ "_doc": "The checking programs in use, and the problems left out one by one. Take a line away (or add a problem to off), run tools/cs_check.py --index, and the answers it concerns are held: a person reads them.",
+ "programs": {
+  "words": "tools/cs/words.py",
+  "graphs": "tools/cs/graphs.py",
+  "networks": "tools/cs/networks.py",
+  "matmul": "tools/cs/matmul.py",
+  "lincodes": "tools/cs/more/lincodes.py",
+  "qcodes": "tools/cs/more/qcodes.py",
+  "sequences": "tools/cs/more/sequences.py",
+  "boolfn": "tools/cs/more/boolfn.py",
+  "chains": "tools/cs/more/chains.py"
+ },
+ "off": {
+  "trifferent-codes-length-10": "the page still says 30 words is the best known; a code of 31 was published on 7 December 2026",
+  "merging-network-open-sizes": "not in the list",
+  "single-deletion-code-n12": "not in the list",
+  "orientable-sequence-17": "not in the list; a sequence of period 63578 was published in November 2026",
+  "aes-sbox-and-count": "not in the list"
+ }
+}

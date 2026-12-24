@@ -1,0 +1,24 @@
+{
+  "id": "finance-calibrated-lsv-wellposed",
+  "title": "Uniqueness in law for the calibrated Heston-type local stochastic volatility model",
+  "statement": "Let $T\\gt0$, let $\\sigma:[0,T]\\times\\mathbb R\\to[s_0,s_1]$ with $0\\lt s_0\\lt s_1$ be smooth with all derivatives bounded, let $k,\\theta,\\xi\\gt0$ and $\\rho\\in(-1,1)$, and let $\\mu_0$ be a probability measure on $\\mathbb R\\times(0,\\infty)$ with a smooth, compactly supported density.\n\n**Definition.** A weak solution is a filtered probability space with Brownian motions $W^x,W^v$ satisfying $d\\langle W^x,W^v\\rangle_t=\\rho\\,dt$, and continuous adapted processes $X$ (real) and $V\\ge0$ with $(X_0,V_0)\\sim\\mu_0$, together with a Borel function $m:[0,T]\\times\\mathbb R\\to(0,\\infty)$ such that $m(t,X_t)=\\mathbb E[V_t\\mid X_t]$ almost surely for almost every $t$, and\n$$dX_t=-\\frac12\\,\\sigma(t,X_t)^2\\,\\frac{V_t}{m(t,X_t)}\\,dt+\\sigma(t,X_t)\\sqrt{\\frac{V_t}{m(t,X_t)}}\\;dW^x_t,$$\n$$dV_t=k(\\theta-V_t)\\,dt+\\xi\\sqrt{V_t}\\,dW^v_t .$$\n\n**Question.** Prove or disprove: for all such data, any two weak solutions give the same law of $(X,V)$ on $C([0,T],\\mathbb R\\times[0,\\infty))$ (uniqueness in law).",
+  "why_open": "This is the model behind particle calibration of local stochastic volatility (Guyon and Henry-Labordere, 2012). For a Heston-type equation of this form, arXiv:2504.14343 (April 2025, Section 1, equation (3)) says \"the well-posedness of (3) is currently an open question\" and that the known results \"do not cover the problem (3) that is precisely of financial interest\". The introduction of arXiv:2611.18214 (November 2026) says that \"the general case remains open\". A preprint of 12 December 2026 (Zenodo record 25034736) claims weak existence for the correlated Heston case; it does not claim uniqueness, which remains open.\n\nKnown partial results concern modified or special models: a stationary version (Lacker, Shkolnikov and Zhang, arXiv:1905.06213), other coefficient structures (Djete, arXiv:2208.09986) and a regularised volatility factor (Mustapha, arXiv:2406.14074).\n\nOur wording: the sources fix no regularity class. The smooth bounded sigma, the smooth compactly supported initial density (arXiv:2504.14343 starts from a point), the definition of weak solution and the restriction to uniqueness in law are ours.",
+  "references": [
+    "https://arxiv.org/abs/2504.14343",
+    "https://arxiv.org/abs/2611.18214",
+    "https://arxiv.org/abs/2406.14074",
+    "https://arxiv.org/abs/2208.09986",
+    "https://arxiv.org/abs/1905.06213",
+    "https://doi.org/10.5281/zenodo.25034736"
+  ],
+  "fields": [
+    "Probability",
+    "PDEs"
+  ],
+  "authors": [
+    "Julien Guyon",
+    "Pierre Henry-Labordere"
+  ],
+  "year": 2012,
+  "proposer": "drdedge"
+}

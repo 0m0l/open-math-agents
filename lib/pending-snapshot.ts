@@ -1,10 +1,13 @@
 /** Overflow pages are immutable. The legacy root is replaced only after every page is stored. */
+/** The two lists that the merger posts (app/api/pending/route.ts): named here so that a reader need not load the catalogue. */
+export const PRS_KEY = "pending:prs:v1", OTHERS_KEY = "pending:others:v1";
+
 export type PendingKv = {
-  get(key: string, options: { type: "json"; cacheTtl?: number }): Promise<unknown>;
+  get(key: string, options: { type: "json" | "text"; cacheTtl?: number }): Promise<unknown>;
   put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
 };
 
-type Feed = "items" | "prs";
+type Feed = "items" | "prs" | "others";
 type Overflow = { generation: string; count: number };
 type Snapshot<T, F extends Feed> = { at: string; overflow?: Overflow } & Record<F, T[]>;
 const ROOT_ROWS = 20_000;
@@ -12,7 +15,7 @@ const PAGE_ROWS = 4_000;
 const ROOT_TTL = 7_200;
 
 export async function writeSnapshot<T>(
-  kv: PendingKv, key: string, field: Feed, metadata: { at: string; queue?: unknown }, rows: T[],
+  kv: PendingKv, key: string, field: Feed, metadata: { at: string; queue?: unknown; [k: string]: unknown }, rows: T[],
 ) {
   // Existing readers expect the first 20,000 entries in the root. KV accepts
   // 25 MiB per value. Long, escaped rejection reasons can exceed it even below 20,000.
@@ -38,35 +41,70 @@ export async function writeSnapshot<T>(
   await kv.put(key, root, { expirationTtl: ROOT_TTL });
 }
 
+// A published overflow page is immutable under its generation UUID. The
+// root and the previous-generation pointer must always come from KV.
+type PageCache = { cache: Cache; request: (key: string) => Request; defer: (p: Promise<void>) => void };
+let pendingWrites = 0;
+async function readPage(kv: PendingKv, name: string, expected: number, shared?: PageCache) {
+  if (!shared) return kv.get(name, { type: "json", cacheTtl: 60 });
+  const req = shared.request("pending-page-v1:" + name);
+  try {
+    const hit = await shared.cache.match(req);
+    if (hit?.ok) {
+      const rows = await hit.json();
+      if (Array.isArray(rows) && rows.length === expected) return rows;
+    }
+  } catch { /* an unavailable or unreadable cache falls through to KV */ }
+  const text = await kv.get(name, { type: "text", cacheTtl: 60 });
+  if (typeof text !== "string") return null;
+  const rows = JSON.parse(text);
+  // Cap the bodies in background writes. Reuse the original JSON and never
+  // cache a missing or incomplete page during replication.
+  if (Array.isArray(rows) && rows.length === expected && pendingWrites < 2 && text.length <= 1_000_000) {
+    pendingWrites++;
+    const put = async () => {
+      try {
+        await shared.cache.put(req, new Response(text, {
+          headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" },
+        }));
+      } finally { pendingWrites--; }
+    };
+    shared.defer(put());
+  }
+  return rows;
+}
+
 export async function readSnapshot<T, F extends Feed, S extends Snapshot<T, F>>(
-  kv: PendingKv, key: string, field: F,
+  kv: PendingKv, key: string, field: F, shared?: PageCache,
 ): Promise<S | null> {
   const root = await kv.get(key, { type: "json", cacheTtl: 60 }) as S | null;
   if (!root?.overflow) return root;
   try {
-    return await loadPages(kv, key, field, root);
+    return await loadPages(kv, key, field, root, shared);
   } catch (error) {
     const previous = await kv.get(`${key}:${root.overflow.generation}:previous`, { type: "json", cacheTtl: 60 }) as S | null;
     if (!previous || !(Date.now() - Date.parse(previous.at) < ROOT_TTL * 1000)) throw error;
-    return loadPages(kv, key, field, previous);
+    return loadPages(kv, key, field, previous, shared);
   }
 }
 
-async function loadPages<T, F extends Feed, S extends Snapshot<T, F>>(kv: PendingKv, key: string, field: F, root: S): Promise<S> {
-  for await (const values of overflowPages<T, F>(kv, key, field, root, 4)) root[field].push(...values);
+async function loadPages<T, F extends Feed, S extends Snapshot<T, F>>(kv: PendingKv, key: string, field: F, root: S, shared?: PageCache): Promise<S> {
+  for await (const values of overflowPages<T, F>(kv, key, field, root, 4, shared)) root[field].push(...values);
   return root;
 }
 
 /** Walk one complete published generation without retaining its overflow pages in memory. */
-export async function* snapshotPages<T, F extends Feed>(kv: PendingKv, key: string, field: F): AsyncGenerator<T[]> {
-  const root = await kv.get(key, { type: "json", cacheTtl: 60 }) as Snapshot<T, F> | null;
+export async function* snapshotPages<T, F extends Feed>(
+  kv: PendingKv, key: string, field: F, checkedRoot?: Snapshot<T, F>,
+): AsyncGenerator<T[]> {
+  const root = checkedRoot ?? await kv.get(key, { type: "json", cacheTtl: 60 }) as Snapshot<T, F> | null;
   if (!root) return;
   yield root[field];
   yield* overflowPages<T, F>(kv, key, field, root, 1);
 }
 
 async function* overflowPages<T, F extends Feed>(
-  kv: PendingKv, key: string, field: F, root: Snapshot<T, F>, batchSize: number,
+  kv: PendingKv, key: string, field: F, root: Snapshot<T, F>, batchSize: number, shared?: PageCache,
 ): AsyncGenerator<T[]> {
   if (!root.overflow) return;
   const { count, generation } = root.overflow;
@@ -77,7 +115,7 @@ async function* overflowPages<T, F extends Feed>(
   const pageCount = Math.ceil(count / PAGE_ROWS);
   for (let firstPage = 0; firstPage < pageCount; firstPage += batchSize) {
     const pages = await Promise.all(Array.from({ length: Math.min(batchSize, pageCount - firstPage) }, (_, i) =>
-      kv.get(`${key}:${generation}:${firstPage + i}`, { type: "json", cacheTtl: 60 })));
+      readPage(kv, `${key}:${generation}:${firstPage + i}`, Math.min(PAGE_ROWS, count - (firstPage + i) * PAGE_ROWS), shared)));
     for (const [i, values] of pages.entries()) {
       const expected = Math.min(PAGE_ROWS, count - (firstPage + i) * PAGE_ROWS);
       if (!Array.isArray(values) || values.length !== expected) throw new Error("Missing pending page");

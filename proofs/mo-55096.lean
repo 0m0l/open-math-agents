@@ -4,7 +4,6 @@ import Mathlib
 open OMA.S_mo_55096
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_55096.main) := by
-  classical
   intro hyp
   let d := (inferInstance : MetricSpace ℝ)
   let s := Equiv.swap (0 : ℝ) 1
@@ -21,11 +20,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_55096.main) := by
   have hz1 := hz'.trans_le (min_le_right _ _)
   have hs : s z = z := Equiv.swap_apply_of_ne_of_ne hz.ne' hz1.ne
   have hdist : dist (0 : ℝ) z = z := by rw [Real.dist_eq, zero_sub, abs_neg, abs_of_pos hz]
-  have hsmall := hA z (show d.dist 0 z < a by change dist (0 : ℝ) z < a; rwa [hdist])
-  have hsmall' := hB z (show e.dist 1 z < b by
+  have hsmall := hA z (by change dist (0 : ℝ) z < a; rwa [hdist])
+  have hsmall' := hB z (by
     change dist (s 1) (s z) < b
     rw [hs, show s 1 = 0 from Equiv.swap_apply_right _ _, hdist]
     exact hzb)
-  have htri := m.dist_triangle 0 z 1
-  rw [m.dist_comm z 1] at htri
-  linarith
+  linarith [m.dist_triangle 0 z 1, m.dist_comm z 1]

@@ -11,6 +11,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
+-- Original Lean proof by @rothsa (#40955).
 -- Problem: A085588: Eventual period of a single cell in rule 150 cellular automaton in a cyclic universe of width n.
 -- Upstream: statements/oeis-a085588.lean (declaration OMA.S_oeis_a085588.main)
 -- The mathematical argument for necessity follows the prose proof in the description of the statement pull
@@ -55,13 +56,10 @@ lemma val_sub_one' {n : ℕ} [NeZero n] (hn : 1 < n) (i : ZMod n) :
 lemma val_add_one' {n : ℕ} [NeZero n] (hn : 1 < n) (i : ZMod n) :
     (i + 1).val = if i.val = n - 1 then 0 else i.val + 1 := by
   have hi := ZMod.val_lt i
-  have key : i + 1 = ((if i.val = n - 1 then 0 else i.val + 1 : ℕ) : ZMod n) := by
-    split_ifs with h
-    · have : i = ((n - 1 : ℕ) : ZMod n) := by rw [← h, ZMod.natCast_zmod_val]
-      rw [this, Nat.cast_sub (by omega), ZMod.natCast_self]; simp
-    · rw [Nat.cast_add, ZMod.natCast_zmod_val]; simp
-  rw [key, ZMod.val_natCast_of_lt]
-  split_ifs <;> omega
+  rw [ZMod.val_add, ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt hn]
+  split_ifs with h
+  · rw [show i.val + 1 = n by omega, Nat.mod_self]
+  · exact Nat.mod_eq_of_lt (by omega)
 
 lemma phi_rotL {n : ℕ} [NeZero n] (hn : 1 < n) (w : BitVec n) (i : ZMod n) :
     phi (w.rotateLeft 1) i = phi w (i - 1) := by
@@ -77,15 +75,11 @@ lemma phi_rotL {n : ℕ} [NeZero n] (hn : 1 < n) (w : BitVec n) (i : ZMod n) :
 lemma phi_rotR {n : ℕ} [NeZero n] (hn : 1 < n) (w : BitVec n) (i : ZMod n) :
     phi (w.rotateRight 1) i = phi w (i + 1) := by
   have hi := ZMod.val_lt i
-  have h1 : 1 % n = 1 := Nat.mod_eq_of_lt hn
   unfold phi
-  rw [BitVec.getLsbD_rotateRight, val_add_one' hn, h1]
+  rw [BitVec.getLsbD_rotateRight, val_add_one' hn, Nat.mod_eq_of_lt hn]
   by_cases h : i.val = n - 1
-  · have h' : ¬ i.val < n - 1 := by omega
-    have h0 : n - 1 - (n - 1) = 0 := by omega
-    simp [h, h0, show n - 1 < n by omega]
-  · have h' : i.val < n - 1 := by omega
-    simp [h, h', Nat.add_comm]
+  · simp [h, show n - 1 < n by omega]
+  · simp [h, show i.val < n - 1 by omega, Nat.add_comm]
 
 lemma phi_step {n : ℕ} [NeZero n] (hn : 1 < n) (w : BitVec n) : phi (step w) = S 1 (phi w) := by
   funext i
@@ -512,13 +506,10 @@ lemma shape (n : ℕ) (hn : 3 ≤ n) (hp : period n = n) :
   haveI : NeZero n := ⟨by omega⟩
   have hn1 : 1 < n := by omega
   -- n is an eventual period, and no smaller positive number is
-  have hmemn : n ∈ {p : ℕ | 0 < p ∧ ∃ t : ℕ, row n (t+p) = row n t} := by
-    have hne : {p : ℕ | 0 < p ∧ ∃ t : ℕ, row n (t+p) = row n t}.Nonempty := by
-      apply Nat.nonempty_of_pos_sInf
-      unfold period at hp; omega
-    have := Nat.sInf_mem hne
-    unfold period at hp
-    rwa [hp] at this
+  have hpos : 0 < period n := by omega
+  have hmemn := Nat.sInf_mem (Nat.nonempty_of_pos_sInf hpos)
+  change period n ∈ _ at hmemn
+  rw [hp] at hmemn
   have hmin : ∀ q, 0 < q → q < n → ∀ t, row n (t+q) ≠ row n t := by
     intro q hq hqn t he
     have : period n ≤ q := Nat.sInf_le ⟨hq, t, he⟩
@@ -607,82 +598,46 @@ lemma shape (n : ℕ) (hn : 3 ≤ n) (hp : period n = n) :
   obtain ⟨r, hr, hmr⟩ := odd_part m hodd hm5 ζ hζ H
   exact ⟨s, r, hr, by rw [← hmr]; exact hnm⟩
 
+private theorem testBit_six (i : Nat) : (6 : Nat).testBit i = decide (i = 1 ∨ i = 2) := by
+  change (2 ^ 1 ||| 2 ^ 2 : Nat).testBit i = _
+  rw [Nat.testBit_or, Nat.testBit_two_pow, Nat.testBit_two_pow]
+  simp [eq_comm]
+
+private theorem xor_eq_true (a b : Bool) :
+    (a ^^ b) = true ↔ ¬ (a = true ↔ b = true) := by
+  cases a <;> cases b <;> decide
+
+private theorem merse_xor_base (r : Nat) (hr : 3 ≤ r) :
+    7 * (2 ^ r - 1) = (2 ^ r - 1) ^^^ (2 * (2 ^ r - 1)) ^^^ (8 * (2 ^ r - 1)) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hr
+  have hp : 2 ^ (3 + k) = 8 * 2 ^ k := Nat.pow_add ..
+  -- The low three bits are 001. Above them, a block of k ones is followed by 110.
+  have h : 7 * (2 ^ (3 + k) - 1) = 2 ^ 3 * (2 ^ k * 6 + (2 ^ k - 1)) + 2 ^ 0 := by
+    rw [hp, Nat.mul_comm (2 ^ k) 6]
+    have := Nat.two_pow_pos k
+    omega
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [h, Nat.testBit_two_pow_mul_add _ (by decide : 2 ^ 0 < 2 ^ 3)]
+  change (if i < 3 then (2 ^ 0 : Nat).testBit i
+    else (2 ^ k * 6 + (2 ^ k - 1)).testBit (i - 3)) =
+    ((2 ^ (3 + k) - 1) ^^^ (2 ^ 1 * (2 ^ (3 + k) - 1)) ^^^
+      (2 ^ 3 * (2 ^ (3 + k) - 1))).testBit i
+  rw [Nat.testBit_two_pow_mul_add _ (by have := Nat.two_pow_pos k; omega)]
+  simp only [Nat.testBit_xor, Nat.testBit_two_pow_mul, Nat.testBit_two_pow_sub_one,
+    Nat.testBit_two_pow, testBit_six]
+  apply Bool.eq_iff_iff.mpr
+  split
+  · simp only [xor_eq_true, Bool.and_eq_true, decide_eq_true_eq]
+    omega
+  · split <;> simp only [xor_eq_true, Bool.and_eq_true, decide_eq_true_eq] <;> omega
+
 lemma member (r : ℕ) (hr : 3 ≤ r) (s : ℕ) : InA115770 (2 ^ s * (2 ^ r - 1)) := by
-  obtain ⟨j, rfl⟩ : ∃ j, r = j + 3 := ⟨r - 3, by omega⟩
-  -- the odd part first
-  have core : InA115770 (2 ^ (j + 3) - 1) := by
-    unfold InA115770
-    set M := 2 ^ (j + 3) - 1 with hM
-    apply Nat.eq_of_testBit_eq
-    intro i
-    have hpos : 1 ≤ 2 ^ (j + 3) := Nat.one_le_two_pow
-    have h7 : 7 * M = 2 ^ (j + 3) * 6 + (2 ^ (j + 3) - 7) := by
-      have : 8 ≤ 2 ^ (j + 3) := by
-        have : 2 ^ 3 ≤ 2 ^ (j + 3) := Nat.pow_le_pow_right (by norm_num) (by omega)
-        omega
-      omega
-    have h8 : 8 ≤ 2 ^ (j + 3) := by
-      have : 2 ^ 3 ≤ 2 ^ (j + 3) := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    have h2M : 2 * M = 2 ^ 1 * M := by norm_num
-    have h8M : 8 * M = 2 ^ 3 * M := by norm_num
-    have hsub : 2 ^ (j + 3) - 7 = 2 ^ (j + 3) - (6 + 1) := rfl
-    rw [h7, Nat.testBit_two_pow_mul_add _ (by omega), Nat.testBit_xor, Nat.testBit_xor, h2M, h8M,
-      Nat.testBit_two_pow_mul, Nat.testBit_two_pow_mul, hsub,
-      Nat.testBit_two_pow_sub_succ (by omega), hM]
-    simp only [Nat.testBit_two_pow_sub_one]
-    have t6 : ∀ d, Nat.testBit 6 d = (decide (d = 1) || decide (d = 2)) := by
-      intro d
-      match d with
-      | 0 => rfl
-      | 1 => rfl
-      | 2 => rfl
-      | d + 3 =>
-        have : 6 < 2 ^ (d + 3) := by
-          have : 2 ^ 3 ≤ 2 ^ (d + 3) := Nat.pow_le_pow_right (by norm_num) (by omega)
-          omega
-        rw [Nat.testBit_lt_two_pow this]; simp
-    have t1 : ∀ d, Nat.testBit 6 d = (decide (d = 1) || decide (d = 2)) := t6
-    rw [t1]
-    by_cases hi : i < j + 3
-    · rw [if_pos hi]
-      match i, hi with
-      | 0, _ => simp
-      | 1, _ => simp [Nat.testBit_succ]
-      | 2, _ => simp [Nat.testBit_succ]
-      | i + 3, hi =>
-        have t : Nat.testBit 6 (i + 3) = false := by rw [t6]; simp
-        have a : i + 3 - 1 < j + 3 := by omega
-        have b : i + 3 - 3 < j + 3 := by omega
-        have c : 1 ≤ i + 3 := by omega
-        have d : 3 ≤ i + 3 := by omega
-        simp [t, hi, a, b, c, d]
-        try omega
-    · rw [if_neg hi]
-      have c1 : 1 ≤ i := by omega
-      have c3 : 3 ≤ i := by omega
-      have a : decide (i < j + 3) = false := by simp; omega
-      have b : decide (i - 1 < j + 3) = decide (i - (j + 3) = 0) := by
-        rw [decide_eq_decide]; omega
-      have c : decide (i - 3 < j + 3) =
-          (decide (i - (j+3) = 0) || decide (i - (j+3) = 1) || decide (i - (j+3) = 2)) := by
-        rw [Bool.eq_iff_iff]; simp; omega
-      rw [a, b, c]
-      simp only [c1, c3, decide_true, Bool.true_and, Bool.false_xor]
-      by_cases e0 : i - (j + 3) = 0
-      · simp [e0, t6]
-      by_cases e1 : i - (j + 3) = 1
-      · simp [e1, t6]
-      by_cases e2 : i - (j + 3) = 2
-      · simp [e2, t6]
-      simp [e0, e1, e2, t6]
-  -- shifting preserves membership
-  unfold InA115770 at core ⊢
-  have e : ∀ a : ℕ, a * (2 ^ s * (2 ^ (j + 3) - 1)) = (a * (2 ^ (j + 3) - 1)) <<< s := by
-    intro a; rw [Nat.shiftLeft_eq]; ring
-  have e1 : 2 ^ s * (2 ^ (j + 3) - 1) = (2 ^ (j + 3) - 1) <<< s := by
-    rw [Nat.shiftLeft_eq, mul_comm]
-  rw [e, e, e, e1, ← Nat.shiftLeft_xor_distrib, ← Nat.shiftLeft_xor_distrib, ← core]
+  unfold InA115770
+  rw [Nat.mul_comm (2 ^ s) (2 ^ r - 1)]
+  have hs := congrArg (fun n : ℕ => n <<< s) (merse_xor_base r hr)
+  simp only [Nat.shiftLeft_xor_distrib] at hs
+  simpa only [Nat.shiftLeft_eq, Nat.mul_assoc] using hs
 
 end OMA.A085588Proof
 

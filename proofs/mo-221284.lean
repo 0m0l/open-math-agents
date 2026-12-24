@@ -1,457 +1,237 @@
 import OMAStatements.S_mo_221284
+import Mathlib
 
--- Problem: The Hermite remainder point for the reciprocal square
--- Upstream: statements/mo-221284.lean (declaration OMA.S_mo_221284.main)
--- Credit: @FrancoisCharroin
--- Part 1 via root multiplicity counting on R = X^2 * p - 1 + (1 + 2*(sum t_i^-1)*X)/(prod t_i^2) * W.
--- Part 2 via the two-sided bound scale <= (point / eps)^(2n+2) <= (2n+1) * scale^2.
+/-!
+# The point in the Hermite remainder for the reciprocal square
 
-namespace OMA.Mo221284
+Source: spray_user, https://mathoverflow.net/questions/221284.
+The Hermite conditions put a double zero at each node in 1−X²p.
+Its quotient by the monic nodal product has degree at most one.
+Value and derivative at zero determine the quotient. In the asymptotic
+statement the normalized point to the power 2n+2 lies between the scale
+and (2n+1) times the square of the scale.
+-/
 
-open Polynomial Filter Finset OMA.S_mo_221284
-open scoped Topology
+namespace OMA.S_mo_221284
+open Polynomial Finset
+noncomputable section
 
-lemma two_le_rootMultiplicity_of_eval_and_deriv {f : ℝ[X]} (hf : f ≠ 0) (a : ℝ)
-    (h0 : f.eval a = 0) (h1 : f.derivative.eval a = 0) :
-    2 ≤ f.rootMultiplicity a := by
-  have hdvd1 : (X - C a) ∣ f := Polynomial.dvd_iff_isRoot.mpr h0
-  rcases hdvd1 with ⟨g, rfl⟩
-  have hderiv : (X - C a).derivative * g + (X - C a) * g.derivative = ((X - C a) * g).derivative := by
-    rw [Polynomial.derivative_mul]
-  have hg0 : g.eval a = 0 := by
-    have := h1
-    rw [Polynomial.derivative_mul] at this
-    simp at this
-    exact this
-  have hdvd2 : (X - C a) ∣ g := Polynomial.dvd_iff_isRoot.mpr hg0
-  rcases hdvd2 with ⟨h, rfl⟩
-  have hdvd_sq : (X - C a) ^ 2 ∣ (X - C a) * ((X - C a) * h) := by
-    refine ⟨h, ?_⟩
-    ring
-  exact (Polynomial.le_rootMultiplicity_iff hf).mpr hdvd_sq
+private def nodal {n : ℕ} (t : Fin n → ℝ) (S : Finset (Fin n)) : ℝ[X] :=
+  ∏ i ∈ S, (X-C (t i))^2
 
-lemma deriv_prod_sq_eval_zero_finset {n : ℕ} (t : Fin n → ℝ) (ht : ∀ i, 0 < t i)
-    (s : Finset (Fin n)) :
-    (derivative (∏ i ∈ s, (X - C (t i)) ^ 2)).eval 0 =
-      -2 * (∏ i ∈ s, (t i) ^ 2) * ∑ i ∈ s, (t i)⁻¹ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Polynomial.derivative_mul, Polynomial.eval_add,
-      Polynomial.eval_mul, Polynomial.eval_mul, ih, Finset.prod_insert ha, Finset.sum_insert ha]
-    have hda : (derivative ((X - C (t a)) ^ 2)).eval 0 = -2 * t a := by
-      have hd : derivative ((X - C (t a)) ^ 2) = 2 * (X - C (t a)) := by
-        rw [pow_two, Polynomial.derivative_mul, Polynomial.derivative_sub,
-          Polynomial.derivative_X, Polynomial.derivative_C, sub_zero, one_mul, mul_one]
-        ring
-      rw [hd]
-      simp [Polynomial.eval_mul, Polynomial.eval_sub]
-    have hea : ((X - C (t a)) ^ 2).eval 0 = (t a) ^ 2 := by simp
-    have hps : (∏ i ∈ s, (X - C (t i)) ^ 2).eval 0 = ∏ i ∈ s, (t i) ^ 2 := by
-      simp [Polynomial.eval_prod]
-    rw [hda, hea, hps]
-    have hta : t a ≠ 0 := (ht a).ne'
-    field_simp [hta]
+private lemma nodal_eval {n} (t : Fin n → ℝ) (S : Finset (Fin n)) (x : ℝ) :
+    (nodal t S).eval x=∏ i ∈ S,(x-t i)^2 := by simp [nodal,eval_prod]
+
+private lemma nodal_deriv {n} (t : Fin n → ℝ) (ht : ∀ i,0<t i) (S : Finset (Fin n)) :
+    (nodal t S).derivative.eval 0 =
+      (-2*∑ i ∈ S,(t i)⁻¹)*(nodal t S).eval 0 := by
+  induction S using Finset.induction with
+  | empty => simp [nodal]
+  | insert i S hi ih =>
+    have hi' : nodal t (insert i S)=(X-C (t i))^2*nodal t S := by simp [nodal,hi]
+    rw [hi',Finset.sum_insert hi,derivative_mul,eval_add,eval_mul,eval_mul,eval_mul,ih]
+    simp only [derivative_pow,derivative_sub,derivative_X,derivative_C,sub_zero,Nat.reduceSub,
+      pow_one,mul_one,eval_mul,eval_pow,eval_sub,eval_X,eval_C,zero_sub]
+    field_simp [(ht i).ne']
     ring
 
-lemma deriv_prod_sq_eval_zero {n : ℕ} (t : Fin n → ℝ) (ht : ∀ i, 0 < t i) :
-    (derivative (∏ i : Fin n, (X - C (t i)) ^ 2)).eval 0 =
-      -2 * (∏ i : Fin n, (t i) ^ 2) * ∑ i : Fin n, (t i)⁻¹ :=
-  deriv_prod_sq_eval_zero_finset t ht Finset.univ
+private lemma sq_factor (R : ℝ[X]) (u : ℝ) (h : R.eval u=0) (hd : R.derivative.eval u=0) :
+    (X-C u)^2 ∣ R := by
+  obtain ⟨Q,hQ⟩ := dvd_iff_isRoot.mpr h
+  have hz : Q.eval u=0 := by
+    simpa [hQ,derivative_mul] using hd
+  obtain ⟨D,hD⟩ := dvd_iff_isRoot.mpr hz
+  exact ⟨D,by rw [hQ,hD,pow_two,mul_assoc]⟩
 
-lemma poly_identity {n : ℕ} (t : Fin n → ℝ) (p : ℝ[X])
-    (hinj : Function.Injective t) (ht : ∀ i, 0 < t i) (hint : Interpolates p t) :
-    ∀ x : ℝ, 1 - x ^ 2 * p.eval x =
-      (1 + 2 * x * ∑ i, (t i)⁻¹) / (∏ i, (t i) ^ 2) * ∏ i, (x - t i) ^ 2 := by
-  have hn : 0 < n := by
-    have := hint.1
-    omega
-  let W : ℝ[X] := ∏ i : Fin n, (X - C (t i)) ^ 2
-  let P0 : ℝ := ∏ i : Fin n, (t i) ^ 2
-  let S0 : ℝ := ∑ i : Fin n, (t i)⁻¹
-  have hP0_pos : 0 < P0 := Finset.prod_pos fun i _ => sq_pos_of_pos (ht i)
-  have hP0_ne : P0 ≠ 0 := hP0_pos.ne'
-  let R : ℝ[X] := X ^ 2 * p - 1 + C P0⁻¹ * (1 + C (2 * S0) * X) * W
-  have hW_deg : W.natDegree = 2 * n := by
-    have hmon : ∀ i ∈ (Finset.univ : Finset (Fin n)), ((X - C (t i)) ^ 2).Monic :=
-      fun i _ => (Polynomial.monic_X_sub_C (t i)).pow 2
-    rw [Polynomial.natDegree_prod_of_monic _ _ hmon]
-    have hdeg1 : ∀ i : Fin n, ((X - C (t i)) ^ 2).natDegree = 2 := by
-      intro i
-      rw [Polynomial.natDegree_pow, Polynomial.natDegree_X_sub_C]
-    simp [hdeg1, mul_comm]
-  have hR_deg : R.natDegree ≤ 2 * n + 1 := by
-    have h1 : (X ^ 2 * p - 1).natDegree ≤ 2 * n + 1 := by
-      calc
-        (X ^ 2 * p - 1).natDegree ≤ max (X ^ 2 * p).natDegree (1 : ℝ[X]).natDegree :=
-          Polynomial.natDegree_sub_le _ _
-        _ ≤ max (2 + p.natDegree) 0 := by
-          gcongr
-          · calc
-              (X ^ 2 * p).natDegree ≤ (X ^ 2 : ℝ[X]).natDegree + p.natDegree :=
-                Polynomial.natDegree_mul_le
-              _ = 2 + p.natDegree := by simp
-          · simp
-        _ ≤ 2 * n + 1 := by
-          have := hint.1
-          omega
-    have h2 : (C P0⁻¹ * (1 + C (2 * S0) * X) * W).natDegree ≤ 2 * n + 1 := by
-      calc
-        (C P0⁻¹ * (1 + C (2 * S0) * X) * W).natDegree
-            ≤ (C P0⁻¹ * (1 + C (2 * S0) * X)).natDegree + W.natDegree :=
-              Polynomial.natDegree_mul_le
-        _ ≤ (C P0⁻¹ : ℝ[X]).natDegree + (1 + C (2 * S0) * X).natDegree + 2 * n := by
-              rw [hW_deg]
-              gcongr
-              exact Polynomial.natDegree_mul_le
-        _ ≤ 0 + 1 + 2 * n := by
-              have hlin : (1 + C (2 * S0) * X).natDegree ≤ 1 := by
-                calc
-                  (1 + C (2 * S0) * X).natDegree ≤
-                      max (1 : ℝ[X]).natDegree (C (2 * S0) * X).natDegree :=
-                    Polynomial.natDegree_add_le _ _
-                  _ ≤ max 0 ((C (2 * S0) : ℝ[X]).natDegree + (X : ℝ[X]).natDegree) := by
-                    gcongr
-                    · simp
-                    · exact Polynomial.natDegree_mul_le
-                  _ ≤ 1 := by
-                    rw [Polynomial.natDegree_C, Polynomial.natDegree_X]
-                    omega
-              simp only [Polynomial.natDegree_C]
-              omega
-        _ = 2 * n + 1 := by omega
-    exact le_trans (Polynomial.natDegree_add_le _ _) (max_le h1 h2)
-  have hR_zero : R = 0 := by
-    by_contra hRne
-    have hW0 : W.eval 0 = P0 := by
-      simp [W, P0, Polynomial.eval_prod]
-    have hR0 : R.eval 0 = 0 := by
-      simp [R, hW0, hP0_ne]
-    have hR0' : R.derivative.eval 0 = 0 := by
-      have hW0' : W.derivative.eval 0 = -2 * P0 * S0 := deriv_prod_sq_eval_zero t ht
-      have hd : R.derivative =
-          ((X ^ 2 : ℝ[X]).derivative * p + X ^ 2 * p.derivative) +
-          C P0⁻¹ * (C (2 * S0) * W + (1 + C (2 * S0) * X) * W.derivative) := by
-        dsimp only [R]
-        simp [Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_mul]
+lemma remainder_identity {n : ℕ} (t : Fin n → ℝ) (p : ℝ[X]) (hdist : Function.Injective t)
+    (ht : ∀ i, 0<t i) (hp : Interpolates p t) (x : ℝ) :
+    (1-x^2*p.eval x)*(∏ i,(t i)^2) =
+      (1+2*x*∑ i,(t i)⁻¹)*(∏ i,(x-t i)^2) := by
+  let R : ℝ[X] := 1-X^2*p
+  let G := nodal t univ
+  let D := ∏ i,(t i)^2
+  let L := ∑ i,(t i)⁻¹
+  have hD : 0<D := prod_pos fun i _ => sq_pos_of_pos (ht i)
+  have hG0 : G.eval 0=D := by simp [G,nodal_eval,D]
+  have hG' : G.derivative.eval 0 = (-2*L)*D := by simpa only [← hG0] using nodal_deriv t ht univ
+  have hR0 : R.eval 0=1 := by simp [R]
+  have hR' : R.derivative.eval 0=0 := by simp [R,derivative_mul]
+  have hdiv : G ∣ R := by
+    apply Fintype.prod_dvd_of_coprime
+    · intro i j hij
+      exact (isCoprime_X_sub_C_of_isUnit_sub ((sub_ne_zero.mpr (hdist.ne hij)).isUnit)).pow
+    · intro i
+      obtain ⟨hv,hd⟩ := hp.2 i
+      apply sq_factor
+      · simp [R,hv,(ht i).ne']
+      · simp [R,derivative_mul,hv,hd]
+        field_simp [(ht i).ne']
         ring
-      rw [hd]
-      simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
-        Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_one, Polynomial.derivative_pow,
-        Polynomial.derivative_X, zero_pow (by norm_num : 2 ≠ 0), mul_zero, zero_mul, add_zero,
-        hW0, hW0']
-      field_simp [hP0_ne]
-      ring
-    have hmul0 : 2 ≤ R.rootMultiplicity 0 :=
-      two_le_rootMultiplicity_of_eval_and_deriv hRne 0 hR0 hR0'
-    have hmult : ∀ i : Fin n, 2 ≤ R.rootMultiplicity (t i) := by
-      intro i
-      have hWi : W.eval (t i) = 0 := by
-        rw [show W = ∏ j : Fin n, (X - C (t j)) ^ 2 from rfl, Polynomial.eval_prod]
-        exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
-      have hWi' : W.derivative.eval (t i) = 0 := by
-        have hdvd : (X - C (t i)) ^ 2 ∣ W :=
-          Finset.dvd_prod_of_mem (fun j => (X - C (t j)) ^ 2) (Finset.mem_univ i)
-        rcases hdvd with ⟨q, hq⟩
-        rw [hq, Polynomial.derivative_mul, Polynomial.derivative_pow, Polynomial.derivative_sub,
-          Polynomial.derivative_X, Polynomial.derivative_C]
-        simp
-      have hti : t i ≠ 0 := (ht i).ne'
-      have hpi := (hint.2 i).1
-      have hpi' := (hint.2 i).2
-      have hRi : R.eval (t i) = 0 := by
-        dsimp only [R]
-        simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul,
-          Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one, hWi, mul_zero, add_zero,
-          hpi]
-        field_simp [hti]
-        ring
-      have hRi' : R.derivative.eval (t i) = 0 := by
-        have hd : R.derivative =
-            (C 2 * X * p + X ^ 2 * p.derivative) +
-            C P0⁻¹ * (C (2 * S0) * W + (1 + C (2 * S0) * X) * W.derivative) := by
-          dsimp only [R]
-          simp [Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_mul,
-            Polynomial.derivative_pow]
-          ring
-        rw [hd]
-        simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
-          Polynomial.eval_X, Polynomial.eval_C, Polynomial.eval_one, hWi, hWi', hpi, hpi',
-          mul_zero, add_zero]
-        field_simp [hti]
-        ring
-      exact two_le_rootMultiplicity_of_eval_and_deriv hRne (t i) hRi hRi'
-    let rootsSet : Finset ℝ := insert 0 (Finset.univ.image t)
-    have h0not : (0 : ℝ) ∉ Finset.univ.image t := by
-      simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-      intro i
-      exact (ht i).ne'
-    have hcard_set : rootsSet.card = n + 1 := by
-      rw [Finset.card_insert_of_notMem h0not, Finset.card_image_of_injective _ hinj,
-        Finset.card_fin]
-    have hcount_ge : ∀ r ∈ rootsSet, 2 ≤ R.roots.count r := by
-      intro r hr
-      rw [Polynomial.count_roots]
-      rcases Finset.mem_insert.mp hr with rfl | hmem
-      · exact hmul0
-      · rcases Finset.mem_image.mp hmem with ⟨i, _, rfl⟩
-        exact hmult i
-    have hle_roots : ∑ r ∈ rootsSet, R.roots.count r ≤ R.roots.card := by
-      have hsub : rootsSet.val.bind (fun r => Multiset.replicate (R.roots.count r) r) ≤ R.roots := by
-        rw [Multiset.le_iff_count]
-        intro a
-        rw [Multiset.count_bind]
-        by_cases ha : a ∈ rootsSet
-        · have hterm : ∀ r ∈ rootsSet,
-              Multiset.count a (Multiset.replicate (R.roots.count r) r) =
-                if r = a then R.roots.count a else 0 := by
-            intro r _
-            by_cases hra : r = a
-            · subst hra; simp
-            · simp [hra, Multiset.count_replicate]
-          have hsum : (rootsSet.val.map fun r => Multiset.count a (Multiset.replicate (R.roots.count r) r)).sum =
-              ∑ r ∈ rootsSet, Multiset.count a (Multiset.replicate (R.roots.count r) r) := rfl
-          rw [hsum, Finset.sum_congr rfl hterm]
-          simp [ha]
-        · have hterm : ∀ r ∈ rootsSet,
-              Multiset.count a (Multiset.replicate (R.roots.count r) r) = 0 := by
-            intro r hr
-            have hra : r ≠ a := fun h => ha (h ▸ hr)
-            rw [Multiset.count_replicate, if_neg hra]
-          have hsum : (rootsSet.val.map fun r => Multiset.count a (Multiset.replicate (R.roots.count r) r)).sum =
-              ∑ r ∈ rootsSet, Multiset.count a (Multiset.replicate (R.roots.count r) r) := rfl
-          rw [hsum, Finset.sum_congr rfl hterm, Finset.sum_const_zero]
-          exact Nat.zero_le _
-      have hcard_le := Multiset.card_le_card hsub
-      rw [Multiset.card_bind] at hcard_le
-      simpa using hcard_le
-    have hsum_ge : 2 * (n + 1) ≤ ∑ r ∈ rootsSet, R.roots.count r := by
-      calc
-        2 * (n + 1) = ∑ _r ∈ rootsSet, 2 := by simp [hcard_set, mul_comm]
-        _ ≤ ∑ r ∈ rootsSet, R.roots.count r := Finset.sum_le_sum hcount_ge
-    have hcard_deg : R.roots.card ≤ R.natDegree := Polynomial.card_roots' R
-    omega
-  intro x
-  have hRx : R.eval x = 0 := by rw [hR_zero]; simp
-  dsimp only [R, W, P0, S0] at hRx
-  simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_pow,
-    Polynomial.eval_X, Polynomial.eval_one, Polynomial.eval_C, Polynomial.eval_prod] at hRx
-  have hdiv : (∏ i : Fin n, (t i) ^ 2)⁻¹ * (1 + 2 * (∑ i : Fin n, (t i)⁻¹) * x) =
-      (1 + 2 * x * ∑ i : Fin n, (t i)⁻¹) / ∏ i : Fin n, (t i) ^ 2 := by
-    rw [div_eq_inv_mul]
-    ring
-  rw [hdiv] at hRx
-  linarith
+  obtain ⟨Q,hQ⟩ := hdiv
+  have q0 : D*Q.eval 0=1 := by simpa only [hQ,eval_mul,hG0] using hR0
+  have q1 : (-2*L)*D*Q.eval 0+D*Q.derivative.eval 0=0 := by
+    simpa only [hQ,derivative_mul,eval_add,eval_mul,hG0,hG'] using hR'
+  have hg : G≠0 := by intro e;rw [e,eval_zero] at hG0;linarith
+  have hq : Q≠0 := by intro e;simp [e] at q0
+  have hgdeg : G.natDegree=2*n := by
+    change (∏ i, (X-C (t i))^2).natDegree=_
+    rw [natDegree_prod_of_monic _ _ (fun i _ => (monic_X_sub_C _).pow _)]
+    simp [natDegree_pow,Nat.mul_comm]
+  have hrdeg : R.natDegree ≤ 2*n+1 := by
+    apply natDegree_sub_le _ _ |>.trans
+    apply max_le (by simp)
+    apply natDegree_mul_le.trans
+    have := hp.1
+    simp only [natDegree_X_pow];omega
+  have hqdeg : Q.natDegree<2 := by rw [hQ,natDegree_mul hg hq,hgdeg] at hrdeg;omega
+  have hlinear : Q.eval x=Q.eval 0+Q.derivative.eval 0*x := by
+    rw [eval_eq_sum_range' hqdeg]
+    simp [Finset.sum_range_succ, ← coeff_zero_eq_eval_zero,coeff_derivative]
+  have he := congrArg (Polynomial.eval x) hQ
+  change R.eval x=(G*Q).eval x at he
+  rw [eval_mul,nodal_eval, hlinear] at he
+  change (1-x^2*p.eval x)*D=(1+2*x*L)*_
+  have hrx : R.eval x=1-x^2*p.eval x := by simp [R]
+  rw [← hrx,he]
+  have hqd : D*Q.derivative.eval 0=2*L := by
+    linear_combination q1 + 2*L*q0
+  linear_combination (∏ i,(x-t i)^2)*(q0+x*hqd)
 
-lemma part1 (n : ℕ) (t : Fin n → ℝ) (p : ℝ[X]) (x τ : ℝ)
-    (hinj : Function.Injective t) (ht : ∀ i, 0 < t i) (hint : Interpolates p t)
-    (hx : 0 < x) (hxt : ∀ i, x ≠ t i) (hτ : 0 < τ) :
-    Remainder p t x τ ↔ τ = point t x := by
-  have hid := poly_identity t p hinj ht hint x
-  have hx2 : x ^ 2 ≠ 0 := pow_ne_zero 2 hx.ne'
-  have hWpos : 0 < ∏ i : Fin n, (x - t i) ^ 2 :=
-    Finset.prod_pos fun i _ => sq_pos_of_ne_zero (sub_ne_zero.mpr (hxt i))
-  have hPpos : 0 < ∏ i : Fin n, (t i) ^ 2 :=
-    Finset.prod_pos fun i _ => sq_pos_of_pos (ht i)
-  have hSnonneg : 0 ≤ ∑ i : Fin n, (t i)⁻¹ :=
-    Finset.sum_nonneg fun i _ => inv_nonneg.mpr (ht i).le
-  have hden_pos : 0 < 1 + 2 * x * ∑ i : Fin n, (t i)⁻¹ := by nlinarith
-  have hbase_pos :
-      0 < ((2 * n + 1 : ℕ) : ℝ) * x ^ 2 * (∏ i, (t i) ^ 2) / (1 + 2 * x * ∑ i, (t i)⁻¹) := by
-    positivity
-  have hrem_iff :
-      Remainder p t x τ ↔
-        τ ^ (2 * n + 2) =
-          ((2 * n + 1 : ℕ) : ℝ) * x ^ 2 * (∏ i, (t i) ^ 2) / (1 + 2 * x * ∑ i, (t i)⁻¹) := by
-    unfold Remainder
-    have hdiff : 1 / x ^ 2 - p.eval x =
-        (1 + 2 * x * ∑ i, (t i)⁻¹) / (x ^ 2 * ∏ i, (t i) ^ 2) * ∏ i, (x - t i) ^ 2 := by
-      have h1 : 1 / x ^ 2 - p.eval x = (1 - x ^ 2 * p.eval x) / x ^ 2 := by
-        field_simp [hx2]
-      rw [h1, hid]
-      field_simp [hx2, hPpos.ne']
-    constructor
-    · intro hr
-      have heq : (1 + 2 * x * ∑ i, (t i)⁻¹) / (x ^ 2 * ∏ i, (t i) ^ 2) * ∏ i, (x - t i) ^ 2 =
-          ((2 * n + 1 : ℕ) : ℝ) / τ ^ (2 * n + 2) * ∏ i, (x - t i) ^ 2 := by
-        linarith
-      have hcancel := mul_right_cancel₀ hWpos.ne' heq
-      have hτp : τ ^ (2 * n + 2) ≠ 0 := pow_ne_zero _ hτ.ne'
-      field_simp [hx2, hPpos.ne', hden_pos.ne', hτp] at hcancel ⊢
-      linarith
-    · intro hpow
-      have hτp : τ ^ (2 * n + 2) ≠ 0 := pow_ne_zero _ hτ.ne'
-      have hcoeff : ((2 * n + 1 : ℕ) : ℝ) / τ ^ (2 * n + 2) =
-          (1 + 2 * x * ∑ i, (t i)⁻¹) / (x ^ 2 * ∏ i, (t i) ^ 2) := by
-        rw [hpow]
-        field_simp [hx2, hPpos.ne', hden_pos.ne']
-      rw [hcoeff]
-      linarith
-  rw [hrem_iff]
-  have hpoint_pow :
-      (point t x) ^ (2 * n + 2) =
-        ((2 * n + 1 : ℕ) : ℝ) * x ^ 2 * (∏ i, (t i) ^ 2) / (1 + 2 * x * ∑ i, (t i)⁻¹) := by
-    unfold point
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hbase_pos.le]
-    have hne : ((2 * n + 2 : ℕ) : ℝ) ≠ 0 := by positivity
-    rw [inv_mul_cancel₀ hne, Real.rpow_one]
-  have hpoint_pos : 0 < point t x := by
-    unfold point
-    exact Real.rpow_pos_of_pos hbase_pos _
+end
+end OMA.S_mo_221284
+
+namespace OMA.S_mo_221284
+open Finset Filter
+noncomputable section
+
+lemma point_pos {n} (t : Fin n → ℝ) (x : ℝ) (ht : ∀ i,0<t i) (hx : 0<x) :
+    0<point t x := by
+  have hsum : 0≤∑ i,(t i)⁻¹ := sum_nonneg fun i _ => inv_nonneg.mpr (ht i).le
+  have hprod : 0<∏ i,(t i)^2 := prod_pos fun i _ => sq_pos_of_pos (ht _)
+  unfold point
+  positivity
+
+lemma point_power {n} (t : Fin n → ℝ) (x : ℝ) (ht : ∀ i,0<t i) (hx : 0<x) :
+    (point t x)^(2*n+2) = ((2*n+1:ℕ):ℝ)*x^2*(∏ i,(t i)^2)/(1+2*x*∑ i,(t i)⁻¹) := by
+  have hsum : 0≤∑ i,(t i)⁻¹ := sum_nonneg fun i _ => inv_nonneg.mpr (ht i).le
+  have hprod : 0<∏ i,(t i)^2 := prod_pos fun i _ => sq_pos_of_pos (ht _)
+  exact Real.rpow_inv_natCast_pow (by positivity) (by omega)
+
+lemma point_scaled_power {n} (t : Fin n → ℝ) (x ε : ℝ) (ht : ∀ i,0<t i) (hx : 0<x) (hε : 0<ε) :
+    (point t x/ε)^(2*n+2) =
+      ((2*n+1:ℕ):ℝ)*(x/ε)^2*(∏ i,(t i/ε)^2)/(1+2*(x/ε)*∑ i,(t i/ε)⁻¹) := by
+  rw [div_pow,point_power t x ht hx]
+  have he : (∑ i,(t i/ε)⁻¹)=ε*(∑ i,(t i)⁻¹) := by simp [Finset.mul_sum,div_eq_mul_inv]
+  have hp : (∏ i,(t i/ε)^2)=(∏ i,(t i)^2)/(ε^2)^n := by
+    simp only [div_pow,prod_div_distrib,prod_const,card_univ,Fintype.card_fin]
+  rw [he,hp,show 2*(x/ε)*(ε*∑ i,(t i)⁻¹)=2*x*∑ i,(t i)⁻¹ by field_simp]
+  rw [pow_add,pow_mul]
+  field_simp
+
+private lemma sandwich {n} (T : Fin n → ℝ) (X : ℝ) (hT : ∀ i,1≤T i) (hX : 1≤X) :
+    let D := ∏ i,(T i)^2
+    let H := ((2*n+1:ℕ):ℝ)*X^2*D/(1+2*X*∑ i,(T i)⁻¹)
+    X*D≤H ∧ H≤((2*n+1:ℕ):ℝ)*(X*D)^2 := by
+  have hx : 0<X := lt_of_lt_of_le zero_lt_one hX
+  let D := ∏ i,(T i)^2
+  let L := ∑ i,(T i)⁻¹
+  let C : ℝ := 2*n+1
+  have hD : 1≤D := Finset.one_le_prod (fun i _ => one_le_pow₀ (hT i))
+  have hL : 0≤L := sum_nonneg fun i _ => inv_nonneg.mpr (zero_le_one.trans (hT i))
+  have hLn : L≤n := by
+    calc _ ≤ ∑ _ : Fin n,(1:ℝ) := sum_le_sum fun i _ => inv_le_one_of_one_le₀ (hT i)
+         _ = _ := by simp
+  have hden : 0<1+2*X*L := by positivity
+  have hC : 0≤C := by dsimp [C];positivity
+  have hCn : ((2*n+1:ℕ):ℝ)=C := by push_cast; rfl
+  change X*D ≤ _ ∧ _ ≤ _*(X*D)^2
+  rw [hCn]
   constructor
-  · intro hpow
-    have heq : τ ^ (2 * n + 2) = (point t x) ^ (2 * n + 2) := hpow.trans hpoint_pow.symm
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact (pow_lt_pow_left₀ hlt hτ.le (by omega)).ne heq
-    · exact (pow_lt_pow_left₀ hgt hpoint_pos.le (by omega)).ne heq.symm
+  · apply (le_div_iff₀ hden).mpr
+    have hu : 1+2*X*L≤C*X := by
+      dsimp [C];nlinarith [mul_le_mul_of_nonneg_left hLn hx.le]
+    nlinarith only [mul_le_mul_of_nonneg_left hu (mul_nonneg hx.le (zero_le_one.trans hD))]
+  · apply (div_le_iff₀ hden).mpr
+    have hD₂ : D≤D^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hD) (zero_le_one.trans hD)]
+    calc C*X^2*D ≤ C*(X*D)^2 := by
+           nlinarith only [mul_le_mul_of_nonneg_left hD₂ (mul_nonneg hC (sq_nonneg X))]
+         _ ≤ _ := by
+           apply le_mul_of_one_le_right (mul_nonneg hC (sq_nonneg _))
+           nlinarith [mul_nonneg hx.le hL]
+
+private lemma power_tendsto (f : ℕ → ℝ) (hf : ∀ i,0≤f i) (k : ℕ) (hk : k≠0) :
+    Tendsto (fun i => f i^k) atTop atTop ↔ Tendsto f atTop atTop := by
+  constructor
   · intro h
-    rw [h, hpoint_pow]
+    have hp : 0<(k:ℝ)⁻¹ := by positivity
+    simpa only [Function.comp_def,Real.pow_rpow_inv_natCast (hf _) hk] using (tendsto_rpow_atTop hp).comp h
+  · intro h;exact (tendsto_pow_atTop hk).comp h
 
-lemma point_div_pow_bounds {n : ℕ} {ε x : ℝ} {t : Fin n → ℝ}
-    (hε : 0 < ε) (hxε : ε ≤ x) (htε : ∀ i, ε ≤ t i) :
-    scale ε x t ≤ (point t x / ε) ^ (2 * n + 2) ∧
-      (point t x / ε) ^ (2 * n + 2) ≤ ((2 * n + 1 : ℕ) : ℝ) * (scale ε x t) ^ 2 := by
-  have hxpos : 0 < x := lt_of_lt_of_le hε hxε
-  have htpos : ∀ i, 0 < t i := fun i => lt_of_lt_of_le hε (htε i)
-  have hSnonneg : 0 ≤ ∑ i : Fin n, (t i)⁻¹ :=
-    Finset.sum_nonneg fun i _ => inv_nonneg.mpr (htpos i).le
-  have hden_pos : 0 < 1 + 2 * x * ∑ i : Fin n, (t i)⁻¹ := by nlinarith
-  have hPpos : 0 < ∏ i : Fin n, (t i) ^ 2 :=
-    Finset.prod_pos fun i _ => sq_pos_of_pos (htpos i)
-  have hbase_pos :
-      0 < ((2 * n + 1 : ℕ) : ℝ) * x ^ 2 * (∏ i, (t i) ^ 2) / (1 + 2 * x * ∑ i, (t i)⁻¹) := by
-    positivity
-  have hpoint_pow :
-      (point t x) ^ (2 * n + 2) =
-        ((2 * n + 1 : ℕ) : ℝ) * x ^ 2 * (∏ i, (t i) ^ 2) / (1 + 2 * x * ∑ i, (t i)⁻¹) := by
-    unfold point
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hbase_pos.le]
-    have hne : ((2 * n + 2 : ℕ) : ℝ) ≠ 0 := by positivity
-    rw [inv_mul_cancel₀ hne, Real.rpow_one]
-  have hprod_div : (∏ i : Fin n, (t i) ^ 2) / ε ^ (2 * n) = ∏ i : Fin n, (t i / ε) ^ 2 := by
-    have hεp : ε ^ (2 * n) = ∏ _i : Fin n, ε ^ 2 := by
-      rw [Finset.prod_const, Finset.card_fin, ← pow_mul]
-    rw [hεp, ← Finset.prod_div_distrib]
-    refine Finset.prod_congr rfl fun i _ => by rw [div_pow]
-  have hrew :
-      (point t x / ε) ^ (2 * n + 2) =
-        ((2 * n + 1 : ℕ) : ℝ) * (x / ε) ^ 2 * (∏ i, (t i / ε) ^ 2) /
-          (1 + 2 * x * ∑ i, (t i)⁻¹) := by
-    rw [div_pow, hpoint_pow, ← hprod_div]
-    have hpow_split : ε ^ (2 * n + 2) = ε ^ 2 * ε ^ (2 * n) := by
-      rw [pow_add, mul_comm]
-    rw [hpow_split]
-    field_simp [hε.ne', hden_pos.ne']
-  have hx1 : 1 ≤ x / ε := (one_le_div hε).mpr hxε
-  have ht1 : ∀ i, 1 ≤ t i / ε := fun i => (one_le_div hε).mpr (htε i)
-  have hprod1 : 1 ≤ ∏ i : Fin n, (t i / ε) ^ 2 :=
-    Finset.one_le_prod fun i _ => one_le_pow₀ (ht1 i)
-  have hden_le : 1 + 2 * x * ∑ i : Fin n, (t i)⁻¹ ≤ ((2 * n + 1 : ℕ) : ℝ) * (x / ε) := by
-    have hsum_le : ∑ i : Fin n, ε * (t i)⁻¹ ≤ (n : ℝ) := by
-      calc
-        ∑ i : Fin n, ε * (t i)⁻¹ ≤ ∑ _i : Fin n, (1 : ℝ) := by
-          refine Finset.sum_le_sum fun i _ => ?_
-          rw [mul_inv_le_iff₀ (htpos i), one_mul]
-          exact htε i
-        _ = (n : ℝ) := by simp
-    have h2 : 2 * x * ∑ i : Fin n, (t i)⁻¹ = 2 * (x / ε) * ∑ i : Fin n, ε * (t i)⁻¹ := by
-      rw [Finset.mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => by field_simp [hε.ne']
-    rw [h2]
-    push_cast
-    nlinarith
-  have hden_ge1 : 1 ≤ 1 + 2 * x * ∑ i : Fin n, (t i)⁻¹ := by nlinarith
-  rw [hrew]
+lemma scale_limit (n : ℕ) (ε x : ℕ → ℝ) (t : ℕ → Fin n → ℝ)
+    (h : ∀ j, 0<ε j ∧ ε j≤x j ∧ x j≤1 ∧ ∀ i, ε j≤t j i ∧ t j i≤1) :
+    Tendsto (fun j => point (t j) (x j)/ε j) atTop atTop ↔
+       Tendsto (fun j => scale (ε j) (x j) (t j)) atTop atTop := by
+  let f j := point (t j) (x j)/ε j
+  let g j := scale (ε j) (x j) (t j)
+  let C : ℝ := ((2*n+1:ℕ):ℝ)
+  have hC : 0<C := by dsimp [C];positivity
+  have hf j : 0≤f j := (div_pos (point_pos _ _ (fun i => (h j).1.trans_le ((h j).2.2.2 i).1)
+    ((h j).1.trans_le (h j).2.1)) (h j).1).le
+  have hg j : 0≤g j := mul_nonneg (div_nonneg ((h j).1.le.trans (h j).2.1) (h j).1.le)
+    (prod_nonneg (fun i _ => sq_nonneg _))
+  have hb j : g j≤(f j)^(2*n+2) ∧ (f j)^(2*n+2)≤C*(g j)^2 := by
+    change scale _ _ _ ≤ (point _ _ / _)^_ ∧ (point _ _ / _)^_≤_
+    rw [point_scaled_power _ _ _ (fun i => (h j).1.trans_le ((h j).2.2.2 i).1)
+      ((h j).1.trans_le (h j).2.1) (h j).1]
+    exact sandwich _ _ (fun i => (one_le_div (h j).1).mpr ((h j).2.2.2 i).1)
+      ((one_le_div (h j).1).mpr (h j).2.1)
+  change Tendsto f atTop atTop ↔ Tendsto g atTop atTop
+  rw [← power_tendsto f hf (2*n+2) (by omega)]
   constructor
-  · unfold scale
-    rw [le_div_iff₀ hden_pos]
-    calc
-      (x / ε) * (∏ i, (t i / ε) ^ 2) * (1 + 2 * x * ∑ i, (t i)⁻¹)
-          ≤ (x / ε) * (∏ i, (t i / ε) ^ 2) * (((2 * n + 1 : ℕ) : ℝ) * (x / ε)) := by
-            gcongr
-      _ = ((2 * n + 1 : ℕ) : ℝ) * (x / ε) ^ 2 * ∏ i, (t i / ε) ^ 2 := by ring
-  · unfold scale
-    have hle1 :
-        ((2 * n + 1 : ℕ) : ℝ) * (x / ε) ^ 2 * (∏ i, (t i / ε) ^ 2) /
-          (1 + 2 * x * ∑ i, (t i)⁻¹) ≤
-        ((2 * n + 1 : ℕ) : ℝ) * (x / ε) ^ 2 * (∏ i, (t i / ε) ^ 2) := by
-      exact div_le_self (by positivity) hden_ge1
-    calc
-      ((2 * n + 1 : ℕ) : ℝ) * (x / ε) ^ 2 * (∏ i, (t i / ε) ^ 2) /
-          (1 + 2 * x * ∑ i, (t i)⁻¹)
-          ≤ ((2 * n + 1 : ℕ) : ℝ) * (x / ε) ^ 2 * (∏ i, (t i / ε) ^ 2) := hle1
-      _ ≤ ((2 * n + 1 : ℕ) : ℝ) * (x / ε) ^ 2 * (∏ i, (t i / ε) ^ 2) ^ 2 := by
-            have hpsq : ∏ i : Fin n, (t i / ε) ^ 2 ≤ (∏ i : Fin n, (t i / ε) ^ 2) ^ 2 := by
-              nlinarith
-            gcongr
-      _ = ((2 * n + 1 : ℕ) : ℝ) * ((x / ε) * ∏ i, (t i / ε) ^ 2) ^ 2 := by ring
+  · intro ht
+    have hu := tendsto_atTop_mono (fun j => (hb j).2) ht
+    apply (power_tendsto g hg 2 (by norm_num)).mp
+    simpa [← mul_assoc,hC.ne'] using hu.const_mul_atTop' (inv_pos.mpr hC)
+  · exact tendsto_atTop_mono (fun j => (hb j).1)
+end
+end OMA.S_mo_221284
 
-lemma part2 (n : ℕ) (ε x : ℕ → ℝ) (t : ℕ → Fin n → ℝ)
-    (_hε0 : Tendsto ε atTop (𝓝 0))
-    (hbnd : ∀ j, 0 < ε j ∧ ε j ≤ x j ∧ x j ≤ 1 ∧ ∀ i, ε j ≤ t j i ∧ t j i ≤ 1) :
-    Tendsto (fun j => point (t j) (x j) / ε j) atTop atTop ↔
-      Tendsto (fun j => scale (ε j) (x j) (t j)) atTop atTop := by
-  have hb : ∀ j,
-      scale (ε j) (x j) (t j) ≤ (point (t j) (x j) / ε j) ^ (2 * n + 2) ∧
-        (point (t j) (x j) / ε j) ^ (2 * n + 2) ≤
-          ((2 * n + 1 : ℕ) : ℝ) * (scale (ε j) (x j) (t j)) ^ 2 := fun j =>
-    point_div_pow_bounds (hbnd j).1 (hbnd j).2.1 (fun i => ((hbnd j).2.2.2 i).1)
-  have hpoint_pos : ∀ j, 0 ≤ point (t j) (x j) / ε j := by
-    intro j
-    have hε := (hbnd j).1
-    have hx := lt_of_lt_of_le hε (hbnd j).2.1
-    have ht : ∀ i, 0 < t j i := fun i => lt_of_lt_of_le hε ((hbnd j).2.2.2 i).1
-    have hS : 0 ≤ ∑ i : Fin n, (t j i)⁻¹ := Finset.sum_nonneg fun i _ => inv_nonneg.mpr (ht i).le
-    have hden : 0 < 1 + 2 * x j * ∑ i : Fin n, (t j i)⁻¹ := by nlinarith
-    have hP : 0 < ∏ i : Fin n, (t j i) ^ 2 := Finset.prod_pos fun i _ => sq_pos_of_pos (ht i)
-    exact div_nonneg (Real.rpow_nonneg (by positivity) _) hε.le
-  have hscale_nonneg : ∀ j, 0 ≤ scale (ε j) (x j) (t j) := by
-    intro j
-    have hε := (hbnd j).1
-    have hx := lt_of_lt_of_le hε (hbnd j).2.1
-    unfold scale
-    exact mul_nonneg (div_nonneg hx.le hε.le) (Finset.prod_nonneg fun i _ => sq_nonneg _)
+namespace OMA.S_mo_221284
+open Polynomial Finset Filter
+noncomputable section
+private lemma exact_point {n : ℕ} (t : Fin n → ℝ) (p : ℝ[X]) (x τ : ℝ)
+    (hdist : Function.Injective t) (ht : ∀ i,0<t i) (hp : Interpolates p t)
+    (hx : 0<x) (hnot : ∀ i,x≠t i) (hτ : 0<τ) : Remainder p t x τ ↔ τ=point t x := by
+  let V := ∏ i,(x-t i)^2
+  let D := ∏ i,(t i)^2
+  let B := 1+2*x*∑ i,(t i)⁻¹
+  let C : ℝ := ((2*n+1:ℕ):ℝ)
+  let H := 1-x^2*p.eval x
+  let T := τ^(2*n+2)
+  have hV : V≠0 := Finset.prod_ne_zero_iff.mpr (fun i _ => pow_ne_zero _ (sub_ne_zero.mpr (hnot i)))
+  have hD : D≠0 := Finset.prod_ne_zero_iff.mpr (fun i _ => pow_ne_zero _ (ht i).ne')
+  have hsum : 0≤∑ i,(t i)⁻¹ := sum_nonneg fun i _ => inv_nonneg.mpr (ht i).le
+  have hB : B≠0 := by dsimp [B];positivity
+  have hT : T≠0 := pow_ne_zero _ hτ.ne'
+  have hH : H*D=B*V := remainder_identity t p hdist ht hp x
+  have hrem : Remainder p t x τ ↔ H*T=C*x^2*V := by
+    change 1 / x^2=p.eval x+C/T*V ↔ (1-x^2*p.eval x)*T=C*x^2*V
+    field_simp [hx.ne',hT]
+    constructor <;> intro h <;> linarith only [h]
+  rw [hrem,← pow_left_inj₀ hτ.le (point_pos t x ht hx).le (show 2*n+2 ≠ 0 by omega),point_power t x ht hx]
+  change H*T=C*x^2*V ↔ T=C*x^2*D/B
+  rw [eq_div_iff hB]
   constructor
-  · intro hpt
-    rw [tendsto_atTop_atTop] at hpt ⊢
-    intro M
-    let C : ℝ := ((2 * n + 1 : ℕ) : ℝ)
-    have hCpos : 0 < C := by positivity
-    let B : ℝ := max 1 (C * (max M 1) ^ 2)
-    obtain ⟨N, hN⟩ := hpt B
-    refine ⟨N, fun j hj => ?_⟩
-    have h1 : B ≤ point (t j) (x j) / ε j := hN j hj
-    have hB1 : 1 ≤ B := le_max_left _ _
-    have hpow_ge : B ≤ (point (t j) (x j) / ε j) ^ (2 * n + 2) := by
-      calc
-        B ≤ B ^ (2 * n + 2) := le_self_pow₀ hB1 (by omega)
-        _ ≤ (point (t j) (x j) / ε j) ^ (2 * n + 2) := by gcongr
-    have h2 : C * (max M 1) ^ 2 ≤ C * (scale (ε j) (x j) (t j)) ^ 2 :=
-      le_trans (le_max_right _ _) (le_trans hpow_ge (hb j).2)
-    have h3 : (max M 1) ^ 2 ≤ (scale (ε j) (x j) (t j)) ^ 2 :=
-      le_of_mul_le_mul_left h2 hCpos
-    have h4 : max M 1 ≤ scale (ε j) (x j) (t j) := by
-      nlinarith [hscale_nonneg j, le_max_right M 1]
-    exact le_trans (le_max_left M 1) h4
-  · intro hsc
-    rw [tendsto_atTop_atTop] at hsc ⊢
-    intro M
-    let B : ℝ := (max M 1) ^ (2 * n + 2)
-    obtain ⟨N, hN⟩ := hsc B
-    refine ⟨N, fun j hj => ?_⟩
-    have h1 : (max M 1) ^ (2 * n + 2) ≤ (point (t j) (x j) / ε j) ^ (2 * n + 2) :=
-      le_trans (hN j hj) (hb j).1
-    have h2 : max M 1 ≤ point (t j) (x j) / ε j := by
-      by_contra hlt
-      push Not at hlt
-      have hpow_lt : (point (t j) (x j) / ε j) ^ (2 * n + 2) < (max M 1) ^ (2 * n + 2) :=
-        pow_lt_pow_left₀ hlt (hpoint_pos j) (by omega)
-      linarith
-    exact le_trans (le_max_left M 1) h2
+  · intro h
+    apply mul_right_cancel₀ hV
+    linear_combination D*h - T*hH
+  · intro h
+    apply mul_right_cancel₀ hD
+    linear_combination V*h + T*hH
 
-end OMA.Mo221284
+theorem solution : type_of% @OMA.S_mo_221284.main :=
+  ⟨fun _ t p x τ => exact_point t p x τ, fun n ε x t _ h => scale_limit n ε x t h⟩
+end
+end OMA.S_mo_221284
 
-theorem OMA.solution : type_of% @OMA.S_mo_221284.main :=
-  ⟨OMA.Mo221284.part1, OMA.Mo221284.part2⟩
+theorem OMA.solution : type_of% @OMA.S_mo_221284.main := OMA.S_mo_221284.solution

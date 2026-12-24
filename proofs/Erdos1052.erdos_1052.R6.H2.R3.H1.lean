@@ -1,440 +1,385 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R6_H2_R3
+import Mathlib.Tactic
 
--- Step Erdos1052.erdos_1052.R6.H2.R3.H1: a unitary perfect multiple of 3 with at most four prime factors is 6, 60 or 90 (product formula, then size and parity case analysis on the prime powers)
+/-!
+# Proof of Erdos1052.erdos_1052.R6.H2.R3.H1
 
-namespace OMA.P_Erdos1052_smallomega
+Subbarao–Warren classification of unitary perfect numbers with at most four distinct prime factors:
+any unitary perfect number `n` with `n.primeFactors.card ≤ 4` is `6`, `60`, or `90` (in particular,
+no unitary perfect number has `n.primeFactors.card = 4`).
+-/
 
--- The lemmas up to sum_udiv_eq_prod are copied from the merged root reduction Erdos1052.erdos_1052.R2 (its author's proof of the product formula).
+namespace ProofErdos1052R6H2R1H1
 
--- Membership in the set of all unitary divisors of n (n itself included).
-theorem mem_udiv {n d : ℕ} :
-    d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) := by
-  simp [and_assoc]
+open scoped BigOperators
+open Finset OMA.R_Erdos1052_erdos_1052_R6_H2_R3
 
-theorem self_mem_udiv {n : ℕ} (hn : n ≠ 0) :
-    n ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors := by
-  rw [mem_udiv, Nat.div_self (Nat.pos_of_ne_zero hn)]
-  exact ⟨dvd_rfl, hn, Nat.coprime_one_right n⟩
+private lemma part_ge_two (n p : ℕ) (hp : p ∈ n.primeFactors) : 2 ≤ p ^ n.factorization p := by
+  have hpP := (Nat.mem_primeFactors.mp hp).1
+  have hne : n.factorization p ≠ 0 :=
+    (Nat.Prime.factorization_pos_of_dvd hpP (Nat.mem_primeFactors.mp hp).2.2
+      (Nat.mem_primeFactors.mp hp).2.1).ne'
+  have h1 := Nat.one_lt_pow hne hpP.one_lt
+  omega
 
-theorem proper_eq_erase (n : ℕ) :
-    Erdos1052.properUnitaryDivisors n = (Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors).erase n := by
-  ext d
-  simp only [Erdos1052.properUnitaryDivisors, Finset.mem_filter, Finset.mem_Ico, Finset.mem_erase,
-    Nat.mem_divisors]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, hd, hc⟩
-    exact ⟨h2.ne, ⟨hd, by omega⟩, hc⟩
-  · rintro ⟨hne, ⟨hd, hn⟩, hc⟩
-    have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
-    exact ⟨⟨Nat.pos_of_ne_zero hd0,
-      lt_of_le_of_ne (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hd) hne⟩, hd, hc⟩
+private lemma part_coprime (n p q : ℕ) (hp : p ∈ n.primeFactors) (hq : q ∈ n.primeFactors)
+    (hne : p ≠ q) : Nat.Coprime (p ^ n.factorization p) (q ^ n.factorization q) :=
+  Nat.coprime_pow_primes _ _ (Nat.mem_primeFactors.mp hp).1 (Nat.mem_primeFactors.mp hq).1 hne
 
-theorem sum_udiv_eq_sum_proper_add {n : ℕ} (hn : n ≠ 0) :
-    ∑ d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors, d =
-      (∑ i ∈ Erdos1052.properUnitaryDivisors n, i) + n := by
-  rw [proper_eq_erase, Finset.sum_erase_add _ _ (self_mem_udiv hn)]
+private lemma odd_of_coprime_two {x : ℕ} (hc : Nat.Coprime 2 x) : x % 2 = 1 := by
+  rw [Nat.Prime.coprime_iff_not_dvd Nat.prime_two] at hc
+  omega
 
--- A unitary perfect number is positive and its unitary divisor sum equals 2 * n.
-theorem sum_udiv_of_isUnitaryPerfect {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
-    0 < n ∧ ∑ d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors, d = 2 * n := by
-  obtain ⟨hs, hpos⟩ := h
-  refine ⟨hpos, ?_⟩
-  rw [sum_udiv_eq_sum_proper_add hpos.ne', hs]
-  ring
+private lemma odd_of_coprime_four {x : ℕ} (hc : Nat.Coprime 4 x) : x % 2 = 1 := by
+  have hc2 : Nat.Coprime 2 x := hc.coprime_dvd_left (by decide : 2 ∣ 4)
+  exact odd_of_coprime_two hc2
 
-theorem factorization_of_mem_udiv {n d : ℕ}
-    (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) (p : ℕ) :
-    d.factorization p = if p ∈ d.primeFactors then n.factorization p else 0 := by
-  obtain ⟨hd, hn, hc⟩ := mem_udiv.mp h
-  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
-  have hq : n / d ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hd) (Nat.pos_of_ne_zero hd0)).ne'
-  have hmul : n = d * (n / d) := (Nat.mul_div_cancel' hd).symm
-  split_ifs with hp
-  · have hpp := Nat.prime_of_mem_primeFactors hp
-    have hpd := Nat.dvd_of_mem_primeFactors hp
-    have hnd : ¬ p ∣ n / d := by
-      intro h'
-      have := Nat.dvd_gcd hpd h'
-      rw [hc.gcd_eq_one] at this
-      exact hpp.not_dvd_one this
-    conv_rhs => rw [hmul]
-    rw [Nat.factorization_mul hd0 hq, Finsupp.add_apply,
-      Nat.factorization_eq_zero_of_not_dvd hnd, add_zero]
-  · by_contra h'
-    exact hp (Nat.support_factorization d ▸ Finsupp.mem_support_iff.mpr h')
+private lemma mul4_le {x1 y1 x2 y2 x3 y3 x4 y4 : ℕ}
+    (h1 : x1 ≤ y1) (h2 : x2 ≤ y2) (h3 : x3 ≤ y3) (h4 : x4 ≤ y4) :
+    x1 * x2 * x3 * x4 ≤ y1 * y2 * y3 * y4 :=
+  Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3) h4
 
-theorem ppart_ne_zero {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
-    ∏ p ∈ S, p ^ n.factorization p ≠ 0 :=
-  Finset.prod_ne_zero_iff.mpr fun _p hp =>
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (hS hp)).ne_zero
+private lemma mul3_le {x1 y1 x2 y2 x3 y3 : ℕ}
+    (h1 : x1 ≤ y1) (h2 : x2 ≤ y2) (h3 : x3 ≤ y3) :
+    x1 * x2 * x3 ≤ y1 * y2 * y3 :=
+  Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
 
-theorem factorization_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) (q : ℕ) :
-    (∏ p ∈ S, p ^ n.factorization p).factorization q = if q ∈ S then n.factorization q else 0 := by
-  rw [Nat.factorization_prod (fun p hp =>
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors (hS hp)).ne_zero), Finsupp.finsetSum_apply]
-  rw [Finset.sum_congr rfl (fun p hp => by
-    rw [(Nat.prime_of_mem_primeFactors (hS hp)).factorization_pow, Finsupp.single_apply])]
-  exact Finset.sum_ite_eq' S q _
+private lemma upc_two (a b : ℕ) (ha : 2 ≤ a) (hab : a < b)
+    (h : (1 + a) * (1 + b) = 2 * (a * b)) : a * b = 6 := by
+  have ha2 : a ≤ 2 := by
+    by_contra! hh
+    have h1 : 3 * (1 + a) ≤ 4 * a := by omega
+    have h2 : 4 * (1 + b) ≤ 5 * b := by omega
+    have hm := Nat.mul_le_mul h1 h2
+    have hpos : 0 < a * b := Nat.mul_pos (by omega) (by omega)
+    nlinarith
+  interval_cases a
+  have hb3 : b = 3 := by omega
+  subst hb3
+  rfl
 
-theorem primeFactors_ppart {n : ℕ} {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
-    (∏ p ∈ S, p ^ n.factorization p).primeFactors = S := by
-  ext q
-  rw [← Nat.support_factorization, Finsupp.mem_support_iff, factorization_ppart hS]
-  split_ifs with h
-  · simp only [h, iff_true]
-    exact Finsupp.mem_support_iff.mp (by rw [Nat.support_factorization]; exact hS h)
-  · simp [h]
-
-theorem ppart_mem_udiv {n : ℕ} (hn : n ≠ 0) {S : Finset ℕ} (hS : S ⊆ n.primeFactors) :
-    (∏ p ∈ S, p ^ n.factorization p) ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors := by
-  have h0 := ppart_ne_zero hS
-  have hdvd : (∏ p ∈ S, p ^ n.factorization p) ∣ n := by
-    rw [← Nat.factorization_le_iff_dvd h0 hn]
-    intro q
-    rw [factorization_ppart hS]
-    split_ifs <;> simp
-  refine mem_udiv.mpr ⟨hdvd, hn, Nat.coprime_of_dvd fun p hp h1 h2 => ?_⟩
-  have hq : n / (∏ p ∈ S, p ^ n.factorization p) ≠ 0 :=
-    (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd) (Nat.pos_of_ne_zero h0)).ne'
-  have e1 := (hp.dvd_iff_one_le_factorization h0).mp h1
-  have e2 := (hp.dvd_iff_one_le_factorization hq).mp h2
-  rw [factorization_ppart hS] at e1
-  rw [Nat.factorization_div hdvd, Finsupp.tsub_apply, factorization_ppart hS] at e2
-  split_ifs at e1 e2 <;> omega
-
-theorem eq_ppart_of_mem_udiv {n d : ℕ}
-    (h : d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors) :
-    d = ∏ p ∈ d.primeFactors, p ^ n.factorization p := by
-  obtain ⟨hd, hn, -⟩ := mem_udiv.mp h
-  have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
-  have hsub := Nat.primeFactors_mono hd hn
-  exact Nat.eq_of_factorization_eq hd0 (ppart_ne_zero hsub) fun q => by
-    rw [factorization_of_mem_udiv h, factorization_ppart hsub]
-
--- Product formula: the unitary divisor sum of n is the product of (1 + p^a) over p^a || n.
-theorem sum_udiv_eq_prod {n : ℕ} (hn : n ≠ 0) :
-    ∑ d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors, d =
-      ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
-  rw [Finset.prod_one_add]
-  exact Finset.sum_nbij' (fun d => d.primeFactors) (fun S => ∏ p ∈ S, p ^ n.factorization p)
-    (fun d hd => Finset.mem_powerset.mpr (Nat.primeFactors_mono (mem_udiv.mp hd).1 hn))
-    (fun S hS => ppart_mem_udiv hn (Finset.mem_powerset.mp hS))
-    (fun d hd => (eq_ppart_of_mem_udiv hd).symm)
-    (fun S hS => primeFactors_ppart (Finset.mem_powerset.mp hS))
-    (fun d hd => eq_ppart_of_mem_udiv hd)
-
-
--- A unitary perfect number is even: otherwise every factor 1 + p ^ e is even, so there is one prime and 1 + p ^ e = 2 p ^ e.
-theorem two_dvd (n : ℕ) (hn0 : n ≠ 0)
-    (hsum : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n)
-    (hpp : ∏ p ∈ n.primeFactors, p ^ n.factorization p = n) : 2 ∣ n := by
-  by_contra hodd
-  have hne2 : ∀ p ∈ n.primeFactors, p ≠ 2 := by
-    intro p hp h
-    exact hodd (h ▸ Nat.dvd_of_mem_primeFactors hp)
-  have h1 : ∏ _p ∈ n.primeFactors, 2 ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
-    apply Finset.prod_dvd_prod_of_dvd
-    intro p hp
-    have hpr := Nat.prime_of_mem_primeFactors hp
-    obtain ⟨k, hk⟩ : Odd (p ^ n.factorization p) := (hpr.odd_of_ne_two (hne2 p hp)).pow
-    exact ⟨k + 1, by omega⟩
-  rw [Finset.prod_const, hsum] at h1
-  have hk1 : n.primeFactors.card ≤ 1 := by
-    by_contra h
-    have h2 : (2 : ℕ) ^ 2 ∣ 2 ^ n.primeFactors.card := pow_dvd_pow 2 (by omega)
-    have h3 := h2.trans h1
-    have h4 : (2 : ℕ) ^ 2 = 4 := by norm_num
-    rw [h4] at h3
+private lemma upc_three (a b c : ℕ) (ha : 2 ≤ a) (hab : a < b) (hbc : b < c)
+    (hcab : Nat.Coprime a b)
+    (h : (1 + a) * (1 + b) * (1 + c) = 2 * (a * b * c)) :
+    a * b * c = 60 ∨ a * b * c = 90 := by
+  have hpos_abc : 0 < a * b * c := Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) (by omega)
+  have hpos_bc : 0 < b * c := Nat.mul_pos (by omega) (by omega)
+  have ha3 : a ≤ 3 := by
+    by_contra! hh
+    have h1 : 4 * (1 + a) ≤ 5 * a := by omega
+    have h2 : 5 * (1 + b) ≤ 6 * b := by omega
+    have h3 : 6 * (1 + c) ≤ 7 * c := by omega
+    have hm := mul3_le h1 h2 h3
+    have hring : 4 * (1 + a) * (5 * (1 + b)) * (6 * (1 + c)) =
+        120 * ((1 + a) * (1 + b) * (1 + c)) := by ring
+    have hring2 : 5 * a * (6 * b) * (7 * c) = 210 * (a * b * c) := by ring
+    rw [hring, hring2, h] at hm
     omega
-  rcases Nat.lt_or_ge n.primeFactors.card 1 with h0 | h1'
-  · have h2 : n.primeFactors = ∅ := Finset.card_eq_zero.mp (by omega)
-    rw [h2, Finset.prod_empty] at hsum
-    omega
-  · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp (by omega : n.primeFactors.card = 1)
-    have hpm : p ∈ n.primeFactors := by
-      rw [hp]
-      exact Finset.mem_singleton_self p
-    rw [hp, Finset.prod_singleton] at hsum hpp
-    have hpr := Nat.prime_of_mem_primeFactors hpm
-    have hpd := Nat.le_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors hpm)
-    have h2 := hpr.two_le
-    omega
-
-theorem ppow (n p : ℕ) (hn0 : n ≠ 0) (hp : p ∈ (n.primeFactors.erase 2).erase 3) :
-    5 ≤ p ^ n.factorization p ∧ p ^ n.factorization p % 2 = 1 ∧ p ^ n.factorization p % 3 ≠ 0 := by
-  obtain ⟨hp3, hp'⟩ := Finset.mem_erase.mp hp
-  obtain ⟨hp2, hpm⟩ := Finset.mem_erase.mp hp'
-  have hpr := Nat.prime_of_mem_primeFactors hpm
-  have he : n.factorization p ≠ 0 := by
-    have := (hpr.dvd_iff_one_le_factorization hn0).mp (Nat.dvd_of_mem_primeFactors hpm)
-    omega
-  have hodd : p % 2 = 1 := Nat.odd_iff.mp (hpr.odd_of_ne_two hp2)
-  have h5 : 5 ≤ p := by
-    have := hpr.two_le
-    omega
-  refine ⟨h5.trans (Nat.le_self_pow he p), Nat.odd_iff.mp ((hpr.odd_of_ne_two hp2).pow), ?_⟩
-  intro h
-  have h3 : 3 ∣ p := Nat.prime_three.dvd_of_dvd_pow (Nat.dvd_of_mod_eq_zero h)
-  exact hp3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hpr).mp h3).symm
-
-theorem ppow_ne (n p q : ℕ) (hn0 : n ≠ 0) (hp : p ∈ n.primeFactors) (hq : q ∈ n.primeFactors)
-    (hne : p ≠ q) : p ^ n.factorization p ≠ q ^ n.factorization q := by
-  intro h
-  have hpr := Nat.prime_of_mem_primeFactors hp
-  have hqr := Nat.prime_of_mem_primeFactors hq
-  have he : n.factorization p ≠ 0 := by
-    have := (hpr.dvd_iff_one_le_factorization hn0).mp (Nat.dvd_of_mem_primeFactors hp)
-    omega
-  have h1 : p ∣ q ^ n.factorization q := by
-    rw [← h]
-    exact dvd_pow_self p he
-  exact hne ((Nat.prime_dvd_prime_iff_eq hpr hqr).mp (hpr.dvd_of_dvd_pow h1))
-
-theorem pow2 (a : ℕ) (ha : 1 ≤ a) : 2 ^ a = 2 ∨ 2 ^ a = 4 ∨ 8 ≤ 2 ^ a := by
-  rcases (by omega : a = 1 ∨ a = 2 ∨ 3 ≤ a) with rfl | rfl | h
-  · left
-    norm_num
-  · right
-    left
-    norm_num
-  · right
-    right
-    calc 8 = 2 ^ 3 := by norm_num
-      _ ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) h
-
-theorem pow3 (b : ℕ) (hb : 1 ≤ b) : (3 ^ b = 3 ∨ 3 ^ b = 9 ∨ 27 ≤ 3 ^ b) ∧ 3 ^ b % 2 = 1 := by
-  refine ⟨?_, Nat.odd_iff.mp (Odd.pow (by decide))⟩
-  rcases (by omega : b = 1 ∨ b = 2 ∨ 3 ≤ b) with rfl | rfl | h
-  · left
-    norm_num
-  · right
-    left
-    norm_num
-  · right
-    right
-    calc 27 = 3 ^ 3 := by norm_num
-      _ ≤ 3 ^ b := Nat.pow_le_pow_right (by norm_num) h
-
--- If c (t + 1) <= d t for each variable then the product of the c's times the product of the (t + 1) is at most the product of the d's times the product of the t's.
-theorem contra3 (A B X cA dA cB dB cX dX : ℕ) (hA : cA * (A + 1) ≤ dA * A)
-    (hB : cB * (B + 1) ≤ dB * B) (hX : cX * (X + 1) ≤ dX * X)
-    (h : (A + 1) * (B + 1) * (X + 1) = 2 * (A * B * X)) (hpos : 0 < A * B * X)
-    (hc : dA * dB * dX < 2 * (cA * cB * cX)) : False := by
-  have hb : cA * cB * cX * ((A + 1) * (B + 1) * (X + 1)) ≤ dA * dB * dX * (A * B * X) := by
-    calc cA * cB * cX * ((A + 1) * (B + 1) * (X + 1))
-        = (cA * (A + 1)) * (cB * (B + 1)) * (cX * (X + 1)) := by ring
-      _ ≤ (dA * A) * (dB * B) * (dX * X) := Nat.mul_le_mul (Nat.mul_le_mul hA hB) hX
-      _ = dA * dB * dX * (A * B * X) := by ring
-  rw [h] at hb
-  have h2 := mul_lt_mul_of_pos_right hc hpos
-  have h3 : cA * cB * cX * (2 * (A * B * X)) = 2 * (cA * cB * cX) * (A * B * X) := by ring
-  rw [h3] at hb
-  exact lt_irrefl _ (lt_of_le_of_lt hb h2)
-
-theorem contra4 (A B X Y cA dA cB dB cX dX cY dY : ℕ) (hA : cA * (A + 1) ≤ dA * A)
-    (hB : cB * (B + 1) ≤ dB * B) (hX : cX * (X + 1) ≤ dX * X) (hY : cY * (Y + 1) ≤ dY * Y)
-    (h : (A + 1) * (B + 1) * (X + 1) * (Y + 1) = 2 * (A * B * X * Y)) (hpos : 0 < A * B * X * Y)
-    (hc : dA * dB * dX * dY < 2 * (cA * cB * cX * cY)) : False := by
-  have hb : cA * cB * cX * cY * ((A + 1) * (B + 1) * (X + 1) * (Y + 1)) ≤
-      dA * dB * dX * dY * (A * B * X * Y) := by
-    calc cA * cB * cX * cY * ((A + 1) * (B + 1) * (X + 1) * (Y + 1))
-        = (cA * (A + 1)) * (cB * (B + 1)) * (cX * (X + 1)) * (cY * (Y + 1)) := by ring
-      _ ≤ (dA * A) * (dB * B) * (dX * X) * (dY * Y) :=
-          Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul hA hB) hX) hY
-      _ = dA * dB * dX * dY * (A * B * X * Y) := by ring
-  rw [h] at hb
-  have h2 := mul_lt_mul_of_pos_right hc hpos
-  have h3 : cA * cB * cX * cY * (2 * (A * B * X * Y)) =
-      2 * (cA * cB * cX * cY) * (A * B * X * Y) := by ring
-  rw [h3] at hb
-  exact lt_irrefl _ (lt_of_le_of_lt hb h2)
-
--- Two prime powers: only 2 * 3.
-theorem arith2 (A B : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 ∨ B = 9 ∨ 27 ≤ B)
-    (h : (1 + A) * (1 + B) = 2 * (A * B)) : A * B = 6 := by
-  rcases hA with rfl | rfl | hA
-  · have : B = 3 := by omega
-    subst this
-    norm_num
-  · exfalso
-    omega
-  · rcases hB with rfl | rfl | hB
-    · exfalso
+  interval_cases a
+  · have hb_odd : b % 2 = 1 := odd_of_coprime_two hcab
+    have hb5 : b ≤ 5 := by
+      by_contra! hh
+      have hb7 : 7 ≤ b := by omega
+      have hc8 : 8 ≤ c := by omega
+      have h1 : 7 * (1 + b) ≤ 8 * b := by omega
+      have h2 : 8 * (1 + c) ≤ 9 * c := by omega
+      have hm := Nat.mul_le_mul h1 h2
+      have hring1 : 7 * (1 + b) * (8 * (1 + c)) = 56 * ((1 + b) * (1 + c)) := by ring
+      have hring2 : 8 * b * (9 * c) = 72 * (b * c) := by ring
+      rw [hring1, hring2] at hm
+      have heq : 3 * ((1 + b) * (1 + c)) = 4 * (b * c) := by linarith
       omega
-    · exfalso
+    interval_cases b
+    · have : 3 * 4 * (1 + c) = 2 * (2 * 3 * c) := h
       omega
-    · exfalso
-      nlinarith [Nat.mul_le_mul_right B hA, Nat.mul_le_mul_left A hB]
+    · norm_num at hcab
+    · have hc9 : c = 9 := by omega
+      subst hc9
+      right; norm_num
+  · have hb4 : b ≤ 4 := by
+      by_contra! hh
+      have h1 : 5 * (1 + b) ≤ 6 * b := by omega
+      have h2 : 6 * (1 + c) ≤ 7 * c := by omega
+      have hm := Nat.mul_le_mul h1 h2
+      have hring1 : 5 * (1 + b) * (6 * (1 + c)) = 30 * ((1 + b) * (1 + c)) := by ring
+      have hring2 : 6 * b * (7 * c) = 42 * (b * c) := by ring
+      rw [hring1, hring2] at hm
+      have heq : 2 * ((1 + b) * (1 + c)) = 3 * (b * c) := by linarith
+      omega
+    interval_cases b
+    have hc5 : c = 5 := by omega
+    subst hc5
+    left; norm_num
 
--- Three prime powers: only 4 * 3 * 5 and 2 * 9 * 5.
-theorem arith3 (A B X : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 ∨ B = 9 ∨ 27 ≤ B)
-    (hX : 5 ≤ X) (h0 : (1 + A) * ((1 + B) * (1 + X)) = 2 * (A * (B * X))) :
-    A * (B * X) = 60 ∨ A * (B * X) = 90 := by
-  have h : (A + 1) * (B + 1) * (X + 1) = 2 * (A * B * X) := by
-    calc (A + 1) * (B + 1) * (X + 1) = (1 + A) * ((1 + B) * (1 + X)) := by ring
-      _ = 2 * (A * (B * X)) := h0
-      _ = 2 * (A * B * X) := by ring
-  rw [← mul_assoc]
-  have hpos : 0 < A * B * X := Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) (by omega)
-  rcases hA with rfl | rfl | hA
-  · rcases hB with rfl | rfl | hB
-    · exfalso
-      omega
-    · right
-      have : X = 5 := by omega
-      subst this
-      norm_num
-    · exact (contra3 2 B X 2 3 27 28 5 6 (by omega) (by omega) (by omega) h hpos (by norm_num)).elim
-  · rcases hB with rfl | rfl | hB
-    · left
-      have : X = 5 := by omega
-      subst this
-      norm_num
-    · exfalso
-      omega
-    · exact (contra3 4 B X 4 5 9 10 5 6 (by omega) (by omega) (by omega) h hpos (by norm_num)).elim
-  · exact (contra3 A B X 8 9 3 4 5 6 (by omega) (by omega) (by omega) h hpos (by norm_num)).elim
-
--- Four prime powers 2^a, 3^b, X, Y: impossible.
-theorem arith4 (A B X Y : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 ∨ B = 9 ∨ 27 ≤ B)
-    (hBo : B % 2 = 1) (hX : 5 ≤ X) (hX2 : X % 2 = 1) (hX3 : X % 3 ≠ 0)
-    (hY : 5 ≤ Y) (hY2 : Y % 2 = 1) (hY3 : Y % 3 ≠ 0) (hXY : X ≠ Y)
-    (h0 : (1 + A) * ((1 + B) * ((1 + X) * (1 + Y))) = 2 * (A * (B * (X * Y)))) : False := by
-  have h : (A + 1) * (B + 1) * (X + 1) * (Y + 1) = 2 * (A * B * X * Y) := by
-    calc (A + 1) * (B + 1) * (X + 1) * (Y + 1) = (1 + A) * ((1 + B) * ((1 + X) * (1 + Y))) := by ring
-      _ = 2 * (A * (B * (X * Y))) := h0
-      _ = 2 * (A * B * X * Y) := by ring
-  have hpos : 0 < A * B * X * Y :=
+private lemma upc_four_false (a b c d : ℕ) (ha : 2 ≤ a) (hab : a < b) (hbc : b < c) (hcd : c < d)
+    (hcab : Nat.Coprime a b) (hcac : Nat.Coprime a c) (hcad : Nat.Coprime a d)
+    (hcbc : Nat.Coprime b c) (hcbd : Nat.Coprime b d)
+    (h : (1 + a) * (1 + b) * (1 + c) * (1 + d) = 2 * (a * b * c * d)) : False := by
+  have hpos_abcd : 0 < a * b * c * d :=
     Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) (by omega)) (by omega)
-  obtain ⟨u, hu⟩ : ∃ u, B + 1 = 2 * u := ⟨(B + 1) / 2, by omega⟩
-  obtain ⟨v, hv⟩ : ∃ v, X + 1 = 2 * v := ⟨(X + 1) / 2, by omega⟩
-  obtain ⟨w, hw⟩ : ∃ w, Y + 1 = 2 * w := ⟨(Y + 1) / 2, by omega⟩
-  have ho : (B * X * Y) % 2 = 1 :=
-    Nat.odd_iff.mp (((Nat.odd_iff.mpr hBo).mul (Nat.odd_iff.mpr hX2)).mul (Nat.odd_iff.mpr hY2))
-  rcases hA with rfl | rfl | hA
-  · have h1 := h
-    rw [hu, hv, hw] at h1
-    have e : (2 + 1) * (2 * u) * (2 * v) * (2 * w) = 24 * (u * v * w) := by ring
-    have e2 : 2 * (2 * B * X * Y) = 4 * (B * X * Y) := by ring
-    rw [e, e2] at h1
+  have hpos_bcd : 0 < b * c * d := Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) (by omega)
+  have hpos_cd : 0 < c * d := Nat.mul_pos (by omega) (by omega)
+  have ha4 : a ≤ 4 := by
+    by_contra! hh
+    have h1 : 5 * (1 + a) ≤ 6 * a := by omega
+    have h2 : 6 * (1 + b) ≤ 7 * b := by omega
+    have h3 : 7 * (1 + c) ≤ 8 * c := by omega
+    have h4 : 8 * (1 + d) ≤ 9 * d := by omega
+    have hm := mul4_le h1 h2 h3 h4
+    have hr1 : 5 * (1 + a) * (6 * (1 + b)) * (7 * (1 + c)) * (8 * (1 + d)) =
+        1680 * ((1 + a) * (1 + b) * (1 + c) * (1 + d)) := by ring
+    have hr2 : 6 * a * (7 * b) * (8 * c) * (9 * d) = 3024 * (a * b * c * d) := by ring
+    rw [hr1, hr2, h] at hm
     omega
-  · have h1 := h
-    rw [hu, hv, hw] at h1
-    have e : (4 + 1) * (2 * u) * (2 * v) * (2 * w) = 40 * (u * v * w) := by ring
-    have e2 : 2 * (4 * B * X * Y) = 8 * (B * X * Y) := by ring
-    rw [e, e2] at h1
-    have huvw : (u * v * w) % 2 = 1 := by omega
-    have ho' := Nat.odd_iff.mpr huvw
-    rw [Nat.odd_mul, Nat.odd_mul] at ho'
-    obtain ⟨⟨ou, ov⟩, ow⟩ := ho'
-    rw [Nat.odd_iff] at ou ov ow
-    have hB9 : 9 ≤ B := by omega
-    have hX4 : X % 4 = 1 := by omega
-    have hY4 : Y % 4 = 1 := by omega
-    clear hu hv hw h1 ou ov ow huvw e e2 ho
-    rcases (by omega : X = 5 ∨ 13 ≤ X) with hx | hx
-    · have hy : 13 ≤ Y := by
-        by_contra hlt
-        have h9 : Y = 5 ∨ Y = 9 := by omega
+  interval_cases a
+  · have hb_odd : b % 2 = 1 := odd_of_coprime_two hcab
+    have hc_odd : c % 2 = 1 := odd_of_coprime_two hcac
+    have hd_odd : d % 2 = 1 := odd_of_coprime_two hcad
+    have heq2 : 3 * ((1 + b) * (1 + c) * (1 + d)) = 4 * (b * c * d) := by linarith
+    have hb7 : b ≤ 7 := by
+      by_contra! hh
+      have hb9 : 9 ≤ b := by omega
+      have hc11 : 11 ≤ c := by omega
+      have hd13 : 13 ≤ d := by omega
+      have h1 : 9 * (1 + b) ≤ 10 * b := by omega
+      have h2 : 11 * (1 + c) ≤ 12 * c := by omega
+      have h3 : 13 * (1 + d) ≤ 14 * d := by omega
+      have hm := mul3_le h1 h2 h3
+      have hr1 : 9 * (1 + b) * (11 * (1 + c)) * (13 * (1 + d)) =
+          1287 * ((1 + b) * (1 + c) * (1 + d)) := by ring
+      have hr2 : 10 * b * (12 * c) * (14 * d) = 1680 * (b * c * d) := by ring
+      rw [hr1, hr2] at hm
+      omega
+    interval_cases b
+    · have : 3 * (4 * (1 + c) * (1 + d)) = 4 * (3 * c * d) := by linarith
+      nlinarith
+    · norm_num at hcab
+    · have heq25 : 9 * ((1 + c) * (1 + d)) = 10 * (c * d) := by linarith
+      have hc17 : c ≤ 17 := by
+        by_contra! hh
+        have hc19 : 19 ≤ c := by omega
+        have hd21 : 21 ≤ d := by omega
+        have h1 : 19 * (1 + c) ≤ 20 * c := by omega
+        have h2 : 21 * (1 + d) ≤ 22 * d := by omega
+        have hm := Nat.mul_le_mul h1 h2
+        have hr1 : 19 * (1 + c) * (21 * (1 + d)) = 399 * ((1 + c) * (1 + d)) := by ring
+        have hr2 : 20 * c * (22 * d) = 440 * (c * d) := by ring
+        rw [hr1, hr2] at hm
         omega
-      exact contra4 4 B X Y 4 5 9 10 5 6 13 14 (by omega) (by omega) (by omega) (by omega) h hpos
-        (by norm_num)
-    · exact contra4 4 B X Y 4 5 9 10 13 14 5 6 (by omega) (by omega) (by omega) (by omega) h hpos
-        (by norm_num)
-  · rcases hB with rfl | hB
-    · rcases (by omega : X = 5 ∨ X = 7 ∨ 11 ≤ X) with rfl | rfl | hx
-      · rcases (by omega : Y = 7 ∨ 11 ≤ Y) with rfl | hy
-        · omega
-        · exact contra4 A 3 5 Y 8 9 3 4 5 6 11 12 (by omega) (by omega) (by omega) (by omega) h hpos
-            (by norm_num)
-      · rcases (by omega : Y = 5 ∨ 11 ≤ Y) with rfl | hy
-        · omega
-        · exact contra4 A 3 7 Y 8 9 3 4 7 8 11 12 (by omega) (by omega) (by omega) (by omega) h hpos
-            (by norm_num)
-      · exact contra4 A 3 X Y 8 9 3 4 11 12 5 6 (by omega) (by omega) (by omega) (by omega) h hpos
-          (by norm_num)
-    · have hB9 : 9 ≤ B := by omega
-      rcases (by omega : X = 5 ∨ 7 ≤ X) with rfl | hx
-      · have hy : 7 ≤ Y := by omega
-        exact contra4 A B 5 Y 8 9 9 10 5 6 7 8 (by omega) (by omega) (by omega) (by omega) h hpos
-          (by norm_num)
-      · exact contra4 A B X Y 8 9 9 10 7 8 5 6 (by omega) (by omega) (by omega) (by omega) h hpos
-          (by norm_num)
-
--- A unitary perfect multiple of 3 with at most four prime factors is 6, 60 or 90.
-theorem classify : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 3 ∣ n → n.primeFactors.card ≤ 4 →
-    n = 6 ∨ n = 60 ∨ n = 90 := by
-  intro n hn h3 hc
-  obtain ⟨hpos, hsum⟩ := sum_udiv_of_isUnitaryPerfect hn
-  rw [sum_udiv_eq_prod hpos.ne'] at hsum
-  have hn0 : n ≠ 0 := hpos.ne'
-  have hpp : ∏ p ∈ n.primeFactors, p ^ n.factorization p = n := by
-    have h := Nat.prod_factorization_pow_eq_self hn0
-    rw [Finsupp.prod, Nat.support_factorization] at h
-    exact h
-  have h2d := two_dvd n hn0 hsum hpp
-  have h2mem : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2d, hn0⟩
-  have h3mem : 3 ∈ n.primeFactors.erase 2 :=
-    Finset.mem_erase.mpr ⟨by norm_num, Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3, hn0⟩⟩
-  have ha : 1 ≤ n.factorization 2 := (Nat.prime_two.dvd_iff_one_le_factorization hn0).mp h2d
-  have hb : 1 ≤ n.factorization 3 := (Nat.prime_three.dvd_iff_one_le_factorization hn0).mp h3
-  have e1 : (1 + 2 ^ n.factorization 2) * ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) =
-      ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) :=
-    Finset.mul_prod_erase n.primeFactors (fun p => 1 + p ^ n.factorization p) h2mem
-  have e1b : (1 + 3 ^ n.factorization 3) *
-      ∏ p ∈ (n.primeFactors.erase 2).erase 3, (1 + p ^ n.factorization p) =
-      ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) :=
-    Finset.mul_prod_erase (n.primeFactors.erase 2) (fun p => 1 + p ^ n.factorization p) h3mem
-  have e2 : 2 ^ n.factorization 2 * ∏ p ∈ n.primeFactors.erase 2, p ^ n.factorization p =
-      ∏ p ∈ n.primeFactors, p ^ n.factorization p :=
-    Finset.mul_prod_erase n.primeFactors (fun p => p ^ n.factorization p) h2mem
-  have e2b : 3 ^ n.factorization 3 * ∏ p ∈ (n.primeFactors.erase 2).erase 3, p ^ n.factorization p =
-      ∏ p ∈ n.primeFactors.erase 2, p ^ n.factorization p :=
-    Finset.mul_prod_erase (n.primeFactors.erase 2) (fun p => p ^ n.factorization p) h3mem
-  rw [← e1b, hsum] at e1
-  rw [← e2b, hpp] at e2
-  have hcR : ((n.primeFactors.erase 2).erase 3).card ≤ 2 := by
-    rw [Finset.card_erase_of_mem h3mem, Finset.card_erase_of_mem h2mem]
+      interval_cases c
+      · omega
+      · omega
+      · omega
+      · omega
+      · omega
+      · have hd54 : d = 54 := by omega
+        subst hd54; norm_num at hcad
+      · omega
+      · omega
+      · omega
+      · norm_num at hcbc
+      · omega
+      · omega
+    · norm_num at hcab
+    · have heq27 : 6 * ((1 + c) * (1 + d)) = 7 * (c * d) := by linarith
+      have hc11 : c ≤ 11 := by
+        by_contra! hh
+        have hc13 : 13 ≤ c := by omega
+        have hd15 : 15 ≤ d := by omega
+        have h1 : 13 * (1 + c) ≤ 14 * c := by omega
+        have h2 : 15 * (1 + d) ≤ 16 * d := by omega
+        have hm := Nat.mul_le_mul h1 h2
+        have hr1 : 13 * (1 + c) * (15 * (1 + d)) = 195 * ((1 + c) * (1 + d)) := by ring
+        have hr2 : 14 * c * (16 * d) = 224 * (c * d) := by ring
+        rw [hr1, hr2] at hm
+        omega
+      interval_cases c
+      · omega
+      · have hd20 : d = 20 := by omega
+        subst hd20; norm_num at hcad
+      · omega
+      · omega
+  · have heq3 : 2 * ((1 + b) * (1 + c) * (1 + d)) = 3 * (b * c * d) := by linarith
+    have hb6 : b ≤ 6 := by
+      by_contra! hh
+      have hc8 : 8 ≤ c := by omega
+      have hd9 : 9 ≤ d := by omega
+      have h1 : 7 * (1 + b) ≤ 8 * b := by omega
+      have h2 : 8 * (1 + c) ≤ 9 * c := by omega
+      have h3 : 9 * (1 + d) ≤ 10 * d := by omega
+      have hm := mul3_le h1 h2 h3
+      have hr1 : 7 * (1 + b) * (8 * (1 + c)) * (9 * (1 + d)) =
+          504 * ((1 + b) * (1 + c) * (1 + d)) := by ring
+      have hr2 : 8 * b * (9 * c) * (10 * d) = 720 * (b * c * d) := by ring
+      rw [hr1, hr2] at hm
+      omega
+    interval_cases b
+    · have heq34 : 5 * ((1 + c) * (1 + d)) = 6 * (c * d) := by linarith
+      have hc10 : c ≤ 10 := by
+        by_contra! hh
+        have hd12 : 12 ≤ d := by omega
+        have h1 : 11 * (1 + c) ≤ 12 * c := by omega
+        have h2 : 12 * (1 + d) ≤ 13 * d := by omega
+        have hm := Nat.mul_le_mul h1 h2
+        have hr1 : 11 * (1 + c) * (12 * (1 + d)) = 132 * ((1 + c) * (1 + d)) := by ring
+        have hr2 : 12 * c * (13 * d) = 156 * (c * d) := by ring
+        rw [hr1, hr2] at hm
+        omega
+      interval_cases c
+      · omega
+      · norm_num at hcac
+      · have hd20 : d = 20 := by omega
+        subst hd20; norm_num at hcbd
+      · norm_num at hcbc
+      · norm_num at hcac
+      · norm_num at hcbc
+    · have heq35 : 4 * ((1 + c) * (1 + d)) = 5 * (c * d) := by linarith
+      have hc8 : c ≤ 8 := by
+        by_contra! hh
+        have hd10 : 10 ≤ d := by omega
+        have h1 : 9 * (1 + c) ≤ 10 * c := by omega
+        have h2 : 10 * (1 + d) ≤ 11 * d := by omega
+        have hm := Nat.mul_le_mul h1 h2
+        have hr1 : 9 * (1 + c) * (10 * (1 + d)) = 90 * ((1 + c) * (1 + d)) := by ring
+        have hr2 : 10 * c * (11 * d) = 110 * (c * d) := by ring
+        rw [hr1, hr2] at hm
+        omega
+      interval_cases c
+      · norm_num at hcac
+      · omega
+      · have hd9 : d = 9 := by omega
+        subst hd9; norm_num at hcad
+    · norm_num at hcab
+  · have hb_odd : b % 2 = 1 := odd_of_coprime_four hcab
+    have hc_odd : c % 2 = 1 := odd_of_coprime_four hcac
+    have hd_odd : d % 2 = 1 := odd_of_coprime_four hcad
+    have hb5 : 5 ≤ b := by omega
+    have hc7 : 7 ≤ c := by omega
+    have hd9 : 9 ≤ d := by omega
+    have h1 : 5 * (1 + b) ≤ 6 * b := by omega
+    have h2 : 7 * (1 + c) ≤ 8 * c := by omega
+    have h3 : 9 * (1 + d) ≤ 10 * d := by omega
+    have hm := mul3_le h1 h2 h3
+    have hr1 : 5 * (1 + b) * (7 * (1 + c)) * (9 * (1 + d)) =
+        63 * (5 * (1 + b) * (1 + c) * (1 + d)) := by ring
+    have hr2 : 6 * b * (8 * c) * (10 * d) = 480 * (b * c * d) := by ring
+    rw [hr1, hr2] at hm
+    have heq4 : 5 * (1 + b) * (1 + c) * (1 + d) = 8 * (b * c * d) := by linarith
+    rw [heq4] at hm
     omega
-  have hA := pow2 (n.factorization 2) ha
-  obtain ⟨hB, hBo⟩ := pow3 (n.factorization 3) hb
-  generalize 2 ^ n.factorization 2 = A at e1 e2 hA
-  generalize 3 ^ n.factorization 3 = B at e1 e2 hB hBo
-  rcases (by omega : ((n.primeFactors.erase 2).erase 3).card = 0 ∨
-      ((n.primeFactors.erase 2).erase 3).card = 1 ∨
-      ((n.primeFactors.erase 2).erase 3).card = 2) with h0 | h1 | h2
-  · rw [Finset.card_eq_zero] at h0
-    rw [h0, Finset.prod_empty, mul_one] at e1 e2
-    have h := arith2 A B hA hB (by rw [e2]; exact e1)
+
+private lemma pop_min {S : Finset ℕ} (hpos : 0 < S.card) :
+    ∃ m : ℕ, m ∈ S ∧ (∀ x ∈ S.erase m, m < x) ∧ (S.erase m).card = S.card - 1 ∧
+      S = insert m (S.erase m) := by
+  have hne : S.Nonempty := Finset.card_pos.mp hpos
+  let m := S.min' hne
+  have hm : m ∈ S := Finset.min'_mem S hne
+  refine ⟨m, hm, ?_, Finset.card_erase_of_mem hm, (Finset.insert_erase hm).symm⟩
+  intro x hx
+  obtain ⟨hx_ne, hxS⟩ := Finset.mem_erase.mp hx
+  exact lt_of_le_of_ne (Finset.min'_le S x hxS) hx_ne.symm
+
+theorem prove_h1 : OMA.R_Erdos1052_erdos_1052_R6_H2_R3.H1 := by
+  intro n hn _h3 hcard
+  have hbal := upc_formula hn
+  have hnp := Nat.prod_primeFactors_pow_factorization hn.2.ne'
+  let f : ℕ → ℕ := fun p => p ^ n.factorization p
+  have hf_inj : Set.InjOn f (n.primeFactors : Set ℕ) := by
+    intro p hp q hq heq
+    by_contra hpq
+    have hc := part_coprime n p q hp hq hpq
+    dsimp only [f] at heq
+    rw [heq, Nat.coprime_self] at hc
+    have hge := part_ge_two n q hq
+    omega
+  let S : Finset ℕ := n.primeFactors.image f
+  have hScard : S.card = n.primeFactors.card := Finset.card_image_of_injOn hf_inj
+  have hS_prod : ∏ x ∈ S, x = n := by
+    rw [Finset.prod_image hf_inj]
+    exact hnp.symm
+  have hS_bal : ∏ x ∈ S, (1 + x) = 2 * n := by
+    rw [Finset.prod_image hf_inj]
+    exact hbal
+  have hS_ge2 : ∀ x ∈ S, 2 ≤ x := by
+    intro x hx
+    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
+    exact part_ge_two n p hp
+  have hS_cop : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → Nat.Coprime x y := by
+    intro x hx y hy hxy
+    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hy
+    exact part_coprime n p q hp hq (fun h => hxy (congrArg f h))
+  have hScard_le : S.card ≤ 4 := hScard.trans_le hcard
+  interval_cases hk : S.card
+  · rw [Finset.card_eq_zero.mp hk, Finset.prod_empty] at hS_bal
+    omega
+  · obtain ⟨a, ha_eq⟩ := Finset.card_eq_one.mp hk
+    have ha2 : 2 ≤ a := hS_ge2 a (by rw [ha_eq]; exact Finset.mem_singleton_self a)
+    rw [ha_eq, Finset.prod_singleton] at hS_prod hS_bal
+    omega
+  · obtain ⟨a, haS, ha_lt, h1c, hSeq⟩ := pop_min (by omega : 0 < S.card)
+    rw [hk] at h1c
+    obtain ⟨b, hb1⟩ := Finset.card_eq_one.mp h1c
+    have hab : a < b := ha_lt b (by rw [hb1]; simp)
+    have ha2 : 2 ≤ a := hS_ge2 a haS
+    have hanot : a ∉ ({b} : Finset ℕ) := by simp [hab.ne]
+    rw [hSeq, hb1, Finset.prod_insert hanot, Finset.prod_singleton] at hS_prod hS_bal
     left
-    omega
-  · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp h1
-    have hpm := ppow n p hn0 (by rw [hp]; exact Finset.mem_singleton_self p)
-    rw [hp, Finset.prod_singleton] at e1 e2
-    generalize p ^ n.factorization p = X at e1 e2 hpm
-    have h := arith3 A B X hA hB hpm.1 (by rw [e2]; exact e1)
-    rw [e2] at h
-    right
-    exact h
-  · obtain ⟨p, q, hpq, hp⟩ := Finset.card_eq_two.mp h2
-    have hpR : p ∈ (n.primeFactors.erase 2).erase 3 := by
-      rw [hp]
-      exact Finset.mem_insert_self p _
-    have hqR : q ∈ (n.primeFactors.erase 2).erase 3 := by
-      rw [hp]
-      exact Finset.mem_insert_of_mem (Finset.mem_singleton_self q)
-    have hpm := ppow n p hn0 hpR
-    have hqm := ppow n q hn0 hqR
-    have hne := ppow_ne n p q hn0 (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hpR))
-      (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hqR)) hpq
-    rw [hp, Finset.prod_pair hpq] at e1 e2
-    generalize p ^ n.factorization p = X at e1 e2 hpm hne
-    generalize q ^ n.factorization q = Y at e1 e2 hqm hne
-    exact (arith4 A B X Y hA hB hBo hpm.1 hpm.2.1 hpm.2.2 hqm.1 hqm.2.1 hqm.2.2 hne
-      (by rw [e2]; exact e1)).elim
+    rw [← hS_prod]
+    exact upc_two a b ha2 hab (by rw [hS_bal, ← hS_prod])
+  · obtain ⟨a, haS, ha_lt, h1c, hSeq⟩ := pop_min (by omega : 0 < S.card)
+    rw [hk] at h1c
+    obtain ⟨b, hbS1, hb_lt, h2c, hS1eq⟩ := pop_min (by omega : 0 < (S.erase a).card)
+    rw [h1c] at h2c
+    obtain ⟨c, hc2⟩ := Finset.card_eq_one.mp h2c
+    have hcS1 : c ∈ S.erase a := by rw [hS1eq, hc2]; simp
+    have hab : a < b := ha_lt b hbS1
+    have hbc : b < c := hb_lt c (by rw [hc2]; simp)
+    have hbS : b ∈ S := Finset.erase_subset a S hbS1
+    have hcab : Nat.Coprime a b := hS_cop a haS b hbS hab.ne
+    have hanot : a ∉ insert b ({c} : Finset ℕ) := by simp [hab.ne, (hab.trans hbc).ne]
+    have hbnot : b ∉ ({c} : Finset ℕ) := by simp [hbc.ne]
+    rw [hSeq, hS1eq, hc2, Finset.prod_insert hanot, Finset.prod_insert hbnot,
+      Finset.prod_singleton] at hS_prod hS_bal
+    have h3 := upc_three a b c (hS_ge2 a haS) hab hbc hcab
+      (by linarith [hS_bal, hS_prod])
+    have hn_eq : n = a * b * c := by linarith [hS_prod]
+    rw [hn_eq]
+    rcases h3 with h | h
+    · right; left; exact h
+    · right; right; exact h
+  · exfalso
+    obtain ⟨a, haS, ha_lt, h1c, hSeq⟩ := pop_min (by omega : 0 < S.card)
+    rw [hk] at h1c
+    obtain ⟨b, hbS1, hb_lt, h2c, hS1eq⟩ := pop_min (by omega : 0 < (S.erase a).card)
+    rw [h1c] at h2c
+    obtain ⟨c, hcS2, hc_lt, h3c, hS2eq⟩ := pop_min (by omega : 0 < ((S.erase a).erase b).card)
+    rw [h2c] at h3c
+    obtain ⟨d, hd3⟩ := Finset.card_eq_one.mp h3c
+    have hdS2 : d ∈ (S.erase a).erase b := by rw [hS2eq, hd3]; simp
+    have hcS1 : c ∈ S.erase a := Finset.erase_subset b _ hcS2
+    have hdS1 : d ∈ S.erase a := Finset.erase_subset b _ hdS2
+    have hbS : b ∈ S := Finset.erase_subset a S hbS1
+    have hcS : c ∈ S := Finset.erase_subset a S hcS1
+    have hdS : d ∈ S := Finset.erase_subset a S hdS1
+    have hab : a < b := ha_lt b hbS1
+    have hbc : b < c := hb_lt c hcS2
+    have hcd : c < d := hc_lt d (by rw [hd3]; simp)
+    have hanot : a ∉ insert b (insert c ({d} : Finset ℕ)) := by
+      simp [hab.ne, (hab.trans hbc).ne, ((hab.trans hbc).trans hcd).ne]
+    have hbnot : b ∉ insert c ({d} : Finset ℕ) := by simp [hbc.ne, (hbc.trans hcd).ne]
+    have hcnot : c ∉ ({d} : Finset ℕ) := by simp [hcd.ne]
+    rw [hSeq, hS1eq, hS2eq, hd3, Finset.prod_insert hanot, Finset.prod_insert hbnot,
+      Finset.prod_insert hcnot, Finset.prod_singleton] at hS_prod hS_bal
+    exact upc_four_false a b c d (hS_ge2 a haS) hab hbc hcd
+      (hS_cop a haS b hbS hab.ne)
+      (hS_cop a haS c hcS (hab.trans hbc).ne)
+      (hS_cop a haS d hdS ((hab.trans hbc).trans hcd).ne)
+      (hS_cop b hbS c hcS hbc.ne)
+      (hS_cop b hbS d hdS (hbc.trans hcd).ne)
+      (by linarith [hS_bal, hS_prod])
 
-end OMA.P_Erdos1052_smallomega
+end ProofErdos1052R6H2R1H1
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H2_R3.H1 :=
-  OMA.P_Erdos1052_smallomega.classify
+  ProofErdos1052R6H2R1H1.prove_h1

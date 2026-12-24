@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a070973
 import Mathlib
-
 -- Original disproof: @3e3dev, commit 87cdbe5964473d705fe9cb5ad7156e51e6a411bc.
 -- Use Nat.nonempty_of_sInf_eq_succ and the least-index-zero simplification.
 
@@ -18,8 +17,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a070973.main) := by
   obtain ⟨x, _, hax⟩ := h.2 1
   unfold OMA.S_oeis_a070973.a at hax
   have hmem := Nat.sInf_mem (Nat.nonempty_of_sInf_eq_succ hax)
-  rw [hax] at hmem
-  have hx1 : x = 1 := by simpa using hmem
-  subst x
-  simp at hax
-
+  aesop

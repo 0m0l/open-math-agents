@@ -2,7 +2,6 @@ import OMAStatements.S_oeis_a266841
 
 namespace OMA.S_oeis_a266841
 
-
 /-- Rule 69 as a local map: the new state of a cell from (left, center, right). -/
 def rule (l c r : Bool) : Bool := (69 : ℕ).testBit ((cond l 4 0) + (cond c 2 0) + (cond r 1 0))
 
@@ -11,11 +10,9 @@ def cstate : ℕ → ℤ → Bool
   | 0, i => decide (i = 0)
   | t + 1, i => rule (cstate t (i - 1)) (cstate t i) (cstate t (i + 1))
 
-
 /-- A266841(n): row `n`, cells `-n..n` (leftmost first), as binary digits read in base 10. -/
 def ca (n : ℕ) : ℕ :=
   ∑ k ∈ Finset.range (2 * n + 1), if cstate n ((k : ℤ) - n) then 10 ^ (2 * n - k) else 0
-
 
 /-! ## A finite certificate: rows `0..4` on the window `[-5, 5]` -/
 
@@ -108,7 +105,6 @@ lemma certified (t : ℕ) (ht : t ≤ 4) :
     rw [hok.1, hb]
     rfl
 
-
 def sim (t : ℕ) : ℤ → Bool := decode (stages.getD t default)
 
 /-! ## The regime from row 4 on -/
@@ -173,7 +169,6 @@ lemma V_flr (t : ℕ) (ht : 4 ≤ t) (i : ℤ) (s : ℕ) (hs : ((t : ℤ) - i) %
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
   congr 1
   omega
-
 
 set_option maxHeartbeats 8000000 in
 lemma stepV (t : ℕ) (ht : 4 ≤ t) (i : ℤ) :
@@ -316,18 +311,6 @@ lemma v7 : ca 7 = 10101010111111 := vals 7 (by norm_num)
 lemma v8 : ca 8 = 10101010100000000 := vals 8 (by norm_num)
 lemma v9 : ca 9 = 101010101011111111 := vals 9 (by norm_num)
 lemma v10 : ca 10 = 101010101010000000000 := vals 10 (by norm_num)
-lemma v11 : ca 11 = 1010101010101111111111 := vals 11 (by norm_num)
-lemma v12 : ca 12 = 1010101010101000000000000 := vals 12 (by norm_num)
-lemma v13 : ca 13 = 10101010101010111111111111 := vals 13 (by norm_num)
-lemma v14 : ca 14 = 10101010101010100000000000000 := vals 14 (by norm_num)
-lemma v15 : ca 15 = 101010101010101011111111111111 := vals 15 (by norm_num)
-lemma v16 : ca 16 = 101010101010101010000000000000000 := vals 16 (by norm_num)
-lemma v17 : ca 17 = 1010101010101010101111111111111111 := vals 17 (by norm_num)
-lemma v18 : ca 18 = 1010101010101010101000000000000000000 := vals 18 (by norm_num)
-lemma v19 : ca 19 = 10101010101010101010111111111111111111 := vals 19 (by norm_num)
-lemma v20 : ca 20 = 10101010101010101010100000000000000000000 := vals 20 (by norm_num)
-lemma v21 : ca 21 = 101010101010101010101011111111111111111111 := vals 21 (by norm_num)
-lemma v22 : ca 22 = 101010101010101010101010000000000000000000000 := vals 22 (by norm_num)
 
 lemma altgeo (x c d m : ℕ) :
     (((10 : ℚ)) ^ 2 - 1) * ∑ k ∈ Finset.range (2 * m), (if x.testBit ((d + k) % 2) then (10 : ℚ) ^ (c + k) else 0) =
@@ -403,7 +386,6 @@ lemma piece3 (n : ℕ) (hn : 4 ≤ n) (r : ℕ) :
   · rw [← pow_add]; congr 1; omega
   · simp
 
-
 lemma cfn0 (n : ℕ) (h1 : 4 ≤ n) (h2 : n % 2 = 0) :
     (10 : ℚ) ^ 3 * (((10 : ℚ) ^ 2 - 1) * (ca n : ℚ)) =
       (100000 : ℚ) * (10 : ℚ) ^ (2 * n) + (-1000 : ℚ) * (10 : ℚ) ^ n + (0 : ℚ) := by
@@ -428,7 +410,6 @@ lemma cfn0 (n : ℕ) (h1 : 4 ≤ n) (h2 : n % 2 = 0) :
     show (flRT.getD 0 0).testBit 0 = false from by decide,
     ↓reduceIte, Bool.false_eq_true] at g2 g4 ⊢
   linear_combination ((10 : ℚ) ^ 3) * g2 + ((10 : ℚ) ^ 3) * g4
-
 
 lemma cfn1 (n : ℕ) (h1 : 4 ≤ n) (h2 : n % 2 = 1) :
     (10 : ℚ) ^ 4 * (((10 : ℚ) ^ 2 - 1) * (ca n : ℚ)) =
@@ -455,7 +436,6 @@ lemma cfn1 (n : ℕ) (h1 : 4 ≤ n) (h2 : n % 2 = 1) :
     show (flRT.getD 1 0).testBit 0 = true from by decide,
     ↓reduceIte, Bool.false_eq_true] at g2 g4 ⊢
   linear_combination ((10 : ℚ) ^ 4) * g2 + ((10 : ℚ) ^ 4) * g4
-
 
 /-- a(n) = 10101*a(n-2)-1010100*a(n-4)+1000000*a(n-6) for n>5 -/
 theorem recurrence0 (n : ℕ) (hn : 6 ≤ n) : (ca n : ℤ) = ((((10101 : ℤ) * (ca (n - 2) : ℤ)) - ((1010100 : ℤ) * (ca (n - 4) : ℤ))) + ((1000000 : ℤ) * (ca (n - 6) : ℤ))) := by
@@ -485,7 +465,6 @@ theorem recurrence0 (n : ℕ) (hn : 6 ≤ n) : (ca n : ℤ) = ((((10101 : ℤ) *
       try simp only [pow_add, pow_mul, neg_one_sq, one_pow, mul_one, one_mul, show ((-1 : ℚ)) ^ 4 = 1 by norm_num, show ((-1 : ℚ)) ^ 6 = 1 by norm_num, show ((-1 : ℚ)) ^ 12 = 1 by norm_num] at c0 c2 c4 c6 ⊢
       push_cast at c0 c2 c4 c6 ⊢
       linear_combination (1 / ((10 : ℚ) ^ 4 * ((10 : ℚ) ^ 2 - 1))) * c0 + (-((10101 : ℚ)) / ((10 : ℚ) ^ 4 * ((10 : ℚ) ^ 2 - 1))) * c2 + (-((-1010100 : ℚ)) / ((10 : ℚ) ^ 4 * ((10 : ℚ) ^ 2 - 1))) * c4 + (-((1000000 : ℚ)) / ((10 : ℚ) ^ 4 * ((10 : ℚ) ^ 2 - 1))) * c6
-
 
 lemma gfrec1 (n : ℕ) (hn : 6 ≤ n) : (ca n : ℚ) = ((10101 : ℚ)) * (ca (n - 2) : ℚ) + ((-1010100 : ℚ)) * (ca (n - 4) : ℚ) + ((1000000 : ℚ)) * (ca (n - 6) : ℚ) := by
   rcases Nat.lt_or_ge n 10 with hlt | hge
@@ -534,7 +513,6 @@ theorem gf1 : PowerSeries.mk (fun n => (ca n : ℚ)) = ((1+10*X-X ^ 2+X ^ 3-1100
       linear_combination ((1 : ℚ)) * hr
   rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ hden, mul_one]
 
-
 /-- a(n) = (100*100^n - 10^n)/99 for even n -/
 theorem closed2 (n : ℕ) (hp : n % 2 = 0) : (ca n : ℚ) = ((((100 : ℚ) * ((100 : ℚ) ^ n)) - ((10 : ℚ) ^ n)) / (99 : ℚ)) := by
   rcases Nat.lt_or_ge n 4 with hlt | hge
@@ -552,16 +530,7 @@ theorem closed2 (n : ℕ) (hp : n % 2 = 0) : (ca n : ℚ) = ((((100 : ℚ) * ((1
       linear_combination (1 / ((10 : ℚ) ^ 3 * ((10 : ℚ) ^ 2 - 1))) * c0
     · omega
 
-
 open PowerSeries in
-/-- All the proved formula lines of the entry, together. -/
-theorem formulas :
-    (∀ n : ℕ, 6 ≤ n → (ca n : ℤ) = ((((10101 : ℤ) * (ca (n - 2) : ℤ)) - ((1010100 : ℤ) * (ca (n - 4) : ℤ))) + ((1000000 : ℤ) * (ca (n - 6) : ℤ)))) ∧
-    (PowerSeries.mk (fun n => (ca n : ℚ)) = ((1+10*X-X ^ 2+X ^ 3-110000*X ^ 5)) * (((1-X)*(1+X)*(1-10*X)*(1+10*X)*(1-100*X)*(1+100*X)))⁻¹) ∧
-    (∀ n : ℕ, n % 2 = 0 → (ca n : ℚ) = ((((100 : ℚ) * ((100 : ℚ) ^ n)) - ((10 : ℚ) ^ n)) / (99 : ℚ))) :=
-  ⟨recurrence0, gf1, closed2⟩
-
-
 
 /-- a(n) = ( 10*100^n + 100^floor(n/2) - 11)/99 for odd n -/
 theorem keller_odd (n : ℕ) (hp : n % 2 = 1) : (ca n : ℚ) = (10 * 100 ^ n + 100 ^ (n / 2) - 11) / 99 := by
@@ -572,15 +541,9 @@ theorem keller_odd (n : ℕ) (hp : n % 2 = 1) : (ca n : ℚ) = (10 * 100 ^ n + 1
   · have c := cfn1 (2 * m + 1) (by omega) (by omega)
     linear_combination (1 / ((10 : ℚ) ^ 4 * ((10 : ℚ) ^ 2 - 1))) * c
 
-
 /-! ## The statement's definitions and the bridge -/
 
 open PowerSeries
-
-
-
-
-
 
 theorem rule_eq (l c r : Bool) :
     rule l c r = Nat.testBit 69 (4 * l.toNat + 2 * c.toNat + r.toNat) := by
@@ -608,10 +571,6 @@ theorem row_eq (n : ℕ) :
 theorem a_eq_ca : a = ca := by
   funext n
   rw [a, ca, row_eq]
-
-theorem controls : ∀ n ≤ 22, a n = ([1, 10, 10100, 101011, 101010000, 1010101111, 1010101000000, 10101010111111, 10101010100000000, 101010101011111111, 101010101010000000000, 1010101010101111111111, 1010101010101000000000000, 10101010101010111111111111, 10101010101010100000000000000, 101010101010101011111111111111, 101010101010101010000000000000000, 1010101010101010101111111111111111, 1010101010101010101000000000000000000, 10101010101010101010111111111111111111, 10101010101010101010100000000000000000000, 101010101010101010101011111111111111111111, 101010101010101010101010000000000000000000000] : List ℕ).getD n 0 := by
-  rw [a_eq_ca]
-  exact vals
 
 /-- The site's problem, as stated in `main`. -/
 theorem conj :

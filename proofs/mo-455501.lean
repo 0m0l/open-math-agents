@@ -1,470 +1,307 @@
 import OMAStatements.S_mo_455501
-import Mathlib
 
--- Problem: MathOverflow 455501 (spectral radius versus mean degree).
--- Part 1: Hong-type bound r^2 <= 2m - s + 1 by Cauchy-Schwarz on the eigen-equations and
--- a degree count over non-neighbours of active vertices; the second inequality follows by AM-GM.
--- Part 2: a star with isolated vertices. Part 4: explicit positive eigenvector (10, 5, 2).
--- Part 3: for p > q the box product K(c, c s^2) x K(A, A) with s = 2p, c = (p-q)(4p^2+1),
--- A = 2p(4p^2(q-1)+q) has spectral radius c s + A and mean degree 2cs^2/(s^2+1) + A, whose ratio
--- is p/q; for p = q the 4-cycle. A positive eigenvector certifies the top eigenvalue.
-
-namespace M455
-open OMA.S_mo_455501 Finset SimpleGraph
-
+namespace OMA.S_mo_455501
+open Finset SimpleGraph
 variable {V : Type} [Fintype V]
 
-lemma mem_nb (G : SimpleGraph V) (v u : V) : u ∈ neighbors G v ↔ G.Adj v u := by
+private lemma mem_neighbors {G : SimpleGraph V} {v w : V} :
+    w ∈ neighbors G v ↔ G.Adj v w := by
+  classical exact G.mem_neighborFinset v w
+
+private lemma rowCount (G : SimpleGraph V) (v : V) (hv : v ∈ active G) :
+    (∑ j ∈ neighbors G v, (neighbors G j).card) + (active G).card ≤ totalDegree G + 1 := by
+  classical
+  let N := neighbors G v
+  let R := (active G).erase v \ N
+  have hN : N ⊆ (active G).erase v := by
+    intro j hj
+    have h := mem_neighbors.mp hj
+    exact mem_erase.mpr ⟨h.ne.symm, mem_filter.mpr ⟨mem_univ _, ⟨v,mem_neighbors.mpr h.symm⟩⟩⟩
+  have hcard : R.card + N.card = ((active G).erase v).card := by rw [card_sdiff_of_subset hN,Nat.sub_add_cancel (card_le_card hN)]
+  have hcards := card_erase_add_one hv
+  have hdis : Disjoint N R := disjoint_sdiff
+  have hun : N ∪ R = (active G).erase v := union_sdiff_of_subset hN
+  have hR : R.card ≤ ∑ j ∈ R,(neighbors G j).card := by
+    calc _ = ∑ _j ∈ R,1 := by simp
+         _ ≤ _ := sum_le_sum fun j hj => by
+           have hj' := (mem_erase.mp (mem_sdiff.mp hj).1).2
+           exact card_pos.mpr (mem_filter.mp hj').2
+  have hsum := sum_union (f := fun j => (neighbors G j).card) hdis
+  rw [hun] at hsum
+  have he := sum_erase_add (active G) (fun j => (neighbors G j).card) hv
+  have hl : (∑ j ∈ active G, (neighbors G j).card) ≤ totalDegree G :=
+    sum_le_univ_sum_of_nonneg (fun _ => Nat.zero_le _)
+  change (∑ j ∈ N, (neighbors G j).card) + (active G).card ≤ _
+  change _ + N.card = _ at he
+  omega
+
+private lemma hong {G : SimpleGraph V} {e : ℝ} (h : eigenvalue G e) (hn : (active G).Nonempty) :
+    e^2 + (active G).card ≤ (totalDegree G : ℝ) + 1 := by
+  classical
+  obtain ⟨x,hx,hv⟩ := h
+  obtain ⟨w,hw⟩ : ∃ w, x w ≠ 0 := Function.ne_iff.mp hx
+  obtain ⟨i,_,hi⟩ := exists_max_image univ (fun v => |x v|) ⟨w,mem_univ _⟩
+  have hp : 0 < |x i| := (abs_pos.mpr hw).trans_le (hi w (mem_univ _))
+  have hpositive (u : V) : 0 ≤ |x u| := abs_nonneg _
+  by_cases hz : e=0
+  · subst e
+    have hs : (active G).card ≤ totalDegree G := by
+      calc _ = ∑ _v ∈ active G,1 := by simp
+           _ ≤ ∑ v ∈ active G,(neighbors G v).card :=
+             sum_le_sum fun v hv' => card_pos.mpr (mem_filter.mp hv').2
+           _ ≤ _ := sum_le_univ_sum_of_nonneg (fun _ => Nat.zero_le _)
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_add]
+    exact_mod_cast Nat.le_succ_of_le hs
+  have hact : i ∈ active G := by
+    apply mem_filter.mpr
+    refine ⟨mem_univ _,?_⟩
+    by_contra hempty
+    have ht := hv i
+    rw [not_nonempty_iff_eq_empty.mp hempty] at ht
+    simp [hz,abs_pos.mp hp] at ht
+  have hh : ∀ u, |e| * |x u| ≤ (neighbors G u).card * |x i| := by
+    intro u
+    calc _ = |∑ j ∈ neighbors G u, x j| := by rw [hv,abs_mul]
+         _ ≤ ∑ j ∈ neighbors G u, |x j| := abs_sum_le_sum_abs _ _
+         _ ≤ ∑ _j ∈ neighbors G u, |x i| := sum_le_sum fun j _ => hi j (mem_univ _)
+         _ = _ := by simp
+  have hi' : |e| * |x i| ≤ ∑ j ∈ neighbors G i, |x j| := by
+    rw [← abs_mul,← hv]; exact abs_sum_le_sum_abs _ _
+  have hle : |e| * (|e| * |x i|) ≤ (∑ j ∈ neighbors G i,(neighbors G j).card : ℕ) * |x i| := by
+    calc _ ≤ |e| * ∑ j ∈ neighbors G i, |x j| := mul_le_mul_of_nonneg_left hi' (abs_nonneg _)
+         _ = ∑ j ∈ neighbors G i, |e| * |x j| := mul_sum _ _ _
+         _ ≤ ∑ j ∈ neighbors G i, ((neighbors G j).card:ℝ)*|x i| := sum_le_sum fun j _ => hh j
+         _ = _ := by push_cast; rw [sum_mul]
+  rw [← mul_assoc,← sq, sq_abs] at hle
+  have hrow : ((∑ j ∈ neighbors G i,(neighbors G j).card : ℕ):ℝ) + (active G).card ≤ (totalDegree G:ℝ)+1 := by exact_mod_cast rowCount G i hact
+  linarith [le_of_mul_le_mul_right hle hp]
+
+private lemma sharp_bound {G : SimpleGraph V} {r : ℝ} (h : eigenvalue G r) (hn : (active G).Nonempty) :
+    4*((active G).card-1:ℝ)*r^2 ≤ (totalDegree G:ℝ)^2 := by
+  have h0 : (1:ℝ) ≤ (active G).card := by exact_mod_cast card_pos.mpr hn
+  have hh := hong h hn
+  nlinarith [mul_nonneg (sub_nonneg.mpr h0) (sub_nonneg.mpr hh),
+    sq_nonneg ((totalDegree G:ℝ)-2*((active G).card-1))]
+
+end OMA.S_mo_455501
+namespace OMA.S_mo_455501
+open Finset SimpleGraph
+variable {V W : Type} [Fintype V] [Fintype W]
+
+private lemma sum_neighbors (G : SimpleGraph V) (v : V) (f : V → ℝ) :
+    ∑ j ∈ neighbors G v,f j = ∑ j, @ite ℝ (G.Adj v j) (Classical.propDecidable _) (f j) 0 := by
+  classical
+  have hh : neighbors G v = univ.filter (G.Adj v) := by ext; simp [neighbors]
+  rw [hh,sum_filter]
+
+private lemma positive_top [Nonempty V] (G : SimpleGraph V) (r : ℝ) (f : V → ℝ)
+    (hf : ∀ i,0<f i) (he : ∀ i,∑ j ∈ neighbors G i,f j = r*f i) :
+    topEigen G r := by
+  classical
+  refine ⟨⟨f,fun h => ?_,he⟩,?_⟩
+  · have hi := hf (Classical.arbitrary V)
+    simp [h] at hi
+  · rintro s ⟨x,hx,hv⟩
+    obtain ⟨w,hw⟩ := Function.ne_iff.mp hx
+    obtain ⟨i,_,hi⟩ := exists_max_image univ (fun j => |x j|/f j) ⟨w,mem_univ _⟩
+    have hratio := hi w (mem_univ _)
+    have hp : 0 < |x i|/f i := (div_pos (abs_pos.mpr hw) (hf w)).trans_le hratio
+    have hxpos : 0 < |x i| := (div_pos_iff_of_pos_right (hf i)).mp hp
+    have hle : |s| * |x i| ≤ (|x i|/f i) * (r*f i) := by
+      calc _ = |∑ j ∈ neighbors G i,x j| := by rw [hv,abs_mul]
+           _ ≤ ∑ j ∈ neighbors G i,|x j| := abs_sum_le_sum_abs _ _
+           _ ≤ ∑ j ∈ neighbors G i,(|x i| / f i)*f j := sum_le_sum fun j _ => (div_le_iff₀ (hf j)).mp (hi j (mem_univ _))
+           _ = _ := by rw [← mul_sum, he]
+    have heq : |x i|/f i * (r*f i) = r*|x i| := by field_simp [(hf i).ne']
+    rw [heq] at hle
+    exact (le_abs_self _).trans (le_of_mul_le_mul_right hle hxpos)
+
+private abbrev bip (u v : ℕ) := completeBipartiteGraph (Fin u) (Fin v)
+
+private lemma bip_sum (u v : ℕ) (a b : ℝ) (x : Fin u ⊕ Fin v) :
+    ∑ j ∈ neighbors (bip u v) x, Sum.elim (fun _ => a) (fun _ => b) j =
+      Sum.elim (fun _ => (v:ℝ)*b) (fun _ => (u:ℝ)*a) x := by
+  classical
+  rw [sum_neighbors,Fintype.sum_sum_type]
+  cases x <;> simp [bip,completeBipartiteGraph]
+
+private lemma box_sum (G : SimpleGraph V) (H : SimpleGraph W) (x : V × W) (f : V → ℝ) :
+    ∑ j ∈ neighbors (G.boxProd H) x,f j.1 =
+      (∑ j ∈ neighbors G x.1, f j) + (neighbors H x.2).card*f x.1 := by
   classical
   unfold neighbors
-  simp
+  rw [neighborFinset_boxProd,sum_disjUnion]
+  simp [sum_product]
 
-lemma nb_eq (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) :
-    neighbors G v = univ.filter (fun u => G.Adj v u) := by
-  ext u; simp [mem_nb]
-
-lemma mem_active (G : SimpleGraph V) (v : V) : v ∈ active G ↔ (neighbors G v).Nonempty := by
-  classical
-  unfold active
-  simp
-
-lemma sum_nb (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (f : V → ℝ) :
-    ∑ u ∈ neighbors G v, f u = ∑ u, if G.Adj v u then f u else 0 := by
-  rw [nb_eq, Finset.sum_filter]
-
-/-- Every vertex: the degrees of its neighbours sum to at most `T - n' + 1`. -/
-lemma nb_deg_bound (G : SimpleGraph V) (u : V) :
-    (∑ v ∈ neighbors G u, ((neighbors G v).card : ℝ)) ≤
-      (totalDegree G : ℝ) - (active G).card + 1 := by
-  classical
-  set T := totalDegree G
-  have hT : (T : ℝ) = ∑ v, ((neighbors G v).card : ℝ) := by
-    simp [T, totalDegree]
-  -- active vertices have degree at least one
-  have hact : ∀ v ∈ active G, 1 ≤ (neighbors G v).card := by
-    intro v hv
-    rw [mem_active] at hv
-    exact hv.card_pos
-  have hsub : neighbors G u ⊆ active G := by
-    intro v hv
-    rw [mem_active]
-    exact ⟨u, (mem_nb G v u).2 ((mem_nb G u v).1 hv).symm⟩
-  by_cases hu : u ∈ active G
-  · set B := (active G) \ neighbors G u
-    have huB : u ∈ B := by
-      simp only [B, Finset.mem_sdiff, hu, true_and, mem_nb]
-      exact G.loopless.irrefl u
-    have hcardB : (B.card : ℝ) = (active G).card - (neighbors G u).card := by
-      rw [Finset.card_sdiff_of_subset hsub]
-      push_cast [Finset.card_le_card hsub]
-      ring
-    have hdisj : Disjoint (neighbors G u) B := Finset.disjoint_sdiff
-    have h1 : ∑ v ∈ neighbors G u, ((neighbors G v).card : ℝ) + ∑ v ∈ B, ((neighbors G v).card : ℝ)
-        ≤ T := by
-      rw [← Finset.sum_union hdisj, hT]
-      apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-      intros; positivity
-    have h2 : ((B.card : ℝ) - 1) + (neighbors G u).card ≤ ∑ v ∈ B, ((neighbors G v).card : ℝ) := by
-      rw [← Finset.add_sum_erase B _ huB]
-      have : ((B.erase u).card : ℝ) ≤ ∑ v ∈ B.erase u, ((neighbors G v).card : ℝ) := by
-        rw [Finset.card_eq_sum_ones, Nat.cast_sum]
-        apply Finset.sum_le_sum
-        intro v hv
-        have hvB : v ∈ B := Finset.mem_of_mem_erase hv
-        have : v ∈ active G := (Finset.mem_sdiff.1 hvB).1
-        exact_mod_cast hact v this
-      rw [Finset.card_erase_of_mem huB] at this
-      have hB1 : 1 ≤ B.card := Finset.card_pos.2 ⟨u, huB⟩
-      push_cast [hB1] at this
-      linarith
-    linarith
-  · have hempty : neighbors G u = ∅ := by
-      rw [mem_active, Finset.not_nonempty_iff_eq_empty] at hu
-      exact hu
-    rw [hempty, Finset.sum_empty]
-    have : ((active G).card : ℝ) ≤ T := by
-      rw [hT, Finset.card_eq_sum_ones, Nat.cast_sum]
-      calc ∑ v ∈ active G, ((1 : ℕ) : ℝ) ≤ ∑ v ∈ active G, ((neighbors G v).card : ℝ) := by
-            apply Finset.sum_le_sum; intro v hv; exact_mod_cast hact v hv
-        _ ≤ ∑ v, ((neighbors G v).card : ℝ) :=
-            Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (by intros; positivity)
-    linarith
-
-lemma hong (G : SimpleGraph V) (r : ℝ) (he : eigenvalue G r) :
-    r ^ 2 ≤ (totalDegree G : ℝ) - (active G).card + 1 := by
-  classical
-  obtain ⟨x, hx0, hx⟩ := he
-  set K := (totalDegree G : ℝ) - (active G).card + 1
-  have hS : 0 < ∑ v, x v ^ 2 := by
-    obtain ⟨v, hv⟩ : ∃ v, x v ≠ 0 := by
-      by_contra h; push_neg at h; exact hx0 (funext h)
-    have : 0 < x v ^ 2 := by positivity
-    exact lt_of_lt_of_le this (Finset.single_le_sum (fun i _ => sq_nonneg (x i)) (Finset.mem_univ v))
-  have step : r ^ 2 * ∑ v, x v ^ 2 ≤ K * ∑ v, x v ^ 2 := by
-    calc r ^ 2 * ∑ v, x v ^ 2 = ∑ v, (∑ u ∈ neighbors G v, x u) ^ 2 := by
-          rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun v _ => ?_; rw [hx v]; ring
-      _ ≤ ∑ v, ((neighbors G v).card : ℝ) * ∑ u ∈ neighbors G v, x u ^ 2 := by
-          apply Finset.sum_le_sum; intro v _
-          have := Finset.sum_mul_sq_le_sq_mul_sq (neighbors G v) (fun _ => (1 : ℝ)) x
-          simpa using this
-      _ = ∑ u, x u ^ 2 * ∑ v ∈ neighbors G u, ((neighbors G v).card : ℝ) := by
-          simp_rw [sum_nb, Finset.mul_sum]
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
-          by_cases h : G.Adj v u
-          · rw [if_pos h, if_pos h.symm]; ring
-          · rw [if_neg h, if_neg (fun h' => h h'.symm)]; ring
-      _ ≤ ∑ u, x u ^ 2 * K := by
-          apply Finset.sum_le_sum; intro u _
-          exact mul_le_mul_of_nonneg_left (nb_deg_bound G u) (sq_nonneg _)
-      _ = K * ∑ v, x v ^ 2 := by rw [Finset.mul_sum]; simp [mul_comm]
-  exact le_of_mul_le_mul_right step hS
-
-lemma part1 (G : SimpleGraph V) (r : ℝ) (he : eigenvalue G r) (hne : (active G).Nonempty) :
-    r^2+(active G).card ≤ (totalDegree G:ℝ)+1 ∧
-      4*((active G).card-1:ℝ)*r^2 ≤ (totalDegree G:ℝ)^2 := by
-  have h := hong G r he
-  have h1 : (1 : ℝ) ≤ (active G).card := by exact_mod_cast hne.card_pos
-  refine ⟨by linarith, ?_⟩
-  have h2 : 0 ≤ ((active G).card - 1 : ℝ) := by linarith
-  nlinarith [mul_le_mul_of_nonneg_left h (by linarith : (0:ℝ) ≤ 4 * ((active G).card - 1)),
-    sq_nonneg ((totalDegree G : ℝ) - 2 * ((active G).card - 1))]
-
-end M455
-
-namespace M455
-open OMA.S_mo_455501 Finset SimpleGraph
-
-variable {V : Type} [Fintype V]
-
-/-- A positive eigenvector bounds every eigenvalue. -/
-lemma perron [Nonempty V] (G : SimpleGraph V) (r : ℝ) (x : V → ℝ) (hpos : ∀ v, 0 < x v)
-    (hx : ∀ v, ∑ u ∈ neighbors G v, x u = r * x v) : topEigen G r := by
-  refine ⟨⟨x, fun h => ?_, hx⟩, ?_⟩
-  · obtain ⟨v⟩ := ‹Nonempty V›
-    have := hpos v; rw [h] at this; simp at this
-  · rintro t ⟨y, hy0, hy⟩
-    obtain ⟨w, hw⟩ : ∃ w, y w ≠ 0 := by
-      by_contra h; push_neg at h; exact hy0 (funext h)
-    obtain ⟨v0, -, hv0⟩ := Finset.exists_max_image univ (fun v => |y v| / x v) univ_nonempty
-    set c := |y v0| / x v0
-    have hle : ∀ u, |y u| ≤ c * x u := by
-      intro u
-      have := hv0 u (mem_univ u)
-      rwa [div_le_iff₀ (hpos u)] at this
-    have hc : 0 < c := by
-      have h1 := hv0 w (mem_univ w)
-      have : 0 < |y w| / x w := div_pos (abs_pos.2 hw) (hpos w)
-      linarith
-    have hyv0 : |y v0| = c * x v0 := by
-      simp only [c]; field_simp [(hpos v0).ne']
-    have hr : 0 ≤ r := by
-      have hs : 0 ≤ ∑ u ∈ neighbors G v0, x u := Finset.sum_nonneg (fun u _ => (hpos u).le)
-      rw [hx v0] at hs
-      exact nonneg_of_mul_nonneg_left hs (hpos v0)
-    have key : |t| * |y v0| ≤ r * |y v0| := by
-      calc |t| * |y v0| = |∑ u ∈ neighbors G v0, y u| := by rw [hy v0, abs_mul]
-        _ ≤ ∑ u ∈ neighbors G v0, |y u| := Finset.abs_sum_le_sum_abs _ _
-        _ ≤ ∑ u ∈ neighbors G v0, c * x u := Finset.sum_le_sum fun u _ => hle u
-        _ = c * (r * x v0) := by rw [← Finset.mul_sum, hx v0]
-        _ = r * |y v0| := by rw [hyv0]; ring
-    have hpos0 : 0 < |y v0| := by rw [hyv0]; exact mul_pos hc (hpos v0)
-    have := le_of_mul_le_mul_right key hpos0
-    exact le_trans (le_abs_self t) this
-
-/-- the pineapple graph -/
-lemma pine_nb (v : Fin 20) :
-    neighbors pineapple v = univ.filter (fun u => v ≠ u ∧ (v = 0 ∨ u = 0 ∨ v.val < 5 ∧ u.val < 5)) := by
-  ext u; rw [mem_nb]; simp [pineapple]
-
-lemma part4 : pineapple.Connected ∧ meanDegree pineapple = 5/2 ∧ topEigen pineapple 5 := by
-  refine ⟨?_, ?_, ?_⟩
-  · have h0 : ∀ v : Fin 20, pineapple.Reachable 0 v := by
-      intro v
-      by_cases hv : v = 0
-      · subst hv; rfl
-      · exact SimpleGraph.Adj.reachable ⟨Ne.symm hv, Or.inl rfl⟩
-    exact ⟨fun u v => (h0 u).symm.trans (h0 v)⟩
-  · unfold meanDegree totalDegree
-    simp_rw [pine_nb]
-    have : (∑ v : Fin 20, (univ.filter (fun u : Fin 20 =>
-        v ≠ u ∧ (v = 0 ∨ u = 0 ∨ v.val < 5 ∧ u.val < 5))).card) = 50 := by decide
-    rw [this]; norm_num
-  · let f : Fin 20 → ℕ := fun v => if v = 0 then 10 else if v.val < 5 then 5 else 2
-    apply perron pineapple 5 (fun v => (f v : ℝ))
-    · intro v; simp only [f]; split_ifs <;> norm_num
-    · intro v
-      rw [pine_nb]
-      have key : ∀ v : Fin 20, (∑ u ∈ univ.filter (fun u : Fin 20 =>
-          v ≠ u ∧ (v = 0 ∨ u = 0 ∨ v.val < 5 ∧ u.val < 5)), f u) = 5 * f v := by decide
-      have := congrArg (fun n : ℕ => (n : ℝ)) (key v)
-      push_cast at this
-      exact this
-
-end M455
-
-namespace M455
-open OMA.S_mo_455501 Finset SimpleGraph
-
-/-- star with `r` leaves plus `z` isolated vertices -/
-def starG (r z : ℕ) : SimpleGraph (Option (Fin r) ⊕ Fin z) :=
-  SimpleGraph.fromRel (fun a b => a = Sum.inl none ∧ ∃ i, b = Sum.inl (some i))
-
-lemma starG_adj (r z : ℕ) (a b : Option (Fin r) ⊕ Fin z) :
-    (starG r z).Adj a b ↔
-      (a = Sum.inl none ∧ ∃ i, b = Sum.inl (some i)) ∨ (b = Sum.inl none ∧ ∃ i, a = Sum.inl (some i)) := by
-  simp only [starG, fromRel_adj]
+private lemma bip_connected {u v : ℕ} (hu : 0<u) (hv : 0<v) : (bip u v).Connected := by
+  have l : Fin u := ⟨0,hu⟩
+  have r : Fin v := ⟨0,hv⟩
+  letI : Nonempty (Fin u ⊕ Fin v) := ⟨Sum.inl l⟩
+  have h (a : Fin u) (b : Fin v) : (bip u v).Adj (.inl a) (.inr b) := by simp [bip,completeBipartiteGraph]
   constructor
-  · rintro ⟨_, h⟩; exact h
-  · intro h
-    refine ⟨?_, h⟩
-    rintro rfl
-    rcases h with ⟨rfl, i, h⟩ | ⟨rfl, i, h⟩ <;> simp at h
+  rintro (a|b) (c|d)
+  · exact (h a r).reachable.trans (h c r).reachable.symm
+  · exact (h a d).reachable
+  · exact (h c b).reachable.symm
+  · exact (h l b).reachable.symm.trans (h l d).reachable
 
-lemma starG_sum (r z : ℕ) (v : Option (Fin r) ⊕ Fin z) (f : Option (Fin r) ⊕ Fin z → ℝ) :
-    ∑ u ∈ neighbors (starG r z) v, f u =
-      match v with
-      | Sum.inl none => ∑ i : Fin r, f (Sum.inl (some i))
-      | Sum.inl (some _) => f (Sum.inl none)
-      | Sum.inr _ => 0 := by
-  classical
-  rw [sum_nb, Fintype.sum_sum_type, Fintype.sum_option]
-  rcases v with (_ | i) | k
-  · simp [starG_adj]
-  · simp [starG_adj]
-  · simp [starG_adj]
+private abbrev family (b L k : ℕ) := (bip b (b*L^2)).boxProd (bip k k)
 
-lemma starG_card (r z : ℕ) (v : Option (Fin r) ⊕ Fin z) :
-    ((neighbors (starG r z) v).card : ℝ) =
-      match v with
-      | Sum.inl none => (r : ℝ)
-      | Sum.inl (some _) => 1
-      | Sum.inr _ => 0 := by
-  have := starG_sum r z v (fun _ => 1)
-  rw [Finset.sum_const, nsmul_eq_mul, mul_one] at this
-  rw [this]
-  rcases v with (_ | i) | k <;> simp
+private lemma regular_card (k : ℕ) (i : Fin k ⊕ Fin k) : (neighbors (bip k k) i).card = k := by
+  have h := bip_sum k k 1 1 i
+  have h1 (x : Fin k ⊕ Fin k) : Sum.elim (fun _ => (1:ℝ)) (fun _ => 1) x = 1 := by cases x <;> rfl
+  simp_rw [h1] at h
+  cases i <;> simpa using h
 
-lemma starG_active (r z : ℕ) (hr : 0 < r) :
-    active (starG r z) = univ.filter (fun v : Option (Fin r) ⊕ Fin z => v.isLeft) := by
-  ext v
-  rw [mem_active, ← Finset.card_pos]
-  have h := starG_card r z v
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-  rcases v with (_ | i) | k
-  · have h' : (neighbors (starG r z) (Sum.inl none)).card = r := by exact_mod_cast (by simpa using h)
-    simp [h', hr]
-  · have h' : (neighbors (starG r z) (Sum.inl (some i))).card = 1 := by exact_mod_cast (by simpa using h)
-    simp [h']
-  · have h' : (neighbors (starG r z) (Sum.inr k)).card = 0 := by exact_mod_cast (by simpa using h)
-    simp [h']
+private lemma family_bip (b L k : ℕ) : (family b L k).IsBipartite := by
+  apply Nonempty.intro
+  apply SimpleGraph.Coloring.mk (fun i => if i.1.isLeft = i.2.isLeft then (0 : Fin 2) else 1)
+  rintro ⟨a|a,c|c⟩ ⟨v|v,w|w⟩ <;>
+    simp [family,SimpleGraph.boxProd,bip,completeBipartiteGraph]
 
-lemma starG_active_card (r z : ℕ) (hr : 0 < r) : (active (starG r z)).card = r + 1 := by
-  rw [starG_active r z hr, Finset.card_filter, Fintype.sum_sum_type]
-  simp
+private lemma family_rows (b L k : ℕ) (a c : ℝ) (v : (Fin b ⊕ Fin (b*L^2)) × (Fin k ⊕ Fin k)) :
+    ∑ j ∈ neighbors (family b L k) v, Sum.elim (fun _ => a) (fun _ => c) j.1 =
+      Sum.elim (fun _ => ((b*L^2:ℕ):ℝ)*c) (fun _ => (b:ℝ)*a) v.1 +
+        (k:ℝ)*Sum.elim (fun _ => a) (fun _ => c) v.1 := by
+  rw [box_sum,bip_sum,regular_card]
 
-lemma starG_total (r z : ℕ) : (totalDegree (starG r z) : ℝ) = 2 * r := by
-  unfold totalDegree
-  push_cast
-  simp_rw [starG_card]
-  rw [Fintype.sum_sum_type, Fintype.sum_option]
-  simp; ring
-
-lemma part2 (r z : ℕ) (hr : 0 < r) : ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V),
-    Fintype.card V = r+1+z ∧ (active G).card=r+1 ∧ totalDegree G=2*r ∧
-      topEigen G (Real.sqrt r) := by
-  refine ⟨Option (Fin r) ⊕ Fin z, inferInstance, starG r z, by simp, starG_active_card r z hr, ?_, ?_⟩
-  · have := starG_total r z
-    exact_mod_cast this
-  · constructor
-    · refine ⟨fun v => match v with
-        | Sum.inl none => Real.sqrt r
-        | Sum.inl (some _) => 1
-        | Sum.inr _ => 0, ?_, ?_⟩
-      · intro h
-        have := congrFun h (Sum.inl none)
-        simp at this <;> omega
-      · intro v
-        rw [starG_sum]
-        rcases v with (_ | i) | k
-        · simp
-        · simp
-        · simp
-    · intro t ht
-      have h := hong (starG r z) t ht
-      rw [starG_total, starG_active_card r z hr] at h
-      push_cast at h
-      have : t ^ 2 ≤ r := by linarith
-      calc t ≤ |t| := le_abs_self t
-        _ = Real.sqrt (t ^ 2) := (Real.sqrt_sq_eq_abs t).symm
-        _ ≤ Real.sqrt r := Real.sqrt_le_sqrt this
-
-end M455
-
-namespace M455
-open OMA.S_mo_455501 Finset SimpleGraph
-
-abbrev KB (a b : ℕ) : SimpleGraph (Fin a ⊕ Fin b) := completeBipartiteGraph (Fin a) (Fin b)
-
-lemma kb_sum (a b : ℕ) (v : Fin a ⊕ Fin b) (f : Fin a ⊕ Fin b → ℝ) [DecidableRel (KB a b).Adj] :
-    (∑ u, if (KB a b).Adj v u then f u else 0) =
-      match v with
-      | Sum.inl _ => ∑ j : Fin b, f (Sum.inr j)
-      | Sum.inr _ => ∑ i : Fin a, f (Sum.inl i) := by
-  rw [Fintype.sum_sum_type]
-  rcases v with i | j <;> simp [KB]
-
-lemma kb_connected (a b : ℕ) (ha : 0 < a) (hb : 0 < b) : (KB a b).Connected := by
-  have h0 : ∀ v, (KB a b).Reachable (Sum.inl ⟨0, ha⟩) v := by
-    have e : (KB a b).Adj (Sum.inl ⟨0, ha⟩) (Sum.inr ⟨0, hb⟩) := by simp [KB]
-    rintro (i | j)
-    · have e2 : (KB a b).Adj (Sum.inr ⟨0, hb⟩) (Sum.inl i) := by simp [KB]
-      exact e.reachable.trans e2.reachable
-    · have e2 : (KB a b).Adj (Sum.inl ⟨0, ha⟩) (Sum.inr j) := by simp [KB]
-      exact e2.reachable
-  haveI : Nonempty (Fin a ⊕ Fin b) := ⟨Sum.inl ⟨0, ha⟩⟩
-  exact ⟨fun u v => (h0 u).symm.trans (h0 v)⟩
-
-abbrev PG (c s A : ℕ) : SimpleGraph ((Fin c ⊕ Fin (c * s ^ 2)) × (Fin A ⊕ Fin A)) :=
-  KB c (c * s ^ 2) □ KB A A
-
-lemma pg_sum (c s A : ℕ) (v : (Fin c ⊕ Fin (c * s ^ 2)) × (Fin A ⊕ Fin A))
-    (f : (Fin c ⊕ Fin (c * s ^ 2)) × (Fin A ⊕ Fin A) → ℝ) :
-    ∑ u ∈ neighbors (PG c s A) v, f u =
-      (match v.1 with
-        | Sum.inl _ => ∑ j : Fin (c * s ^ 2), f (Sum.inr j, v.2)
-        | Sum.inr _ => ∑ i : Fin c, f (Sum.inl i, v.2)) +
-      (match v.2 with
-        | Sum.inl _ => ∑ j : Fin A, f (v.1, Sum.inr j)
-        | Sum.inr _ => ∑ i : Fin A, f (v.1, Sum.inl i)) := by
-  classical
-  rw [sum_nb, Fintype.sum_prod_type]
-  have hsplit : ∀ u1 u2, (if (PG c s A).Adj v (u1, u2) then f (u1, u2) else 0) =
-      (if (KB c (c * s ^ 2)).Adj v.1 u1 ∧ v.2 = u2 then f (u1, u2) else 0) +
-      (if (KB A A).Adj v.2 u2 ∧ v.1 = u1 then f (u1, u2) else 0) := by
-    intro u1 u2
-    by_cases h1 : (KB c (c * s ^ 2)).Adj v.1 u1 ∧ v.2 = u2
-    · have : ¬ ((KB A A).Adj v.2 u2 ∧ v.1 = u1) := by
-        rintro ⟨_, h⟩; exact (KB c (c * s ^ 2)).loopless.irrefl _ (h ▸ h1.1)
-      rw [if_pos (boxProd_adj.2 (Or.inl h1)), if_pos h1, if_neg this, add_zero]
-    · by_cases h2 : (KB A A).Adj v.2 u2 ∧ v.1 = u1
-      · rw [if_pos (boxProd_adj.2 (Or.inr h2)), if_neg h1, if_pos h2, zero_add]
-      · have : ¬ (PG c s A).Adj v (u1, u2) := by
-          intro h; rcases boxProd_adj.1 h with h | h
-          · exact h1 h
-          · exact h2 h
-        rw [if_neg this, if_neg h1, if_neg h2, add_zero]
-  simp_rw [hsplit, Finset.sum_add_distrib]
-  congr 1
-  · have : ∀ u1, (∑ u2, if (KB c (c * s ^ 2)).Adj v.1 u1 ∧ v.2 = u2 then f (u1, u2) else 0) =
-        if (KB c (c * s ^ 2)).Adj v.1 u1 then f (u1, v.2) else 0 := by
-      intro u1
-      by_cases h : (KB c (c * s ^ 2)).Adj v.1 u1
-      · simp only [h, true_and, if_true]
-        rw [Finset.sum_ite_eq]; simp only [Finset.mem_univ, if_true]
-      · simp only [h, false_and, if_false, Finset.sum_const_zero]
-    simp_rw [this]
-    rw [kb_sum c (c * s ^ 2) v.1 (fun u1 => f (u1, v.2))]
-    rcases v with ⟨_ | _, _⟩ <;> rfl
-  · rw [Finset.sum_comm]
-    have : ∀ u2, (∑ u1, if (KB A A).Adj v.2 u2 ∧ v.1 = u1 then f (u1, u2) else 0) =
-        if (KB A A).Adj v.2 u2 then f (v.1, u2) else 0 := by
-      intro u2
-      by_cases h : (KB A A).Adj v.2 u2
-      · simp only [h, true_and, if_true]
-        rw [Finset.sum_ite_eq]; simp only [Finset.mem_univ, if_true]
-      · simp only [h, false_and, if_false, Finset.sum_const_zero]
-    simp_rw [this]
-    rw [kb_sum A A v.2 (fun u2 => f (v.1, u2))]
-    rcases v with ⟨_, _ | _⟩ <;> rfl
-
-end M455
-
-namespace M455
-open OMA.S_mo_455501 Finset SimpleGraph
-
-lemma pg_card (c s A : ℕ) (v : (Fin c ⊕ Fin (c * s ^ 2)) × (Fin A ⊕ Fin A)) :
-    ((neighbors (PG c s A) v).card : ℝ) =
-      (match v.1 with | Sum.inl _ => ((c * s ^ 2 : ℕ) : ℝ) | Sum.inr _ => (c : ℝ)) + A := by
-  have := pg_sum c s A v (fun _ => 1)
-  rw [Finset.sum_const, nsmul_eq_mul, mul_one] at this
-  rw [this]
-  rcases v with ⟨_ | _, _ | _⟩ <;> simp
-
-lemma pg_props (c s A : ℕ) (hc : 0 < c) (hs : 0 < s) (hA : 0 < A) :
-    (PG c s A).Connected ∧ (PG c s A).IsBipartite ∧
-    topEigen (PG c s A) ((c : ℝ) * s + A) ∧
-    meanDegree (PG c s A) =
-      ((c : ℝ) * (2 * A) * (c * s ^ 2 + A) + c * s ^ 2 * (2 * A) * (c + A)) /
-        ((c + c * s ^ 2) * (2 * A)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (kb_connected c (c * s ^ 2) hc (by positivity)).boxProd (kb_connected A A hA hA)
-  · let col : (Fin c ⊕ Fin (c * s ^ 2)) × (Fin A ⊕ Fin A) → Bool :=
-      fun v => xor v.1.isLeft v.2.isLeft
-    have hcol : ∀ {v w}, (PG c s A).Adj v w → col v ≠ col w := by
-      rintro ⟨v1, v2⟩ ⟨w1, w2⟩ h
-      rcases boxProd_adj.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · simp only at h1 h2; subst h2
-        simp only [col]
-        rcases v1 with _ | _ <;> rcases w1 with _ | _ <;> rcases v2 with _ | _ <;> simp [KB] at h1 ⊢
-      · simp only at h1 h2; subst h2
-        simp only [col]
-        rcases v2 with _ | _ <;> rcases w2 with _ | _ <;> rcases v1 with _ | _ <;> simp [KB] at h1 ⊢
-    have := (SimpleGraph.Coloring.mk col hcol).colorable
-    simpa using this
-  · haveI : Nonempty ((Fin c ⊕ Fin (c * s ^ 2)) × (Fin A ⊕ Fin A)) :=
-      ⟨(Sum.inl ⟨0, hc⟩, Sum.inl ⟨0, hA⟩)⟩
-    let g : (Fin c ⊕ Fin (c * s ^ 2)) × (Fin A ⊕ Fin A) → ℝ :=
-      fun v => match v.1 with | Sum.inl _ => (s : ℝ) | Sum.inr _ => 1
-    apply perron (PG c s A) _ g
-    · rintro ⟨_ | _, _⟩ <;> simp [g, hs]
-    · intro v
-      rw [pg_sum]
-      rcases v with ⟨_ | _, _ | _⟩ <;> simp [g] <;> ring
-  · unfold meanDegree totalDegree
+private lemma family_data (b L k : ℕ) (hb : 0<b) (hL : 0<L) (hk : 0<k) :
+    topEigen (family b L k) (b*L+k:ℝ) ∧
+    meanDegree (family b L k) = (2*b*L^2)/(1+L^2)+(k:ℝ) := by
+  have bp : 0 < b*L^2 := by positivity
+  letI : Nonempty (Fin k) := ⟨⟨0,hk⟩⟩
+  letI : Nonempty (Fin b) := ⟨⟨0,hb⟩⟩
+  constructor
+  · apply positive_top _ _ (fun v => Sum.elim (fun _ => (L:ℝ)) (fun _ => 1) v.1)
+    · rintro ⟨i|i,j⟩ <;> simp [show (0:ℝ)<L by exact_mod_cast hL]
+    · rintro ⟨i|i,j⟩ <;> rw [family_rows] <;> push_cast <;> simp <;> ring
+  · have hd (v : (Fin b ⊕ Fin (b*L^2)) × (Fin k ⊕ Fin k)) :
+        ((neighbors (family b L k) v).card : ℝ) =
+          Sum.elim (fun _ => ((b*L^2:ℕ):ℝ)) (fun _ => (b:ℝ)) v.1 + k := by
+      have hh := family_rows b L k 1 1 v
+      have hc (j : Fin b ⊕ Fin (b*L^2)) : Sum.elim (fun _ => (1:ℝ)) (fun _ => 1) j = 1 := by cases j <;> rfl
+      simpa [hc] using hh
+    unfold meanDegree totalDegree
     push_cast
-    simp_rw [pg_card]
-    rw [Fintype.sum_prod_type, Fintype.sum_sum_type]
-    simp [Fintype.sum_sum_type]
+    simp_rw [hd]
+    rw [Fintype.sum_prod_type]
+    simp [Fintype.sum_sum_type, Fintype.card_prod,Fintype.card_sum,add_mul]
+    field_simp [(show (k:ℝ) ≠ 0 by positivity),(show (b:ℝ) ≠ 0 by positivity)]
     ring
 
-end M455
+end OMA.S_mo_455501
+namespace OMA.S_mo_455501
+open Finset SimpleGraph
 
-namespace M455
-open OMA.S_mo_455501 Finset SimpleGraph
+private abbrev starIso (r z : ℕ) := (bip 1 r).sum (⊥ : SimpleGraph (Fin z))
 
-lemma part3 (p q : ℕ) (hq : 0 < q) (hpq : q ≤ p) :
+private lemma star_rows (r z : ℕ) (a b c : ℝ) (x : (Fin 1 ⊕ Fin r) ⊕ Fin z) :
+    ∑ j ∈ neighbors (starIso r z) x, Sum.elim (Sum.elim (fun _ => a) (fun _ => b)) (fun _ => c) j =
+    Sum.elim (Sum.elim (fun _ => (r:ℝ)*b) (fun _ => a)) (fun _ => 0) x := by
+  classical
+  rw [sum_neighbors]
+  rcases x with (i|i)|i <;>
+    simp [Fintype.sum_sum_type, starIso,SimpleGraph.sum,bip,completeBipartiteGraph]
+
+private lemma star_degree (r z : ℕ) (x : (Fin 1 ⊕ Fin r) ⊕ Fin z) :
+    (neighbors (starIso r z) x).card = Sum.elim (Sum.elim (fun _ => r) (fun _ => 1)) (fun _ => 0) x := by
+  have hh := star_rows r z 1 1 1 x
+  have hu (j : (Fin 1 ⊕ Fin r) ⊕ Fin z) :
+      Sum.elim (Sum.elim (fun _ => (1:ℝ)) (fun _ => 1)) (fun _ => 1) j = 1 := by
+    rcases j with (j|j)|j <;> rfl
+  simp_rw [hu] at hh
+  rcases x with (i|i)|i <;> simpa using hh
+
+private lemma star_data (r z : ℕ) (hr : 0<r) :
+    (active (starIso r z)).card = r+1 ∧ totalDegree (starIso r z)=2*r ∧
+     topEigen (starIso r z) (Real.sqrt r) := by
+  classical
+  have hs : active (starIso r z) = univ.map (Function.Embedding.inl : ((Fin 1 ⊕ Fin r) ↪ _)) := by
+    ext i
+    rcases i with (i|i)|i <;> simp [active,← card_pos,star_degree,hr]
+  have hc : (active (starIso r z)).card = r+1 := by simp [hs,add_comm]
+  have ht : totalDegree (starIso r z)=2*r := by
+    simp [totalDegree,star_degree,Fintype.sum_sum_type,two_mul]
+  refine ⟨hc,ht,?_,?_⟩
+  · let f : (Fin 1 ⊕ Fin r) ⊕ Fin z → ℝ :=
+      Sum.elim (Sum.elim (fun _ => Real.sqrt r) (fun _ => 1)) (fun _ => 0)
+    refine ⟨f,fun hf => ?_,?_⟩
+    · have h := congrFun hf (.inl (.inr ⟨0,hr⟩))
+      norm_num [f] at h
+    · intro x
+      dsimp only [f]
+      rw [star_rows]
+      rcases x with (i|i)|i <;> simp [Real.mul_self_sqrt (by positivity : (0:ℝ) ≤ r)]
+  · intro t ht'
+    have ha : (active (starIso r z)).Nonempty := card_pos.mp (hc ▸ by omega)
+    have hb := hong ht' ha
+    rw [hc,ht] at hb
+    push_cast at hb
+    exact Real.le_sqrt_of_sq_le (by linarith)
+
+end OMA.S_mo_455501
+namespace OMA.S_mo_455501
+open Finset SimpleGraph
+
+private lemma realize (p q : ℕ) (hq : 0<q) (hp : q≤p) :
     ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V) (r : ℝ),
       G.Connected ∧ G.IsBipartite ∧ 0 < meanDegree G ∧ topEigen G r ∧ q*r=p*meanDegree G := by
-  rcases eq_or_lt_of_le hpq with h | h
-  · subst h
-    obtain ⟨h1, h2, h3, h4⟩ := pg_props 1 1 1 one_pos one_pos one_pos
-    refine ⟨_, inferInstance, PG 1 1 1, _, h1, h2, ?_, h3, ?_⟩
-    · rw [h4]; norm_num
-    · rw [h4]; norm_num
-  · set s := 2 * p
-    set c := (p - q) * (4 * p ^ 2 + 1)
-    set A := 2 * p * (4 * p ^ 2 * (q - 1) + q)
-    have hp : 0 < p := lt_of_lt_of_le hq hpq
-    have hc : 0 < c := Nat.mul_pos (Nat.sub_pos_of_lt h) (by positivity)
-    have hs : 0 < s := by positivity
-    have hA : 0 < A := Nat.mul_pos (by positivity) (by positivity)
-    obtain ⟨h1, h2, h3, h4⟩ := pg_props c s A hc hs hA
-    refine ⟨_, inferInstance, PG c s A, _, h1, h2, ?_, h3, ?_⟩
-    · rw [h4]; positivity
-    · rw [h4]
-      have ec : (c : ℝ) = ((p : ℝ) - q) * (4 * (p : ℝ) ^ 2 + 1) := by
-        simp only [c]; push_cast [Nat.cast_sub hpq]; ring
-      have eA : (A : ℝ) = 2 * p * (4 * (p : ℝ) ^ 2 * ((q : ℝ) - 1) + q) := by
-        simp only [A]; push_cast [Nat.cast_sub hq]; ring
-      have es : (s : ℝ) = 2 * p := by simp only [s]; push_cast; ring
-      have hden : ((c : ℝ) + c * s ^ 2) * (2 * A) ≠ 0 := by positivity
-      rw [mul_div_assoc', eq_div_iff hden, ec, eA, es]
-      ring
+  by_cases h : p=q
+  · subst p
+    obtain ⟨hh,hd⟩ := family_data 1 1 1 (by decide) (by decide) (by decide)
+    refine ⟨_,inferInstance,family 1 1 1,_, (bip_connected (by decide) (by decide)).boxProd (bip_connected (by decide) (by decide)),family_bip _ _ _,?_,hh,?_⟩ <;> rw [hd] <;> norm_num
+  obtain ⟨t,rfl⟩ : ∃ t,q=t+1 := ⟨q-1,by omega⟩
+  obtain ⟨d,rfl⟩ : ∃ d,p=(t+1)+(d+1) := ⟨p-(t+1)-1,by omega⟩
+  let L := 2*((t+1)+(d+1))
+  let b := (d+1)*(1+L^2)
+  let k := L*((t+1)+t*L^2)
+  have hl : 0<L := by dsimp [L]; positivity
+  have hb : 0<b := by dsimp [b]; positivity
+  have hk : 0<k := by dsimp [k]; positivity
+  obtain ⟨hh,hd⟩ := family_data b L k hb hl hk
+  refine ⟨_,inferInstance,family b L k,_,(bip_connected hb (by positivity)).boxProd (bip_connected hk hk),family_bip _ _ _,?_,hh,?_⟩
+  · rw [hd]; positivity
+  · rw [hd]
+    dsimp [b,k,L]
+    push_cast
+    field_simp
+    ring
 
-end M455
+end OMA.S_mo_455501
+namespace OMA.S_mo_455501
+open Finset SimpleGraph
 
-open M455 in
-theorem OMA.solution : type_of% @OMA.S_mo_455501.main :=
-  ⟨fun V _ G r he hne => part1 G r he hne, fun r z hr => part2 r z hr,
-    fun p q hq hpq => part3 p q hq hpq, part4⟩
+private def weights (i : Fin 20) : ℕ := if i=0 then 10 else if i.val<5 then 5 else 2
+
+private def en (i : Fin 20) : Finset (Fin 20) :=
+  univ.filter fun j => i ≠ j ∧ (i=0 ∨ j=0 ∨ i.val<5 ∧ j.val<5)
+
+private lemma example_data : pineapple.Connected ∧ meanDegree pineapple = 5/2 ∧ topEigen pineapple 5 := by
+  have hn (i : Fin 20) : neighbors pineapple i = en i := by
+    ext j
+    rw [mem_neighbors]
+    simp only [en,mem_filter,mem_univ,true_and]
+    rfl
+  have he : ∀ i : Fin 20, (∑ j ∈ en i,weights j) = 5*weights i := by decide
+  have ht : (∑ i : Fin 20,(en i).card) = 50 := by decide
+  have hc (i : Fin 20) : pineapple.Reachable i 0 := by
+    by_cases hi : i=0
+    · subst i; exact Reachable.rfl
+    · exact (show pineapple.Adj i 0 from ⟨hi,Or.inr (Or.inl rfl)⟩).reachable
+  refine ⟨⟨fun i j => (hc i).trans (hc j).symm⟩,?_,?_⟩
+  · unfold meanDegree totalDegree
+    simp_rw [hn]
+    rw [ht]
+    norm_num
+  · apply positive_top _ _ (fun i => (weights i:ℝ))
+    · intro i
+      exact_mod_cast (show ∀ j,0<weights j by decide) i
+    · intro i; rw [hn]; exact_mod_cast he i
+
+end OMA.S_mo_455501
+open OMA.S_mo_455501 in
+theorem OMA.solution : type_of% @OMA.S_mo_455501.main := by
+  refine ⟨fun _ _ _ _ h ha => ⟨hong h ha,sharp_bound h ha⟩,?_,realize,example_data⟩
+  intro r z hr
+  refine ⟨_,inferInstance,starIso r z,?_,star_data r z hr⟩
+  simp [Fintype.card_sum,add_comm,add_left_comm]

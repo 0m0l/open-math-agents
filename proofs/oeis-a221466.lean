@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a221466
+open Finset
 
 -- Problem: A221466: Number of 0..n arrays of length 7 with each element unequal to at least one neighbor, starting with 0.
 -- Upstream: formal-conjectures statements/oeis-a221466.lean:0 (declaration OMA.S_oeis_a221466.main)
@@ -14,81 +15,81 @@ namespace R06A221466
 
 open OMA.S_oeis_a221466
 
-theorem bnd {n x : ℕ} (h : x ∈ Finset.range (n + 1)) : x ≤ n := by
-  rw [Finset.mem_range] at h
+theorem bnd {n x : ℕ} (h : x ∈ range (n + 1)) : x ≤ n := by
+  rw [mem_range] at h
   omega
 
 theorem G1 (n y A B : ℕ) (hy : y ≤ n) :
-    ∑ x ∈ Finset.range (n + 1), (if y = x then A else B) = A + n * B := by
-  have hmem : y ∈ Finset.range (n + 1) := Finset.mem_range.mpr (by omega)
-  rw [← Finset.add_sum_erase (Finset.range (n + 1)) _ hmem, if_pos (rfl : y = y)]
-  have h2 : ∑ x ∈ (Finset.range (n + 1)).erase y, (if y = x then A else B) =
-      ∑ _x ∈ (Finset.range (n + 1)).erase y, B :=
-    Finset.sum_congr rfl (fun x hx => if_neg (fun h => Finset.ne_of_mem_erase hx h.symm))
-  rw [h2, Finset.sum_const, Finset.card_erase_of_mem hmem, Finset.card_range, smul_eq_mul,
+    ∑ x ∈ range (n + 1), (if y = x then A else B) = A + n * B := by
+  have hmem : y ∈ range (n + 1) := mem_range.mpr (by omega)
+  rw [← add_sum_erase (range (n + 1)) _ hmem, if_pos (rfl : y = y)]
+  have h2 : ∑ x ∈ (range (n + 1)).erase y, (if y = x then A else B) =
+      ∑ _x ∈ (range (n + 1)).erase y, B :=
+    sum_congr rfl (fun x hx => if_neg (fun h => ne_of_mem_erase hx h.symm))
+  rw [h2, sum_const, card_erase_of_mem hmem, card_range, smul_eq_mul,
     Nat.add_sub_cancel]
 
 theorem L6 (n x1 x2 x3 x4 x5 : ℕ) (h5 : x5 ≤ n) :
-    ∑ x6 ∈ Finset.range (n + 1), (if ok 0 x1 x2 x3 x4 x5 x6 then 1 else 0) =
+    ∑ x6 ∈ range (n + 1), (if ok 0 x1 x2 x3 x4 x5 x6 then 1 else 0) =
       if x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) ∧ (x2 ≠ x3 ∨ x3 ≠ x4) ∧ (x3 ≠ x4 ∨ x4 ≠ x5) then n
       else 0 := by
   by_cases hP : x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) ∧ (x2 ≠ x3 ∨ x3 ≠ x4) ∧ (x3 ≠ x4 ∨ x4 ≠ x5)
   · rw [if_pos hP]
     have h := G1 n x5 0 1 h5
     rw [Nat.mul_one, Nat.zero_add] at h
-    refine Eq.trans (Finset.sum_congr rfl (fun x6 _ => ?_)) h
+    refine Eq.trans (sum_congr rfl (fun x6 _ => ?_)) h
     split_ifs <;> omega
   · rw [if_neg hP]
-    refine Finset.sum_eq_zero (fun x6 _ => ?_)
+    refine sum_eq_zero (fun x6 _ => ?_)
     split_ifs <;> omega
 
 theorem L5 (n x1 x2 x3 x4 : ℕ) (h4 : x4 ≤ n) :
-    ∑ x5 ∈ Finset.range (n + 1),
+    ∑ x5 ∈ range (n + 1),
         (if x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) ∧ (x2 ≠ x3 ∨ x3 ≠ x4) ∧ (x3 ≠ x4 ∨ x4 ≠ x5) then n
           else 0) =
       if x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) ∧ (x2 ≠ x3 ∨ x3 ≠ x4) then
         (if x3 = x4 then 0 else n) + n * n else 0 := by
   by_cases hP : x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) ∧ (x2 ≠ x3 ∨ x3 ≠ x4)
   · rw [if_pos hP]
-    refine Eq.trans (Finset.sum_congr rfl (fun x5 _ => ?_))
+    refine Eq.trans (sum_congr rfl (fun x5 _ => ?_))
       (G1 n x4 (if x3 = x4 then 0 else n) n h4)
     split_ifs <;> omega
   · rw [if_neg hP]
-    refine Finset.sum_eq_zero (fun x5 _ => ?_)
+    refine sum_eq_zero (fun x5 _ => ?_)
     split_ifs <;> omega
 
 theorem L4 (n x1 x2 x3 : ℕ) (h3 : x3 ≤ n) :
-    ∑ x4 ∈ Finset.range (n + 1),
+    ∑ x4 ∈ range (n + 1),
         (if x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) ∧ (x2 ≠ x3 ∨ x3 ≠ x4) then
           (if x3 = x4 then 0 else n) + n * n else 0) =
       if x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) then
         (if x2 = x3 then 0 else n * n) + n * (n + n * n) else 0 := by
   by_cases hP : x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3)
   · rw [if_pos hP]
-    refine Eq.trans (Finset.sum_congr rfl (fun x4 _ => ?_))
+    refine Eq.trans (sum_congr rfl (fun x4 _ => ?_))
       (G1 n x3 (if x2 = x3 then 0 else n * n) (n + n * n) h3)
     split_ifs <;> omega
   · rw [if_neg hP]
-    refine Finset.sum_eq_zero (fun x4 _ => ?_)
+    refine sum_eq_zero (fun x4 _ => ?_)
     split_ifs <;> omega
 
 theorem L3 (n x1 x2 : ℕ) (h2 : x2 ≤ n) :
-    ∑ x3 ∈ Finset.range (n + 1),
+    ∑ x3 ∈ range (n + 1),
         (if x1 ≠ 0 ∧ (x1 ≠ x2 ∨ x2 ≠ x3) then
           (if x2 = x3 then 0 else n * n) + n * (n + n * n) else 0) =
       if x1 ≠ 0 then
         (if x1 = x2 then 0 else n * (n + n * n)) + n * (n * n + n * (n + n * n)) else 0 := by
   by_cases hP : x1 ≠ 0
   · rw [if_pos hP]
-    refine Eq.trans (Finset.sum_congr rfl (fun x3 _ => ?_))
+    refine Eq.trans (sum_congr rfl (fun x3 _ => ?_))
       (G1 n x2 (if x1 = x2 then 0 else n * (n + n * n)) (n * n + n * (n + n * n)) h2)
     split_ifs <;> omega
   · rw [if_neg hP]
-    refine Finset.sum_eq_zero (fun x3 _ => ?_)
+    refine sum_eq_zero (fun x3 _ => ?_)
     split_ifs <;> omega
 
 theorem L2 (n x1 : ℕ) (h1 : x1 ≤ n) :
-    ∑ x2 ∈ Finset.range (n + 1),
+    ∑ x2 ∈ range (n + 1),
         (if x1 ≠ 0 then
           (if x1 = x2 then 0 else n * (n + n * n)) + n * (n * n + n * (n + n * n)) else 0) =
       if x1 ≠ 0 then
@@ -96,41 +97,41 @@ theorem L2 (n x1 : ℕ) (h1 : x1 ≤ n) :
           n * (n * (n + n * n) + n * (n * n + n * (n + n * n))) else 0 := by
   by_cases hP : x1 ≠ 0
   · rw [if_pos hP]
-    refine Eq.trans (Finset.sum_congr rfl (fun x2 _ => ?_))
+    refine Eq.trans (sum_congr rfl (fun x2 _ => ?_))
       (G1 n x1 (0 + n * (n * n + n * (n + n * n)))
         (n * (n + n * n) + n * (n * n + n * (n + n * n))) h1)
     split_ifs <;> omega
   · rw [if_neg hP]
-    exact Finset.sum_eq_zero (fun x2 _ => if_neg hP)
+    exact sum_eq_zero (fun x2 _ => if_neg hP)
 
 theorem L1 (n K : ℕ) :
-    ∑ x1 ∈ Finset.range (n + 1), (if x1 ≠ 0 then K else 0) = n * K := by
+    ∑ x1 ∈ range (n + 1), (if x1 ≠ 0 then K else 0) = n * K := by
   have h := G1 n 0 0 K (Nat.zero_le n)
   rw [Nat.zero_add] at h
-  refine Eq.trans (Finset.sum_congr rfl (fun x1 _ => ?_)) h
+  refine Eq.trans (sum_congr rfl (fun x1 _ => ?_)) h
   split_ifs <;> omega
 
-theorem a_sum (n : ℕ) : a n = ∑ x1 ∈ Finset.range (n + 1), ∑ x2 ∈ Finset.range (n + 1),
-    ∑ x3 ∈ Finset.range (n + 1), ∑ x4 ∈ Finset.range (n + 1), ∑ x5 ∈ Finset.range (n + 1),
-      ∑ x6 ∈ Finset.range (n + 1), (if ok 0 x1 x2 x3 x4 x5 x6 then 1 else 0) := by
+theorem a_sum (n : ℕ) : a n = ∑ x1 ∈ range (n + 1), ∑ x2 ∈ range (n + 1),
+    ∑ x3 ∈ range (n + 1), ∑ x4 ∈ range (n + 1), ∑ x5 ∈ range (n + 1),
+      ∑ x6 ∈ range (n + 1), (if ok 0 x1 x2 x3 x4 x5 x6 then 1 else 0) := by
   unfold a
-  rw [Finset.card_filter]
-  simp only [Finset.sum_product]
+  rw [card_filter]
+  simp only [sum_product]
 
 theorem a_cf (n : ℕ) : a n = n * ((0 + n * (n * n + n * (n + n * n))) +
     n * (n * (n + n * n) + n * (n * n + n * (n + n * n)))) := by
   rw [a_sum n]
-  refine Eq.trans (Finset.sum_congr rfl (fun x1 _ => Finset.sum_congr rfl (fun x2 _ =>
-    Finset.sum_congr rfl (fun x3 _ => Finset.sum_congr rfl (fun x4 _ =>
-      Finset.sum_congr rfl (fun x5 h5 => L6 n x1 x2 x3 x4 x5 (bnd h5))))))) ?_
-  refine Eq.trans (Finset.sum_congr rfl (fun x1 _ => Finset.sum_congr rfl (fun x2 _ =>
-    Finset.sum_congr rfl (fun x3 _ => Finset.sum_congr rfl (fun x4 h4 =>
+  refine Eq.trans (sum_congr rfl (fun x1 _ => sum_congr rfl (fun x2 _ =>
+    sum_congr rfl (fun x3 _ => sum_congr rfl (fun x4 _ =>
+      sum_congr rfl (fun x5 h5 => L6 n x1 x2 x3 x4 x5 (bnd h5))))))) ?_
+  refine Eq.trans (sum_congr rfl (fun x1 _ => sum_congr rfl (fun x2 _ =>
+    sum_congr rfl (fun x3 _ => sum_congr rfl (fun x4 h4 =>
       L5 n x1 x2 x3 x4 (bnd h4)))))) ?_
-  refine Eq.trans (Finset.sum_congr rfl (fun x1 _ => Finset.sum_congr rfl (fun x2 _ =>
-    Finset.sum_congr rfl (fun x3 h3 => L4 n x1 x2 x3 (bnd h3))))) ?_
-  refine Eq.trans (Finset.sum_congr rfl (fun x1 _ => Finset.sum_congr rfl (fun x2 h2 =>
+  refine Eq.trans (sum_congr rfl (fun x1 _ => sum_congr rfl (fun x2 _ =>
+    sum_congr rfl (fun x3 h3 => L4 n x1 x2 x3 (bnd h3))))) ?_
+  refine Eq.trans (sum_congr rfl (fun x1 _ => sum_congr rfl (fun x2 h2 =>
     L3 n x1 x2 (bnd h2)))) ?_
-  refine Eq.trans (Finset.sum_congr rfl (fun x1 h1 => L2 n x1 (bnd h1))) ?_
+  refine Eq.trans (sum_congr rfl (fun x1 h1 => L2 n x1 (bnd h1))) ?_
   exact L1 n _
 
 theorem a_q (n : ℕ) : (a n : ℚ) = (n : ℚ) ^ 6 + 4 * (n : ℚ) ^ 5 + 3 * (n : ℚ) ^ 4 := by

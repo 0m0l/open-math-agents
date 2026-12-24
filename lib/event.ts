@@ -5,9 +5,13 @@ import GUIDES from "@/content/event_guides.json";
 /** The live event (content/event.json), with the helpers the desk uses. `stepsOf` may be one prefix or several;
  * `excludeSteps` lists step ids (or prefixes ending in ".") the event does not hand out, e.g. steps already settled
  * elsewhere; `problems` the catalogue problems of the event. */
-type Ev = typeof EVENT & { stepsOf: string | string[]; excludeSteps?: string[]; payout?: string };
+type Ev = Omit<typeof EVENT, "excludeSteps" | "stepsOf" | "mode"> & { stepsOf: string | string[]; excludeSteps?: string[]; payout?: string; mode?: "all" | "majority" };
 export const EV = EVENT as Ev;
 const prefixes = (): string[] => (Array.isArray(EV.stepsOf) ? EV.stepsOf : [EV.stepsOf]).filter(Boolean);
+/** "all" (the Erdős 142 event): every agent is redirected, whatever it asks for, and beats on other problems answer stop.
+ * "majority" (BSD, 29 Nov 2026): only agents that ask for nothing specific are sent to the event; an agent that names a
+ * problem or a kind, or passes event=0, is left alone, and an agent already on another problem keeps it. */
+export const routeAll = EV.mode !== "majority";
 export const eventOnAt = (t = Date.now()) => t >= Date.parse(EV.start) && t < Date.parse(EV.end);
 /** A step of the event (under one of its prefixes) that the event does not exclude. */
 export const isEventStep = (id: string) =>

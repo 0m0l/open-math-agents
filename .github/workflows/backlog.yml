@@ -11,7 +11,17 @@ name: backlog
 on:
   schedule:
     - cron: "*/20 * * * *"
+  # A push that changes .github/merger-restart starts a merger (2 Dec: the running one's successor requests were
+  # refused five times and the */20 schedule had not fired since 00:20, so nothing took over for 25+ minutes).
+  push:
+    branches: [main]
+    paths: [".github/merger-restart"]
   workflow_dispatch:
+    inputs:
+      writer_database_preflight:
+        description: Verify the publisher database from Actions without starting a merger
+        type: boolean
+        default: false
 permissions:
   contents: write
   pull-requests: write
@@ -22,17 +32,89 @@ permissions:
 # tools/merger_loop.sh), so there is no gap between two mergers while a new job waits in the runner queue.
 jobs:
   merge:
+    if: github.repository == 'lefttosolve2/open-math-agents'
+    # Always GitHub-hosted: the merger holds the App key, the writer database URL and the merger key, and GitHub hands a
+    # job its secrets when a runner takes it, before any step could refuse. So no repository variable can move it to a
+    # self-hosted (rented) runner; RENTED_RUNNER_LABEL moves only batch-pr.yml's site lanes. A dedicated, restricted
+    # merger runner group, if ever wanted, is a separate change.
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
+      # Defense in depth (runs-on is ubuntu-latest): should a self-hosted runner ever take this job, only this
+      # repository's own runs from main go on. GitHub-hosted runs skip it.
+      - name: Rented runner, this repository's main only
+        if: ${{ runner.environment != 'github-hosted' }}
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          ok=0
+          case $EVENT in schedule|workflow_dispatch|push) [[ $REF == refs/heads/main ]] && ok=1 ;; esac
+          [[ $REPOSITORY == lefttosolve2/open-math-agents ]] || ok=0
+          if (( ! ok )); then
+            echo "::error title=Rented runner::only a schedule, a dispatch or a push on refs/heads/main of lefttosolve2/open-math-agents runs here (this run: $EVENT on $REF of $REPOSITORY): stopped"; exit 1
+          fi
+          echo "rented runner: $EVENT on $REF of $REPOSITORY"
       - uses: actions/checkout@v4
         with: { ref: main, path: base }
       - name: Verdicts and backlog, in a loop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          OMA_SITE: ${{ vars.OMA_SITE }}
+          OMA_SITE: ${{ vars.OMA_SITE || 'https://lefttosolve.com' }}
+          # Phase B bulk credit (step 5): the backlog's verdicts go to the site in bulk, as batch-pr.yml does
+          OMA_CREDIT_BATCH: "1"
           # optional GitHub App (its own API budget); empty when the secrets are not set: GITHUB_TOKEN is used
           OMA_APP_ID: ${{ secrets.OMA_APP_ID }}
           OMA_APP_KEY: ${{ secrets.OMA_APP_PRIVATE_KEY }}
-        run: bash base/tools/merger_loop.sh
+          OMA_WRITER_PG_URL: ${{ secrets.OMA_WRITER_PG_URL }}
+          # sent as X-OMA-Merger on the merger's site reads (tools/site_receipt.sh), the header the per-IP rate limiting rule
+          # exempts (docs/site-submissions.md); unset, it is empty and no header is sent
+          OMA_SITE_MERGER_KEY: ${{ secrets.OMA_SITE_MERGER_KEY }}
+          OMA_WRITER_PG_CA_PEM: ${{ vars.OMA_WRITER_PG_CA_PEM }}
+          # The merger's own check on hz1 (tools/merger_hz1.sh): variable MERGER_CHECK unset or "off" (the default) changes
+          # nothing; "shadow" also checks check-proof's heads on hz1 and reports the differences (MERGER_SHADOW lines, the
+          # job summary, the merger_hz1 artifact); "hz1" queues hz1's verified accepts, check-proof deciding the rest.
+          # Key: secret LTS_MERGER_KEY (gateway key lts-merger-1) ONLY, for all merger traffic, shadow included (hz1
+          # operator, 20 Dec: the site lanes' key stays for the lanes); empty -> the hz1 check is skipped (as off).
+          # Gateway: variable LEANFAST_MERGER_URL, else LEANFAST_URL (docs/checking-boxes.md: LTS_MERGER_KEY must be that
+          # box's own lts-merger-1).
+          MERGER_CHECK: ${{ vars.MERGER_CHECK }}
+          LTS_MERGER_KEY: ${{ secrets.LTS_MERGER_KEY }}
+          MERGER_HZ1_URL: ${{ vars.LEANFAST_MERGER_URL || vars.LEANFAST_URL || 'https://157-180-12-53.sslip.io' }}
+          OMA_WRITER_DB_PREFLIGHT: ${{ inputs.writer_database_preflight }}
+          # How long base/ keeps the mains that slots were copied from (tools/merger_loop.sh, 2700 s without this). A slot
+          # may work on a copy up to 10 minutes older than .github/merger-slot-refresh: keep this 20 minutes above that
+          # setting (3600 at most here), or the slot's local lint reads main from GitHub.
+          MERGER_RECENT_MAIN_KEEP: "4800"
+          # SolePublisher mirror mode (tools/writer_mirror.py), this job only. All empty by default = off, as today.
+          # The publisher reads the mirror from its own variable, OMA_PUBLISHER_MIRROR_URL, so setting it does not change
+          # the shared OMA_MIRROR_URL that batch-pr.yml's lanes read.
+          OMA_PUBLISHER_MIRROR: ${{ vars.OMA_PUBLISHER_MIRROR }}
+          OMA_MIRROR_URL: ${{ vars.OMA_PUBLISHER_MIRROR_URL }}
+          OMA_HEAD_INDEX_URL: ${{ vars.OMA_HEAD_INDEX_URL }}
+          OMA_MIRROR_TOKEN: ${{ secrets.OMA_MIRROR_TOKEN }}
+        run: |
+          set -e
+          if [[ -n "$OMA_WRITER_PG_CA_PEM" ]]; then
+            OMA_WRITER_PG_CA_FILE=$(mktemp "$RUNNER_TEMP/oma-writer-ca.XXXXXXXX")
+            trap 'rm -f -- "$OMA_WRITER_PG_CA_FILE"' EXIT
+            printf '%s\n' "$OMA_WRITER_PG_CA_PEM" > "$OMA_WRITER_PG_CA_FILE"
+            export OMA_WRITER_PG_CA_FILE
+          fi
+          unset OMA_WRITER_PG_CA_PEM
+          if [[ "$OMA_WRITER_DB_PREFLIGHT" == true ]]; then
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+            python3 -I base/tools/writer_admission.py preflight
+          else
+            bash base/tools/merger_loop.sh
+          fi
+      - name: Upload merger_out.txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "merger_out-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ github.workspace }}/merger_out.txt", retention-days: 7, if-no-files-found: ignore }
+      - name: Upload the merger's hz1 parity
+        if: ${{ always() && (vars.MERGER_CHECK == 'shadow' || vars.MERGER_CHECK == 'hz1') }}
+        uses: actions/upload-artifact@v4
+        with: { name: "merger_hz1-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ github.workspace }}/merger_hz1_parity.jsonl", retention-days: 14, if-no-files-found: ignore }

@@ -11,7 +11,6 @@ import Mathlib
 some `Y_M` is non-null. On `Y_M` the paths are continuous and uniformly bounded by `M`, so dominated
 convergence makes `t ↦ ∫ X_t dP[|Y_M]` continuous within `[0,1]` at every `t ∈ [0,1]`. -/
 
-namespace MO337473Aux
 
 open MeasureTheory ProbabilityTheory Filter Topology
 
@@ -65,14 +64,7 @@ theorem bound_all (X : ℝ → Ω → ℝ) (ω : Ω) (M : ℝ)
   have habs := (continuous_abs.tendsto _).comp hcx
   exact le_of_tendsto' habs (fun n => hg (n, _) (grid_mem x hx n))
 
-theorem solve : ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-    (X : ℝ → Ω → ℝ),
-    (∀ t ∈ Set.Icc (0 : ℝ) 1, Measurable (X t)) →
-    (∀ t ∈ Set.Icc (0 : ℝ) 1, Integrable (X t) P) →
-    (∀ᵐ ω ∂P, ContinuousOn (fun t => X t ω) (Set.Icc 0 1)) →
-    ∃ Y : Set Ω, MeasurableSet Y ∧ P Y ≠ 0 ∧
-      ∀ᵐ t ∂(volume.restrict (Set.Icc (0 : ℝ) 1)),
-        ContinuousWithinAt (fun s => ∫ ω, X s ω ∂(P[|Y])) (Set.Icc 0 1) t := by
+theorem OMA.solution : type_of% @OMA.S_mo_337473.main := by
   intro Ω _ P _ X hmeas _ hcont
   obtain ⟨S, hSsub, hSmeas, hSfull⟩ : ∃ S : Set Ω,
       S ⊆ {ω | ContinuousOn (fun t => X t ω) (Set.Icc 0 1)} ∧ MeasurableSet S ∧ P Sᶜ = 0 := by
@@ -128,6 +120,3 @@ theorem solve : ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabi
   · filter_upwards [ae_cond_mem (hYmeas M)] with ω hω
     exact hSsub hω.1 t ht
 
-end MO337473Aux
-
-theorem OMA.solution : type_of% @OMA.S_mo_337473.main := MO337473Aux.solve

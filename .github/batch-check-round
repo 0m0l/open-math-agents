@@ -1,0 +1,4 @@
+240
+
+Pull requests the batch checker checks per hour (.github/batch_round.py reads the first number; 0 stops it).
+Enable in a separate commit after review. A change here starts a run.

@@ -1,22 +1,9 @@
 import OMAStatements.S_mo_435850
-import Mathlib
 
+-- Shorter proof by @MMexicann using the constant zero recurrence.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/mo-435850.lean#L3-L11 (via LTS Wiki)
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_435850.main) := by
   intro h
-  let a (i : ℕ) : ℤ := (i / 2 : ℕ)
-  let c : Fin 3 → ℤ := ![-1, 1, 1]
-  have hrec (i : ℕ) : a (i + 3) = ∑ k : Fin 3, c k * a (i + k) := by
-    simp [Fin.sum_univ_succ, a, c]
-    omega
-  obtain ⟨M, r, _, ⟨i, hi⟩, hsame⟩ :=
-    h 3 c a (by decide) (Or.inr rfl) hrec 2 (by decide)
-  have he : a (2 * (i / 2)) = a i := by
-    dsimp [a]
-    omega
-  have ho : a (2 * (i / 2) + 1) = a i := by
-    dsimp [a]
-    omega
-  have hz := hsame (2 * (i / 2)) (2 * (i / 2) + 1)
-    (by rw [he]; exact hi) (by rw [ho]; exact hi)
-  unfold Nat.ModEq at hz
-  omega
+  obtain ⟨_, _, _, ⟨_, t⟩, e⟩ :=
+    h 1 (fun _ => 1) (fun _ => 0) (by decide) (.inl rfl) (by simp) 2 (by decide)
+  exact (by decide : ¬ Nat.ModEq 2 0 1) (e 0 1 t t)

@@ -169,14 +169,9 @@ lemma ok_iff (r s : Fin 6 × Fin 6 × Fin 6) : ok r s ↔ okB r s = true := by
   simp only [ok, okB, adj_iff, Bool.and_eq_true]
 
 lemma W_invalid (n : ℕ) (r : Fin 6 × Fin 6 × Fin 6) (h : hrowB r = false) : W n r = 0 := by
-  unfold W
-  rw [Finset.card_eq_zero]
-  ext f
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-  rintro ⟨⟨h1, _⟩, h0⟩
-  have h2 := (hrow_iff r).1 (h0 ▸ h1 0)
-  rw [h] at h2
-  exact Bool.false_ne_true h2
+  cases n with
+  | zero => simp [W_zero, hrow_iff, h]
+  | succ n => simp [W_succ, hrow_iff, h]
 
 lemma W_zeroB (r : Fin 6 × Fin 6 × Fin 6) : W 0 r = if hrowB r = true then 1 else 0 := by
   rw [W_zero]
@@ -201,14 +196,7 @@ def succSum (r : Fin 6 × Fin 6 × Fin 6) (g : Fin 6 × Fin 6 × Fin 6 → ℕ) 
 
 lemma cond_split (r : Fin 6 × Fin 6 × Fin 6) (x y z : Fin 6) :
     (okB r (x, y, z) && hrowB (x, y, z)) = (gA r x && (gB r x y && gC r y z)) := by
-  simp only [okB, hrowB, gA, gB, gC]
-  generalize adjB r.1 x = b0
-  generalize adjB r.2.1 y = b1
-  generalize adjB r.2.2 z = b2
-  generalize adjB x y = b3
-  generalize adjB y z = b4
-  revert b0 b1 b2 b3 b4
-  decide
+  simp [okB, hrowB, gA, gB, gC, Bool.and_assoc, Bool.and_comm, Bool.and_left_comm]
 
 lemma succ_eq (r : Fin 6 × Fin 6 × Fin 6) (hr : hrowB r = true) (g : Fin 6 × Fin 6 × Fin 6 → ℕ)
     (hg : ∀ s, hrowB s = false → g s = 0) :
@@ -225,18 +213,10 @@ lemma succ_eq (r : Fin 6 × Fin 6 × Fin 6) (hr : hrowB r = true) (g : Fin 6 × 
   refine Finset.sum_congr rfl (fun x _ => ?_)
   rw [Fintype.sum_prod_type]
   by_cases hA : gA r x = true
-  · rw [if_pos hA]
+  · simp only [cond_split, hA, Bool.true_and, if_true]
     refine Finset.sum_congr rfl (fun y _ => ?_)
-    by_cases hB : gB r x y = true
-    · rw [if_pos hB]
-      refine Finset.sum_congr rfl (fun z _ => ?_)
-      simp [cond_split, hA, hB]
-    · rw [if_neg hB]
-      refine Finset.sum_eq_zero (fun z _ => ?_)
-      simp [cond_split, hA, hB]
-  · rw [if_neg hA]
-    refine Finset.sum_eq_zero (fun y _ => Finset.sum_eq_zero (fun z _ => ?_))
-    simp [cond_split, hA]
+    by_cases hB : gB r x y = true <;> simp [hB]
+  · simp [cond_split, hA]
 
 /-- The number of rows allowed below a row: 0 for an invalid row, otherwise
 32 when x(i,0) and x(i,2) are adjacent and 40 otherwise. -/
@@ -346,20 +326,14 @@ lemma Gf_rec (n : ℕ) : Gf (n + 2) = 40 * Gf (n + 1) - 128 * Gf n := by
     linear_combination 16 * s2
   have h2 : (4 * (5 + Real.sqrt 17)) ^ 2 = 40 * (4 * (5 + Real.sqrt 17)) - 128 := by
     linear_combination 16 * s2
-  rw [show (20 - 4 * Real.sqrt 17) ^ (n + 2) = (20 - 4 * Real.sqrt 17) ^ n * (20 - 4 * Real.sqrt 17) ^ 2 by ring,
-    show (4 * (5 + Real.sqrt 17)) ^ (n + 2) = (4 * (5 + Real.sqrt 17)) ^ n * (4 * (5 + Real.sqrt 17)) ^ 2 by ring]
-  rw [h1, h2]
+  simp only [pow_add, h1, h2, pow_one]
   ring
 
 lemma Gf_zero : Gf 0 = 2 * Real.sqrt 17 := by
-  have s2 : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  unfold Gf
-  linear_combination (0) * s2
+  simp [Gf] <;> ring
 
 lemma Gf_one : Gf 1 = 64 * Real.sqrt 17 := by
-  have s2 : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  unfold Gf
-  linear_combination (0) * s2
+  simp [Gf] <;> ring
 
 lemma Gf_two : Gf 2 = 2304 * Real.sqrt 17 := by
   rw [show Gf 2 = Gf (0 + 2) from rfl, Gf_rec, show Gf (0 + 1) = Gf 1 from rfl, Gf_one, Gf_zero]

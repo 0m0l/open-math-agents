@@ -1,8 +1,9 @@
 import OMAStatements.S_oeis_a269906
 import Mathlib
 
+open OMA.S_oeis_a269906
+
 namespace A269906Aux
-open OMA.S_oeis_a269906 in
 lemma step_gen (code t : ℕ) (f g : ℤ → ℤ → Bool)
     (hf : ∀ i j, cell code t i j = f i j)
     (h : ∀ (i j : ℤ), g i j = code.testBit ((f i j).toNat + 2 * ((f (i + 1) j).toNat +
@@ -119,16 +120,13 @@ lemma tr_1_0 (i j : ℤ) : p0 i j =
       far1 i (j + 1) (by omega), far1 i (j - 1) (by omega)]
     decide
 
-open OMA.S_oeis_a269906 in
 lemma c0 : ∀ i j, cell 1 0 i j = p0 i j := by
   intro i j
   rfl
 
-open OMA.S_oeis_a269906 in
 lemma c1 : ∀ i j, cell 1 1 i j = p1 i j :=
   step_gen 1 0 p0 p1 c0 tr_0_1
 
-open OMA.S_oeis_a269906 in
 lemma cPer (n : ℕ) : (∀ i j, cell 1 (2 * n + 0) i j = p0 i j) ∧
     (∀ i j, cell 1 (2 * n + 0 + 1) i j = p1 i j) := by
   induction n with
@@ -138,12 +136,10 @@ lemma cPer (n : ℕ) : (∀ i j, cell 1 (2 * n + 0) i j = p0 i j) ∧
       step_gen 1 (2 * k + 0 + 1) p1 p0 ih.2 tr_1_0
     exact ⟨h1, step_gen 1 (2 * (k + 1) + 0) p0 p1 h1 tr_0_1⟩
 
-open OMA.S_oeis_a269906 in
 lemma cA (t : ℕ) (ht : 0 ≤ t) (hp : t % 2 = 0) : ∀ i j, cell 1 t i j = p0 i j := by
   obtain ⟨n, rfl⟩ : ∃ n, t = 2 * n + 0 := ⟨(t - 0) / 2, by omega⟩
   exact (cPer n).1
 
-open OMA.S_oeis_a269906 in
 lemma cB (t : ℕ) (ht : 0 ≤ t) (hp : t % 2 = 1) : ∀ i j, cell 1 t i j = p1 i j := by
   obtain ⟨n, rfl⟩ : ∃ n, t = 2 * n + 0 + 1 := ⟨(t - 0 - 1) / 2, by omega⟩
   exact (cPer n).2
@@ -178,19 +174,16 @@ lemma cnt1 (t : ℕ) (ht : 1 ≤ t) : ((∑ i ∈ Finset.range (2 * t + 1), ∑ 
   push_cast at h3 ⊢
   linarith
 
-open OMA.S_oeis_a269906 in
 lemma onA (t : ℕ) (ht : 0 ≤ t) (hp : t % 2 = 0) : (onCount 1 t : ℤ) = 1 := by
   unfold onCount
   simp only [cA t ht hp]
   exact cnt0 t (by omega)
 
-open OMA.S_oeis_a269906 in
 lemma onB (t : ℕ) (ht : 0 ≤ t) (hp : t % 2 = 1) : (onCount 1 t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - 5 := by
   unfold onCount
   simp only [cB t ht hp]
   exact cnt1 t (by omega)
 
-open OMA.S_oeis_a269906 in
 lemma onQ (t : ℕ) (ht : 0 ≤ t) : (onCount 1 t : ℚ) = (1 + (-1 : ℚ) ^ t) / 2 * (1) + (1 - (-1 : ℚ) ^ t) / 2 * ((2 * (t : ℚ) + 1) ^ 2 - 5) := by
   rcases Nat.even_or_odd t with h | h
   · have h1 := onA t ht (Nat.even_iff.mp h)
@@ -210,71 +203,26 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-open OMA.S_oeis_a269906 in
-lemma oq0 : (onCount 1 0 : ℚ) = 1 := by
-  rw [onQ 0 (by norm_num)]; norm_num
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 open OMA.S_oeis_a269906 in
-lemma oq1 : (onCount 1 1 : ℚ) = 4 := by
-  rw [onQ 1 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma oq2 : (onCount 1 2 : ℚ) = 1 := by
-  rw [onQ 2 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma oq3 : (onCount 1 3 : ℚ) = 44 := by
-  rw [onQ 3 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma oq4 : (onCount 1 4 : ℚ) = 1 := by
-  rw [onQ 4 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma oq5 : (onCount 1 5 : ℚ) = 116 := by
-  rw [onQ 5 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma oq6 : (onCount 1 6 : ℚ) = 1 := by
-  rw [onQ 6 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma oq7 : (onCount 1 7 : ℚ) = 220 := by
-  rw [onQ 7 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma oq8 : (onCount 1 8 : ℚ) = 1 := by
-  rw [onQ 8 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a269906 in
-lemma e0 : (a 0 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq0]
-
-open OMA.S_oeis_a269906 in
-lemma e1 : (a 1 : ℚ) = 4 := by
-  unfold a; push_cast; rw [oq1]
-
-open OMA.S_oeis_a269906 in
-lemma e2 : (a 2 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq2]
-
-open OMA.S_oeis_a269906 in
-lemma e3 : (a 3 : ℚ) = 44 := by
-  unfold a; push_cast; rw [oq3]
-
-open OMA.S_oeis_a269906 in
-lemma e4 : (a 4 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq4]
-
-open OMA.S_oeis_a269906 in
-lemma e5 : (a 5 : ℚ) = 116 := by
-  unfold a; push_cast; rw [oq5]
-
-open OMA.S_oeis_a269906 in
-lemma e6 : (a 6 : ℚ) = 1 := by
-  unfold a; push_cast; rw [oq6]
-
-open OMA.S_oeis_a269906 in
+lemma ee : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 4 ∧ (a 2 : ℚ) = 1 ∧ (a 3 : ℚ) = 44 ∧ (a 4 : ℚ) = 1 ∧ (a 5 : ℚ) = 116 ∧ (a 6 : ℚ) = 1 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> unfold a <;> push_cast <;>
+    simp (disch := norm_num) only [onQ] <;> norm_num
 lemma aQ (n : ℕ) (hn : 0 ≤ n) : (a n : ℚ) = (1 + (-1 : ℚ) ^ n) / 2 * (1) + (1 - (-1 : ℚ) ^ n) / 2 * ((2 * (n : ℚ) + 1) ^ 2 - 5) := by
   unfold a; push_cast; rw [onQ n (by omega)]
 
@@ -283,6 +231,7 @@ end A269906Aux
 set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a269906 A269906Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269906.main := by
+  obtain ⟨e0, e1, e2, e3, e4, e5, e6⟩ := ee
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n
     rw [aQ n (by omega)]

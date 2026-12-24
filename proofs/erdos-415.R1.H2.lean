@@ -12,7 +12,6 @@ multiple of a highly composite `M` early in the run forces every later term to h
 multiple `x₀` of `M` in the run; every earlier term `y` with `x₀ ≤ 2y` has `φ y < φ x₀`, hence
 `loss y ≥ loss x₀ - log 2`, and these `y` make up about half of the run. -/
 
-
 /- Erdős Problem 415, first question. Pollack, Pomerance and Treviño,
    Theorem 1.5 and §8 (https://www.pollack-math.net/MonotonePhi.pdf),
    give a sharper asymptotic for monotone runs of consecutive totients.
@@ -22,8 +21,8 @@ multiple `x₀` of `M` in the run; every earlier term `y` with `x₀ ≤ 2y` has
 namespace TotientOrdering
 open Finset Real Filter Topology OMA.S_erdos_415
 
-noncomputable def loss (n : ℕ) : ℝ := -Real.log ((n.totient : ℝ) / n)
-noncomputable def weight (p : ℕ) : ℝ := -Real.log (1 - (p : ℝ)⁻¹)
+noncomputable def loss (n : ℕ) : ℝ := -log ((n.totient : ℝ) / n)
+noncomputable def weight (p : ℕ) : ℝ := -log (1 - (p : ℝ)⁻¹)
 
 theorem weight_bounds {p : ℕ} (hp : p.Prime) :
     1 / (p : ℝ) ≤ weight p ∧ weight p ≤ 2 / (p : ℝ) := by
@@ -31,11 +30,11 @@ theorem weight_bounds {p : ℕ} (hp : p.Prime) :
   have hp0 : 0 < (p : ℝ) := by linarith
   have h : 0 < 1 - (p : ℝ)⁻¹ := by rw [← one_div]; apply sub_pos.mpr; apply (div_lt_one hp0).2; linarith
   constructor
-  · have := Real.log_le_sub_one_of_pos h
+  · have := log_le_sub_one_of_pos h
     unfold weight
     rw [one_div]
     linarith
-  · have hb := Real.one_sub_inv_le_log_of_pos h
+  · have hb := one_sub_inv_le_log_of_pos h
     have hh : (1 - (p : ℝ)⁻¹)⁻¹ ≤ 1 + 2 / (p : ℝ) := by
       rw [← one_div, div_le_iff₀ h]
       field_simp
@@ -53,7 +52,7 @@ theorem loss_eq {n : ℕ} (hn : 0 < n) : loss n = ∑ p ∈ n.primeFactors, weig
     have hh : 1 < (p : ℝ) := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).one_lt
     exact ne_of_gt (sub_pos.mpr (inv_lt_one_of_one_lt₀ hh))
   unfold loss weight
-  rw [he, mul_div_cancel_left₀ _ (by exact_mod_cast hn.ne'), Real.log_prod hp, sum_neg_distrib]
+  rw [he, mul_div_cancel_left₀ _ (by exact_mod_cast hn.ne'), log_prod hp, sum_neg_distrib]
 
 theorem forcing_multiple (L : ℝ) : ∃ M : ℕ, 0 < M ∧ ∀ n : ℕ, 0 < n → M ∣ n → L < loss n := by
   classical
@@ -75,18 +74,6 @@ theorem forcing_multiple (L : ℝ) : ∃ M : ℕ, 0 < M ∧ ∀ n : ℕ, 0 < n �
        _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub <| fun p hp _ =>
          (by positivity : 0 ≤ 1 / (p : ℝ)).trans (weight_bounds (Nat.prime_of_mem_primeFactors hp)).1
 
-theorem propagate {m d i : ℕ} (hd : 0 < m+d) (hdi : d ≤ i)
-    (hφ : (m+i).totient ≤ (m+d).totient) : loss (m+d) ≤ loss (m+i) := by
-  have hi : 0 < m+i := by omega
-  have hda : 0 < ((m+d : ℕ) : ℝ) := by positivity
-  have hia : 0 < ((m+i : ℕ) : ℝ) := by positivity
-  have hφi := Nat.totient_pos.mpr hi
-  unfold loss
-  apply neg_le_neg
-  apply Real.log_le_log (div_pos (Nat.cast_pos.mpr hφi) hia)
-  apply div_le_div₀ (Nat.cast_nonneg _) (Nat.cast_le.mpr hφ) hda
-  exact_mod_cast (show m+d ≤ m+i by omega)
-
 theorem occupancy (m k p : ℕ) (hp : 0 < p) :
     ((Ioc m (m+k)).filter (p ∣ ·)).card ≤ k / p + 1 := by
   apply le_trans (b := (Ioc (m/p) ((m+k)/p)).card)
@@ -105,25 +92,14 @@ theorem occupancy (m k p : ℕ) (hp : 0 < p) :
     simp only [Nat.add_assoc, Nat.add_sub_cancel_left]
     split <;> simp
 
-theorem first_multiple (m M : ℕ) (hM : 0 < M) :
-    ∃ d, 1 ≤ d ∧ d ≤ M ∧ M ∣ m+d := by
-  refine ⟨M-m%M, ?_, Nat.sub_le _ _, ?_⟩
-  · have := Nat.mod_lt m hM
-    omega
-  · use m/M+1
-    rw [Nat.mul_add_one]
-    have := Nat.div_add_mod m M
-    have := Nat.mod_lt m hM
-    omega
-
 theorem factor_count (n : ℕ) (hn : 0 < n) :
-    (n.primeFactors.card : ℝ) * Real.log 2 ≤ Real.log n := by
+    (n.primeFactors.card : ℝ) * log 2 ≤ log n := by
   have hN : 2 ^ n.primeFactors.card ≤ n := by
     calc 2 ^ n.primeFactors.card = ∏ _p ∈ n.primeFactors, 2 := by simp
          _ ≤ ∏ p ∈ n.primeFactors, p := by
            apply prod_le_prod'; exact fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le
          _ ≤ n := Nat.le_of_dvd hn (Nat.prod_primeFactors_dvd _)
-  have hc : (2 : ℝ) ^ n.primeFactors.card ≤ n := by exact_mod_cast hN
+  have hc : (2 : ℝ) ^ n.primeFactors.card ≤ n := mod_cast hN
   simpa using Real.log_le_log (by positivity) hc
 
 theorem dyadic_cost {j : ℕ} (hj : 0 < j) (s : Finset ℕ)
@@ -131,15 +107,15 @@ theorem dyadic_cost {j : ℕ} (hj : 0 < j) (s : Finset ℕ)
     ∑ p ∈ s, (1 : ℝ) / p ≤ 4 / j := by
   let x := 2 ^ (j+1)
   have hsub : s ⊆ Nat.primesLE x := fun p hp => Nat.mem_primesLE.mpr ⟨(hs p hp).2.2, (hs p hp).1⟩
-  have htheta : ∑ p ∈ s, Real.log p ≤ Real.log 4 * (x : ℝ) := by
+  have htheta : ∑ p ∈ s, log p ≤ log 4 * (x : ℝ) := by
     apply le_trans (sum_le_sum_of_subset_of_nonneg hsub (fun p hp _ => ?_))
     · rw [← Chebyshev.theta_eq_sum_primesLE_log]
       exact Chebyshev.theta_le_log4_mul_x (by positivity)
-    · exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_le)
-  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    · exact log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_le)
+  have hlog : 0 < log 2 := log_pos (by norm_num)
   have hj' : 0 < (j : ℝ) := by positivity
   have hpow : (0 : ℝ) < 2 ^ j := by positivity
-  have hcard : s.card * ((j : ℝ) * Real.log 2) ≤ Real.log 4 * (x : ℝ) := by
+  have hcard : s.card * ((j : ℝ) * log 2) ≤ log 4 * (x : ℝ) := by
     apply le_trans _ htheta
     rw [← nsmul_eq_mul, ← sum_const]
     apply sum_le_sum
@@ -147,8 +123,8 @@ theorem dyadic_cost {j : ℕ} (hj : 0 < j) (s : Finset ℕ)
     have hpp : (2 : ℝ)^j ≤ (p : ℝ) := by exact_mod_cast (hs p hp).2.1.le
     simpa using Real.log_le_log hpow hpp
   have hx : (x : ℝ) = (2:ℝ)^j * 2 := by simp [x, pow_succ]
-  have hfour : Real.log 4 = 2 * Real.log 2 := by
-    convert Real.log_pow (2 : ℝ) 2 using 1 <;> norm_num
+  have hfour : log 4 = 2 * log 2 := by
+    convert log_pow (2 : ℝ) 2 using 1 <;> norm_num
   rw [hx, hfour] at hcard
   have hcard' : (s.card : ℝ) * j ≤ 4 * 2^j := by
     apply (mul_le_mul_iff_of_pos_right hlog).mp
@@ -163,7 +139,7 @@ theorem dyadic_cost {j : ℕ} (hj : 0 < j) (s : Finset ℕ)
 theorem reciprocal_prefix (j : ℕ) :
    ∑ p ∈ Nat.primesLE (2^(j+1)), (1 : ℝ)/p ≤ 1/2 + 4 * (harmonic j : ℝ) := by
   induction j with
-  | zero => norm_num [Nat.primesLE, Nat.primesBelow, Finset.sum_filter, Finset.sum_range_succ]
+  | zero => norm_num [Nat.primesLE, Nat.primesBelow, sum_filter, Finset.sum_range_succ]
   | succ j ih =>
     let A := Nat.primesLE (2^(j+1))
     let B := Nat.primesLE (2^(j+1+1))
@@ -187,80 +163,12 @@ theorem reciprocal_prefix (j : ℕ) :
     push_cast at h
     linarith
 
-theorem decreasing_run (n : ℕ) :
-    ∃ m : ℕ, m + F n ≤ n ∧
-      ∀ i j : Fin (F n), i < j →
-        Nat.totient (m + 1 + j) < Nat.totient (m + 1 + i) := by
-  let admissible : Set ℕ :=
-    {k | ∀ σ : Equiv.Perm (Fin k), ∃ m : ℕ, m+k≤n ∧ Appears k m σ}
-  have hne : admissible.Nonempty := ⟨0, fun _ => ⟨0, by omega, fun i => i.elim0⟩⟩
-  have hbd : BddAbove admissible := by
-    refine ⟨n, ?_⟩
-    intro k hk
-    obtain ⟨m, hm, -⟩ := hk 1
-    omega
-  have h : F n ∈ admissible := Nat.sSup_mem hne hbd
-  obtain ⟨m, hm, hdec⟩ := h Fin.revPerm
-  exact ⟨m, hm, fun i j hij => (hdec j i).2 (Fin.rev_lt_rev.mpr hij)⟩
-
-noncomputable abbrev ell (n : ℕ) := Real.log (Real.log (Real.log n))
-theorem finish (block : ∀ L : ℝ, 0 < L → ∃ M : ℕ, ∀ᶠ n : ℕ in atTop,
-    L * ((F n : ℝ) - M) ≤ 5 * F n + 30 + 8 * ell n) :
-    ¬ ∃ c : ℝ, 0 < c ∧ Tendsto (fun n : ℕ => (F n : ℝ) / ell n) atTop (𝓝 c) := by
-  rintro ⟨c, hc, hlim⟩
-  let L := 6 + 9/c
-  have hL : 0 < L := by dsimp [L]; positivity
-  obtain ⟨M, hM⟩ := block L hL
-  have hInf : Tendsto ell atTop atTop :=
-    Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp
-      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop))
-  have hineq : L * (c - 0) ≤ 5 * c + 0 + 8 := by
-    apply le_of_tendsto_of_tendsto ((hlim.sub (hInf.const_div_atTop (M : ℝ))).const_mul L)
-      (((hlim.const_mul (5 : ℝ)).add (hInf.const_div_atTop 30)).add_const 8)
-    filter_upwards [hM, hInf.eventually_gt_atTop 0] with n hn hpos
-    field_simp [ne_of_gt hpos]
-    nlinarith [hn]
-  dsimp [L] at hineq
-  have hdiv := div_mul_cancel₀ (9:ℝ) hc.ne'
-  nlinarith
+noncomputable abbrev ell (n : ℕ) := log (log (log n))
 
 theorem loss_nonneg (x : ℕ) (hx : 0 < x) : 0 ≤ loss x := by
   rw [loss_eq hx]
   exact sum_nonneg fun p hp =>
     (by positivity : 0 ≤ 1 / (p : ℝ)).trans (weight_bounds (Nat.prime_of_mem_primeFactors hp)).1
-
-theorem block_lower {L : ℝ} (hL : 0 < L) {M : ℕ} (hM : 0 < M)
-    (hforce : ∀ x : ℕ, 0 < x → M ∣ x → L < loss x)
-    (m k : ℕ) (hdec : ∀ i j : Fin k, i < j →
-      (m + 1 + j).totient < (m + 1 + i).totient) :
-    L * ((k : ℝ) - M) ≤ ∑ x ∈ Ioc m (m+k), loss x := by
-  have hnon : ∀ x ∈ Ioc m (m+k), 0 ≤ loss x :=
-    fun x hx => loss_nonneg x (lt_of_le_of_lt (Nat.zero_le m) (mem_Ioc.mp hx).1)
-  by_cases hk : M ≤ k
-  · obtain ⟨d, hd, hdM, hdvd⟩ := first_multiple m M hM
-    have ht : Ioc (m+M) (m+k) ⊆ Ioc m (m+k) := by
-      intro x hx
-      obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hx
-      exact mem_Ioc.mpr ⟨by omega,h₂⟩
-    have htail : ∀ x ∈ Ioc (m+M) (m+k), L ≤ loss x := by
-      intro x hx
-      obtain ⟨h₁,h₂⟩ := mem_Ioc.mp hx
-      let i : Fin k := ⟨d-1, by omega⟩
-      let j : Fin k := ⟨x-m-1, by omega⟩
-      have hd' : m+1+i.val = m+d := by dsimp [i]; omega
-      have hx' : m+1+j.val = x := by dsimp [j]; omega
-      have h := hdec i j (by change d-1 < x-m-1; omega)
-      rw [hd', hx'] at h
-      have hprop := propagate (m := m) (d := d) (i := x-m) (by omega) (by omega)
-        (by simpa [Nat.add_sub_of_le (show m ≤ x by omega)] using h.le)
-      simpa [Nat.add_sub_of_le (show m ≤ x by omega)] using
-        (hforce (m+d) (by omega) hdvd).le.trans hprop
-    calc L * ((k : ℝ) - M) = ∑ _x ∈ Ioc (m+M) (m+k), L := by
-           simp [Nat.card_Ioc, show m+k-(m+M) = k-M by omega, Nat.cast_sub hk, mul_comm]
-         _ ≤ _ := (sum_le_sum htail).trans
-           (sum_le_sum_of_subset_of_nonneg ht (fun x hx _ => hnon x hx))
-  · exact (mul_nonpos_of_nonneg_of_nonpos hL.le (sub_nonpos.mpr
-      (by exact_mod_cast (Nat.le_of_not_ge hk)))).trans (sum_nonneg hnon)
 
 theorem prime_square_sum (b : ℕ) :
     ∑ p ∈ b.primesLE, (1 : ℝ) / (p : ℝ)^2 ≤ 1 := by
@@ -311,11 +219,11 @@ theorem term_upper (x n b : ℕ) (hx : 0 < x) (hxn : x ≤ n)
     calc (T.card : ℝ) * log 2 ≤ (x.primeFactors.card : ℝ) * log 2 := by
            gcongr
            exact filter_subset _ _
-         _ ≤ _ := (factor_count x hx).trans (Real.log_le_log (by positivity) (by exact_mod_cast hxn))
+         _ ≤ _ := (factor_count x hx).trans (log_le_log (by positivity) (by exact_mod_cast hxn))
   have ht' : (T.card : ℝ) * (2 / log n) ≤ 3 := by
     rw [← mul_div_assoc, div_le_iff₀ hB]
     nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) T.card)
-      (show 0 ≤ 3*log 2 - 2 by linarith [Real.log_two_gt_d9])]
+      (show 0 ≤ 3*log 2 - 2 by linarith [log_two_gt_d9])]
   rw [loss_eq hx, ← sum_filter_add_sum_filter_not x.primeFactors (· ≤ b)]
   exact add_le_add hs (ht.trans (by simpa using ht'))
 
@@ -346,14 +254,13 @@ theorem interval_upper (m k n b : ℕ) (hend : m+k ≤ n)
   change ∑ x ∈ I, loss x ≤ _
   linarith
 
-
 theorem cutoff_bound (n : ℕ) (hB : 2 ≤ log (n : ℝ)) :
     ∃ b : ℕ, log (n : ℝ) ≤ b ∧
       2 * (∑ p ∈ b.primesLE, (1:ℝ)/p) ≤ 30 + 8 * ell n := by
   let B := log (n : ℝ)
   have hB0 : 0 < B := by dsimp [B]; linarith
-  have h2 : 0 < log 2 := Real.log_pos (by norm_num)
-  have hlog : log 2 ≤ log B := Real.log_le_log (by norm_num) hB
+  have h2 : 0 < log 2 := log_pos (by norm_num)
+  have hlog : log 2 ≤ log B := log_le_log (by norm_num) hB
   let J := ⌈log B / log 2⌉₊
   have hq : 1 ≤ log B / log 2 := (one_le_div h2).2 hlog
   have hlow : log B / log 2 ≤ (J : ℝ) := Nat.le_ceil _
@@ -362,7 +269,7 @@ theorem cutoff_bound (n : ℕ) (hB : 2 ≤ log (n : ℝ)) :
   refine ⟨2^(J+1), ?_, ?_⟩
   · have hl : log B ≤ (J : ℝ)*log 2 := (div_le_iff₀ h2).mp hlow
     have hb : B ≤ (2:ℝ)^J := by
-      apply (Real.log_le_log_iff hB0 (by positivity)).mp
+      apply (log_le_log_iff hB0 (by positivity)).mp
       simpa using hl
     push_cast
     rw [pow_succ]
@@ -375,10 +282,10 @@ theorem cutoff_bound (n : ℕ) (hB : 2 ≤ log (n : ℝ)) :
              _ ≤ log B / log 2 + log B / log 2 := by linarith
              _ = _ := by ring
       have hlogB : 0 < log B := h2.trans_le hlog
-      have hc : 2 / log 2 ≤ 3 := (div_le_iff₀ h2).mpr (by linarith [Real.log_two_gt_d9])
-      calc log (J : ℝ) ≤ log (log B * (2 / log 2)) := Real.log_le_log hJ hu
-           _ = _ + log (2 / log 2) := Real.log_mul hlogB.ne' (by positivity)
-           _ ≤ _ := by linarith [Real.log_le_sub_one_of_pos (show 0 < 2/log 2 by positivity)]
+      have hc : 2 / log 2 ≤ 3 := (div_le_iff₀ h2).mpr (by linarith [log_two_gt_d9])
+      calc log (J : ℝ) ≤ log (log B * (2 / log 2)) := log_le_log hJ hu
+           _ = _ + log (2 / log 2) := log_mul hlogB.ne' (by positivity)
+           _ ≤ _ := by linarith [log_le_sub_one_of_pos (show 0 < 2/log 2 by positivity)]
     have hs := reciprocal_prefix J
     have hh := harmonic_le_one_add_log J
     change 2 * _ ≤ 30 + 8 * log (log B)
@@ -407,8 +314,8 @@ theorem increasing_run (n : ℕ) :
 
 theorem propagate_inc {x y : ℕ} (hy : 0 < y) (hx : 0 < x) (hxy : x ≤ 2 * y)
     (hφ : y.totient ≤ x.totient) : loss x - 1 ≤ loss y := by
-  have hya : (0 : ℝ) < y := by exact_mod_cast hy
-  have hxa : (0 : ℝ) < x := by exact_mod_cast hx
+  have hya : (0 : ℝ) < y := mod_cast hy
+  have hxa : (0 : ℝ) < x := mod_cast hx
   have hφy : (0 : ℝ) < y.totient := by exact_mod_cast Nat.totient_pos.mpr hy
   have hφx : (0 : ℝ) < x.totient := by exact_mod_cast Nat.totient_pos.mpr hx
   have hq : (1 : ℝ) ≤ 2 * y / x := by
@@ -418,12 +325,12 @@ theorem propagate_inc {x y : ℕ} (hy : 0 < y) (hx : 0 < x) (hxy : x ≤ 2 * y)
     rw [div_le_iff₀ hya]
     have e : 2 * ((x.totient : ℝ) / x) * y = (x.totient : ℝ) * (2 * y / x) := by ring
     rw [e]
-    have hφ' : (y.totient : ℝ) ≤ x.totient := by exact_mod_cast hφ
+    have hφ' : (y.totient : ℝ) ≤ x.totient := mod_cast hφ
     nlinarith
   have hpos : 0 < (y.totient : ℝ) / y := div_pos hφy hya
-  have hlog := Real.log_le_log hpos h1
-  rw [Real.log_mul (by norm_num) (div_pos hφx hxa).ne'] at hlog
-  have h2 := Real.log_two_lt_d9
+  have hlog := log_le_log hpos h1
+  rw [log_mul (by norm_num) (div_pos hφx hxa).ne'] at hlog
+  have h2 := log_two_lt_d9
   unfold loss
   linarith
 
@@ -470,7 +377,7 @@ theorem block_lower_inc {L : ℝ} (hL : 0 < L) {M : ℕ} (hM : 0 < M)
     have hcardN : k ≤ 2 * (x₀ - a - 1) + M + 2 := by omega
     have hcard : (k : ℝ) - (M + 2) ≤ 2 * ((Ioo a x₀).card : ℝ) := by
       rw [Nat.card_Ioo]
-      have h' : (k : ℝ) ≤ 2 * ((x₀ - a - 1 : ℕ) : ℝ) + M + 2 := by exact_mod_cast hcardN
+      have h' : (k : ℝ) ≤ 2 * ((x₀ - a - 1 : ℕ) : ℝ) + M + 2 := mod_cast hcardN
       linarith
     calc L * ((k : ℝ) - (M + 2)) ≤ L * (2 * ((Ioo a x₀).card : ℝ)) :=
           mul_le_mul_of_nonneg_left hcard hL.le
@@ -487,8 +394,8 @@ theorem finish_inc (R : ℕ → ℕ)
       L * ((R n : ℝ) - M) ≤ 5 * R n + 30 + 8 * ell n) :
     Tendsto (fun n : ℕ => (R n : ℝ) / ell n) atTop (𝓝 0) := by
   have hInf : Tendsto ell atTop atTop :=
-    Real.tendsto_log_atTop.comp (Real.tendsto_log_atTop.comp
-      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop))
+    tendsto_log_atTop.comp (tendsto_log_atTop.comp
+      (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop))
   rw [tendsto_order]
   constructor
   · intro a ha
@@ -527,8 +434,8 @@ theorem stepH2 : OMA.R_erdos_415_R1.H2 := by
   intro L hL
   obtain ⟨M, hM, hf⟩ := forcing_multiple (2 * L + 1)
   refine ⟨M + 2, ?_⟩
-  have hlarge : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hlarge : Tendsto (fun n : ℕ => log (n : ℝ)) atTop atTop :=
+    tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   filter_upwards [hlarge.eventually_ge_atTop 2] with n hn
   obtain ⟨m, hm, hinc⟩ := increasing_run n
   obtain ⟨b, hb, hrec⟩ := cutoff_bound n hn

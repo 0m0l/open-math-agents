@@ -1,42 +1,32 @@
 import OMAStatements.S_oeis_a188464
-import Mathlib
+open PowerSeries OMA.S_oeis_a188464
 
-open PowerSeries OMA.S_oeis_a188464 in
+noncomputable abbrev D := d⁄dX ℚ
+
+lemma d (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
+  rw [← map_ofNat C]; simp
+
+lemma o (S V T : ℚ⟦X⟧) (q : T = V * S) :
+    2 * S ^ 2 * V * D T = (2 * S ^ 2 * D V + V * D (S ^ 2)) * T := by
+  simp [q]; ring
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a188464.main := by
-  have hs : HasSubst (R - 1) := HasSubst.of_constantCoeff_zero' (by simp [R])
-  have hS : S^2 = R := by
-    rw [S, ← subst_pow hs, sq, ← binomialSeries_add, show (1/2 + 1/2 : ℚ) = (1:ℕ) by norm_num,
-      binomialSeries_nat, pow_one, ← coe_substAlgHom hs, map_add, map_one, coe_substAlgHom hs,
-      subst_X hs]
+  have u : HasSubst (R - 1) := .of_constantCoeff_zero' (by simp [R])
+  have s : S ^ 2 = R := by
+    rw [S, ← subst_pow u, pow_two, ← binomialSeries_add, show (1 / 2 : ℚ) + 1 / 2 = (1 : ℕ) by norm_num,
+      binomialSeries_nat, pow_one, subst_add u, subst_X u, ← coe_substAlgHom u, map_one]
     ring
-  obtain ⟨G, hG⟩ : ∃ G, G = (1 - 3*X + X^2 - X^3 + (-1 + X)*S) * (2 : ℚ⟦X⟧)⁻¹ := ⟨_, rfl⟩
-  have g : G * 2 = 1 - 3*X + X^2 - X^3 + (-1 + X)*S := by
-    rw [hG, mul_assoc, PowerSeries.inv_mul_cancel _ (by rw [← map_ofNat (C (R := ℚ)) 2]; simp),
-      mul_one]
-  have s : 2*G - (1 - 3*X + X^2 - X^3) = (X-1)*S := by linear_combination g
-  unfold R at hS
-  have x : (X - 1 : ℚ⟦X⟧) ≠ 0 := fun q => by simpa using congrArg (coeff 0) q
-  have hL : (2*G - (1 - 3*X + X^2 - X^3))^2 = (X-1)^2*(1-4*X+2*X^2+X^4) := by
-    linear_combination (X-1)^2*hS + (2*G - (1 - 3*X + X^2 - X^3) + (X-1)*S)*s
-  intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp only [a, ← hG]
-  have h := congrArg (derivative ℚ) hL
-  simp only [← map_ofNat (C (R := ℚ))] at h
-  simp [Derivation.leibniz, pow_succ] at h
-  simp only [map_ofNat] at h
-  have E : 4*((1-4*X+2*X^2+X^4)*derivative ℚ G) + 2*((6-10*X-2*X^2-6*X^3)*G)
-      - 2*((1-4*X+2*X^2+X^4)*(-3+2*X-3*X^2)) - (6-10*X-2*X^2-6*X^3)*(1-3*X+X^2-X^3) = 0 :=
-    (mul_eq_zero.1 ((mul_eq_zero.1 ((mul_eq_zero.1 (by
-      linear_combination ((X-1)^2*(1-4*X+2*X^2+X^4))*h
-        - (2*(X-1)*(1-4*X+2*X^2+X^4) + (X-1)^2*(-4+4*X+4*X^3))*hL :
-        (2*G - (1 - 3*X + X^2 - X^3)) * ((X-1) * ((X-1) * _)) = 0)).resolve_left
-      (by
-        rw [s]
-        exact mul_ne_zero x (by rintro q; rw [q] at hS; simpa using congrArg (coeff 0) hS)))).resolve_left
-      x)).resolve_left x
-  simp only [← map_ofNat (C (R := ℚ))] at E
-  have c := congrArg (coeff (m+7)) E
-  simp [mul_add, mul_sub, add_mul, sub_mul, mul_assoc, pow_succ, coeff_derivative, coeff_X,
-    coeff_one] at c ⊢
-  linear_combination (1/4 : ℚ) * c
+  intro n h
+  obtain ⟨k, rfl⟩ := le_iff_exists_add'.1 h
+  delta a
+  set A := (1 - 3 * X + X ^ 2 - X ^ 3 + (-1 + X) * S) * 2⁻¹ with e
+  have q : C 4 * D A - C 16 * D A * X + C 8 * D A * X ^ 2 + C 4 * D A * X ^ 4 + C 12 * A - C 20 * A * X - C 4 * A * X ^ 2 - C 12 * A * X ^ 3 =
+      C 16 * X ^ 3 + C 8 * X ^ 4 := mul_left_cancel₀ (a := -1 + X) (fun z => by have h := congrArg constantCoeff z; simp at h) (by
+    have h := o S (-1 + X) (A * 2 - (1 - 3 * X + X ^ 2 - X ^ 3)) (by rw [e, mul_assoc, PowerSeries.inv_mul_cancel]; ring; simp [map_ofNat])
+    simp [s, R, d] at h
+    simp only [map_ofNat]
+    linear_combination h)
+  have c := congrArg (coeff (k + 7)) q
+  simp [coeff_mul_X_pow', coeff_derivative] at c ⊢
+  linear_combination c / 4
+

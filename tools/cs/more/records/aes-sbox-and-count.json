@@ -1,0 +1,20 @@
+{
+ "beat_text": "27 AND gates or fewer",
+ "direction": "below",
+ "format": "lines `w = a AND b`, `w = a XOR b`, `w = a XNOR b` over inputs x0..x7, then `output y0 .. y7`; x0 and y0 the least significant bits (NIST's order, x0 and y0 the most significant, is also read); the S-box or its inverse",
+ "id": "aes-sbox-and-count",
+ "limits": {
+  "cpu_seconds": 60,
+  "max_bytes": 262144,
+  "memory_mb": 512
+ },
+ "max_gates": 2000,
+ "measure": "AND gates",
+ "not_checked": "lower bounds, circuits for the inverse S-box, and NIST's gate-count/depth goals are not checked here",
+ "program": "boolfn",
+ "record": 28,
+ "statement_from": "site",
+ "statement_sha256": "e6a5455c0d6a32bd648318bdbd1207106489720f778e09f81c918a5931afa643",
+ "test": "circuit",
+ "title": "AES S-box with at most 27 AND gates (multiplicative complexity of the AES S-box)"
+}

@@ -1,40 +1,36 @@
 import FormalConjectures.ErdosProblems.«359»
 
 /-!
-Shorter proof by Riccardo Trezzi with OpenAI Codex, preserving the original
-proof credit to carl2sheriff. Strong induction removes the second quantified
-induction invariant from the prefix uniqueness argument.
+Shorter version of the proof by Riccardo Trezzi with OpenAI Codex (original proof
+credit to carl2sheriff), also using the compact prefix certificate of MMexicann's
+pull request 94853. Adapted by @science-prince from @PianothShaveck's proof on main.
+The same bounded enumeration uses default synthesis limits.
 -/
 
-namespace OMA359
+open Finset
+private def B (i : ℕ) : ℕ := [1,2,4,5,8,10,14,15].getD i 0
 
-def B (i : ℕ) : ℕ := [1, 2, 4, 5, 8, 10, 14, 15].getD i 0
-
-set_option synthInstance.maxSize 1000 in
-set_option synthInstance.maxHeartbeats 200000 in
-lemma P : ∀ j < 7, B j < B (j + 1) ∧ (∀ a ≤ j, ∀ b ≤ j, a ≤ b → B (j + 1) ≠ ∑ i ∈ Finset.Icc a b, B i) ∧
-    ∀ m < B (j + 1), B j < m → ∃ a ≤ j, ∃ b ≤ j, a ≤ b ∧ m = ∑ i ∈ Finset.Icc a b, B i := by decide
-
-lemma step {A : ℕ → ℕ} (hA : Erdos359.IsGoodFor A 1)
-    (j : ℕ) (hj : j < 7) (h : ∀ i ≤ j, A i = B i) : A (j + 1) = B (j + 1) := by
-  obtain ⟨h1, h2, h3⟩ := P j hj
-  have k : ∀ a b, b ≤ j → ∑ i ∈ Finset.Icc a b, A i = ∑ i ∈ Finset.Icc a b, B i :=
-    fun a b hb => Finset.sum_congr rfl fun i hi => h i ((Finset.mem_Icc.1 hi).2.trans hb)
-  refine (hA.2.2 j).unique ⟨⟨h j le_rfl ▸ h1, fun a b s => ?_⟩, fun m ⟨hm, s⟩ => not_lt.1 fun l => ?_⟩
-  · rcases le_or_gt a b with hab | hab
-    · have hb : b ≤ j := by simpa using s (Finset.mem_Icc.2 ⟨hab, le_rfl⟩)
-      rw [k a b hb]; exact h2 a (by omega) b hb hab
-    · simp [Finset.Icc_eq_empty_of_lt hab]; omega
-  · obtain ⟨a, -, b, hb, -, e⟩ := h3 m l (h j le_rfl ▸ hm)
-    exact s a b (fun x hx => by simp at hx ⊢; omega) (by rw [k a b hb]; exact e)
-
-end OMA359
-
-open OMA359 in
+private lemma P : ∀ j < 7, B j < B (j+1) ∧
+    (∀ a ≤ j, ∀ b ≤ j, B (j+1) ≠ ∑ i ∈ Icc a b, B i) ∧
+    ∀ m < B (j+1), B j < m → ∃ a ≤ j, ∃ b ≤ j, m = ∑ i ∈ Icc a b, B i := by
+  decide
 theorem OMA.solution : type_of% @Erdos359.erdos_359.variants.isGoodFor_1_low_values := by
   intro A hA
-  have e : ∀ j ≤ 7, A j = B j := fun j =>
-    Nat.case_strong_induction_on (p := fun j => j ≤ 7 → A j = B j) j (fun _ => hA.1)
-      (fun j ih hj => step hA j (by omega) (fun i hi => ih i hi (by omega)))
-  rw [Set.image_congr (s := Set.Iic 7) (fun i hi => e i hi), show Set.Iic 7 = {0, 1, 2, 3, 4, 5, 6, 7} by ext; simp; omega]
-  simp [Set.image_insert_eq, B]
+  have H (i) : i ≤ 7 → A i = B i := by
+    induction i using Nat.case_strong_induction_on
+    case _ => exact fun _ => hA.1
+    case _ j ih =>
+      intro hj
+      obtain ⟨p,q,r⟩ := P j hj
+      have h i (hi : i ≤ j) := ih i hi (by omega)
+      have k a b (s : Icc a b ⊆ Iic j) : ∑ i ∈ Icc a b, A i = ∑ i ∈ Icc a b, B i :=
+        sum_congr rfl fun i hi => h i (mem_Iic.mp (s hi))
+      refine (hA.2.2 j).unique ⟨⟨h j le_rfl ▸ p, fun a b s => ?_⟩, fun m ⟨hm,t⟩ => not_lt.1 fun l => ?_⟩
+      · rw [k a b s]
+        rcases le_or_gt a b with h | h
+        · grind [right_mem_Icc]
+        · simp [Icc_eq_empty_of_lt h]; omega
+      · obtain ⟨a,_,b,hb,e⟩ := r m l (h j le_rfl ▸ hm)
+        exact t a b (by grind) (k a b (by grind) ▸ e)
+  rw [show Set.Iic 7 = {0, 1, 2, 3, 4, 5, 6, 7} by ext; simp; omega]
+  simp [Set.image_insert_eq, H, B]

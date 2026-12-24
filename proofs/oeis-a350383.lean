@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a350383
 import Mathlib
+-- oeis-a350383: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-!
 LtsDwork: supercongruences a(n p^r) = a(n p^(r-1)) mod p^(2r) for a(n) = [x^n] F^n,
@@ -310,12 +312,6 @@ lemma InI_add {p N : ℕ} {A B : PowerSeries ℤ} (hA : InI p N A) (hB : InI p N
   rw [map_add]
   exact ⟨dvd_add (hA j).1 (hB j).1, fun h => dvd_add ((hA j).2 h) ((hB j).2 h)⟩
 
-lemma InI_sub {p N : ℕ} {A B : PowerSeries ℤ} (hA : InI p N A) (hB : InI p N B) :
-    InI p N (A - B) := by
-  intro j
-  rw [map_sub]
-  exact ⟨dvd_sub (hA j).1 (hB j).1, fun h => dvd_sub ((hA j).2 h) ((hB j).2 h)⟩
-
 lemma InI_mul {p N : ℕ} {A B : PowerSeries ℤ} (hA : InI p N A) (hB : InI p N B) :
     InI p N (A * B) := by
   have key : ∀ j, ((N : ℤ) ^ 2) ∣ PowerSeries.coeff j (A * B) := by
@@ -343,16 +339,6 @@ lemma InI_mul_PS {p N : ℕ} {A G : PowerSeries ℤ} (hA : InI p N A) (hG : PS p
         exact (Nat.dvd_add_right h2).mp h3
       exact Dvd.dvd.mul_right ((hA x.1).2 h1) _
     · rw [hG x.2 h2, mul_zero]; exact dvd_zero _
-
-lemma PS_mul {p : ℕ} {A B : PowerSeries ℤ} (hA : PS p A) (hB : PS p B) : PS p (A * B) := by
-  intro j hj
-  rw [PowerSeries.coeff_mul]
-  refine Finset.sum_eq_zero fun x hx => ?_
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hx
-  by_cases h1 : p ∣ x.1
-  · have h2 : ¬ p ∣ x.2 := fun h2 => hj (hx ▸ dvd_add h1 h2)
-    rw [hB x.2 h2, mul_zero]
-  · rw [hA x.1 h1, zero_mul]
 
 lemma InI_mul_sub {p N : ℕ} {A A' B B' : PowerSeries ℤ} (hA : InI p N (A - A'))
     (hB : InI p N (B - B')) (hA' : PS p A') (hB' : PS p B') : InI p N (A * B - A' * B') := by
@@ -434,13 +420,6 @@ lemma coeff_B_pow (c : ℤ) (e n j : ℕ) (he : 0 < e) :
     intro hj
     exact h ⟨i, hj⟩
 
-lemma B_pow_PS (p : ℕ) (hp : 0 < p) (c : ℤ) (e n : ℕ) (he : 0 < e) :
-    PS p (B c (e * p) ^ n) := by
-  intro j hj
-  rw [coeff_B_pow c (e * p) n j (Nat.mul_pos he hp), if_neg]
-  intro h
-  exact hj (dvd_trans (dvd_mul_left p e) h)
-
 lemma B_pow_InI {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (n m : ℕ) (hn : 0 < n) (c : ℤ)
     (hc : c = 1 ∨ c = -1) (e : ℕ) (he : 0 < e) (hep : Nat.Coprime p e) :
     InI p (p ^ (m + 1)) (B c e ^ (n * p ^ (m + 1)) - B c (e * p) ^ (n * p ^ m)) := by
@@ -497,61 +476,6 @@ noncomputable def prodB (L : List (ℤ × ℕ)) : PowerSeries ℤ :=
 /-- The same product with every exponent multiplied by `p`. -/
 noncomputable def prodBp (p : ℕ) (L : List (ℤ × ℕ)) : PowerSeries ℤ :=
   (L.map fun f => B f.1 (f.2 * p)).prod
-
-lemma prodB_cons (f : ℤ × ℕ) (L : List (ℤ × ℕ)) : prodB (f :: L) = B f.1 f.2 * prodB L := by
-  simp [prodB]
-
-lemma prodBp_cons (p : ℕ) (f : ℤ × ℕ) (L : List (ℤ × ℕ)) :
-    prodBp p (f :: L) = B f.1 (f.2 * p) * prodBp p L := by
-  simp [prodBp]
-
-lemma expand_prodB (p : ℕ) (hp : p ≠ 0) (L : List (ℤ × ℕ)) :
-    PowerSeries.expand p hp (prodB L) = prodBp p L := by
-  induction L with
-  | nil => simp [prodB, prodBp]
-  | cons f L ih => rw [prodB_cons, prodBp_cons, map_mul, expand_B, ih]
-
-lemma constantCoeff_B (c : ℤ) (e : ℕ) (he : 0 < e) : PowerSeries.constantCoeff (B c e) = 1 := by
-  obtain ⟨k, rfl⟩ : ∃ k, e = k + 1 := ⟨e - 1, by omega⟩
-  simp [B, pow_succ]
-
-lemma constantCoeff_prodB (L : List (ℤ × ℕ)) (hL : ∀ f ∈ L, 0 < f.2) :
-    PowerSeries.constantCoeff (prodB L) = 1 := by
-  induction L with
-  | nil => simp [prodB]
-  | cons f L ih =>
-    rw [prodB_cons, map_mul, constantCoeff_B _ _ (hL f (by simp)),
-      ih (fun g hg => hL g (by simp [hg])), one_mul]
-
-lemma prodBp_pow_PS {p : ℕ} (hp : 0 < p) (L : List (ℤ × ℕ)) (hL : ∀ f ∈ L, 0 < f.2) (k : ℕ) :
-    PS p (prodBp p L ^ k) := by
-  induction L with
-  | nil =>
-    intro j hj
-    simp only [prodBp, List.map_nil, List.prod_nil, one_pow]
-    rw [PowerSeries.coeff_one, if_neg]
-    rintro rfl
-    exact hj (dvd_zero p)
-  | cons f L ih =>
-    rw [prodBp_cons, mul_pow]
-    exact PS_mul (B_pow_PS p hp f.1 f.2 k (hL f (by simp))) (ih fun g hg => hL g (by simp [hg]))
-
-lemma prodB_pow_InI {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (n m : ℕ) (hn : 0 < n)
-    (L : List (ℤ × ℕ)) (hL : ∀ f ∈ L, Adm p f) :
-    InI p (p ^ (m + 1)) (prodB L ^ (n * p ^ (m + 1)) - prodBp p L ^ (n * p ^ m)) := by
-  induction L with
-  | nil =>
-    simp only [prodB, prodBp, List.map_nil, List.prod_nil, one_pow, sub_self]
-    intro j
-    simp
-  | cons f L ih =>
-    have hf := hL f (by simp)
-    have hL' : ∀ g ∈ L, Adm p g := fun g hg => hL g (by simp [hg])
-    rw [prodB_cons, prodBp_cons, mul_pow, mul_pow]
-    have hcop : Nat.Coprime p f.2 := (Nat.Prime.coprime_iff_not_dvd hp).mpr hf.2.2
-    exact InI_mul_sub (B_pow_InI hp hp2 n m hn f.1 hf.1 f.2 hf.2.1 hcop) (ih hL')
-      (B_pow_PS p hp.pos f.1 f.2 _ hf.2.1)
-      (prodBp_pow_PS hp.pos L (fun g hg => (hL' g hg).2.1) _)
 
 /-! Closure class for the supercongruence. -/
 

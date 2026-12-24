@@ -938,27 +938,57 @@ theorem chunk_sound {z m K K' : ℕ} {P : Finset ℕ} (C : Ctx z P m K K') (hole
     (h : search z holes f X Y N (opens X) (succProd X) X.prod (cands z X N) = true) : St P X Y N → False :=
   sound C holes hh f X Y N _ _ _ _ rfl rfl rfl hN (fun _ hv _ => hv) (fun _ hv => hv) h
 
+/-- One evaluation of this step's search. -/
+abbrev ev (holes : List (List ℕ × List ℕ × ℕ)) (X Y : List ℕ) (N : ℕ) : Prop :=
+  search 17 holes 100000 X Y N (opens X) (succProd X) X.prod (cands 17 X N) = true
+
+/-- Closure of an empty hole list needs no assumptions. -/
+theorem no_holes {P : Finset ℕ} :
+    ∀ X Y N, (X, Y, N) ∈ ([] : List (List ℕ × List ℕ × ℕ)) → St P X Y N → False :=
+  fun _ _ _ hmem => absurd hmem List.not_mem_nil
+
+/-- Soundness of one hole-free kernel evaluation. -/
+theorem chunkAt {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K')
+    {X Y : List ℕ} {N : ℕ} (hN : 1 ≤ N) (h : ev [] X Y N) :
+    St P X Y N → False :=
+  chunk_sound C [] no_holes 100000 X Y N hN h
+
 -- Section 7. The evaluations for z = 17: the search from the start state of this step, cut into pieces.
 -- They are the components of one statement, proved one after the other, so that the kernel never runs two
 -- of them at the same time (each one is checked as its own auxiliary lemma).
 
 /-- The states where the main evaluation stops; each is refuted by its own evaluation. -/
+def x1 : List ℕ := [541, 487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x2 : List ℕ := [487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x3 : List ℕ := [541, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x4 : List ℕ := [373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x5 : List ℕ := [541, 487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x6 : List ℕ := [487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x7 : List ℕ := [541, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x8 : List ℕ := [271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x9 : List ℕ := [373, 127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x10 : List ℕ := [127, 103, 67, 61, 31, 13, 7, 11, 3]
+def x11 : List ℕ := [373, 271, 103, 67, 61, 31, 13, 7, 11, 3]
+def x12 : List ℕ := [271, 103, 67, 61, 31, 13, 7, 11, 3]
+def x14 : List ℕ := [373, 271, 127, 67, 61, 31, 13, 7, 11, 3]
+def x15 : List ℕ := [271, 127, 67, 61, 31, 13, 7, 11, 3]
+
 def holes17 : List (List ℕ × List ℕ × ℕ) :=
-  [([541, 487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [17, 5, 43], 541),
-   ([487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [541, 17, 5, 43], 487),
-   ([541, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [487, 17, 5, 43], 541),
-   ([373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [541, 487, 17, 5, 43], 373),
-   ([541, 487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [373, 17, 5, 43], 541),
-   ([487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [541, 373, 17, 5, 43], 487),
-   ([541, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [487, 373, 17, 5, 43], 541),
-   ([271, 127, 103, 67, 61, 31, 13, 7, 11, 3], [541, 487, 373, 17, 5, 43], 541),
-   ([373, 127, 103, 67, 61, 31, 13, 7, 11, 3], [271, 17, 5, 43], 373),
-   ([127, 103, 67, 61, 31, 13, 7, 11, 3], [373, 271, 17, 5, 43], 253),
-   ([373, 271, 103, 67, 61, 31, 13, 7, 11, 3], [127, 17, 5, 43], 373),
-   ([271, 103, 67, 61, 31, 13, 7, 11, 3], [373, 127, 17, 5, 43], 271),
+  [(x1, [17, 5, 43], 541),
+   (x2, [541, 17, 5, 43], 487),
+   (x3, [487, 17, 5, 43], 541),
+   (x4, [541, 487, 17, 5, 43], 373),
+   (x5, [373, 17, 5, 43], 541),
+   (x6, [541, 373, 17, 5, 43], 487),
+   (x7, [487, 373, 17, 5, 43], 541),
+   (x8, [541, 487, 373, 17, 5, 43], 541),
+   (x9, [271, 17, 5, 43], 373),
+   (x10, [373, 271, 17, 5, 43], 253),
+   (x11, [127, 17, 5, 43], 373),
+   (x12, [373, 127, 17, 5, 43], 271),
    ([103, 67, 61, 31, 13, 7, 11, 3], [271, 127, 17, 5, 43], 205),
-   ([373, 271, 127, 67, 61, 31, 13, 7, 11, 3], [103, 17, 5, 43], 373),
-   ([271, 127, 67, 61, 31, 13, 7, 11, 3], [373, 103, 17, 5, 43], 271),
+   (x14, [103, 17, 5, 43], 373),
+   (x15, [373, 103, 17, 5, 43], 271),
    ([127, 67, 61, 31, 13, 7, 11, 3], [271, 103, 17, 5, 43], 253),
    ([67, 61, 31, 13, 7, 11, 3], [127, 103, 17, 5, 43], 67),
    ([127, 103, 61, 31, 13, 7, 11, 3], [67, 17, 5, 43], 127),
@@ -974,136 +1004,32 @@ set_option maxHeartbeats 0 in
 /-- The evaluations: one from each hole (without holes), and the last one from the start state (with the
 holes). -/
 theorem evals :
-    (search 17 [] 100000 [541, 487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [17, 5, 43] 541 (opens [541, 487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [541, 487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([541, 487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [541, 487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 541) = true) ∧
-    (search 17 [] 100000 [487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [541, 17, 5, 43] 487 (opens [487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [487, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 487) = true) ∧
-    (search 17 [] 100000 [541, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [487, 17, 5, 43] 541 (opens [541, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [541, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([541, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [541, 373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 541) = true) ∧
-    (search 17 [] 100000 [373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [541, 487, 17, 5, 43] 373 (opens [373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [373, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 373) = true) ∧
-    (search 17 [] 100000 [541, 487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [373, 17, 5, 43] 541 (opens [541, 487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [541, 487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([541, 487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [541, 487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 541) = true) ∧
-    (search 17 [] 100000 [487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [541, 373, 17, 5, 43] 487 (opens [487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [487, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 487) = true) ∧
-    (search 17 [] 100000 [541, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [487, 373, 17, 5, 43] 541 (opens [541, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [541, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([541, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [541, 271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 541) = true) ∧
-    (search 17 [] 100000 [271, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [541, 487, 373, 17, 5, 43] 541 (opens [271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [271, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([271, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [271, 127, 103, 67, 61, 31, 13, 7, 11, 3] 541) = true) ∧
-    (search 17 [] 100000 [373, 127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [271, 17, 5, 43] 373 (opens [373, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [373, 127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([373, 127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [373, 127, 103, 67, 61, 31, 13, 7, 11, 3] 373) = true) ∧
-    (search 17 [] 100000 [127, 103, 67, 61, 31, 13, 7, 11, 3]
-      [373, 271, 17, 5, 43] 253 (opens [127, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [127, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([127, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [127, 103, 67, 61, 31, 13, 7, 11, 3] 253) = true) ∧
-    (search 17 [] 100000 [373, 271, 103, 67, 61, 31, 13, 7, 11, 3]
-      [127, 17, 5, 43] 373 (opens [373, 271, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [373, 271, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([373, 271, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [373, 271, 103, 67, 61, 31, 13, 7, 11, 3] 373) = true) ∧
-    (search 17 [] 100000 [271, 103, 67, 61, 31, 13, 7, 11, 3]
-      [373, 127, 17, 5, 43] 271 (opens [271, 103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [271, 103, 67, 61, 31, 13, 7, 11, 3])
-      ([271, 103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [271, 103, 67, 61, 31, 13, 7, 11, 3] 271) = true) ∧
-    (search 17 [] 100000 [103, 67, 61, 31, 13, 7, 11, 3]
-      [271, 127, 17, 5, 43] 205 (opens [103, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [103, 67, 61, 31, 13, 7, 11, 3])
-      ([103, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [103, 67, 61, 31, 13, 7, 11, 3] 205) = true) ∧
-    (search 17 [] 100000 [373, 271, 127, 67, 61, 31, 13, 7, 11, 3]
-      [103, 17, 5, 43] 373 (opens [373, 271, 127, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [373, 271, 127, 67, 61, 31, 13, 7, 11, 3])
-      ([373, 271, 127, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [373, 271, 127, 67, 61, 31, 13, 7, 11, 3] 373) = true) ∧
-    (search 17 [] 100000 [271, 127, 67, 61, 31, 13, 7, 11, 3]
-      [373, 103, 17, 5, 43] 271 (opens [271, 127, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [271, 127, 67, 61, 31, 13, 7, 11, 3])
-      ([271, 127, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [271, 127, 67, 61, 31, 13, 7, 11, 3] 271) = true) ∧
-    (search 17 [] 100000 [127, 67, 61, 31, 13, 7, 11, 3]
-      [271, 103, 17, 5, 43] 253 (opens [127, 67, 61, 31, 13, 7, 11, 3])
-      (succProd [127, 67, 61, 31, 13, 7, 11, 3])
-      ([127, 67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [127, 67, 61, 31, 13, 7, 11, 3] 253) = true) ∧
-    (search 17 [] 100000 [67, 61, 31, 13, 7, 11, 3]
-      [127, 103, 17, 5, 43] 67 (opens [67, 61, 31, 13, 7, 11, 3])
-      (succProd [67, 61, 31, 13, 7, 11, 3])
-      ([67, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [67, 61, 31, 13, 7, 11, 3] 67) = true) ∧
-    (search 17 [] 100000 [127, 103, 61, 31, 13, 7, 11, 3]
-      [67, 17, 5, 43] 127 (opens [127, 103, 61, 31, 13, 7, 11, 3])
-      (succProd [127, 103, 61, 31, 13, 7, 11, 3])
-      ([127, 103, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [127, 103, 61, 31, 13, 7, 11, 3] 127) = true) ∧
-    (search 17 [] 100000 [103, 61, 31, 13, 7, 11, 3]
-      [127, 67, 17, 5, 43] 103 (opens [103, 61, 31, 13, 7, 11, 3])
-      (succProd [103, 61, 31, 13, 7, 11, 3])
-      ([103, 61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [103, 61, 31, 13, 7, 11, 3] 103) = true) ∧
-    (search 17 [] 100000 [61, 31, 13, 7, 11, 3]
-      [103, 67, 17, 5, 43] 61 (opens [61, 31, 13, 7, 11, 3])
-      (succProd [61, 31, 13, 7, 11, 3])
-      ([61, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [61, 31, 13, 7, 11, 3] 61) = true) ∧
-    (search 17 [] 100000 [103, 67, 31, 13, 7, 11, 3]
-      [61, 17, 5, 43] 103 (opens [103, 67, 31, 13, 7, 11, 3])
-      (succProd [103, 67, 31, 13, 7, 11, 3])
-      ([103, 67, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [103, 67, 31, 13, 7, 11, 3] 103) = true) ∧
-    (search 17 [] 100000 [67, 31, 13, 7, 11, 3]
-      [103, 61, 17, 5, 43] 67 (opens [67, 31, 13, 7, 11, 3])
-      (succProd [67, 31, 13, 7, 11, 3])
-      ([67, 31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [67, 31, 13, 7, 11, 3] 67) = true) ∧
-    (search 17 [] 100000 [31, 13, 7, 11, 3]
-      [67, 61, 17, 5, 43] 61 (opens [31, 13, 7, 11, 3])
-      (succProd [31, 13, 7, 11, 3])
-      ([31, 13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [31, 13, 7, 11, 3] 61) = true) ∧
-    (search 17 [] 100000 [13, 7, 11, 3]
-      [31, 17, 5, 43] 25 (opens [13, 7, 11, 3])
-      (succProd [13, 7, 11, 3])
-      ([13, 7, 11, 3] : List ℕ).prod
-      (cands 17 [13, 7, 11, 3] 25) = true) ∧
-    (search 17 [] 100000 [7, 11, 3]
-      [13, 17, 5, 43] 13 (opens [7, 11, 3])
-      (succProd [7, 11, 3])
-      ([7, 11, 3] : List ℕ).prod
-      (cands 17 [7, 11, 3] 13) = true) ∧
-    (search 17 holes17 100000 [11, 3]
-      [17, 5, 43] 7 (opens [11, 3])
-      (succProd [11, 3])
-      ([11, 3] : List ℕ).prod
-      (cands 17 [11, 3] 7) = true) := by
+    (ev [] x1 [17, 5, 43] 541) ∧
+    (ev [] x2 [541, 17, 5, 43] 487) ∧
+    (ev [] x3 [487, 17, 5, 43] 541) ∧
+    (ev [] x4 [541, 487, 17, 5, 43] 373) ∧
+    (ev [] x5 [373, 17, 5, 43] 541) ∧
+    (ev [] x6 [541, 373, 17, 5, 43] 487) ∧
+    (ev [] x7 [487, 373, 17, 5, 43] 541) ∧
+    (ev [] x8 [541, 487, 373, 17, 5, 43] 541) ∧
+    (ev [] x9 [271, 17, 5, 43] 373) ∧
+    (ev [] x10 [373, 271, 17, 5, 43] 253) ∧
+    (ev [] x11 [127, 17, 5, 43] 373) ∧
+    (ev [] x12 [373, 127, 17, 5, 43] 271) ∧
+    (ev [] [103, 67, 61, 31, 13, 7, 11, 3] [271, 127, 17, 5, 43] 205) ∧
+    (ev [] x14 [103, 17, 5, 43] 373) ∧
+    (ev [] x15 [373, 103, 17, 5, 43] 271) ∧
+    (ev [] [127, 67, 61, 31, 13, 7, 11, 3] [271, 103, 17, 5, 43] 253) ∧
+    (ev [] [67, 61, 31, 13, 7, 11, 3] [127, 103, 17, 5, 43] 67) ∧
+    (ev [] [127, 103, 61, 31, 13, 7, 11, 3] [67, 17, 5, 43] 127) ∧
+    (ev [] [103, 61, 31, 13, 7, 11, 3] [127, 67, 17, 5, 43] 103) ∧
+    (ev [] [61, 31, 13, 7, 11, 3] [103, 67, 17, 5, 43] 61) ∧
+    (ev [] [103, 67, 31, 13, 7, 11, 3] [61, 17, 5, 43] 103) ∧
+    (ev [] [67, 31, 13, 7, 11, 3] [103, 61, 17, 5, 43] 67) ∧
+    (ev [] [31, 13, 7, 11, 3] [67, 61, 17, 5, 43] 61) ∧
+    (ev [] [13, 7, 11, 3] [31, 17, 5, 43] 25) ∧
+    (ev [] [7, 11, 3] [13, 17, 5, 43] 13) ∧
+    (ev holes17 [11, 3] [17, 5, 43] 7) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · decide +kernel
   · decide +kernel
@@ -1133,11 +1059,7 @@ theorem evals :
   · decide +kernel
 
 /-- The main evaluation. -/
-theorem c17 : (search 17 holes17 100000 [11, 3]
-    [17, 5, 43] 7 (opens [11, 3])
-    (succProd [11, 3])
-    ([11, 3] : List ℕ).prod
-    (cands 17 [11, 3] 7) = true) := by
+theorem c17 : (ev holes17 [11, 3] [17, 5, 43] 7) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h⟩ := evals
   exact h
 
@@ -1148,56 +1070,31 @@ theorem holes_sound {m K K' : ℕ} {P : Finset ℕ} (C : Ctx 17 P m K K') (X Y :
   unfold holes17 at hmem
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
   rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h1
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h2
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h3
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h4
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h5
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h6
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h7
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h8
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h9
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h10
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h11
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h12
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h13
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h14
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h15
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h16
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h17
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h18
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h19
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h20
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h21
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h22
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h23
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h24
-  · exact chunk_sound C [] (fun _ _ _ h => absurd h List.not_mem_nil) 100000 _ _ _ (by norm_num)
-      h25
+  · exact chunkAt C (by norm_num) h1
+  · exact chunkAt C (by norm_num) h2
+  · exact chunkAt C (by norm_num) h3
+  · exact chunkAt C (by norm_num) h4
+  · exact chunkAt C (by norm_num) h5
+  · exact chunkAt C (by norm_num) h6
+  · exact chunkAt C (by norm_num) h7
+  · exact chunkAt C (by norm_num) h8
+  · exact chunkAt C (by norm_num) h9
+  · exact chunkAt C (by norm_num) h10
+  · exact chunkAt C (by norm_num) h11
+  · exact chunkAt C (by norm_num) h12
+  · exact chunkAt C (by norm_num) h13
+  · exact chunkAt C (by norm_num) h14
+  · exact chunkAt C (by norm_num) h15
+  · exact chunkAt C (by norm_num) h16
+  · exact chunkAt C (by norm_num) h17
+  · exact chunkAt C (by norm_num) h18
+  · exact chunkAt C (by norm_num) h19
+  · exact chunkAt C (by norm_num) h20
+  · exact chunkAt C (by norm_num) h21
+  · exact chunkAt C (by norm_num) h22
+  · exact chunkAt C (by norm_num) h23
+  · exact chunkAt C (by norm_num) h24
+  · exact chunkAt C (by norm_num) h25
 
 -- Section 8. The setting for this step, and the step.
 

@@ -134,11 +134,9 @@ end PA302393
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a302393.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 8 ≤ n)
-  simp only [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega,
-    show m + 8 - 3 = m + 5 by omega, show m + 8 - 4 = m + 4 by omega,
-    show m + 8 - 5 = m + 3 by omega, show m + 8 - 6 = m + 2 by omega,
-    show m + 8 - 7 = m + 1 by omega, PA302393.a_eq]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp only [PA302393.a_eq]
+  simp
   have r0 := PA302393.step_int (m + 1)
   have r1 := PA302393.step_int (m + 2)
   have r4 := PA302393.step_int (m + 5)

@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a302186
+-- oeis-a302186: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a302186
 
@@ -54,54 +56,13 @@ lemma bin1_odd : ∀ (k : ℕ) (j : ℤ), bin1 k (k - 2 * j - 1) = 0
 x + y and x - y they are two independent ±1 walks. -/
 def P (k : ℕ) (h y : ℤ) : ℤ := bin1 k (h + y) * bin1 k (h - y)
 
-lemma P_succ (k : ℕ) (h y : ℤ) :
-    P (k + 1) h y = P k (h + 1) y + P k (h - 1) y + P k h (y + 1) + P k h (y - 1) := by
-  simp only [P, bin1]
-  rw [show h + 1 + y = h + y + 1 by ring, show h + 1 - y = h - y + 1 by ring,
-    show h - 1 + y = h + y - 1 by ring, show h - 1 - y = h - y - 1 by ring,
-    show h + (y + 1) = h + y + 1 by ring, show h - (y + 1) = h - y - 1 by ring,
-    show h + (y - 1) = h + y - 1 by ring, show h - (y - 1) = h - y + 1 by ring]
-  ring
-
 /-- The walks from (h, y) that keep x ≥ 0, by reflection in x = -1. -/
 def AB (k : ℕ) (h y : ℤ) : ℤ := P k h y - P k (h + 2) y
-
-lemma AB_succ (k : ℕ) (h y : ℤ) :
-    AB (k + 1) h y = AB k (h + 1) y + AB k (h - 1) y + AB k h (y + 1) + AB k h (y - 1) := by
-  simp only [AB, P_succ]
-  rw [show h + 2 + 1 = h + 1 + 2 by ring, show h + 2 - 1 = h + 1 by ring, show h - 1 + 2 = h + 1 by ring]
-  ring
-
-lemma AB_neg_one (k : ℕ) (y : ℤ) : AB k (-1) y = 0 := by
-  simp only [AB, P]
-  rw [show (-1 : ℤ) + y = -(1 - y) by ring, show (-1 : ℤ) - y = -(1 + y) by ring, bin1_neg, bin1_neg,
-    show (-1 : ℤ) + 2 = 1 by norm_num]
-  ring
 
 /-! ### Back to the origin: only even lengths of the x, y part -/
 
 /-- The 2D walks of type ab of length 2i: C(2i, i)^2 - C(2i, i+1)^2 = Cat(i) C(2i+1, i). -/
 def w (i : ℕ) : ℤ := ((2 * i).choose i : ℤ) ^ 2 - ((2 * i).choose (i + 1) : ℤ) ^ 2
-
-lemma AB_even (i : ℕ) : AB (2 * i) 0 0 = w i := by
-  have h0 : bin1 (2 * i) 0 = (2 * i).choose i := by
-    have := bin1_choose (2 * i) i
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * (i : ℤ) = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i) 2 = (2 * i).choose (i + 1) := by
-    have := bin1_choose (2 * i) (i + 1)
-    rwa [show ((2 * i : ℕ) : ℤ) - 2 * ((i + 1 : ℕ) : ℤ) = -2 by push_cast; ring, bin1_neg] at this
-  simp only [AB, P, w, add_zero, sub_zero, zero_add, h0, h2]
-  ring
-
-lemma AB_odd (i : ℕ) : AB (2 * i + 1) 0 0 = 0 := by
-  have h0 : bin1 (2 * i + 1) 0 = 0 := by
-    have := bin1_odd (2 * i + 1) i
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * (i : ℤ) - 1 = 0 by push_cast; ring] at this
-  have h2 : bin1 (2 * i + 1) 2 = 0 := by
-    have := bin1_odd (2 * i + 1) (i - 1)
-    rwa [show ((2 * i + 1 : ℕ) : ℤ) - 2 * ((i : ℤ) - 1) - 1 = 2 by push_cast; ring] at this
-  simp only [AB, P, add_zero, sub_zero, zero_add, h0, h2]
-  ring
 
 lemma sum_even (g : ℕ → ℤ) (hg : ∀ i, g (2 * i + 1) = 0) :
     ∀ N : ℕ, ∑ k ∈ Finset.range (2 * N), g k = ∑ i ∈ Finset.range N, g (2 * i)
@@ -621,20 +582,6 @@ theorem conjecture :
   simp only [Lm, c0, c1, c2, c3, c4] at h
   push_cast
   linear_combination h
-
-/-- Controls: the entry's data a(0..25). -/
-theorem controls :
-    a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 11 ∧ a 3 = 44 ∧ a 4 = 188 ∧ a 5 = 842 ∧ a 6 = 3911 ∧ a 7 = 18692 ∧ a 8
-    = 91412 ∧ a 9 = 455540 ∧ a 10 = 2306028 ∧ a 11 = 11829424 ∧ a 12 = 61375408 ∧ a 13 = 321583108 ∧
-    a 14 = 1699500055 ∧ a 15 = 9049714852 ∧ a 16 = 48513809796 ∧ a 17 = 261638920412 ∧ a 18 =
-    1418673379052 ∧ a 19 = 7730011715760 ∧ a 20 = 42305916178288 ∧ a 21 = 232475082183544 ∧ a 22 =
-    1282208011668988 ∧ a 23 = 7096065370945168 ∧ a 24 = 39394821683770960 ∧ a 25 =
-    219341739839760912 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-  ?_, ?_, ?_, ?_⟩
-  all_goals
-    rw [← Int.natCast_inj, a_eq_S]
-    decide +kernel
 
 end OMA.S_oeis_a302186
 

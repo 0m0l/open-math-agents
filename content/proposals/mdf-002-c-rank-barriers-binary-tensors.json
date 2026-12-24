@@ -1,0 +1,22 @@
+{
+  "id": "mdf-002-c-rank-barriers-binary-tensors",
+  "title": "Are disjoint box partition rank barriers unbounded under binary tensor cube switches?",
+  "statement": "For an integer $n\\geq 2$, write $[n]=\\{0,\\ldots,n-1\\}$ and let a binary three-way table be its support $S\\subseteq[n]^3$. A box is $X\\times Y\\times Z$ with nonempty subsets $X,Y,Z\\subseteq[n]$. Let $b(S)$ be the minimum number of pairwise disjoint boxes whose union is $S$ (with $b(\\varnothing)=0$).\n\nA cube switch selects two distinct coordinates on each axis, forming a $2\\times2\\times2$ cube. If its occupied cells are exactly the four vertices of one parity class (under the local $0,1$ labels), replace them by the other four. All cells outside the cube remain unchanged. Such a switch preserves all three arrays of two-dimensional line sums. Make a graph on supports of a fixed shape, with these switches as edges.\n\nFor $S,T$ in the same connected component, define\n$$B(S,T)=\\min_{\\gamma:S\\leadsto T}\\max_{U\\in\\gamma} b(U)-\\max\\{b(S),b(T)\\},$$\nwhere the minimum is over finite switch paths, including their endpoints.\n\nIs it true that for every positive integer $K$ there are $n\\geq2$ and switch-connected supports $S,T\\subseteq[n]^3$ with $b(S)=b(T)$ and $B(S,T)\\geq K$? Equivalently, are the rank barriers for equal-rank endpoints unbounded over all cubic sizes?",
+  "why_open": "Posed as MDF-002-C in Section 5 of the research note Structural Complexity and Rank Barriers in Binary Tensors with Identical Marginals, published December 9, 2026. Version 1.1, the current version, resolves the separate single-switch rank-jump problem: its universal maximum is eight, attained at side length four. It does not resolve the minimax barrier question. Section 4 gives a certified three-vertex switch component at side length three, with ranks 6, 7, 6, so a barrier of one exists. The endpoints have masks 30578947 and 74629702, with bit index (3i+j)3+k for cell (i,j,k); the unique intermediate mask is 80123974. The supplementary archive contains explicit partitions, lower-bound certificates, and a verifier for the full component. A targeted literature search found related work on tensor factorization and Markov bases but no resolution of this specific question.",
+  "references": [
+    "https://doi.org/10.5281/zenodo.25002513",
+    "https://doi.org/10.5281/zenodo.24989619",
+    "https://doi.org/10.1111/1467-842X.00278",
+    "https://doi.org/10.1016/j.jsc.2005.04.010"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Linear Algebra",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Yuriy Aronov"
+  ],
+  "year": 2026,
+  "proposer": "Yury197812"
+}

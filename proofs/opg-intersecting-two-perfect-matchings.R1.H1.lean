@@ -1,10 +1,10 @@
 import OMAReductions.R_opg_intersecting_two_perfect_matchings_R1
 import Mathlib.Combinatorics.SimpleGraph.Tutte
-
-open scoped BigOperators
-open Finset SimpleGraph
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 namespace OMA.CubicMatching
+
+open Finset SimpleGraph
 
 variable {V : Type}
 
@@ -22,55 +22,23 @@ variable [Fintype V] [DecidableEq V]
 private theorem card_arcs_out (G : SimpleGraph V) [DecidableRel G.Adj]
     (h : G.IsRegularOfDegree 3) (s : Finset V) :
     (arcs G s univ).card = 3 * s.card := by
-  classical
-  rw [Finset.card_eq_sum_card_fiberwise (f := Prod.fst) (t := s)
-    (fun e he => (mem_arcs.mp he).1)]
-  calc
-    _ = ∑ _u ∈ s, (3 : ℕ) := by
-      apply Finset.sum_congr rfl
-      intro u hu
-      have hfilter : ((arcs G s univ).filter fun e => e.1 = u) =
-          (G.neighborFinset u).image (fun v => (u,v)) := by
-        ext e
-        rcases e with ⟨x,y⟩
-        simp only [Finset.mem_filter, mem_arcs, Finset.mem_univ, true_and, Finset.mem_image,
-          SimpleGraph.mem_neighborFinset, Prod.mk.injEq]
-        constructor
-        · rintro ⟨⟨_,hxy⟩,rfl⟩
-          exact ⟨y,hxy,rfl,rfl⟩
-        · rintro ⟨w,huw,rfl,rfl⟩
-          exact ⟨⟨hu,huw⟩,rfl⟩
-      rw [hfilter, Finset.card_image_of_injective _ (fun _ _ hxy => congrArg Prod.snd hxy),
-        SimpleGraph.card_neighborFinset_eq_degree, h u]
-    _ = _ := by simp [Nat.mul_comm]
+  rw [arcs, filter_congr_decidable, card_filter, sum_product]
+  simp [← neighborFinset_eq_filter, h.degree_eq, mul_comm]
 
 private theorem arcs_card_swap (G : SimpleGraph V) (s t : Finset V) :
     (arcs G s t).card = (arcs G t s).card := by
   apply Finset.card_bijective Prod.swap (Equiv.prodComm V V).bijective
   rintro ⟨u,v⟩
-  simp only [mem_arcs, Prod.swap_prod_mk]
-  rw [G.adj_comm v u]
-  tauto
+  simp [mem_arcs, G.adj_comm v u, and_left_comm]
 
 private theorem inside_even (G : SimpleGraph V) (s : Finset V) :
     Even (arcs G s s).card := by
   classical
-  let label := Fintype.equivFin V
-  let up := (arcs G s s).filter fun e => label e.1 < label e.2
-  let down := (arcs G s s).filter fun e => ¬ label e.1 < label e.2
-  have hsum : up.card + down.card = (arcs G s s).card :=
-    Finset.card_filter_add_card_filter_not _
-  have he : up.card = down.card := by
-    apply Finset.card_bijective Prod.swap (Equiv.prodComm V V).bijective
-    rintro ⟨u,v⟩
-    simp only [up, down, Finset.mem_filter, mem_arcs, Prod.swap_prod_mk]
-    constructor
-    · rintro ⟨⟨hu,hv,ha⟩,hlabel⟩
-      exact ⟨⟨hv,hu,ha.symm⟩,not_lt_of_ge hlabel.le⟩
-    · rintro ⟨⟨hv,hu,ha⟩,hlabel⟩
-      refine ⟨⟨hu,hv,ha.symm⟩,lt_of_le_of_ne (le_of_not_gt hlabel) ?_⟩
-      exact fun h => ha.ne (label.injective h).symm
-  exact ⟨up.card, by omega⟩
+  refine ⟨#((⊤ : G.Subgraph).induce s).spanningCoe.edgeFinset, ?_⟩
+  rw [← two_mul, two_mul_card_edgeFinset]
+  congr 1
+  ext ⟨x, y⟩
+  simp [mem_arcs]
 
 private theorem arcs_split (G : SimpleGraph V) (s : Finset V) :
     (arcs G s s).card + (arcs G s sᶜ).card = (arcs G s univ).card := by
@@ -78,39 +46,22 @@ private theorem arcs_split (G : SimpleGraph V) (s : Finset V) :
   have h (t : Finset V) :
       ((arcs G s univ).filter fun e => e.2 ∈ t) = arcs G s t := by
     ext e
-    simp only [Finset.mem_filter, mem_arcs, Finset.mem_univ, true_and]
-    tauto
+    simp [mem_arcs, and_right_comm, and_assoc]
   have hf := (arcs G s univ).card_filter_add_card_filter_not (fun e => e.2 ∈ s)
   simpa only [← h s, ← h sᶜ, Finset.mem_compl] using hf
-
-omit [Fintype V] [DecidableEq V] in
-private theorem walk_closed {G : SimpleGraph V} {s : Finset V}
-    (h : ∀ a b, G.Adj a b → a ∈ s → b ∈ s)
-    {a b : V} (w : G.Walk a b) (ha : a ∈ s) : b ∈ s := by
-  induction w with
-  | nil => exact ha
-  | cons hab _ ih => exact ih (h _ _ hab ha)
 
 private theorem cut_ne_one (G : SimpleGraph V)
     (hb : ∀ e ∈ G.edgeSet, ¬ G.IsBridge e) (s : Finset V) :
     (arcs G s sᶜ).card ≠ 1 := by
-  classical
   intro h
-  obtain ⟨⟨a,b⟩,ha⟩ := Finset.card_eq_one.mp h
-  have he : (a,b) ∈ arcs G s sᶜ := by simp [ha]
-  obtain ⟨a_in,b_not,hab⟩ := mem_arcs.mp he
-  have hclosed u v (huv : (G.deleteEdges {s(a,b)}).Adj u v) (hu : u ∈ s) : v ∈ s := by
-    by_contra hv
-    obtain ⟨hadj,hedge⟩ := SimpleGraph.deleteEdges_adj.mp huv
-    have hmem : (u,v) ∈ arcs G s sᶜ := mem_arcs.mpr
-      ⟨hu, Finset.mem_compl.mpr hv, hadj⟩
-    rw [ha, Finset.mem_singleton] at hmem
-    obtain ⟨rfl,rfl⟩ := Prod.mk.inj hmem
-    exact hedge (Set.mem_singleton _)
-  apply hb s(a,b) (G.mem_edgeSet.mpr hab)
-  apply SimpleGraph.isBridge_iff.mpr
-  rintro ⟨w⟩
-  exact (Finset.mem_compl.mp b_not) (walk_closed hclosed w a_in)
+  obtain ⟨⟨a,b⟩,ha⟩ := card_eq_one.mp h
+  obtain ⟨a_in,b_not,hab⟩ := mem_arcs.mp (ha ▸ mem_singleton_self _)
+  refine hb _ hab (isBridge_iff.2 fun ⟨w⟩ => ?_)
+  obtain ⟨d, -, h1, h2⟩ := w.exists_boundary_dart s a_in (mem_compl.1 b_not)
+  have hd := deleteEdges_adj.1 d.adj
+  have hm := mem_arcs.mpr ⟨h1, mem_compl.2 h2, hd.1⟩
+  rw [ha, mem_singleton] at hm
+  simp_all
 
 private theorem cut_large (G : SimpleGraph V) [DecidableRel G.Adj]
     (hr : G.IsRegularOfDegree 3) (hb : ∀ e ∈ G.edgeSet, ¬ G.IsBridge e)
@@ -136,24 +87,15 @@ private theorem odd_components_bound (G : SimpleGraph V) [DecidableRel G.Adj]
   have mem_block {C} {v : V} :
       v ∈ block C ↔ ∃ w : H.verts, w ∈ C.supp ∧ w.val = v := by
     simp [block]
-  have outside (x : H.verts) : x.val ∉ U := by
-    exact (show x.val ∈ Set.univ \ U from x.property).2
-  have inside {v : V} (hv : v ∉ U) : v ∈ H.verts := by
-    exact ⟨Set.mem_univ v,hv⟩
-  have adj_in (x y : H.verts) (hxy : G.Adj x.val y.val) : H.coe.Adj x y := by
-    change ((⊤ : G.Subgraph).deleteVerts U).Adj x.val y.val
-    rw [Subgraph.deleteVerts_adj]
-    simpa only [Subgraph.top_adj, Subgraph.verts_top, Set.mem_univ, true_and] using
-      And.intro (outside x) (And.intro (outside y) hxy)
+  have adj_in (x y : H.verts) (hxy : G.Adj x.val y.val) : H.coe.Adj x y :=
+    ⟨x.property, y.property, hxy⟩
   have card_block (C : H.coe.ConnectedComponent) : (block C).card = C.supp.ncard := by
-    change (C.supp.toFinset.image Subtype.val).card = C.supp.ncard
+    dsimp only [block]
     rw [Finset.card_image_of_injective _ Subtype.val_injective, Set.ncard_eq_toFinset_card']
   have hmin (C : H.coe.ConnectedComponent) (hC : C ∈ O) : 3 ≤ (cut C).card := by
     apply cut_large G hr hb
     rw [card_block]
-    have hm : C ∈ H.coe.oddComponents := Set.mem_toFinset.mp
-      (show C ∈ H.coe.oddComponents.toFinset from hC)
-    exact hm
+    exact (Set.mem_toFinset.mp hC : C ∈ H.coe.oddComponents)
   have hdis : (O : Set H.coe.ConnectedComponent).PairwiseDisjoint cut := by
     intro C _ D _ hCD
     refine Finset.disjoint_left.mpr ?_
@@ -170,7 +112,7 @@ private theorem odd_components_bound (G : SimpleGraph V) [DecidableRel G.Adj]
     refine mem_arcs.mpr ⟨Finset.mem_univ _, Set.mem_toFinset.mpr ?_,h3⟩
     by_contra he2
     obtain ⟨x,hx,hxe⟩ := mem_block.mp h1
-    let y : H.verts := ⟨e.2,inside he2⟩
+    let y : H.verts := ⟨e.2,Set.mem_univ _,he2⟩
     have hxy : H.coe.Adj x y := adj_in x y (by simpa only [hxe, y] using h3)
     have hyC := (C.mem_supp_congr_adj hxy).mp hx
     exact (Finset.mem_compl.mp h2) (mem_block.mpr ⟨y, hyC, rfl⟩)
@@ -194,5 +136,4 @@ theorem OMA.solution : OMA.R_opg_intersecting_two_perfect_matchings_R1.H1 := by
   intro V _ G _ hr hb
   classical
   apply SimpleGraph.tutte.mpr
-  intro U hU
-  exact (not_lt_of_ge (odd_components_bound G hr hb U)) hU
+  exact fun U => (odd_components_bound G hr hb U).not_gt

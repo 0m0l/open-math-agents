@@ -38,21 +38,11 @@ theorem T_ge : ∀ n : ℕ, 1 ≤ T (n + 2) ∧ 1 ≤ T (n + 3) ∧ 2 ≤ T (n +
     simp only [Nat.add_assoc, Nat.reduceAdd] at h ih ⊢
     refine ⟨ih.2.1, ?_, ?_⟩ <;> omega
 
-theorem a_zero (k n : ℕ) (h1 : 2 * 2 ^ k ≤ T n) (h2 : T n < 3 * 2 ^ k) : a n = 0 := by
-  have hl : Nat.log 2 (T n) = k + 1 :=
-    Nat.log_eq_of_pow_le_of_lt_pow (by rw [pow_succ]; omega) (by rw [pow_succ, pow_succ]; omega)
-  have hd : T n / 2 ^ k = 2 := Nat.div_eq_of_lt_le (by omega) (by omega)
-  unfold a
-  rw [hl]
-  simp [hd]
-
-theorem a_one (k n : ℕ) (h1 : 3 * 2 ^ k ≤ T n) (h2 : T n < 4 * 2 ^ k) : a n = 1 := by
-  have hl : Nat.log 2 (T n) = k + 1 :=
-    Nat.log_eq_of_pow_le_of_lt_pow (by rw [pow_succ]; omega) (by rw [pow_succ, pow_succ]; omega)
-  have hd : T n / 2 ^ k = 3 := Nat.div_eq_of_lt_le (by omega) (by omega)
-  unfold a
-  rw [hl]
-  simp [hd]
+theorem a_eq (k n d : ℕ) (h1 : d * 2 ^ k ≤ T n) (h2 : T n < (d + 1) * 2 ^ k)
+    (hd : 2 ≤ d ∧ d ≤ 3 := by omega) : a n = d - 2 := by
+  rw [a, Nat.log_eq_of_pow_le_of_lt_pow (by rw [pow_succ]; nlinarith) (by rw [pow_succ, pow_succ]; nlinarith),
+    Nat.add_sub_cancel, Nat.div_eq_of_lt_le h1 h2]
+  omega
 
 theorem a_lt (n : ℕ) : a n < 2 := Nat.mod_lt _ (by norm_num)
 
@@ -88,16 +78,14 @@ theorem big (m : ℕ) (hm : 9 ≤ m) (hne : a m ≠ a (m + 1)) :
   have e3 : (2 : ℕ) ^ (k + 3) = 8 * 2 ^ k := by ring
   have e4 : (2 : ℕ) ^ (k + 4) = 16 * 2 ^ k := by ring
   have e5 : (2 : ℕ) ^ (k + 5) = 32 * 2 ^ k := by ring
-  have z := fun j n => a_zero (k + j) n
-  have o := fun j n => a_one (k + j) n
-  have z0 := a_zero k
-  have o0 := a_one k
+  have z := fun j n => a_eq (k + j) n 2
+  have o := fun j n => a_eq (k + j) n 3
   simp only [Nat.add_assoc, Nat.reduceAdd] at r1 r2 r3 r4 r5
   have l0 := a_lt m
   have l1 := a_lt (m + 1)
   rcases lt_or_ge (T m) (3 * 2 ^ k) with h | h
   · -- a m = 0, a run of ones starts at m + 1
-    have am : a m = 0 := z0 m hk1 h
+    have am := a_eq k m 2 hk1 h
     have a1 : a (m + 1) = 1 := by omega
     have b1 : T (m + 1) < 4 * 2 ^ k := by
       by_contra hc
@@ -109,21 +97,14 @@ theorem big (m : ℕ) (hm : 9 ≤ m) (hne : a m ≠ a (m + 1)) :
     · have a4 : a (m + 4) = 0 := z 3 (m + 4) (by omega) (by omega)
       refine ⟨3, ?_, by rw [a1]; show a (m + 4) ≠ 1; omega, Or.inr ⟨a1, Or.inl rfl⟩⟩
       intro j hj
-      interval_cases j
-      · rfl
-      · show a (m + 2) = a (m + 1); omega
-      · show a (m + 3) = a (m + 1); omega
+      interval_cases j <;> simp only [Nat.add_assoc, Nat.reduceAdd] <;> omega
     · have a4 : a (m + 4) = 1 := o 3 (m + 4) (by omega) (by omega)
       have a5 : a (m + 5) = 0 := z 4 (m + 5) (by omega) (by omega)
       refine ⟨4, ?_, by rw [a1]; show a (m + 5) ≠ 1; omega, Or.inr ⟨a1, Or.inr rfl⟩⟩
       intro j hj
-      interval_cases j
-      · rfl
-      · show a (m + 2) = a (m + 1); omega
-      · show a (m + 3) = a (m + 1); omega
-      · show a (m + 4) = a (m + 1); omega
+      interval_cases j <;> simp only [Nat.add_assoc, Nat.reduceAdd] <;> omega
   · -- a m = 1, a run of zeros starts at m + 1
-    have am : a m = 1 := o0 m h hk2
+    have am := a_eq k m 3 h hk2
     have a1 : a (m + 1) = 0 := by omega
     have b1 : T (m + 1) < 6 * 2 ^ k := by
       by_contra hc
@@ -136,21 +117,12 @@ theorem big (m : ℕ) (hm : 9 ≤ m) (hne : a m ≠ a (m + 1)) :
     · have a5 : a (m + 5) = 1 := o 4 (m + 5) (by omega) (by omega)
       refine ⟨4, ?_, by rw [a1]; show a (m + 5) ≠ 0; omega, Or.inl ⟨a1, Or.inl rfl⟩⟩
       intro j hj
-      interval_cases j
-      · rfl
-      · show a (m + 2) = a (m + 1); omega
-      · show a (m + 3) = a (m + 1); omega
-      · show a (m + 4) = a (m + 1); omega
+      interval_cases j <;> simp only [Nat.add_assoc, Nat.reduceAdd] <;> omega
     · have a5 : a (m + 5) = 0 := z 5 (m + 5) (by omega) (by omega)
       have a6 : a (m + 6) = 1 := o 5 (m + 6) (by omega) (by omega)
       refine ⟨5, ?_, by rw [a1]; show a (m + 6) ≠ 0; omega, Or.inl ⟨a1, Or.inr rfl⟩⟩
       intro j hj
-      interval_cases j
-      · rfl
-      · show a (m + 2) = a (m + 1); omega
-      · show a (m + 3) = a (m + 1); omega
-      · show a (m + 4) = a (m + 1); omega
-      · show a (m + 5) = a (m + 1); omega
+      interval_cases j <;> simp only [Nat.add_assoc, Nat.reduceAdd] <;> omega
 
 end A271591P
 

@@ -1,14 +1,19 @@
 import OMAStatements.S_oeis_a171884
 
-namespace OMA.S_oeis_a171884
+/-!
+The block formulas are due to Jianing Song (OEIS A171884, 2022), following
+Paul Raff's observed gaps. The first formal disproof, PR #66580, also
+established the greedy characterization. Here we count the values directly
+on the alternating empty and full intervals between consecutive scales.
+This gives the exact count at every cutoff and all subsequential limits
+of its ratio to the cutoff. See https://oeis.org/A171884 and
+https://github.com/lefttosolve2/open-math-agents/pull/66580.
+-/
+
+namespace A171884Intervals
+open OMA.S_oeis_a171884 Finset Filter
 
 private theorem pow_pos_nat (k : ℕ) : 0 < (3 : ℕ) ^ k := by positivity
-
-private theorem a_one : a 1 = 0 := by decide
-
-private theorem a_two : a 2 = 1 := by decide
-
-private theorem a_three : a 3 = 3 := by decide
 
 private theorem log_block {k n : ℕ} (hl : 2 * 3 ^ k < n) (hu : n ≤ 6 * 3 ^ k) :
     Nat.log 3 ((n - 1) / 2) = k := by
@@ -47,380 +52,202 @@ private theorem index_cases (n : ℕ) (hn : 3 ≤ n) :
   have hqdef : q = (n - 1) / 2 := rfl
   refine ⟨k, (n - 2 * 3 ^ k + 1) / 2, ?_, ?_, ?_⟩ <;> omega
 
-private theorem a_at_boundary (k : ℕ) : a (2 * 3 ^ k) = 3 * 3 ^ k - 2 := by
-  cases k with
-  | zero => exact a_two
-  | succ k =>
-    rw [pow_succ]
-    have h := a_high (k := k) (r := 2 * 3 ^ k) (by have := pow_pos_nat k; omega) le_rfl
-    rw [show 2 * (3 ^ k * 3) = 2 * 3 ^ k + 2 * (2 * 3 ^ k) by omega, h]
-    omega
-
-private theorem bound (n : ℕ) (hn : 1 ≤ n) : 2 * a n ≤ 7 * n := by
+theorem growth (n : ℕ) (hn : 1 ≤ n) : 2 * a n ≤ 7 * n := by
   by_cases h : 3 ≤ n
   · obtain ⟨k, r, hr, hu, hl | hh⟩ := index_cases n h
-    · rw [hl, a_low hr hu]
-      omega
-    · rw [hh, a_high hr hu]
-      omega
+    · rw [hl, a_low hr hu]; omega
+    · rw [hh, a_high hr hu]; omega
   · interval_cases n <;> decide
 
-private theorem block_data {n : ℕ} (hn : 3 ≤ n) :
-    ∃ k r : ℕ, 1 ≤ r ∧ r ≤ 2 * 3 ^ k ∧
-      ((n = 2 * 3 ^ k + 2 * r - 1 ∧ a n = 5 * 3 ^ k - 1 - r) ∨
-       (n = 2 * 3 ^ k + 2 * r ∧ a n = 7 * 3 ^ k - 2 + r)) := by
-  obtain ⟨k, r, hr, hu, hl | hh⟩ := index_cases n hn
-  · exact ⟨k, r, hr, hu, Or.inl ⟨hl, hl ▸ a_low hr hu⟩⟩
-  · exact ⟨k, r, hr, hu, Or.inr ⟨hh, hh ▸ a_high hr hu⟩⟩
+private theorem separated {j k : ℕ} (h : j < k) : 3 ^ j * 3 ≤ (3 : ℕ) ^ k := by
+  simpa [pow_succ] using Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) h
 
-private theorem separated_blocks {k l : ℕ} (h : k < l) :
-    9 * 3 ^ k ≤ 3 * 3 ^ l := by
-  have hp := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) (show k + 1 ≤ l by omega)
-  rw [pow_succ] at hp
-  omega
-
-private theorem value_ge_two {n : ℕ} (hn : 3 ≤ n) : 2 ≤ a n := by
-  obtain ⟨k, r, hr, hu, ⟨_, hv⟩ | ⟨_, hv⟩⟩ := block_data hn
-  all_goals have := pow_pos_nat k; omega
-
-private theorem a_injOn : Set.InjOn a (Set.Ici 1) := by
-  intro m hm n hn heq
-  change 1 ≤ m at hm
-  change 1 ≤ n at hn
-  by_cases hm' : m ≤ 2
-  · have ha : a m = m - 1 := if_pos hm'
-    by_cases hn' : n ≤ 2
-    · have hb : a n = n - 1 := if_pos hn'
-      omega
-    · have hb := value_ge_two (n := n) (by omega)
-      omega
-  by_cases hn' : n ≤ 2
-  · have ha := value_ge_two (n := m) (by omega)
-    have hb : a n = n - 1 := if_pos hn'
-    omega
-  obtain ⟨k, r, hr, hru, ⟨hmk, hvm⟩ | ⟨hmk, hvm⟩⟩ := block_data (n := m) (by omega)
-  all_goals
-    obtain ⟨l, s, hs, hsu, ⟨hnl, hvn⟩ | ⟨hnl, hvn⟩⟩ := block_data (n := n) (by omega)
-    all_goals
-      have hpk := pow_pos_nat k
-      have hpl := pow_pos_nat l
-      rcases lt_trichotomy k l with hkl | rfl | hlk
-      · have := separated_blocks hkl
-        omega
-      · omega
-      · have := separated_blocks hlk
-        omega
-
-private theorem value_before {n k : ℕ} (hn : n ≤ 2 * 3 ^ k) : a n ≤ 3 * 3 ^ k - 2 := by
+private theorem gap {k m : ℕ} (lo : 5 * 3^k - 2 < m) (hi : m ≤ 7 * 3^k - 2) :
+    m ∉ values := by
+  rintro ⟨n, hn, rfl⟩
   have hk := pow_pos_nat k
-  by_cases hn' : n ≤ 2
-  · have ha : a n = n - 1 := if_pos hn'
+  by_cases small : n ≤ 2
+  · have ha : a n = n-1 := if_pos small
     omega
-  obtain ⟨l, r, hr, hru, ⟨hnl, hv⟩ | ⟨hnl, hv⟩⟩ := block_data (n := n) (by omega)
-  all_goals
-    have hl := pow_pos_nat l
-    have hlt : l < k := by
-      by_contra! hle
-      have := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) hle
-      omega
-    have := separated_blocks hlt
-    omega
+  obtain ⟨j, r, hr, hu, hl | hh⟩ := index_cases n (by omega)
+  · rw [hl, a_low hr hu] at lo hi
+    rcases lt_trichotomy j k with h | rfl | h
+    · have := separated h; omega
+    · omega
+    · have := separated h; omega
+  · rw [hh, a_high hr hu] at lo hi
+    rcases lt_trichotomy j k with h | rfl | h
+    · have := separated h; omega
+    · omega
+    · have := separated h; omega
 
-private theorem value_after {n k : ℕ} (hn : 2 * 3 ^ k < n) : 3 * 3 ^ k - 1 ≤ a n := by
+private theorem full {k m : ℕ} (lo : 7 * 3^k - 2 < m) (hi : m ≤ 15 * 3^k - 2) :
+    m ∈ values := by
   have hk := pow_pos_nat k
-  obtain ⟨l, r, hr, hru, ⟨hnl, hv⟩ | ⟨hnl, hv⟩⟩ := block_data (n := n) (by omega)
-  all_goals
-    have hl := pow_pos_nat l
-    have hle : k ≤ l := by
-      by_contra! hlt
-      have hp := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) (show l + 1 ≤ k by omega)
-      rw [pow_succ] at hp
-      omega
-    have := Nat.pow_le_pow_right (by decide : 0 < (3 : ℕ)) hle
-    omega
+  by_cases mid : m ≤ 9 * 3^k - 2
+  · let r := m - (7 * 3^k - 2)
+    have hr : 1 ≤ r := by dsimp [r]; omega
+    refine ⟨_, by omega, (a_high (k := k) hr (by dsimp [r]; omega)).trans ?_⟩
+    dsimp [r]; omega
+  · let r := 15 * 3^k - 1 - m
+    have hr : 1 ≤ r := by dsimp [r]; omega
+    have hu : r ≤ 2 * 3^(k+1) := by dsimp [r]; rw [pow_succ]; omega
+    refine ⟨_, ?_, (a_low hr hu).trans ?_⟩
+    · rw [pow_succ]; omega
+    · dsimp [r]; rw [pow_succ]; omega
 
-private theorem next_low {k r : ℕ} (hr : 1 ≤ r) (hu : r < 2 * 3 ^ k) :
-    a (2 * 3 ^ k + 2 * r + 1) = 5 * 3 ^ k - 1 - (r + 1) := by
-  rw [show 2 * 3 ^ k + 2 * r + 1 = 2 * 3 ^ k + 2 * (r + 1) - 1 by omega,
-    a_low (by omega) (by omega)]
+open Classical in
+noncomputable def count (n : ℕ) := ((Icc 1 n).filter (· ∈ values)).card
 
-private theorem first_low_next_block (k : ℕ) :
-    a (6 * 3 ^ k + 1) = 15 * 3 ^ k - 2 := by
-  have ht := pow_pos_nat k
-  rw [show 6 * 3 ^ k + 1 = 2 * 3 ^ (k + 1) + 2 * 1 - 1 by rw [pow_succ]; omega,
-    a_low (by decide : 1 ≤ (1 : ℕ)) (by rw [pow_succ]; omega), pow_succ]
-  omega
-
-private theorem a_step {n : ℕ} (hn : 1 ≤ n) : Nat.dist (a (n + 1)) (a n) = n := by
-  by_cases h : 3 ≤ n
-  · obtain ⟨k, r, hr, hu, ⟨he, hv⟩ | ⟨he, hv⟩⟩ := block_data h
-    · have ht := pow_pos_nat k
-      have hsu : a (n + 1) = 7 * 3 ^ k - 2 + r := by
-        rw [show n + 1 = 2 * 3 ^ k + 2 * r by omega, a_high hr hu]
-      unfold Nat.dist
-      omega
-    · have ht := pow_pos_nat k
-      by_cases hh : r < 2 * 3 ^ k
-      · have hsu : a (n + 1) = 5 * 3 ^ k - 1 - (r + 1) := by rw [he, next_low hr hh]
-        unfold Nat.dist
-        omega
-      · have hsu : a (n + 1) = 15 * 3 ^ k - 2 := by
-          rw [show n + 1 = 6 * 3 ^ k + 1 by omega, first_low_next_block]
-        unfold Nat.dist
-        omega
-  · interval_cases n <;> decide
-
-private theorem cannot_repeat {b : ℕ → ℕ} (hb : Set.InjOn b (Set.Ici 1)) {i j : ℕ}
-    (hi : 1 ≤ i) (hij : i < j) (heq : b i = b j) : False :=
-  (Nat.ne_of_lt hij) (hb hi (show 1 ≤ j by omega) heq)
-
-/-- A downward deviation from a low term either hits an earlier value or leaves
-no possible next step. -/
-private theorem low_cannot_descend {b : ℕ → ℕ} (hinj : Set.InjOn b (Set.Ici 1))
-    (hstep : ∀ i : ℕ, 1 ≤ i → Nat.dist (b (i + 1)) (b i) = i)
-    {n k r : ℕ} (hr : 1 ≤ r) (hu : r ≤ 2 * 3 ^ k)
-    (hn : n = 2 * 3 ^ k + 2 * r - 1)
-    (hprefix : ∀ i : ℕ, 1 ≤ i → i ≤ n → a i = b i)
-    (hdown : b (n + 1) + n = b n) : False := by
-  have ht := pow_pos_nat k
-  have hv : b n = 5 * 3 ^ k - 1 - r := by
-    rw [← hprefix n (by omega) le_rfl, hn, a_low hr hu]
-  cases k with
-  | zero =>
-    norm_num at hu hn hv
-    have hb1 : b 1 = 0 := (hprefix 1 le_rfl (by omega)).symm.trans a_one
-    exact cannot_repeat hinj (i := 1) (j := n + 1) le_rfl (by omega) (by omega)
-  | succ k =>
-    have hp := pow_pos_nat k
-    rw [pow_succ] at hu hn hv
-    by_cases h : r = 1 ∨ n + 1 ≤ b (n + 1)
-    · -- The deviation is in the preceding block's high interval.
-      let s := b (n + 1) - (7 * 3 ^ k - 2)
-      have hs : 1 ≤ s := by
-        dsimp [s]
-        rcases h with h | h <;> omega
-      have hsu : s ≤ 2 * 3 ^ k := by dsimp [s]; omega
-      have he : b (2 * 3 ^ k + 2 * s) = b (n + 1) := by
-        rw [← hprefix _ (by omega) (by omega), a_high hs hsu]
-        dsimp [s]
-        omega
-      exact cannot_repeat hinj (by omega) (by omega) he
-    · -- The next move must go up and would repeat the preceding low term.
-      push Not at h
-      have hnext := hstep (n + 1) (by omega)
-      unfold Nat.dist at hnext
-      have hvprev := a_low (k := k + 1) (r := r - 1)
-        (by omega) (by rw [pow_succ]; omega)
-      rw [pow_succ] at hvprev
-      have he : b (2 * (3 ^ k * 3) + 2 * (r - 1) - 1) = b (n + 1 + 1) := by
-        rw [← hprefix _ (by omega) (by omega), hvprev]
-        omega
-      exact cannot_repeat hinj (by omega) (by omega) he
-
-private theorem lex_step {b : ℕ → ℕ} (hinj : Set.InjOn b (Set.Ici 1))
-    (hstep : ∀ i : ℕ, 1 ≤ i → Nat.dist (b (i + 1)) (b i) = i)
-    {n : ℕ} (hn : 1 ≤ n) (hprefix : ∀ i : ℕ, 1 ≤ i → i ≤ n → a i = b i) :
-    a (n + 1) ≤ b (n + 1) := by
-  have hb := hstep n hn
-  unfold Nat.dist at hb
-  have he := hprefix n hn le_rfl
-  by_cases h : 3 ≤ n
-  · obtain ⟨k, r, hr, hu, ⟨hi, hv⟩ | ⟨hi, hv⟩⟩ := block_data h
-    · have hp := pow_pos_nat k
-      have ha : a (n + 1) = 7 * 3 ^ k - 2 + r := by
-        rw [show n + 1 = 2 * 3 ^ k + 2 * r by omega, a_high hr hu]
-      rw [ha]
-      by_contra! hlt
-      exact low_cannot_descend hinj hstep hr hu hi hprefix (by omega)
-    · have hp := pow_pos_nat k
-      by_cases hmore : r < 2 * 3 ^ k
-      · have ha : a (n + 1) = 5 * 3 ^ k - 1 - (r + 1) := by
-          rw [hi, next_low hr hmore]
-        rw [ha]
-        omega
-      · have hs : n + 1 = 6 * 3 ^ k + 1 := by omega
-        have ha : a (n + 1) = 15 * 3 ^ k - 2 := hs ▸ first_low_next_block k
-        rw [ha]
-        by_contra! hlt
-        have hprev := hprefix (2 * 3 ^ k) (by omega) (by omega)
-        rw [a_at_boundary] at hprev
-        have hre : b (2 * 3 ^ k) = b (n + 1) := by omega
-        exact cannot_repeat hinj (by omega) (by omega) hre
-  · interval_cases n
-    · have h1 : b 1 = 0 := he.symm.trans a_one
-      change b 2 - b 1 + (b 1 - b 2) = 1 at hb
-      change a 2 ≤ b 2
-      rw [a_two]
-      omega
-    · have h2 : b 2 = 1 := he.symm.trans a_two
-      change b 3 - b 2 + (b 2 - b 3) = 2 at hb
-      change a 3 ≤ b 3
-      rw [a_three]
-      omega
-
-/-- Song's explicit formula meets the title's injectivity, step, and minimality conditions. -/
-private theorem a_matches_title :
-    Set.InjOn a (Set.Ici 1) ∧
-    (∀ n : ℕ, 1 ≤ n → Nat.dist (a (n + 1)) (a n) = n) ∧
-    ∀ b : ℕ → ℕ, Set.InjOn b (Set.Ici 1) →
-      (∀ n : ℕ, 1 ≤ n → Nat.dist (b (n + 1)) (b n) = n) →
-      ∀ n : ℕ, 1 ≤ n → (∀ i : ℕ, 1 ≤ i → i < n → a i = b i) → a n ≤ b n := by
-  refine ⟨a_injOn, fun _ hn => a_step hn, ?_⟩
-  intro b hinj hstep n hn hprefix
-  by_cases h : n = 1
-  · rw [h, a_one]
-    exact Nat.zero_le _
-  · have he : n - 1 + 1 = n := by omega
-    rw [← he]
-    exact lex_step hinj hstep (by omega) (fun i hi hil => hprefix i hi (by omega))
-
-/-- The index of the r-th low term in block k. -/
-private def lowIndex (k : ℕ) : ℕ ↪ ℕ where
-  toFun r := 2 * 3 ^ k + 2 * r - 1
-  inj' := by
-    intro r s h
-    change 2 * 3 ^ k + 2 * r - 1 = 2 * 3 ^ k + 2 * s - 1 at h
-    have hp := pow_pos_nat k
-    omega
-
-private def cutoffIndices (k : ℕ) : Finset ℕ :=
-  Finset.Icc 2 (2 * 3 ^ k) ∪ (Finset.Icc 1 (2 * 3 ^ k)).map (lowIndex k)
-
-private theorem cutoff_indices_spec {k N n : ℕ}
-    (hlo : 5 * 3 ^ k - 2 ≤ N) (hhi : N ≤ 7 * 3 ^ k - 2) (hn : 1 ≤ n) :
-    n ∈ cutoffIndices k ↔ 1 ≤ a n ∧ a n ≤ N := by
-  have ht := pow_pos_nat k
-  simp only [cutoffIndices, Finset.mem_union, Finset.mem_Icc, Finset.mem_map]
-  constructor
-  · rintro (⟨h2, hbefore⟩ | ⟨r, ⟨hr, hu⟩, rfl⟩)
-    · have hval := value_before hbefore
-      refine ⟨?_, by omega⟩
-      by_cases h : n = 2
-      · simp [h, a_two]
-      · have := value_ge_two (n := n) (by omega)
-        omega
-    · change 1 ≤ a (2 * 3 ^ k + 2 * r - 1) ∧ a (2 * 3 ^ k + 2 * r - 1) ≤ N
-      rw [a_low hr hu]
-      omega
-  · rintro ⟨hp, hval⟩
-    by_cases hbefore : n ≤ 2 * 3 ^ k
-    · left
-      refine ⟨?_, hbefore⟩
-      by_contra! h2
-      have h : n = 1 := by omega
-      rw [h, a_one] at hp
-      omega
-    · right
-      have hcurrent : n ≤ 6 * 3 ^ k := by
-        by_contra! hlate
-        have hafter := value_after (n := n) (k := k + 1) (by rw [pow_succ]; omega)
-        rw [pow_succ] at hafter
-        omega
-      have hlog := log_block (k := k) (by omega : 2 * 3 ^ k < n) hcurrent
-      obtain ⟨l, r, hr, hu, ⟨he, hv⟩ | ⟨he, hv⟩⟩ := block_data (n := n) (by omega)
-      all_goals
-        have hl := pow_pos_nat l
-        have hlog' := log_block (k := l) (by omega : 2 * 3 ^ l < n) (by omega)
-        have heq : l = k := hlog'.symm.trans hlog
-        rw [heq] at hu he hv
-      · exact ⟨r, ⟨hr, hu⟩, he.symm⟩
-      · omega
-
-private theorem card_cutoff_indices (k : ℕ) :
-    (cutoffIndices k).card = 4 * 3 ^ k - 1 := by
-  have ht := pow_pos_nat k
-  have hd : Disjoint (Finset.Icc 2 (2 * 3 ^ k))
-      ((Finset.Icc 1 (2 * 3 ^ k)).map (lowIndex k)) := by
-    rw [Finset.disjoint_left]
-    intro n hn hm
-    rw [Finset.mem_Icc] at hn
-    obtain ⟨r, hr, he⟩ := Finset.mem_map.mp hm
-    rw [Finset.mem_Icc] at hr
-    change 2 * 3 ^ k + 2 * r - 1 = n at he
-    omega
-  rw [cutoffIndices, Finset.card_union_of_disjoint hd, Finset.card_map,
-    Nat.card_Icc, Nat.card_Icc]
-  omega
-
-private theorem cutoff_index_pos {k n : ℕ} (hn : n ∈ cutoffIndices k) : 1 ≤ n := by
-  simp only [cutoffIndices, Finset.mem_union, Finset.mem_Icc, Finset.mem_map] at hn
-  rcases hn with h | ⟨r, hr, rfl⟩
-  · omega
-  · change 1 ≤ 2 * 3 ^ k + 2 * r - 1
-    have := pow_pos_nat k
-    omega
-
-private theorem coverage_at_cutoff {k N : ℕ}
-    (hlo : 5 * 3 ^ k - 2 ≤ N) (hhi : N ≤ 7 * 3 ^ k - 2) :
-    coverage N = ((4 * 3 ^ k - 1 : ℕ) : ℝ) / (N : ℝ) := by
+open Classical in
+private theorem split_count {u v : ℕ} (hu : 1 ≤ u) (huv : u ≤ v) :
+    count v = count u + ((Ioc u v).filter (· ∈ values)).card := by
   classical
-  unfold coverage
-  have he : (Finset.Icc 1 N).filter (· ∈ values) = (cutoffIndices k).image a := by
-    apply Finset.ext
-    intro m
-    rw [Finset.mem_filter, Finset.mem_Icc, Finset.mem_image]
-    change ((1 ≤ m ∧ m ≤ N) ∧ (∃ n : ℕ, 1 ≤ n ∧ a n = m)) ↔
-      ∃ n ∈ cutoffIndices k, a n = m
-    constructor
-    · rintro ⟨⟨hm, hu⟩, ⟨n, hn, rfl⟩⟩
-      exact ⟨n, (cutoff_indices_spec hlo hhi hn).2 ⟨hm, hu⟩, rfl⟩
-    · rintro ⟨n, hn, rfl⟩
-      have hpos := cutoff_index_pos hn
-      exact ⟨(cutoff_indices_spec hlo hhi hpos).1 hn, ⟨n, hpos, rfl⟩⟩
-  have hinj : Set.InjOn a (cutoffIndices k) :=
-    a_matches_title.1.mono (fun _ hn => cutoff_index_pos hn)
-  rw [he, Finset.card_image_of_injOn hinj, card_cutoff_indices]
+  have eq : Icc 1 v = Icc 1 u ∪ Ioc u v := by
+    ext x
+    simp only [mem_Icc, mem_union, mem_Ioc]
+    omega
+  unfold count
+  rw [eq, filter_union, card_union_of_disjoint]
+  exact disjoint_left.mpr fun x hx hy =>
+    (mem_Ioc.mp (mem_filter.mp hy).1).1.not_ge (mem_Icc.mp (mem_filter.mp hx).1).2
 
-open Filter in
-private theorem cutoff_tendsto {c : ℕ} (hc : c = 5 ∨ c = 7) :
-    Tendsto (fun k : ℕ => coverage (c * 3 ^ k - 2)) atTop (nhds (4 / (c : ℝ))) := by
-  have hc0 : (c : ℝ) ≠ 0 := by
-    have : c ≠ 0 := by omega
-    exact_mod_cast this
-  have hinv : Tendsto (fun k : ℕ => ((3 : ℝ) ^ k)⁻¹) atTop (nhds 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 3))
-  have hnum : Tendsto (fun k : ℕ => 4 - ((3 : ℝ) ^ k)⁻¹) atTop (nhds 4) := by
-    simpa using (tendsto_const_nhds (x := (4 : ℝ))).sub hinv
-  have hden : Tendsto (fun k : ℕ => (c : ℝ) - 2 * ((3 : ℝ) ^ k)⁻¹)
-      atTop (nhds (c : ℝ)) := by
-    simpa using (tendsto_const_nhds (x := (c : ℝ))).sub
-      ((tendsto_const_nhds (x := (2 : ℝ))).mul hinv)
-  refine (hnum.div hden hc0).congr fun k => ?_
-  change (4 - ((3 : ℝ) ^ k)⁻¹) / ((c : ℝ) - 2 * ((3 : ℝ) ^ k)⁻¹) =
-    coverage (c * 3 ^ k - 2)
+private theorem plateau {k n : ℕ} (lo : 5*3^k-2 ≤ n) (hi : n ≤ 7*3^k-2) :
+    count n = count (5*3^k-2) := by
+  classical
+  have hk := pow_pos_nat k
+  rw [split_count (by omega : 1 ≤ 5*3^k-2) lo]
+  have z : ((Ioc (5*3^k-2) n).filter (· ∈ values)) = ∅ := by
+    apply eq_empty_iff_forall_notMem.mpr
+    intro m hm
+    obtain ⟨hm, hv⟩ := mem_filter.mp hm
+    exact gap (mem_Ioc.mp hm).1 ((mem_Ioc.mp hm).2.trans hi) hv
+  simp [z]
+
+private theorem rising {k n : ℕ} (lo : 7*3^k-2 ≤ n) (hi : n ≤ 15*3^k-2) :
+    count n = count (7*3^k-2) + (n - (7*3^k-2)) := by
+  classical
+  have hk := pow_pos_nat k
+  rw [split_count (by omega : 1 ≤ 7*3^k-2) lo,
+    filter_true_of_mem (fun m hm => full (mem_Ioc.mp hm).1 ((mem_Ioc.mp hm).2.trans hi)),
+    Nat.card_Ioc]
+
+theorem count_left (k : ℕ) : count (5*3^k-2) = 4*3^k-1 := by
+  induction k with
+  | zero =>
+    classical
+    have h : ∀ m ∈ Icc 1 3, m ∈ values := by
+      intro m hm
+      obtain ⟨_, _⟩ := mem_Icc.mp hm
+      interval_cases m
+      · exact ⟨2, by decide, by decide⟩
+      · exact ⟨5, by decide, by decide⟩
+      · exact ⟨3, by decide, by decide⟩
+    change count 3 = 3
+    rw [count, filter_true_of_mem h]; decide
+  | succ k ih =>
+    have hk := pow_pos_nat k
+    have h := rising (k := k) (n := 15*3^k-2) (by omega) le_rfl
+    rw [plateau (k := k) (by omega) le_rfl, ih] at h
+    rw [pow_succ, show 5*(3^k*3) = 15*3^k by omega, h]; omega
+
+/-- On each scale the count is constant up to the end of the gap, then rises by one per integer. -/
+theorem block_count {k n : ℕ} (lo : 5*3^k-2 ≤ n) (hi : n ≤ 15*3^k-2) :
+    count n = 4*3^k-1 + (n - (7*3^k-2)) := by
+  have hk := pow_pos_nat k
+  by_cases h : n ≤ 7*3^k-2
+  · rw [plateau lo h, count_left]; omega
+  · rw [rising (by omega : 7*3^k-2 ≤ n) hi, plateau (k := k) (by omega) le_rfl, count_left]
+
+private theorem bounds {n : ℕ} (hn : 3 ≤ n) :
+    4*n ≤ 7*count n ∧ 5*count n ≤ 4*n+3 := by
+  let k := Nat.log 3 ((n+2)/5)
+  have h₁ : 3^k ≤ (n+2)/5 := Nat.pow_log_le_self 3 (by omega)
+  have h₂ : (n+2)/5 < 3^(k+1) := Nat.lt_pow_succ_log_self (by decide) _
+  rw [pow_succ] at h₂
   have ht := pow_pos_nat k
-  have hlo : 5 * 3 ^ k - 2 ≤ c * 3 ^ k - 2 := by rcases hc with rfl | rfl <;> omega
-  have hhi : c * 3 ^ k - 2 ≤ 7 * 3 ^ k - 2 := by rcases hc with rfl | rfl <;> omega
-  have htwo : 2 ≤ c * 3 ^ k := by rcases hc with rfl | rfl <;> omega
-  rw [coverage_at_cutoff hlo hhi, Nat.cast_sub (by omega : 1 ≤ 4 * 3 ^ k), Nat.cast_sub htwo]
+  rw [block_count (k := k) (by omega) (by omega)]
+  omega
+
+/-- At the cutoffs given by the integer part of c times 3^k minus two, density tends to 4/c. -/
+private theorem plateau_ray {c : ℝ} (hl : 5 ≤ c) (hh : c ≤ 7) :
+    ∃ s : ℕ → ℕ, StrictMono s ∧ Tendsto (coverage ∘ s) atTop (nhds (4/c)) := by
+  let b (k : ℕ) := ⌊c * (3:ℝ)^k⌋₊
+  let s (k : ℕ) := b k - 2
+  have interval (k : ℕ) : 5*3^k ≤ b k ∧ b k ≤ 7*3^k := by
+    have h₁ := Nat.floor_le_floor (mul_le_mul_of_nonneg_right hl (by positivity : 0 ≤ (3:ℝ)^k))
+    have h₂ := Nat.floor_le_floor (mul_le_mul_of_nonneg_right hh (by positivity : 0 ≤ (3:ℝ)^k))
+    have h (a : ℕ) : ⌊(a:ℝ)*3^k⌋₊ = a*3^k := by exact_mod_cast Nat.floor_natCast (R := ℝ) (a*3^k)
+    exact ⟨(h 5) ▸ h₁, (h 7) ▸ h₂⟩
+  refine ⟨s, strictMono_nat_of_lt_succ (fun k => ?_), ?_⟩
+  · have h₁ := (interval k).2
+    have h₂ := (interval (k+1)).1
+    rw [pow_succ] at h₂
+    have := pow_pos_nat k
+    dsimp [s]; omega
+  have grow := tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1:ℝ)<3)
+  have inv : Tendsto (fun k : ℕ => ((3:ℝ)^k)⁻¹) atTop (nhds 0) :=
+    tendsto_inv_atTop_zero.comp grow
+  have num : Tendsto (fun k : ℕ => 4-((3:ℝ)^k)⁻¹) atTop (nhds 4) := by
+    simpa using (tendsto_const_nhds (x := (4:ℝ))).sub inv
+  have den : Tendsto (fun k : ℕ => (b k:ℝ)/(3:ℝ)^k - 2*((3:ℝ)^k)⁻¹) atTop (nhds c) := by
+    simpa [b, Function.comp_def] using
+      ((tendsto_nat_floor_mul_div_atTop (by linarith : 0 ≤ c)).comp grow).sub
+        ((tendsto_const_nhds (x := (2:ℝ))).mul inv)
+  refine (num.div den (by linarith)).congr fun k => ?_
+  have hk := pow_pos_nat k
+  obtain ⟨lo, hi⟩ := interval k
+  change (4-((3:ℝ)^k)⁻¹) / ((b k:ℝ)/3^k - 2*((3:ℝ)^k)⁻¹) =
+    (count (b k-2):ℝ)/((b k-2:ℕ):ℝ)
+  rw [plateau (k := k) (by omega) (by omega), count_left,
+    Nat.cast_sub (by omega : 1 ≤ 4*3^k), Nat.cast_sub (by omega : 2 ≤ b k)]
   push_cast
-  have hp : (3 : ℝ) ^ k ≠ 0 := by positivity
-  have hcut : (c : ℝ) * 3 ^ k - 2 ≠ 0 := by
-    have hn : c * 3 ^ k - 2 ≠ 0 := by rcases hc with rfl | rfl <;> omega
-    have hcast : ((c * 3 ^ k - 2 : ℕ) : ℝ) ≠ 0 := by exact_mod_cast hn
-    simpa only [Nat.cast_sub htwo, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using hcast
-  field_simp [hp, hcut]
+  have p : (3:ℝ)^k ≠ 0 := by positivity
+  have hn : (2:ℝ) < b k := by exact_mod_cast (show 2 < b k by omega)
+  have hn0 : (b k:ℝ)-2 ≠ 0 := by linarith
+  rw [show (b k:ℝ)/3^k - 2*((3:ℝ)^k)⁻¹ = ((b k:ℝ)-2)/3^k by ring]
+  field_simp [p, hn0]
 
-open Filter in
-private theorem cutoff_cofinal {c : ℕ} (hc : c = 5 ∨ c = 7) :
-    Tendsto (fun k : ℕ => c * 3 ^ k - 2) atTop atTop := by
-  refine tendsto_atTop.2 fun n => ?_
-  have hpow := tendsto_pow_atTop_atTop_of_one_lt (by decide : (1 : ℕ) < 3)
-  filter_upwards [tendsto_atTop.1 hpow (n + 2)] with k hk
-  rcases hc with rfl | rfl <;> omega
+/-- The closed interval of all limits along strictly increasing cutoffs. -/
+theorem subsequence_iff (d : ℝ) :
+    (∃ s : ℕ → ℕ, StrictMono s ∧ Tendsto (coverage ∘ s) atTop (nhds d)) ↔
+      4/7 ≤ d ∧ d ≤ 4/5 := by
+  constructor
+  · rintro ⟨s, hs, conv⟩
+    have hlarge := hs.tendsto_atTop.eventually_ge_atTop 3
+    have small := (tendsto_const_div_atTop_nhds_zero_nat (3:ℝ)).comp hs.tendsto_atTop
+    have upper : Tendsto (fun k => (4+(3:ℝ)/(s k))/5) atTop (nhds (4/5:ℝ)) := by
+      simpa [Function.comp_def] using ((tendsto_const_nhds (x := (4:ℝ))).add small).div_const 5
+    constructor
+    · apply ge_of_tendsto conv
+      filter_upwards [hlarge] with k hk
+      change 4/7 ≤ (count (s k):ℝ)/(s k)
+      rw [le_div_iff₀ (Nat.cast_pos.mpr (by omega))]
+      have h : 4*(s k:ℝ) ≤ 7*count (s k) := by exact_mod_cast (bounds hk).1
+      linarith
+    · apply le_of_tendsto_of_tendsto conv upper
+      filter_upwards [hlarge] with k hk
+      change (count (s k):ℝ)/(s k) ≤ (4+3/(s k))/5
+      have h : 5*(count (s k):ℝ) ≤ 4*(s k)+3 := by exact_mod_cast (bounds hk).2
+      have hp : (0:ℝ) < s k := Nat.cast_pos.mpr (by omega)
+      field_simp
+      linarith
+  · rintro ⟨lo, hi⟩
+    have hd : 0 < d := by linarith
+    have h := plateau_ray (c := 4/d) ((le_div_iff₀ hd).mpr (by linarith))
+      ((div_le_iff₀ hd).mpr (by linarith))
+    simpa [div_div_eq_mul_div, hd.ne'] using h
 
-open Filter in
-private theorem no_natural_density (d : ℝ) : ¬ Tendsto coverage atTop (nhds d) := by
+private theorem no_density (d : ℝ) : ¬ Tendsto coverage atTop (nhds d) := by
   intro h
-  have cl : (5 : ℕ) = 5 ∨ (5 : ℕ) = 7 := Or.inl rfl
-  have cu : (7 : ℕ) = 5 ∨ (7 : ℕ) = 7 := Or.inr rfl
-  have hl := tendsto_nhds_unique (h.comp (cutoff_cofinal cl)) (cutoff_tendsto cl)
-  have hu := tendsto_nhds_unique (h.comp (cutoff_cofinal cu)) (cutoff_tendsto cu)
-  have he := hl.symm.trans hu
-  norm_num at he
+  obtain ⟨s, hs, low⟩ := (subsequence_iff (4/7)).2 (by norm_num)
+  obtain ⟨t, ht, high⟩ := (subsequence_iff (4/5)).2 (by norm_num)
+  have := tendsto_nhds_unique (h.comp hs.tendsto_atTop) low
+  have := tendsto_nhds_unique (h.comp ht.tendsto_atTop) high
+  linarith
 
-end OMA.S_oeis_a171884
+end A171884Intervals
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a171884.main) := by
   intro h
-  exact OMA.S_oeis_a171884.no_natural_density (2 / 3) h.2
+  exact A171884Intervals.no_density _ h.2

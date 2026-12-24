@@ -4,8 +4,14 @@ import Mathlib.Tactic.NormNum.Prime
 import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import Mathlib.Tactic.Ring
 import Mathlib.Data.Int.ModEq
+import Mathlib.Data.Nat.Periodic
+import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum.LegendreSymbol
+
+/-! Original formalization by @ali-hamdan-007, PR #3901, with contributions from Sol workers.
+The uniqueness of the positive extension of {1,3,8} is due to Baker and Davenport;
+see https://web.math.pmf.unizg.hr/~duje/quint.html, around Conjecture 2.1. -/
 
 namespace TupleOddShift
 
@@ -101,22 +107,15 @@ theorem odd_shift_dvd (r k : Nat) (A B : Int) :
   obtain ⟨t, ht⟩ := (odd_even_dvd r k).1
   change P = U r*t at ht
   refine ⟨t*(P*(A*A + 3*B*B) + 6*A*Q*B), ?_⟩
-  calc
-    _ = P*(P*A*A + 6*A*Q*B) + (3*Q*Q + 1)*(3*B*B) := by grind
-    _ = P*(P*(A*A + 3*B*B) + 6*A*Q*B) := by rw [← hn]; grind
-    _ = _ := by
-      conv => lhs; arg 1; rw [ht]
-      grind
+  rw [← mul_assoc, ← ht]
+  linear_combination -3*B*B*hn
 
 theorem odd_shift_emod (r k : Nat) (A B : Int) :
     ((shift (r*(2*k+1)) A B).1 * (shift (r*(2*k+1)) A B).1) % U r =
       (-3*B*B) % U r := by
   apply Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr
   apply Int.dvd_iff_emod_eq_zero.mp
-  have hm : (shift (r*(2*k+1)) A B).1 * (shift (r*(2*k+1)) A B).1 - -3*B*B =
-      (shift (r*(2*k+1)) A B).1 * (shift (r*(2*k+1)) A B).1 + 3*B*B := by grind
-  rw [hm]
-  exact odd_shift_dvd r k A B
+  convert odd_shift_dvd r k A B using 1; ring
 
 theorem odd_shift_emod_of_odd (r h : Nat) (A B : Int) (hh : h % 2 = 1) :
     ((shift (r*h) A B).1 * (shift (r*h) A B).1) % U r =
@@ -184,10 +183,7 @@ namespace TupleSeedOrbit
 
 open TupleOddShift
 
-theorem coeff_pos (n : Nat) : 0 < U n ∧ 0 ≤ V n := by
-  induction n with
-  | zero => decide
-  | succ n ih => rw [U_succ, V_succ]; omega
+theorem coeff_pos (n : Nat) : 0 < U n ∧ 0 ≤ V n := coeff_nonneg n
 
 /-- The fourth power of 2 + √3 is 97 + 56√3, hence 1 modulo 4. -/
 theorem U_mod_four (r : Nat) (hr : 4 ∣ r) : (U r).toNat % 4 = 1 := by
@@ -226,10 +222,7 @@ theorem minus_three_seed (n : Nat) :
 
 theorem plus_two_seed (n : Nat) (hn : 2 ≤ n) :
     shift (n-2) 19 11 = ((TuplePell.three n).2, (TuplePell.three n).1) := by
-  have h := shift_add (n-2) 2 1 1
-  have ht : n - 2 + 2 = n := by omega
-  rw [ht, standard_seed] at h
-  exact h.symm
+  simpa [Nat.sub_add_cancel hn, standard_seed, TuplePell.three] using (shift_add (n-2) 2 1 1).symm
 
 end TupleSeedOrbit
 
@@ -237,24 +230,12 @@ namespace OMA.TupleIndexFactor
 
 theorem twoPart (n : Nat) (hn : 0 < n) :
     ∃ e h : Nat, h % 2 = 1 ∧ n = 2^e * h := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    by_cases ho : n % 2 = 1
-    · exact ⟨0, n, ho, by simp⟩
-    · have hnEq : n = 2 * (n / 2) := by omega
-      obtain ⟨e,h,hh,he⟩ := ih (n / 2) (by omega) (by omega)
-      refine ⟨e+1,h,hh,?_⟩
-      calc
-        n = 2 * (n / 2) := hnEq
-        _ = 2^(e+1) * h := by rw [he, Nat.pow_succ]; ac_rfl
+  simpa only [Nat.odd_iff] using Nat.exists_eq_two_pow_mul_odd hn.ne'
 
 theorem distanceFactor {d j : Nat} (hd : 0 < d) (hj : (4*j) ∣ d) :
     ∃ k h₀ : Nat, 2 ≤ k ∧ h₀ % 2 = 1 ∧ d = 2^k * j * h₀ := by
   obtain ⟨q,hq⟩ := hj
-  have hqpos : 0 < q := by
-    cases q with
-    | zero => simp at hq; omega
-    | succ q => omega
+  have hqpos := Nat.pos_of_mul_pos_left (hq ▸ hd)
   obtain ⟨e,h₀,hh,h⟩ := twoPart q hqpos
   refine ⟨e+2,h₀,by omega,hh,?_⟩
   rw [hq,h,Nat.pow_add]
@@ -265,15 +246,8 @@ theorem divisorFactor {d j k h₀ g : Nat} (hj : j % 2 = 1)
     (h₀odd : h₀ % 2 = 1) (heq : d = 2^k*j*h₀) (hg : g ∣ j) :
     ∃ h : Nat, h % 2 = 1 ∧ d = (g*2^k)*h := by
   obtain ⟨q,hq⟩ := hg
-  have ho : (g % 2 * (q % 2)) % 2 = 1 := by
-    rw [← Nat.mul_mod, ← hq]
-    exact hj
-  have hqodd : q % 2 = 1 := by
-    have hzero : q % 2 ≠ 0 := by
-      intro hz
-      rw [hz, Nat.mul_zero, Nat.zero_mod] at ho
-      contradiction
-    omega
+  have hqodd : q % 2 = 1 :=
+    Nat.odd_iff.mp ((Nat.odd_iff.mpr hj).of_dvd_nat ⟨g, by rw [hq]; ac_rfl⟩)
   refine ⟨q*h₀, ?_, ?_⟩
   · rw [Nat.mul_mod, hqodd, h₀odd]
   · rw [heq,hq]
@@ -348,20 +322,11 @@ private theorem periodic (p : ℕ) (h : residuePair p 120 = residuePair p 0) (n 
   induction n with
   | zero => exact h
   | succ n ih =>
-      rw [show n + 1 + 120 = (n + 120) + 1 by omega]
-      change (let (x, y) := residuePair p (n + 120); (2*x+y, 3*x+2*y)) =
-        (let (x, y) := residuePair p n; (2*x+y, 3*x+2*y))
-      rw [ih]
+      rw [show n+1+120 = (n+120)+1 by omega, residuePair, ih, residuePair]
 
 private theorem reduceIndex (p : ℕ) (h : residuePair p 120 = residuePair p 0) (n : ℕ) :
-    residuePair p n = residuePair p (n % 120) := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-      by_cases hn : n < 120
-      · rw [Nat.mod_eq_of_lt hn]
-      · have hp := periodic p h (n - 120)
-        rw [show n - 120 + 120 = n by omega] at hp
-        rw [hp, ih (n - 120) (by omega), show (n - 120) % 120 = n % 120 by omega]
+    residuePair p n = residuePair p (n % 120) :=
+  (Function.Periodic.map_mod_nat (periodic p h) n).symm
 
 /-- Binary powering with enough fuel to handle the four sieve exponents. -/
 private def powBits {R : Type} [Monoid R] : ℕ → R → ℕ → R
@@ -484,27 +449,17 @@ private def state (b : Nat) (a : Int) : Nat → Int
   | k+1 => (2 * state b a k ^ 2 - 1) % b
 
 private theorem state_reduces (b : Nat) (a : Int) (t : Nat)
-    (ht : 0 < t) (hclose : state b a (2+t) = state b a 2) (k : Nat) :
+    (_ht : 0 < t) (hclose : state b a (2+t) = state b a 2) (k : Nat) :
     state b a (k+2) = state b a (k%t+2) := by
-  have hshift (j : Nat) : state b a (j+2+t) = state b a (j+2) := by
+  have hshift : Function.Periodic (fun j => state b a (j+2)) t := by
+    intro j
     induction j with
-    | zero => simpa using hclose
+    | zero => simpa [Nat.add_comm] using hclose
     | succ j ih =>
-      rw [show j+1+2+t = j+2+t+1 by omega, show j+1+2 = j+2+1 by omega, state, state, ih]
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    if hk : k < t then
-      rw [Nat.mod_eq_of_lt hk]
-    else
-      have hkt : k-t < k := by omega
-      have he : k-t+2+t = k+2 := by omega
-      have hm : (k-t)%t = k%t := by
-        simpa only [Nat.add_mod_right] using congrArg (· % t) (Nat.sub_add_cancel (Nat.le_of_not_gt hk))
-      calc
-        _ = state b a (k-t+2+t) := by rw [he]
-        _ = state b a (k-t+2) := hshift _
-        _ = state b a ((k-t)%t+2) := ih (k-t) hkt
-        _ = _ := by rw [hm]
+      dsimp only at ih ⊢
+      rw [show j+1+t+2 = j+t+2+1 by omega, show j+1+2 = j+2+1 by omega, state, ih]
+      rfl
+  exact (hshift.map_mod_nat k).symm
 
 private theorem state_of_coeff (U : Nat → Int) (hdouble : ∀ r, U (2*r) = 2*U r^2-1)
     (b g k : Nat) : U (g * 2^k) % b = state b (U g) k := by

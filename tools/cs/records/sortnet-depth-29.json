@@ -1,0 +1,23 @@
+{
+ "direction": "below",
+ "id": "sortnet-depth-29",
+ "limits": {
+  "cpu_seconds": 120,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_comparators": 400,
+ "measure": "depth",
+ "not_checked": "the lower-bound side (a proof of optimality) is not checked here",
+ "program": "networks",
+ "record": 14,
+ "statement_sha256": "bfbbb00eece76ba5ab558bb159d1c7b1ba9bb3779f597d34b86c25f2e8f617cb",
+ "test": "sort",
+ "title": "Depth-13 sorting network for 29 to 32 inputs",
+ "wires": [
+  29,
+  30,
+  31,
+  32
+ ]
+}

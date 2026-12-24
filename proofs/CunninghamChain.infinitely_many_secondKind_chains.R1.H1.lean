@@ -6,24 +6,17 @@ import Mathlib
 
 /-! Step CunninghamChain.infinitely_many_secondKind_chains.R1.H1. -/
 
-theorem P8Cunningham.cunn_h1 : Set.Infinite {p : ℕ | CunninghamChain.IsSecondKindChainOfLength p 1} := by
+theorem OMA.solution : OMA.R_CunninghamChain_infinitely_many_secondKind_chains_R1.H1 := by
   apply Set.infinite_of_forall_exists_gt
   intro N
   obtain ⟨p, hpN, hpp, hmod⟩ := Nat.forall_exists_prime_gt_and_modEq (N + 5) (q := 3) (a := 2)
     (by norm_num) (by norm_num)
   refine ⟨p, ⟨Nat.one_pos, ?_, ?_⟩, by omega⟩
   · intro i hi
-    have : i = 0 := by omega
-    subst this
+    obtain rfl : i = 0 := by omega
     simpa [CunninghamChain.secondKindTerm] using hpp
   · simp only [CunninghamChain.secondKindTerm]
     intro hq
-    have h3 : 3 ∣ 2 * p - 1 := by
-      have := hmod
-      unfold Nat.ModEq at this
-      omega
+    have h3 : 3 ∣ 2 * p - 1 := by unfold Nat.ModEq at hmod; omega
     have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hq).mp h3
     omega
-
-theorem OMA.solution : OMA.R_CunninghamChain_infinitely_many_secondKind_chains_R1.H1 :=
-  P8Cunningham.cunn_h1

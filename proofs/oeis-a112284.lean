@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a112284
 import Mathlib
 
+open PowerSeries Finset.Nat
+
 namespace OMA.P_oeis_a112284
 
 open OMA.S_oeis_a112284
@@ -15,10 +17,10 @@ private def c0 (m : ℕ) : ℤ := cVals.getD m 0
 `coeff m (B ^ n) = n * coeff m B + R`, where `R` depends only on `coeff k B` for `k < m`. -/
 private lemma coeff_pow_eq_linear (n : ℕ) :
     ∀ B1 B2 : PowerSeries ℤ,
-      PowerSeries.constantCoeff B1 = 1 → PowerSeries.constantCoeff B2 = 1 →
-      ∀ m : ℕ, (∀ k < m, PowerSeries.coeff k B1 = PowerSeries.coeff k B2) →
-        PowerSeries.coeff m (B1 ^ n) - (n : ℤ) * PowerSeries.coeff m B1 =
-        PowerSeries.coeff m (B2 ^ n) - (n : ℤ) * PowerSeries.coeff m B2 := by
+      constantCoeff B1 = 1 → constantCoeff B2 = 1 →
+      ∀ m : ℕ, (∀ k < m, coeff k B1 = coeff k B2) →
+        coeff m (B1 ^ n) - (n : ℤ) * coeff m B1 =
+        coeff m (B2 ^ n) - (n : ℤ) * coeff m B2 := by
   induction n with
   | zero =>
     intro B1 B2 _ _ m _
@@ -29,39 +31,39 @@ private lemma coeff_pow_eq_linear (n : ℕ) :
     by_cases hm : m = 0
     · subst hm
       simp [h1, h2]
-    · have hsplit : ∀ (P Q : PowerSeries ℤ), PowerSeries.constantCoeff P = 1 → PowerSeries.constantCoeff Q = 1 →
-          PowerSeries.coeff m (P * Q) =
-          PowerSeries.coeff m P + PowerSeries.coeff m Q +
+    · have hsplit : ∀ (P Q : PowerSeries ℤ), constantCoeff P = 1 → constantCoeff Q = 1 →
+          coeff m (P * Q) =
+          coeff m P + coeff m Q +
           ∑ j ∈ Finset.Icc 1 (m - 1),
-            PowerSeries.coeff j P * PowerSeries.coeff (m - j) Q := by
+            coeff j P * coeff (m - j) Q := by
         intro P Q hP hQ
-        rw [PowerSeries.coeff_mul]
-        rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => PowerSeries.coeff x P * PowerSeries.coeff y Q)]
+        rw [coeff_mul]
+        rw [sum_antidiagonal_eq_sum_range_succ (fun x y => coeff x P * coeff y Q)]
         rw [Finset.sum_range_succ, Nat.sub_self]
-        have hP0 : PowerSeries.coeff 0 P = 1 := by simpa using hP
-        have hQ0 : PowerSeries.coeff 0 Q = 1 := by simpa using hQ
+        have hP0 : coeff 0 P = 1 := by simpa using hP
+        have hQ0 : coeff 0 Q = 1 := by simpa using hQ
         rw [hQ0, mul_one]
         obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
         rw [Finset.sum_range_succ', Nat.sub_zero, hP0, one_mul]
-        have hmid_eq : ∑ x ∈ Finset.range k, PowerSeries.coeff (x + 1) P * PowerSeries.coeff (k + 1 - (x + 1)) Q =
-            ∑ j ∈ Finset.Icc 1 k, PowerSeries.coeff j P * PowerSeries.coeff (k + 1 - j) Q := by
+        have hmid_eq : ∑ x ∈ Finset.range k, coeff (x + 1) P * coeff (k + 1 - (x + 1)) Q =
+            ∑ j ∈ Finset.Icc 1 k, coeff j P * coeff (k + 1 - j) Q := by
           refine Finset.sum_bij (fun x _ => x + 1) ?_ ?_ ?_ ?_
           · intro x hx; simp only [Finset.mem_range, Finset.mem_Icc] at hx ⊢; omega
           · intro _ _ _ _ h; omega
           · intro j hj; simp only [Finset.mem_Icc, Finset.mem_range] at hj ⊢; exact ⟨j - 1, by omega, by omega⟩
           · intro _ _; rfl
         rw [Nat.succ_eq_add_one, Nat.add_sub_cancel, hmid_eq]; ring
-      have hc1 : PowerSeries.constantCoeff (B1 ^ n) = 1 := by simp [h1]
-      have hc2 : PowerSeries.constantCoeff (B2 ^ n) = 1 := by simp [h2]
+      have hc1 : constantCoeff (B1 ^ n) = 1 := by simp [h1]
+      have hc2 : constantCoeff (B2 ^ n) = 1 := by simp [h2]
       rw [hsplit (B1 ^ n) B1 hc1 h1, hsplit (B2 ^ n) B2 hc2 h2]
       have hmid : ∑ j ∈ Finset.Icc 1 (m - 1),
-            PowerSeries.coeff j (B1 ^ n) * PowerSeries.coeff (m - j) B1 =
+            coeff j (B1 ^ n) * coeff (m - j) B1 =
           ∑ j ∈ Finset.Icc 1 (m - 1),
-            PowerSeries.coeff j (B2 ^ n) * PowerSeries.coeff (m - j) B2 := by
+            coeff j (B2 ^ n) * coeff (m - j) B2 := by
         refine Finset.sum_congr rfl (fun j hj => ?_)
         simp only [Finset.mem_Icc] at hj
-        have hB : PowerSeries.coeff (m - j) B1 = PowerSeries.coeff (m - j) B2 := hlt (m - j) (by omega)
-        have hpow : PowerSeries.coeff j (B1 ^ n) = PowerSeries.coeff j (B2 ^ n) := by
+        have hB : coeff (m - j) B1 = coeff (m - j) B2 := hlt (m - j) (by omega)
+        have hpow : coeff j (B1 ^ n) = coeff j (B2 ^ n) := by
           have := ih B1 B2 h1 h2 j (fun k hk => hlt k (by omega))
           have hBp1 := hlt j (by omega)
           rw [hBp1] at this
@@ -76,8 +78,8 @@ private lemma coeff_pow_eq_linear (n : ℕ) :
 private noncomputable def buildB (n : ℕ) (hn : 1 ≤ n) : ℕ → ℤ
   | 0 => 1
   | m + 1 =>
-    let Bprev : PowerSeries ℤ := PowerSeries.mk (fun k => if k ≤ m then buildB n hn k else 0)
-    let rem : ℤ := PowerSeries.coeff (m + 1) (Bprev ^ n)
+    let Bprev : PowerSeries ℤ := mk (fun k => if k ≤ m then buildB n hn k else 0)
+    let rem : ℤ := coeff (m + 1) (Bprev ^ n)
     let cm : ℤ := ((rem - 1) % (n : ℤ)) + 1
     (cm - rem) / (n : ℤ)
 
@@ -85,26 +87,26 @@ private lemma buildB_zero (n : ℕ) (hn : 1 ≤ n) : buildB n hn 0 = 1 := by
   simp [buildB]
 
 private lemma isRow_buildB (n : ℕ) (hn : 1 ≤ n) :
-    IsRowA112283 n (fun m => PowerSeries.coeff m ((PowerSeries.mk (buildB n hn)) ^ n)) := by
-  set B : PowerSeries ℤ := PowerSeries.mk (buildB n hn)
-  have hB0 : PowerSeries.constantCoeff B = 1 := by
+    IsRowA112283 n (fun m => coeff m ((mk (buildB n hn)) ^ n)) := by
+  set B : PowerSeries ℤ := mk (buildB n hn)
+  have hB0 : constantCoeff B = 1 := by
     simp [B, buildB_zero]
   refine ⟨by simp [hB0], ?_, ⟨B, hB0, fun _ => rfl⟩⟩
   intro m hm
   rcases Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0) with ⟨k, rfl⟩
-  set Bprev : PowerSeries ℤ := PowerSeries.mk (fun j => if j ≤ k then buildB n hn j else 0)
-  have hBp0 : PowerSeries.constantCoeff Bprev = 1 := by
+  set Bprev : PowerSeries ℤ := mk (fun j => if j ≤ k then buildB n hn j else 0)
+  have hBp0 : constantCoeff Bprev = 1 := by
     simp [Bprev, buildB_zero]
-  have hlt : ∀ j < k + 1, PowerSeries.coeff j B = PowerSeries.coeff j Bprev := by
+  have hlt : ∀ j < k + 1, coeff j B = coeff j Bprev := by
     intro j hj
     simp [B, Bprev, show j ≤ k by omega]
   have hlin := coeff_pow_eq_linear n B Bprev hB0 hBp0 (k + 1) hlt
-  have hBp_k1 : PowerSeries.coeff (k + 1) Bprev = 0 := by
+  have hBp_k1 : coeff (k + 1) Bprev = 0 := by
     simp [Bprev]
   rw [hBp_k1, mul_zero, sub_zero] at hlin
-  set rem : ℤ := PowerSeries.coeff (k + 1) (Bprev ^ n)
+  set rem : ℤ := coeff (k + 1) (Bprev ^ n)
   set cm : ℤ := ((rem - 1) % (n : ℤ)) + 1
-  have hBk1 : PowerSeries.coeff (k + 1) B = (cm - rem) / (n : ℤ) := by
+  have hBk1 : coeff (k + 1) B = (cm - rem) / (n : ℤ) := by
     simp [B, buildB, Bprev, rem, cm]
   have hn_pos : (0 : ℤ) < (n : ℤ) := by omega
   have hdvd : (n : ℤ) ∣ (cm - rem) := by
@@ -114,10 +116,10 @@ private lemma isRow_buildB (n : ℕ) (hn : 1 ≤ n) :
     refine ⟨-((rem - 1) / (n : ℤ)), ?_⟩
     linarith
   have hmul_div : (n : ℤ) * ((cm - rem) / (n : ℤ)) = cm - rem := Int.mul_ediv_cancel' hdvd
-  have hcoeff : PowerSeries.coeff (k + 1) (B ^ n) = cm := by
+  have hcoeff : coeff (k + 1) (B ^ n) = cm := by
     rw [hBk1, hmul_div] at hlin
     linarith
-  change 1 ≤ PowerSeries.coeff (k + 1) (B ^ n) ∧ PowerSeries.coeff (k + 1) (B ^ n) ≤ (n : ℤ)
+  change 1 ≤ coeff (k + 1) (B ^ n) ∧ coeff (k + 1) (B ^ n) ≤ (n : ℤ)
   rw [hcoeff]
   have hmod_ge : 0 ≤ (rem - 1) % (n : ℤ) := Int.emod_nonneg (rem - 1) (by omega)
   have hmod_lt : (rem - 1) % (n : ℤ) < (n : ℤ) := Int.emod_lt_of_pos (rem - 1) hn_pos
@@ -128,42 +130,42 @@ private lemma isRow_buildB (n : ℕ) (hn : 1 ≤ n) :
 private lemma mul_deriv_pow (B : PowerSeries ℤ) (n : ℕ) :
     ∀ r : ℕ,
       ∑ j ∈ Finset.range (r + 1),
-        PowerSeries.coeff j B * ((r + 1 - j : ℕ) : ℤ) * PowerSeries.coeff (r + 1 - j) (B ^ n) =
+        coeff j B * ((r + 1 - j : ℕ) : ℤ) * coeff (r + 1 - j) (B ^ n) =
       (n : ℤ) * ∑ j ∈ Finset.range (r + 1),
-        ((j + 1 : ℕ) : ℤ) * PowerSeries.coeff (j + 1) B * PowerSeries.coeff (r - j) (B ^ n) := by
+        ((j + 1 : ℕ) : ℤ) * coeff (j + 1) B * coeff (r - j) (B ^ n) := by
   intro r
-  have hderiv : B * PowerSeries.derivative ℤ (B ^ n) = (n : ℤ) • (PowerSeries.derivative ℤ B * B ^ n) := by
+  have hderiv : B * derivative ℤ (B ^ n) = (n : ℤ) • (derivative ℤ B * B ^ n) := by
     induction n with
     | zero => simp
     | succ k ih =>
       rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, mul_add]
-      have h1 : B * (B ^ k * PowerSeries.derivative ℤ B) = PowerSeries.derivative ℤ B * (B ^ k * B) := by ring
-      have h3 : B * (B * PowerSeries.derivative ℤ (B ^ k)) = (B * PowerSeries.derivative ℤ (B ^ k)) * B := by ring
+      have h1 : B * (B ^ k * derivative ℤ B) = derivative ℤ B * (B ^ k * B) := by ring
+      have h3 : B * (B * derivative ℤ (B ^ k)) = (B * derivative ℤ (B ^ k)) * B := by ring
       rw [h1, h3, ih]
       push_cast
       simp only [zsmul_eq_mul, Int.cast_add, Int.cast_one]
       ring
-  have hc := congr_arg (PowerSeries.coeff r) hderiv
-  rw [PowerSeries.coeff_mul, map_zsmul, zsmul_eq_mul, PowerSeries.coeff_mul] at hc
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y =>
-      PowerSeries.coeff x B * PowerSeries.coeff y (PowerSeries.derivative ℤ (B ^ n))),
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y =>
-      PowerSeries.coeff x (PowerSeries.derivative ℤ B) * PowerSeries.coeff y (B ^ n))] at hc
+  have hc := congr_arg (coeff r) hderiv
+  rw [coeff_mul, map_zsmul, zsmul_eq_mul, coeff_mul] at hc
+  rw [sum_antidiagonal_eq_sum_range_succ (fun x y =>
+      coeff x B * coeff y (derivative ℤ (B ^ n))),
+    sum_antidiagonal_eq_sum_range_succ (fun x y =>
+      coeff x (derivative ℤ B) * coeff y (B ^ n))] at hc
   have hlhs : ∑ j ∈ Finset.range (r + 1),
-      PowerSeries.coeff j B * PowerSeries.coeff (r - j) (PowerSeries.derivative ℤ (B ^ n)) =
+      coeff j B * coeff (r - j) (derivative ℤ (B ^ n)) =
       ∑ j ∈ Finset.range (r + 1),
-        PowerSeries.coeff j B * ((r + 1 - j : ℕ) : ℤ) * PowerSeries.coeff (r + 1 - j) (B ^ n) := by
+        coeff j B * ((r + 1 - j : ℕ) : ℤ) * coeff (r + 1 - j) (B ^ n) := by
     refine Finset.sum_congr rfl (fun j hj => ?_)
     have hjr : j ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    rw [PowerSeries.coeff_derivative]
+    rw [coeff_derivative]
     have hsub : r - j + 1 = r + 1 - j := by omega
     rw [← hsub]; push_cast; ring
   have hrhs : ∑ j ∈ Finset.range (r + 1),
-      PowerSeries.coeff j (PowerSeries.derivative ℤ B) * PowerSeries.coeff (r - j) (B ^ n) =
+      coeff j (derivative ℤ B) * coeff (r - j) (B ^ n) =
       ∑ j ∈ Finset.range (r + 1),
-        ((j + 1 : ℕ) : ℤ) * PowerSeries.coeff (j + 1) B * PowerSeries.coeff (r - j) (B ^ n) := by
+        ((j + 1 : ℕ) : ℤ) * coeff (j + 1) B * coeff (r - j) (B ^ n) := by
     refine Finset.sum_congr rfl (fun j _ => ?_)
-    rw [PowerSeries.coeff_derivative]; push_cast; ring
+    rw [coeff_derivative]; push_cast; ring
   rw [hlhs, hrhs] at hc
   exact hc
 
@@ -174,13 +176,13 @@ private lemma diff_rec_27 : ∀ r : ℕ, r ≤ 26 →
   intro r hr
   interval_cases r <;> decide
 
-/-- For `n = 27`, the constructed `B = PowerSeries.mk (buildB 27 _)` matches `b0` and `B^27` matches `c0` up to degree 27! -/
+/-- For `n = 27`, the constructed `B = mk (buildB 27 _)` matches `b0` and `B^27` matches `c0` up to degree 27! -/
 private lemma buildB_27_eq :
     ∀ m : ℕ, m ≤ 27 →
       buildB 27 (by omega) m = b0 m ∧
-      PowerSeries.coeff m ((PowerSeries.mk (buildB 27 (by omega))) ^ 27) = c0 m := by
-  set B : PowerSeries ℤ := PowerSeries.mk (buildB 27 (by omega))
-  have hB0 : PowerSeries.constantCoeff B = 1 := by simp [B, buildB_zero]
+      coeff m ((mk (buildB 27 (by omega))) ^ 27) = c0 m := by
+  set B : PowerSeries ℤ := mk (buildB 27 (by omega))
+  have hB0 : constantCoeff B = 1 := by simp [B, buildB_zero]
   have hrow := isRow_buildB 27 (by omega)
   intro m
   induction m using Nat.strong_induction_on with
@@ -214,46 +216,46 @@ private lemma buildB_27_eq :
           ∑ j ∈ Finset.range r, ((j + 1 : ℕ) : ℤ) * f (j + 1) * g (r - j) := by
         intro f g hg0
         rw [Finset.sum_range_succ, Nat.sub_self, hg0, mul_one, add_comm]
-      have hB0' : PowerSeries.coeff 0 B = 1 := by simpa using hB0
-      have hA0' : PowerSeries.coeff 0 (B ^ 27) = 1 := by simp [hB0]
+      have hB0' : coeff 0 B = 1 := by simpa using hB0
+      have hA0' : coeff 0 (B ^ 27) = 1 := by simp [hB0]
       have hb00 : b0 0 = 1 := by decide
       have hc00 : c0 0 = 1 := by decide
-      rw [hsplitL (fun j => PowerSeries.coeff j B) (fun j => PowerSeries.coeff j (B ^ 27)) hB0',
-        hsplitR (fun j => PowerSeries.coeff j B) (fun j => PowerSeries.coeff j (B ^ 27)) hA0'] at hmd
+      rw [hsplitL (fun j => coeff j B) (fun j => coeff j (B ^ 27)) hB0',
+        hsplitR (fun j => coeff j B) (fun j => coeff j (B ^ 27)) hA0'] at hmd
       rw [hsplitL b0 c0 hb00, hsplitR b0 c0 hc00] at hrec
-      have hL_eq : ∑ j ∈ Finset.Icc 1 r, PowerSeries.coeff j B * ((r + 1 - j : ℕ) : ℤ) * PowerSeries.coeff (r + 1 - j) (B ^ 27) =
+      have hL_eq : ∑ j ∈ Finset.Icc 1 r, coeff j B * ((r + 1 - j : ℕ) : ℤ) * coeff (r + 1 - j) (B ^ 27) =
           ∑ j ∈ Finset.Icc 1 r, b0 j * ((r + 1 - j : ℕ) : ℤ) * c0 (r + 1 - j) := by
         refine Finset.sum_congr rfl (fun j hj => ?_)
         simp only [Finset.mem_Icc] at hj
         have h1 := (ih j (by omega) (by omega)).1
         have h2 := (ih (r + 1 - j) (by omega) (by omega)).2
-        simp only [B, PowerSeries.coeff_mk] at *
+        simp only [B, coeff_mk] at *
         rw [h1, h2]
-      have hR_eq : ∑ j ∈ Finset.range r, ((j + 1 : ℕ) : ℤ) * PowerSeries.coeff (j + 1) B * PowerSeries.coeff (r - j) (B ^ 27) =
+      have hR_eq : ∑ j ∈ Finset.range r, ((j + 1 : ℕ) : ℤ) * coeff (j + 1) B * coeff (r - j) (B ^ 27) =
           ∑ j ∈ Finset.range r, ((j + 1 : ℕ) : ℤ) * b0 (j + 1) * c0 (r - j) := by
         refine Finset.sum_congr rfl (fun j hj => ?_)
         simp only [Finset.mem_range] at hj
         have h1 := (ih (j + 1) (by omega) (by omega)).1
         have h2 := (ih (r - j) (by omega) (by omega)).2
-        simp only [B, PowerSeries.coeff_mk] at *
+        simp only [B, coeff_mk] at *
         rw [h1, h2]
       rw [hL_eq, hR_eq] at hmd
-      have hdiff : ((r + 1 : ℕ) : ℤ) * (PowerSeries.coeff (r + 1) (B ^ 27) - c0 (r + 1)) =
-          ((r + 1 : ℕ) : ℤ) * (27 * (PowerSeries.coeff (r + 1) B - b0 (r + 1))) := by
+      have hdiff : ((r + 1 : ℕ) : ℤ) * (coeff (r + 1) (B ^ 27) - c0 (r + 1)) =
+          ((r + 1 : ℕ) : ℤ) * (27 * (coeff (r + 1) B - b0 (r + 1))) := by
         push_cast at hmd hrec ⊢
         linear_combination hmd - hrec
       have hr1_ne : ((r + 1 : ℕ) : ℤ) ≠ 0 := by positivity
-      have hdiff' : PowerSeries.coeff (r + 1) (B ^ 27) - c0 (r + 1) =
-          27 * (PowerSeries.coeff (r + 1) B - b0 (r + 1)) :=
+      have hdiff' : coeff (r + 1) (B ^ 27) - c0 (r + 1) =
+          27 * (coeff (r + 1) B - b0 (r + 1)) :=
         mul_left_cancel₀ hr1_ne hdiff
-      have hc_bounds : 1 ≤ PowerSeries.coeff (r + 1) (B ^ 27) ∧ PowerSeries.coeff (r + 1) (B ^ 27) ≤ 27 :=
+      have hc_bounds : 1 ≤ coeff (r + 1) (B ^ 27) ∧ coeff (r + 1) (B ^ 27) ≤ 27 :=
         hrow.2.1 (r + 1) (by omega)
       have hc0_bounds : 1 ≤ c0 (r + 1) ∧ c0 (r + 1) ≤ 27 := by
         have hr26 : r ≤ 26 := by omega
         interval_cases r <;> decide
-      have hceq : PowerSeries.coeff (r + 1) (B ^ 27) = c0 (r + 1) := by omega
+      have hceq : coeff (r + 1) (B ^ 27) = c0 (r + 1) := by omega
       have hbeq : buildB 27 (by omega) (r + 1) = b0 (r + 1) := by
-        have : PowerSeries.coeff (r + 1) B = b0 (r + 1) := by omega
+        have : coeff (r + 1) B = b0 (r + 1) := by omega
         simpa [B] using this
       exact ⟨hbeq, hceq⟩
 
@@ -263,7 +265,7 @@ lemma disprove_a112284 :
           ((a n = 1 ∧ ∀ m : ℕ, 1 ≤ m → m < n → a m ≠ 1) ↔
             (n = 1 ∨ Nat.Prime n ∨ ∃ p : ℕ, Nat.Prime p ∧ Odd p ∧ n = p ^ 2))) := by
   intro h
-  set a : ℕ → ℤ := fun m => PowerSeries.coeff m ((PowerSeries.mk (buildB 27 (by omega))) ^ 27)
+  set a : ℕ → ℤ := fun m => coeff m ((mk (buildB 27 (by omega))) ^ 27)
   have hrow : IsRowA112283 27 a := isRow_buildB 27 (by omega)
   have hiff := h 27 (by omega) a hrow
   have hlhs : a 27 = 1 ∧ ∀ m : ℕ, 1 ≤ m → m < 27 → a m ≠ 1 := by

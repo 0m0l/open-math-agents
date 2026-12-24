@@ -1,0 +1,24 @@
+{
+  "id": "hadamard-expander",
+  "title": "Does a Hadamard expander exist?",
+  "statement": "A *Hadamard space* is a complete geodesic metric space $(X,d_X)$ of global nonpositive curvature in the sense of Alexandrov (equivalently, a complete $\\mathrm{CAT}(0)$ space): for all $x,y\\in X$ and every $t\\in[0,1]$ there is a point $w\\in X$ such that for every $z\\in X$,\n$$\nd_X(z,w)^2\\leqslant (1-t)\\,d_X(z,x)^2 + t\\,d_X(z,y)^2 - t(1-t)\\,d_X(x,y)^2.\n$$\nThe case $t=1/2$, together with completeness, implies the inequality for every $t$.\n\nFollowing Eskenazis, Mendel and Naor, graphs below are finite, connected and regular. A sequence of graphs $\\{G(n)\\}_{n=1}^{\\infty}$ is an *expander with respect to* a metric space $(X,d_X)$ if $|V_{G(n)}|\\to\\infty$, the degree of $G(n)$ is bounded independently of $n$, and there exists $\\gamma\\in(0,\\infty)$ such that for every $n$ and every labeling $\\{x_u\\}_{u\\in V_{G(n)}}\\subseteq X$,\n$$\n\\frac{1}{|V_{G(n)}|^2}\\sum_{(u,v)\\in V_{G(n)}\\times V_{G(n)}} d_X(x_u,x_v)^2 \\leqslant \\frac{\\gamma}{|E_{G(n)}|}\\sum_{\\{u,v\\}\\in E_{G(n)}} d_X(x_u,x_v)^2.\n$$\n(The left-hand average is over ordered pairs of vertices; the right-hand average is over undirected edges.) An expander with respect to every Hadamard space — in the terminology of arXiv:2510.18722, a *Hadamard expander* — is such a sequence for which, for every Hadamard space $X$, some finite $\\gamma_X$ works for all $n$.\n\n**Question.** Does a Hadamard expander exist?",
+  "why_open": "Stated as open by Alexandros Eskenazis, Manor Mendel and Assaf Naor, *Nonpositive curvature is not coarsely universal*, Invent. Math. 217 (2019); arXiv:1808.02179, Question 19, verbatim: \"Is there a sequence of graphs $\\{G(n)\\}_{n=1}^{\\infty}$ which is an expander with respect to every Alexandrov space of nonpositive curvature $X$? More modestly, is there such an expander that does not embed coarsely into any such $X$?\" There, a complete geodesic Alexandrov space of (global) nonpositive curvature is a Hadamard space (a complete $\\mathrm{CAT}(0)$ space). They write that Question 19 \"does not originate in the present work, and is in fact a well-known open problem,\" and that a yes would also resolve their Question 9.\n\nTwo related questions there remain open and would be answered no if none exists. Question 21, verbatim: \"Does there exist a sequence of graphs $\\{G(n)\\}_{n=1}^{\\infty}$ which is an expander with respect to every Alexandrov space of nonpositive curvature, and also for every $n\\in\\mathbb{N}$ the girth of $G(n)$ is at least $c\\log|V_{G(n)}|$ for some $c\\in(0,\\infty)$?\" Question 22 asks whether the Khot–Naor quotient cubes (Math. Ann. 334, 2006) satisfy the corresponding Poincaré inequality for every such space; a yes would give a zigzag base graph and hence a yes to Question 19.\n\nStill open in Eskenazis, Mendel and Naor, *An optimal algorithm for average distance in typical regular graphs*, arXiv:2510.18722v1 (21 October 2025; extended abstract for SODA 2026). After Theorem 4.15: \"An expander with respect to all Hadamard spaces is called Hadamard-expander. It is currently unknown whether Hadamard expanders exist to begin with.\" They then \"reiterate a known open question (see [EMN19])\" as Question 4.17, verbatim: \"Does a Hadamard expander exist?\" Gromov and Kondo showed that not every classical expander is a Hadamard expander; Mendel–Naor (Duke 2015) built expanders for some Hadamard spaces, not necessarily all.",
+  "references": [
+    "https://arxiv.org/abs/1808.02179",
+    "https://doi.org/10.1007/s00222-019-00878-1",
+    "https://arxiv.org/abs/2510.18722",
+    "https://arxiv.org/abs/1306.5434"
+  ],
+  "fields": [
+    "Geometry",
+    "Graph Theory",
+    "Analysis"
+  ],
+  "authors": [
+    "Alexandros Eskenazis",
+    "Manor Mendel",
+    "Assaf Naor"
+  ],
+  "year": 2019,
+  "proposer": "borkchop"
+}

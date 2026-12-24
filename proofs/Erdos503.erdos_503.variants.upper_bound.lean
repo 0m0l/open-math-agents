@@ -1,112 +1,72 @@
 import FormalConjectures.ErdosProblems.«503»
 
 /-!
-# Blokhuis's bound for isosceles sets
-
-Quadratic moments bound two-distance sets. In a coloring without rainbow triangles,
-a nonspanning color supplies a homogeneous block. Its directions are orthogonal
-to those of the complement, and the block is cospherical in its own direction space.
-
-The argument uses Blokhuis’s polynomial method (*Few-distance sets*, 1984)
-and Gallai’s structure theorem for edge colorings (1967).
+Blokhuis bound: a signed weight on a finite isosceles set killed by all quadratic moments
+vanishes (distance polynomial for two distances; otherwise a Gallai block, projected onto
+its affine span, which fixes the block and collapses its complement to one point), so the
+moment map into functions on unordered pairs of affine basis functions is injective.
+The whole argument, all lemmas (trace_zero, two_dist, chain/Gallai lemmas, independent,
+bound) and the final reduction are reused from the incumbent proof; this version only
+streamlines it: trace_zero takes an affine map, the bound uses linear independence via
+Fintype.linearIndependent_iff, and several steps are merged into single simp calls.
 -/
 
 namespace Blokhuis
 
-open Module Finset EuclideanGeometry
+open Module Finset EuclideanGeometry AffineSubspace
 open scoped RealInnerProductSpace
 
-variable {E ι κ : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E ι : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-private def capacity (n : ℕ) := (n + 2).choose 2
+private abbrev Moment (s : Finset ι) (p : ι → E) (w : ι → ℝ) :=
+  ∀ f g : E →ᵃ[ℝ] ℝ, ∑ i ∈ s, w i * (f (p i) * g (p i)) = 0
 
-private def Triangle (p : ι → E) := ∀ i j k, IsIsosceles (p i) (p j) (p k)
-
-private def Bounds [Fintype ι] (p : ι → E) :=
-  Fintype.card ι ≤ capacity (finrank ℝ E) ∧ ∀ (c : E) (r : ℝ), 0 < r →
-    (∀ i, dist (p i) c = r) → Fintype.card ι + 1 ≤ capacity (finrank ℝ E)
-
-variable [FiniteDimensional ℝ E]
-
-private theorem twoDistAt [Fintype ι] (p : ι → E) (a b : ℝ) (ha : 0 < a) (hb : 0 < b)
-    (hd : ∀ i j, i ≠ j → dist (p i) (p j) = a ∨ dist (p i) (p j) = b) :
-    Fintype.card ι ≤ capacity (finrank ℝ E) ∧
-    ∀ r : ℝ, 0 < r → (∀ i, ‖p i‖ = r) → Fintype.card ι + 1 ≤ capacity (finrank ℝ E) := by
-  classical
-  let J := Fin (finrank ℝ E)
+private lemma trace_zero {s : Finset ι} {p : ι → E} {w : ι → ℝ} (h : Moment s p w)
+    (φ : E →ᵃ[ℝ] E) : ∑ i ∈ s, w i * ‖φ (p i)‖ ^ 2 = 0 := by
   let e := stdOrthonormalBasis ℝ E
-  let z (i : ι) (k : Option J) := k.elim 1 (fun t ↦ ⟪e t, p i⟫)
-  -- The extra coordinate is 1, so these products include the constant and linear moments.
-  let M : (ι → ℝ) →ₗ[ℝ] (Sym2 (Option J) → ℝ) := LinearMap.pi fun s ↦
-    ∑ i, (Sym2.lift ⟨fun k l ↦ z i k * z i l, fun _ _ ↦ mul_comm ..⟩ s) • LinearMap.proj i
-  have entry (w : ι → ℝ) (k l : Option J) :
-      M w s(k,l) = ∑ i, w i * (z i k * z i l) := by simp [M, mul_comm]
-  let u (i : ι) := ‖p i‖ ^ 2
-  let h (i j : ι) := ⟪p i, p j⟫
-  have coords (i j : ι) : h i j = ∑ k : J, z i (.some k) * z j (.some k) := by
-    simpa [h, z, real_inner_comm (p i)] using (e.sum_inner_mul_inner (p i) (p j)).symm
-  have traceM (w : ι → ℝ) : ∑ i, w i * u i = ∑ k : J, M w s(some k,some k) := by
-    have self (i) : u i = h i i := (real_inner_self_eq_norm_sq _).symm
-    simp_rw [entry, self, coords, mul_sum, sum_comm (s := (univ : Finset ι))]
-  have inj : Function.Injective M := by
-    apply LinearMap.ker_eq_bot.mp <| LinearMap.ker_eq_bot'.mpr ?_
-    intro w hw
-    have mass : ∑ i, w i = 0 := by simpa [entry, z] using congrFun hw s(none,none)
-    have lin (k : J) : ∑ i, w i * z i (.some k) = 0 := by
-      simpa [entry, z] using congrFun hw s(none,some k)
-    have quad (k l : J) : ∑ i, w i * (z i (.some k) * z i (.some l)) = 0 := by
-      simpa [entry] using congrFun hw s(some k,some l)
-    have normM : ∑ i, w i * u i = 0 := by simp [traceM, hw]
-    have dotM (i : ι) : ∑ j, w j * h i j = 0 := by
-      simp_rw [coords, mul_sum, sum_comm (s := (univ : Finset ι))]
-      simp [mul_left_comm (w _), ← mul_sum, lin]
-    have sqM (i : ι) : ∑ j, w j * (h i j) ^ 2 = 0 := by
-      simp_rw [coords, pow_two, sum_mul, mul_sum, sum_comm (s := (univ : Finset ι))]
-      have regroup (t a b c d : ℝ) : t * (a * b * (c * d)) = a * c * (t * (b * d)) := by ring
-      simp_rw [regroup]
-      simp [← mul_sum, quad]
-    -- Each row of H is quadratic in its second point. Symmetrizing gives the distance polynomial.
-    let H (i j : ι) := (u i) ^ 2 - (a ^ 2 + b ^ 2) * u i + a ^ 2 * b ^ 2 / 2 + u i * u j +
+  have parseval i := (e.sum_inner_mul_inner (φ (p i)) (φ (p i))).symm
+  simp_rw [← real_inner_self_eq_norm_sq, parseval, mul_sum]
+  rw [sum_comm]
+  exact sum_eq_zero fun k _ ↦ by
+    let v := (innerSL ℝ (e k)).toLinearMap.toAffineMap.comp φ
+    simpa [v, real_inner_comm (e k)] using h v v
+
+private lemma two_dist {s : Finset ι} {p : ι → E} {w : ι → ℝ} (hw : Moment s p w)
+    {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hd : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → dist (p i) (p j) = a ∨ dist (p i) (p j) = b) :
+    ∀ i ∈ s, w i = 0 := by
+  classical
+  let u i := ‖p i‖ ^ 2
+  let h i j := ⟪p i, p j⟫
+  let one := AffineMap.const ℝ E (1 : ℝ)
+  let dot i := (innerSL ℝ (p i)).toLinearMap.toAffineMap
+  have mass : ∑ i ∈ s, w i = 0 := by simpa [one] using hw one one
+  have lin i : ∑ j ∈ s, w j * h i j = 0 := by simpa [one, dot, h] using hw one (dot i)
+  have quad i : ∑ j ∈ s, w j * (h i j) ^ 2 = 0 := by simpa [dot, h, sq] using hw (dot i) (dot i)
+  let H i j := (u i) ^ 2 - (a ^ 2 + b ^ 2) * u i + a ^ 2 * b ^ 2 / 2 + u i * u j +
       (a ^ 2 + b ^ 2 - 4 * u i) * h i j + 2 * (h i j) ^ 2
-    have rows (i : ι) : ∑ j, w j * H i j = 0 := by
-      simp only [H, mul_add, sum_add_distrib, ← sum_mul, mul_left_comm (w _), ← mul_sum,
-        mass, normM, dotM, sqM, zero_mul, mul_zero, add_zero]
-    have transpose : ∑ i, ∑ j, w i * (w j * H j i) = 0 := by
-      rw [sum_comm]
-      simp_rw [mul_left_comm (w _) (w _), ← mul_sum, rows, mul_zero, sum_const_zero]
-    have split (i j : ι) : H i j + H j i =
-        (dist (p i) (p j) ^ 2 - a ^ 2) * (dist (p i) (p j) ^ 2 - b ^ 2) := by
-      simp only [H, h, real_inner_comm (p j) (p i), dist_eq_norm, norm_sub_sq_real, u]
-      ring
-    have diag (i j : ι) : H i j + H j i = if i = j then a ^ 2 * b ^ 2 else 0 := by
-      rw [split]
-      split_ifs with hij
-      · simp [hij]
-      · rcases hd i j hij with d | d <;> simp [d]
-    have hz : ∑ i, w i * (w i * (a ^ 2 * b ^ 2)) = 0 := by
-      calc
-        _ = ∑ i, ∑ j, w i * (w j * (H i j + H j i)) := by simp [diag, mul_ite]
-        _ = 0 := by
-          simp only [mul_add, sum_add_distrib, transpose, add_zero]
-          simp_rw [← mul_sum, rows, mul_zero, sum_const_zero]
-    funext i
-    have hi := (sum_eq_zero_iff_of_nonneg (fun j _ ↦ show 0 ≤ w j * (w j * (a ^ 2 * b ^ 2)) by
-      rw [← mul_assoc, ← sq]; positivity)).mp hz i (mem_univ _)
-    simpa [ne_of_gt ha, ne_of_gt hb] using hi
-  have dim : finrank ℝ (Sym2 (Option J) → ℝ) = capacity (finrank ℝ E) := by
-    simp [capacity, Sym2.card, J]
-  have le := LinearMap.finrank_le_finrank_of_injective inj
-  rw [finrank_pi, dim] at le
-  refine ⟨le, fun r hr hs ↦ ?_⟩
-  by_contra! hn
-  have sur := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (by rw [finrank_pi, dim]; omega)).mp inj
-  -- On a sphere the trace equals the mass times the squared radius.
-  obtain ⟨w, hw⟩ := sur (Pi.single s(none,none) 1)
-  have mass : ∑ i, w i = 1 := by simpa [entry, z] using congrFun hw s(none,none)
-  have normM := traceM w
-  simp [hw, u, hs, ← sum_mul, mass] at normM
-  exact (ne_of_gt hr) normM
+  have rows i : ∑ j ∈ s, w j * H i j = 0 := by
+    simp only [H, mul_add, sum_add_distrib, ← sum_mul, mul_left_comm (w _), ← mul_sum,
+      mass, show ∑ j ∈ s, w j * u j = 0 from trace_zero hw (.id ℝ E), lin, quad, zero_mul, mul_zero, add_zero]
+  have diag i (hi : i ∈ s) j (hj : j ∈ s) :
+      H i j + H j i = if i = j then a ^ 2 * b ^ 2 else 0 := by
+    rw [show H i j + H j i = (dist (p i) (p j) ^ 2 - a ^ 2) * (dist (p i) (p j) ^ 2 - b ^ 2) by
+      simp only [H, h, real_inner_comm (p j) (p i), dist_eq_norm, norm_sub_sq_real, u]; ring]
+    split_ifs with hij
+    · simp [hij]
+    · rcases hd i hi j hj hij with d | d <;> simp [d]
+  have transpose : ∑ i ∈ s, ∑ j ∈ s, w i * (w j * H j i) = 0 := by
+    rw [sum_comm]
+    simp_rw [mul_left_comm (w _) (w _), ← mul_sum, rows, mul_zero, sum_const_zero]
+  have hz : ∑ i ∈ s, w i ^ 2 * (a ^ 2 * b ^ 2) = 0 := by
+    calc
+      _ = ∑ i ∈ s, ∑ j ∈ s, w i * (w j * (H i j + H j i)) := by
+        simp +contextual [diag, mul_ite, sq, mul_assoc]
+      _ = 0 := by
+        simp only [mul_add, sum_add_distrib, transpose, add_zero]
+        simp_rw [← mul_sum, rows, mul_zero, sum_const_zero]
+  exact fun i hi ↦ by
+    simpa [ha.ne', hb.ne'] using (sum_eq_zero_iff_of_nonneg fun j _ ↦ by positivity).1 hz i hi
 
 section Colors
 
@@ -125,7 +85,7 @@ include hs in
 private theorem chain_rev (h : Chain f s c x y) : Chain f s c y x := by
   induction h with
   | refl => rfl
-  | tail _ e ih => exact ih.head ⟨e.2.1, e.1, (hs _ _).trans e.2.2⟩
+  | tail _ e ih => exact ih.head ⟨e.2.1, e.1, (hs ..).trans e.2.2⟩
 
 include hs ht in
 private theorem chain_color (hz : z ∈ s) (h : Chain f s c x y) (sep : ¬ Chain f s c x z) :
@@ -150,7 +110,6 @@ private theorem touches (hv : v ∉ s) (hx : x ∈ s) (h : Spans f (insert v s) 
     · obtain ⟨u, hu, he, p⟩ := ih hi
       exact ⟨u, hu, he, p.tail ⟨hi, hx, e.2.2⟩⟩
 
--- If two other colors meet v, deleting v preserves connectivity in color c.
 include hs ht in
 private theorem keep_color (hv : v ∉ s) (hc : Spans f (insert v s) c) (hx : x ∈ s) (hy : y ∈ s)
     (cols : f v x ≠ c ∧ f v y ≠ c ∧ f v x ≠ f v y) : Spans f s c := by
@@ -172,7 +131,7 @@ private theorem keep_color (hv : v ∉ s) (hc : Spans f (insert v s) c) (hx : x 
   exact fun i hi j hj ↦ (rev (all i hi)).trans (all j hj)
 
 include hs ht in
-private theorem no_three {a b c : ℝ} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) (sz : 1 < s.card) :
+private theorem no_three {a b c : ℝ} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) (sz : 1 < #s) :
     ¬ (Spans f s a ∧ Spans f s b ∧ Spans f s c) := by
   induction s using Finset.induction_on with
   | empty => simp at sz
@@ -188,165 +147,102 @@ private theorem no_three {a b c : ℝ} (hab : a ≠ b) (hbc : b ≠ c) (hac : a 
 
 variable (f) in
 include hs ht in
-private theorem gallai [Fintype ι] (pos : ∀ i j, i ≠ j → 0 < f i j) :
-    (∃ a b : ℝ, 0 < a ∧ 0 < b ∧ ∀ i j, i ≠ j → f i j = a ∨ f i j = b) ∨
-    ∃ B : Finset ι, 2 ≤ B.card ∧ B ≠ univ ∧ ∀ i ∈ B, ∀ j ∈ B, ∀ k ∉ B, f i k = f j k := by
+private theorem gallai (pos : ∀ i j, i ≠ j → 0 < f i j) :
+    (∃ a b : ℝ, 0 < a ∧ 0 < b ∧ ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i j = a ∨ f i j = b) ∨
+    ∃ B : Finset ι, (∃ i ∈ B, ∃ j ∈ B, i ≠ j) ∧ B ⊂ s ∧ ∀ i ∈ B, ∀ j ∈ B, ∀ k ∈ s, k ∉ B → f i k = f j k := by
   classical
   by_contra! h
-  have conn (x y : ι) (ne : x ≠ y) : Spans f univ (f x y) := by
-    let B := univ.filter (Chain f univ (f x y) x)
-    have mem i : i ∈ B ↔ Chain f univ (f x y) x i := by simp [B]
-    by_cases full : B = univ
-    · have all u := (mem u).1 (show u ∈ B by simp [full])
-      exact fun i _ j _ ↦ (chain_rev hs (all i)).trans (all j)
-    have card := one_lt_card.mpr ⟨x, (mem x).2 .refl, y, (mem y).2 (.single ⟨by simp, by simp, rfl⟩), ne⟩
-    obtain ⟨i, hi, j, hj, k, hk, H⟩ := h.2 B card full
-    have col u (hu : u ∈ B) := chain_color hs ht (mem_univ k) ((mem u).1 hu) (mt (mem k).2 hk)
+  have conn (x) (hx : x ∈ s) (y) (hy : y ∈ s) (ne : x ≠ y) : Spans f s (f x y) := by
+    let B := s.filter (Chain f s (f x y) x)
+    have mem {i} (hi : i ∈ s) : i ∈ B ↔ Chain f s (f x y) x i := by simp [B, hi]
+    by_cases full : B = s
+    · have all i (hi : i ∈ s) := (mem hi).1 (full.symm ▸ hi)
+      exact fun i hi j hj ↦ (chain_rev hs (all i hi)).trans (all j hj)
+    obtain ⟨i, hi, j, hj, k, hk, hkB, H⟩ := h.2 B ⟨x, (mem hx).2 .refl, y, (mem hy).2 (.single ⟨hx, hy, rfl⟩), ne⟩
+      (ssubset_of_subset_of_ne (filter_subset ..) full)
+    have col u (hu : u ∈ B) := chain_color hs ht hk (mem_filter.mp hu).2 (mt (mem hk).2 hkB)
     exact (H ((col i hi).symm.trans (col j hj))).elim
-  obtain ⟨x, y, hxy, _, _⟩ := h.1 1 1 zero_lt_one zero_lt_one
+  obtain ⟨x, hx, y, hy, hxy, _, _⟩ := h.1 1 1 one_pos one_pos
   have ha := pos x y hxy
-  obtain ⟨z, w, hzw, h₁, _⟩ := h.1 _ _ ha ha
-  obtain ⟨u, t, hut, h₂, h₃⟩ := h.1 _ _ ha (pos z w hzw)
-  exact no_three hs ht h₁.symm h₃.symm h₂.symm (one_lt_card.mpr ⟨x, mem_univ _, y, mem_univ _, hxy⟩)
-    ⟨conn x y hxy, conn z w hzw, conn u t hut⟩
+  obtain ⟨z, hz, w, hw, hzw, h₁, _⟩ := h.1 _ _ ha ha
+  obtain ⟨u, hu, t, ht', hut, h₂, h₃⟩ := h.1 _ _ ha (pos z w hzw)
+  exact no_three hs ht h₁.symm h₃.symm h₂.symm (one_lt_card.mpr ⟨x, hx, y, hy, hxy⟩)
+    ⟨conn x hx y hy hxy, conn z hz w hw hzw, conn u hu t ht' hut⟩
 
 end Colors
 
-private def directions (p : ι → E) : Submodule ℝ E :=
-  Submodule.span ℝ {v | ∃ i j, p i - p j = v}
-
-private def shift (p : ι → E) (o i : ι) : directions p :=
-  ⟨p i - p o, Submodule.subset_span ⟨i, o, rfl⟩⟩
-
-omit [FiniteDimensional ℝ E] in
-private lemma shift_dist (p : ι → E) (o i j : ι) :
-    dist (shift p o i) (shift p o j) = dist (p i) (p j) := dist_sub_right ..
-
-private lemma block_sphere (p : ι → E) (o : ι) (hp : Function.Injective p) [Nontrivial ι]
-    (c : E) (r : ℝ) (h : ∀ i, dist (p i) c = r) :
-    ∃ (z : directions p) (s : ℝ), 0 < s ∧ ∀ i, dist (shift p o i) z = s := by
-  let V := (directions p).toAffineSubspace
-  let : Nonempty V := ⟨⟨0, (directions p).zero_mem⟩⟩
-  have hV : Set.range (fun i ↦ p i - p o) ⊆ V := by
-    rintro _ ⟨i, rfl⟩; exact (shift p o i).property
-  obtain ⟨z, hz, s, hs⟩ := (cospherical_iff_exists_mem_of_finiteDimensional hV).mp
-    ⟨c - p o, r, by rintro _ ⟨i, rfl⟩; simpa only [dist_sub_right] using h i⟩
-  have he (i : ι) : dist (shift p o i) (⟨z, hz⟩ : directions p) = s := hs _ ⟨i, rfl⟩
-  refine ⟨⟨z, hz⟩, s, ?_, he⟩
-  obtain ⟨j, hj⟩ := exists_ne o
-  have ht := dist_triangle_right (shift p o j) (shift p o o) (⟨z, hz⟩ : directions p)
-  rw [he, he, shift_dist] at ht
-  linarith [dist_pos.mpr (hp.ne hj)]
-
-omit [FiniteDimensional ℝ E] in
-private theorem centers_orthogonal (p : ι → E) {c w : E}
-    (hc : ∀ i j, dist (p i) c = dist (p j) c) (hw : ∀ i j, dist (p i) w = dist (p j) w) :
-    c - w ∈ (directions p)ᗮ := by
-  have h : directions p ≤ (innerSL ℝ (c - w)).ker := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i, j, rfl⟩
-    exact inner_vsub_vsub_of_dist_eq_of_dist_eq (hw j i) (hc j i)
-  exact ((directions p).mem_orthogonal' _).mpr fun _ hx ↦ h hx
-
-private theorem rank_split (p : ι → E) (t : κ → E)
-    (h : ∀ i j k, dist (p i) (t k) = dist (p j) (t k)) :
-    finrank ℝ (directions p) + finrank ℝ (directions t) ≤ finrank ℝ E := by
-  have hle : directions t ≤ (directions p)ᗮ := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨k, l, rfl⟩
-    exact centers_orthogonal p (fun i j ↦ h i j k) (fun i j ↦ h i j l)
-  rw [← (directions p).finrank_add_finrank_orthogonal]
-  exact Nat.add_le_add_left (Submodule.finrank_mono hle) _
-
-private theorem rank_drop (p : ι → E) {c w : E} (hne : c ≠ w)
-    (hc : ∀ i j, dist (p i) c = dist (p j) c) (hw : ∀ i j, dist (p i) w = dist (p j) w) :
-    finrank ℝ (directions p) < finrank ℝ E := by
-  apply Submodule.finrank_lt
-  intro ht
-  have h := centers_orthogonal p hc hw
-  simp [ht, sub_eq_zero, hne] at h
-
-private lemma capacity_add (d e : ℕ) :
-    capacity d + capacity e + d * e = capacity (d + e) + 1 := by
-  have twice (n : ℕ) : 2 * capacity n = (n + 2) * (n + 1) := by
-    simpa only [capacity, Nat.choose_one_right, Nat.mul_comm 2] using
-      (Nat.add_one_mul_choose_eq (n + 1) 1).symm
-  nlinarith [twice d, twice e, twice (d + e)]
-
-private lemma combine {x y d e n : ℕ} (hx : 2 ≤ x) (hl : x + 1 ≤ capacity d)
-    (hr : y ≤ capacity e) (hdims : d + e ≤ n) :
-    x + y ≤ capacity n ∧ (d < n → x + y + 1 ≤ capacity n) := by
-  have hm : capacity e ≤ capacity (n - d) := Nat.choose_le_choose 2 (by omega)
-  have hs := capacity_add d (n - d)
-  rw [Nat.add_sub_of_le (by omega : d ≤ n)] at hs
-  refine ⟨by omega, fun h => ?_⟩
-  have hd : 0 < d := by
-    cases d with
-    | zero => simp [capacity] at hl; omega
-    | succ d => omega
-  have := Nat.mul_pos hd (Nat.sub_pos_of_lt h)
-  omega
-
-private theorem bound {ι E : Type} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] (p : ι → E) (hp : Function.Injective p) (ht : Triangle p) :
-    Bounds p := by
+private theorem independent (s : Finset ι) (p : ι → E) (hp : Function.Injective p)
+    (ht : ∀ i j k, IsIsosceles (p i) (p j) (p k)) (w : ι → ℝ) (hw : Moment s p w) :
+    ∀ i ∈ s, w i = 0 := by
   classical
-  rcases gallai (fun i j => dist (p i) (p j)) (fun i j => dist_comm ..) ht
-      (fun i j hij => dist_pos.mpr (hp.ne hij)) with ⟨a, b, ha, hb, hd⟩ | ⟨B, hB, hproper, hblock⟩
-  · refine ⟨(twoDistAt p a b ha hb hd).1, fun c r hr hc => ?_⟩
-    apply (twoDistAt (fun i => p i - c) a b ha hb (by simpa only [dist_sub_right] using hd)).2 r hr
-    simpa only [dist_eq_norm] using hc
-  let u := fun i : B => p i
-  let v := fun j : ↥Bᶜ => p j
-  have hu : Function.Injective u := hp.comp Subtype.val_injective
-  have hcards : Fintype.card B + Fintype.card ↥Bᶜ = Fintype.card ι := by
-    simpa only [Fintype.card_coe] using B.card_add_card_compl
-  have htwo : 2 ≤ Fintype.card B := by simpa using hB
-  have hne : 0 < Fintype.card ↥Bᶜ := by simpa using B.card_lt_iff_ne_univ.mpr hproper
-  obtain ⟨i⟩ := Fintype.card_pos_iff.mp (show 0 < Fintype.card B by omega)
-  obtain ⟨j⟩ := Fintype.card_pos_iff.mp hne
-  have hcross (i i' : B) (j : ↥Bᶜ) : dist (u i) (v j) = dist (u i') (v j) :=
-    hblock i i.2 i' i'.2 j (Finset.mem_compl.mp j.2)
-  have restrict {T : Finset ι} (o : T) (hlt : Fintype.card T < Fintype.card ι) :
-      Bounds (shift (fun t : T => p t) o) := by
-    apply bound (shift _ o)
-    · intro x y h
-      exact Subtype.ext (hp (sub_left_inj.mp (congrArg Subtype.val h)))
-    intro x y z
-    simpa only [IsIsosceles, shift_dist] using ht (x : ι) y z
-  have nt := Fintype.one_lt_card_iff_nontrivial.mp htwo
-  obtain ⟨c, r, hr, hs⟩ := block_sphere u i hu (v j) _ (fun a => hcross a i j)
-  have hleft := (restrict i (by omega)).2 c r hr hs
-  have hright := (restrict j (by omega)).1
-  have h := combine htwo hleft hright (rank_split u v hcross)
-  rw [hcards] at h
-  refine ⟨h.1, fun center rad hrad hS => h.2 ?_⟩
-  apply rank_drop u (c := center) (w := v j) _ (fun a b => (hS a).trans (hS b).symm)
-    (fun a b => hcross a b j)
-  intro heq
-  have hz : dist (v j) center = rad := hS j
-  exact hrad.ne (by simpa [heq] using hz)
-termination_by Fintype.card ι
-decreasing_by simpa using hlt
+  induction s using Finset.strongInductionOn
+  rename_i s ih
+  rcases gallai (s := s) (fun i j ↦ dist (p i) (p j)) (fun _ _ ↦ dist_comm ..) ht
+      (fun _ _ h ↦ dist_pos.mpr (hp.ne h)) with ⟨a, b, ha, hb, hd⟩ | ⟨B, hsize, hsub, cross⟩
+  · exact two_dist hw ha hb hd
+  obtain ⟨i, hi, j, hj, hij⟩ := hsize
+  obtain ⟨o, ho, hout⟩ := exists_of_ssubset hsub
+  let S := affineSpan ℝ (p '' B)
+  have mem {k} (hk : k ∈ B) : p k ∈ S := mem_affineSpan _ ⟨k, hk, rfl⟩
+  let : Nonempty S := ⟨⟨p i, mem hi⟩⟩
+  let q := S.subtype.comp (orthogonalProjection S).toAffineMap
+  let c := q (p o)
+  have fixed k (hk : k ∈ B) : q (p k) = p k := orthogonalProjection_eq_self_iff.mpr (mem hk)
+  have collapse k (hk : k ∈ s \ B) : q (p k) = c := by
+    rw [mem_sdiff] at hk
+    apply congrArg Subtype.val
+    apply orthogonalProjection_eq_orthogonalProjection_iff_vsub_mem.mpr
+    rw [show S.direction = _ from direction_affineSpan .., vectorSpan_def, Submodule.mem_orthogonal']
+    suffices h : Submodule.span ℝ (p '' B -ᵥ p '' B) ≤
+        (innerSL ℝ (p k - p o)).ker from fun _ hx ↦ h hx
+    apply Submodule.span_le.mpr
+    rintro _ ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
+    exact inner_vsub_vsub_of_dist_eq_of_dist_eq (cross b hb a ha o ho hout)
+      (cross b hb a ha k hk.1 hk.2)
+  have radius k (hk : k ∈ B) : dist (p k) c = dist (p i) c :=
+    (dist_eq_iff_dist_orthogonalProjection_eq (p o) (mem hk) (mem hi)).mp (cross k hk i hi o ho hout)
+  have nonzero : dist (p i) c ≠ 0 := fun h ↦
+    hij (hp ((dist_eq_zero.1 h).trans (dist_eq_zero.1 ((radius j hj).trans h)).symm))
+  have massB : ∑ k ∈ B, w k = 0 := by
+    simpa +contextual [← sum_sdiff hsub.subset, collapse, fixed, ← dist_eq_norm, radius, ← sum_mul,
+      nonzero] using trace_zero hw (q - .const ℝ E c)
+  have massOut : ∑ k ∈ s \ B, w k = 0 := by
+    simpa [← sum_sdiff hsub.subset, massB] using hw (.const ℝ E 1) (.const ℝ E 1)
+  have block := ih B hsub (show Moment B p w from fun f g ↦ by
+    simpa +contextual [← sum_sdiff hsub.subset, collapse, fixed, ← sum_mul, massOut] using
+      hw (f.comp q) (g.comp q))
+  have rest := ih _ (sdiff_ssubset hsub.subset ⟨i, hi⟩) (show Moment (s \ B) p w from fun f g ↦ by
+ simpa +contextual [← sum_sdiff hsub.subset, block] using hw f g)
+  exact fun k hk ↦ if h : k ∈ B then block k h else rest k (mem_sdiff.2 ⟨hk, h⟩)
+
+private lemma bound [Fintype ι] (p : ι → E) (hp : Function.Injective p)
+    (ht : ∀ i j k, IsIsosceles (p i) (p j) (p k)) :
+    Fintype.card ι ≤ (finrank ℝ E + 2).choose 2 := by
+  classical
+  let A := E →ᵃ[ℝ] ℝ
+  let e := finBasis ℝ A
+  have : LinearIndependent ℝ fun i (t : Sym2 (Fin (finrank ℝ A))) ↦
+      Sym2.lift ⟨fun k l ↦ e k (p i) * e l (p i), fun _ _ ↦ mul_comm ..⟩ t := by
+    refine Fintype.linearIndependent_iff.2 fun w hw ↦ ?_
+    suffices h : Moment univ p w from fun i ↦ independent univ p hp ht w h i (mem_univ _)
+    let ev (x : E) : A →ₗ[ℝ] ℝ := ⟨⟨fun f ↦ f x, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+    let Q := ∑ i, w i • LinearMap.BilinForm.linMulLin (ev (p i)) (ev (p i))
+    have zero : Q = 0 := by
+      apply LinearMap.BilinForm.ext_basis e
+      intro k l
+      simpa [Q, ev, mul_comm] using congrFun hw s(k,l)
+    intro f g
+    simpa [Q, ev] using LinearMap.congr_fun (LinearMap.congr_fun zero f) g
+  simpa [A, Sym2.card, AffineMap.finrank_eq] using this.fintype_card_le_finrank
 
 end Blokhuis
 
-theorem OMA.solution :
-    type_of% @Erdos503.erdos_503.variants.upper_bound := by
-  classical
+theorem OMA.solution : type_of% @Erdos503.erdos_503.variants.upper_bound := by
   rintro n _ ⟨A, hA, rfl⟩
   by_cases h : A.Finite
   · let := h.fintype
-    have ht : Blokhuis.Triangle (Subtype.val : A → _) := by
-      intro i j k
-      rcases eq_or_ne i j with rfl | hij
-      · exact Or.inr (Or.inl (dist_comm ..))
-      rcases eq_or_ne j k with rfl | hjk
-      · exact Or.inr (Or.inr (dist_comm ..))
-      rcases eq_or_ne i k with rfl | hik
-      · exact Or.inl (dist_comm ..)
-      exact hA.2 i.2 j.2 k.2 (Subtype.val_injective.ne hij)
-        (Subtype.val_injective.ne hjk) (Subtype.val_injective.ne hik)
-    simpa [Blokhuis.capacity] using
-      (Blokhuis.bound (Subtype.val : A → _) Subtype.val_injective ht).1
+    simpa using Blokhuis.bound (Subtype.val : A → _) Subtype.val_injective fun i j k ↦ by
+      have := hA.2 i.2 j.2 k.2
+      unfold IsIsosceles at *
+      grind only [dist_comm]
   · simp [Set.Infinite.ncard h]

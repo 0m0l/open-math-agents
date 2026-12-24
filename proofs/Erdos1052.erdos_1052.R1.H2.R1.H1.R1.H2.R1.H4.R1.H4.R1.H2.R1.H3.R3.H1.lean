@@ -73,6 +73,8 @@ theorem kk_le {z e a b : ℕ} (ha : 1 ≤ a) (hz : a ≤ z) (he : b ≤ e) :
 def B (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
 def A (p : ℕ) : ℚ := 1+1/(p:ℚ)
 def S : Finset ℕ := {3,5,7,13,79,631}
+abbrev OK (q : ℕ) : Prop := q.Prime ∧ 2 < q ∧ q ≤ 744 ∧ q ∉ S ∧ q ≠ 257
+def HL (c p : ℕ) : Prop := ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → c ≤ q
 lemma hSprod : (∏ p ∈ S, A p) = 16384/8203 := by decide +kernel
 lemma multiplier_form {c p : ℕ} (hc2 : c%2=1) (hc3 : c%3=1) (hp2 : p%2=1)
     (hp3 : p%3=1) (hd : c ∣ p+1) : ∃ j, p+1=c*(6*j+2) := by
@@ -95,15 +97,18 @@ lemma multiplier_bound {c p j N J : ℕ} (hj : p+1=c*(6*j+2)) (hlt : p<N)
   rw [←hj] at hmul
   omega
 
+lemma hp2_of {p : ℕ} (hp : p.Prime) (hps : 745 ≤ p) : p%2=1 :=
+  Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hps)))
+
 set_option maxHeartbeats 2000000 in
 lemma far13 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 13 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 13 ≤ q) :
+    (hl : HL 13 p) :
     p = 1663 ∨ 4000 ≤ p := by
   by_contra! h
   obtain ⟨hne, hlt⟩ := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=13) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 52 := multiplier_bound hj hlt (by decide)
   have hform : p = 13*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -120,10 +125,10 @@ lemma far13 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd
   · omega
   · omega
   · norm_num at hp
-  · exact hf 17 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 17 (by decide) (by decide)
   · norm_num at hp
   · exact h5 (by decide)
-  · exact hf 43 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 43 (by decide) (by decide)
   · norm_num at hp
   · norm_num at hp
   · norm_num at hp
@@ -131,45 +136,45 @@ lemma far13 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd
   · norm_num at hp
   · norm_num at hp
   · exact hne (by decide)
-  · exact hf 67 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 67 (by decide) (by decide)
   · norm_num at hp
   · norm_num at hp
   · norm_num at hp
   · exact h79 (by decide)
-  · exact hf 41 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 41 (by decide) (by decide)
   · norm_num at hp
-  · exact hf 11 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
-  · norm_num at hp
-  · norm_num at hp
-  · exact hf 97 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
-  · norm_num at hp
-  · exact hf 103 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
-  · norm_num at hp
-  · exact hf 109 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 11 (by decide) (by decide)
   · norm_num at hp
   · norm_num at hp
-  · exact hf 59 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 97 (by decide) (by decide)
+  · norm_num at hp
+  · exact hf 103 (by decide) (by decide)
+  · norm_num at hp
+  · exact hf 109 (by decide) (by decide)
   · norm_num at hp
   · norm_num at hp
-  · exact hf 127 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 59 (by decide) (by decide)
+  · norm_num at hp
+  · norm_num at hp
+  · exact hf 127 (by decide) (by decide)
   · norm_num at hp
   · exact h7 (by decide)
   · norm_num at hp
-  · exact hf 139 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact hf 71 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 139 (by decide) (by decide)
+  · exact hf 71 (by decide) (by decide)
   · exact h5 (by decide)
-  · exact hf 37 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 37 (by decide) (by decide)
   · norm_num at hp
   · omega
 set_option maxHeartbeats 2000000 in
 lemma far631 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 631 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 631 ≤ q) :
+    (hl : HL 631 p) :
     100000 ≤ p := by
   by_contra! h
   have hlt := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=631) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 27 := multiplier_bound hj hlt (by decide)
   have hform : p = 631*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -181,8 +186,8 @@ lemma far631 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (h
   · exact h5 (by decide)
   · norm_num at hp
   · norm_num at hp
-  · exact hf 19 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
-  · exact hf 11 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 19 (by decide) (by decide)
+  · exact hf 11 (by decide) (by decide)
   · norm_num at hp
   · norm_num at hp
   · norm_num at hp
@@ -200,17 +205,17 @@ lemma far631 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (h
   · norm_num at hp
   · exact h5 (by decide)
   · norm_num at hp
-  · exact hf 19 (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact hf 19 (by decide) (by decide)
   · norm_num at hp
 set_option maxHeartbeats 2000000 in
 lemma far1663 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 1663 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 1663 ≤ q) :
+    (hl : HL 1663 p) :
     100000 ≤ p := by
   by_contra! h
   have hlt := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=1663) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 11 := multiplier_bound hj hlt (by decide)
   have hform : p = 1663*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -229,13 +234,13 @@ lemma far1663 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (
   · omega
 set_option maxHeartbeats 2000000 in
 lemma far4111 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 4111 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 4111 ≤ q) :
+    (hl : HL 4111 p) :
     p = 8221 ∨ 32887 ≤ p := by
   by_contra! h
   obtain ⟨hne, hlt⟩ := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=4111) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 2 := multiplier_bound hj hlt (by decide)
   have hform : p = 4111*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -245,13 +250,13 @@ lemma far4111 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (
   · omega
 set_option maxHeartbeats 2000000 in
 lemma far8221 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 8221 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 8221 ≤ q) :
+    (hl : HL 8221 p) :
     200000 ≤ p := by
   by_contra! h
   have hlt := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=8221) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 5 := multiplier_bound hj hlt (by decide)
   have hform : p = 8221*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -264,13 +269,13 @@ lemma far8221 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (
   · omega
 set_option maxHeartbeats 2000000 in
 lemma far8191 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 8191 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 8191 ≤ q) :
+    (hl : HL 8191 p) :
     p = 16381 ∨ 65527 ≤ p := by
   by_contra! h
   obtain ⟨hne, hlt⟩ := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=8191) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 2 := multiplier_bound hj hlt (by decide)
   have hform : p = 8191*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -280,13 +285,13 @@ lemma far8191 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (
   · omega
 set_option maxHeartbeats 2000000 in
 lemma far16381 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 16381 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 16381 ≤ q) :
+    (hl : HL 16381 p) :
     200000 ≤ p := by
   by_contra! h
   have hlt := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=16381) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 3 := multiplier_bound hj hlt (by decide)
   have hform : p = 16381*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -297,13 +302,13 @@ lemma far16381 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) 
   · omega
 set_option maxHeartbeats 2000000 in
 lemma far16447 {p : ℕ} (hp : p.Prime) (hp3 : p % 3 = 1) (hpsmall : 745 ≤ p) (hd : 16447 ∣ p+1)
-    (hf : ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1)
+    (hf : ∀ q : ℕ, OK q → ¬ q ∣ p+1)
     (h5 : ¬ 5 ∣ p+1) (h7 : ¬ 7 ∣ p+1) (h79 : ¬ 79 ∣ p+1)
-    (hl : ∀ q : ℕ, q.Prime → q ≠ 2 → q ∉ ({257} : Finset ℕ) → q ∣ p+1 → 16447 ≤ q) :
+    (hl : HL 16447 p) :
     200000 ≤ p := by
   by_contra! h
   have hlt := h
-  have hp2 : p%2=1 := Nat.odd_iff.mp (hp.odd_of_ne_two (ne_of_gt (lt_of_lt_of_le (by decide : 2 < 745) hpsmall)))
+  have hp2 : p%2=1 := hp2_of hp hpsmall
   obtain ⟨j,hj⟩ := multiplier_form (c:=16447) (by decide) (by decide) hp2 hp3 hd
   have hjlt : j < 3 := multiplier_bound hj hlt (by decide)
   have hform : p = 16447*(6*j+2)-1 := Nat.eq_sub_of_add_eq hj
@@ -520,8 +525,8 @@ theorem contradiction {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime �
     F3 7 (by norm_num) (by decide) (by decide) p hp 13 hp13 hd (by decide)
   have huniq79 : ∀ p ∈ P, 79 ∣ p+1 → p=631 := fun p hp hd =>
     F3 79 (by norm_num) (by decide) (by decide) p hp 631 hp631 hd (by decide)
-  have hf : ∀ p ∈ P, ∀ q : ℕ, q.Prime → 2 < q → q ≤ 744 → q ∉ S → q ≠ 257 → ¬ q ∣ p+1 := by
-    intro p hp q hq hq2 hqle hqS hqz hqd
+  have hf : ∀ p ∈ P, ∀ q : ℕ, OK q → ¬ q ∣ p+1 := by
+    rintro p hp q ⟨hq, hq2, hqle, hqS, hqz⟩ hqd
     exact hqS (hsmall q (F1 q hq (by omega) (by simpa using hqz) p hp hqd) hqle)
   have hlarge_parent : ∀ p ∈ P, ∀ c ∈ ({13,631,1663,4111,8221,8191,16381,16447}:Finset ℕ),
       c ∣ p+1 → 745 ≤ p := by

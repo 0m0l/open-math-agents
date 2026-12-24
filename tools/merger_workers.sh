@@ -46,19 +46,32 @@ record_budget_window() {
 # A lower cap stops new admissions immediately. Older workers in higher-numbered
 # slots still hold their leases and finish their verdict, publication and credit.
 running_reviews() {
-  RUNNING_REVIEWS=0
-  local pid
-  for pid in "${SPID[@]}"; do
-    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 )); fi
+  RUNNING_REVIEWS=0; WRITER_WAITING=0
+  local slot pid
+  for slot in "${!SPID[@]}"; do
+    pid=${SPID[$slot]}
+    [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null || continue
+    if [[ -f "$ROOT/work_$slot/writer-waiting" ]]; then
+      WRITER_WAITING=$(( WRITER_WAITING + 1 ))
+      (( ${HANDOFF_LIMIT:-0} > 0 )) && continue
+    fi
+    RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
 }
 
 can_admit_review_slot() {
   local slot=$1 cap=$SLOTS grant=0 now
-  [[ ! -e "$ROOT/budget_low" ]] && (( slot <= TARGET_SLOTS )) || return 1
+  [[ ! -e "$ROOT/budget_low" ]] && (( slot <= ${LIVE_SLOT_LIMIT:-$TARGET_SLOTS} )) || return 1
   if [[ -s "$ROOT/slots_cap" ]]; then read -r cap < "$ROOT/slots_cap" || return 1; fi
   [[ "$cap" =~ ^[1-9][0-9]*$ ]] && (( RUNNING_REVIEWS < cap && RUNNING_REVIEWS < TARGET_SLOTS )) || return 1
-  if (( slot <= SLOTS && RUNNING_REVIEWS < SLOTS )); then return 0; fi
+  if (( RUNNING_REVIEWS < SLOTS )); then
+    (( slot <= SLOTS )) && return 0
+    if [[ ${OMA_ORDER_MODE:-off} == use ]] &&
+       (( ${HANDOFF_LIMIT:-0} > 0 && ${WRITER_WAITING:-0} > 0 && TARGET_SLOTS == SLOTS )); then
+      return 0
+    fi
+  fi
+  (( slot <= TARGET_SLOTS )) || return 1
   # Additional concurrency can change the first solver on competing files.
   # The same-path ordering trial must cover each additional admission.
   [[ ${OMA_ORDER_MODE:-off} = use ]] || return 1
@@ -71,12 +84,18 @@ can_admit_review_slot() {
 # An idle slot can keep its own directory entry for the source's immutable
 # Git pack data. Repacking or removing either repo cannot remove the other's
 # link. All indexes, refs, config, working files and new objects stay private.
+review_pack_slot_limit() {
+  local mode limit expiry option extra control="$1/.github/merger-pack-slots"
+  [[ -r $control ]] && read -r mode limit expiry option extra < "$control" || return 1
+  [[ $mode == use && -z $extra && ( -z $option || $option == budget ) &&
+      ( ${2:-} != budget || $option == budget ) && $limit =~ ^[1-9][0-9]?$ &&
+      $expiry =~ ^[1-9][0-9]{9}$ ]] && (( ${EPOCHSECONDS:-$(date +%s)} < expiry )) || return 1
+  printf '%s\n' "$limit"
+}
+
 seed_review_packs() {
-  local slot=$1 source=$2 dest=$3 mode limit expiry rest pack name
-  local control="$source/.github/merger-pack-slots"
-  [[ -r $control ]] && read -r mode limit expiry rest < "$control" || return 0
-  [[ $mode == use && -z $rest && $limit =~ ^[1-9][0-9]?$ &&
-      $expiry =~ ^[1-9][0-9]{9}$ ]] && (( slot <= limit && ${EPOCHSECONDS:-$(date +%s)} < expiry )) || return 0
+  local slot=$1 source=$2 dest=$3 limit pack name
+  limit=$(review_pack_slot_limit "$source") && (( slot <= limit )) || return 0
   [[ -d $source/.git/objects/pack ]] || return 0
   mkdir -p "$dest/.git/objects/pack" || return 0
   for pack in "$source"/.git/objects/pack/pack-*.pack; do
@@ -91,23 +110,44 @@ seed_review_packs() {
 # Each slot reads historical proofs from Git and writes out the submitted blob
 # before lint or credit. A sparse checkout keeps the index and all Git objects
 # while omitting those unrelated proof files from the private working tree.
-copy_review_checkout() {
+# True when copy_review_checkout makes slot $1 a sparse copy (merger-sparse-slots "use <limit> <expiry>").
+review_sparse_planned() {
+  local slot=$1 source="$ROOT/base" policy="$ROOT/base/.github/merger-sparse-slots" mode="" limit="" expiry="" rest=""
+  [[ -r "$policy" && -d "$source/.git" ]] &&
+    read -r mode limit expiry rest < "$policy" &&
+    [[ $mode == use && -z $rest && $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) &&
+    [[ $(git -C "$source" config --bool core.sparseCheckout) != true ]]
+}
+
+# MiB that a copy into slot $1 can add to the disk. A sparse copy (new or refreshed in place by rsync) is priced at
+# the sparse size measured at startup (SPARSE_SZ, merger_loop.sh, with a 25% growth allowance); anything else at a
+# full copy (SZ). 11 Dec: every slot's copy aged out together 40 min after a tools/ carry; with 6.8 GB free and SZ
+# ~5 GB no refresh passed the full-copy check (8 GB with reserve), while the reclaim floor (1.5 GB) was never
+# reached: 0/53 busy, no merge for 23 min. Sparse slots need ~1.3 GB, so 4.4 GB with the reserve.
+review_copy_need() {
+  if command -v rsync >/dev/null && [[ ${SPARSE_SZ:-} =~ ^[1-9][0-9]*$ ]] && (( SPARSE_SZ < SZ )) &&
+      review_sparse_planned "$1"; then
+    printf '%s\n' "$SPARSE_SZ"
+  else
+    printf '%s\n' "$SZ"
+  fi
+}
+
+copy_review_checkout() {  # $1 slot, $2 MiB the copy was admitted at (a full copy without it)
   local slot=$1 source="$ROOT/base" dest="$ROOT/base_$1"
-  local policy="$source/.github/merger-sparse-slots" mode="" limit="" expiry="" rest=""
   if ! command -v rsync >/dev/null; then rm -rf "$dest" && cp -a "$source" "$dest"; return; fi
   seed_review_packs "$slot" "$source" "$dest"
-  if [[ -r "$policy" && -d "$source/.git" ]] &&
-      read -r mode limit expiry rest < "$policy" &&
-      [[ $mode == use && -z $rest && $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
-      (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) &&
-      [[ $(git -C "$source" config --bool core.sparseCheckout) != true ]]; then
+  if review_sparse_planned "$slot"; then
     if rsync -a --delete --delete-excluded --exclude='/proofs/' "$source/" "$dest/" &&
         git -C "$dest" sparse-checkout set --no-cone '/*' '!/proofs/'; then
       echo "$(date -u +%H:%M:%S) merger: prepared sparse checkout for slot $slot" >> "$ROOT/merger_out.txt"
       return 0
     fi
-    echo "merger: sparse checkout failed for slot $slot, refreshing the full copy" >&2
+    echo "merger: sparse checkout failed for slot $slot" >&2
   fi
+  # Only a copy admitted at the full price may make a full copy (the sparse policy can also expire after admission).
+  if (( ${2:-$SZ} < SZ )); then echo "merger: slot $slot was admitted at a sparse size, will retry" >&2; return 1; fi
   rsync -a --delete "$source/" "$dest/"
 }
 
@@ -133,15 +173,221 @@ use_reviewed_checkout_revision() {
   fi
 }
 
-# Allocate at most one new checkout per pass. A long series of full copies in
-# the dispatcher would prevent workers that already have a checkout getting work.
-can_prepare_review_slot() {
-  (( $1 > SLOTS )) && [[ ! -d "$ROOT/base_$1" ]] || return 0
-  [[ "$NEW_CHECKOUT" = 0 ]] || return 1
+review_disk_free() {
+  local report free
+  report=$(df -Pm "$ROOT" 2>/dev/null) || return 1
+  free=$(awk 'NR == 2 {print $4}' <<< "$report")
+  [[ "$free" =~ ^(0|[1-9][0-9]{0,12})$ ]] || return 1
+  printf '%s\n' "$free"
+}
+
+review_disk_fits() {
   local free
-  free=$(df -Pm "$ROOT" | awk 'NR == 2 {print $4}') || return 1
-  [[ "$free" =~ ^[0-9]+$ ]] && (( free >= SZ + 3072 )) || return 1
-  NEW_CHECKOUT=1
+  free=$(review_disk_free) && (( free >= 3072 + $1 ))
+}
+
+# 29 Nov: two mergers died when the root disk filled (the runner itself crashed writing its
+# diagnostics log, so no successor was requested and merging stopped until a manual dispatch).
+# Below the emergency floor, give back the private copies of idle slots, highest slot first, at
+# most two per minute. A slot that runs a review or a copy keeps its checkout; a released slot is
+# copied again by ready_review_slot once can_prepare_review_slot finds room for it.
+# The floor is the 3 GiB work reserve: below it new reviews pause (review_disk_allows_work) and
+# reclaim_review_slot does nothing, so a lower floor left a band where nothing ran and nothing was freed.
+REVIEW_DISK_FLOOR=${REVIEW_DISK_FLOOR:-3072}
+reclaim_review_disk() {
+  local free slot freed=0
+  (( NOW - ${REVIEW_DISK_RECLAIM_AT:-0} >= 60 )) || return 0
+  REVIEW_DISK_RECLAIM_AT=$NOW
+  free=$(review_disk_free) || return 0
+  (( free < REVIEW_DISK_FLOOR )) || return 0
+  for (( slot=${HIGH_SLOT:-$SLOTS}; slot>=1 && freed<2; slot-- )); do
+    [[ -d "$ROOT/base_$slot" ]] || continue
+    if [[ -n ${SPID[$slot]:-} ]] && kill -0 "${SPID[$slot]}" 2>/dev/null; then continue; fi
+    [[ -z ${SYNC_PIDS[$slot]:-} ]] || continue
+    rm -rf -- "$ROOT/base_$slot" "$ROOT/work_$slot"
+    unset 'SYNCED[$slot]' 'SYNCED_AT[$slot]'
+    freed=$((freed + 1))
+  done
+  echo "$(date -u +%H:%M:%S) merger: low disk ($free MiB free), released $freed idle slot checkout(s)" | tee -a "$ROOT/merger_out.txt" >&2
+}
+
+# Default on. Allow whitespace, CRLF, case variants and comments in the opt-out.
+review_reserve_reclaim_enabled() {
+  local line mode="" control="$ROOT/base/.github/merger-reserve-reclaim"
+  if [[ -r $control ]]; then
+    while IFS= read -r line || [[ -n $line ]]; do
+      line=${line//$'\r'/}; line=${line%%#*}
+      read -r mode <<< "$line"
+      [[ -z $mode ]] || break
+    done < "$control"
+  fi
+  [[ ${mode,,} != off ]]
+}
+
+# Allocated MiB that deleting this slot's checkout and scratch work can actually
+# release. Shared hard links (including retired packs) contribute nothing. Skip
+# symlinks and multiply-linked private files too: undercount rather than promise
+# bytes still owned elsewhere. Unreadable trees or mount points fail closed.
+review_slot_private_mib() {
+  python3 - "$ROOT/base_$1" "$ROOT/work_$1" <<'PY_PRIVATE'
+import os
+import stat
+import sys
+
+blocks = 0
+try:
+    device = os.stat(os.path.dirname(sys.argv[1])).st_dev
+    def failed(error):
+        raise error
+    for root in sys.argv[1:]:
+        if not os.path.lexists(root):
+            continue
+        info = os.lstat(root)
+        if not stat.S_ISDIR(info.st_mode) or info.st_dev != device:
+            raise OSError("not a private directory on the checkout filesystem")
+        for directory, dirs, files in os.walk(root, onerror=failed, followlinks=False):
+            for name in dirs + files:
+                info = os.lstat(os.path.join(directory, name))
+                if info.st_dev != device:
+                    raise OSError("cross-filesystem checkout")
+                if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+                    blocks += info.st_blocks
+    print(blocks // 2048)
+except OSError:
+    sys.exit(1)
+PY_PRIVATE
+}
+
+# Cache only idle, unusable copies. Copying, reclaim and review admission
+# invalidate before changing a copy; the stamp also catches copies removed by
+# the emergency reclaimer.
+declare -A REVIEW_PRIVATE_MIB=() REVIEW_PRIVATE_AT=() REVIEW_PRIVATE_COPY=()
+measure_review_slot_private_mib() {  # result in REVIEW_PRIVATE_VALUE (no subshell)
+  local slot=$1 private copy="$ROOT/${SYNCED[$1]:-}/${SYNCED_AT[$1]:-}"
+  if [[ ${REVIEW_PRIVATE_COPY[$slot]:-} != "$copy" ]] ||
+      (( NOW - ${REVIEW_PRIVATE_AT[$slot]:-0} >= 120 )); then
+    private=$(review_slot_private_mib "$slot") && [[ $private =~ ^[0-9]+$ ]] || return 1
+    REVIEW_PRIVATE_MIB[$slot]=$private
+    REVIEW_PRIVATE_AT[$slot]=$NOW
+    REVIEW_PRIVATE_COPY[$slot]=$copy
+  fi
+  REVIEW_PRIVATE_VALUE=${REVIEW_PRIVATE_MIB[$slot]}
+}
+
+review_slot_reclaimable() {
+  local slot=$1
+  [[ -d "$ROOT/base_$slot" && ! -L "$ROOT/base_$slot" && -z ${SYNC_PIDS[$slot]:-} ]] || return 1
+  if [[ -n ${SPID[$slot]:-} ]] && kill -0 "${SPID[$slot]}" 2>/dev/null; then return 1; fi
+  if [[ ${SYNCED[$slot]:-} == "$TOOLS_REV" ]]; then
+    slot_copy_limit "$slot"
+    (( NOW - ${SYNCED_AT[$slot]:-0} >= SLOT_COPY_LIMIT )) || return 1
+  fi
+  return 0
+}
+
+# Keep the 3 GiB work reserve and serialize renewal under pressure. Other idle
+# copies may help only when they too must be renewed before any further use.
+declare -A REVIEW_SLOT_RECLAIM_FAILED_UNTIL=()
+reclaim_review_slot() {  # $1 renewing slot, $2 current copy requirement in MiB
+  local slot=$1 required=${2:-0} free private s high=${HIGH_SLOT:-$SLOTS} freed=0
+  local complete=1
+  local -A selected=()
+  (( required > 3072 && NOW >= ${REVIEW_SLOT_RECLAIM_RETRY:-0} &&
+     NOW >= ${REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]:-0} )) || return 1
+  review_reserve_reclaim_enabled && review_slot_reclaimable "$slot" || return 1
+  for s in "${!SYNC_PIDS[@]}"; do
+    kill -0 "${SYNC_PIDS[$s]}" 2>/dev/null && return 1
+  done
+  free=$(review_disk_free) || return 1
+  (( free >= 3072 )) || return 1
+  if (( free >= required )); then unset REVIEW_SLOT_RECLAIM_RETRY; return 0; fi
+  if ! measure_review_slot_private_mib "$slot"; then
+    REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]=$(( NOW + 60 )); return 1
+  fi
+  private=$REVIEW_PRIVATE_VALUE; selected[$slot]=1
+  (( high >= slot )) || high=$slot
+  for (( s=high; s>=1 && free + private < required; s-- )); do
+    (( s != slot )) && review_slot_reclaimable "$s" || continue
+    if (( NOW < ${REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$s]:-0} )); then
+      complete=0; continue
+    fi
+    if ! measure_review_slot_private_mib "$s"; then
+      REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$s]=$(( NOW + 60 ))
+      complete=0; continue
+    fi
+    (( REVIEW_PRIVATE_VALUE > 0 )) || continue
+    selected[$s]=1; private=$(( private + REVIEW_PRIVATE_VALUE ))
+  done
+  # Check the entire set before deleting anything; stop measuring as soon as
+  # the renewing copy plus the highest stale slots cover the current deficit.
+  if (( free + private < required )); then
+    # Only a complete, infeasible scan backs off all requesters. A failed or
+    # skipped slot must not renew that cooldown and starve healthy slots.
+    (( complete )) && REVIEW_SLOT_RECLAIM_RETRY=$(( NOW + 60 ))
+    return 1
+  fi
+  for (( s=high; s>=1; s-- )); do
+    [[ -n ${selected[$s]:-} ]] || continue
+    # A released stale slot becomes a normal missing copy. Invalidate before
+    # removal: even a partial failure must not reuse old stamps or measurements.
+    unset 'SYNCED[$s]' 'SYNCED_AT[$s]' 'REVIEW_PRIVATE_AT[$s]' REVIEW_DISK_AT
+    if ! rm -rf -- "$ROOT/base_$s" "$ROOT/work_$s"; then
+      REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$s]=$(( NOW + 60 )); return 1
+    fi
+    freed=$(( freed + 1 ))
+  done
+  echo "$(date -u +%H:%M:%S) merger: renewing slot $slot ($free MiB free, $required MiB needed), released $freed stale checkout(s) ($private MiB private)" | tee -a "$ROOT/merger_out.txt" >&2
+  # Verify the measured credit materialized. sync_slot checks again under its lock.
+  if ! review_disk_fits "$(( required - 3072 ))"; then
+    REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]=$(( NOW + 60 )); return 1
+  fi
+  unset REVIEW_SLOT_RECLAIM_RETRY 'REVIEW_SLOT_RECLAIM_FAILED_UNTIL[$slot]'
+}
+
+# One reading per dispatch pass, before a slot can take a queue row. Keep
+# the existing reserve for in-flight reviews, credits and the checkpoint.
+review_disk_allows_work() {
+  if [[ ${REVIEW_DISK_AT:-} != "$NOW" ]]; then
+    REVIEW_DISK_AT=$NOW
+    REVIEW_DISK_FREE=$(review_disk_free) || REVIEW_DISK_FREE=""
+    if [[ -z $REVIEW_DISK_FREE ]] || (( REVIEW_DISK_FREE < 3072 )); then
+      if [[ ${REVIEW_DISK_PAUSED:-0} = 0 ]]; then
+        echo "merger: pausing new reviews (${REVIEW_DISK_FREE:-unknown} MiB free), active reviews can finish" | tee -a "$ROOT/merger_out.txt" >&2
+      fi
+      REVIEW_DISK_PAUSED=1
+    else
+      if [[ ${REVIEW_DISK_PAUSED:-0} = 1 ]]; then
+        echo "merger: resuming new reviews ($REVIEW_DISK_FREE MiB free)" | tee -a "$ROOT/merger_out.txt" >&2
+      fi
+      REVIEW_DISK_PAUSED=0
+    fi
+  fi
+  [[ $REVIEW_DISK_PAUSED = 0 ]]
+}
+
+# A copy needs its own size (review_copy_need: sparse or full), on top of the reserve and the copies in flight. PREPARED_NEED carries this copy's share to ready_review_slot.
+can_prepare_review_slot() {
+  PREPARED_REQUIRED=0
+  review_disk_allows_work || return 1
+  local need inflight=0 s required
+  need=$(review_copy_need "$1") && [[ $need =~ ^[0-9]+$ ]] || need=$SZ
+  for s in "${!SYNC_PIDS[@]}"; do
+    kill -0 "${SYNC_PIDS[$s]}" 2>/dev/null || continue
+    inflight=$(( inflight + ${SYNC_NEED[$s]:-$SZ} ))
+  done
+  required=$(( 3072 + inflight + need ))
+  PREPARED_NEED=$need
+  if (( REVIEW_DISK_FREE < required )); then
+    PREPARED_REQUIRED=$required
+    if (( NOW - ${REVIEW_DISK_COPY_LOG:-0} >= 60 )); then
+      REVIEW_DISK_COPY_LOG=$NOW
+      echo "merger: deferring checkout copy ($REVIEW_DISK_FREE MiB free, $required MiB needed with reserve)" | tee -a "$ROOT/merger_out.txt" >&2
+    fi
+    return 1
+  fi
+  (( $1 > SLOTS )) && [[ ! -d "$ROOT/base_$1" ]] || return 0
+  (( NEW_CHECKOUT < ${COLD_CHECKOUTS:-1} )) || return 1
+  NEW_CHECKOUT=$(( NEW_CHECKOUT + 1 ))
 }
 
 # Reap each private copy independently. A tools update during a copy leaves
@@ -157,33 +403,222 @@ finish_slot_sync() {
       SYNC_RETRY[$slot]=$(( $(date +%s) + 30 ))
       echo "merger: checkout refresh failed in slot $slot, will retry" >&2
     fi
-    unset "SYNC_PIDS[$slot]" "SYNC_REVS[$slot]"
-    if [[ $COLD_SYNC == "$slot" ]]; then COLD_SYNC=""; fi
+    unset "SYNC_PIDS[$slot]" "SYNC_REVS[$slot]" "SYNC_NEED[$slot]" "SYNC_COLD[$slot]"
+    (( ${#SYNC_COLD[@]} )) || COLD_SYNC=""
   done
 }
 
+# merger-warm-checkouts: "pair <expiry>" lets two warm copies run at once, "triple <expiry>" three (30 Nov: with
+# 54 slots, freed slots refilled about one per 12 s after each group push while two copies at a time refreshed them).
 can_overlap_checkout() {
-  local control="$ROOT/base/.github/merger-warm-checkouts" mode expiry rest free
-  (( ${#SYNC_PIDS[@]} == 1 )) && [[ -z $COLD_SYNC && -f "$ROOT/base_$1/.git/HEAD" &&
+  local control="$ROOT/base/.github/merger-warm-checkouts" mode expiry rest limit
+  (( ${#SYNC_PIDS[@]} >= 1 && ${#SYNC_PIDS[@]} < 3 )) && [[ -z $COLD_SYNC && -f "$ROOT/base_$1/.git/HEAD" &&
       -r $control && ${LAST_WARM_CHECK:-} != "$NOW" ]] || return 1
   LAST_WARM_CHECK=$NOW
-  read -r mode expiry rest < "$control" && [[ $mode == pair && -z $rest &&
+  read -r mode expiry rest < "$control" && [[ ( $mode == pair || $mode == triple ) && -z $rest &&
       $expiry =~ ^[1-9][0-9]{9}$ ]] && (( NOW < expiry )) || return 1
-  # Either working tree may grow on refresh (including sparse trial expiry).
-  free=$(df -Pm "$ROOT" | awk 'NR == 2 {print $4}') || return 1
-  [[ $free =~ ^[0-9]+$ ]] && (( free >= 3072 + 2 * SZ ))
+  limit=2; [[ $mode == triple ]] && limit=3
+  (( ${#SYNC_PIDS[@]} < limit ))
 }
 
+# First copies (a slot that has none yet) are made one at a time, and never beside a warm one. merger-cold-checkouts
+# "use <2-4> <expiry>" lets that many first copies run at once and start in one pass; each still needs its own room on
+# the disk (can_prepare_review_slot). 22 Dec, 15:16-15:23Z: a new run made its last 19 first copies one after another,
+# 23 s each, and had its 36 slots only 18 minutes after it took over.
+declare -A SYNC_COLD=()
+cold_checkouts() {
+  local control="$ROOT/base/.github/merger-cold-checkouts" mode count expiry rest
+  COLD_CHECKOUTS=1
+  [[ -r $control ]] && read -r mode count expiry rest < "$control" || return 0
+  [[ $mode == use && -z $rest && $count =~ ^[2-4]$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( NOW < expiry )) && COLD_CHECKOUTS=$count
+  return 0
+}
+
+can_overlap_first_copy() {
+  [[ ! -f "$ROOT/base_$1/.git/HEAD" ]] &&
+    (( ${#SYNC_COLD[@]} == ${#SYNC_PIDS[@]} && ${#SYNC_COLD[@]} < ${COLD_CHECKOUTS:-1} ))
+}
+
+# A slot's copy of main is refreshed after 15 minutes. merger-slot-refresh "use <seconds> <expiry>" (900-3600) keeps
+# a copy longer; a tools/ change still refreshes it before its next review (SYNCED != TOOLS_REV).
+slot_refresh_age() {
+  local control="$ROOT/base/.github/merger-slot-refresh" mode age expiry rest
+  SLOT_REFRESH_AGE=900
+  [[ -r $control ]] && read -r mode age expiry rest < "$control" || return 0
+  [[ $mode == use && -z $rest && $age =~ ^[1-9][0-9]{2,3}$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( age >= 900 && age <= 3600 && NOW < expiry )) && SLOT_REFRESH_AGE=$age
+  return 0
+}
+
+# How long a copy that is only too old may still be used while other slots renew theirs: 2 to 10 minutes more, by slot,
+# so they don't all come due together again. Never past 5 minutes before MERGER_RECENT_MAIN_KEEP (2700 s: base/ keeps the
+# main a slot was copied from that long), and not at all below 8 GB free (a renewed copy gives back 300-470 MB).
+slot_copy_limit() {  # $1 slot: SLOT_COPY_LIMIT, seconds
+  local age=${SLOT_REFRESH_AGE:-900} most=$(( ${MERGER_RECENT_MAIN_KEEP:-2700} - 300 ))
+  SLOT_COPY_LIMIT=$(( age + 120 * (1 + $1 % 5) ))
+  (( SLOT_COPY_LIMIT <= most )) || SLOT_COPY_LIMIT=$(( age < most ? most : age ))
+  [[ ${REVIEW_DISK_FREE:-} =~ ^[0-9]+$ ]] && (( REVIEW_DISK_FREE >= 8192 )) || SLOT_COPY_LIMIT=$age
+}
+
+# 22 Dec: every copy is made in the same minutes, so all came due together every 30 minutes, three at a time, and the
+# others waited their turn without a review: 12 to 20 of 36 slots busy for some ten minutes. A copy at the tools in use
+# that is only too old now works on until it can be renewed, or until its limit. A tools/ change, a failed copy (its
+# stamp is dropped first) or a slot without a copy still waits for the new one, as before.
 ready_review_slot() {
-  local slot=$1
+  local slot=$1 old=0
   [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
+  review_disk_allows_work || return 1
+  if [[ ${SLOT_REFRESH_AT:-} != "$NOW" ]]; then SLOT_REFRESH_AT=$NOW; slot_refresh_age; cold_checkouts; fi
   if [[ -d "$ROOT/base_$slot" && ${SYNCED[$slot]:-} == "$TOOLS_REV" ]] &&
-      (( NOW - ${SYNCED_AT[$slot]:-0} < 900 )); then return 0; fi
+      old=$(( NOW - ${SYNCED_AT[$slot]:-0} )) && (( old < ${SLOT_REFRESH_AGE:-900} )); then
+    unset 'REVIEW_PRIVATE_AT[$slot]'; return 0
+  fi
+  if start_slot_copy "$slot"; then return 1; fi
+  slot_copy_limit "$slot"
+  (( old > 0 && old < SLOT_COPY_LIMIT )) || return 1
+  # More free space can make a previously unusable copy grace-usable again.
+  unset 'REVIEW_PRIVATE_AT[$slot]'
+}
+
+start_slot_copy() {  # $1 an idle slot: true once its copy is started
+  local slot=$1
+  if [[ -n ${SPID[$slot]:-} ]] && kill -0 "${SPID[$slot]}" 2>/dev/null; then return 1; fi
+  [[ -z ${SYNC_PIDS[$slot]:-} ]] || return 1
   (( NOW >= ${SYNC_RETRY[$slot]:-0} )) || return 1
-  (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || return 1
-  can_prepare_review_slot "$slot" || return 1
-  if [[ ! -f "$ROOT/base_$slot/.git/HEAD" ]]; then COLD_SYNC=$slot; fi
+  # The dispatcher's refresh has found base.lock busy three times running: start no new copy until it gets the lock.
+  (( ! ${REFRESH_YIELD:-0} )) || return 1
+  (( ${#SYNC_PIDS[@]} == 0 )) || can_overlap_checkout "$slot" || can_overlap_first_copy "$slot" || return 1
+  can_prepare_review_slot "$slot" || reclaim_review_slot "$slot" "$PREPARED_REQUIRED" || return 1
+  if [[ ! -f "$ROOT/base_$slot/.git/HEAD" ]]; then COLD_SYNC=$slot; SYNC_COLD[$slot]=1; fi
+  # A failed copy may have modified the checkout. Never reuse its prior stamp.
+  unset 'SYNCED[$slot]' 'SYNCED_AT[$slot]' 'REVIEW_PRIVATE_AT[$slot]'
   SYNC_REVS[$slot]=$TOOLS_REV
-  sync_slot "$slot" & SYNC_PIDS[$slot]=$!
-  return 1
+  SYNC_NEED[$slot]=$PREPARED_NEED
+  sync_slot "$slot" "$PREPARED_NEED" & SYNC_PIDS[$slot]=$!
+  return 0
+}
+
+# A slot's copy must be refreshed when a tools/ file its review reads changes. These files are read only from the
+# merger's own checkout (base/) or by other jobs, never from a slot (30 Nov: each push of merger_priority.txt, the
+# batch checker or the physics tools re-copied all 54 slots, 10-12 minutes of reduced capacity per push). Anything
+# not listed, including a new file, still refreshes every slot. (The batch and site lanes' own scripts too: no review
+# reads them; 12 Dec 13:05Z, a batch_lib.sh push dropped busy slots to 21/46 for ~10 min. The last three run in the
+# proof check and the PR ledger's own jobs; 22 Dec 15:48Z, a proof_checkout.py push: 9 min to refill 36 slots, 100 s
+# the time before.) .github/merger-full-tools-refresh (any content) turns
+# this off: the whole tools/ tree decides again.
+REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv batch_census.sh batch_check.sh
+  batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
+  physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
+  review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
+  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py"
+review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
+  local repo=$1 list
+  [[ ! -e "$repo/.github/merger-full-tools-refresh" ]] || return 1
+  list=$(git -C "$repo" ls-tree -r HEAD -- tools 2>/dev/null) && [[ -n $list ]] || return 1
+  awk -v exempt="$REVIEW_TOOLS_EXEMPT" '
+    BEGIN { n = split(exempt, names, /[ \n]+/); for (i = 1; i <= n; i++) if (names[i] != "") skip["tools/" names[i]] = 1 }
+    { path = $0; sub(/^[^\t]*\t/, "", path); if (!(path in skip) && path !~ /(^|\/)__pycache__\//) print }' <<< "$list" |
+    git hash-object --stdin
+}
+
+# Idle slots whose copy is being refreshed or must be refreshed before their next review (an existing checkout of
+# another tools revision), written by the dispatcher each pass for budget().
+resyncing_slots() {
+  local slot n=0 pid
+  for (( slot = 1; slot <= ${HIGH_SLOT:-0}; slot++ )); do
+    pid=${SPID[$slot]:-}
+    if [[ -n $pid ]] && kill -0 "$pid" 2>/dev/null; then continue; fi
+    if [[ -n ${SYNC_PIDS[$slot]:-} ]] || { [[ -f "$ROOT/base_$slot/.git/HEAD" ]] && [[ ${SYNCED[$slot]:-} != "$TOOLS_REV" ]]; }; then
+      n=$(( n + 1 ))
+    fi
+  done
+  printf '%s\n' "$n"
+}
+
+resync_occupancy() {  # $1 the dispatcher's file, $2 now: its count while fresh (a stopped dispatcher counts nothing)
+  local n=0
+  [[ -s $1 ]] && read -r n < "$1" && [[ $n =~ ^[0-9]+$ ]] && (( $2 - $(stat -c %Y "$1" 2>/dev/null || echo 0) <= 60 )) || n=0
+  printf '%s\n' "$n"
+}
+
+# Prove that the normal checkout builder can link these packs on this volume.
+# Count allocated blocks rounded down. An unavailable link grants no extra space.
+review_linkable_pack_mib() (
+  local base=$1 probe
+  probe=$(mktemp -d "${base%/*}/.merger-pack-budget.XXXXXXXX") || return 1
+  trap 'rm -rf -- "$probe"' EXIT
+  seed_review_packs 1 "$base" "$probe"
+  [[ -d $probe/.git/objects/pack ]] || return 1
+  set -o pipefail
+  find "$probe/.git/objects/pack" -maxdepth 1 -type f -name 'pack-*.pack' -links +1 -exec stat -c '%b' {} + |
+    awk '{blocks += $1} END { print int(blocks / 2048) }'
+)
+
+# How many review slots the disk holds when slots up to the merger-sparse-slots limit get sparse copies (no proofs/;
+# 30 Nov: a fresh runner with 51 GB free was held to 35 slots by the full-copy estimate, though a sparse slot takes
+# about 1 GB, not 1.4). Each sparse slot is counted at its measured size plus 25% (fetched objects accumulate in a
+# slot between refreshes), each other slot at a full copy; the space existing slots already use is available to
+# them; the 3 GB reserve and room for three refreshing copies stay free. Never above MAX_TRIAL_SLOTS. Prints nothing
+# and fails when sparse copies are off or a size is unreadable (the full-copy estimate applies).
+review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
+  local base=$1 free=$2 full=$3 policy="$1/.github/merger-sparse-slots" mode limit expiry rest sparse used=0 avail n=0 cost s
+  [[ -r $policy ]] && read -r mode limit expiry rest < "$policy" || return 1
+  [[ $mode == use && -z $rest && $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    (( ${EPOCHSECONDS:-$(date -u +%s)} < expiry )) || return 1
+  [[ $free =~ ^[0-9]+$ && $full =~ ^[1-9][0-9]*$ ]] || return 1
+  sparse=$(du -sm --exclude="$base/proofs" "$base" 2>/dev/null | cut -f1) && [[ $sparse =~ ^[1-9][0-9]*$ ]] || return 1
+  (( sparse < full )) || return 1
+  sparse=$(( (sparse + 20) * 5 / 4 ))
+  local -a packdirs=()
+  [[ ! -d $base/.git/objects/pack ]] || packdirs+=("$base/.git/objects/pack")
+  for s in "${base%/*}"/base_*; do
+    [[ -d $s ]] || continue
+    cost=$(du -sm "$s" 2>/dev/null | cut -f1) && [[ $cost =~ ^[0-9]+$ ]] || return 1
+    used=$(( used + cost ))
+    [[ ! -d $s/.git/objects/pack ]] || packdirs+=("$s/.git/objects/pack")
+  done
+  if (( ${#packdirs[@]} > 1 )); then
+    # Per-checkout du counts a shared inode in every slot. Credit it at most
+    # once, including across slots that still hold an older pack generation.
+    local duplicate_mib
+    duplicate_mib=$(set -o pipefail; find "${packdirs[@]}" -maxdepth 1 -type f -name 'pack-*.pack' -links +1 -exec stat -c '%d %i %b' {} + |
+      awk 'seen[$1 ":" $2]++ {blocks += $3} END {print int((blocks + 2047) / 2048)}') || return 1
+    used=$(( used - duplicate_mib ))
+  fi
+  # .github/merger-sparse-reserve (any content; delete to undo): room for three refreshing copies at the size those
+  # copies have. Up to $limit every slot is sparse, so the count stops there. 22 Dec: main's full copy is 7 GB, 21 GB
+  # were kept for copies that never happen, and the merger was held to 36 slots with 31 to 35 GB free.
+  local most=${MAX_TRIAL_SLOTS:-48} room=$(( 3 * full ))
+  if [[ -e $base/.github/merger-sparse-reserve ]]; then
+    room=$(( 3 * sparse )); (( most <= limit )) || most=$limit
+  fi
+  avail=$(( free + used - 3072 - room ))
+  while (( n < most )); do
+    cost=$full; (( n + 1 <= limit )) && cost=$sparse
+    (( avail >= cost )) || break
+    avail=$(( avail - cost )); n=$(( n + 1 ))
+  done
+  local linked_limit linked_mib linked_cost linked_slots
+  if linked_limit=$(review_pack_slot_limit "$base" budget) && linked_mib=$(review_linkable_pack_mib "$base") &&
+      [[ $linked_mib =~ ^[1-9][0-9]*$ ]] && (( linked_mib <= sparse - sparse / 5 - 20 )); then
+    # Only private bytes grow independently. The linked pack is immutable,
+    # and we already reserve a retired generation below. Keep 25% growth on
+    # private data and at least 256 MiB of headroom (or all the old allowance
+    # on small repos). Admission still checks disk again before each copy, without the discount.
+    local growth=$(( sparse / 5 )) discount=$(( linked_mib / 4 ))
+    if (( growth <= 256 )); then discount=0
+    elif (( discount > growth - 256 )); then discount=$(( growth - 256 )); fi
+    linked_cost=$(( sparse - linked_mib - discount ))
+    # (used: what the existing slots hold, shared packs counted once at most. A restart in place without it counted
+    # fewer slots than the run's start: 22 Dec, 46 then 39.)
+    linked_slots=$(( (free + used - 3072 - room - linked_mib) / linked_cost ))
+    (( linked_slots <= linked_limit )) || linked_slots=$linked_limit
+    (( linked_slots <= limit )) || linked_slots=$limit
+    (( linked_slots <= ${MAX_TRIAL_SLOTS:-48} )) || linked_slots=${MAX_TRIAL_SLOTS:-48}
+    (( linked_slots <= n )) || n=$linked_slots
+  fi
+  (( n >= 1 )) || return 1
+  printf '%s\n' "$n"
 }

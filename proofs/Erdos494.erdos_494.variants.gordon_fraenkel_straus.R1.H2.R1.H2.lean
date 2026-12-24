@@ -35,9 +35,7 @@ theorem OMA.solution :
     have h1' : (d : ℝ) * ((d * b : ℕ) : ℝ) ^ ε < (d : ℝ) * b := h1.trans_eq hxd
     exact lt_of_mul_lt_mul_left h1' (by positivity)
   have h3 : ((d * b : ℕ) : ℝ) < (b : ℝ) ^ (1 / ε) := by
-    have h := Real.rpow_lt_rpow hxe.le h2 (by positivity : (0 : ℝ) < 1 / ε)
-    rwa [← Real.rpow_mul hxpos.le, mul_one_div_cancel hε.ne', Real.rpow_one] at h
+    simpa only [one_div] using
+      (Real.lt_rpow_inv_iff_of_pos hxpos.le (Nat.cast_nonneg b) hε).2 h2
   have hdx : (d : ℝ) ≤ ((d * b : ℕ) : ℝ) := by rw [hxd]; nlinarith
-  have hfin : (d : ℝ) < (⌈(b : ℝ) ^ (1 / ε)⌉₊ : ℝ) :=
-    lt_of_lt_of_le (hdx.trans_lt h3) (Nat.le_ceil _)
-  exact_mod_cast hfin
+  exact Nat.lt_ceil.mpr (hdx.trans_lt h3)

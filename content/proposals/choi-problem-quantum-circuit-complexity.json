@@ -1,0 +1,22 @@
+{
+  "id": "choi-problem-quantum-circuit-complexity",
+  "title": "Choi Problem: Polynomial Upper Bound on Isometry Complexity from Choi State Complexity",
+  "statement": "Fix the Clifford+$T$ gate set and an accuracy $\\varepsilon=1/3$ (any fixed constant $0<\\varepsilon<1/2$ gives an equivalent question up to polynomial factors). Let $V:(\\mathbb{C}^2)^{\\otimes n}\\to(\\mathbb{C}^2)^{\\otimes m}$ be an isometry from a register $R'$ of $n$ qubits to a register $R$ of $m$ qubits. Let $L$ be a reference register of $n$ qubits and let $|\\Psi^+\\rangle_{LR'}=2^{-n/2}\\sum_{x\\in\\{0,1\\}^n}|x\\rangle_L|x\\rangle_{R'}$ be the maximally entangled state. The Choi state of $V$ is\n$$|\\Psi^V\\rangle_{LR}=(I_L\\otimes V)|\\Psi^+\\rangle_{LR'}.$$\nBoth costs below start from $|\\Psi^+\\rangle_{LR'}$, with any number of ancilla qubits initialised to $|0\\rangle$; ancillas may be left in any state at the end, and success means that the reduced state on $LR$ is within trace distance $\\varepsilon$ of $|\\Psi^V\\rangle\\langle\\Psi^V|$.\n- The *unrestricted* (Choi-state) cost $C(|\\Psi^V\\rangle)$ is the least number of gates of a circuit acting on $L$, $R'$ and the ancillas (and producing the register $R$) that achieves this.\n- The *restricted* (isometry) cost $C(V)$ is the least number of gates of such a circuit that does not act on $L$.\nClearly $C(|\\Psi^V\\rangle)\\le C(V)$. The **Choi problem**: is there a polynomial $p$ such that $C(V)\\le p\\big(C(|\\Psi^V\\rangle),n,m\\big)$ for all $n,m$ and every isometry $V$?",
+  "why_open": "Studied in Lana Bozanic, Kenneth Higginbotham, Alex May, and Chris Waddell (2026), arXiv:2612.16042 (and previously under the name \"restricted vs. unrestricted complexity\" in the context of the python's lunch conjecture). The inequality $C(|\\Psi^V\\rangle) \\le C(V)$ is immediate, whereas the reverse direction—bounding $C(V)$ polynomially in $C(|\\Psi^V\\rangle)$ and $n,m$—is open. arXiv:2612.16042 proves a magic-based bound $C(V) = O(n^2/\\log n) + O(\\nu 4^\\nu)$ where $\\nu$ is the $T$-count of preparing $|\\Psi^V\\rangle$, which is exponential rather than polynomial in $\\nu$.",
+  "references": [
+    "https://arxiv.org/abs/2612.16042"
+  ],
+  "fields": [
+    "Computational Complexity",
+    "Quantum Theory",
+    "Information & Communication"
+  ],
+  "authors": [
+    "Lana Bozanic",
+    "Kenneth Higginbotham",
+    "Alex May",
+    "Chris Waddell"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

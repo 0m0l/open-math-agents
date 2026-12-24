@@ -55,10 +55,6 @@ def lang (d : ℕ → Bool) (w : Word) : Prop :=
 noncomputable def complexity (L : Word → Prop) (n : ℕ) : ℕ :=
   Nat.card {w : Word // w.length = n ∧ L w}
 
-/-- This is a proposition definition, not a proof of the conjecture. -/
-def Conjecture53 : Prop :=
-  ∀ (d : ℕ → Bool) (n : ℕ), 1 ≤ n → complexity (lang d) n ≤ 3 * n
-
 instance finiteWords (L : Word → Prop) (n : ℕ) :
     Finite {w : Word // w.length = n ∧ L w} := by
   let f : {w : Word // w.length = n ∧ L w} → List.Vector Letter n :=
@@ -83,44 +79,6 @@ instance finiteWords (L : Word → Prop) (n : ℕ) :
   | zero => rfl
   | succ r ih => simpa [prefImage, subst] using ih
 
-theorem lang_singleton (d : ℕ → Bool) (c : Letter) : lang d [c] :=
-  ⟨0,c,⟨[],[],by simp [prefImage]⟩⟩
-
-theorem lang_nil (d : ℕ → Bool) : lang d [] :=
-  ⟨0,0,nilInfix⟩
-
-theorem lang_factor (d : ℕ → Bool) {u v : Word}
-    (hu : u <:+: v) (hv : lang d v) : lang d u := by
-  obtain ⟨r,c,h⟩ := hv
-  exact ⟨r,c,hu.trans h⟩
-
-theorem lang_length_one (d : ℕ → Bool) (w : Word) (h : w.length = 1) :
-    lang d w := by
-  obtain ⟨c,rfl⟩ := List.length_eq_one_iff.mp h
-  exact lang_singleton d c
-
-def oneEquiv (d : ℕ → Bool) : {w : Word // w.length = 1 ∧ lang d w} ≃ Letter where
-  toFun w := w.val.head (by intro h; have := w.property.1; simp [h] at this)
-  invFun c := ⟨[c], rfl, lang_singleton d c⟩
-  left_inv w := by
-    apply Subtype.ext
-    obtain ⟨c,hc⟩ := List.length_eq_one_iff.mp w.property.1
-    simp [hc]
-  right_inv c := rfl
-
-theorem complexity_one (d : ℕ → Bool) : complexity (lang d) 1 = 3 := by
-  unfold complexity
-  rw [Nat.card_congr (oneEquiv d)]
-  exact Nat.card_fin 3
-
-theorem complexity_zero (d : ℕ → Bool) : complexity (lang d) 0 = 1 := by
-  have he : {w : Word // w.length = 0 ∧ lang d w} ≃ Unit :=
-    { toFun := fun _ => ()
-      invFun := fun _ => ⟨[],rfl,lang_nil d⟩
-      left_inv := fun w => Subtype.ext (List.length_eq_zero_iff.mp w.property.1).symm
-      right_inv := fun _ => rfl }
-  exact (Nat.card_congr he).trans (by simp)
-
 end Trip
 
 
@@ -140,62 +98,6 @@ def allS1 : ℕ → Bool := fun _ => true
     fin_cases c <;>
       simp [prefImage, subst, allS1, S1, ih, List.replicate_succ,
         show prefImage allS1 r [0,2] = [0] ++ (List.replicate r 0 ++ [2]) by simpa [ih] using h02]
-
-/-- The relation records the only possible adjacent letters in 1^r3. -/
-def allowedAdjacent (a b : Letter) : Prop := a = 0 ∧ (b = 0 ∨ b = 2)
-
-lemma run_chain (r : ℕ) :
-    (List.replicate r (0 : Letter) ++ [2]).IsChain allowedAdjacent := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    cases r with
-    | zero => simp [List.replicate_succ, allowedAdjacent]
-    | succ r =>
-      simpa [List.replicate_succ, List.cons_append,
-        List.isChain_cons_cons, allowedAdjacent] using ih
-
-lemma allS1_pair_iff (a b : Letter) :
-    lang allS1 [a,b] ↔ a = 0 ∧ (b = 0 ∨ b = 2) := by
-  constructor
-  · rintro ⟨r,c,h⟩
-    rw [allS1_image] at h
-    split at h
-    · have hh := h.length_le
-      simp at hh
-    · split at h
-      · have hh := h.length_le
-        simp at hh
-      · have hh : List.IsChain allowedAdjacent [a, b] := by
-          obtain ⟨s, t, hs⟩ := h
-          have hc := run_chain r
-          rw [← hs] at hc
-          exact hc.left_of_append.right_of_append
-        simpa only [List.isChain_cons_cons, List.isChain_singleton, and_true, allowedAdjacent]
-          using hh
-  · rintro ⟨rfl,h | h⟩
-    · subst b
-      exact ⟨2,2,[],[2],rfl⟩
-    · subst b
-      exact ⟨1,2,[],[],rfl⟩
-
-def pairEquiv : {w : Word // w.length = 2 ∧ lang allS1 w} ≃ Bool where
-  toFun w := decide (w.val = [0,2])
-  invFun b := if b then ⟨[0,2], rfl, (allS1_pair_iff _ _).mpr ⟨rfl,Or.inr rfl⟩⟩
-    else ⟨[0,0],rfl,(allS1_pair_iff _ _).mpr ⟨rfl,Or.inl rfl⟩⟩
-  left_inv w := by
-    apply Subtype.ext
-    obtain ⟨a,b,h⟩ := List.length_eq_two.mp w.property.1
-    have hp := (allS1_pair_iff a b).mp (h ▸ w.property.2)
-    rcases hp with ⟨rfl,rfl | rfl⟩ <;> simp [h]
-  right_inv b := by cases b <;> rfl
-
-theorem allS1_small_complexities :
-    complexity (lang allS1) 0 = 1 ∧
-    complexity (lang allS1) 1 = 3 ∧
-    complexity (lang allS1) 2 = 2 := by
-  refine ⟨complexity_zero _,complexity_one _,?_⟩
-  exact (Nat.card_congr pairEquiv).trans (by simp)
 
 end Trip
 
@@ -236,9 +138,6 @@ theorem prefixLanguage_mono (d : ℕ → Bool) {r s : ℕ} (hrs : r ≤ s)
   | refl => exact h
   | step hs ih => exact prefixLanguage_succ d _ ih
 
-theorem lang_iff_prefix (d : ℕ → Bool) (w : Word) :
-    lang d w ↔ ∃ r, prefixLanguage d r w := Iff.rfl
-
 /-- Every finite collection of literal factors already occurs at one finite
     level. There is no assumption on the directive. -/
 theorem finite_factors_one_level (d : ℕ → Bool) (F : Finset Word)
@@ -255,14 +154,6 @@ theorem finite_factors_one_level (d : ℕ → Bool) (F : Finset Word)
     rcases Finset.mem_insert.mp hv with rfl | hv
     · exact prefixLanguage_mono d (le_max_left _ _) hr
     · exact prefixLanguage_mono d (le_max_right _ _) (hs v hv)
-
-theorem complexity_mono (L K : Word → Prop) (h : ∀ w, L w → K w) (n : ℕ) :
-    complexity L n ≤ complexity K n := by
-  let f : {w : Word // w.length = n ∧ L w} → {w : Word // w.length = n ∧ K w} :=
-    fun w => ⟨w.val,w.property.1,h w.val w.property.2⟩
-  apply Nat.card_le_card_of_injective f
-  intro a b hab
-  exact Subtype.ext (congrArg (fun x : {w : Word // w.length = n ∧ K w} => x.val) hab)
 
 /-- Honest bridge from an independently proved first-difference estimate.
     This theorem supplies no such estimate for the TRIP language. -/
@@ -369,20 +260,6 @@ theorem double_gauss_letter (j k : ℕ) (c : Letter) :
     rw [gauss_two,gauss_append,gauss_run,gauss_two]
     simp [block,List.append_assoc]
 
-lemma block_ends (j k : ℕ) (c : Letter) : ∃ u : Word, block j k c = u ++ [2] := by
-  fin_cases c
-  · exact ⟨run (j+1) 0, rfl⟩
-  · exact ⟨run (k+1) 1 ++ run j 0, by simp [block,List.append_assoc]⟩
-  · exact ⟨run k 1 ++ run j 0, by simp [block,List.append_assoc]⟩
-
-lemma block_length_pos (j k : ℕ) (c : Letter) : 0 < (block j k c).length := by
-  obtain ⟨u,hu⟩ := block_ends j k c
-  simp [hu]
-
-lemma block_only_terminal_three (j k : ℕ) (c : Letter) :
-    (block j k c).count 2 = 1 := by
-  fin_cases c <;> simp [block,run,List.count_replicate]
-
 end Trip
 
 
@@ -393,100 +270,16 @@ namespace TripExtensionGraphs
 
 abbrev Graph := Finset (ℕ × ℕ)
 
-def decode (e : ℕ) : Graph :=
-  ((Finset.range 9).filter fun i => e.testBit i).image fun i => (i / 3, i % 3)
-def encode (g : Graph) : ℕ := ∑ p ∈ g, 2 ^ (3 * p.1 + p.2)
 def leftVal (g : Graph) : ℕ := (g.image Prod.fst).card
 def rightVal (g : Graph) : ℕ := (g.image Prod.snd).card
 def bispecial (g : Graph) : Bool := decide (2 ≤ leftVal g ∧ 2 ≤ rightVal g)
 def multiplicity (g : Graph) : ℤ := (g.card : ℤ) - leftVal g - rightVal g + 1
-
-def leftMap (kp branch : Bool) (i : ℕ) : Option ℕ :=
-  if branch then
-    if kp then match i with | 1 => some 1 | 2 => some 2 | _ => none
-    else none
-  else if kp then match i with | 0 => some 0 | 1 => some 1 | 2 => some 1 | _ => none
-  else if i < 3 then some i else none
-
-def rightMap (jp kp branch : Bool) (i : ℕ) : Option ℕ :=
-  if branch then
-    if jp then
-      if kp then match i with | 1 => some 1 | 2 => some 0 | _ => none
-      else match i with | 0 => some 0 | 2 => some 2 | _ => none
-    else if kp then match i with | 1 => some 1 | 2 => some 2 | _ => none
-    else none
-  else if jp && !kp then match i with | 0 => some 0 | 1 => some 1 | 2 => some 0 | _ => none
-  else if jp || kp then match i with | 0 => some 0 | 1 => some 1 | 2 => some 1 | _ => none
-  else if i < 3 then some i else none
-
-def transform (e : ℕ) (jp kp l r : Bool) : Graph :=
-  ((List.range 9).filterMap fun i =>
-    if e.testBit i then do
-      let a ← leftMap kp l (i / 3)
-      let b ← rightMap jp kp r (i % 3)
-      pure (a,b)
-    else none).toFinset
 
 def states : List ℕ :=
   [11,17,20,25,26,27,52,77,80,100,152,176,200,201,205,208,216,217,221,244,356,416,484]
 def harmless : List ℕ := [11,25,26,52,77,152,176,200,201,208,356,416,484]
 def positive : List ℕ := [27,216,217,221]
 def negative : List ℕ := [17,20,80,100]
-def critical : List ℕ := [17,20,80,100,27,216,217,221,205,244]
-def bools : List Bool := [false,true]
-
-def closedCheck : Bool := states.all fun e => bools.all fun j => bools.all fun k =>
-  bools.all fun l => bools.all fun r =>
-    let g := transform e j k l r
-    !bispecial g || states.contains (encode g)
-
-def harmlessCheck : Bool := harmless.all fun e => bools.all fun j => bools.all fun k =>
-  bools.all fun l => bools.all fun r =>
-    let g := transform e j k l r
-    !bispecial g || harmless.contains (encode g)
-
-def signsCheck : Bool := states.all fun e =>
-  let m := multiplicity (decode e)
-  (decide (m = 1) == positive.contains e) &&
-  (decide (m = -1) == negative.contains e) && decide (-1 ≤ m ∧ m ≤ 1)
-
-def nonneutralChildren (e : ℕ) (j k : Bool) : List ℕ :=
-  (bools.flatMap fun l => bools.map fun r => transform e j k l r).filterMap fun g =>
-    if bispecial g && decide (multiplicity g ≠ 0) then some (encode g) else none
-
-def expected (e : ℕ) (j k : Bool) : List ℕ :=
-  match e with
-  | 17 => [17]
-  | 20 => [if j then 17 else 20]
-  | 80 => [80]
-  | 100 => [if k then 80 else 100]
-  | 27 => [27]
-  | 216 => [216]
-  | 217 => [if k then 216 else 217]
-  | 221 => if k then [27,if j then 17 else 20,216] else [if j then 217 else 221]
-  | 205 => if k then [27,if j then 17 else 20] else []
-  | 244 => if j && !k then [217,100] else []
-  | _ => []
-
-def criticalCheck : Bool := critical.all fun e => bools.all fun j => bools.all fun k =>
-  decide (nonneutralChildren e j k = expected e j k)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-theorem classification_closed : closedCheck = true := by decide
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-theorem harmless_stays_harmless : harmlessCheck = true := by decide
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-theorem multiplicity_classification : signsCheck = true := by decide
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-theorem critical_productions : criticalCheck = true := by decide
-
 end TripExtensionGraphs
 
 
@@ -521,10 +314,6 @@ lemma block_two (j k : ℕ) : block j k 2 = run k 1 ++ affixA j := by
 def alphaL (kp l : Bool) (c : Letter) : Option Letter :=
   if l then if kp then if c = 0 then none else some c else none
   else if kp then if c = 0 then some 0 else some 1 else some c
-
-lemma alphaL_bridge (kp l : Bool) (c : Letter) :
-    (alphaL kp l c).map Fin.val = TripExtensionGraphs.leftMap kp l c.val := by
-  cases kp <;> cases l <;> fin_cases c <;> rfl
 
 /-- The first left-extension column for all j,k, including full-block k=0. -/
 theorem left_A_exact (j k : ℕ) (c a : Letter) :
@@ -589,10 +378,6 @@ def alphaR (jp kp r : Bool) (c : Letter) : Option Letter :=
   else if c = 0 then some 0 else if c = 1 then some 1
     else if kp then some 1 else if jp then some 0 else some 2
 
-lemma alphaR_bridge (jp kp r : Bool) (c : Letter) :
-    (alphaR jp kp r c).map Fin.val = TripExtensionGraphs.rightMap jp kp r c.val := by
-  cases jp <;> cases kp <;> cases r <;> fin_cases c <;> rfl
-
 /-- All empty-right-affix columns, without any genericity assumption. -/
 theorem right_empty_exact (j k : ℕ) (c a : Letter) :
     localRight j k false c a ↔
@@ -650,63 +435,6 @@ def extensionEdge (L : Word → Prop) (w : Word) (a b : Letter) : Prop :=
 def LeftExtendable (L : Word → Prop) : Prop :=
   ∀ w, L w → ∃ x : Letter, L (x :: w)
 
-/-- Direct concatenation proof of the lifting direction. The padding 3 is a
-    real preceding block boundary, not an assumed extra factor. -/
-theorem padded_context_lifts (j k : ℕ) (l r : Bool) (c d a b : Letter) (v : Word)
-    (hl : localLeft j k l c a) (hr : localRight j k r d b) :
-    [a] ++ (leftAffix j k l ++ sigma j k v ++ rightAffix j k r) ++ [b]
-      <:+: [2] ++ sigma j k (c :: (v ++ [d])) := by
-  obtain ⟨p,hp⟩ := hl
-  obtain ⟨q,hq⟩ := hr
-  refine ⟨p,q,?_⟩
-  calc
-    p ++ ([a] ++ (leftAffix j k l ++ sigma j k v ++ rightAffix j k r) ++ [b]) ++ q
-      = (p ++ ([a] ++ leftAffix j k l)) ++ sigma j k v ++
-          ((rightAffix j k r ++ [b]) ++ q) := by simp only [List.append_assoc]
-    _ = ([2] ++ block j k c) ++ sigma j k v ++ block j k d := by rw [hp,hq]
-    _ = [2] ++ sigma j k (c :: (v ++ [d])) := by simp [sigma,List.append_assoc]
-
-/-- Turn the artificial boundary in the preceding lemma into a terminal letter
-    of an actual substituted predecessor. -/
-theorem context_lifts (j k : ℕ) (l r : Bool) (x c d a b : Letter) (v : Word)
-    (hl : localLeft j k l c a) (hr : localRight j k r d b) :
-    [a] ++ (leftAffix j k l ++ sigma j k v ++ rightAffix j k r) ++ [b]
-      <:+: sigma j k (x :: c :: (v ++ [d])) := by
-  have hp := padded_context_lifts j k l r c d a b v hl hr
-  obtain ⟨u,hu⟩ := block_ends j k x
-  have hs : [2] ++ sigma j k (c :: (v ++ [d]))
-      <:+ sigma j k (x :: c :: (v ++ [d])) := by
-    refine ⟨u,?_⟩
-    simp only [sigma,List.flatMap_cons] at *
-    rw [hu]
-    simp only [List.append_assoc]
-  exact hp.trans hs.isInfix
-
-/-- Every antecedent edge whose two endpoint maps survive produces an actual
-    edge of the morphic image language. The reverse inclusion and the unique
-    parsing theorem are intentionally not asserted here. -/
-theorem extension_edge_lifts (L : Word → Prop) (hL : LeftExtendable L)
-    (j k : ℕ) (l r : Bool) (hlvalid : l = true → 0 < k)
-    (hrvalid : r = true → 0 < j ∨ 0 < k) (v : Word) (c d a b : Letter)
-    (he : extensionEdge L v c d)
-    (ha : alphaL (decide (k ≠ 0)) l c = some a)
-    (hb : alphaR (decide (j ≠ 0)) (decide (k ≠ 0)) r d = some b) :
-    extensionEdge (imageLanguage L j k)
-      (leftAffix j k l ++ sigma j k v ++ rightAffix j k r) a b := by
-  have hl : localLeft j k l c a := by
-    cases l with
-    | false => exact (left_A_exact j k c a).mpr ha
-    | true =>
-      have hk := hlvalid rfl
-      have hh : decide (k ≠ 0) = true := by simp [show k ≠ 0 by omega]
-      exact (left_C_exact j k hk c a).mpr (hh ▸ ha)
-  have hr : localRight j k r d b := by
-    cases r with
-    | false => exact (right_empty_exact j k d b).mpr hb
-    | true => exact (right_run_exact j k (hrvalid rfl) d b).mpr hb
-  obtain ⟨x,hx⟩ := hL _ he
-  exact ⟨x :: c :: (v ++ [d]),hx,context_lifts j k l r x c d a b v hl hr⟩
-
 end Trip
 
 
@@ -734,67 +462,6 @@ theorem nonneg_map (j k : ℤ) (hj : 0 ≤ j) (hk : 0 ≤ k)
   constructor
   · positivity
   · omega
-
-theorem cone_map (j k : ℤ) (hj : 0 ≤ j) (hk : 0 ≤ k)
-    (v : Vec) (hv : Cone v) : Cone (M j k v) := by
-  rcases hv with ⟨ha, hb, hc⟩
-  dsimp [Cone, M]
-  constructor
-  · positivity
-  constructor
-  · have : 0 ≤ v.2.2 := by omega
-    positivity
-  · omega
-
-theorem cone_sub_first (j k : ℤ) (hj : 0 ≤ j) (hk : 0 ≤ k)
-    (v : Vec) (hv : Cone v) :
-    Cone ((M j k v).1 - j, (M j k v).2.1, (M j k v).2.2) := by
-  rcases hv with ⟨ha, hb, hc⟩
-  dsimp [Cone, M]
-  constructor
-  · have h1 := mul_nonneg (show 0 ≤ j + 1 by omega) ha
-    have h2 := mul_nonneg hj hb
-    have h3 := mul_nonneg hj (show 0 ≤ v.2.2 - 1 by omega)
-    nlinarith
-  constructor
-  · have : 0 ≤ v.2.2 := by omega
-    positivity
-  · omega
-
-theorem cone_sub_second (j k : ℤ) (hj : 0 ≤ j) (hk : 0 ≤ k)
-    (v : Vec) (hv : Cone v) :
-    Cone ((M j k v).1, (M j k v).2.1 - k, (M j k v).2.2) := by
-  rcases hv with ⟨ha, hb, hc⟩
-  dsimp [Cone, M]
-  constructor
-  · have : 0 ≤ v.2.2 := by omega
-    positivity
-  constructor
-  · have h1 := mul_nonneg (show 0 ≤ k + 1 by omega) hb
-    have h2 := mul_nonneg hk (show 0 ≤ v.2.2 - 1 by omega)
-    nlinarith
-  · omega
-
-theorem nonneg_add_second (j k : ℤ) (hj : 0 ≤ j) (hk : 0 ≤ k)
-    (v : Vec) (hv : Nonneg v) :
-    Nonneg ((M j k v).1, (M j k v).2.1 + k, (M j k v).2.2) := by
-  have h := nonneg_map j k hj hk v hv
-  dsimp [Nonneg] at *
-  omega
-
-theorem seed_first (j k : ℤ) (hj : 0 ≤ j) (hk : 0 ≤ k)
-    (v : Vec) (hv : Nonneg v) :
-    Cone ((M j k v).1, (M j k v).2.1, (M j k v).2.2 + 1) := by
-  have h := nonneg_map j k hj hk v hv
-  dsimp [Nonneg, Cone] at *
-  omega
-
-theorem seed_second (j k : ℤ) (hj : 0 ≤ j) (hk : 0 ≤ k)
-    (v : Vec) (hv : Nonneg v) :
-    Cone ((M j k v).1, (M j k v).2.1 + k, (M j k v).2.2 + 1) := by
-  have h := nonneg_map j k hj hk v hv
-  dsimp [Nonneg, Cone] at *
-  omega
 
 end TripPairCones
 
@@ -1264,9 +931,6 @@ theorem right_affix_cases {j k : ℕ} {B : Word} {d d' z z' : Letter}
   have := common_prefix hz ha h1 h2 wa wa'
   rw [this]; exact hs0
 
-lemma two_not_mem_run_zero (n : ℕ) : (2 : Letter) ∉ run n 0 := by simp [run, List.mem_replicate]
-lemma two_not_mem_run_one (n : ℕ) : (2 : Letter) ∉ run n 1 := by simp [run, List.mem_replicate]
-
 lemma two_not_mem_rightAffix (j k : ℕ) (r : Bool) : (2 : Letter) ∉ rightAffix j k r := by
   unfold rightAffix; split_ifs <;> simp [run, List.mem_replicate]
 
@@ -1548,14 +1212,6 @@ theorem child_types_check : (states.all fun t => [false,true].all fun jp => [fal
     lrChoices.all fun p => match childOf t jp kp p.1 p.2 with
       | some t' => eqG (TG (toG t) jp kp p.1 p.2) (toG t') && states.contains t'
       | none => true) = true := by decide
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-theorem states_check : (states.all fun t => bisp (toG t) && enc (toG t) == t &&
-    (if pos3.contains t || t == 221 then multG (toG t) == 1
-     else if negs.contains t then multG (toG t) == -1 else multG (toG t) == 0) &&
-    (harmless.contains t || pos3.contains t || negs.contains t || heads.contains t)) = true := by
-  decide
 
 end Trip
 
@@ -2323,9 +1979,6 @@ lemma νw_nil : νw [] = 0 := rfl
 lemma νw_run0 (n : ℕ) : νw (run n 0) = ((n : ℤ), 0, 0) := by
   simp [νw, run, List.count_replicate]
 
-lemma νw_run1 (n : ℕ) : νw (run n 1) = (0, (n : ℤ), 0) := by
-  simp [νw, run, List.count_replicate]
-
 lemma seedN_decomp (j k : ℕ) : ∃ H : Multiset Node,
     (seedN j k : Multiset Node) = (emptyType j k, 0) ::ₘ
       ((if j ≠ 0 ∧ k ≠ 0 then ({(100, ((j : ℤ), 0, 0))} : Multiset Node) else 0) + H) ∧
@@ -2419,10 +2072,6 @@ lemma diff_eq (j k : ℤ) (v u c1 c2 : Vec) :
 
 lemma head_mem {t : ℕ} (h : t ∈ heads) : t = 205 ∨ t = 244 ∨ t = 221 := by
   simpa [heads] using h
-
-/-- Multiset of a two-element list. -/
-lemma ms_pair (a b : Node) : ((a, b) : Node × Node) ∈ ({(a, b)} : Multiset (Node × Node)) :=
-  Multiset.mem_singleton_self _
 
 lemma minv_add_inert {S T : Multiset Node} (hS : MInv S) (hT : ∀ x ∈ T, Inert x) :
     MInv (S + T) := by
@@ -3854,11 +3503,6 @@ def gaussApply : List ℕ → Word → Word
   | [], w => w
   | k :: ks, w => gauss k (gaussApply ks w)
 
-lemma gaussApply_append : ∀ (a b : List ℕ) (w : Word),
-    gaussApply (a ++ b) w = gaussApply a (gaussApply b w)
-  | [], _, _ => rfl
-  | k :: ks, b, w => by simp [gaussApply, gaussApply_append ks b w]
-
 lemma gaussSplit_ne : ∀ bs : List Bool, gaussSplit bs ≠ []
   | [] => by simp [gaussSplit]
   | false :: t => by simp [gaussSplit]
@@ -3963,9 +3607,6 @@ theorem garrity_osterman_conj53 (d : ℕ → Bool) (n : ℕ) (hn : 1 ≤ n) :
         exact Trip.mem_S.mpr ⟨(Trip.mem_S.mp hw).1, hemb w (hr w hw)⟩
     _ = Trip.complexity (Trip.Lang g 0) n := (Trip.complexity_eq _ _).symm
     _ ≤ 3 * n := Trip.eventually_tau_bound g i0 hg n hn
-
-theorem garrity_osterman_conj53_prop : Trip.Conjecture53 :=
-  fun d n hn => garrity_osterman_conj53 d n hn
 
 namespace Trip
 

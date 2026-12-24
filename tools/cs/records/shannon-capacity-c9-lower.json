@@ -1,0 +1,23 @@
+{
+ "capacity": {
+  "base": 81,
+  "root": 3
+ },
+ "direction": "above",
+ "id": "shannon-capacity-c9-lower",
+ "limits": {
+  "cpu_seconds": 120,
+  "max_bytes": 1048576,
+  "memory_mb": 512
+ },
+ "max_dim": 7,
+ "max_words": 40000,
+ "measure": "number of words N in dimension d, improving when N^3 > 81^d",
+ "not_checked": "dimensions d >= 8 (an improvement there needs more than 124190 words: too slow here); recursive 'valid tuple' constructions",
+ "program": "words",
+ "q": 9,
+ "record": "81^(1/3)",
+ "statement_sha256": "626597be539056fd029d3b53e9eb6c087cb9afb15434a556e158be944a77f659",
+ "test": "cyclepower",
+ "title": "Beat the 1971 lower bound 81^(1/3) on the Shannon capacity of the 9-cycle"
+}

@@ -370,40 +370,8 @@ theorem colsAnti_iff {n : ℕ} (A : Fin n → Row) :
     · exact (pair_iff A 4 5).mpr h4
     · exact (pair_iff A 5 6).mpr h5
 
-theorem fok_back_0 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 0 + c) x) → fok (81 * 0 + c) := by
-  decide +kernel
-
-theorem fok_back_1 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 1 + c) x) → fok (81 * 1 + c) := by
-  decide +kernel
-
-theorem fok_back_2 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 2 + c) x) → fok (81 * 2 + c) := by
-  decide +kernel
-
-theorem fok_back_3 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 3 + c) x) → fok (81 * 3 + c) := by
-  decide +kernel
-
-theorem fok_back_4 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 4 + c) x) → fok (81 * 4 + c) := by
-  decide +kernel
-
-theorem fok_back_5 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 5 + c) x) → fok (81 * 5 + c) := by
-  decide +kernel
-
-theorem fok_back_6 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 6 + c) x) → fok (81 * 6 + c) := by
-  decide +kernel
-
-theorem fok_back_7 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 7 + c) x) → fok (81 * 7 + c) := by
-  decide +kernel
-
-theorem fok_back_8 : ∀ c < 81,
-    ∀ x < 128, fok (fstep (81 * 8 + c) x) → fok (81 * 8 + c) := by
+theorem fok_back_aux : ∀ k < 9, ∀ c < 81,
+    ∀ x < 128, fok (fstep (81 * k + c) x) → fok (81 * k + c) := by
   decide +kernel
 
 theorem fok_back (s : ℕ) (hs : s < 729) :
@@ -411,16 +379,7 @@ theorem fok_back (s : ℕ) (hs : s < 729) :
   obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 81 ∧ s = 81 * k + c :=
     ⟨s / 81, s % 81, Nat.mod_lt _ (by norm_num), by omega⟩
   have hk : k < 9 := by omega
-  interval_cases k
-  · exact fok_back_0 c hc
-  · exact fok_back_1 c hc
-  · exact fok_back_2 c hc
-  · exact fok_back_3 c hc
-  · exact fok_back_4 c hc
-  · exact fok_back_5 c hc
-  · exact fok_back_6 c hc
-  · exact fok_back_7 c hc
-  · exact fok_back_8 c hc
+  exact fok_back_aux k hk c hc
 
 theorem rowsMono_snoc {m : ℕ} (A : Fin (m + 1) → Row) (x : Row) :
     Monotone (fun i => toLex ((Fin.snoc A x : Fin (m + 2) → Row) i)) ↔
@@ -497,36 +456,8 @@ def gm (p c q : ℕ) : ℕ :=
   Nat.land (Nat.land (Nat.land (Nat.land (c / 2 + 64) c) (2 * c % 128 + 1)) (2 * q % 128 + 1))
     (p / 2 + 64)
 
-theorem chk_inf_0 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 0 + c) j ⊓ rowOf b j) = Nat.land (16 * 0 + c) b := by
-  decide +kernel
-
-theorem chk_inf_1 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 1 + c) j ⊓ rowOf b j) = Nat.land (16 * 1 + c) b := by
-  decide +kernel
-
-theorem chk_inf_2 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 2 + c) j ⊓ rowOf b j) = Nat.land (16 * 2 + c) b := by
-  decide +kernel
-
-theorem chk_inf_3 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 3 + c) j ⊓ rowOf b j) = Nat.land (16 * 3 + c) b := by
-  decide +kernel
-
-theorem chk_inf_4 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 4 + c) j ⊓ rowOf b j) = Nat.land (16 * 4 + c) b := by
-  decide +kernel
-
-theorem chk_inf_5 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 5 + c) j ⊓ rowOf b j) = Nat.land (16 * 5 + c) b := by
-  decide +kernel
-
-theorem chk_inf_6 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 6 + c) j ⊓ rowOf b j) = Nat.land (16 * 6 + c) b := by
-  decide +kernel
-
-theorem chk_inf_7 : ∀ c < 16, ∀ b < 128,
-    rc (fun j => rowOf (16 * 7 + c) j ⊓ rowOf b j) = Nat.land (16 * 7 + c) b := by
+theorem chk_inf_aux : ∀ k < 8, ∀ c < 16, ∀ b < 128,
+    rc (fun j => rowOf (16 * k + c) j ⊓ rowOf b j) = Nat.land (16 * k + c) b := by
   decide +kernel
 
 theorem chk_inf (a : ℕ) (ha : a < 128) (b : ℕ) (hb : b < 128) :
@@ -534,15 +465,7 @@ theorem chk_inf (a : ℕ) (ha : a < 128) (b : ℕ) (hb : b < 128) :
   obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 16 ∧ a = 16 * k + c :=
     ⟨a / 16, a % 16, Nat.mod_lt _ (by norm_num), by omega⟩
   have hk : k < 8 := by omega
-  interval_cases k
-  · exact chk_inf_0 c hc b hb
-  · exact chk_inf_1 c hc b hb
-  · exact chk_inf_2 c hc b hb
-  · exact chk_inf_3 c hc b hb
-  · exact chk_inf_4 c hc b hb
-  · exact chk_inf_5 c hc b hb
-  · exact chk_inf_6 c hc b hb
-  · exact chk_inf_7 c hc b hb
+  exact chk_inf_aux k hk c hc b hb
 
 theorem chk_l : ∀ a < 128, rc (fun j => evl (rowOf a) j) = a / 2 + 64 := by
   decide +kernel
@@ -1207,100 +1130,18 @@ theorem chk_wv (m : ℕ) (hm : m < 2) (s : ℕ) (hs : s < 14) :
 theorem chk_K0 : ∀ s < 14, K 0 s = wv 2 s := by
   decide +kernel
 
-theorem chk_K_0_0 : ∀ c < 64,
-    (∑ e ∈ range 128, K 0 (tau (64 * 0 + c) e)) = K 0 (64 * 0 + c) + K (0 + 1) (64 * 0 + c) := by
-  decide +kernel
-
-theorem chk_K_0 (s : ℕ) (hs : s < 14) :
-    (∑ e ∈ range 128, K 0 (tau (s) e)) = K 0 (s) + K (0 + 1) (s) := by
-  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
-    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hk : k < 1 := by omega
-  interval_cases k
-  · exact chk_K_0_0 c hc
-
-theorem chk_K_1_0 : ∀ c < 64,
-    (∑ e ∈ range 128, K 1 (tau (64 * 0 + c) e)) = K 1 (64 * 0 + c) + K (1 + 1) (64 * 0 + c) := by
-  decide +kernel
-
-theorem chk_K_1 (s : ℕ) (hs : s < 14) :
-    (∑ e ∈ range 128, K 1 (tau (s) e)) = K 1 (s) + K (1 + 1) (s) := by
-  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
-    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hk : k < 1 := by omega
-  interval_cases k
-  · exact chk_K_1_0 c hc
-
-theorem chk_K_2_0 : ∀ c < 64,
-    (∑ e ∈ range 128, K 2 (tau (64 * 0 + c) e)) = K 2 (64 * 0 + c) + K (2 + 1) (64 * 0 + c) := by
-  decide +kernel
-
-theorem chk_K_2 (s : ℕ) (hs : s < 14) :
-    (∑ e ∈ range 128, K 2 (tau (s) e)) = K 2 (s) + K (2 + 1) (s) := by
-  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
-    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hk : k < 1 := by omega
-  interval_cases k
-  · exact chk_K_2_0 c hc
-
-theorem chk_K_3_0 : ∀ c < 64,
-    (∑ e ∈ range 128, K 3 (tau (64 * 0 + c) e)) = K 3 (64 * 0 + c) + K (3 + 1) (64 * 0 + c) := by
-  decide +kernel
-
-theorem chk_K_3 (s : ℕ) (hs : s < 14) :
-    (∑ e ∈ range 128, K 3 (tau (s) e)) = K 3 (s) + K (3 + 1) (s) := by
-  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
-    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hk : k < 1 := by omega
-  interval_cases k
-  · exact chk_K_3_0 c hc
-
-theorem chk_K_4_0 : ∀ c < 64,
-    (∑ e ∈ range 128, K 4 (tau (64 * 0 + c) e)) = K 4 (64 * 0 + c) + K (4 + 1) (64 * 0 + c) := by
-  decide +kernel
-
-theorem chk_K_4 (s : ℕ) (hs : s < 14) :
-    (∑ e ∈ range 128, K 4 (tau (s) e)) = K 4 (s) + K (4 + 1) (s) := by
-  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
-    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hk : k < 1 := by omega
-  interval_cases k
-  · exact chk_K_4_0 c hc
-
-theorem chk_K_5_0 : ∀ c < 64,
-    (∑ e ∈ range 128, K 5 (tau (64 * 0 + c) e)) = K 5 (64 * 0 + c) + K (5 + 1) (64 * 0 + c) := by
-  decide +kernel
-
-theorem chk_K_5 (s : ℕ) (hs : s < 14) :
-    (∑ e ∈ range 128, K 5 (tau (s) e)) = K 5 (s) + K (5 + 1) (s) := by
-  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
-    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hk : k < 1 := by omega
-  interval_cases k
-  · exact chk_K_5_0 c hc
-
-theorem chk_K_6_0 : ∀ c < 64,
-    (∑ e ∈ range 128, K 6 (tau (64 * 0 + c) e)) = K 6 (64 * 0 + c) + K (6 + 1) (64 * 0 + c) := by
-  decide +kernel
-
-theorem chk_K_6 (s : ℕ) (hs : s < 14) :
-    (∑ e ∈ range 128, K 6 (tau (s) e)) = K 6 (s) + K (6 + 1) (s) := by
-  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
-    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
-  have hk : k < 1 := by omega
-  interval_cases k
-  · exact chk_K_6_0 c hc
+set_option maxHeartbeats 0 in
+theorem chk_K_aux (j : ℕ) (hj : j < 7) : ∀ c < 64,
+    (∑ e ∈ range 128, K j (tau (64 * 0 + c) e)) = K j (64 * 0 + c) + K (j + 1) (64 * 0 + c) := by
+  interval_cases j <;> decide +kernel
 
 theorem chk_K (j : ℕ) (hj : j < 7) (s : ℕ) (hs : s < 14) :
     (∑ c ∈ range 128, K j (tau s c)) = K j s + K (j + 1) s := by
-  interval_cases j
-  · exact chk_K_0 s hs
-  · exact chk_K_1 s hs
-  · exact chk_K_2 s hs
-  · exact chk_K_3 s hs
-  · exact chk_K_4 s hs
-  · exact chk_K_5 s hs
-  · exact chk_K_6 s hs
+  obtain ⟨k, c, hc, rfl⟩ : ∃ k c, c < 64 ∧ s = 64 * k + c :=
+    ⟨s / 64, s % 64, Nat.mod_lt _ (by norm_num), by omega⟩
+  have hk : k < 1 := by omega
+  interval_cases k
+  exact chk_K_aux j hj c hc
 
 theorem chk_A_0 : wv 0 0 = 7 := by
   decide +kernel

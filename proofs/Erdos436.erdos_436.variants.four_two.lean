@@ -1,24 +1,18 @@
 import FormalConjectures.ErdosProblems.«436»
 import Mathlib
-
 -- FULL THEOREM PROOF: mathematical subproofs reused verbatim from previously merged bank.
-
 -- VERIFIED REDUCTION Erdos436.erdos_436.variants.four_two.R1
-
 /-! Separate the finite search over quartic characters from the realization of one
 extremal character pattern by arbitrarily large primes. H1 only needs the values
 at the primes up to 1225. H2 prescribes Euler's quartic character on rational primes.
 The proof checks the entire lower obstruction through 1223 and lifts the upper
 search to a primitive root of the finite field. -/
-
 namespace OMA.R_Erdos436_erdos_436_variants_four_two_R1
 open Filter Erdos436
-
 /-- Every labeling of the small primes modulo four has two successive zero sums. -/
 def H1 : Prop :=
   ∀ w : ℕ → ZMod 4, ∃ n ∈ Finset.Icc 1 1224,
     (n.primeFactorsList.map w).sum = 0 ∧ ((n+1).primeFactorsList.map w).sum = 0
-
 /-- Realize one explicit quartic character pattern at arbitrarily large primes. -/
 def H2 : Prop :=
   let weight := fun q : ℕ =>
@@ -26,7 +20,6 @@ def H2 : Prop :=
   ∀ B : ℕ, ∃ p > B, p.Prime ∧ 4 ∣ p - 1 ∧
     ∃ u : ZMod p, IsPrimitiveRoot u 4 ∧ ∀ q : ℕ, q.Prime → q ≤ 1224 →
       (q : ZMod p)^((p-1)/4) = u^(weight q : ℕ)
-
 lemma lift_sum {p : ℕ} [Fact p.Prime] (g : (ZMod p)ˣ) (e : ℕ → ℤ)
     (l : List ℕ) (h : ∀ q ∈ l, ((g ^ e q : (ZMod p)ˣ) : ZMod p) = q) :
     ((g ^ (l.map e).sum : (ZMod p)ˣ) : ZMod p) = l.prod := by
@@ -35,7 +28,6 @@ lemma lift_sum {p : ℕ} [Fact p.Prime] (g : (ZMod p)ˣ) (e : ℕ → ℤ)
   | cons q l ih =>
     simp only [List.map_cons,List.sum_cons,List.prod_cons,zpow_add,Units.val_mul,Nat.cast_mul]
     rw [h q (by simp),ih (fun a ha => h a (by simp [ha]))]
-
 private lemma upper (search : H1) {p : ℕ} (hp : p.Prime) (hbig : 1225 < p) :
     r 4 2 p ≤ 1224 := by
   let : Fact p.Prime := ⟨hp⟩
@@ -67,7 +59,6 @@ private lemma upper (search : H1) {p : ℕ} (hp : p.Prime) (hbig : 1225 < p) :
     · simpa using quartic (by omega) (by omega) hn
     · exact quartic (by omega) (by omega) hn'
   exact (iInf₂_le n hr).trans (by exact_mod_cast hu)
-
 private lemma factor_character {p : ℕ} (u : ZMod p) (w : ℕ → ℕ) (m : ℕ)
     (l : List ℕ) (h : ∀ q ∈ l, (q : ZMod p)^m = u^(w q)) :
     (l.prod : ZMod p)^m = u^(l.map w).sum := by
@@ -76,7 +67,6 @@ private lemma factor_character {p : ℕ} (u : ZMod p) (w : ℕ → ℕ) (m : ℕ
   | cons q l ih =>
     simp only [List.prod_cons,Nat.cast_mul,mul_pow,List.map_cons,List.sum_cons,pow_add]
     rw [h q (by simp),ih (fun a ha => h a (by simp [ha]))]
-
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
 private lemma lower (primes : H2) (B : ℕ) : ∃ p > B, p.Prime ∧ 1224 ≤ r 4 2 p := by
@@ -107,7 +97,6 @@ private lemma lower (primes : H2) (B : ℕ) : ∃ p > B, p.Prime ∧ 1224 ≤ r 
   rw [hj,hj']
   exact ⟨vanishes hn (by omega) (by simpa using hr 0 (by decide)),
     vanishes (by omega) (by omega) (hr 1 (by decide))⟩
-
 theorem main : H1 → H2 → type_of% @Erdos436.erdos_436.variants.four_two := by
   intro search primes
   rw [runLimsup,Filter.limsup_eq]
@@ -122,702 +111,690 @@ theorem main : H1 → H2 → type_of% @Erdos436.erdos_436.variants.four_two := b
     obtain ⟨B,hB⟩ := eventually_atTop.mp h
     obtain ⟨p,hpB,hp,hr⟩ := lower primes B
     exact hr.trans (hB p hpB.le hp)
-
 end OMA.R_Erdos436_erdos_436_variants_four_two_R1
-
-
 -- MERGED VERIFIED STEP Erdos436.erdos_436.variants.four_two.R1.H1
-
 -- Step Erdos436.erdos_436.variants.four_two.R1.H1: hypothesis H1 of reduction Erdos436.erdos_436.variants.four_two.R1
 -- Credit: @luciusacarr
-
 /-! Finite case split on the values `w p ∈ ZMod 4` of the primes `p` (in increasing order), stopping as soon
 as some `n ≤ 1224` has both weighted factor sums of `n` and `n + 1` equal to `0`: a search tree of 669 nodes. -/
-
 namespace OMA436ft
-
 theorem main_H1 : OMA.R_Erdos436_erdos_436_variants_four_two_R1.H1 := by
   unfold OMA.R_Erdos436_erdos_436_variants_four_two_R1.H1
   intro w
   have key4 : ∀ x : ZMod 4, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := by decide
   have key : ∀ p : ℕ, w p = 0 ∨ w p = 1 ∨ w p = 2 ∨ w p = 3 := fun p => key4 (w p)
   rcases key 2 with h2 | h2 | h2 | h2
-  · exact ⟨1, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2] <;> decide⟩
+  · exact ⟨1, by norm_num, by simp [h2] <;> decide⟩
   · rcases key 3 with h3 | h3 | h3 | h3
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨48, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨48, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨1224, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-              · exact ⟨935, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13, h17] <;> decide⟩
-              · exact ⟨119, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨26, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨55, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
-        · exact ⟨27, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨1224, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨935, by norm_num, by simp [h2, h3, h5, h11, h13, h17] <;> decide⟩
+              · exact ⟨119, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨26, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨55, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
+        · exact ⟨27, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨13, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨728, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨26, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+            · exact ⟨13, by norm_num, by simp [h2, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨728, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨26, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨13, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨728, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨26, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨13, by norm_num, by simp [h2, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨728, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨26, by norm_num, by simp [h2, h3, h13] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨20, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨20, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-            · exact ⟨363, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨363, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-          · exact ⟨55, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+          · exact ⟨55, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-        · exact ⟨27, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
-        · exact ⟨224, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-      · exact ⟨9, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+        · exact ⟨27, by norm_num, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨224, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+      · exact ⟨9, by norm_num, by simp [h2, h3, h5] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨24, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨24, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
         · rcases key 11 with h11 | h11 | h11 | h11
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨90, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨90, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨374, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h17] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨374, by norm_num, by simp [h2, h3, h5, h11, h17] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨90, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨90, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨220, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11, h13, h17] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨220, by norm_num, by simp [h2, h5, h11, h13, h17] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨169, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13, h17] <;> decide⟩
-              · exact ⟨84, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-            · exact ⟨350, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨169, by norm_num, by simp [h2, h5, h13, h17] <;> decide⟩
+              · exact ⟨84, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+            · exact ⟨350, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨175, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
-          · exact ⟨384, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-      · exact ⟨24, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+          · exact ⟨175, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
+          · exact ⟨384, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+      · exact ⟨24, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨80, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨80, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-          · exact ⟨55, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+          · exact ⟨55, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-          · exact ⟨21, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+          · exact ⟨21, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨363, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨9, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨363, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨9, by norm_num, by simp [h2, h3, h5] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨5, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨5, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨6, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
-        · exact ⟨20, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨6, by norm_num, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨20, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨13, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨13, by norm_num, by simp [h2, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨51, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13, h17] <;> decide⟩
-              · exact ⟨84, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-          · exact ⟨44, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨51, by norm_num, by simp [h2, h3, h13, h17] <;> decide⟩
+              · exact ⟨84, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+          · exact ⟨44, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨6, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨6, by norm_num, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨153, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨153, by norm_num, by simp [h2, h3, h7, h11, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨351, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-        · exact ⟨224, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨351, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+        · exact ⟨224, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
   · rcases key 3 with h3 | h3 | h3 | h3
-    · exact ⟨3, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3] <;> decide⟩
+    · exact ⟨3, by norm_num, by simp [h2, h3] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨4, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5] <;> decide⟩
+      · exact ⟨4, by norm_num, by simp [h2, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨49, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7] <;> decide⟩
+        · exact ⟨49, by norm_num, by simp [h2, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
-          · exact ⟨98, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨98, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨64, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-        · exact ⟨49, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨64, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+        · exact ⟨49, by norm_num, by simp [h2, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
-          · exact ⟨21, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨21, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨119, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨50, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨119, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨50, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨119, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨50, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨64, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨119, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨50, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨64, by norm_num, by simp [h2, h5, h13] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨153, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h17] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨153, by norm_num, by simp [h2, h3, h7, h11, h17] <;> decide⟩
               · rcases key 19 with h19 | h19 | h19 | h19
-                · exact ⟨18, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h19] <;> decide⟩
-                · exact ⟨285, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13, h19] <;> decide⟩
-                · exact ⟨399, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h19] <;> decide⟩
+                · exact ⟨18, by norm_num, by simp [h2, h3, h19] <;> decide⟩
+                · exact ⟨285, by norm_num, by simp [h2, h3, h5, h11, h13, h19] <;> decide⟩
+                · exact ⟨399, by norm_num, by simp [h2, h3, h5, h7, h19] <;> decide⟩
                 · rcases key 23 with h23 | h23 | h23 | h23
                   · rcases key 29 with h29 | h29 | h29 | h29
                     · rcases key 31 with h31 | h31 | h31 | h31
                       · rcases key 37 with h37 | h37 | h37 | h37
-                        · exact ⟨666, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h23, h29, h37] <;> decide⟩
-                        · exact ⟨221, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13, h17, h37] <;> decide⟩
-                        · exact ⟨296, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h37] <;> decide⟩
-                        · exact ⟨1035, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h23, h37] <;> decide⟩
-                      · exact ⟨186, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17, h31] <;> decide⟩
-                      · exact ⟨154, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11, h31] <;> decide⟩
-                      · exact ⟨92, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h23, h31] <;> decide⟩
+                        · exact ⟨666, by norm_num, by simp [h2, h3, h23, h29, h37] <;> decide⟩
+                        · exact ⟨221, by norm_num, by simp [h2, h3, h13, h17, h37] <;> decide⟩
+                        · exact ⟨296, by norm_num, by simp [h2, h3, h11, h37] <;> decide⟩
+                        · exact ⟨1035, by norm_num, by simp [h2, h3, h5, h7, h23, h37] <;> decide⟩
+                      · exact ⟨186, by norm_num, by simp [h2, h3, h11, h17, h31] <;> decide⟩
+                      · exact ⟨154, by norm_num, by simp [h2, h5, h7, h11, h31] <;> decide⟩
+                      · exact ⟨92, by norm_num, by simp [h2, h3, h23, h31] <;> decide⟩
                     · rcases key 31 with h31 | h31 | h31 | h31
                       · rcases key 37 with h37 | h37 | h37 | h37
                         · rcases key 41 with h41 | h41 | h41 | h41
-                          · exact ⟨40, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h41] <;> decide⟩
-                          · exact ⟨245, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h41] <;> decide⟩
-                          · exact ⟨81, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h41] <;> decide⟩
-                          · exact ⟨123, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h31, h41] <;> decide⟩
-                        · exact ⟨221, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13, h17, h37] <;> decide⟩
-                        · exact ⟨296, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h37] <;> decide⟩
-                        · exact ⟨406, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h11, h29, h37] <;> decide⟩
-                      · exact ⟨186, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17, h31] <;> decide⟩
-                      · exact ⟨154, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11, h31] <;> decide⟩
-                      · exact ⟨92, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h23, h31] <;> decide⟩
-                    · exact ⟨57, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h19, h29] <;> decide⟩
-                    · exact ⟨203, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h17, h29] <;> decide⟩
-                  · exact ⟨391, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h17, h23] <;> decide⟩
-                  · exact ⟨45, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h23] <;> decide⟩
-                  · exact ⟨160, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h23] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-          · exact ⟨98, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+                          · exact ⟨40, by norm_num, by simp [h2, h5, h41] <;> decide⟩
+                          · exact ⟨245, by norm_num, by simp [h2, h3, h5, h7, h41] <;> decide⟩
+                          · exact ⟨81, by norm_num, by simp [h2, h3, h41] <;> decide⟩
+                          · exact ⟨123, by norm_num, by simp [h2, h3, h31, h41] <;> decide⟩
+                        · exact ⟨221, by norm_num, by simp [h2, h3, h13, h17, h37] <;> decide⟩
+                        · exact ⟨296, by norm_num, by simp [h2, h3, h11, h37] <;> decide⟩
+                        · exact ⟨406, by norm_num, by simp [h2, h7, h11, h29, h37] <;> decide⟩
+                      · exact ⟨186, by norm_num, by simp [h2, h3, h11, h17, h31] <;> decide⟩
+                      · exact ⟨154, by norm_num, by simp [h2, h5, h7, h11, h31] <;> decide⟩
+                      · exact ⟨92, by norm_num, by simp [h2, h3, h23, h31] <;> decide⟩
+                    · exact ⟨57, by norm_num, by simp [h2, h3, h19, h29] <;> decide⟩
+                    · exact ⟨203, by norm_num, by simp [h2, h3, h7, h17, h29] <;> decide⟩
+                  · exact ⟨391, by norm_num, by simp [h2, h7, h17, h23] <;> decide⟩
+                  · exact ⟨45, by norm_num, by simp [h2, h3, h5, h23] <;> decide⟩
+                  · exact ⟨160, by norm_num, by simp [h2, h5, h7, h23] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+          · exact ⟨98, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-        · exact ⟨63, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+        · exact ⟨63, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-          · exact ⟨21, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+          · exact ⟨21, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨594, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11, h17] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨594, by norm_num, by simp [h2, h3, h5, h7, h11, h17] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨4, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5] <;> decide⟩
+      · exact ⟨4, by norm_num, by simp [h2, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨6, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨6, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨98, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+          · exact ⟨98, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨728, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨64, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-          · exact ⟨384, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-        · exact ⟨49, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-      · exact ⟨9, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨728, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨64, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+          · exact ⟨384, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+        · exact ⟨49, by norm_num, by simp [h2, h5, h7] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+      · exact ⟨9, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨6, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-        · exact ⟨49, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7] <;> decide⟩
+        · exact ⟨6, by norm_num, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨49, by norm_num, by simp [h2, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨98, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨384, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨98, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨384, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨64, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨728, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨64, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨728, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨4, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨4, by norm_num, by simp [h2, h5] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨594, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-          · exact ⟨21, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨594, by norm_num, by simp [h2, h3, h5, h7, h11, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+          · exact ⟨21, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-        · exact ⟨63, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+        · exact ⟨63, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-          · exact ⟨98, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+          · exact ⟨98, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
               · rcases key 19 with h19 | h19 | h19 | h19
-                · exact ⟨18, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h19] <;> decide⟩
+                · exact ⟨18, by norm_num, by simp [h2, h3, h19] <;> decide⟩
                 · rcases key 23 with h23 | h23 | h23 | h23
                   · rcases key 29 with h29 | h29 | h29 | h29
                     · rcases key 31 with h31 | h31 | h31 | h31
                       · rcases key 37 with h37 | h37 | h37 | h37
-                        · exact ⟨666, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h23, h29, h37] <;> decide⟩
-                        · exact ⟨1035, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h23, h37] <;> decide⟩
-                        · exact ⟨296, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h37] <;> decide⟩
-                        · exact ⟨221, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13, h17, h37] <;> decide⟩
-                      · exact ⟨92, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h23, h31] <;> decide⟩
-                      · exact ⟨154, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11, h31] <;> decide⟩
-                      · exact ⟨186, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17, h31] <;> decide⟩
-                    · exact ⟨203, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h17, h29] <;> decide⟩
-                    · exact ⟨57, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h19, h29] <;> decide⟩
+                        · exact ⟨666, by norm_num, by simp [h2, h3, h23, h29, h37] <;> decide⟩
+                        · exact ⟨1035, by norm_num, by simp [h2, h3, h5, h7, h23, h37] <;> decide⟩
+                        · exact ⟨296, by norm_num, by simp [h2, h3, h11, h37] <;> decide⟩
+                        · exact ⟨221, by norm_num, by simp [h2, h3, h13, h17, h37] <;> decide⟩
+                      · exact ⟨92, by norm_num, by simp [h2, h3, h23, h31] <;> decide⟩
+                      · exact ⟨154, by norm_num, by simp [h2, h5, h7, h11, h31] <;> decide⟩
+                      · exact ⟨186, by norm_num, by simp [h2, h3, h11, h17, h31] <;> decide⟩
+                    · exact ⟨203, by norm_num, by simp [h2, h3, h7, h17, h29] <;> decide⟩
+                    · exact ⟨57, by norm_num, by simp [h2, h3, h19, h29] <;> decide⟩
                     · rcases key 31 with h31 | h31 | h31 | h31
                       · rcases key 37 with h37 | h37 | h37 | h37
                         · rcases key 41 with h41 | h41 | h41 | h41
-                          · exact ⟨40, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h41] <;> decide⟩
-                          · exact ⟨123, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h31, h41] <;> decide⟩
-                          · exact ⟨81, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h41] <;> decide⟩
-                          · exact ⟨245, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h41] <;> decide⟩
-                        · exact ⟨406, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h11, h29, h37] <;> decide⟩
-                        · exact ⟨296, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h37] <;> decide⟩
-                        · exact ⟨221, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13, h17, h37] <;> decide⟩
-                      · exact ⟨92, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h23, h31] <;> decide⟩
-                      · exact ⟨154, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11, h31] <;> decide⟩
-                      · exact ⟨186, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17, h31] <;> decide⟩
-                  · exact ⟨160, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h23] <;> decide⟩
-                  · exact ⟨45, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h23] <;> decide⟩
-                  · exact ⟨391, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h17, h23] <;> decide⟩
-                · exact ⟨399, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h19] <;> decide⟩
-                · exact ⟨285, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13, h19] <;> decide⟩
-              · exact ⟨153, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
+                          · exact ⟨40, by norm_num, by simp [h2, h5, h41] <;> decide⟩
+                          · exact ⟨123, by norm_num, by simp [h2, h3, h31, h41] <;> decide⟩
+                          · exact ⟨81, by norm_num, by simp [h2, h3, h41] <;> decide⟩
+                          · exact ⟨245, by norm_num, by simp [h2, h3, h5, h7, h41] <;> decide⟩
+                        · exact ⟨406, by norm_num, by simp [h2, h7, h11, h29, h37] <;> decide⟩
+                        · exact ⟨296, by norm_num, by simp [h2, h3, h11, h37] <;> decide⟩
+                        · exact ⟨221, by norm_num, by simp [h2, h3, h13, h17, h37] <;> decide⟩
+                      · exact ⟨92, by norm_num, by simp [h2, h3, h23, h31] <;> decide⟩
+                      · exact ⟨154, by norm_num, by simp [h2, h5, h7, h11, h31] <;> decide⟩
+                      · exact ⟨186, by norm_num, by simp [h2, h3, h11, h17, h31] <;> decide⟩
+                  · exact ⟨160, by norm_num, by simp [h2, h5, h7, h23] <;> decide⟩
+                  · exact ⟨45, by norm_num, by simp [h2, h3, h5, h23] <;> decide⟩
+                  · exact ⟨391, by norm_num, by simp [h2, h7, h17, h23] <;> decide⟩
+                · exact ⟨399, by norm_num, by simp [h2, h3, h5, h7, h19] <;> decide⟩
+                · exact ⟨285, by norm_num, by simp [h2, h3, h5, h11, h13, h19] <;> decide⟩
+              · exact ⟨153, by norm_num, by simp [h2, h3, h7, h11, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨49, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7] <;> decide⟩
+        · exact ⟨49, by norm_num, by simp [h2, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨50, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨119, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-            · exact ⟨64, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨324, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨50, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨119, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+            · exact ⟨64, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨324, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨50, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨119, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-          · exact ⟨21, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
-        · exact ⟨49, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨50, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨119, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+          · exact ⟨21, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+        · exact ⟨49, by norm_num, by simp [h2, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨64, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-          · exact ⟨98, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨64, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+          · exact ⟨98, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
   · rcases key 3 with h3 | h3 | h3 | h3
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨9, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨9, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨20, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-        · exact ⟨224, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-        · exact ⟨27, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨20, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨224, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨27, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨363, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨363, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-          · exact ⟨55, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+          · exact ⟨55, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨48, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨48, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨13, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h13] <;> decide⟩
-            · exact ⟨26, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨728, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+            · exact ⟨13, by norm_num, by simp [h2, h7, h13] <;> decide⟩
+            · exact ⟨26, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨728, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨13, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h13] <;> decide⟩
-            · exact ⟨26, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨728, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-        · exact ⟨27, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+            · exact ⟨13, by norm_num, by simp [h2, h7, h13] <;> decide⟩
+            · exact ⟨26, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨728, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+        · exact ⟨27, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨55, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨55, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨26, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨26, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨119, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-              · exact ⟨935, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13, h17] <;> decide⟩
-              · exact ⟨1224, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨119, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨935, by norm_num, by simp [h2, h3, h5, h11, h13, h17] <;> decide⟩
+              · exact ⟨1224, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨5, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨5, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨6, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
-        · exact ⟨224, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨6, by norm_num, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨224, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨10, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11] <;> decide⟩
+          · exact ⟨10, by norm_num, by simp [h2, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨351, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨351, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨153, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨153, by norm_num, by simp [h2, h3, h7, h11, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
-        · exact ⟨6, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7] <;> decide⟩
+        · exact ⟨6, by norm_num, by simp [h2, h3, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨120, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
-          · exact ⟨44, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨120, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨44, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨13, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h7, h13] <;> decide⟩
-            · exact ⟨25, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13] <;> decide⟩
+            · exact ⟨13, by norm_num, by simp [h2, h7, h13] <;> decide⟩
+            · exact ⟨25, by norm_num, by simp [h2, h5, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨33, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h17] <;> decide⟩
-              · exact ⟨84, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-              · exact ⟨51, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13, h17] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-        · exact ⟨20, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨33, by norm_num, by simp [h2, h3, h11, h17] <;> decide⟩
+              · exact ⟨84, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨51, by norm_num, by simp [h2, h3, h13, h17] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+        · exact ⟨20, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨80, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨9, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨80, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨9, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨363, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨143, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨363, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨143, by norm_num, by simp [h2, h3, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
-          · exact ⟨21, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨21, by norm_num, by simp [h2, h3, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨11, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h11] <;> decide⟩
-          · exact ⟨55, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
+          · exact ⟨11, by norm_num, by simp [h2, h3, h11] <;> decide⟩
+          · exact ⟨55, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨675, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨675, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨12, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h13] <;> decide⟩
-            · exact ⟨65, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨104, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨12, by norm_num, by simp [h2, h3, h13] <;> decide⟩
+            · exact ⟨65, by norm_num, by simp [h2, h3, h5, h11, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨104, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
     · rcases key 5 with h5 | h5 | h5 | h5
-      · exact ⟨24, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨15, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
-      · exact ⟨24, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨24, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨15, by norm_num, by simp [h2, h3, h5] <;> decide⟩
+      · exact ⟨24, by norm_num, by simp [h2, h3, h5] <;> decide⟩
       · rcases key 7 with h7 | h7 | h7 | h7
         · rcases key 11 with h11 | h11 | h11 | h11
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨90, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨77, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h11, h13] <;> decide⟩
+            · exact ⟨90, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨77, by norm_num, by simp [h2, h3, h7, h11, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨374, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨374, by norm_num, by simp [h2, h3, h5, h11, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
-            · exact ⟨90, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨168, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h7, h13] <;> decide⟩
+            · exact ⟨90, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨168, by norm_num, by simp [h2, h3, h7, h13] <;> decide⟩
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨220, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h11, h13, h17] <;> decide⟩
-              · exact ⟨255, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-        · exact ⟨35, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7] <;> decide⟩
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨220, by norm_num, by simp [h2, h5, h11, h13, h17] <;> decide⟩
+              · exact ⟨255, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+        · exact ⟨35, by norm_num, by simp [h2, h3, h5, h7] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨175, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h7, h11] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨384, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨175, by norm_num, by simp [h2, h5, h7, h11] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨384, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
         · rcases key 11 with h11 | h11 | h11 | h11
-          · exact ⟨440, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h11] <;> decide⟩
-          · exact ⟨54, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
-          · exact ⟨99, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨440, by norm_num, by simp [h2, h3, h5, h7, h11] <;> decide⟩
+          · exact ⟨54, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
+          · exact ⟨99, by norm_num, by simp [h2, h3, h5, h11] <;> decide⟩
           · rcases key 13 with h13 | h13 | h13 | h13
             · rcases key 17 with h17 | h17 | h17 | h17
-              · exact ⟨16, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h17] <;> decide⟩
-              · exact ⟨84, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h17] <;> decide⟩
-              · exact ⟨169, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h5, h13, h17] <;> decide⟩
-              · exact ⟨135, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h17] <;> decide⟩
-            · exact ⟨39, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h13] <;> decide⟩
-            · exact ⟨195, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-            · exact ⟨350, Finset.mem_Icc.mpr ⟨by norm_num, by norm_num⟩, by simp [h2, h3, h5, h7, h13] <;> decide⟩
-
+              · exact ⟨16, by norm_num, by simp [h2, h17] <;> decide⟩
+              · exact ⟨84, by norm_num, by simp [h2, h3, h5, h7, h17] <;> decide⟩
+              · exact ⟨169, by norm_num, by simp [h2, h5, h13, h17] <;> decide⟩
+              · exact ⟨135, by norm_num, by simp [h2, h3, h5, h17] <;> decide⟩
+            · exact ⟨39, by norm_num, by simp [h2, h3, h5, h13] <;> decide⟩
+            · exact ⟨195, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
+            · exact ⟨350, by norm_num, by simp [h2, h3, h5, h7, h13] <;> decide⟩
 end OMA436ft
-
 theorem OMA.msl_closed_H1 : OMA.R_Erdos436_erdos_436_variants_four_two_R1.H1 := OMA436ft.main_H1
-
-
 -- MERGED VERIFIED STEP Erdos436.erdos_436.variants.four_two.R1.H2
-
 /-! Prime-ideal Dirichlet sums from the Dedekind zeta pole and Euler product.
 Adapted from Chris Birkbeck, Riccardo Brasca and the contributors to
 CBirkbeck/chebotarev-density, revision
@@ -825,9 +802,7 @@ a00054a0e6bbc394b0e81de750db0cd2efc8bd88, under Apache-2.0.
 The Euler product originally comes from flt-regular-bernoulli.
 The comparison of rational reduction counts is independent of that source. -/
 noncomputable section
-
 open Filter Topology
-
 theorem tendsto_log_one_div_sub_one_atTop :
     Tendsto (fun s : ℝ ↦ Real.log (1 / (s - 1))) (𝓝[>] (1 : ℝ)) atTop := by
   refine Real.tendsto_log_atTop.comp ?_
@@ -838,56 +813,20 @@ theorem tendsto_log_one_div_sub_one_atTop :
         simp only [Set.mem_Ioi] at hs ⊢
         linarith)
   simpa only [one_div] using! h1.inv_tendsto_nhdsGT_zero
-
-theorem tendsto_ratio_one_of_div_atTop_pm_bounded
-    {l : Filter ℝ} {g f : ℝ → ℝ} (hg : Tendsto g l atTop)
-    (h_le : ∃ C : ℝ, ∀ᶠ s in l, f s ≤ g s + C)
-    (h_lower : ∃ C : ℝ, ∀ᶠ s in l, g s - C ≤ f s) :
-    Tendsto (fun s : ℝ ↦ f s / g s) l (𝓝 1) := by
-  obtain ⟨C₁, hle⟩ := h_le
-  obtain ⟨C₂, hlower⟩ := h_lower
-  have h0 : Tendsto (fun s ↦ (f s - g s) / g s) l (𝓝 0) :=
-    tendsto_bdd_div_atTop_nhds_zero (b := -C₂) (B := C₁)
-      (hlower.mono fun s h ↦ by linarith) (hle.mono fun s h ↦ by linarith) hg
-  refine (add_zero (1 : ℝ) ▸ h0.const_add 1).congr' ?_
-  filter_upwards [hg.eventually_gt_atTop 0] with s h
-  rw [add_div_eq_mul_add_div _ _ h.ne', one_mul, add_sub_cancel]
-
-theorem tendsto_ratio_one_of_log_pm_bounded (f : ℝ → ℝ)
-    (h_le : ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), f s ≤ Real.log (1 / (s - 1)) + C)
-    (h_lower : ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), Real.log (1 / (s - 1)) - C ≤ f s) :
-    Tendsto (fun s : ℝ ↦ f s / Real.log (1 / (s - 1))) (𝓝[>] 1) (𝓝 1) :=
-  tendsto_ratio_one_of_div_atTop_pm_bounded tendsto_log_one_div_sub_one_atTop h_le h_lower
 end
 noncomputable section
-
 open NumberField
 open scoped Topology nonZeroDivisors
-
 namespace Chebotarev
-
 section NumberFieldEulerProduct
-
 variable (L : Type*) [Field L] [NumberField L]
-
 abbrev NonzeroIdeal : Type _ := {I : Ideal (𝓞 L) // I ≠ ⊥}
-
 noncomputable def idealNormMultiplicity (n : ℕ) : ℕ :=
   Nat.card {I : NonzeroIdeal L // Ideal.absNorm I.1 = n}
-
 lemma idealNormMultiplicity_zero : idealNormMultiplicity L 0 = 0 := by
   unfold idealNormMultiplicity
   rw [Nat.card_eq_zero]
   exact Or.inl ⟨fun ⟨⟨I, hI⟩, hnorm⟩ ↦ hI (Ideal.absNorm_eq_zero_iff.mp hnorm)⟩
-
-lemma idealNormMultiplicity_one : idealNormMultiplicity L 1 = 1 := by
-  unfold idealNormMultiplicity
-  have : Unique {I : NonzeroIdeal L // Ideal.absNorm I.1 = 1} :=
-    { default := ⟨⟨⊤, by simp⟩, Ideal.absNorm_top⟩
-      uniq := fun ⟨⟨I, hI⟩, hnorm⟩ ↦
-        Subtype.ext (Subtype.ext (Ideal.absNorm_eq_one_iff.mp hnorm)) }
-  exact Nat.card_unique
-
 lemma dedekindZeta_eq_tsum_idealNormMultiplicity {s : ℂ} (hs : 1 < s.re) :
     NumberField.dedekindZeta L s =
       ∑' n : ℕ, (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s) := by
@@ -912,7 +851,6 @@ lemma dedekindZeta_eq_tsum_idealNormMultiplicity {s : ℂ} (hs : 1 < s.re) :
       rw [h, Ideal.absNorm_bot] at hI
       lia
     exact_mod_cast Nat.card_congr hequiv
-
 lemma sum_idealNormMultiplicity_isBigO :
     (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, (idealNormMultiplicity L k : ℝ))
       =O[Filter.atTop] (fun n : ℕ ↦ (n : ℝ) ^ (1 : ℝ)) := by
@@ -949,7 +887,6 @@ lemma sum_idealNormMultiplicity_isBigO :
   rw [← Nat.cast_sum, h_sum_card n, h_card_bridge n]
   push_cast
   rfl
-
 lemma summable_idealNormMultiplicity_mul_cpow_neg {s : ℂ} (hs : 1 < s.re) :
     Summable fun n : ℕ ↦ ‖(idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)‖ := by
   classical
@@ -968,19 +905,15 @@ lemma summable_idealNormMultiplicity_mul_cpow_neg {s : ℂ} (hs : 1 < s.re) :
     · simp [Complex.cpow_neg, div_eq_mul_inv]
   exact (h_term_eq ▸ h_lss :
     Summable fun n ↦ (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)).norm
-
 private noncomputable def insertPiEquiv {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) : ({i // i ∈ insert a s} → ℕ) ≃ ℕ × ({i // i ∈ s} → ℕ) :=
   ((Finset.subtypeInsertEquivOption ha).arrowCongr (Equiv.refl ℕ)).trans Equiv.piOptionEquivProd
-
 @[simp] private lemma insertPiEquiv_fst {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) :
     (insertPiEquiv a s ha e).1 = e ⟨a, Finset.mem_insert_self a s⟩ := rfl
-
 @[simp] private lemma insertPiEquiv_snd {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) (i : {i // i ∈ s}) :
     (insertPiEquiv a s ha e).2 i = e ⟨i.1, Finset.mem_insert_of_mem i.2⟩ := rfl
-
 private lemma prodInsertAttach {ι : Type*} [DecidableEq ι] (g : ι → ℂ) (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) :
     ∏ i ∈ (insert a s).attach, g i.1 ^ e i =
@@ -994,7 +927,6 @@ private lemma prodInsertAttach {ι : Type*} [DecidableEq ι] (g : ι → ℂ) (a
   · exact fun x _ y _ h ↦ Subtype.ext (Subtype.mk.inj h)
   · simpa only [Finset.mem_image, Finset.mem_attach, Subtype.mk.injEq, true_and,
       Subtype.exists, exists_prop, exists_eq_right] using ha
-
 private lemma finsetGeometricProd_summable_and_hasSum {ι : Type*} (g : ι → ℂ)
     (hg : ∀ i, ‖g i‖ < 1) (s : Finset ι) :
     (Summable fun e : {i // i ∈ s} → ℕ ↦ ‖∏ i ∈ s.attach, g i.1 ^ e i‖) ∧
@@ -1052,7 +984,6 @@ private lemma finsetGeometricProd_summable_and_hasSum {ι : Type*} (g : ι → �
         rw [Function.comp_apply, prodInsertAttach g a s ha e]
       rw [heq]
       exact (insertPiEquiv a s ha).hasSum_iff.mpr hHhas
-
 private lemma prod_natCast_cpow {ι : Type*} (S : Finset ι) (m : ι → ℕ) (z : ℂ) :
     (∏ i ∈ S, (m i : ℂ) ^ z) = ((∏ i ∈ S, m i : ℕ) : ℂ) ^ z := by
   classical
@@ -1061,7 +992,6 @@ private lemma prod_natCast_cpow {ι : Type*} (S : Finset ι) (m : ι → ℕ) (z
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha, ih, Nat.cast_mul,
       Complex.natCast_mul_natCast_cpow]
-
 lemma norm_absNorm_cpow_neg_lt_one {s : ℂ} (hs : 1 < s.re)
     (𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) :
     ‖(Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)‖ < 1 := by
@@ -1070,35 +1000,12 @@ lemma norm_absNorm_cpow_neg_lt_one {s : ℂ} (hs : 1 < s.re)
   have h2 : 2 ≤ Ideal.absNorm 𝔭.1 := by lia
   rw [Complex.norm_natCast_cpow_of_pos (by lia), Complex.neg_re]
   exact Real.rpow_lt_one_of_one_lt_of_neg (by exact_mod_cast h2.trans_lt' one_lt_two) (by linarith)
-
-theorem prod_eulerFactor_eq_tsum_exponentVector {s : ℂ} (hs : 1 < s.re)
-    (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) :
-    (∏ 𝔭 ∈ S, (1 - (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹) =
-      ∑' e : S →₀ ℕ, ∏ 𝔭 ∈ S.attach, (Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-(e 𝔭 : ℂ) * s) := by
-  classical
-  have hg : ∀ 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
-      ‖(Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)‖ < 1 := norm_absNorm_cpow_neg_lt_one L hs
-  have hHS := (finsetGeometricProd_summable_and_hasSum
-    (fun 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦ (Ideal.absNorm 𝔭.1 : ℂ) ^ (-s)) hg S).2
-  have hrw : ∀ e : S → ℕ,
-      (∏ 𝔭 ∈ S.attach, ((Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-s)) ^ e 𝔭) =
-        ∏ 𝔭 ∈ S.attach, (Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-(e 𝔭 : ℂ) * s) := fun e ↦
-    Finset.prod_congr rfl fun 𝔭 _ ↦ by
-      rw [← Complex.cpow_nat_mul]
-      ring_nf
-  rw [← hHS.tsum_eq, ← (Finsupp.equivFunOnFinite (α := S) (M := ℕ)).tsum_eq
-    (fun e : S → ℕ ↦ ∏ 𝔭 ∈ S.attach, ((Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-s)) ^ e 𝔭)]
-  refine tsum_congr fun e ↦ ?_
-  simp only [Finsupp.equivFunOnFinite_apply]
-  rw [hrw]
-
 theorem absNorm_prod_pow_of_primeIdeal
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
     Ideal.absNorm (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭) =
       ∏ 𝔭 ∈ S.attach, Ideal.absNorm 𝔭.1.1 ^ e 𝔭 := by
   rw [map_prod]
   exact Finset.prod_congr rfl fun 𝔭 _ ↦ map_pow Ideal.absNorm 𝔭.1.1 (e 𝔭)
-
 theorem prod_absNorm_cpow_eq_absNorm_prod_pow_cpow {s : ℂ}
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
     (∏ 𝔭 ∈ S.attach, (Ideal.absNorm 𝔭.1.1 : ℂ) ^ (-(e 𝔭 : ℂ) * s)) =
@@ -1109,20 +1016,17 @@ theorem prod_absNorm_cpow_eq_absNorm_prod_pow_cpow {s : ℂ}
     rw [Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul]
     ring_nf
   rw [Finset.prod_congr rfl hinner, prod_natCast_cpow, absNorm_prod_pow_of_primeIdeal]
-
 private instance instFiniteAbsNormFiber (n : ℕ) :
     Finite {I : NonzeroIdeal L // Ideal.absNorm I.1 = n} :=
   Set.Finite.to_subtype <| Set.Finite.of_finite_image (f := fun I : NonzeroIdeal L ↦ I.1)
     ((Ideal.finite_setOf_absNorm_eq (S := 𝓞 L) n).subset (by rintro _ ⟨⟨I, _⟩, rfl, rfl⟩; rfl))
     (fun _ _ _ _ ↦ Subtype.ext)
-
 private lemma tsum_absNormFiber {M : Type*} [AddCommGroup M] [TopologicalSpace M] [T2Space M]
     [IsTopologicalAddGroup M] (n : ℕ) (g : ℕ → M) :
     (∑' y : {I : NonzeroIdeal L // Ideal.absNorm I.1 = n}, g (Ideal.absNorm y.1.1))
       = idealNormMultiplicity L n • g n :=
   (tsum_congr fun y : {I : NonzeroIdeal L // Ideal.absNorm I.1 = n} ↦ by rw [y.2]).trans
     (tsum_const (g n))
-
 theorem hasSum_nonzeroIdeal_absNorm_cpow {s : ℂ} (hs : 1 < s.re) :
     HasSum (fun I : NonzeroIdeal L ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s))
       (NumberField.dedekindZeta L s) := by
@@ -1150,9 +1054,7 @@ theorem hasSum_nonzeroIdeal_absNorm_cpow {s : ℂ} (hs : 1 < s.re) :
       ← e.tsum_eq (fun I ↦ (Ideal.absNorm I.1 : ℂ) ^ (-s)), hsummable_sigma.tsum_sigma]
     exact tsum_congr hval
   exact hval_sum ▸ hsummable.of_norm.hasSum
-
 open UniqueFactorizationMonoid in
-
 private theorem factorization_primePow_apply
     (𝔭 𝔮 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (n : ℕ) :
     factorization (𝔭.1 ^ n) 𝔮.1 = if 𝔮 = 𝔭 then n else 0 := by
@@ -1160,9 +1062,7 @@ private theorem factorization_primePow_apply
     normalizedFactors_irreducible (Ideal.prime_of_isPrime 𝔭.2.2 𝔭.2.1).irreducible,
     normalize_eq, Multiset.count_singleton]
   split_ifs <;> simp_all [Subtype.ext_iff]
-
 open UniqueFactorizationMonoid in
-
 private theorem factorization_prod_primePow_apply
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
     (e : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} → ℕ)
@@ -1182,9 +1082,7 @@ private theorem factorization_prod_primePow_apply
     · rw [Finset.mem_image]
       rintro ⟨x, -, hx⟩
       exact ha ((Subtype.mk.inj hx) ▸ x.2)
-
 open UniqueFactorizationMonoid in
-
 private theorem factorization_prod_primePow_eq
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
     (e : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} → ℕ)
@@ -1202,9 +1100,7 @@ private theorem factorization_prod_primePow_eq
   · rw [if_neg h𝔮, Finset.sum_eq_zero]
     rintro ⟨b, hb⟩ -
     rw [if_neg (fun h : 𝔮 = b ↦ h𝔮 (h.symm ▸ hb))]
-
 open UniqueFactorizationMonoid in
-
 private noncomputable def primeFactorsOf (𝔞 : NonzeroIdeal L) :
     Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
   (normalizedFactors 𝔞.1).toFinset.attach.map
@@ -1217,9 +1113,7 @@ private noncomputable def primeFactorsOf (𝔞 : NonzeroIdeal L) :
       fun a b h ↦ Subtype.ext (congrArg
         (fun x : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦ (x : Ideal (𝓞 L))) h)⟩ :
       {x // x ∈ (normalizedFactors 𝔞.1).toFinset} ↪ {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
-
 open UniqueFactorizationMonoid in
-
 private theorem mem_primeFactorsOf (𝔞 : NonzeroIdeal L) (p : Ideal (𝓞 L))
     (hp : p ∈ normalizedFactors 𝔞.1) :
     ∃ 𝔭 ∈ primeFactorsOf L 𝔞, 𝔭.1 = p := by
@@ -1227,7 +1121,6 @@ private theorem mem_primeFactorsOf (𝔞 : NonzeroIdeal L) (p : Ideal (𝓞 L))
       (prime_of_normalized_factor p hp).ne_zero⟩⟩, ?_, rfl⟩
   rw [primeFactorsOf, Finset.mem_map]
   exact ⟨⟨p, by rwa [Multiset.mem_toFinset]⟩, Finset.mem_attach _ _, rfl⟩
-
 open UniqueFactorizationMonoid in
 private theorem factorization_idealOfExp_eq
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (f : S →₀ ℕ) (𝔮 : S) :
@@ -1238,7 +1131,6 @@ private theorem factorization_idealOfExp_eq
     Finset.prod_congr rfl fun 𝔭 _ ↦ by simp only [dif_pos 𝔭.2]
   rw [← hprod, factorization_prod_primePow_eq L S
     (fun q ↦ if h : q ∈ S then f ⟨q, h⟩ else 0) 𝔮.1, if_pos 𝔮.2, dif_pos 𝔮.2]
-
 open UniqueFactorizationMonoid in
 private theorem prod_primePow_count_eq (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
     (𝔞 : NonzeroIdeal L) (hsupp : ∀ p ∈ normalizedFactors 𝔞.1, ∃ 𝔭 ∈ S, 𝔭.1 = p) :
@@ -1265,9 +1157,7 @@ private theorem prod_primePow_count_eq (S : Finset {𝔭 : Ideal (𝓞 L) // �
     by_contra hc
     rw [Multiset.count_eq_zero_of_notMem hc, pow_zero] at hp
     exact hp rfl)).symm
-
 omit [NumberField L] in
-
 private theorem weight_prod_primePow (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
     (hw_mul : ∀ {𝔞 𝔟 : Ideal (𝓞 L)}, 𝔞 ≠ ⊥ → 𝔟 ≠ ⊥ → w (𝔞 * 𝔟) = w 𝔞 * w 𝔟)
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
@@ -1288,7 +1178,6 @@ private theorem weight_prod_primePow (w : Ideal (𝓞 L) → ℂ) (hw_one : w �
           (Finset.prod_ne_zero_iff.mpr (fun 𝔭 _ ↦ pow_ne_zero _ 𝔭.1.2.2)),
         wpow a.1.1 a.1.2.2, ih]
   exact key S.attach
-
 private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
     (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
     (hw_mul : ∀ {𝔞 𝔟 : Ideal (𝓞 L)}, 𝔞 ≠ ⊥ → 𝔟 ≠ ⊥ → w (𝔞 * 𝔟) = w 𝔞 * w 𝔟)
@@ -1331,9 +1220,7 @@ private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
   rw [← hHS'.tsum_eq]
   exact (tsum_range
     (fun 𝔞 : NonzeroIdeal L ↦ w 𝔞.1 * (Ideal.absNorm 𝔞.1 : ℂ) ^ (-s)) hinj).symm
-
 open UniqueFactorizationMonoid in
-
 theorem weighted_eulerProduct_eq_tsum {s : ℂ} (hs : 1 < s.re)
     (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
     (hw_mul : ∀ {𝔞 𝔟 : Ideal (𝓞 L)}, 𝔞 ≠ ⊥ → 𝔟 ≠ ⊥ → w (𝔞 * 𝔟) = w 𝔞 * w 𝔟)
@@ -1395,9 +1282,7 @@ theorem weighted_eulerProduct_eq_tsum {s : ℂ} (hs : 1 < s.re)
       (⟨𝔞.1, fun h ↦ 𝔞.2 (hF_sub 𝔞.1 h)⟩ : {x // x ∉ F}))
     (fun x y h ↦ Subtype.ext (congrArg (fun z : {x // x ∉ F} ↦ (z : NonzeroIdeal L)) h))
     (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (hnormD.subtype _)
-
 open UniqueFactorizationMonoid in
-
 theorem dedekindZeta_eq_tprod_primeIdeal {s : ℂ} (hs : 1 < s.re) :
     NumberField.dedekindZeta L s =
       ∏' 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
@@ -1405,63 +1290,26 @@ theorem dedekindZeta_eq_tprod_primeIdeal {s : ℂ} (hs : 1 < s.re) :
   have hw := weighted_eulerProduct_eq_tsum L hs (fun _ ↦ 1) (by simp) (by simp) (by simp)
   simp only [one_mul] at hw
   exact (hw.trans (hasSum_nonzeroIdeal_absNorm_cpow L hs).tsum_eq).symm
-
-theorem dedekindZeta_re_pos_of_one_lt (s : ℝ) (hs : 1 < s) :
-    0 < (NumberField.dedekindZeta L (s : ℂ)).re := by
-  have hs' : (1 : ℝ) < ((s : ℂ)).re := by simpa using hs
-  set g : ℕ → ℝ := fun n ↦ (idealNormMultiplicity L n : ℝ) * (n : ℝ) ^ (-s) with hg
-  have key : ∀ n : ℕ,
-      (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-(s : ℂ)) = ((g n : ℝ) : ℂ) := by
-    intro n
-    have hcast : ((n : ℝ) ^ (-s) : ℝ) = ((n : ℂ) ^ (-(s : ℂ))) := by
-      rw [Complex.ofReal_cpow (Nat.cast_nonneg n) (-s)]
-      norm_cast
-    rw [hg]
-    push_cast [hcast]
-    ring
-  have hsumC : Summable
-      fun n : ℕ ↦ (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-(s : ℂ)) :=
-    (summable_idealNormMultiplicity_mul_cpow_neg L hs').of_norm
-  have hsumR : Summable g := Complex.summable_ofReal.mp (by simpa only [key] using hsumC)
-  have hre : (NumberField.dedekindZeta L (s : ℂ)).re = ∑' n : ℕ, g n := by
-    rw [dedekindZeta_eq_tsum_idealNormMultiplicity L hs']
-    simp_rw [key]
-    rw [Complex.re_tsum (by simpa only [key] using hsumC)]
-    simp
-  rw [hre]
-  refine hsumR.tsum_pos (fun n ↦ ?_) 1 ?_
-  · exact mul_nonneg (Nat.cast_nonneg _) (Real.rpow_nonneg (Nat.cast_nonneg _) _)
-  · rw [hg]
-    simp [idealNormMultiplicity_one]
-
 end NumberFieldEulerProduct
-
 end Chebotarev
 end
 noncomputable section
-
 open Filter NumberField Topology Set
-
 namespace Chebotarev
-
 variable {K : Type*} [Field K] [NumberField K] {S : Set (Ideal (𝓞 K))} {δ : ℝ}
-
 def primeIdealZetaSum (S : Set (Ideal (𝓞 K))) (s : ℝ) : ℝ :=
   ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
     (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)
-
 theorem primeIdealZetaSum_def (S : Set (Ideal (𝓞 K))) (s : ℝ) :
     primeIdealZetaSum S s =
       ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
         (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s) := rfl
-
 private theorem summable_nonzeroIdeal_absNorm_rpow {s : ℝ} (hs : 1 < s) :
     Summable (fun I : NonzeroIdeal K ↦ (Ideal.absNorm I.1 : ℝ) ^ (-s)) :=
   ((hasSum_nonzeroIdeal_absNorm_cpow K (s := (s : ℂ)) (by simpa using hs)).summable.norm).congr
     fun I ↦ (Complex.norm_natCast_cpow_of_pos
       (Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp I.2)) _).trans <| by
       rw [Complex.neg_re, Complex.ofReal_re]
-
 theorem summable_prime_absNorm_rpow (S : Set (Ideal (𝓞 K))) {s : ℝ} (hs : 1 < s) :
     Summable (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) := by
@@ -1470,29 +1318,6 @@ theorem summable_prime_absNorm_rpow (S : Set (Ideal (𝓞 K))) {s : ℝ} (hs : 1
         (⟨𝔭.1, 𝔭.2.2.2⟩ : NonzeroIdeal K)) :=
     fun a b hab ↦ Subtype.ext (Subtype.mk_eq_mk.mp hab)
   exact ((summable_nonzeroIdeal_absNorm_rpow hs).comp_injective hi).congr fun _ ↦ rfl
-
-private theorem primeIdealZetaSum_nonneg (S : Set (Ideal (𝓞 K))) (s : ℝ) :
-    0 ≤ primeIdealZetaSum S s :=
-  tsum_nonneg fun _ ↦ by positivity
-
-private theorem primeIdealZetaSum_le_univ {s : ℝ} (hs : 1 < s) :
-    primeIdealZetaSum S s ≤ primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s := by
-  rw [primeIdealZetaSum_def, primeIdealZetaSum_def]
-  refine (summable_prime_absNorm_rpow S hs).tsum_le_tsum_of_inj
-    (fun 𝔭 ↦ ⟨𝔭.1, ⟨mem_univ _, 𝔭.2.2.1, 𝔭.2.2.2⟩⟩)
-    (fun a b hab ↦ Subtype.ext (Subtype.mk_eq_mk.mp hab))
-    (fun c _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    (fun 𝔭 ↦ le_of_eq rfl) (summable_prime_absNorm_rpow (univ : Set (Ideal (𝓞 K))) hs)
-
-theorem primeIdealZetaSum_le_of_subset {T : Set (Ideal (𝓞 K))} (hST : S ⊆ T) {s : ℝ} (hs : 1 < s) :
-    primeIdealZetaSum S s ≤ primeIdealZetaSum T s := by
-  rw [primeIdealZetaSum_def, primeIdealZetaSum_def]
-  refine (summable_prime_absNorm_rpow S hs).tsum_le_tsum_of_inj
-    (fun 𝔭 ↦ ⟨𝔭.1, hST 𝔭.2.1, 𝔭.2.2.1, 𝔭.2.2.2⟩)
-    (fun a b hab ↦ Subtype.ext (Subtype.mk_eq_mk.mp hab))
-    (fun c _ ↦ Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    (fun _ ↦ le_rfl) (summable_prime_absNorm_rpow T hs)
-
 theorem primeIdealZetaSum_union_of_disjoint {T : Set (Ideal (𝓞 K))} (hDisj : Disjoint S T) {s : ℝ}
     (hs : 1 < s) :
     primeIdealZetaSum (S ∪ T) s = primeIdealZetaSum S s + primeIdealZetaSum T s := by
@@ -1515,57 +1340,22 @@ theorem primeIdealZetaSum_union_of_disjoint {T : Set (Ideal (𝓞 K))} (hDisj : 
     ← eS.tsum_eq (fun x ↦ (Ideal.absNorm (x.1 : Ideal (𝓞 K)) : ℝ) ^ (-s)),
     ← eT.tsum_eq (fun x ↦ (Ideal.absNorm (x.1 : Ideal (𝓞 K)) : ℝ) ^ (-s))]
   rfl
-
-theorem primeIdealZetaSum_empty (s : ℝ) : primeIdealZetaSum (∅ : Set (Ideal (𝓞 K))) s = 0 := by
-  have : IsEmpty {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ (∅ : Set (Ideal (𝓞 K))) ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
-    ⟨fun x ↦ x.2.1⟩
-  rw [primeIdealZetaSum_def, tsum_empty]
-
-theorem primeIdealZetaSum_biUnion_of_pairwiseDisjoint {ι : Type*} (t : Finset ι)
-    (g : ι → Set (Ideal (𝓞 K))) (hg : (t : Set ι).PairwiseDisjoint g) {s : ℝ} (hs : 1 < s) :
-    primeIdealZetaSum (⋃ i ∈ t, g i) s = ∑ i ∈ t, primeIdealZetaSum (g i) s := by
-  classical
-  induction t using Finset.induction with
-  | empty => simp [primeIdealZetaSum_empty]
-  | insert a t ha ih =>
-      have hdisj : Disjoint (g a) (⋃ i ∈ t, g i) :=
-        disjoint_iUnion₂_right.2 fun i hi ↦
-          hg (Finset.mem_insert_self a t) (Finset.mem_insert_of_mem hi)
-            (fun h ↦ ha (h ▸ hi))
-      rw [Finset.set_biUnion_insert, primeIdealZetaSum_union_of_disjoint hdisj hs,
-        Finset.sum_insert ha, ih (hg.subset (Finset.coe_subset.mpr (Finset.subset_insert a t)))]
-
-theorem primeIdealZetaSum_eq_univ_of_forall_prime_mem
-    (hS : ∀ 𝔭 : Ideal (𝓞 K), 𝔭.IsPrime → 𝔭 ≠ ⊥ → 𝔭 ∈ S) (s : ℝ) :
-    primeIdealZetaSum S s = primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s := by
-  let e : {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ S ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ≃
-      {𝔭 : Ideal (𝓞 K) // 𝔭 ∈ (univ : Set (Ideal (𝓞 K))) ∧ 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
-    Equiv.subtypeEquivRight fun 𝔭 ↦
-      ⟨fun h ↦ ⟨mem_univ _, h.2⟩, fun h ↦ ⟨hS 𝔭 h.2.1 h.2.2, h.2⟩⟩
-  rw [primeIdealZetaSum_def, primeIdealZetaSum_def,
-    ← e.tsum_eq (fun 𝔭 ↦ (Ideal.absNorm (𝔭.1 : Ideal (𝓞 K)) : ℝ) ^ (-s))]
-  rfl
-
 variable (K)
-
 private theorem summable_prime2_absNorm_rpow {s : ℝ} (hs : 1 < s) :
     Summable (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) :=
   ((summable_prime_absNorm_rpow (univ : Set (Ideal (𝓞 K))) hs).comp_injective
     (Equiv.subtypeEquivRight fun _ ↦ ⟨fun h ↦ ⟨mem_univ _, h⟩, fun h ↦ h.2⟩).injective).congr
     fun _ ↦ rfl
-
 private theorem two_le_absNorm_of_prime {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥) :
     (2 : ℝ) ≤ (Ideal.absNorm 𝔭 : ℝ) :=
   have : (2 : ℕ) ≤ Ideal.absNorm 𝔭 := Nat.two_le_iff _ |>.2
     ⟨mt Ideal.absNorm_eq_zero_iff.1 hne, mt Ideal.absNorm_eq_one_iff.1 hp.ne_top⟩
   mod_cast this
-
 private theorem absNorm_rpow_neg_lt_one {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥) {s : ℝ}
     (hs : 1 < s) : (Ideal.absNorm 𝔭 : ℝ) ^ (-s) < 1 :=
   Real.rpow_lt_one_of_one_lt_of_neg
     (by have := two_le_absNorm_of_prime K hp hne; linarith) (by linarith)
-
 private theorem primeIdealHigherTail_term_le {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥)
     {s : ℝ} (hs : 1 < s) :
     (Ideal.absNorm 𝔭 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭 : ℝ) ^ (-s)) ≤
@@ -1585,7 +1375,6 @@ private theorem primeIdealHigherTail_term_le {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.
   calc x ^ (-(2 : ℝ) * s) * (1 - x ^ (-s))⁻¹
       ≤ x ^ (-(2 : ℝ)) * 2 := mul_le_mul hexp hinv_le (by positivity) (by positivity)
     _ = 2 * x ^ (-(2 : ℝ)) := by ring
-
 theorem primeIdealZetaHigherTail_bounded :
     ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ), ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
       (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ) * s) / (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s)) ≤ C := by
@@ -1611,7 +1400,6 @@ theorem primeIdealZetaHigherTail_bounded :
         (Summable.of_nonneg_of_le hnonneg hbound hsummable_rhs).tsum_le_tsum hbound hsummable_rhs
     _ = 2 * ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
           (Ideal.absNorm 𝔭.1 : ℝ) ^ (-(2 : ℝ)) := tsum_mul_left
-
 private theorem primeIdealZetaSum_univ_eq_tsum_prime2 (s : ℝ) :
     primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s =
       ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}, (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s) := by
@@ -1619,12 +1407,10 @@ private theorem primeIdealZetaSum_univ_eq_tsum_prime2 (s : ℝ) :
     ⟨fun h ↦ ⟨mem_univ _, h⟩, fun h ↦ h.2⟩).tsum_eq
     fun 𝔭 ↦ (Ideal.absNorm (𝔭.1 : Ideal (𝓞 K)) : ℝ) ^ (-s)]
   rfl
-
 private theorem one_sub_absNorm_rpow_pos {𝔭 : Ideal (𝓞 K)} (hp : 𝔭.IsPrime) (hne : 𝔭 ≠ ⊥)
     {s : ℝ} (hs : 1 < s) : (0 : ℝ) < 1 - (Ideal.absNorm 𝔭 : ℝ) ^ (-s) := by
   have := absNorm_rpow_neg_lt_one K hp hne hs
   linarith
-
 private theorem neg_log_one_sub_sub_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
     0 ≤ - Real.log (1 - x) - x ∧ - Real.log (1 - x) - x ≤ x ^ 2 / (1 - x) := by
   have hden : 0 < 1 - x := by linarith
@@ -1634,14 +1420,12 @@ private theorem neg_log_one_sub_sub_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
   simp only [Finset.range_one, Finset.sum_singleton, pow_one, Nat.cast_zero, zero_add,
     div_one, abs_of_nonneg hx0, Nat.reduceAdd] at key
   linarith [(abs_le.mp key).1]
-
 private theorem summable_neg_log_one_sub_absNorm_rpow {s : ℝ} (hs : 1 < s) :
     Summable (fun 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       - Real.log (1 - (Ideal.absNorm 𝔭.1 : ℝ) ^ (-s))) := by
   refine ((Real.summable_log_one_add_of_summable
     (summable_prime2_absNorm_rpow K hs).neg).neg).congr fun 𝔭 ↦ ?_
   rw [sub_eq_add_neg]
-
 private theorem log_dedekindZeta_re_eq_tsum_neg_log_one_sub {s : ℝ} (hs : 1 < s) :
     Real.log (dedekindZeta K (s : ℂ)).re =
       ∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
@@ -1666,7 +1450,6 @@ private theorem log_dedekindZeta_re_eq_tsum_neg_log_one_sub {s : ℝ} (hs : 1 < 
       Complex.ofReal_re]
   rw [hre, Real.log_exp]
   exact tsum_congr fun 𝔭 ↦ by rw [hg, Real.log_inv]
-
 private theorem abs_tsum_neg_log_one_sub_sub_rpow_le :
     ∃ C : ℝ, ∀ᶠ (s : ℝ) in 𝓝[>] (1 : ℝ),
       |∑' 𝔭 : {𝔭 : Ideal (𝓞 K) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥},
@@ -1702,7 +1485,6 @@ private theorem abs_tsum_neg_log_one_sub_sub_rpow_le :
   rw [abs_of_nonneg (tsum_nonneg hfnn)]
   calc ∑' 𝔭, f 𝔭 ≤ ∑' 𝔭, h 𝔭 := hsummf.tsum_le_tsum hfle hsummh
     _ ≤ C := hs_tail
-
 theorem logDedekindZeta_sub_primeIdealZetaSum_bounded :
     ∃ C : ℝ, ∀ᶠ (s : ℝ) in 𝓝[>] (1 : ℝ), |Real.log (dedekindZeta K (s : ℂ)).re
       - primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s| ≤ C := by
@@ -1714,7 +1496,6 @@ theorem logDedekindZeta_sub_primeIdealZetaSum_bounded :
     primeIdealZetaSum_univ_eq_tsum_prime2 K s,
     ← (summable_neg_log_one_sub_absNorm_rpow K hs1).tsum_sub
       (summable_prime2_absNorm_rpow K hs1)]
-
 theorem logDedekindZeta_sub_log_inv_sub_one_bounded :
     ∃ C : ℝ, ∀ᶠ (s : ℝ) in 𝓝[>] (1 : ℝ),
       |Real.log (dedekindZeta K (s : ℂ)).re - Real.log (1 / (s - 1))| ≤ C := by
@@ -1739,7 +1520,6 @@ theorem logDedekindZeta_sub_log_inv_sub_one_bounded :
   rw [one_div, Real.log_inv, sub_neg_eq_add,
     ← Real.log_mul hζpos.ne' hsm1.ne', mul_comm]
   exact abs_le_max_abs_abs (Real.log_lt_log (by linarith) hlo).le (Real.log_lt_log hFpos hhi).le
-
 theorem log_minus_bounded_le_primeIdealZetaSum :
     ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ),
       Real.log (1 / (s - 1)) - C
@@ -1749,7 +1529,6 @@ theorem log_minus_bounded_le_primeIdealZetaSum :
   refine ⟨C₁ + C₂, ?_⟩
   filter_upwards [h₁, h₂] with s hs₁ hs₂
   linarith [abs_le.mp hs₁, abs_le.mp hs₂]
-
 theorem primeIdealZetaSum_le_log_plus_bounded :
     ∃ C : ℝ, ∀ᶠ s in 𝓝[>] (1 : ℝ),
       primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s
@@ -1759,39 +1538,15 @@ theorem primeIdealZetaSum_le_log_plus_bounded :
   refine ⟨C₁ + C₂, ?_⟩
   filter_upwards [h₁, h₂] with s hs₁ hs₂
   linarith [abs_le.mp hs₁, abs_le.mp hs₂]
-
-theorem primeIdealZetaSum_univ_tendsto_log :
-    Tendsto
-      (fun s : ℝ ↦ primeIdealZetaSum (univ : Set (Ideal (𝓞 K))) s
-        / Real.log (1 / (s - 1)))
-      (𝓝[>] 1) (𝓝 1) :=
-  tendsto_ratio_one_of_log_pm_bounded
-    (primeIdealZetaSum (univ : Set (Ideal (𝓞 K))))
-    (primeIdealZetaSum_le_log_plus_bounded K)
-    (log_minus_bounded_le_primeIdealZetaSum K)
-
-theorem primeIdealZetaSum_univ_tendsto_atTop :
-    Tendsto (primeIdealZetaSum (univ : Set (Ideal (𝓞 K)))) (𝓝[>] 1) atTop := by
-  have hL := tendsto_log_one_div_sub_one_atTop
-  have hhalf : Tendsto (fun s : ℝ ↦ (1 / 2 : ℝ) * Real.log (1 / (s - 1))) (𝓝[>] 1) atTop :=
-    hL.const_mul_atTop (by norm_num)
-  refine tendsto_atTop_mono' _ ?_ hhalf
-  filter_upwards [(primeIdealZetaSum_univ_tendsto_log K).eventually
-      (Ioi_mem_nhds (show (1 / 2 : ℝ) < 1 by norm_num)), hL.eventually_gt_atTop 0] with s hs hpos
-  exact ((lt_div_iff₀ hpos).mp (mem_Ioi.mp hs)).le
-
 end Chebotarev
 end
-
 section
 open NumberField Filter Set
 open scoped Topology
 namespace WeakDensity436
 noncomputable section
-
 abbrev Fibr (K : Type) [Field K] [NumberField K] (p : ℕ) :=
   {I : Ideal (𝓞 K) // I.absNorm=p}
-
 lemma count_homs (K : Type) [Field K] [NumberField K] (p : ℕ) (hp : p.Prime) :
     Nat.card (𝓞 K →+* ZMod p)=Nat.card (Fibr K p) := by
   classical
@@ -1815,16 +1570,13 @@ lemma count_homs (K : Type) [Field K] [NumberField K] (p : ℕ) (hp : p.Prime) :
     ext x
     change e.symm (Ideal.Quotient.mk I x)=0 ↔ x∈I
     rw [map_eq_zero_iff _ e.symm.injective,Ideal.Quotient.eq_zero_iff_mem]
-
 abbrev Targets (K : Type) [Field K] [NumberField K] (B : ℕ) : Set (Ideal (𝓞 K)) :=
   {I | B < I.absNorm ∧ I.absNorm.Prime}
-
 lemma project {K : Type} [Field K] [NumberField K] (I : Ideal (𝓞 K)) (h : I.IsPrime) (nz : I ≠ ⊥) :
     (I.under ℤ).absNorm.Prime ∧ (I.under ℤ).absNorm ^ I.inertiaDeg ℤ = I.absNorm := by
   letI := h
   letI : NeZero I := ⟨nz⟩
   exact ⟨Nat.absNorm_under_prime I,Ideal.absNorm_pow_inertiaDeg (I.under ℤ) I⟩
-
 lemma fiber_bound {K : Type} [Field K] [NumberField K] (S : Set (Ideal (𝓞 K))) (q : Nat.Primes) :
     let A := {I : Ideal (𝓞 K) // I∈S ∧ I.IsPrime ∧ I ≠ ⊥}
     let g (I : A) : Nat.Primes := ⟨(I.val.under ℤ).absNorm,(project I.val I.2.2.1 I.2.2.2).1⟩
@@ -1847,7 +1599,6 @@ lemma fiber_bound {K : Type} [Field K] [NumberField K] (S : Set (Ideal (𝓞 K))
   refine ⟨Finite.of_injective j ji,(Nat.card_le_card_of_injective j ji).trans ?_⟩
   simpa only [Nat.card_eq_fintype_card,Fintype.card_coe,U] using
     Ideal.card_primesOverFinset_le_finrank (S := 𝓞 K) (K := ℚ) (L := K) tn
-
 end
 end WeakDensity436
 namespace Chebotarev
@@ -1864,7 +1615,6 @@ theorem tsum_comp_le_card_fibre_mul {β γ : Type*} (g : β → γ) (f : γ → 
   rw [tsum_fintype, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul]
   gcongr
   exact_mod_cast hfib y
-
 /-- **Fibre-counting bound for real-valued sums.** The `ℝ`-valued companion of
 `tsum_comp_le_card_fibre_mul`: for nonnegative summable `FA, FK` with `FA b ≤ FK (g b)` and every
 fibre `g ⁻¹' {y}` finite of size `≤ d`, the sum `Σ_b FA b` is at most `d · Σ_y FK y`. -/
@@ -1890,7 +1640,6 @@ open NumberField Filter Set Chebotarev
 open scoped Topology
 namespace WeakDensity436
 noncomputable section
-
 lemma high_tail (K : Type) [Field K] [NumberField K] (B : ℕ) :
     ∃ C : ℝ, ∀ s : ℝ, 1<s → primeIdealZetaSum (Targets K B)ᶜ s ≤ C := by
   classical
@@ -1933,7 +1682,6 @@ lemma high_tail (K : Type) [Field K] [NumberField K] (B : ℕ) :
     apply Real.rpow_le_rpow_of_exponent_le lo
     have hh : (2:ℝ)≤J.inertiaDeg ℤ := by exact_mod_cast deg
     nlinarith [mul_le_mul hh hs.le (by norm_num) (by positivity : (0:ℝ)≤J.inertiaDeg ℤ)]
-
 lemma large_comparison (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ)
     (h : ∀ p>B, p.Prime → 2*Nat.card (Fibr E p) ≤ Nat.card (Fibr K p))
     (s : ℝ) (hs : 1<s) :
@@ -1976,7 +1724,6 @@ lemma large_comparison (E K : Type) [Field E] [NumberField E] [Field K] [NumberF
   rw [bp.tsum_prod' (fun _ => summ),tsum_fintype,Fintype.sum_bool] at le
   rw [two_mul]
   exact le
-
 theorem compare (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ) :
     ∃ p>B, p.Prime ∧ Nat.card (𝓞 K →+* ZMod p)<2*Nat.card (𝓞 E →+* ZMod p) := by
   classical
@@ -1994,14 +1741,10 @@ theorem compare (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K]
   have add := primeIdealZetaSum_union_of_disjoint (S := Targets E B) (T := (Targets E B)ᶜ) disjoint_compl_right hs
   rw [union_compl_self] at add
   linarith [tail s hs]
-
 end
 end WeakDensity436
-
 end
-
 /- The fixed-order and radical constructions adapt the related reductions by @marcusbuffett. -/
-
 /-! Rational reductions of an order are counted by its homomorphisms to the
 prime field. If each residue of z above the fixed order were rational,
 precomposing by the given automorphism would produce two different rational
@@ -2009,18 +1752,15 @@ reductions of the order generated by z above every rational reduction of the
 fixed order. The mean number of rational reductions of a number field is one. -/
 namespace FixedOrder436
 open NumberField
-
 /-- Degree-one primes in two number fields cannot have a pointwise factor of
 two in their splitting counts at every sufficiently large rational prime. -/
 def H1 : Prop := ∀ (E K : Type) [Field E] [NumberField E] [Field K] [NumberField K] (B : ℕ),
     ∃ p > B, p.Prime ∧ Nat.card (𝓞 K →+* ZMod p) < 2*Nat.card (𝓞 E →+* ZMod p)
-
 /-- Away from a finite index, an order and the maximal order in its fraction
 field have the same reductions to prime fields. -/
 def H2 : Prop := ∀ (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L)),
     ∃ (E : Type) (_ : Field E) (_ : NumberField E) (B : ℕ), ∀ p > B, p.Prime →
       Nonempty ((R →+* ZMod p) ≃ (𝓞 E →+* ZMod p))
-
 lemma finite_hom (K : Type) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime] :
     Finite (𝓞 K →+* ZMod p) := by
   classical
@@ -2032,7 +1772,6 @@ lemma finite_hom (K : Type) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime] :
     b.ext (fun i => congrFun eq i)
   ext x
   exact LinearMap.congr_fun lin x
-
 lemma lift_mod (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
     (p : ℕ) [Fact p.Prime] (f : R →+* ZMod p) :
     ∃ (F : Type) (_ : Field F) (_ : CharP F p) (φ : 𝓞 L →+* F),
@@ -2058,7 +1797,6 @@ lemma lift_mod (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L)
   rw [map_sub,map_natCast,sub_eq_zero] at diff
   rw [diff]
   exact (by simpa only [ZMod.castHom_apply,ZMod.cast_eq_val])
-
 lemma distinguish (L : Type) [Field L] [NumberField L] {x y : 𝓞 L} (h : x ≠ y) :
     ∃ B : ℕ, ∀ p > B, ∀ (F : Type) [Field F] [CharP F p] (φ : 𝓞 L →+* F), φ x ≠ φ y := by
   let I : Ideal (𝓞 L) := Ideal.span {x-y}
@@ -2070,7 +1808,6 @@ lemma distinguish (L : Type) [Field L] [NumberField L] {x y : 𝓞 L} (h : x ≠
   change φ (I.absNorm:𝓞 L)=0 at e
   rw [map_natCast,CharP.cast_eq_zero_iff F p] at e
   exact (Nat.le_of_dvd (Nat.pos_of_ne_zero nz) e).not_gt hp
-
 lemma descend_hom {S F : Type} [CommRing S] [Field F] {p : ℕ} [Fact p.Prime] [CharP F p]
     (g : S →+* F) (hg : ∀ x, (g x)^p=g x) :
     ∃ h : S →+* ZMod p, ∀ x, ZMod.castHom (m := p) dvd_rfl F (h x)=g x := by
@@ -2083,7 +1820,6 @@ lemma descend_hom {S F : Type} [CommRing S] [Field F] {p : ℕ} [Fact p.Prime] [
   let h := e.symm.toRingHom.comp (g.codRestrict j.range mem)
   refine ⟨h,fun x => ?_⟩
   exact congrArg Subtype.val (e.apply_symm_apply ((g.codRestrict j.range mem) x))
-
 lemma two_lifts {A F : Type} [CommRing A] [Field F] {p : ℕ} [Fact p.Prime] [CharP F p]
     (σ : A ≃+* A) (z : A)
     (R S : Subalgebra ℤ A) (hR : ∀ x, x∈R ↔ σ x=x)
@@ -2115,7 +1851,6 @@ lemma two_lifts {A F : Type} [CommRing A] [Field F] {p : ℕ} [Fact p.Prime] [Ch
   have hz : z ∈ S := hS ▸ Algebra.subset_adjoin (Set.mem_union_right _ (Set.mem_singleton _))
   refine ⟨g,h,fun e => diff ((hh ⟨z,hz⟩).symm.trans (e ▸ hg ⟨z,hz⟩)),fun x hx => ?_⟩
   exact ⟨j.injective ((hg ⟨x,hx⟩).trans (fix x)),j.injective ((hh ⟨x,hx⟩).trans (twice x))⟩
-
 theorem main : H1 → H2 → ∀ (L : Type) [Field L] [CharZero L] [NumberField L] [IsGalois ℚ L]
     (σ : (𝓞 L) ≃+* (𝓞 L)) (z : 𝓞 L), σ z ≠ z → ∀ B : ℕ,
     ∃ p > B, p.Prime ∧ ∃ (F : Type) (_ : Field F) (_ : CharP F p) (φ : 𝓞 L →+* F),
@@ -2162,11 +1897,9 @@ theorem main : H1 → H2 → ∀ (L : Type) [Field L] [CharZero L] [NumberField 
   rw [Nat.card_prod,show Nat.card Bool=2 by simp [Nat.card_eq_fintype_card]] at le
   omega
 end FixedOrder436
-
 open NumberField
 open scoped nonZeroDivisors
 namespace OrderCompare
-
 lemma restrictions {A C F : Type*} [CommRing A] [CommRing C] [Field F]
     (j : A →+* C) (hj : Function.Injective j) (s : A) (clear : ∀ x:C, ∃ y:A, j y = j s*x)
     (nz : ∀ f:A →+* F, f s ≠ 0) : Nonempty ((A →+* F) ≃ (C →+* F)) := by
@@ -2200,7 +1933,6 @@ lemma restrictions {A C F : Type*} [CommRing A] [CommRing C] [Field F]
     have ta : t (j a)=s*a := hj (by rw [ht,map_mul])
     change f (t (j a))/f s=f a
     rw [ta,map_mul,mul_div_cancel_left₀ _ (nz f)]
-
 lemma maximal_aux (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
     (E : Type) [Field E] [NumberField E] [Algebra R E] [IsFractionRing R E] :
     ∃ B : ℕ, ∀ p > B, p.Prime →
@@ -2232,7 +1964,6 @@ lemma maximal_aux (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞
   obtain ⟨F,_,_,φ,hφ⟩ := FixedOrder436.lift_mod L R p f
   apply hB p hP F φ
   rw [map_zero,hφ (s:R),hf,map_zero]
-
 lemma maximal (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L)) :
     ∃ (E : Type) (_ : Field E) (_ : NumberField E) (B : ℕ), ∀ p > B, p.Prime →
       Nonempty ((R →+* ZMod p) ≃ (𝓞 E →+* ZMod p)) := by
@@ -2245,11 +1976,9 @@ lemma maximal (L : Type) [Field L] [NumberField L] (R : Subalgebra ℤ (𝓞 L))
   letI : FiniteDimensional ℚ E := FiniteDimensional.of_injective u.toRatAlgHom.toLinearMap u.injective
   letI : NumberField E := ⟨⟩
   exact ⟨E,inferInstance,inferInstance,maximal_aux L R E⟩
-
 end OrderCompare
 open Polynomial Finset
 namespace OrbitResidue
-
 lemma separate {m p : ℕ} (hp : p.Prime) (large : m*m < p)
     {R F : Type} [CommRing R] [Field F] [CharP F p]
     (ψ : R →+* F) (f : Fin m → R →+* F) (point : ∀ x, ∃ i, ψ x=f i x) :
@@ -2290,7 +2019,6 @@ lemma separate {m p : ℕ} (hp : p.Prime) (large : m*m < p)
   have low := card_le_card sub
   rw [card_image_of_injective _ j.injective,card_univ,ZMod.card] at low
   omega
-
 lemma iteration {R : Type} [CommRing R] (σ : R ≃+* R) (n : ℕ) (x : R) :
     (σ : R → R)^[n] x = (σ^n) x := by
   induction n with
@@ -2298,7 +2026,6 @@ lemma iteration {R : Type} [CommRing R] (σ : R ≃+* R) (n : ℕ) (x : R) :
   | succ n ih =>
     rw [Function.iterate_succ_apply',pow_succ']
     exact congrArg σ ih
-
 lemma conjugate {R F : Type} [CommRing R] [Field F] (σ : R ≃+* R) (m : ℕ)
     (pos : 0 < m) (period : ∀ x : R, (σ : R → R)^[m] x=x)
     (φ ψ : R →+* F) (fix : ∀ x, σ x=x → ψ x=φ x) (x : R) :
@@ -2330,7 +2057,6 @@ lemma conjugate {R F : Type} [CommRing R] [Field F] (σ : R ≃+* R) (m : ℕ)
   rw [map_prod,map_prod,Finset.prod_eq_zero_iff] at root
   obtain ⟨i,hi,eq⟩ := root
   exact ⟨⟨i,mem_range.mp hi⟩,sub_eq_zero.mp (by simpa [g] using eq)⟩
-
 theorem orbit {R : Type} [CommRing R] (σ : R ≃+* R) (m p : ℕ)
     (pos : 0 < m) (period : ∀ x, (σ : R → R)^[m] x=x)
     (large : m*m < p) (hp : p.Prime) (F : Type) [Field F] [CharP F p] (φ : R →+* F)
@@ -2346,13 +2072,11 @@ theorem orbit {R : Type} [CommRing R] (σ : R ≃+* R) (m p : ℕ)
   refine ⟨i,fun x => ?_⟩
   rw [iteration]
   exact hi x
-
 end OrbitResidue
 open scoped BigOperators
 open scoped BigOperators
 open scoped BigOperators
 namespace PrimeKummer436
-
 lemma prime_independence {k : ℕ} [Fact k.Prime] {I F : Type} [Fintype I] [Field F] [CharZero F] [FiniteDimensional ℚ F]
     (hdeg : Module.finrank ℚ F < k) (p : I → ℕ) (hinj : Function.Injective p) (hp : ∀ i, (p i).Prime)
     (a : I → ZMod k) (x : F) (h : x^k = ∏ i, (p i : F)^(a i).val) : a = 0 := by
@@ -2386,7 +2110,6 @@ lemma prime_independence {k : ℕ} [Fact k.Prime] {I F : Type} [Fintype I] [Fiel
     · by_contra nz
       exact av.not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero nz) d)
   exact ZMod.val_injective k (by simpa using eq0)
-
 lemma prescribe {k : ℕ} [Fact k.Prime] {I F E : Type} [Fintype I] [Field F] [Field E] [Algebra F E]
     [FiniteDimensional F E] [IsGalois F E] (z : F) (hz : IsPrimitiveRoot z k)
     (b : I → F) (r : I → E) (hr : ∀ i, (r i)^k = algebraMap F E (b i)) (hne : ∀ i, r i ≠ 0)
@@ -2452,12 +2175,9 @@ lemma prescribe {k : ℕ} [Fact k.Prime] {I F E : Type} [Fintype I] [Field F] [F
   apply LinearMap.ext
   intro t
   simp [repr t,zero]
-
 end PrimeKummer436
-
 open NumberField
 namespace QuadraticPrescribe436
-
 lemma square_descends {F : Type} [Field F] [CharZero F] [FiniteDimensional ℚ F]
     (two : Module.finrank ℚ F=2) (z:F) (D:ℕ) (hD:0<D) (hz : z^2=-(D:F))
     (N:ℕ) (x:F) (hx : x^2=N) : ∃ r : ℚ, (algebraMap ℚ F) r=x := by
@@ -2485,13 +2205,9 @@ lemma square_descends {F : Type} [Field F] [CharZero F] [FiniteDimensional ℚ F
     · exact ⟨r,h.symm⟩
     · exact ⟨-r,(map_neg j r).trans h.symm⟩
   exact IntermediateField.mem_bot.mp (bot ▸ mem)
-
 end QuadraticPrescribe436
-
-
 namespace Quartic436
 open QuadraticPrescribe436
-
 lemma prescribe {I F E : Type} [Fintype I] [Field F] [CharZero F] [FiniteDimensional ℚ F]
     [Field E] [Algebra F E] [FiniteDimensional F E] [IsGalois F E]
     (deg : Module.finrank ℚ F=2) (z:F) (prim:IsPrimitiveRoot z 4) (p:I→ℕ)
@@ -2549,14 +2265,10 @@ lemma prescribe {I F E : Type} [Fintype I] [Field F] [CharZero F] [FiniteDimensi
   refine ⟨(τ.trans τ).trans σ,fun i => ?_⟩
   simp only [AlgEquiv.trans_apply,doub,map_mul,map_pow,show σ n=n from σ.commutes _,sign,mul_assoc,←pow_add]
   rw [←two_mul,pow_mul,nn,neg_one_sq,one_pow,mul_one]
-
 end Quartic436
-
-
 open Polynomial NumberField
 open scoped IntermediateField
 namespace Quartic436
-
 lemma lift_roots {I : Type} [Fintype I] (p : I → ℕ) (hp : ∀ i, (p i).Prime)
     (hinj : Function.Injective p) (v : I → ℕ) :
     ∃ (L : Type) (_ : Field L) (_ : CharZero L) (_ : NumberField L) (_ : IsGalois ℚ L)
@@ -2623,9 +2335,7 @@ lemma lift_roots {I : Type} [Fintype I] (p : I → ℕ) (hp : ∀ i, (p i).Prime
     apply Subtype.ext
     change σ (r i) = r i*u^(v i)
     exact hσ i
-
 end Quartic436
-
 open NumberField
 lemma iterate_radical {R : Type} [CommRing R] (σ : R ≃+* R) (u : R) (hu : σ u=u)
     (r : R) (k : ℕ) (hr : σ r=r*u^k) (t : ℕ) :
@@ -2635,13 +2345,11 @@ lemma iterate_radical {R : Type} [CommRing R] (σ : R ≃+* R) (u : R) (hu : σ 
   | succ t ih =>
     rw [Function.iterate_succ_apply',ih,map_mul,map_pow,map_pow,hu,hr,pow_succ,mul_pow]
     ring
-
 lemma descend {p : ℕ} [Fact p.Prime] {F : Type} [Field F] [CharP F p]
     (y : F) (hy : y^p=y) : ∃ z : ZMod p, ZMod.castHom (m := p) dvd_rfl F z = y := by
   have h := (Subfield.mem_bot_iff_pow_eq_self F p).mpr hy
   rw [← ZMod.fieldRange_castHom_eq_bot p] at h
   exact h
-
 theorem prescribe_quartic (v : ℕ → ℕ) (M B : ℕ) :
     ∃ p>B, p.Prime ∧ 4 ∣ p-1 ∧ ∃ u:ZMod p, IsPrimitiveRoot u 4 ∧
       ∀ q:ℕ, q.Prime → q≤M → (q:ZMod p)^((p-1)/4)=u^(v q) := by
@@ -2707,13 +2415,9 @@ theorem prescribe_quartic (v : ℕ → ℕ) (M B : ℕ) :
   apply j.injective
   simp only [map_pow,map_natCast,hz,← ec,← pow_mul,Nat.mul_div_cancel' pd,ep]
   all_goals simp [w,show q≠Q by omega]
-
-
 theorem OMA.msl_closed_H2 : OMA.R_Erdos436_erdos_436_variants_four_two_R1.H2 := by
   let weight := fun q : ℕ =>
     ((0x400000000000000000000400000000000000000000000004000004000000400404400000000004000400004400000004400004400000000000000000400000000000000000000404000400004000400000000000404000000000004000000000000000004400004400000000000000000004000000004000004000000000000000000000000000400400000004400000000400000000000000000000000000400000004400000000000000000000000000000000400000404000000000000004000000000004400004400004000404000000404004004000400404000000000000000404404000000000004000004400400400400000000404400000000000000404400000000000404004004000004400404000000408004400000800400004400004400400404404008400004404404410 : ℕ) >>> (2*q)) % 4
   exact prescribe_quartic weight 1224
-
-
 theorem OMA.solution : type_of% @Erdos436.erdos_436.variants.four_two := by
   exact OMA.R_Erdos436_erdos_436_variants_four_two_R1.main OMA.msl_closed_H1 OMA.msl_closed_H2

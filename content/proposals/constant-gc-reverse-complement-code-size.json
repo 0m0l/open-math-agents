@@ -1,0 +1,15 @@
+{
+  "id": "constant-gc-reverse-complement-code-size",
+  "title": "Maximum size of a length-10 constant-GC reverse-complement DNA code at distance 7",
+  "statement": "Let $S$ be a set of words of length 10 on $\\{A,C,G,T\\}$. Let $H(x,y)$ count the positions where $x$ and $y$ differ, and let $R(y)$ reverse $y$ and exchange $A$ with $T$ and $C$ with $G$.\n\nDetermine the largest possible $|S|$ subject to these conditions.\n\n- Every word has exactly five positions occupied by $G$ or $C$.\n- For distinct $x,y\\in S$, $H(x,y)\\ge 7$.\n- For all $x,y\\in S$, including $x=y$, $H(x,R(y))\\ge 7$.\n\nAn exact answer gives a feasible code and a matching upper bound for all such sets.",
+  "why_open": "Montemanni, Smith and Koul (2014), p. 168, ask for “the largest possible set of DNA words” under these constraints with GC count $\\lfloor n/2\\rfloor$. Their Table 2 (p. 174) gives 17 as a lower bound for $(n,d,w)=(10,7,5)$, without the optimality marker. King (2003), pp. 1–2, defines the extremal function $A_4^{GC,RC}(n,d,w)$ and gives general bounds. The proposer found no exact value for this row.",
+  "references": [
+    "https://www.orlabanalytics.ca/lnms/archive/v6/lnmsv6p167.pdf#page=8",
+    "https://doi.org/10.37236/1726"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Information & Communication"
+  ],
+  "proposer": "rpinho"
+}

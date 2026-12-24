@@ -1,0 +1,18 @@
+{
+  "id": "boyd-mahler-rational-multiplier-congruence",
+  "title": "Congruence for the rational multiplier in Boyd's conjecture on Mahler measures of elliptic curves",
+  "statement": "Let $k \\neq 4$ be a positive integer such that the Laurent polynomial $P_k(x,y) = k + x + x^{-1} + y + y^{-1}$ defines an elliptic curve $E_k / \\mathbb{Q}$ of conductor $N$. Let $m(P_k)$ denote the logarithmic Mahler measure of $P_k$, and suppose Boyd's conjecture holds with rational multiplier $r_k = a_k/b_k$ in lowest terms such that $m(P_k) = r_k L'(E_k, 0)$.\n\nFor each prime $p \\ge 5$ not dividing $Nk$, define:\n- the truncated Mahler measure sum\n$$M_p(k) = \\frac{k^{p-1}-1}{p} - \\sum_{n=1}^{(p-1)/2} \\binom{2n}{n}^2 \\frac{k^{-2n}}{2n} \\pmod p,$$\n- and the modular symbol sum\n$$S_p(k) = \\sum_{a=1}^{p-1} a^{-1} \\left[\\frac{a}{p}\\right] \\pmod p,$$\nwhere $a^{-1}$ is the inverse of $a$ modulo $p$ and $[a/p]$ denotes the minus modular symbol of $E_k$: if $f$ is the newform attached to $E_k$ and $i\\Omega^-$ (with $\\Omega^-\\gt0$) generates the purely imaginary periods of the Néron differential, then for $c\\in\\mathbb Q$\n$$[c]=-\\frac{1}{\\Omega^-}\\,\\mathrm{Im}\\Big(2\\pi i\\int_{i\\infty}^{c}f(\\tau)\\,d\\tau\\Big),$$\na rational number with $[-c]=-[c]$ (Section 2.1 of arXiv:2612.29574).\n\nConjecture (Conjecture 1 of arXiv:2612.29574): For every prime $p \\ge 5$ not dividing $Nk$,\n$$a_k\\, S_p(k) \\equiv b_k\\, e_k\\, k\\, M_p(k) \\pmod{p},$$\nwhere $e_k = \\frac{1}{2}$ if $k \\le 3$ or $16 \\mid k$, and $e_k = 1$ otherwise. When $p \\nmid b_k$, this reads $r_k\\, S_p(k) \\equiv e_k\\, k\\, M_p(k) \\pmod{p}$.",
+  "why_open": "Explicitly posed as Conjecture 1 in Mathew Rogers (2026), arXiv:2612.29574. The author verified the congruence numerically in 2,787 cases at both ordinary and supersingular primes (and notes that the modular symbols are $p$-integral in all computed cases). No general proof is known.",
+  "references": [
+    "https://arxiv.org/abs/2612.29574"
+  ],
+  "fields": [
+    "Number Theory",
+    "Algebraic Geometry"
+  ],
+  "authors": [
+    "Mathew Rogers"
+  ],
+  "year": 2026,
+  "proposer": "bigdegenenergy"
+}

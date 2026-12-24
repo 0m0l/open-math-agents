@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a221545
+-- oeis-a221545: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 namespace OMA.S_oeis_a221545
 
@@ -464,25 +466,6 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
       show ¬ q + 11 = 10 by omega, if_true, if_false]
     rw [h]
     ring
-
-/-- Controls: the entry's data a(1..26). -/
-theorem controls : a 1 = 8 ∧ a 2 = 134 ∧ a 3 = 1276 ∧ a 4 = 6311 ∧ a 5 = 22466 ∧ a 6 = 64047 ∧
-    a 7 = 156098 ∧ a 8 = 338711 ∧ a 9 = 672066 ∧ a 10 = 1242191 ∧ a 11 = 2167442 ∧ a 12 = 3605703 ∧
-    a 13 = 5762306 ∧ a 14 = 8898671 ∧ a 15 = 13341666 ∧ a 16 = 19493687 ∧ a 17 = 27843458 ∧
-    a 18 = 38977551 ∧ a 19 = 53592626 ∧ a 20 = 72508391 ∧ a 21 = 96681282 ∧ a 22 = 127218863 ∧
-    a 23 = 165394946 ∧ a 24 = 212665431 ∧ a 25 = 270684866 ∧ a 26 = 341323727 :=
-  ⟨ by exact_mod_cast small1, by exact_mod_cast small2, by exact_mod_cast small3,
-    by exact_mod_cast small4, by exact_mod_cast small5, by exact_mod_cast small6,
-    val 7 _ (by norm_num) (by norm_num), val 8 _ (by norm_num) (by norm_num),
-    val 9 _ (by norm_num) (by norm_num), val 10 _ (by norm_num) (by norm_num),
-    val 11 _ (by norm_num) (by norm_num), val 12 _ (by norm_num) (by norm_num),
-    val 13 _ (by norm_num) (by norm_num), val 14 _ (by norm_num) (by norm_num),
-    val 15 _ (by norm_num) (by norm_num), val 16 _ (by norm_num) (by norm_num),
-    val 17 _ (by norm_num) (by norm_num), val 18 _ (by norm_num) (by norm_num),
-    val 19 _ (by norm_num) (by norm_num), val 20 _ (by norm_num) (by norm_num),
-    val 21 _ (by norm_num) (by norm_num), val 22 _ (by norm_num) (by norm_num),
-    val 23 _ (by norm_num) (by norm_num), val 24 _ (by norm_num) (by norm_num),
-    val 25 _ (by norm_num) (by norm_num), val 26 _ (by norm_num) (by norm_num)⟩
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

@@ -1,0 +1,19 @@
+{
+  "id": "must-large-multiplicative-subgroups-of-prime-fields-contain-p-0085",
+  "title": "Must large multiplicative subgroups of prime fields contain an additive triple?",
+  "statement": "Is the following true? For every real $\\varepsilon>0$ there is an integer $P_0(\\varepsilon)$ such that for every prime $p\\ge P_0(\\varepsilon)$ and every subgroup $H$ of the multiplicative group $\\mathbb F_p^\\times$ with $|H|\\ge p^{2/3+\\varepsilon}$, there exist $x,y,z\\in H$ with $x+y=z$ in $\\mathbb F_p$.\n\nRepetitions are allowed. Equivalently, $H$ contains $u,v$ with $u+v=1$, since one may divide the original relation by $z$.",
+  "why_open": "In Section 4 of Additive Patterns in Multiplicative Subgroups (2014), Alon and Bourgain discuss a possible exponent $2/3+o(1)$ for the threshold. This proposal isolates the upper-bound direction over prime fields. The standard character-sum argument gives exponent $3/4$, while their Theorem 1.1 constructs sum-free examples of size at least a constant times $p^{1/3}$ for infinitely many primes. Their argument for an improved upper bound assumes square-root cancellation of Fourier coefficients. The question here is unconditional. A search in December 2026 found no result closing this gap.",
+  "references": [
+    "https://web.math.princeton.edu/~nalon/PDFS/multip3.pdf#page=12",
+    "https://github.com/paatai/bourgain-problems/blob/main/problems/p335-sum-free-multiplicative-subgroups-p-q/problem.pdf"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Number Theory"
+  ],
+  "authors": [
+    "Noga Alon",
+    "Jean Bourgain"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

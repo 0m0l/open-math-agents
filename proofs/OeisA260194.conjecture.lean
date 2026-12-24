@@ -1,209 +1,140 @@
 import FormalConjectures.OEIS.«260194»
 
-/-! A finite modular certificate for the jumps of A260194. -/
+/-!
+Disproof of OEIS A260194 via a finite modular certificate: starting from any `(x, 1, 1)` with `x > 0`,
+within 36 steps the sequence returns to `(x', 1, 1)` without ever taking a jump larger than 89.
+-/
 
-namespace A260194Proof
+private abbrev Step := ℕ × ℕ × ℕ
 
-structure Step where
-  offset : ℕ
-  divisor : ℕ
-  jump : ℕ
+private def next : Step → Step
+  | (x, d, e) => let g := Nat.gcd x (d + e); (x + g, g, d)
 
-structure State where
-  x : ℕ
-  d : ℕ
-  e : ℕ
-
-def jump (s : State) : ℕ := Nat.gcd s.x (s.d + s.e)
-
-def next (s : State) : State := ⟨s.x + jump s, jump s, s.d⟩
-
-def run : ℕ → State → State
+private def run : ℕ → Step → Step
   | 0, s => s
-  | n+1, s => run n (next s)
+  | n + 1, s => run n (next s)
 
-theorem run_add (i j : ℕ) (s : State) : run (i+j) s = run j (run i s) := by
+private lemma run_add (i j : ℕ) (s : Step) : run (i + j) s = run j (run i s) := by
   induction i generalizing s with
   | zero => simp [run]
   | succ i ih => rw [Nat.succ_add, run, run, ih]
 
-def Good (s : State) : Prop :=
-  ∃ k : ℕ, (run k s).d = 1 ∧ (run k s).e = 1 ∧
-    ∀ j ≤ k, (run j s).d ≤ 89
+private def Good (s : Step) : Prop :=
+  ∃ k, (run k s).2 = (1, 1) ∧ ∀ j ≤ k, (run j s).2.1 ≤ 89
 
-theorem Good.one (x : ℕ) : Good ⟨x,1,1⟩ := by
-  refine ⟨0,rfl,rfl,?_⟩
-  intro j hj
-  rw [Nat.le_zero.mp hj]
-  exact (by decide : 1 ≤ 89)
+private lemma Good.one (x : ℕ) : Good (x, 1, 1) :=
+  ⟨0, rfl, by simp [run]⟩
 
-theorem Good.prepend {s : State} (h : Good (next s)) (hd : s.d ≤ 89) : Good s := by
-  obtain ⟨k, hp, hq, hb⟩ := h
-  refine ⟨k+1, hp, hq, ?_⟩
-  intro j hj
-  cases j with
-  | zero => exact hd
-  | succ j => exact hb j (by omega)
+private def Holds (x : ℕ) (hs : List Step) : Prop :=
+  ∀ s ∈ hs, Nat.gcd (x + s.1) s.2.1 = s.2.2
 
-def Holds (x : ℕ) (hs : List Step) : Prop :=
-  ∀ s ∈ hs, Nat.gcd (x + s.offset) s.divisor = s.jump
+private def compatible (m r : ℕ) (s : Step) : Bool :=
+  Nat.gcd (r + s.1) (Nat.gcd m s.2.1) == Nat.gcd s.2.2 m
 
-def compatible (m r : ℕ) (s : Step) : Bool :=
-  Nat.gcd (r + s.offset) (Nat.gcd m s.divisor) == Nat.gcd s.jump m
+private def impossible (m : ℕ) (hs : List Step) : Bool :=
+  0 < m && (List.range m).all fun r => !(hs.all (compatible m r))
 
-theorem gcd_mod_second (x d : ℕ) : Nat.gcd x d = Nat.gcd (x % d) d := by
-  rw [Nat.gcd_comm x d]
-  exact Nat.gcd_rec d x
+private def ms : List ℕ := [8,9,5,7,3,27,4,32,11,13,16,25,64,17,19,23,49,31,2,29]
 
-theorem compatible_mod (x m : ℕ) (s : Step)
-    (hs : Nat.gcd (x + s.offset) s.divisor = s.jump) :
-    compatible m (x % m) s = true := by
-  simp only [compatible, beq_iff_eq]
-  let g := Nat.gcd m s.divisor
-  have hdiv : g ∣ m := Nat.gcd_dvd_left m s.divisor
-  have hmod : (x % m + s.offset) % g = (x + s.offset) % g := by
-    rw [Nat.add_mod (x % m), Nat.mod_mod_of_dvd x hdiv, ← Nat.add_mod]
-  change Nat.gcd (x % m + s.offset) g = Nat.gcd s.jump m
-  rw [gcd_mod_second (x % m + s.offset) g, hmod, ← gcd_mod_second]
-  dsimp [g]
-  rw [Nat.gcd_comm m s.divisor, ← Nat.gcd_assoc, hs]
-
-def impossible (m : ℕ) (hs : List Step) : Bool :=
-  (0 < m) && (List.range m).all (fun r => !(hs.all (compatible m r)))
-
-theorem impossible_false {m x : ℕ} {hs : List Step}
-    (hb : impossible m hs = true) (h : Holds x hs) : False := by
-  have hm : 0 < m := by
-    exact of_decide_eq_true (Bool.and_eq_true_iff.mp hb).1
-  have hbad := (List.all_eq_true.mp (Bool.and_eq_true_iff.mp hb).2)
-    (x % m) (List.mem_range.mpr (Nat.mod_lt _ hm))
-  have hok : hs.all (compatible m (x % m)) = true :=
-    List.all_eq_true.mpr (fun s hmem => compatible_mod x m s (h s hmem))
-  simp [hok] at hbad
-
-def candidates (s : ℕ) : List ℕ :=
-  (List.range' 1 s).filter (fun f => s % f == 0)
-
-def ms : List ℕ := [8,9,5,7,3,27,4,32,11,13,16,25,64,17,19,23,49,31,2,29]
-
-def chk : ℕ → ℕ → ℕ → ℕ → List Step → Bool
+private def chk : ℕ → ℕ → ℕ → ℕ → List Step → Bool
   | 0, _, d, e, hs => d == 1 && e == 1 || ms.any (impossible · hs)
-  | n+1, o, d, e, hs => d == 1 && e == 1 || ms.any (impossible · hs) ||
-    d ≤ 89 && (candidates (d+e)).all fun f => chk n (o+f) f d (⟨o,d+e,f⟩ :: hs)
+  | n + 1, o, d, e, hs => d == 1 && e == 1 || ms.any (impossible · hs) ||
+    d ≤ 89 && ((List.range' 1 (d + e)).filter (fun f => (d + e) % f == 0)).all
+      fun f => chk n (o + f) f d ((o, d + e, f) :: hs)
 
-theorem chk_correct (n o d e x : ℕ) (hs : List Step)
+private lemma gcd_mod_left (x d : ℕ) : Nat.gcd x d = Nat.gcd (x % d) d := by
+  rw [Nat.gcd_comm, Nat.gcd_rec]
+
+private lemma impossible_false {m x : ℕ} {hs : List Step}
+    (hb : impossible m hs = true) (h : Holds x hs) : False := by
+  simp only [impossible, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range, Bool.not_eq_true', Bool.eq_false_iff] at hb
+  refine hb.2 (x % m) (Nat.mod_lt _ hb.1) (List.all_eq_true.mpr fun s hm => ?_)
+  simp only [compatible, beq_iff_eq]
+  rw [gcd_mod_left, Nat.add_mod (x % m), Nat.mod_mod_of_dvd x (Nat.gcd_dvd_left m s.2.1),
+    ← Nat.add_mod, ← gcd_mod_left, Nat.gcd_comm m s.2.1, ← Nat.gcd_assoc, h s hm]
+
+private lemma chk_correct (n o d e x : ℕ) (hs : List Step)
     (hx : 0 < x) (hd : 0 < d) (he : 0 < e) (h : Holds x hs)
-    (hc : chk n o d e hs = true) : Good ⟨x + o, d, e⟩ := by
+    (hc : chk n o d e hs = true) : Good (x + o, d, e) := by
   induction n generalizing o d e hs with
   | zero =>
     simp only [chk, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, List.any_eq_true] at hc
-    rcases hc with ⟨rfl, rfl⟩ | ⟨m, -, hm⟩
+    rcases hc with ⟨rfl, rfl⟩ | ⟨_, -, hm⟩
     · exact Good.one _
     · exact (impossible_false hm h).elim
   | succ n ih =>
-    simp only [chk, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, List.any_eq_true] at hc
-    rcases hc with (⟨rfl, rfl⟩ | ⟨m, -, hm⟩) | ⟨hbound, hcs⟩
+    simp only [chk, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, List.any_eq_true,
+      decide_eq_true_eq, List.all_eq_true, List.mem_filter, List.mem_range'_1] at hc
+    rcases hc with (⟨rfl, rfl⟩ | ⟨_, -, hm⟩) | ⟨hbd, hcs⟩
     · exact Good.one _
     · exact (impossible_false hm h).elim
     · let f := Nat.gcd (x + o) (d + e)
       have hf : 0 < f := Nat.gcd_pos_of_pos_left _ (by omega)
-      have hfLe : f ≤ d + e := Nat.gcd_le_right _ (by omega)
-      have hmem : f ∈ candidates (d + e) := by
-        refine List.mem_filter.mpr ⟨List.mem_range'.mpr ⟨f-1, by omega, by omega⟩, ?_⟩
-        exact beq_iff_eq.mpr (Nat.mod_eq_zero_of_dvd (Nat.gcd_dvd_right _ _))
-      have hchild := List.all_eq_true.mp hcs f hmem
-      have hnext : Holds x (⟨o, d+e, f⟩ :: hs) := by
-        intro s hmem'
-        rcases List.mem_cons.mp hmem' with hhead | htail
-        · subst s
-          rfl
-        · exact h s htail
-      apply Good.prepend _ (of_decide_eq_true hbound)
-      simpa only [next, jump, Nat.add_assoc] using
-        ih (o+f) f d (⟨o,d+e,f⟩ :: hs) hf hd hnext hchild
+      have hfl : f ≤ d + e := Nat.gcd_le_right _ (by omega)
+      have hnext : Holds x ((o, d + e, f) :: hs) := List.forall_mem_cons.2 ⟨rfl, h⟩
+      obtain ⟨k, hke, hkb⟩ := ih (o + f) f d ((o, d + e, f) :: hs) hf hd hnext
+        (hcs f ⟨⟨by omega, by omega⟩, Nat.mod_eq_zero_of_dvd (Nat.gcd_dvd_right _ _)⟩)
+      refine ⟨k + 1, ?_, fun j hj => ?_⟩
+      · simpa only [run, next, Nat.add_assoc] using hke
+      · cases j with
+        | zero => exact hbd
+        | succ j => simpa only [run, next, Nat.add_assoc] using hkb j (by omega)
 
 set_option maxHeartbeats 20000000 in
 set_option maxRecDepth 50000 in
-theorem tree_checked : chk 35 2 2 1 [⟨0,2,2⟩] = true := by
-  decide +kernel
+private theorem tree_checked : ∀ g ∈ [1, 2], chk 35 g g 1 [(0, 2, g)] = true := by decide +kernel
 
-theorem after_reset (x : ℕ) (hx : 0 < x) : Good (next ⟨x,1,1⟩) := by
-  rcases (show x % 2 = 0 ∨ x % 2 = 1 by omega) with h | h
-  · have h2 : Nat.gcd x 2 = 2 := by rw [gcd_mod_second, h]; decide
-    have hs : Holds x [⟨0,2,2⟩] := by
-      intro s hmem
-      have h' : s = ⟨0,2,2⟩ := by simpa using hmem
-      subst s
-      simpa using h2
-    have hn : next ⟨x,1,1⟩ = ⟨x+2,2,1⟩ := by simp [next, jump, h2]
-    rw [hn]
-    exact chk_correct 35 2 2 1 x _ hx (by decide) (by decide) hs tree_checked
-  · have h1 : Nat.gcd x 2 = 1 := by rw [gcd_mod_second, h]; decide
-    have hn : next ⟨x,1,1⟩ = ⟨x+1,1,1⟩ := by simp [next, jump, h1]
-    rw [hn]
-    exact Good.one _
-
-theorem run_pos (j : ℕ) (s : State) (hs : 0 < s.x) : 0 < (run j s).x := by
-  induction j generalizing s with
-  | zero => exact hs
-  | succ j ih => exact ih (next s) (by dsimp [next]; omega)
-
-theorem all_good (n x : ℕ) (hx : 0 < x) : (run n ⟨x,1,1⟩).d ≤ 89 := by
+private lemma all_good (n x : ℕ) (hx : 0 < x) : (run n (x, 1, 1)).2.1 ≤ 89 := by
   induction n using Nat.strong_induction_on generalizing x with
   | h n ih =>
     cases n with
-    | zero =>
-      change 1 ≤ 89
-      decide
+    | zero => simp [run]
     | succ n =>
-      obtain ⟨k, hd, he, hb⟩ := after_reset x hx
-      change (run n (next ⟨x,1,1⟩)).d ≤ 89
-      by_cases hk : n ≤ k
-      · exact hb n hk
-      · have hp : 0 < (run k (next ⟨x,1,1⟩)).x :=
-          run_pos k _ (by dsimp [next]; omega)
-        have hr : run k (next ⟨x,1,1⟩) = ⟨(run k (next ⟨x,1,1⟩)).x,1,1⟩ :=
-          congrArg₂ (State.mk _) hd he
-        rw [show n = k + (n-k) by omega, run_add, hr]
-        exact ih (n-k) (by omega) _ hp
+      have hstep : Good (next (x, 1, 1)) := by
+        simpa [next] using chk_correct 35 _ _ 1 x [(0, 2, _)] hx (Nat.gcd_pos_of_pos_left _ hx) one_pos
+          (by simp [Holds]) (tree_checked _ (by simpa using (Nat.dvd_prime Nat.prime_two).1 (Nat.gcd_dvd_right x 2)))
+      obtain ⟨k, hk, hb⟩ := hstep
+      change (run n (next (x, 1, 1))).2.1 ≤ 89
+      by_cases hnk : n ≤ k
+      · exact hb n hnk
+      · have hpos : ∀ j (s : Step), 0 < s.1 → 0 < (run j s).1 := fun j => by
+          induction j with
+          | zero => exact fun _ h => h
+          | succ j ihj => exact fun s hs => ihj _ (by dsimp [next]; omega)
+        have hp : 0 < (run k (next (x, 1, 1))).1 := hpos k _ (by dsimp [next]; omega)
+        have hr : run k (next (x, 1, 1)) = ((run k (next (x, 1, 1))).1, 1, 1) :=
+          Prod.ext rfl hk
+        rw [show n = k + (n - k) by omega, run_add, hr]
+        exact ih (n - k) (by omega) _ hp
 
-open OeisA260194
-
-theorem sequence_matches (n : ℕ) :
-    (run n ⟨3,1,1⟩).x = a (n+4) ∧
-    a (n+4) = a (n+3) + (run n ⟨3,1,1⟩).d ∧
-    a (n+3) = a (n+2) + (run n ⟨3,1,1⟩).e := by
+private lemma seq_match (n : ℕ) :
+    let s := run n (3, 1, 1)
+    s.1 = OeisA260194.a (n + 4) ∧
+    OeisA260194.a (n + 4) = OeisA260194.a (n + 3) + s.2.1 ∧
+    OeisA260194.a (n + 3) = OeisA260194.a (n + 2) + s.2.2 := by
   induction n with
-  | zero => exact ⟨rfl,rfl,rfl⟩
+  | zero => exact ⟨rfl, rfl, rfl⟩
   | succ n ih =>
     obtain ⟨hx, hd, he⟩ := ih
-    change (run (n+1) ⟨3,1,1⟩).x = a (n+5) ∧
-      a (n+5) = a (n+4) + (run (n+1) ⟨3,1,1⟩).d ∧
-      a (n+4) = a (n+3) + (run (n+1) ⟨3,1,1⟩).e
+    dsimp only at hx hd he ⊢
     rw [run_add]
-    let s := run n ⟨3,1,1⟩
-    change (next s).x = a (n+5) ∧
-      a (n+5) = a (n+4) + (next s).d ∧ a (n+4) = a (n+3) + (next s).e
-    have hsum : a (n+4) = a (n+2) + (s.d + s.e) := by dsimp [s]; omega
-    have hj : jump s = Nat.gcd (a (n+4)) (a (n+2)) := by
-      simp only [jump, show s.x = a (n+4) from hx, hsum, Nat.gcd_add_self_left]
-      rw [Nat.add_comm (a (n+2)) (s.d+s.e), Nat.gcd_add_self_left, Nat.gcd_comm]
-    have ha : a (n+5) = a (n+4) + Nat.gcd (a (n+4)) (a (n+2)) := rfl
-    simp only [next]
-    change s.x + jump s = a (n+5) ∧ a (n+5) = a (n+4) + jump s ∧
-      a (n+4) = a (n+3) + s.d
-    exact ⟨by rw [show s.x = a (n+4) from hx, hj, ← ha],
-      by rw [hj, ← ha], hd⟩
-
-end A260194Proof
+    rcases h : run n (3, 1, 1) with ⟨x, d, e⟩
+    rw [h] at hx hd he
+    dsimp only at hx hd he
+    have hj : Nat.gcd x (d + e) = Nat.gcd (OeisA260194.a (n + 4)) (OeisA260194.a (n + 2)) := by
+      rw [hx, show OeisA260194.a (n + 4) = OeisA260194.a (n + 2) + (d + e) by omega,
+        Nat.gcd_add_self_left, Nat.add_comm (OeisA260194.a (n + 2)), Nat.gcd_add_self_left,
+        Nat.gcd_comm]
+    exact ⟨by simp only [run, next]; rw [hj, hx]; rfl, by simp only [run, next]; rw [hj]; rfl, hd⟩
 
 theorem OMA.disproof : ¬ (type_of% @OeisA260194.conjecture) := by
   intro h
   obtain ⟨n, hn⟩ := h 90 (by decide)
-  by_cases hsmall : n < 3
+  by_cases hsm : n < 3
   · interval_cases n <;> norm_num [OeisA260194.a] at hn
-  obtain ⟨k,rfl⟩ : ∃ k, n = k+3 := ⟨n-3, by omega⟩
-  change OeisA260194.a (k+4) = OeisA260194.a (k+3) + 90 at hn
-  have hmatch := (A260194Proof.sequence_matches k).2.1
-  have hmax := A260194Proof.all_good k 3 (by decide)
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+  have := (seq_match k).2.1
+  have := all_good k 3 (by decide)
+  change OeisA260194.a (k + 4) = OeisA260194.a (k + 3) + 90 at hn
   omega

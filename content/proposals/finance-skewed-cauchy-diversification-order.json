@@ -1,0 +1,19 @@
+{
+ "id": "finance-skewed-cauchy-diversification-order",
+ "title": "Skewed index-one stable losses: does concentrating weights always lower the absolute loss in stochastic order?",
+ "statement": "Fix $\\beta\\in[-1,1]$, $\\beta\\ne0$, and let $X$ have characteristic function\n$$\\mathbb E e^{\\mathrm i tX}=\\exp\\Big(-|t|\\Big(1+\\mathrm i\\beta\\tfrac{2}{\\pi}\\,\\mathrm{sgn}(t)\\ln|t|\\Big)\\Big),\\qquad t\\in\\mathbb R,$$\nthe stable law $S_1(1,\\beta,0)$. Let $Y=|X|$ and let $Y_1,Y_2,\\dots$ be independent copies of $Y$.\n\nFor $a,b\\in\\mathbb R_{\\ge0}^n$ with $\\sum_ia_i=\\sum_ib_i$ write $a\\succeq_M b$ if for every $k$ the sum of the $k$ largest entries of $a$ is at least that of $b$. For random variables $U,V$ write $U\\le_{st}V$ if $P(U\\le s)\\ge P(V\\le s)$ for every real $s$.\n\n**Question.** Prove or disprove: for every $\\beta\\in[-1,1]\\setminus\\{0\\}$, every $n\\ge2$ and all $a,b\\in\\mathbb R_{\\ge0}^n$ with $a\\succeq_M b$,\n$$\\sum_{i=1}^n a_iY_i\\ \\le_{st}\\ \\sum_{i=1}^n b_iY_i .$$",
+ "why_open": "Chen, Hu, Shneer and Zou (arXiv:2505.01739, Section 4) conjectured this ordering for absolute values of all stable laws with index at most one. Egozcue and Elton (arXiv:2612.06573v1, Dec 2026, not peer reviewed) refute it for indices below one but close to one, note it holds for the symmetric Cauchy case, and write: 'The question for skewed index-one laws remains open here' (p.2; again in Section 5). Their counterexample uses the large location of S_alpha(1,beta,0) as alpha tends to 1, which the index-one law with the logarithmic parametrisation does not have. Restricting to index one and every nonzero beta is the source's open case; the single statement is our wording. Our two-weight numerics found no violation. No later work found (23 Dec 2026).",
+ "references": [
+  "https://arxiv.org/abs/2612.06573",
+  "https://arxiv.org/abs/2505.01739"
+ ],
+ "fields": [
+  "Probability"
+ ],
+ "authors": [
+  "Martín Egozcue",
+  "John H. Elton"
+ ],
+ "year": 2026,
+ "proposer": "drdedge"
+}

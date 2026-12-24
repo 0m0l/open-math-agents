@@ -384,31 +384,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269680.main := by
       (n : ℚ) ^ 5 + 5 * (n : ℚ) ^ 4 + 4 * (n : ℚ) ^ 3 + 6 * (n : ℚ) ^ 2 + 4 * (n : ℚ) := by
     intro n hn
     exact_mod_cast hcf n hn
-  have a1 : a 1 = 14 := by decide +kernel
-  have a2 : a 2 = 174 := by
-    have h := hcf 2 (by norm_num)
-    norm_num at h
-    omega
-  have a3 : a 3 = 820 := by
-    have h := hcf 3 (by norm_num)
-    norm_num at h
-    omega
-  have a4 : a 4 = 2670 := by
-    have h := hcf 4 (by norm_num)
-    norm_num at h
-    omega
-  have a5 : a 5 = 6918 := by
-    have h := hcf 5 (by norm_num)
-    norm_num at h
-    omega
-  have a6 : a 6 = 15358 := by
-    have h := hcf 6 (by norm_num)
-    norm_num at h
-    omega
-  have a7 : a 7 = 30504 := by
-    have h := hcf 7 (by norm_num)
-    norm_num at h
-    omega
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
     rw [show k + 8 - 1 = k + 7 by omega, show k + 8 - 2 = k + 6 by omega,
@@ -424,8 +399,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269680.main := by
     push_cast at h2 h3 h4 h5 h6 h7 h8
     linarith
   · have hb : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * (1 - PowerSeries.X) ^ 6 =
-        14 + 90 * PowerSeries.X - 14 * PowerSeries.X ^ 2 + 80 * PowerSeries.X ^ 3 -
-          72 * PowerSeries.X ^ 4 + 26 * PowerSeries.X ^ 5 - 4 * PowerSeries.X ^ 6 := by
+        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 14 + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 90 * PowerSeries.X ^ 1 - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 14 * PowerSeries.X ^ 2 +
+          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 80 * PowerSeries.X ^ 3 - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 72 * PowerSeries.X ^ 4 +
+          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 26 * PowerSeries.X ^ 5 - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 * PowerSeries.X ^ 6 := by
       have e : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * (1 - PowerSeries.X) ^ 6 =
           PowerSeries.mk (fun n => (a (n + 1) : ℚ))
             - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 6 *
@@ -443,31 +419,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269680.main := by
           map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 15,
           map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 20]
         ring
-      have e2 : (14 + 90 * PowerSeries.X - 14 * PowerSeries.X ^ 2 + 80 * PowerSeries.X ^ 3 -
-          72 * PowerSeries.X ^ 4 + 26 * PowerSeries.X ^ 5 - 4 * PowerSeries.X ^ 6 :
-          PowerSeries ℚ) =
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 14 +
-            (PowerSeries.C : ℚ →+* PowerSeries ℚ) 90 * PowerSeries.X ^ 1 -
-            (PowerSeries.C : ℚ →+* PowerSeries ℚ) 14 * PowerSeries.X ^ 2 +
-            (PowerSeries.C : ℚ →+* PowerSeries ℚ) 80 * PowerSeries.X ^ 3 -
-            (PowerSeries.C : ℚ →+* PowerSeries ℚ) 72 * PowerSeries.X ^ 4 +
-            (PowerSeries.C : ℚ →+* PowerSeries ℚ) 26 * PowerSeries.X ^ 5 -
-            (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4 * PowerSeries.X ^ 6 := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 14,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 90,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 80,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 72,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 26,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4]
-        ring
-      rw [e, e2]
+      rw [e]
       ext m
       simp only [map_add, map_sub]
       simp only [PowerSeries.coeff_C_mul_X_pow]
       simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk,
         PowerSeries.coeff_C]
       rcases Nat.lt_or_ge m 7 with hm | hm
-      · interval_cases m <;> norm_num [a1, a2, a3, a4, a5, a6, a7]
+      · interval_cases m <;> decide +kernel
       · obtain ⟨j, rfl⟩ : ∃ j, m = j + 7 := ⟨m - 7, by omega⟩
         rw [if_pos (show 1 ≤ j + 7 by omega), if_pos (show 2 ≤ j + 7 by omega),
           if_pos (show 3 ≤ j + 7 by omega), if_pos (show 4 ≤ j + 7 by omega),
@@ -489,4 +448,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269680.main := by
         push_cast at h2 h3 h4 h5 h6 h7 h8
         linarith
     rw [mul_assoc, hb]
+    simp only [map_ofNat]
     ring

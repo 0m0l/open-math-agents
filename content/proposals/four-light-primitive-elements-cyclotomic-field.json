@@ -1,0 +1,19 @@
+{
+  "id": "four-light-primitive-elements-cyclotomic-field",
+  "title": "Does every field F_2[x]/(1+x+...+x^{p-1}) have a primitive element with four terms?",
+  "statement": "Let $p>5$ be a prime for which $2$ is a primitive root modulo $p$. Equivalently, $\\Phi_p(x)=1+x+\\dots+x^{p-1}$ is irreducible over $\\mathbb F_2$ and $K_p=\\mathbb F_2[x]/(\\Phi_p)\\cong\\mathbb F_{2^{p-1}}$.\n\n**Question.** Is there always a set $S\\subset\\{0,1,\\dots,p-1\\}$ with $|S|=4$ such that $\\sum_{a\\in S}x^a$ generates the multiplicative group $K_p^\\times$?\n\nIn the original formulation: $p$ lights sit on a circle; patterns with an even number of lights on form a ring under XOR and cyclic convolution. That ring is the augmentation ideal of $\\mathbb F_2[C_p]$, which is isomorphic to $K_p$. The question asks whether some four-light pattern has powers running through all nonzero patterns.",
+  "why_open": "Asked by Philip Weiss on MathOverflow (question 516565, October 2026). The asker checked every admissible prime $5\\lt p\\le269$. Comments note that two-term elements never suffice, and that the question needs an additively structured set (weight-4 elements) to meet a multiplicatively structured one (primitive elements). Character-sum methods for sparse elements of finite fields do not reach this range. As far as the proposer can tell, no proof or counterexample is known. For $p=5$ none of the five 4-term elements is primitive, so $p>5$ is needed. The proposer extended the check to every admissible prime $p$ with $270\\le p\\le563$ (293, 317, 347, 349, 373, 379, 389, 419, 421, 443, 461, 467, 491, 509, 523, 541, 547, 557, 563). In each case a random 4-subset gave a primitive element within at most 7 trials. Primitivity was tested against the complete factorisation of $2^{p-1}-1$, obtained via the cyclotomic factors $\\Phi_d(2)$ with sympy, whose large prime factors are BPSW probable primes. For $p=11$ and $p=13$, exactly 200 of 330 and 144 of 715 four-subsets give generators.",
+  "references": [
+    "https://mathoverflow.net/questions/516565"
+  ],
+  "fields": [
+    "Number Theory",
+    "Field Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Philip Weiss"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

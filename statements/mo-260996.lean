@@ -1,0 +1,192 @@
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.PiTensorProduct.Basis
+import Mathlib.RepresentationTheory.Homological.GroupHomology.Basic
+import Mathlib.RingTheory.Etale.Field
+import Mathlib.RingTheory.PiTensorProduct
+
+/-!
+# Recovering integral group homology from a representation category
+
+Ehud Meir asks for a direct construction from the rigid complex-linear symmetric
+representation category. https://mathoverflow.net/questions/260996
+
+Choose a connected commutative algebra object with an equivariant bimodule section
+of its multiplication and maximal dimension. In degree n take the free abelian
+group on the characters of the invariant algebra in the (n+1)-fold tensor power.
+The character maps induced by unit insertion give the alternating boundary.
+The homology of this complex is the integral group homology in every degree.
+-/
+
+namespace Mo260996
+
+universe u v
+
+def pullbackCoords {X : Type u} {Y : Type v} (e : X ≃ Y) :
+    (Y → ℂ) ≃ₐ[ℂ] (X → ℂ) where
+  toFun f x := f (e x)
+  invFun f y := f (e.symm y)
+  left_inv := by intro f; funext y; simp
+  right_inv := by intro f; funext x; simp
+  map_add' _ _ := rfl
+  map_mul' _ _ := rfl
+  commutes' _ := rfl
+
+def regularAction (G : Type u) [Group G] : G →* ((G → ℂ) ≃ₐ[ℂ] (G → ℂ)) where
+  toFun g := pullbackCoords (Equiv.mulLeft g⁻¹)
+  map_one' := by
+    ext f x
+    change f ((1 : G)⁻¹ * x) = f x
+    simp
+  map_mul' g h := by
+    ext f x
+    change f ((g * h)⁻¹ * x) = f (h⁻¹ * (g⁻¹ * x))
+    simp [mul_assoc]
+
+def ScalarInvariants {G : Type u} {A : Type v} [Group G] [CommRing A] [Algebra ℂ A]
+    (action : G →* (A ≃ₐ[ℂ] A)) : Prop :=
+  ∀ a : A, (∀ g : G, action g a = a) → ∃ z : ℂ, algebraMap ℂ A z = a
+
+section Diagonal
+
+open scoped TensorProduct
+open Algebra
+
+variable {G : Type u} {A : Type v} [Group G] [CommRing A] [Algebra ℂ A]
+/-- A section of multiplication that is both a bimodule map and an intertwiner. -/
+def HasEquivariantBimoduleSection (action : G →* (A ≃ₐ[ℂ] A)) : Prop :=
+  ∃ lift : A →ₗ[ℂ] A ⊗[ℂ] A,
+    (∀ a, TensorProduct.lmul' ℂ (lift a) = a) ∧
+    (∀ a b, lift (a * b) = (a ⊗ₜ[ℂ] (1 : A)) * lift b) ∧
+    (∀ a b, lift (a * b) = ((1 : A) ⊗ₜ[ℂ] b) * lift a) ∧
+    (∀ g a, Algebra.TensorProduct.map (action g).toAlgHom (action g).toAlgHom (lift a) =
+      lift (action g a))
+end Diagonal
+end Mo260996
+
+namespace TensorSpectrum
+
+open scoped TensorProduct
+open Module
+abbrev TensorPower (I A : Type*) [CommRing A] [Algebra ℂ A] :=
+  ⨂[ℂ] _ : I, A
+
+section TensorMaps
+
+variable {I A S : Type*} [Fintype I] [CommRing A] [Algebra ℂ A]
+  [CommRing S] [Algebra ℂ S]
+
+/-- The map from a tensor power given by a family of commuting algebra maps to a commutative
+algebra. -/
+noncomputable def tensorProductMap (f : I → A →ₐ[ℂ] S) : TensorPower I A →ₐ[ℂ] S :=
+  PiTensorProduct.liftAlgHom
+    ((MultilinearMap.mkPiAlgebra ℂ I S).compLinearMap fun i => (f i).toLinearMap)
+    (by simp)
+    (by intro a b; simp [Finset.prod_mul_distrib])
+end TensorMaps
+
+section Fixed
+
+variable {G I A : Type*} [Group G] [Fintype I] [CommRing A] [Algebra ℂ A]
+
+/-- The endomorphism of a tensor power induced by applying the group element in each slot. -/
+noncomputable def tensorAction (α : G →* (A ≃ₐ[ℂ] A)) (g : G) :
+    TensorPower I A →ₐ[ℂ] TensorPower I A :=
+  PiTensorProduct.liftAlgHom
+    ((PiTensorProduct.tprod ℂ).compLinearMap fun _ => (α g).toLinearEquiv.toLinearMap)
+    (by
+      change PiTensorProduct.tprod ℂ (fun _ : I => α g 1) = PiTensorProduct.tprod ℂ 1
+      simp only [map_one]
+      rfl)
+    (by
+      intro a b
+      simp only [MultilinearMap.compLinearMap_apply, LinearEquiv.coe_coe,
+        AlgEquiv.toLinearEquiv_apply, PiTensorProduct.tprod_mul_tprod, Pi.mul_apply, map_mul]
+      rfl)
+/-- Invariants of the diagonal action in a tensor power. -/
+noncomputable def fixedTensor (α : G →* (A ≃ₐ[ℂ] A)) (I : Type*) [Fintype I] :
+    Subalgebra ℂ (TensorPower I A) where
+  carrier := { t | ∀ g : G, tensorAction α g t = t }
+  add_mem' := by
+    intro a b ha hb g
+    rw [map_add, ha g, hb g]
+  mul_mem' := by
+    intro a b ha hb g
+    rw [map_mul, ha g, hb g]
+  algebraMap_mem' r := fun g => (tensorAction α g).commutes r
+variable {J : Type*} [Fintype J]
+
+/-- Embed an algebra in a single tensor factor. -/
+noncomputable def tensorSingle (j : J) : A →ₐ[ℂ] TensorPower J A := by
+  classical
+  exact PiTensorProduct.singleAlgHom (R := ℂ) (A := fun _ : J => A) j
+
+/-- Send each factor into its prescribed slot and put units in the other positions. -/
+noncomputable def tensorInsert (j : I → J) : TensorPower I A →ₐ[ℂ] TensorPower J A :=
+  tensorProductMap fun i => tensorSingle (j i)
+end Fixed
+end TensorSpectrum
+
+noncomputable section
+open CategoryTheory Representation Finsupp
+
+namespace Mo260996
+variable (S : ℕ → Type) (face : ∀ n, Fin (n + 2) → S (n + 1) → S n)
+
+/-- Boundary of the free integral chains generated by the characters in each degree. -/
+def spectralBoundary (n : ℕ) : ModuleCat.of ℤ (S (n + 1) →₀ ℤ) ⟶
+    ModuleCat.of ℤ (S n →₀ ℤ) :=
+  ModuleCat.ofHom <| Finsupp.linearCombination ℤ (fun y : S (n + 1) =>
+    ∑ i : Fin (n + 2), Finsupp.single (face n i y) ((-1 : ℤ) ^ i.val))
+
+def spectralComplex (hsquare : ∀ n, spectralBoundary S face (n+1) ≫ spectralBoundary S face n = 0) :
+    ChainComplex (ModuleCat ℤ) ℕ :=
+  ChainComplex.of (fun n => ModuleCat.of ℤ (S n →₀ ℤ)) (spectralBoundary S face) hsquare
+end Mo260996
+end
+
+namespace OMA.S_mo_260996
+
+open Mo260996 TensorSpectrum CategoryTheory
+
+/-- Eligibility and maximality can be read from the algebra object and its tensor structure. -/
+def MaximalConnected {G : Type} [Group G] {A : Type} [CommRing A] [Algebra ℂ A]
+    (α : G →* (A ≃ₐ[ℂ] A)) : Prop :=
+  ScalarInvariants α ∧ HasEquivariantBimoduleSection α ∧
+    ∀ (B : Type) [CommRing B] [Algebra ℂ B] [Nontrivial B] [Module.Finite ℂ B]
+      (β : G →* (B ≃ₐ[ℂ] B)), ScalarInvariants β → HasEquivariantBimoduleSection β →
+      Module.finrank ℂ B ≤ Module.finrank ℂ A
+
+/-- Spectrum of the algebra of maps from the tensor unit to an invariant tensor power. -/
+abbrev Simplex {G A : Type} [Group G] [CommRing A] [Algebra ℂ A]
+    (α : G →* (A ≃ₐ[ℂ] A)) (n : ℕ) := fixedTensor α (Fin (n + 1)) →ₐ[ℂ] ℂ
+
+/-- The possible restrictions between consecutive invariant tensor powers. -/
+abbrev Cofaces {G A : Type} [Group G] [CommRing A] [Algebra ℂ A]
+    (α : G →* (A ≃ₐ[ℂ] A)) :=
+  ∀ n, Fin (n + 2) → fixedTensor α (Fin (n + 1)) →ₐ[ℂ] fixedTensor α (Fin (n + 2))
+
+/-- The restrictions of unit insertion are specified by their maps on underlying tensors. -/
+def IsUnitInsertion {G A : Type} [Group G] [CommRing A] [Algebra ℂ A]
+    (α : G →* (A ≃ₐ[ℂ] A)) (coface : Cofaces α) : Prop :=
+  ∀ (n : ℕ) (i : Fin (n + 2)) (a : fixedTensor α (Fin (n + 1))),
+    (coface n i a).val = tensorInsert i.succAbove a.val
+
+/-- Characters pull back along cofaces. -/
+noncomputable def face {G A : Type} [Group G] [CommRing A] [Algebra ℂ A]
+    {α : G →* (A ≃ₐ[ℂ] A)} (coface : Cofaces α) (n : ℕ) (i : Fin (n + 2))
+    (x : Simplex α (n+1)) : Simplex α n := x.comp (coface n i)
+
+theorem main : ∀ (G : Type) [Group G] [Fintype G],
+    MaximalConnected (regularAction G) ∧
+      ∀ (A : Type) [CommRing A] [Algebra ℂ A] [Nontrivial A] [Module.Finite ℂ A]
+        (α : G →* (A ≃ₐ[ℂ] A)), MaximalConnected α →
+        ∃ (coface : Cofaces α), IsUnitInsertion α coface ∧
+          ∃ hsquare : ∀ n, spectralBoundary (Simplex α) (face coface) (n+1) ≫
+            spectralBoundary (Simplex α) (face coface) n = 0,
+            ∀ n, Nonempty ((spectralComplex (Simplex α) (face coface) hsquare).homology n ≅
+              groupHomology (Rep.trivial ℤ G ℤ) n) := by
+  sorry
+
+end OMA.S_mo_260996

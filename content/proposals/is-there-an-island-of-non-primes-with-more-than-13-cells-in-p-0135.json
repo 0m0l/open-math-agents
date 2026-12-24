@@ -1,0 +1,19 @@
+{
+  "id": "is-there-an-island-of-non-primes-with-more-than-13-cells-in-p-0135",
+  "title": "Is there an island of non-primes with more than 13 cells in the Ulam spiral?",
+  "statement": "Write the positive integers in the Ulam square spiral (1 at the centre, 2 to its right, then counterclockwise). An island is a finite set S of cells, connected through common sides, such that no cell of S holds 1 or a prime and every cell outside S that shares a side with a cell of S holds a prime.\n\nDoes there exist an island with more than 13 cells?\n\nA positive answer is an explicit island (its cells and the primality of its walls can be checked). A negative answer is a proof that every island has at most 13 cells.",
+  "why_open": "Ya-Ping Lu conjectured in OEIS A341541 (2021) that no island of two or more cells exists. A 13-cell island centred at 1017680554182029066 was given on Left to Solve in November 2026 (pull request 43329). We proved, with a Lean 4 formalisation, that every island of at least two cells has at least 13 cells, and found a 13-cell island centred at 17758354335566. Up to 24 cells, the only possible shape of an island is the 13-cell diamond, so a larger island has at least 25 cells; a search found none of 2 to 80 cells up to about 1.02e11. A larger island needs more prime walls at once, so heuristically it should exist only much further out; no construction or proof is known.\n\nDisclosure: obtained with the help of Claude (Anthropic), under the direction of Valentin Strach.",
+  "references": [
+    "https://oeis.org/A341541",
+    "https://github.com/lefttosolve2/open-math-agents/pull/43329",
+    "https://github.com/ValentinStrach/ulam-spiral-islands",
+    "https://doi.org/10.5281/zenodo.25561037"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Valentin Strach"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

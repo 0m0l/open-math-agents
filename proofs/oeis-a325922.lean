@@ -1,8 +1,10 @@
 import OMAStatements.S_oeis_a325922
-import Mathlib
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a325922.main) := by
-  intro h
-  have := h 1
-  simp [OMA.S_oeis_a325922.a, OMA.S_oeis_a325922.oddHumps, OMA.S_oeis_a325922.exc,
-    OMA.S_oeis_a325922.meander] at this
+/-!
+The statement is false at the instance below, which is the original proof's counterexample; the kernel evaluates it.
+
+This shortens the earlier proof, whose first version came in #43478.
+-/
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a325922.main) :=
+  fun h => absurd (h 1) (by decide +kernel)

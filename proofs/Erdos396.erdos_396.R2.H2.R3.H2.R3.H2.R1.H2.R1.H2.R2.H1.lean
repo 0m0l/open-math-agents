@@ -3,6 +3,8 @@ import Mathlib
 
 -- Step Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R1.H2.R1.H2.R2.H1: hypothesis H1 of reduction Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R1.H2.R1.H2.R2
 -- Credit: @futurum-dev
+-- Shortening: @AlfredMelson. Derive the universal inequality equivalence by negating
+-- the existing existential carry equivalence, avoiding two repeated contradiction proofs.
 
 /-! A carry position exists iff some base-p digit d has p <= 2 d (via n mod p^(j+1) = n mod p^j + p^j d_j).
 The digits of p q + i are i (small, since 2 i < p) followed by the digits of q. -/
@@ -59,20 +61,8 @@ theorem digits_small_aux (p : ℕ) (hp : 2 ≤ p) (q : ℕ) :
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R1_H2_R1_H2_R2.H1 := by
   intro p q i hp hi
   rw [← digits_small_aux p hp q]
-  have hc := carry_iff_digit_aux p (p * q + i) (by omega)
-  have hn : (∀ j : ℕ, 1 ≤ j → 2 * ((p * q + i) % p ^ j) < p ^ j) ↔
-      ∀ r : ℕ, 2 * (((p * q + i) / p ^ r) % p) < p := by
-    constructor
-    · intro h r
-      by_contra hr
-      obtain ⟨j, hj1, hj⟩ := hc.2 ⟨r, by omega⟩
-      have := h j hj1
-      omega
-    · intro h j hj1
-      by_contra hj
-      obtain ⟨r, hr⟩ := hc.1 ⟨j, hj1, by omega⟩
-      have := h r
-      omega
+  have hn := not_congr (carry_iff_digit_aux p (p * q + i) (by omega))
+  simp only [not_exists, not_and, not_le] at hn
   rw [hn]
   have hdiv : (p * q + i) / p = q := by
     rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt (by omega), add_zero]

@@ -1,38 +1,20 @@
 import OMAStatements.S_mse_2269073
-import Mathlib
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_2269073.main) := fun h => by
-  have hgap : ∀ x : ℕ, 3415781 < x → x < 3624431 → x % 1605 = 341 → ¬ x.Prime := by
-    intro x h1 h2 h3
-    have hx : x = 1605 * (x / 1605) + 341 := by omega
-    generalize x / 1605 = k at hx
-    subst hx
-    have hk1 : 2129 ≤ k := by omega
-    have hk2 : k ≤ 2257 := by omega
-    interval_cases k <;> norm_num
-  have htot : Nat.totient 1605 = 848 := by
-    rw [show 1605 = 3 * (5 * 107) by norm_num, Nat.totient_mul (by norm_num),
-      Nat.totient_mul (by norm_num), Nat.totient_prime (by norm_num),
-      Nat.totient_prime (by norm_num), Nat.totient_prime (by norm_num)]
-  have key := h 1605 341 3415781 3624431 (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hgap
-  rw [htot] at key
-  have hlog : Real.log (3624431 : ℕ) < 31 / 2 := by
-    have hpos : (0 : ℝ) < ((3624431 : ℕ) : ℝ) ^ 2 := by positivity
-    have h2 : Real.log (((3624431 : ℕ) : ℝ) ^ 2) < 31 := by
-      rw [Real.log_lt_iff_lt_exp hpos]
-      have he : Real.exp 31 = Real.exp 1 ^ 31 := by
-        rw [← Real.exp_nat_mul]; norm_num
-      rw [he]
-      calc ((3624431 : ℕ) : ℝ) ^ 2 < (2.7182818283 : ℝ) ^ 31 := by norm_num
-        _ < Real.exp 1 ^ 31 := by
-          gcongr
-          exact Real.exp_one_gt_d9
-    rw [Real.log_pow] at h2
-    push_cast at h2 ⊢
-    linarith
-  have hlog0 : 0 ≤ Real.log (3624431 : ℕ) := Real.log_nonneg (by norm_num)
-  have hsq : Real.log (3624431 : ℕ) ^ 2 < (31 / 2) ^ 2 := by
-    exact pow_lt_pow_left₀ hlog hlog0 (by norm_num)
-  simp only [Nat.cast_ofNat] at key hsq
-  linarith
+/- Kourbatov tabulates this gap in section 7.4 of https://arxiv.org/abs/1610.03340.
+The gap has 79 steps in the progression 801 modulo 4010, leaving 78 intervening terms. -/
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_2269073.main) := by
+  intro h
+  specialize h 4010 801 726611 1043401
+  norm_num [show Nat.totient 4010 = 1600 by decide +kernel] at h
+  have gap := h (fun x lo hi res => by
+    obtain ⟨i, rfl⟩ : ∃ i, x = 4010 * i + 801 := ⟨x / 4010, by omega⟩
+    have : 182 ≤ i := by omega
+    have : i ≤ 259 := by omega
+    interval_cases i <;> norm_num)
+  have hlog := Real.log_lt_log (by norm_num : (0 : ℝ) < 1043401)
+    (by norm_num : (1043401 : ℝ) < 2 ^ 20)
+  rw [Real.log_pow] at hlog
+  have bound : Real.log 1043401 < 14 := by
+    push_cast at hlog
+    linarith [Real.log_two_lt_d9]
+  nlinarith [Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 1043401)]

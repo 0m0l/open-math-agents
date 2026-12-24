@@ -1,110 +1,56 @@
 import OMAReductions.R_Erdos366_erdos_366_variants_weaker_R2_H1_R1
-import Mathlib
 
-namespace CubicFactorization
+/-! Direct Finset.prod prime-factorization decomposition replacing Nat.recOnPrimePow. -/
+-- Credit: @dynamicwebpaige
 
-def HasCubes (n : ℕ) : Prop :=
-  ∀ p : ℕ, p.Prime → p ∣ n → p ^ 3 ∣ n
+open Finset
 
-theorem splitPowers (n : ℕ) (hn : 0 < n) (hnf : HasCubes n) :
+private lemma sqf (S : Finset ℕ) (h : ∀ p ∈ S, p.Prime) : Squarefree (∏ p ∈ S, p) := by
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert x s hx ih =>
+    rw [prod_insert hx, Nat.squarefree_mul_iff]
+    have q := h x (mem_insert_self x s)
+    exact ⟨Nat.Coprime.prod_right fun p hp => (Nat.coprime_primes q (h p (mem_insert_of_mem hp))).mpr
+      fun r => hx (r ▸ hp), q.squarefree, ih fun p hp => h p (mem_insert_of_mem hp)⟩
+
+private lemma factor3 {K u x y : ℕ} (hx : 0 < x) (hxy : x * y = K * u ^ 3)
+    (hcp : Nat.Coprime x y) (hr : ∀ p, p.Prime → p ∣ K → p ∣ u) :
     ∃ a b c : ℕ, 0 < a ∧ 0 < b ∧ 0 < c ∧ Squarefree b ∧ Squarefree c ∧
-      Nat.Coprime b c ∧ n = a^3 * b^4 * c^5 := by
-  induction n using Nat.recOnPrimePow with
-  | zero => omega
-  | one => exact ⟨1, 1, 1, by decide, by decide, by decide, by simp, by simp, by simp, by simp⟩
-  | prime_pow_mul v p k hp hpv hk ih =>
-    have hv : 0 < v := by
-      by_contra! h
-      have hd : p ∣ v := by simp [Nat.eq_zero_of_le_zero h]
-      exact hpv hd
-    have hp3 : p^3 ∣ p^k := by
-      have hd : p ∣ p^k * v := dvd_mul_of_dvd_left (dvd_pow_self _ hk.ne') _
-      have hcop : (p^3).Coprime v := (hp.coprime_iff_not_dvd.mpr hpv).pow_left 3
-      exact hcop.dvd_of_dvd_mul_right (hnf p hp hd)
-    have hk3 : 3 ≤ k := (Nat.pow_dvd_pow_iff_le_right hp.one_lt).mp hp3
-    have hfv : HasCubes v := by
-      intro q hq hqv
-      have hneq : q ≠ p := by
-        intro h
-        exact hpv (h ▸ hqv)
-      have hcop : (q^3).Coprime (p^k) :=
-        ((Nat.coprime_primes hq hp).mpr hneq).pow 3 k
-      exact hcop.dvd_of_dvd_mul_left (hnf q hq (dvd_mul_of_dvd_right hqv _))
-    obtain ⟨a, b, c, ha, hb, hc, hbfree, hcfree, hbc, hvabc⟩ := ih hv hfv
-    have hbv : b ∣ v := by
-      rw [hvabc]
-      exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow_self _ (by decide)) _) _
-    have hcv : c ∣ v := by
-      rw [hvabc]
-      exact dvd_mul_of_dvd_right (dvd_pow_self _ (by decide)) _
-    have hpb := hp.coprime_iff_not_dvd.mpr (fun h => hpv (h.trans hbv))
-    have hpc := hp.coprime_iff_not_dvd.mpr (fun h => hpv (h.trans hcv))
-    have hr : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
-    rcases hr with h | h | h
-    · refine ⟨p^(k/3)*a, b, c, Nat.mul_pos (pow_pos hp.pos _) ha, hb, hc,
-        hbfree, hcfree, hbc, ?_⟩
-      have he : k = k/3*3 := by omega
-      calc
-        p^k * v = p^(k/3*3) * (a^3*b^4*c^5) := by rw [← he, ← hvabc]
-        _ = (p^(k/3)*a)^3*b^4*c^5 := by
-          rw [show p^(k/3*3) = (p^(k/3))^3 from pow_mul _ _ _]
-          ring
-    · let j := k/3-1
-      have he : k = j*3+4 := by dsimp [j]; omega
-      refine ⟨p^j*a, p*b, c, Nat.mul_pos (pow_pos hp.pos _) ha, Nat.mul_pos hp.pos hb, hc,
-        (Nat.squarefree_mul hpb).mpr ⟨hp.squarefree, hbfree⟩, hcfree, hpc.mul_left hbc, ?_⟩
-      calc
-        p^k * v = p^(j*3+4) * (a^3*b^4*c^5) := by rw [← he, ← hvabc]
-        _ = (p^j*a)^3*(p*b)^4*c^5 := by
-          rw [pow_add, show p^(j*3) = (p^j)^3 from pow_mul _ _ _]
-          ring
-    · let j := k/3-1
-      have he : k = j*3+5 := by dsimp [j]; omega
-      refine ⟨p^j*a, b, p*c, Nat.mul_pos (pow_pos hp.pos _) ha, hb, Nat.mul_pos hp.pos hc,
-        hbfree, (Nat.squarefree_mul hpc).mpr ⟨hp.squarefree, hcfree⟩, hpb.symm.mul_right hbc, ?_⟩
-      calc
-        p^k * v = p^(j*3+5) * (a^3*b^4*c^5) := by rw [← he, ← hvabc]
-        _ = (p^j*a)^3*b^4*(p*c)^5 := by
-          rw [pow_add, show p^(j*3) = (p^j)^3 from pow_mul _ _ _]
-          ring
-
-theorem leftCubes (K u x y : ℕ) (hc : Nat.Coprime x y) (he : x*y = K*u^3)
-    (hu : ∀ p : ℕ, p.Prime → p ∣ K → p ∣ u) : HasCubes x := by
-  intro p hp hpx
-  have hpy : ¬ p ∣ y := by
-    intro h
-    have hd := Nat.dvd_gcd hpx h
-    rw [hc.gcd_eq_one] at hd
-    exact hp.not_dvd_one hd
-  have hpU : p ∣ u := by
-    have hxy : p ∣ x*y := dvd_mul_of_dvd_left hpx _
-    rw [he] at hxy
-    exact (hp.dvd_mul.mp hxy).elim (hu p hp) hp.dvd_of_dvd_pow
-  have hpow : p^3 ∣ x*y := by
-    rw [he]
-    exact dvd_mul_of_dvd_right (pow_dvd_pow_of_dvd hpU 3) _
-  exact ((hp.coprime_iff_not_dvd.mpr hpy).pow_left 3).dvd_of_dvd_mul_right hpow
-
-end CubicFactorization
+      Nat.Coprime b c ∧ x = a ^ 3 * b ^ 4 * c ^ 5 := by
+  let P := x.primeFactors
+  let e := x.factorization
+  have hp : ∀ p ∈ P, p.Prime := fun _ h => Nat.prime_of_mem_primeFactors h
+  let S (k : ℕ) := P.filter (e · % 3 = k)
+  have hS (k : ℕ) : ∀ p ∈ S k, p.Prime := fun p h => hp p (mem_filter.mp h).1
+  refine ⟨∏ p ∈ P, p ^ (e p / 3 - if e p % 3 = 0 then 0 else 1), ∏ p ∈ S 1, p, ∏ p ∈ S 2, p,
+    prod_pos fun p h => pow_pos (hp p h).pos _,
+    prod_pos fun p h => (hS 1 p h).pos, prod_pos fun p h => (hS 2 p h).pos,
+    sqf (S 1) (hS 1), sqf (S 2) (hS 2),
+    Nat.Coprime.prod_left fun p h1 => Nat.Coprime.prod_right fun q h2 =>
+      (Nat.coprime_primes (hS 1 p h1) (hS 2 q h2)).mpr fun r => by
+        have := (mem_filter.mp h1).2; have := (mem_filter.mp h2).2; subst r; omega, ?_⟩
+  simp only [S, prod_filter, ← prod_pow, ← prod_mul_distrib]
+  conv_lhs => rw [← Nat.prod_factorization_pow_eq_self hx.ne']
+  change (∏ p ∈ P, p ^ e p) = _
+  refine prod_congr rfl fun p h => ?_
+  have q := hp p h
+  have d := Nat.dvd_of_mem_primeFactors h
+  have hu : p ∣ u := (q.dvd_mul.mp (hxy ▸ d.mul_right y)).elim (hr p q) q.dvd_of_dvd_pow
+  have hf : p ^ 3 ∣ x := ((q.coprime_iff_not_dvd.mpr fun hy =>
+    q.not_dvd_one (hcp.gcd_eq_one ▸ Nat.dvd_gcd d hy)).pow_left 3).dvd_of_dvd_mul_right
+      (hxy ▸ (pow_dvd_pow_of_dvd hu 3).mul_left K)
+  have he : 3 ≤ e p := (q.pow_dvd_iff_le_factorization hx.ne').mp hf
+  have h3 : e p % 3 < 3 := Nat.mod_lt _ (by decide)
+  interval_cases r : e p % 3 <;> simp [← pow_mul, ← pow_add] <;> congr 1 <;> omega
 
 theorem OMA.solution : OMA.R_Erdos366_erdos_366_variants_weaker_R2_H1_R1.H2 := by
-  open CubicFactorization in
-  intro K u n hK hu hn hcurve hrad
-  have he : n*(n+1) = K*u^3 := by
-    apply Nat.eq_of_mul_eq_mul_left (pow_pos hK 2)
-    calc
-      K^2*(n*(n+1)) = (K*n)^2+K*(K*n) := by ring
-      _ = (K*u)^3 := hcurve
-      _ = K^2*(K*u^3) := by ring
-  have hc : Nat.Coprime n (n+1) := Nat.coprime_self_add_right.mpr (Nat.coprime_one_right n)
-  have hflip : (n+1)*n = K*u^3 := by simpa [Nat.mul_comm] using he
-  obtain ⟨a, b, c, ha, hb, hcz, hbs, hcs, hbc, he₁⟩ :=
-    splitPowers n hn (leftCubes K u n (n+1) hc he hrad)
-  obtain ⟨d, e, f, hd, her, hf, hes, hfs, hef, he₂⟩ :=
-    splitPowers (n+1) (Nat.succ_pos n) (leftCubes K u (n+1) n hc.symm hflip hrad)
-  refine ⟨a, b, c, d, e, f, ha, hb, hcz, hd, her, hf, hbs, hcs, hbc, hes, hfs, hef,
-    he₁, he₂, ?_⟩
-  calc
-    (e^4*f^5*d)^3 = (e^4*f^5)^2*(d^3*e^4*f^5) := by ring
-    _ = (e^4*f^5)^2*(n+1) := by rw [← he₂]
-    _ = b^4*c^5*(e^4*f^5)^2*a^3+(e^4*f^5)^2 := by rw [he₁]; ring
+  intro K u n hK _ hn hc hr
+  have he : n * (n + 1) = K * u ^ 3 := Nat.eq_of_mul_eq_mul_left (pow_pos hK 2)
+    (by linear_combination hc)
+  have hcp := Nat.coprime_self_add_right.mpr (Nat.coprime_one_right n)
+  obtain ⟨a, b, c, ha, hb, hcz, hbs, hcs, hbc, h1⟩ := factor3 hn he hcp hr
+  obtain ⟨d, e, f, hd, her, hf, hes, hfs, hef, h2⟩ :=
+    factor3 (by omega : 0 < n + 1) (by rw [mul_comm, he]) hcp.symm hr
+  exact ⟨a, b, c, d, e, f, ha, hb, hcz, hd, her, hf, hbs, hcs, hbc, hes, hfs, hef, h1, h2,
+    by rw [show (e ^ 4 * f ^ 5 * d) ^ 3 = (e ^ 4 * f ^ 5) ^ 2 * (d ^ 3 * e ^ 4 * f ^ 5) by ring, ← h2, h1]; ring⟩

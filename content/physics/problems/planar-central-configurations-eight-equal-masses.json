@@ -1,0 +1,23 @@
+{
+  "id": "planar-central-configurations-eight-equal-masses",
+  "title": "The complete list of planar central configurations of eight equal masses",
+  "statement": "Place $n$ point masses $m_1=\\dots=m_n=1$ at distinct points $q_1,\\dots,q_n \\in \\mathbb{R}^2$ with centre of mass $c = \\frac1n\\sum_i q_i$. The configuration is a *central configuration* (CC) of the Newtonian $n$-body problem if there is $\\lambda \\in \\mathbb{R}$ with\n$$\\sum_{j \\ne i} \\frac{q_j - q_i}{|q_j - q_i|^3} = -\\lambda\\,(q_i - c), \\qquad i = 1,\\dots,n .$$\nThese are exactly the shapes that can rotate rigidly (relative equilibria). Two CCs are *equivalent* if one is obtained from the other by translation, rotation, reflection, scaling and relabelling of the bodies. Let $N_n$ be the number of equivalence classes (a priori possibly infinite: finiteness for every choice of masses is Smale's sixth problem, and it is not known for eight equal masses).\n\nKnown: Moczurad and Zgliczyński (Celest. Mech. Dyn. Astr. 2019) gave a computer-assisted proof of the full list for $n = 5, 6, 7$ (all of them have a reflection symmetry) and proved that CCs without reflection symmetry exist for $n = 8, 9, 10$. For $n = 8$ there are numerical listings (Moeckel 1989; Ferrario, unpublished) and 20 pairwise inequivalent classes whose existence has been certified by interval arithmetic, but no proof that the list is complete, nor even that $N_8$ is finite.\n\n**Problem.** Determine $N_8$: prove that the planar central configurations of eight equal masses form finitely many classes and give the complete list (equivalently, a certified exact value of $N_8$), or show that $N_8 = \\infty$.",
+  "why_open": "Moczurad and Zgliczyński write that they were not able to obtain a rigorous listing for $n = 8$: their exhaustive interval subdivision took 24 seconds for five bodies, about an hour for six and almost a hundred hours for seven, with roughly $4 \\times 10^4$ times more boxes for each additional body. The Foundation0 project relative-equilibria (October 2026) lists the eight-mass count as open after checking the sources, and Physics Commons lists it as an open problem (Problem 34); submissions there in December 2026 certified only the existence of 20 known classes and were explicitly not completeness proofs. A complete list needs a better reduction (symmetry, homotopy continuation, or algebraic elimination) followed by certification. The mathematics catalogue of Left to Solve lists the general finiteness question (Smale's 6th problem); this is the specific count for eight equal masses, which that problem neither settles nor is settled by.",
+  "references": [
+    "https://arxiv.org/abs/1812.07279",
+    "https://github.com/Foundation-0/relative-equilibria",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/87",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/37",
+    "https://arxiv.org/abs/2010.15358",
+    "https://en.wikipedia.org/wiki/Smale%27s_problems"
+  ],
+  "fields": [
+    "Classical Mechanics",
+    "Mathematical Physics",
+    "Computational Physics"
+  ],
+  "verify": "certified",
+  "quantity": "N_8: the number of equivalence classes (modulo translation, rotation, reflection, scaling and relabelling) of planar central configurations of the Newtonian 8-body problem with equal masses, as defined in the statement. A claim is an integer interval [a, b] with finite endpoints containing N_8; 20 classes are certified to exist (existence only) and no finite upper bound is known.",
+  "verify_note": "A finite upper end b is certified by a search-free checker reading a certificate: a cover of the normalised configuration space (with proved a priori distance bounds) by boxes, each tagged with the interval inequality that excludes it or with Krawczyk data proving it holds exactly one CC. The checker verifies every box in outward-rounded arithmetic, checks the cover and prints [a, b]; reviewers read it. Brute-force subdivision (about 100 hours for seven bodies in 2019) cannot fit the sandbox limit, so a stronger reduction is needed. New classes alone and N_8 = infinity cannot be recorded.",
+  "proposer": "GuillaumeBAUD-coder"
+}

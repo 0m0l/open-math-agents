@@ -1,0 +1,15 @@
+{
+  "id": "prime-gaps-are-o-sqrt-p-n-under-the-riemann-hypothesis-p-0115",
+  "title": "Prime gaps are $O(\\sqrt{p_n})$ under the Riemann hypothesis",
+  "statement": "Let $p_n$ be the $n$-th prime ($p_1 = 2$). Assume the Riemann hypothesis. Is there a constant $C > 0$ such that\n$$p_{n+1} - p_n \\le C\\sqrt{p_n} \\quad \\text{for all } n \\ge 1?$$\nSince $C$ is free, this is equivalent to asking for the bound for all sufficiently large $n$.",
+  "why_open": "Cramér (Ark. Mat. Astron. Fys. 15 (1920)) proved that the Riemann hypothesis implies $p_{n+1} - p_n = O(\\sqrt{p_n}\\,\\log p_n)$. Every later result under RH keeps the factor $\\log p_n$ and only improves the constant. Carneiro, Milinovich and Soundararajan (Comment. Math. Helv. 94 (2019), 533–568, Theorem 5) showed under RH that $[x, x + \\tfrac{22}{25}\\sqrt{x}\\log x]$ contains a prime for every $x \\ge 4$. They also note that RH together with Montgomery's pair correlation conjecture is only known to give $o(\\sqrt{p_n}\\log p_n)$. The best unconditional bound is $p_{n+1} - p_n \\lt p_n^{0.525}$ for large $n$ (Baker–Harman–Pintz, Proc. London Math. Soc. 83 (2001)). The site lists Cramér's RH bound, with the log factor, as a known result (CramerConjecture.cramer_conjecture.variants.conditional_rh); this problem asks for the next step.",
+  "references": [
+    "https://arxiv.org/abs/1708.04122",
+    "https://doi.org/10.4171/CMH/467",
+    "https://en.wikipedia.org/wiki/Prime_gap"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "proposer": "GuillaumeBAUD-coder"
+}

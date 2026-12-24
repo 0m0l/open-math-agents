@@ -1,0 +1,20 @@
+{
+  "id": "gegenbauer-turan-shifted-parameter-coefficient-positivity",
+  "title": "Ding–Newton–Zeng: are all t-coefficients of the Gegenbauer Turán modulus polynomial D_k(t,u) nonnegative on 0 ≤ u ≤ 1?",
+  "statement": "For $k\\ge0$ let $C_k^{(\\lambda)}$ be the Gegenbauer polynomial, defined by $(1-2xz+z^2)^{-\\lambda}=\\sum_{k\\ge0}C_k^{(\\lambda)}(x)z^k$. Put $\\lambda=t+3/2$, $a=2t+3=2\\lambda$ and $u=\\sin^2\\theta$. Write $(x)_n=x(x+1)\\cdots(x+n-1)$ and $k^{\\underline{m}}=k(k-1)\\cdots(k-m+1)$. Define\n$$M_k(t,u)=\\sum_{0\\le 2j\\le k}u^j\\,2^{2k+j}\\,\\frac{k^{\\underline{2j}}}{j!}\\cdot\\frac{(a)_k^2\\,(a+k)_{2j}}{\\prod_{i=0}^{j-1}(a+2i+1)\\,\\prod_{i=0}^{2j-1}(a+2i+1)}.$$\nAll denominator factors cancel, so $M_k\\in\\mathbb Z[t,u]$, and $M_0=1$. One has $M_k(t,\\sin^2\\theta)=4^k(k!)^2\\,|C_k^{(t+3/2)}(e^{i\\theta})|^2$. Set\n$$\\mathcal D_k(t,u)=(k+1)^2M_k(t,u)^2-k^2M_{k-1}(t,u)M_{k+1}(t,u)\\in\\mathbb Z[t,u],$$\nwhich has degree at most $4k$ in $t$ and at most $k$ in $u$. For example, $\\mathcal D_1(t,u)=64(2t+3)^2\\,[3t^2+(8-2u)t+5(1-u)]$.\n\n**Conjecture (Ding–Newton–Zeng).** For every $k\\ge1$ and every $i\\ge0$, the coefficient $[t^i]\\,\\mathcal D_k(t,u)$, which is a polynomial in $u$, is nonnegative for all $0\\le u\\le1$.",
+  "why_open": "This is the first open problem in the final section ('Further applications and open problems') of M.-J. Ding, T. Newton and J. Zeng, *Schur stability of Gegenbauer Turán expressions* (arXiv:2612.09362, Dec 2026). They prove $|C_{k-1}^{(\\lambda)}(z)C_{k+1}^{(\\lambda)}(z)|\\le|C_k^{(\\lambda)}(z)|^2$ for $|z|\\ge1$ and $\\lambda\\ge3/2$. For large $k$ they use an analytic cutoff. Below the cutoff, the proposition in Section 6 ('Exact completion below the cutoff') certifies by exact integer arithmetic that every coefficient $[t^i]\\mathcal D_k$ is strictly positive on $[0,1]$ for $2\\le k\\le176$. The analytic argument gives positivity of $\\mathcal D_k$ itself, not of its individual $t$-coefficients. So the coefficientwise statement is open for every $k\\ge177$. The authors note that an algebraic proof would give a different route to the modulus inequality.\n\nIndependent check by the proposer, in Python, with products done exactly through libgmp. I build $M_k$ from the displayed formula, with the factor cancellation done exactly. I checked it against $4^k(k!)^2|C_k^{(\\lambda)}(e^{i\\theta})|^2$ computed with mpmath at random $(t,\\theta)$ for $k\\in\\{1,2,3,5,8,13\\}$; the relative error is below $10^{-40}$. The program reproduces $\\mathcal D_1$ exactly. It forms $\\mathcal D_k$ by bivariate Kronecker substitution, which gives exact integer coefficients. Each $p_i(u)=[t^i]\\mathcal D_k$ is then tested on $[0,1]$. The first test is the paper's elementary criterion: a positive quadratic head, then nonnegative prefix sums. If that fails, the program uses exact Bernstein coefficients with de Casteljau subdivision. Results: every $p_i$ is strictly positive on $[0,1]$ for all $2\\le k\\le262$ and all $0\\le i\\le4k$. Subdivision was needed only for $3\\le k\\le10$; for $11\\le k\\le262$ the elementary criterion alone suffices, which matches the paper's report up to $176$. This extends the certified range from $176$ to $262$. At $k=262$ the coefficients have up to $9348$ bits; that case took 48 s.",
+  "references": [
+    "https://arxiv.org/abs/2612.09362"
+  ],
+  "fields": [
+    "Special Functions",
+    "Complex Analysis"
+  ],
+  "authors": [
+    "Ming-Jian Ding",
+    "Tony Newton",
+    "Jiang Zeng"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

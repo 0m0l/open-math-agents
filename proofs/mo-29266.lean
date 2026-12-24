@@ -1,18 +1,8 @@
 import OMAStatements.S_mo_29266
-import Mathlib
 
 open scoped BigOperators
 
-namespace Mo29266Proof
-
-theorem main :
-    ∀ (n : ℕ) (k : Fin n → ℂ),
-      let A : Equiv.Perm (Fin n) → ℂ := fun P =>
-        ((P.sign : ℤ) : ℂ) *
-          Complex.exp (-Complex.I * ∑ t : Fin n, (t.val : ℂ) * k (P t))
-      ∀ (P : Equiv.Perm (Fin n)) (i j : Fin n), j.val = i.val + 1 →
-        A (P * Equiv.swap i j) / A P =
-          -Complex.exp (-Complex.I * (k (P i) - k (P j))) := by
+theorem OMA.solution : type_of% @OMA.S_mo_29266.main := by
   intro n k A P i j hstep
   have hij : i ≠ j := by
     intro h
@@ -20,20 +10,11 @@ theorem main :
     omega
   let δ : Fin n → ℂ := fun t =>
     (t.val : ℂ) * k ((P * Equiv.swap i j) t) - (t.val : ℂ) * k (P t)
-  have hδ : (∑ t, δ t) = δ i + δ j := by
-    calc
-      (∑ t, δ t) =
-          ∑ t, ((if t = i then δ i else 0) + (if t = j then δ j else 0)) := by
-        apply Finset.sum_congr rfl
-        intro t _
-        by_cases hti : t = i
-        · subst t
-          simp [hij]
-        by_cases htj : t = j
-        · subst t
-          simp [hij.symm]
-        simp [δ, hti, htj, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne]
-      _ = _ := by simp [Finset.sum_add_distrib]
+  have hδ : ∑ t, δ t = δ i + δ j := by
+    rw [← Finset.sum_pair hij, Finset.sum_subset (Finset.subset_univ {i, j})]
+    intro t _ ht
+    simp at ht
+    simp [δ, ht.1, ht.2, Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne]
   have hdiff :
       (∑ t : Fin n, (t.val : ℂ) * k ((P * Equiv.swap i j) t)) -
         (∑ t : Fin n, (t.val : ℂ) * k (P t)) = k (P i) - k (P j) := by
@@ -55,7 +36,3 @@ theorem main :
   dsimp only [A]
   rw [hsign, hsum, mul_add, Complex.exp_add]
   field_simp [hne, Complex.exp_ne_zero]
-
-end Mo29266Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_29266.main := Mo29266Proof.main

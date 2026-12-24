@@ -19,16 +19,11 @@ open OMA.S_mo_381998
 def adjB (x y : Fin 9) : Bool :=
   decide (x ≠ y) && (decide ((x.val + 1) % 9 ≠ y.val) && decide ((y.val + 1) % 9 ≠ x.val))
 
-theorem adjB_symm : ∀ a b : Fin 9, adjB a b = true → adjB b a = true := by decide
+def W : SimpleGraph (Fin 9) := (SimpleGraph.cycleGraph 9)ᶜ
 
-theorem adjB_irrefl : ∀ a : Fin 9, ¬ adjB a a = true := by decide
-
-def W : SimpleGraph (Fin 9) where
-  Adj x y := adjB x y = true
-  symm := ⟨adjB_symm⟩
-  loopless := ⟨adjB_irrefl⟩
-
-theorem W_adj (x y : Fin 9) : W.Adj x y ↔ adjB x y = true := Iff.rfl
+theorem W_adj (x y : Fin 9) : W.Adj x y ↔ adjB x y = true := by
+  simp [W, SimpleGraph.compl_adj, SimpleGraph.cycleGraph_adj, adjB]
+  omega
 
 theorem W_mid : ∀ w : Fin 9, ∃ m : Fin 9, adjB 0 m = true ∧ adjB m w = true := by decide
 
@@ -76,7 +71,7 @@ theorem crit (v : Fin 9) :
     intro a b hab
     have ha : a.val ≠ v := a.2
     have hb : b.val ≠ v := b.2
-    exact colN_valid v a.val b.val ha hb hab
+    exact colN_valid v a.val b.val ha hb ((W_adj _ _).mp hab)
   have h2 : ¬ W.chromaticNumber ≤ (4 : ℕ) := fun h =>
     W_not_col4 (SimpleGraph.chromaticNumber_le_iff_colorable.mp h)
   exact lt_of_le_of_lt h1 (not_le.mp h2)
@@ -97,53 +92,33 @@ theorem minor_le (G : SimpleGraph (Fin 9)) (t : ℕ) (h : HasCompleteMinor G t) 
   have := Fintype.card_le_of_injective r inj
   simpa using this
 
-theorem half_ne : ∀ x y : Fin 9, adjB x y = true → x.val / 2 ≠ y.val / 2 := by decide
-
-theorem half_ne' : ∀ x y : Fin 9, adjB x y = true →
-    ((x.val + 1) % 9) / 2 ≠ ((y.val + 1) % 9) / 2 := by decide
-
-theorem half_eq : ∀ x : Fin 9, x.val / 2 = 4 → x = 8 := by decide
-
-theorem half_eq' : ∀ x : Fin 9, ((x.val + 1) % 9) / 2 = 4 → x = 7 := by decide
-
+/-- A clique in the complement of the cycle is disjoint from its one-step rotation. -/
 theorem clique_small (S : Finset (Fin 9))
     (hS : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → adjB x y = true) : S.card ≤ 4 := by
-  by_contra hcard
-  have hcard' : 5 ≤ S.card := by omega
-  have e1 : S.image (fun x : Fin 9 => x.val / 2) = Finset.range 5 := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro n hn
-      obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hn
-      have := x.isLt
-      simp only [Finset.mem_range]
+  classical
+  let succ (x : Fin 9) : Fin 9 := ⟨(x.val + 1) % 9, Nat.mod_lt _ (by norm_num)⟩
+  have hsucc : Function.Injective succ := by
+    intro x y h
+    apply Fin.ext
+    have hv := congrArg Fin.val h
+    simp [succ] at hv
+    omega
+  have hdis : Disjoint S (S.image succ) := by
+    rw [Finset.disjoint_left]
+    intro x hx hx'
+    obtain ⟨y, hy, hxy⟩ := Finset.mem_image.mp hx'
+    subst x
+    have hne : succ y ≠ y := by
+      intro h
+      have hv := congrArg Fin.val h
+      simp [succ] at hv
       omega
-    · rw [Finset.card_image_of_injOn, Finset.card_range]
-      · exact hcard'
-      · intro x hx y hy hxy
-        by_contra hne
-        exact half_ne x y (hS x hx y hy hne) hxy
-  have e2 : S.image (fun x : Fin 9 => ((x.val + 1) % 9) / 2) = Finset.range 5 := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro n hn
-      obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hn
-      simp only [Finset.mem_range]
-      omega
-    · rw [Finset.card_image_of_injOn, Finset.card_range]
-      · exact hcard'
-      · intro x hx y hy hxy
-        by_contra hne
-        exact half_ne' x y (hS x hx y hy hne) hxy
-  have m1 : (4 : ℕ) ∈ S.image (fun x : Fin 9 => x.val / 2) := by
-    rw [e1]; simp
-  have m2 : (4 : ℕ) ∈ S.image (fun x : Fin 9 => ((x.val + 1) % 9) / 2) := by
-    rw [e2]; simp
-  obtain ⟨x, hx, hx4⟩ := Finset.mem_image.mp m1
-  obtain ⟨y, hy, hy4⟩ := Finset.mem_image.mp m2
-  have hx8 : x = 8 := half_eq x hx4
-  have hy7 : y = 7 := half_eq' y hy4
-  subst hx8
-  subst hy7
-  exact (by decide : ¬ adjB 8 7 = true) (hS 8 hx 7 hy (by decide))
+    simpa [adjB, succ] using hS (succ y) hx y hy hne
+  have hcard := Finset.card_le_card (Finset.subset_univ (S ∪ S.image succ))
+  rw [Finset.card_union_of_disjoint hdis] at hcard
+  have himage : (S.image succ).card = S.card := Finset.card_image_of_injective _ hsucc
+  simp only [Finset.card_univ, Fintype.card_fin] at hcard
+  omega
 
 theorem no_big_minor (t : ℕ) (h : HasCompleteMinor W t) : t ≤ 6 := by
   classical

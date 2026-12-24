@@ -327,48 +327,6 @@ theorem no_zero_component {b u : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (hu : 2 ≤ u
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (exists_child path_bound two_mul_le one_add_le_B B_step two_pow_of_no_odd_prime)
 
-/-- A component closed under all odd successor factors has no available
-geometric block with zero factors of three. -/
-theorem no_zero_forest {b u : ℕ} (hb : Odd b) (hb3 : 3 ≤ b) (hu : 2 ≤ u)
-    (Q : Finset ℕ) (hQ : ∀ q ∈ Q, q.Prime ∧ q ≠ 2)
-    (closed : ∀ p ∈ Q, ∀ q, q.Prime → q ≠ 2 → q ∣ p+1 → q ∈ Q)
-    (unique : ∀ q ∈ Q, ∀ p ∈ Q, ∀ r ∈ Q, q ∣ p+1 → q ∣ r+1 → p=r) :
-    (∏ p ∈ Q, (1+1/(p:ℚ))) ≠ (1+1/(2:ℚ)^b)/(1+1/((2:ℚ)^b)^u) := by
-  classical
-  intro value
-  obtain ⟨g,hg⟩ := exists_child (∅ : Finset ℕ)
-  let β (p : ℕ) : ℚ := ((p:ℚ)+1)/(p-1:ℚ)
-  let L := Q.filter (fun q => g q ∉ Q)
-  have positive (p : ℕ) (hp : p ∈ Q) : 0 < p := (hQ p hp).1.pos
-  have path := path_bound g β Q.card Q rfl positive
-    (fun p hp hc => by
-      have h := two_mul_le (hQ _ hc).1 (hQ _ hc).2 (hQ p hp).1 (hQ p hp).2 (hg p).1
-      have := (hQ _ hc).1.two_le
-      omega)
-    (fun p hp r hr hc he => unique (g p) hc p hp r hr (hg p).1 (he ▸ (hg r).1))
-    (fun p hp => one_add_le_B (hQ p hp).1.two_le)
-    (fun p hp hc => B_step (hQ _ hc).1.two_le
-      (two_mul_le (hQ _ hc).1 (hQ _ hc).2 (hQ p hp).1 (hQ p hp).2 (hg p).1))
-  have hleaves : ∀ q ∈ L, q.Prime ∧ ∃ e, q+1=2^e := by
-    intro q hq
-    obtain ⟨hQq,hgq⟩ := Finset.mem_filter.mp hq
-    have hg1 : g q=1 := by
-      by_contra hn
-      obtain ⟨hprime,hodd,_⟩ := (hg q).2.2.1 hn
-      exact hgq (closed q hQq (g q) hprime hodd (hg q).1)
-    refine ⟨(hQ _ hQq).1, two_pow_of_no_odd_prime ?_⟩
-    intro c hc hc2 hcd
-    exact Finset.notMem_empty c ((hg q).2.1 hg1 c hc hc2 hcd)
-  apply no_zero_component hb hb3 hu L _ value hleaves _ path
-  intro q hq
-  have hQq := (Finset.mem_filter.mp hq).1
-  have hp : ({q} : Finset ℕ) ⊆ Q := by simpa using hQq
-  have h := Finset.prod_le_prod_of_subset_of_one_le (f := fun i : ℕ => 1+1/(i:ℚ)) hp
-    (fun i _ => by positivity) (fun i _ _ => by
-      have h : 0 ≤ 1/(i:ℚ) := by positivity
-      linarith)
-  simpa using h
-
 end ForestMersenneTail
 
 namespace ForestMersenneTail
@@ -475,23 +433,6 @@ theorem forced_even_forest {b u : ℕ} (hb : Even b) (hb3 : 3 ≤ b) (hu : 2 ≤
       linarith)
   simpa using h
 
-
-/-- When three divides the candidate Mersenne exponent, the exceptional
-terminal is composite. -/
-theorem exceptional_composite {b : ℕ} (hb : 3≤b) (hd : 3∣b+1) :
-    ¬Nat.Prime (2^(b+1)-1) := by
-  intro pr
-  obtain ⟨k,hk⟩ := hd
-  have hpow : (2:ZMod 7)^(b+1)=1 := by
-    rw [hk,pow_mul,show (2:ZMod 7)^3=1 by decide,one_pow]
-  have pos : 1≤(2:ℕ)^(b+1) := Nat.one_le_pow _ _ (by decide)
-  have hz : ((2^(b+1)-1 : ℕ) : ZMod 7)=0 := by
-    rw [Nat.cast_sub pos,Nat.cast_pow,Nat.cast_ofNat,Nat.cast_one,hpow,sub_self]
-  have div := (ZMod.natCast_eq_zero_iff _ 7).mp hz
-  have eq := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 7) pr).mp div
-  have big : (2:ℕ)^4 ≤ 2^(b+1) := Nat.pow_le_pow_right (by decide) (by omega)
-  norm_num at big
-  omega
 
 end ForestMersenneTail
 
@@ -670,14 +611,6 @@ theorem cube_shape (k : ℕ) : cubeFactor k*(2^k+1)=2^(k*3)+1 := by
   rw [pow_mul]
   exact id (2^k) (by positivity)
 
-theorem cube_square (k : ℕ) : 4*cubeFactor k=(2^(k+1)-1)^2+3 := by
-  have id (B : ℕ) (hB : 0<B) : 4*(B*(B-1)+1)=(B*2-1)^2+3 := by
-    obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hB.ne'
-    rw [show r.succ*2-1=2*r+1 by omega,Nat.succ_sub_one,Nat.succ_eq_add_one]
-    ring
-  rw [pow_succ]
-  exact id (2^k) (by positivity)
-
 def layerIndex (b i : ℕ) : ℕ := b*3^i
 
 theorem layer_index_succ (b i : ℕ) : layerIndex b (i+1)=layerIndex b i*3 := by
@@ -751,42 +684,6 @@ theorem strip {a : ℕ} {P : Finset ℕ}
   rw [num,den] at E
   nlinarith only [E]
 
-theorem stripped_unitary (n : ℕ) (h : Erdos1052.IsUnitaryPerfect n)
-    (hr : ∀ p : ℕ, p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3)
-    (he : n.factorization 3=5) (hd : 1048576∣padicValNat 2 n) :
-    ∃ Q : Finset ℕ, (∀ q∈Q, q∣n ∧ q.Prime ∧ q≠2 ∧ q≠3 ∧ q≠31 ∧ q≠61) ∧
-      1048576≤padicValNat 2 n ∧ Even (padicValNat 2 n) ∧
-      (2^(padicValNat 2 n)+1)*256*(∏ p∈Q,(p+1))=
-        2^(padicValNat 2 n+1)*243*(∏ p∈Q,p) := by
-  classical
-  have hn := h.2.ne'
-  have h2pos := Nat.prime_two.factorization_pos_of_dvd hn (two_dvd_of_isUnitaryPerfect h)
-  rw [Nat.factorization_def n Nat.prime_two] at h2pos
-  have bound := Nat.le_of_dvd h2pos hd
-  have even : Even (padicValNat 2 n) := by
-    apply even_iff_two_dvd.mpr
-    exact (by decide : 2∣1048576).trans hd
-  have hs : ∀ r∈n.primeFactors, r≠2 → r≠3 → n.factorization r=1 := by
-    intro r hrP hr2 hr3
-    have pr := Nat.prime_of_mem_primeFactors hrP
-    have pos := pr.factorization_pos_of_dvd hn (Nat.dvd_of_mem_primeFactors hrP)
-    have small : ¬2≤n.factorization r := fun hi =>
-      hr3 ((hr r).mp ⟨pr,hr2,(pr.pow_dvd_iff_le_factorization hn).mpr hi⟩)
-    omega
-  have h3 : 3∈n.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨Nat.prime_three,Nat.dvd_of_factorization_pos (by omega),hn⟩
-  obtain ⟨hP,E⟩ := kernel_balance_one h h3 (by decide) hs
-  rw [he,Nat.factorization_def n Nat.prime_two] at E
-  have stripped := strip hP E
-  refine ⟨_,?_,bound,even,stripped⟩
-  intro q hq
-  obtain ⟨qP,qfixed⟩ := Finset.mem_sdiff.mp hq
-  obtain ⟨qr,q3⟩ := Finset.mem_filter.mp qP
-  exact ⟨Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase qr),(hP q qP).1,
-    (hP q qP).2,(fun x => q3 (by simp [x])),
-    (fun x => qfixed (by simp [x])),(fun x => qfixed (by simp [x]))⟩
-
-/-- The five available factors of three are all supplied by ordinary successors. -/
 theorem valuation_sum {a : ℕ} {Q : Finset ℕ} (ha : Even a)
     (hQ : ∀ p∈Q, p.Prime ∧ p≠3)
     (E : (2^a+1)*256*(∏ p∈Q,(p+1))=2^(a+1)*243*(∏ p∈Q,p)) :
@@ -883,86 +780,6 @@ theorem cover_parts {Q : Finset ℕ} {S : ℕ} {F : Fin 3 → ℕ} {T : Fin 3 �
     have p2 := (qp q qm.1).1.two_le
     omega
 
-theorem apart_parts {Q : Finset ℕ} {S : ℕ} {F : Fin 3 → ℕ} {T : Fin 3 → Finset ℕ}
-    (qp : ∀ q∈Q,q.Prime ∧ q≠2) (src : (∏ i,F i)=S)
-    (parts : ∀ i,Part Q S (F i) (T i))
-    (simple : ∀ q∈Q,¬q*q∣S)
-    (unique : ∀ q∈Q,∀ p∈Q,∀ r∈Q,q∣p+1 → q∣r+1 → p=r) :
-    ∀ i j,i≠j → Disjoint (T i) (T j) := by
-  classical
-  have each (i : Fin 3) : F i∣S := src ▸ dvd_prod_of_mem F (mem_univ i)
-  intro i j ne
-  have pair : F i*F j∣S := by
-    have d := Finset.prod_dvd_prod_of_subset {i,j} univ F (Finset.subset_univ _)
-    have nj : i∉({j}:Finset (Fin 3)) := by simpa using ne
-    rw [Finset.prod_insert nj,Finset.prod_singleton] at d
-    exact src ▸ d
-  exact component_disjoint qp (parts i).sub (parts j).sub (each i) (each j) pair simple unique
-    (parts i).root (parts j).root (parts i).parent (parts j).parent
-
-theorem partition_sum {Q : Finset ℕ} {T : Fin 3 → Finset ℕ} (v : ℕ→ℕ)
-    (sub : ∀ i,T i⊆Q) (cover : ∀ q∈Q,∃ i,q∈T i)
-    (apart : ∀ i j,i≠j → Disjoint (T i) (T j)) :
-    (∑ q∈T 0,v q)+(∑ q∈T 1,v q)+(∑ q∈T 2,v q)=∑ q∈Q,v q := by
-  classical
-  have eq : Q=(T 0∪T 1)∪T 2 := by
-    ext q
-    constructor
-    · intro qQ
-      obtain ⟨i,hi⟩ := cover q qQ
-      fin_cases i
-      · exact Finset.mem_union_left _ (Finset.mem_union_left _ hi)
-      · exact Finset.mem_union_left _ (Finset.mem_union_right _ hi)
-      · exact Finset.mem_union_right _ hi
-    · intro h
-      rcases mem_union.mp h with ab | c
-      · rcases mem_union.mp ab with a | b
-        · exact sub 0 a
-        · exact sub 1 b
-      · exact sub 2 c
-  have dis : Disjoint (T 0∪T 1) (T 2) := Finset.disjoint_union_left.mpr
-    ⟨apart 0 2 (by decide),apart 1 2 (by decide)⟩
-  rw [eq,Finset.sum_union dis,Finset.sum_union (apart 0 1 (by decide))]
-
-theorem one_two_two (v : Fin 3 → ℕ) (total : v 0+v 1+v 2=5)
-    (positive : ∀i,1≤v i) (unique : ∀i j,i≠j → v i=1 → v j=1 → False) :
-    ∃ d,v d=1 ∧ ∀i,i≠d → v i=2 := by
-  have a := positive 0
-  have b := positive 1
-  have c := positive 2
-  have ab := unique 0 1 (by decide)
-  have ac := unique 0 2 (by decide)
-  have bc := unique 1 2 (by decide)
-  by_cases h0 : v 0=1
-  · have n1 : v 1≠1 := ab h0
-    have n2 : v 2≠1 := ac h0
-    have e1 : v 1=2 := by omega
-    have e2 : v 2=2 := by omega
-    refine ⟨0,h0,?_⟩
-    intro i ne
-    fin_cases i
-    · exact False.elim (ne rfl)
-    · exact e1
-    · exact e2
-  by_cases h1 : v 1=1
-  · have n2 : v 2≠1 := bc h1
-    have e0 : v 0=2 := by omega
-    have e2 : v 2=2 := by omega
-    refine ⟨1,h1,?_⟩
-    intro i ne
-    fin_cases i
-    · exact e0
-    · exact False.elim (ne rfl)
-    · exact e2
-  · have e0 : v 0=2 := by omega
-    have e1 : v 1=2 := by omega
-    refine ⟨2,by omega,?_⟩
-    intro i ne
-    fin_cases i
-    · exact e0
-    · exact e1
-    · exact False.elim (ne rfl)
-
 end EvenLayer
 
 namespace E5ComponentCharge
@@ -1038,30 +855,6 @@ theorem factorization {a C J e : ℕ} {Q T : Finset ℕ}
   refine ⟨X.factorization 2,?_⟩
   rw [←v3]
   exact raw
-
-/-- A component with one factor of three has this exact rational abundance. -/
-theorem charge_one {a C J e : ℕ} {Q T : Finset ℕ}
-    (hQ : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
-    (E : (2^a+1)*J*(∏q∈Q,(q+1))=2^(a+1)*3^e*(∏q∈Q,q))
-    (hCS : C∣2^a+1) (three : ¬3∣C) (sub : T⊆Q)
-    (roots : ∀q∈Q,q∣2^a+1 → (q∈T ↔ q∣C))
-    (edge : ∀q∈Q,∀r∈Q,q∣r+1 → (q∈T ↔ r∈T))
-    (incoming : ∀q∈T,q∣C ∨ ∃r∈T,q∣r+1)
-    (one : (∑p∈T,(p+1).factorization 3)=1) :
-    ∃ t : ℕ, (∏p∈T,(((p:ℚ)+1)/(p:ℚ)))=3*(2:ℚ)^t/(C:ℚ) := by
-  obtain ⟨t,bal⟩ := factorization hQ E hCS three sub roots edge incoming
-  rw [one,pow_one] at bal
-  have casted : (C:ℚ)*(∏p∈T,((p:ℚ)+1))=(2:ℚ)^t*3*(∏p∈T,(p:ℚ)) := by
-    simpa only [Nat.cast_mul,Nat.cast_prod,Nat.cast_add,Nat.cast_one,Nat.cast_ofNat,Nat.cast_pow]
-      using congrArg (fun z : ℕ => (z : ℚ)) bal
-  have cpos : 0<C := Nat.pos_of_dvd_of_pos hCS (by positivity)
-  have cnz : (C:ℚ)≠0 := by exact_mod_cast cpos.ne'
-  have pnz : (∏p∈T,(p:ℚ))≠0 := Finset.prod_ne_zero_iff.mpr fun p hp => by
-    exact_mod_cast (hQ p (sub hp)).1.ne_zero
-  refine ⟨t,?_⟩
-  rw [Finset.prod_div_distrib]
-  apply (div_eq_div_iff pnz cnz).mpr
-  nlinarith only [casted]
 
 end E5ComponentCharge
 namespace EvenLayer

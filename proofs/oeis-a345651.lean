@@ -35,17 +35,9 @@ private lemma four : θ 4 (θ 4 (θ 4 (θ 4 (((1 + X) * log ℚ) ^ 4)))) = C 24 
     have := powstep 1; norm_num at this; exact this
   have p1 : θ 1 ((1 + X) * log ℚ) = 1 + X := by
     have := powstep 0; norm_num at this; exact this
-  have q2 : θ 4 ((1 + X) * ((1 + X) * log ℚ) ^ 3) =
-      C 3 * ((1 + X) * ((1 + X) * ((1 + X) * log ℚ) ^ 2)) := by
-    rw [shift, show (4 : ℚ) - 1 = 3 by norm_num, p3]; ring
-  have q3 : θ 4 ((1 + X) * ((1 + X) * ((1 + X) * log ℚ) ^ 2)) =
-      C 2 * ((1 + X) * ((1 + X) * ((1 + X) * ((1 + X) * log ℚ)))) := by
-    rw [shift, show (4 : ℚ) - 1 = 3 by norm_num, shift, show (3 : ℚ) - 1 = 2 by norm_num, p2]; ring
-  have q4 : θ 4 ((1 + X) * ((1 + X) * ((1 + X) * ((1 + X) * log ℚ)))) = (1 + X) ^ 4 := by
-    rw [shift, show (4 : ℚ) - 1 = 3 by norm_num, shift, show (3 : ℚ) - 1 = 2 by norm_num,
-      shift, show (2 : ℚ) - 1 = 1 by norm_num, p1]; ring
-  rw [p4, lin, lin, lin, q2, lin, lin, q3, lin, q4, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul]
-  norm_num
+  norm_num [lin, shift, p4, p3, p2, p1]
+  simp only [map_ofNat]
+  ring
 
 private lemma coeff_theta (k : ℚ) (g : ℚ⟦X⟧) (n : ℕ) :
     (n.factorial : ℚ) * coeff n (θ k g) =

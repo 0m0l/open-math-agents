@@ -74,23 +74,16 @@ theorem a_zero : a 0 = 1 := by
   constructor <;> push_cast <;> linarith
 
 theorem rec (m : ℕ) : a (m + 7) = 3 * a (m + 6) - 4 * a (m + 4) + a (m + 3) + a (m + 2) := by
-  have h3 : a (m + 3) = a (m + 2) + ⌊3 * (1 + √2) ^ (m + 2)⌋ := a_succ _
-  have h4 : a (m + 4) = a (m + 3) + ⌊3 * (1 + √2) ^ (m + 3)⌋ := a_succ _
-  have h5 : a (m + 5) = a (m + 4) + ⌊3 * (1 + √2) ^ (m + 4)⌋ := a_succ _
-  have h6 : a (m + 6) = a (m + 5) + ⌊3 * (1 + √2) ^ (m + 5)⌋ := a_succ _
-  have h7 : a (m + 7) = a (m + 6) + ⌊3 * (1 + √2) ^ (m + 6)⌋ := a_succ _
-  have key : (⌊3 * (1 + √2) ^ (m + 6)⌋ - 2 * ⌊3 * (1 + √2) ^ (m + 5)⌋
-      - 2 * ⌊3 * (1 + √2) ^ (m + 4)⌋ + 2 * ⌊3 * (1 + √2) ^ (m + 3)⌋
-      + ⌊3 * (1 + √2) ^ (m + 2)⌋ : ℝ) = 0 := by
-    rw [fl (m + 6) (by omega), fl (m + 5) (by omega), fl (m + 4) (by omega),
-      fl (m + 3) (by omega), fl (m + 2) (by omega)]
-    simp only [Qr]
-    linear_combination (3 * (1 + √2) ^ (m + 2) * ((1 + √2) ^ 2 - 1)
-      + 3 * (1 - √2) ^ (m + 2) * ((1 - √2) ^ 2 - 1)) * hs
-  have key' : ⌊3 * (1 + √2) ^ (m + 6)⌋ - 2 * ⌊3 * (1 + √2) ^ (m + 5)⌋
-      - 2 * ⌊3 * (1 + √2) ^ (m + 4)⌋ + 2 * ⌊3 * (1 + √2) ^ (m + 3)⌋
-      + ⌊3 * (1 + √2) ^ (m + 2)⌋ = 0 := by exact_mod_cast key
-  linear_combination h7 - 2 * h6 - 2 * h5 + 2 * h4 + h3 + key'
+  suffices (a (m + 7) : ℝ) = 3 * a (m + 6) - 4 * a (m + 4) + a (m + 3) + a (m + 2) by
+    exact_mod_cast this
+  have step (k : ℕ) (hk : 2 ≤ k) :
+      (a (k + 1) : ℝ) - a k =
+        3 * ((1 + √2) ^ k + (1 - √2) ^ k) - (1 + (-1) ^ k) / 2 := by
+    rw [a_succ, Int.cast_add, add_sub_cancel_left, fl k hk, Qr]
+  linear_combination step (m + 6) (by omega) - 2 * step (m + 5) (by omega) -
+    2 * step (m + 4) (by omega) + 2 * step (m + 3) (by omega) + step (m + 2) (by omega) +
+    (3 * (1 + √2) ^ (m + 2) * ((1 + √2) ^ 2 - 1) +
+      3 * (1 - √2) ^ (m + 2) * ((1 - √2) ^ 2 - 1)) * hs
 
 theorem vals : a 1 = 4 ∧ a 2 = 11 ∧ a 3 = 28 ∧ a 4 = 70 ∧ a 5 = 171 ∧ a 6 = 417 := by
   obtain ⟨h1, h2⟩ := hs1

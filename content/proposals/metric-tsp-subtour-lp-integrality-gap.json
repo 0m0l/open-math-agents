@@ -1,0 +1,22 @@
+{
+  "id": "metric-tsp-subtour-lp-integrality-gap",
+  "title": "Integrality gap of the subtour-elimination linear program for metric TSP",
+  "statement": "For a complete graph $K_n = (V, E)$ on $n\\ge3$ vertices with a symmetric nonnegative edge-cost function $c : E \\to \\mathbb{R}_{\\ge 0}$ satisfying the triangle inequality, let $\\mathrm{TSP}(c)$ be the minimum cost of a Hamiltonian cycle in $K_n$. Let $\\mathrm{SEP}(c)$ be the optimum value of the subtour-elimination (Held–Karp) linear program:\n$$\\mathrm{SEP}(c) = \\min \\sum_{e \\in E} c_e x_e$$\nsubject to $x_e \\ge 0$ for all $e \\in E$, $\\sum_{e \\in \\delta(v)} x_e = 2$ for all $v \\in V$, and $\\sum_{e \\in \\delta(S)} x_e \\ge 2$ for all $\\emptyset \\subsetneq S \\subsetneq V$. Define the worst-case integrality gap\n$$C_{75} = \\sup_{(K_n, c)} \\frac{\\mathrm{TSP}(c)}{\\mathrm{SEP}(c)}$$\nover all finite metric TSP instances with $\\mathrm{SEP}(c) \\gt 0$.\n\nDetermine the exact value of $C_{75}$ (in particular, whether $C_{75} = 4/3$).",
+  "why_open": "Wolsey (1980) proved $C_{75} \\le 3/2$ via Christofides' algorithm, and a classical family of metric instances shows $C_{75} \\ge 4/3$ (see Hougardy, Operations Research Letters 42, 2014). The long-standing $4/3$ conjecture asserts $C_{75} = 4/3$. Karlin, Klein, and Oveis Gharan (FOCS 2022) broke the $3/2$ barrier with $C_{75} \\le 3/2 - 10^{-36}$, and Gurvits, Klein, and Leake (ICALP 2024) improved this to $C_{75} \\le 3/2 - 2.18 \\times 10^{-34}$. As recorded in Terence Tao's optimization-constants repository (`constants/75a.md`, checked 1 December 2026), $4/3 \\le C_{75} \\le 3/2 - 2.18 \\times 10^{-34}$ and the exact value remains open.",
+  "references": [
+    "https://github.com/teorth/optimizationproblems/blob/main/constants/75a.md",
+    "https://doi.org/10.1016/j.orl.2014.08.009",
+    "https://arxiv.org/abs/2105.10043",
+    "https://doi.org/10.4230/LIPIcs.ICALP.2024.79"
+  ],
+  "fields": [
+    "Combinatorics",
+    "Computer Science",
+    "Graph Theory"
+  ],
+  "authors": [
+    "Laurence A. Wolsey"
+  ],
+  "year": 1980,
+  "proposer": "rpinho"
+}

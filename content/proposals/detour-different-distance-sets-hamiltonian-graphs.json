@@ -1,0 +1,22 @@
+{
+  "id": "detour-different-distance-sets-hamiltonian-graphs",
+  "title": "Largest detour different-distance sets in Hamiltonian graphs",
+  "statement": "Let $G$ be a finite simple connected graph on $n$ vertices. The detour distance $D(u,v)$ is the number of edges of a longest path from $u$ to $v$, with $D(u,u)=0$. A vertex set $S$ with $\\emptyset\\ne S\\ne V(G)$ is a detour different-distance set if, for every vertex $w\\notin S$, the numbers $D(w,u)$ with $u\\in S$ are pairwise distinct. Let $\\mathrm{DD}_D(G)$ be the largest size of such a set.\n\nIs it true that every Hamiltonian graph $G$ with $n\\ge 5$ vertices satisfies $$\\mathrm{DD}_D(G)\\le\\max\\{2,\\lfloor n/3\\rfloor\\}?$$ The cycles $C_{3k}$ have $\\mathrm{DD}_D=k$.",
+  "why_open": "Ammar Alsinai and Hanan Ahmed state this as Conjecture 4.1 in Section 4 of their November 2026 paper. They define $\\mathrm{DD}_D(G)$ as the largest order of an inclusion-maximal such set, which is the same number. Their Theorem 3.10 proves the weaker bound $\\mathrm{DD}_D(G)\\le\\lfloor n/2\\rfloor$ for Hamiltonian graphs, attained by $C_4$. An exhaustive search by the proposer over the 9,488,836 Hamiltonian graphs of order at most 10 up to isomorphism found no counterexample. A candidate proof of Conjecture 4.1 has been posted publicly (linked below); it has not been independently verified, so the conjecture is listed as open.",
+  "references": [
+    "https://arxiv.org/html/2611.26653v1#S4.Thmtheorem1",
+    "https://arxiv.org/abs/2611.26653",
+    "https://github.com/rpinho/solved-one/blob/main/problems/alsinai-ahmed-hamiltonian-detour/PROBLEM.md",
+    "https://github.com/555tery/quandle-orbit-series/issues/105#issuecomment-7326142134"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Ammar Alsinai",
+    "Hanan Ahmed"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

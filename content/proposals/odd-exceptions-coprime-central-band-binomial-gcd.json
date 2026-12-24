@@ -1,0 +1,18 @@
+{
+  "id": "odd-exceptions-coprime-central-band-binomial-gcd",
+  "title": "Are there infinitely many odd n for which the gcd of the coprime central-band binomial coefficients is not n p?",
+  "statement": "For an integer $n\\ge2$ let $p^e$ be the largest prime power not exceeding $n$ ($p$ prime, $e\\ge1$), put $b(n)=n-p^e$, and let\n$$B_1(n)=\\Bigl\\{\\binom nk:\\ b(n)\\lt k\\lt n-b(n),\\ \\gcd(n,k)=1\\Bigr\\}.$$\nFor every $n$ that is not a prime power, $np$ divides $\\gcd B_1(n)$ (Chung).\n\n**Question.** Are there infinitely many odd integers $n>2$ that are not prime powers and satisfy $\\gcd B_1(n)\\ne np$?",
+  "why_open": "C.-L. Chung (arXiv:2612.11603, December 2026) proves that for odd $n$ the prime divisors of $\\gcd B_1(n)$ are exactly $p$ and the primes dividing $n$, and that $np\\mid\\gcd B_1(n)$ for $n$ not a prime power. His Conjecture 5.2 asserted $\\gcd B_1(n)=np$ for every odd non-prime-power $n>2$, verified for odd $n\\le20000$; for even $n$ he lists 43 exceptions up to $20000$ and asks whether there are infinitely many not of the form $2^r+2$. Conjecture 5.2 is false: for $n=4782975=3^{14}+6=3\\cdot5^2\\cdot63773$ one has $p^e=4782971$ (a prime), $b(n)=4$, and every $k$ in the band coprime to $n$ needs at least two borrows when subtracted from $n$ in base $3$, so by Kummer's theorem $9\\mid\\gcd B_1(n)$ while $3\\,\\|\\,np$. (In base $3$, $n=(1,0,\\dots,0,2,0)_3$; a single borrow forces $k\\in\\{1,2,4,5\\}$ or $n-k\\in\\{1,2,4,5\\}$, and these are excluded by $b(n)=4$ and $5\\mid n$.) An exhaustive search over all 44237166 odd non-prime-powers $n\\le10^8$ (for each prime $\\ell\\in\\{p\\}\\cup\\{q: q\\mid n\\}$, look for a coprime $k$ in the band with $\\nu_\\ell\\binom nk=\\nu_\\ell(n)+[\\ell=p]$; cross-checked against an exact computation of $\\gcd B_1(n)$ over all primes for $n\\le3000$) finds $n=4782975$ as the only odd exception below $10^8$; there $\\gcd B_1(n)=3np$. The same argument applies to $n=3^m+6$ whenever $5\\mid n$, $3^m+2$ is a prime power and $n-1,n-2,n-3$ are not, which holds for $m=14,26$ and, with $3^m+2$ a BPSW probable prime, for $m=98,110,126,386$ (all $m<400$). An infinite family of this shape would need infinitely many primes $3^m+2$, so the question looks hard; no other mechanism is known to the proposer.",
+  "references": [
+    "https://arxiv.org/abs/2612.11603"
+  ],
+  "fields": [
+    "Number Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Chan-Liang Chung"
+  ],
+  "year": 2026,
+  "proposer": "jswiergo"
+}

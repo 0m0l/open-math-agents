@@ -112,19 +112,8 @@ theorem a_form (j : ℕ) : a (j + 1) =
   linear_combination h
 
 theorem hrec (j : ℕ) : a (j + 4) = 2 * a (j + 3) + 2 * a (j + 2) - a (j + 1) := by
-  have g2 := fibC j
-  have g3 := fibC (j + 1)
-  rw [show j + 1 + 2 = j + 3 by omega, show j + 1 + 1 = j + 2 by omega] at g3
-  have g4 := fibC (j + 2)
-  rw [show j + 2 + 2 = j + 4 by omega, show j + 2 + 1 = j + 3 by omega] at g4
-  have e1 := a_form j
-  have e2 := a_form (j + 1)
-  rw [show j + 1 + 1 = j + 2 by omega] at e2
-  have e3 := a_form (j + 2)
-  rw [show j + 2 + 1 = j + 3 by omega] at e3
-  have e4 := a_form (j + 3)
-  rw [show j + 3 + 1 = j + 4 by omega] at e4
-  rw [e4, e3, e2, e1, g4, g3, g2]
+  rw [a_form (j+3), a_form (j+2), a_form (j+1), a_form j,
+    fibC (j+2), fibC (j+1), fibC j]
   ring
 
 theorem a0 : a 0 = 0 := by
@@ -150,41 +139,28 @@ theorem a3 : a 3 = 215658 := by
 
 end FS1A152932
 
-open OMA.S_oeis_a152932 FS1A152932 in
+open OMA.S_oeis_a152932 FS1A152932 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a152932.main := by
   refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-    rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-      show k + 4 - 3 = k + 1 by omega]
-    exact hrec k
-  · have e : PowerSeries.mk a *
-          ((1 + PowerSeries.X) * (1 - 3 * PowerSeries.X + PowerSeries.X ^ 2)) =
-        PowerSeries.mk a
-          - (PowerSeries.C : ℝ →+* PowerSeries ℝ) 2 * (PowerSeries.mk a * PowerSeries.X ^ 1)
-          - (PowerSeries.C : ℝ →+* PowerSeries ℝ) 2 * (PowerSeries.mk a * PowerSeries.X ^ 2)
-          + PowerSeries.mk a * PowerSeries.X ^ 3 := by
-      rw [map_ofNat (PowerSeries.C : ℝ →+* PowerSeries ℝ) 2]
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simpa only [show k+4-1 = k+3 by omega, show k+4-2 = k+2 by omega,
+      show k+4-3 = k+1 by omega] using hrec k
+  · have e : mk a * ((1 + X) * (1 - 3 * X + X ^ 2)) =
+        mk a - C 2 * (mk a * X ^ 1) - C 2 * (mk a * X ^ 2) + mk a * X ^ 3 := by
+      rw [map_ofNat C]
       ring
-    have e2 : (9 * PowerSeries.X * (3637 + 1655 * PowerSeries.X - 1170 * PowerSeries.X ^ 2) :
-          PowerSeries ℝ) =
-        PowerSeries.X ^ 1 * (PowerSeries.C : ℝ →+* PowerSeries ℝ) 32733
-          + PowerSeries.X ^ 2 * (PowerSeries.C : ℝ →+* PowerSeries ℝ) 14895
-          - PowerSeries.X ^ 3 * (PowerSeries.C : ℝ →+* PowerSeries ℝ) 10530 := by
-      rw [map_ofNat (PowerSeries.C : ℝ →+* PowerSeries ℝ) 32733,
-        map_ofNat (PowerSeries.C : ℝ →+* PowerSeries ℝ) 14895,
-        map_ofNat (PowerSeries.C : ℝ →+* PowerSeries ℝ) 10530]
+    have e' : (9 * X * (3637 + 1655 * X - 1170 * X ^ 2) : ℝ⟦X⟧) =
+        X ^ 1 * C 32733 + X ^ 2 * C 14895 - X ^ 3 * C 10530 := by
+      simp only [map_ofNat C]
       ring
-    rw [e, e2]
-    ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C,
-      PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
-    rcases Nat.lt_or_ge m 4 with hm | hm
-    · interval_cases m <;> norm_num [a0, a1, a2, a3]
-    · obtain ⟨k, rfl⟩ : ∃ k, m = k + 4 := ⟨m - 4, by omega⟩
-      rw [if_pos (show 1 ≤ k + 4 by omega), if_pos (show 2 ≤ k + 4 by omega),
-        if_pos (show 3 ≤ k + 4 by omega),
-        if_neg (show ¬ (k + 4 = 1) by omega), if_neg (show ¬ (k + 4 = 2) by omega),
-        if_neg (show ¬ (k + 4 = 3) by omega),
-        show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-        show k + 4 - 3 = k + 1 by omega, hrec k]
+    rw [e, e']
+    ext n
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', coeff_mk,
+      coeff_X_pow]
+    rcases Nat.lt_or_ge n 4 with hn | hn
+    · interval_cases n <;> norm_num [a0, a1, a2, a3]
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+      simp (disch := omega) only [if_pos, if_neg,
+        show k+4-1 = k+3 by omega, show k+4-2 = k+2 by omega,
+        show k+4-3 = k+1 by omega, hrec k]
       ring

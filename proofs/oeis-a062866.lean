@@ -1,16 +1,17 @@
 import OMAStatements.S_oeis_a062866
 import Mathlib
+open Finset Polynomial
 
 namespace OMA.S_oeis_a062866.Proof
 
 private def exc {n : ℕ} (σ : Equiv.Perm (Fin n)) : ℕ :=
-  (Finset.univ.filter (fun i : Fin n => i < σ i)).card
+  (univ.filter (fun i : Fin n => i < σ i)).card
 
 private def drop {n : ℕ} (σ : Equiv.Perm (Fin n)) : ℕ :=
-  (Finset.univ.filter (fun i : Fin n => σ i < i)).card
+  (univ.filter (fun i : Fin n => σ i < i)).card
 
 private def fix {n : ℕ} (σ : Equiv.Perm (Fin n)) : ℕ :=
-  (Finset.univ.filter (fun i : Fin n => σ i = i)).card
+  (univ.filter (fun i : Fin n => σ i = i)).card
 
 private lemma barycenter_eq_exc_sub_drop {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     barycenter σ = (exc σ : ℤ) - (drop σ : ℤ) := by
@@ -25,33 +26,33 @@ private lemma barycenter_eq_exc_sub_drop {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     · by_cases h2 : σ i < i
       · simp [h1, h2]
       · simp [h1, h2]
-  simp_rw [hsplit, Finset.sum_sub_distrib, Finset.sum_boole]
+  simp_rw [hsplit, sum_sub_distrib, sum_boole]
 
 private lemma barycenter_bounds {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     -(n : ℤ) ≤ barycenter σ ∧ barycenter σ ≤ n := by
   rw [barycenter_eq_exc_sub_drop]
-  have h1 : exc σ ≤ n := (Finset.card_le_univ _).trans (by simp)
-  have h2 : drop σ ≤ n := (Finset.card_le_univ _).trans (by simp)
+  have h1 : exc σ ≤ n := (card_le_univ _).trans (by simp)
+  have h2 : drop σ ≤ n := (card_le_univ _).trans (by simp)
   omega
 
 private lemma sum_T_eq_sum_perm (n : ℕ) (t : ℚ) :
     ∑ k ∈ Finset.Icc (-(n : ℤ)) (n : ℤ), (T n k : ℚ) * t ^ k =
       ∑ σ : Equiv.Perm (Fin n), t ^ (barycenter σ) := by
-  have hmaps : ∀ σ ∈ (Finset.univ : Finset (Equiv.Perm (Fin n))),
+  have hmaps : ∀ σ ∈ (univ : Finset (Equiv.Perm (Fin n))),
       barycenter σ ∈ Finset.Icc (-(n : ℤ)) (n : ℤ) := by
     intro σ _
-    exact Finset.mem_Icc.mpr (barycenter_bounds σ)
+    exact mem_Icc.mpr (barycenter_bounds σ)
   symm
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-  apply Finset.sum_congr rfl
+  rw [← sum_fiberwise_of_maps_to hmaps]
+  apply sum_congr rfl
   intro k _
-  have hconst : ∑ σ ∈ Finset.univ.filter (fun σ : Equiv.Perm (Fin n) => barycenter σ = k),
+  have hconst : ∑ σ ∈ univ.filter (fun σ : Equiv.Perm (Fin n) => barycenter σ = k),
       t ^ (barycenter σ) =
-    ∑ _σ ∈ Finset.univ.filter (fun σ : Equiv.Perm (Fin n) => barycenter σ = k), t ^ k := by
-    apply Finset.sum_congr rfl
+    ∑ _σ ∈ univ.filter (fun σ : Equiv.Perm (Fin n) => barycenter σ = k), t ^ k := by
+    apply sum_congr rfl
     intro σ hσ
-    rw [(Finset.mem_filter.mp hσ).2]
-  rw [hconst, Finset.sum_const, nsmul_eq_mul]
+    rw [(mem_filter.mp hσ).2]
+  rw [hconst, sum_const, nsmul_eq_mul]
   rfl
 
 -- Extending a permutation of Fin n to Fin (n + 1) fixing Fin.last n
@@ -166,10 +167,10 @@ private lemma permDecompEquiv_apply (n : ℕ) (σ : Equiv.Perm (Fin n)) (i : Fin
 -- Helper to count exc, drop, fix of (extendPerm σ * swap i (Fin.last n))
 private lemma stats_extendPerm_last {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     exc (extendPerm σ) = exc σ ∧ drop (extendPerm σ) = drop σ ∧ fix (extendPerm σ) = fix σ + 1 := by
-  have hexc : Finset.univ.filter (fun x : Fin (n + 1) => x < extendPerm σ x) =
-      (Finset.univ.filter (fun j : Fin n => j < σ j)).map Fin.castSuccEmb := by
+  have hexc : univ.filter (fun x : Fin (n + 1) => x < extendPerm σ x) =
+      (univ.filter (fun j : Fin n => j < σ j)).map Fin.castSuccEmb := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Fin.castSuccEmb_apply]
+    simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castSuccEmb_apply]
     constructor
     · intro hlt
       by_cases hx : x.val < n
@@ -183,10 +184,10 @@ private lemma stats_extendPerm_last {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     · rintro ⟨j, hj, rfl⟩
       rw [extendPerm_castSucc]
       exact Fin.castSucc_lt_castSucc_iff.mpr hj
-  have hdrop : Finset.univ.filter (fun x : Fin (n + 1) => extendPerm σ x < x) =
-      (Finset.univ.filter (fun j : Fin n => σ j < j)).map Fin.castSuccEmb := by
+  have hdrop : univ.filter (fun x : Fin (n + 1) => extendPerm σ x < x) =
+      (univ.filter (fun j : Fin n => σ j < j)).map Fin.castSuccEmb := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Fin.castSuccEmb_apply]
+    simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castSuccEmb_apply]
     constructor
     · intro hlt
       by_cases hx : x.val < n
@@ -200,10 +201,10 @@ private lemma stats_extendPerm_last {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     · rintro ⟨j, hj, rfl⟩
       rw [extendPerm_castSucc]
       exact Fin.castSucc_lt_castSucc_iff.mpr hj
-  have hfix : Finset.univ.filter (fun x : Fin (n + 1) => extendPerm σ x = x) =
-      insert (Fin.last n) ((Finset.univ.filter (fun j : Fin n => σ j = j)).map Fin.castSuccEmb) := by
+  have hfix : univ.filter (fun x : Fin (n + 1) => extendPerm σ x = x) =
+      insert (Fin.last n) ((univ.filter (fun j : Fin n => σ j = j)).map Fin.castSuccEmb) := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_map,
+    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_map,
       Fin.castSuccEmb_apply]
     constructor
     · intro heq
@@ -217,15 +218,15 @@ private lemma stats_extendPerm_last {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     · rintro (rfl | ⟨j, hj, rfl⟩)
       · exact extendPerm_last σ
       · rw [extendPerm_castSucc, hj]
-  have hnotmem : Fin.last n ∉ (Finset.univ.filter (fun j : Fin n => σ j = j)).map Fin.castSuccEmb := by
-    simp only [Finset.mem_map, Fin.castSuccEmb_apply, not_exists, not_and]
+  have hnotmem : Fin.last n ∉ (univ.filter (fun j : Fin n => σ j = j)).map Fin.castSuccEmb := by
+    simp only [mem_map, Fin.castSuccEmb_apply, not_exists, not_and]
     intro j _ h
     have : j.val = n := congrArg Fin.val h
     omega
   refine ⟨?_, ?_, ?_⟩
-  · unfold exc; rw [hexc, Finset.card_map]
-  · unfold drop; rw [hdrop, Finset.card_map]
-  · unfold fix; rw [hfix, Finset.card_insert_of_notMem hnotmem, Finset.card_map]
+  · unfold exc; rw [hexc, card_map]
+  · unfold drop; rw [hdrop, card_map]
+  · unfold fix; rw [hfix, card_insert_of_notMem hnotmem, card_map]
 
 private lemma stats_extendPerm_swap {n : ℕ} (σ : Equiv.Perm (Fin n)) (j : Fin n) :
     let τ := extendPerm σ * Equiv.swap j.castSucc (Fin.last n)
@@ -245,11 +246,11 @@ private lemma stats_extendPerm_swap {n : ℕ} (σ : Equiv.Perm (Fin n)) (j : Fin
   have hj_lt_last : j.castSucc < Fin.last n := Fin.castSucc_lt_last j
   have hσj_lt_last : (σ j).castSucc < Fin.last n := Fin.castSucc_lt_last (σ j)
   -- Express filter sets of τ in terms of filter sets of σ erased at j
-  have hexc_set : Finset.univ.filter (fun x : Fin (n + 1) => x < τ x) =
-      insert j.castSucc (((Finset.univ.filter (fun k : Fin n => k < σ k)).erase j).map Fin.castSuccEmb) := by
+  have hexc_set : univ.filter (fun x : Fin (n + 1) => x < τ x) =
+      insert j.castSucc (((univ.filter (fun k : Fin n => k < σ k)).erase j).map Fin.castSuccEmb) := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_map,
-      Finset.mem_erase, Fin.castSuccEmb_apply]
+    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_map,
+      mem_erase, Fin.castSuccEmb_apply]
     constructor
     · intro hlt
       by_cases hx : x.val < n
@@ -267,11 +268,11 @@ private lemma stats_extendPerm_swap {n : ℕ} (σ : Equiv.Perm (Fin n)) (j : Fin
     · rintro (rfl | ⟨k, ⟨hkj, hklt⟩, rfl⟩)
       · rw [hτ_j]; exact hj_lt_last
       · rw [hτ_other k hkj]; exact Fin.castSucc_lt_castSucc_iff.mpr hklt
-  have hdrop_set : Finset.univ.filter (fun x : Fin (n + 1) => τ x < x) =
-      insert (Fin.last n) (((Finset.univ.filter (fun k : Fin n => σ k < k)).erase j).map Fin.castSuccEmb) := by
+  have hdrop_set : univ.filter (fun x : Fin (n + 1) => τ x < x) =
+      insert (Fin.last n) (((univ.filter (fun k : Fin n => σ k < k)).erase j).map Fin.castSuccEmb) := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_map,
-      Finset.mem_erase, Fin.castSuccEmb_apply]
+    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_map,
+      mem_erase, Fin.castSuccEmb_apply]
     constructor
     · intro hlt
       by_cases hx : x.val < n
@@ -287,10 +288,10 @@ private lemma stats_extendPerm_swap {n : ℕ} (σ : Equiv.Perm (Fin n)) (j : Fin
     · rintro (rfl | ⟨k, ⟨hkj, hklt⟩, rfl⟩)
       · rw [hτ_last]; exact hσj_lt_last
       · rw [hτ_other k hkj]; exact Fin.castSucc_lt_castSucc_iff.mpr hklt
-  have hfix_set : Finset.univ.filter (fun x : Fin (n + 1) => τ x = x) =
-      ((Finset.univ.filter (fun k : Fin n => σ k = k)).erase j).map Fin.castSuccEmb := by
+  have hfix_set : univ.filter (fun x : Fin (n + 1) => τ x = x) =
+      ((univ.filter (fun k : Fin n => σ k = k)).erase j).map Fin.castSuccEmb := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_erase,
+    simp only [mem_filter, mem_univ, true_and, mem_map, mem_erase,
       Fin.castSuccEmb_apply]
     constructor
     · intro heq
@@ -308,39 +309,39 @@ private lemma stats_extendPerm_swap {n : ℕ} (σ : Equiv.Perm (Fin n)) (j : Fin
         exact absurd heq (Fin.castSucc_ne_last (σ j))
     · rintro ⟨k, ⟨hkj, hkeq⟩, rfl⟩
       rw [hτ_other k hkj, hkeq]
-  have hnot_exc : j.castSucc ∉ ((Finset.univ.filter (fun k : Fin n => k < σ k)).erase j).map Fin.castSuccEmb := by
-    simp only [Finset.mem_map, Finset.mem_erase, Fin.castSuccEmb_apply, not_exists, not_and]
+  have hnot_exc : j.castSucc ∉ ((univ.filter (fun k : Fin n => k < σ k)).erase j).map Fin.castSuccEmb := by
+    simp only [mem_map, mem_erase, Fin.castSuccEmb_apply, not_exists, not_and]
     intro k hk h; exact hk.1 (Fin.castSucc_inj.mp h)
-  have hnot_drop : Fin.last n ∉ ((Finset.univ.filter (fun k : Fin n => σ k < k)).erase j).map Fin.castSuccEmb := by
-    simp only [Finset.mem_map, Fin.castSuccEmb_apply, not_exists, not_and]
+  have hnot_drop : Fin.last n ∉ ((univ.filter (fun k : Fin n => σ k < k)).erase j).map Fin.castSuccEmb := by
+    simp only [mem_map, Fin.castSuccEmb_apply, not_exists, not_and]
     intro k _ h; exact Fin.castSucc_ne_last k h
-  have hexc_card : exc τ = ((Finset.univ.filter (fun k : Fin n => k < σ k)).erase j).card + 1 := by
-    unfold exc; rw [hexc_set, Finset.card_insert_of_notMem hnot_exc, Finset.card_map]
-  have hdrop_card : drop τ = ((Finset.univ.filter (fun k : Fin n => σ k < k)).erase j).card + 1 := by
-    unfold drop; rw [hdrop_set, Finset.card_insert_of_notMem hnot_drop, Finset.card_map]
-  have hfix_card : fix τ = ((Finset.univ.filter (fun k : Fin n => σ k = k)).erase j).card := by
-    unfold fix; rw [hfix_set, Finset.card_map]
+  have hexc_card : exc τ = ((univ.filter (fun k : Fin n => k < σ k)).erase j).card + 1 := by
+    unfold exc; rw [hexc_set, card_insert_of_notMem hnot_exc, card_map]
+  have hdrop_card : drop τ = ((univ.filter (fun k : Fin n => σ k < k)).erase j).card + 1 := by
+    unfold drop; rw [hdrop_set, card_insert_of_notMem hnot_drop, card_map]
+  have hfix_card : fix τ = ((univ.filter (fun k : Fin n => σ k = k)).erase j).card := by
+    unfold fix; rw [hfix_set, card_map]
   refine ⟨fun h1 => ?_, fun h2 => ?_, fun h3 => ?_⟩
-  · have hm1 : j ∈ Finset.univ.filter (fun k : Fin n => k < σ k) := by simp [h1]
-    have hm2 : j ∉ Finset.univ.filter (fun k : Fin n => σ k < k) := by simp [not_lt_of_gt h1]
-    have hm3 : j ∉ Finset.univ.filter (fun k : Fin n => σ k = k) := by simp [ne_of_gt h1]
-    rw [hexc_card, hdrop_card, hfix_card, Finset.card_erase_of_mem hm1, Finset.erase_eq_of_notMem hm2,
-      Finset.erase_eq_of_notMem hm3]
-    have hpos : 1 ≤ exc σ := Finset.card_pos.mpr ⟨j, hm1⟩
+  · have hm1 : j ∈ univ.filter (fun k : Fin n => k < σ k) := by simp [h1]
+    have hm2 : j ∉ univ.filter (fun k : Fin n => σ k < k) := by simp [not_lt_of_gt h1]
+    have hm3 : j ∉ univ.filter (fun k : Fin n => σ k = k) := by simp [ne_of_gt h1]
+    rw [hexc_card, hdrop_card, hfix_card, card_erase_of_mem hm1, erase_eq_of_notMem hm2,
+      erase_eq_of_notMem hm3]
+    have hpos : 1 ≤ exc σ := card_pos.mpr ⟨j, hm1⟩
     unfold exc drop fix at *; omega
-  · have hm1 : j ∉ Finset.univ.filter (fun k : Fin n => k < σ k) := by simp [not_lt_of_gt h2]
-    have hm2 : j ∈ Finset.univ.filter (fun k : Fin n => σ k < k) := by simp [h2]
-    have hm3 : j ∉ Finset.univ.filter (fun k : Fin n => σ k = k) := by simp [ne_of_lt h2]
-    rw [hexc_card, hdrop_card, hfix_card, Finset.erase_eq_of_notMem hm1, Finset.card_erase_of_mem hm2,
-      Finset.erase_eq_of_notMem hm3]
-    have hpos : 1 ≤ drop σ := Finset.card_pos.mpr ⟨j, hm2⟩
+  · have hm1 : j ∉ univ.filter (fun k : Fin n => k < σ k) := by simp [not_lt_of_gt h2]
+    have hm2 : j ∈ univ.filter (fun k : Fin n => σ k < k) := by simp [h2]
+    have hm3 : j ∉ univ.filter (fun k : Fin n => σ k = k) := by simp [ne_of_lt h2]
+    rw [hexc_card, hdrop_card, hfix_card, erase_eq_of_notMem hm1, card_erase_of_mem hm2,
+      erase_eq_of_notMem hm3]
+    have hpos : 1 ≤ drop σ := card_pos.mpr ⟨j, hm2⟩
     unfold exc drop fix at *; omega
-  · have hm1 : j ∉ Finset.univ.filter (fun k : Fin n => k < σ k) := by simp [h3]
-    have hm2 : j ∉ Finset.univ.filter (fun k : Fin n => σ k < k) := by simp [h3]
-    have hm3 : j ∈ Finset.univ.filter (fun k : Fin n => σ k = k) := by simp [h3]
-    rw [hexc_card, hdrop_card, hfix_card, Finset.erase_eq_of_notMem hm1, Finset.erase_eq_of_notMem hm2,
-      Finset.card_erase_of_mem hm3]
-    have hpos : 1 ≤ fix σ := Finset.card_pos.mpr ⟨j, hm3⟩
+  · have hm1 : j ∉ univ.filter (fun k : Fin n => k < σ k) := by simp [h3]
+    have hm2 : j ∉ univ.filter (fun k : Fin n => σ k < k) := by simp [h3]
+    have hm3 : j ∈ univ.filter (fun k : Fin n => σ k = k) := by simp [h3]
+    rw [hexc_card, hdrop_card, hfix_card, erase_eq_of_notMem hm1, erase_eq_of_notMem hm2,
+      card_erase_of_mem hm3]
+    have hpos : 1 ≤ fix σ := card_pos.mpr ⟨j, hm3⟩
     unfold exc drop fix at *; omega
 
 -- Shift polynomial Ppoly n u v w (s) = ∑_{σ ∈ S_n} (u + s)^(exc σ) * (v + s)^(drop σ) * (w + s)^(fix σ)
@@ -352,25 +353,25 @@ private noncomputable def Ppoly (n : ℕ) (u v w : ℚ) : Polynomial ℚ :=
 
 private lemma Ppoly_zero (u v w : ℚ) : Ppoly 0 u v w = 1 := by
   unfold Ppoly
-  have hcard : (Finset.univ : Finset (Equiv.Perm (Fin 0))) = {1} := by
+  have hcard : (univ : Finset (Equiv.Perm (Fin 0))) = {1} := by
     ext σ; simp [Subsingleton.elim σ 1]
-  rw [hcard, Finset.sum_singleton]
+  rw [hcard, sum_singleton]
   simp [exc, drop, fix]
 
 private lemma deriv_C_add_X_pow (c : ℚ) (m : ℕ) :
-    Polynomial.derivative ((Polynomial.C c + Polynomial.X) ^ m) =
+    derivative ((Polynomial.C c + Polynomial.X) ^ m) =
       Polynomial.C (m : ℚ) * (Polynomial.C c + Polynomial.X) ^ (m - 1) := by
   cases m with
   | zero => simp
   | succ m =>
-    rw [Polynomial.derivative_pow, Polynomial.derivative_add, Polynomial.derivative_C,
-      Polynomial.derivative_X, zero_add, mul_one, Nat.add_sub_cancel]
+    rw [derivative_pow, derivative_add, derivative_C,
+      derivative_X, zero_add, mul_one, Nat.add_sub_cancel]
 
 private lemma Ppoly_succ (n : ℕ) (u v w : ℚ) :
     Ppoly (n + 1) u v w =
       (Polynomial.C w + Polynomial.X) * Ppoly n u v w +
       (Polynomial.C u + Polynomial.X) * (Polynomial.C v + Polynomial.X) *
-        Polynomial.derivative (Ppoly n u v w) := by
+        derivative (Ppoly n u v w) := by
   set U : Polynomial ℚ := Polynomial.C u + Polynomial.X
   set V : Polynomial ℚ := Polynomial.C v + Polynomial.X
   set W : Polynomial ℚ := Polynomial.C w + Polynomial.X
@@ -383,7 +384,7 @@ private lemma Ppoly_succ (n : ℕ) (u v w : ℚ) :
         V ^ (drop (permDecompEquiv n (σ, i))) *
         W ^ (fix (permDecompEquiv n (σ, i)))) =
       W * (U ^ (exc σ) * V ^ (drop σ) * W ^ (fix σ)) +
-      U * V * Polynomial.derivative (U ^ (exc σ) * V ^ (drop σ) * W ^ (fix σ)) := by
+      U * V * derivative (U ^ (exc σ) * V ^ (drop σ) * W ^ (fix σ)) := by
     intro σ
     rw [Fin.sum_univ_castSucc, add_comm]
     -- First term: i = Fin.last n
@@ -442,11 +443,11 @@ private lemma Ppoly_succ (n : ℕ) (u v w : ℚ) :
         · simp [h, not_lt_of_gt h, ne_of_gt h]
         · simp [h.symm]
         · simp [h, not_lt_of_gt h, ne_of_lt h]
-      simp_rw [hpw, Finset.sum_add_distrib, ← Finset.sum_filter, Finset.sum_const]
+      simp_rw [hpw, sum_add_distrib, ← sum_filter, sum_const]
       rfl
     rw [hsum_split]
     -- Compare with U * V * derivative (U^exc * V^drop * W^fix)
-    rw [Polynomial.derivative_mul, Polynomial.derivative_mul,
+    rw [derivative_mul, derivative_mul,
       deriv_C_add_X_pow u (exc σ), deriv_C_add_X_pow v (drop σ), deriv_C_add_X_pow w (fix σ)]
     simp only [nsmul_eq_mul]
     have hC1 : ((exc σ : ℕ) : Polynomial ℚ) = Polynomial.C (exc σ : ℚ) := by simp
@@ -486,26 +487,26 @@ private lemma Ppoly_succ (n : ℕ) (u v w : ℚ) :
       rw [pow_succ U (exc σ), pow_succ V (drop σ)]; ring
     rw [h1', h2', h3']
     ring
-  rw [Finset.sum_congr rfl (fun σ _ => hsplit σ), Finset.sum_add_distrib, ← Finset.mul_sum,
-    ← Finset.mul_sum, map_sum]
+  rw [sum_congr rfl (fun σ _ => hsplit σ), sum_add_distrib, ← mul_sum,
+    ← mul_sum, map_sum]
 
 private noncomputable def SpolyAbs (P : ℕ → Polynomial ℚ) (U V : Polynomial ℚ) (n : ℕ) : Polynomial ℚ :=
-  ∑ k ∈ Finset.range (n + 1),
+  ∑ k ∈ range (n + 1),
     Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P k
 
-private lemma deriv_pow_of_deriv_one {A : Polynomial ℚ} (hA : Polynomial.derivative A = 1) (m : ℕ) :
-    Polynomial.derivative (A ^ m) = Polynomial.C (m : ℚ) * A ^ (m - 1) := by
+private lemma deriv_pow_of_deriv_one {A : Polynomial ℚ} (hA : derivative A = 1) (m : ℕ) :
+    derivative (A ^ m) = Polynomial.C (m : ℚ) * A ^ (m - 1) := by
   cases m with
   | zero => simp
   | succ m =>
-    rw [Polynomial.derivative_pow, hA, mul_one, Nat.add_sub_cancel]
+    rw [derivative_pow, hA, mul_one, Nat.add_sub_cancel]
 
 private lemma SpolyAbs_eq (P : ℕ → Polynomial ℚ) (U V W : Polynomial ℚ)
-    (hdU : Polynomial.derivative U = 1)
-    (hdV : Polynomial.derivative V = 1)
-    (hdW : Polynomial.derivative W = 1)
+    (hdU : derivative U = 1)
+    (hdV : derivative V = 1)
+    (hdW : derivative W = 1)
     (hP0 : P 0 = 1)
-    (hPsucc : ∀ k : ℕ, P (k + 1) = W * P k + U * V * Polynomial.derivative (P k)) :
+    (hPsucc : ∀ k : ℕ, P (k + 1) = W * P k + U * V * derivative (P k)) :
     ∀ n : ℕ, SpolyAbs P U V n = (U - V) * W ^ n := by
   intro n
   induction n using Nat.strong_induction_on with
@@ -516,86 +517,86 @@ private lemma SpolyAbs_eq (P : ℕ → Polynomial ℚ) (U V W : Polynomial ℚ)
       simp [hP0]
     | succ n =>
       have hpascal : SpolyAbs P U V (n + 1) =
-          (∑ k ∈ Finset.range (n + 1),
+          (∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n + 1 - k) - V * U ^ (n + 1 - k)) * P k) +
-          (∑ k ∈ Finset.range (n + 1),
+          (∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P (k + 1)) := by
         unfold SpolyAbs
-        rw [Finset.sum_range_succ']
+        rw [sum_range_succ']
         have h0 : Polynomial.C (Nat.choose (n + 1) 0 : ℚ) * (U * V ^ (n + 1 - 0) - V * U ^ (n + 1 - 0)) * P 0 =
             Polynomial.C (Nat.choose n 0 : ℚ) * (U * V ^ (n + 1 - 0) - V * U ^ (n + 1 - 0)) * P 0 := by
           simp
         rw [h0]
-        have hsucc : ∑ k ∈ Finset.range (n + 1),
+        have hsucc : ∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose (n + 1) (k + 1) : ℚ) * (U * V ^ (n + 1 - (k + 1)) - V * U ^ (n + 1 - (k + 1))) *
               P (k + 1) =
-          (∑ k ∈ Finset.range (n + 1),
+          (∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n (k + 1) : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P (k + 1)) +
-          (∑ k ∈ Finset.range (n + 1),
+          (∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P (k + 1)) := by
-          rw [← Finset.sum_add_distrib]
-          apply Finset.sum_congr rfl
+          rw [← sum_add_distrib]
+          apply sum_congr rfl
           intro k _
           rw [Nat.add_sub_add_right, Nat.choose_succ_succ]
           push_cast; rw [map_add]; ring
         rw [hsucc]
-        have h1 : (∑ k ∈ Finset.range (n + 1),
+        have h1 : (∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n (k + 1) : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P (k + 1)) +
             Polynomial.C (Nat.choose n 0 : ℚ) * (U * V ^ (n + 1 - 0) - V * U ^ (n + 1 - 0)) * P 0 =
-          ∑ k ∈ Finset.range (n + 1),
+          ∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n + 1 - k) - V * U ^ (n + 1 - k)) * P k := by
           have htop : Polynomial.C (Nat.choose n (n + 1) : ℚ) * (U * V ^ (n - n) - V * U ^ (n - n)) * P (n + 1) = 0 := by
             rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
-          have hdrop : ∑ k ∈ Finset.range (n + 1),
+          have hdrop : ∑ k ∈ range (n + 1),
               Polynomial.C (Nat.choose n (k + 1) : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P (k + 1) =
-            ∑ k ∈ Finset.range n,
+            ∑ k ∈ range n,
               Polynomial.C (Nat.choose n (k + 1) : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P (k + 1) := by
-            rw [Finset.sum_range_succ, htop, add_zero]
+            rw [sum_range_succ, htop, add_zero]
           rw [hdrop]
           symm
-          rw [Finset.sum_range_succ']
-          refine congrArg (· + _) (Finset.sum_congr rfl fun k _ => ?_)
+          rw [sum_range_succ']
+          refine congrArg (· + _) (sum_congr rfl fun k _ => ?_)
           rw [Nat.add_sub_add_right]
         have hrearr : ∀ a b c : Polynomial ℚ, (a + b) + c = (a + c) + b := fun a b c => by ring
         rw [hrearr, h1]
-      have hterm2 : ∑ k ∈ Finset.range (n + 1),
+      have hterm2 : ∑ k ∈ range (n + 1),
           Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) * P (k + 1) =
         W * SpolyAbs P U V n +
-        U * V * ∑ k ∈ Finset.range (n + 1),
+        U * V * ∑ k ∈ range (n + 1),
           Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) *
-            Polynomial.derivative (P k) := by
-        simp_rw [hPsucc, mul_add, Finset.sum_add_distrib]
+            derivative (P k) := by
+        simp_rw [hPsucc, mul_add, sum_add_distrib]
         congr 1
-        · unfold SpolyAbs; rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl; intro k _; ring
-        · rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl; intro k _; ring
+        · unfold SpolyAbs; rw [mul_sum]
+          apply sum_congr rfl; intro k _; ring
+        · rw [mul_sum]
+          apply sum_congr rfl; intro k _; ring
       have hderiv_K : ∀ m : ℕ,
           U * V ^ (m + 1) - V * U ^ (m + 1) =
-          U * V * Polynomial.derivative (U * V ^ m - V * U ^ m) -
+          U * V * derivative (U * V ^ m - V * U ^ m) -
           U * V * (Polynomial.C (m : ℚ) * (U * V ^ (m - 1) - V * U ^ (m - 1))) := by
         intro m
-        rw [Polynomial.derivative_sub, Polynomial.derivative_mul, Polynomial.derivative_mul,
+        rw [derivative_sub, derivative_mul, derivative_mul,
           deriv_pow_of_deriv_one hdU m, deriv_pow_of_deriv_one hdV m,
           hdU, hdV, one_mul, one_mul, pow_succ V m, pow_succ U m]
         ring
-      have hterm1 : ∑ k ∈ Finset.range (n + 1),
+      have hterm1 : ∑ k ∈ range (n + 1),
           Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n + 1 - k) - V * U ^ (n + 1 - k)) * P k =
-        U * V * (∑ k ∈ Finset.range (n + 1),
-          Polynomial.C (Nat.choose n k : ℚ) * Polynomial.derivative (U * V ^ (n - k) - V * U ^ (n - k)) * P k) -
+        U * V * (∑ k ∈ range (n + 1),
+          Polynomial.C (Nat.choose n k : ℚ) * derivative (U * V ^ (n - k) - V * U ^ (n - k)) * P k) -
         U * V * (if n = 0 then 0 else Polynomial.C (n : ℚ) * SpolyAbs P U V (n - 1)) := by
-        have hrew : ∀ k ∈ Finset.range (n + 1),
+        have hrew : ∀ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n + 1 - k) - V * U ^ (n + 1 - k)) * P k =
-            U * V * (Polynomial.C (Nat.choose n k : ℚ) * Polynomial.derivative (U * V ^ (n - k) - V * U ^ (n - k)) * P k) -
+            U * V * (Polynomial.C (Nat.choose n k : ℚ) * derivative (U * V ^ (n - k) - V * U ^ (n - k)) * P k) -
             U * V * (Polynomial.C ((Nat.choose n k * (n - k) : ℕ) : ℚ) *
               (U * V ^ (n - k - 1) - V * U ^ (n - k - 1)) * P k) := by
           intro k hk
-          have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+          have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
           have hsub : n + 1 - k = (n - k) + 1 := by omega
           rw [hsub, hderiv_K (n - k), Nat.cast_mul, map_mul]
           ring
-        rw [Finset.sum_congr rfl hrew, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-        have htail : ∑ k ∈ Finset.range (n + 1),
+        rw [sum_congr rfl hrew, sum_sub_distrib, ← mul_sum, ← mul_sum]
+        have htail : ∑ k ∈ range (n + 1),
             Polynomial.C ((Nat.choose n k * (n - k) : ℕ) : ℚ) *
               (U * V ^ (n - k - 1) - V * U ^ (n - k - 1)) * P k =
           if n = 0 then 0 else Polynomial.C (n : ℚ) * SpolyAbs P U V (n - 1) := by
@@ -603,13 +604,13 @@ private lemma SpolyAbs_eq (P : ℕ → Polynomial ℚ) (U V W : Polynomial ℚ)
           | zero => simp
           | succ m =>
             rw [if_neg (Nat.succ_ne_zero m), show m + 1 - 1 = m by omega]
-            rw [Finset.sum_range_succ]
+            rw [sum_range_succ]
             simp only [Nat.sub_self, mul_zero, Nat.cast_zero, map_zero, zero_mul, add_zero]
             unfold SpolyAbs
-            rw [Finset.mul_sum]
-            apply Finset.sum_congr rfl
+            rw [mul_sum]
+            apply sum_congr rfl
             intro k hk
-            have hkm : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+            have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
             have hch : Nat.choose (m + 1) k * (m + 1 - k) = (m + 1) * Nat.choose m k := by
               have h1 := Nat.add_one_mul_choose_eq m (m - k)
               rw [Nat.choose_symm hkm, show m - k + 1 = m + 1 - k by omega,
@@ -618,24 +619,24 @@ private lemma SpolyAbs_eq (P : ℕ → Polynomial ℚ) (U V W : Polynomial ℚ)
             rw [hch, Nat.cast_mul, map_mul, show m + 1 - k - 1 = m - k by omega]
             ring
         rw [htail]
-      have hderiv_S : Polynomial.derivative (SpolyAbs P U V n) =
-          (∑ k ∈ Finset.range (n + 1),
-            Polynomial.C (Nat.choose n k : ℚ) * Polynomial.derivative (U * V ^ (n - k) - V * U ^ (n - k)) * P k) +
-          (∑ k ∈ Finset.range (n + 1),
+      have hderiv_S : derivative (SpolyAbs P U V n) =
+          (∑ k ∈ range (n + 1),
+            Polynomial.C (Nat.choose n k : ℚ) * derivative (U * V ^ (n - k) - V * U ^ (n - k)) * P k) +
+          (∑ k ∈ range (n + 1),
             Polynomial.C (Nat.choose n k : ℚ) * (U * V ^ (n - k) - V * U ^ (n - k)) *
-              Polynomial.derivative (P k)) := by
+              derivative (P k)) := by
         unfold SpolyAbs
-        rw [map_sum, ← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
+        rw [map_sum, ← sum_add_distrib]
+        apply sum_congr rfl
         intro k _
-        rw [Polynomial.derivative_mul, Polynomial.derivative_C_mul]
+        rw [derivative_mul, derivative_C_mul]
       have hcomb : SpolyAbs P U V (n + 1) =
-          W * SpolyAbs P U V n + U * V * Polynomial.derivative (SpolyAbs P U V n) -
+          W * SpolyAbs P U V n + U * V * derivative (SpolyAbs P U V n) -
           U * V * (if n = 0 then 0 else Polynomial.C (n : ℚ) * SpolyAbs P U V (n - 1)) := by
         rw [hpascal, hterm1, hterm2, hderiv_S]
         ring
       rw [hcomb, ih n (by omega)]
-      rw [Polynomial.derivative_mul, Polynomial.derivative_sub, hdU, hdV, sub_self, zero_mul,
+      rw [derivative_mul, derivative_sub, hdU, hdV, sub_self, zero_mul,
         zero_add, deriv_pow_of_deriv_one hdW n]
       cases n with
       | zero =>
@@ -659,36 +660,36 @@ private lemma Spoly_eq (n : ℕ) (u v w : ℚ) :
   exact h
 
 private lemma coeff_identity (n : ℕ) (t : ℚ) (ht : t ≠ 0) :
-    ∑ k ∈ Finset.range (n + 1),
+    ∑ k ∈ range (n + 1),
       (Nat.choose n k : ℚ) * (t ^ (n - k) - t ^ 2 * (t⁻¹) ^ (n - k)) *
         (∑ j ∈ Finset.Icc (-(k : ℤ)) (k : ℤ), (T k j : ℚ) * t ^ j) =
     (1 - t ^ 2) := by
-  have hS := congrArg (Polynomial.eval 0) (Spoly_eq n t t⁻¹ 1)
+  have hS := congrArg (eval 0) (Spoly_eq n t t⁻¹ 1)
   have hP_eval : ∀ k : ℕ, (Ppoly k t t⁻¹ 1).eval 0 =
       ∑ j ∈ Finset.Icc (-(k : ℤ)) (k : ℤ), (T k j : ℚ) * t ^ j := by
     intro k
     rw [sum_T_eq_sum_perm]
     unfold Ppoly
-    rw [Polynomial.eval_finsetSum]
-    apply Finset.sum_congr rfl
+    rw [eval_finsetSum]
+    apply sum_congr rfl
     intro σ _
-    simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_add,
-      Polynomial.eval_C, Polynomial.eval_X, add_zero, one_pow, mul_one,
+    simp only [eval_mul, eval_pow, eval_add,
+      eval_C, eval_X, add_zero, one_pow, mul_one,
       barycenter_eq_exc_sub_drop, zpow_sub₀ ht, zpow_natCast, div_eq_mul_inv, inv_pow]
   unfold Spoly SpolyAbs at hS
-  rw [Polynomial.eval_finsetSum] at hS
-  simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_add,
-    Polynomial.eval_C, Polynomial.eval_X, add_zero, one_pow, mul_one, hP_eval] at hS
+  rw [eval_finsetSum] at hS
+  simp only [eval_mul, eval_sub, eval_pow, eval_add,
+    eval_C, eval_X, add_zero, one_pow, mul_one, hP_eval] at hS
   -- Multiply hS by (-t) so -t * (t * (t⁻¹)^m - t⁻¹ * t^m) = t^m - t^2 * (t⁻¹)^m and -t * (t - t⁻¹) = 1 - t^2
   have hmul := congrArg (fun x => (-t) * x) hS
-  rw [Finset.mul_sum] at hmul
-  have hlhs : ∑ k ∈ Finset.range (n + 1),
+  rw [mul_sum] at hmul
+  have hlhs : ∑ k ∈ range (n + 1),
       (-t) * ((Nat.choose n k : ℚ) * (t * (t⁻¹) ^ (n - k) - t⁻¹ * t ^ (n - k)) *
         ∑ j ∈ Finset.Icc (-(k : ℤ)) (k : ℤ), (T k j : ℚ) * t ^ j) =
-    ∑ k ∈ Finset.range (n + 1),
+    ∑ k ∈ range (n + 1),
       (Nat.choose n k : ℚ) * (t ^ (n - k) - t ^ 2 * (t⁻¹) ^ (n - k)) *
         ∑ j ∈ Finset.Icc (-(k : ℤ)) (k : ℤ), (T k j : ℚ) * t ^ j := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro k _
     have ht1 : t * t⁻¹ = 1 := mul_inv_cancel₀ ht
     have hker : (-t) * (t * (t⁻¹) ^ (n - k) - t⁻¹ * t ^ (n - k)) =
@@ -713,22 +714,22 @@ private lemma main_eq (t : ℚ) (ht : t ≠ 0) :
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   simp only [map_sub, map_smul, smul_eq_mul, expSeries, egf, PowerSeries.coeff_mk, one_pow]
   have hfac_n : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have hsum : ∑ k ∈ Finset.range (n + 1),
+  have hsum : ∑ k ∈ range (n + 1),
       (t ^ k / (k.factorial : ℚ) - t ^ 2 * ((t⁻¹) ^ k / (k.factorial : ℚ))) *
         ((∑ j ∈ Finset.Icc (-((n - k : ℕ) : ℤ)) ((n - k : ℕ) : ℤ), (T (n - k) j : ℚ) * t ^ j) /
           ((n - k).factorial : ℚ)) =
-    ((n.factorial : ℚ))⁻¹ * ∑ k ∈ Finset.range (n + 1),
+    ((n.factorial : ℚ))⁻¹ * ∑ k ∈ range (n + 1),
       (Nat.choose n k : ℚ) * (t ^ (n - k) - t ^ 2 * (t⁻¹) ^ (n - k)) *
         (∑ j ∈ Finset.Icc (-(k : ℤ)) (k : ℤ), (T k j : ℚ) * t ^ j) := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_bij (fun k _ => n - k)
-    · intro k hk; simp only [Finset.mem_range] at hk ⊢; omega
-    · intro k1 hk1 k2 hk2 h; simp only [Finset.mem_range] at hk1 hk2; omega
+    rw [mul_sum]
+    apply sum_bij (fun k _ => n - k)
+    · intro k hk; simp only [mem_range] at hk ⊢; omega
+    · intro k1 hk1 k2 hk2 h; simp only [mem_range] at hk1 hk2; omega
     · intro k hk
-      simp only [Finset.mem_range] at hk
-      refine ⟨n - k, Finset.mem_range.mpr (by omega), by omega⟩
+      simp only [mem_range] at hk
+      refine ⟨n - k, mem_range.mpr (by omega), by omega⟩
     · intro k hk
-      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+      have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
       have hsub : n - (n - k) = k := by omega
       rw [hsub]
       have hch : (Nat.choose n (n - k) : ℚ) * ((n - k).factorial : ℚ) * (k.factorial : ℚ) =

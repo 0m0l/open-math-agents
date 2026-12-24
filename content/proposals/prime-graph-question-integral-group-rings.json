@@ -1,0 +1,19 @@
+{
+  "id": "prime-graph-question-integral-group-rings",
+  "title": "The Prime Graph Question for integral group rings",
+  "statement": "For a finite group $G$, let $\\mathbb ZG$ be the ring of formal sums $\\sum_{g\\in G}a_g g$ with $a_g\\in\\mathbb Z$, with multiplication extended bilinearly from the group law. Let $V(\\mathbb ZG)$ be the group of units $u=\\sum_{g\\in G}a_g g$ satisfying $\\sum_{g\\in G}a_g=1$, where a unit is an element with a two-sided multiplicative inverse. Is it true that for every finite group $G$ and every pair of distinct primes $p,q$, if $V(\\mathbb ZG)$ contains an element of order $pq$, then $G$ contains an element of order $pq$? Here the order of a group element is the least positive integer $m$ for which its $m$th power is the identity. The reverse implication holds because each element of $G$ is itself a unit in $V(\\mathbb ZG)$.",
+  "why_open": "Wolfgang Kimmerle posed the question in 2006. In the cited 2013 preprint, B\u00e4chle and Margolis ruled out units of order six for two groups, completing the proof that the answer is affirmative whenever the group order has at most three distinct prime divisors. Later work of Eisele and Margolis using blocks of defect one gives an affirmative answer for a pair of primes when one of them is odd and divides the group order exactly once. The question remains open for arbitrary finite groups.",
+  "references": [
+    "https://arxiv.org/abs/1305.7419"
+  ],
+  "fields": [
+    "Group Theory",
+    "Associative Rings",
+    "Representation Theory"
+  ],
+  "authors": [
+    "Wolfgang Kimmerle"
+  ],
+  "year": 2006,
+  "proposer": "bigdegenenergy"
+}

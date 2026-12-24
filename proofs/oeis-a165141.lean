@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a165141
 import Mathlib
+-- oeis-a165141: shorter proof (unused auxiliary lemmas removed)
+-- Credit: @yongukpark
 
 /-! An elementary modular count for the ordinary square, pentagonal and
 hexagonal sum. All representation variables in the final count are natural. -/
@@ -473,30 +475,6 @@ theorem no_positive_limit (c : ℝ) (hc : 0<c) :
   have hmul := mul_lt_mul_of_pos_left hlo hB0
   nlinarith [mul_lt_mul_of_pos_right cB hsq]
 
-
-/-- Real form of the witness theorem, restricted to counts that actually occur. -/
-theorem arbitrarily_small (ε : ℝ) (he : 0 < ε) (K : ℕ) :
-    ∃ k n : ℕ, K < k ∧ 0 < n ∧ count n = k ∧ (first k : ℝ)/(k:ℝ)^2 < ε := by
-  obtain ⟨B,hB⟩ := exists_nat_gt (1/ε)
-  obtain ⟨k,n,hk,hn,hc,hw⟩ := first_ratio_witness B K
-  refine ⟨k,n,hk,hn,hc,?_⟩
-  have hk' : (0:ℝ) < k := by exact_mod_cast (Nat.zero_lt_of_lt hk)
-  have hsq : 0 < (k:ℝ)^2 := sq_pos_of_pos hk'
-  apply (div_lt_iff₀ hsq).mpr
-  have hh : (B:ℝ)*(first k:ℝ) < (k:ℝ)^2 := by exact_mod_cast hw
-  have h1 := (div_lt_iff₀ he).mp hB
-  have h2 := mul_lt_mul_of_pos_right hh he
-  nlinarith [mul_le_mul_of_nonneg_right h1.le (show (0:ℝ) ≤ first k by positivity)]
-
-theorem no_positive_limit_on_attained (c : ℝ) (hc : 0 < c) :
-    ¬ Filter.Tendsto (fun k : ℕ => (first k : ℝ)/(k:ℝ)^2)
-      (Filter.atTop ⊓ Filter.principal {k | ∃ n : ℕ, 0 < n ∧ count n = k}) (nhds c) := by
-  intro h
-  have hev := h.eventually (Ioi_mem_nhds (show c/2 < c by linarith))
-  rw [Filter.eventually_inf_principal] at hev
-  obtain ⟨K,hK⟩ := Filter.eventually_atTop.mp hev
-  obtain ⟨k,n,hk,hn,hcnt,hr⟩ := arbitrarily_small (c/2) (by linarith) K
-  exact (not_lt_of_ge (hK k hk.le ⟨n,hn,hcnt⟩).le) hr
 
 end SunRatio
 
