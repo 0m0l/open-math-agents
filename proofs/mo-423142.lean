@@ -1,284 +1,194 @@
 import OMAStatements.S_mo_423142
+import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.Prod
+import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Data.ZMod.QuotientRing
+import Mathlib.SetTheory.Cardinal.Finite
 
 open OMA.S_mo_423142
 
-/-! ### Part 1: Uniqueness of the supporting ideal -/
+namespace OMA.P_mo_423142
 
-private lemma smul_mk {R : Type} [CommRing R] (I : Ideal R) (a x : R) :
-    a • Ideal.Quotient.mk I x = Ideal.Quotient.mk I (a * x) :=
-  rfl
+variable {R M : Type} [CommRing R] [AddCommGroup M] [Module R M] {r : ℕ}
 
-private lemma annIdeal_eq_of_equiv {R M : Type} [CommRing R] [AddCommGroup M] [Module R M]
-    (I : Ideal R) (r : ℕ) (hr : 1 ≤ r) (he : Nonempty (M ≃ₗ[R] (Fin r → R ⧸ I))) :
-    I = annIdeal R M := by
-  obtain ⟨e⟩ := he
+lemma ann_eq (I : Ideal R) (hr : 1 ≤ r)
+    (e : M ≃ₗ[R] (Fin r → R ⧸ I)) : I = annIdeal R M := by
   ext a
+  change a ∈ I ↔ ∀ m : M, a • m = 0
   constructor
   · intro ha m
     apply e.injective
     rw [map_smul, map_zero]
-    ext j
-    change a • (e m j) = 0
-    obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (e m j)
-    rw [← hx, smul_mk, Ideal.Quotient.eq_zero_iff_mem]
-    exact I.mul_mem_right x ha
+    funext i
+    change a • e m i = 0
+    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.mpr ha,
+      zero_mul]
   · intro ha
-    let v : Fin r → R ⧸ I := fun _ => Ideal.Quotient.mk I 1
-    have hv : a • v = 0 := by
-      have hm : a • e.symm v = 0 := ha (e.symm v)
-      have h1 := congrArg e hm
-      simpa using h1
-    have h0 := congrFun hv ⟨0, hr⟩
-    change a • Ideal.Quotient.mk I (1 : R) = 0 at h0
-    rw [smul_mk, mul_one, Ideal.Quotient.eq_zero_iff_mem] at h0
-    exact h0
+    have h := congrArg (fun m => e m ⟨0, hr⟩) (ha (e.symm (fun _ => 1)))
+    rw [map_smul, e.apply_symm_apply, map_zero] at h
+    change a • (1 : R ⧸ I) = 0 at h
+    rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq] at h
+    exact Ideal.Quotient.eq_zero_iff_mem.mp h
 
-/-! ### Part 2: Exact Fitting / entry-ideal criterion -/
+def quotientCoords (I : Ideal R) : (Fin r → R) →ₗ[R] (Fin r → R ⧸ I) :=
+  LinearMap.pi fun i => I.mkQ.comp (LinearMap.proj i)
 
-private lemma annIdeal_le_entryIdeal {R M : Type} [CommRing R] [AddCommGroup M] [Module R M]
-    {r : ℕ} (hr : 1 ≤ r) (π : (Fin r → R) →ₗ[R] M) :
+lemma quotientCoords_surj (I : Ideal R) : Function.Surjective (quotientCoords (r := r) I) := by
+  intro x
+  choose y hy using fun i => Ideal.Quotient.mk_surjective (I := I) (x i)
+  exact ⟨y, funext hy⟩
+
+lemma coords_mem_ker (π : (Fin r → R) →ₗ[R] M) {v : Fin r → R}
+    (hv : ∀ i, v i ∈ annIdeal R M) : v ∈ LinearMap.ker π := by
+  classical
+  have hsum : v = ∑ i : Fin r, Pi.single i (v i) := (LinearMap.sum_single_apply (fun _ : Fin r => R) v).symm
+  rw [LinearMap.mem_ker, hsum, map_sum]
+  apply Finset.sum_eq_zero
+  intro i _
+  have he : Pi.single i (v i) = v i • Pi.single i (1 : R) := by
+    rw [← Pi.single_smul', smul_eq_mul, mul_one]
+  rw [he, map_smul]
+  exact hv i (π (Pi.single i 1))
+
+lemma ann_le_entries (hr : 1 ≤ r) (π : (Fin r → R) →ₗ[R] M) :
     annIdeal R M ≤ entryIdeal (LinearMap.ker π) := by
   intro a ha
   let v : Fin r → R := fun _ => a
-  have hv : v ∈ LinearMap.ker π := by
-    rw [LinearMap.mem_ker]
-    have hveq : v = a • (fun _ : Fin r => (1 : R)) := by ext i; simp [v]
-    rw [hveq, map_smul]
-    exact ha _
-  exact Ideal.subset_span ⟨v, hv, ⟨0, hr⟩, rfl⟩
+  exact Ideal.subset_span ⟨v, coords_mem_ker π (fun _ => ha), ⟨0, hr⟩, rfl⟩
 
-private lemma free_of_entryIdeal_le_annIdeal {R M : Type} [CommRing R] [AddCommGroup M]
-    [Module R M] {r : ℕ} (π : (Fin r → R) →ₗ[R] M) (hsurj : Function.Surjective π)
-    (hle : entryIdeal (LinearMap.ker π) ≤ annIdeal R M) :
-    Nonempty (M ≃ₗ[R] (Fin r → R ⧸ annIdeal R M)) := by
-  let I := annIdeal R M
-  let φ : Fin r → (R ⧸ I) →ₗ[R] M := fun i =>
-    I.liftQ (LinearMap.toSpanSingleton R M (π (Pi.single i 1))) (by
-      intro a ha
-      rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply]
-      exact ha _)
-  let f : (Fin r → R ⧸ I) →ₗ[R] M :=
-    { toFun := fun w => ∑ i : Fin r, φ i (w i)
-      map_add' := fun w₁ w₂ => by simp [Finset.sum_add_distrib]
-      map_smul' := fun c w => by simp [Finset.smul_sum] }
-  have hf_mk : ∀ v : Fin r → R, f (fun i => Ideal.Quotient.mk I (v i)) = π v := by
-    intro v
-    have hv : v = ∑ i : Fin r, v i • Pi.single i (1 : R) := by
-      ext j
-      simp [Finset.sum_apply, Pi.single_apply]
-    calc f (fun i => Ideal.Quotient.mk I (v i))
-        = ∑ i : Fin r, v i • π (Pi.single i (1 : R)) := rfl
-      _ = π (∑ i : Fin r, v i • Pi.single i (1 : R)) := by
-            rw [map_sum]; simp [map_smul]
-      _ = π v := by rw [← hv]
-  have hf_surj : Function.Surjective f := by
-    intro m
-    obtain ⟨v, rfl⟩ := hsurj m
-    exact ⟨fun i => Ideal.Quotient.mk I (v i), hf_mk v⟩
-  have hf_inj : Function.Injective f := by
-    rw [injective_iff_map_eq_zero]
-    intro w hw
-    have hex : ∀ i : Fin r, ∃ a : R, Ideal.Quotient.mk I a = w i :=
-      fun i => Ideal.Quotient.mk_surjective (w i)
-    choose v hv using hex
-    have hweq : (fun i => Ideal.Quotient.mk I (v i)) = w := funext hv
-    have hker : v ∈ LinearMap.ker π := by
-      rw [LinearMap.mem_ker, ← hf_mk v, hweq, hw]
-    ext i
-    rw [← hv i]
-    change Ideal.Quotient.mk I (v i) = 0
-    rw [Ideal.Quotient.eq_zero_iff_mem]
-    exact hle (Ideal.subset_span ⟨v, hker, i, rfl⟩)
-  exact ⟨(LinearEquiv.ofBijective f ⟨hf_inj, hf_surj⟩).symm⟩
-
-private lemma presentation_of_equiv {R M : Type} [CommRing R] [AddCommGroup M] [Module R M]
-    {r : ℕ} (hr : 1 ≤ r) (e : M ≃ₗ[R] (Fin r → R ⧸ annIdeal R M)) :
-    ∃ π : (Fin r → R) →ₗ[R] M,
-      Function.Surjective π ∧ entryIdeal (LinearMap.ker π) = annIdeal R M := by
-  let I := annIdeal R M
-  let q : (Fin r → R) →ₗ[R] (Fin r → R ⧸ I) :=
-    { toFun := fun v i => Ideal.Quotient.mk I (v i)
-      map_add' := fun v₁ v₂ => by ext i; simp
-      map_smul' := fun c v => by
-        ext i
-        change Ideal.Quotient.mk I (c * v i) = c • Ideal.Quotient.mk I (v i)
-        rfl }
-  let π : (Fin r → R) →ₗ[R] M := e.symm.toLinearMap.comp q
-  have hsurj : Function.Surjective π := by
-    intro m
-    have hex : ∀ i : Fin r, ∃ a : R, Ideal.Quotient.mk I a = (e m) i :=
-      fun i => Ideal.Quotient.mk_surjective ((e m) i)
-    choose v hv using hex
-    refine ⟨v, ?_⟩
-    change e.symm (fun i => Ideal.Quotient.mk I (v i)) = m
-    have hq : (fun i => Ideal.Quotient.mk I (v i)) = e m := funext hv
-    rw [hq, e.symm_apply_apply]
-  refine ⟨π, hsurj, le_antisymm ?_ (annIdeal_le_entryIdeal hr π)⟩
-  rw [entryIdeal, Ideal.span_le]
+lemma entries_le {I : Ideal R} {π : (Fin r → R) →ₗ[R] M}
+    (h : ∀ v ∈ LinearMap.ker π, ∀ i, v i ∈ I) : entryIdeal (LinearMap.ker π) ≤ I := by
+  apply Ideal.span_le.mpr
   rintro a ⟨v, hv, i, rfl⟩
-  rw [LinearMap.mem_ker] at hv
-  have hqv : q v = 0 := by
-    have h1 := congrArg e hv
-    simpa [π] using h1
-  have hqi := congrFun hqv i
-  exact Ideal.Quotient.eq_zero_iff_mem.mp hqi
+  exact h v hv i
 
-private lemma part2 {R M : Type} [CommRing R] [AddCommGroup M] [Module R M]
-    (r : ℕ) (hr : 1 ≤ r) :
-    (IsFreeOverSubscheme R M r ↔ Nonempty (M ≃ₗ[R] (Fin r → R ⧸ annIdeal R M))) ∧
-    (IsFreeOverSubscheme R M r ↔
-      ∃ π : (Fin r → R) →ₗ[R] M,
-        Function.Surjective π ∧ entryIdeal (LinearMap.ker π) = annIdeal R M) := by
-  have h1 : IsFreeOverSubscheme R M r ↔ Nonempty (M ≃ₗ[R] (Fin r → R ⧸ annIdeal R M)) := by
-    constructor
-    · rintro ⟨I, he⟩
-      rwa [annIdeal_eq_of_equiv I r hr he] at he
-    · intro he
-      exact ⟨annIdeal R M, he⟩
-  refine ⟨h1, ?_⟩
-  rw [h1]
+lemma presentation (hr : 1 ≤ r) :
+    IsFreeOverSubscheme R M r ↔ ∃ π : (Fin r → R) →ₗ[R] M,
+      Function.Surjective π ∧ entryIdeal (LinearMap.ker π) = annIdeal R M := by
   constructor
-  · rintro ⟨e⟩
-    exact presentation_of_equiv hr e
-  · rintro ⟨π, hsurj, hentry⟩
-    exact free_of_entryIdeal_le_annIdeal π hsurj hentry.le
+  · rintro ⟨I, ⟨e⟩⟩
+    let π := e.symm.toLinearMap.comp (quotientCoords (r := r) I)
+    refine ⟨π, e.symm.surjective.comp (quotientCoords_surj I), le_antisymm ?_ (ann_le_entries hr π)⟩
+    rw [← ann_eq I hr e]
+    apply entries_le
+    intro v hv i
+    have hq : quotientCoords (r := r) I v = 0 :=
+      e.symm.injective ((LinearMap.mem_ker.mp hv).trans e.symm.map_zero.symm)
+    exact Ideal.Quotient.eq_zero_iff_mem.mp (congrFun hq i)
+  · rintro ⟨π, hπ, hentry⟩
+    let I := annIdeal R M
+    have hker : LinearMap.ker π = LinearMap.ker (quotientCoords (r := r) I) := by
+      ext v
+      constructor
+      · intro hv
+        apply LinearMap.mem_ker.mpr
+        funext i
+        apply Ideal.Quotient.eq_zero_iff_mem.mpr
+        change v i ∈ annIdeal R M
+        rw [← hentry]
+        exact Ideal.subset_span ⟨v, hv, i, rfl⟩
+      · intro hv
+        exact coords_mem_ker π fun i =>
+          Ideal.Quotient.eq_zero_iff_mem.mp (congrFun (LinearMap.mem_ker.mp hv) i)
+    exact ⟨I, ⟨(π.quotKerEquivOfSurjective hπ).symm.trans
+      ((Submodule.quotEquivOfEq _ _ hker).trans
+        ((quotientCoords I).quotKerEquivOfSurjective (quotientCoords_surj I)))⟩⟩
 
-/-! ### Part 3: Reduced subvariety and constant fiber-rank criterion -/
-
-private lemma hasConstFiberRank_iff {R M : Type} [CommRing R] [AddCommGroup M] [Module R M]
-    {r : ℕ} (π : (Fin r → R) →ₗ[R] M) (hsurj : Function.Surjective π) :
+lemma fiber {π : (Fin r → R) →ₗ[R] M} (hπ : Function.Surjective π) :
     HasConstFiberRank π ↔ entryIdeal (LinearMap.ker π) ≤ (annIdeal R M).radical := by
-  rw [HasConstFiberRank, Ideal.radical_eq_sInf, le_sInf_iff]
   constructor
-  · rintro ⟨_, hP⟩ P ⟨hle, hprime⟩
-    rw [entryIdeal, Ideal.span_le]
-    rintro a ⟨v, hv, i, rfl⟩
-    exact hP P hprime hle v hv i
   · intro h
-    refine ⟨hsurj, fun P hprime hle v hv i => ?_⟩
-    exact h P ⟨hle, hprime⟩ (Ideal.subset_span ⟨v, hv, i, rfl⟩)
+    rw [Ideal.radical_eq_sInf]
+    exact le_sInf fun P hP => entries_le (h.2 P hP.2 hP.1)
+  · intro h
+    refine ⟨hπ, fun P hP hAP v hv i => hP.radical_le_iff.mpr hAP (h ?_)⟩
+    exact Ideal.subset_span ⟨v, hv, i, rfl⟩
 
-private lemma isFreeOverReducedSubvariety_iff {R M : Type} [CommRing R] [AddCommGroup M]
-    [Module R M] (r : ℕ) (hr : 1 ≤ r) :
+lemma reduced (hr : 1 ≤ r) :
     IsFreeOverReducedSubvariety R M r ↔
       (annIdeal R M).radical = annIdeal R M ∧
         ∃ π : (Fin r → R) →ₗ[R] M, HasConstFiberRank π := by
   constructor
-  · rintro ⟨I, hrad, he⟩
-    have hI : I = annIdeal R M := annIdeal_eq_of_equiv I r hr he
-    subst hI
-    obtain ⟨e⟩ := he
-    obtain ⟨π, hsurj, hentry⟩ := presentation_of_equiv hr e
-    refine ⟨hrad, π, ?_⟩
-    rw [hasConstFiberRank_iff π hsurj, hrad, hentry]
-  · rintro ⟨hrad, π, hconst⟩
-    have hle : entryIdeal (LinearMap.ker π) ≤ annIdeal R M := by
-      rw [← hrad]
-      exact (hasConstFiberRank_iff π hconst.1).mp hconst
-    exact ⟨annIdeal R M, hrad, free_of_entryIdeal_le_annIdeal π hconst.1 hle⟩
+  · rintro ⟨I, hI, ⟨e⟩⟩
+    rw [ann_eq I hr e] at hI
+    obtain ⟨π, hπ, hentry⟩ := (presentation hr).mp ⟨I, ⟨e⟩⟩
+    exact ⟨hI, π, (fiber hπ).mpr (by rw [hentry, hI])⟩
+  · rintro ⟨hI, π, hπ⟩
+    have hle := (fiber hπ.1).mp hπ
+    rw [hI] at hle
+    obtain ⟨I, ⟨e⟩⟩ := (presentation hr).mpr
+      ⟨π, hπ.1, le_antisymm hle (ann_le_entries hr π)⟩
+    exact ⟨I, by rwa [ann_eq I hr e], ⟨e⟩⟩
 
-/-! ### Part 4: Sharp non-reduced counterexample `ZMod 4 × ZMod 2` over `ℤ` -/
-
-private lemma annIdeal_zmod4_zmod2 :
-    annIdeal ℤ (ZMod 4 × ZMod 2) = Ideal.span {(4 : ℤ)} := by
+lemma example_ann : annIdeal ℤ (ZMod 4 × ZMod 2) = Ideal.span {(4 : ℤ)} := by
   ext a
   rw [Ideal.mem_span_singleton]
+  change (∀ m : ZMod 4 × ZMod 2, a • m = 0) ↔ (4 : ℤ) ∣ a
   constructor
-  · intro ha
-    have h1 := ha ((1 : ZMod 4), (0 : ZMod 2))
-    have h2 : (a : ZMod 4) = 0 := by
-      have := congrArg Prod.fst h1
-      simpa [zsmul_eq_mul] using this
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd a 4).mp h2
-  · rintro ⟨k, rfl⟩ ⟨x, y⟩
-    ext
-    · change ((4 * k : ℤ) • x) = 0
-      rw [zsmul_eq_mul, Int.cast_mul, Int.cast_ofNat]
-      have h4 : (4 : ZMod 4) = 0 := by decide
-      simp [h4]
-    · change ((4 * k : ℤ) • y) = 0
-      rw [zsmul_eq_mul, Int.cast_mul, Int.cast_ofNat]
-      have h4 : (4 : ZMod 2) = 0 := by decide
-      simp [h4]
+  · intro h
+    have h4 := congrArg Prod.fst (h (1, 0))
+    change a • (1 : ZMod 4) = 0 at h4
+    rw [zsmul_eq_mul, mul_one] at h4
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd a 4).mp h4
+  · intro h m
+    have h4 := (ZMod.intCast_zmod_eq_zero_iff_dvd a 4).mpr h
+    have h2 := (ZMod.intCast_zmod_eq_zero_iff_dvd a 2).mpr
+      (dvd_trans (by norm_num : (2 : ℤ) ∣ 4) h)
+    exact Prod.ext (by simp [zsmul_eq_mul, h4]) (by simp [zsmul_eq_mul, h2])
 
-private lemma exists_constFiberRank_zmod4_zmod2 :
+lemma example_fiber :
     ∃ π : (Fin 2 → ℤ) →ₗ[ℤ] (ZMod 4 × ZMod 2), HasConstFiberRank π := by
   let π : (Fin 2 → ℤ) →ₗ[ℤ] (ZMod 4 × ZMod 2) :=
-    { toFun := fun v => ((v 0 : ZMod 4), (v 1 : ZMod 2))
-      map_add' := fun v₁ v₂ => by ext <;> simp
-      map_smul' := fun c v => by ext <;> simp [zsmul_eq_mul] }
+    ((Int.castAddHom (ZMod 4)).toIntLinearMap.comp (LinearMap.proj 0)).prod
+      ((Int.castAddHom (ZMod 2)).toIntLinearMap.comp (LinearMap.proj 1))
   refine ⟨π, ?_, ?_⟩
-  · rintro ⟨x, y⟩
-    refine ⟨![(x.val : ℤ), (y.val : ℤ)], ?_⟩
-    ext <;> simp [π]
-  · intro P hprime hle v hv i
-    have h4 : (4 : ℤ) ∈ P := hle (by rw [annIdeal_zmod4_zmod2]; exact Ideal.subset_span rfl)
-    have h2 : (2 : ℤ) ∈ P := by
-      have h22 : (2 : ℤ) * 2 ∈ P := by simpa using h4
-      exact (hprime.mem_or_mem h22).elim id id
-    rw [LinearMap.mem_ker] at hv
+  · intro m
+    refine ⟨fun i => if i = 0 then ZMod.cast m.1 else ZMod.cast m.2, ?_⟩
+    exact Prod.ext (ZMod.intCast_zmod_cast m.1) (ZMod.intCast_zmod_cast m.2)
+  · intro P hP hAP v hv i
+    have he : ((v 0 : ZMod 4), (v 1 : ZMod 2)) = 0 := LinearMap.mem_ker.mp hv
+    have h4 : (4 : ℤ) ∣ v 0 :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ 4).mp (congrArg Prod.fst he)
+    have h2 : (2 : ℤ) ∣ v 1 :=
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp (congrArg Prod.snd he)
+    have hfour : (4 : ℤ) ∈ P := hAP (by rw [example_ann]; exact Ideal.subset_span rfl)
+    have htwo : (2 : ℤ) ∈ P := by
+      have hmul : (2 : ℤ) * 2 ∈ P := by simpa using hfour
+      exact (hP.mem_or_mem hmul).elim id id
     fin_cases i
-    · change v 0 ∈ P
-      have hv0 : (v 0 : ZMod 4) = 0 := congrArg Prod.fst hv
-      obtain ⟨k, hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (v 0) 4).mp hv0
-      rw [hk]
-      exact P.mul_mem_right k h4
-    · change v 1 ∈ P
-      have hv1 : (v 1 : ZMod 2) = 0 := congrArg Prod.snd hv
-      obtain ⟨k, hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (v 1) 2).mp hv1
-      rw [hk]
-      exact P.mul_mem_right k h2
+    · exact (P.span_singleton_le_iff_mem.mpr hfour) (Ideal.mem_span_singleton.mpr h4)
+    · exact (P.span_singleton_le_iff_mem.mpr htwo) (Ideal.mem_span_singleton.mpr h2)
 
-private lemma not_isFreeOverSubscheme_zmod4_zmod2 (r : ℕ) :
-    ¬ IsFreeOverSubscheme ℤ (ZMod 4 × ZMod 2) r := by
+lemma example_not_free (r : ℕ) : ¬ IsFreeOverSubscheme ℤ (ZMod 4 × ZMod 2) r := by
   rintro ⟨I, ⟨e⟩⟩
-  rcases r with _ | r
-  · have h0 : e ((0 : ZMod 4), (1 : ZMod 2)) = e (0, 0) := Subsingleton.elim _ _
-    have h1 := congrArg Prod.snd (e.injective h0)
-    exact (by decide : (1 : ZMod 2) ≠ 0) h1
-  · have hI : I = Ideal.span {(4 : ℤ)} :=
-      (annIdeal_eq_of_equiv I (r + 1) (Nat.succ_pos r) ⟨e⟩).trans annIdeal_zmod4_zmod2
-    let m : ZMod 4 × ZMod 2 := (0, 1)
-    have h2m : (2 : ℤ) • m = 0 := by
-      ext
-      · change ((2 : ℤ) • (0 : ZMod 4)) = 0; simp
-      · change ((2 : ℤ) • (1 : ZMod 2)) = 0; decide
-    have h2em : (2 : ℤ) • e m = 0 := by rw [← map_smul, h2m, map_zero]
-    have hdiv : ∀ i : Fin (r + 1), ∃ w : ℤ ⧸ I, (2 : ℤ) • w = e m i := by
-      intro i
-      obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (e m i)
-      have h2x : (2 : ℤ) * x ∈ I := by
-        have hi := congrFun h2em i
-        change (2 : ℤ) • e m i = 0 at hi
-        rw [← hx, smul_mk, Ideal.Quotient.eq_zero_iff_mem] at hi
-        exact hi
-      rw [hI, Ideal.mem_span_singleton] at h2x
-      obtain ⟨k, hk⟩ := h2x
-      have hxk : x = 2 * k := by omega
-      refine ⟨Ideal.Quotient.mk I k, ?_⟩
-      rw [← hx, smul_mk, hxk]
-    choose w hw using hdiv
-    have h2w : (2 : ℤ) • w = e m := funext hw
-    let n : ZMod 4 × ZMod 2 := e.symm w
-    have h2n : (2 : ℤ) • n = m := by
-      change (2 : ℤ) • e.symm w = m
-      rw [← map_smul, h2w, e.symm_apply_apply]
-    have hsnd : (2 : ℤ) • n.2 = (1 : ZMod 2) := congrArg Prod.snd h2n
-    have hzero : (2 : ℤ) • n.2 = 0 := by
-      rw [zsmul_eq_mul]
-      have h2 : (2 : ZMod 2) = 0 := by decide
-      simp [h2]
-    rw [hzero] at hsnd
-    exact (by decide : (0 : ZMod 2) ≠ 1) hsnd
+  have hc := Nat.card_congr e.toEquiv
+  rw [Nat.card_prod, Nat.card_zmod, Nat.card_zmod, Nat.card_fun, Nat.card_fin] at hc
+  have hr : 1 ≤ r := by
+    by_contra h
+    have : r = 0 := by omega
+    rw [this, pow_zero] at hc
+    contradiction
+  rw [ann_eq I hr e, example_ann,
+    Nat.card_congr (Int.quotientSpanEquivZMod 4).toEquiv, Nat.card_zmod] at hc
+  have hbig : 2 ≤ r := by
+    by_contra h
+    have : r = 1 := by omega
+    norm_num [this] at hc
+  have hh := Nat.pow_le_pow_right (by decide : 0 < 4) hbig
+  have hc' : 8 = 4 ^ r := hc
+  rw [← hc'] at hh
+  norm_num at hh
+
+end OMA.P_mo_423142
+
+open OMA.P_mo_423142
 
 theorem OMA.solution : type_of% @OMA.S_mo_423142.main := by
-  refine ⟨?_, ?_, ⟨?_, ?_⟩, annIdeal_zmod4_zmod2, exists_constFiberRank_zmod4_zmod2,
-    not_isFreeOverSubscheme_zmod4_zmod2⟩
-  · intro R M _ _ _ I r hr he
-    exact annIdeal_eq_of_equiv I r hr he
+  refine ⟨?_, ?_, ⟨fun π hπ => fiber hπ, fun _ hr => reduced hr⟩,
+    example_ann, example_fiber, example_not_free⟩
+  · intro R M _ _ _ I r hr h
+    exact ann_eq I hr h.some
   · intro R M _ _ _ r hr
-    exact part2 r hr
-  · intro R M _ _ _ r π hsurj
-    exact hasConstFiberRank_iff π hsurj
-  · intro R M _ _ _ r hr
-    exact isFreeOverReducedSubvariety_iff r hr
+    refine ⟨⟨?_, fun h => ⟨_, h⟩⟩, presentation hr⟩
+    rintro ⟨I, ⟨e⟩⟩
+    exact ⟨ann_eq I hr e ▸ e⟩

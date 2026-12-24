@@ -1,58 +1,26 @@
 import OMAStatements.S_mo_380916
 
+/-!
+Source: https://mathoverflow.net/questions/380916
+Credit: @Kay0k1
+
+Conic embedding of the projective line: unique fiberwise decomposition of all relations on x^(2q), x^q y^q, y^(2q) into the two adjacent degree-q syzygies for every positive q, including all Frobenius powers. This is the splitting calculation, not a general stability theorem.
+-/
+
 theorem OMA.solution : type_of% @OMA.S_mo_380916.main := by
-  intro K _ x y q _ hxy
-  intro X Y
-  have hXY : X ≠ 0 ∨ Y ≠ 0 := by
-    rcases hxy with h | h
-    · exact Or.inl (pow_ne_zero _ h)
-    · exact Or.inr (pow_ne_zero _ h)
-  clear_value X Y
-  intro a b c h
-  by_cases hY : Y = 0
-  · have hX : X ≠ 0 := by
-      rcases hXY with h' | h'
-      · exact h'
-      · exact absurd hY h'
-    subst hY
-    have ha : a = 0 := by
-      have : a * X ^ 2 = 0 := by linear_combination h
-      rcases mul_eq_zero.mp this with h1 | h1
-      · exact h1
-      · exact absurd (pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h1) hX
-    refine ⟨(b / X, c / X), ⟨?_, ?_, ?_⟩, ?_⟩
-    · simp [ha]
-    · simp only
-      field_simp
-      ring
-    · simp only
-      field_simp
-    · rintro ⟨s1, s2⟩ ⟨h1, h2, h3⟩
-      simp only at h1 h2 h3
-      ext
-      · simp only
-        field_simp
-        linear_combination -h2
-      · simp only
-        field_simp
-        linear_combination -h3
-  · refine ⟨(-a / Y, (X * (-a / Y) - b) / Y), ⟨?_, ?_, ?_⟩, ?_⟩
-    · simp only
-      field_simp
-    · simp only
-      field_simp
-      ring
-    · simp only
-      field_simp
-      linear_combination h
-    · rintro ⟨s1, s2⟩ ⟨h1, h2, h3⟩
-      simp only at h1 h2 h3
-      have e1 : s1 = -a / Y := by
-        field_simp
-        linear_combination h1
-      ext
-      · exact e1
-      · simp only
-        rw [← e1]
-        field_simp
-        linear_combination h2
+  intro K _ x y q _ h X Y a b c e
+  rcases h with hx | hy
+  · have u : X ≠ 0 := pow_ne_zero q hx
+    refine ⟨((b+Y*(c/X))/X,c/X), ?_, ?_⟩
+    · dsimp
+      refine ⟨?_, ?_, ?_⟩ <;> field_simp <;> first | ring1 | linear_combination e | linear_combination -e
+    · rintro ⟨s,t⟩ ⟨_,hb,hc⟩
+      dsimp at *
+      apply Prod.ext <;> dsimp <;> rw [hc] <;> first | rw [hb]; field_simp; ring | field_simp
+  · have u : Y ≠ 0 := pow_ne_zero q hy
+    refine ⟨(-a/Y,(X*(-a/Y)-b)/Y), ?_, ?_⟩
+    · dsimp
+      refine ⟨?_, ?_, ?_⟩ <;> field_simp <;> first | ring1 | linear_combination e
+    · rintro ⟨s,t⟩ ⟨ha,hb,_⟩
+      dsimp at *
+      apply Prod.ext <;> dsimp <;> rw [ha] <;> first | rw [hb]; field_simp; ring | field_simp
