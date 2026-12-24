@@ -1,7 +1,19 @@
 import OMAStatements.S_oeis_a320625
 import Mathlib
 
-namespace OMA.Helpers
+-- Credit: @qdrs (first Lean proof)
+-- Credit: @StarrySky123123 (one congruence before division)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/64356
+-- Source: https://oeis.org/A320625
+
+/-!
+The twisted binomial row and its boundary identity are from the
+original proof. Work modulo 3^(n+1) for the entire row. The simple
+congruence chi(j) ≡ j mod 3 replaces the separate unit classes.
+Only one exact division is needed at the end.
+-/
+
+namespace Central320
 open OMA.S_oeis_a320625 Finset
 
 /-- The nontrivial character mod 3. -/
@@ -11,17 +23,8 @@ def chi (d : ℕ) : ℤ := if d % 3 = 1 then 1 else if d % 3 = 2 then -1 else 0
 def g (j : ℕ) : ℤ := if j % 3 = 0 then 0 else (-1) ^ j
 
 theorem chi_sum3 (D : ℕ) : chi D + chi (D + 1) + chi (D + 2) = 0 := by
-  have h : D % 3 = 0 ∨ D % 3 = 1 ∨ D % 3 = 2 := by omega
-  rcases h with h | h | h
-  · have h1 : (D + 1) % 3 = 1 := by omega
-    have h2 : (D + 2) % 3 = 2 := by omega
-    simp [chi, h, h1, h2]
-  · have h1 : (D + 1) % 3 = 2 := by omega
-    have h2 : (D + 2) % 3 = 0 := by omega
-    simp [chi, h, h1, h2]
-  · have h1 : (D + 1) % 3 = 0 := by omega
-    have h2 : (D + 2) % 3 = 1 := by omega
-    simp [chi, h, h1, h2]
+  unfold chi
+  split_ifs <;> omega
 
 theorem chi_periodic (x y : ℕ) (h : x % 3 = y % 3) : chi x = chi y := by
   unfold chi
@@ -43,15 +46,8 @@ theorem pascal2 (N e : ℕ) :
     (2 * N + 2).choose (N + e + 2)
       = (2 * N).choose (N + e) + 2 * (2 * N).choose (N + (e + 1))
         + (2 * N).choose (N + (e + 2)) := by
-  have a1 : (2 * N + 2).choose (N + e + 2)
-      = (2 * N + 1).choose (N + e + 1) + (2 * N + 1).choose (N + e + 2) :=
-    Nat.choose_succ_succ' _ _
-  have a2 : (2 * N + 1).choose (N + e + 1)
-      = (2 * N).choose (N + e) + (2 * N).choose (N + (e + 1)) := Nat.choose_succ_succ' _ _
-  have a3 : (2 * N + 1).choose (N + e + 2)
-      = (2 * N).choose (N + (e + 1)) + (2 * N).choose (N + (e + 2)) :=
-    Nat.choose_succ_succ' _ _
-  rw [a1, a2, a3]
+  rw [Nat.choose_succ_succ',Nat.choose_succ_succ',Nat.choose_succ_succ']
+  simp only [Nat.add_assoc]
   ring
 
 /-- The one-sided twisted row sum. -/
@@ -120,75 +116,42 @@ theorem choose_pred_mod (n i : ℕ) (hi : i < 3 ^ n) :
     have hp := Nat.choose_succ_succ' (3 ^ n - 1) i
     have e : 3 ^ n - 1 + 1 = 3 ^ n := Nat.sub_add_cancel (Nat.one_le_pow _ _ (by norm_num))
     rw [e] at hp
-    obtain ⟨q, hq⟩ := h3
-    have hz : ((3 * q : ℕ) : ℤ) = (((3 ^ n - 1).choose i : ℕ) : ℤ)
-        + (((3 ^ n - 1).choose (i + 1) : ℕ) : ℤ) := by
-      rw [← hq, hp]
-      push_cast
-      ring
-    push_cast at hz
+    rw [hp] at h3
     rw [pow_succ]
     omega
 
-theorem term_mod (n j : ℕ) (hj1 : 1 ≤ j) (hjQ : j ≤ 3 ^ n) :
-    (chi j * (((3 ^ n).choose j / 3 ^ n : ℕ) : ℤ) + g j) % 3 = 0 ∧
-      chi j * (((3 ^ n).choose j : ℕ) : ℤ)
-        = 3 ^ n * (chi j * (((3 ^ n).choose j / 3 ^ n : ℕ) : ℤ)) := by
-  by_cases h3 : j % 3 = 0
-  · have c0 : chi j = 0 := by simp [chi, h3]
-    have g0 : g j = 0 := by simp [g, h3]
-    simp [c0, g0]
-  · have hQpos : 0 < 3 ^ n := by positivity
-    have hcop : Nat.Coprime (3 ^ n) j :=
-      Nat.Coprime.pow_left n ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mpr (by omega))
-    have hmul : 3 ^ n * (3 ^ n - 1).choose (j - 1) = (3 ^ n).choose j * j := by
-      have h := Nat.add_one_mul_choose_eq (3 ^ n - 1) (j - 1)
-      rwa [Nat.sub_add_cancel hQpos, Nat.sub_add_cancel hj1] at h
-    have hdvd : 3 ^ n ∣ (3 ^ n).choose j := hcop.dvd_of_dvd_mul_right ⟨_, hmul.symm⟩
-    obtain ⟨t, ht⟩ := hdvd
-    have hdiv : (3 ^ n).choose j / 3 ^ n = t := by
-      rw [ht]
-      exact Nat.mul_div_cancel_left t hQpos
-    have htj : t * j = (3 ^ n - 1).choose (j - 1) := by
-      have h : 3 ^ n * (t * j) = 3 ^ n * (3 ^ n - 1).choose (j - 1) := by
-        rw [hmul, ht]
-        ring
-      exact Nat.eq_of_mul_eq_mul_left hQpos h
-    have hmod := choose_pred_mod n (j - 1) (by omega)
-    rw [← htj] at hmod
-    push_cast at hmod
-    rw [hdiv, ht]
-    constructor
-    · have hg : g j = -((-1 : ℤ) ^ (j - 1)) := by
-        unfold g
-        rw [if_neg h3]
-        obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-        rw [Nat.add_sub_cancel, pow_succ]
-        ring
-      rw [hg]
-      generalize (-1 : ℤ) ^ (j - 1) = P at hmod ⊢
-      have hj3 : j % 3 = 1 ∨ j % 3 = 2 := by omega
-      rcases hj3 with h | h
-      · have c1 : chi j = 1 := by simp [chi, h]
-        obtain ⟨q, hq⟩ : ∃ q, j = 3 * q + 1 := ⟨j / 3, by omega⟩
-        have e : (t : ℤ) * (j : ℤ) = 3 * ((t : ℤ) * (q : ℤ)) + t := by
-          rw [hq]
-          push_cast
-          ring
-        rw [e] at hmod
-        rw [c1]
-        omega
-      · have c1 : chi j = -1 := by simp [chi, h]
-        obtain ⟨q, hq⟩ : ∃ q, j = 3 * q + 2 := ⟨j / 3, by omega⟩
-        have e : (t : ℤ) * (j : ℤ) = 3 * ((t : ℤ) * (q : ℤ)) + 2 * t := by
-          rw [hq]
-          push_cast
-          ring
-        rw [e] at hmod
-        rw [c1]
-        omega
-    · push_cast
-      ring
+
+theorem term (n j : ℕ) (lo : 1 ≤ j) (hi : j ≤ 3^n) :
+    (3:ℤ)^n * 3 ∣ chi j * ((3^n).choose j : ℤ) + 3^n * g j := by
+  by_cases zero : j%3=0
+  · simp [chi,g,zero]
+  have pos : 0<3^n := by positivity
+  have h : 3^n * (3^n-1).choose (j-1) = (3^n).choose j * j := by
+    simpa only [Nat.sub_add_cancel pos,Nat.sub_add_cancel lo] using
+      Nat.add_one_mul_choose_eq (3^n-1) (j-1)
+  have cop := (Nat.prime_three.coprime_iff_not_dvd.mpr (show ¬3 ∣ j by omega)).pow_left n
+  obtain ⟨u,e⟩ := cop.dvd_of_dvd_mul_right (show 3^n ∣ (3^n).choose j*j from ⟨_,h.symm⟩)
+  rw [e,mul_assoc] at h
+  have mod := choose_pred_mod n (j-1) (by omega)
+  rw [Nat.eq_of_mul_eq_mul_left pos h] at mod
+  push_cast at mod
+  have unit : chi j ≡ (j:ℤ) [ZMOD 3] := by
+    unfold Int.ModEq chi
+    split_ifs <;> omega
+  have alt : g j = -((-1:ℤ)^(j-1)) := by
+    unfold g
+    rw [if_neg zero,show (-1:ℤ)^j=(-1:ℤ)^(j-1)*(-1) by
+      rw [←pow_succ,Nat.sub_add_cancel lo]]
+    ring
+  have dv : (3:ℤ) ∣ chi j*u+g j := by
+    rw [alt,←sub_eq_add_neg]
+    have t := unit.mul_right (u:ℤ)
+    rw [mul_comm (j:ℤ)] at t
+    exact Int.dvd_of_emod_eq_zero (by unfold Int.ModEq at t;omega)
+  rw [e]
+  push_cast
+  obtain ⟨l,e⟩ := dv
+  exact ⟨l,by linear_combination (3:ℤ)^n*e⟩
 
 theorem gsum (x : ℕ) :
     ∑ j ∈ range x, g j = if x % 6 = 2 then -1 else if x % 6 = 5 then 1 else 0 := by
@@ -204,83 +167,40 @@ theorem gsum (x : ℕ) :
     rw [hpow]
     split_ifs <;> omega
 
-theorem pow3_mod12 (n : ℕ) :
-    (Odd n → 3 ^ n % 12 = 3) ∧ (Even n → 0 < n → 3 ^ n % 12 = 9) := by
-  have key : ∀ k : ℕ, 3 ^ (2 * k + 1) % 12 = 3 ∧ 3 ^ (2 * k + 2) % 12 = 9 := by
-    intro k
-    induction k with
-    | zero => norm_num
-    | succ k ih =>
-      have e1 : 3 ^ (2 * (k + 1) + 1) = 3 ^ (2 * k + 1) * 9 := by ring
-      have e2 : 3 ^ (2 * (k + 1) + 2) = 3 ^ (2 * k + 2) * 9 := by ring
-      rw [e1, e2]
-      omega
-  constructor
-  · rintro ⟨k, rfl⟩
-    exact (key k).1
-  · rintro ⟨k, hk⟩ hn
-    obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-    have e : n = 2 * m + 2 := by omega
-    rw [e]
-    exact (key m).2
 
-end OMA.Helpers
+end Central320
 
-open OMA.Helpers OMA.S_oeis_a320625 Finset in
+open Central320 OMA.S_oeis_a320625 Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a320625.main := by
   intro n hn
-  have h12 := pow3_mod12 n
-  have hmod : 3 ^ n % 12 = 3 ∨ 3 ^ n % 12 = 9 := by
-    rcases Nat.even_or_odd n with he | ho
-    · exact Or.inr (h12.2 he hn)
-    · exact Or.inl (h12.1 ho)
-  obtain ⟨M, hM⟩ : ∃ M, 3 ^ n + 1 = 2 * M := ⟨(3 ^ n + 1) / 2, by omega⟩
-  have hM1 : (3 ^ n - 1) / 2 + 1 = M := by omega
-  have hM3 : M % 3 = 2 := by omega
-  have hs : ((s ((3 ^ n - 1) / 2) : ℕ) : ℤ) = T M := by
-    unfold s
-    rw [hM1, T_eq, Nat.cast_sum]
-  have hrow := T_row M (3 ^ n) hM.symm hM3
-  have hterm : ∀ e ∈ range M, chi (M + e) * (((3 ^ n).choose (M + e) : ℕ) : ℤ)
-      = 3 ^ n * (chi (M + e) * (((3 ^ n).choose (M + e) / 3 ^ n : ℕ) : ℤ)) := by
-    intro e he
-    have he' := Finset.mem_range.mp he
-    exact (term_mod n (M + e) (by omega) (by omega)).2
-  have hterm3 : (3 : ℤ) ∣ ∑ e ∈ range M,
-      (chi (M + e) * (((3 ^ n).choose (M + e) / 3 ^ n : ℕ) : ℤ) + g (M + e)) := by
-    apply Finset.dvd_sum
-    intro e he
-    have he' := Finset.mem_range.mp he
-    exact Int.dvd_of_emod_eq_zero (term_mod n (M + e) (by omega) (by omega)).1
-  rw [Finset.sum_add_distrib] at hterm3
-  have hV : ∑ e ∈ range M, g (M + e)
-      = (∑ j ∈ range (M + M), g j) - ∑ j ∈ range M, g j := by
-    rw [Finset.sum_range_add]
-    ring
-  rw [hV, gsum, gsum] at hterm3
-  have h2M : (M + M) % 6 = 4 := by omega
-  have hTA : T M = 3 ^ n * (-∑ e ∈ range M,
-      chi (M + e) * (((3 ^ n).choose (M + e) / 3 ^ n : ℕ) : ℤ)) := by
-    rw [hrow, Finset.sum_congr rfl hterm, ← Finset.mul_sum]
-    ring
-  have han : ((a n : ℕ) : ℤ) = -∑ e ∈ range M,
-      chi (M + e) * (((3 ^ n).choose (M + e) / 3 ^ n : ℕ) : ℤ) := by
-    unfold a
-    rw [Int.natCast_div, hs, hTA]
+  have p12 : 3^n%12=if n%2=1 then 3 else 9 := by
+    induction n, hn using Nat.le_induction with
+    | base => decide
+    | succ n _ h => rw [pow_succ];split_ifs at h ⊢ <;> omega
+  have rem : 3^n%12=3 ∨ 3^n%12=9 := by split at p12 <;> omega
+  let M := (3^n-1)/2+1
+  have hpos : 1 ≤ 3^n := Nat.one_le_pow _ _ (by decide)
+  have hM : 2*M=3^n+1 := by unfold M;omega
+  have f : (s ((3^n-1)/2):ℤ) = T M := by
+    rw [s,Nat.cast_sum,T_eq]
+  have total := T_row M (3^n) hM (by omega)
+  have eq : (3:ℤ)^n*3 ∣ ∑ i ∈ range M,
+      (chi (M+i)*((3^n).choose (M+i):ℤ)+3^n*g (M+i)) := by
+    refine dvd_sum fun i hi => ?_
+    rw [mem_range] at hi
+    exact term _ _ (by omega) (by omega)
+  have cut : ∑ i ∈ range M, g (M+i) =
+      (∑ j ∈ range (M+M),g j)-∑ i ∈ range M,g i := by
+    rw [sum_range_add g M M];ring
+  rw [sum_add_distrib,←mul_sum,cut,gsum,gsum] at eq
+  have h2 : (M+M)%6=4 := by omega
+  rw [h2] at eq
+  obtain ⟨k,hk⟩ := eq
+  have ans : (a n:ℤ) = -(if M%6=2 then -1 else if M%6=5 then 1 else 0)-3*k := by
+    rw [a,Int.natCast_div,f,total]
     push_cast
-    exact Int.mul_ediv_cancel_left _ (by positivity)
-  generalize (∑ e ∈ range M,
-    chi (M + e) * (((3 ^ n).choose (M + e) / 3 ^ n : ℕ) : ℤ)) = B at hterm3 han
-  constructor
-  · intro ho
-    have h3 := h12.1 ho
-    have hM6 : M % 6 = 2 := by omega
-    simp only [h2M, hM6] at hterm3
-    norm_num at hterm3
-    omega
-  · intro he
-    have h3 := h12.2 he hn
-    have hM6 : M % 6 = 5 := by omega
-    simp only [h2M, hM6] at hterm3
-    norm_num at hterm3
-    omega
+    apply Int.ediv_eq_of_eq_mul_right (by positivity : (3:ℤ)^n≠0)
+    norm_num at hk
+    split_ifs at hk ⊢ <;> linear_combination -hk
+  rw [Nat.odd_iff,Nat.even_iff]
+  split_ifs at p12 ans <;> omega
