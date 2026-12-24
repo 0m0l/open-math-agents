@@ -1,130 +1,117 @@
 import OMAStatements.S_mo_377008
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Tactic.Linarith
+import Mathlib
 
-open OMA.S_mo_377008 MeasureTheory
+open MeasureTheory
+
+namespace OMA.Mo377008Helper
+
+private theorem combine {N : ℕ} (P A : Matrix (Fin N) (Fin N) ℝ)
+    (v w : Fin N → ℝ) :
+    (∑ i, ∑ j, P i j * v i * (∑ k, A j k * w k)) =
+      ∑ i, ∑ j, (P * A) i j * v i * w j := by
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j _
+  apply Finset.sum_congr rfl
+  intro k _
+  ring
+
+private theorem symmetrize {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ)
+    (v : Fin N → ℝ) :
+    (∑ i, ∑ j, (M + M.transpose) i j * v i * v j) =
+      2 * ∑ i, ∑ j, M i j * v i * v j := by
+  have h : (∑ i, ∑ j, M j i * v i * v j) =
+      ∑ i, ∑ j, M i j * v i * v j := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro i _
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  simp only [Matrix.add_apply, Matrix.transpose_apply, add_mul, Finset.sum_add_distrib, h]
+  ring
+
+private theorem energy {N : ℕ} (M : Matrix (Fin N) (Fin N) ℝ)
+    (a b : ℝ) (u : Fin N → ℝ → ℝ)
+    (hu : ∀ i, Differentiable ℝ (u i))
+    (hv : ∀ i, Differentiable ℝ (deriv (u i)))
+    (hw : ∀ i, Continuous (deriv (deriv (u i))))
+    (ha : ∀ i, u i a = 0) (hb : ∀ i, u i b = 0) :
+    (∫ x in a..b, ∑ i, ∑ j, M i j * u i x * deriv (deriv (u j)) x) =
+      -(∫ x in a..b, ∑ i, ∑ j, M i j * deriv (u i) x * deriv (u j) x) := by
+  let F : ℝ → ℝ := fun x => ∑ i, ∑ j, M i j * u i x * deriv (u j) x
+  let G : ℝ → ℝ := fun x => ∑ i, ∑ j, M i j * deriv (u i) x * deriv (u j) x
+  let H : ℝ → ℝ := fun x => ∑ i, ∑ j, M i j * u i x * deriv (deriv (u j)) x
+  have cu (i : Fin N) : Continuous (u i) := (hu i).continuous
+  have cv (i : Fin N) : Continuous (deriv (u i)) := (hv i).continuous
+  have cG : Continuous G := by dsimp [G]; fun_prop
+  have cH : Continuous H := by dsimp [H]; fun_prop
+  have hd (x : ℝ) : HasDerivAt F (G x + H x) x := by
+    have hs : HasDerivAt F (∑ i, ∑ j,
+        (M i j * deriv (u i) x * deriv (u j) x +
+          M i j * u i x * deriv (deriv (u j)) x)) x := by
+      unfold F
+      refine HasDerivAt.fun_sum fun i _ => HasDerivAt.fun_sum fun j _ => ?_
+      exact (((hu i x).hasDerivAt).const_mul (M i j)).mul ((hv j x).hasDerivAt)
+    simpa only [Finset.sum_add_distrib, G, H] using hs
+  have hi := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun x _ => hd x) ((cG.add cH).intervalIntegrable a b)
+  rw [intervalIntegral.integral_add (cG.intervalIntegrable a b)
+    (cH.intervalIntegrable a b)] at hi
+  have hFa : F a = 0 := by simp [F, ha]
+  have hFb : F b = 0 := by simp [F, hb]
+  rw [hFa, hFb] at hi
+  change (∫ x in a..b, H x) = -(∫ x in a..b, G x)
+  linarith
+
+end OMA.Mo377008Helper
+
+open OMA.Mo377008Helper
 
 theorem OMA.solution : type_of% @OMA.S_mo_377008.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · dsimp only
-    refine ⟨?_, ?_⟩
-    · simp [Fin.sum_univ_two]
-      norm_num
-    · intro ξ
-      simp only [Fin.sum_univ_two, Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply,
-        Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      have hsq1 : 0 ≤ (ξ 0 + (20 / 9 : ℝ) * ξ 1) ^ 2 := sq_nonneg _
-      have hsq2 : 0 ≤ (ξ 1) ^ 2 := sq_nonneg _
-      nlinarith
-  · intro N A P c a b u hc hab hPsymm hcoerc hu hu' hu'' hua hub
-    set B : Matrix (Fin N) (Fin N) ℝ := P * A
-    have hPA_sym : ∀ i k : Fin N, (P * A + A.transpose * P) i k = B i k + B k i := by
-      intro i k
-      simp only [Matrix.add_apply, B, Matrix.mul_apply, Matrix.transpose_apply]
-      congr 1
-      refine Finset.sum_congr rfl fun j _ => ?_
-      have hpjk : P j k = P k j := by
-        have h := congrFun (congrFun hPsymm k) j
-        simpa [Matrix.transpose_apply] using h
-      rw [hpjk, mul_comm]
-    have h1_eq : ∀ x : ℝ,
-        ∑ i : Fin N, ∑ j : Fin N, P i j * u i x * (∑ k : Fin N, A j k * deriv (deriv (u k)) x) =
-          ∑ i : Fin N, ∑ k : Fin N, B i k * u i x * deriv (deriv (u k)) x := by
-      intro x
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      simp only [B, Matrix.mul_apply, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      ring
-    have h2_eq : ∀ x : ℝ,
-        2 * (∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x) =
-          ∑ i : Fin N, ∑ k : Fin N, (P * A + A.transpose * P) i k * deriv (u i) x * deriv (u k) x := by
-      intro x
-      have hswap :
-          ∑ i : Fin N, ∑ k : Fin N, B k i * deriv (u i) x * deriv (u k) x =
-            ∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x := by
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-        ring
-      calc
-        2 * (∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x)
-          = (∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x) +
-            (∑ i : Fin N, ∑ k : Fin N, B k i * deriv (u i) x * deriv (u k) x) := by
-              rw [hswap]; ring
-        _ = ∑ i : Fin N, ∑ k : Fin N, (B i k + B k i) * deriv (u i) x * deriv (u k) x := by
-              simp_rw [← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-              ring
-        _ = ∑ i : Fin N, ∑ k : Fin N,
-              (P * A + A.transpose * P) i k * deriv (u i) x * deriv (u k) x := by
-              refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-              rw [hPA_sym i k]
-    have hcont1 : Continuous (fun x => ∑ i : Fin N, ∑ k : Fin N, B i k * u i x * deriv (deriv (u k)) x) :=
-      continuous_finset_sum _ fun i _ => continuous_finset_sum _ fun k _ =>
-        (continuous_const.mul (hu i).continuous).mul (hu'' k)
-    have hcont2 : Continuous (fun x => ∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x) :=
-      continuous_finset_sum _ fun i _ => continuous_finset_sum _ fun k _ =>
-        (continuous_const.mul (hu' i).continuous).mul (hu' k).continuous
-    have hF_deriv : ∀ x : ℝ,
-        HasDerivAt
-          (fun t => ∑ i : Fin N, ∑ k : Fin N, B i k * u i t * deriv (u k) t)
-          ((∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x) +
-            (∑ i : Fin N, ∑ k : Fin N, B i k * u i x * deriv (deriv (u k)) x)) x := by
-      intro x
-      have hpair : ∀ i k : Fin N,
-          HasDerivAt (fun t => B i k * u i t * deriv (u k) t)
-            (B i k * deriv (u i) x * deriv (u k) x + B i k * u i x * deriv (deriv (u k)) x) x := by
-        intro i k
-        have hmul := ((hu i x).hasDerivAt.const_mul (B i k)).mul (hu' k x).hasDerivAt
-        exact hmul
-      have hsum := HasDerivAt.fun_sum (u := Finset.univ) fun i _ =>
-        HasDerivAt.fun_sum (u := Finset.univ) fun k _ => hpair i k
-      have hval :
-          ∑ i : Fin N, ∑ k : Fin N,
-            (B i k * deriv (u i) x * deriv (u k) x + B i k * u i x * deriv (deriv (u k)) x) =
-          (∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x) +
-            (∑ i : Fin N, ∑ k : Fin N, B i k * u i x * deriv (deriv (u k)) x) := by
-        simp_rw [Finset.sum_add_distrib]
-      rw [← hval]
-      exact hsum
-    have hFTC :
-        (∫ x in a..b, ∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x) +
-          (∫ x in a..b, ∑ i : Fin N, ∑ k : Fin N, B i k * u i x * deriv (deriv (u k)) x) = 0 := by
-      rw [← intervalIntegral.integral_add (hcont2.intervalIntegrable a b) (hcont1.intervalIntegrable a b)]
-      have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun x _ => hF_deriv x) ((hcont2.add hcont1).intervalIntegrable a b)
-      simpa [hua, hub] using h
-    have hid :
-        2 * (∫ x in a..b,
-              ∑ i : Fin N, ∑ j : Fin N, P i j * u i x * (∑ k : Fin N, A j k * deriv (deriv (u k)) x)) =
-          -(∫ x in a..b,
-              ∑ i : Fin N, ∑ j : Fin N, (P * A + A.transpose * P) i j * deriv (u i) x * deriv (u j) x) := by
-      have hfun1 : (fun x => ∑ i : Fin N, ∑ j : Fin N, P i j * u i x * (∑ k : Fin N, A j k * deriv (deriv (u k)) x)) =
-          fun x => ∑ i : Fin N, ∑ k : Fin N, B i k * u i x * deriv (deriv (u k)) x := funext h1_eq
-      have hfun2 : (fun x => ∑ i : Fin N, ∑ j : Fin N, (P * A + A.transpose * P) i j * deriv (u i) x * deriv (u j) x) =
-          fun x => 2 * (∑ i : Fin N, ∑ k : Fin N, B i k * deriv (u i) x * deriv (u k) x) :=
-        funext fun x => (h2_eq x).symm
-      rw [hfun1, hfun2, intervalIntegral.integral_const_mul]
-      linarith
-    refine ⟨hid, ?_⟩
-    rw [hid]
-    have hcont_rhs : Continuous (fun x => ∑ i : Fin N, ∑ j : Fin N,
-        (P * A + A.transpose * P) i j * deriv (u i) x * deriv (u j) x) :=
-      continuous_finset_sum _ fun i _ => continuous_finset_sum _ fun j _ =>
-        (continuous_const.mul (hu' i).continuous).mul (hu' j).continuous
-    have hcont_norm : Continuous (fun x => ∑ i : Fin N, (deriv (u i) x) ^ 2) :=
-      continuous_finset_sum _ fun i _ => (hu' i).continuous.pow 2
-    have hmono :
-        c * (∫ x in a..b, ∑ i : Fin N, (deriv (u i) x) ^ 2) ≤
-          ∫ x in a..b, ∑ i : Fin N, ∑ j : Fin N,
-            (P * A + A.transpose * P) i j * deriv (u i) x * deriv (u j) x := by
+    constructor
+    · norm_num [Fin.sum_univ_two, Matrix.of_apply]
+    · intro v
+      norm_num [Fin.sum_univ_two, Matrix.mul_apply, Matrix.add_apply, Matrix.transpose_apply,
+        Matrix.of_apply]
+      nlinarith only [sq_nonneg (9 * v 0 + 20 * v 1), sq_nonneg (v 1)]
+  · intro N A P c a b u hc hab hP hco hu hv hw ha hb
+    let M := P * A
+    let G : ℝ → ℝ := fun x => ∑ i, ∑ j, M i j * deriv (u i) x * deriv (u j) x
+    let S : ℝ → ℝ := fun x =>
+      ∑ i, ∑ j, (P * A + A.transpose * P) i j * deriv (u i) x * deriv (u j) x
+    let Q : ℝ → ℝ := fun x => ∑ i, (deriv (u i) x) ^ 2
+    have hS (x : ℝ) : S x = 2 * G x := by
+      have ht : M.transpose = A.transpose * P := by
+        dsimp [M]
+        rw [Matrix.transpose_mul, hP]
+      simpa only [S, G, M, ← ht] using symmetrize M (fun i => deriv (u i) x)
+    have hI : (∫ x in a..b, S x) = 2 * (∫ x in a..b, G x) := by
+      simp_rw [hS]
+      exact intervalIntegral.integral_const_mul 2 G
+    have hE : (∫ x in a..b,
+        ∑ i, ∑ j, P i j * u i x * (∑ k, A j k * deriv (deriv (u k)) x)) =
+        -(∫ x in a..b, G x) := by
+      simp_rw [combine]
+      exact energy M a b u hu hv hw ha hb
+    have hvC (i : Fin N) : Continuous (deriv (u i)) := (hv i).continuous
+    have cS : Continuous S := by dsimp [S]; fun_prop
+    have cQ : Continuous Q := by dsimp [Q]; fun_prop
+    have hle : c * (∫ x in a..b, Q x) ≤ ∫ x in a..b, S x := by
       rw [← intervalIntegral.integral_const_mul]
       exact intervalIntegral.integral_mono_on hab
-        ((continuous_const.mul hcont_norm).intervalIntegrable a b)
-        (hcont_rhs.intervalIntegrable a b)
-        fun x _ => hcoerc (fun i => deriv (u i) x)
-    linarith
+        ((continuous_const.mul cQ).intervalIntegrable a b)
+        (cS.intervalIntegrable a b) (fun x _ => hco (fun i => deriv (u i) x))
+    constructor
+    · rw [hE]
+      change 2 * -(∫ x in a..b, G x) = -(∫ x in a..b, S x)
+      rw [hI]
+      ring
+    · rw [hE]
+      change 2 * -(∫ x in a..b, G x) ≤ -c * (∫ x in a..b, Q x)
+      linarith
