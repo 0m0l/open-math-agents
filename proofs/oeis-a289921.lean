@@ -9,17 +9,15 @@ open OMA.S_oeis_a289921 PowerSeries
 private lemma D :
     (1 + C 2 * X ^ 1 + X ^ 2 - X ^ 10 - C 2 * X ^ 11 - X ^ 12) * denominator =
       1 - C (2 : ℤ) * X ^ 10 - X ^ 11 := by
+  have q k : weight (k+10) = weight k + 9 := by unfold weight; omega
   ext n
   simp only [add_mul, sub_mul, one_mul, mul_assoc, map_add, map_sub,
-    coeff_C_mul, coeff_X_pow_mul', coeff_one, coeff_X_pow, denominator, coeff_mk, weight]
+    coeff_C_mul, coeff_X_pow_mul', coeff_one, coeff_X_pow, denominator, coeff_mk]
   rcases lt_or_ge n 12 with h | h
-  · interval_cases n <;> norm_num
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    have :
-        9 * ((m:ℤ) + 12 + 1) / 10 = 9 * (↑m + 2 + 1) / 10 + 9 ∧
-        9 * ((m:ℤ) + 11 + 1) / 10 = 9 * (↑m + 1 + 1) / 10 + 9 ∧
-        9 * ((m:ℤ) + 10 + 1) / 10 = 9 * (↑m + 1) / 10 + 9 := by omega
-    rcases neg_one_pow_eq_or ℤ m with h | h <;> simp [pow_add, h, this] <;> ring
+  · interval_cases n <;> norm_num [weight]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+  simp [pow_succ,q]
+  ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a289921.main := by
   -- Multiply by the reciprocal once, then extract coefficients.
@@ -33,13 +31,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a289921.main := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     have hn := r n
-    rcases lt_or_ge n 13 with hlt | hge
+    by_cases h : n < 13
     · have h0 := r 0
       have h1 := r 1
       have h2 := r 2
       norm_num at h0 h1 h2
       interval_cases n <;> norm_num at hn ⊢ <;> omega
-    · -- Above degree 12 the numerator vanishes, leaving two nonnegative terms.
-      have h10 := ih (n - 10) (by omega)
-      have h11 := ih (n - 11) (by omega)
-      split_ifs at hn <;> omega
+    have := ih (n - 10) (by omega)
+    have := ih (n - 11) (by omega)
+    split_ifs at hn <;> omega
