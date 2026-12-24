@@ -1,7 +1,4 @@
 import OMAReductions.R_oeis_a329946_R1
-import Mathlib.NumberTheory.LucasPrimality
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic
 open Nat
 namespace PepinTry
 theorem pep (k : ℕ) (hk : 1 ≤ k)
