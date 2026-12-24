@@ -265,7 +265,7 @@ private lemma realize_chainTerm0_prefix {X : Type} [L0.Structure X] {i k : ℕ}
   | succ r =>
       have hr : r < i := by omega
       have hrk : r < k := lt_of_lt_of_le hr hik
-      simp only [chainTerm0, dite_eq_left hr, dite_eq_left hrk, bv0]
+      simp only [chainTerm0, dif_pos hr, dif_pos hrk, bv0]
       exact hzs ⟨r, hr⟩
 
 private lemma realize_fE0_pair {X : Type} [S : L0.Structure X] {α : Type} {k : ℕ}
@@ -308,7 +308,7 @@ private lemma realize_prenexSep0 {X : Type} [S : L0.Structure X] (hX : Nonempty 
             simp only [BoundedFormula.realize_all, ↓reduceIte]
             refine forall_congr' (fun z => ?_)
             have hlast : (chainTerm0 (k := j + 1) (j + 1)).realize (Sum.elim (fun _ => x) (Fin.snoc xs z)) = z := by
-              simp only [chainTerm0, dite_eq_left (Nat.lt_succ_self j), bv0]
+              simp only [chainTerm0, dif_pos (Nat.lt_succ_self j), bv0]
               exact Fin.snoc_last (α := fun _ => X) z xs
             have hprev : (chainTerm0 (k := j + 1) j).realize (Sum.elim (fun _ => x) (Fin.snoc xs z)) =
                 (chainTerm0 (k := j) j).realize (Sum.elim (fun _ => x) xs) :=
@@ -339,7 +339,7 @@ private lemma realize_prenexSep0 {X : Type} [S : L0.Structure X] (hX : Nonempty 
             push Not
             refine exists_congr (fun z => ?_)
             have hlast : (chainTerm0 (k := j + 1) (j + 1)).realize (Sum.elim (fun _ => x) (Fin.snoc xs z)) = z := by
-              simp only [chainTerm0, dite_eq_left (Nat.lt_succ_self j), bv0]
+              simp only [chainTerm0, dif_pos (Nat.lt_succ_self j), bv0]
               exact Fin.snoc_last (α := fun _ => X) z xs
             have hprev : (chainTerm0 (k := j + 1) j).realize (Sum.elim (fun _ => x) (Fin.snoc xs z)) =
                 (chainTerm0 (k := j) j).realize (Sum.elim (fun _ => x) xs) :=
