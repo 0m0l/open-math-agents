@@ -1,0 +1,18 @@
+{
+  "id": "sierpinski-pentagon-cycle-entry-conjecture",
+  "title": "Sierpiński pentagon Cycle-Entry Conjecture",
+  "statement": "Write every positive integer $n$ uniquely as $n=5q+r$ with $q$ a nonnegative integer and $r$ in $0,\\ldots,4$. Define $T(n)=a_rq+b_r$ with $a=(1, 9, 3, 3, 1)$ and $b=(0, 8, 7, 4, 9)$, indexed from zero. Let $T^0(n)=n$ and $T^{k+1}(n)=T(T^k(n))$. Does every positive integer $n$ have some nonnegative integer $k$ with $T^k(n)=2$? Equivalently, does every positive orbit enter the cycle $2\\to 7\\to 10\\to 2$? The cycle omits 1, and starting at 2 disproves universal hitting of 1 for this rule.",
+  "why_open": "Conjecture 3 in Twelve Fractal-Inspired Collatz-Type Maps (2026). The designated cycle has least period 3. The audit confirms entry for each start from 1 through 1,000,000 and excludes competing positive cycles of least period at most six. Universal entry remains open.",
+  "references": [
+    "https://doi.org/10.5281/zenodo.25028717"
+  ],
+  "fields": [
+    "Number Theory",
+    "Dynamical Systems"
+  ],
+  "authors": [
+    "Ilakkuvaselvi Manoharan"
+  ],
+  "year": 2026,
+  "proposer": "ilakkmanoharan"
+}
