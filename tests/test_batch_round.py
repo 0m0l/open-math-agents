@@ -623,6 +623,7 @@ fi
         for number in range(1, 13):
             self.pull(number, "proofs/Same.lean")
         self.change_main(pace="2\n")
+        self.limits(BACKFILL=3)
         self.census()
         code, _, log = self.run_round()
         self.assertEqual((code, self.numbers()), (0, [1]), log)
@@ -634,6 +635,7 @@ fi
         for number in range(1, 15):
             self.pull(number, f"proofs/P{number}.lean" if number in (7, 14) else "README.md")
         self.change_main(pace="2\n")
+        self.limits(BACKFILL=3)
         done = []
         for turn, expected in enumerate(([], [7], [14], [], [1])):
             if turn == 3:
@@ -679,6 +681,54 @@ fi
         self.assertEqual((code, output["count"]), (0, "0"), log)
         self.assertIn(f"1\t{head}\tno merge ref;", (self.out / "deferred.tsv").read_text())
         self.assertEqual(self.tries(), {})
+        self.assertIn("1 pull requests with no merge ref", self.summary)      # counted on the page, not named:
+        self.assertNotIn("#1:", self.summary)                                   # there are 230,000 of them
+
+    def test_a_stretch_of_stale_merge_commits_does_not_empty_the_round(self):
+        for number in range(1, 13):
+            self.pull(number, f"proofs/P{number}.lean")
+        for number in range(1, 11):     # GitHub made no merge commit for their last heads
+            git(self.hub, "update-ref", f"refs/pull/{number}/merge", "refs/pull/12/merge")
+        self.change_main(pace="2\n")
+        self.limits(NAMED=4)
+        self.census()
+        code, _, log = self.run_round()
+        self.assertEqual((code, self.numbers()), (0, [11, 12]), log)
+        self.assertIn("10 pull requests left out of this round:", self.summary)
+        self.assertEqual(self.summary.count("its merge commit is of another head"), 4)
+        self.assertIn("and 6 more", self.summary)
+
+    def test_a_late_refusal_keeps_the_pull_requests_already_read(self):
+        for number in range(1, 6):
+            self.pull(number, f"proofs/P{number}.lean")
+        git(self.hub, "update-ref", "refs/pull/2/merge", "refs/pull/1/merge")
+        self.change_main(pace="2\n")
+        self.census()
+        code, _, log = self.run_round()
+        self.assertEqual((code, self.numbers()), (0, [1, 3]), log)
+        merges = [place for place, read in enumerate(self.reads, 1) if "--depth 2" in read]
+        self.assertEqual(len(merges), 2)
+        # the second merge fetch, then the contents of its files (the REST API gives none), refused to the end
+        for first in (merges[1], merges[1] + 1):
+            with self.subTest(first=first):
+                (self.out / "tried.tsv").write_text("")
+                (self.out / "round-at").write_text("0\n")
+                (self.out / "round-next").unlink(missing_ok=True)
+                code, output, log = self.run_round(refuse=" ".join(map(str, range(first, 60))), SPARE="0")
+                self.assertEqual((code, output["count"], self.numbers()), (0, "1", [1]), log)
+                self.assertEqual(self.tries(), {1: 1, 2: 1})        # (3 was not read: no try, and the next in line)
+                self.assertEqual((self.out / "round-next").read_text(), "3\n")
+                self.assertIn("The round stops at 1 of 2 pull requests", self.summary)
+                self.assertLessEqual(sum(self.slept), 720)
+        (self.out / "round-at").write_text("0\n")
+        code, _, log = self.run_round()
+        self.assertEqual((code, self.numbers()), (0, [3, 4]), log)
+        (self.out / "round-at").write_text("0\n")
+        (self.out / "tried.tsv").write_text("")
+        (self.out / "round-next").unlink(missing_ok=True)
+        output = self.run_round(refuse=" ".join(map(str, range(merges[1], 60))), SPARE="0")[1]
+        self.assertEqual(self.numbers(), [1])
+        self.unpack(output)     # the jobs' checkout is whole after a stopped round
 
     def test_incomplete_census_never_makes_a_round_or_changes_history(self):
         self.pull(1, "proofs/P1.lean")

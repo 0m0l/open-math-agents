@@ -30,8 +30,9 @@ whose checks would read too many merged files (OWN) is left out of it, and that 
 One that a job had no time left to check alone (alone.tsv in the census) comes before all others in the next round: the
 first turn of a job, alone at once, and fewer others for that job. It keeps that place until a round takes it.
 A read that GitHub refuses is asked again, for 12 minutes in all (the contents of files, refused twice, are asked of the
-REST API, each checked by its Git id); refused to the end, the census job fails, no other job
-starts, and no pull request gets a verdict, a fault or a try counted.
+REST API, each checked by its Git id); refused to the end, the round is what the fetches before gave, and the next one goes
+on from there; with nothing yet, the census job fails, no other job starts, and no pull request gets a verdict, a fault or a
+try counted.
 
 Reads  $OUT (the census), the checkout it runs in.  Writes  $OUT/round.tsv (job, number, head, merge commit, file,
 "alone" for one to check alone),
@@ -53,7 +54,9 @@ from urllib.parse import quote
 
 SHARDS = 32         # jobs at most (tools/batch_check_yml.py SHARDS)
 MOST = 480          # pull requests in one round at most, whatever the control file says
-BACKFILL = 3        # merge-commit fetches per round at most, including listing retries
+BACKFILL = 8        # merge-commit fetches per round at most, including listing retries (24 Dec: with 3, a stretch of old
+                    # pull requests with stale merge commits left a round of 240 with 87)
+NAMED = 1000        # those left out that the run's page names: it takes 1 MB; deferred.tsv has them all
 PENDING = 6 * 3600  # an unreported answer reserves its path for at most the census recovery window
 TIMES = 3           # rounds that may take a pull request without a verdict before it is taken once a day only
 DAY = 86400
@@ -582,10 +585,19 @@ def read_round(out, count, first, hints, hold, now):
                 remaining -= 1
                 width = count - len(rows)
                 taken, candidates = candidates[:width], candidates[width:]
-                remote("fetch", "-q", "--no-tags", "--no-write-fetch-head", "--depth", "2", "--filter=blob:none", "--stdin",
-                       "origin", lines=[f"+{merges[key]}:refs/oma/m/{key[0]}" for key in taken])
-                path, more, deferred, byte_count, budget_full = files(taken, merges, seen, unreported, module, changed,
-                                                                    used, total_bytes)
+                try:
+                    remote("fetch", "-q", "--no-tags", "--no-write-fetch-head", "--depth", "2", "--filter=blob:none", "--stdin",
+                           "origin", lines=[f"+{merges[key]}:refs/oma/m/{key[0]}" for key in taken])
+                    path, more, deferred, byte_count, budget_full = files(taken, merges, seen, unreported, module, changed,
+                                                                        used, total_bytes)
+                except Failed as error:
+                    if not rows:
+                        raise
+                    # Those already read are complete: only this fetch is given up, its pull requests keep their turns.
+                    candidates = taken + candidates
+                    summary.append(f"The round stops at {len(rows)} of {count} pull requests: a later read failed")
+                    log(f"{summary[-1]} ({error})")
+                    break
                 left.update(deferred)
                 used.update(more)
                 total_bytes += byte_count
@@ -663,9 +675,15 @@ def main():
             [f"{key[0]}\t{key[1]}\t{why}\n" for key, why in left.items()] +
             [f"{key[0]}\t{key[1]}\t{why}\t{times}\t{time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime(when))}\n"
              for key, (why, times, when) in waiting.items() if key not in taken and key not in left]))
-    if left:
-        summary.append(f"{len(left)} pull requests left out of this round:")
-        summary.extend(f"#{key[0]}: {why}" for key, why in left.items())
+    headless = sum(why.startswith("no merge ref;") for why in left.values())
+    if headless:        # (nearly all are closed: 230,000 lines on 24 Dec, and GitHub then shows none of the page)
+        summary.append(f"{headless} pull requests with no merge ref: closed, or in conflict")
+    if len(left) > headless:
+        named = [f"#{key[0]}: {why}" for key, why in left.items() if not why.startswith("no merge ref;")]
+        summary.append(f"{len(named)} pull requests left out of this round:")
+        summary.extend(named[:NAMED])
+        if len(named) > NAMED:
+            summary.append(f"and {len(named) - NAMED} more")
     with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a", encoding="utf-8") as page:
         page.writelines(f"- {line}\n" for line in summary)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
