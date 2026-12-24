@@ -1,11 +1,21 @@
 import OMAStatements.S_mo_228131
 
+/-!
+Source: https://mathoverflow.net/questions/228131
+Credit: @Kay0k1
+
+Degreewise comparison for two real form complexes with compatible augmentations and contractions onto constants, as in a contractible noncompact model. A cochain comparison is surjective and injective modulo boundaries on cycles. No construction of PA contraction or general equivalence.
+-/
+
 theorem OMA.solution : type_of% @OMA.S_mo_228131.main := by
-  intro A B _ _ d δ f p q i j h k hA hB hdi hfi hqf hqδ hfd
-  refine ⟨fun b hb => ⟨i (q b), hdi _, k b, ?_⟩, fun a ha => ⟨fun ⟨y, hy⟩ => ?_, fun ⟨x, hx⟩ => ?_⟩⟩
-  · rw [hfi]; exact hB b hb
-  · have hp : p a = 0 := by rw [← hqf, hy, hqδ]
-    have := hA a ha
-    rw [hp, map_zero, sub_zero] at this
-    exact ⟨h a, this⟩
-  · exact ⟨f x, by rw [hx, hfd]⟩
+  intro A B _ _ d δ f p q i j h k ha hb di fi qf qd fd
+  constructor
+  · intro b z
+    exact ⟨i (q b), di _, k b, by rw [fi]; exact hb b z⟩
+  · intro a z
+    constructor
+    · rintro ⟨y,hy⟩
+      have t : p a = 0 := by rw [← qf, hy, qd]
+      exact ⟨h a, by simpa [t] using ha a z⟩
+    · rintro ⟨x,rfl⟩
+      exact ⟨f x, fd x⟩

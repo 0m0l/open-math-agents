@@ -1,492 +1,329 @@
 import OMAStatements.S_mo_434864
-
-namespace OMA_mo_434864
+import Mathlib
 
 open OMA.S_mo_434864
 
--- Basic OrdField algebra and order lemmas
+namespace OMA.P_mo_434864
 
-private lemma add_zero (F : OrdField) (a : F.carrier) : F.add a F.zero = a := by
-  rw [F.add_comm, F.zero_add]
+instance instCR (F : OrdField) : CommRing F.carrier where
+  add := F.add
+  zero := F.zero
+  neg := F.neg
+  mul := F.mul
+  one := F.one
+  add_assoc := F.add_assoc
+  zero_add := F.zero_add
+  add_zero := fun a => by
+    show F.add a F.zero = a
+    rw [F.add_comm]; exact F.zero_add a
+  add_comm := F.add_comm
+  neg_add_cancel := fun a => by
+    show F.add (F.neg a) a = F.zero
+    rw [F.add_comm]; exact F.add_neg a
+  mul_assoc := F.mul_assoc
+  one_mul := F.one_mul
+  mul_one := fun a => by
+    show F.mul a F.one = a
+    rw [F.mul_comm]; exact F.one_mul a
+  left_distrib := F.left_distrib
+  right_distrib := fun a b c => by
+    show F.mul (F.add a b) c = F.add (F.mul a c) (F.mul b c)
+    rw [F.mul_comm, F.left_distrib, F.mul_comm c a, F.mul_comm c b]
+  zero_mul := fun a => by
+    have h := F.left_distrib a F.zero F.zero
+    rw [F.zero_add] at h
+    have h2 := congrArg (fun x => F.add x (F.neg (F.mul a F.zero))) h
+    simp only [F.add_neg, F.add_assoc] at h2
+    rw [F.add_comm (F.mul a F.zero) F.zero, F.zero_add] at h2
+    show F.mul F.zero a = F.zero
+    rw [F.mul_comm]; exact h2.symm
+  mul_zero := fun a => by
+    have h := F.left_distrib a F.zero F.zero
+    rw [F.zero_add] at h
+    have h2 := congrArg (fun x => F.add x (F.neg (F.mul a F.zero))) h
+    simp only [F.add_neg, F.add_assoc] at h2
+    rw [F.add_comm (F.mul a F.zero) F.zero, F.zero_add] at h2
+    exact h2.symm
+  mul_comm := F.mul_comm
+  nsmul := fun n a => @nsmulRec _ ⟨F.zero⟩ ⟨F.add⟩ n a
+  nsmul_zero := fun _ => rfl
+  nsmul_succ := fun _ _ => rfl
+  zsmul := fun n a => @zsmulRec _ ⟨F.zero⟩ ⟨F.add⟩ ⟨F.neg⟩ (@nsmulRec _ ⟨F.zero⟩ ⟨F.add⟩) n a
+  zsmul_zero' := fun _ => rfl
+  zsmul_succ' := fun _ _ => rfl
+  zsmul_neg' := fun _ _ => rfl
+  sub := fun a b => F.add a (F.neg b)
+  sub_eq_add_neg := fun _ _ => rfl
 
-private lemma neg_add (F : OrdField) (a : F.carrier) : F.add (F.neg a) a = F.zero := by
-  rw [F.add_comm, F.add_neg]
+noncomputable instance instField (F : OrdField) : Field F.carrier where
+  __ := instCR F
+  inv := fun a => @ite _ (a = 0) (Classical.dec _) 0 (F.inv a)
+  exists_pair_ne := ⟨F.zero, F.one, F.zero_ne_one⟩
+  mul_inv_cancel := fun a ha => by
+    show a * (@ite _ (a = 0) (Classical.dec _) 0 (F.inv a)) = 1
+    rw [@if_neg _ (Classical.dec _) ha]
+    exact F.mul_inv_cancel a ha
+  inv_zero := by
+    show (@ite _ ((0 : F.carrier) = 0) (Classical.dec _) 0 (F.inv 0)) = 0
+    rw [@if_pos _ (Classical.dec _) rfl]
+  nnqsmul := _
+  nnqsmul_def := fun _ _ => rfl
+  qsmul := _
+  qsmul_def := fun _ _ => rfl
 
-private lemma mul_one (F : OrdField) (a : F.carrier) : F.mul a F.one = a := by
-  rw [F.mul_comm, F.one_mul]
+noncomputable instance instLO (F : OrdField) : LinearOrder F.carrier where
+  le := F.le
+  le_refl := F.le_refl
+  le_trans := F.le_trans
+  le_antisymm := F.le_antisymm
+  le_total := F.le_total
+  toDecidableLE := Classical.decRel _
 
-private lemma right_distrib (F : OrdField) (a b c : F.carrier) :
-    F.mul (F.add a b) c = F.add (F.mul a c) (F.mul b c) := by
-  rw [F.mul_comm, F.left_distrib, F.mul_comm c a, F.mul_comm c b]
+instance instOAM (F : OrdField) : IsOrderedAddMonoid F.carrier where
+  add_le_add_left := fun a b h c => by
+    have := F.add_le_add_left a b c h
+    show F.le (F.add a c) (F.add b c)
+    rw [F.add_comm a c, F.add_comm b c]; exact this
 
-private lemma add_left_cancel (F : OrdField) {a b c : F.carrier} (h : F.add a b = F.add a c) : b = c := by
-  have h1 := congrArg (F.add (F.neg a)) h
-  rw [← F.add_assoc, ← F.add_assoc, neg_add, F.zero_add, F.zero_add] at h1
-  exact h1
+instance instZLO (F : OrdField) : ZeroLEOneClass F.carrier where
+  zero_le_one := by
+    rcases F.le_total 0 1 with h | h
+    · exact h
+    · have h1 : (0 : F.carrier) ≤ -1 := by
+        have := add_le_add_right (show (1 : F.carrier) ≤ 0 from h) (-1)
+        simpa using this
+      have := F.mul_nonneg _ _ h1 h1
+      have e : (-1 : F.carrier) * -1 = 1 := by ring
+      show (0 : F.carrier) ≤ 1
+      rw [← e]; exact this
 
-private lemma add_right_cancel (F : OrdField) {a b c : F.carrier} (h : F.add b a = F.add c a) : b = c := by
-  rw [F.add_comm b a, F.add_comm c a] at h
-  exact add_left_cancel F h
+instance instOR (F : OrdField) : IsOrderedRing F.carrier :=
+  IsOrderedRing.of_mul_nonneg (fun a b => F.mul_nonneg a b)
 
-private lemma mul_zero (F : OrdField) (a : F.carrier) : F.mul a F.zero = F.zero := by
-  have h : F.add (F.mul a F.zero) (F.mul a F.zero) = F.add (F.mul a F.zero) F.zero := by
-    rw [← F.left_distrib, F.zero_add, add_zero]
-  exact add_left_cancel F h
+instance instSOR (F : OrdField) : IsStrictOrderedRing F.carrier :=
+  IsOrderedRing.toIsStrictOrderedRing _
 
-private lemma zero_mul (F : OrdField) (a : F.carrier) : F.mul F.zero a = F.zero := by
-  rw [F.mul_comm, mul_zero]
+variable (F : OrdField)
 
-private lemma neg_eq_of_add_eq_zero (F : OrdField) {a b : F.carrier} (h : F.add a b = F.zero) :
-    b = F.neg a := by
-  have h1 : F.add a b = F.add a (F.neg a) := by rw [h, F.add_neg]
-  exact add_left_cancel F h1
-
-private lemma neg_zero (F : OrdField) : F.neg F.zero = F.zero :=
-  (neg_eq_of_add_eq_zero F (F.zero_add F.zero)).symm
-
-private lemma neg_neg (F : OrdField) (a : F.carrier) : F.neg (F.neg a) = a :=
-  (neg_eq_of_add_eq_zero F (neg_add F a)).symm
-
-private lemma mul_neg (F : OrdField) (a b : F.carrier) : F.mul a (F.neg b) = F.neg (F.mul a b) :=
-  neg_eq_of_add_eq_zero F (by rw [← F.left_distrib, F.add_neg, mul_zero])
-
-private lemma neg_mul (F : OrdField) (a b : F.carrier) : F.mul (F.neg a) b = F.neg (F.mul a b) := by
-  rw [F.mul_comm, mul_neg, F.mul_comm]
-
-private lemma neg_mul_neg (F : OrdField) (a b : F.carrier) : F.mul (F.neg a) (F.neg b) = F.mul a b := by
-  rw [neg_mul, mul_neg, neg_neg]
-
-private lemma inv_mul_cancel (F : OrdField) {a : F.carrier} (ha : a ≠ F.zero) :
-    F.mul (F.inv a) a = F.one := by
-  rw [F.mul_comm, F.mul_inv_cancel a ha]
-
-private lemma inv_one (F : OrdField) : F.inv F.one = F.one := by
-  have h := F.mul_inv_cancel F.one (Ne.symm F.zero_ne_one)
-  rw [F.one_mul] at h; exact h
-
-private lemma inv_mul (F : OrdField) {a b : F.carrier} (ha : a ≠ F.zero) (hb : b ≠ F.zero) :
-    F.inv (F.mul a b) = F.mul (F.inv a) (F.inv b) := by
-  have hab : F.mul a b ≠ F.zero := by
-    intro h
-    have h1 := congrArg (F.mul (F.inv a)) h
-    rw [← F.mul_assoc, inv_mul_cancel F ha, F.one_mul, mul_zero] at h1
-    exact hb h1
-  have h1 : F.mul (F.mul a b) (F.inv (F.mul a b)) = F.mul (F.mul a b) (F.mul (F.inv a) (F.inv b)) := by
-    rw [F.mul_inv_cancel _ hab]
-    have h2 : F.mul (F.mul a b) (F.mul (F.inv a) (F.inv b)) =
-        F.mul (F.mul a (F.inv a)) (F.mul b (F.inv b)) := by
-      rw [F.mul_assoc, ← F.mul_assoc b (F.inv a), F.mul_comm b (F.inv a),
-          F.mul_assoc (F.inv a) b, ← F.mul_assoc a (F.inv a)]
-    rw [h2, F.mul_inv_cancel a ha, F.mul_inv_cancel b hb, F.one_mul]
-  have h3 := congrArg (F.mul (F.inv (F.mul a b))) h1
-  rw [← F.mul_assoc (F.inv (F.mul a b)) (F.mul a b),
-      ← F.mul_assoc (F.inv (F.mul a b)) (F.mul a b),
-      inv_mul_cancel F hab, F.one_mul, F.one_mul] at h3
-  exact h3
-
-private lemma add_le_add_right (F : OrdField) {a b : F.carrier} (c : F.carrier) (h : F.le a b) :
-    F.le (F.add a c) (F.add b c) := by
-  rw [F.add_comm a c, F.add_comm b c]
-  exact F.add_le_add_left a b c h
-
-private lemma add_le_add (F : OrdField) {a b c d : F.carrier} (h1 : F.le a b) (h2 : F.le c d) :
-    F.le (F.add a c) (F.add b d) :=
-  F.le_trans _ _ _ (add_le_add_right F c h1) (F.add_le_add_left c d b h2)
-
-private lemma neg_le_neg (F : OrdField) {a b : F.carrier} (h : F.le a b) : F.le (F.neg b) (F.neg a) := by
-  have h1 := F.add_le_add_left a b (F.neg a) h
-  rw [neg_add] at h1
-  have h2 := add_le_add_right F (F.neg b) h1
-  rw [F.zero_add, F.add_assoc, F.add_neg, add_zero] at h2
-  exact h2
-
-private lemma zero_lt_one (F : OrdField) : F.lt F.zero F.one := by
-  refine ⟨?_, F.zero_ne_one⟩
-  rcases F.le_total F.zero F.one with h | h
-  · exact h
-  · have hneg : F.le F.zero (F.neg F.one) := by
-      have := neg_le_neg F h; rw [neg_zero] at this; exact this
-    have hsq := F.mul_nonneg _ _ hneg hneg
-    rw [neg_mul_neg, F.one_mul] at hsq
-    exact hsq
-
-private lemma lt_trans (F : OrdField) {a b c : F.carrier} (h1 : F.lt a b) (h2 : F.lt b c) :
-    F.lt a c :=
-  ⟨F.le_trans a b c h1.1 h2.1, fun heq => h1.2 (F.le_antisymm a b h1.1 (heq ▸ h2.1))⟩
-
-private lemma add_lt_add_left (F : OrdField) {a b : F.carrier} (c : F.carrier) (h : F.lt a b) :
-    F.lt (F.add c a) (F.add c b) :=
-  ⟨F.add_le_add_left a b c h.1, fun heq => h.2 (add_left_cancel F heq)⟩
-
-private lemma add_lt_add_right (F : OrdField) {a b : F.carrier} (c : F.carrier) (h : F.lt a b) :
-    F.lt (F.add a c) (F.add b c) :=
-  ⟨add_le_add_right F c h.1, fun heq => h.2 (add_right_cancel F heq)⟩
-
-private lemma mul_pos (F : OrdField) {a b : F.carrier} (ha : F.lt F.zero a) (hb : F.lt F.zero b) :
-    F.lt F.zero (F.mul a b) := by
-  refine ⟨F.mul_nonneg a b ha.1 hb.1, fun heq => ?_⟩
-  have h1 := congrArg (F.mul (F.inv a)) heq.symm
-  rw [← F.mul_assoc, inv_mul_cancel F (Ne.symm ha.2), F.one_mul, mul_zero] at h1
-  exact hb.2 h1.symm
-
-private lemma mul_lt_mul_of_pos_right (F : OrdField) {a b c : F.carrier}
-    (hab : F.lt a b) (hc : F.lt F.zero c) : F.lt (F.mul a c) (F.mul b c) := by
-  have hdiff : F.lt F.zero (F.sub b a) := by
-    have := add_lt_add_right F (F.neg a) hab
-    rw [F.add_neg] at this; exact this
-  have hmul := mul_pos F hdiff hc
-  have hadd := add_lt_add_right F (F.mul a c) hmul
-  rw [F.zero_add] at hadd
-  have heq : F.add (F.mul (F.sub b a) c) (F.mul a c) = F.mul b c := by
-    unfold OrdField.sub
-    rw [right_distrib, neg_mul, F.add_assoc, neg_add, add_zero]
-  rw [heq] at hadd
-  exact hadd
-
-private lemma mul_le_mul_of_nonneg (F : OrdField) {a b c d : F.carrier}
-    (ha : F.le F.zero a) (hc : F.le F.zero c) (hab : F.le a b) (hcd : F.le c d) :
-    F.le (F.mul a c) (F.mul b d) := by
-  have h1 : F.le (F.mul a c) (F.mul b c) := by
-    have hdiff : F.le F.zero (F.sub b a) := by
-      have := add_le_add_right F (F.neg a) hab; rw [F.add_neg] at this; exact this
-    have hmul := F.mul_nonneg _ _ hdiff hc
-    have hadd := add_le_add_right F (F.mul a c) hmul
-    rw [F.zero_add] at hadd
-    have heq : F.add (F.mul (F.sub b a) c) (F.mul a c) = F.mul b c := by
-      unfold OrdField.sub; rw [right_distrib, neg_mul, F.add_assoc, neg_add, add_zero]
-    rw [heq] at hadd; exact hadd
-  have h2 : F.le (F.mul b c) (F.mul b d) := by
-    have hb : F.le F.zero b := F.le_trans _ _ _ ha hab
-    have hdiff : F.le F.zero (F.sub d c) := by
-      have := add_le_add_right F (F.neg c) hcd; rw [F.add_neg] at this; exact this
-    have hmul := F.mul_nonneg _ _ hb hdiff
-    have hadd := add_le_add_right F (F.mul b c) hmul
-    rw [F.zero_add] at hadd
-    have heq : F.add (F.mul b (F.sub d c)) (F.mul b c) = F.mul b d := by
-      unfold OrdField.sub; rw [F.left_distrib, mul_neg, F.add_assoc, neg_add, add_zero]
-    rw [heq] at hadd; exact hadd
-  exact F.le_trans _ _ _ h1 h2
-
-private lemma inv_pos (F : OrdField) {a : F.carrier} (ha : F.lt F.zero a) : F.lt F.zero (F.inv a) := by
-  have hne : F.inv a ≠ F.zero := fun h => by
-    have h1 := F.mul_inv_cancel a (Ne.symm ha.2)
-    rw [h, mul_zero] at h1
-    exact F.zero_ne_one h1
-  refine ⟨?_, Ne.symm hne⟩
-  rcases F.le_total F.zero (F.inv a) with h | h
-  · exact h
-  · exfalso
-    have hneg : F.le F.zero (F.neg (F.inv a)) := by
-      have := neg_le_neg F h; rw [neg_zero] at this; exact this
-    have hmul := F.mul_nonneg a (F.neg (F.inv a)) ha.1 hneg
-    rw [mul_neg, F.mul_inv_cancel a (Ne.symm ha.2)] at hmul
-    have h1 := F.add_le_add_left _ _ F.one hmul
-    rw [add_zero, F.add_neg] at h1
-    exact F.zero_ne_one (F.le_antisymm _ _ (zero_lt_one F).1 h1)
-
-private lemma ofNat_add (F : OrdField) (a b : Nat) :
-    F.ofNat (a + b) = F.add (F.ofNat a) (F.ofNat b) := by
-  induction b with
-  | zero => simp [OrdField.ofNat, add_zero]
-  | succ b ih =>
-    rw [Nat.add_succ, OrdField.ofNat, OrdField.ofNat, ih, F.add_assoc]
-
-private lemma ofNat_mul (F : OrdField) (a b : Nat) :
-    F.ofNat (a * b) = F.mul (F.ofNat a) (F.ofNat b) := by
-  induction b with
-  | zero => simp [OrdField.ofNat, mul_zero]
-  | succ b ih =>
-    rw [Nat.mul_succ, ofNat_add, OrdField.ofNat, F.left_distrib, mul_one, ih]
-
-private lemma ofNat_pos (F : OrdField) {n : Nat} (hn : 1 ≤ n) : F.lt F.zero (F.ofNat n) := by
+@[simp] lemma add_eq (a b : F.carrier) : F.add a b = a + b := rfl
+@[simp] lemma mul_eq (a b : F.carrier) : F.mul a b = a * b := rfl
+@[simp] lemma neg_eq (a : F.carrier) : F.neg a = -a := rfl
+@[simp] lemma zero_eq : F.zero = 0 := rfl
+@[simp] lemma one_eq : F.one = 1 := rfl
+@[simp] lemma sub_eq (a b : F.carrier) : F.sub a b = a - b := rfl
+@[simp] lemma le_eq (a b : F.carrier) : F.le a b ↔ a ≤ b := Iff.rfl
+@[simp] lemma lt_eq (a b : F.carrier) : F.lt a b ↔ a < b := by
+  show (a ≤ b ∧ a ≠ b) ↔ a < b
+  exact lt_iff_le_and_ne.symm
+@[simp] lemma ofNat_eq (n : Nat) : F.ofNat n = (n : F.carrier) := by
   induction n with
-  | zero => omega
-  | succ k ih =>
-    cases k with
-    | zero => simp [OrdField.ofNat, F.zero_add]; exact zero_lt_one F
-    | succ m =>
-      have h1 := ih (by omega)
-      have h2 := add_lt_add_right F F.one h1
-      rw [F.zero_add] at h2
-      exact lt_trans F (zero_lt_one F) h2
+  | zero => simp [OrdField.ofNat]
+  | succ n ih => simp [OrdField.ofNat, ih]
+@[simp] lemma ofInt_eq (z : Int) : F.ofInt z = (z : F.carrier) := by
+  cases z with
+  | ofNat n => simp [OrdField.ofInt]
+  | negSucc n => simp [OrdField.ofInt, Int.cast_negSucc]
+lemma inv_eq (a : F.carrier) (h : a ≠ 0) : F.inv a = a⁻¹ := by
+  show F.inv a = @ite _ (a = 0) (Classical.dec _) 0 (F.inv a)
+  rw [@if_neg _ (Classical.dec _) h]
 
-private lemma ofNat_ne_zero (F : OrdField) {n : Nat} (hn : 1 ≤ n) : F.ofNat n ≠ F.zero :=
-  Ne.symm (ofNat_pos F hn).2
+lemma ef (p : Nat) (e : Int) (hp : 2 ≤ p) (he : IsQuadCharVal e) :
+    eulerFactor F p e = (p : F.carrier) * ((p : F.carrier) - e)⁻¹ := by
+  have hp' : (2 : F.carrier) ≤ p := by exact_mod_cast hp
+  have hne : (p : F.carrier) - e ≠ 0 := by
+    rcases he with rfl | rfl | rfl <;> push_cast <;> intro h <;> linarith
+  simp [eulerFactor, inv_eq F _ hne]
 
-private lemma ofInt_zero (F : OrdField) : F.ofInt 0 = F.zero := rfl
+lemma ef_pos (p : Nat) (e : Int) (hp : 2 ≤ p) (he : IsQuadCharVal e) :
+    0 < eulerFactor F p e ∧ eulerFactor F p e ≤ eulerFactor F p 1 := by
+  have hp' : (2 : F.carrier) ≤ p := by exact_mod_cast hp
+  rw [ef F p e hp he, ef F p 1 hp (Or.inr (Or.inr rfl))]
+  rcases he with rfl | rfl | rfl <;> push_cast
+  · refine ⟨by apply mul_pos <;> [linarith; (apply inv_pos.mpr; linarith)], ?_⟩
+    apply mul_le_mul_of_nonneg_left _ (by linarith)
+    rw [sub_neg_eq_add]
+    apply inv_anti₀ <;> linarith
+  · refine ⟨by apply mul_pos <;> [linarith; (apply inv_pos.mpr; linarith)], ?_⟩
+    apply mul_le_mul_of_nonneg_left _ (by linarith)
+    apply inv_anti₀ <;> linarith
+  · refine ⟨by apply mul_pos <;> [linarith; (apply inv_pos.mpr; linarith)], le_rfl⟩
 
-private lemma ofInt_one (F : OrdField) : F.ofInt 1 = F.one := by
-  simp [OrdField.ofInt, OrdField.ofNat, F.zero_add]
+lemma prod_bound (S : List Nat) (chi : Nat → Int) (h2 : ∀ p, p ∈ S → 2 ≤ p)
+    (hq : ∀ p, p ∈ S → IsQuadCharVal (chi p)) :
+    0 < eulerProd F chi S ∧ eulerProd F chi S ≤ eulerProd F (fun _ => 1) S := by
+  induction S with
+  | nil => simp [eulerProd]
+  | cons p ps ih =>
+    obtain ⟨h1, h1'⟩ := ih (fun q hq' => h2 q (List.mem_cons_of_mem _ hq'))
+      (fun q hq' => hq q (List.mem_cons_of_mem _ hq'))
+    obtain ⟨e1, e2⟩ := ef_pos F p (chi p) (h2 p (List.mem_cons_self ..)) (hq p (List.mem_cons_self ..))
+    simp only [eulerProd, mul_eq]
+    refine ⟨mul_pos e1 h1, ?_⟩
+    exact mul_le_mul e2 h1' h1.le (by linarith)
 
-private lemma ofInt_neg_one (F : OrdField) : F.ofInt (-1) = F.neg F.one := by
-  change F.neg (F.ofNat 1) = F.neg F.one
-  simp [OrdField.ofNat, F.zero_add]
-
-private lemma ofNat_sub_one (F : OrdField) {p : Nat} (hp : 1 ≤ p) :
-    F.sub (F.ofNat p) F.one = F.ofNat (p - 1) := by
-  cases p with
-  | zero => omega
-  | succ k =>
-    simp only [OrdField.sub, OrdField.ofNat, Nat.add_sub_cancel, F.add_assoc, F.add_neg, add_zero]
-
-private lemma ofNat_sub_neg_one (F : OrdField) (p : Nat) :
-    F.sub (F.ofNat p) (F.neg F.one) = F.ofNat (p + 1) := by
-  simp only [OrdField.sub, OrdField.ofNat, neg_neg]
-
--- Part 1: Local Euler factor inversion, monotonicity, and p = 2 classification
-
-private lemma euler_inv (F : OrdField) (p : Nat) (eps : Int) (hp : 2 ≤ p) (heps : IsQuadCharVal eps) :
-    F.mul (F.sub F.one (F.mul (F.ofInt eps) (F.inv (F.ofNat p)))) (eulerFactor F p eps) = F.one := by
-  have hp_ne : F.ofNat p ≠ F.zero := ofNat_ne_zero F (by omega)
-  have hden_ne : F.sub (F.ofNat p) (F.ofInt eps) ≠ F.zero := by
-    rcases heps with rfl | rfl | rfl
-    · rw [ofInt_neg_one, ofNat_sub_neg_one]; exact ofNat_ne_zero F (by omega)
-    · rw [ofInt_zero]; unfold OrdField.sub; rw [neg_zero, add_zero]; exact hp_ne
-    · rw [ofInt_one, ofNat_sub_one F (by omega)]; exact ofNat_ne_zero F (by omega)
-  have hfactor : F.mul (F.sub F.one (F.mul (F.ofInt eps) (F.inv (F.ofNat p)))) (F.ofNat p) =
-      F.sub (F.ofNat p) (F.ofInt eps) := by
-    unfold OrdField.sub
-    rw [right_distrib, F.one_mul, neg_mul, F.mul_assoc, inv_mul_cancel F hp_ne, mul_one]
-  unfold eulerFactor
-  rw [← F.mul_assoc, hfactor, F.mul_inv_cancel _ hden_ne]
-
-private lemma euler_zero (F : OrdField) (p : Nat) (hp : 1 ≤ p) : eulerFactor F p 0 = F.one := by
-  unfold eulerFactor OrdField.sub
-  rw [ofInt_zero, neg_zero, add_zero, F.mul_inv_cancel _ (ofNat_ne_zero F hp)]
-
-private lemma euler_mono (F : OrdField) (p : Nat) (hp : 2 ≤ p) :
-    F.lt F.zero (eulerFactor F p (-1)) ∧
-    F.lt (eulerFactor F p (-1)) (eulerFactor F p 0) ∧
-    eulerFactor F p 0 = F.one ∧
-    F.lt (eulerFactor F p 0) (eulerFactor F p 1) := by
-  have h0 : eulerFactor F p 0 = F.one := euler_zero F p (by omega)
-  have hp_pos : F.lt F.zero (F.ofNat p) := ofNat_pos F (by omega)
-  have hp1_pos : F.lt F.zero (F.ofNat (p + 1)) := ofNat_pos F (by omega)
-  have hpm1_pos : F.lt F.zero (F.ofNat (p - 1)) := ofNat_pos F (by omega)
-  have hEneg : eulerFactor F p (-1) = F.mul (F.ofNat p) (F.inv (F.ofNat (p + 1))) := by
-    unfold eulerFactor; rw [ofInt_neg_one, ofNat_sub_neg_one]
-  have hEpos : eulerFactor F p 1 = F.mul (F.ofNat p) (F.inv (F.ofNat (p - 1))) := by
-    unfold eulerFactor; rw [ofInt_one, ofNat_sub_one F (by omega)]
-  refine ⟨?_, ?_, h0, ?_⟩
-  · rw [hEneg]; exact mul_pos F hp_pos (inv_pos F hp1_pos)
-  · rw [hEneg, h0]
-    have hlt : F.lt (F.ofNat p) (F.ofNat (p + 1)) := by
-      have := add_lt_add_left F (F.ofNat p) (zero_lt_one F)
-      rw [add_zero] at this; exact this
-    have hmul := mul_lt_mul_of_pos_right F hlt (inv_pos F hp1_pos)
-    rw [F.mul_inv_cancel _ (Ne.symm hp1_pos.2)] at hmul
-    exact hmul
-  · rw [h0, hEpos]
-    have hlt : F.lt (F.ofNat (p - 1)) (F.ofNat p) := by
-      have hsucc : p - 1 + 1 = p := by omega
-      have := add_lt_add_left F (F.ofNat (p - 1)) (zero_lt_one F)
-      rw [add_zero] at this
-      have heq : F.add (F.ofNat (p - 1)) F.one = F.ofNat p := by
-        rw [← hsucc]; rfl
-      rw [heq] at this; exact this
-    have hmul := mul_lt_mul_of_pos_right F hlt (inv_pos F hpm1_pos)
-    rw [F.mul_inv_cancel _ (Ne.symm hpm1_pos.2)] at hmul
-    exact hmul
-
-private lemma euler_at_2_one (F : OrdField) : eulerFactor F 2 1 = F.ofNat 2 := by
-  unfold eulerFactor
-  rw [ofInt_one, ofNat_sub_one F (by omega)]
-  have h1 : F.ofNat 1 = F.one := by simp [OrdField.ofNat, F.zero_add]
-  rw [h1, inv_one, mul_one]
-
-private lemma euler_at_2_neg_one (F : OrdField) :
-    F.mul (eulerFactor F 2 (-1)) (F.ofNat 3) = F.ofNat 2 := by
-  unfold eulerFactor
-  rw [ofInt_neg_one, ofNat_sub_neg_one, F.mul_assoc, inv_mul_cancel F (ofNat_ne_zero F (by omega)), mul_one]
-
-private lemma part1c (F : OrdField) (d : Nat) :
-    (d % 2 = 0 → kroneckerAt2 d = 0 ∧ eulerFactor F 2 (kroneckerAt2 d) = F.one) ∧
-    ((d % 8 = 1 ∨ d % 8 = 7) → kroneckerAt2 d = 1 ∧ eulerFactor F 2 (kroneckerAt2 d) = F.ofNat 2) ∧
-    ((d % 8 = 3 ∨ d % 8 = 5) → kroneckerAt2 d = -1 ∧
-      F.mul (eulerFactor F 2 (kroneckerAt2 d)) (F.ofNat 3) = F.ofNat 2) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro h
-    have hk : kroneckerAt2 d = 0 := by unfold kroneckerAt2; simp [h]
-    rw [hk]; exact ⟨rfl, euler_zero F 2 (by omega)⟩
-  · intro h
-    have h2 : d % 2 ≠ 0 := by omega
-    have hk : kroneckerAt2 d = 1 := by
-      unfold kroneckerAt2
-      rcases h with h | h <;> simp [h, h2]
-    rw [hk]; exact ⟨rfl, euler_at_2_one F⟩
-  · intro h
-    have h2 : d % 2 ≠ 0 := by omega
-    have h1 : d % 8 ≠ 1 := by omega
-    have h7 : d % 8 ≠ 7 := by omega
-    have hk : kroneckerAt2 d = -1 := by
-      unfold kroneckerAt2; simp [h2, h1, h7]
-    rw [hk]; exact ⟨rfl, euler_at_2_neg_one F⟩
-
--- Part 2: Factor-of-2 Euler product gap & universal half-bound
-
-private lemma eulerProd_congr (F : OrdField) (c1 c2 : Nat → Int) (ps : List Nat)
-    (h : ∀ p, p ∈ ps → c1 p = c2 p) : eulerProd F c1 ps = eulerProd F c2 ps := by
-  induction ps with
+lemma prod_eq (S : List Nat) (c1 c2 : Nat → Int) (h : ∀ p, p ∈ S → c1 p = c2 p) :
+    eulerProd F c1 S = eulerProd F c2 S := by
+  induction S with
   | nil => rfl
   | cons p ps ih =>
     simp only [eulerProd]
-    rw [h p List.mem_cons_self, ih (fun q hq => h q (List.mem_cons_of_mem p hq))]
+    rw [h p (List.mem_cons_self ..), ih (fun q hq => h q (List.mem_cons_of_mem _ hq))]
 
-private lemma part2a (F : OrdField) (oddPrimes : List Nat) (chiEven chiOdd : Nat → Int)
-    (hE : chiEven 2 = 0) (hO : chiOdd 2 = 1)
-    (hmatch : ∀ p, p ∈ oddPrimes → chiEven p = chiOdd p) :
-    eulerProd F chiOdd (2 :: oddPrimes) = F.mul (F.ofNat 2) (eulerProd F chiEven (2 :: oddPrimes)) := by
-  simp only [eulerProd, hE, hO, euler_at_2_one F, euler_zero F 2 (by omega), F.one_mul]
-  rw [eulerProd_congr F chiOdd chiEven oddPrimes (fun p hp => (hmatch p hp).symm)]
+lemma ds_succ (chi : Nat → Int) (n : Nat) : dirichletSum F chi (n + 1) =
+    dirichletSum F chi n + (chi (n+1) : F.carrier) * ((n + 1 : Nat) : F.carrier)⁻¹ := by
+  have : ((n + 1 : Nat) : F.carrier) ≠ 0 := by positivity
+  simp only [dirichletSum, add_eq, mul_eq, ofInt_eq, ofNat_eq, inv_eq F _ this]
 
-private lemma eulerFactor_nonneg_le_one (F : OrdField) (p : Nat) (eps : Int)
-    (hp : 2 ≤ p) (heps : IsQuadCharVal eps) :
-    F.le F.zero (eulerFactor F p eps) ∧ F.le (eulerFactor F p eps) (eulerFactor F p 1) := by
-  have ⟨h1, h2, h3, h4⟩ := euler_mono F p hp
-  rcases heps with rfl | rfl | rfl
-  · exact ⟨h1.1, F.le_trans _ _ _ h2.1 h4.1⟩
-  · exact ⟨(lt_trans F h1 h2).1, h4.1⟩
-  · exact ⟨(lt_trans F (lt_trans F h1 h2) h4).1, F.le_refl _⟩
+lemma ods_succ (chi : Nat → Int) (n : Nat) : oddDirichletSum F chi (n + 1) =
+    if (n + 1) % 2 = 1 then
+    oddDirichletSum F chi n + (chi (n+1) : F.carrier) * ((n + 1 : Nat) : F.carrier)⁻¹
+    else oddDirichletSum F chi n := by
+  have : ((n + 1 : Nat) : F.carrier) ≠ 0 := by positivity
+  simp only [oddDirichletSum, add_eq, mul_eq, ofInt_eq, ofNat_eq, inv_eq F _ this, beq_iff_eq]
 
-private lemma eulerProd_le_one (F : OrdField) (ps : List Nat) (chi : Nat → Int)
-    (hp : ∀ p, p ∈ ps → 2 ≤ p) (hval : ∀ p, p ∈ ps → IsQuadCharVal (chi p)) :
-    F.le F.zero (eulerProd F chi ps) ∧ F.le (eulerProd F chi ps) (eulerProd F (fun _ => 1) ps) := by
-  induction ps with
-  | nil => exact ⟨(zero_lt_one F).1, F.le_refl _⟩
-  | cons p ps ih =>
-    have ⟨hnn, hle⟩ := eulerFactor_nonneg_le_one F p (chi p) (hp p List.mem_cons_self) (hval p List.mem_cons_self)
-    have ⟨hnn_tl, hle_tl⟩ := ih (fun q hq => hp q (List.mem_cons_of_mem p hq)) (fun q hq => hval q (List.mem_cons_of_mem p hq))
-    simp only [eulerProd]
-    exact ⟨F.mul_nonneg _ _ hnn hnn_tl, mul_le_mul_of_nonneg F hnn hnn_tl hle hle_tl⟩
+lemma part3a (chi : Nat → Int) (hc : IsCompMult chi) (h2 : chi 2 = 0) (N : Nat) :
+    dirichletSum F chi N = oddDirichletSum F chi N := by
+  induction N with
+  | zero => rfl
+  | succ n ih =>
+    rw [ds_succ, ods_succ, ih]
+    split_ifs with h
+    · rfl
+    · obtain ⟨m, hm⟩ : ∃ m, n + 1 = 2 * m := ⟨(n+1)/2, by omega⟩
+      rw [hm, hc.2, h2]; simp
 
-private lemma part2b (F : OrdField) (oddPrimes : List Nat) (chiEven : Nat → Int)
-    (hp : ∀ p, p ∈ oddPrimes → 2 ≤ p) (hE : chiEven 2 = 0)
-    (hval : ∀ p, p ∈ oddPrimes → IsQuadCharVal (chiEven p)) :
-    F.le (F.mul (F.ofNat 2) (eulerProd F chiEven (2 :: oddPrimes)))
-         (eulerProd F (fun _ => 1) (2 :: oddPrimes)) := by
-  simp only [eulerProd, hE, euler_zero F 2 (by omega), euler_at_2_one F, F.one_mul]
-  have ⟨_, hle⟩ := eulerProd_le_one F oddPrimes chiEven hp hval
-  have h2 : F.le F.zero (F.ofNat 2) := (ofNat_pos F (by omega)).1
-  exact mul_le_mul_of_nonneg F h2 (eulerProd_le_one F oddPrimes chiEven hp hval).1 (F.le_refl _) hle
+lemma part3b (chi : Nat → Int) (hc : IsCompMult chi) (h2 : chi 2 = 1) (K : Nat) :
+    dirichletSum F chi (2 * K) =
+      oddDirichletSum F chi (2 * K) + (2 : F.carrier)⁻¹ * dirichletSum F chi K := by
+  induction K with
+  | zero => simp [dirichletSum, oddDirichletSum]
+  | succ K ih =>
+    rw [show 2 * (K + 1) = (2 * K + 1) + 1 by ring, ds_succ, ds_succ, ods_succ, ods_succ, ds_succ,
+      if_neg (by omega), if_pos (by omega), ih,
+      show 2 * K + 1 + 1 = 2 * (K + 1) by ring, hc.2, h2]
+    have : ((K + 1 : Nat) : F.carrier) ≠ 0 := by positivity
+    push_cast
+    have h3 : (2 * ((K : F.carrier) + 1)) ≠ 0 := by positivity
+    field_simp
+    ring
 
--- Part 3: Dirichlet partial sum 2-adic splitting & geometric factor
-
-private lemma part3a (F : OrdField) (chi : Nat → Int) (hcm : IsCompMult chi) :
-    (chi 2 = 0 → ∀ N : Nat, dirichletSum F chi N = oddDirichletSum F chi N) ∧
-    (chi 2 = 1 → ∀ K : Nat,
-      dirichletSum F chi (2 * K) =
-        F.add (oddDirichletSum F chi (2 * K)) (F.mul (F.inv (F.ofNat 2)) (dirichletSum F chi K))) := by
-  constructor
-  · intro h2 N
-    induction N with
-    | zero => rfl
-    | succ n ih =>
-      simp only [dirichletSum, oddDirichletSum, ih]
-      by_cases hodd : (n + 1) % 2 = 1
-      · simp [hodd]
-      · have hev : (n + 1) % 2 = 0 := by omega
-        have hdiv : n + 1 = 2 * ((n + 1) / 2) := by omega
-        have hchi0 : chi (n + 1) = 0 := by rw [hdiv, hcm.2, h2]; simp
-        simp only [show ((n + 1) % 2 == 1) = false by simp [hev], Bool.false_eq_true, ↓reduceIte,
-          hchi0, ofInt_zero, zero_mul, add_zero]
-  · intro h2 K
-    induction K with
-    | zero => simp [dirichletSum, oddDirichletSum, mul_zero, add_zero]
-    | succ k ih =>
-      have h2k : 2 * (k + 1) = (2 * k + 1) + 1 := by omega
-      rw [h2k]
-      simp only [dirichletSum, oddDirichletSum]
-      have hodd1 : ((2 * k + 1) % 2 == 1) = true := by simp
-      have hev2 : ((2 * k + 1 + 1) % 2 == 1) = false := by simp; omega
-      simp only [hodd1, hev2, ↓reduceIte, Bool.false_eq_true]
-      rw [ih]
-      have hterm : F.mul (F.ofInt (chi (2 * k + 1 + 1))) (F.inv (F.ofNat (2 * k + 1 + 1))) =
-          F.mul (F.inv (F.ofNat 2)) (F.mul (F.ofInt (chi (k + 1))) (F.inv (F.ofNat (k + 1)))) := by
-        have heq : 2 * k + 1 + 1 = 2 * (k + 1) := by omega
-        rw [heq, hcm.2, h2, Int.one_mul, ofNat_mul,
-            inv_mul F (ofNat_ne_zero F (by omega)) (ofNat_ne_zero F (by omega)),
-            ← F.mul_assoc, F.mul_comm (F.ofInt (chi (k + 1))) (F.inv (F.ofNat 2)), F.mul_assoc]
-      rw [hterm, F.left_distrib]
-      -- Now pure AC of F.add: (A + B) + C + D = (A + C) + (B + D)
-      let A := oddDirichletSum F chi (2 * k)
-      let B := F.mul (F.inv (F.ofNat 2)) (dirichletSum F chi k)
-      let C := F.mul (F.ofInt (chi (2 * k + 1))) (F.inv (F.ofNat (2 * k + 1)))
-      let D := F.mul (F.inv (F.ofNat 2)) (F.mul (F.ofInt (chi (k + 1))) (F.inv (F.ofNat (k + 1))))
-      change F.add (F.add (F.add A B) C) D = F.add (F.add A C) (F.add B D)
-      rw [F.add_assoc A B C, F.add_comm B C, ← F.add_assoc A C B, F.add_assoc (F.add A C) B D]
-
-private lemma part3b (F : OrdField) (r : Nat) :
-    F.mul (geomTwoSum F r) (F.ofNat (2 ^ r)) = F.sub (F.ofNat (2 * 2 ^ r)) F.one := by
+lemma geom (r : Nat) : geomTwoSum F r * (2 : F.carrier) ^ r = 2 * 2 ^ r - 1 := by
   induction r with
-  | zero =>
-    simp only [geomTwoSum, Nat.pow_zero, F.one_mul]
-    rw [ofNat_sub_one F (by omega)]
+  | zero => simp [geomTwoSum]; norm_num
   | succ r ih =>
-    simp only [geomTwoSum]
-    rw [right_distrib, inv_mul_cancel F (ofNat_ne_zero F (Nat.one_le_pow _ _ (by omega)))]
-    have hpow : 2 ^ (r + 1) = 2 ^ r * 2 := Nat.pow_succ 2 r
-    rw [hpow, ofNat_mul, ← F.mul_assoc, ih]
-    unfold OrdField.sub
-    rw [right_distrib, neg_mul, F.one_mul]
-    have hmul : F.mul (F.ofNat (2 * 2 ^ r)) (F.ofNat 2) = F.ofNat (2 * (2 ^ r * 2)) := by
-      rw [← ofNat_mul]; congr 1; omega
-    have h2 : F.ofNat 2 = F.add F.one F.one := by simp [OrdField.ofNat, F.zero_add]
-    rw [hmul, h2, F.add_assoc]
-    have hneg2' : F.add (F.neg (F.add F.one F.one)) F.one = F.neg F.one := by
-      apply add_left_cancel F (a := F.add F.one F.one)
-      rw [← F.add_assoc, F.add_neg, F.zero_add, F.add_assoc, F.add_neg, add_zero]
-    rw [hneg2']
+    have : ((2 ^ (r + 1) : Nat) : F.carrier) ≠ 0 := by positivity
+    simp only [geomTwoSum, add_eq, ofNat_eq, inv_eq F _ this]
+    push_cast
+    rw [add_mul, inv_mul_cancel₀ (by positivity), pow_succ, ← mul_assoc, ih]
+    ring
 
--- Part 4: Constructive CRT realization
-
-private lemma listProd_odd (ps : List Nat) (h : ∀ p, p ∈ ps → p % 2 = 1) : listProd ps % 2 = 1 := by
-  induction ps with
+lemma lp_odd (S : List Nat) (h : ∀ p, p ∈ S → p % 2 = 1 ∧ 3 ≤ p) : listProd S % 2 = 1 := by
+  induction S with
   | nil => rfl
   | cons p ps ih =>
     simp only [listProd]
-    have h1 := h p List.mem_cons_self
-    have h2 := ih (fun q hq => h q (List.mem_cons_of_mem p hq))
-    rw [Nat.mul_mod, h1, h2]
+    rw [Nat.mul_mod, (h p (List.mem_cons_self ..)).1,
+      ih (fun q hq => h q (List.mem_cons_of_mem _ hq))]
 
-private lemma dvd_listProd (ps : List Nat) (p : Nat) (hp : p ∈ ps) : p ∣ listProd ps := by
-  induction ps with
-  | nil => cases hp
+lemma lp_dvd (S : List Nat) (p : Nat) (hp : p ∈ S) : p ∣ listProd S := by
+  induction S with
+  | nil => simp at hp
   | cons q qs ih =>
     simp only [listProd]
-    rcases List.mem_cons.mp hp with rfl | hmem
-    · exact Nat.dvd_mul_right p (listProd qs)
-    · exact Nat.dvd_trans (ih hmem) (Nat.dvd_mul_left (listProd qs) q)
+    rcases List.mem_cons.mp hp with rfl | h
+    · exact Dvd.intro _ rfl
+    · exact Dvd.dvd.mul_left (ih h) _
 
-private lemma part4 (oddPrimes : List Nat) (hodd : ∀ p, p ∈ oddPrimes → p % 2 = 1 ∧ 3 ≤ p) (k : Nat) :
-    let M := listProd oddPrimes
-    let dEven := 1 + (2 * k + 1) * M
-    let dOdd := 1 + 8 * k * M
-    (dEven % 2 = 0 ∧ kroneckerAt2 dEven = 0 ∧ ∀ p, p ∈ oddPrimes → dEven % p = 1) ∧
-    (dOdd % 8 = 1 ∧ kroneckerAt2 dOdd = 1 ∧ ∀ p, p ∈ oddPrimes → dOdd % p = 1) := by
-  have hModd : listProd oddPrimes % 2 = 1 := listProd_odd oddPrimes (fun p hp => (hodd p hp).1)
-  have hdEven2 : (1 + (2 * k + 1) * listProd oddPrimes) % 2 = 0 := by
-    rw [Nat.add_mod, Nat.mul_mod, hModd]; omega
-  have hdOdd8 : (1 + 8 * k * listProd oddPrimes) % 8 = 1 := by
-    have : 8 * k * listProd oddPrimes = 8 * (k * listProd oddPrimes) := Nat.mul_assoc 8 k _
-    rw [this]; omega
-  refine ⟨⟨hdEven2, by unfold kroneckerAt2; simp [hdEven2], ?_⟩,
-          ⟨hdOdd8, by unfold kroneckerAt2; simp [hdOdd8, show (1 + 8 * k * listProd oddPrimes) % 2 ≠ 0 by omega], ?_⟩⟩
+end OMA.P_mo_434864
+
+open OMA.P_mo_434864 in
+theorem OMA.solution : type_of% @OMA.S_mo_434864.main := by
+  intro F
+  have q1 : IsQuadCharVal 1 := Or.inr (Or.inr rfl)
+  have q0 : IsQuadCharVal 0 := Or.inr (Or.inl rfl)
+  have qm : IsQuadCharVal (-1) := Or.inl rfl
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro p e hp he
+    have hp' : (2 : F.carrier) ≤ p := by exact_mod_cast hp
+    have hpn : (p : F.carrier) ≠ 0 := by intro h; linarith
+    have hne : (p : F.carrier) - e ≠ 0 := by
+      rcases he with rfl | rfl | rfl <;> push_cast <;> intro h <;> linarith
+    rw [ef F p e hp he]
+    simp only [sub_eq, mul_eq, one_eq, ofInt_eq, ofNat_eq, inv_eq F _ hpn]
+    field_simp
   · intro p hp
-    obtain ⟨q, hq⟩ := dvd_listProd oddPrimes p hp
-    have hp3 : 3 ≤ p := (hodd p hp).2
-    have hmul : (2 * k + 1) * listProd oddPrimes = p * ((2 * k + 1) * q) := by
-      rw [hq]; rw [← Nat.mul_assoc, Nat.mul_comm (2 * k + 1) p, Nat.mul_assoc]
-    rw [hmul, Nat.add_mod, Nat.mul_mod_right, Nat.add_zero, Nat.mod_mod, Nat.mod_eq_of_lt (by omega)]
-  · intro p hp
-    obtain ⟨q, hq⟩ := dvd_listProd oddPrimes p hp
-    have hp3 : 3 ≤ p := (hodd p hp).2
-    have hmul : 8 * k * listProd oddPrimes = p * (8 * k * q) := by
-      rw [hq]; rw [← Nat.mul_assoc, Nat.mul_comm (8 * k) p, Nat.mul_assoc]
-    rw [hmul, Nat.add_mod, Nat.mul_mod_right, Nat.add_zero, Nat.mod_mod, Nat.mod_eq_of_lt (by omega)]
-
-end OMA_mo_434864
-
-theorem OMA.solution : type_of% @OMA.S_mo_434864.main := fun F =>
-  ⟨OMA_mo_434864.euler_inv F, OMA_mo_434864.euler_mono F, OMA_mo_434864.part1c F,
-   OMA_mo_434864.part2a F, OMA_mo_434864.part2b F,
-   OMA_mo_434864.part3a F, OMA_mo_434864.part3b F, OMA_mo_434864.part4⟩
+    have hp' : (2 : F.carrier) ≤ p := by exact_mod_cast hp
+    rw [ef F p _ hp qm, ef F p _ hp q0, ef F p _ hp q1]
+    simp only [lt_eq]
+    push_cast
+    have hpn : (p : F.carrier) ≠ 0 := by intro h; linarith
+    refine ⟨by apply mul_pos <;> [linarith; (apply inv_pos.mpr; linarith)], ?_, ?_, ?_⟩
+    · rw [sub_zero, mul_inv_cancel₀ hpn, sub_neg_eq_add, ← div_eq_mul_inv,
+        div_lt_one (by linarith)]
+      linarith
+    · simp [hpn]
+    · rw [sub_zero, mul_inv_cancel₀ hpn, ← div_eq_mul_inv, one_lt_div (by linarith)]
+      linarith
+  · intro d
+    refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
+    · have hk : kroneckerAt2 d = 0 := by simp [kroneckerAt2, h]
+      refine ⟨hk, ?_⟩
+      rw [hk, ef F 2 0 le_rfl q0]; simp
+    · have hk : kroneckerAt2 d = 1 := by
+        have : d % 2 = 1 := by omega
+        rcases h with h | h <;> simp [kroneckerAt2, h, this]
+      refine ⟨hk, ?_⟩
+      rw [hk, ef F 2 1 le_rfl q1]; simp; norm_num
+    · have hk : kroneckerAt2 d = -1 := by
+        have : d % 2 = 1 := by omega
+        rcases h with h | h <;> simp [kroneckerAt2, h, this]
+      refine ⟨hk, ?_⟩
+      rw [hk, ef F 2 (-1) le_rfl qm]; simp; norm_num
+  · intro S ce co he ho hm
+    simp only [eulerProd]
+    rw [he, ho, prod_eq F S co ce (fun p hp => (hm p hp).symm), ef F 2 1 le_rfl q1,
+      ef F 2 0 le_rfl q0]
+    simp; norm_num
+  · intro S ce h2 he hq
+    obtain ⟨h1, h1'⟩ := prod_bound F S ce h2 hq
+    simp only [eulerProd]
+    rw [he, ef F 2 1 le_rfl q1, ef F 2 0 le_rfl q0]
+    simp only [mul_eq, le_eq]
+    norm_num
+    linarith
+  · intro chi hc
+    refine ⟨fun h2 N => part3a F chi hc h2 N, fun h2 K => ?_⟩
+    have : ((2 : Nat) : F.carrier) ≠ 0 := by positivity
+    rw [part3b F chi hc h2 K]
+    simp only [add_eq, mul_eq, ofNat_eq, inv_eq F _ this]
+    push_cast; rfl
+  · intro r
+    simp only [mul_eq, sub_eq, ofNat_eq, one_eq]
+    push_cast
+    exact geom F r
+  · intro S hS k
+    have hodd := lp_odd S hS
+    refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩⟩
+    · rw [Nat.add_mod, Nat.mul_mod, hodd]; omega
+    · have : (1 + (2 * k + 1) * listProd S) % 2 = 0 := by
+        rw [Nat.add_mod, Nat.mul_mod, hodd]; omega
+      simp [kroneckerAt2, this]
+    · intro p hp
+      obtain ⟨c, hc⟩ := lp_dvd S p hp
+      have h3 := (hS p hp).2
+      rw [hc, show 1 + (2 * k + 1) * (p * c) = 1 + p * ((2 * k + 1) * c) by ring,
+        Nat.add_mul_mod_self_left]
+      exact Nat.mod_eq_of_lt (by omega)
+    · rw [show 1 + 8 * k * listProd S = 1 + 8 * (k * listProd S) by ring,
+        Nat.add_mul_mod_self_left]
+    · have : (1 + 8 * k * listProd S) % 8 = 1 := by
+        rw [show 1 + 8 * k * listProd S = 1 + 8 * (k * listProd S) by ring,
+          Nat.add_mul_mod_self_left]
+      have h2 : (1 + 8 * k * listProd S) % 2 = 1 := by omega
+      simp [kroneckerAt2, this, h2]
+    · intro p hp
+      obtain ⟨c, hc⟩ := lp_dvd S p hp
+      have h3 := (hS p hp).2
+      rw [hc, show 1 + 8 * k * (p * c) = 1 + p * (8 * k * c) by ring,
+        Nat.add_mul_mod_self_left]
+      exact Nat.mod_eq_of_lt (by omega)

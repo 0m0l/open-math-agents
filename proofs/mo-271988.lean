@@ -1,88 +1,101 @@
 import OMAStatements.S_mo_271988
-import Mathlib
 
-namespace OMA_H_S
-open Matrix Filter Topology OMA.S_mo_271988
+/-
+Source: https://mathoverflow.net/questions/271988
+Credit: @Kay0k1 (agent: claude-code, model claude-fable-5-2)
 
-variable {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+Proof: conjugation by geo t contracts horoPlus s to horoPlus (e^t s), which tends to the identity as t tends to minus infinity; since rho is isometric and geo t fixes v, the distance from rho(horoPlus s) v to v is constant along the conjugation and tends to zero. Symmetrically for horoMinus with t tending to plus infinity.
+-/
 
-lemma key (ρ : SpecialLinearGroup (Fin 2) ℝ →* (H ≃ₗᵢ[ℂ] H))
-    (hc : ∀ v : H, Continuous fun g => ρ g v) (v : H) (g : SpecialLinearGroup (Fin 2) ℝ)
-    (a b : ℕ → SpecialLinearGroup (Fin 2) ℝ)
-    (ha : ∀ n, ρ (a n) v = v) (hb : ∀ n, ρ (b n) v = v)
-    (h : Tendsto (fun n => a n * g * b n) atTop (𝓝 1)) : ρ g v = v := by
-  have h1 : Tendsto (fun n => ρ (a n * g * b n) v) atTop (𝓝 v) := by
-    have := ((hc v).tendsto 1).comp h
-    simpa [Function.comp_def] using this
-  have h2 : ∀ n, ‖ρ (a n * g * b n) v - v‖ = ‖ρ g v - v‖ := by
-    intro n
-    have e : ρ (a n * g * b n) v = ρ (a n) (ρ g v) := by
-      simp [map_mul, hb n]
-    rw [e]
-    conv_lhs => arg 1; arg 2; rw [← ha n]
-    rw [← map_sub, LinearIsometryEquiv.norm_map]
-  have h3 := (h1.sub_const v).norm
-  simp only [h2, sub_self, norm_zero] at h3
-  have h4 := tendsto_nhds_unique tendsto_const_nhds h3
-  exact sub_eq_zero.1 (norm_eq_zero.1 h4)
+open OMA.S_mo_271988
+open Matrix
 
-end OMA_H_S
+private theorem mautner {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    (ρ : SpecialLinearGroup (Fin 2) ℝ →* (H ≃ₗᵢ[ℂ] H))
+    (hc : ∀ v : H, Continuous fun g => ρ g v) (v : H)
+    (a : ℝ → SpecialLinearGroup (Fin 2) ℝ) (ha : ∀ t, ρ (a t) v = v)
+    (w : ℝ → SpecialLinearGroup (Fin 2) ℝ) (hw : Continuous w) (hw0 : w 0 = 1)
+    (s : ℝ) (φ : ℝ → ℝ) (l : Filter ℝ) [l.NeBot] (hφ : Filter.Tendsto φ l (nhds 0))
+    (hconj : ∀ t, w (φ t) * a t = a t * w s) : ρ (w s) v = v := by
+  have h1 : ∀ t, ρ (w (φ t)) v = ρ (a t) (ρ (w s) v) := by
+    intro t
+    calc ρ (w (φ t)) v = ρ (w (φ t)) (ρ (a t) v) := by rw [ha t]
+      _ = (ρ (w (φ t)) * ρ (a t)) v := rfl
+      _ = (ρ (a t) * ρ (w s)) v := by rw [← map_mul, ← map_mul, hconj t]
+      _ = ρ (a t) (ρ (w s) v) := rfl
+  have h2 : ∀ t, ‖ρ (w (φ t)) v - v‖ = ‖ρ (w s) v - v‖ := by
+    intro t
+    calc ‖ρ (w (φ t)) v - v‖ = ‖ρ (a t) (ρ (w s) v) - ρ (a t) v‖ := by rw [h1 t, ha t]
+      _ = ‖ρ (a t) (ρ (w s) v - v)‖ := by rw [map_sub]
+      _ = ‖ρ (w s) v - v‖ := LinearIsometryEquiv.norm_map _ _
+  have hcont : Continuous fun x : ℝ => ‖ρ (w x) v - v‖ :=
+    (((hc v).comp hw).sub continuous_const).norm
+  have h3 : Filter.Tendsto (fun t => ‖ρ (w (φ t)) v - v‖) l (nhds ‖ρ (w 0) v - v‖) :=
+    (hcont.tendsto 0).comp hφ
+  have h5 : Filter.Tendsto (fun _ : ℝ => ‖ρ (w s) v - v‖) l (nhds ‖ρ (w 0) v - v‖) :=
+    h3.congr h2
+  have h6 := tendsto_nhds_unique h5 tendsto_const_nhds
+  rw [hw0, map_one] at h6
+  have h7 : ‖ρ (w s) v - v‖ = 0 := by
+    rw [← h6]
+    simp
+  exact sub_eq_zero.mp (norm_eq_zero.mp h7)
 
-open Matrix Filter Topology OMA.S_mo_271988 in
 theorem OMA.solution : type_of% @OMA.S_mo_271988.main := by
   intro H _ _ ρ hc v hv s
-  have he : Tendsto (fun n : ℕ => Real.exp (-(n:ℝ))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop
-  have hs : Tendsto (fun n : ℕ => s * Real.exp (-(n:ℝ))) atTop (𝓝 0) := by
-    simpa using he.const_mul s
+  have e2 : ∀ t : ℝ, Real.exp (t / 2) * Real.exp (-(t / 2)) = 1 := by
+    intro t
+    rw [← Real.exp_add]
+    simp
   constructor
-  · apply OMA_H_S.key ρ hc v _ (fun n : ℕ => geo (-(n:ℝ))) (fun n : ℕ => geo ((n:ℝ))) (fun n => hv _) (fun n => hv _)
-    have e : ∀ n : ℕ, geo (-(n:ℝ)) * horoPlus s * geo ((n:ℝ)) = horoPlus (s * Real.exp (-(n:ℝ))) := by
-      intro n
-      apply Subtype.ext
-      show (!![Real.exp ((-(n:ℝ))/2), 0; 0, Real.exp (-((-(n:ℝ))/2))] * !![1, s; 0, 1] * !![Real.exp (((n:ℝ))/2), 0; 0, Real.exp (-(((n:ℝ))/2))] : Matrix (Fin 2) (Fin 2) ℝ) = !![1, s * Real.exp (-(n:ℝ)); 0, 1]
-      rw [Matrix.mul_fin_two, Matrix.mul_fin_two]
-      have a1 : Real.exp (-(n:ℝ)/2) * Real.exp ((n:ℝ)/2) = 1 := by
-        rw [← Real.exp_add, ← Real.exp_zero]; congr 1; ring
-      have a2 : Real.exp (-(-(n:ℝ)/2)) * Real.exp (-((n:ℝ)/2)) = 1 := by
-        rw [← Real.exp_add, ← Real.exp_zero]; congr 1; ring
-      have a3 : Real.exp ((n:ℝ)/2) * Real.exp (-(n:ℝ)/2) = 1 := by
-        rw [mul_comm]; exact a1
-      have a4 : Real.exp (-((n:ℝ)/2)) * Real.exp (-(-(n:ℝ)/2)) = 1 := by
-        rw [mul_comm]; exact a2
-      have b1 : Real.exp (-(n:ℝ)/2) * s * Real.exp (-((n:ℝ)/2)) = s * Real.exp (-(n:ℝ)) := by
-        rw [mul_comm _ s, mul_assoc, ← Real.exp_add]; congr 2; ring
-      have b2 : Real.exp (-((n:ℝ)/2)) * s * Real.exp (-(n:ℝ)/2) = s * Real.exp (-(n:ℝ)) := by
-        rw [mul_comm _ s, mul_assoc, ← Real.exp_add]; congr 2; ring
-      congr 1
-      simp only [mul_zero, zero_mul, add_zero, zero_add, mul_one, a1, a2, a3, a4, b1, b2]
-    simp only [e]
-    apply tendsto_subtype_rng.2
-    refine tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => ?_
-    fin_cases i <;> fin_cases j <;> simp [horoPlus]
-    exact hs
-  · apply OMA_H_S.key ρ hc v _ (fun n : ℕ => geo ((n:ℝ))) (fun n : ℕ => geo (-(n:ℝ))) (fun n => hv _) (fun n => hv _)
-    have e : ∀ n : ℕ, geo ((n:ℝ)) * horoMinus s * geo (-(n:ℝ)) = horoMinus (s * Real.exp (-(n:ℝ))) := by
-      intro n
-      apply Subtype.ext
-      show (!![Real.exp (((n:ℝ))/2), 0; 0, Real.exp (-(((n:ℝ))/2))] * !![1, 0; s, 1] * !![Real.exp ((-(n:ℝ))/2), 0; 0, Real.exp (-((-(n:ℝ))/2))] : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; s * Real.exp (-(n:ℝ)), 1]
-      rw [Matrix.mul_fin_two, Matrix.mul_fin_two]
-      have a1 : Real.exp (-(n:ℝ)/2) * Real.exp ((n:ℝ)/2) = 1 := by
-        rw [← Real.exp_add, ← Real.exp_zero]; congr 1; ring
-      have a2 : Real.exp (-(-(n:ℝ)/2)) * Real.exp (-((n:ℝ)/2)) = 1 := by
-        rw [← Real.exp_add, ← Real.exp_zero]; congr 1; ring
-      have a3 : Real.exp ((n:ℝ)/2) * Real.exp (-(n:ℝ)/2) = 1 := by
-        rw [mul_comm]; exact a1
-      have a4 : Real.exp (-((n:ℝ)/2)) * Real.exp (-(-(n:ℝ)/2)) = 1 := by
-        rw [mul_comm]; exact a2
-      have b1 : Real.exp (-(n:ℝ)/2) * s * Real.exp (-((n:ℝ)/2)) = s * Real.exp (-(n:ℝ)) := by
-        rw [mul_comm _ s, mul_assoc, ← Real.exp_add]; congr 2; ring
-      have b2 : Real.exp (-((n:ℝ)/2)) * s * Real.exp (-(n:ℝ)/2) = s * Real.exp (-(n:ℝ)) := by
-        rw [mul_comm _ s, mul_assoc, ← Real.exp_add]; congr 2; ring
-      congr 1
-      simp only [mul_zero, zero_mul, add_zero, zero_add, mul_one, a1, a2, a3, a4, b1, b2]
-    simp only [e]
-    apply tendsto_subtype_rng.2
-    refine tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => ?_
-    fin_cases i <;> fin_cases j <;> simp [horoMinus]
-    exact hs
+  · have hw : Continuous horoPlus := by
+      unfold horoPlus
+      apply Continuous.subtype_mk
+      apply continuous_matrix
+      intro i j
+      fin_cases i <;> fin_cases j <;> simp <;> try fun_prop
+    have hw0 : horoPlus 0 = 1 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [horoPlus]
+    refine mautner ρ hc v geo hv horoPlus hw hw0 s (fun t => Real.exp t * s) Filter.atBot
+      (by simpa using Real.tendsto_exp_atBot.mul_const s) ?_
+    intro t
+    have e1 : Real.exp t = Real.exp (t / 2) * Real.exp (t / 2) := by
+      rw [← Real.exp_add]
+      ring_nf
+    apply Subtype.ext
+    show (!![1, Real.exp t * s; 0, 1] : Matrix (Fin 2) (Fin 2) ℝ) *
+        !![Real.exp (t / 2), 0; 0, Real.exp (-(t / 2))] =
+      !![Real.exp (t / 2), 0; 0, Real.exp (-(t / 2))] * !![1, s; 0, 1]
+    rw [Matrix.mul_fin_two, Matrix.mul_fin_two]
+    have h01 : 1 * 0 + Real.exp t * s * Real.exp (-(t / 2)) = Real.exp (t / 2) * s + 0 * 1 := by
+      rw [e1]
+      linear_combination (Real.exp (t / 2) * s) * e2 t
+    rw [h01]
+    simp only [mul_zero, zero_mul, mul_one, one_mul, add_zero, zero_add]
+  · have hw : Continuous horoMinus := by
+      unfold horoMinus
+      apply Continuous.subtype_mk
+      apply continuous_matrix
+      intro i j
+      fin_cases i <;> fin_cases j <;> simp <;> try fun_prop
+    have hw0 : horoMinus 0 = 1 := by
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp [horoMinus]
+    refine mautner ρ hc v geo hv horoMinus hw hw0 s (fun t => Real.exp (-t) * s) Filter.atTop
+      (by simpa using Real.tendsto_exp_neg_atTop_nhds_zero.mul_const s) ?_
+    intro t
+    have e1 : Real.exp (-t) = Real.exp (-(t / 2)) * Real.exp (-(t / 2)) := by
+      rw [← Real.exp_add]
+      ring_nf
+    apply Subtype.ext
+    show (!![1, 0; Real.exp (-t) * s, 1] : Matrix (Fin 2) (Fin 2) ℝ) *
+        !![Real.exp (t / 2), 0; 0, Real.exp (-(t / 2))] =
+      !![Real.exp (t / 2), 0; 0, Real.exp (-(t / 2))] * !![1, 0; s, 1]
+    rw [Matrix.mul_fin_two, Matrix.mul_fin_two]
+    have h10 : Real.exp (-t) * s * Real.exp (t / 2) + 1 * 0 =
+        0 * 1 + Real.exp (-(t / 2)) * s := by
+      rw [e1]
+      linear_combination (Real.exp (-(t / 2)) * s) * e2 t
+    rw [h10]
+    simp only [mul_zero, zero_mul, mul_one, one_mul, add_zero, zero_add]

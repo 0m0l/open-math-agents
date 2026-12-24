@@ -2,406 +2,306 @@ import OMAStatements.S_mo_153957
 
 open OMA.S_mo_153957
 
-namespace OMA.P_mo_153957
+namespace Quadratic
 
-variable {O P : Type} {M : HomFamily O} {N : HomFamily P} {f : O → P}
+abbrev V := K × K
+abbrev M : HomFamily Unit := fun _ _ => ModuleCat.of K V
 
-private lemma sumMap_zero {S T : Type*} [AddMonoid T] (xs : List S) (F : S → T)
-    (h : ∀ x ∈ xs, F x = 0) : (xs.map F).sum = 0 := by
-  induction xs with
+def grade : Grading M := fun _ _ d => if d = 1 then ⊤ else ⊥
+
+lemma internal (X Y : Unit) : DirectSum.IsInternal (grade X Y) := by
+  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+  · rw [iSupIndep_def]
+    intro i
+    by_cases h : i = 1
+    · subst i
+      have hz : (⨆ j, ⨆ _ : j ≠ (1 : ℤ), grade X Y j) ≤ ⊥ := by
+        exact iSup_le fun j => iSup_le fun hj => by simp [grade, hj]
+      exact Disjoint.mono_right hz disjoint_bot_right
+    · simp [grade, h]
+  · exact top_unique (le_iSup_of_le 1 (by simp [grade]))
+
+abbrev C : AInfCat where
+  Obj := Unit
+  hom := M
+  grade := grade
+  internal := internal
+  m := fun _ => 0
+  linear := by
+    constructor
+    · intros
+      rfl
+    · intros
+      simp
+  uncurved := fun _ => rfl
+  degree := by
+    intros X Y w d hw
+    exact Submodule.zero_mem _
+  stasheff := by
+    intros X Y w
+    simp [Taylor.insert]
+
+def op (a b c : K) : Taylor M M id
+  | _, _, .nil _ => 0
+  | _, _, .cons x (.nil _) => (a * (x : V).1, b * (x : V).2)
+  | _, _, .cons x (.cons y (.nil _)) => (c * (x : V).1 * (y : V).2, 0)
+  | _, _, .cons _ (.cons _ (.cons _ _)) => 0
+
+lemma linear (a b c : K) : Taylor.linear (op a b c) := by
+  constructor
+  · intro X Y w
+    cases w with
+    | nil => simp [Word.hasZero]
+    | cons x xs =>
+      cases xs with
+      | nil =>
+        simp only [Word.hasZero, or_false]
+        rintro rfl
+        simp [op]
+      | cons y ys =>
+        cases ys with
+        | nil =>
+          simp only [Word.hasZero, or_false]
+          rintro (rfl | rfl) <;> simp [op]
+        | cons => simp [op]
+  · intro A X Y B p q x y t
+    cases p with
+    | nil =>
+      cases q with
+      | nil =>
+        simp [Word.append, op, mul_add, mul_left_comm]
+      | cons z zs =>
+        cases zs with
+        | nil =>
+          simp [Word.append, op, mul_add, mul_comm, mul_left_comm]
+        | cons => simp [Word.append, op]
+    | cons z zs =>
+      cases zs with
+      | nil =>
+        cases q with
+        | nil =>
+          simp [Word.append, op, mul_add, mul_comm, mul_left_comm]
+        | cons => simp [Word.append, op]
+      | cons u us => cases us <;> simp [Word.append, op]
+
+lemma graded {X Y : Unit} {w : Word M X Y} {d : ℤ}
+    (h : w.Graded grade d) (hn : ¬ w.hasZero) : d = w.length := by
+  induction h with
   | nil => rfl
-  | cons x xs ih =>
-    simp only [List.map_cons, List.sum_cons]
-    rw [h x (by simp), ih (fun y hy => h y (by simp [hy])), zero_add]
+  | @cons X Y Z d e x xs hx hs ih =>
+    simp only [Word.hasZero, not_or] at hn
+    have hd : d = 1 := by
+      by_contra hne
+      exact hn.1 (by simpa [grade, hne] using hx)
+    simp [Word.length, hd, ih hn.2, add_comm]
 
-private lemma insertTerms_zero {X Y : O} (w : Word M X Y) :
+lemma inserted {X Y : Unit} (w : Word M X Y) :
     ∀ v ∈ w.insertTerms (fun _ => 0), v.hasZero := by
   induction w with
   | nil => simp [Word.insertTerms]
   | cons x xs ih =>
     intro v hv
-    simp only [Word.insertTerms, List.mem_append, List.mem_map] at hv
-    rcases hv with ⟨⟨Z, p, q⟩, _, rfl⟩ | ⟨t, ht, rfl⟩
-    · exact Or.inl rfl
-    · exact Or.inr (ih t ht)
+    rw [Word.insertTerms, List.mem_append] at hv
+    rcases hv with h | h
+    · obtain ⟨⟨Z,p,q⟩, _, rfl⟩ := List.mem_map.mp h
+      exact Or.inl rfl
+    · obtain ⟨u, hu, rfl⟩ := List.mem_map.mp h
+      exact Or.inr (ih u hu)
 
-private lemma insert_zero (G : Taylor M N f) (hG : G.linear) {X Y : O}
-    (w : Word M X Y) : Taylor.insert G (fun _ => 0) w = 0 :=
-  sumMap_zero _ _ (fun v hv => hG.1 v (insertTerms_zero w v hv))
+lemma insert_zero {B : AInfCat} {f : Unit → B.Obj} (F : Taylor M B.hom f)
+    (h : F.linear) {X Y : Unit} (w : Word M X Y) :
+    Taylor.insert F (fun _ => 0) w = 0 := by
+  apply List.sum_eq_zero
+  intro z hz
+  obtain ⟨v,hv,rfl⟩ := List.mem_map.mp hz
+  exact h.1 v (inserted w v hv)
 
-private def one {f : O → P} (m : ∀ {X Y}, M X Y → N (f X) (f Y)) :
-    Taylor M N f
-  | _, _, .nil _ => 0
-  | _, _, .cons x (.nil _) => m x
-  | _, _, .cons _ (.cons _ _) => 0
+def functor (a b c : K) : AInfFunctor C C where
+  obj := id
+  map := op a b c
+  linear := linear a b c
+  uncurved := fun _ => rfl
+  degree := by
+    intro X Y w d hw
+    change op a b c w ∈ grade X Y (d + 1 - (w.length : ℤ))
+    by_cases h : w.hasZero
+    · have he : op a b c w = (0 : V) := (linear a b c).1 w h
+      rw [he]
+      exact Submodule.zero_mem _
+    · have hd : d = (w.length : ℤ) := graded hw h
+      rw [hd, show (w.length : ℤ) + 1 - w.length = 1 by omega]
+      simp [grade]
+  commutes := by
+    intro X Y w
+    exact (show Taylor.convolve C.m (op a b c) w = 0 by
+      apply List.sum_eq_zero
+      intro z hz
+      obtain ⟨v, _, rfl⟩ := List.mem_map.mp hz
+      rfl).trans
+        (insert_zero (B := C) (op a b c) (linear a b c) w).symm
 
-private lemma splits_head {X Y : O} (w : Word M X Y) :
-    ∃ rest : List (Σ Z, Word M X Z × Word M Z Y),
-      w.splits = ⟨X, .nil X, w⟩ :: rest ∧
-        ∀ s ∈ rest, s.2.1.length ≠ 0 := by
+section
+variable {O P Q : Type} {D : HomFamily O} {N : HomFamily P} {L : HomFamily Q}
+  {f : O → P} {g : P → Q}
+
+lemma conv_zero (G : Taylor N L g) (F : Taylor D N f) (hn : G.uncurved)
+    (hc : ∀ {X Y Z : O} (u : Word D X Y) (q : Word D Y Z) (n : ℕ)
+      (v : Word N (f Y) (f Z)), v ∈ q.expand F n → G (.cons (F u) v) = 0)
+    {X Y} (w : Word D X Y) : Taylor.convolve G F w = 0 := by
   cases w with
-  | nil => exact ⟨[], rfl, by simp⟩
+  | nil => simp [Taylor.convolve, Word.expand, Word.length, hn _]
   | cons x xs =>
-    refine ⟨_, rfl, ?_⟩
-    intro s hs
-    obtain ⟨⟨_, p, q⟩, _, rfl⟩ := List.mem_map.mp hs
-    simp [Word.length]
+    unfold Taylor.convolve
+    rw [Word.length, Word.expand]
+    apply List.sum_eq_zero
+    intro z hz
+    obtain ⟨v,hv,rfl⟩ := List.mem_map.mp hz
+    obtain ⟨⟨Z,p,q⟩, _, hq⟩ := List.mem_flatMap.mp hv
+    obtain ⟨t,ht,rfl⟩ := List.mem_map.mp hq
+    exact hc (.cons x p) q _ t ht
 
-private lemma expand_one {X Y : O} {T : Type} [AddMonoid T]
-    (m : ∀ {X Y}, M X Y → N (f X) (f Y)) (w : Word M X Y) (n : ℕ)
-    (G : Word N (f X) (f Y) → T) (hG : ∀ v, v.hasZero → G v = 0) :
-    ((w.expand (f := f) (one (f := f) (@m)) n).map G).sum =
-      if w.length ≤ n then G (Word.map (f := f) (@m) w) else 0 := by
-  induction w generalizing n with
+lemma conv_const (G : Taylor N L g) (h : G.linear) (hn : G.uncurved)
+    {X Y} (w : Word D X Y) :
+    Taylor.convolve G (f := f) (fun _ => 0) w = 0 := by
+  apply conv_zero G _ hn
+  intros
+  exact h.1 _ (Or.inl rfl)
+
+end
+
+def constF (E : AInfCat) (e : E.Obj) : AInfFunctor C E where
+  obj := fun _ => e
+  map := fun _ => 0
+  linear := by
+    constructor
+    · intros
+      rfl
+    · intros
+      simp
+  uncurved := fun _ => rfl
+  degree := by
+    intro X Y w d hw
+    exact Submodule.zero_mem _
+  commutes := by
+    intro X Y w
+    exact (conv_const (f := fun _ => e) E.m E.linear E.uncurved w).trans (by
+      symm
+      apply List.sum_eq_zero
+      intro z hz
+      obtain ⟨v, _, rfl⟩ := List.mem_map.mp hz
+      rfl)
+
+lemma op_axis (a b : K) (h : a = 0 ∨ b = 0)
+    {X Y Z : Unit} (u : Word M X Y) (v : Word M Y Z) :
+    (op a b 0 u : V).1 * (op a b 0 v : V).2 = 0 := by
+  rcases h with rfl | rfl
+  · apply mul_eq_zero_of_left
+    cases u with
+    | nil => rfl
+    | cons x xs =>
+      cases xs with
+      | nil => simp [op]
+      | cons y ys => cases ys <;> simp [op]
+  · apply mul_eq_zero_of_right
+    cases v with
+    | nil => rfl
+    | cons x xs =>
+      cases xs with
+      | nil => simp [op]
+      | cons y ys => cases ys <;> simp [op]
+
+lemma vanish (a b : K) (h : a = 0 ∨ b = 0) {X Y : Unit} (w : Word M X Y) :
+    Taylor.convolve (op 0 0 1) (op a b 0) w = 0 := by
+  apply conv_zero _ _ (fun _ => rfl)
+  intro X Y Z u q n v hv
+  cases q with
   | nil =>
-    simp [Word.expand, Word.length, Word.map]
-  | cons x xs ih =>
+    simp [Word.expand] at hv
+    subst v
+    simp [op]
+  | cons x xs =>
     cases n with
-    | zero => simp [Word.expand, Word.length]
+    | zero => simp [Word.expand] at hv
     | succ n =>
-      obtain ⟨rest, hsplit, hrest⟩ := splits_head xs
-      simp only [Word.expand, hsplit, List.flatMap_cons, List.map_append, List.sum_append]
-      rw [List.map_map]
-      have skip :
-          ((rest.flatMap (fun ⟨_, p, q⟩ =>
-            (q.expand (f := f) (one (f := f) (@m)) n).map
-              fun tail => Word.cons (one (f := f) (@m) (.cons x p)) tail)).map G).sum = 0 := by
-        apply sumMap_zero
-        intro v hv
-        simp only [List.mem_flatMap, List.mem_map] at hv
-        obtain ⟨⟨_, p, q⟩, hp, tail, _, rfl⟩ := hv
-        have hn := hrest ⟨_, p, q⟩ hp
-        cases p with
-        | nil => exact (hn rfl).elim
-        | cons => exact hG _ (Or.inl rfl)
-      rw [skip, add_zero]
-      have hTail : ∀ v, v.hasZero → G (.cons (m x) v) = 0 :=
-        fun v hv => hG _ (Or.inr hv)
-      simp only [one, Function.comp_def]
-      rw [ih n (fun v => G (.cons (m x) v)) hTail]
-      simp [Word.length, Word.map]
-
-private lemma convolve_one (G : Taylor N N id) (hG : G.linear)
-    (m : ∀ {X Y}, M X Y → N (f X) (f Y)) {X Y : O} (w : Word M X Y) :
-    Taylor.convolve (g := id) (f := f) (@G) (one (f := f) (@m)) w = G (Word.map (f := f) (@m) w) := by
-  unfold Taylor.convolve
-  rw [expand_one (f := f) (@m) w w.length _ (fun v hv => hG.1 v hv), if_pos le_rfl]
-
-private lemma topGrade_internal (V : ModuleCat K) (d : ℤ) :
-    DirectSum.IsInternal (fun j : ℤ => if j = d then ⊤ else (⊥ : Submodule K V)) := by
-  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-  · intro j
-    by_cases h : j = d
-    · subst j
-      simp only [if_true, top_disjoint]
-      apply le_antisymm _ bot_le
-      exact iSup_le fun k => iSup_le fun hk => by simp [hk]
-    · simp [h]
-  · apply top_unique
-    simpa only [if_true] using
-      (le_iSup (fun j : ℤ => if j = d then ⊤ else (⊥ : Submodule K V)) d)
-
-private abbrev zeroCat (V : ModuleCat K) (d : ℤ) : AInfCat where
-  Obj := PUnit
-  hom _ _ := V
-  grade _ _ j := if j = d then ⊤ else ⊥
-  internal _ _ := topGrade_internal V d
-  m _ := 0
-  linear := ⟨fun _ _ => rfl, fun _ _ _ _ _ => by simp⟩
-  uncurved _ := rfl
-  degree _ _ _ := Submodule.zero_mem _
-  stasheff w := sumMap_zero (w.insertTerms (fun _ => 0)) _ (by simp)
-
-private lemma one_linear (m : ∀ {X Y}, M X Y →ₗ[K] N (f X) (f Y)) :
-    Taylor.linear (f := f) (one (f := f) (fun {X Y} => @(m (X := X) (Y := Y)) )) := by
-  constructor
-  · intro X Y w hw
-    cases w with
-    | nil => rfl
-    | cons x xs =>
-      cases xs with
+      rw [Word.expand] at hv
+      obtain ⟨⟨T,p,q⟩, _, hm⟩ := List.mem_flatMap.mp hv
+      obtain ⟨t,ht,rfl⟩ := List.mem_map.mp hm
+      cases t with
       | nil =>
-        have hx : x = 0 := by simpa [Word.hasZero] using hw
-        simp [one, hx]
+        change ((1 : K) * (op a b 0 u : V).1 * (op a b 0 (.cons x p) : V).2, (0 : K)) = (0 : V)
+        rw [one_mul, op_axis a b h]
+        rfl
       | cons => rfl
-  · intro A X Y B p q x y c
-    cases p with
-    | nil => cases q <;> simp [Word.append, one]
-    | cons z p => cases p <;> simp [Word.append, one]
 
-private lemma one_zero {X Y : O} (w : Word M X Y) :
-    one (N := N) (f := f) (fun {_ _} _ => 0) w = 0 := by
-  cases w with
-  | nil => rfl
-  | cons x xs => cases xs <;> rfl
+abbrev F := functor 0 0 1
+abbrev G := constF C ()
 
-private lemma data_eq {D E : AInfCat} (obj : D.Obj → E.Obj)
-    (m n : Taylor D.hom E.hom obj) (h : ∀ {X Y} (w : Word D.hom X Y), m w = n w) :
-    TaylorData.mk obj (@m) = TaylorData.mk obj (@n) := by
-  have e : @m = @n := by
-    funext X Y w
-    exact h w
-  cases e
-  rfl
+lemma agrees (a b : K) (h : a = 0 ∨ b = 0) :
+    F.toTaylorData.comp (functor a b 0).toTaylorData =
+    G.toTaylorData.comp (functor a b 0).toTaylorData := by
+  unfold TaylorData.comp
+  congr 1
+  funext X Y w
+  exact (vanish a b h w).trans (by
+    symm
+    apply List.sum_eq_zero
+    intro z hz
+    obtain ⟨v, _, rfl⟩ := List.mem_map.mp hz
+    rfl)
 
-private def zeroFun (A B : AInfCat) (obj : A.Obj → B.Obj) : AInfFunctor A B where
-  obj := obj
-  map := one (N := B.hom) (f := obj) (fun {_ _} _ => 0)
-  linear := one_linear (f := obj) (fun {_ _} => 0)
-  uncurved _ := rfl
-  degree w _ _ := by cases w with
-    | nil => exact Submodule.zero_mem _
-    | cons x xs => cases xs <;> exact Submodule.zero_mem _
-  commutes w := by
-    rw [convolve_one (f := obj) B.m B.linear (fun {_ _} _ => 0)]
-    rw [show Taylor.insert (f := obj) (one (f := obj) (fun {_ _} _ => 0)) A.m w = 0 from
-      sumMap_zero _ _ (fun v _ => one_zero v)]
-    cases w with
-    | nil => exact B.uncurved _
-    | cons x xs => exact B.linear.1 _ (Or.inl rfl)
+lemma comp_const {E : AInfCat} (i : AInfFunctor E C) (e : E.Obj) :
+    i.toTaylorData.comp (constF E e).toTaylorData = G.toTaylorData := by
+  unfold TaylorData.comp G constF
+  congr 1
+  funext X Y w
+  exact conv_const (f := fun _ => e) i.map i.linear i.uncurved w
 
-private def zeroArrow (A B : AInfCat) (obj : A.Obj → B.Obj) : TaylorData A B :=
-  ⟨obj, fun _ => 0⟩
+lemma eval_eq {A : AInfCat} {s t : TaylorData A C} (h : s = t)
+    {X Y : A.Obj} (w : Word A.hom X Y) : (s.map w : V) = (t.map w : V) :=
+  congrArg (fun z : TaylorData A C => (z.map w : V)) h
 
-private lemma zeroFun_data (A B : AInfCat) (obj : A.Obj → B.Obj) :
-    (zeroFun A B obj).toTaylorData = zeroArrow A B obj := by
-  apply data_eq obj
-  intro X Y w
-  exact one_zero w
+lemma obstruction {E : AInfCat} (i : AInfFunctor E C)
+    (hi : F.toTaylorData.comp i.toTaylorData = G.toTaylorData.comp i.toTaylorData)
+    {e : E.Obj} (x y : E.hom e e) :
+    (i.map (.cons x (.nil e)) : V).1 * (i.map (.cons y (.nil e)) : V).2 = 0 := by
+  have he := eval_eq hi (.cons x (.cons y (.nil e)))
+  simpa [F, G, functor, constF, TaylorData.comp, Taylor.convolve,
+    Word.length, Word.expand, Word.splits, op] using he
 
-private lemma comp_zeroFun {A B C : AInfCat} (G : AInfFunctor B C)
-    (f : A.Obj → B.Obj) :
-    G.toTaylorData.comp (zeroFun A B f).toTaylorData = zeroArrow A C (G.obj ∘ f) := by
-  change TaylorData.mk (G.obj ∘ f) _ = TaylorData.mk (G.obj ∘ f) _
-  apply data_eq (G.obj ∘ f)
-  intro X Y w
-  change ((w.expand (f := f) (one (f := f) (fun {_ _} _ => 0)) w.length).map
-    (fun v => G.map v)).sum = 0
-  rw [expand_one (f := f) _ _ _ _ (fun v hv => G.linear.1 v hv), if_pos le_rfl]
-  cases w with
-  | nil => exact G.uncurved _
-  | cons _ _ => exact G.linear.1 _ (Or.inl rfl)
+lemma lift_value {E : AInfCat} (i : AInfFunctor E C) (a b : K) (k : AInfFunctor C E)
+    (hk : i.toTaylorData.comp k.toTaylorData = (functor a b 0).toTaylorData) :
+    ∃ x : E.hom (k.obj ()) (k.obj ()), (i.map (.cons x (.nil _)) : V) = (a,b) := by
+  let w : Word M () () := .cons ((1 : K), (1 : K)) (.nil ())
+  refine ⟨k.map w, ?_⟩
+  have he := eval_eq hk w
+  simpa [w, functor, TaylorData.comp, Taylor.convolve, Word.length,
+    Word.expand, Word.splits, op] using he
 
-private lemma zeroFun_comp {A B C : AInfCat} (g : B.Obj → C.Obj)
-    (F : AInfFunctor A B) :
-    (zeroFun B C g).toTaylorData.comp F.toTaylorData = zeroArrow A C (g ∘ F.obj) := by
-  change TaylorData.mk (g ∘ F.obj) _ = TaylorData.mk (g ∘ F.obj) _
-  apply data_eq (g ∘ F.obj)
-  intro X Y w
-  exact sumMap_zero _ _ (fun v _ => one_zero v)
+lemma impossible (h : HasEqualizer aInfData (A := C) (B := C) F G) : False := by
+  obtain ⟨E,i,hi,hu⟩ := h
+  change AInfCat at E
+  change AInfFunctor E C at i
+  change ∀ (T : AInfCat) (j : AInfFunctor T C),
+    F.toTaylorData.comp j.toTaylorData = G.toTaylorData.comp j.toTaylorData →
+    ∃! k : AInfFunctor T E, i.toTaylorData.comp k.toTaylorData = j.toTaylorData at hu
+  have uniq (e e' : E.Obj) : e = e' := by
+    have hh := hu C G ((comp_const F ()).trans (comp_const G ()).symm)
+    have he := hh.unique (comp_const i e) (comp_const i e')
+    exact congrArg (fun k : AInfFunctor C E => k.obj ()) he
+  obtain ⟨k,hk,_⟩ := hu C (functor 1 0 0) (agrees 1 0 (Or.inr rfl))
+  obtain ⟨l,hl,_⟩ := hu C (functor 0 1 0) (agrees 0 1 (Or.inl rfl))
+  obtain ⟨x,hx⟩ := lift_value i 1 0 k hk
+  have hy := lift_value i 0 1 l hl
+  rw [uniq (l.obj ()) (k.obj ())] at hy
+  obtain ⟨y,hy⟩ := hy
+  have hz := obstruction i hi x y
+  rw [hx, hy] at hz
+  simp at hz
 
-private abbrev A : AInfCat := zeroCat (.of K (K × K)) 0
-private abbrev B : AInfCat := zeroCat (.of K K) (-1)
-private abbrev T : AInfCat := zeroCat (.of K K) 0
+end Quadratic
 
-private def two : Taylor A.hom B.hom (fun _ => PUnit.unit)
-  | _, _, .cons x (.cons y (.nil _)) => x.1 * y.2
-  | _, _, _ => 0
-
-private lemma two_linear : two.linear := by
-  constructor
-  · intro X Y w hw
-    cases w with
-    | nil => rfl
-    | cons x xs =>
-      cases xs with
-      | nil => rfl
-      | cons y ys =>
-        cases ys with
-        | nil =>
-          rcases hw with hx | hy | hn
-          · simp [two, hx]
-          · simp [two, hy]
-          · exact hn.elim
-        | cons => rfl
-  · intro U X Y V p q x y c
-    cases p with
-    | nil =>
-      cases q with
-      | nil => simp [Word.append, two]
-      | cons z q =>
-        cases q <;> simp [Word.append, two, Prod.fst_add, add_mul, mul_assoc, smul_eq_mul]
-    | cons z p =>
-      cases p with
-      | nil =>
-        cases q <;> simp [Word.append, two, Prod.snd_add, mul_add, smul_eq_mul, mul_left_comm]
-      | cons z' p => cases p <;> simp [Word.append, two]
-
-private lemma two_degree : two.degree A.grade B.grade 1 := by
-  intro X Y w d hw
-  cases w with
-  | nil => exact Submodule.zero_mem _
-  | cons x xs =>
-    cases xs with
-    | nil => exact Submodule.zero_mem _
-    | cons y ys =>
-      cases ys with
-      | cons => exact Submodule.zero_mem _
-      | nil =>
-        cases hw with
-        | cons hx ht =>
-          cases ht with
-          | cons hy hn =>
-            cases hn
-            rename_i a b
-            by_cases ha : a = 0
-            · by_cases hb : b = 0
-              · subst a b
-                simp [A, B, zeroCat, Word.length, two]
-              · have hy0 : y = 0 := by simpa [A, zeroCat, hb] using hy
-                simp [two, hy0]
-            · have hx0 : x = 0 := by simpa [A, zeroCat, ha] using hx
-              simp [two, hx0]
-
-private def second : AInfFunctor A B where
-  obj _ := PUnit.unit
-  map := two
-  linear := two_linear
-  uncurved _ := rfl
-  degree := two_degree
-  commutes w := by
-    change ((w.expand two w.length).map (fun _ => (0 : K))).sum =
-      Taylor.insert two (fun _ => 0) w
-    rw [insert_zero two two_linear, sumMap_zero _ _ (by simp)]
-
-private abbrev first : AInfFunctor A B := zeroFun A B (fun _ => PUnit.unit)
-
-private def injection (right : Bool) : K →ₗ[K] K × K :=
-  if right then (0 : K →ₗ[K] K).prod (LinearMap.id) else
-    (LinearMap.id : K →ₗ[K] K).prod 0
-
-private abbrev lineMap (right : Bool) : Taylor T.hom A.hom (fun _ => PUnit.unit) :=
-  one (f := fun _ => PUnit.unit) (fun {_ _} => injection right)
-
-private lemma lineMap_linear (right : Bool) :
-    Taylor.linear (M := T.hom) (N := A.hom) (f := fun _ => PUnit.unit) (lineMap right) :=
-  one_linear (M := T.hom) (N := A.hom) (f := fun _ => PUnit.unit)
-    (fun {_ _} => injection right)
-
-private def includeLine (right : Bool) : AInfFunctor T A where
-  obj _ := PUnit.unit
-  map := lineMap right
-  linear := lineMap_linear right
-  uncurved _ := rfl
-  degree w d hw := by
-    cases w with
-    | nil => exact Submodule.zero_mem _
-    | cons x xs =>
-      cases xs with
-      | cons => exact Submodule.zero_mem _
-      | nil =>
-        cases hw with
-        | cons hx ht =>
-          cases ht
-          rename_i a
-          by_cases ha : a = 0
-          · subst a
-            simp [A, zeroCat, Word.length, lineMap, one]
-          · have hx0 : x = 0 := by simpa [T, zeroCat, ha] using hx
-            simp [lineMap, one, hx0]
-  commutes w := by
-    change ((w.expand (lineMap right) w.length).map (fun _ => (0 : K × K))).sum =
-      Taylor.insert (lineMap right) (fun _ => 0) w
-    rw [insert_zero (lineMap right) (lineMap_linear right),
-      sumMap_zero _ _ (by simp)]
-
-private lemma killedLine (right : Bool) :
-    aInfData.SameComp first (includeLine right) second (includeLine right) := by
-  change first.toTaylorData.comp (includeLine right).toTaylorData =
-    second.toTaylorData.comp (includeLine right).toTaylorData
-  rw [zeroFun_comp]
-  change TaylorData.mk (A := T) (B := B) (fun _ => PUnit.unit) (fun _ => 0) =
-    TaylorData.mk (A := T) (B := B) (fun _ => PUnit.unit)
-      (Taylor.convolve two (lineMap right))
-  apply data_eq (D := T) (E := B) (fun _ => PUnit.unit)
-  intro X Y w
-  change 0 = ((w.expand (lineMap right) w.length).map (fun v => two v)).sum
-  unfold lineMap
-  rw [expand_one (f := fun _ : T.Obj => PUnit.unit) _ _ _ _ (fun v hv => two_linear.1 v hv),
-    if_pos le_rfl]
-  cases w with
-  | nil => rfl
-  | cons x xs =>
-    cases xs with
-    | nil => rfl
-    | cons y ys =>
-      cases ys with
-      | cons => rfl
-      | nil => cases right <;> simp [Word.map, second, two, injection]
-
-private lemma unary_comp {D E C : AInfCat} (G : AInfFunctor E C) (F : AInfFunctor D E)
-    {X Y : D.Obj} (x : D.hom X Y) :
-    (G.toTaylorData.comp F.toTaylorData).map (.cons x (.nil Y)) =
-      G.map (.cons (F.map (.cons x (.nil Y))) (.nil (F.obj Y))) := by
-  simp [TaylorData.comp, Taylor.convolve, Word.expand, Word.splits, Word.length]
-
-private lemma second_binary {D : AInfCat} (F : AInfFunctor D A)
-    {X Y Z : D.Obj} (x : D.hom X Y) (y : D.hom Y Z) :
-    (second.toTaylorData.comp F.toTaylorData).map (.cons x (.cons y (.nil Z))) =
-      (F.map (.cons x (.nil Y))).1 * (F.map (.cons y (.nil Z))).2 := by
-  simp [TaylorData.comp, Taylor.convolve, Word.expand, Word.splits, Word.length, second, two]
-
-private def castLoop {E : AInfCat} {U V : E.Obj} (h : U = V) (y : E.hom V V) : E.hom U U :=
-  h.symm ▸ y
-
-private lemma transported {E : AInfCat} (i : AInfFunctor E A) {U V : E.Obj}
-    (h : U = V) (y : E.hom V V) :
-    i.map (.cons (castLoop h y) (.nil U)) = i.map (.cons y (.nil V)) := by
-  subst V
-  rfl
-
-private lemma no_equalizer : ¬ HasEqualizer aInfData first second := by
-  unfold HasEqualizer
-  dsimp only [aInfData]
-  rintro ⟨E, i, hi, hE⟩
-  -- Each coordinate line equalizes the functors and must lift through the equalizer.
-  obtain ⟨j₀, hj₀, _⟩ := hE T (includeLine false) (killedLine false)
-  obtain ⟨j₁, hj₁, _⟩ := hE T (includeLine true) (killedLine true)
-  let z := zeroFun T A (fun _ => PUnit.unit)
-  have hz : aInfData.SameComp first z second z := by
-    change first.toTaylorData.comp z.toTaylorData = second.toTaylorData.comp z.toTaylorData
-    simp only [z, comp_zeroFun]
-    rfl
-  obtain ⟨k, _, hk⟩ := hE T z hz
-  -- The two zero lifts show that the lifted generators lie at the same object.
-  let z₀ := zeroFun T E (fun _ => j₀.obj PUnit.unit)
-  let z₁ := zeroFun T E (fun _ => j₁.obj PUnit.unit)
-  have factor (j : AInfFunctor T E) :
-      aInfData.Comp i (zeroFun T E (fun _ => j.obj PUnit.unit)) z := by
-    change i.toTaylorData.comp (zeroFun T E _).toTaylorData = z.toTaylorData
-    rw [comp_zeroFun, zeroFun_data]
-  have hz01 : z₀ = z₁ := (hk z₀ (factor j₀)).trans (hk z₁ (factor j₁)).symm
-  have hObj : j₀.obj PUnit.unit = j₁.obj PUnit.unit := by
-    have e := congrArg (fun F : AInfFunctor T E => F.obj PUnit.unit) hz01
-    exact e
-  let w : Word T.hom PUnit.unit PUnit.unit := .cons (1 : K) (.nil PUnit.unit)
-  let x := j₀.map w
-  let y := j₁.map w
-  have hx : i.map (.cons x (.nil (j₀.obj PUnit.unit))) = (1, 0) := by
-    change i.toTaylorData.comp j₀.toTaylorData = (includeLine false).toTaylorData at hj₀
-    have e := congrArg (fun F : TaylorData T A => F.map w) hj₀
-    change (i.toTaylorData.comp j₀.toTaylorData).map (.cons (1 : K) (.nil PUnit.unit)) = _ at e
-    rw [unary_comp] at e
-    simpa [x, y, w, includeLine, lineMap, one, injection] using e
-  have hy : i.map (.cons y (.nil (j₁.obj PUnit.unit))) = (0, 1) := by
-    change i.toTaylorData.comp j₁.toTaylorData = (includeLine true).toTaylorData at hj₁
-    have e := congrArg (fun F : TaylorData T A => F.map w) hj₁
-    change (i.toTaylorData.comp j₁.toTaylorData).map (.cons (1 : K) (.nil PUnit.unit)) = _ at e
-    rw [unary_comp] at e
-    simpa [x, y, w, includeLine, lineMap, one, injection] using e
-  let y' : E.hom (j₀.obj PUnit.unit) (j₀.obj PUnit.unit) := castLoop hObj y
-  have hy' : i.map (.cons y' (.nil (j₀.obj PUnit.unit))) = (0, 1) := by
-    exact (transported i hObj y).trans hy
-  -- The binary component detects the ordered pair of lifted generators.
-  change first.toTaylorData.comp i.toTaylorData = second.toTaylorData.comp i.toTaylorData at hi
-  have e := congrArg
-    (fun F : TaylorData E B => F.map (.cons x (.cons y' (.nil (j₀.obj PUnit.unit))))) hi
-  dsimp only [first] at e
-  rw [zeroFun_comp, second_binary, hx, hy'] at e
-  simp [zeroArrow] at e
-
-end OMA.P_mo_153957
+open Quadratic
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_153957.main) := by
   intro h
-  exact OMA.P_mo_153957.no_equalizer (h.2.2.1.2 _ _)
+  exact impossible (h.2.2.1.2 (A := C) (B := C) F G)

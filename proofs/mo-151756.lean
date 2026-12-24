@@ -1,352 +1,246 @@
 import OMAStatements.S_mo_151756
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib
 
-namespace OMA.S_mo_151756_Proof
+open OMA.S_mo_151756
+open Set MeasureTheory
+open scoped BigOperators
 
-open OMA.S_mo_151756 MeasureTheory
+namespace OMA.P_mo_151756
 
-private lemma floor_optimal (x : ℝ) (_hx : 1 ≤ x) (n : ℤ) :
-    (x - (1 / 2 : ℝ) - (⌊x⌋ : ℝ)) ^ 2 ≤ (x - (1 / 2 : ℝ) - (n : ℝ)) ^ 2 ∧
+theorem pointwise (x : ℝ) (n : ℤ) :
+    (x - 1 / 2 - (⌊x⌋ : ℝ)) ^ 2 ≤ (x - 1 / 2 - (n : ℝ)) ^ 2 ∧
     ((⌊x⌋ : ℝ) < x → n ≠ ⌊x⌋ →
-      (x - (1 / 2 : ℝ) - (⌊x⌋ : ℝ)) ^ 2 < (x - (1 / 2 : ℝ) - (n : ℝ)) ^ 2) ∧
-    (x - (1 / 2 : ℝ) - (⌊x⌋ : ℝ)) ^ 2 ≤ 1 / 4 := by
+      (x - 1 / 2 - (⌊x⌋ : ℝ)) ^ 2 < (x - 1 / 2 - (n : ℝ)) ^ 2) ∧
+    (x - 1 / 2 - (⌊x⌋ : ℝ)) ^ 2 ≤ 1 / 4 := by
   have h₁ := Int.floor_le x
   have h₂ := Int.lt_floor_add_one x
-  refine ⟨?_, ?_, by nlinarith⟩
-  · rcases lt_trichotomy n ⌊x⌋ with hn | rfl | hn
-    · have h : (n : ℝ) + 1 ≤ (⌊x⌋ : ℝ) := by exact_mod_cast hn
-      nlinarith
+  have hb : (x - 1 / 2 - (⌊x⌋ : ℝ)) ^ 2 ≤ 1 / 4 := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr h₁) (sub_nonneg.mpr h₂.le)]
+  refine ⟨?_, ?_, hb⟩
+  · rcases lt_trichotomy n ⌊x⌋ with h | rfl | h
+    · have hn : (n : ℝ) + 1 ≤ (⌊x⌋ : ℝ) := by exact_mod_cast (show n + 1 ≤ ⌊x⌋ by omega)
+      exact hb.trans (by nlinarith [sq_nonneg (x - 1 - n)])
     · exact le_rfl
-    · have h : (⌊x⌋ : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast hn
-      nlinarith
-  · intro hx hne
-    rcases lt_trichotomy n ⌊x⌋ with hn | rfl | hn
-    · have h : (n : ℝ) + 1 ≤ (⌊x⌋ : ℝ) := by exact_mod_cast hn
-      nlinarith
-    · exact (hne rfl).elim
-    · have h : (⌊x⌋ : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast hn
-      nlinarith
+    · have hn : (⌊x⌋ : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast (show ⌊x⌋ + 1 ≤ n by omega)
+      exact hb.trans (by nlinarith [sq_nonneg ((n : ℝ) - x)])
+  · intro hx hn
+    rcases lt_or_gt_of_ne hn with h | h
+    · have hc : (n : ℝ) + 1 ≤ (⌊x⌋ : ℝ) := by exact_mod_cast (show n + 1 ≤ ⌊x⌋ by omega)
+      exact hb.trans_lt (by nlinarith [sq_nonneg (x - 1 - n)])
+    · have hc : (⌊x⌋ : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast (show ⌊x⌋ + 1 ≤ n by omega)
+      exact hb.trans_lt (by nlinarith [sq_nonneg ((n : ℝ) - x)])
 
-private lemma prime_system : IsBeurlingSystem primeSeq := by
-  have hmono := Nat.nth_strictMono Nat.infinite_setOfPred_prime
-  refine ⟨fun _ _ h => Nat.cast_lt.mpr (hmono h), ?_, ?_⟩
-  · simp [primeSeq, Nat.nth_prime_zero_eq_two]
-  · intro B
-    refine ⟨Nat.floor (max B 0) + 1, ?_⟩
-    have hlt : B < ((Nat.floor (max B 0) + 1 : ℕ) : ℝ) := by
-      exact_mod_cast lt_of_le_of_lt (le_max_left B 0) (Nat.lt_floor_add_one (max B 0))
-    exact hlt.trans_le (Nat.cast_le.mpr (hmono.id_le (Nat.floor (max B 0) + 1)))
+theorem lower {a : ℕ → ℝ} (ha : IsBeurlingSystem a) (i : ℕ) : 2 ≤ a i :=
+  ha.2.1.trans (ha.1.monotone (Nat.zero_le i))
 
-private lemma system_ge_two {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) (k : ℕ) :
-    2 ≤ lam k :=
-  h.2.1.trans (h.1.monotone (Nat.zero_le k))
-
-private lemma pow_le_val {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) (e : ℕ →₀ ℕ)
-    (k : ℕ) : lam k ^ e k ≤ beurlingVal lam e := by
-  have hpow (j : ℕ) : 1 ≤ lam j ^ e j :=
-    one_le_pow₀ (by linarith [system_ge_two h j])
-  by_cases hk : k ∈ e.support
-  · unfold beurlingVal Finsupp.prod
-    rw [← Finset.mul_prod_erase e.support (fun j => lam j ^ e j) hk]
-    exact le_mul_of_one_le_right (by linarith [hpow k])
-      (Finset.one_le_prod (fun j _ => hpow j))
-  · rw [show e k = 0 from by simpa using hk, pow_zero]
-    exact Finset.one_le_prod (fun j _ => hpow j)
-
-private lemma base_le_val {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) {e : ℕ →₀ ℕ}
-    {k : ℕ} (hk : e k ≠ 0) : lam k ≤ beurlingVal lam e :=
-  (le_self_pow₀ (by linarith [system_ge_two h k]) hk).trans (pow_le_val h e k)
-
-private lemma count_finite (lam : ℕ → ℝ) (h : IsBeurlingSystem lam) (x : ℝ) :
-    {e : ℕ →₀ ℕ | beurlingVal lam e ≤ x}.Finite := by
-  obtain ⟨N, hN⟩ := h.2.2 x
-  let M := Nat.floor (max x 0) + 1
-  have hsupp (e : ℕ →₀ ℕ) (he : beurlingVal lam e ≤ x) (k : ℕ) (hk : N ≤ k) :
-      e k = 0 := by
-    by_contra hn
-    exact (not_lt_of_ge ((h.1.monotone hk).trans ((base_le_val h hn).trans he))) hN
-  have hbound (e : ℕ →₀ ℕ) (he : beurlingVal lam e ≤ x) (k : ℕ) : e k < M := by
-    have h₁ : (e k : ℝ) < (2 : ℝ) ^ e k := by exact_mod_cast Nat.lt_two_pow_self
-    have h₂ := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) (system_ge_two h k) (e k)
-    have h₃ : x < (M : ℝ) := by
-      simpa only [M, Nat.cast_add, Nat.cast_one] using
-        (lt_of_le_of_lt (le_max_left x 0) (Nat.lt_floor_add_one (max x 0)))
-    exact Nat.cast_lt.mp (h₁.trans (h₂.trans ((pow_le_val h e k).trans he) |>.trans_lt h₃))
-  let f : {e : ℕ →₀ ℕ | beurlingVal lam e ≤ x} → (Fin N → Fin M) :=
-    fun e i => ⟨e.1 i, hbound e.1 e.2 i⟩
-  have hf : Function.Injective f := by
-    intro e₁ e₂ he
-    ext k
-    by_cases hk : k < N
-    · exact congr_arg (fun g => (g ⟨k, hk⟩).1) he
-    · rw [hsupp e₁.1 e₁.2 k (Nat.le_of_not_lt hk),
-        hsupp e₂.1 e₂.2 k (Nat.le_of_not_lt hk)]
-  exact Finite.of_injective f hf
-
-private noncomputable def primeValNat (e : ℕ →₀ ℕ) : ℕ :=
-  e.prod fun k m => (Nat.nth Nat.Prime k) ^ m
-
-private lemma primeVal_cast (e : ℕ →₀ ℕ) : (primeValNat e : ℝ) = beurlingVal primeSeq e := by
-  simp [primeValNat, beurlingVal, primeSeq, Finsupp.prod]
-
-private lemma primeVal_pos (e : ℕ →₀ ℕ) : 1 ≤ primeValNat e := by
-  unfold primeValNat
-  exact Finset.one_le_prod' fun k _ =>
-    Nat.one_le_pow _ _ (Nat.Prime.pos (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime k))
-
-private lemma primeVal_factorization (e : ℕ →₀ ℕ) :
-    e.mapDomain (Nat.nth Nat.Prime) = (primeValNat e).factorization := by
-  rw [Nat.eq_factorization_iff (Nat.ne_of_gt (primeVal_pos e))]
-  · rw [Finsupp.prod_mapDomain_index (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
-    rfl
-  · intro p hp
-    rcases Finset.mem_image.mp (Finsupp.mapDomain_support hp) with ⟨k, _, rfl⟩
-    exact Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime k
-
-private lemma primeVal_injective : Function.Injective primeValNat := by
-  intro e₁ e₂ he
-  apply Finsupp.mapDomain_injective (Nat.nth_injective Nat.infinite_setOfPred_prime)
-  rw [primeVal_factorization, primeVal_factorization, he]
-
-private lemma primeVal_surjective {n : ℕ} (hn : 1 ≤ n) : ∃ e, primeValNat e = n := by
-  refine ⟨n.factorization.mapDomain (Nat.count Nat.Prime), ?_⟩
-  unfold primeValNat
-  rw [Finsupp.prod_mapDomain_index (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)]
-  trans n.factorization.prod (· ^ ·)
-  · refine Finset.prod_congr rfl fun p hp => ?_
-    have hp' : Nat.Prime p := Nat.prime_of_mem_primeFactors (Nat.support_factorization n ▸ hp)
-    change Nat.nth Nat.Prime (Nat.count Nat.Prime p) ^ n.factorization p = p ^ n.factorization p
-    rw [Nat.nth_count hp']
-  · exact Nat.prod_factorization_pow_eq_self (Nat.ne_of_gt hn)
-
-private lemma prime_count (x : ℝ) (hx : 1 ≤ x) : beurlingCount primeSeq x = Nat.floor x := by
-  have hx₀ : 0 ≤ x := by linarith
-  have hbij : Set.BijOn primeValNat {e : ℕ →₀ ℕ | beurlingVal primeSeq e ≤ x}
-      (Set.Icc 1 (Nat.floor x)) := by
-    refine ⟨?_, fun _ _ _ _ he => primeVal_injective he, ?_⟩
-    · intro e he
-      refine ⟨primeVal_pos e, (Nat.le_floor_iff hx₀).mpr ?_⟩
-      rw [primeVal_cast]
-      exact he
-    · intro n hn
-      obtain ⟨e, rfl⟩ := primeVal_surjective hn.1
-      refine ⟨e, ?_, rfl⟩
-      change beurlingVal primeSeq e ≤ x
-      rw [← primeVal_cast]
-      exact (Nat.le_floor_iff hx₀).mp hn.2
-  rw [beurlingCount, Set.BijOn.ncard_eq hbij, ← Finset.coe_Icc, Set.ncard_coe_finset, Nat.card_Icc]
-  omega
-
-private def lower (lam : ℕ → ℝ) (k : ℕ) (x : ℝ) : Set (ℕ →₀ ℕ) :=
-  {e | (∀ j, k ≤ j → e j = 0) ∧ beurlingVal lam e ≤ x}
-
-private def upper (lam : ℕ → ℝ) (k : ℕ) (x : ℝ) : Set (ℕ →₀ ℕ) :=
-  {e | (∃ j, k ≤ j ∧ e j ≠ 0) ∧ beurlingVal lam e ≤ x}
-
-private lemma count_split {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) (k : ℕ) (x : ℝ) :
-    beurlingCount lam x = (lower lam k x).ncard + (upper lam k x).ncard := by
-  have hu : {e : ℕ →₀ ℕ | beurlingVal lam e ≤ x} = lower lam k x ∪ upper lam k x := by
-    ext e
-    simp only [lower, upper, Set.mem_union, Set.mem_ofPred_eq]
-    constructor
-    · intro he
-      by_cases hl : ∀ j, k ≤ j → e j = 0
-      · exact Or.inl ⟨hl, he⟩
-      · push Not at hl
-        exact Or.inr ⟨hl, he⟩
-    · rintro (⟨_, he⟩ | ⟨_, he⟩) <;> exact he
-  have hd : Disjoint (lower lam k x) (upper lam k x) := by
-    rw [Set.disjoint_left]
-    rintro e ⟨hl, _⟩ ⟨⟨j, hj, hj'⟩, _⟩
-    exact hj' (hl j hj)
-  rw [beurlingCount, hu, Set.ncard_union_eq hd
-    ((count_finite lam h x).subset (fun _ he => he.2))
-    ((count_finite lam h x).subset (fun _ he => he.2))]
-
-private lemma upper_pos {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) (k : ℕ) (x : ℝ) :
-    0 < (upper lam k x).ncard ↔ lam k ≤ x := by
-  rw [Set.ncard_pos ((count_finite lam h x).subset (fun _ he => he.2))]
-  constructor
-  · rintro ⟨e, ⟨j, hj, hj'⟩, he⟩
-    exact (h.1.monotone hj).trans ((base_le_val h hj').trans he)
-  · intro hx
-    refine ⟨Finsupp.single k 1, ⟨k, le_rfl, by simp⟩, ?_⟩
-    simpa [beurlingVal] using hx
-
-private lemma count_unique (lam : ℕ → ℝ) (h : IsBeurlingSystem lam) :
-    (∀ x : ℝ, 1 ≤ x → beurlingCount lam x = Nat.floor x) ↔ lam = primeSeq := by
-  refine ⟨?_, fun he => he.symm ▸ prime_count⟩
-  intro he
-  funext k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    have hl (x : ℝ) : lower lam k x = lower primeSeq k x := by
-      ext e
-      simp only [lower, Set.mem_ofPred_eq]
-      have hv (hz : ∀ j, k ≤ j → e j = 0) :
-          beurlingVal lam e = beurlingVal primeSeq e := by
-        unfold beurlingVal Finsupp.prod
-        refine Finset.prod_congr rfl fun j hj => ?_
-        have hjk : j < k := lt_of_not_ge (fun hge => Finsupp.mem_support_iff.mp hj (hz j hge))
-        change lam j ^ e j = primeSeq j ^ e j
-        rw [ih j hjk]
-      constructor <;> rintro ⟨hz, hx⟩
-      · exact ⟨hz, hv hz ▸ hx⟩
-      · exact ⟨hz, (hv hz).symm ▸ hx⟩
-    have hle (x : ℝ) (hx : 1 ≤ x) : lam k ≤ x ↔ primeSeq k ≤ x := by
-      have hc := (he x hx).trans (prime_count x hx).symm
-      rw [count_split h k x, count_split prime_system k x, hl x] at hc
-      have hu : (upper lam k x).ncard = (upper primeSeq k x).ncard := by omega
-      rw [← upper_pos h, ← upper_pos prime_system, hu]
-    exact le_antisymm ((hle _ (by linarith [system_ge_two prime_system k])).mpr le_rfl)
-      ((hle _ (by linarith [system_ge_two h k])).mp le_rfl)
-
-private lemma count_mono {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) :
-    Monotone (beurlingCount lam) := by
-  intro x y hxy
-  exact Set.ncard_le_ncard (fun _ he => le_trans he hxy) (count_finite lam h y)
-
-private lemma count_constant_right {lam : ℕ → ℝ} (h : IsBeurlingSystem lam)
-    {a b : ℝ} (hab : a < b) :
-    ∃ c ∈ Set.Ioc a b, ∀ y ∈ Set.Ioo a c, beurlingCount lam y = beurlingCount lam a := by
+theorem factor_le {a : ℕ → ℝ} (ha : IsBeurlingSystem a) {e : ℕ →₀ ℕ}
+    {i : ℕ} (hi : i ∈ e.support) : a i ^ e i ≤ beurlingVal a e := by
   classical
-  let T := ((count_finite lam h b).toFinset).filter (fun e => a < beurlingVal lam e)
-  let S := insert b (T.image (beurlingVal lam))
-  have hs : S.Nonempty := ⟨b, Finset.mem_insert_self _ _⟩
-  let c := S.min' hs
-  have hc : a < c := by
-    change a < S.min' hs
-    rcases Finset.mem_insert.mp (Finset.min'_mem S hs) with he | he
-    · rwa [he]
-    · obtain ⟨e, he, hec⟩ := Finset.mem_image.mp he
-      exact hec ▸ (Finset.mem_filter.mp he).2
-  have hcb : c ≤ b := Finset.min'_le S b (Finset.mem_insert_self _ _)
-  refine ⟨c, ⟨hc, hcb⟩, fun y hy => ?_⟩
+  unfold beurlingVal Finsupp.prod
+  rw [← Finset.prod_erase_mul _ _ hi]
+  exact le_mul_of_one_le_left (pow_nonneg (by linarith [lower ha i]) _)
+    (Finset.one_le_prod fun j _ => one_le_pow₀ (by linarith [lower ha j]))
+
+theorem atom_le {a : ℕ → ℝ} (ha : IsBeurlingSystem a) {e : ℕ →₀ ℕ}
+    {i : ℕ} (hi : i ∈ e.support) : a i ≤ beurlingVal a e :=
+  (le_self_pow₀ (by linarith [lower ha i]) (Finsupp.mem_support_iff.mp hi)).trans (factor_le ha hi)
+
+theorem count_finite {a : ℕ → ℝ} (ha : IsBeurlingSystem a) (x : ℝ) :
+    {e : ℕ →₀ ℕ | beurlingVal a e ≤ x}.Finite := by
+  obtain ⟨N, hN⟩ := ha.2.2 x
+  obtain ⟨B, hB⟩ := exists_nat_gt x
+  have hs (e : {e : ℕ →₀ ℕ | beurlingVal a e ≤ x}) {i : ℕ} (hi : i ∈ e.val.support) : i < N :=
+    lt_of_not_ge fun h => (hN.trans_le (ha.1.monotone h)).not_ge ((atom_le ha hi).trans e.property)
+  have hb (e : {e : ℕ →₀ ℕ | beurlingVal a e ≤ x}) (i : ℕ) : e.val i < B + 1 := by
+    by_cases hi : i ∈ e.val.support
+    · have hp : ((e.val i : ℕ) : ℝ) < (2 : ℝ) ^ e.val i := by exact_mod_cast (e.val i).lt_two_pow_self
+      have hq := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) (lower ha i) (e.val i)
+      exact (Nat.cast_lt.mp (hp.trans ((hq.trans ((factor_le ha hi).trans e.property)).trans_lt hB))).step
+    · simp [Finsupp.notMem_support_iff.mp hi]
+  let f (e : {e : ℕ →₀ ℕ | beurlingVal a e ≤ x}) (i : Fin N) : Fin (B + 1) :=
+    ⟨e.val i, hb e i⟩
+  refine Set.finite_coe_iff.mp (Finite.of_injective f ?_)
+  intro e g h
+  apply Subtype.ext
+  ext i
+  by_cases hi : i < N
+  · exact congrArg Fin.val (congrFun h ⟨i, hi⟩)
+  · rw [Finsupp.notMem_support_iff.mp (fun hm => hi (hs e hm)),
+        Finsupp.notMem_support_iff.mp (fun hm => hi (hs g hm))]
+
+theorem nth_mono : StrictMono (Nat.nth Nat.Prime) :=
+  Nat.nth_strictMono Nat.infinite_setOfPred_prime
+
+theorem prime_system : IsBeurlingSystem primeSeq := by
+  refine ⟨fun _ _ h => Nat.cast_lt.mpr (nth_mono h), by simp [primeSeq], ?_⟩
+  intro x
+  obtain ⟨n, hn⟩ := exists_nat_gt x
+  exact ⟨n, hn.trans_le (Nat.cast_le.mpr (nth_mono.id_le n))⟩
+
+theorem prime_count (x : ℝ) (hx : 1 ≤ x) : beurlingCount primeSeq x = Nat.floor x := by
+  let p := Nat.nth Nat.Prime
+  have hp : p.Injective := nth_mono.injective
+  let m (e : ℕ →₀ ℕ) := e.mapDomain p
+  let v (e : ℕ →₀ ℕ) : ℕ := (m e).prod (· ^ ·)
+  have hv (e) : (v e : ℝ) = beurlingVal primeSeq e := by
+    change (↑((e.mapDomain p).prod (· ^ ·)) : ℝ) = _
+    rw [Finsupp.prod_mapDomain_index_inj hp]
+    simp only [Finsupp.prod, Nat.cast_prod, Nat.cast_pow, beurlingVal, primeSeq, p]
+  have hf (e) : (v e).factorization = m e := by
+    apply Nat.prod_pow_factorization_eq_self
+    intro i hi
+    rw [show m e = e.embDomain ⟨p, hp⟩ from (Finsupp.embDomain_eq_mapDomain ⟨p, hp⟩ e).symm,
+      Finsupp.support_embDomain] at hi
+    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
+    exact Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime j
   unfold beurlingCount
-  congr 1
-  ext e
-  change beurlingVal lam e ≤ y ↔ beurlingVal lam e ≤ a
-  refine ⟨?_, fun he => he.trans hy.1.le⟩
-  intro he
-  by_contra hn
-  have heT : e ∈ T := Finset.mem_filter.mpr
-    ⟨(Set.Finite.mem_toFinset _).mpr (he.trans (hy.2.le.trans hcb)), lt_of_not_ge hn⟩
-  have hcval : c ≤ beurlingVal lam e :=
-    Finset.min'_le S _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ heT))
-  exact (not_lt_of_ge (hcval.trans he)) hy.2
+  calc
+    _ = (Icc 1 (Nat.floor x)).ncard := ?_
+    _ = _ := by simp
+  refine Set.ncard_congr (fun e _ => v e) (fun e he => ⟨?_, ?_⟩) (fun e g _ _ h => ?_) ?_
+  · change 1 ≤ (e.mapDomain p).prod (· ^ ·)
+    rw [Finsupp.prod_mapDomain_index_inj hp]
+    exact Nat.one_le_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ =>
+      pow_ne_zero _ (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime i).ne_zero)
+  · exact Nat.le_floor ((hv e).trans_le he)
+  · exact Finsupp.mapDomain_injective hp ((hf e).symm.trans ((congrArg Nat.factorization h).trans (hf g)))
+  · intro n hn
+    have hn₀ : n ≠ 0 := Nat.one_le_iff_ne_zero.mp hn.1
+    have hr : ↑n.factorization.support ⊆ Set.range p := fun _ hi =>
+      Nat.subset_range_nth (Nat.prime_of_mem_primeFactors hi)
+    let e := Finsupp.comapDomain p n.factorization hp.injOn
+    have he : v e = n := by
+      change (Finsupp.mapDomain p e).prod (· ^ ·) = n
+      rw [Finsupp.mapDomain_comapDomain p hp _ hr, Nat.prod_factorization_pow_eq_self hn₀]
+    exact ⟨e, by rw [Set.mem_setOf_eq, ← hv, he]; exact (Nat.le_floor_iff (by linarith)).mp hn.2, he⟩
 
-private noncomputable def integrand (lam : ℕ → ℝ) (σ x : ℝ) : ENNReal :=
-  ENNReal.ofReal ((beurlingFrac lam x) ^ 2 / x ^ (2 * σ + 1))
+theorem count_gap {a b : ℕ → ℝ} (ha : IsBeurlingSystem a) (hb : IsBeurlingSystem b)
+    {k : ℕ} (hprev : ∀ i < k, a i = b i) {x : ℝ} (hx : a k ≤ x) (hy : x < b k) :
+    beurlingCount b x < beurlingCount a x := by
+  classical
+  have support_lt (e : ℕ →₀ ℕ) (he : beurlingVal b e ≤ x) (i) (hi : i ∈ e.support) : i < k :=
+    lt_of_not_ge fun h => hy.not_ge ((hb.1.monotone h).trans ((atom_le hb hi).trans he))
+  unfold beurlingCount
+  apply Set.ncard_lt_ncard _ (count_finite ha x)
+  refine Set.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩
+  · intro e he
+    have hv : beurlingVal a e = beurlingVal b e := by
+      exact Finset.prod_congr rfl fun i hi => by
+        change a i ^ e i = b i ^ e i
+        rw [hprev i (support_lt e he i hi)]
+    exact hv.trans_le he
+  · intro heq
+    have hs : (Finsupp.single k 1 : ℕ →₀ ℕ) ∈ {e | beurlingVal a e ≤ x} := by
+      simpa [beurlingVal, Finsupp.prod_single_index] using hx
+    rw [← heq] at hs
+    exact hy.not_ge (by simpa [beurlingVal, Finsupp.prod_single_index] using hs)
 
-private lemma integrand_measurable {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) (σ : ℝ) :
-    Measurable (integrand lam σ) := by
-  have hc : Measurable fun x : ℝ => (beurlingCount lam x : ℝ) :=
-    (Nat.mono_cast.comp (count_mono h)).measurable
-  have hf : Measurable (beurlingFrac lam) :=
-    (measurable_id.sub measurable_const).sub hc
-  have hp : Measurable fun x : ℝ => x ^ (2 * σ + 1) :=
-    measurable_id.pow_const (2 * σ + 1)
-  exact ENNReal.measurable_ofReal.comp ((hf.pow_const 2).div hp)
+theorem mismatch {a : ℕ → ℝ} (ha : IsBeurlingSystem a) (hne : a ≠ primeSeq) :
+    ∃ l u : ℝ, 1 ≤ l ∧ l < u ∧ ∀ x ∈ Ioo l u, beurlingCount a x ≠ Nat.floor x := by
+  classical
+  have h : ∃ k, a k ≠ primeSeq k := by simpa [funext_iff] using hne
+  have hp : ∀ i < Nat.find h, a i = primeSeq i := fun i hi => not_not.mp (Nat.find_min h hi)
+  rcases lt_or_gt_of_ne (Nat.find_spec h) with hlt | hlt
+  · exact ⟨_, _, by linarith [lower ha (Nat.find h)], hlt, fun x hx => by
+      rw [← prime_count x (by linarith [hx.1, lower ha (Nat.find h)])]
+      exact (count_gap ha prime_system hp hx.1.le hx.2).ne.symm⟩
+  · exact ⟨_, _, by linarith [lower prime_system (Nat.find h)], hlt, fun x hx => by
+      rw [← prime_count x (by linarith [hx.1, lower prime_system (Nat.find h)])]
+      exact (count_gap prime_system ha (fun i hi => (hp i hi).symm) hx.1.le hx.2).ne⟩
 
-private lemma prime_frac {x : ℝ} (hx : 1 ≤ x) :
-    beurlingFrac primeSeq x = x - (1 / 2 : ℝ) - (⌊x⌋ : ℝ) := by
-  rw [beurlingFrac, prime_count x hx, natCast_floor_eq_intCast_floor (by linarith : 0 ≤ x)]
+theorem integrand_measurable {a : ℕ → ℝ} (ha : IsBeurlingSystem a) (s : ℝ) :
+    Measurable (fun x => ENNReal.ofReal (beurlingFrac a x ^ 2 / x ^ (2 * s + 1))) := by
+  have h : Monotone (fun x : ℝ => (beurlingCount a x : ℝ)) := fun x y hxy =>
+    Nat.cast_le.mpr (Set.ncard_le_ncard (fun _ he => he.trans hxy) (count_finite ha y))
+  unfold beurlingFrac
+  have hm := h.measurable
+  apply Measurable.ennreal_ofReal
+  apply Measurable.div
+  · exact ((measurable_id.sub measurable_const).sub hm).pow_const 2
+  · fun_prop
 
-private lemma integrand_le {lam : ℕ → ℝ} {σ : ℝ} :
-    integrand primeSeq σ ≤ᵐ[volume.restrict (Set.Ioi (1 : ℝ))] integrand lam σ := by
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-  have hx' : 1 ≤ x := hx.le
-  have hs := (floor_optimal x hx' (beurlingCount lam x : ℤ)).1
-  have hs' : (beurlingFrac primeSeq x) ^ 2 ≤ (beurlingFrac lam x) ^ 2 := by
-    rw [prime_frac hx']
-    simpa [beurlingFrac] using hs
-  have hp : 0 ≤ x ^ (2 * σ + 1) := Real.rpow_nonneg (by linarith) _
-  exact ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right hs' hp)
+theorem interval_witness {P : ℝ → Prop} (hP : ∀ᵐ x ∂volume.restrict (Ioi (1 : ℝ)), P x)
+    {l u : ℝ} (hl : 1 ≤ l) (hu : l < u) :
+    ∃ x ∈ Ioo l u, P x ∧ (⌊x⌋ : ℝ) < x := by
+  have hs : Ioo l u ⊆ Ioi 1 := fun _ hx => hl.trans_lt hx.1
+  haveI : (ae (volume.restrict (Ioo l u))).NeBot :=
+    ae_restrict_neBot.mpr (by rw [Real.volume_Ioo]; exact (ENNReal.ofReal_pos.mpr (sub_pos.mpr hu)).ne')
+  have hQ : ∀ᵐ x ∂volume, (⌊x⌋ : ℝ) < x := by
+    simpa only [Int.floor_lt_self_iff] using (countable_range (Int.cast : ℤ → ℝ)).ae_notMem volume
+  exact ((ae_restrict_mem measurableSet_Ioo).and
+    ((hP.filter_mono (ae_mono (Measure.restrict_mono hs le_rfl))).and
+      (hQ.filter_mono ae_restrict_le))).exists
 
-private lemma prime_j_lt_top {σ : ℝ} (hσ : 0 < σ) : j2Criterion primeSeq σ < ⊤ := by
-  have hi : IntegrableOn (fun x : ℝ => (1 / 4 : ℝ) * x ^ (-(2 * σ + 1))) (Set.Ioi 1) :=
-    (integrableOn_Ioi_rpow_of_lt (by linarith : -(2 * σ + 1) < -1)
-      (by norm_num : (0 : ℝ) < 1)).const_mul _
-  refine lt_of_le_of_lt ?_ hi.hasFiniteIntegral
-  apply lintegral_mono_ae
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-  have hx' : 1 ≤ x := hx.le
-  have hx₀ : 0 ≤ x := by linarith
-  have hs : (beurlingFrac primeSeq x) ^ 2 ≤ 1 / 4 := by
-    rw [prime_frac hx']
-    exact (floor_optimal x hx' 0).2.2
-  rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg (mul_nonneg (by norm_num) (Real.rpow_nonneg hx₀ _))]
-  apply ENNReal.ofReal_le_ofReal
-  rw [Real.rpow_neg hx₀, ← div_eq_mul_inv]
-  exact div_le_div_of_nonneg_right hs (Real.rpow_nonneg hx₀ _)
+end OMA.P_mo_151756
 
-private lemma exists_in_interval_of_ae {p : ℝ → Prop}
-    (hp : ∀ᵐ x ∂volume.restrict (Set.Ioi (1 : ℝ)), p x)
-    {a b : ℝ} (ha : 1 ≤ a) (hab : a < b) : ∃ x ∈ Set.Ioo a b, p x := by
-  have hn := ae_iff.mp hp
-  rw [Measure.restrict_apply' measurableSet_Ioi] at hn
-  by_contra! h
-  have hsub : Set.Ioo a b ⊆ {x | ¬ p x} ∩ Set.Ioi (1 : ℝ) :=
-    fun x hx => ⟨h x hx, ha.trans_lt hx.1⟩
-  have hz : volume (Set.Ioo a b) = 0 := measure_mono_null hsub hn
-  rw [Real.volume_Ioo] at hz
-  exact (ENNReal.ofReal_pos.mpr (sub_pos.mpr hab)).ne' hz
-
-private lemma prime_j_pos (σ : ℝ) : 0 < j2Criterion primeSeq σ := by
-  by_contra! h
-  have hzero : (∫⁻ x in Set.Ioi (1 : ℝ), integrand primeSeq σ x) = 0 := le_antisymm h bot_le
-  have hae := (lintegral_eq_zero_iff (integrand_measurable prime_system σ)).mp hzero
-  obtain ⟨x, hx, hz⟩ := exists_in_interval_of_ae hae le_rfl (by norm_num : (1 : ℝ) < 5 / 4)
-  have hc : beurlingCount primeSeq x = 1 :=
-    (prime_count x hx.1.le).trans ((Nat.floor_eq_iff (by linarith [hx.1])).mpr
-      ⟨by simpa using hx.1.le, by norm_num; linarith [hx.2]⟩)
-  have hf : beurlingFrac primeSeq x < 0 := by
-    simp [beurlingFrac, hc]
-    linarith [hx.2]
-  have hp : 0 < x ^ (2 * σ + 1) := Real.rpow_pos_of_pos (by linarith [hx.1]) _
-  exact (ENNReal.ofReal_pos.mpr (div_pos (sq_pos_of_neg hf) hp)).ne' hz
-
-private lemma count_eq_of_integrand_eq {lam : ℕ → ℝ} {σ x : ℝ}
-    (hx : 1 ≤ x) (hf : (⌊x⌋ : ℝ) < x) (he : integrand primeSeq σ x = integrand lam σ x) :
-    beurlingCount lam x = Nat.floor x := by
-  by_contra hc
-  have hcast : (beurlingCount lam x : ℤ) ≠ ⌊x⌋ := by
-    rw [← Int.natCast_floor_eq_floor (by linarith : 0 ≤ x)]
-    exact_mod_cast hc
-  have hs := (floor_optimal x hx (beurlingCount lam x : ℤ)).2.1 hf hcast
-  have hs' : (beurlingFrac primeSeq x) ^ 2 < (beurlingFrac lam x) ^ 2 := by
-    rw [prime_frac hx]
-    simpa [beurlingFrac] using hs
-  have hp : 0 < x ^ (2 * σ + 1) := Real.rpow_pos_of_pos (by linarith) _
-  have hlt : integrand primeSeq σ x < integrand lam σ x := by
-    apply (ENNReal.ofReal_lt_ofReal_iff (div_pos (lt_of_le_of_lt (sq_nonneg _) hs') hp)).mpr
-    exact (div_lt_div_iff_of_pos_right hp).mpr hs'
-  exact hlt.ne he
-
-private lemma j_eq_iff {lam : ℕ → ℝ} (h : IsBeurlingSystem lam) {σ : ℝ} (hσ : 0 < σ) :
-    j2Criterion lam σ = j2Criterion primeSeq σ ↔ lam = primeSeq := by
-  refine ⟨?_, fun he => he ▸ rfl⟩
-  intro he
-  have hae : integrand primeSeq σ =ᵐ[volume.restrict (Set.Ioi (1 : ℝ))] integrand lam σ :=
-    ae_eq_of_ae_le_of_lintegral_le integrand_le (prime_j_lt_top hσ).ne
-      (integrand_measurable h σ).aemeasurable he.le
-  apply (count_unique lam h).mp
-  intro x hx
-  obtain ⟨c, hc, hconst⟩ := count_constant_right h (Nat.lt_floor_add_one x)
-  obtain ⟨y, hy, hey⟩ := exists_in_interval_of_ae hae hx hc.1
-  have hxy : Nat.floor y = Nat.floor x := by
-    apply (Nat.floor_eq_iff (by linarith [hy.1])).mpr
-    exact ⟨(Nat.floor_le (by linarith : 0 ≤ x)).trans hy.1.le, hy.2.trans_le hc.2⟩
-  have hfloor : (⌊y⌋ : ℝ) < y := by
-    rw [← natCast_floor_eq_intCast_floor (by linarith [hy.1] : 0 ≤ y), hxy]
-    exact (Nat.floor_le (by linarith : 0 ≤ x)).trans_lt hy.1
-  rw [← hconst y hy, ← hxy]
-  exact count_eq_of_integrand_eq (hx.trans hy.1.le) hfloor hey
-
-end OMA.S_mo_151756_Proof
+open OMA.P_mo_151756
 
 theorem OMA.solution : type_of% @OMA.S_mo_151756.main := by
-  open OMA.S_mo_151756_Proof in
-  exact ⟨floor_optimal, ⟨prime_system, count_finite, prime_count, count_unique⟩,
-    fun σ hσ => ⟨prime_j_pos σ, prime_j_lt_top hσ, fun _ _ => MeasureTheory.lintegral_mono_ae integrand_le,
-      fun _ h => j_eq_iff h hσ⟩⟩
+  refine ⟨fun x _ n => pointwise x n, ⟨prime_system, fun _ => count_finite, prime_count, ?_⟩, ?_⟩
+  · intro a ha
+    constructor
+    · intro h
+      by_contra hne
+      obtain ⟨l, u, hl, hu, hd⟩ := mismatch ha hne
+      exact hd ((l + u) / 2) ⟨by linarith, by linarith⟩ (h _ (by linarith))
+    · rintro rfl
+      exact prime_count
+  intro s hs
+  let μ := volume.restrict (Ioi (1 : ℝ))
+  let f (a : ℕ → ℝ) (x : ℝ) := ENNReal.ofReal (beurlingFrac a x ^ 2 / x ^ (2 * s + 1))
+  have hf {a} (ha : IsBeurlingSystem a) : Measurable (f a) := integrand_measurable ha s
+  have hbase (x : ℝ) (hx : 1 < x) :
+      beurlingFrac primeSeq x = x - 1 / 2 - (⌊x⌋ : ℝ) := by
+    rw [beurlingFrac, prime_count x hx.le, natCast_floor_eq_intCast_floor (by linarith)]
+  have hpos (x : ℝ) (hx : 1 < x) : 0 < x ^ (2 * s + 1) := Real.rpow_pos_of_pos (by linarith) _
+  have hfinite : j2Criterion primeSeq s < ⊤ := by
+    have hi : Integrable (fun x : ℝ => (1 / 4 : ℝ) * x ^ (-(2 * s + 1))) μ :=
+      (integrableOn_Ioi_rpow_of_lt (by linarith : -(2 * s + 1) < -1)
+        (by norm_num : (0 : ℝ) < 1)).const_mul _
+    have hb : ∫⁻ x, ENNReal.ofReal ((1 / 4 : ℝ) * x ^ (-(2 * s + 1))) ∂μ < ⊤ :=
+      (hasFiniteIntegral_iff_ofReal (ae_restrict_of_forall_mem measurableSet_Ioi
+        (fun x hx => mul_nonneg (by norm_num)
+          (Real.rpow_nonneg (by linarith [mem_Ioi.mp hx]) _)))).mp hi.2
+    refine lt_of_le_of_lt (lintegral_mono_ae (ae_restrict_of_forall_mem measurableSet_Ioi ?_)) hb
+    intro x hx
+    change f primeSeq x ≤ _
+    apply ENNReal.ofReal_le_ofReal
+    rw [hbase x hx, Real.rpow_neg (by linarith [mem_Ioi.mp hx]), ← div_eq_mul_inv]
+    exact div_le_div_of_nonneg_right (pointwise x 0).2.2 (hpos x hx).le
+  refine ⟨?_, hfinite, ?_, ?_⟩
+  · by_contra hn
+    have hz : ∫⁻ x, f primeSeq x ∂μ = 0 := le_antisymm (not_lt.mp hn) bot_le
+    obtain ⟨x, hx, he, _⟩ :=
+      interval_witness ((lintegral_eq_zero_iff (hf prime_system)).mp hz)
+        (le_refl 1) (by norm_num : (1 : ℝ) < 3 / 2)
+    have hfloor : ⌊x⌋ = 1 := Int.floor_eq_iff.mpr ⟨by simpa using hx.1.le, by norm_num; linarith [hx.2]⟩
+    exact (show 0 < f primeSeq x from ENNReal.ofReal_pos.mpr
+      (div_pos (sq_pos_of_ne_zero (by rw [hbase x hx.1, hfloor]; push_cast; linarith [hx.2]))
+        (hpos x hx.1))).ne' he
+  all_goals
+    intro a ha
+    have hle : f primeSeq ≤ᵐ[μ] f a := ae_restrict_of_forall_mem measurableSet_Ioi fun x hx => by
+      apply ENNReal.ofReal_le_ofReal
+      rw [hbase x hx]
+      exact div_le_div_of_nonneg_right
+        (by simpa [beurlingFrac] using (pointwise x (beurlingCount a x)).1) (hpos x hx).le
+  · exact lintegral_mono_ae hle
+  · refine ⟨?_, fun h => h ▸ rfl⟩
+    intro h
+    by_contra hne
+    have hz : ∫⁻ x, f a x - f primeSeq x ∂μ = 0 := by
+      rw [lintegral_sub (hf prime_system) hfinite.ne hle]
+      exact tsub_eq_zero_of_le h.le
+    obtain ⟨l, u, hl, hu, hd⟩ := mismatch ha hne
+    obtain ⟨x, hx, he, hfloor⟩ :=
+      interval_witness ((lintegral_eq_zero_iff ((hf ha).sub (hf prime_system))).mp hz) hl hu
+    have hx' := hl.trans_lt hx.1
+    have hne' : (beurlingCount a x : ℤ) ≠ ⌊x⌋ := by
+      rw [← Int.natCast_floor_eq_floor (by linarith : 0 ≤ x)]
+      exact_mod_cast hd x hx
+    have hlt : f primeSeq x < f a x := by
+      apply (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).mpr
+      rw [hbase x hx']
+      exact div_lt_div_of_pos_right
+        (by simpa [beurlingFrac] using (pointwise x (beurlingCount a x)).2.1 hfloor hne') (hpos x hx')
+    exact hlt.not_ge (tsub_eq_zero_iff_le.mp he)
