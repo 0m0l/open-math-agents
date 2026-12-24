@@ -4,7 +4,7 @@ import ProblemRow, { type RowData } from "./ProblemRow";
 import { N, num, ta, tas, tx } from "@/lib/i18n";
 
 type SourceStat = { source: string; total: number; solved: number; open: number; openSolved: number };
-type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[] };
+type Props = { sources: string[]; fields: string[]; initial: { total: number; items: RowData[] }; counts: Record<string, number>; initialSource?: string; initialKind?: string; bySource?: SourceStat[]; words?: boolean };
 
 const pct = (a: number, b: number) => (b ? (100 * a) / b : 0);
 const pctText = (a: number, b: number) => { const v = pct(a, b); return v === 0 ? "0%" : v < 0.1 ? "<0.1%" : v < 10 ? `${v.toFixed(1)}%` : `${Math.round(v)}%`; };
@@ -17,7 +17,7 @@ const KINDS = [
   ["all", N("Everything")],
 ] as const;
 
-export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource }: Props) {
+export default function Search({ sources, fields, initial, counts, initialSource, initialKind, bySource, words }: Props) {
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(initialKind ?? "open");
   const [source, setSource] = useState(initialSource ?? "all");
@@ -69,9 +69,16 @@ export default function Search({ sources, fields, initial, counts, initialSource
 
   return (
     <div>
+      {/* `words` (the home page, with NEXT_PUBLIC_SEARCH=1): what is typed goes to /search, which forgives typos and has the year: a plain form, so it works
+          without JavaScript too. The lists and tabs below then only sort out the list of this page. */}
+      {words && <form className="home-search" action="/search" method="get" role="search">
+        <input className="input q" type="search" name="q" maxLength={120} enterKeyHint="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })} />
+        <button type="submit" className="btn primary" {...tx("Search")} />
+      </form>}
+      {words && <p className="find-link"><a href="/search" {...tx("Search by simple words, field, difficulty or year →")} /></p>}
       <div className="searchbar s4">
-        <input className="input q" type="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })}
-          value={q} onChange={(e) => setQ(e.target.value)} />
+        {!words && <input className="input q" type="search" {...tas({ placeholder: N("Search: twin primes, Erdős 3, Sidon sets, Collatz, Ramsey, Hadamard…"), "aria-label": N("Search problems") })}
+          value={q} onChange={(e) => setQ(e.target.value)} />}
         <select className="select" value={source} onChange={(e) => setSource(e.target.value)} {...ta("aria-label", "Source")}>
           <option value="all" {...tx("All sources")} />
           {sources.map((s) => <option key={s} value={s}>{s}</option>)}

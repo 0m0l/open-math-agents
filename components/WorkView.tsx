@@ -7,12 +7,8 @@ import { getProblem, settledEntry } from "@/lib/catalog";
 import { followSwitch } from "@/lib/followcore";
 import { statementUnderReview } from "@/lib/outcome";
 import { profileStats, topBars } from "@/lib/profilestats";
-import { PasswordField } from "@/components/PasswordFields";
 import Footprint from "@/components/Footprint";
-import SignOut from "@/components/SignOut";
-import { ACCOUNT_SETTINGS } from "@/lib/accounthome";
 import { mailReady } from "@/lib/accountmail";
-import { signOutOn } from "@/lib/signout";
 import { texPlain } from "@/lib/texplain";
 import { pendingFor } from "@/lib/queueplace";
 import { submissionMeaning, type PublishedPr } from "@/lib/submissions";
@@ -25,7 +21,7 @@ import {
   SHOWS, sitePlace, streaks, UNLISTED, waitCtx, waitingOf, waitText, type DeskState, type Group, type ProofRow, type Show, type Waiting,
 } from "@/lib/workcore";
 
-/** The page of a signed-in person's own work (app/account/work), from its data (lib/work.ts). */
+/** The work of a signed-in person, from its data (lib/work.ts). Whose page it is, the way out and the settings are in app/account/work/page.tsx. */
 const n = (x: number) => x.toLocaleString("en-US");
 const s1 = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
 const dayOf = (iso: string | number) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -223,10 +219,12 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const at = placeOf(h, full ? board : null, w.ranks.ok ? w.ranks.value : null);
   // Read in part (the ledger or the desk did not answer): never fewer points than the board gives, and the page says so.
   const own = read ? p?.points : undefined, part = read && !(w.profile.ok && w.profile.value.complete);
-  const points = part ? Math.max(own ?? 0, onBoard?.points ?? 0) : own ?? onBoard?.points ?? 0;
-  const known = (read && !part) || (full && !!onBoard); // (read in part and not on the board, which stops at 500 people: the sum may be too low, so none is given)
+  const sum = w.ranks.ok ? w.ranks.value.points?.[h.toLowerCase()] : undefined; // (from everybody's credited proofs, also past the end of the board)
+  const extraPoints = (p?.compensation ?? []).reduce((a, c) => a + c.points, 0);
+  const points = part ? Math.max(own ?? 0, onBoard?.points ?? 0, sum === undefined ? 0 : sum + extraPoints) : own ?? onBoard?.points ?? 0;
+  const known = (read && !part) || (full && !!onBoard); // (read in part and not on the board, which stops at 500 people: the sum may be too low, so none is given; lib/work.ts says when it is whole)
   const apart = boardNames(h, board).slice(1);
-  const extra = p?.compensation ?? [], extraPoints = extra.reduce((a, c) => a + c.points, 0);
+  const extra = p?.compensation ?? [];
   const held = [...proofs, ...extra].reduce((a, s) => a + (s.held ?? 0), 0);
   const history = w.ranks.ok ? w.ranks.value.ranks[h.toLowerCase()] : undefined;
 
@@ -255,24 +253,7 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
   const begin = w.profile.ok && w.profile.value.complete && !proofs.length && !points && !extra.length && !waiting.length && !sent && !sessions && !p?.events.length;
 
   return (
-    <main className="wrap profile">
-      <section>
-        <div className="eyebrow2">Only you can see this page</div>
-        <Head title={`Your work · @${h}`} />
-        <nav className="section-links" aria-label="Sections">
-          <a className="btn" href="#done">{begin ? "Begin" : "What you did"}</a>
-          <a className="btn" href="#waiting">Waiting</a>
-          <a className="btn" href="#proofs">All your proofs</a>
-          <a className="btn" href="#queue">The queue</a>
-          <a className="btn" href="#desk">Desk sessions</a>
-          <a className="btn" href="#data">Your data</a>
-          {mailReady() && <Link className="btn" href={`${ACCOUNT_SETTINGS}#email`}>Email</Link>}
-          <Link className="btn" href={`/a/${encodeURIComponent(h)}`}>Public profile</Link>
-          {followSwitch() && <a className="btn" href="/account/following">Following</a>}
-        </nav>
-        {late && <p className="sub" role="status">Some parts are still being read: they fill in by themselves in a few seconds, times and places included.</p>}
-      </section>
-
+    <>
       <div className="kpis">
         <Kpi v={known ? n(points) : "—"} l={!known ? late ? "points, still being read" : "points, not known just now" : [part ? late ? "points, still being read" : "points, from what could be read just now" : "points", extraPoints > 0 && `${n(extraPoints)} of them compensation`, held > 0 && `and ${n(held)} more on hold`].filter(Boolean).join(", ")} />
         <Kpi v={at.place ? `${at.about ? "~" : ""}#${n(at.place)}` : "—"} l={at.place ? `${at.of ? `of ${n(at.of)} ` : ""}by points` : at.place === 0 ? points > 0 || part || !(read || onBoard) ? late ? "by points, still being read" : "place not known just now" : "no place yet: no points" : at.past ? "after the first 500 by points" : late ? "by points, still being read" : "place unavailable"} />
@@ -283,6 +264,19 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
       </div>
 
       {apart.length > 0 && <p className="sub">Also on the board as {apart.map((r) => `@${r.handle} (${n(r.points)} points)`).join(", ")}: the name was typed another way there, and is counted apart.</p>}
+
+      <nav className="section-links" aria-label="Sections">
+        <a className="btn" href="#done">{begin ? "Begin" : "What you did"}</a>
+        <a className="btn" href="#waiting">Waiting</a>
+        <a className="btn" href="#proofs">All your proofs</a>
+        <a className="btn" href="#queue">The queue</a>
+        <a className="btn" href="#desk">Desk sessions</a>
+        <a className="btn" href="#data">Your data</a>
+        {mailReady() && <a className="btn" href="#email">Email</a>}
+        <Link className="btn" href={`/a/${encodeURIComponent(h)}`}>Public profile</Link>
+        {followSwitch() && <a className="btn" href="/account/following">Following</a>}
+      </nav>
+      {late && <p className="sub" role="status">Some parts are still being read: they fill in by themselves in a few seconds, times and places included.</p>}
 
       <section id="done" className="profile-list">
         {begin ? <div className="panel">
@@ -491,13 +485,8 @@ export default function WorkView({ w, q = {} }: { w: Work; q?: WorkQuery }) {
         <p>Everything above as a file: open pull requests, site files, credited proofs, compensation, rejections, desk sessions, streaks and place over time. Site files and desk sessions can be 2 minutes old.</p>
         <p><a className="btn primary" href="/account/export" download>Download JSON</a> <a className="btn" href="/account/export?format=csv" download>Download CSV</a></p>
       </section>
-    </main>
+    </>
   );
-}
-
-/** The title of these pages, with the way to the settings and out. */
-function Head({ title }: { title: string }) {
-  return <div className="signout-head"><h1>{title}</h1><div className="signout"><Link className="btn" href={ACCOUNT_SETTINGS} style={{ textDecoration: "none" }}>Settings</Link>{signOutOn() && <SignOut />}</div></div>;
 }
 
 /**
@@ -506,8 +495,7 @@ function Head({ title }: { title: string }) {
  */
 export function WorkConfirm({ handle, changed }: { handle: string; changed: boolean }) {
   return (
-    <main className="wrap prose" style={{ maxWidth: 720 }}>
-      <Head title="Your work" />
+    <div className="prose account-note">
       {changed
         ? <p>GitHub says that your account is no longer called @{handle}. Everything here is kept by GitHub name, so nothing is shown under the old one. Log in with GitHub to continue with your new name.</p>
         : <p>GitHub did not answer when we asked whether @{handle} is still your name, and names can change hands, so nothing is shown yet. Try again in a few minutes, or log in with GitHub now.</p>}
@@ -515,46 +503,7 @@ export function WorkConfirm({ handle, changed }: { handle: string; changed: bool
         <input type="hidden" name="mode" value="login" />
         <button type="submit" className="btn primary">Continue with GitHub</button>
       </form>
-      <p style={{ marginTop: 18 }}><Link href={`/a/${encodeURIComponent(handle)}`}>Public profile of @{handle}</Link> · <Link href={ACCOUNT_SETTINGS}>Account settings</Link></p>
-    </main>
-  );
-}
-
-/**
- * No GitHub name for this login: nothing can be shown as theirs. `linked`: a GitHub account is linked, but the name it had
- * when it last logged in is held here by another one (038 oma_github_names), or changed.
- * Linking asks for the password or a recent login (lib/auth.ts linkState): `proof` says which this login needs ("now": nothing
- * more; null: it could not be read, the settings page asks again).
- */
-export function WorkUnlinked({ canLink, linked, proof }: { canLink: boolean; linked: boolean; proof: "now" | "password" | "again" | null }) {
-  return (
-    <main className="wrap prose" style={{ maxWidth: 720 }}>
-      <Head title="Your work" />
-      {linked ? <>
-        <p>
-          Your GitHub account is linked, but it holds no name here: its name changed, or was first used here by another GitHub account.
-          Everything on this page is kept by GitHub name, so nothing can be shown.
-        </p>
-        <p>Log out and log in with GitHub again. If this stays, ask us to check it: see <Link href="/about">About</Link>.</p>
-      </> : <>
-        <p>
-          Pull requests, points and files sent through the site all belong to a GitHub account, and none is linked to this login.
-          Link yours to see your place in the queue, the expected wait, and everything you have done.
-        </p>
-        {!canLink ? <p className="callout">Linking GitHub is not available right now.</p> : proof === "now" || proof === "password" ? (
-          <form method="post" action="/api/auth/github/start">
-            <input type="hidden" name="mode" value="link" />
-            {proof === "password" && <PasswordField />}
-            <button type="submit" className="btn primary">Link GitHub</button>
-          </form>
-        ) : proof === "again" ? <p className="callout">To link GitHub, log out and log in again first: it must be done within 15 minutes of logging in. The button is then here.</p>
-          : <p><Link className="btn primary" href={ACCOUNT_SETTINGS}>Link GitHub in your settings</Link></p>}
-        <h2>What linking brings here, and what it does not</h2>
-        <ul>
-          <li><b>Files sent with the desk&rsquo;s script, yes:</b> each one is signed with a key of the sender&rsquo;s GitHub account. Linking that account proves they are yours, and they appear at once.</li>
-          <li><b>Proposals sent with the form on the site, no:</b> the name and email typed there are not checked, so we cannot say whose they are. The private status link you were given when sending one still opens it.</li>
-        </ul>
-      </>}
-    </main>
+      <p style={{ marginTop: 18 }}><Link href={`/a/${encodeURIComponent(handle)}`}>Public profile of @{handle}</Link></p>
+    </div>
   );
 }

@@ -55,8 +55,8 @@ export default defineConfig({
       ACCOUNT_FAST: bindings.text("1"),
       // "Sign out" in the header, on /account and on /account/work (lib/signout.ts, docs/auth-setup.md); "0": only "Log out" at the end of /account.
       ACCOUNT_SIGNOUT: bindings.text("1"),
-      // Following problems and people (lib/followcore.ts): "1" only while login is on and 048 is applied; move its line on /privacy then.
-      ACCOUNT_FOLLOW: bindings.text("0"),
+      // Following problems and people (lib/followcore.ts): "1" only while login is on and 048 is applied. With "0", its line on /privacy goes back under "not switched on yet".
+      ACCOUNT_FOLLOW: bindings.text("1"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),

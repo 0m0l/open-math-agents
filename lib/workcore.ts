@@ -307,6 +307,15 @@ export function wholeProfile(p: { claims: number; firstSeen: string | null } | n
   return p.claims > 0 || (p.firstSeen === null && !!desk && Object.values(desk.counts).every((n) => n === 0));
 }
 
+/**
+ * The same for someone the desk's database says nothing of (no session ever taken, or it did not answer): the ledger was read
+ * whole and gives at least what the list of everybody's credited proofs gives this person, so nothing they were credited is missing.
+ */
+export function wholeByLedger(ledger: boolean, p: { points?: number; compensation?: { points: number }[] } | null, handle: string, ranks: RankHistory | null): boolean {
+  const all = ranks?.points?.[handle.toLowerCase()];
+  return ledger && !!p && all !== undefined && (p.points ?? 0) >= all + (p.compensation ?? []).reduce((a, c) => a + c.points, 0);
+}
+
 /** Both desks as one. */
 export function joinDesks(a: DeskSide, b: DeskSide): DeskSide {
   const counts = zero(), days = new Map<string, [string, number, number]>();
@@ -402,7 +411,9 @@ export function shortReason(r: string): string {
 // --- rank over time ----------------------------------------------------------------------------------------------------
 /** day: the UTC days; ranks: a handle's (lower case) place on each, 0 before its first point; people: how many had points.
  * names: the spellings credited to a handle, only where one is not in lower case. */
-export type RankHistory = { days: string[]; people: number[]; ranks: Record<string, number[]>; names: Record<string, string[]> };
+export type RankHistory = { days: string[]; people: number[]; ranks: Record<string, number[]>; names: Record<string, string[]>;
+  /** What everyone's credited proofs give today (handles in lower case, compensations apart). Not in a copy kept before 24 Dec 2026. */
+  points?: Record<string, number> };
 /**
  * Everyone's place by points at the end of each day, from the credited proofs as they stand now (a point later put on hold or
  * removed is not there). At most `max` days, evenly spaced, the last one today.
@@ -410,7 +421,7 @@ export type RankHistory = { days: string[]; people: number[]; ranks: Record<stri
 export function rankHistory(rows: { handle: string; points: number; created_at: string }[], now: number, max = 30): RankHistory {
   const paid = rows.filter((r) => r.points > 0).map((r) => ({ h: r.handle.toLowerCase(), p: r.points, d: Math.floor(Date.parse(r.created_at) / DAY) }))
     .filter((r) => Number.isFinite(r.d)).sort((a, b) => a.d - b.d);
-  const out: RankHistory = { days: [], people: [], ranks: {}, names: {} };
+  const out: RankHistory = { days: [], people: [], ranks: {}, names: {}, points: {} };
   const typed = new Set(rows.map((r) => r.handle));
   for (const h of typed) if (h !== h.toLowerCase()) (out.names[h.toLowerCase()] ??= typed.has(h.toLowerCase()) ? [h.toLowerCase()] : []).push(h);
   if (!paid.length) return out;
@@ -427,6 +438,7 @@ export function rankHistory(rows: { handle: string; points: number; created_at: 
     out.days.push(new Date(end * DAY).toISOString().slice(0, 10));
     out.people.push(order.length);
   });
+  out.points = Object.fromEntries(total);
   return out;
 }
 

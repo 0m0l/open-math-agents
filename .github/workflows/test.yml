@@ -479,7 +479,7 @@ jobs:
       - name: The site's index of main (lib/mainindex.ts, tools/main_sync.py, the main_sync queue action, --main-observe)
         run: node --experimental-strip-types --no-warnings --test tests/mainindex.test.mjs && bash tests/test_main_sync.sh && bash tests/test_main_observe.sh
       - name: Status and queue pages (rules, collector, alerts)
-        run: node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs tests/parts.test.mjs tests/livefeed.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/opsstatus.test.mjs tests/parts.test.mjs tests/livefeed.test.mjs tests/calendar.test.mjs
       - name: Team board helpers (snippet rules, PLAN parsing, credit matching, suggestions)
         id: team
         run: node --experimental-strip-types --no-warnings --test tests/team.test.mjs

@@ -11,11 +11,12 @@ import test from "node:test";
 const STUBS = {
   "server-only": "export {};",
   "@/lib/catalog": `export const KIND_LABEL = { open: "open problem" };
-    export const getProblem = () => null;
+    export const getProblem = () => globalThis.__problem ?? null;
     export const settledEntry = () => null;`,
   "@/lib/db": `export const getContributions = async () => globalThis.__contribRead ?? [];
     export const getContributionsOrNull = async () => globalThis.__contribRead;
-    export const getSolved = async () => globalThis.__solved ?? [];`,
+    export const getSolved = async () => globalThis.__solved ?? [];
+    export const getProfileRead = async (h) => { globalThis.__asked = (globalThis.__asked ?? 0) + 1; return globalThis.__profile ?? { value: { handle: h, solutions: [] }, ok: true }; };`,
   "@/lib/outcome": `export const outcomeOf = () => globalThis.__outcome ?? "step";
     export const reviewOf = () => null;`,
   "@/lib/params": "export const ID_RE = /^[A-Za-z0-9._'-]{1,300}$/;",
@@ -115,4 +116,41 @@ test("an unreachable database still throws, and a person who is not credited get
   assert.equal(await certificateFor(ID, "someoneelse"), null);
   set([], []);
   assert.equal(await certificateFor(ID, "zebramaster"), null);
+});
+
+test("a later accepted proof has a certificate that never says it is the first", async () => {
+  const PR2 = "https://github.com/lefttosolve2/open-math-agents/pull/300001";
+  const row = { problem_id: ID, handle: "Second", polarity: "proof", pr_url: PR2, agent: "B", model: "N", points: 0, created_at: "2026-12-20T00:00:00.000Z" };
+  const direct = [{ handle: "zebramaster", share: 1, roles: [{ role: "proof", item: ID, pr: sol().pr_url, agent: null, model: null }] }];
+  for (const [outcome, note] of [["open", "a problem already solved here"], ["pending", "a formal statement already settled here"], ["step", "a reduction step already settled here"]]) {
+    for (const shares of [direct, []]) {
+      globalThis.__problem = outcome === "step" ? null : { title: "T", kind: "open" };
+      set(shares, [sol()], outcome); globalThis.__profile = { value: { handle: "Second", solutions: [row] }, ok: true };
+      const { signed, source } = await certificateFor(ID, "second"), c = signed.certificate;
+      assert.equal(c.note, `another accepted proof of ${note}`);
+      assert.equal(c.firstSolution, false);
+      assert.equal(c.solvedAt, row.created_at);
+      assert.equal(source, PR2);
+      assert.deepEqual(c.solutionOfRecord, { handle: "zebramaster", solvedAt: sol().created_at, pr: sol().pr_url });
+      assert.deepEqual([c.holder.handle, c.holder.roles[0].pr, c.contributors.length], ["Second", PR2, 1]);
+    }
+  }
+  // the solver of record keeps the same certificate, and nobody's profile is read for it
+  globalThis.__problem = { title: "T", kind: "open" };
+  set(direct, [sol()], "open"); globalThis.__asked = 0;
+  const first = (await certificateFor(ID, "zebramaster")).signed.certificate;
+  assert.deepEqual([first.firstSolution, first.note, first.solutionOfRecord, globalThis.__asked], [true, undefined, undefined, 0]);
+  // a problem nobody solved: no read either; a profile read in part: "try again", not a no
+  set([], []); assert.equal(await certificateFor(ID, "second"), null); assert.equal(globalThis.__asked, 0);
+  set(direct, [sol()], "open"); globalThis.__profile = { value: null, ok: false };
+  await assert.rejects(certificateFor(ID, "second"), (e) => e instanceof CertificateUnavailable && e.credited === false);
+  // the shares did not answer: a profile without the proof comes from the ledger alone, and is no "no" either
+  globalThis.__profile = { value: { handle: "Second", solutions: [] }, ok: true }; set(null, [sol()], "open");
+  await assert.rejects(certificateFor(ID, "second"), (e) => e instanceof CertificateUnavailable && e.credited === false);
+  // recorded before the solution of record: not a later proof
+  globalThis.__profile = { value: { handle: "Second", solutions: [{ ...row, created_at: "2020-01-01T00:00:00Z" }] }, ok: true }; set(direct, [sol()], "open");
+  assert.equal(await certificateFor(ID, "second"), null);
+  globalThis.__profile = undefined;
+  assert.equal(await certificateFor(ID, "second"), null);
+  globalThis.__problem = null;
 });

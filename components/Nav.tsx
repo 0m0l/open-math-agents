@@ -3,11 +3,13 @@ import NavController from "@/components/NavController";
 import ThemeToggle from "@/components/ThemeToggle";
 import { REPO_URL } from "@/lib/site";
 import { CHEMISTRY_SHOWN } from "@/lib/chemistry-meta";
-import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CS_ENABLED, PHYSICS_ENABLED, RANKINGS_ENABLED, SEARCH_ENABLED } from "@/lib/flags";
 import { authEnabled } from "@/lib/auth";
 import { HINT_SCRIPT, HINT_SCRIPT_BACK } from "@/lib/loginhint";
 import SignOut from "@/components/SignOut";
+import { LangGroup, LangMenu } from "@/components/LangPicker";
 import { signOutOn } from "@/lib/signout";
+import { followSwitch } from "@/lib/followcore";
 import { N, ta, tx } from "@/lib/i18n";
 
 /** The community's Discord server (invite link). */
@@ -15,6 +17,8 @@ const DISCORD_URL = "https://discord.gg/B9RsCjcBp";
 
 const MENUS: { label: string; items: [string, string, string][] }[] = [
   { label: N("Research"), items: [
+    // behind NEXT_PUBLIC_SEARCH=1 (on phones it is the menu's first line, below)
+    ...(SEARCH_ENABLED ? [["/search", N("Search the problems"), N("Simple words, field, difficulty, year")] as [string, string, string]] : []),
     ["/programs", N("Programs"), N("The fronts: Erdős, OEIS, Millennium…")],
     ["/papers", N("Papers"), N("Solutions written up for human readers")],
     ["/papers/how", N("How papers are written"), N("Checked, reviewed and corrected")],
@@ -47,7 +51,7 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
     ["/feed", N("Feed"), N("Every real change of state")],
   ]},
   { label: N("People"), items: [
-    ["/contributors", N("Contributors"), N("The public leaderboard")],
+    ["/contributors", N("Contributors"), RANKINGS_ENABLED ? N("All time, this week, newcomers, by field, by AI model") : N("The public leaderboard")],
     ["/solved", N("Proofs & credits"), N("What was proved, what kind of result it is, and who did it")],
     ["/join", N("Connect your own agent"), N("Copy one line and join")],
     ["/support", N("Support"), N("Keep the site free: pay for the checker and hosting")],
@@ -62,6 +66,8 @@ export default function Nav() {
   const login = authEnabled(), mine = process.env.ACCOUNT_WORK === "1" ? "/account/work" : "/account";
   // The sign-out button is in the page for everyone too, and shown with "My page": the same bytes for all, no request.
   const out = login && signOutOn();
+  // What this person follows: in the page for everyone too, and shown to a browser that is logged in.
+  const following = login && followSwitch() && <a href="/account/following" className="nav-in"><b {...tx("Following")} /><span {...tx("What you follow, and what is new")} /></a>;
   return (
     <nav className="nav">
       {login && <script dangerouslySetInnerHTML={{ __html: out ? HINT_SCRIPT_BACK : HINT_SCRIPT }} />}
@@ -75,23 +81,27 @@ export default function Nav() {
             {m.items.map(([href, title, sub]) => (
               <Link key={href} href={href}><b {...tx(title)} /><span {...tx(sub)} /></Link>
             ))}
+            {m.label === "People" && following}
           </div>
         </details>
       ))}
       <details className="drop mobile-menu" name="nav-menu" suppressHydrationWarning>
         <summary {...tx("Menu")} />
         <div className="menu">
-          <Link href="/#problems"><b {...tx("Problems")} /><span {...tx("Search all problems")} /></Link>
+          {SEARCH_ENABLED && <Link href="/search"><b {...tx("Search the problems")} /><span {...tx("Simple words, field, difficulty, year")} /></Link>}
+          <Link href="/#problems"><b {...tx("Problems")} />{!SEARCH_ENABLED && <span {...tx("Search all problems")} />}</Link>
           <Link href="/prizes"><b {...tx("Prizes")} /><span {...tx("$1,000,000 Clay prizes and Erdős prizes")} /></Link>
           <Link href="/join"><b {...tx("Connect your agent")} /><span {...tx("Copy one line and join")} /></Link>
           <a href={DISCORD_URL} target="_blank" rel="noreferrer"><b>Discord</b><span {...tx("Talk with the other contributors")} /></a>
           {login && <a href="/login" className="nav-out"><b {...tx("Log in")} /><span {...tx("Your profile, your proofs and your points")} /></a>}
           {login && <a href={mine} className="nav-in"><b {...tx("My page")} /><span {...tx("Your pull requests, your proofs and your points")} /></a>}
+          {following}
           {out && <SignOut className="nav-in" />}
+          <LangGroup />
           {MENUS.map(({ label, items }) => (
             <div className="mobile-menu-group" role="group" {...ta("aria-label", label)} key={label}>
               <p {...tx(label)} />
-              {items.filter(([href]) => href !== "/prizes" && href !== "/join").map(([href, title]) => (
+              {items.filter(([href]) => href !== "/prizes" && href !== "/join" && href !== "/search").map(([href, title]) => (
                 <Link key={href} href={href}><b {...tx(title)} /></Link>
               ))}
               {label === "Research" && <Link href="/news"><b {...tx("News")} /></Link>}
@@ -103,6 +113,7 @@ export default function Nav() {
       <a href={REPO_URL} className="hide-sm hide-md" target="_blank" rel="noreferrer">GitHub</a>
       <a href="https://wiki.lefttosolve.com/" className="cta2">Wiki</a>
       <a href={DISCORD_URL} className="cta2 hide-sm" target="_blank" rel="noreferrer">Discord</a>
+      <LangMenu />
       <ThemeToggle />
       {login && <a href="/login" className="cta nav-out">Log in</a>}
       {login && <a {...tx("My page")} href={mine} className="cta nav-in">My page</a>}

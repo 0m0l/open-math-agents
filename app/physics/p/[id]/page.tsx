@@ -1,6 +1,8 @@
 import ProblemTokens from "@/components/ProblemTokens";
 import { scienceCredit } from "@/lib/tokenenv";
 import type { Metadata } from "next";
+import FollowButton from "@/components/FollowButton";
+import { followEnabled } from "@/lib/follow";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
 import { physicsProblem, physicsProblems, physicsStatement } from "@/lib/physics";
@@ -104,6 +106,7 @@ export default async function PhysicsProblemPage({ params }: Props) {
         <a className="btn" href="#contract">Contract</a>
         <a className="btn" href="#results">Results</a>
         {hasUseCases(id) && <a className="btn usecases-jump" href="#usecases">Jump to use cases ↓</a>}
+        {followEnabled() && <FollowButton kind="problem" id={p.id} name="this problem" />}
       </nav>
 
       {p.status === "flagged" && (

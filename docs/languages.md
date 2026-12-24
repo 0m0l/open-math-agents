@@ -1,6 +1,6 @@
 # The site in other languages
 
-English, French, Spanish, Chinese (simplified), Hindi and Portuguese (Brazil). A signed-in person chooses in the account settings. Everyone else reads English.
+English, French, Spanish, Chinese (simplified), Hindi and Portuguese (Brazil). Anyone chooses, signed in or not: the globe in the header, the phone's menu or the footer (`components/LangPicker.tsx`), and the account settings. Until then the site is in English; a browser set to one of these languages is offered it once (`components/LangSync.tsx`), and nothing changes by itself.
 Off while `NEXT_PUBLIC_LANGS` is `"0"` in `.github/workflows/deploy-cloudflare.yml` (read at build time). Before `"1"`, apply `supabase/migrations/049_account_lang.sql`: the choice is kept there.
 To undo: `"0"` and a deploy; then, only if the table must go too, `supabase/pending-review/049_account_lang_rollback.sql` (it deletes the choices).
 
@@ -10,10 +10,10 @@ To undo: `"0"` and a deploy; then, only if the table must go too, `supabase/pend
 - `worker/entry.ts` takes the marks off before the page is sent or stored, unless the browser has the language's cookie (below). So English readers and crawlers get the page they
   always got, and the page cache holds at most one more copy of a page: the marked one, in English too, shared by all the languages.
 - To know its own marks, each isolate starts them with a random word, removed from what it sends: a person's text cannot pass for a mark.
-- The choice is kept with the account (table `oma_account_langs`) and in the cookie `lts_lang` of the browser.
-- A small script in the page's head reads that cookie. If the browser is also logged in (`lts_in=1`), it loads one static file, `data/gen/i18n/<code>.js`
+- The choice is kept in the cookie `lts_lang` of the browser and, for a signed-in person, with the account (table `oma_account_langs`). At login the account's choice wins; an account without one leaves the browser as it is.
+- A small script in the page's head reads that cookie and loads one static file, `data/gen/i18n/<code>.js`
   (20 to 24 KB compressed, kept by the browser), which puts the translations in place while the page is being read, before it is painted.
-- Logging out brings English back. Without JavaScript the site is in English.
+- Logging out keeps the language. Without JavaScript the site is in English.
 - A signed-in browser asks `/api/account/lang` once a day, so that a choice made on another device arrives. Logging in brings it at once.
 - No new address. A page view costs what it did; the marked copy is rendered when a reader of a language opens a page nobody else has opened in a language there.
 

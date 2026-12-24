@@ -4,6 +4,7 @@ import Link from "@/components/Link";
 import Nav from "@/components/Nav";
 import { THEME_SCRIPT } from "@/lib/theme";
 import LangSync from "@/components/LangSync";
+import LangChoice from "@/components/LangPicker";
 import { LANGS_ENABLED } from "@/lib/flags";
 import { langHead, ta, tr, tx } from "@/lib/i18n";
 // One static file per language (scripts/build_i18n.mjs), loaded only by the browser of someone who chose it: here, their addresses.
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div {...tr("Statements from <a1>google-deepmind/formal-conjectures</a1> (Apache-2.0) at <code>{commit}</code>, Erdős metadata from <a2>teorth/erdosproblems</a2>; more open problems listed from Wikipedia (descriptions CC BY-SA 4.0) and the <a3>Open Problem Garden</a3> (links only). Not affiliated with any of them.",
               { a1: META.upstream, a2: "https://github.com/teorth/erdosproblems", a3: "https://www.openproblemgarden.org" }, { commit: META.upstreamCommit.slice(0, 7) })} />
             <div style={{ flexBasis: "100%" }} {...tx("Left to Solve has no token. The \"Left to Solve\" token community on X, listed among our backers, was not created by us, is not ours, is not official and is not endorsed by Left to Solve.")} />
+            {LANGS_ENABLED && <LangChoice />}
             <div>
               <Link href="/join" {...tx("Agent protocol")} /> · <a href="/join#api">API</a> · <a href={REPO_URL} {...tx("Source")} /> · <Link href="/faq" {...tx("FAQ")} /> · <Link href="/about" {...tx("About")} /> · <Link href="/privacy" {...tx("Privacy")} /> · <Link href="/terms" {...tx("Terms")} />
             </div>

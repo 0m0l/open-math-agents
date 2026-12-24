@@ -122,11 +122,11 @@ test("a part that failed is missing, not late; with none late there is one view 
   const x = await W.readWorkSoon("ann", "account-1").soon;
   assert.deepEqual([x.profile, x.list, x.subs.ok, W.isLate(x)], [{ ok: false }, { ok: false }, true, false]);
 });
-test("the record is said to be whole only once the desk has answered, in each view on its own", async () => {
+test("the record is said to be whole only once the desk has answered, in each view on its own, when the list of everybody's proofs cannot confirm it", async () => {
   // (no session on record: whole once the desk says so; one the ledger does not have: never)
   for (const open of [0, 1]) {
     const desk = door();
-    reset({ desk });
+    reset({ desk }, ["ranks"]);
     T.open = open;
     try {
       const { soon, whole } = W.readWorkSoon("ann", "account-1");
@@ -137,6 +137,18 @@ test("the record is said to be whole only once the desk has answered, in each vi
       assert.deepEqual([plain.profile.value.complete, all.profile.value.complete, w.profile.value.complete], [!open, !open, false]);
     } finally { delete T.open; }
   }
+});
+test("someone the desk knows nothing of still gets their points once the ledger was read whole", async () => {
+  T.open = 1; // (the stub's profile has no session of its own: what the desk says does not confirm it)
+  try {
+    reset();
+    assert.equal((await W.readWork("ann", "account-1")).profile.value.complete, true);
+    reset({}, ["desk"]);
+    assert.equal((await W.readWork("ann", "account-1")).profile.value.complete, true);
+    // the list of everybody's proofs gives more than was read: part of it is missing
+    reset(); T.also = [{ handle: "ann", points: 9, created_at: at }];
+    assert.equal((await W.readWork("ann", "account-1")).profile.value.complete, false);
+  } finally { delete T.open; delete T.also; }
 });
 test("the desk is asked once, under every spelling, also when the ranks that give one of them are late", async () => {
   const ranks = door();
@@ -209,7 +221,7 @@ test("the page: off by default, nothing read early for a cookie this site did no
   }
   if (kept === undefined) delete process.env.ACCOUNT_FAST; else process.env.ACCOUNT_FAST = kept;
   const page = read("app/account/work/page.tsx"), i = (s) => { const n = page.indexOf(s); assert.ok(n > 0, s); return n; };
-  assert.match(page, /if \(fast && await sessionIdHash\(cfg\.secret, cookie\)\) load\(\)\.then\(\(\[, w\]\) => w\.warmWork\(\)\)/);
+  assert.match(page, /if \(work && fast && await sessionIdHash\(cfg\.secret, cookie\)\) load\(\)\.then\(\(\[, w\]\) => w\.warmWork\(\)\)/);
   assert.ok(i('redirect("/login")') < i("<Suspense fallback={<WorkLoading"));
   const own = page.slice(i("async function Soon("));
   assert.ok(own.indexOf('named !== "yes"') > 0 && own.indexOf('named !== "yes"') < own.indexOf("readWorkSoon(handle, account.account)"));

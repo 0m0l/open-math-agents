@@ -1,10 +1,11 @@
+import { N, tr } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import Link from "@/components/Link";
 import { avatarUrl } from "@/lib/avatar";
 import { NEW_DAYS, type Board, type RankLine, type WeekRanks as Ranks } from "@/lib/weekrank";
 
 /** The views of lib/weekrank.ts on /contributors: ?window=<key>. */
-export const RANK_VIEWS = [["week", "This week"], ["last-week", "Last week"], ["new", "Newcomers"], ["fields", "By field"], ["models", "By AI model"]] as const;
+export const RANK_VIEWS = [["week", N("This week")], ["last-week", N("Last week")], ["new", N("Newcomers")], ["fields", N("By field")], ["models", N("By AI model")]] as const;
 export type RankView = (typeof RANK_VIEWS)[number][0];
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -186,7 +187,7 @@ function Models({ r }: { r: Ranks }) {
 export default function WeekRanks({ view, field, r }: { view: RankView; field?: string; r: Ranks | null }) {
   // Without the later proofs (Ranks.later) people would have fewer points here than on the all-time board: not shown. Models have no points.
   if (!r || (!r.later && view !== "models")) {
-    return <p className="callout">This ranking is being prepared. Meanwhile, see the <Link href="/contributors">all-time board</Link>.</p>;
+    return <p className="callout" {...tr("This ranking is being prepared. Meanwhile, see the <a>all-time board</a>.", { a: "/contributors" })} />;
   }
   const b = view === "week" ? r.thisWeek : view === "last-week" ? r.lastWeek : r.newcomers;
   const at = new Date(r.at).toISOString();

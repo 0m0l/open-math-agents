@@ -41,7 +41,7 @@ export default async function Contributors({ searchParams }: Props) {
     const ranks = await getWeekRanks().catch(() => null);
     return (
       <main className="wrap prose" style={{ maxWidth: 980 }}>
-        <h1>Contributors</h1>
+        <h1 {...tx("Contributors")} />
         <Tabs at={w} />
         <WeekRanks view={view} field={typeof field === "string" ? field : undefined} r={ranks} />
       </main>

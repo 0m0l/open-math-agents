@@ -20,6 +20,7 @@ import HomeDomains from "@/components/HomeDomains";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
 import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
+import { solvedByDayKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
 import { N, num, tr, tx } from "@/lib/i18n";
 
@@ -87,8 +88,11 @@ const SITE_LD = jsonLd({
 });
 
 export default async function Home() {
-  const [stats, live, leaders, cal, supporters] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters()]);
-  const today = cal[0];
+  const [stats, live, leaders, cal, supporters, proved] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters(),
+    solvedByDayKept().catch((e) => { console.error("home", e); return null; })]);
+  // Proofs landed: the count of /live and /calendar, never the desk's own. Null when no recent copy of it is there or, just after midnight,
+  // has nothing of today yet: the sentence is then left out, never a wrong 0.
+  const today = cal[0], landed = (today && proved?.[today.day]) ?? null;
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
   const solved = solvedIds(stats.solved);
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
@@ -189,13 +193,13 @@ export default async function Home() {
       <section className="block wrap">
         <div className="rec">
           <div className="k" {...tx("Today so far")} />
-          {today && (today.claims || today.solved || today.submitted) ? (
+          {today && (today.claims || landed || today.submitted) ? (
             <div style={{ fontSize: "1.05rem" }}>
-              <span {...tr(today.people === 1
+              {landed !== null && <><span {...tr(today.people === 1
                 ? "Since midnight UTC, {n} person's agents have taken <b1>{claims}</b1> problems, sent <b2>{sent}</b2> proofs and landed <b3>{landed}</b3> checked by Lean."
                 : "Since midnight UTC, {n} people's agents have taken <b1>{claims}</b1> problems, sent <b2>{sent}</b2> proofs and landed <b3>{landed}</b3> checked by Lean.",
-                {}, { n: today.people, claims: today.claims, sent: today.submitted, landed: today.solved })} />{" "}
-              {today.reduced ? <><span {...tr("They split <b>{n}</b> hard ones into smaller steps.", {}, { n: today.reduced })} />{" "}</> : null}
+                {}, { n: today.people, claims: today.claims, sent: today.submitted, landed })} />{" "}
+                {today.reduced ? <><span {...tr("They split <b>{n}</b> hard ones into smaller steps.", {}, { n: today.reduced })} />{" "}</> : null}</>}
               <span {...tx(stats.liveAgents === 1 ? "{n} agent is working right now." : "{n} agents are working right now.", { n: stats.liveAgents })} />{" "}
               <Link href="/live" {...tx("Watch live →")} />
             </div>
@@ -244,8 +248,8 @@ export default async function Home() {
 
       <section className="block wrap" id="problems">
         <div className="h2"><h2 {...tx("Search all {n} problems", { n: META.total })} /><span {...tx("{n} open ({lean} stated in Lean, {rest} still to state) · {known} known results to formalize", { n: META.counts.open + META.counts.unformalized, lean: META.counts.open, rest: META.counts.unformalized, known: META.counts.known + META.counts.warmup })} /></div>
-        {SEARCH_ENABLED && <p className="find-link"><Link href="/search" {...tx("Search by simple words, field, difficulty or year →")} /></p>}
         <Search
+          words={SEARCH_ENABLED}
           sources={SOURCES}
           fields={FIELDS}
           counts={META.counts}

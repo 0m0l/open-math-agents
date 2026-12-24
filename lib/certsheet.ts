@@ -72,7 +72,7 @@ async function ofSolution(s: Issued): Promise<SheetRead> {
   const { file, gone } = await files(paths, source, c.solvedAt);
   return { state: "ok", gone, input: {
     id, handle: c.holder.handle, title: titleOf(id), result: c.result, status, sharePercent: c.holder.sharePercent,
-    people: c.contributors.length, roles, recorded: c.solvedAt, source, issued: today(), root, statement: step ? statementOf(id) : undefined, split: s.split, file, lean: lean(),
+    people: c.contributors.length, roles, recorded: c.solvedAt, source, ...(c.solutionOfRecord ? { later: { by: c.solutionOfRecord.handle, at: c.solutionOfRecord.solvedAt, source: c.solutionOfRecord.pr } } : {}), issued: today(), root, statement: step ? statementOf(id) : undefined, split: s.split, file, lean: lean(),
   } };
 }
 
@@ -121,10 +121,10 @@ export type CodeCheck = { is: "current" } | { is: "changed"; was: string; now: s
 export async function checkCode(x: SheetInput, code: { seal: string; issued: string }): Promise<CodeCheck> {
   const seal = (status: SheetStatus, statement = x.statement) => sealOf(sheetFacts(x, code.issued, status, statement));
   if ((await seal(x.status)) === code.seal) return { is: "current" };
-  const now = statusLine(x.status, x.result, x.statement);
+  const now = statusLine(x.status, x.result, x.statement, !!x.later);
   const behind = x.statement ? [x.statement, ...SOLUTION_STATUSES.filter((s) => s !== x.statement)] : [undefined];
   for (const s of x.result === "reduction" ? REDUCTION_STATUSES : x.status === "step" ? ["step"] as const : SOLUTION_STATUSES) {
-    for (const b of behind) if ((await seal(s, b)) === code.seal) return { is: "changed", was: statusLine(s, x.result, b), now };
+    for (const b of behind) if ((await seal(s, b)) === code.seal) return { is: "changed", was: statusLine(s, x.result, b, !!x.later), now };
   }
   return { is: "unknown" };
 }

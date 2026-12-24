@@ -15,13 +15,15 @@ const NOTES: Record<string, string> = {
   off: N("Saved: no more emails about your pull requests and proofs."),
 };
 
-/** The email part of /account/settings, for its signed-in owner only: the address, its confirmation, and the box for the
+/** What ?mail= says, or null: also at the top of the page (components/AccountSettings.tsx AccountSaid). */
+export const mailNote = (note: unknown): string | null => (typeof note === "string" && Object.hasOwn(NOTES, note) ? NOTES[note] : null);
+
+/** The email part of the account settings, for its signed-in owner only: the address, its confirmation, and the box for the
  * "accepted" emails (not ticked until its owner does). Adding, changing or removing it asks for the password, unless this login was just made with
  * GitHub or Google (the database decides: oma_auth_who). Nothing while mail is off. `session`: its SHA-256. `github`: a GitHub login is linked. `query`: the page's searchParams (?mail=). */
 export default async function AccountMail({ session, github, query }: { session: string; github: boolean; query: Promise<object> }) {
   if (!mailReady()) return null;
-  const s = await mailState(session), note = ((await query) as { mail?: unknown }).mail;
-  const message = typeof note === "string" && Object.hasOwn(NOTES, note) ? NOTES[note] : null;
+  const s = await mailState(session), message = mailNote(((await query) as { mail?: unknown }).mail);
   const ask = Boolean(s?.password) && authSettings().passwords && !s?.recent, may = Boolean(s?.recent) || ask;
   return (<>
     <h2 id="email" {...tx("Email")} />

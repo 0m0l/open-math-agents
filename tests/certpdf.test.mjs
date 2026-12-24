@@ -14,6 +14,7 @@ const STUBS = {
     export const getProblem = (id) => globalThis.__problems[id] ?? null; export const settledEntry = () => null;`,
   "@/lib/db": `export const getSolved = async () => globalThis.__solved; export const getContributions = async () => globalThis.__contrib ?? [];
     export const getContributionsOrNull = async () => globalThis.__down ? null : globalThis.__contrib ?? [];
+    export const getProfileRead = async (h) => ({ value: { handle: h, solutions: (globalThis.__later ?? []).filter((s) => s.handle.toLowerCase() === h.toLowerCase()) }, ok: !globalThis.__down });
     export const getSteps = async (p) => globalThis.__steps.filter((s) => s.parent === p);`,
   "@/lib/outcome": `export const outcomeOf = (k, id) => /\\.R\\d+\\.H\\d+$/.test(id) ? "step" : globalThis.__outcome; export const reviewOf = () => null; export const variantNote = () => null;
     export const outcomeText = (o) => ({ badge: "badge " + o, refuted: "refuted " + o, explain: "" });`,
@@ -271,4 +272,28 @@ test("paths and QR codes", () => {
   const q = qrCode("https://lefttosolve.com/c/p1/alice?v=0123456789ABCDEF-20261224");
   assert.equal((q.length - 17) % 4, 0);
   assert.ok(q.every((r) => r.length === q.length));
+});
+
+test("a later proof: its PDF names the solution of record, has a code of its own, and never reads as the first", async () => {
+  const later = (over = {}) => ({ __later: [{ problem_id: "p1", handle: "Bob", polarity: "proof", pr_url: PR + "9", agent: "b", model: "m", points: 0, created_at: "2026-12-11T10:00:00Z" }], ...over });
+  for (const [outcome, lead] of [["open", /another accepted proof of a problem already solved here:$/], ["pending", /already proved here, still being verified, of$/], ["misstated", /mis-stated/], ["known", /known result already proved in Lean here/], ["warmup", /warm-up/]]) {
+    reset(later({ __outcome: outcome }));
+    const { input, sheet, gone } = await sheetOf("p1", "bob");
+    assert.deepEqual(gone, []);
+    assert.match(sheet.lead, lead);
+    assert.match(sheet.badge, /^Another accepted proof · /);
+    assert.match(sheet.status, /^Not the first: the site credits the solution to @Alice, recorded on 1 December 2026\./);
+    assert.doesNotMatch(JSON.stringify(sheet), /no earlier proof|What is new|Open problem solved|100%/);
+    assert.match(row(sheet, "Credited to").text, /@Alice/);
+    assert.equal(row(sheet, "Source").href, PR + "9");
+    assert.deepEqual(await checkCode(input, codeOf(sheet)), { is: "current" });
+    const { later: _, ...first } = input;
+    assert.deepEqual(await checkCode(first, codeOf(sheet)), { is: "unknown" });
+  }
+  reset(later({ __outcome: "open" }));
+  const { sheet } = await sheetOf("p1", "bob"), font = (f) => new Uint8Array(readFileSync(new URL(`../app/fonts/cert/${f}.ttf`, import.meta.url)));
+  const pdf = Buffer.from(await certificatePdf({ sheet, fonts: { serif: font("serif"), sans: font("sans"), bold: font("sansbold"), math: font("math") } })).toString("latin1");
+  assert.equal((pdf.match(/\/Type\s*\/Page\b(?!s)/g) ?? []).length, 1);
+  reset(later()); assert.equal((await readSheet("p1", "carol")).state, "none");
+  reset(later({ __down: true })); assert.equal((await readSheet("p1", "carol")).state, "unavailable");
 });

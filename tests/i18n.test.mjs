@@ -44,7 +44,7 @@ test("the words of the glossary are used", () => {
     assert.deepEqual(Object.keys(g.check), Object.keys(RE));
     for (const [term, re] of Object.entries(RE)) {
       assert.ok(g.terms[term], `${c}: no word for ${term}`);
-      for (const [s, v] of Object.entries(tables[c])) if (re.test(s.replace(/<[^>]*>|\{\w+\}/g, ""))) for (const t of forms(v))
+      for (const [s, v] of Object.entries(tables[c])) if (s.split(/<[^>]*>|\{\w+\}/).some((part) => re.test(part))) for (const t of forms(v))
         assert.ok(g.check[term].some((w) => t.toLowerCase().includes(w.toLowerCase())), `${c}: "${term}" is not said as in the glossary: ${s}`);
     }
   }
@@ -65,11 +65,12 @@ test("what a page is given: the English text, marked, escaped", () => {
   assert.equal(tas({ title: "Menu", "aria-label": "Search" })["data-ta"], `title:${sentenceId("Menu")};aria-label:${sentenceId("Search")}`);
 });
 
-test("the header's script asks for a file only with both cookies, and only for a language of the site", () => {
+test("the header's script asks for a file only with the cookie, signed in or not, and only for a language of the site", () => {
   const files = Object.fromEntries(CODES.map((c) => [c, `/x/${c}.js`]));
   const run = (cookie) => { let out = ""; vm.runInNewContext(langHead(files).dangerouslySetInnerHTML.__html, { document: { cookie, write: (s) => { out += s; } } }); return out; };
   assert.equal(run("lts_in=1; lts_lang=fr"), '<script charset="utf-8" src="/x/fr.js"></script>');
-  for (const c of ["", "lts_lang=fr", "lts_in=1", "lts_in=1; lts_lang=xx", "lts_in=1; lts_lang=en", 'lts_in=1; lts_lang="><b', "lts_in=0; lts_lang=fr", "lts_in=1; xlts_lang=fr"]) assert.equal(run(c), "", c);
+  assert.equal(run("lts_lang=hi"), '<script charset="utf-8" src="/x/hi.js"></script>');
+  for (const c of ["", "lts_in=1", "lts_in=1; lts_lang=xx", "lts_in=1; lts_lang=en", 'lts_in=1; lts_lang="><b', "lts_in=1; xlts_lang=fr"]) assert.equal(run(c), "", c);
   assert.doesNotMatch(langHead(files).dangerouslySetInnerHTML.__html, /[<>]/);
   // from 1,024 characters on, React writes a text apart with its length, where worker/entry.ts must not cut
   assert.ok(langHead(Object.fromEntries(CODES.map((c) => [c, `/_next/static/media/${c}.12345678.js`]))).dangerouslySetInnerHTML.__html.length < 900);

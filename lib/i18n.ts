@@ -1,7 +1,7 @@
 /**
  * The site in other languages (docs/languages.md). Every page is written, rendered and cached in English, the same for
  * everyone. A sentence that can be translated is marked with tx(), tr(), ta(), num(), agoT() or dayT(): the mark is the
- * sentence's own short hash, in a data attribute. In the browser of a signed-in person who chose another language,
+ * sentence's own short hash, in a data attribute. In the browser of a person who chose another language,
  * the script of langHead() loads one static file (scripts/build_i18n.mjs), which puts the translation of each marked sentence in its
  * place before it is painted. For everyone else worker/entry.ts takes the marks off the page before it is sent or stored. A sentence
  * without a translation, or changed since it was translated, stays in English.
@@ -23,26 +23,26 @@ export const LANGS = [
   { code: "en", tag: "en", name: "English" },
   { code: "fr", tag: "fr", name: "Français" },
   { code: "es", tag: "es", name: "Español" },
-  { code: "zh", tag: "zh-Hans", name: "简体中文" },
+  { code: "pt", tag: "pt-BR", name: "Português" },
+  { code: "zh", tag: "zh-Hans", name: "中文" },
   { code: "hi", tag: "hi", name: "हिन्दी" },
-  { code: "pt", tag: "pt-BR", name: "Português (Brasil)" },
 ] as const;
 export type Lang = (typeof LANGS)[number]["code"];
 export const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.code === v);
 
-/** Says which language, and nothing else. It is obeyed only next to the header's "logged in" hint (lib/loginhint.ts), so
- * logging out brings English back. Not HttpOnly: the page's own script reads it. */
+/** Says which language, and nothing else: chosen in the header, the menu or the footer by anyone (components/LangPicker.tsx), or
+ * kept with an account. It stays after logging out. Not HttpOnly: the page's own script reads it. */
 export const LANG_COOKIE = "lts_lang";
 export const LANG_TTL_S = 365 * 86_400;
 export const langCookie = (lang: Lang) => `${LANG_COOKIE}=${lang === "en" ? "" : lang}; Path=/; Max-Age=${lang === "en" ? 0 : LANG_TTL_S}; Secure; SameSite=Lax`;
 
 /** The script in <head>, as its props: only the page of a person who chose a language has it (between two words, worker/entry.ts
- * empties it for everyone else). It does nothing without both cookies. The file is written into the page while it is read
+ * empties it for everyone else). It does nothing without the cookie. The file is written into the page while it is read
  * (document.write), so the words are there before the first paint; one from the site's own address, kept for a
  * year. No < or > in it: worker/entry.ts reads a page up to a >. */
 export const langHead = (files: Record<Exclude<Lang, "en">, string>) => ({ dangerouslySetInnerHTML: { __html:
-  `${word()}{try{let c=document.cookie,m=/(?:^|; )${LANG_COOKIE}=(${LANGS.slice(1).map((l) => l.code).join("|")})(?:;|$)/.exec(c);` +
-  `if(m&&/(?:^|; )lts_in=1(?:;|$)/.test(c))document.write('\\x3cscript charset="utf-8" src="'+${JSON.stringify(files).replace(/</g, "\\u003c")}[m[1]]+'"\\x3e\\x3c/script\\x3e')}catch(e){}}${word()}` } });
+  `${word()}{try{let m=/(?:^|; )${LANG_COOKIE}=(${LANGS.slice(1).map((l) => l.code).join("|")})(?:;|$)/.exec(document.cookie);` +
+  `if(m)document.write('\\x3cscript charset="utf-8" src="'+${JSON.stringify(files).replace(/</g, "\\u003c")}[m[1]]+'"\\x3e\\x3c/script\\x3e')}catch(e){}}${word()}` } });
 
 /** The mark of an English sentence (FNV-1a, 32 bits). tests/i18n.test.mjs checks that no two sentences share one. */
 export function sentenceId(s: string): string {

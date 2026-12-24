@@ -66,7 +66,7 @@ export default function FollowingView({ page, title, message }: { page: Followin
         <p className="sub" style={{ marginTop: 20 }}>
           What is marked new is counted from two and a half hours before the end of your last visit, because a result can take that long to be listed; pages opened less than 30 minutes apart are one visit.
           A refused pull request shows the day it was sent. One sent before your last visit may not be marked new when it is refused, because the list does not say when that happened.
-          Of the files sent through the site, only the latest 5 proofs and 5 statements of each problem are read. You can follow up to {n(FOLLOW_MAX)}. Nobody else sees what you follow, and no page counts who follows whom.
+          Of the files sent through the site, only the latest 5 proofs and 5 statements of each problem are read. For the physics, biology, computer science and chemistry problems settled without Lean, accepted results are listed, not what was sent. You can follow up to {n(FOLLOW_MAX)}. Nobody else sees what you follow, and no page counts who follows whom.
         </p>
       </>}
     </main>

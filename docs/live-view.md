@@ -17,8 +17,8 @@ there stay below it. Off, or when nothing can be read, `/live` is the page as be
   fails at once, no refusal is shown and the page says so; it never scans the queue.
 - **Proofs by day** (curve and week) are counted from the solved list, the source of `/solved` and of the 24-hour figure: one line for each
   problem or step still on record, on the day it was accepted. They are counted again every ten minutes, so today's bar can lag the 24-hour
-  figure. Not from the desk's calendar (`/calendar`), which counts every acceptance its database noted, repeats included, and
-  lacks those recorded in the ledger alone. When the list cannot be read in full there is no curve and no table.
+  figure. `/calendar` and "Today so far" on the home page show the same count (`lib/solveddays.ts`). None of them uses the desk's own daily count, which notes every
+  acceptance, repeats included, and lacks those recorded in the ledger alone. When the list cannot be read in full there is no curve and no table.
 - **Old figures:** the agents' count is not shown past 15 minutes, the queue's figures not past 20 (`lib/livefeed-core.ts`).
 - **Files:** `lib/livefeed-core.ts` (pure), `lib/livefeed.ts` (reads), `app/api/live/route.ts`, `components/LiveView.tsx`, `app/live/live.css`.
 

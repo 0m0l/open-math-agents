@@ -228,6 +228,8 @@ section.block { padding: 36px 0; }
 .searchbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .searchbar .q { grid-column: 1 / -1; font-size: 1.05rem; padding: 14px 16px; }
 .searchbar .select { min-width: 0; text-overflow: ellipsis; }
+.home-search { display: flex; gap: 10px; margin-bottom: 8px; }
+.home-search .q { flex: 1; min-width: 0; font-size: 1.05rem; padding: 14px 16px; }
 @media (max-width: 560px) { .searchbar { grid-template-columns: 1fr 1fr; } .searchbar .select:last-child { grid-column: 1 / -1; } }
 .searchbar.s4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 760px) { .searchbar.s4 { grid-template-columns: 1fr 1fr; } .searchbar.s4 .select:last-child { grid-column: auto; } }
@@ -1424,6 +1426,19 @@ html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { displa
 .signout-row { margin: 14px 0 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .signout-row p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .signout-head h1 { min-width: 0; }
+/* The page of a signed-in person (app/account/work): who is there, and the folded settings at its end. */
+.account-who { display: flex; align-items: center; gap: 14px; min-width: 0; margin: 6px 0; }
+.account-who > div { min-width: 0; }
+.account-who h1, .account-who p { margin: 0; overflow-wrap: anywhere; }
+.account-who h1 { line-height: 1.1; }
+.account-who img { flex: none; border-radius: 14px; border: 1px solid var(--line-2); }
+.profile .account-note { padding: 8px 0 18px; }
+.profile .account-settings { margin: 24px 0 0; }
+.profile .account-settings > summary, .profile .account-settings > summary h2 { font: 500 1.65rem/1.15 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--text); }
+.profile .account-settings > summary h2 { display: inline; margin: 0; }
+.account-settings > .prose { padding: 6px 0 8px; max-width: 680px; scroll-margin-top: 60px; }
+.account-settings > .prose h2 { font: 600 1.05rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); margin: 1.9em 0 .5em; }
+.account-settings > .prose > h2:first-child { margin-top: .5em; }
 .nav .signout .btn { padding: 7px 11px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.92rem; white-space: nowrap; }
 .nav .signout .btn:hover { background: var(--bg-2); color: var(--text); }
 .nav .menu .signout .btn { width: 100%; padding: 9px 11px; color: var(--text); font-weight: 600; font-size: 0.93rem; text-align: left; }
@@ -1484,6 +1499,26 @@ html[lang="hi"] :is(h1, h2, h3, .stat .n), html[lang^="zh"] h1 { line-height: 1.
 html:is([lang^="zh"], [lang="hi"]) em { font-style: normal; } /* no slanted letters in these scripts */
 .lang-form { margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .lang-form .select { width: auto; min-width: 220px; }
+/* The choice of a language (components/LangPicker.tsx): header, phone menu, footer; and the offer, once (LangSync.tsx) */
+.lang-menu > summary { display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px; }
+.lang-menu > summary svg { display: block; }
+.lang-menu .menu { min-width: 170px; }
+.lang-choice button { display: block; width: 100%; padding: 9px 11px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: .93rem; text-align: start; cursor: pointer; }
+.lang-choice button:hover { background: var(--card-hover); }
+.lang-choice button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+footer.foot .lang-choice { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 4px; margin-inline-start: -8px; }
+footer.foot .lang-choice button { width: auto; padding: 4px 8px; color: var(--muted); font-size: inherit; }
+footer.foot .lang-choice button[aria-pressed="true"] { color: var(--accent); }
+.lang-offer { position: fixed; z-index: 45; inset: auto 16px 16px auto; max-width: min(480px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+@media (max-width: 640px) {
+  .lang-menu { display: none; }
+  .lang-group .lang-choice { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lang-choice button, footer.foot .lang-choice button { min-height: 44px; }
+}
+@media (max-width: 767px) { .lang-menu { display: none; } } /* no room for it from 641 px: the footer has the choice */
+@media (min-width: 768px) and (max-width: 850px) { html[data-lang] .lang-menu > summary { padding: 0 2px; } html[data-lang] .nav > a.cta2 { display: none; } } /* fr and es, signed in, were up to 27 px too wide */
+@media print { .lang-offer { display: none; } }
+@media (scripting: none) { .lang-choice, footer.foot .lang-choice, .lang-menu, .lang-group { display: none; } }
 
 /* The header in a longer language: fr, es and pt were up to 45 px too wide (measured from 320 to 1461 px, signed in) */
 html[data-lang] .nav { gap: 1px; }

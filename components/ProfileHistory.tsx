@@ -171,7 +171,7 @@ export function Proofs({ ctx, proofs, badge, title }: { ctx: Context; proofs: Pr
           return <div className="history-row" key={s.pr_url + id}>
             <span className="chk ok">✓ <span {...tx("Verified")} /></span>
             <div>{problem(id)} <small>{title(id) !== id && <>{title(id)} · </>}<span {...tx(badge(s))} /></small>
-              {pr && prLink(pr)} <Link href={`/c/${encodeURIComponent(id)}/${ctx.h}`} {...tx("Certificate")} />{certPdf(id, ctx.h)}
+              {pr && prLink(pr)} {ID_RE.test(id) && <Link href={`/c/${encodeURIComponent(id)}/${ctx.h}`} {...tx("Certificate")} />}{certPdf(id, ctx.h)}
             </div>
             <ProfileTime iso={s.created_at} />
             <Points proof={s} />

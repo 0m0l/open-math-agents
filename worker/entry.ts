@@ -45,7 +45,7 @@ const LANGS_ON = (() => {
   try { return process.env.NEXT_PUBLIC_LANGS === "1"; } catch { return false; }
 })();
 const MARK = Symbol.for("lts.marks");
-const LANG_READER = /(?:^|; )lts_lang=(?:fr|es|zh|hi|pt)(?:;|$)/; // (logged out, the page's own script then leaves it in English)
+const LANG_READER = /(?:^|; )lts_lang=(?:fr|es|zh|hi|pt)(?:;|$)/; // (signed in or not: lib/i18n.ts)
 const readsLang = (req: Request) => LANGS_ON && LANG_READER.test(req.headers.get("cookie") ?? "");
 let unmark: ((s: string) => string) | undefined, forget: (s: string) => string = (s) => s;
 function unmarker(): (s: string) => string {
