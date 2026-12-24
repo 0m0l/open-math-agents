@@ -1,104 +1,81 @@
 import OMAStatements.S_mo_163454
 import Mathlib
+-- Credit: @pankajarm
 
-namespace OMA.S_mo_163454_Helper
+namespace OMA.S_mo_163454
 
-open OMA.S_mo_163454
-
-theorem natSmul_eq {A : Type} [AddCommGroup A] (n : Nat) (x : A) :
-    natSmul n x = n • x := by
+theorem natSmul_eq' {A : Type} [AddCommGroup A] (n : Nat) (x : A) : natSmul n x = n • x := by
   induction n with
   | zero => simp [natSmul]
-  | succ n ih => simp [natSmul, ih, succ_nsmul]
+  | succ n ih => rw [natSmul, ih, succ_nsmul]
 
-end OMA.S_mo_163454_Helper
+theorem part1' :
+    (matDet matS = 1 ∧ matDet matT = 1 ∧ matDet matU = 1 ∧
+      matPow matS 4 = matOne ∧ matPow matU 6 = matOne ∧
+      matPow matS 2 = matNegOne ∧ matPow matU 3 = matNegOne ∧
+      matPow matS 2 ≠ matOne ∧ matPow matU 2 ≠ matOne ∧ matPow matU 3 ≠ matOne) := by
+  refine ⟨by decide, by decide, by decide, rfl, rfl, rfl, rfl,
+    fun h => absurd (congrArg Mat2Z.a h) (by decide),
+    fun h => absurd (congrArg Mat2Z.a h) (by decide),
+    fun h => absurd (congrArg Mat2Z.a h) (by decide)⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_163454.main := by
-  simp only [OMA.S_mo_163454_Helper.natSmul_eq, OMA.S_mo_163454.IsSL2AbHom]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨by decide, by decide, by decide, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · rfl
-    · rfl
-    · rfl
-    · rfl
-    · intro h
-      have h' := congrArg OMA.S_mo_163454.Mat2Z.a h
-      contradiction
-    · intro h
-      have h' := congrArg OMA.S_mo_163454.Mat2Z.a h
-      contradiction
-    · intro h
-      have h' := congrArg OMA.S_mo_163454.Mat2Z.a h
-      contradiction
-  · intro A _
-    constructor
-    · intro s u ⟨h4s, h6u, h23⟩
-      refine ⟨?_, ?_, ?_⟩
-      · have h12u : (12:ℕ) • u = 0 := by
-          rw [show (12:ℕ) = 2 * 6 from rfl, mul_nsmul', h6u, nsmul_zero]
-        have h12s : (12:ℕ) • s = 0 := by
-          rw [show (12:ℕ) = 3 * 4 from rfl, mul_nsmul', h4s, nsmul_zero]
-        rw [nsmul_sub, h12u, h12s, sub_zero]
-      · rw [nsmul_sub, ← h23, show (3:ℕ) • s = (2:ℕ) • s + s from succ_nsmul s 2]
-        abel
-      · rw [nsmul_sub, h23, show (3:ℕ) • u = (2:ℕ) • u + u from succ_nsmul u 2]
-        abel
-    · intro g h12g
-      refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
-      · rw [smul_neg, ← mul_nsmul']
-        show -((12:ℕ) • g) = 0
-        rw [h12g, neg_zero]
-      · rw [smul_neg, ← mul_nsmul']
-        show -((12:ℕ) • g) = 0
-        rw [h12g, neg_zero]
-      · rw [smul_neg, smul_neg, ← mul_nsmul', ← mul_nsmul']
-      · rw [show (3:ℕ) • g = (2:ℕ) • g + g from succ_nsmul g 2]
-        abel
-  · intro s u ⟨h4, h6, _⟩
-    omega
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · decide
-    · decide
-    · decide
-    · decide
+theorem part2a' {A : Type} [AddCommGroup A] :
+      (∀ s u : A, IsSL2AbHom s u →
+        natSmul 12 (u - s) = 0 ∧ s = -natSmul 3 (u - s) ∧ u = -natSmul 2 (u - s)) ∧
+      (∀ g : A, natSmul 12 g = 0 →
+        IsSL2AbHom (-natSmul 3 g) (-natSmul 2 g) ∧
+        (-natSmul 2 g) - (-natSmul 3 g) = g) := by
+  simp only [IsSL2AbHom, natSmul_eq']
+  refine ⟨fun s u ⟨h1, h2, h3⟩ => ⟨?_, ?_, ?_⟩, fun g hg => ⟨⟨?_, ?_, ?_⟩, ?_⟩⟩
+  · rw [smul_sub]
+    have e1 : (12:ℕ) • u = (2:ℕ) • ((6:ℕ) • u) := by rw [← mul_nsmul']
+    have e2 : (12:ℕ) • s = (3:ℕ) • ((4:ℕ) • s) := by rw [← mul_nsmul']
+    rw [e1, e2, h1, h2]; simp
+  · rw [smul_sub, ← h3]; abel
+  · rw [smul_sub, h3]; abel
+  · rw [smul_neg, ← mul_nsmul']; simpa using hg
+  · rw [smul_neg, ← mul_nsmul']; simpa using hg
+  · rw [smul_neg, smul_neg, ← mul_nsmul', ← mul_nsmul']
+  · abel
+
+theorem solution' : type_of% @OMA.S_mo_163454.main := by
+  refine ⟨part1', fun {A} _ => part2a', ?_, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · intro s u ⟨h1, h2, h3⟩; omega
+  · decide
+  · decide
+  · decide
+  · decide
   · intro A _ t
+    simp only [natSmul_eq']
     constructor
-    · rintro ⟨_, h10⟩; exact h10
-    · intro h10
-      refine ⟨?_, h10⟩
-      rw [show (30:ℕ) = 3 * 10 from rfl, mul_nsmul', h10, nsmul_zero]
+    · exact fun h => h.2
+    · intro h
+      refine ⟨?_, h⟩
+      have : (30:ℕ) • t = (3:ℕ) • ((10:ℕ) • t) := by rw [← mul_nsmul']
+      rw [this, h, smul_zero]
   · intro m hm
-    constructor
-    · intro x hx
-      rcases Int.mul_eq_zero.mp hx with hm0 | hx0
+    refine ⟨fun x hx => ?_, fun x => ?_⟩
+    · rcases mul_eq_zero.mp hx with h | h
       · omega
-      · exact hx0
-    · intro x
-      have hm_pos : (0 : Int) < m := Int.natCast_pos.mpr hm
-      have hmod_nonneg : 0 ≤ x % (m : Int) := Int.emod_nonneg x (by omega)
-      have hmod_lt : x % (m : Int) < m := Int.emod_lt_of_pos x hm_pos
-      have hdiv := Int.emod_add_mul_ediv x (m : Int)
-      refine ⟨⟨(x % (m : Int)).toNat, ?_⟩, ?_, ?_⟩
-      · omega
-      · refine ⟨x / (m : Int), ?_⟩
-        simp only
+      · exact h
+    · refine ⟨⟨(x % m).toNat, ?_⟩, ⟨x / m, ?_⟩, ?_⟩
+      · have := Int.emod_lt_of_pos x (by omega : (0:ℤ) < m)
+        have := Int.emod_nonneg x (by omega : (m:ℤ) ≠ 0)
         omega
-      · rintro r' ⟨q', hq'⟩
-        have hr' : (r'.val : Int) < m := by have := r'.isLt; omega
-        ext
-        simp only
-        have hq1 : q' = x / (m:Int) := by
-          have h1 : (m:Int) * q' ≤ x := by omega
-          have h2 : x < (m:Int) * (q' + 1) := by rw [mul_add]; omega
-          have h3 : (m:Int) * (x / m) ≤ x := by omega
-          have h4 : x < (m:Int) * (x / m + 1) := by rw [mul_add]; omega
-          by_contra hne
-          rcases lt_or_gt_of_ne hne with hl | hl
-          · have : (m:Int) * (q' + 1) ≤ (m:Int) * (x / m) :=
-              Int.mul_le_mul_of_nonneg_left (by omega) (by omega)
-            omega
-          · have : (m:Int) * (x / m + 1) ≤ (m:Int) * q' :=
-              Int.mul_le_mul_of_nonneg_left (by omega) (by omega)
-            omega
-        subst hq1
+      · have := Int.emod_nonneg x (by omega : (m:ℤ) ≠ 0)
+        simp only [Int.toNat_of_nonneg this]
+        have := Int.mul_ediv_add_emod x m
         omega
+      · rintro ⟨r, hr⟩ ⟨q, hq⟩
+        apply Fin.ext
+        simp only
+        have hr' : (r:ℤ) < m := by exact_mod_cast hr
+        have h0 : (0:ℤ) ≤ r := by positivity
+        have : x % m = r := by
+          rw [hq, add_comm, Int.add_mul_emod_self_left]
+          exact Int.emod_eq_of_lt h0 hr'
+        rw [this]; simp
+
+end OMA.S_mo_163454
+
+theorem OMA.solution : type_of% @OMA.S_mo_163454.main := OMA.S_mo_163454.solution'

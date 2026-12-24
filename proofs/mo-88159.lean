@@ -1,99 +1,84 @@
 import OMAStatements.S_mo_88159
-import Mathlib.Algebra.MvPolynomial.PDeriv
-import Mathlib.LinearAlgebra.UnitaryGroup
-import Mathlib.Data.Real.Basic
 
-open OMA.S_mo_88159
+open OMA.S_mo_88159 MvPolynomial
 
-private lemma pderiv_orthAct {k : ℕ} (Q : Matrix.orthogonalGroup (Fin k) ℝ) (j : Fin k)
+namespace OMA.P_mo_88159
+
+lemma chain {k : ℕ} (A : Matrix (Fin k) (Fin k) ℝ) (j : Fin k)
     (P : MvPolynomial (Fin k) ℝ) :
-    MvPolynomial.pderiv j (orthAct Q P) =
-      ∑ r : Fin k, MvPolynomial.C (Q.1 r j) * orthAct Q (MvPolynomial.pderiv r P) := by
-  induction P using MvPolynomial.induction_on with
-  | C a =>
-    simp [orthAct]
-  | add P₁ P₂ h₁ h₂ =>
-    have hadd : ∀ A B, orthAct Q (A + B) = orthAct Q A + orthAct Q B := fun A B => map_add _ A B
-    simp only [hadd, map_add, h₁, h₂, mul_add, Finset.sum_add_distrib]
-  | mul_X P m hP =>
-    have hX : MvPolynomial.pderiv j (orthAct Q (MvPolynomial.X m)) = MvPolynomial.C (Q.1 m j) := by
-      simp only [orthAct, MvPolynomial.aeval_X, map_sum, MvPolynomial.pderiv_mul,
-        MvPolynomial.pderiv_C, zero_mul, zero_add, MvPolynomial.pderiv_X, Pi.single_apply]
-      rw [Finset.sum_eq_single j]
-      · simp
-      · intro r _ hr; simp [hr]
-      · intro h; exact absurd (Finset.mem_univ _) h
-    have h1 : orthAct Q (P * MvPolynomial.X m) = orthAct Q P * orthAct Q (MvPolynomial.X m) := by
-      simp [orthAct]
-    rw [h1, MvPolynomial.pderiv_mul, hP, hX]
-    have h2 : ∀ r : Fin k, MvPolynomial.pderiv r (P * MvPolynomial.X m) =
-        MvPolynomial.pderiv r P * MvPolynomial.X m + P * (if r = m then 1 else 0) := by
-      intro r
-      rw [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X, Pi.single_apply]
-      by_cases hrm : r = m
-      · subst hrm; simp
-      · simp [hrm, Ne.symm hrm]
-    simp_rw [h2]
-    have hsplit : ∀ r : Fin k, MvPolynomial.C (Q.1 r j) *
-        orthAct Q (MvPolynomial.pderiv r P * MvPolynomial.X m +
-          P * (if r = m then 1 else 0)) =
-        MvPolynomial.C (Q.1 r j) * orthAct Q (MvPolynomial.pderiv r P) *
-          orthAct Q (MvPolynomial.X m) +
-        MvPolynomial.C (Q.1 r j) * orthAct Q P *
-          (if r = m then 1 else 0) := by
-      intro r
-      by_cases hrm : r = m <;> simp [orthAct, hrm, mul_add, mul_assoc]
-    symm
-    simp_rw [hsplit, Finset.sum_add_distrib, ← Finset.sum_mul]
+    pderiv j (aeval (fun i => ∑ l, C (A i l) * X l) P) =
+      ∑ i, C (A i j) * aeval (fun i => ∑ l, C (A i l) * X l) (pderiv i P) := by
+  classical
+  let F : MvPolynomial (Fin k) ℝ →ₐ[ℝ] MvPolynomial (Fin k) ℝ :=
+    aeval (fun i => ∑ l, C (A i l) * X l)
+  change pderiv j (F P) = ∑ i, C (A i j) * F (pderiv i P)
+  have hX (n : Fin k) : pderiv j (F (X n)) = C (A n j) := by
+    simp only [F, aeval_X, map_sum, pderiv_C_mul]
+    rw [Finset.sum_eq_single j]
+    · simp
+    · intro l _ h
+      simp [pderiv_X_of_ne h]
+    · simp
+  refine MvPolynomial.induction_on (motive := fun p =>
+    pderiv j (F p) = ∑ i, C (A i j) * F (pderiv i p)) P ?_ ?_ ?_
+  · intro a
+    simp [F]
+  · intro p q hp hq
+    simp only [map_add, hp, hq, mul_add, Finset.sum_add_distrib]
+  · intro p n hp
+    simp only [map_mul, pderiv_mul, hp, hX, map_add, mul_add, Finset.sum_add_distrib]
     congr 1
-    rw [Finset.sum_eq_single m]
-    · simp [mul_comm]
-    · intro r _ hr; simp [hr]
-    · intro h; exact absurd (Finset.mem_univ _) h
+    · rw [Finset.sum_mul]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [mul_assoc]
+    · rw [Finset.sum_eq_single n]
+      · simp [mul_comm]
+      · intro i _ h
+        simp [pderiv_X_of_ne (Ne.symm h)]
+      · simp
+
+end OMA.P_mo_88159
+
+open OMA.P_mo_88159
 
 theorem OMA.solution : type_of% @OMA.S_mo_88159.main := by
+  classical
   intro k Q P
-  unfold laplacian
-  have hQ : Q.1 * Q.1.transpose = 1 := Q.2.2
-  have hstep : ∀ j : Fin k,
-      MvPolynomial.pderiv j (MvPolynomial.pderiv j (orthAct Q P)) =
-        ∑ r : Fin k, ∑ s : Fin k,
-          MvPolynomial.C (Q.1 r j * Q.1 s j) *
-            orthAct Q (MvPolynomial.pderiv s (MvPolynomial.pderiv r P)) := by
-    intro j
-    rw [pderiv_orthAct Q j P, map_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_C, zero_mul, zero_add,
-      pderiv_orthAct Q j (MvPolynomial.pderiv r P), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    rw [← mul_assoc, ← map_mul]
-  simp_rw [hstep]
-  rw [Finset.sum_comm]
-  have hswap : ∀ r : Fin k,
-      ∑ j : Fin k, ∑ s : Fin k,
-        MvPolynomial.C (Q.1 r j * Q.1 s j) *
-          orthAct Q (MvPolynomial.pderiv s (MvPolynomial.pderiv r P)) =
-      ∑ s : Fin k,
-        MvPolynomial.C (∑ j : Fin k, Q.1 r j * Q.1 s j) *
-          orthAct Q (MvPolynomial.pderiv s (MvPolynomial.pderiv r P)) := by
-    intro r
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    rw [map_sum, Finset.sum_mul]
-  simp_rw [hswap]
-  have hmap : orthAct Q (∑ r : Fin k, MvPolynomial.pderiv r (MvPolynomial.pderiv r P)) =
-      ∑ r : Fin k, orthAct Q (MvPolynomial.pderiv r (MvPolynomial.pderiv r P)) := by
-    simp [orthAct]
-  rw [hmap]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  rw [Finset.sum_eq_single r]
-  · have hrr : ∑ j : Fin k, Q.1 r j * Q.1 r j = 1 := by
-      have h := congrFun (congrFun hQ r) r
-      simpa [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] using h
-    rw [hrr, map_one, one_mul]
-  · intro s _ hsr
-    have hrs : ∑ j : Fin k, Q.1 r j * Q.1 s j = 0 := by
-      have h := congrFun (congrFun hQ r) s
-      simpa [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, hsr.symm] using h
-    rw [hrs, map_zero, zero_mul]
-  · intro h; exact absurd (Finset.mem_univ _) h
+  let A : Matrix (Fin k) (Fin k) ℝ := Q.1
+  let F : MvPolynomial (Fin k) ℝ →ₐ[ℝ] MvPolynomial (Fin k) ℝ :=
+    aeval (fun i => ∑ j, C (A i j) * X j)
+  have h (j : Fin k) (p : MvPolynomial (Fin k) ℝ) :
+      pderiv j (F p) = ∑ i, C (A i j) * F (pderiv i p) := chain A j p
+  have hA : A * A.transpose = 1 :=
+    (Matrix.mem_orthogonalGroup_iff (A := A)).mp Q.property
+  have hrow (i l : Fin k) :
+      (∑ j, C (A i j) * C (A l j) : MvPolynomial (Fin k) ℝ) =
+        if i = l then 1 else 0 := by
+    have hi := congrArg (fun M : Matrix (Fin k) (Fin k) ℝ => M i l) hA
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] at hi
+    simp only [← map_mul, ← map_sum, hi]
+    split_ifs <;> simp
+  change (∑ j, pderiv j (pderiv j (F P))) = F (∑ i, pderiv i (pderiv i P))
+  simp_rw [map_sum F]
+  calc
+    (∑ j, pderiv j (pderiv j (F P))) =
+        ∑ j, ∑ i, ∑ l, (C (A i j) * C (A l j)) * F (pderiv l (pderiv i P)) := by
+      apply Finset.sum_congr rfl
+      intro j _
+      rw [h j P, map_sum]
+      simp_rw [pderiv_C_mul, h j, Finset.mul_sum, ← mul_assoc]
+    _ = ∑ i, ∑ l, ∑ j, (C (A i j) * C (A l j)) * F (pderiv l (pderiv i P)) := by
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [Finset.sum_comm]
+    _ = ∑ i, F (pderiv i (pderiv i P)) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      simp_rw [← Finset.sum_mul, hrow]
+      rw [Finset.sum_eq_single i]
+      · simp
+      · intro l _ hne
+        simp [Ne.symm hne]
+      · simp
