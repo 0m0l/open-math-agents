@@ -1,275 +1,147 @@
 import OMAStatements.S_mo_81983
+import Mathlib
 
-namespace OMA.S_mo_81983
+open OMA.S_mo_81983
 
--- ============================================================================
--- 1. Picard Groupoid Cancellation & Rearrangement Helpers
--- ============================================================================
+namespace OMA.P_mo_81983
 
--- (X ⊗ A*) ⊗ ((A ⊗ Y) ⊗ Z)  ~>  (X ⊗ Y) ⊗ Z
-private def cancelLeftDual (P : PicGroupoid) (X A Y Z : P.Obj) :
-    P.Iso (P.tensor (P.tensor X (P.dual A)) (P.tensor (P.tensor A Y) Z))
-          (P.tensor (P.tensor X Y) Z) :=
-  let s1 := P.inv (P.assoc (P.tensor X (P.dual A)) (P.tensor A Y) Z)
-  let s2 := P.tensorIso (P.assoc X (P.dual A) (P.tensor A Y)) (P.id Z)
-  let s3 := P.tensorIso (P.tensorIso (P.id X) (P.inv (P.assoc (P.dual A) A Y))) (P.id Z)
-  let s4 := P.tensorIso (P.tensorIso (P.id X) (P.tensorIso (P.evalL A) (P.id Y))) (P.id Z)
-  let s5 := P.tensorIso (P.tensorIso (P.id X) (P.unitL Y)) (P.id Z)
-  P.comp s1 (P.comp s2 (P.comp s3 (P.comp s4 s5)))
+def picSetoid (P : PicGroupoid) : Setoid P.Obj where
+  r A B := Nonempty (P.Iso A B)
+  iseqv := ⟨fun A => ⟨P.id A⟩, fun ⟨f⟩ => ⟨P.inv f⟩,
+    fun ⟨f⟩ ⟨g⟩ => ⟨P.comp f g⟩⟩
 
--- (X ⊗ A) ⊗ ((A* ⊗ Y) ⊗ Z)  ~>  (X ⊗ Y) ⊗ Z
-private def cancelRightDual (P : PicGroupoid) (X A Y Z : P.Obj) :
-    P.Iso (P.tensor (P.tensor X A) (P.tensor (P.tensor (P.dual A) Y) Z))
-          (P.tensor (P.tensor X Y) Z) :=
-  let s1 := P.inv (P.assoc (P.tensor X A) (P.tensor (P.dual A) Y) Z)
-  let s2 := P.tensorIso (P.assoc X A (P.tensor (P.dual A) Y)) (P.id Z)
-  let s3 := P.tensorIso (P.tensorIso (P.id X) (P.inv (P.assoc A (P.dual A) Y))) (P.id Z)
-  let s4 := P.tensorIso (P.tensorIso (P.id X) (P.tensorIso (P.evalR A) (P.id Y))) (P.id Z)
-  let s5 := P.tensorIso (P.tensorIso (P.id X) (P.unitL Y)) (P.id Z)
-  P.comp s1 (P.comp s2 (P.comp s3 (P.comp s4 s5)))
+def Q (P : PicGroupoid) := Quotient (picSetoid P)
 
--- ============================================================================
--- 2. Part 1: Knudsen-Mumford Stupid-Filtration Theorem
--- ============================================================================
+def q (P : PicGroupoid) (A : P.Obj) : Q P := Quotient.mk _ A
 
-private def filtration_iso_iterTensor (D : DetSystem) :
-    ∀ (n : Nat) (K : D.Obj) (gr : Fin n → D.Obj),
-      FinFiltration D K n gr →
-      D.P.Iso (D.det K) (iterTensor D.P n (fun i => D.det (gr i)))
-  | 0, K, _, fil => by
-    have hK : K = D.zero := fil.F_zero.symm.trans fil.F_top
-    rw [hK]
-    exact D.det_zero
-  | n + 1, K, gr, fil => by
-    let F1 := fil.F ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ n)⟩
-    let filTail : FinFiltration D F1 n (fun i => gr i.succ) :=
-      { F := fun i => fil.F i.succ
-        F_zero := rfl
-        F_top := fil.F_top
-        tri_step := fun i => fil.tri_step i.succ }
-    have hstep0 : D.Triangle F1 K (gr ⟨0, Nat.zero_lt_succ n⟩) := by
-      have h := fil.tri_step ⟨0, Nat.zero_lt_succ n⟩
-      have h0 : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)).castSucc = ⟨0, Nat.zero_lt_succ (n + 1)⟩ := rfl
-      have h1 : (⟨0, Nat.zero_lt_succ n⟩ : Fin (n + 1)).succ = ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ n)⟩ := rfl
-      rw [h0, h1, fil.F_zero] at h
-      exact h
-    exact D.P.comp (D.det_tri hstep0)
-      (D.P.tensorIso (filtration_iso_iterTensor D n F1 (fun i => gr i.succ) filTail) (D.P.id _))
+theorem qe (P : PicGroupoid) {A B : P.Obj} (f : P.Iso A B) : q P A = q P B :=
+  Quotient.sound ⟨f⟩
 
-private def det_iterOplus_iso (D : DetSystem) :
-    ∀ (n : Nat) (gr : Fin n → D.Obj),
-      D.P.Iso (D.det (iterOplus D n gr)) (iterTensor D.P n (fun i => D.det (gr i)))
-  | 0, _ => D.det_zero
-  | n + 1, gr =>
-    D.P.comp (D.det_tri (D.tri_oplus _ _))
-      (D.P.tensorIso (det_iterOplus_iso D n (fun i => gr i.succ)) (D.P.id _))
+instance (P : PicGroupoid) : Zero (Q P) := ⟨q P P.unit⟩
+instance (P : PicGroupoid) : Add (Q P) :=
+  ⟨Quotient.map₂ P.tensor (fun _ _ ⟨f⟩ _ _ ⟨g⟩ => ⟨P.tensorIso f g⟩)⟩
+instance (P : PicGroupoid) : Neg (Q P) :=
+  ⟨Quotient.map P.dual (fun _ _ ⟨f⟩ => ⟨P.dualIso f⟩)⟩
 
-private lemma part1_stupid_filtration :
-    ∀ (D : DetSystem) (K : D.Obj) (n : Nat) (gr : Fin n → D.Obj),
-      FinFiltration D K n gr →
-      Nonempty (D.P.Iso (D.det K) (iterTensor D.P n (fun i => D.det (gr i)))) ∧
-      Nonempty (D.P.Iso (D.det K) (D.det (iterOplus D n gr))) := by
-  intro D K n gr fil
-  have h1 := filtration_iso_iterTensor D n K gr fil
-  have h2 := det_iterOplus_iso D n gr
-  exact ⟨⟨h1⟩, ⟨D.P.comp h1 (D.P.inv h2)⟩⟩
+instance (P : PicGroupoid) : AddCommGroup (Q P) where
+  zero := 0
+  add := (· + ·)
+  neg := Neg.neg
+  add_assoc := by
+    intro a b c
+    induction a using Quotient.inductionOn
+    induction b using Quotient.inductionOn
+    induction c using Quotient.inductionOn
+    exact qe P (P.assoc _ _ _)
+  zero_add := by
+    intro a
+    induction a using Quotient.inductionOn
+    exact qe P (P.unitL _)
+  add_zero := by
+    intro a
+    induction a using Quotient.inductionOn
+    exact qe P (P.unitR _)
+  neg_add_cancel := by
+    intro a
+    induction a using Quotient.inductionOn
+    exact qe P (P.evalL _)
+  add_comm := by
+    intro a b
+    induction a using Quotient.inductionOn
+    induction b using Quotient.inductionOn
+    exact qe P (P.braid _ _)
+  nsmul := nsmulRec
+  zsmul := zsmulRec
 
--- ============================================================================
--- 3. Part 2: Cohomological Telescoping Theorem
--- ============================================================================
+@[simp] theorem q_tensor (P : PicGroupoid) (a b : P.Obj) :
+    q P (P.tensor a b) = q P a + q P b := rfl
+@[simp] theorem q_dual (P : PicGroupoid) (a : P.Obj) :
+    q P (P.dual a) = -q P a := rfl
+@[simp] theorem q_unit (P : PicGroupoid) : q P P.unit = 0 := rfl
 
-private def sgnPrev (P : PicGroupoid) (k : Nat) (A : P.Obj) : P.Obj :=
-  if k % 2 = 1 then A else P.dual A
+theorem isoQ (P : PicGroupoid) {a b : P.Obj} (h : q P a = q P b) :
+    Nonempty (P.Iso a b) := Quotient.exact h
 
-private def sgnPrev_zero_iso (D : DetSystem) (k : Nat) :
-    D.P.Iso (sgnPrev D.P k (D.det D.zero)) D.P.unit := by
-  unfold sgnPrev
-  split
-  · exact D.det_zero
-  · exact D.P.comp (D.P.dualIso D.det_zero) D.P.dualUnit
+theorem filt (D : DetSystem) (n : Nat) (gr : Fin n → D.Obj)
+    (F : Fin (n+1) → D.Obj) (ht : F ⟨n, Nat.lt_succ_self n⟩ = D.zero)
+    (hs : ∀ i : Fin n, D.Triangle (F i.succ) (F i.castSucc) (gr i)) :
+    q D.P (D.det (F 0)) = q D.P (iterTensor D.P n (fun i => D.det (gr i))) := by
+  induction n with
+  | zero =>
+    rw [show F 0 = D.zero from ht]
+    exact qe D.P D.det_zero
+  | succ n ih =>
+    have h := ih (fun i => gr i.succ) (fun i => F i.succ) ht (fun i => hs i.succ)
+    have h0 := qe D.P (D.det_tri (hs 0))
+    change q D.P (D.det (F 0)) = _
+    rw [show F 0 = F (0 : Fin (n+1)).castSucc from rfl, h0, q_tensor]
+    change q D.P (D.det (F (0 : Fin (n+1)).succ)) + _ = _
+    rw [h]
+    rfl
 
-private def telescopeStep (D : DetSystem) (n : Nat) (cd : BoundedCohomologyData D n) :
-    ∀ (k : Nat) (hk : k ≤ n),
-      D.P.Iso
-        (D.P.tensor
-          (altTensor D.P k (fun i => D.det (cd.H ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩)))
-          (sgnPrev D.P k (D.det (cd.B ⟨k, Nat.lt_succ_of_le hk⟩))))
-        (altTensor D.P k (fun i => D.det (cd.C ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩)))
-  | 0, _ => by
-    change D.P.Iso (D.P.tensor D.P.unit (sgnPrev D.P 0 (D.det (cd.B ⟨0, Nat.zero_lt_succ n⟩)))) D.P.unit
-    rw [cd.B_zero]
-    exact D.P.comp (D.P.unitL _) (sgnPrev_zero_iso D 0)
-  | k + 1, hk => by
-    have hk' : k ≤ n := Nat.le_of_succ_le hk
-    have hlt : k < n := hk
-    let i : Fin n := ⟨k, hlt⟩
-    let ih := telescopeStep D n cd k hk'
-    have hCZB : D.P.Iso (D.det (cd.C i)) (D.P.tensor (D.det (cd.Z i)) (D.det (cd.B i.succ))) :=
-      D.det_tri (cd.tri_CZB i)
-    have hBZH : D.P.Iso (D.det (cd.Z i)) (D.P.tensor (D.det (cd.B i.castSucc)) (D.det (cd.H i))) :=
-      D.det_tri (cd.tri_BZH i)
-    have hCdecomp :
-        D.P.Iso (D.det (cd.C i))
-          (D.P.tensor (D.P.tensor (D.det (cd.B ⟨k, Nat.lt_succ_of_le hk'⟩)) (D.det (cd.H i)))
-            (D.det (cd.B ⟨k + 1, Nat.lt_succ_of_le hk⟩))) :=
-      D.P.comp hCZB (D.P.tensorIso hBZH (D.P.id _))
-    let altH := altTensor D.P k (fun j => D.det (cd.H ⟨j.val, Nat.lt_of_lt_of_le j.isLt hk'⟩))
-    let altC := altTensor D.P k (fun j => D.det (cd.C ⟨j.val, Nat.lt_of_lt_of_le j.isLt hk'⟩))
-    exact if hpar : k % 2 = 0 then by
-      have hpar1 : (k + 1) % 2 = 1 := by omega
-      change D.P.Iso
-        (D.P.tensor (D.P.tensor altH (if k % 2 = 0 then D.det (cd.H i) else D.P.dual (D.det (cd.H i))))
-          (sgnPrev D.P (k + 1) (D.det (cd.B ⟨k + 1, Nat.lt_succ_of_le hk⟩))))
-        (D.P.tensor altC (if k % 2 = 0 then D.det (cd.C i) else D.P.dual (D.det (cd.C i))))
-      simp only [hpar, ↓reduceIte, sgnPrev, hpar1]
-      have hpar0 : ¬ (k % 2 = 1) := by omega
-      have ih' : D.P.Iso (D.P.tensor altH (D.P.dual (D.det (cd.B ⟨k, Nat.lt_succ_of_le hk'⟩)))) altC := by
-        simpa only [sgnPrev, hpar0, ↓reduceIte] using ih
-      let hCanc := cancelLeftDual D.P altH (D.det (cd.B ⟨k, Nat.lt_succ_of_le hk'⟩))
-        (D.det (cd.H i)) (D.det (cd.B ⟨k + 1, Nat.lt_succ_of_le hk⟩))
-      exact D.P.comp (D.P.inv hCanc) (D.P.tensorIso ih' (D.P.inv hCdecomp))
-    else by
-      have hpar1 : k % 2 = 1 := by omega
-      have hpar2 : ¬ ((k + 1) % 2 = 1) := by omega
-      change D.P.Iso
-        (D.P.tensor (D.P.tensor altH (if k % 2 = 0 then D.det (cd.H i) else D.P.dual (D.det (cd.H i))))
-          (sgnPrev D.P (k + 1) (D.det (cd.B ⟨k + 1, Nat.lt_succ_of_le hk⟩))))
-        (D.P.tensor altC (if k % 2 = 0 then D.det (cd.C i) else D.P.dual (D.det (cd.C i))))
-      simp only [hpar, ↓reduceIte, sgnPrev, hpar2]
-      have ih' : D.P.Iso (D.P.tensor altH (D.det (cd.B ⟨k, Nat.lt_succ_of_le hk'⟩))) altC := by
-        simpa only [sgnPrev, hpar1, ↓reduceIte] using ih
-      have hCdual :
-          D.P.Iso (D.P.dual (D.det (cd.C i)))
-            (D.P.tensor
-              (D.P.tensor (D.P.dual (D.det (cd.B ⟨k, Nat.lt_succ_of_le hk'⟩))) (D.P.dual (D.det (cd.H i))))
-              (D.P.dual (D.det (cd.B ⟨k + 1, Nat.lt_succ_of_le hk⟩)))) :=
-        D.P.comp (D.P.dualIso hCdecomp)
-          (D.P.comp (D.P.dualTensor _ _)
-            (D.P.tensorIso (D.P.dualTensor _ _) (D.P.id _)))
-      let hCanc := cancelRightDual D.P altH (D.det (cd.B ⟨k, Nat.lt_succ_of_le hk'⟩))
-        (D.P.dual (D.det (cd.H i))) (D.P.dual (D.det (cd.B ⟨k + 1, Nat.lt_succ_of_le hk⟩)))
-      exact D.P.comp (D.P.inv hCanc) (D.P.tensorIso ih' (D.P.inv hCdual))
+theorem direct (D : DetSystem) (n : Nat) (gr : Fin n → D.Obj) :
+    q D.P (D.det (iterOplus D n gr)) =
+      q D.P (iterTensor D.P n (fun i => D.det (gr i))) := by
+  induction n with
+  | zero => exact qe D.P D.det_zero
+  | succ n ih =>
+    rw [iterOplus, iterTensor, qe D.P (D.det_tri (D.tri_oplus _ _)), q_tensor, q_tensor, ih]
 
-private lemma part2_cohomology_telescoping :
-    ∀ (D : DetSystem) (n : Nat) (cd : BoundedCohomologyData D n),
+theorem tel (P : PicGroupoid) (n : Nat) (C H : Fin n → P.Obj)
+    (B : Fin (n+1) → P.Obj)
+    (hs : ∀ i : Fin n, q P (C i) =
+      q P (B i.castSucc) + q P (H i) + q P (B i.succ)) :
+    q P (altTensor P n C) = q P (altTensor P n H) + q P (B 0) +
+      (if n % 2 = 0 then -q P (B ⟨n, Nat.lt_succ_self n⟩) else q P (B ⟨n, Nat.lt_succ_self n⟩)) := by
+  induction n with
+  | zero => simp [altTensor]
+  | succ n ih =>
+    have h := ih (fun i => C i.castSucc) (fun i => H i.castSucc)
+      (fun i => B i.castSucc) (fun i => hs i.castSucc)
+    have hlast := hs ⟨n, Nat.lt_succ_self n⟩
+    have he : (n+1) % 2 = 0 ↔ ¬ n % 2 = 0 := by omega
+    simp only [altTensor, q_tensor, he, ite_not]
+    rw [h]
+    by_cases hp : n % 2 = 0
+    · simp only [hp, if_true, q_tensor] at *
+      rw [hlast, show (Fin.castSucc (0 : Fin (n+1))) = 0 from rfl,
+        show (⟨n, Nat.lt_succ_self n⟩ : Fin (n+1)).succ = ⟨n+1, Nat.lt_succ_self (n+1)⟩ from rfl]
+      abel
+    · simp only [hp, if_false, q_dual] at *
+      rw [hlast, show (Fin.castSucc (0 : Fin (n+1))) = 0 from rfl,
+        show (⟨n, Nat.lt_succ_self n⟩ : Fin (n+1)).succ = ⟨n+1, Nat.lt_succ_self (n+1)⟩ from rfl]
+      abel
+
+end OMA.P_mo_81983
+
+open OMA.P_mo_81983
+
+theorem OMA.solution : type_of% @OMA.S_mo_81983.main := by
+  have hc : ∀ (D : DetSystem) (n : Nat) (cd : BoundedCohomologyData D n),
       Nonempty (D.P.Iso (altTensor D.P n (fun i => D.det (cd.H i)))
                         (altTensor D.P n (fun i => D.det (cd.C i)))) := by
-  intro D n cd
-  let hStep := telescopeStep D n cd n (Nat.le_refl n)
-  rw [cd.B_top] at hStep
-  have hDrop : D.P.Iso
-      (altTensor D.P n (fun i => D.det (cd.H i)))
-      (D.P.tensor (altTensor D.P n (fun i => D.det (cd.H i))) (sgnPrev D.P n (D.det D.zero))) :=
-    D.P.comp (D.P.inv (D.P.unitR _)) (D.P.tensorIso (D.P.id _) (D.P.inv (sgnPrev_zero_iso D n)))
-  exact ⟨D.P.comp hDrop hStep⟩
-
--- ============================================================================
--- 4. Part 3 & Part 4: Concrete Non-Degeneracy & Scaling Witnesses Over F_5
--- ============================================================================
-
-private lemma part3_rank1_witness :
-    rank1ComplexData.H (0 : Fin 2) ≠ rank1ComplexData.C (0 : Fin 2) ∧
-    rank1ComplexData.H (1 : Fin 2) ≠ rank1ComplexData.C (1 : Fin 2) ∧
-    Nonempty (f5PicGroupoid.Iso
-      (altTensor f5PicGroupoid 2 (fun i => f5DetSystem.det (rank1ComplexData.H i)))
-      (altTensor f5PicGroupoid 2 (fun i => f5DetSystem.det (rank1ComplexData.C i)))) :=
-  ⟨(by intro h; change (1 : Nat) = 2 at h; cases h),
-   (by intro h; change (1 : Nat) = 2 at h; cases h),
-   part2_cohomology_telescoping f5DetSystem 2 rank1ComplexData⟩
-
-private lemma f5_mul_comm (x y : Fin 5) : x * y = y * x :=
-  (by decide : ∀ a b : Fin 5, a * b = b * a) x y
-
-private lemma f5_mul_assoc (x y z : Fin 5) : (x * y) * z = x * (y * z) :=
-  (by decide : ∀ a b c : Fin 5, (a * b) * c = a * (b * c)) x y z
-
-private lemma f5_mul_add (x y z : Fin 5) : x * (y + z) = x * y + x * z :=
-  (by decide : ∀ a b c : Fin 5, a * (b + c) = a * b + a * c) x y z
-
-private lemma f5_add_mul (x y z : Fin 5) : (x + y) * z = x * z + y * z :=
-  (by decide : ∀ a b c : Fin 5, (a + b) * c = a * c + b * c) x y z
-
-private lemma f5_mul_sub (x y z : Fin 5) : x * (y - z) = x * y - x * z :=
-  (by decide : ∀ a b c : Fin 5, a * (b - c) = a * b - a * c) x y z
-
-private lemma f5_sub_mul (x y z : Fin 5) : (x - y) * z = x * z - y * z :=
-  (by decide : ∀ a b c : Fin 5, (a - b) * c = a * c - b * c) x y z
-
-private lemma det2F5_mul (A B : Mat2F5) : det2F5 (mul2F5 A B) = det2F5 A * det2F5 B := by
-  let a := A (0 : Fin 2) (0 : Fin 2)
-  let b := A (0 : Fin 2) (1 : Fin 2)
-  let c := A (1 : Fin 2) (0 : Fin 2)
-  let d := A (1 : Fin 2) (1 : Fin 2)
-  let e := B (0 : Fin 2) (0 : Fin 2)
-  let f := B (0 : Fin 2) (1 : Fin 2)
-  let g := B (1 : Fin 2) (0 : Fin 2)
-  let h := B (1 : Fin 2) (1 : Fin 2)
-  change (a * e + b * g) * (c * f + d * h) - (a * f + b * h) * (c * e + d * g) =
-         (a * d - b * c) * (e * h - f * g)
-  rw [f5_add_mul, f5_mul_add, f5_mul_add, f5_add_mul, f5_mul_add, f5_mul_add]
-  have h1 : a * e * (c * f) = a * f * (c * e) := by
-    rw [f5_mul_assoc, ← f5_mul_assoc e c f, f5_mul_comm e c, f5_mul_assoc c e f,
-        f5_mul_comm e f, ← f5_mul_assoc c f e, f5_mul_comm c f, f5_mul_assoc f c e, ← f5_mul_assoc]
-  have h2 : b * g * (d * h) = b * h * (d * g) := by
-    rw [f5_mul_assoc, ← f5_mul_assoc g d h, f5_mul_comm g d, f5_mul_assoc d g h,
-        f5_mul_comm g h, ← f5_mul_assoc d h g, f5_mul_comm d h, f5_mul_assoc h d g, ← f5_mul_assoc]
-  have h3 : a * e * (d * h) = a * d * (e * h) := by
-    rw [f5_mul_assoc, ← f5_mul_assoc e d h, f5_mul_comm e d, f5_mul_assoc d e h, ← f5_mul_assoc]
-  have h4 : b * g * (c * f) = b * c * (f * g) := by
-    rw [f5_mul_assoc, ← f5_mul_assoc g c f, f5_mul_comm g c, f5_mul_assoc c g f,
-        f5_mul_comm g f, ← f5_mul_assoc]
-  have h5 : a * f * (d * g) = a * d * (f * g) := by
-    rw [f5_mul_assoc, ← f5_mul_assoc f d g, f5_mul_comm f d, f5_mul_assoc d f g, ← f5_mul_assoc]
-  have h6 : b * h * (c * e) = b * c * (e * h) := by
-    rw [f5_mul_assoc, ← f5_mul_assoc h c e, f5_mul_comm h c, f5_mul_assoc c h e,
-        f5_mul_comm h e, ← f5_mul_assoc]
-  rw [h1, h2, h3, h4, h5, h6]
-  rw [f5_sub_mul, f5_mul_sub, f5_mul_sub]
-  have hCancel1 : ∀ u w r v s t : Fin 5,
-      ((u + w) + (r + v)) - ((u + s) + (t + v)) = (w - s) - (t - r) := by
-    intro u w r v s t
-    have hAddComm : ∀ x y : Fin 5, x + y = y + x := by decide
-    have hAddAssoc : ∀ x y z : Fin 5, (x + y) + z = x + (y + z) := by decide
-    have hSubCancel : ∀ x y z : Fin 5, (x + y) - (x + z) = y - z := by decide
-    have hSubAdd : ∀ x y z : Fin 5, (x + y) - z = x - (z - y) := by decide
-    have hAddSub : ∀ x y z : Fin 5, (x + y) - z = x + (y - z) := by decide
-    have hSubSub : ∀ x y z : Fin 5, (x - y) - z = x - (y + z) := by decide
-    have hRearr : ∀ a0 b0 c0 d0 : Fin 5, (a0 + b0) + (c0 + d0) = (a0 + d0) + (b0 + c0) := by
-      intro a0 b0 c0 d0
-      rw [hAddAssoc, ← hAddAssoc b0 c0 d0, hAddComm (b0 + c0) d0, ← hAddAssoc]
-    rw [hRearr u w r v, hRearr u s t v, hSubCancel (u + v)]
-    rw [hSubAdd w r (s + t), hAddSub s t r, ← hSubSub]
-  exact hCancel1 (a * f * (c * e)) (a * d * (e * h)) (b * c * (f * g)) (b * h * (d * g))
-    (a * d * (f * g)) (b * c * (e * h))
-
-private lemma part4_scaling_witness :
-    (∀ A B : Mat2F5, det2F5 (mul2F5 A B) = det2F5 A * det2F5 B) ∧
-    ∃ (h1 : det2F5 matI2 ≠ (0 : Fin 5)) (h2 : det2F5 mat2I2 ≠ (0 : Fin 5)),
-      acyclicDetIso matI2 h1 ≠ acyclicDetIso mat2I2 h2 := by
-  refine ⟨det2F5_mul, by decide, by decide, ?_⟩
-  intro heq
-  have hv : det2F5 matI2 = det2F5 mat2I2 := congrArg Subtype.val heq
-  exact (by decide : det2F5 matI2 ≠ det2F5 mat2I2) hv
-
-theorem main_proof :
-    (∀ (D : DetSystem) (K : D.Obj) (n : Nat) (gr : Fin n → D.Obj),
-      FinFiltration D K n gr →
-      Nonempty (D.P.Iso (D.det K) (iterTensor D.P n (fun i => D.det (gr i)))) ∧
-      Nonempty (D.P.Iso (D.det K) (D.det (iterOplus D n gr)))) ∧
-    (∀ (D : DetSystem) (n : Nat) (cd : BoundedCohomologyData D n),
-      Nonempty (D.P.Iso (altTensor D.P n (fun i => D.det (cd.H i)))
-                        (altTensor D.P n (fun i => D.det (cd.C i))))) ∧
-    (rank1ComplexData.H (0 : Fin 2) ≠ rank1ComplexData.C (0 : Fin 2) ∧
-     rank1ComplexData.H (1 : Fin 2) ≠ rank1ComplexData.C (1 : Fin 2) ∧
-     Nonempty (f5PicGroupoid.Iso
-       (altTensor f5PicGroupoid 2 (fun i => f5DetSystem.det (rank1ComplexData.H i)))
-       (altTensor f5PicGroupoid 2 (fun i => f5DetSystem.det (rank1ComplexData.C i))))) ∧
-    ((∀ A B : Mat2F5, det2F5 (mul2F5 A B) = det2F5 A * det2F5 B) ∧
-     ∃ (h1 : det2F5 matI2 ≠ (0 : Fin 5)) (h2 : det2F5 mat2I2 ≠ (0 : Fin 5)),
-       acyclicDetIso matI2 h1 ≠ acyclicDetIso mat2I2 h2) :=
-  ⟨part1_stupid_filtration, part2_cohomology_telescoping, part3_rank1_witness, part4_scaling_witness⟩
-
-end OMA.S_mo_81983
-
-theorem OMA.solution : type_of% @OMA.S_mo_81983.main :=
-  OMA.S_mo_81983.main_proof
+    intro D n cd
+    apply isoQ
+    symm
+    have h := tel D.P n (fun i => D.det (cd.C i)) (fun i => D.det (cd.H i))
+      (fun i => D.det (cd.B i)) (fun i => by
+        rw [qe D.P (D.det_tri (cd.tri_CZB i)), q_tensor,
+          qe D.P (D.det_tri (cd.tri_BZH i)), q_tensor])
+    change _ = _ at h
+    rw [show cd.B 0 = D.zero from cd.B_zero, cd.B_top, qe D.P D.det_zero, q_unit] at h
+    simpa using h
+  refine ⟨?_, hc, ⟨by change (1 : Nat) ≠ 2; decide, by change (1 : Nat) ≠ 2; decide, hc f5DetSystem 2 rank1ComplexData⟩, ?_⟩
+  · intro D K n gr F
+    have h := filt D n gr F.F F.F_top F.tri_step
+    rw [show F.F 0 = K from F.F_zero] at h
+    exact ⟨isoQ D.P h, isoQ D.P (h.trans (direct D n gr).symm)⟩
+  · constructor
+    · intro A B
+      simp only [det2F5, mul2F5]
+      letI := Fin.instCommRing 5
+      ring
+    · refine ⟨by decide, by decide, ?_⟩
+      intro h
+      have h' := congrArg Subtype.val h
+      revert h'
+      decide
