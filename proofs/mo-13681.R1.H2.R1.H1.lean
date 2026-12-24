@@ -1,506 +1,448 @@
 import OMAReductions.R_mo_13681_R1_H2_R1
+import Mathlib
 
-open PeriodPair Filter Topology
+open Filter PeriodPair
+open scoped Topology Nat
 
-private lemma isOpen_compl_lattice_sdiff_zero (L : PeriodPair) :
-    IsOpen ((L.lattice \ {(0 : ℂ)})ᶜ) := by
-  exact L.isOpen_compl_lattice_sdiff
+namespace OMA.Mo13681R1H2R1H1
 
-private lemma hasDerivAt_inv_sq {z : ℂ} (hz : z ≠ 0) :
-    HasDerivAt (fun w : ℂ => (w ^ 2)⁻¹) (-2 * (z ^ 3)⁻¹) z := by
-  have hi := (hasDerivAt_pow 2 z).inv (pow_ne_zero 2 hz)
-  have heq : -((2 : ℕ) * z ^ (2 - 1)) / (z ^ 2) ^ 2 = -2 * (z ^ 3)⁻¹ := by
-    field_simp [hz]
-    norm_num
+private noncomputable def omega : ℂ := ⟨-1 / 2, Real.sqrt 3 / 2⟩
+
+private lemma omega_sq_add_omega_add_one : omega ^ 2 + omega + 1 = 0 := by
+  apply Complex.ext
+  · simp only [pow_two, omega, Complex.add_re, Complex.mul_re, Complex.one_re, Complex.zero_re]
+    nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)]
+  · simp only [pow_two, omega, Complex.add_im, Complex.mul_im, Complex.one_im, Complex.zero_im]
     ring
-  rw [heq] at hi
-  exact hi
 
-private lemma hasDerivAt_inv_cube {z : ℂ} (hz : z ≠ 0) :
-    HasDerivAt (fun w : ℂ => -2 * (w ^ 3)⁻¹) (6 * (z ^ 4)⁻¹) z := by
-  have hi := ((hasDerivAt_pow 3 z).inv (pow_ne_zero 3 hz)).const_mul (-2)
-  have heq : -2 * (-((3 : ℕ) * z ^ (3 - 1)) / (z ^ 3) ^ 2) = 6 * (z ^ 4)⁻¹ := by
-    field_simp [hz]
-    norm_num
-    ring
-  rw [heq] at hi
-  exact hi
+private lemma omega_pow_three : omega ^ 3 = 1 := by
+  linear_combination (omega - 1) * omega_sq_add_omega_add_one
 
-private lemma P0_ode_eventuallyEq (L : PeriodPair) (hg2 : L.g₂ = 0) :
-    (fun z : ℂ => z ^ 2 * iteratedDeriv 2 (L.weierstrassPExcept 0) z) =ᶠ[𝓝 (0 : ℂ)]
-    (fun z : ℂ => 12 * (L.weierstrassPExcept 0) z + 6 * z ^ 2 * (L.weierstrassPExcept 0) z ^ 2) := by
-  have hP0_an : AnalyticAt ℂ (L.weierstrassPExcept 0) 0 := L.analyticAt_weierstrassPExcept 0
-  have h0_mem : (0 : ℂ) ∈ L.lattice := L.lattice.zero_mem
-  have h_notL : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ∉ L.lattice := by
-    have hmem : ((L.lattice : Set ℂ) \ {(0 : ℂ)})ᶜ ∈ 𝓝 (0 : ℂ) :=
-      L.isOpen_compl_lattice_sdiff.mem_nhds (by simp)
-    filter_upwards [nhdsWithin_le_nhds hmem, self_mem_nhdsWithin] with z hz hz0 hzL
-    exact hz ⟨hzL, hz0⟩
-  have h_eq_P : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ℘[L] z = (z ^ 2)⁻¹ + (L.weierstrassPExcept 0) z := by
-    filter_upwards [h_notL] with z _
-    have := L.weierstrassPExcept_def ⟨0, h0_mem⟩ z
-    simp only [ZeroMemClass.coe_zero, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, inv_zero] at this
-    rw [this]
-    ring
-  have h_deriv1 : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ℘'[L] z = -2 * (z ^ 3)⁻¹ + deriv (L.weierstrassPExcept 0) z := by
-    filter_upwards [h_notL, self_mem_nhdsWithin] with z hz hz0
-    have hz0' : z ≠ 0 := hz0
-    have hsub : ℘[L] =ᶠ[𝓝 z] (fun w => (w ^ 2)⁻¹ + (L.weierstrassPExcept 0) w) := by
-      filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w _
-      have := L.weierstrassPExcept_def ⟨0, h0_mem⟩ w
-      simp only [ZeroMemClass.coe_zero, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-        zero_pow, inv_zero] at this
-      rw [this]
-      ring
-    have hd1 : HasDerivAt (fun w : ℂ => (w ^ 2)⁻¹) (-2 * (z ^ 3)⁻¹) z := hasDerivAt_inv_sq hz0'
-    have hd2 : HasDerivAt (L.weierstrassPExcept 0) (deriv (L.weierstrassPExcept 0) z) z :=
-      (L.analyticOnNhd_weierstrassPExcept 0 z (fun h => hz h.1)).differentiableAt.hasDerivAt
-    rw [← L.deriv_weierstrassP, hsub.deriv_eq]
-    exact (hd1.add hd2).deriv
-  have hP'_ne : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ℘'[L] z ≠ 0 := by
-    have hcont : ContinuousAt (fun z : ℂ => -2 + z ^ 3 * deriv (L.weierstrassPExcept 0) z) 0 :=
-      continuousAt_const.add ((continuous_pow 3).continuousAt.mul hP0_an.deriv.continuousAt)
-    have hne0 : ∀ᶠ z in 𝓝 (0 : ℂ), -2 + z ^ 3 * deriv (L.weierstrassPExcept 0) z ≠ 0 :=
-      hcont.eventually_ne (by simp)
-    filter_upwards [h_deriv1, nhdsWithin_le_nhds hne0, self_mem_nhdsWithin] with z hzP' hnz hz0 hzero
-    have hz0' : z ≠ 0 := hz0
-    apply hnz
-    have : z ^ 3 * ℘'[L] z = -2 + z ^ 3 * deriv (L.weierstrassPExcept 0) z := by
-      rw [hzP']
-      field_simp [hz0']
-    rw [hzero, mul_zero] at this
-    exact this.symm
-  have h_ode_P : ∀ᶠ z in 𝓝[≠] (0 : ℂ), deriv ℘'[L] z = 6 * ℘[L] z ^ 2 := by
-    filter_upwards [h_notL, hP'_ne] with z hz hzp
-    have hrel : (fun w => ℘'[L] w ^ 2) =ᶠ[𝓝 z] (fun w => 4 * ℘[L] w ^ 3 - L.g₃) := by
+private lemma omega_pow_four : omega ^ 4 = omega := by
+  linear_combination omega * omega_pow_three
+
+private lemma omega_pow_six : omega ^ 6 = 1 := by
+  linear_combination (omega ^ 3 + 1) * omega_pow_three
+
+private lemma omega_ne_zero : omega ≠ 0 := by
+  intro h
+  have h3 := omega_pow_three
+  simp [h] at h3
+
+private lemma norm_omega : ‖omega‖ = 1 := by
+  have h3 : ‖omega‖ ^ 3 = 1 := by
+    rw [← norm_pow, omega_pow_three, norm_one]
+  have hpos : (0 : ℝ) < ‖omega‖ ^ 2 + ‖omega‖ + 1 := by positivity
+  have hfact : (‖omega‖ - 1) * (‖omega‖ ^ 2 + ‖omega‖ + 1) = 0 := by
+    linear_combination h3
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hfact).resolve_right hpos.ne')
+
+private lemma omega_pow_of_mod_six_eq_four {n : ℕ} (hn : n % 6 = 4) : omega ^ n = omega := by
+  have h : n = 6 * (n / 6) + 4 := by omega
+  rw [h, pow_add, pow_mul, omega_pow_six, one_pow, one_mul, omega_pow_four]
+
+private lemma omega_not_mem_range_intCast : omega ∉ Set.range (Int.cast : ℤ → ℂ) := by
+  rintro ⟨m, hm⟩
+  have him : (0 : ℝ) = Real.sqrt 3 / 2 := by
+    simpa [omega] using congrArg Complex.im hm
+  have hpos : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+  linarith
+
+private lemma iteratedDeriv_sq_mul {h : ℂ → ℂ} {k : ℕ} (hh : ContDiffAt ℂ k h 0) :
+    iteratedDeriv k (fun z : ℂ => z ^ 2 * h z) 0 =
+      if k < 2 then 0 else (k : ℂ) * ((k : ℂ) - 1) * iteratedDeriv (k - 2) h 0 := by
+  have hsq : ContDiffAt ℂ k (fun z : ℂ => z ^ 2) 0 := contDiffAt_id.pow 2
+  rw [iteratedDeriv_fun_mul hsq hh]
+  simp only [iteratedDeriv_fun_pow_zero]
+  by_cases hk : k < 2
+  · rw [if_pos hk]
+    refine Finset.sum_eq_zero fun i hi => ?_
+    have hi' : i ≠ 2 := by
+      have := Finset.mem_range.mp hi
+      omega
+    simp [hi']
+  · rw [if_neg hk, Finset.sum_eq_single 2]
+    · simp only [↓reduceIte, Nat.factorial_two, Nat.cast_ofNat]
+      have hnat : k.choose 2 * 2 = k * (k - 1) := by
+        rw [Nat.choose_two_right, Nat.div_mul_cancel]
+        exact (Nat.even_mul_pred_self k).two_dvd
+      have hch : (k.choose 2 : ℂ) * 2 = (k : ℂ) * ((k : ℂ) - 1) := by
+        have hcast : ((k.choose 2 * 2 : ℕ) : ℂ) = ((k * (k - 1) : ℕ) : ℂ) := by
+          exact_mod_cast hnat
+        rw [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_mul, Nat.cast_sub (by omega),
+          Nat.cast_one] at hcast
+        exact hcast
+      rw [hch]
+    · intro i _ hi2
+      simp [hi2]
+    · intro h2
+      exact absurd (Finset.mem_range.mpr (by omega)) h2
+
+private lemma weierstrassPExcept_ode (L : PeriodPair) (hg₂ : L.g₂ = 0) :
+    (fun z : ℂ => z ^ 2 * deriv (deriv ℘[L - (0 : ℂ)]) z - 12 * ℘[L - (0 : ℂ)] z) =ᶠ[𝓝 0]
+      (fun z : ℂ => 6 * (z ^ 2 * (℘[L - (0 : ℂ)] z * ℘[L - (0 : ℂ)] z))) := by
+  let g : ℂ → ℂ := ℘[L - (0 : ℂ)]
+  let D : ℂ → ℂ := fun z => z ^ 2 * deriv (deriv g) z - 12 * g z - 6 * (z ^ 2 * (g z * g z))
+  have hg : AnalyticAt ℂ g 0 := L.analyticAt_weierstrassPExcept 0
+  have hD_cont : ContinuousAt D 0 := by
+    have h1 : AnalyticAt ℂ (deriv (deriv g)) 0 := hg.deriv.deriv
+    have h2 : AnalyticAt ℂ D 0 :=
+      (((analyticAt_id.pow 2).mul h1).sub (analyticAt_const.mul hg)).sub
+        (analyticAt_const.mul ((analyticAt_id.pow 2).mul (hg.mul hg)))
+    exact h2.continuousAt
+  have hne : ∀ᶠ z : ℂ in 𝓝 0, z ^ 3 * ℘'[L - (0 : ℂ)] z - 2 ≠ 0 := by
+    have hc : ContinuousAt (fun z : ℂ => z ^ 3 * ℘'[L - (0 : ℂ)] z - 2) 0 :=
+      (((continuousAt_id.pow 3).mul (L.analyticAt_derivWeierstrassPExcept 0).continuousAt).sub
+        continuousAt_const)
+    exact hc.eventually_ne (by norm_num)
+  have hD_punct : ∀ᶠ z : ℂ in 𝓝[≠] 0, D z = 0 := by
+    filter_upwards [self_mem_nhdsWithin,
+      mem_nhdsWithin_of_mem_nhds (L.compl_lattice_sdiff_singleton_mem_nhds 0),
+      mem_nhdsWithin_of_mem_nhds hne] with z hz0 hz_sdiff hnz
+    have hz : z ∉ L.lattice := fun h => hz_sdiff ⟨h, hz0⟩
+    have hdp_eq_sub : ℘'[L] z = ℘'[L - (0 : ℂ)] z - 2 / z ^ 3 := by
+      simpa [ZeroMemClass.coe_zero, sub_zero] using (L.derivWeierstrassPExcept_sub 0 z).symm
+    have hdp_ne : ℘'[L] z ≠ 0 := by
+      rw [hdp_eq_sub]
+      intro h0
+      apply hnz
+      have hmul : z ^ 3 * (℘'[L - (0 : ℂ)] z - 2 / z ^ 3) = 0 := by rw [h0, mul_zero]
+      have hz3 : z ^ 3 ≠ 0 := pow_ne_zero 3 hz0
+      calc z ^ 3 * ℘'[L - (0 : ℂ)] z - 2
+          = z ^ 3 * (℘'[L - (0 : ℂ)] z - 2 / z ^ 3) := by rw [mul_sub, mul_div_cancel₀ _ hz3]
+        _ = 0 := hmul
+    have hp_eq_add : ℘[L] z = g z + 1 / z ^ 2 := by
+      simpa [g, ZeroMemClass.coe_zero, sub_zero] using (L.weierstrassPExcept_add 0 z).symm
+    have heq_sq : (fun w : ℂ => ℘'[L] w ^ 2) =ᶠ[𝓝 z] (fun w : ℂ => 4 * ℘[L] w ^ 3 - L.g₃) := by
       filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw
-      have := L.derivWeierstrassP_sq w hw
-      rw [hg2, zero_mul, sub_zero] at this
-      exact this
-    have hdp : HasDerivAt ℘[L] (℘'[L] z) z := by
+      rw [L.derivWeierstrassP_sq w hw, hg₂, zero_mul, sub_zero]
+    have hdp_hd : HasDerivAt ℘'[L] (deriv ℘'[L] z) z :=
+      (L.analyticOnNhd_derivWeierstrassP z hz).differentiableAt.hasDerivAt
+    have hp_hd : HasDerivAt ℘[L] (℘'[L] z) z := by
       rw [← L.deriv_weierstrassP]
       exact (L.analyticOnNhd_weierstrassP z hz).differentiableAt.hasDerivAt
-    have hdp' : HasDerivAt ℘'[L] (deriv ℘'[L] z) z :=
-      (L.analyticOnNhd_derivWeierstrassP z hz).differentiableAt.hasDerivAt
-    have hL_d : HasDerivAt (fun w => ℘'[L] w ^ 2) (2 * ℘'[L] z * deriv ℘'[L] z) z := by
-      have hp : HasDerivAt (fun w => ℘'[L] w ^ 2) ((2 : ℕ) * ℘'[L] z ^ (2 - 1) * deriv ℘'[L] z) z :=
-        hdp'.pow 2
-      simpa [mul_assoc] using hp
-    have hR_d : HasDerivAt (fun w => 4 * ℘[L] w ^ 3 - L.g₃) (12 * ℘[L] z ^ 2 * ℘'[L] z) z := by
-      have hp : HasDerivAt (fun w => ℘[L] w ^ 3) ((3 : ℕ) * ℘[L] z ^ (3 - 1) * ℘'[L] z) z :=
-        hdp.pow 3
-      have hd := (hp.const_mul 4).sub_const L.g₃
-      have heq : 4 * ((3 : ℕ) * ℘[L] z ^ (3 - 1) * ℘'[L] z) = 12 * ℘[L] z ^ 2 * ℘'[L] z := by
+    have hlhs : HasDerivAt (fun w : ℂ => ℘'[L] w ^ 2) (2 * ℘'[L] z * deriv ℘'[L] z) z := by
+      have h := hdp_hd.pow 2
+      have heq : ((2 : ℕ) : ℂ) * ℘'[L] z ^ (2 - 1) * deriv ℘'[L] z = 2 * ℘'[L] z * deriv ℘'[L] z := by
+        norm_num
+      rwa [heq] at h
+    have hrhs : HasDerivAt (fun w : ℂ => 4 * ℘[L] w ^ 3 - L.g₃)
+        (12 * ℘[L] z ^ 2 * ℘'[L] z) z := by
+      have h := ((hp_hd.pow 3).const_mul 4).sub_const L.g₃
+      have heq : 4 * (((3 : ℕ) : ℂ) * ℘[L] z ^ (3 - 1) * ℘'[L] z) = 12 * ℘[L] z ^ 2 * ℘'[L] z := by
         norm_num; ring
-      rw [heq] at hd
-      exact hd
-    have heq_d : 2 * ℘'[L] z * deriv ℘'[L] z = 12 * ℘[L] z ^ 2 * ℘'[L] z := by
-      have := hrel.deriv_eq
-      rw [hL_d.deriv, hR_d.deriv] at this
-      exact this
-    apply mul_left_cancel₀ (mul_ne_zero (by norm_num : (2 : ℂ) ≠ 0) hzp)
-    linear_combination heq_d
-  have h_punct : ∀ᶠ z in 𝓝[≠] (0 : ℂ),
-      z ^ 2 * iteratedDeriv 2 (L.weierstrassPExcept 0) z = 12 * (L.weierstrassPExcept 0) z + 6 * z ^ 2 * (L.weierstrassPExcept 0) z ^ 2 := by
-    filter_upwards [h_notL, h_eq_P, h_ode_P, self_mem_nhdsWithin] with z hz hzP hzode hz0
-    have hz0' : z ≠ 0 := hz0
-    have hsub : ℘'[L] =ᶠ[𝓝 z] (fun w => -2 * (w ^ 3)⁻¹ + deriv (L.weierstrassPExcept 0) w) := by
-      filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz,
-        isOpen_ne.mem_nhds hz0'] with w hw hw0
-      have hsub2 : ℘[L] =ᶠ[𝓝 w] (fun u => (u ^ 2)⁻¹ + (L.weierstrassPExcept 0) u) := by
-        filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hw] with u _
-        have := L.weierstrassPExcept_def ⟨0, h0_mem⟩ u
-        simp only [ZeroMemClass.coe_zero, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-          zero_pow, inv_zero] at this
-        rw [this]
+      rwa [heq] at h
+    have hdeq : 2 * ℘'[L] z * deriv ℘'[L] z = 12 * ℘[L] z ^ 2 * ℘'[L] z :=
+      hlhs.unique (hrhs.congr_of_eventuallyEq heq_sq)
+    have hsec : deriv ℘'[L] z = 6 * ℘[L] z ^ 2 := by
+      have hmul : 2 * ℘'[L] z * (deriv ℘'[L] z - 6 * ℘[L] z ^ 2) = 0 := by
+        linear_combination hdeq
+      exact sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left (mul_ne_zero two_ne_zero hdp_ne))
+    have hdg_eq : deriv (deriv g) z = deriv ℘'[L - (0 : ℂ)] z := by
+      have hev : deriv g =ᶠ[𝓝 z] ℘'[L - (0 : ℂ)] :=
+        eventually_of_mem (L.isOpen_compl_lattice_sdiff.mem_nhds hz_sdiff)
+          (L.eqOn_deriv_weierstrassPExcept_derivWeierstrassPExcept 0)
+      exact hev.deriv_eq
+    have hderiv_dp : deriv ℘'[L] z = deriv ℘'[L - (0 : ℂ)] z + 6 / z ^ 4 := by
+      have heq_dp : ℘'[L] = fun w : ℂ => ℘'[L - (0 : ℂ)] w + (-2 * (w ^ 3)⁻¹) := by
+        ext w
+        have hw := (L.derivWeierstrassPExcept_sub 0 w).symm
+        simp only [ZeroMemClass.coe_zero, sub_zero] at hw
+        rw [hw]
         ring
-      have hd1 : HasDerivAt (fun u : ℂ => (u ^ 2)⁻¹) (-2 * (w ^ 3)⁻¹) w := hasDerivAt_inv_sq hw0
-      have hd2 : HasDerivAt (L.weierstrassPExcept 0) (deriv (L.weierstrassPExcept 0) w) w :=
-        (L.analyticOnNhd_weierstrassPExcept 0 w (fun h => hw h.1)).differentiableAt.hasDerivAt
-      rw [← L.deriv_weierstrassP, hsub2.deriv_eq]
-      exact (hd1.add hd2).deriv
-    have hd1 : HasDerivAt (fun w : ℂ => -2 * (w ^ 3)⁻¹) (6 * (z ^ 4)⁻¹) z := hasDerivAt_inv_cube hz0'
-    have hd2 : HasDerivAt (deriv (L.weierstrassPExcept 0)) (deriv (deriv (L.weierstrassPExcept 0)) z) z :=
-      ((L.analyticOnNhd_weierstrassPExcept 0 z (fun h => hz h.1)).deriv).differentiableAt.hasDerivAt
-    have hdd : deriv ℘'[L] z = 6 * (z ^ 4)⁻¹ + iteratedDeriv 2 (L.weierstrassPExcept 0) z := by
-      rw [hsub.deriv_eq, (hd1.fun_add hd2).deriv, iteratedDeriv_succ, iteratedDeriv_one]
-    rw [hdd, hzP] at hzode
-    have h4 : z ^ 4 * (6 * (z ^ 4)⁻¹ + iteratedDeriv 2 (L.weierstrassPExcept 0) z) =
-        z ^ 4 * (6 * ((z ^ 2)⁻¹ + (L.weierstrassPExcept 0) z) ^ 2) := congrArg (fun x => z ^ 4 * x) hzode
-    field_simp [hz0'] at h4
-    have h2 : z ^ 2 * (z ^ 2 * iteratedDeriv 2 (L.weierstrassPExcept 0) z -
-        (12 * (L.weierstrassPExcept 0) z + 6 * z ^ 2 * (L.weierstrassPExcept 0) z ^ 2)) = 0 := by
+      have ha : HasDerivAt ℘'[L - (0 : ℂ)] (deriv ℘'[L - (0 : ℂ)] z) z :=
+        (L.analyticOnNhd_derivWeierstrassPExcept 0 z hz_sdiff).differentiableAt.hasDerivAt
+      have hb : HasDerivAt (fun w : ℂ => -2 * (w ^ 3)⁻¹) (6 / z ^ 4) z := by
+        have hp3 : HasDerivAt (fun w : ℂ => w ^ 3) (3 * z ^ 2) z := by
+          simpa using hasDerivAt_pow 3 z
+        have hz_ne : z ≠ 0 := hz0
+        refine ((hp3.inv (pow_ne_zero 3 hz_ne)).const_mul (-2)).congr_deriv ?_
+        field_simp [hz_ne]; ring
+      rw [heq_dp]
+      exact (ha.add hb).deriv
+    dsimp [D]
+    rw [hdg_eq]
+    rw [hderiv_dp, hp_eq_add] at hsec
+    have hsec2 : z ^ 4 * (deriv ℘'[L - (0 : ℂ)] z + 6 / z ^ 4) =
+        z ^ 4 * (6 * (g z + 1 / z ^ 2) ^ 2) := congrArg (fun t => z ^ 4 * t) hsec
+    have h4 : z ^ 4 * deriv ℘'[L - (0 : ℂ)] z + 6 = 6 * (z ^ 2 * g z + 1) ^ 2 := by
+      have hz_ne : z ≠ 0 := hz0
+      field_simp [hz_ne] at hsec2 ⊢
+      linear_combination hsec2
+    have hmul : z ^ 2 * (z ^ 2 * deriv ℘'[L - (0 : ℂ)] z - 12 * g z - 6 * (z ^ 2 * (g z * g z))) = 0 := by
       linear_combination h4
-    exact sub_eq_zero.mp ((mul_eq_zero.mp h2).resolve_left (pow_ne_zero 2 hz0'))
-  have h0_eq : (0 : ℂ) ^ 2 * iteratedDeriv 2 (L.weierstrassPExcept 0) 0 =
-      12 * (L.weierstrassPExcept 0) 0 + 6 * (0 : ℂ) ^ 2 * (L.weierstrassPExcept 0) 0 ^ 2 := by
-    have hP00 : (L.weierstrassPExcept 0) 0 = 0 := by
-      simp [weierstrassPExcept]
-    simp [hP00]
-  rw [Filter.EventuallyEq, Metric.eventually_nhds_iff]
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.mp h_punct
-  refine ⟨ε, hε, fun z hz => ?_⟩
-  by_cases hz0 : z = 0
-  · subst hz0; exact h0_eq
-  · exact hball ⟨hz, hz0⟩
+    exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 2 hz0)
+  have hD_zero : D 0 = 0 :=
+    tendsto_nhds_unique (hD_cont.tendsto.mono_left nhdsWithin_le_nhds)
+      (tendsto_const_nhds.congr' (hD_punct.mono fun _ h => h.symm))
+  have hD_ev : ∀ᶠ z : ℂ in 𝓝 0, D z = 0 := by
+    filter_upwards [eventually_nhdsWithin_iff.mp hD_punct] with z hz
+    by_cases hz0 : z = 0
+    · simpa [hz0] using hD_zero
+    · exact hz hz0
+  exact hD_ev.mono fun z hz => sub_eq_zero.mp hz
 
-private lemma G_eq_zero_of_not_six_dvd (L : PeriodPair) (hg2 : L.g₂ = 0) :
-    ∀ k : ℕ, 3 ≤ k → ¬ (6 ∣ k) → L.G k = 0 := by
-  have hP0_an : AnalyticAt ℂ (L.weierstrassPExcept 0) 0 := L.analyticAt_weierstrassPExcept 0
-  have hcd : ContDiffAt ℂ ⊤ (L.weierstrassPExcept 0) 0 := hP0_an.contDiffAt
-  have hode := P0_ode_eventuallyEq L hg2
+private lemma iteratedDeriv_weierstrassPExcept_eq_zero (L : PeriodPair) (hg₂ : L.g₂ = 0) :
+    ∀ k : ℕ, k % 6 ≠ 4 → iteratedDeriv k ℘[L - (0 : ℂ)] 0 = 0 := by
+  have hg : AnalyticAt ℂ ℘[L - (0 : ℂ)] 0 := L.analyticAt_weierstrassPExcept 0
+  have hode := weierstrassPExcept_ode L hg₂
+  have hG4 : L.G 4 = 0 := by
+    have : (60 : ℂ) * L.G 4 = 0 := hg₂
+    exact (mul_eq_zero.mp this).resolve_left (by norm_num)
   intro k
   induction k using Nat.strong_induction_on with
   | h k ih =>
-    intro hk3 hnd6
-    by_cases hodd : Odd k
-    · exact L.G_eq_zero_of_odd k hodd
-    have hk4 : 4 ≤ k := by
-      by_contra hlt
-      exact hodd ⟨1, by omega⟩
-    by_cases hkeq4 : k = 4
-    · subst hkeq4
-      unfold PeriodPair.g₂ at hg2
-      exact (mul_eq_zero.mp hg2).resolve_left (by norm_num)
-    have hk8 : 8 ≤ k := by
-      have : k % 2 = 0 := by
-        rw [Nat.not_odd_iff_even] at hodd
-        obtain ⟨m, hm⟩ := hodd
-        omega
-      omega
-    set n : ℕ := k - 2 with hn_def
-    have hn6 : 6 ≤ n := by omega
-    have hkn : n + 2 = k := by omega
-    have hderiv_eq : iteratedDeriv n (fun z : ℂ => z ^ 2 * iteratedDeriv 2 (L.weierstrassPExcept 0) z) 0 =
-        iteratedDeriv n (fun z : ℂ => 12 * (L.weierstrassPExcept 0) z + 6 * z ^ 2 * (L.weierstrassPExcept 0) z ^ 2) 0 :=
-      hode.iteratedDeriv_eq n
-    have hcd2 : ContDiffAt ℂ ⊤ (iteratedDeriv 2 (L.weierstrassPExcept 0)) 0 := by
-      have : iteratedDeriv 2 (L.weierstrassPExcept 0) = deriv (deriv (L.weierstrassPExcept 0)) := by
-        ext z; simp [iteratedDeriv_succ, iteratedDeriv_one]
-      rw [this]
-      exact hP0_an.deriv.deriv.contDiffAt
-    have hcd_pow2 : ContDiffAt ℂ ⊤ (fun z : ℂ => (L.weierstrassPExcept 0) z ^ 2) 0 := hcd.pow 2
-    have hmul_z2 : ∀ (f : ℂ → ℂ), ContDiffAt ℂ ⊤ f 0 →
-        iteratedDeriv n (fun z : ℂ => z ^ 2 * f z) 0 =
-        (n * (n - 1) : ℂ) * iteratedDeriv (n - 2) f 0 := by
-      intro f hf
-      have hz2 : ContDiffAt ℂ ⊤ (fun z : ℂ => z ^ 2) 0 := contDiffAt_id.pow 2
-      rw [iteratedDeriv_fun_mul (hz2.of_le (by simp)) (hf.of_le (by simp))]
-      rw [Finset.sum_eq_single 2]
-      · have hd2 : iteratedDeriv 2 (fun z : ℂ => z ^ 2) 0 = 2 := by
-          simp [iteratedDeriv_succ, iteratedDeriv_one]
-        rw [hd2]
-        have hch : (Nat.choose n 2 : ℂ) * 2 = (n * (n - 1) : ℂ) := by
-          have := Nat.choose_two_right n
-          have h2 : Nat.choose n 2 * 2 = n * (n - 1) := by
-            rw [this]
-            exact Nat.div_mul_cancel (Nat.even_mul_pred_self n).two_dvd
-          have hcast : ((Nat.choose n 2 * 2 : ℕ) : ℂ) = ((n * (n - 1) : ℕ) : ℂ) :=
-            congrArg Nat.cast h2
-          simpa [Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ n)] using hcast
-        rw [hch]
-      · intro i hi hne
-        have : iteratedDeriv i (fun z : ℂ => z ^ 2) 0 = 0 := by
-          match i with
-          | 0 => simp
-          | 1 => simp [iteratedDeriv_one]
-          | 2 => exact absurd rfl hne
-          | m + 3 =>
-            simp [iteratedDeriv_fun_pow_zero]
-        simp [this]
-      · intro hnot
-        exact absurd (Finset.mem_range.mpr (by omega)) hnot
-    have hLHS : iteratedDeriv n (fun z : ℂ => z ^ 2 * iteratedDeriv 2 (L.weierstrassPExcept 0) z) 0 =
-        (n * (n - 1) : ℂ) * iteratedDeriv n (L.weierstrassPExcept 0) 0 := by
-      rw [hmul_z2 _ hcd2]
-      congr 1
-      have : n - 2 + 2 = n := by omega
-      simp only [iteratedDeriv_eq_iterate]
-      rw [← Function.iterate_add_apply, this]
-    have hRHS_add :
-        iteratedDeriv n (fun z : ℂ => 12 * (L.weierstrassPExcept 0) z + 6 * z ^ 2 * (L.weierstrassPExcept 0) z ^ 2) 0 =
-        12 * iteratedDeriv n (L.weierstrassPExcept 0) 0 +
-        6 * ((n * (n - 1) : ℂ) * iteratedDeriv (n - 2) (fun z : ℂ => (L.weierstrassPExcept 0) z ^ 2) 0) := by
-      have ha : ContDiffAt ℂ ⊤ (fun z : ℂ => 12 * (L.weierstrassPExcept 0) z) 0 := contDiffAt_const.mul hcd
-      have hb : ContDiffAt ℂ ⊤ (fun z : ℂ => 6 * (z ^ 2 * (L.weierstrassPExcept 0) z ^ 2)) 0 :=
-        contDiffAt_const.mul ((contDiffAt_id.pow 2).mul hcd_pow2)
-      have heq_f : (fun z : ℂ => 12 * (L.weierstrassPExcept 0) z + 6 * z ^ 2 * (L.weierstrassPExcept 0) z ^ 2) =
-          (fun z : ℂ => 12 * (L.weierstrassPExcept 0) z + 6 * (z ^ 2 * (L.weierstrassPExcept 0) z ^ 2)) := by
-        ext z; ring
-      rw [heq_f, iteratedDeriv_fun_add (ha.of_le (by simp)) (hb.of_le (by simp)),
-        iteratedDeriv_const_mul_field, iteratedDeriv_const_mul_field, hmul_z2 _ hcd_pow2]
-    have hsq_zero : iteratedDeriv (n - 2) (fun z : ℂ => (L.weierstrassPExcept 0) z ^ 2) 0 = 0 := by
-      have heq_sq : (fun z : ℂ => (L.weierstrassPExcept 0) z ^ 2) = (fun z : ℂ => (L.weierstrassPExcept 0) z * (L.weierstrassPExcept 0) z) := by
-        ext z; ring
-      rw [heq_sq, iteratedDeriv_fun_mul (hcd.of_le (by simp)) (hcd.of_le (by simp))]
-      apply Finset.sum_eq_zero
-      intro j hj
-      have hj_le : j ≤ n - 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      have hterm_zero : ∀ m : ℕ, m < k - 2 → ¬ (6 ∣ m + 2) → iteratedDeriv m (L.weierstrassPExcept 0) 0 = 0 := by
-        intro m hm hnd
-        rw [L.iteratedDeriv_weierstrassPExcept_self 0]
-        by_cases hm0 : m = 0
-        · simp [hm0, weierstrassPExcept]
-        · rw [if_neg hm0, L.sumInvPow_zero]
-          have : L.G (m + 2) = 0 := ih (m + 2) (by omega) (by omega) hnd
-          simp [this]
-      by_cases h1 : j = 0
-      · subst h1
-        have : iteratedDeriv 0 (L.weierstrassPExcept 0) 0 = 0 := by simp [weierstrassPExcept]
-        simp [this]
-      by_cases h2 : n - 2 - j = 0
-      · have : iteratedDeriv (n - 2 - j) (L.weierstrassPExcept 0) 0 = 0 := by simp [h2, weierstrassPExcept]
-        simp [this]
-      by_cases hdiv : 6 ∣ j + 2
-      · have hnd2 : ¬ (6 ∣ n - 2 - j + 2) := by
-          intro hdiv2
-          apply hnd6
-          have : (j + 2) + (n - 2 - j + 2) = k := by omega
-          rw [← this]
-          exact dvd_add hdiv hdiv2
-        simp [hterm_zero (n - 2 - j) (by omega) hnd2]
-      · simp [hterm_zero j (by omega) hdiv]
-    rw [hLHS, hRHS_add, hsq_zero] at hderiv_eq
-    have hmul0 : ((n * (n - 1) : ℂ) - 12) * iteratedDeriv n (L.weierstrassPExcept 0) 0 = 0 := by
-      linear_combination hderiv_eq
-    have hcoeff_ne : ((n * (n - 1) : ℂ) - 12) ≠ 0 := by
-      have : 12 < n * (n - 1) := by
-        calc 12 < 6 * 5 := by decide
-          _ ≤ n * (n - 1) := Nat.mul_le_mul hn6 (by omega)
+    intro hk
+    by_cases h0 : k = 0
+    · simp [h0]
+    by_cases h1 : k = 1
+    · subst h1
+      rw [L.iteratedDeriv_weierstrassPExcept_self 0 (n := 1), L.sumInvPow_zero]
+      simp [L.G_eq_zero_of_odd 3 (by decide)]
+    by_cases h2 : k = 2
+    · subst h2
+      rw [L.iteratedDeriv_weierstrassPExcept_self 0 (n := 2), L.sumInvPow_zero]
+      simp [hG4]
+    by_cases h3 : k = 3
+    · subst h3
+      rw [L.iteratedDeriv_weierstrassPExcept_self 0 (n := 3), L.sumInvPow_zero]
+      simp [L.G_eq_zero_of_odd 5 (by decide)]
+    have hk5 : 5 ≤ k := by omega
+    let m : ℕ := k - 2
+    have hkm : k = m + 2 := by omega
+    have hdeq :
+        iteratedDeriv k (fun z : ℂ => z ^ 2 * deriv (deriv ℘[L - (0 : ℂ)]) z -
+          12 * ℘[L - (0 : ℂ)] z) 0 =
+        iteratedDeriv k (fun z : ℂ => 6 * (z ^ 2 * (℘[L - (0 : ℂ)] z * ℘[L - (0 : ℂ)] z))) 0 :=
+      hode.iteratedDeriv_eq k
+    have hdg_cd : ContDiffAt ℂ k (deriv (deriv ℘[L - (0 : ℂ)])) 0 := hg.deriv.deriv.contDiffAt
+    have hsq_cd : ContDiffAt ℂ k (fun z : ℂ => z ^ 2) 0 := contDiffAt_id.pow 2
+    have hg_cd : ContDiffAt ℂ k ℘[L - (0 : ℂ)] 0 := hg.contDiffAt
+    have hg_cd_m : ContDiffAt ℂ m ℘[L - (0 : ℂ)] 0 := hg.contDiffAt
+    have hlhs :
+        iteratedDeriv k (fun z : ℂ => z ^ 2 * deriv (deriv ℘[L - (0 : ℂ)]) z -
+          12 * ℘[L - (0 : ℂ)] z) 0 =
+        ((k : ℂ) - 4) * ((k : ℂ) + 3) * iteratedDeriv k ℘[L - (0 : ℂ)] 0 := by
+      rw [iteratedDeriv_fun_sub (hsq_cd.mul hdg_cd) (contDiffAt_const.mul hg_cd),
+        iteratedDeriv_sq_mul hdg_cd, if_neg (by omega),
+        iteratedDeriv_const_mul_field]
+      have hshift : iteratedDeriv m (deriv (deriv ℘[L - (0 : ℂ)])) 0 =
+          iteratedDeriv k ℘[L - (0 : ℂ)] 0 := by
+        rw [hkm, iteratedDeriv_succ', iteratedDeriv_succ']
+      rw [show k - 2 = m from rfl, hshift]
+      ring
+    have hrhs :
+        iteratedDeriv k (fun z : ℂ => 6 * (z ^ 2 * (℘[L - (0 : ℂ)] z * ℘[L - (0 : ℂ)] z))) 0 = 0 := by
+      rw [iteratedDeriv_const_mul_field, iteratedDeriv_sq_mul (hg_cd.mul hg_cd), if_neg (by omega),
+        show k - 2 = m from rfl, iteratedDeriv_fun_mul hg_cd_m hg_cd_m]
+      have hsum : ∑ i ∈ Finset.range (m + 1),
+          (m.choose i : ℂ) * iteratedDeriv i ℘[L - (0 : ℂ)] 0 *
+            iteratedDeriv (m - i) ℘[L - (0 : ℂ)] 0 = 0 := by
+        refine Finset.sum_eq_zero fun i hi => ?_
+        have him : i ≤ m := by
+          have := Finset.mem_range.mp hi
+          omega
+        by_cases hi4 : i % 6 = 4
+        · have hmi : (m - i) % 6 ≠ 4 := by omega
+          simp [ih (m - i) (by omega) hmi]
+        · simp [ih i (by omega) hi4]
+      rw [hsum, mul_zero, mul_zero]
+    rw [hlhs, hrhs] at hdeq
+    have h4 : (k : ℂ) - 4 ≠ 0 := by
       intro h
-      have hcast : ((n * (n - 1) : ℕ) : ℂ) = (12 : ℂ) := by
-        have := sub_eq_zero.mp h
-        simpa [Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ n)] using this
-      exact absurd (by exact_mod_cast hcast : n * (n - 1) = 12) (by omega)
-    have hdn0 : iteratedDeriv n (L.weierstrassPExcept 0) 0 = 0 := (mul_eq_zero.mp hmul0).resolve_left hcoeff_ne
-    rw [L.iteratedDeriv_weierstrassPExcept_self 0, if_neg (by omega), L.sumInvPow_zero, hkn] at hdn0
-    exact (mul_eq_zero.mp hdn0).resolve_left (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
+      have : (k : ℂ) = (4 : ℕ) := by simpa using sub_eq_zero.mp h
+      have : k = 4 := by exact_mod_cast this
+      omega
+    have h3 : (k : ℂ) + 3 ≠ 0 := by
+      intro h
+      have : ((k + 3 : ℕ) : ℂ) = 0 := by push_cast; exact h
+      have : k + 3 = 0 := by exact_mod_cast this
+      omega
+    exact (mul_eq_zero.mp hdeq).resolve_left (mul_ne_zero h4 h3)
+
+private lemma coeff_weierstrassPExceptSeries_eq_zero (L : PeriodPair) (hg₂ : L.g₂ = 0)
+    {k : ℕ} (hk : k % 6 ≠ 4) : (L.weierstrassPExceptSeries 0 0).coeff k = 0 := by
+  by_cases h0 : k = 0
+  · subst h0
+    simp [weierstrassPExceptSeries, FormalMultilinearSeries.coeff_ofScalars]
+  · have hit := iteratedDeriv_weierstrassPExcept_eq_zero L hg₂ k hk
+    rw [L.iteratedDeriv_weierstrassPExcept_self 0 (n := k), if_neg h0, L.sumInvPow_zero] at hit
+    have hG : L.G (k + 2) = 0 :=
+      (mul_eq_zero.mp hit).resolve_left (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
+    simp [weierstrassPExceptSeries, FormalMultilinearSeries.coeff_ofScalars, h0,
+      L.sumInvPow_zero, hG]
+
+private lemma exists_ball_compl_lattice_sdiff_zero (L : PeriodPair) :
+    ∃ r : ℝ, 0 < r ∧ Metric.ball (0 : ℂ) r ⊆ (L.lattice \ {(0 : ℂ)})ᶜ :=
+  Metric.isOpen_iff.mp L.isOpen_compl_lattice_sdiff 0 (by simp)
+
+private lemma weierstrassP_omega_mul_eq (L : PeriodPair) (hg₂ : L.g₂ = 0)
+    {z : ℂ} (hz : z ∉ L.lattice) (hωz : omega * z ∉ L.lattice) :
+    ℘[L] (omega * z) = omega * ℘[L] z := by
+  obtain ⟨r, hr_pos, hr_sub⟩ := exists_ball_compl_lattice_sdiff_zero L
+  have hlocal : ∀ w ∈ Metric.ball (0 : ℂ) r, w ≠ 0 →
+      ℘[L] (omega * w) = omega * ℘[L] w := by
+    intro w hw hw0
+    have hw_lt : ∀ l : L.lattice, l.1 ≠ (0 : ℂ) → ‖w - 0‖ < ‖l.1 - 0‖ := by
+      intro l hl0
+      have hnot : l.1 ∉ Metric.ball (0 : ℂ) r := fun hmem => hr_sub hmem ⟨l.2, hl0⟩
+      rw [Metric.mem_ball, dist_zero_right, not_lt] at hnot
+      rw [Metric.mem_ball, dist_zero_right] at hw
+      simpa [sub_zero] using hw.trans_le hnot
+    have hωw_lt : ∀ l : L.lattice, l.1 ≠ (0 : ℂ) → ‖omega * w - 0‖ < ‖l.1 - 0‖ := by
+      intro l hl0
+      simpa [norm_mul, norm_omega, sub_zero] using hw_lt l hl0
+    have hs1 := (L.weierstrassPExceptSeries_hasSum 0 w 0 hw_lt).mul_left omega
+    have hs2 := L.weierstrassPExceptSeries_hasSum 0 (omega * w) 0 hωw_lt
+    have hg_eq : ℘[L - (0 : ℂ)] (omega * w) = omega * ℘[L - (0 : ℂ)] w := by
+      refine hs2.unique (hs1.congr_fun fun i => ?_)
+      simp only [sub_zero]
+      by_cases hi : i % 6 = 4
+      · rw [mul_pow, omega_pow_of_mod_six_eq_four hi]
+        ring
+      · rw [coeff_weierstrassPExceptSeries_eq_zero L hg₂ hi]
+        ring
+    have hp1 : ℘[L] w = ℘[L - (0 : ℂ)] w + 1 / w ^ 2 := by
+      simpa [ZeroMemClass.coe_zero, sub_zero] using (L.weierstrassPExcept_add 0 w).symm
+    have hp2 : ℘[L] (omega * w) = ℘[L - (0 : ℂ)] (omega * w) + 1 / (omega * w) ^ 2 := by
+      simpa [ZeroMemClass.coe_zero, sub_zero] using (L.weierstrassPExcept_add 0 (omega * w)).symm
+    have hinv : 1 / (omega * w) ^ 2 = omega * (1 / w ^ 2) := by
+      have hω2 : omega * omega ^ 2 = 1 := by linear_combination omega_pow_three
+      rw [mul_pow, one_div, mul_inv, one_div]
+      calc (omega ^ 2)⁻¹ * (w ^ 2)⁻¹
+          = (omega * omega ^ 2 * (omega ^ 2)⁻¹) * (w ^ 2)⁻¹ := by rw [hω2, one_mul]
+        _ = omega * (w ^ 2)⁻¹ := by rw [mul_inv_cancel_right₀ (pow_ne_zero 2 omega_ne_zero)]
+    rw [hp2, hp1, hg_eq, hinv]
+    ring
+  let U : Set ℂ := ((L.lattice : Set ℂ) ∪ (fun x : ℂ => omega⁻¹ * x) '' (L.lattice : Set ℂ))ᶜ
+  have hmemU : ∀ x : ℂ, x ∈ U ↔ x ∉ L.lattice ∧ omega * x ∉ L.lattice := by
+    intro x
+    constructor
+    · intro hx
+      refine ⟨fun h => hx (Or.inl h), fun h => hx (Or.inr ⟨omega * x, h, ?_⟩)⟩
+      field_simp [omega_ne_zero]
+    · rintro ⟨hx1, hx2⟩ (h | ⟨l, hl, heq⟩)
+      · exact hx1 h
+      · apply hx2
+        have hx_eq : omega * x = l := by
+          rw [← heq]
+          field_simp [omega_ne_zero]
+        simpa [hx_eq] using hl
+  have hU_conn : IsPreconnected U := by
+    have hL_count : (L.lattice : Set ℂ).Countable :=
+      Set.countable_coe_iff.mpr (countable_of_Lindelof_of_discrete (X := L.lattice))
+    exact (Set.Countable.isConnected_compl_of_one_lt_rank (by simp)
+      (hL_count.union (hL_count.image fun x : ℂ => omega⁻¹ * x))).2
+  have hf1 : AnalyticOnNhd ℂ (fun x : ℂ => ℘[L] (omega * x)) U := by
+    intro x hx
+    exact (L.analyticOnNhd_weierstrassP (omega * x) ((hmemU x).mp hx).2).comp
+      (analyticAt_const.mul analyticAt_id)
+  have hf2 : AnalyticOnNhd ℂ (fun x : ℂ => omega * ℘[L] x) U := by
+    intro x hx
+    exact analyticAt_const.mul (L.analyticOnNhd_weierstrassP x ((hmemU x).mp hx).1)
+  let z₀ : ℂ := ((r / 2 : ℝ) : ℂ)
+  have hz₀_norm : ‖z₀‖ = r / 2 := by
+    simp [z₀]
+    exact hr_pos.le
+  have hz₀_ne : z₀ ≠ 0 := by
+    intro h
+    rw [h, norm_zero] at hz₀_norm
+    linarith
+  have hz₀_ball : z₀ ∈ Metric.ball (0 : ℂ) r := by
+    rw [Metric.mem_ball, dist_zero_right, hz₀_norm]
+    linarith
+  have hz₀_U : z₀ ∈ U := by
+    rw [hmemU]
+    refine ⟨fun h => hr_sub hz₀_ball ⟨h, hz₀_ne⟩, fun h => ?_⟩
+    have hωz₀_ball : omega * z₀ ∈ Metric.ball (0 : ℂ) r := by
+      rw [Metric.mem_ball, dist_zero_right, norm_mul, norm_omega, one_mul, hz₀_norm]
+      linarith
+    exact hr_sub hωz₀_ball ⟨h, mul_ne_zero omega_ne_zero hz₀_ne⟩
+  have hev : (fun x : ℂ => ℘[L] (omega * x)) =ᶠ[𝓝 z₀] (fun x : ℂ => omega * ℘[L] x) := by
+    have hopen : IsOpen (Metric.ball (0 : ℂ) r \ {(0 : ℂ)}) :=
+      Metric.isOpen_ball.sdiff isClosed_singleton
+    exact eventually_of_mem (hopen.mem_nhds ⟨hz₀_ball, hz₀_ne⟩) fun w hw => hlocal w hw.1 hw.2
+  exact hf1.eqOn_of_preconnected_of_eventuallyEq hf2 hU_conn hz₀_U hev ((hmemU z).mpr ⟨hz, hωz⟩)
+
+private lemma omega_mul_mem_lattice (L : PeriodPair) (hg₂ : L.g₂ = 0)
+    {l : ℂ} (hl : l ∈ L.lattice) : omega * l ∈ L.lattice := by
+  by_contra hnl
+  obtain ⟨r, hr_pos, hr_sub⟩ := exists_ball_compl_lattice_sdiff_zero L
+  have h1 : ∀ᶠ w : ℂ in 𝓝 0, omega * (l + w) ∉ L.lattice := by
+    have hc : ContinuousAt (fun w : ℂ => omega * (l + w)) 0 :=
+      (continuous_const.mul (continuous_const.add continuous_id)).continuousAt
+    exact hc.eventually (L.isClosed_lattice.isOpen_compl.mem_nhds (by simpa using hnl))
+  have h2 : ∀ᶠ w : ℂ in 𝓝 0, ‖℘[L] (omega * (l + w))‖ ≤ ‖℘[L] (omega * l)‖ + 1 := by
+    have hc1 : ContinuousAt (fun w : ℂ => omega * (l + w)) 0 :=
+      (continuous_const.mul (continuous_const.add continuous_id)).continuousAt
+    have hc2 : ContinuousAt ℘[L] (omega * l) :=
+      (L.analyticOnNhd_weierstrassP (omega * l) hnl).continuousAt
+    have hct : ContinuousAt (fun w : ℂ => ‖℘[L] (omega * (l + w))‖) 0 :=
+      (hc2.comp_of_eq hc1 (by simp)).norm
+    exact hct.eventually (Iic_mem_nhds (by simpa using lt_add_one ‖℘[L] (omega * l)‖))
+  have h3 : ∀ᶠ w : ℂ in 𝓝 0, ‖℘[L - (0 : ℂ)] w‖ ≤ 1 := by
+    have hct : ContinuousAt (fun w : ℂ => ‖℘[L - (0 : ℂ)] w‖) 0 :=
+      (L.analyticAt_weierstrassPExcept 0).continuousAt.norm
+    exact hct.eventually (Iic_mem_nhds (by simp))
+  have h4 : ∀ᶠ w : ℂ in 𝓝 0, w ∈ Metric.ball (0 : ℂ) r :=
+    Metric.ball_mem_nhds 0 hr_pos
+  obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp (h1.and (h2.and (h3.and h4)))
+  let M : ℝ := ‖℘[L] (omega * l)‖ + 2
+  have hM2 : (2 : ℝ) ≤ M := by
+    have : (0 : ℝ) ≤ ‖℘[L] (omega * l)‖ := norm_nonneg _
+    dsimp [M]
+    linarith
+  have hM_pos : (0 : ℝ) < M := by linarith
+  let t : ℝ := min (δ / 2) (1 / M)
+  have ht_pos : (0 : ℝ) < t := lt_min (half_pos hδ_pos) (one_div_pos.mpr hM_pos)
+  have ht_lt_δ : t < δ := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hδ_pos)
+  have ht_le_invM : t ≤ 1 / M := min_le_right _ _
+  let w : ℂ := (t : ℂ)
+  have hw_norm : ‖w‖ = t := by simp [w, abs_of_pos ht_pos]
+  have hw_ne : w ≠ 0 := by
+    intro h
+    rw [h, norm_zero] at hw_norm
+    linarith
+  have hw_dist : dist w 0 < δ := by
+    rw [dist_zero_right, hw_norm]
+    exact ht_lt_δ
+  obtain ⟨hw_ω, hw_p_bound, hw_g_bound, hw_ball⟩ := hδ hw_dist
+  have hw_not_L : w ∉ L.lattice := fun h => hr_sub hw_ball ⟨h, hw_ne⟩
+  have hlw_not_L : l + w ∉ L.lattice := by
+    intro h
+    apply hw_not_L
+    simpa using sub_mem h hl
+  have hrel : ℘[L] (omega * (l + w)) = omega * ℘[L] w := by
+    rw [weierstrassP_omega_mul_eq L hg₂ hlw_not_L hw_ω, add_comm l w,
+      L.weierstrassP_add_coe w ⟨l, hl⟩]
+  have hp_bound : ‖℘[L] w‖ ≤ M - 1 := by
+    have hnorm := congrArg norm hrel
+    rw [norm_mul, norm_omega, one_mul] at hnorm
+    rw [← hnorm]
+    dsimp [M]
+    linarith
+  have hp_decomp : 1 / w ^ 2 = ℘[L] w - ℘[L - (0 : ℂ)] w := by
+    have hp : ℘[L] w = ℘[L - (0 : ℂ)] w + 1 / w ^ 2 := by
+      simpa [ZeroMemClass.coe_zero, sub_zero] using (L.weierstrassPExcept_add 0 w).symm
+    linear_combination -hp
+  have hinv_le : 1 / t ^ 2 ≤ M := by
+    have hnorm : ‖1 / w ^ 2‖ = 1 / t ^ 2 := by
+      simp [norm_div, norm_pow, hw_norm]
+    rw [← hnorm, hp_decomp]
+    exact (norm_sub_le _ _).trans (by linarith)
+  have ht2_le : t ^ 2 ≤ 1 / M ^ 2 := by
+    have : t ^ 2 ≤ (1 / M) ^ 2 := pow_le_pow_left₀ ht_pos.le ht_le_invM 2
+    simpa [div_pow] using this
+  have hM2_le : M ^ 2 ≤ 1 / t ^ 2 := by
+    rw [le_div_iff₀ (pow_pos ht_pos 2)]
+    have := mul_le_mul_of_nonneg_left ht2_le (sq_nonneg M)
+    field_simp [hM_pos.ne'] at this
+    linarith
+  nlinarith
+
+end OMA.Mo13681R1H2R1H1
 
 theorem OMA.solution : OMA.R_mo_13681_R1_H2_R1.H1 := by
-  intro K _ L _ hg2 _ _
-  let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / 3)
-  have hζ_ne : ζ ≠ 0 := Complex.exp_ne_zero _
-  have hζ3 : ζ ^ 3 = 1 := by
-    change Complex.exp (2 * Real.pi * Complex.I / 3) ^ 3 = 1
-    rw [← Complex.exp_nat_mul]
-    have hmul : ((3 : ℕ) : ℂ) * (2 * Real.pi * Complex.I / 3) = 2 * Real.pi * Complex.I := by
-      push_cast; ring
-    rw [hmul, Complex.exp_two_pi_mul_I]
-  have hζ_not_int : ζ ∉ Set.range (Int.cast : ℤ → ℂ) := by
-    rintro ⟨m, hm⟩
-    have him : ζ.im = 0 := by rw [← hm]; simp
-    have hζ_im : ζ.im = Real.sin (2 * Real.pi / 3) := by
-      change (Complex.exp (2 * Real.pi * Complex.I / 3)).im = Real.sin (2 * Real.pi / 3)
-      have harg : (2 * Real.pi * Complex.I / 3 : ℂ) = ((2 * Real.pi / 3 : ℝ) : ℂ) * Complex.I := by
-        push_cast; ring
-      rw [harg, Complex.exp_ofReal_mul_I_im]
-    rw [hζ_im] at him
-    have hpos : 0 < Real.sin (2 * Real.pi / 3) :=
-      Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
-    linarith
-  have hG_zero := G_eq_zero_of_not_six_dvd L hg2
-  -- Show q(z) = ζ^2 * (L.weierstrassPExcept 0)(ζ * z) agrees with (L.weierstrassPExcept 0)(z) near 0
-  let q : ℂ → ℂ := fun z => ζ ^ 2 * (L.weierstrassPExcept 0) (ζ * z)
-  have hP0_an : AnalyticAt ℂ (L.weierstrassPExcept 0) 0 := L.analyticAt_weierstrassPExcept 0
-  have hq_an : AnalyticAt ℂ q 0 := by
-    have : AnalyticAt ℂ (fun z : ℂ => ζ * z) 0 := by fun_prop
-    have hcomp : AnalyticAt ℂ (fun z : ℂ => (L.weierstrassPExcept 0) (ζ * z)) 0 :=
-      (by simpa using hP0_an : AnalyticAt ℂ (L.weierstrassPExcept 0) (ζ * 0)).comp this
-    exact analyticAt_const.mul hcomp
-  have hq_deriv : ∀ n : ℕ, iteratedDeriv n q 0 = iteratedDeriv n (L.weierstrassPExcept 0) 0 := by
-    intro n
-    have hcomp : iteratedDeriv n (fun z : ℂ => (L.weierstrassPExcept 0) (ζ * z)) 0 =
-        ζ ^ n * iteratedDeriv n (L.weierstrassPExcept 0) 0 := by
-      have hgen : ∀ (m : ℕ) (w : ℂ),
-          iteratedDeriv m (fun z : ℂ => (L.weierstrassPExcept 0) (ζ * z)) w =
-          ζ ^ m * iteratedDeriv m (L.weierstrassPExcept 0) (ζ * w) := by
-        intro m
-        induction m with
-        | zero => intro w; simp
-        | succ m ih =>
-          intro w
-          rw [iteratedDeriv_succ, iteratedDeriv_succ]
-          have hfun : iteratedDeriv m (fun z : ℂ => (L.weierstrassPExcept 0) (ζ * z)) =
-              fun z => ζ ^ m * iteratedDeriv m (L.weierstrassPExcept 0) (ζ * z) := funext ih
-          rw [hfun, deriv_const_mul_field]
-          have hch : deriv (fun z : ℂ => iteratedDeriv m (L.weierstrassPExcept 0) (ζ * z)) w =
-              deriv (iteratedDeriv m (L.weierstrassPExcept 0)) (ζ * w) * ζ := by
-            have := deriv_comp_mul_left (f := iteratedDeriv m (L.weierstrassPExcept 0)) ζ w
-            simpa [mul_comm] using this
-          rw [hch]; ring
-      simpa [mul_zero] using hgen n 0
-    calc iteratedDeriv n q 0
-        = ζ ^ 2 * iteratedDeriv n (fun z : ℂ => (L.weierstrassPExcept 0) (ζ * z)) 0 :=
-          iteratedDeriv_const_mul_field _ _
-      _ = ζ ^ (n + 2) * iteratedDeriv n (L.weierstrassPExcept 0) 0 := by rw [hcomp]; ring
-      _ = iteratedDeriv n (L.weierstrassPExcept 0) 0 := by
-          rw [L.iteratedDeriv_weierstrassPExcept_self 0]
-          by_cases hn0 : n = 0
-          · simp [hn0, weierstrassPExcept]
-          · rw [if_neg hn0, L.sumInvPow_zero]
-            by_cases h6 : 6 ∣ n + 2
-            · obtain ⟨m, hm⟩ := h6
-              have hpow : ζ ^ (n + 2) = 1 := by
-                rw [hm, show 6 * m = 3 * (2 * m) by ring, pow_mul, hζ3, one_pow]
-              rw [hpow, one_mul]
-            · rw [hG_zero (n + 2) (by omega) h6]
-              simp
-  have hq_eq : q =ᶠ[𝓝 (0 : ℂ)] (L.weierstrassPExcept 0) := by
-    have hdiff_an : AnalyticAt ℂ (fun z => q z - (L.weierstrassPExcept 0) z) 0 := hq_an.sub hP0_an
-    have hp := hdiff_an.hasFPowerSeriesAt
-    have hd0 : ∀ n : ℕ, iteratedDeriv n (fun z => q z - (L.weierstrassPExcept 0) z) 0 = 0 := fun n => by
-      rw [iteratedDeriv_fun_sub (hq_an.contDiffAt.of_le (le_top : ((n : ℕ∞) : WithTop ℕ∞) ≤ ⊤))
-            (hP0_an.contDiffAt.of_le (le_top : ((n : ℕ∞) : WithTop ℕ∞) ≤ ⊤)),
-        hq_deriv n, sub_self]
-    have hord : analyticOrderAt (fun z => q z - (L.weierstrassPExcept 0) z) 0 = ⊤ := by
-      by_contra hne
-      obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp hne
-      have hle : ((m + 1 : ℕ) : ℕ∞) ≤ analyticOrderAt (fun z => q z - (L.weierstrassPExcept 0) z) 0 :=
-        (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hdiff_an).mpr (fun i _ => hd0 i)
-      rw [← hm] at hle
-      exact absurd (ENat.natCast_le_natCast.mp hle) (by omega)
-    filter_upwards [analyticOrderAt_eq_top.mp hord] with z hz
-    exact sub_eq_zero.mp hz
-  -- Lift to global identity ζ^2 * ℘[L] (ζ * z) = ℘[L] z on ℂ \ (L.lattice ∪ ζ⁻¹ • L.lattice)
-  let S : Set ℂ := (L.lattice : Set ℂ) ∪ (fun z => ζ * z) ⁻¹' (L.lattice : Set ℂ)
-  have hS_closed : IsClosed S :=
-    L.isClosed_lattice.union (L.isClosed_lattice.preimage (continuous_const.mul continuous_id))
-  have hS_cnt : S.Countable := by
-    have hL_cnt : (L.lattice : Set ℂ).Countable := by
-      have hsub : (L.lattice : Set ℂ) ⊆
-          Set.range (fun p : ℤ × ℤ => (p.1 : ℂ) * L.ω₁ + (p.2 : ℂ) * L.ω₂) := by
-        intro x hx
-        obtain ⟨m, n, hmn⟩ := PeriodPair.mem_lattice.mp hx
-        exact ⟨(m, n), hmn⟩
-      exact (Set.countable_range _).mono hsub
-    refine hL_cnt.union ?_
-    have hinj : Function.Injective (fun z : ℂ => ζ * z) := mul_right_injective₀ hζ_ne
-    exact hL_cnt.preimage hinj
-  have hU_conn : IsPreconnected Sᶜ :=
-    (hS_cnt.isConnected_compl_of_one_lt_rank (by simp [Complex.rank_real_complex])).isPreconnected
-  have hF_an : AnalyticOnNhd ℂ (fun z => ζ ^ 2 * ℘[L] (ζ * z)) Sᶜ := by
-    intro z hz
-    have h1 : ζ * z ∉ L.lattice := fun h => hz (Or.inr h)
-    have hcomp : AnalyticAt ℂ (fun w : ℂ => ℘[L] (ζ * w)) z :=
-      (L.analyticOnNhd_weierstrassP (ζ * z) h1).comp (by fun_prop)
-    exact analyticAt_const.mul hcomp
-  have hG_an : AnalyticOnNhd ℂ ℘[L] Sᶜ := by
-    intro z hz
-    exact L.analyticOnNhd_weierstrassP z (fun h => hz (Or.inl h))
-  have h0_mem : (0 : ℂ) ∈ L.lattice := L.lattice.zero_mem
-  have h_eq_near : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ζ ^ 2 * ℘[L] (ζ * z) = ℘[L] z := by
-    filter_upwards [nhdsWithin_le_nhds hq_eq, self_mem_nhdsWithin] with z hqz hz0
-    have h1 := L.weierstrassPExcept_def ⟨0, h0_mem⟩ z
-    have h2 := L.weierstrassPExcept_def ⟨0, h0_mem⟩ (ζ * z)
-    simp only [ZeroMemClass.coe_zero, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, inv_zero] at h1 h2
-    have hζz : (ζ ^ 2) * ((ζ * z) ^ 2)⁻¹ = (z ^ 2)⁻¹ := by
-      have : ζ ^ 2 * ζ ^ 2 = ζ := by
-        calc ζ ^ 2 * ζ ^ 2 = ζ ^ 3 * ζ := by ring
-          _ = 1 * ζ := by rw [hζ3]
-          _ = ζ := one_mul ζ
-      field_simp [hζ_ne, hz0]
-    calc ζ ^ 2 * ℘[L] (ζ * z)
-        = ζ ^ 2 * ((L.weierstrassPExcept 0) (ζ * z) + ((ζ * z) ^ 2)⁻¹) := by rw [h2]; ring
-      _ = q z + (z ^ 2)⁻¹ := by
-          dsimp only [q]; rw [mul_add, hζz]
-      _ = (L.weierstrassPExcept 0) z + (z ^ 2)⁻¹ := by rw [hqz]
-      _ = ℘[L] z := by rw [h1]; ring
-  -- Pick a point z₀ ∈ Sᶜ near 0 where equality holds on a neighborhood
-  have h_mem_Sc : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ∈ Sᶜ := by
-    have h1 : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ∉ L.lattice := by
-      have hmem : ((L.lattice : Set ℂ) \ {(0 : ℂ)})ᶜ ∈ 𝓝 (0 : ℂ) :=
-        L.isOpen_compl_lattice_sdiff.mem_nhds (by simp)
-      filter_upwards [nhdsWithin_le_nhds hmem, self_mem_nhdsWithin] with z hz hz0 hzL
-      exact hz ⟨hzL, hz0⟩
-    have h2 : ∀ᶠ z in 𝓝[≠] (0 : ℂ), ζ * z ∉ L.lattice := by
-      have hopen : IsOpen ((fun w : ℂ => ζ * w) ⁻¹' (L.lattice \ {(0 : ℂ)})ᶜ) :=
-        L.isOpen_compl_lattice_sdiff.preimage (continuous_const.mul continuous_id)
-      filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds (by simp)),
-        self_mem_nhdsWithin] with z hz hz0 hzL
-      exact hz ⟨hzL, mul_ne_zero hζ_ne hz0⟩
-    filter_upwards [h1, h2] with z hz1 hz2 hmem
-    rcases hmem with h | h
-    · exact hz1 h
-    · exact hz2 h
-  have h_ev : ∃ z₀ ∈ Sᶜ, (fun z => ζ ^ 2 * ℘[L] (ζ * z)) =ᶠ[𝓝 z₀] ℘[L] := by
-    have hboth : ∀ᶠ z in 𝓝[≠] (0 : ℂ), z ∈ Sᶜ ∧ ζ ^ 2 * ℘[L] (ζ * z) = ℘[L] z :=
-      h_mem_Sc.and h_eq_near
-    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.mp hboth
-    let z₀ : ℂ := ((ε / 2 : ℝ) : ℂ)
-    have hz0_ne : z₀ ≠ 0 := by
-      intro h
-      have : (ε / 2 : ℝ) = 0 := Complex.ofReal_eq_zero.mp h
-      linarith
-    have hdist0 : dist z₀ 0 = ε / 2 := by
-      rw [Complex.dist_eq, sub_zero, Complex.norm_real, Real.norm_of_nonneg (by linarith)]
-    have hz0_dist : dist z₀ 0 < ε := by linarith
-    refine ⟨z₀, (hball ⟨hz0_dist, hz0_ne⟩).1, ?_⟩
-    filter_upwards [isOpen_ne.mem_nhds hz0_ne, Metric.ball_mem_nhds z₀ (show 0 < ε / 2 by linarith)]
-      with z hzne hzb
-    have hzd : dist z 0 < ε := by
-      calc dist z 0 ≤ dist z z₀ + dist z₀ 0 := dist_triangle z z₀ 0
-        _ < ε / 2 + ε / 2 := by rw [hdist0]; linarith [Metric.mem_ball.mp hzb]
-        _ = ε := add_halves ε
-    exact (hball ⟨hzd, hzne⟩).2
-  obtain ⟨z₀, hz0_Sc, hz0_ev⟩ := h_ev
-  have hglobal : Set.EqOn (fun z => ζ ^ 2 * ℘[L] (ζ * z)) ℘[L] Sᶜ :=
-    hF_an.eqOn_of_preconnected_of_eventuallyEq hG_an hU_conn hz0_Sc hz0_ev
-  -- Deduce ζ * l ∈ L.lattice for all l ∈ L.lattice
-  refine ⟨ζ, hζ_not_int, fun l hl => ?_⟩
-  by_contra hnot
-  have h_pole : Tendsto (fun z => ‖℘[L] z‖) (𝓝[≠] l) atTop := by
-    have h_inv_top : Tendsto (fun z : ℂ => ‖((z - l) ^ 2)⁻¹‖) (𝓝[≠] l) atTop := by
-      have h0 : Tendsto (fun z : ℂ => ‖(z - l) ^ 2‖) (𝓝[≠] l) (𝓝[>] 0) := by
-        rw [tendsto_nhdsWithin_iff]
-        refine ⟨?_, ?_⟩
-        · have hc : ContinuousAt (fun z : ℂ => ‖(z - l) ^ 2‖) l := by fun_prop
-          simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
-        · filter_upwards [self_mem_nhdsWithin] with z hz
-          exact norm_pos_iff.mpr (pow_ne_zero 2 (sub_ne_zero.mpr hz))
-      have hinv := Filter.Tendsto.inv_tendsto_nhdsGT_zero h0
-      exact hinv.congr (fun z => (norm_inv _).symm)
-    have h_rest_cont : ContinuousAt (fun z : ℂ => L.weierstrassPExcept l z - (l ^ 2)⁻¹) l :=
-      (L.analyticAt_weierstrassPExcept l).continuousAt.sub continuousAt_const
-    have h_rest_bdd : ∀ᶠ z in 𝓝[≠] l,
-        ‖L.weierstrassPExcept l z - (l ^ 2)⁻¹‖ ≤ ‖L.weierstrassPExcept l l - (l ^ 2)⁻¹‖ + 1 :=
-      (h_rest_cont.norm.tendsto.mono_left (nhdsWithin_le_nhds (s := {l}ᶜ))).eventually
-        (Iic_mem_nhds (show ‖L.weierstrassPExcept l l - (l ^ 2)⁻¹‖ <
-          ‖L.weierstrassPExcept l l - (l ^ 2)⁻¹‖ + 1 by linarith))
-    have h_eq : (fun z : ℂ => ℘[L] z) =ᶠ[𝓝[≠] l]
-        (fun z : ℂ => ((z - l) ^ 2)⁻¹ + (L.weierstrassPExcept l z - (l ^ 2)⁻¹)) := by
-      filter_upwards with z
-      have := L.weierstrassPExcept_def ⟨l, hl⟩ z
-      rw [this]; ring
-    set M := ‖L.weierstrassPExcept l l - (l ^ 2)⁻¹‖ + 1
-    refine tendsto_atTop_mono' _ ?_ (h_inv_top.atTop_add (tendsto_const_nhds : Tendsto (fun _ : ℂ => -M) _ _))
-    filter_upwards [h_eq, h_rest_bdd] with z hze hzb
-    rw [hze]
-    have htri := norm_sub_le (((z - l) ^ 2)⁻¹ + (L.weierstrassPExcept l z - (l ^ 2)⁻¹))
-      (L.weierstrassPExcept l z - (l ^ 2)⁻¹)
-    simp only [add_sub_cancel_right] at htri
-    linarith
-  have h_bdd : ContinuousAt (fun z => ζ ^ 2 * ℘[L] (ζ * z)) l := by
-    have h1 : AnalyticAt ℂ (fun w : ℂ => ℘[L] (ζ * w)) l :=
-      (L.analyticOnNhd_weierstrassP (ζ * l) hnot).comp (by fun_prop)
-    exact (analyticAt_const.mul h1).continuousAt
-  have h_ev_eq : (fun z => ‖ζ ^ 2 * ℘[L] (ζ * z)‖) =ᶠ[𝓝[≠] l] (fun z => ‖℘[L] z‖) := by
-    have h1 : ∀ᶠ z in 𝓝[≠] l, z ∉ L.lattice := by
-      have hopen : IsOpen ((fun w : ℂ => w - l) ⁻¹' ((L.lattice : Set ℂ) \ {(0 : ℂ)})ᶜ) :=
-        L.isOpen_compl_lattice_sdiff.preimage (continuous_id.sub continuous_const)
-      filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds (by simp)),
-        self_mem_nhdsWithin] with z hz hzl hzL
-      exact hz ⟨L.lattice.sub_mem hzL hl, sub_ne_zero.mpr hzl⟩
-    have h2 : ∀ᶠ z in 𝓝[≠] l, ζ * z ∉ L.lattice := by
-      have hopen : IsOpen ((fun w : ℂ => ζ * w) ⁻¹' (L.lattice : Set ℂ)ᶜ) :=
-        L.isClosed_lattice.isOpen_compl.preimage (continuous_const.mul continuous_id)
-      exact nhdsWithin_le_nhds (hopen.mem_nhds hnot)
-    filter_upwards [h1, h2] with z hz1 hz2
-    have hSc : z ∈ Sᶜ := fun h => h.elim hz1 hz2
-    exact congrArg norm (hglobal hSc)
-  have h_lim_top : Tendsto (fun z => ‖ζ ^ 2 * ℘[L] (ζ * z)‖) (𝓝[≠] l) atTop :=
-    h_pole.congr' h_ev_eq.symm
-  have h_lim_fin : Tendsto (fun z => ‖ζ ^ 2 * ℘[L] (ζ * z)‖) (𝓝[≠] l) (𝓝 ‖ζ ^ 2 * ℘[L] (ζ * l)‖) :=
-    h_bdd.norm.tendsto.mono_left nhdsWithin_le_nhds
-  exact not_tendsto_nhds_of_tendsto_atTop h_lim_top _ h_lim_fin
+  intro _K _hK L _hg₃ hg₂ _hg₃K _hsplit
+  exact ⟨OMA.Mo13681R1H2R1H1.omega, OMA.Mo13681R1H2R1H1.omega_not_mem_range_intCast,
+    fun _ hl => OMA.Mo13681R1H2R1H1.omega_mul_mem_lattice L hg₂ hl⟩
