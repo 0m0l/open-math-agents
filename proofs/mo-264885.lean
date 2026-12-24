@@ -1,198 +1,174 @@
 import OMAStatements.S_mo_264885
+import Mathlib
 
-open OMA.S_mo_264885 AlgebraicGeometry
-open scoped BigOperators
+open AlgebraicGeometry OMA.S_mo_264885
+namespace OMA_Helpers
+noncomputable section
 
-namespace OMA.P_mo_264885
+open TopologicalSpace
 
-variable {R : Type*} [CommRing R] {n N : ℕ}
+lemma ample_gen {A σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+    (G : ℕ → σ) [GradedRing G] (U : (Proj G).Opens) (x : Proj G) (hx : x ∈ U) :
+    ∃ (m : ℕ) (s : A), 0 < m ∧ s ∈ G m ∧ x ∈ Proj.basicOpen G s ∧
+      Proj.basicOpen G s ≤ U ∧ IsAffineOpen (Proj.basicOpen G s) := by
+  obtain ⟨_, ⟨f, rfl⟩, hxf, hf⟩ := Opens.isBasis_iff_nbhd.mp (Proj.isBasis_basicOpen G) hx
+  obtain ⟨r, hr, hxr⟩ := SetLike.not_le_iff_exists.mp x.not_irrelevant_le
+  have h : x ∈ Proj.basicOpen G (f * r) := by
+    rw [Proj.basicOpen_mul]
+    exact ⟨hxf, hxr⟩
+  rw [Proj.basicOpen_eq_iSup_proj] at h
+  obtain ⟨m, hm⟩ := Opens.mem_iSup.mp h
+  have hp : 0 < m := by
+    refine Nat.pos_of_ne_zero fun he => ?_
+    subst m
+    rw [(HomogeneousIdeal.mem_irrelevant_iff G _).mp
+      (Ideal.mul_mem_left (HomogeneousIdeal.irrelevant G).toIdeal f hr),
+      Proj.basicOpen_zero] at hm
+    exact hm
+  have hs : GradedRing.proj G m (f * r) ∈ G m := (DirectSum.decompose G (f * r) m).property
+  refine ⟨m, _, hp, hs, hm, ?_, Proj.isAffineOpen_basicOpen G _ hs hp⟩
+  exact (le_iSup (fun i => Proj.basicOpen G (GradedRing.proj G i (f * r))) m).trans
+    ((Proj.basicOpen_eq_iSup_proj G (f * r)).ge.trans ((Proj.basicOpen_mul G f r).le.trans
+      (inf_le_left.trans hf)))
 
-theorem iciPWO (a : ℤ) : (Set.Ici a).IsPWO :=
-  (show BddBelow (Set.Ici a) from ⟨a, fun _ h => h⟩).isWF.isPWO
+lemma ample_all (A : Type*) [CommRing A] (n d : ℕ) : Ample A n d := by
+  let := MvPolynomial.gradedAlgebra (σ := Band n d) (R := A)
+  exact ample_gen (MvPolynomial.homogeneousSubmodule (Band n d) A)
 
-def series (a : ℤ) (f : ℤ → R) (h : ∀ k < a, f k = 0) : LaurentSeries R :=
-  ⟨f, (iciPWO a).mono fun k hk => le_of_not_gt fun hka => hk (h k hka)⟩
+variable {n N : ℕ} {R S : Type*} [CommRing R] [CommRing S]
 
-theorem bounded_exists (g : Loop n R) : ∃ N, bounded N g := by
-  let b := ∑ s : Bool, ∑ i : Fin n, ∑ j : Fin n, ((part g s i j).order).natAbs
-  refine ⟨b, fun s i j k hk => HahnSeries.coeff_eq_zero_of_lt_order (hk.trans_le ?_)⟩
-  have hj : (part g s i j).order.natAbs ≤ ∑ j : Fin n, (part g s i j).order.natAbs :=
-    Finset.single_le_sum (f := fun j => (part g s i j).order.natAbs) (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-  have hi : (∑ j : Fin n, (part g s i j).order.natAbs) ≤ ∑ i : Fin n, ∑ j : Fin n, (part g s i j).order.natAbs :=
-    Finset.single_le_sum (f := fun i => ∑ j : Fin n, (part g s i j).order.natAbs) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-  have hs : (∑ i : Fin n, ∑ j : Fin n, (part g s i j).order.natAbs) ≤ b :=
-    Finset.single_le_sum (f := fun s => ∑ i : Fin n, ∑ j : Fin n, (part g s i j).order.natAbs) (fun _ _ => Nat.zero_le _) (Finset.mem_univ s)
-  have hb := hj.trans (hi.trans hs)
-  omega
+def series (a : ℤ) (f : {k : ℤ // a ≤ k} → R) : LaurentSeries R :=
+  ⟨fun k => if h : a ≤ k then f ⟨k, h⟩ else 0, by
+    apply Set.IsWF.isPWO
+    apply BddBelow.isWF
+    refine ⟨a, fun k hk => ?_⟩
+    by_contra h
+    exact hk (dif_neg h)⟩
 
-theorem bands (g : Loop n R) : Bands g := by
-  have ht (v : Mat n R) : tangent g v :=
-    TrivSqZeroExt.isUnit_iff_isUnit_fst.mpr g.isUnit
-  refine ⟨ht, fun v => ⟨g.mul_inv_cancel_left v, g.inv_mul_cancel_left v⟩, ?_⟩
-  intro a d
-  refine ⟨?_, ?_, ?_, ?_⟩
+lemma bound (g : Loop n R) : ∃ N, bounded N g := by
+  let f := fun p : Bool × Fin n × Fin n => (part g p.1 p.2.1 p.2.2).order
+  obtain ⟨b, hb⟩ := (Set.finite_range f).bddBelow
+  refine ⟨(-b).toNat, fun s i j k hk => HahnSeries.coeff_eq_zero_of_lt_order ?_⟩
+  exact lt_of_lt_of_le (by omega : k < b) (hb (Set.mem_range_self (f := f) (s,i,j)))
+
+lemma tang (g : Loop n R) (v : Mat n R) : tangent g v := by
+  unfold tangent
+  exact TrivSqZeroExt.isUnit_iff_isUnit_fst.mpr g.isUnit
+
+lemma bands (g : Loop n R) : Bands g := by
+  refine ⟨tang g, fun v => by simp, fun a d => ⟨?_, ?_, ?_, ?_⟩⟩
   · intro x
-    let w : Mat n R := fun i j => series a
-      (fun k => if h : a ≤ k ∧ (k - a).toNat < d then x (i, j, ⟨_, h.2⟩) else 0)
-      (fun k hk => dif_neg (fun h => (not_le_of_gt hk) h.1))
-    refine ⟨(g : Mat n R) * w, ht _, ?_, ?_⟩
-    · rw [g.inv_mul_cancel_left]
+    let w : Mat n R := fun i j => series a fun k =>
+      if h : (k.val - a).toNat < d then x (i, j, ⟨_, h⟩) else 0
+    refine ⟨↑g * w, tang g _, ?_, ?_⟩
+    · simp only [Units.inv_mul_cancel_left]
       intro i j k hk
-      exact dif_neg (fun h => (not_le_of_gt hk) h.1)
+      simp [w, series, not_le.mpr hk]
     · funext ⟨i,j,l⟩
-      unfold trunc
-      rw [g.inv_mul_cancel_left]
-      change (if h : a ≤ a + (l.val : ℤ) ∧ (a + (l.val : ℤ) - a).toNat < d
-        then x (i, j, ⟨_, h.2⟩) else 0) = x (i, j, l)
-      rw [dif_pos (by omega)]
-      congr 3
-      apply Fin.ext
-      change (a + (l.val : ℤ) - a).toNat = l.val
-      omega
+      simp only [trunc, Units.inv_mul_cancel_left]
+      simp [w, series, l.isLt]
   · intro v hv
     constructor
-    · intro hz i j k hk
-      by_cases h : k < a
-      · exact hv i j k h
-      · let l : Fin d := ⟨(k - a).toNat, by omega⟩
-        have he : a + (l.val : ℤ) = k := by dsimp [l]; omega
-        have hc := congrFun hz (i,j,l)
-        change ((((g⁻¹ : Loop n R) : Mat n R) * v) i j).coeff (a + (l.val : ℤ)) = 0 at hc
-        rwa [he] at hc
-    · intro hz
+    · intro h i j k hk
+      by_cases ha : k < a
+      · exact hv i j k ha
+      let l : Fin d := ⟨(k-a).toNat, by omega⟩
+      have hl : a + (l.val : ℤ) = k := by dsimp [l]; omega
+      have he := congrFun h (i,j,l)
+      simpa only [trunc, hl, Pi.zero_apply] using he
+    · intro h
       funext ⟨i,j,l⟩
-      exact hz i j _ (by omega)
+      exact h i j (a + l.val) (by omega)
   · intro v w
-    funext ⟨i,j,l⟩
-    simp [trunc, mul_add, HahnSeries.coeff_add]
+    funext i
+    simp [trunc, mul_add]
   · intro r v
-    funext ⟨i,j,l⟩
-    letI : SMulCommClass R (LaurentSeries R) (LaurentSeries R) := ⟨by
-      intro c y z
-      change c • (y * z) = y * (c • z)
-      simp only [← HahnSeries.single_zero_mul_eq_smul]
-      ac_rfl⟩
+    funext i
+    let _ : SMulCommClass R (LaurentSeries R) (LaurentSeries R) :=
+      ⟨fun b x y => by
+        change b • (x * y) = x * (b • y)
+        simp only [← HahnSeries.single_zero_mul_eq_smul]
+        ac_rfl⟩
     unfold trunc
-    rw [Matrix.mul_smul]
-    exact HahnSeries.coeff_smul
+    rw [Matrix.mul_smul, Matrix.smul_apply, HahnSeries.coeff_smul]
+    rfl
 
-def entry {A : Type*} [Zero A] (a : Vars n N → A) (s : Bool) (i j : Fin n) (k : ℤ) : A :=
-  if h : -(N : ℤ) ≤ k then a (s,i,j,⟨k,h⟩) else 0
+def mapL (f : R →+* S) : LaurentSeries R →+* LaurentSeries S where
+  toFun x := x.map f
+  map_one' := HahnSeries.map_one f.toMonoidWithZeroHom
+  map_mul' _x _y := HahnSeries.map_mul f.toNonUnitalRingHom
+  map_zero' := HahnSeries.map_zero f.toAddMonoidHom.toZeroHom
+  map_add' _x _y := HahnSeries.map_add f.toAddMonoidHom
 
-def decode (a : Vars n N → R) (s : Bool) : Mat n R :=
-  fun i j => series (-(N : ℤ)) (entry a s i j) (fun k hk => dif_neg (not_le_of_gt hk))
+def build (a : Vars n N → R) (s : Bool) : Mat n R :=
+  fun i j => series (-(N : ℤ)) fun k => a (s,i,j,k)
 
-theorem decode_coords {g : Loop n R} (hg : bounded N g) (s : Bool) :
-    decode (coords N g) s = part g s := by
+lemma recover (g : Loop n R) (hg : bounded N g) (s : Bool) :
+    build (coords N g) s = part g s := by
   ext i j k
-  change entry (coords N g) s i j k = _
-  by_cases hk : -(N : ℤ) ≤ k
-  · simp [entry, hk, coords]
-  · simpa [entry, hk] using (hg s i j k (lt_of_not_ge hk)).symm
+  by_cases h : -(N : ℤ) ≤ k
+  · simp [build, series, h, coords]
+  · simp [build, series, h, hg s i j k (lt_of_not_ge h)]
 
-noncomputable def pairs (N : ℕ) (k : ℤ) : Finset (ℤ × ℤ) :=
-  Finset.antidiagonal (iciPWO (-(N : ℤ))) (iciPWO (-(N : ℤ))) k
+lemma image_iff (a : Vars n N → R) :
+    (∃ g : Loop n R, bounded N g ∧ coords N g = a) ↔
+      ∀ s : Bool, build a s * build a (!s) = 1 := by
+  constructor
+  · rintro ⟨g, hg, rfl⟩ s
+    rw [recover g hg, recover g hg]
+    cases s
+    · exact g.inv_val
+    · exact g.val_inv
+  · intro h
+    let g : Loop n R := ⟨build a true, build a false, h true, h false⟩
+    have hg (s : Bool) : part g s = build a s := by cases s <;> rfl
+    refine ⟨g, ?_, ?_⟩
+    · intro s i j k hk
+      simp [hg, build, series, not_le.mpr hk]
+    · funext ⟨s,i,j,k⟩
+      simp [coords, hg, build, series, k.property]
 
-theorem decode_mul (a : Vars n N → R) (s : Bool) (i j : Fin n) (k : ℤ) :
-    ((decode a s * decode a (!s)) i j).coeff k =
-      ∑ l : Fin n, ∑ p ∈ pairs N k, entry a s i l p.1 * entry a (!s) l j p.2 := by
-  simp only [Matrix.mul_apply, HahnSeries.coeff_sum]
-  apply Finset.sum_congr rfl
-  intro l _
-  rw [HahnSeries.coeff_mul]
-  apply Finset.sum_subset
-  · intro p hp
-    have hp' := Finset.mem_antidiagonal.mp hp
-    exact Finset.mem_antidiagonal.mpr ⟨le_of_not_gt fun h => hp'.1 (dif_neg (not_le_of_gt h)),
-      le_of_not_gt fun h => hp'.2.1 (dif_neg (not_le_of_gt h)), hp'.2.2⟩
-  · intro p hp h
-    have hk := (Finset.mem_antidiagonal.mp hp).2.2
-    by_contra hn
-    exact h (Finset.mem_antidiagonal.mpr
-      ⟨fun h0 => hn (mul_eq_zero_of_left (show entry a s i l p.1 = 0 from h0) _),
-       fun h0 => hn (mul_eq_zero_of_right _ (show entry a (!s) l j p.2 = 0 from h0)), hk⟩)
+open MvPolynomial
 
-noncomputable def equation (K : Type*) [Field K] (s : Bool) (i j : Fin n) (k : ℤ) :
-    MvPolynomial (Vars n N) K :=
-  (∑ l : Fin n, ∑ p ∈ pairs N k,
-    entry MvPolynomial.X s i l p.1 * entry MvPolynomial.X (!s) l j p.2) -
-    MvPolynomial.C (if i = j ∧ k = 0 then 1 else 0)
-
-theorem eval_equation {K : Type*} [Field K] [Algebra K R]
-    (a : Vars n N → R) (s : Bool) (i j : Fin n) (k : ℤ) :
-    MvPolynomial.aeval a (equation K (N := N) s i j k) = 0 ↔
-      ((decode a s * decode a (!s)) i j).coeff k = ((1 : Mat n R) i j).coeff k := by
-  have he (b : Bool) (i j : Fin n) (l : ℤ) :
-      MvPolynomial.aeval a (entry MvPolynomial.X b i j l : MvPolynomial (Vars n N) K) = entry a b i j l := by
-    by_cases h : -(N : ℤ) ≤ l <;> simp [entry, h]
-  rw [decode_mul]
-  simp only [equation, map_sub, map_sum, map_mul, he, MvPolynomial.aeval_C, sub_eq_zero]
-  congr 1
-  by_cases hij : i = j <;> by_cases hk : k = 0 <;>
-    simp [Matrix.one_apply, HahnSeries.coeff_one, hij, hk, HahnSeries.coeff_zero]
-
-theorem presents (K : Type*) [Field K] :
-    Presents K n N (Set.range fun p : Bool × Fin n × Fin n × ℤ =>
-      equation K (N := N) p.1 p.2.1 p.2.2.1 p.2.2.2) := by
+lemma presentation (K : Type*) [Field K] (n N : ℕ) :
+    ∃ E, Presents K n N E := by
+  let M := build (X : Vars n N → MvPolynomial (Vars n N) K)
+  let P := fun s : Bool => M s * M (!s) - 1
+  refine ⟨{F | ∃ s i j k, F = (P s i j).coeff k}, ?_⟩
   intro B _ _
   constructor
-  · intro g hg h hh e
+  · intro g hg g' hg' h
     apply Units.ext
-    simpa [part] using (decode_coords hg true).symm.trans (e ▸ decode_coords hh true)
-  · intro a
-    constructor
-    · rintro ⟨g,hg,rfl⟩ _ ⟨⟨s,i,j,k⟩,rfl⟩
-      apply (eval_equation (K := K) _ _ _ _ _).2
-      rw [decode_coords hg, decode_coords hg]
-      cases s <;> simp [part, g.mul_inv, g.inv_mul]
-    · intro h
-      have hm (s : Bool) : decode a s * decode a (!s) = 1 := by
-        ext i j k
-        exact (eval_equation (K := K) _ _ _ _ _).1 (h _ ⟨(s,i,j,k),rfl⟩)
-      let g : Loop n B := ⟨decode a true, decode a false, hm true, hm false⟩
-      have hp (s : Bool) : part g s = decode a s := by cases s <;> rfl
-      refine ⟨g, fun s i j k hk => ?_, ?_⟩
-      · rw [hp]
-        exact dif_neg (not_le_of_gt hk)
-      · funext ⟨s,i,j,⟨k,hk⟩⟩
-        unfold coords
-        rw [hp]
-        exact dif_pos hk
+    have e := congrArg (fun a => build a true) h
+    exact (recover g hg true).symm.trans (e.trans (recover g' hg' true))
+  intro a
+  let f := (aeval a : MvPolynomial (Vars n N) K →ₐ[K] B)
+  let L : Mat n (MvPolynomial (Vars n N) K) →+* Mat n B := (mapL f.toRingHom).mapMatrix
+  have he (s : Bool) : L (M s) = build a s := by
+    ext i j k
+    change aeval a ((M s i j).coeff k) = _
+    by_cases h : -(N : ℤ) ≤ k <;> simp [M, build, series, h]
+  have hp (s : Bool) : L (P s) = build a s * build a (!s) - 1 := by
+    simp only [P, map_sub, map_mul, map_one, he]
+  rw [image_iff]
+  constructor
+  · rintro h _ ⟨s,i,j,k,rfl⟩
+    change (L (P s) i j).coeff k = 0
+    rw [hp, h, sub_self]
+    rfl
+  · intro h s
+    apply sub_eq_zero.mp
+    rw [← hp]
+    ext i j k
+    exact h _ ⟨s,i,j,k,rfl⟩
 
-theorem ample (A : Type*) [CommRing A] (n d : ℕ) : Ample A n d := by
-  classical
-  let G := MvPolynomial.homogeneousSubmodule (Band n d) A
-  letI : GradedAlgebra G := MvPolynomial.gradedAlgebra (σ := Band n d) (R := A)
-  intro U x hx
-  obtain ⟨_, ⟨f,rfl⟩, hxf, hfU⟩ :=
-    TopologicalSpace.Opens.isBasis_iff_nbhd.mp (Proj.isBasis_basicOpen G) hx
-  rw [Proj.basicOpen_eq_iSup_proj] at hxf
-  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hxf
-  have hp : ∃ j > 0, ∃ t ∈ G j, x ∈ Proj.basicOpen G t := by
-    by_contra! h
-    apply x.not_irrelevant_le
-    rw [HomogeneousIdeal.irrelevant_le]
-    intro j hj t ht
-    change t ∈ x.asHomogeneousIdeal
-    simpa only [Proj.mem_basicOpen, not_not] using h j hj t ht
-  obtain ⟨j,hj,t,ht,hxt⟩ := hp
-  let z := GradedRing.proj G i f
-  have hz : z ∈ G i := (DirectSum.decompose G f i).property
-  have hm : 0 < i + j := by omega
-  have hzt : z * t ∈ G (i + j) := SetLike.mul_mem_graded hz ht
-  refine ⟨i+j,z*t,hm,hzt,?_,?_,Proj.isAffineOpen_basicOpen G (f := z*t) hzt hm⟩
-  · rw [Proj.basicOpen_mul]
-    exact ⟨hi,hxt⟩
-  · rw [Proj.basicOpen_mul]
-    refine (inf_le_left.trans (?_ : Proj.basicOpen G z ≤ Proj.basicOpen G f)).trans hfU
-    rw [Proj.basicOpen_eq_iSup_proj G f]
-    exact le_iSup (fun i => Proj.basicOpen G (GradedRing.proj G i f)) i
+end
+end OMA_Helpers
 
-end OMA.P_mo_264885
-
-open OMA.P_mo_264885
+open OMA_Helpers
 
 theorem OMA.solution : type_of% @OMA.S_mo_264885.main := by
-  refine ⟨fun R _ n g => ⟨bounded_exists g, bands g⟩, ?_⟩
+  refine ⟨fun R _ n g => ⟨bound g, bands g⟩, ?_⟩
   intro K _ n N
-  exact ⟨_, presents K, fun d _ => ample _ n d⟩
+  obtain ⟨E, h⟩ := presentation K n N
+  exact ⟨E, h, fun d _ => ample_all _ n d⟩
