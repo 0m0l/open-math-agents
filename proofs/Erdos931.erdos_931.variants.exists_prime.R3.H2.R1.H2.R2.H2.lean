@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos931_erdos_931_variants_exists_prime_R3_H2_R1_H2_R2
-import Mathlib.NumberTheory.Bertrand
 
 -- Step Erdos931.erdos_931.variants.exists_prime.R3.H2.R1.H2.R2.H2
 -- Credit: @derek1403
