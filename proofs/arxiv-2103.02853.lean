@@ -1,199 +1,159 @@
 import OMAStatements.S_arxiv_2103_02853
-import Mathlib
 
--- Problem: arxiv-2103.02853
--- Upstream: https://arxiv.org/abs/2103.02853
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
+open MeasureTheory OMA.S_arxiv_2103_02853
 
-
-namespace OMA.Aux_arxiv_2103_02853
-
-open MeasureTheory
-
-variable {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-
-theorem rawInt {d : ℕ} {X : Fin d → Ω → ℝ}
-    (hm : ∀ i, Measurable (X i)) (hb : ∀ i ω, 0 ≤ X i ω ∧ X i ω ≤ 1) :
-    ∀ i, Integrable (X i) μ := by
-  intro i
-  refine (integrable_const (1 : ℝ)).mono' (hm i).aestronglyMeasurable ?_
-  exact Filter.Eventually.of_forall fun x => by
-    simpa [Real.norm_of_nonneg (hb i x).1] using (hb i x).2
-
-theorem rawPair {d : ℕ} {X : Fin d → Ω → ℝ}
-    (hm : ∀ i, Measurable (X i)) (hb : ∀ i ω, 0 ≤ X i ω ∧ X i ω ≤ 1) :
-    ∀ i j, Integrable (fun x => X i x * X j x) μ := by
-  intro i j
-  apply (integrable_const (1 : ℝ)).mono' ((hm i).mul (hm j)).aestronglyMeasurable
-  exact Filter.Eventually.of_forall fun x => by
-    simp only [Pi.mul_apply]
-    rw [Real.norm_of_nonneg (mul_nonneg (hb i x).1 (hb j x).1)]
-    exact mul_le_one₀ (hb i x).2 (hb j x).1 (hb j x).2
-
-theorem rawTriple {d : ℕ} {X : Fin d → Ω → ℝ}
-    (hm : ∀ i, Measurable (X i)) (hb : ∀ i ω, 0 ≤ X i ω ∧ X i ω ≤ 1) :
-    ∀ i j l, Integrable (fun x => X i x * X j x * X l x) μ := by
-  intro i j l
-  apply (integrable_const (1 : ℝ)).mono' (((hm i).mul (hm j)).mul (hm l)).aestronglyMeasurable
-  exact Filter.Eventually.of_forall fun x => by
-    simp only [Pi.mul_apply]
-    rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg (hb i x).1 (hb j x).1) (hb l x).1)]
-    exact mul_le_one₀ (mul_le_one₀ (hb i x).2 (hb j x).1 (hb j x).2) (hb l x).1 (hb l x).2
-
-theorem centerPair {f g : Ω → ℝ} {a b : ℝ}
-    (hf : Integrable f μ) (hg : Integrable g μ)
-    (hfg : Integrable (fun x => f x * g x) μ)
-    (ha : ∫ x, f x ∂μ = a) (hb : ∫ x, g x ∂μ = b) :
-    ∫ x, (f x - a) * (g x - b) ∂μ = (∫ x, f x * g x ∂μ) - a*b := by
-  simp only [mul_sub, sub_mul]
-  erw [integral_sub (hfg.sub (hg.const_mul a)) ((hf.mul_const b).sub (integrable_const _)),
-      integral_sub hfg (hg.const_mul a), integral_sub (hf.mul_const b) (integrable_const _),
-      integral_const_mul, integral_mul_const, integral_const, ha, hb]
-  simp
-
-theorem centerTriple {f g h : Ω → ℝ} {a b c : ℝ}
-    (hf : Integrable f μ) (hg : Integrable g μ) (hh : Integrable h μ)
-    (hfg : Integrable (fun x => f x * g x) μ)
-    (hfh : Integrable (fun x => f x * h x) μ)
-    (hgh : Integrable (fun x => g x * h x) μ)
-    (hfgh : Integrable (fun x => f x * g x * h x) μ)
-    (ha : ∫ x, f x ∂μ = a) (hb : ∫ x, g x ∂μ = b) (hc : ∫ x, h x ∂μ = c) :
-    ∫ x, (f x - a) * (g x - b) * (h x - c) ∂μ =
-      (∫ x, f x * g x * h x ∂μ) - a*(∫ x, g x * h x ∂μ) -
-        b*(∫ x, f x * h x ∂μ) - c*(∫ x, f x * g x ∂μ) + 2*a*b*c := by
-  calc
-    _ = ∫ x, (f x * g x * h x - a * (g x * h x) - b * (f x * h x) -
-      c * (f x * g x)) + (a*b*h x + a*c*g x + b*c*f x) - a*b*c ∂μ := by
-        apply integral_congr_ae
-        exact Filter.Eventually.of_forall fun x => by ring
-    _ = _ := by
-      erw [integral_sub (((hfgh.sub (hgh.const_mul a)).sub (hfh.const_mul b)).sub
-        (hfg.const_mul c) |>.add (((hh.const_mul (a*b)).add (hg.const_mul (a*c))).add
-        (hf.const_mul (b*c)))) (integrable_const _)]
-      erw [integral_add (((hfgh.sub (hgh.const_mul a)).sub (hfh.const_mul b)).sub
-        (hfg.const_mul c)) (((hh.const_mul (a*b)).add (hg.const_mul (a*c))).add
-        (hf.const_mul (b*c)))]
-      erw [integral_sub ((hfgh.sub (hgh.const_mul a)).sub (hfh.const_mul b)) (hfg.const_mul c),
-        integral_sub (hfgh.sub (hgh.const_mul a)) (hfh.const_mul b),
-        integral_sub hfgh (hgh.const_mul a),
-        integral_add ((hh.const_mul (a*b)).add (hg.const_mul (a*c))) (hf.const_mul (b*c)),
-        integral_add (hh.const_mul (a*b)) (hg.const_mul (a*c))]
-      simp [integral_const_mul, ha, hb, hc]
-      ring
-
-end OMA.Aux_arxiv_2103_02853
-
-open MeasureTheory OMA.S_arxiv_2103_02853 OMA.Aux_arxiv_2103_02853 in
+set_option maxHeartbeats 2000000 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2103_02853.main := by
-  intro Ω _ μ _ d X α β N hα hβ hN hD
-  rcases hD with ⟨hm, hb, h1, h2, h3⟩
-  have hT : 0 < tot α β := by
+  intro Ω _ μ _ d X α β N hα hβ hN h
+  obtain ⟨hm, hb, h1, h2, h3⟩ := h
+  have ht : 0 < tot α β := by
     unfold tot
     exact add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun i _ => (hα i).le) hβ
-  have hT1 : 0 < tot α β + 1 / N := by positivity
-  have hT2 : 0 < tot α β + 2 / N := by positivity
-  have heps : 0 < epsN α β N := by unfold epsN; positivity
-  have hmean : ∀ i, ∫ x, X i x ∂μ = rr α β i := h1
-  have hi := rawInt (μ := μ) hm hb
-  have hij := rawPair (μ := μ) hm hb
-  have hijl := rawTriple (μ := μ) hm hb
-  have hcov : ∀ i j, ∫ x, (X i x - rr α β i) * (X j x - rr α β j) ∂μ =
+  have he : 0 < epsN α β N := by unfold epsN; positivity
+  have bounded {F : Ω → ℝ} (hf : Measurable F) (hF : ∀ w, F w ∈ Set.Icc (0 : ℝ) 1) :
+      Integrable F μ :=
+    ((memLp_top_of_bound hf.aestronglyMeasurable 1
+      (Filter.Eventually.of_forall fun w => by
+        rw [Real.norm_of_nonneg (hF w).1]
+        exact (hF w).2)).mono_exponent (show (1 : ENNReal) ≤ ⊤ from le_top)).integrable le_rfl
+  have hi (i) := bounded (hm i) (hb i)
+  have hij (i j) : Integrable (fun w => X i w * X j w) μ :=
+    bounded ((hm i).mul (hm j)) fun w =>
+      ⟨mul_nonneg (hb i w).1 (hb j w).1,
+        mul_le_one₀ (hb i w).2 (hb j w).1 (hb j w).2⟩
+  have hijk (i j l) : Integrable (fun w => X i w * X j w * X l w) μ :=
+    bounded (((hm i).mul (hm j)).mul (hm l)) fun w =>
+      ⟨mul_nonneg (mul_nonneg (hb i w).1 (hb j w).1) (hb l w).1,
+        mul_le_one₀ (mul_le_one₀ (hb i w).2 (hb j w).1 (hb j w).2) (hb l w).1 (hb l w).2⟩
+  have mean (i) : ∫ w, X i w - rr α β i ∂μ = 0 := by
+    rw [integral_sub (hi i) (integrable_const _), h1]
+    simp [rr]
+  have eps : epsN α β N = (1 / N) / tot α β := by rw [epsN, div_div]
+  have second (i j) :
+      ∫ w, (X i w - rr α β i) * (X j w - rr α β j) ∂μ =
         epsN α β N * rr α β i * ((if i = j then 1 else 0) - rr α β j) / (1 + epsN α β N) := by
-    intro i j
-    rw [centerPair (hi i) (hi j) (hij i j) (hmean i) (hmean j), h2]
-    unfold rr epsN
-    by_cases h : i = j
-    · subst j
-      simp only [if_true]
-      field_simp; ring
-    · simp only [if_neg h]
-      field_simp; ring
-  refine ⟨hcov, ?_, ?_⟩
+    simp (disch := solve_by_elim [Integrable.sub, Integrable.mul_const, Integrable.const_mul,
+      integrable_const]) only [sub_mul, mul_sub, integral_sub, integral_mul_const, integral_const_mul,
+        integral_const, probReal_univ, one_smul]
+    rw [h2, h1, h1, eps]
+    unfold rr
+    by_cases hEq : i = j
+    all_goals
+      simp only [hEq, if_true, if_false]
+      field_simp [hN.ne', ht.ne', show tot α β + 1 / N ≠ 0 by positivity,
+        show 1 + (1 / N) / tot α β ≠ 0 by positivity]
+      ring
+  refine ⟨second, ?_, ?_⟩
   · intro i j l
-    rw [centerTriple (hi i) (hi j) (hi l) (hij i j) (hij i l) (hij j l) (hijl i j l)
-      (hmean i) (hmean j) (hmean l), h3, h2, h2, h2]
-    unfold rr epsN
+    have expand (w : Ω) :
+        (X i w - rr α β i) * (X j w - rr α β j) * (X l w - rr α β l) =
+          X i w * X j w * X l w - X i w * X j w * rr α β l -
+          X i w * X l w * rr α β j - X j w * X l w * rr α β i +
+          X i w * (rr α β j * rr α β l) + X j w * (rr α β i * rr α β l) +
+          X l w * (rr α β i * rr α β j) - rr α β i * rr α β j * rr α β l := by ring
+    have a := hijk i j l
+    have b := (hij i j).mul_const (rr α β l)
+    have c := (hij i l).mul_const (rr α β j)
+    have d' := (hij j l).mul_const (rr α β i)
+    have e := (hi i).mul_const (rr α β j * rr α β l)
+    have f' := (hi j).mul_const (rr α β i * rr α β l)
+    have g := (hi l).mul_const (rr α β i * rr α β j)
+    have ab := a.sub b
+    have abc := ab.sub c
+    have abcd := abc.sub d'
+    have abcde := abcd.add e
+    have abcdef := abcde.add f'
+    have abcdefg := abcdef.add g
+    simp only [expand]
+    have linear0 := integral_sub abcdefg (integrable_const (rr α β i * rr α β j * rr α β l))
+    simp only [Pi.add_apply, Pi.sub_apply] at linear0
+    rw [linear0]
+    have linear1 := integral_add abcdef g
+    simp only [Pi.add_apply, Pi.sub_apply] at linear1
+    rw [linear1]
+    have linear2 := integral_add abcde f'
+    simp only [Pi.add_apply, Pi.sub_apply] at linear2
+    rw [linear2]
+    have linear3 := integral_add abcd e
+    simp only [Pi.sub_apply] at linear3
+    rw [linear3]
+    have linear4 := integral_sub abc d'
+    simp only [Pi.sub_apply] at linear4
+    rw [linear4]
+    have linear5 := integral_sub ab c
+    simp only [Pi.sub_apply] at linear5
+    rw [linear5]
+    have linear6 := integral_sub a b
+    rw [linear6]
+    simp only [integral_mul_const, integral_const, probReal_univ, one_smul, h3, h2, h1, eps, rr]
+    rw [show 2 / N = 2 * (1 / N) by ring]
+    have hD1 : tot α β + 1 / N ≠ 0 := by positivity
+    have hD2 : tot α β + 2 * (1 / N) ≠ 0 := by positivity
     by_cases hij' : i = j
     · subst j
       by_cases hil' : i = l
       · subst l
         simp
-        field_simp; ring
+        field_simp [hN.ne', ht.ne', hD1, hD2]
+        ring
       · simp [hil']
-        field_simp; ring
+        field_simp [hN.ne', ht.ne', hD1, hD2]
+        ring
     · by_cases hil' : i = l
       · subst l
         simp [hij', Ne.symm hij']
-        field_simp; ring
+        field_simp [hN.ne', ht.ne', hD1, hD2]
+        ring
       · by_cases hjl' : j = l
         · subst l
           simp [hij']
-          field_simp; ring
+          field_simp [hN.ne', ht.ne', hD1, hD2]
+          ring
         · simp [hij', hil', hjl']
-          field_simp; ring
+          field_simp [hN.ne', ht.ne', hD1, hD2]
+          ring
   · intro i E hE
-    let f := fun x => X i x - rr α β i
+    let f : Ω → ℝ := fun w => X i w - rr α β i
     have hf : Integrable f μ := (hi i).sub (integrable_const _)
-    have hzero : ∫ x, f x ∂μ = 0 := by
-      dsimp [f]
-      rw [integral_sub (hi i) (integrable_const _), hmean]
-      simp
-    have hcomp := integral_add_compl hE hf
-    rw [hzero] at hcomp
-    change |∫ x in E, f x ∂μ| ≤ _
-    have hneg : (∫ x in E, f x ∂μ) = -(∫ x in Eᶜ, f x ∂μ) := by linarith
-    rw [hneg, abs_neg]
-    have hfmeas : Measurable f := (hm i).sub measurable_const
-    have hfp : MemLp f (ENNReal.ofReal 2) (μ.restrict Eᶜ) :=
-      memLp_of_bounded (a := -rr α β i) (b := 1 - rr α β i)
-        (Filter.Eventually.of_forall fun x => ⟨by dsimp [f]; linarith [(hb i x).1],
-          by dsimp [f]; linarith [(hb i x).2]⟩) hfmeas.aestronglyMeasurable _
-    have hg : MemLp (fun _ : Ω => (1 : ℝ)) (ENNReal.ofReal 2) (μ.restrict Eᶜ) :=
-      memLp_of_bounded (a := 1) (b := 1) (Filter.Eventually.of_forall fun _ => ⟨le_rfl, le_rfl⟩)
-        measurable_const.aestronglyMeasurable _
-    have hHolder := integral_mul_norm_le_Lp_mul_Lq Real.HolderConjugate.two_two hfp hg
-    simp only [norm_one, mul_one, Real.one_rpow, ← Real.sqrt_eq_rpow] at hHolder
-    have hcs : |∫ x in Eᶜ, f x ∂μ| ≤
-      Real.sqrt (∫ x in Eᶜ, f x * f x ∂μ) * Real.sqrt (μ.real Eᶜ) := by
-      calc
-        _ ≤ ∫ x in Eᶜ, ‖f x‖ ∂μ := by
-          rw [← Real.norm_eq_abs]
-          exact norm_integral_le_integral_norm f
-        _ ≤ _ := by
-          convert hHolder using 2
-          · congr 1
-            apply integral_congr_ae
-            exact Filter.Eventually.of_forall fun x => by
-              change f x * f x = ‖f x‖ ^ (2 : ℝ)
-              rw [show (2 : ℝ) = ↑(2 : ℕ) by norm_num, Real.rpow_natCast, Real.norm_eq_abs,
-                sq_abs, pow_two]
-          · simp
-    have hr0 : 0 ≤ rr α β i := by unfold rr; exact div_nonneg (hα i).le hT.le
+    have hadd := integral_add_compl hE hf
+    rw [show (∫ w, f w ∂μ) = 0 from mean i] at hadd
+    have hcomp : (∫ w in E, f w ∂μ) = -(∫ w in Eᶜ, f w ∂μ) := by linarith
+    have hr0 : 0 ≤ rr α β i := by exact (div_pos (hα i) ht).le
     have hr1 : rr α β i ≤ 1 := by
-      unfold rr
-      apply (div_le_one hT).2
+      apply (div_le_iff₀ ht).2
       unfold tot
-      have hs : α i ≤ ∑ k, α k := Finset.single_le_sum (fun k _ => (hα k).le) (Finset.mem_univ i)
+      have hs : α i ≤ ∑ k : Fin d, α k :=
+        Finset.single_le_sum (fun k _ => (hα k).le) (Finset.mem_univ i)
       linarith
-    have hglobal : (∫ x, f x * f x ∂μ) ≤ epsN α β N := by
+    have hfbound (w) : ‖f w‖ ≤ 1 := by
+      rw [Real.norm_eq_abs, abs_le]
       dsimp [f]
-      rw [hcov, if_pos rfl]
-      apply (div_le_iff₀ (by positivity : 0 < 1 + epsN α β N)).2
-      have hprod : rr α β i * (1 - rr α β i) ≤ 1 :=
-        mul_le_one₀ hr1 (by linarith) (by linarith)
-      calc
-        _ = epsN α β N * (rr α β i * (1 - rr α β i)) := by ring
-        _ ≤ epsN α β N * 1 := mul_le_mul_of_nonneg_left hprod heps.le
-        _ ≤ _ := by nlinarith [sq_nonneg (epsN α β N)]
-    have hsqInt : Integrable (fun x => f x * f x) μ := by
-      apply (integrable_const (1 : ℝ)).mono' (hfmeas.mul hfmeas).aestronglyMeasurable
-      exact Filter.Eventually.of_forall fun x => by
-        simp only [Pi.mul_apply]
-        rw [Real.norm_of_nonneg (mul_self_nonneg _)]
-        have hlow : -1 ≤ f x := by dsimp [f]; linarith [(hb i x).1]
-        have hup : f x ≤ 1 := by dsimp [f]; linarith [(hb i x).2]
-        nlinarith
-    have hlocal : (∫ x in Eᶜ, f x * f x ∂μ) ≤ epsN α β N :=
-      (setIntegral_le_integral hsqInt (Filter.Eventually.of_forall fun x => mul_self_nonneg (f x))).trans hglobal
-    exact hcs.trans (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hlocal) (Real.sqrt_nonneg _))
+      exact ⟨by linarith [(hb i w).1], by linarith [(hb i w).2]⟩
+    have hfmem : MemLp f (ENNReal.ofReal 2) (μ.restrict Eᶜ) :=
+      (memLp_top_of_bound hf.aestronglyMeasurable.restrict 1
+        (Filter.Eventually.of_forall hfbound)).mono_exponent le_top
+    have hsq : Integrable (fun w => f w ^ 2) μ := by
+      have hp : Integrable (fun w => (X i w - rr α β i) * (X i w - rr α β i)) μ := by
+        simp only [sub_mul, mul_sub]
+        exact (((hij i i).sub ((hi i).const_mul _)).sub
+          (((hi i).mul_const _).sub (integrable_const _)))
+      simpa [pow_two, f] using hp
+    have hvar : (∫ w, f w ^ 2 ∂μ) ≤ epsN α β N := by
+      simp only [f, pow_two]
+      rw [second]
+      simp only [if_true, eq_self]
+      apply (div_le_iff₀ (by positivity)).2
+      have hr : rr α β i * (1 - rr α β i) ≤ 1 :=
+        mul_le_one₀ hr1 (sub_nonneg.mpr hr1) (by linarith)
+      nlinarith [mul_le_mul_of_nonneg_left hr he.le]
+    have hs := integral_mul_norm_le_Lp_mul_Lq
+      (p := 2) (q := 2) (by norm_num [Real.holderConjugate_iff])
+      hfmem (memLp_const (1 : ℝ))
+    simp only [norm_one, integral_const, smul_eq_mul,
+      Real.norm_eq_abs, Real.rpow_two, sq_abs, one_pow, mul_one, measureReal_restrict_apply_univ, ← Real.sqrt_eq_rpow] at hs
+    rw [hcomp, abs_neg]
+    refine abs_integral_le_integral_abs.trans (hs.trans ?_)
+    gcongr
+    exact (setIntegral_le_integral hsq (Filter.Eventually.of_forall fun w => sq_nonneg (f w))).trans hvar
