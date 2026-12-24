@@ -3,55 +3,71 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_319539.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · -- 1. Snake lemma: unique n-divisibility of ker(π)
-    intro P Q _ _ π n hdiv hinj hsurj
+  · intro P Q _ _ π n hdiv hinj hsurj
     constructor
-    · rintro ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩ heq
-      have hsub : n • (x₁ - x₂) = 0 := by
-        rw [smul_sub, show n • x₁ = n • x₂ from congrArg Subtype.val heq, sub_self]
-      have hpi : π (x₁ - x₂) = 0 := by
-        rw [map_sub, hx₁, hx₂, sub_self]
-      exact Subtype.ext (sub_eq_zero.mp (hinj (x₁ - x₂) hsub hpi))
+    · rintro ⟨a, ha⟩ ⟨b, hb⟩ h
+      have h' : n • a = n • b := congrArg Subtype.val h
+      have : a - b = 0 := by
+        apply hinj
+        · rw [smul_sub, h', sub_self]
+        · rw [map_sub, show π a = 0 from ha, show π b = 0 from hb, sub_self]
+      exact Subtype.ext (sub_eq_zero.mp this)
     · rintro ⟨x, hx⟩
       obtain ⟨y, hy⟩ := hdiv x
-      have hnq : n • π y = 0 := by rw [← map_nsmul, hy, hx]
-      obtain ⟨z, hnz, hpi_z⟩ := hsurj (π y) hnq
-      refine ⟨⟨y - z, ?_⟩, Subtype.ext ?_⟩
-      · simp only [AddMonoidHom.mem_ker, map_sub, hpi_z, sub_self]
-      · simp only [smul_sub, hy, hnz, sub_zero]
-  · -- 2. Derivative of X^n - 1 at 1 in char p
-    intro k _ p n _
-    have hderiv : (Polynomial.X ^ n - 1 : Polynomial k).derivative.eval 1 = (n : k) := by
-      simp [Polynomial.derivative_sub, Polynomial.derivative_X_pow]
-    rw [hderiv]
-    exact ⟨fun hd ↦ (CharP.cast_eq_zero_iff k p n).mpr hd,
-      fun hnd h0 ↦ hnd ((CharP.cast_eq_zero_iff k p n).mp h0)⟩
-  · -- 3. Coprime n bijective vs p not injective on nonzero p-torsion
-    intro G _ p hpt
-    refine ⟨fun n hcop ↦ ?_, fun ⟨x, hx⟩ hinj ↦ ?_⟩
-    · have hbez := Nat.gcd_eq_gcd_ab p n
-      rw [hcop.gcd_eq_one] at hbez
-      let u := Nat.gcdA p n
-      let v := Nat.gcdB p n
-      have hinv : ∀ x : G, n • (v • x) = x ∧ v • (n • x) = x := fun x ↦ by
-        have h1 : (p : ℤ) • x = 0 := by simpa [natCast_zsmul] using hpt x
-        have hcalc : (v * (n : ℤ)) • x = x := by
-          have hlin : (v * (n : ℤ)) • x = (1 - u * (p : ℤ)) • x := by
-            congr 1; simp only [Nat.cast_one] at hbez; dsimp only [u, v]; linarith
-          rw [hlin, sub_zsmul, one_zsmul, mul_zsmul, h1, zsmul_zero]; simp
-        exact ⟨by rw [← natCast_zsmul, ← mul_zsmul, mul_comm]; exact hcalc,
-               by rw [← natCast_zsmul, ← mul_zsmul]; exact hcalc⟩
-      exact ⟨fun x y hxy ↦ by
-          have := congrArg (v • ·) hxy
-          simpa [(hinv x).2, (hinv y).2] using this,
-        fun y ↦ ⟨v • y, (hinv y).1⟩⟩
-    · have h0 : p • x = p • (0 : G) := by rw [hpt x, smul_zero]
-      exact hx (hinj h0)
-  · -- 4. Bijective multiplication by n implies trivial K[n] and K / nK = 0
-    intro K _ n ⟨hinj, hsurj⟩
-    refine ⟨fun x hx ↦ hinj (by simpa using hx), ⟨fun q₁ q₂ ↦ ?_⟩⟩
-    have hz : ∀ q : K ⧸ (n • AddMonoidHom.id K).range, q = 0 := fun q ↦ by
-      obtain ⟨x, rfl⟩ := QuotientAddGroup.mk'_surjective _ q
-      obtain ⟨y, hy⟩ := hsurj x
-      exact (QuotientAddGroup.eq_zero_iff x).mpr ⟨y, by simpa using hy⟩
-    rw [hz q₁, hz q₂]
+      have h1 : n • π y = 0 := by
+        rw [← map_nsmul, hy]; exact hx
+      obtain ⟨z, hz, hz'⟩ := hsurj _ h1
+      refine ⟨⟨y - z, ?_⟩, ?_⟩
+      · rw [AddMonoidHom.mem_ker, map_sub, hz', sub_self]
+      · apply Subtype.ext
+        show n • (y - z) = x
+        rw [smul_sub, hz, sub_zero, hy]
+  · intro k _ p n _
+    have e : (Polynomial.X ^ n - 1 : Polynomial k).derivative.eval 1 = (n : k) := by
+      simp [Polynomial.derivative_X_pow]
+    rw [e]
+    exact ⟨fun h => (CharP.cast_eq_zero_iff k p n).mpr h,
+      fun h h0 => h ((CharP.cast_eq_zero_iff k p n).mp h0)⟩
+  · intro G _ p hp
+    constructor
+    · intro n hc
+      have hb : (p : ℤ) * p.gcdA n + (n : ℤ) * p.gcdB n = 1 := by
+        rw [← Nat.gcd_eq_gcd_ab, hc]; rfl
+      have key : ∀ x : G, p.gcdB n • (n • x) = x := by
+        intro x
+        have h0 : ((p : ℤ) * p.gcdA n) • x = 0 := by
+          rw [mul_comm, mul_smul, natCast_zsmul, hp, smul_zero]
+        calc p.gcdB n • (n • x) = ((n : ℤ) * p.gcdB n) • x := by
+              rw [mul_comm, mul_smul, natCast_zsmul]
+          _ = ((p : ℤ) * p.gcdA n + (n : ℤ) * p.gcdB n) • x := by
+              rw [add_smul, h0, zero_add]
+          _ = x := by rw [hb, one_smul]
+      constructor
+      · intro a b h
+        have h' : n • a = n • b := h
+        rw [← key a, ← key b, h']
+      · intro x
+        refine ⟨p.gcdB n • x, ?_⟩
+        show n • (p.gcdB n • x) = x
+        rw [smul_comm]; exact key x
+    · rintro ⟨x, hx⟩ h
+      apply hx
+      apply h
+      show p • x = p • (0 : G)
+      rw [hp, smul_zero]
+  · intro K _ n h
+    constructor
+    · intro x hx
+      apply h.1
+      show n • x = n • (0 : K)
+      rw [hx, smul_zero]
+    · have : (n • AddMonoidHom.id K).range = ⊤ := by
+        rw [eq_top_iff]
+        intro x _
+        obtain ⟨y, hy⟩ := h.2 x
+        exact ⟨y, by simpa using hy⟩
+      refine ⟨fun a b => ?_⟩
+      obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective a
+      obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective b
+      rw [QuotientAddGroup.eq, this]
+      trivial
