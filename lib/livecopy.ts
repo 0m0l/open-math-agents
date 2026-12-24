@@ -25,7 +25,7 @@ export const DAYS = 120;
 export const OLD_MS = 600_000;
 const DAY = 86_400_000;
 
-export function liveCopyOf(solved: SolvedLite[], infoOf: (id: string) => { outcome: Outcome }, now = Date.now()): LiveCopy {
+export function liveCopyOf(solved: Iterable<SolvedLite>, infoOf: (id: string) => { outcome: Outcome }, now = Date.now()): LiveCopy {
   const outcome = (id: string) => infoOf(id).outcome;
   const day: Record<Outcome, number> = { open: 0, pending: 0, misstated: 0, known: 0, warmup: 0, step: 0 };
   const days: Record<string, number> = {}, from = new Date(now - DAYS * DAY).toISOString().slice(0, 10), models = new Set<string>();

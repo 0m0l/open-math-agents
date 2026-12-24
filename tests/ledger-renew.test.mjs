@@ -786,12 +786,12 @@ test("PROFILE_SLICES_LATE: a slice cut short, of another form or gone is made ag
   });
 });
 
-test("the cron: the tables first, the merges last, never both in one run; an error in the first does not stop the second", () => {
+test("the cron: the tables after the other steps and before the merges, never both in one run; an error in the first does not stop the second", () => {
   const src = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("async scheduled("), src.indexOf("const DOWN_HTML"));
   const at = (x) => { assert.equal(body.split(x).length, 2, x); return body.indexOf(x); };
   assert.ok(at("renewLedgerMerges()") > at("runAcceptedMail()"));
-  assert.ok(at("renewTables(at)") < at("mergeReports(store"));
+  assert.ok(at("mergeReports(store") > 0 && at("runOpsSample(at)") > 0 && at("renewTables(at)") > Math.max(at("mergeReports(store"), at("runBlobBackfill()"), at("runBlobReconcile(at)"), at("runAcceptedMail()"), at("runOpsSample(at)")));
   assert.ok(at("if (tables) return;") < at("renewLedgerMerges()") && at("if (tables) return;") > at("runOpsSample(at)"));
   assert.ok(!/catch \(e\) \{\s*tables = true/.test(body));
 });

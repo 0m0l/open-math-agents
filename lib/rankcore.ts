@@ -102,7 +102,7 @@ export function modelRanking(solved: Iterable<SolvedLite>, outcome: (id: string)
 export type PersonCounts = [string, number, number, number, number, number, number, number, number];
 const PART = ["open", "pending", "misstated", "known", "warmup", "steps", "day", "week"] as const;
 /** Each contributor's results, in the order they first appear in the list. */
-export function personCounts(solved: SolvedLite[], outcome: (id: string) => Outcome, now = Date.now()): PersonCounts[] {
+export function personCounts(solved: Iterable<SolvedLite>, outcome: (id: string) => Outcome, now = Date.now()): PersonCounts[] {
   const by = new Map<string, Acc>();
   for (const s of solved) {
     const h = s.handle.toLowerCase();

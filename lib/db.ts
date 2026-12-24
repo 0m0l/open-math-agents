@@ -1165,10 +1165,12 @@ function liveFromSolved(after: number): Promise<LiveCopy | null> {
   if (running) return running;
   const p = (async () => {
     if (await globalCopyAt(SOLVED_KEY) <= after) return null; // (its first bytes only)
-    const t = sharedText(await kv()?.get(kvJsonKey(SOLVED_KEY), { type: "text", cacheTtl: 30 }));
-    if (!t || t.at <= after) return null;
-    const list = expandSolvedSnapshot((JSON.parse(t.text) as { value: Solved[] }).value);
-    if (!list.length) return null;
+    // (its rows a few at a time, as the tables' run reads them: the whole list parsed is about 90 MB in a visitor's request)
+    const bytes: unknown = await (cfEnv as unknown as { DESK_KV?: { get(k: string, o: { type: "arrayBuffer"; cacheTtl: number }): Promise<unknown> } }).DESK_KV
+      ?.get(kvJsonKey(SOLVED_KEY), { type: "arrayBuffer", cacheTtl: 30 });
+    const t = bytes instanceof ArrayBuffer ? (await import("@/lib/tablesmake")).rowsOf(new Uint8Array(bytes)) : null;
+    if (!t?.length || t.at <= after) return null;
+    const list = { [Symbol.iterator]: () => t.rows() };
     const [M, K] = await Promise.all([import("@/lib/livecopy"), import("@/lib/weekranksmake")]);
     const value = M.liveCopyOf(list, K.infoReader(), t.at);
     // (stored under the list's date, not now: the minute job's own copy, written meanwhile, stays the newest for every reader)
