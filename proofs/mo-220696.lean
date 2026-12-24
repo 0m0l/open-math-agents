@@ -2,196 +2,145 @@ import OMAStatements.S_mo_220696
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
-open MeasureTheory Set
 open OMA.S_mo_220696
+open MeasureTheory Set
+open scoped ENNReal
 
-namespace WeightedEnergyProof
+namespace OMA.P_mo_220696
 
-private noncomputable def w (a x : ℝ) : ℝ := (1 + x ^ 2) ^ (a / 2)
+lemma base_pos (x : ℝ) : 0 < 1 + x ^ 2 := by positivity
 
-private lemma w_pos (a x : ℝ) : 0 < w a x :=
-  Real.rpow_pos_of_pos (by positivity) _
+lemma energy_finite {p m : ℝ} {f : ℝ → ℝ} (hf : Measurable f) :
+    weightedLpEnergy p m f ≠ ⊤ ↔
+      Integrable (fun x : ℝ ↦ ((1 + x ^ 2) ^ (m / 2) * |f x|) ^ p) := by
+  apply lintegral_ofReal_ne_top_iff_integrable
+  · exact (show Measurable (fun x : ℝ ↦ ((1 + x ^ 2) ^ (m / 2) * |f x|) ^ p) by
+      fun_prop).aestronglyMeasurable
+  · exact Filter.Eventually.of_forall fun x ↦ Real.rpow_nonneg (by positivity) _
 
-private lemma w_measurable (a : ℝ) : Measurable (w a) := by
-  unfold w
-  exact (measurable_const.add (measurable_id.pow_const (2 : ℕ))).pow_const _
-
-private lemma w_add (a b x : ℝ) : w a x * w b x = w (a + b) x := by
-  unfold w
-  rw [← Real.rpow_add (by positivity : 0 < 1 + x ^ 2)]
-  congr 1
-  ring
-
-private lemma w_div (a b x y : ℝ) (hy : 0 ≤ y) :
-    w a x * |y / w b x| = w (a - b) x * y := by
-  rw [abs_of_nonneg (div_nonneg hy (w_pos b x).le)]
-  have he : w (a - b) x * w b x = w a x := by rw [w_add, sub_add_cancel]
-  rw [← he]
-  field_simp [(w_pos b x).ne']
-  <;> ring
-
-private lemma gap_pos {p q : ℝ} (hq : 0 < q) (hqp : q < p) :
-    0 < 1 / q - 1 / p :=
-  sub_pos.mpr (one_div_lt_one_div_of_lt hq hqp)
-
-private lemma strictBound (p q a b : ℝ) (hq : 0 < q) (hqp : q < p)
-    (hab : b < a - (1 / q - 1 / p)) :
+lemma strict_bound (p q m n : ℝ) (hp : 0 < p) (hpq : p < q)
+    (hmn : n < m - (1 / p - 1 / q)) :
     ∃ C : ENNReal, C ≠ ⊤ ∧ ∀ f : ℝ → ℝ, Measurable f →
-      (weightedLpEnergy q b f) ^ (1 / q) ≤ C * (weightedLpEnergy p a f) ^ (1 / p) := by
-  have hp : 0 < p := hq.trans hqp
-  let d := 1 / q - 1 / p
-  have hd : 0 < d := gap_pos hq hqp
-  let r := 1 / d
-  have hr : 0 < r := one_div_pos.mpr hd
-  have hqr : 1 / q = 1 / p + 1 / r := by
-    rw [show 1 / r = d by simp [r]]
-    dsimp [d]
-    ring
-  have hdim : (Module.finrank ℝ ℝ : ℝ) < (a - b) * r := by
-    simp only [Module.finrank_self, Nat.cast_one, r, mul_one_div]
-    exact (lt_div_iff₀ hd).mpr (by dsimp [d]; linarith)
-  have hi : Integrable (fun x : ℝ => w (b - a) x ^ r) := by
-    convert (integrable_rpow_neg_one_add_norm_sq (μ := volume) hdim) using 1
-    ext x
-    rw [w, ← Real.rpow_mul (by positivity), Real.norm_eq_abs, sq_abs]
-    congr 1
-    ring
-  let B : ℝ → ENNReal := fun x => ENNReal.ofReal (w (b - a) x)
-  have hB : Measurable B := (w_measurable _).ennreal_ofReal
-  let K : ENNReal := ∫⁻ x, (B x) ^ r
-  have hK : K ≠ ⊤ := by
-    simpa only [K, B, ENNReal.ofReal_rpow_of_nonneg (w_pos _ _).le hr.le] using
-      (lintegral_ofReal_ne_top_iff_integrable hi.aestronglyMeasurable
-        (Filter.Eventually.of_forall fun x => Real.rpow_nonneg (w_pos _ x).le r)).mpr hi
-  refine ⟨K ^ (1 / r), ENNReal.rpow_ne_top_of_nonneg (one_div_nonneg.mpr hr.le) hK, ?_⟩
-  intro f hf
-  let A : ℝ → ENNReal := fun x => ENNReal.ofReal (w a x * |f x|)
-  have hA : Measurable A :=
-    ((w_measurable _).mul (continuous_abs.measurable.comp hf)).ennreal_ofReal
-  have eA : (∫⁻ x, A x ^ p) = weightedLpEnergy p a f := by
-    refine lintegral_congr fun x => ?_
-    exact ENNReal.ofReal_rpow_of_nonneg (mul_nonneg (w_pos _ _).le (abs_nonneg _)) hp.le
-  have eAB : (∫⁻ x, (A * B) x ^ q) = weightedLpEnergy q b f := by
-    refine lintegral_congr fun x => ?_
-    change (ENNReal.ofReal (w a x * |f x|) * ENNReal.ofReal (w (b - a) x)) ^ q =
-      ENNReal.ofReal ((w b x * |f x|) ^ q)
-    rw [← ENNReal.ofReal_mul (mul_nonneg (w_pos _ _).le (abs_nonneg _)),
-      mul_right_comm, w_add, add_sub_cancel, ENNReal.ofReal_rpow_of_nonneg
-        (mul_nonneg (w_pos _ _).le (abs_nonneg _)) hq.le]
-  have H := ENNReal.lintegral_Lp_mul_le_Lq_mul_Lr hq hqp hqr volume
-    hA.aemeasurable hB.aemeasurable
-  rw [eAB, eA] at H
-  exact H.trans_eq (mul_comm _ _)
+      (weightedLpEnergy p n f) ^ (1 / p) ≤ C * (weightedLpEnergy q m f) ^ (1 / q) := by
+  let d : ℝ := 1 / p - 1 / q
+  have hd : 0 < d := sub_pos.mpr (one_div_lt_one_div_of_lt hp hpq)
+  let r : ℝ := d⁻¹
+  have hr : 0 < r := inv_pos.mpr hd
+  have hdr : d * r = 1 := mul_inv_cancel₀ hd.ne'
+  have hsum : 1 / p = 1 / q + 1 / r := by simp [r, d, one_div]
+  let g := fun x : ℝ ↦ ENNReal.ofReal ((1 + x ^ 2) ^ ((n - m) / 2))
+  have hg : Measurable g := by dsimp [g]; fun_prop
+  have hgf : (∫⁻ x, g x ^ r) ≠ ⊤ := by
+    let s : ℝ := (m - n) * r
+    have hs : 1 < s := by
+      have h : d < m - n := by dsimp [d]; linarith
+      simpa only [hdr] using mul_lt_mul_of_pos_right h hr
+    have hi := integrable_rpow_neg_one_add_norm_sq
+      (E := ℝ) (μ := volume) (r := s) (by simpa using hs)
+    have he (x : ℝ) : g x ^ r = ENNReal.ofReal ((1 + ‖x‖ ^ 2) ^ (-s / 2)) := by
+      dsimp [g]
+      rw [ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos (base_pos x) _),
+        ← Real.rpow_mul (base_pos x).le, sq_abs]
+      rw [show (n - m) / 2 * r = -s / 2 by dsimp [s]; ring]
+    simp_rw [he]
+    exact (lintegral_ofReal_ne_top_iff_integrable hi.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x ↦ Real.rpow_nonneg (by positivity) _)).2 hi
+  refine ⟨(∫⁻ x, g x ^ r) ^ (1 / r),
+    ENNReal.rpow_ne_top_of_nonneg (by positivity) hgf, fun f hf ↦ ?_⟩
+  let F := fun x : ℝ ↦ ENNReal.ofReal ((1 + x ^ 2) ^ (m / 2) * |f x|)
+  have hF : Measurable F := by dsimp [F]; fun_prop
+  have he (x : ℝ) : (F * g) x ^ p = ENNReal.ofReal (((1 + x ^ 2) ^ (n / 2) * |f x|) ^ p) := by
+    change (ENNReal.ofReal ((1 + x ^ 2) ^ (m / 2) * |f x|) *
+      ENNReal.ofReal ((1 + x ^ 2) ^ ((n - m) / 2))) ^ p = _
+    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le]
+    rw [mul_right_comm, ← Real.rpow_add (base_pos x)]
+    rw [show m / 2 + (n - m) / 2 = n / 2 by ring]
+  have he' (x : ℝ) : F x ^ q = ENNReal.ofReal (((1 + x ^ 2) ^ (m / 2) * |f x|) ^ q) :=
+    ENNReal.ofReal_rpow_of_nonneg (by change 0 ≤ (1 + x ^ 2) ^ (m / 2) * |f x|; positivity)
+      (hp.trans hpq).le
+  have H := ENNReal.lintegral_Lp_mul_le_Lq_mul_Lr hp hpq hsum volume hF.aemeasurable hg.aemeasurable
+  simpa only [he, he', weightedLpEnergy] using (H.trans (le_of_eq (mul_comm _ _)))
 
-private lemma indicatorEnergy {s : Set ℝ} (hs : MeasurableSet s) {p a : ℝ} (hp : 0 < p)
-    {f : ℝ → ℝ} (hf : Measurable f) :
-    weightedLpEnergy p a (s.indicator f) ≠ ⊤ ↔
-      IntegrableOn (fun x => (w a x * |f x|) ^ p) s := by
-  let g : ℝ → ℝ := fun x => (w a x * |f x|) ^ p
-  have hg : Measurable g :=
-    ((w_measurable _).mul (continuous_abs.measurable.comp hf)).pow_const _
-  rw [weightedLpEnergy]
-  have hEq : (fun x => ENNReal.ofReal (((1 + x ^ 2) ^ (a / 2) * |s.indicator f x|) ^ p)) =
-      s.indicator (fun x => ENNReal.ofReal (g x)) := by
-    funext x
-    by_cases hx : x ∈ s
-    · simp [hx, g, w]
-    · simp [hx, Real.zero_rpow hp.ne']
-  rw [hEq, lintegral_indicator hs]
-  apply lintegral_ofReal_ne_top_iff_integrable hg.aestronglyMeasurable
-  exact Filter.Eventually.of_forall fun x => Real.rpow_nonneg
-    (mul_nonneg (w_pos _ x).le (abs_nonneg _)) p
+lemma profile_iff (t : ℝ) :
+    IntegrableOn (fun x : ℝ ↦ x ^ (-1 : ℝ) * Real.log x ^ t) (Ioi (Real.exp 1)) ↔ t < -1 := by
+  rw [← integrableOn_Ioi_rpow_iff (by norm_num : (0 : ℝ) < 1)]
+  simpa only [Real.rpow_neg_one, smul_eq_mul, Real.log_exp] using
+    integrableOn_comp_log_Ioi (fun x : ℝ ↦ x ^ t) (Real.exp_pos 1)
 
-private lemma logProfile (t : ℝ) :
-    IntegrableOn (fun x : ℝ => x⁻¹ * (Real.log x) ^ t) (Ioi (Real.exp 1)) ↔ t < -1 := by
-  simpa only [smul_eq_mul, Real.log_exp] using
-    (integrableOn_comp_log_Ioi (fun x : ℝ => x ^ t) (Real.exp_pos 1)).trans
-      (by rw [Real.log_exp]; exact integrableOn_Ioi_rpow_iff (by norm_num))
-
-private lemma w_upper {d x : ℝ} (hd : 0 ≤ d) (hx : 1 < x) :
-    w d x ≤ (2 : ℝ) ^ (d / 2) * x ^ d := by
-  have hx0 : 0 ≤ x := by linarith
-  have hx2 : (1 : ℝ) ≤ x ^ 2 := by nlinarith
-  calc
-    w d x ≤ (2 * x ^ 2) ^ (d / 2) :=
-      Real.rpow_le_rpow (by positivity) (by linarith) (by positivity)
-    _ = _ := by
-      rw [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (sq_nonneg _),
-        ← Real.rpow_two, ← Real.rpow_mul hx0]
-      congr 2
-      ring
-
-private lemma endpoint (p q a : ℝ) (hq : 0 < q) (hqp : q < p) :
-    ∃ f : ℝ → ℝ, Measurable f ∧ weightedLpEnergy p a f ≠ ⊤ ∧
-      weightedLpEnergy q (a - (1 / q - 1 / p)) f = ⊤ := by
-  have hp : 0 < p := hq.trans hqp
-  let d := 1 / q - 1 / p
-  have hd : 0 < d := gap_pos hq hqp
-  let b := a - d
+lemma endpoint (p q m : ℝ) (hp : 0 < p) (hpq : p < q) :
+    ∃ f : ℝ → ℝ, Measurable f ∧ weightedLpEnergy q m f ≠ ⊤ ∧
+      weightedLpEnergy p (m - (1 / p - 1 / q)) f = ⊤ := by
+  have hq := hp.trans hpq
   let s := Ioi (Real.exp 1)
   have hs : MeasurableSet s := measurableSet_Ioi
-  let g : ℝ → ℝ := fun x => x ^ (-(1 / q)) * (Real.log x) ^ (-(1 / q))
-  let f : ℝ → ℝ := fun x => g x / w b x
-  have hf : Measurable f :=
-    ((measurable_id.pow_const _).mul (Real.measurable_log.pow_const _)).div (w_measurable _)
-  have h1x (x : ℝ) (hx : x ∈ s) : 1 < x :=
-    (Real.one_lt_exp_iff.mpr zero_lt_one).trans hx
-  have hg (x : ℝ) (hx : x ∈ s) : 0 ≤ g x :=
-    mul_nonneg (Real.rpow_nonneg (by linarith [h1x x hx]) _)
-      (Real.rpow_nonneg (Real.log_pos (h1x x hx)).le _)
-  have hqmul : -(1 / q) * q = -1 := by field_simp
-  have hpmul : -(1 / p) * p = -1 := by field_simp
-  refine ⟨s.indicator f, hf.indicator hs, (indicatorEnergy hs hp hf).mpr ?_, ?_⟩
-  · let c : ℝ := (2 : ℝ) ^ (d / 2)
-    have hc : 0 ≤ c := by dsimp [c]; positivity
-    have H : IntegrableOn (fun x : ℝ => x⁻¹ * (Real.log x) ^ (-(1 / q) * p)) s := by
-      apply (logProfile _).mpr
-      rw [neg_mul, neg_lt_neg_iff, one_div_mul_eq_div]
-      exact (one_lt_div hq).mpr hqp
-    refine (H.const_mul (c ^ p)).mono'
-      (((w_measurable _).mul (continuous_abs.measurable.comp hf)).pow_const p).aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) hs] with x hx
-    have hx0 : 0 ≤ x := by linarith [h1x x hx]
-    have hl : 0 ≤ Real.log x := (Real.log_pos (h1x x hx)).le
-    have hab : a - b = d := by dsimp [b]; ring
-    have hdx : d + -(1 / q) = -(1 / p) := by dsimp [d]; ring
-    have hcompare : w a x * |f x| ≤ c * (x ^ (-(1 / p)) * (Real.log x) ^ (-(1 / q))) := by
-      rw [show f x = g x / w b x from rfl, w_div _ _ _ _ (hg x hx), hab]
+  let d : ℝ := 1 / p - 1 / q
+  have hd : 0 < d := sub_pos.mpr (one_div_lt_one_div_of_lt hp hpq)
+  let f := s.indicator (fun x : ℝ ↦ (1 + x ^ 2) ^ (-m / 2) *
+    (x ^ (-1 / q) * Real.log x ^ (-1 / p)))
+  have hf : Measurable f := by
+    dsimp [f]
+    exact (show Measurable _ by fun_prop).indicator hs
+  have hx1 {x : ℝ} (hx : x ∈ s) : 1 < x :=
+    (show 1 < Real.exp 1 by rw [← Real.exp_zero, Real.exp_lt_exp]; norm_num).trans hx
+  have on_s (a t : ℝ) {x : ℝ} (hx : x ∈ s) :
+      ((1 + x ^ 2) ^ (a / 2) * |f x|) ^ t =
+        (1 + x ^ 2) ^ (((a - m) / 2) * t) *
+          (x ^ ((-1 / q) * t) * Real.log x ^ ((-1 / p) * t)) := by
+    have hx0 : 0 < x := zero_lt_one.trans (hx1 hx)
+    have hl : 0 < Real.log x := Real.log_pos (hx1 hx)
+    rw [show f x = _ from indicator_of_mem hx _, abs_of_nonneg (by positivity),
+      ← mul_assoc, ← Real.rpow_add (base_pos x)]
+    rw [show a / 2 + -m / 2 = (a - m) / 2 by ring,
+      Real.mul_rpow (by positivity) (by positivity), Real.mul_rpow (by positivity) (by positivity),
+      ← Real.rpow_mul (base_pos x).le, ← Real.rpow_mul hx0.le, ← Real.rpow_mul hl.le]
+  refine ⟨f, hf, (energy_finite hf).2 ?_, ?_⟩
+  · have hi := (profile_iff ((-1 / p) * q)).2 (by
+      rw [div_mul_eq_mul_div, div_lt_iff₀ hp]
+      linarith)
+    have he : (fun x : ℝ ↦ ((1 + x ^ 2) ^ (m / 2) * |f x|) ^ q) =
+        s.indicator (fun x ↦ x ^ (-1 : ℝ) * Real.log x ^ ((-1 / p) * q)) := by
+      funext x
+      by_cases hx : x ∈ s
+      · rw [indicator_of_mem hx, on_s m q hx]
+        rw [show (-1 / q) * q = -1 by field_simp]
+        simp
+      · rw [indicator_of_notMem hx, show f x = 0 from indicator_of_notMem hx _]
+        simp [Real.zero_rpow hq.ne']
+    rw [he]
+    exact (integrable_indicator_iff hs).2 hi
+  · by_contra htop
+    have hi := ((energy_finite hf).1 htop).integrableOn (s := s)
+    let b : ℝ := -d / 2 * p
+    let c : ℝ := (2 : ℝ) ^ b
+    have hb : b ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith [hd.le]) hp.le
+    have hc : 0 < c := by dsimp [c]; positivity
+    have bad : IntegrableOn (fun x : ℝ ↦ x ^ (-1 : ℝ) * Real.log x ^ (-1 : ℝ)) s := by
+      refine (hi.const_mul c⁻¹).mono' (by fun_prop) ?_
+      refine (ae_restrict_iff' hs).2 (Filter.Eventually.of_forall fun x hx ↦ ?_)
+      have hx0 : 0 < x := zero_lt_one.trans (hx1 hx)
+      have hlog : 0 < Real.log x := Real.log_pos (hx1 hx)
+      have hw : (2 * x ^ 2) ^ b ≤ (1 + x ^ 2) ^ b :=
+        Real.rpow_le_rpow_of_nonpos (base_pos x) (by nlinarith [mul_nonneg (sub_nonneg.mpr (hx1 hx).le) (by linarith : 0 ≤ x + 1)]) hb
+      have hxpow : (x ^ 2) ^ b = x ^ ((2 : ℝ) * b) := by
+        rw [Real.rpow_mul hx0.le, Real.rpow_two]
+      rw [Real.mul_rpow (by norm_num) (sq_nonneg x), hxpow] at hw
+      change ‖x ^ (-1 : ℝ) * Real.log x ^ (-1 : ℝ)‖ ≤ c⁻¹ * _
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), le_inv_mul_iff₀ hc, on_s (m - d) p hx, show ((m - d - m) / 2) * p = b by dsimp [b]; ring,
+        show (-1 / p) * p = -1 by field_simp]
+      have hexp : 2 * b + (-1 / q) * p = -1 := by
+        dsimp [b, d]
+        field_simp
+        <;> ring
       calc
-        w d x * g x ≤ (c * x ^ d) * g x :=
-          mul_le_mul_of_nonneg_right (w_upper hd.le (h1x x hx)) (hg x hx)
-        _ = _ := by
-          dsimp [g]
-          rw [mul_assoc c, ← mul_assoc (x ^ d), ← Real.rpow_add (by linarith [h1x x hx]),
-            hdx]
-    rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg
-      (mul_nonneg (w_pos _ _).le (abs_nonneg _)) _)]
-    calc
-      (w a x * |f x|) ^ p ≤
-          (c * (x ^ (-(1 / p)) * (Real.log x) ^ (-(1 / q)))) ^ p :=
-        Real.rpow_le_rpow (mul_nonneg (w_pos _ _).le (abs_nonneg _)) hcompare hp.le
-      _ = _ := by
-        change _ = c ^ p * (x⁻¹ * (Real.log x) ^ (-(1 / q) * p))
-        rw [Real.mul_rpow hc (by positivity),
-          Real.mul_rpow (Real.rpow_nonneg hx0 _) (Real.rpow_nonneg hl _),
-          ← Real.rpow_mul hx0, ← Real.rpow_mul hl, hpmul, Real.rpow_neg_one]
-  · change weightedLpEnergy q b (s.indicator f) = ⊤
-    by_contra h
-    have hi := (indicatorEnergy hs hq hf).mp h
-    have hj : IntegrableOn (fun x : ℝ => x⁻¹ * (Real.log x) ^ (-1 : ℝ)) s :=
-      hi.congr_fun (fun x hx => by
-        have hx0 : 0 ≤ x := by linarith [h1x x hx]
-        have hl : 0 ≤ Real.log x := (Real.log_pos (h1x x hx)).le
-        change (w b x * |f x|) ^ q = _
-        rw [show f x = g x / w b x from rfl, w_div _ _ _ _ (hg x hx), sub_self]
-        simp only [w, zero_div, Real.rpow_zero, one_mul, g]
-        rw [Real.mul_rpow (Real.rpow_nonneg hx0 _) (Real.rpow_nonneg hl _),
-          ← Real.rpow_mul hx0, ← Real.rpow_mul hl, hqmul, Real.rpow_neg_one]) hs
-    exact (lt_irrefl (-1 : ℝ)) ((logProfile (-1)).mp hj)
+        _ = (c * x ^ ((2 : ℝ) * b)) *
+              (x ^ ((-1 / q) * p) * Real.log x ^ (-1 : ℝ)) := by
+          rw [← mul_assoc (c * _) _, mul_assoc c, ← Real.rpow_add hx0, hexp, mul_assoc]
+        _ ≤ _ := mul_le_mul_of_nonneg_right hw (by positivity)
+    exact (lt_irrefl (-1 : ℝ)) ((profile_iff (-1)).1 bad)
 
-end WeightedEnergyProof
+end OMA.P_mo_220696
 
-theorem OMA.solution : type_of% @OMA.S_mo_220696.main :=
-  ⟨WeightedEnergyProof.strictBound, WeightedEnergyProof.endpoint⟩
+theorem OMA.solution : type_of% @OMA.S_mo_220696.main := by
+  exact ⟨fun q p m n hp hpq hmn ↦ OMA.P_mo_220696.strict_bound p q m n hp hpq hmn,
+    fun q p m hp hpq ↦ OMA.P_mo_220696.endpoint p q m hp hpq⟩

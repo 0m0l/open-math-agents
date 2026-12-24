@@ -1,73 +1,61 @@
 import OMAStatements.S_mo_393704
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.Finite.Prod
 
-namespace OMA.S_mo_393704
-
+open OMA.S_mo_393704
 open TensorProduct
 
-private noncomputable def row (f : MvPowerSeries (Fin 2) ℚ) (i : ℕ) (j : ℕ) : ℚ :=
-  MvPowerSeries.coeff (Finsupp.single 0 i + Finsupp.single 1 j) f
+namespace OMA.P_mo_393704
 
-private theorem finiteRowSpan (t : PowerSeries ℚ ⊗[ℚ] PowerSeries ℚ) :
-    ∃ S : Finset (ℕ → ℚ), ∀ i, row (prodSeriesMap ℚ t) i ∈ Submodule.span ℚ (↑S : Set _) := by
-  classical
+noncomputable abbrev row (f : MvPowerSeries (Fin 2) (ZMod 2)) (m n : ℕ) : ZMod 2 :=
+  MvPowerSeries.coeff (Finsupp.single 0 m + Finsupp.single 1 n) f
+
+theorem finiteRows (t : PowerSeries (ZMod 2) ⊗[ZMod 2] PowerSeries (ZMod 2)) :
+    (Set.range (row (prodSeriesMap (ZMod 2) t))).Finite := by
   induction t using TensorProduct.induction_on with
   | zero =>
-    refine ⟨∅, fun i => ?_⟩
     rw [map_zero]
-    have h : row 0 i = 0 := by
-      funext j
-      simp [row]
-    rw [h]
-    exact Submodule.zero_mem _
+    have hz : row (0 : MvPowerSeries (Fin 2) (ZMod 2)) = fun _ _ => 0 := by
+      funext m n
+      exact map_zero _
+    rw [hz]
+    exact Set.finite_range_const
   | tmul f g =>
-    let v : ℕ → ℚ := fun j => PowerSeries.coeff j g
-    refine ⟨{v}, fun i => ?_⟩
-    have h : row (prodSeriesMap ℚ (f ⊗ₜ[ℚ] g)) i = PowerSeries.coeff i f • v := by
-      funext j
-      rw [row, prodSeriesMap, TensorProduct.lift.tmul, MvPowerSeries.coeff_apply]
-      change
-        PowerSeries.coeff ((Finsupp.single 0 i + Finsupp.single 1 j : Fin 2 →₀ ℕ) 0) f *
-          PowerSeries.coeff ((Finsupp.single 0 i + Finsupp.single 1 j : Fin 2 →₀ ℕ) 1) g =
-        PowerSeries.coeff i f * PowerSeries.coeff j g
-      simp
-    rw [h]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-  | add a b ha hb =>
-    obtain ⟨S, hS⟩ := ha
-    obtain ⟨T, hT⟩ := hb
-    refine ⟨S ∪ T, fun i => ?_⟩
-    have h : row (prodSeriesMap ℚ (a + b)) i =
-        row (prodSeriesMap ℚ a) i + row (prodSeriesMap ℚ b) i := by
-      funext j
-      simp [row]
-    rw [h]
-    exact Submodule.add_mem _
-      (Submodule.span_mono (Finset.coe_subset.mpr Finset.subset_union_left) (hS i))
-      (Submodule.span_mono (Finset.coe_subset.mpr Finset.subset_union_right) (hT i))
+    apply (Set.finite_range (fun a : ZMod 2 => fun n => a * PowerSeries.coeff n g)).subset
+    rintro _ ⟨m, rfl⟩
+    refine ⟨PowerSeries.coeff m f, ?_⟩
+    funext n
+    unfold row prodSeriesMap
+    rw [TensorProduct.lift.tmul]
+    change PowerSeries.coeff m f * PowerSeries.coeff n g =
+      PowerSeries.coeff ((Finsupp.single 0 m + Finsupp.single 1 n : Fin 2 →₀ ℕ) 0) f *
+        PowerSeries.coeff ((Finsupp.single 0 m + Finsupp.single 1 n : Fin 2 →₀ ℕ) 1) g
+    simp [Finsupp.add_apply, Finsupp.single_apply]
+  | add x y hx hy =>
+    apply (Set.Finite.image2 (fun (a b : ℕ → ZMod 2) => fun n => a n + b n) hx hy).subset
+    rintro _ ⟨m, rfl⟩
+    refine ⟨_, ⟨m, rfl⟩, _, ⟨m, rfl⟩, ?_⟩
+    funext n
+    simp [row]
 
-end OMA.S_mo_393704
+def diagonal : MvPowerSeries (Fin 2) (ZMod 2) :=
+  fun s => if s 0 = s 1 then 1 else 0
 
-open OMA.S_mo_393704 in
+theorem row_diagonal (m n : ℕ) : row diagonal m n = if m = n then 1 else 0 := by
+  simp [row, MvPowerSeries.coeff_apply, diagonal, Finsupp.add_apply, Finsupp.single_apply]
+
+theorem diagonal_injective : Function.Injective (row diagonal) := by
+  intro a b hab
+  by_contra hne
+  have h := congrFun hab a
+  rw [row_diagonal, row_diagonal, if_pos rfl, if_neg (Ne.symm hne)] at h
+  exact one_ne_zero h
+
+end OMA.P_mo_393704
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_393704.main) := by
   intro h
-  let d : MvPowerSeries (Fin 2) ℚ := fun s => if s 0 = s 1 then 1 else 0
-  obtain ⟨t, ht⟩ := h ℚ d
-  obtain ⟨S, hS⟩ := finiteRowSpan t
-  rw [ht] at hS
-  have hd (i : ℕ) : row d i = Pi.single i (1 : ℚ) := by
-    funext j
-    rw [row, MvPowerSeries.coeff_apply]
-    change (if (Finsupp.single 0 i + Finsupp.single 1 j : Fin 2 →₀ ℕ) 0 =
-      (Finsupp.single 0 i + Finsupp.single 1 j : Fin 2 →₀ ℕ) 1 then 1 else 0) =
-      (Pi.single i 1 : ℕ → ℚ) j
-    simp [Pi.single_apply, eq_comm]
-  have : Finite ℕ :=
-    (Pi.linearIndependent_single_one ℕ ℚ).finite_of_le_span_finite _ S
-      (by
-        rintro _ ⟨i, rfl⟩
-        change (Pi.single i 1 : ℕ → ℚ) ∈ Submodule.span ℚ (↑S : Set _)
-        rw [← hd]
-        exact hS i)
-  exact not_finite ℕ
+  obtain ⟨t, ht⟩ := h (ZMod 2) OMA.P_mo_393704.diagonal
+  have hf := OMA.P_mo_393704.finiteRows t
+  rw [ht] at hf
+  exact Set.infinite_range_of_injective OMA.P_mo_393704.diagonal_injective hf

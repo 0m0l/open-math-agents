@@ -1,39 +1,30 @@
 import OMAStatements.S_mo_495341
 
-open Polynomial
-
-namespace OMA_Helpers
-
 open OMA.S_mo_495341
 
-lemma globalSections_neg_one_eq_zero (k : Type) [Field k]
-    (s : GlobalSections k (-1)) : s.1 = (0, 0) := by
-  obtain ⟨⟨p, q⟩, h⟩ := s
+namespace OMA.P_mo_495341
+
+theorem negOne_eq_zero {k : Type} [Field k] (s : GlobalSections k (-1)) :
+    s.val = (0, 0) := by
   apply Prod.ext
-  · ext m
-    have hm := h ((m : ℤ) + 1)
-    have h1 : (0 : ℤ) ≤ ((m : ℤ) + 1) + (-1) := by omega
-    have h2 : ¬ ((m : ℤ) + 1) ≤ 0 := by omega
-    simp only [h1, h2, ↓reduceIte] at hm
-    have hnat : (((m : ℤ) + 1) + (-1)).toNat = m := by omega
-    rw [hnat] at hm
-    simpa using hm
-  · ext m
-    have hm := h (-(m : ℤ))
-    have h1 : ¬ (0 : ℤ) ≤ -(m : ℤ) + (-1) := by omega
-    have h2 : -(m : ℤ) ≤ 0 := by omega
-    simp only [h1, h2, ↓reduceIte] at hm
-    have hnat : (-(-(m : ℤ))).toNat = m := by omega
-    rw [hnat] at hm
-    simpa using hm.symm
+  · apply Polynomial.ext
+    intro m
+    have h := s.property ((m : ℤ) + 1)
+    have hindex : (m : ℤ) + 1 + (-1) = (m : ℤ) := by omega
+    have hpos : ¬ ((m : ℤ) + 1 ≤ 0) := by omega
+    simpa [hindex, hpos] using h
+  · apply Polynomial.ext
+    intro m
+    have h := s.property (-(m : ℤ))
+    have hneg : ¬ (0 ≤ -(m : ℤ) + (-1)) := by omega
+    have hle : -(m : ℤ) ≤ 0 := by omega
+    simpa [hneg, hle] using h.symm
 
-end OMA_Helpers
+end OMA.P_mo_495341
 
-open OMA_Helpers OMA.S_mo_495341 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_495341.main) := by
-  rintro ⟨k, hk, hall⟩
-  have hnt := hall (-1)
-  obtain ⟨s₁, s₂, hne⟩ := hnt
-  apply hne
-  apply Subtype.ext
-  rw [globalSections_neg_one_eq_zero k s₁, globalSections_neg_one_eq_zero k s₂]
+  rintro ⟨k, hk, h⟩
+  letI : Field k := hk
+  obtain ⟨a, b, hab⟩ := (h (-1)).exists_pair_ne
+  exact hab (Subtype.ext ((OMA.P_mo_495341.negOne_eq_zero a).trans
+    (OMA.P_mo_495341.negOne_eq_zero b).symm))

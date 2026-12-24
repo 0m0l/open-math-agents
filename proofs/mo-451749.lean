@@ -1,214 +1,160 @@
 import OMAStatements.S_mo_451749
-import Mathlib.Data.Set.Finite.Lattice
 
 open OMA.S_mo_451749
 
-private lemma line_reach_zero (n : ℤ) : pendantLine.Reachable (some n) (some 0) := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, n.natAbs = k := ⟨n.natAbs, rfl⟩
-  induction k generalizing n with
-  | zero =>
-    have hn : n = 0 := Int.natAbs_eq_zero.mp hk
-    rw [hn]
-  | succ k ih =>
-    by_cases hpos : 0 < n
-    · have hstep : pendantLine.Adj (some n) (some (n - 1)) :=
-        Or.inl ⟨n, n - 1, rfl, rfl, Or.inr (by omega)⟩
-      have hreach : pendantLine.Reachable (some (n - 1)) (some 0) := ih (n - 1) (by omega)
-      exact hstep.reachable.trans hreach
-    · have hstep : pendantLine.Adj (some n) (some (n + 1)) :=
-        Or.inl ⟨n, n + 1, rfl, rfl, Or.inl (by omega)⟩
-      have hreach : pendantLine.Reachable (some (n + 1)) (some 0) := ih (n + 1) (by omega)
-      exact hstep.reachable.trans hreach
+namespace OMA.P_mo_451749
 
-private lemma pendant_walk_bound_aux {u₀ u : Option ℤ} (p : pendantLine.Walk u₀ u) :
-    ∀ {m : ℤ}, u₀ = some m → (p.length : ℤ) < m →
-      ∃ k : ℤ, u = some k ∧ (k - m).natAbs ≤ p.length := by
-  induction p with
-  | nil =>
-    intro m hm _
-    exact ⟨m, hm, by simp⟩
-  | @cons a b c hab p ih =>
-    intro m hm hlt
-    subst hm
-    have hlen : (SimpleGraph.Walk.cons hab p).length = p.length + 1 := rfl
-    rcases hab with ⟨x, y, hx, hy, hxy⟩ | ⟨hnone, _⟩ | ⟨h0, _⟩
-    · have hxm : m = x := Option.some.inj hx
-      subst hxm
-      have hmb : (p.length : ℤ) < y := by
-        rcases hxy with hxy | hxy <;> omega
-      obtain ⟨k, hk, hdist⟩ := ih hy hmb
-      refine ⟨k, hk, ?_⟩
-      rw [hlen]
-      rcases hxy with hxy | hxy <;> omega
-    · cases hnone
-    · have : m = 0 := Option.some.inj h0
-      omega
+theorem some_adj (a b : ℤ) : pendantLine.Adj (some a) (some b) ↔ lineGraph.Adj a b := by
+  change ((∃ i j : ℤ, some a = some i ∧ some b = some j ∧
+    (i + 1 = j ∨ j + 1 = i)) ∨ _ ∨ _) ↔ _
+  simp [lineGraph]
 
-private lemma line_walk_bound {a b : ℤ} (p : lineGraph.Walk a b) : (b - a).natAbs ≤ p.length := by
+theorem leaf_adj : pendantLine.Adj (some 0) none := Or.inr (Or.inr ⟨rfl, rfl⟩)
+
+def liftLine (k : ℤ) : lineGraph →g pendantLine where
+  toFun x := some (x + k)
+  map_rel' := by
+    intro a b h
+    apply (some_adj _ _).2
+    change a + 1 = b ∨ b + 1 = a at h
+    change a + k + 1 = b + k ∨ b + k + 1 = a + k
+    omega
+
+def projectLine (k : ℤ) : pendantLine →g lineGraph where
+  toFun x := x.getD (-1) - k
+  map_rel' := by
+    intro a b h
+    change (∃ i j : ℤ, a = some i ∧ b = some j ∧
+      (i + 1 = j ∨ j + 1 = i)) ∨ (a = none ∧ b = some 0) ∨
+      (a = some 0 ∧ b = none) at h
+    change a.getD (-1) - k + 1 = b.getD (-1) - k ∨
+      b.getD (-1) - k + 1 = a.getD (-1) - k
+    rcases h with ⟨i, j, rfl, rfl, h⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      simp only [Option.getD] <;> omega
+
+theorem lowerBound {a b : ℤ} (p : lineGraph.Walk a b) : a - (p.length : ℤ) ≤ b := by
   induction p with
   | nil => simp
-  | @cons x y z hxy p ih =>
-    simp only [SimpleGraph.Walk.length_cons]
-    rcases hxy with hxy | hxy <;> omega
+  | cons h p ih =>
+    have hstep := h
+    change _ + 1 = _ ∨ _ + 1 = _ at hstep
+    simp only [SimpleGraph.Walk.length_cons, Nat.cast_add, Nat.cast_one]
+    omega
 
-private lemma exists_line_walk (a b : ℤ) :
-    ∃ p : lineGraph.Walk a b, p.length = (b - a).natAbs := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, (b - a).natAbs = k := ⟨(b - a).natAbs, rfl⟩
-  induction k generalizing a with
-  | zero =>
-    have hab : a = b := by omega
-    subst hab
-    exact ⟨.nil, by simp⟩
-  | succ k ih =>
-    by_cases hlt : a < b
-    · have hstep : lineGraph.Adj a (a + 1) := Or.inl rfl
-      obtain ⟨p, hp⟩ := ih (a + 1) (by omega)
-      refine ⟨.cons hstep p, ?_⟩
-      simp only [SimpleGraph.Walk.length_cons, hp]
-      omega
-    · have hstep : lineGraph.Adj a (a - 1) := Or.inr (by omega)
-      obtain ⟨p, hp⟩ := ih (a - 1) (by omega)
-      refine ⟨.cons hstep p, ?_⟩
-      simp only [SimpleGraph.Walk.length_cons, hp]
-      omega
+theorem connected : pendantLine.Connected := by
+  apply (SimpleGraph.connected_iff_exists_forall_reachable (G := pendantLine)).mpr
+  have reach (x : ℤ) : lineGraph.Reachable 0 x := by
+    induction x using Int.induction_on with
+    | zero => exact .refl _
+    | succ n ih => exact ih.trans (SimpleGraph.Adj.reachable (Or.inl rfl))
+    | pred n ih =>
+      apply ih.trans
+      apply SimpleGraph.Adj.reachable
+      exact Or.inr (by omega)
+  refine ⟨some 0, fun w => ?_⟩
+  cases w with
+  | none => exact leaf_adj.reachable
+  | some x =>
+    have h := (reach x).map (liftLine 0)
+    change pendantLine.Reachable (some (0 + 0)) (some (x + 0)) at h
+    simpa using h
 
-private lemma exists_pendant_walk (a b : ℤ) :
-    ∃ p : pendantLine.Walk (some a) (some b), p.length = (b - a).natAbs := by
-  obtain ⟨p, hp⟩ := exists_line_walk a b
-  have hmap : ∀ {x y : ℤ}, lineGraph.Adj x y → pendantLine.Adj (some x) (some y) :=
-    fun h => Or.inl ⟨_, _, rfl, rfl, h⟩
-  exact ⟨p.map ⟨some, hmap⟩, by simpa using hp⟩
+theorem finiteNeighbors (v : Option ℤ) : (pendantLine.neighborSet v).Finite := by
+  cases v with
+  | none =>
+    apply (Set.finite_singleton (some (0 : ℤ))).subset
+    intro w h
+    change pendantLine.Adj none w at h
+    rcases h with ⟨a, b, ha, hb, hab⟩ | ⟨ha, rfl⟩ | ⟨ha, hb⟩
+    · cases ha
+    · simp
+    · cases ha
+  | some a =>
+    apply (((Set.finite_singleton (none : Option ℤ)).insert (some (a - 1))).insert
+      (some (a + 1))).subset
+    intro w h
+    cases w with
+    | none => simp
+    | some b =>
+      have hab := (some_adj a b).1 h
+      change a + 1 = b ∨ b + 1 = a at hab
+      have : b = a + 1 ∨ b = a - 1 := by omega
+      rcases this with rfl | rfl <;> simp
 
-theorem OMA.solution : type_of% @OMA.S_mo_451749.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · refine ⟨fun u v => ?_⟩
-    have h0 : ∀ x : Option ℤ, pendantLine.Reachable x (some 0) := by
+theorem forward (r : ℕ) : ∃ w, RootedBallIso pendantLine w lineGraph 0 r := by
+  let k : ℤ := (r : ℤ) + 1
+  have noLeaf (x : ball pendantLine (some k) r) : x.val ≠ none := by
+    intro hx
+    obtain ⟨x, hxmem⟩ := x
+    change x = none at hx
+    subst x
+    obtain ⟨p, hp⟩ := hxmem
+    have h := lowerBound (p.map (projectLine 0))
+    rw [SimpleGraph.Walk.length_map] at h
+    change (k - 0) - (p.length : ℤ) ≤ (-1 : ℤ) - 0 at h
+    dsimp [k] at h
+    omega
+  have hk : projectLine k (some k) = 0 := by change k - k = 0; omega
+  have hz : liftLine k 0 = some k := by change some (0 + k) = some k; simp
+  let e : ball pendantLine (some k) r ≃ ball lineGraph 0 r := {
+    toFun := fun x => ⟨projectLine k x.val, by
+      obtain ⟨p, hp⟩ := x.property
+      rw [← hk]
+      exact ⟨p.map (projectLine k), by simpa using hp⟩⟩
+    invFun := fun x => ⟨liftLine k x.val, by
+      obtain ⟨p, hp⟩ := x.property
+      rw [← hz]
+      exact ⟨p.map (liftLine k), by simpa using hp⟩⟩
+    left_inv := by
       intro x
-      cases x with
-      | none =>
-        have hadj : pendantLine.Adj none (some 0) := Or.inr (Or.inl ⟨rfl, rfl⟩)
-        exact hadj.reachable
-      | some n => exact line_reach_zero n
-    exact (h0 u).trans (h0 v).symm
-  · intro v
-    cases v with
-    | none =>
-      refine (Set.finite_singleton (some (0 : ℤ))).subset fun w hw => ?_
-      rcases hw with ⟨_, _, h, _, _⟩ | ⟨_, rfl⟩ | ⟨h, _⟩
-      · cases h
-      · exact Set.mem_singleton _
-      · cases h
-    | some n =>
-      refine (((Set.finite_singleton (none : Option ℤ)).union
-        (Set.finite_singleton (some (n + 1)))).union
-        (Set.finite_singleton (some (n - 1)))).subset fun w hw => ?_
-      rcases hw with ⟨a, b, ha, rfl, hab⟩ | ⟨h, _⟩ | ⟨_, rfl⟩
-      · have han : n = a := Option.some.inj ha
-        rcases hab with rfl | hba
-        · exact Or.inl (Or.inr (by simp [han]))
-        · have hbn : b = n - 1 := by omega
-          exact Or.inr (by simp [hbn])
-      · cases h
-      · exact Or.inl (Or.inl rfl)
-  · intro r
-    let m : ℤ := (r : ℤ) + 1
-    refine ⟨some m, ?_⟩
-    have hmem_p : ∀ u : Option ℤ, u ∈ ball pendantLine (some m) r ↔
-        ∃ k : ℤ, u = some k ∧ (k - m).natAbs ≤ r := by
-      intro u
-      constructor
-      · rintro ⟨p, hp⟩
-        obtain ⟨k, rfl, hk⟩ := pendant_walk_bound_aux p rfl (by omega)
-        exact ⟨k, rfl, by omega⟩
-      · rintro ⟨k, rfl, hk⟩
-        obtain ⟨p, hp⟩ := exists_pendant_walk m k
-        exact ⟨p, by omega⟩
-    have hmem_l : ∀ z : ℤ, z ∈ ball lineGraph 0 r ↔ z.natAbs ≤ r := by
-      intro z
-      constructor
-      · rintro ⟨p, hp⟩
-        have := line_walk_bound p
-        simp only [sub_zero] at this
-        omega
-      · intro hz
-        obtain ⟨p, hp⟩ := exists_line_walk 0 z
-        simp only [sub_zero] at hp
-        exact ⟨p, by omega⟩
-    let toF : ball pendantLine (some m) r → ball lineGraph 0 r := fun ⟨u, hu⟩ =>
-      let h := (hmem_p u).mp hu
-      ⟨h.choose - m, (hmem_l _).mpr h.choose_spec.2⟩
-    let invF : ball lineGraph 0 r → ball pendantLine (some m) r := fun ⟨z, hz⟩ =>
-      ⟨some (z + m), (hmem_p _).mpr ⟨z + m, rfl, by simpa using (hmem_l z).mp hz⟩⟩
-    have htoF : ∀ (k : ℤ) (hk : some k ∈ ball pendantLine (some m) r),
-        (toF ⟨some k, hk⟩).1 = k - m := by
-      intro k hk
-      dsimp only [toF]
-      have hspec := ((hmem_p (some k)).mp hk).choose_spec.1
-      have hkeq : ((hmem_p (some k)).mp hk).choose = k := Option.some.inj hspec.symm
-      rw [hkeq]
-    refine ⟨⟨toF, invF, ?_, ?_⟩, ?_, ?_⟩
-    · rintro ⟨u, hu⟩
-      obtain ⟨k, rfl, _⟩ := (hmem_p u).mp hu
       apply Subtype.ext
-      change some ((toF ⟨some k, hu⟩).1 + m) = some k
-      rw [htoF k hu]
-      simp
-    · rintro ⟨z, hz⟩
+      change some (x.val.getD (-1) - k + k) = x.val
+      cases hx : x.val with
+      | none => exact (noLeaf x hx).elim
+      | some a => simp [hx]
+    right_inv := by
+      intro x
       apply Subtype.ext
-      dsimp only [invF]
-      rw [htoF (z + m) ((hmem_p _).mpr ⟨z + m, rfl, by simpa using (hmem_l z).mp hz⟩)]
+      change x.val + k - k = x.val
+      omega }
+  refine ⟨some k, e, hk, ?_⟩
+  intro x y
+  change pendantLine.Adj x.val y.val ↔ lineGraph.Adj (projectLine k x.val) (projectLine k y.val)
+  cases hx : x.val with
+  | none => exact (noLeaf x hx).elim
+  | some a =>
+    cases hy : y.val with
+    | none => exact (noLeaf y hy).elim
+    | some b =>
+      rw [some_adj]
+      change (a + 1 = b ∨ b + 1 = a) ↔ (a - k + 1 = b - k ∨ b - k + 1 = a - k)
       omega
-    · dsimp only [Equiv.coe_fn_mk]
-      rw [htoF m ⟨.nil, Nat.zero_le r⟩]
-      omega
-    · rintro ⟨u, hu⟩ ⟨v, hv⟩
-      obtain ⟨a, rfl, ha⟩ := (hmem_p u).mp hu
-      obtain ⟨b, rfl, hb⟩ := (hmem_p v).mp hv
-      dsimp only [Equiv.coe_fn_mk]
-      rw [htoF a hu, htoF b hv]
-      constructor
-      · intro hadj
-        rcases hadj with ⟨x, y, hx, hy, hxy⟩ | ⟨h, _⟩ | ⟨_, h⟩
-        · have hxa : a = x := Option.some.inj hx
-          have hyb : b = y := Option.some.inj hy
-          rcases hxy with hxy | hxy
-          · exact Or.inl (by omega)
-          · exact Or.inr (by omega)
-        · cases h
-        · cases h
-      · intro hadj
-        rcases hadj with hadj | hadj
-        · exact Or.inl ⟨a, b, rfl, rfl, Or.inl (by omega)⟩
-        · exact Or.inl ⟨a, b, rfl, rfl, Or.inr (by omega)⟩
-  · intro v ⟨e, hroot, hadj⟩
-    have hadj1 : pendantLine.Adj (some 0) none := Or.inr (Or.inr ⟨rfl, rfl⟩)
-    have hadj2 : pendantLine.Adj (some 0) (some 1) := Or.inl ⟨0, 1, rfl, rfl, Or.inl rfl⟩
-    have hadj3 : pendantLine.Adj (some 0) (some (-1)) := Or.inl ⟨0, -1, rfl, rfl, Or.inr (by omega)⟩
-    have h0 : some (0 : ℤ) ∈ ball pendantLine (some 0) 1 := ⟨.nil, Nat.zero_le 1⟩
-    have hnone : none ∈ ball pendantLine (some 0) 1 := ⟨.cons hadj1 .nil, by simp⟩
-    have hpos : some (1 : ℤ) ∈ ball pendantLine (some 0) 1 := ⟨.cons hadj2 .nil, by simp⟩
-    have hneg : some (-1 : ℤ) ∈ ball pendantLine (some 0) 1 := ⟨.cons hadj3 .nil, by simp⟩
-    let p0 : ball pendantLine (some 0) 1 := ⟨some 0, h0⟩
-    let p1 : ball pendantLine (some 0) 1 := ⟨none, hnone⟩
-    let p2 : ball pendantLine (some 0) 1 := ⟨some 1, hpos⟩
-    let p3 : ball pendantLine (some 0) 1 := ⟨some (-1), hneg⟩
-    have ha1 : lineGraph.Adj v (e p1).1 := by
-      have h := (hadj p0 p1).mp hadj1
-      rwa [hroot] at h
-    have ha2 : lineGraph.Adj v (e p2).1 := by
-      have h := (hadj p0 p2).mp hadj2
-      rwa [hroot] at h
-    have ha3 : lineGraph.Adj v (e p3).1 := by
-      have h := (hadj p0 p3).mp hadj3
-      rwa [hroot] at h
-    have hne12 : (e p1).1 ≠ (e p2).1 := fun h => by
-      have : p1 = p2 := e.injective (Subtype.ext h)
-      cases congrArg Subtype.val this
-    have hne13 : (e p1).1 ≠ (e p3).1 := fun h => by
-      have : p1 = p3 := e.injective (Subtype.ext h)
-      cases congrArg Subtype.val this
-    have hne23 : (e p2).1 ≠ (e p3).1 := fun h => by
-      have : p2 = p3 := e.injective (Subtype.ext h)
-      have := Option.some.inj (congrArg Subtype.val this)
-      omega
-    rcases ha1 with h1 | h1 <;> rcases ha2 with h2 | h2 <;> rcases ha3 with h3 | h3 <;> omega
+
+theorem backward (v : ℤ) : ¬ RootedBallIso pendantLine (some 0) lineGraph v 1 := by
+  rintro ⟨e, hroot, hadj⟩
+  let root : ball pendantLine (some 0) 1 := ⟨some 0, ⟨.nil, by decide⟩⟩
+  have neighbor {w} (hw : pendantLine.Adj (some 0) w) :
+      ∃ x : ball pendantLine (some 0) 1, x.val = w ∧
+        ((e x).val = v + 1 ∨ (e x).val = v - 1) := by
+    let x : ball pendantLine (some 0) 1 := ⟨w, ⟨hw.toWalk, by simp⟩⟩
+    have h := (hadj root x).1 hw
+    change lineGraph.Adj (e root).val (e x).val at h
+    change (e root).val = v at hroot
+    rw [hroot] at h
+    change v + 1 = (e x).val ∨ (e x).val + 1 = v at h
+    exact ⟨x, rfl, by omega⟩
+  obtain ⟨x, hx, hxe⟩ := neighbor leaf_adj
+  obtain ⟨y, hy, hye⟩ := neighbor ((some_adj 0 1).2 (Or.inl rfl))
+  obtain ⟨z, hz, hze⟩ := neighbor ((some_adj 0 (-1)).2 (Or.inr (by decide)))
+  have distinct {a b} (h : Subtype.val a ≠ Subtype.val b) : (e a).val ≠ (e b).val :=
+    fun he => h (congrArg Subtype.val (e.injective (Subtype.ext he)))
+  have hxy := distinct (a := x) (b := y) (by rw [hx, hy]; decide)
+  have hxz := distinct (a := x) (b := z) (by rw [hx, hz]; decide)
+  have hyz := distinct (a := y) (b := z) (by rw [hy, hz]; decide)
+  omega
+
+end OMA.P_mo_451749
+
+theorem OMA.solution : type_of% @OMA.S_mo_451749.main :=
+  ⟨OMA.P_mo_451749.connected, OMA.P_mo_451749.finiteNeighbors,
+    OMA.P_mo_451749.forward, OMA.P_mo_451749.backward⟩
