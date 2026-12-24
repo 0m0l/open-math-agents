@@ -18,7 +18,9 @@ theorem OMA.solution : OMA.R_mo_512630_R1_H1_R1.H3 := by
       have ha := hall a (by simp)
       have ht := ih (fun r hr => hall r (by simp [hr]))
       rw [List.prod_cons, Nat.mul_mod]
-      rcases ha with h0 | h1 <;> omega
+      rcases ha with h0 | h1
+      · rw [h0]; simp
+      · rw [h1, one_mul, Nat.mod_mod]; exact ht
   have hne : m % 3 ≠ 2 := by
     rw [← Nat.prod_primeFactorsList (by omega : m ≠ 0)]
     refine hprod m.primeFactorsList fun r hr => ?_
