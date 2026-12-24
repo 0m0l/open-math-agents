@@ -10,22 +10,6 @@ namespace OMA.R_oeis_a088643_R3_H1_R1
 
 open OMA.S_oeis_a088643
 
-/-- Minimal composite gap (`p = 2 * n - 3`, so `p - n = n - 3`): all `1 ≤ x < n - 3` occur
-    in `row n` for every qualifying `n ≥ 13`. -/
-def H1 : Prop :=
-  ∀ n : ℕ, 13 ≤ n → ¬ (2 * n - 1).Prime →
-    let p := Nat.findGreatest Nat.Prime (2 * n - 1)
-    p.Prime → 23 ≤ p → p = 2 * n - 3 → ¬ (p - 2).Prime →
-      ∀ x : ℕ, 1 ≤ x → x < n - 3 → x ∈ row n
-
-/-- Larger prime gaps (`p ≤ 2 * n - 5`): all `1 ≤ x < p - n` occur in `row n` for every
-    qualifying `n ≥ 13`. -/
-def H2 : Prop :=
-  ∀ n : ℕ, 13 ≤ n → ¬ (2 * n - 1).Prime →
-    let p := Nat.findGreatest Nat.Prime (2 * n - 1)
-    p.Prime → 23 ≤ p → n < p → p ≤ 2 * n - 5 → ¬ (p - 2).Prime →
-      ∀ x : ℕ, 1 ≤ x → x < p - n → x ∈ row n
-
 private lemma topPrime_props {n : ℕ} (hn : 2 ≤ n) (hcomp : ¬ (2 * n - 1).Prime) :
     let p := Nat.findGreatest Nat.Prime (2 * n - 1)
     p.Prime ∧ n < p ∧ p ≤ 2 * n - 3 := by
@@ -86,6 +70,22 @@ private lemma qualifying_ge_13 {n : ℕ} (hn : 2 ≤ n) (hcomp : ¬ (2 * n - 1).
   have hp23 : 23 ≤ Nat.findGreatest Nat.Prime (2 * n - 1) := by
     exact Nat.le_findGreatest (by omega : 23 ≤ 2 * n - 1) (by decide : Nat.Prime 23)
   exact ⟨hn13, hp23⟩
+
+/-- Minimal composite gap (`p = 2 * n - 3`, so `p - n = n - 3`): all `1 ≤ x < n - 3` occur
+    in `row n` for every qualifying `n ≥ 13`. -/
+def H1 : Prop :=
+  ∀ n : ℕ, 13 ≤ n → ¬ (2 * n - 1).Prime →
+    let p := Nat.findGreatest Nat.Prime (2 * n - 1)
+    p.Prime → 23 ≤ p → p = 2 * n - 3 → ¬ (p - 2).Prime →
+      ∀ x : ℕ, 1 ≤ x → x < n - 3 → x ∈ row n
+
+/-- Larger prime gaps (`p ≤ 2 * n - 5`): all `1 ≤ x < p - n` occur in `row n` for every
+    qualifying `n ≥ 13`. -/
+def H2 : Prop :=
+  ∀ n : ℕ, 13 ≤ n → ¬ (2 * n - 1).Prime →
+    let p := Nat.findGreatest Nat.Prime (2 * n - 1)
+    p.Prime → 23 ≤ p → n < p → p ≤ 2 * n - 5 → ¬ (p - 2).Prime →
+      ∀ x : ℕ, 1 ≤ x → x < p - n → x ∈ row n
 
 theorem main : H1 → H2 → OMA.R_oeis_a088643_R3.H1 := by
   intro h1 h2 n hn hcomp
