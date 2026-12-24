@@ -1,55 +1,42 @@
 import OMAStatements.S_mo_477109
 import Mathlib
 
+namespace OMA_H_S
+
+theorem cg : ∀ a b : ℕ, a ≤ b →
+      ∑ k ∈ Finset.range (a + 1), (b + a - 2 * k + 1) = (a + 1) * (b + 1) := by
+  intro a b h
+  have h2 := Finset.sum_range_reflect (fun k => b + a - 2 * k + 1) (a+1)
+  have h3 : ∑ k ∈ Finset.range (a + 1), ((b + a - 2 * k + 1) + (b + a - 2 * (a + 1 - 1 - k) + 1))
+      = ∑ k ∈ Finset.range (a + 1), (2 * (b+1)) := by
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [Finset.mem_range] at hk
+    omega
+  rw [Finset.sum_add_distrib, h2, Finset.sum_const, Finset.card_range, smul_eq_mul] at h3
+  have : (a+1) * (2*(b+1)) = 2 * ((a+1)*(b+1)) := by ring
+  omega
+
+theorem pw : ∀ d : ℕ, 3 ≤ d → 2 * d < 2 ^ d := by
+  intro d hd
+  induction d, hd using Nat.le_induction with
+  | base => norm_num
+  | succ n hn ih => rw [pow_succ]; omega
+
+end OMA_H_S
+
 theorem OMA.solution : type_of% @OMA.S_mo_477109.main := by
-  refine ⟨?_, ?_, by decide, ?_⟩
-  · -- 1. Exact classification of (n, m) with 2 <= n, m
-    intro n m hn hm
-    constructor
-    · constructor
-      · rintro ⟨hn3, hm3, hprod⟩
-        interval_cases n <;> interval_cases m <;> simp_all
-      · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> decide
-    · constructor
-      · intro hnot
-        by_contra hc
-        push Not at hc
-        have hmax : max n m < 4 := hc.1
-        have hn3 : n ≤ 3 := by omega
-        have hm3 : m ≤ 3 := by omega
-        interval_cases n <;> interval_cases m <;> simp_all
-      · rintro (h4 | ⟨rfl, rfl⟩) ⟨hn3, hm3, hprod⟩ <;> omega
-  · -- 2. Clebsch-Gordan dimension sum identity
-    intro a b hab
-    induction a with
-    | zero => simp
-    | succ r ih =>
-      have ih' := ih (by omega)
-      -- Compare sum_{k=0}^{r+1} (b + (r+1) - 2k + 1) with sum_{k=0}^r (b + r - 2k + 1)
-      rw [Finset.sum_range_succ]
-      have hshift : ∑ k ∈ Finset.range (r + 1), (b + (r + 1) - 2 * k + 1) =
-          (∑ k ∈ Finset.range (r + 1), (b + r - 2 * k + 1)) + (r + 1) := by
-        have hones : r + 1 = ∑ _k ∈ Finset.range (r + 1), 1 := by simp
-        calc ∑ k ∈ Finset.range (r + 1), (b + (r + 1) - 2 * k + 1)
-            = ∑ k ∈ Finset.range (r + 1), ((b + r - 2 * k + 1) + 1) := by
-              refine Finset.sum_congr rfl fun k hk ↦ ?_
-              have hkr : k ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-              omega
-          _ = (∑ k ∈ Finset.range (r + 1), (b + r - 2 * k + 1)) + ∑ _k ∈ Finset.range (r + 1), 1 :=
-              Finset.sum_add_distrib
-          _ = (∑ k ∈ Finset.range (r + 1), (b + r - 2 * k + 1)) + (r + 1) := by rw [← hones]
-      rw [hshift, ih']
-      have hlast : b + (r + 1) - 2 * (r + 1) + 1 = b - r := by omega
-      rw [hlast]
-      zify [show r ≤ b by omega]; ring
-  · -- 3. Spin rep degree 2^d vs 2d
-    intro d
-    refine ⟨by rintro (rfl | rfl) <;> decide, fun hd ↦ ?_⟩
-    induction d with
-    | zero => omega
-    | succ m ih =>
-      by_cases hm : m = 2
-      · subst hm; decide
-      · have hm3 : 3 ≤ m := by omega
-        have h := ih hm3
-        rw [pow_succ]; omega
+  refine ⟨?_, OMA_H_S.cg, by norm_num, ?_⟩
+  · intro n m hn hm
+    have key : (n ≤ 3 ∧ m ≤ 3 ∧ n * m ≤ 6) ↔
+        (n = 2 ∧ m = 2) ∨ (n = 2 ∧ m = 3) ∨ (n = 3 ∧ m = 2) := by
+      constructor
+      · rintro ⟨h1, h2, h3⟩
+        interval_cases n <;> interval_cases m <;> omega
+      · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> omega
+    refine ⟨key, ?_⟩
+    rw [key]
+    omega
+  · intro d
+    refine ⟨?_, OMA_H_S.pw d⟩
+    rintro (rfl | rfl) <;> norm_num
