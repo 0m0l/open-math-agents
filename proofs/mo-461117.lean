@@ -1,807 +1,363 @@
 import OMAStatements.S_mo_461117
+import Mathlib
+namespace OMA_H_O
+open OMA.S_mo_461117 Complex Filter Topology
 
-open OMA.S_mo_461117
+theorem lim {ι : Type} (κ : ℝ) (hκ : 0 < κ) (V : ι → ℝ → ℂ) (M α β : ι → ℝ) (hM : ∀ p, 0 ≤ M p)
+    (hV : ∀ p t, 0 < t → ‖V p t‖ = M p * (√(α p ^ 2 + (β p * t) ^ 2)) ^ (-κ))
+    (p0 : ι) (L : ℂ) (h0 : ∀ t : ℝ, 0 < t → ((t ^ κ : ℝ) : ℂ) * V p0 t = L)
+    (hne : ∀ p, p ≠ p0 → M p = 0 ∨ α p ≠ 0) (S : ℝ → ℂ)
+    (hS : ∀ t, 0 < t → HasSum (fun p => V p t) (S t)) :
+    Tendsto (fun t : ℝ => ((t ^ κ : ℝ) : ℂ) * S t) (𝓝[>] 0) (𝓝 L) := by
+  classical
+  have hpos : ∀ᶠ t : ℝ in 𝓝[>] 0, 0 < t := eventually_mem_nhdsWithin
+  have hle : ∀ᶠ t : ℝ in 𝓝[>] 0, t ≤ 1 :=
+    mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds (by norm_num))
+  have ht0 : Tendsto (fun t : ℝ => t ^ κ) (𝓝[>] 0) (𝓝 0) := by
+    have := (Real.continuousAt_rpow_const 0 κ (Or.inr hκ.le)).tendsto
+    rw [Real.zero_rpow hκ.ne'] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  have hnn : ∀ p t, 0 < t → ‖((t ^ κ : ℝ) : ℂ) * V p t‖ =
+      t ^ κ * (M p * (√(α p ^ 2 + (β p * t) ^ 2)) ^ (-κ)) := by
+    intro p t ht
+    rw [norm_mul, hV p t ht, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
+  have key := tendsto_tsum_of_dominated_convergence (𝓕 := 𝓝[>] (0:ℝ))
+    (f := fun t p => ((t ^ κ : ℝ) : ℂ) * V p t) (g := fun p => if p = p0 then L else 0)
+    (bound := fun p => ‖V p 1‖) (hS 1 one_pos).summable.norm ?_ ?_
+  · rw [tsum_ite_eq] at key
+    refine key.congr' ?_
+    filter_upwards [hpos] with t ht
+    exact ((hS t ht).mul_left _).tsum_eq
+  · intro p
+    by_cases hp : p = p0
+    · subst hp
+      simp only [if_true]
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [hpos] with t ht
+      exact (h0 t ht).symm
+    · simp only [hp, if_false]
+      have hlim : Tendsto (fun t : ℝ => t ^ κ * (M p * |α p| ^ (-κ))) (𝓝[>] 0) (𝓝 0) := by
+        simpa using ht0.mul_const (M p * |α p| ^ (-κ))
+      refine squeeze_zero_norm' ?_ hlim
+      filter_upwards [hpos] with t ht
+      rw [hnn p t ht]
+      refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg ht.le _)
+      rcases hne p hp with h | h
+      · simp [h]
+      · refine mul_le_mul_of_nonneg_left ?_ (hM p)
+        exact Real.rpow_le_rpow_of_nonpos (abs_pos.2 h)
+          (Real.abs_le_sqrt (by nlinarith [sq_nonneg (β p * t)])) (by linarith)
+  · filter_upwards [hpos, hle] with t ht ht1 p
+    rw [hnn p t ht, hV p 1 one_pos, mul_one, mul_left_comm]
+    refine mul_le_mul_of_nonneg_left ?_ (hM p)
+    have ha : 0 ≤ α p ^ 2 + β p ^ 2 := by positivity
+    rcases ha.eq_or_lt with h | h
+    · have h1 : α p = 0 := by nlinarith [sq_nonneg (α p), sq_nonneg (β p)]
+      have h2 : β p = 0 := by nlinarith [sq_nonneg (α p), sq_nonneg (β p)]
+      simp [h1, h2, Real.zero_rpow (neg_ne_zero.2 hκ.ne')]
+    · have hs : 0 < √(α p ^ 2 + β p ^ 2) := Real.sqrt_pos.2 h
+      have h1 : t * √(α p ^ 2 + β p ^ 2) ≤ √(α p ^ 2 + (β p * t) ^ 2) := by
+        rw [Real.le_sqrt (by positivity) (by positivity), mul_pow, Real.sq_sqrt ha]
+        have : t ^ 2 ≤ 1 := by nlinarith
+        nlinarith [mul_nonneg (sq_nonneg (α p)) (sub_nonneg.2 this)]
+      have h2 := Real.rpow_le_rpow_of_nonpos (by positivity) h1 (show -κ ≤ 0 by linarith)
+      calc t ^ κ * _ ≤ t ^ κ * (t * √(α p ^ 2 + β p ^ 2)) ^ (-κ) :=
+            mul_le_mul_of_nonneg_left h2 (Real.rpow_nonneg ht.le _)
+        _ = _ := by
+            rw [Real.mul_rpow ht.le hs.le, ← mul_assoc, ← Real.rpow_add ht]
+            simp
 
-namespace OMA.P_mo_461117
+theorem cp (κ θ t : ℝ) (ht : 0 < t) (z v : ℂ) (hz : z ≠ 0) (hv : v * z = t * exp (θ * I))
+    (h1 : -Real.pi < θ - arg z) (h2 : θ - arg z ≤ Real.pi) :
+    ((t ^ κ : ℝ) : ℂ) * (z ^ ((-κ : ℝ) : ℂ) * v ^ ((-κ : ℝ) : ℂ)) = exp (-κ * θ * I) := by
+  have htc : (t : ℂ) ≠ 0 := by exact_mod_cast ht.ne'
+  have hv0 : v ≠ 0 := by
+    rintro rfl
+    rw [zero_mul] at hv
+    exact mul_ne_zero htc (exp_ne_zero _) hv.symm
+  have e : v = exp ((Real.log t : ℝ) + θ * I - log z) := by
+    rw [exp_sub, exp_add, exp_log hz, ← ofReal_exp, Real.exp_log ht, ← hv]
+    field_simp
+  have hl : log v = (Real.log t : ℝ) + θ * I - log z := by
+    rw [e, log_exp]
+    · simpa [log_im] using h1
+    · simpa [log_im] using h2
+  rw [cpow_def_of_ne_zero hz, cpow_def_of_ne_zero hv0, hl, Real.rpow_def_of_pos ht, ofReal_exp,
+    ← exp_add, ← exp_add]
+  congr 1
+  push_cast
+  ring
 
-open Complex Filter Topology
+theorem wpos (k : ℕ) : 0 < weight k := by unfold weight; positivity
 
-private lemma q_add_one (z : ℂ) : q (z + 1) = q z := by
-  simp only [q, mul_add, mul_one, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
+noncomputable def X (k : ℕ) : ℂ := (-1 : ℂ) ^ ((-weight k : ℝ) : ℂ)
 
-private lemma q_add_two (z : ℂ) : q (z + 2) = q z := by
-  have h : z + 2 = (z + 1) + 1 := by ring
-  rw [h, q_add_one, q_add_one]
+theorem X_eq (k : ℕ) : X k = exp (-weight k * Real.pi * I) := by
+  unfold X
+  rw [cpow_def_of_ne_zero (by norm_num), log_neg_one]
+  congr 1
+  push_cast
+  ring
 
-private lemma weight_pos (k : ℕ) : 0 < weight k := by
-  unfold weight
-  positivity
+theorem X_sq (k : ℕ) : X k * X k = -1 := by
+  rw [X_eq, ← exp_add]
+  have : (-(weight k : ℂ) * Real.pi * I + -(weight k : ℂ) * Real.pi * I) =
+      -(Real.pi * I) + ((-(k:ℤ) : ℤ) : ℂ) * (2 * Real.pi * I) := by
+    unfold weight; push_cast; ring
+  rw [this, exp_add, exp_int_mul_two_pi_mul_I, exp_neg, exp_pi_mul_I]
+  norm_num
 
-private lemma neg_one_cpow_neg_weight_sq (k : ℕ) :
-    ((-1 : ℂ) ^ ((-weight k : ℝ) : ℂ)) ^ 2 = -1 := by
-  rw [sq, Complex.cpow_def_of_ne_zero (by norm_num : (-1 : ℂ) ≠ 0),
-    Complex.log_neg_one, ← Complex.exp_add]
-  have h : (↑Real.pi * I) * ((-weight k : ℝ) : ℂ) + (↑Real.pi * I) * ((-weight k : ℝ) : ℂ) =
-      ↑Real.pi * I + (-2 * (k : ℂ) - 2) * (↑Real.pi * I) := by
-    simp only [weight]
-    push_cast
-    ring
-  rw [h, Complex.exp_add, Complex.exp_pi_mul_I]
-  have h2 : (-2 * (k : ℂ) - 2) * (↑Real.pi * I) = ((-(k : ℤ) - 1 : ℤ) : ℂ) * (2 * ↑Real.pi * I) := by
-    push_cast
-    ring
-  rw [h2, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
-
-private lemma neg_one_cpow_neg_weight_ne_one (k : ℕ) :
-    (-1 : ℂ) ^ ((-weight k : ℝ) : ℂ) ≠ 1 := by
+theorem X_ne (k : ℕ) : X k ≠ 1 := by
   intro h
-  have hsq := congrArg (· ^ 2) h
-  rw [neg_one_cpow_neg_weight_sq, one_pow] at hsq
-  norm_num at hsq
+  have := X_sq k
+  rw [h] at this
+  norm_num at this
 
-private lemma ofReal_mul_cpow {t : ℝ} (ht : 0 < t) {z : ℂ} (hz : z ≠ 0) (s : ℂ) :
-    ((t : ℂ) * z) ^ s = (t : ℂ) ^ s * z ^ s := by
-  have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-  rw [Complex.cpow_def_of_ne_zero (mul_ne_zero ht0 hz),
-    Complex.cpow_def_of_ne_zero ht0, Complex.cpow_def_of_ne_zero hz,
-    Complex.log_ofReal_mul ht hz, Complex.ofReal_log ht.le, add_mul, Complex.exp_add]
-
-private lemma ofReal_rpow_mul_ofReal_mul_cpow {t : ℝ} (ht : 0 < t) (w : ℝ) {z : ℂ} (hz : z ≠ 0) :
-    ((t ^ w : ℝ) : ℂ) * ((t : ℂ) * z) ^ ((-w : ℝ) : ℂ) = z ^ ((-w : ℝ) : ℂ) := by
-  have ht0 : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
-  rw [ofReal_mul_cpow ht hz, ← mul_assoc, Complex.ofReal_cpow ht.le,
-    ← Complex.cpow_add _ _ ht0]
+theorem mz (u : ℤ → ℤ → ℂ) (k : ℕ) (g c d : ℤ) (hg : 1 < g) (hc : g ∣ c) (hd : g ∣ d) (ho : Odd d) :
+    multiplier u k c d = 0 := by
+  have hd0 : d.natAbs ≠ 0 := by
+    rcases ho with ⟨m, hm⟩; omega
+  haveI : NeZero d.natAbs := ⟨hd0⟩
+  have : jacobiSym c d.natAbs = 0 := by
+    rw [jacobiSym.eq_zero_iff_not_coprime]
+    intro h
+    have h1 : g ∣ ((c.gcd (d.natAbs : ℤ) : ℕ) : ℤ) := Int.dvd_coe_gcd hc (Int.dvd_natAbs.2 hd)
+    rw [h] at h1
+    have := Int.le_of_dvd (by norm_num) h1
+    norm_num at this
+    omega
+  unfold multiplier
+  rw [if_pos ho, this]
   simp
 
-private lemma cpow_neg_weight_ne_zero (z : ℂ) (hz : z ≠ 0) (w : ℝ) :
-    z ^ ((-w : ℝ) : ℂ) ≠ 0 :=
-  Complex.cpow_ne_zero_iff.mpr (Or.inl hz)
+theorem q_one (z : ℂ) : q (z + 1) = q z := by
+  unfold q
+  rw [mul_add, mul_one, exp_add, exp_two_pi_mul_I, mul_one]
 
-private lemma jacobiSym_self_eq_zero {c : ℤ} (hc : 1 < c) : jacobiSym c c.natAbs = 0 := by
-  rw [jacobiSym.eq_zero_iff]
-  refine ⟨by omega, ?_⟩
-  have hg : c.gcd (c.natAbs : ℤ) = c.natAbs := by
-    rw [Int.gcd_eq_natAbs, Int.natAbs_natCast, Nat.gcd_self]
-  rw [hg]
-  omega
+theorem limInf (u : ℤ → ℤ → ℂ) (k : ℕ) (r : ℤ) (hr : Odd r) (F : ℂ → ℂ)
+    (hF : ∀ z : ℂ, 0 < z.im → HasSum (term u k z) (F z)) :
+    Tendsto (fun t : ℝ => ((t ^ weight k : ℝ) : ℂ) * F (-r + t * I)) (𝓝[>] 0)
+      (𝓝 (multiplier u k 1 r * exp (-weight k * (Real.pi / 2 : ℝ) * I))) := by
+  refine lim (weight k) (wpos k) (fun (p : Index) t => term u k (-r + t * I) p)
+    (fun p => ‖multiplier u k p.val.1 p.val.2‖) (fun p => p.val.2 - r * p.val.1) (fun p => p.val.1)
+    (fun _ => norm_nonneg _) ?_ ⟨(1, r), by norm_num, odd_one⟩ _ ?_ ?_ _ ?_
+  · intro p t ht
+    simp only [term]
+    rw [norm_mul, norm_cpow_real, ← norm_add_mul_I]
+    congr 3
+    push_cast
+    ring
+  · intro t ht
+    simp only [term]
+    have := cp (weight k) (Real.pi/2) t ht 1 (t * I) one_ne_zero (by
+      push_cast; rw [exp_pi_div_two_mul_I]; ring) (by simp; linarith [Real.pi_pos]) (by simp; linarith [Real.pi_pos])
+    rw [one_cpow, one_mul] at this
+    rw [← this]
+    have e : (((1:ℤ):ℂ) * (-r + t * I) + r) = t * I := by push_cast; ring
+    rw [e]; ring
+  · rintro ⟨⟨c, d⟩, hc, ho⟩ hp
+    simp only at hc ho ⊢
+    by_cases h : d = r * c
+    · left
+      rw [norm_eq_zero]
+      have hc1 : c ≠ 1 := by
+        rintro rfl
+        apply hp
+        simp [h]
+      refine mz u k c c d (by omega) dvd_rfl ⟨r, by rw [h]; ring⟩ (by rw [h]; exact hr.mul ho)
+    · right
+      intro h1
+      apply h
+      have : (d : ℝ) = r * c := by linarith
+      exact_mod_cast this
+  · intro t ht
+    exact hF _ (by simpa using ht)
 
-private lemma jacobiSym_three_mul_eq_zero {c : ℤ} (hc : 1 < c) :
-    jacobiSym c (3 * c).natAbs = 0 := by
-  rw [jacobiSym.eq_zero_iff]
-  refine ⟨by omega, ?_⟩
-  have hdvd : c.natAbs ∣ Int.gcd c (3 * c).natAbs := by
-    rw [Int.gcd_eq_natAbs, Int.natAbs_natCast]
-    exact Nat.dvd_gcd dvd_rfl (Int.natAbs_dvd_natAbs.mpr ⟨3, by ring⟩)
-  intro h1
-  rw [h1] at hdvd
-  have := Nat.dvd_one.mp hdvd
-  omega
+theorem limZero (u : ℤ → ℤ → ℂ) (k : ℕ) (x θ : ℝ) (Y : ℂ → ℂ)
+    (hY : ∀ z : ℂ, 0 < z.im → HasSum (term u k (-1 / (4*z))) (Y z)) (p0 : Index)
+    (hθ : ∀ t : ℝ, 0 < t → ((p0.val.1 : ℂ) * (-1 / (4*(x + t * I))) + p0.val.2) * (x + t*I) = t * exp (θ * I))
+    (h1 : ∀ t : ℝ, 0 < t → -Real.pi < θ - arg (x + t * I)) (h2 : ∀ t : ℝ, 0 < t → θ - arg (x + t * I) ≤ Real.pi)
+    (hne : ∀ p : Index, p ≠ p0 → multiplier u k p.val.1 p.val.2 = 0 ∨ (p.val.2 * x - p.val.1 / 4 : ℝ) ≠ 0) :
+    Tendsto (fun t : ℝ => ((t ^ weight k : ℝ) : ℂ) *
+      ((x + t * I) ^ ((-weight k : ℝ) : ℂ) * Y (x + t * I))) (𝓝[>] 0)
+      (𝓝 (multiplier u k p0.val.1 p0.val.2 * exp (-weight k * θ * I))) := by
+  have hz : ∀ t : ℝ, 0 < t → (x + t * I : ℂ) ≠ 0 := by
+    intro t ht h
+    have := congrArg Complex.im h
+    simp at this
+    exact ht.ne' this
+  refine lim (weight k) (wpos k)
+    (fun (p : Index) t => (x + t * I) ^ ((-weight k : ℝ) : ℂ) * term u k (-1 / (4*(x + t * I))) p)
+    (fun p => ‖multiplier u k p.val.1 p.val.2‖) (fun p => p.val.2 * x - p.val.1 / 4) (fun p => p.val.2)
+    (fun _ => norm_nonneg _) ?_ p0 _ ?_ ?_ _ ?_
+  · intro p t ht
+    have hz' := hz t ht
+    simp only [term]
+    rw [norm_mul, norm_mul, norm_cpow_real, norm_cpow_real, mul_left_comm,
+      ← Real.mul_rpow (norm_nonneg _) (norm_nonneg _), ← norm_mul, ← norm_add_mul_I]
+    congr 3
+    push_cast
+    field_simp
+    ring
+  · intro t ht
+    simp only [term]
+    rw [← cp (weight k) θ t ht _ _ (hz t ht) (hθ t ht) (h1 t ht) (h2 t ht)]
+    ring
+  · intro p hp
+    rcases hne p hp with h | h
+    · left; rw [h, norm_zero]
+    · right; exact h
+  · intro t ht
+    exact (hY _ (by simpa using ht)).mul_left _
+end OMA_H_O
 
-private lemma jacobiSym_three_mul_self_eq_zero {d : ℤ} (hd : 1 < d) :
-    jacobiSym (3 * d) d.natAbs = 0 := by
-  rw [jacobiSym.eq_zero_iff]
-  refine ⟨by omega, ?_⟩
-  have hdvd : d.natAbs ∣ Int.gcd (3 * d) d.natAbs := by
-    rw [Int.gcd_eq_natAbs, Int.natAbs_natCast]
-    exact Nat.dvd_gcd (Int.natAbs_dvd_natAbs.mpr ⟨3, by ring⟩) dvd_rfl
-  intro h1
-  rw [h1] at hdvd
-  have := Nat.dvd_one.mp hdvd
-  omega
-
-private lemma norm_add_mul_I (a b : ℝ) :
-    ‖(a : ℂ) + (b : ℂ) * I‖ ^ 2 = a ^ 2 + b ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp [sq]
-
-private lemma norm_add_mul_I_ne_zero {a b : ℝ} (h : a ≠ 0 ∨ b ≠ 0) :
-    (a : ℂ) + (b : ℂ) * I ≠ 0 := by
-  intro h0
-  have hre := congrArg Complex.re h0
-  have him := congrArg Complex.im h0
-  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-    Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, add_zero, Complex.zero_re] at hre
-  simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.I_re, mul_zero,
-    Complex.ofReal_re, Complex.I_im, mul_one, add_zero, zero_add, Complex.zero_im] at him
-  rcases h with ha | hb
-  · exact ha hre
-  · exact hb him
-
-private lemma rpow_neg_le_of_sq_le {w x y : ℝ} (hw : 0 ≤ w) (hx : 0 < x) (hxy : x ^ 2 ≤ y ^ 2)
-    (hy : 0 ≤ y) : y ^ (-w) ≤ x ^ (-w) := by
-  have hle : x ≤ y := by nlinarith
-  exact Real.rpow_le_rpow_of_nonpos hx hle (neg_nonpos.mpr hw)
-
-private lemma norm_scaled_cpow_le {a b t w : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hw : 0 ≤ w)
-    (hab : a ≠ 0 ∨ b ≠ 0) :
-    t ^ w * ‖((a : ℂ) + (b : ℂ) * (t : ℂ) * I) ^ ((-w : ℝ) : ℂ)‖ ≤
-      ‖((a : ℂ) + (b : ℂ) * I) ^ ((-w : ℝ) : ℂ)‖ := by
-  rw [Complex.norm_cpow_real, Complex.norm_cpow_real]
-  have h1 : 0 < ‖(a : ℂ) + (b : ℂ) * I‖ := norm_pos_iff.mpr (norm_add_mul_I_ne_zero hab)
-  have htw : t ^ w = (t ^ (-w))⁻¹ := by rw [Real.rpow_neg ht0.le, inv_inv]
-  rw [htw, inv_mul_eq_div, div_le_iff₀ (Real.rpow_pos_of_pos ht0 _)]
-  rw [← Real.mul_rpow h1.le ht0.le]
-  refine rpow_neg_le_of_sq_le hw (mul_pos h1 ht0) ?_ (norm_nonneg _)
-  rw [mul_pow, norm_add_mul_I, show ((a : ℂ) + (b : ℂ) * (t : ℂ) * I) =
-    (a : ℂ) + ((b * t : ℝ) : ℂ) * I by push_cast; ring, norm_add_mul_I]
-  have ht2 : t ^ 2 ≤ 1 := by nlinarith
-  nlinarith [sq_nonneg b]
-
-private lemma norm_div_scaled_cpow_le {a b c d t w : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) (hw : 0 ≤ w)
-    (hab : a ≠ 0 ∨ b ≠ 0) (hc : c ≠ 0) :
-    t ^ w * ‖(((a : ℂ) + (b : ℂ) * (t : ℂ) * I) / ((c : ℂ) + (d : ℂ) * (t : ℂ) * I)) ^ ((-w : ℝ) : ℂ)‖ ≤
-      ‖(((a : ℂ) + (b : ℂ) * I) / ((c : ℂ) + (d : ℂ) * I)) ^ ((-w : ℝ) : ℂ)‖ := by
-  rw [Complex.norm_cpow_real, Complex.norm_cpow_real, norm_div, norm_div,
-    Real.div_rpow (norm_nonneg _) (norm_nonneg _),
-    Real.div_rpow (norm_nonneg _) (norm_nonneg _)]
-  have hden_t : (‖(c : ℂ) + (d : ℂ) * (t : ℂ) * I‖ ^ (-w))⁻¹ =
-      ‖(c : ℂ) + (d : ℂ) * (t : ℂ) * I‖ ^ w := by
-    rw [Real.rpow_neg (norm_nonneg _), inv_inv]
-  have hden_1 : (‖(c : ℂ) + (d : ℂ) * I‖ ^ (-w))⁻¹ = ‖(c : ℂ) + (d : ℂ) * I‖ ^ w := by
-    rw [Real.rpow_neg (norm_nonneg _), inv_inv]
-  rw [div_eq_mul_inv, div_eq_mul_inv, hden_t, hden_1]
-  have htop_le : t ^ w * ‖(a : ℂ) + (b : ℂ) * (t : ℂ) * I‖ ^ (-w) ≤
-      ‖(a : ℂ) + (b : ℂ) * I‖ ^ (-w) := by
-    simpa only [Complex.norm_cpow_real] using norm_scaled_cpow_le ht0 ht1 hw hab
-  have hbot_le : ‖(c : ℂ) + (d : ℂ) * (t : ℂ) * I‖ ^ w ≤ ‖(c : ℂ) + (d : ℂ) * I‖ ^ w := by
-    refine Real.rpow_le_rpow (norm_nonneg _) ?_ hw
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
-      show (c : ℂ) + (d : ℂ) * (t : ℂ) * I =
-        (c : ℂ) + ((d * t : ℝ) : ℂ) * I by push_cast; ring, norm_add_mul_I, norm_add_mul_I]
-    have ht2 : t ^ 2 ≤ 1 := by nlinarith
-    nlinarith [sq_nonneg d]
-  have _ := hc
-  calc t ^ w * (‖(a : ℂ) + (b : ℂ) * (t : ℂ) * I‖ ^ (-w) * ‖(c : ℂ) + (d : ℂ) * (t : ℂ) * I‖ ^ w)
-      = (t ^ w * ‖(a : ℂ) + (b : ℂ) * (t : ℂ) * I‖ ^ (-w)) * ‖(c : ℂ) + (d : ℂ) * (t : ℂ) * I‖ ^ w := by ring
-    _ ≤ ‖(a : ℂ) + (b : ℂ) * I‖ ^ (-w) * ‖(c : ℂ) + (d : ℂ) * I‖ ^ w :=
-      mul_le_mul htop_le hbot_le (Real.rpow_nonneg (norm_nonneg _) _) (Real.rpow_nonneg (norm_nonneg _) _)
-
-private lemma tendsto_rpow_mul_cpow_zero {a b w : ℝ} (ha : a ≠ 0) (hw : 0 < w) (m : ℂ) :
-    Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * (m * ((a : ℂ) + (b : ℂ) * (t : ℂ) * I) ^ ((-w : ℝ) : ℂ)))
-      (𝓝[>] 0) (𝓝 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  refine squeeze_zero' (g := fun t : ℝ => t ^ w * (‖m‖ * |a| ^ (-w))) ?_ ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with t _
-    exact norm_nonneg _
-  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _),
-      norm_mul, Complex.norm_cpow_real]
-    have hnorm : |a| ≤ ‖(a : ℂ) + (b : ℂ) * (t : ℂ) * I‖ := by
-      rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_sq (norm_nonneg _)]
-      apply Real.sqrt_le_sqrt
-      rw [show ((a : ℂ) + (b : ℂ) * (t : ℂ) * I) = (a : ℂ) + ((b * t : ℝ) : ℂ) * I by
-        push_cast; ring, norm_add_mul_I]
-      linarith [sq_nonneg (b * t)]
-    have hle := Real.rpow_le_rpow_of_nonpos (abs_pos.mpr ha) hnorm (neg_nonpos.mpr hw.le)
-    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hle (norm_nonneg _))
-      (Real.rpow_nonneg ht.le _)
-  · have h0 : Tendsto (fun t : ℝ => t ^ w) (𝓝[>] 0) (𝓝 0) :=
-      (Real.continuousAt_rpow_const (0 : ℝ) w (Or.inr hw.le)).continuousWithinAt.tendsto.trans (by
-        rw [Real.zero_rpow hw.ne'])
-    simpa using h0.mul_const (‖m‖ * |a| ^ (-w))
-
-private lemma tendsto_rpow_mul_div_cpow_zero {a b c d w : ℝ} (ha : a ≠ 0) (hc : c ≠ 0)
-    (hw : 0 < w) (m : ℂ) :
-    Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * (m * (((a : ℂ) + (b : ℂ) * (t : ℂ) * I) /
-        ((c : ℂ) + (d : ℂ) * (t : ℂ) * I)) ^ ((-w : ℝ) : ℂ)))
-      (𝓝[>] 0) (𝓝 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  set M : ℝ := (Real.sqrt (c ^ 2 + d ^ 2) / |a|) ^ w
-  refine squeeze_zero' (g := fun t : ℝ => t ^ w * (‖m‖ * M)) ?_ ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with t _
-    exact norm_nonneg _
-  · filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one))]
-      with t ⟨(ht0 : 0 < t), (ht1 : t < 1)⟩
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _),
-      norm_mul, Complex.norm_cpow_real]
-    gcongr
-    have htop : |a| ≤ ‖(a : ℂ) + (b : ℂ) * (t : ℂ) * I‖ := by
-      rw [← Real.sqrt_sq_eq_abs, ← Real.sqrt_sq (norm_nonneg _)]
-      apply Real.sqrt_le_sqrt
-      rw [show (a : ℂ) + (b : ℂ) * (t : ℂ) * I =
-        (a : ℂ) + ((b * t : ℝ) : ℂ) * I by push_cast; ring, norm_add_mul_I]
-      linarith [sq_nonneg (b * t)]
-    have hbot : ‖(c : ℂ) + (d : ℂ) * (t : ℂ) * I‖ ≤ Real.sqrt (c ^ 2 + d ^ 2) := by
-      rw [← Real.sqrt_sq (norm_nonneg _)]
-      apply Real.sqrt_le_sqrt
-      rw [show (c : ℂ) + (d : ℂ) * (t : ℂ) * I =
-        (c : ℂ) + ((d * t : ℝ) : ℂ) * I by push_cast; ring, norm_add_mul_I]
-      have ht2 : t ^ 2 ≤ 1 := by nlinarith
-      nlinarith [sq_nonneg d]
-    have hden_pos : 0 < ‖(c : ℂ) + (d : ℂ) * (t : ℂ) * I‖ := by
-      refine norm_pos_iff.mpr ?_
-      rw [show (c : ℂ) + (d : ℂ) * (t : ℂ) * I = (c : ℂ) + ((d * t : ℝ) : ℂ) * I by push_cast; ring]
-      exact norm_add_mul_I_ne_zero (Or.inl hc)
-    have hdiv : |a| / Real.sqrt (c ^ 2 + d ^ 2) ≤
-        ‖((a : ℂ) + (b : ℂ) * (t : ℂ) * I) / ((c : ℂ) + (d : ℂ) * (t : ℂ) * I)‖ := by
-      rw [norm_div]
-      exact div_le_div₀ (norm_nonneg _) htop hden_pos hbot
-    have hpos : 0 < |a| / Real.sqrt (c ^ 2 + d ^ 2) :=
-      div_pos (abs_pos.mpr ha) (Real.sqrt_pos.mpr (by positivity))
-    calc ‖((a : ℂ) + (b : ℂ) * (t : ℂ) * I) / ((c : ℂ) + (d : ℂ) * (t : ℂ) * I)‖ ^ (-w)
-        ≤ (|a| / Real.sqrt (c ^ 2 + d ^ 2)) ^ (-w) :=
-          Real.rpow_le_rpow_of_nonpos hpos hdiv (neg_nonpos.mpr hw.le)
-      _ = M := by
-          rw [Real.rpow_neg hpos.le, ← Real.inv_rpow hpos.le, inv_div]
-  · have h0 : Tendsto (fun t : ℝ => t ^ w) (𝓝[>] 0) (𝓝 0) :=
-      (Real.continuousAt_rpow_const (0 : ℝ) w (Or.inr hw.le)).continuousWithinAt.tendsto.trans (by
-        rw [Real.zero_rpow hw.ne'])
-    simpa using h0.mul_const (‖m‖ * M)
-
-private lemma not_atInfinity (u : ℤ → ℤ → ℂ) (k : ℕ) : ¬ AtInfinity u k := by
-  rintro ⟨a, ha⟩
-  set w : ℝ := weight k
-  have hw : 0 < w := weight_pos k
-  have hsum_neg1 : Summable (term u k (-1 + I)) := by
-    obtain ⟨x, hx, _⟩ := ha (-1 + I) (by simp)
-    exact hx.summable
-  have hsum_neg3 : Summable (term u k (-3 + I)) := by
-    obtain ⟨x, hx, _⟩ := ha (-3 + I) (by simp)
-    exact hx.summable
-  have heq : ∀ t : ℝ, 0 < t →
-      (∑' p : Index, term u k (-1 + (t : ℂ) * I) p) =
-      (∑' p : Index, term u k (-3 + (t : ℂ) * I) p) := by
-    intro t ht
-    obtain ⟨x1, hx1t, hx1q⟩ := ha (-1 + (t : ℂ) * I) (by simp [ht])
-    obtain ⟨x2, hx2t, hx2q⟩ := ha (-3 + (t : ℂ) * I) (by simp [ht])
-    have hqeq : (-1 + (t : ℂ) * I) = (-3 + (t : ℂ) * I) + 2 := by ring
-    rw [hqeq, q_add_two] at hx1q
-    rw [hx1t.tsum_eq, hx2t.tsum_eq]
-    exact hx1q.unique hx2q
-  have hlim1 : Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ∑' p : Index, term u k (-1 + (t : ℂ) * I) p)
-      (𝓝[>] 0) (𝓝 (I ^ ((-w : ℝ) : ℂ))) := by
-    have hrew : ∀ t : ℝ, 0 < t →
-        ((t ^ w : ℝ) : ℂ) * (∑' p : Index, term u k (-1 + (t : ℂ) * I) p) =
-        ∑' p : Index, ((t ^ w : ℝ) : ℂ) * term u k (-1 + (t : ℂ) * I) p := by
-      intro t _
-      exact tsum_mul_left.symm
-    refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (hrew t ht).symm) ?_
-    have htsum_eq : (I ^ ((-w : ℝ) : ℂ)) =
-        ∑' p : Index, if p.val = (1, 1) then I ^ ((-w : ℝ) : ℂ) else 0 := by
-      have hp1 : (1 : ℤ) > 0 ∧ Odd (1 : ℤ) := ⟨one_pos, odd_one⟩
-      rw [tsum_eq_single (⟨(1, 1), hp1⟩ : Index)]
-      · simp
-      · intro p hp
-        simp only [ite_eq_right_iff]
-        intro hval
-        exfalso
-        exact hp (Subtype.ext hval)
-    rw [htsum_eq]
-    refine tendsto_tsum_of_dominated_convergence (𝓕 := 𝓝[>] 0)
-      (bound := fun p : Index => ‖term u k (-1 + I) p‖) hsum_neg1.norm ?_ ?_
-    · intro p
-      rcases p with ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      by_cases hdc : d = c
-      · subst d
-        by_cases hc1 : c = 1
-        · subst c
-          simp only [↓reduceIte]
-          have hm : multiplier u k 1 1 = 1 := by
-            simp [multiplier, odd_one]
-          have hterm : ∀ t : ℝ, 0 < t →
-              ((t ^ w : ℝ) : ℂ) * term u k (-1 + (t : ℂ) * I) ⟨(1, 1), hc_pos, hc_odd⟩ =
-              I ^ ((-w : ℝ) : ℂ) := by
-            intro t ht
-            simp only [term, hm, one_mul, Int.cast_one]
-            have hadd : -1 + (t : ℂ) * I + 1 = (t : ℂ) * I := by ring
-            rw [hadd]
-            exact ofReal_rpow_mul_ofReal_mul_cpow ht w Complex.I_ne_zero
-          refine tendsto_const_nhds.congr' ?_
-          filter_upwards [self_mem_nhdsWithin] with t ht
-          exact (hterm t ht).symm
-        · have hc_gt1 : 1 < c := by omega
-          have hm : multiplier u k c c = 0 := by
-            simp [multiplier, hc_odd, jacobiSym_self_eq_zero hc_gt1]
-          have hne : (c, c) ≠ (1, 1) := by simp [hc1]
-          simp only [hne, ↓reduceIte]
-          refine tendsto_const_nhds.congr' ?_
-          filter_upwards [self_mem_nhdsWithin] with t _
-          simp [term, hm]
-      · have hne : (c, d) ≠ (1, 1) := by
-          intro h
-          have : d = c := by cases h; rfl
-          exact hdc this
-        simp only [hne, ↓reduceIte]
-        have hda : ((d - c : ℤ) : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr hdc
-        have heq_fn : ∀ t : ℝ,
-            ((t ^ w : ℝ) : ℂ) * term u k (-1 + (t : ℂ) * I) ⟨(c, d), hc_pos, hc_odd⟩ =
-            ((t ^ w : ℝ) : ℂ) * (multiplier u k c d *
-              (((d - c : ℤ) : ℝ) + (c : ℝ) * (t : ℂ) * I) ^ ((-w : ℝ) : ℂ)) := by
-          intro t; simp only [term]; dsimp only [w]; congr 2; push_cast; ring
-        simp_rw [heq_fn]
-        exact tendsto_rpow_mul_cpow_zero (b := (c : ℝ)) hda hw (multiplier u k c d)
-    · filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one))]
-        with t ⟨(ht0 : 0 < t), (ht1 : t < 1)⟩ ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _)]
-      simp only [term, norm_mul]
-      rw [← mul_assoc, mul_comm (t ^ w), mul_assoc]
-      gcongr
-      have hc0 : (c : ℝ) ≠ 0 := by exact_mod_cast hc_pos.ne'
-      have h1 : (c : ℂ) * (-1 + (t : ℂ) * I) + (d : ℂ) =
-          (((d - c : ℤ) : ℝ) : ℂ) + (c : ℝ) * (t : ℂ) * I := by push_cast; ring
-      have h2 : (c : ℂ) * (-1 + I) + (d : ℂ) =
-          (((d - c : ℤ) : ℝ) : ℂ) + (c : ℝ) * I := by push_cast; ring
-      rw [h1, h2]
-      exact norm_scaled_cpow_le ht0 ht1.le hw.le (Or.inr hc0)
-  have hlim2 : Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ∑' p : Index, term u k (-3 + (t : ℂ) * I) p)
-      (𝓝[>] 0) (𝓝 ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ))) := by
-    have hrew : ∀ t : ℝ, 0 < t →
-        ((t ^ w : ℝ) : ℂ) * (∑' p : Index, term u k (-3 + (t : ℂ) * I) p) =
-        ∑' p : Index, ((t ^ w : ℝ) : ℂ) * term u k (-3 + (t : ℂ) * I) p := by
-      intro t _
-      exact tsum_mul_left.symm
-    refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (hrew t ht).symm) ?_
-    have htsum_eq : ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)) =
-        ∑' p : Index, if p.val = (1, 3) then (-1 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ) else 0 := by
-      have hp3 : (1 : ℤ) > 0 ∧ Odd (1 : ℤ) := ⟨one_pos, odd_one⟩
-      rw [tsum_eq_single (⟨(1, 3), hp3⟩ : Index)]
-      · simp
-      · intro p hp
-        simp only [ite_eq_right_iff]
-        intro hval
-        exfalso
-        exact hp (Subtype.ext hval)
-    rw [htsum_eq]
-    refine tendsto_tsum_of_dominated_convergence (𝓕 := 𝓝[>] 0)
-      (bound := fun p : Index => ‖term u k (-3 + I) p‖) hsum_neg3.norm ?_ ?_
-    · intro p
-      rcases p with ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      by_cases hdc : d = 3 * c
-      · subst d
-        by_cases hc1 : c = 1
-        · subst c
-          simp only [mul_one, ↓reduceIte]
-          have hodd3 : Odd (3 : ℤ) := ⟨1, by norm_num⟩
-          have hj1 : jacobiSym 1 (3 : ℤ).natAbs = 1 := by simp
-          have hj2 : jacobiSym (-4) 3 = -1 := by norm_num
-          have hm : multiplier u k 1 3 = (-1 : ℂ) ^ ((-w : ℝ) : ℂ) := by
-            simp [multiplier, hodd3, hj1, hj2, w]
-          have hterm : ∀ t : ℝ, 0 < t →
-              ((t ^ w : ℝ) : ℂ) * term u k (-3 + (t : ℂ) * I) ⟨(1, 3), hc_pos, hc_odd⟩ =
-              (-1 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ) := by
-            intro t ht
-            simp only [term, hm, one_mul, Int.cast_one, Int.cast_ofNat]
-            have hadd : -3 + (t : ℂ) * I + 3 = (t : ℂ) * I := by ring
-            rw [hadd, mul_left_comm, ofReal_rpow_mul_ofReal_mul_cpow ht w Complex.I_ne_zero]
-          refine tendsto_const_nhds.congr' ?_
-          filter_upwards [self_mem_nhdsWithin] with t ht
-          exact (hterm t ht).symm
-        · have hc_gt1 : 1 < c := by omega
-          have hodd3c : Odd (3 * c) := ⟨3 * (c / 2) + 1, by
-            rcases hc_odd with ⟨m, hm⟩; omega⟩
-          have hm : multiplier u k c (3 * c) = 0 := by
-            simp [multiplier, hodd3c, jacobiSym_three_mul_eq_zero hc_gt1]
-          have hne : (c, 3 * c) ≠ (1, 3) := by simp [hc1]
-          simp only [hne, ↓reduceIte]
-          refine tendsto_const_nhds.congr' ?_
-          filter_upwards [self_mem_nhdsWithin] with t _
-          simp [term, hm]
-      · have hne : (c, d) ≠ (1, 3) := by
-          intro h
-          have : d = 3 * c := by cases h; rfl
-          exact hdc this
-        simp only [hne, ↓reduceIte]
-        have hda : ((d - 3 * c : ℤ) : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr hdc
-        have heq_fn : ∀ t : ℝ,
-            ((t ^ w : ℝ) : ℂ) * term u k (-3 + (t : ℂ) * I) ⟨(c, d), hc_pos, hc_odd⟩ =
-            ((t ^ w : ℝ) : ℂ) * (multiplier u k c d *
-              (((d - 3 * c : ℤ) : ℝ) + (c : ℝ) * (t : ℂ) * I) ^ ((-w : ℝ) : ℂ)) := by
-          intro t; simp only [term]; dsimp only [w]; congr 2; push_cast; ring
-        simp_rw [heq_fn]
-        exact tendsto_rpow_mul_cpow_zero (b := (c : ℝ)) hda hw (multiplier u k c d)
-    · filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one))]
-        with t ⟨(ht0 : 0 < t), (ht1 : t < 1)⟩ ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _)]
-      simp only [term, norm_mul]
-      rw [← mul_assoc, mul_comm (t ^ w), mul_assoc]
-      gcongr
-      have hc0 : (c : ℝ) ≠ 0 := by exact_mod_cast hc_pos.ne'
-      have h1 : (c : ℂ) * (-3 + (t : ℂ) * I) + (d : ℂ) =
-          (((d - 3 * c : ℤ) : ℝ) : ℂ) + (c : ℝ) * (t : ℂ) * I := by push_cast; ring
-      have h2 : (c : ℂ) * (-3 + I) + (d : ℂ) =
-          (((d - 3 * c : ℤ) : ℝ) : ℂ) + (c : ℝ) * I := by push_cast; ring
-      rw [h1, h2]
-      exact norm_scaled_cpow_le ht0 ht1.le hw.le (Or.inr hc0)
-  have hlim1' : Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ∑' p : Index, term u k (-3 + (t : ℂ) * I) p)
-      (𝓝[>] 0) (𝓝 (I ^ ((-w : ℝ) : ℂ))) := by
-    refine hlim1.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    rw [heq t ht]
-  have heq_lim : I ^ ((-w : ℝ) : ℂ) = (-1 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ) :=
-    tendsto_nhds_unique hlim1' hlim2
-  have hI0 : I ^ ((-w : ℝ) : ℂ) ≠ 0 := cpow_neg_weight_ne_zero I Complex.I_ne_zero w
-  have h1 : (1 : ℂ) = (-1 : ℂ) ^ ((-w : ℝ) : ℂ) := by
-    apply mul_right_cancel₀ hI0
-    simpa using heq_lim
-  exact neg_one_cpow_neg_weight_ne_one k h1.symm
-
-private lemma tendsto_cpow_neg_quarter (w : ℝ) :
-    Tendsto (fun t : ℝ => (-1 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ))
-      (𝓝[>] 0) (𝓝 ((4 : ℂ) ^ (w : ℂ) * (-1 : ℂ) ^ ((-w : ℝ) : ℂ))) := by
-  have hlim_arg : Tendsto (fun t : ℝ => Complex.arg (-1 / 4 + (t : ℂ) * I)) (𝓝[>] 0) (𝓝 Real.pi) := by
-    have heq : ∀ t : ℝ, 0 < t →
-        Complex.arg (-1 / 4 + (t : ℂ) * I) = Complex.arg (1 / 4 - (t : ℂ) * I) + Real.pi := by
-      intro t ht
-      have hneg : -1 / 4 + (t : ℂ) * I = -(1 / 4 - (t : ℂ) * I) := by ring
-      rw [hneg, Complex.arg_neg_eq_arg_add_pi_of_im_neg (by simp [ht])]
-    refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (heq t ht).symm) ?_
-    have hcont : ContinuousAt Complex.arg (1 / 4 : ℂ) :=
-      Complex.continuousAt_arg (Or.inl (by norm_num))
-    have htend : Tendsto (fun t : ℝ => (1 / 4 : ℂ) - (t : ℂ) * I) (𝓝[>] 0) (𝓝 (1 / 4 : ℂ)) := by
-      have h0 : Tendsto (fun t : ℝ => (1 / 4 : ℂ) - (t : ℂ) * I) (𝓝 (0 : ℝ)) (𝓝 ((1 / 4 : ℂ) - (0 : ℂ) * I)) :=
-        Continuous.continuousAt (by fun_prop) |>.tendsto
-      simpa using h0.mono_left nhdsWithin_le_nhds
-    have harg14 : Complex.arg (4⁻¹ : ℂ) = 0 := by
-      rw [show (4⁻¹ : ℂ) = ((4⁻¹ : ℝ) : ℂ) by norm_num, Complex.arg_ofReal_of_nonneg (by norm_num)]
-    simpa [harg14] using (hcont.tendsto.comp htend).add_const Real.pi
-  have hlim_norm : Tendsto (fun t : ℝ => ‖-1 / 4 + (t : ℂ) * I‖) (𝓝[>] 0) (𝓝 (1 / 4 : ℝ)) := by
-    have h0 : Tendsto (fun t : ℝ => ‖-1 / 4 + (t : ℂ) * I‖) (𝓝 (0 : ℝ)) (𝓝 ‖(-1 / 4 : ℂ) + (0 : ℂ) * I‖) :=
-      (Continuous.continuousAt (by fun_prop)).tendsto
-    simpa [show ‖(-1 / 4 : ℂ)‖ = 1 / 4 by norm_num] using h0.mono_left nhdsWithin_le_nhds
-  have hlim_log : Tendsto (fun t : ℝ => Complex.log (-1 / 4 + (t : ℂ) * I))
-      (𝓝[>] 0) (𝓝 (((Real.log (1 / 4) : ℝ) : ℂ) + (Real.pi : ℂ) * I)) := by
-    have heq : ∀ t : ℝ, 0 < t →
-        Complex.log (-1 / 4 + (t : ℂ) * I) =
-        ((Real.log ‖-1 / 4 + (t : ℂ) * I‖ : ℝ) : ℂ) + (Complex.arg (-1 / 4 + (t : ℂ) * I) : ℂ) * I := by
-      intro t _
-      apply Complex.ext
-      · simp [Complex.log_re]
-      · simp [Complex.log_im]
-    refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (heq t ht).symm) ?_
-    have hl1 : Tendsto (fun t : ℝ => ((Real.log ‖-1 / 4 + (t : ℂ) * I‖ : ℝ) : ℂ))
-        (𝓝[>] 0) (𝓝 ((Real.log (1 / 4) : ℝ) : ℂ)) :=
-      Complex.continuous_ofReal.continuousAt.tendsto.comp
-        ((Real.continuousAt_log (by norm_num)).tendsto.comp hlim_norm)
-    have hl2 : Tendsto (fun t : ℝ => (Complex.arg (-1 / 4 + (t : ℂ) * I) : ℂ) * I)
-        (𝓝[>] 0) (𝓝 ((Real.pi : ℂ) * I)) :=
-      (Complex.continuous_ofReal.continuousAt.tendsto.comp hlim_arg).mul_const I
-    exact hl1.add hl2
-  have hlim_cpow : Tendsto (fun t : ℝ => Complex.exp (Complex.log (-1 / 4 + (t : ℂ) * I) * ((-w : ℝ) : ℂ)))
-      (𝓝[>] 0) (𝓝 (Complex.exp ((((Real.log (1 / 4) : ℝ) : ℂ) + (Real.pi : ℂ) * I) * ((-w : ℝ) : ℂ)))) :=
-    Complex.continuous_exp.continuousAt.tendsto.comp (hlim_log.mul_const _)
-  have heq_cpow : ∀ t : ℝ, 0 < t →
-      (-1 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) =
-      Complex.exp (Complex.log (-1 / 4 + (t : ℂ) * I) * ((-w : ℝ) : ℂ)) := by
-    intro t ht
-    exact Complex.cpow_def_of_ne_zero (by
-      intro h0
-      have him := congrArg Complex.im h0
-      simp at him
-      linarith) _
-  have htarget : Complex.exp ((((Real.log (1 / 4) : ℝ) : ℂ) + (Real.pi : ℂ) * I) * ((-w : ℝ) : ℂ)) =
-      (4 : ℂ) ^ (w : ℂ) * (-1 : ℂ) ^ ((-w : ℝ) : ℂ) := by
-    rw [add_mul, Complex.exp_add, ← Complex.log_neg_one,
-      ← Complex.cpow_def_of_ne_zero (by norm_num : (-1 : ℂ) ≠ 0)]
-    congr 1
-    rw [one_div, Real.log_inv, Complex.ofReal_neg, Complex.ofReal_neg, neg_mul_neg,
-      show (↑(Real.log 4) : ℂ) = Complex.log (4 : ℂ) by
-        symm
-        rw [← Complex.ofReal_ofNat 4, Complex.ofReal_log (by norm_num)],
-      ← Complex.cpow_def_of_ne_zero (by norm_num : (4 : ℂ) ≠ 0)]
-  rw [htarget] at hlim_cpow
-  exact hlim_cpow.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (heq_cpow t ht).symm)
-
-private lemma tendsto_cpow_three_quarters (w : ℝ) :
-    Tendsto (fun t : ℝ => (3 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ))
-      (𝓝[>] 0) (𝓝 ((4 / 3 : ℂ) ^ (w : ℂ))) := by
-  have hcont : ContinuousAt (fun z : ℂ => z ^ ((-w : ℝ) : ℂ)) (3 / 4 : ℂ) :=
-    continuousAt_cpow_const (Or.inl (by norm_num))
-  have htend : Tendsto (fun t : ℝ => (3 / 4 : ℂ) + (t : ℂ) * I) (𝓝[>] 0) (𝓝 (3 / 4 : ℂ)) := by
-    have h0 : Tendsto (fun t : ℝ => (3 / 4 : ℂ) + (t : ℂ) * I) (𝓝 (0 : ℝ)) (𝓝 ((3 / 4 : ℂ) + (0 : ℂ) * I)) :=
-      (Continuous.continuousAt (by fun_prop)).tendsto
-    simpa using h0.mono_left nhdsWithin_le_nhds
-  have hval : (3 / 4 : ℂ) ^ ((-w : ℝ) : ℂ) = (4 / 3 : ℂ) ^ (w : ℂ) := by
-    have harg : Complex.arg (4 / 3 : ℂ) = 0 := by
-      rw [show (4 / 3 : ℂ) = ((4 / 3 : ℝ) : ℂ) by norm_num, Complex.arg_ofReal_of_nonneg (by norm_num)]
-    rw [show (3 / 4 : ℂ) = (4 / 3 : ℂ)⁻¹ by norm_num,
-      Complex.inv_cpow _ _ (by rw [harg]; exact Real.pi_ne_zero.symm),
-      Complex.ofReal_neg, Complex.cpow_neg, inv_inv]
-  have hres := hcont.tendsto.comp htend
-  rwa [hval] at hres
-
-private lemma not_atZero (u : ℤ → ℤ → ℂ) (k : ℕ) : ¬ AtZero u k := by
-  rintro ⟨b, hb⟩
-  set w : ℝ := weight k
-  have hw : 0 < w := weight_pos k
-  have hsum_neg14 : Summable (term u k (-1 / (4 * (-1 / 4 + I)))) := by
-    obtain ⟨y, hy, _⟩ := hb (-1 / 4 + I) (by simp)
-    exact hy.summable
-  have hsum_34 : Summable (term u k (-1 / (4 * (3 / 4 + I)))) := by
-    obtain ⟨y, hy, _⟩ := hb (3 / 4 + I) (by simp)
-    exact hy.summable
-  have heq : ∀ t : ℝ, 0 < t →
-      (-1 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-        (∑' p : Index, term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) p) =
-      (3 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-        (∑' p : Index, term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p) := by
-    intro t ht
-    obtain ⟨y1, hy1t, hy1q⟩ := hb (-1 / 4 + (t : ℂ) * I) (by simp [ht])
-    obtain ⟨y2, hy2t, hy2q⟩ := hb (3 / 4 + (t : ℂ) * I) (by simp [ht])
-    have hqeq : (-1 / 4 + (t : ℂ) * I) + 1 = 3 / 4 + (t : ℂ) * I := by ring
-    rw [← hqeq, q_add_one] at hy2q
-    have hg := hy1q.unique hy2q
-    have hpre0 : (-1 : ℂ) ^ (-(k : ℤ)) * I ≠ 0 :=
-      mul_ne_zero (zpow_ne_zero _ (by norm_num)) Complex.I_ne_zero
-    have hg' := mul_left_cancel₀ hpre0 (by simpa [mul_assoc, w] using hg)
-    rw [hqeq] at hg'
-    rw [hy1t.tsum_eq, hy2t.tsum_eq]
-    simpa [w] using hg'
-  have hrew_neg14 : ∀ (c d : ℤ) (t : ℝ),
-      (c : ℂ) * (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) + (d : ℂ) =
-      (((c + d : ℤ) : ℝ) + (-4 * d : ℝ) * (t : ℂ) * I) / ((1 : ℝ) + (-4 : ℝ) * (t : ℂ) * I) := by
-    intro c d t
-    have hden : ((1 : ℝ) : ℂ) + (-4 : ℝ) * (t : ℂ) * I ≠ 0 := by
-      intro h0; have hre := congrArg Complex.re h0; simp at hre
-    have h4 : 4 * (-1 / 4 + (t : ℂ) * I) = -(((1 : ℝ) : ℂ) + (-4 : ℝ) * (t : ℂ) * I) := by
-      push_cast; ring
-    rw [h4]; field_simp [hden]; push_cast; ring
-  have hrew_34 : ∀ (c d : ℤ) (t : ℝ),
-      (c : ℂ) * (-1 / (4 * (3 / 4 + (t : ℂ) * I))) + (d : ℂ) =
-      (((3 * d - c : ℤ) : ℝ) + (4 * d : ℝ) * (t : ℂ) * I) / ((3 : ℝ) + (4 : ℝ) * (t : ℂ) * I) := by
-    intro c d t
-    have hden : ((3 : ℝ) : ℂ) + (4 : ℝ) * (t : ℂ) * I ≠ 0 := by
-      intro h0; have hre := congrArg Complex.re h0; simp at hre
-    have h4 : 4 * (3 / 4 + (t : ℂ) * I) = ((3 : ℝ) : ℂ) + (4 : ℝ) * (t : ℂ) * I := by
-      push_cast; ring
-    rw [h4]; field_simp [hden]; push_cast; ring
-  -- Limit of y(-1/4 + I*t) * t^w
-  have hlim_y1 : Tendsto
-      (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ∑' p : Index, term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) p)
-      (𝓝[>] 0) (𝓝 ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ))) := by
-    have hrew : ∀ t : ℝ, 0 < t →
-        ((t ^ w : ℝ) : ℂ) * (∑' p : Index, term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) p) =
-        ∑' p : Index, ((t ^ w : ℝ) : ℂ) * term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) p := by
-      intro t _; exact tsum_mul_left.symm
-    refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (hrew t ht).symm) ?_
-    have htsum_eq : ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)) =
-        ∑' p : Index, if p.val = (1, -1) then
-          (-1 : ℂ) ^ ((-w : ℝ) : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ) else 0 := by
-      have hp1 : (1 : ℤ) > 0 ∧ Odd (1 : ℤ) := ⟨one_pos, odd_one⟩
-      rw [tsum_eq_single (⟨(1, -1), hp1⟩ : Index)]
-      · simp
-      · intro p hp
-        simp only [ite_eq_right_iff]
-        intro hval; exfalso; exact hp (Subtype.ext hval)
-    rw [htsum_eq]
-    refine tendsto_tsum_of_dominated_convergence (𝓕 := 𝓝[>] 0)
-      (bound := fun p : Index => ‖term u k (-1 / (4 * (-1 / 4 + I))) p‖) hsum_neg14.norm ?_ ?_
-    · intro p
-      rcases p with ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      by_cases hcd : c + d = 0
-      · have hd : d = -c := by omega
-        subst hd
-        by_cases hc1 : c = 1
-        · subst hc1
-          simp only [↓reduceIte]
-          have hodd_neg1 : Odd (-1 : ℤ) := odd_one.neg
-          have hm : multiplier u k 1 (-1) = (-1 : ℂ) ^ ((-w : ℝ) : ℂ) := by
-            simp [multiplier, hodd_neg1, w]
-          have hterm : ∀ t : ℝ, 0 < t →
-              ((t ^ w : ℝ) : ℂ) * term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) ⟨(1, -1), hc_pos, hc_odd⟩ =
-              (-1 : ℂ) ^ ((-w : ℝ) : ℂ) * ((4 * I) / (1 - 4 * (t : ℂ) * I)) ^ ((-w : ℝ) : ℂ) := by
-            intro t ht
-            simp only [term, hm, Int.cast_one, Int.cast_neg, one_mul]
-            have h14 : -1 / (4 * (-1 / 4 + (t : ℂ) * I)) + -1 =
-                (t : ℂ) * ((4 * I) / (1 - 4 * (t : ℂ) * I)) := by
-              have hden : 1 - 4 * (t : ℂ) * I ≠ 0 := by
-                intro h0; have hre := congrArg Complex.re h0; simp at hre
-              have h4 : 4 * (-1 / 4 + (t : ℂ) * I) = -(1 - 4 * (t : ℂ) * I) := by ring
-              rw [h4]; field_simp [hden]; ring
-            have hne0 : (4 * I) / (1 - 4 * (t : ℂ) * I) ≠ 0 := by
-              refine div_ne_zero (mul_ne_zero (by norm_num) Complex.I_ne_zero) ?_
-              intro h0; have hre := congrArg Complex.re h0; simp at hre
-            rw [h14, mul_left_comm, ofReal_rpow_mul_ofReal_mul_cpow ht w hne0]
-          refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (hterm t ht).symm) ?_
-          have hcont : ContinuousAt (fun z : ℂ => z ^ ((-w : ℝ) : ℂ)) (4 * I) :=
-            continuousAt_cpow_const (Or.inr (by simp))
-          have htend : Tendsto (fun t : ℝ => (4 * I) / (1 - 4 * (t : ℂ) * I)) (𝓝[>] 0) (𝓝 (4 * I)) := by
-            have h0 : Tendsto (fun t : ℝ => (4 * I) / (1 - 4 * (t : ℂ) * I)) (𝓝 (0 : ℝ))
-                (𝓝 ((4 * I) / (1 - 4 * (0 : ℂ) * I))) :=
-              (ContinuousAt.div continuousAt_const (by fun_prop) (by norm_num)).tendsto
-            simpa using h0.mono_left nhdsWithin_le_nhds
-          have hmul_val : (4 * I) ^ ((-w : ℝ) : ℂ) = (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ) :=
-            ofReal_mul_cpow (by norm_num) Complex.I_ne_zero _
-          have hres := (hcont.tendsto.comp htend).const_mul ((-1 : ℂ) ^ ((-w : ℝ) : ℂ))
-          rwa [hmul_val, ← mul_assoc] at hres
-        · have hc_gt1 : 1 < c := by omega
-          have hodd_neg : Odd (-c) := hc_odd.neg
-          have hnat : (-c).natAbs = c.natAbs := Int.natAbs_neg c
-          have hm : multiplier u k c (-c) = 0 := by
-            simp [multiplier, hodd_neg, hnat, jacobiSym_self_eq_zero hc_gt1]
-          have hne : (c, -c) ≠ (1, -1) := by simp [hc1]
-          simp only [hne, ↓reduceIte]
-          refine tendsto_const_nhds.congr' ?_
-          filter_upwards [self_mem_nhdsWithin] with t _
-          simp [term, hm]
-      · have hne : (c, d) ≠ (1, -1) := by
-          intro h; have : c + d = 0 := by cases h; norm_num
-          exact hcd this
-        simp only [hne, ↓reduceIte]
-        have hcd_ne : ((c + d : ℤ) : ℝ) ≠ 0 := by exact_mod_cast hcd
-        have heq_fn : ∀ t : ℝ,
-            ((t ^ w : ℝ) : ℂ) * term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) ⟨(c, d), hc_pos, hc_odd⟩ =
-            ((t ^ w : ℝ) : ℂ) * (multiplier u k c d *
-              ((((c + d : ℤ) : ℝ) + (-4 * d : ℝ) * (t : ℂ) * I) /
-                ((1 : ℝ) + (-4 : ℝ) * (t : ℂ) * I)) ^ ((-w : ℝ) : ℂ)) := by
-          intro t; simp only [term, hrew_neg14]; rfl
-        simp_rw [heq_fn]
-        exact tendsto_rpow_mul_div_cpow_zero hcd_ne one_ne_zero hw (multiplier u k c d)
-    · filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one))]
-        with t ⟨(ht0 : 0 < t), (ht1 : t < 1)⟩ ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _)]
-      simp only [term, norm_mul]
-      rw [← mul_assoc, mul_comm (t ^ w), mul_assoc]
-      gcongr
-      have hcd_ne : ((c + d : ℤ) : ℝ) ≠ 0 ∨ (-4 * d : ℝ) ≠ 0 := by
-        by_cases h : c + d = 0
-        · right; have hd0 : d ≠ 0 := by omega
-          exact mul_ne_zero (by norm_num) (by exact_mod_cast hd0)
-        · left; exact_mod_cast h
-      have hs : ∀ x : ℂ, x * ((1 : ℝ) : ℂ) = x := fun x => by simp
-      rw [hrew_neg14 c d t, show (-1 / 4 + I : ℂ) = -1 / 4 + ((1 : ℝ) : ℂ) * I by simp,
-        hrew_neg14 c d 1, hs, hs]
-      exact norm_div_scaled_cpow_le ht0 ht1.le hw.le hcd_ne one_ne_zero
-  -- Limit of y(3/4 + I*t) * t^w
-  have hlim_y2 : Tendsto
-      (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ∑' p : Index, term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p)
-      (𝓝[>] 0) (𝓝 ((4 / 3 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ))) := by
-    have hrew : ∀ t : ℝ, 0 < t →
-        ((t ^ w : ℝ) : ℂ) * (∑' p : Index, term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p) =
-        ∑' p : Index, ((t ^ w : ℝ) : ℂ) * term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p := by
-      intro t _; exact tsum_mul_left.symm
-    refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (hrew t ht).symm) ?_
-    have htsum_eq : ((4 / 3 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)) =
-        ∑' p : Index, if p.val = (3, 1) then
-          (4 / 3 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ) else 0 := by
-      have hp3 : (3 : ℤ) > 0 ∧ Odd (3 : ℤ) := ⟨by norm_num, ⟨1, by norm_num⟩⟩
-      rw [tsum_eq_single (⟨(3, 1), hp3⟩ : Index)]
-      · simp
-      · intro p hp
-        simp only [ite_eq_right_iff]
-        intro hval; exfalso; exact hp (Subtype.ext hval)
-    rw [htsum_eq]
-    refine tendsto_tsum_of_dominated_convergence (𝓕 := 𝓝[>] 0)
-      (bound := fun p : Index => ‖term u k (-1 / (4 * (3 / 4 + I))) p‖) hsum_34.norm ?_ ?_
-    · intro p
-      rcases p with ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      by_cases hcd : c = 3 * d
-      · subst hcd
-        have hd_odd : Odd d := by
-          rcases hc_odd with ⟨m, hm⟩
-          refine ⟨m - d, by omega⟩
-        by_cases hd1 : d = 1
-        · subst hd1
-          simp only [mul_one, ↓reduceIte]
-          have hm : multiplier u k 3 1 = 1 := by
-            simp [multiplier, odd_one]
-          have hterm : ∀ t : ℝ, 0 < t →
-              ((t ^ w : ℝ) : ℂ) * term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) ⟨(3, 1), hc_pos, hc_odd⟩ =
-              ((4 * I) / (3 + 4 * (t : ℂ) * I)) ^ ((-w : ℝ) : ℂ) := by
-            intro t ht
-            simp only [term, hm, one_mul, Int.cast_ofNat, Int.cast_one]
-            have h34 : 3 * (-1 / (4 * (3 / 4 + (t : ℂ) * I))) + 1 =
-                (t : ℂ) * ((4 * I) / (3 + 4 * (t : ℂ) * I)) := by
-              have hden : 3 + 4 * (t : ℂ) * I ≠ 0 := by
-                intro h0; have hre := congrArg Complex.re h0; simp at hre
-              have h4 : 4 * (3 / 4 + (t : ℂ) * I) = 3 + 4 * (t : ℂ) * I := by ring
-              rw [h4]; field_simp [hden]; ring
-            have hne0 : (4 * I) / (3 + 4 * (t : ℂ) * I) ≠ 0 := by
-              refine div_ne_zero (mul_ne_zero (by norm_num) Complex.I_ne_zero) ?_
-              intro h0; have hre := congrArg Complex.re h0; simp at hre
-            rw [h34]
-            exact ofReal_rpow_mul_ofReal_mul_cpow ht w hne0
-          refine Tendsto.congr' (by filter_upwards [self_mem_nhdsWithin] with t ht; exact (hterm t ht).symm) ?_
-          have hcont : ContinuousAt (fun z : ℂ => z ^ ((-w : ℝ) : ℂ)) ((4 / 3 : ℂ) * I) :=
-            continuousAt_cpow_const (Or.inr (by simp))
-          have htend : Tendsto (fun t : ℝ => (4 * I) / (3 + 4 * (t : ℂ) * I)) (𝓝[>] 0) (𝓝 ((4 / 3 : ℂ) * I)) := by
-            have h0 : Tendsto (fun t : ℝ => (4 * I) / (3 + 4 * (t : ℂ) * I)) (𝓝 (0 : ℝ))
-                (𝓝 ((4 * I) / (3 + 4 * (0 : ℂ) * I))) :=
-              (ContinuousAt.div continuousAt_const (by fun_prop) (by norm_num)).tendsto
-            simpa [div_mul_eq_mul_div] using h0.mono_left nhdsWithin_le_nhds
-          have hmul_val : ((4 / 3 : ℂ) * I) ^ ((-w : ℝ) : ℂ) =
-              (4 / 3 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ) := by
-            simpa using ofReal_mul_cpow (by norm_num : (0 : ℝ) < 4 / 3) Complex.I_ne_zero ((-w : ℝ) : ℂ)
-          have hres := hcont.tendsto.comp htend
-          rwa [hmul_val] at hres
-        · have hd_gt1 : 1 < d := by omega
-          have hm : multiplier u k (3 * d) d = 0 := by
-            simp [multiplier, hd_odd, jacobiSym_three_mul_self_eq_zero hd_gt1]
-          have hne : (3 * d, d) ≠ (3, 1) := by simp [hd1]
-          simp only [hne, ↓reduceIte]
-          refine tendsto_const_nhds.congr' ?_
-          filter_upwards [self_mem_nhdsWithin] with t _
-          simp [term, hm]
-      · have hne : (c, d) ≠ (3, 1) := by
-          intro h; have : c = 3 * d := by cases h; norm_num
-          exact hcd this
-        simp only [hne, ↓reduceIte]
-        have hcd_ne : ((3 * d - c : ℤ) : ℝ) ≠ 0 := by
-          exact_mod_cast sub_ne_zero.mpr (Ne.symm hcd)
-        have heq_fn : ∀ t : ℝ,
-            ((t ^ w : ℝ) : ℂ) * term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) ⟨(c, d), hc_pos, hc_odd⟩ =
-            ((t ^ w : ℝ) : ℂ) * (multiplier u k c d *
-              ((((3 * d - c : ℤ) : ℝ) + (4 * d : ℝ) * (t : ℂ) * I) /
-                ((3 : ℝ) + (4 : ℝ) * (t : ℂ) * I)) ^ ((-w : ℝ) : ℂ)) := by
-          intro t; simp only [term, hrew_34]; rfl
-        simp_rw [heq_fn]
-        exact tendsto_rpow_mul_div_cpow_zero hcd_ne (by norm_num) hw (multiplier u k c d)
-    · filter_upwards [inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds (Iio_mem_nhds zero_lt_one))]
-        with t ⟨(ht0 : 0 < t), (ht1 : t < 1)⟩ ⟨⟨c, d⟩, hc_pos, hc_odd⟩
-      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg ht0.le _)]
-      simp only [term, norm_mul]
-      rw [← mul_assoc, mul_comm (t ^ w), mul_assoc]
-      gcongr
-      have hcd_ne : ((3 * d - c : ℤ) : ℝ) ≠ 0 ∨ (4 * d : ℝ) ≠ 0 := by
-        by_cases h : 3 * d - c = 0
-        · right; have hd0 : d ≠ 0 := by omega
-          exact mul_ne_zero (by norm_num) (by exact_mod_cast hd0)
-        · left; exact_mod_cast h
-      have hs : ∀ x : ℂ, x * ((1 : ℝ) : ℂ) = x := fun x => by simp
-      rw [hrew_34 c d t, show (3 / 4 + I : ℂ) = 3 / 4 + ((1 : ℝ) : ℂ) * I by simp,
-        hrew_34 c d 1, hs, hs]
-      exact norm_div_scaled_cpow_le ht0 ht1.le hw.le hcd_ne (by norm_num)
-  have hlim1 : Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ((-1 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-      ∑' p : Index, term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) p))
-      (𝓝[>] 0) (𝓝 (((4 : ℂ) ^ (w : ℂ) * (-1 : ℂ) ^ ((-w : ℝ) : ℂ)) *
-        ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)))) := by
-    have heq_mul : ∀ t : ℝ,
-        ((t ^ w : ℝ) : ℂ) * ((-1 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-          ∑' p : Index, term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) p) =
-        (-1 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-          (((t ^ w : ℝ) : ℂ) * ∑' p : Index, term u k (-1 / (4 * (-1 / 4 + (t : ℂ) * I))) p) := by
-      intro t; ring
-    simp_rw [heq_mul]
-    exact (tendsto_cpow_neg_quarter w).mul hlim_y1
-  have hlim2 : Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ((3 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-      ∑' p : Index, term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p))
-      (𝓝[>] 0) (𝓝 ((4 / 3 : ℂ) ^ (w : ℂ) * ((4 / 3 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)))) := by
-    have heq_mul : ∀ t : ℝ,
-        ((t ^ w : ℝ) : ℂ) * ((3 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-          ∑' p : Index, term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p) =
-        (3 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-          (((t ^ w : ℝ) : ℂ) * ∑' p : Index, term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p) := by
-      intro t; ring
-    simp_rw [heq_mul]
-    exact (tendsto_cpow_three_quarters w).mul hlim_y2
-  have hlim1' : Tendsto (fun t : ℝ => ((t ^ w : ℝ) : ℂ) * ((3 / 4 + (t : ℂ) * I) ^ ((-w : ℝ) : ℂ) *
-      ∑' p : Index, term u k (-1 / (4 * (3 / 4 + (t : ℂ) * I))) p))
-      (𝓝[>] 0) (𝓝 (((4 : ℂ) ^ (w : ℂ) * (-1 : ℂ) ^ ((-w : ℝ) : ℂ)) *
-        ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)))) := by
-    refine hlim1.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    rw [heq t ht]
-  have heq_lim := tendsto_nhds_unique hlim1' hlim2
-  have h4pow : (4 : ℂ) ^ (w : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) = 1 := by
-    rw [← Complex.cpow_add _ _ (by norm_num)]
-    simp
-  have h43pow : (4 / 3 : ℂ) ^ (w : ℂ) * (4 / 3 : ℂ) ^ ((-w : ℝ) : ℂ) = 1 := by
-    rw [← Complex.cpow_add _ _ (by norm_num)]
-    simp
-  have hlhs : ((4 : ℂ) ^ (w : ℂ) * (-1 : ℂ) ^ ((-w : ℝ) : ℂ)) *
-      ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)) =
-      -(I ^ ((-w : ℝ) : ℂ)) := by
-    calc ((4 : ℂ) ^ (w : ℂ) * (-1 : ℂ) ^ ((-w : ℝ) : ℂ)) *
-          ((-1 : ℂ) ^ ((-w : ℝ) : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ))
-        = ((4 : ℂ) ^ (w : ℂ) * (4 : ℂ) ^ ((-w : ℝ) : ℂ)) *
-          (((-1 : ℂ) ^ ((-w : ℝ) : ℂ)) ^ 2) * I ^ ((-w : ℝ) : ℂ) := by ring
-      _ = 1 * (-1) * I ^ ((-w : ℝ) : ℂ) := by rw [h4pow, neg_one_cpow_neg_weight_sq]
-      _ = -(I ^ ((-w : ℝ) : ℂ)) := by ring
-  have hrhs : (4 / 3 : ℂ) ^ (w : ℂ) * ((4 / 3 : ℂ) ^ ((-w : ℝ) : ℂ) * I ^ ((-w : ℝ) : ℂ)) =
-      I ^ ((-w : ℝ) : ℂ) := by
-    rw [← mul_assoc, h43pow, one_mul]
-  rw [hlhs, hrhs] at heq_lim
-  have hI0 : I ^ ((-w : ℝ) : ℂ) ≠ 0 := cpow_neg_weight_ne_zero I Complex.I_ne_zero w
-  have hcontra : (-1 : ℂ) = 1 := by
-    apply mul_right_cancel₀ hI0
-    simpa using heq_lim
-  norm_num at hcontra
-
-end OMA.P_mo_461117
-
+open OMA_H_O OMA.S_mo_461117 Complex Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_461117.main := by
   intro k _ u
-  refine ⟨?_, OMA.P_mo_461117.not_atInfinity u k, OMA.P_mo_461117.not_atZero u k⟩
-  rintro ⟨⟨c, d⟩, _, hc_odd⟩ h4
-  obtain ⟨m, hm⟩ := h4
-  have heven : Even c := ⟨2 * m, by linarith⟩
-  exact Int.not_odd_iff_even.mpr heven hc_odd
+  refine ⟨?_, ?_, ?_⟩
+  · rintro ⟨⟨c, d⟩, hc, ho⟩ h
+    simp only at hc ho h
+    rcases ho with ⟨m, hm⟩
+    omega
+  · rintro ⟨a, ha⟩
+    have ha' : ∀ z : ℂ, ∃ x : ℂ, 0 < z.im → HasSum (term u k z) x ∧ HasSum (fun n => a n * q z ^ n) x := by
+      intro z
+      by_cases h : 0 < z.im
+      · obtain ⟨x, hx⟩ := ha z h; exact ⟨x, fun _ => hx⟩
+      · exact ⟨0, fun h' => absurd h' h⟩
+    choose F hF using ha'
+    have l1 := limInf u k 1 odd_one F (fun z hz => (hF z hz).1)
+    have l3 := limInf u k 3 (by decide) F (fun z hz => (hF z hz).1)
+    have hp : ∀ z : ℂ, 0 < z.im → F (z + 1) = F z := by
+      intro z hz
+      have h1 := (hF (z+1) (by simpa using hz)).2
+      rw [q_one] at h1
+      exact h1.unique (hF z hz).2
+    have e : ∀ᶠ t : ℝ in 𝓝[>] 0, ((t ^ weight k : ℝ) : ℂ) * F (-(3:ℤ) + t * I) =
+        ((t ^ weight k : ℝ) : ℂ) * F (-(1:ℤ) + t * I) := by
+      filter_upwards [self_mem_nhdsWithin] with t ht
+      have ht' : 0 < t := ht
+      rw [show (-((1:ℤ):ℂ) + t * I) = (-((3:ℤ):ℂ) + t * I) + 1 + 1 by push_cast; ring,
+        hp _ (by simpa using ht'), hp _ (by simpa using ht')]
+    have := tendsto_nhds_unique (l3.congr' e) l1
+    have h2 := mul_right_cancel₀ (exp_ne_zero _) this
+    have m1 : multiplier u k 1 1 = 1 := by simp [multiplier]
+    have j3 : jacobiSym (-4) 3 = -1 := by norm_num
+    have m3 : multiplier u k 1 3 = X k := by
+      have : Odd (3:ℤ) := by decide
+      simp [multiplier, this, j3, X]
+    rw [m1, m3] at h2
+    exact X_ne k h2
+  · rintro ⟨b, hb⟩
+    have hb' : ∀ z : ℂ, ∃ y : ℂ, 0 < z.im → HasSum (term u k (-1 / (4*z))) y ∧
+        HasSum (fun n => b n * q z ^ n)
+        ((-1 : ℂ) ^ (-(k : ℤ)) * I * z ^ ((-weight k : ℝ) : ℂ) * y) := by
+      intro z
+      by_cases h : 0 < z.im
+      · obtain ⟨x, hx⟩ := hb z h; exact ⟨x, fun _ => hx⟩
+      · exact ⟨0, fun h' => absurd h' h⟩
+    choose Y hY using hb'
+    have hp : ∀ z : ℂ, 0 < z.im → (z+1) ^ ((-weight k : ℝ) : ℂ) * Y (z + 1) =
+        z ^ ((-weight k : ℝ) : ℂ) * Y z := by
+      intro z hz
+      have h1 := (hY (z+1) (by simpa using hz)).2
+      rw [q_one] at h1
+      have h2 := h1.unique (hY z hz).2
+      rw [mul_assoc, mul_assoc (_ * I)] at h2
+      exact mul_left_cancel₀ (mul_ne_zero (zpow_ne_zero _ (by norm_num)) I_ne_zero) h2
+    have hz : ∀ x t : ℝ, 0 < t → (x + t * I : ℂ) ≠ 0 := by
+      intro x t ht h
+      have := congrArg Complex.im h
+      simp at this
+      exact ht.ne' this
+    have harg : ∀ x t : ℝ, 0 < t → 0 ≤ arg (x + t * I) := by
+      intro x t ht
+      rw [arg_nonneg_iff]; simpa using ht.le
+    have pp := Real.pi_pos
+    have l1 := limZero u k (-1/4) (3 * Real.pi / 2) Y (fun z hz => (hY z hz).1) ⟨(1, -1), by norm_num, odd_one⟩
+      (by
+        intro t ht
+        have h := hz (-1/4) t ht
+        have e : exp (((3 * Real.pi / 2 : ℝ) : ℂ) * I) = -I := by
+          rw [show (((3 * Real.pi / 2 : ℝ) : ℂ) * I) = Real.pi * I + Real.pi / 2 * I by push_cast; ring,
+            exp_add, exp_pi_mul_I, exp_pi_div_two_mul_I]; ring
+        rw [e]
+        generalize hw : (((-1/4 : ℝ) : ℂ) + t * I) = w at h ⊢
+        have : (t : ℂ) * I = w + 1/4 := by rw [← hw]; push_cast; ring
+        rw [mul_neg, this]
+        push_cast
+        field_simp
+        ring)
+      (by intro t ht; linarith [arg_le_pi (((-1/4 : ℝ) : ℂ) + t * I)])
+      (by
+        intro t ht
+        have h1 : ¬ |arg (((-1/4 : ℝ) : ℂ) + t * I)| ≤ Real.pi / 2 := by
+          rw [abs_arg_le_pi_div_two_iff]
+          simp
+          norm_num
+        rw [abs_of_nonneg (harg _ t ht)] at h1
+        linarith)
+      (by
+        rintro ⟨⟨c, d⟩, hc, ho⟩ hp
+        simp only at hc ho ⊢
+        by_cases h : d = -c
+        · left
+          have hc1 : c ≠ 1 := by
+            rintro rfl
+            apply hp
+            simp [h]
+          exact mz u k c c d (by omega) dvd_rfl ⟨-1, by rw [h]; ring⟩ (by rw [h]; exact ho.neg)
+        · right
+          intro h1
+          apply h
+          have : (d : ℝ) = -c := by linarith
+          exact_mod_cast this)
+    have l3 := limZero u k (3/4) (Real.pi / 2) Y (fun z hz => (hY z hz).1) ⟨(3, 1), by norm_num, by decide⟩
+      (by
+        intro t ht
+        have h := hz (3/4) t ht
+        have e : exp (((Real.pi / 2 : ℝ) : ℂ) * I) = I := by
+          push_cast; exact exp_pi_div_two_mul_I
+        rw [e]
+        generalize hw : (((3/4 : ℝ) : ℂ) + t * I) = w at h ⊢
+        have : (t : ℂ) * I = w - 3/4 := by rw [← hw]; push_cast; ring
+        rw [this]
+        push_cast
+        field_simp
+        ring)
+      (by intro t ht; linarith [arg_le_pi (((3/4 : ℝ) : ℂ) + t * I)])
+      (by intro t ht; linarith [harg (3/4) t ht])
+      (by
+        rintro ⟨⟨c, d⟩, hc, ho⟩ hp
+        simp only at hc ho ⊢
+        by_cases h : c = 3 * d
+        · left
+          have hc1 : d ≠ 1 := by
+            rintro rfl
+            apply hp
+            simp [h]
+          refine mz u k d c d (by omega) ⟨3, by rw [h]; ring⟩ dvd_rfl ?_
+          rcases ho with ⟨m, hm⟩
+          exact ⟨m - d, by omega⟩
+        · right
+          intro h1
+          apply h
+          have : (c : ℝ) = 3 * d := by linarith
+          exact_mod_cast this)
+    have e : ∀ᶠ t : ℝ in 𝓝[>] 0, ((t ^ weight k : ℝ) : ℂ) *
+        ((((3/4 : ℝ) : ℂ) + t * I) ^ ((-weight k : ℝ) : ℂ) * Y (((3/4 : ℝ) : ℂ) + t * I)) =
+        ((t ^ weight k : ℝ) : ℂ) *
+        ((((-1/4 : ℝ) : ℂ) + t * I) ^ ((-weight k : ℝ) : ℂ) * Y (((-1/4 : ℝ) : ℂ) + t * I)) := by
+      filter_upwards [self_mem_nhdsWithin] with t ht
+      have ht' : 0 < t := ht
+      rw [show (((3/4 : ℝ) : ℂ) + t * I) = (((-1/4 : ℝ) : ℂ) + t * I) + 1 by push_cast; ring,
+        hp _ (by simpa using ht')]
+    have h := tendsto_nhds_unique (l3.congr' e) l1
+    have m1 : multiplier u k 1 (-1) = X k := by simp [multiplier, X]
+    have m3 : multiplier u k 3 1 = 1 := by simp [multiplier]
+    simp only at h
+    rw [m1, m3, show (-(weight k : ℂ) * ((3 * Real.pi / 2 : ℝ) : ℂ) * I) =
+      -weight k * Real.pi * I + -weight k * ((Real.pi / 2 : ℝ) : ℂ) * I by push_cast; ring, exp_add,
+      ← X_eq, ← mul_assoc, X_sq] at h
+    have h2 := mul_right_cancel₀ (exp_ne_zero _) h
+    norm_num at h2
