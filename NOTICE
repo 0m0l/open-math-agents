@@ -17,6 +17,8 @@ Licensing of this repository
   link to the source.
 - app/fonts/cert/serif.ttf (cut from Newsreader) and app/fonts/cert/sans.ttf, sansbold.ttf (cut from Inter): SIL Open Font
   License 1.1, app/fonts/cert/LICENSE-OFL.txt.
+- app/fonts/*.woff2, the site's own fonts (cut from Newsreader, Inter and JetBrains Mono, scripts/site_fonts.py): SIL Open Font
+  License 1.1, app/fonts/LICENSE-OFL.txt.
 - app/fonts/cert/math.ttf (Greek and mathematical signs of the PDF certificate) is cut from DejaVu Serif and DejaVu Sans:
   app/fonts/cert/LICENSE-DejaVu.txt.
 - Sponsor names and logos in public/sponsor-logos/ are trademarks of their owners and are

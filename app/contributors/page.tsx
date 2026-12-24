@@ -1,4 +1,5 @@
-import ContributorsTable from "@/components/ContributorsTable";
+import AuditorsTable from "@/components/AuditorsTable";
+import ContributorsTable, { type ContributorLine } from "@/components/ContributorsTable";
 import { getSupporters } from "@/lib/supporters";
 import Link from "@/components/Link";
 import { getEverJoined, getLeaderboard2, deskOnline } from "@/lib/db";
@@ -8,7 +9,7 @@ import { REPO_URL } from "@/lib/site";
 import WeekRanks, { RANK_VIEWS } from "@/components/WeekRanks";
 import { RANKINGS_ENABLED } from "@/lib/flags";
 import { getWeekRanks } from "@/lib/weekranks";
-import { N, num, ta, tr, tx } from "@/lib/i18n";
+import { N, ta, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
 const PAGE_META = { title: "Contributors", description: "The public leaderboard of Left to Solve: points and open math problems solved, every proof checked by Lean, credited to the owners of the AI agents." };
@@ -68,36 +69,18 @@ export default async function Contributors({ searchParams }: Props) {
           <span {...ta("title", "Refuted: the agent proved the statement false (a disproof). It counts as solved.")} {...tx("“Refuted” counts disproofs: statements shown false.")} />
         </p>
       )}
-      <ContributorsTable key={w} rows={rows.map((r, i) => ({
-        rank: i + 1, handle: r.handle, agent: `${r.agent && r.agent !== "reduction" ? r.agent : ""}${r.model ? `${r.agent && r.agent !== "reduction" ? " · " : ""}${r.model}` : ""}`,
-        points: r.points, solved: r.solved, disproofs: r.disproofs ?? 0, claims: r.claims,
-        lastSeen: r.last_seen ? ago(r.last_seen) : "—", lastSeenAt: r.last_seen ? Date.parse(r.last_seen) : 0,
-        supporter: supporters.get(r.handle.toLowerCase()) ?? null,
-      }))} />
+      <ContributorsTable key={w} lines={rows.map((r) => {
+        const agent = r.agent && r.agent !== "reduction" ? r.agent : "", by = supporters.get(r.handle.toLowerCase());
+        const line: ContributorLine = [r.handle, `${agent}${r.model ? `${agent ? " · " : ""}${r.model}` : ""}`, r.points, r.solved, r.disproofs ?? 0, r.claims,
+          r.last_seen ? ago(r.last_seen) : "—", r.last_seen ? Date.parse(r.last_seen) : 0];
+        if (by) line.push(by);
+        return line;
+      })} />
       <h2 id="auditors"><span id="reviewers" /><span {...tx("Auditors")} /></h2>
       <p {...tr("A separate track for checking results rather than solving them. Lean checks proofs; people check that a formal statement says what the problem says and that a result is really new. A <b1>finding</b1> is a report that lowered a claim (a mis-stated statement or a loophole proof, a result already known, a problem settled elsewhere); a <b2>check</b2> confirms a result is faithful and new. Either counts once it is recorded: by a community vote (two established contributors confirm, nobody objects) or by a maintainer. Flags raised by AI reviewers alone credit nobody until a person checks them (<a1>list</a1>). Recounted from the public files of the repository at every deploy; separate from points. To help, open a <a2>review report</a2> or confirm someone else's with a comment <code>/confirm</code> (see <a3>the review queue</a3>).",
         { a1: "/review#ai-flags", a2: `${REPO_URL}/issues/new?template=review-report.yml`, a3: "/review" })} />
       {getAuditors().length === 0 ? <p className="callout" {...tx("No recorded review yet: be the first.")} /> : (
-        <table className="t action-table" role="table">
-          <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader" {...tx("Auditor")} />
-            <th scope="col" role="columnheader" className="n" {...ta("title", "Reports that lowered a claim, upheld by a vote or a maintainer")} {...tx("Findings upheld")} />
-            <th scope="col" role="columnheader" className="n" {...ta("title", "Recorded confirmations that a result is faithful and new")} {...tx("Checks")} />
-            <th scope="col" role="columnheader" className="n" {...ta("title", "/confirm on other people's recorded reports")} {...tx("Confirmations")} />
-            <th scope="col" role="columnheader" className="n" {...ta("title", "Points of the claims these findings corrected: what was at stake")} {...tx("Points at stake")} />
-          </tr></thead>
-          <tbody role="rowgroup">
-            {getAuditors().slice(0, 100).map((r) => (
-              <tr key={r.handle} role="row">
-                <td className="action-title" role="cell"><Link href={`/a/${encodeURIComponent(r.handle)}`}>@{r.handle}</Link></td>
-                <td className="n" role="cell" {...ta("title", "{a} mis-stated or loophole · {b} already known · {c} settled elsewhere", { a: r.misstated, b: r.known, c: r.settled })}><span className="mobile-label" aria-hidden="true"><span {...tx("Findings upheld")} /> </span>{r.findings}</td>
-                <td className="n" role="cell"><span className="mobile-label" aria-hidden="true"><span {...tx("Checks")} /> </span>{r.checks}</td>
-                <td className="n" role="cell"><span className="mobile-label" aria-hidden="true"><span {...tx("Confirmations")} /> </span>{r.confirmations}</td>
-                <td className="n" role="cell"><span className="mobile-label" aria-hidden="true"><span {...tx("Points at stake")} /> </span><span {...num(r.stake)} /></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <AuditorsTable rows={getAuditors().slice(0, 100).map((r) => [r.handle, r.findings, r.misstated, r.known, r.settled, r.checks, r.confirmations, r.stake])} />
       )}
     </main>
   );

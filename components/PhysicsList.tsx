@@ -1,29 +1,31 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "@/components/Link";
+import { both, N, own, ta, tas, texts, tr, tx } from "@/lib/i18n";
 
 /** One row of the physics listing, prepared on the server: plain-text title and excerpt, as the mathematics rows
  * (lib/catalog.ts toCard, lib/texplain.ts). */
 export type PhysicsRow = {
   id: string;
   title: string;
-  /** lowercase text the search box matches: title, statement, fields, authors */
+  /** lowercase text the search box matches: title, statement, fields, authors, each word once (lib/searchtext.ts) */
   haystack: string;
   excerpt: string;
   verify: string;
   verifyLabel: string;
   fields: string[];
-  status: string;
-  statusLabel: string;
-  results: number;
-  year: number | null;
-  proposer: string;
+  /** with its label; both absent when the problem is open */
+  status?: string;
+  statusLabel?: string;
+  /** checked contributions, absent when there is none */
+  results?: number;
+  year?: number;
 };
 
 const STATUSES = [
-  ["open", "Open"],
-  ["settled", "Settled"],
-  ["flagged", "Flagged by review"],
+  ["open", N("Open")],
+  ["settled", N("Settled")],
+  ["flagged", N("Flagged by review")],
 ] as const;
 
 /** The physics catalogue, in the visual language of the mathematics search (components/Search.tsx and
@@ -37,60 +39,60 @@ export default function PhysicsList({ rows, contracts, fields }: { rows: Physics
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
     return rows.filter((r) => (verify === "all" || r.verify === verify) && (field === "all" || r.fields.includes(field)) &&
-      (status === "any" || r.status === status) && words.every((w) => r.haystack.includes(w)));
+      (status === "any" || (r.status ?? "open") === status) && words.every((w) => r.haystack.includes(w)));
   }, [rows, q, verify, field, status]);
   const used = fields.filter((f) => rows.some((r) => r.fields.includes(f)));
+  const tryAgain = texts(["Try fewer words or another filter."]);
   const perContract = (k: string) => rows.filter((r) => r.verify === k).length;
 
   return (
     <div>
       <div className="searchbar phys-search">
-        <input className="input q" type="search" placeholder="Search: stabilizer entropy, Ising model, percolation, Hénon map, polyhedron…"
-          value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search physics problems" />
-        <select className="select" value={field} onChange={(e) => setField(e.target.value)} aria-label="Field">
-          <option value="all">All fields</option>
-          {used.map((f) => <option key={f} value={f}>{f}</option>)}
+        <input className="input q" type="search" {...tas({ placeholder: N("Search: stabilizer entropy, Ising model, percolation, Hénon map, polyhedron…"), "aria-label": N("Search physics problems") })}
+          value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="select" value={field} onChange={(e) => setField(e.target.value)} {...ta("aria-label", "Field")}>
+          <option value="all" {...tx("All fields")} />
+          {used.map((f) => <option key={f} value={f} {...tx(f)} />)}
         </select>
-        <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Open or settled">
-          <option value="any">Open or settled</option>
-          {STATUSES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        <select className="select" value={status} onChange={(e) => setStatus(e.target.value)} {...ta("aria-label", "Open or settled")}>
+          <option value="any" {...tx("Open or settled")} />
+          {STATUSES.map(([k, label]) => <option key={k} value={k} {...tx(label)} />)}
         </select>
       </div>
-      <div className="tabs" role="group" aria-label="Verification contract">
+      <div className="tabs" role="group" {...ta("aria-label", "Verification contract")}>
         {contracts.map(([k, label]) => {
           const n = perContract(k);
           return (
-            <button key={k} type="button" className="tab" aria-pressed={verify === k} onClick={() => setVerify(k)}>
-              {label}{n ? ` · ${n.toLocaleString("en-US")}` : ""}
-            </button>
+            <button key={k} type="button" className="tab" aria-pressed={verify === k} onClick={() => setVerify(k)}
+              {...(n ? tx("{word} · {n}", { word: label, n }) : tx(label))} />
           );
         })}
-        <button type="button" className="tab" aria-pressed={verify === "all"} onClick={() => setVerify("all")}>Everything</button>
+        <button type="button" className="tab" aria-pressed={verify === "all"} onClick={() => setVerify("all")} {...tx("Everything")} />
       </div>
-      <div className="count" aria-live="polite">{`${shown.length.toLocaleString("en-US")} result${shown.length === 1 ? "" : "s"}`}</div>
+      <div className="count" aria-live="polite" {...tx(shown.length === 1 ? "{n} result" : "{n} results", { n: shown.length })} />
       <div className="results">
         {shown.map((r) => (
           <Link key={r.id} className="row phys-row" href={`/physics/p/${encodeURIComponent(r.id)}`}>
             <div>
-              <h3>{r.title}</h3>
-              <p>{r.excerpt}</p>
+              <h3 {...own()}>{r.title}</h3>
+              <p {...own()}>{r.excerpt}</p>
               <div className="meta">
-                <span className="badge open" title="How a contribution is checked">{r.verifyLabel}</span>
-                {r.fields.map((f) => <span key={f} className="badge">{f}</span>)}
+                <span className="badge open" {...both(ta("title", "How a contribution is checked"), tx(r.verifyLabel))} />
+                {r.fields.map((f) => <span key={f} className="badge" {...tx(f)} />)}
               </div>
             </div>
             <div className="side">
-              {r.status === "settled" ? <span className="badge solved" title={r.statusLabel}>Settled</span> : null}
-              {r.status === "flagged" ? <span className="badge prize" title="A community review found a problem with the statement">{r.statusLabel}</span> : null}
-              {r.results > 0 ? <span className="badge">{r.results} checked contribution{r.results === 1 ? "" : "s"}</span> : null}
-              {r.year ? <span className="badge">Posed {r.year}</span> : null}
+              {r.status === "settled" ? <span className="badge solved" {...both(ta("title", r.statusLabel!), tx("Settled"))} /> : null}
+              {r.status === "flagged" ? <span className="badge prize" {...both(ta("title", "A community review found a problem with the statement"), tx(r.statusLabel!))} /> : null}
+              {r.results ? <span className="badge" {...tx(r.results === 1 ? "{n} checked contribution" : "{n} checked contributions", { n: r.results })} /> : null}
+              {r.year ? <span className="badge" {...tx("Posed {year}", { year: String(r.year) })} /> : null}
             </div>
           </Link>
         ))}
         {rows.length === 0 ? (
-          <div className="row"><div><h3>No physics problem yet.</h3><p>The first problems are being added by the maintainers, each with its verification contract. Meanwhile, the mathematics catalogue is open: <Link href="/#problems">browse problems →</Link></p></div></div>
+          <div className="row"><div><h3 {...tx("No physics problem yet.")} /><p {...tr("The first problems are being added by the maintainers, each with its verification contract. Meanwhile, the mathematics catalogue is open: <a>browse problems →</a>", { a: "/#problems" })} /></div></div>
         ) : shown.length === 0 ? (
-          <div className="row"><div><h3>Nothing matches.</h3><p>Try fewer words or another filter. <button type="button" className="linkbtn" onClick={() => { setQ(""); setVerify("all"); setField("all"); setStatus("any"); }}>Clear the filters</button></p></div></div>
+          <div className="row"><div><h3 {...tx("Nothing matches.")} /><p {...tryAgain.mark}>{`${tryAgain.text[0]} `}<button type="button" className="linkbtn" onClick={() => { setQ(""); setVerify("all"); setField("all"); setStatus("any"); }} {...tx("Clear the filters")} /></p></div></div>
         ) : null}
       </div>
     </div>

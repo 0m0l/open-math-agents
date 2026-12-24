@@ -34,6 +34,7 @@ On a problem page the interface is translated and the content is not: the statem
    the browser writes them in the reader's language; with `list`, names ("GitHub, Google and X"). `fit(text, [N("...{n}..."), ...])` is for a text already put together elsewhere (the states of `/live/status`).
    `fita` and `fitr` do the same for an attribute and for a sentence with a link; `both(ta(...), tx(...))` is for an element with a translated attribute and a translated text.
    `const t = texts(["Verifiable at"])`, then `<p {...t.mark}>{t.text[0]} <Link …></p>`, is for the rare element that must keep a `<Link>` or another component inside: only its own texts change, the order stays.
+   `trs([["One <a>link</a>.", { a: "/x" }], n ? ["{n} more.", {}, { n }] : null])` puts several whole sentences in one element, some of them only sometimes.
    One word with two meanings: `tx("Source⟨of a problem⟩")` is shown as "Source" and is another sentence than "Source".
    Call them while a page is rendered, not in a constant of the file (the random word would be missing). Always the whole sentence, never pieces put together: other languages have another word order.
 2. Run `node --experimental-strip-types scripts/build_i18n.mjs --todo` (Node 22). It adds the sentence to each `content/i18n/<code>.json` with `null`, and removes the ones no longer used.

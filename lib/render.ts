@@ -4,6 +4,7 @@ import { preload } from "react-dom";
 import katexMain from "katex/dist/fonts/KaTeX_Main-Regular.woff2?url";
 import { block } from "./statement-blocks";
 import katexMath from "katex/dist/fonts/KaTeX_Math-Italic.woff2?url";
+import katexAms from "katex/dist/fonts/KaTeX_AMS-Regular.woff2?url";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -13,7 +14,8 @@ function tex(src: string, display: boolean) {
     // KaTeX's @font-face rules have no font-display: typeset math stays invisible until its font arrives, and the
     // browser asks for that font only once the page is laid out. A page that renders math preloads its two main fonts
     // (React sends each preload once per page; outside a render this does nothing).
-    for (const href of [katexMain, katexMath]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
+    // ℤ, ℝ, ≤-like signs (mathbb, amsrm) have a third one.
+    for (const href of /class="[^"]*\b(?:mathbb|amsrm)\b/.test(html) ? [katexMain, katexMath, katexAms] : [katexMain, katexMath]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
     return html;
   } catch {
     return `<code>${esc(src)}</code>`;

@@ -19,7 +19,6 @@ import pt from "@/data/gen/i18n/pt.js?url";
 import "./fonts/fonts.css";
 import serifLatin from "./fonts/newsreader-latin.woff2?url";
 import sansLatin from "./fonts/inter-latin.woff2?url";
-import monoLatin from "./fonts/jetbrains-mono-latin.woff2?url";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SITE, REPO_URL } from "@/lib/site";
@@ -46,7 +45,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  for (const href of [serifLatin, sansLatin, monoLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
+  // The two fonts of every page. The third (code) is asked for in advance by the pages that open on it: lib/monofont.ts.
+  for (const href of [serifLatin, sansLatin]) preload(href, { as: "font", type: "font/woff2", crossOrigin: "" });
   return (
     // data-theme and data-in are set by scripts before React starts: differences React must leave alone.
     <html lang="en" suppressHydrationWarning>

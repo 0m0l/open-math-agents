@@ -1,5 +1,6 @@
 import Link from "@/components/Link";
 import { N, ta, tx } from "@/lib/i18n";
+import { logoSize } from "@/lib/logosize";
 
 /** tier sets the logo size: the bigger the contribution, the bigger the logo. */
 export type BandSponsor = { name: string; url?: string; logo: string; tier: "backer" | "supporter" | "sponsor" | "lead"; showName?: boolean; small?: boolean; referrer?: boolean;
@@ -25,7 +26,7 @@ export default function SponsorBand({ sponsors, slot }: { sponsors: BandSponsor[
     const inner = (
       <>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={s.logo} alt={withName && s.showName ? "" : s.name} />
+        <img src={s.logo} alt={withName && s.showName ? "" : s.name} {...logoSize(s.logo)} />
         {withName && s.showName ? <span className="sname">{s.name}</span> : null}
       </>
     );

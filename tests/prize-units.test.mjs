@@ -66,7 +66,7 @@ test("both headlines conditionally show totals without a shared maximum", () => 
   for (const path of ["app/page.tsx", "app/prizes/page.tsx"]) {
     const text = readFileSync(new URL("../" + path, import.meta.url), "utf8");
     assert.doesNotMatch(text, /erdosMax|Erdős prizes.*up to/);
-    assert.match(text, /erdosTotal &&/);
+    assert.match(text, /erdosTotal (&&|\?)/);
   }
 });
 

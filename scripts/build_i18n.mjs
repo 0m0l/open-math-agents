@@ -14,8 +14,8 @@ export const CODES = LANGS.map((l) => l.code).filter((c) => c !== "en");
 const file = (code) => path.join(ROOT, "content", "i18n", `${code}.json`);
 export const readLang = (code) => JSON.parse(fs.readFileSync(file(code), "utf8"));
 
-const CALLS = { tx: 0, tr: 0, N: 0, ta: 1, texts: 0 };
-/** Every English sentence given to tx, tr, ta, texts or N in app/, components/ and lib/: English -> the files it is in. */
+const CALLS = { tx: 0, tr: 0, trs: 0, N: 0, ta: 1, texts: 0 };
+/** Every English sentence given to tx, tr, trs, ta, texts or N in app/, components/ and lib/: English -> the files it is in. */
 export async function sentences() {
   const ts = (await import("typescript")).default;
   const out = new Map(), odd = [];

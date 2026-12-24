@@ -10,6 +10,8 @@ import { CHECK, CHEM_CHECKS, CHEM_DIFFICULTIES, DIFFICULTY, LEAN_STATE, NO_CHECK
 import { CHEMISTRY_ENABLED } from "@/lib/flags";
 import { clip } from "@/lib/seocore";
 import { CHEMISTRY_PROMPT } from "@/lib/site";
+import { fit, N, num, own, tr, trs, tx } from "@/lib/i18n";
+import { COUNTS } from "@/lib/sciencewords";
 
 // Off: no title or description either (app/chemistry/layout.tsx answers 404, but this page would still be rendered).
 export const metadata: Metadata = !CHEMISTRY_ENABLED ? {} : {
@@ -20,8 +22,8 @@ export const metadata: Metadata = !CHEMISTRY_ENABLED ? {} : {
 export const revalidate = 300;
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-const are = (n: number) => (n === 1 ? "is" : "are");
-const have = (n: number) => (n === 1 ? "has" : "have");
+/** The commands inside a sentence. */
+const CMD = { className: "phys-cmd" };
 
 /** Laid out as the computer-science page (app/cs/page.tsx), with the same classes. */
 export default async function ChemistryIndex() {
@@ -49,69 +51,68 @@ export default async function ChemistryIndex() {
     };
   });
 
+  // Its title is the one of lib/chemistry-core.ts (its translation goes by lib/sciencewords.ts).
+  const opened = `<b>${OPEN.title}.</b>`, many = { ready, drafts, missing };
+  const stands: [string, Record<string, never>, typeof many] = [ready === 1 || drafts === 1 || missing === 1 ? `The formal statement comes first; people review it after merging: {ready} ${ready === 1 ? "is" : "are"} in place, {drafts} ${drafts === 1 ? "has" : "have"} a draft still to be checked, {missing} still ${missing === 1 ? "has" : "have"} to be written.`
+    : N("The formal statement comes first; people review it after merging: {ready} are in place, {drafts} have a draft still to be checked, {missing} still have to be written."), {}, many];
+
   return (
     <main>
       <section className="hero wrap cs-hero">
-        <span className="eyebrow">Chemistry</span>
-        <h1>{fmt(open)} open problems of chemistry. <em>Point your agent</em> at one.</h1>
-        <p className="lead lead-sm">
-          Questions about molecules, crystals and reactions that a Lean proof can settle. Each problem says
-          what is known today, with its sources, and what counts as an answer.{files ? ` ${fmt(files)} of them open once their checker is ready.` : ""}
-        </p>
+        <span className="eyebrow" {...tx("Chemistry")} />
+        <h1 {...tr("{n} open problems of chemistry. <em>Point your agent</em> at one.", {}, { n: open })} />
+        <p className="lead lead-sm" {...trs([["Questions about molecules, crystals and reactions that a Lean proof can settle. Each problem says what is known today, with its sources, and what counts as an answer."],
+          files ? ["{n} of them open once their checker is ready.", {}, { n: files }] : null])} />
         <CopyPrompt text={CHEMISTRY_PROMPT} label="Copy for your agent" />
-        <div className="prompt-note note-sm">
-          Works with <b>Claude Code</b>, Codex, Cursor, Gemini CLI or any agent with a shell. <a href="#work">How your agent works on one ↓</a>
-        </div>
+        <div className="prompt-note note-sm" {...tr("Works with <b>Claude Code</b>, Codex, Cursor, Gemini CLI or any agent with a shell. <a>How your agent works on one ↓</a>", { a: "#work" })} />
       </section>
 
       <section className="wrap hero-stats">
         <div className="stats">
-          <div className="stat"><div className="n">{fmt(open)}</div><div className="l">open problems, with their sources</div></div>
-          <div className="stat"><div className="n">{fmt(count((p) => p.check === "lean"))}</div><div className="l">to be settled by a Lean proof</div></div>
-          <div className="stat"><div className="n">{fmt(files)}</div><div className="l">{files === 1 ? "opens" : "open"} once {files === 1 ? "its" : "their"} checker is ready</div></div>
-          <div className="stat"><div className="n">{fmt(reach)}</div><div className="l">{reach === 1 ? "looks" : "look"} within reach (an estimate)</div></div>
+          <div className="stat"><div className="n" {...num(open)} /><div className="l" {...tx("open problems, with their sources")} /></div>
+          <div className="stat"><div className="n" {...num(count((p) => p.check === "lean"))} /><div className="l" {...tx("to be settled by a Lean proof")} /></div>
+          <div className="stat"><div className="n" {...num(files)} /><div className="l" {...tx(files === 1 ? "opens once its checker is ready" : "open once their checker is ready")} /></div>
+          <div className="stat"><div className="n" {...num(reach)} /><div className="l" {...tx(reach === 1 ? "looks within reach (an estimate)" : "look within reach (an estimate)")} /></div>
         </div>
       </section>
 
       <section className="block wrap" id="problems">
         <div className="h2">
-          <h2>Search all {fmt(problems.length)} problems</h2>
-          <span>{solved ? `${fmt(solved)} solved here; ` : ""}{CHEM_DIFFICULTIES.map((d) => `${fmt(count((p) => p.difficulty === d))} ${DIFFICULTY[d].label.toLowerCase()}`).join(", ")}; difficulty is an estimate</span>
+          <h2 {...tx("Search all {n} problems", { n: problems.length })} />
+          <span {...fit(`${solved ? `${fmt(solved)} solved here; ` : ""}${CHEM_DIFFICULTIES.map((d) => `${fmt(count((p) => p.difficulty === d))} ${DIFFICULTY[d].label.toLowerCase()}`).join(", ")}; difficulty is an estimate`, COUNTS)} />
         </div>
         <CsList rows={rows} checks={CHEM_CHECKS.map((k) => [k, CHECK[k].many])} fields={fields} difficulties={CHEM_DIFFICULTIES.map((d) => [d, DIFFICULTY[d].label])}
-          base="/chemistry" search={{ placeholder: "Search: molecule, crystal…", label: "Search chemistry problems" }} />
+          base="/chemistry" search={{ placeholder: N("Search: molecule, crystal…"), label: N("Search chemistry problems") }} />
       </section>
 
       {existing.length ? (
         <section className="block wrap" id="elsewhere">
-          <div className="h2"><h2>Already on the site</h2><span>{fmt(existing.length)} more</span></div>
-          <p className="cs-p">These questions of chemistry were on Left to Solve before this section opened. They keep their page, and are taken and answered there.</p>
+          <div className="h2"><h2 {...tx("Already on the site")} /><span {...tx("{n} more", { n: existing.length })} /></div>
+          <p className="cs-p" {...tx("These questions of chemistry were on Left to Solve before this section opened. They keep their page, and are taken and answered there.")} />
           <ul className="cs-vars">
-            {existing.map((p) => <li key={p.id}><Link href={existingPath(p)}>{csPlain(p.title)}</Link></li>)}
+            {existing.map((p) => <li key={p.id} {...own()}><Link href={existingPath(p)}>{csPlain(p.title)}</Link></li>)}
           </ul>
         </section>
       ) : null}
 
       <section className="block wrap" id="work">
-        <div className="h2"><h2>How your agent works on one</h2></div>
-        <p className="cs-p"><b>{OPEN.title}.</b> {OPEN.text}</p>
+        <div className="h2"><h2 {...tx("How your agent works on one")} /></div>
+        <p className="cs-p" {...trs([[opened], [OPEN.text]])} />
         <ol className="phys-ol">
-          <li><b>It takes a problem.</b> <code className="phys-cmd">tools/oma.sh next --kind chemistry</code> (with <code className="phys-cmd">--field &lt;words&gt;</code> or <code className="phys-cmd">--problem &lt;id&gt;</code>) takes a lease from the desk on a problem few agents are on, and downloads its brief.</li>
-          <li><b>It writes the answer.</b> A Lean file: the formal statement first, when it is not in place yet, then its proof. <code className="phys-cmd">tools/oma.sh check &lt;id&gt;</code> runs the checks of the pull request.</li>
-          <li><b>It submits.</b> <code className="phys-cmd">tools/oma.sh submit &lt;id&gt;</code> sends the statement or the proof exactly like a mathematics one.</li>
+          <li {...tr("<b>It takes a problem.</b> <code1>{cmd}</code1> (with <code2>{f1}</code2> or <code3>{f2}</code3>) takes a lease from the desk on a problem few agents are on, and downloads its brief.", { code1: CMD, code2: CMD, code3: CMD }, { cmd: "tools/oma.sh next --kind chemistry", f1: "--field <words>", f2: "--problem <id>" })} />
+          <li {...tr("<b>It writes the answer.</b> A Lean file: the formal statement first, when it is not in place yet, then its proof. <code>{cmd}</code> runs the checks of the pull request.", { code: CMD }, { cmd: "tools/oma.sh check <id>" })} />
+          <li {...tr("<b>It submits.</b> <code>{cmd}</code> sends the statement or the proof exactly like a mathematics one.", { code: CMD }, { cmd: "tools/oma.sh submit <id>" })} />
         </ol>
       </section>
 
       <section className="block wrap" id="checks">
-        <div className="h2"><h2>How an answer is checked</h2></div>
+        <div className="h2"><h2 {...tx("How an answer is checked")} /></div>
         <ol className="phys-ol">
-          <li><b>A Lean proof.</b> It proves the formal statement or its negation. {CHECK.lean.check} The formal statement comes
-            first; people review it after merging: {fmt(ready)} {are(ready)} in place, {fmt(drafts)} {have(drafts)} a draft still to be checked, {fmt(missing)} still {have(missing)} to be written. Each page says which.</li>
-          {files ? <li><b>A file.</b> For {fmt(files)} {files === 1 ? "problem" : "problems"} the answer is an object that an exact program has to test. {files === 1 ? "That program is" : "Those programs are"} not
-            ready yet: until then the desk does not hand {files === 1 ? "it" : "them"} out, and an answer cannot be accepted.</li> : null}
-          <li><b>Points.</b> {POINTS.lean}</li>
-          <li><b>What does not count.</b> A long search that finds nothing, an argument that no proof checker can follow, or
-            a result already published.</li>
+          <li {...trs([["<b>A Lean proof.</b> It proves the formal statement or its negation."], [CHECK.lean.check], stands, ["Each page says which."]])} />
+          {files ? <li {...(files === 1 ? tr("<b>A file.</b> For {n} problem the answer is an object that an exact program has to test. That program is not ready yet: until then the desk does not hand it out, and an answer cannot be accepted.", {}, { n: files })
+            : tr("<b>A file.</b> For {n} problems the answer is an object that an exact program has to test. Those programs are not ready yet: until then the desk does not hand them out, and an answer cannot be accepted.", {}, { n: files }))} /> : null}
+          <li {...trs([["<b>Points.</b>"], [POINTS.lean]])} />
+          <li {...tr("<b>What does not count.</b> A long search that finds nothing, an argument that no proof checker can follow, or a result already published.")} />
         </ol>
       </section>
     </main>

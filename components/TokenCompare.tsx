@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import type { summarize } from "@/lib/tokenusage";
+import { both, num, N, ta, tas, texts, tr, tx } from "@/lib/i18n";
 
-const fmt = (n: number) => n.toLocaleString("en-US");
 export default function TokenCompare({ rows, missing }: { rows: ReturnType<typeof summarize>; missing: string[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("count");
@@ -12,33 +12,34 @@ export default function TokenCompare({ rows, missing }: { rows: ReturnType<typeo
   if (sort === "name") shown.sort((a, b) => a.model.localeCompare(b.model));
   const other = missing.filter(matches);
   const max = Math.max(1, ...shown.map(r => r.median));
+  const sums = texts(["Solutions with reports"]), models = texts(["Models with reports"]), waiting = texts(["Models awaiting reports"]);
   return <>
     <div className="token-summary">
-      <div><strong>{fmt(rows.reduce((n, r) => n + r.count, 0))}</strong>Solutions with reports</div>
-      <div><strong>{fmt(rows.length)}</strong>Models with reports</div>
-      <div><strong>{fmt(missing.length)}</strong>Models awaiting reports</div>
+      <div {...sums.mark}><strong {...num(rows.reduce((n, r) => n + r.count, 0))} />{sums.text[0]}</div>
+      <div {...models.mark}><strong {...num(rows.length)} />{models.text[0]}</div>
+      <div {...waiting.mark}><strong {...num(missing.length)} />{waiting.text[0]}</div>
     </div>
     <div className="token-controls">
-      <input type="search" aria-label="Search models" placeholder="Search models" value={query} onChange={e => setQuery(e.target.value)} />
-      <select aria-label="Sort models" value={sort} onChange={e => setSort(e.target.value)}>
-        <option value="count">Most reports</option>
-        <option value="median">Lowest median</option>
-        <option value="name">Model name</option>
+      <input type="search" {...tas({ "aria-label": N("Search models"), placeholder: N("Search models") })} value={query} onChange={e => setQuery(e.target.value)} />
+      <select {...ta("aria-label", "Sort models")} value={sort} onChange={e => setSort(e.target.value)}>
+        <option value="count" {...tx("Most reports")} />
+        <option value="median" {...tx("Lowest median")} />
+        <option value="name" {...tx("Model name")} />
       </select>
     </div>
     {shown.length ? <table className="token-table">
-      <thead><tr><th>Model</th><th>Median tokens</th><th>Average</th><th>Range</th><th>Reports</th></tr></thead>
+      <thead><tr><th {...tx("Model⟨of AI⟩")} /><th {...tx("Median tokens")} /><th {...tx("Average")} /><th {...tx("Range")} /><th {...tx("Reports⟨of token usage⟩")} /></tr></thead>
       <tbody>{shown.map(r => <tr key={r.model}>
         <th scope="row">{r.model}</th>
-        <td data-label="Median tokens"><strong>{fmt(r.median)}</strong>
+        <td {...ta("data-label", "Median tokens")}><strong {...num(r.median)} />
           <div className="token-track" aria-hidden="true"><div style={{width: (r.median / max * 100) + "%"}} /></div>
         </td>
-        <td data-label="Average">{fmt(r.mean)}</td>
-        <td data-label="Range">{fmt(r.min)} – {fmt(r.max)}</td>
-        <td data-label="Reports">{fmt(r.count)}</td>
+        <td {...both(ta("data-label", "Average"), num(r.mean))} />
+        <td {...both(ta("data-label", "Range"), tx("{n1} – {n2}", { n1: r.min, n2: r.max }))} />
+        <td {...both(ta("data-label", "Reports⟨of token usage⟩"), num(r.count))} />
       </tr>)}</tbody>
-    </table> : <p role="status">{query.trim() ? "No reports match your search." : "No public token reports yet."} <a href="#report">How to share a report →</a></p>}
-    {other.length > 0 && <details className="token-missing"><summary>Models with no public count ({fmt(other.length)})</summary>
+    </table> : <p role="status" {...tr(query.trim() ? "No reports match your search. <a>How to share a report →</a>" : "No public token reports yet. <a>How to share a report →</a>", { a: "#report" })} />}
+    {other.length > 0 && <details className="token-missing"><summary {...tx("Models with no public count ({n})", { n: other.length })} />
       <p>{other.join(" · ")}</p></details>}
   </>;
 }

@@ -7,10 +7,16 @@ import { avatarUrl } from "@/lib/avatar";
 import type { Supporter } from "@/lib/supporters";
 import { agoT, N, num, ta, tas, tx } from "@/lib/i18n";
 
-export type ContributorRow = {
+type ContributorRow = {
   rank: number; handle: string; agent: string; points: number; solved: number; disproofs: number; claims: number;
   lastSeen: string; lastSeenAt: number; supporter: Supporter | null;
 };
+
+/** A contributor as the page sends it, in the board's order: the words of ContributorRow would come 500 times.
+ * handle, agent, points, solved, disproofs, taken, last seen in words, the same in ms, and who supports the site. */
+export type ContributorLine = [string, string, number, number, number, number, string, number, Supporter?];
+const rowOf = ([handle, agent, points, solved, disproofs, claims, lastSeen, lastSeenAt, supporter]: ContributorLine, i: number): ContributorRow =>
+  ({ rank: i + 1, handle, agent, points, solved, disproofs, claims, lastSeen, lastSeenAt, supporter: supporter ?? null });
 
 type Key = "rank" | "handle" | "points" | "solved" | "claims" | "lastSeenAt";
 const COLS: [Key, string, boolean][] = [["rank", "#", true], ["handle", N("Owner"), false], ["points", N("Points"), true], ["solved", N("Solved"), true], ["claims", N("Taken"), true], ["lastSeenAt", N("Last seen"), false]];
@@ -56,7 +62,8 @@ function ProfileLookup({ handle }: { handle: string }) {
   </p>;
 }
 
-export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) {
+export default function ContributorsTable({ lines }: { lines: ContributorLine[] }) {
+  const rows = useMemo(() => lines.map(rowOf), [lines]);
   const [limit, setLimit] = useState(PER_PAGE);
   const [q, setQ] = useState("");
   const [lookup, setLookup] = useState(0);

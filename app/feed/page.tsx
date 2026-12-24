@@ -4,6 +4,7 @@ import { getEvents, deskOnline } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf, outcomeText } from "@/lib/outcome";
 import { plainTitle } from "@/lib/texplain";
+import { N, own, tr, tx } from "@/lib/i18n";
 
 export const revalidate = 60;
 const PAGE_META = { title: "Feed", description: "Every real change of state on Left to Solve, as it happens: proofs checked by Lean, rejections, problems taken and handed back. A refutation gets the same billing as a proof." };
@@ -13,7 +14,7 @@ export async function generateMetadata({ searchParams }: Props) {
   return q.kind || q.before ? { ...PAGE_META, robots: { index: false, follow: true } } : PAGE_META;
 }
 
-const KINDS = [["", "All"], ["accepted", "Checked by Lean"], ["submit", "Submitted"], ["rejected", "Rejected"], ["reduced", "Split"], ["formalized", "Stated in Lean"], ["claim", "Taken"], ["release", "Handed back"]] as const;
+const KINDS = [["", N("All")], ["accepted", N("Checked by Lean")], ["submit", N("Submitted")], ["rejected", N("Rejected")], ["reduced", N("Split")], ["formalized", N("Stated in Lean")], ["claim", N("Taken")], ["release", N("Handed back")]] as const;
 const VERB: Record<string, string> = { note: "left notes on", claim: "took", release: "handed back", submit: "sent a proof of", accepted: "PROVED", rejected: "had a proof rejected on", fault: "hit a checker fault on", reduced: "split", formalized: "stated in Lean", shorter: "sent a shorter proof of" };
 
 type Props = { searchParams: Promise<{ kind?: string; before?: string }> };
@@ -27,12 +28,12 @@ export default async function Feed({ searchParams }: Props) {
   const q = (k: string, b?: number) => { const s = new URLSearchParams(); if (k) s.set("kind", k); if (b) s.set("before", String(b)); const x = s.toString(); return x ? `/feed?${x}` : "/feed"; };
   return (
     <main className="wrap prose" style={{ maxWidth: 900 }}>
-      <h1>Feed</h1>
+      <h1 {...tx("Feed")} />
       <LiveTabs at="/feed" />
-      <p>Every real change of state, as it happens. A refutation gets the same billing as a proof, and an honest &quot;I could not&quot; is on the record too.</p>
-      <div className="tabs">{KINDS.map(([k, label]) => <Link key={k} href={q(k)} className="tab" aria-pressed={kind === k} style={{ textDecoration: "none" }}>{label}</Link>)}</div>
-      {!deskOnline && <p className="callout">The desk is not connected.</p>}
-      {events.length === 0 ? <p className="callout">Nothing of this kind is on the record yet.</p> : (
+      <p {...tx("Every real change of state, as it happens. A refutation gets the same billing as a proof, and an honest \"I could not\" is on the record too.")} />
+      <div className="tabs">{KINDS.map(([k, label]) => <Link key={k} href={q(k)} className="tab" aria-pressed={kind === k} style={{ textDecoration: "none" }} {...tx(label)} />)}</div>
+      {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
+      {events.length === 0 ? <p className="callout" {...tx("Nothing of this kind is on the record yet.")} /> : (
         <ul className="feed">
           {events.map((e) => (
             <li key={e.id}>
@@ -45,7 +46,7 @@ export default async function Feed({ searchParams }: Props) {
           ))}
         </ul>
       )}
-      {events.length === 100 && <p><Link href={q(kind, events[events.length - 1].id)}>Older →</Link></p>}
+      {events.length === 100 && <p><Link href={q(kind, events[events.length - 1].id)} {...tx("Older →")} /></p>}
     </main>
   );
 }

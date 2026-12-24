@@ -133,6 +133,14 @@ export function tr(s: string, tags: Record<string, Tag> = {}, vars?: Vars): Mark
   return { ...mark(s, vars), dangerouslySetInnerHTML: { __html: html } };
 }
 
+/** Several whole sentences in one element, some of them only sometimes: <p {...trs([["See <a>the feed</a>.", { a: "/feed" }], n ? ["{n} are new.", {}, { n }] : null])} />.
+ * A space stands between two; each is translated by itself, with its own elements and values, and all of them must be translated for the element to be. */
+export function trs(list: readonly (readonly [string, Record<string, Tag>?, Vars?] | null)[]): Mark & { dangerouslySetInnerHTML: { __html: string } } {
+  const all = list.filter((x) => x !== null), vars = Object.fromEntries(all.flatMap(([, , v], i) => Object.entries(v ?? {}).map(([k, x]) => [`${k}_${i}`, x])));
+  return { ...(on() && !long(vars) ? { "data-t": word() + all.map(([s]) => sentenceId(s)).join(" "), ...values(Object.keys(vars).length ? vars : undefined), suppressHydrationWarning: true as const } : {}),
+    dangerouslySetInnerHTML: { __html: all.map(([s, tags, v]) => tr(s, tags, v).dangerouslySetInnerHTML.__html).join(" ") } };
+}
+
 /** A sentence in an attribute (placeholder, title, aria-label, data-label): <input {...ta("placeholder", "Find a handle…")} />. */
 export const ta = (attr: string, s: string, vars?: Vars) => tas({ [attr]: s }, vars);
 /** Several attributes of one element, each sentence in N(). */

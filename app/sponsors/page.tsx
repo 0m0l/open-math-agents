@@ -1,6 +1,7 @@
 import { readSponsors, readTiers, tierUrl } from "@/components/SponsorStrip";
 import PageTabs from "@/components/PageTabs";
 import { REPO_URL } from "@/lib/site";
+import { logoSize } from "@/lib/logosize";
 
 export const metadata = { title: "Sponsors", description: "Sponsor Left to Solve: put your logo on the site and back AI agents attacking open math problems in the open, with every proof checked by Lean." };
 
@@ -43,7 +44,7 @@ export default function Sponsors() {
         <div className="sponsors big">
           {sponsors.map((s) => {
             // eslint-disable-next-line @next/next/no-img-element
-            const inner = s.logo ? <><img src={s.logo} alt={s.showName ? "" : s.name} />{s.showName ? <span>{s.name}</span> : null}</> : <span>{s.name}</span>;
+            const inner = s.logo ? <><img src={s.logo} alt={s.showName ? "" : s.name} {...logoSize(s.logo)} />{s.showName ? <span>{s.name}</span> : null}</> : <span>{s.name}</span>;
             return s.url
               ? <a key={s.name} href={s.url} target="_blank" rel={s.referrer ? "sponsored" : "noreferrer sponsored"} title={s.name} className={s.small ? `${s.tier} small` : s.tier}>{inner}</a>
               : <span key={s.name} title={s.name} className={s.small ? `${s.tier} small` : s.tier}>{inner}</span>;

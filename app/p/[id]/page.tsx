@@ -25,6 +25,7 @@ import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, M
 import { getLiveMap, getEvents, getSolvedNear, getSteps, isActive, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
+import { preloadMono } from "@/lib/monofont";
 import { plainTitle, texPlain } from "@/lib/texplain";
 import { handoutStop } from "@/lib/handoutstop";
 import { jsonLd, breadcrumbList, clip, shortTitle } from "@/lib/seocore";
@@ -161,6 +162,7 @@ function reductionList(target: string, steps: Step[], results: ReturnType<typeof
 }
 
 export default async function ProblemPage({ params }: Props) {
+  preloadMono();
   const raw = (await params).id;
   // A physics credit (lib/ledgercore.ts PHYSICS_PREFIX, linked as /p/physics:<id> by the solved and profile lists).
   const phys = /^physics(?::|%3A)([a-z0-9][a-z0-9-]{4,70})$/i.exec(raw);
