@@ -1,5 +1,11 @@
 import OMAStatements.S_mo_487643
-import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib
+
+-- Problem: mo-487643
+-- Upstream: https://mathoverflow.net/questions/487643
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_487643.main := by
   intro p hp
