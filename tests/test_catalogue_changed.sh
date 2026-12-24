@@ -21,7 +21,8 @@ catalogue_changed proofs/two-qubit-x.R1.H2.lean "$ch" && catalogue_changed reduc
 grep -q 'statements/\* || $p == reductions/\* || $p == proofs/\* ]] && catalogue_changed "$p" "$changed"; then' "$ROOT/tools/site_batch.sh" && ok "site lanes: reductions guarded too" || bad "site reductions"
 grep -q 'statements/\* || $p == reductions/\* || $p == proofs/\* ]] && catalogue_changed "$p" "$changed"; then' "$ROOT/tools/batch_pr.sh" && ok "batch lane: reductions guarded too" || bad "batch reductions"
 grep -q 'changed=$("${G\[@\]}" diff --no-renames --name-only "$START" "$live") || {' "$ROOT/tools/batch_pr.sh" && ok "batch lane: no renames, a failed diff lands nothing" || bad "batch diff"
-grep -q 'watch+=$.\\n."$p"$.\\n."$(catalogue_files "$p")"' "$ROOT/tools/site_batch.sh" && ok "retip watches the catalogue files" || bad "retip watch"
+grep -qF 'p=${PATHS[$i]}; printf '"'%s\\n'"' "$p"; catalogue_files "$p"' "$ROOT/tools/site_batch.sh" && grep -qF 'grep -qxF -f "$BC/plan.watch" <<< "$ch"' "$ROOT/tools/site_batch.sh" &&
+  (( $(grep -cE '^  plan_holds "\$(LIVE|KEPT_ON)" ' "$ROOT/tools/site_batch.sh") == 2 )) && ok "retip and a kept plan watch the catalogue files" || bad "retip watch"
 grep -q 'watch+=$.\\n."$p"$.\\n."$(catalogue_files "$p")"' "$ROOT/tools/batch_lib.sh" && ok "group_rebase watches the catalogue files" || bad "group_rebase watch"
 
 # real trees: r_ctx_same (the checking server's env_commit vs main and START) and accept_admit

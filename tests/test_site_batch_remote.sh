@@ -42,7 +42,7 @@ CASE_SECONDS="107:12 107b:4 107c:4 1:3 2:15 3:4 4:5 5:22 6:40 7:3 8:2 7b:8 9:2 1
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15 108:65 108d:70 108e:65"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -2170,10 +2170,10 @@ fi
 # still taken (round 1, P1).
 if want 95; then
 setup
-for f in retip land_stop_at message; do
+for f in retip plan_watch plan_holds land_stop_at message; do
   eval "$(sed -n "/^$f() {/,/^}/p" "$here/tools/site_batch.sh")"; declare -F "$f" > /dev/null || fail "95: $f not found"
 done
-G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; land_until=0; SPLIT=""
+G=(git -C "$fx/ws"); LAND_STOP_FILE=.github/land-audit-stop; declare -A LAND_STOP_SEEN=(); LAND_AUDIT_ON=0; land_until=0; SPLIT="" BC="$fx/bc95"; proof_rules=(); WATCH_KEY=""; mkdir -p "$BC"
 gap_wait_for() { echo 0; }; prerequisite_of() { return 1; }; with_files() { "${G[@]}" rev-parse "$1^{tree}"; }
 log() { echo "$*" >> "$fx/retip.log"; }; : > "$fx/retip.log"
 BOT_NAME=b BOT_EMAIL=b@b CLAIM=c95; LANDED=(0); PATHS=(statements/w9.lean); SEQ=(951); HANDLE=(alice); ENTRY=(""); AGENT=(a); MODEL=(m)
@@ -3035,6 +3035,108 @@ printf '%s\n' "1079 proofs/s2.lean alice p-s2" "1080 statements/n1.lean dave sor
 SITE_REMOTE_CHECK_ONLY=1 run || fail "107c, dead: exit $RC: $(tail -5 "$fx/err")"
 [[ $(reported 1079) == landed* && $(reported 1080) == rejected* ]] && (( $(local_checks) == 2 )) || fail "107c, dead: $(reported 1079) / $(reported 1080), checked here $(local_checks)"
 (( $(grep -c "NEW CHECKING SERVER DOWN: it gave no verdict on any file of this claim" "$fx/err") == 1 )) || fail "107c, dead: not said once: $(grep -i "checking server" "$fx/err")"
+fi
+# 108. A plan kept from one turn to the next (.github/site-keep-plan on main, the one line "1"; 24 Dec, site-3: 73
+# accepted files planned again eight times in an hour, main having touched none of them). A landing plans while the push
+# gap runs; at its turn it lands what it planned if main changed nothing the plan depends on, and plans again if it did.
+# Main moves here during the gap (the sleep is stubbed) or at a push.
+mkdir -p "$fx/k108"; real_git=$(command -v git); real_sleep=$(command -v sleep)
+printf '%s\n' '#!/usr/bin/env bash' \
+  "[[ \" \$* \" != *' diff --no-renames --name-only '* || \" \$* \" == *' --diff-filter'* ]] || echo plan >> '$fx/plans'" \
+  "if [[ -e '$fx/k.start' && \" \$* \" == *' fetch '*' --negotiation-tip='* ]]; then rm -f '$fx/k.start'; date +%s > '$fx/kstamp'; fi" \
+  "if [[ -e '$fx/k.push' && \" \$* \" == *':refs/heads/main'* && \" \$* \" == *' push '* ]]; then rm -f '$fx/k.push'; bash '$fx/k.sh' > /dev/null 2>&1; fi" \
+  "exec '$real_git' \"\$@\"" > "$fx/k108/git"
+printf '%s\n' '#!/usr/bin/env bash' \
+  "if [[ -e '$fx/k.gap' ]] && tail -1 '$fx/err' 2>/dev/null | grep -q 'push gap: landing in'; then rm -f '$fx/k.gap'; bash '$fx/k.sh' > /dev/null 2>&1; fi" \
+  "exec '$real_sleep' \"\$@\"" > "$fx/k108/sleep"
+chmod +x "$fx/k108/git" "$fx/k108/sleep"
+kmove() {   # kmove <gap|push> <subject> <path> <content>: that commit on main, during the first gap wait, or at the first push
+  printf 'cd %q && %q fetch -q %q main && %q reset -q --hard FETCH_HEAD && mkdir -p "$(dirname %q)" && printf %%s %q > %q && %q add -A && %q commit -qm %q && %q push -q %q HEAD:main\n' \
+    "$fx/seed" "$real_git" "file://$fx/origin.git" "$real_git" "$3" "$4" "$3" "$real_git" "$real_git" "$2" "$real_git" "file://$fx/origin.git" > "$fx/k.sh"
+  : > "$fx/k.$1"
+}
+ksetup() {   # a main with the switch (KSW=0: without it), then another lane's landing just now (KGAP counted from
+  # the landing's first look at main, however slow the run): a gap to wait for
+  setup; rm -f "$fx/plans" "$fx/k.gap" "$fx/k.push" "$fx/kstamp"*; : > "$fx/err"; : > "$fx/k.start"
+  mkdir -p "$fx/seed/.github" "$fx/seed/content"; echo '{"flagged": {}}' > "$fx/seed/content/open_review.json"
+  [[ ${KSW:-1} == 0 ]] || echo 1 > "$fx/seed/.github/site-keep-plan"
+  echo "${KSW:-1}" > "$fx/seed/statements/seen.lean"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm "[site] 1 files (claim before)" && git -C "$fx/seed" push -q "file://$fx/origin.git" main
+}
+krun() { PATH="$fx/k108:$PATH" BATCH_PUSH_GAP=${KGAP:-10} BATCH_PUSH_STAMP="$fx/kstamp" BATCH_STARVED_GAP=0 SITE_SMALL_AFTER=${KSMALL:-0} SITE_REMOTE_ACCEPT=land run; }
+plans() { if [[ -s $fx/plans ]]; then grep -c . "$fx/plans"; else echo 0; fi; }
+kshow() { grep -E 'push|moved|landed|plan' "$fx/err" | tail -6; }
+gap_kept() {   # this lane's landing (main's newest) is at least the gap after the landing before it (its commit's time)
+  git --git-dir="$fx/origin.git" log --format='%ct %s' main | awk -v g="${KGAP:-10}" '$2 == "[site]" { if (++n == 1) p = $1; else if (n == 2) d = p - $1 } END { exit !(n > 1 && d >= g) }'
+}
+if want 108; then
+# (a) another lane lands elsewhere during the gap: one plan, kept over both waits, landed at the first push, each gap kept
+ksetup; printf '%s\n' "1201 statements/n9.lean alice fine-n9" "1202/s1202 proofs/s2.lean bob p-s2" | claim
+kmove gap "[site] 1 files (claim other)" statements/zz.lean zz
+krun || fail "108a: $(tail -5 "$fx/err")"
+[[ $(reported 1201) == landed* && $(reported 1202) == landed* && ! -e $fx/k.gap ]] && ! grep -q "refused" "$fx/err" || fail "108a: $(reported 1201), $(reported 1202): $(kshow)"
+grep -q "(2 files, planned)" "$fx/err" && grep -q "none of this landing's): the plan is kept" "$fx/err" && (( $(plans) == 1 )) || fail "108a: $(plans) plans: $(kshow)"
+gap_kept || fail "108a: the push gap not kept: $(git --git-dir="$fx/origin.git" log --format='%ct %s' main | head -4)"
+[[ $(git --git-dir="$fx/origin.git" show main:statements/zz.lean) == zz && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == p-s2 && $(git --git-dir="$fx/origin.git" show main:statements/n9.lean) == fine-n9 ]] || fail "108a: main"
+(( $(git --git-dir="$fx/origin.git" log --format=%B main | grep -c '^Receipt: 120[12] ') == 2 )) || fail "108a: receipts on main"
+# (b) nobody lands meanwhile: the commit is made after the wait, never dated before it (the others count their gap from it)
+ksetup; echo "1203 statements/n9.lean alice fine-n9" | claim
+krun || fail "108b: $(tail -5 "$fx/err")"
+[[ $(reported 1203) == landed* ]] && (( $(plans) == 1 )) && gap_kept || fail "108b: $(reported 1203), $(plans) plans: $(git --git-dir="$fx/origin.git" log --format='%ct %s' main | head -3)"
+# (b2) a small landing waits a little longer in its first two waits, so that a large one goes first
+ksetup; echo "1215 statements/n9.lean alice fine-n9" | claim; t0=$(git --git-dir="$fx/origin.git" log -1 --format=%ct main)
+KSMALL=7 krun || fail "108b2: $(tail -5 "$fx/err")"
+[[ $(reported 1215) == landed* ]] && (( $(git --git-dir="$fx/origin.git" log -1 --format=%ct main) - t0 >= 13 )) || fail "108b2: $(reported 1215): $(kshow)"
+# (c) the switch absent: planned after the wait, as before
+KSW=0 ksetup; echo "1204 statements/n9.lean alice fine-n9" | claim
+krun || fail "108c: $(tail -5 "$fx/err")"
+[[ $(reported 1204) == landed* ]] && ! grep -qE "planned\)|the plan is kept" "$fx/err" || fail "108c: $(kshow)"
+fi
+# 108d. The same:
+if want 108d; then
+# (d) what the plan depends on changes during the wait: planned again, and decided as a landing planned then would be:
+# the statement of a proof; the very path (never landed over); a flag in review; the proof rules; the land audit's stop
+ksetup; echo "1205 proofs/s2.lean alice p-s2" | claim; kmove gap other statements/s2.lean "s2, restated"
+krun || fail "108d1: $(tail -5 "$fx/err")"
+[[ $(reported 1205) == defer* && ! -e $fx/k.gap && $(site_commits) == 1 ]] && grep -q "on a path of this landing: planned again" "$fx/err" || fail "108d1: $(reported 1205): $(kshow)"
+ksetup; echo "1206 proofs/s2.lean alice p-s2-longer" | claim; kmove gap "[site] 1 files (claim other)" proofs/s2.lean p-s2
+krun || fail "108d2: $(tail -5 "$fx/err")"
+[[ $(reported 1206) == defer* && ! -e $fx/k.gap && $(git --git-dir="$fx/origin.git" show main:proofs/s2.lean) == p-s2 ]] || fail "108d2: $(reported 1206): $(kshow)"
+ksetup; echo "1207 proofs/s2.lean alice p-s2" | claim; kmove gap other content/open_review.json '{"flagged": {"s2": {}}}'
+krun || fail "108d3: $(tail -5 "$fx/err")"
+[[ $(reported 1207) == "defer its statement is flagged in review"* && ! -e $fx/k.gap && $(site_commits) == 1 ]] || fail "108d3: $(reported 1207): $(kshow)"
+ksetup; echo "1208 proofs/s2.lean alice p-s2" | claim; kmove gap other tools/large_proofs.txt changed
+krun || fail "108d4: $(tail -5 "$fx/err")"
+[[ $(reported 1208) == "defer proof admission rules changed"* && $(site_commits) == 1 ]] || fail "108d4: $(reported 1208): $(kshow)"
+ksetup; echo "1209 proofs/s2.lean alice p-s2" | claim; kmove gap other .github/land-audit-stop "stop 1 x y site"
+SITE_NO_LOCAL_LEAN=1 krun || fail "108d5: $(tail -5 "$fx/err")"
+[[ $(reported 1209) != landed* && $(site_commits) == 1 ]] && grep -q "land audit stop" "$fx/err" || fail "108d5: $(reported 1209): $(kshow)"
+fi
+# 108e. The same:
+if want 108e; then
+# (e) the claim's lease lapses during the wait: the plan kept lands nothing
+ksetup; echo "1210 statements/n9.lean alice fine-n9" | claim; printf ': > %q\n' "$MOCK_SITE/lapsed" > "$fx/k.sh"; : > "$fx/k.gap"
+krun || fail "108e: $(tail -5 "$fx/err")"
+grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" && [[ ! -e $fx/k.gap && $(site_commits) == 1 ]] || fail "108e: $(kshow)"
+# (f) the switch taken away during the wait: planned again, landed
+ksetup; echo "1211 statements/n9.lean alice fine-n9" | claim; kmove gap other .github/site-keep-plan 0
+krun || fail "108f: $(tail -5 "$fx/err")"
+[[ $(reported 1211) == landed* && ! -e $fx/k.gap ]] && (( $(plans) == 2 )) && ! grep -q "the plan is kept" "$fx/err" || fail "108f: $(plans) plans: $(kshow)"
+# (g) main went back during the wait: planned again, and what was removed is not brought back
+ksetup; echo "1212 statements/n9.lean alice fine-n9" | claim
+printf '%q --git-dir=%q update-ref refs/heads/main main~1\n' "$real_git" "$fx/origin.git" > "$fx/k.sh"; : > "$fx/k.gap"
+krun || fail "108g: $(tail -5 "$fx/err")"
+[[ $(reported 1212) == landed* ]] && ! git --git-dir="$fx/origin.git" cat-file -e main:statements/seen.lean 2> /dev/null || fail "108g: $(reported 1212): $(kshow)"
+# (h) six pushes lost in a row to other commits (main moved each time): the group is never split for it, one plan
+ksetup; printf '%s\n' "1213 statements/n8.lean alice fine-n8" "1214 statements/n9.lean bob fine-n9" | claim; kmove push other statements/zz.lean zz
+echo 0 > "$fx/k.n"
+printf 'n=$(( $(cat %q) + 1 )); echo $n > %q; printf %%s "$n" > %q; %q -C %q commit -qam other; %q -C %q push -q %q HEAD:main; (( n >= 6 )) || : > %q\n' \
+  "$fx/k.n" "$fx/k.n" "$fx/seed/statements/zz.lean" "$real_git" "$fx/seed" "$real_git" "$fx/seed" "file://$fx/origin.git" "$fx/k.push" >> "$fx/k.sh"
+sed -i '1s/$/ || true/' "$fx/k.sh"
+KGAP=2 krun || fail "108h: $(tail -5 "$fx/err")"
+[[ $(reported 1213) == landed* && $(reported 1213) == "$(reported 1214)" ]] && (( $(grep -c "refused (2 files, race)" "$fx/err") == 6 && $(plans) == 1 )) ||
+  fail "108h: $(reported 1213), $(reported 1214), $(plans) plans, $(grep -c 'refused' "$fx/err") refused: $(kshow)"
+
 fi
 case_done
 [[ -z $MINE ]] || (( ${CASES_RUN:-0} == $(wc -w <<< "$MINE") )) || fail "ran ${CASES_RUN:-0} cases of the $(( $(wc -w <<< "$MINE") )) selected"
