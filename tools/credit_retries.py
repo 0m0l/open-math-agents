@@ -1,6 +1,7 @@
 """Checkpoint and retry merger credits, including exact grouped merge receipts."""
 from collections import deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from contextlib import contextmanager
 import hashlib
 import importlib.util
 import json
@@ -642,6 +643,18 @@ def drain(root, waiting):
                        f"{summary or 'nothing'}; ended: {why}")
 
 
+@contextmanager
+def ledger_source(path):
+    """LEDGER_SOURCE for ledger_entry.py, for as long as the drain's threads live. Never changed while they run: Python
+    lets its other threads go on while one starts a child, and a change of the environment at that moment makes the
+    child's exec fail ("Bad address"): the chunk is then unconfirmed and the pass ends."""
+    os.environ["LEDGER_SOURCE"] = str(path)
+    try:
+        yield
+    finally:
+        del os.environ["LEDGER_SOURCE"]
+
+
 def drain_pass(root, waiting, outcomes, spent):
     held = held_numbers(root)
     if held is None:
@@ -704,7 +717,6 @@ def drain_pass(root, waiting, outcomes, spent):
         source.write_bytes(text.encode("utf-8"))
         pr_file.write_text(json.dumps(pr))
         files_file.write_text(json.dumps(files))
-        os.environ["LEDGER_SOURCE"] = str(source)
         argv, sys.argv = sys.argv, ["ledger_entry.py", str(pr_file), str(files_file)]
         try:
             return not ledger_entry.main()
@@ -712,7 +724,6 @@ def drain_pass(root, waiting, outcomes, spent):
             return False
         finally:
             sys.argv = argv
-            del os.environ["LEDGER_SOURCE"]
 
     def settle(chunk, answers):
         """Journal one chunk's answers. Returns why the pass must end, or None."""
@@ -754,6 +765,7 @@ def drain_pass(root, waiting, outcomes, spent):
 
     cwd = os.getcwd()
     with tempfile.TemporaryDirectory(prefix="drain-", dir=work) as temp, \
+            ledger_source(Path(temp) / "source"), \
             (root / "credit_attempts.log").open("ab", buffering=0) as journal, \
             (root / DRAIN_ASKED).open("ab", buffering=0) as marks, \
             ThreadPoolExecutor(DRAIN_CHUNKS + 1) as pool:
