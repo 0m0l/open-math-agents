@@ -1,27 +1,34 @@
 import OMAStatements.S_mo_76443
-
-open OMA.S_mo_76443
+import Mathlib
+-- Credit: @pankajarm
 
 theorem OMA.solution : type_of% @OMA.S_mo_76443.main := by
   intro A _ M _ _
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro I J K
+  refine ⟨fun I J K => ?_, fun I U V => ?_, fun U => ?_, fun U V W => ?_, fun U V => ?_⟩
+  · rw [Ideal.mul_le]
     constructor
     · intro h r hr
-      exact Submodule.mem_colon.mpr fun s hs => h (Ideal.mul_mem_mul hr hs)
-    · intro h
-      exact Ideal.mul_le.mpr fun r hr s hs => Submodule.mem_colon.mp (h hr) s hs
-  · intro I U V
+      rw [Submodule.mem_colon]
+      intro s hs
+      exact h r hr s hs
+    · intro h r hr s hs
+      exact Submodule.mem_colon.mp (h hr) s hs
+  · rw [Submodule.smul_le]
     constructor
     · intro h r hr
-      exact Submodule.mem_colon.mpr fun s hs => h (Submodule.smul_mem_smul hr hs)
-    · intro h
-      exact Submodule.smul_le.mpr fun r hr m hm => Submodule.mem_colon.mp (h hr) m hm
-  · intro U r _
-    exact Submodule.mem_colon.mpr fun s hs => U.smul_mem r hs
-  · intro U V W
-    refine Ideal.mul_le.mpr fun r hr s hs => Submodule.mem_colon.mpr fun u hu => ?_
+      rw [Submodule.mem_colon]
+      intro s hs
+      exact h r hr s hs
+    · intro h r hr s hs
+      exact Submodule.mem_colon.mp (h hr) s hs
+  · intro r _
+    rw [Submodule.mem_colon]
+    intro s hs
+    exact U.smul_mem r hs
+  · rw [Ideal.mul_le]
+    intro r hr s hs
+    rw [Submodule.mem_colon]
+    intro u hu
     rw [mul_smul]
     exact Submodule.mem_colon.mp hr _ (Submodule.mem_colon.mp hs u hu)
-  · intro U V
-    exact (Submodule.annihilator_map_mkQ_eq_colon).symm
+  · exact (Submodule.annihilator_map_mkQ_eq_colon).symm

@@ -1,34 +1,24 @@
 import OMAStatements.S_mo_479388
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Tactic.Ring
 
-open Filter Topology OMA.S_mo_479388
+open Filter Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_479388.main := by
   constructor
   · intro Ωs αs βs Ω α β dα dβ _ hβ hdα hdβ
     refine ⟨?_, ?_, ?_⟩
     · intro c
-      have hlin : (fun s => ((c * α + β) - (c * αs s + βs s)) / (Ω - Ωs s)) =
-          fun s => c * ((α - αs s) / (Ω - Ωs s)) + (β - βs s) / (Ω - Ωs s) := by
-        ext s
-        ring
-      rw [hlin]
-      exact (hdα.const_mul c).add hdβ
-    · have hprod : (fun s => (α * β - αs s * βs s) / (Ω - Ωs s)) =
-          fun s => α * ((β - βs s) / (Ω - Ωs s)) + ((α - αs s) / (Ω - Ωs s)) * βs s := by
-        ext s
-        ring
-      rw [hprod]
-      exact (hdβ.const_mul α).add (hdα.mul hβ)
+      refine ((tendsto_const_nhds (x := c) |>.mul hdα).add hdβ).congr' ?_
+      filter_upwards with s
+      ring
+    · refine ((tendsto_const_nhds (x := α) |>.mul hdβ).add (hdα.mul hβ)).congr' ?_
+      filter_upwards with s
+      ring
     · intro c
-      have hzero : (fun s => (c - c) / (Ω - Ωs s)) = fun _ => (0 : ℝ) := by
-        ext s
-        simp
-      rw [hzero]
+      simp only [sub_self, zero_div]
       exact tendsto_const_nhds
-  · intro αs hsum
-    have hcauchy : CauchySeq αs := by
-      refine cauchySeq_of_summable_dist ?_
-      simpa [Real.dist_eq] using hsum
-    exact cauchySeq_tendsto_of_complete hcauchy
+  · intro αs h
+    apply cauchySeq_tendsto_of_complete
+    apply cauchySeq_of_summable_dist
+    simpa only [Real.dist_eq, Nat.succ_eq_add_one] using h

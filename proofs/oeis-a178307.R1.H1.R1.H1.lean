@@ -65,7 +65,7 @@ private theorem complementary (d c : ℕ) (h : c < 2 ^ d) :
 private def Block (e : ℕ) (z : ℤ) (w : ℤ) : Prop :=
   ∃ n : ℕ, z = (2 : ℤ) ^ e * n ∧ ((Nat.digits 2 n).sum : ℤ) = w
 
-private theorem bTop (e c v : ℕ) (hv : (Nat.digits 2 c).sum = v) :
+private theorem bTop (e c v : ℕ) (hv : (Nat.digits 2 c).sum = v := by decide) :
     Block e ((c : ℤ) * 2 ^ e) v := ⟨c, mul_comm _ _, by rw [hv]⟩
 
 private theorem bJoin {E : ℕ} {w z : ℤ} (h : Block E z w)
@@ -80,13 +80,15 @@ private theorem bJoin {E : ℕ} {w z : ℤ} (h : Block E z w)
   · rw [digits_sum_concat _ _ _ hx, Nat.cast_add, hn]
 
 private theorem bPos {E : ℕ} {w z : ℤ} (h : Block E z w)
-    (e t c v : ℕ) (he : e+t ≤ E) (hc : c < 2 ^ t) (hv : (Nat.digits 2 c).sum = v) :
+    (e t c v : ℕ) (he : e+t ≤ E := by omega) (hc : c < 2 ^ t := by decide)
+    (hv : (Nat.digits 2 c).sum = v := by decide) :
     Block e ((c : ℤ) * 2 ^ e + z) (v + w) := by
   rw [← hv]
   exact bJoin h e (by omega) c (hc.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))
 
 private theorem bNeg {E : ℕ} {w z : ℤ} (h : Block E z w)
-    (e t c v : ℕ) (he : e+t ≤ E) (hc : c < 2 ^ t) (hv : (Nat.digits 2 c).sum = v) :
+    (e t c v : ℕ) (he : e+t ≤ E := by omega) (hc : c < 2 ^ t := by decide)
+    (hv : (Nat.digits 2 c).sum = v := by decide) :
     Block e ((2 : ℤ)^E - (c+1 : ℤ) * 2 ^ e + z) ((E : ℤ)-e-v + w) := by
   have hc' : c < 2 ^ (E-e) := hc.trans_le (Nat.pow_le_pow_right (by decide) (by omega))
   have hd := complementary (E-e) c hc'
@@ -101,8 +103,9 @@ private theorem bNeg {E : ℕ} {w z : ℤ} (h : Block E z w)
   exact bJoin h e (by omega) _ (by omega)
 
 private theorem bShort {E : ℕ} {w z : ℤ} (h : Block E z w)
-    (e t : ℕ) (c q : ℤ) (x v : ℕ) (he : e+t = E)
-    (hx : x < 2 ^ t) (hc : c = x + q * 2 ^ t) (hv : (Nat.digits 2 x).sum = v) :
+    (e t : ℕ) (c q : ℤ) (x v : ℕ) (he : e+t = E := by omega)
+    (hx : x < 2 ^ t := by decide) (hc : c = x + q * 2 ^ t := by decide)
+    (hv : (Nat.digits 2 x).sum = v := by decide) :
     Block e (c * 2 ^ e - q * 2 ^ E + z) (v + w) := by
   have heq : c * 2 ^ e - q * 2 ^ E = (x : ℤ) * 2 ^ e := by
     rw [hc, ← he, pow_add]
@@ -125,16 +128,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_small (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : a = 3 ∧ r = 4) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + r + r) 3 4 1 (by omega) (by decide) (by decide)
-  have b6 := bShort b7 (a + a + a + r) 1 2 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b5 := bNeg b6 (a + a + r) 3 5 2 (by omega) (by decide) (by decide)
-  have b4 := bPos b5 (a + a + a) 0 0 0 (by omega) (by decide) (by decide)
-  have b3 := bShort b4 (a + r) 2 4 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b2 := bShort b3 (a + a) 1 2 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + r + r) 3 4 1
+  have b6 := bShort b7 (a + a + a + r) 1 2 1 0 0
+  have b5 := bNeg b6 (a + a + r) 3 5 2
+  have b4 := bPos b5 (a + a + a) 0 0 0
+  have b3 := bShort b4 (a + r) 2 4 1 0 0
+  have b2 := bShort b3 (a + a) 1 2 1 0 0
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -148,16 +151,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_plusOne (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : a = r + 1) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + a + r) 3 4 1 (by omega) (by decide) (by decide)
-  have b6 := bShort b7 (a + a + r + r) 1 2 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b5 := bNeg b6 (a + a + a) 2 3 2 (by omega) (by decide) (by decide)
-  have b4 := bShort b5 (a + a + r) 1 (-6) (-3) 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b3 := bPos b4 (a + a) 3 4 1 (by omega) (by decide) (by decide)
-  have b2 := bShort b3 (a + r) 1 2 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + a + r) 3 4 1
+  have b6 := bShort b7 (a + a + r + r) 1 2 1 0 0
+  have b5 := bNeg b6 (a + a + a) 2 3 2
+  have b4 := bShort b5 (a + a + r) 1 (-6) (-3) 0 0
+  have b3 := bPos b4 (a + a) 3 4 1
+  have b2 := bShort b3 (a + r) 1 2 1 0 0
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -171,16 +174,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_intermediate (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : r + 3 ≤ a ∧ a < 2 * r) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + a + r) 2 3 2 (by omega) (by decide) (by decide)
-  have b6 := bPos b7 (a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b5 := bNeg b6 (a + a + a) 1 1 1 (by omega) (by decide) (by decide)
-  have b4 := bNeg b5 (a + a + r) 3 5 2 (by omega) (by decide) (by decide)
-  have b3 := bPos b4 (a + a) 2 3 2 (by omega) (by decide) (by decide)
-  have b2 := bPos b3 (a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + a + r) 2 3 2
+  have b6 := bPos b7 (a + a + r + r) 2 2 1
+  have b5 := bNeg b6 (a + a + a) 1 1 1
+  have b4 := bNeg b5 (a + a + r) 3 5 2
+  have b3 := bPos b4 (a + a) 2 3 2
+  have b2 := bPos b3 (a + r) 2 2 1
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -194,16 +197,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_doublePlusOne (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : a = 2 * r + 1) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + a + r) 2 3 2 (by omega) (by decide) (by decide)
-  have b6 := bPos b7 (a + a + a) 0 0 0 (by omega) (by decide) (by decide)
-  have b5 := bShort b6 (a + a + r + r) 1 2 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b4 := bNeg b5 (a + a + r) 3 5 2 (by omega) (by decide) (by decide)
-  have b3 := bPos b4 (a + a) 2 3 2 (by omega) (by decide) (by decide)
-  have b2 := bPos b3 (a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + a + r) 2 3 2
+  have b6 := bPos b7 (a + a + a) 0 0 0
+  have b5 := bShort b6 (a + a + r + r) 1 2 1 0 0
+  have b4 := bNeg b5 (a + a + r) 3 5 2
+  have b3 := bPos b4 (a + a) 2 3 2
+  have b2 := bPos b3 (a + r) 2 2 1
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -217,16 +220,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_large (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : 2 * r + 2 ≤ a) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b6 := bNeg b7 (a + a + a) 0 0 0 (by omega) (by decide) (by decide)
-  have b5 := bPos b6 (a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b4 := bNeg b5 (a + a + r) 3 5 2 (by omega) (by decide) (by decide)
-  have b3 := bPos b4 (a + a) 2 3 2 (by omega) (by decide) (by decide)
-  have b2 := bPos b3 (a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + a + r) 2 2 1
+  have b6 := bNeg b7 (a + a + a) 0 0 0
+  have b5 := bPos b6 (a + a + r + r) 2 2 1
+  have b4 := bNeg b5 (a + a + r) 3 5 2
+  have b3 := bPos b4 (a + a) 2 3 2
+  have b2 := bPos b3 (a + r) 2 2 1
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -240,16 +243,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_half (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : 3 ≤ a ∧ a % 2 = 1 ∧ 2 * a = r) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + r + r) 2 3 2 (by omega) (by decide) (by decide)
-  have b6 := bPos b7 (a + a + a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b5 := bNeg b6 (a + a + r) 3 5 2 (by omega) (by decide) (by decide)
-  have b4 := bPos b5 (a + a + a) 2 2 1 (by omega) (by decide) (by decide)
-  have b3 := bShort b4 (a + r) 0 3 3 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b2 := bPos b3 (a + a) 2 2 1 (by omega) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + r + r) 2 3 2
+  have b6 := bPos b7 (a + a + a + r) 2 2 1
+  have b5 := bNeg b6 (a + a + r) 3 5 2
+  have b4 := bPos b5 (a + a + a) 2 2 1
+  have b3 := bShort b4 (a + r) 0 3 3 0 0
+  have b2 := bPos b3 (a + a) 2 2 1
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -263,16 +266,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_minusOne (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : 5 ≤ a ∧ a + 1 = r) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + r + r) 3 4 1 (by omega) (by decide) (by decide)
-  have b6 := bShort b7 (a + a + a + r) 1 2 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b5 := bNeg b6 (a + a + r) 3 6 2 (by omega) (by decide) (by decide)
-  have b4 := bNeg b5 (a + a + a) 0 0 0 (by omega) (by decide) (by decide)
-  have b3 := bPos b4 (a + r) 3 4 1 (by omega) (by decide) (by decide)
-  have b2 := bShort b3 (a + a) 1 2 1 0 0 (by omega) (by decide) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + r + r) 3 4 1
+  have b6 := bShort b7 (a + a + a + r) 1 2 1 0 0
+  have b5 := bNeg b6 (a + a + r) 3 6 2
+  have b4 := bNeg b5 (a + a + a) 0 0 0
+  have b3 := bPos b4 (a + r) 3 4 1
+  have b2 := bShort b3 (a + a) 1 2 1 0 0
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -286,16 +289,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_belowHalf (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : 3 ≤ a ∧ a % 2 = 1 ∧ 2 * a < r) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + r + r) 2 3 2 (by omega) (by decide) (by decide)
-  have b6 := bPos b7 (a + a + a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b5 := bNeg b6 (a + a + r) 3 5 2 (by omega) (by decide) (by decide)
-  have b4 := bPos b5 (a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b3 := bNeg b4 (a + a + a) 0 0 0 (by omega) (by decide) (by decide)
-  have b2 := bPos b3 (a + a) 2 2 1 (by omega) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + r + r) 2 3 2
+  have b6 := bPos b7 (a + a + a + r) 2 2 1
+  have b5 := bNeg b6 (a + a + r) 3 5 2
+  have b4 := bPos b5 (a + r) 2 2 1
+  have b3 := bNeg b4 (a + a + a) 0 0 0
+  have b2 := bPos b3 (a + a) 2 2 1
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -309,16 +312,16 @@ set_option maxRecDepth 3500 in
 private theorem cube_aboveHalf (r a : ℕ) (_hr : 4 ≤ r) (_he : r % 2 = 0)
     (h : a % 2 = 1 ∧ r < 2 * a ∧ a + 3 ≤ r) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 3)).sum := by
-  have b9 := bTop (a + a + a + r + r + r) 0 0 (by decide)
-  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b7 := bPos b8 (a + a + r + r) 2 3 2 (by omega) (by decide) (by decide)
-  have b6 := bPos b7 (a + a + a + r) 2 2 1 (by omega) (by decide) (by decide)
-  have b5 := bNeg b6 (a + a + r) 3 6 2 (by omega) (by decide) (by decide)
-  have b4 := bNeg b5 (a + a + a) 0 0 0 (by omega) (by decide) (by decide)
-  have b3 := bPos b4 (a + r) 2 3 2 (by omega) (by decide) (by decide)
-  have b2 := bPos b3 (a + a) 2 2 1 (by omega) (by decide) (by decide)
-  have b1 := bNeg b2 a 2 2 1 (by omega) (by decide) (by decide)
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b9 := bTop (a + a + a + r + r + r) 0 0
+  have b8 := bNeg b9 (a + a + a + r + r) 2 2 1
+  have b7 := bPos b8 (a + a + r + r) 2 3 2
+  have b6 := bPos b7 (a + a + a + r) 2 2 1
+  have b5 := bNeg b6 (a + a + r) 3 6 2
+  have b4 := bNeg b5 (a + a + a) 0 0 0
+  have b3 := bPos b4 (a + r) 2 3 2
+  have b2 := bPos b3 (a + a) 2 2 1
+  have b1 := bNeg b2 a 2 2 1
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp,
@@ -340,7 +343,7 @@ private theorem power4 (r a : ℕ) (_hr : 12 ≤ r) (_he : r % 2 = 0)
   have b3 := bNeg b4 (3 * r) 9 447 8 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
   have b2 := bPos b3 (2 * r) 7 111 6 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
   have b1 := bNeg b2 r 4 15 4 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     rw [h]
@@ -355,7 +358,7 @@ set_option maxRecDepth 3500 in
 private theorem power9 (r a : ℕ) (_hr : 12 ≤ r) (_he : r % 2 = 0)
     (h : a = 2 * r) :
     Even (Nat.digits 2 ((1 + 2 ^ a * (2 ^ r - 1)) ^ 9)).sum := by
-  have b26 := bTop (27 * r) 0 0 (by decide)
+  have b26 := bTop (27 * r) 0 0
   have b25 := bNeg b26 (26 * r) 4 8 1 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
   have b24 := bPos b25 (25 * r) 6 35 3 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
   have b23 := bNeg b24 (24 * r) 7 74 3 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
@@ -381,7 +384,7 @@ private theorem power9 (r a : ℕ) (_hr : 12 ≤ r) (_he : r % 2 = 0)
   have b3 := bPos b4 (4 * r) 6 36 2 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
   have b2 := bPos b3 (3 * r) 4 8 1 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
   have b1 := bNeg b2 (2 * r) 4 8 1 (by omega) (by decide) (bitSum_cert (k := 11) (by decide) (by decide))
-  have b0 := bPos b1 0 1 1 1 (by omega) (by decide) (by decide)
+  have b0 := bPos b1 0 1 1 1
   refine finish b0 _ ?_ ?_
   · have hp : 1 ≤ 2 ^ r := Nat.one_le_two_pow
     rw [h]
