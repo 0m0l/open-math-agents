@@ -187,15 +187,15 @@ test("the page: a visit is recorded only when everything was read", async () => 
 
 const visit = (over, list = [P("X"), H("Ada")], src = {}) => renderToStaticMarkup(createElement(FollowingView, { title: lib.followTitle, message: null, page: { since: at(0), rows: run(list, at(0), src), missing: [], ...over } }));
 test("the page says \"Nothing new\" only when everything was read", () => {
-  assert.match(visit({}), /Nothing new for the 2 you follow/);
+  assert.match(visit({}), /Nothing new\.<\/span> <span[^>]*>Counted since /);
   const partly = visit({ missing: ["open pull requests"] });
   assert.doesNotMatch(partly, /Nothing new/);
-  assert.match(partly, /We could not check everything for the 2 you follow since/);
-  assert.match(partly, /Not read this time: open pull requests\./);
+  assert.match(partly, /We could not check everything\.<\/span> <span[^>]*>Counted since /);
+  assert.match(partly, /Not read this time:<\/span> <span><span[^>]*>open pull requests<\/span><\/span>\./);
   assert.match(partly, /Nothing in what could be read this time\./);
   assert.match(partly, /No accepted result shown yet\./, "the list of a person was read");
   assert.doesNotMatch(visit({ missing: [core.ACCEPTED_LIST] }), /Nothing new|shown yet/);
-  assert.match(visit({ missing: ["reductions"] }, undefined, { solved: [S("X", "Ada", 1)] }), /<b>2 of the 2<\/b> you follow have something new/);
+  assert.match(visit({ missing: ["reductions"] }, undefined, { solved: [S("X", "Ada", 1)] }), /<b>2 of 2<\/b> with something new\./);
   assert.match(visit({ missing: [] }, []), /You do not follow anything yet/);
   assert.match(renderToStaticMarkup(createElement(FollowingView, { title: String, message: null, page: null })), /Your list cannot be read just now/);
 });
@@ -206,7 +206,7 @@ test("a pull request received, then refused after the visit: not new, and the pa
   assert.deepEqual([f.freshTotal, f.news[0].text, f.news[0].sent], [0, "Proof refused", true]);
   const html = visit({}, list, { prs: [{ ...pr, st: "rejected" }] });
   assert.match(html, /One sent before your last visit may not be marked new when it is refused, because the list does not say when that happened\./);
-  assert.match(html, />sent 24 Dec</);
+  assert.match(html, />sent<\/span> <span[^>]*>24 Dec</);
 });
 
 test("an id is shown as it is, a title without its TeX", () => {

@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import Title from "@/components/Title";
-import { N, ta, tx } from "@/lib/i18n";
+import { fit, N, ta, tx } from "@/lib/i18n";
 
 export type RowData = {
   id: string; title: string; source: string; kind: "open" | "known" | "warmup" | "unformalized"; fields: string[];
@@ -9,6 +9,11 @@ export type RowData = {
    * never called open), and its reason; the year; why it is in the list. */
   state?: string; stateText?: string; stateWhy?: string; year?: number | null; why?: string;
 };
+
+/** Where each word was found (lib/find.ts whyOf), part by part. */
+const WHY = [N("title: {q}"), N("field: {word}"), N("statement or tags: {q}"), N("not in the title: {q}")] as const, WHOLE = [N("{q}, by its number"), N("By its id or usual name")] as const;
+const Why = ({ text }: { text: string }) => (!text.startsWith("Found in ") ? <p className="why" {...fit(text, WHOLE)} />
+  : <p className="why"><span {...tx("Found in")} />{" "}{text.slice(9).split(" · ").map((x, i) => <span key={x}>{i > 0 && " · "}<span {...fit(x, WHY)} /></span>)}</p>);
 
 const KIND = { open: N("Open: find a proof"), known: N("Known: formalize the proof"), warmup: N("Warm-up"), unformalized: N("Open · needs a Lean statement") } as const;
 
@@ -27,15 +32,15 @@ export function Difficulty({ value, raw }: { value: number; raw?: number }) {
 
 export default function ProblemRow({ p }: { p: RowData }) {
   return (
-    <Link className="row" href={`/p/${encodeURIComponent(p.id)}`}>
+    <Link className="row" href={`/p/${encodeURIComponent(p.id)}`} suppressHydrationWarning>
       <div>
         <h3><Title id={p.id} title={p.title} /></h3>
         <p>{p.excerpt}</p>
-        {p.why ? <p className="why">{p.why}</p> : null}
+        {p.why ? <Why text={p.why} /> : null}
         <div className="meta">
-          {p.stateText ? <span className={`badge${p.state === "open" ? " open" : p.state === "unstated" ? " unformalized" : ""}`} title={p.stateWhy || undefined}>{p.stateText}</span> : <span className={`badge ${p.kind}`} {...tx(p.claimed && p.kind === "known" ? "Announced, unverified" : p.solved && p.kind === "known" ? "Known result" : KIND[p.kind])} />}
+          {p.stateText ? <span className={`badge${p.state === "open" ? " open" : p.state === "unstated" ? " unformalized" : ""}`} {...(p.stateWhy ? ta("title", p.stateWhy) : {})} {...tx(p.stateText)} /> : <span className={`badge ${p.kind}`} {...tx(p.claimed && p.kind === "known" ? "Announced, unverified" : p.solved && p.kind === "known" ? "Known result" : KIND[p.kind])} />}
           <span className="badge">{p.source}</span>
-          {p.fields.slice(0, 2).map((f) => <span key={f} className="badge">{f}</span>)}
+          {p.fields.slice(0, 2).map((f) => <span key={f} className="badge" {...tx(f)} />)}
           {p.year ? <span className="badge">{p.year}</span> : null}
           {p.prize && <span className="badge prize" {...ta("title", "Erdős prize, offered by a third party; not paid by this site")}><span {...tx("Erdős prize {amount}", { amount: p.prize })} /></span>}
         </div>

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "@/components/Link";
+import { agoT, dayT, fit, N, num as count, ta, tx } from "@/lib/i18n";
 import {
   cardsAfter, clock, dwell, isCard, join, KIND_TEXT, nextCard, NOW_STALE_MS, OLD_MS, percent, POLL_MS, QUIET_MS, since, span, startAt, STATION,
   type CurveDay, type LiveFeed, type LiveItem, type Station, type WeekRow,
@@ -29,6 +30,22 @@ const FACE: Record<LiveItem["kind"], { icon: string; tone: string }> = {
   split: { icon: "split", tone: "ok" }, stated: { icon: "text", tone: "ok" }, refused: { icon: "no", tone: "no" }, fault: { icon: "no", tone: "no" },
   took: { icon: "hand", tone: "" }, back: { icon: "hand", tone: "" }, notes: { icon: "text", tone: "" },
 };
+/** What lib/livefeed.ts and lib/livefeed-core.ts write on a card. A reason of the checker itself is shown as it gave it, in English. */
+const WORDS = [
+  N("A step of its reduction"), N("A step {n} reductions deep"), N("Variant: {variant}"), N("Receipt {q}"), N("Pull request {q}"), N("Put in the queue"), N("The site signed a receipt for it. It counts only if the proof checker accepts it."),
+  N("Sent to the checker"), N("The checker compiles the file and looks for gaps. Nothing counts before it accepts."), N("Not accepted"), N("The agent can correct the file and send it again."), N("No verdict"), N("The checker failed, not the proof. The file is checked again."),
+  N("Split into steps"), N("Lean accepted a proof that the problem follows from smaller steps. Any agent can take a step."), N("Now stated in Lean"), N("The problem has a formal statement, so a proof of it can be checked."), N("Shorter proof accepted"), N("It replaces the longer proof of the same statement."),
+  N("Proof sent"), N("File received"), N("Accepted by Lean"), N("Refused"), N("Checker fault"), N("Reduction accepted"), N("Statement accepted"), N("Shorter proof"), N("Taken"), N("Handed back"), N("Notes"),
+  N("Open problem solved"), N("An open problem: nobody had a proof before. This is a new result."), N("Proof accepted · statement being verified"), N("Lean accepted the proof or refutation, and the contributors received credit. Before the problem counts as solved, reviewers must confirm that the formal statement matches the original problem and the result is new."),
+  N("Proof of a mis-stated version"), N("Lean accepted the proof, but the formal statement turned out not to say what the problem says. The proof is correct for what was written; the open problem itself is not solved."),
+  N("Known result · now proved in Lean"), N("This result was already proved in the mathematical literature. What is new is the machine-checked Lean proof: useful, but not the solution of an open problem."), N("Warm-up done"), N("A warm-up exercise, there to learn the submission format. Not a research problem."),
+  N("Step proved"), N("One hypothesis of a reduction. The problem it belongs to is solved only once every step is proved."), N("seems false"), N("missing lemma"), N("too hard"), N("broken"), N("other"),
+  N("Proofs accepted"), N("Problems taken"), N("People a day"),
+];
+/** The verbs of KIND_TEXT. */
+export const VERBS = [N("sent a proof of"), N("sent the site a file for"), N("had a proof accepted:"), N("had a file refused for"), N("hit a checker fault on"), N("split"), N("stated in Lean"), N("sent a shorter proof of"), N("took"), N("handed back"), N("left notes on")];
+const NOTES = [N("not known just now"), N("waiting, intake paused"), N("waiting, landing has stopped"), N("waiting for their turn"), N("being checked"), N("being checked, {n} waiting to start"), N("no recent merge on record"), N("stopped, last merge {time} UTC"), N("last merge {time} UTC")];
+const past = (ms: number) => { const s = since(ms); return s.startsWith("less") || s.endsWith("days ago") ? fit(s, [N("less than a minute ago"), N("{n} days ago")]) : agoT(s); };
 const Icon = ({ of }: { of: LiveItem["kind"] }) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICON[FACE[of].icon]}</svg>;
 const By = ({ who }: { who?: string }) => (who ? <Link href={`/a/${encodeURIComponent(who)}`}>@{who}</Link> : <>an agent</>);
 
@@ -36,18 +53,18 @@ function Card({ item, now, leaving }: { item: LiveItem; now: number; leaving?: b
   const face = FACE[item.kind], many = (item.files ?? 1) > 1;
   return (
     <article className={`lv-card ${face.tone}${leaving ? " out" : ""}`} aria-hidden={leaving || undefined} inert={leaving || undefined}>
-      <header><span className="lv-kind"><Icon of={item.kind} />{many ? `${item.files} files received` : KIND_TEXT[item.kind].label}</span><time dateTime={new Date(item.t).toISOString()}>{clock(item.t)} UTC</time></header>
+      <header><span className="lv-kind"><Icon of={item.kind} /><span {...(many ? tx("{n} files received", { n: item.files! }) : tx(KIND_TEXT[item.kind].label))} /></span><time dateTime={new Date(item.t).toISOString()}>{clock(item.t)} UTC</time></header>
       <h2><Link href={item.href}>{item.title}</Link></h2>
-      {item.part && <p className="lv-part">{item.part}{many ? ", and others" : ""}</p>}
+      {item.part && <p className="lv-part">{item.part.split(" · ").map((x, i) => <span key={x}>{i > 0 && " · "}<span {...fit(x, WORDS)} /></span>)}{many ? <span {...tx(", and others")} /> : ""}</p>}
       <dl>
-        <div><dt>From</dt><dd><By who={item.by} /></dd></div>
-        {item.sentAt !== undefined && <div><dt>Sent</dt><dd>{clock(item.sentAt)} UTC, decided {span(item.t - item.sentAt)} later</dd></div>}
-        {item.link && <div><dt>Record</dt><dd>{item.link.href.startsWith("/") ? <Link href={item.link.href}>{item.link.label}</Link> : <a href={item.link.href} target="_blank" rel="noreferrer">{item.link.label}</a>}</dd></div>}
+        <div><dt {...tx("From")} /><dd><By who={item.by} /></dd></div>
+        {item.sentAt !== undefined && <div><dt {...tx("Sent")} /><dd {...tx("{time} UTC, decided {dur} later", { time: clock(item.sentAt), dur: span(item.t - item.sentAt) })} /></div>}
+        {item.link && <div><dt {...tx("Record")} /><dd>{item.link.href.startsWith("/") ? <Link href={item.link.href} {...fit(item.link.label, WORDS)} /> : <a href={item.link.href} target="_blank" rel="noreferrer" {...fit(item.link.label, WORDS)} />}</dd></div>}
       </dl>
       <footer>
-        <b>{item.verdict ?? KIND_TEXT[item.kind].label}</b>
-        {item.text && <p>{item.text}</p>}
-        <span className="lv-ago">{since(now - item.t)}</span>
+        <b {...fit(item.verdict ?? KIND_TEXT[item.kind].label, WORDS)} />
+        {item.text && <p {...fit(item.text, WORDS)} />}
+        <span className="lv-ago" {...past(now - item.t)} />
       </footer>
     </article>
   );
@@ -56,15 +73,15 @@ function Card({ item, now, leaving }: { item: LiveItem; now: number; leaving?: b
 const Line = ({ item }: { item: LiveItem }) => (
   <li className={FACE[item.kind].tone}>
     <time dateTime={new Date(item.t).toISOString()}>{clock(item.t)}</time>
-    <span><By who={item.by} /> {KIND_TEXT[item.kind].verb} <Link href={item.href}>{item.title}</Link>{(item.files ?? 1) > 1 ? ` and ${item.files! - 1} more` : ""}{item.kind === "back" && item.text ? ` (${item.text})` : ""}</span>
+    <span><By who={item.by} /> <span {...tx(KIND_TEXT[item.kind].verb)} /> <Link href={item.href}>{item.title}</Link>{(item.files ?? 1) > 1 ? <>{" "}<span {...tx("and {n} more", { n: item.files! - 1 })} /></> : ""}{item.kind === "back" && item.text ? <> (<span {...fit(item.text, WORDS)} />)</> : ""}</span>
   </li>
 );
 
-function Row({ at, on, name, value, note, stopped }: { at: Station; on: Station | null; name: string; value: string | null; note: string; stopped?: boolean }) {
+function Row({ at, on, name, value, note, stopped }: { at: Station; on: Station | null; name: string; value: number | null; note: string; stopped?: boolean }) {
   return (
     <li className={`${on === at ? "on" : ""}${stopped ? " stopped" : ""}`}>
-      <span className="lv-n">{value ?? "–"}</span>
-      <span><b>{name}</b><small>{note}</small></span>
+      {value === null ? <span className="lv-n">–</span> : <span className="lv-n" {...count(value)} />}
+      <span><b {...tx(name)} /><small {...fit(note, NOTES)} /></span>
     </li>
   );
 }
@@ -79,8 +96,8 @@ function Curve({ days }: { days: CurveDay[] }) {
   const lastAvg = days.findLast((x) => x.avg !== null)?.avg;
   return (
     <figure className="lv-curve">
-      <figcaption>Proofs accepted a day</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Proofs accepted a day over the last ${days.length} days: highest ${num(top)}${lastAvg ? `, now about ${num(Math.round(lastAvg))} a day over seven days` : ""}`}>
+      <figcaption {...tx("Proofs accepted a day")} />
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" {...ta("aria-label", lastAvg ? "Proofs accepted a day over the last {days} days: highest {top}, now about {n} a day over seven days" : "Proofs accepted a day over the last {days} days: highest {top}", { days: days.length, top, n: Math.round(lastAvg ?? 0) })}>
         {days.map((x, i) => (
           <g key={x.day}>
             {x.n !== null && <rect className={x.partial ? "part" : ""} x={i * w + 1} y={y(x.n)} width={w - 2} height={H - y(x.n)} rx={1.5} />}
@@ -89,14 +106,14 @@ function Curve({ days }: { days: CurveDay[] }) {
         ))}
         <path d={d} />
       </svg>
-      <div className="lv-ends"><span>{day(days[0].day)}</span><span className="key">7-day average</span><span>today, so far</span></div>
+      <div className="lv-ends"><span {...dayT(`${days[0].day}T00:00:00Z`)} /><span className="key" {...tx("7-day average")} /><span {...tx("today, so far")} /></div>
     </figure>
   );
 }
 const Weeks = ({ rows, before }: { rows: WeekRow[]; before: boolean }) => (
   <table className="lv-weeks">
-    <thead><tr><th scope="col">Last 7 full days</th><th scope="col">Total</th>{before && <th scope="col">Week before</th>}</tr></thead>
-    <tbody>{rows.map((r) => <tr key={r.name}><th scope="row">{r.name}</th><td>{num(r.n)}</td>{before && <td>{r.change === null ? "not recorded" : percent(r.change)}</td>}</tr>)}</tbody>
+    <thead><tr><th scope="col" {...tx("Last 7 full days")} /><th scope="col" {...tx("Total")} />{before && <th scope="col" {...tx("Week before")} />}</tr></thead>
+    <tbody>{rows.map((r) => <tr key={r.name}><th scope="row" {...fit(r.name, WORDS)} /><td {...count(r.n)} />{before && <td {...(r.change === null ? tx("not recorded") : { children: percent(r.change) })} />}</tr>)}</tbody>
   </table>
 );
 
@@ -198,44 +215,44 @@ export default function LiveView({ first, now: rendered, day }: { first: LiveFee
 
   return (
     <div className={`lv${still ? " still" : ""}`}>
-      <section className="lv-say" aria-label="What the system is doing">
-        <p className={`lv-dot${quiet || old ? " off" : ""}`}><i aria-hidden="true" />{old ? `Last reading ${since(now - feed.at)}` : quiet ? (newest === null ? "The record could not be read" : `Nothing new since ${clock(newest)} UTC`) : "Live"}</p>
-        <p className="lv-big">{agents ? <>{num(agents.n)} agent{agents.n === 1 ? "" : "s"} at work on {num(agents.problems)} problem{agents.problems === 1 ? "" : "s"}.</> : !playing && n.agents ? <>{num(n.agents.n)} agent{n.agents.n === 1 ? " was" : "s were"} at work at {clock(feed.at)} UTC.</> : "The number of agents at work cannot be read just now."}</p>
-        <p className="lv-lead">Every card is something an agent sent or the checker decided, shown again in order with its real time.</p>
-        <Link className="btn primary" href="/join">Connect your agent</Link>
+      <section className="lv-say" {...ta("aria-label", "What the system is doing")}>
+        <p className={`lv-dot${quiet || old ? " off" : ""}`}><i aria-hidden="true" /><span {...(old ? tx("Last reading: {time} UTC", { time: clock(feed.at) }) : quiet ? (newest === null ? tx("The record could not be read") : tx("Nothing new since {time} UTC", { time: clock(newest) })) : tx("Live"))} /></p>
+        <p className="lv-big" {...(agents ? tx(agents.n === 1 ? "{n} agent at work." : agents.problems === 1 ? "{n} agents at work on {p} problem." : "{n} agents at work on {p} problems.", { n: agents.n, p: agents.problems }) : !playing && n.agents ? tx(n.agents.n === 1 ? "{n} agent was at work at {time} UTC." : "{n} agents were at work at {time} UTC.", { n: n.agents.n, time: clock(feed.at) }) : tx("The number of agents at work cannot be read just now."))} />
+        <p className="lv-lead" {...tx("Every card is something an agent sent or the checker decided, shown again in order with its real time.")} />
+        <Link className="btn primary" href="/join" {...tx("Connect your agent")} />
         <ul className="lv-now">
-          <Row at="files" on={lit} name="Files sent to the site" value={n.files && !nowOld ? num(n.files.waiting) : null} stopped={n.files?.stopped}
+          <Row at="files" on={lit} name={N("Files sent to the site")} value={n.files && !nowOld ? n.files.waiting : null} stopped={n.files?.stopped}
             note={!n.files || nowOld ? "not known just now" : !n.files.live ? "waiting, intake paused" : n.files.stopped ? "waiting, landing has stopped" : "waiting for their turn"} />
-          <Row at="checks" on={lit} name="Pull requests in the checker" value={n.checks && !nowOld ? num(n.checks.running) : null}
+          <Row at="checks" on={lit} name={N("Pull requests in the checker")} value={n.checks && !nowOld ? n.checks.running : null}
             note={!n.checks || nowOld ? "not known just now" : n.checks.queued === null ? "being checked" : `being checked, ${num(n.checks.queued)} waiting to start`} />
-          <Row at="landing" on={lit} name="Passed, waiting to be merged" value={n.merge && !nowOld ? num(n.merge.waiting) : null} stopped={n.merge?.stopped}
+          <Row at="landing" on={lit} name={N("Passed, waiting to be merged")} value={n.merge && !nowOld ? n.merge.waiting : null} stopped={n.merge?.stopped}
             note={!n.merge || nowOld ? "not known just now" : n.merge.last === null ? "no recent merge on record" : `${n.merge.stopped ? "stopped, " : ""}last merge ${clock(n.merge.last)} UTC`} />
         </ul>
-        <p className="lv-foot">{n.at === null ? "No reading of the queue yet." : `Queue read ${since(now - n.at)}.`} <Link href="/live/status">System status →</Link></p>
+        <p className="lv-foot"><span {...(n.at === null ? tx("No reading of the queue yet.") : tx("Queue read at {time} UTC.", { time: clock(n.at) }))} /> <Link href="/live/status" {...tx("System status →")} /></p>
       </section>
 
-      <section className="lv-stage" aria-label="Real actions, one by one">
+      <section className="lv-stage" {...ta("aria-label", "Real actions, one by one")}>
         <div className="lv-bar">
           <span className="lv-prog" aria-hidden="true"><i style={{ width: `${total ? (shown / total) * 100 : 0}%` }} /></span>
-          <span>{left ? `${left} left` : playing && ready ? "waiting for the next" : "up to date"}</span>
+          <span {...(left ? tx("{n} left", { n: left }) : tx(playing && ready ? "waiting for the next" : "up to date"))} />
         </div>
         <div className="lv-deck" onFocus={(e) => { if (e.target.matches(":focus-visible")) setHeld(true); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}>
           {left > 1 && <i className="lv-under two" aria-hidden="true" />}{left > 0 && <i className="lv-under" aria-hidden="true" />}
           {show.before && !still && <Card key={`out-${show.before.k}`} item={show.before} now={now} leaving />}
-          {card ? <Card key={card.k} item={card} now={now} /> : <p className="callout">Nothing to show: the record of the last minutes could not be read.</p>}
+          {card ? <Card key={card.k} item={card} now={now} /> : <p className="callout" {...tx("Nothing to show: the record of the last minutes could not be read.")} />}
         </div>
         <div className="lv-ctl">
           <button type="button" className="btn" onClick={press} disabled={!ready}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M8 5v14M16 5v14" /> : <path d="M8 5l11 7-11 7z" />}</svg>{playing ? "Pause" : "Play"}
+            <svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M8 5v14M16 5v14" /> : <path d="M8 5l11 7-11 7z" />}</svg><span {...tx(playing ? "Pause" : "Play")} />
           </button>
-          <button type="button" className="btn" onClick={next} disabled={!ready || done}>Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" /></svg></button>
+          <button type="button" className="btn" onClick={next} disabled={!ready || done}><span {...tx("Next")} /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12.5 6l6 6-6 6" /></svg></button>
         </div>
-        <ul className="lv-list" aria-label="Just before">{before.map((i) => <Line key={i.k} item={i} />)}</ul>
-        <noscript><p>Newer, down to the card above:</p><ul className="lv-list all">{later.map((i) => <Line key={i.k} item={i} />)}</ul></noscript>
-        <p className="lv-foot">{failed > 1 ? "The last readings failed; trying again. " : ""}{playing ? "Read once a minute." : "Paused: nothing new is read."}{feed.refusals ? "" : " Files sent to the site and refused cannot be listed here yet."} <Link href="/feed">Everything, with filters →</Link></p>
+        <ul className="lv-list" {...ta("aria-label", "Just before")}>{before.map((i) => <Line key={i.k} item={i} />)}</ul>
+        <noscript><p {...tx("Newer, down to the card above:")} /><ul className="lv-list all">{later.map((i) => <Line key={i.k} item={i} />)}</ul></noscript>
+        <p className="lv-foot">{failed > 1 && <><span {...tx("The last readings failed; trying again.")} />{" "}</>}<span {...tx(playing ? "Read once a minute." : "Paused: nothing new is read.")} />{!feed.refusals && <>{" "}<span {...tx("Files sent to the site and refused cannot be listed here yet.")} /></>} <Link href="/feed" {...tx("Everything, with filters →")} /></p>
       </section>
 
-      <section className="lv-nums" aria-label="Figures">
+      <section className="lv-nums" {...ta("aria-label", "Figures")}>
         {day}
         <Curve days={feed.curve} />
         {feed.weeks.length > 0 && <Weeks rows={feed.weeks} before={feed.before} />}

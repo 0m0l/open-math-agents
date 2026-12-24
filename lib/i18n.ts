@@ -52,8 +52,11 @@ export function sentenceId(s: string): string {
 }
 
 export type Vars = Record<string, string | number>;
-const en = (x: string | number) => (typeof x === "number" ? x.toLocaleString("en-US") : x);
-const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? en(vars[k]) : all)) : s);
+/** A value's name says how it is read (docs/languages.md): {day…} an ISO day, written "21 December"; {dur…} a duration, "45 minutes" or
+ * "3 h 20 min"; {word…} another sentence of the files, such as the name of a field. The browser part writes them in the reader's language. */
+const en = (x: string | number, k: string) => (typeof x === "number" ? x.toLocaleString("en-US")
+  : /^day/.test(k) && /^\d{4}-\d\d-\d\d$/.test(x) ? new Date(x).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }) : x);
+const fill = (s: string, vars?: Vars) => (vars ? s.replace(/\{(\w+)\}/g, (all, k: string) => (k in vars ? en(vars[k], k) : all)) : s);
 type Mark = { suppressHydrationWarning?: true; "data-t"?: string; "data-v"?: string };
 // suppressHydrationWarning: the words may already be translated when React starts, a difference it must leave alone.
 const values = (vars?: Vars) => (vars ? { "data-v": word() + JSON.stringify(vars) } : {});
@@ -67,6 +70,22 @@ export const N = <T extends string>(s: T): T => s;
  * number is written in the reader's format, a text as it is. */
 export function tx(s: string, vars?: Vars): Mark & { children: string } {
   return { ...mark(s, vars), children: fill(s, vars) };
+}
+
+const shapes = new Map<string, { re: RegExp; names: string[] }>();
+/** A text already put together elsewhere (a state, a reason), as the first sentence of `list` (in N()) it is written like, with its
+ * values: "Last merge 12:04 UTC." is "Last merge {time}.". {n}, {n1}… are numbers. Like none of them, it is shown as it is, in English. */
+export function fit(text: string, list: readonly string[]): Mark & { children: string } {
+  if (on()) for (const s of list) {
+    let x = shapes.get(s);
+    if (!x) {
+      const names = [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+      shapes.set(s, x = { names, re: new RegExp(`^${s.split(/\{\w+\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).reduce((a, p, i) => `${a}${/^n\d*$/.test(names[i - 1]) ? "(\\d[\\d,]*)" : "(.+?)"}${p}`)}$`) });
+    }
+    const m = x.re.exec(text), { names } = x;
+    if (m) return tx(s, names.length ? Object.fromEntries(names.map((k, i) => [k, /^n\d*$/.test(k) ? Number(m[i + 1].replace(/,/g, "")) : m[i + 1]])) : undefined);
+  }
+  return { children: text };
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

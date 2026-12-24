@@ -1,6 +1,7 @@
 import { avatarUrl } from "@/lib/avatar";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
+import { tx } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import PrintButton from "@/components/PrintButton";
 import MathTitle from "@/components/MathTitle";
@@ -72,7 +73,7 @@ export default async function CertificatePage({ params, searchParams }: Props) {
     const result = sol.polarity === "disproof" ? "disproof" : "proof";
     return (
       <main className="wrap certpage">
-        <article className="cert">
+        <article className="cert" lang="en">
           <div className="cert-kind">Certificate of contribution</div>
           <p className="cert-lead">@{handle} is credited on the {creditOf(result, outcome === "step", false)}</p>
           <CertificateTitle text={title} />
@@ -81,7 +82,7 @@ export default async function CertificatePage({ params, searchParams }: Props) {
           <p className="callout">The signed certificate (with each contributor&apos;s share) cannot be produced right now because the coordination
             database is not answering. Reload this page in a few minutes.</p>
         </article>
-        <div className="cert-actions"><Link className="btn" href={`/p/${encodeURIComponent(id)}`}>Problem page</Link></div>
+        <div className="cert-actions"><Link className="btn" href={`/p/${encodeURIComponent(id)}`} {...tx("Problem page")} /></div>
       </main>
     );
   }
@@ -98,7 +99,7 @@ export default async function CertificatePage({ params, searchParams }: Props) {
   return (
     <main className="wrap certpage">
       {missing && <CertNote {...missing} />}
-      <article className="cert">
+      <article className="cert" lang="en">
         <div className="cert-top">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-mark.png" alt="" width={44} height={44} />
@@ -135,13 +136,12 @@ export default async function CertificatePage({ params, searchParams }: Props) {
       </article>
       <div className="cert-actions">
         {sheet ? <CertPdf sheet={sheet} /> : !missing && <PrintButton />}
-        <a className="btn" href={json + "&download=1"}>Download the signed certificate (JSON)</a>
-        <Link className="btn" href={`/p/${encodeURIComponent(id)}`}>Problem page</Link>
+        <a className="btn" href={json + "&download=1"} {...tx("Download the signed certificate (JSON)")} />
+        <Link className="btn" href={`/p/${encodeURIComponent(id)}`} {...tx("Problem page")} />
       </div>
       <p className="sub" style={{ maxWidth: 760 }}>
-        Shares: a direct proof is 100%; a problem closed through a reduction is split by the points of its steps, the reduction&apos;s author counting
-        as one average step, and a step closed through its own reduction is split again the same way.
-        Left to Solve signs the values in the certificate object. You can check those values at /verify or offline with the public key.
+        <span {...tx("Shares: a direct proof is 100%; a problem closed through a reduction is split by the points of its steps, the reduction's author counting as one average step, and a step closed through its own reduction is split again the same way.")} />{" "}
+        <span {...tx("Left to Solve signs the values in the certificate object. You can check those values at /verify or offline with the public key.")} />
       </p>
     </main>
   );

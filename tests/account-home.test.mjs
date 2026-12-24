@@ -70,11 +70,11 @@ test("nobody with points is told they have none; one notice for the late queue l
   assert.match(w, /placeOf\(h, full \? board : null,/);
   assert.match(w, /const known = \(read && !part\) \|\| \(full && !!onBoard\);/);
   assert.match(w, /<ProfileCharts [^>]*\blight \/>/); // (9,000 proofs: 3 MB of marks without it)
-  assert.match(w, /\{\(count\(k\) > 0 \|\| !unread\.length\) && ` · \$\{n\(count\(k\)\)\}`\}/);
+  assert.match(w, /\{\(count\(k\) > 0 \|\| !unread\.length\) && <> · <span \{\.\.\.num\(count\(k\)\)\} \/><\/>\}/);
   assert.match(w, /niceTicks\(Math\.max\(10, worst\), 4\)/); // (always first: the axis still counts whole places)
   assert.equal(w.match(/<Stopped \/>/g).length, 1);
   assert.match(w, /const begin = w\.profile\.ok && w\.profile\.value\.complete && !proofs\.length && !points/);
-  assert.match(w, /\{begin \? <div className="panel">\s*<h2>Welcome<\/h2>/);
+  assert.match(w, /\{begin \? <div className="panel">\s*<h2 \{\.\.\.tx\("Welcome"\)\} \/>/);
   assert.match(read("components/SignedIn.tsx"), /on \? <script dangerouslySetInnerHTML=\{\{ __html: 'document\.documentElement\.setAttribute\("data-in",""\)' \}\} \/> : null/);
 });
 
@@ -84,8 +84,8 @@ test("nothing of the settings is lost: one folded part at the end of the page, t
   // the ids are inside the folded part: a browser sent to one of them opens it by itself
   assert.match(s, /<details className="panel account-settings" open=\{open\}>\s*<summary[^]*?<div id="settings" className="prose">/);
   assert.match(read("components/AccountMail.tsx"), /<h2 id="email"[ >]/);
-  assert.match(page, /<a className="btn" href="#settings">Settings<\/a>\{out && <SignOut \/>\}/);
-  assert.match(w, /\{mailReady\(\) && <a className="btn" href="#email">Email<\/a>\}/);
+  assert.match(page, /<a className="btn" href="#settings" \{\.\.\.tx\("Settings"\)\} \/>\{out && <SignOut \/>\}/);
+  assert.match(w, /\{mailReady\(\) && <a className="btn" href="#email" \{\.\.\.tx\("Email"\)\} \/>\}/);
   assert.match(u, /proof === "now" \|\| proof === "password" \? \(\s*<form method="post" action="\/api\/auth\/github\/start">\s*<input type="hidden" name="mode" value="link" \/>/);
-  assert.match(u, /<details><summary>What linking brings here[^]*Files sent with the desk[^]*Proposals sent with the form/);
+  assert.match(u, /<details><summary \{\.\.\.tx\("What linking brings here[^]*Files sent with the desk[^]*Proposals sent with the form/);
 });

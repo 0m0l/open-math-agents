@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 process.env.NEXT_PUBLIC_LANGS = "1";
-const { isLang, langCookie, langHead, LANGS, sentenceId, ta, tas, tr, tx, num } = await import("../lib/i18n.ts");
+const { fit, isLang, langCookie, langHead, LANGS, sentenceId, ta, tas, tr, tx, num } = await import("../lib/i18n.ts");
 const { CODES, langFile, readLang, sentences, tagsOf, varsOf } = await import("../scripts/build_i18n.mjs");
 const source = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const used = await sentences(), all = [...used.keys()];
@@ -63,6 +63,29 @@ test("what a page is given: the English text, marked, escaped", () => {
   assert.match(tr("<a>x</a>", { a: "https://example.org" }).dangerouslySetInnerHTML.__html, /target="_blank" rel="noreferrer"/);
   assert.equal(ta("title", "Menu").title, "Menu");
   assert.equal(tas({ title: "Menu", "aria-label": "Search" })["data-ta"], `title:${sentenceId("Menu")};aria-label:${sentenceId("Search")}`);
+});
+
+test("a value says how it is read: a day, a duration, another sentence of the file", () => {
+  assert.equal(tx("Since {day}", { day: "2026-12-21" }).children, "Since 21 December");
+  assert.equal(tx("“{q}”", { q: "2026-12-21" }).children, "“2026-12-21”"); // (what a person typed is never read)
+  assert.equal(tx("{dur} old", { dur: "3 h 20 min" }).children, "3 h 20 min old");
+  const js = source("lib/i18n-client.js"), text = js.slice(js.indexOf("  function text(k, x)"), js.indexOf("  function put("));
+  const say = (tag, k, x) => vm.runInNewContext(`${text}; text(k, x)`, { TAG: tag, k, x, D: { a: "Géométrie" }, id: (s) => (s === "Geometry" ? "a" : "z"), has: Object.hasOwn, Intl }).replace(/[\u00a0\u202f]/g, " ");
+  assert.equal(say("fr", "day", "2026-12-21"), "21 décembre");
+  assert.equal(say("fr", "dur", "45 minutes"), "45 minutes");
+  assert.equal(say("es", "dur", "2 days"), "2 días");
+  assert.equal(say("pt-BR", "dur", "1 hour"), "1 hora");
+  assert.equal(say("fr", "dur", "3 h 20 min"), "3 h 20 min");
+  assert.equal(say("fr", "word", "Geometry"), "Géométrie");
+  assert.equal(say("fr", "word", "Knots"), "Knots");
+  assert.equal(say("fr", "q", "Geometry"), "Geometry");
+});
+
+test("a text put together elsewhere is found again with its values, or stays as it is", () => {
+  const list = ["Last merge {time}. {n} files are waiting.", "{q}, by its number"];
+  assert.deepEqual(fit("Last merge 12:04 UTC. 1,234 files are waiting.", list), tx(list[0], { time: "12:04 UTC", n: 1234 }));
+  assert.equal(fit("Erdős 535 (a.b), by its number", list).children, "Erdős 535 (a.b), by its number");
+  assert.deepEqual(fit("Something else <b>", list), { children: "Something else <b>" });
 });
 
 test("the header's script asks for a file only with the cookie, signed in or not, and only for a language of the site", () => {
