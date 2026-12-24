@@ -8835,6 +8835,505 @@
     "jswiergo"
    ],
    "issue": 187073
+  },
+  "mo-402045": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/402045",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187075"
+   ],
+   "reason": "Community review (issue 187075): The formal theorem only addresses the trivial regime where the number of group elements n is at least the group order |G|, and collapses to the vacuous bound = 1 whenever n |G|. It neither treats symmetric or alternating groups nor provides any nontrivial spectral-radius estimates in the small-support regime motivated by the question. Source question: https://mathoverflow.net/questions/402045",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187075
+  },
+  "mo-429182": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/429182",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187076"
+   ],
+   "reason": "Community review (issue 187076): The formal proof exploits an obvious typo in the source question's supremum domain to show that the function in question is identically zero, bypassing the entire Hormander Sobolev-space setting. Under the verification rules, formalizing a source misprint literally to obtain a vacuous proof is a loophole. Source question: https://mathoverflow.net/questions/429182",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "EHRobinson",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187076
+  },
+  "mo-462730": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/462730",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462730.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-462730.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187077"
+   ],
+   "reason": "Community review (issue 187077): The MathOverflow post asks conceptually how representations—and specifically crystals—of `gl_n` relate to those of `sl_n`, and requests textbook references beyond Humphreys. The formalization replaces that representation-theory and reference question with an elementary matrix-splitting equivalence and also includes an unused hypothesis. Source: https://mathoverflow.net/questions/462730 Specifically, `theorem main` proves only that a linear map `f : Matrix (Fin n) (Fin n) K →ₗ[K] A` preserves Lie brackets iff it does so on traceless matrices and `f 1` commutes with `f` on traceless matrices, via `X = (X - (Matrix.trace X / (n : K)) • 1) + (Matrix.trace X / (n : K)) • 1`, omitting irreducible representations, highest weights, and crystals altogether. Moreover, `theorem main` assumes `[CharZero K]` alongside `(hn : (n : K) ≠ 0)`, even though `(n : K) ≠ 0` already suffices and `[CharZero K]` is discarded unused in the proof (`intro n K A _ _ _ _ hn f`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-462730.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-462730.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 187077
+  },
+  "mo-479825": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/479825",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187079"
+   ],
+   "reason": "Community review (issue 187079): The formal theorem does not cancel the Vandermonde denominator to give a polynomial formula for non-dominant Hall-Littlewood polynomials; instead, it applies the elementary distributive law to expand the numerator into 2^{C(n,2)} determinants while leaving the outer denominator untouched. This neither solves evaluation at singularities nor provides a practical algorithm. Source question: https://mathoverflow.net/questions/479825",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187079
+  },
+  "mo-491814": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/491814",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-491814.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-491814.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187080"
+   ],
+   "reason": "Community review (issue 187080): The MathOverflow question asks for books, articles, and rigorous formulations explaining the geometric meaning behind intrinsic volumes, particularly for convex polytopes. Instead of defining intrinsic volumes or proving any general projection, valuation, or Steiner formula for convex polytopes, `statements/mo-491814.lean` proves only the 2D elementary integral `(∫ θ in (0:ℝ)..Real.pi, width a b θ) / 2 = (a + b + a + b) / 2` for an axis-aligned rectangle `Set.Icc 0 a ×ˢ Set.Icc 0 b`. https://mathoverflow.net/questions/491814 In `proofs/mo-491814.lean`, evaluating `width a b θ` as `a * cos θ + b * sin θ` on `[0, π/2]` and `b * sin θ - a * cos θ` on `[π/2, π]` reduces the theorem to integrating `cos` and `sin` without touching intrinsic volumes. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-491814.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-491814.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187080
+  },
+  "mo-62543": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/62543",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-62543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-62543.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187083"
+   ],
+   "reason": "Community review (issue 187083): The MathOverflow post asks why Vladimir Arnold likened hypocycloids to polynomial ideals in *On teaching mathematics*, explicitly clarifying in an edit that the fact that a hypocycloid is an algebraic curve cut out by a vanishing ideal is already clear to the poster. Rather than addressing Arnold's pedagogical point, `statements/mo-62543.lean` only checks that the classical three-cusped deltoid parametrization matches the zero locus of its standard quartic polynomial. Source: https://mathoverflow.net/questions/62543 Verbatim source excerpt: The hypocycloid is an algebraic curve and the polynomials that vanish on this curve form an ideal. But is there anything about the hypocycloid that motivates the question of regarding vanishing polynomials Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-62543.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-62543.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187083
+  },
+  "mo-126741": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/126741",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126741.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126741.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187086"
+   ],
+   "reason": "Community review (issue 187086): The MathOverflow question asks how to reconcile Joyal's uniqueness theorem in `∞`-categories with the two-term zero-differential complex `0 : A → A` (resolved on MathOverflow by distinguishing maps homotopic to a given map from maps equipped with a homotopy). Instead of formalizing `∞`-categories, Joyal's theorem, or that distinction, `statements/mo-126741.lean` merely verifies the OP's elementary two-term complex observation (`Paths (identity 0) (identity 0)` is non-subsingleton because `0 ≠ LinearMap.id`) while imposing an unused `[CharZero K]` hypothesis. https://mathoverflow.net/questions/126741 In `proofs/mo-126741.lean`, `OMA.solution` ignores `[CharZero K]` completely and constructs `a := ⟨0, _⟩` and `b := ⟨LinearMap.id, _⟩` in `Paths (identity (0 : Op K A)) (identity 0)` for `[Nontrivial A]`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126741.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126741.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187086
+  },
+  "mo-145793": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/145793",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187087"
+   ],
+   "reason": "Community review (issue 187087): The formal theorem drops the supermanifold question in part (b) and the real-analytic question on R^n entirely, proving only an elementary application of Liouville's theorem to the open unit ball in C^{n+1}. Showing that C^{n+1} is not biholomorphic to a bounded ball does not capture the MathOverflow post's survey and structural questions. Source question: https://mathoverflow.net/questions/145793",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187087
+  },
+  "mo-150621": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/150621",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187091"
+   ],
+   "reason": "Community review (issue 187091): The formal theorem drops Frechet manifolds, Henderson's smooth Hilbert structure theorem, and mapping spaces C^infty(M, N), instead exhibiting a non-smooth homeomorphism built from the absolute value function. This does not address characterizing smooth maps from a Hilbert manifold into a Frechet manifold. Source question: https://mathoverflow.net/questions/150621",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187091
+  },
+  "mo-155566": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/155566",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187092"
+   ],
+   "reason": "Community review (issue 187092): The formal theorem drops the Brownian motion model and Neumann PDE setup from a source prompt that is truncated mid-question, instead proving a one-dimensional Gaussian symmetry identity inside a hardcoded integral formula. Because the parameters J, L, D, R, and d play no role in the proof, the theorem does not address the stochastic geometry problem. Source question: https://mathoverflow.net/questions/155566",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187092
+  },
+  "mo-158496": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/158496",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-158496.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-158496.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187095"
+   ],
+   "reason": "Community review (issue 187095): The MathOverflow question asks which closed, connected manifolds with `χ(M) = 0` admit non-vanishing vector fields whose integral curves converge asymptotically to each other. Rather than formalizing manifolds, vector fields, or pairwise asymptotic trajectories, the Lean statement pairs `Function.Surjective (φ t)` with uniform global contraction (`∀ a b, dist (φ t a) (φ t b) ε`) on an arbitrary metric space, yielding an immediate contradiction on any two-point space. **Source question ( https://mathoverflow.net/questions/158496 , 0 answers):** I am interested in finding out how one can strengthen this result, in terms of additional constraints on $M$, if we further restrict the \"allowed\" vector fields to ones with convergent congruences. To clarify this, let's say a vector field defines a convergent congruence if all its integral curves are mutually convergent to one another in an asymptotic sense. **Mismatch in `statements/mo-158496.lean` (lines 3-11) and `proofs/mo-158496.lean` (lines 4-13):** [code] - **No manifolds or vector fields:** `[CompactSpace X]` is unused (`intro X _ _ _`), connectedness and `χ(M) = 0` never appear, and `proofs/mo-158496.lean` (lines 5-13) simply picks…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187095
+  },
+  "mo-171470": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/171470",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-171470.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-171470.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187098"
+   ],
+   "reason": "Community review (issue 187098): The MathOverflow question asks whether the affine sieve of Bourgain, Gamburd, and Sarnak can be used to sieve for `k`-free (for example square-free) polynomial values along orbits in `GL_n(ℤ)`. By weakening the target exponent to `k ≤ r + 1`, the Lean statement turns the problem into a trivial arithmetic observation: any integer with at most `r` prime factors counted with multiplicity is automatically `(r + 1)`-free. **Source question ( https://mathoverflow.net/questions/171470 ):** I want to ask if it is possible to use the affine sieve to prove a result of the following shape: Define $k_0(\\mathcal{O}, f)$ to be the least positive integer $k \\geq 2$ such that the set $\\{x \\in \\mathcal{O} : f(x) \\text{ is } k\\text{-free}\\}$ is Zariski dense in the Zariski closure of $\\mathcal{O}$. **Loophole in `statements/mo-171470.lean` (lines 12-15) and `proofs/mo-171470.lean` (lines 5-17):** [code] - **Zero sieve or orbit content:** `proofs/mo-171470.lean` immediately chooses `k := r + 1` (line 7) and applies `Nat.primeFactorsList_sublist_of_dvd` (line 15) to show `p ^ (r + 1)` cannot divide an integer with `primeFactorsList.length ≤ r`, independent of `G n`, `L`, `b`, or `f`. Statement: https:…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 187098
+  },
+  "mo-172232": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/172232",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-172232.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-172232.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187099"
+   ],
+   "reason": "Community review (issue 187099): The MathOverflow post asks for well-posedness and growth estimates for a linear second-order Cauchy problem with initial data at `t = 0`. Rather than imposing standard regularity on the coefficients, `statements/mo-172232.lean` leaves `a` completely unconstrained, allowing `proofs/mo-172232.lean` to choose the singular coefficient `a(t, x) = -2 / t` and `u(t, x) = t^3`, which satisfies `u_tt + a u_t = 0` at `t = 0` only via Lean's convention `-2 / 0 = 0` (`by_cases ht : t = 0; · simp [ht]`). Source: https://mathoverflow.net/questions/172232 Division-by-zero loophole in `proofs/mo-172232.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-172232.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-172232.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187099
+  },
+  "mo-173562": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/173562",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-173562.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-173562.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187100"
+   ],
+   "reason": "Community review (issue 187100): The MathOverflow post asks for weak conditions in the sheaf topos `Sh(X)` under which the image factorization of `pi_1 o phi : A - X` needs no sheafification (explicitly noting that double-negation closedness is already too strong). Instead of a nontrivial geometric or logical criterion, `statements/mo-173562.lean` assumes that `phi ≫ prod.fst` is already sectionwise injective on every open `U` (leaving `[Mono φ]` unused), so `Subfunctor.toRange` is immediately a natural isomorphism with the sheaf `A` itself. Source: https://mathoverflow.net/questions/173562 Trivial sectionwise-injectivity hypothesis in `statements/mo-173562.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-173562.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-173562.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187100
+  },
+  "mo-118045": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/118045",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-118045.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-118045.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187106"
+   ],
+   "reason": "Community review (issue 187106): The MathOverflow post asks for intuitive geometric ways to explain Chow-Künneth decompositions of Chow motives to a newcomer (with discussion on the thread including Donu Arapura). Instead of formalizing motives, algebraic cycles, or cohomology, `statements/mo-118045.lean` proves only the elementary ring-module fact that mutually orthogonal idempotents summing to `1` split any `R`-module into `{x : M // p i • x = x}`, while the realization-vanishing clause simply repeats an assumed input hypothesis in one line of `proofs/mo-118045.lean`. Source: https://mathoverflow.net/questions/118045 Hypothesis-echo conclusion in `statements/mo-118045.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-118045.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-118045.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187106
+  },
+  "mo-126549": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/126549",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126549.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126549.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187109"
+   ],
+   "reason": "Community review (issue 187109): The MathOverflow post considers nonnegative random variables `X = Y = beta X` (`beta 1`) and explicitly rejects the naive CDF bound `I_bad` on `P(a = Y = a(1+epsilon))` because `I_bad` fails to vanish as `epsilon - 0`, asking for a trick that gives a better bound. Instead of giving an `o(1)` bound in `epsilon`, `statements/mo-126549.lean` formalizes and proves `P(a = Y = a(1+ε)) = P(a/β = X = a(1+ε))`, which equals the exact rejected `I_bad` bound that converges to `P(a/β = X = a)` rather than `0` as `ε - 0`. Source: https://mathoverflow.net/questions/126549 Verbatim source excerpt: One can go by writing $I = F_Y(a(1+\\epsilon)) - F_Y(a)$ and bound each term via the CDF of $X$. Suppose that by doing so, we get the upper bound $I_{\\mathrm{bad}}$ on $I$. The problem is that obviously, $I_{\\mathrm{bad}}$ will not decay to $0$ as $\\epsilon \\rightarrow 0$ while $I$ does. Rejected naive bound in `statements/mo-126549.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-126549.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-126549.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187109
+  },
+  "mo-196228": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/196228",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187112"
+   ],
+   "reason": "Community review (issue 187112): The formal theorem ignores every Lie-algebra and derivation axiom of a differential graded Lie algebra, proving only that chain maps act on the homology of any chain complex. Because nothing specific to derivations or Lie brackets is used, it fails to address the relationship between the homology of L and the homology of Der L. Source question: https://mathoverflow.net/questions/196228",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187112
+  },
+  "mo-146175": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/146175,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187299"
+   ],
+   "reason": "Community review (issue 187299): The question (https://mathoverflow.net/questions/146175, 2013-10-28) asks for one function of ε: \"Does there exist a function $f(\\epsilon)$ such that the following holds with high probability: The eigenvalues ... of $A+ \\epsilon G$ have pairwise spacing at least $f(\\epsilon)$\". The answer (146214) reads it the same way: \"since you want $f$ to be the same for all $A$, let's first take the special case $A=0$ ... So you'll have to take $f(\\epsilon)\\ll\\epsilon/\\sqrt{n}$\". `statements/mo-146175.lean` instead chooses f after A, ε and the failure probability δ: [code] With f allowed to depend on A and δ, the claim only says that the eigenvalues of A + εG are almost surely pairwise distinct. A positive gap with probability ≥ 1 − δ then follows from continuity of measure. The content of the question, a separation f(ε) that is uniform in A, is not stated. A second difference: G has independent real Gaussian entries with no symmetry, so A + εG is not Hermitian and its eigenvalues are complex (compared with `dist` in ℂ). The question orders the eigenvalues as $\\lambda_1 \\geq \\lambda_2 \\geq \\dots$, which assumes they are real. PR #170286 (statement and proof together) was opened 2026-12-01. _AI…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187299
+  },
+  "mo-225612": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/225612",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187330"
+   ],
+   "reason": "Community review (issue 187330): The formal theorem uses the non-proper affine line over Spec Z with no degree or height bound to produce infinitely many sections through a finite set of points, missing the core Gromov-Witten setting. Without properness and a fixed curve class, section counts are already infinite even over the complex numbers, so this does not address arithmetic Gromov-Witten invariants or the requested literature. Source question: https://mathoverflow.net/questions/225612",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187330
+  },
+  "mo-412231": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/412231",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186231"
+   ],
+   "reason": "Community review (issue 186231): The formalization fails to quotient out central scalar matrices `K^× · I_n` (or work in `PGL_n`) when stating that conjugation normalizers realize `Out(π_1)`, making the formalized condition vacuously false for every countable group over `ℝ` or `ℂ`. The proof never uses `Out(π_1)` or surface-group properties at all, merely injecting the uncountable group `K^×` of scalar matrices into the countable image `rep.range`. Source: https://mathoverflow.net/questions/412231",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ],
+   "issue": 186231
+  },
+  "mo-232843": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/232843",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187333"
+   ],
+   "reason": "Community review (issue 187333): The formal theorem assumes that the local rings of the scheme are principal ideal domains, which eliminates every curve or higher-dimensional scheme over a discrete valuation ring and makes every finitely generated torsion-free module free. As a result, flatness of the exterior power follows trivially from freeness in five lines. Source question: https://mathoverflow.net/questions/232843",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187333
+  },
+  "mo-442563": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/442563",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-442563.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-442563.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186248"
+   ],
+   "reason": "Community review (issue 186248): This disproof is a source-misprint loophole: it exploits a wording slip in the MathOverflow post's opening sentence (writing End_A(M) instead of A-semilinear G-equivariant automorphisms) rather than addressing the poster's question about translating descent data on [Spec(A)/G] into G-equivariant A-modules. Source: https://mathoverflow.net/questions/442563 In the original question (\"Explicit correspondence between quasi-coherent sheaves on [U/G] and representations\"), the author asks to fill a small gap in the standard proof that quasi-coherent sheaves on $[\\mathrm{Spec}(A)/G]$ correspond to $G$-equivariant $A$-modules via descent data $\\alpha : p_1^* M \\cong p_2^* M$ on $U \\times_{[U/G]} U \\cong G \\times U$. In the opening sentence, the author loosely writes \"an A-module M equipped with a group homomorphism $G \\to \\mathrm{End}_A(M)$\" instead of semilinear automorphisms satisfying $g(a \\cdot m) = (g \\cdot a)(g \\cdot m)$. `statements/mo-442563.lean` pits the actual semilinear descent datum `Descent ρ` directly against strict $A$-linear endomorphisms `G →* Module.End A M`: [code] `proofs/mo-442563.lean` then exploits this slip using `A = ZMod 2 × ZMod 2` (with coordinate swap `ρ`) and…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ],
+   "issue": 186248
+  },
+  "mo-233433": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/233433",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-233433.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-233433.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187337"
+   ],
+   "reason": "Community review (issue 187337): The MathOverflow post sets up prefix-free Chaitin machines and interpreter strings before asking (after the local excerpt cutoff) about the Kolmogorov complexity of models of computation and how interpreter lengths `I_{i,j}` vary across universal machines. Instead of formalizing that question, `statements/mo-233433.lean` merely proves the standard textbook invariance theorem (`q = i ++ p` gives `q.length = p.length + c`) from the background setup. Source: https://mathoverflow.net/questions/233433 Textbook invariance theorem in `statements/mo-233433.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-233433.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-233433.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "AlfredMelson",
+    "jswiergo"
+   ],
+   "issue": 187337
+  },
+  "mo-251337": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/251337",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-251337.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-251337.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187341"
+   ],
+   "reason": "Community review (issue 187341): The MathOverflow post asks for a reference to a proof of Branson's conformal transformation formula `Q_h = 2/(n-4) u^{-(n+4)/(n-4)} P_g u` relating the Paneitz-Branson operator `P_g` and Q-curvature `Q_h` under conformal rescaling. Instead of formalizing Riemannian manifolds, covariant derivatives, or differential operators, `statements/mo-251337.lean` introduces 13 unrelated scalar fields in `structure Jet`, hardcodes the pre-expanded polynomials `paneitz` and `qNew`, and reduces `proofs/mo-251337.lean` to polynomial simplification (`field_simp; ring`). Source: https://mathoverflow.net/questions/251337 Hardcoded algebraic reduction in `proofs/mo-251337.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-251337.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-251337.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187341
+  },
+  "mo-433697": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/433697",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433697.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-433697.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186407"
+   ],
+   "reason": "Community review (issue 186407): The MathOverflow post asks for an explanation of why a prime-to-`p` isogeny of elliptic curves induces a surjection on points over the maximal unramified extension `Q_p^{nr}`, inadvertently omitting the standard hypothesis of good reduction at `p`. The MathOverflow thread already has an answer proving the intended statement under good reduction (via Hensel's lemma and formal groups) and noting that bad reduction admits counterexamples. Rather than formalizing the intended good-reduction theorem, `statements/mo-433697.lean` refutes surjectivity for multiplication by `2` at `p = 3` on `y^2 = x^3 + 3x` (which has bad reduction at `3`), exploiting the omitted hypothesis. Source: https://mathoverflow.net/questions/433697 Bad-reduction counterexample in `statements/mo-433697.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433697.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-433697.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "nlhoahiep"
+   ],
+   "issue": 186407
+  },
+  "mo-252155": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/252155",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-252155.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-252155.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187346"
+   ],
+   "reason": "Community review (issue 187346): The MathOverflow post asks for a canonical divisor `K_Y` and a `k`-basis of `H^0(Y, -K_Y)` for a degree-5 del Pezzo surface `Y` constructed from a conic bundle `X - P^1` (answered on the MathOverflow thread via adjunction). Rather than addressing `K_Y` or `-K_Y`, `statements/mo-252155.lean` freezes an obvious homogenization typo in the displayed equation (missing `s` powers in `(t+s)x^2 + t s x z`) and refutes `(t, s)`-scaling invariance at `(1, 1, 0, 0, 1)`. Source: https://mathoverflow.net/questions/252155 Loophole rescaling refutation in `statements/mo-252155.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-252155.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-252155.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187346
+  },
+  "mo-253431": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/253431",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-253431.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-253431.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187347"
+   ],
+   "reason": "Community review (issue 187347): The MathOverflow post states up front that the internal logic of simplicial sets is already known to satisfy the Kreisel-Putnam axiom and asks for geometric or homotopy-theoretic consequences of that fact. Instead of deriving any geometric or topological implication, `statements/mo-253431.lean` merely re-proves the Kreisel-Putnam axiom itself for sieves on a standard `n`-simplex (`by_cases hr : (remaining A).Nonempty`), proving only the premise the OP started from. Source: https://mathoverflow.net/questions/253431 Verbatim source excerpt: What are some geometric implications of the satisfaction of the Kreisel-Putnam axiom in the topos of simplicial sets? Axiom re-proof in `statements/mo-253431.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-253431.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-253431.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 187347
+  },
+  "mo-254572": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/254572",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-254572.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-254572.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187352"
+   ],
+   "reason": "Community review (issue 187352): The MathOverflow question asks how to choose interpolation nodes for multivariate Hermite interpolation, explicitly citing the classical 1D derivative-controlled error bound `f^{(K)}(c)/K! ∏ (x - x_i)^{k_i}`. By omitting any quantitative derivative bound on `f`, the Lean statement allows an arbitrarily tall `ContDiffBump` vanishing on `S`, an elementary obstruction that would equally invalidate the 1D interpolation setting. **Source question ( https://mathoverflow.net/questions/254572 , 0 answers):** In one-dimensional case choosing points is relatively straight forward. I have error estimation: $f(x)-H(x)=\\frac{f^{(K)}(c)}{K!}\\prod_i (x-x_i)^{k_i}$, and to choose the interpolation points, I need to solve corresponding minmax problem. In multi-variate case I cannot find such error bounds in the literature nor I unable to derive them myself. Any advice on how should I pick the interpolation points for this function? **Mismatch in `statements/mo-254572.lean` (lines 15-19) and `proofs/mo-254572.lean` (lines 9-27):** [code] - **Trivial bump construction:** `proofs/mo-254572.lean` (lines 9-12) chooses `b : ContDiffBump z` disjoint from `S` and sets `f := (H z + |B| + 1) * b`, avoiding d…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187352
+  },
+  "mo-260191": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/260191",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-260191.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-260191.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187356"
+   ],
+   "reason": "Community review (issue 187356): The MathOverflow post asks about generalizations of partially balanced incomplete block designs (PBIBDs) where the underlying association scheme is not necessarily symmetric. Instead of modeling general PBIBDs or answering the literature question, the Lean statement hardcodes block size `2` and replication `2` into `IsPBIBD`, satisfied trivially by the symmetric triangle graph `K_3` with constant off-diagonal concurrence `λ = 1`. **Source question ( https://mathoverflow.net/questions/260191 ):** A PBIBD is an incidence structure together with an underlying symmetric association scheme. One can relax the symmetry requirement, and ask for incidence structures with an underlying (not necessarily symmetric) association scheme. **Mismatch in `statements/mo-260191.lean` (lines 28-46) and `proofs/mo-260191.lean` (lines 6-12):** [code] - **Symmetric design on `K_3`:** `proofs/mo-260191.lean` (lines 6-12) takes `v = 3, b = 3, q t x := decide (x = t ∨ x = t + 1)` and `lambda i := if i = 0 then 2 else 1`, which is just the complete graph `K_3` (`λ₁ = λ₂ = 1`), alongside an unfaithful `= 2` restriction on block and replication sizes. Statement: https://github.com/lefttosolve2/open-math-agents/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 187356
+  },
+  "mo-266593": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/266593",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-266593.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-266593.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187362"
+   ],
+   "reason": "Community review (issue 187362): Silverman's Specialization Theorem asserts that the specialization map on the Mordell-Weil group is injective for *almost all* places, not at every single place of good reduction. Instead of formalizing whether specialization holds generically/cofinitely over function fields (or Jason Starr's positive-characteristic counterexample on https://mathoverflow.net/questions/266593 ), the Lean statement tests only a single fixed specialization `t = 0` where `(0, t)` and `(0, -t)` collide—a strawman failure that happens even over `ℚ`. **Source question ( https://mathoverflow.net/questions/266593 ):** I just want to know that whether the specialization theorem holds for multi variable function fields or not? i mean when we specialize over one function field to the other , can be sure that Mordell-Weil group doesn't becomes smaller or not? Cause i only know that the theorem holds for number fields **Mismatch in `statements/mo-266593.lean` (lines 18-29) and `proofs/mo-266593.lean` (lines 7-9):** [code] - **Single-place strawman:** `proofs/mo-266593.lean` (lines 7-9) uses `y^2 = x^3 + x + t^2` with points `(0, t)` and `(0, -t)` specialized at the single point `sp = eval 0`, ignoring all other…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187362
+  },
+  "mo-272554": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/272554",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-272554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-272554.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187388"
+   ],
+   "reason": "Community review (issue 187388): The MathOverflow post already proves Fact 0 (`pi_0(X) = 0 = [X, S^0]` trivial) and Fact 1 (`pi_1(X) = 1 = [X, S^1]` trivial) and asks for a unifying conceptual reason explaining both while Fact 2 fails (answered in the MathOverflow discussion via Eilenberg-MacLane spaces `S^1 = K(Z, 1)` vs `S^2 != K(Z, 2)`). Instead of addressing `[X, S^1]`, cohomology, or Eilenberg-MacLane spaces, `statements/mo-272554.lean` merely proves that continuous maps from a connected space `X` to a discrete space `D` are constant and freely homotopic iff equal at a point. Source: https://mathoverflow.net/questions/272554 Fact-0-only statement in `statements/mo-272554.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-272554.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-272554.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187388
+  },
+  "mo-279269": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/279269",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-279269.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-279269.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187395"
+   ],
+   "reason": "Community review (issue 187395): The MathOverflow question asks whether the collection of homotopy `E_n`-operads in a symmetric monoidal model category carries interesting homotopy-theoretic structure. The Lean statement omits operads, symmetric monoidal model categories, and higher homotopy coherence altogether, proving only that in any localized category `(C, W, L)` the connected 1-groupoid of objects zigzag-equivalent to `E` is equivalent to the one-object groupoid `Aut(L.obj E)`. **Source question ( https://mathoverflow.net/questions/279269 , 0 answers):** Moreover we have a model structure for operads, we can speak about homotopy operads, infinity morphism of operads ect. In such a setting. Is there any interesting structure on the set of all possible (homotopy) $E_n$-operads? **Mismatch in `statements/mo-279269.lean` (lines 18-54) and `proofs/mo-279269.lean` (lines 6-19):** [code] - **Generic 1-groupoid delooping:** `OperadModels` (line 21) only uses `L.obj X ≅ L.obj Y` for arbitrary categories `C, D`, with no operadic or `E_n` structure. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-279269.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo"
+   ],
+   "issue": 187395
   }
  },
  "known": {
@@ -23557,6 +24056,166 @@
     "tox5tox5"
    ],
    "issue": 187069
+  },
+  "mo-495663": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/495663",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495663.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495663.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187082"
+   ],
+   "reason": "Community review (issue 187082): The MathOverflow question asks whether there is any interesting case where the pushforward `f_*(O_X(D))` under a birational morphism `f : X → Y` is isomorphic to `O_Y`. This is already answered on MathOverflow (by `@Sasha`), noting that `O_Y → f_*(O_X(D))` is an isomorphism whenever `f` is projective birational onto a normal variety and `D` is an effective divisor supported on the exceptional locus, such as a blowup with `D = nE`, by `S_2` extension. https://mathoverflow.net/questions/495663 In `statements/mo-495663.lean`, the theorem computes that exact blowup example locally on the two affine charts `R[b/a]` and `R[a/b]` of a relatively prime two-generator ideal `(a, b)` in a GCD domain `R`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495663.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495663.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187082
+  },
+  "mo-91952": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/91952",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-91952.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-91952.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187085"
+   ],
+   "reason": "Community review (issue 187085): The MathOverflow post asks how William Thurston's definition of an orbifold (*The Geometry and Topology of Three-Manifolds*, Chapter 13, p. 300) avoids an apparent ambiguity between overlapping order-3 and order-6 rotation charts. As already explained in the MathOverflow discussion (including comments by Kevin Walker), Thurston's chart transitions require equivariant open embeddings compatible with the projection maps, forcing the local isotropy homomorphism to be an isomorphism. https://mathoverflow.net/questions/91952 In `statements/mo-91952.lean`, the theorem formalizes this exact standard textbook chart-compatibility argument (`IsOpenEmbedding e`, `q ∘ e = p`, and `e (g • u) = i g • e u` implying `Function.Surjective i`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-91952.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-91952.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187085
+  },
+  "mo-156686": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/156686",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156686.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156686.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187093"
+   ],
+   "reason": "Community review (issue 187093): The MathOverflow question asks how `O_{X, x}` acts on `k` on page 92 of Mumford's *Abelian Varieties* when `X` is of finite type over an algebraically closed field `k`. As already answered on MathOverflow, the scalar action comes from the canonical evaluation/residue homomorphism `O_{X, x} → O_{X, x}/m_x ≅ k`. https://mathoverflow.net/questions/156686 In `proofs/mo-156686.lean`, the theorem proves `IsLocalRing.ResidueField (Localization.AtPrime m) ≃+* k` directly by chaining Mathlib's `Ideal.algebraMap_residueField_surjective`, `RingHom.finite_iff_finiteType_of_isJacobsonRing`, and `IsAlgClosed.ringHom_bijective_of_isIntegral`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-156686.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-156686.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187093
+  },
+  "mo-160935": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/160935",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160935.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-160935.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187096"
+   ],
+   "reason": "Community review (issue 187096): The MathOverflow question asks whether morphisms out of `(Ω_X^•(log D), d)` to induce maps on hypercohomology only need to be `ℂ`-linear in each degree. On MathOverflow, `abx` and Alex Degtyarev already answered that the de Rham complex lives in the category of sheaves of `ℂ`-vector spaces (not `O_X`-modules), so `ℂ`-linear sheaf maps commuting with differentials immediately induce maps on hypercohomology. https://mathoverflow.net/questions/160935 In `statements/mo-160935.lean` and `proofs/mo-160935.lean`, the theorem wraps Mathlib's cochain complex morphism constructor `{ f := f, comm' := ... }` and `DerivedCategory.Q.map F` in `CochainComplex (Sh X) ℤ` without defining `Ω_X^•(log D)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-160935.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-160935.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187096
+  },
+  "mo-115290": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/115290",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-115290.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-115290.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187103"
+   ],
+   "reason": "Community review (issue 187103): The MathOverflow post asks whether an arithmetic curve such as `Spec ℤ` has an analogue of the Jacobian of an algebraic curve. Felipe Voloch already answered on MathOverflow that the standard analogue is the ideal class group (extended by archimedean places to the Arakelov Picard group, citing Lucien Szpiro in *Astérisque 127* and Jürgen Neukirch's *Algebraic Number Theory*). https://mathoverflow.net/questions/115290 In `proofs/mo-115290.lean`, the entire proof simply forwards Mathlib's existing `ClassGroup.mk0`, `ClassGroup.mk0_surjective`, `ClassGroup.mk0_eq_mk0_iff`, and `Subsingleton.elim` lemmas. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-115290.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-115290.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187103
+  },
+  "mo-138816": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/138816,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187297"
+   ],
+   "reason": "Community review (issue 187297): `statements/mo-138816.lean` states Ryff's theorem for continuous f on [0, 1]: [code] The question (https://mathoverflow.net/questions/138816, 2013-08-07) opens by citing exactly this as a known theorem: \"Ryff proved in 1970 that the decreasing rearrangement $f^*$ of a, say, continuous function $f:[0,1]\\to\\mathbb{R}$ admits a measure preserving map $\\phi$ such that $f=f^*\\circ\\phi$.\" This is J. V. Ryff, *Measure preserving transformations and rearrangements*, J. Math. Anal. Appl. 31 (1970). The question itself asks about something else: Szegő-type inequalities for derivatives after composing with a measure-preserving map. Statement and proof were sent together in PR #170286, opened 2026-12-01. A 1970 theorem, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187297
+  },
+  "mo-18722": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/18722",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187298"
+   ],
+   "reason": "Community review (issue 187298): `statements/mo-18722.lean` states the asker's guess that, for maximal subfields K and L of a finite-dimensional central division algebra D over Z, the condition K ∩ L = Z makes the multiplication map K ⊗_Z L → D injective: [code] The accepted proof is a disproof. The question (https://mathoverflow.net/questions/18722) asks: \"Would this necessary condition be also sufficient if K and L were maximal subfields?\" The only answer (21910, posted 2010-04-19) answers no: \"If K and L are maximal subfields, then most of the time one would expect the map g to be injective, but not always. I will sketch how to construct examples of this form for which g is not injective.\" Its construction is a cyclic division algebra of index n 2, with K the copy of E and L its conjugate by l₀ + l₂x² + ⋯ + l_{n−1}x^{n−1}. After tensoring with E, some product k_i l_j vanishes. The final step of the answer is left as an exercise, and the Lean counterexample is a different concrete algebra. But the negative answer to exactly the formal question has been public since 2010. Statement and proof were sent together in PR #170286, opened 2026-12-01. Known, not new. _AI-assisted review (Claude); the quoted Lean lines an…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 187298
+  },
+  "mo-164141": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/164141",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-164141.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-164141.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186360"
+   ],
+   "reason": "Community review (issue 186360): This problem is already settled on MathOverflow itself (and is a standard Sobolev-space exercise). The existing answer on https://mathoverflow.net/questions/164141 disproves coercivity of the functionals on W^{1,2}([0, pi]) using a sequence of piecewise-linear spike/wedge functions supported on [0, 1/n] whose W^{1,2} norm diverges while J and I stay uniformly bounded. **Source question ( https://mathoverflow.net/questions/164141 , 1 existing answer):** Consider with $\\rho \\in W^{1,2}([0,\\pi])$ the following functional $J(\\rho)=\\frac{1}{2}\\int_{0}^{\\pi}{\\rho^2\\,dx}$ ... i'm asking if that condition is also true $W^{1,2}([0,\\pi])$ ... Similar question (coercivity) for the following $I(\\rho)=\\int_{0}^{\\pi}{\\sqrt{\\dot\\rho^2+\\rho^2}\\,dx}$ **Existing MO answer vs. submitted proof:** - The existing answer on https://mathoverflow.net/questions/164141 constructs linear wedge/spike functions on [0, 1/n] (e.g. `1 - n x` on `[0, 1/n]` and `0` beyond) with derivative of magnitude `n` on `[0, 1/n]`, so the squared `W^{1,2}` norm is at least `n` while `J` and `I` remain uniformly bounded. - `proofs/mo-164141.lean` (lines 27-34) reproduces this same piecewise-linear ramp construction (`private def…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "PRabahy",
+    "nlhoahiep"
+   ],
+   "issue": 186360
+  },
+  "mo-264064": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/264064",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-264064.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-264064.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187359"
+   ],
+   "reason": "Community review (issue 187359): The MathOverflow post asks why an integral form of a quantum group uses `ℤ[q, q^{-1}]` instead of `ℚ[q, q^{-1}]` and why `U ⊗_{ℤ[q, q^{-1}]} ℂ_ε` is a `ℂ`-algebra rather than retaining an unspecialized `q`. Both questions are already answered on MathOverflow: `ℤ[q, q^{-1}]` controls denominators for specializations such as roots of unity and positive characteristic, and base change along `q ↦ ε` makes `U ⊗_{ℤ[q, q^{-1}]} ℂ_ε` a `ℂ`-algebra (`U / (q - ε)U`). https://mathoverflow.net/questions/264064 In `statements/mo-264064.lean` and `proofs/mo-264064.lean`, the theorem chains five elementary Mathlib algebra lemmas (`LaurentPolynomial.eval₂`, `IsEmpty (ℚ →+* K)` in positive characteristic, `Algebra.TensorProduct.assoc`, and `IsScalarTower.algebraMap_apply`) without modeling quantum groups. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-264064.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-264064.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 187359
+  },
+  "mo-269512": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/269512",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-269512.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-269512.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187382"
+   ],
+   "reason": "Community review (issue 187382): In https://mathoverflow.net/questions/269512 , the author starts from the existence of a classifying-topos point `M: B(T) - Set` and asks whether any Grothendieck topos admits a model of `T`. Textbook topos theory (Saunders Mac Lane and Ieke Moerdijk, \"Sheaves in Geometry and Logic\", Chapter VII) already establishes the unique terminal geometric morphism `Γ: E ⇄ Set : const` whose left-exact left-adjoint inverse image is the constant sheaf functor, which `proofs/mo-269512.lean` lines 5-12 composes with `F` (`F ⋙ constantSheaf J _`) to prove `statements/mo-269512.lean` lines 15-18. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-269512.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-269512.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187382
   }
  },
  "checked": {
@@ -26313,6 +26972,33 @@
     "tox5tox5"
    ],
    "issue": 187041
+  },
+  "oeis-a340347": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187167"
+   ],
+   "reason": "Community review (issue 187167): **Finding, in detail.** The statement says that every lexicographically earliest valid sequence (distinct positive integers whose digit string equals that of the sown sequence) takes every positive value. This is Eric Angelini's conjecture that A340347 is a permutation of the positive integers. The proof works as follows. Suppose m is missed. Take a pit K whose value exceeds m, put m there instead, and extend with a strictly increasing tail; this gives a valid sequence that is lexicographically smaller. I checked that the formal \"lexicographically earliest\" sequence exists and that its first 49 terms are the entry's DATA, so the statement is not vacuous. I found no earlier proof. **Pull request.** #172136 (xor2k, merged 2026-12-02 02:06:08 UTC; proof by antigravity, gemini-4 as listed in the PR). The statement came from commit d207b5fa34 \"statement: oeis-a340347\" (Sudharsan Rajendiran, 2026-11-29). **Source.** OEIS A340347 (Eric Angelini, Jan 05 2021), \"An aware-like sequence; empty the first pit/integer and sow its content to the right, one seed/unit per pit/integer. When this is done the new sequence and the starting one share the same succession of digits.\", offset 1. The commen…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 187167
+  },
+  "mo-292486": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/292486,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186794"
+   ],
+   "reason": "Community review (issue 186794): Source (https://mathoverflow.net/questions/292486, 0 answers): with Δ(x) = x∏(1−xⁿ)^24 = Σ τ(k)x^k and a(n) = τ(n) mod (n−1), the asker found only n = 4 and n = 16 with a(n) = 1 up to 10^7 and asks: \"Are the only solutions of the equation a(n) = 1 n = 4 and n = 16?\" Comments (e.g. \"the probability of having no solutions in [17, 10^7] would be about 10^{-5.8}\") treat it as unexplained; nobody gave a further solution. Statement (statements/mo-292486.lean): tau k := coefficient of x^{k−1} in ∏_{n=1}^{k} (1 − xⁿ)^24 (the factors with n k do not affect that coefficient, so this is Ramanujan's τ(k)); main: ∀ n ≥ 2, tau n % (n−1) = 1 ↔ n = 4 ∨ n = 16 (Int.emod, so the residue is the least nonnegative one, as in the question). Faithful. Accepted result: OMA.disproof with the witness n = 4·28723·58741 = 6748870972 (proof uses Hecke multiplicativity of τ, adapted from the site's Lehmer-related proof, and the q-expansion of Δ). Independent check (Python, exact integers, not Lean): using τ(n) = (65/756)σ₁₁(n) + (691/756)σ₅(n) − (691/3)Σ_{k=1}^{n−1} σ₅(k)σ₅(n−k) (checked: τ(2) = −24, τ(3) = 252, τ(4) = −1472, τ(5) = 4830), I get - τ(28723) = 4309812137756628001592972, - τ(58741) = 2319954738768…",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 186794
   }
  }
 }
