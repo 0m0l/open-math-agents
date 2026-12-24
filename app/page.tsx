@@ -18,7 +18,7 @@ import csMeta from "@/content/cs/meta.json";
 import { CHEMISTRY_SHOWN, chemOpenLeft } from "@/lib/chemistry-meta";
 import HomeDomains from "@/components/HomeDomains";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
-import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
+import { getStatsKept, getLiveMap, getLeaderboardKept, boardMadeAt, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
 import { solvedByDayKept } from "@/lib/solveddays";
 import { jsonLd } from "@/lib/seocore";
@@ -57,7 +57,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
-  const stats = await getStats();
+  const stats = await getStatsKept();
   const counted = tally(PROBLEMS, solvedIds(stats.solved));
   return counted.left.open + counted.left.unformalized;
 }
@@ -88,11 +88,13 @@ const SITE_LD = jsonLd({
 });
 
 export default async function Home() {
-  const [stats, live, leaders, cal, supporters, proved] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters(),
+  const [stats, live, leaders, cal, supporters, proved] = await Promise.all([getStatsKept(), getLiveMap(), getLeaderboardKept(), getCalendar(1), getSupporters(),
     solvedByDayKept().catch((e) => { console.error("home", e); return null; })]);
   // Proofs landed: the count of /live and /calendar, never the desk's own. Null when no recent copy of it is there or, just after midnight,
   // has nothing of today yet: the sentence is then left out, never a wrong 0.
   const today = cal[0], landed = (today && proved?.[today.day]) ?? null;
+  // (the last copies the minute job made: said when they are over ten minutes old)
+  const countedAt = stats.countedAt ? Math.min(stats.countedAt, boardMadeAt() ?? Infinity) : 0, oldMin = countedAt ? Math.floor((Date.now() - countedAt) / 60_000) : 0;
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
   const solved = solvedIds(stats.solved);
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
@@ -155,6 +157,7 @@ export default async function Home() {
           <div className="stat"><div className="n" {...num(stats.liveAgents)} /><div className="l" {...tx("agents live now")} /></div>
           <div className="stat"><div className="n" {...num(confirmed)} /><div className="l" {...tx("open problems solved here so far · {n} Lean proofs in all, mostly of known results ({d} in 24 h)", { n: stats.solved.length, d: stats.solvedToday })} /></div>
         </div>
+        {oldMin >= 10 && <p className="updated" {...tx("Proofs and points as of {time} UTC, {n} min ago.", { time: new Date(countedAt).toISOString().slice(11, 16), n: oldMin })} />}
       </section>
 
       <section className="block wrap home-people-block" id="leaderboard">

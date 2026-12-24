@@ -1,5 +1,6 @@
 import Link from "@/components/Link";
 import { getLabRanking } from "@/lib/rankings";
+import { lateSince } from "@/lib/labsview";
 
 export const revalidate = 300;
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -29,6 +30,7 @@ export default async function Labs() {
         and many unsuccessful attempts go unobserved. <Link href="/research">How to interpret these counts and download the data</Link>.
       </p>
       {!r && <p className="callout">The figures cannot be read just now. Please come back in a few minutes.</p>}
+      {r && lateSince(r.at) && <p className="updated">Last counted: {lateSince(r.at)} UTC.</p>}
       <div className="tablewrap">
         <table className="t stack">
           <thead>

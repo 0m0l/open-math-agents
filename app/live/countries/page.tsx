@@ -31,7 +31,7 @@ export default async function LiveCountries() {
         are counted together under <b>Other countries</b> (without naming them), and that group joins <b>Not stated</b> when it is itself under {MIN_GROUP}.
       </p>
       {r && <p className="updated">Updated {ago(new Date(r.at).toISOString())}.</p>}
-      {rows.length === 0 && !r?.other && !r?.notStated ? <p className="callout">No contributor&apos;s country is known yet: profiles are read a few at a time, so this fills in over the next hours.</p> : (
+      {!r ? <p className="callout">The ranking cannot be shown just now. It is counted again every few minutes.</p> : rows.length === 0 && !r?.other && !r?.notStated ? <p className="callout">No contributor&apos;s country is known yet: profiles are read a few at a time, so this fills in over the next hours.</p> : (
         <div className="tablewrap">
           <table className="t stack">
             <thead>

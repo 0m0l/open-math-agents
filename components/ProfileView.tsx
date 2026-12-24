@@ -199,6 +199,8 @@ export default function ProfileView({ h, p, board, records, badgeCopy, light, su
         </aside>
       </section>
 
+      {p?.asOf && <p className="callout">This page shows the credit record as it was at {utc(p.asOf)}. Newer work and points may be missing for now. They are recorded, and will show here by themselves.</p>}
+
       {!!p?.live.length && <section className="panel profile-list" id="working">
         <h2><span {...tx("Working now")} /> · {p.live.length}</h2>
         <div className="profile-live">{p.live.map(l =>

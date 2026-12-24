@@ -40,6 +40,8 @@ let now = Date.parse("2026-12-23T18:00:00Z");
 Date.now = () => now;
 const kv = new Map(), reads = { ledger: 0, chunks: 0, down: false };
 let colo = new Map();
+let slicePuts = Infinity; // (a sweep of the profile slices is cut off after this many buckets)
+const kvMeta = new Map();
 globalThis.__pending = [];
 globalThis.__env = { DESK_KV: {
   async get(k, o) {
@@ -56,7 +58,12 @@ globalThis.__env = { DESK_KV: {
     }
     return o?.type === "json" ? JSON.parse(t) : t;
   },
-  async put(k, v) { kv.set(k, v); },
+  async put(k, v, o) {
+    if (k.startsWith("pslice:v1:b") && slicePuts-- <= 0) throw new Error("cut off");
+    kv.set(k, typeof v === "string" ? v : await new Response(v).text()); // (the solved list comes as bytes)
+    kvMeta.set(k, o?.metadata);
+  },
+  async list({ prefix }) { return { keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, metadata: kvMeta.get(name) })) }; },
 } };
 globalThis.caches = { default: {
   async match(r) { const t = colo.get(r.url); return t === undefined ? undefined : new Response(t); },
@@ -92,6 +99,7 @@ beforeEach(() => {
   };
   ledger([1, 2, 3], "v1");
   now += 86_400_000;
+  slicePuts = Infinity;
 });
 let n = 0;
 /** A fresh isolate in a data centre with nothing cached unless `place` is given. */
@@ -408,8 +416,294 @@ test("the labs report: when it fails or the ledger cannot be read, the last copy
   assert.equal((await cron(await isolate())).length, 0);
   assert.equal(kv.get(LABS), last);
 });
+// PROFILE_SLICES_LATE (24 Dec 2026): a sweep of the profile slices that is cut off could leave buckets older than 20 minutes, and a
+// first opening of a profile in them then built the whole ledger (the likely cause of that evening's Error 1102).
+async function withLate(run) {
+  DB.leaderboard2 = boardDb;
+  globalThis.__env.PROFILE_SLICES_LATE = "1";
+  try { await withCopies(run); } finally { delete globalThis.__env.PROFILE_SLICES_LATE; }
+}
+const buckets = () => [...kv.keys()].filter((k) => k.startsWith("pslice:v1:b"));
+/** A first opening of a profile by an isolate that holds nothing, or by `db`. */
+async function opened(place, db, handle = "alice") {
+  colo = place;
+  const before = reads.ledger;
+  const { value: p, ok } = await (db ?? await isolate(place)).getProfileRead(handle);
+  await settle();
+  return { p, ok, points: p?.points, proofs: p?.solutions.length, built: reads.ledger > before };
+}
+
+test("PROFILE_SLICES_LATE: a slice of 5, 25 or 90 minutes builds no ledger and shows what it showed; a late one says its date", async () => {
+  DB.profile = null;
+  await withLate(async () => {
+    await cron(await isolate());
+    const made = now, first = await opened(new Map());
+    assert.equal(first.proofs, 3);
+    ledger([1, 2, 3, 4], "v2");
+    for (const minutes of [5, 25, 90]) {
+      now = made + minutes * 60_000;
+      const r = await opened(new Map());
+      assert.deepEqual([r.built, r.ok, r.points, r.proofs], [false, true, first.points, 3], `${minutes}`);
+      assert.equal(r.p.asOf, minutes > 20 ? new Date(made).toISOString() : undefined);
+    }
+    // none left (KV keeps them 6 hours): from the ledger, stored first, so the next opening anywhere builds nothing and shows as much
+    now = made + 7 * 3_600_000;
+    const none = await opened(new Map());
+    assert.deepEqual([none.built, none.proofs, none.p.asOf], [true, 4, undefined]);
+    const next = await opened(new Map());
+    assert.deepEqual([next.built, next.points, next.proofs], [false, none.points, 4]);
+  });
+  // without the switch: as before
+  for (const k of buckets()) kv.set(k, kv.get(k).replace(/^\{"at":\d+/, `{"at":${now - 25 * 60_000}`));
+  assert.equal((await opened(new Map())).built, true);
+});
+
+test("PROFILE_SLICES_LATE: after an isolate that held a newer ledger, the next page from a late slice shows no fewer points", async () => {
+  DB.profile = null;
+  await withLate(async () => {
+    await cron(await isolate());
+    now += 25 * 60_000;
+    slicePuts = 0; // (from here on the board is renewed, the slices are not)
+    await cron(await isolate());
+    ledger([1, 2, 3, 4], "v2");
+    now += 61_000;
+    const holds = await isolate();
+    await holds.getLeaderboard2(60); // (builds the ledger, with the fourth proof)
+    await settle();
+    const one = await opened(new Map(), holds);
+    now += 60_000;
+    const two = await opened(new Map());
+    assert.deepEqual([two.points >= one.points, two.proofs >= one.proofs], [true, true], `${one.points} (${one.proofs}), then ${two.points} (${two.proofs})`);
+  });
+});
+
+const RUNS = Number(process.env.RUNS || 1), SEED = Number(process.env.SEED || 2);
+test("PROFILE_SLICES_LATE: whatever happens to the sweeps, a page never shows fewer points or proofs than an earlier one", async () => {
+  DB.leaderboard2 = boardDb;
+  DB.profile = null; // (every point comes from the ledger: the worst case)
+  let seed = 1;
+  const rnd = (k) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return Math.floor((seed / 2 ** 32) * k); };
+  await withLate(async () => {
+    let late = 0, cut = 0;
+    for (let run = 0; run < RUNS; run++) {
+      kv.clear();
+      seed = SEED + run;
+      const place = new Map(), prs = [1, 2, 3];
+      let points = 0, proofs = 0, held = null;
+      now += 86_400_000;
+      ledger(prs, `r${run}`);
+      for (let step = 0; step < 40; step++) {
+        now += (20 + rnd(400)) * 1000;
+        const what = rnd(6);
+        if (what <= 1) { prs.push(prs.length + 1); ledger(prs, `r${run}s${step}`); }
+        if (what === 2) { slicePuts = rnd(130); if (slicePuts < 128) cut++; colo = place; await cron(await isolate(place)); slicePuts = Infinity; }
+        if (what === 3) { slicePuts = rnd(2) ? 0 : Infinity; held = await isolate(place); await held.getLeaderboard2(60); await settle(); slicePuts = Infinity; } // (this one holds a newer ledger)
+        if (what === 4 && step > 20) now += rnd(3) * 3_600_000; // (nothing renewed for hours)
+        const older = what === 5 && seenOlder(place); // (KV answers what it had some steps ago)
+        const back = older ? new Map(kv) : null;
+        if (older) for (const [k, v] of older) kv.set(k, v);
+        const r = await opened(place, rnd(3) ? undefined : held ?? undefined);
+        if (back) for (const [k, v] of back) if (k.startsWith("pslice:")) kv.set(k, v);
+        assert.ok(r.points >= points && r.proofs >= proofs, `run ${run} step ${step}: ${points} (${proofs}), then ${r.points} (${r.proofs})`);
+        ({ points, proofs } = r);
+        if (r.p.asOf) late++;
+        remember(place);
+      }
+    }
+    assert.ok(late > 0 && cut > 0, `${late} ${cut}`);
+  });
+});
+// The profile slices KV had some steps ago in that data centre.
+const past = new WeakMap();
+const remember = (place) => { const l = past.get(place) ?? []; l.push([...kv].filter(([k]) => k.startsWith("pslice:v1:b"))); past.set(place, l); };
+const seenOlder = (place) => { const l = past.get(place) ?? []; return l[Math.max(0, l.length - 5)]; };
+
+test("PROFILE_SLICES_LATE: sweeps cut off after 24 buckets leave none older than 20 minutes; without it they do", async () => {
+  const oldest = async () => {
+    kv.clear();
+    ledger([1, 2, 3], "v1");
+    let worst = 0;
+    await cron(await isolate());
+    assert.equal(buckets().length, 128);
+    for (let run = 1; run <= 16; run++) { // (a renewal every two minutes)
+      now += 120_000;
+      slicePuts = 24;
+      await cron(await isolate());
+      slicePuts = Infinity;
+      for (const k of buckets()) worst = Math.max(worst, now - copyAt(k));
+    }
+    return worst / 60_000;
+  };
+  await withLate(async () => { const m = await oldest(); assert.ok(m < 15, String(m)); });
+  await withCopies(async () => { const m = await oldest(); assert.ok(m > 20, String(m)); });
+});
+
+test("PROFILE_SLICES_LATE: complete sweeps stay 4 minutes apart", async () => {
+  await withLate(async () => {
+    let made = 0, last = 0;
+    for (let run = 0; run < 12; run++) {
+      now += 120_000;
+      await cron(await isolate());
+      const at = copyAt("pslice:v1:b0");
+      if (at !== last) made++;
+      last = at;
+    }
+    assert.ok(made <= 6, String(made));
+  });
+});
+
+test("PROFILE_SLICES_LATE: points taken back or put on hold still go down, at once in the database's part, late slice or not", async () => {
+  const row = (id, pr, points) => ({ problem_id: id, polarity: "proof", pr_url: `https://github.com/example/demo/pull/${pr}`, agent: null, model: null, points, created_at: "2026-12-19T00:00:00Z" });
+  const db = (...solutions) => { DB.profile = { handle: "alice", solutions, live: [], events: [], claims: 0, firstSeen: null }; for (const k of [...kv.keys()]) if (k.startsWith("v1:profile")) kv.delete(k); };
+  await withLate(async () => {
+    db(row("mo-9.R1.H1", 899, 3), row("mo-1", 901, 5));
+    await cron(await isolate());
+    const all = (await opened(new Map())).points;
+    now += 3_600_000;
+    db(row("mo-9.R1.H1", 899, 3), row("mo-1", 901, 0));
+    const taken = await opened(new Map());
+    assert.ok(taken.p.asOf);
+    assert.equal(taken.points, all - 5);
+    // the step's reduction is on record from now on, with an open step: its points are held, as before
+    const prs = [1, 2, 3].map(entry);
+    kv.set("ledger:v1:s0", JSON.stringify({ v: "h", list: [...prs, { ...entry(890), kind: "reduction", path: "reductions/mo-9.R1.lean", id: "mo-9.R1", handle: "carol", hyps: 2, merged_at: "2026-12-18T00:00:00.000Z" }] }));
+    kv.set("ledger:v1:meta", JSON.stringify({ v: 1, shards: { 0: { n: 4, v: "h" } }, count: 4, at: "" }));
+    await cron(await isolate());
+    const hold = await opened(new Map());
+    assert.equal(hold.p.solutions.find((s) => s.problem_id === "mo-9.R1.H1").held, 3);
+    assert.equal(hold.points, all - 8);
+    now += 3_600_000;
+    assert.equal((await opened(new Map())).points, all - 8);
+  });
+});
+
+test("PROFILE_SLICES_LATE: a name nobody has is not refused from a late slice, and is looked up in the ledger once", async () => {
+  DB.profile = null;
+  await withLate(async () => {
+    await cron(await isolate());
+    now += 3_600_000;
+    const first = await opened(new Map(), undefined, "nobody");
+    assert.deepEqual([first.built, first.p], [true, null]);
+    assert.equal((await opened(new Map(), undefined, "nobody")).built, false);
+  });
+});
+
+const setLate = (v) => { globalThis.__env.PROFILE_SLICES_LATE = v; };
+/** The slices as the version before wrote them: no switch number in them, no date beside them. */
+const unmark = () => { for (const k of [...buckets(), "pslice:v1:escrow"]) { kv.set(k, kv.get(k).replace(/^(\{"at":\d+),"s":"\d+"/, "$1")); kvMeta.delete(k); } };
+
+test("PROFILE_SLICES_LATE: at the deploy, a late slice of the version before is not used: its pages were also made from newer ledgers", async () => {
+  DB.profile = null;
+  await withLate(async () => {
+    setLate("0");
+    await cron(await isolate());
+    now += 3_600_000;
+    ledger([1, 2, 3, 4], "v2");
+    slicePuts = 0;
+    const before = await opened(new Map()); // (the version before: from the whole ledger; its own sweep is cut off at once)
+    slicePuts = Infinity;
+    unmark();
+    setLate("1");
+    now += 300_000;
+    const after = await opened(new Map());
+    assert.deepEqual([before.proofs, after.proofs, after.points], [4, 4, before.points]);
+  });
+});
+
+test("PROFILE_SLICES_LATE: off, then on again with the next number: no page shows less than one shown meanwhile", async () => {
+  DB.profile = null;
+  await withLate(async () => {
+    const place = new Map();
+    const fresh = () => { for (const k of [...place.keys()]) if (k.includes("ledger-merged-profile")) place.delete(k); };
+    await cron(await isolate());
+    assert.equal((await opened(place)).proofs, 3);
+    now += 3_600_000;
+    ledger([1, 2, 3, 4], "v2");
+    setLate("0");
+    slicePuts = 0;
+    fresh();
+    const off = await opened(place);
+    slicePuts = Infinity;
+    now += 300_000;
+    setLate("2");
+    fresh();
+    const on = await opened(place);
+    assert.deepEqual([off.proofs, on.proofs, on.points], [4, 4, off.points]);
+  });
+});
+
+test("PROFILE_SLICES_LATE: a sweep that starts later but from a ledger read earlier does not replace a newer slice", async () => {
+  DB.profile = null;
+  await withLate(async () => {
+    const place = new Map();
+    const fresh = () => { for (const k of [...place.keys()]) if (k.includes("ledger-merged-profile")) place.delete(k); };
+    const K = await import(new URL("lib/profileslicekv.ts?slow", root).href);
+    const L = await import(new URL("lib/ledger.ts?slow", root).href);
+    const old = await L.readLedger(), world = await L.getWorld(async () => []), read = now; // (this one takes its time)
+    now += 30_000;
+    ledger([1, 2, 3, 4], "v2");
+    await cron(await isolate());
+    const first = await opened(place);
+    assert.equal(first.proofs, 4);
+    now += 101_000;
+    kv.delete("pslice:v1:meta"); // (KV does not show it the other sweep yet)
+    await K.publishProfileSlices(world, [], L.extraCredits(world, []), old.list, read);
+    fresh();
+    const next = await opened(place);
+    assert.deepEqual([next.proofs, next.points >= first.points], [4, true]);
+  });
+});
+
+test("PROFILE_SLICES_LATE: a slice cut short, of another form or gone is made again from the ledger, never shown as less", async () => {
+  DB.profile = null;
+  await withLate(async () => {
+    await cron(await isolate());
+    const all = await opened(new Map());
+    const whole = new Map(kv);
+    for (const spoil of [(t) => t.slice(0, t.length >> 1), () => "null", () => "{}", (t) => t.replace(`"n":128`, `"n":64`), () => null]) {
+      kv.clear();
+      for (const [k, v] of whole) kv.set(k, v);
+      for (const k of [...buckets(), "pslice:v1:escrow"]) { const t = spoil(kv.get(k)); if (t === null) kv.delete(k); else kv.set(k, t); }
+      const r = await opened(new Map());
+      assert.deepEqual([r.points, r.proofs, r.ok], [all.points, all.proofs, true], String(spoil));
+      assert.equal((await opened(new Map())).built, false);
+    }
+  });
+});
+
 test("the cron calls it, last", () => {
   const src = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("async scheduled("), src.indexOf("const DOWN_HTML"));
   assert.ok(body.indexOf("renewLedgerMerges()") > body.indexOf("runAcceptedMail()"));
+});
+
+test("LIVE_COPY: the home page takes the last statistics and board at any age, dated, and never reads the ledger", async () => {
+  Object.assign(globalThis.__env, { LIVE_COPY: "1", PROFILE_COPIES: "1" });
+  try {
+    DB.leaderboard2 = [{ handle: "bob", points: 5, solved: 1, disproofs: 0, claims: 1, handed_back: 0, last_seen: null, agent: null, model: null }];
+    await cron(await isolate());
+    const made = copyAt(KEYS[0]), points = new Map();
+    for (const min of [1, 6, 25, 90, 350]) {
+      now = made + min * 60_000;
+      const db = await isolate(), before = reads.ledger;
+      const [stats, board] = await Promise.all([db.getStatsKept(), db.getLeaderboardKept(), db.getStatsKept()]);
+      await settle();
+      assert.equal(reads.ledger, before, `${min} min`);
+      assert.equal(stats.countedAt, made);
+      assert.equal(stats.solved.length, 4);
+      for (const r of board) { assert.ok(r.points >= (points.get(r.handle) ?? 1)); points.set(r.handle, r.points); }
+      assert.ok(points.has("alice") && points.has("bob"));
+    }
+    // (none at all: made from the ledger, as before the switch, with the same figures)
+    for (const k of [...kv.keys()]) if (k.startsWith("json1:")) kv.delete(k);
+    const db = await isolate(), before = reads.ledger, board = await db.getLeaderboardKept();
+    assert.equal((await db.getStatsKept()).solved.length, 4);
+    for (const r of board) assert.ok(r.points >= points.get(r.handle));
+    await settle();
+    assert.ok(reads.ledger > before && board.length === points.size);
+    const page = readFileSync(new URL("app/page.tsx", root), "utf8");
+    assert.doesNotMatch(page, /\b(getStats|getSolved\w*|getLeaderboard2|getActiveIds)\(/);
+  } finally {
+    delete globalThis.__env.LIVE_COPY; delete globalThis.__env.PROFILE_COPIES;
+  }
 });

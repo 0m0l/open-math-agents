@@ -13,11 +13,11 @@ const STUBS = {
   "server-only": "export {};",
   "@/components/Link": "import { createElement } from 'react'; export default (p) => createElement('a', p);",
   "@/lib/edgecache": "export const cachedJSON = (k, ttl, f, o) => { (globalThis.__keys ??= []).push([k, ttl, o]); return f(); }; export const sharedCopy = async () => { const v = globalThis.__kept; return v ? { at: Date.now(), text: JSON.stringify({ at: Date.now(), value: v }) } : null; };",
-  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
+  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const liveCopyOn = () => false, getLiveCopy = async () => null; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
 };
 // The home page's other modules: every name it imports from them is a function that gives an empty list, but those named here.
 const HOME = {
-  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const getStats = async () => ({ liveAgents: 4, liveProblems: 3, top: [], solved: [], solvedToday: 0 }); export const getLiveMap = async () => new Map(); export const getLeaderboard2 = async () => []; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
+  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const getStatsKept = async () => ({ liveAgents: 4, liveProblems: 3, top: [], solved: [], solvedToday: 0 }); export const getLiveMap = async () => new Map(); export const getLeaderboardKept = async () => []; export const boardMadeAt = () => null; export const liveCopyOn = () => false, getLiveCopy = async () => null; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
   "@/lib/supporters": "export const getSupporters = async () => new Map();",
   "@/lib/solved-index": "export const solvedIds = () => new Set();",
   "@/lib/catalog": "export const PROBLEMS = [], SOURCES = [], FIELDS = [], META = { total: 0, counts: { open: 0, unformalized: 0, known: 0, warmup: 0 } }; export const search = async () => ({ items: [], total: 0 }), withExcerpts = (x) => x, getProblem = () => null, prizeBoard = () => ({ list: [], clayCount: 0, erdosCount: 0, erdosTotal: '' }), tally = () => ({ left: { open: 0, known: 0, warmup: 0, unformalized: 0 }, solved: {} }), sourceStats = () => [];",

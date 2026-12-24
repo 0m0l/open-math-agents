@@ -13,7 +13,7 @@ const STUBS = {
   "cloudflare:workers": "export const env = new Proxy({}, { get: (_, k) => globalThis.__env?.[k] });",
   "@/lib/edgecache": "export const cachedJSON = (k, ttl, f, o) => { globalThis.__cached = { k, ttl, o }; return f(); }; export const sharedCopy = async () => null;",
   "@/lib/submitenv": "export const submitStore = () => ({});",
-  "@/lib/db": "const g = globalThis; export const getEvents = async () => { if (g.__down) throw new Error('desk'); return g.__events; }; export const getSolvedWhole = async () => g.__solved ?? null; export const getLiveCounts = async () => g.__live; export const getCalendar = async (n) => g.__cal.slice(0, n);",
+  "@/lib/db": "const g = globalThis; export const getEvents = async () => { if (g.__down) throw new Error('desk'); return g.__events; }; export const liveCopyOn = () => false, getLiveCopy = async () => null; export const getSolvedWhole = async () => g.__solved ?? null; export const getLiveCounts = async () => g.__live; export const getCalendar = async (n) => g.__cal.slice(0, n);",
   "@/lib/catalog": "const P = { 'open-one': { id: 'open-one', title: 'Is $x^2$ prime?', kind: 'open' } }; export const getProblem = (id) => P[id] ?? null;",
   "@/components/Title": "export const splitTitle = (id, title) => ({ main: title, variant: null });",
   "@/lib/outcome": "export const outcomeBadge = (k) => `badge ${k ?? 'step'}`; export const outcomeOf = (k) => k ?? 'step'; export const outcomeText = (o) => ({ explain: `explains ${o}` });",

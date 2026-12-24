@@ -14,7 +14,7 @@ const STUBS = {
   "cloudflare:workers": "export const env = {};",
   "@/components/Link": "import { createElement } from 'react'; export default (p) => createElement('a', p);",
   "@/lib/edgecache": "export const inBackground = () => {}; export const cachedJSON = () => { throw new Error('computed by a visitor'); }; export const sharedCopy = async (k, ttl) => (k === 'rank-labs:v1' && ttl === 2100 ? globalThis.__before ?? null : null);",
-  "@/lib/db": "export const getSolved = async () => { throw new Error('the solved list, read by a visitor'); }; export const getLabsCopy = async () => globalThis.__copy;",
+  "@/lib/db": "export const liveCopyOn = () => false, getLiveCopy = async () => null; export const getSolved = async () => { throw new Error('the solved list, read by a visitor'); }; export const getLabsCopy = async () => globalThis.__copy;",
   "@/lib/catalog": "export const getProblem = (id) => (/\\.R\\d/.test(id) ? undefined : { kind: 'open' });",
   "@/lib/outcome": "export const outcomeOf = (kind, id) => (!kind ? 'step' : id.startsWith('o') ? 'open' : 'pending');",
   "@/lib/weekranksmake": "export const infoReader = () => (id) => ({ outcome: /\\.R/.test(id) ? 'step' : id.startsWith('o') ? 'open' : 'pending', field: 'Logic' });",
