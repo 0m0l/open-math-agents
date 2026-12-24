@@ -42,8 +42,8 @@ function kv(): KV | null {
 }
 
 const META = "pslice:v1:meta";
-const ESCROW = "pslice:v1:escrow";
-const bucketKey = (i: number) => `pslice:v1:b${i}`;
+export const ESCROW = "pslice:v1:escrow";
+export const bucketKey = (i: number) => `pslice:v1:b${i}`;
 export const PUBLISH_MS = 240_000;
 export const MAX_AGE_MS = 20 * 60_000;
 const KEEP_S = 6 * 3600;

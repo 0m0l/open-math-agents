@@ -16,7 +16,6 @@ import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditba
 import { biologyProblem } from "@/lib/biology";
 import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type Cleared, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 import { globalCopyAt, renewGlobal } from "@/lib/edgecache";
-import { RANKINGS_ENABLED } from "@/lib/flags";
 import { idSet, NOREPEAT_DAYS, NOREPEAT_OFF_KEY, noRepeatOn, RELEASED_MAX, STALE, type NoRepeat } from "@/lib/norepeat";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
@@ -939,11 +938,8 @@ function publishSlices(b: LedgerBase) {
     const K = await import("@/lib/profileslicekv");
     await K.publishProfileSlices(b.world, b.solved, b.extra, led.list, b.read);
   })();
-  SLICES = run.then(() => true, () => true);
   inBackground(run, "profile slices");
 }
-/** Settles once the slices last begun in this isolate are written (or have failed). */
-let SLICES: Promise<boolean> = Promise.resolve(true);
 
 /** A database read merged with the ledger; ok: false when it is the database's answer as it is (the ledger could not be
  * read, or the merge failed). Not cached here: every caller goes through ledgerCached. */
@@ -1026,7 +1022,7 @@ export async function getLiveCounts(): Promise<{ n: number; problems: number; at
   const rows = await liveRows(), at = readAt("live", {});
   return rows && at !== undefined ? { n: rows.reduce((n, r) => n + r.agents, 0), problems: rows.length, at } : null;
 }
-const SOLVED_KEY = "ledger-merged-solved:c1";
+export const SOLVED_KEY = "ledger-merged-solved:c1";
 /**
  * The merged solved list, kept in the data centre's cache and KV in the compact form (lib/solvedrows.ts: 7.5 MB of
  * JSON instead of 16.5 MB, read and parsed by every page with badges or solvers) and expanded in place once read. An
@@ -1117,7 +1113,9 @@ async function cronCopy<T>(key: string, valid: (v: unknown) => boolean, maxMs = 
   }
   return Date.now() - best.at < maxMs ? best.value as T : null;
 }
-const BADGES_KEY = "badge-copy:v1";
+export const BADGES_KEY = "badge-copy:v1";
+/** How long past its 5 minutes the copy stays, for both of its makers (renewLedgerMerges, lib/tablesmake.ts). */
+export const badgesKeep = () => (liveCopyOn() ? KEPT_FOR : LB_STALE_ALL);
 /** What the badges of every profile are made of, or null when the cron has made none lately: the page then reads the solved list, as before
  * (with LIVE_COPY only when there is no copy of any age). */
 export const getBadgeCopy = () => cronCopy<BadgeCopy>(BADGES_KEY, (v) => Array.isArray((v as BadgeCopy | null)?.r) && Array.isArray((v as BadgeCopy).f), liveCopyOn() ? Infinity : COPY_MAX_MS);
@@ -1127,9 +1125,8 @@ export const copiesMadeAt = (keys = [LB_KEY, BADGES_KEY]): number | null => {
   return at.length ? Math.min(...at) : null;
 };
 export const boardMadeAt = () => copiesMadeAt([LB_KEY]);
-/** The figures of the labs pages (lib/labstats.ts, about 40 KB): made by renewLedgerMerges from the merged list it has in hand, once the last
- * copy is LABS_EVERY_MS old, and kept 30 days. */
-const LABS_KEY = "labs-report:v2", LABS_TTL = 300, LABS_KEEP = 30 * 86_400 - LABS_TTL, LABS_EVERY_MS = 600_000;
+/** The figures of the labs pages (lib/labstats.ts, about 40 KB): made by the cron about every 10 minutes (lib/tablesmake.ts), kept 30 days. */
+export const LABS_KEY = "labs-report:v2", LABS_TTL = 300, LABS_KEEP = 30 * 86_400 - LABS_TTL;
 /** The newest copy at hand whatever its age (its `at` tells), or null when there is none. Computes nothing. */
 export const getLabsCopy = () => cronCopy<LabsReport>(LABS_KEY, (v) => {
   const r = v as LabsReport | null;
@@ -1168,10 +1165,12 @@ function liveFromSolved(after: number): Promise<LiveCopy | null> {
   if (running) return running;
   const p = (async () => {
     if (await globalCopyAt(SOLVED_KEY) <= after) return null; // (its first bytes only)
-    const t = sharedText(await kv()?.get(kvJsonKey(SOLVED_KEY), { type: "text", cacheTtl: 30 }));
-    if (!t || t.at <= after) return null;
-    const list = expandSolvedSnapshot((JSON.parse(t.text) as { value: Solved[] }).value);
-    if (!list.length) return null;
+    // (its rows a few at a time, as the tables' run reads them: the whole list parsed is about 90 MB in a visitor's request)
+    const bytes: unknown = await (cfEnv as unknown as { DESK_KV?: { get(k: string, o: { type: "arrayBuffer"; cacheTtl: number }): Promise<unknown> } }).DESK_KV
+      ?.get(kvJsonKey(SOLVED_KEY), { type: "arrayBuffer", cacheTtl: 30 });
+    const t = bytes instanceof ArrayBuffer ? (await import("@/lib/tablesmake")).rowsOf(new Uint8Array(bytes)) : null;
+    if (!t?.length || t.at <= after) return null;
+    const list = { [Symbol.iterator]: () => t.rows() };
     const [M, K] = await Promise.all([import("@/lib/livecopy"), import("@/lib/weekranksmake")]);
     const value = M.liveCopyOf(list, K.infoReader(), t.at);
     // (stored under the list's date, not now: the minute job's own copy, written meanwhile, stays the newest for every reader)
@@ -1292,15 +1291,10 @@ export async function getActiveIds(): Promise<Set<string>> {
  * keys renewed.
  */
 export const RENEW_AFTER_MS = 90_000;
-/** What p gives, or null when it takes longer than ms. */
-const inTime = <T>(p: Promise<T>, ms: number): Promise<T | null> => {
-  let t: ReturnType<typeof setTimeout> | undefined;
-  return Promise.race([p, new Promise<null>((yes) => { t = setTimeout(() => yes(null), ms); })]).finally(() => clearTimeout(t));
-};
 /** Every accepted proof of the problems that have several (supabase/migrations/050_later_proofs.sql), for the rankings of
  * /contributors: the solved list names one solver per problem. Asked by the cron only, about every 10 minutes. Null when
  * the database cannot answer, or does not have the function yet. */
-const laterProofsDb = async (): Promise<Solved[] | null> => {
+export const laterProofsDb = async (): Promise<Solved[] | null> => {
   try {
     const rows = await deskAside<unknown>("later_proofs", {}, 5000);
     return Array.isArray(rows) && rows.length < 60_000 ? expandSolvedList(rows) : null; // (60,000: cut off by its limit)
@@ -1310,9 +1304,34 @@ const laterProofsDb = async (): Promise<Solved[] | null> => {
   }
 };
 export async function renewLedgerMerges(): Promise<string[]> {
-  if (!deskOnline) return [];
-  const at = await Promise.all([STATS_KEY, SOLVED_KEY, ACTIVE_KEY].map(globalCopyAt));
-  if (Date.now() - Math.min(...at) < RENEW_AFTER_MS) return [];
+  if (!deskOnline || recent(CRON.tables) || !(await mergesDue()).due) return [];
+  CRON.merges = Date.now();
+  try {
+    return await renewMerges();
+  } finally {
+    CRON.merges = 0;
+  }
+}
+/** When this isolate began the renewal, or the tables (lib/tablesmake.ts), that it is still in (0: none): the two never run together in
+ * one isolate. Read with its age, because a run that was cut off never clears it. */
+export const CRON = { merges: 0, tables: 0 };
+const recent = (since: number) => Date.now() - since < 120_000;
+/** Whether this isolate is free for the tables. What a renewal that was cut off left in memory (the ledger) is dropped first. */
+export async function freeForTables(): Promise<boolean> {
+  if (recent(CRON.merges) || recent(CRON.tables)) return false;
+  if (CRON.merges) {
+    BASE = null;
+    (await import("@/lib/ledger")).releaseLedger();
+    CRON.merges = 0;
+  }
+  return true;
+}
+/** Whether the merges are to be made again, and when the solved list's copy was made (0: none). */
+export async function mergesDue(): Promise<{ due: boolean; listAt: number }> {
+  const at = await Promise.all([SOLVED_KEY, STATS_KEY, ACTIVE_KEY].map(globalCopyAt));
+  return { due: Date.now() - Math.min(...at) >= RENEW_AFTER_MS, listAt: at[0] };
+}
+async function renewMerges(): Promise<string[]> {
   // The database's reads first, with their background refreshes: their 1 to 3 s limits also count the seconds the ledger
   // keeps this isolate busy, and a few reads cut off that way would pause the desk (TRIP_FAILS).
   const profiles = profileCopiesOn();
@@ -1335,7 +1354,6 @@ export async function renewLedgerMerges(): Promise<string[]> {
     return [];
   }
   const done: string[] = [];
-  const writes: Promise<boolean>[] = [];
   let used: LedgerBase | undefined;
   // The same merges as getStats, getSolved and getActiveIds (tests/ledger-renew.test.mjs compares them), one after the
   // other: the copies' texts (5 to 10 MB each) are not all held at once.
@@ -1348,19 +1366,10 @@ export async function renewLedgerMerges(): Promise<string[]> {
         return merge(v, b);
       });
       return { value: out(r.value), ok: r.ok && read > 0 };
-    }, writes);
+    });
     if (ok) done.push(key);
   };
   await renew(ACTIVE_KEY, 0, activeIdsDb, (s) => s.size, (s, b) => new Set([...s, ...b.world.ids]), (s) => [...s]);
-  // The labs report is counted while the merged list is in hand (no second read, no second list) and stored once the list is. Whatever
-  // fails in it is logged and the last copy stays. Not one of the ledger's merges: not in the keys answered.
-  let labs = null as LabsReport | null; // (set in the merge below)
-  const labsMod = Date.now() - await globalCopyAt(LABS_KEY) < LABS_EVERY_MS ? null
-    : await import("@/lib/labsmake").catch((e) => { console.error("labs report", e); return null; });
-  const counted = (list: Solved[]) => {
-    try { if (labsMod && list.length) labs = labsMod.labsReportOf(list); } catch (e) { console.error("labs report", e); }
-    return list;
-  };
   // (LIVE_COPY) counted while the merged list is in hand, stored next, before the steps that take more memory. Whatever fails in it
   // is logged, and the last copy stays.
   let live = null as LiveCopy | null; // (set in the merge below)
@@ -1369,14 +1378,10 @@ export async function renewLedgerMerges(): Promise<string[]> {
     try { if (liveMod) live = liveMod[0].liveCopyOf(list, liveMod[1].infoReader()); } catch (e) { console.error("live copy", e); }
     return list;
   };
-  await renew(SOLVED_KEY, SOLVED_PAGE_STALE, solvedDb, (l) => l.length, (_v, b) => counted(liveFrom(b.L.mergeSolved(b.solved, b.extra, b.world))), compactSolvedList);
+  await renew(SOLVED_KEY, SOLVED_PAGE_STALE, solvedDb, (l) => l.length, (_v, b) => liveFrom(b.L.mergeSolved(b.solved, b.extra, b.world)), compactSolvedList);
   if (live && done.includes(SOLVED_KEY)) {
     const value: LiveCopy = live;
     try { if (await renewGlobal(liveKey(), LIVE_TTL, LIVE_KEEP, async () => ({ value, ok: true }))) done.push(liveKey()); } catch (e) { console.error("live copy", e); }
-  }
-  if (labs && done.includes(SOLVED_KEY)) {
-    const value: LabsReport = labs;
-    try { await renewGlobal(LABS_KEY, LABS_TTL, LABS_KEEP, async () => ({ value, ok: true })); } catch (e) { console.error("labs report", e); }
   }
   await renew(STATS_KEY, liveCopyOn() ? KEPT_FOR : STATS_PAGE_STALE, statsDb, (s) => s.solved.length, (s, b) => b.L.mergeStats(s, b.extra, b.world),
     statsOut);
@@ -1390,18 +1395,8 @@ export async function renewLedgerMerges(): Promise<string[]> {
       if (!used || !done.includes(SOLVED_KEY)) return;
       const { badgeCopyOf } = await import("@/lib/badgeinfo");
       const value = badgeCopyOf(used.L.mergeSolved(used.solved, used.extra, used.world));
-      if (await renewGlobal(BADGES_KEY, 300, liveCopyOn() ? KEPT_FOR : LB_STALE_ALL, async () => ({ value, ok: true }), writes)) done.push(BADGES_KEY);
+      if (await renewGlobal(BADGES_KEY, 300, badgesKeep(), async () => ({ value, ok: true }))) done.push(BADGES_KEY);
     });
-  }
-  // The rankings of /contributors by week, field and model, from the same base and one more read, every 10 minutes. Only
-  // once the copies above and everybody's profile slices are stored in KV: this step may cost them nothing, even if the run is
-  // cut off in it (a slice left too old makes the first view of that profile build the whole ledger: Error 1102).
-  if (RANKINGS_ENABLED && used && (await inTime(Promise.all(writes), 10_000))?.every(Boolean) && await inTime(SLICES, 20_000)) {
-    try {
-      done.push(...await (await import("@/lib/weekranksmake")).renewWeekRanks(used, laterProofsDb));
-    } catch (e) {
-      console.error("week ranks", e); // the last copy stays; the merges above are done
-    }
   }
   // The isolate goes on answering requests, which need none of this now that the copies are there.
   if (used && BASE?.value === used) {

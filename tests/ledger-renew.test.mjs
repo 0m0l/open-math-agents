@@ -32,6 +32,7 @@ registerHooks({
     return next(url, ctx);
   },
 });
+process.env.NEXT_PUBLIC_RANKINGS = "1";
 process.env.SUPABASE_URL = "https://db.test";
 process.env.SUPABASE_PUBLISHABLE_KEY = "k";
 process.env.OMA_DB_SECRET = "s";
@@ -49,8 +50,10 @@ globalThis.__env = { DESK_KV: {
       reads.ledger++;
       if (reads.down) throw new Error("KV is down");
     }
+    if (/^pslice:v1:b\d/.test(k)) await reads.slices?.(k);
     const t = kv.get(k);
     if (t === undefined) return null;
+    if (o?.type === "arrayBuffer") return new TextEncoder().encode(t).buffer;
     if (o?.type === "stream") {
       const bytes = new TextEncoder().encode(t);
       let i = 0;
@@ -387,34 +390,146 @@ test("PROFILE_COPIES: a board the database cannot give never replaces the copy; 
   assert.equal(kv.has(LB) || kv.has(BADGES), false);
 });
 
-const LABS = "json1:labs-report:v2";
-test("the labs report: made from the whole merged list, at most every 10 minutes, with no more reads of the ledger", async () => {
-  let db = await isolate();
+const LABS = "json1:labs-report:v2", RANKS = "json1:week-ranks:v1", MARK = "json1:tables-run:v1";
+/** One minute of the cron, as worker/entry.ts runs it: the tables, or else the merges. Answers what the tables' run gave. */
+async function minute(before) {
+  const i = ++n, db = await import(`../lib/db.ts?i=${i}`), { renewTables } = await import(`../lib/tablesmake.ts?i=${i}`);
+  before?.();
+  const made = await renewTables(now);
+  if (made === null) await db.renewLedgerMerges();
+  await settle();
+  return made;
+}
+const value = (k) => JSON.parse(kv.get(k)).value;
+test("the labs report and the rankings: made in a minute the merges leave free, without reading the ledger, about every 10 minutes", async () => {
+  const db = await isolate();
   assert.equal(await db.getLabsCopy(), null); assert.equal(reads.ledger, 0); // (a page without a copy builds nothing)
-  assert.equal((await cron(db)).length, 3);
-  const once = reads.ledger, first = JSON.parse(kv.get(LABS));
-  assert.equal(first.value.total.total, 4); assert.equal(first.value.unclear.total + first.value.none.total, 4);
-  now += 300_000;
-  await cron(await isolate());
-  assert.equal(JSON.parse(kv.get(LABS)).at, first.at); assert.equal(reads.ledger, 2 * once);
-  now += 300_000; ledger([1, 2, 3, 4], "v2");
-  await cron(await isolate());
-  assert.equal(JSON.parse(kv.get(LABS)).value.total.total, 5);
+  assert.equal(await minute(), null); // no list yet: the merges
+  assert.ok(!kv.has(LABS) && !kv.has(RANKS), "the merges' run makes neither");
+  now += 60_000;
+  const ledgers = reads.ledger, listAt = copyAt("json1:ledger-merged-solved:c1");
+  assert.deepEqual(await minute(), ["labs-report:v2", "week-ranks:v1"]);
+  assert.equal(reads.ledger, ledgers);
+  assert.equal(value(LABS).total.total, 4); assert.equal(value(LABS).unclear.total + value(LABS).none.total, 4);
+  assert.deepEqual([value(LABS).at, value(RANKS).at], [listAt, listAt], "dated by the list they were made from");
+  ledger([1, 2, 3, 4], "v2");
+  let made = 0;
+  for (let i = 0; i < 60; i++) { now += 60_000; if (await minute()) made++; for (const k of KEYS) assert.ok(now - copyAt(k) <= 120_000, k); }
+  assert.ok(made >= 5 && made <= 7, String(made)); // and the merges are as fresh as without them
+  assert.equal(value(LABS).total.total, 5);
   now += 86_400_000 * 3; const before = reads.ledger;
-  db = await isolate();
-  assert.equal((await db.getLabsCopy()).total.total, 5); // whatever its age
+  assert.equal((await (await isolate()).getLabsCopy()).total.total, 5); // whatever its age
   assert.equal(reads.ledger, before);
 });
-test("the labs report: when it fails or the ledger cannot be read, the last copy stays and the merges go on", async () => {
-  await cron(await isolate());
-  const last = kv.get(LABS);
-  now += 700_000;
+test("the labs report and the rankings: one that fails keeps its last copy and does not cost the other; the merges go on", async () => {
+  await minute(); now += 60_000; await minute();
+  const last = kv.get(LABS), ranks = copyAt(RANKS);
   globalThis.__labsFail = true;
-  try { assert.equal((await cron(await isolate())).length, 3); } finally { globalThis.__labsFail = false; }
+  try { for (let i = 0; i < 25; i++) { now += 60_000; await minute(); for (const k of KEYS) assert.ok(now - copyAt(k) <= 180_000, k); } } finally { globalThis.__labsFail = false; }
   assert.equal(kv.get(LABS), last);
-  now += 700_000; reads.down = true;
-  assert.equal((await cron(await isolate())).length, 0);
-  assert.equal(kv.get(LABS), last);
+  assert.ok(copyAt(RANKS) > ranks);
+  reads.down = true; const kept = KEYS.map((k) => kv.get(k));
+  now += 700_000; await minute();
+  assert.deepEqual(KEYS.map((k) => kv.get(k)), kept);
+});
+test("a tables' run that is cut off every time: few are begun, and the merges are renewed in time", async () => {
+  await minute();
+  const stuck = () => { reads.slices = () => new Promise(() => {}); }; // (it never comes back: as a run the Worker stopped)
+  let begun = 0, oldest = 0;
+  for (let i = 0; i < 120; i++) {
+    now += 60_000;
+    const id = ++n, db = await import(`../lib/db.ts?i=${id}`), { renewTables } = await import(`../lib/tablesmake.ts?i=${id}`);
+    const mark = kv.get(MARK);
+    stuck();
+    const made = await Promise.race([renewTables(now), new Promise((yes) => setTimeout(() => yes("cut off"), 60))]);
+    if (kv.get(MARK) !== mark) begun++;
+    if (made === null) await db.renewLedgerMerges();
+    await settle();
+    for (const k of KEYS) oldest = Math.max(oldest, now - copyAt(k));
+  }
+  assert.ok(begun >= 3 && begun <= 15, String(begun));
+  assert.ok(oldest <= 180_000, String(oldest));
+  assert.ok(!kv.has(RANKS));
+  reads.slices = undefined;
+  for (let i = 0; i < 12 && !kv.has(RANKS); i++) { now += 60_000; await minute(); }
+  assert.ok(kv.has(RANKS), "made as soon as a run ends");
+});
+test("when no renewal of the merges ever ends, the tables still get a minute, one in three at most", async () => {
+  await minute();
+  // the copies pages made stay in KV, never fresh; the ledger cannot be read by the cron
+  now += 5 * 60_000; reads.down = true;
+  const taken = [];
+  for (let i = 0; i < 4; i++) { now += 60_000; if (await minute()) taken.push(i); }
+  assert.equal(taken.length, 1);
+  assert.ok(kv.has(RANKS) && kv.has(LABS));
+});
+test("the rankings never lose points: an older list, or the later proofs that cannot be read, keep the last copy; so do missing slices that would lower a week", async () => {
+  DB.later_proofs = [["mo-1", "bob", null, null, 0, "g:900", 5, "2026-12-19T00:00:00Z"], ["mo-1", "eve", null, null, 0, "g:901", 5, "2026-12-20T00:00:00Z"]];
+  const list = "json1:ledger-merged-solved:c1";
+  await minute(); const old = kv.get(list); now += 60_000; await minute();
+  const first = kv.get(RANKS), points = (h) => value(RANKS).newcomers.rows.concat(value(RANKS).lastWeek.rows).find((r) => r[1] === h)?.[2];
+  assert.equal(value(RANKS).later, true);
+  assert.equal(value(RANKS).fields.reduce((a, f) => a + f.points, 0) >= 10, true); // (bob's 5 and eve's 5)
+  const { ranksOf, rowsOf } = await import(`../lib/tablesmake.ts?i=${n}`), rows = (t) => rowsOf(new TextEncoder().encode(t));
+  assert.equal(await ranksOf(rows(old), [], value(RANKS)), null, "the same or an older list");
+  const newer = old.replace(/^\{"at":\d+/, `{"at":${now + 600_000}`);
+  assert.ok(await ranksOf(rows(newer), [], value(RANKS)));
+  // slices that are gone: the rankings go on, unless a week would lose points
+  for (const k of [...kv.keys()]) if (/^pslice:v1:b\d/.test(k)) kv.delete(k);
+  assert.ok(await ranksOf(rows(newer), [], null)); assert.ok(await ranksOf(rows(newer), [], value(RANKS)));
+  const more = structuredClone(value(RANKS));
+  more.lastWeek.rows = [[1, "somebody", 9, 1, 0]];
+  assert.equal(await ranksOf(rows(newer), [], more), null);
+  DB.later_proofs = undefined; delete DB.later_proofs;
+  for (let i = 0; i < 15; i++) { now += 60_000; await minute(); }
+  assert.equal(kv.get(RANKS), first, "without the later proofs");
+  assert.ok(points("eve") === undefined || points("eve") === 5);
+});
+test("the badge and labs copies carry the date of their list, and an older list never replaces a newer copy", async () => {
+  globalThis.__env.PROFILE_COPIES = "1"; DB.leaderboard2 = [];
+  const BADGE = "json1:badge-copy:v1", list = "json1:ledger-merged-solved:c1";
+  try {
+    await minute(); const listAt = copyAt(list), real = kv.get(BADGE);
+    assert.ok(real);
+    kv.set(BADGE, real.replace(/^\{"at":\d+/, `{"at":${now - 700_000}`)); // (the renewal was cut off before the badges)
+    now += 60_000;
+    assert.deepEqual(await minute(), ["badge-copy:v1", "labs-report:v2", "week-ranks:v1"]);
+    assert.deepEqual([copyAt(BADGE), copyAt(LABS)], [listAt, listAt]);
+    assert.deepEqual(value(BADGE), JSON.parse(real).value, "the badges the renewal makes");
+    // another isolate stores newer ones while this run reads its list: they stay
+    now += 1_260_000; await minute(); now += 60_000;
+    kv.set(BADGE, real.replace(/^\{"at":\d+/, '{"at":1')); kv.set(LABS, kv.get(LABS).replace(/^\{"at":\d+/, '{"at":1')); kv.delete(MARK);
+    const newer = `{"at":${now},"value":{"d0":0,"f":[],"r":[]}}`, env = globalThis.__env.DESK_KV, get = env.get;
+    env.get = async (k, o) => { const r = await get(k, o); if (o?.type === "arrayBuffer") { kv.set(BADGE, newer); kv.set(LABS, newer); } return r; };
+    try { await minute(); } finally { env.get = get; }
+    assert.deepEqual([kv.get(BADGE), kv.get(LABS)], [newer, newer]);
+  } finally { delete globalThis.__env.PROFILE_COPIES; }
+});
+test("the renewal and the tables never run together in one isolate; what a renewal that was cut off left is dropped first", async () => {
+  await minute(); now += 60_000;
+  const i = ++n, db = await import(`../lib/db.ts?i=${i}`), { renewTables } = await import(`../lib/tablesmake.ts?i=${i}`);
+  db.CRON.merges = now - 30_000;
+  assert.equal(await renewTables(now), null); assert.ok(!kv.has(LABS));
+  now += 120_000; db.CRON.merges = 0; db.CRON.tables = now - 60_000;
+  assert.deepEqual(await db.renewLedgerMerges(), []); // (due, but the tables are being made)
+  db.CRON.tables = 0;
+  assert.equal((await db.renewLedgerMerges()).length, 3); await settle();
+  now += 60_000; db.CRON.merges = now - 130_000;
+  const before = reads.ledger, L = await import(`../lib/ledger.ts?i=${i}`);
+  await L.readLedger(); assert.equal(reads.ledger, before + 1);
+  assert.ok((await renewTables(now)).length); await settle();
+  await L.readLedger(); assert.equal(reads.ledger, before + 2, "read again: it was dropped");
+  assert.deepEqual(db.CRON, { merges: 0, tables: 0 });
+});
+test("the rows of the list's copy are the ones JSON gives; a copy cut short is refused", async () => {
+  const { rowsOf } = await import(`../lib/tablesmake.ts?i=${++n}`), { expandSolvedRow } = await import("../lib/solvedrows.ts?i=0");
+  const list = Array.from({ length: 700 }, (_, i) => [`P[${i}]"\\`, "zo\u00e9]", i % 3 ? null : 'a "b" \\', "模型 [x], ]]", i % 2, `g:${i}`, i, "2026-12-19T00:00:00Z", ...(i % 5 ? [] : [["x]", 'y"']])]);
+  const bytes = new TextEncoder().encode(JSON.stringify({ at: 123, value: list })), r = rowsOf(bytes), want = list.map((x) => expandSolvedRow(x));
+  assert.deepEqual([r.at, r.length], [123, 700]);
+  assert.deepEqual([...r.rows()], want);
+  assert.deepEqual(r.row(255), want[255]);
+  for (const cut of [bytes.subarray(0, bytes.length - 3), bytes.subarray(0, 5000), bytes.subarray(0, 10), new TextEncoder().encode("null")]) assert.equal(rowsOf(cut), null);
+  assert.equal(rowsOf(new TextEncoder().encode('{"at":5,"value":[]}')).length, 0);
 });
 // PROFILE_SLICES_LATE (24 Dec 2026): a sweep of the profile slices that is cut off could leave buckets older than 20 minutes, and a
 // first opening of a profile in them then built the whole ledger (the likely cause of that evening's Error 1102).
@@ -671,10 +786,14 @@ test("PROFILE_SLICES_LATE: a slice cut short, of another form or gone is made ag
   });
 });
 
-test("the cron calls it, last", () => {
+test("the cron: the tables after the other steps and before the merges, never both in one run; an error in the first does not stop the second", () => {
   const src = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8");
   const body = src.slice(src.indexOf("async scheduled("), src.indexOf("const DOWN_HTML"));
-  assert.ok(body.indexOf("renewLedgerMerges()") > body.indexOf("runAcceptedMail()"));
+  const at = (x) => { assert.equal(body.split(x).length, 2, x); return body.indexOf(x); };
+  assert.ok(at("renewLedgerMerges()") > at("runAcceptedMail()"));
+  assert.ok(at("mergeReports(store") > 0 && at("runOpsSample(at)") > 0 && at("renewTables(at)") > Math.max(at("mergeReports(store"), at("runBlobBackfill()"), at("runBlobReconcile(at)"), at("runAcceptedMail()"), at("runOpsSample(at)")));
+  assert.ok(at("if (tables) return;") < at("renewLedgerMerges()") && at("if (tables) return;") > at("runOpsSample(at)"));
+  assert.ok(!/catch \(e\) \{\s*tables = true/.test(body));
 });
 
 test("LIVE_COPY: the home page takes the last statistics and board at any age, dated, and never reads the ledger", async () => {

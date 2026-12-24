@@ -1,18 +1,11 @@
 import "server-only";
 import { getProblem, SETTLED } from "@/lib/catalog";
 import { outcomeOf, type Outcome } from "@/lib/outcome";
-import { globalCopyAt, renewGlobal } from "@/lib/edgecache";
 import { COMPENSATION_PREFIX, CS_PREFIX, isCompensation, mergeSolved, PHYSICS_PREFIX, prKey, type Credit, type World } from "@/lib/ledgercore";
 import type { Solved } from "@/lib/db";
-import { weekRankings, weekStart, type RankCredit } from "@/lib/weekrank";
-import { getWeekRanks, RANKS_KEEP, RANKS_KEY, RANKS_TTL } from "@/lib/weekranks";
+import type { RankCredit } from "@/lib/weekrank";
 
-/**
- * The rankings of lib/weekrank.ts, made by the cron right after it renewed the ledger's merges (lib/db.ts
- * renewLedgerMerges: the ledger is in memory then; one more read, the later proofs) at most every RENEW_MS, and kept in KV and the
- * data centres' caches. A page only reads that copy (lib/weekranks.ts): no visitor ever computes it.
- */
-export const RENEW_MS = 600_000;
+/** What the rankings of lib/weekrank.ts are made of. lib/tablesmake.ts makes them, in the cron. */
 
 const STEP_TAIL = /(?:\.R\d{1,2}\.H[1-4])+$/;
 const named = (fields: string[] | undefined) => (fields?.[0] && fields[0] !== "Uncategorised" ? fields[0] : null);
@@ -44,6 +37,9 @@ export function infoReader() {
  * others (batch or site pull requests, whose links do not name it), by its problem and person; else by the day it was
  * recorded. A credit recorded late so lands in the week its proof was merged, and stays there when the database's row
  * replaces the ledger's.
+ *
+ * This one reads a whole ledger in memory, which the cron cannot afford: lib/tablesmake.ts gives the same credits person by
+ * person, and tests/week-rankings.test.mjs compares the two.
  */
 export function* rankCredits(world: World, solved: Solved[], extra: Credit[], later: Solved[] | null = null): Generator<RankCredit> {
   const list = mergeSolved(solved, extra, world);
@@ -69,23 +65,31 @@ export function* rankCredits(world: World, solved: Solved[], extra: Credit[], la
       put(s, true);
     }
   }
-  for (const [k, rows] of people) {
-    const byPr = new Map<string, string>(), byProblem = new Map<string, string>();
-    const min = (m: Map<string, string>, key: string, at: string) => { const x = m.get(key); if (x === undefined || at < x) m.set(key, at); };
-    for (const c of world.byHandle.get(k) ?? []) {
-      if (isCompensation(c.problem_id)) continue;
-      min(byPr, prKey(c.pr_url), c.created_at);
-      min(byProblem, c.problem_id, c.created_at);
-    }
-    const counted = new Set<string>();
-    for (const { s, later: isLater } of rows) {
-      const m = byPr.get(prKey(s.pr_url)) ?? byProblem.get(s.problem_id);
-      const at = m !== undefined && Date.parse(m) < Date.parse(s.created_at) ? m : s.created_at;
-      const result = !counted.has(s.problem_id);
-      counted.add(s.problem_id);
-      yield { id: s.problem_id, handle: s.handle, model: s.model, points: s.points, at, result, later: isLater, disproof: s.polarity === "disproof", reduction: s.agent === "reduction" };
-    }
+  for (const [k, rows] of people) yield* personCredits(rows, (world.byHandle.get(k) ?? []).filter((c) => !isCompensation(c.problem_id)));
+  yield* pointCredits(extra);
+}
+
+/** One person's rows as credits: those of the solved list, then the later proofs. merged: the person's accepted proofs in the ledger,
+ * for their dates only (never for points). */
+export function* personCredits(rows: { s: Solved; later: boolean }[], merged: Iterable<{ problem_id: string; pr_url: string; created_at: string }>): Generator<RankCredit> {
+  const byPr = new Map<string, string>(), byProblem = new Map<string, string>();
+  const min = (m: Map<string, string>, key: string, at: string) => { const x = m.get(key); if (x === undefined || at < x) m.set(key, at); };
+  for (const c of merged) {
+    min(byPr, prKey(c.pr_url), c.created_at);
+    min(byProblem, c.problem_id, c.created_at);
   }
+  const counted = new Set<string>();
+  for (const { s, later } of rows) {
+    const m = byPr.get(prKey(s.pr_url)) ?? byProblem.get(s.problem_id);
+    const at = m !== undefined && Date.parse(m) < Date.parse(s.created_at) ? m : s.created_at;
+    const result = !counted.has(s.problem_id);
+    counted.add(s.problem_id);
+    yield { id: s.problem_id, handle: s.handle, model: s.model, points: s.points, at, result, later, disproof: s.polarity === "disproof", reduction: s.agent === "reduction" };
+  }
+}
+
+/** What the solved list never has: the physics and computer-science results, and the compensations (points alone). */
+export function* pointCredits(extra: Credit[]): Generator<RankCredit> {
   const physics = new Set<string>();
   for (const c of extra) if (c.problem_id.startsWith(PHYSICS_PREFIX)) physics.add(c.problem_id);
   for (const c of extra) {
@@ -96,32 +100,4 @@ export function* rankCredits(world: World, solved: Solved[], extra: Credit[], la
     yield { id: points && physics.has(PHYSICS_PREFIX + id) ? PHYSICS_PREFIX + id : id, handle: c.handle, model: c.model, points: c.points,
       at: c.created_at, result: !points, later: false, disproof: false, reduction: false };
   }
-}
-
-/** When this step last began, stored before it computes: a run cut off in it is not tried again at once. */
-const TRIED_KEY = "week-ranks-tried";
-
-/**
- * Called by the cron with the base it has just merged; readLater reads the later proofs. Answers the key when a new copy was
- * shared. When they cannot be read, a copy that has them stays (nobody is shown fewer points than a moment ago); without
- * one, the rankings are made without them and say so (later: false).
- */
-export async function renewWeekRanks(b: { world: World; solved: Solved[]; extra: Credit[] }, readLater: () => Promise<Solved[] | null> = async () => null, now = Date.now()): Promise<string[]> {
-  if (!b.solved.length || !b.world.entries) return [];
-  const tried = await globalCopyAt(TRIED_KEY);
-  if (now - tried < RENEW_MS && weekStart(tried) === weekStart(now)) return [];
-  const mark: Promise<boolean>[] = [];
-  await renewGlobal(TRIED_KEY, 600, 0, async () => ({ value: null, ok: true }), mark);
-  if (!(await Promise.all(mark)).every(Boolean)) return [];
-  const later = await readLater();
-  if (!later && (await getWeekRanks())?.later) return [];
-  // A person's first accepted proof, whatever the lists above say of it.
-  const firstAt = (k: string) => {
-    let first: string | undefined;
-    for (const c of b.world.byHandle.get(k) ?? []) if (!isCompensation(c.problem_id) && (first === undefined || c.created_at < first)) first = c.created_at;
-    return first;
-  };
-  const ok = await renewGlobal(RANKS_KEY, RANKS_TTL, RANKS_KEEP, async () => ({
-    value: { ...weekRankings(rankCredits(b.world, b.solved, b.extra, later), infoReader(), now, firstAt), later: later !== null }, ok: true }));
-  return ok ? [RANKS_KEY] : [];
 }

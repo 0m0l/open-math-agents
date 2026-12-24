@@ -48,7 +48,7 @@ const counts = (a: Acc): Counts => ({ open: a.open, pending: a.pending, misstate
 const byResults = (a: Counts, b: Counts) => b.open - a.open || b.problems - a.problems || b.total - a.total;
 
 /** Results by the lab that made the model each pull request declared (lib/labs.ts labOf). */
-export function labRanking(solved: SolvedLite[], outcome: (id: string) => Outcome, now = Date.now()): LabRanking {
+export function labRanking(solved: Iterable<SolvedLite>, outcome: (id: string) => Outcome, now = Date.now()): LabRanking {
   const by = new Map<Lab, Acc>();
   // A few hundred distinct model strings among tens of thousands of proofs: each is matched once.
   const labs = new Map<string, Lab>();
@@ -79,7 +79,7 @@ export type ModelRow = Counts & { model: string; lab: Lab };
  * Results by the model each pull request declared, one row per model (lib/modelnames.ts), in the order of the labs
  * ranking. none: results that declare no model; other: results whose text names no model of the table.
  */
-export function modelRanking(solved: SolvedLite[], outcome: (id: string) => Outcome, now = Date.now()): { rows: ModelRow[]; none: number; other: number } {
+export function modelRanking(solved: Iterable<SolvedLite>, outcome: (id: string) => Outcome, now = Date.now()): { rows: ModelRow[]; none: number; other: number } {
   const by = new Map<string, { a: Acc; lab: Lab }>();
   const names = new Map<string, string | null>(); // each distinct text is matched once
   let none = 0, other = 0;
@@ -102,7 +102,7 @@ export function modelRanking(solved: SolvedLite[], outcome: (id: string) => Outc
 export type PersonCounts = [string, number, number, number, number, number, number, number, number];
 const PART = ["open", "pending", "misstated", "known", "warmup", "steps", "day", "week"] as const;
 /** Each contributor's results, in the order they first appear in the list. */
-export function personCounts(solved: SolvedLite[], outcome: (id: string) => Outcome, now = Date.now()): PersonCounts[] {
+export function personCounts(solved: Iterable<SolvedLite>, outcome: (id: string) => Outcome, now = Date.now()): PersonCounts[] {
   const by = new Map<string, Acc>();
   for (const s of solved) {
     const h = s.handle.toLowerCase();

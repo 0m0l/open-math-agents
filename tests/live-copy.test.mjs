@@ -63,6 +63,7 @@ g.__env = { DESK_KV: {
     const t = kv.get(k);
     if (t === undefined) return null;
     if (o?.type === "stream") return new Response(t).body;
+    if (o?.type === "arrayBuffer") return new TextEncoder().encode(t).buffer;
     return o?.type === "json" ? JSON.parse(t) : t;
   },
   async put(k, v) { kv.set(k, typeof v === "string" ? v : await new Response(v).text()); },
@@ -89,7 +90,14 @@ function data(n = 30) {
 beforeEach(() => { kv.clear(); colo = new Map(); g.__pending.length = 0; g.__env.LIVE_COPY = "1"; g.__env.LIVE_VIEW = "1"; now = START + ++week * 7 * DAY; data(); g.__tokens = []; });
 let n = 0;
 const load = (q, f) => import(`../${f}?i=${q}`);
-async function minute() { const db = await load(++n, "lib/db.ts"); const keys = await db.renewLedgerMerges(); await settle(); return keys; }
+/** The minute job, then its next run, which makes the labs report. */
+async function minute() {
+  const db = await load(++n, "lib/db.ts"), keys = await db.renewLedgerMerges();
+  await settle();
+  await (await load(++n, "lib/tablesmake.ts")).renewTables();
+  await settle();
+  return keys;
+}
 const PAGES = { live: "app/live/page.tsx", labsTab: "app/live/labs/page.tsx", countries: "app/live/countries/page.tsx", tokens: "app/live/tokens/page.tsx", labs: "app/labs/page.tsx", calendar: "app/calendar/page.tsx" };
 /** Each page in a new isolate of a data centre with nothing cached; reads: how often the ledger was read. */
 async function open(which = Object.keys(PAGES)) {

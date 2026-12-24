@@ -187,11 +187,14 @@ function rscSearch(url: URL): string {
   return pairs.length ? `?${pairs.join("&")}` : "";
 }
 const RSC_VARY = "x-rsc-vary";
+// The rankings of /contributors said "being prepared" from 19:33 on 24 Dec 2026 until their first copy: a page stored then would be shown once
+// more, up to a day later, in every data centre that has it. Under another key it is not (these pages only).
+const rankKey = (url: URL) => (url.pathname === "/contributors" && /[?&]window=(week|last-week|new|fields|models)(&|$)/.test(url.search) ? "|2" : "");
 
 async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const search = rscSearch(url);
   const marked = readsLang(req);
-  const key = new Request(`${ORIGIN}/${marked ? "__rsc_lang" : "__rsc"}/${BUILD}${RSC_ID}${url.pathname}${search}`);
+  const key = new Request(`${ORIGIN}/${marked ? "__rsc_lang" : "__rsc"}/${BUILD}${RSC_ID}${rankKey(url)}${url.pathname}${search}`);
   const hit = await cachedPage(cache, key, url.pathname);
   if (hit) {
     const stale = expired(hit);
@@ -366,8 +369,21 @@ export default {
     } catch (e) {
       console.error({ event: "ops_sample_error", error: String(e).slice(0, 300) });
     }
+    // The rankings, the labs report and the badges (lib/tablesmake.ts), about one minute in ten: after the steps above, so that a
+    // run cut off here does not cost them their minute, and never in the same run as the merges below, whose memory and time left
+    // nothing for them (24 Dec 2026).
+    let tables = false;
+    try {
+      const { renewTables } = await import("../lib/tablesmake");
+      const made = await renewTables(at);
+      tables = made !== null;
+      if (made) console.log({ event: "tables_renewed", keys: made });
+    } catch (e) {
+      console.error({ event: "tables_error", error: String(e).slice(0, 300) });
+    }
     // Last, because it takes the most memory: the shared ledger merges, made again before they run out (lib/db.ts
-    // renewLedgerMerges), so requests do not each build them.
+    // renewLedgerMerges), so requests do not each build them. Not in a run that made the tables above: in the next one.
+    if (tables) return;
     try {
       const { renewLedgerMerges } = await import("../lib/db");
       const renewed = await renewLedgerMerges();
@@ -622,7 +638,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     const marked = readsLang(req);
     if (!cache || !eligible(req, url)) return render(req, env, ctx, marked);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
-    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : marked ? "__html_lang" : "__html"}/${BUILD}${url.pathname}${url.search}`);
+    const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : marked ? "__html_lang" : "__html"}/${BUILD}${rankKey(url)}${url.pathname}${url.search}`);
     const hit = await cachedPage(cache, key, url.pathname);
     if (hit) {
       const stale = expired(hit);

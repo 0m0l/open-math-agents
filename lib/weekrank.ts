@@ -1,7 +1,6 @@
 /**
  * The rankings of /contributors besides the all-time board: this week, last week, the newcomers, by field and
- * by AI model. One pass over the credits the site already has, made after a renewal of the ledger's merges (lib/db.ts
- * renewLedgerMerges); a page only reads the result. Pure: no database, no catalogue. Tests: tests/week-rankings.test.mjs.
+ * by AI model. One pass over the credits the site already has, made by the cron (lib/tablesmake.ts); a page only reads the result. Pure: no database, no catalogue. Tests: tests/week-rankings.test.mjs.
  *
  * Points are read, never computed: each credit keeps the points its row has (0 while the solved list has them on hold),
  * and lands in one week, the week of its `at`. So the weeks add up to the credits given here.
@@ -80,15 +79,25 @@ class Tally {
  */
 export function weekRankings(credits: Iterable<RankCredit>, info: (id: string) => { outcome: Outcome; field: string | null },
   now = Date.now(), firstAt: (handle: string) => string | undefined = () => undefined): WeekRanks {
+  const t = weekTally(info, now);
+  for (const c of credits) t.add(c);
+  return t.done(firstAt);
+}
+
+/** weekRankings, given its credits one by one: they need not all be in memory together. */
+export function weekTally(info: (id: string) => { outcome: Outcome; field: string | null }, now: number) {
   const week = weekStart(now), last = week - 7 * DAY;
   const since = now - NEW_DAYS * DAY;
   const weeks = new Map<number, Tally>(), fields = new Map<string, { all: Tally; week: number }>();
   const everyone = new Tally();
   const first = new Map<string, number>();
-  // what labRanking and modelRanking read; problem_id is already what the result counts as (its outcome)
-  const results: { problem_id: string; handle: string; model: string | null; created_at: string }[] = [];
+  // what labRanking and modelRanking read, in columns (tens of thousands of rows); problem_id is already what the result counts as (its outcome)
+  const kinds: Outcome[] = [], handles: string[] = [], said: (string | null)[] = [], times: number[] = [];
+  const results = { *[Symbol.iterator]() {
+    for (let i = 0; i < kinds.length; i++) yield { problem_id: kinds[i], handle: handles[i], model: said[i], created_at: new Date(times[i]).toISOString() };
+  } };
   let count = 0, closures = 0;
-  for (const c of credits) {
+  const add = (c: RankCredit) => {
     const t = Date.parse(c.at), k = c.handle.toLowerCase();
     const w = weekStart(t);
     let tw = weeks.get(w);
@@ -102,31 +111,34 @@ export function weekRankings(credits: Iterable<RankCredit>, info: (id: string) =
     if (!f) fields.set(name, (f = { all: new Tally(), week: 0 }));
     f.all.add(c);
     if (w === week) f.week += c.points;
-    if (!c.result || c.later) continue;
+    if (!c.result || c.later) return;
     count++;
     if (c.reduction) closures++;
-    else results.push({ problem_id: outcome, handle: c.handle, model: c.model, created_at: c.at });
-  }
-  const isNew = (k: string) => {
-    const earlier = Date.parse(firstAt(k) ?? "");
-    const f = first.get(k);
-    return f !== undefined && f >= since && !(earlier < since);
+    else { kinds.push(outcome); handles.push(c.handle); said.push(c.model); times.push(t); }
   };
-  const known = (outcome: string) => outcome as Outcome;
-  const models = modelRanking(results, known, now);
-  const labs = labRanking(results, known, now);
-  return {
-    at: now, week: iso(week), last: iso(last), since: iso(since), later: false,
-    thisWeek: (weeks.get(week) ?? new Tally()).board(BOARD_ROWS),
-    lastWeek: (weeks.get(last) ?? new Tally()).board(BOARD_ROWS),
-    newcomers: everyone.board(BOARD_ROWS, isNew),
-    weeks: [...weeks.entries()].sort((a, b) => a[0] - b[0]).map(([w, t]) => {
-      const b = t.board(0);
-      return [iso(w), b.points, b.results, b.people];
-    }),
-    fields: [...fields.entries()].map(([name, f]) => ({ name, slug: fieldSlug(name), week: f.week, ...f.all.board(FIELD_ROWS) }))
-      .sort((a, b) => Number(a.name === NO_FIELD) - Number(b.name === NO_FIELD) || b.points - a.points || (a.name < b.name ? -1 : 1)),
-    models: models.rows, labs: labs.rows,
-    declared: { results: count, closures, none: models.none, other: models.other },
+  const done = (firstAt: (handle: string) => string | undefined): WeekRanks => {
+    const isNew = (k: string) => {
+      const earlier = Date.parse(firstAt(k) ?? "");
+      const f = first.get(k);
+      return f !== undefined && f >= since && !(earlier < since);
+    };
+    const known = (outcome: string) => outcome as Outcome;
+    const models = modelRanking(results, known, now);
+    const labs = labRanking(results, known, now);
+    return {
+      at: now, week: iso(week), last: iso(last), since: iso(since), later: false,
+      thisWeek: (weeks.get(week) ?? new Tally()).board(BOARD_ROWS),
+      lastWeek: (weeks.get(last) ?? new Tally()).board(BOARD_ROWS),
+      newcomers: everyone.board(BOARD_ROWS, isNew),
+      weeks: [...weeks.entries()].sort((a, b) => a[0] - b[0]).map(([w, t]) => {
+        const b = t.board(0);
+        return [iso(w), b.points, b.results, b.people];
+      }),
+      fields: [...fields.entries()].map(([name, f]) => ({ name, slug: fieldSlug(name), week: f.week, ...f.all.board(FIELD_ROWS) }))
+        .sort((a, b) => Number(a.name === NO_FIELD) - Number(b.name === NO_FIELD) || b.points - a.points || (a.name < b.name ? -1 : 1)),
+      models: models.rows, labs: labs.rows,
+      declared: { results: count, closures, none: models.none, other: models.other },
+    };
   };
+  return { add, done };
 }
