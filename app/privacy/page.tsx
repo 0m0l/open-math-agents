@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import LegalContact from "@/components/LegalContact";
-import { LANGS_ENABLED } from "@/lib/flags";
+import { LANGS_ENABLED, VOTE_ENABLED } from "@/lib/flags";
 import { tx } from "@/lib/i18n";
 import { LEGAL } from "@/lib/legal";
 import { REPO_URL } from "@/lib/site";
@@ -72,6 +72,7 @@ export default function Privacy() {
         <li><b>Your work page, if you link GitHub:</b> only you see it, also as a file to download. It brings together what we already have under your GitHub name: pull requests, files sent through the site and why some were refused, points and desk sessions. To check that the name is still yours, we ask GitHub with your account number, usually once a day at most, and keep the answer for a day.</li>
         {LANGS_ENABLED && <li><b>The language you chose</b> for the site while logged in, with your account.</li>}
         <li><b>What you follow:</b> the problems and people you chose, and when you last opened that list. Only you see it: no page shows who follows whom, or how many do. If you link GitHub, it is also in the file to download from your work page.</li>
+        {VOTE_ENABLED && <li><b>Your votes for the next fields:</b> the fields you chose and when, with your account, and how many votes you added in your last hour of voting. Only you see them: the page shows sums for each field and how many people voted, never who. To stop one person voting with many accounts, we also count the new voters of each internet connection: day by day, under a scrambled form of the address that changes every day, not next to your account, and deleted the first time the votes are counted on a later day, normally the next one. Your browser remembers which fields the home page has to show it next. If you press Vote there before you log in, the tab remembers that field: it is used for 15 minutes at most, and gone when you close the tab.</li>}
         <li><b>A donation:</b> Ko-fi or GitHub handles the payment. For the badge we keep your GitHub name, the date, where you gave and whether it is monthly, never the amount or your email address.</li>
       </ul>
 
@@ -118,7 +119,7 @@ export default function Privacy() {
 
       <h2 id="delete">See, correct or delete your data</h2>
       <p>
-        <b>There is no &quot;delete my account&quot; button yet.</b> Ask us, and we delete your account, its logins and what you follow by hand. One thing stays: the pair of
+        <b>There is no &quot;delete my account&quot; button yet.</b> Ask us, and we delete your account, its logins{VOTE_ENABLED ? ", your votes" : ""} and what you follow by hand. One thing stays: the pair of
         your GitHub name and number, so that nobody else can claim your profile. We also
         remove your email address from a proposal if you ask. Public contributions stay, as explained above. If you link GitHub, your work
         page gives you a copy of what it shows.
@@ -136,6 +137,7 @@ export default function Privacy() {
       <ul>
         <li><b>X and LinkedIn:</b> we would keep the same as for Google, plus your X user name, and show your X or LinkedIn name on your public profile.</li>
         <li><b>A password of our own:</b> stored only in a form that cannot be turned back into it. A cookie would remember your browser for 180 days.</li>
+        {!VOTE_ENABLED && <li><b>Votes for the next fields:</b> we would keep the fields you choose with your account, shown to nobody else, and a scrambled form of your internet address, deleted the first time the votes are counted on a later day, to stop one person voting with many accounts.</li>}
         {!LANGS_ENABLED && <li><b>Other languages:</b> the language you choose would be kept in one more cookie for a year and, if you are logged in, with your account.</li>}
       </ul>
       <p>We will update this page before any of them starts.</p>
