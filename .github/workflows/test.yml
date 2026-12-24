@@ -492,7 +492,7 @@ jobs:
       - name: Search-engine helpers (sitemap index and children, JSON-LD, problem descriptions)
         run: node --experimental-strip-types --no-warnings --test tests/seo.test.mjs
       - name: Light and dark (the script in the page head, the remembered choice, the colours)
-        run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/theme.test.mjs tests/mobile.test.mjs
       - name: Hosted MCP (JSON-RPC, tools/list, HTTP errors)
         run: node --experimental-strip-types --no-warnings --test tests/mcp.test.mjs
       - name: Incremental D1 catalogue import (diff, replay after a stop, same search results as a full import)

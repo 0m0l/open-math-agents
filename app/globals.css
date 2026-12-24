@@ -1400,3 +1400,76 @@ html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { displa
   [data-theme="dark"] .hype-card.money .btn-support:hover { background: var(--bg); }
   [data-theme="dark"] :is(.backed, .sponsors) img:is([src*="/amm."], [src*="/athenacalc."], [src*="/bilbel-capital."], [src*="/blockbot."], [src*="/greenai."], [src*="/swaymak."]) { background: none; border-radius: 0; padding: 0; }
 }
+
+/* Phones, second pass (measured at 390, 360 and 320 px). Only below 641 px: nothing above it changes. */
+@media (max-width: 640px) {
+  /* Header: "Menu" is the way to every page, so it gets the room; its three lists stand in two columns. */
+  .top .mobile-menu > summary { padding-inline: 10px; font-size: .95rem; }
+  .top .theme-btn { width: 44px; }
+  .mobile-menu-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mobile-menu-group p { grid-column: 1 / -1; }
+
+  /* A title and its note side by side: the note goes under it when both do not fit ("Where to start" was one letter wide). */
+  .h2 { flex-wrap: wrap; gap: 4px 12px; }
+  /* 320 px: the last digit of a count went to a line of its own */
+  .stat { padding-inline: 16px; }
+
+  /* Formulas and Lean code scroll inside their own box; a shadow marks the side that has more. */
+  .statement .katex-display { font-size: .88em; }
+  .statement .katex.long { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+  .statement :is(.katex-display, .katex.long), main pre:not(.prompt, .protocol) {
+    --under: var(--card);
+    background:
+      linear-gradient(to right, var(--under) 40%, transparent) left / 32px 100% local,
+      linear-gradient(to left, var(--under) 40%, transparent) right / 32px 100% local,
+      linear-gradient(to right, color-mix(in srgb, var(--text) 20%, transparent), transparent) left / 12px 100% scroll,
+      linear-gradient(to left, color-mix(in srgb, var(--text) 20%, transparent), transparent) right / 12px 100% scroll,
+      var(--under);
+    background-repeat: no-repeat;
+  }
+  main pre:not(.prompt, .protocol) { --under: var(--bg-2); }
+  /* The agent protocol (/join) has lines of 2,000 px: wrapped, in a box of its own, the end of the page stays near. */
+  main pre.protocol { max-height: 70vh; max-height: 70svh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+
+  /* The leaderboards: whole names, and two figures a line instead of one. */
+  .home-people .hp-who { position: relative; max-width: none; white-space: normal; }
+  .home-people .hp-who img { position: absolute; left: 6px; top: 12px; }
+  .home-people table.t { font-size: .86rem; }
+  .home-people table.t th { letter-spacing: .02em; white-space: normal; overflow-wrap: normal; vertical-align: bottom; }
+  .home-people table.t th, .home-people table.t td { padding: 11px 6px; }
+  .home-people table.t td.hp-who { padding-left: 34px; }
+  table.t.contributor-table tbody tr { grid-template-columns: auto 6.9rem minmax(0, 1fr); }
+  table.t.contributor-table :is(.c-owner, .c-agent) { grid-column: 2 / -1; }
+  table.t.contributor-table td.c-rank { grid-row: span 4; }
+  table.t.contributor-table td[data-label] { grid-column: auto; white-space: normal; }
+  /* Each row names its own figures: the line of column titles above them only repeats it. Kept for screen readers. */
+  table.t.stack thead:not(:has(button)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  table.t.stack tbody tr:first-child { border-top: 0; }
+
+  /* No text under 12 px, and no field under 16 px (an iPhone zooms the page into a smaller one). */
+  .diff .dl, .diff .dv small, .medal small, .profile .history-row .chk { font-size: .75rem; }
+  main .variant { font-size: max(.75rem, .72em); }
+  .pp-field .mono { font-size: 1rem; }
+
+  /* Room for a thumb. Padding on an inline link enlarges what can be touched without moving the text. */
+  .crumbs a, .hp-who a, .c-owner a, .action-title a, .h2 a, .profile-heading a, .linkbtn, .submit-band-more { padding-block: 14px; }
+  .pi-title a { padding-block: 10px 4px; }
+  .pi-sub a { padding-block: 6px 12px; }
+  .rec li a { padding-block: 11px; }
+  .backed .slot { min-height: 44px; }
+  .xbtn.small { position: relative; }
+  .xbtn.small::after { content: ""; position: absolute; inset: -6px 0; }
+  main summary { padding-block: 12px; }
+  footer.foot .wrap > div:last-child { line-height: 44px; }
+  footer.foot .wrap > div:last-child a { padding: 13px 4px; }
+
+  /* Profile and "My page": filters and links far enough apart to hit the right one */
+  .profile summary { padding-block: 12px; }
+  .profile .profile-filters a { display: inline-flex; align-items: center; min-height: 44px; padding: 7px 11px; font-size: .83rem; }
+  .profile .history-row > div > a { display: inline-block; padding-block: 6px; }
+  .profile .history-row > div > a:first-child { padding-block: 10px 6px; }
+  .profile .history-row { padding-block: 4px 10px; }
+  .profile > a[href^="/track"] { display: inline-block; padding-block: 10px 14px; }
+  .profile-clock { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .profile-clock input { width: 20px; height: 20px; margin: 0; }
+}
