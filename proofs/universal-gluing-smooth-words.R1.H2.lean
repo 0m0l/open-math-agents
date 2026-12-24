@@ -1,37 +1,10 @@
 import OMAReductions.R_universal_gluing_smooth_words_R1
 
-open OMA.S_universal_gluing_smooth_words
+section
+
+open OMA.S_universal_gluing_smooth_words OMA.R_universal_gluing_smooth_words_R1
 
 namespace SmoothFactorClosure
-
-lemma lengths_ne_nil : ∀ w : List Nat, w ≠ [] → lengths w ≠ []
-  | [], h => absurd rfl h
-  | [_], _ => by simp [lengths]
-  | a :: b :: rest, _ => by
-      simp only [lengths]
-      split <;> simp
-
-lemma lengths_pos : ∀ (w : List Nat) (k : Nat), k ∈ lengths w → 1 ≤ k
-  | [], _, hk => by simp [lengths] at hk
-  | [_], k, hk => by
-      simp [lengths] at hk
-      omega
-  | a :: b :: rest, k, hk => by
-      simp only [lengths] at hk
-      have hne : lengths (b :: rest) ≠ [] := lengths_ne_nil (b :: rest) (by simp)
-      cases hlen : lengths (b :: rest) with
-      | nil => exact absurd hlen hne
-      | cons m ms =>
-          rw [hlen] at hk
-          split at hk
-          · simp only [List.headD_cons, List.tail_cons, List.mem_cons] at hk
-            rcases hk with rfl | hmem
-            · omega
-            · exact lengths_pos (b :: rest) k (by rw [hlen]; exact List.mem_cons_of_mem m hmem)
-          · simp only [List.mem_cons] at hk
-            rcases hk with rfl | hmem
-            · omega
-            · exact lengths_pos (b :: rest) k (by rw [hlen]; simp [hmem])
 
 lemma lengths_append_disj : ∀ (a b : List Nat) (kb : Nat) (sb : List Nat),
     b ≠ [] → lengths b = kb :: sb →
@@ -86,38 +59,19 @@ lemma lengths_append_suffix_le (a b : List Nat) (h : ∀ k ∈ lengths (a ++ b),
     ∀ k ∈ lengths b, k ≤ 2 := by
   by_cases hb : b = []
   · subst hb; simp [lengths]
-  · have hne : lengths b ≠ [] := lengths_ne_nil b hb
-    cases hlb : lengths b with
-    | nil => exact absurd hlb hne
-    | cons kb sb =>
-        rcases lengths_append_disj a b kb sb hb hlb with heq | ⟨pa, ka, hka, _, hab⟩
-        · intro k hk
-          apply h k
-          rw [heq]
-          exact List.mem_append_right _ hk
-        · intro k hk
-          simp only [List.mem_cons] at hk
-          rcases hk with rfl | hmem
-          · have hsum : ka + k ≤ 2 := h (ka + k) (by rw [hab]; simp)
-            omega
-          · exact h k (by rw [hab]; simp [hmem])
-
-lemma lengths_cons_cases (x : Nat) (w : List Nat) :
-    (w = [] ∧ lengths (x :: w) = [1]) ∨
-    (∃ k ks, lengths w = k :: ks ∧ (lengths (x :: w) = (k + 1) :: ks ∨ lengths (x :: w) = 1 :: k :: ks)) := by
-  cases w with
-  | nil => exact Or.inl ⟨rfl, rfl⟩
-  | cons y ys =>
-      have hne : lengths (y :: ys) ≠ [] := lengths_ne_nil (y :: ys) (by simp)
-      cases hlen : lengths (y :: ys) with
-      | nil => exact absurd hlen hne
-      | cons k ks =>
-          right
-          refine ⟨k, ks, rfl, ?_⟩
-          simp only [lengths, hlen]
-          split
-          · exact Or.inl (by simp)
-          · exact Or.inr rfl
+  obtain ⟨kb, sb, hlb⟩ := List.exists_cons_of_ne_nil (lengths_ne_nil b hb)
+  rw [hlb]
+  rcases lengths_append_disj a b kb sb hb hlb with heq | ⟨pa, ka, hka, _, hab⟩
+  · intro k hk
+    apply h k
+    rw [heq]
+    exact List.mem_append_right _ hk
+  · intro k hk
+    simp only [List.mem_cons] at hk
+    rcases hk with rfl | hmem
+    · have hsum : ka + k ≤ 2 := h (ka + k) (by rw [hab]; simp)
+      omega
+    · exact h k (by rw [hab]; simp [hmem])
 
 lemma lengths_append_exact : ∀ (a b : List Nat) (x y : Nat),
     a.getLast? = some x → b.head? = some y →
@@ -217,27 +171,15 @@ lemma rtrim_append_of_ne_nil (p q : List Nat) (hq : q ≠ []) :
 
 lemma trim_rtrim_comm (l : List Nat) :
     (trim (trim l).reverse).reverse = trim (trim l.reverse).reverse := by
-  cases l with
-  | nil => simp [trim]
-  | cons x xs =>
-      cases xs with
-      | nil =>
-          by_cases hx : x = 1 <;> simp [trim, hx]
-      | cons y ys =>
-          have hne_y : (y :: ys) ≠ [] := by simp
-          have hsplit : x :: y :: ys = [x] ++ (y :: ys) := rfl
-          rw [hsplit]
-          rw [rtrim_append_of_ne_nil [x] (y :: ys) hne_y]
-          by_cases hx : x = 1
-          · subst hx
-            have h1 : trim ([1] ++ (y :: ys)) = y :: ys := by simp [trim]
-            have h2 : trim ([1] ++ (trim (y :: ys).reverse).reverse) = (trim (y :: ys).reverse).reverse := by
-              simp [trim]
-            rw [h1, h2]
-          · have h1 : trim ([x] ++ (y :: ys)) = [x] ++ (y :: ys) := by simp [trim, hx]
-            have h2 : trim ([x] ++ (trim (y :: ys).reverse).reverse) = [x] ++ (trim (y :: ys).reverse).reverse := by
-              simp [trim, hx]
-            rw [h1, h2, rtrim_append_of_ne_nil [x] (y :: ys) hne_y]
+  rcases l with _ | ⟨x, xs⟩
+  · simp [trim]
+  rcases List.eq_nil_or_concat xs with rfl | ⟨m, z, rfl⟩
+  · by_cases hx : x = 1 <;> simp [trim, hx]
+  · by_cases hx : x = 1 <;> by_cases hz : z = 1 <;> simp [trim, hx, hz]
+
+lemma rev_le (b c : List Nat) (h : ∀ k ∈ lengths (b ++ c), k ≤ 2) :
+    ∀ k ∈ lengths (c.reverse ++ b.reverse), k ≤ 2 := fun k hk =>
+  h k (by rwa [← List.reverse_append, lengths_reverse, List.mem_reverse] at hk)
 
 lemma trim_lengths_suffix (a b : List Nat) (h : ∀ k ∈ lengths (a ++ b), k ≤ 2) :
     ∃ p : List Nat, trim (lengths (a ++ b)) = p ++ trim (lengths b) := by
@@ -279,93 +221,44 @@ lemma trim_lengths_suffix (a b : List Nat) (h : ∀ k ∈ lengths (a ++ b), k �
               simp
 
 lemma lengths_factor_le (a b c : List Nat) (h : ∀ k ∈ lengths (a ++ b ++ c), k ≤ 2) :
-    ∀ k ∈ lengths b, k ≤ 2 := by
-  have h1 : ∀ k ∈ lengths (b ++ c), k ≤ 2 := by
-    have h' : ∀ k ∈ lengths (a ++ (b ++ c)), k ≤ 2 := by
-      simpa [List.append_assoc] using h
-    exact lengths_append_suffix_le a (b ++ c) h'
-  have h1_rev : ∀ k ∈ lengths (c.reverse ++ b.reverse), k ≤ 2 := by
-    intro k hk
-    have hrev : lengths (c.reverse ++ b.reverse) = (lengths (b ++ c)).reverse := by
-      rw [← List.reverse_append, lengths_reverse]
-    rw [hrev, List.mem_reverse] at hk
-    exact h1 k hk
-  have hb_rev : ∀ k ∈ lengths b.reverse, k ≤ 2 :=
-    lengths_append_suffix_le c.reverse b.reverse h1_rev
-  intro k hk
-  apply hb_rev k
-  rw [lengths_reverse, List.mem_reverse]
-  exact hk
+    ∀ k ∈ lengths b, k ≤ 2 := fun k hk =>
+  lengths_append_suffix_le c.reverse b.reverse
+    (rev_le b c (lengths_append_suffix_le a (b ++ c) (by simpa using h))) k
+    (by rwa [lengths_reverse, List.mem_reverse])
 
 lemma deriv_factor (a b c : List Nat) (h : ∀ k ∈ lengths (a ++ b ++ c), k ≤ 2) :
     ∃ a' c' : List Nat, deriv (a ++ b ++ c) = a' ++ deriv b ++ c' := by
   have h_assoc : ∀ k ∈ lengths (a ++ (b ++ c)), k ≤ 2 := by
     simpa [List.append_assoc] using h
   rcases trim_lengths_suffix a (b ++ c) h_assoc with ⟨p, hp⟩
-  have h_bc : ∀ k ∈ lengths (b ++ c), k ≤ 2 := lengths_append_suffix_le a (b ++ c) h_assoc
-  have h_cb_rev : ∀ k ∈ lengths (c.reverse ++ b.reverse), k ≤ 2 := by
-    intro k hk
-    have hrev : lengths (c.reverse ++ b.reverse) = (lengths (b ++ c)).reverse := by
-      rw [← List.reverse_append, lengths_reverse]
-    rw [hrev, List.mem_reverse] at hk
-    exact h_bc k hk
-  rcases trim_lengths_suffix c.reverse b.reverse h_cb_rev with ⟨q_rev, hq_rev⟩
+  rcases trim_lengths_suffix c.reverse b.reverse
+    (rev_le b c (lengths_append_suffix_le a (b ++ c) h_assoc)) with ⟨q_rev, hq_rev⟩
   have h_rtrim_bc : (trim (lengths (b ++ c)).reverse).reverse =
       (trim (lengths b).reverse).reverse ++ q_rev.reverse := by
-    have h1 : (lengths (b ++ c)).reverse = lengths (c.reverse ++ b.reverse) := by
-      rw [← List.reverse_append, lengths_reverse]
-    have h2 : (lengths b).reverse = lengths b.reverse := (lengths_reverse b).symm
-    rw [h1, hq_rev, ← h2]
-    simp
+    rw [← lengths_reverse, List.reverse_append, hq_rev, lengths_reverse, List.reverse_append]
   by_cases hdb : deriv b = []
-  · rw [hdb]
-    exact ⟨[], deriv (a ++ b ++ c), by simp⟩
-  · have htbc_ne : trim (lengths (b ++ c)) ≠ [] := by
-      intro hnil
-      have hlen_bc : deriv (b ++ c) = [] := by
-        unfold deriv
-        rw [hnil]
-        rfl
-      have h_comm : trim (trim (lengths (b ++ c)).reverse).reverse = [] := by
-        rw [← trim_rtrim_comm]
-        exact hlen_bc
-      rw [h_rtrim_bc] at h_comm
-      by_cases hrb : (trim (lengths b).reverse).reverse = []
-      · have hdb0 : deriv b = [] := by
-          unfold deriv
-          rw [trim_rtrim_comm, hrb]
-          rfl
-        exact hdb hdb0
-      · rw [trim_append_of_ne_nil _ _ hrb] at h_comm
-        have hdb0 : deriv b = [] := by
-          unfold deriv
-          rw [trim_rtrim_comm]
-          simp [List.append_eq_nil_iff] at h_comm
-          exact h_comm.1
-        exact hdb hdb0
-    have hrb_ne : (trim (lengths b).reverse).reverse ≠ [] := by
-      intro hnil
-      have hdb0 : deriv b = [] := by
-        unfold deriv
-        rw [trim_rtrim_comm, hnil]
-        rfl
-      exact hdb hdb0
-    refine ⟨p, q_rev.reverse, ?_⟩
+  · exact ⟨[], deriv (a ++ b ++ c), by simp [hdb]⟩
+  have hrb_ne : (trim (lengths b).reverse).reverse ≠ [] := by
+    intro hnil
+    apply hdb
     unfold deriv
-    rw [List.append_assoc, hp, rtrim_append_of_ne_nil p (trim (lengths (b ++ c))) htbc_ne]
-    rw [trim_rtrim_comm (lengths (b ++ c)), h_rtrim_bc]
-    rw [trim_append_of_ne_nil _ _ hrb_ne]
-    rw [← trim_rtrim_comm (lengths b)]
-    simp [List.append_assoc]
-
-lemma level_deriv (w : List Nat) : ∀ n : Nat, level (deriv w) n = level w (n + 1)
-  | 0 => rfl
-  | n + 1 => congrArg deriv (level_deriv w n)
-
-lemma smooth_deriv {w : List Nat} (hw : Smooth w) : Smooth (deriv w) := by
-  intro n
-  rw [level_deriv w n]
-  exact hw (n + 1)
+    rw [trim_rtrim_comm, hnil]
+    rfl
+  have key : trim (trim (lengths (b ++ c)).reverse).reverse = deriv b ++ q_rev.reverse := by
+    rw [h_rtrim_bc, trim_append_of_ne_nil _ _ hrb_ne, ← trim_rtrim_comm]
+    rfl
+  have htbc_ne : trim (lengths (b ++ c)) ≠ [] := by
+    intro hnil
+    apply hdb
+    have : trim (trim (lengths (b ++ c)).reverse).reverse = [] := by
+      rw [← trim_rtrim_comm, hnil]
+      rfl
+    rw [key] at this
+    exact (List.append_eq_nil_iff.1 this).1
+  refine ⟨p, q_rev.reverse, ?_⟩
+  show (trim (trim (lengths (a ++ b ++ c))).reverse).reverse = _
+  rw [List.append_assoc, hp, rtrim_append_of_ne_nil p _ htbc_ne, trim_rtrim_comm, key]
+  simp
 
 lemma smooth_factor_level : ∀ (n : Nat) (a b c : List Nat), Smooth (a ++ b ++ c) →
     (∀ x ∈ level b n, x = 1 ∨ x = 2) ∧ ∀ k ∈ lengths (level b n), k ≤ 2
@@ -375,18 +268,14 @@ lemma smooth_factor_level : ∀ (n : Nat) (a b c : List Nat), Smooth (a ++ b ++ 
       refine ⟨fun x hx => h0.1 x ?_, lengths_factor_le a b c h0.2⟩
       simp [hx]
   | n + 1, a, b, c, hs => by
-      have h0 := hs 0
-      simp only [level] at h0
-      rcases deriv_factor a b c h0.2 with ⟨a', c', hfac⟩
-      have hsd : Smooth (a' ++ deriv b ++ c') := by
-        rw [← hfac]
-        exact smooth_deriv hs
-      have ih := smooth_factor_level n a' (deriv b) c' hsd
-      rw [level_deriv b n] at ih
-      exact ih
+      obtain ⟨a', c', hfac⟩ := deriv_factor a b c (hs 0).2
+      rw [← level_deriv]
+      exact smooth_factor_level n a' (deriv b) c' (hfac ▸ smooth_deriv hs)
 
 end SmoothFactorClosure
 
 theorem OMA.solution : OMA.R_universal_gluing_smooth_words_R1.H2 := by
   intro a b c hs n
   exact SmoothFactorClosure.smooth_factor_level n a b c hs
+
+end
