@@ -23,7 +23,7 @@ and the comparison follows for any polynomial-time scale as in the source
 (`isPolyTime_rootTest`).
 -/
 
--- Source: proofs/PolyTime.isPolyTime_squareRootSumTwoSided.R1.H4.lean on main
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/PolyTime.isPolyTime_squareRootSumTwoSided.R1.H4.lean (via LTS Wiki)
 namespace PolyTimeSqrtH4Proof
 
 open Bool renaming cond_false → 𝒹,cond_true → 𝒽,toNat → 𝓖,false_eq_true → 𝓰,toNat_false → 𝓳,toNat_true → 𝓴
