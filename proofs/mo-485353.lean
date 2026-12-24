@@ -1,809 +1,738 @@
 import OMAStatements.S_mo_485353
-open Set Cardinal Order OMA.S_mo_485353
-namespace MC
-noncomputable section
+import Mathlib
 
-/-
-Motivation: Shelah and Shioya, "Nonreflecting stationary sets in P_{κ,λ}",
-sections 3 and 4 (https://shelah.logic.at/papers/764/).
-Here the chain need not cover the smaller ordinal. We use the color image
-as the trace and prove strict growth for *every* proper inclusion of bad sets.
+namespace OMA_H_O
+open Set Cardinal Order
 
-M and L have sizes continuum⁺ and continuum⁺⁺. Color L so that each color
-occurs at countable limits closed under any prescribed unary function.
-For a generalized club, build a matrix of chains in it. Synchronize countably
-many rows at a common trace of uncountable cofinality. A branching argument
-then produces a countable path whose supremum has exactly that trace endpoint
-as color. Its union witnesses stationarity (meets). On the other hand, along
-a continuous chain, a limit of bad stages cannot be bad: countable cofinality
-in L would force countable cofinality in the trace (growth and avoid).
--/
+lemma mn {P : Type} [LinearOrder P] [WellFoundedLT P] (s : Set P) (h : s.Nonempty) :
+    ∃ m ∈ s, ∀ x ∈ s, m ≤ x := by
+  obtain ⟨m, hm, h2⟩ := (wellFounded_lt (α := P)).has_min s h
+  exact ⟨m, hm, fun x hx => not_lt.1 (h2 x hx)⟩
 
-section Color
-variable {M L : Type} [LinearOrder L] [WellFoundedLT L] [IsRegularCardinalOrder L]
-  [Nonempty L] [NoMaxOrder L] [Nonempty M]
+structure Reg (P : Type) [LinearOrder P] [WellFoundedLT P] (κ : Cardinal.{0}) : Prop where
+  inf : ℵ₀ ≤ κ
+  bd : ∀ (ι : Type) (f : ι → P), #ι ≤ κ → ∃ b, ∀ t, f t < b
+  sm : ∀ i : P, #(Iio i) ≤ κ
 
-omit [Nonempty L] [NoMaxOrder L] in
-private theorem colBound {I : Type} (h : #I < #L) (f : I → L) :
-    ∃ b : L, ∀ i, f i < b := by
-  have hn : ¬ IsCofinal (range f) := by
-    intro hc
-    have hz := cof_le hc
-    rw [cof_eq_cardinalMk] at hz
-    exact h.not_ge (hz.trans mk_range_le)
-  obtain ⟨b, hb⟩ := not_isCofinal_iff.mp hn
-  exact ⟨b, fun i => hb (f i) (mem_range_self i)⟩
+lemma cof_tt (κ : Cardinal.{0}) (h : ℵ₀ ≤ κ) : Order.cof (succ κ).ord.ToType = succ κ := by
+  have h1 := (isRegular_succ h).cof_ord
+  have h2 := Ordinal.cof_type (succ κ).ord.ToType
+  rw [Ordinal.type_toType] at h2
+  rw [← h2, h1]
 
-private def colGood (g : L → L) (b : L) : Prop :=
-  (∀ a < b, g a < b) ∧ ∃ u : ℕ → L, (∀ n, u n < b) ∧ ∀ a < b, ∃ n, a < u n
-
-omit [Nonempty L] in
-private theorem colLimit (h : ℵ₀ < #L) (a : L) (g : L → L) :
-    ∃ b : L, a < b ∧ colGood g b := by
-  have step (x : L) : ∃ y : L, x < y ∧ ∀ t < x, g t < y := by
-    obtain ⟨p, hp⟩ := colBound (mk_Iio_lt x ord_cardinalMk) (fun t : Iio x => g t.1)
-    obtain ⟨q, hq⟩ := exists_gt x
-    exact ⟨max p q, hq.trans_le (le_max_right _ _),
-      fun t ht => (hp ⟨t, ht⟩).trans_le (le_max_left _ _)⟩
-  choose f hf using step
-  let u : ℕ → L := Nat.rec a (fun _ x => f x)
-  obtain ⟨z, hz⟩ := colBound (show #ℕ < #L by simpa using h) u
-  obtain ⟨b, hb, hmin⟩ := wellFounded_lt.has_min (upperBounds (range u))
-    ⟨z, by rintro _ ⟨n, rfl⟩; exact (hz n).le⟩
-  have hu (n : ℕ) : u n < b :=
-    (hf (u n)).1.trans_le (hb (mem_range_self (n + 1)))
-  have hc (t : L) (ht : t < b) : ∃ n, t < u n := by
-    by_contra! hle
-    exact hmin t (by rintro _ ⟨n, rfl⟩; exact hle n) ht
-  refine ⟨b, hu 0, ?_, u, hu, hc⟩
-  intro t ht
-  obtain ⟨n, hn⟩ := hc t ht
-  exact ((hf (u n)).2 t hn).trans (hu (n + 1))
-
--- Ulam's matrix: each row has a positive cell, and cofinally many rows
--- have their chosen positive cell in one and the same column.
-theorem coloring (hm : ℵ₀ < #M) (hl : #L = Order.succ (#M)) :
-    ∃ F : L → M, ∀ i : M, ∀ g : L → L, ∃ b : L, F b = i ∧
-      (∀ a < b, g a < b) ∧ ∃ u : ℕ → L, (∀ n, u n < b) ∧ ∀ a < b, ∃ n, a < u n := by
-  classical
-  have hml : #M < #L := by rw [hl]; exact Order.lt_succ _
-  have he (b : L) : Nonempty (Iio b ↪ M) := by
-    apply (Cardinal.le_def _ _).mp
-    exact Order.le_of_lt_succ ((mk_Iio_lt b ord_cardinalMk).trans_eq hl)
-  let e (b : L) := (he b).some
-  have row (a : L) : ∃ j : M, ∀ g : L → L, ∃ b : L,
-      (∃ h : a < b, e b ⟨a, h⟩ = j) ∧ colGood g b := by
-    by_contra no
-    have fail (j : M) : ∃ g : L → L, ¬ ∃ b : L,
-        (∃ h : a < b, e b ⟨a, h⟩ = j) ∧ colGood g b :=
-      not_forall.mp (fun hj => no ⟨j, hj⟩)
-    choose g hg using fail
-    choose G hG using fun t : L => colBound hml (fun j => g j t)
-    obtain ⟨b, hab, hb, hu⟩ := colLimit (hm.trans hml) a G
-    let j := e b ⟨a, hab⟩
-    exact hg j ⟨b, ⟨hab, rfl⟩, fun t ht => (hG t j).trans (hb t ht), hu⟩
-  choose c hc using row
-  have many : ∃ j : M, IsCofinal {a : L | c a = j} := by
-    by_contra no
-    choose f hf using fun j : M => not_isCofinal_iff.mp
-      (show ¬ IsCofinal {a : L | c a = j} from fun h => no ⟨j, h⟩)
-    obtain ⟨b, hb⟩ := colBound hml f
-    exact (hb (c b)).not_ge (hf (c b) b rfl).le
-  obtain ⟨j, hj⟩ := many
-  have hcard := cof_le hj
-  rw [cof_eq_cardinalMk] at hcard
-  obtain ⟨r⟩ := (Cardinal.le_def _ _).mp (hml.le.trans hcard)
-  let P (b : L) (i : M) := ∃ h : (r i).1 < b, e b ⟨(r i).1, h⟩ = j
-  let F (b : L) := if h : ∃ i, P b i then h.choose else Classical.arbitrary M
-  refine ⟨F, fun i g => ?_⟩
-  obtain ⟨b, ⟨lt, heq⟩, good⟩ := hc (r i).1 g
-  have hp : ∃ k, P b k := ⟨i, lt, heq.trans (r i).2⟩
-  refine ⟨b, ?_, good⟩
-  have hfb : P b (F b) := by
-    dsimp only [F]
-    rw [dif_pos hp]
-    exact hp.choose_spec
-  obtain ⟨h, hh⟩ := hfb
-  exact r.injective (Subtype.ext (congrArg (fun x : Iio b => x.val)
-    ((e b).injective (hh.trans (heq.trans (r i).2).symm))))
-end Color
-section
-variable {M L : Type}
-
-inductive trTree (L : Type) where
-  | leaf
-  | node (bound : L) (child : L → trTree L)
-
-def trBelow (u : trTree L) : trTree L → Prop
-  | .leaf => False
-  | .node _ k => ∃ c, k c = u
-
-theorem trNoPath (f : ℕ → trTree L) (hf : ∀ n, trBelow (f (n+1)) (f n)) : False := by
-  suffices ∀ t : trTree L, ∀ n, f n = t → False from this (f 0) 0 rfl
-  intro t
-  induction t with
-  | leaf =>
-    intro n hn
-    have h := hf n
-    rw [hn] at h
-    exact h
-  | node b k ih =>
-    intro n hn
-    have h := hf n
-    rw [hn] at h
-    obtain ⟨c, hc⟩ : ∃ c, k c = f (n+1) := h
-    exact ih c (n+1) hc.symm
-
-variable [LinearOrder L]
-
-inductive trBad (R : L → L → Prop) : L → trTree L → Prop where
-  | step (a b : L) (k : L → trTree L)
-      (h : ∀ c, b < c → R a c → trBad R c (k c)) :
-      trBad R a (.node b k)
-
-theorem trInfo {r : L → L → Prop} {a : L} {t : trTree L} (h : trBad r a t) :
-    ∃ b : L, ∀ c, b < c → r a c → ∃ u, trBad r c u ∧ trBelow u t := by
-  cases h with
-  | step a b k h => exact ⟨b, fun c hc hr => ⟨k c, h c hc hr, c, rfl⟩⟩
-
-variable [WellFoundedLT L] [IsRegularCardinalOrder L] [Nonempty L] [NoMaxOrder L]
-  [Nonempty M]
-
-omit [Nonempty M] in
-theorem branch (hl : #L = Order.succ (#M)) (R : M → L → L → Prop)
-    (h : ∀ f : ℕ → L, StrictMono f → ∃ i, ∀ n, R i (f n) (f (n+1))) :
-    ∃ i : M, ∃ D : Set L, D.Nonempty ∧ ∀ a ∈ D, ∀ b : L, ∃ c ∈ D, b < c ∧ R i a c := by
-  classical
-  let D := fun i => {a : L | ¬ ∃ t, trBad (R i) a t}
-  by_cases good : ∃ i, (D i).Nonempty
-  · obtain ⟨i, hi⟩ := good
-    refine ⟨i, D i, hi, ?_⟩
-    intro a ha b
+lemma reg_tt (κ : Cardinal.{0}) (h : ℵ₀ ≤ κ) : Reg (succ κ).ord.ToType κ where
+  inf := h
+  bd := by
+    intro ι f hι
     by_contra hc
-    have hk : ∀ c, ∃ t, b < c → R i a c → trBad (R i) c t := by
-      intro c
-      by_cases e : ∃ t, trBad (R i) c t
-      · obtain ⟨t, ht⟩ := e
-        exact ⟨t, fun _ _ => ht⟩
-      · exact ⟨.leaf, fun hbc hr => False.elim (hc ⟨c, e, hbc, hr⟩)⟩
-    choose k hκ using hk
-    exact ha ⟨_, trBad.step a b k hκ⟩
-  have bad : ∀ (i : M) (a : L), ∃ t, trBad (R i) a t := by
-    intro i a
-    by_contra he
-    exact good ⟨i, a, he⟩
-  let S := {p : L × (M → trTree L) // ∀ i, trBad (R i) p.1 (p.2 i)}
-  have nextStep : ∀ p : S, ∃ q : S, p.val.1 < q.val.1 ∧
-      ∀ i, R i p.val.1 q.val.1 → trBelow (q.val.2 i) (p.val.2 i) := by
-    intro p
-    choose b hb using fun i => trInfo (p.property i)
-    have hml : #M < Order.cof L := by
-      rw [Order.cof_eq_cardinalMk, hl]
-      exact Order.lt_succ _
-    have hbdd : BddAbove (Set.range b) :=
-      not_isCofinal_iff_bddAbove.mp fun he => (cof_le he).not_gt (mk_range_le.trans_lt hml)
-    obtain ⟨d, hd⟩ := hbdd
-    obtain ⟨c, hc⟩ := exists_gt (max p.val.1 d)
-    have he : ∀ i, ∃ u, trBad (R i) c u ∧ (R i p.val.1 c → trBelow u (p.val.2 i)) := by
-      intro i
-      by_cases hr : R i p.val.1 c
-      · obtain ⟨u, hu, ht⟩ := hb i c (lt_of_le_of_lt (hd (mem_range_self i)) (max_lt_iff.mp hc).2) hr
-        exact ⟨u, hu, fun _ => ht⟩
-      · obtain ⟨u, hu⟩ := bad i c
-        exact ⟨u, hu, fun hri => False.elim (hr hri)⟩
-    choose u hu using he
-    exact ⟨⟨(c, u), fun i => (hu i).1⟩, (max_lt_iff.mp hc).1, fun i => (hu i).2⟩
-  choose step hs using nextStep
-  obtain ⟨a⟩ := (inferInstance : Nonempty L)
-  choose v hv using fun i => bad i a
-  let f : ℕ → S := Nat.rec (motive := fun _ => S) ⟨(a,v), hv⟩ (fun _ p => step p)
-  obtain ⟨i, hi⟩ := h (fun n => (f n).val.1) (strictMono_nat_of_lt_succ fun n => (hs (f n)).1)
-  exact False.elim <| trNoPath (fun n => (f n).val.2 i) (fun n => (hs (f n)).2 i (hi n))
-
-end
-section Path
-variable {M L : Type} [LinearOrder L] [WellFoundedLT L] [IsRegularCardinalOrder L]
-  [Nonempty L] [NoMaxOrder L] [Nonempty M]
-
-omit [Nonempty M] in
-theorem path (hl : #L = Order.succ (#M)) (R : M → L → L → Prop)
-    (h : ∀ f : ℕ → L, StrictMono f → ∃ i, ∀ n, R i (f n) (f (n+1)))
-    (F : L → M)
-    (hF : ∀ i : M, ∀ g : L → L, ∃ b : L, F b = i ∧
-      (∀ a < b, g a < b) ∧ ∃ u : ℕ → L, (∀ n, u n < b) ∧ ∀ a < b, ∃ n, a < u n)
-    (B : L → L) :
-    ∃ (b : L) (f : ℕ → L), (∀ n, R (F b) (f n) (f (n+1))) ∧
-      (∀ n, B (f n) < b) ∧ ∀ a < b, ∃ n, a < f n := by
-  classical
-  obtain ⟨i, D, ⟨d, hd⟩, extD⟩ := branch hl R h
-  have bound (t : L) : ∃ y : L, ∀ a ∈ D, a < t → ∃ c ∈ D, t < c ∧ R i a c ∧ c < y := by
-    have pick (a : Iio t) : ∃ c : L, a.val ∈ D → c ∈ D ∧ t < c ∧ R i a.val c := by
-      by_cases ha : a.val ∈ D
-      · obtain ⟨c, hc, ht, hr⟩ := extD _ ha t
-        exact ⟨c, fun _ => ⟨hc, ht, hr⟩⟩
-      · exact ⟨a.val, fun e => False.elim (ha e)⟩
-    choose p hp using pick
-    obtain ⟨y, hy⟩ := colBound (mk_Iio_lt t ord_cardinalMk) p
-    refine ⟨y, ?_⟩
-    intro a ha hlt
-    obtain ⟨hc, ht, hr⟩ := hp ⟨a, hlt⟩ ha
-    exact ⟨_, hc, ht, hr, hy ⟨a, hlt⟩⟩
-  choose g hg using bound
-  obtain ⟨b, hfb, hb, u, hu, hco⟩ := hF i (fun t => max (max d (B t)) (g t))
-  have hstart : d < b := (max_lt_iff.mp (max_lt_iff.mp (hb _ (hu 0))).1).1
-  let S := {x : L // x ∈ D ∧ x < b}
-  have step (n : ℕ) (x : S) : ∃ y : S, u n < y.val ∧ R i x.val y.val := by
-    obtain ⟨m, hm⟩ := hco x.val x.property.2
-    let t := max (u n) (u m)
-    have ht : t < b := max_lt (hu n) (hu m)
-    obtain ⟨c, hc, htc, hr, hcg⟩ := hg t x.val x.property.1 (hm.trans_le (le_max_right _ _))
-    exact ⟨⟨c, hc, hcg.trans (max_lt_iff.mp (hb t ht)).2⟩,
-      lt_of_le_of_lt (le_max_left _ _) htc, hr⟩
-  choose k hk using step
-  let f : ℕ → S := Nat.rec (motive := fun _ => S) ⟨d, hd, hstart⟩ k
-  refine ⟨b, fun n => (f n).val, ?_, ?_, ?_⟩
-  · rw [hfb]
-    exact fun n => (hk n (f n)).2
-  · exact fun n => (max_lt_iff.mp (max_lt_iff.mp (hb _ (f n).property.2)).1).2
-  · intro a ha
-    obtain ⟨n, hn⟩ := hco a ha
-    exact ⟨n+1, hn.trans (hk n (f n)).1⟩
-
-end Path
+    push Not at hc
+    have h1 : IsCofinal (range f) := by
+      intro x
+      obtain ⟨t, ht⟩ := hc x
+      exact ⟨f t, ⟨t, rfl⟩, ht⟩
+    have h2 := Order.cof_le h1
+    rw [cof_tt κ h] at h2
+    have h3 : succ κ ≤ κ := h2.trans (mk_range_le.trans hι)
+    exact absurd h3 (not_le.2 (lt_succ κ))
+  sm := fun i => lt_succ_iff.1 (mk_Iio_toType_ord_lt i)
 
 section
-variable {M L : Type} [LinearOrder M] [WellFoundedLT M] [IsRegularCardinalOrder M]
+variable {P : Type} [LinearOrder P] [WellFoundedLT P] {κ : Cardinal.{0}}
 
-private theorem syBound {A B : Type} [LinearOrder B] (f : A → B)
-    (h : #A < Order.cof B) : ∃ b, ∀ a, f a < b := by
-  have hn : ¬IsCofinal (Set.range f) := fun hc =>
-    h.not_ge ((Order.cof_le hc).trans mk_range_le)
-  obtain ⟨b, hb⟩ := not_isCofinal_iff.mp hn
-  exact ⟨b, fun a => hb (f a) ⟨a, rfl⟩⟩
+lemma Reg.gt (h : Reg P κ) (x : P) : ∃ y, x < y := by
+  obtain ⟨b, hb⟩ := h.bd Unit (fun _ => x) (by simpa using (one_lt_aleph0.le.trans h.inf))
+  exact ⟨b, hb ()⟩
 
--- Close under the prescribed operation along a sequence of length ω₁.
-private theorem syClose (hm : ℵ₁ < #M) (g : M → M) (hg : ∀ a, a < g a) :
-    ∃ i : M, (∀ a < i, ∃ b < i, a ≤ b ∧ g b < i) ∧
-      (∀ u : ℕ → Set.Iio i, ∃ j : Set.Iio i, ∀ n, u n < j) ∧
-      (Set.Iio i).Nonempty := by
+lemma Reg.ic (h : Reg P κ) (x : P) : #(Iic x) ≤ κ := by
+  obtain ⟨y, hy⟩ := h.gt x
+  exact (mk_le_mk_of_subset (fun z hz => lt_of_le_of_lt hz hy)).trans (h.sm y)
+
+lemma clos (h : Reg P κ) (N : Type) [LinearOrder N] [WellFoundedLT N] [Nonempty N]
+    (hN : ∀ n : N, ∃ m, n < m) (hc : #N ≤ κ) (G : P → P) (c : P) :
+    ∃ i, ∃ b : N → P, StrictMono b ∧ (∀ n, b n < i) ∧ (∀ k < i, ∃ n, k < b n) ∧ c < i ∧
+      ∀ k < i, G k < i := by
+  have h1 : ∀ k, ∃ g, k < g ∧ ∀ k' ≤ k, G k' < g := by
+    intro k
+    obtain ⟨g, hg⟩ := h.bd (Iic k) (fun t => max t.1 (G t.1)) (h.ic k)
+    exact ⟨g, (le_max_left _ _).trans_lt (hg ⟨k, le_refl k⟩),
+      fun k' hk => (le_max_right _ _).trans_lt (hg ⟨k', hk⟩)⟩
+  choose g hg1 hg2 using h1
+  have h2 : ∀ (n : N) (f : Iio n → P), ∃ b, c < b ∧ ∀ t, g (f t) < b := by
+    intro n f
+    obtain ⟨b, hb⟩ := h.bd (Iio n) (fun t => g (f t)) ((mk_set_le _).trans hc)
+    obtain ⟨b', hb'⟩ := h.gt (max b c)
+    exact ⟨b', (le_max_right _ _).trans_lt hb', fun t => (hb t).trans ((le_max_left _ _).trans_lt hb')⟩
+  choose B hB1 hB2 using h2
+  let b : N → P := (wellFounded_lt (α := N)).fix (fun n ih => B n (fun t => ih t.1 t.2))
+  have hb : ∀ n, b n = B n (fun t => b t.1) := fun n => WellFounded.fix_eq _ _ _
+  have hb1 : ∀ n, c < b n := fun n => by rw [hb]; exact hB1 _ _
+  have hb2 : ∀ m n, m < n → g (b m) < b n := fun m n hm => by
+    rw [hb n]; exact hB2 n (fun t => b t.1) ⟨m, hm⟩
+  have hne : {v | ∀ n, b n < v}.Nonempty := h.bd N b hc
+  obtain ⟨i, hi, hmin⟩ := mn _ hne
+  have hi2 : ∀ k < i, ∃ n, k < b n := by
+    intro k hk
+    have : ¬ ∀ n, b n < k := fun hh => absurd hk (not_lt.2 (hmin k hh))
+    push Not at this
+    obtain ⟨n, hn⟩ := this
+    obtain ⟨m, hm⟩ := hN n
+    exact ⟨m, hn.trans_lt ((hg1 _).trans (hb2 n m hm))⟩
+  refine ⟨i, b, fun m n hm => (hg1 _).trans (hb2 m n hm), hi, hi2, ?_, ?_⟩
+  · exact (hb1 (Classical.arbitrary N)).trans (hi _)
+  · intro k hk
+    obtain ⟨n, hn⟩ := hi2 k hk
+    obtain ⟨m, hm⟩ := hN n
+    exact ((hg2 _ k hn.le).trans (hb2 n m hm)).trans (hi m)
+
+lemma clubs (h : Reg P κ) (G : P → P) (c : P) :
+    ∃ U : Set P, IsClub U ∧ ∀ j ∈ U, c < j ∧ ∀ k < j, G k < j := by
+  refine ⟨{j | c < j ∧ ∀ k < j, G k < j}, ⟨?_, ?_⟩, fun j hj => hj⟩
+  · intro d hd hne _ a ha
+    obtain ⟨j, hj⟩ := hne
+    refine ⟨(hd hj).1.trans_le (ha.1 hj), fun k hk => ?_⟩
+    obtain ⟨j', hj', hk'⟩ := (lt_isLUB_iff ha).1 hk
+    exact ((hd hj').2 k hk').trans_le (ha.1 hj')
+  · intro x
+    obtain ⟨i, b, _, _, _, h1, h2⟩ := clos h ℕ (fun n => ⟨n+1, by omega⟩)
+      (by simpa using h.inf) G (max c x)
+    exact ⟨i, ⟨(le_max_left _ _).trans_lt h1, h2⟩, ((le_max_right _ _).trans_lt h1).le⟩
+
+def Lad (s : ℕ → P) (δ : P) : Prop := (∀ n, s n < δ) ∧ ∀ β < δ, ∃ n, β < s n
+
+lemma closL (h : Reg P κ) (F : List P → P) :
+    ∃ δ, (∃ s, Lad s δ) ∧ ∀ l : List P, (∀ b ∈ l, b < δ) → F l < δ := by
+  have h1 : ∀ k : P, ∃ g, ∀ l : List P, (∀ b ∈ l, b ≤ k) → F l < g := by
+    intro k
+    obtain ⟨g, hg⟩ := h.bd (List (Iic k)) (fun l => F (l.map Subtype.val))
+      ((mk_list_le_max _).trans (max_le h.inf (h.ic k)))
+    refine ⟨g, fun l hl => ?_⟩
+    have := hg (l.attach.map (fun b => ⟨b.1, hl b.1 b.2⟩))
+    simpa [List.map_map, Function.comp_def] using this
+  choose g hg using h1
+  obtain ⟨i, b, _, h2, h3, h4, h5⟩ := clos h ℕ (fun n => ⟨n+1, by omega⟩)
+      (by simpa using h.inf) g (F [])
+  refine ⟨i, ⟨b, h2, h3⟩, fun l hl => ?_⟩
+  have : ∃ k < i, ∀ b ∈ l, b ≤ k := by
+    clear hg
+    induction l with
+    | nil => exact ⟨_, h4, by simp⟩
+    | cons a l ih =>
+      obtain ⟨k, hk, hk'⟩ := ih (fun b hb => hl b (by simp [hb]))
+      refine ⟨max a k, max_lt (hl a (by simp)) hk, ?_⟩
+      intro b hb
+      rcases List.mem_cons.1 hb with rfl | hb
+      · exact le_max_left _ _
+      · exact (hk' b hb).trans (le_max_right _ _)
+  obtain ⟨k, hk, hk'⟩ := this
+  exact (hg k l hk').trans (h5 k hk)
+
+lemma guess (h : Reg P κ) (M : Type) [Nonempty M] (hM : #M ≤ κ) :
+    ∃ E : P → ℕ → M, ∀ (i : M) (F : List P → P), ∃ δ, (∃ s, Lad s δ) ∧
+      (∀ l : List P, (∀ b ∈ l, b < δ) → F l < δ) ∧ ∃ n, E δ n = i := by
   classical
-  let J : Type := (ℵ₁ : Cardinal.{0}).ord.ToType
-  have hj : #J < Order.cof M := by
-    rw [Order.cof_eq_cardinalMk]
-    simpa only [J, mk_toType, card_ord] using hm
-  have hc : #ℕ < Order.cof J := by
-    dsimp only [J]
-    rw [mk_nat, Ordinal.cof_toType, isRegular_aleph_one.cof_ord]
-    exact aleph0_lt_aleph_one
-  have hn : Nonempty J := Ordinal.nonempty_toType_iff.mpr isRegular_aleph_one.ord_pos.ne'
-  have hb : ∀ j : J, ∀ v : Set.Iio j → M, ∃ b : M, ∀ a, g (v a) < b :=
-    fun j v => syBound (fun a => g (v a)) ((mk_set_le _).trans_lt hj)
-  choose B hB using hb
-  let step : ∀ j : J, (∀ a : J, a < j → M) → M :=
-    fun j prev => B j (fun a => prev a.val a.property)
-  let f : J → M := wellFounded_lt.fix (C := fun _ => M) step
-  have hf : ∀ a b : J, a < b → g (f a) < f b := by
-    intro a b hab
-    have eq : f b = B b (fun z => f z.val) := by
-      change wellFounded_lt.fix (C := fun _ => M) step b = _
-      rw [WellFounded.fix_eq]
-    rw [eq]
-    exact hB b (fun z => f z.val) ⟨a, hab⟩
-  let s : Set M := {b | ∀ a, f a < b}
-  have hs : s.Nonempty := syBound f hj
-  let i := wellFounded_lt.min s hs
-  have hi : ∀ a, f a < i := wellFounded_lt.min_mem s hs
-  have ha : ∀ y < i, ∃ a, y ≤ f a := by
-    intro y hy
-    by_contra! h
-    exact hy.not_ge (wellFounded_lt.min_le (s := s) (x := y) h)
-  refine ⟨i, ?_, ?_, ⟨f hn.some, hi _⟩⟩
-  · intro y hy
-    obtain ⟨a, hay⟩ := ha y hy
-    obtain ⟨b, hb'⟩ := syBound (fun _ : ℕ => a) hc
-    exact ⟨f a, hi a, hay, (hf a b (hb' 0)).trans (hi b)⟩
-  · intro u
-    choose v hv using fun n => ha (u n).val (u n).property
-    obtain ⟨b, hb'⟩ := syBound v hc
-    exact ⟨⟨f b, hi b⟩, fun n => (hv n).trans_lt ((hg _).trans (hf _ b (hb' n)))⟩
-
-theorem sync (hm : ℵ₁ < #M) (x : ℕ → M → Set L) (t : ℕ → M → Set M)
-    (hx : ∀ n, Monotone (x n)) (ht : ∀ n, Monotone (t n))
-    (hs : ∀ n i, #(x n i) < #M) (hu : ∀ n i, #(t n i) < #M)
-    (hc : ∀ n i, i ∈ t n i) (hy : ∀ n i, x n i ⊆ ⋃ j, x (n+1) j) :
-    ∃ i : M, (∀ n, (⋃ j : Set.Iio i, x n j.val) ⊆ ⋃ j : Set.Iio i, x (n+1) j.val) ∧
-      (∀ n, (⋃ j : Set.Iio i, t n j.val) = Set.Iio i) ∧
-      (∀ u : ℕ → Set.Iio i, ∃ j : Set.Iio i, ∀ n, u n < j) ∧ (Set.Iio i).Nonempty := by
-  classical
-  have hw : ∀ i : M, ∀ n : ℕ, ∃ b : M,
-      x n i ⊆ x (n+1) b ∧ t n i ⊆ Set.Iio b := by
-    intro i n
-    choose f hf using fun y : x n i => Set.mem_iUnion.mp (hy n i y.property)
-    obtain ⟨b, hb⟩ := syBound f (by rw [Order.cof_eq_cardinalMk]; exact hs n i)
-    obtain ⟨c, htc⟩ := syBound (fun y : t n i => y.val)
-      (by rw [Order.cof_eq_cardinalMk]; exact hu n i)
-    refine ⟨max b c, ?_, ?_⟩
-    · intro y h
-      exact hx (n+1) ((hb ⟨y, h⟩).le.trans (le_max_left b c)) (hf ⟨y, h⟩)
-    · intro y h
-      exact (htc ⟨y, h⟩).trans_le (le_max_right b c)
-  choose w hw' using hw
-  have hn : #ℕ < Order.cof M := by
-    rw [mk_nat, Order.cof_eq_cardinalMk]
-    exact aleph0_lt_aleph_one.trans hm
-  choose g hg using fun i => syBound (w i) hn
-  have hgt : ∀ i, i < g i :=
-    fun i => lt_trans ((hw' i 0).2 (hc 0 i)) (hg i 0)
-  obtain ⟨i, hi, hcount, hne⟩ := syClose hm g hgt
-  refine ⟨i, ?_, ?_, hcount, hne⟩
-  · intro n y hy'
-    obtain ⟨a, ha⟩ := Set.mem_iUnion.mp hy'
-    obtain ⟨b, _, hab, hgb⟩ := hi a.val a.property
-    exact Set.mem_iUnion.mpr ⟨⟨w b n, (hg b n).trans hgb⟩, (hw' b n).1 (hx n hab ha)⟩
-  · intro n
-    apply Set.Subset.antisymm
-    · intro y hy'
-      obtain ⟨a, ha⟩ := Set.mem_iUnion.mp hy'
-      obtain ⟨b, _, hab, hgb⟩ := hi a.val a.property
-      exact lt_trans ((hw' b n).2 (ht n hab ha)) ((hg b n).trans hgb)
-    · intro y hy'
-      exact Set.mem_iUnion.mpr ⟨⟨y, hy'⟩, hc n y⟩
+  let η : P → ℕ → P := fun δ => if hs : ∃ s, Lad s δ then hs.choose else fun _ => δ
+  have hη : ∀ δ, (∃ s, Lad s δ) → Lad (η δ) δ := by
+    intro δ hs
+    simp only [η, dif_pos hs]
+    exact hs.choose_spec
+  let V : Set P := {γ | ∀ F : List P → P, ∃ δ, (∃ s, Lad s δ) ∧
+      (∀ l : List P, (∀ b ∈ l, b < δ) → F l < δ) ∧ ∃ n, η δ n = γ}
+  have hV : ∀ ζ, ∃ γ ∈ V, ζ ≤ γ := by
+    intro ζ
+    by_contra hc
+    push Not at hc
+    have h1 : ∀ γ, ∃ F : List P → P, ζ ≤ γ → ∀ δ, (∃ s, Lad s δ) →
+      (∀ l : List P, (∀ b ∈ l, b < δ) → F l < δ) → ∀ n, η δ n ≠ γ := by
+      intro γ
+      by_cases hγ : ζ ≤ γ
+      · have : γ ∉ V := fun hv => absurd hγ (not_le.2 (hc γ hv))
+        simp only [V, mem_setOf_eq] at this
+        push Not at this
+        obtain ⟨F, hF⟩ := this
+        exact ⟨F, fun _ δ a b => by obtain ⟨s, hs⟩ := a; first | exact hF δ ⟨s, hs⟩ b | exact hF δ s hs b⟩
+      · exact ⟨fun _ => γ, fun hh => absurd hh hγ⟩
+    choose F hF using h1
+    obtain ⟨δ, hδ, hcl⟩ := closL h (fun l => match l with
+      | [] => ζ
+      | γ :: l => F γ l)
+    obtain ⟨n, hn⟩ := (hη δ hδ).2 ζ (hcl [] (by simp))
+    refine hF (η δ n) hn.le δ hδ (fun l hl => ?_) n rfl
+    refine hcl (η δ n :: l) ?_
+    intro b hb
+    rcases List.mem_cons.1 hb with rfl | hb
+    · exact (hη δ hδ).1 n
+    · exact hl b hb
+  have hVc : #M ≤ #V := by
+    rcases le_total (#V) κ with hh | hh
+    · obtain ⟨b, hb⟩ := h.bd V Subtype.val hh
+      obtain ⟨γ, hγ, hh⟩ := hV b
+      exact absurd (hb ⟨γ, hγ⟩) (not_lt.2 hh)
+    · exact hM.trans hh
+  obtain ⟨φ⟩ := hVc
+  have hinj : Function.Injective (fun i => (φ i).1) := Subtype.val_injective.comp φ.injective
+  refine ⟨fun δ n => Function.invFun (fun i => (φ i).1) (η δ n), fun i F => ?_⟩
+  obtain ⟨δ, h1, h2, n, hn⟩ := (φ i).2 F
+  refine ⟨δ, h1, h2, n, ?_⟩
+  show Function.invFun (fun i => (φ i).1) (η δ n) = i
+  rw [hn]
+  exact Function.leftInverse_invFun hinj i
 end
 
-section Matrix
-
-private theorem mxRec {I A : Type} [LinearOrder I] [WellFoundedLT I]
-    (P : ∀ i : I, (Set.Iio i → A) → A → Prop)
-    (h : ∀ i v, ∃ a, P i v a) :
-    ∃ f : I → A, ∀ i, P i (fun j => f j.val) (f i) := by
+lemma rkl {S A : Type} [Nonempty A] (Q : S → Prop) (R : A → S → S → Prop)
+    (h : ¬ ∃ G : Set S, G.Nonempty ∧ ∀ y ∈ G, Q y ∧ ∀ α, ∃ y' ∈ G, R α y y') :
+    ∃ (rk : S → Ordinal.{0}) (α : S → A), ∀ y y', Q y → Q y' → R (α y) y y' → rk y' < rk y := by
   classical
-  choose B hB using h
-  let step : ∀ i : I, (∀ a : I, a < i → A) → A :=
-    fun i prev => B i (fun a => prev a.val a.property)
-  let f : I → A := wellFounded_lt.fix (C := fun _ => A) step
-  refine ⟨f, fun i => ?_⟩
-  have eq : f i = B i (fun z => f z.val) := by
-    change wellFounded_lt.fix (C := fun _ => A) step i = _
-    rw [WellFounded.fix_eq]
-  rw [eq]
-  exact hB _ _
+  let B : Ordinal.{0} → S → Prop := (wellFounded_lt (α := Ordinal.{0})).fix
+    (fun o ih y => ∃ α, ∀ y', Q y' → R α y y' → ∃ o', ∃ ho : o' < o, ih o' ho y')
+  have hB : ∀ o y, B o y ↔ ∃ α, ∀ y', Q y' → R α y y' → ∃ o', ∃ _ : o' < o, B o' y' := by
+    intro o y
+    have : B o = _ := WellFounded.fix_eq _ _ _
+    rw [this]
+  have hall : ∀ y, Q y → ∃ o, B o y := by
+    by_contra hc
+    push Not at hc
+    obtain ⟨y0, hy0, hy0'⟩ := hc
+    refine h ⟨{y | Q y ∧ ∀ o, ¬ B o y}, ⟨y0, hy0, hy0'⟩, ?_⟩
+    rintro y ⟨hy, hy'⟩
+    refine ⟨hy, fun α => ?_⟩
+    by_contra hc
+    push Not at hc
+    have h1 : ∀ y', ∃ o, Q y' → R α y y' → B o y' := by
+      intro y'
+      by_cases hh : ∃ o, B o y'
+      · exact ⟨hh.choose, fun _ _ => hh.choose_spec⟩
+      · refine ⟨0, fun hq hr => absurd hr (hc y' ⟨hq, fun o ho => hh ⟨o, ho⟩⟩)⟩
+    choose f hf using h1
+    refine hy' (⨆ y', succ (f y')) ((hB _ _).2 ⟨α, fun y' hq hr => ⟨f y', ?_, hf y' hq hr⟩⟩)
+    exact (lt_succ _).trans_le (le_ciSup (f := fun y' => succ (f y')) (Ordinal.bddAbove_range _) y')
+  let rk : S → Ordinal.{0} := fun y => sInf {o | B o y}
+  have h2 : ∀ y, ∃ α, Q y → ∀ y', Q y' → R α y y' → rk y' < rk y := by
+    intro y
+    by_cases hy : Q y
+    · have : B (rk y) y := csInf_mem (s := {o | B o y}) (hall y hy)
+      obtain ⟨α, hα⟩ := (hB _ _).1 this
+      refine ⟨α, fun _ y' hq hr => ?_⟩
+      obtain ⟨o', ho, hb⟩ := hα y' hq hr
+      exact lt_of_le_of_lt (csInf_le' (s := {o | B o y'}) hb) ho
+    · exact ⟨Classical.arbitrary A, fun hh => absurd hh hy⟩
+  choose α hα using h2
+  exact ⟨rk, α, fun y y' a b c => hα y a y' b c⟩
 
-private theorem mxUnion {I A : Type} {k : Cardinal.{0}}
-    (hk : ℵ₀ ≤ k) (hi : #I ≤ k) (s : I → Set A) (hs : ∀ i, #(s i) ≤ k) :
-    #(⋃ i, s i) ≤ k :=
-  ((mk_iUnion_le s).trans (mul_le_mul' hi (ciSup_le' hs))).trans_eq (Cardinal.mul_eq_self hk)
+section
+variable {M Λ : Type} [LinearOrder M] [WellFoundedLT M] [LinearOrder Λ] [WellFoundedLT Λ]
+  {κ : Cardinal.{0}}
 
-private theorem mxJoin {A : Type} {s t : Set A} (hs : #s ≤ 𝔠) (ht : #t ≤ 𝔠) :
-    #(s ∪ t : Set A) ≤ 𝔠 :=
-  ((mk_union_le s t).trans (add_le_add hs ht)).trans_eq continuum_add_self
+def Cl {X : Type} (op : ℕ → X → X → X) (x : Set X) : Prop :=
+  ∀ n, ∀ p ∈ x, ∀ q ∈ x, op n p q ∈ x
 
-private theorem mxInsert {A : Type} (a : A) {s : Set A} (hs : #s ≤ 𝔠) :
-    #(insert a s : Set A) ≤ 𝔠 :=
-  (mk_insert_le.trans (add_le_add hs (one_lt_aleph0.le.trans aleph0_le_continuum))).trans_eq
-    continuum_add_self
+def Unc (i : M) : Prop := ∀ s : ℕ → M, (∀ n, s n < i) → ∃ m < i, ∀ n, s n < m
 
-variable {M L : Type} [LinearOrder M] [WellFoundedLT M] [IsRegularCardinalOrder M]
-  [LinearOrder L] [WellFoundedLT L] [IsRegularCardinalOrder L]
+def Tr (x : Set (M ⊕ Λ)) (i : M) : Prop := ∀ m, Sum.inl m ∈ x ↔ m < i
 
-set_option maxHeartbeats 800000 in
-theorem matrix (hm : #M = Order.succ 𝔠) (hl : #L = Order.succ (#M))
-    (F : L → M) (hf : Function.Surjective F) (C : Set (Set L)) (hC : GeneralizedClub 𝔠 C)
-    (G : Set L → Set L) (hs : ∀ s : Set L, #s ≤ 𝔠 → #(G s) ≤ 𝔠) :
-    ∃ x : L → M → Set L, (∀ a, Monotone (x a)) ∧ (∀ a i, x a i ∈ C) ∧
-      (∀ a i, i ∈ F '' x a i) ∧ (∀ a i, a ∈ x a i) ∧
-      (∀ a b, a < b → ∀ i, x a i ⊆ ⋃ j, x b j) ∧
-      ∀ a i j, i < j → G (x a i) ⊆ x a j := by
+structure Ps (E : Λ → ℕ → M) (e : Λ → Λ → M) (x : Set (M ⊕ Λ)) : Prop where
+  p1 : ∀ δ n, Sum.inr δ ∈ x → Sum.inl (E δ n) ∈ x
+  p2 : ∀ β γ, Sum.inr β ∈ x → Sum.inr γ ∈ x → Sum.inl (e β γ) ∈ x
+  p3 : ∀ β γ, Sum.inr β ∈ x → γ < β → Sum.inl (e β γ) ∈ x → Sum.inr γ ∈ x
+  p4 : ∀ β m u, Sum.inr β ∈ x → Sum.inl m ∈ x → (∀ γ < β, e β γ < m → γ < u) →
+    (∀ v, (∀ γ < β, e β γ < m → γ < v) → u ≤ v) → Sum.inr u ∈ x
+
+def SS (op : ℕ → (M ⊕ Λ) → (M ⊕ Λ) → (M ⊕ Λ)) (E : Λ → ℕ → M) (x : Set (M ⊕ Λ)) : Prop :=
+  Cl op x ∧ ∃ i δ, Tr x i ∧ Unc i ∧ (∃ s, Lad s δ) ∧ (∀ β, Sum.inr β ∈ x → β < δ) ∧
+    (∀ β < δ, ∃ γ, Sum.inr γ ∈ x ∧ β < γ) ∧ ∃ n, E δ n = i
+
+lemma ops (E : Λ → ℕ → M) (e : Λ → Λ → M)
+    (he : ∀ β γ γ', γ < β → γ' < β → e β γ = e β γ' → γ = γ') :
+    ∃ op : ℕ → (M ⊕ Λ) → (M ⊕ Λ) → (M ⊕ Λ), ∀ x, Cl op x → Ps E e x := by
   classical
-  have hcm : 𝔠 ≤ #M := by rw [hm]; exact Order.le_succ 𝔠
-  have hml : #M ≤ #L := by rw [hl]; exact Order.le_succ (#M)
-  obtain ⟨seed, hseed⟩ := le_mk_iff_exists_set.mp (hcm.trans hml)
-  have ext (s : Set L) (h : #s ≤ 𝔠) : ∃ y : C, s ⊆ y.val := by
-    have heq : #(seed ∪ s : Set L) = 𝔠 :=
-      le_antisymm (mxJoin hseed.le h)
-        (hseed.ge.trans (mk_le_mk_of_subset Set.subset_union_left))
-    obtain ⟨y, hy, hsub⟩ := hC.unbounded _ heq
-    exact ⟨⟨y, hy⟩, Set.subset_union_right.trans hsub⟩
-  choose r hr using hf
-  let P (b : L) (v : Set.Iio b → M → C) (y : M → C) : Prop :=
-    Monotone (fun i => (y i).val) ∧ (∀ i, i ∈ F '' (y i).val) ∧
-    (∀ i, b ∈ (y i).val) ∧ (∀ a i, (v a i).val ⊆ ⋃ j, (y j).val) ∧
-    ∀ i j, i < j → G (y i).val ⊆ (y j).val
-  have step : ∀ b v, ∃ y, P b v y := by
-    intro b v
-    let allPrev : Set L := ⋃ a : Set.Iio b, ⋃ i : M, (v a i).val
-    have hprev : #allPrev ≤ #M := by
-      have hm0 := aleph0_le_continuum.trans hcm
-      have hlt : #(Set.Iio b) ≤ #M :=
-        Order.le_of_lt_succ ((mk_Iio_lt b ord_cardinalMk).trans_eq hl)
-      exact mxUnion hm0 hlt _ (fun a => mxUnion hm0 le_rfl _
-        (fun i => (hC.size _ (v a i).property).le.trans hcm))
-    obtain ⟨e⟩ := (Cardinal.le_def _ _).mp hprev
-    let pick : M → L := Function.extend e (fun z => z.val) (fun _ => b)
-    have hpick (z : allPrev) : pick (e z) = z.val :=
-      e.injective.extend_apply (fun z => z.val) (fun _ => b) z
-    let Q (i : M) (w : Set.Iio i → C) (z : C) : Prop :=
-      b ∈ z.val ∧ r i ∈ z.val ∧ pick i ∈ z.val ∧
-        ∀ j, (w j).val ∪ G (w j).val ⊆ z.val
-    have inner : ∀ i w, ∃ z, Q i w z := by
-      intro i w
-      let s : Set L := ⋃ j : Set.Iio i, (w j).val ∪ G (w j).val
-      have hlt : #(Set.Iio i) ≤ 𝔠 :=
-        Order.le_of_lt_succ ((mk_Iio_lt i ord_cardinalMk).trans_eq hm)
-      have hsize : #s ≤ 𝔠 := mxUnion aleph0_le_continuum hlt _ fun j =>
-        mxJoin (hC.size _ (w j).property).le (hs _ (hC.size _ (w j).property).le)
-      obtain ⟨z, hz⟩ := ext _ (mxInsert b (mxInsert (r i) (mxInsert (pick i) hsize)))
-      refine ⟨z, hz (Or.inl rfl), hz (Or.inr (Or.inl rfl)), hz (Or.inr (Or.inr (Or.inl rfl))), ?_⟩
-      intro j p hp
-      exact hz (Or.inr (Or.inr (Or.inr (Set.mem_iUnion.mpr ⟨j, hp⟩))))
-    obtain ⟨y, hy⟩ := mxRec Q inner
-    refine ⟨y, ?_, fun i => ⟨r i, (hy i).2.1, hr i⟩, fun i => (hy i).1, ?_, ?_⟩
-    · intro i j hij
-      rcases hij.eq_or_lt with rfl | h
-      · exact le_rfl
-      · exact Set.subset_union_left.trans ((hy j).2.2.2 ⟨i, h⟩)
-    · intro a i p hp
-      let z : allPrev := ⟨p, Set.mem_iUnion.mpr ⟨a, Set.mem_iUnion.mpr ⟨i, hp⟩⟩⟩
-      refine Set.mem_iUnion.mpr ⟨e z, ?_⟩
-      have hz := (hy (e z)).2.2.1
-      rw [hpick z] at hz
-      exact hz
-    · intro i j h
-      exact Set.subset_union_right.trans ((hy j).2.2.2 ⟨i, h⟩)
-  obtain ⟨x, hx⟩ := mxRec P step
-  exact ⟨fun a i => (x a i).val, fun a => (hx a).1, fun a i => (x a i).property,
-    fun a => (hx a).2.1, fun a => (hx a).2.2.1,
-    fun a b hab => (hx b).2.2.2.1 ⟨a, hab⟩, fun a => (hx a).2.2.2.2⟩
+  have hf : ∀ β m, ∃ g, ∀ γ < β, e β γ = m → γ = g := by
+    intro β m
+    by_cases hh : ∃ γ < β, e β γ = m
+    · obtain ⟨g, hg, hg'⟩ := hh
+      exact ⟨g, fun γ h1 h2 => he β γ g h1 hg (h2.trans hg'.symm)⟩
+    · exact ⟨β, fun γ h1 h2 => absurd ⟨γ, h1, h2⟩ hh⟩
+  choose f hf using hf
+  have hu : ∀ β m, ∃ u, ∀ u', (∀ γ < β, e β γ < m → γ < u') →
+    (∀ v, (∀ γ < β, e β γ < m → γ < v) → u' ≤ v) → u' = u := by
+    intro β m
+    by_cases hh : ∃ u', (∀ γ < β, e β γ < m → γ < u') ∧
+      (∀ v, (∀ γ < β, e β γ < m → γ < v) → u' ≤ v)
+    · obtain ⟨g, hg, hg'⟩ := hh
+      exact ⟨g, fun γ h1 h2 => le_antisymm (h2 g hg) (hg' γ h1)⟩
+    · exact ⟨β, fun γ h1 h2 => absurd ⟨γ, h1, h2⟩ hh⟩
+  choose u hu using hu
+  refine ⟨fun n p q => match n, p, q with
+    | 0, Sum.inr β, Sum.inr γ => Sum.inl (e β γ)
+    | 1, Sum.inr β, Sum.inl m => Sum.inr (f β m)
+    | 2, Sum.inr β, Sum.inl m => Sum.inr (u β m)
+    | (n+3), Sum.inr δ, _ => Sum.inl (E δ n)
+    | _, p, _ => p, fun x hx => ⟨?_, ?_, ?_, ?_⟩⟩
+  · intro δ n h; exact hx (n+3) _ h _ h
+  · intro β γ h h'; exact hx 0 _ h _ h'
+  · intro β γ h h1 h2
+    have := hx 1 _ h _ h2
+    rw [hf β _ γ h1 rfl]; exact this
+  · intro β m v h h1 h2 h3
+    have := hx 2 _ h _ h1
+    rw [hu β m v h2 h3]; exact this
 
-end Matrix
-section Avoid
-variable {M L : Type} [LinearOrder L]
-  [LinearOrder M] [WellFoundedLT M] [IsRegularCardinalOrder M] [Nonempty M] [NoMaxOrder M]
-
-private theorem avoidLimits (hm : ℵ₀ < #M) {S : Set M} (hs : IsCofinal S) :
-    IsClub {i : M | (Iio i).Nonempty ∧ ∀ j < i, ∃ k ∈ S, j < k ∧ k < i} := by
-  constructor
-  · intro s hsub hne _ i hi
-    obtain ⟨z, hz⟩ := hne
-    obtain ⟨y, hy⟩ := (hsub hz).1
-    refine ⟨⟨y, lt_of_lt_of_le hy (hi.1 hz)⟩, ?_⟩
-    intro j hj
-    obtain ⟨b, hb, hjb, hbi⟩ := hi.exists_between hj
-    obtain ⟨k, hk, hjk, hkb⟩ := (hsub hb).2 j hjb
-    exact ⟨k, hk, hjk, hkb.trans_le hbi⟩
-  · have nextS (x : M) : ∃ y ∈ S, x < y := by
-      obtain ⟨w, hw⟩ := exists_gt x
-      obtain ⟨y, hy, hwy⟩ := hs w
-      exact ⟨y, hy, hw.trans_le hwy⟩
-    choose g hg using nextS
-    intro z
-    obtain ⟨b, hzb, hb, _⟩ := colLimit hm z g
-    exact ⟨b, ⟨⟨z, hzb⟩, fun j hj => ⟨g j, (hg j).1, (hg j).2, hb j hj⟩⟩, hzb.le⟩
-
-theorem avoid (hm : ℵ₀ < #M) (F : L → M) (a : M → Set L) (ha : StrictMono a)
-    (hc : ∀ i, (Iio i).Nonempty → (∀ j < i, ∃ k < i, j < k) → a i = ⋃ j : Iio i, a j.val)
-    (S : Set M)
-    (ht : ∀ i ∈ S, ∀ u : ℕ → a i, ∃ j : M, j ∈ F '' a i ∧ ∀ n, F (u n) < j)
-    (hb : ∀ i ∈ S, ∃ u : ℕ → a i, ∀ x ∈ a i, ∃ n, x < (u n).val)
-    (hg : ∀ i ∈ S, ∀ j ∈ S, i < j → (∃ x ∈ a j, ∀ y ∈ a i, y < x) ∧
-      (∃ x ∈ a j, ∀ y ∈ a i, F y < F x)) :
-    ∃ U : Set M, IsClub U ∧ ∀ i ∈ U, i ∉ S := by
-  by_cases hs : IsCofinal S
-  · refine ⟨_, avoidLimits hm hs, ?_⟩
-    rintro i ⟨hn, hl⟩ hi
-    have cont := hc i hn (by
-      intro j hj
-      obtain ⟨k, _, hjk, hki⟩ := hl j hj
-      exact ⟨k, hki, hjk⟩)
-    have prev (x : a i) : ∃ k ∈ S, k < i ∧ x.val ∈ a k := by
-      have hx : x.val ∈ ⋃ j : Iio i, a j.val := Set.ext_iff.mp cont x.val |>.mp x.property
-      obtain ⟨j, hj⟩ := mem_iUnion.mp hx
-      obtain ⟨k, hk, hjk, hki⟩ := hl j.val j.property
-      exact ⟨k, hk, hki, ha.monotone hjk.le hj⟩
-    obtain ⟨u, hu⟩ := hb i hi
-    choose k hk hki hmem using fun n => prev (u n)
-    have bump (n : ℕ) : ∃ v : a i, ∀ y ∈ a (k n), F y < F v := by
-      obtain ⟨v, hv, h⟩ := (hg _ (hk n) _ hi (hki n)).2
-      exact ⟨⟨v, hv⟩, h⟩
-    choose v hv using bump
-    obtain ⟨_, ⟨x, hx, rfl⟩, hbound⟩ := ht i hi v
-    obtain ⟨j, hj, hji, hxj⟩ := prev ⟨x, hx⟩
-    obtain ⟨z, hz, hmax⟩ := (hg _ hj _ hi hji).1
-    obtain ⟨n, hnz⟩ := hu z hz
-    have hkj : k n < j := by
-      by_contra! hle
-      exact (hbound n).not_ge (hv n x (ha.monotone hle hxj)).le
-    exact hnz.not_ge (hmax _ (ha.monotone hkj.le (hmem n))).le
-  · obtain ⟨b, hbnd⟩ := not_isCofinal_iff.mp hs
-    refine ⟨Ici b, ⟨?_, ?_⟩, fun i hi h => (hbnd i h).not_ge hi⟩
-    · intro s hsub hne _ i hi
-      obtain ⟨z, hz⟩ := hne
-      exact le_trans (hsub hz : b ≤ z) (hi.1 hz)
-    · exact fun i => ⟨max b i, le_max_left _ _, le_max_right _ _⟩
-end Avoid
-section Nodes
-variable {M L : Type} [LinearOrder M] [LinearOrder L]
-
-def Approaches (u : ℕ → L) (b : L) : Prop :=
-  (∀ n, u n < b) ∧ ∀ a < b, ∃ n, a < u n
-
-structure Node (F : L → M) (E : L → L → M) (D : L → M → L)
-    (i : M) (s : Set L) : Prop where
-  traceEq : F '' s = Iio i
-  enc : ∀ a ∈ s, ∀ b ∈ s, E a b < i
-  dec : ∀ a ∈ s, ∀ j < i, D a j ∈ s
-  lim : ∀ u : ℕ → L, (∀ n, u n ∈ s) → ∀ b, Approaches u b → b ∈ s
-
-def BadSet (F : L → M) (E : L → L → M) (D : L → M → L) (s : Set L) : Prop :=
-  ∃ b : L, (∀ u : ℕ → Iio (F b), ∃ j : Iio (F b), ∀ n, u n < j) ∧
-    (∀ a ∈ s, a < b) ∧ (∃ u : ℕ → s, Approaches (fun n => (u n).val) b) ∧
-    ∃ x : ℕ → Set L, Monotone x ∧ (∀ n, Node F E D (F b) (x n)) ∧ s = ⋃ n, x n
-end Nodes
-section Operations
-
-private theorem opUnique {L : Type} [LinearOrder L] {u : ℕ → L} {a b : L}
-    (ha : Approaches u a) (hb : Approaches u b) : a = b := by
-  apply le_antisymm
-  · by_contra! h
-    obtain ⟨n, hn⟩ := ha.2 b h
-    exact (hb.1 n).not_ge hn.le
-  · by_contra! h
-    obtain ⟨n, hn⟩ := hb.2 a h
-    exact (ha.1 n).not_ge hn.le
-
-theorem operations {M L : Type} [LinearOrder M] [LinearOrder L] [Nonempty L]
-    (F : L → M) (hf : Function.Surjective F) (E : L → L → M) (D : L → M → L) :
-    ∃ G : Set L → Set L, (∀ s : Set L, #s ≤ 𝔠 → #(G s) ≤ 𝔠) ∧
-    ∀ s : Set L, (∀ a ∈ s, ∀ b ∈ s, E a b ∈ F '' G s) ∧
-      (∀ a ∈ s, ∀ b ∈ s, D a (F b) ∈ G s) ∧
-      (∀ u : ℕ → L, (∀ n, u n ∈ s) → ∀ b, Approaches u b → b ∈ G s) := by
+lemma nonrefl (hM : Reg M κ) (op : ℕ → (M ⊕ Λ) → (M ⊕ Λ) → (M ⊕ Λ)) (E : Λ → ℕ → M)
+    (e : Λ → Λ → M) (he : ∀ β γ γ', γ < β → γ' < β → e β γ = e β γ' → γ = γ')
+    (hop : ∀ x, Cl op x → Ps E e x) (a : M → Set (M ⊕ Λ)) (ha : StrictMono a)
+    (hs : ∀ i, #(a i) ≤ κ)
+    (hc : ∀ i, (Iio i).Nonempty → (∀ j < i, ∃ k < i, j < k) → a i = ⋃ j : Iio i, a j.val) :
+    ∃ U : Set M, IsClub U ∧ ∀ j ∈ U, ¬ SS op E (a j) := by
   classical
-  choose r hr using hf
-  let p (s : Set L) (x : s × s) := r (E x.1.val x.2.val)
-  let q (s : Set L) (x : s × s) := D x.1.val (F x.2.val)
-  let U (s : Set L) : Set (ℕ → s) := {v | ∃ b, Approaches (fun n => (v n).val) b}
-  let lim (s : Set L) (v : U s) : L := Classical.choose v.property
-  refine ⟨fun s => range (p s) ∪ range (q s) ∪ range (lim s), ?_, ?_⟩
-  · intro s hs
-    have hp : #(s × s) ≤ 𝔠 := by
-      simp only [mk_prod, lift_id]
-      exact (mul_le_mul' hs hs).trans_eq (Cardinal.mul_eq_self aleph0_le_continuum)
-    have hu : #(U s) ≤ 𝔠 := by
-      apply (mk_set_le _).trans
-      simp only [mk_arrow, lift_id, mk_nat]
-      exact (power_le_power_right hs).trans_eq continuum_power_aleph0
-    have join {A B : Set L} (ha : #A ≤ 𝔠) (hb : #B ≤ 𝔠) : #(A ∪ B : Set L) ≤ 𝔠 :=
-      ((mk_union_le A B).trans (add_le_add ha hb)).trans_eq continuum_add_self
-    exact join (join (mk_range_le.trans hp) (mk_range_le.trans hp)) (mk_range_le.trans hu)
-  · intro s
-    refine ⟨?_, ?_, ?_⟩
-    · intro a ha b hb
-      exact ⟨r (E a b), Or.inl (Or.inl ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩), hr _⟩
-    · intro a ha b hb
-      exact Or.inl (Or.inr ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩)
-    · intro u hu b hb
-      let v : U s := ⟨fun n => ⟨u n, hu n⟩, b, hb⟩
-      have hv : Approaches u (lim s v) := Classical.choose_spec v.property
-      exact Or.inr ⟨v, opUnique hv hb⟩
+  by_contra H
+  push Not at H
+  have hinf : ℵ₀ ≤ κ := hM.inf
+  haveI : Nonempty M := ⟨(hM.bd Empty Empty.elim (by simp)).choose⟩
+  have hJ : ∀ c, ∃ j, c < j ∧ SS op E (a j) := by
+    intro c
+    obtain ⟨U, hU, hU'⟩ := clubs hM id c
+    obtain ⟨j, hj, hj'⟩ := H U hU
+    exact ⟨j, (hU' j hj).1, hj'⟩
+  have hmo : ∀ {j k : M} {z}, j ≤ k → z ∈ a j → z ∈ a k := fun h hz => ha.monotone h hz
+  have absorb : ∀ Z : Set (M ⊕ Λ), #Z ≤ κ → (∀ z ∈ Z, ∃ j, z ∈ a j) → ∃ j, Z ⊆ a j := by
+    intro Z hZ hz
+    choose! j hj using hz
+    obtain ⟨b, hb⟩ := hM.bd Z (fun z => j z.1) hZ
+    exact ⟨b, fun z hz => hmo (hb ⟨z, hz⟩).le (hj z hz)⟩
+  let Y : Set (M ⊕ Λ) := ⋃ j, a j
+  have hY : ∀ {z j}, z ∈ a j → z ∈ Y := fun h => mem_iUnion.2 ⟨_, h⟩
+  have hY' : ∀ {z}, z ∈ Y → ∃ j, z ∈ a j := fun h => mem_iUnion.1 h
+  have hYc : Cl op Y := by
+    intro n p hp q hq
+    obtain ⟨j, hj⟩ := hY' hp
+    obtain ⟨k, hk⟩ := hY' hq
+    obtain ⟨l, hl, hl'⟩ := hJ (max j k)
+    exact hY (hl'.1 n p (hmo ((le_max_left _ _).trans hl.le) hj) q
+      (hmo ((le_max_right _ _).trans hl.le) hk))
+  have hP := hop Y hYc
+  by_cases hA : ∃ j0, ∀ j β, Sum.inr β ∈ a j → ∃ γ, Sum.inr γ ∈ a j0 ∧ β ≤ γ
+  · obtain ⟨j0, hj0⟩ := hA
+    obtain ⟨j, hj, _, i, δ, hTr, hUnc, ⟨s, hs1⟩, hδ1, hδ2, _⟩ := hJ j0
+    have hYδ : ∀ β, Sum.inr β ∈ Y → β < δ := by
+      intro β hβ
+      obtain ⟨k, hk⟩ := hY' hβ
+      obtain ⟨γ, h1, h2⟩ := hj0 k β hk
+      exact h2.trans_lt (hδ1 γ (hmo hj.le h1))
+    have key : ∀ c, ∃ j' > c, ∃ i', Tr (a j') i' ∧ ∃ n, E δ n = i' := by
+      intro c
+      obtain ⟨j', hj', _, i', δ', hTr', _, _, hδ1', hδ2', hn⟩ := hJ (max j0 c)
+      have : δ' = δ := by
+        apply le_antisymm
+        · by_contra hh
+          obtain ⟨γ, h1, h2⟩ := hδ2' δ (not_le.1 hh)
+          exact absurd (hYδ γ (hY h1)) (not_lt.2 h2.le)
+        · by_contra hh
+          obtain ⟨γ, h1, h2⟩ := hδ2 δ' (not_le.1 hh)
+          obtain ⟨γ', h3, h4⟩ := hj0 j γ h1
+          have := hδ1' γ' (hmo ((le_max_left _ _).trans hj'.le) h3)
+          exact absurd (h2.trans_le h4) (not_lt.2 this.le)
+      subst this
+      exact ⟨j', (le_max_right _ _).trans_lt hj', i', hTr', hn⟩
+    obtain ⟨b, hb⟩ := hM.bd ℕ (E δ) (by simpa using hinf)
+    have htr : ∀ m, Sum.inl m ∈ Y → m < b := by
+      intro m hm
+      obtain ⟨k, hk⟩ := hY' hm
+      obtain ⟨j', hj', i', h1, n, hn⟩ := key k
+      have := (h1 m).1 (hmo (le_of_lt hj') hk)
+      rw [← hn] at this
+      exact this.trans (hb n)
+    have h1 : ∀ n, ∃ γ, Sum.inr γ ∈ a j ∧ s n < γ := fun n => hδ2 _ (hs1.1 n)
+    choose g hg1 hg2 using h1
+    have h2 : ∀ n, ∃ k, {z | ∃ γ, z = Sum.inr γ ∧ γ < g n ∧ z ∈ Y} ⊆ a k := by
+      intro n
+      apply absorb
+      · refine le_trans ?_ (hM.sm b)
+        have h3 : ∀ z : {z : M ⊕ Λ | ∃ γ, z = Sum.inr γ ∧ γ < g n ∧ z ∈ Y},
+          ∃ γ, z.1 = Sum.inr γ ∧ γ < g n ∧ z.1 ∈ Y := fun z => z.2
+        choose q hq1 hq2 hq3 using h3
+        refine mk_le_of_injective (f := fun z => (⟨e (g n) (q z), htr _ (hP.p2 _ _ (hY (hg1 n))
+          (by rw [← hq1]; exact hq3 z))⟩ : Iio b)) ?_
+        intro z z' hz
+        have := he _ _ _ (hq2 z) (hq2 z') (congrArg Subtype.val hz)
+        apply Subtype.ext
+        rw [hq1 z, hq1 z', this]
+      · rintro z ⟨γ, _, _, h⟩; exact hY' h
+    choose k hk using h2
+    obtain ⟨k1, hk1⟩ := hM.bd ℕ k (by simpa using hinf)
+    obtain ⟨k2, hk2⟩ := absorb (Sum.inl '' {m | Sum.inl m ∈ Y})
+      (mk_image_le.trans ((mk_le_mk_of_subset htr).trans (hM.sm b)))
+      (by rintro z ⟨m, hm, rfl⟩; exact hY' hm)
+    obtain ⟨k3, hk3⟩ := hM.gt (max k1 k2)
+    refine absurd (ha hk3) (not_lt_of_ge ?_)
+    intro z hz
+    rcases z with m | β
+    · exact hmo (le_max_right _ _) (hk2 ⟨m, hY hz, rfl⟩)
+    · obtain ⟨n, hn⟩ := hs1.2 β (hYδ β (hY hz))
+      exact hmo ((hk1 n).le.trans (le_max_left _ _)) (hk n ⟨β, rfl, hn.trans (hg2 n), hY hz⟩)
+  · push Not at hA
+    choose jB βB hB1 hB2 using hA
+    choose nx hnx using hM.gt
+    have cont : ∀ j c, c < j → (∀ k < j, nx k < j) → ∀ z ∈ a j, ∃ k < j, z ∈ a k := by
+      intro j c hcj hj z hz
+      rw [hc j ⟨c, hcj⟩ (fun k hk => ⟨nx k, hj k hk, hnx k⟩)] at hz
+      obtain ⟨k, hk⟩ := mem_iUnion.1 hz
+      exact ⟨k.1, k.2, hk⟩
+    have lad : ∀ j c, c < j → (∀ k < j, nx k < j) → (∀ k < j, jB k < j) → ∀ δ s, Lad s δ →
+        (∀ β, Sum.inr β ∈ a j → β < δ) → (∀ β < δ, ∃ γ, Sum.inr γ ∈ a j ∧ β < γ) →
+        ∃ k : ℕ → M, (∀ n, k n < j) ∧ ∀ k' < j, ∃ n, k' < k n := by
+      intro j c hcj hj hjB δ s hs1 hδ1 hδ2
+      have h1 : ∀ n, ∃ k < j, ∃ γ, Sum.inr γ ∈ a k ∧ s n < γ := by
+        intro n
+        obtain ⟨γ, h1, h2⟩ := hδ2 _ (hs1.1 n)
+        obtain ⟨k, hk, hk'⟩ := cont j c hcj hj _ h1
+        exact ⟨k, hk, γ, hk', h2⟩
+      choose k hk g hg1 hg2 using h1
+      refine ⟨k, hk, fun k' hk' => ?_⟩
+      by_contra hh
+      push Not at hh
+      have h2 := hδ1 _ (hmo (hjB k' hk').le (hB1 k'))
+      obtain ⟨n, hn⟩ := hs1.2 _ h2
+      exact absurd (hB2 k' (g n) (hmo (hh n) (hg1 n))) (not_lt.2 (hn.trans (hg2 n)).le)
+    by_cases hT : ∀ b, ∃ m, b < m ∧ ∃ j, Sum.inl m ∈ a j
+    · have h1 : ∀ k, ∃ m j, Sum.inl m ∈ a j ∧ ∀ m', Sum.inl m' ∈ a k → m' < m := by
+        intro k
+        obtain ⟨b, hb⟩ := hM.bd {m | (Sum.inl m : M ⊕ Λ) ∈ a k} Subtype.val
+          ((mk_le_of_injective (f := fun m => (⟨Sum.inl m.1, m.2⟩ : a k)) (by
+            intro m m' h
+            exact Subtype.ext (Sum.inl_injective (congrArg Subtype.val h)))).trans (hs k))
+        obtain ⟨m, hm, j, hj⟩ := hT b
+        exact ⟨m, j, hj, fun m' h => (hb ⟨m', h⟩).trans hm⟩
+      choose mT jT hT1 hT2 using h1
+      obtain ⟨c⟩ := (inferInstance : Nonempty M)
+      obtain ⟨U, hU, hU'⟩ := clubs hM (fun k => max (max (jB k) (jT k)) (nx k)) c
+      obtain ⟨j, hjU, _, i, δ, hTr, hUnc, ⟨s, hs1⟩, hδ1, hδ2, _⟩ := H U hU
+      obtain ⟨hcj, hcl⟩ := hU' j hjU
+      have c1 : ∀ k < j, nx k < j := fun k hk => (le_max_right _ _).trans_lt (hcl k hk)
+      have c2 : ∀ k < j, jB k < j := fun k hk =>
+        ((le_max_left _ _).trans (le_max_left _ _)).trans_lt (hcl k hk)
+      have c3 : ∀ k < j, jT k < j := fun k hk =>
+        ((le_max_right _ _).trans (le_max_left _ _)).trans_lt (hcl k hk)
+      obtain ⟨k, hk, hk'⟩ := lad j c hcj c1 c2 δ s hs1 hδ1 hδ2
+      obtain ⟨m, hm, hm'⟩ := hUnc (fun n => mT (k n))
+        (fun n => (hTr _).1 (hmo (c3 _ (hk n)).le (hT1 (k n))))
+      obtain ⟨k1, hk1, hk2⟩ := cont j c hcj c1 _ ((hTr m).2 hm)
+      obtain ⟨n, hn⟩ := hk' k1 hk1
+      exact absurd (hT2 (k n) m (hmo hn.le hk2)) (not_lt.2 (hm' n).le)
+    · push Not at hT
+      obtain ⟨b, hb⟩ := hT
+      obtain ⟨j1, hj1⟩ := absorb (Sum.inl '' {m | Sum.inl m ∈ Y})
+        (mk_image_le.trans ((mk_le_mk_of_subset (fun m hm => by
+          obtain ⟨j, hj⟩ := hY' hm
+          by_contra hh
+          exact hb m (not_le.1 hh) j hj)).trans (hM.ic b)))
+        (by rintro z ⟨m, hm, rfl⟩; exact hY' hm)
+      obtain ⟨U, hU, hU'⟩ := clubs hM (fun k => max (jB k) (nx k)) j1
+      obtain ⟨j, hjU, _, i, δ, hTr, hUnc, ⟨s, hs1⟩, hδ1, hδ2, nn, hnn⟩ := H U hU
+      obtain ⟨hcj, hcl⟩ := hU' j hjU
+      have tY : ∀ m, Sum.inl m ∈ Y → m < i := fun m hm =>
+        (hTr m).1 (hmo hcj.le (hj1 ⟨m, hm, rfl⟩))
+      have hne : {β | Sum.inr β ∈ Y ∧ δ ≤ β}.Nonempty := by
+        refine ⟨βB j, hY (hB1 j), ?_⟩
+        by_contra hh
+        obtain ⟨γ, h1, h2⟩ := hδ2 _ (not_le.1 hh)
+        exact absurd (hB2 j γ h1) (not_lt.2 h2.le)
+      obtain ⟨β, ⟨hβ, hβδ⟩, hmin⟩ : ∃ β, (Sum.inr β ∈ Y ∧ δ ≤ β) ∧
+          ∀ γ, Sum.inr γ ∈ Y → γ < β → γ < δ := by
+        obtain ⟨β, h3, h4⟩ := mn _ hne
+        refine ⟨β, h3, ?_⟩
+        intro γ h1 h2
+        by_contra hh
+        exact absurd h2 (not_lt.2 (h4 γ ⟨h1, not_lt.1 hh⟩))
+      rcases hβδ.eq_or_lt with h | h
+      · subst h
+        have := tY _ (hP.p1 _ nn hβ)
+        rw [hnn] at this
+        exact lt_irrefl _ this
+      · have h1 : ∀ n, ∃ γ, Sum.inr γ ∈ a j ∧ s n < γ := fun n => hδ2 _ (hs1.1 n)
+        choose g hg1 hg2 using h1
+        obtain ⟨m, hm, hm'⟩ := hUnc (fun n => e β (g n))
+          (fun n => tY _ (hP.p2 _ _ hβ (hY (hg1 n))))
+        have hdd : δ ∈ {v | ∀ γ < β, e β γ < m → γ < v} := by
+          intro γ h2 h3
+          exact hmin γ (hP.p3 β γ hβ h2 (hY ((hTr _).2 (h3.trans hm)))) h2
+        have hne2 : {v | ∀ γ < β, e β γ < m → γ < v}.Nonempty := ⟨δ, hdd⟩
+        obtain ⟨u, hu1, hu2⟩ : ∃ u, (∀ γ < β, e β γ < m → γ < u) ∧
+            ∀ v, (∀ γ < β, e β γ < m → γ < v) → u ≤ v :=
+          mn _ hne2
+        have hu3 : u < β := (hu2 δ hdd).trans_lt h
+        have hu4 := hmin u (hP.p4 β m u hβ (hY ((hTr _).2 hm)) hu1 hu2) hu3
+        obtain ⟨n, hn⟩ := hs1.2 u hu4
+        have := hu1 (g n) ((hδ1 _ (hg1 n)).trans h) (hm' n)
+        exact absurd (hn.trans (hg2 n)) (not_lt.2 this.le)
 
-end Operations
-section NodeUnion
-variable {M L : Type} [LinearOrder M] [LinearOrder L] {F : L → M}
-  {E : L → L → M} {D : L → M → L}
+lemma sm_iU {X I : Type} (hκ : ℵ₀ ≤ κ) (hI : #I ≤ κ) (f : I → Set X) (hf : ∀ i, #(f i) ≤ κ) :
+    #(⋃ i, f i) ≤ κ :=
+  (mk_iUnion_le f).trans ((mul_le_mul' hI (ciSup_le' hf)).trans (mul_eq_self hκ).le)
 
-theorem nodeUnion {G : Set L → Set L}
-    (ho : ∀ s : Set L, (∀ a ∈ s, ∀ b ∈ s, E a b ∈ F '' G s) ∧
-      (∀ a ∈ s, ∀ b ∈ s, D a (F b) ∈ G s) ∧
-      (∀ u : ℕ → L, (∀ n, u n ∈ s) → ∀ b, Approaches u b → b ∈ G s))
-    (i : M) (hi : ∀ u : ℕ → Iio i, ∃ j : Iio i, ∀ n, u n < j)
-    (x : M → Set L) (hx : Monotone x)
-    (hg : ∀ j k, j < k → G (x j) ⊆ x k)
-    (ht : (⋃ j : Iio i, F '' x j.val) = Iio i) :
-    Node F E D i (⋃ j : Iio i, x j.val) := by
+lemma sm_un {X : Type} (hκ : ℵ₀ ≤ κ) {s t : Set X} (hs : #s ≤ κ) (ht : #t ≤ κ) :
+    #(s ∪ t : Set X) ≤ κ :=
+  (mk_union_le s t).trans ((add_le_add hs ht).trans (add_eq_self hκ).le)
+
+lemma sm_im {X : Type} (hκ : ℵ₀ ≤ κ) (f : X → X → X) {s : Set X} (hs : #s ≤ κ) :
+    #(image2 f s s) ≤ κ := by
+  have : image2 f s s = range (fun p : s × s => f p.1 p.2) := by
+    ext z; constructor
+    · rintro ⟨p, hp, q, hq, rfl⟩; exact ⟨(⟨p, hp⟩, ⟨q, hq⟩), rfl⟩
+    · rintro ⟨p, rfl⟩; exact ⟨_, p.1.2, _, p.2.2, rfl⟩
+  rw [this]
+  refine mk_range_le.trans ?_
+  rw [← mul_def]
+  exact (mul_le_mul' hs hs).trans (mul_eq_self hκ).le
+
+structure Nice (op : ℕ → (M ⊕ Λ) → (M ⊕ Λ) → (M ⊕ Λ)) (C : Set (Set (M ⊕ Λ)))
+    (w : M → Set (M ⊕ Λ)) : Prop where
+  mem : ∀ k, w k ∈ C
+  mono : Monotone w
+  inl : ∀ k, Sum.inl k ∈ w k
+  cl : ∀ k k', k < k' → ∀ n, ∀ p ∈ w k, ∀ q ∈ w k, op n p q ∈ w k'
+
+lemma step (hM : Reg M κ) (op : ℕ → (M ⊕ Λ) → (M ⊕ Λ) → (M ⊕ Λ)) (C : Set (Set (M ⊕ Λ)))
+    (hsz : ∀ x ∈ C, #x ≤ κ) (hun : ∀ x : Set (M ⊕ Λ), #x ≤ κ → ∃ y ∈ C, x ⊆ y)
+    (w : M → Set (M ⊕ Λ)) (hw : ∀ k, #(w k) ≤ κ) (α : Λ) :
+    ∃ w', Nice op C w' ∧ (∀ k, w k ⊆ w' k) ∧ ∀ k, Sum.inr α ∈ w' k := by
   classical
-  let s := ⋃ j : Iio i, x j.val
-  have traceEq : F '' s = Iio i := Set.image_iUnion.trans ht
-  have sub (j : Iio i) : G (x j.val) ⊆ s := by
-    obtain ⟨k, hk⟩ := hi (fun _ => j)
-    exact (hg _ _ (show j.val < k.val from hk 0)).trans (Set.subset_iUnion (fun z : Iio i => x z.val) k)
-  have pair (a : L) (ha : a ∈ s) (b : L) (hb : b ∈ s) :
-      ∃ j : Iio i, a ∈ x j.val ∧ b ∈ x j.val := by
-    obtain ⟨u, hu⟩ := Set.mem_iUnion.mp ha
-    obtain ⟨v, hv⟩ := Set.mem_iUnion.mp hb
-    exact ⟨⟨max u.val v.val, max_lt u.property v.property⟩,
-      hx (le_max_left _ _) hu, hx (le_max_right _ _) hv⟩
-  refine ⟨traceEq, ?_, ?_, ?_⟩
-  · intro a ha b hb
-    obtain ⟨j, hja, hjb⟩ := pair a ha b hb
-    have hm : E a b ∈ F '' s := Set.image_mono (sub j) ((ho _).1 a hja b hjb)
-    rw [traceEq] at hm
-    exact hm
-  · intro a ha m hm
-    have hm' : m ∈ F '' s := by rw [traceEq]; exact hm
-    obtain ⟨b, hb, rfl⟩ := hm'
-    obtain ⟨j, hja, hjb⟩ := pair a ha b hb
-    exact sub j ((ho _).2.1 a hja b hjb)
-  · intro u hu b hb
-    choose v hv using fun n => Set.mem_iUnion.mp (hu n)
-    obtain ⟨j, hj⟩ := hi v
-    have hju (n : ℕ) : u n ∈ x j.val :=
-      hx (show (v n).val ≤ j.val from (hj n).le) (hv n)
-    exact sub j ((ho _).2.2 u hju b hb)
+  have hκ := hM.inf
+  have h1κ : (1 : Cardinal) ≤ κ := one_lt_aleph0.le.trans hκ
+  choose! c hc1 hc2 using hun
+  let D : (k : M) → (Iio k → Set (M ⊕ Λ)) → Set (M ⊕ Λ) := fun k ih =>
+    ((w k ∪ {Sum.inr α}) ∪ {Sum.inl k}) ∪ ⋃ k' : Iio k, (ih k' ∪ ⋃ n, image2 (op n) (ih k') (ih k'))
+  let v : M → Set (M ⊕ Λ) := (wellFounded_lt (α := M)).fix
+    (fun k ih => c (D k (fun t => ih t.1 t.2)))
+  have hv : ∀ k, v k = c (D k (fun t => v t.1)) := fun k => WellFounded.fix_eq _ _ _
+  have hD : ∀ k, (∀ k' < k, v k' ∈ C) → #(D k (fun t => v t.1)) ≤ κ := by
+    intro k ih
+    refine sm_un hκ (sm_un hκ (sm_un hκ (hw k) (by simpa using h1κ)) (by simpa using h1κ)) ?_
+    refine sm_iU hκ (hM.sm k) _ (fun t => ?_)
+    have := hsz _ (ih t.1 t.2)
+    exact sm_un hκ this (sm_iU hκ (by simpa using hκ) _ (fun n => sm_im hκ _ this))
+  have hC : ∀ k, v k ∈ C := by
+    intro k
+    induction k using WellFoundedLT.induction with
+    | ind k ih => rw [hv]; exact hc1 _ (hD k ih)
+  have hsub : ∀ k, D k (fun t => v t.1) ⊆ v k := fun k => by
+    conv_rhs => rw [hv]
+    exact hc2 _ (hD k (fun k' _ => hC k'))
+  refine ⟨v, ⟨hC, ?_, ?_, ?_⟩, ?_, ?_⟩
+  · intro k k' h
+    rcases h.eq_or_lt with rfl | h
+    · exact le_rfl
+    · intro z hz
+      exact hsub k' (Or.inr (mem_iUnion.2 ⟨⟨k, h⟩, Or.inl hz⟩))
+  · intro k; exact hsub k (Or.inl (Or.inr rfl))
+  · intro k k' h n p hp q hq
+    exact hsub k' (Or.inr (mem_iUnion.2 ⟨⟨k, h⟩, Or.inr (mem_iUnion.2 ⟨n, ⟨p, hp, q, hq, rfl⟩⟩)⟩))
+  · intro k z hz; exact hsub k (Or.inl (Or.inl (Or.inl hz)))
+  · intro k; exact hsub k (Or.inl (Or.inl (Or.inr rfl)))
 
-end NodeUnion
-section Props
-variable {M L : Type} [LinearOrder M] [LinearOrder L]
-variable {F : L → M} {E : L → L → M} {D : L → M → L}
-
-theorem properties (inv : ∀ a b, b < a → D a (E a b) = b)
-    {s : Set L} (hs : BadSet F E D s) :
-    ∃ b : L, (∀ a ∈ s, a < b) ∧ (∃ u : ℕ → s, Approaches (fun n => (u n).val) b) ∧
-      F '' s = Iio (F b) ∧ (∀ u : ℕ → s, ∃ j ∈ F '' s, ∀ n, F (u n) < j) ∧
-      (∀ a ∈ s, ∀ c ∈ s, E a c < F b) ∧ (∀ a ∈ s, ∀ j < F b, D a j ∈ s) ∧
-      ∀ a ∈ s, ∀ u : ℕ → s, ∀ c < a, Approaches (fun n => (u n).val) c → c ∈ s := by
-  obtain ⟨b,hi,hb,hu,x,hx,hn,rfl⟩ := hs
-  have ht : F '' (⋃ n, x n) = Iio (F b) := by
-    rw [image_iUnion]
-    simp only [fun n => (hn n).traceEq, iUnion_const]
-  have enc (a) (ha : a ∈ ⋃ n, x n) (c) (hc : c ∈ ⋃ n, x n) : E a c < F b := by
-    obtain ⟨p,hp⟩ := mem_iUnion.mp ha
-    obtain ⟨q,hq⟩ := mem_iUnion.mp hc
-    exact (hn (max p q)).enc a (hx (le_max_left _ _) hp) c (hx (le_max_right _ _) hq)
-  refine ⟨b,hb,hu,ht,?_,enc,?_,?_⟩
-  · intro u
-    have h (n) : F (u n) ∈ Iio (F b) := by rw [← ht]; exact mem_image_of_mem F (u n).property
-    obtain ⟨j,hj⟩ := hi (fun n => ⟨_,h n⟩)
-    exact ⟨j.val, (Set.ext_iff.mp ht _).mpr j.property, hj⟩
-  · intro a ha j hj
-    obtain ⟨p,hp⟩ := mem_iUnion.mp ha
-    exact mem_iUnion.mpr ⟨p,(hn p).dec a hp j hj⟩
-  · intro a ha u c hc h
-    obtain ⟨p,hp⟩ := mem_iUnion.mp ha
-    refine mem_iUnion.mpr ⟨p,(hn p).lim _ (fun n => ?_) c h⟩
-    have hh := (hn p).dec a hp _ (enc a (mem_iUnion.mpr ⟨p,hp⟩) _ (u n).property)
-    rwa [inv _ _ ((h.1 n).trans hc)] at hh
-
-theorem growth (inv : ∀ a b, b < a → D a (E a b) = b)
-    {s t : Set L} (hs : BadSet F E D s) (ht : BadSet F E D t) (h : s < t) :
-    (∃ x ∈ t, ∀ y ∈ s, y < x) ∧ (∃ x ∈ t, ∀ y ∈ s, F y < F x) := by
-  obtain ⟨b,hb,⟨u,hu⟩,hs',_,_,dec,_⟩ := properties inv hs
-  obtain ⟨c,hc,⟨v,hv⟩,_,_,enc,_,lim⟩ := properties inv ht
-  have bc : b < c := by
-    by_contra! hcb
-    apply h.2
-    intro y hy
-    obtain ⟨n,hn⟩ := hu.2 y ((hc y hy).trans_le hcb)
-    have hh := enc _ (h.1 (u n).property) y hy
-    have eq : c = b := by
-      apply hcb.eq_or_lt.resolve_right
-      intro e
-      obtain ⟨k,hk⟩ := hu.2 c e
-      exact hk.not_ge (hc _ (h.1 (u k).property)).le
-    rw [eq] at hh
-    have mem := dec _ (u n).property _ hh
-    rwa [inv _ _ hn] at mem
-  obtain ⟨n,hn⟩ := hv.2 b bc
-  have mem := lim _ (v n).property (fun k => ⟨_,h.1 (u k).property⟩) b hn hu
-  refine ⟨⟨b,mem,hb⟩, b,mem,fun y hy => ?_⟩
-  exact (Set.ext_iff.mp hs' _).mp (mem_image_of_mem F hy)
-end Props
-section Stationary
-variable {M L : Type} [LinearOrder M] [WellFoundedLT M] [IsRegularCardinalOrder M]
-  [Nonempty M] [NoMaxOrder M] [LinearOrder L] [WellFoundedLT L]
-  [IsRegularCardinalOrder L] [Nonempty L] [NoMaxOrder L]
-
-omit [NoMaxOrder M] in
-set_option maxHeartbeats 800000 in
-theorem meets (hm : #M = Order.succ 𝔠) (hl : #L = Order.succ (#M))
-    (F : L → M) (hF : ∀ i : M, ∀ g : L → L, ∃ b : L, F b = i ∧
-      (∀ a < b, g a < b) ∧ ∃ u : ℕ → L, (∀ n, u n < b) ∧ ∀ a < b, ∃ n, a < u n)
-    (E : L → L → M) (D : L → M → L) (C : Set (Set L)) (hC : GeneralizedClub 𝔠 C) :
-    ∃ s ∈ C, BadSet F E D s := by
+lemma goodi (hM : Reg M (succ ℵ₀)) {κ' : Cardinal.{0}} (hL : Reg Λ κ') (hML : #M ≤ κ')
+    [Nonempty M] [Nonempty Λ]
+    (op : ℕ → (M ⊕ Λ) → (M ⊕ Λ) → (M ⊕ Λ)) (C : Set (Set (M ⊕ Λ)))
+    (hsz : ∀ x ∈ C, #x ≤ succ ℵ₀) (hun : ∀ x : Set (M ⊕ Λ), #x ≤ succ ℵ₀ → ∃ y ∈ C, x ⊆ y)
+    (hcl : ∀ (I : Type) [LinearOrder I] [WellFoundedLT I] [Nonempty I],
+      #I ≤ succ ℵ₀ → ∀ f : I → Set (M ⊕ Λ), Monotone f → (∀ i, f i ∈ C) → (⋃ i, f i) ∈ C) :
+    ∃ i : M, Unc i ∧ ∃ G : Set (Set (M ⊕ Λ)), G.Nonempty ∧ ∀ y ∈ G,
+      (y ∈ C ∧ Cl op y ∧ Tr y i) ∧ ∀ α : Λ, ∃ y' ∈ G, y ⊆ y' ∧ ∃ γ, α < γ ∧ Sum.inr γ ∈ y' := by
   classical
-  have hf : Function.Surjective F := fun i => (hF i id).imp fun _ h => h.1
-  obtain ⟨G,hs,ho⟩ := operations F hf E D
-  obtain ⟨x,hx,hc,ht,ha,hy,hg⟩ := matrix hm hl F hf C hC G hs
-  have cm : 𝔠 < #M := by rw [hm]; exact Order.lt_succ _
-  have ml : #M < #L := by rw [hl]; exact Order.lt_succ _
-  have size (a i) : #(x a i) < #M := (hC.size _ (hc a i)).trans_lt cm
-  let y (i : M) (a : L) := ⋃ j : Iio i, x a j.val
-  let R (i : M) (a b : L) := y i a ⊆ y i b ∧ Node F E D i (y i a) ∧
-    (∀ u : ℕ → Iio i, ∃ j : Iio i, ∀ n, u n < j) ∧ (Iio i).Nonempty
-  have chain (f : ℕ → L) (h : StrictMono f) : ∃ i, ∀ n, R i (f n) (f (n+1)) := by
-    obtain ⟨i,hsub,he,hi,hne⟩ := sync (aleph_one_le_continuum.trans_lt cm)
-      (fun n => x (f n)) (fun n j => F '' x (f n) j)
-      (fun n => hx _) (fun n _ _ h' => image_mono (hx _ h'))
-      (fun n j => size _ _) (fun n j => mk_image_le.trans_lt (size _ _))
-      (fun n => ht _) (fun n => hy _ _ (h (Nat.lt_succ_self n)))
-    exact ⟨i, fun n => ⟨hsub n,nodeUnion ho i hi _ (hx _) (hg _) (he n),hi,hne⟩⟩
-  have bound (a : L) : ∃ b : L, ∀ i, ∀ z ∈ x a i, z < b := by
-    have small := mxUnion (aleph0_le_continuum.trans cm.le) le_rfl (x a)
-      (fun i => (size a i).le)
-    have hn : ¬ IsCofinal (⋃ i, x a i) := by
-      intro h
-      exact ml.not_ge (cof_eq_cardinalMk.symm.le.trans ((cof_le h).trans small))
-    obtain ⟨b,hb⟩ := not_isCofinal_iff.mp hn
-    exact ⟨b,fun i z hz => hb z (mem_iUnion.mpr ⟨i,hz⟩)⟩
-  choose B hB using bound
-  obtain ⟨b,f,hr,hlt,hco⟩ := path hl R chain F hF B
-  let z (n : ℕ) := y (F b) (f n)
-  have mono : Monotone z := monotone_nat_of_le_succ fun n => (hr n).1
-  obtain ⟨j,hj⟩ := (hr 0).2.2.2
-  have : Nonempty (Iio (F b)) := ⟨⟨j,hj⟩⟩
-  have mem (n : ℕ) : z n ∈ C := by
-    have hs' := Order.le_of_lt_succ ((mk_Iio_lt (F b) ord_cardinalMk).trans_eq hm)
-    exact hC.closed (Iio (F b)) hs' (fun k => x (f n) k.val)
-      (fun _ _ h => hx _ h) (fun k => hc _ _)
-  have below (a) (ha' : a ∈ ⋃ n, z n) : a < b := by
-    obtain ⟨n,hn⟩ := mem_iUnion.mp ha'
-    obtain ⟨k,hk⟩ := mem_iUnion.mp hn
-    exact (hB _ _ a hk).trans (hlt n)
-  have here (n) : f n ∈ ⋃ n, z n :=
-    mem_iUnion.mpr ⟨n,mem_iUnion.mpr ⟨⟨j,hj⟩,ha _ _⟩⟩
-  exact ⟨_,hC.closed ℕ (by rw [mk_nat]; exact aleph0_le_continuum) z mono mem,
-    b,(hr 0).2.2.1,below,⟨fun n => ⟨_,here n⟩,fun n => below _ (here n),hco⟩,
-    z,mono,fun n => (hr n).2.1,rfl⟩
+  by_contra H
+  push Not at H
+  have h1 : ∀ i : M, ∃ (rk : Set (M ⊕ Λ) → Ordinal.{0}) (α : Set (M ⊕ Λ) → Λ), Unc i →
+      ∀ y y', (y ∈ C ∧ Cl op y ∧ Tr y i) → (y' ∈ C ∧ Cl op y' ∧ Tr y' i) →
+      (y ⊆ y' ∧ ∃ γ, α y < γ ∧ Sum.inr γ ∈ y') → rk y' < rk y := by
+    intro i
+    by_cases hi : Unc i
+    · obtain ⟨rk, α, h⟩ := rkl (S := Set (M ⊕ Λ)) (A := Λ) (fun y => y ∈ C ∧ Cl op y ∧ Tr y i)
+        (fun α y y' => y ⊆ y' ∧ ∃ γ, α < γ ∧ Sum.inr γ ∈ y') (by
+          rintro ⟨G, hG, hG'⟩
+          obtain ⟨y, hy, h⟩ := H i hi G hG
+          obtain ⟨h1, h2⟩ := hG' y hy
+          obtain ⟨α, hα⟩ := h h1
+          obtain ⟨y', hy', h3, γ, h4, h5⟩ := h2 α
+          exact hα y' hy' h3 γ h4 h5)
+      exact ⟨rk, α, fun _ => h⟩
+    · exact ⟨fun _ => 0, fun _ => Classical.arbitrary _, fun h => absurd h hi⟩
+  choose rk α hrk using h1
+  have h2 : ∀ w : {w // Nice op C w}, ∃ w' : {w // Nice op C w}, (∀ k, w.1 k ⊆ w'.1 k) ∧
+      ∃ γ, (∀ i, α i (⋃ k : Iio i, w.1 k.1) < γ) ∧ ∀ k, Sum.inr γ ∈ w'.1 k := by
+    intro w
+    obtain ⟨γ, hγ⟩ := hL.bd M (fun i => α i (⋃ k : Iio i, w.1 k.1)) hML
+    obtain ⟨w', h1, h2, h3⟩ := step hM op C hsz hun w.1 (fun k => hsz _ (w.2.mem k)) γ
+    exact ⟨⟨w', h1⟩, h2, γ, hγ, h3⟩
+  choose st hst1 hst2 using h2
+  obtain ⟨w0, hw0, _⟩ := step hM op C hsz hun (fun _ => ∅) (by simp) (Classical.arbitrary Λ)
+  let W : ℕ → {w // Nice op C w} := fun n => Nat.rec ⟨w0, hw0⟩ (fun _ w => st w) n
+  have hW : ∀ n, W (n+1) = st (W n) := fun n => rfl
+  have h3 : ∀ k, ∃ g, k < g ∧ ∀ n m, Sum.inl m ∈ (W n).1 k → m < g := by
+    intro k
+    have : ∀ n, ∃ g, ∀ m, Sum.inl m ∈ (W n).1 k → m < g := by
+      intro n
+      obtain ⟨b, hb⟩ := hM.bd {m | (Sum.inl m : M ⊕ Λ) ∈ (W n).1 k} Subtype.val
+          ((mk_le_of_injective (f := fun m => (⟨Sum.inl m.1, m.2⟩ : (W n).1 k)) (by
+            intro m m' h
+            exact Subtype.ext (Sum.inl_injective (congrArg Subtype.val h)))).trans
+              (hsz _ ((W n).2.mem k)))
+      exact ⟨b, fun m hm => hb ⟨m, hm⟩⟩
+    choose g hg using this
+    obtain ⟨g', hg'⟩ := hM.bd ℕ g (by simpa using hM.inf)
+    obtain ⟨g'', h''⟩ := hM.gt (max k g')
+    exact ⟨g'', (le_max_left _ _).trans_lt h'', fun n m hm =>
+      ((hg n m hm).trans (hg' n)).trans ((le_max_right _ _).trans_lt h'')⟩
+  choose g hg1 hg2 using h3
+  have hN := reg_tt ℵ₀ le_rfl
+  haveI : Nonempty (succ ℵ₀ : Cardinal.{0}).ord.ToType :=
+    ⟨(hN.bd Empty Empty.elim (by simp)).choose⟩
+  obtain ⟨i, b, hb1, hb2, hb3, hci, hgi⟩ := clos hM (succ ℵ₀ : Cardinal.{0}).ord.ToType hN.gt
+    (by rw [mk_ord_toType]) g (Classical.arbitrary M)
+  have hUnc : Unc i := by
+    intro s hs
+    choose ν hν using fun n => hb3 (s n) (hs n)
+    obtain ⟨μ, hμ⟩ := hN.bd ℕ ν (by simp)
+    exact ⟨b μ, hb2 μ, fun n => (hν n).trans (hb1 (hμ n))⟩
+  haveI : Nonempty (Iio i) := ⟨⟨_, hci⟩⟩
+  let yy : ℕ → Set (M ⊕ Λ) := fun n => ⋃ k : Iio i, (W n).1 k.1
+  have good : ∀ n, yy n ∈ C ∧ Cl op (yy n) ∧ Tr (yy n) i := by
+    intro n
+    have hn := (W n).2
+    refine ⟨hcl (Iio i) (hM.sm i) (fun k => (W n).1 k.1) (fun k k' h => hn.mono h)
+      (fun k => hn.mem _), ?_, ?_⟩
+    · intro r p hp q hq
+      obtain ⟨k, hk⟩ := mem_iUnion.1 hp
+      obtain ⟨k', hk'⟩ := mem_iUnion.1 hq
+      have hm : max k.1 k'.1 < i := max_lt k.2 k'.2
+      exact mem_iUnion.2 ⟨⟨g (max k.1 k'.1), hgi _ hm⟩, hn.cl _ _ (hg1 _) r p
+        (hn.mono (le_max_left _ _) hk) q (hn.mono (le_max_right _ _) hk')⟩
+    · intro m
+      constructor
+      · intro h
+        obtain ⟨k, hk⟩ := mem_iUnion.1 h
+        exact (hg2 _ n m hk).trans (hgi _ k.2)
+      · intro h; exact mem_iUnion.2 ⟨⟨m, h⟩, hn.inl m⟩
+  have dec : ∀ n, rk i (yy (n+1)) < rk i (yy n) := by
+    intro n
+    refine hrk i hUnc _ _ (good n) (good (n+1)) ⟨?_, ?_⟩
+    · intro z hz
+      obtain ⟨k, hk⟩ := mem_iUnion.1 hz
+      exact mem_iUnion.2 ⟨k, hst1 (W n) k.1 hk⟩
+    · obtain ⟨γ, h1, h2⟩ := hst2 (W n)
+      exact ⟨γ, h1 i, mem_iUnion.2 ⟨⟨_, hci⟩, h2 _⟩⟩
+  obtain ⟨n, hn⟩ : ∃ n, rk i (yy n) = sInf (range fun n => rk i (yy n)) :=
+    csInf_mem (range_nonempty (fun n => rk i (yy n)))
+  have := csInf_le' (s := range fun n => rk i (yy n)) ⟨n+1, rfl⟩
+  exact absurd (dec n) (not_lt.2 (hn ▸ this))
 
-set_option maxHeartbeats 800000 in
-theorem counter (hm : #M = Order.succ 𝔠) (hl : #L = Order.succ (#M)) :
-    ¬ (type_of% @OMA.S_mo_485353.main) := by
+lemma statt (hM : Reg M (succ ℵ₀)) {κ' : Cardinal.{0}} (hL : Reg Λ κ') (hML : #M ≤ κ')
+    (hκκ : succ ℵ₀ ≤ κ') [Nonempty M] [Nonempty Λ]
+    (op : ℕ → (M ⊕ Λ) → (M ⊕ Λ) → (M ⊕ Λ)) (E : Λ → ℕ → M)
+    (hE : ∀ (i : M) (F : List Λ → Λ), ∃ δ, (∃ s, Lad s δ) ∧
+      (∀ l : List Λ, (∀ b ∈ l, b < δ) → F l < δ) ∧ ∃ n, E δ n = i)
+    (C : Set (Set (M ⊕ Λ)))
+    (hsz : ∀ x ∈ C, #x ≤ succ ℵ₀) (hun : ∀ x : Set (M ⊕ Λ), #x ≤ succ ℵ₀ → ∃ y ∈ C, x ⊆ y)
+    (hcl : ∀ (I : Type) [LinearOrder I] [WellFoundedLT I] [Nonempty I],
+      #I ≤ succ ℵ₀ → ∀ f : I → Set (M ⊕ Λ), Monotone f → (∀ i, f i ∈ C) → (⋃ i, f i) ∈ C) :
+    ∃ x ∈ C, SS op E x := by
+  classical
+  obtain ⟨i, hUnc, G, ⟨y0, hy0⟩, hG⟩ := goodi hM hL hML op C hsz hun hcl
+  have h1 : ∀ (α : Λ) (y : G), ∃ y' : G, y.1 ⊆ y'.1 ∧ ∃ γ, α < γ ∧ Sum.inr γ ∈ y'.1 := by
+    intro α y
+    obtain ⟨y', h1, h2⟩ := (hG y.1 y.2).2 α
+    exact ⟨⟨y', h1⟩, h2⟩
+  choose nx hnx1 hnx2 using h1
+  let play : List Λ → G := fun l => l.foldr nx ⟨y0, hy0⟩
+  have h2 : ∀ l, ∃ b, ∀ γ, Sum.inr γ ∈ (play l).1 → γ < b := by
+    intro l
+    obtain ⟨b, hb⟩ := hL.bd {m | (Sum.inr m : M ⊕ Λ) ∈ (play l).1} Subtype.val
+          ((mk_le_of_injective (f := fun m => (⟨Sum.inr m.1, m.2⟩ : (play l).1)) (by
+            intro m m' h
+            exact Subtype.ext (Sum.inr_injective (congrArg Subtype.val h)))).trans
+              ((hsz _ (hG _ (play l).2).1.1).trans hκκ))
+    exact ⟨b, fun m hm => hb ⟨m, hm⟩⟩
+  choose F hF using h2
+  obtain ⟨δ, ⟨s, hs⟩, hδ, hn⟩ := hE i F
+  let L : ℕ → List Λ := fun n => Nat.rec [] (fun n l => s n :: l) n
+  have hL' : ∀ n, ∀ b ∈ L n, b < δ := by
+    intro n
+    induction n with
+    | zero => intro b hb; simp [L] at hb
+    | succ n ih =>
+      intro b hb
+      rcases List.mem_cons.1 (show b ∈ s n :: L n from hb) with rfl | hb
+      · exact hs.1 n
+      · exact ih b hb
+  let y : ℕ → Set (M ⊕ Λ) := fun n => (play (L n)).1
+  have hy : ∀ n, y n ⊆ y (n+1) := fun n => hnx1 (s n) (play (L n))
+  have hy2 : ∀ n, ∃ γ, s n < γ ∧ Sum.inr γ ∈ y (n+1) := fun n => hnx2 (s n) (play (L n))
+  have hmono : Monotone y := monotone_nat_of_le_succ hy
+  have hgood : ∀ n, y n ∈ C ∧ Cl op (y n) ∧ Tr (y n) i := fun n => (hG _ (play (L n)).2).1
+  refine ⟨⋃ n, y n, hcl ℕ (by simpa using hM.inf) y hmono (fun n => (hgood n).1), ?_, i, δ, ?_,
+    hUnc, ⟨s, hs⟩, ?_, ?_, hn⟩
+  · intro r p hp q hq
+    obtain ⟨k, hk⟩ := mem_iUnion.1 hp
+    obtain ⟨k', hk'⟩ := mem_iUnion.1 hq
+    exact mem_iUnion.2 ⟨max k k', (hgood _).2.1 r p (hmono (le_max_left _ _) hk) q
+      (hmono (le_max_right _ _) hk')⟩
+  · intro m
+    constructor
+    · intro h
+      obtain ⟨k, hk⟩ := mem_iUnion.1 h
+      exact ((hgood k).2.2 m).1 hk
+    · intro h; exact mem_iUnion.2 ⟨0, ((hgood 0).2.2 m).2 h⟩
+  · intro β h
+    obtain ⟨k, hk⟩ := mem_iUnion.1 h
+    exact (hF _ β hk).trans (hδ _ (hL' k))
+  · intro β h
+    obtain ⟨n, hn⟩ := hs.2 β h
+    obtain ⟨γ, h1, h2⟩ := hy2 n
+    exact ⟨γ, mem_iUnion.2 ⟨n+1, h2⟩, hn.trans h1⟩
+end
+
+lemma injE {M Λ : Type} [Nonempty M] [LinearOrder Λ] (h : ∀ β : Λ, #(Iio β) ≤ #M) :
+    ∃ e : Λ → Λ → M, ∀ β γ γ', γ < β → γ' < β → e β γ = e β γ' → γ = γ' := by
+  classical
+  have : ∀ β : Λ, Nonempty (Iio β ↪ M) := fun β => h β
+  let φ : ∀ β : Λ, (Iio β ↪ M) := fun β => (this β).some
+  refine ⟨fun β γ => if hh : γ < β then φ β ⟨γ, hh⟩ else Classical.arbitrary M, ?_⟩
+  intro β γ γ' h1 h2 h3
+  simp only [dif_pos h1, dif_pos h2] at h3
+  exact congrArg Subtype.val ((φ β).injective h3)
+
+end OMA_H_O
+
+open OMA_H_O Set Cardinal Order in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_485353.main) := by
   classical
   intro H
-  have cm : 𝔠 < #M := by rw [hm]; exact Order.lt_succ _
-  have om := aleph0_le_continuum.trans_lt cm
-  obtain ⟨F,hF⟩ := coloring om hl
-  have code (a : L) : Nonempty (Iio a ↪ M) :=
-    (Cardinal.le_def _ _).mp (Order.le_of_lt_succ ((mk_Iio_lt a ord_cardinalMk).trans_eq hl))
-  let e (a : L) := (code a).some
-  let E (a b : L) := if h : b < a then e a ⟨b,h⟩ else F a
-  let D (a : L) (i : M) := if h : ∃ b : Iio a, e a b = i then h.choose.val else a
-  have inv (a b : L) (h : b < a) : D a (E a b) = b := by
-    have ex : ∃ c : Iio a, e a c = E a b := ⟨⟨b,h⟩,by simp [E,h]⟩
-    unfold D
-    rw [dif_pos ex]
-    have eq : ex.choose = (⟨b,h⟩ : Iio a) :=
-      (e a).injective (ex.choose_spec.trans (by simp [E,h]))
-    exact congrArg (fun z : Iio a => z.val) eq
-  let A := {s : Set L | #s = 𝔠 ∧ ¬ BadSet F E D s}
-  have big : Order.succ 𝔠 < #L := by rw [← hm,hl]; exact Order.lt_succ _
-  refine (show (∃ C : Set (Set L), C ⊆ A ∧ GeneralizedClub 𝔠 C) → False from ?_)
-    (H 𝔠 aleph0_le_continuum L big M hm A (fun _ h => h.1) ?_)
-  · rintro ⟨C,sub,hC⟩
-    obtain ⟨s,hs,hbad⟩ := meets hm hl F hF E D C hC
-    exact (sub hs).2 hbad
-  · intro a size ha hc
-    let S := {i | BadSet F E D (a i)}
-    have tr (i) (hi : i ∈ S) := properties inv (show BadSet F E D (a i) from hi)
-    have hb (i) (hi : i ∈ S) : ∃ u : ℕ → a i, ∀ x ∈ a i, ∃ n, x < (u n).val := by
-      obtain ⟨b,hb,⟨u,hu⟩,_⟩ := tr i hi
-      exact ⟨u,fun x hx => hu.2 x (hb x hx)⟩
-    obtain ⟨U,club,disj⟩ := avoid om F a ha hc S
-      (fun i hi => (tr i hi).choose_spec.2.2.2.1) hb
-      (fun i hi j hj hij => growth inv hi hj (ha hij))
-    exact ⟨U,club,fun i h => ⟨size i,disj i h⟩⟩
-end Stationary
-
-theorem regularCopy {c : Cardinal.{0}} (hc : c.IsRegular) :
-    IsRegularCardinalOrder c.ord.ToType := by
-  constructor
-  rw [Ordinal.type_toType,Ordinal.cof_toType,hc.cof_ord]
-
-theorem noLast {c : Cardinal.{0}} (hc : c.IsRegular) : NoMaxOrder c.ord.ToType := by
-  rw [← Ordinal.isSuccPrelimit_type_lt_iff,Ordinal.type_toType]
-  exact (Cardinal.isSuccLimit_ord hc.aleph0_le).isSuccPrelimit
-
-end
-end MC
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_485353.main) := by
-  let m : Cardinal.{0} := Order.succ 𝔠
-  let l := Order.succ m
-  have hm : m.IsRegular := isRegular_succ aleph0_le_continuum
-  have hl : l.IsRegular := isRegular_succ hm.aleph0_le
-  have : IsRegularCardinalOrder m.ord.ToType := MC.regularCopy hm
-  have : IsRegularCardinalOrder l.ord.ToType := MC.regularCopy hl
-  have : Nonempty m.ord.ToType := Ordinal.nonempty_toType_iff.mpr hm.ord_pos.ne'
-  have : Nonempty l.ord.ToType := Ordinal.nonempty_toType_iff.mpr hl.ord_pos.ne'
-  have : NoMaxOrder m.ord.ToType := MC.noLast hm
-  have : NoMaxOrder l.ord.ToType := MC.noLast hl
-  exact MC.counter (M := m.ord.ToType) (L := l.ord.ToType)
-    (by rw [mk_toType,card_ord]) (by rw [mk_toType,card_ord,mk_toType,card_ord])
+  let κ : Cardinal.{0} := succ ℵ₀
+  have hκ : ℵ₀ ≤ κ := le_succ _
+  have hκ' : ℵ₀ ≤ succ κ := hκ.trans (le_succ _)
+  let M := (succ κ).ord.ToType
+  let Λ := (succ (succ κ)).ord.ToType
+  have hM : Reg M κ := reg_tt κ hκ
+  have hL : Reg Λ (succ κ) := reg_tt (succ κ) hκ'
+  have cM : #M = succ κ := mk_ord_toType _
+  have cL : #Λ = succ (succ κ) := mk_ord_toType _
+  haveI : Nonempty M := ⟨(hM.bd Empty Empty.elim (by simp)).choose⟩
+  haveI : Nonempty Λ := ⟨(hL.bd Empty Empty.elim (by simp)).choose⟩
+  haveI : IsRegularCardinalOrder M := ⟨by
+    rw [cof_tt κ hκ, Ordinal.type_toType]⟩
+  obtain ⟨E, hE⟩ := guess hL M cM.le
+  obtain ⟨e, he⟩ := injE (M := M) (Λ := Λ) (fun β => (hL.sm β).trans cM.ge)
+  obtain ⟨op, hop⟩ := ops E e he
+  have cX : succ κ < #(M ⊕ Λ) := by
+    have h1 : #Λ ≤ #(M ⊕ Λ) := mk_le_of_injective Sum.inr_injective
+    rw [cL] at h1
+    exact (lt_succ _).trans_le h1
+  obtain ⟨C, hCA, hC⟩ := H κ hκ (M ⊕ Λ) cX M cM {x | #x = κ ∧ ¬ SS op E x} (fun x hx => hx.1) (by
+    intro a ha hmono hc
+    obtain ⟨U, hU, hU'⟩ := nonrefl hM op E e he hop a hmono (fun i => (ha i).le) hc
+    exact ⟨U, hU, fun i hi => ⟨ha i, hU' i hi⟩⟩)
+  obtain ⟨Z0, hZ0⟩ := le_mk_iff_exists_set.1 ((le_succ κ).trans cX.le)
+  obtain ⟨x, hx, hS⟩ := statt hM hL cM.le (le_succ κ) op E hE C (fun x hx => (hC.size x hx).le)
+    (by
+      intro x hx
+      obtain ⟨y, hy, hxy⟩ := hC.unbounded (x ∪ Z0) (le_antisymm (sm_un hκ hx hZ0.le)
+        (hZ0.ge.trans (mk_le_mk_of_subset subset_union_right)))
+      exact ⟨y, hy, subset_union_left.trans hxy⟩)
+    hC.closed
+  exact (hCA hx).2 hS
