@@ -1,34 +1,37 @@
 import OMAStatements.S_mo_133172
-/- Source: https://mathoverflow.net/questions/133172
-Credit: @Kay0k1
-Temperley-Lieb A-infinity principal graph: the positive dimension recurrence forces graph parameter at least two, hence index at least four. No classification beyond this graph.
--/
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_133172.main := by
-  intro d v pos recu
-  suffices 2 ≤ d by nlinarith
-  by_contra! hd
-  have drop (n : ℕ) : v (n+2) - v (n+1) < v (n+1) - v n := by
-    nlinarith [recu n, mul_pos (sub_pos.mpr hd) (pos (n+1))]
-  have mono := antitone_nat_of_succ_le (f := fun n => v (n+1) - v n) (fun n => (drop n).le)
-  have inc (n : ℕ) : v n ≤ v (n+1) := by
-    by_contra! h
-    obtain ⟨k, hk⟩ := exists_nat_gt (v n / (v n - v (n+1)))
-    have bound (j : ℕ) : v (n+j) ≤ v n - j * (v n - v (n+1)) := by
-      induction j with
-      | zero => simp
-      | succ j ih =>
-        have hj : v (n+j+1) - v (n+j) ≤ v (n+1) - v n := mono (Nat.le_add_right n j)
-        rw [Nat.add_succ]
-        push_cast
-        nlinarith
-    nlinarith [bound k, pos (n+k), (div_lt_iff₀ (sub_pos.mpr h)).mp hk]
-  have m := monotone_nat_of_le_succ inc
-  obtain ⟨k,hk⟩ := exists_nat_gt ((v 1 - v 0) / ((2-d)*v 0))
-  have b (j : ℕ) : v (j+1) - v j ≤ v 1 - v 0 - j * ((2-d)*v 0) := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
+  intro d v hpos hrec
+  by_contra hlt
+  have hd : d < 2 := by nlinarith
+  have key : ∀ n : ℕ, v (n+1) ≤ (v 1 / v 0 - n * (2 - d)) * v n := by
+    intro n
+    induction n with
+    | zero =>
+      have h0 := (hpos 0).ne'
+      simp [h0]
+    | succ n ih =>
+      have ha := hpos n
+      have hb := hpos (n+1)
+      have hr := hrec n
       push_cast
-      nlinarith [recu j, mul_le_mul_of_nonneg_left (m (Nat.zero_le (j+1))) (sub_pos.mpr hd).le]
-  linarith [b k, inc k, (div_lt_iff₀ (mul_pos (sub_pos.mpr hd) (pos 0))).mp hk]
+      have e2 : v 1 / v 0 - ((n:ℝ) + 1) * (2 - d) = (v 1 / v 0 - (n:ℝ) * (2 - d)) - (2 - d) := by ring
+      rw [e2]
+      generalize v 1 / v 0 - (n:ℝ) * (2 - d) = c at ih ⊢
+      have hc : v (n+1) * (2 - c) ≤ v n := by
+        rcases le_total 2 c with h | h
+        · nlinarith
+        · nlinarith [mul_le_mul_of_nonneg_right ih (sub_nonneg.2 h),
+            mul_nonneg ha.le (sq_nonneg (c - 1))]
+      have e : v (n+1+1) = d * v (n+1) - v n := by
+        have : v (n+1+1) = v (n+2) := rfl
+        linarith
+      rw [e]
+      nlinarith
+  obtain ⟨n, hn⟩ := exists_nat_gt (v 1 / v 0 / (2 - d))
+  rw [div_lt_iff₀ (by linarith)] at hn
+  have h1 := key n
+  have h2 := hpos n
+  have h3 := hpos (n+1)
+  nlinarith
