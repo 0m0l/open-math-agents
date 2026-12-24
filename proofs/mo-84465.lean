@@ -1,98 +1,94 @@
 import OMAStatements.S_mo_84465
 
+open OMA.S_mo_84465
+
+namespace OMA.P_mo_84465
+
 open MeasureTheory
 
-namespace OMAH
-
-lemma branch_val (h : ℝ) (hh : 0 < h) :
-    (h : ℂ) ^ (1/2 : ℂ) = ((Real.sqrt h : ℝ) : ℂ) := by
-  rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow hh.le]
-  push_cast; rfl
-
-lemma diffOn : DifferentiableOn ℂ (fun z : ℂ => z ^ (1/2 : ℂ)) {z : ℂ | 0 < z.re} := by
-  intro z hz
-  apply DifferentiableAt.differentiableWithinAt
-  exact differentiableAt_id.cpow_const (Complex.mem_slitPlane_iff.2 (Or.inl hz))
-
 lemma eig (h : ℝ) (hh : 0 < h) :
-    OMA.S_mo_84465.IsEigenvalue (volume : Measure ℝ) (fun x => x ^ 2) h (Real.sqrt h) := by
-  set s := Real.sqrt h with hs
-  have spos : 0 < s := Real.sqrt_pos.mpr hh
-  have ss : s ^ 2 = h := Real.sq_sqrt hh.le
-  set b : ℝ := 1 / (2 * s) with hb
-  have bpos : 0 < b := by positivity
-  have d1 : ∀ x, HasDerivAt (fun x : ℝ => Real.exp (-b * x ^ 2))
-      (-2 * b * x * Real.exp (-b * x ^ 2)) x := by
+    IsEigenvalue (volume : Measure ℝ) (fun x : ℝ => x ^ 2) h (Real.sqrt h) := by
+  set s := Real.sqrt h with hsdef
+  have hs : 0 < s := Real.sqrt_pos.mpr hh
+  have hss : s * s = h := Real.mul_self_sqrt hh.le
+  set c : ℝ := 1 / (2 * s) with hcdef
+  have hc : 0 < c := by positivity
+  have hd1 : ∀ x : ℝ, HasDerivAt (fun x : ℝ => Real.exp (-c * x ^ 2))
+      (-(2 * c) * x * Real.exp (-c * x ^ 2)) x := by
     intro x
-    have := ((hasDerivAt_pow 2 x).const_mul (-b)).exp
-    convert this using 1; push_cast; ring
-  have hd1 : deriv (fun x : ℝ => Real.exp (-b * x ^ 2)) =
-      fun x => -2 * b * x * Real.exp (-b * x ^ 2) := funext fun x => (d1 x).deriv
-  have d2 : ∀ x, HasDerivAt (fun x : ℝ => -2 * b * x * Real.exp (-b * x ^ 2))
-      ((-2 * b + 4 * b ^ 2 * x ^ 2) * Real.exp (-b * x ^ 2)) x := by
+    have := ((hasDerivAt_pow 2 x).const_mul (-c)).exp
+    exact this.congr_deriv (by push_cast; ring)
+  have hD1 : deriv (fun x : ℝ => Real.exp (-c * x ^ 2)) =
+      fun x => -(2 * c) * x * Real.exp (-c * x ^ 2) := by
+    funext x
+    exact (hd1 x).deriv
+  have hd2 : ∀ x : ℝ, HasDerivAt (fun x : ℝ => -(2 * c) * x * Real.exp (-c * x ^ 2))
+      ((-(2 * c) + 4 * c ^ 2 * x ^ 2) * Real.exp (-c * x ^ 2)) x := by
     intro x
-    have := ((hasDerivAt_id x).const_mul (-2 * b)).mul (d1 x)
-    convert this using 1
-    all_goals first | rfl | (simp only [id, mul_one]; ring)
-  have hd2 : deriv (fun x : ℝ => -2 * b * x * Real.exp (-b * x ^ 2)) =
-      fun x => (-2 * b + 4 * b ^ 2 * x ^ 2) * Real.exp (-b * x ^ 2) :=
-    funext fun x => (d2 x).deriv
-  refine ⟨fun x => Real.exp (-b * x ^ 2), ?_, ?_, ?_, ?_, ?_⟩
-  · intro H
-    have := congrFun H 0
+    have h1 : HasDerivAt (fun x : ℝ => -(2 * c) * x) (-(2 * c)) x := by
+      simpa using (hasDerivAt_id x).const_mul (-(2 * c))
+    have := h1.mul (hd1 x)
+    exact this.congr_deriv (by ring)
+  refine ⟨fun x => Real.exp (-c * x ^ 2), ?_, ?_, ?_, ?_, ?_⟩
+  · intro hu
+    have := congrFun hu 0
     simp at this
   · fun_prop
-  · have := integrable_exp_neg_mul_sq (b := 2 * b) (by positivity)
-    refine this.congr (Filter.Eventually.of_forall fun x => ?_)
-    simp only
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
-  · have := integrable_rpow_mul_exp_neg_mul_sq (b := 2 * b) (by positivity) (s := 4) (by norm_num)
-    refine this.congr (Filter.Eventually.of_forall fun x => ?_)
-    simp only
-    rw [show (4:ℝ) = ((4:ℕ):ℝ) by norm_num, Real.rpow_natCast, mul_pow, ← Real.exp_nat_mul]
-    congr 1
-    · ring
-    · congr 1; push_cast; ring
+  · have hb : (0 : ℝ) < 2 * c := by positivity
+    convert integrable_exp_neg_mul_sq hb using 1
+    funext x
+    rw [sq, ← Real.exp_add]
+    ring_nf
+  · have hb : (0 : ℝ) < 2 * c := by positivity
+    convert integrable_rpow_mul_exp_neg_mul_sq hb (s := ((4 : ℕ) : ℝ)) (by norm_num) using 1
+    funext x
+    rw [Real.rpow_natCast, mul_pow, sq (Real.exp _), ← Real.exp_add]
+    ring_nf
   · intro x
-    rw [InnerProductSpace.laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ, iteratedDeriv_one,
-      hd1, hd2]
-    have hb2 : 2 * b * s = 1 := by rw [hb]; field_simp
-    have e1 : h * (2 * b) = s := by rw [← ss]; linear_combination s * hb2
-    have e2 : h * (4 * b ^ 2) = 1 := by rw [← ss]; linear_combination (2 * b * s + 1) * hb2
-    linear_combination (Real.exp (-b * x ^ 2)) * (e1 - x ^ 2 * e2)
+    rw [InnerProductSpace.laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ, iteratedDeriv_one, hD1,
+      (hd2 x).deriv]
+    have hch : 2 * c * h = s := by
+      rw [hcdef, ← hss]; field_simp
+    have hc2 : 4 * c ^ 2 * h = 1 := by
+      rw [hcdef, ← hss]; field_simp; ring
+    linear_combination (Real.exp (-c * x ^ 2)) * hch - (x ^ 2 * Real.exp (-c * x ^ 2)) * hc2
 
-end OMAH
+end OMA.P_mo_84465
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_84465.main) := by
   intro H
-  obtain ⟨a, hA⟩ := H ℝ volume (fun x => x ^ 2) {z : ℂ | 0 < z.re} (fun z : ℂ => z ^ (1/2 : ℂ))
-    (by fun_prop)
+  have hbr : ∀ h : ℝ, 0 < h →
+      (h : ℂ) ^ (((1 : ℝ) / 2 : ℝ) : ℂ) = ((Real.sqrt h : ℝ) : ℂ) := by
+    intro h hh
+    rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow hh.le]
+  obtain ⟨a, ha⟩ := H ℝ MeasureTheory.volume (fun x : ℝ => x ^ 2) Complex.slitPlane
+    (fun z : ℂ => z ^ (((1 : ℝ) / 2 : ℝ) : ℂ))
+    (contDiff_id.pow 2)
     (by
       intro R
       refine ⟨|R| + 1, fun x hx => ?_⟩
-      have : |R| + 1 ≤ |x| := by simpa using hx
-      have h1 : R ≤ |R| := le_abs_self R
-      nlinarith [abs_nonneg R, sq_abs x, abs_nonneg x])
-    (isOpen_lt continuous_const Complex.continuous_re)
-    (by simp)
-    (fun h hh => by simpa using hh)
-    OMAH.diffOn
-    (fun h hh => ⟨Real.sqrt h, OMAH.branch_val h hh, OMAH.eig h hh⟩)
-  obtain ⟨C, δ, hC, hδ, hb⟩ := hA 0
-  have key : ∀ t : ℝ, 0 < t → t ^ 2 < δ → |t - a 0| ≤ C * t ^ 2 := by
-    intro t ht htd
-    have := hb (t ^ 2) (by positivity) htd
-    have hv := OMAH.branch_val (t ^ 2) (by positivity)
-    rw [hv] at this
-    simpa [Real.sqrt_sq ht.le] using this
-  set t : ℝ := min (1 / (5 * C + 1)) (min (1/2) δ) with htdef
-  have ht0 : 0 < t := by positivity
-  have ht1 : t ≤ 1 / (5 * C + 1) := min_le_left _ _
-  have ht2 : t ≤ 1/2 := le_trans (min_le_right _ _) (min_le_left _ _)
-  have ht3 : t ≤ δ := le_trans (min_le_right _ _) (min_le_right _ _)
-  have k1 := key t ht0 (by nlinarith)
-  have k2 := key (t/2) (by positivity) (by nlinarith)
-  have h5 : t * (5 * C + 1) ≤ 1 := by
-    rw [le_div_iff₀ (by positivity)] at ht1; linarith
-  rw [abs_le] at k1 k2
-  nlinarith [k1.1, k1.2, k2.1, k2.2]
+      rw [Real.norm_eq_abs] at hx
+      have h1 := le_abs_self R
+      have h2 : x ^ 2 = |x| ^ 2 := (sq_abs x).symm
+      nlinarith [abs_nonneg R])
+    Complex.isOpen_slitPlane Complex.zero_notMem_slitPlane
+    (fun h hh => Complex.ofReal_mem_slitPlane.mpr hh)
+    (fun z hz => (differentiableAt_id.cpow_const hz).differentiableWithinAt)
+    (fun h hh => ⟨Real.sqrt h, hbr h hh, OMA.P_mo_84465.eig h hh⟩)
+  obtain ⟨C, δ, hC, hδ, hb⟩ := ha 0
+  set t : ℝ := min (min (δ / 2) (1 / 2)) (1 / (4 * (C + 1))) with htdef
+  have ht : 0 < t := by positivity
+  have ht1 : t ≤ 1 / 2 := le_trans (min_le_left _ _) (min_le_right _ _)
+  have htd : t ≤ δ / 2 := le_trans (min_le_left _ _) (min_le_left _ _)
+  have htC : t ≤ 1 / (4 * (C + 1)) := min_le_right _ _
+  have hCt : C * t ≤ 1 / 4 := by
+    rw [le_div_iff₀ (by positivity)] at htC
+    nlinarith
+  have e1 := hb (t ^ 2) (by positivity) (by nlinarith)
+  have e2 := hb ((t / 2) ^ 2) (by positivity) (by nlinarith)
+  rw [hbr _ (by positivity)] at e1 e2
+  simp only [Complex.ofReal_re, Real.sqrt_sq ht.le, Real.sqrt_sq (by positivity : (0:ℝ) ≤ t / 2),
+    zero_add, Finset.sum_range_one, pow_zero, mul_one] at e1 e2
+  have a1 := (abs_le.mp e1).2
+  have a2 := (abs_le.mp e2).1
+  nlinarith [mul_le_mul_of_nonneg_left hCt ht.le]
