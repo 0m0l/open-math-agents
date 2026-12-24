@@ -1,80 +1,86 @@
 import OMAStatements.S_mo_221551
+import Mathlib
+-- Credit: @pankajarm
+
+namespace OMA.P5c
 
 open OMA.S_mo_221551
 
-namespace OMA.P_mo_221551
-
-lemma exists_adj {W : Type} {K : SimpleGraph W} {x y : W} (hxy : x ≠ y) (p : K.Walk x y) :
-    ∃ z, K.Adj x z := by
-  cases p with
-  | nil => exact absurd rfl hxy
-  | cons h _ => exact ⟨_, h⟩
-
-lemma dist_le_one (a b : V) : Γ.dist a b ≤ 1 := by
+lemma dist_le (a b : V) : Γ.dist a b ≤ 1 := by
   by_cases h : a = b
   · subst h; simp
-  · have hadj : Γ.Adj a b := by simpa using h
-    exact (SimpleGraph.dist_le hadj.toWalk).trans (by simp)
+  · exact (SimpleGraph.dist_eq_one_iff_adj.mpr h).le
 
-end OMA.P_mo_221551
+lemma perm2 : ∀ x u w : Fin 3, x ≠ 0 → u ≠ w →
+    ∃ σ : Equiv.Perm (Fin 3), σ 0 = u ∧ σ x = w := by decide
 
-open OMA.P_mo_221551 in
-theorem OMA.solution : type_of% @OMA.S_mo_221551.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro v; rfl
-  · intro g h v; rfl
-  · intro g u v; simp [act]
-  · exact SimpleGraph.connected_top
+lemma perm1 : ∀ u w : Fin 3, ∃ σ : Equiv.Perm (Fin 3), σ u = w := by decide
+
+theorem sol :
+  (∀ v, act 1 v = v) ∧
+  (∀ g h v, act (g * h) v = act g (act h v)) ∧
+  (∀ g u v, Γ.Adj (act g u) (act g v) ↔ Γ.Adj u v) ∧
+  Γ.Connected ∧ Fine ∧ Hyperbolic ∧ Cocompact ∧
+  ¬ Γ.IsTree ∧
+  (∃ u v, Γ.Adj u v ∧ Set.Infinite {g : G | act g u = u ∧ act g v = v}) ∧
+  Minimal ∧ Acylindrical := by
+  refine ⟨fun v => rfl, fun g h v => rfl, ?_, SimpleGraph.connected_top, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro g u v
+    simp only [act, SimpleGraph.top_adj, ne_eq, EmbeddingLike.apply_eq_iff_eq]
   · intro a b u n _
     exact (Set.toFinite {p : Γ.Walk u u | p.length = n}).subset (fun p hp => hp.2.1)
   · refine ⟨1, fun a b c d => ?_⟩
-    have h1 := dist_le_one a c
-    have h2 := dist_le_one b d
-    exact le_trans (by omega : Γ.dist a c + Γ.dist b d ≤ 2 * 1) (Nat.le_add_left _ _)
-  · refine ⟨⟨Finset.univ, fun v => ⟨v, Finset.mem_univ _, 1, rfl⟩⟩,
-      ⟨Finset.univ.filter (fun e : V × V => e.1 ≠ e.2), ?_, ?_⟩⟩
-    · intro e he; simpa using he
+    have h1 := dist_le a c
+    have h2 := dist_le b d
+    have : Γ.dist a c + Γ.dist b d ≤ 2 := by omega
+    exact le_trans this (by omega)
+  · refine ⟨⟨{0}, fun v => ?_⟩, ⟨{((0 : V), (1 : V))}, ?_, ?_⟩⟩
+    · obtain ⟨σ, hσ⟩ := perm1 0 v
+      exact ⟨0, by simp, (1, σ), hσ⟩
+    · intro e he
+      simp only [Finset.mem_singleton] at he
+      subst he; decide
     · intro u v huv
-      exact ⟨(u, v), by simpa using huv, 1, rfl, rfl⟩
-  · intro h
-    have hc : (SimpleGraph.Walk.cons (show Γ.Adj 0 1 by simp)
-        (SimpleGraph.Walk.cons (show Γ.Adj 1 2 by simp)
-          (SimpleGraph.Walk.cons (show Γ.Adj 2 0 by simp) SimpleGraph.Walk.nil))).IsCycle := by
-      rw [SimpleGraph.Walk.cons_isCycle_iff]
-      first
-        | decide
-        | (simp [SimpleGraph.Walk.isPath_def]; done)
-        | (simp [SimpleGraph.Walk.isPath_def]; decide)
-    exact h.isAcyclic _ hc
-  · refine ⟨0, 1, by simp, ?_⟩
-    have hsub : Set.range (fun n : Multiplicative ℤ => ((n, 1) : G)) ⊆
-        {g : G | act g 0 = 0 ∧ act g 1 = 1} := by
-      rintro _ ⟨n, rfl⟩; exact ⟨rfl, rfl⟩
-    exact Set.Infinite.mono hsub (Set.infinite_range_of_injective (Prod.mk_left_injective _))
-  · intro H hH hv he
-    have hverts : ∀ v, v ∈ H.verts := by
-      obtain ⟨a, ha⟩ := hH.nonempty
-      intro v
-      have := hv ((1 : Multiplicative ℤ), Equiv.swap a v) a ha
-      simpa [act] using this
-    obtain ⟨p⟩ := hH.coe.preconnected ⟨0, hverts 0⟩ ⟨1, hverts 1⟩
-    obtain ⟨w, hw⟩ := exists_adj (fun h => (by decide : (0 : V) ≠ 1) (congrArg Subtype.val h)) p
-    have hab : H.Adj 0 w.1 := hw
-    have hne : (0 : V) ≠ w.1 := hab.ne
-    refine le_antisymm le_top ⟨fun v _ => hverts v, fun u v huv => ?_⟩
-    have huv' : u ≠ v := by simpa using huv
-    set b := w.1 with hbdef
-    set τ := Equiv.swap (0 : V) u with hτ
-    set ρ := Equiv.swap (τ b) v with hρ
-    have key : H.Adj ((ρ * τ) 0) ((ρ * τ) b) := he ((1 : Multiplicative ℤ), ρ * τ) 0 b hab
-    have h1 : τ 0 = u := Equiv.swap_apply_left _ _
-    have h2 : τ b ≠ u := by rw [← h1]; exact τ.injective.ne hne.symm
-    have h3 : ρ u = u := Equiv.swap_apply_of_ne_of_ne h2.symm huv'
-    have h4 : ρ (τ b) = v := Equiv.swap_apply_left _ _
-    have e1 : (ρ * τ) 0 = u := by rw [Equiv.Perm.mul_apply, h1, h3]
-    have e2 : (ρ * τ) b = v := by rw [Equiv.Perm.mul_apply, h4]
-    rw [e1, e2] at key
-    exact key
-  · refine ⟨2, fun u v p h1 h2 => ?_⟩
-    have := dist_le_one u v
+      obtain ⟨σ, h0, h1⟩ := perm2 1 u v (by decide) huv
+      exact ⟨((0 : V), (1 : V)), by simp, (1, σ), h0, h1⟩
+  · intro ht
+    have := ht.card_edgeFinset
+    rw [SimpleGraph.card_edgeFinset_top_eq_card_choose_two] at this
+    simp at this
+  · refine ⟨0, 1, by decide, ?_⟩
+    refine Set.infinite_of_injective_forall_mem
+      (f := fun k : ℤ => ((Multiplicative.ofAdd k, 1) : G)) ?_ ?_
+    · intro x y hxy
+      simpa using hxy
+    · intro k; exact ⟨rfl, rfl⟩
+  · intro H hH hv ha
+    obtain ⟨v, hvH⟩ := hH.nonempty
+    have hverts : H.verts = Set.univ := by
+      ext w
+      simp only [Set.mem_univ, iff_true]
+      obtain ⟨σ, hσ⟩ := perm1 v w
+      have := hv ((1 : Multiplicative ℤ), σ) v hvH
+      simpa [act, hσ] using this
+    have h0 : (0 : V) ∈ H.verts := by rw [hverts]; trivial
+    have h1 : (1 : V) ∈ H.verts := by rw [hverts]; trivial
+    obtain ⟨p⟩ := hH.preconnected ⟨0, h0⟩ ⟨1, h1⟩
+    obtain ⟨x, hx⟩ : ∃ x : V, H.Adj 0 x := by
+      cases p with
+      | cons h _ => exact ⟨_, h⟩
+    have hx0 : x ≠ 0 := fun h => (H.adj_sub hx) h.symm
+    refine SimpleGraph.Subgraph.ext hverts ?_
+    funext u w
+    apply propext
+    constructor
+    · intro h; exact H.adj_sub h
+    · intro huw
+      obtain ⟨σ, h0, h1⟩ := perm2 x u w hx0 huw
+      have := ha ((1 : Multiplicative ℤ), σ) 0 x hx
+      simpa [act, h0, h1] using this
+  · refine ⟨2, fun u v p hl hd => ?_⟩
+    have := dist_le u v
     omega
+
+end OMA.P5c
+
+theorem OMA.solution : type_of% @OMA.S_mo_221551.main := OMA.P5c.sol
