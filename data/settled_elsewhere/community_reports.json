@@ -9019,6 +9019,17 @@
     "Cameron-Lyons",
     "PRabahy"
    ]
+  },
+  "mo-374016": {
+   "reason": "Community review (issue 192923): **Claim.** `main` of `statements/mo-374016.lean` follows in Lean, with only `propext`, `Classical.choice` and `Quot.sound`, from the sunflower theorem in openai/math, through a 30-line bridge. The question itself calls this \"a special case of the sunflower conjecture\". This is conditional on OpenAI's unreviewed sunflower preprint, the same proof as in #184577 and #191088. Links: [question](https://mathoverflow.net/questions/374016) · [`erdosRadoSunflower`](https://github.com/openai/math/blob/3344da59991ed94f9ba711217b29c1d760badfa6/lean/OAI/Combinatorics/Sunflower/FixedBase.lean) · [statement](https://github.com/lefttosolve2/open-math-agents/blob/0f5492f2c7b536c3363ef23e47700668bfe0421b/statements/mo-374016.lean) · [scripts and logs](https://github.com/krokantegraafnageltosti/kernel-recheck/tree/1899d250cfa8b6c8cc47998bfaf9a21c9dd4fc32/sunflower-openai-3344da5/mo374016) **The question.** [MathOverflow 374016](https://mathoverflow.net/questions/374016), domotorp, 14 October 2020, read on 4 December 2026 through the Stack Exchange API: Call $r$ sets *diverse* if for every $0\\le i\\le r$ there is an element contained in exactly $i$ of them. A family of sets is *r-diverse* if any $r$ of…",
+   "source": "https://mathoverflow.net/questions/374016",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/192923",
+   "date": "2026-12-24",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }

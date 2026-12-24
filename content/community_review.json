@@ -20223,6 +20223,135 @@
     "jswiergo"
    ],
    "issue": 192660
+  },
+  "mo-264961": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/264961",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192679"
+   ],
+   "reason": "Community review (issue 192679): The asker's two questions are general: how to decide, for any set S, whether a valid sequence exists, and whether a periodic one exists and with what minimum period. The formal statement only checks the asker's two illustrative sets. Source (lefttosolve.com/p/mo-264961, https://mathoverflow.net/questions/264961), question body: For example, let $S=\\{2, 4, 5, 6\\}$, then a feasible $C$ satisfying the constraints is repeating the sequence $\\{2, 6, 4, 2, 5, 4\\}$. However, for $S=\\{2, 3, 4, 5\\}$, it seems no such sequence $C$ can be constructed. My questions are: 1) given a set $S$, how to verify whether a set $C$ satisfying the above constraints exist? 2) if such $C$ exists, I am interested in finding $C$ with finite period $T$; can I say that such sequence $C$ with finite period $T$ always exists and what is the minimum period $T$. `statements/mo-264961.lean`: The asker states that for S = {2, 4, 5, 6} repeating the block 2, 6, 4, 2, 5, 4 is feasible, and that for S = {2, 3, 4, 5} it seems no such sequence can be constructed. This file states both claims. [code] What is wrong: - `main` is the asker's example and offhand remark, not Question 1 (a decision procedure for every S) or Ques…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192679
+  },
+  "mo-47197": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/47197",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192701"
+   ],
+   "reason": "Community review (issue 192701): The asker wants an explicit formula for an oscillatory integral. The formal statement instead rewrites it as another non-elementary integral chosen by the formaliser, which is not a formula of the kind asked for. Source (lefttosolve.com/p/mo-47197, https://mathoverflow.net/questions/47197), question body: Let $\\alpha0$ and $\\beta\\in\\mathbb{R}$. I am looking for an explicit formula for the integral Answer 47280: Neither Maple nor Wolfram Alpha (http://www.wolframalpha.com) gives a closed form for this integral (even after inserting numeric values for $\\alpha$ and $\\beta$). That probably means that there isn't one. `statements/mo-47197.lean`, docstring: No elementary closed form is known; the answers note that for `β = 0` the value is the Bessel expression `e^{α/2} K_0(α/2)`. [code] What is wrong: - The right side of `main` is again an integral with no closed form. It is a change-of-variables identity picked by the formaliser, not an explicit formula. - The docstring concedes that no closed form is known, and the answer on the page doubts one exists. The question, an explicit formula or a proof that none exists, is not formalized. - Recording mo-47197 as solved (PR #127848) overstate…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192701
+  },
+  "mo-417847": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/417847",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192710"
+   ],
+   "reason": "Community review (issue 192710): The question asks how to determine the dimension M of a solution space numerically, and whether there is a better way than singular values. It states no claim. The formal statement is a toy example invented by the formaliser. Source (lefttosolve.com/p/mo-417847, https://mathoverflow.net/questions/417847), question body: The values of $F_n(z)$ can be computed numerically to an arbitrary precision. We assume that the dimension of space of solutions $(D_1,D_2,D_3,\\cdots)$ is $M\\infty$. How do we determine $M$ numerically? However, this requires rather large values of $N$. Is there a better way? `statements/mo-417847.lean`, docstring: Thus no uniform finite-precision separation of the two nullities follows from the stated assumptions. `main` builds functions that are constant on disjoint vertical strips, shows nullity 1 at t = 0, and shows that for each ε 0 some t = 1/m gives values within ε and nullity 0: [code] What is wrong: - The page asks for a method. `main` gives no method and answers neither \"how\" nor \"is there a better way\". - `main` only shows that rank is discontinuous under a fixed tolerance, a textbook fact. Its fixed-precision premise is not the asker's setting, where val…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192710
+  },
+  "mo-269468": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/269468",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192717"
+   ],
+   "reason": "Community review (issue 192717): `statements/mo-269468.lean` encodes a negative answer to the preliminary question as `¬ ∀ X, ∃ subsequence with (α_{n_k})_* X ≇ X`: [code] This only says that some X exists for which no such subsequence exists. The merged proof takes the trivial one, X = the base itself: `obtain ⟨n, -, hk⟩ := h (Over.mk (𝟙 _))`. Its base change is again terminal and hence isomorphic to X. The question (https://mathoverflow.net/questions/269468) is about a given, arbitrary X: \"Let $X$ be a scheme over $\\mathbf{F}_p(\\!(T)\\!)$. Does there exist a subsequence ... such that for all $k$, $(\\alpha_{n_k})_{\\ast}X$ is not isomorphic to $X$\". The asker hopes for the negative answer for every X (\"If this preliminary question settles in the negative, we can go on and try to prove the more general Real question\", which assumes (α_n)_* X ≅ X for all n). The case of interest is \"a smooth affine scheme of finite type ..., and even an algebraic group\". A negative answer in that sense is ∀ X, ¬ ∃ subsequence. The formal ¬ ∀ X, ∃ subsequence is the much weaker statement, settled by the base scheme (or any X defined over 𝔽_p). It carries no information about the intended X. Statement and proof: PR #154193, opened 2026…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192717
+  },
+  "mo-173718": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/173718",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192723"
+   ],
+   "reason": "Community review (issue 192723): The question is open-ended: has the second symmetric function of the residues of a rational 1-form on a curve been studied, and does it have interesting properties? The formal statement is five routine algebraic facts chosen by the formaliser, with no curve and no 1-form. Source (lefttosolve.com/p/mo-173718, https://mathoverflow.net/questions/173718), question body: The question is: has such a construction been studied somewhere in the literature, or more specifically does $s_2(\\omega)$ have any interesting properties? `statements/mo-173718.lean`, `main` (first conjuncts): [code] What is wrong: - The source has no conjecture and no truth value; it asks about the literature and about properties. - `main` has no curve, no rational 1-form and no residue map. It has facts about e_2 on vectors summing to zero, a partial-fraction stand-in for the projective line, and a Vieta fact that does not involve s_2. - Nothing links `main` to the asker's motivating case (the descended 2-form on X^[2]). Recording mo-173718 as solved overstates what was shown. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not ch…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192723
+  },
+  "mo-393640": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/393640",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192869"
+   ],
+   "reason": "Community review (issue 192869): The question asks whether the size of the minors bounds the number of 2nd Voronoi cones. In the formal statement the \"minor = 2\" condition carries no information, because the vectors are real and the weights are free. Source (lefttosolve.com/p/mo-393640, https://mathoverflow.net/questions/393640), question body: One can show these quadratic forms span a cone of the 2nd-Voronoi decomposition exactly when the matrix whose columns are given by the $v_i$'s is totally unimodular (that is, every $n\\times n$ minor is either 0 or $\\pm 1$). For instance, if the minors are $\\pm 2,\\pm 1,0$, do we get a bound on the number of 2nd Voronoi cones? `statements/mo-393640.lean`: [code] What is wrong: - Minors and total unimodularity only make sense for integer vectors. Here u, v are real and the weights a i, b i are free positive reals. - Replacing u by u/2 and a i by 4 a i gives the same quadratic forms, so the same Delaunay decompositions, with determinant 1. The same proof would then give unboundedly many cones in the totally unimodular case, where the source says the forms span a single cone. So the determinant-2 condition is vacuous. - The witness needs non-integer vectors. For integer vectors…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo"
+   ],
+   "issue": 192869
+  },
+  "mo-199537": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/199537",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192900"
+   ],
+   "reason": "Community review (issue 192900): The question asks how to trivialize the asker's own deformation of the Littlewood-Richardson structure constants, and what makes the trivialization unique. The formal statement is an unrelated invented example. Source (lefttosolve.com/p/mo-199537, https://mathoverflow.net/questions/199537), question body: Given the $\\{c_{\\lambda\\mu}^\\nu(a,b)\\}$, how can I trivialize this family, finding such deformations $S_\\lambda(a,b)$? What extra conditions should one put on the deformation in order to make the trivialization unique? `statements/mo-199537.lean`: [code] What is wrong: - `main` is about a one-parameter quadratic family over Z[x] built with `AdjoinRoot`, which is free but has a nonreduced fibre. It is not the asker's two-parameter deformation c(a,b). - It gives no method to trivialize that deformation and no condition for uniqueness, which are the two things asked. - At most it contradicts the asker's side remark that any commutative deformation must be trivializable. That remark is not the question. Recording mo-199537 as solved overstates what was shown. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192900
+  },
+  "mo-34671": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/34671",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192927"
+   ],
+   "reason": "Community review (issue 192927): The post has two sub-questions. The asker marks D' ≥ 0 as [YES] and D'' ≤ 0 as [OPEN]. The formal statement covers only the [YES] part. Source (lefttosolve.com/p/mo-34671, https://mathoverflow.net/questions/34671), question body: Does it follow that $D'(r) \\ge 0$? [YES] Does it follow that $D''(r) \\le 0$? [OPEN] `statements/mo-34671.lean`, docstring and the last conjunct of `main`: The source post asks whether `D'(r) ≥ 0` (answered positively) and whether `D''(r) ≤ 0` (marked open). This formalizes the resolved first part: [code] What is wrong: - `main` states existence and uniqueness of D and D'(r) ≥ 0. The post marks that part as already answered. - The open part, concavity D''(r) ≤ 0, is not stated. The docstring says so. - Recording mo-34671 as solved overstates what was shown. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 192927
+  },
+  "mo-447679": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/447679",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192980"
+   ],
+   "reason": "Community review (issue 192980): Source: https://mathoverflow.net/questions/447679 · Lean file: `statements/mo-447679.lean` at origin/main 24fec53165 (4 Dec 2026). `IsSupportedOnExtreme` only asks for mass 1 on every closed set containing the extreme points, i.e. concentration on their closure. With uniqueness, this forces the extreme boundary of any `IsChoquetSimplex` to be closed (a Bauer-simplex property): for x in the closure but not extreme, δ_x and a mixture of representing measures both qualify. The merged disproof uses exactly this, so the question was marked refuted because of the definition, not the mathematics. **Suggested fix:** Use maximal (Choquet-order) representing measures, or in the metrizable case require μ(ext K) = 1; reconsider the status of the merged disproof. Checked by reading the Lean file against the source. Prepared with AI assistance (Claude agents) and reviewed by the submitter before posting. We may have misread an intent; corrections are welcome.",
+   "reporter": "Toolbloxindex",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192980
   }
  },
  "known": {
@@ -39104,6 +39233,161 @@
     "jswiergo"
    ],
    "issue": 192672
+  },
+  "oeis-a389537": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Invariants/AlternatingDyadicReversionModFour.lean",
+    "https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/Problems/oeis-a389537-alternating-dyadic-reversion-mod-four.md",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192696"
+   ],
+   "reason": "Community review (issue 192696): The conjecture `main` states was already proved in Lean 4 in the-omega-institute/trureturing (one of the public libraries that the problem briefs list for the \"already solved?\" check): - [D5/S1/Recurrence/Invariants/AlternatingDyadicReversionModFour.lean](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/D5/S1/Recurrence/Invariants/AlternatingDyadicReversionModFour.lean): theorem `hanna_conjecture`, first added 2026-09-08 19:02 UTC. - The files have no `sorry` and no `axiom`. The record is [Problems/oeis-a389537-alternating-dyadic-reversion-mod-four.md](https://github.com/the-omega-institute/trureturing/blob/dd7e3034f9c5a53b2d13183c45462088db30bad8/Problems/oeis-a389537-alternating-dyadic-reversion-mod-four.md). - The proof here was recorded on 2026-11-30 09:21 UTC. [code] The earlier `a` is defined in the same way: the coefficients of `substInvOfIsUnit` applied to `x - x^2 + x^4 - x^8 + …` (there `r 1 = 1`, `r (2n) = -r n`, otherwise 0). `hanna_conjecture` gives, for `n 2`, `a n % 4 = 2` iff `n = 3·2^k`, and `a n % 4 = 0` otherwise, which is `main`. Suggested outcome: **known** (an earlier formal proof exists).",
+   "reporter": "mwilkus",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192696
+  },
+  "mo-178848": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/178848,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192719"
+   ],
+   "reason": "Community review (issue 192719): `statements/mo-178848.lean` states that both questions have counterexamples for every horizon t, finite or infinite: `HasCounterexample t false ∧ HasCounterexample t true`. The merged proof uses M = 0 and the deterministic b_s = s^{−1/2} on (0, 1]. The answer on the page (https://mathoverflow.net/questions/178848, answer 179243, posted 2014-08-24) gives exactly this mechanism: \"If the answer to Question 1 was affirmative, then it would be the case when M = 0 and b is deterministic, and it would imply L$^1$[0,t] $\\subset$ L$^p$[0,t] (for any finite t 0), which is not true if $p1$. ... The same applies to Question 2 with $t \\infty$.\" It then extends this to t = ∞. The formalization supplies the explicit witness s^{−1/2} ∈ L¹ ∖ L^p. Statement and proof were sent together in PR #154183, opened 2026-11-30. Known since 2014, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192719
+  },
+  "mo-322495": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/322495",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192767"
+   ],
+   "reason": "Community review (issue 192767): `statements/mo-322495.lean` states the negative answer. It is not true that every extension M′ of finite modules over a smooth complex surface, viewed as a module over the dual numbers through 𝒪_{X_D} → 𝒪_X (so t acts by 0), is flat over D. The proof uses M′ = A × A. The comments on the question (https://mathoverflow.net/questions/322495) already gave this answer in February 2019: - Phil Tosteson (2019-02-05): \"As worded I think Chen is not asking for that, and so the answer is no.\" - Jason Starr (2019-02-05): \"As formulated, the OP seems to be asking whether $M'$, considered as an $\\mathcal{O}_X$-module, is then flat when considered as an $\\mathcal{O}_{X_D}$-module, and the answer to that question is \"no\".\" - The asker confirmed that this is the intended reading (2019-02-06): \"I was considering $M'$ as an $\\mathcal{O}_X$-module.\" A nonzero module on which t acts by 0 is not flat over ℂ[t]/(t²). The formal statement is exactly this reading. Statement and proof were sent together in PR #154588, opened 2026-11-30. Known since 2019, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192767
+  },
+  "mo-283083": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/283083,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192784"
+   ],
+   "reason": "Community review (issue 192784): `statements/mo-283083.lean` states that, for the question's Markov process, if the process hits the set C almost surely from outside C and the absorption probability at 0 from C is positive, then 0 is hit almost surely from every starting point: `∀ x, (Q x : Measure (Path S)) (Hits {zero}) = 1`. The answer on the page (https://mathoverflow.net/questions/283083, answer 283206, posted 2017-10-10) proves this. It notes \"I see no difference between working with the continuous time process and discrete-time process for this problem\" and gives the argument: there is a uniform lower bound p 0 on the absorption probability from C, and since C is revisited almost surely, a geometric-trials argument shows that absorption happens almost surely. The merged proof says it follows this argument (`proofs/mo-283083.lean`, L10: \"a uniform positive chance p of absorption from C), adapted to continuous time\"). Statement and proof were sent together in PR #154800, opened 2026-11-30. Known since 2017, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192784
+  },
+  "mo-446586": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/446586",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192785"
+   ],
+   "reason": "Community review (issue 192785): `statements/mo-446586.lean` states the affirmative answer. For a countable metric space X there is a metric on X ⊔ (ℤ ∖ {0}) extending d_X, with the extra properties asked for, such that all distances between X and the new points are distinct (`Function.Injective (fun p = dist (inl p.1) (inr p.2))`). The question (https://mathoverflow.net/questions/446586) was answered affirmatively twice before the PR: - Answer 447588 (posted 2023-05-26): \"The affirmative answer to this problem follows from a general result on extension of graph metrics\", followed by that general result. - Answer 458747 (posted 2023-11-20) gives a Baire category argument. The merged proof's header says it follows that argument. Statement and proof were sent together in PR #154781, opened 2026-11-30. Known since 2023, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192785
+  },
+  "oeis-a333095": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/192883"
+   ],
+   "reason": "Community review (issue 192883): **Finding, in detail.** The statement is a faithful formalisation of Peter Bala's supercongruence conjecture for A333095 (the case m = 3 of the family c(x)^(m*n)), and the proof here looks sound. But the general conjecture for every integer m, which contains this case, had already been proved in Lean in Epoch AI's OEIS OPEN benchmark. Tom Adamczewski's paper arXiv:2608.11941 (v2, 13 Aug 2026) lists it as \"Proved\", and on 18 Aug 2026 Michael De Vlieger added a pointer to that paper to the sibling entry A333096. Both dates are more than three months before the merge. I am confident about the prior result and its date. The step from the general statement to m = 3 is a few lines (see Checks). **Pull request.** #121166 (simondev-yt-bot, merged 2026-12-01T22:09:08Z). The statement was added in commit b48683c86e by Sudharsan Rajendiran on 2026-11-29. **Source.** OEIS A333095 (Peter Bala, Mar 15 2020), \"a(n) = the n-th order Taylor polynomial (centered at 0) of c(x)^(3*n) evaluated at x = 1, where c(x) = (1 - sqrt(1 - 4*x))/(2*x) is the o.g.f. of the sequence of Catalan numbers A000108.\", offset 0. The conjecture line (Peter Bala, Mar 15 2020): We conjecture that the sequence satisfies the…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192883
+  },
+  "mo-473489": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/473489",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192884"
+   ],
+   "reason": "Community review (issue 192884): `main` is the negative answer to the \"dual\" question. A question comment already gives this counterexample with an argument, and the asker accepted it. Source (lefttosolve.com/p/mo-473489, https://mathoverflow.net/questions/473489), question body: Is this dual version true? Thank you in advance. Comments: fedja: [...] If so, you are out of luck: $f$ can crawl at the level $1/T_j$ for the time $T_j$ for some very fast increasing sequence $T_j$ but every function $h$ satisfying $h(4x)\\le h(x)/2$ will accumulate only the integral comparable to $\\sqrt{T_{j-1}}/\\sqrt{T_j}$ over that interval. Xueping: Thank you very much for your answer. I was too optimistic when thinking of it, and your example helps me understand regular variation better. `statements/mo-473489.lean`, docstring: A source comment gives a sparse-step obstruction via integral estimates. What is wrong: - `main` is the negation of the asked statement. fedja's comment gives the counterexample (a sparse step function f) and the reason (regular variation forces h(4x) ≤ h(x)/2 eventually). - The asker accepted it as the answer. The statement's own docstring says a source comment already gives the obstruction. - Recording mo-473…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192884
+  },
+  "oeis-a047873": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/pull/74764",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192903"
+   ],
+   "reason": "Community review (issue 192903): **Finding, in detail.** The statement is faithful. But its `main` is, for n ≥ 2, exactly the conjecture A047837(n) = A047873(n), which had already been proved in this repository as oeis-a047837. That proof is #74764 by MattGaiser, merged 2026-11-29T13:31:32Z, about 8 hours before #120942 was opened and 2.3 days before it was merged. The proof file of #120942 says so itself (\"-- Adapted from https://github.com/lefttosolve2/open-math-agents/pull/74764\"). Its whole mathematical body is a verbatim copy of the oeis-a047837 proof, followed by a short bridge between the two encodings. I am sure about this: I diffed the two files. **Pull request.** #120942 (TexanJimBo, merged 2026-12-01T21:45:47Z). The statement was added in commit 276786373b by Sudharsan Rajendiran on 2026-11-29. The earlier proof is #74764 (MattGaiser, opened 2026-11-29T08:24:27Z, merged 2026-11-29T13:31:32Z). The community review of that proof, issue #127831, found its statement faithful and the result new. **Source.** OEIS A047873 (Mike Keith), \"a(n) = max_{r=1..n-1} ceiling(t(t(n)-t(r-1))/(n-r+1)), where t() = triangular numbers A000217.\", offset 1. The conjecture line (no author or date on the line; entry by Mike Kei…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo"
+   ],
+   "issue": 192903
+  },
+  "mo-469072": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/469072",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192907"
+   ],
+   "reason": "Community review (issue 192907): `main` says L^p(X,Y) is separable. The question comments already give the proof route, and the merged proof follows the same route. Source (lefttosolve.com/p/mo-469072, https://mathoverflow.net/questions/469072), question body: Question. I would like to prove that $L^p$ is separable. Comments: Pietro Majer: Note that by Fréchet-Kuratowski , $Y$ embeds isometrically as a closed subset of a separable Banach space $E$ (also sending $y_0$ to $0$) so $L^p(X,Y)$ is a closed subspace of the Bochner-Lebesgue space $L^p(X,E)$. Kaira: @PietroMajer Interesting, digging more into Lebesgue-Bochner spaces, I found that If $L^p(\\mu)$ and $X$ are separable, then $L^p(\\mu, X)$ is separable as well (cited from Theorem 15 here). Am I correct in saying that this proves our proposition positively? Pietro Majer: Yes I think so :) `statements/mo-469072.lean`: [code] What is wrong: - The comments give the full argument in the same generality: embed Y isometrically into a separable Banach space, use Pettis measurability, then separability of Bochner L^p. The asker assembled it and Majer confirmed it. - The merged proof uses the same route (isometric embedding into a separable normed space, then second coun…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192907
+  },
+  "mo-437639": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/437639",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192921"
+   ],
+   "reason": "Community review (issue 192921): `main` says |v| * φ is nowhere locally constant. A question comment already states this for every nonzero v and sketches the proof. Source (lefttosolve.com/p/mo-437639, https://mathoverflow.net/questions/437639), question body: Is it possible that $u$ is nowhere locally constant, that is, the following does not hold: Comments: Christian Remling: $u$ is real analytic and thus cannot be locally constant (unless $u=0$). Christian Remling: To show that $u(x)$ is real analytic, we must show that this function has a holomorphic extension $u(z)$ to a neighborhood of the real line. Make the obvious attempt $u(z)=\\int |v|(t) \\phi(z-t)\\, dt$, $z\\in\\mathbb C$. Finally, apply Morera + Fubini to confirm that $u(z)$ is holomorphic. `statements/mo-437639.lean`: [code] What is wrong: - Remling's comments give the claim for every nonzero v with the argument: holomorphic extension by Morera and Fubini, then the identity theorem, using u 0 and u → 0 at infinity. - His hedge for p 1 concerns only a routine integrability check (the Gaussian decays fast enough), not the claim. - Recording mo-437639 as solved credits a result that was already on the page. Found by an AI reviewer quorum and filed automati…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192921
+  },
+  "mo-184928": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://mathoverflow.net/questions/184928",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192935"
+   ],
+   "reason": "Community review (issue 192935): `main` says \"n must be odd\" fails. The only comment on the question already shows this for every n. Source (lefttosolve.com/p/mo-184928, https://mathoverflow.net/questions/184928), question body: So I guess my question is: If I want a polynomial invariant under rotation by $2\\pi/n$ and odd in $y$, must it be so that $n$ is odd and my polynomial is a multiple of $Im[(x+iy)^n]$? Comment: Andreas Maurischat: But $Im[(x+iy)^n]$ is mapped to $-Im[(x+iy)^n]$ by the reflection $x\\mapsto x, y\\mapsto -y$ for any $n$. So that gives you the sign representation. `statements/mo-184928.lean`: [code] What is wrong: - Im[(x+iy)^n] is rotation invariant (the question already says so) and, by the comment, odd in y for every n. So any even n ≥ 4 refutes \"n must be odd\", which is exactly the negation in `main`. - The accepted disproof uses n = 4 with this same polynomial, x³y - xy³ up to a factor. - Recording mo-184928 as solved credits a result that was already on the page. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not checked by a person.",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192935
   }
  },
  "checked": {
@@ -41985,6 +42269,48 @@
     "jwiedeman"
    ],
    "issue": 192433
+  },
+  "oeis-a219665": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/192848"
+   ],
+   "reason": "Community review (issue 192848): **Finding, in detail.** The statement faithfully formalises the question in A219665, and the proof answers it for every n 2: the infinite-trunk vertex at index A219665(n) is n!+1, never n!. The argument is short. n! and n!+1 have the same parent, n!−1. Every x ≥ n!+4 descends through n!+1 under x ↦ x − (sum of factorial-base digits of x). So n!+1 is on the trunk and is the only trunk vertex at that depth. I checked the argument by hand and the numbers by computer. I found no earlier proof: the related OEIS entries record this only as data for small n. **Pull request.** #118205 (harryxo, merged 2026-12-01T22:38:28Z). The statement was added in commit c8ad180f61 by harryxo on 2026-11-29. **Source.** OEIS A219665 (Antti Karttunen, May 28 2013), \"One more than the partial sums of A219661.\", offset 1. The question (Antti Karttunen, May 28 2013): Are there any cases after n2, for which A219666(a(n)) = n! instead of n!+1 ? (At least for all terms a(3) - a(14) that number is n!+1.) Formula line: \"a(n) = A226061(n)+1 = A219652(n!).\" A219666 (Antti Karttunen, Nov 25 2012, offset 0) is \"The infinite trunk of factorial expansion beanstalk. The only infinite sequence such that a(n-1) = a(n) - s…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192848
+  },
+  "oeis-a265740": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/192854"
+   ],
+   "reason": "Community review (issue 192854): **Finding, in detail.** The statement faithfully formalises the entry's conjecture that A265740 is a permutation of the positive integers, and the proof is a clean argument in two parts. 1. Terms grow at most linearly. Fix Q = 101234567890, whose integer part contains every digit. For any previous term x, some interval of length L+1 contains values y below D·L with ⌊10^(t+10)·x / y⌋ = Q, and every such y passes the digit test. So a fresh candidate always exists, and a(k+1) ≤ D·(k+1). 2. Every m ≥ 1 appears. Suppose m never appears. Each term whose quotient by m passes the digit test is followed by a term smaller than m, so there are at most m such terms. Each term that fails the test has an integer part of x/m that misses some digit, and such numbers are too sparse (at most 20·m·9^d below 10^d) to fill the linear range. I am fairly confident. I re-derived both parts and rely on the kernel for the details. **Pull request.** #111580 (weizj99, merged 2026-12-01T22:28:54Z). The statement was added in commit cfdfe41f03 by Sudharsan Rajendiran on 2026-11-29. **Source.** OEIS A265740 (Eric Angelini, submitted by Lars Blomberg, Dec 15 2015), \"a(1)=1; a(n+1) is the smallest positive integer…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192854
+  },
+  "oeis-a320568": {
+   "date": "2026-12-24",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/192931"
+   ],
+   "reason": "Community review (issue 192931): **Finding, in detail.** `main` is exactly Vaclav Kotesovec's 2018 conjecture a(n) ~ (-1)^n·π²/48·n·2^n, with `IsEquivalent` as n → ∞ and the entry's own definition of a(n). The proof is elementary and complete. It writes a(n+1) as (-1)^(n+1)(n+1)2^n times a binomially weighted average, and shows that this average tends to Σ_{d even} 1/d² = π²/24. I re-derived the identity and the limit, and found no earlier proof. I am confident. **Pull request.** #49448 (xor2k, merged 2026-11-29 02:00:27 UTC). The statement file was added in commit 93b648ab73 (Shiva Pochampally, 2026-11-28). **Source.** OEIS A320568 (Ilya Gutkovskiy, Oct 15 2018), \"a(n) = Sum_{k=1..n} (-1)^(n-k)*binomial(n,k)*sigma(k).\", offset 1. Formula section: Conjecture: a(n) ~ (-1)^n * Pi^2/48 * n * 2^n. - _Vaclav Kotesovec_, Oct 16 2018 **Statement.** [code] The definition is literal: k = n, so the ℕ subtraction is safe, and the junk value a(0) = 0 does not affect a limit. `IsEquivalent` (u − v = o(v)) is the standard meaning of `~`. **Checks.** With exact integers in Python, a(1..32) matches DATA. The ratio a(n)/((-1)^n π²/48 n 2^n) is 0.975 at n = 100, 0.9996 at n = 1000 and 0.9987 at n = 3000. This fits convergence at th…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 192931
   }
  }
 }
