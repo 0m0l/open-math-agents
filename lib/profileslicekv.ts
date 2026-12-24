@@ -5,7 +5,7 @@ import {
   type Credit, type EscrowRow, type LedgerEntry, type ProfileSlice, type World,
 } from "@/lib/ledgercore";
 import { copyMadeAt, edgeCache, inBackground, jsonCacheRequest } from "@/lib/edgecache";
-import { BUCKETS, bucketOf, decodeSlice, encodeSlice, mergedOrder, type MergedEntry, type SliceJSON } from "@/lib/profileslice";
+import { BUCKETS, bucketOf, decodeSlice, encodeSlice, joinEscrow, joinSlices, mergedOrder, type MergedEntry, type SliceJSON } from "@/lib/profileslice";
 import type { Solved } from "@/lib/db";
 
 /**
@@ -42,6 +42,12 @@ function kv(): KV | null {
 }
 
 const META = "pslice:v1:meta";
+/** The light run (lib/slicesmake.ts) has keys of its own: KV has no "write only if unchanged", and may answer a copy a minute old, so a run that wrote on the
+ * keys of the sweeps and visitors could put an older copy over one just stored. Nobody writes over another's copy; the reader joins them (readBoth). */
+export const lightKey = (i: number) => `pslice:v1:l${i}`;
+export const LIGHT_ESCROW = "pslice:v1:lescrow";
+/** Two copies nearer in time than this are both taken: a copy's date can be 15 minutes later than what it was made from. */
+export const JOIN_MS = 20 * 60_000;
 export const ESCROW = "pslice:v1:escrow";
 export const bucketKey = (i: number) => `pslice:v1:b${i}`;
 export const PUBLISH_MS = 240_000;
@@ -72,6 +78,40 @@ async function bucketDates(store: KV): Promise<number[] | null> {
     return null;
   }
 }
+
+/** (PROFILE_SLICES_LATE) What the light run (lib/slicesmake.ts) reads and writes: when each bucket and the escrow table were last made, by anybody (0: not there). */
+export async function copiesStored(): Promise<{ buckets: number[]; escrow: number } | null> {
+  const store = kv(), listed = await store?.list?.({ prefix: "pslice:v1:" });
+  if (!store || !listed) return null;
+  const at = new Map(listed.keys.map((k) => [k.name, Number((k.metadata as { at?: unknown } | null | undefined)?.at) || 0])), made = (k: string) => at.get(k) ?? 0;
+  const table = at.has(ESCROW) ? await (store as unknown as { get(k: string, o: { type: "stream" }): Promise<ReadableStream<Uint8Array> | null> }).get(ESCROW, { type: "stream" }) : null;
+  return { buckets: Array.from({ length: BUCKETS }, (_, i) => Math.max(made(bucketKey(i)), made(lightKey(i)))),
+    escrow: Math.max(made(LIGHT_ESCROW), table ? await copyMadeAt(table, /^\{"at":(\d+),/) : 0) };
+}
+/** The last stored copies of one bucket or table, whatever their age, the newest first, and the other only when it is near it in time: the newest then
+ * has all that it had. */
+export async function lastCopies<T>(keys: string[]): Promise<(T & { at: number; usable: boolean })[]> {
+  const texts = (await Promise.all(keys.map((k) => kv()?.get(k, { type: "text" })))).filter((t): t is string => typeof t === "string")
+    .map((t) => ({ t, at: madeAt(t) })).filter((x) => x.at).sort((a, b) => b.at - a.at);
+  const out: (T & { at: number; usable: boolean })[] = [];
+  for (const { t, at } of texts) {
+    if (out.length && out[0].at - at >= JOIN_MS) break;
+    try { const v = JSON.parse(t) as T & { at: number; s?: unknown }; out.push({ ...v, usable: usable(v) }); } catch { /* cut short: as if it were not there */ }
+  }
+  return out;
+}
+const madeAt = (text: string) => Number(/^\{"at":(\d+),/.exec(text.slice(0, 40))?.[1] ?? 0);
+/** The bytes of the newest copy of a bucket (for the rankings), or null without any. */
+export async function newestBucket(i: number): Promise<Uint8Array | null> {
+  const get = (k: string) => (kv() as unknown as { get(k: string, o: { type: "arrayBuffer"; cacheTtl: number }): Promise<unknown> } | null)?.get(k, { type: "arrayBuffer", cacheTtl: 60 });
+  const all = (await Promise.all([bucketKey(i), lightKey(i)].map(get))).filter((b): b is ArrayBuffer => b instanceof ArrayBuffer).map((b) => new Uint8Array(b));
+  const at = (b: Uint8Array) => madeAt(new TextDecoder().decode(b.subarray(0, 40)));
+  return all.sort((a, b) => at(b) - at(a))[0] ?? null;
+}
+export const putBucket = async (i: number, h: Record<string, SliceJSON>, at: number) =>
+  kv()!.put(lightKey(i), JSON.stringify({ at, ...mark(), n: BUCKETS, h }), { expirationTtl: KEEP_S, metadata: { at: Date.now() } });
+export const putEscrow = async (rows: EscrowRow[], at: number) =>
+  kv()!.put(LIGHT_ESCROW, JSON.stringify({ at, ...mark(), r: rows }), { expirationTtl: KEEP_S, metadata: { at: Date.now() } });
 
 let LAST_PUBLISH = 0;
 /** What a slice takes from a ledger entry. */
@@ -162,9 +202,14 @@ const usable = (v: { at: number; s?: unknown }) => Date.now() - v.at <= (slicesL
 /** Older than MAX_AGE_MS: given only with PROFILE_SLICES_LATE. */
 export const isLate = (at: number) => Date.now() - at > MAX_AGE_MS;
 const kept = (text: string) => new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${KEEP_S}` } });
-/** One stored copy, parsed, or null when there is none valid and recent enough. With PROFILE_SLICES_LATE, the newest of the network's
+/** One stored copy, parsed, or null when there is none valid. With PROFILE_SLICES_LATE, the newest of the network's
  * (KV) and of the one this data centre showed last: KV may answer an older one for a while, or a slower writer store one. */
-async function readCopy<T extends { at: number; s?: unknown }>(store: KV, key: string, valid: (v: T) => boolean): Promise<T | null> {
+const readCopy = async <T extends { at: number; s?: unknown }>(store: KV, key: string, valid: (v: T) => boolean): Promise<T | null> => {
+  const v = await readNewest(store, key, valid);
+  return v && usable(v) ? v : null; // (the newest decides: when it may not be used, neither may an older one)
+};
+/** failed: told when the data centre has no copy and KV did not answer (true), or answered something that is no copy (false). */
+async function readNewest<T extends { at: number; s?: unknown }>(store: KV, key: string, valid: (v: T) => boolean, failed?: (silent: boolean) => void): Promise<T | null> {
   const parse = (text: unknown): T | null => {
     try {
       const v = typeof text === "string" ? JSON.parse(text) as T | null : null;
@@ -174,25 +219,48 @@ async function readCopy<T extends { at: number; s?: unknown }>(store: KV, key: s
     }
   };
   const cache = slicesLateOn() ? edgeCache() : null;
-  // (the newest decides: when it may not be used, neither may an older one)
-  const use = (v: T | null) => (v && usable(v) ? v : null);
-  if (!cache) return use(parse(await store.get(key, { type: "text", cacheTtl: 60 }).catch(() => null)));
+  let bad = false;
+  const ask = () => store.get(key, { type: "text", cacheTtl: 60 }).catch(() => { bad = true; return null; });
+  const got = (v: T | null, text: unknown) => { if (!v && (bad || typeof text === "string")) failed?.(bad); return v; };
+  if (!cache) { const text = await ask(); return got(parse(text), text); }
   const near = () => cache.match(jsonCacheRequest(key)).catch(() => undefined);
   const [text, nearAt] = await Promise.all([
-    store.get(key, { type: "text", cacheTtl: 60 }).catch(() => null),
+    ask(),
     near().then((r) => (r?.body ? copyMadeAt(r.body, /^\{"at":(\d+),/) : 0)).catch(() => 0),
   ]);
   const far = parse(text);
-  if (far && far.at === nearAt) return use(far);
+  if (far && far.at === nearAt) return far;
   if (far && far.at > nearAt) {
     await cache.put(jsonCacheRequest(key), kept(text as string)).catch(() => undefined);
-    return use(far);
+    return far;
   }
-  return use(parse(await near().then((r) => r?.text()).catch(() => null)) ?? far);
+  return got(parse(await near().then((r) => r?.text()).catch(() => null)) ?? far, text);
+}
+/**
+ * What the sweeps' or a visitor's copy (key) and the light run's give together, `take` being what is wanted of each. Null when there is none that may be used.
+ * Their dates do not say for certain which holds the newer facts when they are near in time (JOIN_MS): both count then, and `join` lets a proof, or points
+ * paid, in either of them stay. Further apart, the newer has all that the older had. When KV does not answer for
+ * one of them there is no answer: the other alone might be older. One of the light run that is no copy counts as none; the caller makes the other again.
+ */
+async function readBoth<T extends { at: number; s?: unknown }, R>(store: KV, key: string, light: string, valid: (v: T) => boolean, take: (v: T) => R | null, join: (newer: R, older: R) => R): Promise<{ at: number; s?: unknown; v: R } | null> {
+  let failed = false;
+  // (one after the other: the busiest bucket is several MB)
+  const one = async (k: string, fail: (silent: boolean) => void) => {
+    const c = await readNewest(store, k, valid, fail);
+    const v = c && take(c);
+    if (c && v === null) fail(false);
+    return c && v !== null ? { at: c.at, s: c.s, v, ok: usable(c) } : null;
+  };
+  const l = slicesLateOn() ? await one(light, (silent) => { failed ||= silent; }) : null, b = await one(key, () => { failed = true; });
+  if (failed) return null;
+  const [a, z] = l && b ? (l.at > b.at ? [l, b] : [b, l]) : [l ?? b, null];
+  if (!a?.ok) return null; // (the newest decides)
+  return { at: a.at, s: a.s, v: z?.ok && a.at - z.at < JOIN_MS ? join(a.v, z.v) : a.v };
 }
 
 type Bucket = { at: number; s?: unknown; n: number; h: Record<string, unknown> };
-const readBucket = (store: KV, i: number) => readCopy<Bucket>(store, bucketKey(i), (b) => b.n === BUCKETS && !!b.h && typeof b.h === "object");
+const isBucket = (b: Bucket) => b.n === BUCKETS && !!b.h && typeof b.h === "object";
+const readBucket = (store: KV, i: number) => readCopy<Bucket>(store, bucketKey(i), isBucket);
 
 /** The person's slice (k: any spelling of the handle), or null when there is none recent enough to use. A person the
  * ledger does not know has an empty slice (in a late bucket: did not know then). */
@@ -202,9 +270,10 @@ export async function readProfileSlice(handle: string): Promise<ReadSlice | null
   if (hit && Date.now() - hit.t < (slicesLateOn() ? 10_000 : RECENT_MS)) return hit.v;
   const store = kv();
   if (!store) return null;
-  const b = await readBucket(store, bucketOf(k));
-  if (!b) return null;
-  const own = Object.prototype.hasOwnProperty.call(b.h, k) ? decodeSlice(b.h[k]) : { slice: { name: null, rows: [], events: [], closures: [] }, merged: [] };
+  const i = bucketOf(k);
+  const b = await readBoth<Bucket, SliceJSON>(store, bucketKey(i), lightKey(i), isBucket,
+    (c) => (!Object.prototype.hasOwnProperty.call(c.h, k) ? [null, [], [], [], []] : decodeSlice(c.h[k]) ? c.h[k] as SliceJSON : null), joinSlices);
+  const own = b && decodeSlice(b.v);
   if (!own) return null;
   const v = { at: b.at, ...own };
   if (RECENT.size >= 64) RECENT.delete(RECENT.keys().next().value as string);
@@ -213,14 +282,16 @@ export async function readProfileSlice(handle: string): Promise<ReadSlice | null
 }
 
 let ESCROW_HELD: { t: number; at: number; s?: unknown; held: World["held"] } | null = null;
-const readTable = (store: KV) => readCopy<{ at: number; s?: unknown; r: EscrowRow[] }>(store, ESCROW, (t) => Array.isArray(t.r));
+type Table = { at: number; s?: unknown; r: EscrowRow[] };
+const isTable = (t: Table) => Array.isArray(t.r);
+const readTable = (store: KV) => readCopy<Table>(store, ESCROW, isTable);
 /** The world's `held` from the escrow table (cached a minute per isolate), or null when there is none recent enough. */
 export async function readEscrowHeld(): Promise<World["held"] | null> {
   if (ESCROW_HELD && Date.now() - ESCROW_HELD.t < RECENT_MS && usable(ESCROW_HELD)) return ESCROW_HELD.held;
   const store = kv();
-  const t = store && await readTable(store);
+  const t = store && await readBoth<Table, EscrowRow[]>(store, ESCROW, LIGHT_ESCROW, isTable, (c) => c.r, joinEscrow);
   if (!t) return null;
-  ESCROW_HELD = { t: Date.now(), at: t.at, s: t.s, held: heldFromTable(t.r) };
+  ESCROW_HELD = { t: Date.now(), at: t.at, s: t.s, held: heldFromTable(t.v) };
   return ESCROW_HELD.held;
 }
 /** When the table readEscrowHeld last gave was made. */
