@@ -61,10 +61,9 @@ export default async function Labs() {
         </table>
       </div>
       <p style={{ color: "var(--muted)", fontSize: ".88rem" }}>
-        {undeclared ? <>{fmt(undeclared.total)} proofs ({fmt(undeclared.open)} open problems solved) declare no model and are not counted above. </> : null}
-        The model is what each contributor declared in the &quot;Model:&quot; line of their pull request; it is not verified. A run that names several models counts
-        for the first one named. &quot;Under review&quot;: Lean accepted the proof and the statement is being checked against the original problem.
-        Every result is listed on <Link href="/solved">Solved &amp; credits</Link>; updated every 5 minutes. The last 24 hours and 7 days by lab:{" "}
+        {undeclared ? <>{fmt(undeclared.total)} proofs ({fmt(undeclared.open)} open problems solved) are in none of these lines: no model declared, a problem closed by the proofs of its steps, models of several labs, or a name we do not recognise. </> : null}
+        The model is what each contributor declared in the &quot;Model:&quot; line of their pull request; it is not verified. &quot;Under review&quot;: Lean accepted the proof and the statement is being checked against the original problem.
+        Every result is listed on <Link href="/solved">Solved &amp; credits</Link>; updated every 10 minutes. The last 24 hours and 7 days by lab:{" "}
         <Link href="/live/labs">labs ranking</Link>.
       </p>
     </main>

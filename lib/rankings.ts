@@ -1,10 +1,11 @@
 import "server-only";
 import { env as cfEnv } from "cloudflare:workers";
-import { getSolved } from "@/lib/db";
+import { getSolved, getSolvedWhole } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { cachedJSON, inBackground } from "@/lib/edgecache";
-import { labRanking, countryRanking, type LabRanking, type CountryRanking } from "@/lib/rankcore";
+import { countryRanking, type LabRanking, type CountryRanking } from "@/lib/rankcore";
+import { labStats, toLabRanking, type LabsReport } from "@/lib/labstats";
 import { countryStore, type CountryKV } from "@/lib/ghcountry";
 import { COUNTRY_NAMES } from "@/lib/country";
 import { workerSecret } from "@/lib/supporters";
@@ -13,14 +14,23 @@ import optoutList from "@/content/country_optout.json";
 
 /**
  * The labs and countries rankings (/live, /live/labs, /labs, /live/countries). Both are computed from the merged solved
- * list the site already keeps (lib/db.ts getSolved: no extra ledger merge) and kept in the isolate and the data
- * centre's cache (lib/edgecache.ts cachedJSON): one computation per data centre per 5 minutes (labs) or 10 minutes
- * (countries), served stale while the next one runs in the background, so a render never waits for it.
+ * list the site already keeps (lib/db.ts getSolved: no extra ledger merge) and kept by lib/edgecache.ts cachedJSON: labs, one
+ * copy of about 30 KB for the whole network, made again at most every 10 minutes; countries, one per data centre per 10
+ * minutes. Served stale while the next one runs in the background, so a render never waits for it.
  */
 const outcome = (id: string) => outcomeOf(getProblem(id)?.kind, id);
 
-export const getLabRanking = (): Promise<LabRanking> =>
-  cachedJSON("rank-labs:v1", 300, async () => labRanking(await getSolved(), outcome), { staleFor: 1800 });
+/** The figures of /live/labs (lib/labstats.ts). Throws when the solved list cannot be read in full: a count of a part of it
+ * would show a fall that did not happen. */
+export const getLabsReport = (): Promise<LabsReport> =>
+  cachedJSON("labs-report:v1", 600, async () => {
+    const solved = await getSolvedWhole();
+    if (!solved) throw new Error("solved list not read in full");
+    const info = (await import("@/lib/weekranksmake")).infoReader(), field = (id: string) => info(id).field;
+    return labStats(solved, outcome, Date.now(), field);
+  }, { global: true, staleFor: 1200 });
+/** The same figures in the shape of the tables of /live and /labs. */
+export const getLabRanking = async (): Promise<LabRanking> => toLabRanking(await getLabsReport());
 
 export const OPTOUT = new Set((optoutList as string[]).map((h) => String(h).toLowerCase()));
 const store = countryStore({

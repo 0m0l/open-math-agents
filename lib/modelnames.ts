@@ -5,7 +5,7 @@
  * A text that names several models counts for the first one named, as lib/labs.ts labOf does for the lab.
  * Client-safe: no import but lib/labs.ts. Tests: tests/week-rankings.test.mjs.
  */
-import { labOf } from "@/lib/labs";
+import { labOf, undeclared, withoutHost, type Lab } from "@/lib/labs";
 
 /** A version of two numbers: "5.5", "5-5", "5 5". */
 const V = "(\\d)[-. ](\\d)(?!\\d)";
@@ -37,6 +37,7 @@ const TABLE: [string, string][] = [
   ["deepseek[-_ ]*(?:latest[-_ ]*)?flash", "DeepSeek Flash (version not given)"],
   ["deepseek", "DeepSeek (model not given)"],
   ["(?:moonshotai[/: ]*)?kimi[-_ ]*k3[.]1[-_ ]*pro", "Kimi K3.1 Pro"],
+  ["(?:moonshotai[/: ]*)?kimi", "Kimi (version not given)"],
   ["muse[-_ ]*(ember|spark|wonder)(?:[-_ ]*full)?[-_ ]*(\\d)[.](\\d)", "Muse $1 $2.$3"],
   ["muse[-_ ]*(ember|spark|wonder)", "Muse $1 (version not given)"],
   ["(?:cognition[' s]*)?swe[-_ ]*2[-.]?1", "SWE-2.1"],
@@ -49,6 +50,13 @@ const TABLE: [string, string][] = [
   ["glm[-_ ]*5[-.](\\d)", "GLM-5.$1"],
   ["qwen[-_ ]*3[.](\\d)", "Qwen 3.$1"],
   ["qwen[-_ ]*4", "Qwen 4"],
+  ["qwen", "Qwen (version not given)"],
+  ["minimax", "MiniMax (model not given)"],
+  ["\\bstep[- ]5[- ]preview", "Step-5 Preview"],
+  ["(?:tencent[-_ ]*)?hunyuan|tencent", "Hunyuan (version not given)"],
+  ["doubao", "Doubao (version not given)"],
+  ["\\bmai code 2 flash", "MAI Code 2 Flash"],
+  ["(?:thinkingmachines[/: ]*)?\\binkling-2-(small|mini)", "Inkling 2 $1"],
 ];
 const RULES = TABLE.map(([re, name]) => [new RegExp(re, "i"), name] as const);
 const word = (s: string) => (/^[a-z]/i.test(s) ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s);
@@ -63,4 +71,50 @@ export function modelName(declared: string | null | undefined): string | null {
     if (m && (!best || m.index < best.at)) best = { at: m.index, name: name.replace(/\$(\d)/g, (_, i: string) => word(m[Number(i)] ?? "")) };
   }
   return best?.name ?? null;
+}
+
+/**
+ * Every AI model a "Model:" text names, once each, with the lab that made it, for the labs page (lib/labstats.ts). Unlike
+ * modelName, which keeps the first one named, this keeps them all, so a run of two labs' models is not given to one of them.
+ * A tool is not a model: "devin", "cursor-auto", "antigravity" or "codex" alone name none, and beside a model they are left out.
+ * A tool with the name of a model family in its own ("claude-code", "grok-bot") names that family when nothing else is named. none: nothing declared. An empty list with none false: a text that names no model we know, kept as written.
+ */
+export type Named = { none: boolean; models: { name: string; lab: Lab }[] };
+/** Tools whose name could be read as a maker or a model. Taken out before the models are looked for. */
+const TOOLS = /claude[-_ ]code|(?:openai[-_ ]*)?codex(?=\/)|\bcodex\b|\bdevin\b|antigravity|\bcursor[-_ ](?:auto|cloud agent)\b/gi;
+const LABS: [RegExp, Lab][] = [
+  [/^Claude/, "Anthropic"], [/^GPT/, "OpenAI"], [/^Gemini/, "Google"], [/^Grok/, "xAI"], [/^DeepSeek/, "DeepSeek"], [/^Kimi/, "Moonshot AI"],
+  [/^Muse/, "Meta"], [/^SWE/, "Cognition"], [/^Composer/, "Cursor"], [/^Mistral/, "Mistral"], [/^MiniMax/, "MiniMax"], [/^GLM/, "Z.ai"],
+  [/^Qwen/, "Alibaba (Qwen)"], [/^Step-5/, "StepFun"], [/^Hunyuan/, "Tencent"], [/^Doubao/, "ByteDance"], [/^MAI/, "Microsoft"], [/^Inkling/, "Thinking Machines"],
+];
+const makerOf = (name: string): Lab => LABS.find(([re]) => re.test(name))?.[1] ?? "Other";
+const ALL = TABLE.map(([re, name]) => [new RegExp(re, "gi"), name] as const);
+
+function namesIn(text: string): string[] {
+  const out: string[] = [];
+  for (let from = 0; from < text.length; ) {
+    let best: { at: number; end: number; name: string } | null = null;
+    for (const [re, name] of ALL) {
+      re.lastIndex = from;
+      const m = re.exec(text);
+      if (m && m[0] && (!best || m.index < best.at)) best = { at: m.index, end: m.index + m[0].length, name: name.replace(/\$(\d)/g, (_, i: string) => word(m[Number(i)] ?? "")) };
+    }
+    if (!best) break;
+    if (!out.includes(best.name)) out.push(best.name);
+    from = best.end;
+  }
+  // "Claude (model not given)" adds nothing beside "Claude Opus 5.5", nor "Claude Opus (version not given)" beside it.
+  return out.filter((n) => {
+    const base = /^(.*) \((?:model|version) not given\)$/.exec(n)?.[1];
+    return !base || !out.some((o) => o !== n && (o.startsWith(`${base} `) || o.startsWith(`${base}-`)) && !/\(model not given\)$/.test(o));
+  });
+}
+
+export function modelsNamed(declared: string | null | undefined): Named {
+  if (undeclared(declared)) return { none: true, models: [] };
+  const said = declared!.trim(), text = said.replace(TOOLS, " ");
+  let names = namesIn(withoutHost(text));
+  if (!names.length) names = namesIn(text);
+  if (!names.length && /claude[-_ ]code/i.test(said)) names = ["Claude (model not given)"];
+  return { none: false, models: names.map((name) => ({ name, lab: makerOf(name) })) };
 }
