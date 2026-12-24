@@ -1,66 +1,69 @@
 import OMAStatements.S_mo_427280
-import Mathlib.Data.Rat.Floor
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic
 
-private lemma ceil_div_eq_iff (d : ℕ) (hd : 1 ≤ d) (n c : ℤ) :
-    ⌈(n : ℚ) / (d : ℚ)⌉ = c ↔ (c - 1) * (d : ℤ) < n ∧ n ≤ c * (d : ℤ) := by
-  have hdq : (0 : ℚ) < (d : ℚ) := Nat.cast_pos.mpr (by omega)
-  rw [Int.ceil_eq_iff, lt_div_iff₀ hdq, div_le_iff₀ hdq]
+open OMA.S_mo_427280
+
+namespace OMA.P_mo_427280
+
+lemma ceil_bounds (d : ℕ) (n c : ℤ) (hd : 0 < (d : ℚ)) :
+    ⌈(n : ℚ) / (d : ℚ)⌉ = c ↔
+      (c - 1) * (d : ℤ) < n ∧ n ≤ c * (d : ℤ) := by
+  rw [Int.ceil_eq_iff, lt_div_iff₀ hd, div_le_iff₀ hd]
   norm_cast
 
+lemma ceil_succ (d : ℕ) (n : ℤ) (hd : 1 ≤ d) :
+    ⌈((n + 1 : ℤ) : ℚ) / (d : ℚ)⌉ =
+      ⌈(n : ℚ) / (d : ℚ)⌉ + (if (d : ℤ) ∣ n then 1 else 0) := by
+  have hdq : 0 < (d : ℚ) := by exact_mod_cast (show 0 < d by omega)
+  let c := ⌈(n : ℚ) / (d : ℚ)⌉
+  change ⌈((n + 1 : ℤ) : ℚ) / (d : ℚ)⌉ = c + _
+  obtain ⟨hl, hu⟩ := (ceil_bounds d n c hdq).mp rfl
+  by_cases h : (d : ℤ) ∣ n
+  · rw [if_pos h, ceil_bounds d (n + 1) (c + 1) hdq]
+    obtain ⟨t, ht⟩ := h
+    have hc : c = t := by
+      dsimp [c]
+      rw [ht]
+      push_cast
+      rw [mul_comm (d : ℚ), mul_div_cancel_right₀ _ hdq.ne', Int.ceil_intCast]
+    have hn : n = c * (d : ℤ) := by rw [hc, ht, mul_comm]
+    rw [add_sub_cancel_right, add_mul, one_mul]
+    omega
+  · rw [if_neg h, add_zero, ceil_bounds d (n + 1) c hdq]
+    have hn : n ≠ c * (d : ℤ) := by
+      intro he
+      exact h ⟨c, by rw [he, mul_comm]⟩
+    omega
+
+end OMA.P_mo_427280
+
+open OMA.P_mo_427280
+
 theorem OMA.solution : type_of% @OMA.S_mo_427280.main := by
-  intro dimFix
-  have hceil_step : ∀ (d : ℕ) (n : ℤ), 1 ≤ d →
-      ⌈((n + 1 : ℤ) : ℚ) / (d : ℚ)⌉ =
-        if (d : ℤ) ∣ n then ⌈(n : ℚ) / (d : ℚ)⌉ + 1 else ⌈(n : ℚ) / (d : ℚ)⌉ := by
-    intro d n hd
-    set c : ℤ := ⌈(n : ℚ) / (d : ℚ)⌉ with hc_def
-    have hc := (ceil_div_eq_iff d hd n c).mp rfl
-    split_ifs with hdvd
-    · rcases hdvd with ⟨q, rfl⟩
-      have hq : c = q := by
-        have h1 : (c - 1) * (d : ℤ) < (d : ℤ) * q := hc.1
-        have h2 : (d : ℤ) * q ≤ c * (d : ℤ) := hc.2
-        have hd_pos : (0 : ℤ) < (d : ℤ) := by omega
-        nlinarith
-      rw [hq, ceil_div_eq_iff d hd]
-      have hd_pos : (0 : ℤ) < (d : ℤ) := by omega
-      constructor <;> nlinarith
-    · rw [ceil_div_eq_iff d hd]
-      have hlt : n < c * (d : ℤ) := by
-        refine lt_of_le_of_ne hc.2 ?_
-        intro heq
-        exact hdvd ⟨c, by rw [heq, mul_comm]⟩
-      constructor <;> omega
-  have h1 : ∀ (d : ℕ) (n : ℤ), 1 ≤ d →
-      2 * ⌈((n + 1 : ℤ) : ℚ) / (d : ℚ)⌉ - dimFix d n = 2 * ⌈(n : ℚ) / (d : ℚ)⌉ := by
-    intro d n hd
-    rw [hceil_step d n hd]
-    dsimp only [dimFix]
-    split_ifs <;> omega
-  refine ⟨h1, ?_, ?_, ?_⟩
+  dsimp only
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro d n hd
+    rw [ceil_succ d n hd]
+    split <;> omega
   · intro d n hd
     induction n with
     | zero => simp
     | succ n ih =>
       rw [Finset.sum_range_succ, ih]
-      have hstep := h1 d (n : ℤ) hd
-      have hcast : ((n + 1 : ℕ) : ℚ) = (((n : ℤ) + 1 : ℤ) : ℚ) := by push_cast; ring
-      rw [hcast]
-      rw [Int.cast_natCast] at hstep
-      omega
-  · intro d n hd hndvd
-    rw [hceil_step d n (by omega), if_neg hndvd]
+      have hs := ceil_succ d (n : ℤ) hd
+      push_cast at hs ⊢
+      rw [hs]
+      split <;> simp_all <;> omega
+  · intro d n hd h
+    rw [ceil_succ d n (by omega), if_neg h]
     omega
   · intro d m k n hd hdm
-    rcases hdm with ⟨q, rfl⟩
-    have hdiv : d * q / d = q := Nat.mul_div_cancel_left q (by omega)
-    rw [hdiv]
-    have hd_ne : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hrat : ((n + k * ((d * q : ℕ) : ℤ) : ℤ) : ℚ) / (d : ℚ) =
-        (n : ℚ) / (d : ℚ) + ((k * (q : ℤ) : ℤ) : ℚ) := by
-      push_cast
-      field_simp [hd_ne]
-    rw [hrat, Int.ceil_add_intCast]
-    ring
+    have hdq : 0 < (d : ℚ) := by exact_mod_cast (show 0 < d by omega)
+    have hm : (m : ℚ) = ((m / d : ℕ) : ℚ) * (d : ℚ) := by
+      exact_mod_cast (Nat.div_mul_cancel hdm).symm
+    have hq : ((n + k * (m : ℤ) : ℤ) : ℚ) / (d : ℚ) =
+        (n : ℚ) / (d : ℚ) + ((k * ((m / d : ℕ) : ℤ) : ℤ) : ℚ) := by
+      simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast]
+      rw [add_div, hm, ← mul_assoc, mul_div_cancel_right₀ _ hdq.ne']
+    rw [hq, Int.ceil_add_intCast]
+    omega
