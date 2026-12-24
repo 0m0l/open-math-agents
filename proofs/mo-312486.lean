@@ -1,47 +1,39 @@
 import OMAStatements.S_mo_312486
 
-open OMA.S_mo_312486
-
 open scoped TensorProduct
-
-namespace OMA.P_mo_312486
-
-lemma key (k A : Type*) [Field k] [Ring A] [Algebra k A]
-    (y : A ⊗[k] (k ∙ (1 : A))) :
-    ((k ∙ (1 : A)).subtype.lTensor A) y
-      = (LinearMap.mul' k A ((k ∙ (1 : A)).subtype.lTensor A y)) ⊗ₜ[k] (1 : A) := by
-  induction y using TensorProduct.induction_on with
-  | zero => simp
-  | tmul a b =>
-    obtain ⟨b, hb⟩ := b
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hb
-    simp [LinearMap.mul'_apply, TensorProduct.smul_tmul]
-  | add x y hx hy =>
-    rw [map_add, map_add, TensorProduct.add_tmul, ← hx, ← hy]
-
-end OMA.P_mo_312486
+open TensorProduct LinearMap
 
 theorem OMA.solution : type_of% @OMA.S_mo_312486.main := by
   intro k A _ _ _
-  set p : Submodule k A := k ∙ (1 : A) with hp
-  let f : LinearMap.ker (LinearMap.mul' k A) →ₗ[k] A ⊗[k] (A ⧸ p) :=
-    (p.mkQ.lTensor A).comp (LinearMap.ker (LinearMap.mul' k A)).subtype
-  have hbij : Function.Bijective f := by
+  let S := k ∙ (1 : A)
+  let m := LinearMap.mul' k A
+  let q := S.mkQ.lTensor A
+  let f := q.domRestrict (ker m)
+  have kill (a : A) : q (a ⊗ₜ[k] 1) = 0 := by
+    have h : S.mkQ 1 = 0 := Submodule.Quotient.mk_eq_zero S |>.mpr
+      (Submodule.subset_span (Set.mem_singleton _))
+    simp [q, h]
+  have hker (x : A ⊗[k] A) (hx : q x = 0) : m x ⊗ₜ[k] 1 = x := by
+    have h : x ∈ ker (S.mkQ.lTensor A) := hx
+    rw [lTensor_mkQ] at h
+    obtain ⟨y,rfl⟩ := h
+    clear hx
+    induction y with
+    | zero => simp
+    | add u v hu hv => rw [map_add, map_add, add_tmul, hu, hv]
+    | tmul a b =>
+      obtain ⟨c,hc⟩ := Submodule.mem_span_singleton.mp b.property
+      simp only [lTensor_tmul, Submodule.subtype_apply, ← hc, m, mul'_apply,
+        mul_one, tmul_smul, smul_tmul']
+  have hb : Function.Bijective f := by
     constructor
-    · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-      intro x hx
-      have hx' : x.val ∈ LinearMap.ker (p.mkQ.lTensor A) := hx
-      rw [lTensor_mkQ] at hx'
-      obtain ⟨y, hy⟩ := hx'
-      have h0 : LinearMap.mul' k A x.val = 0 := x.2
-      have := OMA.P_mo_312486.key k A y
-      rw [hy, h0, TensorProduct.zero_tmul] at this
-      exact Subtype.ext this
-    · intro z
-      obtain ⟨w, rfl⟩ := LinearMap.lTensor_surjective A (Submodule.mkQ_surjective p) z
-      refine ⟨⟨w - (LinearMap.mul' k A w) ⊗ₜ[k] (1 : A), ?_⟩, ?_⟩
-      · simp [LinearMap.mul'_apply]
-      · have h1 : p.mkQ (1 : A) = 0 :=
-          (Submodule.Quotient.mk_eq_zero p).mpr (Submodule.mem_span_singleton_self _)
-        simp [f, h1]
-  exact ⟨LinearEquiv.ofBijective f hbij, fun x => rfl⟩
+    · refine (injective_iff_map_eq_zero f).mpr fun x hx => Subtype.ext ?_
+      have h := hker x.val hx
+      simpa only [show m x.val = 0 from x.property, zero_tmul] using! h.symm
+    · intro y
+      obtain ⟨x,rfl⟩ := LinearMap.lTensor_surjective A S.mkQ_surjective y
+      refine ⟨⟨x - m x ⊗ₜ[k] 1, ?_⟩, ?_⟩
+      · simp [mem_ker, m]
+      · change q (x - m x ⊗ₜ[k] 1) = q x
+        rw [map_sub, kill, sub_zero]
+  exact ⟨LinearEquiv.ofBijective f hb, fun _ => rfl⟩
